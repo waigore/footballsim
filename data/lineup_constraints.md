@@ -4,7 +4,7 @@ The lineup's named invariants: what the strongest XI must always hold true when
 it is composed from a squad, a competition and the day's availability. This page
 is the prose view. The machine view is `data/lineup_constraints.json`, and this
 file is the wiki page's mirror, so both move in the same change. The checker
-`python tools/constraints/check_lineup_constraints.py --check --print-summary` fails when an
+`python tools/constraints/check.py --check --print-summary` fails when an
 ID is on one side and not the other, when an ID repeats, when an entry has
 neither tiers nor a deferral, or when a tier is not A, B or C.
 
@@ -78,7 +78,7 @@ registry, a scope is unknown, or the corpus holds no control.
 ## For agents
 
 - Registry: `data/lineup_constraints.json`; mirror: this page.
-- Checker: `python tools/constraints/check_lineup_constraints.py --check --print-summary`,
+- Checker: `python tools/constraints/check.py --check --print-summary`,
   `--plants`, `--alloy tools/formal/lineup/model.als`, `--oracle
   scripts/sim/league/lineup_constraints.gd`.
 - Do not carry IDs in `.gd` comments; the comment ban forbids it. The registry is

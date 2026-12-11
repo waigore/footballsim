@@ -21,6 +21,10 @@ const TOUCH_TIGHT_W := 560.0
 const TITLE_FLOOR := 40.0
 const PRIMARY_GAP := 12.0
 
+const EDGE := 24.0
+const SEARCH_GAP := 10.0
+const SEARCH_TITLE_MIN := 96.0
+
 static var header_cache := {}
 
 static var band_field := Rect2()
@@ -63,13 +67,30 @@ static func nav_rect(vp: Vector2) -> Rect2:
 	return Rect2(back.end.x + NAV_GAP, back.position.y, NAV_DOOR, NAV_DOOR)
 
 
+static func search_door_rect(vp: Vector2) -> Rect2:
+	var until: float = vp.x - EDGE - primary_width(vp, 140.0, true) - SEARCH_GAP
+	var left: float = back_rect(true).end.x + SEARCH_GAP
+	var nav: Rect2 = nav_rect(vp)
+	if nav.size.x > 0.0:
+		left = maxf(left, nav.end.x + SEARCH_GAP)
+	var rect := Rect2(left, back_rect(true).position.y, NAV_DOOR, UiChrome.TAP_H)
+	if rect.end.x + SEARCH_TITLE_MIN > until:
+		return Rect2()
+	return rect
+
+
 static func title_x(vp: Vector2, touch := false, nav := true) -> float:
-	if not touch or not nav:
+	if not touch:
 		return TITLE_X
-	var door: Rect2 = nav_rect(vp)
-	if door.size.x <= 0.0:
-		return TITLE_X
-	return door.end.x + 12.0
+	var left: float = TITLE_X
+	if nav:
+		var door: Rect2 = nav_rect(vp)
+		if door.size.x > 0.0:
+			left = door.end.x + 12.0
+	var search: Rect2 = search_door_rect(vp)
+	if search.size.x > 0.0:
+		left = maxf(left, search.end.x + 12.0)
+	return left
 
 
 static func back_item(touch := false) -> Dictionary:
@@ -152,10 +173,8 @@ static func search_lanes(vp: Vector2, bold: Font, title: String, caption: String
 	var lane_left: float = title_x(vp, touch, nav)
 	var lane_end: float = vp.x - 24.0 - right
 	var title_end: float = lane_end
-	if band_field != Rect2():
+	if not touch and band_field != Rect2():
 		title_end = band_field.position.x - 12.0
-	elif band_door != Rect2():
-		title_end = band_door.position.x - 10.0
 	var label: String = title.to_upper()
 	var room: float = title_end - lane_left
 	var shown: String = ""

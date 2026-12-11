@@ -94,12 +94,12 @@ func _absence_rows(club: String) -> Array:
 		+ "FROM league_absence WHERE club_id = ? ORDER BY player_id, competition_id;", [club])
 
 
-func test_the_clean_registry_reads_thirteen_predicates_with_no_deferral() -> void:
+func test_the_clean_registry_reads_fourteen_predicates_with_no_deferral() -> void:
 	var counts := AvailabilityConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 13, "the registry should hold thirteen predicates")
-	assert_eq(int(counts["checked"]), 13, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 14, "the registry should hold fourteen predicates")
+	assert_eq(int(counts["checked"]), 14, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(AvailabilityConstraints.checked_ids().size(), 13,
+	assert_eq(AvailabilityConstraints.checked_ids().size(), 14,
 		"every tiered predicate needs a check")
 
 
@@ -110,7 +110,7 @@ func test_every_scope_is_green_on_a_clean_season() -> void:
 		var report := AvailabilityConstraints.scan(str(scope), club)
 		assert_true(bool(report.get("ok", false)),
 			"the clean %s scan reported %s" % [str(scope), JSON.stringify(report.get("breaches"))])
-		assert_eq(int(report.get("checked", 0)), 13, "the %s scan did not run every predicate"
+		assert_eq(int(report.get("checked", 0)), 14, "the %s scan did not run every predicate"
 			% str(scope))
 
 
@@ -691,6 +691,100 @@ func test_the_corpus_holds_a_must_miss_control() -> void:
 			controls.append(str(spec.get("name", "")))
 	assert_true(not controls.is_empty(), "the corpus holds no must-miss control plant")
 	_probe(str(controls[0]))
+
+
+func test_the_injury_row_plant_trips_its_predicate() -> void:
+	var spec := TestPlants.plant(PLANT_PATH, "injury_row_duplicate")
+	assert_false(spec.is_empty(), "the corpus does not hold injury_row_duplicate")
+	var clean := AvailabilityConstraints.audit_injury_row({
+		"rows_before": 0, "rows_after": 1, "grade": "knock", "days": 5,
+		"span_low": 3, "span_high": 9, "rate": 1.0, "duplicate": false,
+		"deterministic": true,
+	})
+	assert_true(bool(clean.get("ok", false)), "a clean injury row breached")
+	var state := {
+		"rows_before": 0, "rows_after": 1, "grade": "knock", "days": 5,
+		"span_low": 3, "span_high": 9, "rate": 1.0, "duplicate": false,
+		"deterministic": true,
+	}
+	for key in TestPlants.overrides(spec):
+		state[key] = TestPlants.overrides(spec)[key]
+	var after := AvailabilityConstraints.audit_injury_row(state)
+	assert_true(_ids(after).has("C-AVAIL-14"),
+		"the injury row plant did not report C-AVAIL-14 (got %s)" % str(_ids(after)))
+
+
+func test_every_injury_row_breach_is_named() -> void:
+	var base := {
+		"rows_before": 0, "rows_after": 1, "grade": "knock", "days": 5,
+		"span_low": 3, "span_high": 9, "rate": 1.0, "duplicate": false,
+		"deterministic": true,
+	}
+	var cases := [
+		{"rows_after": 2},
+		{"rows_before": 1, "rows_after": 3},
+		{"days": 40},
+		{"rate": 3.0},
+		{"duplicate": true},
+		{"deterministic": false},
+	]
+	for patch in cases:
+		var state: Dictionary = base.duplicate(true)
+		for key in patch:
+			state[key] = patch[key]
+		var report := AvailabilityConstraints.audit_injury_row(state)
+		assert_true(_ids(report).has("C-AVAIL-14"),
+			"the state %s reported %s" % [str(patch), str(_ids(report))])
+
+
+func test_the_world_scan_names_stored_injury_rows() -> void:
+	var season := _keep("injury_row_scan")
+	assert_not_null(season, "the scan season was not restored")
+	PLDatabase.execute("DELETE FROM league_absence WHERE kind = ?;",
+		[SeasonAvailability.KIND_INJURY])
+	var club := _club()
+	var ids := _player_ids(PLDatabase.rows(
+		"SELECT id AS player_id FROM player WHERE club_id = ? LIMIT 2;", [club]))
+	assert_eq(ids.size(), 2, "the club holds fewer than two players")
+	for row in [[ids[0], "", 0.9], [ids[0], "FAC", 2.0]]:
+		PLDatabase.execute(
+			"INSERT INTO league_absence (player_id, competition_id, club_id, kind, grade, "
+			+ "days_left, matches_left, started_on, due_on, rate) "
+			+ "VALUES (?, ?, ?, ?, 'knock', 5, 0, '2026-08-15', '', ?);",
+			[row[0], row[1], club, SeasonAvailability.KIND_INJURY, row[2]])
+	var found := AvailabilityLedgerScopes.injury_row_breaches()
+	var named := 0
+	for breach in found:
+		if str((breach as Dictionary).get("id", "")) == "C-AVAIL-14":
+			named += 1
+	assert_true(named >= 2, "the scan found %d breaches for two stored rows" % named)
+	PLDatabase.execute("DELETE FROM league_absence WHERE kind = ?;",
+		[SeasonAvailability.KIND_INJURY])
+
+
+func test_the_settle_skips_repeat_and_empty_injury_events() -> void:
+	var season := _keep("injury_row_settle")
+	assert_not_null(season, "the settle season was not restored")
+	var club := _club()
+	var ids := _player_ids(PLDatabase.rows(
+		"SELECT id AS player_id FROM player WHERE club_id = ? LIMIT 2;", [club]))
+	assert_eq(ids.size(), 2, "the club holds fewer than two players")
+	PLDatabase.execute("DELETE FROM league_absence WHERE kind = ?;",
+		[SeasonAvailability.KIND_INJURY])
+	var events := [
+		{"kind": SeasonAvailability.KIND_INJURY, "player_id": ""},
+		{"kind": "yellow", "player_id": ids[1]},
+		{"kind": SeasonAvailability.KIND_INJURY, "player_id": ids[0]},
+		{"kind": SeasonAvailability.KIND_INJURY, "player_id": ids[0]},
+	]
+	AvailabilityApply._injuries(club, events, "2026-08-15", 7)
+	AvailabilityApply._injuries(club, events, "2026-08-15", 7)
+	var rows := PLDatabase.rows(
+		"SELECT player_id FROM league_absence WHERE kind = ? AND player_id = ?;",
+		[SeasonAvailability.KIND_INJURY, ids[0]])
+	assert_eq(rows.size(), 1, "the repeat event stored %d rows" % rows.size())
+	assert_eq(AvailabilityLedgerScopes.injury_row_breaches().size(), 0,
+		"a clean settle stored a breach")
 
 
 func test_the_corpus_matches_the_registry() -> void:

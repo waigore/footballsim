@@ -12,7 +12,7 @@ Shared checker for PR and tier-2 visual QA. Rubrics SoT:
 | `catalogue.py` | Load/validate; completeness; path map; Evidence SHA-256 |
 | `check_screens.py` | Grade images (URL or live PNG); CTA enforce |
 | `pr_gate.py` | PR: completeness → Evidence hash → VLM |
-| `../ux_catalogue_shots.gd` | Godot/xvfb poses → `shots/ux_vlm/<id>.png` |
+| `../shots/run.gd --theme=ux_catalogue_shots` | Godot/xvfb poses → `shots/ux_vlm/<id>.png` |
 
 ## Fail-closed completeness
 
@@ -34,7 +34,7 @@ changed UI path fails the PR gate even when siblings map.
 ```bash
 xvfb-run -a --server-args="-screen 0 1920x1080x24" \
   godot --path . --resolution 1600x900 \
-    --script res://tools/shots/ux_catalogue_shots.gd -- --screens=new-league
+    --script res://tools/shots/run.gd -- --theme=ux_catalogue_shots --screens=new-league
 ```
 
 Tier-2 grades `--mode live`. PR grades affected live PNGs after hash verify.
@@ -62,4 +62,4 @@ python tools/ux_vlm/pr_gate.py --base origin/main --pr-body @body.md
 python tools/ux_vlm/check_screens.py --mode live --shots-dir shots/ux_vlm
 ```
 
-PR image cap = catalogue size (≤24). Tier-2 live catalogue ≤15 min.
+PR image cap = catalogue size (≤25). Tier-2 live catalogue ≤15 min.

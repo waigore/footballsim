@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "predicates": [
+    {
+      "id": "C-DEV-01",
+      "text": "Given identical save state, seed and month key the monthly development tick produces byte-identical sub-stats, face bars and overall, and re-running the same month key is a no-op.",
+      "tiers": [
+        "A",
+        "B",
+        "C"
+      ],
+      "scope": "tick",
+      "owner": "development"
+    },
+    {
+      "id": "C-DEV-02",
+      "text": "After every tick all 34 sub-stats are integers in 1..99, outfield gloves are untouched, and no upward tick passes the stored sub_ceiling.",
+      "tiers": [
+        "A",
+        "B",
+        "C"
+      ],
+      "scope": "tick",
+      "owner": "development"
+    },
+    {
+      "id": "C-DEV-03",
+      "text": "After every tick each player's stored face bars and overall equal FCRatings.card(subs, role, intl_rep).",
+      "tiers": [
+        "A",
+        "B"
+      ],
+      "scope": "tick",
+      "owner": "development"
+    },
+    {
+      "id": "C-DEV-04",
+      "text": "Every peak age sits in 23..33 for outfielders or 25..35 for keepers, every club grade is 1..5, and all 34 sub-stats map to exactly one of the five stat families.",
+      "tiers": [
+        "A",
+        "B",
+        "C"
+      ],
+      "scope": "world",
+      "owner": "development"
+    },
+    {
+      "id": "C-DEV-05",
+      "text": "No academy player appears in a matchday XI, senior squad query, senior registration, senior 25 slot tally, active senior contract or AI shortlist.",
+      "tiers": [
+        "A",
+        "B",
+        "C"
+      ],
+      "scope": "world",
+      "owner": "development"
+    },
+    {
+      "id": "C-DEV-06",
+      "text": "Promotion flips roster from academy to senior atomically once per action, writes a senior contract and a valid domestic registration, and refuses a second promotion of an already-senior player.",
+      "tiers": [
+        "A",
+        "B",
+        "C"
+      ],
+      "scope": "promote",
+      "owner": "development"
+    },
+    {
+      "id": "C-DEV-07",
+      "text": "Youth intake always writes roster academy, squad academy, homegrown provenance at the generating club, a development row, and no senior registration or contract.",
+      "tiers": [
+        "A",
+        "B",
+        "C"
+      ],
+      "scope": "world",
+      "owner": "development"
+    }
+  ]
+}

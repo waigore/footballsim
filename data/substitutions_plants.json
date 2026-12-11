@@ -73,6 +73,87 @@
       "scope": "kickoff",
       "miss": true,
       "overrides": {}
+    },
+    {
+      "name": "injury_short_with_bench",
+      "expected": ["C-SUB-04"],
+      "scope": "injury",
+      "overrides": {
+        "injury_replaced": false,
+        "injury_changes": 0,
+        "injury_windows": 0,
+        "injury_open_play": true,
+        "injury_token_advanced": true,
+        "injury_keeper": false,
+        "injury_cover_kind": "",
+        "injury_same_group_empty": true,
+        "injury_unused_outfield": true,
+        "injury_played_short": true,
+        "players_on": 10
+      },
+      "alloy": {"broken": "injury_short_with_bench"}
+    },
+    {
+      "name": "open_play_knock_reuses_stoppage",
+      "expected": ["C-SUB-04"],
+      "scope": "injury",
+      "overrides": {
+        "injury_replaced": true,
+        "injury_changes": 1,
+        "injury_windows": 1,
+        "injury_open_play": true,
+        "injury_token_advanced": false
+      },
+      "alloy": {"broken": "injury_shared_stoppage"}
+    },
+    {
+      "name": "keeper_injury_spends_window",
+      "expected": ["C-SUB-04"],
+      "scope": "injury",
+      "overrides": {
+        "injury_replaced": true,
+        "injury_changes": 1,
+        "injury_windows": 1,
+        "injury_keeper": true,
+        "injury_cover_kind": "bench_keeper"
+      },
+      "alloy": {"broken": "keeper_injury_window"}
+    },
+    {
+      "name": "bench_pick_reentry",
+      "expected": ["C-SUB-08"],
+      "scope": "selection",
+      "overrides": {"pick_reentered": true},
+      "alloy": {"broken": "selection_reentry"}
+    },
+    {
+      "name": "bench_pick_rank_inverted",
+      "expected": ["C-SUB-08"],
+      "scope": "selection",
+      "overrides": {"pick_rank_ok": false}
+    },
+    {
+      "name": "fatigue_in_closed_play",
+      "expected": ["C-SUB-09"],
+      "scope": "injury_cause",
+      "overrides": {"injury_cause": "fatigue", "fatigue_open_play": false},
+      "alloy": {"broken": "fatigue_closed_play"}
+    },
+    {
+      "name": "fatigue_keeps_keeper",
+      "expected": ["C-SUB-09"],
+      "scope": "injury_cause",
+      "overrides": {
+        "injury_cause": "fatigue",
+        "fatigue_open_play": true,
+        "fatigue_picked_keeper": true
+      }
+    },
+    {
+      "name": "foul_hits_wrong_player",
+      "expected": ["C-SUB-09"],
+      "scope": "injury_cause",
+      "overrides": {"injury_cause": "foul", "foul_victim_matches": false}
     }
   ]
 }

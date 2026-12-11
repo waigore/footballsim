@@ -1,8 +1,6 @@
 extends GdToolsTest
 
 
-var SAVE_DIR := TestScratch.dir("saves_market_deals_444")
-var CACHE_DIR := TestScratch.dir("cache_market_deals_444")
 const SEED := 6150
 const DATE := "2026-08-20"
 const CLOSED := "2026-12-20"
@@ -12,17 +10,8 @@ var pristine_ready := false
 
 
 func before_all() -> void:
-	PLDatabase.cache_dir = CACHE_DIR
-	LeagueSave.dir = SAVE_DIR
-	_clean()
-	PLDatabase.reset()
-	PLRepository.shared().invalidate()
-	var built := LeagueSeason.create("_deals_pristine", "generated", "fixture_days", SEED,
-		["PL"], false)
-	assert_not_null(built, "the deals pristine season was not created")
-	TestMarketFixture.fund_wage_room(built)
-	TestSeasonMint.snapshot(built, SAVE_DIR)
-	built.close()
+	TestMarketFixture.open("market_deals", SEED)
+	assert_true(TestMarketFixture.ready(), "the deals pristine was not minted")
 	pristine_ready = true
 
 
@@ -31,21 +20,15 @@ func after_all() -> void:
 		(season as LeagueSeason).close()
 	opened.clear()
 	pristine_ready = false
-	_clean()
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
 
 
-func _clean() -> void:
-	TestScratch.clear(SAVE_DIR)
-	TestScratch.clear(CACHE_DIR)
-
-
 func _fresh(name: String) -> LeagueSeason:
 	assert_true(pristine_ready, "the deals pristine season was never snapped")
-	var season := TestSeasonMint.restore(SAVE_DIR, name)
+	var season := TestSeasonMint.restore(LeagueSave.dir, name)
 	assert_not_null(season, "%s was not restored" % name)
 	opened.append(season)
 	assert_true(bool(MarketWindows.state(DATE, "ENG").get("open", false)),
@@ -70,8 +53,8 @@ func _competition(club_id: String) -> String:
 
 func _player_at(club_id: String) -> String:
 	return str(PLDatabase.row(
-		"SELECT id FROM player WHERE club_id = ? ORDER BY ovr DESC, id LIMIT 1;",
-		[club_id]).get("id", ""))
+		"SELECT id FROM player WHERE club_id = ? AND roster = 'senior' "
+		+ "ORDER BY ovr DESC, id LIMIT 1;", [club_id]).get("id", ""))
 
 
 func _player_club(player_id: String) -> String:
@@ -534,7 +517,8 @@ func _number_pair() -> Dictionary:
 			var keeper := ""
 			var mover := ""
 			for row in PLDatabase.rows(
-					"SELECT id, number FROM player WHERE club_id = ? ORDER BY number;", [from]):
+					"SELECT id, number FROM player WHERE club_id = ? AND roster = 'senior' "
+					+ "ORDER BY number;", [from]):
 				if taken.has(int(row["number"])):
 					if mover == "":
 						mover = str(row["id"])
@@ -646,7 +630,8 @@ func test_a_free_agent_signs_outside_the_window() -> void:
 	var to := _club_in("PL", 1)
 	var seller := _club_in("PL", 0)
 	var player := str(PLDatabase.row(
-		"SELECT id FROM player WHERE club_id = ? ORDER BY ovr LIMIT 1;", [seller]).get("id", ""))
+		"SELECT id FROM player WHERE club_id = ? AND roster = 'senior' ORDER BY ovr LIMIT 1;",
+		[seller]).get("id", ""))
 	var wage := int(MarketDealRecords.active_contract(player).get("wage", 5000))
 	PLDatabase.execute("UPDATE player_contract SET status = 'expired' WHERE player_id = ?;",
 		[player])
@@ -675,8 +660,8 @@ func _wage_pair() -> Dictionary:
 			buyer = str(row["id"])
 	var cheapest := PLDatabase.row(
 		"SELECT p.id, p.club_id FROM player p JOIN club c ON c.id = p.club_id "
-		+ "WHERE c.competition_id = 'PL' AND p.club_id <> ? ORDER BY p.ovr ASC, p.id LIMIT 1;",
-		[buyer])
+		+ "WHERE c.competition_id = 'PL' AND p.club_id <> ? AND p.roster = 'senior' "
+		+ "ORDER BY p.ovr ASC, p.id LIMIT 1;", [buyer])
 	return {"from": str(cheapest.get("club_id", "")), "to": buyer,
 		"player": str(cheapest.get("id", "")), "room": room}
 

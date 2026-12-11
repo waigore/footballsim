@@ -41,12 +41,12 @@ static func _rows(ctx: Dictionary) -> Array:
 
 static func _verdicts(rows: Array) -> Array:
 	var out: Array = []
+	var clubs := _domestic_clubs(rows)
 	for row in rows:
 		if not MarketEligibility.is_domestic(str(row.get("competition_id", ""))):
 			continue
 		var association := MarketEligibility.association_of_club(
-			PLDatabase.row("SELECT id, competition_id, country FROM club WHERE id = ?;",
-				[str(row.get("club_id", ""))]))
+			clubs.get(str(row.get("club_id", "")), {}))
 		var nationality := str(row.get("nationality", ""))
 		var floor := MarketEligibility.permit_threshold(association)
 		var under := MarketEligibility.is_non_eu(nationality, association) and floor > 0 \
@@ -63,9 +63,24 @@ static func _verdicts(rows: Array) -> Array:
 	return out
 
 
+static func _domestic_clubs(rows: Array) -> Dictionary:
+	var out := {}
+	var ids: Array = []
+	for row in rows:
+		if not MarketEligibility.is_domestic(str(row.get("competition_id", ""))):
+			continue
+		var club_id := str(row.get("club_id", ""))
+		if not ids.has(club_id):
+			ids.append(club_id)
+	for found in PLDatabase.select_in("SELECT id, competition_id, country FROM club WHERE", "id",
+			ids):
+		out[str(found.get("id", ""))] = found
+	return out
+
+
 static func _seed_table() -> Array:
 	var out: Array = []
-	for row in PLDatabase.rows("SELECT id, nationality FROM player LIMIT 20000;"):
+	for row in PLDatabase.rows("SELECT id, nationality FROM player;"):
 		var nationality := str(row.get("nationality", ""))
 		if nationality.strip_edges() == "":
 			out.append(ConstraintCommon.breach("C-PERMIT-02",

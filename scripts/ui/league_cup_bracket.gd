@@ -48,6 +48,7 @@ func bracket_layout(vp: Vector2, view: Dictionary) -> Array:
 			"rect": Rect2(24.0, HEADER + 20.0, vp.x - 48.0, 24.0)})
 		items.append(LeagueExtra.back_item(touch))
 		strip.settle(items)
+		items.append_array(EntityLabel.club_doors(strip.name_zones()))
 		return items
 	if columns_at(vp, touch):
 		_column_items(items, rounds, row_h, interest)
@@ -57,6 +58,7 @@ func bracket_layout(vp: Vector2, view: Dictionary) -> Array:
 	items.append({"id": "continue", "kind": "button", "label": "CONTINUE", "primary": true,
 		"pinned": true, "rect": LeagueExtra.primary_rect(vp, 140.0, touch)})
 	strip.settle(items)
+	items.append_array(EntityLabel.club_doors(strip.name_zones()))
 	return items
 
 

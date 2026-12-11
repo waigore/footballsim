@@ -63,6 +63,9 @@ static func _typed(screen, code: int, ch: String = "") -> bool:
 	if screen.mode == screen.MODE_INTEREST:
 		return _type_query(screen, "interest_query", code, ch)
 
+	if screen.mode == screen.MODE_PLAYER_INTEREST:
+		return _type_query(screen, "player_interest_query", code, ch)
+
 	if screen.mode == screen.MODE_JOB_PICK:
 		return _type_query(screen, "job_query", code, ch)
 
@@ -143,63 +146,7 @@ static func press(screen, id: String) -> bool:
 	if id == "delete_no":
 		screen.delete.cancel(screen)
 		return true
-	if _action(screen, id):
-		return true
-	return false
-
-
-static func _action(screen: Object, id: String) -> bool:
-	if LeagueStatsActions.press(screen, id):
-		return true
-	if LeagueEuropeActions.press(screen, id):
-		return true
-	if LeagueConmebolActions.press(screen, id):
-		return true
-	if LeagueReportActions.press(screen, id):
-		return true
-	if LeagueCupDoors.press(screen, id):
-		return true
-	if LeagueMarketDoors.press(screen, id):
-		return true
-	if LeagueJobDoors.press(screen, id):
-		return true
-	if LeagueGoalDoors.press(screen, id):
-		return true
-	if LeagueSeasonDoors.press(screen, id):
-		return true
-	if LeagueSaveDoors.press(screen, id):
-		return true
-	if LeagueWizardActions.press(screen, id):
-		return true
-	if LeagueSystemActions.press(screen, id):
-		return true
-	if LeaguePanelDoors.press(screen, id):
-		return true
-	if id.begins_with("club:"):
-		screen.club_requested.emit(id.substr(5))
-		return true
-	if id.begins_with("player:"):
-		screen.entity_requested.emit(WikiModel.PLAYER, id.substr(7))
-		return true
-	if id.begins_with("manager:"):
-		screen.entity_requested.emit(WikiModel.MANAGER, id.substr(8))
-		return true
-	if id == "menu":
-		screen.pages.close()
-		return true
-	if id == "table":
-		open_table(screen)
-		return true
-	if id == "calendar":
-		open_calendar(screen)
-		return true
-	if id == "podium":
-		read_podium(screen)
-		return true
-	if id == "system":
-		LeagueSystemActions.open(screen)
-		return true
-	return false
+	return LeagueDoorRegistry.press(screen, id)
 
 
 static func _slow(screen: LeagueScreen, id: String) -> void:
@@ -208,6 +155,13 @@ static func _slow(screen: LeagueScreen, id: String) -> void:
 		go_back(screen)
 		return
 	if id == LeagueBusy.CREATE:
+		var taken: Array = LeagueSaveDoors.taken(screen)
+		var asker = screen.get("overwrite")
+		if not taken.is_empty() and asker is LeagueOverwrite:
+			(asker as LeagueOverwrite).ask(LeagueOverwrite.CREATE,
+				LeagueSaveDoors.pending_name(screen), taken, screen)
+			screen.refresh()
+			return
 		LeagueBusy.next(screen, id, func() -> LeagueBusyJob: return LeagueSaveDoors.create(screen))
 		return
 	LeagueBusy.next(screen, id,
@@ -223,6 +177,10 @@ static func back(screen) -> void:
 	screen.focus.blur()
 
 
+	var flow = screen.get("overwrite")
+	if flow is LeagueOverwrite and (flow as LeagueOverwrite).is_open():
+		(flow as LeagueOverwrite).cancel(screen)
+		return
 	if screen.delete_confirm_open():
 		screen.delete.cancel(screen)
 		return

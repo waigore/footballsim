@@ -180,9 +180,11 @@ const COMPETITION_INDEXES := [
 	+ "ON uefa_access_binding (effective_season, competition_id);",
 ]
 
-const TABLES := COMPETITION_TABLES + LeagueSaveDdlMarket.TABLES + LeagueSaveDdlJobs.TABLES
+const TABLES := COMPETITION_TABLES + LeagueSaveDdlMarket.TABLES + LeagueSaveDdlJobs.TABLES \
+	+ LeagueSaveDdlDevelopment.TABLES + LeagueSaveDdlInterest.TABLES
 
-const INDEXES := COMPETITION_INDEXES + LeagueSaveDdlMarket.INDEXES + LeagueSaveDdlJobs.INDEXES
+const INDEXES := COMPETITION_INDEXES + LeagueSaveDdlMarket.INDEXES + LeagueSaveDdlJobs.INDEXES \
+	+ LeagueSaveDdlDevelopment.INDEXES + LeagueSaveDdlInterest.INDEXES
 
 
 static func create_sql(name: String) -> String:

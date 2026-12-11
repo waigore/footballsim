@@ -87,6 +87,19 @@ func settle(items: Array) -> void:
 	BoardPool.hide_tail(_chips, chips)
 
 
+func name_zones() -> Array:
+	var out: Array = []
+	for card in _ties:
+		var node := card as CupTieCard
+		if not node.visible:
+			continue
+		for zone in node.name_zones():
+			var rect: Rect2 = zone["rect"]
+			out.append({"club_id": zone["club_id"],
+				"rect": Rect2(rect.position + node.position, rect.size)})
+	return out
+
+
 func _band_at(index: int, rect: Rect2, px: int, rule: bool) -> void:
 	var label := _bands[index] as Label
 	label.position = Vector2(rect.position.x, rect.position.y + 13.0 - WikiText.ascent(label, px))

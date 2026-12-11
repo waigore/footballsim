@@ -18,10 +18,18 @@ Stock Godot 4.7 needs no custom build; the deeper tiers are optional.
 | General lag on a phone | `live` | interactive boot |
 
 ```bash
-tools/profile_desktop.sh busy-continue            # stock Godot, tier 0
-tools/profile_android.sh busy-continue            # Perfetto, tier 1 (PR 2)
-tools/profile_desktop.sh busy-continue --backend tracy   # deep tier (PR 2)
+tools/profile/desktop.sh busy-continue                  # stock Godot, tier 0
+tools/profile/desktop.sh busy-continue --backend tracy  # deep native tier
+tools/profile/android.sh busy-continue                  # Perfetto, tier 1
+tools/profile/android.sh busy-continue --mode scripting # GDScript attribution
 ```
+
+Android downloads the official Godot 4.7.x Perfetto APK template once into
+`~/.cache/footballsim-profile`, exports with a temporary `export_presets.cfg`
+(the committed `Android Debug` preset and the CI pipeline stay untouched) and
+keeps the `.pftrace` next to the summary. `--backend remote` falls back to the
+stock debugger over `adb reverse`. Tracy needs a local `profiler=tracy` Godot
+build (`GODOT_TRACY_BIN`) plus `tracy-capture` and `tracy-csvexport`.
 
 Every backend writes `<out>/run.json` and `<out>/summary.{json,md}`. The summary
 names GDScript functions by self and inclusive time, hitch frames, scenario
@@ -29,13 +37,13 @@ phase walls and diagnostic hints — the same contract on desktop and Android.
 
 ## The four-step loop
 
-1. **Baseline.** `tools/profile_desktop.sh <scenario> --out base/`. Keep
+1. **Baseline.** `tools/profile/desktop.sh <scenario> --out base/`. Keep
    `base/summary.json`.
 2. **Attribute.** Read `summary.md`: top self-time functions, the worst frames
    and the hints. `perf_hud` (`--windowed`) shows live fps and worst frame.
 3. **Verify cause.** Make the smallest change that moves a named function; do
    not trust a wall-time number that has no hot function behind it.
-4. **Prove it.** `tools/profile_desktop.sh <scenario> --out after/ --compare
+4. **Prove it.** `tools/profile/desktop.sh <scenario> --out after/ --compare
    base/summary.json` prints the before/after wall, hitch and per-function
    deltas.
 
@@ -44,7 +52,7 @@ phase walls and diagnostic hints — the same contract on desktop and Android.
 - `--profile-scenario=<name>` enters a repeatable workload using an isolated
   throwaway save/cache (`user://profile_<pid>_*`); player saves are untouched.
 - `--perf-hud` overlays live fps, worst frame and memory (windowed builds only).
-- The game prints real `DEVICE` and `PERF` lines so `tools/android_playtest.sh`
+- The game prints real `DEVICE` and `PERF` lines so `tools/e2e/android_playtest.sh`
   greps and traces line up with phases.
 
 ```bash
@@ -57,14 +65,15 @@ godot --path . -- --profile-scenario=busy-continue --perf-hud
   attribution windows only; verify wall time with it off.
 - The remote collector auto-continues the engine's first script error; a clean
   boot still profiles.
-- `tools/league_busy_time.gd` is the post-fix regression probe
+- `tools/profile/league_busy_time.gd` is the post-fix regression probe
   (`DAY_MIN` matches the current peak busy day).
 
 ## Related / For agents
 
-- Setup recipes (Perfetto templates, Tracy SCons build, `trace_processor_shell`
-  queries): wiki **Profiling** page.
-- Collection: `tools/profile/collect_remote.py` and `tools/profile/summarize.py`
-  (both `--self-test`). Android/Tracy is PR 2; the agent skill is PR 3.
+- Setup recipes (Perfetto template download, Tracy SCons build, `trace_processor`
+  queries, emulator vs phone notes): wiki **Profiling** page.
+- Collection: `tools/profile/collect_remote.py`, `perfetto.py`, `tracy.py` and
+  `summarize.py` (all `--self-test`). `android_export.py` patches and restores
+  `export_presets.cfg`.
 - Pillars: `REQ-P4-01`..`05` (performance), `REQ-P3-01`/`05` (isolation),
   `REQ-P5-07` (parity).

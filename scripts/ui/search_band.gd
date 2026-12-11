@@ -9,7 +9,6 @@ const FIELD_MIN := 190.0
 const FIELD_H := 30.0
 const FIELD_DROP := 14.0
 const TITLE_MIN := 96.0
-const DOOR := 44.0
 const BAND_TOP := 6.0
 const PAD := 6.0
 const GAP := 2.0
@@ -40,20 +39,8 @@ static func lane_start(vp: Vector2, touch: bool) -> float:
 	return door.end.x + LANE_GAP
 
 
-static func cluster_end(vp: Vector2) -> float:
-	var left: float = LeagueExtra.back_rect(true).end.x + LANE_GAP
-	var nav: Rect2 = LeagueExtra.nav_rect(vp)
-	if nav != Rect2():
-		left = maxf(left, nav.end.x + LANE_GAP)
-	return left
-
-
 static func door_rect(vp: Vector2) -> Rect2:
-	var until: float = vp.x - EDGE - LeagueExtra.primary_width(vp, 140.0, true) - LANE_GAP
-	var rect := Rect2(cluster_end(vp), BAND_TOP, DOOR, UiChrome.TAP_H)
-	if rect.end.x + TITLE_MIN > until:
-		return Rect2()
-	return rect
+	return LeagueExtra.search_door_rect(vp)
 
 
 static func lane_end(vp: Vector2, right: float) -> float:

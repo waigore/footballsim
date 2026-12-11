@@ -1,0 +1,59 @@
+class_name LeagueDoorRegistry
+extends RefCounted
+
+
+const ADDRESSES := {"club": "club", "player": "player", "manager": "manager"}
+
+const NAVIGATION := ["menu", "table", "calendar", "podium", "system"]
+
+
+static func owners() -> Array:
+	return [
+		LeagueStatsActions, LeagueEuropeActions, LeagueConmebolActions, LeagueReportActions,
+		LeagueCupDoors, LeagueMarketDoors, LeagueJobDoors, LeagueGoalDoors, LeagueSeasonDoors,
+		LeagueSaveDoors, LeagueWizardActions, LeagueSystemActions, LeaguePanelDoors,
+		LeagueRulesDoors,
+	]
+
+
+static func navigation() -> Array:
+	return NAVIGATION
+
+
+static func press(screen: Object, id: String) -> bool:
+	for owner in owners():
+		if bool((owner as GDScript).press(screen, id)):
+			return true
+	var split := id.find(":")
+	var kind := str(ADDRESSES.get(id.left(split), "")) if split > 0 else ""
+	if kind != "":
+		return _address(screen, kind, id.substr(split + 1))
+	if NAVIGATION.has(id):
+		_navigate(screen, id)
+		return true
+	return false
+
+
+static func _address(screen: Object, kind: String, rest: String) -> bool:
+	if kind == "club":
+		screen.club_requested.emit(rest)
+		return true
+	if kind == "manager":
+		screen.entity_requested.emit(WikiModel.MANAGER, rest)
+		return true
+	screen.entity_requested.emit(WikiModel.PLAYER, rest)
+	return true
+
+
+static func _navigate(screen: Object, door: String) -> void:
+	match door:
+		"menu":
+			screen.pages.close()
+		"table":
+			LeagueDoors.open_table(screen)
+		"calendar":
+			LeagueDoors.open_calendar(screen)
+		"podium":
+			LeagueDoors.read_podium(screen)
+		_:
+			LeagueSystemActions.open(screen)

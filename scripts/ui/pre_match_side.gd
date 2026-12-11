@@ -10,6 +10,8 @@ var sheet = null
 var side := 0
 var data: Dictionary = {}
 
+var out_zones: Array = []
+
 var _accent: ColorRect = null
 var _abbr: Label = null
 var _name: Label = null
@@ -101,14 +103,20 @@ func settle(pitch_rect: Rect2, out_rect: Rect2, quote_rect: Rect2, rows: int) ->
 	_accent.size = Vector2(3.0, 16.0)
 	var abbr_text := str(team.get("abbr", ""))
 	_abbr.text = abbr_text
+	var flag_h := EntityLabel.icon_size(24.0)
+	var flag: Texture2D = EntityLabel.club_flag(str(team.get("id", "")))
+	var lead: float = EntityLabel.flag_at(self, 0, Vector2(pitch_rect.position.x + 10.0,
+		pitch_rect.position.y - 22.0), flag_h.y, flag)
+	EntityLabel.settle_flags(self, 1 if flag != null else 0)
+	var abbr_x := pitch_rect.position.x + 10.0 + lead
 	LeafText.place(
 		_abbr,
-		Vector2(pitch_rect.position.x + 10.0, pitch_rect.position.y - 6.0),
+		Vector2(abbr_x, pitch_rect.position.y - 6.0),
 		20,
-		maxf(pitch_rect.size.x - 20.0, 0.0)
+		maxf(pitch_rect.size.x - 20.0 - lead, 0.0)
 	)
 	var abbr_w: float = bold.get_string_size(abbr_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
-	var name_x: float = pitch_rect.position.x + 10.0 + abbr_w + 10.0
+	var name_x: float = abbr_x + abbr_w + 10.0
 	var strip_x: float = name_x
 	var strip_room: float = maxf(pitch_rect.end.x - strip_x, 0.0)
 	_strip.text = PreMatchScreen.strip_fit(
@@ -141,12 +149,23 @@ func settle(pitch_rect: Rect2, out_rect: Rect2, quote_rect: Rect2, rows: int) ->
 	_pitch.size = pitch_rect.size
 	var shaped: Dictionary = team.duplicate()
 	shaped["formation"] = str(data.get(key + "_formation", team.get("formation", "")))
+	_pitch.followed = sheet.starred() if sheet != null and sheet.has_method("starred") else {}
 	_pitch.set_side(shaped, data.get(key + "_xi", []), str(data.get(key + "_captain", "")), side == 1)
 	_settle_out(key, out_rect, rows)
 	_settle_quote(key, quote_rect)
 
 
+func player_zones() -> Array:
+	var out: Array = []
+	for zone in _pitch.zones:
+		var rect: Rect2 = zone["rect"]
+		out.append({"player_id": zone["player_id"],
+			"rect": Rect2(rect.position + _pitch.position, rect.size)})
+	return out
+
+
 func _settle_out(key: String, out_rect: Rect2, rows: int) -> void:
+	out_zones.clear()
 	var stand_in := str(data.get(key + "_stand_in", ""))
 	_gk_note.visible = stand_in != ""
 	if _gk_note.visible:
@@ -187,6 +206,10 @@ func _settle_out(key: String, out_rect: Rect2, rows: int) -> void:
 		var competition := str(entry.get("competition", ""))
 		right.text = ("%s · %s" % [competition, label]) if competition != "" else label
 		var y: float = out_rect.position.y + ROW + 6.0 + float(i) * ROW
+		var absent := str(entry.get("player_id", entry.get("id", "")))
+		if absent != "":
+			out_zones.append({"player_id": absent,
+				"rect": Rect2(out_rect.position.x, y, maxf(out_rect.size.x - 6.0, 0.0), ROW)})
 		LeafText.place(left, Vector2(out_rect.position.x, y), 10, maxf(out_rect.size.x - 6.0, 0.0))
 		LeafText.place(right, Vector2(out_rect.position.x, y), 10, out_rect.size.x)
 	_more.visible = true

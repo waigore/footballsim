@@ -27,8 +27,12 @@ static func text_at(label: Label, rect: Rect2, kind: String, item: Dictionary,
 	label.add_theme_color_override("font_color", ink)
 	label.visible = true
 	var base: float = 16.0 if kind == "title" else 14.0
+	var flag: Texture2D = item.get("flag", null) as Texture2D
+	var lead: float = EntityLabel.flag_at(label.get_parent(), 0,
+		Vector2(rect.position.x, rect.position.y + base - float(px) * 1.15), float(px), flag)
+	EntityLabel.settle_flags(label.get_parent(), 1 if flag != null else 0)
 	WikiText.fill(label, str(item.get("label", "")),
-		Vector2(rect.position.x, rect.position.y + base), rect.size.x)
+		Vector2(rect.position.x + lead, rect.position.y + base), maxf(rect.size.x - lead, 0.0))
 
 
 static func door_at(door: Panel, rect: Rect2, item: Dictionary) -> void:

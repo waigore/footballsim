@@ -10,6 +10,9 @@ const LINE_1 := 17.0
 const LINE_2 := 32.0
 
 
+var home_club := ""
+var away_club := ""
+
 var _home: Label = null
 var _away: Label = null
 var _home_score: Label = null
@@ -43,6 +46,8 @@ func _build() -> void:
 
 
 func show_tie(tie: Dictionary) -> void:
+	home_club = str(tie.get("home", ""))
+	away_club = str(tie.get("away", ""))
 	var played := bool(tie.get("played", false))
 	_style(played)
 	var winner := str(tie.get("winner", ""))
@@ -50,7 +55,15 @@ func show_tie(tie: Dictionary) -> void:
 		else UiTheme.color(&"text")
 	var away_ink: Color = UiTheme.color(&"gold") if winner != "" and winner == str(tie.get("away", "")) \
 		else UiTheme.color(&"text")
-	var room: float = maxf(size.x - (LeagueCupSheet.SCORE_W if played else 0.0) - 34.0, 40.0)
+	var flag := EntityLabel.icon_size(size.y)
+	var home_gap: float = EntityLabel.flag_at(self, 0, Vector2(NAME_X,
+		LINE_1 - float(NAME_SIZE) * 0.8), flag.y, EntityLabel.club_flag(home_club))
+	var away_gap: float = EntityLabel.flag_at(self, 1, Vector2(NAME_X,
+		LINE_2 - float(NAME_SIZE) * 0.8), flag.y, EntityLabel.club_flag(away_club))
+	EntityLabel.settle_flags(self, 2 if EntityLabel.club_flag(away_club) != null
+		else (1 if EntityLabel.club_flag(home_club) != null else 0))
+	var room: float = maxf(size.x - (LeagueCupSheet.SCORE_W if played else 0.0) - 34.0
+		- maxf(home_gap, away_gap) - 5.0, 40.0)
 	var bold := UiTheme.bold()
 	_home.text = LeagueColumns.fit_name(str(tie.get("home_name", "")), bold, NAME_SIZE, room)
 	_away.text = LeagueColumns.fit_name(str(tie.get("away_name", "")), bold, NAME_SIZE, room)
@@ -83,6 +96,21 @@ func show_tie(tie: Dictionary) -> void:
 	settle()
 
 
+func name_zones() -> Array:
+	var out: Array = []
+	var bold := UiTheme.bold()
+	var lead := EntityLabel.icon_size(size.y).x + 5.0 if home_club != "" else 0.0
+	for pair in [[home_club, _home, LINE_1], [away_club, _away, LINE_2]]:
+		var club := str(pair[0])
+		if club == "":
+			continue
+		var label := pair[1] as Label
+		var w: float = InterestNames.width(bold, label.text, NAME_SIZE)
+		out.append({"club_id": club, "rect": Rect2(NAME_X + lead, float(pair[2]) - NAME_SIZE,
+			maxf(w, 12.0), float(NAME_SIZE) + 4.0)})
+	return out
+
+
 func _style(played: bool) -> void:
 	var box := UiTheme.box(&"Panel", &"panel")
 	if box != null:
@@ -98,8 +126,11 @@ func _style(played: bool) -> void:
 func settle() -> void:
 	var score_w: float = LeagueCupSheet.SCORE_W if not _to_play.visible else 0.0
 	var room: float = maxf(size.x - score_w - 34.0, 40.0)
-	LeafText.place(_home, Vector2(NAME_X, LINE_1), NAME_SIZE, room)
-	LeafText.place(_away, Vector2(NAME_X, LINE_2), NAME_SIZE, room)
+	var lead := 0.0
+	if home_club != "":
+		lead = EntityLabel.icon_size(size.y).x + 5.0
+	LeafText.place(_home, Vector2(NAME_X + lead, LINE_1), NAME_SIZE, maxf(room - lead, 20.0))
+	LeafText.place(_away, Vector2(NAME_X + lead, LINE_2), NAME_SIZE, maxf(room - lead, 20.0))
 	LeafText.place_right(_to_play, Vector2(size.x - EDGE, size.y * 0.5 + 4.0), DETAIL_SIZE)
 	LeafText.place_right(_home_score, Vector2(size.x - EDGE, LINE_1), SCORE_SIZE)
 	LeafText.place_right(_away_score, Vector2(size.x - EDGE, LINE_2), SCORE_SIZE)

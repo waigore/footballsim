@@ -8,26 +8,18 @@ func _chrome_title(_view: Dictionary) -> String:
 
 func _layout(items: Array, vp: Vector2, view: Dictionary, start: float, row_h: float,
 		touch: bool) -> void:
-	var y := start
+	var lane := SheetLane.new(vp, start, row_h, GAP)
 	if bool(view.get("empty", true)):
-		items.append({"id": "", "kind": "note", "label": "That deal is no longer in the book.",
-			"rect": Rect2(24.0, y, vp.x - 48.0, 22.0)})
+		lane.note(items, "That deal is no longer in the book.")
 		return
-	var deal: Dictionary = view.get("deal", {})
 	var pid := str(view.get("player_id", ""))
-	items.append({"id": "player:" + pid if pid != "" else "", "kind": "title",
-		"label": str(ViewCopy.player(view)), "rect": Rect2(24.0, y, vp.x - 48.0, 24.0)})
-	y += 30.0
-	var reason := "NO REFUSAL"
-	if str(view.get("reason", "")) != "":
-		reason = MarketDealCopy.reason(str(view.get("reason", "")))
-	items.append({"id": "", "kind": "note", "label": "%s · %s · %s" % [
-		_shown_state(str(view.get("state", "")), view), reason,
-		str(view.get("date", ""))], "rect": Rect2(24.0, y, vp.x - 48.0, 20.0)})
-	y += 26.0
-	items.append({"id": "", "kind": "caption", "label": "TERMS",
-		"rect": Rect2(24.0, y, vp.x - 48.0, 20.0)})
-	y += 24.0
+	var title := lane.row(items, {"id": "player:" + pid if pid != "" else "", "kind": "title",
+		"label": str(ViewCopy.player(view))}, 24.0)
+	name_lead(title, ViewCopy.player(view), pid, 16)
+	lane.note(items, "%s · %s · %s" % [
+		_shown_state(str(view.get("state", "")), view), _reason(view),
+		str(view.get("date", ""))], 20.0, 6.0)
+	lane.caption(items, "TERMS")
 	var doors := {"PLAYER": "player:" + str(view.get("player_id", "")),
 		"FROM": "club:" + str(view.get("from_id", "")),
 		"TO": "club:" + str(view.get("to_id", ""))}
@@ -36,47 +28,46 @@ func _layout(items: Array, vp: Vector2, view: Dictionary, start: float, row_h: f
 	for pair in view.get("terms", []):
 		var row: Array = pair
 		var key := str(row[0])
-		var term := {"id": "", "kind": "term", "label": key, "value": str(row[1]),
-			"rect": Rect2(24.0, y, vp.x - 48.0, row_h)}
+		var term := {"id": "", "kind": "term", "label": key, "value": str(row[1])}
 		if flags.get(key) != null:
 			term["flag"] = flags[key]
-		items.append(term)
+		var box := lane.row(items, term, row_h, 2.0)
+		if key == "PLAYER":
+			name_trail(box, str(row[1]), pid, 11)
 		var door := str(doors.get(key, ""))
 		if door.ends_with(":"):
 			door = ""
 		if door != "":
-			items.append({"id": door, "kind": "",
-				"rect": Rect2(24.0, y, vp.x - 48.0, row_h)})
-		y += row_h + 2.0
-	y += 8.0
-	items.append({"id": "", "kind": "caption", "label": "VALIDATION",
-		"rect": Rect2(24.0, y, vp.x - 48.0, 20.0)})
-	y += 24.0
+			items.append({"id": door, "kind": "", "rect": box})
+	lane.skip(8.0)
+	lane.caption(items, "VALIDATION")
 	for check in view.get("checks", []):
 		var row: Dictionary = check
-		items.append({"id": "", "kind": "check", "row": row,
-			"rect": Rect2(24.0, y, vp.x - 48.0, row_h)})
-		y += row_h + 2.0
-	y += 8.0
-	items.append({"id": "", "kind": "caption", "label": "TIMELINE",
-		"rect": Rect2(24.0, y, vp.x - 48.0, 20.0)})
-	y += 24.0
+		lane.row(items, {"id": "", "kind": "check", "row": row}, row_h, 2.0)
+	lane.skip(8.0)
+	lane.caption(items, "TIMELINE")
 	for step in view.get("timeline", []):
 		var row: Dictionary = step
-		items.append({"id": "", "kind": "step", "row": row,
-			"rect": Rect2(24.0, y, vp.x - 48.0, row_h)})
-		y += row_h + 2.0
-	y += 10.0
-	var can_act := bool(view.get("can_act", false))
-	if not can_act and str(view.get("state", "")) != MarketDealRecords.SIGNED:
-		var window: Dictionary = view.get("window", {})
-		var line := "THE WINDOW IS CLOSED · OPENS %s" % str(window.get("opens_on", ""))
-		if bool(view.get("free_agent", false)):
-			line = "A FREE AGENT MAY STILL SIGN"
-		items.append({"id": "", "kind": "note", "label": line,
-			"rect": Rect2(24.0, y, vp.x - 48.0, 22.0)})
-		y += 28.0
+		lane.row(items, {"id": "", "kind": "step", "row": row}, row_h, 2.0)
+	lane.skip(10.0)
+	if not bool(view.get("can_act", false)) \
+			and str(view.get("state", "")) != MarketDealRecords.SIGNED:
+		lane.note(items, _window_line(view), 22.0, 6.0)
 	items.append_array(MarketMenu.items(vp, touch, _verbs(view), _menu_open(view)))
+
+
+static func _reason(view: Dictionary) -> String:
+	if str(view.get("reason", "")) == "":
+		return "NO REFUSAL"
+	return MarketDealCopy.reason(str(view.get("reason", "")))
+
+
+static func _window_line(view: Dictionary) -> String:
+	var window: Dictionary = view.get("window", {})
+	var line := "THE WINDOW IS CLOSED · OPENS %s" % str(window.get("opens_on", ""))
+	if bool(view.get("free_agent", false)):
+		return "A FREE AGENT MAY STILL SIGN"
+	return line
 
 
 func _verbs(view: Dictionary) -> Array:

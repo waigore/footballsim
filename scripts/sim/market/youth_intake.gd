@@ -6,6 +6,10 @@ const NAMES_PATH := "res://data/youth_names.json"
 const ROLES := ["GK", "RB", "RCB", "LCB", "LB", "RDM", "LDM", "RW", "CAM", "LW", "ST"]
 const ROLE_POOL := ["GK", "RB", "RCB", "LCB", "LB", "RDM", "LDM", "RW", "CAM", "LW", "ST",
 	"RCB", "LCB", "RDM", "LDM", "CAM", "RW", "LW", "ST", "ST"]
+const PLAYER_COLUMNS := ["id", "club_id", "name", "number", "role", "pos", "ovr", "pac",
+	"sho", "pas", "dri", "def", "phy", "height", "gk_div", "gk_han", "gk_kic", "gk_ref",
+	"gk_spd", "squad", "ord", "espn_id", "age", "nationality", "date_of_birth", "subs",
+	"extras", "ratings_matched", "homegrown_club_id", "roster"]
 
 static var _names: Dictionary = {}
 
@@ -19,12 +23,14 @@ static func names() -> Dictionary:
 	return _names
 
 
-static func apply(save: LeagueSave, season_index: int, date: String) -> Dictionary:
+static func apply(save: LeagueSave, season_index: int, date: String,
+		competitions: Array = []) -> Dictionary:
 	if save == null or not save.ensure_open():
 		return {"ok": false, "reason": "no_save", "clubs": 0, "players": 0}
 	if date == "":
 		date = save.current_date()
 	var seed := int(str(save.meta.get("seed", "0")))
+	var scoped := not competitions.is_empty()
 	var clubs := 0
 	var players := 0
 	var by_club := {}
@@ -32,17 +38,22 @@ static func apply(save: LeagueSave, season_index: int, date: String) -> Dictiona
 	for row in PLDatabase.rows("SELECT * FROM club ORDER BY id;"):
 		var club: Dictionary = row
 		var cid := str(club.get("competition_id", ""))
-		if not save.actives.has(cid) or int(club.get("stub", 0)) == 1:
+		if scoped and not competitions.has(cid):
+			continue
+		if not scoped and not save.actives.has(cid):
+			continue
+		if int(club.get("stub", 0)) == 1:
 			continue
 		var club_id := str(club["id"])
 		var count := intake_count(club_id, seed, season_index)
-		var made := _club(club, count, seed, season_index, date)
+		var made := _club(save, club, count, seed, season_index, date)
 		if made > 0:
 			clubs += 1
 			players += made
 			by_club[club_id] = made
 	PLDatabase.transaction("COMMIT;")
 	MarketFinance.invalidate()
+	PLRepository.shared().invalidate()
 	return {"ok": true, "clubs": clubs, "players": players, "by_club": by_club, "date": date}
 
 
@@ -64,10 +75,9 @@ static func tier(club_id: String) -> Array:
 	return [42, 58]
 
 
-static func _club(club: Dictionary, count: int, seed: int, season_index: int,
-		date: String) -> int:
+static func _club(save: LeagueSave, club: Dictionary, count: int, seed: int,
+		season_index: int, date: String) -> int:
 	var club_id := str(club["id"])
-	var competition_id := str(club.get("competition_id", ""))
 	var nationality := _nationality(club)
 	var pool: Dictionary = names().get(nationality, names().get("Default", {}))
 	var firsts: Array = pool.get("first", ["Alex"])
@@ -76,12 +86,15 @@ static func _club(club: Dictionary, count: int, seed: int, season_index: int,
 	var ord_row := PLDatabase.row("SELECT COALESCE(MAX(ord), -1) AS n FROM player WHERE club_id = ?;",
 		[club_id])
 	var ord := int(ord_row.get("n", -1))
-	var end := FixtureCalendar.add_days(FixtureCalendar.add_years(date, 3), -1)
-	var step := maxi(MarketRules.count("wage", "round_to", 10), 1)
 	var made := 0
+	var candidate_ids: Array = []
 	for n in range(count):
-		var id := "Y%d-%s-%02d" % [season_index, club_id, n + 1]
-		if not PLDatabase.row("SELECT id FROM player WHERE id = ?;", [id]).is_empty():
+		candidate_ids.append("Y%d-%s-%02d" % [season_index, club_id, n + 1])
+	var taken := _taken(candidate_ids)
+	var values: Array = []
+	for n in range(count):
+		var id := str(candidate_ids[n])
+		if taken.has(id):
 			continue
 		var salt := season_index * 101 + n
 		var age := 16 + MarketSeed.mix(seed, id, salt) % 3
@@ -91,44 +104,36 @@ static func _club(club: Dictionary, count: int, seed: int, season_index: int,
 		var first: String = str(firsts[MarketSeed.mix(seed, id, salt + 3) % firsts.size()])
 		var last: String = str(lasts[MarketSeed.mix(seed, id, salt + 4) % lasts.size()])
 		var name := "%s %s" % [first.substr(0, 1) + ".", last]
-		var number := _number(club_id)
 		var height := 168 + MarketSeed.mix(seed, id, salt + 5) % 28
 		var attrs := _attributes(ovr, role, seed, id, salt)
+		ovr = int(FCRatings.card(attrs["subs"], role, 1)["ovr"])
 		var dob := _dob(date, age, seed, id, salt)
 		ord += 1
-		if not PLDatabase.execute(
-				"INSERT INTO player (id, club_id, name, number, role, pos, ovr, pac, sho, pas, "
-				+ "dri, def, phy, height, gk_div, gk_han, gk_kic, gk_ref, gk_spd, squad, ord, "
-				+ "espn_id, age, nationality, date_of_birth, subs, extras, ratings_matched, "
-				+ "homegrown_club_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, "
-				+ "?, ?, 'bench', ?, '', ?, ?, ?, ?, ?, 0, ?);",
-				[id, club_id, name, number, role, role, ovr, attrs["pac"], attrs["sho"],
-				 attrs["pas"], attrs["dri"], attrs["def"], attrs["phy"], height,
-				 attrs["gk"][0], attrs["gk"][1], attrs["gk"][2], attrs["gk"][3],
-				 attrs["gk"][4], ord, age, nationality, dob, JSON.stringify(attrs["subs"]),
-				 JSON.stringify({"potential": ovr}), club_id]):
-			continue
-		var wage := maxi(step, int(round(float(ovr) * 12.0 / float(step))) * step)
-		PLDatabase.execute(
-			"INSERT OR REPLACE INTO player_contract (player_id, club_id, season_index, start_date, "
-			+ "end_date, wage, signing_bonus, agent_fee, release_clause, option_years, status, "
-			+ "deal_id, declined) VALUES (?, ?, ?, ?, ?, ?, 0, 0, ?, 0, 'active', '', 0);",
-			[id, club_id, season_index, date, end, wage, wage * 52 * 2])
-		PLDatabase.execute(
-			"INSERT OR REPLACE INTO player_registration (player_id, competition_id, club_id, kind, "
-			+ "state, reason, deal_id, season_index, u21_exempt) "
-			+ "VALUES (?, ?, ?, 'youth', 'registered', '', '', ?, 1);",
-			[id, competition_id, club_id, season_index])
-		made += 1
+		values.append([id, club_id, name, 0, role, role, ovr, attrs["pac"], attrs["sho"],
+			attrs["pas"], attrs["dri"], attrs["def"], attrs["phy"], height,
+			attrs["gk"][0], attrs["gk"][1], attrs["gk"][2], attrs["gk"][3],
+			attrs["gk"][4], "academy", ord, "", age, nationality, dob,
+			JSON.stringify(attrs["subs"]), JSON.stringify({"potential": ovr}), 0, club_id,
+			"academy"])
+	if not values.is_empty() and PLDatabase.insert_many("player", PLAYER_COLUMNS, values):
+		made = values.size()
 	return made
+
+
+static func _taken(ids_in: Array) -> Dictionary:
+	var out := {}
+	for row in PLDatabase.select_in("SELECT id FROM player WHERE", "id", ids_in):
+		out[str(row.get("id", ""))] = true
+	return out
 
 
 static func _nationality(club: Dictionary) -> String:
 	var code := MarketWindows.country_of_club(club)
 	var by_code := {
-		"ENG": "England", "WAL": "England", "SCO": "England", "NIR": "England",
+		"ENG": "England", "WAL": "England", "SCO": "Scotland", "NIR": "England",
 		"ESP": "Spain", "GER": "Germany", "ITA": "Italy", "FRA": "France",
 		"NED": "Netherlands", "POR": "Portugal", "BRA": "Brazil",
+		"BEL": "Belgium",
 	}
 	if by_code.has(code):
 		return str(by_code[code])
@@ -136,16 +141,6 @@ static func _nationality(club: Dictionary) -> String:
 	if by_code.has(country):
 		return str(by_code[country])
 	return "Default"
-
-
-static func _number(club_id: String) -> int:
-	var taken := {}
-	for row in PLDatabase.rows("SELECT number FROM player WHERE club_id = ?;", [club_id]):
-		taken[int(row.get("number", 0))] = true
-	for number in range(1, 100):
-		if not taken.has(number):
-			return number
-	return 100
 
 
 static func _dob(date: String, age: int, seed: int, id: String, salt: int) -> String:

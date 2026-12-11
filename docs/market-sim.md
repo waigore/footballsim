@@ -7,8 +7,8 @@ module
 ## Commands
 
 ```bash
-tools/market_sim.sh <verb> [flags]
-godot --headless --path . --script res://tools/market_sim.gd -- <verb> [flags]
+tools/market_sim/run.sh <verb> [flags]
+godot --headless --path . --script res://tools/market_sim/cli.gd -- <verb> [flags]
 ```
 
 Flags: `--seed`, `--clubs`, `--competition`, `--days`, `--date`, `--out`,
@@ -57,8 +57,8 @@ Each verb owns a file under `tools/market_sim/`; the CLI only parses flags.
 
 Every verb declares an allowlist in `tools/market_sim/sandbox.gd`;
 `MarketSandbox.loaded_modules(verb)` reads its source classes, so
-`contracts` cannot load the deal engine. `tests/support/market_fixture.gd` opens
-one sandbox per suite.
+`contracts` cannot load the deal engine. `tests/support/market_fixture.gd` mints
+one priced pristine per process.
 
 ## What a run builds
 
@@ -68,10 +68,10 @@ its own directory.
 ## Injections
 
 ```bash
-tools/market_sim.sh deal --inject clearance
-tools/market_sim.sh register --inject permit
-tools/market_sim.sh ffp --inject deduction
-tools/market_sim.sh ffp --inject cost
+tools/market_sim/run.sh deal --inject clearance
+tools/market_sim/run.sh register --inject permit
+tools/market_sim/run.sh ffp --inject deduction
+tools/market_sim/run.sh ffp --inject cost
 ```
 
 Each `--inject` names the failure and exits `1` if it misses.

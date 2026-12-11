@@ -9,6 +9,8 @@ var vp := Vector2(1600, 900)
 
 var club_at := Callable()
 
+var entity_at := Callable()
+
 var season_of := Callable()
 
 var on_changed := Callable()
@@ -25,7 +27,11 @@ func press_at(point: Vector2) -> bool:
 		_menu_press = true
 		press.clear()
 		return true
-	press.press(point, _club(point))
+	var target := _target(point)
+	if target.is_empty():
+		press.press(point, "")
+	else:
+		press.press(point, "%s:%s" % [str(target["kind"]), str(target["id"])])
 	return press.watching
 
 
@@ -48,20 +54,33 @@ func release_at(point: Vector2) -> bool:
 func tick(delta: float) -> bool:
 	if not press.tick(delta):
 		return false
-	if not open(press.club, press.at):
+	var target := _split(press.club)
+	if not open(str(target["kind"]), str(target["id"]), press.at):
 		press.clear()
 		return false
 	_own_release = true
 	return true
 
 
-func open(club: String, point: Vector2) -> bool:
+func open(kind: String, entity_id: String, point: Vector2) -> bool:
+	var surface := "overlay:interest"
+	QueryMeter.begin(surface)
+	var opened := _open(kind, entity_id, point)
+	QueryMeter.end(surface)
+	return opened
+
+
+func _open(kind: String, entity_id: String, point: Vector2) -> bool:
 	var season = _season()
-	if season == null or club == "" or season.record == null:
+	if season == null or entity_id == "" or season.record == null:
 		return false
-	var looked: Dictionary = PLRepository.shared().club(club)
-	menu.show(club, str(looked.get("name", club)), str(looked.get("abbr", club)),
-		season.record.interest.is_interested(club), point)
+	if kind == InterestNames.PLAYER:
+		menu.show_player(entity_id, _player_name(entity_id), _player_state(entity_id),
+			season.record.player_interest.is_starred(entity_id), point)
+		return true
+	var looked: Dictionary = PLRepository.shared().club(entity_id)
+	menu.show(entity_id, str(looked.get("name", entity_id)), str(looked.get("abbr", entity_id)),
+		season.record.interest.is_interested(entity_id), point)
 	return true
 
 
@@ -93,15 +112,44 @@ func _toggle(id: String) -> void:
 	if id == InterestMenu.TOGGLE:
 		var season = _season()
 		if season != null:
-			season.set_interest(menu.club_id, not menu.followed)
+			if menu.kind == InterestNames.PLAYER:
+				season.set_player_interest(menu.club_id, not menu.followed)
+			else:
+				season.set_interest(menu.club_id, not menu.followed)
 	menu.close()
 	if on_changed.is_valid():
 		on_changed.call()
 
-func _club(point: Vector2) -> String:
-	if _season() == null or not club_at.is_valid():
+func _target(point: Vector2) -> Dictionary:
+	if _season() == null:
+		return {}
+	if entity_at.is_valid():
+		var found: Variant = entity_at.call(point)
+		if found is Dictionary and not (found as Dictionary).is_empty():
+			return {"kind": str(found.get("kind", InterestNames.CLUB)),
+				"id": str(found.get("id", ""))}
+	if club_at.is_valid():
+		return {"kind": InterestNames.CLUB, "id": str(club_at.call(point))}
+	return {}
+
+
+static func _split(pressed: String) -> Dictionary:
+	var cut := pressed.find(":")
+	if cut < 0:
+		return {"kind": InterestNames.CLUB, "id": pressed}
+	return {"kind": pressed.substr(0, cut), "id": pressed.substr(cut + 1)}
+
+
+func _player_name(player_id: String) -> String:
+	var found := PLRepository.shared().player_name(player_id)
+	return found if found != "" else player_id
+
+
+func _player_state(player_id: String) -> String:
+	var player := PLRepository.shared().player(player_id)
+	if player.is_empty():
 		return ""
-	return str(club_at.call(point))
+	return "%s · %s" % [str(player.get("pos", "")), str(player.get("ovr", ""))]
 
 func _season():
 	if not season_of.is_valid():

@@ -1,0 +1,4 @@
+# RUB-P3-03 UI SQLite allowlist — shrink-only, hard cap 2.
+# Only the two profile harness scripts may touch PLDatabase/SQLite directly.
+scripts/view/profile_scenario.gd
+scripts/view/profile_scenario_runs.gd

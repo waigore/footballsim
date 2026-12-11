@@ -19,6 +19,10 @@ const MENTALITY_SHIFT := {
 
 const CORNER_ROUTINES := ["near_post", "far_post", "short"]
 const FREE_KICK_ROUTINES := ["direct", "worked"]
+const PRESS_TRIGGERS := ["standard", "high"]
+const MARKING_MODES := ["zonal", "man"]
+const HIGH_PRESS_FLOOR := 0.72
+const TIGHT_MARK_FLOOR := 0.62
 
 var base := {}
 var formation := "4-2-3-1"
@@ -48,9 +52,50 @@ static func from_team(data: Dictionary, profile: Dictionary = {}) -> Tactics:
 	t.press = float(style.get("press", 0.5))
 	t.directness = float(style.get("directness", 0.5))
 	t.crossing = float(style.get("crossing", 0.5))
+	var defence := defending_defaults(data, profile)
+	t.opposition["press"] = str(defence["press"])
+	t.opposition["marking"] = str(defence["marking"])
 	for role in TeamData.slots(t.formation).keys():
 		t.roles[role] = _default_duty(role)
 	return t
+
+static func defending_defaults(data: Dictionary, profile: Dictionary = {}) -> Dictionary:
+	var style: Dictionary = data.get("style", {})
+	var press := "standard"
+	var marking := "zonal"
+	if _explicit(profile, data, style, "press_trigger"):
+		press = normalize_press_trigger(profile.get("press_trigger",
+			data.get("press_trigger", style.get("press_trigger", ""))))
+	else:
+		press = "high" if float(style.get("press", 0.5)) >= HIGH_PRESS_FLOOR else "standard"
+	if _explicit(profile, data, style, "marking"):
+		marking = normalize_marking(profile.get("marking",
+			data.get("marking", style.get("marking", ""))))
+	else:
+		marking = "man" if float(style.get("aggression", MatchContact.NEUTRAL)) >= TIGHT_MARK_FLOOR else "zonal"
+	return {"press": press, "marking": marking}
+
+static func _explicit(profile: Dictionary, data: Dictionary, style: Dictionary,
+		key: String) -> bool:
+	return profile.has(key) or data.has(key) or style.has(key)
+
+static func normalize_press_trigger(value: Variant) -> String:
+	return str(value) if PRESS_TRIGGERS.has(str(value)) else "standard"
+
+static func normalize_marking(value: Variant) -> String:
+	return str(value) if MARKING_MODES.has(str(value)) else "zonal"
+
+func active_press_trigger() -> String:
+	return normalize_press_trigger(opposition.get("press", "standard"))
+
+func active_marking() -> String:
+	return normalize_marking(opposition.get("marking", "zonal"))
+
+static func press_trigger_label(value: String) -> String:
+	return "high press trigger" if value == "high" else "standard press"
+
+static func marking_label(value: String) -> String:
+	return "man marking" if value == "man" else "zonal marking"
 
 static func _default_duty(role: String) -> String:
 	if AttrRoles.is_defender(role) or role == "GK":
@@ -84,6 +129,10 @@ func describe() -> Array:
 		out.append("more direct")
 	if time_wasting > 0.25:
 		out.append("time-wasting")
+	if active_press_trigger() == "high":
+		out.append(press_trigger_label("high"))
+	if active_marking() == "man":
+		out.append(marking_label("man"))
 	return out
 
 
@@ -99,8 +148,8 @@ func style() -> Dictionary:
 		"crossing": clampf(crossing, 0.0, 1.0),
 		"aggression": float(base.get("aggression", MatchContact.NEUTRAL)),
 		"time_wasting": clampf(time_wasting, 0.0, 1.0),
-		"press_trigger": str(opposition.get("press", "standard")),
-		"marking": str(opposition.get("marking", "zonal")),
+		"press_trigger": active_press_trigger(),
+		"marking": active_marking(),
 	}
 
 func duty_of(role: String) -> String:
@@ -168,9 +217,19 @@ func apply(change: Dictionary) -> Array:
 				out.append("%s duty %s" % [str(role), str(got[role])])
 	if change.has("opposition"):
 		var opp: Dictionary = change["opposition"]
-		for k in opp.keys():
-			opposition[str(k)] = str(opp[k])
-		out.append("opposition " + str(opp.keys()[0] if not opp.is_empty() else "set"))
+		var press := str(opp.get("press", opp.get("press_trigger", "")))
+		if opp.has("press") or opp.has("press_trigger"):
+			if PRESS_TRIGGERS.has(press) and press != active_press_trigger():
+				opposition["press"] = press
+				out.append(press_trigger_label(press))
+		if opp.has("marking"):
+			var mark := str(opp["marking"])
+			if MARKING_MODES.has(mark) and mark != active_marking():
+				opposition["marking"] = mark
+				out.append(marking_label(mark))
+		if MarkingConstraints.enabled:
+			MarkingConstraints.audit("contract", {"press_trigger": active_press_trigger(),
+				"marking": active_marking(), "labels": out})
 	return out
 
 static func label_delta(field: String, delta: float) -> String:
@@ -209,5 +268,9 @@ func from_dict(d: Dictionary) -> void:
 	crossing = float(d.get("crossing", crossing))
 	time_wasting = float(d.get("time_wasting", time_wasting))
 	roles = (d.get("roles", roles) as Dictionary).duplicate(true)
-	opposition = (d.get("opposition", opposition) as Dictionary).duplicate(true)
+	var saved: Variant = d.get("opposition", opposition)
+	var restored: Dictionary = saved if saved is Dictionary else opposition
+	opposition = restored.duplicate(true)
+	opposition["press"] = active_press_trigger()
+	opposition["marking"] = active_marking()
 	set_pieces = (d.get("set_pieces", set_pieces) as Dictionary).duplicate(true)

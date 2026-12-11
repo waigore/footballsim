@@ -120,10 +120,10 @@ func _avg_stamina(t: int) -> float:
 		return 1.0
 	return total / float(n)
 
-func _record(t: int, kind: String, text: String) -> void:
+func _record(t: int, kind: String, text: String, reason: String = "") -> void:
 	decisions.append({
 		"clock": e.clock, "minute": e.minute_of(e.clock), "team": t,
-		"manager": manager_name(t), "kind": kind, "text": text,
+		"manager": manager_name(t), "kind": kind, "text": text, "reason": reason,
 	})
 	if decisions.size() > 24:
 		decisions.pop_front()

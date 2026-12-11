@@ -4,7 +4,7 @@ extends RefCounted
 
 const DEFAULT_DIR := "user://saves"
 const EXT := ".sqlite"
-const SCHEMA_VERSION := 24
+const SCHEMA_VERSION := 26
 const NEW_SAVE_MESSAGE := "This save predates the day-by-day clock. Start a new league."
 
 

@@ -30,7 +30,7 @@ func test_the_picker_filters_by_league_and_mixes_sides() -> void:
 		assert_eq(str(PLRepository.shared().club(str(id))["competition_id"]), "LL",
 			"%s is not a La Liga club" % id)
 	picker.set_league("")
-	assert_eq(picker.ids.size(), 544, "the ALL filter is not every competition")
+	assert_eq(picker.ids.size(), 636, "the ALL filter is not every competition")
 	picker.set_league("BL")
 	assert_eq(picker.ids.size(), 18, "the Bundesliga filter is not one league")
 	picker.set_league("BL2")
@@ -341,7 +341,7 @@ func test_the_league_view_builders_cover_their_edges() -> void:
 	var book := FakeBook.new()
 	book.table.league_tab = "XX"
 	var table_screen := FakeTableScreen.new()
-	table_screen.book = book
+	table_screen.sheets.book = book
 	table_screen.touch = true
 	var comps: Array = [{"id": "PL", "short": "PREMIER LEAGUE"}, {"id": "LL", "short": "LA LIGA"}]
 	var table_view := LeagueTableViewBuilder.build(table_screen,
@@ -409,8 +409,11 @@ class FakeTable:
 class FakeBook:
 	var table := FakeTable.new()
 
-class FakeTableScreen:
+class FakeSheets:
 	var book := FakeBook.new()
+
+class FakeTableScreen:
+	var sheets := FakeSheets.new()
 	var touch := false
 	var season = null
 

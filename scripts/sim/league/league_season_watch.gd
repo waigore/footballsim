@@ -96,7 +96,7 @@ static func record_engine(season: LeagueSeason, engine: MatchEngine) -> void:
 	_record_appearances(season.record, fixture_id, cid, engine)
 	SeasonCondition.apply_engine(engine)
 	LeagueSettle.watch(season.record, engine, events, int(season.rng.seed),
-		str(fx["kickoff"]), int(fx["matchday"]), cid)
+		str(fx["kickoff"]), int(fx["matchday"]), cid, fixture_id)
 	LeagueHighlights.store_watch(season.record, int(season.rng.seed), fixture_id, season.captured,
 		str(fx["home_club_id"]), str(fx["away_club_id"]))
 	JobTick.after_fixture(season.save, fixture_id, str(fx["home_club_id"]),

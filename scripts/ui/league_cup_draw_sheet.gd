@@ -21,6 +21,8 @@ var board := CupDrawBoard.new()
 
 var _settled := ""
 
+var _pairs := 0
+
 
 func settle(items: Array, vp: Vector2) -> void:
 	hints.clear()
@@ -42,7 +44,7 @@ static func settled(screen: LeagueScreen, view: Dictionary) -> bool:
 
 static func tick(screen: LeagueScreen, delta: float) -> bool:
 	var state: Dictionary = screen.state.draw_state
-	var pairs := (screen.current_view().get("pairs", []) as Array).size()
+	var pairs: int = screen.sheets.cup_draw._pairs
 	if int(state.get("shown", 0)) >= pairs:
 		return false
 	state["clock"] = float(state.get("clock", 0.0)) + delta
@@ -54,8 +56,7 @@ static func tick(screen: LeagueScreen, delta: float) -> bool:
 
 
 static func settle_all(screen: LeagueScreen) -> void:
-	var pairs := (screen.current_view().get("pairs", []) as Array).size()
-	screen.state.draw_state["shown"] = pairs
+	screen.state.draw_state["shown"] = screen.sheets.cup_draw._pairs
 	screen.state.draw_state["clock"] = 0.0
 
 
@@ -88,6 +89,7 @@ func draw_layout(vp: Vector2, view: Dictionary) -> Array:
 	var w := vp.x - 48.0
 	var row_h: float = UiChrome.tap_h(ROW_H, touch)
 	var pairs: Array = view.get("pairs", [])
+	_pairs = pairs.size()
 	var pot_row: Array = pots(view, shown)
 	var y := HEADER + 44.0
 	var pot_rect := Rect2(24.0, HEADER + 12.0, w, POT_H)
@@ -106,6 +108,11 @@ func draw_layout(vp: Vector2, view: Dictionary) -> Array:
 		_settled = "THE DRAW IS SETTLED  ·  BACK RETURNS TO THE CUP"
 	var bottom: float = y + float(mini(shown, pairs.size())) * (row_h + ROW_GAP) + 10.0
 	items.append({"id": "", "kind": "extent", "rect": Rect2(24.0, bottom, w, 1.0)})
+	var pot_w := CupDrawBoard._pot_column(items)
+	for i in range(mini(shown, pairs.size())):
+		var pair_rect := Rect2(24.0, y + float(i) * (row_h + ROW_GAP), w, row_h)
+		items.append_array(EntityLabel.club_doors(CupDrawBoard.zones(pair_rect,
+			pairs[i] as Dictionary, pot_w)))
 	items.append(LeagueExtra.back_item(touch))
 	items.append({"id": "skiptodraw", "kind": "button", "label": "SKIP", "primary": false,
 		"pinned": true, "rect": Rect2(vp.x - 24.0 - SKIP_W, 12.0, SKIP_W, 32.0)})

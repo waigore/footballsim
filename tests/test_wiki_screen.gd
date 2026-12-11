@@ -142,6 +142,19 @@ func test_a_phone_header_lays_its_doors_for_a_finger() -> void:
 	wiki.touch = was
 
 
+func test_a_phone_reading_starts_after_the_magnifier() -> void:
+	var back := Rect2(24.0, WikiHeader.COMPACT_DOOR_Y, WikiHeader.DOOR_W, UiChrome.TAP_H)
+	var vp := Vector2(913.0, 411.0)
+	var door: Rect2 = SearchBand.door_rect(vp)
+	assert_false(door == Rect2(), "the phone magnifier laid out no lane")
+	assert_gte(WikiHeader.reading_left(vp, back), door.end.x + WikiHeader.BAND_LEAD,
+		"the player reading started on the magnifier")
+	var narrow := Vector2(411.0, 914.0)
+	assert_eq(SearchBand.door_rect(narrow), Rect2(), "a narrow page claimed a magnifier lane")
+	assert_almost_eq(WikiHeader.reading_left(narrow, back), back.end.x + WikiHeader.BAND_LEAD,
+		0.01, "the reading left the back door")
+
+
 func test_the_german_hubs_browse_on_desktop_and_phone() -> void:
 	for phone in [false, true]:
 		wiki.touch = phone
@@ -552,6 +565,17 @@ func test_a_clear_door_opens_the_confirm_without_a_save() -> void:
 	assert_false(fake.ffp_clear.is_open(), "the no door left the confirm open")
 	fake.ffp_clear.clear()
 	sheet.queue_free()
+	fake.queue_free()
+
+
+func test_the_door_registry_ignores_empty_and_unknown_presses() -> void:
+	var fake := _ClearScreen.new()
+	add_child(fake)
+	assert_false(WikiDoors.press(fake, ""), "an empty press was claimed")
+	assert_false(WikiDoors.press(fake, "nothing"), "an unknown press was claimed")
+	assert_false(WikiDoors.press(fake, "page:league"), "a page door without an id was claimed")
+	assert_true(WikiDoors.press(fake, "page:league:PL"), "a page door was not claimed")
+	assert_true(WikiDoors.today() is String, "the door registry lost its date reader")
 	fake.queue_free()
 
 

@@ -63,17 +63,24 @@ func _pot_at(index: int, rect: Rect2, item: Dictionary) -> void:
 	WikiText.clear(clubs)
 	var pot: Array = item.get("pot", [])
 	var line := POT_TOP
+	var flag_i := 0
 	for club in pot:
 		var row: Dictionary = club
 		var name := WikiText.label(clubs, "Club%d" % clubs.get_child_count(),
 			ChromeDensity.read_size(POT_SIZE), false, UiTheme.color(&"soft"))
-		var room := rect.size.x - 44.0
+		var room := rect.size.x - 48.0
+		var lead: float = EntityLabel.flag_at(clubs, flag_i, Vector2(POT_INSET,
+			line - float(POT_SIZE) * 1.1), float(POT_SIZE),
+			EntityLabel.club_flag(str(row.get("id", ""))))
+		flag_i += 1
 		WikiText.fill(name, LeagueColumns.fit_name(str(row.get("name", "")),
-			UiTheme.medium(), POT_SIZE, room), Vector2(POT_INSET, line), room)
+			UiTheme.medium(), POT_SIZE, room - lead), Vector2(POT_INSET + lead, line),
+			room - lead)
 		var country := WikiText.label(clubs, "Country%d" % clubs.get_child_count(),
 			ChromeDensity.read_size(COUNTRY_SIZE), true, UiTheme.color(&"dim"))
 		WikiText.right(country, str(row.get("country", "")), rect.size.x - POT_INSET, line)
 		line += POT_LINE
+	EntityLabel.settle_flags(clubs, flag_i)
 	panel.visible = true
 
 
@@ -86,13 +93,23 @@ func _row_at(index: int, rect: Rect2, item: Dictionary) -> void:
 	var base := rect.size.y * 0.5 + 4.0
 	var home := panel.get_node("Home") as Label
 	var room := rect.size.x * 0.42
+	var flag_h := float(ROW_SIZE)
+	var home_lead: float = EntityLabel.flag_at(panel, 0, Vector2(ROW_INSET,
+		base - float(ROW_SIZE) * 1.1), flag_h, EntityLabel.club_flag(str(fixture.get("home", ""))))
 	WikiText.fill(home, LeagueColumns.fit_name(str(fixture.get("home_name", "")),
-		UiTheme.bold(), ROW_SIZE, room), Vector2(ROW_INSET, base), room)
+		UiTheme.bold(), ROW_SIZE, room - home_lead), Vector2(ROW_INSET + home_lead, base),
+		room - home_lead)
 	var between := panel.get_node("Between") as Label
 	WikiText.center(between, "v", rect.size.x * 0.5, base)
 	var away := panel.get_node("Away") as Label
+	var away_x := rect.size.x * 0.52
+	var away_lead: float = EntityLabel.flag_at(panel, 1, Vector2(away_x,
+		base - float(ROW_SIZE) * 1.1), flag_h,
+		EntityLabel.club_flag(str(fixture.get("away", ""))))
 	WikiText.fill(away, LeagueColumns.fit_name(str(fixture.get("away_name", "")),
-		UiTheme.bold(), ROW_SIZE, room), Vector2(rect.size.x * 0.52, base), room)
+		UiTheme.bold(), ROW_SIZE, room - away_lead), Vector2(away_x + away_lead, base),
+		room - away_lead)
+	EntityLabel.settle_flags(panel, 2)
 	var md := panel.get_node("MD") as Label
 	md.visible = int(fixture.get("matchday", 0)) > 0
 	if md.visible:

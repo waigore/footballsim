@@ -5,6 +5,7 @@ extends RefCounted
 const WIZARD := "wizard"
 const SYSTEM := "system"
 const INTEREST := "interest"
+const PLAYER_INTEREST := "player_interest"
 const JOB_FILTER := "job_filter"
 const SEARCH := "search"
 
@@ -19,6 +20,8 @@ static func kind_of(id: String) -> String:
 		return SYSTEM
 	if id == "interest:search":
 		return INTEREST
+	if id == "player_interest:search":
+		return PLAYER_INTEREST
 	if id == "jobpick:filter":
 		return JOB_FILTER
 	return ""
@@ -38,6 +41,8 @@ static func field_text(screen, want: String) -> String:
 		return str(screen.state.sys.get("name", ""))
 	if want == JOB_FILTER:
 		return str(screen.state.job_query)
+	if want == PLAYER_INTEREST:
+		return str(screen.state.player_interest_query)
 	return str(screen.state.interest_query)
 
 
@@ -70,13 +75,17 @@ func sync(screen) -> void:
 static func field_rect(screen, want: String) -> Rect2:
 	var vp: Vector2 = screen.design_vp()
 	if want == WIZARD and str(screen.mode) == LeagueScreen.MODE_WIZARD:
-		return _find(screen.start.wizard_layout(vp, screen.current_view()), "name")
+		return _find(screen.sheets.start.wizard_layout(vp, screen.current_view()), "name")
 	if want == SYSTEM and str(screen.mode) == LeagueScreen.MODE_SYSTEM:
-		return _find(screen.system.layout(vp, screen.current_view()), "sys:name")
+		return _find(screen.sheets.system.layout(vp, screen.current_view()), "sys:name")
 	if want == INTEREST and str(screen.mode) == LeagueScreen.MODE_INTEREST:
-		return _find(screen.sheet_interest.layout(vp, screen.current_view()), "interest:search")
+		return _find(screen.sheets.interest.layout(vp, screen.current_view()), "interest:search")
+	if want == PLAYER_INTEREST \
+			and str(screen.mode) == LeagueScreen.MODE_PLAYER_INTEREST:
+		return _find(screen.sheets.player_interest.layout(vp, screen.current_view()),
+			"player_interest:search")
 	if want == JOB_FILTER and str(screen.mode) == LeagueScreen.MODE_JOB_PICK:
-		return _find(screen.sheet_job_pick.layout(vp, screen.current_view()), "jobpick:filter")
+		return _find(screen.sheets.job_pick.layout(vp, screen.current_view()), "jobpick:filter")
 	return Rect2()
 
 static func _find(items: Array, id: String) -> Rect2:

@@ -13,6 +13,12 @@ static func press(screen: Object, id: String) -> bool:
 	if id == "season:new":
 		start_season(screen)
 		return true
+	if id == "pbrief:continue":
+		close_brief(screen, false)
+		return true
+	if id == "pbrief:open":
+		close_brief(screen, true)
+		return true
 	return false
 
 
@@ -26,9 +32,39 @@ static func start_season(screen: Object) -> void:
 	screen.nav.clear()
 	screen.state.report = {}
 	screen.state.roundup = []
-	screen.mode = screen.MODE_HUB
 	screen.state.month = LeagueMonth.state_month(screen.season, screen.state.month)
+	if LeaguePlayerBrief.has_updates(screen.season):
+		screen.mode = screen.MODE_PLAYER_BRIEF
+		screen.refresh()
+		return
+	screen.mode = screen.MODE_HUB
 	screen.refresh()
+
+
+static func close_brief(screen: Object, to_interest: bool) -> void:
+	if screen.season != null and screen.season.record != null:
+		screen.season.record.player_interest.clear_updates()
+	if to_interest:
+		screen.state.player_interest_query = ""
+		screen.state.player_interest_page = 0
+		screen.mode = screen.MODE_PLAYER_INTEREST
+	else:
+		screen.mode = screen.MODE_HUB
+	screen.refresh()
+
+
+static func pending_name(screen: Object) -> String:
+	return LeagueStartSheet.save_name(str(screen.state.wizard.get("name", "")))
+
+
+static func taken(screen: Object) -> Array:
+	return LeagueSaveCatalog.find_by_name(pending_name(screen))
+
+
+static func create_over(screen: Object, drop: Array) -> void:
+	screen.set("overwrite_drop", drop.duplicate())
+	LeagueBusy.next(screen, LeagueBusy.CREATE,
+		func() -> LeagueBusyJob: return create(screen))
 
 
 static func create(screen: Object) -> LeagueBusyJob:
@@ -54,6 +90,9 @@ static func create(screen: Object) -> LeagueBusyJob:
 
 
 static func finish_create(screen: Object, job: LeagueBusyJob) -> void:
+	var raw: Variant = screen.get("overwrite_drop")
+	var drop: Array = raw if raw is Array else []
+	screen.set("overwrite_drop", [])
 	var created: LeagueSeason = job.result as LeagueSeason
 	if created == null:
 		screen.state.wizard["error"] = job.error if job.error != "" \
@@ -62,7 +101,9 @@ static func finish_create(screen: Object, job: LeagueBusyJob) -> void:
 		screen.refresh()
 		return
 	screen.season = created
-
+	for slug in drop:
+		if str(slug) != created.save.slug:
+			LeagueSaveCatalog.remove(str(slug))
 	screen.nav.clear()
 	screen.season_opened.emit(created)
 	screen.mode = screen.MODE_HUB

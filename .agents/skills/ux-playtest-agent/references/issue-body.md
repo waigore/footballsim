@@ -30,6 +30,7 @@ Skip the interview and human confirm steps — the playtest already observed the
 ## Evidence
 - Playtest report: https://github.com/waigore/footballsim/wiki/evidence/ux-playtest-YYYYMMDD
 - Finding: F<n> on that page
+- Checklist id: <catalogue id from Coverage, or n/a>
 
 ## Analysis
 - Likely locus: <scene/script/area or “unknown”>
@@ -56,6 +57,7 @@ Skip the interview and human confirm steps — the playtest already observed the
 ## Evidence
 - Playtest report: https://github.com/waigore/footballsim/wiki/evidence/ux-playtest-YYYYMMDD
 - Finding: F<n> on that page
+- Checklist id: <catalogue id from Coverage, or n/a>
 
 ## Impact analysis
 - Pillars touched: P1 / P5 (and others if clear)

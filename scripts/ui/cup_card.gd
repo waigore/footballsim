@@ -11,6 +11,9 @@ const PILL_H := 18.0
 const PILL_PAD := 18.0
 const EDGE := 12.0
 const INSET := 14.0
+const LINE_Y := 48.0
+
+var complete := false
 
 var _stripe: ColorRect = null
 var _name: Label = null
@@ -77,15 +80,20 @@ func _build(pill_box: StyleBoxFlat) -> void:
 	add_child(_hint)
 
 
-func show_cup(cup: Dictionary) -> void:
+func show_cup(cup: Dictionary, winner: Dictionary = {}) -> void:
+	var winner_flag: Texture2D = winner.get("flag", null) as Texture2D
 	var pending := bool(cup.get("pending_draw", false))
-	var complete := bool(cup.get("complete", false))
+	complete = bool(cup.get("complete", false))
 	_stripe.color = UiTheme.color(&"gold") if pending else UiTheme.color(&"panel_light")
 	_name.text = str(cup.get("name", ""))
 	_full.text = str(cup.get("full", ""))
 	var lines := LeagueCupsSheet.card_lines(cup)
 	_stage.text = str(lines[0])
 	_line.text = str(lines[1])
+	var lead: float = EntityLabel.flag_at(self, 0, Vector2(INSET, LINE_Y - 14.0), 12.0,
+		winner_flag if complete else null)
+	EntityLabel.settle_flags(self, 1 if complete and winner_flag != null else 0)
+	_line.position.x = INSET + lead
 	_line.add_theme_color_override("font_color",
 		UiTheme.color(&"gold") if complete else UiTheme.color(&"soft"))
 	_hint.text = "THE DRAW IS READY" if pending else "TAP TO READ THE BRACKET"
@@ -105,5 +113,6 @@ func settle() -> void:
 	_stage.size = Vector2(stage_w, PILL_H)
 	LeafText.place(_name, Vector2(INSET, 26.0), NAME_SIZE, maxf(w - EDGE - INSET, 40.0))
 	LeafText.place_right(_full, Vector2(maxf(_pill.position.x - 8.0, INSET + 40.0), 25.0), FULL_SIZE)
-	LeafText.place(_line, Vector2(INSET, 48.0), LINE_SIZE, maxf(w - EDGE - INSET, 40.0))
+	var line_x: float = INSET + (EntityLabel.icon_size(12.0).x + 6.0 if complete else 0.0)
+	LeafText.place(_line, Vector2(line_x, LINE_Y), LINE_SIZE, maxf(w - EDGE - line_x, 40.0))
 	LeafText.place(_hint, Vector2(INSET, h - 12.0), HINT_SIZE, maxf(w - EDGE - INSET, 40.0))

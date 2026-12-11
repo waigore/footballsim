@@ -40,13 +40,21 @@ static func vacancies(day: String, limit: int) -> Array:
 
 
 static func shortlists(vacancies: Array, limit: int) -> Array:
+	var ids: Array = []
+	for vacancy in vacancies:
+		ids.append(str((vacancy as Dictionary).get("club_id", "")))
+	var by_club := {}
+	for row in PLDatabase.select_in(
+			"SELECT s.*, m.name AS manager_name, m.reputation FROM job_shortlist s "
+			+ "JOIN manager m ON m.manager_id = s.manager_id WHERE",
+			"s.club_id", ids, " ORDER BY s.rank;"):
+		var key := str((row as Dictionary).get("club_id", ""))
+		if not by_club.has(key):
+			by_club[key] = row
 	var out: Array = []
 	for vacancy in vacancies:
 		var club_id := str((vacancy as Dictionary).get("club_id", ""))
-		var row := PLDatabase.row(
-			"SELECT s.*, m.name AS manager_name, m.reputation FROM job_shortlist s "
-			+ "JOIN manager m ON m.manager_id = s.manager_id WHERE s.club_id = ? "
-			+ "ORDER BY s.rank LIMIT 1;", [club_id])
+		var row: Dictionary = by_club.get(club_id, {})
 		if row.is_empty():
 			continue
 		out.append({

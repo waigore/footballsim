@@ -4,7 +4,7 @@ The market's named invariants: what the ledger, the deal engine, the wage bill,
 prizes and arrears must always hold true. This page is the prose view. The
 machine view is `data/market_constraints.json`, and this file is that wiki
 page's mirror, so both move in the same change. The checker
-`python tools/constraints/check_market_constraints.py --check --print-summary` fails when an
+`python tools/constraints/domain_market.py --check --print-summary` fails when an
 ID is on one side and not the other, when an ID repeats, when an entry has
 neither tiers nor a deferral, or when a tier is not A, B or C.
 
@@ -92,6 +92,7 @@ deferred table may only name them.
 | C-PERMIT-02 | Every nationality string in the seed resolves in the published table (including Stateless), a nationality's full name and its code give the same answer, and the seed contains no blank nationality. | A |
 | C-PERMIT-03 | An `ineligible` registration still takes a squad slot and still counts toward homegrown, association-trained and non-EU places on every list; the non-EU cap is per competition where the competition sets one (France: 4 in Ligue 1, 2 in Ligue 2) and per association otherwise (Spain 3, Italy 2, Germany 0). | A |
 | C-PERMIT-04 | No deal is refused for `permit`; the inspector's preview equals the commit's verdict. | A |
+| C-DATA-01 | Every seeded domestic competition resolves an explicit market row: a league carries a revenue multiplier, a ticket price and a prize pool; a cup carries a cup prize pool; a supercup carries a supercup prize pool. None falls silently to a default. | A |
 
 ## Plant corpus
 
@@ -102,7 +103,7 @@ deferred table may only name them.
 stem under `tools/formal/market/broken/`. A plant flagged `miss` is the
 must-miss control: its SQL touches no checked column, so it must never report
 its id. The oracle sandbox, the fuzz verb, the constraint tests and
-`tools/constraints/check_alloy.py --broken-from` all read it, so one plant name always means
+`tools/formal/alloy_check.py --broken-from` all read it, so one plant name always means
 the same breach story. `--plant` runs the clean scan first; a save that already
 reports the expected id fails with `dirty_save`. `--check` and `--plants` fail
 when a plant id is absent from the registry, a scope is unknown, a mapped
@@ -119,7 +120,7 @@ or a consumer keeps its own plant table.
 ## For agents
 
 - Registry: `data/market_constraints.json`; mirror: this page.
-- Checker: `python tools/constraints/check_market_constraints.py --check --print-summary`,
+- Checker: `python tools/constraints/domain_market.py --check --print-summary`,
   `--alloy tools/formal/market/model.als`, `--oracle <file>`.
 - Do not carry IDs in `.gd` comments; the comment ban forbids it. The registry is
   the machine view.

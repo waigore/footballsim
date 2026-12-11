@@ -12,6 +12,8 @@ import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools" / "ci"))
+import dep_graph  # noqa: E402
 
 SOFT_MAX_LINES = 400
 SOFT_MAX_METHODS = 25
@@ -33,6 +35,21 @@ ALLOWED_GD_PREFIXES = (
 
 SIZE_ALLOWLIST_PATH = ROOT / "tools" / "arch" / "arch_size_allowlist.txt"
 SIM_PACKAGES_PATH = ROOT / "tools" / "arch" / "arch_sim_packages.toml"
+LAYER_DEBT_PATH = ROOT / "tools" / "arch" / "arch_layer_debt.toml"
+HUB_LIST_PATH = ROOT / "tools" / "arch" / "arch_test_hubs.toml"
+MAX_HUB_SUITES = 15
+LAYER_DEBT_SECTIONS = {
+    "sim->ui": "sim_to_ui",
+    "data->ui": "data_to_ui",
+    "view->ui": "view_to_ui",
+    "data->sim": "data_to_sim",
+}
+LAYER_DEBT_CAPS = {
+    "sim_to_ui": 0,
+    "data_to_ui": 0,
+    "view_to_ui": 8,
+    "data_to_sim": 24,
+}
 
 # REQ-P3-01 / RUB-P3-07 — club_finance.cash has exactly one pair of writers.
 MONEY_WRITERS = (
@@ -44,13 +61,15 @@ CASH_WRITE_RE = re.compile(
     r"|\binsert\s+(?:or\s+\w+\s+)?into\s+club_finance\s*\([^)]{0,400}?\bcash\b"
 )
 # REQ-P3-01 — one door resolves a club's competition.
-CLUB_COMPETITION_DOORS = frozenset({"scripts/data/pl_repository.gd"})
+CLUB_COMPETITION_DOORS = frozenset({"scripts/data/pl_repository_doors.gd"})
 CLUB_COMPETITION_SQL_RE = re.compile(
     r"(?i)select\s+competition_id\s+from\s+club\s+where\s+id\s*=\s*\?;"
 )
 AUTOLOAD_ALLOWLIST_PATH = ROOT / "tools" / "arch" / "arch_autoload_allowlist.txt"
 AUTOLOAD_CONSUMERS_PATH = ROOT / "tools" / "arch" / "arch_autoload_consumers.txt"
 UI_ICONS_PATH = ROOT / "tools" / "arch" / "arch_ui_icons.txt"
+UI_SQLITE_ALLOWLIST_PATH = ROOT / "tools" / "arch" / "arch_ui_sqlite_allowlist.txt"
+UI_SQLITE_ALLOWLIST_CAP = 2
 PROJECT_GODOT = ROOT / "project.godot"
 
 # Presentation / scene paths sim+data must not load (RUB-P3-03).
@@ -582,24 +601,310 @@ def check_layer_imports(failures: list[str]) -> None:
             )
 
 
-UI_PLDB_RE = re.compile(r"\bPLDatabase\s*\.")
+def load_layer_debt() -> dict[str, set[str]]:
+    debt: dict[str, set[str]] = {section: set() for section in LAYER_DEBT_CAPS}
+    if not LAYER_DEBT_PATH.is_file():
+        return debt
+    data = tomllib.loads(LAYER_DEBT_PATH.read_text(encoding="utf-8"))
+    for section in LAYER_DEBT_CAPS:
+        entries = (data.get(section) or {}).get("entries") or []
+        debt[section] = {str(entry).strip() for entry in entries}
+    return debt
 
 
-def check_ui_data_doors(failures: list[str]) -> None:
-    """RUB-P3-03: UI reads through data doors, never SQLite directly."""
-    for path in iter_game_gd():
-        rel = path.relative_to(ROOT).as_posix()
-        if not rel.startswith("scripts/ui/"):
+def load_layer_debt_at_ref(base_ref: str) -> dict[str, set[str]] | None:
+    rel = LAYER_DEBT_PATH.relative_to(ROOT).as_posix()
+    text = _git_show_text(base_ref, rel)
+    if text is None:
+        return None
+    try:
+        data = tomllib.loads(text)
+    except tomllib.TOMLDecodeError:
+        return None
+    debt: dict[str, set[str]] = {section: set() for section in LAYER_DEBT_CAPS}
+    for section in LAYER_DEBT_CAPS:
+        entries = (data.get(section) or {}).get("entries") or []
+        debt[section] = {str(entry).strip() for entry in entries}
+    return debt
+
+
+def layer_edge_key(src: str, dst: str) -> str:
+    return f"{src} -> {dst}"
+
+
+def check_layer_graph(failures: list[str], base_ref: str) -> None:
+    """RUB-P3-03: class_name/path edges obey layer bans, shrink-only debt."""
+    graph = dep_graph.build_graph()
+    present = {
+        section: set()
+        for section in LAYER_DEBT_CAPS
+    }
+    for src, dst, ban in dep_graph.layer_edges(graph):
+        present[LAYER_DEBT_SECTIONS[ban]].add(layer_edge_key(src, dst))
+
+    debt = load_layer_debt()
+    rel = LAYER_DEBT_PATH.relative_to(ROOT).as_posix()
+    for section, entries in present.items():
+        if len(debt[section]) > LAYER_DEBT_CAPS[section]:
+            failures.append(
+                f"{rel}:1: RUB-P3-03 {section} debt has {len(debt[section])} "
+                f"entries (max {LAYER_DEBT_CAPS[section]}); cut the edge instead"
+            )
+        for key in sorted(entries - debt[section]):
+            src, dst = key.split(" -> ", 1)
+            failures.append(
+                f"{src}:1: RUB-P3-03 layer ban {section.replace('_', '->')}: "
+                f"{src} depends on {dst} (class_name or path); cut the bridge "
+                f"instead of expanding {rel}"
+            )
+        for key in sorted(debt[section] - entries):
+            failures.append(
+                f"{rel}:1: RUB-P3-03 stale {section} debt entry {key!r}; "
+                f"delete it (the ratchet is shrink-only)"
+            )
+
+    baseline = load_layer_debt_at_ref(base_ref)
+    if baseline is None:
+        return
+    for section, entries in debt.items():
+        for key in sorted(entries - baseline[section]):
+            failures.append(
+                f"{rel}:1: RUB-P3-03 {section} debt grew ({key!r} not at "
+                f"{base_ref}); the ratchet is shrink-only"
+            )
+
+
+def self_test_layer_graph() -> int:
+    """Prove class_name/path layer bans flag the four debts and allow shared."""
+    cases = [
+        ({"forward": {"scripts/sim/x.gd": {"scripts/ui/y.gd"}}}, "sim->ui"),
+        ({"forward": {"scripts/data/x.gd": {"scripts/ui/y.gd"}}}, "data->ui"),
+        ({"forward": {"scripts/view/x.gd": {"scripts/ui/y.gd"}}}, "view->ui"),
+        ({"forward": {"scripts/data/x.gd": {"scripts/sim/z.gd"}}}, "data->sim"),
+    ]
+    failed = 0
+    for graph, ban in cases:
+        got = [found_ban for _s, _d, found_ban in dep_graph.layer_edges(graph)]
+        if got != [ban]:
+            failed += 1
+            print(
+                f"self-test FAIL: expected {ban}, got {got}",
+                file=sys.stderr,
+            )
+    shared = {
+        "forward": {"scripts/data/x.gd": {"scripts/sim/shared/ok.gd"}},
+    }
+    if dep_graph.layer_edges(shared):
+        failed += 1
+        print("self-test FAIL: data -> sim/shared must be allowed", file=sys.stderr)
+    if failed:
+        print(f"self-test: {failed} layer case(s) wrong", file=sys.stderr)
+        return 1
+    print("arch-lint self-test OK (layer graph bans).")
+    return 0
+
+
+def load_hub_list() -> dict[str, set[str]]:
+    if not HUB_LIST_PATH.is_file():
+        return {}
+    data = tomllib.loads(HUB_LIST_PATH.read_text(encoding="utf-8"))
+    return {
+        str(hub): {f"tests/{name}" for name in names}
+        for hub, names in (data.get("hubs") or {}).items()
+    }
+
+
+def load_hub_list_at_ref(base_ref: str) -> dict[str, set[str]] | None:
+    rel = HUB_LIST_PATH.relative_to(ROOT).as_posix()
+    text = _git_show_text(base_ref, rel)
+    if text is None:
+        return None
+    try:
+        data = tomllib.loads(text)
+    except tomllib.TOMLDecodeError:
+        return None
+    return {
+        str(hub): {f"tests/{name}" for name in names}
+        for hub, names in (data.get("hubs") or {}).items()
+    }
+
+
+PUBLIC_FUNC_RE = re.compile(r"(?m)^(?:static\s+)?func\s+([A-Za-z]\w*)")
+
+
+def _public_methods(text: str) -> int:
+    return sum(1 for name in PUBLIC_FUNC_RE.findall(text) if not name.startswith("_"))
+
+
+def check_hub_allowlist(failures: list[str], base_ref: str, allowlist: dict) -> None:
+    """RUB-P3-01/02: hubs stay small, shrink-only, and never use size exceptions."""
+    rel = HUB_LIST_PATH.relative_to(ROOT).as_posix()
+    hubs = load_hub_list()
+    base_hubs = load_hub_list_at_ref(base_ref)
+    for hub, pinned in sorted(hubs.items()):
+        path = ROOT / hub
+        if not path.is_file():
+            failures.append(f"{rel}:1: hub {hub!r} names a missing file")
             continue
-        raw = path.read_text(encoding="utf-8")
-        for match in UI_PLDB_RE.finditer(raw):
+        if len(pinned) > MAX_HUB_SUITES:
+            failures.append(
+                f"{rel}:1: hub {hub} pins {len(pinned)} suites "
+                f"(max {MAX_HUB_SUITES})"
+            )
+        for suite in sorted(pinned):
+            if not (ROOT / suite).is_file():
+                failures.append(f"{rel}:1: hub {hub} pins a missing suite {suite}")
+        if hub in allowlist:
+            failures.append(
+                f"{rel}:1: hub {hub} must not use a size allowlist entry; "
+                f"split the file instead"
+            )
+        text = path.read_text(encoding="utf-8")
+        lines = len(text.splitlines())
+        methods = len(FUNC_RE.findall(text))
+        if lines > SOFT_MAX_LINES or methods > SOFT_MAX_METHODS:
+            failures.append(
+                f"{hub}:1: RUB-P3-01 allowlisted hub exceeds normal caps "
+                f"({lines} lines / {methods} methods; max "
+                f"{SOFT_MAX_LINES}/{SOFT_MAX_METHODS})"
+            )
+        if base_hubs is None:
+            continue
+        if hub not in base_hubs:
+            failures.append(
+                f"{rel}:1: hub allowlist grew ({hub!r} not at {base_ref}); "
+                f"the ratchet is shrink-only"
+            )
+            continue
+        for suite in sorted(pinned - base_hubs[hub]):
+            failures.append(
+                f"{rel}:1: hub {hub} pinned a new suite ({suite} not at "
+                f"{base_ref}); the ratchet is shrink-only"
+            )
+        base_text = _git_show_text(base_ref, hub)
+        if base_text is not None:
+            grew = _public_methods(text) - _public_methods(base_text)
+            if grew > 0:
+                failures.append(
+                    f"{hub}:1: RUB-P3-01 allowlisted hub grew {grew} public "
+                    f"method(s) vs {base_ref}; split the file instead"
+                )
+
+
+# RUB-P3-03: presentation scripts read through data doors, never SQLite.
+UI_DOOR_ROOTS = ("scripts/ui/", "scripts/view/", "ui/")
+UI_SQLITE_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"\bPLDatabase\b"), "PLDatabase"),
+    (re.compile(r"res://scripts/data/pl_db\.gd"), "pl_db.gd"),
+    (re.compile(r"\bSQLite\b"), "SQLite"),
+    (re.compile(r"\.open_db\s*\("), ".open_db("),
+    (re.compile(r"\.query_with_bindings\s*\("), ".query_with_bindings("),
+)
+
+
+def ui_sqlite_hits(raw: str) -> list[tuple[int, str]]:
+    """Return (line, label) for each direct SQLite / PLDatabase use, ignoring comments."""
+    hits: list[tuple[int, str]] = []
+    for pattern, label in UI_SQLITE_PATTERNS:
+        for match in pattern.finditer(raw):
             line_start = raw.rfind("\n", 0, match.start()) + 1
             if "#" in raw[line_start : match.start()]:
                 continue
+            hits.append((_line_of(raw, match.start()), label))
+    return hits
+
+
+def load_ui_sqlite_allowlist() -> set[str]:
+    if not UI_SQLITE_ALLOWLIST_PATH.is_file():
+        return set()
+    entries: set[str] = set()
+    for raw in UI_SQLITE_ALLOWLIST_PATH.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        entries.add(line)
+    return entries
+
+
+def load_ui_sqlite_allowlist_at_ref(base_ref: str) -> set[str] | None:
+    rel = UI_SQLITE_ALLOWLIST_PATH.relative_to(ROOT).as_posix()
+    text = _git_show_text(base_ref, rel)
+    if text is None:
+        return None
+    entries: set[str] = set()
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        entries.add(line)
+    return entries
+
+
+def check_ui_sqlite_allowlist_policy(
+    failures: list[str], allowlist: set[str], base_ref: str
+) -> None:
+    rel = UI_SQLITE_ALLOWLIST_PATH.relative_to(ROOT).as_posix()
+    if len(allowlist) > UI_SQLITE_ALLOWLIST_CAP:
+        failures.append(
+            f"{rel}:1: RUB-P3-03 UI SQLite allowlist has {len(allowlist)} entries "
+            f"(max {UI_SQLITE_ALLOWLIST_CAP}); remove direct SQLite use instead"
+        )
+    baseline = load_ui_sqlite_allowlist_at_ref(base_ref)
+    if baseline is None:
+        return
+    for entry in sorted(allowlist - baseline):
+        failures.append(
+            f"{rel}:1: RUB-P3-03 UI SQLite allowlist grew ({entry!r} not at "
+            f"{base_ref}); the ratchet is shrink-only"
+        )
+
+
+def check_ui_data_doors(
+    failures: list[str], allowlist: set[str] | None = None
+) -> None:
+    """RUB-P3-03: UI reads through data doors, never SQLite directly."""
+    allowed = load_ui_sqlite_allowlist() if allowlist is None else allowlist
+    for path in iter_game_gd():
+        rel = path.relative_to(ROOT).as_posix()
+        if not any(rel.startswith(root) for root in UI_DOOR_ROOTS):
+            continue
+        if rel in allowed:
+            continue
+        raw = path.read_text(encoding="utf-8")
+        for line, label in ui_sqlite_hits(raw):
             failures.append(
-                f"{rel}:{_line_of(raw, match.start())}: RUB-P3-03 UI must read "
-                f"through a data door, not PLDatabase"
+                f"{rel}:{line}: RUB-P3-03 UI must read through a data door, "
+                f"not {label}"
             )
+
+
+def self_test_ui_data_doors() -> int:
+    """Prove bad samples fail in every UI root, and safe/allowlisted pass."""
+    allow = {"scripts/view/profile_scenario.gd", "scripts/view/profile_scenario_runs.gd"}
+    cases: list[tuple[str, str, bool]] = [
+        ("scripts/ui/sample.gd", 'var a := PLDatabase.row("SELECT 1;")', True),
+        ("scripts/view/sample.gd", 'var s := "res://scripts/data/pl_db.gd"', True),
+        ("ui/sample.gd", "var db := SQLite.new()", True),
+        ("scripts/ui/sample.gd", "db.open_db()", True),
+        ("scripts/ui/sample.gd", 'db.query_with_bindings("SELECT 1;", [])', True),
+        ("scripts/ui/search_state.gd", 'if state.query != "":', False),
+        ("scripts/view/profile_scenario.gd", "PLDatabase.reset()", False),
+        ("scripts/ui/sample.gd", "# PLDatabase in a comment", False),
+    ]
+    failed = 0
+    for rel, raw, want in cases:
+        got = rel not in allow and bool(ui_sqlite_hits(raw))
+        if got != want:
+            failed += 1
+            print(
+                f"self-test FAIL {rel}: expected flagged={want}, got={got}",
+                file=sys.stderr,
+            )
+    if failed:
+        print(f"self-test: {failed} case(s) wrong", file=sys.stderr)
+        return 1
+    print("arch-lint self-test OK (UI SQLite door ban).")
+    return 0
 
 
 def load_sim_packages() -> dict:
@@ -1259,13 +1564,22 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="Git ref for pairing/typed diff (default: GITHUB_BASE_REF or origin/main).",
     )
+    parser.add_argument(
+        "--self-test",
+        action="store_true",
+        help="Prove the UI SQLite door ban catches its samples, then exit.",
+    )
     args = parser.parse_args(argv)
+
+    if args.self_test:
+        return self_test_ui_data_doors() | self_test_layer_graph()
 
     failures: list[str] = []
     try:
         size_allowlist = load_size_allowlist()
         autoload_allowlist = load_autoload_allowlist()
         autoload_consumers = load_autoload_consumers()
+        ui_sqlite_allowlist = load_ui_sqlite_allowlist()
         sim_packages = load_sim_packages()
     except ValueError as exc:
         print(f"Allowlist error: {exc}", file=sys.stderr)
@@ -1280,7 +1594,10 @@ def main(argv: list[str] | None = None) -> int:
     check_autoload_usage(failures, autoload_consumers)
     check_core_purity(failures)
     check_layer_imports(failures)
-    check_ui_data_doors(failures)
+    check_layer_graph(failures, base_ref)
+    check_hub_allowlist(failures, base_ref, size_allowlist)
+    check_ui_data_doors(failures, ui_sqlite_allowlist)
+    check_ui_sqlite_allowlist_policy(failures, ui_sqlite_allowlist, base_ref)
     check_money_writers(failures)
     check_club_competition_door(failures)
     check_sim_packages(failures, sim_packages)

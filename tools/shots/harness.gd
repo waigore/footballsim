@@ -1,28 +1,17 @@
 extends SceneTree
 
-## Shared evidence-capture harness (#1303, part of #1302).
+## Shared evidence-capture harness (#1303, part of #1302, #1392).
 ##
-## Every `tools/*_shots.gd` driver used to copy the same ~100 lines of boot,
-## frame-wait, viewport read-back, resize and SHOT/EXIT printing. This base owns
-## that once; a driver keeps only its poses and any unique helpers.
-##
-##   extends "res://tools/shots/harness.gd"
-##
-##   func _initialize() -> void:
-##       boot()
-##       await _frames(3)
-##       await _shot("league_hub")
-##       print("EXIT")
-##       quit()
-##
-## A driver keeps its own `_initialize` because its boot can differ (extra
-## frames, a fixture kick-off, a pause). It must not redefine `_frames`, `_shot`,
-## `boot`, `capture_image` or `save_image`.
+## The one SceneTree for `tools/shots/`: `run.gd` extends it and keeps the boot,
+## frame-wait, viewport read-back and SHOT/EXIT printing. Scenarios under
+## `tools/shots/scenarios/` extend `scenario.gd`, a thin RefCounted that delegates
+## these helpers back to the runner, so a scenario body is a plain `await`-able
+## function and no per-theme script owns a main loop.
 ##
 ## PNG names and the SHOT/EXIT markers are unchanged: `_shot("x")` writes
-## `res://shots/x.png` and prints `SHOT x`. Drivers that derive the file name
-## from the captured image call `_shot_named`; drivers writing into a subfolder
-## call `_shot_to`; drivers that need a pose callback call `_shot_pose`.
+## `res://shots/x.png` and prints `SHOT x`. Scenarios that derive the file name
+## from the captured image call `_shot_named`; ones writing into a subfolder call
+## `_shot_to`; ones that need a pose callback call `_shot_pose`.
 
 const MAIN_SCENE := "res://scenes/main.tscn"
 const SHOTS_DIR := "res://shots"
@@ -31,6 +20,8 @@ const DEFAULT_SETTLE := 3
 var scene = null
 
 func boot() -> void:
+	if scene != null and is_instance_valid(scene):
+		return
 	scene = load(MAIN_SCENE).instantiate()
 	root.add_child(scene)
 
@@ -108,3 +99,18 @@ func _capture_draw(name: String, settle: int = DEFAULT_SETTLE) -> void:
 		return
 	save_image(img, name)
 	print("SHOT %s" % name)
+
+func scale_desktop(on_refresh: Callable = Callable()) -> void:
+	scene.dev.ui_scale = 0.0
+	scene._sync_overlay_scale()
+	await _frames(2)
+	if on_refresh.is_valid():
+		on_refresh.call()
+
+func scale_phone(on_refresh: Callable = Callable()) -> void:
+	scene.dev.ui_scale = scene.get_viewport_rect().size.y / 411.0
+	scene._sync_overlay_scale()
+	await _frames(2)
+	if on_refresh.is_valid():
+		on_refresh.call()
+	await _frames(2)

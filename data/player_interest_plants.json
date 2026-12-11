@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "plants": [
+    {
+      "name": "orphan_star",
+      "expected": ["C-PINT-01"],
+      "scope": "player_interest",
+      "sql": [
+        "INSERT OR REPLACE INTO player_interest (player_id) VALUES ('GHOST-1');"
+      ],
+      "alloy": {"broken": "orphan_star"}
+    },
+    {
+      "name": "form_over_cap",
+      "expected": ["C-PINT-06"],
+      "scope": "player_interest",
+      "sql": [
+        "INSERT OR REPLACE INTO player_form (player_id, fixture_id, kickoff, season_index, rating) VALUES ('P-CAP', 'f1', '2026-08-01', 0, 7.0);",
+        "INSERT OR REPLACE INTO player_form (player_id, fixture_id, kickoff, season_index, rating) VALUES ('P-CAP', 'f2', '2026-08-02', 0, 7.0);",
+        "INSERT OR REPLACE INTO player_form (player_id, fixture_id, kickoff, season_index, rating) VALUES ('P-CAP', 'f3', '2026-08-03', 0, 7.0);",
+        "INSERT OR REPLACE INTO player_form (player_id, fixture_id, kickoff, season_index, rating) VALUES ('P-CAP', 'f4', '2026-08-04', 0, 7.0);",
+        "INSERT OR REPLACE INTO player_form (player_id, fixture_id, kickoff, season_index, rating) VALUES ('P-CAP', 'f5', '2026-08-05', 0, 7.0);",
+        "INSERT OR REPLACE INTO player_form (player_id, fixture_id, kickoff, season_index, rating) VALUES ('P-CAP', 'f6', '2026-08-06', 0, 7.0);"
+      ],
+      "alloy": {"broken": "form_over_cap"}
+    },
+    {
+      "name": "log_without_player",
+      "expected": ["C-PINT-07"],
+      "scope": "player_interest",
+      "sql": [
+        "INSERT INTO player_interest_update (player_id, player_name, last_club_name, age, season_label, reason) SELECT id, name, '', 30, '', 'retired' FROM player ORDER BY id LIMIT 1;"
+      ],
+      "alloy": {"broken": "log_without_player"}
+    },
+    {
+      "name": "control_noop",
+      "expected": ["C-PINT-01"],
+      "scope": "player_interest",
+      "miss": true,
+      "sql": [
+        "DELETE FROM player_form WHERE fixture_id = '__none__';"
+      ]
+    }
+  ]
+}

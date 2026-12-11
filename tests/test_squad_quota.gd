@@ -215,16 +215,18 @@ func test_a_youth_intake_never_drops_a_boy_even_at_the_ceiling() -> void:
 	var competition := _competition(club)
 	_fill_to(club, competition, MarketLists.SLOTS)
 	var before := _count("SELECT COUNT(*) AS n FROM player WHERE club_id = ? "
-		+ "AND id LIKE 'Y0-%';", [club])
-	YouthIntake.apply(season.save, 0, OPEN_DATE)
+		+ "AND id LIKE 'Y1-%';", [club])
+	YouthIntake.apply(season.save, 1, OPEN_DATE)
 	var after := _count("SELECT COUNT(*) AS n FROM player WHERE club_id = ? "
-		+ "AND id LIKE 'Y0-%';", [club])
+		+ "AND id LIKE 'Y1-%';", [club])
 	assert_gte(after - before, 2, "the intake dropped a boy at the ceiling")
 	var registered := _count(
-		"SELECT COUNT(*) AS n FROM player_registration WHERE club_id = ? "
-		+ "AND competition_id = ? AND kind = 'youth' AND state = 'registered';",
-		[club, competition])
-	assert_gte(registered, 2, "a signed boy was left off the list")
+		"SELECT COUNT(*) AS n FROM player WHERE club_id = ? AND id LIKE 'Y1-%' "
+		+ "AND roster = 'academy';", [club])
+	assert_gte(registered, 2, "an intake boy was not staged in the academy")
+	assert_eq(_count("SELECT COUNT(*) AS n FROM player_registration r "
+		+ "JOIN player p ON p.id = r.player_id WHERE r.club_id = ? AND p.roster = 'academy';",
+		[club]), 0, "an intake boy took a senior list slot")
 
 
 func test_the_club_page_shows_the_state_the_ceiling_and_the_projection() -> void:
@@ -301,7 +303,7 @@ func test_the_player_page_offers_the_unlist_door_while_the_club_is_provisional()
 	assert_false(door.is_empty(), "the provisional club's player page has no unlist door")
 	assert_eq(str(door.get("id", "")), "unlist:%s:%s" % [player, competition],
 		"the door names the wrong player or list")
-	WikiScreenInput._unlist(_fake_screen(), "%s:%s" % [player, competition])
+	WikiDoors.unlist(_fake_screen(), "%s:%s" % [player, competition])
 	assert_eq(str(MarketRegistration.row(player, competition).get("state", "")),
 		MarketRegistration.UNLISTED, "the door did not list him off")
 	var repaired := WikiPlayer.page(player)
@@ -515,13 +517,15 @@ func test_release_refuses_to_drop_the_club_below_a_playable_squad() -> void:
 	var season := _fresh("Quota Release Floor")
 	var club := _club()
 	var competition := _competition(club)
-	var squad := PLDatabase.rows("SELECT id FROM player WHERE club_id = ?;", [club])
+	var squad := PLDatabase.rows(
+		"SELECT id FROM player WHERE club_id = ? AND roster = 'senior';", [club])
 	var spare := squad.size() - 11
 	for index in range(spare):
 		PLDatabase.execute("UPDATE player SET club_id = '' WHERE id = ?;",
 			[str((squad[squad.size() - 1 - index] as Dictionary)["id"])])
 	var player := str(PLDatabase.row(
-		"SELECT id FROM player WHERE club_id = ? LIMIT 1;", [club]).get("id", ""))
+		"SELECT id FROM player WHERE club_id = ? AND roster = 'senior' LIMIT 1;",
+		[club]).get("id", ""))
 	var out := MarketRepairRelease.release(club, player, competition, WINTER_DATE)
 	assert_false(bool(out.get("ok", true)), "a release dropped the club below eleven")
 	assert_eq(str(out.get("code", "")), "not_safe", "the floor refusal lost its code")
@@ -588,13 +592,13 @@ func test_the_god_doors_release_and_relist_through_the_wiki_input() -> void:
 	var competition := _competition(club)
 	var screen := _fake_screen()
 	var player := _listed(club, competition)
-	WikiScreenInput._release(screen, player)
+	WikiDoors.release(screen, player)
 	assert_eq(str(PLDatabase.row("SELECT club_id FROM player WHERE id = ?;", [player]).get(
 		"club_id", "")), "", "the release door left him at the club")
 	_fill_to(club, competition, MarketLists.SLOTS)
 	_make_over(club, competition)
 	var spare := _listed(club, competition)
-	WikiScreenInput._unlist(screen, "%s:%s" % [spare, competition])
+	WikiDoors.unlist(screen, "%s:%s" % [spare, competition])
 	assert_eq(str(MarketRegistration.row(spare, competition).get("state", "")),
 		MarketRegistration.UNLISTED, "the unlist door failed")
 	PLDatabase.execute(
@@ -602,12 +606,12 @@ func test_the_god_doors_release_and_relist_through_the_wiki_input() -> void:
 		+ "SELECT r.rowid FROM player_registration r WHERE r.club_id = ? "
 		+ "AND r.competition_id = ? AND r.state = 'registered' AND r.player_id <> ? "
 		+ "ORDER BY r.player_id LIMIT 1);", [club, competition, spare])
-	WikiScreenInput._relist(screen, "%s:%s" % [spare, competition])
+	WikiDoors.relist(screen, "%s:%s" % [spare, competition])
 	assert_eq(str(MarketRegistration.row(spare, competition).get("state", "")),
 		MarketRegistration.REGISTERED, "the relist door left him unlisted")
-	WikiScreenInput._unlist(screen, "")
-	WikiScreenInput._relist(screen, "")
-	WikiScreenInput._release(screen, "")
+	WikiDoors.unlist(screen, "")
+	WikiDoors.relist(screen, "")
+	WikiDoors.release(screen, "")
 
 
 func test_blocking_notes_and_listing_news_cover_the_named_codes() -> void:
@@ -659,12 +663,12 @@ func test_blocking_notes_and_listing_news_cover_the_named_codes() -> void:
 	assert_true(MarketRepairMarks.shed_marked(club).has(player))
 	MarketRepairMarks.unmark_available(player)
 	assert_false(MarketRepairMarks.shed_marked(club).has(player))
-	WikiScreenInput._unlist(_fake_screen(), player)
+	WikiDoors.unlist(_fake_screen(), player)
 	assert_eq(str(MarketRegistration.row(player, competition).get("state", "")),
 		MarketRegistration.UNLISTED, "tail-only unlist left him listed")
 	assert_eq(str(MarketRepair.shed(club, player, competition, WINTER_DATE).get("code", "")),
 		"not_listed")
-	WikiScreenInput._relist(_fake_screen(), player)
+	WikiDoors.relist(_fake_screen(), player)
 	assert_true(MarketRepair.listed_rows("", competition).is_empty())
 	assert_eq(MarketRepair.next_candidate(club, "no-such-comp"), "")
 

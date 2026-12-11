@@ -30,8 +30,11 @@ static func cup_breaches() -> Array:
 			if have != want:
 				found.append(SeasonGeometryConstraints.breach(SeasonGeometryConstraints.ID_CUP,
 					"%s %s holds %d clubs but the rules say %d" % [cid, str(rnd), have, want]))
+		var known := {}
+		for club_row in PLDatabase.select_in("SELECT id FROM club WHERE", "id", seen.keys()):
+			known[str(club_row["id"])] = true
 		for club in seen.keys():
-			if PLDatabase.row("SELECT 1 AS n FROM club WHERE id = ?;", [str(club)]).is_empty():
+			if not known.has(str(club)):
 				found.append(SeasonGeometryConstraints.breach(SeasonGeometryConstraints.ID_CUP,
 					"%s enters %s but is not a club" % [str(club), cid]))
 	found.append_array(_host_breaches())

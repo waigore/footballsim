@@ -47,9 +47,14 @@ static func cups_lines(summary: Dictionary) -> Array:
 	var out: Array = []
 	for cup in cups_of(summary):
 		var row: Dictionary = cup
+		var winner_name := str(row.get("winner_name", ""))
+		if winner_name == "":
+			winner_name = _club_name(str(row.get("winner", "")))
 		var line := "%s  ·  %s" % [str(row.get("short", row.get("id", ""))),
-			str(row.get("winner_name", row.get("winner", "")))]
-		var runner := str(row.get("runner_up_name", row.get("runner_up", "")))
+			winner_name]
+		var runner := str(row.get("runner_up_name", ""))
+		if runner == "":
+			runner = _club_name(str(row.get("runner_up", "")))
 		if runner != "":
 			line += "  beat  %s" % runner
 		var score := "%d – %d" % [int(row.get("home_goals", 0)), int(row.get("away_goals", 0))]
@@ -59,9 +64,22 @@ static func cups_lines(summary: Dictionary) -> Array:
 			score += "  AET"
 		if int(row.get("prize", 0)) > 0:
 			score += "  ·  " + MarketCurrency.format(int(row.get("prize", 0)))
-		out.append({"name": str(row.get("name", row.get("id", ""))), "line": line,
-			"score": score})
+		var winner_id := str(row.get("winner", ""))
+		var winner := str(row.get("winner_name", ""))
+		if winner == "":
+			winner = _club_name(winner_id)
+		out.append({"name": str(row.get("name", row.get("id", ""))),
+			"short": str(row.get("short", row.get("id", ""))), "line": line,
+			"score": score, "winner": winner, "winner_id": winner_id,
+			"runner": _club_name(str(row.get("runner_up", ""))) if runner == "" else runner,
+			"runner_id": str(row.get("runner_up", ""))})
 	return out
+
+
+static func _club_name(club_id: String) -> String:
+	if club_id == "":
+		return ""
+	return str(PLRepository.shared().club(club_id).get("name", club_id)).to_upper()
 
 
 static func club_row(section: Dictionary, club_id: String) -> Dictionary:

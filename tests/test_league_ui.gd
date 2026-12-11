@@ -79,6 +79,14 @@ func screen():
 	return game.menus.league.screen
 
 
+func create_season_now() -> void:
+	press_id("create")
+	if screen().overwrite.is_open():
+		screen().click("overwrite_yes")
+		LeagueBusy.tick(screen())
+		LeagueBusy.run_to_end(screen())
+
+
 func press_id(id: String) -> void:
 	for item in screen().buttons:
 		if str(item["id"]) == id:
@@ -153,7 +161,7 @@ func test_new_league_opens_the_wizard_and_takes_the_setup() -> void:
 	screen().key(KEY_A)
 	screen().key(KEY_B)
 	assert_eq(str(screen().state.wizard["name"]), "AB", "typing did not reach the name")
-	press_id("create")
+	create_season_now()
 	assert_eq(screen().mode, LeagueScreen.MODE_HUB, "Create did not land on the hub")
 	assert_not_null(LeagueSeason.active, "no season is active")
 
@@ -179,7 +187,7 @@ func test_a_phone_new_league_presses_create_in_the_header() -> void:
 		"a press on the header door reached nothing")
 	assert_true(screen().body.more_below(), "the clipped sheet drew no cue that it continues")
 	press_id("wcups:England")
-	press_id("create")
+	create_season_now()
 	assert_eq(screen().mode, LeagueScreen.MODE_HUB, "the header CREATE SEASON started no season")
 	assert_not_null(LeagueSeason.active, "the header door created no save")
 	screen().ui_scale = saved
@@ -604,7 +612,7 @@ func test_the_hub_table_calendar_and_podium_draw() -> void:
 	await get_tree().process_frame
 	screen().queue_redraw()
 	await get_tree().process_frame
-	press_id("create")
+	create_season_now()
 	assert_eq(screen().mode, LeagueScreen.MODE_HUB, "the draw walk could not create a season")
 	await get_tree().process_frame
 	screen().queue_redraw()
@@ -899,6 +907,33 @@ func test_a_phone_table_scrolls_by_drag_wheel_pan_and_keys() -> void:
 	screen().ui_scale = saved
 	screen().refresh()
 
+func test_a_phone_table_keeps_its_head_and_names_the_rows_below() -> void:
+	_open_scroll_hub()
+	var saved: float = screen().ui_scale
+	_phone_scale()
+	press_id("table")
+	assert_true(screen().body.has_heads, "the scrollable table lost its sticky heads")
+	assert_true(screen().body.more_below(), "the phone table hid MORE BELOW")
+	var head := Rect2()
+	for item in screen().buttons:
+		if str(item["id"]) == "tbl:sort:points":
+			head = item["rect"]
+	assert_false(head == Rect2(), "the phone table laid out no points head")
+	var board: TableBoard = screen().sheets.book.table.board
+	var at_rest: Array = board.sticky_rects()
+	screen().body.scroll_to(screen().body.max_scroll())
+	assert_false(screen().body.more_below(), "the cue outlived the last row")
+	var scrolled: Array = board.sticky_rects()
+	for i in range(at_rest.size()):
+		assert_almost_eq((scrolled[i] as Rect2).position.y - screen().body.scroll,
+			(at_rest[i] as Rect2).position.y, 0.5, "a head scrolled away")
+	press(head.get_center())
+	assert_eq(screen().sheets.book.table.order.key, "points", "a pinned head press did not sort")
+	screen().ui_scale = saved
+	screen().refresh()
+	_leave_season()
+
+
 func test_a_row_scrolled_into_view_is_the_one_that_opens() -> void:
 	_open_scroll_hub()
 	var saved: float = screen().ui_scale
@@ -949,7 +984,7 @@ func test_the_table_remembers_its_mode_in_the_save() -> void:
 	_open_scroll_hub()
 	var slug := str(LeagueSeason.active.save.slug)
 	press_id("table")
-	var view = screen().book.table
+	var view = screen().sheets.book.table
 	assert_eq(view.mode, LeagueTableView.FULL, "a desktop sheet did not open the full table")
 	var heads := 0
 	for item in screen().buttons:
@@ -1006,8 +1041,8 @@ func test_a_table_header_sorts_and_keeps_the_official_place() -> void:
 	assert_eq(str(stored.get("table_dir", "")), "desc", "the direction was not written to the save")
 	press_id("back")
 	press_id("table")
-	assert_eq(screen().book.table.order.key, "club", "the table forgot its sort")
-	assert_eq(screen().book.table.order.dir, -1, "the table forgot its direction")
+	assert_eq(screen().sheets.book.table.order.key, "club", "the table forgot its sort")
+	assert_eq(screen().sheets.book.table.order.dir, -1, "the table forgot its direction")
 	press_id("back")
 	_leave_season()
 
@@ -1017,7 +1052,7 @@ func test_the_full_table_pans_sideways_on_a_phone() -> void:
 	var saved: float = screen().ui_scale
 	_phone_scale()
 	press_id("table")
-	var view = screen().book.table
+	var view = screen().sheets.book.table
 	assert_eq(view.mode, LeagueTableView.COMPACT, "a phone did not open the compact table")
 	press_id("tbl:mode:full")
 	assert_eq(view.mode, LeagueTableView.FULL, "the mode door did not switch to full")

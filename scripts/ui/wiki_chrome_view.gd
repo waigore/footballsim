@@ -8,6 +8,8 @@ var _labels: WikiNodePool
 var _f := 0
 var _p := 0
 var _l := 0
+var _g := 0
+var _flags: Array = []
 var _strip: WikiStripRow = null
 
 
@@ -31,6 +33,7 @@ func begin() -> void:
 	_f = 0
 	_p = 0
 	_l = 0
+	_g = 0
 	_strip.visible = false
 
 
@@ -38,6 +41,31 @@ func end() -> void:
 	_fills.hide_from(_f)
 	_panels.hide_from(_p)
 	_labels.hide_from(_l)
+	BoardPool.hide_tail(_flags, _g)
+
+
+func flag(rect: Rect2, tex: Texture2D) -> void:
+	icon(rect, tex)
+
+
+func icon(rect: Rect2, tex: Texture2D, tint: Color = Color.WHITE) -> void:
+	if tex == null:
+		return
+	while _flags.size() <= _g:
+		var node := TextureRect.new()
+		node.name = "Flag%d" % _flags.size()
+		node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		node.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		node.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		add_child(node)
+		_flags.append(node)
+	var shown := _flags[_g] as TextureRect
+	_g += 1
+	shown.texture = tex
+	shown.modulate = tint
+	shown.position = rect.position
+	shown.size = rect.size
+	shown.visible = true
 
 
 func fill(rect: Rect2, colour: Color) -> void:

@@ -97,15 +97,33 @@ func _named_bench(t: int) -> Array:
 		return bench
 	return bench.slice(0, cap)
 
-func _bench_keeper(t: int) -> Dictionary:
-	var on_field := {}
-	for p in players:
+func _appeared_keys(t: int) -> Dictionary:
+	var out := {}
+	for p in appeared:
 		if p.team == t:
-			on_field[p.name] = true
+			out[str(p.key)] = true
+	return out
+
+func _conditions() -> Dictionary:
+	var carried: Variant = bench_rules.get("stamina", {})
+	return carried if carried is Dictionary else {}
+
+func _bench_keeper(t: int) -> Dictionary:
+	var played := _appeared_keys(t)
 	for b in _named_bench(t):
-		if b["role"] == "GK" and not on_field.has(b["name"]):
+		if str(b.get("role", "")) == "GK" and not played.has(str(b.get("id", ""))):
 			return b
 	return {}
+
+func _unused_outfield(t: int) -> Array:
+	return SubstitutionPicker.pool(_named_bench(t), false, _appeared_keys(t))
+
+func _stand_in_body(t: int):
+	var on_field: Array = []
+	for p in players:
+		if p.team == t and not p.is_gk and not p.sent_off:
+			on_field.append(p)
+	return KeeperNomination.stand_in(on_field)
 
 func _most_tired_outfield(t: int):
 	var worst = null
@@ -124,51 +142,23 @@ func _most_tired_outfield(t: int):
 
 
 func _role_family(role: String) -> String:
+	return SubstitutionPicker.role_family(role)
 
-	if role == "RCB" or role == "LCB":
-		return "CB"
-	if role == "RDM" or role == "LDM":
-		return "CDM"
-	if role == "RWB" or role == "LWB":
-		return "RB"
-	return role
+func _pick_info(t: int, want_role: String, for_gk: bool) -> Dictionary:
+	return SubstitutionPicker.pick(_named_bench(t), want_role, for_gk,
+		_appeared_keys(t), _conditions())
 
-func _bench_score(t: int, b: Dictionary, slot: Vector2) -> float:
-	var condition: float = 1.0
-	var carried: Variant = bench_rules.get("stamina", {})
-	if carried is Dictionary:
-		condition = float((carried as Dictionary).get(str(b.get("id", "")), 1.0))
-	var home := TeamData.formation_slot(teams[t]["data"], _role_family(str(b.get("role", ""))))
-	var distance: float = home.distance_to(slot)
-	return condition * 100.0 - 0.05 * distance
+func _pick_bench(t: int, want_role: String, for_gk: bool,
+		_slot: Vector2 = Vector2.ZERO) -> Dictionary:
+	var info := _pick_info(t, want_role, for_gk)
+	return info.get("player", {})
 
-func _pick_bench(t: int, want_role: String, for_gk: bool, slot: Vector2 = Vector2.ZERO) -> Dictionary:
-	var on_field := {}
-	for p in players:
-		if p.team == t:
-			on_field[p.name] = true
-	var fallback := {}
-	var want: String = _role_family(want_role)
-	var best_match := {}
-	var best_match_score := -1e9
-	var best_fallback := {}
-	var best_fallback_score := -1e9
-	for b in _named_bench(t):
-		if on_field.has(b["name"]):
-			continue
-		if (b["role"] == "GK") != for_gk:
-			continue
-		var sc: float = _bench_score(t, b, slot)
-		if _role_family(b["role"]) == want:
-			if sc > best_match_score:
-				best_match_score = sc
-				best_match = b
-		elif sc > best_fallback_score:
-			best_fallback_score = sc
-			best_fallback = b
-	if not best_match.is_empty():
-		return best_match
-	return best_fallback
+func _plan_substitution(t: int, off: MatchPlayer, for_gk: bool, at_half_time: bool) -> Dictionary:
+	if off == null or int(teams[t]["subs_left"]) <= 0:
+		return {}
+	if not for_gk and not sub_window_available(t, at_half_time):
+		return {}
+	return _pick_info(t, off.role, for_gk or off.is_gk)
 
 func _make_substitution(t: int, for_gk: bool = false) -> bool:
 	var worst = null
@@ -182,14 +172,20 @@ func _make_substitution(t: int, for_gk: bool = false) -> bool:
 	return _bring_on(t, worst, true, false, {"reason": "emergency_keeper"})
 
 
-func _bring_on(t: int, off, for_gk: bool = false, at_half_time: bool = false, meta: Dictionary = {}) -> bool:
-	if off == null or int(teams[t]["subs_left"]) <= 0:
+func _bring_on(t: int, off, for_gk: bool = false, at_half_time: bool = false,
+		meta: Dictionary = {}, plan: Dictionary = {}) -> bool:
+	if off == null:
+		return false
+	if plan.is_empty():
+		plan = _plan_substitution(t, off, for_gk or off.is_gk, at_half_time)
+	if plan.is_empty():
 		return false
 	if not for_gk and not _use_sub_window(t, at_half_time):
 		return false
-	var candidate: Dictionary = _pick_bench(t, off.role, for_gk or off.is_gk, off.base)
+	var candidate: Dictionary = plan.get("player", {})
 	if candidate.is_empty():
 		return false
+	_audit_selection(t, off, for_gk or off.is_gk, plan)
 	var np = _make_player(candidate, t, 200 + t * 40 + int(teams[t]["subs_made"]))
 
 	np.role = off.role
@@ -211,12 +207,34 @@ func _bring_on(t: int, off, for_gk: bool = false, at_half_time: bool = false, me
 	var info := {"window": int(teams[t]["windows_used"]), "at_half_time": at_half_time}
 	for k in meta.keys():
 		info[k] = meta[k]
-	_emit("substitution", _narrate("substitution", {"team_short": teams[t]["data"]["short"],
-		"on_name": np.name, "off_name": off.name, "manager": str(meta.get("manager", ""))}), t, np, info)
+	var narrated: Dictionary = {
+		"team_short": teams[t]["data"]["short"], "on_name": np.name,
+		"off_name": off.name, "manager": str(meta.get("manager", "")),
+		"reason": str(meta.get("reason", ""))}
+	if str(meta.get("reason", "")) == "injury":
+		narrated["injury"] = true
+	_emit("substitution", _narrate("substitution", narrated), t, np, info)
 	_add_involvement(np, "sub", "On for %s" % off.name, np.pos)
 	if not at_half_time and str(meta.get("reason", "")) != "injury":
 		_credit_stoppage("substitution")
 	return true
+
+
+func _audit_selection(t: int, off: MatchPlayer, for_gk: bool, plan: Dictionary) -> void:
+	var chosen: Dictionary = plan.get("player", {})
+	var source: Array = plan.get("source", [])
+	var verdict := SubstitutionPicker.verify(chosen, source, _conditions(),
+		_appeared_keys(t))
+	var extra := {
+		"pick_for_gk": for_gk,
+		"pick_family_matched": bool(plan.get("family_matched", false)),
+		"pick_rank_ok": bool(verdict.get("ok", false)),
+		"pick_reentered": str(verdict.get("reason", "")) == "the pick already appeared in this match",
+		"pick_unused_outfield": not _unused_outfield(t).is_empty(),
+		"pick_off_role": off.role,
+	}
+	SubstitutionsConstraints.audit("selection",
+		SubstitutionsConstraints.state_of(teams[t], bench_rules, extra))
 
 
 func _tick_injuries(dt: float) -> void:
@@ -232,9 +250,18 @@ func _tick_injuries(dt: float) -> void:
 			continue
 
 		if rng.randf() < 0.25 + (1.0 - cand.stamina) * 0.55:
-			_injure(cand)
+			_injure(cand, "fatigue")
 
-func _injure(p) -> void:
+
+func _injury_reason(t: int, keeper: bool, at_half_time: bool) -> String:
+	if int(teams[t]["subs_left"]) <= 0:
+		return "no_change"
+	if not keeper and not sub_window_available(t, at_half_time):
+		return "no_window"
+	return "no_bench"
+
+
+func _injure(p, cause: String = "") -> void:
 	if p == null or p.sent_off or p.injured:
 		return
 	p.injured = true
@@ -243,12 +270,65 @@ func _injure(p) -> void:
 	p.stats["injuries"] = int(p.stats.get("injuries", 0)) + 1
 	_flash(0.5)
 	_credit_stoppage("injury")
-
-
-	if manager != null and manager.replace_injured(p):
-		return
-	_emit("injury", _narrate("injury", {"player": p.name, "continues": false}), t, p)
-	_send_off_injured(p)
+	var open_play: bool = phase == "play" and not out_of_play
+	var seq_before := stoppage_seq
+	if open_play:
+		stoppage_seq += 1
+	var keeper: bool = bool(p.is_gk)
+	var at_break: bool = phase == "half_time" or phase == "et_break"
+	var before_subs := int(teams[t]["subs_made"])
+	var before_windows := int(teams[t]["windows_used"])
+	var headcount: int = maxi(team_players(t).size() - 1, 0)
+	var outfield_pool := _unused_outfield(t)
+	var family := SubstitutionPicker.role_family(str(p.role))
+	var same_group := false
+	for b in outfield_pool:
+		if SubstitutionPicker.role_family(str(b.get("role", ""))) == family:
+			same_group = true
+	var plan := _plan_substitution(t, p, keeper, at_break)
+	var replaced := false
+	var cover_kind := ""
+	if not plan.is_empty():
+		_emit("injury", _narrate("injury", {"player": p.name, "continues": false,
+			"reason": "replaced", "headcount": team_players(t).size()}), t, p,
+			{"reason": "replaced", "headcount": team_players(t).size()})
+		if _bring_on(t, p, keeper, at_break,
+				{"reason": "injury", "injury": true, "cause": cause}, plan):
+			replaced = true
+			cover_kind = "bench_keeper" if keeper else "outfield"
+	if not replaced:
+		var reason := _injury_reason(t, keeper, at_break)
+		_emit("injury", _narrate("injury", {"player": p.name, "continues": false,
+			"reason": reason, "headcount": headcount}), t, p,
+			{"reason": reason, "headcount": headcount})
+		_send_off_injured(p)
+		if keeper and _stand_in_body(t) != null:
+			cover_kind = "stand_in"
+	var injury_extra := {
+		"injury_cause": cause,
+		"injury_replaced": replaced,
+		"injury_changes": int(teams[t]["subs_made"]) - before_subs,
+		"injury_windows": int(teams[t]["windows_used"]) - before_windows,
+		"injury_open_play": open_play,
+		"injury_token_advanced": stoppage_seq > seq_before,
+		"injury_keeper": keeper,
+		"injury_cover_kind": cover_kind,
+		"injury_same_group_empty": not keeper and not same_group,
+		"injury_unused_outfield": not outfield_pool.is_empty(),
+		"injury_played_short": not replaced,
+		"injury_stand_in_possible": _stand_in_body(t) != null,
+		"keeper_on": _gk_of(t) != null or cover_kind != "",
+	}
+	SubstitutionsConstraints.audit("injury",
+		SubstitutionsConstraints.state_of(teams[t], bench_rules, injury_extra))
+	if cause != "":
+		SubstitutionsConstraints.audit("injury_cause",
+			SubstitutionsConstraints.state_of(teams[t], bench_rules, {
+				"injury_cause": cause,
+				"fatigue_open_play": open_play,
+				"fatigue_picked_keeper": keeper,
+				"foul_victim_matches": true,
+			}))
 
 func _send_off_injured(p) -> void:
 	p.sent_off = true

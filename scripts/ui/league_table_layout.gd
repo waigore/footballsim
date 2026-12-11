@@ -43,7 +43,7 @@ static func tabs(comps: Array, current: String, vp: Vector2) -> Array:
 		var on := cid == current
 		items.append({"id": "tbl:league:" + cid, "kind": "chip",
 			"label": str((comp as Dictionary).get("short", cid)),
-			"selected": on, "rect": Rect2(x, LeagueChrome.HEADER + 2.0, w, 24.0)})
+			"selected": on, "sticky": true, "rect": Rect2(x, LeagueChrome.HEADER + 2.0, w, 24.0)})
 		x += w + gap
 	return items
 
@@ -73,6 +73,7 @@ static func mode_bar(reading: String, vp: Vector2, touch: bool) -> Array:
 
 static func form_caption(places: Dictionary, row_w: float, top: float) -> Dictionary:
 	return {"id": "", "kind": "caption", "label": LeagueFormColumns.FORM_CAPTION,
+		"sticky": true,
 		"right": float((places["cols"] as Array)[0]["right"]),
 		"rect": Rect2(float(places["club_x"]) - 2.0, top, row_w, LeagueFormColumns.CAPTION_H)}
 
@@ -83,6 +84,7 @@ static func rows(rows_in: Array, places: Dictionary, interest: Dictionary, view:
 	for i in range(rows_in.size()):
 		items.append({
 			"id": "club:" + str(rows_in[i]["club_id"]), "kind": "table_row", "row": rows_in[i],
+			"flag": EntityLabel.club_flag(str(rows_in[i]["club_id"])),
 			"zone": LeagueTableChrome.zone_for(rows_in[i], view.get("rules", {})),
 			"rect": Rect2(24.0, top + float(i) * row_h, row_w, row_h - 1.0), "places": places,
 			"interested": interest.has(str(rows_in[i]["club_id"])),

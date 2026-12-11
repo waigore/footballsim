@@ -11,7 +11,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
-	var seed_save := LeagueSave.create("Pristine", LeagueRules.defaults())
+	var seed_save := SeasonBootstrap.create("Pristine", LeagueRules.defaults())
 	assert_not_null(seed_save, "the pristine save was not created: %s" % LeagueSave.last_error)
 	_snapshot(seed_save)
 	var path := seed_save.path
@@ -228,6 +228,31 @@ func test_save_as_refuses_an_empty_name() -> void:
 	assert_eq(LeagueSaveCatalog.list().size(), before, "an empty name made a file")
 
 
+func test_find_by_name_matches_display_names_exactly() -> void:
+	var save := _fresh("Exact Name")
+	assert_not_null(save, "the save was not created: %s" % LeagueSave.last_error)
+	assert_eq(LeagueSaveCatalog.find_by_name("Exact Name"), [save.slug],
+		"an exact display name was not found")
+	assert_eq(LeagueSaveCatalog.find_by_name("  Exact Name  "), [save.slug],
+		"a padded name lost its match")
+	assert_eq(LeagueSaveCatalog.find_by_name("exact name"), [],
+		"the match ignored case")
+	assert_eq(LeagueSaveCatalog.find_by_name("Exact"), [], "a prefix matched a whole name")
+	assert_eq(LeagueSaveCatalog.find_by_name(""), [], "an empty name matched everything")
+
+
+func test_find_by_name_returns_every_legacy_twin() -> void:
+	var first := _fresh("Twin Name")
+	assert_not_null(first, "the first twin was not created: %s" % LeagueSave.last_error)
+	var first_slug := first.slug
+	var second := _fresh("Twin Name")
+	assert_not_null(second, "the second twin was not created: %s" % LeagueSave.last_error)
+	var found := LeagueSaveCatalog.find_by_name("Twin Name")
+	assert_eq(found.size(), 2, "the legacy twins were not both found")
+	assert_true(found.has(first_slug), "the first twin left the match")
+	assert_true(found.has(second.slug), "the second twin left the match")
+
+
 func _columns(table: String = "league_table") -> Dictionary:
 	var out := {}
 	for row in PLDatabase.rows("PRAGMA table_info(%s);" % table):
@@ -252,7 +277,8 @@ func test_the_ddl_module_owns_every_table_statement() -> void:
 
 
 func test_each_ddl_family_keeps_its_statements() -> void:
-	for family in [LeagueSaveDdlMarket, LeagueSaveDdlJobs]:
+	for family in [LeagueSaveDdlMarket, LeagueSaveDdlJobs, LeagueSaveDdlDevelopment,
+			LeagueSaveDdlInterest]:
 		assert_false(family.TABLES.is_empty(), "a DDL family lists no tables")
 		for sql in family.TABLES:
 			assert_true(str(sql).begins_with("CREATE TABLE IF NOT EXISTS "),
@@ -263,10 +289,14 @@ func test_each_ddl_family_keeps_its_statements() -> void:
 				"a family entry is not an index statement: %s" % sql)
 	assert_eq(LeagueSaveDdl.TABLES.size(),
 		LeagueSaveDdl.COMPETITION_TABLES.size() + LeagueSaveDdlMarket.TABLES.size()
-		+ LeagueSaveDdlJobs.TABLES.size(), "the DDL facade lost or repeated a table")
+		+ LeagueSaveDdlJobs.TABLES.size() + LeagueSaveDdlDevelopment.TABLES.size()
+		+ LeagueSaveDdlInterest.TABLES.size(),
+		"the DDL facade lost or repeated a table")
 	assert_eq(LeagueSaveDdl.INDEXES.size(),
 		LeagueSaveDdl.COMPETITION_INDEXES.size() + LeagueSaveDdlMarket.INDEXES.size()
-		+ LeagueSaveDdlJobs.INDEXES.size(), "the DDL facade lost or repeated an index")
+		+ LeagueSaveDdlJobs.INDEXES.size() + LeagueSaveDdlDevelopment.INDEXES.size()
+		+ LeagueSaveDdlInterest.INDEXES.size(),
+		"the DDL facade lost or repeated an index")
 
 
 func test_the_league_table_keeps_home_and_away_aggregates() -> void:

@@ -22,6 +22,7 @@ static func page(club_id: String, mode: String = "SIMPLIFIED") -> Dictionary:
 		"eyebrow": "%s  ·  %s" % [str(club["abbr"]), str(club["nickname"]).to_upper()],
 		"subtitle": "%s  ·  %s  ·  %s" % [str(club["stadium"]).to_upper(), str(club["city"]).to_upper(), str(club["manager"]).to_upper()],
 		"accent": club["color"],
+		"flag": EntityLabel.club_flag(club_id),
 		"blocks": [],
 	}
 	out["blocks"].append(WikiCompetitions.link(str(club.get("competition", ""))))
@@ -60,6 +61,7 @@ static func page(club_id: String, mode: String = "SIMPLIFIED") -> Dictionary:
 		bars.append([str(pair[1]), float(club.get("style", {}).get(pair[0], 0.5))])
 	out["blocks"].append({"k": "bars", "items": bars})
 	WikiTeamRoster.append_squad(out, club_id, mode, club)
+	WikiTeamAcademy.append_academy(out, club_id, club)
 	WikiTeamRoster.append_registration(out, club_id)
 	out["blocks"].append_array(WikiTeamRoster.uefa_lists(club_id))
 	out["blocks"].append_array(WikiHistory.club_transfer_blocks(club_id))

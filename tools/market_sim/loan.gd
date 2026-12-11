@@ -3,7 +3,7 @@ extends RefCounted
 ## The loan verb: propose, split the wage, fire a trigger and return one loan
 ## with no AI, no news feed and no UI loaded.
 ##
-##   godot --headless --path . --script res://tools/market_sim.gd -- loan \
+##   godot --headless --path . --script res://tools/market_sim/cli.gd -- loan \
 ##     --trigger appearances_n=10 --clubs 20
 ##
 ## --trigger  none | appearances_n=N | club_promoted | league_position=N | season_end

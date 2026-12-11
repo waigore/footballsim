@@ -5,6 +5,8 @@ const VIEW := "VIEW CLUB  ›"
 
 var side_label := "HOME"
 
+var club_id := ""
+
 var _accent: ColorRect = null
 var _abbr: Label = null
 var _name: Label = null
@@ -50,8 +52,9 @@ func _build() -> void:
 	add_child(_side)
 
 
-func show_team(team: Dictionary, side: int, followed: bool) -> void:
+func show_team(team: Dictionary, side: int, followed: bool, id: String = "") -> void:
 	side_label = "HOME" if side == 0 else "AWAY"
+	club_id = id if id != "" else str(team.get("id", ""))
 	var ink: Color = UiTheme.color(&"gold") if followed else UiTheme.color(&"text")
 	_abbr.text = str(team.get("abbr", ""))
 	_name.text = str(team.get("name", "")).to_upper()
@@ -76,6 +79,13 @@ func settle() -> void:
 	_place(_meta, 10, w, h * 0.80)
 	_place(_view, 10, w, h - 12.0)
 	_place(_side, 11, w, -10.0)
+	var flag: Texture2D = EntityLabel.club_flag(club_id)
+	var box := EntityLabel.icon_size(h * 0.5)
+	var abbr_w: float = InterestNames.width(UiTheme.bold(), _abbr.text, 54)
+	var centre: float = h * 0.30 - 54.0 * 0.75 + 27.0
+	EntityLabel.flag_at(self, 0, Vector2(w * 0.5 - abbr_w * 0.5 - box.x - 8.0,
+		centre - box.y * 0.5), box.y, flag)
+	EntityLabel.settle_flags(self, 1 if flag != null else 0)
 
 
 func _place(label: Label, px: int, w: float, baseline: float) -> void:

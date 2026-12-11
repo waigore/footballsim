@@ -6,6 +6,8 @@ const TOP := LeagueChrome.HEADER
 
 const BAR := LeagueChrome.BAR_H
 
+const STICKY_KINDS := ["head", "eu_head", "rules_head"]
+
 var scroll := 0.0
 
 var hscroll := 0.0
@@ -35,6 +37,8 @@ var pinned: Array = []
 var host: LeagueHost = null
 
 var cue := false
+
+var has_heads := false
 
 
 func _init() -> void:
@@ -98,14 +102,17 @@ func set_sheet(items: Array, vp: Vector2, reset: bool, bar: float = -1.0) -> Arr
 
 	content = []
 	pinned = []
+	has_heads = false
 	if reset:
 		scroll = 0.0
 		hscroll = 0.0
 	var bottom := TOP
 	var right := 0.0
 	for item in items:
-		if bool(item.get("pinned", false)):
+		if pins(item):
 			pinned.append(item)
+			if STICKY_KINDS.has(str(item.get("kind", ""))):
+				has_heads = true
 			continue
 		content.append(item)
 		var rect: Rect2 = item["rect"]
@@ -119,6 +126,13 @@ func set_sheet(items: Array, vp: Vector2, reset: bool, bar: float = -1.0) -> Arr
 	_sync_layer()
 	layout_cue()
 	return content
+
+
+func add_doors(items: Array) -> void:
+	if items.is_empty():
+		return
+	content.append_array(items)
+	_pool.settle(content, pinned, position)
 
 
 func attach_layer(layer: Control) -> void:
@@ -144,6 +158,13 @@ func _sync_layer() -> void:
 	if content_layer == null:
 		return
 	content_layer.position = Vector2(-hscroll, -TOP - scroll)
+	if content_layer.has_method("sync_sticky"):
+		content_layer.call("sync_sticky", scroll, hscroll)
+
+
+static func pins(item: Dictionary) -> bool:
+	return bool(item.get("pinned", false)) or bool(item.get("sticky", false)) \
+		or STICKY_KINDS.has(str(item.get("kind", "")))
 
 
 func doors() -> Array:
@@ -157,10 +178,10 @@ func hit(p: Vector2) -> String:
 
 
 func pinned_hit(p: Vector2) -> String:
-	return _pool.pinned_hit(p - position)
+	return _pool.pinned_hit(p - position, true)
 
 func more_below() -> bool:
-	return cue and can_scroll() and scroll < max_scroll() - 0.5
+	return (cue or has_heads) and can_scroll() and scroll < max_scroll() - 0.5
 
 
 func layout_cue() -> void:

@@ -221,8 +221,10 @@ static func _has_many_comps(view: Dictionary) -> bool:
 func settle(items: Array, _vp: Vector2 = Vector2.ZERO) -> void:
 	names.clear()
 	board.settle(items)
-	for zone in strip.name_zones():
+	var zones := strip.name_zones()
+	for zone in zones:
 		names.add(zone["rect"] as Rect2, str(zone["club_id"]))
+	items.append_array(EntityLabel.club_doors(zones))
 
 
 func calendar_layer() -> Control:
