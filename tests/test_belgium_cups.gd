@@ -77,8 +77,8 @@ func test_the_croky_cup_is_six_rounds() -> void:
 func test_the_semi_finals_are_two_legged_and_the_final_is_neutral() -> void:
 	assert_eq(int(LeagueCup.round_rule("CC", "SF").get("legs", 0)), 2,
 		"the semi-finals are not two legs")
-	assert_true(CupHosting.is_neutral("CC", "F"), "the final is not neutral")
-	assert_eq(CupHosting.venue_of("CC", "F"), "Koning Boudewijnstadion",
+	assert_true(LeagueCup.is_neutral("CC", "F"), "the final is not neutral")
+	assert_eq(LeagueCup.venue_of("CC", "F"), "Koning Boudewijnstadion",
 		"the final is not at the Koning Boudewijnstadion")
 
 

@@ -81,8 +81,8 @@ func test_the_taca_de_portugal_is_seven_rounds() -> void:
 func test_the_semi_finals_are_two_legged_and_the_final_is_neutral() -> void:
 	assert_eq(int(LeagueCup.round_rule("TDP", "SF").get("legs", 0)), 2,
 		"the semi-finals are not two legs")
-	assert_true(CupHosting.is_neutral("TDP", "F"), "the final is not neutral")
-	assert_eq(CupHosting.venue_of("TDP", "F"), "Estadio Nacional",
+	assert_true(LeagueCup.is_neutral("TDP", "F"), "the final is not neutral")
+	assert_eq(LeagueCup.venue_of("TDP", "F"), "Estadio Nacional",
 		"the final is not at the Estadio Nacional")
 
 
@@ -100,8 +100,8 @@ func test_the_taca_da_liga_is_three_straight_to_penalties_rounds() -> void:
 			"a Taca da Liga tie plays extra time")
 	var entrants: Dictionary = LeagueCup.rules("TDL").get("entrants", {})
 	assert_eq(int(entrants.get("QF", 0)), 8, "the Taca da Liga field is not eight clubs")
-	assert_true(CupHosting.is_neutral("TDL", "SF"), "the semi-final is not neutral")
-	assert_eq(CupHosting.venue_of("TDL", "F"), "Estadio Municipal de Braga",
+	assert_true(LeagueCup.is_neutral("TDL", "SF"), "the semi-final is not neutral")
+	assert_eq(LeagueCup.venue_of("TDL", "F"), "Estadio Municipal de Braga",
 		"the final is not at the Braga ground")
 
 

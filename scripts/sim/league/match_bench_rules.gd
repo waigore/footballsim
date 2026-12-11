@@ -28,7 +28,7 @@ static func for_fixture(competition_id: String, round_id: String, leg: int = 1,
 	if round_bench is Dictionary:
 		_merge(out, round_bench)
 	var decider := _decider(competition_id, round_id, round, leg, aggregate_level)
-	out["neutral"] = CupHosting.is_neutral(competition_id, round_id)
+	out["neutral"] = LeagueCup.is_neutral(competition_id, round_id)
 	out["venue"] = str(round.get("venue", ""))
 	out["decider"] = decider
 	out["extra_time"] = decider == "extra_time"
