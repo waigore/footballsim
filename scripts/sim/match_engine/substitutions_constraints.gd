@@ -69,6 +69,8 @@ static func state_of(team: Dictionary, rules: Dictionary, extra: Dictionary = {}
 		"injury_same_group_empty": false,
 		"injury_unused_outfield": false,
 		"injury_played_short": false,
+		"injury_can_replace": int(team.get("subs_left", sub_limit)) > 0
+			and int(team.get("windows_used", 0)) < window_limit,
 		"injury_stand_in_possible": false,
 		"fatigue_open_play": true,
 		"fatigue_picked_keeper": false,
@@ -177,7 +179,8 @@ static func _injury(state: Dictionary) -> Array:
 					and str(state.get("injury_cover_kind", "")) != "stand_in":
 				found.append(breach(ID_INJURY,
 					"the injured keeper was not covered by the stand-in"))
-	if bool(state.get("injury_same_group_empty", false)) \
+	if bool(state.get("injury_can_replace", true)) \
+			and bool(state.get("injury_same_group_empty", false)) \
 			and bool(state.get("injury_unused_outfield", false)) \
 			and bool(state.get("injury_played_short", false)):
 		found.append(breach(ID_INJURY,

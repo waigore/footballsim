@@ -187,6 +187,34 @@ func test_the_foul_injury_names_the_victim() -> void:
 		"a foul injury hit someone other than the victim")
 
 
+func test_a_fatigue_roll_knocks_only_in_open_play() -> void:
+	var eng := _at_stoppage(210)
+	var seed := _fatigue_seed()
+	eng.phase = "restart"
+	eng.out_of_play = true
+	eng.injury_timer = 0.0
+	eng.rng.seed = seed
+	var before: int = int(eng.stats[0]["injuries"])
+	eng._tick_injuries(0.0)
+	assert_eq(int(eng.stats[0]["injuries"]), before, "a closed-play roll knocked a player")
+	eng.phase = "play"
+	eng.out_of_play = false
+	eng.injury_timer = 0.0
+	eng.rng.seed = seed
+	eng._tick_injuries(0.0)
+	assert_eq(int(eng.stats[0]["injuries"]), before + 1, "an open-play roll made no knock")
+
+
+func _fatigue_seed() -> int:
+	var probe := RandomNumberGenerator.new()
+	for seed in range(1, 5000):
+		probe.seed = seed
+		if probe.randf() < 0.006 and probe.randf() < 0.20:
+			return seed
+	assert_true(false, "no seed rolled a fatigue knock")
+	return 1
+
+
 func test_the_hud_card_marks_an_injury_change() -> void:
 	var eng := _at_stoppage(209)
 	var hurt = _outfield(eng, 0)

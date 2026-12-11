@@ -19,7 +19,7 @@ func before_all() -> void:
 	LeagueSave.dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	season = LeagueSeason.create("Italian Pair", "generated", "fixture_days", SEED, ITALIAN)
 	assert_not_null(season, "the Italian pair season was not created")
 	slug = season.save.slug
@@ -37,7 +37,7 @@ func after_all() -> void:
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 func _clean() -> void:
 	if not DirAccess.dir_exists_absolute(SAVE_DIR):
