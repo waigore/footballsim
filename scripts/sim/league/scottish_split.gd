@@ -12,7 +12,10 @@ const ROUNDS := 5
 static func locked(save: LeagueSave, competition_id: String) -> Dictionary:
 	if save == null or competition_id != SPL:
 		return {}
-	var parsed: Variant = JSON.parse_string(str(save.meta.get(META, "{}")))
+	var raw := str(save.meta.get(META, ""))
+	if raw == "":
+		return {}
+	var parsed: Variant = JSON.parse_string(raw)
 	return parsed if parsed is Dictionary else {}
 
 
