@@ -16,7 +16,7 @@ func before_all() -> void:
 	LeagueSave.dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var built := LeagueSeason.create("_ai_pristine", "generated", "", SEED, ["PL"], false)
 	assert_not_null(built, "the AI pristine season was not created")
 	pristine = "pristine.sqlite"
@@ -33,7 +33,7 @@ func after_all() -> void:
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _clean() -> void:
@@ -104,7 +104,7 @@ func test_the_ui_value_equals_the_ai_valuation() -> void:
 		+ "(SELECT id FROM club WHERE competition_id = 'PL' ORDER BY id LIMIT 1) "
 		+ "ORDER BY ovr DESC LIMIT 1;").get("id", ""))
 	assert_true(player_id != "", "no player to value")
-	var player := PLRepository.shared().player(player_id)
+	var player := PLRepositoryPlayers.shared().player(player_id)
 	var contract := MarketDealRecords.active_contract(player_id)
 	var ai_value := MarketValuation.value(player, contract, season.save.current_date())
 	var page := WikiModel.page(WikiModel.PLAYER, player_id)
