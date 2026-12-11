@@ -331,3 +331,21 @@ func test_the_geometry_scans_the_scottish_pair_clean() -> void:
 	_install_schedule()
 	var breaches := GeometryPyramidScopes.balance_breaches(season.save.actives)
 	assert_eq(breaches.size(), 0, "the Scottish pair scanned with a geometry breach")
+
+
+func test_the_playoff_and_split_guards_read_their_preconditions() -> void:
+	assert_true(ScottishPlayoff.format({"playoff_format": "scottish_playoff"}),
+		"the ladder format is not recognised")
+	assert_false(ScottishPlayoff.format({"playoff_format": ""}), "an empty format matched")
+	assert_false(ScottishPlayoff.runs(season, "SPL"), "the ladder accepted the Premiership")
+	assert_true(
+		ScottishPlayoff.build(season, "SCH", {"playoff_format": ""}).is_empty(),
+		"the ladder ignored the format")
+	_install_schedule()
+	assert_true(
+		ScottishPlayoff.build(season, "SCH", {"playoff_format": "scottish_playoff"}).is_empty(),
+		"the ladder ran before the fixtures finished")
+	var saved := LeagueSave.current
+	LeagueSave.current = null
+	assert_eq(GeometrySplitScopes.split_breaches().size(), 0, "a missing save breached")
+	LeagueSave.current = saved
