@@ -40,7 +40,7 @@ ALLOWLIST = (
     "scripts/view/pitch_",
     "scripts/view/actor_layer.gd",
 )
-PALETTE_MIRROR = "scripts/ui/ui_chrome.gd"
+PALETTE_MIRROR = "scripts/ui/ui_tokens.gd"
 BUDGET_PATH = ROOT / "tools" / "arch" / "arch_ui_budget.txt"
 
 PALETTE_RE = re.compile(r"(?m)^const\s+[A-Z][A-Z0-9_]*\s*(?::\s*Color\s*)?:?=\s*Color\(")

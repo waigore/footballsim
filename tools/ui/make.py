@@ -20,7 +20,7 @@ ROOT = HERE.parents[1]
 SUBCOMMANDS = {
     "audio": "Render the crowd loop, kick, goal roar and ooh cues into audio/.",
     "league-icons": "Build the left-panel league season icons.",
-    "palette": "Regenerate UiChrome's palette from the Theme (--check to verify).",
+    "palette": "Regenerate UiTokens' palette from the Theme (--check to verify).",
 }
 
 
