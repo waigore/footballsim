@@ -124,6 +124,26 @@ func test_a_planted_counter_breach_trips_its_predicate() -> void:
 		_probe(name)
 
 
+func test_a_short_side_with_no_window_is_not_an_injury_breach() -> void:
+	var state := _base()
+	state["windows_used"] = 3
+	state["subs_left"] = 2
+	state["players_on"] = 10
+	state["injuries"] = 1
+	state["injury_subs"] = 0
+	state["injury_replaced"] = false
+	state["injury_same_group_empty"] = true
+	state["injury_unused_outfield"] = true
+	state["injury_played_short"] = true
+	state["injury_can_replace"] = false
+	var report := SubstitutionsConstraints.audit("injury", state)
+	assert_true(bool(report.get("ok", false)),
+		"a side short with no window left was flagged: %s" % JSON.stringify(report.get("breaches")))
+	state["injury_can_replace"] = true
+	var breach := SubstitutionsConstraints.audit("injury", state)
+	assert_true(_ids(breach).has("C-SUB-04"), "a replaceable short side passed")
+
+
 func test_the_corpus_holds_a_must_miss_control() -> void:
 	var controls: Array = []
 	for spec in TestPlants.all(PLANT_PATH):
