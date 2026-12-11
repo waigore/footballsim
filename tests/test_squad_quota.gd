@@ -16,7 +16,7 @@ func before_all() -> void:
 	LeagueSave.dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var built := LeagueSeason.create("_quota_pristine", "generated", "fixture_days", SEED, ["PL"], false)
 	assert_not_null(built, "the quota pristine was not created")
 	TestSeasonMint.snapshot(built, SAVE_DIR)
@@ -33,7 +33,7 @@ func after_all() -> void:
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _clean() -> void:
@@ -202,7 +202,7 @@ func test_leaving_a_player_off_the_list_makes_him_unlisted_not_released() -> voi
 	assert_false(MarketRegistration.selectable(player, competition),
 		"the unlisted player still reads selectable")
 	var xi: Array = []
-	for picked in LineupPick.pick(PLRepository.shared().team(club), competition):
+	for picked in LineupPick.pick(PLRepositoryPlayers.shared().team(club), competition):
 		xi.append(str((picked as Dictionary).get("id", "")))
 	assert_false(xi.has(player), "the XI picked an unlisted player")
 	assert_eq(MarketRegistration.state_of(club, competition), MarketRegistration.REGISTERED,

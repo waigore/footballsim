@@ -57,7 +57,7 @@ func before_all() -> void:
 	TestScratch.clear(SAVE_DIR)
 	TestScratch.clear(CACHE_DIR)
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var uefa := LeagueSeason.create("_uefa_caption", "generated", "fixture_days", SEED,
 		["PL"], false, [], true)
 	assert_not_null(uefa, "the UEFA caption pristine was not created")
@@ -78,7 +78,7 @@ func after_all() -> void:
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _uefa(name: String) -> LeagueSeason:
@@ -145,12 +145,12 @@ func test_a_cup_briefing_reads_its_own_chosen_shape_not_the_league_row() -> void
 	var choice := LineupSelection.choose(TeamData.get_team(home), competition_id, stage)
 	if str(choice["chosen"]) != league_shape:
 		PLDatabase.execute("UPDATE club SET formation = ? WHERE id = ?;", [league_shape, home])
-		PLRepository.shared().invalidate()
+		PLDatabase.invalidate_caches()
 		var pre := PreMatchModel.build(home, away, leg, cup_season)
 		assert_eq(str(pre["home_formation"]), str(choice["chosen"]),
 			"the cup briefing read the league row instead of its own chosen shape")
 	assert_true(LineupSelection.apply(home, competition_id, stage), "the cup XI was not applied")
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var view := PreMatchModel.build(home, away, leg, cup_season)
 	assert_eq(str(view["home_formation"]),
 		str(Tactics.from_team(TeamData.get_team(home), ManagerData.profile(home)).formation),
@@ -921,14 +921,14 @@ func test_a_short_side_briefing_names_the_forfeit() -> void:
 		ids.append(str(row["id"]))
 	for i in range(ids.size() - 1, 5, -1):
 		PLDatabase.execute("UPDATE player SET club_id = 'ENG-NOPE1' WHERE id = ?;", [ids[i]])
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var view := PreMatchModel.build(str(fx["home_club_id"]), club, fx, season)
 	assert_true(bool(view.get("away_short", false)), "the short side was not marked")
 	assert_true(str(view.get("floor_notice", "")).contains("forfeit"),
 		"the briefing did not name the forfeit: %s" % str(view.get("floor_notice", "")))
 	for id in ids:
 		PLDatabase.execute("UPDATE player SET club_id = ? WHERE id = ?;", [club, str(id)])
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func test_both_sides_short_reads_as_a_void() -> void:
@@ -943,14 +943,14 @@ func test_both_sides_short_reads_as_a_void() -> void:
 		kept[club] = ids
 		for i in range(ids.size() - 1, 5, -1):
 			PLDatabase.execute("UPDATE player SET club_id = 'ENG-NOPE1' WHERE id = ?;", [ids[i]])
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var view := PreMatchModel.build(home, away, fx, season)
 	assert_true(str(view.get("floor_notice", "")).contains("void"),
 		"two short sides did not read as a void: %s" % str(view.get("floor_notice", "")))
 	for club in kept.keys():
 		for id in kept[club]:
 			PLDatabase.execute("UPDATE player SET club_id = ? WHERE id = ?;", [str(club), str(id)])
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func test_the_briefing_publishes_player_name_zones_and_holds_a_star() -> void:

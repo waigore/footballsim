@@ -15,7 +15,7 @@ func before_all() -> void:
 	LeagueSave.dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var built := LeagueSeason.create("_move_pristine", "generated", "fixture_days", SEED,
 		["PL"], false)
 	assert_not_null(built, "the move pristine season was not created")
@@ -33,7 +33,7 @@ func after_all() -> void:
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _clean() -> void:
@@ -144,14 +144,14 @@ func test_the_player_page_shows_career_by_club_and_transfer_history() -> void:
 	_move(season, from, to, player)
 	season.record.report.add_player_line(player, to,
 		{"apps": 1, "goals": 0, "assists": 0, "yellow": 0, "red": 0})
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var page := WikiPlayer.page(player)
 	assert_true(_has_section(page, "CAREER BY CLUB"), "the player page has no club lines")
 	assert_true(_has_section(page, "TRANSFER HISTORY"), "the player page has no transfer history")
 	var cards := _squads(page)
-	assert_true(cards.has(str(PLRepository.shared().club(from).get("name", "")).to_upper()),
+	assert_true(cards.has(str(PLRepositoryDoors.shared().club(from).get("name", "")).to_upper()),
 		"the club line for the former club is missing")
-	assert_true(cards.has(str(PLRepository.shared().club(to).get("name", "")).to_upper()),
+	assert_true(cards.has(str(PLRepositoryDoors.shared().club(to).get("name", "")).to_upper()),
 		"the club line for the new club is missing")
 
 
@@ -164,7 +164,7 @@ func test_the_club_page_shows_the_spell() -> void:
 	var name := str(PLDatabase.row("SELECT name FROM player WHERE id = ?;",
 		[player]).get("name", "")).to_upper()
 	_move(season, from, to, player)
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var page := WikiTeam.page(from)
 	assert_true(_has_section(page, "TRANSFERS"), "the club page has no transfers section")
 	assert_true(_squads(page).has(name), "the club page lost the player's spell")
@@ -177,7 +177,7 @@ func test_the_club_squad_reflects_the_move() -> void:
 	var to := str(clubs[1])
 	var player := _starter(from)
 	_move(season, from, to, player)
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var squad_to: Array = []
 	for p in WikiModel.repo().squad(to):
 		squad_to.append(str(p["id"]))
@@ -197,9 +197,9 @@ func test_the_player_page_reads_his_registered_club() -> void:
 	var to := str(clubs[1])
 	var player := _starter(from)
 	_move(season, from, to, player)
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var page := WikiPlayer.page(player)
-	var abbr := str(PLRepository.shared().club(to).get("abbr", ""))
+	var abbr := str(PLRepositoryDoors.shared().club(to).get("abbr", ""))
 	assert_eq(str(page.get("eyebrow", "")), abbr, "the player page names his old club")
 
 

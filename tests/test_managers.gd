@@ -34,7 +34,7 @@ func test_the_lower_leagues_draw_a_stable_system() -> void:
 		var p := ManagerData.profile(id)
 		first[id] = str(p["preferred_formation"])
 		assert_ne(str(p["formation_source"]), "", "%s carries no source for its shape" % id)
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	for id in TeamData.team_ids("CH"):
 		assert_eq(str(ManagerData.profile(id)["preferred_formation"]), str(first[id]),
 			"%s changed shape on a cache rebuild" % id)

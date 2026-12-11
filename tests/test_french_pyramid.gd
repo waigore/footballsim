@@ -18,7 +18,7 @@ func before_all() -> void:
 	LeagueSave.dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	season = _finished("French Pair", SEED, FRENCH)
 	assert_not_null(season, "the French pair season was not created")
 	slug = season.save.slug
@@ -34,7 +34,7 @@ func after_all() -> void:
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _clean() -> void:
@@ -203,7 +203,7 @@ func test_one_seed_settles_one_stepladder() -> void:
 func test_the_lower_two_host_moves_the_club_two_divisions_down() -> void:
 	var fl := str(TeamData.team_ids("FL")[0])
 	var fl2 := str(TeamData.team_ids("FL2")[0])
-	var cdf := str(PLRepository.shared().cups()[0]["id"])
+	var cdf := str(PLRepositoryCatalogue.shared().cups()[0]["id"])
 	var stub := ""
 	for row in PLDatabase.rows(
 			"SELECT id FROM club WHERE competition_id = 'CDF' AND stub = 1 ORDER BY id LIMIT 1;"):

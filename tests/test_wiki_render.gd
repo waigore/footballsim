@@ -10,7 +10,7 @@ var game = null
 func before_all() -> void:
 	PLDatabase.cache_dir = TestScratch.dir("cache_test_render")
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	game = Node2D.new()
 	game.set_script(load("res://scripts/main.gd"))
 	add_child(game)
@@ -27,7 +27,7 @@ func after_all() -> void:
 		game.queue_free()
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 func _motion(p: Vector2) -> void:
 	var ev := InputEventMouseMotion.new()
