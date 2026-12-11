@@ -275,7 +275,7 @@ func test_the_inspector_itemises_fee_agent_bonus_sell_on_and_solidarity() -> voi
 
 
 func _aged(birth: String, years: int) -> String:
-	return FixtureCalendar.add_years(birth, years)
+	return CalendarArithmetic.add_years(birth, years)
 
 
 func test_the_clauses_verb_runs_without_the_deal_engine_loaded() -> void:

@@ -117,10 +117,10 @@ func test_an_academy_player_is_ineligible_for_the_xi() -> void:
 	var ineligible := LineupEligibility.ineligible(club, "PL")
 	assert_true(ineligible.has(youth), "an academy player was eligible for the XI")
 	var picked: Array = []
-	for row in LineupSelection.pick(WikiModel.repo().team(club), "PL"):
+	for row in LineupPick.pick(WikiModel.repo().team(club), "PL"):
 		picked.append(str((row as Dictionary).get("id", "")))
 	assert_false(picked.has(youth), "the XI drafted an academy player")
-	LineupSelection.write(club, "4-3-3", LineupSelection.pick(
+	LineupSelection.write(club, "4-3-3", LineupPick.pick(
 		WikiModel.repo().team(club), "PL"))
 	assert_eq(str(PLDatabase.row("SELECT squad FROM player WHERE id = ?;",
 		[youth]).get("squad", "")), "bench", "the XI write touched an academy player")

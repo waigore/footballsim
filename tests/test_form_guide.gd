@@ -209,7 +209,7 @@ func _rows() -> Array:
 
 
 func _view(rows: Array) -> Dictionary:
-	return {"table": rows, "rules": LeagueRules.defaults()}
+	return {"table": rows, "rules": LeagueRulesTemplates.defaults()}
 
 
 func _ledger_label(club_id: String) -> String:

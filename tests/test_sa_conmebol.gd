@@ -386,6 +386,7 @@ func test_the_conmebol_hub_lays_out_its_cards() -> void:
 	for item in items:
 		ids.append(str(item.get("id", "")))
 	assert_true(ids.has("conmebol:comp:LIB"), "the hub lost the Libertadores card")
+	assert_true(ids.has("rules:qualification"), "the hub lost the QUALIFICATION door")
 	assert_true(ids.has("continue"), "the hub lost CONTINUE")
 	var empty: Array = sheet.hub_layout(Vector2(913, 411),
 		{"cards": [], "tonight": [], "touch": true, "interests": []})
@@ -411,10 +412,12 @@ func test_the_group_board_lays_out_eight_groups() -> void:
 		"tabs": [{"id": "groups", "label": "GROUP STAGE"}, {"id": "bracket", "label": "BRACKET"}],
 		"touch": false, "interests": []}
 	var items: Array = sheet.stage_layout(Vector2(1280, 720), view)
+	var ids: Array = []
 	var captions := 0
 	var heads := 0
 	var row_count := 0
 	for item in items:
+		ids.append(str(item.get("id", "")))
 		var kind := str(item.get("kind", ""))
 		if kind == "caption" and str(item.get("label", "")).begins_with("GROUP "):
 			captions += 1
@@ -426,6 +429,7 @@ func test_the_group_board_lays_out_eight_groups() -> void:
 	assert_eq(captions, 8, "the board lost a group caption")
 	assert_eq(heads, 8, "the board lost a group column head")
 	assert_eq(row_count, 32, "the board lost a group row")
+	assert_true(ids.has("rules:competition:LIB"), "the stage lost the QUALIFICATION door")
 	assert_not_null(sheet.stage_layer(), "the stage lost its board layer")
 	var undrawn: Array = sheet.stage_layout(Vector2(1280, 720),
 		{"comp": "LIB", "tabs": view["tabs"], "groups": [], "touch": false, "interests": []})

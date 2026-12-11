@@ -168,7 +168,7 @@ func test_a_club_page_marks_an_injured_player_with_his_return_day() -> void:
 			other = str(cells[status_col])
 	assert_eq(status, "INJ  ·  BACK 5/SEP/2026", "the injured row does not read like a calendar")
 	assert_eq(other, "", "a fit player carries a status")
-	var xi := LineupSelection.pick(TeamData.get_team(club_id))
+	var xi := LineupPick.pick(TeamData.get_team(club_id))
 	for p in xi:
 		assert_ne(str(p["id"]), id, "the injured player is still in the XI")
 	_clear_absences()
@@ -223,7 +223,7 @@ func test_the_return_wording_never_shows_a_day_count() -> void:
 	var current := _fresh("season_return", DAY1)
 	var today := WikiAbsence.season_day()
 	assert_ne(today, "", "the open season has no day")
-	var derived := FixtureCalendar.day_label(FixtureCalendar.add_days(today, 10))
+	var derived := FixtureCalendar.day_label(CalendarArithmetic.add_days(today, 10))
 	assert_eq(WikiAbsence.injury_return({"kind": "injury", "due_on": "", "days_left": 10}),
 		"BACK " + derived, "an injury without a due date has no return day")
 	assert_eq(WikiAbsence.injury_return({"kind": "injury", "due_on": "", "days_left": 0}), "",

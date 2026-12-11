@@ -224,10 +224,10 @@ func test_an_unserved_ban_carries_into_the_next_season() -> void:
 		[id])
 	assert_false(injury.is_empty(), "an open injury was wiped at the season boundary")
 	var heal_to := str(season.save.current_date())
-	var elapsed := maxi(FixtureCalendar.days_from(heal_to) - FixtureCalendar.days_from(heal_from), 0)
+	var elapsed := maxi(CalendarArithmetic.days_from(heal_to) - CalendarArithmetic.days_from(heal_from), 0)
 	var left := int(injury.get("days_left", 0))
 	assert_eq(left, 200 - elapsed, "the crossing tick did not take the elapsed days")
-	assert_eq(str(injury.get("due_on", "")), FixtureCalendar.add_days(heal_to, left),
+	assert_eq(str(injury.get("due_on", "")), CalendarArithmetic.add_days(heal_to, left),
 		"the carried injury's return date does not match its days left")
 	var tally := PLDatabase.row(
 		"SELECT 1 AS n FROM league_discipline WHERE player_id = ?;", [id])

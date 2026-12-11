@@ -168,6 +168,7 @@ func test_the_hub_and_draw_lay_out_on_desktop_and_phone() -> void:
 		assert_true(kinds.has("europe_card"), "the hub laid out no competition cards")
 		assert_true(ids.has("europe:comp:UCL"), "the UCL card has no door")
 		assert_true(ids.has("europe:comp:UEL"), "the UEL card has no door")
+		assert_true(ids.has("rules:qualification"), "the hub has no QUALIFICATION door")
 		assert_true(ids.has("continue"), "the hub lost CONTINUE")
 		assert_true(ids.has("back"), "the hub lost BACK")
 		for item in items:
@@ -200,6 +201,8 @@ func test_the_hub_and_draw_lay_out_on_desktop_and_phone() -> void:
 		var vp := Vector2(1600, 900) if not touch else Vector2(913, 411)
 		var stage_items: Array = stage.layout(vp, stage_view)
 		assert_true(_ids(stage_items).has("europe:tab:entrants"), "the stage has no ENTRANTS tab")
+		assert_true(_ids(stage_items).has("rules:competition:UCL"),
+			"the stage has no QUALIFICATION door")
 		var named := 0
 		for item in stage_items:
 			if str(item.get("kind", "")) != "eu_entrant":

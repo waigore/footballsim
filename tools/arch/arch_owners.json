@@ -1,0 +1,109 @@
+{
+  "fingerprints": [
+    {
+      "id": "club_finance_cash",
+      "rubric": "RUB-P3-07",
+      "owners": [
+        "scripts/sim/market/market_finance.gd",
+        "scripts/sim/market/market_finance_flows.gd"
+      ],
+      "patterns": [
+        "(?is)\\bupdate\\s+club_finance\\s+set\\b[^;]{0,400}?\\bcash\\b",
+        "(?is)\\binsert\\s+(?:or\\s+\\w+\\s+)?into\\s+club_finance\\s*\\([^)]{0,400}?\\bcash\\b"
+      ],
+      "strays": []
+    },
+    {
+      "id": "club_competition_door",
+      "rubric": "RUB-P3-01",
+      "owners": [
+        "scripts/data/pl_repository_doors.gd"
+      ],
+      "patterns": [
+        "(?i)select\\s+competition_id\\s+from\\s+club\\s+where\\s+id\\s*=\\s*\\?;"
+      ],
+      "strays": []
+    },
+    {
+      "id": "sqlite_master_probe",
+      "rubric": "RUB-P3-01",
+      "owners": [
+        "scripts/data/pl_db.gd"
+      ],
+      "patterns": [
+        "(?i)\\bSELECT\\s+(?:name|1|count\\s*\\()[^;]*\\bFROM\\s+sqlite_master\\b"
+      ],
+      "strays": []
+    },
+    {
+      "id": "standings_sort_tally",
+      "rubric": "RUB-P3-01",
+      "owners": [
+        "scripts/data/league_standings.gd"
+      ],
+      "patterns": [
+        "(?is)order\\s+by\\s+t\\.competition_id\\s*,\\s*t\\.points\\s+desc[^;]*?\\(\\s*t\\.gf\\s*-\\s*t\\.ga\\s*\\)[^;]*?\\bt\\.gf\\s+desc"
+      ],
+      "strays": [
+        "scripts/data/league_ledger.gd",
+        "scripts/data/pl_repository_season.gd"
+      ]
+    },
+    {
+      "id": "knockout_legs_sampler",
+      "rubric": "RUB-P3-01",
+      "owners": [
+        "scripts/sim/league/league_tie.gd"
+      ],
+      "co_occur": [
+        "PoissonModel\\.extra_time_goals",
+        "LeagueShootout\\.settle"
+      ],
+      "strays": [
+        "scripts/sim/league/league_cup_tie.gd"
+      ]
+    },
+    {
+      "id": "continental_readers",
+      "rubric": "RUB-P3-01",
+      "owners": [
+        "scripts/sim/league/league_continental.gd",
+        "scripts/sim/league/league_cup_state.gd",
+        "scripts/sim/league/league_season_summary.gd",
+        "scripts/sim/league/league_uefa_access.gd"
+      ],
+      "patterns": [
+        "\\bLeagueCupState\\.final\\s*\\(",
+        "(?is)\\bselect\\b[^;]*\\bfrom\\s+club_ledger\\b[^;]*\\bkind\\s*=\\s*'prize'",
+        "(?is)\\bfrom\\s+cup_tie\\b[^;]*\\bunion\\s+select\\s+away_club_id\\s+from\\s+cup_tie\\b",
+        "(?is)\\bfrom\\s+league_fixture\\b[^;]*\\bcompetition_id\\s+in\\s*\\([^;]*?\\bkickoff\\s*=\\s*\\?"
+      ],
+      "strays": []
+    },
+    {
+      "id": "constraint_oracle_plumbing",
+      "rubric": "RUB-P3-01",
+      "scope": [
+        "scripts/**/*_constraints.gd",
+        "scripts/*_constraints.gd"
+      ],
+      "owners": [
+        "scripts/sim/shared/constraint_domain.gd"
+      ],
+      "patterns": [
+        "(?m)^static\\s+var\\s+_log\\b",
+        "(?m)^static\\s+func\\s+_record\\b",
+        "\\bConstraintRegistry\\.report\\s*\\(",
+        "\\bConstraintBreaches\\.record\\s*\\("
+      ],
+      "strays": [
+        "scripts/sim/league/availability_constraints.gd",
+        "scripts/sim/league/geometry_constraints.gd",
+        "scripts/sim/league/league_setup_constraints.gd",
+        "scripts/sim/league/lineup_constraints.gd",
+        "scripts/sim/league/match_report_constraints.gd",
+        "scripts/sim/market/market_constraints.gd"
+      ]
+    }
+  ]
+}

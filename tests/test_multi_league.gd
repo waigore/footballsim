@@ -347,8 +347,8 @@ func test_a_pl_only_save_still_opens_as_pl_active() -> void:
 	reopened.close()
 
 func test_the_per_competition_rules_are_templates() -> void:
-	var pl := LeagueRules.template("PL")
-	var ll := LeagueRules.template("LL")
+	var pl := LeagueRulesTemplates.template("PL")
+	var ll := LeagueRulesTemplates.template("LL")
 	assert_eq(int(pl["matchdays"]), 38, "the PL template lost its rounds")
 	assert_eq(int(ll["relegation_places"]), 3, "La Liga lost its drop")
 	assert_eq(int(ll["ucl_places"]), 4, "La Liga lost its European places")

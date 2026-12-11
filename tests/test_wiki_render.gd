@@ -1,6 +1,10 @@
 extends GdToolsTest
 
 
+const LEAGUE := "league"
+const TEAM := "team"
+const PLAYER := "player"
+
 var game = null
 
 func before_all() -> void:
@@ -73,7 +77,7 @@ func _body() -> Rect2:
 
 func test_the_phone_sheet_is_compact_and_scrolls() -> void:
 	assert_true(game.touch, "the forced phone scale should count as touch")
-	game.wiki_host.open_page(WikiModel.LEAGUE, "")
+	game.wiki_host.open_page(LEAGUE, "")
 	await get_tree().process_frame
 	var screen := _screen()
 	assert_true(WikiHeader.compact(screen), "the sheet did not read as compact")
@@ -85,7 +89,7 @@ func test_the_phone_sheet_is_compact_and_scrolls() -> void:
 	game.wiki_host.close()
 
 func test_every_page_kind_draws() -> void:
-	for page in [[WikiModel.LEAGUE, ""], [WikiModel.TEAM, "ENG-MUN1"], [WikiModel.PLAYER, TestSquad.id_of("ENG-MUN1", "B. Fernandes")], [WikiModel.PLAYER, TestSquad.id_of("ENG-MUN1", "S. Lammens")]]:
+	for page in [[LEAGUE, ""], [TEAM, "ENG-MUN1"], [PLAYER, TestSquad.id_of("ENG-MUN1", "B. Fernandes")], [PLAYER, TestSquad.id_of("ENG-MUN1", "S. Lammens")]]:
 		game.wiki_host.open_page(str(page[0]), str(page[1]))
 		await get_tree().process_frame
 		var screen := _screen()
@@ -97,7 +101,7 @@ func test_every_page_kind_draws() -> void:
 		game.wiki_host.close()
 
 func test_a_pointer_tap_opens_a_row() -> void:
-	game.wiki_host.open_page(WikiModel.LEAGUE, "")
+	game.wiki_host.open_page(LEAGUE, "")
 	await get_tree().process_frame
 	var screen := _screen()
 	var row: Dictionary = {}
@@ -117,7 +121,7 @@ func test_a_pointer_tap_opens_a_row() -> void:
 
 
 func test_a_trackpad_pan_gesture_scrolls_the_body() -> void:
-	game.wiki_host.open_page(WikiModel.TEAM, "ENG-MUN1")
+	game.wiki_host.open_page(TEAM, "ENG-MUN1")
 	await get_tree().process_frame
 	var screen := _screen()
 	assert_gt(screen.body.max_scroll(), 0.0, "the club page should scroll on a phone")
@@ -128,7 +132,7 @@ func test_a_trackpad_pan_gesture_scrolls_the_body() -> void:
 	game.wiki_host.close()
 
 func test_wheel_up_and_down_both_move_the_body() -> void:
-	game.wiki_host.open_page(WikiModel.TEAM, "ENG-MUN1")
+	game.wiki_host.open_page(TEAM, "ENG-MUN1")
 	await get_tree().process_frame
 	var screen := _screen()
 	_press(Vector2(120.0, 260.0), MOUSE_BUTTON_WHEEL_DOWN)
@@ -140,7 +144,7 @@ func test_wheel_up_and_down_both_move_the_body() -> void:
 
 
 func test_a_drag_scrolls_without_opening_a_page() -> void:
-	game.wiki_host.open_page(WikiModel.TEAM, "ENG-MUN1")
+	game.wiki_host.open_page(TEAM, "ENG-MUN1")
 	await get_tree().process_frame
 	var screen := _screen()
 	var start := Vector2(120.0, 220.0)
@@ -156,7 +160,7 @@ func test_a_drag_scrolls_without_opening_a_page() -> void:
 
 func test_hover_and_a_stray_release_change_nothing() -> void:
 	game.touch = false
-	game.wiki_host.open_page(WikiModel.TEAM, "ENG-MUN1")
+	game.wiki_host.open_page(TEAM, "ENG-MUN1")
 	await get_tree().process_frame
 	var screen := _screen()
 	_move(Vector2(120.0, 220.0))
@@ -168,7 +172,7 @@ func test_hover_and_a_stray_release_change_nothing() -> void:
 
 
 func test_a_tap_after_scrolling_opens_the_row_that_is_drawn() -> void:
-	game.wiki_host.open_page(WikiModel.TEAM, "ENG-MUN1")
+	game.wiki_host.open_page(TEAM, "ENG-MUN1")
 	await get_tree().process_frame
 	var screen := _screen()
 	var picked: Dictionary = {}
@@ -189,7 +193,7 @@ func test_a_tap_after_scrolling_opens_the_row_that_is_drawn() -> void:
 	game.wiki_host.close()
 
 func test_a_tap_outside_the_sheet_is_ignored() -> void:
-	game.wiki_host.open_page(WikiModel.TEAM, "ENG-MUN1")
+	game.wiki_host.open_page(TEAM, "ENG-MUN1")
 	await get_tree().process_frame
 	var screen := _screen()
 	var blank := Vector2(screen.design_vp().x * 0.5, screen.body.position.y - 22.0)
@@ -200,7 +204,7 @@ func test_a_tap_outside_the_sheet_is_ignored() -> void:
 
 
 func test_keys_scroll_and_the_last_squad_row_is_reachable() -> void:
-	game.wiki_host.open_page(WikiModel.TEAM, "ENG-MUN1")
+	game.wiki_host.open_page(TEAM, "ENG-MUN1")
 	await get_tree().process_frame
 	var screen := _screen()
 	_key(KEY_DOWN)
@@ -222,7 +226,7 @@ func test_keys_scroll_and_the_last_squad_row_is_reachable() -> void:
 	game.wiki_host.close()
 
 func test_a_press_and_release_on_the_back_door_closes_the_sheet() -> void:
-	game.wiki_host.open_page(WikiModel.TEAM, "ENG-MUN1")
+	game.wiki_host.open_page(TEAM, "ENG-MUN1")
 	await get_tree().process_frame
 	var screen := _screen()
 	screen.queue_redraw()
@@ -254,7 +258,7 @@ func test_the_picker_draws_its_league_door() -> void:
 func test_the_player_page_opens_full_and_its_door_flips_it() -> void:
 	Prefs.save_attrs("SIMPLIFIED")
 	var who := TestSquad.id_of("ENG-MUN1", "B. Fernandes")
-	game.wiki_host.open_page(WikiModel.PLAYER, who)
+	game.wiki_host.open_page(PLAYER, who)
 	await get_tree().process_frame
 	var screen := _screen()
 	assert_true(screen.body.max_scroll() > 0.0, "the player page did not lay out")
@@ -286,7 +290,7 @@ func test_the_player_page_opens_full_and_its_door_flips_it() -> void:
 
 
 func test_the_league_table_keeps_its_heading_while_the_rows_scroll() -> void:
-	game.wiki_host.open_page(WikiModel.LEAGUE, "")
+	game.wiki_host.open_page(LEAGUE, "")
 	await get_tree().process_frame
 	var screen := _screen()
 	var head: Dictionary = {}
@@ -313,7 +317,7 @@ func test_the_league_table_keeps_its_heading_while_the_rows_scroll() -> void:
 
 func test_the_keeper_page_draws_the_glove_grid() -> void:
 	Prefs.save_attrs("FULL")
-	game.wiki_host.open_page(WikiModel.PLAYER, TestSquad.id_of("ENG-MUN1", "S. Lammens"))
+	game.wiki_host.open_page(PLAYER, TestSquad.id_of("ENG-MUN1", "S. Lammens"))
 	await get_tree().process_frame
 	var screen := _screen()
 	var grid: Dictionary = {}
