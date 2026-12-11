@@ -1,7 +1,9 @@
+class_name PLRepositoryDoors
 extends "res://scripts/data/pl_repository_season.gd"
 
-
 const BATCH_CHUNK := 500
+
+static var _doors_shared: PLRepositoryDoors = null
 
 var _teams := {}
 var _players := {}
@@ -13,6 +15,12 @@ var _club_competitions := {}
 var _club_countries := {}
 var _competitions := []
 var _epoch := -1
+
+
+static func shared() -> PLRepositoryDoors:
+	if _doors_shared == null:
+		_doors_shared = PLRepositoryDoors.new()
+	return _doors_shared
 
 
 func _sync_epoch() -> void:
