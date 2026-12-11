@@ -12,7 +12,7 @@ var panel: LeaguePanel = null
 func before_all() -> void:
 	PLDatabase.cache_dir = TestScratch.dir("cache_test_ui_league_drawer")
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	view = LeaguePanelView.new()
 	add_child(view)
 	panel = LeaguePanel.new()
@@ -22,7 +22,7 @@ func after_all() -> void:
 		view.queue_free()
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _closed(vp: Vector2, touch: bool = false) -> void:
@@ -407,7 +407,7 @@ func test_a_filter_leaves_continue_and_the_whole_day_hint() -> void:
 
 func test_narrow_chip_labels_stay_distinct_across_every_competition() -> void:
 	var labels := {}
-	var rows := PLRepository.shared().competitions()
+	var rows := PLRepositoryCatalogue.shared().competitions()
 	assert_eq(rows.size(), 57, "the shipped seed carries every competition")
 	for row in rows:
 		var cid := str(row.get("id", ""))

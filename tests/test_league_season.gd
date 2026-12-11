@@ -12,7 +12,7 @@ func before_all() -> void:
 	LeagueSave.dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	season = LeagueSeason.create("Loop Season", "generated", "fixture_days", SEED)
 
 func after_all() -> void:
@@ -22,7 +22,7 @@ func after_all() -> void:
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 func test_a_new_season_opens_on_the_first_matchday() -> void:
 	assert_not_null(season, "the season was not created")
@@ -367,7 +367,7 @@ func test_a_finished_season_reopens_on_the_podium() -> void:
 	season = reopened
 
 func test_the_encyclopedia_reads_the_live_table() -> void:
-	var rows := PLRepository.shared().table()
+	var rows := PLRepositorySeason.shared().table()
 	assert_eq(rows.size(), 20, "the repository table is short while a save is open")
 	assert_eq(int(rows[0]["position"]), 1, "the live table has no positions")
 	assert_true(rows[0].has("club_name"), "the live table lost its club labels")

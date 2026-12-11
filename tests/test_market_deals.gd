@@ -23,7 +23,7 @@ func after_all() -> void:
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _fresh(name: String) -> LeagueSeason:
@@ -137,11 +137,11 @@ func test_the_deal_board_names_a_mover_and_lists_free_agents() -> void:
 	var named := false
 	for row in movers:
 		assert_eq(str(row.get("player_name", "")),
-			PLRepository.shared().player_name(str(row.get("player_id", ""))),
+			PLRepositoryDoors.shared().player_name(str(row.get("player_id", ""))),
 			"a mover row lost the player name door")
 		if str(row.get("id", "")) == str(done.get("deal", "")):
 			named = true
-			assert_eq(str(row.get("to_name", "")), PLRepository.shared().club_name(to),
+			assert_eq(str(row.get("to_name", "")), PLRepositoryDoors.shared().club_name(to),
 				"the mover lost the buyer name")
 	assert_true(named, "the fresh signing is missing from the board")
 	var released := _player_at(_club_in("PL", 2))
