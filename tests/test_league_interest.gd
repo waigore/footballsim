@@ -192,7 +192,7 @@ func test_the_hub_and_the_table_mark_a_followed_club() -> void:
 	assert_true((row.get("home_ink", Color.BLACK) as Color).is_equal_approx(
 		LeagueInterestMark.ink(LeagueSheet.interest_view(view), club_id)),
 		"the hub row is missing the interest mark")
-	assert_true((row.get("away_ink", UiChrome.C_TEXT) as Color).is_equal_approx(
+	assert_true((row.get("away_ink", UiTokens.C_TEXT) as Color).is_equal_approx(
 		LeagueInterestMark.ink(LeagueSheet.interest_view(view), str(view["plan"][0]["away_club_id"]))),
 		"the hub row painted the wrong club's ink")
 

@@ -125,7 +125,7 @@ func test_a_mixed_roundup_offers_league_chips() -> void:
 			{"roundup": reports, "touch": true})
 		for chip in _choice_chips(touch_items).values():
 			var rect: Rect2 = chip["rect"]
-			assert_gte(rect.size.y, UiChrome.TAP_H,
+			assert_gte(rect.size.y, UiTokens.TAP_H,
 				"a result chip is too short for a thumb at %s" % vp)
 			assert_lte(rect.end.x, vp.x - 20.0, "a result chip runs off the sheet at %s" % vp)
 

@@ -94,7 +94,7 @@ func test_the_phone_picker_has_no_target_under_a_finger() -> void:
 	for b in sheet.buttons:
 		var id := str(b["id"])
 		if id.begins_with("league:") or id.begins_with("win:"):
-			assert_gte((b["rect"] as Rect2).size.y, UiChrome.TAP_H,
+			assert_gte((b["rect"] as Rect2).size.y, UiTokens.TAP_H,
 				"%s is under a finger on the phone" % id)
 			doors += 1
 	assert_gte(doors, 3, "the phone picker drew no league or winner doors")
