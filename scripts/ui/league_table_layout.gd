@@ -79,14 +79,23 @@ static func form_caption(places: Dictionary, row_w: float, top: float) -> Dictio
 
 
 static func rows(rows_in: Array, places: Dictionary, interest: Dictionary, view: Dictionary,
-		top: float, row_h: float, row_w: float) -> Array:
+		top: float, row_h: float, row_w: float, divider_after: int = -1,
+		divider_h: float = 0.0, divider_label: String = "", divider_locked: bool = false) -> Array:
 	var items: Array = []
 	for i in range(rows_in.size()):
+		var shift: float = divider_h if divider_after >= 0 and i >= divider_after else 0.0
+		if i == divider_after and divider_h > 0.0:
+			items.append({
+				"id": "table:split", "kind": "divider", "label": divider_label,
+				"locked": divider_locked,
+				"rect": Rect2(24.0, top + float(i) * row_h, row_w, divider_h),
+			})
 		items.append({
 			"id": "club:" + str(rows_in[i]["club_id"]), "kind": "table_row", "row": rows_in[i],
 			"flag": EntityLabel.club_flag(str(rows_in[i]["club_id"])),
 			"zone": LeagueTableChrome.zone_for(rows_in[i], view.get("rules", {})),
-			"rect": Rect2(24.0, top + float(i) * row_h, row_w, row_h - 1.0), "places": places,
+			"rect": Rect2(24.0, top + shift + float(i) * row_h, row_w, row_h - 1.0),
+			"places": places,
 			"interested": interest.has(str(rows_in[i]["club_id"])),
 			"form": (rows_in[i] as Dictionary).get("form", []),
 		})
