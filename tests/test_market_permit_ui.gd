@@ -15,7 +15,7 @@ func before_all() -> void:
 	LeagueSave.dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func after_all() -> void:
@@ -27,7 +27,7 @@ func after_all() -> void:
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _clean() -> void:
@@ -64,7 +64,7 @@ func _sign_under_the_bar(season: LeagueSeason, club_id: String) -> String:
 		+ "AND status = 'active';", [club_id, player])
 	MarketRegistrationGate.register(player, club_id, competition_id, "permanent", "",
 		season.save.season_index(), DATE)
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	return player
 
 

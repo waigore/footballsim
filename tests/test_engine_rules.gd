@@ -7,13 +7,13 @@ var CACHE_DIR := TestScratch.dir("cache_test_engine_rules")
 func before_all() -> void:
 	PLDatabase.cache_dir = CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func after_all() -> void:
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _eng(seed_in: int = 31) -> MatchEngine:
