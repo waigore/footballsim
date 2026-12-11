@@ -110,6 +110,17 @@
    ],
    "scope": "projection",
    "owner": "season-geometry"
+  },
+  {
+   "id": "C-GEOM-12",
+   "text": "A split league partitions its locked table into two halves of six: every pre-split fixture has played, the halves are disjoint and exhaustive, the five post-split rounds hold each pair exactly once, and no fixture crosses the halves.",
+   "tiers": [
+    "A",
+    "B",
+    "C"
+   ],
+   "scope": "split",
+   "owner": "season-geometry"
   }
  ]
 }

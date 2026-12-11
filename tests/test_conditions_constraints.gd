@@ -191,7 +191,7 @@ func test_every_family_shares_one_count() -> void:
 	var expected := {
 		"availability": 14, "fixtures": 2, "interest": 3, "knockout": 7,
 		"lineup": 11, "market": 71, "match_clock": 4, "match_phase": 33,
-		"match_report": 28, "rollover": 2, "season_geometry": 11, "substitutions": 9,
+		"match_report": 28, "rollover": 2, "season_geometry": 12, "substitutions": 9,
 		"handball": 3, "fouls": 4, "stamina": 8, "uefa_access": 11, "match_shape": 5,
 		"live_attrs": 4,
 	}
@@ -262,7 +262,7 @@ func test_one_domain_base_builds_and_defers() -> void:
 func test_one_domain_base_reports_under_its_slug() -> void:
 	var report := ConstraintDomain.finish("season-geometry", "league", [], false)
 	assert_true(bool(report["ok"]), "a clean domain read red")
-	assert_eq(int(report["total"]), 11, "the hyphenated domain read another registry")
+	assert_eq(int(report["total"]), 12, "the hyphenated domain read another registry")
 	assert_eq(str(report["scope"]), "league", "the shared finish dropped its scope")
 
 
