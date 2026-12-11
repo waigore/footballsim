@@ -602,7 +602,7 @@ func test_a_table_chip_fits_inside_its_plate() -> void:
 			{"position": 1, "club_id": "A1", "club_abbr": "A1", "club_name": "Brighton and Hove",
 				"played": 1, "won": 1, "drawn": 0, "lost": 0, "gf": 2, "ga": 0, "points": 3,
 				"form": ["W"]},
-		], "rules": LeagueRules.defaults()})
+		], "rules": LeagueRulesTemplates.defaults()})
 		var chips: Array = []
 		for item in items:
 			if str(item.get("kind", "")) == "chip":

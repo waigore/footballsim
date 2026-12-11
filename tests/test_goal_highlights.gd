@@ -1137,7 +1137,7 @@ func test_a_first_open_builds_in_bounded_slices() -> void:
 		"a slice this long would hold the frame for a visible stall before yielding")
 
 func test_the_schema_migrates_an_older_save() -> void:
-	var save := SeasonBootstrap.create("Migrating", LeagueRules.defaults())
+	var save := SeasonBootstrap.create("Migrating", LeagueRulesTemplates.defaults())
 	assert_not_null(save, "the save was not created")
 	PLDatabase.execute("DROP TABLE goal_highlight;")
 	var found := PLDatabase.row(
