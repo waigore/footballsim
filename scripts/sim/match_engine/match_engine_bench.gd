@@ -249,7 +249,8 @@ func _tick_injuries(dt: float) -> void:
 		if cand == null:
 			continue
 
-		if rng.randf() < 0.25 + (1.0 - cand.stamina) * 0.55:
+		if rng.randf() < 0.25 + (1.0 - cand.stamina) * 0.55 \
+				and phase == "play" and not out_of_play:
 			_injure(cand, "fatigue")
 
 
@@ -305,6 +306,7 @@ func _injure(p, cause: String = "") -> void:
 		if keeper and _stand_in_body(t) != null:
 			cover_kind = "stand_in"
 	var injury_extra := {
+		"injury_can_replace": sub_window_available(t, at_break),
 		"injury_cause": cause,
 		"injury_replaced": replaced,
 		"injury_changes": int(teams[t]["subs_made"]) - before_subs,
