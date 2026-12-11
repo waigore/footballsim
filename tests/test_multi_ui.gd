@@ -9,7 +9,7 @@ func before_all() -> void:
 	LeagueSave.dir = SAVE_DIR
 	TestScratch.clear(SAVE_DIR)
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	season = LeagueSeason.create("Shared World", "generated", "", 9101, ["PL", "LL"])
 
 func after_all() -> void:
@@ -20,14 +20,14 @@ func after_all() -> void:
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 func test_the_picker_filters_by_league_and_mixes_sides() -> void:
 	var picker = load("res://scripts/ui/team_select.gd").new()
 	picker.set_league("LL")
 	assert_eq(picker.ids.size(), 20, "the La Liga filter is not one league")
 	for id in picker.ids:
-		assert_eq(str(PLRepository.shared().club(str(id))["competition_id"]), "LL",
+		assert_eq(str(PLRepositoryCatalogue.shared().club(str(id))["competition_id"]), "LL",
 			"%s is not a La Liga club" % id)
 	picker.set_league("")
 	assert_eq(picker.ids.size(), 636, "the ALL filter is not every competition")
@@ -36,7 +36,7 @@ func test_the_picker_filters_by_league_and_mixes_sides() -> void:
 	picker.set_league("BL2")
 	assert_eq(picker.ids.size(), 18, "the 2. Bundesliga filter is not one league")
 	for id in picker.ids:
-		assert_eq(str(PLRepository.shared().club(str(id))["competition_id"]), "BL2",
+		assert_eq(str(PLRepositoryCatalogue.shared().club(str(id))["competition_id"]), "BL2",
 			"%s is not a 2. Bundesliga club" % id)
 	picker.set_league("")
 	picker.setup("ENG-ARS1", "ESP-BAR1")
@@ -55,7 +55,7 @@ func test_the_picker_offers_the_german_tiers() -> void:
 		picker.set_league(str(pair[0]))
 		assert_eq(picker.ids.size(), int(pair[1]), "%s filter is not one league" % pair[0])
 		for id in picker.ids:
-			assert_eq(str(PLRepository.shared().club(str(id))["competition_id"]), str(pair[0]),
+			assert_eq(str(PLRepositoryCatalogue.shared().club(str(id))["competition_id"]), str(pair[0]),
 				"%s is not a %s club" % [id, pair[0]])
 
 
@@ -314,8 +314,8 @@ func test_the_league_view_builders_cover_their_edges() -> void:
 	var dates: Array = season.record.fixtures.dates()
 	assert_gt(dates.size(), 0, "the shared season has no fixture days")
 	var month := str(dates[0]).substr(0, 7)
-	var club_id := str(PLRepository.shared().club_ids("PL")[0])
-	var club: Dictionary = PLRepository.shared().club(club_id)
+	var club_id := str(PLRepositoryCatalogue.shared().club_ids("PL")[0])
+	var club: Dictionary = PLRepositoryCatalogue.shared().club(club_id)
 	var abbr := str(club.get("abbr", ""))
 	assert_ne(abbr, "", "a Premier League club has no abbr")
 	var stats := FakeStats.new()
