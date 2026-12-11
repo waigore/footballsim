@@ -121,6 +121,10 @@ func test_the_seed_carries_every_competition() -> void:
 	assert_eq(PLCompetitions.default_id(), "PL", "the default competition is not the seed's")
 	assert_eq(str(PLCompetitions.one("PL").get("season_label", "")), "2026-27", "season label drifted")
 	assert_true(PLCompetitions.one("NOPE").is_empty(), "an unknown competition resolved")
+	assert_eq(PLCompetitions.active_ids(), ActiveCompetitions.active_ids(),
+		"the PLCompetitions active forwarder drifted")
+	assert_eq(PLCompetitions.active(), ActiveCompetitions.active(),
+		"the PLCompetitions active forwarder drifted")
 
 func test_the_shipped_hub_names_its_competition() -> void:
 	var page := WikiModel.league_page()
