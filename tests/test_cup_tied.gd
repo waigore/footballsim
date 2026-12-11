@@ -17,7 +17,7 @@ func before_all() -> void:
 	LeagueSave.dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	_mint(PRISTINE, false, false)
 	_mint(PRISTINE_UEFA, false, true)
 
@@ -30,7 +30,7 @@ func after_all() -> void:
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _clean() -> void:
@@ -53,7 +53,7 @@ func _fresh(name: String, _competitions: Array = ["PL"], uefa: bool = false) -> 
 	var snapshot := PRISTINE_UEFA if uefa else PRISTINE
 	var season := TestSeasonMint.restore(SAVE_DIR, name, snapshot)
 	assert_not_null(season, "%s was not restored: %s" % [name, LeagueSave.last_error])
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	TestMarketFixture.fund_wage_room(season)
 	opened.append(season)
 	return season
@@ -77,7 +77,7 @@ func _player_at(club_id: String) -> String:
 func _move_to(player_id: String, club_id: String) -> void:
 	PLDatabase.execute("UPDATE player SET club_id = ?, homegrown_club_id = '' WHERE id = ?;",
 		[club_id, player_id])
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _plant(player_id: String, club_id: String, competition_id: String, stage: String,
@@ -268,7 +268,7 @@ func test_strongest_xi_skips_a_cup_tied_player() -> void:
 	var player := _player_at(from)
 	_plant(player, from, "FAC", "R3", "cup-tied-xi-1")
 	_move_to(player, to)
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var picked := false
 	for p in LineupPick.pick(TeamData.get_team(to), "FAC", "R3"):
 		if str(p.get("id", "")) == player:

@@ -84,7 +84,7 @@ func before_all() -> void:
 	LeagueSave.dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var built := LeagueSeason.create("_jobs_ui_pristine", "generated", "fixture_days", SEED,
 		["PL"], false)
 	assert_not_null(built, "the jobs UI pristine season was not created")
@@ -102,7 +102,7 @@ func after_all() -> void:
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _clean() -> void:
@@ -469,7 +469,7 @@ func test_the_club_page_shows_the_seat_or_the_vacancy() -> void:
 	assert_eq(str((chip.get("target", {}) as Dictionary).get("id", "")),
 		str(JobSeat.row(club_id).get("manager_id", "")), "the club chip names no manager id")
 	JobAppoint.sack(season.save, club_id, season.save.current_date(), "performance")
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	WikiModel.repo().invalidate()
 	var vacant := WikiTeam.page(club_id)
 	var caretaker_chip := _first_chip(vacant)
@@ -484,7 +484,7 @@ func test_the_manager_page_falls_back_to_the_snapshot_profile() -> void:
 	var club_id := _club(season, 12)
 	PLDatabase.execute("DELETE FROM manager WHERE manager_id = ?;",
 		[str(JobSeat.row(club_id).get("manager_id", ""))])
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	WikiModel.repo().invalidate()
 	var page := WikiManager.page(club_id)
 	assert_eq(str(page.get("page", "")), WikiModel.MANAGER, "the fallback page is not a manager page")

@@ -1,7 +1,17 @@
-extends "res://scripts/data/pl_repository_doors.gd"
+class_name PLRepositoryCatalogue
+extends "res://scripts/data/pl_repository_players.gd"
+
+static var _catalogue_shared: PLRepositoryCatalogue = null
+
+
+static func shared() -> PLRepositoryCatalogue:
+	if _catalogue_shared == null:
+		_catalogue_shared = PLRepositoryCatalogue.new()
+	return _catalogue_shared
 
 
 func competitions() -> Array:
+	_sync_epoch()
 	if not _competitions.is_empty():
 		return _competitions
 	var out: Array = []

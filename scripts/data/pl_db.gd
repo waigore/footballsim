@@ -57,8 +57,9 @@ static func seed_version() -> int:
 	_version = version
 	return version
 
-static func cache_path() -> String:
-	return cache_directory().path_join("%s%d.sqlite" % [CACHE_PREFIX, maxi(seed_version(), 0)])
+static func invalidate_caches() -> void:
+	db_epoch += 1
+	forget_tables()
 
 
 static func ensure_cache() -> String:

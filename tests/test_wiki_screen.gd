@@ -6,7 +6,7 @@ var wiki: Control = null
 func before_all() -> void:
 	PLDatabase.cache_dir = TestScratch.dir("cache_test_screen")
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	wiki = Control.new()
 	wiki.set_script(load("res://scripts/ui/wiki_screen.gd"))
 	wiki.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -21,7 +21,7 @@ func after_all() -> void:
 		wiki.queue_free()
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 func test_the_sheet_opens_on_the_league() -> void:
 	assert_true(wiki.is_open(), "the sheet did not open")
@@ -38,7 +38,7 @@ func test_a_tap_on_a_table_row_opens_that_club() -> void:
 	assert_true(wiki.tap(point), "the tap did not hit a row")
 	assert_eq(wiki.stack.size(), 2, "the club page was not pushed")
 	assert_eq(str(wiki.current()["id"]), str(target["id"]), "the wrong club opened")
-	assert_eq(str(wiki.page_data["title"]), str(PLRepository.shared().club(str(target["id"]))["name"]).to_upper(), "the club page did not render")
+	assert_eq(str(wiki.page_data["title"]), str(PLRepositoryCatalogue.shared().club(str(target["id"]))["name"]).to_upper(), "the club page did not render")
 
 func test_a_club_row_opens_a_player_and_back_returns() -> void:
 	wiki.open(WikiModel.TEAM, "ENG-MUN1")
@@ -333,7 +333,7 @@ func test_a_phone_league_page_opens_on_the_table() -> void:
 
 
 func _strip_size() -> int:
-	return PLCompetitions.all().size() + PLRepository.shared().cups().size()
+	return PLCompetitions.all().size() + PLRepositoryCatalogue.shared().cups().size()
 
 
 func test_a_phone_league_page_keeps_its_competition_doors() -> void:

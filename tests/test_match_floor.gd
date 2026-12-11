@@ -17,7 +17,7 @@ func before_all() -> void:
 	TestScratch.clear(SAVE_DIR)
 	TestScratch.clear(CACHE_DIR)
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	season = LeagueSeason.create("Floor Evidence", "generated", "fixture_days", SEED, [COMP],
 		true, ["England"])
 
@@ -30,7 +30,7 @@ func after_all() -> void:
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _outfield(club: String) -> Array:
@@ -75,13 +75,13 @@ func _shorten_squad(club: String, keep: int) -> void:
 	for i in range(ids.size() - 1, keep - 1, -1):
 		PLDatabase.execute("UPDATE player SET club_id = 'ENG-NOPE1' WHERE id = ?;",
 			[ids[i]])
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _restore_squad(club: String, ids: Array) -> void:
 	for id in ids:
 		PLDatabase.execute("UPDATE player SET club_id = ? WHERE id = ?;", [club, str(id)])
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _squad_ids(club: String) -> Array:
