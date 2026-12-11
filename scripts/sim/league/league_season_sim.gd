@@ -21,8 +21,6 @@ static func fixture(season: LeagueSeason, fx: Dictionary) -> Dictionary:
 	var score := PoissonModel.new(seed, home, away, str(conditions["weather"]),
 		conditions).sample()
 	_record(season, fx, score, seed)
-	if cid == ScottishSplit.SPL:
-		ScottishSplit.maybe_apply(season)
 	PLRepository.shared().invalidate()
 	return season.report(fixture_id)
 
