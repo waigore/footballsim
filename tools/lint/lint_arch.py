@@ -13,7 +13,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "ci"))
+sys.path.insert(0, str(ROOT / "tools" / "lint"))
 import dep_graph  # noqa: E402
+import lint_arch_doors  # noqa: E402
+import lint_arch_fn_size  # noqa: E402
+import lint_arch_owners  # noqa: E402
 
 SOFT_MAX_LINES = 400
 SOFT_MAX_METHODS = 25
@@ -51,20 +55,6 @@ LAYER_DEBT_CAPS = {
     "data_to_sim": 24,
 }
 
-# REQ-P3-01 / RUB-P3-07 — club_finance.cash has exactly one pair of writers.
-MONEY_WRITERS = (
-    "scripts/sim/market/market_finance.gd",
-    "scripts/sim/market/market_finance_flows.gd",
-)
-CASH_WRITE_RE = re.compile(
-    r"(?is)\bupdate\s+club_finance\s+set\b[^;]{0,400}?\bcash\b"
-    r"|\binsert\s+(?:or\s+\w+\s+)?into\s+club_finance\s*\([^)]{0,400}?\bcash\b"
-)
-# REQ-P3-01 — one door resolves a club's competition.
-CLUB_COMPETITION_DOORS = frozenset({"scripts/data/pl_repository_doors.gd"})
-CLUB_COMPETITION_SQL_RE = re.compile(
-    r"(?i)select\s+competition_id\s+from\s+club\s+where\s+id\s*=\s*\?;"
-)
 AUTOLOAD_ALLOWLIST_PATH = ROOT / "tools" / "arch" / "arch_autoload_allowlist.txt"
 AUTOLOAD_CONSUMERS_PATH = ROOT / "tools" / "arch" / "arch_autoload_consumers.txt"
 UI_ICONS_PATH = ROOT / "tools" / "arch" / "arch_ui_icons.txt"
@@ -1415,36 +1405,6 @@ def check_ui_icons(failures: list[str]) -> None:
             )
 
 
-def check_money_writers(failures: list[str]) -> None:
-    """REQ-P3-01 / RUB-P3-07: one module moves club_finance.cash."""
-    for path in iter_game_gd():
-        rel = path.relative_to(ROOT).as_posix()
-        if rel in MONEY_WRITERS:
-            continue
-        text = path.read_text(encoding="utf-8", errors="replace")
-        found = CASH_WRITE_RE.search(text)
-        if found:
-            failures.append(
-                f"{rel}:{_line_of(text, found.start())}: RUB-P3-07 club_finance.cash "
-                f"moves outside {', '.join(MONEY_WRITERS)}"
-            )
-
-
-def check_club_competition_door(failures: list[str]) -> None:
-    """REQ-P3-01: PLRepository.competition_of is the only club-competition read."""
-    for path in iter_game_gd():
-        rel = path.relative_to(ROOT).as_posix()
-        if rel in CLUB_COMPETITION_DOORS:
-            continue
-        text = path.read_text(encoding="utf-8", errors="replace")
-        found = CLUB_COMPETITION_SQL_RE.search(text)
-        if found:
-            failures.append(
-                f"{rel}:{_line_of(text, found.start())}: RUB-P3-01 club competition "
-                "read bypasses PLRepository.competition_of"
-            )
-
-
 def check_no_hover_only_ux(failures: list[str]) -> None:
     """REQ-P1-05 / RUB-P1-05: no hover-only critical UX APIs in game UI."""
     scan_roots = (
@@ -1567,12 +1527,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--self-test",
         action="store_true",
-        help="Prove the UI SQLite door ban catches its samples, then exit.",
+        help="Prove the arch gates catch their samples, then exit.",
     )
     args = parser.parse_args(argv)
 
     if args.self_test:
-        return self_test_ui_data_doors() | self_test_layer_graph()
+        return (
+            self_test_ui_data_doors()
+            | self_test_layer_graph()
+            | lint_arch_owners.self_test()
+            | lint_arch_doors.self_test()
+            | lint_arch_fn_size.self_test()
+        )
 
     failures: list[str] = []
     try:
@@ -1581,6 +1547,9 @@ def main(argv: list[str] | None = None) -> int:
         autoload_consumers = load_autoload_consumers()
         ui_sqlite_allowlist = load_ui_sqlite_allowlist()
         sim_packages = load_sim_packages()
+        owner_fingerprints = lint_arch_owners.load_registry()
+        door_registry = lint_arch_doors.load_registry()
+        fn_size_allowlist = lint_arch_fn_size.load_allowlist()
     except ValueError as exc:
         print(f"Allowlist error: {exc}", file=sys.stderr)
         return 2
@@ -1598,8 +1567,9 @@ def main(argv: list[str] | None = None) -> int:
     check_hub_allowlist(failures, base_ref, size_allowlist)
     check_ui_data_doors(failures, ui_sqlite_allowlist)
     check_ui_sqlite_allowlist_policy(failures, ui_sqlite_allowlist, base_ref)
-    check_money_writers(failures)
-    check_club_competition_door(failures)
+    lint_arch_owners.check_owners(failures, owner_fingerprints, base_ref)
+    lint_arch_doors.check_doors(failures, door_registry, base_ref)
+    lint_arch_fn_size.check_fn_sizes(failures, fn_size_allowlist, base_ref)
     check_sim_packages(failures, sim_packages)
     check_sim_packages_ratchet(failures, sim_packages, base_ref)
     check_platform(failures)
