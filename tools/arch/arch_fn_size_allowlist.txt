@@ -1,0 +1,14 @@
+scripts/sim/commentary/commentary_render.gd::render 90
+scripts/sim/league/fixture_scheduler.gd::apply 35
+scripts/sim/league/season_settle.gd::apply 35
+scripts/sim/market/youth_intake.gd::apply 30
+scripts/sim/match_engine/match_engine_kicks.gd::shoot_ball 110
+scripts/sim/shared/tactics.gd::apply 59
+scripts/ui/market_board_rows.gd::paint 99
+scripts/ui/wiki_body_layout.gd::build 122
+scripts/ui/wiki_cup.gd::page 57
+scripts/ui/wiki_league.gd::page 71
+scripts/ui/wiki_manager.gd::page 33
+scripts/ui/wiki_team.gd::page 60
+scripts/ui/wiki_team_roster.gd::append_squad 86
+scripts/view/goal_replay.gd::apply 64

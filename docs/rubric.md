@@ -5,26 +5,25 @@ Cite `REQ-*`/`RUB-*` in PRs.
 | Source | Role |
 |--------|------|
 | [Simulation rules (wiki)](https://github.com/waigore/footballsim/wiki) | Mechanics SoT (P2) |
-| [`requirements.md`](requirements.md) | Product pillars (`REQ-*`) |
+| [`requirements.md`](requirements.md) | Product pillars |
 | [`../AGENTS.md`](../AGENTS.md) | Agent entry |
 
 ## How to apply
 
-1. Touched pillars (`P1`–`P5`); others **N/A**.
-2. Score criteria, then pillars.
-3. Cite fail IDs.
+1. Score touched pillars; others **N/A**.
+2. Cite fail IDs.
 
 ## Score scale
 
 | Score | Label | Meaning |
 |------:|-------|---------|
 | 3 | Exemplary | Exceeds; reusable |
-| 2 | Meets | Satisfies without material gaps |
+| 2 | Meets | Satisfies without gaps |
 | 1 | Partial | Directionally right; blocks done |
 | 0 | Fail | Missing, contradicted, harmful |
-| — | N/A | Not applicable |
+| — | N/A | — |
 
-**Pass:** all applicable ≥2; overall = all touched. Any 0 fails.
+**Pass:** applicable ≥2; any 0 fails.
 
 ## Criteria (pass ≥2)
 
@@ -55,13 +54,13 @@ Cite `REQ-*`/`RUB-*` in PRs.
 
 | ID | Pass bar |
 |----|----------|
-| RUB-P3-01 | **S:** ≤400/25; shrink-only allowlist; typed params (`REQ-P3-01`) |
-| RUB-P3-02 | **I:** no deep `get_node`/`$`; autoloads scoped (`REQ-P3-02`) |
+| RUB-P3-01 | **S:** file ≤400/25; function ≤80/25 soft, 130/80 hard; shrink-only allowlists; typed params (`REQ-P3-01`) |
+| RUB-P3-02 | **I:** no deep `get_node`/`$`; autoloads scoped; press ≤5 branches (≤8 delegated) (`REQ-P3-02`) |
 | RUB-P3-03 | **D:** sim/data pure; no ui/view loads; reactive views (`REQ-P3-03`) |
 | RUB-P3-04 | Changed `scripts/sim/**` (+rules) with `tests/` (`REQ-P3-04`) |
 | RUB-P3-05 | OS APIs only in `scripts/platform/**` (`REQ-P3-05`) |
 | RUB-P3-06 | Controls chrome, one Theme, canvas budget (`REQ-P3-06`) |
-| RUB-P3-07 | One cash writer: `market_finance*.gd` (`REQ-P3-01`) |
+| RUB-P3-07 | Canonical owners: cash, standings, KO, continental, constraints; stray ratchet (`REQ-P3-01`) |
 
 ### P4 — Performance & latency
 
@@ -70,7 +69,7 @@ Cite `REQ-*`/`RUB-*` in PRs.
 | RUB-P4-01 | No material hitch (`REQ-P4-01`) |
 | RUB-P4-02 | Input ack within ~1–2 frames (`REQ-P4-02`) |
 | RUB-P4-03 | Long work never freezes UI (`REQ-P4-03`) |
-| RUB-P4-04 | Reasonable imports; no leaks (`REQ-P4-04`) |
+| RUB-P4-04 | Sane imports; no leaks (`REQ-P4-04`) |
 | RUB-P4-05 | No known stalls shipped (`REQ-P4-05`) |
 
 ### P5 — Usability & agency
@@ -78,13 +77,13 @@ Cite `REQ-*`/`RUB-*` in PRs.
 | ID | Pass bar |
 |----|----------|
 | RUB-P5-01 | Clear god-action entry (`REQ-P5-01`) |
-| RUB-P5-02 | Choice primary; bookkeeping batched (`REQ-P5-02`) |
+| RUB-P5-02 | Choice primary; chores batched (`REQ-P5-02`) |
 | RUB-P5-03 | World actions discoverable (`REQ-P5-03`) |
 | RUB-P5-04 | Batch/default/confirm-once chores (`REQ-P5-04`) |
 | RUB-P5-05 | State-change ack ~1–2 frames (`REQ-P5-05`) |
-| RUB-P5-06 | Juice non-modal/skippable; no hidden outcomes (`REQ-P5-06`) |
+| RUB-P5-06 | Juice non-modal/skippable; outcomes visible (`REQ-P5-06`) |
 | RUB-P5-07 | Phone+tablet↔desktop intent parity (`REQ-P5-07`) |
-| RUB-P5-08 | Overflow scrolls on touch + desktop (`REQ-P5-08`) |
+| RUB-P5-08 | Overflow scrolls on touch/desktop (`REQ-P5-08`) |
 
 ## Decision record
 
