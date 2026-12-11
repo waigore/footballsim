@@ -75,7 +75,7 @@
   },
   {
    "id": "C-GEOM-08",
-   "text": "Each association's entrants fill its access shape once each, the `playoff` slot kind is filled from the play-off winner only for the Netherlands (so a Portuguese rank-6 or Belgian rank-8 fill reads the league table), each association reads its own cup, and the Dutch cup fallback names the 5th (citing C-GEOM-02 for no double entry).",
+   "text": "Each association's entrants fill its access shape once each, the `playoff` slot kind is filled from the play-off winner only for the Netherlands (so a Portuguese rank-6, Belgian rank-8 or Scottish live-rank fill reads the league table), each association reads its own cup, the UEL cup slot is unique per association (so every shipped nation's cup winner holds one slot), and the Dutch cup fallback names the 5th (citing C-GEOM-02 for no double entry).",
    "tiers": [
     "A"
    ],
