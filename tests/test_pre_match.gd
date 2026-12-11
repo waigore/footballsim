@@ -348,7 +348,7 @@ func test_the_picker_asks_for_a_decided_match_only_when_chosen() -> void:
 
 
 func test_a_phone_picker_lays_its_chips_and_pills_for_a_finger() -> void:
-	var rows: int = 1 + PLCompetitions.active().size()
+	var rows: int = 1 + ActiveCompetitions.active().size()
 	for vp in [Vector2(914, 411), Vector2(640, 360), Vector2(411, 914)]:
 		var chips: Array = LeagueChromePicker.picker_chip_rects(vp, rows, true)
 		assert_eq(chips.size(), rows, "the phone chip row lost a competition at %s" % vp)
@@ -430,7 +430,7 @@ func test_the_picker_chips_never_cut_through_the_heading() -> void:
 
 func test_every_painted_chip_answers_a_press() -> void:
 	for vp in [Vector2(1600, 900), Vector2(1096, 493), Vector2(914, 411), Vector2(640, 360)]:
-		var rows: int = 1 + PLCompetitions.active().size()
+		var rows: int = 1 + ActiveCompetitions.active().size()
 		var rects: Array = LeagueChromePicker.picker_chip_rects(vp, rows)
 		assert_eq(rects.size(), rows, "the chip row lost a competition at %s" % vp)
 		var band: Rect2 = LeagueChromePicker.picker_chips_band(vp)
@@ -770,7 +770,7 @@ func test_a_phone_picker_caption_keeps_the_unit_when_it_is_cut() -> void:
 	var med: FontFile = load("res://fonts/BarlowCondensed-Medium.ttf")
 	var picker := load("res://scripts/ui/team_select.gd")
 	var names: Array = []
-	for row in PLCompetitions.active():
+	for row in ActiveCompetitions.active():
 		names.append(str(row.get("name", "")))
 	var line: String = picker.clubs_line(234, " + ".join(PackedStringArray(names)))
 	assert_true(line.begins_with("234 CLUBS · "), "the caption no longer leads with the unit")
