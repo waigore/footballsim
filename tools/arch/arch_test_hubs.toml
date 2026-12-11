@@ -47,24 +47,6 @@
   "test_pl_stats.gd",
 ]
 
-"scripts/data/pl_repository.gd" = [
-  "test_repository_doors.gd",
-  "test_entity_doors.gd",
-  "test_pl_seed.gd",
-  "test_league_save.gd",
-  "test_league_season.gd",
-  "test_wiki_model.gd",
-  "test_wiki_screen.gd",
-  "test_market_finance.gd",
-  "test_market_constraints.gd",
-  "test_pl_stats.gd",
-  "test_multi_league.gd",
-  "test_league_ui.gd",
-  "test_ui_stats_board.gd",
-  "test_league_rules.gd",
-  "test_pre_match.gd",
-]
-
 "scripts/sim/league/league_season.gd" = [
   "test_league_season.gd",
   "test_league_save.gd",
