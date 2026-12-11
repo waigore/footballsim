@@ -37,7 +37,7 @@ func before_all() -> void:
 	LeagueSave.dir = TestScratch.dir(SAVE_DIR)
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var base := LeagueSeasonBoot.create("_sa_conmebol_base", "generated", "fixture_days", 606,
 		["BSA", "APD"], false, [], false, true)
 	assert_not_null(base, "the CONMEBOL pristine was not created")
@@ -70,7 +70,7 @@ func after_all() -> void:
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _clean() -> void:
@@ -88,7 +88,7 @@ func _fresh(name: String, snap: String = SNAP) -> LeagueSeason:
 
 func test_conmebol_competitions_are_continental() -> void:
 	for cid in ["LIB", "SUD", "REC"]:
-		assert_eq(PLRepository.shared().competition_kind(str(cid)), "continental",
+		assert_eq(PLRepositoryCatalogue.shared().competition_kind(str(cid)), "continental",
 			"%s is not continental" % cid)
 		assert_eq(LeagueContinental.confederation_of(str(cid)), "CONMEBOL",
 			"%s is not CONMEBOL" % cid)
@@ -331,7 +331,7 @@ func test_the_oracle_covers_pots_recopa_and_determinism() -> void:
 	assert_false(bool(unknown.get("ok", true)), "an unknown scope should fail")
 	for club_id in ["BRA-FLA1", "BRA-PAL1", "ARG-CABJ1", "ARG-EST1"]:
 		PLDatabase.execute("UPDATE club SET competition_id = 'LIB' WHERE id = ?;", [club_id])
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var pots_ok := ConmebolAccessConstraints.scan("pots", {"enabled": true,
 		"groups": [["BRA-FLA1", "ARG-CABJ1"], ["BRA-PAL1", "ARG-EST1"]]})
 	assert_true(bool(pots_ok.get("ok", false)), "distinct-nation pots should pass")
