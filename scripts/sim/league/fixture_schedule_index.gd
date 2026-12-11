@@ -41,7 +41,7 @@ static func build(save: LeagueSave) -> Dictionary:
 
 static func reservations(save: LeagueSave) -> Dictionary:
 	var out := {}
-	for raw_id in LeagueCup.active_ids(save):
+	for raw_id in LeagueCupActive.ids(save):
 		var competition_id := str(raw_id)
 		if LeagueCup.kind(competition_id) != "supercup":
 			continue
