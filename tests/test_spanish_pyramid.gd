@@ -17,7 +17,7 @@ func before_all() -> void:
 	LeagueSave.dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	season = _finished("Spanish Pair", SEED, SPANISH)
 	assert_not_null(season, "the Spanish pair season was not created")
 	slug = season.save.slug
@@ -32,7 +32,7 @@ func after_all() -> void:
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 func _clean() -> void:
 	if not DirAccess.dir_exists_absolute(SAVE_DIR):
@@ -144,7 +144,7 @@ func test_the_seed_ships_the_spanish_pair() -> void:
 		assert_true(str(team.get("stadium", "")) != "", "%s has no ground" % club_id)
 	var flagged := 0
 	for club_id in TeamData.team_ids("LL2"):
-		if str(PLRepository.shared().club(str(club_id)).get("reserve_of", "")) != "":
+		if str(PLRepositoryCatalogue.shared().club(str(club_id)).get("reserve_of", "")) != "":
 			flagged += 1
 	assert_eq(flagged, 2, "the seed lost its reserve sides")
 
@@ -152,12 +152,12 @@ func test_the_seed_ships_the_spanish_pair() -> void:
 func test_a_reserve_side_names_its_senior_club() -> void:
 	var found := 0
 	for club_id in TeamData.team_ids("LL2"):
-		var club := PLRepository.shared().club(str(club_id))
+		var club := PLRepositoryCatalogue.shared().club(str(club_id))
 		var senior := str(club.get("reserve_of", ""))
 		if senior == "":
 			continue
 		found += 1
-		assert_eq(str(PLRepository.shared().club(senior)["competition_id"]), "LL",
+		assert_eq(str(PLRepositoryCatalogue.shared().club(senior)["competition_id"]), "LL",
 			"%s names a senior club outside La Liga" % club_id)
 		assert_true(str(club["name"]).contains("II") or str(club["name"]).contains("Fortuna"),
 			"%s is flagged as a filial but does not read as one" % club_id)
@@ -377,7 +377,7 @@ func test_a_filial_never_takes_a_promotion_place() -> void:
 	var leader := str(table[0]["club_id"])
 	PLDatabase.execute("UPDATE club SET reserve_of = ? WHERE id = ?;",
 		[str(table[1]["club_id"]), leader])
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var lower_rules := current.save.rules_for("LL2")
 	var automatic := LeagueSegunda.automatic(current, "LL2", lower_rules)
 	assert_eq(automatic.size(), 2, "the filial cost the tier an automatic place")
@@ -459,7 +459,7 @@ func test_the_phone_table_reads_the_segunda_bands() -> void:
 
 
 func test_the_ui_names_the_second_tier() -> void:
-	var ll2 := PLRepository.shared().competition("LL2")
+	var ll2 := PLRepositoryCatalogue.shared().competition("LL2")
 	assert_eq(LeagueChromePicker.competition_chip_label(ll2, 40.0), "LL2",
 		"the phone chip does not name La Liga 2")
 	assert_eq(str(ll2.get("short_name", "")).to_upper(), "LA LIGA 2",
