@@ -241,7 +241,7 @@ func test_force_never_skips_the_list() -> void:
 	assert_eq(SquadList.state_of(rider, "UCL"), SquadList.INELIGIBLE,
 		"a forced signing past the list reads selectable")
 	var xi: Array = []
-	for picked in LineupSelection.pick(PLRepository.shared().team(club), "UCL"):
+	for picked in LineupPick.pick(PLRepository.shared().team(club), "UCL"):
 		xi.append(str((picked as Dictionary).get("id", "")))
 	assert_false(xi.has(rider), "the XI picked a UEFA-ineligible player")
 	season.close()

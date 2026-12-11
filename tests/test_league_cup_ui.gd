@@ -327,7 +327,7 @@ func _section() -> Dictionary:
 	return {"id": "PL", "name": "Premier League", "short": "PL",
 		"champion": {"club": "Arsenal", "club_id": "ENG-ARS1", "points": 88},
 		"runner_up": {"club": "Chelsea", "club_id": "ENG-CHE1", "points": 84},
-		"europe": [], "relegated": [], "rules": LeagueRules.defaults(), "table": []}
+		"europe": [], "relegated": [], "rules": LeagueRulesTemplates.defaults(), "table": []}
 
 
 func _clean() -> void:

@@ -5,6 +5,8 @@ var SAVE_DIR := TestScratch.dir("saves_test_wiki_player_interest")
 var CACHE_DIR := TestScratch.dir("cache_test_wiki_player_interest")
 var FIXTURE := TestScratch.dir("fixture_test_wiki_player_interest").path_join("world.sqlite")
 const SEED := 2041
+const PLAYER := "player"
+const TEAM := "team"
 
 var season: LeagueSeason = null
 
@@ -57,11 +59,11 @@ func _a_player() -> String:
 
 
 func _player_page(id: String) -> Dictionary:
-	return {"page": WikiModel.PLAYER, "id": id}
+	return {"page": PLAYER, "id": id}
 
 
 func _team_page(id: String) -> Dictionary:
-	return {"page": WikiModel.TEAM, "id": id}
+	return {"page": TEAM, "id": id}
 
 
 func test_the_form_band_marks_green_neutral_and_red() -> void:

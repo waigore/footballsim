@@ -7,7 +7,7 @@ const NAMES_PATH := "res://data/youth_names.json"
 const COUNTRY_KEYS := {
 	"ENG": "England", "ESP": "Spain", "GER": "Germany", "ITA": "Italy",
 	"FRA": "France", "NED": "Netherlands", "POR": "Portugal", "BRA": "Brazil",
-	"BEL": "Belgium",
+	"BEL": "Belgium", "SCO": "Scotland",
 }
 
 const FORMATIONS := [
@@ -17,7 +17,7 @@ const FORMATIONS := [
 
 const MENTALITIES := ["cautious", "balanced", "positive"]
 const LEVERS := ["mentality", "press", "formation", "width", "tempo", "line",
-	"set_piece", "time_wasting", "press_trigger", "marking"]
+	"set_piece", "time_wasting"]
 const TRAITS := [
 	"front-foot, switches shape early", "compact, waits for his moment",
 	"controls tempo, hates losing control", "relentless presser",

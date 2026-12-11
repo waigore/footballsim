@@ -1,0 +1,98 @@
+{
+  "doors": [
+    {
+      "path": "scripts/ui/league_conmebol_actions.gd",
+      "class_name": "LeagueConmebolActions",
+      "router": "LeagueDoorRegistry"
+    },
+    {
+      "path": "scripts/ui/league_cup_doors.gd",
+      "class_name": "LeagueCupDoors",
+      "router": "LeagueDoorRegistry"
+    },
+    {
+      "path": "scripts/ui/league_doors.gd",
+      "class_name": "LeagueDoors",
+      "router": ""
+    },
+    {
+      "path": "scripts/ui/league_europe_actions.gd",
+      "class_name": "LeagueEuropeActions",
+      "router": "LeagueDoorRegistry"
+    },
+    {
+      "path": "scripts/ui/league_goal_doors.gd",
+      "class_name": "LeagueGoalDoors",
+      "router": "LeagueDoorRegistry"
+    },
+    {
+      "path": "scripts/ui/league_job_doors.gd",
+      "class_name": "LeagueJobDoors",
+      "router": "LeagueDoorRegistry"
+    },
+    {
+      "path": "scripts/ui/league_market_doors.gd",
+      "class_name": "LeagueMarketDoors",
+      "router": "LeagueDoorRegistry"
+    },
+    {
+      "path": "scripts/ui/league_panel_doors.gd",
+      "class_name": "LeaguePanelDoors",
+      "router": "LeagueDoorRegistry"
+    },
+    {
+      "path": "scripts/ui/league_report_actions.gd",
+      "class_name": "LeagueReportActions",
+      "router": "LeagueDoorRegistry"
+    },
+    {
+      "path": "scripts/ui/league_rules_doors.gd",
+      "class_name": "LeagueRulesDoors",
+      "router": "LeagueDoorRegistry"
+    },
+    {
+      "path": "scripts/ui/league_save_doors.gd",
+      "class_name": "LeagueSaveDoors",
+      "router": "LeagueDoorRegistry"
+    },
+    {
+      "path": "scripts/ui/league_season_doors.gd",
+      "class_name": "LeagueSeasonDoors",
+      "router": "LeagueDoorRegistry"
+    },
+    {
+      "path": "scripts/ui/league_stats_actions.gd",
+      "class_name": "LeagueStatsActions",
+      "router": "LeagueDoorRegistry"
+    },
+    {
+      "path": "scripts/ui/league_system_actions.gd",
+      "class_name": "LeagueSystemActions",
+      "router": "LeagueDoorRegistry"
+    },
+    {
+      "path": "scripts/ui/league_wizard_actions.gd",
+      "class_name": "LeagueWizardActions",
+      "router": "LeagueDoorRegistry"
+    },
+    {
+      "path": "scripts/ui/wiki_doors.gd",
+      "class_name": "WikiDoors",
+      "router": ""
+    }
+  ],
+  "branch_exceptions": {
+    "scripts/ui/league_cup_doors.gd::press": 6,
+    "scripts/ui/league_europe_actions.gd::press": 7,
+    "scripts/ui/league_job_doors.gd::press": 9,
+    "scripts/ui/league_market_doors.gd::press": 11,
+    "scripts/ui/league_panel_doors.gd::press": 11,
+    "scripts/ui/league_rules_doors.gd::press": 9,
+    "scripts/ui/league_season_doors.gd::press": 11,
+    "scripts/ui/league_stats_actions.gd::press": 6,
+    "scripts/ui/league_table_view.gd::press": 7,
+    "scripts/ui/league_wizard_actions.gd::press": 9,
+    "scripts/ui/search_press.gd::press": 8,
+    "scripts/ui/wiki_doors.gd::press": 18
+  }
+}

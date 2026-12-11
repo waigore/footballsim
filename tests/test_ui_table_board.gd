@@ -35,7 +35,7 @@ func _table(rows: int = 20) -> Array:
 func _open(vp: Vector2, mode: String = LeagueTableView.FULL, extra: Dictionary = {}) -> Array:
 	view.mode = mode
 	view.board.size = vp
-	var payload := {"table": _table(), "rules": LeagueRules.defaults()}
+	var payload := {"table": _table(), "rules": LeagueRulesTemplates.defaults()}
 	payload.merge(extra, true)
 	return view.layout(vp, payload)
 
@@ -176,7 +176,7 @@ func test_an_empty_form_row_reads_a_dash() -> void:
 	view.board.size = DESKTOP
 	var rows := _table()
 	rows[0]["form"] = []
-	var items: Array = view.layout(DESKTOP, {"table": rows, "rules": LeagueRules.defaults()})
+	var items: Array = view.layout(DESKTOP, {"table": rows, "rules": LeagueRulesTemplates.defaults()})
 	var node := _shown(view.board._rows)[0] as TableRow
 	assert_true((node.get_node("Empty") as Label).visible, "an empty form row lost its dash")
 	assert_eq((node.get_node("Empty") as Label).text, LeagueFormColumns.EMPTY,
@@ -231,7 +231,7 @@ func test_the_board_stays_inside_both_viewports() -> void:
 func test_the_table_pose_settles_its_board_as_the_layer() -> void:
 	var book := LeagueBook.new()
 	var items: Array = book.table_layout(DESKTOP,
-		{"table": _table(), "rules": LeagueRules.defaults()})
+		{"table": _table(), "rules": LeagueRulesTemplates.defaults()})
 	assert_eq(book.table_layer(), book.table.board, "the table pose does not mount its board")
 	assert_eq(_of_kind(items, "table_row").size(), 20, "the table lost its rows")
 	assert_false(book.names.zones.is_empty(), "the table layout published no long-press zones")

@@ -14,7 +14,7 @@ func after_all() -> void:
 	PLRepository.shared().invalidate()
 
 func _rules() -> Dictionary:
-	var r := LeagueRules.defaults()
+	var r := LeagueRulesTemplates.defaults()
 	r["season_start"] = "2026-08-15"
 	r["season_end"] = "2027-05-23"
 	return r
@@ -60,12 +60,12 @@ func test_generated_dates_are_pl_like() -> void:
 		var date := str(by_round[round])
 		assert_true(date > last, "gameweek %d does not follow the previous one" % round)
 		last = date
-		if FixtureCalendar.weekday_of(FixtureCalendar.days_from(date)) != 6:
+		if CalendarArithmetic.weekday_of(CalendarArithmetic.days_from(date)) != 6:
 			midweek += 1
 	assert_true(last >= "2027-05-01", "the generated season ends before May")
 	assert_lte(int(midweek), int(rules["midweek_matchdays"]), "too many midweek rounds")
 	assert_gte(int(midweek), 3, "the calendar has almost no midweek football")
-	assert_gte(FixtureCalendar.days_from(str(by_round[1])), FixtureCalendar.days_from("2026-08-15") - 7, "the season starts too early")
+	assert_gte(CalendarArithmetic.days_from(str(by_round[1])), CalendarArithmetic.days_from("2026-08-15") - 7, "the season starts too early")
 
 func test_generation_is_seeded_and_repeatable() -> void:
 	var a := FixtureCalendar.generate(TeamData.team_ids("PL"), _rules(), 1234)
@@ -122,7 +122,7 @@ func test_a_real_calendar_keeps_one_gameweek_per_date() -> void:
 		dates[day] = md
 	for md in rounds:
 		var span: Dictionary = rounds[md]
-		var days := FixtureCalendar.days_from(str(span["last"])) - FixtureCalendar.days_from(str(span["first"]))
+		var days := CalendarArithmetic.days_from(str(span["last"])) - CalendarArithmetic.days_from(str(span["first"]))
 		assert_lte(days, 4, "gameweek %d spreads over %d days" % [md, days])
 
 func test_real_gameweeks_follow_the_calendar() -> void:
@@ -195,8 +195,8 @@ func test_day_labels_are_readable() -> void:
 	assert_eq(FixtureCalendar.day_label(""), "", "an empty date produced a label")
 	assert_eq(FixtureCalendar.weekday_label("2026-08-15"), "SAT", "the weekday hint is wrong")
 	assert_eq(FixtureCalendar.weekday_label(""), "", "an empty date produced a weekday")
-	assert_eq(FixtureCalendar.add_days("2026-08-15", 3), "2026-08-18", "date arithmetic is wrong")
-	assert_eq(FixtureCalendar.weekday_of(FixtureCalendar.days_from("2026-08-15")), 6, "Saturday is miscounted")
+	assert_eq(CalendarArithmetic.add_days("2026-08-15", 3), "2026-08-18", "date arithmetic is wrong")
+	assert_eq(CalendarArithmetic.weekday_of(CalendarArithmetic.days_from("2026-08-15")), 6, "Saturday is miscounted")
 
 func _screen(chrome: DateHints) -> Dictionary:
 	return {

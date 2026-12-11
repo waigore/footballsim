@@ -24,6 +24,7 @@ const NARROW_LABELS := {
 	"CDB": "CDB", "SCB": "SCB", "CAR": "CAR", "SCA": "SCA",
 	"LP1": "POR", "LP2": "POR2", "TDP": "TDP", "TDL": "TDL", "SCO": "SCO",
 	"JP": "BEL", "CPL": "BEL2", "CC": "CC", "BSC": "BSC",
+	"SPL": "SPL", "SCH": "SCH", "SCUP": "SCUP", "SLC": "SLC",
 }
 
 

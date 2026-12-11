@@ -57,7 +57,7 @@ func _clubs() -> Array:
 
 
 func _starter(club_id: String) -> String:
-	var xi := LineupSelection.pick(TeamData.get_team(club_id), "PL")
+	var xi := LineupPick.pick(TeamData.get_team(club_id), "PL")
 	for p in xi:
 		var id := str(p.get("id", ""))
 		if id != "" and not MarketDealRecords.active_contract(id).is_empty():
@@ -215,7 +215,7 @@ func test_pending_and_ineligible_players_are_not_picked() -> void:
 		+ "state, reason, deal_id, season_index) VALUES (?, ?, ?, 'permanent', 'pending', "
 		+ "'clearance', '', 0);", [pending, competition, club])
 	var picked := false
-	for p in LineupSelection.pick(TeamData.get_team(club), competition):
+	for p in LineupPick.pick(TeamData.get_team(club), competition):
 		if str(p.get("id", "")) == pending:
 			picked = true
 	assert_false(picked, "a pending player was picked for the XI")
@@ -229,7 +229,7 @@ func test_pending_and_ineligible_players_are_not_picked() -> void:
 		+ "state, reason, deal_id, season_index) VALUES (?, ?, ?, 'permanent', 'ineligible', "
 		+ "'list_full', '', 0);", [ineligible, competition, club])
 	picked = false
-	for p in LineupSelection.pick(TeamData.get_team(club), competition):
+	for p in LineupPick.pick(TeamData.get_team(club), competition):
 		if str(p.get("id", "")) == ineligible:
 			picked = true
 	assert_false(picked, "an ineligible player was picked for the XI")

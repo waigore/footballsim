@@ -300,7 +300,7 @@ func _age_years(player_id: String, day: String) -> float:
 	if dob == "":
 		return float(PLDatabase.row("SELECT age FROM player WHERE id = ?;",
 			[player_id]).get("age", 24))
-	return float(FixtureCalendar.days_from(day) - FixtureCalendar.days_from(dob)) / 365.25
+	return float(CalendarArithmetic.days_from(day) - CalendarArithmetic.days_from(dob)) / 365.25
 
 
 func _phase_at(_player_id: String, peak: float, age: float) -> float:

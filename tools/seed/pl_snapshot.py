@@ -79,6 +79,7 @@ from belgium_seed import (  # noqa: E402
     JP as BELGIUM_JP, CPL as BELGIUM_CPL, RESERVE_OF as BELGIUM_RESERVE_OF,
     BELGIAN_STUBS,
 )
+from scotland_seed import SCOTTISH_STUBS  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT / "tools") not in _sys.path:
@@ -110,7 +111,7 @@ ESPN_CORE = "https://sports.core.api.espn.com/v2"
 FIFA_COUNTRY = {"England": "ENG", "Wales": "WAL", "Spain": "ESP", "Germany": "GER",
                 "Italy": "ITA", "Andorra": "AND", "Netherlands": "NED",
                 "France": "FRA", "Brazil": "BRA", "Argentina": "ARG",
-                "Portugal": "POR", "Belgium": "BEL"}
+                "Portugal": "POR", "Belgium": "BEL", "Scotland": "SCO"}
 ## Clubs that play in the English pyramid but belong to another association.
 ## The id carries the club's own country, never its competition's.
 COUNTRY_BY_CLUB = {
@@ -791,6 +792,47 @@ COMPETITIONS = {
             "weekend_bias": 0.85, "midweek_matchdays": 4,
         },
     },
+    # The Scottish pair (#1485): the 12-club Premiership plays the real 33+5
+    # split (198 triple-round-robin fixtures before the split, then a 5-round
+    # top-six / bottom-six mini-league generated from the locked MD 33 table),
+    # so the seed stores the 198 pre-split fixtures and the game installs the
+    # split rounds live. The 10-club Championship plays a 36-matchday quadruple
+    # round robin; 1st goes up and 2nd-4th enter the SPFL play-off ladder
+    # against the Premiership's 11th. Scottish ids carry `SCO-`.
+    "SPL": {
+        "espn": "sco.1",
+        "name": "Scottish Premiership",
+        "short_name": "SCOTTISH PREMIERSHIP",
+        "country": "Scotland",
+        "strength": (80.0, 64.0),
+        "capacity": (60000, 8000),
+        "rules": {
+            "win_points": 3, "draw_points": 1, "clubs": 12, "matchdays": 38,
+            "relegation_places": 1, "relegation_playoff_places": 1,
+            "promotion_places": 0, "promotion_playoff_places": 0,
+            "ucl_places": 2, "uel_places": 0, "uecl_places": 2,
+            "split_after": 33, "split_size": 6,
+            "season_start": "2026-08-01", "season_end": "2027-05-23",
+            "weekend_bias": 0.9, "midweek_matchdays": 0,
+        },
+    },
+    "SCH": {
+        "espn": "sco.2",
+        "name": "Scottish Championship",
+        "short_name": "SCOTTISH CHAMPIONSHIP",
+        "country": "Scotland",
+        "strength": (72.0, 58.0),
+        "capacity": (20000, 3000),
+        "rules": {
+            "win_points": 3, "draw_points": 1, "clubs": 10, "matchdays": 36,
+            "promotion_places": 1, "promotion_playoff_places": 3,
+            "relegation_places": 0, "relegation_playoff_places": 0,
+            "floor_places": 2, "playoff_format": "scottish_playoff",
+            "ucl_places": 0, "uel_places": 0, "uecl_places": 0,
+            "season_start": "2026-08-01", "season_end": "2027-05-02",
+            "weekend_bias": 0.9, "midweek_matchdays": 2,
+        },
+    },
     # The Brazilian pair (DR-20261204-01): a calendar-year league, February to
     # December, 20 clubs and 38 matchdays each. Série A drops four; Série B
     # promotes four and its bottom four read RELEGATED with nowhere further to
@@ -1060,6 +1102,7 @@ ALIASES_BY_COMP = {
 ## is keyed by ESPN team id there, so the pair cannot collide inside the tier.
 ABBR_BY_ESPN_ID = {
     "NL": {"19262": "HGT", "323": "HPL"},
+    "SPL": {"261": "DDE"},
 }
 STYLE_KEYS = (
     "possession", "tempo", "press", "line", "width", "directness", "crossing",
@@ -2437,6 +2480,7 @@ def _stub_rows() -> list[tuple[str, str, list]]:
         ("France", "CDF", FRENCH_STUBS),
         ("Portugal", "TDP", PORTUGUESE_STUBS),
         ("Belgium", "CC", BELGIAN_STUBS),
+        ("Scotland", "SCUP", SCOTTISH_STUBS),
     ]
 
 
@@ -2596,6 +2640,46 @@ def _entry_members(snapshot: dict) -> list[dict]:
         add("CC", club_row, "R2")
     for name in PRIORS["BSC"]["entrants"]:
         add("BSC", club_of("JP", name), "F")
+
+    ## Scottish Cup: the 30 lower-tier stubs and the 10 Championship clubs enter
+    ## round one (20 ties); the 12 Premiership clubs join at the round of 32.
+    for club_row in by_comp.get("SCUP", []):
+        add("SCUP", club_row, "R1")
+    for club_row in by_comp.get("SCH", []):
+        add("SCUP", club_row, "R1")
+    for club_row in by_comp.get("SPL", []):
+        add("SCUP", club_row, "R32")
+
+    ## Scottish League Cup: the five tier-3 stubs the Scottish Cup pool already
+    ## carries, the 10 Championship clubs and the seven non-UEFA Premiership
+    ## clubs enter round one; the five UEFA-qualified Premiership clubs wait for
+    ## the round of 16. The five byes are the season's real Scottish continental
+    ## entrants, topped up by table place if that field is short.
+    slc_stubs = [row for row in by_comp.get("SCUP", []) if int(row.get("tier", 0)) == 3][:5]
+    for club_row in slc_stubs:
+        add("SLC", club_row, "R1")
+    for club_row in by_comp.get("SCH", []):
+        add("SLC", club_row, "R1")
+    slc_byes: list[str] = []
+    for rounds in UEFA_ENTRANTS.values():
+        for pool in rounds.values():
+            for entrant_iso, name in pool:
+                if entrant_iso != "SCO" or name in slc_byes:
+                    continue
+                if _in_comp(by_comp, "SPL", name):
+                    slc_byes.append(name)
+    if len(slc_byes) < 5:
+        table = {str(r["club_id"]): int(r["position"]) for r in snapshot.get("table", [])
+                 if str(r.get("competition_id", "")) == "SPL"}
+        pool = sorted(by_comp.get("SPL", []),
+                      key=lambda c: table.get(str(c["id"]), 99))
+        for club_row in pool:
+            if len(slc_byes) >= 5:
+                break
+            if str(club_row["name"]) not in slc_byes:
+                slc_byes.append(str(club_row["name"]))
+    for club_row in by_comp.get("SPL", []):
+        add("SLC", club_row, "R16" if str(club_row["name"]) in slc_byes else "R1")
     return members
 
 
@@ -2724,6 +2808,37 @@ def _zoned(competition_id: str) -> bool:
     """A competition whose field is split into two zones (the Argentine pair)."""
     spec = COMPETITIONS.get(competition_id, {})
     return int(spec.get("rules", {}).get("zones", 0)) > 1
+
+
+def seed_fixture_count(competition_id: str, size: int) -> int:
+    """The fixtures a league's readable seed must carry.
+
+    Most tiers play a double round robin. The Championship plays a quadruple
+    round robin (each pair twice home and twice away), and the split
+    Premiership seed carries only its 198 pre-split fixtures: the five split
+    rounds are generated at runtime from the locked MD 33 table.
+    """
+    rules = COMPETITIONS.get(competition_id, {}).get("rules", {})
+    if int(rules.get("split_after", 0)) > 0:
+        return size * (size - 1) * 3 // 2
+    if competition_id in ("SCH",):
+        return size * (size - 1) * 2
+    return size * (size - 1)
+
+
+def fill_lower_formations(snapshot: dict, competition_id: str) -> int:
+    """Give a freshly seeded non-top-flight club its authored lower-tier shape."""
+    filled = 0
+    for club in comp_clubs(snapshot, competition_id):
+        if str(club.get("preferred_formation", "")):
+            continue
+        system = lower_league_system(str(club["id"]))
+        club["preferred_formation"] = system["preferred_formation"]
+        club["second_formation"] = system["second_formation"]
+        club["formation_source"] = system["formation_source"]
+        club["formation_profile"] = system["formation_profile"]
+        filled += 1
+    return filled
 
 
 def _insert_conmebol_extras(con: sqlite3.Connection, snapshot: dict) -> None:
@@ -3268,6 +3383,8 @@ def cmd_seed(args: argparse.Namespace) -> int:
             seed_belgium_lower(cid, snapshot)
         else:
             seed_competition(cid, args.season, snapshot)
+        if cid not in TOP_FLIGHTS:
+            fill_lower_formations(snapshot, cid)
         print(f"seeded {cid}: {len(comp_clubs(snapshot, cid))} clubs")
     snapshot = remap_ids(snapshot)
     snapshot["db_version"] = int(snapshot.get("db_version", 1)) + (1 if args.bump_version else 0)
@@ -4161,7 +4278,7 @@ def cmd_verify(args: argparse.Namespace) -> int:
                 if not any(str(club["id"]) in (fx["home"], fx["away"]) for fx in fixtures):
                     problems.append(f"{cid}: {club['id']} has no fixture")
             continue
-        expected_fixtures = need * (need - 1)
+        expected_fixtures = seed_fixture_count(cid, need)
         if len(fixtures) != expected_fixtures:
             problems.append(f"{cid}: {len(fixtures)} fixtures, expected {expected_fixtures}")
     for club in snapshot["clubs"]:

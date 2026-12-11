@@ -374,7 +374,7 @@ func test_a_clock_move_refreshes_the_league_mean_after_a_squad_change() -> void:
 		+ "phy = 99 WHERE club_id = ?;", [club])
 	PLRepository.shared().invalidate()
 	var date := season.save.current_date()
-	LeagueClock.move(season, date, FixtureCalendar.add_days(date, 1))
+	LeagueClock.move(season, date, CalendarArithmetic.add_days(date, 1))
 	var after := float((PoissonModel.league_means("PL") as Dictionary).get("attack", 0.0))
 	assert_true(after > before,
 		"the next day reused the league mean from before the squad change")

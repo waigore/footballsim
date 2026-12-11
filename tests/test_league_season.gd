@@ -489,7 +489,7 @@ func test_the_outcome_classifies_a_result_once() -> void:
 
 
 func test_the_table_builder_tallies_fixtures_once() -> void:
-	var rules := LeagueRules.defaults()
+	var rules := LeagueRulesTemplates.defaults()
 	var rows := LeagueStandings.table_from_fixtures(["A", "B", "C"], [
 		{"home_club_id": "A", "away_club_id": "B", "home_goals": 2, "away_goals": 1},
 		{"home_club_id": "B", "away_club_id": "A", "home_goals": 0, "away_goals": 0},
@@ -503,7 +503,7 @@ func test_the_table_builder_tallies_fixtures_once() -> void:
 
 
 func test_the_shared_tally_keeps_total_and_side_records() -> void:
-	var rules := LeagueRules.defaults()
+	var rules := LeagueRulesTemplates.defaults()
 	var acc := {"A": {"played": 0, "won": 0, "drawn": 0, "lost": 0, "gf": 0, "ga": 0,
 		"points": 0, "home_played": 0, "home_won": 0, "home_drawn": 0, "home_lost": 0,
 		"home_gf": 0, "home_ga": 0}}

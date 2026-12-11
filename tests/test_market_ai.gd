@@ -69,7 +69,7 @@ func test_age_contract_and_position_multipliers_move_the_price() -> void:
 	assert_eq(MarketValuation.position_mult("ST"), 1.12, "a striker is not worth a premium")
 	assert_eq(MarketValuation.position_mult("UNKNOWN"), 1.00, "an unknown position fell through")
 	var player := {"ovr": 77, "age": 24, "pos": "ST", "season": {}}
-	var contract := {"end_date": FixtureCalendar.add_days(FixtureCalendar.add_years(
+	var contract := {"end_date": CalendarArithmetic.add_days(CalendarArithmetic.add_years(
 		"2026-08-15", 2), -1)}
 	var worth := MarketValuation.value(player, contract, "2026-08-15")
 	var expected := int(round(22000000.0 * 1.00 * 1.00 * 1.12))
@@ -175,7 +175,7 @@ func test_a_market_day_signs_a_deal_for_a_wanting_club() -> void:
 	_empty_the_attack(_club())
 	var before := _signed_count()
 	for i in range(60):
-		MarketAi.run_day(season.save, FixtureCalendar.add_days(DATE, i))
+		MarketAi.run_day(season.save, CalendarArithmetic.add_days(DATE, i))
 	assert_gt(_signed_count(), before, "a wanting club signed nobody all window")
 	var row := PLDatabase.row("SELECT * FROM deal WHERE state = 'signed' ORDER BY rowid LIMIT 1;")
 	assert_false(row.is_empty(), "no deal reached the table")
@@ -191,7 +191,7 @@ func test_a_closed_window_stops_the_ai() -> void:
 	_empty_the_attack(_club())
 	var before := _signed_count()
 	for i in range(12):
-		MarketAi.run_day(season.save, FixtureCalendar.add_days(CLOSED, i))
+		MarketAi.run_day(season.save, CalendarArithmetic.add_days(CLOSED, i))
 	assert_eq(_signed_count(), before, "a closed window signed a deal")
 
 
@@ -200,7 +200,7 @@ func test_the_market_never_consumes_the_season_rng() -> void:
 	var state := season.rng.state
 	_empty_the_attack(_club())
 	for i in range(10):
-		MarketTick.step(season.save, FixtureCalendar.add_days(DATE, i))
+		MarketTick.step(season.save, CalendarArithmetic.add_days(DATE, i))
 	assert_eq(season.rng.state, state, "a market tick moved the season RNG")
 
 
@@ -292,7 +292,7 @@ func test_the_ai_never_signs_a_club_past_its_wage_budget() -> void:
 	_empty_the_attack(_club())
 	var before := _over_wage_budget()
 	for i in range(45):
-		MarketAi.run_day(season.save, FixtureCalendar.add_days(DATE, i))
+		MarketAi.run_day(season.save, CalendarArithmetic.add_days(DATE, i))
 	assert_gt(_signed_count(), 0, "the AI signed nobody under the ceiling")
 	assert_eq(_over_wage_budget(), before, "an AI day put a club past its wage budget")
 

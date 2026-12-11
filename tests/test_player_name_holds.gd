@@ -2,6 +2,8 @@ extends GdToolsTest
 
 
 const DESKTOP := Vector2(1600.0, 900.0)
+const PLAYER := "player"
+const LEAGUE := "league"
 
 var shortlist := LeaguePlayerInterestSheet.new()
 
@@ -223,7 +225,7 @@ func test_the_star_toggle_is_a_png_and_compacts_for_a_phone() -> void:
 
 func test_the_search_lane_reserves_the_star_toggle() -> void:
 	var season := _StarSeason.new()
-	var page := {"page": WikiModel.PLAYER, "id": "P-1"}
+	var page := {"page": PLAYER, "id": "P-1"}
 	assert_eq(WikiSearch.lane(page, season, false, false),
 		WikiInterest.W + WikiInterest.GAP + 12.0, "the desktop search lane lost the star")
 	assert_eq(WikiSearch.lane(page, season, true, true),
@@ -231,7 +233,7 @@ func test_the_search_lane_reserves_the_star_toggle() -> void:
 		"the phone search lane lost the compact star")
 	assert_eq(WikiSearch.lane(page, null, false, false), 0.0,
 		"a seasonless player page reserved a star lane")
-	assert_eq(WikiSearch.lane({"page": WikiModel.LEAGUE, "id": "PL"}, season, false, false), 0.0,
+	assert_eq(WikiSearch.lane({"page": LEAGUE, "id": "PL"}, season, false, false), 0.0,
 		"a league page reserved a star lane")
 
 

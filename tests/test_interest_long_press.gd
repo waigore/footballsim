@@ -5,6 +5,9 @@ var SAVE_DIR := TestScratch.dir("saves_test_long_press")
 var CACHE_DIR := TestScratch.dir("cache_test_long_press")
 const SEED := 2031
 const PRISTINE := "_pristine.sqlite"
+const LEAGUE := "league"
+const TEAM := "team"
+const PLAYER := "player"
 
 var season: LeagueSeason = null
 var slug := ""
@@ -500,7 +503,7 @@ func _wiki() -> Control:
 func test_the_league_page_names_each_club_row() -> void:
 	_fresh()
 	var screen := _wiki()
-	screen.open(WikiModel.LEAGUE, "")
+	screen.open(LEAGUE, "")
 	await get_tree().process_frame
 	var zone := {}
 	for z in screen.body.names.zones:
@@ -517,13 +520,13 @@ func test_the_league_page_names_each_club_row() -> void:
 func test_the_team_page_title_is_a_name_and_follows_gold() -> void:
 	_fresh()
 	var screen := _wiki()
-	screen.open(WikiModel.TEAM, "ENG-MUN1")
+	screen.open(TEAM, "ENG-MUN1")
 	await get_tree().process_frame
 	var zones: Array = screen.names.zones
 	assert_false(zones.is_empty(), "the team page's title was not a name")
 	assert_eq(str(zones[0]["club_id"]), "ENG-MUN1", "the title named the wrong club")
 	season.set_interest("ENG-MUN1", true)
-	screen.open(WikiModel.TEAM, "ENG-MUN1")
+	screen.open(TEAM, "ENG-MUN1")
 	await get_tree().process_frame
 	assert_true(bool(screen.body.followed.get("ENG-MUN1", false)), "the followed club was not gold on the page")
 	screen.queue_free()
@@ -533,7 +536,7 @@ func test_the_player_page_title_is_a_player_name_zone() -> void:
 	_fresh()
 	var screen := _wiki()
 	var player_id := str(PLDatabase.row("SELECT id FROM player ORDER BY id LIMIT 1;").get("id", ""))
-	screen.open(WikiModel.PLAYER, player_id)
+	screen.open(PLAYER, player_id)
 	await get_tree().process_frame
 	var title_kind := ""
 	for zone in screen.names.zones:

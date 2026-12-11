@@ -63,7 +63,7 @@ func test_setup_choices_are_validated() -> void:
 
 
 func _xi() -> Array:
-	return LineupSelection.pick(TeamData.get_team("ENG-MCI1"))
+	return LineupPick.pick(TeamData.get_team("ENG-MCI1"))
 
 func test_a_report_is_seeded_and_repeatable() -> void:
 	var xi := _xi()
@@ -329,8 +329,8 @@ func test_a_red_and_an_injury_keep_one_exit_minute() -> void:
 
 func _own_goal_sides() -> Dictionary:
 	return {
-		"home": LineupSelection.pick(TeamData.get_team("ENG-MCI1")),
-		"away": LineupSelection.pick(TeamData.get_team("ENG-BUR1")),
+		"home": LineupPick.pick(TeamData.get_team("ENG-MCI1")),
+		"away": LineupPick.pick(TeamData.get_team("ENG-BUR1")),
 	}
 
 
@@ -559,7 +559,7 @@ func test_the_clean_seed_regions_read_europe_first_and_in_authored_order() -> vo
 	assert_gte(records.size(), 1, "the shipped seed holds no region")
 	assert_eq(str((records[0] as Dictionary)["id"]), "europe", "Europe is not the first region")
 	assert_eq(LeagueRegions.countries_in("europe"),
-		["England", "Spain", "Germany", "Italy", "Netherlands", "France", "Portugal", "Belgium"],
+		["England", "Spain", "Germany", "Italy", "Netherlands", "France", "Portugal", "Belgium", "Scotland"],
 		"Europe's countries are not in the authored order")
 	assert_eq(LeagueRegions.label("europe"), "Europe", "the region lost its label")
 	var continental := LeagueRegions.continental("europe")

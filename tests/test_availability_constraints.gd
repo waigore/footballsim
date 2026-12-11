@@ -292,7 +292,7 @@ func test_the_carried_boundary_skips_finished_departed_and_stale_rows() -> void:
 		"the squad needs three distinct bench players")
 	var today := str(season.save.current_date())
 	var snapshot := {
-		"date": FixtureCalendar.add_days(today, -5),
+		"date": CalendarArithmetic.add_days(today, -5),
 		"injuries": {
 			carried: {"days": 20, "rate": 1.0, "club": club},
 			stale: {"days": 20, "rate": 1.0, "club": club},
@@ -367,7 +367,7 @@ func test_a_heal_tick_refreshes_the_return_date_and_clears_the_row() -> void:
 	var today := str(season.save.current_date())
 	assert_true(player != "" and today != "", "the save needs a bench player and a date")
 	SeasonAvailability.injure(player, club, today, "knock", 6, 1.0)
-	var after_three := FixtureCalendar.add_days(today, 3)
+	var after_three := CalendarArithmetic.add_days(today, 3)
 	SeasonAvailability.day_tick(today, after_three)
 	season.save.set_date(after_three)
 	var report := AvailabilityConstraints.scan("heal")
@@ -376,7 +376,7 @@ func test_a_heal_tick_refreshes_the_return_date_and_clears_the_row() -> void:
 	var row := PLDatabase.row(
 		"SELECT days_left, due_on FROM league_absence WHERE player_id = ?;", [player])
 	assert_eq(int(row.get("days_left", 0)), 3, "the tick did not take the elapsed days")
-	assert_eq(str(row.get("due_on", "")), FixtureCalendar.add_days(after_three, 3),
+	assert_eq(str(row.get("due_on", "")), CalendarArithmetic.add_days(after_three, 3),
 		"the return date did not follow the days left")
 	var back := str(row.get("due_on", ""))
 	SeasonAvailability.day_tick(after_three, back)
@@ -1236,7 +1236,7 @@ func test_a_seeded_short_knock_heals_over_moves_that_cross_a_month() -> void:
 		if remaining <= 0:
 			break
 		var span := rng.randi_range(2, 5)
-		var next := FixtureCalendar.add_days(date, span)
+		var next := CalendarArithmetic.add_days(date, span)
 		SeasonAvailability.day_tick(date, next)
 		season.save.set_date(next)
 		var report := AvailabilityConstraints.scan("heal")
@@ -1252,7 +1252,7 @@ func test_a_seeded_short_knock_heals_over_moves_that_cross_a_month() -> void:
 		else:
 			assert_eq(int(row.get("days_left", -1)), remaining,
 				"the seeded tick did not take the elapsed days")
-			assert_eq(str(row.get("due_on", "")), FixtureCalendar.add_days(next, remaining),
+			assert_eq(str(row.get("due_on", "")), CalendarArithmetic.add_days(next, remaining),
 				"the seeded return date does not follow the days left")
 		date = next
 	assert_eq(remaining, 0, "the seeded moves never reached the return day")
@@ -1267,7 +1267,7 @@ func test_a_seeded_corpus_carries_open_injuries_across_the_season_boundary() -> 
 	rng.seed = SEED + 4404
 	var heal_from := "2027-06-01"
 	var crossing := 41
-	var heal_to := FixtureCalendar.add_days(heal_from, crossing)
+	var heal_to := CalendarArithmetic.add_days(heal_from, crossing)
 	season.save.set_date(heal_from)
 	var seeded := {}
 	for index in range(6):
@@ -1309,7 +1309,7 @@ func test_a_seeded_corpus_carries_open_injuries_across_the_season_boundary() -> 
 		assert_false(row.is_empty(), "%s's open injury was wiped at the boundary" % str(player))
 		assert_eq(int(row.get("days_left", -1)), left,
 			"%s's carried injury lost its crossing tick" % str(player))
-		assert_eq(str(row.get("due_on", "")), FixtureCalendar.add_days(heal_to, left),
+		assert_eq(str(row.get("due_on", "")), CalendarArithmetic.add_days(heal_to, left),
 			"%s's carried return date does not follow its days left" % str(player))
 		assert_true(SeasonAvailability.unavailable(club).has(str(player)),
 			"%s's carried injury no longer keeps him OUT" % str(player))

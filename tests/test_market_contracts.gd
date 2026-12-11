@@ -109,7 +109,7 @@ func test_the_bootstrap_stays_inside_its_bounds() -> void:
 		"the contracts do not start on the season's first day")
 	var legal: Array = []
 	for years in range(1, 5):
-		legal.append(FixtureCalendar.add_days(FixtureCalendar.add_years(start, years), -1))
+		legal.append(CalendarArithmetic.add_days(CalendarArithmetic.add_years(start, years), -1))
 	var stray := _count(
 		"SELECT COUNT(*) AS n FROM player_contract WHERE end_date NOT IN ('%s');"
 		% "', '".join(PackedStringArray(legal)))
