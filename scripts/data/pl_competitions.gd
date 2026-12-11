@@ -2,6 +2,14 @@ class_name PLCompetitions
 extends RefCounted
 
 
+static func active_ids() -> Array:
+	return ActiveCompetitions.active_ids()
+
+
+static func active() -> Array:
+	return ActiveCompetitions.active()
+
+
 static func all() -> Array:
 	var out: Array = []
 	for row in PLDatabase.rows(
