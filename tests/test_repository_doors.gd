@@ -190,3 +190,19 @@ func test_batch_doors_accept_empty_input() -> void:
 	assert_eq(PLRepository.shared().clubs_by_ids([]).size(), 0, "empty clubs batch is not empty")
 	assert_eq(PLRepository.shared().club_names_by_ids([""]).size(), 0, "blank id produced a name")
 	assert_eq(PLRepository.shared().player_names_by_ids([]).size(), 0, "empty player batch is not empty")
+
+
+func test_narrow_types_share_one_instance() -> void:
+	assert_eq(PLRepositorySeason.shared(), PLRepositorySeason.shared(), "season shared changed")
+	assert_eq(PLRepositoryDoors.shared(), PLRepositoryDoors.shared(), "doors shared changed")
+	assert_eq(PLRepositoryPlayers.shared(), PLRepositoryPlayers.shared(), "players shared changed")
+	assert_eq(PLRepositoryCatalogue.shared(), PLRepositoryCatalogue.shared(), "catalogue shared changed")
+
+
+func test_invalidate_caches_bumps_the_epoch_without_closing() -> void:
+	var path := PLDatabase.current_path()
+	var before := PLDatabase.db_epoch
+	PLDatabase.invalidate_caches()
+	assert_gt(PLDatabase.db_epoch, before, "invalidate_caches did not bump db_epoch")
+	assert_eq(PLDatabase.current_path(), path, "invalidate_caches changed the open database")
+
