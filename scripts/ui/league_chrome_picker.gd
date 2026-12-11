@@ -146,7 +146,7 @@ static func winner_control(c: CanvasItem, vp: Vector2, card_bottom: float, mode:
 
 static func competition_rows() -> Array:
 	var rows: Array = [{"id": "", "short_name": "ALL"}]
-	rows.append_array(PLCompetitions.active())
+	rows.append_array(ActiveCompetitions.active())
 	return rows
 
 
@@ -200,7 +200,7 @@ static func picker_clubs_line(picker: Object) -> String:
 		return picker.clubs_line(picker.ids.size(),
 			PLRepository.shared().competition_name(str(picker.league_filter)))
 	var names: Array = []
-	for row in PLCompetitions.active():
+	for row in ActiveCompetitions.active():
 		names.append(str(row.get("name", "")))
 	if names.size() > 1:
 		return picker.clubs_line(picker.ids.size(), " + ".join(PackedStringArray(names)))

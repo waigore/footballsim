@@ -66,7 +66,7 @@ func test_repository_serves_the_engine_shape() -> void:
 
 
 func test_the_seed_ships_the_multi_competition_set() -> void:
-	var comps := PLCompetitions.active_ids()
+	var comps := ActiveCompetitions.active_ids()
 	assert_true(comps.has("PL"), "the seed has no Premier League")
 	assert_true(comps.has("LL"), "the seed has no La Liga")
 	assert_true(comps.has("BL"), "the seed has no Bundesliga")

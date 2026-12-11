@@ -114,7 +114,7 @@ static func write(club_id: String, formation: String, xi: Array) -> void:
 static func apply_all() -> int:
 	var count := 0
 	var ids: Array = []
-	for cid in PLCompetitions.active_ids():
+	for cid in ActiveCompetitions.active_ids():
 		ids.append_array(TeamData.team_ids(str(cid)))
 	if ids.is_empty():
 		ids = TeamData.team_ids()

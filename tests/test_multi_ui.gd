@@ -166,7 +166,7 @@ func test_stats_filters_reports_and_leaders() -> void:
 
 func test_the_picker_legend_names_every_league_key() -> void:
 	var rows := LeagueChromePicker.competition_rows()
-	assert_eq(rows.size(), 1 + PLCompetitions.active().size(), "the chip list lost a league")
+	assert_eq(rows.size(), 1 + ActiveCompetitions.active().size(), "the chip list lost a league")
 	assert_eq(str(rows[0]["short_name"]), "ALL", "the first chip is not ALL")
 	var legend := LeagueChromePicker.picker_league_keys(rows)
 	assert_true(legend.begins_with("1  ALL"), "key 1 is not named as ALL: %s" % legend)
