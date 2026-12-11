@@ -147,7 +147,7 @@ func test_every_filial_names_a_senior_in_the_seed() -> void:
 
 
 func test_every_grouped_tier_has_its_rules_row() -> void:
-	var ll3 := LeagueRules.template("LL3")
+	var ll3 := LeagueRulesTemplates.template("LL3")
 	assert_eq(int(ll3["clubs"]), 20, "Primera Federación is not 20 per group")
 	assert_eq(int(ll3["groups"]), 2, "Primera Federación is not two groups")
 	assert_eq(int(ll3["matchdays"]), 38, "Primera Federación is not 38 matchdays")
@@ -155,7 +155,7 @@ func test_every_grouped_tier_has_its_rules_row() -> void:
 	assert_eq(int(ll3["promotion_playoff_places"]), 4, "the Primera bracket is not 4th-5th places")
 	assert_eq(int(ll3["relegation_places"]), 5, "Primera Federación drops five per group")
 	assert_eq(str(ll3["playoff_format"]), "primera_fed_eight", "Primera is on the wrong ladder")
-	var ll4 := LeagueRules.template("LL4")
+	var ll4 := LeagueRulesTemplates.template("LL4")
 	assert_eq(int(ll4["clubs"]), 18, "Segunda Federación is not 18 per group")
 	assert_eq(int(ll4["groups"]), 5, "Segunda Federación is not five groups")
 	assert_eq(int(ll4["matchdays"]), 34, "Segunda Federación is not 34 matchdays")
