@@ -6,6 +6,8 @@ const WIKI_SCRIPT := preload("res://scripts/ui/wiki_screen.gd")
 const REF := Vector2(1600, 900)
 const DESKTOP := Vector2(1600, 900)
 const PHONE := Vector2(913, 411)
+const LEAGUE := "league"
+const TEAM := "team"
 const TALL := Vector2(2560, 1440)
 const VIEWPORTS := [DESKTOP, PHONE, TALL]
 const CHROME_SCRIPTS := [
@@ -238,10 +240,10 @@ func test_the_encyclopedia_state_lives_off_the_screen() -> void:
 	add_child(screen)
 	var scopes: Array = []
 	screen.state.changed.connect(func(scope: String) -> void: scopes.append(scope))
-	screen.open(WikiModel.LEAGUE, "")
+	screen.open(LEAGUE, "")
 	assert_true(screen.state.is_open(), "the encyclopedia did not open through its bag")
 	assert_eq(screen.stack.size(), screen.state.stack().size(), "the stack forked from the bag")
-	screen.push(WikiModel.TEAM, "ENG-MUN1")
+	screen.push(TEAM, "ENG-MUN1")
 	assert_eq(screen.state.stack().size(), 2, "a pushed page missed the bag")
 	screen.close()
 	assert_false(screen.state.is_open(), "the bag stayed open after a close")
@@ -253,7 +255,7 @@ func test_an_open_encyclopedia_follows_the_season() -> void:
 	var screen := Control.new()
 	screen.set_script(WIKI_SCRIPT)
 	add_child(screen)
-	screen.open(WikiModel.LEAGUE, "")
+	screen.open(LEAGUE, "")
 	var before: Dictionary = screen.page_data
 	screen.state.changed.emit("season")
 	assert_false(is_same(before, screen.page_data),
@@ -279,7 +281,7 @@ func test_the_league_and_encyclopedia_layers_read_at_the_chrome_scale() -> void:
 	assert_almost_eq(league.layer.transform.get_scale().y, game.chrome_scale, 0.01,
 		"the league layer is not scaled by the chrome scale")
 	game.menus.league.close()
-	game.wiki_host.open_page(WikiModel.LEAGUE, "")
+	game.wiki_host.open_page(LEAGUE, "")
 	assert_almost_eq(game.wiki_host.screen.ui_scale, game.chrome_scale, 0.001,
 		"the encyclopedia did not take the chrome scale")
 	assert_almost_eq(game.wiki_host.layer.transform.get_scale().y, game.chrome_scale, 0.01,

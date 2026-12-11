@@ -6,6 +6,7 @@ var CACHE_DIR := TestScratch.dir("cache_test_ui_issue58")
 var PREFS := TestScratch.file("test_league_ui_issue58.cfg")
 const SEED := 58
 const HUB_SLUG := "ui-hub"
+const TEAM := "team"
 
 var game = null
 var open_ready := false
@@ -802,7 +803,7 @@ func test_the_table_row_opens_the_club_page_and_back_returns() -> void:
 	press_id(club_id)
 	assert_true(game.wiki_host.is_open(), "a table club row did not open the team page")
 	var landed: Dictionary = game.wiki_host.screen.current()
-	assert_eq(str(landed["page"]), WikiModel.TEAM, "the table row opened another page")
+	assert_eq(str(landed["page"]), TEAM, "the table row opened another page")
 	assert_eq(str(landed["id"]), club_id.substr(5), "the table row opened another club")
 	assert_false(game.menus.league_active(), "the season stayed painted under the page")
 	game.wiki_host.screen.click("back")
@@ -962,7 +963,7 @@ func test_a_row_scrolled_into_view_is_the_one_that_opens() -> void:
 	press((target["rect"] as Rect2).get_center())
 	assert_true(game.wiki_host.is_open(), "the scrolled club row did not open its page")
 	var landed: Dictionary = game.wiki_host.screen.current()
-	assert_eq(str(landed["page"]), WikiModel.TEAM, "the scrolled row opened another page")
+	assert_eq(str(landed["page"]), TEAM, "the scrolled row opened another page")
 	assert_eq(str(landed["id"]), last_id.substr(5), "the scrolled row opened another club")
 	game.wiki_host.screen.click("close")
 	assert_eq(screen().mode, LeagueScreen.MODE_TABLE, "closing the page left the table")
