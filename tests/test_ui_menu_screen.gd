@@ -451,7 +451,7 @@ func test_the_season_door_is_the_gold_door_and_enter_returns_to_the_hub() -> voi
 	assert_true(game.menus.shell.key(KEY_ENTER), "Enter was not taken by the menu")
 	assert_false(game.menus.shell.visible, "Enter left the menu over the season")
 	assert_true(game.menus.league.is_open(), "Enter did not reopen the season")
-	assert_eq(game.menus.league.screen.mode, LeagueModes.MODE_HUB, "Enter did not land on the hub")
+	assert_eq(game.menus.league.screen.mode, LeagueScreen.MODE_HUB, "Enter did not land on the hub")
 	assert_false(game.select_open, "Enter opened the fixture picker instead")
 
 
@@ -523,7 +523,7 @@ func test_new_league_asks_once_while_a_season_waits() -> void:
 	press("new_league")
 	game.menus.shell.confirm.press("confirm")
 	assert_true(game.menus.league.is_open(), "Confirm did not open the wizard")
-	assert_eq(game.menus.league.screen.mode, LeagueModes.MODE_WIZARD, "Confirm did not land on the wizard")
+	assert_eq(game.menus.league.screen.mode, LeagueScreen.MODE_WIZARD, "Confirm did not land on the wizard")
 	assert_false(game.menus.shell.visible, "the menu stayed over the wizard")
 
 
@@ -541,7 +541,7 @@ func test_enter_answers_the_new_season_confirm() -> void:
 	assert_eq(game.menus.shell.screen, AppShell.SCREEN_CONFIRM, "N skipped the confirm over a live season")
 	assert_true(game.menus.shell.key(KEY_ENTER), "ENTER was ignored on the new-season confirm")
 	assert_true(game.menus.league.is_open(), "ENTER did not confirm the new season")
-	assert_eq(game.menus.league.screen.mode, LeagueModes.MODE_WIZARD,
+	assert_eq(game.menus.league.screen.mode, LeagueScreen.MODE_WIZARD,
 		"ENTER did not land on the wizard")
 
 

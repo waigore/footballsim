@@ -59,7 +59,7 @@ class PanelStub extends RefCounted:
 class Fake extends RefCounted:
 	var season: LeagueSeason = null
 	var touch := false
-	var mode := LeagueModes.MODE_HUB
+	var mode := LeagueScreen.MODE_HUB
 	var panel := PanelStub.new()
 	var state := LeagueUiState.new()
 	var pages = null
@@ -524,12 +524,12 @@ func test_the_phone_europe_hub_says_more_lies_below() -> void:
 	var items: Array = LeagueEuropeSheet.new().layout(vp, view)
 	var body := LeagueBody.new()
 	body.set_sheet(items, vp, true, 0.0)
-	body.cue = LeagueView.scroll_cue(LeagueModes.MODE_EUROPE)
+	body.cue = LeagueView.scroll_cue(LeagueScreen.MODE_EUROPE)
 	assert_true(body.can_scroll(), "the phone Europe hub fits without scrolling")
 	assert_true(body.more_below(), "the phone Europe hub drew no MORE BELOW cue")
-	assert_true(LeagueView.scroll_cue(LeagueModes.MODE_WIZARD),
+	assert_true(LeagueView.scroll_cue(LeagueScreen.MODE_WIZARD),
 		"the wizard lost its scroll cue")
-	assert_false(LeagueView.scroll_cue(LeagueModes.MODE_HUB),
+	assert_false(LeagueView.scroll_cue(LeagueScreen.MODE_HUB),
 		"the day board claimed a scroll cue")
 	body.free()
 	fake.season.close()
@@ -538,10 +538,10 @@ func test_the_phone_europe_hub_says_more_lies_below() -> void:
 func test_europe_actions_open_stage_draw_and_tick() -> void:
 	var fake := _screen(false)
 	LeagueEuropeActions.open(fake)
-	assert_eq(fake.mode, LeagueModes.MODE_EUROPE, "EUROPE did not open the hub")
+	assert_eq(fake.mode, LeagueScreen.MODE_EUROPE, "EUROPE did not open the hub")
 	assert_eq(str(fake.state.europe["comp"]), "UCL", "the hub did not pick the first competition")
 	assert_true(LeagueEuropeActions.press(fake, "europe:comp:UEL"), "a card press was ignored")
-	assert_eq(fake.mode, LeagueModes.MODE_EUROPE_STAGE, "a card did not open its stage")
+	assert_eq(fake.mode, LeagueScreen.MODE_EUROPE_STAGE, "a card did not open its stage")
 	assert_eq(str(fake.state.europe["comp"]), "UEL", "the stage kept the wrong competition")
 	assert_eq(str(fake.state.europe["tab"]), "qualifying", "qualifying did not open for UEL")
 	assert_true(LeagueEuropeActions.press(fake, "europe:tab:bracket"), "a tab press was ignored")
@@ -549,7 +549,7 @@ func test_europe_actions_open_stage_draw_and_tick() -> void:
 	assert_true(LeagueEuropeActions.press(fake, "europe:round:Q1"), "a round press was ignored")
 	assert_eq(str(fake.state.europe["round"]), "Q1", "the phone round did not stick")
 	assert_true(LeagueEuropeActions.press(fake, "europe:draw:UEL:Q1"), "DRAW did not open")
-	assert_eq(fake.mode, LeagueModes.MODE_EUROPE_DRAW, "DRAW did not open the ceremony")
+	assert_eq(fake.mode, LeagueScreen.MODE_EUROPE_DRAW, "DRAW did not open the ceremony")
 	assert_eq(str(fake.state.europe_draw["competition"]), "UEL", "the draw kept the wrong competition")
 	assert_eq(int(fake.state.europe_draw["revealed"]), 0, "an unseen draw starts revealed")
 	assert_false(bool(fake.state.europe_draw["done"]), "an unseen draw starts settled")
@@ -560,7 +560,7 @@ func test_europe_actions_open_stage_draw_and_tick() -> void:
 	assert_true(LeagueEuropeDraws.seen(fake.season.save, "UEL", "Q1"), "SKIP did not mark the draw")
 	assert_false(LeagueEuropeActions.tick(fake, 1.0), "a settled draw still ticks")
 	assert_true(LeagueEuropeActions.press(fake, "europe:draw:open"), "OPEN was ignored")
-	assert_eq(fake.mode, LeagueModes.MODE_EUROPE_STAGE, "OPEN did not return to the stage")
+	assert_eq(fake.mode, LeagueScreen.MODE_EUROPE_STAGE, "OPEN did not return to the stage")
 	_run_to(fake.season, "UCL", "POLP")
 	var after_po := LeagueEurope.stage_of("UCL")
 	LeagueEuropeActions.open_stage(fake, "UCL")
@@ -571,16 +571,16 @@ func test_europe_actions_open_stage_draw_and_tick() -> void:
 	LeagueEuropeActions.open_stage(fake, "UCL")
 	assert_eq(str(fake.state.europe["tab"]), "bracket", "a knockout stage did not open as a bracket")
 	assert_false(LeagueEuropeActions.press(fake, "other"), "an unknown id was claimed")
-	fake.mode = LeagueModes.MODE_HUB
+	fake.mode = LeagueScreen.MODE_HUB
 	LeaguePanelDoors.nav(fake, "europe")
-	assert_eq(fake.mode, LeagueModes.MODE_EUROPE, "the drawer EUROPE pose did not open the hub")
+	assert_eq(fake.mode, LeagueScreen.MODE_EUROPE, "the drawer EUROPE pose did not open the hub")
 	LeagueEuropeActions.open_draw(fake, "UEL", "Q1")
 	assert_true(bool(fake.state.europe_draw["done"]), "a seen draw did not open settled")
 	assert_gt(int(fake.state.europe_draw["revealed"]), 0, "a seen draw opened with no pairs")
 	fake.season.close()
 	var bare := Fake.new()
 	LeagueEuropeActions.open(bare)
-	assert_eq(bare.mode, LeagueModes.MODE_HUB, "an empty save still opened Europe")
+	assert_eq(bare.mode, LeagueScreen.MODE_HUB, "an empty save still opened Europe")
 
 
 class CalFake extends RefCounted:
@@ -619,7 +619,7 @@ func test_calendar_filter_keeps_only_one_competition() -> void:
 
 class DoorFake extends RefCounted:
 	var state := LeagueUiState.new()
-	var mode := LeagueModes.MODE_WIZARD
+	var mode := LeagueScreen.MODE_WIZARD
 	var season = null
 	var panel := PanelStub.new()
 	var focus := _Focus.new()
@@ -664,9 +664,9 @@ func test_wizard_uefa_toggle_and_europe_press_route() -> void:
 	LeagueDoors.press(fake, "wuefa")
 	assert_eq(bool(fake.state.wizard["uefa"]), true, "wuefa did not flip UEFA back on")
 	fake.season = _europe("Europe Door")
-	fake.mode = LeagueModes.MODE_HUB
+	fake.mode = LeagueScreen.MODE_HUB
 	LeagueDoors.press(fake, "europe:comp:UCL")
-	assert_eq(fake.mode, LeagueModes.MODE_EUROPE_STAGE, "doors did not route a Europe card")
+	assert_eq(fake.mode, LeagueScreen.MODE_EUROPE_STAGE, "doors did not route a Europe card")
 	LeagueDoors.press(fake, "cal:UEL")
 	assert_eq(str(fake.state.calendar_filter), "UEL", "cal: did not set the calendar filter")
 	fake.season.close()
@@ -675,8 +675,8 @@ func test_wizard_uefa_toggle_and_europe_press_route() -> void:
 
 func test_every_europe_mode_builds_through_the_mode_table() -> void:
 	var fake := _screen(false, "Europe Builders")
-	for mode in [LeagueModes.MODE_EUROPE, LeagueModes.MODE_EUROPE_STAGE,
-			LeagueModes.MODE_EUROPE_DRAW]:
+	for mode in [LeagueScreen.MODE_EUROPE, LeagueScreen.MODE_EUROPE_STAGE,
+			LeagueScreen.MODE_EUROPE_DRAW]:
 		fake.mode = mode
 		var view: Dictionary = LeagueView.build(fake)
 		assert_false(view.is_empty(), "%s built no view" % mode)

@@ -135,7 +135,7 @@ func test_the_hub_has_no_bottom_door_bar_and_keeps_back_and_continue() -> void:
 	assert_true(bool(back_item.get("disabled", false)), "the root BACK door is not disabled")
 	press_id("back")
 	assert_true(game.menus.league_active(), "BACK at the root left the league")
-	assert_eq(screen().mode, LeagueModes.MODE_HUB, "BACK at the root moved the sheet")
+	assert_eq(screen().mode, LeagueScreen.MODE_HUB, "BACK at the root moved the sheet")
 	press_nav("nav:system")
 	press_id("sys:menu")
 	assert_false(game.menus.league_active(), "MAIN MENU did not leave the league")

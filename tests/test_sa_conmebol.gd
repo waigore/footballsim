@@ -15,7 +15,7 @@ var opened: Array = []
 class Fake extends RefCounted:
 	var season: LeagueSeason = null
 	var touch := false
-	var mode := LeagueModes.MODE_HUB
+	var mode := LeagueScreen.MODE_HUB
 	var state := LeagueUiState.new()
 	var pages = null
 	var refreshes := 0
@@ -451,11 +451,11 @@ func test_the_live_view_and_actions_open_the_hub() -> void:
 	assert_eq(str(stage.get("comp", "")), "LIB", "the stage view should default to LIB")
 	assert_eq((stage.get("tabs", []) as Array).size(), 2, "the stage view lost its tabs")
 	LeagueConmebolActions.open(fake)
-	assert_eq(fake.mode, LeagueModes.MODE_CONMEBOL, "open did not enter the CONMEBOL hub")
+	assert_eq(fake.mode, LeagueScreen.MODE_CONMEBOL, "open did not enter the CONMEBOL hub")
 	assert_eq(fake.refreshes, 1, "open did not refresh")
 	assert_true(LeagueConmebolActions.press(fake, "conmebol:comp:LIB"),
 		"pressing a competition card should open the stage")
-	assert_eq(fake.mode, LeagueModes.MODE_CONMEBOL_STAGE, "press did not enter the stage")
+	assert_eq(fake.mode, LeagueScreen.MODE_CONMEBOL_STAGE, "press did not enter the stage")
 	assert_eq(str(fake.state.europe.get("comp", "")), "LIB", "press lost the competition id")
 	assert_true(LeagueConmebolActions.press(fake, "conmebol:tab:groups"),
 		"a tab press should be handled")
@@ -465,11 +465,11 @@ func test_the_live_view_and_actions_open_the_hub() -> void:
 		"an empty stage open should leave the competition alone")
 	var blank := Fake.new()
 	LeagueConmebolActions.open(blank)
-	assert_eq(blank.mode, LeagueModes.MODE_HUB, "a blank screen should not open CONMEBOL")
+	assert_eq(blank.mode, LeagueScreen.MODE_HUB, "a blank screen should not open CONMEBOL")
 	var off := Fake.new()
 	off.season = _fresh("conmebol_ui_off", OFF_SNAP)
 	LeagueConmebolActions.open(off)
-	assert_eq(off.mode, LeagueModes.MODE_HUB, "an off save should not open CONMEBOL")
+	assert_eq(off.mode, LeagueScreen.MODE_HUB, "an off save should not open CONMEBOL")
 	var empty_hub: Dictionary = LeagueConmebolView.hub(off)
 	assert_eq((empty_hub.get("cards", []) as Array).size(), 0, "an off save should have no cards")
 
@@ -477,7 +477,7 @@ func test_the_live_view_and_actions_open_the_hub() -> void:
 func test_every_conmebol_mode_builds_through_the_mode_table() -> void:
 	var fake := Fake.new()
 	fake.season = _fresh("conmebol_ui_builders")
-	for mode in [LeagueModes.MODE_CONMEBOL, LeagueModes.MODE_CONMEBOL_STAGE]:
+	for mode in [LeagueScreen.MODE_CONMEBOL, LeagueScreen.MODE_CONMEBOL_STAGE]:
 		fake.mode = mode
 		var view: Dictionary = LeagueView.build(fake)
 		assert_false(view.is_empty(), "%s built no view" % mode)

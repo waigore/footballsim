@@ -55,7 +55,7 @@ func _season(name: String) -> LeagueSeason:
 	return season
 
 func _leave() -> void:
-	if screen().mode == LeagueModes.MODE_SYSTEM:
+	if screen().mode == LeagueScreen.MODE_SYSTEM:
 		screen().click("sys:menu")
 	elif game.menus.league_active():
 		screen().click("system")
@@ -67,7 +67,7 @@ func _leave() -> void:
 func test_the_calendar_month_chips_still_turn_the_page() -> void:
 	var season := _season("Chrome Doors")
 	screen().click("calendar")
-	assert_eq(screen().mode, LeagueModes.MODE_CALENDAR, "the hub's CALENDAR door did not open")
+	assert_eq(screen().mode, LeagueScreen.MODE_CALENDAR, "the hub's CALENDAR door did not open")
 	var month := str(screen().state.month)
 	var ids: Array = []
 	for item in screen().buttons:
@@ -80,7 +80,7 @@ func test_the_calendar_month_chips_still_turn_the_page() -> void:
 	screen().click("month:-1")
 	screen().refresh()
 	assert_eq(str(screen().state.month), month, "the previous-month chip did not turn it back")
-	assert_eq(screen().mode, LeagueModes.MODE_CALENDAR, "turning the page left the calendar")
+	assert_eq(screen().mode, LeagueScreen.MODE_CALENDAR, "turning the page left the calendar")
 	assert_not_null(season, "the season went away while reading the calendar")
 	_leave()
 
@@ -95,14 +95,14 @@ func test_a_report_goal_plays_its_stored_clip() -> void:
 	var played_id := str((opened.get("fixture", {}) as Dictionary).get("id", ""))
 	assert_ne(played_id, "", "the settled matchday left no fixture to open")
 	screen().pages.show_report(played_id)
-	assert_eq(screen().mode, LeagueModes.MODE_REPORT, "CLICKING a result did not open its report")
+	assert_eq(screen().mode, LeagueScreen.MODE_REPORT, "CLICKING a result did not open its report")
 	var ids: Array = []
 	for item in screen().buttons:
 		ids.append(str(item["id"]))
 	assert_true(ids.has("back"), "the report lost its BACK door")
 	screen().click("back")
 	LeagueBusy.tick(screen())
-	assert_eq(screen().mode, LeagueModes.MODE_HUB, "BACK did not return to the hub")
+	assert_eq(screen().mode, LeagueScreen.MODE_HUB, "BACK did not return to the hub")
 	_leave()
 
 
