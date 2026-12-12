@@ -4,8 +4,6 @@ extends RefCounted
 
 const INSTALL_KEY := "interest_installs_since_sync"
 
-static var resync_calls := 0
-
 var save: LeagueSave = null
 
 func _init(owner: LeagueSave) -> void:
@@ -70,7 +68,6 @@ static func pending_installs() -> int:
 static func resync() -> bool:
 	if PLDatabase.get_db() == null:
 		return false
-	resync_calls += 1
 	PLDatabase.execute(
 		"INSERT INTO save_meta (key, value) VALUES (?, '0') "
 		+ "ON CONFLICT(key) DO UPDATE SET value = '0';", [INSTALL_KEY])

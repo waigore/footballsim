@@ -19,7 +19,6 @@ static var db_epoch := 0
 static var query_count := 0
 static var trace_enabled := false
 static var trace_log := []
-static var defer_schedule := false
 
 const BATCH_LIMIT := 500
 
@@ -118,7 +117,6 @@ static func close() -> void:
 	_db = null
 	_open_path = ""
 	db_epoch += 1
-	defer_schedule = false
 	forget_tables()
 
 
@@ -174,6 +172,8 @@ static func execute(sql: String, bindings: Array = []) -> bool:
 		push_error("seed write failed: %s (%s)" % [sql, db.error_message])
 		return false
 	write_stamp += 1
+	if _schema_change(sql):
+		forget_tables()
 	EntitySearch.invalidate()
 	return true
 
@@ -291,7 +291,7 @@ static func current_path() -> String:
 static func table_exists(name: String) -> bool:
 	if name == "" or get_db() == null:
 		return false
-	var key := "%s:%d" % [current_path(), write_stamp]
+	var key := "%s:%d" % [current_path(), db_epoch]
 	if key != _tables_key:
 		_tables.clear()
 		_tables_key = key
@@ -299,6 +299,11 @@ static func table_exists(name: String) -> bool:
 		_tables[name] = not row(
 			"SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?;", [name]).is_empty()
 	return bool(_tables[name])
+
+
+static func _schema_change(sql: String) -> bool:
+	var head := sql.strip_edges(true, false).to_upper()
+	return head.begins_with("CREATE") or head.begins_with("DROP") or head.begins_with("ALTER")
 
 
 static func forget_tables() -> void:

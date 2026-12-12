@@ -33,17 +33,9 @@ static func build(save: LeagueSave) -> Dictionary:
 	var final := {}
 	for competition_id in last:
 		final[str(competition_id)] = str((last[competition_id] as Dictionary)["date"])
-	var reserved := reservations(save)
-	var dirty := {}
-	for date in on:
-		var cell: Dictionary = on[date]
-		for club in cell:
-			var extra := 1 if (reserved.get(date, {}) as Dictionary).has(club) else 0
-			if (cell[club] as Array).size() + extra > 1:
-				_mark(dirty, str(date), str(club))
 	return {
-		"rows": rows, "on": on, "dirty": dirty, "order": order, "final": final,
-		"reserved": reserved, "pending": {},
+		"rows": rows, "on": on, "order": order, "final": final,
+		"reserved": reservations(save),
 	}
 
 
@@ -90,32 +82,16 @@ static func collisions(index: Dictionary) -> Array:
 
 
 static func first(index: Dictionary, blocked: Dictionary) -> Dictionary:
-	var dirty: Dictionary = index["dirty"]
 	var on: Dictionary = index["on"]
-	for date in sorted_keys(dirty):
-		var cell: Dictionary = dirty[date]
+	for date in sorted_keys(on):
+		var cell: Dictionary = on[date]
 		for club in sorted_keys(cell):
 			if blocked.has("%s|%s" % [str(date), str(club)]):
 				continue
-			var ids: Array = (on.get(date, {}) as Dictionary).get(club, [])
-			if ids.size() + _extra(index, str(date), str(club)) <= 1:
-				_unmark(dirty, str(date), str(club))
-				continue
-			return {"date": str(date), "club": str(club), "ids": ids.duplicate()}
+			var ids: Array = cell[club]
+			if ids.size() + _extra(index, str(date), club) > 1:
+				return {"date": str(date), "club": str(club), "ids": ids.duplicate()}
 	return {}
-
-
-static func _mark(dirty: Dictionary, date: String, club: String) -> void:
-	if not dirty.has(date):
-		dirty[date] = {}
-	(dirty[date] as Dictionary)[club] = true
-
-
-static func _unmark(dirty: Dictionary, date: String, club: String) -> void:
-	var cell: Dictionary = dirty.get(date, {})
-	cell.erase(club)
-	if cell.is_empty():
-		dirty.erase(date)
 
 
 static func describe(index: Dictionary, hit: Dictionary) -> Dictionary:
@@ -177,18 +153,7 @@ static func move(index: Dictionary, fixture_id: String, target: String) -> void:
 	release(index, fixture_id, old, row)
 	row["kickoff"] = target
 	occupy(index, target, str(row["home_club_id"]), str(row["away_club_id"]), fixture_id)
-	(index["pending"] as Dictionary)[fixture_id] = target
-
-
-static func flush(index: Dictionary) -> void:
-	var pending: Dictionary = index["pending"]
-	if pending.is_empty():
-		return
-	var binds: Array = []
-	for fixture_id in pending:
-		binds.append([str(pending[fixture_id]), str(fixture_id)])
-	pending.clear()
-	PLDatabase.update_many("UPDATE league_fixture SET kickoff = ? WHERE id = ?;", binds)
+	PLDatabase.execute("UPDATE league_fixture SET kickoff = ? WHERE id = ?;", [target, fixture_id])
 
 
 static func occupy(index: Dictionary, date: String, home: String, away: String,
@@ -202,8 +167,6 @@ static func occupy(index: Dictionary, date: String, home: String, away: String,
 			cell[club] = []
 		if fixture_id != "":
 			(cell[club] as Array).append(fixture_id)
-			if (cell[club] as Array).size() + _extra(index, date, str(club)) > 1:
-				_mark(index["dirty"], date, str(club))
 
 
 static func release(index: Dictionary, fixture_id: String, date: String,
@@ -217,8 +180,6 @@ static func release(index: Dictionary, fixture_id: String, date: String,
 			continue
 		var ids: Array = cell[club]
 		ids.erase(fixture_id)
-		if ids.size() + _extra(index, date, club) <= 1:
-			_unmark(index["dirty"], date, str(club))
 		if ids.is_empty():
 			cell.erase(club)
 	if cell.is_empty():

@@ -48,8 +48,10 @@ func install(fixtures: Array, competition_id: String, set_clock: bool = true) ->
 		save.set_matchday(int(fixtures[0]["matchday"]))
 		save.set_status("in_progress")
 	LeagueInterest.note_install()
+	LeagueInterest.resync()
 	PLDatabase.transaction("COMMIT;")
-	FixtureScheduler.settle(save)
+	FixtureScheduler.apply(save)
+	FixturesConstraints.scan("fixtures")
 	return true
 
 
