@@ -341,7 +341,7 @@ func test_the_new_season_door_rolls_over_and_lands_on_the_hub() -> void:
 	var screen := FakeScreen.new(season)
 	LeagueSaveDoors.start_season(screen)
 	assert_eq(season.save.season_index(), 1, "the door did not start season two")
-	assert_eq(screen.mode, LeagueScreen.MODE_HUB, "the door did not land on the hub")
+	assert_eq(screen.mode, LeagueModes.MODE_HUB, "the door did not land on the hub")
 	assert_eq(screen.nav.depth(), 0, "the door left season one's pages behind")
 	assert_eq(season.record.fixtures.unplayed(), 380, "season two has no calendar to show")
 	assert_eq(season.record.fixtures.played(), 0, "season two opens with played fixtures")
@@ -397,9 +397,9 @@ func test_cups_off_leave_the_seeded_pools_alone() -> void:
 
 
 class FakeScreen extends RefCounted:
-	const MODE_HUB := LeagueScreen.MODE_HUB
+	const MODE_HUB := LeagueModes.MODE_HUB
 	var season: LeagueSeason = null
-	var mode := LeagueScreen.MODE_PODIUM
+	var mode := LeagueModes.MODE_PODIUM
 	var state := LeagueUiState.new()
 	var nav := LeagueNavStack.new()
 	var pages = null
