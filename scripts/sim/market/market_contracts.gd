@@ -103,8 +103,6 @@ static func of_player(player_id: String) -> Dictionary:
 	var row := active_of_player(player_id)
 	if not row.is_empty():
 		return row
-	if player_id == "" or not available():
-		return {}
 	return PLDatabase.row(
 		"SELECT * FROM player_contract WHERE player_id = ? "
 		+ "ORDER BY end_date DESC, start_date DESC LIMIT 1;", [player_id])
