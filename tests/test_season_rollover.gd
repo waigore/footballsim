@@ -180,7 +180,7 @@ func _loan_between_league_clubs(season: LeagueSeason) -> String:
 	var player := str(PLDatabase.row(
 		"SELECT id FROM player WHERE club_id = ? ORDER BY ovr DESC, id LIMIT 1;", [clubs[0]]).get(
 		"id", ""))
-	var wage := int(MarketDealRecords.active_contract(player).get("wage", 5000))
+	var wage := int(MarketContracts.active_of_player(player).get("wage", 5000))
 	var day := str(season.save.current_date())
 	var proposed := MarketLoans.propose(season, clubs[0], clubs[1], player, {
 		"wage": wage, "wage_loanee": wage, "start_date": day, "end_date": "2027-05-31"}, day)

@@ -96,7 +96,7 @@ func test_every_youth_is_academy_staged_without_a_contract_or_registration() -> 
 		assert_eq(int(row.get("number", -1)), 0, "%s claimed a senior shirt" % id)
 		assert_eq(str(row.get("homegrown_club_id", "")), str(row["club_id"]),
 			"%s is not homegrown at his club" % id)
-		assert_true(MarketDealRecords.active_contract(id).is_empty(),
+		assert_true(MarketContracts.active_of_player(id).is_empty(),
 			"%s holds a senior contract" % id)
 		assert_eq(_count("SELECT COUNT(*) AS n FROM player_registration WHERE player_id = ?;",
 			[id]), 0, "%s holds a senior registration" % id)
@@ -151,10 +151,10 @@ func test_promotion_makes_an_academy_youth_senior_once() -> void:
 	assert_true(bool(done.get("ok", false)), "the promotion refused: %s"
 		% str(done.get("detail", "")))
 	assert_eq(PlayerRoster.of(player_id), "senior", "the roster did not flip")
-	var contract := MarketDealRecords.active_contract(player_id)
+	var contract := MarketContracts.active_of_player(player_id)
 	assert_false(contract.is_empty(), "the promoted player holds no contract")
 	assert_eq(str(contract.get("club_id", "")), club_id, "the contract names another club")
-	var registration := MarketDealRecords.registration(player_id,
+	var registration := MarketRegistration.row(player_id,
 		str(PLDatabase.row("SELECT competition_id FROM club WHERE id = ?;",
 			[club_id]).get("competition_id", "")))
 	assert_false(registration.is_empty(), "the promoted player is unregistered")

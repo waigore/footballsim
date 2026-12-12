@@ -161,11 +161,7 @@ static func war_blocked(player_id: String, window_id: String) -> bool:
 
 
 static func active_contract(player_id: String) -> Dictionary:
-	if player_id == "" or not available():
-		return {}
-	return PLDatabase.row(
-		"SELECT * FROM player_contract WHERE player_id = ? AND status = 'active' "
-		+ "ORDER BY start_date DESC LIMIT 1;", [player_id])
+	return MarketContracts.active_of_player(player_id)
 
 
 static func registration(player_id: String, competition_id: String) -> Dictionary:
