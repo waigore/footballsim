@@ -26,7 +26,7 @@ static func repair(club_id: String, competition_id: String, date: String = "") -
 		break
 	out["relisted"] = relist(club_id, competition_id, date, shed_now)
 	out["used"] = MarketLists.slots_used(club_id, competition_id)
-	if over(club_id, competition_id):
+	if int(out["used"]) > MarketEligibility.slots():
 		out["ok"] = false
 		out["code"] = "provisional"
 		out["blocking"] = MarketRepairFloors.stacking_block(club_id, competition_id)
@@ -46,7 +46,7 @@ static func listed_rows(club_id: String, competition_id: String) -> Array:
 		return []
 	return PLDatabase.rows(
 		"SELECT r.player_id, r.club_id, r.u21_exempt, r.homegrown_club_id AS reg_homegrown, "
-		+ "p.ovr, p.age, p.pos, p.nationality, p.homegrown_club_id, "
+		+ "p.ovr, p.age, p.date_of_birth, p.pos, p.nationality, p.homegrown_club_id, "
 		+ "COALESCE(c.wage, 0) AS wage FROM player_registration r "
 		+ "JOIN player p ON p.id = r.player_id "
 		+ "LEFT JOIN player_contract c ON c.player_id = p.id AND c.status = 'active' "
@@ -59,7 +59,8 @@ static func candidates(club_id: String, competition_id: String) -> Array:
 	var out: Array = []
 	for row in listed_rows(club_id, competition_id):
 		var exempt := int(row.get("u21_exempt", 0)) == 1 \
-			or MarketLists.under_21(str(row.get("player_id", "")))
+			or MarketLists.young_on(int(row.get("age", 0)),
+				str(row.get("date_of_birth", "")))
 		if exempt:
 			continue
 		if not MarketRepairFloors.shed_safe(club_id, competition_id, row):
@@ -107,7 +108,8 @@ static func relist(club_id: String, competition_id: String, date: String = "",
 	if club_id == "" or competition_id == "" or not MarketRegistration.available():
 		return 0
 	var rows := PLDatabase.rows(
-		"SELECT r.player_id, r.u21_exempt, p.age, p.pos, p.nationality, p.homegrown_club_id "
+		"SELECT r.player_id, r.u21_exempt, p.age, p.date_of_birth, p.pos, p.nationality, "
+		+ "p.homegrown_club_id "
 		+ "FROM player_registration r JOIN player p ON p.id = r.player_id "
 		+ "WHERE r.club_id = ? AND r.competition_id = ? AND r.state = 'unlisted' "
 		+ "ORDER BY p.ovr DESC, p.id;", [club_id, competition_id])
@@ -124,7 +126,8 @@ static func relist(club_id: String, competition_id: String, date: String = "",
 			"age": int(row.get("age", 0)),
 			"homegrown_club_id": str(row.get("homegrown_club_id", "")),
 			"exempt": int(row.get("u21_exempt", 0)) == 1
-				or MarketLists.under_21(str(row.get("player_id", ""))),
+				or MarketLists.young_on(int(row.get("age", 0)),
+					str(row.get("date_of_birth", ""))),
 		}
 		var counts_now := counts(club_id, competition_id)
 		if not MarketEligibility.admits(competition_id, str(counts_now.get("association_code", "")),

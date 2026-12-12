@@ -30,6 +30,22 @@ func after_all() -> void:
 	TestScratch.clear(CACHE_DIR)
 
 
+func test_the_development_bootstrap_batches_its_writes() -> void:
+	assert_not_null(season, "the write budget season was not created: %s" % LeagueSave.last_error)
+	PLDatabase.execute("DELETE FROM player_development;")
+	PLDatabase.execute("DELETE FROM player_development_history;")
+	QueryMeter.reset()
+	QueryMeter.begin("dev")
+	var seeded := DevelopmentBootstrap.ensure(season.save)
+	var spent := QueryMeter.end("dev")
+	var written := int(seeded.get("players", 0))
+	assert_true(bool(seeded.get("ok", false)),
+		"the development bootstrap refused: %s" % JSON.stringify(seeded))
+	assert_gt(written, 0, "the bootstrap seeded no development rows")
+	assert_lte(spent, int(ceil(written / 40.0)) + 5,
+		"the bootstrap spent %d queries for %d players" % [spent, written])
+
+
 func test_the_table_cache_survives_an_unrelated_write() -> void:
 	assert_not_null(season, "the write budget season was not created: %s" % LeagueSave.last_error)
 	assert_true(PLDatabase.table_exists("club"), "the save lost its club table")
