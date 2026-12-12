@@ -17,7 +17,7 @@ static func ensure(save: LeagueSave) -> Dictionary:
 	PLDatabase.execute(LeagueSaveDdlDevelopment.ROSTER_INDEX)
 	var seed := int(str(save.meta.get("seed", "0")))
 	var clubs := _seed_academy(save, seed)
-	var players := _seed_players(save, seed, _grades_map())
+	var players := _seed_players(save, seed)
 	return {"ok": true, "clubs": clubs, "players": players}
 
 
@@ -29,8 +29,7 @@ static func ensure_new(save: LeagueSave) -> Dictionary:
 	if not PLDatabase.row(
 			"SELECT p.id FROM player p LEFT JOIN player_development d ON d.player_id = p.id "
 			+ "WHERE d.player_id IS NULL LIMIT 1;").is_empty():
-		var seed := int(str(save.meta.get("seed", "0")))
-		return {"ok": true, "players": _seed_players(save, seed, _grades_map())}
+		return {"ok": true, "players": _seed_players(save, int(str(save.meta.get("seed", "0"))))}
 	return {"ok": true, "players": 0}
 
 
@@ -54,47 +53,61 @@ static func base_grade(reputation: int) -> int:
 	return 5
 
 
-static var _gloves: Dictionary = {}
+static func ceiling_map(subs: Dictionary, potential: int, base_ovr: int,
+		role: String) -> Dictionary:
+	var out := {}
+	var room := float(potential - base_ovr)
+	for key in subs:
+		var init := float(subs[key])
+		if DevelopmentFamilies.frozen(str(key), role):
+			out[str(key)] = init
+		else:
+			out[str(key)] = clampf(init + room, init, DevelopmentCurve.MAX_SUB)
+	return out
 
 
-static func _glove_keys() -> Dictionary:
-	if _gloves.is_empty():
-		for key in DevelopmentFamilies.MEMBERS[DevelopmentFamilies.GLOVES]:
-			_gloves[str(key)] = true
-	return _gloves
+static func floor_map(subs: Dictionary) -> Dictionary:
+	var out := {}
+	for key in subs:
+		var init := float(subs[key])
+		out[str(key)] = clampf(0.55 * init, 20.0, 55.0)
+	return out
 
 
-static func _development_row(save: LeagueSave, seed: int, row: Dictionary,
-		subs: Dictionary, potential: int, month_key: String, anchor: String) -> Array:
-	var player_id := str(row.get("id", ""))
-	var role := str(row.get("role", ""))
-	var age := int(row.get("age", 24))
-	var ovr := int(row.get("ovr", 1))
-	var dob := str(row.get("date_of_birth", ""))
+static func exact_map(subs: Dictionary) -> Dictionary:
+	var out := {}
+	for key in subs:
+		out[str(key)] = float(subs[key])
+	return out
+
+
+static func write_player(save: LeagueSave, player_id: String, role: String, age: int,
+		dob: String, ovr: int, subs: Dictionary, potential: int, month_key: String,
+		anchor: String) -> void:
+	if player_id == "" or subs.is_empty():
+		return
+	var seed := int(str(save.meta.get("seed", "0")))
 	var peak := DevelopmentSeed.peak_age(player_id, role, seed)
 	var curve := DevelopmentSeed.curve_seed(player_id, seed)
 	var fallback := ""
 	if dob == "":
 		fallback = DevelopmentSeed.fallback_dob(player_id, age, seed, anchor)
-	var room := float(potential - ovr)
-	var frozen := _glove_keys() if role != "GK" else {}
-	var exact := {}
-	var ceiling := {}
-	var floor_map := {}
-	for key in subs:
-		var initial := float(subs[key])
-		exact[str(key)] = initial
-		if frozen.has(str(key)):
-			ceiling[str(key)] = initial
-		else:
-			ceiling[str(key)] = clampf(initial + room, initial, DevelopmentCurve.MAX_SUB)
-		floor_map[str(key)] = clampf(0.55 * initial, 20.0, 55.0)
-	return [player_id, potential, peak, curve, fallback, ovr,
-		JSON.stringify(exact), JSON.stringify(ceiling), JSON.stringify(floor_map)]
+	var exact := exact_map(subs)
+	var ceiling := ceiling_map(subs, potential, ovr, role)
+	var floor_subs := floor_map(subs)
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO player_development (player_id, potential, peak_age, curve_seed, "
+		+ "dob_fallback, base_ovr, sub_exact, sub_ceiling, sub_floor, last_tick_month) "
+		+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, '');",
+		[player_id, potential, peak, curve, fallback, ovr,
+			JSON.stringify(exact), JSON.stringify(ceiling), JSON.stringify(floor_subs)])
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO player_development_history (player_id, month_key, age_years, ovr) "
+		+ "VALUES (?, ?, ?, ?);", [player_id, month_key, float(age), ovr])
 
 
 static func _seed_academy(save: LeagueSave, seed: int) -> int:
-	var rows: Array = []
+	var written := 0
 	for row in PLDatabase.rows(
 			"SELECT c.id, c.competition_id, f.reputation FROM club c "
 			+ "JOIN club_finance f ON f.club_id = c.id WHERE c.stub = 0 ORDER BY c.id;"):
@@ -102,31 +115,21 @@ static func _seed_academy(save: LeagueSave, seed: int) -> int:
 		if not save.actives.has(str(row.get("competition_id", ""))):
 			continue
 		var grades := grades_for(cid, int(row.get("reputation", 0)), seed)
-		rows.append([cid, grades["facilities"], grades["coaching"], grades["mentoring"]])
-	PLDatabase.insert_many("club_academy",
-		["club_id", "facilities", "coaching", "mentoring"], rows, "IGNORE")
-	return rows.size()
+		PLDatabase.execute(
+			"INSERT OR IGNORE INTO club_academy (club_id, facilities, coaching, mentoring) "
+			+ "VALUES (?, ?, ?, ?);",
+			[cid, grades["facilities"], grades["coaching"], grades["mentoring"]])
+		written += 1
+	return written
 
 
-static func _grades_map() -> Dictionary:
-	var out := {}
-	for row in PLDatabase.rows("SELECT * FROM club_academy;"):
-		out[str(row.get("club_id", ""))] = {
-			"facilities": int(row.get("facilities", 3)),
-			"coaching": int(row.get("coaching", 3)),
-			"mentoring": int(row.get("mentoring", 3)),
-		}
-	return out
-
-
-static func _seed_players(save: LeagueSave, seed: int, academy: Dictionary) -> int:
+static func _seed_players(save: LeagueSave, seed: int) -> int:
 	var anchor := save.current_date()
 	var month_key := anchor.substr(0, 7) if anchor != "" else "1970-01"
-	var development: Array = []
-	var history: Array = []
+	var written := 0
+	PLDatabase.transaction("BEGIN TRANSACTION;")
 	for row in PLDatabase.rows(
-			"SELECT p.id, p.role, p.ovr, p.age, p.subs, p.date_of_birth, p.roster, p.club_id, "
-			+ "c.competition_id FROM player p JOIN club c ON c.id = p.club_id "
+			"SELECT p.*, c.competition_id FROM player p JOIN club c ON c.id = p.club_id "
 			+ "LEFT JOIN player_development d ON d.player_id = p.id WHERE d.player_id IS NULL;"):
 		if not save.actives.has(str(row.get("competition_id", ""))):
 			continue
@@ -140,22 +143,14 @@ static func _seed_players(save: LeagueSave, seed: int, academy: Dictionary) -> i
 		var potential := int(DevelopmentSeed.potential(ovr, peak, float(age), seed,
 			str(row.get("id", ""))))
 		if str(row.get("roster", "senior")) == "academy":
-			var grades: Dictionary = academy.get(str(row.get("club_id", "")),
-				{"facilities": 3, "coaching": 3, "mentoring": 3})
+			var grades := grades(str(row.get("club_id", "")))
 			potential = DevelopmentSeed.youth_potential(ovr, int(grades["facilities"]),
 				int(grades["coaching"]), seed, str(row.get("id", "")))
-		development.append(_development_row(save, seed, row, subs, potential, month_key, anchor))
-		history.append([str(row.get("id", "")), month_key, float(age), ovr])
-	PLDatabase.transaction("BEGIN TRANSACTION;")
-	var stored := PLDatabase.insert_many("player_development",
-		["player_id", "potential", "peak_age", "curve_seed", "dob_fallback", "base_ovr",
-			"sub_exact", "sub_ceiling", "sub_floor"], development, "REPLACE")
-	stored = stored and PLDatabase.insert_many("player_development_history",
-		["player_id", "month_key", "age_years", "ovr"], history, "REPLACE")
+		write_player(save, str(row.get("id", "")), role, age, str(row.get("date_of_birth", "")),
+			ovr, subs, potential, month_key, anchor)
+		written += 1
 	PLDatabase.transaction("COMMIT;")
-	if not stored:
-		return 0
-	return development.size()
+	return written
 
 
 static func grades(club_id: String) -> Dictionary:

@@ -182,51 +182,27 @@ static func submit(club_id: String, competition_id: String = "",
 		return {"ok": false, "code": MarketDealRules.WINDOW_CLOSED}
 	var frozen := 0
 	var index := LeagueSave.current.season_index() if LeagueSave.current != null else 0
-	var young: Array = []
-	var mature: Array = []
 	for row in PLDatabase.rows(
-			"SELECT r.player_id, r.u21_exempt, r.season_index, p.age, p.date_of_birth "
-			+ "FROM player_registration r JOIN player p ON p.id = r.player_id "
-			+ "WHERE r.club_id = ? AND r.state <> 'closed' AND r.state <> 'unlisted'"
+			"SELECT r.player_id, p.age, p.date_of_birth FROM player_registration r "
+			+ "JOIN player p ON p.id = r.player_id WHERE r.club_id = ? "
+			+ "AND r.state <> 'closed' AND r.state <> 'unlisted'"
 			+ ("" if competition_id == "" else " AND r.competition_id = ?") + ";",
 			[club_id] if competition_id == "" else [club_id, competition_id]):
 		var flag := 1 if young_on(int(row.get("age", 0)),
 			str(row.get("date_of_birth", "")), date) else 0
+		PLDatabase.execute(
+			"UPDATE player_registration SET u21_exempt = ?, season_index = ? "
+			+ "WHERE player_id = ? AND club_id = ?"
+			+ ("" if competition_id == "" else " AND competition_id = ?") + ";",
+			[flag, index, str(row["player_id"]), club_id] if competition_id == "" \
+				else [flag, index, str(row["player_id"]), club_id, competition_id])
 		if flag == 1:
 			frozen += 1
-		if int(row.get("u21_exempt", 0)) == flag \
-				and int(str(row.get("season_index", "0"))) == index:
-			continue
-		if flag == 1:
-			young.append(str(row["player_id"]))
-		else:
-			mature.append(str(row["player_id"]))
-	_flag(club_id, competition_id, young, 1, index)
-	_flag(club_id, competition_id, mature, 0, index)
 	var repaired := MarketRepair.repair(club_id, competition_id, date)
-	var used := int(repaired["used"]) if repaired.has("used") \
-		else slots_used(club_id, competition_id)
 	return {"ok": true, "code": "ok", "state": list_state(club_id, competition_id),
-		"frozen": frozen, "used": used, "slots": SLOTS,
+		"frozen": frozen, "used": slots_used(club_id, competition_id), "slots": SLOTS,
 		"shed": int(repaired.get("shed", 0)), "relisted": int(repaired.get("relisted", 0)),
 		"blocking": str(repaired.get("blocking", ""))}
-
-
-static func _flag(club_id: String, competition_id: String, ids: Array, flag: int,
-		season_index: int) -> void:
-	if ids.is_empty():
-		return
-	var slots := PackedStringArray()
-	for i in range(ids.size()):
-		slots.append("?")
-	var sql := "UPDATE player_registration SET u21_exempt = ?, season_index = ? " \
-		+ "WHERE club_id = ?"
-	var bindings: Array = [flag, season_index, club_id]
-	if competition_id != "":
-		sql += " AND competition_id = ?"
-		bindings.append(competition_id)
-	PLDatabase.execute(sql + " AND player_id IN (" + ",".join(slots) + ");",
-		bindings + ids)
 
 
 static func repair(club_id: String, player_id: String,

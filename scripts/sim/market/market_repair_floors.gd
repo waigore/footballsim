@@ -87,7 +87,7 @@ static func floors_hold(club_id: String, competition_id: String, before: Diction
 static func after_counts(before: Dictionary, row: Dictionary) -> Dictionary:
 	var after := before.duplicate()
 	var exempt := int(row.get("u21_exempt", 0)) == 1 \
-		or MarketLists.young_on(int(row.get("age", 0)), str(row.get("date_of_birth", "")))
+		or MarketLists.under_21(str(row.get("player_id", "")))
 	if not exempt:
 		after["slots"] = maxi(int(after.get("slots", 0)) - 1, 0)
 	if str(row.get("pos", "")) == "GK":
