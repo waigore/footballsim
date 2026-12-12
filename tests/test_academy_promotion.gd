@@ -160,10 +160,10 @@ func test_a_promotion_flips_membership_atomically() -> void:
 	assert_eq(str(player.get("roster", "")), "senior", "the roster did not flip")
 	assert_eq(str(player.get("squad", "")), "bench", "the promoted player is not on the bench")
 	assert_between(int(player.get("number", 0)), 1, 99, "the promotion claimed no shirt")
-	var contract := MarketDealRecords.active_contract(player_id)
+	var contract := MarketContracts.active_of_player(player_id)
 	assert_false(contract.is_empty(), "the promotion wrote no contract")
 	assert_eq(int(contract.get("wage", 0)) > 0, true, "the contract carries no wage")
-	assert_false(MarketDealRecords.registration(player_id,
+	assert_false(MarketRegistration.row(player_id,
 		PLRepository.competition_of(club)).is_empty(),
 		"the promotion wrote no registration")
 	assert_eq(int(PLDatabase.row(
@@ -288,7 +288,7 @@ func test_the_rollover_graduates_an_unpromoted_twenty_one_year_old() -> void:
 	assert_eq(str(player.get("club_id", "")), "", "the graduate stayed at his club")
 	assert_eq(str(player.get("roster", "")), "senior", "the graduate kept the academy roster")
 	assert_eq(int(player.get("number", -1)), 0, "the graduate kept a senior shirt")
-	assert_true(MarketDealRecords.active_contract(player_id).is_empty(),
+	assert_true(MarketContracts.active_of_player(player_id).is_empty(),
 		"the graduate kept a contract")
 
 

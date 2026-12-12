@@ -220,7 +220,7 @@ func test_a_blocked_deal_names_ffp_and_the_sheet_shows_headroom() -> void:
 	assert_true(MarketFFPMeasure.sanctioned(to, 1), "the buyer is not over the line")
 	var player := str(PLDatabase.row(
 		"SELECT id FROM player WHERE club_id = ? ORDER BY ovr DESC LIMIT 1;", [from]).get("id", ""))
-	var contract := MarketDealRecords.active_contract(player)
+	var contract := MarketContracts.active_of_player(player)
 	var terms := {"fee": 1_000_000, "wage": int(contract.get("wage", 5000)), "years": 2,
 		"agent_fee": 0, "signing_bonus": 0, "sell_on": 0.0}
 	var deal := str(MarketDeals.propose(season.save, from, to, player, terms, DATE).get("deal", ""))

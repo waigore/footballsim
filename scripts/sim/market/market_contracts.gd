@@ -91,12 +91,16 @@ static func rehome(player_id: String, club_id: String) -> int:
 	return BanScope.rehome_player(player_id, club_id)
 
 
-static func of_player(player_id: String) -> Dictionary:
+static func active_of_player(player_id: String) -> Dictionary:
 	if player_id == "" or not available():
 		return {}
-	var row := PLDatabase.row(
+	return PLDatabase.row(
 		"SELECT * FROM player_contract WHERE player_id = ? AND status = 'active' "
 		+ "ORDER BY start_date DESC LIMIT 1;", [player_id])
+
+
+static func of_player(player_id: String) -> Dictionary:
+	var row := active_of_player(player_id)
 	if not row.is_empty():
 		return row
 	return PLDatabase.row(
