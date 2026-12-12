@@ -561,7 +561,7 @@ func test_the_player_page_reads_the_transfer_block() -> void:
 	assert_eq(str(items.get("STATE", "")), MarketDealCopy.state(MarketDealRecords.SIGNED),
 		"the page does not read the state the deal reached")
 	assert_eq(str(items.get("TO", "")).to_upper(),
-		str(WikiModel.repo().club(to).get("name", "")).to_upper(), "the page names the wrong buyer")
+		str(PLRepositoryDoors.shared().club(to).get("name", "")).to_upper(), "the page names the wrong buyer")
 	var refused_player := _player_at(_club_in("PL", 3))
 	var refused := MarketDeals.agree(_propose(season, _club_in("PL", 3), _club_in("PL", 4),
 		refused_player, _terms(refused_player)), CLOSED)

@@ -137,18 +137,6 @@
   "test_tactics.gd",
 ]
 
-"scripts/ui/wiki_model.gd" = [
-  "test_wiki_model.gd",
-  "test_wiki_screen.gd",
-  "test_wiki_render.gd",
-  "test_ui_wiki_body.gd",
-  "test_ui_wiki_player_interest.gd",
-  "test_wiki_season.gd",
-  "test_market_deals.gd",
-  "test_market_finance.gd",
-  "test_ui_state.gd",
-]
-
 "scripts/ui/ui_theme.gd" = [
   "test_ui_theme.gd",
   "test_ui_state.gd",

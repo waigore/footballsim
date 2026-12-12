@@ -650,7 +650,7 @@ func test_back_on_the_encyclopedia_closes_it_and_keeps_the_session() -> void:
 	reset()
 	game.menus.open_menu()
 	game.open_select(true)
-	game.wiki_host.open_page(WikiModel.LEAGUE, "")
+	game.wiki_host.open_page("league", "")
 	assert_true(game.wiki_host.is_open(), "the encyclopedia did not open")
 	back()
 	assert_false(game.wiki_host.is_open(), "back left the encyclopedia up")

@@ -179,10 +179,10 @@ func test_the_club_squad_reflects_the_move() -> void:
 	_move(season, from, to, player)
 	PLDatabase.invalidate_caches()
 	var squad_to: Array = []
-	for p in WikiModel.repo().squad(to):
+	for p in PLRepositoryPlayers.shared().squad(to):
 		squad_to.append(str(p["id"]))
 	var squad_from: Array = []
-	for p in WikiModel.repo().squad(from):
+	for p in PLRepositoryPlayers.shared().squad(from):
 		squad_from.append(str(p["id"]))
 	assert_true(squad_to.has(player), "the new club's squad does not hold the mover")
 	assert_false(squad_from.has(player), "the former club's squad still holds the mover")

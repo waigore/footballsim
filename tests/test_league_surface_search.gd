@@ -272,18 +272,18 @@ func test_search_hold_and_pick_edges_and_a_second_entity() -> void:
 	assert_eq(SearchHold.club_at(s, point), club_id, "SearchHold missed the club under the pointer")
 	var player_point := Vector2(-50, -50)
 	assert_eq(SearchHold.club_at(s, player_point), "", "a miss held a club")
-	assert_eq(LeagueSearchPick.page_of({"type": EntitySearch.PLAYER}), WikiModel.PLAYER,
+	assert_eq(LeagueSearchPick.page_of({"type": EntitySearch.PLAYER}), "player",
 		"a player hit lost its page")
 	assert_eq(LeagueSearchPick.page_of({"type": "nope"}), "", "a bad hit got a page")
 	assert_false(LeagueSearchPick.open(s, {"type": EntitySearch.CLUB, "id": ""}),
 		"an empty id opened a page")
 	assert_true(SearchKeys.accept(s.search), "accept did not open the encyclopedia")
 	assert_true(search_wiki().is_open(), "accept did not open the encyclopedia")
-	s.entity_requested.emit(WikiModel.TEAM, "ENG-LIV1")
+	s.entity_requested.emit("team", "ENG-LIV1")
 	assert_eq(str(search_wiki().screen.current().get("id", "")), "ENG-LIV1",
 		"a second entity did not push over the open encyclopedia")
 	var depth: int = search_wiki().screen.stack.size()
-	s.entity_requested.emit(WikiModel.TEAM, "ENG-LIV1")
+	s.entity_requested.emit("team", "ENG-LIV1")
 	assert_eq(search_wiki().screen.stack.size(), depth, "choosing the open page pushed a duplicate")
 
 func test_search_keys_and_press_cover_the_peeled_edges() -> void:
@@ -408,7 +408,7 @@ func test_enter_opens_the_highlighted_club_and_back_returns_to_the_search_hub() 
 	search_key(KEY_ENTER)
 	assert_true(search_wiki().is_open(), "Enter did not open the encyclopedia")
 	var top: Dictionary = search_wiki().screen.current()
-	assert_eq(str(top["page"]), WikiModel.TEAM, "Enter opened another page")
+	assert_eq(str(top["page"]), "team", "Enter opened another page")
 	assert_eq(str(top["id"]), want, "Enter opened another club")
 	assert_eq(str(s.mode), LeagueScreen.MODE_HUB, "the search pushed a season page")
 	assert_eq(s.nav.depth(), 0, "the search leaked into the season's history")

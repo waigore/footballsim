@@ -707,7 +707,7 @@ func test_the_keeper_page_shows_the_five_glove_bars() -> void:
 
 
 func test_the_page_bars_and_the_squad_columns_share_one_reading() -> void:
-	var p := WikiModel.repo().player(TestSquad.id_of("ENG-MUN1", "B. Fernandes"))
+	var p := PLRepositoryPlayers.shared().player(TestSquad.id_of("ENG-MUN1", "B. Fernandes"))
 	var values := AttrView.face_values(p)
 	var bars := AttrView.face_bars(p)
 	assert_eq(bars.size(), values.size(), "the bars and the squad row read different specs")
@@ -754,7 +754,7 @@ func _bars_of(page: Dictionary) -> int:
 
 
 func _keeper_id(club_id: String) -> String:
-	for p in WikiModel.repo().squad(club_id):
+	for p in PLRepositoryPlayers.shared().squad(club_id):
 		if str(p.get("role", "")) == "GK":
 			return str(p.get("id", ""))
 	return ""

@@ -523,7 +523,7 @@ func test_the_player_page_reads_the_loan() -> void:
 	assert_false(blocks.is_empty(), "the player page has no loan block")
 	var items := _items(blocks)
 	assert_eq(str(items.get("PARENT", "")).to_upper(),
-		str(WikiModel.repo().club(parent).get("name", "")).to_upper(), "the page names the wrong parent")
+		str(PLRepositoryDoors.shared().club(parent).get("name", "")).to_upper(), "the page names the wrong parent")
 	assert_eq(str(items.get("BUY", "")).begins_with("OPTION"), true, "the buy term is wrong")
 
 
