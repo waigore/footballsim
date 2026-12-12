@@ -182,8 +182,8 @@ func test_an_academy_player_is_refused_a_market_deal() -> void:
 	var player_id := str((candidates[0] as Dictionary)["id"])
 	var terms := {"fee": 100_000, "wage": 1_000, "years": 3, "agent_fee": 0,
 		"signing_bonus": 0, "sell_on": 0.0}
-	var deal := MarketDeals.propose(season.save, from, to, player_id, terms, DATE)
-	var agreed := MarketDeals.agree(str(deal.get("deal", "")), DATE)
+	var deal := MarketDealOpen.propose(season.save, from, to, player_id, terms, DATE)
+	var agreed := MarketDealOpen.agree(str(deal.get("deal", "")), DATE)
 	assert_eq(str(agreed.get("reason", "")), MarketDealRules.ACADEMY,
 		"an academy player was not refused: %s" % str(agreed.get("reason", "")))
 	assert_eq(str(PLDatabase.row("SELECT club_id FROM player WHERE id = ?;",

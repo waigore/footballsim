@@ -138,7 +138,7 @@ func test_the_deal_inspector_previews_the_permit() -> void:
 		[player])
 	var terms := {"fee": 5_000_000, "wage": 5000, "years": 3, "agent_fee": 0,
 		"signing_bonus": 0, "sell_on": 0.0}
-	var deal := str(MarketDeals.propose(season.save, from, to, player, terms, DATE).get("deal", ""))
+	var deal := str(MarketDealOpen.propose(season.save, from, to, player, terms, DATE).get("deal", ""))
 	assert_true(deal != "", "the deal was not proposed")
 	var fake := _fake(season, deal)
 	var view := LeagueMarketView.deal(fake)

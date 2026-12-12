@@ -223,8 +223,8 @@ func test_a_blocked_deal_names_ffp_and_the_sheet_shows_headroom() -> void:
 	var contract := MarketDealRecords.active_contract(player)
 	var terms := {"fee": 1_000_000, "wage": int(contract.get("wage", 5000)), "years": 2,
 		"agent_fee": 0, "signing_bonus": 0, "sell_on": 0.0}
-	var deal := str(MarketDeals.propose(season.save, from, to, player, terms, DATE).get("deal", ""))
-	var agreed := MarketDeals.agree(deal, DATE)
+	var deal := str(MarketDealOpen.propose(season.save, from, to, player, terms, DATE).get("deal", ""))
+	var agreed := MarketDealOpen.agree(deal, DATE)
 	assert_false(bool(agreed.get("ok", false)), "an embargoed club agreed a deal")
 	assert_eq(str(agreed.get("reason", "")), MarketDealRules.FFP, "the deal does not name FFP")
 	var sheet := _kv_value(WikiModel.page(WikiModel.TEAM, to), "FFP HEADROOM")

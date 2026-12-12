@@ -342,8 +342,8 @@ func test_a_parent_sale_while_loaned_is_refused() -> void:
 	var third := _club_in("PL", 2)
 	var terms := {"fee": 1_000_000, "wage": maxi(wage, 5000), "years": 3, "agent_fee": 0,
 		"signing_bonus": 0, "sell_on": 0.0}
-	var opened := MarketDeals.propose(season.save, parent, third, player, terms, DATE)
-	var agreed := MarketDeals.agree(str(opened.get("deal", "")), DATE, {})
+	var opened := MarketDealOpen.propose(season.save, parent, third, player, terms, DATE)
+	var agreed := MarketDealOpen.agree(str(opened.get("deal", "")), DATE, {})
 	assert_eq(str(agreed.get("reason", "")), MarketDealRules.NOT_AT_CLUB,
 		"the parent sold a player who is out on loan")
 
