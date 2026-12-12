@@ -32,4 +32,4 @@ assert C_GEOM_12 {
       (s.topHalf + s.bottomHalf = s.members and no (s.topHalf & s.bottomHalf))
 }
 
-check C_GEOM_12 for 12 Club, 2 SplitLeague
+check C_GEOM_12 for 12 Club, 2 League, 2 SplitLeague
