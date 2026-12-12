@@ -32,6 +32,7 @@ support_paths:
 - scripts/ui/sheet_row.gd
 - scripts/ui/sheet_lane.gd
 - scripts/ui/start_save_rows.gd
+- scripts/ui/league_modes.gd
 - scripts/ui/league_busy.gd
 - scripts/ui/league_text_field.gd
 - scripts/ui/league_door_registry.gd
