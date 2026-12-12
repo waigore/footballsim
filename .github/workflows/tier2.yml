@@ -698,10 +698,50 @@ jobs:
               )
           PY
 
+  # Tier-2 only (#1621/#1626): a pinned multi-league + cup + continental
+  # season create must stay inside the recorded query density per club and per
+  # competition, so a new league in the seed never trips the gate unless it
+  # raises the per-unit cost.
+  query-ratchet:
+    name: query-ratchet
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Godot
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+          include-templates: false
+
+      - name: Import project
+        run: godot --headless --path . --import --quit
+
+      - name: Measure the pinned season-create query density
+        run: |
+          set -euo pipefail
+          mkdir -p .gd-tools
+          godot --headless --path . --script res://tools/ci/query_ratchet.gd \
+            -- --out=.gd-tools/query_ratchet_measured.json \
+            --trace=.gd-tools/query_ratchet_trace
+
+      - name: Upload the ratchet report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: query-ratchet
+          path: |
+            .gd-tools/query_ratchet_measured.json
+            .gd-tools/query_ratchet_trace.*.json
+          if-no-files-found: ignore
+
   # Sticky issue for fix-tests / UX agents (at most one open ci-tier2).
   sticky:
     name: sticky ci-tier2 issue
-    needs: [tests-full, coverage-gate, census, movement-final, ux-vlm-catalogue, fuzz, match-clock-fuzz, added-time-fuzz, alloy, sql-loops, query-ceilings]
+    needs: [tests-full, coverage-gate, census, movement-final, ux-vlm-catalogue, fuzz, match-clock-fuzz, added-time-fuzz, alloy, sql-loops, query-ceilings, query-ratchet]
     if: failure() && !cancelled()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -784,7 +824,7 @@ jobs:
           Scheduled tier-2 gate failed on \`main\`.
 
           **Run:** ${RUN_URL}
-          **Jobs:** tests-full shards 1-4 (full suite), coverage-gate (merged 90%), census, movement-final, ux-vlm-catalogue, fuzz (Tier B), match-clock-fuzz, added-time-fuzz, alloy (Tier C), sql-loops, query-ceilings
+          **Jobs:** tests-full shards 1-4 (full suite), coverage-gate (merged 90%), census, movement-final, ux-vlm-catalogue, fuzz (Tier B), match-clock-fuzz, added-time-fuzz, alloy (Tier C), sql-loops, query-ceilings, query-ratchet
           ${ux_block}
           ${fuzz_block}
           ${alloy_block}

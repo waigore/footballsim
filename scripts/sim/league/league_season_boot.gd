@@ -89,6 +89,7 @@ static func _open_save(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 		return _fail(ctx, LeagueSave.last_error if LeagueSave.last_error != "" \
 			else "The season could not be created.")
 	ctx["slug"] = save.slug
+	PLDatabase.defer_schedule = true
 	var season := LeagueSeason.new()
 	season.save = save
 	season.record = LeagueRecord.new(save)
@@ -191,7 +192,11 @@ static func _squads(ctx: Dictionary) -> Dictionary:
 static func _finish(ctx: Dictionary) -> Dictionary:
 	var season: LeagueSeason = ctx["season"]
 	var save := season.save
+	PLDatabase.defer_schedule = false
 	var fixed := FixtureScheduler.apply(save)
+	LeagueInterest.resync()
+	FixturesConstraints.scan("fixtures")
+	InterestConstraints.scan("interest")
 	if not (fixed.get("conflicts", []) as Array).is_empty():
 		ctx["schedule_conflict"] = fixed.get("conflicts", [])
 	if bool(ctx["uefa"]):
@@ -206,6 +211,7 @@ static func _finish(ctx: Dictionary) -> Dictionary:
 
 
 static func abort_create(ctx: Dictionary) -> void:
+	PLDatabase.defer_schedule = false
 	LeagueSave.close()
 	if str(ctx.get("slug", "")) != "":
 		LeagueSaveCatalog.remove(str(ctx["slug"]))

@@ -10,9 +10,11 @@ const ID_KEY := "C-FIX-01"
 const ID_DATE := "C-FIX-02"
 
 static var assert_on_breach := false
+static var scan_calls := 0
 
 
 static func scan(scope: String, _ctx: Dictionary = {}) -> Dictionary:
+	scan_calls += 1
 	if not SCOPES.has(scope):
 		return {"ok": false, "reason": "unknown_scope", "scope": scope}
 	if PLDatabase.get_db() == null:

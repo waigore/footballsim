@@ -19,6 +19,8 @@ static var db_epoch := 0
 static var query_count := 0
 static var trace_enabled := false
 static var trace_log := []
+static var defer_schedule := false
+static var defer_schedule := false
 
 const BATCH_LIMIT := 500
 
@@ -59,6 +61,7 @@ static func seed_version() -> int:
 
 static func invalidate_caches() -> void:
 	db_epoch += 1
+	defer_schedule = false
 	forget_tables()
 
 
@@ -117,6 +120,7 @@ static func close() -> void:
 	_db = null
 	_open_path = ""
 	db_epoch += 1
+	defer_schedule = false
 	forget_tables()
 
 
