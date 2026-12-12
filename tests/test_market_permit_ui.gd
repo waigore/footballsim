@@ -185,7 +185,7 @@ class FakeDeal extends RefCounted:
 	var season: LeagueSeason = null
 	var deal_id := ""
 	var touch := false
-	var mode := LeagueScreen.MODE_DEAL
+	var mode := LeagueModes.MODE_DEAL
 	var state := FakeDealState.new()
 
 	func _init(owner: LeagueSeason, id: String) -> void:
