@@ -43,7 +43,7 @@ func _close() -> void:
 
 func test_a_boot_create_settles_the_calendar_once() -> void:
 	var season := LeagueSeasonBoot.create("Boot Budget", "generated", "fixture_days", SEED,
-		["PL", "LL"], false)
+		["PL", "LL"], true, [], true, true)
 	assert_not_null(season, "the boot create returned no season: %s" % LeagueSave.last_error)
 	held.append(season)
 	assert_eq(FixtureScheduler.apply_calls, 1, "the boot applied the calendar more than once")
