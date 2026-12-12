@@ -11,7 +11,7 @@ Godot 4 football world sim for **desktop** (Windows, macOS, Linux) and **mobile*
 | [`docs/requirements.md`](docs/requirements.md) | Product pillars P1–P5 (`REQ-*`) |
 | [`docs/rubric.md`](docs/rubric.md) | Evaluation gate (`RUB-*`) |
 | [`docs/pull-requests.md`](docs/pull-requests.md) | PR base rules (`gh`, required checks) |
-| [`docs/android-debug.md`](docs/android-debug.md) | Debug APK via PR into `android-debug` |
+| [`docs/android-debug.md`](docs/android-debug.md) · [`ios-debug.md`](docs/ios-debug.md) | Debug APK/IPA (`android-debug` / `ios-debug`) |
 | [`docs/skills.md`](docs/skills.md) | Project skills + agent facades |
 | [`docs/README.md`](docs/README.md) | Docs index |
 
@@ -37,7 +37,7 @@ Root and `docs/` Markdown **≤ 500 words** (fenced code excluded). CI `docs-lin
 | `assets/` | Art, audio, fonts |
 | `autoload/` | Allowlisted cross-cutting only (`arch-lint`) |
 | `tests/` · `playtests/` | Suite / drives |
-| `tools/` | Dev tooling by family (lint, constraints, formal, shots, market_sim, seed, sim, profile, e2e, ux_vlm, ui, ci) |
+| `tools/` | Dev tooling by family (lint, constraints, formal, shots, seed, sim, profile, e2e, ux_vlm, ci) |
 | `addons/gd-tools-*` | Vendored gd-tools addons |
 
 ## Conventions

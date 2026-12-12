@@ -1,0 +1,180 @@
+name: iOS debug
+
+# Debug IPA for a pull request into the long-lived ios-debug branch.
+# Exports that pull request's head commit with Godot 4.7.2 on macOS and publishes a
+# GitHub Release tagged ios-debug/<YYYY-MM-DD>/<sha>. A push to the branch does not build.
+# Requires Apple signing secrets (see docs/ios-debug.md); fails loudly when they are missing.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches:
+      - ios-debug
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ios-debug-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  ipa:
+    name: iOS debug IPA
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: macos-latest
+    timeout-minutes: 60
+    env:
+      GODOT_VERSION: "4.7.2"
+    steps:
+      - name: Checkout pull request head
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - name: Require Godot project + export assets
+        run: |
+          set -euo pipefail
+          missing=0
+          for p in project.godot export_presets.cfg .github/scripts/export_ios_debug.sh; do
+            if [ ! -e "$p" ]; then
+              echo "Missing $p" >&2
+              missing=1
+            fi
+          done
+          if ! grep -q '^name="iOS Debug"$' export_presets.cfg; then
+            echo 'Missing iOS Debug preset in export_presets.cfg' >&2
+            missing=1
+          fi
+          if [ "$missing" -ne 0 ]; then
+            echo "iOS debug export is scaffolded but assets are not ready yet." >&2
+            echo "Add project.godot, iOS Debug preset, and export_ios_debug.sh before syncing to ios-debug." >&2
+            exit 1
+          fi
+
+      - name: Require Apple signing secrets
+        env:
+          IOS_DEBUG_TEAM_ID: ${{ secrets.IOS_DEBUG_TEAM_ID }}
+          IOS_DEBUG_CERTIFICATE_P12: ${{ secrets.IOS_DEBUG_CERTIFICATE_P12 }}
+          IOS_DEBUG_CERTIFICATE_PASSWORD: ${{ secrets.IOS_DEBUG_CERTIFICATE_PASSWORD }}
+          IOS_DEBUG_PROVISIONING_PROFILE: ${{ secrets.IOS_DEBUG_PROVISIONING_PROFILE }}
+        run: |
+          set -euo pipefail
+          missing=0
+          for name in IOS_DEBUG_TEAM_ID IOS_DEBUG_CERTIFICATE_P12 IOS_DEBUG_CERTIFICATE_PASSWORD IOS_DEBUG_PROVISIONING_PROFILE; do
+            val="${!name:-}"
+            if [ -z "$val" ]; then
+              echo "Missing GitHub secret: $name" >&2
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then
+            echo "::error::iOS debug signing secrets are not configured. Set IOS_DEBUG_TEAM_ID, IOS_DEBUG_CERTIFICATE_P12, IOS_DEBUG_CERTIFICATE_PASSWORD, and IOS_DEBUG_PROVISIONING_PROFILE (see docs/ios-debug.md). Scaffold is ready; no IPA until secrets exist."
+            exit 1
+          fi
+          if [ "${#IOS_DEBUG_TEAM_ID}" -ne 10 ]; then
+            echo "::error::IOS_DEBUG_TEAM_ID must be the 10-character App Store Team ID." >&2
+            exit 1
+          fi
+
+      - name: Install Godot
+        run: |
+          set -euo pipefail
+          zip="Godot_v${GODOT_VERSION}-stable_macos.universal.zip"
+          url="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/${zip}"
+          curl -fsSL -o "$zip" "$url"
+          unzip -q "$zip"
+          # Godot.app layout
+          godot_bin="$(pwd)/Godot.app/Contents/MacOS/Godot"
+          test -x "$godot_bin"
+          sudo ln -sf "$godot_bin" /usr/local/bin/godot
+          godot --version
+
+      - name: Install Godot export templates
+        run: |
+          set -euo pipefail
+          dest="${HOME}/Library/Application Support/Godot/export_templates/${GODOT_VERSION}.stable"
+          mkdir -p "$dest"
+          tmp="$(mktemp -d)"
+          archive="Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          url="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/${archive}"
+          curl -fsSL -o "$tmp/templates.tpz" "$url"
+          unzip -q "$tmp/templates.tpz" -d "$tmp"
+          cp -a "$tmp/templates/." "$dest/"
+          test -f "$dest/ios.zip" || test -f "$dest/iphone.zip" || {
+            echo "iOS export template missing under $dest" >&2
+            ls -la "$dest" >&2
+            exit 1
+          }
+          test "$(cat "$dest/version.txt")" = "${GODOT_VERSION}.stable"
+
+      - name: Import signing certificate and provisioning profile
+        env:
+          IOS_DEBUG_CERTIFICATE_P12: ${{ secrets.IOS_DEBUG_CERTIFICATE_P12 }}
+          IOS_DEBUG_CERTIFICATE_PASSWORD: ${{ secrets.IOS_DEBUG_CERTIFICATE_PASSWORD }}
+          IOS_DEBUG_PROVISIONING_PROFILE: ${{ secrets.IOS_DEBUG_PROVISIONING_PROFILE }}
+        run: |
+          set -euo pipefail
+          KEYCHAIN_PATH="${RUNNER_TEMP}/ios-debug.keychain-db"
+          KEYCHAIN_PASSWORD="$(openssl rand -base64 32)"
+          CERT_PATH="${RUNNER_TEMP}/ios-debug.p12"
+          PROFILE_PATH="${RUNNER_TEMP}/ios-debug.mobileprovision"
+
+          echo "$IOS_DEBUG_CERTIFICATE_P12" | base64 --decode >"$CERT_PATH"
+          echo "$IOS_DEBUG_PROVISIONING_PROFILE" | base64 --decode >"$PROFILE_PATH"
+          test -s "$CERT_PATH"
+          test -s "$PROFILE_PATH"
+
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security import "$CERT_PATH" -P "$IOS_DEBUG_CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+          security list-keychain -d user -s "$KEYCHAIN_PATH" $(security list-keychain -d user | sed -e s/\"//g)
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+
+          uuid="$(security cms -D -i "$PROFILE_PATH" | plutil -extract UUID raw -)"
+          test -n "$uuid"
+          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+          cp "$PROFILE_PATH" "$HOME/Library/MobileDevice/Provisioning Profiles/${uuid}.mobileprovision"
+          echo "GODOT_IOS_PROVISIONING_PROFILE_UUID_DEBUG=$uuid" >> "$GITHUB_ENV"
+          echo "Imported provisioning profile UUID=$uuid"
+
+      - name: Export debug IPA
+        env:
+          IOS_EXPORT_CI: "1"
+          IOS_DEBUG_TEAM_ID: ${{ secrets.IOS_DEBUG_TEAM_ID }}
+          IOS_VERSION: 1.${{ github.run_number }}
+          IOS_CODE_SIGN_IDENTITY_DEBUG: Apple Development
+        run: |
+          set -euo pipefail
+          short="${{ github.event.pull_request.head.sha }}"
+          short="${short:0:12}"
+          out="${RUNNER_TEMP}/footballsim-${short}-debug.ipa"
+          .github/scripts/export_ios_debug.sh "$out"
+          echo "IPA_PATH=$out" >> "$GITHUB_ENV"
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: |
+          set -euo pipefail
+          day="$(date -u +%Y-%m-%d)"
+          tag="ios-debug/${day}/${SHA}"
+          short="${SHA:0:12}"
+          notes="${RUNNER_TEMP}/ios-debug-notes.md"
+          printf '%s\n' \
+            "Debug IPA for \`${SHA}\`." \
+            "" \
+            "Source PR: ${PR_URL}" \
+            > "$notes"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "$IPA_PATH" --clobber
+          else
+            gh release create "$tag" "$IPA_PATH" \
+              --prerelease \
+              --title "ios-debug ${day} ${short}" \
+              --notes-file "$notes"
+          fi
+          echo "Release: $(gh release view "$tag" --json url --jq .url)"
