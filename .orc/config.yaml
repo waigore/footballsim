@@ -211,6 +211,16 @@ agents:
       Parallel id: {parallel_id}. Assigned issue: {issue}.
       Follow docs/android-debug.md; ship a downloadable debug APK release URL; then exit.
 
+  export-ios-debug:
+    skill: export-ios-debug
+    provider: grok
+    enabled: true
+    prompt: |
+      Run the export-ios-debug skill unattended.
+      Parallel id: {parallel_id}. Assigned issue: {issue}.
+      Follow docs/ios-debug.md; ship a downloadable debug IPA release URL; then exit.
+      If signing secrets are missing, report that blocker and exit; do not export locally.
+
   # Daily Grok: live desktop UX playtest → wiki Evidence → GitHub issues.
   ux-playtest-agent:
     skill: ux-playtest-agent
