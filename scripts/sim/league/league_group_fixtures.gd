@@ -36,9 +36,7 @@ static func install(competition_id: String, groups: Array, fixtures: Array) -> v
 		group_rows, "REPLACE")
 	PLDatabase.transaction("COMMIT;")
 	LeagueInterest.note_install()
-	LeagueInterest.resync()
-	FixtureScheduler.apply(save)
-	FixturesConstraints.scan("fixtures")
+	FixtureScheduler.settle(save)
 
 
 static func groups(competition_id: String) -> Array:
