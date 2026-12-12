@@ -15,13 +15,15 @@ here, at `tools/formal/season_geometry/`, and runs on CI tier 2 only.
 | C-GEOM-04 | `ge04`, `C_GEOM_04` |
 | C-GEOM-05 | `ge05`, `C_GEOM_05` |
 | C-GEOM-09 | `ge09`, `C_GEOM_09` (a `SpainLink extends Link` carries the Spanish cascade's equal-size pair) |
+| C-GEOM-12 | `ge12`, `C_GEOM_12` (a `SplitLeague extends League` carries the locked halves and their partition) |
 
 Signatures: `League` (active bit, declared and actual member sets), `Cup`
 (entrants and a club-to-round relation), `Continental`, `Club` (league and
 European memberships), `Round`, `Link` (a pyramid pair with its promotes and
-relegates sets) and `SpainLink` (a `Link` for the Spanish cascade; it inherits
+relegates sets), `SpainLink` (a `Link` for the Spanish cascade; it inherits
 `Link`, so the C-GEOM-04 fact already covers it and `ge09` restates the
-equal-size pair for C-GEOM-09). Raise a bound only when a predicate needs it,
+equal-size pair for C-GEOM-09) and `SplitLeague` (a `League` with its locked top
+and bottom halves for C-GEOM-12). Raise a bound only when a predicate needs it,
 and record the reason here.
 
 ## Broken variants
@@ -36,6 +38,7 @@ counterexample fails the job.
 | `broken/two_league_membership.als` | C-GEOM-03 |
 | `broken/unbalanced_pyramid.als` | C-GEOM-04 |
 | `broken/cup_double_entry.als` | C-GEOM-05 |
+| `broken/split_cross_half.als` | C-GEOM-12 |
 
 ## Tier B
 
