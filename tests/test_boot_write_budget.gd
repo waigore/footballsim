@@ -1,0 +1,46 @@
+extends GdToolsTest
+
+
+const SAVE_DIR := "user://test_boot_write_budget_saves"
+const CACHE_DIR := "user://cache_test_boot_write_budget"
+const SEED := 1623
+
+var season: LeagueSeason = null
+
+
+func before_all() -> void:
+	LeagueSave.dir = SAVE_DIR
+	PLDatabase.cache_dir = CACHE_DIR
+	PLDatabase.reset()
+	PLRepository.shared().invalidate()
+	season = LeagueSeasonBoot.create("Write Budget", "generated", "fixture_days", SEED,
+		["PL"], false)
+
+
+func after_all() -> void:
+	if season != null:
+		season.close()
+		season = null
+	LeagueSave.close()
+	PLDatabase.reset()
+	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
+	PLRepository.shared().invalidate()
+	TestScratch.clear(SAVE_DIR)
+	TestScratch.clear(CACHE_DIR)
+
+
+func test_the_table_cache_survives_an_unrelated_write() -> void:
+	assert_not_null(season, "the write budget season was not created: %s" % LeagueSave.last_error)
+	assert_true(PLDatabase.table_exists("club"), "the save lost its club table")
+	var before := PLDatabase.query_count
+	assert_true(PLDatabase.table_exists("club"), "the second table probe missed the table")
+	assert_eq(PLDatabase.query_count - before, 0, "the table probe re-read sqlite_master")
+	PLDatabase.execute("UPDATE save_meta SET value = value WHERE key = 'name';")
+	before = PLDatabase.query_count
+	assert_true(PLDatabase.table_exists("club"), "the probe forgot the table after a write")
+	assert_eq(PLDatabase.query_count - before, 0, "a plain write dropped the table cache")
+	PLDatabase.execute("CREATE TABLE boot_budget_probe (id INTEGER);")
+	assert_true(PLDatabase.table_exists("boot_budget_probe"), "a new table hid from the probe")
+	PLDatabase.execute("DROP TABLE boot_budget_probe;")
+	assert_false(PLDatabase.table_exists("boot_budget_probe"), "a dropped table stayed cached")
