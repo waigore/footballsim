@@ -101,9 +101,7 @@ static func install_round(competition_id: String, round_id: String, position: in
 		"winner_club_id", "home_goals", "away_goals", "pens_home", "pens_away",
 		"extra_time", "season_index"], rows, "REPLACE")
 	LeagueInterest.note_install()
-	LeagueInterest.resync()
-	FixtureScheduler.apply(LeagueSave.current)
-	FixturesConstraints.scan("fixtures")
+	FixtureScheduler.settle(LeagueSave.current)
 
 
 static func _install_leg(competition_id: String, round_id: String, position: int,

@@ -68,6 +68,14 @@ godot --path . -- --profile-scenario=busy-continue --perf-hud
 - `tools/profile/league_busy_time.gd` is the post-fix regression probe
   (`DAY_MIN` matches the current peak busy day).
 
+## Season-create ratchet (tier 2)
+
+`tools/ci/query_ratchet.gd` builds a pinned season twice (seed **1200**): three
+leagues, then every seed competition — each with cups and continental entries.
+It fails when query density per club or per competition outgrows
+`tools/arch/query_ratchet.json`. `--trace=<stem>` dumps per-statement counts;
+`--write-candidate` proposes a cheaper store to land by hand.
+
 ## Related / For agents
 
 - Setup recipes (Perfetto template download, Tracy SCons build, `trace_processor`
