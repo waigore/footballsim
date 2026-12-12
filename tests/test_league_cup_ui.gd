@@ -338,7 +338,7 @@ func _clean() -> void:
 
 func test_the_encyclopedia_reads_a_cup_bracket_and_honours() -> void:
 	create_season()
-	var page := WikiModel.page(WikiModel.CUP, "FAC")
+	var page := WikiCup.page("FAC")
 	assert_eq(str(page["title"]), "FA CUP", "the cup page lost its name")
 	assert_true(str(page["subtitle"]).contains("CLUBS IN"), "the cup subtitle reads no field")
 	assert_true(_has_section(page, "BRACKET"), "the cup page has no bracket section")
@@ -365,7 +365,7 @@ func test_the_encyclopedia_reads_a_cup_bracket_and_honours() -> void:
 		"SELECT * FROM league_fixture WHERE competition_id = 'FAC' AND stage = 'R1' LIMIT 1;")
 	LeagueSeasonSim.fixture(LeagueSeason.active, fx)
 	PLDatabase.invalidate_caches()
-	var played := WikiModel.page(WikiModel.CUP, "FAC")
+	var played := WikiCup.page("FAC")
 	assert_true(_has_section(played, "LATEST RESULTS"), "the played cup lost its results")
 	assert_false(_has_note(played, "NO CUP TIE HAS BEEN PLAYED YET"),
 		"a played cup still says nothing was played")
@@ -373,7 +373,7 @@ func test_the_encyclopedia_reads_a_cup_bracket_and_honours() -> void:
 		"SELECT * FROM league_fixture WHERE competition_id = 'CS' AND stage = 'F' LIMIT 1;")
 	LeagueSeasonSim.fixture(LeagueSeason.active, shield)
 	PLDatabase.invalidate_caches()
-	var honour := WikiModel.page(WikiModel.CUP, "CS")
+	var honour := WikiCup.page("CS")
 	assert_true(str(honour["subtitle"]).contains("WINNER"), "a settled cup has no winner line")
 	assert_true(_fact(WikiCup.facts("CS", "F", LeagueCupState.honours("CS")), "RUNNER-UP") != "",
 		"the cup facts lost the runner-up")

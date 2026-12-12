@@ -95,16 +95,16 @@ func _promote_ready_id(_season: LeagueSeason) -> String:
 func test_the_senior_squad_never_contains_an_academy_player() -> void:
 	var season := _fresh("Academy Isolation")
 	var club := _club()
-	var seniors := WikiModel.repo().squad(club)
+	var seniors := PLRepositoryPlayers.shared().squad(club)
 	assert_gt(seniors.size(), 0, "the probe club has no senior players")
 	for p in seniors:
 		assert_ne(str(p.get("roster", "")), "academy",
 			"an academy player leaked into the senior squad")
-	var academy := WikiModel.repo().academy(club)
+	var academy := PLRepositoryPlayers.shared().academy(club)
 	assert_gt(academy.size(), 0, "the academy door read nobody")
 	for p in academy:
 		assert_eq(str(p.get("roster", "")), "academy", "the academy door read a senior")
-		assert_false(WikiModel.repo().squad(club).any(
+		assert_false(PLRepositoryPlayers.shared().squad(club).any(
 			func(row): return str(row.get("id", "")) == str(p.get("id", ""))),
 			"an academy player is also on the senior squad")
 
@@ -117,11 +117,11 @@ func test_an_academy_player_is_ineligible_for_the_xi() -> void:
 	var ineligible := LineupEligibility.ineligible(club, "PL")
 	assert_true(ineligible.has(youth), "an academy player was eligible for the XI")
 	var picked: Array = []
-	for row in LineupPick.pick(WikiModel.repo().team(club), "PL"):
+	for row in LineupPick.pick(PLRepositoryPlayers.shared().team(club), "PL"):
 		picked.append(str((row as Dictionary).get("id", "")))
 	assert_false(picked.has(youth), "the XI drafted an academy player")
 	LineupSelection.write(club, "4-3-3", LineupPick.pick(
-		WikiModel.repo().team(club), "PL"))
+		PLRepositoryPlayers.shared().team(club), "PL"))
 	assert_eq(str(PLDatabase.row("SELECT squad FROM player WHERE id = ?;",
 		[youth]).get("squad", "")), "bench", "the XI write touched an academy player")
 
