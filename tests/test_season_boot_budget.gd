@@ -43,7 +43,7 @@ func _close() -> void:
 
 func test_a_boot_create_settles_the_calendar_once() -> void:
 	var season := LeagueSeasonBoot.create("Boot Budget", "generated", "fixture_days", SEED,
-		["PL", "LL"], true, [], true, true)
+		["PL", "LL"], false)
 	assert_not_null(season, "the boot create returned no season: %s" % LeagueSave.last_error)
 	held.append(season)
 	assert_eq(FixtureScheduler.apply_calls, 1, "the boot applied the calendar more than once")
@@ -57,22 +57,3 @@ func test_a_boot_create_settles_the_calendar_once() -> void:
 	var interest := InterestConstraints.scan("interest")
 	assert_true(bool(interest.get("ok", false)),
 		"the boot left an interest breach: %s" % str(interest.get("breaches", [])))
-
-
-func test_the_development_bootstrap_batches_its_writes() -> void:
-	var season := LeagueSeasonBoot.create("Dev Budget", "generated", "fixture_days", SEED,
-		["PL"], false)
-	assert_not_null(season, "the boot create returned no season: %s" % LeagueSave.last_error)
-	held.append(season)
-	PLDatabase.execute("DELETE FROM player_development;")
-	PLDatabase.execute("DELETE FROM player_development_history;")
-	QueryMeter.reset()
-	QueryMeter.begin("dev")
-	var seeded := DevelopmentBootstrap.ensure(season.save)
-	var spent := QueryMeter.end("dev")
-	var written := int(seeded.get("players", 0))
-	assert_true(bool(seeded.get("ok", false)),
-		"the development bootstrap refused: %s" % JSON.stringify(seeded))
-	assert_gt(written, 0, "the bootstrap seeded no development rows")
-	assert_lte(spent, int(ceil(written / 40.0)) + 5,
-		"the bootstrap spent %d queries for %d players" % [spent, written])

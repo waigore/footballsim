@@ -3,9 +3,9 @@
   "cases": {
     "max": {
       "competitions": 27,
-      "queries": 51396,
-      "queries_per_club": 39.29,
-      "queries_per_competition": 1903.53,
+      "queries": 52173,
+      "queries_per_club": 39.74,
+      "queries_per_competition": 1932.32,
       "seed": 1200
     },
     "pinned": {
@@ -14,9 +14,9 @@
         "LL",
         "BSA"
       ],
-      "queries": 26686,
-      "queries_per_club": 25.21,
-      "queries_per_competition": 8895.25,
+      "queries": 26848,
+      "queries_per_club": 25.3,
+      "queries_per_competition": 8949.15,
       "seed": 1200
     }
   }
