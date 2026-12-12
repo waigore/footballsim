@@ -103,12 +103,12 @@ func _season(name: String) -> LeagueSeason:
 func _system(season: LeagueSeason) -> void:
 	game.menus.league.show_season(season)
 	press_id("system")
-	assert_eq(screen().mode, LeagueScreen.MODE_SYSTEM, "the hub's fourth door did not open System")
+	assert_eq(screen().mode, LeagueModes.MODE_SYSTEM, "the hub's fourth door did not open System")
 
 func test_the_hub_opens_the_system_sheet_and_back_returns() -> void:
 	var season := _season("System Door")
 	press_id("system")
-	assert_eq(screen().mode, LeagueScreen.MODE_SYSTEM, "the hub door did not open the System sheet")
+	assert_eq(screen().mode, LeagueModes.MODE_SYSTEM, "the hub door did not open the System sheet")
 	var rows: Array = []
 	for item in screen().buttons:
 		if str(item["kind"]) == "row":
@@ -116,7 +116,7 @@ func test_the_hub_opens_the_system_sheet_and_back_returns() -> void:
 	assert_eq(rows, ["sys:quick", "sys:save", "sys:load", "sys:menu", "sys:quit"],
 		"the System sheet is missing an action")
 	press_id("back")
-	assert_eq(screen().mode, LeagueScreen.MODE_HUB, "BACK did not return to the hub")
+	assert_eq(screen().mode, LeagueModes.MODE_HUB, "BACK did not return to the hub")
 	assert_not_null(LeagueSeason.active, "BACK out of System unloaded the season")
 	_leave()
 
@@ -124,7 +124,7 @@ func test_quick_save_stamps_the_save_and_acknowledges_on_the_sheet() -> void:
 	var season := _season("Quick Saved")
 	_system(season)
 	press_id("sys:quick")
-	assert_eq(screen().mode, LeagueScreen.MODE_SYSTEM, "Quick Save left the sheet")
+	assert_eq(screen().mode, LeagueModes.MODE_SYSTEM, "Quick Save left the sheet")
 	assert_true(str(screen().state.sys["status"]).begins_with("SAVED"),
 		"Quick Save gave no acknowledgement")
 	var saved_at := str(season.save.read_meta().get("saved_at", ""))
@@ -164,7 +164,7 @@ func test_save_as_writes_the_default_name_without_a_keyboard() -> void:
 	_system(season)
 	press_id("sys:save")
 	press_id("sys:commit")
-	assert_eq(screen().mode, LeagueScreen.MODE_SYSTEM, "SAVE AS left the sheet")
+	assert_eq(screen().mode, LeagueModes.MODE_SYSTEM, "SAVE AS left the sheet")
 	var slugs: Array = []
 	for entry in LeagueSaveCatalog.list():
 		slugs.append(str(entry["slug"]))
@@ -182,13 +182,13 @@ func test_load_unloads_the_previous_season_first() -> void:
 	var second_slug := str(second.save.slug)
 	game.menus.league.show_season(LeagueSeason.open(first_slug))
 	press_id("table")
-	assert_eq(screen().mode, LeagueScreen.MODE_TABLE, "the table did not open")
+	assert_eq(screen().mode, LeagueModes.MODE_TABLE, "the table did not open")
 	press_id("back")
 	press_id("system")
 	press_id("sys:load")
-	assert_eq(screen().mode, LeagueScreen.MODE_LOAD, "LOAD did not open the load list")
+	assert_eq(screen().mode, LeagueModes.MODE_LOAD, "LOAD did not open the load list")
 	press_id("open:" + second_slug)
-	assert_eq(screen().mode, LeagueScreen.MODE_HUB, "opening a save did not land on its hub")
+	assert_eq(screen().mode, LeagueModes.MODE_HUB, "opening a save did not land on its hub")
 	assert_eq(LeagueSeason.active.save.slug, second_slug, "the loaded save is not active")
 	assert_eq(screen().season.save.slug, second_slug, "the screen kept the old season")
 	assert_eq(PLDatabase.current_path(), LeagueSave.current.path,
@@ -257,7 +257,7 @@ func test_quit_from_the_system_sheet_raises_an_answerable_confirm() -> void:
 	assert_gt(game.menus.layer.layer, game.menus.league.layer.layer,
 		"the quit confirmation is stacked under the season sheet")
 	_key(KEY_ESCAPE)
-	assert_eq(screen().mode, LeagueScreen.MODE_SYSTEM, "Esc left the season sheet instead of the dialog")
+	assert_eq(screen().mode, LeagueModes.MODE_SYSTEM, "Esc left the season sheet instead of the dialog")
 	assert_false(game.menus.shell.active(), "Esc left the confirmation up")
 	assert_not_null(LeagueSeason.active, "Esc dropped the season")
 	assert_lte(game.menus.layer.layer, game.menus.league.layer.layer,
@@ -265,7 +265,7 @@ func test_quit_from_the_system_sheet_raises_an_answerable_confirm() -> void:
 	press_id("sys:quit")
 	var vp: Vector2 = game.menus.shell.design_vp()
 	_click(game.menus.shell.confirm.rect_for("cancel").get_center())
-	assert_eq(screen().mode, LeagueScreen.MODE_SYSTEM, "CANCEL left the season sheet instead of the dialog")
+	assert_eq(screen().mode, LeagueModes.MODE_SYSTEM, "CANCEL left the season sheet instead of the dialog")
 	assert_not_null(LeagueSeason.active, "CANCEL dropped the season")
 	_leave()
 
@@ -290,15 +290,15 @@ func test_back_from_the_load_list_returns_to_the_system_sheet() -> void:
 	_system(season)
 	press_id("sys:load")
 	press_id("back")
-	assert_eq(screen().mode, LeagueScreen.MODE_SYSTEM,
+	assert_eq(screen().mode, LeagueModes.MODE_SYSTEM,
 		"BACK from a load list opened over the season did not return to System")
 	press_id("back")
-	assert_eq(screen().mode, LeagueScreen.MODE_HUB, "BACK from System did not return to the hub")
+	assert_eq(screen().mode, LeagueModes.MODE_HUB, "BACK from System did not return to the hub")
 	_leave()
 
 
 func _leave() -> void:
-	if screen().mode == LeagueScreen.MODE_SYSTEM:
+	if screen().mode == LeagueModes.MODE_SYSTEM:
 		press_id("sys:menu")
 	elif game.menus.league_active():
 		press_id("system")
