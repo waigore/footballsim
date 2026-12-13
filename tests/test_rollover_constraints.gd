@@ -26,7 +26,7 @@ func before_all() -> void:
 	DevelopmentConstraints.assert_on_breach = false
 	ConstraintOracles.assert_on_breach = false
 	PLDatabase.cache_dir = CACHE_DIR
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
@@ -45,7 +45,7 @@ func before_all() -> void:
 	pristine_ready = true
 	mixed_ready = true
 	PLDatabase.cache_dir = DEV_CACHE_DIR
-	LeagueSave.dir = DEV_SAVE_DIR
+	TestScratch.save_dir = DEV_SAVE_DIR
 	var dev := LeagueSeason.create("_devconstraints_pristine", "generated", "fixture_days",
 		DEV_SEED, ["PL"], false)
 	assert_not_null(dev, "the development pristine was not created")
@@ -62,7 +62,7 @@ func after_all() -> void:
 		(season as LeagueSeason).close()
 	opened.clear()
 	_clean()
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
@@ -77,7 +77,7 @@ func _clean() -> void:
 
 func _dev_fresh(name: String) -> LeagueSeason:
 	assert_true(dev_ready, "the development pristine was never minted")
-	LeagueSave.dir = DEV_SAVE_DIR
+	TestScratch.save_dir = DEV_SAVE_DIR
 	PLDatabase.cache_dir = DEV_CACHE_DIR
 	var restored := TestSeasonMint.restore(DEV_SAVE_DIR, name)
 	assert_not_null(restored, "%s was not restored" % name)
@@ -87,7 +87,7 @@ func _dev_fresh(name: String) -> LeagueSeason:
 
 func _fresh(name: String) -> LeagueSeason:
 	assert_true(pristine_ready, "the rollover pristine season was never snapped")
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	PLDatabase.cache_dir = CACHE_DIR
 	var season := TestSeasonMint.restore(SAVE_DIR, name)
 	assert_not_null(season, "%s was not restored" % name)
@@ -97,7 +97,7 @@ func _fresh(name: String) -> LeagueSeason:
 
 func _mixed(name: String) -> LeagueSeason:
 	assert_true(mixed_ready, "the two-continent pristine was never snapped")
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	PLDatabase.cache_dir = CACHE_DIR
 	var season := TestSeasonMint.restore(SAVE_DIR, name, MIXED_SNAP)
 	assert_not_null(season, "%s was not restored" % name)

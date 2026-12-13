@@ -21,7 +21,7 @@ func before_all() -> void:
 	SeasonGeometryConstraints.assert_on_breach = false
 	FixturesConstraints.assert_on_breach = false
 	PLDatabase.cache_dir = CACHE_DIR
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
@@ -32,7 +32,7 @@ func before_all() -> void:
 	built.close()
 	pristine_ready = true
 	PLDatabase.cache_dir = FIX_CACHE_DIR
-	LeagueSave.dir = FIX_SAVE_DIR
+	TestScratch.save_dir = FIX_SAVE_DIR
 	var fix := LeagueSeason.create("_fix_pristine", "generated", "fixture_days", FIX_SEED,
 		["PL"], true, [], true)
 	assert_not_null(fix, "the fixtures pristine season was not created")
@@ -49,7 +49,7 @@ func after_all() -> void:
 		(season as LeagueSeason).close()
 	opened.clear()
 	_clean()
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
@@ -64,7 +64,7 @@ func _clean() -> void:
 
 func _fresh(name: String) -> LeagueSeason:
 	assert_true(pristine_ready, "the geometry pristine season was never snapped")
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	PLDatabase.cache_dir = CACHE_DIR
 	var season := TestSeasonMint.restore(SAVE_DIR, name)
 	assert_not_null(season, "%s was not restored" % name)
@@ -74,7 +74,7 @@ func _fresh(name: String) -> LeagueSeason:
 
 func _fix_fresh(name: String) -> LeagueSeason:
 	assert_true(fix_pristine_ready, "the fixtures pristine season was never snapped")
-	LeagueSave.dir = FIX_SAVE_DIR
+	TestScratch.save_dir = FIX_SAVE_DIR
 	PLDatabase.cache_dir = FIX_CACHE_DIR
 	var season := TestSeasonMint.restore(FIX_SAVE_DIR, name)
 	assert_not_null(season, "%s was not restored" % name)
