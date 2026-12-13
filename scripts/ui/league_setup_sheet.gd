@@ -38,6 +38,15 @@ func reset() -> void:
 	alerts = ""
 
 
+func type_key(code: int, unicode: int) -> bool:
+	var typed: Array = LeagueTextField.type_char(query, char(unicode)) if unicode > 0 \
+		else LeagueTextField.type_name(query, code)
+	if not bool(typed[0]):
+		return false
+	query = str(typed[1]).to_lower()
+	return true
+
+
 static func confirm_of(screen: Object) -> LeagueSetupConfirm:
 	var sheets = screen.get("sheets")
 	if sheets == null:

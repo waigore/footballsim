@@ -121,7 +121,7 @@ func refresh() -> void:
 	screen.sheets.start.create_list = items
 
 
-	var can_back: bool = LeagueDoors.can_back(screen)
+	var can_back: bool = screen.mode == "setup" or LeagueDoors.can_back(screen)
 	for item in items:
 		if str(item.get("id", "")) == "back":
 			item["disabled"] = not can_back

@@ -124,6 +124,11 @@ func click(id: String) -> void:
 		if id == LeagueBusy.ADVANCE:
 			LeagueBusy.stop(screen)
 		return
+	if screen.mode == "setup" and id == "back":
+		var back_confirm := LeagueSetupSheet.confirm_of(screen)
+		if back_confirm != null:
+			back_confirm.ask(screen)
+		return
 	if market_confirm_open():
 		match id:
 			"market_yes":
@@ -214,6 +219,12 @@ func key(code: int) -> bool:
 				setup.cancel(screen)
 		return true
 
+	if screen.mode == "setup" and (code == KEY_ESCAPE or code == KEY_BACKSPACE):
+		var setup_back := LeagueSetupSheet.confirm_of(screen)
+		if setup_back != null:
+			setup_back.ask(screen)
+		return true
+
 	if delete_confirm_open():
 		match code:
 			KEY_ENTER, KEY_KP_ENTER:
@@ -266,6 +277,12 @@ func text_key(code: int, unicode: int) -> bool:
 		return true
 	if delete_confirm_open() or screen.interest.is_open() or setup_confirm_open():
 		return false
+	if screen.mode == "setup" and not screen.search.focused:
+		var setup := LeagueSetupSheet.confirm_of(screen)
+		if setup == null or not setup.type_key(code, unicode):
+			return false
+		screen.refresh()
+		return true
 	if not screen.search.focused:
 		return LeagueDoors.text_key(screen, code, unicode)
 	if not screen.search.field_shown():
