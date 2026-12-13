@@ -21,6 +21,41 @@
       "tiers": ["A", "B"],
       "scope": "interest",
       "owner": "interest"
+    },
+    {
+      "id": "C-INT-04",
+      "text": "Auto advance is stored as on or off; every followed club carries alert settings and no unfollowed club does.",
+      "tiers": ["A", "B"],
+      "scope": "interest",
+      "owner": "interest"
+    },
+    {
+      "id": "C-INT-05",
+      "text": "An active Auto advance run never passes an unplayed followed or watched fixture, or an unviewed followed event, before the clock.",
+      "tiers": ["A", "B"],
+      "scope": "interest",
+      "owner": "interest"
+    },
+    {
+      "id": "C-INT-06",
+      "text": "Every interest event carries a valid viewed mark and names a kind and club, so viewed events never re-stop Auto advance.",
+      "tiers": ["A", "B"],
+      "scope": "interest",
+      "owner": "interest"
+    },
+    {
+      "id": "C-INT-07",
+      "text": "A cooperative STOP lands on a clean day: no fixture before the clock is unplayed.",
+      "tiers": ["A", "B"],
+      "scope": "interest",
+      "owner": "interest"
+    },
+    {
+      "id": "C-INT-08",
+      "text": "A complete season leaves no fixture unplayed, so Auto advance can only stop on the Podium.",
+      "tiers": ["A", "B"],
+      "scope": "interest",
+      "owner": "interest"
     }
   ]
 }
