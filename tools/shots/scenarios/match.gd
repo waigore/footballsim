@@ -1239,6 +1239,7 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			"load-league", "match-report", "league-podium", "league-system", "league-stats",
 			"league-interest", "league-europe", "league-conmebol", "league-cups",
 			"league-transfers", "league-jobs", "league-news", "league-player-interest",
+			"league-interest-news",
 		]:
 			if _needed(id):
 				need_season = true
@@ -1341,6 +1342,19 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			LeagueDoors.go(league.screen, LeagueScreen.MODE_NEWS)
 			league.screen.refresh()
 			await _catalogue_shot("league-news"))
+		await _maybe("league-interest-news", func() -> void:
+			var club := str(TeamData.team_ids("PL")[0])
+			league.screen.season.set_interest(club, true)
+			var player := str(PLDatabase.row(
+				"SELECT id FROM player WHERE club_id = ? LIMIT 1;", [club]).get("id", ""))
+			var date := str(league.screen.season.save.current_date())
+			LeagueInterestEvent.capture_injury(league.screen.season.save, date, club,
+				player, "muscle", 21, FixtureCalendar.add_days(date, 21))
+			LeagueInterestEvent.capture_transfer(league.screen.season.save, date, "signed",
+				club, "", player, "club", club)
+			league.screen.state.interest_news_filter = ""
+			LeagueDoors.go(league.screen, LeagueScreen.MODE_INTEREST_NEWS)
+			await _catalogue_shot("league-interest-news"))
 		league.close()
 		await _frames(2)
 

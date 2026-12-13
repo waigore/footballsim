@@ -17,6 +17,8 @@ var _results: Array = _rows.controls("result")
 var _clubs: Array = _rows.controls("club")
 var _players: Array = _rows.controls("player")
 var _removes: Array = _rows.controls("remove")
+var _chips: Array = []
+var _news_cards: Array = []
 
 
 func _init() -> void:
@@ -42,6 +44,8 @@ func settle(items: Array, live: bool) -> void:
 	var clubs := 0
 	var players := 0
 	var removes := 0
+	var chips := 0
+	var news_cards := 0
 	var fielded := false
 	for item in items:
 		var rect: Rect2 = item["rect"]
@@ -76,6 +80,20 @@ func settle(items: Array, live: bool) -> void:
 			"remove":
 				_rows.remove_at(self, removes, rect)
 				removes += 1
+			"chip":
+				var chip := _chip(chips)
+				chips += 1
+				chip.visible = true
+				chip.position = rect.position
+				chip.size = rect.size
+				chip.show_text(str(item.get("label", "")))
+			"interest_card":
+				var card := _news_card(news_cards)
+				news_cards += 1
+				card.visible = true
+				card.position = rect.position
+				card.size = rect.size
+				card.show_event(item["event"] as Dictionary)
 	_field.visible = fielded
 	BoardPool.hide_tail(_captions, captions)
 	BoardPool.hide_tail(_notes, notes)
@@ -83,6 +101,26 @@ func settle(items: Array, live: bool) -> void:
 	BoardPool.hide_tail(_clubs, clubs)
 	BoardPool.hide_tail(_players, players)
 	BoardPool.hide_tail(_removes, removes)
+	BoardPool.hide_tail(_chips, chips)
+	BoardPool.hide_tail(_news_cards, news_cards)
+
+
+func _chip(index: int) -> ChipPill:
+	while _chips.size() <= index:
+		var chip := ChipPill.new()
+		chip.name = "Chip%d" % _chips.size()
+		add_child(chip)
+		_chips.append(chip)
+	return _chips[index] as ChipPill
+
+
+func _news_card(index: int) -> InterestNewsCard:
+	while _news_cards.size() <= index:
+		var card := InterestNewsCard.new()
+		card.name = "NewsCard%d" % _news_cards.size()
+		add_child(card)
+		_news_cards.append(card)
+	return _news_cards[index] as InterestNewsCard
 
 
 func _field_at(rect: Rect2, value: String, live: bool, placeholder: String = "SEARCH CLUBS") -> void:
