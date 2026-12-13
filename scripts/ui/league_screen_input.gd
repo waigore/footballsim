@@ -124,11 +124,6 @@ func click(id: String) -> void:
 		if id == LeagueBusy.ADVANCE:
 			LeagueBusy.stop(screen)
 		return
-	if screen.mode == "setup" and id == "back":
-		var back_confirm := LeagueSetupSheet.confirm_of(screen)
-		if back_confirm != null:
-			back_confirm.ask(screen)
-		return
 	if market_confirm_open():
 		match id:
 			"market_yes":

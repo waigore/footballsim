@@ -33,6 +33,11 @@ static func _setup(screen: Object, id: String) -> bool:
 	if screen.season == null:
 		return false
 	var save: LeagueSave = screen.season.save
+	if id == "setup:back":
+		var confirm := LeagueSetupSheet.confirm_of(screen)
+		if confirm != null:
+			confirm.ask(screen)
+		return true
 	if id == "setup:start" or id == "setup:skip":
 		LeagueInterest.set_setup_done(save, true)
 		screen.nav.clear()

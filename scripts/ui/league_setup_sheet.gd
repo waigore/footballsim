@@ -69,7 +69,8 @@ static func caption(view: Dictionary) -> String:
 func layout(vp: Vector2, view: Dictionary) -> Array:
 	confirm.sync()
 	var touch := bool(view.get("touch", false))
-	var items: Array = [LeagueExtra.back_item(touch)]
+	var items: Array = [{"id": "setup:back", "kind": "button", "label": "BACK", "pinned": true,
+		"rect": LeagueExtra.back_rect(touch)}]
 	var count := int(view.get("count", 0))
 	var primary_id: String = "setup:start" if count > 0 else "setup:skip"
 	var primary_label: String = "START SEASON" if count > 0 else "SKIP"
@@ -171,6 +172,10 @@ func _right(items: Array, box: Rect2, view: Dictionary, touch: bool) -> void:
 		var door: String = ("setup:remove:" if bool(pick.get("followed", false)) else "setup:add:") + cid
 		items.append({"id": door, "kind": "result", "club": pick,
 			"rect": Rect2(x, y, w, row_h)})
+		if bool(pick.get("followed", false)):
+			var mark_h: float = UiChrome.tap_h(24.0, touch)
+			items.append({"id": "", "kind": "chip", "label": "FOLLOWING",
+				"rect": Rect2(x + w - 96.0, y + (row_h - mark_h) * 0.5, 88.0, mark_h)})
 		y += row_h + GAP
 
 

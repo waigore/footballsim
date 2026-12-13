@@ -55,7 +55,23 @@ func _screen(season: LeagueSeason) -> LeagueScreen:
 	var poses: LeaguePoses = screen.poses
 	assert_not_null(poses)
 	screen.pages.open_season(season)
+	if not LeagueInterest.setup_done(season.save):
+		screen.sheets.setup.reset()
+		screen.mode = "setup"
+		screen.refresh()
 	return screen
+
+
+func test_opening_a_half_created_save_reopens_setup() -> void:
+	var season := _fresh("reopen")
+	var slug := str(season.save.slug)
+	season.close()
+	var screen := LeagueScreen.new()
+	add_child(screen)
+	LeagueSaveDoors.open_save(screen, slug)
+	opened.append(screen.season)
+	assert_eq(screen.mode, "setup", "a half-created save skipped setup")
+	screen.queue_free()
 
 
 func _item(items: Array, id: String) -> Dictionary:
@@ -70,7 +86,7 @@ func test_a_new_save_opens_setup_and_start_marks_it_done() -> void:
 	assert_false(LeagueInterest.setup_done(season.save), "the pristine skipped setup")
 	var screen := _screen(season)
 	assert_eq(screen.mode, "setup", "a new save did not open setup")
-	assert_false(_item(screen.buttons, "back").is_empty(), "setup lost its BACK")
+	assert_false(_item(screen.buttons, "setup:back").is_empty(), "setup lost its BACK")
 	var skip := _item(screen.buttons, "setup:skip")
 	assert_false(skip.is_empty(), "an empty shortlist did not offer SKIP")
 	assert_eq(str(skip.get("label", "")), "SKIP", "the empty primary door named another action")
@@ -145,14 +161,14 @@ func test_back_asks_before_abandoning_the_new_save() -> void:
 	var season := _fresh("abandon")
 	var slug := str(season.save.slug)
 	var screen := _screen(season)
-	screen.click("back")
+	screen.click("setup:back")
 	LeagueBusy.run_to_end(screen)
 	assert_true(screen.sheets.setup.confirm.is_open(), "BACK did not raise the abandon confirm")
 	assert_eq(screen.mode, "setup", "BACK left setup before confirming")
 	screen.click("setup_no")
 	assert_false(screen.sheets.setup.confirm.is_open(), "CANCEL left the confirm open")
 	assert_eq(screen.mode, "setup", "CANCEL walked off setup")
-	screen.click("back")
+	screen.click("setup:back")
 	LeagueBusy.run_to_end(screen)
 	screen.click("setup_yes")
 	assert_null(screen.season, "ABANDON kept the new save loaded")
@@ -257,7 +273,7 @@ func test_setup_browser_switches_nation_and_league_and_removes() -> void:
 func test_setup_confirm_hit_zones_answer_and_cancel() -> void:
 	var season := _fresh("confirm_hits")
 	var screen := _screen(season)
-	screen.click("back")
+	screen.click("setup:back")
 	var confirm := screen.sheets.setup.confirm
 	assert_eq(confirm.hit(confirm.rect_for("yes").get_center()), "setup_yes",
 		"the ABANDON hit zone did not map")

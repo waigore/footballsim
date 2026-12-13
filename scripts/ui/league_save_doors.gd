@@ -138,6 +138,10 @@ static func open_save(screen: Object, slug: String) -> void:
 		screen.refresh()
 		return
 	screen.pages.open_season(opened, str(opened.state().get("status", "")) == "complete")
+	if not LeagueInterest.setup_done(opened.save):
+		screen.sheets.setup.reset()
+		screen.mode = "setup"
+		screen.refresh()
 
 
 static func delete_save(screen: Object, slug: String) -> void:

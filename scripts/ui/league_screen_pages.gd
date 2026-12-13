@@ -35,10 +35,7 @@ func open_season(target: LeagueSeason, show_podium: bool = false) -> void:
 
 	screen.nav.clear()
 	screen.season_opened.emit(target)
-	if target != null and not LeagueInterest.setup_done(target.save):
-		screen.sheets.setup.reset()
-		screen.mode = "setup"
-	elif show_podium or (target != null and str(target.state().get("status", "")) == "complete"):
+	if show_podium or (target != null and str(target.state().get("status", "")) == "complete"):
 		screen.mode = LeagueScreen.MODE_PODIUM
 	else:
 		screen.mode = LeagueScreen.MODE_HUB
@@ -121,7 +118,7 @@ func refresh() -> void:
 	screen.sheets.start.create_list = items
 
 
-	var can_back: bool = screen.mode == "setup" or LeagueDoors.can_back(screen)
+	var can_back: bool = LeagueDoors.can_back(screen)
 	for item in items:
 		if str(item.get("id", "")) == "back":
 			item["disabled"] = not can_back
