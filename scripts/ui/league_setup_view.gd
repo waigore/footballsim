@@ -4,11 +4,16 @@ extends RefCounted
 
 static func build(screen: Object, _state: Dictionary, season: LeagueSeason) -> Dictionary:
 	var touch := bool(screen.touch)
-	var sheet := screen.sheets.setup as LeagueSetupSheet
-	var view := {"touch": touch, "query": sheet.query, "clubs": [],
+	var view := {"touch": touch, "query": "", "clubs": [],
 		"results": [], "picks": [], "nations": [], "leagues": [], "nation": "",
 		"league": "", "auto": false, "alerts": "", "categories": [], "mask": 0,
-		"tab": sheet.tab, "count": 0, "name": ""}
+		"tab": "pick", "count": 0, "name": ""}
+	var sheets = screen.get("sheets")
+	var sheet: LeagueSetupSheet = sheets.get("setup") if sheets != null else null
+	if sheet == null:
+		return view
+	view["query"] = sheet.query
+	view["tab"] = sheet.tab
 	if season == null or season.save == null:
 		return view
 	var save: LeagueSave = season.save

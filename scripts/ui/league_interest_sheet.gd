@@ -11,6 +11,16 @@ const TICK_H := 34.0
 var alerts := ""
 
 
+static func alerts_of(screen: Object) -> String:
+	var sheets = screen.get("sheets")
+	if sheets == null:
+		return ""
+	var interest = sheets.get("interest")
+	if interest == null:
+		return ""
+	return str(interest.get("alerts"))
+
+
 static func empty_note(touch: bool) -> String:
 	return "No teams yet — search above, or long-press a team name anywhere." if touch \
 		else "No teams yet — search above, or hold a team name anywhere."
