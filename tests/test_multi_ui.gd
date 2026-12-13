@@ -6,7 +6,7 @@ var season: LeagueSeason = null
 
 func before_all() -> void:
 	PLDatabase.cache_dir = TestScratch.dir("cache_test_multi_ui")
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	TestScratch.clear(SAVE_DIR)
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
@@ -17,7 +17,7 @@ func after_all() -> void:
 		season.close()
 		season = null
 	TestScratch.clear(SAVE_DIR)
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
