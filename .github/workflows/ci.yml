@@ -345,11 +345,10 @@ jobs:
               exit 1
             fi
             mapfile -t SUITES < <(sed '/^$/d' "$LIST")
-            for s in "${SUITES[@]}"; do
-              echo "=== DEBUG SUITE $s ==="
-              timeout 90 gd-tools test --test-timeout 30 "$s" || echo "=== DEBUG RESULT $? $s ==="
-            done
-            exit 0
+            gd-tools test --coverage --parallel 4 --timeout 240 --junit-xml .gd-tools/results.xml \
+              "${SUITES[@]}"
+            gd-tools coverage diff --patch --base "$BASE" \
+              --patch-fail-under 80 --patch-annotations true
           else
             echo "select_impacted_tests missing — run full suite."
             gd-tools test --coverage --parallel 4 --timeout 240 --junit-xml .gd-tools/results.xml
