@@ -316,6 +316,14 @@ func test_competition_of_delegates_reach_the_door() -> void:
 	assert_true(repaired.has("code"), "repair with an empty competition id returned nothing")
 
 
+func test_a_closed_save_reads_as_no_contract() -> void:
+	PLDatabase.close()
+	assert_true(MarketContracts.of_player("nobody").is_empty(),
+		"a closed save returned a contract")
+	assert_true(MarketContracts.of_player("").is_empty(), "a blank id returned a contract")
+	PLDatabase.reset()
+
+
 func _contract_block(page: Dictionary) -> Dictionary:
 	var found := {}
 	var wanted := false
