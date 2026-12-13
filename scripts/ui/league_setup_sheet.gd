@@ -47,14 +47,18 @@ func type_key(code: int, unicode: int) -> bool:
 	return true
 
 
-static func confirm_of(screen: Object) -> LeagueSetupConfirm:
+static func sheet_of(screen: Object) -> LeagueSetupSheet:
 	var sheets = screen.get("sheets")
 	if sheets == null:
 		return null
-	var setup = sheets.get("setup")
+	return sheets.get("setup") as LeagueSetupSheet
+
+
+static func confirm_of(screen: Object) -> LeagueSetupConfirm:
+	var setup := sheet_of(screen)
 	if setup == null:
 		return null
-	return setup.get("confirm") as LeagueSetupConfirm
+	return setup.confirm
 
 
 static func caption(view: Dictionary) -> String:

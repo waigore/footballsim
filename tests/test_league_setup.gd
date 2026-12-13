@@ -199,4 +199,73 @@ func test_the_mid_save_interest_sheet_gains_the_toggle_and_alerts() -> void:
 	screen.click("interest:alerts:" + club)
 	assert_false(_item(screen.buttons, "interest:alert:" + club + ":signed").is_empty(),
 		"the mid-save alerts pane did not open")
+	screen.click("interest:auto")
+	assert_eq(LeagueInterest.auto_advance(season.save), "off",
+		"the mid-save Auto advance toggle did not persist")
+	screen.click("interest:alert:" + club + ":signed")
+	assert_false(LeagueInterestAlerts.has(
+		LeagueInterestAlerts.mask_for(season.save, club),
+		LeagueInterestAlerts.BIT_SIGNED), "the mid-save signed toggle did not persist")
+	screen.click("interest:alertreset:" + club)
+	assert_true(LeagueInterestAlerts.has(
+		LeagueInterestAlerts.mask_for(season.save, club),
+		LeagueInterestAlerts.BIT_SIGNED), "the mid-save alert reset did not restore defaults")
+	screen.queue_free()
+
+
+func test_typing_escape_and_enter_walk_the_setup_sheet() -> void:
+	var season := _fresh("typing")
+	var screen := _screen(season)
+	assert_eq(LeagueSetupSheet.caption({}), "OPTIONAL · SKIP FOR ALL CLUBS",
+		"the empty setup caption changed")
+	assert_eq(LeagueSetupSheet.caption({"count": 2}), "2 SELECTED",
+		"the selected setup caption changed")
+	screen.text_key(KEY_A, 97)
+	assert_eq(screen.sheets.setup.query, "a", "typing did not reach the setup search")
+	screen.text_key(KEY_BACKSPACE, 0)
+	assert_eq(screen.sheets.setup.query, "", "backspace did not clear the setup search")
+	screen.key(KEY_ESCAPE)
+	assert_true(screen.sheets.setup.confirm.is_open(), "Esc did not raise the abandon confirm")
+	screen.key(KEY_ESCAPE)
+	assert_false(screen.sheets.setup.confirm.is_open(), "Esc did not cancel the confirm")
+	screen.key(KEY_ESCAPE)
+	screen.key(KEY_ENTER)
+	assert_null(screen.season, "Enter did not abandon the new save")
+	assert_eq(screen.mode, LeagueScreen.MODE_WIZARD, "Enter did not return to New League")
+	screen.queue_free()
+
+
+func test_setup_browser_switches_nation_and_league_and_removes() -> void:
+	var season := _fresh("switching")
+	var screen := _screen(season)
+	var view: Dictionary = screen.current_view()
+	var nations: Array = view.get("nations", [])
+	assert_false(nations.is_empty(), "the setup browser listed no nations")
+	screen.click("setup:nation:" + str((nations[0] as Dictionary)["id"]))
+	var leagues: Array = screen.current_view().get("leagues", [])
+	assert_false(leagues.is_empty(), "the setup browser listed no leagues")
+	screen.click("setup:league:" + str((leagues[0] as Dictionary)["id"]))
+	var picks: Array = screen.current_view().get("picks", [])
+	var club := str((picks[0] as Dictionary)["id"])
+	screen.click("setup:add:" + club)
+	screen.click("setup:remove:" + club)
+	assert_false(LeagueInterest.follows(season.save, club), "REMOVE kept the club followed")
+	assert_true(screen.sheets.setup.query == "", "REMOVE invented a search query")
+	screen.queue_free()
+
+
+func test_setup_confirm_hit_zones_answer_and_cancel() -> void:
+	var season := _fresh("confirm_hits")
+	var screen := _screen(season)
+	screen.click("back")
+	var confirm := screen.sheets.setup.confirm
+	assert_eq(confirm.hit(confirm.rect_for("yes").get_center()), "setup_yes",
+		"the ABANDON hit zone did not map")
+	assert_eq(confirm.hit(confirm.rect_for("no").get_center()), "setup_no",
+		"the CANCEL hit zone did not map")
+	assert_eq(confirm.hit(Vector2(-10.0, -10.0)), "", "an empty hit zone answered")
+	confirm.sync()
+	assert_true(confirm.is_open(), "sync closed the confirm")
+	screen.click("setup_no")
+	assert_eq(screen.mode, "setup", "CANCEL walked off setup")
 	screen.queue_free()

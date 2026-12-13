@@ -278,7 +278,7 @@ func text_key(code: int, unicode: int) -> bool:
 	if delete_confirm_open() or screen.interest.is_open() or setup_confirm_open():
 		return false
 	if screen.mode == "setup" and not screen.search.focused:
-		var setup := LeagueSetupSheet.confirm_of(screen)
+		var setup := LeagueSetupSheet.sheet_of(screen)
 		if setup == null or not setup.type_key(code, unicode):
 			return false
 		screen.refresh()
