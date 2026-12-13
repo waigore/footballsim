@@ -9,6 +9,7 @@ func _init(screen: LeagueScreen) -> void:
 	_bind(screen.sheets.hub, LeagueScreen.MODE_HUB, "hub_layout", "draw_hub_chrome", "")
 	_bind(screen.sheets.start, LeagueScreen.MODE_WIZARD, "wizard_layout", "draw_wizard_chrome",
 		"start_layer")
+	_bind(screen.sheets.setup, LeagueScreen.MODE_SETUP, "layout", "draw_chrome", "")
 	_bind(screen.sheets.load_sheet, LeagueScreen.MODE_LOAD, "load_layout", "draw_load_chrome",
 		"start_layer")
 	_bind(screen.sheets.book, LeagueScreen.MODE_TABLE, "table_layout", "draw_table_chrome",

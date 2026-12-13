@@ -2,6 +2,12 @@ class_name LeagueInterestSheet
 extends InterestSheet
 
 
+const ALERT_W := 96.0
+const ALERT_GAP := 4.0
+const CHIP_H := 28.0
+const TICK_H := 34.0
+
+
 static func empty_note(touch: bool) -> String:
 	return "No teams yet — search above, or long-press a team name anywhere." if touch \
 		else "No teams yet — search above, or hold a team name anywhere."
@@ -20,19 +26,40 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 			"club": club})
 	if not results.is_empty():
 		lane.skip(8.0)
-	lane.caption(items, "YOUR CLUBS")
 	var clubs: Array = view.get("clubs", [])
 	if not clubs.is_empty():
+		lane.row(items, {"id": "interest:auto", "kind": "tick", "label": "AUTO ADVANCE",
+			"sub": "SKIP TO FOLLOWED CLUBS", "checked": bool(view.get("auto", false))},
+			UiChrome.tap_h(42.0, touch), 6.0)
+	lane.caption(items, "YOUR CLUBS")
+	if not clubs.is_empty():
 		lane.row(items, {"id": "interest:news", "kind": "chip", "label": "TOI NEWS"},
-			UiChrome.tap_h(28.0, touch), 6.0)
+			UiChrome.tap_h(CHIP_H, touch), 6.0)
 	if clubs.is_empty():
 		items.append({"id": "", "kind": "note", "label": empty_note(touch),
 			"rect": lane.rect(24.0)})
+	var open := str(view.get("alerts", ""))
 	for club in clubs:
-		var box := lane.row(items, {"id": EntityLabel.club_door(str(club["id"])),
+		var cid := str(club["id"])
+		var box := lane.row(items, {"id": EntityLabel.club_door(cid),
 			"kind": "club", "club": club})
-		items.append({"id": "interest:remove:" + str(club["id"]), "kind": "remove",
+		items.append({"id": "interest:remove:" + cid, "kind": "remove",
 			"rect": remove_rect(box, row_h, touch)})
+		var chip_h: float = UiChrome.tap_h(CHIP_H, touch)
+		items.append({"id": "interest:alerts:" + cid, "kind": "chip",
+			"label": "ALERTS ▴" if open == cid else "ALERTS ▾",
+			"rect": Rect2(box.end.x - REMOVE_INSET - ALERT_W - ALERT_GAP,
+				box.position.y + (row_h - chip_h) * 0.5, ALERT_W, chip_h)})
+		if open != cid:
+			continue
+		var mask := int(view.get("mask", 0))
+		for category in view.get("categories", []):
+			lane.row(items, {"id": "interest:alert:%s:%s" % [cid, str(category["id"])],
+				"kind": "tick", "label": str(category["label"]),
+				"checked": LeagueInterestAlerts.has(mask, int(category["bit"]))},
+				UiChrome.tap_h(TICK_H, touch), 4.0)
+		lane.row(items, {"id": "interest:alertreset:" + cid, "kind": "chip",
+			"label": "RESET DEFAULTS"}, UiChrome.tap_h(CHIP_H, touch), 6.0)
 	return items
 
 # gd-tools: no cover start

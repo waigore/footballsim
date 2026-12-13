@@ -60,6 +60,9 @@ static func _typed(screen, code: int, ch: String = "") -> bool:
 	if screen.mode == screen.MODE_SYSTEM and LeagueSystemActions.type_name(screen, code, ch):
 		return true
 
+	if screen.mode == "setup":
+		return _type_query(screen, "setup_query", code, ch)
+
 	if screen.mode == screen.MODE_INTEREST:
 		return _type_query(screen, "interest_query", code, ch)
 
@@ -177,6 +180,14 @@ static func back(screen) -> void:
 	screen.focus.blur()
 
 
+	var setup_confirm = screen.get("setup_confirm")
+	if setup_confirm != null and setup_confirm.is_open():
+		setup_confirm.cancel(screen)
+		return
+	if screen.mode == "setup":
+		if setup_confirm != null:
+			setup_confirm.ask(screen)
+		return
 	var flow = screen.get("overwrite")
 	if flow is LeagueOverwrite and (flow as LeagueOverwrite).is_open():
 		(flow as LeagueOverwrite).cancel(screen)
@@ -206,6 +217,8 @@ static func back(screen) -> void:
 
 
 static func can_back(screen) -> bool:
+	if screen.mode == "setup":
+		return true
 	if screen.mode == screen.MODE_WIZARD or screen.mode == screen.MODE_LOAD:
 		return true
 	if screen.season == null:

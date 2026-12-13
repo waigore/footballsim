@@ -49,7 +49,8 @@ func result_at(parent: Node, index: int, rect: Rect2, club: Dictionary) -> void:
 	WikiText.fill(name, str(club["name"]), Vector2(NAME_INSET + lead, rect.size.y * 0.5 + 5.0),
 		maxf(rect.size.x - NAME_INSET - lead - RESULT_DOOR_W, 0.0))
 	var door := panel.get_node("Door") as Label
-	WikiText.right(door, "ADD  +", rect.size.x - 12.0, rect.size.y * 0.5 + 4.0)
+	var mark: String = "FOLLOWING" if bool(club.get("followed", false)) else "ADD  +"
+	WikiText.right(door, mark, rect.size.x - 12.0, rect.size.y * 0.5 + 4.0)
 
 
 func player_result_at(parent: Node, index: int, rect: Rect2, player: Dictionary) -> void:

@@ -26,9 +26,14 @@ func menu_open() -> bool:
 	return str(screen.state.market_menu) != ""
 
 
+func setup_confirm_open() -> bool:
+	var confirm = screen.get("setup_confirm")
+	return confirm != null and confirm.is_open()
+
+
 func modal() -> bool:
 	return LeagueBusy.busy(screen) or delete_confirm_open() or overwrite_open() \
-		or market_confirm_open() or screen.interest.is_open()
+		or market_confirm_open() or setup_confirm_open() or screen.interest.is_open()
 
 
 func button_at(p: Vector2) -> String:
@@ -40,6 +45,8 @@ func button_at(p: Vector2) -> String:
 		return screen.overwrite.hit(p)
 	if market_confirm_open():
 		return screen.market_confirm.hit(p)
+	if setup_confirm_open():
+		return screen.setup_confirm.hit(p)
 	if screen.interest.is_open():
 		return screen.interest.menu.hit(p, screen.design_vp())
 	if menu_open():
@@ -73,6 +80,8 @@ func scroll_by(delta: float, dx: float = 0.0) -> void:
 	if delete_confirm_open() or overwrite_open():
 		return
 	if market_confirm_open():
+		return
+	if setup_confirm_open():
 		return
 	if screen.interest.is_open():
 		return
@@ -131,6 +140,13 @@ func click(id: String) -> void:
 			"overwrite_no":
 				screen.overwrite.cancel(screen)
 		return
+	if setup_confirm_open():
+		match id:
+			"setup_yes":
+				screen.setup_confirm.answer(screen)
+			"setup_no":
+				screen.setup_confirm.cancel(screen)
+		return
 	if delete_confirm_open():
 		LeagueDoors.press(screen, id)
 		return
@@ -188,6 +204,14 @@ func key(code: int) -> bool:
 				screen.overwrite.cancel(screen)
 		return true
 
+	if setup_confirm_open():
+		match code:
+			KEY_ENTER, KEY_KP_ENTER:
+				screen.setup_confirm.answer(screen)
+			KEY_ESCAPE, KEY_BACKSPACE:
+				screen.setup_confirm.cancel(screen)
+		return true
+
 	if delete_confirm_open():
 		match code:
 			KEY_ENTER, KEY_KP_ENTER:
@@ -238,7 +262,7 @@ func text_key(code: int, unicode: int) -> bool:
 		return true
 	if overwrite_open():
 		return true
-	if delete_confirm_open() or screen.interest.is_open():
+	if delete_confirm_open() or screen.interest.is_open() or setup_confirm_open():
 		return false
 	if not screen.search.focused:
 		return LeagueDoors.text_key(screen, code, unicode)
