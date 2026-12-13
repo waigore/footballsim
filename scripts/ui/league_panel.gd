@@ -11,6 +11,7 @@ const ITEMS := [
 	{"id": "nav:jobs", "label": "JOBS", "icon": "jobs", "pose": "jobs"},
 	{"id": "nav:calendar", "label": "CALENDAR", "icon": "calendar", "pose": "calendar"},
 	{"id": "nav:interest", "label": "TEAMS OF INTEREST", "icon": "interest", "pose": "interest"},
+	{"id": "nav:interest_news", "label": "TOI NEWS", "icon": "star", "pose": "interest_news"},
 	{"id": "nav:player_interest", "label": "PLAYERS OF INTEREST", "icon": "player_interest",
 		"pose": "player_interest"},
 	{"id": "nav:stats", "label": "STATS", "icon": "stats", "pose": "stats"},
@@ -52,6 +53,7 @@ var active := "nav:fixtures"
 var touch := false
 var europe_on := true
 var conmebol_on := false
+var interest_news_on := false
 
 var cups := false
 
@@ -139,6 +141,8 @@ func items() -> Array:
 		if not europe_on and str(item["id"]) == "nav:europe":
 			continue
 		if not conmebol_on and str(item["id"]) == "nav:conmebol":
+			continue
+		if not interest_news_on and str(item["id"]) == "nav:interest_news":
 			continue
 		out.append(item)
 	return out

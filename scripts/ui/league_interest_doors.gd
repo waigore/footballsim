@@ -1,0 +1,118 @@
+class_name LeagueInterestDoors
+extends RefCounted
+
+
+static func press(screen: Object, id: String) -> bool:
+	if id.begins_with("setup:"):
+		return _setup(screen, id)
+	if id == "interest:auto" or id.begins_with("interest:alerts:") \
+			or id.begins_with("interest:alertreset:") or id.begins_with("interest:alert:"):
+		return _alerts(screen, id)
+	if id.begins_with("inews:filter:") or id.begins_with("inews:club:"):
+		return _news(screen, id)
+	return false
+
+
+static func _news(screen: Object, id: String) -> bool:
+	if screen.mode != LeagueScreen.MODE_INTEREST_NEWS:
+		return false
+	if id.begins_with("inews:filter:"):
+		var group := id.substr("inews:filter:".length())
+		screen.state.interest_news_filter = "" if group == "all" else group
+	else:
+		screen.state.interest_news_club = id.substr("inews:club:".length())
+	screen.refresh()
+	return true
+
+
+static func _setup(screen: Object, id: String) -> bool:
+	if screen.season == null:
+		return false
+	var save: LeagueSave = screen.season.save
+	if id == "setup:start" or id == "setup:skip":
+		LeagueInterest.set_setup_done(save, true)
+		screen.nav.clear()
+		screen.state.month = LeagueMonth.state_month(screen.season, screen.state.month)
+		screen.mode = LeagueScreen.MODE_HUB
+		screen.refresh()
+		return true
+	if id == "setup:auto":
+		LeagueInterest.set_auto_advance(save, LeagueInterest.auto_advance(save) != "on")
+		screen.refresh()
+		return true
+	if id == "setup:tab:pick":
+		screen.state.setup_tab = "pick"
+		screen.refresh()
+		return true
+	if id == "setup:tab:selected":
+		screen.state.setup_tab = "selected"
+		screen.refresh()
+		return true
+	if id.begins_with("setup:nation:"):
+		screen.state.setup_nation = id.substr("setup:nation:".length())
+		screen.state.setup_league = ""
+		screen.refresh()
+		return true
+	if id.begins_with("setup:league:"):
+		screen.state.setup_league = id.substr("setup:league:".length())
+		screen.refresh()
+		return true
+	if id.begins_with("setup:alerts:"):
+		var club := id.substr("setup:alerts:".length())
+		screen.state.setup_alerts = "" if str(screen.state.setup_alerts) == club else club
+		screen.refresh()
+		return true
+	if id.begins_with("setup:alertreset:"):
+		LeagueInterestAlerts.reset(save, id.substr("setup:alertreset:".length()))
+		screen.refresh()
+		return true
+	if id.begins_with("setup:alert:"):
+		return _flip(screen, id, "setup:alert:")
+	if id.begins_with("setup:add:"):
+		LeagueSeasonDoors.set_interest(screen, id.substr("setup:add:".length()), true)
+		screen.refresh()
+		return true
+	if id.begins_with("setup:remove:"):
+		LeagueSeasonDoors.set_interest(screen, id.substr("setup:remove:".length()), false)
+		screen.refresh()
+		return true
+	return id.begins_with("setup:search")
+
+
+static func _alerts(screen: Object, id: String) -> bool:
+	if screen.season == null:
+		return false
+	if id == "interest:auto":
+		LeagueInterest.set_auto_advance(screen.season.save,
+			LeagueInterest.auto_advance(screen.season.save) != "on")
+		screen.refresh()
+		return true
+	if id.begins_with("interest:alerts:"):
+		var club := id.substr("interest:alerts:".length())
+		screen.state.setup_alerts = "" if str(screen.state.setup_alerts) == club else club
+		screen.refresh()
+		return true
+	if id.begins_with("interest:alertreset:"):
+		LeagueInterestAlerts.reset(screen.season.save,
+			id.substr("interest:alertreset:".length()))
+		screen.refresh()
+		return true
+	if id.begins_with("interest:alert:"):
+		return _flip(screen, id, "interest:alert:")
+	return false
+
+
+static func _flip(screen: Object, id: String, prefix: String) -> bool:
+	var rest := id.substr(prefix.length())
+	var cut := rest.rfind(":")
+	if cut <= 0:
+		return true
+	var club := rest.substr(0, cut)
+	var category := LeagueInterestAlerts.category(rest.substr(cut + 1))
+	if category.is_empty() or screen.season == null:
+		return true
+	var mask := LeagueInterestAlerts.mask_for(screen.season.save, club)
+	LeagueInterestAlerts.set_mask(screen.season.save, club,
+		LeagueInterestAlerts.flip(mask, int(category["bit"])))
+	screen.refresh()
+	return true

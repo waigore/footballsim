@@ -22,6 +22,8 @@ func _init(screen: LeagueScreen) -> void:
 	_bind(screen.sheets.system, LeagueScreen.MODE_SYSTEM, "layout", "draw_chrome", "system_layer")
 	_bind(screen.sheets.stats, LeagueScreen.MODE_STATS, "layout", "draw_chrome", "")
 	_bind(screen.sheets.interest, LeagueScreen.MODE_INTEREST, "layout", "draw_chrome", "")
+	_bind(screen.sheets.interest_news, LeagueScreen.MODE_INTEREST_NEWS, "layout", "draw_chrome",
+		"interest_news_layer")
 	_bind(screen.sheets.player_interest, LeagueScreen.MODE_PLAYER_INTEREST, "layout",
 		"draw_chrome", "")
 	_bind(screen.sheets.player_brief, LeagueScreen.MODE_PLAYER_BRIEF, "layout", "draw_chrome", "")

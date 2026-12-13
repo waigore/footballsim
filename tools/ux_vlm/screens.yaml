@@ -21,6 +21,7 @@ shared_paths:
 - ui/**
 - scripts/ui/type_density.gd
 support_paths:
+- scripts/ui/league_interest_doors.gd
 - scripts/ui/type_density.gd
 - scripts/ui/wiki_text.gd
 - scripts/ui/ui_theme.gd
@@ -332,6 +333,21 @@ screens:
   - scripts/ui/board_pool.gd
   - scripts/ui/chrome_density.gd
   baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261201-surf-interest-16.png
+- id: league-interest-news
+  title: Teams of interest news
+  kind: flow
+  scripts:
+  - scripts/ui/league_interest_news_sheet.gd
+  - scripts/ui/interest_news_board.gd
+  - scripts/ui/interest_news_card.gd
+  - scripts/ui/league_interest_news_view.gd
+  - scripts/ui/chip_pill.gd
+  - scripts/ui/leaf_text.gd
+  - scripts/ui/entity_label.gd
+  primary_cta:
+    labels: [CONTINUE]
+    side: right
+  baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261213-l-toi-news-1600.jpg
 - id: league-player-interest
   title: Players of interest
   kind: browse

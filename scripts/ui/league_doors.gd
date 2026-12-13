@@ -183,6 +183,9 @@ static func go_back(screen: LeagueScreen) -> void:
 static func back(screen) -> void:
 
 	screen.focus.blur()
+	if screen.mode == "interest_news" and screen.season != null:
+		LeagueInterestEvent.mark_viewed(screen.season.save,
+			screen.season.save.current_date())
 	var flow = screen.get("overwrite")
 	if flow is LeagueOverwrite and (flow as LeagueOverwrite).is_open():
 		(flow as LeagueOverwrite).cancel(screen)

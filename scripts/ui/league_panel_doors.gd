@@ -59,6 +59,9 @@ static func _interest(screen: Object, club_id: String, follow: bool) -> bool:
 
 static func nav(screen, pose: String) -> void:
 	screen.panel.close()
+	if screen.mode == LeagueScreen.MODE_INTEREST_NEWS and screen.season != null:
+		LeagueInterestEvent.mark_viewed(screen.season.save,
+			screen.season.save.current_date())
 	if LeagueCupDoors.nav(screen, pose):
 		return
 	if pose == "system":
@@ -67,6 +70,8 @@ static func nav(screen, pose: String) -> void:
 	if pose == "interest":
 		screen.state.interest_query = ""
 		LeagueDoors.go(screen, LeagueScreen.MODE_INTEREST)
+	elif pose == "interest_news":
+		LeagueDoors.go(screen, LeagueScreen.MODE_INTEREST_NEWS)
 	elif pose == "player_interest":
 		screen.state.player_interest_query = ""
 		screen.state.player_interest_page = 0
