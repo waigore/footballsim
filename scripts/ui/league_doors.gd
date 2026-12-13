@@ -24,6 +24,7 @@ static func key(screen, code: int) -> bool:
 		if _floor_key(screen, code):
 			return true
 	if screen.mode == screen.MODE_HUB and (code == KEY_ENTER or code == KEY_KP_ENTER):
+		_auto_gate(screen)
 		LeagueBusy.next(screen, LeagueBusy.CONTINUE,
 			func() -> LeagueBusyJob: return LeagueSeasonDoors.continue_day(screen))
 		return true
@@ -164,8 +165,15 @@ static func _slow(screen: LeagueScreen, id: String) -> void:
 			return
 		LeagueBusy.next(screen, id, func() -> LeagueBusyJob: return LeagueSaveDoors.create(screen))
 		return
+	_auto_gate(screen)
 	LeagueBusy.next(screen, id,
 		func() -> LeagueBusyJob: return LeagueSeasonDoors.continue_day(screen))
+
+
+static func _auto_gate(screen: Object) -> void:
+	if screen.season == null or screen.season.save == null:
+		return
+	screen.state.busy_stop_ok = LeagueInterest.active(screen.season.save)
 
 
 static func go_back(screen: LeagueScreen) -> void:
@@ -175,8 +183,6 @@ static func go_back(screen: LeagueScreen) -> void:
 static func back(screen) -> void:
 
 	screen.focus.blur()
-
-
 	var flow = screen.get("overwrite")
 	if flow is LeagueOverwrite and (flow as LeagueOverwrite).is_open():
 		(flow as LeagueOverwrite).cancel(screen)

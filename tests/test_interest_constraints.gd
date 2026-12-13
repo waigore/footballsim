@@ -421,6 +421,46 @@ func test_every_install_re_syncs_before_continue() -> void:
 		"the install corpus left the oracle red")
 
 
+func test_auto_advance_leaves_a_clean_day_and_no_skips() -> void:
+	var season := _fresh("fuzz_auto")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = FUZZ_SEED + 2
+	for iteration in range(3):
+		var club := _pick("PL", rng)
+		season.set_interest(club, true)
+		LeagueInterest.set_auto_advance(season.save, true)
+		var result: Dictionary = LeagueSeasonAdvance.auto(season, true).run_to_end()
+		var report := InterestConstraints.scan("interest")
+		assert_true(bool(report.get("ok", false)),
+			"auto run %d reported %s" % [iteration,
+				JSON.stringify(report.get("breaches"))])
+		if str(result.get("stop", "")) == "news":
+			LeagueInterestEvent.mark_viewed(season.save, season.save.current_date())
+			assert_true(bool(InterestConstraints.scan("interest").get("ok", false)),
+				"viewing the news left run %d red" % iteration)
+		season.set_interest(club, false)
+
+
+func test_a_stopped_auto_run_lands_on_a_clean_day() -> void:
+	var season := _fresh("fuzz_auto_stop")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = FUZZ_SEED + 3
+	var club := _pick("PL", rng)
+	season.set_interest(club, true)
+	LeagueInterest.set_auto_advance(season.save, true)
+	var job := LeagueSeasonAdvance.auto(season, true)
+	var guard := 0
+	while not job.finished() and guard < 4:
+		job.step(LeagueBusyJob.BUDGET_USEC)
+		guard += 1
+	job.request_stop()
+	var result: Dictionary = job.run_to_end()
+	assert_true(bool(result.get("stopped", false)), "the fuzz stop did not report stopped")
+	var report := InterestConstraints.scan("interest")
+	assert_true(bool(report.get("ok", false)),
+		"a stopped run reported %s" % JSON.stringify(report.get("breaches")))
+
+
 func _a_player(club_id: String = "") -> String:
 	var sql := "SELECT id FROM player" + (" WHERE club_id = ?" if club_id != "" else "")
 	sql += " ORDER BY id LIMIT 1;"

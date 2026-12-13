@@ -17,6 +17,7 @@ var hub_filter := {"league": "", "interest": false}
 var hub_filter_date := ""
 var hub_scroll := 0.0
 var interest_query := ""
+var busy_stop_ok := false
 var player_interest_query := ""
 var player_interest_page := 0
 var job_query := ""

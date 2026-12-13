@@ -33,7 +33,11 @@ static func advancing(game: Variant) -> bool:
 	if league == null:
 		return false
 	var screen = league.get("screen")
-	return LeagueBusy.busy(screen) and str(screen.get("busy_door")) == LeagueBusy.ADVANCE
+	if not LeagueBusy.busy(screen):
+		return false
+	var door := str(screen.get("busy_door"))
+	return door == LeagueBusy.ADVANCE \
+		or (door == LeagueBusy.CONTINUE and bool(screen.state.busy_stop_ok))
 
 
 static func press(game: Variant) -> String:

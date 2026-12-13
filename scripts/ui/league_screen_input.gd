@@ -107,7 +107,7 @@ func has_clip(index: int) -> bool:
 
 func click(id: String) -> void:
 	if LeagueBusy.busy(screen):
-		if id == LeagueBusy.ADVANCE:
+		if id == LeagueBusy.ADVANCE or id == LeagueBusy.CONTINUE:
 			LeagueBusy.stop(screen)
 		return
 	if market_confirm_open():
