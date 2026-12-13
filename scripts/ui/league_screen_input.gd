@@ -55,6 +55,11 @@ func button_at(p: Vector2) -> String:
 	var over_panel: String = screen.panel.hit(p, screen.design_vp())
 	if over_panel != "":
 		return over_panel
+	var reason_layer = screen.get_meta("reason_layer", null)
+	if reason_layer != null and reason_layer.visible:
+		var reason_hit: String = reason_layer.hit(p)
+		if reason_hit != "":
+			return reason_hit
 	if screen.pinned != null and screen.pinned.list_open():
 		return screen.pinned.list_hit(p)
 	if screen.search.list_open():
@@ -134,6 +139,13 @@ func click(id: String) -> void:
 	if SearchPress.handles(id):
 		SearchPress.press(screen.search, id)
 		screen.refresh()
+		return
+	if id == "reason:toggle":
+		screen.set_meta("reason_open", not bool(screen.get_meta("reason_open", false)))
+		screen.refresh()
+		var layer = screen.get_meta("reason_layer", null)
+		if layer != null:
+			layer.sync(screen.design_vp())
 		return
 	LeagueDoors.press(screen, id)
 

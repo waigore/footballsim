@@ -21,6 +21,8 @@ shared_paths:
 - ui/**
 - scripts/ui/type_density.gd
 support_paths:
+- scripts/ui/league_reason.gd
+- scripts/ui/league_reason_layer.gd
 - scripts/ui/league_interest_doors.gd
 - scripts/ui/type_density.gd
 - scripts/ui/wiki_text.gd
