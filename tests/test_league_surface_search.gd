@@ -218,6 +218,8 @@ func test_create_season_asks_before_a_taken_name_is_overwritten() -> void:
 	assert_true(screen.overwrite.is_open(), "the second CREATE did not ask")
 	screen.click("overwrite_yes")
 	LeagueBusy.run_to_end(screen)
+	if screen.mode == "setup":
+		screen.click("setup:skip")
 	assert_false(screen.overwrite.is_open(), "the answer left the question up")
 	assert_eq(screen.mode, LeagueScreen.MODE_HUB, "the confirmed CREATE did not open a season")
 	_track(screen.season)

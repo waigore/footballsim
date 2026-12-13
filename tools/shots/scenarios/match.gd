@@ -1239,7 +1239,7 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			"load-league", "match-report", "league-podium", "league-system", "league-stats",
 			"league-interest", "league-europe", "league-conmebol", "league-cups",
 			"league-transfers", "league-jobs", "league-news", "league-player-interest",
-			"league-interest-news",
+			"league-interest-news", "league-setup",
 		]:
 			if _needed(id):
 				need_season = true
@@ -1342,6 +1342,15 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			LeagueDoors.go(league.screen, LeagueScreen.MODE_NEWS)
 			league.screen.refresh()
 			await _catalogue_shot("league-news"))
+		await _maybe("league-setup", func() -> void:
+			LeagueInterest.set_setup_done(league.screen.season.save, false)
+			league.screen.sheets.setup.reset()
+			league.screen.mode = "setup"
+			league.screen.refresh()
+			await _catalogue_shot("league-setup")
+			LeagueInterest.set_setup_done(league.screen.season.save, true)
+			league.screen.mode = LeagueScreen.MODE_HUB
+			league.screen.refresh())
 		await _maybe("league-interest-news", func() -> void:
 			var club := str(TeamData.team_ids("PL")[0])
 			league.screen.season.set_interest(club, true)

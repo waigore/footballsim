@@ -18,6 +18,7 @@ var _clubs: Array = _rows.controls("club")
 var _players: Array = _rows.controls("player")
 var _removes: Array = _rows.controls("remove")
 var _chips: Array = []
+var _ticks: Array = []
 var _news_cards: Array = []
 
 
@@ -45,6 +46,7 @@ func settle(items: Array, live: bool) -> void:
 	var players := 0
 	var removes := 0
 	var chips := 0
+	var ticks := 0
 	var news_cards := 0
 	var fielded := false
 	for item in items:
@@ -87,6 +89,14 @@ func settle(items: Array, live: bool) -> void:
 				chip.position = rect.position
 				chip.size = rect.size
 				chip.show_text(str(item.get("label", "")))
+			"tick":
+				var tick := _tick(ticks)
+				ticks += 1
+				tick.visible = true
+				tick.setup(str(item.get("label", "")), bool(item.get("checked", false)),
+					bool(item.get("disabled", false)), str(item.get("reason", "")))
+				tick.set_sub(str(item.get("sub", "")))
+				tick.settle(rect)
 			"interest_card":
 				var card := _news_card(news_cards)
 				news_cards += 1
@@ -102,6 +112,7 @@ func settle(items: Array, live: bool) -> void:
 	BoardPool.hide_tail(_players, players)
 	BoardPool.hide_tail(_removes, removes)
 	BoardPool.hide_tail(_chips, chips)
+	BoardPool.hide_tail(_ticks, ticks)
 	BoardPool.hide_tail(_news_cards, news_cards)
 
 
@@ -112,6 +123,15 @@ func _chip(index: int) -> ChipPill:
 		add_child(chip)
 		_chips.append(chip)
 	return _chips[index] as ChipPill
+
+
+func _tick(index: int) -> TickButton:
+	while _ticks.size() <= index:
+		var tick := TickButton.new()
+		tick.name = "Tick%d" % _ticks.size()
+		add_child(tick)
+		_ticks.append(tick)
+	return _ticks[index] as TickButton
 
 
 func _news_card(index: int) -> InterestNewsCard:

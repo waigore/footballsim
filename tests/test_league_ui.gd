@@ -86,6 +86,8 @@ func create_season_now() -> void:
 		screen().click("overwrite_yes")
 		LeagueBusy.tick(screen())
 		LeagueBusy.run_to_end(screen())
+	if screen().mode == "setup":
+		press_id("setup:skip")
 
 
 func press_id(id: String) -> void:

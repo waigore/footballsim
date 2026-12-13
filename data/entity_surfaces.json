@@ -4,6 +4,7 @@
   "helper": "scripts/ui/entity_label.gd",
   "surfaces": [
     { "path": "scripts/ui/league_interest_news_sheet.gd", "clubs": true, "players": true },
+    { "path": "scripts/ui/league_setup_sheet.gd", "clubs": true, "players": false },
     { "path": "scripts/ui/interest_news_card.gd", "clubs": true, "players": false },
     {
       "path": "scripts/ui/league_war_sheet.gd",
