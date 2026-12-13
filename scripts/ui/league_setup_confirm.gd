@@ -34,7 +34,20 @@ func clear() -> void:
 func answer(screen: Object) -> void:
 	var target = screen
 	clear()
-	LeagueSaveDoors.abandon_new_save(target)
+	_abandon(target)
+
+
+static func _abandon(screen: Object) -> void:
+	if screen == null or screen.season == null or screen.season.save == null:
+		return
+	var slug: String = str(screen.season.save.slug)
+	screen.season.close()
+	LeagueSeason.active = null
+	LeagueSaveCatalog.remove(slug)
+	screen.season = null
+	screen.nav.clear()
+	screen.mode = "wizard"
+	screen.refresh()
 
 
 func cancel(screen: Object) -> void:

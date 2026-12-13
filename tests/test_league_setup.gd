@@ -55,10 +55,6 @@ func _screen(season: LeagueSeason) -> LeagueScreen:
 	var poses: LeaguePoses = screen.poses
 	assert_not_null(poses)
 	screen.pages.open_season(season)
-	if not LeagueInterest.setup_done(season.save):
-		screen.sheets.setup.reset()
-		screen.mode = "setup"
-		screen.refresh()
 	return screen
 
 

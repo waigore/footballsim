@@ -92,6 +92,10 @@ static func has_cups(screen: LeagueScreen) -> bool:
 
 
 func refresh() -> void:
+	if screen.season != null and screen.mode != "setup" and screen.mode != "wizard" \
+			and screen.mode != "load" and not LeagueInterest.setup_done(screen.season.save):
+		screen.sheets.setup.reset()
+		screen.mode = "setup"
 	var surface := "league:%s" % str(screen.mode)
 	QueryMeter.begin(surface)
 	var vp: Vector2 = screen.design_vp()

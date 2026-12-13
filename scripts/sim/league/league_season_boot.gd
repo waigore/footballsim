@@ -2,6 +2,9 @@ class_name LeagueSeasonBoot
 extends RefCounted
 
 
+static var setup_next_create := false
+
+
 static func create(name: String, calendar_mode: String, _advance_mode: String = "",
 		seed: int = 0, competitions: Array = ["PL"], cups: bool = false,
 		cup_countries: Array = [], uefa: bool = false, conmebol: bool = false,
@@ -162,6 +165,9 @@ static func _meta(ctx: Dictionary) -> Dictionary:
 	save.put_meta("cups_off", ",".join(PackedStringArray(_off_countries(ctx["countries"]))))
 	save.put_meta("uefa", "on" if bool(ctx["uefa"]) else "off")
 	save.put_meta("conmebol", "on" if bool(ctx.get("conmebol", false)) else "off")
+	save.put_meta(LeagueInterest.AUTO_KEY, "on")
+	save.put_meta(LeagueInterest.SETUP_KEY, "0" if setup_next_create else "1")
+	setup_next_create = false
 	var start := str(ctx.get("season_start", ""))
 	if SeasonStart.valid(start):
 		save.put_meta("season_start_epoch", start)
@@ -211,6 +217,7 @@ static func _finish(ctx: Dictionary) -> Dictionary:
 
 
 static func abort_create(ctx: Dictionary) -> void:
+	setup_next_create = false
 	PLDatabase.defer_schedule = false
 	LeagueSave.close()
 	if str(ctx.get("slug", "")) != "":
