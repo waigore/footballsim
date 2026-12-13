@@ -4,10 +4,11 @@ extends RefCounted
 
 static func build(screen: Object, _state: Dictionary, season: LeagueSeason) -> Dictionary:
 	var touch := bool(screen.touch)
-	var view := {"touch": touch, "query": str(screen.state.setup_query), "clubs": [],
+	var sheet := screen.sheets.setup as LeagueSetupSheet
+	var view := {"touch": touch, "query": sheet.query, "clubs": [],
 		"results": [], "picks": [], "nations": [], "leagues": [], "nation": "",
 		"league": "", "auto": false, "alerts": "", "categories": [], "mask": 0,
-		"tab": str(screen.state.setup_tab), "count": 0, "name": ""}
+		"tab": sheet.tab, "count": 0, "name": ""}
 	if season == null or season.save == null:
 		return view
 	var save: LeagueSave = season.save
@@ -15,17 +16,17 @@ static func build(screen: Object, _state: Dictionary, season: LeagueSeason) -> D
 	view["name"] = save.name()
 	view["count"] = marked.size()
 	view["clubs"] = LeagueClubs.rows(marked)
-	view["query"] = str(screen.state.setup_query)
-	view["results"] = LeagueClubs.search(str(screen.state.setup_query), marked)
+	view["query"] = sheet.query
+	view["results"] = LeagueClubs.search(sheet.query, marked)
 	view["auto"] = LeagueInterest.auto_advance(save) == "on"
-	view["alerts"] = str(screen.state.setup_alerts)
-	view["mask"] = LeagueInterestAlerts.mask_for(save, str(screen.state.setup_alerts)) \
-		if str(screen.state.setup_alerts) != "" else 0
+	view["alerts"] = sheet.alerts
+	view["mask"] = LeagueInterestAlerts.mask_for(save, sheet.alerts) \
+		if sheet.alerts != "" else 0
 	view["categories"] = LeagueInterestAlerts.CATEGORIES
 	var comps := _active_leagues(save)
 	var nations := _nations(comps)
 	view["nations"] = nations
-	var nation := str(screen.state.setup_nation)
+	var nation := sheet.nation
 	if nation == "" and not nations.is_empty():
 		nation = str((nations[0] as Dictionary)["id"])
 	view["nation"] = nation
@@ -34,13 +35,13 @@ static func build(screen: Object, _state: Dictionary, season: LeagueSeason) -> D
 		if _nation_of(str(cid)) == nation:
 			leagues.append({"id": str(cid), "label": _league_label(str(cid))})
 	view["leagues"] = leagues
-	var league := str(screen.state.setup_league)
+	var league := sheet.league
 	if not _has_league(leagues, league):
 		league = str((leagues[0] as Dictionary)["id"]) if not leagues.is_empty() else ""
 	view["league"] = league
-	var query := str(screen.state.setup_query)
+	var query := sheet.query
 	if query != "":
-		view["picks"] = _mark(screen.state.setup_query, marked)
+		view["picks"] = _mark(query, marked)
 	else:
 		view["picks"] = _clubs_in(league, marked)
 	return view

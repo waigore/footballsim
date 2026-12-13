@@ -12,6 +12,7 @@ const CHIP_H := 28.0
 const CHIP_GAP := 6.0
 const TICK_H := 34.0
 const AUTO_H := 42.0
+const MODE := "setup"
 
 
 var hints := DateHints.new()
@@ -20,6 +21,32 @@ var names := InterestNames.new()
 
 var strip := InterestBoard.new()
 
+var confirm := LeagueSetupConfirm.new()
+
+var query := ""
+var nation := ""
+var league := ""
+var tab := "pick"
+var alerts := ""
+
+
+func reset() -> void:
+	query = ""
+	nation = ""
+	league = ""
+	tab = "pick"
+	alerts = ""
+
+
+static func confirm_of(screen: Object) -> LeagueSetupConfirm:
+	var sheets = screen.get("sheets")
+	if sheets == null:
+		return null
+	var setup = sheets.get("setup")
+	if setup == null:
+		return null
+	return setup.get("confirm") as LeagueSetupConfirm
+
 
 static func caption(view: Dictionary) -> String:
 	var count := int(view.get("count", 0))
@@ -27,6 +54,7 @@ static func caption(view: Dictionary) -> String:
 
 
 func layout(vp: Vector2, view: Dictionary) -> Array:
+	confirm.sync()
 	var touch := bool(view.get("touch", false))
 	var items: Array = [LeagueExtra.back_item(touch)]
 	var count := int(view.get("count", 0))

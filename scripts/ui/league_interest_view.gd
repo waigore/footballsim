@@ -6,7 +6,7 @@ static func build(screen: Object, state: Dictionary, season: LeagueSeason) -> Di
 	var marked: Array = state.get("interests", []) if season != null else []
 	var query: String = screen.state.interest_query
 	var save: LeagueSave = season.save if season != null else null
-	var alerts := str(screen.state.setup_alerts)
+	var alerts := str(screen.sheets.interest.alerts)
 	return {"query": query, "clubs": LeagueClubs.rows(marked),
 		"results": LeagueClubs.search(query, marked),
 		"focus": str(screen.focus.kind), "touch": bool(screen.touch),

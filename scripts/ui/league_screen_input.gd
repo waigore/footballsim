@@ -27,7 +27,7 @@ func menu_open() -> bool:
 
 
 func setup_confirm_open() -> bool:
-	var confirm = screen.get("setup_confirm")
+	var confirm := LeagueSetupSheet.confirm_of(screen)
 	return confirm != null and confirm.is_open()
 
 
@@ -46,7 +46,7 @@ func button_at(p: Vector2) -> String:
 	if market_confirm_open():
 		return screen.market_confirm.hit(p)
 	if setup_confirm_open():
-		return screen.setup_confirm.hit(p)
+		return LeagueSetupSheet.confirm_of(screen).hit(p)
 	if screen.interest.is_open():
 		return screen.interest.menu.hit(p, screen.design_vp())
 	if menu_open():
@@ -141,11 +141,12 @@ func click(id: String) -> void:
 				screen.overwrite.cancel(screen)
 		return
 	if setup_confirm_open():
+		var setup := LeagueSetupSheet.confirm_of(screen)
 		match id:
 			"setup_yes":
-				screen.setup_confirm.answer(screen)
+				setup.answer(screen)
 			"setup_no":
-				screen.setup_confirm.cancel(screen)
+				setup.cancel(screen)
 		return
 	if delete_confirm_open():
 		LeagueDoors.press(screen, id)
@@ -205,11 +206,12 @@ func key(code: int) -> bool:
 		return true
 
 	if setup_confirm_open():
+		var setup := LeagueSetupSheet.confirm_of(screen)
 		match code:
 			KEY_ENTER, KEY_KP_ENTER:
-				screen.setup_confirm.answer(screen)
+				setup.answer(screen)
 			KEY_ESCAPE, KEY_BACKSPACE:
-				screen.setup_confirm.cancel(screen)
+				setup.cancel(screen)
 		return true
 
 	if delete_confirm_open():

@@ -1344,10 +1344,8 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			await _catalogue_shot("league-news"))
 		await _maybe("league-setup", func() -> void:
 			LeagueInterest.set_setup_done(league.screen.season.save, false)
-			league.screen.state.setup_query = ""
-			league.screen.state.setup_alerts = ""
-			league.screen.state.setup_tab = "pick"
-			league.screen.mode = LeagueScreen.MODE_SETUP
+			league.screen.sheets.setup.reset()
+			league.screen.mode = "setup"
 			league.screen.refresh()
 			await _catalogue_shot("league-setup")
 			LeagueInterest.set_setup_done(league.screen.season.save, true)

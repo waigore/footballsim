@@ -52,6 +52,8 @@ func _fresh(name: String) -> LeagueSeason:
 func _screen(season: LeagueSeason) -> LeagueScreen:
 	var screen := LeagueScreen.new()
 	add_child(screen)
+	var poses: LeaguePoses = screen.poses
+	assert_not_null(poses)
 	screen.pages.open_season(season)
 	return screen
 
@@ -67,7 +69,7 @@ func test_a_new_save_opens_setup_and_start_marks_it_done() -> void:
 	var season := _fresh("entry")
 	assert_false(LeagueInterest.setup_done(season.save), "the pristine skipped setup")
 	var screen := _screen(season)
-	assert_eq(screen.mode, LeagueScreen.MODE_SETUP, "a new save did not open setup")
+	assert_eq(screen.mode, "setup", "a new save did not open setup")
 	assert_false(_item(screen.buttons, "back").is_empty(), "setup lost its BACK")
 	var skip := _item(screen.buttons, "setup:skip")
 	assert_false(skip.is_empty(), "an empty shortlist did not offer SKIP")
@@ -145,11 +147,11 @@ func test_back_asks_before_abandoning_the_new_save() -> void:
 	var screen := _screen(season)
 	screen.click("back")
 	LeagueBusy.run_to_end(screen)
-	assert_true(screen.setup_confirm.is_open(), "BACK did not raise the abandon confirm")
-	assert_eq(screen.mode, LeagueScreen.MODE_SETUP, "BACK left setup before confirming")
+	assert_true(screen.sheets.setup.confirm.is_open(), "BACK did not raise the abandon confirm")
+	assert_eq(screen.mode, "setup", "BACK left setup before confirming")
 	screen.click("setup_no")
-	assert_false(screen.setup_confirm.is_open(), "CANCEL left the confirm open")
-	assert_eq(screen.mode, LeagueScreen.MODE_SETUP, "CANCEL walked off setup")
+	assert_false(screen.sheets.setup.confirm.is_open(), "CANCEL left the confirm open")
+	assert_eq(screen.mode, "setup", "CANCEL walked off setup")
 	screen.click("back")
 	LeagueBusy.run_to_end(screen)
 	screen.click("setup_yes")
@@ -175,7 +177,7 @@ func test_phone_setup_uses_two_tabs() -> void:
 	assert_false(_item(items, "setup:tab:selected").is_empty(),
 		"the phone lost its SELECTED tab")
 	screen.click("setup:tab:selected")
-	assert_eq(str(screen.state.setup_tab), "selected", "the SELECTED tab did not switch")
+	assert_eq(screen.sheets.setup.tab, "selected", "the SELECTED tab did not switch")
 	screen.touch = false
 	screen.queue_free()
 

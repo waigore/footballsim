@@ -36,10 +36,8 @@ func open_season(target: LeagueSeason, show_podium: bool = false) -> void:
 	screen.nav.clear()
 	screen.season_opened.emit(target)
 	if target != null and not LeagueInterest.setup_done(target.save):
-		screen.state.setup_query = ""
-		screen.state.setup_alerts = ""
-		screen.state.setup_tab = "pick"
-		screen.mode = LeagueScreen.MODE_SETUP
+		screen.sheets.setup.reset()
+		screen.mode = "setup"
 	elif show_podium or (target != null and str(target.state().get("status", "")) == "complete"):
 		screen.mode = LeagueScreen.MODE_PODIUM
 	else:

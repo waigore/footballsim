@@ -45,25 +45,25 @@ static func _setup(screen: Object, id: String) -> bool:
 		screen.refresh()
 		return true
 	if id == "setup:tab:pick":
-		screen.state.setup_tab = "pick"
+		screen.sheets.setup.tab = "pick"
 		screen.refresh()
 		return true
 	if id == "setup:tab:selected":
-		screen.state.setup_tab = "selected"
+		screen.sheets.setup.tab = "selected"
 		screen.refresh()
 		return true
 	if id.begins_with("setup:nation:"):
-		screen.state.setup_nation = id.substr("setup:nation:".length())
-		screen.state.setup_league = ""
+		screen.sheets.setup.nation = id.substr("setup:nation:".length())
+		screen.sheets.setup.league = ""
 		screen.refresh()
 		return true
 	if id.begins_with("setup:league:"):
-		screen.state.setup_league = id.substr("setup:league:".length())
+		screen.sheets.setup.league = id.substr("setup:league:".length())
 		screen.refresh()
 		return true
 	if id.begins_with("setup:alerts:"):
 		var club := id.substr("setup:alerts:".length())
-		screen.state.setup_alerts = "" if str(screen.state.setup_alerts) == club else club
+		screen.sheets.setup.alerts = "" if str(screen.sheets.setup.alerts) == club else club
 		screen.refresh()
 		return true
 	if id.begins_with("setup:alertreset:"):
@@ -93,7 +93,7 @@ static func _alerts(screen: Object, id: String) -> bool:
 		return true
 	if id.begins_with("interest:alerts:"):
 		var club := id.substr("interest:alerts:".length())
-		screen.state.setup_alerts = "" if str(screen.state.setup_alerts) == club else club
+		screen.sheets.interest.alerts = "" if str(screen.sheets.interest.alerts) == club else club
 		screen.refresh()
 		return true
 	if id.begins_with("interest:alertreset:"):

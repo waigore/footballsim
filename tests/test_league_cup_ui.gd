@@ -164,7 +164,7 @@ func test_a_country_switched_off_creates_a_save_without_its_cups() -> void:
 		press_id("wconmebol")
 	press_id("create")
 	LeagueBusy.run_to_end(screen())
-	if screen().mode == LeagueScreen.MODE_SETUP:
+	if screen().mode == "setup":
 		screen().click("setup:skip")
 	assert_eq(screen().mode, "hub", "the wizard did not open a season")
 	assert_eq(LeagueCup.active_ids(LeagueSeason.active.save), ["CDR", "SCE"],

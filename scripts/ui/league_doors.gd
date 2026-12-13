@@ -61,7 +61,7 @@ static func _typed(screen, code: int, ch: String = "") -> bool:
 		return true
 
 	if screen.mode == "setup":
-		return _type_query(screen, "setup_query", code, ch)
+		return _type_setup(screen, code, ch)
 
 	if screen.mode == screen.MODE_INTEREST:
 		return _type_query(screen, "interest_query", code, ch)
@@ -84,6 +84,17 @@ static func _typed(screen, code: int, ch: String = "") -> bool:
 	if not LeagueGoalDoors.has_clip(screen, want):
 		return false
 	LeagueGoalDoors.play(screen, want)
+	return true
+
+
+static func _type_setup(screen: Object, code: int, ch: String) -> bool:
+	var sheet := screen.sheets.setup as LeagueSetupSheet
+	var typed: Array = LeagueTextField.type_char(sheet.query, ch) if ch != "" \
+		else LeagueTextField.type_name(sheet.query, code)
+	if not bool(typed[0]):
+		return false
+	sheet.query = str(typed[1]).to_lower()
+	screen.refresh()
 	return true
 
 
@@ -180,7 +191,7 @@ static func back(screen) -> void:
 	screen.focus.blur()
 
 
-	var setup_confirm = screen.get("setup_confirm")
+	var setup_confirm := LeagueSetupSheet.confirm_of(screen)
 	if setup_confirm != null and setup_confirm.is_open():
 		setup_confirm.cancel(screen)
 		return

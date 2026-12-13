@@ -8,6 +8,9 @@ const CHIP_H := 28.0
 const TICK_H := 34.0
 
 
+var alerts := ""
+
+
 static func empty_note(touch: bool) -> String:
 	return "No teams yet — search above, or long-press a team name anywhere." if touch \
 		else "No teams yet — search above, or hold a team name anywhere."

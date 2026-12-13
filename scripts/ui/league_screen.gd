@@ -28,7 +28,6 @@ const MODE_SYSTEM := LeagueModes.MODE_SYSTEM
 
 const MODE_STATS := LeagueModes.MODE_STATS
 const MODE_INTEREST := LeagueModes.MODE_INTEREST
-const MODE_SETUP := LeagueModes.MODE_SETUP
 const MODE_INTEREST_NEWS := "interest_news"
 const MODE_PLAYER_INTEREST := LeagueModes.MODE_PLAYER_INTEREST
 const MODE_PLAYER_BRIEF := LeagueModes.MODE_PLAYER_BRIEF
@@ -93,7 +92,6 @@ var mode: String:
 
 var delete := LeagueDelete.new()
 var overwrite := LeagueOverwrite.new()
-var setup_confirm := LeagueSetupConfirm.new()
 var overwrite_drop: Array = []
 var market_confirm := MarketGodConfirm.new()
 
@@ -168,7 +166,6 @@ func _process(delta: float) -> void:
 	if visible and pages != null:
 		LeagueCupDoors.tick(self, delta)
 	overwrite.sync()
-	setup_confirm.sync()
 
 func design_vp() -> Vector2:
 	var vp: Vector2 = size / maxf(ui_scale, 0.001)

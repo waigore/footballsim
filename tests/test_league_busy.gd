@@ -93,7 +93,7 @@ func test_create_flips_its_door_and_blocks_the_hub() -> void:
 	assert_eq(screen.busy_door, "create", "A second door took the busy gate")
 	await _settle()
 	assert_false(screen.busy, "Create never released the busy door")
-	assert_eq(screen.mode, LeagueScreen.MODE_SETUP, "Create did not open the setup step")
+	assert_eq(screen.mode, "setup", "Create did not open the setup step")
 	assert_not_null(screen.season, "Create finished without a season")
 	screen.click("setup:skip")
 	assert_eq(screen.mode, LeagueScreen.MODE_HUB, "SKIP did not land on the hub")
