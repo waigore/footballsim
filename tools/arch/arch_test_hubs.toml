@@ -188,6 +188,5 @@
   "test_match_movement_constraints.gd",
   "test_match_report_constraints.gd",
   "test_match_shape_constraints.gd",
-  "test_substitutions_constraints.gd",
 ]
 
