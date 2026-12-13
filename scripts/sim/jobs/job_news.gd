@@ -38,8 +38,23 @@ static func write(kind: String, date: String, club_id: String, manager_id: Strin
 		+ "from_club_id, detail, dedupe_key) VALUES (?, ?, ?, ?, ?, ?, ?, ?);",
 		[season, date, kind, club_id, manager_id, from_club_id, detail, key])
 	if ok:
+		_capture(kind, date, club_id, manager_id, from_club_id, detail, key)
 		prune(season)
 	return ok
+
+
+static func _capture(kind: String, date: String, club_id: String, manager_id: String,
+		from_club_id: String, detail: String, key: String) -> void:
+	var save := LeagueSave.current
+	if save == null or not LeagueInterestEvent.JOB_KINDS.has(kind):
+		return
+	var row := PLDatabase.row("SELECT id FROM job_news WHERE dedupe_key = ?;", [key])
+	var news_id := int(row.get("id", 0))
+	LeagueInterestEvent.capture_job(save, date, kind, club_id, manager_id, from_club_id,
+		detail, news_id)
+	if from_club_id != "" and from_club_id != club_id:
+		LeagueInterestEvent.capture_job(save, date, kind, from_club_id, manager_id,
+			club_id, detail, news_id)
 
 
 static func feed(season_index: int = -1, limit: int = 100) -> Array:
