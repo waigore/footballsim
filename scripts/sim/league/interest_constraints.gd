@@ -70,7 +70,9 @@ static func _post_install() -> Array:
 static func _auto_meta() -> Array:
 	var found: Array = []
 	var row := PLDatabase.row("SELECT value FROM save_meta WHERE key = 'auto_advance';")
-	var value := str(row.get("value", ""))
+	var value := "off"
+	if not row.is_empty():
+		value = str(row.get("value", "off"))
 	if value != "on" and value != "off":
 		found.append(breach(ID_AUTO, "the Auto advance value is '%s'" % value))
 	for entry in PLDatabase.rows(

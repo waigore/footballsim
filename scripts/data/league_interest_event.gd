@@ -46,7 +46,7 @@ static func add(save: LeagueSave, kind: String, subkind: String, date: String,
 
 
 static func is_transfer(kind: String) -> bool:
-	return TRANSFER_KINDS.has(kind)
+	return kind == KIND_TRANSFER or TRANSFER_KINDS.has(kind)
 
 
 static func capture_injury(save: LeagueSave, date: String, club_id: String,
@@ -99,11 +99,13 @@ static func unviewed(save: LeagueSave, date: String) -> Array:
 		+ "WHERE e.viewed = 0 AND e.date <= ? ORDER BY e.date, e.id;", [date])
 	var out: Array = []
 	for row in rows:
-		if is_transfer(str(row.get("kind", ""))) \
-				and not LeagueInterestAlerts.allows_kind(
-					LeagueInterestAlerts.mask_for(save, str(row.get("club_id", ""))),
-					str(row.get("subkind", ""))):
-			continue
+		var row_kind := str(row.get("kind", ""))
+		if is_transfer(row_kind):
+			var detail := str(row.get("subkind", "")) if row_kind == KIND_TRANSFER \
+				else row_kind
+			if not LeagueInterestAlerts.allows_kind(
+					LeagueInterestAlerts.mask_for(save, str(row.get("club_id", ""))), detail):
+				continue
 		out.append(row)
 	return out
 

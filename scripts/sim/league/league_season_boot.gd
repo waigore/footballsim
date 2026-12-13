@@ -5,21 +5,21 @@ extends RefCounted
 static func create(name: String, calendar_mode: String, _advance_mode: String = "",
 		seed: int = 0, competitions: Array = ["PL"], cups: bool = false,
 		cup_countries: Array = [], uefa: bool = false, conmebol: bool = false,
-		season_start: String = "", setup_screen: bool = false) -> LeagueSeason:
+		season_start: String = "") -> LeagueSeason:
 	var job := begin_create(name, calendar_mode, "", seed, competitions, cups,
-		cup_countries, uefa, conmebol, season_start, setup_screen)
+		cup_countries, uefa, conmebol, season_start)
 	return job.run_to_end() as LeagueSeason
 
 
 static func begin_create(name: String, calendar_mode: String, _advance_mode: String = "",
 		seed: int = 0, competitions: Array = ["PL"], cups: bool = false,
 		cup_countries: Array = [], uefa: bool = false, conmebol: bool = false,
-		season_start: String = "", setup_screen: bool = false) -> LeagueBusyJob:
+		season_start: String = "") -> LeagueBusyJob:
 	var ctx := {
 		"name": name, "calendar_mode": calendar_mode,
 		"seed": seed, "competitions": competitions, "cups": cups,
 		"countries": cup_countries, "uefa": uefa, "conmebol": conmebol,
-		"season_start": season_start, "setup_screen": setup_screen,
+		"season_start": season_start,
 		"built": [], "rules_map": {}, "first": "", "slug": "", "season": null,
 	}
 	var job := LeagueBusyJob.new()
@@ -162,8 +162,6 @@ static func _meta(ctx: Dictionary) -> Dictionary:
 	save.put_meta("cups_off", ",".join(PackedStringArray(_off_countries(ctx["countries"]))))
 	save.put_meta("uefa", "on" if bool(ctx["uefa"]) else "off")
 	save.put_meta("conmebol", "on" if bool(ctx.get("conmebol", false)) else "off")
-	save.put_meta(LeagueInterest.AUTO_KEY, "on")
-	save.put_meta(LeagueInterest.SETUP_KEY, "0" if bool(ctx.get("setup_screen", false)) else "1")
 	var start := str(ctx.get("season_start", ""))
 	if SeasonStart.valid(start):
 		save.put_meta("season_start_epoch", start)
@@ -280,7 +278,6 @@ static func open(slug: String) -> LeagueSeason:
 
 
 	season.record.interest.force_watch()
-	LeagueInterest.ensure_defaults(save)
 	LeagueCupState.start(season)
 	LeagueUefaState.start(season)
 	if save.status() != "complete" and season.record.fixtures.unplayed() == 0:
