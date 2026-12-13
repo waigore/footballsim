@@ -80,7 +80,7 @@ static func create(screen: Object) -> LeagueBusyJob:
 	var start := str(screen.state.wizard.get("season_start", "europe"))
 	var job: LeagueBusyJob = LeagueSeasonBoot.begin_create(name,
 		str(screen.state.wizard["calendar_mode"]), "", 0,
-		comps, not countries.is_empty(), countries, uefa, conmebol, start)
+		comps, not countries.is_empty(), countries, uefa, conmebol, start, true)
 	if job == null:
 		screen.state.wizard["error"] = "The season could not be created."
 		screen.refresh()
@@ -106,8 +106,25 @@ static func finish_create(screen: Object, job: LeagueBusyJob) -> void:
 			LeagueSaveCatalog.remove(str(slug))
 	screen.nav.clear()
 	screen.season_opened.emit(created)
-	screen.mode = screen.MODE_HUB
+	screen.state.setup_query = ""
+	screen.state.setup_alerts = ""
+	screen.state.setup_tab = "pick"
+	screen.mode = screen.MODE_SETUP if not LeagueInterest.setup_done(created.save) \
+		else screen.MODE_HUB
 	screen.state.month = LeagueMonth.state_month(screen.season, screen.state.month)
+	screen.refresh()
+
+
+static func abandon_new_save(screen: Object) -> void:
+	if screen.season == null or screen.season.save == null:
+		return
+	var slug: String = str(screen.season.save.slug)
+	screen.season.close()
+	LeagueSeason.active = null
+	LeagueSaveCatalog.remove(slug)
+	screen.season = null
+	screen.nav.clear()
+	screen.mode = screen.MODE_WIZARD
 	screen.refresh()
 
 

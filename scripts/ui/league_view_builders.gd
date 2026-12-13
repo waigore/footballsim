@@ -5,6 +5,7 @@ extends RefCounted
 static var BUILDERS := {
 	"hub": Callable(LeagueViewBuilders, "hub"),
 	"wizard": Callable(LeagueViewBuilders, "wizard"),
+	"setup": Callable(LeagueViewPageBuilders, "setup"),
 	"load": Callable(LeagueViewBuilders, "load"),
 	"table": Callable(LeagueViewPageBuilders, "table"),
 	"calendar": Callable(LeagueViewPageBuilders, "calendar"),

@@ -93,6 +93,7 @@ var mode: String:
 
 var delete := LeagueDelete.new()
 var overwrite := LeagueOverwrite.new()
+var setup_confirm := LeagueSetupConfirm.new()
 var overwrite_drop: Array = []
 var market_confirm := MarketGodConfirm.new()
 
@@ -167,6 +168,7 @@ func _process(delta: float) -> void:
 	if visible and pages != null:
 		LeagueCupDoors.tick(self, delta)
 	overwrite.sync()
+	setup_confirm.sync()
 
 func design_vp() -> Vector2:
 	var vp: Vector2 = size / maxf(ui_scale, 0.001)

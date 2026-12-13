@@ -26,9 +26,13 @@ func menu_open() -> bool:
 	return str(screen.state.market_menu) != ""
 
 
+func setup_confirm_open() -> bool:
+	return screen.setup_confirm.is_open()
+
+
 func modal() -> bool:
 	return LeagueBusy.busy(screen) or delete_confirm_open() or overwrite_open() \
-		or market_confirm_open() or screen.interest.is_open()
+		or market_confirm_open() or setup_confirm_open() or screen.interest.is_open()
 
 
 func button_at(p: Vector2) -> String:
@@ -40,6 +44,8 @@ func button_at(p: Vector2) -> String:
 		return screen.overwrite.hit(p)
 	if market_confirm_open():
 		return screen.market_confirm.hit(p)
+	if setup_confirm_open():
+		return screen.setup_confirm.hit(p)
 	if screen.interest.is_open():
 		return screen.interest.menu.hit(p, screen.design_vp())
 	if menu_open():
@@ -119,6 +125,13 @@ func click(id: String) -> void:
 			_:
 				LeagueDoors.press(screen, id)
 		return
+	if setup_confirm_open():
+		match id:
+			"setup_yes":
+				screen.setup_confirm.answer(screen)
+			"setup_no":
+				screen.setup_confirm.cancel(screen)
+		return
 	if overwrite_open():
 		match id:
 			"overwrite_yes":
@@ -168,6 +181,13 @@ func key(code: int) -> bool:
 		return true
 
 
+	if setup_confirm_open():
+		match code:
+			KEY_ENTER, KEY_KP_ENTER:
+				screen.setup_confirm.answer(screen)
+			KEY_ESCAPE, KEY_BACKSPACE:
+				screen.setup_confirm.cancel(screen)
+		return true
 	if overwrite_open():
 		match code:
 			KEY_ENTER, KEY_KP_ENTER:

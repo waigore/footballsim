@@ -17,6 +17,8 @@ var _results: Array = _rows.controls("result")
 var _clubs: Array = _rows.controls("club")
 var _players: Array = _rows.controls("player")
 var _removes: Array = _rows.controls("remove")
+var _ticks: Array = []
+var _chips: Array = []
 
 
 func _init() -> void:
@@ -42,6 +44,8 @@ func settle(items: Array, live: bool) -> void:
 	var clubs := 0
 	var players := 0
 	var removes := 0
+	var ticks := 0
+	var chips := 0
 	var fielded := false
 	for item in items:
 		var rect: Rect2 = item["rect"]
@@ -76,6 +80,21 @@ func settle(items: Array, live: bool) -> void:
 			"remove":
 				_rows.remove_at(self, removes, rect)
 				removes += 1
+			"tick":
+				var tick := _tick(ticks)
+				ticks += 1
+				tick.visible = true
+				tick.setup(str(item.get("label", "")), bool(item.get("checked", false)),
+					bool(item.get("disabled", false)), str(item.get("reason", "")))
+				tick.set_sub(str(item.get("sub", "")))
+				tick.settle(rect)
+			"chip":
+				var chip := _chip(chips)
+				chips += 1
+				chip.visible = true
+				chip.position = rect.position
+				chip.size = rect.size
+				chip.show_text(str(item.get("label", "")))
 	_field.visible = fielded
 	BoardPool.hide_tail(_captions, captions)
 	BoardPool.hide_tail(_notes, notes)
@@ -83,6 +102,26 @@ func settle(items: Array, live: bool) -> void:
 	BoardPool.hide_tail(_clubs, clubs)
 	BoardPool.hide_tail(_players, players)
 	BoardPool.hide_tail(_removes, removes)
+	BoardPool.hide_tail(_ticks, ticks)
+	BoardPool.hide_tail(_chips, chips)
+
+
+func _tick(index: int) -> TickButton:
+	while _ticks.size() <= index:
+		var tick := TickButton.new()
+		tick.name = "Tick%d" % _ticks.size()
+		add_child(tick)
+		_ticks.append(tick)
+	return _ticks[index] as TickButton
+
+
+func _chip(index: int) -> ChipPill:
+	while _chips.size() <= index:
+		var chip := ChipPill.new()
+		chip.name = "Chip%d" % _chips.size()
+		add_child(chip)
+		_chips.append(chip)
+	return _chips[index] as ChipPill
 
 
 func _field_at(rect: Rect2, value: String, live: bool, placeholder: String = "SEARCH CLUBS") -> void:

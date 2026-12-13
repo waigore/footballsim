@@ -61,6 +61,9 @@ static func _typed(screen, code: int, ch: String = "") -> bool:
 	if screen.mode == screen.MODE_SYSTEM and LeagueSystemActions.type_name(screen, code, ch):
 		return true
 
+	if screen.mode == screen.MODE_SETUP:
+		return _type_query(screen, "setup_query", code, ch)
+
 	if screen.mode == screen.MODE_INTEREST:
 		return _type_query(screen, "interest_query", code, ch)
 
@@ -183,9 +186,17 @@ static func go_back(screen: LeagueScreen) -> void:
 static func back(screen) -> void:
 
 	screen.focus.blur()
-	if screen.mode == "interest_news" and screen.season != null:
+	if screen.mode == screen.MODE_INTEREST_NEWS and screen.season != null:
 		LeagueInterestEvent.mark_viewed(screen.season.save,
 			screen.season.save.current_date())
+
+
+	if screen.setup_confirm.is_open():
+		screen.setup_confirm.cancel(screen)
+		return
+	if screen.mode == screen.MODE_SETUP:
+		screen.setup_confirm.ask(screen)
+		return
 	var flow = screen.get("overwrite")
 	if flow is LeagueOverwrite and (flow as LeagueOverwrite).is_open():
 		(flow as LeagueOverwrite).cancel(screen)
@@ -215,6 +226,8 @@ static func back(screen) -> void:
 
 
 static func can_back(screen) -> bool:
+	if screen.mode == screen.MODE_SETUP:
+		return true
 	if screen.mode == screen.MODE_WIZARD or screen.mode == screen.MODE_LOAD:
 		return true
 	if screen.season == null:
