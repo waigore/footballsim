@@ -22,6 +22,9 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 		lane.skip(8.0)
 	lane.caption(items, "YOUR CLUBS")
 	var clubs: Array = view.get("clubs", [])
+	if not clubs.is_empty():
+		lane.row(items, {"id": "interest:news", "kind": "chip", "label": "TOI NEWS"},
+			UiChrome.tap_h(28.0, touch), 6.0)
 	if clubs.is_empty():
 		items.append({"id": "", "kind": "note", "label": empty_note(touch),
 			"rect": lane.rect(24.0)})

@@ -13,6 +13,8 @@ const METADATA := {
 	LeagueScreen.MODE_SYSTEM: {"reading": "system", "build": "system"},
 	LeagueScreen.MODE_STATS: {"reading": "stats", "build": "stats"},
 	LeagueScreen.MODE_INTEREST: {"reading": "interest", "build": "interest"},
+	"interest_news": {"reading": "interest", "primary": true,
+		"build": "interest_news"},
 	LeagueScreen.MODE_PLAYER_INTEREST: {"reading": "player_interest", "build": "player_interest"},
 	LeagueScreen.MODE_PLAYER_BRIEF: {"reading": "player_interest", "build": "player_brief"},
 	LeagueScreen.MODE_EUROPE: {"reading": "europe", "cue": true, "build": "europe_hub"},

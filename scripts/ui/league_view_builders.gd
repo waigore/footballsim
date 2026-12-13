@@ -13,6 +13,7 @@ static var BUILDERS := {
 	"system": Callable(LeagueViewPageBuilders, "system"),
 	"stats": Callable(LeagueViewPageBuilders, "stats"),
 	"interest": Callable(LeagueViewPageBuilders, "interest"),
+	"interest_news": Callable(LeagueViewPageBuilders, "interest_news"),
 	"player_interest": Callable(LeagueViewPageBuilders, "player_interest"),
 	"player_brief": Callable(LeagueViewPageBuilders, "player_brief"),
 	"cups": Callable(LeagueViewPageBuilders, "cups"),
