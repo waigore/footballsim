@@ -3,6 +3,8 @@ extends RefCounted
 
 
 const INSTALL_KEY := "interest_installs_since_sync"
+const AUTO_KEY := "auto_advance"
+const SETUP_KEY := "setup_done"
 
 static var resync_calls := 0
 
@@ -39,11 +41,84 @@ func set_interest(club_id: String, follow: bool) -> bool:
 			[club_id],
 		):
 			return false
+		LeagueInterestAlerts.ensure(save, club_id)
 		force_watch()
 		return true
 	PLDatabase.execute("DELETE FROM league_interest WHERE club_id = ?;", [club_id])
+	LeagueInterestAlerts.remove(save, club_id)
 	release_watch(club_id)
 	return true
+
+
+static func ready(save: LeagueSave) -> bool:
+	return save != null and PLDatabase.get_db() != null \
+		and PLDatabase.current_path() == save.path
+
+
+static func follows(save: LeagueSave, club_id: String) -> bool:
+	if save == null or club_id == "" or not ready(save):
+		return false
+	return not PLDatabase.row(
+		"SELECT club_id FROM league_interest WHERE club_id = ?;", [club_id]).is_empty()
+
+
+static func ids(save: LeagueSave) -> Array:
+	if not ready(save):
+		return []
+	var out: Array = []
+	for row in PLDatabase.rows(
+		"SELECT i.club_id FROM league_interest i JOIN club c ON c.id = i.club_id "
+		+ "ORDER BY c.name;"):
+		out.append(str(row["club_id"]))
+	return out
+
+
+static func count(save: LeagueSave) -> int:
+	if save == null or not save.ensure_open():
+		return 0
+	return int(PLDatabase.row("SELECT COUNT(*) AS n FROM league_interest;").get("n", 0))
+
+
+static func auto_advance(save: LeagueSave) -> String:
+	if save == null or not save.ensure_open():
+		return "off"
+	var value := str(save.meta.get(AUTO_KEY, ""))
+	if value == "on" or value == "off":
+		return value
+	return "on" if count(save) > 0 else "off"
+
+
+static func set_auto_advance(save: LeagueSave, value: bool) -> bool:
+	if save == null:
+		return false
+	return save.put_meta(AUTO_KEY, "on" if value else "off")
+
+
+static func setup_done(save: LeagueSave) -> bool:
+	if save == null or not save.ensure_open():
+		return true
+	return str(save.meta.get(SETUP_KEY, "1")) == "1"
+
+
+static func set_setup_done(save: LeagueSave, done: bool) -> bool:
+	if save == null:
+		return false
+	return save.put_meta(SETUP_KEY, "1" if done else "0")
+
+
+static func ensure_defaults(save: LeagueSave) -> void:
+	if save == null or not save.ensure_open():
+		return
+	if not save.meta.has(AUTO_KEY):
+		save.put_meta(AUTO_KEY, "on" if count(save) > 0 else "off")
+	if not save.meta.has(SETUP_KEY):
+		save.put_meta(SETUP_KEY, "1")
+	for club in ids(save):
+		LeagueInterestAlerts.ensure(save, club)
+
+
+static func active(save: LeagueSave) -> bool:
+	return auto_advance(save) == "on" and count(save) > 0
 
 
 func force_watch() -> bool:

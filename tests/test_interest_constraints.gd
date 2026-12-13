@@ -115,12 +115,12 @@ func _cup_club(season: LeagueSeason) -> String:
 	return ""
 
 
-func test_the_clean_registry_reads_three_predicates() -> void:
+func test_the_clean_registry_reads_eight_predicates() -> void:
 	var counts := InterestConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 3, "the registry should hold three predicates")
-	assert_eq(int(counts["checked"]), 3, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 8, "the registry should hold eight predicates")
+	assert_eq(int(counts["checked"]), 8, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(InterestConstraints.checked_ids().size(), 3,
+	assert_eq(InterestConstraints.checked_ids().size(), 8,
 		"every tiered predicate needs a check")
 
 
@@ -130,7 +130,7 @@ func test_a_cups_and_uefa_save_is_green_and_interest_holds_every_competition() -
 	var report := InterestConstraints.scan("interest")
 	assert_true(bool(report.get("ok", false)),
 		"a real season reported %s" % JSON.stringify(report.get("breaches")))
-	assert_eq(int(report.get("checked", 0)), 3, "the clean scan did not run every predicate")
+	assert_eq(int(report.get("checked", 0)), 8, "the clean scan did not run every predicate")
 
 
 func test_following_a_club_holds_its_cup_and_uefa_nights() -> void:
