@@ -26,7 +26,7 @@ func before_all() -> void:
 	LineupConstraints.assert_on_breach = false
 	SubstitutionsConstraints.assert_on_breach = false
 	PLDatabase.cache_dir = CACHE_DIR
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
@@ -37,7 +37,7 @@ func before_all() -> void:
 	built.close()
 	pristine_ready = true
 	PLDatabase.cache_dir = SUB_CACHE_DIR
-	LeagueSave.dir = SUB_SAVE_DIR
+	TestScratch.save_dir = SUB_SAVE_DIR
 	var sub := LeagueSeason.create("_sub_pristine", "generated", "fixture_days", SUB_SEED,
 		[COMP], false)
 	assert_not_null(sub, "the substitutions pristine season was not created")
@@ -53,7 +53,7 @@ func after_all() -> void:
 		(season as LeagueSeason).close()
 	opened.clear()
 	_clean()
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
@@ -68,7 +68,7 @@ func _clean() -> void:
 
 func _fresh(name: String) -> LeagueSeason:
 	assert_true(pristine_ready, "the lineup pristine season was never snapped")
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	PLDatabase.cache_dir = CACHE_DIR
 	var season := TestSeasonMint.restore(SAVE_DIR, name)
 	assert_not_null(season, "%s was not restored" % name)
@@ -78,7 +78,7 @@ func _fresh(name: String) -> LeagueSeason:
 
 func _sub_fresh(name: String) -> LeagueSeason:
 	assert_true(sub_pristine_ready, "the substitutions pristine season was never snapped")
-	LeagueSave.dir = SUB_SAVE_DIR
+	TestScratch.save_dir = SUB_SAVE_DIR
 	PLDatabase.cache_dir = SUB_CACHE_DIR
 	var season := TestSeasonMint.restore(SUB_SAVE_DIR, name)
 	assert_not_null(season, "%s was not restored" % name)

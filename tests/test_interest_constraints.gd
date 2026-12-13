@@ -24,7 +24,7 @@ func before_all() -> void:
 	PlayerInterestConstraints.assert_on_breach = false
 	ConstraintOracles.assert_on_breach = false
 	PLDatabase.cache_dir = CACHE_DIR
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
@@ -35,7 +35,7 @@ func before_all() -> void:
 	built.close()
 	pristine_ready = true
 	PLDatabase.cache_dir = PINT_CACHE_DIR
-	LeagueSave.dir = PINT_SAVE_DIR
+	TestScratch.save_dir = PINT_SAVE_DIR
 	var pint := LeagueSeason.create("_pint_pristine", "generated", "fixture_days", PINT_SEED,
 		["PL"], true, [], true)
 	assert_not_null(pint, "the player-interest pristine season was not created")
@@ -52,7 +52,7 @@ func after_all() -> void:
 		(season as LeagueSeason).close()
 	opened.clear()
 	_clean()
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
@@ -67,7 +67,7 @@ func _clean() -> void:
 
 func _fresh(name: String) -> LeagueSeason:
 	assert_true(pristine_ready, "the interest pristine season was never snapped")
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	PLDatabase.cache_dir = CACHE_DIR
 	var season := TestSeasonMint.restore(SAVE_DIR, name)
 	assert_not_null(season, "%s was not restored" % name)
@@ -77,7 +77,7 @@ func _fresh(name: String) -> LeagueSeason:
 
 func _pint_fresh(name: String) -> LeagueSeason:
 	assert_true(pint_pristine_ready, "the player-interest pristine season was never snapped")
-	LeagueSave.dir = PINT_SAVE_DIR
+	TestScratch.save_dir = PINT_SAVE_DIR
 	PLDatabase.cache_dir = PINT_CACHE_DIR
 	var season := TestSeasonMint.restore(PINT_SAVE_DIR, name)
 	assert_not_null(season, "%s was not restored" % name)
