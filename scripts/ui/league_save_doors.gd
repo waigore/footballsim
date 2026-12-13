@@ -106,25 +106,8 @@ static func finish_create(screen: Object, job: LeagueBusyJob) -> void:
 			LeagueSaveCatalog.remove(str(slug))
 	screen.nav.clear()
 	screen.season_opened.emit(created)
-	LeagueInterest.set_auto_advance(created.save, true)
-	LeagueInterest.set_setup_done(created.save, false)
-	screen.sheets.setup.reset()
-	screen.mode = "setup" if not LeagueInterest.setup_done(created.save) \
-		else screen.MODE_HUB
+	screen.mode = screen.MODE_HUB
 	screen.state.month = LeagueMonth.state_month(screen.season, screen.state.month)
-	screen.refresh()
-
-
-static func abandon_new_save(screen: Object) -> void:
-	if screen.season == null or screen.season.save == null:
-		return
-	var slug: String = str(screen.season.save.slug)
-	screen.season.close()
-	LeagueSeason.active = null
-	LeagueSaveCatalog.remove(slug)
-	screen.season = null
-	screen.nav.clear()
-	screen.mode = screen.MODE_WIZARD
 	screen.refresh()
 
 
@@ -138,10 +121,6 @@ static func open_save(screen: Object, slug: String) -> void:
 		screen.refresh()
 		return
 	screen.pages.open_season(opened, str(opened.state().get("status", "")) == "complete")
-	if not LeagueInterest.setup_done(opened.save):
-		screen.sheets.setup.reset()
-		screen.mode = "setup"
-		screen.refresh()
 
 
 static func delete_save(screen: Object, slug: String) -> void:

@@ -124,6 +124,10 @@ func click(id: String) -> void:
 		if id == LeagueBusy.ADVANCE:
 			LeagueBusy.stop(screen)
 		return
+	if id == "create" or id == "overwrite_yes":
+		LeagueSeasonBoot.setup_next_create = true
+	elif id == "overwrite_no":
+		LeagueSeasonBoot.setup_next_create = false
 	if market_confirm_open():
 		match id:
 			"market_yes":
