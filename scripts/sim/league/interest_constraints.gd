@@ -49,14 +49,31 @@ static func _one_shortlist() -> Array:
 static func _followed_watch() -> Array:
 	var found: Array = []
 	for row in PLDatabase.rows(
-			"SELECT f.id, f.competition_id, f.home_club_id, f.away_club_id FROM league_fixture f "
-			+ "WHERE f.status <> 'played' AND f.watched <> 1 AND ("
+			"SELECT f.id, f.competition_id, f.home_club_id, f.away_club_id, f.watched, "
+			+ "f.watch_choice, CASE WHEN EXISTS (SELECT 1 FROM league_interest i "
+			+ "LEFT JOIN league_watch_pref p ON p.club_id = i.club_id "
+			+ "WHERE (i.club_id = f.home_club_id OR i.club_id = f.away_club_id) "
+			+ "AND COALESCE(p.watch, 1) = 1) THEN 1 ELSE 0 END AS default_watch "
+			+ "FROM league_fixture f WHERE f.status <> 'played' AND ("
 			+ "f.home_club_id IN (SELECT club_id FROM league_interest) OR "
 			+ "f.away_club_id IN (SELECT club_id FROM league_interest)) "
 			+ "ORDER BY f.id;"):
-		found.append(breach(ID_WATCH, "%s %s v %s is on Auto" % [
+		var label := "%s %s v %s" % [
 			str(row.get("competition_id", "")), str(row.get("home_club_id", "")),
-			str(row.get("away_club_id", ""))]))
+			str(row.get("away_club_id", ""))]
+		var choice := str(row.get("watch_choice", "unset"))
+		var expected := int(row.get("default_watch", 0))
+		if choice == "watch":
+			expected = 1
+		elif choice == "auto":
+			expected = 0
+		elif choice != "unset":
+			found.append(breach(ID_WATCH, "%s carries watch choice '%s'" % [label, choice]))
+			continue
+		var actual := int(row.get("watched", 0))
+		if actual != expected:
+			found.append(breach(ID_WATCH, "%s is on %s" % [
+				label, "Watch" if actual == 1 else "Auto"]))
 	return found
 
 
