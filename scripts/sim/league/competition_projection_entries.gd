@@ -1,0 +1,71 @@
+class_name CompetitionProjectionEntries
+extends RefCounted
+
+
+static func uefa(season: LeagueSeason, overrides: Dictionary, cups: Dictionary,
+		provisional: bool, only_iso: String = "") -> Dictionary:
+	var save := season.save
+	var bound := CompetitionProjectionAccess.binding(save, save.season_index() + 1)
+	var out: Dictionary = {}
+	for iso in CompetitionProjectionAccess.associations(bound):
+		if CompetitionProjection.EXCLUDED.has(str(iso)):
+			continue
+		if only_iso != "" and str(iso) != only_iso:
+			continue
+		var places := CompetitionProjectionTables.association_places(season, str(iso), overrides)
+		var taken := {}
+		for cid in CompetitionProjection.UEFA_COMPETITIONS:
+			var rows: Variant = (bound.get(cid, {}) as Dictionary).get(iso, {})
+			if not (rows is Dictionary) or (rows as Dictionary).is_empty():
+				continue
+			var picks := LeagueEuropePicks.fill(str(iso), str(cid), rows, places, cups, taken)
+			for pick in picks:
+				var comp := str((pick as Dictionary).get("comp", ""))
+				var by_club: Dictionary = out.get(comp, {})
+				var kind := str(pick["kind"])
+				by_club[str(pick["club"])] = {
+					"comp": comp,
+					"round": str(pick["round"]),
+					"round_label": LeagueEurope.badge(str(pick["round"])),
+					"kind": kind,
+					"reason": str(pick["source"]),
+					"provisional": provisional and kind == "fallback",
+				}
+				out[comp] = by_club
+	return out
+
+
+static func flat(by_comp: Dictionary) -> Dictionary:
+	var out: Dictionary = {}
+	for cid in by_comp.keys():
+		var rows: Dictionary = by_comp[cid]
+		for club in rows.keys():
+			out[str(club)] = rows[club]
+	return out
+
+
+static func merge_conmebol(entries: Dictionary, by_comp: Dictionary) -> Dictionary:
+	var out := entries.duplicate()
+	for cid in by_comp.keys():
+		var rows: Dictionary = by_comp[cid]
+		for club in rows.keys():
+			var row: Dictionary = rows[club]
+			out[str(club)] = {
+				"comp": str(cid),
+				"round": str(row["round"]),
+				"round_label": str(row["round_label"]),
+				"kind": "conmebol",
+				"reason": str(row["reason"]),
+				"provisional": false,
+			}
+	return out
+
+
+static func dedupe(list: Array) -> Array:
+	var out: Array = []
+	for entry in list:
+		if entry == null or str(entry) == "":
+			continue
+		if not out.has(str(entry)):
+			out.append(str(entry))
+	return out
