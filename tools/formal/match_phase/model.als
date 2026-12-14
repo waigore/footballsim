@@ -130,6 +130,14 @@ sig ThrowInStandoff {
   pulledIn: one Bool
 }
 
+// A goal kick and its penalty-area hold. `inside` means an opponent stands in
+// the kicking side's area; `pulledIn` means the hold moved an opponent who was
+// already outside it closer to the area.
+sig GoalKickBox {
+  inside: one Bool,
+  pulledIn: one Bool
+}
+
 // One dead-ball restart's taker, ring, kick, wait and hold. `insideOpponents`
 // counts opponents inside the ring; `goalLineExempt` counts the free-kick
 // exception standing between the posts; `aimNearFlag` says a corner is aimed
@@ -332,6 +340,10 @@ fact abandonAward {
 
 fact throwInStandoff {
   all t: ThrowInStandoff | t.inside = No and t.pulledIn = No
+}
+
+fact goalKickBox {
+  all b: GoalKickBox | b.inside = No and b.pulledIn = No
 }
 
 fact restartTaker {
@@ -617,6 +629,9 @@ assert C_PHASE_15 {
 // C-PHASE-16
 assert C_PHASE_16 { all t: ThrowInStandoff | t.inside = No and t.pulledIn = No }
 
+// C-PHASE-34
+assert C_PHASE_34 { all b: GoalKickBox | b.inside = No and b.pulledIn = No }
+
 
 // C-PHASE-20
 assert C_PHASE_20 {
@@ -717,35 +732,36 @@ assert C_PHASE_32 {
   all k: KeeperHandling | k.holding = Yes implies k.stripped = No
 }
 
-check C_PHASE_01 for 1 BallExit, 1 Outcome, 2 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff, 1 RestartSetup, 1 KeeperHandling
-check C_PHASE_02 for 1 BallExit, 1 Outcome, 1 Transition, 2 Goal, 1 Gate, 2 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff, 1 RestartSetup, 1 KeeperHandling
-check C_PHASE_03 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 2 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff, 1 RestartSetup, 1 KeeperHandling
-check C_PHASE_04 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 2 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff, 1 RestartSetup, 1 KeeperHandling
-check C_PHASE_05 for 1 BallExit, 1 Outcome, 1 Transition, 2 Goal, 1 Gate, 2 Restart, 2 Score, 2 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff, 1 RestartSetup, 1 KeeperHandling
-check C_PHASE_06 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 2 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff, 1 RestartSetup, 1 KeeperHandling
-check C_PHASE_07 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff, 1 RestartSetup, 1 KeeperHandling
-check C_PHASE_08 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff, 1 RestartSetup, 1 KeeperHandling
-check C_PHASE_09 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff, 1 RestartSetup, 1 KeeperHandling
-check C_PHASE_10 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff, 1 RestartSetup, 1 KeeperHandling
-check C_PHASE_11 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff, 1 RestartSetup, 1 KeeperHandling
-check C_PHASE_12 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 6 Int, 2 Man, 1 ThrowInStandoff, 1 RestartSetup, 1 KeeperHandling
-check C_PHASE_13 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 6 Int, 2 Man, 1 ThrowInStandoff, 1 RestartSetup, 1 KeeperHandling
-check C_PHASE_14 for 1 BallExit, 1 Outcome, 1 Transition, 2 Goal, 1 Gate, 2 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 3 Man, 8 Int, 1 ThrowInStandoff, 1 RestartSetup, 1 KeeperHandling
-check C_PHASE_15 for 1 BallExit, 1 Outcome, 1 Transition, 2 Goal, 1 Gate, 2 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 3 Man, 8 Int, 1 ThrowInStandoff, 1 RestartSetup, 1 KeeperHandling
-check C_PHASE_16 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 1 ThrowInStandoff, 2 Man, 8 Int, 1 RestartSetup, 1 KeeperHandling
+check C_PHASE_01 for 1 BallExit, 1 Outcome, 2 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff, 1 GoalKickBox, 1 RestartSetup, 1 KeeperHandling
+check C_PHASE_02 for 1 BallExit, 1 Outcome, 1 Transition, 2 Goal, 1 Gate, 2 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff, 1 GoalKickBox, 1 RestartSetup, 1 KeeperHandling
+check C_PHASE_03 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 2 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff, 1 GoalKickBox, 1 RestartSetup, 1 KeeperHandling
+check C_PHASE_04 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 2 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff, 1 GoalKickBox, 1 RestartSetup, 1 KeeperHandling
+check C_PHASE_05 for 1 BallExit, 1 Outcome, 1 Transition, 2 Goal, 1 Gate, 2 Restart, 2 Score, 2 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff, 1 GoalKickBox, 1 RestartSetup, 1 KeeperHandling
+check C_PHASE_06 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 2 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff, 1 GoalKickBox, 1 RestartSetup, 1 KeeperHandling
+check C_PHASE_07 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff, 1 GoalKickBox, 1 RestartSetup, 1 KeeperHandling
+check C_PHASE_08 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff, 1 GoalKickBox, 1 RestartSetup, 1 KeeperHandling
+check C_PHASE_09 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff, 1 GoalKickBox, 1 RestartSetup, 1 KeeperHandling
+check C_PHASE_10 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff, 1 GoalKickBox, 1 RestartSetup, 1 KeeperHandling
+check C_PHASE_11 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff, 1 GoalKickBox, 1 RestartSetup, 1 KeeperHandling
+check C_PHASE_12 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 6 Int, 2 Man, 1 ThrowInStandoff, 1 GoalKickBox, 1 RestartSetup, 1 KeeperHandling
+check C_PHASE_13 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 6 Int, 2 Man, 1 ThrowInStandoff, 1 GoalKickBox, 1 RestartSetup, 1 KeeperHandling
+check C_PHASE_14 for 1 BallExit, 1 Outcome, 1 Transition, 2 Goal, 1 Gate, 2 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 3 Man, 8 Int, 1 ThrowInStandoff, 1 GoalKickBox, 1 RestartSetup, 1 KeeperHandling
+check C_PHASE_15 for 1 BallExit, 1 Outcome, 1 Transition, 2 Goal, 1 Gate, 2 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 3 Man, 8 Int, 1 ThrowInStandoff, 1 GoalKickBox, 1 RestartSetup, 1 KeeperHandling
+check C_PHASE_16 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 1 ThrowInStandoff, 1 GoalKickBox, 2 Man, 8 Int, 1 RestartSetup, 1 KeeperHandling
+check C_PHASE_34 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 1 ThrowInStandoff, 2 GoalKickBox, 2 Man, 8 Int, 1 RestartSetup, 1 KeeperHandling
 
-check C_PHASE_20 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff, 1 RestartSetup, 1 KeeperHandling
-check C_PHASE_21 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff, 1 RestartSetup, 1 KeeperHandling
-check C_PHASE_22 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff, 1 RestartSetup, 1 KeeperHandling
-check C_PHASE_23 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff, 1 RestartSetup, 1 KeeperHandling
-check C_PHASE_24 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff, 1 RestartSetup, 1 KeeperHandling
-check C_PHASE_25 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff, 1 RestartSetup, 1 KeeperHandling
-check C_PHASE_26 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff, 1 RestartSetup, 1 KeeperHandling
-check C_PHASE_27 for 1 KeeperHandling, 3 Team, 8 Int, 1 RestartSetup, 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 2 Man, 1 ThrowInStandoff
-check C_PHASE_28 for 1 KeeperHandling, 3 Team, 8 Int, 1 RestartSetup, 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 2 Man, 1 ThrowInStandoff
-check C_PHASE_29 for 1 KeeperHandling, 3 Team, 8 Int, 1 RestartSetup, 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 2 Man, 1 ThrowInStandoff
-check C_PHASE_30 for 1 KeeperHandling, 3 Team, 8 Int, 1 RestartSetup, 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 2 Man, 1 ThrowInStandoff
-check C_PHASE_32 for 1 KeeperHandling, 3 Team, 8 Int, 1 RestartSetup, 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 2 Man, 1 ThrowInStandoff
+check C_PHASE_20 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff, 1 GoalKickBox, 1 RestartSetup, 1 KeeperHandling
+check C_PHASE_21 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff, 1 GoalKickBox, 1 RestartSetup, 1 KeeperHandling
+check C_PHASE_22 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff, 1 GoalKickBox, 1 RestartSetup, 1 KeeperHandling
+check C_PHASE_23 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff, 1 GoalKickBox, 1 RestartSetup, 1 KeeperHandling
+check C_PHASE_24 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff, 1 GoalKickBox, 1 RestartSetup, 1 KeeperHandling
+check C_PHASE_25 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff, 1 GoalKickBox, 1 RestartSetup, 1 KeeperHandling
+check C_PHASE_26 for 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 3 Team, 8 Int, 2 Man, 1 ThrowInStandoff, 1 GoalKickBox, 1 RestartSetup, 1 KeeperHandling
+check C_PHASE_27 for 1 KeeperHandling, 3 Team, 8 Int, 1 RestartSetup, 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 2 Man, 1 ThrowInStandoff, 1 GoalKickBox
+check C_PHASE_28 for 1 KeeperHandling, 3 Team, 8 Int, 1 RestartSetup, 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 2 Man, 1 ThrowInStandoff, 1 GoalKickBox
+check C_PHASE_29 for 1 KeeperHandling, 3 Team, 8 Int, 1 RestartSetup, 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 2 Man, 1 ThrowInStandoff, 1 GoalKickBox
+check C_PHASE_30 for 1 KeeperHandling, 3 Team, 8 Int, 1 RestartSetup, 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 2 Man, 1 ThrowInStandoff, 1 GoalKickBox
+check C_PHASE_32 for 1 KeeperHandling, 3 Team, 8 Int, 1 RestartSetup, 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 2 Man, 1 ThrowInStandoff, 1 GoalKickBox
 
 run sanity {
   some Offside
@@ -754,7 +770,8 @@ run sanity {
   some h: Half | h.inExtraTime = No
   some x: Outcome | x.abandoned = Yes
   some t: ThrowInStandoff | t.inside = No and t.pulledIn = No
+  some b: GoalKickBox | b.inside = No and b.pulledIn = No
   some x: BallExit | x.kind = Corner
   some r: RestartSetup | r.kind = Corner
   some k: KeeperHandling | k.handSeconds > 8
-} for 1 Transition, 2 Goal, 1 Gate, 2 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 2 Half, 2 Possession, 2 Outcome, 2 Man, 1 ThrowInStandoff, 1 BallExit, 2 RestartSetup, 2 KeeperHandling, 3 Team, 8 Int
+} for 1 Transition, 2 Goal, 1 Gate, 2 Restart, 1 Score, 1 Kick, 1 SentOff, 2 Offside, 2 Half, 2 Possession, 2 Outcome, 2 Man, 1 ThrowInStandoff, 1 GoalKickBox, 1 BallExit, 2 RestartSetup, 2 KeeperHandling, 3 Team, 8 Int

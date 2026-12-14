@@ -12,19 +12,20 @@ requires. The score equals the goal events, and shootout kicks never touch it. A
 sent-off player never returns. The offside sub-state models position,
 involvement, deliberate play, restart exemption and one whistle per phase.
 
-`C-PHASE-01..06` are proved in all three tiers. `C-PHASE-07..13` are proved in
-the model, the engine oracle (`MatchPhaseOffside`, and the abandon checks) and
-the fuzz. `C-PHASE-14` makes a ball between the posts and under the bar exactly
-one goal, an own goal exactly when the last touch is a defending player (keeper
-included), never a corner and never returned to play, with kick-off to the
-conceding side. `C-PHASE-15` makes a penalty goal the taker's, never an own
-goal, and an own goal from a held and carried penalty carries no penalty mark.
+`C-PHASE-01..06` hold in all three tiers; `C-PHASE-07..13` in the model, the
+engine oracle (`MatchPhaseOffside`, and the abandon checks) and the fuzz.
+`C-PHASE-14` makes a ball between the posts and under the bar one goal, an own
+goal when the last touch is a defending player (keeper included), never a corner
+and never returned to play, with kick-off to the conceding side. `C-PHASE-15`
+makes a penalty goal the taker's, never an own goal, and an own goal from a
+held and carried penalty carries no penalty mark.
 `C-PHASE-22` names a dead ball's taker, `C-PHASE-23` holds the corner and
-free-kick ring of 9.15 m on every restart tick (with the free-kick goal-line
+free-kick 9.15 m ring every restart tick (with the free-kick goal-line
 exception), `C-PHASE-24` fixes the indirect free kick and the corner's aim,
 `C-PHASE-25` keeps one base wait per kind and `C-PHASE-26` scales the late-game
-hold. `C-PHASE-27..33` are the keeper's Law 12 handling set: hands only inside
-his own area, never a teammate's kick or throw-in, no re-handle after release,
+hold. `C-PHASE-34` holds every goal-kick opponent outside the area at the
+18-yard line. `C-PHASE-27..33` are the keeper's Law 12 set: hands only inside
+his area, never a teammate's kick or throw-in, no re-handle after release,
 an eight-second corner, an AI that avoids the illegal claim, a held catch no
 opponent may strip, and the short-kick gates
 ([DR-20261206-04](https://github.com/waigore/footballsim/wiki/dr-20261206-04),
