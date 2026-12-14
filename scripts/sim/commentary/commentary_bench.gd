@@ -67,14 +67,44 @@ static func substitution(rng: Variant, team_short: String, on_name: String,
 
 
 static func tactics(rng: Variant, manager: String, _team_short: String,
-		changes: Array) -> String:
+		changes: Array, reason: String = "") -> String:
 	var what := _brief(changes)
+	var cue := _tactics_cue(reason)
+	if cue != "":
+		return _pick(rng, [
+			"%s reacts %s — %s." % [manager, cue, what],
+			"%s adjusts it %s: %s." % [manager, cue, what],
+			"%s has seen enough %s — %s." % [manager, cue, what],
+		])
 	return _pick(rng, [
 		"%s signals a change — %s." % [manager, what],
 		"%s adjusts it: %s." % [manager, what],
 		"%s has seen enough — %s." % [manager, what],
 		"%s tweaks it from the touchline: %s." % [manager, what],
 	])
+
+
+static func _tactics_cue(reason: String) -> String:
+	match reason:
+		"goal_for":
+			return "after the goal"
+		"goal_against":
+			return "after conceding"
+		"red_against":
+			return "down to ten"
+		"red_for":
+			return "with the extra man"
+		"chasing":
+			return "while chasing"
+		"fatigue":
+			return "with tired legs"
+		"half_time":
+			return "at the interval"
+		"et_break":
+			return "at the extra-time break"
+		"opponent_change":
+			return "to the other bench"
+	return ""
 
 
 static func _brief(changes: Array) -> String:

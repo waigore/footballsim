@@ -1,0 +1,87 @@
+{
+  "version": 1,
+  "plants": [
+    {
+      "name": "fourth_tactics_change",
+      "expected": ["C-DUG-01"],
+      "scope": "cap",
+      "overrides": {"changes": 4, "clock": 3600.0, "trigger": "chasing", "gap": 420.0, "since_prev": 600.0}
+    },
+    {
+      "name": "early_non_red_change",
+      "expected": ["C-DUG-01"],
+      "scope": "cap",
+      "overrides": {"changes": 1, "clock": 600.0, "trigger": "goal_against", "gap": 420.0, "since_prev": 999.0}
+    },
+    {
+      "name": "patience_floor_broken",
+      "expected": ["C-DUG-01"],
+      "scope": "cap",
+      "overrides": {"changes": 2, "clock": 2400.0, "trigger": "chasing", "gap": 420.0, "since_prev": 200.0}
+    },
+    {
+      "name": "noop_spent_a_change",
+      "expected": ["C-DUG-02"],
+      "scope": "noop",
+      "overrides": {"mutated": false, "changes_delta": 1, "emitted": false, "reacted": false}
+    },
+    {
+      "name": "noop_emitted_event",
+      "expected": ["C-DUG-02"],
+      "scope": "noop",
+      "overrides": {"mutated": false, "changes_delta": 0, "emitted": true, "reacted": false}
+    },
+    {
+      "name": "momentum_alone_changed_decision",
+      "expected": ["C-DUG-03"],
+      "scope": "momentum",
+      "overrides": {"momentum_only": true, "decision_changed": true}
+    },
+    {
+      "name": "phase_trigger_still_fires",
+      "expected": ["C-DUG-04"],
+      "scope": "poll",
+      "overrides": {"trigger": "phase", "clock": 3600.0, "margin": 0, "avg_stamina": 0.8}
+    },
+    {
+      "name": "yellow_card_tactics",
+      "expected": ["C-DUG-04"],
+      "scope": "poll",
+      "overrides": {"trigger": "card", "yellow_tactics": true}
+    },
+    {
+      "name": "goal_for_while_trailing",
+      "expected": ["C-DUG-04"],
+      "scope": "poll",
+      "overrides": {"trigger": "goal_for", "dropped_while_trailing": true, "margin": -1}
+    },
+    {
+      "name": "fatigue_while_trailing",
+      "expected": ["C-DUG-04"],
+      "scope": "poll",
+      "overrides": {"trigger": "fatigue", "clock": 3600.0, "margin": -1, "avg_stamina": 0.5}
+    },
+    {
+      "name": "reaction_cascades",
+      "expected": ["C-DUG-05"],
+      "scope": "reaction",
+      "overrides": {"cascade": true, "hops": 2}
+    },
+    {
+      "name": "snapshot_lost_reason",
+      "expected": ["C-DUG-06"],
+      "scope": "snapshot",
+      "overrides": {
+        "before": {"changes": [1, 0], "last_change": [1200.0, -999.0], "eval_timer": 120.0, "tactics": [{}, {}], "decisions": [{"reason": "chasing"}]},
+        "after": {"changes": [1, 0], "last_change": [1200.0, -999.0], "eval_timer": 120.0, "tactics": [{}, {}], "decisions": [{"text": "press"}]}
+      }
+    },
+    {
+      "name": "control_cap_ok",
+      "expected": ["C-DUG-01"],
+      "scope": "cap",
+      "miss": true,
+      "overrides": {"changes": 2, "clock": 3600.0, "trigger": "chasing", "gap": 420.0, "since_prev": 600.0}
+    }
+  ]
+}

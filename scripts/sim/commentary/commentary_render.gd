@@ -75,7 +75,7 @@ static func render(kind: String, pick: int, f: Dictionary) -> String:
 				str(f.get("reason", "")), int(f.get("headcount", 0)))
 		"tactics":
 			return B.tactics(rng, str(f.get("manager", "")), str(f.get("team_short", "")),
-				f.get("changes", []))
+				f.get("changes", []), str(f.get("reason", "")))
 		"extra_time":
 			return X.extra_time(rng, str(f.get("a_short", "")), str(f.get("b_short", "")))
 		"extra_time_start":
