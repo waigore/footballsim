@@ -93,7 +93,7 @@ func settle(items: Array, live: bool) -> void:
 			"tick":
 				_tick_at(used["tick"], rect, item)
 			"region":
-				_tick_at(used["region"], rect, item, "region")
+				_region_at(used["region"], rect, item)
 			"continental":
 				_continental_at(used["continental"], rect, item)
 			"button":
@@ -193,12 +193,30 @@ func _floor_at(index: int, rect: Rect2, item: Dictionary) -> void:
 	select.settle(rect)
 
 
-func _tick_at(index: int, rect: Rect2, item: Dictionary, kind: String = "tick") -> void:
-	var tick := _tick_control(index, kind)
+func _tick_at(index: int, rect: Rect2, item: Dictionary) -> void:
+	var tick := _tick_control(index, "tick")
 	tick.setup(str(item.get("label", "")), bool(item.get("selected", false)),
-		bool(item.get("disabled", false)), str(item.get("reason", "")),
+		bool(item.get("disabled", false)), str(item.get("reason", "")))
+	tick.settle(rect)
+
+
+func _region_at(index: int, rect: Rect2, item: Dictionary) -> void:
+	var tick := _region_control(index)
+	tick.setup(str(item.get("label", "")), bool(item.get("selected", false)),
 		bool(item.get("partial", false)))
 	tick.settle(rect)
+
+
+func _region_control(index: int) -> LeagueRegionTick:
+	var seats: Array = _pool("region")
+	while seats.size() <= index:
+		var tick := LeagueRegionTick.new()
+		tick.name = "RegionTick%d" % seats.size()
+		add_child(tick)
+		seats.append(tick)
+	var out: LeagueRegionTick = seats[index]
+	out.visible = true
+	return out
 
 
 func _continental_at(index: int, rect: Rect2, item: Dictionary) -> void:

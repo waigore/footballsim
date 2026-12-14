@@ -10,7 +10,6 @@ const LABEL_SIZE := 10
 const REASON_SIZE := 8
 
 var checked := false
-var partial := false
 var disabled := false
 var hover := false
 var label := ""
@@ -19,7 +18,6 @@ var sub := ""
 
 var _box: Panel = null
 var _tick: Array = []
-var _dash: ColorRect = null
 var _text: Label = null
 var _hint: Label = null
 
@@ -46,10 +44,6 @@ func _build() -> void:
 		bar.pivot_offset = Vector2.ZERO
 		_box.add_child(bar)
 		_tick.append(bar)
-	_dash = ColorRect.new()
-	_dash.name = "Dash"
-	_dash.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_box.add_child(_dash)
 	_text = Label.new()
 	_text.name = "Text"
 	_text.clip_text = true
@@ -67,10 +61,9 @@ func _build() -> void:
 
 
 func setup(next_label: String, is_checked: bool, is_disabled: bool = false,
-		next_reason: String = "", is_partial: bool = false) -> void:
+		next_reason: String = "") -> void:
 	label = next_label
 	checked = is_checked
-	partial = is_partial
 	disabled = is_disabled
 	reason = next_reason
 	_paint()
@@ -125,8 +118,6 @@ func _layout() -> void:
 		bar.pivot_offset = bar.size * 0.5
 		bar.position = Vector2(2.5, BOX * 0.5) if i == 0 else Vector2(4.5, BOX * 0.5)
 		bar.rotation = -0.7 if i == 0 else 0.8
-	_dash.size = Vector2(BOX - 6.0, TICK_W)
-	_dash.position = Vector2(3.0, (BOX - TICK_W) * 0.5)
 	var text_x: float = PAD + BOX + 8.0
 	var room: float = maxf(size.x - text_x - PAD, 0.0)
 	var caption := reason if reason != "" else sub
@@ -173,29 +164,21 @@ func _paint() -> void:
 	var box_fill := Color(0, 0, 0, 0)
 	var box_edge := Color(UiTheme.color(&"dim"), 0.65)
 	var tick_ink := Color(0, 0, 0, 0)
-	var dash_ink := Color(0, 0, 0, 0)
 	if disabled:
 		box_edge = Color(UiTheme.color(&"dim"), 0.3)
 		if checked:
 			box_fill = Color(UiTheme.color(&"dim"), 0.25)
 			tick_ink = Color(UiTheme.color(&"dim"), 0.55)
-		elif partial:
-			dash_ink = Color(UiTheme.color(&"dim"), 0.55)
 	elif checked:
 		box_fill = gold
 		box_edge = gold
 		tick_ink = UiTheme.color(&"ink")
-	elif partial:
-		box_edge = gold
-		dash_ink = gold
 	else:
 		box_edge = Color(gold, 0.55)
 	_box.add_theme_stylebox_override("panel", BoardPool.plate(box_fill, 4, box_edge, 1))
 	for bar in _tick:
 		(bar as ColorRect).color = tick_ink
 		(bar as ColorRect).visible = checked
-	_dash.color = dash_ink
-	_dash.visible = partial and not checked
 	_text.text = label
 	_text.add_theme_color_override("font_color", ink)
 	_paint_sub()
