@@ -852,25 +852,28 @@ func _base() -> Dictionary:
 		"injury_unused_outfield": false, "injury_played_short": false,
 		"injury_stand_in_possible": false, "fatigue_open_play": true,
 		"fatigue_picked_keeper": false, "foul_victim_matches": true,
+		"entry_fresh_wrong": false, "tired_fired": false, "tired_off_ok": true,
+		"tired_below_floor": false, "tired_too_early": false, "tired_gap_short": false,
+
 	}
 
 
-func test_the_clean_registry_reads_nine_predicates() -> void:
+func test_the_clean_registry_reads_twelve_predicates() -> void:
 	var counts := SubstitutionsConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 9, "the registry should hold nine predicates")
-	assert_eq(int(counts["checked"]), 9, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 12, "the registry should hold twelve predicates")
+	assert_eq(int(counts["checked"]), 12, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(SubstitutionsConstraints.checked_ids().size(), 9,
+	assert_eq(SubstitutionsConstraints.checked_ids().size(), 12,
 		"every tiered predicate needs a check")
 
 
 func test_a_clean_kickoff_full_time_and_extra_time_are_green() -> void:
 	for scope in ["kickoff", "full_time", "et_start", "removal", "selection", "injury",
-			"injury_cause"]:
+			"injury_cause", "entry", "tired_legs"]:
 		var report := SubstitutionsConstraints.audit(scope, _base())
 		assert_true(bool(report.get("ok", false)),
 			"%s reported %s" % [scope, JSON.stringify(report.get("breaches"))])
-		assert_eq(int(report.get("checked", 0)), 9, "%s did not run every predicate" % scope)
+		assert_eq(int(report.get("checked", 0)), 12, "%s did not run every predicate" % scope)
 
 
 func test_the_state_of_a_real_team_matches_the_bench_rules() -> void:
@@ -893,7 +896,8 @@ func test_a_planted_counter_breach_trips_its_predicate() -> void:
 			"stand_in_change", "bench_keeper_window", "injury_short_with_bench",
 			"open_play_knock_reuses_stoppage", "keeper_injury_spends_window",
 			"bench_pick_reentry", "bench_pick_rank_inverted", "fatigue_in_closed_play",
-			"fatigue_keeps_keeper", "foul_hits_wrong_player"]:
+			"fatigue_keeps_keeper", "foul_hits_wrong_player", "entry_fresh_wrong",
+			"tired_off_wrong", "tired_below_floor", "tired_too_early", "tired_gap_short"]:
 		_sub_probe(name)
 
 

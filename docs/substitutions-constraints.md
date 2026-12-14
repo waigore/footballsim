@@ -19,6 +19,9 @@ time and the extra-time grant, and each bench pick and knock on its own scope.
 | C-SUB-07 | A stand-in promotion spends neither a change nor a window and leaves both counters unchanged; a bench keeper coming on spends one change and no window. | A, C |
 | C-SUB-08 | A bench pick is the highest condition-adjusted unused body in the injured player's job group, else the best unused outfield body; ties break by shirt number then bench order; nobody who already appeared is picked again. | A, B, C |
 | C-SUB-09 | A fatigue injury rolls only in open play and never selects the keeper slot; a foul injury targets the fouled player. | A, B, C |
+| C-SUB-10 | Every substitute enters at his own carried condition clamped to 0.25–1.0, never fresh unless carried condition is 1.0. | A, B, C |
+| C-SUB-11 | A tired-legs change takes off the highest-need outfielder; need at or below 0.10 makes no change. | A, B, C |
+| C-SUB-12 | No tired-legs change before 2700 s or within 200 s of the last one (breaks exempt); roll capped at 0.85. | A, B, C |
 
 ## Checker
 

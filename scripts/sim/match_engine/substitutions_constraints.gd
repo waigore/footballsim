@@ -4,7 +4,7 @@ extends ConstraintDomain
 
 const DEFERRED := []
 const SCOPES := ["kickoff", "full_time", "et_start", "removal", "selection", "injury",
-	"injury_cause"]
+	"injury_cause", "entry", "tired_legs"]
 const DOMAIN := "substitutions"
 
 const ID_BENCH := "C-SUB-01"
@@ -16,6 +16,9 @@ const ID_KEEPER := "C-SUB-06"
 const ID_COVER := "C-SUB-07"
 const ID_SELECTION := "C-SUB-08"
 const ID_CAUSE := "C-SUB-09"
+const ID_ENTRY := "C-SUB-10"
+const ID_WHO_OFF := "C-SUB-11"
+const ID_TRIGGER := "C-SUB-12"
 
 
 static var assert_on_breach := true
@@ -75,6 +78,12 @@ static func state_of(team: Dictionary, rules: Dictionary, extra: Dictionary = {}
 		"fatigue_open_play": true,
 		"fatigue_picked_keeper": false,
 		"foul_victim_matches": true,
+		"entry_fresh_wrong": false,
+		"tired_fired": false,
+		"tired_off_ok": true,
+		"tired_below_floor": false,
+		"tired_too_early": false,
+		"tired_gap_short": false,
 	}
 	for key in extra:
 		state[key] = extra[key]
@@ -94,6 +103,9 @@ static func audit(scope: String, state: Dictionary) -> Dictionary:
 	found.append_array(_cover(state))
 	found.append_array(_selection(state))
 	found.append_array(_cause(state))
+	found.append_array(_entry(state))
+	found.append_array(_who_off(state))
+	found.append_array(_trigger(state))
 	return _finish(scope, found)
 
 
@@ -222,6 +234,40 @@ static func _cause(state: Dictionary) -> Array:
 	return found
 
 
+static func _entry(state: Dictionary) -> Array:
+	var found: Array = []
+	if bool(state.get("entry_fresh_wrong", false)):
+		found.append(breach(ID_ENTRY,
+			"a substitute entered fresher than his carried condition"))
+	return found
+
+
+static func _who_off(state: Dictionary) -> Array:
+	var found: Array = []
+	if not bool(state.get("tired_fired", false)):
+		return found
+	if not bool(state.get("tired_off_ok", true)):
+		found.append(breach(ID_WHO_OFF,
+			"the body taken off was not the highest-need outfielder"))
+	if bool(state.get("tired_below_floor", false)):
+		found.append(breach(ID_WHO_OFF,
+			"a tired-legs change fired with need at or below 0.10"))
+	return found
+
+
+static func _trigger(state: Dictionary) -> Array:
+	var found: Array = []
+	if not bool(state.get("tired_fired", false)):
+		return found
+	if bool(state.get("tired_too_early", false)):
+		found.append(breach(ID_TRIGGER,
+			"a tired-legs change fired before 2700 s of clock"))
+	if bool(state.get("tired_gap_short", false)):
+		found.append(breach(ID_TRIGGER,
+			"a tired-legs change fired within 200 s of the side's last one"))
+	return found
+
+
 
 static func _extra(state: Dictionary) -> Array:
 	var found: Array = []
@@ -274,7 +320,7 @@ static func registry_counts() -> Dictionary:
 
 static func checked_ids() -> Array:
 	return [ID_BENCH, ID_CHANGES, ID_WINDOWS, ID_INJURY, ID_EXTRA, ID_KEEPER, ID_COVER,
-		ID_SELECTION, ID_CAUSE]
+		ID_SELECTION, ID_CAUSE, ID_ENTRY, ID_WHO_OFF, ID_TRIGGER]
 
 
 
