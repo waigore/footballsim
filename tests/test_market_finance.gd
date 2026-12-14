@@ -6,15 +6,17 @@ const SEED := 6420
 var opened: Array = []
 var shared: LeagueSeason = null
 var pristine_ready := false
+var save_dir := ""
 
 
 func before_all() -> void:
-	PLDatabase.cache_dir = TestMarketFixture.cache_dir()
-	LeagueSave.dir = TestMarketFixture.save_dir()
+	save_dir = TestScratch.dir("saves_market_finance")
+	PLDatabase.cache_dir = TestScratch.dir("cache_market_finance")
+	TestScratch.save_dir = save_dir
 	var built := LeagueSeason.create("_finance_pristine", "generated", "fixture_days", SEED,
 		["PL"], false)
 	assert_not_null(built, "the finance pristine season was not created")
-	TestSeasonMint.snapshot(built, LeagueSave.dir)
+	TestSeasonMint.snapshot(built, save_dir)
 	built.close()
 	pristine_ready = true
 
@@ -25,7 +27,7 @@ func after_all() -> void:
 	opened.clear()
 	shared = null
 	pristine_ready = false
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
@@ -33,7 +35,7 @@ func after_all() -> void:
 
 func _fresh(name: String) -> LeagueSeason:
 	assert_true(pristine_ready, "the finance pristine season was never snapped")
-	var season := TestSeasonMint.restore(LeagueSave.dir, name)
+	var season := TestSeasonMint.restore(save_dir, name)
 	assert_not_null(season, "%s was not restored" % name)
 	opened.append(season)
 	return season
