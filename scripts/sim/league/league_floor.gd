@@ -22,7 +22,7 @@ static func _tie_void_winner(season: LeagueSeason, fx: Dictionary) -> String:
 	var seed := LeagueSeasonSim.seed_for(season, str(fx.get("id", "")))
 	var tie_home := str(tie.get("home_club_id", ""))
 	var tie_away := str(tie.get("away_club_id", ""))
-	var pens := LeagueShootout.settle(seed + 7717, tie_home, tie_away)
+	var pens := LeagueTie.shootout(seed, tie_home, tie_away)
 	return tie_home if pens.x > pens.y else tie_away
 
 

@@ -596,6 +596,26 @@ func test_the_two_leg_lane_can_arm_penalties_without_a_points_law() -> void:
 	assert_eq(shootout, "penalties", "the penalties option left the tie on the higher place")
 
 
+func test_the_knockout_lane_reaches_extra_time_and_penalties() -> void:
+	var pair := _tie_pair("SB")
+	var base := int(season.rng.seed)
+	var saw_extra := false
+	var saw_pens := false
+	for salt in range(2000):
+		season.rng.seed = base + salt * 7919
+		var tie := LeagueTie.knockout_legs(season, "SB", "KO", pair[0], pair[1], 1, true)
+		var decided := str(tie["decided_by"])
+		if decided == "penalties":
+			saw_pens = true
+		elif decided == "extra time":
+			saw_extra = true
+		if saw_extra and saw_pens:
+			break
+	season.rng.seed = base
+	assert_true(saw_extra, "no seeded knockout tie settled in extra time")
+	assert_true(saw_pens, "no seeded knockout tie reached penalties")
+
+
 func test_the_seed_row_reads_and_clamps_a_table_line() -> void:
 	var table := [
 		{"club_id": "A", "club_name": "Alpha", "points": 3},
