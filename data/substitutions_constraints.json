@@ -64,6 +64,28 @@
       "tiers": ["A", "B", "C"],
       "scope": "injury_cause",
       "owner": "substitutions"
+    },
+    {
+      "id": "C-SUB-10",
+      "text": "Every substitute enters at his own carried condition clamped to 0.25–1.0, and never at 1.0 unless that carried condition is 1.0.",
+      "tiers": ["A", "B", "C"],
+      "scope": "entry",
+      "owner": "substitutions",
+      "cites": ["C-STAM-02"]
+    },
+    {
+      "id": "C-SUB-11",
+      "text": "A tired-legs change takes off the outfielder with the highest need (1 − stamina, plus 0.22 for a defender while chasing past 65 minutes, plus 0.06 when booked); a side whose best need is at or below 0.10 makes no tired-legs change.",
+      "tiers": ["A", "B", "C"],
+      "scope": "tired_legs",
+      "owner": "substitutions"
+    },
+    {
+      "id": "C-SUB-12",
+      "text": "No tired-legs change fires before 2700 s of clock or within 200 s of the side's last substitution (breaks exempt); the roll is (0.02 + need × 0.12) × (0.60 + sub_style × 0.80) + urgency, capped at 0.85.",
+      "tiers": ["A", "B", "C"],
+      "scope": "tired_legs",
+      "owner": "substitutions"
     }
   ]
 }

@@ -13,7 +13,7 @@ var open_ready := false
 
 func before_all() -> void:
 	PLDatabase.cache_dir = CACHE_DIR
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
@@ -37,10 +37,10 @@ func after_all() -> void:
 			game.menus.league.close()
 		game.queue_free()
 	LeagueSeason.active = null
-	LeagueSave.close()
+	LeagueSaveBoot.close()
 	open_ready = false
 	_clean()
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
@@ -1126,7 +1126,7 @@ func _attach_hub(name: String) -> void:
 	var previous: LeagueSeason = LeagueSeason.active
 	var slug := LeagueSaveCatalog.slugify(name)
 	var season := TestSeasonMint.restore(SAVE_DIR, slug, TestSeasonMint.PRISTINE, previous)
-	assert_not_null(season, "could not restore %s: %s" % [name, LeagueSave.last_error])
+	assert_not_null(season, "could not restore %s: %s" % [name, LeagueSaveErrors.last])
 	season.save.put_meta("name", name.strip_edges())
 	game.menus.league.show_season(season)
 	assert_eq(screen().mode, LeagueModes.MODE_HUB, "could not open a season to scroll")

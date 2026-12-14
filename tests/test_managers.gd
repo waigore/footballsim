@@ -391,6 +391,31 @@ func test_manager_picks_the_change_not_the_clock() -> void:
 	var last: Dictionary = eng.manager.decisions[eng.manager.decisions.size() - 1]
 	assert_eq(str(last["kind"]), "sub", "the decision log missed the change")
 
+
+func test_the_tired_legs_pick_is_the_highest_need() -> void:
+	var eng := _at_stoppage(146, 4000.0)
+	var mild = _outfield(eng, 0)
+	mild.stamina = 0.70
+	var worst = null
+	for p in eng.players:
+		if p.team == 0 and not p.is_gk and p != mild and p.id < 200:
+			worst = p
+			break
+	assert_not_null(worst, "no second outfielder to fatigue")
+	worst.stamina = 0.25
+	var pick = MatchManagerSubs.candidate(eng.manager, 0)
+	assert_eq(pick.id, worst.id, "the dugout did not take the highest-need body")
+	assert_eq(MatchManagerSubs.candidate(eng.manager, 0).id, worst.id,
+		"a second read of the same board drifted")
+	eng.clock = 2000.0
+	assert_false(MatchManagerSubs.consider(eng.manager, 0, false, 1.0),
+		"a tired-legs change fired before half-time")
+	for p in eng.players:
+		if p.team == 0 and not p.is_gk and p.id < 200:
+			p.stamina = 0.95
+	assert_eq(MatchManagerSubs.candidate(eng.manager, 0), null,
+		"a side under the need floor still made a change")
+
 func test_no_scheduled_substitutions_remain() -> void:
 	var eng := MatchEngine.new(47)
 	eng.half = 2
