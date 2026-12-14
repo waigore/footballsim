@@ -20,7 +20,7 @@ func _keep_on_the_pitch(p: MatchPlayer) -> void:
 	var side_inset: float = 1.4 if p.is_gk else EDGE_INSET
 	if out_of_play and not p.is_gk:
 		side_inset = -OUT_PLAYER_STEP
-	var end_inset: float = 1.4 if p.is_gk else -GOAL_LINE_INSET
+	var end_inset: float = MatchContact.PLAY_ON_INSET if p.is_gk else -GOAL_LINE_INSET
 	p.pos.x = clampf(p.pos.x, end_inset, L - end_inset)
 	p.pos.y = clampf(p.pos.y, side_inset, W - side_inset)
 
