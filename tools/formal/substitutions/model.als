@@ -66,10 +66,24 @@ sig Side {
   foul_victim: one Bool
 }
 
+sig Entry {
+  fresh_wrong: one Bool
+}
+
+sig TiredLegs {
+  fired: one Bool,
+  off_ok: one Bool,
+  below_floor: one Bool,
+  too_early: one Bool,
+  gap_short: one Bool
+}
+
 fact someWorld { some t: Team | t.keeper_on = True }
 fact someBench { some b: Bench | some b.offered }
 fact someInjury { some i: Injury | i.replaced = True }
 fact someSide { some s: Side | s.cause = Fatigue }
+fact someEntry { some e: Entry | e.fresh_wrong = False }
+fact someTired { some t: TiredLegs | t.fired = True }
 
 fact sub01 {
   all t: Team | t.bench_named <= t.named_cap
@@ -125,6 +139,20 @@ fact sub09cause {
   all s: Side |
     (s.cause = Fatigue implies (s.open_play = True and s.picked_keeper = False)) and
     (s.cause = Foul implies s.foul_victim = True)
+}
+
+fact sub10entry {
+  all e: Entry | e.fresh_wrong = False
+}
+
+fact sub11whoOff {
+  all t: TiredLegs |
+    t.fired = True implies (t.off_ok = True and t.below_floor = False)
+}
+
+fact sub12trigger {
+  all t: TiredLegs |
+    t.fired = True implies (t.too_early = False and t.gap_short = False)
 }
 
 // C-SUB-01
@@ -192,13 +220,33 @@ assert C_SUB_09 {
     (s.cause = Foul implies s.foul_victim = True)
 }
 
-check C_SUB_01 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side
-check C_SUB_02 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side
-check C_SUB_03 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side
-check C_SUB_04 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side
-check C_SUB_05 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side
-check C_SUB_06 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side
-check C_SUB_07 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side
-check C_SUB_08 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side
-check C_SUB_09 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side
-run sanity { } for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side
+// C-SUB-10
+assert C_SUB_10 {
+  all e: Entry | e.fresh_wrong = False
+}
+
+// C-SUB-11
+assert C_SUB_11 {
+  all t: TiredLegs |
+    t.fired = True implies (t.off_ok = True and t.below_floor = False)
+}
+
+// C-SUB-12
+assert C_SUB_12 {
+  all t: TiredLegs |
+    t.fired = True implies (t.too_early = False and t.gap_short = False)
+}
+
+check C_SUB_01 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side, 2 Entry, 2 TiredLegs
+check C_SUB_02 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side, 2 Entry, 2 TiredLegs
+check C_SUB_03 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side, 2 Entry, 2 TiredLegs
+check C_SUB_04 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side, 2 Entry, 2 TiredLegs
+check C_SUB_05 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side, 2 Entry, 2 TiredLegs
+check C_SUB_06 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side, 2 Entry, 2 TiredLegs
+check C_SUB_07 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side, 2 Entry, 2 TiredLegs
+check C_SUB_08 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side, 2 Entry, 2 TiredLegs
+check C_SUB_09 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side, 2 Entry, 2 TiredLegs
+check C_SUB_10 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side, 2 Entry, 2 TiredLegs
+check C_SUB_11 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side, 2 Entry, 2 TiredLegs
+check C_SUB_12 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side, 2 Entry, 2 TiredLegs
+run sanity { } for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side, 2 Entry, 2 TiredLegs
