@@ -144,16 +144,14 @@ static func war(screen: Object) -> Dictionary:
 	var ranked := MarketWarMatrix.rank(war, MarketWars.bids(war_id, true))
 	var rows: Array = []
 	var lead_fee := 1
-	var lead_score := 1.0
 	for bid in ranked:
 		lead_fee = maxi(lead_fee, int((bid as Dictionary).get("fee", 0)))
-		lead_score = maxf(lead_score, float((bid as Dictionary).get("seller_score", 0.0)))
 	for bid in ranked:
-		rows.append(bid_row(bid, 0, false, true, lead_fee, lead_score))
+		rows.append(bid_row(bid, 0, false, true, lead_fee))
 	for bid in MarketWars.bids(war_id):
 		if str(bid.get("state", "")) == "active":
 			continue
-		rows.append(bid_row(bid, -1, false, false, lead_fee, lead_score))
+		rows.append(bid_row(bid, -1, false, false, lead_fee))
 	rows.sort_custom(func(a, b) -> bool:
 		var live_a := bool((a as Dictionary).get("live", false))
 		if live_a != bool((b as Dictionary).get("live", false)):
@@ -162,46 +160,67 @@ static func war(screen: Object) -> Dictionary:
 			return int((a as Dictionary).get("fee", 0)) > int((b as Dictionary).get("fee", 0))
 		return float((a as Dictionary).get("score", 0.0)) > float((b as Dictionary).get("score", 0.0)))
 	var live := 0
+	var picked := str(screen.state.war_pick)
+	var ask := int(war.get("ask", 0))
 	for i in range(rows.size()):
 		var row: Dictionary = rows[i]
 		row["lead"] = bool(row.get("live", false)) and live == 0
+		row["note"] = MarketWarView.bid_note(row, bool(row.get("lead", false)), picked, ask)
 		if bool(row.get("live", false)):
 			live += 1
+	var state := str(war.get("state", ""))
+	var events := MarketWars.events(war_id)
+	var closed_at := MarketWarView.closed_date(events, war)
+	var winner := MarketWarView.winner_of(war, rows, events)
+	var fee := int(winner.get("fee", 0)) if state == MarketWars.SETTLED else 0
+	var deal_id := str(war.get("winner_deal_id", "")) if state == MarketWars.SETTLED else ""
+	var kind := MarketWarView.outcome_kind(state)
 	var seller := str(war.get("from_club_id", ""))
 	var player := str(war.get("player_id", ""))
+	var shown_name := player_name(player)
 	return {
 		"empty": false, "war_id": war_id, "war": war, "date": date(screen),
-		"state": str(war.get("state", "")), "bids": rows,
+		"state": state, "layout": MarketWarView.layout_for(state), "bids": rows,
 		"top": rows.slice(0, mini(rows.size(), TOP_BIDS)),
 		"rest": rows.slice(mini(rows.size(), TOP_BIDS)),
 		"total": live,
-		"timeline": MarketWars.events(war_id),
-		"player_id": player, "player_name": player_name(player),
+		"status_line": MarketWarView.status_line(state, war, closed_at),
+		"outcome_kind": kind,
+		"outcome_note": MarketWarView.outcome_note(kind, events)
+			if state != MarketWars.OPEN else "",
+		"settle_date": closed_at,
+		"winner": winner, "winner_id": str(winner.get("id", "")),
+		"winner_name": str(winner.get("name", "")),
+		"winner_country": str(winner.get("country", "")),
+		"fee": fee, "ask_delta": MarketWarView.ask_delta(fee, ask)
+			if state == MarketWars.SETTLED else "",
+		"deal_id": deal_id, "can_open_deal": deal_id != "",
+		"timeline": MarketWarView.timeline(events),
+		"player_id": player, "player_name": shown_name,
 		"seller_id": seller, "seller_name": club_name(seller),
 		"seller_country": EntityLabel.club_country(seller),
-		"ask": int(war.get("ask", 0)),
+		"ask": ask, "sole_bidder": state == MarketWars.OPEN and live == 1,
 		"closes_on": str(war.get("closes_on", "")), "opens_on": str(war.get("opens_on", "")),
-		"can_act": str(war.get("state", "")) == MarketWars.OPEN,
+		"can_act": state == MarketWars.OPEN,
 		"touch": bool(screen.touch),
-		"pick": str(screen.state.war_pick),
+		"pick": picked,
 		"more": bool(screen.state.war_more),
 		"menu": str(screen.state.market_menu),
 	}
 
 
 static func bid_row(bid: Dictionary, rank: int, lead: bool, live: bool,
-		max_fee: int, max_score: float) -> Dictionary:
+		max_fee: int) -> Dictionary:
 	var buyer := str(bid.get("buyer_id", ""))
 	var fee := int(bid.get("fee", 0))
 	var score := float(bid.get("seller_score", 0.0))
 	var fee_norm: float = clampf(float(fee) / maxf(float(max_fee), 1.0), 0.0, 1.0)
-	var score_norm: float = clampf(score / maxf(max_score, 0.0001), 0.0, 1.0)
 	return {
 		"id": str(bid.get("id", "")), "state": str(bid.get("state", "")),
 		"buyer_id": buyer, "buyer_name": club_name(buyer),
 		"buyer_country": EntityLabel.club_country(buyer),
 		"fee": fee, "score": score, "rank": rank, "lead": lead, "live": live,
-		"weight": fee_norm * 0.6 + score_norm * 0.4,
+		"weight": fee_norm,
 	}
 
 
