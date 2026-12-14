@@ -37,7 +37,7 @@ static func consider(m: MatchManager, t: int, at_half_time: bool, urgency: float
 	return do_sub(m, t, off, at_half_time, reason)
 
 
-static func need_of(m: MatchManager, t: int, p) -> float:
+static func need_of(m: MatchManager, t: int, p: MatchPlayer) -> float:
 	var chasing: bool = m._margin(t) < 0 and m.e.clock > CHASE_FROM
 	var score: float = 1.0 - float(p.stamina)
 	if chasing and AttrRoles.is_defender(p.role):
@@ -64,9 +64,7 @@ static func candidate(m: MatchManager, t: int):
 	return best
 
 
-static func verify_off(m: MatchManager, t: int, off) -> Dictionary:
-	if off == null:
-		return {"ok": false, "below_floor": true}
+static func verify_off(m: MatchManager, t: int, off: MatchPlayer) -> Dictionary:
 	var best_score := need_of(m, t, off)
 	for p in m.e.players:
 		if p.team != t or p.is_gk or p.sent_off or p.celebrate > 0.0:
@@ -82,7 +80,7 @@ static func do_sub(m: MatchManager, t: int, off: Variant, at_half_time: bool, re
 	var meta := {"reason": reason, "manager": m.manager_name(t)}
 	var too_early: bool = (not at_half_time) and m.e.clock < EARLIEST
 	var gap_short: bool = (not at_half_time) and m.e.clock - float(m.last_sub[t]) < MIN_GAP
-	var verdict := verify_off(m, t, off)
+	var verdict := verify_off(m, t, off as MatchPlayer)
 	var ok: bool = m.e._bring_on(t, off, false, at_half_time, meta)
 	if ok:
 		m.last_sub[t] = m.e.clock
