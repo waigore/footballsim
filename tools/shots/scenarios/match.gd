@@ -1040,6 +1040,11 @@ class restart_shots extends "res://tools/shots/scenario.gd":
 		_free_kick(eng)
 		await _frames(20)
 		await _shot_named("restart_904_free_kick", func(img: Image) -> String: return "restart_904_free_kick" + ("_phone" if scene.dev != null and float(scene.dev.ui_scale) > 1.5 else ""), 0)
+		_goal_kick(eng)
+		await _frames(20)
+		_print_goal_kick(eng)
+		await _frames(3)
+		await _shot_named("restart_1688_goal_kick", func(img: Image) -> String: return "restart_1688_goal_kick", 2)
 		quit()
 
 	func _corner(eng) -> void:
@@ -1058,6 +1063,50 @@ class restart_shots extends "res://tools/shots/scenario.gd":
 			eng.manager.tactics_for(0).corner_routine(), eng._corner_aim(0, spot)])
 		scene.cam.position = Vector2(98.0, 12.0)
 		scene.cam.zoom = Vector2(24.0, 24.0)
+
+	func _goal_kick(eng) -> void:
+		eng.phase = "play"
+		var own: Vector2 = eng.own_goal_pos(0)
+		var y := 24.0
+		for q in eng.players:
+			if q.team != 1 or q.sent_off or q.is_gk:
+				continue
+			q.pos = Vector2(eng.pitch_x(0, 8.0), y)
+			q.target = q.pos
+			y += 3.0
+		var inside_before := 0
+		for q in eng.players:
+			if q.team == 1 and not q.sent_off and MatchRestarts.box_inside(q.pos, own.x):
+				inside_before += 1
+		eng._start_restart("goal_kick", 0, eng.goal_kick_pos(0))
+		var inside_after := 0
+		var nearest := 999.0
+		for q in eng.players:
+			if q.team != 1 or q.sent_off:
+				continue
+			if MatchRestarts.box_inside(q.pos, own.x):
+				inside_after += 1
+			nearest = minf(nearest, q.pos.x - MatchRestarts.box_front_x(own.x))
+		print("GOALKICK inside_before=%d inside_after=%d front=%.1f nearest_gap=%.2f" % [
+			inside_before, inside_after, MatchRestarts.box_front_x(own.x), nearest])
+		scene.cam.position = Vector2(14.0, 34.0)
+		scene.cam.zoom = Vector2(24.0, 24.0)
+
+
+	func _print_goal_kick(eng) -> void:
+		if scene.actors != null:
+			scene.actors.queue_redraw()
+		var own_x: float = eng.own_goal_pos(0).x
+		var xs: Array = []
+		var inside := 0
+		for q in eng.players:
+			if q.team != 1 or q.sent_off:
+				continue
+			xs.append(snappedf(q.pos.x, 0.1))
+			if MatchRestarts.box_inside(q.pos, own_x):
+				inside += 1
+		print("GOALKICK after=%s inside=%d" % [str(xs), inside])
+
 
 	func _free_kick(eng) -> void:
 		var spot: Vector2 = Vector2(84.0, 34.0)
