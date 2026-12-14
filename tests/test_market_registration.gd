@@ -13,7 +13,7 @@ var shared: LeagueSeason = null
 
 func before_all() -> void:
 	PLDatabase.cache_dir = CACHE_DIR
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
@@ -25,7 +25,7 @@ func after_all() -> void:
 	opened.clear()
 	shared = null
 	_clean()
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
@@ -38,7 +38,7 @@ func _clean() -> void:
 
 func _fresh(name: String, competitions: Array = ["PL"], uefa: bool = false) -> LeagueSeason:
 	var season := MarketSandbox.open_cached(name, SEED, competitions, uefa, [], uefa, true)
-	assert_not_null(season, "%s was not created: %s" % [name, LeagueSave.last_error])
+	assert_not_null(season, "%s was not created: %s" % [name, LeagueSaveErrors.last])
 	opened.append(season)
 	return season
 
@@ -397,7 +397,7 @@ const SEED_PERMIT_UI := 7714
 
 func _fresh_permit(name: String, competitions: Array = ["PL", "CH", "LL", "SA", "BL"]) -> LeagueSeason:
 	var season := MarketSandbox.open_cached(name, SEED_PERMIT, competitions, false, [], false, true)
-	assert_not_null(season, "%s was not created: %s" % [name, LeagueSave.last_error])
+	assert_not_null(season, "%s was not created: %s" % [name, LeagueSaveErrors.last])
 	opened.append(season)
 	return season
 
@@ -745,7 +745,7 @@ func test_the_permit_scope_is_green_and_its_plants_are_caught() -> void:
 
 func _fresh_ui(name: String) -> LeagueSeason:
 	var season := MarketSandbox.open_cached(name, SEED_PERMIT_UI, ["PL"], false, [], false, true)
-	assert_not_null(season, "%s was not created: %s" % [name, LeagueSave.last_error])
+	assert_not_null(season, "%s was not created: %s" % [name, LeagueSaveErrors.last])
 	opened.append(season)
 	return season
 

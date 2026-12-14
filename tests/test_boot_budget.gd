@@ -10,13 +10,13 @@ var held: Array = []
 
 
 func before_all() -> void:
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	PLDatabase.cache_dir = CACHE_DIR
 
 
 func after_all() -> void:
 	_close()
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
@@ -36,7 +36,7 @@ func _close() -> void:
 	for season in held:
 		(season as LeagueSeason).close()
 	held.clear()
-	LeagueSave.close()
+	LeagueSaveBoot.close()
 	PLDatabase.reset()
 
 
@@ -44,7 +44,7 @@ func _open(name: String, seed_value: int, competitions: Array, cups: bool = fals
 		uefa: bool = false) -> LeagueSeason:
 	var season := LeagueSeasonBoot.create(name, "generated", "fixture_days", seed_value,
 		competitions, cups, [], uefa)
-	assert_not_null(season, "%s was not created: %s" % [name, LeagueSave.last_error])
+	assert_not_null(season, "%s was not created: %s" % [name, LeagueSaveErrors.last])
 	held.append(season)
 	return season
 
