@@ -33,12 +33,21 @@ func line_save_chance(gk: MatchPlayer, side: int, cross_y: float, speed: float) 
 	if gk == null or gk.sent_off:
 		return 0.0
 	var gpos := Vector2(own_goal_pos(side).x, cross_y)
-	var gd: float = gk.pos.distance_to(gpos)
-	var reach: float = AttrKeeper.dive_reach(gk) + 1.05
-	if gd >= reach + 3.2:
-		return 0.0
-	var save_p: float = 0.91 + (reach - gd) * 0.06 + (AttrKeeper.handling(gk) - 0.8) * 0.25 - speed * 0.003
-	return clampf(save_p, 0.18, 0.985)
+	return AttrKeeper.line_save(AttrKeeper.stretch(gk), gk.pos.distance_to(gpos),
+		AttrKeeper.handling(gk), speed)
+
+
+func keeper_contact(gk: MatchPlayer, side: int, cross_y: float) -> Dictionary:
+	var stretch: float = AttrKeeper.stretch(gk)
+	var line := Vector2(own_goal_pos(side).x, cross_y)
+	var crossing := Vector2(pitch_x(side, MatchContact.PLAY_ON_INSET), cross_y)
+	var body: Vector2 = gk.pos
+	var distance: float = body.distance_to(crossing)
+	return {
+		"body": body, "line": line, "crossing": crossing, "stretch": stretch,
+		"distance": distance, "reachable": distance <= stretch,
+		"contact": MatchContact.reachable_point(body, crossing, stretch),
+	}
 
 func to_world(t: int, norm: Vector2) -> Vector2:
 	return Vector2(pitch_x(t, norm.x * L), norm.y * W)

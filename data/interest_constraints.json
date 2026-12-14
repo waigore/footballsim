@@ -10,7 +10,7 @@
     },
     {
       "id": "C-INT-02",
-      "text": "Every unplayed fixture that involves a followed club is Watch.",
+      "text": "A followed club's unplayed tie defaults to Watch unless the player chose Auto for that fixture or every followed side's watch preference is Auto; if either followed side prefers Watch, the tie is Watch.",
       "tiers": ["A", "B", "C"],
       "scope": "interest",
       "owner": "interest"
@@ -31,7 +31,7 @@
     },
     {
       "id": "C-INT-05",
-      "text": "An active Auto advance run never passes an unplayed followed or watched fixture, or an unviewed followed event, before the clock.",
+      "text": "An active Auto advance run never passes an unplayed Watch fixture or an unviewed followed event before the clock.",
       "tiers": ["A", "B"],
       "scope": "interest",
       "owner": "interest"

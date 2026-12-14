@@ -164,26 +164,46 @@ func _resolve_shot_block() -> void:
 	for q in players:
 		if q.team == ball.shot_team or q.sent_off or q.is_gk or q.cooldown > 0.0:
 			continue
-		if q.pos.distance_to(ball.pos) < 1.75:
-			if rng.randf() < HANDBALL_P:
-				_award_handball(q)
-				break
-			var phase: Dictionary = offside_keep_snapshot()
-			var defl: Vector2 = ball.vel.rotated(rng.randf_range(-0.9, 0.9)) * rng.randf_range(0.25, 0.5)
-			if q.pos.distance_to(own_goal_pos(q.team)) < 22.0 and defl.dot(own_goal_pos(q.team) - q.pos) > 0.0:
-				defl = Vector2(attacking_dir(q.team), rng.randf_range(-1.0, 1.0)).normalized() * defl.length()
-			ball.vel = defl
-			ball.vz = rng.randf_range(0.5, 2.0)
-			ball.z = maxf(ball.z, 0.3)
-			ball.shot_team = -1
-			ball.planned_goal = false
-			_note_touch(q)
-			q.cooldown = 0.5
-			_emit("block", _narrate("block", {"player": q.name, "shooter": _last_kicker_name(q.team)}), q.team, q)
-			_flash(0.35)
-			if not phase.is_empty():
-				MatchPhaseOffside.audit(self, "keep", phase)
+		var stretch: float = Attrs.outfield_stretch(q)
+		var body_before: Vector2 = q.pos
+		var distance: float = body_before.distance_to(ball.pos)
+		if distance >= stretch:
+			continue
+		if rng.randf() < HANDBALL_P:
+			_award_handball(q)
 			break
+		var phase: Dictionary = offside_keep_snapshot()
+		var contact: Vector2 = MatchContact.reachable_point(body_before, ball.pos, stretch)
+		var inward := Vector2(attacking_dir(q.team), 0.0)
+		var speed: float = ball.vel.length() * rng.randf_range(0.25, 0.5)
+		var incoming: Vector2 = ball.vel
+		q.pos = contact
+		q.target = contact
+		q.vel = Vector2.ZERO
+		ball.pos = contact
+		ball.vel = MatchContact.deflect(incoming, contact - body_before, inward, speed)
+		ball.vz = rng.randf_range(0.5, 2.0)
+		ball.z = maxf(ball.z, 0.3)
+		ball.shot_team = -1
+		ball.planned_goal = false
+		_note_touch(q)
+		q.cooldown = 0.5
+		_emit("block", _narrate("block", {"player": q.name, "shooter": _last_kicker_name(q.team)}), q.team, q)
+		_flash(0.35)
+		_audit_contact_block(contact.distance_to(body_before), stretch)
+		if not phase.is_empty():
+			MatchPhaseOffside.audit(self, "keep", phase)
+		break
+
+
+func _audit_contact_block(origin_distance: float, stretch: float) -> void:
+	if not MatchContactConstraints.enabled:
+		return
+	MatchContactConstraints.audit("block", {
+		"reachable": true, "blocked": true, "mutated": true,
+		"stretch": stretch, "origin_distance": origin_distance, "origin_gap": 0.0,
+	})
+
 
 func _scatter_loose_crowd() -> void:
 	if ball.owner_id >= 0 or ball.loose_t <= 1.2:
