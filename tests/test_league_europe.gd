@@ -11,7 +11,7 @@ var open_ready := false
 
 func before_all() -> void:
 	PLDatabase.cache_dir = CACHE_DIR
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
@@ -29,7 +29,7 @@ func after_all() -> void:
 	opened.clear()
 	open_ready = false
 	_clean()
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
@@ -79,7 +79,7 @@ func _run_to(season: LeagueSeason, competition_id: String, last: String) -> void
 
 func test_the_hub_reads_three_competitions_and_their_pending_draws() -> void:
 	var season := _season()
-	var save: LeagueSave = season.save
+	var save := season.save
 	var cards: Array = []
 	for cid in LeagueEurope.active_ids(save):
 		cards.append(LeagueEurope.card(save, str(cid)))
@@ -186,7 +186,7 @@ func test_a_watched_tie_aggregates_both_legs() -> void:
 
 func test_a_club_with_no_coefficient_reads_the_association_floor() -> void:
 	var season := _season()
-	var save: LeagueSave = season.save
+	var save := season.save
 	var values := LeagueUefaCoefficients.seeding_values(save, save.season_index())
 	var assoc := LeagueUefaCoefficients.five_year(save, save.season_index())
 	assert_gte(values.size(), 30, "the seeding values lost the field")

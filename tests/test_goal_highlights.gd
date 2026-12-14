@@ -21,7 +21,7 @@ func _clip(goal: Dictionary, sides: Dictionary, seed: int) -> Dictionary:
 
 func before_all() -> void:
 	PLDatabase.cache_dir = CACHE_DIR
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
@@ -33,7 +33,7 @@ func after_all() -> void:
 	if season != null:
 		season.close()
 	_clean()
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
@@ -1143,12 +1143,12 @@ func test_the_schema_migrates_an_older_save() -> void:
 	var found := PLDatabase.row(
 		"SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'goal_highlight';")
 	assert_true(found.is_empty(), "the table was not dropped")
-	var reopened := LeagueSave.open(save.slug)
+	var reopened := LeagueSaveBoot.open(save.slug)
 	assert_not_null(reopened, "the old save did not reopen")
 	var back := PLDatabase.row(
 		"SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'goal_highlight';")
 	assert_false(back.is_empty(), "opening an old save did not add the clip table")
-	LeagueSave.open(season.save.slug)
+	LeagueSaveBoot.open(season.save.slug)
 
 
 func test_the_clip_engine_carries_fixture_conditions() -> void:

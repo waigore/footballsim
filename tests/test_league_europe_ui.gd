@@ -11,7 +11,7 @@ var open_ready := false
 
 func before_all() -> void:
 	PLDatabase.cache_dir = CACHE_DIR
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
@@ -29,7 +29,7 @@ func after_all() -> void:
 	opened.clear()
 	open_ready = false
 	_clean()
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
@@ -132,7 +132,7 @@ func _kinds(items: Array) -> Dictionary:
 
 func test_the_club_page_reads_its_coefficient() -> void:
 	var fake := _screen(false)
-	var save: LeagueSave = fake.season.save
+	var save := fake.season.save
 	var entrant := ""
 	for row in PLDatabase.rows(
 			"SELECT member_id FROM competition_member WHERE competition_id = 'UCL' "
@@ -259,7 +259,7 @@ func test_the_rankings_tab_names_both_horizons() -> void:
 
 func test_the_entrants_list_captions_a_rebuilt_champions_path() -> void:
 	var fake := _screen(false)
-	var save: LeagueSave = fake.season.save
+	var save := fake.season.save
 	fake.state.europe = {"comp": "UCL", "tab": "entrants", "round": ""}
 	var view: Dictionary = LeagueEuropeView.stage(fake)
 	assert_eq(str(view["entrants_caption"]), "",
