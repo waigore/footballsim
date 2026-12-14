@@ -206,3 +206,10 @@ func release_watch(club_id: String) -> bool:
 		+ "AND home_club_id NOT IN (SELECT club_id FROM league_interest) "
 		+ "AND away_club_id NOT IN (SELECT club_id FROM league_interest);",
 		[club_id, club_id])
+
+
+func holds(fixture_id: String) -> bool:
+	save.ensure_open()
+	return not PLDatabase.row(
+		"SELECT id FROM league_fixture WHERE id = ? AND status = 'played';",
+		[fixture_id]).is_empty()
