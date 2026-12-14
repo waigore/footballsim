@@ -27,7 +27,7 @@ var search_game = null
 
 func before_all() -> void:
 	PLDatabase.cache_dir = CACHE_DIR
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
@@ -58,7 +58,7 @@ func after_each() -> void:
 	SoftKeyboard.on_shown = Callable()
 	asked.clear()
 	keyboard_up[0] = false
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	PLDatabase.cache_dir = CACHE_DIR
 	PLDatabase.close()
 	PLDatabase.reset()
@@ -83,7 +83,7 @@ func after_all() -> void:
 	LeagueSeason.active = null
 	open_ready = false
 	_clean()
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
@@ -103,17 +103,7 @@ func _hub() -> void:
 	screen.refresh()
 
 func _fresh() -> LeagueSeason:
-	if season != null:
-		season.close()
-		season = null
-	PLDatabase.close()
-	var bytes := FileAccess.get_file_as_bytes(SAVE_DIR.path_join(PRISTINE))
-	var dest := SAVE_DIR.path_join(slug + LeagueSave.EXT)
-	var out := FileAccess.open(dest, FileAccess.WRITE)
-	assert_true(out != null and not bytes.is_empty(), "the league surface pristine was missing")
-	out.store_buffer(bytes)
-	out.close()
-	var restored := LeagueSeason.open(slug)
+	var restored := TestSeasonMint.restore(SAVE_DIR, slug, PRISTINE, season)
 	assert_not_null(restored, "the league surface pristine did not reopen")
 	opened.append(restored)
 	return restored
@@ -125,10 +115,10 @@ func _track(opened_season: LeagueSeason) -> LeagueSeason:
 func _legacy_named(name: String) -> String:
 	var copied := season.save.write_copy("Legacy Copy")
 	assert_true(copied != "", "the legacy copy was not written")
-	var stale := LeagueSave.open(copied)
+	var stale := LeagueSaveBoot.open(copied)
 	assert_not_null(stale, "the legacy copy did not reopen")
 	stale.put_meta("name", name)
-	LeagueSave.close()
+	LeagueSaveBoot.close()
 	assert_true(season.save.ensure_open(), "the open season did not rebind")
 	return copied
 
@@ -163,7 +153,7 @@ func search_hub() -> void:
 	var previous: LeagueSeason = season if season != null else LeagueSeason.active
 	var slug := LeagueSaveCatalog.slugify("Search Hub")
 	var restored := TestSeasonMint.restore(SAVE_DIR, slug, TestSeasonMint.PRISTINE, previous)
-	assert_not_null(restored, "could not restore the hub: %s" % LeagueSave.last_error)
+	assert_not_null(restored, "could not restore the hub: %s" % LeagueSaveErrors.last)
 	search_game.menus.league.show_season(restored)
 	assert_eq(_search_screen().mode, LeagueScreen.MODE_HUB, "the hub did not open")
 	if opened.has(previous):

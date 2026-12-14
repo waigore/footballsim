@@ -14,7 +14,7 @@ var shared_slug := ""
 
 func before_all() -> void:
 	PLDatabase.cache_dir = CACHE_DIR
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	TestScratch.clear(SAVE_DIR)
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
@@ -32,7 +32,7 @@ func after_all() -> void:
 	if season != null:
 		season.close()
 	TestScratch.clear(SAVE_DIR)
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
@@ -60,16 +60,9 @@ func _restore(snap: String, name: String) -> LeagueSeason:
 
 func _back_to_pristine() -> void:
 	PLDatabase.reset()
-	LeagueSave.close()
-	LeagueSeason.active = null
-	if FileAccess.file_exists(SAVE_DIR.path_join(PRISTINE)):
-		var dest := SAVE_DIR.path_join(shared_slug + LeagueSave.EXT)
-		var out := FileAccess.open(dest, FileAccess.WRITE)
-		out.store_buffer(FileAccess.get_file_as_bytes(SAVE_DIR.path_join(PRISTINE)))
-		out.close()
-	season = LeagueSeason.open(shared_slug)
+	season = TestSeasonMint.restore(SAVE_DIR, shared_slug, PRISTINE, season)
 	assert_not_null(season, "the shared cup season did not return to pristine: %s %s"
-		% [LeagueSave.last_error, PLDatabase.current_path()])
+		% [LeagueSaveErrors.last, PLDatabase.current_path()])
 
 func test_the_cups_start_beside_the_league() -> void:
 	assert_not_null(season, "the season was not created")
