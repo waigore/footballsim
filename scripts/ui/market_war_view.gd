@@ -162,7 +162,7 @@ static func timeline(events: Array) -> Array:
 				right = club_name(bidder)
 			"withdraw":
 				label = "WITHDREW"
-				right = withdraw_note(bidder, detail)
+				right = club_name(bidder)
 			"settle":
 				label = "SOLD"
 				right = club_name(bidder)
@@ -178,30 +178,24 @@ static func timeline(events: Array) -> Array:
 	return out
 
 
-static func withdraw_note(bidder: String, code: String) -> String:
-	var who := club_name(bidder)
-	var why := reason_label(code)
-	if who == "" or why == "":
-		return who if who != "" else why
-	return "%s · %s" % [who, why]
-
-
 static func reason_label(code: String) -> String:
 	match code:
 		"no_bids":
-			return "No bids"
+			return "NO BIDS"
 		"season_end":
-			return "Window closed"
+			return "SEASON ENDED"
 		"ai_withdraw":
-			return "Withdrew"
+			return "WITHDREW"
 		"no_valid_bid":
-			return "No valid bid"
+			return "NO VALID BID REMAINED"
+		"no_deal":
+			return "TERMS COULD NOT BE SIGNED"
 		"outbid":
-			return "Outbid"
+			return "OUTBID"
 		"blocked":
-			return "Window blocked"
+			return "WINDOW BLOCKED"
 		"failed":
-			return "Deal failed"
+			return "DEAL FAILED"
 		"":
 			return ""
 	if code.find("_") < 0:
