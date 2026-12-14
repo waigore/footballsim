@@ -14,11 +14,11 @@ static func press(screen: Object, id: String) -> bool:
 	if id == "wlist:close":
 		close_floor(screen)
 		return true
-	if id == "wuefa":
-		toggle_uefa(screen)
+	if id == "wuefa" or id == "wconmebol":
+		LeagueWizardRegions.toggle_continental(screen, id)
 		return true
-	if id == "wconmebol":
-		toggle_conmebol(screen)
+	if id.begins_with("wregion:"):
+		LeagueWizardRegions.press(screen, id.substr(8))
 		return true
 	if id.begins_with("wcups:"):
 		toggle_cups(screen, id.substr(6))

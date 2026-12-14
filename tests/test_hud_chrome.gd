@@ -162,6 +162,7 @@ func test_the_manager_card_wraps_each_tactics_change() -> void:
 	hud.manager_card.card = {
 		"type": "tactics", "team": 0, "minute": 58, "manager": "Guardiola",
 		"changes": [first, second], "formation": "4-3-3", "mentality": "very_attacking",
+		"reason": "goal_against",
 	}
 	hud.manager_card.hold = 6.0
 	hud.queue_redraw()
@@ -172,6 +173,7 @@ func test_the_manager_card_wraps_each_tactics_change() -> void:
 	assert_true(joined.contains(first), "the tactics card lost its first change: %s" % joined)
 	assert_true(joined.contains(second), "the tactics card lost its second change: %s" % joined)
 	assert_false(joined.contains("…"), "the tactics card cut a change short: %s" % joined)
+	assert_eq(hud.manager_card._heading(), "CONCEDED", "the toast lost its reason cue")
 	_assert_rows_fit(rows, hud.f_med, hud.manager_card.box.size.x - 40.0)
 	hud.queue_free()
 

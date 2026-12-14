@@ -178,15 +178,30 @@ func apply(change: Dictionary) -> Array:
 		if TeamData.FORMATIONS.has(f) and f != formation:
 			formation = f
 			out.append(f)
+	_apply_mentality(change, out)
+	_apply_deltas(change, out)
+	_apply_set_pieces(change, out)
+	_apply_opposition(change, out)
+	return out
+
+
+func _apply_mentality(change: Dictionary, out: Array) -> void:
 	if change.has("mentality_shift"):
+		var before_m := mentality
 		var idx: int = clampi(mentality_index() + int(change["mentality_shift"]), 0, MENTALITIES.size() - 1)
 		mentality = MENTALITIES[idx]
-		out.append("mentality " + mentality.replace("_", " "))
-	elif change.has("mentality"):
-		var m := str(change["mentality"])
-		if MENTALITIES.has(m) and m != mentality:
-			mentality = m
-			out.append("mentality " + m.replace("_", " "))
+		if mentality != before_m:
+			out.append("mentality " + mentality.replace("_", " "))
+		return
+	if not change.has("mentality"):
+		return
+	var m := str(change["mentality"])
+	if MENTALITIES.has(m) and m != mentality:
+		mentality = m
+		out.append("mentality " + m.replace("_", " "))
+
+
+func _apply_deltas(change: Dictionary, out: Array) -> void:
 	for pair in [["tempo", "tempo"], ["width", "width"], ["line", "line"], ["press", "press"],
 			["directness", "directness"], ["crossing", "crossing"]]:
 		var key := str(pair[0]) + "_delta"
@@ -196,9 +211,15 @@ func apply(change: Dictionary) -> Array:
 			var after: float = float(get(pair[1]))
 			if absf(after - before) > 0.001:
 				out.append(label_delta(pair[1], after - before))
-	if change.has("time_wasting"):
-		time_wasting = clampf(float(change["time_wasting"]), 0.0, 1.0)
+	if not change.has("time_wasting"):
+		return
+	var before_tw: float = time_wasting
+	time_wasting = clampf(float(change["time_wasting"]), 0.0, 1.0)
+	if absf(time_wasting - before_tw) > 0.001:
 		out.append("time-wasting" if time_wasting > 0.25 else "play on")
+
+
+func _apply_set_pieces(change: Dictionary, out: Array) -> void:
 	if change.has("corner"):
 		var r := str(change["corner"])
 		if CORNER_ROUTINES.has(r) and r != corner_routine():
@@ -209,28 +230,32 @@ func apply(change: Dictionary) -> Array:
 		if FREE_KICK_ROUTINES.has(fk) and fk != free_kick_routine():
 			set_pieces["free_kick"] = fk
 			out.append("free kicks " + fk)
-	if change.has("roles"):
-		var got: Dictionary = change["roles"]
-		for role in got.keys():
-			if DUTIES.has(str(got[role])):
-				roles[str(role)] = str(got[role])
-				out.append("%s duty %s" % [str(role), str(got[role])])
-	if change.has("opposition"):
-		var opp: Dictionary = change["opposition"]
-		var press := str(opp.get("press", opp.get("press_trigger", "")))
-		if opp.has("press") or opp.has("press_trigger"):
-			if PRESS_TRIGGERS.has(press) and press != active_press_trigger():
-				opposition["press"] = press
-				out.append(press_trigger_label(press))
-		if opp.has("marking"):
-			var mark := str(opp["marking"])
-			if MARKING_MODES.has(mark) and mark != active_marking():
-				opposition["marking"] = mark
-				out.append(marking_label(mark))
-		if MarkingConstraints.enabled:
-			MarkingConstraints.audit("contract", {"press_trigger": active_press_trigger(),
-				"marking": active_marking(), "labels": out})
-	return out
+	if not change.has("roles"):
+		return
+	var got: Dictionary = change["roles"]
+	for role in got.keys():
+		if DUTIES.has(str(got[role])):
+			roles[str(role)] = str(got[role])
+			out.append("%s duty %s" % [str(role), str(got[role])])
+
+
+func _apply_opposition(change: Dictionary, out: Array) -> void:
+	if not change.has("opposition"):
+		return
+	var opp: Dictionary = change["opposition"]
+	var press := str(opp.get("press", opp.get("press_trigger", "")))
+	if opp.has("press") or opp.has("press_trigger"):
+		if PRESS_TRIGGERS.has(press) and press != active_press_trigger():
+			opposition["press"] = press
+			out.append(press_trigger_label(press))
+	if opp.has("marking"):
+		var mark := str(opp["marking"])
+		if MARKING_MODES.has(mark) and mark != active_marking():
+			opposition["marking"] = mark
+			out.append(marking_label(mark))
+	if MarkingConstraints.enabled:
+		MarkingConstraints.audit("contract", {"press_trigger": active_press_trigger(),
+			"marking": active_marking(), "labels": out})
 
 static func label_delta(field: String, delta: float) -> String:
 	var up: bool = delta > 0.0

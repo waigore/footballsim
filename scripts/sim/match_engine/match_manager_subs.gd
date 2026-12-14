@@ -85,8 +85,7 @@ static func do_sub(m: MatchManager, t: int, off: Variant, at_half_time: bool, re
 	if ok:
 		m.last_sub[t] = m.e.clock
 		m._record(t, "sub", "%s off (%s)" % [off.name, reason.replace("_", " ")], reason)
-		if reason == "tired" or reason == "half_time" or reason == "extra_time" \
-				or reason == "demo":
+		if reason == "tired" or reason == "half_time" or reason == "extra_time":
 			SubstitutionsConstraints.audit("tired_legs",
 				SubstitutionsConstraints.state_of(m.e.teams[t], m.e.bench_rules, {
 					"tired_fired": true,
