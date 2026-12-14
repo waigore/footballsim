@@ -63,13 +63,16 @@ func test_the_state_comes_from_the_date_alone() -> void:
 	assert_eq(str(summer.get("opens_on", "")), "2026-06-10", "the summer window opens on another day")
 	assert_eq(str(summer.get("closes_on", "")), "2026-09-01", "the summer window closes on another day")
 	assert_eq(str(summer.get("source", "")), "real", "the shipped season is not marked real")
+	assert_true(MarketWindows.any_open("2026-08-01"), "August reports no association window open")
 	var shut := MarketWindows.state("2026-09-02", "ENG")
 	assert_false(bool(shut.get("open", false)), "2 September is still in the window")
 	assert_eq(str(shut.get("opens_on", "")), "2027-01-01", "the closed state loses the opening date")
 	assert_eq(str(shut.get("season_label", "")), "2026-27", "the closed state loses its season")
+	assert_false(MarketWindows.any_open("2026-10-15"), "mid-season reports an association window open")
 	var winter := MarketWindows.state("2027-01-01", "ENG")
 	assert_true(bool(winter.get("open", false)), "1 January is not in the English winter window")
 	assert_eq(str(winter.get("id", "")), "winter", "the winter window has the wrong id")
+	assert_true(MarketWindows.any_open("2027-01-01"), "1 January reports no association window open")
 
 
 func test_a_jump_across_the_window_still_ticks_each_day() -> void:
