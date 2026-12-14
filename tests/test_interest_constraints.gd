@@ -227,6 +227,21 @@ func test_the_europe_bracket_marks_a_followed_tie() -> void:
 	assert_true(marked, "the Europe bracket does not mark a followed tie")
 
 
+func test_an_invalid_watch_choice_trips_the_rule() -> void:
+	var season := _fresh("bad_choice")
+	var row := PLDatabase.row(
+		"SELECT home_club_id AS club FROM league_fixture WHERE status <> 'played' "
+		+ "AND competition_id = 'PL' ORDER BY id LIMIT 1;")
+	var club := str(row.get("club", ""))
+	assert_true(club != "", "the pristine PL calendar is empty")
+	season.set_interest(club, true)
+	PLDatabase.execute(
+		"UPDATE league_fixture SET watch_choice = 'maybe' WHERE status <> 'played' "
+		+ "AND (home_club_id = ? OR away_club_id = ?);", [club, club])
+	assert_true(_ids(InterestConstraints.scan("interest")).has("C-INT-02"),
+		"an invalid watch choice slipped through")
+
+
 func test_a_planted_breach_trips_its_predicate() -> void:
 	for name in ["followed_on_auto", "install_without_sync"]:
 		_probe(name)
@@ -379,7 +394,7 @@ func test_following_any_club_holds_every_unplayed_fixture() -> void:
 		season.set_interest(club, false)
 
 
-func test_a_manual_watch_never_escapes_interest() -> void:
+func test_a_manual_choice_survives_a_re_sync() -> void:
 	var season := _fresh("fuzz_manual")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = FUZZ_SEED
@@ -394,8 +409,23 @@ func test_a_manual_watch_never_escapes_interest() -> void:
 			fixture_id = str(fx["id"])
 		if fixture_id != "":
 			season.set_watch(fixture_id, false)
-			assert_eq(int(season.record.fixtures.one(fixture_id)["watched"]), 1,
-				"iteration %d let a manual Auto escape interest" % iteration)
+			season.record.interest.force_watch()
+			var auto := season.record.fixtures.one(fixture_id)
+			assert_eq(int(auto["watched"]), 0,
+				"iteration %d re-forced Watch over the manual Auto" % iteration)
+			assert_eq(str(auto["watch_choice"]), "auto",
+				"iteration %d lost the manual Auto marker" % iteration)
+			assert_true(bool(InterestConstraints.scan("interest").get("ok", false)),
+				"iteration %d marked a manual Auto as a breach" % iteration)
+			season.set_watch(fixture_id, true)
+			season.record.interest.force_watch()
+			var watch := season.record.fixtures.one(fixture_id)
+			assert_eq(int(watch["watched"]), 1,
+				"iteration %d cleared the manual Watch" % iteration)
+			assert_eq(str(watch["watch_choice"]), "watch",
+				"iteration %d lost the manual Watch marker" % iteration)
+			assert_true(bool(InterestConstraints.scan("interest").get("ok", false)),
+				"iteration %d marked a manual Watch as a breach" % iteration)
 		season.set_interest(club, false)
 
 

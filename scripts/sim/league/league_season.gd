@@ -101,10 +101,6 @@ func set_player_interest(player_id: String, star: bool) -> bool:
 func set_watch(fixture_id: String, watch: bool) -> bool:
 	if finishing:
 		return false
-
-
-	if not watch and record.interest.holds(fixture_id):
-		return false
 	var ok := record.fixtures.set_watch(fixture_id, watch)
 	if ok:
 		state_changed.emit()

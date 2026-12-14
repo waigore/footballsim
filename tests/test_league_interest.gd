@@ -120,13 +120,112 @@ func _fixture_against_neither(club_id: String, followed: String) -> Dictionary:
 			return fx
 	return {}
 
-func test_a_followed_club_s_game_cannot_be_switched_to_auto() -> void:
+func test_a_followed_club_s_game_can_be_switched_to_auto_and_sticks() -> void:
 	var club_id := str(season.record.standings.table()[0]["club_id"])
 	season.set_interest(club_id, true)
 	var open := _open_fixtures(club_id)
 	var fixture_id := str(open[0]["id"])
-	assert_false(season.set_watch(fixture_id, false), "a followed fixture was switched to Auto")
-	assert_eq(int(season.record.fixtures.one(fixture_id)["watched"]), 1, "the refusal still wrote the flag")
+	assert_true(season.set_watch(fixture_id, false), "a followed fixture refused Auto")
+	var auto := season.record.fixtures.one(fixture_id)
+	assert_eq(int(auto["watched"]), 0, "Auto did not clear the flag")
+	assert_eq(str(auto["watch_choice"]), "auto", "Auto did not write the marker")
+	season.record.interest.force_watch()
+	assert_eq(int(season.record.fixtures.one(fixture_id)["watched"]), 0,
+		"re-sync re-forced Watch over the player's Auto")
+	assert_true(season.set_watch(fixture_id, true), "the fixture refused Watch")
+	assert_eq(str(season.record.fixtures.one(fixture_id)["watch_choice"]), "watch",
+		"Watch did not write the marker")
+	season.record.interest.force_watch()
+	assert_eq(int(season.record.fixtures.one(fixture_id)["watched"]), 1,
+		"re-sync cleared the player's explicit Watch")
+
+
+func test_two_followed_sides_resolve_watch_wins_and_keep_explicit_choices() -> void:
+	var fx: Dictionary = _open_fixtures("ENG-MUN1")[0]
+	var home := str(fx["home_club_id"])
+	var away := str(fx["away_club_id"])
+	var fixture_id := str(fx["id"])
+	season.set_interest(home, true)
+	season.set_interest(away, true)
+	assert_eq(int(season.record.fixtures.one(fixture_id)["watched"]), 1,
+		"two followed sides did not land on Watch")
+	LeagueInterest.set_watch_pref(season.save, home, false)
+	season.record.interest.force_watch()
+	assert_eq(int(season.record.fixtures.one(fixture_id)["watched"]), 1,
+		"an Auto preference beat the other side's Watch preference")
+	assert_true(season.set_watch(fixture_id, false), "the explicit Auto was refused")
+	season.record.interest.force_watch()
+	assert_eq(int(season.record.fixtures.one(fixture_id)["watched"]), 0,
+		"re-sync re-forced Watch over the explicit Auto")
+	LeagueInterest.set_watch_pref(season.save, away, false)
+	season.record.interest.force_watch()
+	assert_eq(int(season.record.fixtures.one(fixture_id)["watched"]), 0,
+		"the explicit Auto did not survive both sides' Auto preference")
+	assert_true(season.set_watch(fixture_id, true), "the explicit Watch was refused")
+	season.record.interest.force_watch()
+	assert_eq(int(season.record.fixtures.one(fixture_id)["watched"]), 1,
+		"the explicit Watch did not survive both sides' Auto preference")
+
+
+func test_bulk_watch_all_and_auto_reset_markers() -> void:
+	var club_id := str(season.record.standings.table()[0]["club_id"])
+	season.set_interest(club_id, true)
+	var fixture_id := str(_open_fixtures(club_id)[0]["id"])
+	season.set_watch(fixture_id, false)
+	assert_eq(str(season.record.fixtures.one(fixture_id)["watch_choice"]), "auto",
+		"the per-fixture Auto did not land")
+	assert_true(LeagueInterest.set_club_watch(season.save, club_id, true),
+		"Watch all was refused")
+	for fx in _open_fixtures(club_id):
+		var row := season.record.fixtures.one(str(fx["id"]))
+		assert_eq(str(row["watch_choice"]), "unset", "Watch all left a per-fixture marker")
+		assert_eq(int(row["watched"]), 1, "Watch all left a tie on Auto")
+	assert_true(LeagueInterest.set_club_watch(season.save, club_id, false),
+		"Auto for the club was refused")
+	for fx in _open_fixtures(club_id):
+		var row := season.record.fixtures.one(str(fx["id"]))
+		assert_eq(str(row["watch_choice"]), "unset", "Auto for the club left a marker")
+		assert_eq(int(row["watched"]), 0, "Auto for the club left a tie on Watch")
+
+
+func test_refollow_resets_the_preference_and_re_forces_watch() -> void:
+	var club_id := str(season.record.standings.table()[0]["club_id"])
+	season.set_interest(club_id, true)
+	var fixture_id := str(_open_fixtures(club_id)[0]["id"])
+	season.set_watch(fixture_id, false)
+	LeagueInterest.set_watch_pref(season.save, club_id, false)
+	assert_false(LeagueInterest.watch_pref(season.save, club_id),
+		"the preference did not turn off")
+	season.set_interest(club_id, false)
+	assert_true(PLDatabase.row(
+		"SELECT club_id FROM league_watch_pref WHERE club_id = ?;", [club_id]).is_empty(),
+		"unfollowing left the watch preference behind")
+	season.set_interest(club_id, true)
+	assert_true(LeagueInterest.watch_pref(season.save, club_id),
+		"refollowing did not reset the preference to watch")
+	for fx in _open_fixtures(club_id):
+		var row := season.record.fixtures.one(str(fx["id"]))
+		assert_eq(int(row["watched"]), 1, "refollowing did not re-force Watch")
+		assert_eq(str(row["watch_choice"]), "unset", "refollowing left a choice marker")
+
+
+func test_an_existing_save_defaults_the_preference_to_watch_and_markers_unset() -> void:
+	var club_id := str(season.record.standings.table()[0]["club_id"])
+	season.set_interest(club_id, true)
+	var path := season.save.path
+	var slug := season.save.slug
+	season.close()
+	PLDatabase.open_path(path)
+	PLDatabase.execute("DROP TABLE league_watch_pref;")
+	PLDatabase.execute("UPDATE league_fixture SET watch_choice = 'unset';")
+	PLDatabase.reset()
+	season = LeagueSeason.open(slug)
+	assert_not_null(season, "the older save did not open")
+	assert_true(LeagueSaveSchema.columns("league_fixture").has("watch_choice"),
+		"the migration did not add the choice marker")
+	assert_true(LeagueInterest.watch_pref(season.save, club_id),
+		"the migration did not default the preference to watch")
+	assert_eq(_watched(club_id), 38, "the migration did not keep the followed ties on Watch")
 
 func test_continue_holds_the_clock_for_a_followed_club() -> void:
 	var today: Array = season.plan()
