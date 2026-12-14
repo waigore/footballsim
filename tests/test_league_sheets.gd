@@ -196,6 +196,44 @@ func test_europe_groups_its_nations_in_authored_order_with_floors_and_ticks() ->
 		"England's option list lost an option")
 
 
+func test_each_region_header_carries_a_tri_state_select_all_control() -> void:
+	var sheet := LeagueStartSheet.new()
+	for vp in [Vector2(1280, 720), Vector2(913, 411)]:
+		var touch: bool = vp.x < 1000.0
+		var items: Array = sheet.wizard_layout(vp, _wizard_view({"touch": touch}))
+		var europe := _body_item(items, "wregion:europe")
+		var south := _body_item(items, "wregion:south_america")
+		assert_false(europe.is_empty(), "Europe's header lost its select all control at %s" % vp)
+		assert_false(south.is_empty(), "South America's header lost its control at %s" % vp)
+		assert_eq(str(europe["kind"]), "region", "the control is not its own kind")
+		assert_false(bool(europe["selected"]), "a partly picked region read as full at %s" % vp)
+		assert_true(bool(europe["partial"]), "a partly picked region drew no dash at %s" % vp)
+		assert_false(bool(south["selected"]), "an empty region read as full at %s" % vp)
+		assert_false(bool(south["partial"]), "an empty region drew a dash at %s" % vp)
+		for door in [europe, south]:
+			var rect: Rect2 = door["rect"]
+			assert_lte(rect.end.x, vp.x - 24.0 + 0.01,
+				"%s runs off the sheet at %s" % [str(door["id"]), vp])
+			if touch:
+				assert_gte(rect.size.y, UiChrome.TAP_H,
+					"%s is under a finger at %s" % [str(door["id"]), vp])
+		var header := {}
+		for item in items:
+			if str(item.get("kind", "")) == "country" and str(item["label"]) == "EUROPE":
+				header = item
+		assert_false(header.is_empty(), "Europe's header label left the wizard at %s" % vp)
+		assert_lte((header["rect"] as Rect2).end.x, (europe["rect"] as Rect2).position.x,
+			"the select all control covers Europe's name at %s" % vp)
+		var full := LeagueFloors.default_floors()
+		for country in LeagueRegions.countries_in("europe"):
+			full[country] = LeagueFloors.deepest_floor(str(country))
+		var filled: Array = sheet.wizard_layout(vp, _wizard_view({
+			"touch": touch, "floors": full, "competitions": LeagueFloors.floor_set(full)}))
+		var picked := _body_item(filled, "wregion:europe")
+		assert_true(bool(picked["selected"]), "a full region lost its tick at %s" % vp)
+		assert_false(bool(picked["partial"]), "a full region still drew a dash at %s" % vp)
+
+
 func test_a_floor_pick_buys_that_league_and_every_league_above_it() -> void:
 	var screen := FakeWizard.new()
 	screen.state.open_wizard(true)

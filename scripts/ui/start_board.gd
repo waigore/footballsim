@@ -65,7 +65,7 @@ func _publish() -> void:
 func settle(items: Array, live: bool) -> void:
 	hints.clear()
 	var used := {"country": 0, "caption": 0, "field": 0, "choice": 0, "button": 0,
-		"switch": 0, "nation": 0, "floor": 0, "tick": 0, "continental": 0}
+		"switch": 0, "nation": 0, "floor": 0, "tick": 0, "region": 0, "continental": 0}
 	var rows: Array = []
 	var switches: Array = []
 	for item in items:
@@ -92,6 +92,8 @@ func settle(items: Array, live: bool) -> void:
 				_floor_at(used["floor"], rect, item)
 			"tick":
 				_tick_at(used["tick"], rect, item)
+			"region":
+				_tick_at(used["region"], rect, item, "region")
 			"continental":
 				_continental_at(used["continental"], rect, item)
 			"button":
@@ -191,10 +193,11 @@ func _floor_at(index: int, rect: Rect2, item: Dictionary) -> void:
 	select.settle(rect)
 
 
-func _tick_at(index: int, rect: Rect2, item: Dictionary) -> void:
-	var tick := _tick_control(index, "tick")
+func _tick_at(index: int, rect: Rect2, item: Dictionary, kind: String = "tick") -> void:
+	var tick := _tick_control(index, kind)
 	tick.setup(str(item.get("label", "")), bool(item.get("selected", false)),
-		bool(item.get("disabled", false)), str(item.get("reason", "")))
+		bool(item.get("disabled", false)), str(item.get("reason", "")),
+		bool(item.get("partial", false)))
 	tick.settle(rect)
 
 

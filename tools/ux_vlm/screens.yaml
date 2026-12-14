@@ -229,6 +229,7 @@ screens:
   scripts:
   - scripts/ui/league_start_sheet.gd
   - scripts/ui/league_wizard_actions.gd
+  - scripts/ui/league_wizard_regions.gd
   - scripts/ui/league_wizard_nations.gd
   - scripts/ui/start_board.gd
   - scripts/ui/start_switches.gd

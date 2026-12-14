@@ -394,6 +394,79 @@ func test_the_wizard_floor_keeps_the_cascade_and_repaints() -> void:
 	assert_eq(screen.state.wizard["competitions"], ["LL", "LL2"],
 		"La Liga 2 did not bring La Liga with it")
 
+
+func test_a_region_fill_buys_the_deepest_floors_and_turns_its_cups_on() -> void:
+	var screen := FakeWizard.new()
+	screen.state.open_wizard(true, true)
+	screen.state.wizard["uefa"] = false
+	screen.state.wizard["cups_off"] = ["Spain", "Brazil"]
+	LeagueWizardActions.press(screen, "wregion:europe")
+	var floors: Dictionary = screen.state.wizard["floors"]
+	for country in LeagueRegions.countries_in("europe"):
+		assert_eq(str(floors.get(country, "")), LeagueFloors.deepest_floor(str(country)),
+			"%s did not reach its deepest floor" % country)
+	assert_eq(LeagueWizardActions.competitions_of(screen), LeagueFloors.floor_set(floors),
+		"the payload is not the close-up of the filled floors")
+	assert_eq(str(floors.get("Brazil", "")), LeagueFloors.OFF, "the fill touched South America")
+	assert_false((screen.state.wizard["cups_off"] as Array).has("Spain"),
+		"the fill kept a remembered cups-off entry")
+	assert_true((screen.state.wizard["cups_off"] as Array).has("Brazil"),
+		"the fill wiped another region's cups-off entry")
+	for country in LeagueRegions.countries_in("europe"):
+		assert_true(LeagueWizardActions.cups_on(screen).has(country),
+			"%s cups did not turn on with the fill" % country)
+	assert_true(LeagueWizardActions.continental_live(screen, "europe"),
+		"Europe's continental toggle stayed dark after the fill")
+	assert_true(bool(screen.state.wizard["uefa"]),
+		"Europe's continental toggle is off after the fill")
+	assert_false(LeagueWizardActions.continental_live(screen, "south_america"),
+		"the fill made South America live")
+
+
+func test_a_region_clear_turns_its_floors_and_continental_off_and_wipes_cups() -> void:
+	var screen := FakeWizard.new()
+	screen.state.open_wizard(true, true)
+	LeagueWizardActions.press(screen, "wregion:europe")
+	LeagueWizardActions.toggle_cups(screen, "Spain")
+	assert_eq(screen.state.wizard["cups_off"], ["Spain"], "the cups tweak did not take")
+	LeagueWizardActions.press(screen, "wregion:europe")
+	var floors: Dictionary = screen.state.wizard["floors"]
+	for country in LeagueRegions.countries_in("europe"):
+		assert_eq(str(floors.get(country, "")), LeagueFloors.OFF,
+			"%s stayed in the save after the clear" % country)
+	assert_eq(screen.state.wizard["cups_off"], [], "the clear kept a remembered cups choice")
+	assert_true(LeagueWizardActions.competitions_of(screen).is_empty(),
+		"the cleared save still carries a competition")
+	assert_false(LeagueWizardActions.continental_live(screen, "europe"),
+		"Europe's continental toggle stayed live with no floor")
+	assert_false(bool(screen.state.wizard["uefa"]),
+		"Europe's continental toggle stayed on with no floor")
+
+
+func test_fill_tweak_clear_fill_keeps_the_region_consistent() -> void:
+	var screen := FakeWizard.new()
+	screen.state.open_wizard(true, true)
+	LeagueWizardActions.press(screen, "wregion:south_america")
+	LeagueWizardActions.toggle_cups(screen, "Argentina")
+	assert_false(LeagueWizardActions.cups_on(screen).has("Argentina"),
+		"the per-nation cups tweak did not take")
+	assert_eq(screen.state.wizard["cups_off"], ["Argentina"], "the tweak was not remembered")
+	LeagueWizardActions.press(screen, "wregion:south_america")
+	assert_eq(screen.state.wizard["cups_off"], [], "the clear kept the cups tweak")
+	LeagueWizardActions.press(screen, "wregion:south_america")
+	assert_true(LeagueWizardActions.cups_on(screen).has("Argentina"),
+		"the refill kept a stale cups-off entry")
+	var floors: Dictionary = screen.state.wizard["floors"]
+	assert_eq(LeagueFloors.region_state(floors, LeagueRegions.countries_in("south_america")),
+		LeagueFloors.REGION_FULL, "the refill did not fill every nation")
+	assert_eq(LeagueWizardActions.competitions_of(screen), LeagueFloors.floor_set(floors),
+		"the refilled payload is not the close-up of the floors")
+	assert_true(LeagueWizardActions.continental_live(screen, "south_america"),
+		"South America's continental toggle is dark after the refill")
+	assert_true(bool(screen.state.wizard["conmebol"]),
+		"South America's continental toggle is off after the refill")
+	assert_eq(str(floors.get("England", "")), "PL", "the refill touched Europe")
+
 class FakeStats:
 	var state := LeagueUiState.new()
 	var season = null
