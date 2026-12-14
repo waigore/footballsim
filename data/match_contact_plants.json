@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "plants": [
+    {
+      "name": "unreachable_save_contact",
+      "expected": ["C-CONTACT-01"],
+      "scope": "save"
+    },
+    {
+      "name": "unreachable_block_contact",
+      "expected": ["C-CONTACT-02"],
+      "scope": "block"
+    },
+    {
+      "name": "rebound_beyond_stretch",
+      "expected": ["C-CONTACT-03"],
+      "scope": "save"
+    },
+    {
+      "name": "goal_mouth_teleport",
+      "expected": ["C-CONTACT-04"],
+      "scope": "save"
+    },
+    {
+      "name": "price_pad_remnant",
+      "expected": ["C-CONTACT-05"],
+      "scope": "price"
+    },
+    {
+      "name": "clean_contact",
+      "expected": ["C-CONTACT-01"],
+      "scope": "save",
+      "miss": true
+    }
+  ]
+}

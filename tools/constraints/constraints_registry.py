@@ -60,6 +60,8 @@ DOMAINS = {
                  "oracle": "scripts/sim/league/knockout_constraints.gd"},
     "match-phase": {"slug": "match_phase", "family": "PHASE",
                     "oracle": "scripts/sim/match_engine/match_phase_constraints.gd"},
+    "match-contact": {"slug": "match_contact", "family": "CONTACT",
+                      "oracle": "scripts/sim/match_engine/match_contact_constraints.gd"},
     "match-clock": {"slug": "match_clock", "family": "CLOCK",
                     "oracle": "scripts/sim/match_engine/match_clock_constraints.gd"},
     "handball": {"slug": "handball", "family": "HANDBALL",
