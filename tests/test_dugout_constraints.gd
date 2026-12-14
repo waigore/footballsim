@@ -13,8 +13,12 @@ func after_each() -> void:
 func test_the_plants_are_caught_and_the_control_passes() -> void:
 	DugoutConstraints.enabled = true
 	DugoutConstraints.clear()
+	var text := FileAccess.get_file_as_string(PLANT_PATH)
+	var parsed: Variant = JSON.parse_string(text)
+	assert_true(parsed is Dictionary, "the dugout plant corpus did not parse")
+	var plants: Array = (parsed as Dictionary).get("plants", [])
 	var controls := 0
-	for raw in TestPlants.all(PLANT_PATH):
+	for raw in plants:
 		var plant: Dictionary = raw
 		DugoutConstraints.clear()
 		var result: Dictionary = DugoutConstraints.audit(str(plant["scope"]),
@@ -31,7 +35,6 @@ func test_the_plants_are_caught_and_the_control_passes() -> void:
 			assert_true(ids.has(str(expected)), "the plant %s did not report %s"
 				% [str(plant["name"]), str(expected)])
 	assert_gte(controls, 1, "the corpus has no control plant")
-
 
 func test_a_clamped_mentality_shift_is_a_noop() -> void:
 	var t := Tactics.from_team(TeamData.get_team("ENG-MUN1"), ManagerData.profile("ENG-MUN1"))

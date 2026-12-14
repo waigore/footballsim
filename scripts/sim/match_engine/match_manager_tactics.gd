@@ -180,30 +180,50 @@ static func _shape_gamble(change: Dictionary, trigger: String, margin: int,
 static func apply(m: MatchManager, t: int, change: Dictionary, reason: String) -> bool:
 	var labels: Array = m.tactics[t].apply(change)
 	if labels.is_empty():
-		if DugoutConstraints.enabled:
-			DugoutConstraints.audit("noop", {
-				"mutated": false, "changes_delta": 0, "emitted": false, "reacted": false})
+		_audit_noop(false)
 		return false
 	var prev_last: float = float(m.last_change[t])
-	var prev_changes: int = int(m.changes[t])
 	m.changes[t] += 1
 	m.last_change[t] = m.e.clock
 	if change.has("formation"):
 		_reseat(m, t)
 	m.e.live_style[t] = m.tactics[t].style()
+	_audit_applied(m, t, reason, prev_last)
+	_broadcast(m, t, labels, reason)
+	react_to(m, t)
+	_audit_reaction()
+	return true
+
+
+static func _audit_noop(mutated: bool) -> void:
+	if not DugoutConstraints.enabled:
+		return
+	DugoutConstraints.audit("noop", {
+		"mutated": mutated, "changes_delta": 0 if not mutated else 1,
+		"emitted": mutated, "reacted": false})
+
+
+static func _audit_applied(m: MatchManager, t: int, reason: String, prev_last: float) -> void:
 	if MarkingConstraints.enabled:
 		MarkingConstraints.audit("wiring", {"teams": [{
 			"press_trigger": m.tactics[t].active_press_trigger(),
 			"marking": m.tactics[t].active_marking(), "changes": m.changes[t]}]})
+	if not DugoutConstraints.enabled:
+		return
+	DugoutConstraints.audit("cap", {
+		"changes": m.changes[t], "clock": m.e.clock, "trigger": reason,
+		"gap": MatchCadence.tactics_gap(m.profiles[t]),
+		"since_prev": m.e.clock - prev_last,
+	})
+	_audit_noop(true)
+
+
+static func _audit_reaction() -> void:
 	if DugoutConstraints.enabled:
-		DugoutConstraints.audit("cap", {
-			"changes": m.changes[t], "clock": m.e.clock, "trigger": reason,
-			"gap": MatchCadence.tactics_gap(m.profiles[t]),
-			"since_prev": m.e.clock - prev_last,
-		})
-		DugoutConstraints.audit("noop", {
-			"mutated": true, "changes_delta": m.changes[t] - prev_changes,
-			"emitted": true, "reacted": not m.reacting})
+		DugoutConstraints.audit("reaction", {"cascade": false})
+
+
+static func _broadcast(m: MatchManager, t: int, labels: Array, reason: String) -> void:
 	var short: String = str(m.e.teams[t]["data"]["short"])
 	var text: String = m.e._narrate("tactics", {
 		"manager": m.manager_name(t), "team_short": short, "changes": labels, "reason": reason})
@@ -214,10 +234,6 @@ static func apply(m: MatchManager, t: int, change: Dictionary, reason: String) -
 		"marking": m.tactics[t].active_marking(),
 	})
 	m._record(t, "tactics", MatchManager._join(labels), reason)
-	react_to(m, t)
-	if DugoutConstraints.enabled:
-		DugoutConstraints.audit("reaction", {"cascade": false})
-	return true
 
 
 static func _reseat(m: MatchManager, t: int) -> void:
