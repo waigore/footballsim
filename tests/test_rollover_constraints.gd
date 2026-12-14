@@ -2,21 +2,31 @@ extends GdToolsTest
 
 
 const PLANT_PATH := "res://data/rollover_plants.json"
+const DEV_PLANT_PATH := "res://data/development_plants.json"
+const DEV_REGISTRY_PATH := "res://data/development_constraints.json"
 var SAVE_DIR := TestScratch.dir("saves_rollover_676")
 var CACHE_DIR := TestScratch.dir("cache_rollover_676")
+var DEV_SAVE_DIR := TestScratch.dir("saves_devconstraints_1362")
+var DEV_CACHE_DIR := TestScratch.dir("cache_devconstraints_1362")
 const SEED := 6673
+const DEV_SEED := 9362
+const DEV_DATE := "2026-10-01"
+const DEV_MONTH := "2026-10"
+const DEV_FUZZ_SEED := 7362
 const MIXED_SNAP := "_roll_mixed.sqlite"
 
 var opened: Array = []
 var pristine_ready := false
 var mixed_ready := false
+var dev_ready := false
 
 
 func before_all() -> void:
 	RolloverConstraints.assert_on_breach = false
+	DevelopmentConstraints.assert_on_breach = false
 	ConstraintOracles.assert_on_breach = false
 	PLDatabase.cache_dir = CACHE_DIR
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
@@ -34,16 +44,25 @@ func before_all() -> void:
 	mixed.close()
 	pristine_ready = true
 	mixed_ready = true
+	PLDatabase.cache_dir = DEV_CACHE_DIR
+	TestScratch.save_dir = DEV_SAVE_DIR
+	var dev := LeagueSeason.create("_devconstraints_pristine", "generated", "fixture_days",
+		DEV_SEED, ["PL"], false)
+	assert_not_null(dev, "the development pristine was not created")
+	TestSeasonMint.snapshot(dev, DEV_SAVE_DIR)
+	dev.close()
+	dev_ready = true
 
 
 func after_all() -> void:
 	RolloverConstraints.assert_on_breach = true
+	DevelopmentConstraints.assert_on_breach = false
 	ConstraintOracles.assert_on_breach = true
 	for season in opened:
 		(season as LeagueSeason).close()
 	opened.clear()
 	_clean()
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
@@ -52,10 +71,24 @@ func after_all() -> void:
 func _clean() -> void:
 	TestScratch.clear(SAVE_DIR)
 	TestScratch.clear(CACHE_DIR)
+	TestScratch.clear(DEV_SAVE_DIR)
+	TestScratch.clear(DEV_CACHE_DIR)
+
+
+func _dev_fresh(name: String) -> LeagueSeason:
+	assert_true(dev_ready, "the development pristine was never minted")
+	TestScratch.save_dir = DEV_SAVE_DIR
+	PLDatabase.cache_dir = DEV_CACHE_DIR
+	var restored := TestSeasonMint.restore(DEV_SAVE_DIR, name)
+	assert_not_null(restored, "%s was not restored" % name)
+	opened.append(restored)
+	return restored
 
 
 func _fresh(name: String) -> LeagueSeason:
 	assert_true(pristine_ready, "the rollover pristine season was never snapped")
+	TestScratch.save_dir = SAVE_DIR
+	PLDatabase.cache_dir = CACHE_DIR
 	var season := TestSeasonMint.restore(SAVE_DIR, name)
 	assert_not_null(season, "%s was not restored" % name)
 	opened.append(season)
@@ -64,6 +97,8 @@ func _fresh(name: String) -> LeagueSeason:
 
 func _mixed(name: String) -> LeagueSeason:
 	assert_true(mixed_ready, "the two-continent pristine was never snapped")
+	TestScratch.save_dir = SAVE_DIR
+	PLDatabase.cache_dir = CACHE_DIR
 	var season := TestSeasonMint.restore(SAVE_DIR, name, MIXED_SNAP)
 	assert_not_null(season, "%s was not restored" % name)
 	opened.append(season)
@@ -341,3 +376,156 @@ func _probe(name: String) -> void:
 		else:
 			assert_true(_ids(after).has(str(raw_id)),
 				"the plant did not report %s (got %s)" % [str(raw_id), str(_ids(after))])
+
+
+func _dev_ids(report: Dictionary) -> Array:
+	var out: Array = []
+	for row in report.get("breaches", []):
+		out.append(str((row as Dictionary).get("id", "")))
+	return out
+
+
+func _dev_apply(name: String) -> void:
+	TestPlants.apply_sql(TestPlants.plant(DEV_PLANT_PATH, name))
+
+
+func test_the_oracle_reads_clean_on_a_fresh_season() -> void:
+	var season := _dev_fresh("Dev Oracle")
+	for scope in DevelopmentConstraints.SCOPES:
+		var report := DevelopmentConstraints.scan(scope, {})
+		assert_true(bool(report.get("ok", false)),
+			"the %s scope reported %s" % [scope, JSON.stringify(report.get("breaches"))])
+	var unknown := DevelopmentConstraints.scan("moon", {})
+	assert_false(bool(unknown.get("ok", true)), "an unknown scope passed")
+
+
+func test_the_rollover_commit_scans_development() -> void:
+	_dev_fresh("Dev Rollover Dispatch")
+	assert_true((ConstraintOracles.REGISTRY["rollover"] as Array).has("development"),
+		"the rollover commit does not list development")
+	var report := ConstraintOracles._scan("development", {})
+	assert_eq(str(report.get("scope", "")), "world", "the scan did not run the world scope")
+
+
+func test_the_registry_reads_seven_predicates() -> void:
+	var counts := DevelopmentConstraints.registry_counts()
+	assert_eq(int(counts["total"]), 7, "the registry should hold seven predicates")
+	assert_eq(int(counts["checked"]), 7, "every predicate carries a tier")
+	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
+	assert_eq(DevelopmentConstraints.checked_ids().size(), 7,
+		"every tiered predicate needs a check")
+
+
+func test_dev_the_corpus_matches_the_registry() -> void:
+	var registry: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DEV_REGISTRY_PATH))
+	assert_false(registry.is_empty(), "the registry did not parse")
+	var known := {}
+	for predicate in registry["predicates"]:
+		known[str((predicate as Dictionary).get("id", ""))] = true
+	for raw_id in DevelopmentConstraints.SUB_KEYS:
+		assert_eq(DevelopmentFamilies.family_of(str(raw_id)) != "", true,
+			"%s maps to no family" % str(raw_id))
+	var problems: Array = []
+	var controls := 0
+	for spec in TestPlants.all(DEV_PLANT_PATH):
+		for raw_id in TestPlants.expected(spec):
+			if not known.has(str(raw_id)):
+				problems.append("plant %s expects unknown %s" % [
+					str((spec as Dictionary).get("name", "")), str(raw_id)])
+		if not DevelopmentConstraints.SCOPES.has(TestPlants.scope(spec)):
+			problems.append("plant %s names scope %s" % [
+				str((spec as Dictionary).get("name", "")), str(TestPlants.scope(spec))])
+		if TestPlants.miss(spec):
+			controls += 1
+	assert_true(problems.is_empty(), str(problems))
+	assert_eq(controls, 1, "the corpus needs exactly one must-miss control")
+
+
+func test_the_bounds_plant_trips_the_sub_stat_predicate() -> void:
+	_dev_fresh("Dev Bounds Plant")
+	assert_false(_dev_ids(DevelopmentConstraints.scan("tick", {})).has("C-DEV-02"),
+		"the clean save already reports the bounds")
+	_dev_apply("sub_above_ceiling")
+	assert_true(_dev_ids(DevelopmentConstraints.scan("tick", {})).has("C-DEV-02"),
+		"an over-ceiling sub-stat was not reported")
+
+
+func test_the_card_plant_trips_the_derivation_predicate() -> void:
+	_dev_fresh("Dev Card Plant")
+	assert_false(_dev_ids(DevelopmentConstraints.scan("tick", {})).has("C-DEV-03"),
+		"the clean save already reports the card")
+	_dev_apply("card_disagrees")
+	assert_true(_dev_ids(DevelopmentConstraints.scan("tick", {})).has("C-DEV-03"),
+		"a stale overall was not reported")
+
+
+func test_the_shape_plants_trip_the_world_predicate() -> void:
+	_dev_fresh("Dev Shape Plant")
+	_dev_apply("peak_out_of_band")
+	assert_true(_dev_ids(DevelopmentConstraints.scan("world", {})).has("C-DEV-04"),
+		"an out-of-band peak age was not reported")
+	_dev_fresh("Dev Grade Plant")
+	_dev_apply("grade_out_of_band")
+	assert_true(_dev_ids(DevelopmentConstraints.scan("world", {})).has("C-DEV-04"),
+		"an out-of-band grade was not reported")
+
+
+func test_the_isolation_plants_trip_the_isolation_predicate() -> void:
+	_dev_fresh("Dev Squad Plant")
+	_dev_apply("academy_in_senior_squad")
+	assert_true(_dev_ids(DevelopmentConstraints.scan("world", {})).has("C-DEV-05"),
+		"an academy player in the XI was not reported")
+	_dev_fresh("Dev Reg Plant")
+	_dev_apply("academy_holds_registration")
+	assert_true(_dev_ids(DevelopmentConstraints.scan("world", {})).has("C-DEV-05"),
+		"an academy registration was not reported")
+
+
+func test_the_promotion_plant_trips_the_promotion_predicate() -> void:
+	_dev_fresh("Dev Promote Plant")
+	var row := PLDatabase.row(
+		"SELECT id FROM player WHERE roster = 'academy' ORDER BY id LIMIT 1;")
+	var player_id := str(row.get("id", ""))
+	assert_true(player_id != "", "the probe found no academy player")
+	_dev_apply("promotion_without_registration")
+	assert_true(_dev_ids(DevelopmentConstraints.scan("promote", {"player_id": player_id})).has(
+		"C-DEV-06"), "a roster flip without a contract was not reported")
+
+
+func test_the_intake_plant_trips_the_intake_predicate() -> void:
+	_dev_fresh("Dev Intake Plant")
+	assert_false(_dev_ids(DevelopmentConstraints.scan("world", {})).has("C-DEV-07"),
+		"the clean save already reports the intake")
+	_dev_apply("intake_without_development")
+	assert_true(_dev_ids(DevelopmentConstraints.scan("world", {})).has("C-DEV-07"),
+		"an intake youth without a development row was not reported")
+
+
+func test_the_control_plant_is_never_mistaken_for_a_catch() -> void:
+	_dev_fresh("Dev Control Plant")
+	_dev_apply("control_noop")
+	var report := DevelopmentConstraints.scan("tick", {})
+	assert_true(bool(report.get("ok", false)),
+		"the control plant tripped %s" % JSON.stringify(_dev_ids(report)))
+
+
+func test_the_month_tick_is_deterministic_and_idempotent() -> void:
+	var season := _dev_fresh("Dev Tick")
+	var target := str(PLDatabase.row(
+		"SELECT player_id FROM player_development ORDER BY player_id LIMIT 1;").get("player_id", ""))
+	DevelopmentTick.month(season.save, DEV_DATE)
+	var first := str(PLDatabase.row("SELECT subs FROM player WHERE id = ?;", [target]).get("subs", ""))
+	var first_ovr := int(PLDatabase.row("SELECT ovr FROM player WHERE id = ?;",
+		[target]).get("ovr", 0))
+	var repeat := DevelopmentTick.month(season.save, DEV_DATE)
+	assert_true(bool(repeat.get("skipped", false)), "a repeat month was not a no-op")
+	assert_eq(str(PLDatabase.row("SELECT subs FROM player WHERE id = ?;",
+		[target]).get("subs", "")), first, "a repeat month moved the subs")
+	assert_eq(int(PLDatabase.row("SELECT ovr FROM player WHERE id = ?;",
+		[target]).get("ovr", 0)), first_ovr, "a repeat month moved the overall")
+	var twin := _dev_fresh("Dev Tick Twin")
+	var twin_target := str(PLDatabase.row(
+		"SELECT player_id FROM player_development ORDER BY player_id LIMIT 1;").get("player_id", ""))
+	DevelopmentTick.month(twin.save, DEV_DATE)
+	assert_eq(str(PLDatabase.row("SELECT subs FROM player WHERE id = ?;",
+		[twin_target]).get("subs", "")), first, "a twin save diverged on the same month")

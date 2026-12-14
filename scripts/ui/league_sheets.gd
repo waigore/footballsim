@@ -9,6 +9,8 @@ var book := LeagueBook.new()
 var system := LeagueSystemSheet.new()
 var stats := LeagueStatsSheet.new()
 var interest := LeagueInterestSheet.new()
+var interest_news := LeagueInterestNewsSheet.new()
+var setup := LeagueSetupSheet.new()
 var player_interest := LeaguePlayerInterestSheet.new()
 var player_brief := LeaguePlayerBrief.new()
 var europe := LeagueEuropeSheet.new()
@@ -40,6 +42,8 @@ func _init() -> void:
 		"system": system,
 		"stats": stats,
 		"interest": interest,
+		"interest_news": interest_news,
+		"setup": setup,
 		"player_interest": player_interest,
 		"player_brief": player_brief,
 		"europe": europe,

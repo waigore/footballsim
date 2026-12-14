@@ -20,6 +20,49 @@
       ]
     },
     {
+      "name": "auto_value_invalid",
+      "expected": ["C-INT-04"],
+      "scope": "interest",
+      "sql": [
+        "UPDATE save_meta SET value = 'maybe' WHERE key = 'auto_advance';"
+      ]
+    },
+    {
+      "name": "unviewed_event_before_clock",
+      "expected": ["C-INT-05"],
+      "scope": "interest",
+      "sql": [
+        "INSERT OR IGNORE INTO league_interest (club_id) SELECT home_club_id FROM league_fixture WHERE status <> 'played' ORDER BY id LIMIT 1;",
+        "INSERT OR IGNORE INTO league_interest_alerts (club_id, transfers_mask) SELECT club_id, 63 FROM league_interest;",
+        "UPDATE league_fixture SET watched = 1 WHERE status <> 'played' AND (home_club_id IN (SELECT club_id FROM league_interest) OR away_club_id IN (SELECT club_id FROM league_interest));",
+        "INSERT INTO interest_event (season_index, date, kind, subkind, club_id, viewed, dedupe_key) SELECT 0, '2020-01-01', 'injury', 'knock', club_id, 0, 'plant-cint05' FROM league_interest LIMIT 1;"
+      ]
+    },
+    {
+      "name": "viewed_mark_out_of_range",
+      "expected": ["C-INT-06"],
+      "scope": "interest",
+      "sql": [
+        "INSERT INTO interest_event (season_index, date, kind, subkind, club_id, viewed, dedupe_key) SELECT 0, '2020-01-01', 'injury', 'knock', id, 2, 'plant-cint06' FROM club ORDER BY id LIMIT 1;"
+      ]
+    },
+    {
+      "name": "unplayed_fixture_before_clock",
+      "expected": ["C-INT-07"],
+      "scope": "interest",
+      "sql": [
+        "INSERT INTO league_fixture (id, competition_id, matchday, kickoff, home_club_id, away_club_id, status, watched, season_index) SELECT 'plant-cint07', 'PL', 1, '2020-01-01', MIN(id), MAX(id), 'pending', 0, 0 FROM club WHERE competition_id = 'PL';"
+      ]
+    },
+    {
+      "name": "complete_with_unplayed",
+      "expected": ["C-INT-08"],
+      "scope": "interest",
+      "sql": [
+        "UPDATE save_meta SET value = 'complete' WHERE key = 'status';"
+      ]
+    },
+    {
       "name": "control_noop",
       "expected": ["C-INT-02"],
       "scope": "interest",

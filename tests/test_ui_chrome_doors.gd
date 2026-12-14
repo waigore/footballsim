@@ -12,7 +12,7 @@ var open_ready := false
 
 func before_all() -> void:
 	PLDatabase.cache_dir = CACHE_DIR
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	TestScratch.clear(SAVE_DIR)
 	TestScratch.clear(CACHE_DIR)
 	PLDatabase.reset()
@@ -33,11 +33,11 @@ func after_all() -> void:
 			game.menus.league.close()
 		game.queue_free()
 	LeagueSeason.active = null
-	LeagueSave.close()
+	LeagueSaveBoot.close()
 	open_ready = false
 	TestScratch.clear(SAVE_DIR)
 	TestScratch.clear(CACHE_DIR)
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
@@ -50,7 +50,7 @@ func _season(name: String) -> LeagueSeason:
 	assert_true(open_ready, "the chrome pristine was never minted")
 	var previous: LeagueSeason = LeagueSeason.active
 	var season := TestSeasonMint.restore(SAVE_DIR, name, TestSeasonMint.PRISTINE, previous)
-	assert_not_null(season, "could not restore %s: %s" % [name, LeagueSave.last_error])
+	assert_not_null(season, "could not restore %s: %s" % [name, LeagueSaveErrors.last])
 	game.menus.league.show_season(season)
 	return season
 
@@ -61,7 +61,7 @@ func _leave() -> void:
 		screen().click("system")
 		screen().click("sys:menu")
 	LeagueSystemActions.unload(screen())
-	LeagueSave.close()
+	LeagueSaveBoot.close()
 
 
 func test_the_calendar_month_chips_still_turn_the_page() -> void:

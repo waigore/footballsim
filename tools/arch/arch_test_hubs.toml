@@ -110,7 +110,6 @@
   "test_lineup_constraints.gd",
   "test_availability_constraints.gd",
   "test_goal_highlights.gd",
-  "test_match_clock_constraints.gd",
   "test_market_registration.gd",
   "test_jobs.gd",
   "test_tactics.gd",
@@ -133,7 +132,6 @@
   "test_pitch_geometry.gd",
   "test_injury_replacement.gd",
   "test_match_ai_choices.gd",
-  "test_foul_and_handball_constraints.gd",
   "test_tactics.gd",
 ]
 
@@ -171,59 +169,5 @@
   "test_league_busy.gd",
   "test_league_rules_ui.gd",
   "test_league_europe_ui.gd",
-]
-
-"scripts/sim/market/market_deal_records.gd" = [
-  "test_market_deals.gd",
-  "test_market_finance.gd",
-  "test_market_constraints.gd",
-  "test_market_ui.gd",
-  "test_market_ai.gd",
-  "test_market_amortisation.gd",
-  "test_market_clauses.gd",
-  "test_market_clearance.gd",
-  "test_market_ffp.gd",
-  "test_market_loans.gd",
-  "test_market_move.gd",
-  "test_market_news.gd",
-  "test_market_permit.gd",
-  "test_market_registration.gd",
-  "test_market_sandbox.gd",
-]
-
-"tests/support/plants.gd" = [
-  "test_attributes.gd",
-  "test_availability_constraints.gd",
-  "test_development_constraints.gd",
-  "test_foul_and_handball_constraints.gd",
-  "test_interest_constraints.gd",
-  "test_jobs.gd",
-  "test_knockout_constraints.gd",
-  "test_league_rules.gd",
-  "test_lineup_constraints.gd",
-  "test_match_clock_constraints.gd",
-  "test_match_engine_fuzz.gd",
-  "test_match_movement_constraints.gd",
-  "test_match_report_constraints.gd",
-  "test_match_shape_constraints.gd",
-  "test_substitutions_constraints.gd",
-]
-
-"scripts/sim/market/market_deals.gd" = [
-  "test_market_deals.gd",
-  "test_market_finance.gd",
-  "test_market_constraints.gd",
-  "test_market_ui.gd",
-  "test_market_clauses.gd",
-  "test_market_clearance.gd",
-  "test_market_ffp.gd",
-  "test_market_loans.gd",
-  "test_market_move.gd",
-  "test_market_news.gd",
-  "test_market_permit.gd",
-  "test_market_permit_ui.gd",
-  "test_market_registration.gd",
-  "test_squad_list.gd",
-  "test_squad_quota.gd",
 ]
 

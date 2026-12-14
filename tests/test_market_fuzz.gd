@@ -9,7 +9,7 @@ var CACHE_DIR := TestScratch.dir("cache_market_fuzz_591")
 func before_all() -> void:
 	MarketConstraints.assert_on_breach = false
 	PLDatabase.cache_dir = CACHE_DIR
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	TestScratch.clear(SAVE_DIR)
 	TestScratch.clear(CACHE_DIR)
 	PLDatabase.reset()
@@ -20,7 +20,7 @@ func after_all() -> void:
 	MarketConstraints.assert_on_breach = true
 	TestScratch.clear(SAVE_DIR)
 	TestScratch.clear(CACHE_DIR)
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()

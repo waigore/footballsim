@@ -34,7 +34,6 @@ entries = [
   "scripts/data/league_clips.gd -> scripts/sim/league/league_highlights.gd",
   "scripts/data/league_clips.gd -> scripts/sim/league/lineup_selection.gd",
   "scripts/data/league_fixtures.gd -> scripts/sim/league/fixture_scheduler.gd",
-  "scripts/data/league_fixtures.gd -> scripts/sim/league/fixtures_constraints.gd",
   "scripts/data/league_fixtures.gd -> scripts/sim/league/league_cup.gd",
   "scripts/data/league_fixtures.gd -> scripts/sim/league/tie_reports.gd",
   "scripts/data/league_floors.gd -> scripts/sim/league/league_cup.gd",

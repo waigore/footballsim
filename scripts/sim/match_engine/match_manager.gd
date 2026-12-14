@@ -42,12 +42,11 @@ func tick(dt: float) -> void:
 		if changes[t] >= TACTICS_CAP:
 			continue
 		var legs: float = _avg_stamina(t)
-		if legs < 0.62 and e.clock > 3300.0 and _margin(t) >= 0:
+		var margin: int = _margin(t)
+		if legs < 0.62 and e.clock > 3300.0 and margin >= 0:
 			MatchManagerTactics.consider(self, t, "fatigue", (0.62 - legs) * 0.30)
-		if e.clock > 4200.0 and _margin(t) < 0:
+		elif e.clock > 4200.0 and margin < 0:
 			MatchManagerTactics.consider(self, t, "chasing", 0.12)
-		elif e.clock > 3300.0 and _margin(t) <= 0:
-			MatchManagerTactics.consider(self, t, "phase", 0.18)
 
 func on_event(kind: String, data: Dictionary) -> void:
 	match kind:
@@ -62,10 +61,6 @@ func on_event(kind: String, data: Dictionary) -> void:
 				MatchManagerTactics.consider(self, t, "red_against", 0.46)
 				MatchManagerTactics.consider(self, 1 - t, "red_for", 0.24)
 				MatchManagerSubs.consider(self, t, false, 0.08)
-			else:
-				MatchManagerTactics.consider(self, t, "card", 0.12)
-		"opponent_tactics":
-			MatchManagerTactics.consider(self, int(data.get("team", 0)), "opponent_change", 0.18)
 
 
 func on_stoppage(_kind: String, _team: int) -> void:
@@ -79,7 +74,7 @@ func on_half_time() -> void:
 
 func on_extra_time_break() -> void:
 	for t in range(2):
-		MatchManagerTactics.consider(self, t, "half_time", 0.40)
+		MatchManagerTactics.consider(self, t, "et_break", 0.40)
 		MatchManagerSubs.consider(self, t, true, 0.05, "extra_time")
 
 func on_second_half() -> void:

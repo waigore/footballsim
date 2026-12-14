@@ -5,6 +5,7 @@ extends RefCounted
 const METADATA := {
 	LeagueScreen.MODE_HUB: {"reading": "hub", "primary": true, "build": "hub"},
 	LeagueScreen.MODE_WIZARD: {"primary": true, "cue": true, "build": "wizard"},
+	"setup": {"primary": true, "build": "setup"},
 	LeagueScreen.MODE_LOAD: {"build": "load"},
 	LeagueScreen.MODE_TABLE: {"reading": "table", "primary": true, "build": "table"},
 	LeagueScreen.MODE_CALENDAR: {"reading": "calendar", "primary": true, "build": "calendar"},
@@ -13,6 +14,8 @@ const METADATA := {
 	LeagueScreen.MODE_SYSTEM: {"reading": "system", "build": "system"},
 	LeagueScreen.MODE_STATS: {"reading": "stats", "build": "stats"},
 	LeagueScreen.MODE_INTEREST: {"reading": "interest", "build": "interest"},
+	"interest_news": {"reading": "interest", "primary": true,
+		"build": "interest_news"},
 	LeagueScreen.MODE_PLAYER_INTEREST: {"reading": "player_interest", "build": "player_interest"},
 	LeagueScreen.MODE_PLAYER_BRIEF: {"reading": "player_interest", "build": "player_brief"},
 	LeagueScreen.MODE_EUROPE: {"reading": "europe", "cue": true, "build": "europe_hub"},

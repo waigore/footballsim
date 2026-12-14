@@ -95,7 +95,12 @@ func refresh() -> void:
 	var surface := "league:%s" % str(screen.mode)
 	QueryMeter.begin(surface)
 	var vp: Vector2 = screen.design_vp()
+	var previous_mode := str(screen._last_mode)
 	var view: Dictionary = LeagueView.build(screen)
+	if previous_mode == "interest_news" and screen.mode != "interest_news" \
+			and screen.season != null and screen.season.save != null:
+		LeagueInterestEvent.mark_viewed(screen.season.save,
+			screen.season.save.current_date())
 
 	if screen.mode != LeagueScreen.MODE_LOAD:
 		screen.delete.clear()

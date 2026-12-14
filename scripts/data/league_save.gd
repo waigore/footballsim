@@ -20,7 +20,11 @@ var rules: Dictionary = {}
 var rules_by: Dictionary = {}
 
 var actives: Array = []
-static var last_error := ""
+static var last_error: String = "":
+	get:
+		return LeagueSaveErrors.last
+	set(value):
+		LeagueSaveErrors.last = value
 
 
 static func create(name: String, rules: Dictionary, seed: int = 0,

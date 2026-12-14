@@ -6,6 +6,11 @@ const STALE_SECONDS := 3600
 
 static var _claimed: Dictionary = {}
 
+static var save_dir: String = "":
+	set(value):
+		save_dir = value
+		LeagueSave.dir = value if value != "" else LeagueSave.DEFAULT_DIR
+
 
 static func cache_dir() -> String:
 	return "user://_pristine_cache_%d" % OS.get_process_id()

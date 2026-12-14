@@ -26,6 +26,11 @@
       "router": "LeagueDoorRegistry"
     },
     {
+      "path": "scripts/ui/league_interest_doors.gd",
+      "class_name": "LeagueInterestDoors",
+      "router": "LeagueDoorRegistry"
+    },
+    {
       "path": "scripts/ui/league_job_doors.gd",
       "class_name": "LeagueJobDoors",
       "router": "LeagueDoorRegistry"

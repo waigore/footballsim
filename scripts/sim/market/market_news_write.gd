@@ -53,8 +53,20 @@ static func create(kind: String, deal: Dictionary, date: String) -> bool:
 			str(deal.get("from_club_id", "")), str(deal.get("to_club_id", "")),
 			str(deal.get("to_club_id", "")), str(deal.get("war_id", "")), key):
 		return false
+	_capture_deal(date, kind, deal, deal_id)
 	prune(season)
 	return true
+
+
+static func _capture_deal(date: String, kind: String, deal: Dictionary, deal_id: String) -> void:
+	var save := LeagueSave.current
+	if save == null:
+		return
+	var from := str(deal.get("from_club_id", ""))
+	var to := str(deal.get("to_club_id", ""))
+	var player := str(deal.get("player_id", ""))
+	LeagueInterestEvent.capture_transfer(save, date, kind, from, to, player, "deal", deal_id)
+	LeagueInterestEvent.capture_transfer(save, date, kind, to, from, player, "deal", deal_id)
 
 
 static func war(kind: String, war: Dictionary, date: String, bidder_id: String = "",
@@ -69,6 +81,12 @@ static func war(kind: String, war: Dictionary, date: String, bidder_id: String =
 	if not _insert(season, date, kind, "", str(war.get("player_id", "")),
 			str(war.get("from_club_id", "")), bidder_id, bidder_id, war_id, key):
 		return false
+	var save := LeagueSave.current
+	if save != null:
+		var seller := str(war.get("from_club_id", ""))
+		var player := str(war.get("player_id", ""))
+		LeagueInterestEvent.capture_transfer(save, date, kind, seller, bidder_id, player, "war", war_id)
+		LeagueInterestEvent.capture_transfer(save, date, kind, bidder_id, seller, player, "war", war_id)
 	prune(season)
 	return true
 
@@ -85,6 +103,9 @@ static func registration(club_id: String, player_id: String, competition_id: Str
 			key):
 		return false
 	_event(date, MarketNews.UNREGISTERED, club_id, player_id, code)
+	if LeagueSave.current != null:
+		LeagueInterestEvent.capture_transfer(LeagueSave.current, date,
+			MarketNews.UNREGISTERED, club_id, "", player_id, "club", club_id, code)
 	prune(season)
 	return true
 
@@ -102,6 +123,9 @@ static func listing(kind: String, club_id: String, player_id: String, competitio
 	if not _insert(season, date, kind, "", player_id, from_id, to_id, club_id, "", key):
 		return false
 	_event(date, kind, club_id, player_id, detail)
+	if LeagueSave.current != null:
+		LeagueInterestEvent.capture_transfer(LeagueSave.current, date, kind, club_id,
+			from_id if to_id != "" else to_id, player_id, "club", club_id, detail)
 	prune(season)
 	return true
 
@@ -123,6 +147,9 @@ static func ffp(kind: String, club_id: String, points: int, date: String,
 			[season, date, kind, club_id, points, key]):
 		return false
 	_event(date, kind, club_id, "", str(points))
+	if LeagueSave.current != null:
+		LeagueInterestEvent.capture_transfer(LeagueSave.current, date, kind, club_id, "",
+			"", "club", club_id, str(points))
 	prune(season)
 	return true
 

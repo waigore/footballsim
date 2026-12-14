@@ -154,6 +154,39 @@
       "expected": ["C-SUB-09"],
       "scope": "injury_cause",
       "overrides": {"injury_cause": "foul", "foul_victim_matches": false}
+    },
+    {
+      "name": "entry_fresh_wrong",
+      "expected": ["C-SUB-10"],
+      "scope": "entry",
+      "overrides": {"entry_fresh_wrong": true},
+      "alloy": {"broken": "entry_fresh"}
+    },
+    {
+      "name": "tired_off_wrong",
+      "expected": ["C-SUB-11"],
+      "scope": "tired_legs",
+      "overrides": {"tired_fired": true, "tired_off_ok": false},
+      "alloy": {"broken": "tired_off_wrong"}
+    },
+    {
+      "name": "tired_below_floor",
+      "expected": ["C-SUB-11"],
+      "scope": "tired_legs",
+      "overrides": {"tired_fired": true, "tired_off_ok": true, "tired_below_floor": true}
+    },
+    {
+      "name": "tired_too_early",
+      "expected": ["C-SUB-12"],
+      "scope": "tired_legs",
+      "overrides": {"tired_fired": true, "tired_too_early": true},
+      "alloy": {"broken": "tired_too_early"}
+    },
+    {
+      "name": "tired_gap_short",
+      "expected": ["C-SUB-12"],
+      "scope": "tired_legs",
+      "overrides": {"tired_fired": true, "tired_gap_short": true}
     }
   ]
 }

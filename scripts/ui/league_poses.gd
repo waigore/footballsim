@@ -9,6 +9,7 @@ func _init(screen: LeagueScreen) -> void:
 	_bind(screen.sheets.hub, LeagueScreen.MODE_HUB, "hub_layout", "draw_hub_chrome", "")
 	_bind(screen.sheets.start, LeagueScreen.MODE_WIZARD, "wizard_layout", "draw_wizard_chrome",
 		"start_layer")
+	_bind(screen.sheets.setup, "setup", "layout", "draw_chrome", "")
 	_bind(screen.sheets.load_sheet, LeagueScreen.MODE_LOAD, "load_layout", "draw_load_chrome",
 		"start_layer")
 	_bind(screen.sheets.book, LeagueScreen.MODE_TABLE, "table_layout", "draw_table_chrome",
@@ -22,6 +23,8 @@ func _init(screen: LeagueScreen) -> void:
 	_bind(screen.sheets.system, LeagueScreen.MODE_SYSTEM, "layout", "draw_chrome", "system_layer")
 	_bind(screen.sheets.stats, LeagueScreen.MODE_STATS, "layout", "draw_chrome", "")
 	_bind(screen.sheets.interest, LeagueScreen.MODE_INTEREST, "layout", "draw_chrome", "")
+	_bind(screen.sheets.interest_news, "interest_news", "layout", "draw_chrome",
+		"interest_news_layer")
 	_bind(screen.sheets.player_interest, LeagueScreen.MODE_PLAYER_INTEREST, "layout",
 		"draw_chrome", "")
 	_bind(screen.sheets.player_brief, LeagueScreen.MODE_PLAYER_BRIEF, "layout", "draw_chrome", "")

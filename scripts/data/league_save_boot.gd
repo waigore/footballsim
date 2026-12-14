@@ -106,7 +106,6 @@ static func open(slug_or_path: String) -> LeagueSave:
 		LeagueRules.read(str(save.actives[0])))
 	LeagueSaveSchema.ensure_schema(save)
 	PLDatabase.execute(LeagueSaveDdlDevelopment.ROSTER_INDEX)
-	LeaguePlayerInterest.sweep_orphans_static()
 	PlayerForm.scrub_retired()
 	LeagueSave.current = save
 	return save
