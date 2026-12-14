@@ -51,6 +51,7 @@ static func seed_save(save: LeagueSave) -> Dictionary:
 
 
 static func resume(save: LeagueSave) -> void:
+	LeaguePlayerInterest.sweep_orphans_static()
 	MarketTick.invalidate()
 	MarketShortlist.reset()
 	JobBootstrap.ensure(save)

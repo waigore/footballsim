@@ -141,6 +141,16 @@ func test_an_orphan_is_swept() -> void:
 		"the orphan sweep left the ghost id behind")
 
 
+func test_resuming_the_season_sweeps_orphans() -> void:
+	var player_id := _a_player()
+	season.set_player_interest(player_id, true)
+	PLDatabase.execute("DELETE FROM player_interest WHERE player_id = ?;", [player_id])
+	PLDatabase.execute("INSERT INTO player_interest (player_id) VALUES ('GHOST-1');")
+	SeasonBootstrap.resume(season.save)
+	assert_true(season.record.player_interest.list().is_empty(),
+		"resuming the season kept the ghost id")
+
+
 func test_retirement_drops_the_star_and_logs_a_notice() -> void:
 	var player_id := _a_player()
 	season.set_player_interest(player_id, true)
