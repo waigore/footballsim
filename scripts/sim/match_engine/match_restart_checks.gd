@@ -7,6 +7,7 @@ const ID_RING := "C-PHASE-23"
 const ID_KICK := "C-PHASE-24"
 const ID_WAIT := "C-PHASE-25"
 const ID_HOLD := "C-PHASE-26"
+const ID_BOX := "C-PHASE-34"
 const RING := 9.15
 const FIELD_W := 68.0
 const TAKER_KINDS := ["throw_in", "corner", "free_kick"]
@@ -110,6 +111,16 @@ static func goal_line_stand(row: Dictionary) -> bool:
 	if absf(float(row.get("x", 0.0)) - own_x) > 0.05:
 		return false
 	return absf(float(row.get("y", 0.0)) - FIELD_W * 0.5) <= 3.66 + 0.05
+
+
+static func box_checks(kind: String, rows: Array) -> Array:
+	if kind != "goal_kick":
+		return []
+	for raw in rows:
+		var row: Dictionary = raw
+		if bool(row.get("inside", false)):
+			return [_breach(ID_BOX, "an opponent stood inside the penalty area at the goal kick")]
+	return []
 
 
 static func wait_checks(kind: String, restart: Dictionary) -> Array:
