@@ -11,39 +11,41 @@ const BSB_SNAP := "_sa_bsb.sqlite"
 
 var pristine_ready := false
 var opened: Array = []
+var save_path := ""
 
 
 func before_all() -> void:
 	PLDatabase.cache_dir = TestScratch.dir(CACHE_DIR)
-	LeagueSave.dir = TestScratch.dir(SAVE_DIR)
+	save_path = TestScratch.dir(SAVE_DIR)
+	TestScratch.save_dir = save_path
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
 	var mixed := LeagueSeasonBoot.create("_sa_mixed_base", "generated", "fixture_days", 505,
 		["PL", "BSA", "APD"], false, [], false)
 	assert_not_null(mixed, "the two-continent pristine was not created")
-	TestSeasonMint.snapshot(mixed, LeagueSave.dir, MIXED_SNAP)
+	TestSeasonMint.snapshot(mixed, save_path, MIXED_SNAP)
 	mixed.close()
 	var pl := LeagueSeason.create("_sa_pl_base", "generated", "fixture_days", 505)
 	assert_not_null(pl, "the Europe-only pristine was not created")
 	TestSeasonMint.mark_finished(pl)
 	SeasonSettle.apply(pl)
-	TestSeasonMint.snapshot(pl, LeagueSave.dir, PL_SNAP)
+	TestSeasonMint.snapshot(pl, save_path, PL_SNAP)
 	pl.close()
 	var arg := LeagueSeasonBoot.create("_sa_arg_base", "generated", "fixture_days", 303,
 		["APD", "APN"], false, [], false)
 	assert_not_null(arg, "the Argentina pristine was not created")
-	TestSeasonMint.snapshot(arg, LeagueSave.dir, ARG_SNAP)
+	TestSeasonMint.snapshot(arg, save_path, ARG_SNAP)
 	arg.close()
 	var bsa := LeagueSeasonBoot.create("_sa_bsa_base", "generated", "fixture_days", 900,
 		["BSA"], false, [], false)
 	assert_not_null(bsa, "the Série A pristine was not created")
-	TestSeasonMint.snapshot(bsa, LeagueSave.dir, BSA_SNAP)
+	TestSeasonMint.snapshot(bsa, save_path, BSA_SNAP)
 	bsa.close()
 	var bsb := LeagueSeasonBoot.create("_sa_bsb_base", "generated", "fixture_days", 777,
 		["BSA", "BSB"], false, [], false)
 	assert_not_null(bsb, "the Brazil pair pristine was not created")
-	TestSeasonMint.snapshot(bsb, LeagueSave.dir, BSB_SNAP)
+	TestSeasonMint.snapshot(bsb, save_path, BSB_SNAP)
 	bsb.close()
 	pristine_ready = true
 
@@ -53,20 +55,20 @@ func after_all() -> void:
 		(season as LeagueSeason).close()
 	opened.clear()
 	_clean()
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
 
 
 func _clean() -> void:
-	TestScratch.clear(LeagueSave.dir)
+	TestScratch.clear(save_path)
 	TestScratch.clear(PLDatabase.cache_dir)
 
 
 func _fresh(name: String, snap: String = MIXED_SNAP) -> LeagueSeason:
 	assert_true(pristine_ready, "the South America pristine was never snapped")
-	var season := TestSeasonMint.restore(LeagueSave.dir, name, snap)
+	var season := TestSeasonMint.restore(save_path, name, snap)
 	assert_not_null(season, "%s was not restored" % name)
 	opened.append(season)
 	return season
@@ -183,7 +185,7 @@ func test_rolling_finished_europe_leaves_south_america_live() -> void:
 
 func _finished_pl(name: String) -> LeagueSeason:
 	assert_true(pristine_ready, "the Europe-only pristine was never snapped")
-	var season := TestSeasonMint.restore(LeagueSave.dir, name, PL_SNAP)
+	var season := TestSeasonMint.restore(save_path, name, PL_SNAP)
 	assert_not_null(season, "%s was not restored" % name)
 	opened.append(season)
 	return season
@@ -224,7 +226,7 @@ func _close_all() -> void:
 		(season as LeagueSeason).close()
 	opened.clear()
 	LeagueSeason.active = null
-	LeagueSave.close()
+	LeagueSaveBoot.close()
 
 
 func test_brazil_declares_the_cbf_order_and_the_others_do_not() -> void:
