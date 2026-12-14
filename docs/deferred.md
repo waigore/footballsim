@@ -20,7 +20,8 @@
 | Ball out coast; `FOLLOWED`; sub-stat blends; dead ball; HUD passes | DR-20261205-02..04; 20261206-02, 06 |
 | Player development: curves, academies, promotion, grades, formal A+B+C; wiki + DR | #1357–#1362, #1451; DR-20261208-07 |
 | Players of Interest: shortlist, form, panel, hub pin, wiki/DR, formal | #1377–#1382; DR-20261209-01; `league_player_interest_*`, `player_form.gd` |
-| Teams of Interest: Auto advance, news inbox, alerts; formal `C-INT-01..08` | #1645–#1652; `league_interest_*`, `interest_constraints.gd` |
+| Teams of Interest: Auto advance, news, alerts; Watch opt-out | #1645–#1652, #1705; `C-INT-*` |
+| Save/block stretch contact + rebound; match-contact formal | #1711; `match_contact*`, open-play |
 
 ## Gaps (impact order)
 
