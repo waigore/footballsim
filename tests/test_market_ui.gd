@@ -671,8 +671,13 @@ func test_the_war_view_copies_status_delta_and_timeline() -> void:
 		"the collapse row did not translate its reason")
 	assert_eq(str((timeline[3] as Dictionary).get("right", "")),
 		MarketWarView.club_name("ENG-ARS1"), "the withdraw row did not name the buyer only")
-	assert_eq(MarketWarView.outcome_note("blocked", [], "L. Yoro"),
-		"No club may sign L. Yoro this window.", "the blocked headline lost its copy")
+	assert_eq(MarketWarView.outcome_note("blocked", []),
+		"THIS PLAYER IS VETOED FOR EVERY BUYER THIS WINDOW",
+		"the blocked headline lost its locked copy")
+	var sized := LeagueMarketView.bid_row({"id": "bid:size", "fee": 5_000_000,
+		"seller_score": 1.0}, 0, false, true, 10_000_000)
+	assert_eq(float(sized.get("weight", -1.0)), 0.5,
+		"the bubble weight is not the fee share")
 
 
 func test_the_war_view_and_sheet_cover_closed_state_edges() -> void:
@@ -734,14 +739,14 @@ func test_the_war_view_and_sheet_cover_closed_state_edges() -> void:
 	for code in ["no_bids", "ai_withdraw", "outbid", "blocked", "failed"]:
 		assert_ne(MarketWarView.reason_label(str(code)), "", "%s lost its reason" % code)
 	assert_eq(MarketWarView.outcome_note("collapsed",
-		[{"kind": "collapse", "detail": ""}], "P"), "Bidding collapsed.",
+		[{"kind": "collapse", "detail": ""}]), "BIDDING COLLAPSED",
 		"a silent collapse lost its fallback")
 	assert_eq(MarketWarView.outcome_note("collapsed",
-		[{"kind": "collapse", "detail": "season_end"}], "P"), "SEASON ENDED",
+		[{"kind": "collapse", "detail": "season_end"}]), "SEASON ENDED",
 		"a collapse lost its reason")
-	assert_eq(MarketWarView.outcome_note("expired", [], "P"),
-		"This negotiation expired.", "an expired war lost its note")
-	assert_eq(MarketWarView.outcome_note("sold", [], "P"), "",
+	assert_eq(MarketWarView.outcome_note("expired", []),
+		"THIS NEGOTIATION EXPIRED", "an expired war lost its note")
+	assert_eq(MarketWarView.outcome_note("sold", []), "",
 		"a sale invented an outcome note")
 	assert_eq(MarketWarView.club_name(""), "", "an empty club id has a name")
 	assert_eq(MarketWarView.club_name("NOPE"), "NOPE", "an unknown club lost its fallback id")

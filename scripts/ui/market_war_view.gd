@@ -203,15 +203,15 @@ static func reason_label(code: String) -> String:
 	return ""
 
 
-static func outcome_note(kind: String, events: Array, player: String) -> String:
+static func outcome_note(kind: String, events: Array) -> String:
 	match kind:
 		"collapsed":
 			var reason := reason_label(collapse_reason(events))
-			return reason if reason != "" else "Bidding collapsed."
+			return reason if reason != "" else "BIDDING COLLAPSED"
 		"blocked":
-			return "No club may sign %s this window." % player
+			return "THIS PLAYER IS VETOED FOR EVERY BUYER THIS WINDOW"
 		"expired":
-			return "This negotiation expired."
+			return "THIS NEGOTIATION EXPIRED"
 	return ""
 
 

@@ -144,16 +144,14 @@ static func war(screen: Object) -> Dictionary:
 	var ranked := MarketWarMatrix.rank(war, MarketWars.bids(war_id, true))
 	var rows: Array = []
 	var lead_fee := 1
-	var lead_score := 1.0
 	for bid in ranked:
 		lead_fee = maxi(lead_fee, int((bid as Dictionary).get("fee", 0)))
-		lead_score = maxf(lead_score, float((bid as Dictionary).get("seller_score", 0.0)))
 	for bid in ranked:
-		rows.append(bid_row(bid, 0, false, true, lead_fee, lead_score))
+		rows.append(bid_row(bid, 0, false, true, lead_fee))
 	for bid in MarketWars.bids(war_id):
 		if str(bid.get("state", "")) == "active":
 			continue
-		rows.append(bid_row(bid, -1, false, false, lead_fee, lead_score))
+		rows.append(bid_row(bid, -1, false, false, lead_fee))
 	rows.sort_custom(func(a, b) -> bool:
 		var live_a := bool((a as Dictionary).get("live", false))
 		if live_a != bool((b as Dictionary).get("live", false)):
@@ -188,7 +186,7 @@ static func war(screen: Object) -> Dictionary:
 		"total": live,
 		"status_line": MarketWarView.status_line(state, war, closed_at),
 		"outcome_kind": kind,
-		"outcome_note": MarketWarView.outcome_note(kind, events, shown_name)
+		"outcome_note": MarketWarView.outcome_note(kind, events)
 			if state != MarketWars.OPEN else "",
 		"settle_date": closed_at,
 		"winner": winner, "winner_id": str(winner.get("id", "")),
@@ -212,18 +210,17 @@ static func war(screen: Object) -> Dictionary:
 
 
 static func bid_row(bid: Dictionary, rank: int, lead: bool, live: bool,
-		max_fee: int, max_score: float) -> Dictionary:
+		max_fee: int) -> Dictionary:
 	var buyer := str(bid.get("buyer_id", ""))
 	var fee := int(bid.get("fee", 0))
 	var score := float(bid.get("seller_score", 0.0))
 	var fee_norm: float = clampf(float(fee) / maxf(float(max_fee), 1.0), 0.0, 1.0)
-	var score_norm: float = clampf(score / maxf(max_score, 0.0001), 0.0, 1.0)
 	return {
 		"id": str(bid.get("id", "")), "state": str(bid.get("state", "")),
 		"buyer_id": buyer, "buyer_name": club_name(buyer),
 		"buyer_country": EntityLabel.club_country(buyer),
 		"fee": fee, "score": score, "rank": rank, "lead": lead, "live": live,
-		"weight": fee_norm * 0.6 + score_norm * 0.4,
+		"weight": fee_norm,
 	}
 
 
