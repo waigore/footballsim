@@ -105,11 +105,16 @@ static func settled_between(season: LeagueSeason, from: String, end: String) -> 
 
 
 static func continue_day(screen) -> LeagueBusyJob:
-	if screen.mode == screen.MODE_REPORT:
-		leave_results(screen)
-		return null
+	if screen.mode == "interest_news" and screen.season != null:
+		LeagueInterestEvent.mark_viewed(screen.season.save,
+			screen.season.save.current_date())
 	if screen.season == null or screen.season.finishing:
 		screen.refresh()
+		return null
+	if LeagueInterest.active(screen.season.save):
+		return continue_auto(screen)
+	if screen.mode == screen.MODE_REPORT:
+		leave_results(screen)
 		return null
 	var job: LeagueBusyJob = LeagueSeasonAdvance.begin(screen.season)
 	if job == null:
@@ -117,6 +122,65 @@ static func continue_day(screen) -> LeagueBusyJob:
 		return null
 	screen.set("busy_finish", func(finished: LeagueBusyJob) -> void: finish_continue(screen, finished))
 	return job
+
+
+static func continue_auto(screen: Object) -> LeagueBusyJob:
+	screen.state.advance_notice = ""
+	if screen.mode == screen.MODE_HUB:
+		var played := _watched_today(screen.season)
+		if not played.is_empty():
+			screen.pages.show_roundup(played)
+			return null
+	screen.set_meta("busy_stop_ok", true)
+	var job: LeagueBusyJob = LeagueSeasonAdvance.auto(screen.season,
+		screen.mode == screen.MODE_HUB)
+	if job == null:
+		screen.set_meta("busy_stop_ok", false)
+		screen.refresh()
+		return null
+	screen.set("busy_finish", func(finished: LeagueBusyJob) -> void: finish_auto(screen, finished))
+	return job
+
+
+static func _watched_today(season: LeagueSeason) -> Array:
+	var out: Array = []
+	if season == null or season.save == null:
+		return out
+	for fx in season.record.fixtures.on(season.save.current_date()):
+		if int((fx as Dictionary).get("watched", 0)) != 1:
+			continue
+		if str((fx as Dictionary).get("status", "")) != "played":
+			return []
+		out.append(season.report(str(fx["id"])))
+	return out
+
+
+static func finish_auto(screen: Object, job: LeagueBusyJob) -> void:
+	var result: Dictionary = job.result if job.result is Dictionary else {}
+	screen.set_meta("busy_stop_ok", false)
+	var stop := str(result.get("stop", ""))
+	if bool(result.get("complete", false)) or stop == "podium":
+		LeagueDoors.go(screen, screen.MODE_PODIUM)
+		screen.state.month = LeagueMonth.state_month(screen.season, screen.state.month)
+		screen.refresh()
+		return
+	if stop == "news":
+		if screen.poses.of("interest_news") != null:
+			LeagueDoors.go(screen, "interest_news")
+		screen.state.month = LeagueMonth.state_month(screen.season, screen.state.month)
+		screen.refresh()
+		return
+	var pending: Array = result.get("pending", [])
+	if not pending.is_empty() and bool(result.get("play", false)):
+		var watch: Dictionary = screen.season.start_watch(str(_held(pending)["id"]))
+		if not watch.is_empty():
+			request_watch(screen, watch)
+			return
+	if stop == "stopped":
+		var landed := str(result.get("end", result.get("date", "")))
+		screen.state.advance_notice = "STOPPED AT %s" % FixtureCalendar.day_label(landed)
+	screen.state.month = LeagueMonth.state_month(screen.season, screen.state.month)
+	screen.refresh()
 
 
 static func finish_continue(screen: Object, job: LeagueBusyJob) -> void:

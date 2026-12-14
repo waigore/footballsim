@@ -13,7 +13,7 @@ var pristine := ""
 
 func before_all() -> void:
 	PLDatabase.cache_dir = CACHE_DIR
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
@@ -30,7 +30,7 @@ func after_all() -> void:
 	opened.clear()
 	pristine = ""
 	_clean()
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
@@ -105,7 +105,7 @@ func test_the_ui_value_equals_the_ai_valuation() -> void:
 		+ "ORDER BY ovr DESC LIMIT 1;").get("id", ""))
 	assert_true(player_id != "", "no player to value")
 	var player := PLRepositoryPlayers.shared().player(player_id)
-	var contract := MarketDealRecords.active_contract(player_id)
+	var contract := MarketContracts.active_of_player(player_id)
 	var ai_value := MarketValuation.value(player, contract, season.save.current_date())
 	var page := WikiModel.page(WikiModel.PLAYER, player_id)
 	var shown := ""

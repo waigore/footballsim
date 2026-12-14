@@ -12,7 +12,7 @@ var open_ready := false
 
 func before_all() -> void:
 	PLDatabase.cache_dir = CACHE_DIR
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
@@ -36,10 +36,10 @@ func after_all() -> void:
 		await get_tree().process_frame
 	if LeagueSeason.active != null:
 		LeagueSeason.active.close()
-	LeagueSave.close()
+	LeagueSaveBoot.close()
 	open_ready = false
 	_clean()
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
@@ -92,7 +92,7 @@ func new_season() -> void:
 	var previous: LeagueSeason = LeagueSeason.active
 	var season := TestSeasonMint.restore(SAVE_DIR, "Panel Hub", TestSeasonMint.PRISTINE,
 		previous)
-	assert_not_null(season, "could not restore a panel hub: %s" % LeagueSave.last_error)
+	assert_not_null(season, "could not restore a panel hub: %s" % LeagueSaveErrors.last)
 	game.menus.league.show_season(season)
 	assert_eq(screen().mode, "hub", "could not open a season")
 

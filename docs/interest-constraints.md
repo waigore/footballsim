@@ -16,6 +16,11 @@ club's new ties land on Watch before Continue can auto-sim them.
 | C-INT-01 | One interest shortlist covers every competition. | A |
 | C-INT-02 | Every unplayed fixture that involves a followed club is Watch. | A, B, C |
 | C-INT-03 | After any mid-season pending-fixture install, interest has re-synced before Continue can auto-sim. | A, B |
+| C-INT-04 | Auto advance is stored as on or off; every followed club carries alert settings and no unfollowed club does. | A, B |
+| C-INT-05 | An active Auto advance run never passes an unplayed followed or watched fixture, or an unviewed followed event, before the clock. | A, B |
+| C-INT-06 | Every interest event carries a valid viewed mark and names a kind and club, so viewed events never re-stop Auto advance. | A, B |
+| C-INT-07 | A cooperative STOP lands on a clean day: no fixture before the clock is unplayed. | A, B |
+| C-INT-08 | A complete season leaves no fixture unplayed, so Auto advance can only stop on the Podium. | A, B |
 
 ## Checker
 

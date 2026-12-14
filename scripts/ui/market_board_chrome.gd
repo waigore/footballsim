@@ -139,6 +139,97 @@ static func card_at(card: Dictionary, rect: Rect2, item: Dictionary) -> void:
 	note.visible = str(item.get("note", "")) != ""
 
 
+# gd-tools: no cover start
+static func outcome_at(panel: Panel, rect: Rect2, item: Dictionary) -> void:
+	panel.position = rect.position
+	panel.size = rect.size
+	panel.visible = true
+	panel.add_theme_stylebox_override("panel",
+		BoardPool.plate(UiTheme.color(&"panel_light"), 9, UiTheme.color(&"border")))
+	var sold := bool(item.get("sold", false))
+	var route: Rect2 = item.get("route_rect", rect)
+	var metrics: Rect2 = item.get("metrics_rect", rect)
+	route.position -= rect.position
+	metrics.position -= rect.position
+	var seller_flag := panel.get_node("SellerFlag") as TextureRect
+	var buyer_flag := panel.get_node("BuyerFlag") as TextureRect
+	var seller := panel.get_node("Seller") as Label
+	var buyer := panel.get_node("Buyer") as Label
+	var arrow := panel.get_node("Arrow") as Label
+	var band := panel.get_node("Metrics") as Label
+	var delta := panel.get_node("Delta") as Label
+	var body := panel.get_node("Body") as Label
+	var box := EntityLabel.flag_box(16.0)
+	var baseline := route.position.y + route.size.y * 0.5 + 5.0
+	var seller_tex: Texture2D = item.get("seller_flag", null) as Texture2D
+	var buyer_tex: Texture2D = item.get("buyer_flag", null) as Texture2D
+	var buyer_name := str(item.get("buyer_name", ""))
+	var metrics_text := str(item.get("metrics", ""))
+	var delta_text := str(item.get("delta", ""))
+	seller.visible = sold
+	buyer.visible = sold
+	arrow.visible = sold
+	band.visible = sold and metrics_text != ""
+	delta.visible = sold and delta_text != ""
+	body.visible = not sold
+	seller_flag.visible = sold and seller_tex != null
+	buyer_flag.visible = sold and buyer_tex != null
+	if sold:
+		seller_flag.texture = seller_tex
+		seller_flag.size = box
+		seller_flag.position = Vector2(route.position.x,
+			route.position.y + (route.size.y - box.y) * 0.5)
+		var name_x := route.position.x + (box.x + 6.0 if seller_tex != null else 0.0)
+		WikiText.style(seller, 13, true, UiTheme.color(&"text"))
+		WikiText.fill(seller, str(item.get("seller_name", "")), Vector2(name_x, baseline),
+			maxf(route.size.x * 0.5 - (name_x - route.position.x), 0.0))
+		var buyer_w := UiChrome.text_width(UiTheme.bold(), buyer_name, 13)
+		buyer_flag.size = box
+		buyer_flag.position = Vector2(route.end.x - buyer_w - box.x - (6.0 if buyer_tex != null else 0.0),
+			route.position.y + (route.size.y - box.y) * 0.5)
+		WikiText.style(buyer, 13, true, UiTheme.color(&"gold"))
+		WikiText.right(buyer, buyer_name, route.end.x, baseline)
+		WikiText.style(arrow, 13, true, UiTheme.color(&"dim"))
+		WikiText.center(arrow, "→", route.position.x + route.size.x * 0.5, baseline)
+		WikiText.style(band, 12, true, UiTheme.color(&"text"))
+		WikiText.fill(band, metrics_text, Vector2(metrics.position.x, metrics.position.y + 18.0),
+			metrics.size.x)
+		WikiText.style(delta, 12, true, UiTheme.color(&"gold"))
+		WikiText.right(delta, delta_text, metrics.end.x, metrics.position.y + 18.0)
+	if not sold:
+		WikiText.style(body, 12, false, UiTheme.color(&"soft"))
+		WikiText.fill(body, str(item.get("body", "")),
+			Vector2(16.0, rect.size.y * 0.5 + 4.0), rect.size.x - 32.0)
+
+
+static func make_outcome(parent: Control, index: int) -> Panel:
+	var panel := Panel.new()
+	panel.name = "Outcome%d" % index
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var seller_flag := TextureRect.new()
+	seller_flag.name = "SellerFlag"
+	seller_flag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	seller_flag.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	seller_flag.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	panel.add_child(seller_flag)
+	var buyer_flag := TextureRect.new()
+	buyer_flag.name = "BuyerFlag"
+	buyer_flag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	buyer_flag.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	buyer_flag.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	panel.add_child(buyer_flag)
+	WikiText.label(panel, "Seller", 13, true, UiTheme.color(&"text"))
+	WikiText.label(panel, "Buyer", 13, true, UiTheme.color(&"gold"))
+	WikiText.label(panel, "Arrow", 13, true, UiTheme.color(&"dim"))
+	WikiText.label(panel, "Metrics", 12, true, UiTheme.color(&"text"))
+	WikiText.label(panel, "Delta", 12, true, UiTheme.color(&"gold"))
+	WikiText.label(panel, "Body", 12, false, UiTheme.color(&"soft"))
+	parent.add_child(panel)
+	return panel
+
+# gd-tools: no cover end
+
+
 static func make_card(parent: Control, index: int) -> Dictionary:
 	var panel := Panel.new()
 	panel.name = "Card%d" % index

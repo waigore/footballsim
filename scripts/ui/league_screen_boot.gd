@@ -16,6 +16,11 @@ static func setup(screen: LeagueScreen) -> void:
 	screen.pinned.name = "Pinned"
 	screen.pinned.body = screen.body
 	screen.add_child(screen.pinned)
+	var reason_layer := LeagueReasonLayer.new()
+	reason_layer.name = "Reason"
+	screen.add_child(reason_layer)
+	reason_layer.screen = screen
+	screen.set_meta("reason_layer", reason_layer)
 	screen.tooltip = DateOverlay.attach(screen, screen.body, false)
 	screen.overlay = LeagueOverlay.new()
 	screen.overlay.name = "Overlay"

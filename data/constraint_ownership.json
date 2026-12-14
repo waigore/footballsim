@@ -28,7 +28,8 @@
     "season-advance",
     "live-attrs",
     "development",
-    "player-interest"
+    "player-interest",
+    "dugout"
   ],
   "facts": [
     {
@@ -392,6 +393,36 @@
       "cited_by": []
     },
     {
+      "id": "C-DUG-01",
+      "owner": "dugout",
+      "cited_by": []
+    },
+    {
+      "id": "C-DUG-02",
+      "owner": "dugout",
+      "cited_by": []
+    },
+    {
+      "id": "C-DUG-03",
+      "owner": "dugout",
+      "cited_by": []
+    },
+    {
+      "id": "C-DUG-04",
+      "owner": "dugout",
+      "cited_by": []
+    },
+    {
+      "id": "C-DUG-05",
+      "owner": "dugout",
+      "cited_by": []
+    },
+    {
+      "id": "C-DUG-06",
+      "owner": "dugout",
+      "cited_by": []
+    },
+    {
       "id": "C-ELIG-01",
       "owner": "market",
       "cited_by": [
@@ -676,6 +707,31 @@
     },
     {
       "id": "C-INT-03",
+      "owner": "interest",
+      "cited_by": []
+    },
+    {
+      "id": "C-INT-04",
+      "owner": "interest",
+      "cited_by": []
+    },
+    {
+      "id": "C-INT-05",
+      "owner": "interest",
+      "cited_by": []
+    },
+    {
+      "id": "C-INT-06",
+      "owner": "interest",
+      "cited_by": []
+    },
+    {
+      "id": "C-INT-07",
+      "owner": "interest",
+      "cited_by": []
+    },
+    {
+      "id": "C-INT-08",
       "owner": "interest",
       "cited_by": []
     },
@@ -1586,6 +1642,21 @@
     },
     {
       "id": "C-SUB-09",
+      "owner": "substitutions",
+      "cited_by": []
+    },
+    {
+      "id": "C-SUB-10",
+      "owner": "substitutions",
+      "cited_by": []
+    },
+    {
+      "id": "C-SUB-11",
+      "owner": "substitutions",
+      "cited_by": []
+    },
+    {
+      "id": "C-SUB-12",
       "owner": "substitutions",
       "cited_by": []
     }

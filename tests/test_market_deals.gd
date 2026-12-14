@@ -20,15 +20,12 @@ func after_all() -> void:
 		(season as LeagueSeason).close()
 	opened.clear()
 	pristine_ready = false
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
-	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
-	PLDatabase.reset()
-	PLDatabase.invalidate_caches()
+	TestMarketFixture.close()
 
 
 func _fresh(name: String) -> LeagueSeason:
 	assert_true(pristine_ready, "the deals pristine season was never snapped")
-	var season := TestSeasonMint.restore(LeagueSave.dir, name)
+	var season := TestSeasonMint.restore(TestMarketFixture.save_dir(), name)
 	assert_not_null(season, "%s was not restored" % name)
 	opened.append(season)
 	assert_true(bool(MarketWindows.state(DATE, "ENG").get("open", false)),

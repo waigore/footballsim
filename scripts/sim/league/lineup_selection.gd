@@ -31,31 +31,62 @@ static func stubbornness_bar(profile: Dictionary) -> float:
 static func shirt_score_sum(xi: Array) -> float:
 	return LineupPick.shirt_score_sum(xi)
 
-static func apply(club_id: String, competition_id: String = "", stage: String = "") -> bool:
+static func apply(club_id: String, competition_id: String = "", stage: String = "",
+		roster: Array = []) -> bool:
 	var team := TeamData.get_team(club_id)
 	if team.is_empty():
 		return false
 	var choice := choose(team, competition_id, stage)
 	if bool(choice.get("xi", []).is_empty()):
 		return false
-	write(club_id, str(choice["chosen"]), choice["xi"])
+	write(club_id, str(choice["chosen"]), choice["xi"], roster)
 	LineupConstraints.after_xi(team, competition_id, stage, choice["xi"])
 	return true
 
-static func write(club_id: String, formation: String, xi: Array) -> void:
+static func write(club_id: String, formation: String, xi: Array, roster: Array = []) -> void:
 	if TeamData.is_catalogue(formation):
 		PLDatabase.execute("UPDATE club SET formation = ? WHERE id = ?;", [formation, club_id])
 	var order := {}
 	for i in range(xi.size()):
 		order[str(xi[i]["id"])] = i + 1
-	var rows := PLDatabase.rows(
-		"SELECT id FROM player WHERE club_id = ?" + PlayerRoster.senior() + ";", [club_id])
-	var binds: Array = []
-	for i in range(rows.size()):
-		var id := str(rows[i]["id"])
-		var starter := order.has(id)
-		binds.append(["starters" if starter else "bench", int(order.get(id, 100 + i)), id])
-	PLDatabase.update_many("UPDATE player SET squad = ?, ord = ? WHERE id = ?;", binds)
+	var ids: Array = roster if not roster.is_empty() else _roster_ids(club_id)
+	if ids.is_empty():
+		return
+	var squads := PackedStringArray()
+	var ords := PackedStringArray()
+	var slots := PackedStringArray()
+	var squad_binds: Array = []
+	var ord_binds: Array = []
+	for i in range(ids.size()):
+		var id := str(ids[i])
+		squads.append("WHEN ? THEN ?")
+		ords.append("WHEN ? THEN ?")
+		slots.append("?")
+		squad_binds.append_array([id, "starters" if order.has(id) else "bench"])
+		ord_binds.append_array([id, int(order.get(id, 100 + i))])
+	PLDatabase.execute(
+		"UPDATE player SET squad = CASE id " + " ".join(squads) + " END, ord = CASE id "
+		+ " ".join(ords) + " END WHERE id IN (" + ",".join(slots) + ");",
+		squad_binds + ord_binds + ids)
+
+
+static func _roster_ids(club_id: String) -> Array:
+	var out: Array = []
+	for row in PLDatabase.rows(
+			"SELECT id FROM player WHERE club_id = ?" + PlayerRoster.senior() + ";", [club_id]):
+		out.append(str(row["id"]))
+	return out
+
+
+static func _rosters(ids: Array) -> Dictionary:
+	var out := {}
+	for row in PLDatabase.select_in("SELECT id, club_id FROM player WHERE", "club_id", ids,
+			PlayerRoster.senior() + " ORDER BY club_id, ord;"):
+		var club_id := str(row.get("club_id", ""))
+		if not out.has(club_id):
+			out[club_id] = []
+		(out[club_id] as Array).append(str(row.get("id", "")))
+	return out
 
 static func apply_all() -> int:
 	var count := 0
@@ -64,9 +95,10 @@ static func apply_all() -> int:
 		ids.append_array(TeamData.team_ids(str(cid)))
 	if ids.is_empty():
 		ids = TeamData.team_ids()
+	var rosters := _rosters(ids)
 	PLDatabase.transaction("BEGIN TRANSACTION;")
 	for id in ids:
-		if apply(str(id)):
+		if apply(str(id), "", "", rosters.get(str(id), [])):
 			count += 1
 	PLDatabase.transaction("COMMIT;")
 	PLRepository.shared().invalidate()

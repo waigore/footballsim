@@ -10,6 +10,10 @@ const BUBBLE_MAX := 460.0
 const SELLER_H := 74.0
 const BUBBLE_H := 56.0
 const NAME_SHARE := 0.58
+const ROUTE_H := 34.0
+const METRICS_H := 26.0
+const OPEN_DEAL_H := 44.0
+const OUTCOME_PAD := 14.0
 
 
 func _chrome_title(_view: Dictionary) -> String:
@@ -27,30 +31,10 @@ func _layout(items: Array, vp: Vector2, view: Dictionary, start: float, row_h: f
 		"kind": "title", "label": str(view.get("player_name", ""))}, 24.0, 4.0)
 	name_lead(title, str(view.get("player_name", "")), player_id, 16)
 	lane.note(items, _state_line(view), 18.0, 8.0)
-	var wide := vp.x >= WIDE_AT
-	var seller_h: float = UiChrome.tap_h(SELLER_H, touch)
-	var seller_id := str(view.get("seller_id", ""))
-	var lane_x := 24.0
-	var seller_w := lane.width()
-	if wide:
-		seller_w = SELLER_W
-		lane_x = 24.0 + SELLER_W + LANE_GAP
-	var seller := lane.at(24.0, seller_w, seller_h)
-	items.append({"id": "club:" + seller_id if seller_id != "" else "",
-		"kind": "seller", "name": str(view.get("seller_name", "")),
-		"flag": EntityLabel.flag(str(view.get("seller_country", ""))),
-		"value": _ask(view), "note": "SELLING · ASKING PRICE", "rect": seller})
-	lane.skip(seller_h)
-	if wide:
-		var lane_end := vp.x - 24.0
-		var top_end := _bid_lane(items, vp, view, lane_x, lane_end, lane.y, touch, true)
-		lane.y = maxf(top_end, seller.end.y) + 12.0
+	if _is_open(view):
+		_open_body(items, vp, view, lane, touch)
 	else:
-		lane.skip(10.0)
-		var top_end := _bid_lane(items, vp, view, 24.0, vp.x - 24.0, lane.y, touch, false)
-		lane.y = top_end + 12.0
-	if bool(view.get("can_act", false)):
-		lane.note(items, "TAP A BID TO SELECT · USE ··· TO FORCE OR BLOCK", 18.0, 6.0)
+		_outcome_body(items, view, lane, touch)
 	lane.caption(items, "TIMELINE", 18.0)
 	for step in view.get("timeline", []):
 		var row: Dictionary = step
@@ -58,21 +42,95 @@ func _layout(items: Array, vp: Vector2, view: Dictionary, start: float, row_h: f
 	lane.skip(8.0)
 	if not bool(view.get("can_act", false)):
 		lane.note(items, _closed_line(view), 20.0, 6.0)
-	items.append_array(MarketMenu.items(vp, touch, _verbs(view), _menu_open(view)))
+	if bool(view.get("can_act", false)):
+		items.append_array(MarketMenu.items(vp, touch, _verbs(view), _menu_open(view)))
 
 
-func _bid_lane(items: Array, vp: Vector2, view: Dictionary, lane: float, lane_end: float,
+func _open_body(items: Array, vp: Vector2, view: Dictionary, lane: SheetLane,
+		touch: bool) -> void:
+	var wide := vp.x >= WIDE_AT
+	var seller_h: float = UiChrome.tap_h(SELLER_H, touch)
+	var seller_id := str(view.get("seller_id", ""))
+	var lane_x := 24.0
+	var seller_w := lane.width()
+	if wide:
+		seller_w = minf(SELLER_W, lane.width())
+		lane_x = 24.0 + seller_w + LANE_GAP
+	var seller := lane.at(24.0, seller_w, seller_h)
+	items.append({"id": "club:" + seller_id if seller_id != "" else "",
+		"kind": "seller", "name": str(view.get("seller_name", "")),
+		"flag": EntityLabel.flag(str(view.get("seller_country", ""))),
+		"value": _ask(view), "note": "SELLER · ASK", "rect": seller})
+	lane.skip(seller_h)
+	if wide:
+		var top_end := _bid_lane(items, view, lane_x, vp.x - 24.0, lane.y, touch, true)
+		lane.y = maxf(top_end, seller.end.y) + 12.0
+	else:
+		lane.skip(10.0)
+		var top_end := _bid_lane(items, view, 24.0, vp.x - 24.0, lane.y, touch, false)
+		lane.y = top_end + 12.0
+	if bool(view.get("can_act", false)):
+		lane.note(items, "TAP A BID TO SELECT · USE ··· TO FORCE OR BLOCK", 18.0, 6.0)
+
+
+func _outcome_body(items: Array, view: Dictionary, lane: SheetLane, touch: bool) -> void:
+	var sold := str(view.get("outcome_kind", "")) == "sold"
+	var route_h: float = UiChrome.tap_h(ROUTE_H, touch)
+	var deal_h: float = UiChrome.tap_h(OPEN_DEAL_H, touch)
+	var card_h := 12.0 + route_h + 2.0 + METRICS_H + OUTCOME_PAD
+	if sold:
+		card_h += 8.0 + deal_h
+	var rect := lane.rect(card_h)
+	var route := Rect2(rect.position.x + OUTCOME_PAD, rect.position.y + 12.0,
+		rect.size.x - OUTCOME_PAD * 2.0, route_h)
+	var metrics := Rect2(rect.position.x + OUTCOME_PAD, route.end.y + 2.0,
+		rect.size.x - OUTCOME_PAD * 2.0, METRICS_H)
+	var deal_rect := Rect2(metrics.position.x, metrics.end.y + 8.0, metrics.size.x, deal_h)
+	var ask := int(view.get("ask", 0))
+	var fee := int(view.get("fee", 0))
+	var parts := PackedStringArray()
+	if ask > 0:
+		parts.append("ASK %s" % MarketCurrency.format(ask))
+	parts.append("FEE %s" % MarketCurrency.format(fee))
+	var deal_id := str(view.get("deal_id", ""))
+	var open_deal := sold and bool(view.get("can_open_deal", deal_id != ""))
+	items.append({"id": "", "kind": "outcome", "sold": sold,
+		"seller_name": str(view.get("seller_name", "")),
+		"seller_flag": EntityLabel.flag(str(view.get("seller_country", ""))),
+		"buyer_name": str(view.get("winner_name", "")),
+		"buyer_flag": EntityLabel.flag(str(view.get("winner_country", ""))),
+		"metrics": "   ".join(parts), "delta": str(view.get("ask_delta", "")),
+		"body": str(view.get("outcome_note", "")),
+		"route_rect": route, "metrics_rect": metrics, "rect": rect})
+	if sold:
+		_club_door(items, Rect2(route.position, Vector2(route.size.x * 0.5 - 8.0,
+			route.size.y)), str(view.get("seller_id", "")))
+		_club_door(items, Rect2(route.position.x + route.size.x * 0.5,
+			route.position.y, route.size.x * 0.5, route.size.y),
+			str(view.get("winner_id", "")))
+		items.append({"id": "deal:" + deal_id if open_deal else "",
+			"kind": "button", "primary": true, "label": "OPEN DEAL",
+			"disabled": not open_deal, "rect": deal_rect})
+	lane.skip(card_h + 12.0)
+
+
+func _bid_lane(items: Array, view: Dictionary, lane: float, lane_end: float,
 		y: float, touch: bool, wide: bool) -> float:
 	var bubbles: Array = view.get("top", [])
 	var total := int(view.get("total", bubbles.size()))
 	var more_open := bool(view.get("more", false))
 	var picked := str(view.get("pick", ""))
+	var ask := int(view.get("ask", 0))
 	var head_w := lane_end - lane
 	items.append({"id": "", "kind": "caption", "label": "BIDS",
 		"rect": Rect2(lane, y, head_w * 0.5, 18.0)})
 	items.append({"id": "", "kind": "caption", "label": "%d LIVE" % total,
 		"rect": Rect2(lane + head_w * 0.5, y, head_w * 0.5, 18.0)})
 	y += 22.0
+	if bool(view.get("sole_bidder", false)):
+		items.append({"id": "", "kind": "note", "label": "SOLE BIDDER",
+			"rect": Rect2(lane, y, head_w, 18.0)})
+		y += 20.0
 	for item in bubbles:
 		var bid: Dictionary = item
 		var h: float = UiChrome.tap_h(BUBBLE_H, touch)
@@ -85,7 +143,7 @@ func _bid_lane(items: Array, vp: Vector2, view: Dictionary, lane: float, lane_en
 		items.append({"id": "war:pick:" + str(bid.get("id", "")), "kind": "bubble", "row": bid,
 			"name": str(bid.get("buyer_name", "")),
 			"value": MarketCurrency.format(int(bid.get("fee", 0))),
-			"note": _bid_note(bid, lead, picked),
+			"note": _bid_note(bid, lead, picked, ask),
 			"flag": EntityLabel.flag(str(bid.get("buyer_country", ""))),
 			"lead": lead, "live": bool(bid.get("live", true)),
 			"selected": str(bid.get("id", "")) == picked, "rect": rect})
@@ -136,24 +194,32 @@ func _ask(view: Dictionary) -> String:
 	return MarketCurrency.format(ask) if ask > 0 else "NO ASK"
 
 
+func _is_open(view: Dictionary) -> bool:
+	var layout := str(view.get("layout", ""))
+	if layout == "open" or layout == "outcome":
+		return layout == "open"
+	return str(view.get("state", "")) == MarketWars.OPEN
+
+
 func _state_line(view: Dictionary) -> String:
+	var given := str(view.get("status_line", ""))
+	if given != "":
+		return given
 	var state := str(view.get("state", "")).to_upper()
+	var closed_at := str(view.get("settle_date", view.get("closes_on", "")))
 	if state == "":
 		state = "CLOSED"
-	return "%s · CLOSES %s" % [state, str(view.get("closes_on", ""))]
+	if closed_at == "":
+		return state
+	return "%s · %s" % [state, closed_at]
 
 
 func _closed_line(view: Dictionary) -> String:
 	return "THIS NEGOTIATION IS CLOSED · OPENED %s" % str(view.get("opens_on", ""))
 
 
-func _bid_note(bid: Dictionary, lead: bool, picked: String) -> String:
-	var parts := PackedStringArray()
-	if lead:
-		parts.append("HIGHEST")
-	if str(bid.get("id", "")) == picked:
-		parts.append("SELECTED")
-	parts.append("SELLER %d" % int(round(float(bid.get("score", 0.0)) * 100.0)))
-	if not bool(bid.get("live", true)):
-		parts.append(str(bid.get("state", "")).to_upper())
-	return " · ".join(parts)
+func _bid_note(bid: Dictionary, lead: bool, picked: String, ask: int = 0) -> String:
+	var given := str(bid.get("note", ""))
+	if given != "":
+		return given
+	return MarketWarView.bid_note(bid, lead, picked, ask)

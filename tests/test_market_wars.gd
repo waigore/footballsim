@@ -131,8 +131,9 @@ func test_open_wars_persist_across_a_restore() -> void:
 	var player := _player_at(seller)
 	var opened_war := _open(season, _club(1), player)
 	var war_id := str(opened_war.get("war", ""))
-	TestSeasonMint.snapshot(season, LeagueSave.dir, "war_persist.sqlite")
-	var restored := TestSeasonMint.restore(LeagueSave.dir, "War Persist Again", "war_persist.sqlite")
+	TestSeasonMint.snapshot(season, TestMarketFixture.save_dir(), "war_persist.sqlite")
+	var restored := TestSeasonMint.restore(TestMarketFixture.save_dir(), "War Persist Again",
+		"war_persist.sqlite")
 	assert_not_null(restored, "the war save did not restore")
 	opened.append(restored)
 	assert_false(MarketWars.live_for(player).is_empty(), "the live war did not survive the save")
