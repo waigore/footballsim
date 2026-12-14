@@ -667,10 +667,10 @@ func test_the_war_view_copies_status_delta_and_timeline() -> void:
 		"the settle row is not a sale")
 	assert_false(str((timeline[1] as Dictionary).get("right", "")).contains("deal:"),
 		"the settle row leaked the raw deal id")
-	assert_eq(str((timeline[2] as Dictionary).get("right", "")), "No bids",
+	assert_eq(str((timeline[2] as Dictionary).get("right", "")), "NO BIDS",
 		"the collapse row did not translate its reason")
-	assert_false(str((timeline[3] as Dictionary).get("right", "")).contains("ai_withdraw"),
-		"the withdraw row leaked its raw code")
+	assert_eq(str((timeline[3] as Dictionary).get("right", "")),
+		MarketWarView.club_name("ENG-ARS1"), "the withdraw row did not name the buyer only")
 	assert_eq(MarketWarView.outcome_note("blocked", [], "L. Yoro"),
 		"No club may sign L. Yoro this window.", "the blocked headline lost its copy")
 
@@ -717,27 +717,27 @@ func test_the_war_view_and_sheet_cover_closed_state_edges() -> void:
 	var rows := MarketWarView.timeline(events)
 	assert_eq(str((rows[3] as Dictionary).get("label", "")), "BLOCKED",
 		"the block row is not a block")
-	assert_eq(str((rows[4] as Dictionary).get("right", "")), "No bids",
+	assert_eq(str((rows[4] as Dictionary).get("right", "")), "NO BIDS",
 		"an unknown event lost its reason")
 	assert_eq(str((rows[5] as Dictionary).get("right", "")), "",
 		"a collapse with no reason invented one")
-	assert_eq(str((rows[6] as Dictionary).get("right", "")), "Window closed",
-		"a withdraw without a bidder lost its reason")
-	assert_eq(MarketWarView.withdraw_note("", ""), "", "an empty withdraw invented a note")
-	assert_eq(MarketWarView.withdraw_note("", "season_end"), "Window closed",
-		"an anonymous withdraw lost its reason")
-	assert_ne(MarketWarView.withdraw_note("ENG-MUN1", ""), "",
-		"a withdraw without a code lost its club")
+	assert_eq(str((rows[6] as Dictionary).get("right", "")), "",
+		"an anonymous withdraw invented a club")
 	assert_eq(MarketWarView.reason_label("raw_reason"), "", "a raw code leaked")
 	assert_eq(MarketWarView.reason_label("human"), "human", "a human reason lost its text")
-	for code in ["no_bids", "season_end", "ai_withdraw", "no_valid_bid", "outbid", "blocked",
-			"failed"]:
+	assert_eq(MarketWarView.reason_label("season_end"), "SEASON ENDED",
+		"the season-end collapse lost its locked copy")
+	assert_eq(MarketWarView.reason_label("no_valid_bid"), "NO VALID BID REMAINED",
+		"the no-valid-bid collapse lost its locked copy")
+	assert_eq(MarketWarView.reason_label("no_deal"), "TERMS COULD NOT BE SIGNED",
+		"the no-deal collapse lost its locked copy")
+	for code in ["no_bids", "ai_withdraw", "outbid", "blocked", "failed"]:
 		assert_ne(MarketWarView.reason_label(str(code)), "", "%s lost its reason" % code)
 	assert_eq(MarketWarView.outcome_note("collapsed",
 		[{"kind": "collapse", "detail": ""}], "P"), "Bidding collapsed.",
 		"a silent collapse lost its fallback")
 	assert_eq(MarketWarView.outcome_note("collapsed",
-		[{"kind": "collapse", "detail": "season_end"}], "P"), "Window closed",
+		[{"kind": "collapse", "detail": "season_end"}], "P"), "SEASON ENDED",
 		"a collapse lost its reason")
 	assert_eq(MarketWarView.outcome_note("expired", [], "P"),
 		"This negotiation expired.", "an expired war lost its note")
@@ -882,7 +882,7 @@ func test_the_war_sheet_paints_a_sold_outcome_without_bid_chrome() -> void:
 	var collapsed := settled.duplicate(true)
 	collapsed["outcome_kind"] = "collapsed"
 	collapsed["status_line"] = "COLLAPSED · 2026-08-21"
-	collapsed["outcome_note"] = "No bids"
+	collapsed["outcome_note"] = "NO BIDS"
 	collapsed["ask_delta"] = ""
 	collapsed["deal_id"] = ""
 	collapsed["can_open_deal"] = false
@@ -896,7 +896,7 @@ func test_the_war_sheet_paints_a_sold_outcome_without_bid_chrome() -> void:
 			door = true
 	assert_false(card.is_empty(), "the collapsed war lost its outcome card")
 	assert_false(bool(card.get("sold", true)), "the collapsed card is a sale")
-	assert_eq(str(card.get("body", "")), "No bids", "the collapsed card lost its headline")
+	assert_eq(str(card.get("body", "")), "NO BIDS", "the collapsed card lost its headline")
 	assert_false(door, "the collapsed war offered OPEN DEAL")
 	var no_deal := settled.duplicate(true)
 	no_deal["deal_id"] = ""
