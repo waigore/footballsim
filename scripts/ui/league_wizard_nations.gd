@@ -13,6 +13,7 @@ const NAME_GAP := 10.0
 const CUPS_MIN := 96.0
 const SELECT_MIN := 96.0
 const CUPS_REASON := "CUPS NEED A LEAGUE"
+const SELECT_LABEL := "ALL"
 const ROW_PAD := 8.0
 const HEAD_GAP := 6.0
 const ROW_GAP := 4.0
@@ -56,6 +57,15 @@ static func row_width(room: float, cols: int) -> float:
 
 static func head_h() -> float:
 	return float(ChromeDensity.read_size(HEAD_SIZE)) * 1.4
+
+
+static func region_head_h(touch: bool) -> float:
+	return maxf(head_h(), UiChrome.tap_h(TickButton.BOX + 8.0, touch))
+
+
+static func region_tick_need() -> float:
+	var widest: float = UiChrome.text_width(UiTheme.bold(), SELECT_LABEL, LABEL_SIZE)
+	return TickButton.PAD * 2.0 + TickButton.BOX + 8.0 + widest
 
 
 static func nation_row_h(touch: bool) -> float:
@@ -105,9 +115,12 @@ static func layout(view: Dictionary, x: float, y: float, room: float, touch: boo
 	var cols := columns(room, need)
 	var cell_w := row_width(room, cols)
 	var name_w := minf(name_column(groups), room * 0.4)
+	var region_head := region_head_h(touch)
+	var tick_w := region_tick_need()
 	for group in groups:
-		items.append(header(str(group["label"]).to_upper(), x, y, room))
-		y += head_h() + HEAD_GAP
+		items.append_array(header(str(group["label"]).to_upper(), str(group.get("id", "")),
+			floors, x, y, room, tick_w, region_head))
+		y += region_head + HEAD_GAP
 		var line := 0
 		for country in (group.get("countries", []) as Array):
 			var nation := str(country)
@@ -177,9 +190,21 @@ static func scrolling(items: Array) -> Array:
 	return out
 
 
-static func header(label: String, x: float, y: float, room: float) -> Dictionary:
-	return {"id": "", "kind": "country", "label": label,
-		"rect": Rect2(x, y, room, head_h())}
+static func header(label: String, region_id: String, floors: Dictionary, x: float, y: float,
+		room: float, tick_w: float, tick_h: float) -> Array:
+	if region_id == "" or region_id == LeagueRegions.UNGROUPED:
+		return [{"id": "", "kind": "country", "label": label,
+			"rect": Rect2(x, y, room, head_h())}]
+	var label_w := maxf(room - tick_w - GUTTER, 0.0)
+	var state := LeagueWizardRegions.state(floors, LeagueRegions.countries_in(region_id))
+	return [
+		{"id": "", "kind": "country", "label": label,
+			"rect": Rect2(x, y, label_w, tick_h)},
+		{"id": "wregion:" + region_id, "kind": "region", "label": SELECT_LABEL,
+			"rect": Rect2(x + label_w + GUTTER, y, tick_w, tick_h),
+			"selected": state == LeagueWizardRegions.FULL,
+			"partial": state == LeagueWizardRegions.PARTIAL},
+	]
 
 
 static func _row(view: Dictionary, nation: String, floors: Dictionary, x: float, y: float,
