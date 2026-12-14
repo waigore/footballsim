@@ -44,10 +44,7 @@
       "patterns": [
         "(?is)order\\s+by\\s+t\\.competition_id\\s*,\\s*t\\.points\\s+desc[^;]*?\\(\\s*t\\.gf\\s*-\\s*t\\.ga\\s*\\)[^;]*?\\bt\\.gf\\s+desc"
       ],
-      "strays": [
-        "scripts/data/league_ledger.gd",
-        "scripts/data/pl_repository_season.gd"
-      ]
+      "strays": []
     },
     {
       "id": "knockout_legs_sampler",
@@ -59,9 +56,7 @@
         "PoissonModel\\.extra_time_goals",
         "LeagueShootout\\.settle"
       ],
-      "strays": [
-        "scripts/sim/league/league_cup_tie.gd"
-      ]
+      "strays": []
     },
     {
       "id": "continental_readers",
