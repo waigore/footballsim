@@ -322,6 +322,10 @@ func _regroup(competition_id: String, rows: Array) -> Array:
 	return out
 
 
+static func order_sql(competition_id: String = "") -> String:
+	return _order(competition_id)
+
+
 static func _order(competition_id: String) -> String:
 	var wins_first := competition_id != "" and wins_before_gd(competition_id)
 	var parts := PackedStringArray()
