@@ -28,7 +28,8 @@
     "season-advance",
     "live-attrs",
     "development",
-    "player-interest"
+    "player-interest",
+    "dugout"
   ],
   "facts": [
     {
@@ -389,6 +390,36 @@
     {
       "id": "C-DEV-07",
       "owner": "development",
+      "cited_by": []
+    },
+    {
+      "id": "C-DUG-01",
+      "owner": "dugout",
+      "cited_by": []
+    },
+    {
+      "id": "C-DUG-02",
+      "owner": "dugout",
+      "cited_by": []
+    },
+    {
+      "id": "C-DUG-03",
+      "owner": "dugout",
+      "cited_by": []
+    },
+    {
+      "id": "C-DUG-04",
+      "owner": "dugout",
+      "cited_by": []
+    },
+    {
+      "id": "C-DUG-05",
+      "owner": "dugout",
+      "cited_by": []
+    },
+    {
+      "id": "C-DUG-06",
+      "owner": "dugout",
       "cited_by": []
     },
     {

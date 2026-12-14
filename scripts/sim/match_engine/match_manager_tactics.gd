@@ -2,10 +2,18 @@ class_name MatchManagerTactics
 extends RefCounted
 
 
+const PROTECT_TRIGGERS := ["goal_for", "fatigue", "half_time", "et_break"]
+const PROACTIVE_TRIGGERS := ["goal_against", "red_for", "chasing", "opponent_change"]
+const ATTACK_SHAPES := ["4-3-3", "4-4-2"]
+const COMPACT_SHAPES := ["5-3-2", "4-1-4-1"]
+
+
 static func consider(m: MatchManager, t: int, trigger: String, weight: float) -> bool:
 	if m.e == null or t < 0 or t > 1:
 		return false
-	if m.changes[t] >= MatchManager.TACTICS_CAP or m.e.clock < MatchManager.EARLIEST:
+	if m.changes[t] >= MatchManager.TACTICS_CAP:
+		return false
+	if m.e.clock < MatchManager.EARLIEST and trigger != "red_against":
 		return false
 	if not MatchCadence.may_change(m.profiles[t], m.e.clock - float(m.last_change[t])):
 		return false
@@ -32,48 +40,57 @@ static func choose(m: MatchManager, t: int, trigger: String) -> Dictionary:
 	var risk: float = float(prof.risk)
 	var late: bool = m.e.clock > 3900.0
 	var margin: int = m._margin(t)
-	var change := {}
+	var change: Dictionary = _base(m, t, trigger, margin, late, risk)
+	if change.is_empty():
+		return {}
+	_add_defending(m, t, trigger, margin, late, risk, levers, change)
+	_add_levers(m, t, trigger, margin, late, risk, levers, change)
+	return change
+
+
+static func _base(m: MatchManager, t: int, trigger: String, margin: int,
+		late: bool, risk: float) -> Dictionary:
 	match trigger:
 		"goal_against":
-			change = {"mentality_shift": 1, "press_delta": 0.04}
+			if margin > 1:
+				return {}
+			if margin > 0:
+				return {"press_delta": 0.02}
+			var change := {"mentality_shift": 1, "press_delta": 0.04}
 			if late or risk > 0.55:
 				change["line_delta"] = 0.04
 			if risk > 0.62 and late:
 				change["formation"] = "4-4-2"
+			return change
 		"goal_for":
-			change = {"mentality_shift": -1, "time_wasting": 0.0}
+			if margin < 0:
+				return {}
 			if late and margin > 0:
-				change = {"mentality_shift": -1, "line_delta": -0.05, "time_wasting": 0.55}
+				return {"mentality_shift": -1, "line_delta": -0.05, "time_wasting": 0.55}
+			return {"mentality_shift": -1}
 		"red_against":
-			change = {"mentality_shift": -2, "formation": "5-3-2", "line_delta": -0.06}
+			return {"mentality_shift": -2, "formation": "5-3-2", "line_delta": -0.06}
 		"red_for":
-			change = {"mentality_shift": 1, "press_delta": 0.04}
+			return {"mentality_shift": 1, "press_delta": 0.04}
 		"chasing":
-			change = {"mentality_shift": 1, "press_delta": 0.04, "line_delta": 0.05}
+			var chase := {"mentality_shift": 1, "press_delta": 0.04, "line_delta": 0.05}
 			if risk > 0.55:
-				change["formation"] = "4-3-3"
+				chase["formation"] = "4-3-3"
+			return chase
 		"fatigue":
 			if margin < 0:
 				return {}
-			change = {"press_delta": -0.05, "tempo_delta": -0.03}
+			return {"press_delta": -0.05, "tempo_delta": -0.03}
 		"opponent_change":
-			change = {"press_delta": 0.04 if risk > 0.45 else -0.03, "line_delta": 0.03}
-		"half_time":
-			change = {"mentality_shift": -1 if margin > 0 else 1, "press_delta": 0.03}
-		"phase":
-			change = {"mentality_shift": 1 if margin < 0 else -1, "press_delta": 0.03}
+			if risk > 0.45:
+				return {"press_delta": 0.04, "line_delta": 0.03}
+			return {"press_delta": -0.03, "line_delta": -0.03}
+		"half_time", "et_break":
+			if margin > 0:
+				return {"mentality_shift": -1, "press_delta": -0.03}
+			return {"mentality_shift": 1, "press_delta": 0.03}
 		_:
-			change = {"mentality_shift": -1 if margin > 0 else 1}
-	_add_defending(m, t, trigger, margin, late, risk, levers, change)
-	if levers.has("set_piece") and trigger in ["goal_against", "chasing"]:
-		change["corner"] = "near_post"
-	if levers.has("width") and trigger == "chasing":
-		change["width_delta"] = 0.05
-	if levers.has("time_wasting") and late and margin > 0:
-		change["time_wasting"] = 0.6
-	if levers.has("tempo") and trigger in ["fatigue", "goal_for"]:
-		change["tempo_delta"] = -0.05
-	return change
+			return {}
 
 
 static func _add_defending(m: MatchManager, t: int, trigger: String, margin: int,
@@ -82,6 +99,8 @@ static func _add_defending(m: MatchManager, t: int, trigger: String, margin: int
 	var marking := ""
 	match trigger:
 		"goal_against":
+			if margin > 0:
+				return
 			press = "high" if late or risk > 0.55 else ""
 			marking = "man" if risk > 0.55 else ""
 		"goal_for":
@@ -102,12 +121,9 @@ static func _add_defending(m: MatchManager, t: int, trigger: String, margin: int
 		"opponent_change":
 			marking = "man" if risk > 0.45 else "zonal"
 			press = "high" if risk > 0.55 else ""
-		"half_time":
+		"half_time", "et_break":
 			press = "standard" if margin > 0 else "high"
 			marking = "man" if margin > 0 else "zonal"
-		"phase":
-			press = "high" if margin < 0 else "standard"
-			marking = "zonal" if margin < 0 else "man"
 	var opp := {}
 	if press != "" and (levers.has("press_trigger") or press == "standard") \
 			and press != m.tactics[t].active_press_trigger():
@@ -118,10 +134,58 @@ static func _add_defending(m: MatchManager, t: int, trigger: String, margin: int
 	if not opp.is_empty():
 		change["opposition"] = opp
 
+
+static func _add_levers(m: MatchManager, t: int, trigger: String, margin: int,
+		late: bool, risk: float, levers: Array, change: Dictionary) -> void:
+	if levers.has("set_piece") and trigger in ["goal_against", "chasing"] and margin <= 0:
+		change["corner"] = "near_post"
+	if levers.has("width") and trigger == "chasing":
+		change["width_delta"] = 0.05
+	if levers.has("time_wasting") and late and margin > 0 and trigger in PROTECT_TRIGGERS:
+		change["time_wasting"] = 0.6
+	if levers.has("tempo") and trigger in ["fatigue", "goal_for"] and margin >= 0:
+		change["tempo_delta"] = -0.05
+	if levers.has("mentality") and change.has("mentality_shift"):
+		var urgent := trigger == "chasing" or (trigger == "goal_against" and late and margin <= 0)
+		if urgent and int(change["mentality_shift"]) > 0:
+			change["mentality_shift"] = 2
+	if levers.has("press"):
+		if trigger == "fatigue":
+			change["press_delta"] = float(change.get("press_delta", 0.0)) - 0.03
+		elif trigger in PROACTIVE_TRIGGERS and (trigger != "opponent_change" or risk > 0.45):
+			change["press_delta"] = float(change.get("press_delta", 0.0)) + 0.03
+	if levers.has("line"):
+		if trigger in ["chasing", "goal_against", "red_for"] and margin <= 0:
+			change["line_delta"] = float(change.get("line_delta", 0.0)) + 0.04
+		elif trigger in ["goal_for", "fatigue", "red_against"] or (trigger in ["half_time", "et_break"] and margin > 0):
+			change["line_delta"] = float(change.get("line_delta", 0.0)) - 0.04
+	if levers.has("formation"):
+		_shape_gamble(change, trigger, margin, late, risk)
+
+
+static func _shape_gamble(change: Dictionary, trigger: String, margin: int,
+		late: bool, risk: float) -> void:
+	if change.has("formation"):
+		return
+	var attack := trigger == "chasing" or (trigger == "goal_against" and late and margin <= 0) \
+			or (trigger in ["half_time", "et_break"] and margin <= 0)
+	var protect := (trigger in ["goal_for", "fatigue"] and late and margin > 0) \
+			or (trigger in ["half_time", "et_break"] and margin > 0)
+	if attack and risk > 0.40:
+		change["formation"] = ATTACK_SHAPES[0 if risk > 0.55 else 1]
+	elif protect and risk < 0.55:
+		change["formation"] = COMPACT_SHAPES[0 if margin > 1 else 1]
+
+
 static func apply(m: MatchManager, t: int, change: Dictionary, reason: String) -> bool:
 	var labels: Array = m.tactics[t].apply(change)
 	if labels.is_empty():
+		if DugoutConstraints.enabled:
+			DugoutConstraints.audit("noop", {
+				"mutated": false, "changes_delta": 0, "emitted": false, "reacted": false})
 		return false
+	var prev_last: float = float(m.last_change[t])
+	var prev_changes: int = int(m.changes[t])
 	m.changes[t] += 1
 	m.last_change[t] = m.e.clock
 	if change.has("formation"):
@@ -131,8 +195,18 @@ static func apply(m: MatchManager, t: int, change: Dictionary, reason: String) -
 		MarkingConstraints.audit("wiring", {"teams": [{
 			"press_trigger": m.tactics[t].active_press_trigger(),
 			"marking": m.tactics[t].active_marking(), "changes": m.changes[t]}]})
+	if DugoutConstraints.enabled:
+		DugoutConstraints.audit("cap", {
+			"changes": m.changes[t], "clock": m.e.clock, "trigger": reason,
+			"gap": MatchCadence.tactics_gap(m.profiles[t]),
+			"since_prev": m.e.clock - prev_last,
+		})
+		DugoutConstraints.audit("noop", {
+			"mutated": true, "changes_delta": m.changes[t] - prev_changes,
+			"emitted": true, "reacted": not m.reacting})
 	var short: String = str(m.e.teams[t]["data"]["short"])
-	var text: String = m.e._narrate("tactics", {"manager": m.manager_name(t), "team_short": short, "changes": labels})
+	var text: String = m.e._narrate("tactics", {
+		"manager": m.manager_name(t), "team_short": short, "changes": labels, "reason": reason})
 	m.e._emit("tactics", text, t, null, {
 		"manager": m.manager_name(t), "changes": labels, "formation": m.tactics[t].formation,
 		"mentality": m.tactics[t].mentality, "reason": reason, "count": m.changes[t],
@@ -141,6 +215,8 @@ static func apply(m: MatchManager, t: int, change: Dictionary, reason: String) -
 	})
 	m._record(t, "tactics", MatchManager._join(labels), reason)
 	react_to(m, t)
+	if DugoutConstraints.enabled:
+		DugoutConstraints.audit("reaction", {"cascade": false})
 	return true
 
 

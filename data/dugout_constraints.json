@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "predicates": [
+    {
+      "id": "C-DUG-01",
+      "text": "At most three tactical changes per side per match; no tactical change before 15 minutes except red_against; elapsed time since the previous change is at least the patience gap (420 s floor).",
+      "tiers": ["A", "B"],
+      "scope": "cap",
+      "owner": "dugout"
+    },
+    {
+      "id": "C-DUG-02",
+      "text": "An applied change that mutates no board field never increments changes, never updates last_change, never appends a decision, never emits a tactics event, and never triggers react_to.",
+      "tiers": ["A", "B"],
+      "scope": "noop",
+      "owner": "dugout"
+    },
+    {
+      "id": "C-DUG-03",
+      "text": "Mutating momentum alone never changes any dugout poll or event decision for the same seed and match state.",
+      "tiers": ["A", "B"],
+      "scope": "momentum",
+      "owner": "dugout"
+    },
+    {
+      "id": "C-DUG-04",
+      "text": "The 120-second poll reads only clock, score margin, and active outfielder average stamina; yellow cards never mutate the tactics board; goal_for never drops mentality while still trailing.",
+      "tiers": ["A", "B"],
+      "scope": "poll",
+      "owner": "dugout"
+    },
+    {
+      "id": "C-DUG-05",
+      "text": "react_to triggers at most one opponent response per change and never cascades recursively.",
+      "tiers": ["A", "B"],
+      "scope": "reaction",
+      "owner": "dugout"
+    },
+    {
+      "id": "C-DUG-06",
+      "text": "Identical seeds and inputs produce identical boards and decisions; to_dict / from_dict preserves changes, last_change, eval_timer, tactics, and decisions including reason.",
+      "tiers": ["A", "B"],
+      "scope": "snapshot",
+      "owner": "dugout"
+    }
+  ]
+}

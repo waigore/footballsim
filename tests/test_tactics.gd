@@ -60,6 +60,16 @@ func test_change_labels_read_like_football() -> void:
 	assert_true(labels.has("corners near post"), "set-piece label missing: %s" % str(labels))
 	assert_gte(t.describe().size(), 2, "describe() lost the summary")
 
+
+func test_clamped_board_writes_stay_silent() -> void:
+	var t := Tactics.from_team(TeamData.get_team("ENG-MUN1"), ManagerData.profile("ENG-MUN1"))
+	t.mentality = "very_attacking"
+	t.time_wasting = 0.55
+	t.press = 1.0
+	assert_true(t.apply({"mentality_shift": 1}).is_empty(), "a top-end mentality clamp still labelled")
+	assert_true(t.apply({"time_wasting": 0.55}).is_empty(), "identical time-wasting still labelled")
+	assert_true(t.apply({"press_delta": 0.2}).is_empty(), "a clamped press delta still labelled")
+
 func test_tactics_snapshot_round_trip() -> void:
 	var eng := MatchEngine.new(33)
 	MatchManagerTactics.apply(eng.manager, 0, {"mentality": "positive", "formation": "4-3-3", "corner": "short", "roles": {"ST": "support"}}, "test")

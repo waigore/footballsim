@@ -84,11 +84,12 @@ func test_same_seed_same_managerial_decisions() -> void:
 	eng_b.phase = "play"
 	var goals := [0, 0]
 	for ev in tl:
+		var t: int = int(ev["team"])
+		if str(ev["kind"]) == "goal":
+			goals[t] += 1
 		for eng in [eng_a, eng_b]:
 			eng.clock = float(ev["minute"]) * 60.0
-			var t: int = int(ev["team"])
 			if str(ev["kind"]) == "goal":
-				goals[t] += 1
 				eng.score[0] = int(goals[0])
 				eng.score[1] = int(goals[1])
 				eng.manager.on_event("goal", {"team": t})

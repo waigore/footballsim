@@ -179,9 +179,11 @@ func apply(change: Dictionary) -> Array:
 			formation = f
 			out.append(f)
 	if change.has("mentality_shift"):
+		var before_m := mentality
 		var idx: int = clampi(mentality_index() + int(change["mentality_shift"]), 0, MENTALITIES.size() - 1)
 		mentality = MENTALITIES[idx]
-		out.append("mentality " + mentality.replace("_", " "))
+		if mentality != before_m:
+			out.append("mentality " + mentality.replace("_", " "))
 	elif change.has("mentality"):
 		var m := str(change["mentality"])
 		if MENTALITIES.has(m) and m != mentality:
@@ -197,8 +199,10 @@ func apply(change: Dictionary) -> Array:
 			if absf(after - before) > 0.001:
 				out.append(label_delta(pair[1], after - before))
 	if change.has("time_wasting"):
+		var before_tw: float = time_wasting
 		time_wasting = clampf(float(change["time_wasting"]), 0.0, 1.0)
-		out.append("time-wasting" if time_wasting > 0.25 else "play on")
+		if absf(time_wasting - before_tw) > 0.001:
+			out.append("time-wasting" if time_wasting > 0.25 else "play on")
 	if change.has("corner"):
 		var r := str(change["corner"])
 		if CORNER_ROUTINES.has(r) and r != corner_routine():
