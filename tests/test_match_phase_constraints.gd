@@ -289,6 +289,19 @@ func test_the_goal_kick_restart_tick_holds_the_box() -> void:
 		"the restart tick left a target inside the area")
 
 
+func test_the_goal_kick_hold_survives_live_ticks() -> void:
+	var eng := _engine(7125)
+	var own_x: float = eng.own_goal_pos(0).x
+	eng.ball.last_touch_team = 1
+	eng._start_restart("goal_kick", 0, eng.goal_kick_pos(0))
+	for i in range(120):
+		eng.tick()
+		for q in eng.players:
+			if q.team == 1 and not q.sent_off:
+				assert_false(MatchRestarts.box_inside(q.pos, own_x),
+					"tick %d let an opponent inside the area" % i)
+
+
 func test_an_opponent_inside_the_goal_kick_box_trips_the_box_fact() -> void:
 	var eng := _engine(7122)
 	eng.ball.last_touch_team = 1

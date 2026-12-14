@@ -117,12 +117,8 @@ static func box_checks(kind: String, rows: Array) -> Array:
 	if kind != "goal_kick":
 		return []
 	for raw in rows:
-		var inside := false
-		if raw is bool:
-			inside = bool(raw)
-		elif raw is Dictionary:
-			inside = bool((raw as Dictionary).get("inside", false))
-		if inside:
+		var row: Dictionary = raw
+		if bool(row.get("inside", false)):
 			return [_breach(ID_BOX, "an opponent stood inside the penalty area at the goal kick")]
 	return []
 
