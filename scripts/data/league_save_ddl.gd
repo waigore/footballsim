@@ -23,6 +23,8 @@ const COMPETITION_TABLES := [
 	"CREATE TABLE IF NOT EXISTS league_interest (club_id TEXT PRIMARY KEY);",
 	"CREATE TABLE IF NOT EXISTS league_interest_alerts (club_id TEXT PRIMARY KEY, "
 	+ "transfers_mask INTEGER NOT NULL DEFAULT 63);",
+	"CREATE TABLE IF NOT EXISTS league_watch_pref (club_id TEXT PRIMARY KEY, "
+	+ "watch INTEGER NOT NULL DEFAULT 1);",
 	"CREATE TABLE IF NOT EXISTS interest_event (id INTEGER PRIMARY KEY AUTOINCREMENT, "
 	+ "season_index INTEGER NOT NULL DEFAULT 0, date TEXT NOT NULL DEFAULT '', "
 	+ "kind TEXT NOT NULL, subkind TEXT NOT NULL DEFAULT '', "
@@ -47,6 +49,7 @@ const COMPETITION_TABLES := [
 	+ "home_club_id TEXT NOT NULL, away_club_id TEXT NOT NULL, "
 	+ "home_goals INTEGER NOT NULL DEFAULT 0, away_goals INTEGER NOT NULL DEFAULT 0, "
 	+ "status TEXT NOT NULL DEFAULT 'pending', watched INTEGER NOT NULL DEFAULT 0, "
+	+ "watch_choice TEXT NOT NULL DEFAULT 'unset', "
 	+ "suggested INTEGER NOT NULL DEFAULT 0, stage TEXT NOT NULL DEFAULT '', "
 	+ "leg INTEGER NOT NULL DEFAULT 0, extra_time INTEGER NOT NULL DEFAULT 0, "
 	+ "pens_home INTEGER NOT NULL DEFAULT -1, pens_away INTEGER NOT NULL DEFAULT -1, "
