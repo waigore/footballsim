@@ -671,8 +671,20 @@ func test_the_war_view_copies_status_delta_and_timeline() -> void:
 		"the collapse row did not translate its reason")
 	assert_eq(str((timeline[3] as Dictionary).get("right", "")),
 		MarketWarView.club_name("ENG-ARS1"), "the withdraw row did not name the buyer only")
-	assert_eq(MarketWarView.outcome_note("blocked", [], "L. Yoro"),
-		"No club may sign L. Yoro this window.", "the blocked headline lost its copy")
+	assert_eq(MarketWarView.outcome_note("blocked", []),
+		"THIS PLAYER IS VETOED FOR EVERY BUYER THIS WINDOW",
+		"the blocked headline lost its locked copy")
+
+
+func test_the_bid_bubble_weight_reads_the_live_fee_only() -> void:
+	var cheap := LeagueMarketView.bid_row({"id": "a", "fee": 10, "seller_score": 0.1},
+		0, false, true, 20)
+	var dear := LeagueMarketView.bid_row({"id": "b", "fee": 10, "seller_score": 0.9},
+		0, false, true, 20)
+	assert_eq(float(cheap["weight"]), float(dear["weight"]),
+		"the seller score moved a bubble's width")
+	assert_almost_eq(float(cheap["weight"]), 0.5, 0.001,
+		"the bubble weight is not the fee share of the largest live fee")
 
 
 func test_the_war_view_and_sheet_cover_closed_state_edges() -> void:
@@ -734,14 +746,14 @@ func test_the_war_view_and_sheet_cover_closed_state_edges() -> void:
 	for code in ["no_bids", "ai_withdraw", "outbid", "blocked", "failed"]:
 		assert_ne(MarketWarView.reason_label(str(code)), "", "%s lost its reason" % code)
 	assert_eq(MarketWarView.outcome_note("collapsed",
-		[{"kind": "collapse", "detail": ""}], "P"), "Bidding collapsed.",
+		[{"kind": "collapse", "detail": ""}]), "Bidding collapsed.",
 		"a silent collapse lost its fallback")
 	assert_eq(MarketWarView.outcome_note("collapsed",
-		[{"kind": "collapse", "detail": "season_end"}], "P"), "SEASON ENDED",
+		[{"kind": "collapse", "detail": "season_end"}]), "SEASON ENDED",
 		"a collapse lost its reason")
-	assert_eq(MarketWarView.outcome_note("expired", [], "P"),
+	assert_eq(MarketWarView.outcome_note("expired", []),
 		"This negotiation expired.", "an expired war lost its note")
-	assert_eq(MarketWarView.outcome_note("sold", [], "P"), "",
+	assert_eq(MarketWarView.outcome_note("sold", []), "",
 		"a sale invented an outcome note")
 	assert_eq(MarketWarView.club_name(""), "", "an empty club id has a name")
 	assert_eq(MarketWarView.club_name("NOPE"), "NOPE", "an unknown club lost its fallback id")
