@@ -245,6 +245,11 @@ func test_the_table_sql_reads_the_same_rank_keys() -> void:
 	assert_eq(LeagueStandings._order("PL"),
 		"t.points DESC, (t.gf - t.ga) DESC, t.gf DESC, c.name ASC",
 		"the plain table order drifted from the rank keys")
+	assert_eq(LeagueStandings.order_sql("BSA"), LeagueStandings._order("BSA"),
+		"the public table order helper drifted from the canonical order")
+	assert_eq(LeagueStandings.order_sql(""),
+		"t.points DESC, (t.gf - t.ga) DESC, t.gf DESC, c.name ASC",
+		"the default public table order drifted from the rank keys")
 
 
 func test_argentina_tables_read_from_the_played_fixtures() -> void:

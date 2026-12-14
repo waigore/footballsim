@@ -74,6 +74,13 @@ func test_the_table_leader_sits_at_the_top_of_its_race() -> void:
 	assert_eq(int(race["best"]), 1, "the leader never reached first")
 
 
+func test_the_all_competition_ledger_table_reads_the_canonical_order() -> void:
+	var rows := LeagueLedger.table()
+	assert_gte(rows.size(), 20, "the all-competition ledger table is empty")
+	assert_eq(str((rows[0] as Dictionary).get("competition_id", "")), "PL",
+		"the all-competition ledger table left the Premier League first")
+
+
 func test_every_club_lands_where_the_table_says() -> void:
 	for row in season.state()["table"]:
 		var race := PositionRace.series(str(row["club_id"]))
