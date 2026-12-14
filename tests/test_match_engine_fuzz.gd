@@ -738,7 +738,10 @@ func test_one_expected_goal_is_recorded_per_shot() -> void:
 			"the shot recorded %.3f xG against a %.3f chance" % [added, e.expected_goals(p.pos, 0.0, 0, p)])
 		if int(e.stats[0]["on_target"]) > on_target:
 			on_target += 1
-	assert_between(float(on_target) / float(n), 0.15, 0.60,
+	assert_gte(float(on_target) / float(n), xg_sum / float(n) * 0.90,
+		"%.0f%% of a 10 m chance was on target against %.0f%% xG"
+		% [100.0 * float(on_target) / float(n), 100.0 * xg_sum / float(n)])
+	assert_lte(float(on_target) / float(n), 0.60,
 		"%.0f%% of a 10 m chance was on target" % (100.0 * float(on_target) / float(n)))
 	assert_gt(xg_sum / float(n), 0.03, "fixture is not a real chance")
 
@@ -1231,6 +1234,7 @@ func test_a_keeper_parry_ends_the_kick_with_no_rebound() -> void:
 	for i in range(200):
 		eng.ball.pos = Vector2(eng.L - 0.6, eng.W * 0.5)
 		eng.ball.vel = Vector2(2.0, 0.0)
+		eng.ball.shot_save_p = -1.0
 		if eng._parry_period_kick(1, false):
 			parried = true
 			break

@@ -7,6 +7,14 @@ const PITCH_W := 68.0
 const GOAL_W := 7.32
 const GOAL_H := 2.44
 
+const OUT_STRETCH_CAP := 1.15
+const OUT_STRETCH_BASE := 0.80
+const OUT_STRETCH_PER_PHY := 0.007
+
+
+static func outfield_stretch(p: Variant) -> float:
+	return minf(OUT_STRETCH_CAP, OUT_STRETCH_BASE + float(p.attr["phy"]) * OUT_STRETCH_PER_PHY)
+
 
 static func max_speed(p: Variant) -> float:
 	var pac: float = float(p.attr["pac"])
