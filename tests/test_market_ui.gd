@@ -539,8 +539,8 @@ func test_the_war_sheet_lays_out_empty_and_live() -> void:
 			assert_true(kinds.has(want), "the live sheet lost its %s at %s" % [want, vp])
 		assert_eq(str(seller.get("id", "")), "club:ENG-LIV1", "the seller is not a club door")
 		assert_ne(seller.get("flag"), null, "the seller card lost its flag")
-		assert_true(str(lead.get("note", "")).contains("HIGHEST"),
-			"the lead bid is not labelled HIGHEST")
+		assert_true(str(lead.get("note", "")).contains("LEAD"),
+			"the lead bid is not labelled LEAD")
 		assert_eq(str(lead.get("id", "")), "war:pick:bid:a", "a bubble does not select its bid")
 		assert_false(menu.is_empty(), "the sheet lost its overflow door")
 		assert_ne(leader_has_pick(items, "war:pick:bid:a"), false, "the picked bid is unpickable")
@@ -621,6 +621,296 @@ func test_a_six_bid_war_scrolls_on_a_phone_and_fits_on_desktop() -> void:
 	desk_body.free()
 
 
+func test_the_war_view_copies_status_delta_and_timeline() -> void:
+	assert_eq(MarketWarView.layout_for(MarketWars.OPEN), "open", "an open war is not the open layout")
+	for state in [MarketWars.SETTLED, MarketWars.COLLAPSED, MarketWars.BLOCKED,
+			MarketWars.EXPIRED]:
+		assert_eq(MarketWarView.layout_for(str(state)), "outcome",
+			"a closed war is not the outcome layout")
+	assert_eq(MarketWarView.status_line(MarketWars.OPEN, {"closes_on": "2026-08-31"}, ""),
+		"OPEN · CLOSES 2026-08-31", "the open status line lost its close date")
+	assert_eq(MarketWarView.status_line(MarketWars.SETTLED, {}, "2026-08-21"),
+		"SOLD · 2026-08-21", "the settled status line is not a sale")
+	assert_eq(MarketWarView.status_line(MarketWars.COLLAPSED, {}, "2026-08-22"),
+		"COLLAPSED · 2026-08-22", "the collapsed status line lost its case")
+	assert_eq(MarketWarView.status_line(MarketWars.BLOCKED, {}, "2026-08-23"),
+		"BLOCKED · 2026-08-23", "the blocked status line lost its case")
+	assert_eq(MarketWarView.ask_delta(23_200_000, 23_800_000), "−£0.6M (−3%)",
+		"the below-ask delta is not signed money with a percent")
+	assert_eq(MarketWarView.ask_delta(25_000_000, 23_800_000), "+£1.2M (+5%)",
+		"the above-ask delta is not signed money with a percent")
+	assert_eq(MarketWarView.ask_delta(10_000_000, 10_000_000), "AT ASK",
+		"a fee on the ask is not AT ASK")
+	assert_eq(MarketWarView.ask_delta(10_000_000, 0), "", "a missing ask invented a delta")
+	var bid := {"id": "bid:a", "state": MarketWars.ACTIVE, "fee": 25_000_000,
+		"seller_score": 0.8, "live": true}
+	var note := MarketWarView.bid_note(bid, true, "bid:a", 23_800_000)
+	assert_eq(note, "LEAD · +£1.2M (+5%) · SELECTED",
+		"the bid note lost its token order")
+	assert_false(note.contains("SELLER") or note.contains("80"),
+		"the bid note leaked the seller fit score")
+	var done := {"id": "bid:b", "state": MarketWars.WITHDRAWN, "fee": 10_000_000, "live": false}
+	assert_eq(MarketWarView.bid_note(done, false, "", 20_000_000), "−£10.0M (−50%) · WITHDRAWN",
+		"a dead bid lost its terminal state")
+	var events := [
+		{"date": "2026-07-31", "kind": "open", "bidder_id": "ENG-NFO1", "detail": ""},
+		{"date": "2026-08-01", "kind": "settle", "bidder_id": "ENG-NFO1",
+			"detail": "deal:probe:1"},
+		{"date": "2026-08-02", "kind": "collapse", "bidder_id": "", "detail": "no_bids"},
+		{"date": "2026-08-03", "kind": "withdraw", "bidder_id": "ENG-ARS1",
+			"detail": "ai_withdraw"},
+	]
+	assert_eq(MarketWarView.closed_date(events, {}), "2026-08-01",
+		"the closed date is not the settle date")
+	var timeline := MarketWarView.timeline(events)
+	assert_eq(str((timeline[1] as Dictionary).get("label", "")), "SOLD",
+		"the settle row is not a sale")
+	assert_false(str((timeline[1] as Dictionary).get("right", "")).contains("deal:"),
+		"the settle row leaked the raw deal id")
+	assert_eq(str((timeline[2] as Dictionary).get("right", "")), "No bids",
+		"the collapse row did not translate its reason")
+	assert_false(str((timeline[3] as Dictionary).get("right", "")).contains("ai_withdraw"),
+		"the withdraw row leaked its raw code")
+	assert_eq(MarketWarView.outcome_note("blocked", [], "L. Yoro"),
+		"No club may sign L. Yoro this window.", "the blocked headline lost its copy")
+
+
+func test_the_war_view_and_sheet_cover_closed_state_edges() -> void:
+	assert_eq(MarketWarView.outcome_kind(MarketWars.BLOCKED), "blocked",
+		"a blocked war is not the blocked outcome")
+	assert_eq(MarketWarView.outcome_kind(MarketWars.EXPIRED), "expired",
+		"an expired war is not the expired outcome")
+	assert_eq(MarketWarView.outcome_kind("odd"), "collapsed", "an unknown state is not collapsed")
+	assert_eq(MarketWarView.status_line(MarketWars.EXPIRED, {}, "2026-09-01"),
+		"EXPIRED · 2026-09-01", "the expired status line lost its date")
+	assert_eq(MarketWarView.status_line("odd", {}, "2026-09-01"), "ODD · 2026-09-01",
+		"an unknown status lost its date")
+	assert_eq(MarketWarView.status_line("odd", {}, ""), "ODD",
+		"an unknown status without a date invented one")
+	assert_eq(MarketWarView.status_line("", {}, ""), "CLOSED",
+		"a blank status is not CLOSED")
+	assert_eq(MarketWarView.closed_date([], {"closes_on": "2026-09-01"}), "2026-09-01",
+		"a war with no events lost its close date")
+	var won := [{"id": "bid:w", "state": MarketWars.WON, "buyer_id": "ENG-MUN1",
+		"buyer_name": "Man Utd", "buyer_country": "ENG", "fee": 1_000_000}]
+	assert_eq(str(MarketWarView.winner_of({"winner_bid_id": ""}, won, []).get("id", "")),
+		"ENG-MUN1", "the winner fallback lost the won bid")
+	assert_eq(str(MarketWarView.winner_of({"winner_bid_id": ""}, [],
+		[{"kind": "settle", "bidder_id": "ENG-LIV1"}]).get("id", "")),
+		"ENG-LIV1", "the winner fallback lost the settle bidder")
+	assert_true(MarketWarView.winner_of({}, [], []).is_empty(),
+		"a war with no winner invented one")
+	assert_eq(MarketWarView.signed_money(0), MarketCurrency.format(0), "zero money is signed")
+	assert_eq(MarketWarView.signed_money(500), "+" + MarketCurrency.format(500),
+		"a small gain lost its sign")
+	assert_eq(MarketWarView.signed_money(-500), "−" + MarketCurrency.format(500),
+		"a small loss lost its sign")
+	var events := [
+		{"date": "d", "kind": "open", "bidder_id": "ENG-MUN1"},
+		{"date": "d", "kind": "open", "bidder_id": ""},
+		{"date": "d", "kind": "raise", "bidder_id": "ENG-MUN1"},
+		{"date": "d", "kind": "block", "bidder_id": ""},
+		{"date": "d", "kind": "odd", "detail": "no_bids"},
+		{"date": "d", "kind": "collapse", "detail": ""},
+		{"date": "d", "kind": "withdraw", "bidder_id": "", "detail": "season_end"},
+	]
+	var rows := MarketWarView.timeline(events)
+	assert_eq(str((rows[3] as Dictionary).get("label", "")), "BLOCKED",
+		"the block row is not a block")
+	assert_eq(str((rows[4] as Dictionary).get("right", "")), "No bids",
+		"an unknown event lost its reason")
+	assert_eq(str((rows[5] as Dictionary).get("right", "")), "",
+		"a collapse with no reason invented one")
+	assert_eq(str((rows[6] as Dictionary).get("right", "")), "Window closed",
+		"a withdraw without a bidder lost its reason")
+	assert_eq(MarketWarView.withdraw_note("", ""), "", "an empty withdraw invented a note")
+	assert_eq(MarketWarView.withdraw_note("", "season_end"), "Window closed",
+		"an anonymous withdraw lost its reason")
+	assert_ne(MarketWarView.withdraw_note("ENG-MUN1", ""), "",
+		"a withdraw without a code lost its club")
+	assert_eq(MarketWarView.reason_label("raw_reason"), "", "a raw code leaked")
+	assert_eq(MarketWarView.reason_label("human"), "human", "a human reason lost its text")
+	for code in ["no_bids", "season_end", "ai_withdraw", "no_valid_bid", "outbid", "blocked",
+			"failed"]:
+		assert_ne(MarketWarView.reason_label(str(code)), "", "%s lost its reason" % code)
+	assert_eq(MarketWarView.outcome_note("collapsed",
+		[{"kind": "collapse", "detail": ""}], "P"), "Bidding collapsed.",
+		"a silent collapse lost its fallback")
+	assert_eq(MarketWarView.outcome_note("collapsed",
+		[{"kind": "collapse", "detail": "season_end"}], "P"), "Window closed",
+		"a collapse lost its reason")
+	assert_eq(MarketWarView.outcome_note("expired", [], "P"),
+		"This negotiation expired.", "an expired war lost its note")
+	assert_eq(MarketWarView.outcome_note("sold", [], "P"), "",
+		"a sale invented an outcome note")
+	assert_eq(MarketWarView.club_name(""), "", "an empty club id has a name")
+	assert_eq(MarketWarView.club_name("NOPE"), "NOPE", "an unknown club lost its fallback id")
+	assert_true(bool(LeagueWarSheet.new()._verbs({"can_act": true, "pick": ""})[0].get(
+		"disabled", false)), "FORCE is live without a picked bid")
+	assert_true(bool(LeagueWarSheet.new()._verbs({"can_act": false, "pick": "bid:a"})[0].get(
+		"disabled", false)), "FORCE is live on a closed war")
+	var edge := {
+		"empty": false, "layout": "open", "state": MarketWars.OPEN, "can_act": true,
+		"pick": "bid:a", "player_name": "Probe", "player_id": "", "seller_name": "",
+		"seller_id": "", "seller_country": "", "ask": 0, "total": 1, "sole_bidder": true,
+		"top": [{"id": "bid:a", "state": MarketWars.ACTIVE, "buyer_name": "Buyer",
+			"buyer_id": "", "live": true, "lead": true, "weight": 0.0,
+			"note": "LEAD · AT ASK"}],
+		"rest": [], "timeline": [],
+	}
+	for vp in [Vector2(1600, 900), Vector2(360, 640)]:
+		var items: Array = LeagueWarSheet.new().layout(vp, edge)
+		var seller: Dictionary = {}
+		var sole := false
+		var title := ""
+		for item in items:
+			if str(item.get("kind", "")) == "seller":
+				seller = item
+			if str(item.get("kind", "")) == "note" and str(item.get("label", "")) == "SOLE BIDDER":
+				sole = true
+			if str(item.get("kind", "")) == "title":
+				title = str(item.get("id", ""))
+		assert_eq(str(seller.get("id", "")), "", "a nameless seller still has a club door")
+		assert_eq(str(seller.get("value", "")), "NO ASK", "a missing ask is not NO ASK")
+		assert_true(sole, "a sole bidder lost its caption at %s" % vp)
+		assert_eq(title, "", "a nameless player still opens a page")
+	var bare := {"empty": false, "layout": "outcome", "outcome_kind": "collapsed",
+		"can_act": false, "player_name": "Probe", "top": [], "timeline": []}
+	var bare_items: Array = LeagueWarSheet.new().layout(Vector2(1280, 800), bare)
+	var bare_status := ""
+	for item in bare_items:
+		if str(item.get("kind", "")) == "note" and str(item.get("label", "")) == "CLOSED":
+			bare_status = str(item.get("label", ""))
+	assert_eq(bare_status, "CLOSED", "a view with no status line and no date is not CLOSED")
+	bare["state"] = MarketWars.COLLAPSED
+	var state_items: Array = LeagueWarSheet.new().layout(Vector2(1280, 800), bare)
+	for item in state_items:
+		if str(item.get("kind", "")) == "note" and str(item.get("label", "")) == "COLLAPSED":
+			bare_status = str(item.get("label", ""))
+	assert_eq(bare_status, "COLLAPSED", "a view with a state but no date lost its state")
+
+
+func test_the_war_sheet_paints_a_sold_outcome_without_bid_chrome() -> void:
+	var settled := {
+		"empty": false, "war_id": "war:done:1", "layout": "outcome", "outcome_kind": "sold",
+		"state": MarketWars.SETTLED, "status_line": "SOLD · 2026-08-21",
+		"player_id": "probe-player", "player_name": "Probe", "opens_on": DATE,
+		"can_act": false, "touch": true, "ask": 23_800_000, "fee": 23_200_000,
+		"ask_delta": "−£0.6M (−3%)", "deal_id": "deal:probe:1", "can_open_deal": true,
+		"seller_id": "ENG-MUN1", "seller_name": "Man Utd", "seller_country": "ENG",
+		"winner_id": "ENG-NFO1", "winner_name": "Forest", "winner_country": "ENG",
+		"total": 0, "top": [], "rest": [], "timeline": [
+			{"date": "2026-07-31", "kind": "open", "label": "OPENED", "right": "Forest"},
+			{"date": "2026-08-21", "kind": "settle", "label": "SOLD", "right": "Forest"}],
+	}
+	for vp in [Vector2(1600, 900), Vector2(360, 640)]:
+		var items: Array = LeagueWarSheet.new().layout(vp, settled)
+		var outcome: Dictionary = {}
+		var deal: Dictionary = {}
+		var has_bids := false
+		for item in items:
+			var kind := str(item.get("kind", ""))
+			if kind == "outcome":
+				outcome = item
+			if str(item.get("id", "")) == "deal:deal:probe:1":
+				deal = item
+			if kind == "bubble" or kind == "bid" or kind == "seller":
+				has_bids = true
+			if kind == "caption" and str(item.get("label", "")) == "BIDS":
+				has_bids = true
+		assert_false(outcome.is_empty(), "the sold war lost its outcome card at %s" % vp)
+		assert_true(bool(outcome.get("sold", false)), "the sold card is not a sale at %s" % vp)
+		assert_eq(str(outcome.get("metrics", "")), "ASK £23.8M   FEE £23.2M",
+			"the sold card lost ASK or FEE at %s" % vp)
+		assert_eq(str(outcome.get("delta", "")), "−£0.6M (−3%)",
+			"the sold card lost its delta at %s" % vp)
+		assert_false(deal.is_empty(), "the sold war lost OPEN DEAL at %s" % vp)
+		assert_false(bool(deal.get("disabled", true)), "OPEN DEAL is disabled at %s" % vp)
+		assert_false(has_bids, "a sold war still paints auction chrome at %s" % vp)
+		var footer := false
+		for item in items:
+			if str(item.get("kind", "")) == "note" \
+					and str(item.get("label", "")).begins_with("THIS NEGOTIATION IS CLOSED"):
+				footer = true
+		assert_true(footer, "the sold war lost its closed footer at %s" % vp)
+	var sheet := LeagueWarSheet.new()
+	var board: Control = sheet.body_board()
+	add_child(board)
+	sheet.settle(sheet.layout(Vector2(1600, 900), settled), Vector2(1600, 900))
+	await get_tree().process_frame
+
+	var card_text := ""
+	var deal_text := ""
+	for child in board.get_children():
+		if not (child is Control) or not (child as Control).visible:
+			continue
+		if (child as Control).has_node("Buyer") and (child as Control).has_node("Delta"):
+			card_text = "%s|%s|%s" % [
+				((child as Control).get_node("Buyer") as Label).text,
+				((child as Control).get_node("Metrics") as Label).text,
+				((child as Control).get_node("Delta") as Label).text]
+		if (child as Control).has_node("Text"):
+			deal_text = ((child as Control).get_node("Text") as Label).text
+	assert_eq(card_text, "Forest|ASK £23.8M   FEE £23.2M|−£0.6M (−3%)",
+		"the outcome card did not paint its buyer, ask, fee and delta")
+	assert_eq(deal_text, "OPEN DEAL", "the outcome card did not paint OPEN DEAL")
+	board.queue_free()
+	var open_view := {
+		"empty": false, "layout": "open", "state": MarketWars.OPEN, "touch": false,
+		"status_line": "OPEN · CLOSES 2026-08-31", "player_id": "probe-player",
+		"player_name": "Probe", "can_act": true, "ask": 23_800_000,
+		"seller_id": "ENG-MUN1", "seller_name": "Man Utd", "seller_country": "ENG",
+		"total": 1, "top": [{"id": "bid:a", "state": MarketWars.ACTIVE,
+			"buyer_name": "Forest", "buyer_id": "ENG-NFO1", "buyer_country": "ENG",
+			"fee": 23_200_000, "live": true, "lead": true, "weight": 1.0}],
+		"rest": [], "timeline": [],
+	}
+	var swap := LeagueWarSheet.new()
+	var swap_board: Control = swap.body_board()
+	add_child(swap_board)
+	swap.settle(swap.layout(Vector2(1600, 900), open_view), Vector2(1600, 900))
+	await get_tree().process_frame
+	swap.settle(swap.layout(Vector2(1600, 900), settled), Vector2(1600, 900))
+	await get_tree().process_frame
+	var ghosts := 0
+	for child in swap_board.get_children():
+		if child is Panel and (child as Control).visible \
+				and (child as Control).has_node("Name"):
+			ghosts += 1
+	assert_eq(ghosts, 0, "the outcome layout kept the open layout's cards")
+	swap_board.queue_free()
+	var collapsed := settled.duplicate(true)
+	collapsed["outcome_kind"] = "collapsed"
+	collapsed["status_line"] = "COLLAPSED · 2026-08-21"
+	collapsed["outcome_note"] = "No bids"
+	collapsed["ask_delta"] = ""
+	collapsed["deal_id"] = ""
+	collapsed["can_open_deal"] = false
+	var closed: Array = LeagueWarSheet.new().layout(Vector2(1280, 800), collapsed)
+	var card: Dictionary = {}
+	var door := false
+	for item in closed:
+		if str(item.get("kind", "")) == "outcome":
+			card = item
+		if str(item.get("label", "")) == "OPEN DEAL":
+			door = true
+	assert_false(card.is_empty(), "the collapsed war lost its outcome card")
+	assert_false(bool(card.get("sold", true)), "the collapsed card is a sale")
+	assert_eq(str(card.get("body", "")), "No bids", "the collapsed card lost its headline")
+	assert_false(door, "the collapsed war offered OPEN DEAL")
+	var no_deal := settled.duplicate(true)
+	no_deal["deal_id"] = ""
+	no_deal["can_open_deal"] = false
+	var parked := false
+	for item in LeagueWarSheet.new().layout(Vector2(1280, 800), no_deal):
+		if str(item.get("label", "")) != "OPEN DEAL":
+			continue
+		parked = true
+		assert_eq(str(item.get("id", "")), "", "a war without a deal still opens one")
+		assert_true(bool(item.get("disabled", false)), "a war without a deal left OPEN DEAL live")
+	assert_true(parked, "a sold war without a deal lost its OPEN DEAL door")
+
+
 func test_the_deal_sheet_paints_club_flags_on_from_and_to() -> void:
 	var view := {
 		"empty": false, "deal_id": "deal:flag:1", "deal": {}, "player_id": "p1", "date": DATE,
@@ -685,17 +975,18 @@ func test_the_war_sheet_renders_its_body_as_controls() -> void:
 	var named := false
 	var flagged := false
 	for child in board.get_children():
-		if child is Panel and (child as Control).visible and (child as Control).has_node("Name"):
+		if child is Panel and (child as Control).visible \
+				and (child as Control).has_node("Name"):
 			cards += 1
 			var name := (child as Control).get_node("Name") as Label
 			var note := (child as Control).get_node("Note") as Label
 			var flag := (child as Control).get_node("Flag") as TextureRect
-			if name.visible and name.text == "Buyer A" and note.text.contains("HIGHEST"):
+			if name.visible and name.text == "Buyer A" and note.text.contains("LEAD"):
 				named = true
 			if flag.visible and flag.texture != null:
 				flagged = true
 	assert_eq(cards, 3, "the sheet paints a seller card and two bid bubbles")
-	assert_true(named, "the lead bubble lost its bidder or its HIGHEST line")
+	assert_true(named, "the lead bubble lost its bidder or its LEAD line")
 	assert_true(flagged, "the cards lost their country flags")
 	board.queue_free()
 
@@ -764,6 +1055,21 @@ func test_live_interest_opens_the_war_and_god_doors() -> void:
 	var final := MarketWars.load_war(war_id)
 	assert_ne(str(final.get("state", "")), MarketWars.OPEN, "FORCE left the war open (%s / %s / %s)" % [
 		str(final.get("state", "")), str(final.get("reason", "")), str(fake.market_view)])
+	var final_view := LeagueView.build(fake)
+	assert_eq(str(final_view.get("layout", "")), "outcome", "a closed war kept the auction layout")
+	assert_false(bool(final_view.get("can_act", true)), "a closed war still offers god doors")
+	if str(final.get("state", "")) == MarketWars.SETTLED:
+		assert_eq(str(final_view.get("status_line", "")),
+			"SOLD · " + str(final_view.get("settle_date", "")),
+			"the settled status line is not the settle date")
+		assert_true(bool(final_view.get("can_open_deal", false)),
+			"a settled war lost its deal door")
+		assert_eq(str(final_view.get("deal_id", "")), str(final.get("winner_deal_id", "")),
+			"the settled view lost the winner deal")
+		assert_eq(int(final_view.get("fee", 0)), int((final_view.get("winner", {}) as Dictionary).get("fee", 0)),
+			"the settled view lost the winning fee")
+		assert_ne(str(final_view.get("ask_delta", "")), "",
+			"a settled war with an ask lost its delta")
 	var other_seller := str(clubs[3])
 	var other := _player_at(other_seller)
 	var blocked_open := MarketWars.open(season.save, str(clubs[4]), other,

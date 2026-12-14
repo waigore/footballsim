@@ -2,6 +2,15 @@ class_name MarketBoardRows
 extends RefCounted
 
 
+static func step_label(step: Dictionary) -> String:
+	var label := str(step.get("label", ""))
+	if label != "":
+		return label
+	if step.has("kind"):
+		return str(step.get("kind", "")).to_upper()
+	return MarketDealCopy.state(str(step.get("state", "")))
+
+
 static func paint(row: SheetRow, rect: Rect2, kind: String, item: Dictionary) -> void:
 	var left := ""
 	var right := ""
@@ -89,10 +98,8 @@ static func paint(row: SheetRow, rect: Rect2, kind: String, item: Dictionary) ->
 				"right_ink": ink}
 		"step":
 			var step: Dictionary = item.get("row", {})
-			var tail := str(step.get("kind", "")).to_upper() \
-				if step.has("kind") else MarketDealCopy.state(str(step.get("state", "")))
-			left = "%s  %s" % [str(step.get("date", "")), tail]
-			right = str(step.get("reason", step.get("detail", "")))
+			left = "%s  %s" % [str(step.get("date", "")), step_label(step)]
+			right = str(step.get("right", step.get("reason", step.get("detail", ""))))
 			style = {"body": false, "left_size": 10, "left_bold": false,
 				"left_ink": UiTheme.color(&"soft")}
 	if bool(item.get("pinned", false)):
