@@ -10,6 +10,8 @@ const W := 68.0
 const GOAL_W := 7.32
 const RING := 9.15
 const RING_MARGIN := 0.4
+const BOX_D := 16.5
+const BOX_W := 40.32
 const THROW_STANDOFF := 2.0
 const THROW_MARGIN := 0.35
 const HOLD_MAX := 4.5
@@ -101,6 +103,21 @@ static func ring_target(spot: Vector2, current: Vector2, target: Vector2, kind: 
 	if kind == "free_kick" and past_goal_line(point.x, own_x):
 		return goal_line_stand(own_x, point.y)
 	return point
+
+
+static func box_front_x(own_x: float) -> float:
+	return own_x + BOX_D if own_x <= 0.0 else own_x - BOX_D
+
+
+static func box_stand(point: Vector2, own_x: float) -> Vector2:
+	return Vector2(box_front_x(own_x), point.y)
+
+
+static func box_inside(point: Vector2, own_x: float) -> bool:
+	if absf(point.y - W * 0.5) > BOX_W * 0.5:
+		return false
+	var depth: float = point.x - own_x if own_x <= 0.0 else own_x - point.x
+	return depth < BOX_D - 0.001
 
 
 static func corner_target(routine: String, corner: Vector2) -> Vector2:

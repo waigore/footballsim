@@ -48,6 +48,8 @@ func _start_restart(kind: String, team: int, pos: Vector2,
 	restart_timer = d
 	if kind in ["throw_in", "corner", "free_kick"]:
 		_hold_ring(kind)
+	elif kind == "goal_kick":
+		_hold_box(team)
 	elif kind == "penalty":
 		_arrange_penalty(team, taker, pos)
 	MatchPhaseConstraints.audit("restart", self)
@@ -99,6 +101,17 @@ func _hold_ring(kind: String) -> void:
 			q.target = aims
 
 
+func _hold_box(team: int) -> void:
+	var own_x: float = own_goal_pos(team).x
+	for q in players:
+		if q.team == team or q.sent_off:
+			continue
+		if MatchRestarts.box_inside(q.pos, own_x):
+			q.pos = MatchRestarts.box_stand(q.pos, own_x)
+		if MatchRestarts.box_inside(q.target, own_x):
+			q.target = MatchRestarts.box_stand(q.target, own_x)
+
+
 func _arrange_penalty(team: int, taker: MatchPlayer, pos: Vector2) -> void:
 	var dir: int = attacking_dir(team)
 	for q in players:
@@ -139,8 +152,11 @@ func _update_restart(dt: float) -> void:
 	restart_timer -= dt
 	brain.update_restart(dt, restart)
 	MatchShapeConstraints.audit(self, "shape")
-	if str(restart.get("type", "")) in ["throw_in", "corner", "free_kick"]:
-		_hold_ring(str(restart["type"]))
+	var kind_now := str(restart.get("type", ""))
+	if kind_now in ["throw_in", "corner", "free_kick"]:
+		_hold_ring(kind_now)
+	elif kind_now == "goal_kick":
+		_hold_box(int(restart["team"]))
 	restart["fresh"] = false
 	var taker = by_id.get(restart.get("taker", -1), null)
 	if taker != null and not taker.sent_off:

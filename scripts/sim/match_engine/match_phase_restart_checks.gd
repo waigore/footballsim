@@ -25,6 +25,7 @@ static func audit(scope: String, engine: MatchEngine) -> Array:
 		MatchRestartChecks.taker_facts(engine, restart)))
 	found.append_array(MatchRestartChecks.ring_checks(kind,
 		MatchRestartChecks.ring_gaps(engine, pos, team)))
+	found.append_array(MatchRestartChecks.box_checks(kind, box_facts(engine, team)))
 	found.append_array(MatchRestartChecks.wait_checks(kind, restart))
 	found.append_array(MatchRestartChecks.hold_checks(kind,
 		MatchRestartChecks.hold_facts(engine, restart)))
@@ -40,6 +41,7 @@ static func step_checks(restart: Dictionary) -> Array:
 		restart.get("opponents", []))
 	found.append_array(MatchRestartChecks.taker_checks(kind, team, restart))
 	found.append_array(MatchRestartChecks.ring_checks(kind, restart.get("gaps", [])))
+	found.append_array(MatchRestartChecks.box_checks(kind, restart.get("box", [])))
 	found.append_array(MatchRestartChecks.wait_checks(kind, restart))
 	found.append_array(MatchRestartChecks.kick_checks(kind, restart))
 	if restart.has("hold"):
@@ -61,6 +63,16 @@ static func opponent_distances(engine: MatchEngine, pos: Vector2, team: int) -> 
 		if q.team == team or q.sent_off:
 			continue
 		out.append(q.pos.distance_to(pos))
+	return out
+
+
+static func box_facts(engine: MatchEngine, team: int) -> Array:
+	var own_x: float = engine.own_goal_pos(team).x
+	var out: Array = []
+	for q in engine.players:
+		if q.team == team or q.sent_off:
+			continue
+		out.append({"inside": MatchRestarts.box_inside(q.pos, own_x)})
 	return out
 
 
