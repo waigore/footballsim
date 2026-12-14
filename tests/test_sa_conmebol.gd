@@ -10,6 +10,7 @@ const EUROPE_ONLY_SNAP := "_conmebol_europe_only.sqlite"
 
 var pristine_ready := false
 var opened: Array = []
+var save_path := ""
 
 
 class Fake extends RefCounted:
@@ -34,29 +35,30 @@ class Fake extends RefCounted:
 func before_all() -> void:
 	ConmebolAccessConstraints.assert_on_breach = false
 	PLDatabase.cache_dir = TestScratch.dir(CACHE_DIR)
-	LeagueSave.dir = TestScratch.dir(SAVE_DIR)
+	save_path = TestScratch.dir(SAVE_DIR)
+	TestScratch.save_dir = save_path
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
 	var base := LeagueSeasonBoot.create("_sa_conmebol_base", "generated", "fixture_days", 606,
 		["BSA", "APD"], false, [], false, true)
 	assert_not_null(base, "the CONMEBOL pristine was not created")
-	TestSeasonMint.snapshot(base, LeagueSave.dir, SNAP)
+	TestSeasonMint.snapshot(base, save_path, SNAP)
 	base.close()
 	var both := LeagueSeasonBoot.create("_sa_conmebol_both", "generated", "fixture_days", 611,
 		["PL", "BSA"], false, [], true, true)
 	assert_not_null(both, "the two-confederation pristine was not created")
-	TestSeasonMint.snapshot(both, LeagueSave.dir, BOTH_SNAP)
+	TestSeasonMint.snapshot(both, save_path, BOTH_SNAP)
 	both.close()
 	var off := LeagueSeasonBoot.create("_sa_conmebol_off", "generated", "fixture_days", 613,
 		["BSA"], false, [], false, false)
 	assert_not_null(off, "the CONMEBOL-off pristine was not created")
-	TestSeasonMint.snapshot(off, LeagueSave.dir, OFF_SNAP)
+	TestSeasonMint.snapshot(off, save_path, OFF_SNAP)
 	off.close()
 	var stray := LeagueSeasonBoot.create("_sa_conmebol_europe_only", "generated", "fixture_days",
 		617, ["PL"], false, [], true, true)
 	assert_not_null(stray, "the Europe-only pristine was not created")
-	TestSeasonMint.snapshot(stray, LeagueSave.dir, EUROPE_ONLY_SNAP)
+	TestSeasonMint.snapshot(stray, save_path, EUROPE_ONLY_SNAP)
 	stray.close()
 	pristine_ready = true
 
@@ -67,20 +69,20 @@ func after_all() -> void:
 		(season as LeagueSeason).close()
 	opened.clear()
 	_clean()
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
 
 
 func _clean() -> void:
-	TestScratch.clear(LeagueSave.dir)
+	TestScratch.clear(save_path)
 	TestScratch.clear(PLDatabase.cache_dir)
 
 
 func _fresh(name: String, snap: String = SNAP) -> LeagueSeason:
 	assert_true(pristine_ready, "the CONMEBOL pristine was never snapped")
-	var season := TestSeasonMint.restore(LeagueSave.dir, name, snap)
+	var season := TestSeasonMint.restore(save_path, name, snap)
 	assert_not_null(season, "%s was not restored" % name)
 	opened.append(season)
 	return season
