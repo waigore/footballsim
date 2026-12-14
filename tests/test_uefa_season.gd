@@ -47,28 +47,14 @@ func _clean() -> void:
 func _mint_calendar_checkpoints() -> void:
 	var season := TestSeasonMint.restore(SAVE_DIR, "_uefa_walk", TestSeasonMint.PRISTINE)
 	assert_not_null(season, "the UEFA walk season was not restored")
-	var guard := 0
-	while guard < 40 and not LeagueUefa.has_stage("UEL", "Q3CH"):
-		TestSeasonMint.fast_advance(season)
-		guard += 1
+	TestUefaMint.until_stage(season, "UEL", "Q3CH")
 	assert_true(LeagueUefa.has_stage("UEL", "Q3CH"), "the UEFA walk never reached UEL Q3CH")
 	TestSeasonMint.snapshot(season, SAVE_DIR, SNAP_DROP)
-	while guard < 120:
-		var ready := true
-		for cid in LeagueUefa.IDS:
-			if not LeagueUefa.has_stage(str(cid), LeagueUefa.LEAGUE_STAGE):
-				ready = false
-				break
-		if ready:
-			break
-		TestSeasonMint.fast_advance(season)
-		guard += 1
+	TestUefaMint.until_league_phases(season)
 	assert_true(LeagueUefa.has_stage("UCL", LeagueUefa.LEAGUE_STAGE),
 		"the UEFA walk never opened the league phase")
 	TestSeasonMint.snapshot(season, SAVE_DIR, SNAP_LEAGUE)
-	while guard < 400 and season.save.status() != "complete":
-		TestSeasonMint.fast_advance(season)
-		guard += 1
+	TestUefaMint.finish_season(season)
 	assert_eq(season.save.status(), "complete", "the UEFA walk never finished the season")
 	TestSeasonMint.snapshot(season, SAVE_DIR, SNAP_DONE)
 	season.close()
