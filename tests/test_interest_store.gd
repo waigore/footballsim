@@ -67,6 +67,14 @@ func test_the_preference_persists_and_a_loaded_save_defaults_once() -> void:
 		"Auto advance was active with an empty shortlist")
 	var club := _club(season)
 	season.set_interest(club, true)
+	assert_true(LeagueInterest.watch_pref(season.save, club),
+		"a new follow did not prefer watch")
+	LeagueInterest.set_watch_pref(season.save, club, false)
+	assert_false(LeagueInterest.watch_pref(season.save, club),
+		"the watch preference did not stick")
+	LeagueInterest.set_watch_pref(season.save, club, true)
+	assert_true(LeagueInterest.watch_pref(season.save, club),
+		"the watch preference did not reset")
 	assert_true(LeagueInterest.active(season.save),
 		"Auto advance stayed inactive after following a club")
 	LeagueInterest.set_auto_advance(season.save, false)
@@ -198,11 +206,18 @@ func test_the_guard_paths_are_exercised() -> void:
 	assert_eq(LeagueInterest.count(null), 0, "a null save counted a shortlist")
 	assert_eq(LeagueInterest.auto_advance(null), "off", "a null save read Auto advance on")
 	assert_false(LeagueInterest.set_auto_advance(null, true), "a null save took a preference")
+	assert_true(LeagueInterest.watch_pref(null, "X"), "a null save read an Auto preference")
+	assert_false(LeagueInterest.set_watch_pref(null, "X", false),
+		"a null save took a watch preference")
+	assert_false(LeagueInterest.set_club_watch(null, "X", false), "a null save took a club watch")
 	assert_true(LeagueInterest.setup_done(null), "a null save read setup as open")
 	assert_false(LeagueInterest.set_setup_done(null, true), "a null save took a setup mark")
 	LeagueInterest.ensure_defaults(null)
 	var stray := LeagueSave.new()
 	assert_false(LeagueInterest.ready(stray), "an unopened save read as ready")
+	assert_false(LeagueInterest.set_watch_pref(stray, "", false),
+		"an empty club took a watch preference")
+	assert_false(LeagueInterest.set_club_watch(stray, "", false), "an empty club took a club watch")
 	assert_false(LeagueInterest.follows(stray, "X"), "an unopened save followed a club")
 	assert_eq(LeagueInterest.ids(stray), [], "an unopened save listed a shortlist")
 	assert_eq(LeagueInterestAlerts.mask_for(null, "X"), LeagueInterestAlerts.DEFAULT_MASK,

@@ -35,14 +35,11 @@ func _check_rules() -> void:
 				if save_p < 0.0:
 					save_p = line_save_chance(gk, goal_team, cross_y, ball.vel.length())
 				gk_debug.append("GOALCHECK reach_p=%.2f z=%.1f speed=%.1f" % [save_p, ball.z, ball.vel.length()])
-				var kept_out: bool = save_p > 0.0 and rng.randf() < save_p
+				var contact := keeper_contact(gk, goal_team, cross_y)
+				var kept_out: bool = save_p > 0.0 and bool(contact["reachable"]) \
+					and rng.randf() < save_p
 				if kept_out and not ball.planned_goal:
-
-					var push: Vector2 = Vector2(attacking_dir(goal_team), rng.randf_range(-1.0, 1.0)).normalized()
-					ball.pos = Vector2(pitch_x(goal_team, 0.7), clampf(ball.pos.y, 1.0, W - 1.0))
-					ball.vel = push * rng.randf_range(7.0, 13.0)
-					ball.z = 0.3
-					ball.vz = 1.8
+					_place_line_save(gk, contact, ball.vel)
 					ball.shot_team = -1
 					ball.shot_saved = true
 					ball.shot_save_p = -1.0
@@ -53,7 +50,9 @@ func _check_rules() -> void:
 						stats[goal_team]["saves"] += 1
 						_emit("save", _narrate("save", {"player": gk.name, "credit": _shot_credit(gk), "how": "goal_line", "xg": ball.shot_xg}), goal_team, gk)
 						_flash(1.0)
+					_audit_contact_save(contact, true)
 					return
+				_audit_contact_save(contact, false)
 			_score_goal(goal_team)
 			return
 		if not ball.planned_goal and ball.shot_branch != "miss":
@@ -65,6 +64,35 @@ func _check_rules() -> void:
 	if ball.pos.y <= 0.0 or ball.pos.y >= W:
 		_lock_ball_out()
 		return
+
+
+func _place_line_save(gk: MatchPlayer, contact: Dictionary, incoming: Vector2) -> void:
+	var point: Vector2 = contact["contact"]
+	var body: Vector2 = contact["body"]
+	gk.pos = point
+	gk.target = point
+	gk.vel = Vector2.ZERO
+	var inward := Vector2(attacking_dir(gk.team), 0.0)
+	ball.pos = point
+	ball.vel = MatchContact.deflect(incoming, point - body, inward,
+		rng.randf_range(7.0, 13.0))
+	ball.z = 0.3
+	ball.vz = 1.8
+
+
+func _audit_contact_save(contact: Dictionary, saved: bool) -> void:
+	if not MatchContactConstraints.enabled:
+		return
+	var body: Vector2 = contact["body"]
+	var point: Vector2 = contact["contact"] if saved else body
+	var line: Vector2 = contact["line"]
+	MatchContactConstraints.audit("save", {
+		"reachable": bool(contact["reachable"]), "saved": saved, "mutated": saved,
+		"stretch": float(contact["stretch"]),
+		"origin_distance": point.distance_to(body) if saved else 0.0,
+		"origin_gap": point.distance_to(line) if saved else 0.0,
+	})
+
 
 func _score_goal(conceding_team: int, end_period: bool = false) -> void:
 	var scoring_team = 1 - conceding_team
