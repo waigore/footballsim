@@ -186,6 +186,7 @@ func _bring_on(t: int, off, for_gk: bool = false, at_half_time: bool = false,
 	if candidate.is_empty():
 		return false
 	_audit_selection(t, off, for_gk or off.is_gk, plan)
+	var expected := clampf(_carried_condition(str(candidate.get("id", ""))), 0.25, 1.0)
 	var np = _make_player(candidate, t, 200 + t * 40 + int(teams[t]["subs_made"]))
 
 	np.role = off.role
@@ -217,6 +218,11 @@ func _bring_on(t: int, off, for_gk: bool = false, at_half_time: bool = false,
 	_add_involvement(np, "sub", "On for %s" % off.name, np.pos)
 	if not at_half_time and str(meta.get("reason", "")) != "injury":
 		_credit_stoppage("substitution")
+	SubstitutionsConstraints.audit("entry",
+		SubstitutionsConstraints.state_of(teams[t], bench_rules, {
+			"entry_fresh_wrong": absf(float(np.stamina) - expected) > 0.0001 \
+				or (float(np.stamina) >= 1.0 - 0.0001 and expected < 1.0 - 0.0001),
+		}))
 	return true
 
 
