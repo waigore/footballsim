@@ -109,7 +109,7 @@ func _hold_box(team: int) -> void:
 		if MatchRestarts.box_inside(q.pos, own_x):
 			q.pos = MatchRestarts.box_stand(q.pos, own_x)
 		if MatchRestarts.box_inside(q.target, own_x):
-			q.target = MatchRestarts.box_stand(q.target, own_x)
+			q.target = Vector2(MatchRestarts.box_front_x(own_x), q.pos.y)
 
 
 func _arrange_penalty(team: int, taker: MatchPlayer, pos: Vector2) -> void:

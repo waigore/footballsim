@@ -273,6 +273,21 @@ func test_the_goal_kick_hold_clamps_a_target_inside_the_box() -> void:
 		"an opponent already outside was pulled in")
 
 
+func test_the_goal_kick_target_clamp_keeps_the_opponents_own_width() -> void:
+	var eng := _engine(7126)
+	var own_x: float = eng.own_goal_pos(0).x
+	eng.ball.last_touch_team = 1
+	eng._start_restart("goal_kick", 0, eng.goal_kick_pos(0))
+	var opp = _outfield(eng, 1)
+	opp.pos = Vector2(eng.pitch_x(0, 30.0), 24.0)
+	opp.target = Vector2(eng.pitch_x(0, 8.0), 50.0)
+	eng._hold_box(0)
+	assert_almost_eq(opp.target.x, MatchRestarts.box_front_x(own_x), 0.01,
+		"an inside target was not clamped to the 18-yard line")
+	assert_almost_eq(opp.target.y, 24.0, 0.01,
+		"the target clamp moved the opponent off his own width")
+
+
 func test_the_goal_kick_restart_tick_holds_the_box() -> void:
 	var eng := _engine(7121)
 	var own_x: float = eng.own_goal_pos(0).x
