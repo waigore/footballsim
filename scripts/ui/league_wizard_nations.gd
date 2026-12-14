@@ -196,14 +196,14 @@ static func header(label: String, region_id: String, floors: Dictionary, x: floa
 		return [{"id": "", "kind": "country", "label": label,
 			"rect": Rect2(x, y, room, head_h())}]
 	var label_w := maxf(room - tick_w - GUTTER, 0.0)
-	var state := LeagueFloors.region_state(floors, LeagueRegions.countries_in(region_id))
+	var state := LeagueWizardRegions.state(floors, LeagueRegions.countries_in(region_id))
 	return [
 		{"id": "", "kind": "country", "label": label,
 			"rect": Rect2(x, y, label_w, tick_h)},
 		{"id": "wregion:" + region_id, "kind": "region", "label": SELECT_LABEL,
 			"rect": Rect2(x + label_w + GUTTER, y, tick_w, tick_h),
-			"selected": state == LeagueFloors.REGION_FULL,
-			"partial": state == LeagueFloors.REGION_PARTIAL},
+			"selected": state == LeagueWizardRegions.FULL,
+			"partial": state == LeagueWizardRegions.PARTIAL},
 	]
 
 

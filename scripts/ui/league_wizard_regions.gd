@@ -2,6 +2,23 @@ class_name LeagueWizardRegions
 extends RefCounted
 
 
+const EMPTY := 0
+
+const PARTIAL := 1
+
+const FULL := 2
+
+
+static func state(floors: Dictionary, countries: Array) -> int:
+	var on := 0
+	for country in countries:
+		if str(floors.get(str(country), LeagueFloors.OFF)) != LeagueFloors.OFF:
+			on += 1
+	if on == 0:
+		return EMPTY
+	return FULL if on == countries.size() else PARTIAL
+
+
 static func toggle_continental(screen: Object, door: String) -> void:
 	if door == "wconmebol":
 		LeagueWizardActions.toggle_conmebol(screen)
@@ -14,7 +31,7 @@ static func press(screen: Object, region_id: String) -> void:
 	if countries.is_empty():
 		return
 	var floors := LeagueWizardActions.floors_of(screen)
-	if LeagueFloors.region_state(floors, countries) == LeagueFloors.REGION_FULL:
+	if state(floors, countries) == FULL:
 		_clear(screen, region_id, floors)
 	else:
 		_fill(screen, region_id, floors)
@@ -23,9 +40,9 @@ static func press(screen: Object, region_id: String) -> void:
 static func _fill(screen: Object, region_id: String, floors: Dictionary) -> void:
 	var countries := LeagueRegions.countries_in(region_id)
 	for country in countries:
-		var deepest := LeagueFloors.deepest_floor(str(country))
-		if deepest != LeagueFloors.OFF:
-			floors[str(country)] = deepest
+		var chain := LeagueTiers.chain(str(country))
+		if not chain.is_empty():
+			floors[str(country)] = str(chain[chain.size() - 1])
 	_forget_cups(screen, countries)
 	var key := continental_key(region_id)
 	if key != "" and continental_available(region_id):

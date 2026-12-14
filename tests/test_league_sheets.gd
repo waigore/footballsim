@@ -226,7 +226,8 @@ func test_each_region_header_carries_a_tri_state_select_all_control() -> void:
 			"the select all control covers Europe's name at %s" % vp)
 		var full := LeagueFloors.default_floors()
 		for country in LeagueRegions.countries_in("europe"):
-			full[country] = LeagueFloors.deepest_floor(str(country))
+			var chain := LeagueTiers.chain(str(country))
+			full[country] = str(chain[chain.size() - 1])
 		var filled: Array = sheet.wizard_layout(vp, _wizard_view({
 			"touch": touch, "floors": full, "competitions": LeagueFloors.floor_set(full)}))
 		var picked := _body_item(filled, "wregion:europe")

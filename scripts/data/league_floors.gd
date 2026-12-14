@@ -6,12 +6,6 @@ const OFF := ""
 
 const OFF_LABEL := "NOT IN THIS SAVE"
 
-const REGION_EMPTY := 0
-
-const REGION_PARTIAL := 1
-
-const REGION_FULL := 2
-
 const SEP := " · "
 
 
@@ -77,21 +71,6 @@ static func region_live(floors: Dictionary, region_id: String) -> bool:
 		if str(floors.get(country, OFF)) != OFF:
 			return true
 	return false
-
-
-static func region_state(floors: Dictionary, countries: Array) -> int:
-	var on := 0
-	for country in countries:
-		if str(floors.get(str(country), OFF)) != OFF:
-			on += 1
-	if on == 0:
-		return REGION_EMPTY
-	return REGION_FULL if on == countries.size() else REGION_PARTIAL
-
-
-static func deepest_floor(country: String) -> String:
-	var chain := LeagueTiers.chain(country)
-	return str(chain[chain.size() - 1]) if not chain.is_empty() else OFF
 
 
 static func cups_eligible(country: String, floors: Dictionary) -> bool:

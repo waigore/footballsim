@@ -403,7 +403,8 @@ func test_a_region_fill_buys_the_deepest_floors_and_turns_its_cups_on() -> void:
 	LeagueWizardActions.press(screen, "wregion:europe")
 	var floors: Dictionary = screen.state.wizard["floors"]
 	for country in LeagueRegions.countries_in("europe"):
-		assert_eq(str(floors.get(country, "")), LeagueFloors.deepest_floor(str(country)),
+		var chain := LeagueTiers.chain(str(country))
+		assert_eq(str(floors.get(country, "")), str(chain[chain.size() - 1]),
 			"%s did not reach its deepest floor" % country)
 	assert_eq(LeagueWizardActions.competitions_of(screen), LeagueFloors.floor_set(floors),
 		"the payload is not the close-up of the filled floors")
@@ -457,8 +458,8 @@ func test_fill_tweak_clear_fill_keeps_the_region_consistent() -> void:
 	assert_true(LeagueWizardActions.cups_on(screen).has("Argentina"),
 		"the refill kept a stale cups-off entry")
 	var floors: Dictionary = screen.state.wizard["floors"]
-	assert_eq(LeagueFloors.region_state(floors, LeagueRegions.countries_in("south_america")),
-		LeagueFloors.REGION_FULL, "the refill did not fill every nation")
+	assert_eq(LeagueWizardRegions.state(floors, LeagueRegions.countries_in("south_america")),
+		LeagueWizardRegions.FULL, "the refill did not fill every nation")
 	assert_eq(LeagueWizardActions.competitions_of(screen), LeagueFloors.floor_set(floors),
 		"the refilled payload is not the close-up of the floors")
 	assert_true(LeagueWizardActions.continental_live(screen, "south_america"),
