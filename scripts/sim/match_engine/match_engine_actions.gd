@@ -163,6 +163,9 @@ func _gk_claim(gk, d: float) -> void:
 	else:
 		var away = parry_away(attacking_dir(gk.team), ball.pos.y, W)
 		away = away.rotated(rng.randf_range(-0.35, 0.35))
+		ball.pos = gk.pos + away * 0.3
+		ball.pos.x = clampf(ball.pos.x, 0.45, L - 0.45)
+		ball.pos.y = clampf(ball.pos.y, 0.45, W - 0.45)
 		ball.vel = away.rotated(rng.randf_range(-0.5, 0.5)) * rng.randf_range(6.0, 11.0)
 		ball.vz = 1.6
 		ball.z = 0.2
