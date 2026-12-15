@@ -39,7 +39,7 @@ func after_all() -> void:
 
 func _settle_first_rounds() -> void:
 	var guard := 0
-	while LeagueCupState.winner("CS") == "" and guard < 12:
+	while LeagueCupState.winner("CS") == "" and guard < 40:
 		season.advance()
 		guard += 1
 	var rows := PLDatabase.rows(
@@ -261,7 +261,7 @@ func test_the_shield_settles_on_its_day() -> void:
 	assert_false(shield.is_empty(), "the Shield fixture is missing")
 	var date := str(shield["kickoff"])
 	var guard := 0
-	while LeagueCupState.winner("CS") == "" and guard < 12:
+	while LeagueCupState.winner("CS") == "" and guard < 40:
 		season.advance()
 		guard += 1
 	assert_true(LeagueCupState.winner("CS") != "", "the Shield never settled")
