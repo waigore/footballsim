@@ -14,15 +14,16 @@ static func page(club_id: String, mode: String = "SIMPLIFIED") -> Dictionary:
 	if club.is_empty():
 		return WikiLeague.page()
 	var meta := WikiModel.repo().meta()
-	var table: Dictionary = club.get("table", {})
-	var out := _open_page(club, club_id)
-	_append_identity(out, club, club_id)
-	_append_record(out, club, meta, table)
+	var out := _page_shell(club, club_id)
+	out["blocks"].append(WikiCompetitions.link(str(club.get("competition", ""))))
+	out["blocks"].append({"k": "chips", "items": [_manager_chip(club, club_id)]})
+	out["blocks"].append({"k": "section", "text": WikiLedger.record_label(str(meta["season_label"]))})
+	out["blocks"].append({"k": "kv", "items": _summary_items(club)})
 	WikiTeamFinance.append_blocks(out, club_id)
 	_append_coefficient(out, club_id, club)
 	WikiTeamRoster.append_squad_list(out, club_id)
 	_append_position_race(out, club, club_id)
-	_append_style(out, club)
+	_append_tactical_profile(out, club)
 	WikiTeamRoster.append_squad(out, club_id, mode, club)
 	WikiTeamAcademy.append_academy(out, club_id, club)
 	WikiTeamRoster.append_registration(out, club_id)
@@ -35,7 +36,7 @@ static func page(club_id: String, mode: String = "SIMPLIFIED") -> Dictionary:
 	return out
 
 
-static func _open_page(club: Dictionary, club_id: String) -> Dictionary:
+static func _page_shell(club: Dictionary, club_id: String) -> Dictionary:
 	return {
 		"page": WikiModel.TEAM,
 		"id": club_id,
@@ -48,18 +49,8 @@ static func _open_page(club: Dictionary, club_id: String) -> Dictionary:
 	}
 
 
-static func _append_identity(out: Dictionary, club: Dictionary, club_id: String) -> void:
-	out["blocks"].append(WikiCompetitions.link(str(club.get("competition", ""))))
-	out["blocks"].append({"k": "chips", "items": [_manager_chip(club, club_id)]})
-
-
-static func _append_record(out: Dictionary, club: Dictionary, meta: Dictionary,
-		table: Dictionary) -> void:
-	out["blocks"].append({"k": "section", "text": WikiLedger.record_label(str(meta["season_label"]))})
-	out["blocks"].append({"k": "kv", "items": _record_items(club, table)})
-
-
-static func _record_items(club: Dictionary, table: Dictionary) -> Array:
+static func _summary_items(club: Dictionary) -> Array:
+	var table: Dictionary = club.get("table", {})
 	return [
 		["POSITION", or_dash(table, "position"), true],
 		["POINTS", or_dash(table, "points"), true],
@@ -87,7 +78,7 @@ static func _append_position_race(out: Dictionary, club: Dictionary, club_id: St
 	})
 
 
-static func _append_style(out: Dictionary, club: Dictionary) -> void:
+static func _append_tactical_profile(out: Dictionary, club: Dictionary) -> void:
 	out["blocks"].append({"k": "section", "text": "TACTICAL PROFILE"})
 	var bars: Array = []
 	for pair in STYLE_LABELS:

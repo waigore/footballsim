@@ -7,19 +7,24 @@ static func page(competition_id: String = "") -> Dictionary:
 		competition_id if competition_id != "" else PLCompetitions.default_id())
 	var comp_id := str(comp.get("id", ""))
 	var meta := WikiModel.repo().meta()
-	var out := _open_page(comp, comp_id, meta)
+	var out := _page_shell(comp, comp_id, meta)
+	out["blocks"].append(WikiCompetitions.index(comp_id))
 	_append_table(out, comp_id)
 	_append_leaders(out, comp_id)
-	_append_club_index(out, comp_id)
+	out["blocks"].append({"k": "section", "text": "CLUB INDEX"})
+	out["blocks"].append({"k": "chips", "items": club_chips(comp_id)})
 	_append_results(out, comp_id)
-	_append_ledger(out, comp_id, meta)
+	if PLCompetitions.season_owns(comp_id) \
+			or (not LeagueLedger.bound() and comp_id == PLCompetitions.default_id()):
+		out["blocks"].append_array(WikiLedger.league_blocks(comp_id))
+	out["blocks"].append({"k": "note", "text": "SELECTED BY CLUB OR PLAYER  ·  ESC OR BACK RETURNS  ·  REAL DATA: %s" % str(meta.get("source", ""))})
 	return out
 
 
-static func _open_page(comp: Dictionary, comp_id: String, meta: Dictionary) -> Dictionary:
+static func _page_shell(comp: Dictionary, comp_id: String, meta: Dictionary) -> Dictionary:
 	var season := str(comp.get("season_label", meta.get("season_label", "")))
 	var name := str(comp.get("name", meta.get("league_name", "Premier League")))
-	var out := {
+	return {
 		"page": WikiModel.LEAGUE,
 		"id": comp_id,
 		"title": name.to_upper(),
@@ -29,8 +34,6 @@ static func _open_page(comp: Dictionary, comp_id: String, meta: Dictionary) -> D
 		"accent": Color("#f7c948"),
 		"blocks": [],
 	}
-	out["blocks"].append(WikiCompetitions.index(comp_id))
-	return out
 
 
 static func _append_table(out: Dictionary, comp_id: String) -> void:
@@ -66,11 +69,6 @@ static func _append_leaders(out: Dictionary, comp_id: String) -> void:
 	})
 
 
-static func _append_club_index(out: Dictionary, comp_id: String) -> void:
-	out["blocks"].append({"k": "section", "text": "CLUB INDEX"})
-	out["blocks"].append({"k": "chips", "items": club_chips(comp_id)})
-
-
 static func _append_results(out: Dictionary, comp_id: String) -> void:
 	var results: Array = []
 	for fx in WikiModel.repo().fixtures("", 10, comp_id):
@@ -82,25 +80,15 @@ static func _append_results(out: Dictionary, comp_id: String) -> void:
 			"target": {"page": WikiModel.TEAM, "id": str(fx["home_club_id"])},
 			"dates": {0: str(fx["kickoff"])}, "club_cell": 1,
 		})
-	out["blocks"].append({"k": "section",
-		"text": "LATEST RESULTS  ·  %s" % WikiLedger.ledger_label()})
+	out["blocks"].append({"k": "section", "text": "LATEST RESULTS  ·  %s" % WikiLedger.ledger_label()})
 	if results.is_empty():
-		out["blocks"].append({"k": "note",
-			"text": "NO RESULTS YET  ·  PLAY A GAMEWEEK TO START THE RECORD"})
+		out["blocks"].append({"k": "note", "text": "NO RESULTS YET  ·  PLAY A GAMEWEEK TO START THE RECORD"})
 		return
 	out["blocks"].append({
 		"k": "table", "cols": ["DATE", "HOME", "", "AWAY"],
 		"widths": [0.16, 0.28, 0.22, 0.34], "text_cols": [0, 1, 3],
 		"rows": results,
 	})
-
-
-static func _append_ledger(out: Dictionary, comp_id: String, meta: Dictionary) -> void:
-	var claims_ledger := PLCompetitions.season_owns(comp_id) \
-		or (not LeagueLedger.bound() and comp_id == PLCompetitions.default_id())
-	if claims_ledger:
-		out["blocks"].append_array(WikiLedger.league_blocks(comp_id))
-	out["blocks"].append({"k": "note", "text": "SELECTED BY CLUB OR PLAYER  ·  ESC OR BACK RETURNS  ·  REAL DATA: %s" % str(meta.get("source", ""))})
 
 
 static func leader_rows(limit: int, stat: String, competition_id: String = "") -> Array:

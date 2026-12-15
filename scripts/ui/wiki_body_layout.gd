@@ -32,51 +32,54 @@ static func build(blocks: Array, width: float, compact: bool = false,
 	if touch:
 		row_h = TAP_ROW_H
 	for block in blocks:
-		y = _append_block(rows, block, width, y, compact, row_h)
+		var kind := str(block.get("k", ""))
+		if kind == "chips" and bool(block.get("strip", false)) and compact:
+			continue
+		y = _append_block(rows, block, width, compact, row_h, y)
+		y += COMPACT_GAP if compact else GAP
 	return {"rows": rows, "height": y + (COMPACT_MARGIN if compact else MARGIN)}
 
 
-static func _append_block(rows: Array, block: Dictionary, width: float, y: float,
-		compact: bool, row_h: float) -> float:
-	var kind := str(block.get("k", ""))
-	if kind == "chips" and compact and bool(block.get("strip", false)):
-		return y
-	match kind:
+static func _append_block(rows: Array, block: Dictionary, width: float,
+		compact: bool, row_h: float, y: float) -> float:
+	match str(block.get("k", "")):
 		"section":
-			y = _append_section(rows, block, width, y, compact)
+			return _append_section(rows, block, width, compact, y)
 		"note":
-			rows.append({"k": "note", "rect": Rect2(0.0, y, width, NOTE_H),
-				"text": str(block.get("text", ""))})
-			y += NOTE_H
+			return _append_note(rows, block, width, y)
 		"kv":
-			y = _append_kv(rows, block, width, y, compact)
+			return _append_kv(rows, block, width, compact, y)
 		"bars":
-			y = _append_bars(rows, block, width, y)
+			return _append_bars(rows, block, width, y)
 		"grid":
-			y = _append_grid(rows, block, width, y, compact)
+			return _append_grid(rows, block, width, compact, y)
 		"door":
-			y = _append_door(rows, block, width, y)
+			return _append_door(rows, block, width, y)
 		"spark":
-			y = _append_spark(rows, block, width, y, compact)
+			return _append_spark(rows, block, width, compact, y)
 		"curve":
-			y = _append_curve(rows, block, width, y, compact)
+			return _append_curve(rows, block, width, compact, y)
 		"chips":
-			y = _append_chips(rows, block, width, y, compact)
+			return _append_chips(rows, block, width, compact, y)
 		"table":
-			y = _append_table(rows, block, width, y, row_h)
-	return y + (COMPACT_GAP if compact else GAP)
+			return _append_table(rows, block, width, row_h, y)
+	return y
 
 
-static func _append_section(rows: Array, block: Dictionary, width: float, y: float,
-		compact: bool) -> float:
+static func _append_section(rows: Array, block: Dictionary, width: float,
+		compact: bool, y: float) -> float:
 	var h: float = SECTION_COMPACT_H if compact else SECTION_H
-	rows.append({"k": "section", "rect": Rect2(0.0, y, width, h),
-		"text": str(block.get("text", ""))})
+	rows.append({"k": "section", "rect": Rect2(0.0, y, width, h), "text": str(block.get("text", ""))})
 	return y + h
 
 
-static func _append_kv(rows: Array, block: Dictionary, width: float, y: float,
-		compact: bool) -> float:
+static func _append_note(rows: Array, block: Dictionary, width: float, y: float) -> float:
+	rows.append({"k": "note", "rect": Rect2(0.0, y, width, NOTE_H), "text": str(block.get("text", ""))})
+	return y + NOTE_H
+
+
+static func _append_kv(rows: Array, block: Dictionary, width: float,
+		compact: bool, y: float) -> float:
 	var cols := 2 if compact else 3
 	var items: Array = block.get("items", [])
 	var lines := int(ceil(float(items.size()) / float(cols)))
@@ -95,15 +98,14 @@ static func _append_bars(rows: Array, block: Dictionary, width: float, y: float)
 	return y + 4.0
 
 
-static func _append_grid(rows: Array, block: Dictionary, width: float, y: float,
-		compact: bool) -> float:
+static func _append_grid(rows: Array, block: Dictionary, width: float,
+		compact: bool, y: float) -> float:
 	var grid_cols := 2 if compact else int(block.get("cols", 3))
 	var grid_row_h: float = GRID_COMPACT_ROW if compact else GRID_ROW
 	var groups: Array = block.get("groups", [])
 	var lines := int(ceil(float(groups.size()) / float(maxi(grid_cols, 1))))
 	for line in range(lines):
-		var chunk: Array = groups.slice(line * grid_cols,
-			mini((line + 1) * grid_cols, groups.size()))
+		var chunk: Array = groups.slice(line * grid_cols, mini((line + 1) * grid_cols, groups.size()))
 		var deepest := 0
 		for group in chunk:
 			deepest = maxi(deepest, (group as Dictionary).get("cells", []).size())
@@ -129,8 +131,8 @@ static func _append_door(rows: Array, block: Dictionary, width: float, y: float)
 	return y + DOOR_H
 
 
-static func _append_spark(rows: Array, block: Dictionary, width: float, y: float,
-		compact: bool) -> float:
+static func _append_spark(rows: Array, block: Dictionary, width: float,
+		compact: bool, y: float) -> float:
 	var h: float = SPARK_COMPACT_H if compact else SPARK_H
 	rows.append({
 		"k": "spark", "rect": Rect2(0.0, y, width, h), "points": block.get("points", []),
@@ -141,8 +143,8 @@ static func _append_spark(rows: Array, block: Dictionary, width: float, y: float
 	return y + h
 
 
-static func _append_curve(rows: Array, block: Dictionary, width: float, y: float,
-		compact: bool) -> float:
+static func _append_curve(rows: Array, block: Dictionary, width: float,
+		compact: bool, y: float) -> float:
 	var h: float = CURVE_COMPACT_H if compact else CURVE_H
 	rows.append({
 		"k": "curve", "rect": Rect2(0.0, y, width, h),
@@ -157,15 +159,14 @@ static func _append_curve(rows: Array, block: Dictionary, width: float, y: float
 	return y + h
 
 
-static func _append_chips(rows: Array, block: Dictionary, width: float, y: float,
-		compact: bool) -> float:
+static func _append_chips(rows: Array, block: Dictionary, width: float,
+		compact: bool, y: float) -> float:
 	var per := 4 if compact else 8
 	var chips: Array = block.get("items", [])
 	var chip_w := width / float(per)
 	for i in range(chips.size()):
 		var line := int(i / per)
-		var rect := Rect2(float(i % per) * chip_w, y + float(line) * CHIP_H,
-			chip_w - 8.0, CHIP_H - 6.0)
+		var rect := Rect2(float(i % per) * chip_w, y + float(line) * CHIP_H, chip_w - 8.0, CHIP_H - 6.0)
 		var chip: Dictionary = chips[i]
 		rows.append({
 			"k": "chip", "rect": rect, "text": str(chip.get("text", "")),
@@ -175,8 +176,8 @@ static func _append_chips(rows: Array, block: Dictionary, width: float, y: float
 	return y + CHIP_H * float(ceil(float(chips.size()) / float(per)))
 
 
-static func _append_table(rows: Array, block: Dictionary, width: float, y: float,
-		row_h: float) -> float:
+static func _append_table(rows: Array, block: Dictionary, width: float,
+		row_h: float, y: float) -> float:
 	var cols: Array = block.get("cols", [])
 	var widths := _widths(block, cols.size())
 	var head_index := rows.size()

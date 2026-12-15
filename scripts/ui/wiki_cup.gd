@@ -8,24 +8,10 @@ const ACCENT := "#f7c948"
 static func page(competition_id: String) -> Dictionary:
 	var comp := PLRepository.shared().competition(competition_id)
 	var name := str(comp.get("name", competition_id))
+	var season := str(comp.get("season_label", PLRepository.shared().meta().get("season_label", "")))
 	var bound := LeagueLedger.bound()
 	var stage := LeagueCupState.stage(competition_id) if bound else ""
 	var honour := LeagueCupState.honours(competition_id) if bound else {}
-	var out := _open_page(competition_id, comp, name, stage, honour, bound)
-	_append_draw(out, competition_id, stage)
-	if not bound:
-		_append_unbound_notes(out)
-		return out
-	_append_bracket(out, competition_id)
-	_append_fixtures_ahead(out, competition_id)
-	_append_results(out, competition_id)
-	_append_cup_footer(out)
-	return out
-
-
-static func _open_page(competition_id: String, comp: Dictionary, name: String,
-		stage: String, honour: Dictionary, bound: bool) -> Dictionary:
-	var season := str(comp.get("season_label", PLRepository.shared().meta().get("season_label", "")))
 	var out := {
 		"page": WikiModel.CUP, "id": competition_id, "title": name.to_upper(),
 		"eyebrow": "%s  ·  %s" % [str(comp.get("short_name", name)).to_upper(), season],
@@ -35,19 +21,22 @@ static func _open_page(competition_id: String, comp: Dictionary, name: String,
 	}
 	out["blocks"].append(WikiCompetitions.index(competition_id))
 	out["blocks"].append({"k": "kv", "items": facts(competition_id, stage, honour, bound)})
-	return out
-
-
-static func _append_draw(out: Dictionary, competition_id: String, stage: String) -> void:
 	out["blocks"].append({"k": "section", "text": "THE DRAW"})
 	out["blocks"].append({"k": "note", "text": draw_note(competition_id, stage)})
+	if not bound:
+		_append_unbound_notes(out)
+		return out
+	_append_bracket(out, competition_id)
+	_append_fixtures_ahead(out, competition_id)
+	_append_results(out, competition_id)
+	out["blocks"].append({"k": "note", "text": "A CUP HAS NO TABLE  ·  ITS STANDING IS ITS BRACKET"})
+	return out
 
 
 static func _append_unbound_notes(out: Dictionary) -> void:
 	out["blocks"].append({"k": "note",
 		"text": "OPEN A SEASON TO READ THIS CUP'S BRACKET  ·  THE SHIPPED SEED CARRIES NO TIES"})
-	out["blocks"].append({"k": "note",
-		"text": "A CUP HAS NO TABLE  ·  ITS STANDING IS ITS BRACKET"})
+	out["blocks"].append({"k": "note", "text": "A CUP HAS NO TABLE  ·  ITS STANDING IS ITS BRACKET"})
 
 
 static func _append_bracket(out: Dictionary, competition_id: String) -> void:
@@ -88,11 +77,6 @@ static func _append_results(out: Dictionary, competition_id: String) -> void:
 		"k": "table", "cols": ["DATE", "HOME", "", "AWAY"], "widths": [0.18, 0.34, 0.14, 0.34],
 		"text_cols": [0, 1, 3], "rows": played,
 	})
-
-
-static func _append_cup_footer(out: Dictionary) -> void:
-	out["blocks"].append({"k": "note",
-		"text": "A CUP HAS NO TABLE  ·  ITS STANDING IS ITS BRACKET"})
 
 
 static func subtitle(competition_id: String, stage: String, honour: Dictionary,

@@ -12,44 +12,41 @@ static func step_label(step: Dictionary) -> String:
 
 
 static func paint(row: SheetRow, rect: Rect2, kind: String, item: Dictionary) -> void:
-	var painted := _paint_kind(kind, item)
-	var style: Dictionary = painted["style"]
+	var spec := _row_spec(kind, item)
+	var style: Dictionary = spec["style"]
+	_apply_pin(style, item)
 	var icon: Texture2D = item.get("flag", null) as Texture2D
-	if bool(item.get("pinned", false)):
-		style["edge"] = UiTheme.color(&"gold")
-		style["edge_width"] = 2
-		style["left_ink"] = UiTheme.color(&"gold")
 	if icon != null:
 		style["icon"] = icon
-	row.show_row(rect, str(painted["left"]), str(painted["right"]), style)
+	row.show_row(rect, str(spec["left"]), str(spec["right"]), style)
 
 
-static func _paint_kind(kind: String, item: Dictionary) -> Dictionary:
+static func _row_spec(kind: String, item: Dictionary) -> Dictionary:
 	match kind:
 		"window":
-			return _paint_window(item)
+			return _window_spec(item)
 		"market_row":
-			return _paint_market_row(item)
+			return _market_row_spec(item)
 		"war", "war_closed":
-			return _paint_war(item, kind)
+			return _war_spec(item, kind == "war")
 		"free_agent":
-			return _paint_free_agent(item)
+			return _free_agent_spec(item)
 		"loan":
-			return _paint_loan(item)
+			return _loan_spec(item)
 		"mover":
-			return _paint_mover(item)
+			return _mover_spec(item)
 		"bid":
-			return _paint_bid(item)
+			return _bid_spec(item)
 		"term":
-			return _paint_term(item)
+			return _term_spec(item)
 		"check":
-			return _paint_check(item)
+			return _check_spec(item)
 		"step":
-			return _paint_step(item)
+			return _step_spec(item)
 	return {"left": "", "right": "", "style": {"body": true}}
 
 
-static func _paint_window(item: Dictionary) -> Dictionary:
+static func _window_spec(item: Dictionary) -> Dictionary:
 	var window: Dictionary = item.get("window", {})
 	var open := bool(window.get("open", false))
 	var left := str(window.get("name", MarketWindows.name(str(window.get("country", ""))))).to_upper()
@@ -62,91 +59,108 @@ static func _paint_window(item: Dictionary) -> Dictionary:
 	return {"left": left, "right": right, "style": style}
 
 
-static func _paint_market_row(item: Dictionary) -> Dictionary:
+static func _market_row_spec(item: Dictionary) -> Dictionary:
 	var news: Dictionary = item.get("row", {})
+	var left := str(news.get("headline", ""))
+	var right := str(item.get("right", ""))
 	var style := {"body": true, "right_ink": UiTheme.color(&"gold"), "right_bold": true}
 	if item.has("right_inset"):
 		style["right_inset"] = float(item.get("right_inset", 0.0))
-	return {"left": str(news.get("headline", "")), "right": str(item.get("right", "")),
-		"style": style}
+	return {"left": left, "right": right, "style": style}
 
 
-static func _paint_war(item: Dictionary, kind: String) -> Dictionary:
+static func _war_spec(item: Dictionary, live: bool) -> Dictionary:
 	var war: Dictionary = item.get("row", {})
+	var left := "%s → %s" % [str(war.get("player_name", "")), str(war.get("seller_name", ""))]
 	var right := ""
-	if kind == "war":
+	if live:
 		right = "%d BIDDERS · %s" % [int(war.get("bidders", 0)),
 			MarketCurrency.format(int(war.get("lead", 0)))]
 	else:
 		right = str(war.get("state", "")).to_upper()
-	var style := {"body": true, "right_ink": UiTheme.color(&"gold") if kind == "war" \
+	var style := {"body": true, "right_ink": UiTheme.color(&"gold") if live \
 		else UiTheme.color(&"dim"), "right_bold": true}
-	return {"left": "%s → %s" % [str(war.get("player_name", "")),
-		str(war.get("seller_name", ""))], "right": right, "style": style}
+	return {"left": left, "right": right, "style": style}
 
 
-static func _paint_free_agent(item: Dictionary) -> Dictionary:
+static func _free_agent_spec(item: Dictionary) -> Dictionary:
 	var agent: Dictionary = item.get("row", {})
-	return {"left": str(agent.get("name", "")),
-		"right": "%s · %s · %s" % [str(agent.get("pos", "")), str(agent.get("ovr", "")),
-			str(agent.get("last_club", ""))],
-		"style": {"body": true, "left_size": 12}}
+	var left := str(agent.get("name", ""))
+	var right := "%s · %s · %s" % [str(agent.get("pos", "")), str(agent.get("ovr", "")),
+		str(agent.get("last_club", ""))]
+	var style := {"body": true, "left_size": 12}
+	return {"left": left, "right": right, "style": style}
 
 
-static func _paint_loan(item: Dictionary) -> Dictionary:
+static func _loan_spec(item: Dictionary) -> Dictionary:
 	var loan: Dictionary = item.get("row", {})
-	return {"left": "%s → %s" % [str(loan.get("player_name", "")),
-			str(loan.get("loanee_name", ""))],
-		"right": "ENDS %s" % str(loan.get("end_date", "")),
-		"style": {"body": true, "right_inset": 132.0}}
+	var left := "%s → %s" % [str(loan.get("player_name", "")), str(loan.get("loanee_name", ""))]
+	var right := "ENDS %s" % str(loan.get("end_date", ""))
+	var style := {"body": true, "right_inset": 132.0}
+	return {"left": left, "right": right, "style": style}
 
 
-static func _paint_mover(item: Dictionary) -> Dictionary:
+static func _mover_spec(item: Dictionary) -> Dictionary:
 	var mover: Dictionary = item.get("row", {})
-	return {"left": "%s → %s" % [str(mover.get("from_name", "")), str(mover.get("to_name", ""))],
-		"right": "%s · %s" % [str(mover.get("player_name", "")),
-			MarketCurrency.format(int(mover.get("fee", 0)))],
-		"style": {"body": true, "right_ink": UiTheme.color(&"gold"), "right_bold": true}}
+	var left := "%s → %s" % [str(mover.get("from_name", "")), str(mover.get("to_name", ""))]
+	var right := "%s · %s" % [str(mover.get("player_name", "")),
+		MarketCurrency.format(int(mover.get("fee", 0)))]
+	var style := {"body": true, "right_ink": UiTheme.color(&"gold"), "right_bold": true}
+	return {"left": left, "right": right, "style": style}
 
 
-static func _paint_bid(item: Dictionary) -> Dictionary:
+static func _bid_spec(item: Dictionary) -> Dictionary:
 	var bid: Dictionary = item.get("row", {})
 	var live := str(bid.get("state", "")) == MarketWars.ACTIVE
+	var lead := bool(item.get("lead", false))
+	var left := str(bid.get("buyer_name", ""))
 	var right := MarketCurrency.format(int(bid.get("fee", 0)))
-	if bool(item.get("lead", false)):
+	if lead:
 		right = "%s · HIGHEST" % right
 	var style := {"body": true, "right_ink": UiTheme.color(&"gold") if live \
 		else UiTheme.color(&"dim"), "right_bold": true}
 	if bool(item.get("selected", false)):
 		style["edge"] = UiTheme.color(&"gold")
 		style["edge_width"] = 1
-	return {"left": str(bid.get("buyer_name", "")), "right": right, "style": style}
+	return {"left": left, "right": right, "style": style}
 
 
-static func _paint_term(item: Dictionary) -> Dictionary:
-	return {"left": str(item.get("label", "")), "right": str(item.get("value", "")),
-		"style": {"body": false, "left_size": 10, "left_bold": false,
-			"left_ink": UiTheme.color(&"dim"), "right_size": 11, "right_bold": true,
-			"right_ink": UiTheme.color(&"text")}}
+static func _term_spec(item: Dictionary) -> Dictionary:
+	var left := str(item.get("label", ""))
+	var right := str(item.get("value", ""))
+	var style := {"body": false, "left_size": 10, "left_bold": false,
+		"left_ink": UiTheme.color(&"dim"), "right_size": 11, "right_bold": true,
+		"right_ink": UiTheme.color(&"text")}
+	return {"left": left, "right": right, "style": style}
 
 
-static func _paint_check(item: Dictionary) -> Dictionary:
+static func _check_spec(item: Dictionary) -> Dictionary:
 	var check: Dictionary = item.get("row", {})
 	var ok := bool(check.get("ok", false))
 	var ink: Color = UiTheme.color(&"gold") if ok else UiTheme.color(&"danger")
+	var left := str(check.get("name", "")).to_upper()
 	var right := "OK"
 	if not ok:
 		right = str(check.get("code", ""))
 	elif str(check.get("name", "")) == "permit":
 		right = str(check.get("detail", ""))
-	return {"left": str(check.get("name", "")).to_upper(), "right": right,
-		"style": {"body": false, "left_size": 10, "left_ink": ink, "right_size": 10,
-			"right_ink": ink}}
+	var style := {"body": false, "left_size": 10, "left_ink": ink, "right_size": 10,
+		"right_ink": ink}
+	return {"left": left, "right": right, "style": style}
 
 
-static func _paint_step(item: Dictionary) -> Dictionary:
+static func _step_spec(item: Dictionary) -> Dictionary:
 	var step: Dictionary = item.get("row", {})
-	return {"left": "%s  %s" % [str(step.get("date", "")), step_label(step)],
-		"right": str(step.get("right", step.get("reason", step.get("detail", "")))),
-		"style": {"body": false, "left_size": 10, "left_bold": false,
-			"left_ink": UiTheme.color(&"soft")}}
+	var left := "%s  %s" % [str(step.get("date", "")), step_label(step)]
+	var right := str(step.get("right", step.get("reason", step.get("detail", ""))))
+	var style := {"body": false, "left_size": 10, "left_bold": false,
+		"left_ink": UiTheme.color(&"soft")}
+	return {"left": left, "right": right, "style": style}
+
+
+static func _apply_pin(style: Dictionary, item: Dictionary) -> void:
+	if not bool(item.get("pinned", false)):
+		return
+	style["edge"] = UiTheme.color(&"gold")
+	style["edge_width"] = 2
+	style["left_ink"] = UiTheme.color(&"gold")

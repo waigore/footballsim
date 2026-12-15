@@ -18,19 +18,29 @@ static func append_squad(out: Dictionary, club_id: String, mode: String, club: D
 	out["blocks"].append({"k": "section", "text": "SQUAD"})
 	var squad := WikiModel.repo().squad(club_id)
 	var stand_in := stand_in_id(club_id)
-	var absences := _squad_absences(squad, club_id)
+	var absences := _merged_absences(club_id, squad)
 	var registrations := WikiRegistration.flags(club_id)
-	var full := AttrView.normalize(mode) == "FULL"
-	out["blocks"].append(_attr_door(club, full))
+	var view := AttrView.normalize(mode)
+	var full := view == "FULL"
+	out["blocks"].append({"k": "door", "items": [
+		{"text": "SIMPLIFIED", "id": "attrs:SIMPLIFIED",
+			"accent": WikiModel.hex(club.get("color", Color.WHITE)), "on": not full},
+		{"text": "FULL", "id": "attrs:FULL",
+			"accent": WikiModel.hex(club.get("color", Color.WHITE)), "on": full},
+	]})
 	var show_condition := SeasonCondition.enabled()
 	var conditions := SeasonCondition.map_all()
 	var squad_rows := _squad_rows(squad, stand_in, full, show_condition, conditions)
-	var extras := _squad_extras(absences, stand_in, registrations)
-	_append_squad_extras(squad_rows, squad, stand_in, absences, registrations)
-	out["blocks"].append(_squad_table(squad_rows, show_condition, full, extras))
+	var extras := _append_extras(squad_rows, squad, stand_in, absences, registrations)
+	var columns := _squad_columns(full, show_condition, extras)
+	out["blocks"].append({
+		"k": "table", "cols": columns["head"],
+		"widths": columns["widths"], "text_cols": columns["text"],
+		"rows": squad_rows,
+	})
 
 
-static func _squad_absences(squad: Array, club_id: String) -> Dictionary:
+static func _merged_absences(club_id: String, squad: Array) -> Dictionary:
 	var absences := WikiAbsence.statuses(club_id)
 	for p in squad:
 		var labels := CupTied.labels_at(club_id, str(p.get("id", "")))
@@ -46,15 +56,6 @@ static func _squad_absences(squad: Array, club_id: String) -> Dictionary:
 				parts.append(label)
 		absences[pid] = WikiAbsence.SEPARATOR.join(PackedStringArray(parts))
 	return absences
-
-
-static func _attr_door(club: Dictionary, full: bool) -> Dictionary:
-	return {"k": "door", "items": [
-		{"text": "SIMPLIFIED", "id": "attrs:SIMPLIFIED",
-			"accent": WikiModel.hex(club.get("color", Color.WHITE)), "on": not full},
-		{"text": "FULL", "id": "attrs:FULL",
-			"accent": WikiModel.hex(club.get("color", Color.WHITE)), "on": full},
-	]}
 
 
 static func _squad_rows(squad: Array, stand_in: String, full: bool,
@@ -77,8 +78,8 @@ static func _squad_rows(squad: Array, stand_in: String, full: bool,
 	return squad_rows
 
 
-static func _squad_extras(absences: Dictionary, stand_in: String,
-		registrations: Dictionary) -> Array:
+static func _append_extras(squad_rows: Array, squad: Array, stand_in: String,
+		absences: Dictionary, registrations: Dictionary) -> Array:
 	var extras: Array = []
 	if not absences.is_empty():
 		extras.append("STATUS")
@@ -86,11 +87,6 @@ static func _squad_extras(absences: Dictionary, stand_in: String,
 		extras.append("STATUS")
 	if not registrations.is_empty():
 		extras.append("LIST")
-	return extras
-
-
-static func _append_squad_extras(squad_rows: Array, squad: Array, stand_in: String,
-		absences: Dictionary, registrations: Dictionary) -> void:
 	for i in range(squad_rows.size()):
 		var row: Dictionary = squad_rows[i]
 		var pid := str(squad[i].get("id", ""))
@@ -103,10 +99,10 @@ static func _append_squad_extras(squad_rows: Array, squad: Array, stand_in: Stri
 			row["cells"].append("STAND-IN" if pid == stand_in else "")
 		if not registrations.is_empty():
 			row["cells"].append(str(registrations.get(pid, "")))
+	return extras
 
 
-static func _squad_table(squad_rows: Array, show_condition: bool, full: bool,
-		extras: Array) -> Dictionary:
+static func _squad_columns(full: bool, show_condition: bool, extras: Array) -> Dictionary:
 	var squad_head := ["#", "PLAYER", "POS", "OVR"]
 	var squad_widths := [0.09, 0.55, 0.19, 0.17]
 	var squad_text := [1, 2]
@@ -126,11 +122,7 @@ static func _squad_table(squad_rows: Array, show_condition: bool, full: bool,
 		squad_text = [1, 2, 4, 5]
 	elif squad_widths.size() != squad_head.size():
 		squad_widths = _even_widths(squad_head.size())
-	return {
-		"k": "table", "cols": squad_head,
-		"widths": squad_widths, "text_cols": squad_text,
-		"rows": squad_rows,
-	}
+	return {"head": squad_head, "widths": squad_widths, "text": squad_text}
 
 
 static func stand_in_id(club_id: String) -> String:

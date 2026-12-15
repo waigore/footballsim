@@ -25,21 +25,22 @@ static func page(manager_id: String) -> Dictionary:
 	var club := WikiModel.repo().club(club_id) if club_id != "" else {}
 	var profile := JobPersona.for_manager(manager_id)
 	var status := str(manager.get("status", "unemployed"))
-	var out := _open_page(manager_id, manager, club, status)
+	var age := JobPeople.age_on(str(manager.get("date_of_birth", "")),
+		_today())
+	var out := _page_shell(manager_id, manager, club, status, age)
 	if not club.is_empty():
 		out["blocks"].append(WikiCompetitions.link(str(club.get("competition", ""))))
-	_append_seat(out, status, manager, club, profile)
-	_append_temperament(out, profile)
-	_append_levers(out, profile)
+	out["blocks"].append({"k": "chips", "items": [_seat_chip(status, club, manager)]})
+	out["blocks"].append({"k": "kv", "items": _identity(status, manager, club, profile)})
+	_append_profile(out, profile)
 	_career(out, manager_id, manager, status)
 	_spells(out, manager_id)
 	_trophies(out, manager_id)
 	return out
 
 
-static func _open_page(manager_id: String, manager: Dictionary, club: Dictionary,
-		status: String) -> Dictionary:
-	var age := JobPeople.age_on(str(manager.get("date_of_birth", "")), _today())
+static func _page_shell(manager_id: String, manager: Dictionary, club: Dictionary,
+		status: String, age: int) -> Dictionary:
 	return {
 		"page": WikiModel.MANAGER, "id": manager_id,
 		"title": str(manager.get("name", "The manager")).to_upper(),
@@ -50,22 +51,13 @@ static func _open_page(manager_id: String, manager: Dictionary, club: Dictionary
 	}
 
 
-static func _append_seat(out: Dictionary, status: String, manager: Dictionary,
-		club: Dictionary, profile: Dictionary) -> void:
-	out["blocks"].append({"k": "chips", "items": [_seat_chip(status, club, manager)]})
-	out["blocks"].append({"k": "kv", "items": _identity(status, manager, club, profile)})
-
-
-static func _append_temperament(out: Dictionary, profile: Dictionary) -> void:
+static func _append_profile(out: Dictionary, profile: Dictionary) -> void:
 	out["blocks"].append({"k": "section", "text": "TEMPERAMENT"})
 	var bars: Array = []
 	for pair in CHARACTER_LABELS:
 		bars.append([str(pair[1]), float(profile.get(pair[0], 0.5))])
 	out["blocks"].append({"k": "bars", "items": bars})
 	out["blocks"].append({"k": "note", "text": str(profile.get("trait", "")).to_upper()})
-
-
-static func _append_levers(out: Dictionary, profile: Dictionary) -> void:
 	out["blocks"].append({"k": "section", "text": "PREFERRED LEVERS"})
 	out["blocks"].append({"k": "note", "text": lever_line(profile.get("levers", []))})
 
@@ -192,8 +184,7 @@ static func _fallback(club_id: String) -> Dictionary:
 	out["blocks"].append(WikiCompetitions.link(str(club.get("competition", ""))))
 	out["blocks"].append({"k": "kv", "items": _fallback_items(club, prof)})
 	if ManagerData.has_persona(club_id):
-		_append_temperament(out, prof)
-		_append_levers(out, prof)
+		_append_profile(out, prof)
 	else:
 		out["blocks"].append({"k": "note",
 			"text": "NO TEMPERAMENT RECORDED  ·  THIS CLUB PLAYS THE LEAGUE'S DEFAULT"})
