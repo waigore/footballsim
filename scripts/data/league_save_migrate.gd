@@ -19,6 +19,7 @@ static func run() -> void:
 	LeagueSaveSchema.add_column("league_fixture", "away_manager_id", "TEXT NOT NULL DEFAULT ''")
 	LeagueSaveSchema.add_column("league_fixture", "job_accrued", "INTEGER NOT NULL DEFAULT 0")
 	LeagueSaveSchema.add_column("league_fixture", "watch_choice", "TEXT NOT NULL DEFAULT 'unset'")
+	LeagueSaveSchema.add_column("league_fixture", "venue", "TEXT NOT NULL DEFAULT ''")
 	var hint_rows := LeagueSaveSchema.hint()
 	var owner := str(hint_rows[0]) if not hint_rows.is_empty() else "PL"
 	for table in ["league_fixture", "league_table", "league_player_stat"]:
@@ -91,6 +92,7 @@ static func ensure(save: LeagueSave) -> void:
 	LeagueSaveSchema.add_column("league_fixture", "away_manager_id", "TEXT NOT NULL DEFAULT ''")
 	LeagueSaveSchema.add_column("league_fixture", "job_accrued", "INTEGER NOT NULL DEFAULT 0")
 	LeagueSaveSchema.add_column("league_fixture", "watch_choice", "TEXT NOT NULL DEFAULT 'unset'")
+	LeagueSaveSchema.add_column("league_fixture", "venue", "TEXT NOT NULL DEFAULT ''")
 	LeagueSaveSchema.add_column("club", "reserve_of", "TEXT NOT NULL DEFAULT ''")
 	LeagueSaveSchema.add_column("player", "roster", "TEXT NOT NULL DEFAULT 'senior'")
 	LeagueSaveSchema.add_column("uefa_access_binding", "slot_kind", "TEXT NOT NULL DEFAULT 'place'")

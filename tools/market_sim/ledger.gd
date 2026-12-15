@@ -39,7 +39,10 @@ static func run(options: Dictionary) -> Dictionary:
 		+ "away_goals = 1 WHERE status <> 'played';")
 	PLDatabase.transaction("COMMIT;")
 	season.record.standings.recompute()
-	MarketFinanceFlows.tick_gates(season.save, start)
+	var gate_through := str(PLDatabase.row(
+		"SELECT MAX(kickoff) AS d FROM league_fixture WHERE competition_id IN ('PL', 'CH');").get(
+		"d", start))
+	MarketFinanceFlows.tick_gates(season.save, gate_through)
 	season.save.set_status("complete")
 	var paid := MarketFinanceFlows.season_end(season.save, season.save.season_index())
 	var kinds: Array = []

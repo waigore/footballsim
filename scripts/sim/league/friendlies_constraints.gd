@@ -1,0 +1,48 @@
+class_name FriendliesConstraints
+extends ConstraintDomain
+
+
+const DEFERRED := []
+const SCOPES := ["friendlies"]
+const DOMAIN := "friendlies"
+
+const ID_DATE := "C-FRIEND-01"
+const ID_BAND := "C-FRIEND-02"
+const ID_EFFECTS := "C-FRIEND-03"
+const ID_CARDS := "C-FRIEND-04"
+const ID_FORMATS := "C-FRIEND-05"
+const ID_PAIRING := "C-FRIEND-06"
+const ID_CLASH := "C-FRIEND-07"
+const ID_COVER := "C-FRIEND-08"
+
+static var assert_on_breach := false
+
+
+static func scan(scope: String, _ctx: Dictionary = {}) -> Dictionary:
+	if not SCOPES.has(scope):
+		return {"ok": false, "reason": "unknown_scope", "scope": scope}
+	if PLDatabase.get_db() == null:
+		return _finish(scope, [])
+	var found: Array = FriendliesConstraintScopes.collect()
+	return _finish(scope, found)
+
+
+static func checked_ids() -> Array:
+	return [ID_DATE, ID_BAND, ID_EFFECTS, ID_CARDS, ID_FORMATS, ID_PAIRING, ID_CLASH,
+		ID_COVER]
+
+
+static func registry_counts() -> Dictionary:
+	return ConstraintRegistry.counts("friendlies")
+
+
+static func breaches() -> Array:
+	return log_of(DOMAIN)
+
+
+static func clear() -> void:
+	clear_log(DOMAIN)
+
+
+static func _finish(scope: String, found: Array) -> Dictionary:
+	return finish(DOMAIN, scope, found, assert_on_breach)

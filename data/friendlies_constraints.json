@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "predicates": [
+    {
+      "id": "C-FRIEND-01",
+      "text": "No club is scheduled for two pre-season friendly fixtures on the same date.",
+      "tiers": ["A", "B"],
+      "scope": "friendlies",
+      "owner": "friendlies"
+    },
+    {
+      "id": "C-FRIEND-02",
+      "text": "Every active-floor club plays between three and five pre-season friendly ties, with a target of four, and friendly cup ties count toward that band.",
+      "tiers": ["A", "B"],
+      "scope": "friendlies",
+      "owner": "friendlies"
+    },
+    {
+      "id": "C-FRIEND-03",
+      "text": "Friendly results never write league table rows, cup-tied appearances, or season player-stats ledger rows.",
+      "tiers": ["A", "B"],
+      "scope": "friendlies",
+      "owner": "friendlies"
+    },
+    {
+      "id": "C-FRIEND-04",
+      "text": "Friendly cards write no discipline row and no suspension, suspensions are not served in friendlies, and injuries stay body-scoped so they may carry into the season.",
+      "tiers": ["A", "B"],
+      "scope": "friendlies",
+      "owner": "friendlies"
+    },
+    {
+      "id": "C-FRIEND-05",
+      "text": "Hosted friendly cups keep their borrowed shape: Audi-style knockout has four clubs with semi-finals then a final and third place, 90 minutes then penalties; Emirates-style mini-table has four clubs playing two games each over two days; ICC-style tour has six to eight clubs on at least two neutral venues playing three games each, 90 minutes then penalties.",
+      "tiers": ["A", "B"],
+      "scope": "friendlies",
+      "owner": "friendlies"
+    },
+    {
+      "id": "C-FRIEND-06",
+      "text": "One-off friendlies are played at a neutral venue and prefer cross-nation opponents when a legal one exists; a multi-nation save pairs at least one cross-nation one-off, while a single-nation save never does.",
+      "tiers": ["A", "B"],
+      "scope": "friendlies",
+      "owner": "friendlies"
+    },
+    {
+      "id": "C-FRIEND-07",
+      "text": "No friendly fixture is scheduled on a domestic supercup date or on or after matchweek one for either participating club.",
+      "tiers": ["A", "B"],
+      "scope": "friendlies",
+      "owner": "friendlies"
+    },
+    {
+      "id": "C-FRIEND-08",
+      "text": "Every active top-flight nation installs at least one hosted friendly cup and exactly one tour cup of each borrowed style runs each season.",
+      "tiers": ["A", "B"],
+      "scope": "friendlies",
+      "owner": "friendlies"
+    }
+  ]
+}

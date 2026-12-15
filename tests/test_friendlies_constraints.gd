@@ -1,0 +1,133 @@
+extends GdToolsTest
+
+
+const PLANT_PATH := "res://data/friendlies_plants.json"
+var SAVE_DIR := TestScratch.dir("saves_friendlies_constraints")
+var CACHE_DIR := TestScratch.dir("cache_friendlies_constraints")
+const SEED := 2481
+const PRISTINE := "_pristine.sqlite"
+
+var opened: Array = []
+
+
+func before_all() -> void:
+	FriendliesConstraints.assert_on_breach = false
+	PLDatabase.cache_dir = CACHE_DIR
+	TestScratch.save_dir = SAVE_DIR
+	_clean()
+	PLDatabase.reset()
+	PLDatabase.invalidate_caches()
+	var built := LeagueSeason.create("_friendlies_constraints_pristine", "generated",
+		"fixture_days", SEED, ["PL", "LL"], true, [], false)
+	assert_not_null(built, "the friendlies constraints pristine was not created")
+	TestSeasonMint.snapshot(built, SAVE_DIR, PRISTINE)
+	built.close()
+
+
+func after_all() -> void:
+	FriendliesConstraints.assert_on_breach = false
+	for season in opened:
+		(season as LeagueSeason).close()
+	opened.clear()
+	_clean()
+	TestScratch.save_dir = ""
+	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
+	PLDatabase.reset()
+	PLDatabase.invalidate_caches()
+
+
+func _clean() -> void:
+	TestScratch.clear(SAVE_DIR)
+	TestScratch.clear(CACHE_DIR)
+
+
+func _fresh(name: String) -> LeagueSeason:
+	var season := TestSeasonMint.restore(SAVE_DIR, name, PRISTINE)
+	assert_not_null(season, "%s was not restored" % name)
+	opened.append(season)
+	return season
+
+
+func _ids(report: Dictionary) -> Array:
+	var out: Array = []
+	for item in report.get("breaches", []):
+		var raw := str((item as Dictionary).get("id", ""))
+		if raw != "" and not out.has(raw):
+			out.append(raw)
+	return out
+
+
+func _probe(spec: Dictionary) -> void:
+	var name := str(spec.get("name", "plant"))
+	var season := TestSeasonMint.restore(SAVE_DIR, "plant_" + name, PRISTINE)
+	assert_not_null(season, "%s was not restored" % name)
+	opened.append(season)
+	TestPlants.apply_sql(spec)
+	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
+	var report := FriendliesConstraints.scan("friendlies")
+	var found := _ids(report)
+	if TestPlants.miss(spec):
+		assert_true(bool(report.get("ok", false)),
+			"%s tripped the oracle: %s" % [name, JSON.stringify(report.get("breaches"))])
+		return
+	for raw_id in TestPlants.expected(spec):
+		assert_true(found.has(str(raw_id)),
+			"%s did not trip %s: %s" % [name, str(raw_id), JSON.stringify(found)])
+
+
+func test_the_registry_reads_eight_friendlies_predicates() -> void:
+	var counts := FriendliesConstraints.registry_counts()
+	assert_eq(int(counts["total"]), 8, "the registry should hold eight predicates")
+	assert_eq(int(counts["checked"]), 8, "every predicate carries a tier")
+	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
+	assert_eq(FriendliesConstraints.checked_ids().size(), 8,
+		"the oracle checks eight predicates")
+
+
+func test_a_minted_multi_nation_save_is_green() -> void:
+	var season := _fresh("clean_friendlies")
+	assert_not_null(season, "the save did not open")
+	var report := FriendliesConstraints.scan("friendlies")
+	assert_true(bool(report.get("ok", false)),
+		"a minted season reported %s" % JSON.stringify(report.get("breaches")))
+	assert_eq(int(report.get("checked", 0)), 8, "the clean scan did not run every predicate")
+
+
+func test_every_plant_trips_its_predicate_and_the_control_stays_clean() -> void:
+	var specs := TestPlants.all(PLANT_PATH)
+	assert_gt(specs.size(), 0, "the friendlies plant corpus is empty")
+	for spec in specs:
+		_probe(spec as Dictionary)
+
+
+func test_the_corpus_holds_a_must_miss_control() -> void:
+	var controls: Array = []
+	for spec in TestPlants.all(PLANT_PATH):
+		if TestPlants.miss(spec as Dictionary):
+			controls.append(str((spec as Dictionary).get("name", "")))
+	assert_true(not controls.is_empty(), "the corpus holds no must-miss control plant")
+
+
+func test_an_unknown_scope_fails_closed() -> void:
+	var report := FriendliesConstraints.scan("moon")
+	assert_false(bool(report.get("ok", true)), "an unknown scope passed")
+	assert_eq(str(report.get("reason", "")), "unknown_scope", "the scan named another reason")
+
+
+func test_the_corpus_matches_the_registry() -> void:
+	var registry: Dictionary = JSON.parse_string(
+		FileAccess.get_file_as_string("res://data/friendlies_constraints.json"))
+	var known: Array = []
+	for entry in registry.get("predicates", []):
+		known.append(str((entry as Dictionary).get("id", "")))
+	var problems: Array = []
+	for spec in TestPlants.all(PLANT_PATH):
+		var raw := spec as Dictionary
+		for raw_id in TestPlants.expected(raw):
+			if not known.has(str(raw_id)):
+				problems.append("%s: %s is not in the registry" % [
+					str(raw.get("name", "")), str(raw_id)])
+		if not FriendliesConstraints.SCOPES.has(TestPlants.scope(raw)):
+			problems.append("%s: unknown scope" % str(raw.get("name", "")))
+	assert_true(problems.is_empty(), "the corpus drifts: %s" % str(problems))
