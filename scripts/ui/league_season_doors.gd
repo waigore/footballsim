@@ -318,6 +318,23 @@ static func set_interest(screen, club_id: String, follow: bool) -> bool:
 	return true
 
 
+static func seek_interest(screen: Object) -> bool:
+	if screen == null or screen.season == null or screen.season.save == null:
+		return false
+	if screen.season.finishing or LeagueBusy.busy(screen):
+		return false
+	var save: LeagueSave = screen.season.save
+	if not LeagueInterest.active(save):
+		return false
+	var date := str(save.current_date())
+	if not LeagueInterestEvent.unviewed(save, date).is_empty():
+		return false
+	if not LeagueSeasonAdvance._attention(screen.season, date).is_empty():
+		return false
+	return LeagueBusy.next(screen, LeagueBusy.CONTINUE,
+		func() -> LeagueBusyJob: return continue_day(screen))
+
+
 static func set_player_interest(screen: Object, player_id: String, star: bool) -> bool:
 	if screen.season == null or player_id == "":
 		return false
