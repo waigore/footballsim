@@ -352,6 +352,19 @@ func test_priced_out_chances_can_be_struck_at_the_frame() -> void:
 	assert_gt(inside + at_frame, 0, "the chances were not aimed at the goal at all")
 
 
+func test_a_forced_goal_keeps_the_planned_branch_and_no_save_price() -> void:
+	var eng := _eng(63)
+	var p = _outfield(eng, 0)
+	var goal: Vector2 = eng.target_goal_pos(0)
+	p.pos = goal + Vector2(-9.0, 0.0)
+	eng.shoot_ball(p, 0.0, 0.5, 1.0, "shot", true)
+	assert_true(eng.ball.planned_goal, "a forced goal was not planned in")
+	assert_eq(eng.ball.shot_branch, "planned", "a forced goal took a priced branch")
+	assert_almost_eq(eng.ball.shot_save_p, -1.0, 0.001, "a forced goal kept a save price")
+	assert_eq(p.state, "shoot", "the shooter did not enter the shot state")
+	assert_eq(eng.ball.shot_team, p.team, "the shot was credited to the wrong side")
+
+
 func test_match_player_keeps_its_surname() -> void:
 	var p := MatchPlayer.new()
 	p.name = "Alexis Sanchez"

@@ -5,7 +5,7 @@
 | Area | Locus |
 |------|-------|
 | Match lifecycle, restarts; added time; benches; injuries; bans | DR-20261126-12; 20261122-03..30-05 |
-| Live tactics; IFAB subs; keeper hands; Law 12 | DR-20261122-02..05, 25-11; 20261201-06, 20261206-04 |
+| Live tactics; IFAB subs; keeper hands; Law 12; dugout poll; sub floors; goal-kick clear | DR-20261122-02..05, 25-11; 20261201-06, 20261206-04; 20261214-01..03 |
 | Poisson / Dixon–Coles | DR-20261122-04..28-21 |
 | Pyramids: ENG, GER, ITA, NED, ESP, FRA, POR, BEL, SCO; filial law | DR-20261123-01..28-33, 20261206-03..05, 20261208-06; #1363; #1383; #1485 |
 | Treaty nationality; French barrage; season saves; relegation | #1258, #1261; DR-20261124-01..28-30 |
@@ -20,6 +20,8 @@
 | Ball out coast; `FOLLOWED`; sub-stat blends; dead ball; HUD passes | DR-20261205-02..04; 20261206-02, 06 |
 | Player development: curves, academies, promotion, grades, formal A+B+C; wiki + DR | #1357–#1362, #1451; DR-20261208-07 |
 | Players of Interest: shortlist, form, panel, hub pin, wiki/DR, formal | #1377–#1382; DR-20261209-01; `league_player_interest_*`, `player_form.gd` |
+| Teams of Interest: Auto advance, news, alerts; Watch opt-out | #1645–#1652, #1705; `C-INT-*` |
+| Save/block stretch contact + rebound; match-contact formal | #1711; `match_contact*`, open-play |
 
 ## Gaps (impact order)
 
@@ -31,10 +33,11 @@
 | 4 | C-LINEUP-09 50% bottom, whole-family-out | 10% cap + margin live; unfiled |
 
 Footnotes: `C-MOVE-05..10` stay registry-deferred after the hills evaluator
-landed (#1149/#1152), pending tier promotion. Cup gap is per-tie `WATCH`.
-France, Portugal, Belgium and Scotland keep house tiebreak and yellow table.
-DR-20261128-25 is superseded by DR-20261208-07; development Tiers A+B+C, the
-academy stack and the wiki/DR are live.
+and positional-play issues closed (#1149/#1152), pending tier promotion. Cup
+gap is per-tie `WATCH` (cup cards only paint `FOLLOWED`). France, Portugal,
+Belgium and Scotland keep house tiebreak and yellow table. DR-20261128-25 is
+superseded by DR-20261208-07; development Tiers A+B+C are live. Jobs Tier C
+Alloy and the lineup 50%/family calibration stay unfiled.
 
 ## Next pick
 

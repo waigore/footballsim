@@ -867,13 +867,17 @@ func _fixture_against_neither(club_id: String, followed: String) -> Dictionary:
 			return fx
 	return {}
 
-func test_a_followed_club_s_game_cannot_be_switched_to_auto() -> void:
+func test_a_followed_club_s_game_can_be_switched_to_auto() -> void:
 	var club_id := str(season.record.standings.table()[0]["club_id"])
 	season.set_interest(club_id, true)
 	var open := _open_fixtures(club_id)
 	var fixture_id := str(open[0]["id"])
-	assert_false(season.set_watch(fixture_id, false), "a followed fixture was switched to Auto")
-	assert_eq(int(season.record.fixtures.one(fixture_id)["watched"]), 1, "the refusal still wrote the flag")
+	assert_true(season.set_watch(fixture_id, false), "a followed fixture refused Auto")
+	assert_eq(int(season.record.fixtures.one(fixture_id)["watched"]), 0,
+		"the Auto did not write the flag")
+	season.record.interest.force_watch()
+	assert_eq(int(season.record.fixtures.one(fixture_id)["watched"]), 0,
+		"re-sync re-forced Watch over the player's Auto")
 
 func test_continue_holds_the_clock_for_a_followed_club() -> void:
 	var today: Array = season.plan()

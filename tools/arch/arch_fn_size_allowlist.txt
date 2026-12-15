@@ -1,6 +1,1 @@
-scripts/sim/commentary/commentary_render.gd::render 90
-scripts/sim/league/fixture_scheduler.gd::apply 35
-scripts/sim/league/season_settle.gd::apply 35
-scripts/sim/market/youth_intake.gd::apply 30
-scripts/sim/match_engine/match_engine_kicks.gd::shoot_ball 110
 scripts/view/goal_replay.gd::apply 64

@@ -60,12 +60,12 @@ func _breach_ids() -> Array:
 	return out
 
 
-func test_the_registry_reads_thirty_three_predicates() -> void:
+func test_the_registry_reads_thirty_four_predicates() -> void:
 	var counts := MatchPhaseConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 33, "the registry should hold thirty-three predicates")
-	assert_eq(int(counts["checked"]), 33, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 34, "the registry should hold thirty-four predicates")
+	assert_eq(int(counts["checked"]), 34, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(MatchPhaseConstraints.checked_ids().size(), 33, "thirty-three predicates run at the oracle")
+	assert_eq(MatchPhaseConstraints.checked_ids().size(), 34, "thirty-four predicates run at the oracle")
 
 
 func test_the_engine_commits_stay_clean() -> void:
@@ -216,6 +216,127 @@ func test_an_opponent_inside_the_throw_in_ring_trips_the_standoff_fact() -> void
 	var report := MatchPhaseConstraints.audit("restart", eng)
 	assert_true(_ids(report).has(MatchPhaseConstraints.ID_STANDOFF),
 		"an opponent inside the throw-in ring was not caught")
+
+
+func test_the_goal_kick_award_walks_every_opponent_to_the_eighteen_yard_line() -> void:
+	var eng := _engine(7119)
+	var own_x: float = eng.own_goal_pos(0).x
+	var mate = null
+	for q in eng.players:
+		if q.team == 1 and not q.sent_off:
+			q.pos = Vector2(eng.pitch_x(0, 10.0), eng.W * 0.5)
+			q.target = q.pos
+		elif q.team == 0 and not q.is_gk and mate == null:
+			mate = q
+			q.pos = Vector2(eng.pitch_x(0, 10.0), eng.W * 0.5)
+	var mate_pos: Vector2 = mate.pos
+	eng.ball.last_touch_team = 1
+	eng._start_restart("goal_kick", 0, eng.goal_kick_pos(0))
+	for q in eng.players:
+		if q.team == 1 and not q.sent_off:
+			assert_almost_eq(q.pos.x, MatchRestarts.box_front_x(own_x), 0.01,
+				"an opponent was not walked to the 18-yard line")
+			assert_almost_eq(q.pos.y, eng.W * 0.5, 0.01,
+				"the walk-out changed the opponent's own width")
+	assert_eq(mate.pos, mate_pos, "a teammate inside the area was moved")
+	assert_false(_breach_ids().has(MatchPhaseConstraints.ID_BOX),
+		"the goal-kick award reported %s" % JSON.stringify(_breach_ids()))
+
+
+func test_the_goal_kick_award_reads_the_kicking_side_of_the_pitch() -> void:
+	var eng := _engine(7124)
+	var own_x: float = eng.own_goal_pos(1).x
+	for q in eng.players:
+		if q.team == 0 and not q.sent_off:
+			q.pos = Vector2(eng.pitch_x(1, 10.0), eng.W * 0.5)
+			q.target = q.pos
+	eng.ball.last_touch_team = 0
+	eng._start_restart("goal_kick", 1, eng.goal_kick_pos(1))
+	for q in eng.players:
+		if q.team == 0 and not q.sent_off:
+			assert_almost_eq(q.pos.x, MatchRestarts.box_front_x(own_x), 0.01,
+				"a goal kick at the other end kept an opponent inside the area")
+
+
+func test_the_goal_kick_hold_clamps_a_target_inside_the_box() -> void:
+	var eng := _engine(7120)
+	var own_x: float = eng.own_goal_pos(0).x
+	eng.ball.last_touch_team = 1
+	eng._start_restart("goal_kick", 0, eng.goal_kick_pos(0))
+	var opp = _outfield(eng, 1)
+	opp.pos = Vector2(eng.pitch_x(0, 30.0), eng.W * 0.5)
+	opp.target = Vector2(eng.pitch_x(0, 8.0), eng.W * 0.5)
+	eng._hold_box(0)
+	assert_almost_eq(opp.target.x, MatchRestarts.box_front_x(own_x), 0.01,
+		"an inside target was not clamped to the 18-yard line")
+	assert_almost_eq(opp.pos.x, eng.pitch_x(0, 30.0), 0.01,
+		"an opponent already outside was pulled in")
+
+
+func test_the_goal_kick_target_clamp_keeps_the_opponents_own_width() -> void:
+	var eng := _engine(7126)
+	var own_x: float = eng.own_goal_pos(0).x
+	eng.ball.last_touch_team = 1
+	eng._start_restart("goal_kick", 0, eng.goal_kick_pos(0))
+	var opp = _outfield(eng, 1)
+	opp.pos = Vector2(eng.pitch_x(0, 30.0), 24.0)
+	opp.target = Vector2(eng.pitch_x(0, 8.0), 50.0)
+	eng._hold_box(0)
+	assert_almost_eq(opp.target.x, MatchRestarts.box_front_x(own_x), 0.01,
+		"an inside target was not clamped to the 18-yard line")
+	assert_almost_eq(opp.target.y, 24.0, 0.01,
+		"the target clamp moved the opponent off his own width")
+
+
+func test_the_goal_kick_restart_tick_holds_the_box() -> void:
+	var eng := _engine(7121)
+	var own_x: float = eng.own_goal_pos(0).x
+	eng.ball.last_touch_team = 1
+	eng._start_restart("goal_kick", 0, eng.goal_kick_pos(0))
+	eng.restart_timer = 1.0
+	var opp = _outfield(eng, 1)
+	opp.pos = Vector2(eng.pitch_x(0, 8.0), eng.W * 0.5)
+	opp.target = opp.pos
+	eng._update_restart(1.0 / 60.0)
+	assert_false(MatchRestarts.box_inside(opp.pos, own_x),
+		"the restart tick let an opponent stay inside the area")
+	assert_false(MatchRestarts.box_inside(opp.target, own_x),
+		"the restart tick left a target inside the area")
+
+
+func test_the_goal_kick_hold_survives_live_ticks() -> void:
+	var eng := _engine(7125)
+	var own_x: float = eng.own_goal_pos(0).x
+	eng.ball.last_touch_team = 1
+	eng._start_restart("goal_kick", 0, eng.goal_kick_pos(0))
+	for i in range(120):
+		eng.tick()
+		for q in eng.players:
+			if q.team == 1 and not q.sent_off:
+				assert_false(MatchRestarts.box_inside(q.pos, own_x),
+					"tick %d let an opponent inside the area" % i)
+
+
+func test_an_opponent_inside_the_goal_kick_box_trips_the_box_fact() -> void:
+	var eng := _engine(7122)
+	eng.ball.last_touch_team = 1
+	eng._start_restart("goal_kick", 0, eng.goal_kick_pos(0))
+	var opp = _outfield(eng, 1)
+	opp.pos = Vector2(eng.pitch_x(0, 8.0), eng.W * 0.5)
+	MatchPhaseConstraints.clear()
+	var report := MatchPhaseConstraints.audit("restart", eng)
+	assert_true(_ids(report).has(MatchPhaseConstraints.ID_BOX),
+		"an opponent inside the goal-kick area was not caught")
+
+
+func test_the_goal_kick_box_plant_trips_the_box_fact() -> void:
+	for item in _plant_cases():
+		var plant: Dictionary = item
+		if str(plant.get("name", "")) != "goal_kick_box_crowd":
+			continue
+		var report := MatchPhaseConstraints.replay(plant.get("steps", []))
+		assert_true(_ids(report).has(MatchPhaseConstraints.ID_BOX),
+			"the goal-kick box plant slipped: %s" % JSON.stringify(_ids(report)))
 
 
 func test_a_score_without_goals_trips_the_score_fact() -> void:
@@ -1205,6 +1326,8 @@ func _sequence(seed: int) -> Array:
 			if kind == "corner" or kind == "free_kick":
 				restart["gaps"] = [{"gap": rng.randf_range(9.2, 20.0), "x": 50.0,
 					"y": 10.0, "own_x": 0.0}]
+			if kind == "goal_kick":
+				restart["box"] = [{"inside": false}]
 			if kind == "corner":
 				var sign_y := -1.0 if spot.y <= 34.0 else 1.0
 				restart["kick"] = {"kind": "cross", "routine": "far_post",
@@ -1288,6 +1411,11 @@ func _plant_cases() -> Array:
 	var throw_in_crowd := [{"phase": "restart", "half": 1, "score": [0, 0],
 		"restart": {"type": "throw_in", "team": 0, "pos": Vector2(30.0, 0.0),
 			"last_touch": 1, "opponents": [1.2, 6.0]}}]
+	var goal_kick_crowd := [{"phase": "restart", "half": 1, "score": [0, 0],
+		"restart": {"type": "goal_kick", "team": 0, "pos": Vector2(5.5, 34.0),
+			"last_touch": 1, "base_delay": 2.4, "timer": 2.4,
+			"taker": {"id": 1, "team": 0, "gk": true, "sent_off": false, "number": 1,
+				"dist": 0.5}, "box": [{"inside": true}]}}]
 	var wrong_taker := [{"phase": "restart", "half": 1, "score": [0, 0],
 		"restart": {"type": "corner", "team": 0, "pos": Vector2(105.0, 0.0),
 			"last_touch": 1, "fresh": true,
@@ -1339,6 +1467,8 @@ func _plant_cases() -> Array:
 			"steps": penalty_own},
 		{"name": "throw_in_crowd", "id": MatchPhaseConstraints.ID_STANDOFF,
 			"steps": throw_in_crowd},
+		{"name": "goal_kick_box_crowd", "id": MatchPhaseConstraints.ID_BOX,
+			"steps": goal_kick_crowd},
 		{"name": "nearest_outfielder_took_the_corner", "id": MatchPhaseConstraints.ID_TAKER,
 			"steps": wrong_taker},
 		{"name": "ring_opponent_inside_the_corner", "id": MatchPhaseConstraints.ID_RING,

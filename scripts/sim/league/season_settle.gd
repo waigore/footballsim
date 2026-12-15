@@ -19,6 +19,15 @@ static func apply(season: LeagueSeason) -> Dictionary:
 	if payload.is_empty():
 		return {}
 	write_reports(season, payload)
+	_apply_moves(season, payload)
+	_apply_drops(season, payload)
+	BanScope.rescope_leagues_all()
+	season.save.put_meta(LINKED_KEY, JSON.stringify(payload))
+	ConstraintOracles.after("settle", {})
+	return payload
+
+
+static func _apply_moves(season: LeagueSeason, payload: Dictionary) -> void:
 	if payload.has("pyramid"):
 		LeaguePyramid.apply(season, payload["pyramid"])
 	if payload.has("direct_swap"):
@@ -27,6 +36,9 @@ static func apply(season: LeagueSeason) -> Dictionary:
 		LeaguePromotion.apply(season, payload["promotion"])
 	if payload.has("permanence"):
 		_apply_permanence(season, payload["permanence"])
+
+
+static func _apply_drops(season: LeagueSeason, payload: Dictionary) -> void:
 	var dropped := LeagueSpainPyramid.auto_drop(season)
 	if not dropped.is_empty():
 		payload["auto_drop"] = dropped
@@ -37,10 +49,6 @@ static func apply(season: LeagueSeason) -> Dictionary:
 		BelgiumBTeams.META, BelgiumBTeams.DROP_REASON)
 	if not bel_drop.is_empty():
 		payload["bel_b_drop"] = bel_drop
-	BanScope.rescope_leagues_all()
-	season.save.put_meta(LINKED_KEY, JSON.stringify(payload))
-	ConstraintOracles.after("settle", {})
-	return payload
 
 
 static func _apply_permanence(season: LeagueSeason, permanence: Dictionary) -> void:

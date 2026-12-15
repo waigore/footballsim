@@ -135,6 +135,15 @@ static func open_window(date: String, country: String) -> Dictionary:
 	return {}
 
 
+static func any_open(date: String) -> bool:
+	if date == "":
+		return false
+	for country in codes():
+		if not open_window(date, str(country)).is_empty():
+			return true
+	return false
+
+
 static func state(date: String, country: String) -> Dictionary:
 	if date == "" or not known(country):
 		return {"open": false, "country": country, "code": "", "opens_on": "", "window_id": ""}
