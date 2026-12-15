@@ -132,12 +132,33 @@ static func briefing(view: Dictionary) -> String:
 	return "%s is %s." % [player, state(state_name).to_lower()]
 
 
+static var _panels := {}
+
+
 static func panels(state: String, overrides: Dictionary = {}) -> Dictionary:
 	var trail := state == "signed"
 	return {
 		"details": bool(overrides.get("details", false)),
 		"trail": bool(overrides.get("trail", trail)),
 	}
+
+
+static func session_panels(screen: Object, state: String) -> Dictionary:
+	var overrides: Variant = _panels.get(screen.get_instance_id(), {})
+	return panels(state, overrides if overrides is Dictionary else {})
+
+
+static func toggle_panel(screen: Object, state: String, key: String) -> void:
+	var current := session_panels(screen, state)
+	var stored: Variant = _panels.get(screen.get_instance_id(), {})
+	var overrides: Dictionary = (stored as Dictionary).duplicate() \
+		if stored is Dictionary else {}
+	overrides[key] = not bool(current.get(key, false))
+	_panels[screen.get_instance_id()] = overrides
+
+
+static func clear_panels(screen: Object) -> void:
+	_panels.erase(screen.get_instance_id())
 
 
 static func gate(name: String) -> String:

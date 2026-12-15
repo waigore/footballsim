@@ -463,7 +463,7 @@ func test_the_deal_panel_toggles_are_independent_and_session_only() -> void:
 		"SELECT * FROM deal WHERE state = 'blocked' ORDER BY id LIMIT 1;")
 	if not blocked.is_empty():
 		fake.deal_id = str(blocked["id"])
-		fake.state.deal_panels = {}
+		MarketDealCopy.clear_panels(fake)
 		assert_false(bool(LeagueMarketView.deal(fake).get("trail", true)),
 			"a blocked deal expanded its paper trail")
 

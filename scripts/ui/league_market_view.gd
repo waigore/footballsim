@@ -268,7 +268,7 @@ static func deal(screen: Object) -> Dictionary:
 		checks.append(permit)
 	var from_id := str(deal.get("from_club_id", ""))
 	var player_id := str(deal.get("player_id", ""))
-	var panels := MarketDealCopy.panels(state, screen.state.deal_panels)
+	var panels := MarketDealCopy.session_panels(screen, state)
 	var view := {
 		"empty": false, "deal_id": deal_id, "deal": deal, "date": day,
 		"state": state, "god": str(deal.get("god", "")),
