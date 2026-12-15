@@ -16,14 +16,22 @@ func clear() -> void:
 
 
 func add(rect: Rect2, date: String) -> void:
-	if date == "" or rect.size.x <= 0.0:
+	_push(rect, date, "", false)
+
+
+func add_text(rect: Rect2, text: String, hold := false) -> void:
+	_push(rect, "", text, hold)
+
+
+func _push(rect: Rect2, date: String, text: String, hold: bool) -> void:
+	if (date == "" and text == "") or rect.size.x <= 0.0:
 		return
-	var key := "%s|%d|%d|%d|%d" % [date, int(rect.position.x), int(rect.position.y),
+	var key := "%s|%s|%d|%d|%d|%d" % [date, text, int(rect.position.x), int(rect.position.y),
 		int(rect.size.x), int(rect.size.y)]
 	if _seen.has(key):
 		return
 	_seen[key] = true
-	zones.append({"rect": rect, "date": date})
+	zones.append({"rect": rect, "date": date, "text": text, "hold": hold})
 
 
 func at(p: Vector2) -> Dictionary:

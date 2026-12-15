@@ -314,6 +314,34 @@ func test_a_drag_under_the_pointer_scrolls_instead_of_holding() -> void:
 	assert_false(sheet.scrolls.is_empty(), "a drag did not scroll the sheet")
 
 
+func _hint_hold() -> InterestHold:
+	var hold := InterestHold.new()
+	hold.hint_at = func(_p: Vector2) -> Dictionary:
+		return {"rect": Rect2(0.0, 0.0, 80.0, 24.0), "text": "La Liga", "hold": true}
+	return hold
+
+
+func test_a_long_press_on_a_hint_reveals_it_without_filtering() -> void:
+	var sheet := PointerSheet.new()
+	sheet.id = "tbl:league:LL"
+	var pointer := SheetPointer.new(sheet)
+	pointer.hold = _hint_hold()
+	pointer.handle(_down(Vector2(50, 10)), Vector2(50, 10))
+	pointer.hold.tick(InterestPress.HOLD + 0.01)
+	pointer.handle(_up(Vector2(50, 10)), Vector2(50, 10))
+	assert_true(sheet.clicks.is_empty(), "a held hint also changed the filter")
+
+
+func test_a_short_tap_on_a_hint_still_filters() -> void:
+	var sheet := PointerSheet.new()
+	sheet.id = "tbl:league:LL"
+	var pointer := SheetPointer.new(sheet)
+	pointer.hold = _hint_hold()
+	pointer.handle(_down(Vector2(50, 10)), Vector2(50, 10))
+	pointer.handle(_up(Vector2(50, 10)), Vector2(50, 10))
+	assert_eq(sheet.clicks, ["tbl:league:LL"], "a short tap on a hint lost its filter")
+
+
 func _open_hub() -> LeagueScreen:
 	_fresh()
 	var screen := LeagueScreen.new()

@@ -9,6 +9,7 @@ const CLUB_WIDE := 11
 const EMPTY_SIZE := 9
 const BAND_W := 4.0
 
+var _zebra: ColorRect
 var _band: ColorRect
 var _pos: Label
 var _club: Label
@@ -22,6 +23,11 @@ var _zone := Rect2()
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	theme = UiTheme.theme()
+	_zebra = ColorRect.new()
+	_zebra.name = "Zebra"
+	_zebra.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_zebra.visible = false
+	add_child(_zebra)
 	_band = ColorRect.new()
 	_band.name = "Band"
 	_band.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -46,6 +52,11 @@ func show_row(item: Dictionary, reading: String) -> void:
 	var origin := rect.position
 	var row: Dictionary = item["row"]
 	_club_id = str(row.get("club_id", ""))
+	_zebra.visible = bool(item.get("zebra", false))
+	if _zebra.visible:
+		_zebra.color = LeagueColumns.ZEBRA
+		_zebra.position = Vector2.ZERO
+		_zebra.size = size
 	var base: float = ChromeRhythm.row_baseline(size.y, UiTheme.bold(), club_px(reading))
 	var band := str(item.get("zone", ""))
 	_band.visible = band != ""
@@ -76,7 +87,7 @@ func show_row(item: Dictionary, reading: String) -> void:
 	var px := ChromeDensity.read_size(club)
 	_zone = Rect2(club_x, base - float(px),
 		maxf(InterestNames.width(bold, name, club), 12.0), float(px) + 4.0)
-	_place_nums(row, places, base, origin)
+	_place_nums(row, places, base, origin, reading)
 	_place_form(item, places, base, origin)
 
 
@@ -86,7 +97,8 @@ func name_zone() -> Dictionary:
 	return {"club_id": _club_id, "rect": Rect2(position + _zone.position, _zone.size)}
 
 
-func _place_nums(row: Dictionary, places: Dictionary, base: float, origin: Vector2) -> void:
+func _place_nums(row: Dictionary, places: Dictionary, base: float, origin: Vector2,
+		reading: String) -> void:
 	var used := 0
 	for col in places["cols"]:
 		if bool(col.get("form", false)):
@@ -98,7 +110,8 @@ func _place_nums(row: Dictionary, places: Dictionary, base: float, origin: Vecto
 		var size_px := POINTS_SIZE if points else NUM_SIZE
 		node.add_theme_font_override("font", UiTheme.bold() if points else UiTheme.medium())
 		node.add_theme_font_size_override("font_size", ChromeDensity.read_size(size_px))
-		WikiText.fill_color(node, UiTheme.color(&"text") if points else UiTheme.color(&"soft"))
+		var ink := &"text" if points or reading == LeagueTableLayout.FULL else &"soft"
+		WikiText.fill_color(node, UiTheme.color(ink))
 		node.visible = true
 		WikiText.right(node, LeagueColumns.text(row, key), float(col["right"]) - origin.x, base)
 	for i in range(used, _nums.size()):

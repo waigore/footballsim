@@ -26,7 +26,9 @@ func _init() -> void:
 
 
 func show_zone(zone: Dictionary, vp: Vector2) -> void:
-	var text: String = FixtureCalendar.weekday_label(str(zone["date"]))
+	var text := str(zone.get("text", ""))
+	if text == "":
+		text = FixtureCalendar.weekday_label(str(zone.get("date", "")))
 	if text == "":
 		visible = false
 		return
