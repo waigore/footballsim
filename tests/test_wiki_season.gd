@@ -151,7 +151,7 @@ func test_a_club_page_marks_an_injured_player_with_his_return_day() -> void:
 	_clear_absences()
 	var first: Dictionary = current.record.fixtures.all(1)[0]
 	var club_id := str(first["home_club_id"])
-	var id := str(TeamData.get_team(club_id)["starters"][0]["id"])
+	var id := str(PLRepositoryPlayers.shared().team(club_id)["starters"][0]["id"])
 	SeasonAvailability.injure(id, club_id, "2026-08-15", "muscle", 21, 1.0)
 	var page := WikiModel.page(WikiModel.TEAM, club_id)
 	var rows := _squad_rows(page)
@@ -168,7 +168,7 @@ func test_a_club_page_marks_an_injured_player_with_his_return_day() -> void:
 			other = str(cells[status_col])
 	assert_eq(status, "INJ  ·  BACK 5/SEP/2026", "the injured row does not read like a calendar")
 	assert_eq(other, "", "a fit player carries a status")
-	var xi := LineupPick.pick(TeamData.get_team(club_id))
+	var xi := LineupPick.pick(PLRepositoryPlayers.shared().team(club_id))
 	for p in xi:
 		assert_ne(str(p["id"]), id, "the injured player is still in the XI")
 	_clear_absences()
@@ -179,7 +179,7 @@ func test_a_ban_reads_back_from_the_fixture_that_ends_it() -> void:
 	_clear_absences()
 	var first: Dictionary = current.record.fixtures.all(1)[0]
 	var club_id := str(first["home_club_id"])
-	var id := str(TeamData.get_team(club_id)["starters"][1]["id"])
+	var id := str(PLRepositoryPlayers.shared().team(club_id)["starters"][1]["id"])
 	SeasonAvailability.suspend(id, club_id, 2, "red", "2026-08-15")
 	var upcoming := PLRepository.shared().upcoming(club_id, 3)
 	assert_gte(upcoming.size(), 3, "the season has too few fixtures left to read a ban")

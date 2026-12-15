@@ -218,7 +218,7 @@ func test_auto_and_watch_settle_the_same_events_into_the_same_rows() -> void:
 
 func _other_club() -> String:
 	var first := _club()
-	for id in TeamData.team_ids(COMP):
+	for id in PLRepositoryCatalogue.shared().club_ids(COMP):
 		if str(id) != first:
 			return str(id)
 	return ""

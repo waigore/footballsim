@@ -48,6 +48,7 @@ static func build(home_id: String, away_id: String, fixture: Dictionary, season:
 	away_ctx["form"] = away_form
 	away_ctx["position"] = away_pos
 	var date := str(fixture.get("kickoff", ""))
+	var watch_id := str(season.watching_fixture) if season != null else ""
 	return {
 		"home": home, "away": away,
 		"home_xi": home_xi, "away_xi": away_xi,
@@ -75,8 +76,8 @@ static func build(home_id: String, away_id: String, fixture: Dictionary, season:
 		"date_label": FixtureCalendar.day_label(date) if date != "" else "",
 		"time": str(fixture.get("kickoff_time", "")),
 		"kick": "CONTINUE" if live and not fixture.is_empty() else "KICK OFF",
+		"skip": watch_id != "" and str(fixture.get("id", "")) == watch_id,
 		"back": "BACK",
-		"auto_seconds": 10.0,
 	}
 
 

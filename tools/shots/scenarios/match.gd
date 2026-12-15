@@ -1045,6 +1045,10 @@ class restart_shots extends "res://tools/shots/scenario.gd":
 		_print_goal_kick(eng)
 		await _frames(3)
 		await _shot_named("restart_1688_goal_kick", func(img: Image) -> String: return "restart_1688_goal_kick", 2)
+		_chase(eng)
+		_print_chase(eng)
+		await _frames(3)
+		await _shot_named("restart_1790_goal_kick_chase", func(img: Image) -> String: return "restart_1790_goal_kick_chase", 2)
 		quit()
 
 	func _corner(eng) -> void:
@@ -1106,6 +1110,54 @@ class restart_shots extends "res://tools/shots/scenario.gd":
 			if MatchRestarts.box_inside(q.pos, own_x):
 				inside += 1
 		print("GOALKICK after=%s inside=%d" % [str(xs), inside])
+
+
+	func _chase(eng) -> void:
+		eng.phase = "play"
+		var own: Vector2 = eng.own_goal_pos(0)
+		var spot: Vector2 = eng.goal_kick_pos(0)
+		var y := 26.0
+		var mate = null
+		for q in eng.players:
+			if q.team == 0 and not q.sent_off and not q.is_gk and mate == null:
+				mate = q
+				q.pos = spot + Vector2(0.0, 1.0)
+				q.target = spot
+				q.vel = Vector2.ZERO
+			if q.team != 1 or q.sent_off or q.is_gk:
+				continue
+			q.pos = Vector2(MatchRestarts.box_front_x(own.x) - 0.6, y)
+			q.target = Vector2(eng.pitch_x(0, 8.0), y)
+			q.vel = Vector2(-8.0, 0.0)
+			y += 3.0
+		eng.ball.last_touch_team = 1
+		eng._start_restart("goal_kick", 0, spot)
+		eng.restart_timer = 2.4
+		for _i in range(24):
+			eng.tick()
+		if scene.actors != null:
+			scene.actors.queue_redraw()
+
+	func _print_chase(eng) -> void:
+		var own_x: float = eng.own_goal_pos(0).x
+		var spot: Vector2 = eng.goal_kick_pos(0)
+		var inside := 0
+		var nearest_opp := 999.0
+		for q in eng.players:
+			if q.team != 1 or q.sent_off:
+				continue
+			if MatchRestarts.box_inside(q.pos, own_x):
+				inside += 1
+			nearest_opp = minf(nearest_opp, q.pos.x - MatchRestarts.box_front_x(own_x))
+		var nearest_mate := 999.0
+		for q in eng.players:
+			if q.team != 0 or q.sent_off:
+				continue
+			if q.id == int(eng.restart.get("taker", -1)):
+				continue
+			nearest_mate = minf(nearest_mate, q.pos.distance_to(spot))
+		print("CHASE phase=%s inside=%d nearest_opp_gap=%.2f nearest_mate_gap=%.2f" % [
+			str(eng.phase), inside, nearest_opp, nearest_mate])
 
 
 	func _free_kick(eng) -> void:

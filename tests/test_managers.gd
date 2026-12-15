@@ -12,8 +12,8 @@ func test_every_club_has_its_real_manager_and_a_profile() -> void:
 		for k in ["reactive", "stubborn", "risk", "patience", "sub_style"]:
 			assert_between(float(p[k]), 0.0, 1.0, "%s %s out of range" % [id, k])
 		assert_gte((p["levers"] as Array).size(), 1, "%s has no preferred levers" % id)
-		assert_true(TeamData.is_catalogue(str(p["formation"])), "%s prefers an unknown formation" % id)
-		assert_true(TeamData.is_catalogue(str(p["preferred_formation"])),
+		assert_true(Formations.is_catalogue(str(p["formation"])), "%s prefers an unknown formation" % id)
+		assert_true(Formations.is_catalogue(str(p["preferred_formation"])),
 			"%s carries an off-catalogue preferred shape" % id)
 		assert_true(Tactics.MENTALITIES.has(str(p["mentality"])), "%s prefers an unknown mentality" % id)
 		reacts[snappedf(float(p["reactive"]), 0.05)] = true

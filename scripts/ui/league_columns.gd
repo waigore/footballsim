@@ -51,6 +51,15 @@ const NUM_GAP := 10.0
 const FULL_NUM_W := 28.0
 const FULL_NUM_GAP := 2.0
 
+const FULL_PITCH_FLOOR := FULL_NUM_W + FULL_NUM_GAP
+
+const FULL_CLUB_PAD := 32.0
+const FULL_CLUB_CAP := 0.30
+
+const CLUB_LABEL_SIZE := 11
+
+const ZEBRA_ALPHA := 0.035
+
 
 const MIN_NUM_W := 18.0
 const MIN_GAP := 4.0
@@ -114,17 +123,36 @@ static func full_min_row(club_min: float) -> float:
 	return CLUB_INDENT + club_min + float(numeric(FULL_COLS)) * (FULL_NUM_W + FULL_NUM_GAP)
 
 
-static func full_of(row: Rect2, club_min: float) -> Dictionary:
+static func widest_club(rows: Array) -> float:
+	var font := UiTheme.bold()
+	if font == null:
+		return 0.0
+	var widest := 0.0
+	for row in rows:
+		var label := club_label(row as Dictionary)
+		var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1,
+			ChromeDensity.read_size(CLUB_LABEL_SIZE)).x
+		widest = maxf(widest, w)
+	return widest
+
+
+static func full_of(row: Rect2, club_min: float, widest := 0.0) -> Dictionary:
 	var pos_x := row.position.x + POS_INDENT
 	var club_x := row.position.x + CLUB_INDENT
-	var club_w := row.size.x - CLUB_INDENT - float(numeric(FULL_COLS)) * (FULL_NUM_W + FULL_NUM_GAP)
+	var right := row.end.x
+	var n := float(maxi(numeric(FULL_COLS), 1))
+	var room := right - club_x
+	var club_w := clampf(widest + FULL_CLUB_PAD, club_min, row.size.x * FULL_CLUB_CAP)
+	club_w = snappedf(minf(club_w, maxf(room - n * FULL_PITCH_FLOOR, club_min)), 0.25)
+	var pitch := snappedf(maxf((room - club_w) / n, FULL_PITCH_FLOOR), 0.25)
+	var w := pitch - FULL_NUM_GAP
 	var out := {"pos_x": pos_x, "club_x": club_x, "club_w": club_w, "cols": []}
 	var x := club_x + club_w
 	for col in FULL_COLS:
 		if bool(col["num"]):
 			out["cols"].append({"key": str(col["key"]), "label": str(col["label"]),
-				"right": x + FULL_NUM_W, "w": FULL_NUM_W, "group": str(col.get("group", ""))})
-			x += FULL_NUM_W + FULL_NUM_GAP
+				"right": x + w, "w": w, "group": str(col.get("group", ""))})
+			x += pitch
 	return out
 
 

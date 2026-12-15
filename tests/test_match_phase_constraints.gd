@@ -60,12 +60,12 @@ func _breach_ids() -> Array:
 	return out
 
 
-func test_the_registry_reads_thirty_four_predicates() -> void:
+func test_the_registry_reads_thirty_six_predicates() -> void:
 	var counts := MatchPhaseConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 34, "the registry should hold thirty-four predicates")
-	assert_eq(int(counts["checked"]), 34, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 36, "the registry should hold thirty-six predicates")
+	assert_eq(int(counts["checked"]), 36, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(MatchPhaseConstraints.checked_ids().size(), 34, "thirty-four predicates run at the oracle")
+	assert_eq(MatchPhaseConstraints.checked_ids().size(), 36, "thirty-six predicates run at the oracle")
 
 
 func test_the_engine_commits_stay_clean() -> void:
@@ -337,6 +337,267 @@ func test_the_goal_kick_box_plant_trips_the_box_fact() -> void:
 		var report := MatchPhaseConstraints.replay(plant.get("steps", []))
 		assert_true(_ids(report).has(MatchPhaseConstraints.ID_BOX),
 			"the goal-kick box plant slipped: %s" % JSON.stringify(_ids(report)))
+
+
+func test_the_team_standoff_crowd_plant_trips_the_standoff_fact() -> void:
+	for item in _plant_cases():
+		var plant: Dictionary = item
+		if str(plant.get("name", "")) != "team_standoff_crowd":
+			continue
+		var report := MatchPhaseConstraints.replay(plant.get("steps", []))
+		assert_true(_ids(report).has(MatchPhaseConstraints.ID_TEAM_STANDOFF),
+			"the teammate standoff plant slipped: %s" % JSON.stringify(_ids(report)))
+
+
+func test_the_team_standoff_award_pushes_a_teammate_out_to_335() -> void:
+	for item in ["throw_in", "goal_kick", "corner", "free_kick"]:
+		var kind := str(item)
+		var eng := _engine(7301)
+		var spot := Vector2(30.0, 0.0) if kind == "throw_in" else (
+			eng.goal_kick_pos(0) if kind == "goal_kick" else (
+				Vector2(105.0, 0.0) if kind == "corner" else Vector2(60.0, 34.0)))
+		eng.ball.last_touch_team = 1
+		eng._start_restart(kind, 0, spot)
+		var mate = null
+		for q in eng.players:
+			if q.team == 0 and not q.sent_off and not q.is_gk:
+				if q.id != int(eng.restart.get("taker", -1)):
+					mate = q
+					break
+		mate.pos = spot + Vector2(1.0, 0.0)
+		mate.target = spot
+		eng._hold_team_standoff(kind, 0, spot, [])
+		assert_gte(mate.pos.distance_to(spot), MatchRestarts.TEAM_STANDOFF + 0.34,
+			"the %s award did not push a teammate out to 3.35 m" % kind)
+		assert_gte(mate.target.distance_to(spot), MatchRestarts.TEAM_STANDOFF,
+			"the %s award left a teammate target inside 3.0 m" % kind)
+
+
+func test_the_team_standoff_never_pulls_a_far_teammate_in() -> void:
+	var eng := _engine(7302)
+	var spot := Vector2(30.0, 0.0)
+	eng.ball.last_touch_team = 1
+	eng._start_restart("throw_in", 0, spot)
+	var mate = null
+	for q in eng.players:
+		if q.team == 0 and not q.sent_off and not q.is_gk:
+			if q.id != int(eng.restart.get("taker", -1)):
+				mate = q
+				break
+	mate.pos = spot + Vector2(0.0, 9.0)
+	mate.target = spot
+	var before: float = mate.pos.distance_to(spot)
+	eng._hold_team_standoff("throw_in", 0, spot, [])
+	assert_almost_eq(mate.pos.distance_to(spot), before, 0.001,
+		"the standoff pulled a far teammate in")
+	assert_gte(mate.target.distance_to(spot), before - 0.001,
+		"a far teammate was told to crowd the spot")
+
+
+func test_the_taker_is_exempt_from_the_team_standoff() -> void:
+	var eng := _engine(7303)
+	var spot := Vector2(30.0, 0.0)
+	eng.ball.last_touch_team = 1
+	eng._start_restart("throw_in", 0, spot)
+	var taker = eng.by_id.get(int(eng.restart.get("taker", -1)), null)
+	taker.pos = spot + Vector2(-0.7, 0.0)
+	eng._hold_team_standoff("throw_in", 0, spot, [])
+	assert_lte(taker.pos.distance_to(spot), 1.0, "the taker was pushed off his spot")
+
+
+func test_the_corner_runners_are_exempt_while_on_their_spots() -> void:
+	var eng := _engine(7304)
+	var spot := Vector2(105.0, 0.0)
+	eng.ball.last_touch_team = 1
+	eng._start_restart("corner", 0, spot)
+	eng.restart_timer = 1.0
+	eng._update_restart(1.0 / 60.0)
+	var runners: Array = eng.restart.get("corner_runners", [])
+	assert_gte(runners.size(), 1, "the corner did not assign box runners")
+	var runner = eng.by_id.get(int(runners[0]), null)
+	runner.pos = spot + Vector2(-1.0, 1.0)
+	runner.target = runner.pos
+	eng._hold_team_standoff("corner", 0, spot, runners)
+	assert_lte(runner.pos.distance_to(spot), 1.5,
+		"the teammate standoff pushed a corner runner off his set spot")
+
+
+func test_a_teammate_inside_the_standoff_trips_the_fact() -> void:
+	var eng := _engine(7305)
+	var spot := Vector2(30.0, 0.0)
+	eng.ball.last_touch_team = 1
+	eng._start_restart("throw_in", 0, spot)
+	var mate = null
+	for q in eng.players:
+		if q.team == 0 and not q.sent_off and not q.is_gk:
+			if q.id != int(eng.restart.get("taker", -1)):
+				mate = q
+				break
+	mate.pos = spot + Vector2(0.0, 2.0)
+	MatchPhaseConstraints.clear()
+	var report := MatchPhaseConstraints.audit("restart", eng)
+	assert_true(_ids(report).has(MatchPhaseConstraints.ID_TEAM_STANDOFF),
+		"a teammate inside 3.0 m was not caught")
+
+
+func test_the_opponent_holds_strip_inward_velocity_and_survive_live_chase() -> void:
+	for item in ["goal_kick", "throw_in", "corner", "free_kick"]:
+		var kind := str(item)
+		for seed_in in range(1, 9):
+			var eng := _engine(7310 + seed_in)
+			var spot := Vector2(30.0, 0.0) if kind == "throw_in" else (
+				eng.goal_kick_pos(0) if kind == "goal_kick" else (
+					Vector2(105.0, 0.0) if kind == "corner" else Vector2(60.0, 34.0)))
+			eng.ball.last_touch_team = 1
+			var own_x: float = eng.own_goal_pos(0).x
+			eng._start_restart(kind, 0, spot)
+			eng.restart_timer = 1.0
+			var opp = null
+			for q in eng.players:
+				if q.team == 1 and not q.sent_off and not q.is_gk:
+					opp = q
+					break
+			if kind == "goal_kick":
+				opp.pos = Vector2(MatchRestarts.box_front_x(own_x) - 0.5, eng.W * 0.5)
+				opp.target = Vector2(eng.pitch_x(0, 8.0), eng.W * 0.5)
+				opp.vel = Vector2(-8.0, 0.0)
+			elif kind == "throw_in":
+				opp.pos = spot + Vector2(0.0, 1.9)
+				opp.target = spot
+				opp.vel = Vector2(0.0, -8.0)
+			else:
+				var radius: float = MatchRestarts.ring_radius(kind)
+				opp.pos = spot + Vector2(-radius, 0.0)
+				opp.target = spot
+				opp.vel = Vector2(8.0, 0.0)
+			for i in range(3):
+				eng.tick()
+				if kind == "goal_kick":
+					assert_false(MatchRestarts.box_inside(opp.pos, own_x),
+						"%s seed %d tick %d let an opponent inside the area"
+						% [kind, seed_in, i])
+				else:
+					var need: float = MatchRestarts.ring_radius(kind)
+					assert_gte(opp.pos.distance_to(spot), need - 0.001,
+						"%s seed %d tick %d let an opponent inside the ring"
+						% [kind, seed_in, i])
+
+
+func test_the_opponent_holds_keep_the_cleared_state_after_each_full_tick() -> void:
+	for item in ["goal_kick", "throw_in", "corner", "free_kick"]:
+		var kind := str(item)
+		var eng := _engine(7320)
+		var spot := Vector2(30.0, 0.0) if kind == "throw_in" else (
+			eng.goal_kick_pos(0) if kind == "goal_kick" else (
+				Vector2(105.0, 0.0) if kind == "corner" else Vector2(60.0, 34.0)))
+		eng.ball.last_touch_team = 1
+		var own_x: float = eng.own_goal_pos(0).x
+		eng._start_restart(kind, 0, spot)
+		eng.restart_timer = 1.0
+		for q in eng.players:
+			if q.team != 1 or q.sent_off or q.is_gk:
+				continue
+			if kind == "goal_kick":
+				q.pos = Vector2(MatchRestarts.box_front_x(own_x), eng.W * 0.5)
+				q.vel = Vector2(-6.0, 0.0)
+			elif kind == "throw_in":
+				q.pos = spot + Vector2(0.0, 2.0)
+				q.vel = Vector2(0.0, -6.0)
+			else:
+				var radius: float = MatchRestarts.ring_radius(kind)
+				q.pos = spot + Vector2(-radius, 0.0)
+				q.vel = Vector2(6.0, 0.0)
+		eng.tick()
+		for q in eng.players:
+			if q.team != 1 or q.sent_off:
+				continue
+			if kind == "goal_kick":
+				assert_false(MatchRestarts.box_inside(q.pos, own_x),
+					"a full tick let an opponent inside the area")
+			else:
+				assert_gte(q.pos.distance_to(spot), MatchRestarts.ring_radius(kind) - 0.001,
+					"a full tick let an opponent inside the ring")
+
+
+func test_the_team_standoff_holds_over_live_chase_ticks() -> void:
+	var eng := _engine(7330)
+	var spot := Vector2(30.0, 0.0)
+	eng.ball.last_touch_team = 1
+	eng._start_restart("throw_in", 0, spot)
+	eng.restart_timer = 1.0
+	var mate = null
+	for q in eng.players:
+		if q.team == 0 and not q.sent_off and not q.is_gk:
+			if q.id != int(eng.restart.get("taker", -1)):
+				mate = q
+				break
+	mate.pos = spot + Vector2(0.0, 2.5)
+	mate.target = spot
+	mate.vel = Vector2(0.0, -7.0)
+	for i in range(5):
+		eng.tick()
+		assert_gte(mate.pos.distance_to(spot), MatchRestarts.TEAM_STANDOFF - 0.001,
+			"tick %d let a teammate crowd the spot" % i)
+	assert_false(_breach_ids().has(MatchPhaseConstraints.ID_TEAM_STANDOFF),
+		"a chasing teammate standoff breach stuck after the tick")
+
+
+func test_the_restart_audit_commits_the_post_move_state() -> void:
+	var eng := _engine(7340)
+	var own_x: float = eng.own_goal_pos(0).x
+	eng.ball.last_touch_team = 1
+	eng._start_restart("goal_kick", 0, eng.goal_kick_pos(0))
+	eng.restart_timer = 1.0
+	var opp = _outfield(eng, 1)
+	opp.pos = Vector2(MatchRestarts.box_front_x(own_x), eng.W * 0.5)
+	opp.vel = Vector2(-8.0, 0.0)
+	MatchPhaseConstraints.clear()
+	eng.tick()
+	assert_false(MatchRestarts.box_inside(opp.pos, own_x),
+		"the post-move hold left an opponent inside the box")
+	assert_false(_breach_ids().has(MatchPhaseConstraints.ID_BOX),
+		"the post-move audit faulted the cleared state")
+
+
+func test_seeded_inward_chase_never_leaks_after_a_tick() -> void:
+	var rng := RandomNumberGenerator.new()
+	for seed_in in range(1, 61):
+		rng.seed = seed_in
+		var kind: String = ["goal_kick", "throw_in", "corner", "free_kick"][seed_in % 4]
+		var eng := _engine(7350 + seed_in)
+		var spot := Vector2(30.0, 0.0) if kind == "throw_in" else (
+			eng.goal_kick_pos(0) if kind == "goal_kick" else (
+				Vector2(105.0, 0.0) if kind == "corner" else Vector2(60.0, 34.0)))
+		eng.ball.last_touch_team = 1
+		var own_x: float = eng.own_goal_pos(0).x
+		eng._start_restart(kind, 0, spot)
+		eng.restart_timer = 1.0
+		for q in eng.players:
+			if q.team != 1 or q.sent_off or q.is_gk:
+				continue
+			var inward: float = rng.randf_range(4.0, 10.0)
+			if kind == "goal_kick":
+				q.pos = Vector2(MatchRestarts.box_front_x(own_x) - rng.randf_range(0.0, 1.0),
+					eng.W * 0.5 + rng.randf_range(-4.0, 4.0))
+				q.vel = Vector2(-absf(inward), rng.randf_range(-2.0, 2.0))
+			elif kind == "throw_in":
+				q.pos = spot + Vector2(0.0, rng.randf_range(1.5, 2.0))
+				q.vel = Vector2(rng.randf_range(-2.0, 2.0), -absf(inward))
+			else:
+				var radius: float = MatchRestarts.ring_radius(kind)
+				var ang: float = rng.randf_range(-0.5, 0.5)
+				q.pos = spot + Vector2(-cos(ang), sin(ang)) * radius
+				q.vel = Vector2(cos(ang), -sin(ang)) * absf(inward)
+		eng.tick()
+		for q in eng.players:
+			if q.team != 1 or q.sent_off:
+				continue
+			if kind == "goal_kick":
+				assert_false(MatchRestarts.box_inside(q.pos, own_x),
+					"seed %d leaked an opponent into the goal-kick area" % seed_in)
+			else:
+				assert_gte(q.pos.distance_to(spot), MatchRestarts.ring_radius(kind) - 0.001,
+					"seed %d leaked an opponent into the %s ring" % [seed_in, kind])
 
 
 func test_a_score_without_goals_trips_the_score_fact() -> void:
@@ -1328,6 +1589,8 @@ func _sequence(seed: int) -> Array:
 					"y": 10.0, "own_x": 0.0}]
 			if kind == "goal_kick":
 				restart["box"] = [{"inside": false}]
+			if kind in ["throw_in", "goal_kick", "corner", "free_kick"]:
+				restart["team_gaps"] = [{"gap": rng.randf_range(3.4, 14.0)}]
 			if kind == "corner":
 				var sign_y := -1.0 if spot.y <= 34.0 else 1.0
 				restart["kick"] = {"kind": "cross", "routine": "far_post",
@@ -1416,6 +1679,11 @@ func _plant_cases() -> Array:
 			"last_touch": 1, "base_delay": 2.4, "timer": 2.4,
 			"taker": {"id": 1, "team": 0, "gk": true, "sent_off": false, "number": 1,
 				"dist": 0.5}, "box": [{"inside": true}]}}]
+	var team_standoff_crowd := [{"phase": "restart", "half": 1, "score": [0, 0],
+		"restart": {"type": "throw_in", "team": 0, "pos": Vector2(30.0, 0.0),
+			"last_touch": 1, "base_delay": 1.5, "timer": 1.5,
+			"taker": {"id": 2, "team": 0, "gk": false, "sent_off": false, "number": 2,
+				"dist": 0.5}, "team_gaps": [{"gap": 1.2}]}}]
 	var wrong_taker := [{"phase": "restart", "half": 1, "score": [0, 0],
 		"restart": {"type": "corner", "team": 0, "pos": Vector2(105.0, 0.0),
 			"last_touch": 1, "fresh": true,
@@ -1469,6 +1737,8 @@ func _plant_cases() -> Array:
 			"steps": throw_in_crowd},
 		{"name": "goal_kick_box_crowd", "id": MatchPhaseConstraints.ID_BOX,
 			"steps": goal_kick_crowd},
+		{"name": "team_standoff_crowd", "id": MatchPhaseConstraints.ID_TEAM_STANDOFF,
+			"steps": team_standoff_crowd},
 		{"name": "nearest_outfielder_took_the_corner", "id": MatchPhaseConstraints.ID_TAKER,
 			"steps": wrong_taker},
 		{"name": "ring_opponent_inside_the_corner", "id": MatchPhaseConstraints.ID_RING,
@@ -1494,6 +1764,8 @@ func _plant_cases() -> Array:
 		{"name": "keeper_held_ball_stripped", "id": MatchKeeperChecks.ID_HOLD,
 			"oracle": "keeper"},
 		{"name": "keeper_short_kick_without_gates", "id": MatchKeeperChecks.ID_SHORT,
+			"oracle": "keeper"},
+		{"name": "keeper_feet_possession_stripped", "id": MatchKeeperChecks.ID_CONTEST,
 			"oracle": "keeper"},
 		{"name": "out_touched_after_crossing", "id": MatchPhaseConstraints.ID_OUT,
 			"oracle": "out"},
@@ -1676,6 +1948,9 @@ func _keeper_plant_ids(name: String) -> Array:
 		"keeper_short_kick_without_gates":
 			found = MatchKeeperChecks.audit("release", {"short": true, "possession": 0.5,
 				"pressure": 0.9, "roll": false, "mate_near": true}).get("breaches", [])
+		"keeper_feet_possession_stripped":
+			found = MatchKeeperChecks.audit("contest", {"protected": true, "stripped": true,
+				"touch_transferred": true}).get("breaches", [])
 	MatchKeeperChecks.enabled = false
 	var out: Array = []
 	for item in found:
@@ -2093,6 +2368,141 @@ func test_a_held_ball_is_never_stripped() -> void:
 	eng._settle_possession(1.0 / 60.0)
 	assert_eq(eng.ball.owner_id, gk.id, "an opponent stripped a keeper holding a legal catch")
 	assert_gte(gk.hand_since, 0.0, "the held catch lost its hand clock")
+
+
+func test_the_runtime_hold_audit_never_reports_a_strip() -> void:
+	MatchKeeperChecks.enabled = true
+	MatchKeeperChecks.clear()
+	var eng := _eng(39)
+	var gk = _gk(eng, 0)
+	_put(gk, eng.own_goal_pos(0) + Vector2(4.0, 0.0))
+	var opp = _keeper_outfield(eng, 1)
+	_put(opp, gk.pos + Vector2(1.1, 0.0))
+	eng.ball.owner_id = gk.id
+	eng.ball.pos = gk.pos
+	eng.ball.vel = Vector2.ZERO
+	gk.has_ball = true
+	gk.hand_since = eng.clock - 0.3
+	eng._settle_possession(1.0 / 60.0)
+	assert_eq(MatchKeeperChecks.breaches().size(), 0,
+		"the runtime hold audit faulted a clean hold: %s" % JSON.stringify(MatchKeeperChecks.breaches()))
+	MatchKeeperChecks.enabled = false
+
+
+func test_keeper_feet_possession_inside_the_box_is_protected() -> void:
+	var eng := _eng(40)
+	eng.clock = 20.0
+	var gk = _gk(eng, 0)
+	_put(gk, eng.own_goal_pos(0) + Vector2(4.0, 0.0))
+	var opp = _keeper_outfield(eng, 1)
+	_put(opp, gk.pos + Vector2(1.2, 0.0))
+	eng.ball.owner_id = gk.id
+	eng.ball.pos = gk.pos
+	eng.ball.vel = Vector2.ZERO
+	gk.has_ball = true
+	gk.hand_since = -1.0
+	eng.keeper_feet_guard_id = -1
+	eng._settle_possession(1.0 / 60.0)
+	assert_eq(eng.ball.owner_id, gk.id, "an opponent stripped a protected keeper at his feet")
+	assert_eq(eng.keeper_feet_guard_id, gk.id, "the feet possession did not open a guard window")
+	assert_almost_eq(eng.keeper_feet_guard_until, eng.clock + MatchEngine.KEEPER_FEET_GUARD, 0.001,
+		"the guard window is not two seconds")
+
+
+func test_the_feet_window_ends_and_normal_tackles_return() -> void:
+	var eng := _eng(41)
+	eng.clock = 20.0
+	var gk = _gk(eng, 0)
+	_put(gk, eng.own_goal_pos(0) + Vector2(4.0, 0.0))
+	var opp = _keeper_outfield(eng, 1)
+	_put(opp, gk.pos + Vector2(1.1, 0.0))
+	eng.ball.owner_id = gk.id
+	eng.ball.pos = gk.pos
+	eng.ball.vel = Vector2.ZERO
+	gk.has_ball = true
+	gk.hand_since = -1.0
+	eng._settle_possession(1.0 / 60.0)
+	eng.clock = eng.keeper_feet_guard_until + 0.01
+	var dispossessed := false
+	for _i in range(24):
+		opp.cooldown = 0.0
+		eng._settle_possession(1.0 / 60.0)
+		if eng.ball.owner_id != gk.id:
+			dispossessed = true
+			break
+	assert_true(dispossessed, "the normal tackle never returned after the feet window")
+
+
+func test_releasing_the_ball_ends_the_feet_window() -> void:
+	var eng := _eng(42)
+	eng.clock = 20.0
+	var gk = _gk(eng, 0)
+	_put(gk, eng.own_goal_pos(0) + Vector2(4.0, 0.0))
+	eng.ball.owner_id = gk.id
+	eng.ball.pos = gk.pos
+	eng.ball.vel = Vector2.ZERO
+	gk.hand_since = -1.0
+	eng._settle_possession(1.0 / 60.0)
+	assert_eq(eng.keeper_feet_guard_id, gk.id, "the feet possession did not arm the window")
+	eng.ball.owner_id = -1
+	eng._settle_possession(1.0 / 60.0)
+	assert_eq(eng.keeper_feet_guard_id, -1, "the release did not close the feet window")
+
+
+func test_the_contest_audit_faults_a_stripped_feet_window() -> void:
+	var found: Array = MatchKeeperChecks.audit("contest", {"protected": true,
+		"stripped": true, "touch_transferred": true}).get("breaches", [])
+	assert_eq(found.size(), 2, "a stripped protected window did not fault both parts")
+	assert_eq(str((found[0] as Dictionary).get("id", "")), MatchKeeperChecks.ID_CONTEST,
+		"the contest breach lost its id")
+
+
+func test_a_goal_from_an_illegal_contest_touch_is_not_an_own_goal() -> void:
+	var eng := _engine(43)
+	var attacker = _outfield(eng, 0)
+	var gk = _gk(eng, 1)
+	eng.ball.last_touch_id = gk.id
+	eng.ball.last_touch_team = 1
+	eng.ball.last_touch_fair = false
+	eng.ball.fair_touch_id = attacker.id
+	eng.ball.fair_touch_team = 0
+	eng._score_goal(1)
+	assert_false(bool(eng.last_goal.get("own_goal", true)),
+		"an illegal contest touch became a keeper own goal")
+	assert_eq(str(eng.last_goal.get("scorer", "")), attacker.name,
+		"the goal did not fall back to the last fair touch")
+
+
+func test_goal_credit_rejects_an_own_goal_from_an_illegal_touch() -> void:
+	var found := MatchPhaseGoalChecks.credit({"scoring": 0, "conceding": 1,
+		"own_goal": true, "last_touch_team": 1, "scorer_team": 1,
+		"last_touch_fair": false, "phase": "goal"}, {})
+	assert_true(found.size() > 0, "an own goal from an illegal touch took the credit")
+	assert_eq(str((found[0] as Dictionary).get("id", "")), MatchPhaseGoalChecks.ID_GOAL_CREDIT,
+		"the illegal-touch credit breach lost its id")
+
+
+func test_scatter_inside_the_six_yard_box_keeps_the_ball_out() -> void:
+	for side in range(2):
+		var eng := _eng(44 + side)
+		var own: Vector2 = eng.own_goal_pos(side)
+		var spot := own + Vector2(float(eng.attacking_dir(side)) * 4.0, 0.0)
+		eng.ball.owner_id = -1
+		eng.ball.pos = spot
+		eng.ball.vel = Vector2.ZERO
+		eng.ball.loose_t = 2.0
+		var placed := 0
+		for p in eng.players:
+			if p.sent_off:
+				continue
+			_put(p, spot + Vector2(0.3 * float(placed), 0.2))
+			placed += 1
+			if placed >= 3:
+				break
+		eng._scatter_loose_crowd()
+		var outward: float = float(eng.attacking_dir(side))
+		assert_gt(eng.ball.vel.x * outward, 0.0,
+			"a six-yard crowd scattered the ball toward the side's own goal")
 
 
 func test_a_caught_ball_is_released_after_the_short_hold() -> void:

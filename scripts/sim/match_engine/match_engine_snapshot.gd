@@ -58,7 +58,8 @@ func _ball_snapshot() -> Dictionary:
 	return {
 		"pos": ball.pos, "vel": ball.vel, "z": ball.z, "vz": ball.vz, "spin": ball.spin,
 		"owner_id": ball.owner_id, "last_touch_id": ball.last_touch_id,
-		"last_touch_team": ball.last_touch_team,
+		"last_touch_team": ball.last_touch_team, "last_touch_fair": ball.last_touch_fair,
+		"fair_touch_id": ball.fair_touch_id, "fair_touch_team": ball.fair_touch_team,
 		"last_touch_by_team": (ball.last_touch_by_team as Array).duplicate(),
 		"last_touch_time_by_team": (ball.last_touch_time_by_team as Array).duplicate(),
 		"last_kick_id": ball.last_kick_id,
@@ -130,6 +131,9 @@ func _restore_ball(d: Dictionary) -> void:
 	ball.owner_id = b["owner_id"]
 	ball.last_touch_id = b["last_touch_id"]
 	ball.last_touch_team = b["last_touch_team"]
+	ball.last_touch_fair = bool(b.get("last_touch_fair", true))
+	ball.fair_touch_id = b.get("fair_touch_id", ball.last_touch_id)
+	ball.fair_touch_team = b.get("fair_touch_team", ball.last_touch_team)
 	var touch_by_team: Array = (b.get("last_touch_by_team", [-1, -1]) as Array).duplicate()
 	var touch_time_by_team: Array = (b.get("last_touch_time_by_team", [-10.0, -10.0]) as Array).duplicate()
 	while touch_by_team.size() < 2:

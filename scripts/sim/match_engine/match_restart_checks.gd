@@ -8,8 +8,11 @@ const ID_KICK := "C-PHASE-24"
 const ID_WAIT := "C-PHASE-25"
 const ID_HOLD := "C-PHASE-26"
 const ID_BOX := "C-PHASE-34"
+const ID_TEAM_STANDOFF := "C-PHASE-35"
 const RING := 9.15
 const FIELD_W := 68.0
+const TEAM_STANDOFF := 3.0
+const TEAM_KINDS := ["throw_in", "goal_kick", "corner", "free_kick"]
 const TAKER_KINDS := ["throw_in", "corner", "free_kick"]
 const WAITS := {
 	"kickoff": 1.6, "throw_in": 1.5, "goal_kick": 2.4,
@@ -125,6 +128,33 @@ static func box_checks(kind: String, rows: Array) -> Array:
 		var row: Dictionary = raw
 		if bool(row.get("inside", false)):
 			return [_breach(ID_BOX, "an opponent stood inside the penalty area at the goal kick")]
+	return []
+
+
+static func team_gaps(eng: MatchEngine, restart: Dictionary) -> Array:
+	var pos: Vector2 = restart.get("pos", Vector2.ZERO)
+	var team := int(restart.get("team", -1))
+	var taker_id := int(restart.get("taker", -1))
+	var exempt: Array = restart.get("corner_runners", [])
+	var out: Array = []
+	for q in eng.players:
+		if q.team != team or q.sent_off:
+			continue
+		if q.id == taker_id or exempt.has(q.id):
+			continue
+		out.append({"gap": q.pos.distance_to(pos), "id": q.id})
+	return out
+
+
+static func team_standoff_checks(kind: String, gaps: Array) -> Array:
+	if not TEAM_KINDS.has(kind):
+		return []
+	for raw in gaps:
+		var row: Dictionary = raw
+		var gap := float(row.get("gap", 0.0))
+		if gap < TEAM_STANDOFF - 0.001:
+			return [_breach(ID_TEAM_STANDOFF,
+				"a teammate stood %.2f m from the %s spot" % [gap, kind])]
 	return []
 
 

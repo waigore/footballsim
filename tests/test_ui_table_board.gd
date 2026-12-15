@@ -187,7 +187,199 @@ func test_a_full_row_shows_every_home_and_away_column() -> void:
 		"the full row does not show every overall, home and away number")
 
 
-func test_a_sortable_header_reads_gold_over_its_rule_and_the_rest_dim() -> void:
+func test_the_full_club_column_is_capped_by_its_content() -> void:
+	for vp in [Vector2(411, 780), Vector2(913, 411), Vector2(1600, 900)]:
+		var rows := _table()
+		rows[0]["club_name"] = "Borussia Monchengladbach"
+		view.order.key = ""
+		var items := _open(vp, LeagueTableView.FULL, {"table": rows})
+		var places: Dictionary = (_of_kind(items, "table_row")[0] as Dictionary)["places"]
+		var row_w: float = maxf(vp.x - 48.0, LeagueTableLayout.min_row(LeagueTableView.FULL))
+		var widest := LeagueColumns.widest_club(rows)
+		var cap: float = row_w * LeagueColumns.FULL_CLUB_CAP
+		var floor_room: float = maxf((row_w - LeagueColumns.CLUB_INDENT)
+			- float(LeagueColumns.numeric(LeagueColumns.FULL_COLS)) * LeagueColumns.FULL_PITCH_FLOOR,
+			LeagueTableLayout.CLUB_MIN)
+		var expected: float = minf(maxf(widest + LeagueColumns.FULL_CLUB_PAD,
+			LeagueTableLayout.CLUB_MIN), minf(cap, floor_room))
+		assert_almost_eq(float(places["club_w"]), snappedf(expected, 0.25), 0.26,
+			"the club column is not capped by its measured content at %s" % vp)
+		var cols: Array = places["cols"]
+		for i in range(1, cols.size()):
+			var pitch: float = float(cols[i]["right"]) - float(cols[i - 1]["right"])
+			assert_gte(pitch, LeagueColumns.FULL_PITCH_FLOOR - 0.01,
+				"a number column fell under the floor pitch at %s" % vp)
+			assert_almost_eq(float(cols[i]["w"]), pitch - LeagueColumns.FULL_NUM_GAP, 0.26,
+				"a number column lost its gap at %s" % vp)
+
+
+func test_a_wide_club_name_never_eats_more_than_its_share() -> void:
+	var rows := _table()
+	rows[0]["club_name"] = "W".repeat(80)
+	view.order.key = ""
+	var items := _open(DESKTOP, LeagueTableView.FULL, {"table": rows})
+	var places: Dictionary = (_of_kind(items, "table_row")[0] as Dictionary)["places"]
+	var row_w: float = maxf(DESKTOP.x - 48.0, LeagueTableLayout.min_row(LeagueTableView.FULL))
+	assert_almost_eq(float(places["club_w"]), snappedf(row_w * LeagueColumns.FULL_CLUB_CAP, 0.25),
+		0.26, "a very wide club name broke the club cap")
+
+
+func test_full_zebra_follows_the_displayed_row_index() -> void:
+	view.order.key = "points"
+	var rows := _table()
+	for i in range(rows.size()):
+		rows[i]["points"] = rows.size() - i
+	var items := _open(DESKTOP, LeagueTableView.FULL, {"table": rows})
+	var shown := _of_kind(items, "table_row")
+	for i in range(shown.size()):
+		assert_eq(bool((shown[i] as Dictionary).get("zebra", false)), i % 2 == 1,
+			"zebra did not follow the displayed row index at row %d" % i)
+	view.order.key = ""
+
+
+func test_the_full_ink_ladder_drops_dim() -> void:
+	view.order.key = ""
+	_open(DESKTOP, LeagueTableView.FULL)
+	for head in _shown(view.board._heads):
+		var label := (head as Control).get_node("Text") as Label
+		assert_ne(label.get_theme_color("font_color"), UiTheme.color(&"dim"),
+			"a full header still paints dim ink")
+	for caption in _shown(view.board._captions):
+		assert_eq((caption as Label).get_theme_color("font_color"), UiTheme.color(&"soft"),
+			"a full group caption left the soft ink")
+	for row in _shown(view.board._rows):
+		for num in _shown_labels((row as TableRow)._nums):
+			assert_eq((num as Label).get_theme_color("font_color"), UiTheme.color(&"text"),
+				"a full number left the text ink")
+
+
+func test_compact_keeps_its_dim_heads_and_soft_numbers() -> void:
+	view.order.key = ""
+	_open(DESKTOP, LeagueTableView.COMPACT)
+	var head := _shown(view.board._heads)[0] as Control
+	assert_eq((head.get_node("Text") as Label).get_theme_color("font_color"),
+		UiTheme.color(&"dim"), "a compact header left its dim ink")
+	var row := _shown(view.board._rows)[0] as TableRow
+	var nums := _shown_labels(row._nums)
+	assert_eq((nums[1] as Label).get_theme_color("font_color"), UiTheme.color(&"soft"),
+		"a compact number left its soft ink")
+	for item in _of_kind(view.layout(DESKTOP, {"table": _table(),
+			"rules": LeagueRulesTemplates.defaults()}), "table_row"):
+		assert_false(bool((item as Dictionary).get("zebra", false)),
+			"a compact row painted a zebra band")
+
+
+func test_the_table_tabs_paint_codes_that_fit_their_plates() -> void:
+	var comps: Array = [
+		{"id": "PL", "short": "PREMIER LEAGUE", "name": "Premier League"},
+		{"id": "LL", "short": "LA LIGA", "name": "La Liga"},
+		{"id": "BL2", "short": "2. BUNDESLIGA", "name": "2. Bundesliga"},
+	]
+	view.order.key = ""
+	var items := _open(DESKTOP, LeagueTableView.FULL, {"competitions": comps})
+	var codes: Array = []
+	var hints: Array = []
+	for item in _of_kind(items, "choice"):
+		var chip: Dictionary = item
+		if not str(chip["id"]).begins_with("tbl:league:"):
+			continue
+		var rect: Rect2 = chip["rect"]
+		codes.append(str(chip["label"]))
+		hints.append(str(chip.get("hint", "")))
+		assert_true(ChromeRhythm.inscribed(str(chip["label"]), UiTheme.bold(),
+			PinnedStrip.SWITCH_SIZE, rect), "a code was ellipsized in its chip")
+	assert_eq(codes, ["PL", "LL", "2.BL"], "the strip did not paint short codes")
+	assert_eq(hints, ["Premier League", "La Liga", "2. Bundesliga"],
+		"a tab lost the full competition name")
+
+
+func test_the_pinned_strip_leaves_sticky_heads_to_the_board() -> void:
+	var strip := PinnedStrip.new()
+	add_child(strip)
+	strip.settle([
+		{"kind": "head", "label": "PTS", "sticky": true, "rect": Rect2(0.0, 0.0, 50.0, 20.0)},
+		{"kind": "choice", "label": "PL", "selected": true,
+			"rect": Rect2(60.0, 0.0, 50.0, 20.0)},
+	], DESKTOP)
+	assert_false((strip.get_node("Door0") as Panel).visible,
+		"the pinned strip repainted a sticky table head")
+	assert_true((strip.get_node("Door1") as Panel).visible,
+		"the pinned strip dropped a competition chip")
+	strip.queue_free()
+
+
+func test_a_single_competition_draws_no_tab_strip() -> void:
+	assert_true((LeagueTableLayout.tabs([], "", DESKTOP)["items"] as Array).is_empty(),
+		"an empty catalogue drew a tab strip")
+	var one := LeagueTableLayout.tabs([{"id": "PL"}], "PL", DESKTOP)
+	assert_true((one["items"] as Array).is_empty(), "a single competition drew a tab strip")
+
+
+func test_the_tab_strip_scrolls_and_keeps_the_selected_chip_in_view() -> void:
+	var comps: Array = []
+	for cid in ["PL", "LL", "BL", "BL2", "SA", "SB", "ER", "ED", "FL", "FL2", "LL2",
+			"LP1", "LP2", "SPL", "SCH", "CC", "BSC", "JP", "CPL", "LIB"]:
+		comps.append({"id": cid, "short": cid, "name": cid + " NAME"})
+	view.order.key = ""
+	view.league_tab = "LIB"
+	view.board.size = PHONE
+	var items: Array = view.layout(PHONE, {"table": _table(), "competitions": comps,
+		"rules": LeagueRulesTemplates.defaults()})
+	assert_gt(view.tab_max, 0.0, "a busy strip did not offer a sideways scroll")
+	var last := _chip(items, "tbl:league:LIB")
+	assert_gte((last["rect"] as Rect2).position.x, view.tab_band.position.x - 0.5,
+		"the selected chip sat before the strip view")
+	assert_lte((last["rect"] as Rect2).end.x, view.tab_band.end.x + 0.5,
+		"the selected chip sat past the strip view")
+	view.league_tab = "PL"
+	view.layout(PHONE, {"table": _table(), "competitions": comps,
+		"rules": LeagueRulesTemplates.defaults()})
+	var first := _chip(view.layout(PHONE, {"table": _table(), "competitions": comps,
+		"rules": LeagueRulesTemplates.defaults()}), "tbl:league:PL")
+	assert_gte((first["rect"] as Rect2).position.x, view.tab_band.position.x - 0.5,
+		"the first chip was left off the strip")
+	view.league_tab = ""
+
+
+func _chip(items: Array, id: String) -> Dictionary:
+	for item in items:
+		if str(item.get("id", "")) == id:
+			return item
+	return {}
+
+
+func test_the_tab_strip_does_not_pan_with_the_table() -> void:
+	var comps: Array = []
+	for cid in ["PL", "LL", "BL", "BL2", "SA", "SB", "ER", "ED", "FL", "FL2", "LL2",
+			"LP1", "LP2", "SPL", "SCH", "CC", "BSC", "JP", "CPL", "LIB"]:
+		comps.append({"id": cid, "short": cid, "name": cid + " NAME"})
+	var vp := Vector2(360, 780)
+	view.order.key = ""
+	view.mode = LeagueTableView.FULL
+	view.board.size = vp
+	var items: Array = view.layout(vp, {"table": _table(), "competitions": comps,
+		"rules": LeagueRulesTemplates.defaults()})
+	var body := LeagueBody.new()
+	body.set_sheet(items, vp, true)
+	var before: Dictionary = _door(body.doors(), "tbl:league:PL")
+	assert_false(before.is_empty(), "the strip painted no first chip door")
+	body.pan_by(Vector2(1000.0, 0.0))
+	assert_gt(body.hscroll, 0.0, "the full table did not pan sideways")
+	var after: Dictionary = _door(body.doors(), "tbl:league:PL")
+	assert_almost_eq(float((after["rect"] as Rect2).position.x),
+		float((before["rect"] as Rect2).position.x), 0.01,
+		"the tab strip panned with the table columns")
+	body.free()
+
+
+func _door(doors: Array, id: String) -> Dictionary:
+	for door in doors:
+		if str(door.get("id", "")) == id:
+			return door
+	return {}
+
+
+func test_a_sortable_header_reads_gold_over_its_rule_and_the_rest_soft() -> void:
 	view.order.key = "points"
 	var items := _open(DESKTOP)
 	var heads := _of_kind(items, "head")
@@ -205,7 +397,7 @@ func test_a_sortable_header_reads_gold_over_its_rule_and_the_rest_dim() -> void:
 		"the sorted header lost its rule")
 	var plain := shown[sorted_index - 1] as Control
 	assert_eq((plain.get_node("Text") as Label).get_theme_color("font_color"),
-		UiTheme.color(&"dim"), "an unsorted header left its dim ink")
+		UiTheme.color(&"soft"), "an unsorted full header left its soft ink")
 	assert_false((plain.get_node("Rule") as ColorRect).visible,
 		"an unsorted header kept a sort rule")
 

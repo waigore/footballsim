@@ -58,6 +58,7 @@ func sticky_rects() -> Array:
 func settle(items: Array, reading: String) -> void:
 	var used := {"row": 0, "head": 0, "caption": 0, "chip": 0, "divider": 0}
 	var compact: bool = reading == LeagueTableLayout.COMPACT
+	var full: bool = reading == LeagueTableLayout.FULL
 	var band := Rect2()
 	for item in items:
 		var kind := str(item.get("kind", ""))
@@ -75,12 +76,12 @@ func settle(items: Array, reading: String) -> void:
 				used["head"] += 1
 				head.position = rect.position
 				head.size = rect.size
-				_show_head(head, item, compact)
+				_show_head(head, item, compact, full)
 				band = band.merge(rect) if band.size != Vector2.ZERO else rect
 			"caption":
 				var caption: Label = _caption(used["caption"])
 				used["caption"] += 1
-				_show_caption(caption, rect, item)
+				_show_caption(caption, rect, item, full)
 				band = band.merge(rect) if band.size != Vector2.ZERO else rect
 			"chip":
 				var chip: Panel = _chip(used["chip"])
@@ -90,7 +91,7 @@ func settle(items: Array, reading: String) -> void:
 			"divider":
 				var line: Control = _divider(used["divider"])
 				used["divider"] += 1
-				_show_divider(line, rect, item)
+				_show_divider(line, rect, item, full)
 	BoardPool.hide_tail(_rows, used["row"])
 	BoardPool.hide_tail(_heads, used["head"])
 	BoardPool.hide_tail(_captions, used["caption"])
@@ -114,7 +115,7 @@ func name_zones() -> Array:
 	return out
 
 
-func _show_head(head: Control, item: Dictionary, compact: bool) -> void:
+func _show_head(head: Control, item: Dictionary, compact: bool, full: bool) -> void:
 	head.visible = true
 	var label := head.get_node("Text") as Label
 	var sorted := bool(item.get("sorted", false))
@@ -122,8 +123,8 @@ func _show_head(head: Control, item: Dictionary, compact: bool) -> void:
 	var size_px: int = TAP_HEAD_SIZE if touch else HEAD_SIZE
 	var px := ChromeDensity.read_size(size_px)
 	label.add_theme_font_size_override("font_size", px)
-	label.add_theme_color_override("font_color", UiTheme.color(&"gold") if sorted
-		else UiTheme.color(&"dim"))
+	var ink := &"gold" if sorted else (&"soft" if full else &"dim")
+	label.add_theme_color_override("font_color", UiTheme.color(ink))
 	var base: float = head.size.y * 0.5 + float(px) * 0.36 if touch \
 		else WikiText.ascent(label, px)
 	if bool(item.get("align_right", false)):
@@ -140,9 +141,10 @@ func _show_head(head: Control, item: Dictionary, compact: bool) -> void:
 		rule.size = Vector2(head.size.x, RULE_H)
 
 
-func _show_caption(caption: Label, rect: Rect2, item: Dictionary) -> void:
+func _show_caption(caption: Label, rect: Rect2, item: Dictionary, full: bool) -> void:
 	caption.visible = true
 	caption.add_theme_font_size_override("font_size", ChromeDensity.read_size(CAPTION_SIZE))
+	caption.add_theme_color_override("font_color", UiTheme.color(&"soft" if full else &"dim"))
 	caption.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	caption.text = str(item.get("label", ""))
 	if item.has("right"):
@@ -259,7 +261,7 @@ func _divider(index: int) -> Control:
 	return _dividers[index] as Control
 
 
-func _show_divider(node: Control, rect: Rect2, item: Dictionary) -> void:
+func _show_divider(node: Control, rect: Rect2, item: Dictionary, full: bool) -> void:
 	node.visible = true
 	node.position = rect.position
 	node.size = rect.size
@@ -271,8 +273,8 @@ func _show_divider(node: Control, rect: Rect2, item: Dictionary) -> void:
 		maxf(rect.size.y - 1.0, 0.0))
 	label.text = str(item.get("label", ""))
 	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(CAPTION_SIZE))
-	label.add_theme_color_override("font_color", UiTheme.color(&"gold") if locked
-		else UiTheme.color(&"dim"))
+	var ink := &"gold" if locked else (&"soft" if full else &"dim")
+	label.add_theme_color_override("font_color", UiTheme.color(ink))
 	var rule := node.get_node("Rule") as ColorRect
 	rule.position = Vector2(0.0, maxf(rect.size.y - 1.0, 0.0))
 	rule.size = Vector2(rect.size.x, RULE_H)

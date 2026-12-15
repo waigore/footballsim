@@ -7,6 +7,12 @@ var watch_confirm: LeagueWatchConfirm = null
 
 func _init(host: Control) -> void:
 	screen = host
+	if screen != null and screen.get("interest") is InterestHold:
+		screen.interest.hint_at = func(p: Vector2) -> Dictionary:
+			if not screen.touch:
+				return {}
+			var zone: Dictionary = screen.hints.at(p)
+			return zone if bool(zone.get("hold", false)) else {}
 	watch_confirm = LeagueWatchConfirm.new()
 	watch_confirm.name = "WatchConfirm"
 	host.add_child(watch_confirm)
@@ -105,6 +111,8 @@ func scroll_by(delta: float, dx: float = 0.0) -> void:
 		return
 	if _hub_strip_scroll(delta, dx):
 		return
+	if _table_strip_scroll(delta, dx):
+		return
 	if screen.body != null:
 		screen.body.pan_by(Vector2(dx, delta))
 
@@ -125,6 +133,26 @@ func _hub_strip_scroll(delta: float, dx: float) -> bool:
 	if is_equal_approx(at, float(screen.state.hub_scroll)):
 		return true
 	screen.state.hub_scroll = at
+	screen.refresh()
+	return true
+
+
+func _table_strip_scroll(delta: float, dx: float) -> bool:
+	if screen.mode != LeagueScreen.MODE_TABLE:
+		return false
+	var table = screen.sheets.book.table
+	if not (table is LeagueTableView) or table.tab_max <= 0.0:
+		return false
+	if not table.tab_band.has_point(screen.drag_from) \
+			and not table.tab_band.has_point(screen.mouse):
+		return false
+	var step: float = dx if not is_zero_approx(dx) else delta
+	if is_zero_approx(step):
+		return false
+	var at: float = clampf(table.tab_scroll + step, 0.0, table.tab_max)
+	if is_equal_approx(at, table.tab_scroll):
+		return true
+	table.tab_scroll = at
 	screen.refresh()
 	return true
 

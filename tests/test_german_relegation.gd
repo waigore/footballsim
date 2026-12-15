@@ -306,7 +306,7 @@ func test_the_repository_reads_the_bound_german_season() -> void:
 	assert_eq(PLRepositoryDoors.shared().table("LL").size(), 0, "a German save exposes La Liga")
 	assert_true(PLRepositoryDoors.shared().fixtures("", 5, "BL") is Array, "bound fixtures failed")
 	assert_true(PLRepositoryDoors.shared().upcoming("", 5, "BL") is Array, "bound upcoming failed")
-	var club_id := str(TeamData.team_ids("BL")[0])
+	var club_id := str(PLRepositoryCatalogue.shared().club_ids("BL")[0])
 	assert_true(PLRepositoryDoors.shared().sim_club(club_id) is Dictionary, "bound club record failed")
 	assert_true(PLRepositoryDoors.shared().sim_leaders(3, "BL", "goals") is Array,
 		"bound sim leaders failed")

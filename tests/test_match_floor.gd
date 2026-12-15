@@ -34,7 +34,7 @@ func after_all() -> void:
 
 
 func _outfield(club: String) -> Array:
-	var team := TeamData.get_team(club)
+	var team := PLRepositoryPlayers.shared().team(club)
 	var pool: Array = []
 	pool.append_array(team.get("starters", []))
 	pool.append_array(team.get("bench", []))
@@ -50,7 +50,7 @@ func _short_xi(club: String, count: int) -> Array:
 
 
 func _keepers(club: String, count: int) -> Array:
-	var team := TeamData.get_team(club)
+	var team := PLRepositoryPlayers.shared().team(club)
 	var pool: Array = []
 	pool.append_array(team.get("starters", []))
 	pool.append_array(team.get("bench", []))
@@ -63,7 +63,7 @@ func _keepers(club: String, count: int) -> Array:
 
 func _xi(club: String, count: int) -> Array:
 	if count >= 11:
-		return LineupPick.pick(TeamData.get_team(club), COMP)
+		return LineupPick.pick(PLRepositoryPlayers.shared().team(club), COMP)
 	return _outfield(club).slice(0, count - 1) + _keepers(club, 1)
 
 

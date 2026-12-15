@@ -7,7 +7,7 @@ const LIVE_STATES := ["proposed", "negotiating", "agreed", "clearance_pending"]
 
 
 static func ids() -> Array:
-	return ["C-DEAL-01", "C-DEAL-02", "C-DEAL-03"]
+	return ["C-DEAL-01", "C-DEAL-02", "C-DEAL-03", "C-DEAL-04"]
 
 
 static func check(ctx: Dictionary) -> Array:
@@ -17,9 +17,40 @@ static func check(ctx: Dictionary) -> Array:
 	if not bundle.is_empty():
 		out.append_array(_atomic_bundle(bundle))
 		out.append_array(_exclusive_bundle(bundle))
+		out.append_array(_location_bundle(bundle))
 		return out
 	out.append_array(_atomic())
 	out.append_array(_exclusive())
+	out.append_array(_location())
+	return out
+
+
+static func _location_bundle(bundle: Dictionary) -> Array:
+	var out: Array = []
+	var deal: Dictionary = bundle.get("deal", {})
+	if str(deal.get("state", "")) != "signed":
+		return out
+	var to_club := str(deal.get("to_club_id", ""))
+	var at_club := str(deal.get("player_club", ""))
+	if at_club != to_club:
+		out.append(ConstraintCommon.breach("C-DEAL-04",
+			"the signed player sits at %s, not the buyer %s" % [at_club, to_club],
+			str(deal.get("id", ""))))
+	return out
+
+
+static func _location() -> Array:
+	var out: Array = []
+	var sql := "SELECT d.id, d.to_club_id, COALESCE(p.club_id, '') AS at_club FROM deal d "
+	sql += "LEFT JOIN player p ON p.id = d.player_id WHERE d.state = 'signed' "
+	sql += "ORDER BY d.id LIMIT 400;"
+	for row in PLDatabase.rows(sql):
+		var deal_id := str(row.get("id", ""))
+		var to_club := str(row.get("to_club_id", ""))
+		var at_club := str(row.get("at_club", ""))
+		if at_club != to_club:
+			out.append(ConstraintCommon.breach("C-DEAL-04",
+				"the signed player sits at %s, not the buyer %s" % [at_club, to_club], deal_id))
 	return out
 
 
