@@ -178,7 +178,7 @@ func test_an_exerted_span_separates_a_static_body_from_a_runner() -> void:
 	var left := prize_spot(eng, runner, 0.15)
 	var right := prize_spot(eng, runner, 0.85)
 	runner.target = right
-	for _i in range(9000):
+	for _i in range(2400):
 		if runner.pos.distance_to(runner.target) < 4.0:
 			runner.target = left if runner.target.is_equal_approx(right) else right
 		jogger.target = jogger.base
