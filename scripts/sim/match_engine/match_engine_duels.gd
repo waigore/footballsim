@@ -88,10 +88,10 @@ func _attempt_tackle(d, carrier) -> void:
 	if _keeper_held(carrier):
 		MatchKeeperChecks.audit("hold", {"holding": true, "stripped": false})
 		return
-	if _keeper_feet_protected(carrier):
+	var protected := _keeper_feet_protected(carrier)
+	if protected:
 		MatchKeeperChecks.audit("contest", {"protected": true, "stripped": false,
 			"touch_transferred": false})
-		return
 	d.cooldown = 0.52
 	d.state = "tackle"
 	d.action_t = 0.25
@@ -109,6 +109,8 @@ func _attempt_tackle(d, carrier) -> void:
 	chance += MatchContact.tackle_bonus(style_of(d.team))
 	chance = clampf(chance, 0.04, 0.60)
 	if rng.randf() < chance:
+		if protected:
+			return
 		d.stats["tackles"] += 1
 		stats[d.team]["tackles"] += 1
 		carrier.stats["dispossessions"] = int(carrier.stats.get("dispossessions", 0)) + 1

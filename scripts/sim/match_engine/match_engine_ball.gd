@@ -87,7 +87,6 @@ func _settle_possession(dt: float) -> bool:
 			if _keeper_feet_protected(own):
 				MatchKeeperChecks.audit("contest", {"protected": true, "stripped": false,
 					"touch_transferred": false})
-				return owned_at_entry
 			for q in players:
 				if q.team == own.team or q.sent_off or q.is_gk or q.cooldown > 0.0:
 					continue
