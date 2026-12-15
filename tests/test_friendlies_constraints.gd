@@ -198,3 +198,54 @@ func test_the_emirates_and_icc_tables_use_their_scoring() -> void:
 		"ICC shootout winner does not get two points")
 	assert_eq(int(i_pts[str(ifx["away_club_id"])]), 1,
 		"ICC shootout loser does not get one point")
+
+
+func test_format_and_coverage_breaches_are_reported() -> void:
+	var season := _fresh("breach_audi")
+	PLDatabase.execute(
+		"DELETE FROM cup_tie WHERE competition_id = ? AND round_id = 'SF' AND tie_index = 1;",
+		[Friendlies.TOUR_AUDI])
+	var report := FriendliesConstraints.scan("friendlies")
+	assert_true(_ids(report).has("C-FRIEND-05"), "broken Audi semis were not reported")
+	season = _fresh("breach_emirates")
+	var em_id := str(PLDatabase.row(
+		"SELECT id FROM league_fixture WHERE competition_id = ? ORDER BY id LIMIT 1;",
+		[Friendlies.TOUR_EMIRATES])["id"])
+	PLDatabase.execute(
+		"UPDATE league_fixture SET venue = '', extra_time = 1 WHERE id = ?;", [em_id])
+	PLDatabase.execute(
+		"DELETE FROM league_fixture WHERE id = (SELECT id FROM league_fixture "
+		+ "WHERE competition_id = ? AND stage = 'D2' ORDER BY id LIMIT 1);",
+		[Friendlies.TOUR_EMIRATES])
+	report = FriendliesConstraints.scan("friendlies")
+	assert_true(_ids(report).has("C-FRIEND-05"), "broken Emirates shape was not reported")
+	season = _fresh("breach_icc")
+	var icc_id := str(PLDatabase.row(
+		"SELECT id FROM league_fixture WHERE competition_id = ? ORDER BY id LIMIT 1;",
+		[Friendlies.TOUR_ICC])["id"])
+	PLDatabase.execute(
+		"UPDATE league_fixture SET venue = '', extra_time = 1, status = 'played', "
+		+ "home_goals = 1, away_goals = 1, pens_home = -1, pens_away = -1 WHERE id = ?;",
+		[icc_id])
+	PLDatabase.execute(
+		"DELETE FROM league_fixture WHERE id = (SELECT id FROM league_fixture "
+		+ "WHERE competition_id = ? ORDER BY id DESC LIMIT 1);", [Friendlies.TOUR_ICC])
+	report = FriendliesConstraints.scan("friendlies")
+	assert_true(_ids(report).has("C-FRIEND-05"), "broken ICC shape was not reported")
+	season = _fresh("breach_pairing")
+	PLDatabase.execute(
+		"UPDATE save_competition SET active = 0 WHERE competition_id = 'LL';")
+	report = FriendliesConstraints.scan("friendlies")
+	assert_true(_ids(report).has("C-FRIEND-06"), "single-nation cross pairing was not reported")
+	season = _fresh("breach_empty")
+	var ids := Friendlies.competition_ids()
+	PLDatabase.execute(
+		"DELETE FROM league_fixture WHERE competition_id IN ("
+		+ ConstraintCommon.marks(ids.size()) + ");", ids)
+	report = FriendliesConstraints.scan("friendlies")
+	assert_true(_ids(report).has("C-FRIEND-05"), "an empty pre-season left cup checks green")
+	season = _fresh("breach_leagues")
+	PLDatabase.execute("DELETE FROM save_competition;")
+	PLDatabase.execute("DELETE FROM save_meta WHERE key = 'competitions';")
+	report = FriendliesConstraints.scan("friendlies")
+	assert_eq(int(report.get("checked", 0)), 8, "the fallback active-league scan did not run")
