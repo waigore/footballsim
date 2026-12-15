@@ -2,47 +2,24 @@ extends GdToolsTest
 
 
 const PLANT_PATH := "res://data/friendlies_plants.json"
-var SAVE_DIR := TestScratch.dir("saves_friendlies_constraints")
-var CACHE_DIR := TestScratch.dir("cache_friendlies_constraints")
-const SEED := 2481
-const PRISTINE := "_pristine.sqlite"
 
 var opened: Array = []
 
 
 func before_all() -> void:
 	FriendliesConstraints.assert_on_breach = false
-	PLDatabase.cache_dir = CACHE_DIR
-	TestScratch.save_dir = SAVE_DIR
-	_clean()
-	PLDatabase.reset()
-	PLDatabase.invalidate_caches()
-	var built := LeagueSeason.create("_friendlies_constraints_pristine", "generated",
-		"fixture_days", SEED, ["PL", "LL"], true, [], false)
-	assert_not_null(built, "the friendlies constraints pristine was not created")
-	TestSeasonMint.snapshot(built, SAVE_DIR, PRISTINE)
-	built.close()
+	TestFriendliesFixture.open("friendlies_constraints")
+	assert_true(TestFriendliesFixture.ready(),
+		"the friendlies constraints pristine was not created")
 
 
 func after_all() -> void:
 	FriendliesConstraints.assert_on_breach = false
-	for season in opened:
-		(season as LeagueSeason).close()
-	opened.clear()
-	_clean()
-	TestScratch.save_dir = ""
-	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
-	PLDatabase.reset()
-	PLDatabase.invalidate_caches()
-
-
-func _clean() -> void:
-	TestScratch.clear(SAVE_DIR)
-	TestScratch.clear(CACHE_DIR)
+	TestFriendliesFixture.close(opened)
 
 
 func _fresh(name: String) -> LeagueSeason:
-	var season := TestSeasonMint.restore(SAVE_DIR, name, PRISTINE)
+	var season := TestFriendliesFixture.fresh(name)
 	assert_not_null(season, "%s was not restored" % name)
 	opened.append(season)
 	return season
@@ -81,7 +58,7 @@ func _apply_sql(spec: Dictionary) -> void:
 
 func _probe(spec: Dictionary) -> void:
 	var name := str(spec.get("name", "plant"))
-	var season := TestSeasonMint.restore(SAVE_DIR, "plant_" + name, PRISTINE)
+	var season := TestFriendliesFixture.fresh("plant_" + name)
 	assert_not_null(season, "%s was not restored" % name)
 	opened.append(season)
 	_apply_sql(spec)
