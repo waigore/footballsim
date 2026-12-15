@@ -39,6 +39,7 @@ static func start_season(screen: Object) -> void:
 		return
 	screen.mode = screen.MODE_HUB
 	screen.refresh()
+	LeagueSeasonDoors.seek_interest(screen)
 
 
 static func close_brief(screen: Object, to_interest: bool) -> void:
@@ -48,9 +49,11 @@ static func close_brief(screen: Object, to_interest: bool) -> void:
 		screen.state.player_interest_query = ""
 		screen.state.player_interest_page = 0
 		screen.mode = screen.MODE_PLAYER_INTEREST
-	else:
-		screen.mode = screen.MODE_HUB
+		screen.refresh()
+		return
+	screen.mode = screen.MODE_HUB
 	screen.refresh()
+	LeagueSeasonDoors.seek_interest(screen)
 
 
 static func pending_name(screen: Object) -> String:

@@ -173,6 +173,56 @@ func test_auto_advance_skips_days_until_a_followed_fixture() -> void:
 				"the run left %s unplayed before %s" % [str(fx["id"]), landed])
 
 
+func test_setup_start_seeks_the_next_followed_fixture() -> void:
+	var season := _fresh("setup_seek")
+	var club := _club_without_fixture(season)
+	assert_true(club != "", "the seed has no club free on the first day")
+	LeagueInterest.set_auto_advance(season.save, true)
+	LeagueInterest.set_setup_done(season.save, false)
+	assert_true(season.set_interest(club, true), "the save did not take the follow")
+	var start := str(season.save.current_date())
+	var screen := LeagueScreen.new()
+	add_child(screen)
+	screen.season = season
+	screen.mode = "setup"
+	screen.visible = true
+	screen.refresh()
+	screen.click("setup:start")
+	assert_true(LeagueInterest.setup_done(season.save), "START did not close setup")
+	assert_true(screen.busy, "START did not seek past a day without followed fixtures")
+	LeagueBusy.run_to_end(screen)
+	var landed := str(season.save.current_date())
+	assert_true(landed > start, "START did not skip a day without a followed fixture")
+	var attention := 0
+	for fx in season.record.fixtures.on(landed):
+		if int((fx as Dictionary).get("watched", 0)) == 1 \
+				and str((fx as Dictionary).get("status", "")) != "played":
+			attention += 1
+	assert_gt(attention, 0, "START stopped on a day with no followed fixture")
+	screen.queue_free()
+
+
+func test_seek_interest_stays_when_followed_fixtures_are_due() -> void:
+	var season := _fresh("setup_stay")
+	var fx := _fixture_today(season)
+	assert_false(fx.is_empty(), "the opening day has no fixture")
+	var club := str(fx["home_club_id"])
+	LeagueInterest.set_auto_advance(season.save, true)
+	assert_true(season.set_interest(club, true), "the save did not take the follow")
+	var screen := LeagueScreen.new()
+	add_child(screen)
+	screen.season = season
+	screen.mode = LeagueScreen.MODE_HUB
+	screen.visible = true
+	screen.refresh()
+	var date := str(season.save.current_date())
+	assert_false(LeagueSeasonDoors.seek_interest(screen),
+		"seek jumped away from a followed fixture day")
+	assert_false(screen.busy, "seek started a busy job on a followed day")
+	assert_eq(str(season.save.current_date()), date, "seek moved the clock on a followed day")
+	screen.queue_free()
+
+
 func test_unviewed_interest_news_stops_auto_advance() -> void:
 	var season := _fresh("news_stop")
 	var club := _club_with_fixture_later(season)
