@@ -42,6 +42,13 @@
       "tiers": ["A", "B", "C"],
       "scope": "board",
       "owner": "added-time"
+    },
+    {
+      "id": "C-ADDED-07",
+      "text": "A held throw-in, goal kick, corner or free kick earns exactly one significant-restart credit if and only if, before that half's board is posted, its hold reaches 2.4 s and the stoppage has not already earned a catalog credit; sub-threshold holds, already-credited stoppages, post-board or extra-time holds, kick-offs and penalties earn none, and no restart credits more than once.",
+      "tiers": ["A", "B", "C"],
+      "scope": "credit",
+      "owner": "added-time"
     }
   ]
 }
