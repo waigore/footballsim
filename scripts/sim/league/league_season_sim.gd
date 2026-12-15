@@ -5,14 +5,16 @@ extends RefCounted
 static func fixture(season: LeagueSeason, fx: Dictionary) -> Dictionary:
 	var fixture_id := str(fx["id"])
 	var seed := seed_for(season, fixture_id)
+	var cid := str(fx.get("competition_id", ""))
+	if Friendlies.is_friendly(cid):
+		return FriendlySim.fixture(season, fx)
 	JobCareer.stamp(fixture_id, str(fx["home_club_id"]), str(fx["away_club_id"]))
-	if LeagueUefa.is_continental(str(fx.get("competition_id", ""))):
+	if LeagueUefa.is_continental(cid):
 		return _uefa_fixture(season, fx, seed)
 	if LeagueCup.is_cup_fixture(fx):
 		return _cup_fixture(season, fx, seed)
 	var home := str(fx["home_club_id"])
 	var away := str(fx["away_club_id"])
-	var cid := str(fx.get("competition_id", ""))
 	var stage := str(fx.get("stage", ""))
 	var sizes := LeagueFloor.sizes(home, away, cid, stage)
 	if LeagueFloor.short_of(sizes):
@@ -112,7 +114,7 @@ static func _record(season: LeagueSeason, fx: Dictionary, score: Vector2i, seed:
 	var events := _events(fx, score, seed, hxi, axi, extra)
 	score = MatchEvents.reduce_score(score, events, home, away)
 	var table: LeagueStandings = null
-	if not LeagueCup.is_cup(cid):
+	if not LeagueCup.is_cup(cid) and not Friendlies.is_friendly(cid):
 		table = season.record.standings
 	var pens: Vector2i = sim.get("pens", Vector2i(-1, -1))
 	season.record.report.save_result(fixture_id, score.x, score.y, home, away, table, cid,
