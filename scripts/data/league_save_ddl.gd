@@ -55,7 +55,7 @@ const COMPETITION_TABLES := [
 	+ "pens_home INTEGER NOT NULL DEFAULT -1, pens_away INTEGER NOT NULL DEFAULT -1, "
 	+ "tie_winner TEXT NOT NULL DEFAULT '', result_kind TEXT NOT NULL DEFAULT '', "
 	+ "home_manager_id TEXT NOT NULL DEFAULT '', away_manager_id TEXT NOT NULL DEFAULT '', "
-	+ "job_accrued INTEGER NOT NULL DEFAULT 0);",
+	+ "job_accrued INTEGER NOT NULL DEFAULT 0, venue TEXT NOT NULL DEFAULT '');",
 	"CREATE TABLE IF NOT EXISTS league_table (club_id TEXT NOT NULL, "
 	+ "competition_id TEXT NOT NULL DEFAULT '', "
 	+ "played INTEGER NOT NULL DEFAULT 0, won INTEGER NOT NULL DEFAULT 0, "

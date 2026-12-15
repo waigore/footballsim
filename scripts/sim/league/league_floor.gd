@@ -29,7 +29,7 @@ static func _tie_void_winner(season: LeagueSeason, fx: Dictionary) -> String:
 static func _table_for(season: LeagueSeason, fx: Dictionary) -> LeagueStandings:
 	var competition_id := str(fx.get("competition_id", ""))
 	var stage := str(fx.get("stage", ""))
-	if LeagueCup.is_cup(competition_id):
+	if LeagueCup.is_cup(competition_id) or Friendlies.is_friendly(competition_id):
 		return null
 	if LeagueUefa.is_continental(competition_id) and stage != LeagueUefa.LEAGUE_STAGE:
 		return null
@@ -61,6 +61,7 @@ static func resolve(season: LeagueSeason, fx: Dictionary, sizes: Array) -> Dicti
 	if reason_kind == MatchFloor.REASON_SIDE:
 		score = MatchFloor.award([0, 0], offender)
 	var knockout := LeagueCup.is_cup(competition_id) \
+		or Friendlies.is_knockout_fixture(fx) \
 		or (LeagueUefa.is_continental(competition_id) and str(fx.get("stage", ""))
 			!= LeagueUefa.LEAGUE_STAGE)
 	var winner := ""
@@ -77,6 +78,8 @@ static func resolve(season: LeagueSeason, fx: Dictionary, sizes: Array) -> Dicti
 	JobTick.after_fixture(season.save, fixture_id, home, away, int(score[0]), int(score[1]),
 		reason_kind, str(fx["kickoff"]))
 	PLDatabase.transaction("COMMIT;")
+	if Friendlies.is_friendly(competition_id):
+		FriendlyCups.after_played(season, fx)
 	if LeagueCup.is_cup_fixture(fx):
 		LeagueCupState.after_played(season, fx)
 	elif LeagueUefa.is_continental(competition_id):
