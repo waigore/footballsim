@@ -5,7 +5,8 @@ extends RefCounted
 static func press(screen: Object, id: String) -> bool:
 	if id.begins_with("setup:"):
 		return _setup(screen, id)
-	if id == "interest:auto" or id.begins_with("interest:alerts:") \
+	if id == "interest:auto" or id.begins_with("interest:watchall:") \
+			or id.begins_with("interest:alerts:") \
 			or id.begins_with("interest:alertreset:") or id.begins_with("interest:alert:"):
 		return _alerts(screen, id)
 	if id == "interest:news":
@@ -94,6 +95,11 @@ static func _alerts(screen: Object, id: String) -> bool:
 	if id == "interest:auto":
 		LeagueInterest.set_auto_advance(screen.season.save,
 			LeagueInterest.auto_advance(screen.season.save) != "on")
+		screen.refresh()
+		return true
+	if id.begins_with("interest:watchall:"):
+		LeagueInterest.set_club_watch(screen.season.save,
+			id.substr("interest:watchall:".length()), true)
 		screen.refresh()
 		return true
 	if id.begins_with("interest:alerts:"):

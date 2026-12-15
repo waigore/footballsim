@@ -193,6 +193,7 @@ screens:
   - scripts/ui/league_plan_sheet.gd
   - scripts/ui/league_doors.gd
   - scripts/ui/league_season_doors.gd
+  - scripts/ui/league_watch_confirm.gd
   - scripts/ui/league_extra.gd
   - scripts/ui/league_field_focus.gd
   - scripts/ui/league_nav_stack.gd

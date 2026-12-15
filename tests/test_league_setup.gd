@@ -229,6 +229,30 @@ func test_the_mid_save_interest_sheet_gains_the_toggle_and_alerts() -> void:
 	screen.queue_free()
 
 
+func test_the_mid_save_interest_sheet_watch_all_restores_watch() -> void:
+	var season := _fresh("interest_watch_all")
+	var screen := _screen(season)
+	var picks: Array = screen.current_view().get("picks", [])
+	var club := str((picks[0] as Dictionary)["id"])
+	screen.click("setup:add:" + club)
+	screen.click("setup:start")
+	assert_true(LeagueInterest.set_club_watch(season.save, club, false),
+		"Auto for the club was refused")
+	screen.mode = LeagueScreen.MODE_INTEREST
+	screen.refresh()
+	assert_false(_item(screen.buttons, "interest:watchall:" + club).is_empty(),
+		"the mid-save Interest sheet lost Watch all")
+	screen.click("interest:watchall:" + club)
+	assert_true(LeagueInterest.watch_pref(season.save, club),
+		"Watch all did not restore the club preference")
+	for fx in PLDatabase.rows(
+			"SELECT watched, watch_choice FROM league_fixture WHERE status <> 'played' "
+			+ "AND (home_club_id = ? OR away_club_id = ?);", [club, club]):
+		assert_eq(int(fx["watched"]), 1, "Watch all left a followed tie on Auto")
+		assert_eq(str(fx["watch_choice"]), "unset", "Watch all left a fixture marker")
+	screen.queue_free()
+
+
 func test_typing_escape_and_enter_walk_the_setup_sheet() -> void:
 	var season := _fresh("typing")
 	var screen := _screen(season)

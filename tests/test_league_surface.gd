@@ -45,6 +45,8 @@ func after_each() -> void:
 		screen.season = null
 		screen.busy = false
 		screen.busy_work = Callable()
+		if screen.input.watch_confirm != null:
+			screen.input.watch_confirm.clear()
 	if season != null:
 		season.close()
 		season = null
@@ -88,6 +90,8 @@ func _clean() -> void:
 		TestScratch.clear(folder)
 
 func _hub() -> void:
+	if screen.input.watch_confirm != null:
+		screen.input.watch_confirm.clear()
 	screen.season = season
 	screen.mode = LeagueScreen.MODE_HUB
 	screen.nav.clear()
@@ -116,6 +120,13 @@ func _fixture(watched: int = 0) -> Dictionary:
 		if str(fx["status"]) == "pending":
 			season.set_watch(str(fx["id"]), watched == 1)
 			return season.record.fixtures.one(str(fx["id"]))
+	return {}
+
+
+func _plan_pending() -> Dictionary:
+	for fx in season.plan():
+		if str(fx["status"]) == "pending":
+			return fx
 	return {}
 
 func _fresh() -> LeagueSeason:
@@ -307,6 +318,104 @@ func test_fixture_rows_are_inert_without_a_season_and_ignore_unknown_ids() -> vo
 	for row in season.record.fixtures.all():
 		after += int(row["watched"])
 	assert_eq(after, watched, "an unknown fixture changed a watch flag")
+
+func test_a_followed_watch_asks_before_it_turns_off() -> void:
+	_hub()
+	var fx := _plan_pending()
+	var fixture_id := str(fx["id"])
+	var club := str(fx["home_club_id"])
+	assert_true(season.set_interest(club, true), "the club was not followed")
+	screen.refresh()
+	assert_eq(int(season.record.fixtures.one(fixture_id)["watched"]), 1,
+		"the followed fixture is not on Watch")
+	screen.click("toggle:" + fixture_id)
+	assert_true(screen.input.watch_confirm.is_open(), "the followed chip skipped the confirm")
+	assert_eq(int(season.record.fixtures.one(fixture_id)["watched"]), 1,
+		"the confirm cleared Watch before it was answered")
+	screen.click("watch:cancel")
+	assert_false(screen.input.watch_confirm.is_open(), "CANCEL left the confirm open")
+	assert_eq(int(season.record.fixtures.one(fixture_id)["watched"]), 1,
+		"CANCEL cleared Watch")
+	screen.click("toggle:" + fixture_id)
+	screen.click("watch:match")
+	screen.click("watch:confirm")
+	assert_false(screen.input.watch_confirm.is_open(), "CONFIRM left the sheet open")
+	var row := season.record.fixtures.one(fixture_id)
+	assert_eq(int(row["watched"]), 0, "this-match-only left the tie on Watch")
+	assert_eq(str(row["watch_choice"]), "auto", "this-match-only lost the marker")
+	assert_true(LeagueInterest.watch_pref(season.save, club),
+		"this-match-only changed the club preference")
+	season.record.interest.force_watch()
+	assert_eq(int(season.record.fixtures.one(fixture_id)["watched"]), 0,
+		"re-sync re-forced Watch over this-match-only")
+
+
+func test_a_whole_club_choice_sets_the_preference_and_clears_the_ties() -> void:
+	_hub()
+	var fx := _plan_pending()
+	var fixture_id := str(fx["id"])
+	var club := str(fx["home_club_id"])
+	assert_true(season.set_interest(club, true), "the club was not followed")
+	screen.refresh()
+	screen.click("toggle:" + fixture_id)
+	screen.click("watch:club:" + club)
+	screen.click("watch:confirm")
+	assert_false(LeagueInterest.watch_pref(season.save, club),
+		"the club preference stayed Watch")
+	for open in _open_fixtures(club):
+		var row := season.record.fixtures.one(str(open["id"]))
+		assert_eq(int(row["watched"]), 0, "Auto for the club left a tie on Watch")
+		assert_eq(str(row["watch_choice"]), "unset", "Auto for the club left a marker")
+	assert_true(bool(InterestConstraints.scan("interest").get("ok", false)),
+		"the club bulk left the oracle red")
+
+
+func test_two_followed_sides_offer_both_club_choices_and_both_can_be_picked() -> void:
+	_hub()
+	var fx := _plan_pending()
+	var fixture_id := str(fx["id"])
+	var home := str(fx["home_club_id"])
+	var away := str(fx["away_club_id"])
+	assert_true(season.set_interest(home, true), "the home club was not followed")
+	assert_true(season.set_interest(away, true), "the away club was not followed")
+	screen.refresh()
+	screen.click("toggle:" + fixture_id)
+	assert_true(screen.input.watch_confirm.is_open(), "two followed sides skipped the confirm")
+	assert_gt(screen.input.watch_confirm.rect_for("club:" + home).size.x, 0.0,
+		"the home club has no whole-club choice")
+	assert_gt(screen.input.watch_confirm.rect_for("club:" + away).size.x, 0.0,
+		"the away club has no whole-club choice")
+	screen.click("watch:club:" + home)
+	screen.click("watch:club:" + away)
+	screen.click("watch:confirm")
+	assert_false(LeagueInterest.watch_pref(season.save, home),
+		"the home preference stayed Watch")
+	assert_false(LeagueInterest.watch_pref(season.save, away),
+		"the away preference stayed Watch")
+	var row := season.record.fixtures.one(fixture_id)
+	assert_eq(int(row["watched"]), 0, "both Auto sides left the tie on Watch")
+	assert_eq(str(row["watch_choice"]), "unset", "the bulk left a marker")
+
+
+func test_watch_on_for_a_followed_fixture_skips_the_confirm_and_keeps_auto_preference() -> void:
+	_hub()
+	var fx := _plan_pending()
+	var fixture_id := str(fx["id"])
+	var club := str(fx["home_club_id"])
+	assert_true(season.set_interest(club, true), "the club was not followed")
+	assert_true(LeagueInterest.set_club_watch(season.save, club, false),
+		"Auto for the club was refused")
+	screen.refresh()
+	assert_eq(int(season.record.fixtures.one(fixture_id)["watched"]), 0,
+		"the single-match setup left the tie on Watch")
+	screen.click("toggle:" + fixture_id)
+	assert_false(screen.input.watch_confirm.is_open(), "turning Watch on asked a question")
+	var row := season.record.fixtures.one(fixture_id)
+	assert_eq(int(row["watched"]), 1, "the single-match Watch did not land")
+	assert_eq(str(row["watch_choice"]), "watch", "the single-match Watch lost its marker")
+	assert_false(LeagueInterest.watch_pref(season.save, club),
+		"the single-match Watch reset the club preference")
+
 
 func test_a_report_row_opens_the_sheet_for_its_fixture() -> void:
 	_hub()
@@ -939,8 +1048,9 @@ func test_the_hub_and_the_table_mark_a_followed_club() -> void:
 
 
 	var chip := _hub_chip(hub_items, str(view["plan"][0]["id"]))
-	assert_true(bool(chip.get("followed", false)), "the followed game still offers an AUTO/WATCH chip")
-	assert_eq(str(chip["id"]), "", "the followed game's chip is still a door")
+	assert_false(chip.is_empty(), "the followed game lost its watch chip")
+	assert_eq(str(chip["id"]), "toggle:" + str(view["plan"][0]["id"]),
+		"the followed game lost its watch door")
 
 
 	var table_items: Array = LeagueTableView.new().layout(Vector2(1200.0, 900.0),

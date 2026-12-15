@@ -1352,8 +1352,17 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			LeaguePanelDoors.nav(league.screen, "stats")
 			await _catalogue_shot("league-stats"))
 		await _maybe("league-interest", func() -> void:
+			var picked: Array = []
+			var table: Array = season.record.standings.table()
+			for i in range(mini(2, table.size())):
+				var cid := str((table[i] as Dictionary).get("club_id", ""))
+				if cid != "" and season.set_interest(cid, true):
+					picked.append(cid)
 			LeaguePanelDoors.nav(league.screen, "interest")
-			await _catalogue_shot("league-interest"))
+			await _catalogue_shot("league-interest")
+			for cid in picked:
+				season.set_interest(str(cid), false)
+			league.screen.refresh())
 		await _maybe("league-player-interest", func() -> void:
 			LeaguePanelDoors.nav(league.screen, "player_interest")
 			await _catalogue_shot("league-player-interest"))

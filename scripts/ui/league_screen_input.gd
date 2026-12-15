@@ -3,9 +3,13 @@ extends RefCounted
 
 
 var screen = null
+var watch_confirm: LeagueWatchConfirm = null
 
 func _init(host: Control) -> void:
 	screen = host
+	watch_confirm = LeagueWatchConfirm.new()
+	watch_confirm.name = "WatchConfirm"
+	host.add_child(watch_confirm)
 
 
 func delete_confirm_open() -> bool:
@@ -31,14 +35,21 @@ func setup_confirm_open() -> bool:
 	return confirm != null and confirm.is_open()
 
 
+func watch_confirm_open() -> bool:
+	return watch_confirm != null and watch_confirm.is_open()
+
+
 func modal() -> bool:
 	return LeagueBusy.busy(screen) or delete_confirm_open() or overwrite_open() \
-		or market_confirm_open() or setup_confirm_open() or screen.interest.is_open()
+		or market_confirm_open() or setup_confirm_open() or watch_confirm_open() \
+		or screen.interest.is_open()
 
 
 func button_at(p: Vector2) -> String:
 	if LeagueBusy.busy(screen):
 		return LeagueBusy.stop_hit(screen, p)
+	if watch_confirm_open():
+		return watch_confirm.hit(p)
 	if delete_confirm_open():
 		return screen.delete.hit(p)
 	if overwrite_open():
@@ -76,6 +87,8 @@ func button_at(p: Vector2) -> String:
 
 func scroll_by(delta: float, dx: float = 0.0) -> void:
 	if LeagueBusy.busy(screen):
+		return
+	if watch_confirm_open():
 		return
 	if delete_confirm_open() or overwrite_open():
 		return
@@ -123,6 +136,9 @@ func click(id: String) -> void:
 	if LeagueBusy.busy(screen):
 		if id == LeagueBusy.ADVANCE:
 			LeagueBusy.stop(screen)
+		return
+	if watch_confirm_open():
+		watch_confirm.press(id)
 		return
 	if market_confirm_open():
 		match id:
@@ -196,6 +212,9 @@ func key(code: int) -> bool:
 		_busy_key(code)
 		return true
 
+	if watch_confirm_open():
+		watch_confirm.key(code)
+		return true
 
 	if overwrite_open():
 		match code:
@@ -270,6 +289,8 @@ func text_key(code: int, unicode: int) -> bool:
 		return true
 	if overwrite_open():
 		return true
+	if watch_confirm_open():
+		return false
 	if delete_confirm_open() or screen.interest.is_open() or setup_confirm_open():
 		return false
 	if screen.mode == "setup" and not screen.search.focused:
