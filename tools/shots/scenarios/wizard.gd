@@ -809,9 +809,6 @@ class sheet_chrome_shots extends "res://tools/shots/scenario.gd":
 			season.set_watch(str(fixture["id"]), true)
 			league.screen.refresh()
 			league.screen.click("fixture:" + str(fixture["id"]))
-			# SKIP holds the briefing: a ten-second auto-advance would start the match
-			# while the next pose is being captured.
-			scene.prematch.screen.hold()
 			await _shot_with("issue163_prematch", func() -> void: _report("issue163_prematch"), 6)
 			scene.dev.ui_scale = scene.get_viewport_rect().size.y / 411.0
 			scene._sync_overlay_scale()
