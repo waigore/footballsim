@@ -184,6 +184,7 @@ static func outcome_at(panel: Panel, rect: Rect2, item: Dictionary) -> void:
 		WikiText.fill(seller, str(item.get("seller_name", "")), Vector2(name_x, baseline),
 			maxf(route.size.x * 0.5 - (name_x - route.position.x), 0.0))
 		var buyer_w := UiChrome.text_width(UiTheme.bold(), buyer_name, 13)
+		buyer_flag.texture = buyer_tex
 		buyer_flag.size = box
 		buyer_flag.position = Vector2(route.end.x - buyer_w - box.x - (6.0 if buyer_tex != null else 0.0),
 			route.position.y + (route.size.y - box.y) * 0.5)
@@ -200,6 +201,44 @@ static func outcome_at(panel: Panel, rect: Rect2, item: Dictionary) -> void:
 		WikiText.style(body, 12, false, UiTheme.color(&"soft"))
 		WikiText.fill(body, str(item.get("body", "")),
 			Vector2(16.0, rect.size.y * 0.5 + 4.0), rect.size.x - 32.0)
+
+
+# gd-tools: no cover start
+static func package_at(panel: Panel, rect: Rect2, item: Dictionary) -> void:
+	panel.position = rect.position
+	panel.size = rect.size
+	panel.visible = true
+	panel.add_theme_stylebox_override("panel",
+		BoardPool.plate(UiTheme.color(&"panel_light"), 9, UiTheme.color(&"border")))
+	var caption := panel.get_node("Caption") as Label
+	var fee := panel.get_node("Fee") as Label
+	var line := panel.get_node("Line") as Label
+	var foot := panel.get_node("Foot") as Label
+	WikiText.style(caption, 10, true, UiTheme.color(&"dim"))
+	WikiText.fill(caption, str(item.get("caption", "PACKAGE")), Vector2(14.0, 18.0),
+		maxf(rect.size.x - 28.0, 0.0))
+	WikiText.style(fee, 20, true, UiTheme.color(&"gold"))
+	WikiText.fill(fee, str(item.get("fee", "")), Vector2(14.0, 48.0),
+		maxf(rect.size.x - 28.0, 0.0))
+	WikiText.style(line, 12, true, UiTheme.color(&"text"))
+	WikiText.fill(line, str(item.get("line", "")), Vector2(14.0, 70.0),
+		maxf(rect.size.x - 28.0, 0.0))
+	WikiText.style(foot, 9, true, UiTheme.color(&"dim"))
+	WikiText.fill(foot, str(item.get("foot", "")), Vector2(14.0, 86.0),
+		maxf(rect.size.x - 28.0, 0.0))
+
+
+static func make_package(parent: Control, index: int) -> Panel:
+	var panel := Panel.new()
+	panel.name = "Package%d" % index
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	WikiText.label(panel, "Caption", 10, true, UiTheme.color(&"dim"))
+	WikiText.label(panel, "Fee", 20, true, UiTheme.color(&"gold"))
+	WikiText.label(panel, "Line", 12, true, UiTheme.color(&"text"))
+	WikiText.label(panel, "Foot", 9, true, UiTheme.color(&"dim"))
+	parent.add_child(panel)
+	return panel
+# gd-tools: no cover end
 
 
 static func make_outcome(parent: Control, index: int) -> Panel:

@@ -50,6 +50,24 @@ static func cancel(season: LeagueSeason) -> void:
 	season.state_changed.emit()
 
 
+static func settle_as_auto(season: LeagueSeason, fixture_id: String) -> Dictionary:
+	if season == null or season.record == null or season.finishing:
+		return {}
+	if fixture_id == "" or season.watching_fixture != fixture_id:
+		return {}
+	var fx := season.record.fixtures.one(fixture_id)
+	if fx.is_empty() or str(fx.get("status", "")) == "played":
+		return {}
+	PLDatabase.transaction("BEGIN TRANSACTION;")
+	var report := LeagueSeasonSim.fixture(season, fx)
+	PLDatabase.transaction("COMMIT;")
+	season.watching_fixture = ""
+	season.captured = []
+	MatchBenchRules.pending_conditions = {}
+	season.state_changed.emit()
+	return report
+
+
 static func capture(season: LeagueSeason, pack: Dictionary) -> void:
 	if season == null or season.watching_fixture == "" or pack.is_empty():
 		return

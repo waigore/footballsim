@@ -12,6 +12,7 @@ var screen: PreMatchScreen = null
 var request: Dictionary = {}
 var on_kick := Callable()
 var on_back := Callable()
+var on_skip := Callable()
 
 var _pending := ""
 
@@ -39,6 +40,7 @@ func build() -> void:
 	layer.add_child(screen)
 	screen.kick_off.connect(_on_kick)
 	screen.cancelled.connect(_on_back)
+	screen.skipped.connect(_on_skip)
 	screen.browse.connect(_on_browse)
 	layer.visible = false
 
@@ -46,14 +48,14 @@ func is_open() -> bool:
 	return layer != null and layer.visible and screen != null and screen.is_open()
 
 
-func ask(req: Dictionary, kick: Callable, back: Callable) -> void:
+func ask(req: Dictionary, kick: Callable, back: Callable, skip := Callable()) -> void:
 	var surface := "match:pre-match"
 	QueryMeter.begin(surface)
-	_ask(req, kick, back)
+	_ask(req, kick, back, skip)
 	QueryMeter.end(surface)
 
 
-func _ask(req: Dictionary, kick: Callable, back: Callable) -> void:
+func _ask(req: Dictionary, kick: Callable, back: Callable, skip: Callable) -> void:
 	if req.is_empty():
 		if kick.is_valid():
 			kick.call()
@@ -63,6 +65,7 @@ func _ask(req: Dictionary, kick: Callable, back: Callable) -> void:
 	request = req
 	on_kick = kick
 	on_back = back
+	on_skip = skip
 	port.set_paused(true)
 	layer.visible = true
 	screen.setup(req)
@@ -82,6 +85,7 @@ func close() -> void:
 	_pending = ""
 	on_kick = Callable()
 	on_back = Callable()
+	on_skip = Callable()
 	request = {}
 
 func _on_browse(page: String, id: String) -> void:
@@ -100,6 +104,13 @@ func _on_back() -> void:
 	close()
 	if back.is_valid():
 		back.call()
+
+
+func _on_skip() -> void:
+	var skip := on_skip
+	close()
+	if skip.is_valid():
+		skip.call()
 
 func sync(frame: Transform2D, scale: float, touch: bool) -> void:
 	if layer == null or screen == null:
