@@ -2,40 +2,50 @@ class_name LeagueMarketDoors
 extends RefCounted
 
 
-static func press(screen: Object, id: String) -> bool:
-	if id == "transfer:news":
+static var ROUTES := {
+	"transfer:news": func(screen: Object, _rest: String) -> bool:
 		LeagueDoors.go(screen, screen.MODE_NEWS)
-		return true
-	if id.begins_with("tpage:"):
-		return turn_page(screen, id.substr(6))
-	if id == MarketMenu.TOGGLE:
+		return true,
+	"tpage:": func(screen: Object, rest: String) -> bool:
+		return turn_page(screen, rest),
+	MarketMenu.TOGGLE: func(screen: Object, _rest: String) -> bool:
 		toggle(screen)
-		return true
-	if id == MarketMenu.CLOSE:
+		return true,
+	MarketMenu.CLOSE: func(screen: Object, _rest: String) -> bool:
 		clear(screen)
-		return true
-	if id.begins_with(MarketMenu.ACT):
-		ask(screen, MarketMenu.verb_of(id))
-		return true
-	if id.begins_with("war:pick:"):
-		pick(screen, id.substr(9))
-		return true
-	if id == "war:more":
+		return true,
+	MarketMenu.ACT: func(screen: Object, rest: String) -> bool:
+		ask(screen, rest)
+		return true,
+	"war:pick:": func(screen: Object, rest: String) -> bool:
+		pick(screen, rest)
+		return true,
+	"war:more": func(screen: Object, _rest: String) -> bool:
 		screen.state.war_more = not bool(screen.state.war_more)
 		screen.refresh()
-		return true
-	if id.begins_with("loan:pick:"):
-		pick_loan(screen, id.substr(10))
-		return true
-	if id.begins_with("deal:"):
-		open_deal(screen, id.substr(5))
-		return true
-	if id.begins_with("war:"):
-		open_war(screen, id.substr(4))
-		return true
-	if id.begins_with("god:"):
-		god(screen, id.substr(4))
-		return true
+		return true,
+	"loan:pick:": func(screen: Object, rest: String) -> bool:
+		pick_loan(screen, rest)
+		return true,
+	"deal:": func(screen: Object, rest: String) -> bool:
+		open_deal(screen, rest)
+		return true,
+	"war:": func(screen: Object, rest: String) -> bool:
+		open_war(screen, rest)
+		return true,
+	"god:": func(screen: Object, rest: String) -> bool:
+		god(screen, rest)
+		return true,
+}
+
+
+static func press(screen: Object, id: String) -> bool:
+	if ROUTES.has(id):
+		return bool((ROUTES[id] as Callable).call(screen, ""))
+	for token in ROUTES:
+		var key := str(token)
+		if key.ends_with(":") and id.begins_with(key):
+			return bool((ROUTES[token] as Callable).call(screen, id.substr(key.length())))
 	return false
 
 

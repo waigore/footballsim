@@ -2,51 +2,60 @@ class_name LeagueSeasonDoors
 extends RefCounted
 
 
-static func press(screen: Object, id: String) -> bool:
-	if id.begins_with(LeagueHubFilters.ALL_CHIP):
+static var ROUTES := {
+	LeagueHubFilters.ALL_CHIP: func(screen: Object, rest: String) -> bool:
 		if screen.mode != screen.MODE_HUB:
 			return false
-		var comp := id.substr(LeagueHubFilters.ALL_CHIP.length())
 		var filter: Dictionary = screen.state.hub_filter
-		filter["league"] = "" if str(filter.get("league", "")) == comp else comp
+		filter["league"] = "" if str(filter.get("league", "")) == rest else rest
 		screen.state.hub_scroll = 0.0
 		screen.refresh()
-		return true
-	if id == LeagueHubFilters.INTEREST_CHIP:
+		return true,
+	LeagueHubFilters.INTEREST_CHIP: func(screen: Object, _rest: String) -> bool:
 		if screen.mode != screen.MODE_HUB:
 			return false
 		var current: Dictionary = screen.state.hub_filter
 		current["interest"] = not bool(current.get("interest", false))
 		screen.state.hub_scroll = 0.0
 		screen.refresh()
-		return true
-	if id.begins_with("toggle:"):
-		toggle_fixture(screen, id.substr(7))
+		return true,
+	"toggle:": func(screen: Object, rest: String) -> bool:
+		toggle_fixture(screen, rest)
 		screen.refresh()
-		return true
-	if id.begins_with("fixture:"):
-		press_fixture(screen, id.substr(8))
-		return true
-	if id.begins_with("day:"):
+		return true,
+	"fixture:": func(screen: Object, rest: String) -> bool:
+		press_fixture(screen, rest)
+		return true,
+	"day:": func(screen: Object, rest: String) -> bool:
 		screen.state.advance_notice = ""
-		LeagueCalendar.pick(screen, id.substr(4))
-		return true
-	if id.begins_with("cal:"):
+		LeagueCalendar.pick(screen, rest)
+		return true,
+	"cal:": func(screen: Object, rest: String) -> bool:
 		screen.state.advance_notice = ""
-		LeagueCalendar.set_filter(screen, id.substr(4))
-		return true
-	if id.begins_with("month:"):
+		LeagueCalendar.set_filter(screen, rest)
+		return true,
+	"month:": func(screen: Object, rest: String) -> bool:
 		screen.state.advance_notice = ""
-		LeagueCalendar.shift(screen, int(id.substr(6)))
-		return true
-	if id.begins_with("statsday:"):
-		open_day(screen, id.substr(9))
+		LeagueCalendar.shift(screen, int(rest))
+		return true,
+	"statsday:": func(screen: Object, rest: String) -> bool:
+		open_day(screen, rest)
 		screen.refresh()
-		return true
-	if id == "suggest":
+		return true,
+	"suggest": func(screen: Object, _rest: String) -> bool:
 		screen.season.suggest()
 		screen.refresh()
-		return true
+		return true,
+}
+
+
+static func press(screen: Object, id: String) -> bool:
+	if ROUTES.has(id):
+		return bool((ROUTES[id] as Callable).call(screen, ""))
+	for token in ROUTES:
+		var key := str(token)
+		if key.ends_with(":") and id.begins_with(key):
+			return bool((ROUTES[token] as Callable).call(screen, id.substr(key.length())))
 	return false
 
 

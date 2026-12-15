@@ -2,46 +2,58 @@ class_name LeagueJobDoors
 extends RefCounted
 
 
-static func press(screen: Object, id: String) -> bool:
-	if id.begins_with("jobnews:"):
-		screen.job_id = "N" + id.substr(8)
-		LeagueDoors.go(screen, screen.MODE_JOB)
-		screen.refresh()
-		return true
-	if id.begins_with("jobman:"):
-		screen.manager_requested.emit(id.substr(7))
-		return true
-	if id.begins_with("job:"):
-		screen.job_id = id.substr(4)
-		LeagueDoors.go(screen, screen.MODE_JOB)
-		screen.refresh()
-		return true
-	if id.begins_with("jsack:"):
-		_act(screen, JobDoors.sack(_save(screen), id.substr(6), _date(screen)))
-		return true
-	if id.begins_with("jpromote:"):
-		_act(screen, JobDoors.promote(_save(screen), id.substr(9), _date(screen)))
-		return true
-	if id.begins_with("jpick:"):
-		screen.job_pick_club = id.substr(6)
+static var ROUTES := {
+	"jobnews:": func(screen: Object, rest: String) -> bool:
+		_open_job(screen, "N" + rest)
+		return true,
+	"jobman:": func(screen: Object, rest: String) -> bool:
+		screen.manager_requested.emit(rest)
+		return true,
+	"job:": func(screen: Object, rest: String) -> bool:
+		_open_job(screen, rest)
+		return true,
+	"jsack:": func(screen: Object, rest: String) -> bool:
+		_act(screen, JobDoors.sack(_save(screen), rest, _date(screen)))
+		return true,
+	"jpromote:": func(screen: Object, rest: String) -> bool:
+		_act(screen, JobDoors.promote(_save(screen), rest, _date(screen)))
+		return true,
+	"jpick:": func(screen: Object, rest: String) -> bool:
+		screen.job_pick_club = rest
 		screen.state.job_query = ""
 		LeagueDoors.go(screen, screen.MODE_JOB_PICK)
 		screen.refresh()
-		return true
-	if id.begins_with("jappoint:"):
-		var parts := _pair(id.substr(9))
+		return true,
+	"jappoint:": func(screen: Object, rest: String) -> bool:
+		var parts := _pair(rest)
 		_act(screen, JobDoors.appoint(_save(screen), str(parts[0]), str(parts[1]),
 			_date(screen)))
-		return true
-	if id.begins_with("junblock:"):
-		var parts := _pair(id.substr(9))
+		return true,
+	"junblock:": func(screen: Object, rest: String) -> bool:
+		var parts := _pair(rest)
 		_act(screen, JobDoors.block(str(parts[0]), str(parts[1]), _date(screen), false))
-		return true
-	if id.begins_with("jblock:"):
-		var parts := _pair(id.substr(7))
+		return true,
+	"jblock:": func(screen: Object, rest: String) -> bool:
+		var parts := _pair(rest)
 		_act(screen, JobDoors.block(str(parts[0]), str(parts[1]), _date(screen), true))
-		return true
+		return true,
+}
+
+
+static func press(screen: Object, id: String) -> bool:
+	if ROUTES.has(id):
+		return bool((ROUTES[id] as Callable).call(screen, ""))
+	for token in ROUTES:
+		var key := str(token)
+		if key.ends_with(":") and id.begins_with(key):
+			return bool((ROUTES[token] as Callable).call(screen, id.substr(key.length())))
 	return false
+
+
+static func _open_job(screen: Object, job_id: String) -> void:
+	screen.job_id = job_id
+	LeagueDoors.go(screen, screen.MODE_JOB)
+	screen.refresh()
 
 
 static func _act(screen: Object, _out: Dictionary) -> void:
