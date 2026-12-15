@@ -1,41 +1,16 @@
 extends GdToolsTest
 
 
-var SAVE_DIR := TestScratch.dir("saves_friendlies_fuzz")
-var CACHE_DIR := TestScratch.dir("cache_friendlies_fuzz")
-const SEED := 3141
-const PRISTINE := "_pristine.sqlite"
-
 var opened: Array = []
 
 
 func before_all() -> void:
-	PLDatabase.cache_dir = CACHE_DIR
-	TestScratch.save_dir = SAVE_DIR
-	_clean()
-	PLDatabase.reset()
-	PLDatabase.invalidate_caches()
-	var built := LeagueSeason.create("_friendlies_fuzz_pristine", "generated",
-		"fixture_days", SEED, ["PL", "LL"], true, [], false)
-	assert_not_null(built, "the friendlies fuzz pristine was not created")
-	TestSeasonMint.snapshot(built, SAVE_DIR, PRISTINE)
-	built.close()
+	TestFriendliesFixture.open("friendlies_fuzz")
+	assert_true(TestFriendliesFixture.ready(), "the friendlies fuzz pristine was not created")
 
 
 func after_all() -> void:
-	for season in opened:
-		(season as LeagueSeason).close()
-	opened.clear()
-	_clean()
-	TestScratch.save_dir = ""
-	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
-	PLDatabase.reset()
-	PLDatabase.invalidate_caches()
-
-
-func _clean() -> void:
-	TestScratch.clear(SAVE_DIR)
-	TestScratch.clear(CACHE_DIR)
+	TestFriendliesFixture.close(opened)
 
 
 func _synthetic(seed: int, nations: int) -> Array:
@@ -82,7 +57,7 @@ func test_pairing_fuzz_keeps_the_tie_band_and_cross_nation_preference() -> void:
 func test_mint_fuzz_keeps_every_predicate_green() -> void:
 	for index in range(4):
 		var seed := 5000 + index * 131
-		var season := TestSeasonMint.restore(SAVE_DIR, "fuzz_%d" % index, PRISTINE)
+		var season := TestFriendliesFixture.fresh("fuzz_%d" % index)
 		assert_not_null(season, "fuzz season %d was not restored" % index)
 		opened.append(season)
 		season.save.put_meta(Friendlies.META_KEY, "")
@@ -116,7 +91,7 @@ func test_the_same_seed_mints_the_same_calendar() -> void:
 
 
 func _mint_calendar(name: String, seed: int) -> Array:
-	var season := TestSeasonMint.restore(SAVE_DIR, name, PRISTINE)
+	var season := TestFriendliesFixture.fresh(name)
 	assert_not_null(season, "%s was not restored" % name)
 	opened.append(season)
 	season.save.put_meta(Friendlies.META_KEY, "")
