@@ -4,7 +4,13 @@ extends RefCounted
 
 const KO_ROUNDS := ["KOPO", "R16", "QF", "SF", "F"]
 
-const BADGE := CompetitionRules.BADGE
+const BADGE := {
+	"Q1": "Q1", "Q2CH": "Q2", "Q2LP": "Q2", "Q2MP": "Q2",
+	"Q3CH": "Q3", "Q3LP": "Q3", "Q3MP": "Q3", "PO": "PLAY-OFF",
+	"POCH": "PLAY-OFF", "POLP": "PLAY-OFF", "POMP": "PLAY-OFF",
+	"LP": "LEAGUE PHASE", "KOPO": "KO PLAY-OFF", "R16": "R16",
+	"QF": "QUARTER-FINAL", "SF": "SEMI-FINAL", "F": "FINAL",
+}
 
 
 static func active_ids(save: LeagueSave) -> Array:
@@ -20,7 +26,7 @@ static func runs(save: LeagueSave) -> bool:
 
 
 static func badge(round_id: String) -> String:
-	return CompetitionRules.badge(round_id)
+	return str(BADGE.get(round_id, round_id))
 
 
 static func round_title(competition_id: String, round_id: String) -> String:
