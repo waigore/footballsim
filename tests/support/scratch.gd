@@ -11,6 +11,10 @@ static var save_dir: String = "":
 		save_dir = value
 		LeagueSave.dir = value if value != "" else LeagueSave.DEFAULT_DIR
 
+static var stray_save: LeagueSave:
+	get:
+		return LeagueSave.new()
+
 
 static func cache_dir() -> String:
 	return "user://_pristine_cache_%d" % OS.get_process_id()
