@@ -1,0 +1,128 @@
+{
+  "version": 1,
+  "plants": [
+    {
+      "name": "double_booked_friendly",
+      "expected": ["C-FRIEND-01"],
+      "scope": "friendlies",
+      "sql": [
+        "INSERT INTO league_fixture (id, competition_id, matchday, kickoff, kickoff_time, home_club_id, away_club_id, status, stage, season_index, venue) SELECT 'plant-dup-friend', competition_id, matchday + 900, kickoff, kickoff_time, home_club_id, away_club_id, 'pending', stage, season_index, venue FROM league_fixture WHERE competition_id = 'FR' ORDER BY kickoff, id LIMIT 1;"
+      ]
+    },
+    {
+      "name": "too_few_ties",
+      "expected": ["C-FRIEND-02"],
+      "scope": "friendlies",
+      "sql": [
+        "DELETE FROM league_fixture WHERE competition_id IN (SELECT id FROM competition WHERE rules LIKE '%\"kind\":\"friendly\"%') AND (home_club_id = 'ENG-ARS1' OR away_club_id = 'ENG-ARS1');"
+      ]
+    },
+    {
+      "name": "too_many_ties",
+      "expected": ["C-FRIEND-02"],
+      "scope": "friendlies",
+      "sql": [
+        "INSERT INTO league_fixture (id, competition_id, matchday, kickoff, kickoff_time, home_club_id, away_club_id, status, stage, season_index, venue) SELECT 'plant-extra-one', competition_id, matchday + 901, '2099-01-01', kickoff_time, home_club_id, away_club_id, 'pending', stage, season_index, venue FROM league_fixture WHERE competition_id = 'FR' ORDER BY id LIMIT 1;",
+        "INSERT INTO league_fixture (id, competition_id, matchday, kickoff, kickoff_time, home_club_id, away_club_id, status, stage, season_index, venue) SELECT 'plant-extra-two', competition_id, matchday + 902, '2099-01-02', kickoff_time, home_club_id, away_club_id, 'pending', stage, season_index, venue FROM league_fixture WHERE competition_id = 'FR' ORDER BY id LIMIT 1;"
+      ]
+    },
+    {
+      "name": "table_row_written",
+      "expected": ["C-FRIEND-03"],
+      "scope": "friendlies",
+      "sql": [
+        "INSERT OR REPLACE INTO league_table (club_id, competition_id, played, points, season_index) VALUES ('ENG-ARS1', 'FR', 1, 3, 0);"
+      ]
+    },
+    {
+      "name": "season_stat_written",
+      "expected": ["C-FRIEND-03"],
+      "scope": "friendlies",
+      "sql": [
+        "INSERT OR REPLACE INTO league_player_stat (player_id, competition_id, club_id, season_index, apps, goals, assists, yellow, red) SELECT id, 'FR', club_id, 0, 1, 0, 0, 0, 0 FROM player WHERE club_id = 'ENG-ARS1' LIMIT 1;"
+      ]
+    },
+    {
+      "name": "cup_tied_written",
+      "expected": ["C-FRIEND-03"],
+      "scope": "friendlies",
+      "sql": [
+        "INSERT INTO match_event (fixture_id, minute, kind, player_id, club_id, detail) SELECT id, 0, 'appearance', (SELECT id FROM player WHERE club_id = 'ENG-ARS1' LIMIT 1), 'ENG-ARS1', '' FROM league_fixture WHERE competition_id = 'FR' ORDER BY id LIMIT 1;"
+      ]
+    },
+    {
+      "name": "discipline_written",
+      "expected": ["C-FRIEND-04"],
+      "scope": "friendlies",
+      "sql": [
+        "INSERT OR REPLACE INTO league_discipline (player_id, competition_id, club_id, yellows, yellow_mark) SELECT id, 'FR', club_id, 1, 0 FROM player WHERE club_id = 'ENG-ARS1' LIMIT 1;"
+      ]
+    },
+    {
+      "name": "suspension_scoped",
+      "expected": ["C-FRIEND-04"],
+      "scope": "friendlies",
+      "sql": [
+        "INSERT OR REPLACE INTO league_absence (player_id, competition_id, club_id, kind, grade, days_left, matches_left, started_on, due_on, rate) SELECT id, 'FR', club_id, 'suspension', 'red', 0, 1, '2026-01-01', '', 1.0 FROM player WHERE club_id = 'ENG-ARS1' LIMIT 1;"
+      ]
+    },
+    {
+      "name": "injury_scoped_to_friendly",
+      "expected": ["C-FRIEND-04"],
+      "scope": "friendlies",
+      "sql": [
+        "INSERT OR REPLACE INTO league_absence (player_id, competition_id, club_id, kind, grade, days_left, matches_left, started_on, due_on, rate) SELECT id, 'FR', club_id, 'injury', 'knock', 5, 0, '2026-01-01', '2026-01-06', 1.0 FROM player WHERE club_id = 'ENG-ARS1' LIMIT 1;"
+      ]
+    },
+    {
+      "name": "emirates_shape_broken",
+      "expected": ["C-FRIEND-05"],
+      "scope": "friendlies",
+      "sql": [
+        "INSERT INTO league_fixture (id, competition_id, matchday, kickoff, kickoff_time, home_club_id, away_club_id, status, stage, season_index, venue) SELECT 'plant-emirates-extra', 'FRE', 3, '2099-02-01', kickoff_time, home_club_id, away_club_id, 'pending', 'D2', season_index, venue FROM league_fixture WHERE competition_id = 'FRE' ORDER BY id LIMIT 1;"
+      ]
+    },
+    {
+      "name": "icc_missing_venue",
+      "expected": ["C-FRIEND-05"],
+      "scope": "friendlies",
+      "sql": [
+        "UPDATE league_fixture SET venue = '' WHERE id = (SELECT id FROM league_fixture WHERE competition_id = 'FRI' ORDER BY id LIMIT 1);"
+      ]
+    },
+    {
+      "name": "oneoff_missing_venue",
+      "expected": ["C-FRIEND-06"],
+      "scope": "friendlies",
+      "sql": [
+        "UPDATE league_fixture SET venue = '' WHERE id = (SELECT id FROM league_fixture WHERE competition_id = 'FR' ORDER BY id LIMIT 1);"
+      ]
+    },
+    {
+      "name": "supercup_clash",
+      "expected": ["C-FRIEND-07"],
+      "scope": "friendlies",
+      "sql": [
+        "UPDATE league_fixture SET kickoff = (SELECT kickoff FROM league_fixture WHERE competition_id = 'CS' LIMIT 1) WHERE id = (SELECT id FROM league_fixture WHERE competition_id = 'FR' ORDER BY id LIMIT 1);"
+      ]
+    },
+    {
+      "name": "missing_tour_cup",
+      "expected": ["C-FRIEND-08"],
+      "scope": "friendlies",
+      "sql": [
+        "DELETE FROM league_fixture WHERE competition_id = 'FRI';",
+        "DELETE FROM competition WHERE id = 'FRI';"
+      ]
+    },
+    {
+      "name": "control_noop",
+      "expected": ["C-FRIEND-01"],
+      "scope": "friendlies",
+      "miss": true,
+      "sql": [
+        "UPDATE league_fixture SET watched = watched WHERE id = (SELECT id FROM league_fixture ORDER BY id LIMIT 1);"
+      ]
+    }
+  ]
+}

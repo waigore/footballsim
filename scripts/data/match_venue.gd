@@ -23,6 +23,9 @@ static func neutral(fixture: Dictionary) -> bool:
 
 
 static func neutral_venue(fixture: Dictionary) -> String:
+	var held := str(fixture.get("venue", ""))
+	if held != "":
+		return held
 	var competition_id := str(fixture.get("competition_id", ""))
 	var round_id := str(fixture.get("stage", ""))
 	if competition_id == "" or round_id == "":
