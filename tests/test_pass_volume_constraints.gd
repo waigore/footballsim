@@ -82,6 +82,13 @@ func test_the_cadence_shortens_with_tempo_and_pressure() -> void:
 		and slow <= PassVolumeConstraints.CADENCE_MAX, "the cadence left its bounds")
 
 
+func test_the_pass_bar_is_steep_in_midfield_and_flat_in_the_final_third() -> void:
+	assert_gte(MatchAIPlanning.PASS_DRIBBLE_MARGIN, 1.5,
+		"the midfield pass bar dropped below the calibrated floor")
+	assert_almost_eq(MatchAIPlanning.PASS_FINAL_THIRD_MARGIN, 0.0, 0.0001,
+		"the final-third pass bar drifted from the pre-tuning value")
+
+
 func test_the_cadence_reads_the_live_style_tempo() -> void:
 	var eng := MatchEngine.new(4100, "ENG-MUN1", "ENG-MCI1")
 	var carrier = null
