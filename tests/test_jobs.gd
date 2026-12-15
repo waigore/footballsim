@@ -60,7 +60,7 @@ func _fresh(name: String) -> LeagueSeason:
 
 func _club(season: LeagueSeason, index: int = 0) -> String:
 	return str(season.save.actives[0]) if index < 0 else str(
-		TeamData.team_ids(str(season.save.actives[0]))[index])
+		PLRepositoryCatalogue.shared().club_ids(str(season.save.actives[0]))[index])
 
 
 func test_bootstrap_seats_every_active_club_and_freezes_the_persona() -> void:
