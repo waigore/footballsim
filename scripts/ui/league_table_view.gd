@@ -30,6 +30,10 @@ var group_tab := ""
 var cache := {}
 var names := InterestNames.new()
 var board := TableBoard.new()
+var tab_scroll := 0.0
+var tab_max := 0.0
+var tab_band := Rect2()
+var _tab_seen := ""
 
 
 func attach(save: LeagueSave) -> void:
@@ -60,16 +64,26 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	var rows := order.ordered(shown, columns(reading))
 	var row_h := row_height(view)
 	var row_w := maxf(vp.x - 48.0, LeagueTableLayout.min_row(reading))
-	var places := LeagueTableLayout.places(Rect2(24.0, 0.0, row_w, row_h), reading)
+	var places := LeagueTableLayout.places(Rect2(24.0, 0.0, row_w, row_h), reading, rows)
 	var comps: Array = view.get("competitions", [])
 	var tab_h: float = TAB_H if comps.size() > 1 else 0.0
 	var touch := bool(view.get("touch", false))
 	var group_h: float = TAB_H if grouped else 0.0
 	var top: float = LeagueTableHead.rows_top(reading == FULL, touch, tab_h + group_h)
 	var items: Array = []
+	var current := LeagueTableLayout.current_tab(comps, league_tab)
+	var strip: Dictionary = {}
 	if tab_h > 0.0:
-		items.append_array(LeagueTableLayout.tabs(comps,
-			LeagueTableLayout.current_tab(comps, league_tab), vp))
+		strip = LeagueTableLayout.tabs(comps, current, vp, tab_scroll, current != _tab_seen)
+		tab_scroll = float(strip["scroll"])
+		tab_max = float(strip["max_scroll"])
+		tab_band = strip["view"] as Rect2
+		items.append_array(strip["items"] as Array)
+	else:
+		tab_scroll = 0.0
+		tab_max = 0.0
+		tab_band = Rect2()
+	_tab_seen = current
 	if grouped:
 		items.append_array(group_tabs(groups, vp, tab_h, group_tab))
 	items.append_array(LeagueTableHead.cells(places, reading == FULL, order.key, touch,
@@ -81,7 +95,7 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	var split := _split_divider(view, order, rows)
 	items.append_array(LeagueTableLayout.rows(rows, places, interest, view, top, row_h, row_w,
 		int(split.get("after", -1)), float(split.get("height", 0.0)),
-		str(split.get("label", "")), bool(split.get("locked", false))))
+		str(split.get("label", "")), bool(split.get("locked", false)), reading == FULL))
 	items.append({"id": "back", "kind": "button", "label": "BACK", "pinned": true,
 		"rect": LeagueExtra.back_rect(touch)})
 	items.append({"id": "rules:open", "kind": "button", "label": "RULES", "pinned": true,
@@ -134,9 +148,9 @@ static func group_tabs(groups: Array, vp: Vector2, offset: float, current: Strin
 		(vp.x - 48.0 - gap * float(groups.size() - 1)) / float(maxi(groups.size(), 1)))
 	var x := 24.0
 	for group in groups:
-		items.append({"id": "tbl:group:" + str(group), "kind": "chip",
+		items.append({"id": "tbl:group:" + str(group), "kind": "choice",
 			"label": "GROUP " + str(group).replace("Group ", "").to_upper(),
-			"selected": str(group) == current, "sticky": true,
+			"selected": str(group) == current, "pinned": true,
 			"rect": Rect2(x, LeagueChrome.HEADER + 2.0 + offset, w, 24.0)})
 		x += w + gap
 	return items

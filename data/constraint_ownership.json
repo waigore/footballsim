@@ -31,7 +31,8 @@
     "development",
     "player-interest",
     "dugout",
-    "pass-volume"
+    "pass-volume",
+    "friendlies"
   ],
   "facts": [
     {
@@ -361,6 +362,11 @@
     },
     {
       "id": "C-DEAL-03",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
+      "id": "C-DEAL-04",
       "owner": "market",
       "cited_by": []
     },
@@ -1387,6 +1393,11 @@
       "cited_by": []
     },
     {
+      "id": "C-PHASE-36",
+      "owner": "match-phase",
+      "cited_by": []
+    },
+    {
       "id": "C-CONTACT-01",
       "owner": "match-contact",
       "cited_by": []
@@ -1765,6 +1776,46 @@
     {
       "id": "C-PASS-05",
       "owner": "pass-volume",
+      "cited_by": []
+    },
+    {
+      "id": "C-FRIEND-01",
+      "owner": "friendlies",
+      "cited_by": []
+    },
+    {
+      "id": "C-FRIEND-02",
+      "owner": "friendlies",
+      "cited_by": []
+    },
+    {
+      "id": "C-FRIEND-03",
+      "owner": "friendlies",
+      "cited_by": []
+    },
+    {
+      "id": "C-FRIEND-04",
+      "owner": "friendlies",
+      "cited_by": []
+    },
+    {
+      "id": "C-FRIEND-05",
+      "owner": "friendlies",
+      "cited_by": []
+    },
+    {
+      "id": "C-FRIEND-06",
+      "owner": "friendlies",
+      "cited_by": []
+    },
+    {
+      "id": "C-FRIEND-07",
+      "owner": "friendlies",
+      "cited_by": []
+    },
+    {
+      "id": "C-FRIEND-08",
+      "owner": "friendlies",
       "cited_by": []
     }
   ]

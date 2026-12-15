@@ -1121,7 +1121,16 @@ func test_a_stale_watch_row_is_not_redrawn_and_a_stale_auto_row_is() -> void:
 
 func test_a_first_open_builds_in_bounded_slices() -> void:
 	var clips: LeagueClips = season.record.clips
-	var build = clips.begin_build(str((season.record.fixtures.all()[0] as Dictionary)["id"]), 0)
+	var target := ""
+	for candidate in season.record.fixtures.all():
+		for row in clips.list(str((candidate as Dictionary)["id"])):
+			if str((row as Dictionary).get("source", "")) == "auto":
+				target = str((candidate as Dictionary)["id"])
+				break
+		if target != "":
+			break
+	assert_true(target != "", "no stored auto clip to build")
+	var build = clips.begin_build(target, 0)
 	assert_not_null(build, "the play path refused to start an AUTO build")
 	assert_false(build.advance(LeagueWatch.BUILD_TICKS),
 		"one slice drew the whole 600-tick run, so the wait would block a frame")

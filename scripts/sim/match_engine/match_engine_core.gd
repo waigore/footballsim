@@ -30,6 +30,7 @@ const OFFICIAL_MARGIN := 3.0
 
 
 const HANDBALL_P := 0.055
+const KEEPER_FEET_GUARD := 2.0
 
 
 const SUB_WINDOWS := 3
@@ -54,6 +55,8 @@ var squad_sides: Dictionary = {}
 var directed := false
 var clip_ai := false
 var clip_guard := -1
+var keeper_feet_guard_id := -1
+var keeper_feet_guard_until := -1.0
 
 var teams: Array = []
 var players: Array = []
@@ -180,11 +183,42 @@ func _note_touch(p: MatchPlayer) -> void:
 	var team: int = clampi(int(p.team), 0, 1)
 	ball.last_touch_id = p.id
 	ball.last_touch_team = team
+	ball.last_touch_fair = true
+	ball.fair_touch_id = p.id
+	ball.fair_touch_team = team
 	ball.last_touch_time = clock
 	ball.shot_save_p = -1.0
 	ball.shot_branch = ""
 	(ball.last_touch_by_team as Array)[team] = p.id
 	(ball.last_touch_time_by_team as Array)[team] = clock
+
+
+func _arm_keeper_feet_guard(gk: MatchPlayer) -> void:
+	if gk == null or ball.owner_id != gk.id:
+		return
+	keeper_feet_guard_id = gk.id
+	keeper_feet_guard_until = clock + KEEPER_FEET_GUARD
+	MatchKeeperChecks.audit("contest", {"protected": true, "stripped": false,
+		"touch_transferred": false, "armed": true})
+
+
+func _clear_keeper_feet_guard() -> void:
+	if keeper_feet_guard_id < 0:
+		return
+	if ball.owner_id != keeper_feet_guard_id:
+		keeper_feet_guard_id = -1
+		keeper_feet_guard_until = -1.0
+
+
+func _keeper_feet_protected(p: MatchPlayer) -> bool:
+	if p == null or not p.is_gk:
+		return false
+	return p.id == keeper_feet_guard_id and clock < keeper_feet_guard_until \
+		and p.hand_since < 0.0
+
+
+func _keeper_held(p: MatchPlayer) -> bool:
+	return p != null and p.is_gk and p.hand_since >= 0.0
 
 
 func _note_play(p: MatchPlayer, kind: String) -> void:

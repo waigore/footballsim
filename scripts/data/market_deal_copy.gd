@@ -3,14 +3,13 @@ extends RefCounted
 
 
 const REASON_CUP_TIED := "cup_tied"
-const STATE_CLEARANCE := "CLEARANCE"
-
+const STATE_CLEARANCE := "AWAITING CLEARANCE"
 
 const STATES := {
 	"proposed": "NAMED",
 	"negotiating": "IN TALKS",
 	"agreed": "AGREED",
-	"clearance_pending": "CLEARANCE",
+	"clearance_pending": "AWAITING CLEARANCE",
 	"signed": "SIGNED",
 	"withdrawn": "WITHDRAWN",
 	"failed": "FAILED",
@@ -43,6 +42,34 @@ const REASONS := {
 	"cup_tied": "CUP-TIED WHERE HE MOVES",
 }
 
+const GATES := {
+	"window": "WINDOW",
+	"club": "CLUB",
+	"terms": "TERMS",
+	"consent": "PLAYER CONSENT",
+	"cash": "CASH",
+	"wage_budget": "WAGE BUDGET",
+	"ffp": "FFP",
+	"list": "SQUAD LIST",
+	"permit": "PERMIT",
+	"cup_tied": "CUP-TIED",
+}
+
+const PASSES := {
+	"sealed": "SEALED",
+	"at signing": "PASSED AT SIGNING",
+	"wage_budget_override": "OVERRIDDEN BY GOD · WAGE BUDGET",
+	"ffp_override": "OVERRIDDEN BY GOD · FFP",
+	"arrears_override": "OVERRIDDEN BY GOD · ARREARS",
+	"free agent": "FREE AGENT",
+	"forced": "OVERRIDDEN BY GOD",
+	"obligation": "LOAN OBLIGATION",
+	"cleared": "CLEARED",
+	"completeness": "COMPLETENESS",
+	"release_clause": "RELEASE CLAUSE",
+	"obligation_breach": "OBLIGATION BREACH",
+}
+
 
 static func state(state: String) -> String:
 	return str(STATES.get(state, state.to_upper()))
@@ -58,6 +85,98 @@ static func reason(code: String) -> String:
 	if code == "":
 		return ""
 	return str(REASONS.get(code, code.to_upper()))
+
+
+static func verdict(state: String, reason_code: String, clears_on: String) -> String:
+	if state == "clearance_pending":
+		return clearance(clears_on)
+	var head := state(state)
+	if reason_code != "":
+		return "%s · %s" % [head, reason(reason_code)]
+	if state == "signed":
+		return "%s · NO REFUSAL" % head
+	return head
+
+
+static func briefing(view: Dictionary) -> String:
+	var state_name := str(view.get("state", ""))
+	var deal: Dictionary = view.get("deal", {})
+	var player := str(view.get("player_name", "A PLAYER"))
+	var from := str(view.get("from_name", ""))
+	var to := str(view.get("to_name", "A CLUB"))
+	var fee := str(view.get("fee_text", ""))
+	var wage := str(view.get("wage_text", ""))
+	var reason_code := str(view.get("reason", deal.get("reason", "")))
+	match state_name:
+		"signed":
+			if from == "":
+				return "%s joined %s on %s." % [player, to, wage]
+			return "%s moved from %s to %s for %s on %s." % [player, from, to, fee, wage]
+		"agreed":
+			return "The terms between %s and %s are agreed and ready to seal." % [from, to]
+		"clearance_pending":
+			return "%s is waiting for clearance to complete the move to %s." % [player, to]
+		"failed":
+			if reason_code != "":
+				return "The deal failed: %s." % reason(reason_code).to_lower()
+			return "The deal failed before it could seal."
+		"blocked":
+			return "God blocked this deal; %s stays at %s." % [
+				player, from if from != "" else "his club"]
+		"collapsed":
+			return "The deal collapsed before it could seal."
+		"withdrawn":
+			return "The deal was withdrawn."
+		"proposed", "negotiating":
+			return "Talks are open between %s and %s for %s." % [from, to, player]
+	return "%s is %s." % [player, state(state_name).to_lower()]
+
+
+static var _panels := {}
+
+
+static func panels(state: String, overrides: Dictionary = {}) -> Dictionary:
+	var trail := state == "signed"
+	return {
+		"details": bool(overrides.get("details", false)),
+		"trail": bool(overrides.get("trail", trail)),
+	}
+
+
+static func session_panels(screen: Object, state: String) -> Dictionary:
+	var overrides: Variant = _panels.get(screen.get_instance_id(), {})
+	return panels(state, overrides if overrides is Dictionary else {})
+
+
+static func toggle_panel(screen: Object, state: String, key: String) -> void:
+	var current := session_panels(screen, state)
+	var stored: Variant = _panels.get(screen.get_instance_id(), {})
+	var overrides: Dictionary = (stored as Dictionary).duplicate() \
+		if stored is Dictionary else {}
+	overrides[key] = not bool(current.get(key, false))
+	_panels[screen.get_instance_id()] = overrides
+
+
+static func clear_panels(screen: Object) -> void:
+	_panels.erase(screen.get_instance_id())
+
+
+static func gate(name: String) -> String:
+	return str(GATES.get(name, name.to_upper().replace("_", " ")))
+
+
+static func check_result(check: Dictionary) -> String:
+	var name := str(check.get("name", ""))
+	var detail := str(check.get("detail", ""))
+	if not bool(check.get("ok", false)):
+		var human := reason(str(check.get("code", "")))
+		return human if human != "" else detail.to_upper()
+	if name == "permit" or name == REASON_CUP_TIED:
+		return detail
+	var mapped := str(PASSES.get(detail, ""))
+	if mapped != "":
+		return mapped
+	return detail.to_upper() if detail != "" else "OK"
 
 
 static func permit(ovr: int, floor: int) -> String:

@@ -291,3 +291,21 @@ func test_a_touch_screen_reveals_on_a_held_press_only() -> void:
 	assert_true(over.showing(), "a held press did not reveal the weekday")
 	over.screen = null
 	assert_false(over.showing(), "an overlay with no sheet showed a bubble")
+
+
+func test_a_named_hint_reveals_its_full_text() -> void:
+	var hints := DateHints.new()
+	hints.add_text(Rect2(10.0, 10.0, 60.0, 12.0), "La Liga", true)
+	assert_eq(str(hints.at(Vector2(20.0, 15.0)).get("text", "")), "La Liga",
+		"the named hint lost its text")
+	var over := DateOverlay.new()
+	over.screen = _screen(hints)
+	assert_eq(str(over.zone_at().get("text", "")), "La Liga", "the named hint was not found")
+	over._ready()
+	over.show_text(over.zone_at(), Vector2(400.0, 200.0))
+	assert_true(over.tooltip.visible, "a named hint showed no bubble")
+	assert_eq((over.tooltip.get_node("Label") as Label).text, "La Liga",
+		"the bubble painted the wrong name")
+	over.show_text({"rect": Rect2(10.0, 10.0, 60.0, 12.0), "date": "", "text": ""},
+		Vector2(400.0, 200.0))
+	over.queue_free()

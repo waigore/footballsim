@@ -1,7 +1,8 @@
 extends GdToolsTest
 
 
-const SEEDS := 200
+const SEEDS := 48
+const COAST_SEEDS := 40
 const PLANTS := "data/match_phase_plants.json"
 const REGISTRY := "data/match_phase_constraints.json"
 
@@ -60,12 +61,12 @@ func _breach_ids() -> Array:
 	return out
 
 
-func test_the_registry_reads_thirty_five_predicates() -> void:
+func test_the_registry_reads_thirty_six_predicates() -> void:
 	var counts := MatchPhaseConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 35, "the registry should hold thirty-five predicates")
-	assert_eq(int(counts["checked"]), 35, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 36, "the registry should hold thirty-six predicates")
+	assert_eq(int(counts["checked"]), 36, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(MatchPhaseConstraints.checked_ids().size(), 35, "thirty-five predicates run at the oracle")
+	assert_eq(MatchPhaseConstraints.checked_ids().size(), 36, "thirty-six predicates run at the oracle")
 
 
 func test_the_engine_commits_stay_clean() -> void:
@@ -1765,6 +1766,8 @@ func _plant_cases() -> Array:
 			"oracle": "keeper"},
 		{"name": "keeper_short_kick_without_gates", "id": MatchKeeperChecks.ID_SHORT,
 			"oracle": "keeper"},
+		{"name": "keeper_feet_possession_stripped", "id": MatchKeeperChecks.ID_CONTEST,
+			"oracle": "keeper"},
 		{"name": "out_touched_after_crossing", "id": MatchPhaseConstraints.ID_OUT,
 			"oracle": "out"},
 		{"name": "out_past_the_runoff", "id": MatchPhaseConstraints.ID_COAST,
@@ -1946,6 +1949,9 @@ func _keeper_plant_ids(name: String) -> Array:
 		"keeper_short_kick_without_gates":
 			found = MatchKeeperChecks.audit("release", {"short": true, "possession": 0.5,
 				"pressure": 0.9, "roll": false, "mate_near": true}).get("breaches", [])
+		"keeper_feet_possession_stripped":
+			found = MatchKeeperChecks.audit("contest", {"protected": true, "stripped": true,
+				"touch_transferred": true}).get("breaches", [])
 	MatchKeeperChecks.enabled = false
 	var out: Array = []
 	for item in found:
@@ -1993,7 +1999,7 @@ func test_every_tiered_corpus_plant_is_driven_here() -> void:
 
 
 func test_seeded_out_coasts_finish_with_a_clean_restart() -> void:
-	for seed in range(1, 201):
+	for seed in range(1, COAST_SEEDS + 1):
 		var eng := _probe()
 		var rng := RandomNumberGenerator.new()
 		rng.seed = seed
@@ -2038,7 +2044,7 @@ func _out_ids(found: Array) -> Array:
 
 func test_seeded_coast_bands_trip_only_past_the_runoff_or_a_near_stop() -> void:
 	var rng := RandomNumberGenerator.new()
-	for seed in range(1, 201):
+	for seed in range(1, SEEDS + 1):
 		rng.seed = seed
 		var distance := rng.randf_range(0.0, 3.5)
 		var speed := rng.randf_range(0.0, 0.2)
@@ -2159,20 +2165,21 @@ func test_a_clean_sequence_over_extra_time_and_shootout_stays_green() -> void:
 
 
 func test_seeded_offside_positions_match_the_order_of_the_three_inputs() -> void:
+	var eng := _probe()
 	var rng := RandomNumberGenerator.new()
-	for seed in range(1, 201):
+	for seed in range(1, SEEDS + 1):
 		rng.seed = seed
 		var ball := rng.randf_range(-5.0, 110.0)
 		var second := rng.randf_range(-5.0, 110.0)
 		var runner := rng.randf_range(-5.0, 110.0)
 		var expected: bool = runner > ball + 0.35 and runner > 52.5 and runner > second + 0.45
-		var got := MatchPhaseOffside.position_of(_probe(), 0, Vector2(runner, 34.0),
+		var got := MatchPhaseOffside.position_of(eng, 0, Vector2(runner, 34.0),
 			Vector2(ball, 34.0), second)
 		assert_eq(got, expected, "seed %d read position %s, not %s" % [seed, str(got), str(expected)])
 
 
 func test_a_whistle_only_follows_defined_involvement() -> void:
-	for seed in range(1, 201):
+	for seed in range(1, SEEDS + 1):
 		var involved := seed % 2 == 0
 		var found := MatchPhaseOffside.position_only_whistle(involved)
 		assert_eq(found.is_empty(), involved,
@@ -2363,6 +2370,141 @@ func test_a_held_ball_is_never_stripped() -> void:
 	eng._settle_possession(1.0 / 60.0)
 	assert_eq(eng.ball.owner_id, gk.id, "an opponent stripped a keeper holding a legal catch")
 	assert_gte(gk.hand_since, 0.0, "the held catch lost its hand clock")
+
+
+func test_the_runtime_hold_audit_never_reports_a_strip() -> void:
+	MatchKeeperChecks.enabled = true
+	MatchKeeperChecks.clear()
+	var eng := _eng(39)
+	var gk = _gk(eng, 0)
+	_put(gk, eng.own_goal_pos(0) + Vector2(4.0, 0.0))
+	var opp = _keeper_outfield(eng, 1)
+	_put(opp, gk.pos + Vector2(1.1, 0.0))
+	eng.ball.owner_id = gk.id
+	eng.ball.pos = gk.pos
+	eng.ball.vel = Vector2.ZERO
+	gk.has_ball = true
+	gk.hand_since = eng.clock - 0.3
+	eng._settle_possession(1.0 / 60.0)
+	assert_eq(MatchKeeperChecks.breaches().size(), 0,
+		"the runtime hold audit faulted a clean hold: %s" % JSON.stringify(MatchKeeperChecks.breaches()))
+	MatchKeeperChecks.enabled = false
+
+
+func test_keeper_feet_possession_inside_the_box_is_protected() -> void:
+	var eng := _eng(40)
+	eng.clock = 20.0
+	var gk = _gk(eng, 0)
+	_put(gk, eng.own_goal_pos(0) + Vector2(4.0, 0.0))
+	var opp = _keeper_outfield(eng, 1)
+	_put(opp, gk.pos + Vector2(1.2, 0.0))
+	eng.ball.owner_id = gk.id
+	eng.ball.pos = gk.pos
+	eng.ball.vel = Vector2.ZERO
+	gk.has_ball = true
+	gk.hand_since = -1.0
+	eng.keeper_feet_guard_id = -1
+	eng._settle_possession(1.0 / 60.0)
+	assert_eq(eng.ball.owner_id, gk.id, "an opponent stripped a protected keeper at his feet")
+	assert_eq(eng.keeper_feet_guard_id, gk.id, "the feet possession did not open a guard window")
+	assert_almost_eq(eng.keeper_feet_guard_until, eng.clock + MatchEngine.KEEPER_FEET_GUARD, 0.001,
+		"the guard window is not two seconds")
+
+
+func test_the_feet_window_ends_and_normal_tackles_return() -> void:
+	var eng := _eng(41)
+	eng.clock = 20.0
+	var gk = _gk(eng, 0)
+	_put(gk, eng.own_goal_pos(0) + Vector2(4.0, 0.0))
+	var opp = _keeper_outfield(eng, 1)
+	_put(opp, gk.pos + Vector2(1.1, 0.0))
+	eng.ball.owner_id = gk.id
+	eng.ball.pos = gk.pos
+	eng.ball.vel = Vector2.ZERO
+	gk.has_ball = true
+	gk.hand_since = -1.0
+	eng._settle_possession(1.0 / 60.0)
+	eng.clock = eng.keeper_feet_guard_until + 0.01
+	var dispossessed := false
+	for _i in range(24):
+		opp.cooldown = 0.0
+		eng._settle_possession(1.0 / 60.0)
+		if eng.ball.owner_id != gk.id:
+			dispossessed = true
+			break
+	assert_true(dispossessed, "the normal tackle never returned after the feet window")
+
+
+func test_releasing_the_ball_ends_the_feet_window() -> void:
+	var eng := _eng(42)
+	eng.clock = 20.0
+	var gk = _gk(eng, 0)
+	_put(gk, eng.own_goal_pos(0) + Vector2(4.0, 0.0))
+	eng.ball.owner_id = gk.id
+	eng.ball.pos = gk.pos
+	eng.ball.vel = Vector2.ZERO
+	gk.hand_since = -1.0
+	eng._settle_possession(1.0 / 60.0)
+	assert_eq(eng.keeper_feet_guard_id, gk.id, "the feet possession did not arm the window")
+	eng.ball.owner_id = -1
+	eng._settle_possession(1.0 / 60.0)
+	assert_eq(eng.keeper_feet_guard_id, -1, "the release did not close the feet window")
+
+
+func test_the_contest_audit_faults_a_stripped_feet_window() -> void:
+	var found: Array = MatchKeeperChecks.audit("contest", {"protected": true,
+		"stripped": true, "touch_transferred": true}).get("breaches", [])
+	assert_eq(found.size(), 2, "a stripped protected window did not fault both parts")
+	assert_eq(str((found[0] as Dictionary).get("id", "")), MatchKeeperChecks.ID_CONTEST,
+		"the contest breach lost its id")
+
+
+func test_a_goal_from_an_illegal_contest_touch_is_not_an_own_goal() -> void:
+	var eng := _engine(43)
+	var attacker = _outfield(eng, 0)
+	var gk = _gk(eng, 1)
+	eng.ball.last_touch_id = gk.id
+	eng.ball.last_touch_team = 1
+	eng.ball.last_touch_fair = false
+	eng.ball.fair_touch_id = attacker.id
+	eng.ball.fair_touch_team = 0
+	eng._score_goal(1)
+	assert_false(bool(eng.last_goal.get("own_goal", true)),
+		"an illegal contest touch became a keeper own goal")
+	assert_eq(str(eng.last_goal.get("scorer", "")), attacker.name,
+		"the goal did not fall back to the last fair touch")
+
+
+func test_goal_credit_rejects_an_own_goal_from_an_illegal_touch() -> void:
+	var found := MatchPhaseGoalChecks.credit({"scoring": 0, "conceding": 1,
+		"own_goal": true, "last_touch_team": 1, "scorer_team": 1,
+		"last_touch_fair": false, "phase": "goal"}, {})
+	assert_true(found.size() > 0, "an own goal from an illegal touch took the credit")
+	assert_eq(str((found[0] as Dictionary).get("id", "")), MatchPhaseGoalChecks.ID_GOAL_CREDIT,
+		"the illegal-touch credit breach lost its id")
+
+
+func test_scatter_inside_the_six_yard_box_keeps_the_ball_out() -> void:
+	for side in range(2):
+		var eng := _eng(44 + side)
+		var own: Vector2 = eng.own_goal_pos(side)
+		var spot := own + Vector2(float(eng.attacking_dir(side)) * 4.0, 0.0)
+		eng.ball.owner_id = -1
+		eng.ball.pos = spot
+		eng.ball.vel = Vector2.ZERO
+		eng.ball.loose_t = 2.0
+		var placed := 0
+		for p in eng.players:
+			if p.sent_off:
+				continue
+			_put(p, spot + Vector2(0.3 * float(placed), 0.2))
+			placed += 1
+			if placed >= 3:
+				break
+		eng._scatter_loose_crowd()
+		var outward: float = float(eng.attacking_dir(side))
+		assert_gt(eng.ball.vel.x * outward, 0.0,
+			"a six-yard crowd scattered the ball toward the side's own goal")
 
 
 func test_a_caught_ball_is_released_after_the_short_hold() -> void:

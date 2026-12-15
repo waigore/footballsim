@@ -18,6 +18,7 @@ const NARROW_LABELS := {
 	"CS": "CS", "CDR": "CDR", "SCE": "SCE", "DFBP": "DFBP", "DFLS": "DFLS",
 	"SA": "SA", "SB": "SB", "UCL": "UCL", "UEL": "UEL", "UECL": "UECL",
 	"CI": "CI", "SCI": "SCI", "LL2": "LL2", "ER": "ER", "ED": "ED",
+	"LL3": "LL3", "LL4": "LL4",
 	"FL": "FRA", "FL2": "FRA2", "CDF": "CDF", "TDC": "TDC",
 	"KNVB": "KNVB", "JCS": "JCS", "BSA": "BSA", "BSB": "BSB",
 	"APD": "APD", "APN": "APN", "LIB": "LIB", "SUD": "SUD", "REC": "REC",
@@ -36,6 +37,53 @@ static func competition_chip_label(row: Dictionary, width: float) -> String:
 	if narrow != "":
 		return narrow
 	return name.substr(0, 5)
+
+
+static func competition_code(row: Dictionary) -> String:
+	var cid := str(row.get("id", ""))
+	var authored := str(NARROW_LABELS.get(cid, ""))
+	if authored != "":
+		return authored
+	var codes := competition_codes()
+	if codes.has(cid):
+		return str(codes[cid])
+	return _derived_code(row)
+
+
+static func competition_codes(rows: Array = []) -> Dictionary:
+	var out := {}
+	var used := {}
+	var source: Array = rows if not rows.is_empty() \
+		else PLRepositoryCatalogue.shared().competitions()
+	for row in source:
+		var cid := str((row as Dictionary).get("id", ""))
+		if cid == "":
+			continue
+		var base := str(NARROW_LABELS.get(cid, ""))
+		if base == "":
+			base = _derived_code(row as Dictionary)
+		var code := base
+		var suffix := 2
+		while used.has(code) and str(used[code]) != cid:
+			code = "%s%d" % [base, suffix]
+			suffix += 1
+		used[code] = cid
+		out[cid] = code
+	return out
+
+
+static func _derived_code(row: Dictionary) -> String:
+	var name := str(row.get("short_name", row.get("name", row.get("id", "")))).strip_edges()
+	if name == "":
+		return "?"
+	var letters := ""
+	for part in name.split(" ", false):
+		var word := str(part).strip_edges()
+		if word != "":
+			letters += word.substr(0, 1)
+	if letters.length() >= 2:
+		return letters.to_upper().substr(0, 4)
+	return name.substr(0, 5).to_upper()
 
 
 static func winner_rects(vp: Vector2, card_bottom: float, touch := false) -> Array:

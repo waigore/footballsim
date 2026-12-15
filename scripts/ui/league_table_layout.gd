@@ -24,28 +24,73 @@ static func min_row(reading: String) -> float:
 	return LeagueColumns.full_min_row(CLUB_MIN)
 
 
-static func places(row: Rect2, reading: String) -> Dictionary:
+static func places(row: Rect2, reading: String, rows_in: Array = []) -> Dictionary:
 	if reading == COMPACT:
 		return LeagueColumns.of(row, LeagueColumns.COMPACT_COLS)
 	if reading == FORM:
 		return LeagueFormColumns.places(row)
-	return LeagueColumns.full_of(row, CLUB_MIN)
+	return LeagueColumns.full_of(row, CLUB_MIN, LeagueColumns.widest_club(rows_in))
 
 
-static func tabs(comps: Array, current: String, vp: Vector2) -> Array:
-	var items: Array = []
-	var gap := 8.0
-	var w: float = minf(180.0,
-		(vp.x - 48.0 - gap * float(comps.size() - 1)) / float(maxi(comps.size(), 1)))
-	var x := 24.0
+const TAB_GAP := 8.0
+const TAB_CHIP_H := 24.0
+const TAB_PAD := 16.0
+const TAB_MIN_W := 44.0
+
+
+static func tabs(comps: Array, current: String, vp: Vector2, scroll := 0.0,
+		bring := false) -> Dictionary:
+	var view := Rect2(24.0, LeagueChrome.HEADER + 2.0, maxf(vp.x - 48.0, 1.0), TAB_CHIP_H)
+	var blank := {"items": [], "scroll": 0.0, "max_scroll": 0.0, "view": Rect2(),
+		"content": 0.0, "cue_left": false, "cue_right": false}
+	if comps.size() <= 1:
+		return blank
+	var specs: Array = []
 	for comp in comps:
-		var cid := str((comp as Dictionary).get("id", ""))
-		var on := cid == current
-		items.append({"id": "tbl:league:" + cid, "kind": "chip",
-			"label": str((comp as Dictionary).get("short", cid)),
-			"selected": on, "sticky": true, "rect": Rect2(x, LeagueChrome.HEADER + 2.0, w, 24.0)})
-		x += w + gap
-	return items
+		var row: Dictionary = comp
+		var cid := str(row.get("id", ""))
+		specs.append({"id": cid, "code": LeagueChromePicker.competition_code(row),
+			"name": str(row.get("name", row.get("short", cid)))})
+	var n := float(maxi(specs.size(), 1))
+	var equal: float = (view.size.x - TAB_GAP * (n - 1.0)) / n
+	var widths: Array = []
+	var total := TAB_GAP * (n - 1.0)
+	for spec in specs:
+		var need: float = ChromeRhythm.width(UiTheme.bold(), str(spec["code"]),
+			PinnedStrip.SWITCH_SIZE) + TAB_PAD
+		var w: float = maxf(equal, maxf(need, TAB_MIN_W))
+		w = ceilf(w * 4.0) / 4.0
+		widths.append(w)
+		total += w
+	var max_scroll: float = maxf(total - view.size.x, 0.0)
+	var at: float = clampf(scroll, 0.0, max_scroll)
+	if bring:
+		var selected := 0
+		for i in range(specs.size()):
+			if str(specs[i]["id"]) == current:
+				selected = i
+		var left := 0.0
+		for i in range(selected):
+			left += float(widths[i]) + TAB_GAP
+		var right: float = left + float(widths[selected])
+		if left < at:
+			at = left
+		elif right > at + view.size.x:
+			at = right - view.size.x
+		at = clampf(at, 0.0, max_scroll)
+	var items: Array = [{"id": "", "kind": "band", "pinned": true,
+		"rect": Rect2(0.0, view.position.y, vp.x, TAB_CHIP_H), "view": view,
+		"cue_left": at > 0.5, "cue_right": at < max_scroll - 0.5}]
+	var x: float = view.position.x - at
+	for i in range(specs.size()):
+		var spec: Dictionary = specs[i]
+		items.append({"id": "tbl:league:" + str(spec["id"]), "kind": "choice",
+			"label": str(spec["code"]), "hint": str(spec["name"]),
+			"selected": str(spec["id"]) == current, "pinned": true, "in_band": true,
+			"clip": view, "rect": Rect2(x, view.position.y, float(widths[i]), TAB_CHIP_H)})
+		x += float(widths[i]) + TAB_GAP
+	return {"items": items, "scroll": at, "max_scroll": max_scroll, "view": view,
+		"content": total, "cue_left": at > 0.5, "cue_right": at < max_scroll - 0.5}
 
 
 static func current_tab(comps: Array, league_tab: String) -> String:
@@ -80,7 +125,8 @@ static func form_caption(places: Dictionary, row_w: float, top: float) -> Dictio
 
 static func rows(rows_in: Array, places: Dictionary, interest: Dictionary, view: Dictionary,
 		top: float, row_h: float, row_w: float, divider_after: int = -1,
-		divider_h: float = 0.0, divider_label: String = "", divider_locked: bool = false) -> Array:
+		divider_h: float = 0.0, divider_label: String = "", divider_locked: bool = false,
+		full: bool = false) -> Array:
 	var items: Array = []
 	for i in range(rows_in.size()):
 		var shift: float = divider_h if divider_after >= 0 and i >= divider_after else 0.0
@@ -92,6 +138,7 @@ static func rows(rows_in: Array, places: Dictionary, interest: Dictionary, view:
 			})
 		items.append({
 			"id": "club:" + str(rows_in[i]["club_id"]), "kind": "table_row", "row": rows_in[i],
+			"zebra": full and i % 2 == 1,
 			"flag": EntityLabel.club_flag(str(rows_in[i]["club_id"])),
 			"zone": LeagueTableChrome.zone_for(rows_in[i], view.get("rules", {})),
 			"rect": Rect2(24.0, top + shift + float(i) * row_h, row_w, row_h - 1.0),

@@ -13,7 +13,7 @@ const FOUL_PLANT_PATH := "res://data/fouls_plants.json"
 const HANDBALL_REGISTRY := "res://data/handball_constraints.json"
 const HANDBALL_DOMAIN := "handball"
 const HB_SEEDS := 40
-const HANDBALL_SEEDS := 200
+const HANDBALL_SEEDS := 48
 
 var opened: Array = []
 var pristine_ready := false

@@ -32,6 +32,7 @@ Every Markdown file at the repo root and under `docs/` must stay **≤ 500 words
 | [rollover-constraints.md](rollover-constraints.md) | Season boundary predicates + step trace |
 | [substitutions-constraints.md](substitutions-constraints.md) | Bench, change and window predicates |
 | [fixtures-constraints.md](fixtures-constraints.md) | Fixture key and date integrity |
+| [friendlies-constraints.md](friendlies-constraints.md) | Pre-season friendlies: tie band, calendar safety, non-effects and cup formats |
 | [availability-constraints.md](availability-constraints.md) | Suspensions, injuries, OUT list, boundary predicate registry + checker |
 | [match-report-constraints.md](match-report-constraints.md) | AUTO report predicate registry + checker |
 | [interest-constraints.md](interest-constraints.md) | Teams of Interest across leagues, cups and UEFA |

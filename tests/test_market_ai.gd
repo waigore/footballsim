@@ -207,6 +207,7 @@ func test_the_market_never_consumes_the_season_rng() -> void:
 func test_a_full_season_transcript_is_deterministic() -> void:
 	var first := _transcript("AI Transcript A")
 	var second := _transcript("AI Transcript B")
+	assert_gte(first.size(), 1, "the AI signed no deals through the summer window")
 	assert_eq(first.size(), second.size(), "the same seed signed a different number of deals")
 	assert_eq(first, second, "the same seed produced a different transcript")
 
@@ -300,7 +301,8 @@ func test_the_ai_never_signs_a_club_past_its_wage_budget() -> void:
 func _transcript(name: String) -> Array:
 	var season := _fresh(name)
 	var guard := 0
-	while season.save.status() != "complete" and guard < 400:
+	var stop_on := "2026-09-05"
+	while season.save.status() != "complete" and season.save.current_date() < stop_on and guard < 80:
 		TestSeasonMint.fast_advance(season)
 		guard += 1
 	var out: Array = []

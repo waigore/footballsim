@@ -55,7 +55,10 @@ func recompute() -> void:
 	var acc := {}
 	var comps: Array = []
 	for row in PLDatabase.rows("SELECT DISTINCT competition_id FROM league_fixture;"):
-		comps.append(str(row["competition_id"]))
+		var cid := str(row["competition_id"])
+		if PLRepository.shared().competition_kind(cid) == "friendly":
+			continue
+		comps.append(cid)
 	if comps.is_empty():
 		return
 	for cid in comps:
@@ -71,6 +74,8 @@ func recompute() -> void:
 		[CompetitionRules.TIE_STAGE],
 	):
 		var comp := str(fx.get("competition_id", ""))
+		if CompetitionRules.kind(comp) == "friendly":
+			continue
 		if CompetitionRules.is_continental(comp) and str(fx.get("stage", "")) != CompetitionRules.LEAGUE_STAGE:
 			continue
 		var cid_key := str(fx["competition_id"])

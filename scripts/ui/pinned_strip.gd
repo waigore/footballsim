@@ -11,6 +11,8 @@ var _doors: Array = []
 var _band_plate: ColorRect = null
 var _band_root: Control = null
 var _band_doors: Array = []
+var _cue_left: Label = null
+var _cue_right: Label = null
 
 
 func _init() -> void:
@@ -26,6 +28,8 @@ func _init() -> void:
 	_band_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_band_root.clip_contents = true
 	add_child(_band_root)
+	_cue_left = _cue("‹")
+	_cue_right = _cue("›")
 
 
 func settle(items: Array, vp: Vector2) -> void:
@@ -44,11 +48,17 @@ func settle(items: Array, vp: Vector2) -> void:
 	_ground_edge.size = Vector2(ground.size.x, 1.0)
 	var view := Rect2()
 	var plate := Rect2()
+	var cue_left := false
+	var cue_right := false
 	for item in items:
 		if item.get("view") is Rect2:
 			view = item["view"]
 			plate = item["rect"]
+			cue_left = bool(item.get("cue_left", false))
+			cue_right = bool(item.get("cue_right", false))
 			break
+	_settle_cue(_cue_left, cue_left, view, true)
+	_settle_cue(_cue_right, cue_right, view, false)
 	_band_plate.visible = view.size.x > 0.0 and view.size.y > 0.0
 	_band_plate.position = plate.position
 	_band_plate.size = plate.size
@@ -86,6 +96,10 @@ func _paint(panel: Panel, rect: Rect2, item: Dictionary) -> void:
 	panel.size = rect.size
 	var label := panel.get_node("Text") as Label
 	var kind := str(item.get("kind", ""))
+	if kind in ["head", "eu_head", "rules_head", "caption", "divider", "table_row"]:
+		panel.visible = false
+		label.visible = false
+		return
 	if kind == "band":
 		panel.add_theme_stylebox_override("panel", BoardPool.plate(Color(UiTheme.color(&"bg"), 0.97), 0,
 			Color(0, 0, 0, 0), 1))
@@ -166,6 +180,29 @@ func _pool(pool: Array, parent: Node, index: int) -> Panel:
 		parent.add_child(panel)
 		pool.append(panel)
 	return pool[index] as Panel
+
+
+func _cue(glyph: String) -> Label:
+	var label := Label.new()
+	label.name = "Cue"
+	label.text = glyph
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.add_theme_font_override("font", UiTheme.bold())
+	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(SWITCH_SIZE))
+	label.add_theme_color_override("font_color", UiTheme.color(&"gold"))
+	label.visible = false
+	add_child(label)
+	return label
+
+
+func _settle_cue(label: Label, shown: bool, view: Rect2, left: bool) -> void:
+	label.visible = shown and view.size.x > 0.0
+	if not label.visible:
+		return
+	label.position = Vector2(view.position.x if left else view.end.x - 9.0, view.position.y)
+	label.size = Vector2(9.0, view.size.y)
 
 
 func _rect(node_name: String, colour: Color) -> ColorRect:

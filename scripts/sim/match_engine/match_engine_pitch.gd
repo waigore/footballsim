@@ -65,6 +65,12 @@ func in_penalty_box(pos: Vector2, side: int) -> bool:
 		return false
 	return attacking_x(side, pos) <= BOX_D
 
+
+func in_six_yard_box(pos: Vector2, side: int) -> bool:
+	if absf(pos.y - W * 0.5) > SIX_W * 0.5:
+		return false
+	return attacking_x(side, pos) <= SIX_D
+
 func is_attacking_third(t: int, pos: Vector2) -> bool:
 	var ax = attacking_x(t, pos)
 	return ax > L * 0.66
