@@ -1,1 +1,0 @@
-scripts/view/goal_replay.gd::apply 64
