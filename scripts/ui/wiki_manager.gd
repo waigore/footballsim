@@ -27,7 +27,21 @@ static func page(manager_id: String) -> Dictionary:
 	var status := str(manager.get("status", "unemployed"))
 	var age := JobPeople.age_on(str(manager.get("date_of_birth", "")),
 		_today())
-	var out := {
+	var out := _page_shell(manager_id, manager, club, status, age)
+	if not club.is_empty():
+		out["blocks"].append(WikiCompetitions.link(str(club.get("competition", ""))))
+	out["blocks"].append({"k": "chips", "items": [_seat_chip(status, club, manager)]})
+	out["blocks"].append({"k": "kv", "items": _identity(status, manager, club, profile)})
+	_append_profile(out, profile)
+	_career(out, manager_id, manager, status)
+	_spells(out, manager_id)
+	_trophies(out, manager_id)
+	return out
+
+
+static func _page_shell(manager_id: String, manager: Dictionary, club: Dictionary,
+		status: String, age: int) -> Dictionary:
+	return {
 		"page": WikiModel.MANAGER, "id": manager_id,
 		"title": str(manager.get("name", "The manager")).to_upper(),
 		"eyebrow": _eyebrow(status, club),
@@ -35,10 +49,9 @@ static func page(manager_id: String) -> Dictionary:
 		"accent": club.get("color", Color.WHITE) if not club.is_empty() else UiTheme.color(&"gold"),
 		"blocks": [],
 	}
-	if not club.is_empty():
-		out["blocks"].append(WikiCompetitions.link(str(club.get("competition", ""))))
-	out["blocks"].append({"k": "chips", "items": [_seat_chip(status, club, manager)]})
-	out["blocks"].append({"k": "kv", "items": _identity(status, manager, club, profile)})
+
+
+static func _append_profile(out: Dictionary, profile: Dictionary) -> void:
 	out["blocks"].append({"k": "section", "text": "TEMPERAMENT"})
 	var bars: Array = []
 	for pair in CHARACTER_LABELS:
@@ -47,10 +60,6 @@ static func page(manager_id: String) -> Dictionary:
 	out["blocks"].append({"k": "note", "text": str(profile.get("trait", "")).to_upper()})
 	out["blocks"].append({"k": "section", "text": "PREFERRED LEVERS"})
 	out["blocks"].append({"k": "note", "text": lever_line(profile.get("levers", []))})
-	_career(out, manager_id, manager, status)
-	_spells(out, manager_id)
-	_trophies(out, manager_id)
-	return out
 
 
 static func _identity(status: String, manager: Dictionary, club: Dictionary,
@@ -175,14 +184,7 @@ static func _fallback(club_id: String) -> Dictionary:
 	out["blocks"].append(WikiCompetitions.link(str(club.get("competition", ""))))
 	out["blocks"].append({"k": "kv", "items": _fallback_items(club, prof)})
 	if ManagerData.has_persona(club_id):
-		out["blocks"].append({"k": "section", "text": "TEMPERAMENT"})
-		var bars: Array = []
-		for pair in CHARACTER_LABELS:
-			bars.append([str(pair[1]), float(prof.get(pair[0], 0.5))])
-		out["blocks"].append({"k": "bars", "items": bars})
-		out["blocks"].append({"k": "note", "text": str(prof.get("trait", "")).to_upper()})
-		out["blocks"].append({"k": "section", "text": "PREFERRED LEVERS"})
-		out["blocks"].append({"k": "note", "text": lever_line(prof.get("levers", []))})
+		_append_profile(out, prof)
 	else:
 		out["blocks"].append({"k": "note",
 			"text": "NO TEMPERAMENT RECORDED  ·  THIS CLUB PLAYS THE LEAGUE'S DEFAULT"})
