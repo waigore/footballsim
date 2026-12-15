@@ -239,13 +239,19 @@ func _forget_touches() -> void:
 	(ball.last_touch_time_by_team as Array)[1] = -10.0
 
 
-func _credit_stoppage(cause: String, restart: String = "", injury: bool = false) -> void:
+func _credit_stoppage(cause: String, restart_kind: String = "", injury: bool = false,
+		extra: Dictionary = {}) -> void:
 	var credited: bool = AddedTimeConstraints.catalog_has(cause)
 	if credited:
 		stoppage_events += 1
+		if phase == "restart" and not restart.is_empty():
+			restart["credited"] = true
 	if AddedTimeConstraints.enabled:
-		AddedTimeConstraints.audit("credit",
-			{"cause": cause, "restart": restart, "credited": credited, "injury": injury})
+		var record := {"cause": cause, "restart": restart_kind, "credited": credited,
+			"injury": injury}
+		for key in extra.keys():
+			record[key] = extra[key]
+		AddedTimeConstraints.audit("credit", record)
 
 
 func _live_faces(pd: Dictionary) -> Dictionary:

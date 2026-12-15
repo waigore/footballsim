@@ -59,12 +59,15 @@ func test_a_keeper_in_possession_distributes() -> void:
 	assert_almost_eq(gk.action_t, t, 0.001, "the keeper distributed twice in the same beat")
 
 
-func test_a_keeper_at_his_feet_in_the_six_yard_box_clears() -> void:
+func test_a_pressed_keeper_in_the_six_yard_box_clears() -> void:
 	var eng := _scene(66)
 	var gk = eng._gk_of(0)
 	assert_not_null(gk, "the fixture has no keeper")
 	gk.pos = eng.own_goal_pos(0) + Vector2(4.0, 0.0)
 	gk.target = gk.pos
+	var opp = _outfield(eng, 1)
+	assert_not_null(opp, "the fixture has no away outfielder")
+	opp.pos = gk.pos + Vector2(0.4, 0.0)
 	eng.ball.owner_id = gk.id
 	eng.ball.pos = gk.pos
 	gk.hand_since = -1.0
@@ -72,7 +75,7 @@ func test_a_keeper_at_his_feet_in_the_six_yard_box_clears() -> void:
 	eng.brain.on_ball.reset_state()
 	eng.brain.on_ball._gk_distribute(gk)
 	assert_eq(eng.ball.owner_id, -1, "the keeper kept the ball at his feet in the six-yard box")
-	assert_eq(gk.state, "clear", "the keeper did not clear from his six-yard box")
+	assert_eq(gk.state, "clear", "the pressed keeper did not clear from his six-yard box")
 
 
 func test_the_carrier_decides_on_a_cooldown() -> void:

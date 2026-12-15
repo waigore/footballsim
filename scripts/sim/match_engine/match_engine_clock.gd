@@ -188,6 +188,9 @@ func tick() -> void:
 	if phase == "restart":
 		_update_restart(DT)
 		_move_players(DT)
+		if phase == "restart":
+			_hold_restart_after_move()
+			MatchPhaseConstraints.audit("restart", self)
 		_ball_physics(DT)
 		_update_trails(DT)
 		_tick_injuries(DT)

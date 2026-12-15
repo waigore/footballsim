@@ -871,6 +871,220 @@ func test_a_restart_with_no_side_near_it_is_taken() -> void:
 	assert_eq(MatchRestarts.read(eng, null), 0.5, "a restart without a taker had no reading")
 
 
+func _unsettle(eng, team: int, spot: Vector2) -> void:
+	for q in eng.players:
+		if q.team != team or q.sent_off or q.is_gk:
+			continue
+		q.pos = spot + Vector2(10.0, 6.0)
+		q.target = spot + Vector2(20.0, 6.0)
+		q.vel = Vector2(6.0, 0.0)
+
+
+func _hold_engine(seed: int, half: int, clock_s: float, kind: String,
+		team: int = 0) -> MatchEngine:
+	var eng := MatchEngine.new(seed)
+	eng.directed = true
+	eng.phase = "play"
+	eng.half = half
+	eng.clock = clock_s
+	eng.added = [-1.0, -1.0, 0.0, 0.0]
+	eng.live_style[team]["time_wasting"] = 0.0
+	var spot := Vector2(30.0, 0.0)
+	if kind == "corner":
+		spot = Vector2(eng.L, 0.0)
+	elif kind == "goal_kick":
+		spot = Vector2(5.5, eng.W * 0.5)
+	elif kind == "free_kick":
+		spot = Vector2(60.0, 34.0)
+	eng._start_restart(kind, team, spot)
+	eng.stoppage_events = 0
+	eng.restart["credited"] = false
+	eng.restart["patience"] = 4.5
+	_unsettle(eng, team, spot)
+	return eng
+
+
+func _drive_hold(eng, steps: int) -> void:
+	for _i in range(steps):
+		eng.restart["still"] = 0.0
+		eng.restart_timer = 0.0
+		eng._update_restart(0.0)
+
+
+func _event_count(eng, kind: String) -> int:
+	var n := 0
+	for e in eng.events:
+		if str(e.get("type", "")) == kind:
+			n += 1
+	return n
+
+
+func test_a_short_hold_earns_no_significant_restart_credit() -> void:
+	for kind in ["throw_in", "corner", "goal_kick", "free_kick"]:
+		var eng := _hold_engine(900 + kind.length(), 1, 600.0, kind)
+		_drive_hold(eng, 7)
+		assert_almost_eq(float(eng.restart["wait"]), 2.1, 0.0001,
+			"the %s fixture did not reach 2.1 s" % kind)
+		assert_eq(int(eng.stoppage_events), 0,
+			"a %s hold under 2.4 s credited the board" % kind)
+		assert_eq(_event_count(eng, "restart_delay"), 0,
+			"a %s hold under 2.4 s emitted the delay cue" % kind)
+
+
+func test_a_significant_hold_credits_once_in_either_half() -> void:
+	for half in [1, 2]:
+		for kind in ["throw_in", "corner", "goal_kick", "free_kick"]:
+			var eng := _hold_engine(910 + half * 10 + kind.length(), half,
+				600.0 if half == 1 else 3600.0, kind)
+			_drive_hold(eng, 8)
+			assert_almost_eq(float(eng.restart["wait"]), 2.4, 0.0001,
+				"the %s fixture did not reach 2.4 s" % kind)
+			assert_eq(int(eng.stoppage_events), 1,
+				"half %d %s hold at 2.4 s did not credit once" % [half, kind])
+			assert_true(bool(eng.restart.get("credited", false)),
+				"half %d %s hold did not mark the stoppage credited" % [half, kind])
+			assert_eq(_event_count(eng, "restart_delay"), 1,
+				"half %d %s hold emitted %d delay cues" % [
+					half, kind, _event_count(eng, "restart_delay")])
+			_drive_hold(eng, 3)
+			assert_eq(int(eng.stoppage_events), 1,
+				"half %d %s hold credited the same restart twice" % [half, kind])
+			assert_eq(_event_count(eng, "restart_delay"), 1,
+				"half %d %s hold repeated the delay cue" % [half, kind])
+
+
+func test_a_post_board_or_extra_time_hold_earns_no_credit() -> void:
+	for row in [[1, 2700.0, 30.0], [2, 5400.0, 90.0], [3, 5600.0, 0.0],
+			[4, 6500.0, 0.0]]:
+		var half := int(row[0])
+		var eng := _hold_engine(940 + half, half, float(row[1]), "goal_kick")
+		eng.added[half - 1] = float(row[2])
+		_drive_hold(eng, 8)
+		assert_eq(int(eng.stoppage_events), 0,
+			"half %d hold with a posted or extra-time board credited" % half)
+		assert_eq(_event_count(eng, "restart_delay"), 0,
+			"half %d hold emitted a delay cue outside regulation" % half)
+
+
+func test_kickoffs_and_penalties_earn_no_significant_restart_credit() -> void:
+	for kind in ["kickoff", "penalty"]:
+		assert_false(MatchRestarts.earns_significant_restart(1, [-1.0, -1.0, 0.0, 0.0],
+			kind, 2.7, false), "a %s hold qualified for a significant credit" % kind)
+		var eng := MatchEngine.new(950 + kind.length())
+		eng.directed = true
+		eng.phase = "play"
+		eng.added[0] = -1.0
+		var spot := Vector2(eng.L * 0.5, eng.W * 0.5) if kind == "kickoff" else eng.penalty_spot_pos(0)
+		eng._start_restart(kind, 0, spot)
+		eng.stoppage_events = 0
+		eng.restart["patience"] = 4.5
+		eng.restart["wait"] = 2.4
+		eng.restart_timer = 0.0
+		eng._update_restart(0.0)
+		assert_eq(int(eng.stoppage_events), 0,
+			"a %s credited a significant restart" % kind)
+		assert_eq(_event_count(eng, "restart_delay"), 0,
+			"a %s emitted the delay cue" % kind)
+
+
+func test_a_card_injury_or_sub_stoppage_adds_no_hold_credit() -> void:
+	var card_eng := MatchEngine.new(960)
+	card_eng.directed = true
+	card_eng.phase = "play"
+	card_eng.half = 2
+	card_eng.clock = 3600.0
+	card_eng.added[1] = -1.0
+	card_eng.stoppage_events = 0
+	card_eng._send_off_or_book(_outfield(card_eng, 0), "yellow", "free_kick")
+	assert_eq(int(card_eng.stoppage_events), 1, "the card did not credit")
+	var foul_spot := Vector2(60.0, 34.0)
+	card_eng._start_restart("free_kick", 1, foul_spot, false, {}, true)
+	card_eng.restart["patience"] = 4.5
+	card_eng.restart["credited"] = true
+	_unsettle(card_eng, 1, foul_spot)
+	_drive_hold(card_eng, 8)
+	assert_eq(int(card_eng.stoppage_events), 1, "a booked foul plus a long hold double-credited")
+	assert_eq(_event_count(card_eng, "restart_delay"), 0, "a booked foul emitted a delay cue")
+
+	var inj_eng := MatchEngine.new(961)
+	inj_eng.directed = true
+	inj_eng.phase = "play"
+	inj_eng.half = 2
+	inj_eng.clock = 3600.0
+	inj_eng.added[1] = -1.0
+	var gk_spot := Vector2(5.5, inj_eng.W * 0.5)
+	inj_eng._start_restart("goal_kick", 0, gk_spot)
+	inj_eng.stoppage_events = 0
+	inj_eng.restart["credited"] = false
+	inj_eng.restart["patience"] = 4.5
+	_unsettle(inj_eng, 0, gk_spot)
+	inj_eng._injure(_outfield(inj_eng, 1), "foul")
+	assert_eq(int(inj_eng.stoppage_events), 1, "the injury did not credit")
+	assert_true(bool(inj_eng.restart.get("credited", false)),
+		"the injury did not mark the stoppage credited")
+	_drive_hold(inj_eng, 8)
+	assert_eq(int(inj_eng.stoppage_events), 1, "an injury plus a long hold double-credited")
+
+	var sub_eng := MatchEngine.new(962)
+	sub_eng.directed = true
+	sub_eng.phase = "play"
+	sub_eng.half = 2
+	sub_eng.clock = 3600.0
+	sub_eng.added[1] = -1.0
+	var corner := Vector2(sub_eng.L, 0.0)
+	sub_eng._start_restart("corner", 0, corner)
+	sub_eng.stoppage_events = 0
+	sub_eng.restart["credited"] = false
+	sub_eng.restart["patience"] = 4.5
+	_unsettle(sub_eng, 0, corner)
+	var off = sub_eng._most_tired_outfield(0)
+	assert_true(sub_eng._bring_on(0, off, false, false, {"reason": "tired"}),
+		"the fixture could not make a substitution")
+	assert_eq(int(sub_eng.stoppage_events), 1, "the substitution did not credit")
+	assert_true(bool(sub_eng.restart.get("credited", false)),
+		"the substitution did not mark the stoppage credited")
+	_drive_hold(sub_eng, 8)
+	assert_eq(int(sub_eng.stoppage_events), 1, "a substitution plus a long hold double-credited")
+	assert_eq(_event_count(sub_eng, "restart_delay"), 0, "a substituted stoppage emitted a delay cue")
+
+
+func test_a_leading_side_late_holds_past_a_set_picture() -> void:
+	var eng := _eng()
+	eng.half = 2
+	eng.clock = 4500.0
+	eng.score = [1, 0]
+	eng.live_style[0]["time_wasting"] = 0.6
+	var taker = _taker(eng)
+	eng.restart = {"type": "goal_kick", "team": 0, "pos": Vector2(5.5, 34.0),
+		"wait": 2.4, "patience": 4.5, "still": 1.5}
+	assert_true(MatchRestarts.should_wait(eng, eng.restart, 1.0, taker),
+		"a leading side left its time-wasting floor early")
+	eng.restart["wait"] = 2.7
+	assert_false(MatchRestarts.should_wait(eng, eng.restart, 1.0, taker),
+		"the hold did not end at the time-wasting floor")
+	eng.restart["wait"] = 2.4
+	eng.live_style[0]["time_wasting"] = 0.25
+	assert_false(MatchRestarts.should_wait(eng, eng.restart, 1.0, taker),
+		"time-wasting at the announce threshold still forced a hold")
+	eng.live_style[0]["time_wasting"] = 0.6
+	eng.score = [0, 1]
+	assert_false(MatchRestarts.should_wait(eng, eng.restart, 1.0, taker),
+		"a trailing side forced a time-wasting hold")
+	eng.score = [1, 0]
+	eng.clock = 4200.0
+	assert_false(MatchRestarts.should_wait(eng, eng.restart, 1.0, taker),
+		"the hold floor ran before the 70th minute")
+	eng.clock = 4500.0
+	eng.restart["type"] = "throw_in"
+	eng.restart["patience"] = 2.0
+	eng.restart["wait"] = 1.0
+	assert_true(MatchRestarts.should_wait(eng, eng.restart, 1.0, taker),
+		"a throw-in floor did not hold")
+	eng.restart["wait"] = 1.2
+	assert_false(MatchRestarts.should_wait(eng, eng.restart, 1.0, taker),
+		"the throw-in floor ran too long")
+
+
 const HOME := "ENG-MUN1"
 const AWAY := "ENG-MCI1"
 const SIDES := ["home", "away"]
