@@ -1314,18 +1314,7 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			scene.arena.visible = false
 		league.show_season(season)
 		await _frames(3)
-		await _maybe("league-hub", func() -> void:
-			var followed := ""
-			var plan: Array = season.plan()
-			if not plan.is_empty():
-				followed = str((plan[0] as Dictionary).get("home_club_id", ""))
-				if followed != "":
-					season.set_interest(followed, true)
-					league.screen.refresh()
-			await _catalogue_shot("league-hub")
-			if followed != "":
-				season.set_interest(followed, false)
-				league.screen.refresh())
+		await _maybe("league-hub", func() -> void: await _catalogue_shot("league-hub"))
 		await _maybe("league-table", func() -> void:
 			LeagueDoors.open_table(league.screen)
 			await _catalogue_shot("league-table"))
