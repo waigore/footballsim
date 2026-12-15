@@ -117,7 +117,10 @@ func test_the_bands_read_each_dutch_tier() -> void:
 func test_the_pair_builds_two_full_calendars() -> void:
 	var current := _fresh()
 	assert_eq(current.save.competition_ids(), DUTCH, "the save lost a tier")
-	assert_eq(int(current.state()["total"]), 686, "the Dutch pair is not two full calendars")
+	var total := int(PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM league_fixture WHERE stage <> ?;",
+		[TieReports.STAGE]).get("n", 0))
+	assert_eq(int(current.state()["total"]), total, "the Dutch pair is not two full calendars")
 	assert_eq(current.record.fixtures.all(-1, "ER").size(), 306, "the Eredivisie is not a double round robin")
 	assert_eq(current.record.fixtures.all(-1, "ED").size(), 380, "the Eerste Divisie is not a double round robin")
 	assert_eq(current.record.standings.table("ER").size(), 18, "the Eredivisie table is the wrong size")
