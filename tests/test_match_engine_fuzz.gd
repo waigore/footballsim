@@ -181,6 +181,91 @@ func test_a_clean_extension_stays_green() -> void:
 				% [half, seed, JSON.stringify(_ids(report))])
 
 
+func _unsettled_side(eng, team: int, spot: Vector2) -> void:
+	for q in eng.players:
+		if q.team != team or q.sent_off or q.is_gk:
+			continue
+		q.pos = spot + Vector2(10.0, 6.0)
+		q.target = spot + Vector2(20.0, 6.0)
+		q.vel = Vector2(6.0, 0.0)
+
+
+func _advance_hold(eng, steps: int) -> void:
+	for _i in range(steps):
+		eng.restart["still"] = 0.0
+		eng.restart_timer = 0.0
+		eng._update_restart(0.0)
+
+
+func _restart_delay_events(eng) -> int:
+	var n := 0
+	for e in eng.events:
+		if str(e.get("type", "")) == "restart_delay":
+			n += 1
+	return n
+
+
+func test_seeded_held_restarts_credit_only_the_significant_hold() -> void:
+	for seed in range(1, SEEDS + 1):
+		var eng := MatchEngine.new(700 + seed)
+		eng.directed = true
+		eng.phase = "play"
+		eng.half = (seed % 2) + 1
+		eng.added[eng.half - 1] = -1.0
+		eng.clock = 600.0 if eng.half == 1 else 3600.0
+		eng.live_style[0]["time_wasting"] = 0.0
+		var spot := Vector2(30.0, 0.0) if eng.half == 1 else Vector2(eng.L, 0.0)
+		var kind := "throw_in" if eng.half == 1 else "corner"
+		eng._start_restart(kind, 0, spot)
+		eng.stoppage_events = 0
+		eng.restart["credited"] = false
+		eng.restart["patience"] = 4.0
+		_unsettled_side(eng, 0, spot)
+		_advance_hold(eng, 7)
+		assert_eq(int(eng.stoppage_events), 0,
+			"seed %d credited a hold under 2.4 s" % seed)
+		_advance_hold(eng, 1)
+		assert_eq(int(eng.stoppage_events), 1,
+			"seed %d did not credit a hold at 2.4 s" % seed)
+		assert_true(bool(eng.restart.get("credited", false)),
+			"seed %d did not mark the stoppage credited" % seed)
+		assert_eq(_restart_delay_events(eng), 1,
+			"seed %d emitted the delay cue more than once" % seed)
+		_advance_hold(eng, 3)
+		assert_eq(int(eng.stoppage_events), 1,
+			"seed %d credited the same restart twice" % seed)
+		assert_eq(_restart_delay_events(eng), 1,
+			"seed %d repeated the delay cue" % seed)
+
+
+func test_seeded_late_leads_hold_to_the_wasting_floor() -> void:
+	var rng := RandomNumberGenerator.new()
+	for seed in range(1, SEEDS + 1):
+		rng.seed = seed
+		var eng := MatchEngine.new(800 + seed)
+		eng.phase = "restart"
+		eng.half = 2
+		eng.clock = rng.randf_range(4201.0, 5200.0)
+		eng.score = [1, 0]
+		eng.live_style[0]["time_wasting"] = rng.randf_range(0.3, 0.95)
+		var taker = _outfield(eng, 0)
+		var kind: String = ["goal_kick", "corner", "free_kick"][seed % 3]
+		eng.restart = {"type": kind, "team": 0, "pos": Vector2(52.0, 34.0),
+			"wait": 0.0, "patience": 4.4}
+		var floor: float = MatchRestarts.deliberate_floor(eng.clock, 1,
+			float(eng.live_style[0]["time_wasting"]), 4.4,
+			MatchRestarts.period_limit(2, eng.added, eng.clock), kind)
+		eng.restart["wait"] = maxf(floor - 0.3, 0.0)
+		assert_true(MatchRestarts.should_wait(eng, eng.restart, 1.0, taker),
+			"seed %d left the wasting floor early" % seed)
+		eng.restart["wait"] = floor
+		assert_false(MatchRestarts.should_wait(eng, eng.restart, 1.0, taker),
+			"seed %d held past the wasting floor once the picture was set" % seed)
+		assert_true(floor <= 4.4 + 0.001, "seed %d floor passed patience" % seed)
+		assert_true(floor <= MatchRestarts.HOLD_MAX + 0.001,
+			"seed %d floor passed the 4.5 s cap" % seed)
+
+
 func test_seeded_engine_events_credit_once() -> void:
 	for seed in range(1, SEEDS + 1):
 		var eng := MatchEngine.new(seed)
@@ -257,8 +342,11 @@ func test_seeded_credit_records_match_the_catalog() -> void:
 		var cause: String = causes[rng.randi_range(0, causes.size() - 1)]
 		var credited: bool = rng.randf() < 0.5
 		var allowed: bool = AddedTimeConstraints.catalog_has(cause)
-		var report := AddedTimeConstraints.audit("credit",
-			{"cause": cause, "restart": "", "credited": credited})
+		var record := {"cause": cause, "restart": "", "credited": credited}
+		if cause == "significant_restart":
+			record = {"cause": cause, "restart": "corner", "credited": credited,
+				"wait": 2.7, "half": 1, "board_open": true, "already_credited": false}
+		var report := AddedTimeConstraints.audit("credit", record)
 		var breaches: Array = report.get("breaches", [])
 		var wants_credit: bool = allowed and credited
 		if not allowed and credited:
@@ -1493,19 +1581,19 @@ func _added_base(scope: String) -> Dictionary:
 	return {"cause": "goal", "restart": "", "credited": true}
 
 
-func test_the_added_time_registry_reads_six_predicates() -> void:
+func test_the_added_time_registry_reads_seven_predicates() -> void:
 	var counts := AddedTimeConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 6, "the registry should hold six predicates")
-	assert_eq(int(counts["checked"]), 6, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 7, "the registry should hold seven predicates")
+	assert_eq(int(counts["checked"]), 7, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(AddedTimeConstraints.checked_ids().size(), 6, "six predicates run at the oracle")
+	assert_eq(AddedTimeConstraints.checked_ids().size(), 7, "seven predicates run at the oracle")
 
 
 func test_a_clean_added_time_credit_is_green() -> void:
 	var report := AddedTimeConstraints.audit("credit", _added_base("credit"))
 	assert_true(bool(report.get("ok", false)),
 		"a clean goal credit reported %s" % JSON.stringify(report.get("breaches")))
-	assert_eq(int(report.get("checked", 0)), 6, "the audit did not run every predicate")
+	assert_eq(int(report.get("checked", 0)), 7, "the audit did not run every predicate")
 
 
 func test_a_clean_added_time_board_is_green() -> void:
@@ -1558,7 +1646,9 @@ func test_a_board_off_the_formula_trips_its_predicate() -> void:
 
 func test_a_planted_added_time_counter_breach_trips_its_predicate() -> void:
 	for name in ["routine_restart_credited", "booked_foul_uncredited", "injury_uncredited",
-			"goal_uncredited", "substitution_uncredited", "board_off_formula"]:
+			"goal_uncredited", "substitution_uncredited", "board_off_formula",
+			"long_hold_uncredited", "short_hold_credited",
+			"already_credited_hold_double_counted"]:
 		_probe_added_time(name)
 
 

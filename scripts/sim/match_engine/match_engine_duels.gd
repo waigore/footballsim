@@ -175,10 +175,10 @@ func _award_foul(fouler, victim) -> void:
 	if box:
 		spot = penalty_spot_pos(victim.team)
 		_emit("foul", _narrate("foul", {"fouler": fouler.name, "victim": victim.name, "penalty": true}), victim.team, victim)
-		_start_restart("penalty", victim.team, spot)
+		_start_restart("penalty", victim.team, spot, false, {}, card != "")
 	else:
 		_emit("foul", _narrate("foul", {"fouler": fouler.name, "victim": victim.name, "penalty": false}), victim.team, victim)
-		_start_restart("free_kick", victim.team, spot)
+		_start_restart("free_kick", victim.team, spot, false, {}, card != "")
 	var at: Vector2 = restart.get("pos", Vector2.ZERO)
 	_audit_foul(fouler, {"advanced": advanced, "cover": cover,
 		"cover_outfield": cover_outfield, "keeper_goal_side": keeper_goal_side,

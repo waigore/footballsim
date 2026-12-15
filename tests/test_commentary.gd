@@ -57,6 +57,14 @@ func test_restart_wait_names_team() -> void:
 	assert_true(line.contains("NFO"), "restart wait line lost the team: " + line)
 	assert_lte(line.length(), MAX_LEN, "restart line too long: " + line)
 
+func test_restart_delay_reads_as_a_referee_watch_cue() -> void:
+	for kind in ["throw_in", "corner", "goal_kick", "free_kick"]:
+		_each(func(i): return CommentaryRestarts.restart_delay(_rng(), kind, "NFO", "B. Johnson"), 8, "referee")
+	var rendered: String = CommentaryRender.render("restart_delay", 3,
+		{"restart": "corner", "team_short": "NFO", "taker": "B. Johnson"})
+	assert_true(rendered.contains("referee"), "the restart delay cue lost the referee: " + rendered)
+	assert_lte(rendered.length(), MAX_LEN, "restart delay cue too long: " + rendered)
+
 func test_live_line_describes_state() -> void:
 
 
