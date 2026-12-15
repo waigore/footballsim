@@ -167,7 +167,7 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	for fx in view.get("day_fixtures", []):
 		var comp := str(fx.get("competition_id", ""))
 		var heading := comp != last_comp and (_has_many_comps(view)
-			or Friendlies.is_friendly(comp) or LeagueUefa.is_continental(comp))
+			or LeagueUefa.is_continental(comp))
 		if heading:
 			if col > 0:
 				y = row_top + tallest + 2.0
@@ -175,7 +175,7 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 				tallest = 0.0
 			last_comp = comp
 			var stage := str(fx.get("stage", ""))
-			if _has_many_comps(view) or stage != "" or Friendlies.is_friendly(comp):
+			if _has_many_comps(view) or stage != "":
 				items.append({"id": "", "kind": "league_head", "competition": comp,
 					"matchday": int(fx.get("matchday", 1)), "stage": stage,
 					"rect": Rect2(24.0, y, vp.x - 48.0, 16.0)})

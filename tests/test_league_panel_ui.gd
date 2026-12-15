@@ -399,9 +399,7 @@ func test_the_pinned_doors_paint_on_a_layer_above_the_clipped_body() -> void:
 	var band := Rect2(body.position, body.size)
 	var doors := 0
 	for item in screen().buttons:
-		if not bool(item.get("pinned", false)) or bool(item.get("in_band", false)):
-			continue
-		if str(item.get("id", "")) == "":
+		if not bool(item.get("pinned", false)):
 			continue
 		doors += 1
 		var rect: Rect2 = item["rect"]

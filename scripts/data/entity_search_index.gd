@@ -6,15 +6,9 @@ static func build() -> Array:
 	var out: Array = []
 	var cups := cup_ids()
 	var names := {}
-	for row in PLDatabase.rows("SELECT id, name, short_name, country, rules FROM competition ORDER BY id;"):
+	for row in PLDatabase.rows("SELECT id, name, short_name, country FROM competition ORDER BY id;"):
 		var cid := str(row.get("id", ""))
 		if cid == "":
-			continue
-		var raw_rules: Variant = row.get("rules", "{}")
-		var parsed_rules: Variant = raw_rules if raw_rules is Dictionary \
-			else JSON.parse_string(str(raw_rules))
-		if parsed_rules is Dictionary \
-				and str((parsed_rules as Dictionary).get("kind", "")) == "friendly":
 			continue
 		names[cid] = str(row.get("short_name", cid))
 		var comp_type: String = EntitySearch.CUP if cups.has(cid) else EntitySearch.LEAGUE

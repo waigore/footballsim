@@ -14,9 +14,6 @@ static func filters(season: LeagueSeason, filter: String) -> Array:
 	var out: Array = [{"id": "", "label": "ALL", "selected": filter == ""}]
 	if season == null or season.save == null:
 		return out
-	if Friendlies.has_any():
-		out.append({"id": Friendlies.FILTER, "label": "FRIENDLY",
-			"selected": filter == Friendlies.FILTER})
 	for cid in LeagueEurope.active_ids(season.save):
 		out.append({"id": str(cid), "label": LeagueEurope.badge(str(cid)),
 			"selected": filter == str(cid)})

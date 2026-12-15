@@ -31,8 +31,7 @@
     "development",
     "player-interest",
     "dugout",
-    "pass-volume",
-    "friendlies"
+    "pass-volume"
   ],
   "facts": [
     {
@@ -1776,46 +1775,6 @@
     {
       "id": "C-PASS-05",
       "owner": "pass-volume",
-      "cited_by": []
-    },
-    {
-      "id": "C-FRIEND-01",
-      "owner": "friendlies",
-      "cited_by": []
-    },
-    {
-      "id": "C-FRIEND-02",
-      "owner": "friendlies",
-      "cited_by": []
-    },
-    {
-      "id": "C-FRIEND-03",
-      "owner": "friendlies",
-      "cited_by": []
-    },
-    {
-      "id": "C-FRIEND-04",
-      "owner": "friendlies",
-      "cited_by": []
-    },
-    {
-      "id": "C-FRIEND-05",
-      "owner": "friendlies",
-      "cited_by": []
-    },
-    {
-      "id": "C-FRIEND-06",
-      "owner": "friendlies",
-      "cited_by": []
-    },
-    {
-      "id": "C-FRIEND-07",
-      "owner": "friendlies",
-      "cited_by": []
-    },
-    {
-      "id": "C-FRIEND-08",
-      "owner": "friendlies",
       "cited_by": []
     }
   ]

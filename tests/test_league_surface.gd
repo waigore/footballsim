@@ -251,9 +251,7 @@ func test_continue_opens_a_pending_watch_before_settling() -> void:
 	asked = []
 	screen.match_requested.connect(_note_match)
 	_hub()
-	var fx := _plan_pending()
-	season.set_watch(str(fx["id"]), true)
-	fx = season.record.fixtures.one(str(fx["id"]))
+	var fx := _fixture(1)
 	screen.click("continue")
 	await _settle()
 	assert_eq(asked, [str(fx["id"])], "Continue did not open the watched fixture")
@@ -945,13 +943,8 @@ func test_a_club_the_save_does_not_know_is_refused() -> void:
 
 func test_marking_a_club_puts_all_its_games_on_watch() -> void:
 	var club_id := str(season.record.standings.table()[0]["club_id"])
-	var league := int(PLDatabase.row(
-		"SELECT COUNT(*) AS n FROM league_fixture WHERE competition_id = 'PL' "
-		+ "AND status <> 'played' AND (home_club_id = ? OR away_club_id = ?);",
-		[club_id, club_id]).get("n", 0))
-	assert_eq(league, 38, "a generated season does not give the club 38 league games")
 	var open := _open_fixtures(club_id).size()
-	assert_gt(open, 38, "the pre-season friendlies are missing from the club's calendar")
+	assert_eq(open, 38, "a generated season does not give the club 38 games")
 	assert_true(season.set_interest(club_id, true), "the club was not marked")
 	assert_eq(_watched(club_id), open, "not every game of a followed club is on Watch")
 	assert_true(season.record.interest.interests().has(club_id), "the shortlist lost the club")
@@ -1017,8 +1010,7 @@ func test_the_shortlist_survives_a_reopen() -> void:
 	season = LeagueSeason.open(slug)
 	assert_not_null(season, "the save did not reopen")
 	assert_true(season.record.interest.interests().has(club_id), "the reopened save lost the shortlist")
-	assert_eq(_watched(club_id), _open_fixtures(club_id).size(),
-		"the reopened save left the followed club's games on Auto")
+	assert_eq(_watched(club_id), 38, "the reopened save left the followed club's games on Auto")
 
 func test_a_save_written_before_interest_opens_with_an_empty_shortlist() -> void:
 	var club_id := str(season.record.standings.table()[0]["club_id"])
