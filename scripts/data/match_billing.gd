@@ -66,18 +66,18 @@ func _bind_tie(fixture: Dictionary) -> void:
 			competition_id = cid
 			short_name = str(comp.get("short_name", comp.get("name", cid)))
 			full_name = str(comp.get("name", short_name))
-	var continental := LeagueUefa.is_continental(competition_id)
-	if continental and stage == LeagueUefa.LEAGUE_STAGE:
+	var continental := CompetitionRules.is_continental(competition_id)
+	if continental and stage == CompetitionRules.LEAGUE_STAGE:
 		return
 	if continental:
-		var uefa := LeagueUefa.round_rule(competition_id, stage)
+		var uefa := CompetitionRules.round_rule(competition_id, stage)
 		legs = int(uefa.get("legs", 0))
-		round_name = LeagueEurope.badge(stage)
+		round_name = CompetitionRules.badge(stage)
 		round_text = str(uefa.get("name", "")).to_lower()
 		if round_text == "":
 			round_text = round_name.to_lower()
 		return
-	var cup := LeagueCup.round_rule(competition_id, stage)
+	var cup := CompetitionRules.round_rule(competition_id, stage)
 	legs = int(cup.get("legs", 1))
 	round_name = str(cup.get("name", stage)).to_upper()
 	round_text = str(cup.get("name", stage)).to_lower()
@@ -113,7 +113,7 @@ func _bind_season_friendly(home_id: String, fixture: Dictionary, away_id: String
 	round_name = ""
 	round_text = ""
 	if stage != "":
-		var round_rule := LeagueCup.round_rule(competition_id, stage)
+		var round_rule := CompetitionRules.round_rule(competition_id, stage)
 		round_name = str(round_rule.get("name", stage)).to_upper()
 		round_text = str(round_rule.get("name", stage)).to_lower()
 	home_short = str(TeamData.get_team(home_id).get("competition_short", ""))

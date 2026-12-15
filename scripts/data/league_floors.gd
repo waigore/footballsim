@@ -74,7 +74,7 @@ static func region_live(floors: Dictionary, region_id: String) -> bool:
 
 
 static func cups_eligible(country: String, floors: Dictionary) -> bool:
-	return str(floors.get(country, OFF)) != OFF and LeagueCup.countries().has(country)
+	return str(floors.get(country, OFF)) != OFF and CompetitionRules.countries().has(country)
 
 
 static func cups_on(floors: Dictionary, cups_off: Array) -> Array:
