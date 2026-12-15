@@ -5,7 +5,10 @@ The added-time credit catalog's named invariants. The machine view is
 name, so both move in the same change.
 
 After 2022 a referee measures the named delays and credits each interruption
-once; routine restarts do not move the board.
+once; routine restarts do not move the board. A held throw-in, goal kick,
+corner or free kick credits once at a 2.4 s hold before the half's board is
+posted, unless that stoppage already credited through a card, injury or
+substitution.
 
 | ID | Meaning | Tiers |
 |----|---------|-------|
@@ -15,6 +18,7 @@ once; routine restarts do not move the board.
 | C-ADDED-04 | A goal awards one credit and the following kick-off awards none. | A, B, C |
 | C-ADDED-05 | A substitution that delays play awards exactly one credit and does not double-count the same interruption's card or injury credit. | A, B, C |
 | C-ADDED-06 | Each half's board uses that half's credit count with the published base, random band and cap; the tally resets at half-time. | A, B, C |
+| C-ADDED-07 | A held throw-in, goal kick, corner or free kick earns exactly one significant-restart credit if and only if, before that half's board is posted, its hold reaches 2.4 s and the stoppage has not already earned a catalog credit; sub-threshold holds, already-credited stoppages, post-board or extra-time holds, kick-offs and penalties earn none, and no restart credits more than once. | A, B, C |
 
 ## Checker
 

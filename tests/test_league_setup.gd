@@ -204,8 +204,10 @@ func test_the_mid_save_interest_sheet_gains_the_toggle_and_alerts() -> void:
 	var picks: Array = screen.current_view().get("picks", [])
 	var club := str((picks[0] as Dictionary)["id"])
 	screen.click("setup:add:" + club)
+	screen.click("setup:auto")
 	screen.click("setup:start")
 	assert_eq(screen.mode, LeagueScreen.MODE_HUB, "START did not land on the hub")
+	assert_false(screen.busy, "START sought interest with Auto advance off")
 	screen.mode = LeagueScreen.MODE_INTEREST
 	screen.refresh()
 	assert_false(_item(screen.buttons, "interest:auto").is_empty(),
@@ -216,7 +218,7 @@ func test_the_mid_save_interest_sheet_gains_the_toggle_and_alerts() -> void:
 	assert_false(_item(screen.buttons, "interest:alert:" + club + ":signed").is_empty(),
 		"the mid-save alerts pane did not open")
 	screen.click("interest:auto")
-	assert_eq(LeagueInterest.auto_advance(season.save), "off",
+	assert_eq(LeagueInterest.auto_advance(season.save), "on",
 		"the mid-save Auto advance toggle did not persist")
 	screen.click("interest:alert:" + club + ":signed")
 	assert_false(LeagueInterestAlerts.has(
@@ -235,7 +237,9 @@ func test_the_mid_save_interest_sheet_watch_all_restores_watch() -> void:
 	var picks: Array = screen.current_view().get("picks", [])
 	var club := str((picks[0] as Dictionary)["id"])
 	screen.click("setup:add:" + club)
+	screen.click("setup:auto")
 	screen.click("setup:start")
+	assert_false(screen.busy, "START sought interest with Auto advance off")
 	assert_true(LeagueInterest.set_club_watch(season.save, club, false),
 		"Auto for the club was refused")
 	screen.mode = LeagueScreen.MODE_INTEREST
