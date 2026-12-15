@@ -13,7 +13,7 @@ static func render(kind: String, pick: int, f: Dictionary) -> String:
 	match kind:
 		"shot", "header", "save", "cross", "clearance", "block", "woodwork", "foul", "handball", "offside", "card", "goal":
 			return _spot_line(rng, kind, f)
-		"kickoff", "restart", "restart_wait", "penalty_taken", "half_time", "full_time":
+		"kickoff", "restart", "restart_wait", "restart_delay", "penalty_taken", "half_time", "full_time":
 			return _restart_line(rng, kind, f)
 		"substitution", "injury", "tactics":
 			return _bench_line(rng, kind, f)
@@ -78,6 +78,9 @@ static func _restart_line(rng: CommentaryPick, kind: String, f: Dictionary) -> S
 		"restart_wait":
 			return R.restart(rng, str(f.get("restart", "")), str(f.get("team_short", "")),
 				str(f.get("taker", "")), true)
+		"restart_delay":
+			return R.restart_delay(rng, str(f.get("restart", "")),
+				str(f.get("team_short", "")), str(f.get("taker", "")))
 		"penalty_taken":
 			return R.penalty_taken(rng, str(f.get("player", "")))
 		"half_time":
