@@ -65,23 +65,6 @@
   "test_wiki_season.gd",
 ]
 
-"scripts/data/league_save.gd" = [
-  "test_league_save.gd",
-  "test_market_contracts.gd",
-  "test_market_constraints.gd",
-  "test_multi_league.gd",
-  "test_season_rollover.gd",
-  "test_pl_seed.gd",
-  "test_market_finance.gd",
-  "test_league_season.gd",
-  "test_goal_highlights.gd",
-  "test_repository_doors.gd",
-  "test_query_ceilings.gd",
-  "test_league_surface.gd",
-  "test_multi_ui.gd",
-  "test_ui_state.gd",
-  "test_wiki_screen.gd",
-]
 
 "tests/support/season_mint.gd" = [
   "test_league_save.gd",

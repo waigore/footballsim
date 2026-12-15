@@ -104,7 +104,7 @@ func test_job_news_writes_into_the_inbox_for_both_clubs() -> void:
 	var other := _club(season, 1)
 	assert_true(season.set_interest(club, true), "the save did not take the first follow")
 	assert_true(season.set_interest(other, true), "the save did not take the second follow")
-	LeagueSave.current = season.save
+	LeagueSaveBoot.attach(season.save)
 	assert_true(JobNews.write("poach", str(season.save.current_date()), club, "M1", other,
 		"head coach"), "the job news did not save")
 	assert_eq(LeagueInterestEvent.count(season.save), 2,
@@ -120,7 +120,7 @@ func test_a_ffp_sanction_lands_in_the_inbox() -> void:
 	var season := _fresh("ffp")
 	var club := _club(season)
 	assert_true(season.set_interest(club, true), "the save did not take the follow")
-	LeagueSave.current = season.save
+	LeagueSaveBoot.attach(season.save)
 	assert_true(MarketNewsWrite.ffp("ffp_book", club, 3, str(season.save.current_date())),
 		"the sanction did not save")
 	assert_eq(LeagueInterestEvent.count(season.save), 1, "the sanction was not captured")

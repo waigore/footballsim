@@ -64,7 +64,7 @@ func test_same_day_fixtures_are_grouped_by_league() -> void:
 	assert_eq(switches, 2, "the day is not grouped into two league blocks")
 
 func test_unsaved_competitions_keep_one_block_per_league() -> void:
-	var save := LeagueSave.new()
+	var save := TestScratch.stray_save
 	save.actives = ["PL"]
 	var fixtures := LeagueFixtures.new(save)
 	var rows: Array = []
