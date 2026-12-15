@@ -138,7 +138,7 @@ PLAYER_ID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-
 PLAYER_NAMESPACE = uuid.uuid5(uuid.NAMESPACE_URL, "https://github.com/waigore/footballsim/player")
 
 ## The closed v1 formation catalogue. The ids and their line counts must match
-## `TeamData.FORMATIONS` in scripts/data/teams.gd; `verify` fails otherwise.
+## `Formations.FORMATIONS` in scripts/data/formations.gd; `verify` fails otherwise.
 FORMATION_CATALOGUE = (
     "4-2-3-1", "4-3-3", "4-4-2", "4-1-4-1", "3-5-2", "5-3-2",
     "3-4-2-1", "3-4-3", "3-4-1-2", "4-2-2-2", "4-3-2-1", "4-3-1-2",
@@ -196,8 +196,8 @@ def map_formation(raw: str) -> str:
 
 
 def _teams_gd_catalogue() -> tuple[str, ...]:
-    """Read the catalogue ids straight out of TeamData.FORMATIONS in teams.gd."""
-    text = (ROOT / "scripts" / "data" / "teams.gd").read_text(encoding="utf-8")
+    """Read the catalogue ids straight out of Formations.FORMATIONS in formations.gd."""
+    text = (ROOT / "scripts" / "data" / "formations.gd").read_text(encoding="utf-8")
     start = text.index("const FORMATIONS := {")
     end = text.index("\n}\n", start)
     return tuple(re.findall(r'^\t"([0-9]+-[0-9]+(?:-[0-9]+)+)": \[', text[start:end], re.M))
@@ -4158,7 +4158,7 @@ def audit_formation_catalogue(snapshot: dict) -> list[str]:
     gd = _teams_gd_catalogue()
     if tuple(sorted(gd)) != tuple(sorted(FORMATION_CATALOGUE)):
         problems.append(
-            "the seed catalogue does not match TeamData.FORMATIONS "
+            "the seed catalogue does not match Formations.FORMATIONS "
             f"(seed {sorted(FORMATION_CATALOGUE)} vs gd {sorted(gd)})")
     for label, mapped in FORMATION_LABELS.items():
         if mapped not in FORMATION_CATALOGUE:

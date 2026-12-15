@@ -17,14 +17,14 @@ func test_defaults_match_club_style() -> void:
 				"%s drifted on %s" % [id, k])
 
 func test_every_formation_slots_the_whole_xi() -> void:
-	assert_gte(TeamData.FORMATIONS.size(), 4, "the formation catalog never grew")
-	for f in TeamData.FORMATIONS.keys():
-		var shirts: Array = TeamData.shirts(f)
+	assert_gte(Formations.FORMATIONS.size(), 4, "the formation catalog never grew")
+	for f in Formations.FORMATIONS.keys():
+		var shirts: Array = Formations.shirts(f)
 		assert_eq(shirts.size(), 11, "%s does not list eleven shirts" % f)
 		var keepers := 0
 		for shirt in shirts:
 			var job := str(shirt["job"])
-			assert_true(TeamData.CANONICAL_ROLES.has(job), "%s fields a non-canonical %s" % [f, job])
+			assert_true(Formations.CANONICAL_ROLES.has(job), "%s fields a non-canonical %s" % [f, job])
 			if job == "GK":
 				keepers += 1
 		assert_eq(keepers, 1, "%s does not hold exactly one keeper shirt" % f)
