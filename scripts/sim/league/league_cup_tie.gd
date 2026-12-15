@@ -140,6 +140,8 @@ static func conditions_for(season: LeagueSeason, fixture: Dictionary) -> Diction
 	var cond := FixtureConditions.of(seed, key, kickoff)
 	var neutral := neutral_modifiers(str(fixture.get("competition_id", "")),
 		str(fixture.get("stage", "")))
+	if neutral.is_empty() and str(fixture.get("venue", "")) != "":
+		neutral = {"home": neutral_factor("home"), "away": neutral_factor("away")}
 	if not neutral.is_empty():
 		cond.merge(neutral, true)
 	return cond
