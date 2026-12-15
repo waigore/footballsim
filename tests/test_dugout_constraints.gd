@@ -37,7 +37,7 @@ func test_the_plants_are_caught_and_the_control_passes() -> void:
 	assert_gte(controls, 1, "the corpus has no control plant")
 
 func test_a_clamped_mentality_shift_is_a_noop() -> void:
-	var t := Tactics.from_team(TeamData.get_team("ENG-MUN1"), ManagerData.profile("ENG-MUN1"))
+	var t := Tactics.from_team(PLRepositoryPlayers.shared().team("ENG-MUN1"), ManagerData.profile("ENG-MUN1"))
 	t.mentality = "very_defensive"
 	var labels: Array = t.apply({"mentality_shift": -1})
 	assert_true(labels.is_empty(), "a clamped mentality still labelled: %s" % str(labels))
@@ -45,7 +45,7 @@ func test_a_clamped_mentality_shift_is_a_noop() -> void:
 
 
 func test_unchanged_time_wasting_is_a_noop() -> void:
-	var t := Tactics.from_team(TeamData.get_team("ENG-MCI1"), ManagerData.profile("ENG-MCI1"))
+	var t := Tactics.from_team(PLRepositoryPlayers.shared().team("ENG-MCI1"), ManagerData.profile("ENG-MCI1"))
 	t.time_wasting = 0.0
 	var labels: Array = t.apply({"time_wasting": 0.0})
 	assert_true(labels.is_empty(), "play on still labelled a no-op: %s" % str(labels))
