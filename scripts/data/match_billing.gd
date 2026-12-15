@@ -113,7 +113,7 @@ func _bind_season_friendly(home_id: String, fixture: Dictionary, away_id: String
 	round_name = ""
 	round_text = ""
 	if stage != "":
-		var round_rule := LeagueCup.round_rule(competition_id, stage)
+		var round_rule := CompetitionRules.round_rule(competition_id, stage)
 		round_name = str(round_rule.get("name", stage)).to_upper()
 		round_text = str(round_rule.get("name", stage)).to_lower()
 	home_short = str(TeamData.get_team(home_id).get("competition_short", ""))
