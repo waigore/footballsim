@@ -13,8 +13,9 @@ static func run(options: Dictionary) -> Dictionary:
 	var days := maxi(int(str(options.get("days", "30"))), 1)
 	var deals := clampi(int(str(options.get("deals", "40"))), 1, MAX_DEALS)
 	var stop_at := -1
-	if options.has("stop-at"):
-		stop_at = maxi(int(str(options.get("stop-at", "0"))), 0)
+	if options.has("stop-at") or options.has("stop_at"):
+		var raw := options.get("stop-at", options.get("stop_at", "0"))
+		stop_at = maxi(int(str(raw)), 0)
 	var plant := str(options.get("plant", ""))
 	var bench := _flag(options, "bench")
 	var lite := _flag(options, "lite")
@@ -99,7 +100,7 @@ static func run(options: Dictionary) -> Dictionary:
 		"ok": breaches.is_empty() and (plant == "" or planted or not completed),
 		"seed": seed_value, "clubs": club_ids.size(), "days": days,
 		"deals": deals, "steps": actions.size(), "executed": executed,
-		"transcript": transcript, "hash": hash, "covered": covered,
+		"transcript": transcript, "actions": transcript, "hash": hash, "covered": covered,
 		"deferred": int(counts.get("deferred", 0)),
 		"breaches": _ids(breaches), "breach": {},
 	}

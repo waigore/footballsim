@@ -24,11 +24,22 @@ static func page(competition_id: String) -> Dictionary:
 	out["blocks"].append({"k": "section", "text": "THE DRAW"})
 	out["blocks"].append({"k": "note", "text": draw_note(competition_id, stage)})
 	if not bound:
-		out["blocks"].append({"k": "note",
-			"text": "OPEN A SEASON TO READ THIS CUP'S BRACKET  ·  THE SHIPPED SEED CARRIES NO TIES"})
-		out["blocks"].append({"k": "note",
-			"text": "A CUP HAS NO TABLE  ·  ITS STANDING IS ITS BRACKET"})
+		_append_unbound_notes(out)
 		return out
+	_append_bracket(out, competition_id)
+	_append_fixtures_ahead(out, competition_id)
+	_append_results(out, competition_id)
+	out["blocks"].append({"k": "note", "text": "A CUP HAS NO TABLE  ·  ITS STANDING IS ITS BRACKET"})
+	return out
+
+
+static func _append_unbound_notes(out: Dictionary) -> void:
+	out["blocks"].append({"k": "note",
+		"text": "OPEN A SEASON TO READ THIS CUP'S BRACKET  ·  THE SHIPPED SEED CARRIES NO TIES"})
+	out["blocks"].append({"k": "note", "text": "A CUP HAS NO TABLE  ·  ITS STANDING IS ITS BRACKET"})
+
+
+static func _append_bracket(out: Dictionary, competition_id: String) -> void:
 	out["blocks"].append({"k": "section", "text": "BRACKET"})
 	for row in LeagueCupState.bracket(competition_id):
 		var round_row: Dictionary = row
@@ -42,27 +53,30 @@ static func page(competition_id: String) -> Dictionary:
 			"k": "table", "cols": ["HOME", "", "AWAY", "SCORE"], "widths": [0.38, 0.05, 0.37, 0.20],
 			"text_cols": [0, 2], "rows": rows,
 		})
+
+
+static func _append_fixtures_ahead(out: Dictionary, competition_id: String) -> void:
 	var ahead := fixtures_ahead(competition_id)
 	out["blocks"].append({"k": "section", "text": "FIXTURES AHEAD"})
 	if ahead.is_empty():
 		out["blocks"].append({"k": "note", "text": "NO CUP NIGHT IS STILL TO COME"})
-	else:
-		out["blocks"].append({
-			"k": "table", "cols": ["DATE", "HOME", "AWAY"], "widths": [0.20, 0.42, 0.38],
-			"text_cols": [0, 1, 2], "rows": ahead,
-		})
+		return
+	out["blocks"].append({
+		"k": "table", "cols": ["DATE", "HOME", "AWAY"], "widths": [0.20, 0.42, 0.38],
+		"text_cols": [0, 1, 2], "rows": ahead,
+	})
+
+
+static func _append_results(out: Dictionary, competition_id: String) -> void:
 	out["blocks"].append({"k": "section", "text": "LATEST RESULTS"})
 	var played := results(competition_id)
 	if played.is_empty():
 		out["blocks"].append({"k": "note", "text": "NO CUP TIE HAS BEEN PLAYED YET"})
-	else:
-		out["blocks"].append({
-			"k": "table", "cols": ["DATE", "HOME", "", "AWAY"], "widths": [0.18, 0.34, 0.14, 0.34],
-			"text_cols": [0, 1, 3], "rows": played,
-		})
-	out["blocks"].append({"k": "note",
-		"text": "A CUP HAS NO TABLE  ·  ITS STANDING IS ITS BRACKET"})
-	return out
+		return
+	out["blocks"].append({
+		"k": "table", "cols": ["DATE", "HOME", "", "AWAY"], "widths": [0.18, 0.34, 0.14, 0.34],
+		"text_cols": [0, 1, 3], "rows": played,
+	})
 
 
 static func subtitle(competition_id: String, stage: String, honour: Dictionary,
