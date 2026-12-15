@@ -14,6 +14,9 @@ const ID_SKIP := "C-INT-05"
 const ID_VIEWED := "C-INT-06"
 const ID_STOP := "C-INT-07"
 const ID_PRESERVE := "C-INT-08"
+const ID_CHOICE := "C-INT-09"
+const ID_WATCH_WINS := "C-INT-10"
+const ID_BULK := "C-INT-11"
 
 static var assert_on_breach := false
 
@@ -50,7 +53,9 @@ static func _followed_watch() -> Array:
 	var found: Array = []
 	for row in PLDatabase.rows(
 			"SELECT f.id, f.competition_id, f.home_club_id, f.away_club_id, f.watched, "
-			+ "f.watch_choice, CASE WHEN EXISTS (SELECT 1 FROM league_interest i "
+			+ "f.watch_choice, (SELECT COUNT(*) FROM league_interest i "
+			+ "WHERE i.club_id = f.home_club_id OR i.club_id = f.away_club_id) AS sides, "
+			+ "CASE WHEN EXISTS (SELECT 1 FROM league_interest i "
 			+ "LEFT JOIN league_watch_pref p ON p.club_id = i.club_id "
 			+ "WHERE (i.club_id = f.home_club_id OR i.club_id = f.away_club_id) "
 			+ "AND COALESCE(p.watch, 1) = 1) THEN 1 ELSE 0 END AS default_watch "
@@ -62,18 +67,24 @@ static func _followed_watch() -> Array:
 			str(row.get("competition_id", "")), str(row.get("home_club_id", "")),
 			str(row.get("away_club_id", ""))]
 		var choice := str(row.get("watch_choice", "unset"))
-		var expected := int(row.get("default_watch", 0))
-		if choice == "watch":
-			expected = 1
-		elif choice == "auto":
-			expected = 0
-		elif choice != "unset":
-			found.append(breach(ID_WATCH, "%s carries watch choice '%s'" % [label, choice]))
-			continue
 		var actual := int(row.get("watched", 0))
+		if choice != "unset" and choice != "watch" and choice != "auto":
+			found.append(breach(ID_CHOICE, "%s carries watch choice '%s'" % [label, choice]))
+			continue
+		if choice == "watch" and actual != 1:
+			found.append(breach(ID_CHOICE, "%s lost its explicit Watch" % label))
+			continue
+		if choice == "auto" and actual != 0:
+			found.append(breach(ID_CHOICE, "%s lost its explicit Auto" % label))
+			continue
+		if choice != "unset":
+			continue
+		var expected := int(row.get("default_watch", 0))
 		if actual != expected:
 			found.append(breach(ID_WATCH, "%s is on %s" % [
 				label, "Watch" if actual == 1 else "Auto"]))
+		if int(row.get("sides", 0)) > 1 and actual != expected:
+			found.append(breach(ID_WATCH_WINS, "%s resolved against watch-wins" % label))
 	return found
 
 
@@ -168,7 +179,8 @@ static func registry_counts() -> Dictionary:
 
 
 static func checked_ids() -> Array:
-	return [ID_ONE, ID_WATCH, ID_SYNC, ID_AUTO, ID_SKIP, ID_VIEWED, ID_STOP, ID_PRESERVE]
+	return [ID_ONE, ID_WATCH, ID_SYNC, ID_AUTO, ID_SKIP, ID_VIEWED, ID_STOP, ID_PRESERVE,
+		ID_CHOICE, ID_WATCH_WINS, ID_BULK]
 
 
 static func _finish(scope: String, found: Array) -> Dictionary:
