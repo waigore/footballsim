@@ -8,6 +8,8 @@ static func run(deal: Dictionary, date: String, mode: Dictionary = {}) -> Dictio
 	var seller := str(deal.get("from_club_id", ""))
 	var buyer := str(deal.get("to_club_id", ""))
 	var fault := str(mode.get("fault", ""))
+	var cleared_war := str(deal.get("war_id", "")) != "" \
+		and str(deal.get("reason", "")) == "cleared"
 	MarketConstraints.arm_rollback()
 	var forced := str(deal.get("god", "")) == "force" or bool(mode.get("force", false))
 	var exempt := forced or bool(mode.get("completeness", false))
@@ -42,6 +44,8 @@ static func run(deal: Dictionary, date: String, mode: Dictionary = {}) -> Dictio
 		return _rolled_back(deal_id, date, "event", false)
 	PLDatabase.transaction("COMMIT;")
 	MarketNews.on_state(deal_id, MarketDealRecords.SIGNED, date)
+	if cleared_war:
+		MarketNews.cleared(deal, date)
 	MarketConstraints.after_deal(deal_id)
 	var out := _answer(deal_id)
 	out["registration"] = str(registration.get("state", ""))
@@ -179,7 +183,8 @@ static func _write_registration(deal: Dictionary, date: String, mode: Dictionary
 				writes_ok = false
 			state = SquadList.INELIGIBLE
 			if not forced:
-				MarketNews.registration(buyer, player_id, competition_id, code, date)
+				MarketNews.registration(buyer, player_id, competition_id, code, date,
+					str(deal.get("id", "")), str(deal.get("war_id", "")))
 	var refused := state == SquadList.INELIGIBLE
 	var refused_code := ""
 	if refused:

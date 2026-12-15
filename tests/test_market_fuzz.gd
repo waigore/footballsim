@@ -67,6 +67,20 @@ func test_plant_is_caught_and_replays() -> void:
 	assert_true(bool(before["ok"]), "stopping one step early still reported a breach")
 
 
+func test_news_fuzz_plants_are_named() -> void:
+	var cases := {
+		"news_saga_key_split": "C-NEWS-01",
+		"news_unregistered_without_saga_stage": "C-NEWS-02",
+		"news_saga_foreign_move": "C-NEWS-03",
+	}
+	for plant in cases:
+		_setup()
+		var result := _run({"plant": str(plant), "lite": "1"})
+		assert_false(bool(result["ok"]), "%s was not caught by the fuzz" % str(plant))
+		assert_eq(str((result["breach"] as Dictionary).get("predicate", "")),
+			str(cases[plant]), "%s named another predicate" % str(plant))
+
+
 func test_default_corpus_and_deferred() -> void:
 	_setup()
 	var result := _run({"days": "30", "deals": "12"})

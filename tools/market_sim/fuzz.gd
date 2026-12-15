@@ -35,6 +35,8 @@ static func run(options: Dictionary) -> Dictionary:
 		season.close()
 		MarketConstraints.assert_on_breach = assert_breach
 		return {"ok": false, "reason": "not enough clubs"}
+	for raw_club in club_ids:
+		season.set_interest(str(raw_club), true)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	var actions := _plan(days, deals, club_ids, rng, lite)
@@ -58,6 +60,7 @@ static func run(options: Dictionary) -> Dictionary:
 			covered["month_tick"] = true
 		elif deal_id != "":
 			found = _breaches_of(MarketConstraints.after_deal(deal_id))
+			found.append_array(_breaches_of(MarketConstraints.scan("news")))
 		for key in result.get("cover", []):
 			covered[str(key)] = true
 		for key in action.get("cover", []):

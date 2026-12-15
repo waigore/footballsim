@@ -1408,13 +1408,33 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			var date := str(league.screen.season.save.current_date())
 			LeagueInterestEvent.capture_injury(league.screen.season.save, date, club,
 				player, "muscle", 21, FixtureCalendar.add_days(date, 21))
-			LeagueInterestEvent.capture_transfer(league.screen.season.save, date, "signed",
-				club, "", player, "club", club)
-			league.screen.state.interest_news_filter = ""
+			var gae := str(PLDatabase.row(
+				"SELECT id FROM club WHERE name = 'Go Ahead Eagles' LIMIT 1;").get("id", ""))
+			var rma := str(PLDatabase.row(
+				"SELECT id FROM club WHERE name = 'Real Madrid' LIMIT 1;").get("id", ""))
+			var meul := str(PLDatabase.row(
+				"SELECT id FROM player WHERE name = 'M. Meulensteen' LIMIT 1;").get("id", ""))
+			if gae != "" and rma != "" and meul != "":
+				_saga_stage("interest_open", "2026-08-05", gae, rma, meul, "{}")
+				_saga_stage("war_resolved", "2026-08-06", gae, rma, meul,
+					"{\"deal_state\":\"signed\"}")
+				_saga_stage("unregistered", "2026-08-06", gae, rma, meul,
+					"{\"detail\":\"list_full\"}")
+			league.screen.set_meta("inews_filter", "")
 			LeagueDoors.go(league.screen, LeagueScreen.MODE_INTEREST_NEWS)
+			league.screen.refresh()
 			await _catalogue_shot("league-interest-news"))
 		league.close()
 		await _frames(2)
+
+	func _saga_stage(kind: String, date: String, seller: String, buyer: String,
+			player: String, payload: String) -> void:
+		var save: LeagueSave = league.screen.season.save
+		if save == null:
+			return
+		LeagueInterestEvent.add(save, LeagueInterestEvent.KIND_TRANSFER, kind, date, seller,
+			buyer, player, "", "deal", "deal:meulensteen:1", payload,
+			"shot-meulensteen|%s|%s" % [kind, date])
 
 	func _new_league() -> void:
 		scene.menus.close()
