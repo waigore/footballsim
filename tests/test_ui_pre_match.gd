@@ -25,17 +25,27 @@ func after_all() -> void:
 		screen.queue_free()
 
 
-func _open(vp: Vector2, touch: bool = false) -> void:
+func _open(vp: Vector2, touch: bool = false, watch: bool = false) -> void:
 	screen.ui_scale = 1.0
 	screen.size = vp
 	screen.touch = touch
 	screen.setup(PreMatchModel.build("ENG-MUN1", "ENG-MCI1", {}, null))
+	screen.view["skip"] = watch
+	if watch:
+		screen.view["kick"] = "CONTINUE"
 	screen.layout(vp)
 
 
 func test_every_expected_door_is_present_and_hittable_on_every_viewport() -> void:
 	for vp in VIEWPORTS:
 		_open(vp, vp.y < 620.0)
+		var friendly: Array = []
+		for item in screen.buttons:
+			friendly.append(str(item["id"]))
+		for want in ["back", "kick"]:
+			assert_true(friendly.has(want), "%s is missing at %s" % [want, vp])
+		assert_false(friendly.has("skip"), "a friendly zone offered SKIP at %s" % vp)
+		_open(vp, vp.y < 620.0, true)
 		var ids: Array = []
 		for item in screen.buttons:
 			ids.append(str(item["id"]))
@@ -53,15 +63,19 @@ func test_every_expected_door_is_present_and_hittable_on_every_viewport() -> voi
 
 func test_the_doors_sit_inside_the_viewport_and_never_overlap() -> void:
 	for vp in VIEWPORTS:
-		_open(vp, vp.y < 620.0)
-		for item in screen.buttons:
-			var rect: Rect2 = item["rect"]
-			assert_gte(rect.position.x, -0.01, "%s starts off the left at %s" % [item["id"], vp])
-			assert_lte(rect.end.x, vp.x + 0.01, "%s runs off the right at %s" % [item["id"], vp])
-			assert_lte(rect.end.y, vp.y + 0.01, "%s runs off the bottom at %s" % [item["id"], vp])
-		var kick: Rect2 = screen.rect_for("kick")
-		var skip: Rect2 = screen.rect_for("skip")
-		assert_false(kick.intersects(skip), "KICK OFF and SKIP overlap at %s" % vp)
+		for watch in [false, true]:
+			_open(vp, vp.y < 620.0, watch)
+			for item in screen.buttons:
+				var rect: Rect2 = item["rect"]
+				assert_gte(rect.position.x, -0.01, "%s starts off the left at %s" % [item["id"], vp])
+				assert_lte(rect.end.x, vp.x + 0.01, "%s runs off the right at %s" % [item["id"], vp])
+				assert_lte(rect.end.y, vp.y + 0.01, "%s runs off the bottom at %s" % [item["id"], vp])
+			var kick: Rect2 = screen.rect_for("kick")
+			var skip: Rect2 = screen.rect_for("skip")
+			if watch:
+				assert_false(kick.intersects(skip), "CONTINUE and SKIP overlap at %s" % vp)
+			else:
+				assert_eq(skip, Rect2(), "a friendly zone reported a SKIP door at %s" % vp)
 
 
 func test_the_phone_doors_meet_the_tap_floor_and_back_keeps_its_lane() -> void:
@@ -137,36 +151,46 @@ func test_the_hover_lights_the_door_under_the_pointer() -> void:
 	assert_false(door.hover, "the kick door stayed lit off the doors")
 
 
-func test_skip_holds_the_briefing_and_swaps_the_bar_copy() -> void:
-	_open(DESKTOP)
-	assert_true(screen.auto_left > 0.0, "the briefing opened with no clock")
+func test_skip_is_a_header_door_beside_the_gold_primary() -> void:
+	_open(DESKTOP, false, true)
+	var skipped := [0]
+	screen.skipped.connect(func(): skipped[0] += 1)
+	var skip := screen.rect_for("skip")
+	var kick := screen.rect_for("kick")
+	assert_false(skip.intersects(kick), "SKIP sits on the gold primary")
+	assert_almost_eq(skip.end.x + 12.0, kick.position.x, 0.01, "SKIP left no gutter before CONTINUE")
+	assert_lte(skip.end.y, PreMatchView.HEADER + 0.01, "SKIP fell out of the header")
+	assert_lte(kick.end.y, PreMatchView.HEADER + 0.01, "CONTINUE fell out of the header")
 	screen.click("skip")
-	assert_true(screen.held, "SKIP did not hold the briefing")
-	assert_eq(screen.auto_left, 0.0, "SKIP left the clock running")
-	screen.layout(DESKTOP)
-	var bar := screen.screen._bar_caption
-	assert_true(bar.visible, "a held briefing dropped its bar caption")
-	assert_true(bar.text.contains("HELD"), "a held briefing does not say it is held: %s" % bar.text)
-	assert_true(bar.text.contains("KICK OFF"), "the held caption lost the door it opens")
+	assert_eq(skipped[0], 1, "SKIP did not settle the watch once")
+	screen.click("skip")
+	assert_eq(skipped[0], 2, "a second SKIP never reached its door")
+	assert_true(screen.key(KEY_S), "S did not reach the SKIP door")
+	assert_eq(skipped[0], 3, "S did not settle the watch")
 
 
-func test_the_bar_counts_down_names_its_keys_and_relays_on_the_turn() -> void:
+func test_a_friendly_briefing_has_no_skip_and_s_is_inert() -> void:
 	_open(DESKTOP)
-	var bar := screen.screen._bar_caption
-	assert_true(bar.text.contains("IN 10 s"), "the bar did not count down: %s" % bar.text)
-	assert_true(bar.text.contains("SKIP HOLDS"), "the bar lost the SKIP hint: %s" % bar.text)
-	screen._process(0.4)
-	screen.layout(DESKTOP)
-	assert_true(bar.text.contains("IN 10 s"), "a part-second tick relaid the countdown early")
-	screen._process(0.7)
-	screen.layout(DESKTOP)
-	assert_true(bar.text.contains("IN 9 s"), "the countdown did not turn: %s" % bar.text)
-	assert_true(screen.screen._bar_keys.visible, "a desktop briefing lost the key hint")
-	assert_true(
-		screen.screen._bar_keys.text.begins_with("ENTER"), "the desktop bar does not name ENTER"
+	assert_eq(screen.rect_for("skip"), Rect2(), "a friendly offered a SKIP door")
+	var skipped := [0]
+	screen.skipped.connect(func(): skipped[0] += 1)
+	assert_false(screen.key(KEY_S), "S was taken by a friendly briefing")
+	assert_eq(skipped[0], 0, "S settled a friendly")
+
+
+func test_the_bottom_bar_is_gone_and_the_news_strip_holds_the_bottom() -> void:
+	_open(DESKTOP, false, true)
+	assert_null(screen.screen.find_child("BarCaption", false, false),
+		"the briefing kept its bar caption")
+	assert_null(screen.screen.find_child("BarKeys", false, false),
+		"the briefing kept its key line")
+	var geo := PreMatchView.geometry(DESKTOP, false, true)
+	assert_almost_eq(
+		(geo["news"] as Rect2).end.y,
+		DESKTOP.y - 12.0,
+		0.01,
+		"the news strip left the bottom inset"
 	)
-	_open(PHONE, true)
-	assert_false(screen.screen._bar_keys.visible, "a touch briefing kept the key hint")
 
 
 func test_the_kick_door_and_header_read_the_view() -> void:
@@ -299,13 +323,12 @@ func test_neither_the_screen_nor_the_view_paints_by_hand() -> void:
 	assert_true(pitch.contains("draw_rect"), "the allowlisted pitch leaf lost its paint")
 
 
-func test_the_auto_advance_emits_once_and_stops() -> void:
-	_open(DESKTOP)
+func test_the_briefing_never_advances_itself() -> void:
+	_open(DESKTOP, false, true)
 	var kicks := [0]
 	screen.kick_off.connect(func(): kicks[0] += 1)
 	screen._process(4.0)
 	assert_eq(kicks[0], 0, "the briefing advanced early")
-	screen._process(7.0)
-	assert_eq(kicks[0], 1, "the briefing never advanced")
-	screen._process(7.0)
-	assert_eq(kicks[0], 1, "the briefing advanced twice")
+	screen._process(40.0)
+	assert_eq(kicks[0], 0, "the briefing advanced on its own")
+	assert_true(screen.is_open(), "the briefing closed itself")

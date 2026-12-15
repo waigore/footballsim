@@ -112,7 +112,8 @@ func on_match_requested(home: String, away: String, fixture_id: String) -> void:
 	var prematch = match_port.prematch()
 	if prematch != null:
 		var req := PreMatchModel.build(home, away, fx, season)
-		prematch.ask(req, Callable(self, "kick_briefing"), Callable(self, "back_from_briefing"))
+		prematch.ask(req, Callable(self, "kick_briefing"),
+			Callable(self, "back_from_briefing"), Callable(self, "skip_briefing"))
 		return
 	start_watch(home, away)
 
@@ -125,6 +126,18 @@ func back_from_briefing() -> void:
 	if host.season != null:
 		host.season.cancel_watch()
 	briefing = {}
+	if host.layer != null:
+		host.layer.visible = true
+	if host.screen != null:
+		host.screen.refresh()
+	port.set_paused(true)
+
+
+func skip_briefing() -> void:
+	var fixture_id := str(briefing.get("fixture", ""))
+	briefing = {}
+	if host.season != null:
+		LeagueSeasonWatch.settle_as_auto(host.season, fixture_id)
 	if host.layer != null:
 		host.layer.visible = true
 	if host.screen != null:
