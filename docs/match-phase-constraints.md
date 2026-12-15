@@ -1,7 +1,7 @@
 # Match phase constraints
 
-Named invariants live in `data/match_phase_constraints.json`; the prose mirror
-is `data/match_phase_constraints.md`. Short guide.
+Machine view: `data/match_phase_constraints.json`; prose mirror:
+`data/match_phase_constraints.md`.
 
 A match moves through `play`, `restart`, `goal`, `half_time`, `et_break`,
 `shootout` and `full_time`. Only the listed transitions exist. A goal returns to
@@ -12,22 +12,24 @@ sent-off player never returns. The offside sub-state models position,
 involvement, deliberate play, restart exemption and one whistle per phase.
 
 `C-PHASE-01..06` hold in all three tiers; `C-PHASE-07..13` in the model, the
-engine oracle (`MatchPhaseOffside`, and the abandon checks) and the fuzz.
+engine oracle and fuzz.
 `C-PHASE-14` makes a ball between the posts and under the bar one goal, an own
-goal when the last touch is a defending player (keeper included), never a corner
-and never returned to play, with kick-off to the conceding side. `C-PHASE-15`
-makes a penalty goal the taker's, never an own goal, and an own goal from a
-held and carried penalty carries no penalty mark.
+goal only from a defending last fair touch (keeper included), never a corner,
+with kick-off to the conceding side. An illegal-contest touch is not fair and
+never transfers the last touch.
+`C-PHASE-15` makes a penalty goal the taker's, never an own goal, and a held and
+carried penalty own goal carries no penalty mark.
 `C-PHASE-22` names a dead ball's taker. `C-PHASE-16`, `C-PHASE-23` and
 `C-PHASE-34` hold the throw-in 2 m ring, the corner and free-kick 9.15 m ring
 (with the goal-line exception) and the goal-kick area on every restart tick
 after movement, so chasing speed cannot walk an opponent back in. `C-PHASE-35`
 keeps every non-taker teammate 3.0 m from the spot, taker and corner runners
 exempt. `C-PHASE-24` fixes the indirect free kick and corner aim, `C-PHASE-25`
-one base wait per kind, `C-PHASE-26` the late-game hold. `C-PHASE-27..33` are
+one base wait per kind, `C-PHASE-26` the late-game hold. `C-PHASE-27..36` are
 the keeper's Law 12 set: hands only inside his area, never a teammate's kick or
 throw-in, no re-handle after release, an eight-second corner, an AI that avoids
-the illegal claim, a held catch no opponent may strip, and the short-kick gates
+the illegal claim, a held catch no opponent may strip, the short-kick gates and
+a two-second protected feet window inside his own area
 ([DR-20261206-04](https://github.com/waigore/footballsim/wiki/dr-20261206-04),
 [Open play](https://github.com/waigore/footballsim/wiki/open-play#goalkeeping)).
 `C-PHASE-12` ends the match the tick a side drops below seven;
