@@ -13,10 +13,10 @@ static func begin(season: LeagueSeason) -> LeagueBusyJob:
 	return job
 
 
-static func auto(season: LeagueSeason, from_hub: bool = false) -> LeagueBusyJob:
+static func auto(season: LeagueSeason, resume: bool = false) -> LeagueBusyJob:
 	var ctx := {
 		"season": season, "queue": [], "played": [], "pending": [], "date": "",
-		"settling": false, "result": {}, "auto": true, "from_hub": from_hub,
+		"settling": false, "result": {}, "auto": true, "resume": resume,
 		"first": true, "days": 0,
 	}
 	var job := LeagueBusyJob.new()
@@ -67,7 +67,7 @@ static func _prepare(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 			season.last_advance = ctx["result"]
 			return {"ok": true, "result": ctx["result"]}
 		var attention := _attention(season, date)
-		var started := bool(ctx.get("from_hub", false)) and bool(ctx.get("first", true))
+		var started := bool(ctx.get("resume", false)) and bool(ctx.get("first", true))
 		if not attention.is_empty() and not started:
 			ctx["result"] = {"ok": true, "date": date, "played": [], "pending": [],
 				"complete": false, "stop": "fixtures"}
@@ -130,7 +130,7 @@ static func _finish(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 	if not pending.is_empty():
 		ctx["result"] = {"ok": true, "date": date, "played": played, "pending": pending,
 			"complete": false, "stop": "fixtures",
-			"play": bool(ctx.get("auto", false)) and bool(ctx.get("from_hub", false)) \
+			"play": bool(ctx.get("auto", false)) and bool(ctx.get("resume", false)) \
 				and bool(ctx.get("first", true))}
 		season.last_advance = ctx["result"]
 		return {"ok": true, "result": ctx["result"]}

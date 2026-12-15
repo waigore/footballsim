@@ -183,7 +183,7 @@ func test_a_snapshot_manager_reads_a_name_and_no_invented_temperament() -> void:
 func test_the_manager_page_shows_the_preferred_shape_and_today_when_it_differs() -> void:
 	var the_club := "ENG-CHE1"
 	var club := WikiModel.repo().club(the_club)
-	assert_true(TeamData.is_catalogue(str(club.get("preferred_formation", ""))),
+	assert_true(Formations.is_catalogue(str(club.get("preferred_formation", ""))),
 		"the probe club has no preferred shape")
 	var preferred := str(club["preferred_formation"])
 	var page := WikiModel.page(WikiModel.MANAGER, the_club)

@@ -287,8 +287,9 @@ func test_the_hub_and_the_table_mark_a_followed_club() -> void:
 
 
 	var chip := _hub_chip(hub_items, str(view["plan"][0]["id"]))
-	assert_true(bool(chip.get("followed", false)), "the followed game still offers an AUTO/WATCH chip")
-	assert_eq(str(chip["id"]), "", "the followed game's chip is still a door")
+	assert_false(chip.is_empty(), "the followed game lost its watch chip")
+	assert_eq(str(chip["id"]), "toggle:" + str(view["plan"][0]["id"]),
+		"the followed game lost its watch door")
 
 
 	var table_items: Array = LeagueTableView.new().layout(Vector2(1200.0, 900.0),

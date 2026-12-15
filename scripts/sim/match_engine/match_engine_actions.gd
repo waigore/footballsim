@@ -66,6 +66,8 @@ func _claim_ball(p) -> void:
 	ball.planned_goal = false
 	p.has_ball = true
 	p.action_t = maxf(p.action_t, 0.14)
+	if brain != null:
+		brain.on_ball.hold_after_receive(p)
 	p.stats["touches"] += 1
 	if verbose:
 		_vlog("CLAIM %s at (%.1f,%.1f)" % [p.name, p.pos.x, p.pos.y])

@@ -132,8 +132,7 @@ static func continue_auto(screen: Object) -> LeagueBusyJob:
 			screen.pages.show_roundup(played)
 			return null
 	screen.set_meta("busy_stop_ok", true)
-	var job: LeagueBusyJob = LeagueSeasonAdvance.auto(screen.season,
-		screen.mode == screen.MODE_HUB)
+	var job: LeagueBusyJob = LeagueSeasonAdvance.auto(screen.season, true)
 	if job == null:
 		screen.set_meta("busy_stop_ok", false)
 		screen.refresh()
@@ -240,7 +239,32 @@ static func toggle_fixture(screen, fixture_id: String) -> void:
 	var fx: Dictionary = screen.season.record.fixtures.one(fixture_id)
 	if fx.is_empty() or str(fx["status"]) == "played":
 		return
-	screen.season.set_watch(fixture_id, int(fx["watched"]) != 1)
+	if int(fx["watched"]) == 1:
+		var sides := followed_sides(screen.season, fx)
+		var input = screen.get("input")
+		var confirm: LeagueWatchConfirm = null
+		if input != null:
+			confirm = input.watch_confirm as LeagueWatchConfirm
+		if not sides.is_empty() and confirm != null:
+			confirm.ask(screen, fx, sides)
+			return
+		screen.season.set_watch(fixture_id, false)
+		return
+	screen.season.set_watch(fixture_id, true)
+
+
+static func followed_sides(season: LeagueSeason, fx: Dictionary) -> Array:
+	var out: Array = []
+	if season == null or season.save == null:
+		return out
+	var sides := [["home", "home_abbr", "home_name"], ["away", "away_abbr", "away_name"]]
+	for pair in sides:
+		var cid := str(fx.get(str(pair[0]) + "_club_id", ""))
+		if cid == "" or not LeagueInterest.follows(season.save, cid):
+			continue
+		out.append({"id": cid, "abbr": str(fx.get(str(pair[1]), "")),
+			"name": str(fx.get(str(pair[2]), ""))})
+	return out
 
 
 static func resume_watch(screen: Object, fixture_id: String) -> void:
@@ -292,6 +316,23 @@ static func set_interest(screen, club_id: String, follow: bool) -> bool:
 	if follow:
 		screen.state.interest_query = ""
 	return true
+
+
+static func seek_interest(screen: Object) -> bool:
+	if screen == null or screen.season == null or screen.season.save == null:
+		return false
+	if screen.season.finishing or LeagueBusy.busy(screen):
+		return false
+	var save: LeagueSave = screen.season.save
+	if not LeagueInterest.active(save):
+		return false
+	var date := str(save.current_date())
+	if not LeagueInterestEvent.unviewed(save, date).is_empty():
+		return false
+	if not LeagueSeasonAdvance._attention(screen.season, date).is_empty():
+		return false
+	return LeagueBusy.next(screen, LeagueBusy.CONTINUE,
+		func() -> LeagueBusyJob: return continue_day(screen))
 
 
 static func set_player_interest(screen: Object, player_id: String, star: bool) -> bool:

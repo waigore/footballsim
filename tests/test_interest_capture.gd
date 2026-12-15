@@ -76,7 +76,7 @@ func test_transfer_and_job_hooks_reach_the_inbox() -> void:
 	var club := _club(season)
 	var other := _club(season, 1)
 	season.set_interest(club, true)
-	LeagueSave.current = season.save
+	LeagueSaveBoot.attach(season.save)
 	var date := str(season.save.current_date())
 	assert_true(MarketNewsWrite.ffp("ffp_book", club, 3, date), "the sanction did not save")
 	assert_eq(LeagueInterestEvent.count(season.save), 1, "the sanction was not captured")
@@ -92,7 +92,7 @@ func test_the_remaining_capture_branches() -> void:
 	var player := str(PLDatabase.row(
 		"SELECT id FROM player WHERE club_id = ? LIMIT 1;", [club]).get("id", ""))
 	season.set_interest(club, true)
-	LeagueSave.current = season.save
+	LeagueSaveBoot.attach(season.save)
 	var date := str(season.save.current_date())
 	var deal := {"id": "CAP-D1", "from_club_id": club, "to_club_id": other,
 		"player_id": player, "season_index": 0}
@@ -104,8 +104,8 @@ func test_the_remaining_capture_branches() -> void:
 		"the listing news did not save")
 	assert_gte(LeagueInterestEvent.count(season.save), 3, "a later deal event was dropped")
 	JobNews.write("block", date, club, "M1")
-	LeagueSave.current = null
+	LeagueSaveBoot.attach(null)
 	JobNews.write("sack", date, club, "M1")
-	LeagueSave.current = season.save
+	LeagueSaveBoot.attach(season.save)
 	LeagueSeason.active = season
 	SeasonAvailability.injure(player, club, "", "knock", 4)

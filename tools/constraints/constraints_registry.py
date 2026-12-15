@@ -96,6 +96,8 @@ DOMAINS = {
                     "oracle": "scripts/sim/development/development_constraints.gd"},
     "dugout": {"slug": "dugout", "family": "DUG",
                "oracle": "scripts/sim/match_engine/dugout_constraints.gd"},
+    "pass-volume": {"slug": "pass_volume", "family": "PASS",
+                    "oracle": "scripts/sim/match_engine/pass_volume_constraints.gd"},
 }
 
 OWNERSHIP_PATH = ROOT / "data" / "constraint_ownership.json"

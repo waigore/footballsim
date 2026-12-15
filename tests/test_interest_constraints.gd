@@ -115,12 +115,12 @@ func _cup_club(season: LeagueSeason) -> String:
 	return ""
 
 
-func test_the_clean_registry_reads_eight_predicates() -> void:
+func test_the_clean_registry_reads_eleven_predicates() -> void:
 	var counts := InterestConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 8, "the registry should hold eight predicates")
-	assert_eq(int(counts["checked"]), 8, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 11, "the registry should hold eleven predicates")
+	assert_eq(int(counts["checked"]), 11, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(InterestConstraints.checked_ids().size(), 8,
+	assert_eq(InterestConstraints.checked_ids().size(), 11,
 		"every tiered predicate needs a check")
 
 
@@ -130,7 +130,7 @@ func test_a_cups_and_uefa_save_is_green_and_interest_holds_every_competition() -
 	var report := InterestConstraints.scan("interest")
 	assert_true(bool(report.get("ok", false)),
 		"a real season reported %s" % JSON.stringify(report.get("breaches")))
-	assert_eq(int(report.get("checked", 0)), 8, "the clean scan did not run every predicate")
+	assert_eq(int(report.get("checked", 0)), 11, "the clean scan did not run every predicate")
 
 
 func test_following_a_club_holds_its_cup_and_uefa_nights() -> void:
@@ -238,13 +238,18 @@ func test_an_invalid_watch_choice_trips_the_rule() -> void:
 	PLDatabase.execute(
 		"UPDATE league_fixture SET watch_choice = 'maybe' WHERE status <> 'played' "
 		+ "AND (home_club_id = ? OR away_club_id = ?);", [club, club])
-	assert_true(_ids(InterestConstraints.scan("interest")).has("C-INT-02"),
+	assert_true(_ids(InterestConstraints.scan("interest")).has("C-INT-09"),
 		"an invalid watch choice slipped through")
 
 
 func test_a_planted_breach_trips_its_predicate() -> void:
-	for name in ["followed_on_auto", "install_without_sync"]:
+	for name in ["followed_on_auto", "install_without_sync", "explicit_auto_flipped",
+			"two_sided_watch_wins"]:
 		_probe(name)
+
+
+func test_advance_to_date_played_ties_are_sanctioned() -> void:
+	_probe("advance_to_date_played")
 
 
 func test_the_corpus_holds_a_must_miss_control() -> void:
@@ -427,6 +432,45 @@ func test_a_manual_choice_survives_a_re_sync() -> void:
 			assert_true(bool(InterestConstraints.scan("interest").get("ok", false)),
 				"iteration %d marked a manual Watch as a breach" % iteration)
 		season.set_interest(club, false)
+
+
+func test_watch_wins_and_bulk_resets_stay_green() -> void:
+	var season := _fresh("bulk_watch")
+	var row := PLDatabase.row(
+		"SELECT id, home_club_id AS home, away_club_id AS away FROM league_fixture "
+		+ "WHERE status <> 'played' AND competition_id = 'PL' ORDER BY id LIMIT 1;")
+	var fixture_id := str(row.get("id", ""))
+	var home := str(row.get("home", ""))
+	var away := str(row.get("away", ""))
+	assert_true(fixture_id != "", "the pristine PL calendar is empty")
+	season.set_interest(home, true)
+	season.set_interest(away, true)
+	assert_eq(int(season.record.fixtures.one(fixture_id)["watched"]), 1,
+		"two followed sides did not land on Watch")
+	LeagueInterest.set_watch_pref(season.save, home, false)
+	season.record.interest.force_watch()
+	assert_eq(int(season.record.fixtures.one(fixture_id)["watched"]), 1,
+		"one Auto side beat the other side's Watch preference")
+	season.set_watch(fixture_id, false)
+	season.record.interest.force_watch()
+	assert_eq(int(season.record.fixtures.one(fixture_id)["watched"]), 0,
+		"an explicit Auto did not beat watch-wins")
+	LeagueInterest.set_club_watch(season.save, home, true)
+	LeagueInterest.set_club_watch(season.save, away, true)
+	for fx in PLDatabase.rows(
+			"SELECT id, watched, watch_choice FROM league_fixture WHERE status <> 'played' "
+			+ "AND (home_club_id = ? OR away_club_id = ?);", [home, home]):
+		assert_eq(str(fx["watch_choice"]), "unset", "Watch all left a fixture marker")
+		assert_eq(int(fx["watched"]), 1, "Watch all left a followed tie on Auto")
+	LeagueInterest.set_club_watch(season.save, home, false)
+	LeagueInterest.set_club_watch(season.save, away, false)
+	for fx in PLDatabase.rows(
+			"SELECT id, watched, watch_choice FROM league_fixture WHERE status <> 'played' "
+			+ "AND (home_club_id = ? OR away_club_id = ?);", [home, home]):
+		assert_eq(str(fx["watch_choice"]), "unset", "Auto for the club left a fixture marker")
+		assert_eq(int(fx["watched"]), 0, "Auto for the club left a followed tie on Watch")
+	assert_true(bool(InterestConstraints.scan("interest").get("ok", false)),
+		"the bulk resets left the oracle red")
 
 
 func test_every_install_re_syncs_before_continue() -> void:

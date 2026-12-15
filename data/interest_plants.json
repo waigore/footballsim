@@ -63,6 +63,39 @@
       ]
     },
     {
+      "name": "explicit_auto_flipped",
+      "expected": ["C-INT-09"],
+      "scope": "interest",
+      "sql": [
+        "INSERT OR IGNORE INTO league_interest (club_id) SELECT home_club_id FROM league_fixture WHERE status <> 'played' ORDER BY id LIMIT 1;",
+        "UPDATE league_fixture SET watched = 1, watch_choice = 'unset' WHERE status <> 'played' AND (home_club_id IN (SELECT club_id FROM league_interest) OR away_club_id IN (SELECT club_id FROM league_interest));",
+        "UPDATE league_fixture SET watch_choice = 'auto' WHERE id = (SELECT id FROM league_fixture WHERE status <> 'played' AND (home_club_id IN (SELECT club_id FROM league_interest) OR away_club_id IN (SELECT club_id FROM league_interest)) ORDER BY id LIMIT 1);"
+      ]
+    },
+    {
+      "name": "two_sided_watch_wins",
+      "expected": ["C-INT-10"],
+      "scope": "interest",
+      "sql": [
+        "INSERT OR IGNORE INTO league_interest (club_id) SELECT home_club_id FROM league_fixture WHERE status <> 'played' ORDER BY id LIMIT 1;",
+        "INSERT OR IGNORE INTO league_interest (club_id) SELECT away_club_id FROM league_fixture WHERE status <> 'played' AND (home_club_id IN (SELECT club_id FROM league_interest) OR away_club_id IN (SELECT club_id FROM league_interest)) ORDER BY id LIMIT 1;",
+        "DELETE FROM league_watch_pref;",
+        "UPDATE league_fixture SET watched = 1, watch_choice = 'unset' WHERE status <> 'played' AND (home_club_id IN (SELECT club_id FROM league_interest) OR away_club_id IN (SELECT club_id FROM league_interest));",
+        "UPDATE league_fixture SET watched = 0 WHERE id = (SELECT f.id FROM league_fixture f WHERE f.status <> 'played' AND f.home_club_id IN (SELECT club_id FROM league_interest) AND f.away_club_id IN (SELECT club_id FROM league_interest) ORDER BY f.id LIMIT 1);"
+      ]
+    },
+    {
+      "name": "advance_to_date_played",
+      "expected": ["C-INT-02"],
+      "scope": "interest",
+      "miss": true,
+      "sql": [
+        "INSERT OR IGNORE INTO league_interest (club_id) SELECT home_club_id FROM league_fixture WHERE status <> 'played' ORDER BY id LIMIT 1;",
+        "UPDATE league_fixture SET watched = 1, watch_choice = 'unset' WHERE status <> 'played' AND (home_club_id IN (SELECT club_id FROM league_interest) OR away_club_id IN (SELECT club_id FROM league_interest));",
+        "UPDATE league_fixture SET status = 'played', watched = 0, watch_choice = 'unset' WHERE id = (SELECT id FROM league_fixture WHERE status <> 'played' ORDER BY id LIMIT 1);"
+      ]
+    },
+    {
       "name": "control_noop",
       "expected": ["C-INT-02"],
       "scope": "interest",

@@ -1045,6 +1045,10 @@ class restart_shots extends "res://tools/shots/scenario.gd":
 		_print_goal_kick(eng)
 		await _frames(3)
 		await _shot_named("restart_1688_goal_kick", func(img: Image) -> String: return "restart_1688_goal_kick", 2)
+		_chase(eng)
+		_print_chase(eng)
+		await _frames(3)
+		await _shot_named("restart_1790_goal_kick_chase", func(img: Image) -> String: return "restart_1790_goal_kick_chase", 2)
 		quit()
 
 	func _corner(eng) -> void:
@@ -1106,6 +1110,54 @@ class restart_shots extends "res://tools/shots/scenario.gd":
 			if MatchRestarts.box_inside(q.pos, own_x):
 				inside += 1
 		print("GOALKICK after=%s inside=%d" % [str(xs), inside])
+
+
+	func _chase(eng) -> void:
+		eng.phase = "play"
+		var own: Vector2 = eng.own_goal_pos(0)
+		var spot: Vector2 = eng.goal_kick_pos(0)
+		var y := 26.0
+		var mate = null
+		for q in eng.players:
+			if q.team == 0 and not q.sent_off and not q.is_gk and mate == null:
+				mate = q
+				q.pos = spot + Vector2(0.0, 1.0)
+				q.target = spot
+				q.vel = Vector2.ZERO
+			if q.team != 1 or q.sent_off or q.is_gk:
+				continue
+			q.pos = Vector2(MatchRestarts.box_front_x(own.x) - 0.6, y)
+			q.target = Vector2(eng.pitch_x(0, 8.0), y)
+			q.vel = Vector2(-8.0, 0.0)
+			y += 3.0
+		eng.ball.last_touch_team = 1
+		eng._start_restart("goal_kick", 0, spot)
+		eng.restart_timer = 2.4
+		for _i in range(24):
+			eng.tick()
+		if scene.actors != null:
+			scene.actors.queue_redraw()
+
+	func _print_chase(eng) -> void:
+		var own_x: float = eng.own_goal_pos(0).x
+		var spot: Vector2 = eng.goal_kick_pos(0)
+		var inside := 0
+		var nearest_opp := 999.0
+		for q in eng.players:
+			if q.team != 1 or q.sent_off:
+				continue
+			if MatchRestarts.box_inside(q.pos, own_x):
+				inside += 1
+			nearest_opp = minf(nearest_opp, q.pos.x - MatchRestarts.box_front_x(own_x))
+		var nearest_mate := 999.0
+		for q in eng.players:
+			if q.team != 0 or q.sent_off:
+				continue
+			if q.id == int(eng.restart.get("taker", -1)):
+				continue
+			nearest_mate = minf(nearest_mate, q.pos.distance_to(spot))
+		print("CHASE phase=%s inside=%d nearest_opp_gap=%.2f nearest_mate_gap=%.2f" % [
+			str(eng.phase), inside, nearest_opp, nearest_mate])
 
 
 	func _free_kick(eng) -> void:
@@ -1352,8 +1404,17 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			LeaguePanelDoors.nav(league.screen, "stats")
 			await _catalogue_shot("league-stats"))
 		await _maybe("league-interest", func() -> void:
+			var picked: Array = []
+			var table: Array = season.record.standings.table()
+			for i in range(mini(2, table.size())):
+				var cid := str((table[i] as Dictionary).get("club_id", ""))
+				if cid != "" and season.set_interest(cid, true):
+					picked.append(cid)
 			LeaguePanelDoors.nav(league.screen, "interest")
-			await _catalogue_shot("league-interest"))
+			await _catalogue_shot("league-interest")
+			for cid in picked:
+				season.set_interest(str(cid), false)
+			league.screen.refresh())
 		await _maybe("league-player-interest", func() -> void:
 			LeaguePanelDoors.nav(league.screen, "player_interest")
 			await _catalogue_shot("league-player-interest"))
@@ -1408,13 +1469,33 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			var date := str(league.screen.season.save.current_date())
 			LeagueInterestEvent.capture_injury(league.screen.season.save, date, club,
 				player, "muscle", 21, FixtureCalendar.add_days(date, 21))
-			LeagueInterestEvent.capture_transfer(league.screen.season.save, date, "signed",
-				club, "", player, "club", club)
-			league.screen.state.interest_news_filter = ""
+			var gae := str(PLDatabase.row(
+				"SELECT id FROM club WHERE name = 'Go Ahead Eagles' LIMIT 1;").get("id", ""))
+			var rma := str(PLDatabase.row(
+				"SELECT id FROM club WHERE name = 'Real Madrid' LIMIT 1;").get("id", ""))
+			var meul := str(PLDatabase.row(
+				"SELECT id FROM player WHERE name = 'M. Meulensteen' LIMIT 1;").get("id", ""))
+			if gae != "" and rma != "" and meul != "":
+				_saga_stage("interest_open", "2026-08-05", gae, rma, meul, "{}")
+				_saga_stage("war_resolved", "2026-08-06", gae, rma, meul,
+					"{\"deal_state\":\"signed\"}")
+				_saga_stage("unregistered", "2026-08-06", gae, rma, meul,
+					"{\"detail\":\"list_full\"}")
+			league.screen.set_meta("inews_filter", "")
 			LeagueDoors.go(league.screen, LeagueScreen.MODE_INTEREST_NEWS)
+			league.screen.refresh()
 			await _catalogue_shot("league-interest-news"))
 		league.close()
 		await _frames(2)
+
+	func _saga_stage(kind: String, date: String, seller: String, buyer: String,
+			player: String, payload: String) -> void:
+		var save: LeagueSave = league.screen.season.save
+		if save == null:
+			return
+		LeagueInterestEvent.add(save, LeagueInterestEvent.KIND_TRANSFER, kind, date, seller,
+			buyer, player, "", "deal", "deal:meulensteen:1", payload,
+			"shot-meulensteen|%s|%s" % [kind, date])
 
 	func _new_league() -> void:
 		scene.menus.close()

@@ -111,6 +111,10 @@ static func open(slug_or_path: String) -> LeagueSave:
 	return save
 
 
+static func attach(save: LeagueSave) -> void:
+	LeagueSave.current = save
+
+
 static func close() -> void:
 	if LeagueSave.current != null and LeagueSave.current.path == PLDatabase.current_path():
 		PLDatabase.reset()
