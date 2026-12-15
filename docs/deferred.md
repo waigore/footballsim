@@ -22,6 +22,7 @@
 | Players of Interest: shortlist, form, panel, hub pin, wiki/DR, formal | #1377–#1382; DR-20261209-01; `league_player_interest_*`, `player_form.gd` |
 | Teams of Interest: Auto advance, news, alerts; Watch opt-out | #1645–#1652, #1705; `C-INT-*` |
 | Save/block stretch contact + rebound; match-contact formal | #1711; `match_contact*`, open-play |
+| Pre-season friendlies; Interest News sagas; SKIP; Continue resume; held AT; pass volume | DR-20261215-01..07; #1799; `friendlies*` |
 
 ## Gaps (impact order)
 
@@ -32,12 +33,10 @@
 | 3 | Cup page per-tie `WATCH` | `FOLLOWED` on ties is read-only |
 | 4 | C-LINEUP-09 50% bottom, whole-family-out | 10% cap + margin live; unfiled |
 
-Footnotes: `C-MOVE-05..10` stay registry-deferred after the hills evaluator
-and positional-play issues closed (#1149/#1152), pending tier promotion. Cup
-gap is per-tie `WATCH` (cup cards only paint `FOLLOWED`). France, Portugal,
-Belgium and Scotland keep house tiebreak and yellow table. DR-20261128-25 is
-superseded by DR-20261208-07; development Tiers A+B+C are live. Jobs Tier C
-Alloy and the lineup 50%/family calibration stay unfiled.
+Footnotes: `C-MOVE-05..10` stay registry-deferred after #1149/#1152;
+bands are frozen, predicates still empty-tier pending promotion. France,
+Portugal, Belgium and Scotland keep house tiebreak and yellow table. Jobs
+Tier C Alloy and the lineup 50%/family calibration stay unfiled.
 
 ## Next pick
 
