@@ -39,6 +39,8 @@ static func _row_spec(kind: String, item: Dictionary) -> Dictionary:
 			return _bid_spec(item)
 		"term":
 			return _term_spec(item)
+		"verdict":
+			return _verdict_spec(item)
 		"check":
 			return _check_spec(item)
 		"step":
@@ -134,19 +136,37 @@ static func _term_spec(item: Dictionary) -> Dictionary:
 	return {"left": left, "right": right, "style": style}
 
 
+static func _verdict_spec(item: Dictionary) -> Dictionary:
+	var tone := str(item.get("tone", "open"))
+	var ink: Color = UiTheme.color(&"gold") if tone == "signed" else UiTheme.color(&"soft")
+	var edge: Color = UiTheme.color(&"gold") if tone == "signed" else UiTheme.color(&"border")
+	if tone == "alert":
+		ink = UiTheme.color(&"danger")
+		edge = UiTheme.color(&"danger")
+	var style := {"body": true, "fill": UiTheme.color(&"panel_light"), "edge": edge,
+		"left_size": 12, "left_bold": true, "left_ink": ink, "left_inset": 14.0,
+		"right_size": 10, "right_bold": true, "right_ink": UiTheme.color(&"dim"),
+		"right_inset": 14.0}
+	return {"left": str(item.get("label", "")), "right": str(item.get("right", "")),
+		"style": style}
+
+
 static func _check_spec(item: Dictionary) -> Dictionary:
 	var check: Dictionary = item.get("row", {})
 	var ok := bool(check.get("ok", false))
-	var ink: Color = UiTheme.color(&"gold") if ok else UiTheme.color(&"danger")
-	var left := str(check.get("name", "")).to_upper()
-	var right := "OK"
-	if not ok:
-		right = str(check.get("code", ""))
-	elif str(check.get("name", "")) == "permit":
-		right = str(check.get("detail", ""))
-	var style := {"body": false, "left_size": 10, "left_ink": ink, "right_size": 10,
-		"right_ink": ink}
-	return {"left": left, "right": right, "style": style}
+	var warning := bool(check.get("warning", false))
+	var left := MarketDealCopy.gate(str(check.get("name", "")))
+	var right := MarketDealCopy.check_result(check)
+	if ok:
+		var ink: Color = UiTheme.color(&"gold") if warning else UiTheme.color(&"dim")
+		var style := {"body": false, "left_size": 10, "left_bold": warning,
+			"left_ink": ink, "right_size": 10, "right_bold": warning, "right_ink": ink}
+		return {"left": left, "right": right, "style": style}
+	var alert: Color = UiTheme.color(&"danger")
+	var callout := {"body": true, "fill": UiTheme.color(&"panel_light"), "edge": alert,
+		"left_size": 12, "left_bold": true, "left_ink": alert, "right_size": 11,
+		"right_bold": true, "right_ink": alert}
+	return {"left": left, "right": right, "style": callout}
 
 
 static func _step_spec(item: Dictionary) -> Dictionary:

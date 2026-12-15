@@ -441,7 +441,7 @@ screens:
   - scripts/ui/board_pool.gd
   - scripts/ui/chrome_density.gd
   - scripts/ui/leaf_text.gd
-  baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261201-surf-transfers-16.png
+  baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261215-league-transfers-1600.png
 - id: league-jobs
   title: Jobs hub
   kind: browse
