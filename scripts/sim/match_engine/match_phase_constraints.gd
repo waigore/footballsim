@@ -5,7 +5,7 @@ extends ConstraintDomain
 const DEFERRED := []
 const SCOPES := ["kickoff", "restart", "goal", "half_time", "et_break", "full_time",
 	"shootout", "play", "kick", "tick", "abandoned", "out", "claim", "decide",
-	"eight", "hold", "release"]
+	"eight", "hold", "release", "contest"]
 
 const DOMAIN := "match-phase"
 
