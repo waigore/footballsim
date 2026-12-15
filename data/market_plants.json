@@ -291,6 +291,16 @@
       ]
     },
     {
+      "name": "deal_player_stale",
+      "expected": [
+        "C-DEAL-04"
+      ],
+      "scope": "deal",
+      "sql": [
+        "UPDATE player SET club_id = 'nobody' WHERE id = (SELECT player_id FROM deal WHERE id = ?);"
+      ]
+    },
+    {
       "name": "reg_club_stale",
       "expected": [
         "C-REG-01"

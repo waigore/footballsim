@@ -75,7 +75,7 @@ func _shape_scenario(seed_in: int) -> MatchEngine:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_in
 	var formation: String = SHAPE_SHAPES[rng.randi_range(0, SHAPE_SHAPES.size() - 1)]
-	var home := TeamData.get_team("ENG-MUN1").duplicate(true)
+	var home := PLRepositoryPlayers.shared().team("ENG-MUN1").duplicate(true)
 	home["formation"] = formation
 	var eng := MatchEngine.new(seed_in, "ENG-MUN1", "ENG-MCI1")
 	eng.verbose = false
