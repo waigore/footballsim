@@ -38,7 +38,7 @@ func install(fixtures: Array, competition_id: String, set_clock: bool = true) ->
 		+ "VALUES " + ", ".join(values) + ";",
 		bindings,
 	)
-	if not LeagueCup.is_cup(competition_id):
+	if not CompetitionRules.is_cup(competition_id):
 		PLDatabase.execute(
 			"INSERT INTO league_table (club_id, competition_id, season_index) "
 			+ "SELECT id, competition_id, ? FROM club WHERE competition_id = ?;",
@@ -72,7 +72,7 @@ func all(matchday: int = -1, competition_id: String = "") -> Array:
 	var sql := SELECT
 	var bindings: Array = []
 	var where: Array = ["f.stage <> ?"]
-	bindings.append(TieReports.STAGE)
+	bindings.append(CompetitionRules.TIE_STAGE)
 	if competition_id != "":
 		where.append("f.competition_id = ?")
 		bindings.append(competition_id)
@@ -93,7 +93,7 @@ func one(fixture_id: String) -> Dictionary:
 func on(date: String, competition_id: String = "") -> Array:
 	save.ensure_open()
 	var sql := SELECT + "WHERE f.kickoff = ? AND f.stage <> ?"
-	var bindings: Array = [date, TieReports.STAGE]
+	var bindings: Array = [date, CompetitionRules.TIE_STAGE]
 	if competition_id != "":
 		sql += " AND f.competition_id = ?"
 		bindings.append(competition_id)
@@ -134,11 +134,20 @@ func recent(club_id: String, limit: int = 5) -> Array:
 	save.ensure_open()
 	if club_id == "":
 		return []
-	return PLDatabase.rows(
+	var rows := PLDatabase.rows(
 		SELECT + "WHERE f.status = 'played' AND f.stage <> ? AND f.result_kind <> 'void' AND "
 		+ "(f.home_club_id = ? OR f.away_club_id = ?) "
 		+ "ORDER BY f.kickoff DESC, f.kickoff_time DESC LIMIT ?;",
-		[TieReports.STAGE, club_id, club_id, limit])
+		[CompetitionRules.TIE_STAGE, club_id, club_id, maxi(limit, 1) * 4])
+	var out: Array = []
+	for row in rows:
+		if CompetitionRules.kind(
+				str((row as Dictionary).get("competition_id", ""))) == "friendly":
+			continue
+		out.append(row)
+		if out.size() >= limit:
+			break
+	return out
 
 
 func pending_upto(date: String, competition_id: String = "") -> Array:
@@ -155,7 +164,7 @@ func dates(competition_id: String = "") -> Array:
 	save.ensure_open()
 	var out: Array = []
 	var sql := "SELECT DISTINCT kickoff FROM league_fixture WHERE stage <> ?"
-	var bindings: Array = [TieReports.STAGE]
+	var bindings: Array = [CompetitionRules.TIE_STAGE]
 	if competition_id != "":
 		sql += " AND competition_id = ?"
 		bindings.append(competition_id)
@@ -168,7 +177,7 @@ func unplayed(competition_id: String = "") -> int:
 	var row := PLDatabase.row(
 		"SELECT COUNT(*) AS n FROM league_fixture WHERE status <> 'played' AND stage <> ?"
 		+ _comp_suffix(competition_id) + ";",
-		[TieReports.STAGE] + _comp_bindings(competition_id))
+		[CompetitionRules.TIE_STAGE] + _comp_bindings(competition_id))
 	return int(row.get("n", 0))
 
 func played(competition_id: String = "") -> int:
@@ -176,7 +185,7 @@ func played(competition_id: String = "") -> int:
 	var row := PLDatabase.row(
 		"SELECT COUNT(*) AS n FROM league_fixture WHERE status = 'played' AND stage <> ?"
 		+ _comp_suffix(competition_id) + ";",
-		[TieReports.STAGE] + _comp_bindings(competition_id))
+		[CompetitionRules.TIE_STAGE] + _comp_bindings(competition_id))
 	return int(row.get("n", 0))
 
 static func _comp_suffix(competition_id: String) -> String:
@@ -192,7 +201,7 @@ func next_date(after: String, competition_id: String = "") -> String:
 		"SELECT MIN(kickoff) AS d FROM league_fixture "
 		+ "WHERE status <> 'played' AND stage <> ? AND kickoff > ?"
 		+ _comp_suffix(competition_id) + ";",
-		[TieReports.STAGE, after] + _comp_bindings(competition_id),
+		[CompetitionRules.TIE_STAGE, after] + _comp_bindings(competition_id),
 	)
 	if row.get("d", null) == null:
 		return ""
@@ -233,12 +242,12 @@ func completed_matchdays(competition_id: String = "") -> int:
 	var row := PLDatabase.row(
 		"SELECT MIN(matchday) AS r FROM league_fixture WHERE status <> 'played' AND stage <> ?"
 		+ _comp_suffix(competition_id) + ";",
-		[TieReports.STAGE] + _comp_bindings(competition_id))
+		[CompetitionRules.TIE_STAGE] + _comp_bindings(competition_id))
 	if row.get("r", null) == null:
 		var total := PLDatabase.row(
 			"SELECT MAX(matchday) AS r FROM league_fixture WHERE stage <> ?"
 			+ (" AND competition_id = ?" if competition_id != "" else "") + ";",
-			[TieReports.STAGE] + _comp_bindings(competition_id))
+			[CompetitionRules.TIE_STAGE] + _comp_bindings(competition_id))
 		if total.get("r", null) == null:
 			return 0
 		return int(total["r"])
