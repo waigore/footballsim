@@ -7,6 +7,7 @@ const SEED := 1638
 
 var pristine := ""
 var opened: Array = []
+var asked: Array = []
 
 
 func before_all() -> void:
@@ -72,6 +73,17 @@ func _club_with_fixture_later(season: LeagueSeason) -> String:
 		return ""
 	return str(PLDatabase.row(
 		"SELECT id FROM club WHERE competition_id = 'PL' ORDER BY name LIMIT 1;").get("id", ""))
+
+
+func _fixture_today(season: LeagueSeason) -> Dictionary:
+	if season == null or season.save == null:
+		return {}
+	var rows := season.record.fixtures.on(str(season.save.current_date()))
+	return rows[0] if not rows.is_empty() else {}
+
+
+func _note_match(_home: String, _away: String, fixture_id: String) -> void:
+	asked.append(fixture_id)
 
 
 func test_a_new_save_starts_with_auto_advance_on_and_setup_open() -> void:
@@ -159,6 +171,98 @@ func test_auto_advance_skips_days_until_a_followed_fixture() -> void:
 		if str(fx["kickoff"]) < landed:
 			assert_eq(str(fx["status"]), "played",
 				"the run left %s unplayed before %s" % [str(fx["id"]), landed])
+
+
+func test_setup_start_seeks_the_next_followed_fixture() -> void:
+	var season := _fresh("setup_seek")
+	var club := _club_without_fixture(season)
+	assert_true(club != "", "the seed has no club free on the first day")
+	LeagueInterest.set_auto_advance(season.save, true)
+	LeagueInterest.set_setup_done(season.save, false)
+	assert_true(season.set_interest(club, true), "the save did not take the follow")
+	var start := str(season.save.current_date())
+	var screen := LeagueScreen.new()
+	add_child(screen)
+	screen.season = season
+	screen.mode = "setup"
+	screen.visible = true
+	screen.refresh()
+	screen.click("setup:start")
+	assert_true(LeagueInterest.setup_done(season.save), "START did not close setup")
+	assert_true(screen.busy, "START did not seek past a day without followed fixtures")
+	LeagueBusy.run_to_end(screen)
+	var landed := str(season.save.current_date())
+	assert_true(landed > start, "START did not skip a day without a followed fixture")
+	var attention := 0
+	for fx in season.record.fixtures.on(landed):
+		if int((fx as Dictionary).get("watched", 0)) == 1 \
+				and str((fx as Dictionary).get("status", "")) != "played":
+			attention += 1
+	assert_gt(attention, 0, "START stopped on a day with no followed fixture")
+	screen.queue_free()
+
+
+func test_seek_interest_stays_when_followed_fixtures_are_due() -> void:
+	var season := _fresh("setup_stay")
+	var fx := _fixture_today(season)
+	assert_false(fx.is_empty(), "the opening day has no fixture")
+	var club := str(fx["home_club_id"])
+	LeagueInterest.set_auto_advance(season.save, true)
+	assert_true(season.set_interest(club, true), "the save did not take the follow")
+	var screen := LeagueScreen.new()
+	add_child(screen)
+	screen.season = season
+	screen.mode = LeagueScreen.MODE_HUB
+	screen.visible = true
+	screen.refresh()
+	var date := str(season.save.current_date())
+	assert_false(LeagueSeasonDoors.seek_interest(screen),
+		"seek jumped away from a followed fixture day")
+	assert_false(screen.busy, "seek started a busy job on a followed day")
+	assert_eq(str(season.save.current_date()), date, "seek moved the clock on a followed day")
+	screen.queue_free()
+
+
+func test_seek_interest_guards_and_player_brief_continue() -> void:
+	var season := _fresh("seek_guards")
+	var club := _club_without_fixture(season)
+	assert_true(club != "", "the seed has no club free on the first day")
+	LeagueInterest.set_auto_advance(season.save, true)
+	assert_true(season.set_interest(club, true), "the save did not take the follow")
+	assert_false(LeagueSeasonDoors.seek_interest(null), "a null screen sought interest")
+	var screen := LeagueScreen.new()
+	add_child(screen)
+	assert_false(LeagueSeasonDoors.seek_interest(screen), "an empty screen sought interest")
+	screen.season = season
+	screen.mode = LeagueScreen.MODE_HUB
+	screen.visible = true
+	screen.refresh()
+	screen.season.finishing = true
+	assert_false(LeagueSeasonDoors.seek_interest(screen), "a finishing season sought interest")
+	screen.season.finishing = false
+	assert_true(LeagueBusy.claim(screen, LeagueBusy.CONTINUE), "the busy claim failed")
+	assert_false(LeagueSeasonDoors.seek_interest(screen), "a busy screen sought interest")
+	LeagueBusy.release(screen)
+	var date := str(season.save.current_date())
+	assert_true(LeagueInterestEvent.add(season.save, "injury", "knock", date, club, "",
+		"P-SEEK", "", "absence", "seek-news", "{}", "seek-news"), "the news event did not save")
+	assert_false(LeagueSeasonDoors.seek_interest(screen), "unviewed news still sought fixtures")
+	assert_eq(LeagueInterestEvent.mark_viewed(season.save, date), 1, "the news mark failed")
+	screen.mode = LeagueScreen.MODE_PLAYER_BRIEF
+	screen.refresh()
+	LeagueSaveDoors.close_brief(screen, true)
+	assert_eq(screen.mode, LeagueScreen.MODE_PLAYER_INTEREST,
+		"OPEN INTEREST did not leave the brief for Players of Interest")
+	assert_false(screen.busy, "OPEN INTEREST sought the next ToI stop")
+	screen.mode = LeagueScreen.MODE_PLAYER_BRIEF
+	screen.refresh()
+	LeagueSaveDoors.close_brief(screen, false)
+	assert_eq(screen.mode, LeagueScreen.MODE_HUB, "CONTINUE did not leave the brief for the hub")
+	assert_true(screen.busy, "CONTINUE from the brief did not seek the next ToI stop")
+	LeagueBusy.run_to_end(screen)
+	assert_true(str(season.save.current_date()) > date,
+		"CONTINUE from the brief did not skip a quiet day")
+	screen.queue_free()
 
 
 func test_unviewed_interest_news_stops_auto_advance() -> void:
@@ -360,6 +464,67 @@ func test_continue_day_marks_news_viewed() -> void:
 	assert_eq(LeagueInterestEvent.unviewed(season.save,
 		str(season.save.current_date())).size(), 0, "Continue did not mark the news viewed")
 	screen.queue_free()
+
+
+func test_resume_opens_same_day_watched_fixtures_while_internal_steps_wait() -> void:
+	var season := _fresh("resume_auto")
+	var fx := _fixture_today(season)
+	assert_false(fx.is_empty(), "the opening day has no fixture")
+	var club := str(fx["home_club_id"])
+	assert_true(season.set_interest(club, true), "the save did not take the follow")
+	LeagueInterest.set_auto_advance(season.save, true)
+	var paused := LeagueSeasonAdvance.auto(season, false).run_to_end()
+	assert_eq(str(paused.get("stop", "")), "fixtures", "an internal step ignored the watched fixture")
+	assert_eq((paused.get("pending", []) as Array).size(), 0, "an internal step queued a watch")
+	assert_false(bool(paused.get("play", false)), "an internal step asked to open a watch")
+	var resumed := LeagueSeasonAdvance.auto(season, true).run_to_end()
+	assert_eq(str(resumed.get("stop", "")), "fixtures", "resume left the stopped fixture")
+	var pending: Array = resumed.get("pending", [])
+	assert_eq(pending.size(), 1, "resume did not hold the watched fixture")
+	assert_eq(str((pending[0] as Dictionary)["id"]), str(fx["id"]),
+		"resume held another fixture")
+	assert_true(bool(resumed.get("play", false)), "resume did not ask to open the watch")
+
+
+func test_every_resume_screen_continues_same_day_watched_fixtures() -> void:
+	var modes := ["hub", "interest_news", "report", "cups", "cup", "bracket",
+		"europe", "conmebol"]
+	var season: LeagueSeason = null
+	for mode in modes:
+		asked.clear()
+		season = TestSeasonMint.restore(SAVE_DIR, "resume_" + str(mode), pristine, season)
+		assert_not_null(season, "%s was not restored" % mode)
+		LeagueInterest.set_auto_advance(season.save, true)
+		var fx := _fixture_today(season)
+		assert_false(fx.is_empty(), "the opening day has no fixture for %s" % mode)
+		var club := str(fx["home_club_id"])
+		assert_true(season.set_interest(club, true), "the save did not take the follow")
+		if mode == "interest_news":
+			assert_true(LeagueInterestEvent.add(season.save, "injury", "knock",
+				str(season.save.current_date()), club, "", "P-RESUME", "", "absence",
+				"resume-news", "{}", "resume-news"), "the news event did not save")
+		var screen := LeagueScreen.new()
+		add_child(screen)
+		screen.season = season
+		screen.mode = str(mode)
+		screen.match_requested.connect(_note_match)
+		var job := LeagueSeasonDoors.continue_day(screen)
+		assert_not_null(job, "%s Continue returned no job" % mode)
+		job.run_to_end()
+		var finish: Callable = screen.busy_finish
+		screen.set("busy_finish", Callable())
+		assert_true(finish.is_valid(), "%s Continue lost its finish" % mode)
+		finish.call(job)
+		assert_eq(asked, [str(fx["id"])],
+			"%s Continue did not open the watched fixture" % mode)
+		if mode == "interest_news":
+			assert_eq(LeagueInterestEvent.unviewed(season.save,
+				str(season.save.current_date())).size(), 0,
+				"interest_news Continue did not mark the news viewed")
+		screen.match_requested.disconnect(_note_match)
+		screen.queue_free()
+	if season != null:
+		opened.append(season)
 
 
 func test_the_auto_helpers_cover_their_edges() -> void:

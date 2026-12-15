@@ -193,6 +193,7 @@ screens:
   - scripts/ui/league_plan_sheet.gd
   - scripts/ui/league_doors.gd
   - scripts/ui/league_season_doors.gd
+  - scripts/ui/league_watch_confirm.gd
   - scripts/ui/league_extra.gd
   - scripts/ui/league_field_focus.gd
   - scripts/ui/league_nav_stack.gd
@@ -343,6 +344,7 @@ screens:
   - scripts/ui/interest_news_board.gd
   - scripts/ui/interest_news_card.gd
   - scripts/ui/league_interest_news_view.gd
+  - scripts/ui/league_interest_news_sagas.gd
   baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261201-surf-interest-16.png
 - id: league-player-interest
   title: Players of interest

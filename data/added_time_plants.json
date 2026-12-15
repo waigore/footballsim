@@ -44,6 +44,33 @@
       "alloy": {"broken": "board_off_formula"}
     },
     {
+      "name": "long_hold_uncredited",
+      "expected": ["C-ADDED-07"],
+      "scope": "credit",
+      "overrides": {"cause": "significant_restart", "restart": "goal_kick",
+        "credited": false, "wait": 2.4, "half": 1, "board_open": true,
+        "already_credited": false},
+      "alloy": {"broken": "long_hold_uncredited"}
+    },
+    {
+      "name": "short_hold_credited",
+      "expected": ["C-ADDED-07"],
+      "scope": "credit",
+      "overrides": {"cause": "significant_restart", "restart": "corner",
+        "credited": true, "wait": 1.2, "half": 2, "board_open": true,
+        "already_credited": false},
+      "alloy": {"broken": "short_hold_credited"}
+    },
+    {
+      "name": "already_credited_hold_double_counted",
+      "expected": ["C-ADDED-07"],
+      "scope": "credit",
+      "overrides": {"cause": "significant_restart", "restart": "free_kick",
+        "credited": true, "wait": 2.7, "half": 2, "board_open": true,
+        "already_credited": true},
+      "alloy": {"broken": "already_credited_hold_double_counted"}
+    },
+    {
       "name": "control_noop",
       "expected": ["C-ADDED-01"],
       "scope": "credit",

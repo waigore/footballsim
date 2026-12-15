@@ -884,6 +884,63 @@
       "sql": [
         "INSERT OR REPLACE INTO player_registration (player_id, competition_id, club_id, kind, state, reason, deal_id, season_index, u21_exempt, homegrown_club_id, association, permit_state, permit_reason) SELECT id, 'PL', club_id, 'permanent', 'unlisted', '', 'permit_slot_shed', 0, 0, '', 'ENG', 'ineligible', 'permit' FROM player WHERE club_id LIKE 'ENG-%' AND age >= 21 ORDER BY id LIMIT 1;"
       ]
+    },
+    {
+      "name": "news_saga_key_split",
+      "expected": [
+        "C-NEWS-01"
+      ],
+      "scope": "news",
+      "sql": [
+        "UPDATE deal SET war_id = 'plant-news-war' WHERE id = ?;",
+        "INSERT OR REPLACE INTO interest_event (season_index, date, kind, subkind, club_id, other_club_id, player_id, manager_id, ref_kind, ref_id, payload, viewed, dedupe_key) SELECT season_index, opened_on, 'transfer', 'signed', from_club_id, to_club_id, player_id, '', 'deal', id, '{\"detail\":\"\"}', 0, 'transfer|deal|' || id || '|signed|plant01' FROM deal WHERE id = ?;"
+      ],
+      "fuzz": true
+    },
+    {
+      "name": "news_unregistered_without_saga_stage",
+      "expected": [
+        "C-NEWS-02"
+      ],
+      "scope": "news",
+      "sql": [
+        "DELETE FROM interest_event WHERE ref_kind IN ('deal', 'war') AND ref_id = ? AND kind = 'transfer' AND subkind IN ('signed', 'forced', 'war_resolved');",
+        "INSERT OR REPLACE INTO interest_event (season_index, date, kind, subkind, club_id, other_club_id, player_id, manager_id, ref_kind, ref_id, payload, viewed, dedupe_key) SELECT season_index, opened_on, 'transfer', 'unregistered', to_club_id, from_club_id, player_id, '', 'deal', id, '{\"detail\":\"list_full\"}', 0, 'transfer|deal|' || id || '|unregistered|plant02' FROM deal WHERE id = ?;"
+      ],
+      "fuzz": true
+    },
+    {
+      "name": "news_saga_foreign_move",
+      "expected": [
+        "C-NEWS-03"
+      ],
+      "scope": "news",
+      "sql": [
+        "INSERT OR REPLACE INTO interest_event (season_index, date, kind, subkind, club_id, other_club_id, player_id, manager_id, ref_kind, ref_id, payload, viewed, dedupe_key) SELECT season_index, opened_on, 'transfer', 'bid_raised', 'ENG-NEWS-WRONG', from_club_id, player_id, '', 'deal', id, '{}', 0, 'transfer|deal|' || id || '|bid_raised|plant03' FROM deal WHERE id = ?;"
+      ],
+      "fuzz": true
+    },
+    {
+      "name": "news_render_null_name",
+      "expected": [
+        "C-NEWS-04"
+      ],
+      "scope": "news",
+      "sql": [
+        "UPDATE player SET name = 'BAD <null>' WHERE id = (SELECT player_id FROM deal WHERE id = ?);",
+        "INSERT OR REPLACE INTO interest_event (season_index, date, kind, subkind, club_id, other_club_id, player_id, manager_id, ref_kind, ref_id, payload, viewed, dedupe_key) SELECT season_index, opened_on, 'transfer', 'signed', from_club_id, to_club_id, player_id, '', 'deal', id, '{}', 0, 'transfer|deal|' || id || '|signed|plant04' FROM deal WHERE id = ?;"
+      ]
+    },
+    {
+      "name": "news_unregistered_shared_dedupe",
+      "expected": [
+        "C-NEWS-05"
+      ],
+      "scope": "news",
+      "sql": [
+        "INSERT OR REPLACE INTO interest_event (season_index, date, kind, subkind, club_id, other_club_id, player_id, manager_id, ref_kind, ref_id, payload, viewed, dedupe_key) SELECT season_index, opened_on, 'transfer', 'signed', from_club_id, to_club_id, player_id, '', 'deal', id, '{}', 0, 'transfer|deal|' || id || '|signed|plant05' FROM deal WHERE id = ?;",
+        "INSERT OR REPLACE INTO interest_event (season_index, date, kind, subkind, club_id, other_club_id, player_id, manager_id, ref_kind, ref_id, payload, viewed, dedupe_key) SELECT season_index, opened_on, 'transfer', 'unregistered', to_club_id, from_club_id, player_id, '', 'deal', id, '{\"detail\":\"list_full\"}', 0, 'unregistered|' || to_club_id || '|' || player_id || '|PL' FROM deal WHERE id = ?;"
+      ]
     }
   ]
 }

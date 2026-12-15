@@ -38,7 +38,7 @@ static func domestic(season: LeagueSeason, competition_id: String) -> Dictionary
 	var active: bool = save != null and save.actives.has(competition_id)
 	var rules: Dictionary = save.rules_for(competition_id) if active \
 		else LeagueRules.template(competition_id)
-	var iso := CompetitionProjection.iso_of(competition_id)
+	var iso := CompetitionProjectionTables.iso_of(competition_id)
 	var out := {
 		"ok": true,
 		"kind": "domestic",
@@ -201,7 +201,7 @@ static func _conmebol_shape(competition_id: String) -> Dictionary:
 static func tiebreakers(competition_id: String, rules: Dictionary) -> Array:
 	if bool(rules.get("wins_before_gd", false)):
 		return TIEBREAKERS_WINS
-	if CompetitionProjection.iso_of(competition_id) != "":
+	if CompetitionProjectionTables.iso_of(competition_id) != "":
 		return TIEBREAKERS
 	return TIEBREAKERS
 

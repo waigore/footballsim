@@ -63,6 +63,16 @@ static func restart(rng: Variant, kind: String, team_short: String, taker: Strin
 	return "Restart to %s." % team_short
 
 
+static func restart_delay(rng: Variant, kind: String, team_short: String, _taker: String) -> String:
+	var label := kind.replace("_", " ")
+	return _pick(rng, [
+		"%s drag out the %s — the referee taps his watch." % [team_short, label],
+		"%s take their time over the %s; the referee adds it on." % [team_short, label],
+		"No rush over the %s — the referee notes the delay." % label,
+		"The %s is being slowed right down — the referee adds time on." % label,
+	])
+
+
 static func half_time(rng: Variant, short_a: String, score_a: int, short_b: String,
 		score_b: int) -> String:
 	return _pick(rng, [

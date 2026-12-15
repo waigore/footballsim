@@ -562,7 +562,7 @@ func test_the_movement_registry_reads_ten_predicates() -> void:
 
 
 func test_every_formation_clusters_into_lines() -> void:
-	for formation in TeamData.FORMATIONS.keys():
+	for formation in Formations.FORMATIONS.keys():
 		var eng := _engine(4301)
 		MatchManagerTactics.apply(eng.manager, 0, {"formation": str(formation)}, "test")
 		var groups: Array = MatchMovementConstraints.line_groups(_base_xs(eng, 0))

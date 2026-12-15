@@ -154,15 +154,19 @@ func test_the_toggle_chip_reads_auto_or_watch() -> void:
 	assert_true((strip._chips[1] as PlanChip).watching, "a watched game lost its state")
 
 
-func test_a_followed_game_shows_no_door() -> void:
-	var plan: Array = [_fixture(1)]
-	var items: Array = LeaguePlanSheet.layout(plan, {"A1": true}, 24.0, 600.0, 72.0)
+func test_a_followed_game_offers_the_watch_door_and_reads_watch() -> void:
+	var fx := _fixture(1)
+	fx["watched"] = 1
+	var items: Array = LeaguePlanSheet.layout([fx], {"A1": true}, 24.0, 600.0, 72.0)
 	for item in items:
 		if str(item.get("kind")) == "chip":
-			assert_eq(str(item["id"]), "", "a followed game still offers a toggle door")
+			assert_eq(str(item["id"]), "toggle:" + str(fx["id"]),
+				"a followed game lost its watch door")
 			strip.settle(items)
-			assert_eq((strip._chips[0] as PlanChip).text, PlanChip.FOLLOWED,
-				"a followed game does not read FOLLOWED")
+			assert_eq((strip._chips[0] as PlanChip).text, PlanChip.WATCH,
+				"a followed game on Watch does not read WATCH")
+			assert_true((strip._chips[0] as PlanChip).watching,
+				"a followed game on Watch lost its state")
 			return
 	assert_true(false, "a followed game laid out no chip at all")
 
