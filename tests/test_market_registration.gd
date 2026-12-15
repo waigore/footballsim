@@ -888,6 +888,7 @@ class FakeDealState extends RefCounted:
 	var war_pick := ""
 	var war_more := false
 	var loan_pick := ""
+	var deal_panels := {}
 
 
 class FakeDeal extends RefCounted:

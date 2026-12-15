@@ -99,6 +99,15 @@ static func pick_loan(screen: Object, loan_id: String) -> void:
 	screen.refresh()
 
 
+static func toggle_panel(screen: Object, key: String) -> void:
+	var deal := MarketDealRecords.load(str(screen.deal_id))
+	var panels := MarketDealCopy.panels(str(deal.get("state", "")), screen.state.deal_panels)
+	var overrides: Dictionary = (screen.state.deal_panels as Dictionary).duplicate()
+	overrides[key] = not bool(panels.get(key, false))
+	screen.state.deal_panels = overrides
+	screen.refresh()
+
+
 static func ask(screen: Object, verb: String) -> void:
 	var script := ask_copy(screen, verb)
 	if script.is_empty():
@@ -193,6 +202,9 @@ static func open_war(screen: Object, war_id: String) -> void:
 
 
 static func open_deal(screen: Object, deal_id: String) -> void:
+	if deal_id == "details" or deal_id == "trail":
+		toggle_panel(screen, deal_id)
+		return
 	if deal_id == "":
 		return
 	screen.deal_id = deal_id

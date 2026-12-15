@@ -2,6 +2,13 @@ class_name LeagueDealSheet
 extends LeagueBoardSheet
 
 
+const WIDE_AT := 1000.0
+const GAP_X := 14.0
+const CARD_H := 92.0
+const ROUTE_H := 34.0
+const TOGGLE_H := 44.0
+
+
 func _chrome_title(_view: Dictionary) -> String:
 	return "DEAL"
 
@@ -13,56 +20,149 @@ func _layout(items: Array, vp: Vector2, view: Dictionary, start: float, row_h: f
 		lane.note(items, "That deal is no longer in the book.")
 		return
 	var pid := str(view.get("player_id", ""))
+	var player := ViewCopy.player(view)
 	var title := lane.row(items, {"id": "player:" + pid if pid != "" else "", "kind": "title",
-		"label": str(ViewCopy.player(view))}, 24.0)
-	name_lead(title, ViewCopy.player(view), pid, 16)
-	lane.note(items, "%s · %s · %s" % [
-		_shown_state(str(view.get("state", "")), view), _reason(view),
-		str(view.get("date", ""))], 20.0, 6.0)
-	lane.caption(items, "TERMS")
-	var doors := {"PLAYER": "player:" + str(view.get("player_id", "")),
-		"FROM": "club:" + str(view.get("from_id", "")),
-		"TO": "club:" + str(view.get("to_id", ""))}
-	var flags := {"FROM": EntityLabel.flag(str(view.get("from_country", ""))),
-		"TO": EntityLabel.flag(str(view.get("to_country", "")))}
-	for pair in view.get("terms", []):
-		var row: Array = pair
-		var key := str(row[0])
-		var term := {"id": "", "kind": "term", "label": key, "value": str(row[1])}
-		if flags.get(key) != null:
-			term["flag"] = flags[key]
-		var box := lane.row(items, term, row_h, 2.0)
-		if key == "PLAYER":
-			name_trail(box, str(row[1]), pid, 11)
-		var door := str(doors.get(key, ""))
-		if door.ends_with(":"):
-			door = ""
-		if door != "":
-			items.append({"id": door, "kind": "", "rect": box})
-	lane.skip(8.0)
-	lane.caption(items, "VALIDATION")
-	for check in view.get("checks", []):
-		var row: Dictionary = check
-		lane.row(items, {"id": "", "kind": "check", "row": row}, row_h, 2.0)
-	lane.skip(8.0)
-	lane.caption(items, "TIMELINE")
-	for step in view.get("timeline", []):
-		var row: Dictionary = step
-		lane.row(items, {"id": "", "kind": "step", "row": row}, row_h, 2.0)
-	lane.skip(10.0)
+		"label": player}, 24.0)
+	name_lead(title, player, pid, 16)
+	_verdict(items, lane, view)
+	_briefing(items, lane, view)
+	_route_package(items, lane, view, vp, touch)
+	_compliance(items, lane, view, touch)
 	if not bool(view.get("can_act", false)) \
 			and str(view.get("state", "")) != MarketDealRecords.SIGNED:
 		lane.note(items, _window_line(view), 22.0, 6.0)
 	items.append_array(MarketMenu.items(vp, touch, _verbs(view), _menu_open(view)))
 
 
-static func _reason(view: Dictionary) -> String:
-	if str(view.get("reason", "")) == "":
-		return "NO REFUSAL"
-	return MarketDealCopy.reason(str(view.get("reason", "")))
+func _verdict(items: Array, lane: SheetLane, view: Dictionary) -> void:
+	var state := str(view.get("state", ""))
+	var deal: Dictionary = view.get("deal", {})
+	var label := MarketDealCopy.verdict(state, str(view.get("reason", "")),
+		str(view.get("clears_on", deal.get("clears_on", ""))))
+	var tone := "open"
+	if state == MarketDealRecords.SIGNED:
+		tone = "signed"
+	elif state == MarketDealRecords.FAILED or state == MarketDealRecords.BLOCKED:
+		tone = "alert"
+	lane.row(items, {"id": "", "kind": "verdict", "label": label,
+		"right": str(view.get("date", "")), "tone": tone}, 32.0, 6.0)
 
 
-static func _window_line(view: Dictionary) -> String:
+func _briefing(items: Array, lane: SheetLane, view: Dictionary) -> void:
+	var line := str(view.get("briefing", ""))
+	if line == "":
+		line = MarketDealCopy.briefing(view)
+	lane.note(items, line, 22.0, 8.0)
+
+
+func _route_package(items: Array, lane: SheetLane, view: Dictionary, vp: Vector2,
+		touch: bool) -> void:
+	var wide := vp.x >= WIDE_AT
+	var w := lane.width()
+	if wide:
+		w = (lane.width() - GAP_X) * 0.5
+		var left := SheetLane.MARGIN
+		var right := left + w + GAP_X
+		items.append({"id": "", "kind": "caption", "label": "ROUTE",
+			"rect": Rect2(left, lane.y, w, 16.0)})
+		items.append({"id": "", "kind": "caption", "label": "PACKAGE",
+			"rect": Rect2(right, lane.y, w, 16.0)})
+		lane.skip(20.0)
+		_route_card(items, Rect2(left, lane.y, w, CARD_H), view, touch)
+		_package_card(items, Rect2(right, lane.y, w, CARD_H), view)
+		lane.skip(CARD_H + 10.0)
+		return
+	items.append({"id": "", "kind": "caption", "label": "ROUTE",
+		"rect": Rect2(SheetLane.MARGIN, lane.y, w, 16.0)})
+	lane.skip(20.0)
+	_route_card(items, Rect2(SheetLane.MARGIN, lane.y, w, CARD_H), view, touch)
+	lane.skip(CARD_H + 10.0)
+	items.append({"id": "", "kind": "caption", "label": "PACKAGE",
+		"rect": Rect2(SheetLane.MARGIN, lane.y, w, 16.0)})
+	lane.skip(20.0)
+	_package_card(items, Rect2(SheetLane.MARGIN, lane.y, w, CARD_H), view)
+	lane.skip(CARD_H + 10.0)
+
+
+func _route_card(items: Array, card: Rect2, view: Dictionary, touch: bool) -> void:
+	var route_h: float = UiChrome.tap_h(ROUTE_H, touch)
+	var route := Rect2(card.position.x + 14.0,
+		card.position.y + (card.size.y - route_h) * 0.5,
+		card.size.x - 28.0, route_h)
+	items.append({"id": "", "kind": "outcome", "sold": true,
+		"seller_name": str(view.get("from_name", ViewCopy.club(view, "FROM"))),
+		"buyer_name": str(view.get("to_name", ViewCopy.club(view, "TO"))),
+		"seller_flag": EntityLabel.flag(str(view.get("from_country", ""))),
+		"buyer_flag": EntityLabel.flag(str(view.get("to_country", ""))),
+		"metrics": "", "delta": "", "body": "",
+		"route_rect": route, "metrics_rect": Rect2(route.position, Vector2.ZERO),
+		"rect": card})
+	_club_door(items, Rect2(route.position, Vector2(route.size.x * 0.5 - 8.0, route.size.y)),
+		str(view.get("from_id", ViewCopy.club_id(view, "FROM"))))
+	_club_door(items, Rect2(route.position.x + route.size.x * 0.5, route.position.y,
+		route.size.x * 0.5, route.size.y), str(view.get("to_id", ViewCopy.club_id(view, "TO"))))
+
+
+func _package_card(items: Array, rect: Rect2, view: Dictionary) -> void:
+	var years := int(view.get("years", 1))
+	var line := "%s · %d %s" % [str(view.get("wage_text", "")), years,
+		"YEAR" if years == 1 else "YEARS"]
+	var foot := "AGENT %s · BONUS %s · SELL-ON %s" % [
+		str(view.get("agent_text", "")), str(view.get("bonus_text", "")),
+		str(view.get("sell_on_text", ""))]
+	items.append({"id": "", "kind": "package", "caption": "FEE",
+		"fee": str(view.get("fee_text", "")), "line": line, "foot": foot, "rect": rect})
+
+
+func _compliance(items: Array, lane: SheetLane, view: Dictionary, touch: bool) -> void:
+	var blockers: Array = []
+	var warnings: Array = []
+	var passes: Array = []
+	for check in view.get("checks", []):
+		var row: Dictionary = check
+		if not bool(row.get("ok", false)):
+			blockers.append(row)
+		elif bool(row.get("warning", false)):
+			warnings.append(row)
+		else:
+			passes.append(row)
+	if blockers.is_empty() and warnings.is_empty() and passes.is_empty():
+		return
+	lane.caption(items, "COMPLIANCE")
+	for row in blockers:
+		lane.row(items, {"id": "", "kind": "check", "row": row}, lane.row_h, 2.0)
+	for row in warnings:
+		lane.row(items, {"id": "", "kind": "check", "row": row}, lane.row_h, 2.0)
+	var details_open := bool(view.get("details", false))
+	_toggle(items, lane, "deal:details", "HIDE DETAILS" if details_open else "DETAILS", touch)
+	if details_open:
+		for row in passes:
+			lane.row(items, {"id": "", "kind": "check", "row": row}, lane.row_h, 2.0)
+	var trail_open := bool(view.get("trail", false))
+	_toggle(items, lane, "deal:trail",
+		"HIDE PAPER TRAIL" if trail_open else "PAPER TRAIL", touch)
+	if not trail_open:
+		return
+	var steps: Array = view.get("timeline", [])
+	if steps.is_empty():
+		lane.note(items, "No events recorded yet.")
+	for step in steps:
+		var row: Dictionary = step
+		lane.row(items, {"id": "", "kind": "step", "row": row}, lane.row_h, 2.0)
+
+
+func _toggle(items: Array, lane: SheetLane, id: String, label: String, touch: bool) -> void:
+	var h: float = UiChrome.tap_h(TOGGLE_H, touch)
+	lane.row(items, {"id": id, "kind": "button", "label": label, "primary": false}, h, 4.0)
+
+
+func _club_door(items: Array, rect: Rect2, club_id: String) -> void:
+	if club_id == "":
+		return
+	items.append({"id": "club:" + club_id, "kind": "", "rect": rect})
+
+
+func _window_line(view: Dictionary) -> String:
 	var window: Dictionary = view.get("window", {})
 	var line := "THE WINDOW IS CLOSED · OPENS %s" % str(window.get("opens_on", ""))
 	if bool(view.get("free_agent", false)):
@@ -85,12 +185,28 @@ func _menu_open(view: Dictionary) -> bool:
 
 class ViewCopy:
 	static func player(view: Dictionary) -> String:
+		var given := str(view.get("player_name", ""))
+		if given != "":
+			return given
 		var deal: Dictionary = view.get("deal", {})
+		for pair in view.get("terms", []):
+			var row: Array = pair
+			if str(row[0]) == "PLAYER":
+				return str(row[1])
 		return LeagueMarketView.player_name(str(deal.get("player_id", "")))
 
+	static func club(view: Dictionary, key: String) -> String:
+		var given := str(view.get(key.to_lower() + "_name", ""))
+		if given != "":
+			return given
+		for pair in view.get("terms", []):
+			var row: Array = pair
+			if str(row[0]) == key:
+				return str(row[1])
+		return ""
 
-static func _shown_state(state: String, view: Dictionary) -> String:
-	if state != MarketDealRecords.CLEARANCE_PENDING:
-		return MarketDealCopy.state(state)
-	var deal: Dictionary = view.get("deal", {})
-	return MarketDealCopy.clearance(str(deal.get("clears_on", "")))
+	static func club_id(view: Dictionary, key: String) -> String:
+		var given := str(view.get(key.to_lower() + "_id", ""))
+		if given != "":
+			return given
+		return ""

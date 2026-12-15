@@ -261,24 +261,53 @@ func test_the_inspector_names_the_state_the_reason_and_the_god_doors() -> void:
 	var items: Array = LeagueDealSheet.new().layout(vp, view)
 	var doors := 0
 	var terms := 0
+	var verdict := false
+	var route: Dictionary = {}
+	var package: Dictionary = {}
+	var flagged := 0
 	for item in items:
 		if str(item["id"]).begins_with(MarketMenu.ACT):
 			doors += 1
 			assert_true(bool(item.get("disabled", false)), "a signed deal left a god verb live")
 		if str(item["kind"]) == "term":
 			terms += 1
-	assert_eq(doors, 3, "the inspector lost FORCE, BLOCK or REWRITE")
-	assert_gte(terms, 5, "the inspector itemised no terms")
-	var flagged := 0
-	for item in items:
-		if str(item["kind"]) == "term" and item.get("flag") != null:
+		if str(item["kind"]) == "verdict":
+			verdict = true
+		if str(item["kind"]) == "outcome":
+			route = item
+		if str(item["kind"]) == "package":
+			package = item
+		if item.get("seller_flag") != null and item.get("buyer_flag") != null:
 			flagged += 1
-	assert_eq(flagged, 2, "the FROM and TO terms lost their club flags")
+	assert_eq(doors, 3, "the inspector lost FORCE, BLOCK or REWRITE")
+	assert_eq(terms, 0, "the inspector still paints kv term rows")
+	assert_true(verdict, "the inspector lost its verdict strip")
+	assert_false(route.is_empty(), "the inspector lost its route card")
+	assert_false(package.is_empty(), "the inspector lost its package card")
+	assert_eq(flagged, 1, "the route card lost its two club flags")
 	var inline := 0
 	for item in items:
 		if str(item.get("id", "")).begins_with("god:"):
 			inline += 1
 	assert_eq(inline, 0, "the inspector still paints an inline god door")
+
+	var forced := PLDatabase.row(
+		"SELECT * FROM deal WHERE state = 'signed' AND god = 'force' ORDER BY id LIMIT 1;")
+	if not forced.is_empty():
+		fake.deal_id = str(forced["id"])
+		var forced_view := LeagueMarketView.deal(fake)
+		var notes := {}
+		for check in forced_view.get("checks", []):
+			var row: Dictionary = check
+			assert_true(bool(row.get("ok", false)),
+				"a forced signed deal shows a live blocker: %s" % str(row.get("code", "")))
+			notes[str(row.get("name", ""))] = str(row.get("detail", ""))
+		assert_eq(str(notes.get("wage_budget", "")), "wage_budget_override",
+			"the sealed wage check lost its override note")
+		assert_eq(str(notes.get("ffp", "")), "ffp_override",
+			"the sealed ffp check lost its override note")
+		assert_eq(str(notes.get("list", "")), "arrears_override",
+			"the sealed list check lost its override note")
 
 	var failed := PLDatabase.row(
 		"SELECT * FROM deal WHERE state = 'failed' ORDER BY id LIMIT 1;")
@@ -289,6 +318,154 @@ func test_the_inspector_names_the_state_the_reason_and_the_god_doors() -> void:
 			"the inspector lost a failed state")
 		assert_true(str(fail_view.get("reason", "")) != "",
 			"the inspector lost the reason code a deal failed with")
+
+
+func test_a_signed_deal_view_reads_the_recorded_seal_verdict() -> void:
+	var season := _open()
+	var fake := _fake(season)
+	var signed := _signed_deal(0)
+	fake.deal_id = str(signed["id"])
+	var view := LeagueMarketView.deal(fake)
+	var list_note := "arrears_override" if str(signed.get("god", "")) == "force" else "at signing"
+	for check in view.get("checks", []):
+		var row: Dictionary = check
+		assert_true(bool(row.get("ok", false)),
+			"a signed deal still shows a live blocker: %s" % str(row.get("code", "")))
+		match str(row.get("name", "")):
+			"club":
+				assert_eq(str(row.get("detail", "")), "sealed", "the sealed club check lost its note")
+			"window":
+				assert_eq(str(row.get("detail", "")), "sealed", "the sealed window check lost its note")
+			"list":
+				assert_eq(str(row.get("detail", "")), list_note,
+					"the sealed list check lost its note")
+	assert_eq(str(view.get("briefing", "")), MarketDealCopy.briefing(view),
+		"the view lost its briefing")
+	assert_false(str(view.get("briefing", "")).contains("NO REFUSAL"),
+		"the briefing repeated the verdict")
+	assert_eq(MarketDealCopy.verdict("signed", "", ""), "SIGNED · NO REFUSAL",
+		"a clean signed deal lost its verdict")
+	assert_eq(MarketDealCopy.verdict("agreed", "", ""), "AGREED",
+		"an open deal claimed no refusal")
+	assert_eq(MarketDealCopy.verdict("clearance_pending", "", "2026-09-01"),
+		"AWAITING CLEARANCE · CLEARS 2026-09-01", "clearance lost its standing copy")
+	assert_eq(MarketDealCopy.check_result({"name": "club", "ok": false, "code": "not_at_club"}),
+		"HE IS NOT AT THAT CLUB", "a failure kept its raw code")
+	assert_eq(MarketDealCopy.check_result(
+		{"name": "wage_budget", "ok": true, "detail": "wage_budget_override"}),
+		"OVERRIDDEN BY GOD · WAGE BUDGET", "an override lost its note")
+	for state in ["agreed", "clearance_pending", "signed", "failed", "blocked", "collapsed"]:
+		var line := MarketDealCopy.briefing({"state": state, "player_name": "Ada",
+			"from_name": "Arsenal", "to_name": "Chelsea", "fee_text": "£5.0M",
+			"wage_text": "£20K/WK", "reason": "no_cash"})
+		assert_true(line != "", "the %s briefing is empty" % state)
+		assert_false(line.contains("NO REFUSAL"), "the %s briefing claimed no refusal" % state)
+
+
+func test_a_sealed_view_keeps_permit_and_cup_tied_warnings() -> void:
+	var view := {
+		"empty": false, "deal_id": "deal:warn:1", "deal": {}, "player_id": "P-1",
+		"player_name": "Ada", "from_name": "Arsenal", "to_name": "Chelsea",
+		"from_id": "ENG-ARS1", "to_id": "ENG-CHE1", "from_country": "ENG",
+		"to_country": "ENG", "fee_text": "£5.0M", "wage_text": "£20K/WK",
+		"agent_text": "£0", "bonus_text": "£0", "sell_on_text": "0%", "years": 3,
+		"date": DATE, "state": "signed", "reason": "", "clears_on": "", "details": false,
+		"trail": true, "touch": false, "can_act": false, "window": {"open": true},
+		"timeline": [], "menu": "",
+		"checks": [
+			{"name": "club", "ok": true, "code": "ok", "detail": "sealed", "warning": false},
+			{"name": "permit", "ok": true, "code": "permit", "warning": true,
+				"detail": "SIGNS UNREGISTERED · PERMIT 50 / 72"},
+			{"name": "cup_tied", "ok": true, "code": "cup_tied", "warning": true,
+				"detail": "CUP-TIED · FA CUP"},
+		],
+	}
+	var items: Array = LeagueDealSheet.new().layout(Vector2(1600, 900), view)
+	var shown := {}
+	for item in items:
+		if str(item["kind"]) == "check":
+			shown[str((item["row"] as Dictionary).get("name", ""))] = true
+	assert_true(shown.has("permit"), "the sealed deal hid its permit warning")
+	assert_true(shown.has("cup_tied"), "the sealed deal hid its cup-tied warning")
+	assert_false(shown.has("club"), "the sealed deal painted a pass without Details")
+	view["details"] = true
+	var opened: Array = LeagueDealSheet.new().layout(Vector2(1600, 900), view)
+	var seen := {}
+	for item in opened:
+		if str(item["kind"]) == "check":
+			seen[str((item["row"] as Dictionary).get("name", ""))] = true
+	assert_true(seen.has("club"), "Details did not reveal the passes")
+
+
+func test_the_deal_briefing_splits_wide_and_stacks_on_a_phone() -> void:
+	var view := {
+		"empty": false, "deal_id": "deal:brief:1", "deal": {}, "player_id": "P-1",
+		"player_name": "Ada", "from_name": "Arsenal", "to_name": "Chelsea",
+		"from_id": "ENG-ARS1", "to_id": "ENG-CHE1", "from_country": "ENG",
+		"to_country": "ENG", "fee_text": "£5.0M", "wage_text": "£20K/WK",
+		"agent_text": "£0", "bonus_text": "£0", "sell_on_text": "0%", "years": 3,
+		"date": DATE, "state": "signed", "reason": "", "clears_on": "", "details": false,
+		"trail": true, "touch": false, "can_act": false, "window": {"open": true},
+		"timeline": [{"date": DATE, "state": "signed", "reason": ""}], "menu": "",
+		"checks": [{"name": "club", "ok": true, "code": "ok", "detail": "sealed",
+			"warning": false}],
+	}
+	var desktop: Array = LeagueDealSheet.new().layout(Vector2(1600, 900), view)
+	var route: Dictionary = {}
+	var pkg: Dictionary = {}
+	for item in desktop:
+		if str(item["kind"]) == "outcome":
+			route = item
+		if str(item["kind"]) == "package":
+			pkg = item
+	assert_false(route.is_empty(), "the desktop deal lost its route card")
+	assert_false(pkg.is_empty(), "the desktop deal lost its package card")
+	assert_eq((route["rect"] as Rect2).position.y, (pkg["rect"] as Rect2).position.y,
+		"the wide cards do not sit side by side")
+	assert_gt((pkg["rect"] as Rect2).position.x, (route["rect"] as Rect2).position.x,
+		"the package is not right of the route")
+	var phone_view: Dictionary = view.duplicate(true)
+	phone_view["touch"] = true
+	var phone: Array = LeagueDealSheet.new().layout(Vector2(360, 640), phone_view)
+	var phone_route: Dictionary = {}
+	var phone_pkg: Dictionary = {}
+	for item in phone:
+		var id := str(item.get("id", ""))
+		if str(item["kind"]) == "outcome":
+			phone_route = item
+		if str(item["kind"]) == "package":
+			phone_pkg = item
+		if id == "deal:details" or id == "deal:trail":
+			assert_gte((item["rect"] as Rect2).size.y, UiChrome.TAP_H,
+				"%s is under a finger" % id)
+	assert_gt((phone_pkg["rect"] as Rect2).position.y,
+		(phone_route["rect"] as Rect2).end.y, "the phone package is not below the route")
+
+
+func test_the_deal_panel_toggles_are_independent_and_session_only() -> void:
+	var season := _open()
+	var fake := _fake(season)
+	var signed := _signed_deal(0)
+	fake.deal_id = str(signed["id"])
+	var view := LeagueMarketView.deal(fake)
+	assert_false(bool(view.get("details", true)), "passes opened by default")
+	assert_true(bool(view.get("trail", false)), "a signed deal collapsed its paper trail")
+	assert_true(LeagueMarketDoors.press(fake, "deal:details"), "DETAILS was refused")
+	assert_true(bool(LeagueMarketView.deal(fake).get("details", false)), "DETAILS did not open")
+	assert_true(bool(LeagueMarketView.deal(fake).get("trail", true)),
+		"DETAILS toggled the paper trail")
+	assert_true(LeagueMarketDoors.press(fake, "deal:trail"), "PAPER TRAIL was refused")
+	assert_false(bool(LeagueMarketView.deal(fake).get("trail", true)),
+		"PAPER TRAIL did not close")
+	assert_true(bool(LeagueMarketView.deal(fake).get("details", false)),
+		"PAPER TRAIL toggled Details")
+	var blocked := PLDatabase.row(
+		"SELECT * FROM deal WHERE state = 'blocked' ORDER BY id LIMIT 1;")
+	if not blocked.is_empty():
+		fake.deal_id = str(blocked["id"])
+		fake.state.deal_panels = {}
+		assert_false(bool(LeagueMarketView.deal(fake).get("trail", true)),
+			"a blocked deal expanded its paper trail")
 
 
 func test_a_closed_window_disables_the_panel_with_its_reason_and_opening_date() -> void:
@@ -363,8 +540,10 @@ func test_a_phone_market_sheet_keeps_every_door_finger_sized_and_scrolls() -> vo
 	var deal := _signed_deal(0)
 	fake.deal_id = str(deal["id"])
 	for item in LeagueDealSheet.new().layout(vp, LeagueMarketView.deal(fake)):
-		if str(item["id"]).begins_with("god:"):
-			assert_gte((item["rect"] as Rect2).size.y, UiChrome.TAP_H, "a god door is under a finger")
+		var id := str(item["id"])
+		if id.begins_with("god:") or id == "deal:details" or id == "deal:trail":
+			assert_gte((item["rect"] as Rect2).size.y, UiChrome.TAP_H,
+				"%s is under a finger" % id)
 
 
 func test_the_market_panel_exposes_no_club_context_inbox_or_tasks() -> void:
@@ -918,12 +1097,12 @@ func test_the_war_sheet_paints_a_sold_outcome_without_bid_chrome() -> void:
 
 func test_the_deal_sheet_paints_club_flags_on_from_and_to() -> void:
 	var view := {
-		"empty": false, "deal_id": "deal:flag:1", "deal": {}, "player_id": "p1", "date": DATE,
-		"state": "proposed", "reason": "", "checks": [], "timeline": [],
-		"window": {"open": true}, "from_id": "ENG-ARS1", "to_id": "ENG-CHE1",
-		"from_country": "ENG", "to_country": "ENG", "can_act": true,
-		"terms": [["PLAYER", "A Player"], ["FROM", "Arsenal"], ["TO", "Chelsea"],
-			["FEE", "£1"], ["WAGE", "£1"]],
+		"empty": false, "deal_id": "deal:flag:1", "deal": {}, "player_id": "p1",
+		"player_name": "A Player", "date": DATE, "state": "proposed", "reason": "",
+		"checks": [], "timeline": [], "window": {"open": true},
+		"from_id": "ENG-ARS1", "to_id": "ENG-CHE1", "from_name": "Arsenal",
+		"to_name": "Chelsea", "from_country": "ENG", "to_country": "ENG", "can_act": true,
+		"fee_text": "£1", "wage_text": "£1/WK", "years": 1,
 	}
 	var sheet := LeagueDealSheet.new()
 	var board: Control = sheet.body_board()
@@ -932,11 +1111,15 @@ func test_the_deal_sheet_paints_club_flags_on_from_and_to() -> void:
 	await get_tree().process_frame
 	var flagged := 0
 	for child in board.get_children():
-		if not (child is SheetRow) or not (child as Control).visible:
+		if not (child is Control) or not (child as Control).visible:
 			continue
-		if not (child as Control).has_node("Icon"):
-			continue
-		if ((child as Control).get_node("Icon") as TextureRect).visible:
+		if (child as Control).has_node("SellerFlag") \
+				and ((child as Control).get_node("SellerFlag") as TextureRect).visible \
+				and ((child as Control).get_node("SellerFlag") as TextureRect).texture != null:
+			flagged += 1
+		if (child as Control).has_node("BuyerFlag") \
+				and ((child as Control).get_node("BuyerFlag") as TextureRect).visible \
+				and ((child as Control).get_node("BuyerFlag") as TextureRect).texture != null:
 			flagged += 1
 	assert_eq(flagged, 2, "the deal sheet paints no club flags on FROM and TO")
 	board.queue_free()
