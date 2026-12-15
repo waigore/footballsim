@@ -38,8 +38,7 @@ func install(fixtures: Array, competition_id: String, set_clock: bool = true) ->
 		+ "VALUES " + ", ".join(values) + ";",
 		bindings,
 	)
-	if not LeagueCup.is_cup(competition_id) \
-			and PLRepository.shared().competition_kind(competition_id) != "friendly":
+	if not LeagueCup.is_cup(competition_id):
 		PLDatabase.execute(
 			"INSERT INTO league_table (club_id, competition_id, season_index) "
 			+ "SELECT id, competition_id, ? FROM club WHERE competition_id = ?;",

@@ -194,6 +194,23 @@ func test_continue_settles_friendlies_without_competitive_side_effects() -> void
 	assert_eq(int((league_played[0] as Dictionary).get("n", -1)), 0,
 		"the run played a league fixture on the landing day")
 
+	var pl_fx := PLDatabase.row(
+		"SELECT * FROM league_fixture WHERE competition_id = 'PL' "
+		+ "AND kickoff = ? ORDER BY id LIMIT 1;", [first_league])
+	var pl_club := str(pl_fx["home_club_id"])
+	for row in season.record.fixtures.recent(pl_club, 5):
+		assert_false(Friendlies.is_friendly(str((row as Dictionary)["competition_id"])),
+			"recent form includes a friendly")
+	PLDatabase.execute(
+		"UPDATE league_fixture SET status = 'played', home_goals = 1, away_goals = 0 "
+		+ "WHERE id = ?;", [str(pl_fx["id"])])
+	var recent := season.record.fixtures.recent(pl_club, 5)
+	assert_true(recent.size() >= 1, "recent form lost the played league match")
+	assert_eq(str((recent[0] as Dictionary)["competition_id"]), "PL",
+		"recent form did not return the league match first")
+	assert_eq(season.record.fixtures.recent(pl_club, 1).size(), 1,
+		"recent form ignored its limit")
+
 
 func test_injuries_carry_and_cards_are_wiped_in_friendlies() -> void:
 	var season := _fresh("injury_cards")
