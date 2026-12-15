@@ -4,7 +4,7 @@ extends RefCounted
 
 const PROACTIVE := ["behind", "check", "overlap", "box_crash"]
 const RUN_SUPPORT_FLOOR := 20.0
-const RUN_COMMIT_GAP := 22.0
+const RUN_COMMIT_GAP := 60.0
 
 
 var e = null

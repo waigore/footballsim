@@ -4,7 +4,8 @@ extends RefCounted
 
 const CADENCE_DEEP := 0.30
 const CADENCE_OPEN := 0.55
-const CADENCE_BASE_SCALE := 2.75
+const CADENCE_DEEP_SCALE := 1.0
+const CADENCE_OPEN_SCALE := 3.20
 const CADENCE_TEMPO_SPAN := 0.90
 const CADENCE_TEMPO_MIN := 0.55
 const CADENCE_TEMPO_MAX := 1.60
@@ -126,8 +127,8 @@ func _due(p) -> bool:
 
 
 static func decide_cadence(tempo: float, pressure: float, deep_attack: bool) -> float:
-	var base: float = CADENCE_DEEP if deep_attack else CADENCE_OPEN
-	base *= CADENCE_BASE_SCALE
+	var base: float = CADENCE_DEEP * CADENCE_DEEP_SCALE if deep_attack \
+		else CADENCE_OPEN * CADENCE_OPEN_SCALE
 	base *= clampf(1.0 + (0.5 - clampf(tempo, 0.0, 1.0)) * CADENCE_TEMPO_SPAN,
 		CADENCE_TEMPO_MIN, CADENCE_TEMPO_MAX)
 	base *= 1.0 - clampf(pressure, 0.0, 1.5) * CADENCE_PRESSURE
@@ -135,6 +136,10 @@ static func decide_cadence(tempo: float, pressure: float, deep_attack: bool) -> 
 
 
 func hold_after_receive(p: Variant) -> void:
+	var deep_attack: bool = e.attacking_x(p.team, p.pos) > e.L * 0.62
+	if deep_attack:
+		decide_cd[p.id] = e.clock
+		return
 	var pressure: float = e.pressure_on(p)
 	var tempo: float = float(e.style_of(p.team).get("tempo", 0.5))
 	decide_cd[p.id] = e.clock + decide_cadence(tempo, pressure, false)

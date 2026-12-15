@@ -103,6 +103,23 @@ func test_the_cadence_reads_the_live_style_tempo() -> void:
 	assert_true(fast < slow, "the receipt hold ignored the live tempo knob")
 
 
+func test_a_deep_receipt_does_not_hold_the_attack_up() -> void:
+	var eng := MatchEngine.new(4101, "ENG-MUN1", "ENG-MCI1")
+	var carrier = null
+	for p in eng.players:
+		if p.team == 0 and not p.is_gk:
+			carrier = p
+			break
+	assert_true(carrier != null, "the engine fielded no carrier")
+	carrier.pos = eng.to_world(0, Vector2(0.82, 0.5))
+	eng.ball.pos = carrier.pos
+	eng.ball.owner_id = carrier.id
+	eng.possession_team = 0
+	eng.brain.on_ball.hold_after_receive(carrier)
+	assert_lte(float(eng.brain.on_ball.decide_cd[carrier.id]), eng.clock + 0.001,
+		"a deep receipt kept the carrier waiting before it could shoot or pass")
+
+
 func test_the_counter_is_monotone_and_uncapped() -> void:
 	var clean := PassVolumeConstraints.audit_record(
 		PassVolumeConstraints.from_overrides({"passes_0": 5000, "passes_ok_0": 4000,

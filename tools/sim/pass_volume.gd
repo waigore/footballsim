@@ -8,13 +8,15 @@ extends SceneTree
 ##   godot --headless --path . --script res://tools/sim/pass_volume.gd -- 8 20000 ENG-MUN1 ENG-MCI1
 ##   godot --headless --path . --script res://tools/sim/pass_volume.gd -- 8 20000 '' '' 20
 ##
-## Args: [matches] [seed0] [home] [away] [minutes]. With no home/away pair the
-## ten-fixture Premier League round rotates across the sample; a non-zero
-## minutes value plays only that opening stretch and projects the total for a
-## quick calibration look. The default match count and seed are read from
-## data/pl_pass_volume_envelope.json so the gate and this command agree. Exits 1
-## when a band or the tail gate fails, so a candidate retune can be checked in
-## one command.
+## Args: [matches] [seed0] [home] [away] [minutes] [index0]. With no home/away
+## pair the ten-fixture Premier League round rotates across the sample; a
+## non-zero minutes value plays only that opening stretch and projects the total
+## for a quick calibration look. index0 offsets the rotation slot so a large
+## sample can run as shards and pool to the same seed→fixture mapping; set
+## PASS_VOLUME_OUT to write the rows as JSON lines for the pooled report. The
+## default match count and seed are read from data/pl_pass_volume_envelope.json
+## so the gate and this command agree. Exits 1 when a band or the tail gate
+## fails, so a candidate retune can be checked in one command.
 
 func _init() -> void:
 	var envelope := PassVolumeCalibration.load_envelope()
@@ -29,6 +31,7 @@ func _init() -> void:
 	var home := ""
 	var away := ""
 	var minutes := 0.0
+	var index0 := 0
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:
 		wanted = int(args[0])
@@ -40,6 +43,8 @@ func _init() -> void:
 		away = str(args[3])
 	if args.size() > 4:
 		minutes = float(args[4])
+	if args.size() > 5:
+		index0 = int(args[5])
 	var seeds: Array = []
 	for i in range(wanted):
 		seeds.append(seed0 + i)
@@ -51,13 +56,20 @@ func _init() -> void:
 			"" if minutes <= 0.0 else " (first %.0f minutes)" % minutes])
 	var rows: Array = []
 	for i in range(seeds.size()):
-		var row := PassVolumeCalibration.play(int(seeds[i]), home, away, minutes, i)
+		var row := PassVolumeCalibration.play(int(seeds[i]), home, away, minutes, index0 + i)
 		rows.append(row)
 		print("  %s v %s  seed %d  combined %4d  (%d + %d)  shots %d  goals %d  %s"
 			% [str(row["home_id"]), str(row["away_id"]), int(row["seed"]),
 				int(row["combined"]), int(row["home"]), int(row["away"]),
 				int(row["shots"]), int(row["goals"]),
 				"" if bool(row["finished"]) else "at %.0f minutes" % float(row["minutes"])])
+	var out := OS.get_environment("PASS_VOLUME_OUT").strip_edges()
+	if not out.is_empty():
+		var f := FileAccess.open(out, FileAccess.WRITE)
+		if f != null:
+			for row in rows:
+				f.store_line(JSON.stringify(row))
+			f.close()
 	var elapsed := Time.get_ticks_msec() - started
 	if minutes > 0.0:
 		var projected := 0.0

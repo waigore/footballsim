@@ -11,6 +11,7 @@ One SQLite database feeds it.
 | `data/fc_sheet.csv` | Sofifa EA FC 26 sub-stats and card extras |
 | `data/fc_ratings.json` | Face/positional weights and synthesis |
 | `data/pl_scoring_envelope.json` | PL scoring bands and the frozen 1X2 Poisson baseline |
+| `data/pl_pass_volume_envelope.json` | PL combined pass-attempt bands and the seeded sample gate |
 | `user://cache/pl_seed_v<N>.sqlite` | Per-version working copy; in-sim stats land here |
 
 A `db_version` bump replaces the cache and clears in-sim stats.
