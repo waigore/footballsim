@@ -193,8 +193,14 @@ static func open_war(screen: Object, war_id: String) -> void:
 
 
 static func open_deal(screen: Object, deal_id: String) -> void:
+	if deal_id == "details" or deal_id == "trail":
+		var deal := MarketDealRecords.load(str(screen.deal_id))
+		MarketDealCopy.toggle_panel(screen, str(deal.get("state", "")), deal_id)
+		screen.refresh()
+		return
 	if deal_id == "":
 		return
+	MarketDealCopy.clear_panels(screen)
 	screen.deal_id = deal_id
 	screen.state.clear_market()
 	LeagueDoors.go(screen, screen.MODE_DEAL)

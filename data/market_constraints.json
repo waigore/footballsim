@@ -203,6 +203,14 @@
       "scope": "deal"
     },
     {
+      "id": "C-DEAL-04",
+      "text": "Every signed deal leaves the player at the buying club: player.club_id = to_club_id at signing and after.",
+      "tiers": [
+        "A"
+      ],
+      "scope": "deal"
+    },
+    {
       "id": "C-ELIG-01",
       "text": "Selectable implies a registration row that is not ineligible, pending or unlisted.",
       "tiers": [

@@ -10,6 +10,7 @@ var _doors: Array = []
 var _fields: Array = []
 var _cards: Array = []
 var _outcomes: Array = []
+var _packages: Array = []
 
 
 func _init() -> void:
@@ -21,7 +22,8 @@ func _init() -> void:
 
 func settle(items: Array, vp: Vector2) -> void:
 	size = Vector2(maxf(vp.x, 1.0), maxf(vp.y, 1.0))
-	var used := {"row": 0, "label": 0, "door": 0, "field": 0, "card": 0, "outcome": 0}
+	var used := {"row": 0, "label": 0, "door": 0, "field": 0, "card": 0, "outcome": 0,
+		"package": 0}
 	for item in items:
 		var rect: Rect2 = item["rect"]
 		var kind := str(item.get("kind", ""))
@@ -41,8 +43,11 @@ func settle(items: Array, vp: Vector2) -> void:
 			"outcome":
 				MarketBoardChrome.outcome_at(_outcome(used["outcome"]), rect, item)
 				used["outcome"] += 1
+			"package":
+				MarketBoardChrome.package_at(_package(used["package"]), rect, item)
+				used["package"] += 1
 			"window", "market_row", "war", "war_closed", "free_agent", "loan", "mover", \
-					"bid", "term", "check", "step":
+					"bid", "term", "verdict", "check", "step":
 				MarketBoardRows.paint(_row(used["row"]), rect, kind, item)
 				used["row"] += 1
 	BoardPool.hide_tail(_labels, used["label"])
@@ -51,6 +56,7 @@ func settle(items: Array, vp: Vector2) -> void:
 	_hide_dicts(_fields, used["field"], "panel")
 	_hide_dicts(_cards, used["card"], "panel")
 	BoardPool.hide_tail(_outcomes, used["outcome"])
+	BoardPool.hide_tail(_packages, used["package"])
 
 
 func _hide_dicts(pool: Array, used: int, key: String) -> void:
@@ -100,3 +106,9 @@ func _outcome(index: int) -> Panel:
 	while _outcomes.size() <= index:
 		_outcomes.append(MarketBoardChrome.make_outcome(self, _outcomes.size()))
 	return _outcomes[index] as Panel
+
+
+func _package(index: int) -> Panel:
+	while _packages.size() <= index:
+		_packages.append(MarketBoardChrome.make_package(self, _packages.size()))
+	return _packages[index] as Panel

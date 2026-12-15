@@ -38,11 +38,13 @@ static func validate(deal: Dictionary, date: String, mode: Dictionary = {}) -> D
 
 
 static func check(name: String, deal: Dictionary, date: String, mode: Dictionary = {}) -> Dictionary:
+	if bool(mode.get("sealed", false)):
+		return sealed_check(name, deal, mode)
 	match name:
 		"window":
 			return window(deal, date)
 		"club":
-			return club(deal)
+			return club(deal, mode)
 		"terms":
 			return terms(deal)
 		"consent":
@@ -56,6 +58,24 @@ static func check(name: String, deal: Dictionary, date: String, mode: Dictionary
 		"list":
 			return list_check(deal, mode)
 	return pass_with("")
+
+
+static func sealed_check(name: String, deal: Dictionary, mode: Dictionary = {}) -> Dictionary:
+	match name:
+		"window":
+			return pass_with("sealed")
+		"club":
+			return club(deal, mode)
+		"terms":
+			return terms(deal)
+	if str(deal.get("god", "")) == "force":
+		if name == "wage_budget":
+			return pass_with("wage_budget_override")
+		if name == "ffp":
+			return pass_with("ffp_override")
+		if name == "list":
+			return pass_with("arrears_override")
+	return pass_with("at signing")
 
 
 static func window(deal: Dictionary, date: String) -> Dictionary:
@@ -76,11 +96,15 @@ static func window(deal: Dictionary, date: String) -> Dictionary:
 	return pass_with(str(verdict.get("window_id", "")))
 
 
-static func club(deal: Dictionary) -> Dictionary:
+static func club(deal: Dictionary, mode: Dictionary = {}) -> Dictionary:
 	var player := PLDatabase.row("SELECT id, club_id, roster FROM player WHERE id = ?;",
 		[str(deal.get("player_id", ""))])
 	if player.is_empty():
 		return fail(NOT_AT_CLUB, "no such player")
+	if bool(mode.get("sealed", false)):
+		if str(player.get("club_id", "x")) != str(deal.get("to_club_id", "")):
+			return fail(NOT_AT_CLUB, "the player is not at the buying club")
+		return pass_with("sealed")
 	if str(player.get("roster", PlayerRoster.SENIOR)) == PlayerRoster.ACADEMY:
 		return fail(ACADEMY, "an academy player cannot move on the market")
 	if is_obligation(deal) or str(deal.get("kind", "")) == "loan_option":

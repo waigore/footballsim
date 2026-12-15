@@ -2310,8 +2310,11 @@ func test_a_deal_sheet_spells_out_its_refusal_and_free_agent_escape() -> void:
 	var view := {"touch": false, "empty": false, "deal": {"player_id": "P1"},
 		"state": "refused", "reason": "wages", "date": "2026-08-15", "terms": [],
 		"checks": [], "timeline": [], "can_act": true}
-	assert_true(_has_note(sheet.layout(_vp(), view), "WAGES"),
-		"a deal sheet lost its refusal line")
+	var verdict := ""
+	for item in sheet.layout(_vp(), view):
+		if str((item as Dictionary).get("kind", "")) == "verdict":
+			verdict = str((item as Dictionary).get("label", ""))
+	assert_true(verdict.contains("WAGES"), "a deal sheet lost its refusal line")
 	view["can_act"] = false
 	view["free_agent"] = true
 	assert_true(_has_note(sheet.layout(_vp(), view), "A FREE AGENT"),

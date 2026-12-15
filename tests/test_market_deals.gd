@@ -728,6 +728,75 @@ func test_an_obligation_skips_the_wage_budget() -> void:
 	assert_eq(str(verdict.get("detail", "")), "obligation", "the skip has no note")
 
 
+func test_sealed_checks_read_the_signing_state_not_seller_membership() -> void:
+	var season := _fresh("Deal Sealed")
+	var from := _club_in("PL", 0)
+	var to := _club_in("PL", 1)
+	var player := _player_at(from)
+	var deal_id := _propose(season, from, to, player, _terms(player))
+	assert_eq(str(MarketDeals.agree(deal_id, DATE).get("state", "")),
+		MarketDealRecords.AGREED, "the sealed probe deal did not agree")
+	assert_eq(str(MarketDeals.seal(deal_id, DATE).get("state", "")),
+		MarketDealRecords.SIGNED, "the sealed probe deal did not sign")
+	var deal := MarketDealRecords.load(deal_id)
+	var sealed := {"sealed": true}
+	var club := MarketDealRules.check("club", deal, DATE, sealed)
+	assert_true(bool(club.get("ok", false)),
+		"a signed deal failed the sealed club check: %s" % str(club.get("code", "")))
+	assert_eq(str(club.get("detail", "")), "sealed", "the sealed club check lost its note")
+	var live_club := MarketDealRules.check("club", deal, DATE)
+	assert_eq(str(live_club.get("code", "")), MarketDealRules.NOT_AT_CLUB,
+		"the pre-sign club check no longer requires the seller")
+	assert_eq(str(MarketDealRules.check("window", deal, DATE, sealed).get("detail", "")),
+		"sealed", "the sealed window check did not pass")
+	assert_true(bool(MarketDealRules.check("terms", deal, DATE, sealed).get("ok", false)),
+		"the sealed terms check failed a sealed deal")
+	for name in ["consent", "cash", "wage_budget", "ffp", "list"]:
+		var verdict := MarketDealRules.check(str(name), deal, DATE, sealed)
+		assert_true(bool(verdict.get("ok", false)), "the sealed %s check failed" % str(name))
+		assert_eq(str(verdict.get("detail", "")), "at signing",
+			"the sealed %s check lost its note" % str(name))
+	var other_from := _club_in("PL", 2)
+	var other_player := _player_at(other_from)
+	var blocked := _propose(season, other_from, _club_in("PL", 3), other_player,
+		_terms(other_player))
+	MarketDeals.block(blocked, DATE)
+	assert_eq(str(MarketDealRecords.load(blocked).get("state", "")),
+		MarketDealRecords.BLOCKED, "the block probe did not block")
+	assert_eq(_player_club(other_player), other_from, "a blocked deal moved the player")
+	var failed := _propose(season, other_from, _club_in("PL", 3), other_player,
+		_terms(other_player), CLOSED)
+	MarketDeals.agree(failed, CLOSED)
+	assert_eq(str(MarketDealRecords.load(failed).get("state", "")),
+		MarketDealRecords.FAILED, "the closed-window probe did not fail")
+	assert_eq(_player_club(other_player), other_from, "a failed deal moved the player")
+
+
+func test_sealed_force_overrides_show_their_notes() -> void:
+	var season := _fresh("Deal Sealed Force")
+	var from := _club_in("PL", 0)
+	var to := _club_in("PL", 1)
+	var player := _player_at(from)
+	var deal_id := _propose(season, from, to, player, _terms(player))
+	var done := MarketDeals.force(deal_id, DATE)
+	assert_eq(str(done.get("state", "")), MarketDealRecords.SIGNED,
+		"the forced probe did not sign: %s" % str(done.get("reason", "")))
+	var deal := MarketDealRecords.load(deal_id)
+	assert_eq(str(deal.get("god", "")), "force", "the forced probe lost its god stamp")
+	var sealed := {"sealed": true}
+	for pair in [["wage_budget", "wage_budget_override"], ["ffp", "ffp_override"],
+			["list", "arrears_override"]]:
+		var verdict := MarketDealRules.check(str(pair[0]), deal, DATE, sealed)
+		assert_true(bool(verdict.get("ok", false)),
+			"the sealed forced %s check failed" % str(pair[0]))
+		assert_eq(str(verdict.get("detail", "")), str(pair[1]),
+			"the sealed forced %s check lost its override note" % str(pair[0]))
+	for name in ["consent", "cash"]:
+		var verdict := MarketDealRules.check(str(name), deal, DATE, sealed)
+		assert_eq(str(verdict.get("detail", "")), "at signing",
+			"the sealed forced %s check lost its signing note" % str(name))
+
+
 func _transfer_items(page: Dictionary) -> Dictionary:
 	var wanted := false
 	for block in page.get("blocks", []):
