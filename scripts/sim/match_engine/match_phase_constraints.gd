@@ -26,6 +26,7 @@ const ID_KICK := MatchRestartChecks.ID_KICK
 const ID_WAIT := MatchRestartChecks.ID_WAIT
 const ID_HOLD := MatchRestartChecks.ID_HOLD
 const ID_BOX := MatchRestartChecks.ID_BOX
+const ID_TEAM_STANDOFF := MatchRestartChecks.ID_TEAM_STANDOFF
 const ID_OUT := MatchPhaseOutConstraints.ID_OUT
 const ID_COAST := MatchPhaseOutConstraints.ID_COAST
 const ID_OUT_SNAP := MatchPhaseOutConstraints.ID_OUT_SNAP
@@ -88,7 +89,7 @@ static func replay(steps: Array) -> Dictionary:
 static func checked_ids() -> Array:
 	var ids: Array = [ID_TRANSITION, ID_GOAL, ID_GATE, ID_RESTART, ID_SCORE, ID_SENDOFF,
 		ID_FLOOR, ID_AWARD, ID_GOAL_CREDIT, ID_PENALTY_GOAL, ID_STANDOFF, ID_TAKER, ID_RING,
-		ID_KICK, ID_WAIT, ID_HOLD, ID_BOX]
+		ID_KICK, ID_WAIT, ID_HOLD, ID_BOX, ID_TEAM_STANDOFF]
 	ids.append_array(MatchKeeperChecks.checked_ids())
 	ids.append_array([MatchPhaseOutConstraints.ID_OUT, MatchPhaseOutConstraints.ID_COAST,
 		MatchPhaseOutConstraints.ID_OUT_SNAP, MatchPhaseOutConstraints.ID_OUT_KIND,

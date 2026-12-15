@@ -8,6 +8,8 @@ const DOMAIN := "added_time"
 
 const CATALOG := ["goal", "injury", "card", "substitution", "significant_restart"]
 const ROUTINE_RESTARTS := ["throw_in", "corner", "free_kick", "goal_kick", "kickoff"]
+const HOLD_KINDS := ["throw_in", "goal_kick", "corner", "free_kick"]
+const SIGNIFICANT_WAIT := 2.4
 
 const ID_CATALOG := "C-ADDED-01"
 const ID_BOOKED := "C-ADDED-02"
@@ -15,6 +17,7 @@ const ID_INJURY := "C-ADDED-03"
 const ID_GOAL := "C-ADDED-04"
 const ID_SUB := "C-ADDED-05"
 const ID_BOARD := "C-ADDED-06"
+const ID_SIGNIFICANT := "C-ADDED-07"
 
 const FIRST_BASE := 20.0
 const FIRST_RAND := 50.0
@@ -42,6 +45,7 @@ static func audit(scope: String, record: Dictionary) -> Dictionary:
 		found.append_array(_injury(record))
 		found.append_array(_goal(record))
 		found.append_array(_substitution(record))
+		found.append_array(_significant_restart(record))
 	return finish_log(DOMAIN, scope, found, assert_on_breach)
 
 
@@ -100,6 +104,24 @@ static func _substitution(record: Dictionary) -> Array:
 	return [breach(ID_SUB, "a substitution earned no credit")]
 
 
+static func _significant_restart(record: Dictionary) -> Array:
+	if str(record.get("cause", "")) != "significant_restart":
+		return []
+	var kind := str(record.get("restart", ""))
+	var wait := float(record.get("wait", -1.0))
+	var half := int(record.get("half", 0))
+	var board_open := bool(record.get("board_open", false))
+	var already := bool(record.get("already_credited", false))
+	var credited := bool(record.get("credited", false))
+	var eligible := HOLD_KINDS.has(kind) and (half == 1 or half == 2) and board_open \
+		and wait >= SIGNIFICANT_WAIT - EPSILON and not already
+	if credited and not eligible:
+		return [breach(ID_SIGNIFICANT, "a held %s credited outside the significant-restart rule" % kind)]
+	if not credited and eligible:
+		return [breach(ID_SIGNIFICANT, "a qualifying %s hold earned no credit" % kind)]
+	return []
+
+
 static func _board(record: Dictionary) -> Array:
 	var half := int(record.get("half", 0))
 	if half != 1 and half != 2:
@@ -120,7 +142,7 @@ static func _board(record: Dictionary) -> Array:
 
 
 static func checked_ids() -> Array:
-	return [ID_CATALOG, ID_BOOKED, ID_INJURY, ID_GOAL, ID_SUB, ID_BOARD]
+	return [ID_CATALOG, ID_BOOKED, ID_INJURY, ID_GOAL, ID_SUB, ID_BOARD, ID_SIGNIFICANT]
 
 
 static func registry_counts() -> Dictionary:
