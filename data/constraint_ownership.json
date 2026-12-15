@@ -30,7 +30,8 @@
     "live-attrs",
     "development",
     "player-interest",
-    "dugout"
+    "dugout",
+    "pass-volume"
   ],
   "facts": [
     {
@@ -1714,6 +1715,31 @@
     {
       "id": "C-NEWS-05",
       "owner": "market",
+      "cited_by": []
+    },
+    {
+      "id": "C-PASS-01",
+      "owner": "pass-volume",
+      "cited_by": []
+    },
+    {
+      "id": "C-PASS-02",
+      "owner": "pass-volume",
+      "cited_by": []
+    },
+    {
+      "id": "C-PASS-03",
+      "owner": "pass-volume",
+      "cited_by": []
+    },
+    {
+      "id": "C-PASS-04",
+      "owner": "pass-volume",
+      "cited_by": []
+    },
+    {
+      "id": "C-PASS-05",
+      "owner": "pass-volume",
       "cited_by": []
     }
   ]

@@ -264,6 +264,7 @@ func _end_match() -> void:
 	var line: String = _full_time_text()
 	_emit("full_time", line, -1, null)
 	MatchPhaseConstraints.audit("full_time", self)
+	PassVolumeConstraints.audit(self, "full_time")
 
 
 func _full_time_text() -> String:
