@@ -45,6 +45,7 @@ static func _setup(screen: Object, id: String) -> bool:
 		screen.state.month = LeagueMonth.state_month(screen.season, screen.state.month)
 		screen.mode = LeagueScreen.MODE_HUB
 		screen.refresh()
+		LeagueSeasonDoors.seek_interest(screen)
 		return true
 	if id == "setup:auto":
 		LeagueInterest.set_auto_advance(save, LeagueInterest.auto_advance(save) != "on")
