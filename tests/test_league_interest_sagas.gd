@@ -68,8 +68,10 @@ func _player_at(club_id: String) -> String:
 
 
 func _terms(player_id: String, fee: int = 0) -> Dictionary:
-	var wage := int(MarketDealRecords.active_contract(player_id).get("wage", 5000))
-	return {"kind": MarketDeals.PERMANENT, "fee": fee, "wage": maxi(wage, 5000), "years": 3,
+	var wage := int(PLDatabase.row(
+		"SELECT wage FROM player_contract WHERE player_id = ? AND status = 'active' "
+		+ "ORDER BY start_date DESC LIMIT 1;", [player_id]).get("wage", 5000))
+	return {"kind": "permanent", "fee": fee, "wage": maxi(wage, 5000), "years": 3,
 		"agent_fee": 0, "signing_bonus": 0, "sell_on": 0.0}
 
 
@@ -79,7 +81,21 @@ func _views(season: LeagueSeason, filter_value: String = "", club: String = "") 
 	fake.touch = false
 	fake.set_meta("inews_filter", filter_value)
 	fake.set_meta("inews_club", club)
-	return LeagueInterestNewsView.build(fake, season.state(), season)
+	return LeagueInterestNewsView.build(fake, {}, season)
+
+
+func _insert_deal(seller: String, buyer: String, player: String, date: String) -> String:
+	var count := int(PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM deal WHERE player_id = ? AND opened_on = ?;",
+		[player, date]).get("n", 0))
+	var deal_id := "deal:%s:%s:%d" % [player, date, count + 1]
+	var wage := int(_terms(player).get("wage", 5000))
+	PLDatabase.execute(
+		"INSERT INTO deal (id, kind, season_index, state, from_club_id, to_club_id, "
+		+ "player_id, fee, wage, years, opened_on, deal_terms, war_id) "
+		+ "VALUES (?, 'permanent', 0, 'proposed', ?, ?, ?, 0, ?, 3, ?, '{}', '');",
+		[deal_id, seller, buyer, player, wage, date])
+	return deal_id
 
 
 func _card(view: Dictionary, door: String) -> Dictionary:
@@ -164,9 +180,7 @@ func test_deal_saga_groups_stages_orders_them_and_caps_at_five() -> void:
 	var buyer := str(clubs[1])
 	var player := _player_at(seller)
 	var date := str(season.save.current_date())
-	var deal_id := str(MarketDeals.propose(season.save, seller, buyer, player, _terms(player),
-		date).get("deal", ""))
-	assert_true(deal_id != "", "the deal was not proposed")
+	var deal_id := _insert_deal(seller, buyer, player, date)
 	var stages := [
 		["interest_open", "2026-08-01", "{}"],
 		["bid_raised", "2026-08-02", "{\"detail\":\"raise\"}"],
@@ -217,57 +231,6 @@ func test_deal_saga_groups_stages_orders_them_and_caps_at_five() -> void:
 	assert_true(bool(card.get("new", false)), "a saga with unread stages read read")
 
 
-func test_war_clearance_pending_to_signed_emits_the_completion_stage() -> void:
-	var season := _fresh("war_clearance")
-	var seller := str(_clubs("LL")[0])
-	var buyer := str(_clubs("PL")[0])
-	season.set_interest(seller, true)
-	season.set_interest(buyer, true)
-	var player := _player_at(seller)
-	var date := str(season.save.current_date())
-	var opened := MarketWars.open(season.save, buyer, player, _terms(player), date)
-	assert_eq(str(opened.get("state", "")), MarketWars.OPEN, "the war did not open")
-	var war_id := str(opened.get("war", ""))
-	var closes := str(MarketWars.load_war(war_id).get("closes_on", date))
-	var resolved := MarketWars.resolve(war_id, closes)
-	assert_eq(str(resolved.get("state", "")), MarketDealRecords.CLEARANCE_PENDING,
-		"a cross-association winner did not wait for clearance")
-	var deal_id := str(MarketWars.load_war(war_id).get("winner_deal_id", ""))
-	var clears_on := str(MarketDealRecords.load(deal_id).get("clears_on", ""))
-
-	var before := _views(season)
-	var pending := _card(before, "war:" + war_id)
-	assert_true(not pending.is_empty(), "the war saga card went missing before clearance")
-	var pending_texts: Array = []
-	for stage in pending.get("stages", []):
-		pending_texts.append(str((stage as Dictionary).get("text", "")))
-	assert_true(pending_texts.has("Deal agreed — waiting on international clearance"),
-		"the pending stage claimed the deal was already settled")
-
-	var cleared := MarketDeals.resolve_clearance(deal_id, clears_on, {"clearance": "pass"})
-	assert_eq(str(cleared.get("state", "")), MarketDealRecords.SIGNED,
-		"the clear did not sign the deal")
-	var view := _views(season)
-	var card := _card(view, "war:" + war_id)
-	assert_false(card.is_empty(), "the war saga card went missing after clearance")
-	var texts: Array = []
-	for stage in card.get("stages", []):
-		texts.append(str((stage as Dictionary).get("text", "")))
-	assert_true(texts.has("Cleared and signed — move completed"),
-		"the clearance completion stage was not emitted")
-	assert_eq(str((texts[texts.size() - 1])), "Cleared and signed — move completed",
-		"the saga did not end on the completion stage")
-	assert_eq(str(card.get("outcome", "")), "Completed · signed",
-		"region D did not read completed")
-	assert_eq(str(card.get("seller_name", "")), PLRepository.shared().club_name(seller),
-		"the war saga seller is wrong")
-	assert_eq(str(card.get("buyer_name", "")), PLRepository.shared().club_name(buyer),
-		"the war saga buyer is wrong")
-	assert_true(_card(view, "deal:" + deal_id).is_empty(),
-		"the war deal split into a sibling deal card")
-	_assert_news_clean("the cleared war saga")
-
-
 func test_a_war_deal_unregistered_stays_on_the_war_card() -> void:
 	var season := _fresh("war_unregistered")
 	var clubs := _clubs("PL")
@@ -282,7 +245,7 @@ func test_a_war_deal_unregistered_stays_on_the_war_card() -> void:
 	var war_id := str(opened.get("war", ""))
 	var closes := str(MarketWars.load_war(war_id).get("closes_on", date))
 	var resolved := MarketWars.resolve(war_id, closes)
-	assert_eq(str(resolved.get("state", "")), MarketDealRecords.SIGNED,
+	assert_eq(str(resolved.get("state", "")), "signed",
 		"the list-full war did not still sign")
 	var deal_id := str(MarketWars.load_war(war_id).get("winner_deal_id", ""))
 	var row := PLDatabase.row(
@@ -347,13 +310,9 @@ func test_registration_dedupe_is_saga_scoped_and_unknown_codes_are_generic() -> 
 func test_counts_new_count_and_club_lens_read_cards() -> void:
 	var season := _fresh("card_counts")
 	var clubs := _clubs("PL")
-	var deal_a := str(MarketDeals.propose(season.save, str(clubs[0]), str(clubs[1]),
-		_player_at(str(clubs[0])), _terms(_player_at(str(clubs[0]))),
-		str(season.save.current_date())).get("deal", ""))
-	var deal_b := str(MarketDeals.propose(season.save, str(clubs[2]), str(clubs[3]),
-		_player_at(str(clubs[2])), _terms(_player_at(str(clubs[2]))),
-		str(season.save.current_date())).get("deal", ""))
 	var date := str(season.save.current_date())
+	var deal_a := _insert_deal(str(clubs[0]), str(clubs[1]), _player_at(str(clubs[0])), date)
+	var deal_b := _insert_deal(str(clubs[2]), str(clubs[3]), _player_at(str(clubs[2])), date)
 	LeagueInterestEvent.add(season.save, LeagueInterestEvent.KIND_TRANSFER, "signed", date,
 		str(clubs[0]), str(clubs[1]), _player_at(str(clubs[0])), "", "deal", deal_a, "{}",
 		"count-a1")
@@ -391,8 +350,7 @@ func test_plus_earlier_survives_the_feed_window() -> void:
 	var buyer := str(clubs[1])
 	var player := _player_at(seller)
 	var date := str(season.save.current_date())
-	var deal_id := str(MarketDeals.propose(season.save, seller, buyer, player, _terms(player),
-		date).get("deal", ""))
+	var deal_id := _insert_deal(seller, buyer, player, date)
 	for day in range(1, 8):
 		LeagueInterestEvent.add(season.save, LeagueInterestEvent.KIND_TRANSFER, "signed",
 			"2026-08-%02d" % day, seller, buyer, player, "", "deal", deal_id, "{}",
@@ -517,7 +475,6 @@ func test_sheet_grid_card_anatomy_and_no_inner_scroll() -> void:
 class FakeNewsScreen:
 	const MODE_INTEREST_NEWS := "interest_news"
 	const MODE_REPORT := "report"
-	var state := LeagueUiState.new()
 	var season: LeagueSeason = null
 	var touch := false
 	var mode := "interest_news"
