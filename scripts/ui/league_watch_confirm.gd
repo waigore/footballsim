@@ -325,8 +325,7 @@ func _paint() -> void:
 			continue
 		option.visible = true
 		if ids[i] == "match":
-			option.setup("THIS MATCH ONLY", match_only, false,
-				"Just this fixture goes Auto.")
+			option.setup("THIS MATCH ONLY", match_only)
 			continue
 		var cid := str(ids[i])
 		var side := {}
@@ -335,8 +334,7 @@ func _paint() -> void:
 				side = entry
 				break
 		var abbr := str(side.get("abbr", cid))
-		option.setup("ALL FOR %s" % abbr, bool(chosen.get(cid, false)), false,
-			"Set %s's unplayed ties to Auto." % abbr)
+		option.setup("ALL FOR %s" % abbr, bool(chosen.get(cid, false)))
 	_body_label.text = "%s — choose how far this goes." % fixture_label
 	_hint_label.text = "TAP A CHOICE, THEN CONFIRM" \
 		if _screen != null and bool(_screen.touch) else "ENTER CHOOSES · ESC CANCELS"
