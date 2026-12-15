@@ -4,7 +4,7 @@ extends RefCounted
 
 const CADENCE_DEEP := 0.30
 const CADENCE_OPEN := 0.55
-const CADENCE_BASE_SCALE := 2.00
+const CADENCE_BASE_SCALE := 2.08
 const CADENCE_TEMPO_SPAN := 0.90
 const CADENCE_TEMPO_MIN := 0.55
 const CADENCE_TEMPO_MAX := 1.60

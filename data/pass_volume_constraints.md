@@ -52,14 +52,14 @@ percentiles, widened to the match-level spread the engine plays.
 `MatchAIPlanning.decide_cadence(tempo, pressure, deep_attack)` is the one
 cooldown law:
 
-- base `0.30 s` deep attack / `0.55 s` open play, multiplied by `2.00`;
+- base `0.30 s` deep attack / `0.55 s` open play, multiplied by `2.08`;
 - multiplied by `clamp(1 + (0.5 − tempo) × 0.9, 0.55, 1.60)`, so a higher live
   tempo decides sooner and a lower tempo recycles slower, bounded at both ends;
 - multiplied by `1 − 0.18 × pressure`, the existing pressure compression;
 - plus `0–0.12 s` jitter.
 
-At the neutral tempo `0.5` that is `0.60 s` deep and `1.10 s` open; club tempo
-`0.54–0.62` puts the open base at `0.98–1.06 s`. The same cooldown starts when a
+At the neutral tempo `0.5` that is `0.62 s` deep and `1.14 s` open; club tempo
+`0.54–0.62` puts the open base at `1.02–1.10 s`. The same cooldown starts when a
 player claims the ball, so a one-touch chain cannot bypass the cadence by
 deciding instantly on receipt. Pressure compression and the settled
 pressure-recycle break are unchanged.
