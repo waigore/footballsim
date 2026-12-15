@@ -19,6 +19,11 @@ const JOB_KINDS := [
 	"review", "trophy",
 ]
 
+const SAGA_KEY_SQL := "CASE WHEN e.ref_kind = 'war' AND e.ref_id <> '' THEN 'war|' || " \
+	+ "e.ref_id WHEN e.ref_kind = 'deal' AND e.ref_id <> '' THEN CASE WHEN " \
+	+ "COALESCE(d.war_id, '') <> '' THEN 'war|' || d.war_id ELSE 'deal|' || e.ref_id END " \
+	+ "ELSE '' END"
+
 
 static func available() -> bool:
 	return PLDatabase.table_exists("interest_event")
@@ -71,15 +76,19 @@ static func capture_suspension(save: LeagueSave, date: String, club_id: String,
 
 static func capture_transfer(save: LeagueSave, date: String, kind: String, club_id: String,
 		other_club_id: String, player_id: String, ref_kind: String, ref_id: String,
-		detail: String = "") -> bool:
+		detail: String = "", extra: Dictionary = {}) -> bool:
 	if not LeagueInterest.follows(save, club_id):
 		return false
 	if not LeagueInterestAlerts.allows_kind(
 			LeagueInterestAlerts.mask_for(save, club_id), kind):
 		return false
-	var payload := JSON.stringify({"detail": detail})
+	var payload := {"detail": detail}
+	for key in extra:
+		payload[str(key)] = extra[key]
+	var dedupe := "transfer|%s|%s|%s|%s|%s|%s|%s" % [ref_kind, ref_id, kind, club_id,
+		other_club_id, player_id, date]
 	return add(save, KIND_TRANSFER, kind, date, club_id, other_club_id, player_id, "",
-		ref_kind, ref_id, payload, "transfer|%s|%s|%s|%s" % [ref_id, kind, club_id, date])
+		ref_kind, ref_id, JSON.stringify(payload), dedupe)
 
 
 static func capture_job(save: LeagueSave, date: String, kind: String, club_id: String,
@@ -146,10 +155,85 @@ static func feed(save: LeagueSave, limit: int = 200) -> Array:
 	if save == null or not available():
 		return []
 	save.ensure_open()
-	return PLDatabase.rows(
-		"SELECT e.*, c.name AS club_name, o.name AS other_name, p.name AS player_name, "
-		+ "m.name AS manager_name FROM interest_event e "
-		+ "LEFT JOIN club c ON c.id = e.club_id LEFT JOIN club o ON o.id = e.other_club_id "
-		+ "LEFT JOIN player p ON p.id = e.player_id "
-		+ "LEFT JOIN manager m ON m.manager_id = e.manager_id "
-		+ "ORDER BY e.viewed ASC, e.date DESC, e.id DESC LIMIT ?;", [maxi(limit, 1)])
+	return PLDatabase.rows(_base_select()
+		+ " ORDER BY e.viewed ASC, e.date DESC, e.id DESC LIMIT ?;", [maxi(limit, 1)])
+
+
+static func sagas(save: LeagueSave, keys: Array) -> Array:
+	if save == null or not available() or keys.is_empty():
+		return []
+	save.ensure_open()
+	var marks := _marks(keys.size())
+	var binds: Array = []
+	for key in keys:
+		binds.append(str(key))
+	return PLDatabase.rows("SELECT * FROM (" + _base_select() + ") WHERE saga_key IN ("
+		+ marks + ") ORDER BY date, id;", binds)
+
+
+static func saga_context(keys: Array) -> Dictionary:
+	var out := {"deals": {}, "wars": {}, "clubs": {}, "players": {}}
+	var deal_ids: Array = []
+	var war_ids: Array = []
+	for raw in keys:
+		var key := str(raw)
+		var cut := key.find("|")
+		if cut <= 0:
+			continue
+		var kind := key.substr(0, cut)
+		var ref_id := key.substr(cut + 1)
+		if kind == "deal" and ref_id != "" and not deal_ids.has(ref_id):
+			deal_ids.append(ref_id)
+		elif kind == "war" and ref_id != "" and not war_ids.has(ref_id):
+			war_ids.append(ref_id)
+	var club_ids: Array = []
+	var player_ids: Array = []
+	if not deal_ids.is_empty() and PLDatabase.table_exists("deal"):
+		for row in PLDatabase.select_in("SELECT * FROM deal WHERE", "id", deal_ids):
+			var deal: Dictionary = row
+			out["deals"][str(deal.get("id", ""))] = deal
+			_push_id(club_ids, str(deal.get("from_club_id", "")))
+			_push_id(club_ids, str(deal.get("to_club_id", "")))
+			_push_id(player_ids, str(deal.get("player_id", "")))
+	if not war_ids.is_empty() and PLDatabase.table_exists("market_war"):
+		var sql := "SELECT w.*, COALESCE(wd.to_club_id, wb.buyer_id, (SELECT b.buyer_id "
+		sql += "FROM market_bid b WHERE b.war_id = w.id AND b.state = 'active' "
+		sql += "ORDER BY b.fee DESC, b.id LIMIT 1), '') AS buyer_id, "
+		sql += "COALESCE(wd.player_id, w.player_id) AS resolved_player_id FROM market_war w "
+		sql += "LEFT JOIN deal wd ON wd.id = w.winner_deal_id "
+		sql += "LEFT JOIN market_bid wb ON wb.id = w.winner_bid_id WHERE w.id IN ("
+		sql += _marks(war_ids.size()) + ");"
+		for row in PLDatabase.rows(sql, war_ids):
+			var war: Dictionary = row
+			out["wars"][str(war.get("id", ""))] = war
+			_push_id(club_ids, str(war.get("from_club_id", "")))
+			_push_id(club_ids, str(war.get("buyer_id", "")))
+			_push_id(player_ids, str(war.get("resolved_player_id", "")))
+	if not club_ids.is_empty() and PLDatabase.table_exists("club"):
+		out["clubs"] = PLRepository.shared().club_names_by_ids(club_ids)
+	if not player_ids.is_empty() and PLDatabase.table_exists("player"):
+		out["players"] = PLRepository.shared().player_names_by_ids(player_ids)
+	return out
+
+
+static func _base_select() -> String:
+	var sql := "SELECT e.*, c.name AS club_name, o.name AS other_name, p.name AS player_name, "
+	sql += "m.name AS manager_name, " + SAGA_KEY_SQL + " AS saga_key FROM interest_event e "
+	sql += "LEFT JOIN club c ON c.id = e.club_id "
+	sql += "LEFT JOIN club o ON o.id = e.other_club_id "
+	sql += "LEFT JOIN player p ON p.id = e.player_id "
+	sql += "LEFT JOIN manager m ON m.manager_id = e.manager_id "
+	sql += "LEFT JOIN deal d ON e.ref_kind = 'deal' AND d.id = e.ref_id"
+	return sql
+
+
+static func _marks(count: int) -> String:
+	var marks := PackedStringArray()
+	for _i in range(count):
+		marks.append("?")
+	return ", ".join(marks)
+
+
+static func _push_id(ids: Array, value: String) -> void:
+	if value != "" and not ids.has(value):
+		ids.append(value)

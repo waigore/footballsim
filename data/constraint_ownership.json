@@ -1690,6 +1690,31 @@
       "id": "C-SUB-12",
       "owner": "substitutions",
       "cited_by": []
+    },
+    {
+      "id": "C-NEWS-01",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
+      "id": "C-NEWS-02",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
+      "id": "C-NEWS-03",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
+      "id": "C-NEWS-04",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
+      "id": "C-NEWS-05",
+      "owner": "market",
+      "cited_by": []
     }
   ]
 }

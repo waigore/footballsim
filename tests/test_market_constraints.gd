@@ -216,10 +216,10 @@ func test_a_plant_applied_to_a_dirty_save_reports_dirty_save() -> void:
 
 func test_registry_matches_the_oracle() -> void:
 	var counts := MarketConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 71, "the registry should hold 71 predicates")
-	assert_eq(int(counts["checked"]), 71, "every predicate carries a live oracle tier")
+	assert_eq(int(counts["total"]), 76, "the registry should hold 76 predicates")
+	assert_eq(int(counts["checked"]), 76, "every predicate carries a live oracle tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is model-ahead")
-	assert_eq(MarketConstraints.checked_ids().size(), 71, "every live predicate needs a family")
+	assert_eq(MarketConstraints.checked_ids().size(), 76, "every live predicate needs a family")
 	var missing: Array = []
 	for raw_id in MarketConstraints.checked_ids():
 		if MarketConstraints.DEFERRED.has(raw_id):
@@ -311,6 +311,14 @@ func test_clearance_plants() -> void:
 	_probe("clearance_late_window")
 	_probe("clearance_refused_cash")
 	_probe("clearance_force_refused")
+
+
+func test_news_plants() -> void:
+	_probe("news_saga_key_split")
+	_probe("news_unregistered_without_saga_stage")
+	_probe("news_saga_foreign_move")
+	_probe("news_render_null_name")
+	_probe("news_unregistered_shared_dedupe")
 
 
 func test_cash_bootstrap_and_wage_plants() -> void:

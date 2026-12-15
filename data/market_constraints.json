@@ -637,6 +637,49 @@
         "A"
       ],
       "scope": "bootstrap"
+    },
+    {
+      "id": "C-NEWS-01",
+      "text": "Saga key uniqueness: every deal/war-keyed transfer interest_event row resolves to its saga's single key (`war|war_id` when the deal has a war_id, else `deal|deal_id`); no saga key maps to more than one move.",
+      "tiers": [
+        "A",
+        "B"
+      ],
+      "scope": "news"
+    },
+    {
+      "id": "C-NEWS-02",
+      "text": "Unregistered fold: an UNREGISTERED event with deal/war context shares its saga key with a signed, forced or war_resolved event of the same saga; an UNREGISTERED event without deal context (orphan) stays standalone.",
+      "tiers": [
+        "A",
+        "B"
+      ],
+      "scope": "news"
+    },
+    {
+      "id": "C-NEWS-03",
+      "text": "One move per saga: every event of one saga describes the same seller, buyer and player move (per-row perspective may permute the two clubs); the rendered direction is seller → buyer.",
+      "tiers": [
+        "A",
+        "B"
+      ],
+      "scope": "news"
+    },
+    {
+      "id": "C-NEWS-04",
+      "text": "Null-safe render: no rendered Interest News detail contains `<null>`, an empty counterparty arrow, or a lone `→`; club-only events render club-only prose.",
+      "tiers": [
+        "A"
+      ],
+      "scope": "news"
+    },
+    {
+      "id": "C-NEWS-05",
+      "text": "Per-saga dedupe: each UNREGISTERED stage with deal/war context keeps a saga-scoped dedupe key, so two different deals for the same player and club that both fail registration yield two UNREGISTERED stages (one per saga key).",
+      "tiers": [
+        "A"
+      ],
+      "scope": "news"
     }
   ]
 }
