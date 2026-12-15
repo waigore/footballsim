@@ -146,6 +146,12 @@
       "alloy": {"broken": "team_standoff_crowd"}
     },
     {
+      "name": "keeper_feet_possession_stripped",
+      "expected": ["C-PHASE-36"],
+      "scope": "contest",
+      "alloy": {"broken": "keeper_feet_stripped"}
+    },
+    {
       "name": "out_touched_after_crossing",
       "expected": ["C-PHASE-17"],
       "scope": "out"
