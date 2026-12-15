@@ -167,16 +167,31 @@ func finish(notify: bool = true) -> void:
 func apply(first: bool) -> void:
 	if engine == null:
 		return
+	var sample := _sample_frame()
+	var a: Dictionary = sample["a"]
+	var pose: Dictionary = sample["pose"]
+	var dt: float = sample["dt"]
+	_apply_players(a, pose, dt, first)
+	var bp := _apply_ball(pose, dt)
+	_apply_clock(a)
+	_apply_goal(a, first)
+	_apply_referee(pose, bp)
+
+
+func _sample_frame() -> Dictionary:
 	var at := _frame_index(t)
 	var a: Dictionary = frames[at]
 	var b: Dictionary = frames[mini(at + 1, frames.size() - 1)]
 	var span := maxf(float(b.get("t", 0.0)) - float(a.get("t", 0.0)), 0.001)
 	var alpha := clampf((t - float(a.get("t", 0.0))) / span, 0.0, 1.0)
 	var pose := GoalHighlight.blend(a, b, alpha)
+	return {"a": a, "pose": pose, "dt": maxf(span, 0.001)}
+
+
+func _apply_players(a: Dictionary, pose: Dictionary, dt: float, first: bool) -> void:
 	var flat: Array = pose.get("p", [])
-
-
-	var dt := maxf(span, 0.001)
+	var scored := int(a.get("g", 0)) == 1
+	var scoring_team := 0 if str(pack.get("club_id", "")) == str(pack.get("home", "")) else 1
 	for i in range(keys.size()):
 		var player = bound.get(str(keys[i]), null)
 		if player == null:
@@ -190,28 +205,38 @@ func apply(first: bool) -> void:
 		player.vel = Vector2.ZERO if first else vel
 		if vel.length() > 0.35:
 			player.facing = vel.normalized()
-		var scored := int(a.get("g", 0)) == 1
-		var scoring_team := 0 if str(pack.get("club_id", "")) == str(pack.get("home", "")) else 1
 		player.celebrate = 1.0 if scored and player.team == scoring_team else 0.0
+
+
+func _apply_ball(pose: Dictionary, dt: float) -> Vector2:
 	var ball: Array = pose.get("b", [0.0, 0.0, 0.0])
 	var bp := Vector2(float(ball[0]), float(ball[1]))
 	engine.ball.vel = (bp - engine.ball.pos) / dt
 	engine.ball.pos = bp
 	engine.ball.z = float(ball[2])
 	engine.ball.owner_id = -1
+	return bp
+
+
+func _apply_clock(a: Dictionary) -> void:
 	engine.clock = float(a.get("c", engine.clock))
 	engine.half = 1 if engine.clock < 2700.0 else 2
 	engine.phase = "play"
 	if live and held.has("score"):
 		set_score(int(held["score"][0]), int(held["score"][1]))
-	else:
-		set_score(int(a["s"][0]) if a.has("s") else 0, int(a["s"][1]) if a.has("s") else 0)
+		return
+	set_score(int(a["s"][0]) if a.has("s") else 0, int(a["s"][1]) if a.has("s") else 0)
+
+
+func _apply_goal(a: Dictionary, first: bool) -> void:
 	if first:
 		host.actors.ball_trail.clear()
 	if int(a.get("g", 0)) == 1 and not goal_shown:
 		goal_shown = true
 		_show_line(a)
 
+
+func _apply_referee(pose: Dictionary, bp: Vector2) -> void:
 	var ref: Array = pose.get("r", [])
 	var margin: float = MatchEngine.OFFICIAL_MARGIN
 	if ref.size() >= 4:
@@ -222,16 +247,18 @@ func apply(first: bool) -> void:
 		if facing.length() > 0.01:
 			engine.referee.facing = facing.normalized()
 		engine.referee.vel = Vector2.ZERO
-	elif ref.size() >= 2:
+		return
+	if ref.size() >= 2:
 		engine.referee.pos = Vector2(
 			clampf(float(ref[0]), margin, MatchEngine.L - margin),
 			clampf(float(ref[1]), margin, MatchEngine.W - margin))
 		engine.referee.vel = Vector2.ZERO
 		engine.referee.facing = (bp - engine.referee.pos).normalized() \
 			if bp.distance_to(engine.referee.pos) > 0.05 else engine.referee.facing
-	else:
-		engine.referee.pos = engine.referee.pos.lerp(bp + Vector2(-9.0, 7.0), 0.12)
-		engine.referee.facing = (bp - engine.referee.pos).normalized()
+		return
+	engine.referee.pos = engine.referee.pos.lerp(bp + Vector2(-9.0, 7.0), 0.12)
+	engine.referee.facing = (bp - engine.referee.pos).normalized()
+
 
 func set_score(home: int, away: int) -> void:
 	engine.score = [home, away]
