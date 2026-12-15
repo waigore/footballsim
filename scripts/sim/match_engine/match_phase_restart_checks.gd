@@ -26,6 +26,8 @@ static func audit(scope: String, engine: MatchEngine) -> Array:
 	found.append_array(MatchRestartChecks.ring_checks(kind,
 		MatchRestartChecks.ring_gaps(engine, pos, team)))
 	found.append_array(MatchRestartChecks.box_checks(kind, box_facts(engine, team)))
+	found.append_array(MatchRestartChecks.team_standoff_checks(kind,
+		MatchRestartChecks.team_gaps(engine, restart)))
 	found.append_array(MatchRestartChecks.wait_checks(kind, restart))
 	found.append_array(MatchRestartChecks.hold_checks(kind,
 		MatchRestartChecks.hold_facts(engine, restart)))
@@ -42,6 +44,8 @@ static func step_checks(restart: Dictionary) -> Array:
 	found.append_array(MatchRestartChecks.taker_checks(kind, team, restart))
 	found.append_array(MatchRestartChecks.ring_checks(kind, restart.get("gaps", [])))
 	found.append_array(MatchRestartChecks.box_checks(kind, restart.get("box", [])))
+	found.append_array(MatchRestartChecks.team_standoff_checks(kind,
+		restart.get("team_gaps", [])))
 	found.append_array(MatchRestartChecks.wait_checks(kind, restart))
 	found.append_array(MatchRestartChecks.kick_checks(kind, restart))
 	if restart.has("hold"):

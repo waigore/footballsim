@@ -18,6 +18,10 @@ func _update_restart(dt: float) -> void:
 	pass
 
 
+func _hold_restart_after_move() -> void:
+	pass
+
+
 # gd-tools: no cover start
 func _offside(p, _reason: String = "play") -> void:
 	pass
