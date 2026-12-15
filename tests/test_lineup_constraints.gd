@@ -477,10 +477,10 @@ func _candidates() -> Array:
 		for club_id in TeamData.team_ids(cid):
 			var team := TeamData.get_team(club_id)
 			var preferred := str(team.get("preferred_formation", ""))
-			if preferred == "" or not TeamData.is_catalogue(preferred):
+			if preferred == "" or not Formations.is_catalogue(preferred):
 				preferred = str(team.get("formation", ""))
 			var second := str(team.get("second_formation", ""))
-			if not TeamData.is_catalogue(preferred) or not TeamData.is_catalogue(second) \
+			if not Formations.is_catalogue(preferred) or not Formations.is_catalogue(second) \
 					or second == preferred:
 				continue
 			out.append({"club_id": str(club_id), "team": team, "preferred": preferred,
@@ -567,7 +567,7 @@ func test_the_xi_is_eleven_distinct_players() -> void:
 func test_every_slot_is_filled_by_its_own_line() -> void:
 	var team := TeamData.get_team("ENG-MUN1")
 	var xi := LineupSelection.pick(team)
-	var jobs: Array = TeamData.jobs(str(team["formation"]))
+	var jobs: Array = Formations.jobs(str(team["formation"]))
 	assert_eq(xi.size(), jobs.size(), "the XI does not cover the formation")
 	for i in range(jobs.size()):
 		var slot := str(jobs[i])

@@ -120,8 +120,8 @@ func test_the_briefing_carries_the_preferred_and_chosen_shape() -> void:
 	for key in ["home", "away"]:
 		var preferred := str(view[key + "_preferred"])
 		var chosen := str(view[key + "_formation"])
-		assert_true(TeamData.is_catalogue(preferred), "%s preferred is off the catalogue" % key)
-		assert_true(TeamData.is_catalogue(chosen), "%s chosen is off the catalogue" % key)
+		assert_true(Formations.is_catalogue(preferred), "%s preferred is off the catalogue" % key)
+		assert_true(Formations.is_catalogue(chosen), "%s chosen is off the catalogue" % key)
 		assert_eq(chosen, str((view[key] as Dictionary).get("formation", "")),
 			"%s briefing chose a shape the club row does not carry" % key)
 		assert_eq(str(view[key + "_xi"][0].get("shirt", 0)), "1",
