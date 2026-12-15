@@ -104,7 +104,7 @@ func on_match_requested(home: String, away: String, fixture_id: String) -> void:
 	var tie_index := LeagueTieStore.tie_index_of(fixture_id)
 	var level := LeagueTieStore.aggregate_level(competition_id, stage, tie_index)
 	match_rules = MatchBenchRules.for_fixture(competition_id, stage,
-		int(fx.get("leg", 1)), level)
+		int(fx.get("leg", 1)), level, {}, fx)
 	if port.game != null and "match_rules" in port.game:
 		port.game.match_rules = match_rules.duplicate(true)
 

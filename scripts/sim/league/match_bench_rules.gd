@@ -15,7 +15,8 @@ static var pending_conditions: Dictionary = {}
 
 
 static func for_fixture(competition_id: String, round_id: String, leg: int = 1,
-		aggregate_level: bool = true, conditions: Dictionary = {}) -> Dictionary:
+		aggregate_level: bool = true, conditions: Dictionary = {},
+		fixture: Dictionary = {}) -> Dictionary:
 	var out: Dictionary = DEFAULT.duplicate(true)
 	var rules: Dictionary = LeagueCup.rules(competition_id)
 	var bench: Variant = rules.get("bench", {})
@@ -28,8 +29,9 @@ static func for_fixture(competition_id: String, round_id: String, leg: int = 1,
 	if round_bench is Dictionary:
 		_merge(out, round_bench)
 	var decider := _decider(competition_id, round_id, round, leg, aggregate_level)
-	out["neutral"] = LeagueCup.is_neutral(competition_id, round_id)
-	out["venue"] = str(round.get("venue", ""))
+	out["neutral"] = LeagueCup.is_neutral(competition_id, round_id) \
+		or str(fixture.get("venue", "")) != ""
+	out["venue"] = str(fixture.get("venue", round.get("venue", "")))
 	out["decider"] = decider
 	out["extra_time"] = decider == "extra_time"
 	out["stamina"] = SeasonCondition.map_all()
@@ -52,6 +54,10 @@ static func _decider(competition_id: String, round_id: String, round: Dictionary
 		return ""
 	if LeagueUefa.is_continental(competition_id) and round_id == LeagueUefa.LEAGUE_STAGE:
 		return ""
+	if round.has("decider"):
+		if not _decides(round, leg) or not aggregate_level:
+			return ""
+		return str(round.get("decider", ""))
 	var cup := LeagueCup.is_cup(competition_id)
 	var continental := LeagueUefa.is_continental(competition_id)
 	if not cup and not continental:
