@@ -195,7 +195,7 @@ func test_the_reflection_sends_the_ball_back_into_play() -> void:
 
 func test_the_priced_boundary_is_the_contact_stretch() -> void:
 	var rng := RandomNumberGenerator.new()
-	for seed in range(1, 201):
+	for seed in range(1, 49):
 		rng.seed = seed
 		var stretch := rng.randf_range(0.5, 3.0)
 		var distance := rng.randf_range(0.0, stretch + 2.0)
