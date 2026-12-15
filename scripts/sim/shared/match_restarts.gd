@@ -67,64 +67,6 @@ static func ring_margin(kind: String) -> float:
 	return THROW_MARGIN if kind == "throw_in" else RING_MARGIN
 
 
-static func team_standoff_radius(kind: String) -> float:
-	return TEAM_STANDOFF if TEAM_KINDS.has(kind) else 0.0
-
-
-static func team_ring_aim(spot: Vector2, current: Vector2, radius: float) -> Vector2:
-	if radius <= 0.0:
-		return current
-	var off: Vector2 = current - spot
-	var gap: float = off.length()
-	if gap >= radius + RING_MARGIN - 0.001:
-		return current
-	if gap < 0.1:
-		off = Vector2(0.0, -1.0 if spot.y < W * 0.5 else 1.0)
-	return spot + off.normalized() * (radius + RING_MARGIN)
-
-
-static func team_ring_target(spot: Vector2, current: Vector2, target: Vector2,
-		radius: float) -> Vector2:
-	if radius <= 0.0:
-		return target
-	var floor_r: float = maxf(current.distance_to(spot), radius + RING_MARGIN)
-	var aim: Vector2 = target - spot
-	if aim.length() >= floor_r:
-		return target
-	if aim.length() < 0.1:
-		aim = current - spot
-		if aim.length() < 0.1:
-			aim = Vector2(0.0, -1.0 if spot.y < W * 0.5 else 1.0)
-	return spot + aim.normalized() * floor_r
-
-
-static func strip_inward_ring(spot: Vector2, pos: Vector2, vel: Vector2,
-		radius: float, margin: float) -> Vector2:
-	if radius <= 0.0:
-		return vel
-	var off: Vector2 = pos - spot
-	var gap: float = off.length()
-	if gap > radius + margin + 0.001 or gap < 0.001:
-		return vel
-	var dir: Vector2 = off / gap
-	var radial: float = vel.dot(dir)
-	if radial >= 0.0:
-		return vel
-	return vel - dir * radial
-
-
-static func strip_inward_box(own_x: float, pos: Vector2, vel: Vector2) -> Vector2:
-	if absf(pos.y - W * 0.5) > BOX_W * 0.5:
-		return vel
-	var depth: float = pos.x - own_x if own_x <= 0.0 else own_x - pos.x
-	if depth > BOX_D + RING_MARGIN:
-		return vel
-	var inward: float = -vel.x if own_x <= 0.0 else vel.x
-	if inward <= 0.0:
-		return vel
-	return Vector2(0.0, vel.y)
-
-
 static func past_goal_line(x: float, own_x: float) -> bool:
 	return x < own_x if own_x <= 0.0 else x > own_x
 
