@@ -2,6 +2,19 @@ class_name MatchAIPlanning
 extends RefCounted
 
 
+const CADENCE_DEEP := 0.30
+const CADENCE_OPEN := 0.55
+const CADENCE_BASE_SCALE := 2.75
+const CADENCE_TEMPO_SPAN := 0.90
+const CADENCE_TEMPO_MIN := 0.55
+const CADENCE_TEMPO_MAX := 1.60
+const CADENCE_PRESSURE := 0.18
+const CADENCE_JITTER := 0.12
+const PASS_MIN_SCORE := 0.40
+const PASS_DRIBBLE_MARGIN := 0.95
+const PASS_FINAL_THIRD_MARGIN := 0.15
+
+
 var e = null
 var pq = null
 var intent = null
@@ -80,12 +93,16 @@ func decide(p) -> void:
 	var best = passes.best_pass(p, style)
 	var drib_score: float = _dribble_score(p, dist, pressure, style, own_third)
 	var clear_score: float = _clear_score(p, pressure, own_third)
+	var pass_margin: float = PASS_DRIBBLE_MARGIN
+	if final_third or str(best["kind"]) in ["cross", "through"]:
+		pass_margin = PASS_FINAL_THIRD_MARGIN
 
 	if clear_score > drib_score and clear_score > best["score"]:
 		var aim: Vector2 = Vector2(e.L * 0.5 + e.attacking_dir(p.team) * 14.0, clampf(34.0 + e.rng.randf_range(-18.0, 18.0), 8.0, e.W - 8.0))
 		e.clear_ball(p, aim)
 		return
-	if best["mate"] != null and best["score"] > drib_score and best["score"] > 0.40:
+	if best["mate"] != null and best["score"] > drib_score + pass_margin \
+			and best["score"] > PASS_MIN_SCORE:
 		if e.verbose:
 			e._vlog("  decide-pass %s score=%.2f vs dribble %.2f (%s %.0fm)" % [best["mate"].name, best["score"], drib_score, best["kind"], p.pos.distance_to(best["mate"].pos)])
 		passes.remember(p)
@@ -102,10 +119,26 @@ func _due(p) -> bool:
 		return false
 	var pressure: float = e.pressure_on(p)
 	var deep_attack: bool = e.attacking_x(p.team, p.pos) > e.L * 0.62
-	var base: float = 0.30 if deep_attack else 0.55
-	base *= 1.0 - clampf(pressure, 0.0, 1.5) * 0.18
-	decide_cd[p.id] = e.clock + base + e.rng.randf_range(0.0, 0.12)
+	var tempo: float = float(e.style_of(p.team).get("tempo", 0.5))
+	decide_cd[p.id] = e.clock + decide_cadence(tempo, pressure, deep_attack) \
+		+ e.rng.randf_range(0.0, CADENCE_JITTER)
 	return true
+
+
+static func decide_cadence(tempo: float, pressure: float, deep_attack: bool) -> float:
+	var base: float = CADENCE_DEEP if deep_attack else CADENCE_OPEN
+	base *= CADENCE_BASE_SCALE
+	base *= clampf(1.0 + (0.5 - clampf(tempo, 0.0, 1.0)) * CADENCE_TEMPO_SPAN,
+		CADENCE_TEMPO_MIN, CADENCE_TEMPO_MAX)
+	base *= 1.0 - clampf(pressure, 0.0, 1.5) * CADENCE_PRESSURE
+	return base
+
+
+func hold_after_receive(p: Variant) -> void:
+	var pressure: float = e.pressure_on(p)
+	var tempo: float = float(e.style_of(p.team).get("tempo", 0.5))
+	decide_cd[p.id] = e.clock + decide_cadence(tempo, pressure, false)
+
 
 func _dribble_score(p, dist: float, pressure: float, style: Dictionary, own_third: bool) -> float:
 	var space: float = pq.space_ahead(p)
