@@ -84,6 +84,11 @@ func test_billing_names_a_season_friendly_without_a_matchday() -> void:
 	assert_eq(picker.caption(), MatchBilling.FRIENDLY_CAPTION,
 		"the picker friendly caption changed shape")
 
+	assert_eq(MatchBilling._ordinal(1), "1ST", "the ordinal lost first")
+	assert_eq(MatchBilling._ordinal(2), "2ND", "the ordinal lost second")
+	assert_eq(MatchBilling._ordinal(3), "3RD", "the ordinal lost third")
+	assert_eq(MatchBilling._ordinal(11), "11TH", "the ordinal lost eleventh")
+
 
 func test_match_venue_reads_the_friendly_neutral_venue() -> void:
 	var season := _fresh("venue")
