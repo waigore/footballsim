@@ -41,6 +41,9 @@ func test_the_sheet_offers_match_only_and_both_followed_sides() -> void:
 	assert_gt(sheet.rect_for("club:B").size.x, 0.0, "the away side has no choice")
 	assert_gte(sheet.rect_for("confirm").size.y, 44.0, "CONFIRM is under a finger")
 	assert_gte(sheet.rect_for("cancel").size.y, 44.0, "CANCEL is under a finger")
+	for option in sheet._options:
+		assert_false((option.get_node("Reason") as Label).visible,
+			"an option subtitle overlaps its label")
 
 
 func test_each_choice_answers_its_own_hit_zone() -> void:
