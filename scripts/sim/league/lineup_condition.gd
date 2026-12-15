@@ -11,12 +11,6 @@ static var _loaded := false
 
 static func reset() -> void:
 	_loaded = false
-	_conditions = {}
-
-
-static func load(ids: Array) -> void:
-	_conditions = SeasonCondition.map_for(ids)
-	_loaded = true
 
 
 static func score(player: Dictionary) -> float:

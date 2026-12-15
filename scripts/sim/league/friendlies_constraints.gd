@@ -28,8 +28,8 @@ static func scan(scope: String, _ctx: Dictionary = {}) -> Dictionary:
 
 
 static func checked_ids() -> Array:
-	return [ID_DATE, ID_BAND, ID_EFFECTS, ID_CARDS, ID_FORMATS, ID_PAIRING, ID_CLASH,
-		ID_COVER]
+	return ["C-FRIEND-01", "C-FRIEND-02", "C-FRIEND-03", "C-FRIEND-04",
+		"C-FRIEND-05", "C-FRIEND-06", "C-FRIEND-07", "C-FRIEND-08"]
 
 
 static func registry_counts() -> Dictionary:

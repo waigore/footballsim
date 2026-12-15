@@ -35,7 +35,8 @@ static func auto(record: LeagueRecord, fixture_id: String, home: String, away: S
 	var goals := [MatchEvents.scored(events, home), MatchEvents.scored(events, away)]
 	PlayerForm.record_auto(fixture_id, date, record.save.season_index(), competition_id,
 		home, away, home_xi, away_xi, events, int(goals[0]), int(goals[1]))
-	SeasonCondition.apply_auto_many([home_xi, away_xi])
+	SeasonCondition.apply_auto(home_xi)
+	SeasonCondition.apply_auto(away_xi)
 	AvailabilityApply.apply_fixture(matchday, date,
 		_sides(home_xi, away_xi, home, away, lines, events), seed, competition_id)
 

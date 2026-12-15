@@ -8,12 +8,14 @@ static func fixture(season: LeagueSeason, fx: Dictionary) -> Dictionary:
 	var away := str(fx["away_club_id"])
 	var cid := str(fx.get("competition_id", ""))
 	var stage := str(fx.get("stage", ""))
-	var sizes := LeagueFloor.sizes(home, away, cid, stage)
+	var home_team := TeamData.get_team(home)
+	var away_team := TeamData.get_team(away)
+	var hxi := FriendlyLineup.pick(home_team, cid, stage)
+	var axi := FriendlyLineup.pick(away_team, cid, stage)
+	var sizes := [hxi.size(), axi.size()]
 	if LeagueFloor.short_of(sizes):
 		return LeagueFloor.resolve(season, fx, sizes)
 	var seed := LeagueSeasonSim.seed_for(season, fixture_id)
-	var hxi := LineupSelection.pick(TeamData.get_team(home), cid, stage)
-	var axi := LineupSelection.pick(TeamData.get_team(away), cid, stage)
 	var conditions := LeagueCupTie.conditions_for(season, fx)
 	var score := PoissonModel.new(seed, home, away, str(conditions["weather"]),
 		conditions).sample()

@@ -34,7 +34,9 @@ static func map_all() -> Dictionary:
 	var out := {}
 	if not enabled():
 		return out
-	for row in PLDatabase.rows("SELECT player_id, condition FROM player_condition;"):
+	for row in PLDatabase.rows(
+			"SELECT player_id, condition FROM player_condition WHERE condition < ?;",
+			[FRESH]):
 		out[str(row["player_id"])] = clampf(float(row.get("condition", FRESH)), 0.0, FRESH)
 	return out
 
