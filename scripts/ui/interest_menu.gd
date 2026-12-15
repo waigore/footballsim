@@ -108,8 +108,8 @@ func state_line() -> String:
 			return "STARRED · PINNED AT THE TOP OF TRANSFERS"
 		return "NOT STARRED · STAR TO PIN IN TRANSFERS"
 	if followed:
-		return "FOLLOWED  ·  ITS GAMES STAY ON WATCH"
-	return "NOT FOLLOWED  ·  FOLLOW TO KEEP ITS GAMES ON WATCH"
+		return "FOLLOWED  ·  ITS GAMES DEFAULT TO WATCH"
+	return "NOT FOLLOWED  ·  FOLLOW TO DEFAULT ITS GAMES TO WATCH"
 
 
 func close_hint() -> String:

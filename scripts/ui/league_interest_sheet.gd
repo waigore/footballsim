@@ -6,6 +6,7 @@ const ALERT_W := 96.0
 const ALERT_GAP := 4.0
 const CHIP_H := 28.0
 const TICK_H := 34.0
+const WATCH_ALL_W := 88.0
 
 
 var alerts := ""
@@ -59,10 +60,15 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 		items.append({"id": "interest:remove:" + cid, "kind": "remove",
 			"rect": remove_rect(box, row_h, touch)})
 		var chip_h: float = UiChrome.tap_h(CHIP_H, touch)
+		var alerts_x: float = box.end.x - REMOVE_INSET - ALERT_W - ALERT_GAP
+		items.append({"id": "interest:watchall:" + cid, "kind": "chip",
+			"label": "WATCH ALL",
+			"rect": Rect2(alerts_x - WATCH_ALL_W - ALERT_GAP,
+				box.position.y + (row_h - chip_h) * 0.5, WATCH_ALL_W, chip_h)})
 		items.append({"id": "interest:alerts:" + cid, "kind": "chip",
 			"label": "ALERTS ▴" if open == cid else "ALERTS ▾",
-			"rect": Rect2(box.end.x - REMOVE_INSET - ALERT_W - ALERT_GAP,
-				box.position.y + (row_h - chip_h) * 0.5, ALERT_W, chip_h)})
+			"rect": Rect2(alerts_x, box.position.y + (row_h - chip_h) * 0.5,
+				ALERT_W, chip_h)})
 		if open != cid:
 			continue
 		var mask := int(view.get("mask", 0))

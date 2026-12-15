@@ -239,7 +239,32 @@ static func toggle_fixture(screen, fixture_id: String) -> void:
 	var fx: Dictionary = screen.season.record.fixtures.one(fixture_id)
 	if fx.is_empty() or str(fx["status"]) == "played":
 		return
-	screen.season.set_watch(fixture_id, int(fx["watched"]) != 1)
+	if int(fx["watched"]) == 1:
+		var sides := followed_sides(screen.season, fx)
+		var input = screen.get("input")
+		var confirm: LeagueWatchConfirm = null
+		if input != null:
+			confirm = input.watch_confirm as LeagueWatchConfirm
+		if not sides.is_empty() and confirm != null:
+			confirm.ask(screen, fx, sides)
+			return
+		screen.season.set_watch(fixture_id, false)
+		return
+	screen.season.set_watch(fixture_id, true)
+
+
+static func followed_sides(season: LeagueSeason, fx: Dictionary) -> Array:
+	var out: Array = []
+	if season == null or season.save == null:
+		return out
+	var sides := [["home", "home_abbr", "home_name"], ["away", "away_abbr", "away_name"]]
+	for pair in sides:
+		var cid := str(fx.get(str(pair[0]) + "_club_id", ""))
+		if cid == "" or not LeagueInterest.follows(season.save, cid):
+			continue
+		out.append({"id": cid, "abbr": str(fx.get(str(pair[1]), "")),
+			"name": str(fx.get(str(pair[2]), ""))})
+	return out
 
 
 static func resume_watch(screen: Object, fixture_id: String) -> void:
