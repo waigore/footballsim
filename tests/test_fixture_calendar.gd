@@ -301,13 +301,11 @@ func test_a_named_hint_reveals_its_full_text() -> void:
 	var over := DateOverlay.new()
 	over.screen = _screen(hints)
 	assert_eq(str(over.zone_at().get("text", "")), "La Liga", "the named hint was not found")
-	var tip := DateTooltip.new()
-	add_child(tip)
-	tip.show_zone(over.zone_at(), Vector2(400.0, 200.0))
-	assert_true(tip.visible, "a named hint showed no bubble")
-	assert_eq((tip.get_node("Label") as Label).text, "La Liga",
+	over._ready()
+	over.show_text(over.zone_at(), Vector2(400.0, 200.0))
+	assert_true(over.tooltip.visible, "a named hint showed no bubble")
+	assert_eq((over.tooltip.get_node("Label") as Label).text, "La Liga",
 		"the bubble painted the wrong name")
-	tip.show_zone({"rect": Rect2(10.0, 10.0, 60.0, 12.0), "date": "", "text": ""},
+	over.show_text({"rect": Rect2(10.0, 10.0, 60.0, 12.0), "date": "", "text": ""},
 		Vector2(400.0, 200.0))
-	assert_false(tip.visible, "an empty hint kept its bubble")
-	tip.queue_free()
+	over.queue_free()

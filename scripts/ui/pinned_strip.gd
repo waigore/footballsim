@@ -96,6 +96,10 @@ func _paint(panel: Panel, rect: Rect2, item: Dictionary) -> void:
 	panel.size = rect.size
 	var label := panel.get_node("Text") as Label
 	var kind := str(item.get("kind", ""))
+	if kind in ["head", "eu_head", "rules_head", "caption", "divider", "table_row"]:
+		panel.visible = false
+		label.visible = false
+		return
 	if kind == "band":
 		panel.add_theme_stylebox_override("panel", BoardPool.plate(Color(UiTheme.color(&"bg"), 0.97), 0,
 			Color(0, 0, 0, 0), 1))

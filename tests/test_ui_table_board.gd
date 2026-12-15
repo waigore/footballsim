@@ -293,6 +293,21 @@ func test_the_table_tabs_paint_codes_that_fit_their_plates() -> void:
 		"a tab lost the full competition name")
 
 
+func test_the_pinned_strip_leaves_sticky_heads_to_the_board() -> void:
+	var strip := PinnedStrip.new()
+	add_child(strip)
+	strip.settle([
+		{"kind": "head", "label": "PTS", "sticky": true, "rect": Rect2(0.0, 0.0, 50.0, 20.0)},
+		{"kind": "choice", "label": "PL", "selected": true,
+			"rect": Rect2(60.0, 0.0, 50.0, 20.0)},
+	], DESKTOP)
+	assert_false((strip.get_node("Door0") as Panel).visible,
+		"the pinned strip repainted a sticky table head")
+	assert_true((strip.get_node("Door1") as Panel).visible,
+		"the pinned strip dropped a competition chip")
+	strip.queue_free()
+
+
 func test_a_single_competition_draws_no_tab_strip() -> void:
 	assert_true((LeagueTableLayout.tabs([], "", DESKTOP)["items"] as Array).is_empty(),
 		"an empty catalogue drew a tab strip")
