@@ -50,11 +50,6 @@ static func setup(screen: LeagueScreen) -> void:
 		if hit.is_empty():
 			return {}
 		return {"kind": str(hit.get("kind", InterestNames.CLUB)), "id": str(hit.get("id", ""))}
-	screen.interest.hint_at = func(p: Vector2) -> Dictionary:
-		if not screen.touch:
-			return {}
-		var zone: Dictionary = screen.hints.at(p)
-		return zone if bool(zone.get("hold", false)) else {}
 	screen.interest.season_of = func(): return screen.season
 	screen.interest.on_changed = screen.refresh
 	screen.menu_layer = InterestLayer.new()

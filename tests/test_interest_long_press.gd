@@ -353,6 +353,20 @@ func _open_hub() -> LeagueScreen:
 	return screen
 
 
+func test_the_screen_arms_a_table_hint_for_a_touch_hold() -> void:
+	var screen := _open_hub()
+	await get_tree().process_frame
+	assert_true(screen.interest.hint_at.is_valid(), "the screen armed no hint hold")
+	screen.hints.add_text(Rect2(10.0, 10.0, 60.0, 20.0), "La Liga", true)
+	var found: Dictionary = screen.interest.hint_at.call(Vector2(20.0, 15.0))
+	assert_eq(str(found.get("text", "")), "La Liga", "the hint hold lost the competition")
+	screen.touch = false
+	assert_true((screen.interest.hint_at.call(Vector2(20.0, 15.0)) as Dictionary).is_empty(),
+		"a desktop hold consumed a hint")
+	screen.pages.close()
+	screen.queue_free()
+
+
 func _first_name(screen: LeagueScreen) -> Dictionary:
 	for zone in screen.rows_names.zones:
 		return zone

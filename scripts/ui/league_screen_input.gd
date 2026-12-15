@@ -7,6 +7,12 @@ var watch_confirm: LeagueWatchConfirm = null
 
 func _init(host: Control) -> void:
 	screen = host
+	if screen != null and screen.get("interest") is InterestHold:
+		screen.interest.hint_at = func(p: Vector2) -> Dictionary:
+			if not screen.touch:
+				return {}
+			var zone: Dictionary = screen.hints.at(p)
+			return zone if bool(zone.get("hold", false)) else {}
 	watch_confirm = LeagueWatchConfirm.new()
 	watch_confirm.name = "WatchConfirm"
 	host.add_child(watch_confirm)
