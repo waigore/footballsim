@@ -132,8 +132,7 @@ static func continue_auto(screen: Object) -> LeagueBusyJob:
 			screen.pages.show_roundup(played)
 			return null
 	screen.set_meta("busy_stop_ok", true)
-	var job: LeagueBusyJob = LeagueSeasonAdvance.auto(screen.season,
-		screen.mode == screen.MODE_HUB)
+	var job: LeagueBusyJob = LeagueSeasonAdvance.auto(screen.season, true)
 	if job == null:
 		screen.set_meta("busy_stop_ok", false)
 		screen.refresh()
