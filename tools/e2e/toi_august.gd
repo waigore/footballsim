@@ -219,7 +219,7 @@ func _init() -> void:
 		start, end, horizon, steps, news_stops, news_continues, watches, roundups,
 		",".join(PackedStringArray(followed)), wall])
 	_close(season)
-	_clean()
+	_remove_scratch()
 	quit(0)
 
 
@@ -276,11 +276,11 @@ func _fail(reason: String) -> void:
 		return
 	failed = true
 	printerr("TOI FAIL " + reason)
-	_clean()
+	_remove_scratch()
 	quit(1)
 
 
-func _clean() -> void:
+func _remove_scratch() -> void:
 	LeagueSave.close()
 	PLDatabase.reset()
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
