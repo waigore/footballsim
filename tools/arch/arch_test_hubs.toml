@@ -87,16 +87,12 @@
 "scripts/data/teams.gd" = [
   "test_team_data.gd",
   "test_pl_seed.gd",
-  "test_engine_rules.gd",
   "test_match_laws.gd",
   "test_pre_match.gd",
   "test_lineup_constraints.gd",
-  "test_availability_constraints.gd",
   "test_goal_highlights.gd",
   "test_market_registration.gd",
-  "test_jobs.gd",
   "test_tactics.gd",
-  "test_menu_nav.gd",
   "test_poisson_model.gd",
   "test_stamina_law.gd",
 ]
