@@ -18,6 +18,9 @@ func before_all() -> void:
 	var built := LeagueSeason.create("_friendlies_pristine", "generated", "fixture_days",
 		SEED, ["PL", "LL"], true, [], false)
 	assert_not_null(built, "the friendlies pristine was not created")
+	var minted := FriendliesMint.run(built)
+	assert_true(bool(minted.get("ok", false)), "the friendly mint failed: %s" % str(minted))
+	FixtureScheduler.apply(built.save)
 	TestSeasonMint.snapshot(built, SAVE_DIR, PRISTINE)
 	built.close()
 
@@ -205,11 +208,9 @@ func test_injuries_carry_and_cards_are_wiped_in_friendlies() -> void:
 	var banned := str(players[1]["id"])
 	var sent_off := str(players[2]["id"])
 	SeasonAvailability.suspend(banned, club, 2, "red", "2026-07-27", "PL")
-	AvailabilityApply.apply_fixture(1, "2026-07-28", [{
-		"club_id": club,
-		"rows": [{"player_id": sent_off, "yellow": 1, "red": 1}],
-		"events": [{"kind": "injury", "player_id": hurt, "club_id": club}],
-	}], 11, Friendlies.ONE_OFF_ID, true)
+	FriendlySim._apply_event_injuries({
+		"home_club_id": club, "away_club_id": "ENG-LIV1", "kickoff": "2026-07-28",
+	}, [{"kind": "injury", "player_id": hurt, "club_id": club}], 11)
 	assert_true(PLDatabase.row(
 		"SELECT 1 AS n FROM league_discipline WHERE competition_id = ? LIMIT 1;",
 		[Friendlies.ONE_OFF_ID]).is_empty(), "a friendly wrote a discipline row")

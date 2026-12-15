@@ -103,16 +103,7 @@ func _reopen_briefing() -> void:
 	assert_not_null(season, "the briefing season could not reopen")
 
 func _fixture() -> Dictionary:
-	var rows := season.record.fixtures.all(-1, "PL")
-	var table := season.record.standings.table("PL")
-	var pos := {}
-	for i in range(table.size()):
-		pos[str((table[i] as Dictionary)["club_id"])] = i + 1
-	for fx in rows:
-		var hp := int(pos.get(str(fx["home_club_id"]), 0))
-		var ap := int(pos.get(str(fx["away_club_id"]), 0))
-		if hp > 4 and hp <= 15 and ap > 4 and ap <= 15:
-			return fx
+	var rows := season.plan()
 	return rows[0] if not rows.is_empty() else {}
 
 
@@ -653,14 +644,11 @@ func test_the_host_answers_mouse_and_keys_while_open() -> void:
 
 func test_the_briefing_reads_form_and_places_once_results_are_in() -> void:
 	var played: Dictionary = {}
-	for fx in season.record.fixtures.all(-1, "PL"):
-		if str(fx["status"]) != "played":
+	for fx in season.record.fixtures.all():
+		if str(fx["status"]) == "played":
 			played = fx
 			break
-	assert_false(played.is_empty(), "no fixture was available to play")
-	LeagueSeasonSim.fixture(season, played)
-	played = season.record.fixtures.one(str(played["id"]))
-	assert_eq(str(played.get("status", "")), "played", "the fixture did not settle")
+	assert_false(played.is_empty(), "no fixture was played to read form from")
 	var view := PreMatchModel.build(str(played["home_club_id"]), str(played["away_club_id"]), {}, season)
 	assert_true(str(view["home_form"]).length() > 0, "the briefing has no form line")
 	assert_gte(int(view["home_position"]), 1, "the home place is missing")

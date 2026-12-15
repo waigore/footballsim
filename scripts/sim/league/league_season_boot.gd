@@ -104,7 +104,6 @@ static func _open_save(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 	job.push(func() -> Dictionary: return _restart_state(ctx, "cups"))
 	job.push(func() -> Dictionary: return _restart_state(ctx, "uefa"))
 	job.push(func() -> Dictionary: return _restart_state(ctx, "conmebol"))
-	job.push(func() -> Dictionary: return _friendlies(ctx))
 	job.push(func() -> Dictionary: return _squads(ctx))
 	job.push(func() -> Dictionary: return _finish(ctx))
 	return {"ok": true}
@@ -177,17 +176,6 @@ static func _restart_state(ctx: Dictionary, kind: String) -> Dictionary:
 		LeagueConmebolState.start(season)
 	else:
 		LeagueUefaState.start(season)
-	season.save.reload()
-	season.rules_by = season.save.rules_by
-	season.rules = season.save.rules
-	return {"ok": true}
-
-
-static func _friendlies(ctx: Dictionary) -> Dictionary:
-	var season: LeagueSeason = ctx["season"]
-	var minted := FriendliesMint.run(season)
-	if not bool(minted.get("ok", false)):
-		return _fail(ctx, "the pre-season friendlies could not be built")
 	season.save.reload()
 	season.rules_by = season.save.rules_by
 	season.rules = season.save.rules

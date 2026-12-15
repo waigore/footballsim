@@ -37,7 +37,7 @@ static func fixture(season: LeagueSeason, fx: Dictionary) -> Dictionary:
 		pens.x, pens.y, false, winner)
 	season.record.report.add_events(events)
 	SeasonCondition.apply_auto_many([hxi, axi])
-	_apply_event_injuries(season, fx, events, seed)
+	_apply_event_injuries(fx, events, seed)
 	LeagueHighlights.store_auto(season.record, int(season.rng.seed), fixture_id, events,
 		home, away)
 	FriendlyCups.after_played(season, fx)
@@ -53,17 +53,12 @@ static func _store_tie(cid: String, stage: String, fixture_id: String, home_goal
 	LeagueTieStore.store(cid, stage, tie_index, home_goals, away_goals, winner, pens, false)
 
 
-static func _apply_event_injuries(season: LeagueSeason, fx: Dictionary, events: Array,
-		seed: int) -> void:
-	var home := str(fx["home_club_id"])
-	var away := str(fx["away_club_id"])
-	var sides: Array = []
-	for club in [home, away]:
-		sides.append({
-			"club_id": club, "rows": [], "events": _events_for(events, club),
-		})
-	AvailabilityApply.apply_fixture(int(fx.get("matchday", 0)), str(fx.get("kickoff", "")),
-		sides, seed, str(fx.get("competition_id", "")), true)
+static func _apply_event_injuries(fx: Dictionary, events: Array, seed: int) -> void:
+	if not SeasonAvailability.enabled():
+		return
+	var date := str(fx.get("kickoff", ""))
+	for club in [str(fx["home_club_id"]), str(fx["away_club_id"])]:
+		AvailabilityApply._injuries(club, _events_for(events, club), date, seed)
 
 
 static func _events_for(events: Array, club_id: String) -> Array:

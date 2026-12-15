@@ -356,7 +356,3 @@ static func _round_ties(cid: String, stage: String) -> Array:
 	return PLDatabase.rows(
 		"SELECT * FROM cup_tie WHERE competition_id = ? AND round_id = ? ORDER BY tie_index;",
 		[cid, stage])
-
-
-static func table(competition_id: String) -> Array:
-	return FriendlyCupTable.table(competition_id)

@@ -87,13 +87,8 @@ func test_a_club_the_save_does_not_know_is_refused() -> void:
 
 func test_marking_a_club_puts_all_its_games_on_watch() -> void:
 	var club_id := str(season.record.standings.table()[0]["club_id"])
-	var league := int(PLDatabase.row(
-		"SELECT COUNT(*) AS n FROM league_fixture WHERE competition_id = 'PL' "
-		+ "AND status <> 'played' AND (home_club_id = ? OR away_club_id = ?);",
-		[club_id, club_id]).get("n", 0))
-	assert_eq(league, 38, "a generated season does not give the club 38 league games")
 	var open := _open_fixtures(club_id).size()
-	assert_gt(open, 38, "the pre-season friendlies are missing from the club's calendar")
+	assert_eq(open, 38, "a generated season does not give the club 38 games")
 	assert_true(season.set_interest(club_id, true), "the club was not marked")
 	assert_eq(_watched(club_id), open, "not every game of a followed club is on Watch")
 	assert_true(season.record.interest.interests().has(club_id), "the shortlist lost the club")
@@ -230,8 +225,7 @@ func test_an_existing_save_defaults_the_preference_to_watch_and_markers_unset() 
 		"the migration did not add the choice marker")
 	assert_true(LeagueInterest.watch_pref(season.save, club_id),
 		"the migration did not default the preference to watch")
-	assert_eq(_watched(club_id), _open_fixtures(club_id).size(),
-		"the migration did not keep the followed ties on Watch")
+	assert_eq(_watched(club_id), 38, "the migration did not keep the followed ties on Watch")
 
 func test_continue_holds_the_clock_for_a_followed_club() -> void:
 	var today: Array = season.plan()
@@ -255,8 +249,7 @@ func test_the_shortlist_survives_a_reopen() -> void:
 	season = LeagueSeason.open(slug)
 	assert_not_null(season, "the save did not reopen")
 	assert_true(season.record.interest.interests().has(club_id), "the reopened save lost the shortlist")
-	assert_eq(_watched(club_id), _open_fixtures(club_id).size(),
-		"the reopened save left the followed club's games on Auto")
+	assert_eq(_watched(club_id), 38, "the reopened save left the followed club's games on Auto")
 
 func test_a_save_written_before_interest_opens_with_an_empty_shortlist() -> void:
 	var club_id := str(season.record.standings.table()[0]["club_id"])
@@ -348,19 +341,11 @@ func _record_row(current: LeagueSeason, club_id: String) -> Dictionary:
 
 func test_the_fixtures_door_installs_a_calendar_before_the_clips_exist() -> void:
 	var current := _record_season("Record Fixtures")
-	var total := int(PLDatabase.row(
-		"SELECT COUNT(*) AS n FROM league_fixture;").get("n", 0))
-	var league_total := int(PLDatabase.row(
-		"SELECT COUNT(*) AS n FROM league_fixture WHERE competition_id = 'PL';").get("n", 0))
-	assert_eq(league_total, 380, "the calendar is not a full season")
-	assert_gt(total, 380, "the calendar has no pre-season friendlies")
-	assert_eq(int(PLDatabase.row(
-		"SELECT COUNT(*) AS n FROM league_fixture WHERE competition_id = 'PL' "
-		+ "AND matchday = 1;").get("n", 0)), 10, "gameweek one is short")
-	assert_eq(current.record.fixtures.unplayed(), total,
-		"a new season already counted played games")
-	var today := current.record.fixtures.on(current.save.current_date())
-	assert_gt(today.size(), 0, "the clock's day does not hold its matchday")
+	assert_eq(current.record.fixtures.all().size(), 380, "the calendar is not a full season")
+	assert_eq(current.record.fixtures.all(1).size(), 10, "gameweek one is short")
+	assert_eq(current.record.fixtures.unplayed(), 380, "a new season already counted played games")
+	assert_eq(current.record.fixtures.on(current.save.current_date()).size(), 10,
+		"the clock's day does not hold its matchday")
 	var dates := current.record.fixtures.dates()
 	assert_true(not dates.is_empty(), "the calendar has no dates")
 	assert_eq(str(dates[0]), str(current.save.current_date()),
@@ -373,11 +358,8 @@ func test_another_record_season_wears_its_own_slug() -> void:
 	var twin := _record_season("Record Split B")
 	assert_true(twin.record != current.record, "two seasons shared one ledger")
 	assert_true(twin.save != current.save, "two seasons shared one save")
-	var total := int(PLDatabase.row(
-		"SELECT COUNT(*) AS n FROM league_fixture WHERE competition_id = 'PL';").get("n", 0))
-	assert_eq(total, 380, "the first season lost its calendar")
-	assert_gt(current.matches_remaining(), 380, "the first season lost its fixtures")
-	assert_gt(current.record.fixtures.all().size(), 380, "the first season lost its fixtures")
+	assert_eq(current.matches_remaining(), 380, "the first season lost its calendar")
+	assert_eq(current.record.fixtures.all().size(), 380, "the first season lost its fixtures")
 	twin.close()
 	current.close()
 
@@ -394,11 +376,8 @@ func test_unknown_fixture_ids_are_refused() -> void:
 
 func test_a_result_and_recompute_repair_the_table() -> void:
 	var current := _record_season("Record Recompute")
-	var rows := current.record.fixtures.all(-1, "PL")
-	var fx: Dictionary = rows[0]
+	var fx: Dictionary = current.plan()[0]
 	var id := str(fx["id"])
-	var played_before := int(current.record.fixtures.played())
-	var unplayed_before := int(current.record.fixtures.unplayed())
 	PLDatabase.execute(
 		"UPDATE league_table SET home_gf = 999, away_played = 0, points = 0 "
 		+ "WHERE club_id = ? OR club_id = ?;",
@@ -412,8 +391,6 @@ func test_a_result_and_recompute_repair_the_table() -> void:
 	assert_eq(int(home["points"]), 3, "the winner was not paid three points")
 	assert_eq(int(home["home_gf"]), 3, "the home goals did not move with the result")
 	assert_eq(int(away["away_ga"]), 3, "the away goals against did not move")
-	assert_eq(current.record.fixtures.played(), played_before + 1,
-		"the ledger did not count the result")
-	assert_eq(current.record.fixtures.unplayed(), unplayed_before - 1,
-		"the ledger lost a pending fixture")
+	assert_eq(current.record.fixtures.played(), 1, "the ledger did not count the result")
+	assert_eq(current.record.fixtures.unplayed(), 379, "the ledger lost a pending fixture")
 	current.close()

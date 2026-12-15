@@ -27,34 +27,16 @@ func after_all() -> void:
 func test_a_new_season_opens_on_the_first_matchday() -> void:
 	assert_not_null(season, "the season was not created")
 	var state := season.state()
-	var total := int(PLDatabase.row(
-		"SELECT COUNT(*) AS n FROM league_fixture WHERE stage <> ?;",
-		[TieReports.STAGE]).get("n", 0))
 	assert_eq(str(state["name"]), "Loop Season", "the season lost its name")
-	assert_eq(int(state["total"]), total, "the calendar is not a full season")
+	assert_eq(int(state["total"]), 380, "the calendar is not a full season")
 	assert_eq(int(state["played"]), 0, "a new season has played games")
 	assert_eq(int(state["matchday"]), 1, "a new season does not start at gameweek one")
 	assert_eq(state["table"].size(), 20, "the table does not list every club")
-	assert_true(season.plan().size() > 0, "the opening day has no fixtures")
+	assert_eq(season.plan().size(), 10, "the first matchday does not have ten games")
 	assert_true(state["summary"].is_empty(), "an unplayed season reported a winner")
-	assert_eq(str(state["date"]), str(season.save.current_date()),
-		"the clock does not start on the opening day")
-	assert_true(str(state["date"]) < "2026-08-15",
-		"the clock did not open on the pre-season window")
-
-
-func _advance_to_league_start() -> void:
-	var first_league := str(PLDatabase.row(
-		"SELECT MIN(kickoff) AS d FROM league_fixture WHERE competition_id = 'PL';").get(
-		"d", ""))
-	var guard := 0
-	while str(season.save.current_date()) < first_league and guard < 400:
-		season.advance()
-		guard += 1
-
+	assert_eq(str(state["date"]), "2026-08-15", "the clock does not start in August")
 
 func test_continue_settles_the_autos_and_moves_the_clock() -> void:
-	_advance_to_league_start()
 	var before := season.state()
 	var result := season.advance()
 	assert_eq((result["played"] as Array).size(), 10, "the matchday was not auto-simmed")
@@ -171,9 +153,7 @@ func test_the_calendar_keeps_rolling_through_midwinter() -> void:
 
 	_play_until(14)
 	assert_gte(season.record.fixtures.completed_matchdays(), 14, "the season stalled before round 14")
-	var state := season.state()
-	assert_eq(season.matches_remaining(), int(state["total"]) - int(state["played"]),
-		"the ledger is short")
+	assert_eq(season.matches_remaining(), 380 - int(season.state()["played"]), "the ledger is short")
 
 func test_a_second_watch_mid_season_records_and_rolls_on() -> void:
 	_play_until(20)
@@ -425,7 +405,7 @@ func test_every_side_total_matches_the_fixture_ledger() -> void:
 	for row in PLDatabase.rows(
 		"SELECT home_club_id AS club, COUNT(*) AS n, SUM(home_goals) AS gf, "
 		+ "SUM(away_goals) AS ga FROM league_fixture WHERE status = 'played' "
-		+ "AND competition_id = 'PL' GROUP BY home_club_id;"
+		+ "GROUP BY home_club_id;"
 	):
 		home[str(row["club"])] = row
 	assert_eq(home.size(), 20, "not every club has a home record")
@@ -461,8 +441,7 @@ func test_opening_a_save_rebuilds_its_side_totals() -> void:
 		goals += int(row["home_gf"]) + int(row["away_gf"])
 	assert_eq(home, 380, "the rebuilt home records do not add up to the fixture ledger")
 	var total := PLDatabase.row(
-		"SELECT SUM(home_goals) + SUM(away_goals) AS n FROM league_fixture "
-		+ "WHERE status = 'played' AND competition_id = 'PL';")
+		"SELECT SUM(home_goals) + SUM(away_goals) AS n FROM league_fixture WHERE status = 'played';")
 	assert_eq(goals, int(total["n"]), "the rebuilt side goals are not the fixture ledger")
 	season = reopened
 

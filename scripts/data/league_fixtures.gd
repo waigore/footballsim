@@ -38,8 +38,7 @@ func install(fixtures: Array, competition_id: String, set_clock: bool = true) ->
 		+ "VALUES " + ", ".join(values) + ";",
 		bindings,
 	)
-	if not LeagueCup.is_cup(competition_id) \
-			and PLRepository.shared().competition_kind(competition_id) != "friendly":
+	if not LeagueCup.is_cup(competition_id):
 		PLDatabase.execute(
 			"INSERT INTO league_table (club_id, competition_id, season_index) "
 			+ "SELECT id, competition_id, ? FROM club WHERE competition_id = ?;",
@@ -135,20 +134,11 @@ func recent(club_id: String, limit: int = 5) -> Array:
 	save.ensure_open()
 	if club_id == "":
 		return []
-	var rows := PLDatabase.rows(
+	return PLDatabase.rows(
 		SELECT + "WHERE f.status = 'played' AND f.stage <> ? AND f.result_kind <> 'void' AND "
 		+ "(f.home_club_id = ? OR f.away_club_id = ?) "
 		+ "ORDER BY f.kickoff DESC, f.kickoff_time DESC LIMIT ?;",
-		[TieReports.STAGE, club_id, club_id, maxi(limit, 1) * 4])
-	var out: Array = []
-	for row in rows:
-		if PLRepository.shared().competition_kind(
-				str((row as Dictionary).get("competition_id", ""))) == "friendly":
-			continue
-		out.append(row)
-		if out.size() >= limit:
-			break
-	return out
+		[TieReports.STAGE, club_id, club_id, limit])
 
 
 func pending_upto(date: String, competition_id: String = "") -> Array:

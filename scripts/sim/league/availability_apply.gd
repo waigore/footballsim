@@ -10,7 +10,7 @@ const YELLOW_STEPS := [[5, 19, 1], [10, 32, 2], [15, 0, 3]]
 
 
 static func apply_fixture(matchday: int, date: String, sides: Array, seed: int,
-		competition_id: String = "", friendly: bool = false) -> void:
+		competition_id: String = "") -> void:
 	if not SeasonAvailability.enabled():
 		return
 	for side in sides:
@@ -18,9 +18,8 @@ static func apply_fixture(matchday: int, date: String, sides: Array, seed: int,
 		if club == "":
 			continue
 		var competition := competition_id if competition_id != "" else SeasonAvailability.league_of(club)
-		if not friendly:
-			_serve(club, competition)
-			_discipline(club, competition, matchday, side.get("rows", []), date)
+		_serve(club, competition)
+		_discipline(club, competition, matchday, side.get("rows", []), date)
 		_injuries(club, side.get("events", []), date, seed)
 
 

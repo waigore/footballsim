@@ -17,17 +17,9 @@ func before_all() -> void:
 	PLDatabase.invalidate_caches()
 	season = LeagueSeason.create("Two Leagues", "generated", "", SEED, ["PL", "LL"])
 	assert_not_null(season, "the multi-league season was not created")
-	var first_league := str(PLDatabase.row(
-		"SELECT MIN(kickoff) AS d FROM league_fixture WHERE competition_id IN ('PL', 'LL');").get(
-		"d", ""))
-	assert_true(first_league != "", "the multi-league calendar has no opening day")
-	LeagueSeasonAdvance.to_date(season, first_league).run_to_end()
 	TestSeasonMint.snapshot(season, SAVE_DIR, PRISTINE)
 	var solo := LeagueSeason.create("Old World", "generated", "", SEED + 1)
 	assert_not_null(solo, "the PL-only calendar was not minted")
-	FriendliesMint._clear()
-	PLRepository.shared().invalidate()
-	PLDatabase.invalidate_caches()
 	TestSeasonMint.snapshot(solo, SAVE_DIR, PL_ONLY)
 	solo.close()
 
@@ -44,10 +36,7 @@ func test_the_save_runs_both_competitions() -> void:
 	assert_not_null(season, "the multi-league season was not created")
 	assert_eq(season.save.competition_ids(), ["PL", "LL"], "the save lost an active competition")
 	var state := season.state()
-	var total := int(PLDatabase.row(
-		"SELECT COUNT(*) AS n FROM league_fixture WHERE stage <> ?;",
-		[TieReports.STAGE]).get("n", 0))
-	assert_eq(int(state["total"]), total, "two leagues are not two full calendars")
+	assert_eq(int(state["total"]), 760, "two leagues are not two full calendars")
 	assert_eq((state["competitions"] as Array).size(), 2, "the state lists one competition")
 	assert_eq((state["tables"] as Dictionary)["PL"].size(), 20, "the PL table is short")
 	assert_eq((state["tables"] as Dictionary)["LL"].size(), 20, "the La Liga table is short")
