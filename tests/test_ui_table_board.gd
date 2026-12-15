@@ -293,6 +293,13 @@ func test_the_table_tabs_paint_codes_that_fit_their_plates() -> void:
 		"a tab lost the full competition name")
 
 
+func test_a_single_competition_draws_no_tab_strip() -> void:
+	assert_true((LeagueTableLayout.tabs([], "", DESKTOP)["items"] as Array).is_empty(),
+		"an empty catalogue drew a tab strip")
+	var one := LeagueTableLayout.tabs([{"id": "PL"}], "PL", DESKTOP)
+	assert_true((one["items"] as Array).is_empty(), "a single competition drew a tab strip")
+
+
 func test_the_tab_strip_scrolls_and_keeps_the_selected_chip_in_view() -> void:
 	var comps: Array = []
 	for cid in ["PL", "LL", "BL", "BL2", "SA", "SB", "ER", "ED", "FL", "FL2", "LL2",

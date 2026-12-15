@@ -50,10 +50,12 @@ static func competition_code(row: Dictionary) -> String:
 	return _derived_code(row)
 
 
-static func competition_codes() -> Dictionary:
+static func competition_codes(rows: Array = []) -> Dictionary:
 	var out := {}
 	var used := {}
-	for row in PLRepositoryCatalogue.shared().competitions():
+	var source: Array = rows if not rows.is_empty() \
+		else PLRepositoryCatalogue.shared().competitions()
+	for row in source:
 		var cid := str((row as Dictionary).get("id", ""))
 		if cid == "":
 			continue

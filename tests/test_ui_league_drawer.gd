@@ -445,6 +445,25 @@ func test_every_competition_has_a_unique_short_code() -> void:
 		"LL4", "the fourth Spanish tier lost its authored code")
 
 
+func test_derived_competition_codes_are_deterministic_and_unique() -> void:
+	assert_eq(LeagueChromePicker.competition_code(
+		{"id": "ZZ", "short_name": "SOMEWHERE"}), "SOMEW",
+		"a one-word competition did not fall back to its first letters")
+	assert_eq(LeagueChromePicker.competition_code(
+		{"id": "XX", "short_name": "PRIMERA FEDERACIÓN"}), "PF",
+		"a multi-word competition did not derive its initials")
+	var codes := LeagueChromePicker.competition_codes([
+		{"id": "AA", "short_name": "SAME NAME"},
+		{"id": "BB", "short_name": "SUPER NOVA"},
+		{"id": "", "short_name": "EMPTY"},
+		{"id": "QZ", "short_name": ""},
+	])
+	assert_eq(str(codes.get("AA", "")), "SN", "the first colliding code drifted")
+	assert_eq(str(codes.get("BB", "")), "SN2", "a colliding code gained no suffix")
+	assert_false(codes.has(""), "an empty id took a code")
+	assert_eq(str(codes.get("QZ", "")), "?", "a nameless competition lost its fallback")
+
+
 func test_a_busy_day_scrolls_its_strip_instead_of_squishing_chips() -> void:
 	var plan := _busy_day()
 	var flags := LeagueHubFilters.flags(_state(plan), plan)

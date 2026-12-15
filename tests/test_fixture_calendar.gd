@@ -307,4 +307,7 @@ func test_a_named_hint_reveals_its_full_text() -> void:
 	assert_true(tip.visible, "a named hint showed no bubble")
 	assert_eq((tip.get_node("Label") as Label).text, "La Liga",
 		"the bubble painted the wrong name")
+	tip.show_zone({"rect": Rect2(10.0, 10.0, 60.0, 12.0), "date": "", "text": ""},
+		Vector2(400.0, 200.0))
+	assert_false(tip.visible, "an empty hint kept its bubble")
 	tip.queue_free()
