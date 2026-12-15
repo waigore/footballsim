@@ -86,18 +86,5 @@
       "router": ""
     }
   ],
-  "branch_exceptions": {
-    "scripts/ui/league_cup_doors.gd::press": 6,
-    "scripts/ui/league_europe_actions.gd::press": 7,
-    "scripts/ui/league_job_doors.gd::press": 9,
-    "scripts/ui/league_market_doors.gd::press": 11,
-    "scripts/ui/league_panel_doors.gd::press": 11,
-    "scripts/ui/league_rules_doors.gd::press": 9,
-    "scripts/ui/league_season_doors.gd::press": 11,
-    "scripts/ui/league_stats_actions.gd::press": 6,
-    "scripts/ui/league_table_view.gd::press": 7,
-    "scripts/ui/league_wizard_actions.gd::press": 9,
-    "scripts/ui/search_press.gd::press": 8,
-    "scripts/ui/wiki_doors.gd::press": 18
-  }
+  "branch_exceptions": {}
 }

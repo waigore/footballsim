@@ -10,27 +10,35 @@ static func nav(screen: Object, pose: String) -> bool:
 	return true
 
 
+static var ROUTES := {
+	"cup:": Callable(LeagueCupDoors, "open_cup"),
+	"cupround:": Callable(LeagueCupDoors, "_open_at").bind(LeagueScreen.MODE_CUP, true),
+	"cupbracket:": Callable(LeagueCupDoors, "_open_at").bind(LeagueScreen.MODE_BRACKET, false),
+	"cupdraw:": Callable(LeagueCupDoors, "open_draw"),
+	"skiptodraw": Callable(LeagueCupDoors, "_skip_draw"),
+	"cupmatch:": Callable(LeagueCupDoors, "_open_match"),
+}
+
+
 static func press(screen: Object, id: String) -> bool:
-	if id.begins_with("cup:"):
-		open_cup(screen, id.substr(4))
-		return true
-	if id.begins_with("cupround:"):
-		_open_at(screen, id.substr(9), LeagueScreen.MODE_CUP, true)
-		return true
-	if id.begins_with("cupbracket:"):
-		_open_at(screen, id.substr(11), LeagueScreen.MODE_BRACKET, false)
-		return true
-	if id.begins_with("cupdraw:"):
-		open_draw(screen, id.substr(8))
-		return true
-	if id == "skiptodraw":
-		LeagueCupDrawSheet.settle_all(screen)
-		screen.refresh()
-		return true
-	if id.begins_with("cupmatch:"):
-		screen.pages.show_report(id.substr(9))
-		return true
+	if ROUTES.has(id):
+		return bool((ROUTES[id] as Callable).call(screen, ""))
+	for token in ROUTES:
+		var key := str(token)
+		if key.ends_with(":") and id.begins_with(key):
+			return bool((ROUTES[token] as Callable).call(screen, id.substr(key.length())))
 	return false
+
+
+static func _skip_draw(screen: Object, _rest: String) -> bool:
+	LeagueCupDrawSheet.settle_all(screen)
+	screen.refresh()
+	return true
+
+
+static func _open_match(screen: Object, rest: String) -> bool:
+	screen.pages.show_report(rest)
+	return true
 
 
 static func split(payload: String) -> Array:
@@ -38,33 +46,35 @@ static func split(payload: String) -> Array:
 	return [str(parts[0]), str(parts[1]) if parts.size() > 1 else ""]
 
 
-static func _open_at(screen: LeagueScreen, payload: String, mode: String, pin: bool) -> void:
+static func _open_at(screen: LeagueScreen, payload: String, mode: String, pin: bool) -> bool:
 	var parts := split(payload)
 	if str(parts[0]) == "":
-		return
+		return true
 	screen.state.cup_focus = str(parts[0])
 	if pin or str(parts[1]) != "":
 		screen.state.cups_round = str(parts[1])
 	screen.state.draw_state = {"shown": 0, "clock": 0.0}
 	LeagueDoors.go(screen, mode)
 	screen.refresh()
+	return true
 
 
-static func open_cup(screen: LeagueScreen, competition_id: String) -> void:
+static func open_cup(screen: LeagueScreen, competition_id: String) -> bool:
 	if competition_id == "":
-		return
+		return true
 	screen.state.cup_focus = competition_id
 	screen.state.cups_round = ""
 	screen.state.draw_state = {"shown": 0, "clock": 0.0}
 	LeagueDoors.go(screen, LeagueScreen.MODE_CUP)
 	screen.refresh()
+	return true
 
 
-static func open_draw(screen: LeagueScreen, payload: String) -> void:
+static func open_draw(screen: LeagueScreen, payload: String) -> bool:
 	var parts := split(payload)
 	screen.state.cup_focus = str(parts[0])
 	if screen.state.cup_focus == "":
-		return
+		return true
 	screen.state.cups_round = str(parts[1])
 	if str(screen.state.cups_round) == "":
 		screen.state.cups_round = LeagueCupState.stage(screen.state.cup_focus)
@@ -74,6 +84,7 @@ static func open_draw(screen: LeagueScreen, payload: String) -> void:
 		"clock": 0.0}
 	LeagueDoors.go(screen, LeagueScreen.MODE_CUP_DRAW)
 	screen.refresh()
+	return true
 
 
 static func tick(screen: LeagueScreen, delta: float) -> bool:

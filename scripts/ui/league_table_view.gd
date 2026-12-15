@@ -172,23 +172,32 @@ func ordered(rows: Array) -> Array:
 
 func press(id: String, save: LeagueSave) -> bool:
 	if id.begins_with("tbl:league:"):
-		var tab := id.substr(11)
-		if tab == league_tab:
-			return false
-		league_tab = tab
-		group_tab = ""
-		return true
+		return _press_league(id.substr(11))
 	if id.begins_with("tbl:group:"):
-		var group := id.substr(10)
-		if group == group_tab:
-			return false
-		group_tab = group
-		return true
+		return _press_group(id.substr(10))
 	if id.begins_with("tbl:sort:"):
 		return order.press(id.substr(9), save)
 	if not id.begins_with("tbl:mode:"):
 		return false
-	var wanted := id.substr(9)
+	return _press_mode(id.substr(9), save)
+
+
+func _press_league(tab: String) -> bool:
+	if tab == league_tab:
+		return false
+	league_tab = tab
+	group_tab = ""
+	return true
+
+
+func _press_group(group: String) -> bool:
+	if group == group_tab:
+		return false
+	group_tab = group
+	return true
+
+
+func _press_mode(wanted: String, save: LeagueSave) -> bool:
 	var current: String = mode if mode != "" else COMPACT
 	if not MODES.has(wanted) or wanted == current:
 		return false
