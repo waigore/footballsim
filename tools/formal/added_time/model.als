@@ -15,6 +15,17 @@ sig Board {
   added: one Int
 }
 
+enum HoldKind { HThrowIn, HGoalKick, HCorner, HFreeKick, HKickoff, HPenalty }
+
+sig Hold {
+  kind: one HoldKind,
+  tenths: one Int,
+  half: one Int,
+  boardOpen: one YesNo,
+  alreadyCredited: one YesNo,
+  credits: one Int
+}
+
 fun minI[a: Int, b: Int]: Int {
   a <= b implies a else b
 }
@@ -50,6 +61,15 @@ fact added06 {
     (b.half = 2 implies
       (b.jitter >= 0 and b.jitter <= 90 and
        b.added = plus[90, plus[b.jitter, minI[mul[b.count, 8], 120]]]))
+}
+
+fact added07 {
+  all h: Hold |
+    h.credits >= 0 and h.credits <= 1 and
+    (h.credits = 1 iff
+      (h.kind in HThrowIn + HGoalKick + HCorner + HFreeKick and
+       (h.half = 1 or h.half = 2) and h.boardOpen = Yes and
+       h.alreadyCredited = No and h.tenths >= 24))
 }
 
 fact domainBounds {
@@ -92,17 +112,30 @@ assert C_ADDED_06 {
       b.added = plus[90, plus[b.jitter, minI[mul[b.count, 8], 120]]])
 }
 
-check C_ADDED_01 for 0 Board, 3 Credit, 10 Int
-check C_ADDED_02 for 0 Board, 3 Credit, 10 Int
-check C_ADDED_03 for 0 Board, 3 Credit, 10 Int
-check C_ADDED_04 for 0 Board, 3 Credit, 10 Int
-check C_ADDED_05 for 0 Board, 3 Credit, 10 Int
-check C_ADDED_06 for 0 Credit, 3 Board, 10 Int
+// C-ADDED-07
+assert C_ADDED_07 {
+  all h: Hold |
+    h.credits >= 0 and h.credits <= 1 and
+    (h.credits = 1 iff
+      (h.kind in HThrowIn + HGoalKick + HCorner + HFreeKick and
+       (h.half = 1 or h.half = 2) and h.boardOpen = Yes and
+       h.alreadyCredited = No and h.tenths >= 24))
+}
+
+check C_ADDED_01 for 0 Board, 3 Credit, 0 Hold, 10 Int
+check C_ADDED_02 for 0 Board, 3 Credit, 0 Hold, 10 Int
+check C_ADDED_03 for 0 Board, 3 Credit, 0 Hold, 10 Int
+check C_ADDED_04 for 0 Board, 3 Credit, 0 Hold, 10 Int
+check C_ADDED_05 for 0 Board, 3 Credit, 0 Hold, 10 Int
+check C_ADDED_06 for 0 Credit, 3 Board, 0 Hold, 10 Int
+check C_ADDED_07 for 0 Board, 0 Credit, 3 Hold, 10 Int
 
 run sanity {
   some Credit
   some Board
+  some Hold
   some c: Credit | c.cause = Goal and c.credited = Yes
   some b: Board | b.half = 1
   some b: Board | b.half = 2
-} for 3 Credit, 3 Board, 10 Int
+  some h: Hold | h.credits = 1
+} for 3 Credit, 3 Board, 3 Hold, 10 Int

@@ -2,7 +2,7 @@ extends "res://scripts/sim/match_engine/match_engine_decider.gd"
 
 
 func _start_restart(kind: String, team: int, pos: Vector2,
-		indirect: bool = false, out_facts: Dictionary = {}) -> void:
+		indirect: bool = false, out_facts: Dictionary = {}, credited: bool = false) -> void:
 	if phase == "goal":
 		return
 	_note_penalty_clear()
@@ -42,7 +42,7 @@ func _start_restart(kind: String, team: int, pos: Vector2,
 	_credit_stoppage(kind)
 	restart = {"type": kind, "team": team, "pos": pos, "timer": d, "taker": taker.id if taker != null else -1,
 		"base_delay": d, "wait": 0.0, "patience": MatchRestarts.patience(self, taker, kind, team), "called_wait": false,
-		"indirect": indirect, "fresh": true}
+		"indirect": indirect, "fresh": true, "credited": credited}
 	if not out_facts.is_empty():
 		restart["out"] = out_facts.duplicate(true)
 	restart_timer = d
@@ -186,6 +186,16 @@ func _update_restart(dt: float) -> void:
 				restart["called_wait"] = true
 				_emit("restart_wait",
 					_narrate("restart_wait", {"restart": str(restart["type"]),
+						"team_short": teams[restart["team"]]["data"]["short"],
+						"taker": taker.name if taker != null else ""}), int(restart["team"]), taker)
+			if MatchRestarts.earns_significant_restart(half, added, str(restart["type"]),
+					float(restart["wait"]), bool(restart.get("credited", false))):
+				_credit_stoppage("significant_restart", str(restart["type"]), false, {
+					"wait": float(restart["wait"]), "half": half,
+					"board_open": (half == 1 or half == 2) and float(added[half - 1]) < 0.0,
+					"already_credited": bool(restart.get("credited", false))})
+				_emit("restart_delay",
+					_narrate("restart_delay", {"restart": str(restart["type"]),
 						"team_short": teams[restart["team"]]["data"]["short"],
 						"taker": taker.name if taker != null else ""}), int(restart["team"]), taker)
 			if verbose:
