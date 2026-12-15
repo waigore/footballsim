@@ -20,7 +20,7 @@ static func tables(season: LeagueSeason) -> Dictionary:
 	for cid in SOURCES:
 		var rows: Array = []
 		if season != null and season.save != null and season.save.actives.has(str(cid)):
-			rows = CompetitionProjection.table(season, str(cid))
+			rows = CompetitionProjectionTables.table(season, str(cid))
 		out[str(cid)] = rows
 	return out
 

@@ -22,9 +22,10 @@ var strip := InterestBoard.new()
 static func caption(view: Dictionary) -> String:
 	var date := str(view.get("date", ""))
 	var fresh := int(view.get("new_count", 0))
+	var day := LeagueInterestNewsCopy.header_day(date)
 	if fresh > 0:
-		return "%s · %d NEW" % [FixtureCalendar.day_label(date), fresh]
-	return "%s · %d ITEMS" % [FixtureCalendar.day_label(date), int(
+		return "%s · %d NEW" % [day, fresh]
+	return "%s · %d ITEMS" % [day, int(
 		(view.get("counts", {}) as Dictionary).get("all", 0))]
 
 
@@ -90,19 +91,25 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	var card_w: float = (room - CARD_GAP * float(cols - 1)) / float(cols)
 	var top := y
 	var col := 0
+	var row_h := 0.0
 	for event in events:
+		var card_h_event: float = card_h
+		if bool((event as Dictionary).get("saga", false)):
+			card_h_event = InterestNewsCard.measure_saga(event as Dictionary, card_w)
 		var card_x: float = 24.0 + float(col) * (card_w + CARD_GAP)
-		var door := str(event.get("door", ""))
+		var door := str((event as Dictionary).get("door", ""))
 		if door == "":
-			door = EntityLabel.club_door(str(event.get("club_id", "")))
+			door = EntityLabel.club_door(str((event as Dictionary).get("club_id", "")))
 		items.append({"id": door, "kind": "interest_card", "event": event,
-			"rect": Rect2(card_x, top, card_w, card_h)})
+			"rect": Rect2(card_x, top, card_w, card_h_event)})
+		row_h = maxf(row_h, card_h_event)
 		col += 1
 		if col >= cols:
 			col = 0
-			top += card_h + CARD_GAP
+			top += row_h + CARD_GAP
+			row_h = 0.0
 	if col > 0:
-		top += card_h + CARD_GAP
+		top += row_h + CARD_GAP
 	return items
 
 

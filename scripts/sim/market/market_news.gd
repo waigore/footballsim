@@ -50,9 +50,14 @@ static func war(kind: String, war: Dictionary, date: String, bidder_id: String =
 	return MarketNewsWrite.war(kind, war, date, bidder_id, detail)
 
 
+static func cleared(deal: Dictionary, date: String) -> bool:
+	return MarketNewsWrite.cleared(deal, date)
+
+
 static func registration(club_id: String, player_id: String, competition_id: String,
-		code: String, date: String) -> bool:
-	return MarketNewsWrite.registration(club_id, player_id, competition_id, code, date)
+		code: String, date: String, deal_id: String = "", war_id: String = "") -> bool:
+	return MarketNewsWrite.registration(club_id, player_id, competition_id, code, date,
+		deal_id, war_id)
 
 
 static func listing(kind: String, club_id: String, player_id: String, competition_id: String,
