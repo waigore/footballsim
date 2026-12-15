@@ -82,7 +82,7 @@
     },
     {
       "id": "C-PHASE-14",
-      "text": "A ball between the posts and under the bar is exactly one goal; it is an own goal exactly when the last touch is a defending player, keeper included; the scoring side is the side attacking that goal; it is never a corner and never returned to play; the phase after the goal leads to a kick-off for the conceding side.",
+      "text": "A ball between the posts and under the bar is exactly one goal; it is an own goal exactly when the last fair touch is a defending player, keeper included; a touch from an illegal contest (a held ball or the protected distribution window) is not fair and never transfers the last touch for goal crediting; the scoring side is the side attacking that goal; it is never a corner and never returned to play; the phase after the goal leads to a kick-off for the conceding side.",
       "tiers": ["A", "B", "C"],
       "scope": "goal"
     },
@@ -205,6 +205,12 @@
       "text": "After a goal kick is awarded, and on every restart tick until the kick, every opponent stands outside the kicking side's penalty area; the award moves anyone inside straight out to the 18-yard line at his own width, a target inside is clamped there, and an opponent already outside is never pulled in.",
       "tiers": ["A", "B", "C"],
       "scope": "restart"
+    },
+    {
+      "id": "C-PHASE-35",
+      "text": "A keeper's feet possession inside his own penalty area is never stripped during the two-second distribution window that opens when he gains the ball there (a goal kick kept or received, a back-pass control, a parry played with the feet, or a catch put down) and ends when he releases it or the window expires, whichever comes first; after the window he is an ordinary carrier and normal tackles apply.",
+      "tiers": ["A", "B", "C"],
+      "scope": "contest"
     }
   ]
 }

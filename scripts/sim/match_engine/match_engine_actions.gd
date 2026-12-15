@@ -63,6 +63,8 @@ func _claim_ball(p) -> void:
 	ball.spin = 0.0
 	_note_touch(p)
 	_note_play(p, "control")
+	if p.is_gk and p.hand_since < 0.0 and in_penalty_box(p.pos, p.team):
+		_arm_keeper_feet_guard(p)
 	ball.planned_goal = false
 	p.has_ball = true
 	p.action_t = maxf(p.action_t, 0.14)

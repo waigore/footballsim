@@ -30,7 +30,7 @@ cites them.
 | C-PHASE-11 | One whistle per phase: one player count, one team count, one restart, flags cleared. | A, B, C |
 | C-PHASE-12 | When either side's on-pitch count drops below seven the match ends abandoned on that tick; no further play, extra time or shootout. | A, B, C |
 | C-PHASE-13 | An abandoned result is 3-0 to the side still at or above seven, or the live score when its lead over the side at fault is already above 3-0; the short side never keeps a lead. | A, B, C |
-| C-PHASE-14 | A ball between the posts and under the bar is exactly one goal; it is an own goal exactly when the last touch is a defending player, keeper included; the scoring side is the side attacking that goal; it is never a corner and never returned to play; the phase after the goal leads to a kick-off for the conceding side. | A, B, C |
+| C-PHASE-14 | A ball between the posts and under the bar is exactly one goal; it is an own goal exactly when the last fair touch is a defending player, keeper included; a touch from an illegal contest (a held ball or the protected distribution window) is not fair and never transfers the last touch for goal crediting; the scoring side is the side attacking that goal; it is never a corner and never returned to play; the phase after the goal leads to a kick-off for the conceding side. | A, B, C |
 | C-PHASE-15 | A goal marked penalty is the taker's, never an own goal, and only the scoring side's score rises; a penalty the keeper holds and carries into his own net is an own goal with no penalty mark; the helper, when present, is a different player on the scoring side inside the 16-second window. | A, B, C |
 | C-PHASE-16 | After a throw-in is awarded, every opponent stands at least 2 m from the spot; the stand-off only moves opponents out, never in. | A, B, C |
 | C-PHASE-17 | The ball is out the instant its point crosses a touchline or goal line; no touch or claim follows, and a goal-line crossing inside the posts and under the bar is resolved as goal, save or woodwork before any out. | A, B |
@@ -51,6 +51,7 @@ cites them.
 | C-PHASE-32 | While a keeper is legally holding the ball no opponent may take it off him; the hold is never stripped and the normal release stays at the short hold. | A, B, C |
 | C-PHASE-33 | A keeper kicks short from his hands only when the side's possession is above 0.58, the pressure on him is under 0.9, a 62-in-100 roll passes and a teammate is within 34 m; otherwise he punts. | A, B |
 | C-PHASE-34 | After a goal kick is awarded, and on every restart tick until the kick, every opponent stands outside the kicking side's penalty area; the award moves anyone inside straight out to the 18-yard line at his own width, a target inside is clamped there, and an opponent already outside is never pulled in. | A, B, C |
+| C-PHASE-35 | A keeper's feet possession inside his own penalty area is never stripped during the two-second distribution window that opens when he gains the ball there (a goal kick kept or received, a back-pass control, a parry played with the feet, or a catch put down) and ends when he releases it or the window expires, whichever comes first; after the window he is an ordinary carrier and normal tackles apply. | A, B, C |
 
 Tiers name the proof that owns the predicate:
 
@@ -82,13 +83,22 @@ touch, and `C-PHASE-21` puts the restart on the line it crossed.
 
 ## The goal credit
 
-`C-PHASE-14` says the last touch decides: a ball between the posts and under the
-bar is exactly one goal for the side attacking that goal, and an own goal
-exactly when the last touch is a defending player, the keeper included. There is
-no third outcome — never a corner, never returned to play — and the phase after
-a goal is the conceding side's kick-off. The goal audit snapshot carries the
-last-touch team, the keeper flag, the own-goal flag, the scorer's team, the
-helper's team and time.
+`C-PHASE-14` says the last fair touch decides: a ball between the posts and under
+the bar is exactly one goal for the side attacking that goal, and an own goal
+exactly when the last fair touch is a defending player, the keeper included. A
+touch from an illegal contest — a held ball or the protected distribution
+window — is not a fair touch and never transfers the last touch, so a
+loot-and-deflect goal credits the attacking side. There is no third outcome —
+never a corner, never returned to play — and the phase after a goal is the
+conceding side's kick-off. The goal audit snapshot carries the last-touch team,
+the keeper flag, the own-goal flag, the scorer's team, the helper's team and
+time.
+
+`C-PHASE-35` protects the keeper's feet possession inside his own penalty area
+for two seconds after he gains the ball there, or until he releases it. He may
+be closed down, but the tackle gate is off against him; after the window he is
+an ordinary carrier. `C-PHASE-32` keeps its hold protection unchanged, and
+`C-PHASE-34` keeps the goal-kick box hold only until the kick is taken.
 
 `C-PHASE-15` makes a penalty goal the taker's, never an own goal, with no
 helper. A penalty a keeper holds and carries over his own line is an own goal

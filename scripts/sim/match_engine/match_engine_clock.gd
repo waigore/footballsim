@@ -114,6 +114,9 @@ func _centre_ball() -> void:
 	ball.owner_id = -1
 	ball.last_touch_id = -1
 	ball.last_touch_team = -1
+	ball.last_touch_fair = true
+	ball.fair_touch_id = -1
+	ball.fair_touch_team = -1
 	_forget_touches()
 
 func _place_kickoff_bodies(kicking_team: int) -> void:

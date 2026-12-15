@@ -70,6 +70,7 @@ func _ball_interactions(dt: float) -> void:
 	_resolve_aerial()
 
 func _settle_possession(dt: float) -> bool:
+	_clear_keeper_feet_guard()
 	var owned_at_entry: bool = ball.owner_id >= 0
 	if owned_at_entry:
 		var own = by_id.get(ball.owner_id, null)
@@ -77,8 +78,15 @@ func _settle_possession(dt: float) -> bool:
 			ball.owner_id = -1
 		else:
 			ball.loose_t = 0.0
-			var keeper_holding: bool = own.is_gk and own.hand_since >= 0.0
-			if keeper_holding:
+			if _keeper_held(own):
+				MatchKeeperChecks.audit("hold", {"holding": true, "stripped": false})
+				return owned_at_entry
+			if own.is_gk and in_penalty_box(own.pos, own.team) \
+					and keeper_feet_guard_id != own.id:
+				_arm_keeper_feet_guard(own)
+			if _keeper_feet_protected(own):
+				MatchKeeperChecks.audit("contest", {"protected": true, "stripped": false,
+					"touch_transferred": false})
 				return owned_at_entry
 			for q in players:
 				if q.team == own.team or q.sent_off or q.is_gk or q.cooldown > 0.0:
@@ -216,7 +224,11 @@ func _scatter_loose_crowd() -> void:
 		return
 	ball.loose_t = 0.0
 	var dir_out := Vector2.from_angle(rng.randf_range(0.0, TAU))
-	if ball.pos.x < 12.0:
+	var def_team := defending_team(ball.pos)
+	if def_team >= 0 and in_six_yard_box(ball.pos, def_team):
+		dir_out = Vector2(float(attacking_dir(def_team)),
+			rng.randf_range(-0.8, 0.8)).normalized()
+	elif ball.pos.x < 12.0:
 		dir_out = Vector2(1.0, rng.randf_range(-0.8, 0.8)).normalized()
 	elif ball.pos.x > L - 12.0:
 		dir_out = Vector2(-1.0, rng.randf_range(-0.8, 0.8)).normalized()

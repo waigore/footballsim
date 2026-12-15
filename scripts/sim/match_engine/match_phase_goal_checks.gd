@@ -11,7 +11,11 @@ static func engine_facts(engine: MatchEngine) -> Dictionary:
 	var goal: Dictionary = engine.last_goal
 	if goal.is_empty():
 		return {}
-	var scorer = engine.by_id.get(int(engine.ball.last_touch_id), null)
+	var fair_touch: bool = bool(engine.ball.last_touch_fair)
+	var scorer_id := int(engine.ball.last_touch_id)
+	if not fair_touch and int(engine.ball.fair_touch_id) >= 0:
+		scorer_id = int(engine.ball.fair_touch_id)
+	var scorer = engine.by_id.get(scorer_id, null)
 	var team := int(goal.get("team", -1))
 	var conceding := int(goal.get("conceded_by", -1))
 	var own_goal := bool(goal.get("own_goal", false))
@@ -33,7 +37,8 @@ static func engine_facts(engine: MatchEngine) -> Dictionary:
 	return {
 		"scoring": team, "conceding": conceding,
 		"own_goal": own_goal, "penalty": bool(goal.get("penalty", false)),
-		"last_touch_team": int(engine.ball.last_touch_team),
+		"last_touch_team": int(scorer.team) if scorer != null else -1,
+		"last_touch_fair": fair_touch,
 		"last_touch_keeper": scorer != null and bool(scorer.is_gk),
 		"scorer_team": int(scorer.team) if scorer != null else -1,
 		"helper_team": helper_team, "helper_age": helper_age,
@@ -54,6 +59,7 @@ static func step_facts(step: Dictionary, home: int, away: int) -> Dictionary:
 		"own_goal": bool(step.get("own_goal", false)),
 		"penalty": bool(step.get("penalty", false)),
 		"last_touch_team": int(step.get("last_touch_team", -1)),
+		"last_touch_fair": bool(step.get("last_touch_fair", true)),
 		"last_touch_keeper": bool(step.get("last_touch_keeper", false)),
 		"scorer_team": int(step.get("scorer_team", 1 - conceding)),
 		"helper_team": int(step.get("helper_team", -1)),
@@ -75,6 +81,9 @@ static func credit(facts: Dictionary, prev: Dictionary) -> Array:
 		return [MatchPhaseConstraints.breach(ID_GOAL_CREDIT,
 			"a goal does not name two opposite sides")]
 	var own_goal := bool(facts.get("own_goal", false))
+	if not bool(facts.get("last_touch_fair", true)):
+		found.append(MatchPhaseConstraints.breach(ID_GOAL_CREDIT,
+			"a touch from an illegal contest became a fair goal touch"))
 	if own_goal != (int(facts.get("last_touch_team", -1)) == conceding):
 		found.append(MatchPhaseConstraints.breach(ID_GOAL_CREDIT,
 			"the own-goal flag does not follow the last touch"))

@@ -96,7 +96,10 @@ func _audit_contact_save(contact: Dictionary, saved: bool) -> void:
 
 func _score_goal(conceding_team: int, end_period: bool = false) -> void:
 	var scoring_team = 1 - conceding_team
-	var scorer = by_id.get(ball.last_touch_id, null)
+	var scorer_id := int(ball.last_touch_id)
+	if not ball.last_touch_fair and ball.fair_touch_id >= 0:
+		scorer_id = int(ball.fair_touch_id)
+	var scorer = by_id.get(scorer_id, null)
 	var own_goal: bool = scorer != null and scorer.team == conceding_team
 	var penalty: bool = bool(penalty_live) and penalty_live_team == scoring_team
 	score[scoring_team] += 1

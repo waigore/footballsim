@@ -54,6 +54,12 @@ func _gk_distribute(gk) -> void:
 	var press: float = e.pressure_on(gk)
 	var possession: float = float(style["possession"])
 	var roll: bool = e.rng.randf() < 0.62
+	if gk.hand_since < 0.0 and e.in_six_yard_box(gk.pos, gk.team):
+		e._audit_keeper_release(false, possession, press, roll, false)
+		gk.hand_since = -1.0
+		e.keeper_clear(gk, Vector2(e.L * 0.5 + e.attacking_dir(gk.team) * 10.0,
+			34.0 + e.rng.randf_range(-18.0, 18.0)))
+		return
 	var mate = e._best_short_outlet(gk.team, gk) if possession > 0.58 and press < 0.9 \
 		and roll else null
 	if mate != null:
