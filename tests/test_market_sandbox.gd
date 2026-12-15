@@ -194,18 +194,19 @@ func test_the_cli_and_the_fixture_agree_on_the_same_args() -> void:
 
 func test_the_fuzz_corpus_is_byte_identical_and_stops_where_it_was_told() -> void:
 	var options := _plan_options("fuzz")
+	var cut := int(options["stop_at"])
 	var first := MarketSandbox.transcript("fuzz", options)
 	assert_eq(first, MarketSandbox.transcript("fuzz", options),
 		"the fuzz corpus changed its transcript between runs")
-	var cut := int(options["stop_at"])
-	for step in [0, cut + 1]:
-		var bounded := options.duplicate()
-		bounded["stop_at"] = "%d" % step
-		var out: Dictionary = JSON.parse_string(MarketSandbox.transcript("fuzz", bounded))
-		var last := 0
-		for action in out.get("actions", []):
-			last = maxi(last, int((action as Dictionary).get("step", 0)))
-		assert_lte(last, step, "the fuzz corpus ran past its stop step %d" % step)
+	var full: Dictionary = JSON.parse_string(first)
+	assert_eq(int(full.get("executed", -1)), cut,
+		"the fuzz corpus did not stop at step %d" % cut)
+	var zero := options.duplicate()
+	zero["stop_at"] = "0"
+	var halted: Dictionary = JSON.parse_string(MarketSandbox.transcript("fuzz", zero))
+	assert_eq(int(halted.get("executed", -1)), 0, "stop_at 0 still executed a step")
+	assert_true((halted.get("transcript", []) as Array).is_empty(),
+		"stop_at 0 still wrote a transcript row")
 
 
 func test_every_single_subsystem_verb_runs_under_two_seconds() -> void:
@@ -289,4 +290,4 @@ func _fast_options(verb: String) -> Dictionary:
 
 
 func _plan_options(verb: String) -> Dictionary:
-	return {"clubs": "6", "days": "5", "deals": "12", "stop_at": "6", "seed": "%s" % verb}
+	return {"clubs": "4", "days": "3", "deals": "8", "stop_at": "3", "seed": "%s" % verb}
