@@ -1,45 +1,20 @@
 extends GdToolsTest
 
 
-var SAVE_DIR := TestScratch.dir("saves_friendlies_mint")
-var CACHE_DIR := TestScratch.dir("cache_friendlies_mint")
-const SEED := 1471
-const PRISTINE := "_pristine.sqlite"
-
 var opened: Array = []
 
 
 func before_all() -> void:
-	PLDatabase.cache_dir = CACHE_DIR
-	TestScratch.save_dir = SAVE_DIR
-	_clean()
-	PLDatabase.reset()
-	PLDatabase.invalidate_caches()
-	var built := LeagueSeason.create("_friendlies_pristine", "generated", "fixture_days",
-		SEED, ["PL", "LL"], true, [], false)
-	assert_not_null(built, "the friendlies pristine was not created")
-	TestSeasonMint.snapshot(built, SAVE_DIR, PRISTINE)
-	built.close()
+	TestFriendliesFixture.open("friendlies_mint")
+	assert_true(TestFriendliesFixture.ready(), "the friendlies pristine was not created")
 
 
 func after_all() -> void:
-	for season in opened:
-		(season as LeagueSeason).close()
-	opened.clear()
-	_clean()
-	TestScratch.save_dir = ""
-	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
-	PLDatabase.reset()
-	PLDatabase.invalidate_caches()
-
-
-func _clean() -> void:
-	TestScratch.clear(SAVE_DIR)
-	TestScratch.clear(CACHE_DIR)
+	TestFriendliesFixture.close(opened)
 
 
 func _fresh(name: String) -> LeagueSeason:
-	var season := TestSeasonMint.restore(SAVE_DIR, name, PRISTINE)
+	var season := TestFriendliesFixture.fresh(name)
 	assert_not_null(season, "%s was not restored" % name)
 	opened.append(season)
 	return season
@@ -148,7 +123,7 @@ func test_continue_settles_friendlies_without_competitive_side_effects() -> void
 	var first_league := _first_league_date()
 	var table_before := PLDatabase.rows(
 		"SELECT * FROM league_table ORDER BY club_id, competition_id;")
-	var result: Dictionary = LeagueSeasonAdvance.to_date(season, first_league).run_to_end()
+	var result: Dictionary = TestFriendliesFixture.advance_friendlies_to(season, first_league)
 	assert_false(bool(result.get("stopped", false)), "the run stopped without a followed club")
 	assert_eq(str(season.save.current_date()), first_league,
 		"advance to date did not land on matchweek one")
