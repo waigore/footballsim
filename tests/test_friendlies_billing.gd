@@ -63,6 +63,9 @@ func test_billing_names_a_season_friendly_without_a_matchday() -> void:
 	assert_eq(billing.caption(), "FRIENDLY", "a season friendly was captioned as a league round")
 	assert_eq(billing.round_label(), "", "a one-off friendly grew a round label")
 	assert_eq(billing.matchday, 0, "a season friendly was given a league matchday")
+
+	assert_true(billing.prose_name().begins_with("the "),
+		"a season friendly lost its prose name")
 	var cup := PLDatabase.row(
 		"SELECT * FROM league_fixture WHERE competition_id = ? ORDER BY id LIMIT 1;",
 		[Friendlies.TOUR_EMIRATES])
@@ -70,6 +73,11 @@ func test_billing_names_a_season_friendly_without_a_matchday() -> void:
 	var cup_billing := MatchBilling.new()
 	cup_billing.bind_fixture(str(cup["home_club_id"]), cup)
 	assert_eq(cup_billing.chrome_name(), "EMIRATES CUP", "a friendly cup lost its name")
+
+	cup_billing.leg = 2
+	cup_billing.legs = 2
+	assert_true(cup_billing.round_label().contains("2ND LEG"),
+		"a two-legged friendly cup lost its leg label")
 	assert_true(cup_billing.caption().contains("EMIRATES CUP"), "the cup caption lost the cup")
 	assert_false(cup_billing.caption().contains("GW"), "a friendly cup used a league matchday")
 	var league := PLDatabase.row(
@@ -79,10 +87,19 @@ func test_billing_names_a_season_friendly_without_a_matchday() -> void:
 	assert_false(league_billing.friendly, "a league fixture was billed as a friendly")
 	assert_eq(league_billing.caption(), "PREMIER LEAGUE · GW 1",
 		"the league caption changed shape")
+
+	assert_eq(league_billing.prose_name(), "the " + league_billing.full_name,
+		"a league billing lost its prose name")
 	var picker := MatchBilling.new()
 	picker.bind_fixture("ENG-MUN1", {})
 	assert_eq(picker.caption(), MatchBilling.FRIENDLY_CAPTION,
 		"the picker friendly caption changed shape")
+
+	assert_eq(picker.prose_name(), "a friendly", "a picker friendly lost its prose name")
+	assert_eq(str(MatchBenchRules.for_fixture(Friendlies.TOUR_EMIRATES, "D1", 1, true)
+		.get("decider", "pens")), "", "an Emirates round gained a decider")
+	assert_eq(str(MatchBenchRules.for_fixture(Friendlies.TOUR_EMIRATES, "D1", 1, false)
+		.get("decider", "pens")), "", "an aggregate wall guarded a friendly round")
 
 	assert_eq(MatchBilling._ordinal(1), "1ST", "the ordinal lost first")
 	assert_eq(MatchBilling._ordinal(2), "2ND", "the ordinal lost second")
