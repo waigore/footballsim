@@ -1314,7 +1314,18 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			scene.arena.visible = false
 		league.show_season(season)
 		await _frames(3)
-		await _maybe("league-hub", func() -> void: await _catalogue_shot("league-hub"))
+		await _maybe("league-hub", func() -> void:
+			var followed := ""
+			var plan: Array = season.plan()
+			if not plan.is_empty():
+				followed = str((plan[0] as Dictionary).get("home_club_id", ""))
+				if followed != "":
+					season.set_interest(followed, true)
+					league.screen.refresh()
+			await _catalogue_shot("league-hub")
+			if followed != "":
+				season.set_interest(followed, false)
+				league.screen.refresh())
 		await _maybe("league-table", func() -> void:
 			LeagueDoors.open_table(league.screen)
 			await _catalogue_shot("league-table"))
@@ -1352,8 +1363,17 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			LeaguePanelDoors.nav(league.screen, "stats")
 			await _catalogue_shot("league-stats"))
 		await _maybe("league-interest", func() -> void:
+			var picked: Array = []
+			var table: Array = season.record.standings.table()
+			for i in range(mini(2, table.size())):
+				var cid := str((table[i] as Dictionary).get("club_id", ""))
+				if cid != "" and season.set_interest(cid, true):
+					picked.append(cid)
 			LeaguePanelDoors.nav(league.screen, "interest")
-			await _catalogue_shot("league-interest"))
+			await _catalogue_shot("league-interest")
+			for cid in picked:
+				season.set_interest(str(cid), false)
+			league.screen.refresh())
 		await _maybe("league-player-interest", func() -> void:
 			LeaguePanelDoors.nav(league.screen, "player_interest")
 			await _catalogue_shot("league-player-interest"))

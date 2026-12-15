@@ -42,8 +42,9 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 		lane.skip(8.0)
 	var clubs: Array = view.get("clubs", [])
 	if not clubs.is_empty():
-		lane.row(items, {"id": "interest:auto", "kind": "tick", "label": "AUTO ADVANCE",
-			"sub": "SKIP TO FOLLOWED CLUBS", "checked": bool(view.get("auto", false))},
+		lane.row(items, {"id": "interest:auto", "kind": "tick",
+			"label": "AUTO ADVANCE · SKIP TO FOLLOWED CLUBS",
+			"checked": bool(view.get("auto", false))},
 			UiChrome.tap_h(42.0, touch), 6.0)
 	lane.caption(items, "YOUR CLUBS")
 	if not clubs.is_empty():
