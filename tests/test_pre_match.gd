@@ -46,10 +46,13 @@ class StubPreMatch extends RefCounted:
 	var asked: Dictionary = {}
 	var kick := Callable()
 	var back := Callable()
-	func ask(req: Dictionary, on_kick: Callable, on_back: Callable) -> void:
+	var skip := Callable()
+	func ask(req: Dictionary, on_kick: Callable, on_back: Callable,
+			on_skip := Callable()) -> void:
 		asked = req
 		kick = on_kick
 		back = on_back
+		skip = on_skip
 
 func before_all() -> void:
 	PLDatabase.cache_dir = CACHE_DIR
@@ -102,6 +105,13 @@ func _reopen_briefing() -> void:
 func _fixture() -> Dictionary:
 	var rows := season.plan()
 	return rows[0] if not rows.is_empty() else {}
+
+
+func _pending_fixture() -> Dictionary:
+	for fx in season.record.fixtures.all():
+		if str(fx["status"]) != "played":
+			return fx
+	return {}
 
 
 func test_the_briefing_carries_the_preferred_and_chosen_shape() -> void:
@@ -166,6 +176,7 @@ func test_a_league_briefing_reads_the_fixture_and_the_season() -> void:
 	assert_eq((view["home_xi"] as Array).size(), 11, "the home XI is not eleven")
 	assert_eq((view["away_xi"] as Array).size(), 11, "the away XI is not eleven")
 	assert_eq(str(view["kick"]), "CONTINUE", "a league watch does not say CONTINUE")
+	assert_false(bool(view.get("skip", false)), "a fixture with no watch offered SKIP")
 	assert_true(str(view["caption"]).begins_with("PREMIER LEAGUE"), "the caption lost the competition")
 	assert_true(str(view["date_label"]) != "", "the briefing has no date")
 	assert_true(str((view["home_quote"] as Dictionary).get("line", "")) != "", "no home quote")
@@ -175,6 +186,7 @@ func test_a_league_briefing_reads_the_fixture_and_the_season() -> void:
 func test_a_single_match_briefing_says_kick_off_and_has_no_absences() -> void:
 	var view := PreMatchModel.build("ENG-MUN1", "ENG-MCI1", {}, null)
 	assert_eq(str(view["kick"]), "KICK OFF", "a single match does not say KICK OFF")
+	assert_false(bool(view.get("skip", false)), "a single match offered SKIP")
 	assert_eq(str(view["caption"]), MatchBilling.FRIENDLY_CAPTION,
 		"a single match is not a league fixture")
 	assert_eq((view["home_absences"] as Array).size(), 0, "a friendly has season absences")
@@ -252,6 +264,7 @@ func test_every_blurb_pack_can_be_reached() -> void:
 func test_the_doors_lay_out_inside_the_window() -> void:
 	var screen := PreMatchScreen.new()
 	screen.setup(PreMatchModel.build("ENG-MUN1", "ENG-MCI1", {}, null))
+	screen.view["skip"] = true
 	for vp in [Vector2(1280.0, 720.0), Vector2(390.0, 780.0), Vector2(1024.0, 600.0)]:
 		var rects := screen.layout(vp)
 		var buttons: Array = rects["buttons"]
@@ -264,6 +277,8 @@ func test_the_doors_lay_out_inside_the_window() -> void:
 		var kick: Rect2 = (buttons[2] as Dictionary)["rect"]
 		var skip: Rect2 = (buttons[1] as Dictionary)["rect"]
 		assert_false(kick.intersects(skip), "CONTINUE and SKIP overlap")
+		assert_almost_eq(skip.end.x + 12.0, kick.position.x, 0.01,
+			"SKIP left no gutter before CONTINUE")
 		var pitch: Rect2 = rects["home_pitch"]
 		assert_gt(pitch.size.y, 40.0, "the pitch has no room on a small window")
 		assert_lte(pitch.end.y, (rects["home_out"] as Rect2).position.y,
@@ -286,34 +301,65 @@ func test_a_press_reaches_its_door() -> void:
 	assert_eq(screen.button_at(Vector2(4.0, 4.0)), "", "empty space answered a press")
 	screen.free()
 
-func test_skip_holds_the_briefing_and_never_starts_the_match() -> void:
+func test_skip_settles_the_watch_as_auto_once_and_clears_it() -> void:
+	var rows: Array = []
+	for fx in season.record.fixtures.all():
+		if str(fx["status"]) != "played":
+			rows.append(fx)
+	assert_gte(rows.size(), 2, "the season has too few fixtures to settle")
+	var held: Dictionary = rows[0]
+	var other: Dictionary = rows[1]
+	var fixture_id := str(held["id"])
+	var other_id := str(other["id"])
+	assert_true(season.set_watch(fixture_id, true), "the held fixture did not take a WATCH")
+	season.set_watch(other_id, true)
+	var game := StubGame.new()
+	game.prematch = StubPreMatch.new()
+	var host := LeagueHost.new()
+	host.attach(game)
+	host.season = season
+	var watch: Dictionary = season.start_watch(fixture_id)
+	assert_false(watch.is_empty(), "the watch did not start")
+	host.watch.on_match_requested(str(held["home_club_id"]), str(held["away_club_id"]),
+		fixture_id)
+	assert_true(bool(game.prematch.asked.get("skip", false)), "a watch briefing offered no SKIP")
+	assert_true(game.prematch.skip.is_valid(), "the watch briefing wired no SKIP door")
+	game.prematch.skip.call()
+	var settled := season.record.fixtures.one(fixture_id)
+	assert_eq(str(settled["status"]), "played", "SKIP did not record the fixture")
+	assert_eq(season.watching_fixture, "", "SKIP left the season waiting for the fixture")
+	assert_true(season.captured.is_empty(), "SKIP left captured clips behind")
+	assert_false(game.match_started, "SKIP started the broadcast")
+	assert_null(host.watch.engine, "SKIP started the match engine")
+	assert_ne(str(season.record.fixtures.one(other_id)["status"]), "played",
+		"SKIP settled another Watch fixture")
+	var score := [int(settled["home_goals"]), int(settled["away_goals"])]
+	host.watch.briefing = {"fixture": fixture_id}
+	game.prematch.skip.call()
+	var again := season.record.fixtures.one(fixture_id)
+	assert_eq([int(again["home_goals"]), int(again["away_goals"])], score,
+		"a second SKIP settled the fixture twice")
+	season.watching_fixture = fixture_id
+	assert_true(LeagueSeasonWatch.settle_as_auto(season, fixture_id).is_empty(),
+		"a played fixture answered a SKIP again")
+	assert_eq(season.watching_fixture, fixture_id, "a played fixture cleared the caller's watch")
+	season.watching_fixture = ""
+	game.free()
+
+func test_the_briefing_never_advances_itself() -> void:
 	var screen := PreMatchScreen.new()
-	screen.setup({"auto_seconds": 10.0, "kick": "KICK OFF"})
+	screen.setup({"skip": true, "kick": "CONTINUE"})
 	var kicked := [0]
 	screen.kick_off.connect(func(): kicked[0] += 1)
-	screen.click("skip")
-	assert_true(screen.held, "SKIP did not hold the briefing")
-	assert_eq(screen.auto_left, 0.0, "SKIP left the clock running")
-	screen._process(30.0)
-	assert_eq(kicked[0], 0, "a held briefing started the match anyway")
+	screen._process(40.0)
+	assert_eq(kicked[0], 0, "the briefing advanced on its own")
 	assert_false(screen.key(KEY_ENTER) == false, "ENTER was not taken")
 	assert_eq(kicked[0], 1, "ENTER did not start the match")
 	screen.free()
 
-func test_the_briefing_advances_itself_after_ten_seconds() -> void:
-	var screen := PreMatchScreen.new()
-	screen.setup({"auto_seconds": 10.0, "kick": "KICK OFF"})
-	var kicked := [0]
-	screen.kick_off.connect(func(): kicked[0] += 1)
-	screen._process(4.0)
-	assert_eq(kicked[0], 0, "the briefing advanced early")
-	screen._process(7.0)
-	assert_eq(kicked[0], 1, "the briefing never advanced")
-	screen.free()
-
 func test_back_leaves_without_starting() -> void:
 	var screen := PreMatchScreen.new()
-	screen.setup({"auto_seconds": 10.0, "kick": "KICK OFF"})
+	screen.setup({"skip": true, "kick": "CONTINUE"})
 	var left := [0]
 	screen.cancelled.connect(func(): left[0] += 1)
 	assert_true(screen.key(KEY_ESCAPE), "ESC was not taken")
@@ -486,7 +532,7 @@ func test_the_picker_confirms_into_the_briefing_and_back_reopens_it() -> void:
 	game.free()
 
 func test_a_league_watch_opens_the_briefing_first() -> void:
-	var fx := _fixture()
+	var fx := _pending_fixture()
 	var game := StubGame.new()
 	game.prematch = StubPreMatch.new()
 	var host := LeagueHost.new()
@@ -499,6 +545,7 @@ func test_a_league_watch_opens_the_briefing_first() -> void:
 	host.watch.on_match_requested(str(fx["home_club_id"]), str(fx["away_club_id"]), held)
 	assert_false(game.prematch.asked.is_empty(), "a league watch skipped the briefing")
 	assert_eq(str(game.prematch.asked["kick"]), "CONTINUE", "a league watch does not say CONTINUE")
+	assert_true(bool(game.prematch.asked.get("skip", false)), "a league watch offered no SKIP")
 	assert_false(game.match_started, "the watched match started before the briefing")
 	game.prematch.back.call()
 	assert_eq(season.watching_fixture, "", "BACK left the season waiting for the fixture")
@@ -528,20 +575,25 @@ func test_the_host_runs_one_callback_per_press() -> void:
 	var host := PreMatchHost.new()
 	host.attach(game)
 	host.build()
-	var calls := [0, 0]
-	host.ask(PreMatchModel.build("ENG-MUN1", "ENG-MCI1", {}, null),
-		func(): calls[0] += 1, func(): calls[1] += 1)
+	var calls := [0, 0, 0]
+	var req := PreMatchModel.build("ENG-MUN1", "ENG-MCI1", {}, null)
+	host.ask(req, func(): calls[0] += 1, func(): calls[1] += 1, func(): calls[2] += 1)
 	host.sync(Transform2D.IDENTITY, 1.5, true)
 	assert_eq(host.screen.ui_scale, 1.5, "the host did not hand its scale to the briefing")
 	assert_true(host.screen.touch, "the host did not hand touch to the briefing")
 	host.screen.click("kick")
 	assert_eq(calls[0], 1, "KICK OFF did not run its callback once")
 	assert_false(host.is_open(), "the briefing stayed up after a kick")
-	host.ask(PreMatchModel.build("ENG-MUN1", "ENG-MCI1", {}, null),
-		func(): calls[0] += 1, func(): calls[1] += 1)
+	host.ask(req, func(): calls[0] += 1, func(): calls[1] += 1, func(): calls[2] += 1)
 	host.screen.click("back")
 	assert_eq(calls[1], 1, "BACK did not run its callback once")
 	assert_eq(calls[0], 1, "BACK ran the kick callback")
+	req["skip"] = true
+	host.ask(req, func(): calls[0] += 1, func(): calls[1] += 1, func(): calls[2] += 1)
+	host.screen.click("skip")
+	assert_eq(calls[2], 1, "SKIP did not run its callback once")
+	assert_false(host.is_open(), "the briefing stayed up after a SKIP")
+	assert_eq(calls[1], 1, "SKIP ran the back callback")
 	game.free()
 
 
@@ -573,13 +625,13 @@ func test_the_host_answers_mouse_and_keys_while_open() -> void:
 		func(): calls[0] += 1, func(): calls[1] += 1)
 	assert_true(host.handle_input(_event_motion(Vector2(10.0, 10.0)), Vector2(10.0, 10.0)),
 		"the briefing did not take a hover")
-	assert_true(host.handle_input(_event_key(KEY_S), Vector2.ZERO), "the briefing did not take a key")
-	assert_true(host.screen.held, "S did not hold the briefing")
+	assert_false(host.screen.key(KEY_S), "S was taken by a friendly briefing")
 	assert_true(host.handle_input(_event_key(KEY_ESCAPE), Vector2.ZERO), "the briefing did not take ESC")
 	assert_eq(calls[1], 1, "ESC did not leave the briefing")
 	host.ask(PreMatchModel.build("ENG-MUN1", "ENG-MCI1", {}, null),
 		func(): calls[0] += 1, func(): calls[1] += 1)
-	var kick: Rect2 = (host.screen.layout(host.screen.design_vp())["buttons"][2] as Dictionary)["rect"]
+	host.screen.layout(host.screen.design_vp())
+	var kick: Rect2 = host.screen.rect_for("kick")
 	host.handle_input(_event_click(kick.get_center(), true), kick.get_center())
 	host.handle_input(_event_click(kick.get_center(), false), kick.get_center())
 	assert_eq(calls[0], 1, "a tap on CONTINUE did not start the match")
@@ -656,6 +708,23 @@ func test_a_narrow_strip_drops_the_word_preferred_and_keeps_both_shapes() -> voi
 	assert_false(same.contains("TODAY"), "a narrow matching strip grew a TODAY tag")
 	assert_lte(bold.get_string_size(same, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x, narrow,
 		"the narrow strip still runs past its lane")
+
+
+func test_a_cup_watch_briefing_offers_skip_only_for_its_own_fixture() -> void:
+	var cup_season := _uefa("Skip Cup")
+	var leg := PLDatabase.row(
+		"SELECT * FROM league_fixture WHERE id = 'uefa-UCL-Q1-00-1';")
+	assert_false(leg.is_empty(), "the UCL Q1 tie has no first leg")
+	var home := str(leg["home_club_id"])
+	var away := str(leg["away_club_id"])
+	var view := PreMatchModel.build(home, away, leg, cup_season)
+	assert_false(bool(view.get("skip", false)), "a cup briefing with no watch offered SKIP")
+	cup_season.watching_fixture = str(leg["id"])
+	view = PreMatchModel.build(home, away, leg, cup_season)
+	assert_true(bool(view.get("skip", false)), "a cup watch briefing offered no SKIP")
+	cup_season.watching_fixture = ""
+	cup_season.close()
+	_reopen_briefing()
 
 
 func test_a_league_match_names_its_competition_everywhere() -> void:
