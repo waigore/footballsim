@@ -22,6 +22,9 @@ func _start_restart(kind: String, team: int, pos: Vector2,
 	ball.planned_goal = false
 	ball.pos = pos
 	_forget_touches()
+	ball.last_touch_fair = true
+	ball.fair_touch_id = -1
+	ball.fair_touch_team = -1
 	ball.last_play_id = -1
 	ball.last_play_team = -1
 	ball.last_play_kind = ""
@@ -342,6 +345,8 @@ func _execute_restart() -> void:
 	ball.last_touch_id = taker.id
 	ball.last_touch_team = team
 	_note_touch(taker)
+	if taker.is_gk and in_penalty_box(taker.pos, taker.team):
+		_arm_keeper_feet_guard(taker)
 	phase = "play"
 	possession_team = team
 	possession_loose = false
