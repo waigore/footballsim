@@ -7,6 +7,7 @@ const SEED := 1638
 
 var pristine := ""
 var opened: Array = []
+var asked: Array = []
 
 
 func before_all() -> void:
@@ -72,6 +73,17 @@ func _club_with_fixture_later(season: LeagueSeason) -> String:
 		return ""
 	return str(PLDatabase.row(
 		"SELECT id FROM club WHERE competition_id = 'PL' ORDER BY name LIMIT 1;").get("id", ""))
+
+
+func _fixture_today(season: LeagueSeason) -> Dictionary:
+	if season == null or season.save == null:
+		return {}
+	var rows := season.record.fixtures.on(str(season.save.current_date()))
+	return rows[0] if not rows.is_empty() else {}
+
+
+func _note_match(_home: String, _away: String, fixture_id: String) -> void:
+	asked.append(fixture_id)
 
 
 func test_a_new_save_starts_with_auto_advance_on_and_setup_open() -> void:
@@ -360,6 +372,67 @@ func test_continue_day_marks_news_viewed() -> void:
 	assert_eq(LeagueInterestEvent.unviewed(season.save,
 		str(season.save.current_date())).size(), 0, "Continue did not mark the news viewed")
 	screen.queue_free()
+
+
+func test_resume_opens_same_day_watched_fixtures_while_internal_steps_wait() -> void:
+	var season := _fresh("resume_auto")
+	var fx := _fixture_today(season)
+	assert_false(fx.is_empty(), "the opening day has no fixture")
+	var club := str(fx["home_club_id"])
+	assert_true(season.set_interest(club, true), "the save did not take the follow")
+	LeagueInterest.set_auto_advance(season.save, true)
+	var paused := LeagueSeasonAdvance.auto(season, false).run_to_end()
+	assert_eq(str(paused.get("stop", "")), "fixtures", "an internal step ignored the watched fixture")
+	assert_eq((paused.get("pending", []) as Array).size(), 0, "an internal step queued a watch")
+	assert_false(bool(paused.get("play", false)), "an internal step asked to open a watch")
+	var resumed := LeagueSeasonAdvance.auto(season, true).run_to_end()
+	assert_eq(str(resumed.get("stop", "")), "fixtures", "resume left the stopped fixture")
+	var pending: Array = resumed.get("pending", [])
+	assert_eq(pending.size(), 1, "resume did not hold the watched fixture")
+	assert_eq(str((pending[0] as Dictionary)["id"]), str(fx["id"]),
+		"resume held another fixture")
+	assert_true(bool(resumed.get("play", false)), "resume did not ask to open the watch")
+
+
+func test_every_resume_screen_continues_same_day_watched_fixtures() -> void:
+	var modes := ["hub", "interest_news", "report", "cups", "cup", "bracket",
+		"europe", "conmebol"]
+	var season: LeagueSeason = null
+	for mode in modes:
+		asked.clear()
+		season = TestSeasonMint.restore(SAVE_DIR, "resume_" + str(mode), pristine, season)
+		assert_not_null(season, "%s was not restored" % mode)
+		LeagueInterest.set_auto_advance(season.save, true)
+		var fx := _fixture_today(season)
+		assert_false(fx.is_empty(), "the opening day has no fixture for %s" % mode)
+		var club := str(fx["home_club_id"])
+		assert_true(season.set_interest(club, true), "the save did not take the follow")
+		if mode == "interest_news":
+			assert_true(LeagueInterestEvent.add(season.save, "injury", "knock",
+				str(season.save.current_date()), club, "", "P-RESUME", "", "absence",
+				"resume-news", "{}", "resume-news"), "the news event did not save")
+		var screen := LeagueScreen.new()
+		add_child(screen)
+		screen.season = season
+		screen.mode = str(mode)
+		screen.match_requested.connect(_note_match)
+		var job := LeagueSeasonDoors.continue_day(screen)
+		assert_not_null(job, "%s Continue returned no job" % mode)
+		job.run_to_end()
+		var finish: Callable = screen.busy_finish
+		screen.set("busy_finish", Callable())
+		assert_true(finish.is_valid(), "%s Continue lost its finish" % mode)
+		finish.call(job)
+		assert_eq(asked, [str(fx["id"])],
+			"%s Continue did not open the watched fixture" % mode)
+		if mode == "interest_news":
+			assert_eq(LeagueInterestEvent.unviewed(season.save,
+				str(season.save.current_date())).size(), 0,
+				"interest_news Continue did not mark the news viewed")
+		screen.match_requested.disconnect(_note_match)
+		screen.queue_free()
+	if season != null:
+		opened.append(season)
 
 
 func test_the_auto_helpers_cover_their_edges() -> void:
