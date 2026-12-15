@@ -58,7 +58,7 @@ const FULL_CLUB_CAP := 0.30
 
 const CLUB_LABEL_SIZE := 11
 
-const ZEBRA := Color(1, 1, 1, 0.035)
+const ZEBRA_ALPHA := 0.035
 
 
 const MIN_NUM_W := 18.0

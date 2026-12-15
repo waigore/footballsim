@@ -54,7 +54,7 @@ func show_row(item: Dictionary, reading: String) -> void:
 	_club_id = str(row.get("club_id", ""))
 	_zebra.visible = bool(item.get("zebra", false))
 	if _zebra.visible:
-		_zebra.color = LeagueColumns.ZEBRA
+		_zebra.color = Color(UiTheme.color(&"text"), LeagueColumns.ZEBRA_ALPHA)
 		_zebra.position = Vector2.ZERO
 		_zebra.size = size
 	var base: float = ChromeRhythm.row_baseline(size.y, UiTheme.bold(), club_px(reading))
