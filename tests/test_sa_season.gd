@@ -199,7 +199,15 @@ func test_rolling_a_finished_single_continent_save_opens_the_next_season() -> vo
 	assert_false(result.has("hemisphere"), "the full rollover claimed a hemisphere")
 	assert_eq(season.save.season_index(), 1, "the season index did not advance")
 	assert_eq(season.save.status(), "in_progress", "the next season did not open")
-	assert_eq(season.record.fixtures.unplayed(), 380, "the next season is not a full calendar")
+	var total := int(PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM league_fixture WHERE stage <> ?;",
+		[TieReports.STAGE]).get("n", 0))
+	var league_total := int(PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM league_fixture WHERE competition_id = 'PL' "
+		+ "AND stage <> ?;", [TieReports.STAGE]).get("n", 0))
+	assert_eq(league_total, 380, "the next season lost its league calendar")
+	assert_eq(season.record.fixtures.unplayed(), total,
+		"the next season is not a full calendar")
 	assert_eq(season.record.fixtures.played(), 0, "the next season opens with played fixtures")
 	assert_true(str(season.save.current_date()) >= "2027-06-01",
 		"the next season's clock is still in the old season")
