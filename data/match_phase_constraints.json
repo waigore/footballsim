@@ -207,7 +207,7 @@
       "scope": "restart"
     },
     {
-      "id": "C-PHASE-35",
+      "id": "C-PHASE-36",
       "text": "A keeper's feet possession inside his own penalty area is never stripped during the two-second distribution window that opens when he gains the ball there (a goal kick kept or received, a back-pass control, a parry played with the feet, or a catch put down) and ends when he releases it or the window expires, whichever comes first; after the window he is an ordinary carrier and normal tackles apply.",
       "tiers": ["A", "B", "C"],
       "scope": "contest"

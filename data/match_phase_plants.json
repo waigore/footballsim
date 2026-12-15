@@ -141,7 +141,7 @@
     },
     {
       "name": "keeper_feet_possession_stripped",
-      "expected": ["C-PHASE-35"],
+      "expected": ["C-PHASE-36"],
       "scope": "contest",
       "alloy": {"broken": "keeper_feet_stripped"}
     },

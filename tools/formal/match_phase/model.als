@@ -756,8 +756,8 @@ assert C_PHASE_32 {
   all k: KeeperHandling | k.holding = Yes implies k.stripped = No
 }
 
-// C-PHASE-35
-assert C_PHASE_35 {
+// C-PHASE-36
+assert C_PHASE_36 {
   all c: KeeperContest |
     (c.holding = Yes or c.protected = Yes) implies
       (c.stripped = No and c.touchTransferred = No)
@@ -793,7 +793,7 @@ check C_PHASE_28 for 1 KeeperHandling, 3 Team, 8 Int, 1 RestartSetup, 1 BallExit
 check C_PHASE_29 for 1 KeeperHandling, 3 Team, 8 Int, 1 RestartSetup, 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 2 Man, 1 ThrowInStandoff, 1 GoalKickBox, 1 KeeperContest
 check C_PHASE_30 for 1 KeeperHandling, 3 Team, 8 Int, 1 RestartSetup, 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 2 Man, 1 ThrowInStandoff, 1 GoalKickBox, 1 KeeperContest
 check C_PHASE_32 for 1 KeeperHandling, 3 Team, 8 Int, 1 RestartSetup, 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 2 Man, 1 ThrowInStandoff, 1 GoalKickBox, 1 KeeperContest
-check C_PHASE_35 for 2 KeeperContest, 1 KeeperHandling, 3 Team, 8 Int, 1 RestartSetup, 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 2 Man, 1 ThrowInStandoff, 1 GoalKickBox
+check C_PHASE_36 for 2 KeeperContest, 1 KeeperHandling, 3 Team, 8 Int, 1 RestartSetup, 1 BallExit, 1 Outcome, 1 Transition, 1 Goal, 1 Gate, 1 Restart, 1 Score, 1 Kick, 1 SentOff, 1 Offside, 1 Half, 1 Possession, 2 Man, 1 ThrowInStandoff, 1 GoalKickBox
 
 run sanity {
   some Offside

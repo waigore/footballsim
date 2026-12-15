@@ -51,7 +51,7 @@ cites them.
 | C-PHASE-32 | While a keeper is legally holding the ball no opponent may take it off him; the hold is never stripped and the normal release stays at the short hold. | A, B, C |
 | C-PHASE-33 | A keeper kicks short from his hands only when the side's possession is above 0.58, the pressure on him is under 0.9, a 62-in-100 roll passes and a teammate is within 34 m; otherwise he punts. | A, B |
 | C-PHASE-34 | After a goal kick is awarded, and on every restart tick until the kick, every opponent stands outside the kicking side's penalty area; the award moves anyone inside straight out to the 18-yard line at his own width, a target inside is clamped there, and an opponent already outside is never pulled in. | A, B, C |
-| C-PHASE-35 | A keeper's feet possession inside his own penalty area is never stripped during the two-second distribution window that opens when he gains the ball there (a goal kick kept or received, a back-pass control, a parry played with the feet, or a catch put down) and ends when he releases it or the window expires, whichever comes first; after the window he is an ordinary carrier and normal tackles apply. | A, B, C |
+| C-PHASE-36 | A keeper's feet possession inside his own penalty area is never stripped during the two-second distribution window that opens when he gains the ball there (a goal kick kept or received, a back-pass control, a parry played with the feet, or a catch put down) and ends when he releases it or the window expires, whichever comes first; after the window he is an ordinary carrier and normal tackles apply. | A, B, C |
 
 Tiers name the proof that owns the predicate:
 
@@ -94,7 +94,7 @@ conceding side's kick-off. The goal audit snapshot carries the last-touch team,
 the keeper flag, the own-goal flag, the scorer's team, the helper's team and
 time.
 
-`C-PHASE-35` protects the keeper's feet possession inside his own penalty area
+`C-PHASE-36` protects the keeper's feet possession inside his own penalty area
 for two seconds after he gains the ball there, or until he releases it. He may
 be closed down, but the tackle gate is off against him; after the window he is
 an ordinary carrier. `C-PHASE-32` keeps its hold protection unchanged, and

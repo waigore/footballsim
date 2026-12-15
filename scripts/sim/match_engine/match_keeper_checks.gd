@@ -9,7 +9,7 @@ const ID_EIGHT := "C-PHASE-30"
 const ID_AVOID := "C-PHASE-31"
 const ID_HOLD := "C-PHASE-32"
 const ID_SHORT := "C-PHASE-33"
-const ID_CONTEST := "C-PHASE-35"
+const ID_CONTEST := "C-PHASE-36"
 
 const SCOPES := ["claim", "decide", "eight", "hold", "release", "contest"]
 const DOMAIN := "keeper"

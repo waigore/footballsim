@@ -14,10 +14,10 @@ fact brokenFeetStrip {
     c.protected = Yes and c.stripped = Yes and c.touchTransferred = Yes
 }
 
-// C-PHASE-35
-assert C_PHASE_35 {
+// C-PHASE-36
+assert C_PHASE_36 {
   all c: KeeperContest |
     c.protected = Yes implies (c.stripped = No and c.touchTransferred = No)
 }
 
-check C_PHASE_35 for 2 KeeperContest, 2 Bool
+check C_PHASE_36 for 2 KeeperContest, 2 Bool

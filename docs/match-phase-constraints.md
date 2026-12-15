@@ -24,7 +24,7 @@ free-kick 9.15 m ring every restart tick (with the free-kick goal-line
 exception), `C-PHASE-24` fixes the indirect free kick and the corner's aim,
 `C-PHASE-25` keeps one base wait per kind and `C-PHASE-26` scales the late-game
 hold. `C-PHASE-34` holds every goal-kick opponent outside the area at the
-18-yard line. `C-PHASE-27..35` are the keeper's Law 12 set: hands inside his
+18-yard line. `C-PHASE-27..36` are the keeper's Law 12 set: hands inside his
 area, no teammate kick or throw-in, no re-handle, an eight-second corner, an AI
 that avoids illegal claims, an unstrippable hold, short-kick gates, and a
 two-second protected feet window inside his area
