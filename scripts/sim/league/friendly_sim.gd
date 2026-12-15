@@ -34,13 +34,11 @@ static func fixture(season: LeagueSeason, fx: Dictionary) -> Dictionary:
 	season.record.report.save_result(fixture_id, score.x, score.y, home, away, null, cid,
 		pens.x, pens.y, false, winner)
 	season.record.report.add_events(events)
-	SeasonCondition.apply_auto(hxi)
-	SeasonCondition.apply_auto(axi)
+	SeasonCondition.apply_auto_many([hxi, axi])
 	_apply_event_injuries(season, fx, events, seed)
 	LeagueHighlights.store_auto(season.record, int(season.rng.seed), fixture_id, events,
 		home, away)
 	FriendlyCups.after_played(season, fx)
-	PLRepository.shared().invalidate()
 	return season.report(fixture_id)
 
 
@@ -75,7 +73,6 @@ static func record_engine(season: LeagueSeason, fx: Dictionary, engine: MatchEng
 	PLDatabase.transaction("COMMIT;")
 	season.captured = []
 	FriendlyCups.after_played(season, fx)
-	PLRepository.shared().invalidate()
 
 
 static func _store_tie(cid: String, stage: String, fixture_id: String, home_goals: int,

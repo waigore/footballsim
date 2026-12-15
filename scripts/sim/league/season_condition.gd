@@ -39,6 +39,18 @@ static func map_all() -> Dictionary:
 	return out
 
 
+static func map_for(ids: Array) -> Dictionary:
+	var out := {}
+	if ids.is_empty() or not enabled():
+		return out
+	var marks := ConstraintCommon.marks(ids.size())
+	for row in PLDatabase.rows(
+			"SELECT player_id, condition FROM player_condition WHERE player_id IN ("
+			+ marks + ");", ids):
+		out[str(row["player_id"])] = clampf(float(row.get("condition", FRESH)), 0.0, FRESH)
+	return out
+
+
 static func auto_drain(sta: float, minutes: float) -> float:
 	var span := clampf(minutes / AUTO_MINUTES, 0.0, 2.0)
 	return AUTO_RATE * span * AttrStamina.factor_from(sta)
@@ -81,22 +93,42 @@ static func apply_engine(engine: MatchEngine) -> int:
 
 
 static func apply_auto(xi: Array, minutes: float = AUTO_MINUTES) -> int:
+	return apply_auto_many([xi], minutes)
+
+
+static func apply_auto_many(xis: Array, minutes: float = AUTO_MINUTES) -> int:
 	if not enabled():
 		return 0
 	var stamp := str(LeagueSeason.active.save.current_date())
-	var conditions := map_all()
-	var written := 0
-	for raw in xi:
-		var p: Dictionary = raw
-		var id := str(p.get("id", ""))
-		if id == "":
-			continue
-		var sta := float(p.get("sta", p.get("phy", 50)))
-		var now := clampf(read_in(conditions, id) - auto_drain(sta, minutes), 0.0, FRESH)
-		conditions[id] = now
-		if write(id, now, stamp):
-			written += 1
-	return written
+	var ids: Array = []
+	var seen := {}
+	for xi in xis:
+		for raw in xi:
+			var id := str((raw as Dictionary).get("id", ""))
+			if id != "" and not seen.has(id):
+				seen[id] = true
+				ids.append(id)
+	if ids.is_empty():
+		return 0
+	var conditions := map_for(ids)
+	var binds: Array = []
+	for xi in xis:
+		for raw in xi:
+			var p: Dictionary = raw
+			var id := str(p.get("id", ""))
+			if id == "":
+				continue
+			var sta := float(p.get("sta", p.get("phy", 50)))
+			var now := clampf(read_in(conditions, id) - auto_drain(sta, minutes), 0.0, FRESH)
+			conditions[id] = now
+			binds.append([id, now, stamp])
+	if binds.is_empty():
+		return 0
+	PLDatabase.update_many(
+		"INSERT INTO player_condition (player_id, condition, updated_on) VALUES (?, ?, ?) "
+		+ "ON CONFLICT(player_id) DO UPDATE SET condition = excluded.condition, "
+		+ "updated_on = excluded.updated_on;", binds)
+	return binds.size()
 
 
 static func day_tick(from_date: String, to_date: String) -> int:
@@ -107,14 +139,13 @@ static func day_tick(from_date: String, to_date: String) -> int:
 		elapsed = maxi(FixtureCalendar.days_from(to_date) - FixtureCalendar.days_from(from_date), 0)
 	if elapsed <= 0:
 		return 0
-	var healed := 0
-	for row in PLDatabase.rows("SELECT player_id, condition FROM player_condition;"):
-		var id := str(row["player_id"])
-		var now := clampf(float(row.get("condition", FRESH)) + DAY_RECOVERY * float(elapsed),
-			0.0, FRESH)
-		if write(id, now, to_date):
-			healed += 1
-	return healed
+	var delta := DAY_RECOVERY * float(elapsed)
+	PLDatabase.execute(
+		"UPDATE player_condition SET condition = CASE WHEN condition + ? >= 1.0 "
+		+ "THEN 1.0 ELSE condition + ? END, updated_on = ? "
+		+ "WHERE condition < 1.0 OR updated_on <> ?;",
+		[delta, delta, to_date, to_date])
+	return int(PLDatabase.row("SELECT changes() AS n;").get("n", 0))
 
 
 static func reset_all() -> void:

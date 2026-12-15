@@ -14,6 +14,12 @@ static func pick_in(team: Dictionary, formation: String, competition_id: String 
 	var pool: Array = []
 	pool.append_array(team.get("starters", []))
 	pool.append_array(team.get("bench", []))
+	var ids: Array = []
+	for p in pool:
+		var pid := str((p as Dictionary).get("id", ""))
+		if pid != "":
+			ids.append(pid)
+	LineupCondition.load(ids)
 	var ineligible := LineupEligibility.ineligible(club_id, competition_id, stage)
 	var unavailable := SeasonAvailability.unavailable(club_id, competition_id)
 	var fit: Array = []
