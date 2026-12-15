@@ -3,7 +3,9 @@ module interest
 // The interest model: a save keeps one shortlist of followed clubs and it
 // covers every competition. A followed tie defaults to Watch, but an explicit
 // Auto choice on the fixture or an Auto preference for every followed side
-// keeps it on Auto; two followed sides resolve watch-wins.
+// keeps it on Auto; two followed sides resolve watch-wins. ADVANCE TO DATE
+// plays a tie without changing its Watch flag, choice or preference, so a
+// played followed tie may stay on Auto with no explicit choice.
 
 abstract sig Bool {}
 one sig True extends Bool {}
@@ -57,4 +59,12 @@ assert C_INT_02 {
 }
 
 check C_INT_02 for 4 Fixture, 4 Club, 3 Competition
-run sanity { } for 4 Fixture, 4 Club, 3 Competition
+
+// The ADVANCE TO DATE carve-out: a played followed tie may be force-auto with
+// no explicit choice while C-INT-02 still holds. The sanity run requires such
+// a fixture, so a model that wrongly constrained played ties is unsatisfiable.
+run sanity {
+  some f: Fixture |
+    f.played = True and f.watched = False and f.choice = Unset and
+    (f.home in Shortlist.followed or f.away in Shortlist.followed)
+} for 4 Fixture, 4 Club, 3 Competition

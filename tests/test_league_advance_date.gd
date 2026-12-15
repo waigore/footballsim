@@ -95,12 +95,43 @@ func test_a_run_force_autos_a_watched_club_and_keeps_the_flag() -> void:
 	assert_true(held != "", "the fixture window holds no game to watch")
 	assert_true(season.set_watch(held, true), "the save did not take the watch flag")
 	var interests: Array = season.record.interest.interests()
+	var marker := str(season.record.fixtures.one(held)["watch_choice"])
 	LeagueSeasonAdvance.to_date(season, target).run_to_end()
 	var watched := season.record.fixtures.one(held)
 	assert_eq(str(watched["status"]), "played", "the force-Auto run skipped a watched game")
 	assert_eq(int(watched["watched"]), 1, "the run cleared the fixture's Watch flag")
+	assert_eq(str(watched["watch_choice"]), marker, "the run changed the fixture choice marker")
 	assert_eq(season.record.interest.interests(), interests,
 		"the run changed the interest shortlist")
+
+
+func test_advance_to_date_keeps_followed_flags_markers_and_preferences() -> void:
+	var season := _fresh("force_auto_followed")
+	var target := CalendarArithmetic.add_days(str(season.save.current_date()), 8)
+	var club := str(season.record.standings.table()[0]["club_id"])
+	season.set_interest(club, true)
+	var held := ""
+	for fx in season.record.fixtures.all():
+		if str(fx["kickoff"]) > str(season.save.current_date()) \
+				and str(fx["kickoff"]) < target and str(fx["status"]) != "played" \
+				and (str(fx["home_club_id"]) == club or str(fx["away_club_id"]) == club):
+			held = str(fx["id"])
+			break
+	assert_true(held != "", "the fixture window holds no followed game")
+	var before := season.record.fixtures.one(held)
+	var marker := str(before["watch_choice"])
+	var pref := LeagueInterest.watch_pref(season.save, club)
+	LeagueSeasonAdvance.to_date(season, target).run_to_end()
+	var after := season.record.fixtures.one(held)
+	assert_eq(str(after["status"]), "played", "the force-Auto run skipped the followed game")
+	assert_eq(int(after["watched"]), int(before["watched"]),
+		"the run changed the followed tie's Watch flag")
+	assert_eq(str(after["watch_choice"]), marker,
+		"the run changed the followed tie's choice marker")
+	assert_eq(LeagueInterest.watch_pref(season.save, club), pref,
+		"the run changed the club watch preference")
+	assert_true(bool(InterestConstraints.scan("interest").get("ok", false)),
+		"the force-Auto pass left the interest oracle red")
 
 
 func test_a_run_that_empties_the_season_reports_complete() -> void:
