@@ -5,38 +5,36 @@ extends RefCounted
 const DEFAULT := {"target": "", "club_id": "", "rank": 0, "cups": {}, "playoff": ""}
 
 
+static var ROUTES := {
+	"europe:rank:": Callable(LeagueRulesDoors, "open"),
+	"rules:competition:": Callable(LeagueRulesDoors, "open"),
+	"rules:open": Callable(LeagueRulesDoors, "open"),
+	"rules:qualification": Callable(LeagueRulesDoors, "open"),
+	"rules:back": Callable(LeagueRulesDoors, "_back"),
+	"rules:focus:": Callable(LeagueRulesDoors, "focus"),
+	"rules:rank:": Callable(LeagueRulesDoors, "step"),
+	"rules:cup:": Callable(LeagueRulesDoors, "cycle_cup"),
+	"rules:playoff": Callable(LeagueRulesDoors, "cycle_playoff"),
+	"rules:reset": Callable(LeagueRulesDoors, "reset"),
+}
+
+
 static func press(screen: Object, id: String) -> bool:
-	if id.begins_with("europe:rank:"):
-		open(screen, id.substr(12))
-		return true
-	if id.begins_with("rules:competition:"):
-		open(screen, id.substr(18))
-		return true
-	if id == "rules:open" or id == "rules:qualification":
-		open(screen, "")
-		return true
-	if id == "rules:back":
-		LeagueDoors.go_back(screen)
-		return true
-	if id.begins_with("rules:focus:"):
-		focus(screen, id.substr(12))
-		return true
-	if id.begins_with("rules:rank:"):
-		step(screen, id.substr(11))
-		return true
-	if id.begins_with("rules:cup:"):
-		cycle_cup(screen, id.substr(10))
-		return true
-	if id == "rules:playoff":
-		cycle_playoff(screen)
-		return true
-	if id == "rules:reset":
-		reset(screen)
-		return true
+	if ROUTES.has(id):
+		return bool((ROUTES[id] as Callable).call(screen, ""))
+	for token in ROUTES:
+		var key := str(token)
+		if key.ends_with(":") and id.begins_with(key):
+			return bool((ROUTES[token] as Callable).call(screen, id.substr(key.length())))
 	return false
 
 
-static func open(screen: Object, target: String) -> void:
+static func _back(screen: Object, _rest: String) -> bool:
+	LeagueDoors.go_back(screen)
+	return true
+
+
+static func open(screen: Object, target: String) -> bool:
 	var save: LeagueSave = screen.season.save if screen.season != null else null
 	var resolved := target
 	if resolved == "":
@@ -55,6 +53,7 @@ static func open(screen: Object, target: String) -> void:
 			state["rank"] = int((rows[0] as Dictionary).get("position", 1))
 	LeagueDoors.go(screen, screen.MODE_RULES)
 	screen.refresh()
+	return true
 
 
 static func _default_target(screen: Object, save: LeagueSave) -> String:
@@ -75,29 +74,31 @@ static func _default_target(screen: Object, save: LeagueSave) -> String:
 	return "PL"
 
 
-static func focus(screen: Object, club_id: String) -> void:
+static func focus(screen: Object, club_id: String) -> bool:
 	var state: Dictionary = screen.state.rules
 	state["club_id"] = club_id
 	state["rank"] = _position(screen, club_id)
 	screen.refresh()
+	return true
 
 
-static func step(screen: Object, direction: String) -> void:
+static func step(screen: Object, direction: String) -> bool:
 	var state: Dictionary = screen.state.rules
 	var rows: Array = CompetitionProjection.project(screen.season, str(state["target"])).get(
 		"rows", [])
 	var size := rows.size()
 	if size == 0:
-		return
+		return true
 	var rank := int(state.get("rank", 0))
 	if rank <= 0:
 		rank = _position(screen, str(state.get("club_id", "")))
 	rank += -1 if direction == "down" else 1
 	state["rank"] = clampi(rank, 1, size)
 	screen.refresh()
+	return true
 
 
-static func cycle_cup(screen: Object, cup: String) -> void:
+static func cycle_cup(screen: Object, cup: String) -> bool:
 	var state: Dictionary = screen.state.rules
 	var cups: Dictionary = state.get("cups", {})
 	var mode := str(cups.get(cup, ""))
@@ -111,9 +112,10 @@ static func cycle_cup(screen: Object, cup: String) -> void:
 		cups.erase(cup)
 	state["cups"] = cups
 	screen.refresh()
+	return true
 
 
-static func cycle_playoff(screen: Object) -> void:
+static func cycle_playoff(screen: Object, _rest: String = "") -> bool:
 	var state: Dictionary = screen.state.rules
 	var mode := str(state.get("playoff", ""))
 	if mode == "":
@@ -123,13 +125,15 @@ static func cycle_playoff(screen: Object) -> void:
 	else:
 		state["playoff"] = ""
 	screen.refresh()
+	return true
 
 
-static func reset(screen: Object) -> void:
+static func reset(screen: Object, _rest: String = "") -> bool:
 	var state: Dictionary = screen.state.rules
 	state["cups"] = {}
 	state["playoff"] = ""
 	screen.refresh()
+	return true
 
 
 static func _position(screen: Object, club_id: String) -> int:
