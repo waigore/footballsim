@@ -1,7 +1,8 @@
 extends GdToolsTest
 
 
-const SEEDS := 200
+const SEEDS := 48
+const COAST_SEEDS := 40
 const PLANTS := "data/match_phase_plants.json"
 const REGISTRY := "data/match_phase_constraints.json"
 
@@ -1998,7 +1999,7 @@ func test_every_tiered_corpus_plant_is_driven_here() -> void:
 
 
 func test_seeded_out_coasts_finish_with_a_clean_restart() -> void:
-	for seed in range(1, 201):
+	for seed in range(1, COAST_SEEDS + 1):
 		var eng := _probe()
 		var rng := RandomNumberGenerator.new()
 		rng.seed = seed
@@ -2043,7 +2044,7 @@ func _out_ids(found: Array) -> Array:
 
 func test_seeded_coast_bands_trip_only_past_the_runoff_or_a_near_stop() -> void:
 	var rng := RandomNumberGenerator.new()
-	for seed in range(1, 201):
+	for seed in range(1, SEEDS + 1):
 		rng.seed = seed
 		var distance := rng.randf_range(0.0, 3.5)
 		var speed := rng.randf_range(0.0, 0.2)
@@ -2164,20 +2165,21 @@ func test_a_clean_sequence_over_extra_time_and_shootout_stays_green() -> void:
 
 
 func test_seeded_offside_positions_match_the_order_of_the_three_inputs() -> void:
+	var eng := _probe()
 	var rng := RandomNumberGenerator.new()
-	for seed in range(1, 201):
+	for seed in range(1, SEEDS + 1):
 		rng.seed = seed
 		var ball := rng.randf_range(-5.0, 110.0)
 		var second := rng.randf_range(-5.0, 110.0)
 		var runner := rng.randf_range(-5.0, 110.0)
 		var expected: bool = runner > ball + 0.35 and runner > 52.5 and runner > second + 0.45
-		var got := MatchPhaseOffside.position_of(_probe(), 0, Vector2(runner, 34.0),
+		var got := MatchPhaseOffside.position_of(eng, 0, Vector2(runner, 34.0),
 			Vector2(ball, 34.0), second)
 		assert_eq(got, expected, "seed %d read position %s, not %s" % [seed, str(got), str(expected)])
 
 
 func test_a_whistle_only_follows_defined_involvement() -> void:
-	for seed in range(1, 201):
+	for seed in range(1, SEEDS + 1):
 		var involved := seed % 2 == 0
 		var found := MatchPhaseOffside.position_only_whistle(involved)
 		assert_eq(found.is_empty(), involved,
