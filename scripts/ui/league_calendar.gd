@@ -47,6 +47,8 @@ static func set_filter(screen: Object, competition_id: String) -> void:
 
 static func _keep(screen: Object, fx: Dictionary) -> bool:
 	var filter := str(screen.state.calendar_filter)
+	if filter == Friendlies.FILTER:
+		return Friendlies.fixture_is_friendly(fx)
 	return filter == "" or str(fx.get("competition_id", "")) == filter
 
 
