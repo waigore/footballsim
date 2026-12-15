@@ -91,6 +91,11 @@ static func record_engine(season: LeagueSeason, engine: MatchEngine) -> void:
 	var cup := LeagueCup.is_cup_fixture(fx)
 	var uefa := LeagueUefa.is_continental(cid)
 	var events := LeagueHighlights.engine_events(engine, fixture_id)
+	if Friendlies.is_friendly(cid):
+		FriendlySim.record_engine(season, fx, engine, events)
+		season.state_changed.emit()
+		season.match_recorded.emit(season.report(fixture_id))
+		return
 	var table: LeagueStandings = null if cup else season.record.standings
 	if LeagueUefa.is_continental(cid) and stage != LeagueUefa.LEAGUE_STAGE:
 		table = null
