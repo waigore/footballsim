@@ -84,6 +84,22 @@ func test_the_registry_reads_eight_friendlies_predicates() -> void:
 		"the oracle checks eight predicates")
 
 
+func test_split_scope_modules_feed_the_facade_on_a_clean_save() -> void:
+	_fresh("scopes_split")
+	var fixtures := FriendliesScopeQueries.friendly_fixtures()
+	assert_gt(fixtures.size(), 0, "scope queries lost the minted friendly fixtures")
+	assert_eq(FriendliesFormatScopes.cup_formats().size(), 0,
+		"format scopes tripped on a clean mint")
+	assert_eq(FriendliesCalendarScopes.pairing().size(), 0,
+		"calendar pairing tripped on a clean mint")
+	assert_eq(FriendliesCalendarScopes.no_clash().size(), 0,
+		"calendar clash tripped on a clean mint")
+	assert_eq(FriendliesCalendarScopes.coverage().size(), 0,
+		"calendar coverage tripped on a clean mint")
+	assert_eq(FriendliesConstraintScopes.collect().size(), 0,
+		"the facade collect tripped on a clean mint")
+
+
 func test_a_minted_multi_nation_save_is_green() -> void:
 	var season := _fresh("clean_friendlies")
 	assert_not_null(season, "the save did not open")
