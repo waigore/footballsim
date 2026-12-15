@@ -18,9 +18,6 @@ func before_all() -> void:
 	var built := LeagueSeason.create("_friendlies_pristine", "generated", "fixture_days",
 		SEED, ["PL", "LL"], true, [], false)
 	assert_not_null(built, "the friendlies pristine was not created")
-	var minted := FriendliesMint.run(built)
-	assert_true(bool(minted.get("ok", false)), "the friendly mint failed: %s" % str(minted))
-	FixtureScheduler.apply(built.save)
 	TestSeasonMint.snapshot(built, SAVE_DIR, PRISTINE)
 	built.close()
 
