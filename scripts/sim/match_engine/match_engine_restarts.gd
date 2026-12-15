@@ -197,7 +197,7 @@ func _update_restart(dt: float) -> void:
 				_emit("restart_delay",
 					_narrate("restart_delay", {"restart": str(restart["type"]),
 						"team_short": teams[restart["team"]]["data"]["short"],
-						"taker": taker.name if taker != null else ""}), int(restart["team"]), taker)
+						"taker": taker.name if taker != null else ""}, 0), int(restart["team"]), taker)
 			if verbose:
 				_vlog("RESTART WAIT %s ready=%.2f/%.2f waited=%.1f/%.1f" % [restart["type"], ready,
 					MatchRestarts.ready_needed(self, taker), float(restart.get("wait", 0.0)), float(restart.get("patience", 0.0))])
