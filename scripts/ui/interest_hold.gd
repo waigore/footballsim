@@ -11,6 +11,8 @@ var club_at := Callable()
 
 var entity_at := Callable()
 
+var hint_at := Callable()
+
 var season_of := Callable()
 
 var on_changed := Callable()
@@ -22,11 +24,23 @@ var _menu_press := false
 var _own_release := false
 
 
+var _hint_press := false
+
+
+var _hint_elapsed := 0.0
+
+
 func press_at(point: Vector2) -> bool:
+	_hint_press = false
+	_hint_elapsed = 0.0
 	if menu.is_open():
 		_menu_press = true
 		press.clear()
 		return true
+	if hint_at.is_valid():
+		var zone: Variant = hint_at.call(point)
+		if zone is Dictionary and not (zone as Dictionary).is_empty():
+			_hint_press = true
 	var target := _target(point)
 	if target.is_empty():
 		press.press(point, "")
@@ -36,10 +50,19 @@ func press_at(point: Vector2) -> bool:
 
 
 func move(point: Vector2) -> void:
+	if _hint_press and point.distance_to(press.at) > InterestPress.SLOP:
+		_hint_press = false
 	press.move(point)
 
 
 func release_at(point: Vector2) -> bool:
+	if _hint_press:
+		var held := _hint_elapsed >= InterestPress.HOLD
+		_hint_press = false
+		_hint_elapsed = 0.0
+		if held:
+			press.clear()
+			return true
 	if _menu_press:
 		_menu_press = false
 		_menu_click(point)
@@ -52,6 +75,8 @@ func release_at(point: Vector2) -> bool:
 
 
 func tick(delta: float) -> bool:
+	if _hint_press:
+		_hint_elapsed += delta
 	if not press.tick(delta):
 		return false
 	var target := _split(press.club)
@@ -95,6 +120,8 @@ func close() -> void:
 	menu.close()
 	_menu_press = false
 	_own_release = false
+	_hint_press = false
+	_hint_elapsed = 0.0
 	press.clear()
 
 func is_open() -> bool:
@@ -102,6 +129,8 @@ func is_open() -> bool:
 
 
 func clear() -> void:
+	_hint_press = false
+	_hint_elapsed = 0.0
 	press.clear()
 
 func _menu_click(point: Vector2) -> void:

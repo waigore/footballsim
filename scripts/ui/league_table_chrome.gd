@@ -107,6 +107,18 @@ static func draw(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary
 		"RULES", 12, UiChrome.C_TEXT, fonts["bold"])
 	if date != "":
 		hints.add(DateHints.strip_right(fonts["bold"], label, vp.x - 24.0, 34.0, 10), date)
+	var comps: Array = view.get("competitions", [])
+	if comps.size() > 1:
+		var current := LeagueTableLayout.current_tab(comps, str(view.get("league_tab", "")))
+		var tabs := LeagueTableLayout.tabs(comps, current, vp,
+			float(view.get("tab_scroll", 0.0)))
+		var tab_view: Rect2 = tabs["view"]
+		for item in tabs["items"] as Array:
+			if str(item.get("kind", "")) != "choice":
+				continue
+			var chip: Rect2 = item["rect"]
+			if chip.intersects(tab_view):
+				hints.add_text(chip.intersection(tab_view), str(item.get("hint", "")), true)
 	var spot := legend_rect(vp)
 	var strip := sentence_rect(vp)
 	if strip != Rect2():
