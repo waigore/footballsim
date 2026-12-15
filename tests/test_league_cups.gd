@@ -173,6 +173,19 @@ func test_the_shared_helpers_dedupe_and_install_a_round() -> void:
 	PLDatabase.execute("DELETE FROM cup_tie WHERE competition_id = 'TST';")
 	PLDatabase.execute("DELETE FROM cup_round WHERE competition_id = 'TST';")
 
+func test_the_knockout_sampler_helpers_keep_their_seeded_offsets() -> void:
+	var conditions := {"weather": "snow", "home": 1.0, "away": 1.0}
+	assert_eq(LeagueTie.extra_time_goals(77, "ENG-MUN1", "ENG-MCI1", conditions),
+		PoissonModel.extra_time_goals(77 + 4177, "ENG-MUN1", "ENG-MCI1", conditions, "snow"),
+		"the knockout extra-time helper drifted from its seeded offset")
+	assert_eq(LeagueTie.extra_time_goals(77, "ENG-MUN1", "ENG-MCI1", {}),
+		PoissonModel.extra_time_goals(77 + 4177, "ENG-MUN1", "ENG-MCI1", {}, "clear"),
+		"the knockout extra-time helper lost its clear-weather fallback")
+	assert_eq(LeagueTie.shootout(77, "ENG-MUN1", "ENG-MCI1"),
+		LeagueShootout.settle(77 + 7717, "ENG-MUN1", "ENG-MCI1"),
+		"the knockout shootout helper drifted from its seeded offset")
+
+
 func test_the_first_round_pairs_all_seventy_after_the_preliminary() -> void:
 	_restore(String(SNAP_BARE), "Carabao Preliminary")
 	var pr := PLDatabase.rows(

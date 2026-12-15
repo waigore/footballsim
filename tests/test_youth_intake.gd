@@ -245,6 +245,22 @@ func test_the_isolated_youth_run_repeats_its_names() -> void:
 		"a repeated isolated run changed its names")
 
 
+func test_a_scoped_intake_skips_clubs_outside_its_competitions() -> void:
+	var season := _fresh("Youth Scope")
+	var result := YouthIntake.apply(season.save, 2, DATE, ["NONE"])
+	assert_true(bool(result.get("ok", false)), "the scoped intake refused")
+	assert_eq(int(result.get("clubs", -1)), 0, "a foreign scope signed a club intake")
+	assert_eq(int(result.get("players", -1)), 0, "a foreign scope wrote a youth player")
+	assert_eq(_count("SELECT COUNT(*) AS n FROM player WHERE id LIKE 'Y2-%';"), 0,
+		"a foreign scope left rows in the player table")
+	var home := YouthIntake.apply(season.save, 2, DATE, ["PL"])
+	assert_true(bool(home.get("ok", false)), "the home scope refused")
+	assert_gt(int(home.get("players", 0)), 0, "the home scope wrote no youth")
+	assert_eq(int(home.get("players", 0)),
+		_count("SELECT COUNT(*) AS n FROM player WHERE id LIKE 'Y2-%';"),
+		"the home scope count did not match the player table")
+
+
 func test_the_list_helpers_read_slots_homegrown_and_exemption() -> void:
 	var season := _fresh("Youth List Helpers")
 	var club := str(PLDatabase.row(

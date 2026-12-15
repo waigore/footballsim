@@ -9,6 +9,8 @@ static func run_day(save: LeagueSave, day: String) -> Dictionary:
 		return out
 	MarketWars.due(save, day)
 	out["cleared"] = resolve_clearances(day)
+	if not MarketWindows.any_open(day):
+		return out
 	var seed_value := _seed(save)
 	var rate := MarketRules.number("ai", "deals_per_club_day", 0.028)
 	if rate <= 0.0:

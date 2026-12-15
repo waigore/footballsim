@@ -11,6 +11,19 @@ const X := preload("res://scripts/sim/commentary/commentary_extra_time.gd")
 static func render(kind: String, pick: int, f: Dictionary) -> String:
 	var rng := CommentaryPick.new(pick)
 	match kind:
+		"shot", "header", "save", "cross", "clearance", "block", "woodwork", "foul", "handball", "offside", "card", "goal":
+			return _spot_line(rng, kind, f)
+		"kickoff", "restart", "restart_wait", "penalty_taken", "half_time", "full_time":
+			return _restart_line(rng, kind, f)
+		"substitution", "injury", "tactics":
+			return _bench_line(rng, kind, f)
+		"extra_time", "extra_time_start", "extra_time_second", "extra_time_break", "abandoned", "shootout_start", "penalty_scored", "penalty_missed", "shootout_end", "full_time_pens":
+			return _extra_line(rng, kind, f)
+	return ""
+
+
+static func _spot_line(rng: CommentaryPick, kind: String, f: Dictionary) -> String:
+	match kind:
 		"shot":
 			return C.shot(rng, str(f.get("player", "")), float(f.get("dist", 0.0)),
 				float(f.get("xg", 0.0)), float(f.get("pressure", 0.0)),
@@ -38,18 +51,25 @@ static func render(kind: String, pick: int, f: Dictionary) -> String:
 			return C.offside(rng, str(f.get("player", "")))
 		"card":
 			return C.card(rng, str(f.get("player", "")), str(f.get("card", "yellow")))
-		"goal":
-			if f.has("home_short"):
-				return C.goal(rng, str(f.get("player", "")), str(f.get("assist", "")),
-					bool(f.get("own_goal", false)), str(f.get("team_short", "")),
-					str(f.get("home_short", "")), str(f.get("away_short", "")),
-					int(f.get("home_goals", 0)), int(f.get("away_goals", 0)),
-					int(f.get("minute", 0)), bool(f.get("penalty", false)))
-			return C.goal(rng, str(f.get("player", "")), str(f.get("assist", "")),
-				bool(f.get("own_goal", false)), str(f.get("team_short", "")),
-				str(f.get("team_short", "")), str(f.get("other_short", "")),
-				int(f.get("before_for", 0)) + 1, int(f.get("before_against", 0)),
-				int(f.get("minute", 0)), bool(f.get("penalty", false)))
+	return _goal_line(rng, f)
+
+
+static func _goal_line(rng: CommentaryPick, f: Dictionary) -> String:
+	if f.has("home_short"):
+		return C.goal(rng, str(f.get("player", "")), str(f.get("assist", "")),
+			bool(f.get("own_goal", false)), str(f.get("team_short", "")),
+			str(f.get("home_short", "")), str(f.get("away_short", "")),
+			int(f.get("home_goals", 0)), int(f.get("away_goals", 0)),
+			int(f.get("minute", 0)), bool(f.get("penalty", false)))
+	return C.goal(rng, str(f.get("player", "")), str(f.get("assist", "")),
+		bool(f.get("own_goal", false)), str(f.get("team_short", "")),
+		str(f.get("team_short", "")), str(f.get("other_short", "")),
+		int(f.get("before_for", 0)) + 1, int(f.get("before_against", 0)),
+		int(f.get("minute", 0)), bool(f.get("penalty", false)))
+
+
+static func _restart_line(rng: CommentaryPick, kind: String, f: Dictionary) -> String:
+	match kind:
 		"kickoff":
 			return R.kickoff(rng, str(f.get("team_name", "")))
 		"restart":
@@ -66,6 +86,11 @@ static func render(kind: String, pick: int, f: Dictionary) -> String:
 		"full_time":
 			return R.full_time(rng, str(f.get("a_short", "")), int(f.get("a_score", 0)),
 				str(f.get("b_short", "")), int(f.get("b_score", 0)))
+	return ""
+
+
+static func _bench_line(rng: CommentaryPick, kind: String, f: Dictionary) -> String:
+	match kind:
 		"substitution":
 			return B.substitution(rng, str(f.get("team_short", "")),
 				str(f.get("on_name", "")), str(f.get("off_name", "")),
@@ -76,6 +101,11 @@ static func render(kind: String, pick: int, f: Dictionary) -> String:
 		"tactics":
 			return B.tactics(rng, str(f.get("manager", "")), str(f.get("team_short", "")),
 				f.get("changes", []), str(f.get("reason", "")))
+	return ""
+
+
+static func _extra_line(rng: CommentaryPick, kind: String, f: Dictionary) -> String:
+	match kind:
 		"extra_time":
 			return X.extra_time(rng, str(f.get("a_short", "")), str(f.get("b_short", "")))
 		"extra_time_start":
