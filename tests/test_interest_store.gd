@@ -213,7 +213,7 @@ func test_the_guard_paths_are_exercised() -> void:
 	assert_true(LeagueInterest.setup_done(null), "a null save read setup as open")
 	assert_false(LeagueInterest.set_setup_done(null, true), "a null save took a setup mark")
 	LeagueInterest.ensure_defaults(null)
-	var stray := LeagueSave.new()
+	var stray := TestScratch.stray_save
 	assert_false(LeagueInterest.ready(stray), "an unopened save read as ready")
 	assert_false(LeagueInterest.set_watch_pref(stray, "", false),
 		"an empty club took a watch preference")
