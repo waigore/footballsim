@@ -187,7 +187,7 @@ func _what_if(items: Array, view_data: Dictionary, width: float, y: float,
 func _cup_chips(items: Array, view_data: Dictionary, width: float, y: float,
 		touch: bool) -> float:
 	var target := str(view_data.get("target", ""))
-	var iso := CompetitionProjection.iso_of(target)
+	var iso := CompetitionProjectionTables.iso_of(target)
 	if iso == "":
 		return y
 	var cups: Dictionary = view_data.get("cups", {})
