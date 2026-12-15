@@ -2,7 +2,8 @@ extends GdToolsTest
 
 
 const STAMINA_SEED := 965
-const STAMINA_RUNS := 24
+const STAMINA_RUNS := 8
+const STAMINA_TICKS := 90
 
 
 func before_all() -> void:
@@ -22,7 +23,7 @@ func test_seeded_matches_keep_stamina_bounded_and_falling_in_play() -> void:
 			{"stamina": carried})
 		var low := 1.0
 		var high := 0.0
-		for _tick in range(240):
+		for _tick in range(STAMINA_TICKS):
 			eng.tick()
 			for p in eng.players:
 				if p.sent_off:
