@@ -149,21 +149,32 @@ func _marks_at(cell: Dictionary, rect: Rect2, info: Dictionary, ink: Color,
 		selected: bool) -> void:
 	var by_league: Dictionary = info.get("by_league", {})
 	var cup := _cup_only(by_league)
+	var friendly_only := _friendly_only(by_league)
 	var text := ""
-	if cup:
+	if friendly_only:
+		var ids: Array = by_league.keys()
+		ids.sort()
+		var parts: Array = []
+		for cid in ids:
+			parts.append(mark_token(str(cid)))
+		text = MARK_SEP.join(parts)
+	elif cup:
 		text = "CUP %d" % _cup_count(by_league)
 	elif by_league.size() > 1:
 		var ids: Array = by_league.keys()
 		ids.sort()
 		var parts: Array = []
 		for cid in ids:
-			parts.append("%s%d" % [mark_token(str(cid)),
-				int((by_league[cid] as Dictionary).get("n", 0))])
+			if Friendlies.is_friendly(str(cid)):
+				parts.append(mark_token(str(cid)))
+			else:
+				parts.append("%s%d" % [mark_token(str(cid)),
+					int((by_league[cid] as Dictionary).get("n", 0))])
 		text = MARK_SEP.join(parts)
 	var shown := 0
 	if text != "":
 		var tone: Color = ink if selected else (
-			UiTheme.color(&"gold") if cup else UiTheme.color(&"soft"))
+			UiTheme.color(&"gold") if cup or friendly_only else UiTheme.color(&"soft"))
 		_mark_at(cell, 0, rect, text, tone, _mark_room(cell, rect))
 		shown = 1
 	var marks: Array = cell["marks"]
@@ -188,6 +199,9 @@ func _mark_at(cell: Dictionary, index: int, rect: Rect2, text: String, ink: Colo
 
 
 static func mark_token(competition_id: String) -> String:
+	if Friendlies.is_friendly(competition_id):
+		var friendly_name := PLRepository.shared().competition_name(competition_id).to_upper()
+		return friendly_name if friendly_name != "" else "FRIENDLY"
 	var id := competition_id.strip_edges().to_upper()
 	if id.length() > 0 and id.length() <= 5:
 		return id
@@ -228,7 +242,10 @@ func _head_at(label: Label, rect: Rect2, item: Dictionary) -> void:
 	var name := PLRepository.shared().competition_name(competition)
 	var line := "%s  ·  %s" % [name,
 		MatchBilling.matchday_label(int(item.get("matchday", 1)))]
-	if LeagueCup.is_cup(competition):
+	if Friendlies.is_friendly(competition):
+		var round := Friendlies.round_name(competition, stage)
+		line = name if round == "" else "%s  ·  %s" % [name, round.to_upper()]
+	elif LeagueCup.is_cup(competition):
 		line = "%s  ·  %s" % [name, LeagueCupView.stage_name(competition, stage)]
 	if LeagueUefa.is_continental(competition):
 		line = LeagueContinental.night_label(competition) + "  ·  " + name
@@ -240,6 +257,15 @@ static func _cup_only(by_league: Dictionary) -> bool:
 		return false
 	for cid in by_league:
 		if not LeagueCup.is_cup(str(cid)):
+			return false
+	return true
+
+
+static func _friendly_only(by_league: Dictionary) -> bool:
+	if by_league.is_empty():
+		return false
+	for cid in by_league:
+		if not Friendlies.is_friendly(str(cid)):
 			return false
 	return true
 
