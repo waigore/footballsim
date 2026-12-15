@@ -2,7 +2,7 @@ class_name TieReports
 extends RefCounted
 
 
-const STAGE := "TIE"
+const STAGE := CompetitionRules.TIE_STAGE
 const MATCHDAY_BASE := 1000
 const DAY_GAP := 4
 

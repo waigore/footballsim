@@ -68,10 +68,10 @@ func recompute() -> void:
 	for fx in PLDatabase.rows(
 		"SELECT home_club_id, away_club_id, home_goals, away_goals, competition_id, stage "
 		+ "FROM league_fixture WHERE status = 'played' AND stage <> ?;",
-		[TieReports.STAGE],
+		[CompetitionRules.TIE_STAGE],
 	):
 		var comp := str(fx.get("competition_id", ""))
-		if LeagueUefa.is_continental(comp) and str(fx.get("stage", "")) != LeagueUefa.LEAGUE_STAGE:
+		if CompetitionRules.is_continental(comp) and str(fx.get("stage", "")) != CompetitionRules.LEAGUE_STAGE:
 			continue
 		var cid_key := str(fx["competition_id"])
 		var rules: Dictionary = rules_by.get(cid_key, save.rules)
@@ -127,14 +127,14 @@ func _apply_penalties(season_index: int) -> void:
 
 func _table_clubs(competition_id: String) -> Array:
 	var out: Array = []
-	if LeagueUefa.is_continental(competition_id):
+	if CompetitionRules.is_continental(competition_id):
 		for row in PLDatabase.rows(
 				"SELECT DISTINCT home_club_id AS id FROM league_fixture "
 				+ "WHERE competition_id = ? AND stage = ? "
 				+ "UNION SELECT DISTINCT away_club_id AS id FROM league_fixture "
 				+ "WHERE competition_id = ? AND stage = ? ORDER BY id;",
-				[competition_id, LeagueUefa.LEAGUE_STAGE,
-				 competition_id, LeagueUefa.LEAGUE_STAGE]):
+				[competition_id, CompetitionRules.LEAGUE_STAGE,
+				 competition_id, CompetitionRules.LEAGUE_STAGE]):
 			out.append(str(row["id"]))
 		return out
 	for row in PLDatabase.rows(
