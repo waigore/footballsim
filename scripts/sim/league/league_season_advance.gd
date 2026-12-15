@@ -83,13 +83,6 @@ static func _prepare(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 			"complete": false, "target": target}
 		season.last_advance = ctx["result"]
 		return {"ok": true, "result": ctx["result"]}
-	var held := _preseason_stop(season, date, target)
-	if not held.is_empty():
-		var stopped := {"ok": true, "date": date, "played": [], "pending": [held],
-			"complete": false, "target": target, "stopped": true, "end": date,
-			"stop": "fixtures"}
-		season.last_advance = stopped
-		return {"ok": true, "result": stopped}
 	ctx["date"] = date
 	ctx["due"] = season.record.fixtures.pending_upto(date)
 	ctx["queue"] = FixtureScheduler.playable(season.save, ctx["due"])
@@ -211,22 +204,6 @@ static func _auto_step(ctx: Dictionary, job: LeagueBusyJob, next: String,
 	season.last_advance = ctx["result"]
 	job.push(func() -> Dictionary: return _prepare(ctx, job))
 	return {"ok": true}
-
-
-static func _preseason_stop(season: LeagueSeason, date: String, target: String) -> Dictionary:
-	var end := Friendlies.window_end(season)
-	if end == "" or target == "" or target <= end:
-		return {}
-	for fx in season.record.fixtures.pending_upto(date):
-		var row: Dictionary = fx
-		if not Friendlies.fixture_is_friendly(row):
-			continue
-		var home := str(row.get("home_club_id", ""))
-		var away := str(row.get("away_club_id", ""))
-		if LeagueInterest.follows(season.save, home) \
-				or LeagueInterest.follows(season.save, away):
-			return row
-	return {}
 
 
 static func _attention(season: LeagueSeason, date: String) -> Array:
