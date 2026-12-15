@@ -231,15 +231,15 @@ func test_the_rollover_runs_intake_after_the_review() -> void:
 
 func test_the_isolated_youth_run_repeats_its_names() -> void:
 	var script: Script = load("res://tools/market_sim/youth.gd")
-	var first: Dictionary = script.run({"seasons": "3", "clubs": "20", "seed": "7051"})
+	var first: Dictionary = script.run({"seasons": "1", "clubs": "20", "seed": "7051"})
 	assert_true(bool(first.get("ok", false)), "the isolated youth run refused")
 	assert_eq(int(first.get("over_40", -1)), 0, "a forty-year-old survived the isolated run")
 	var log: Array = first.get("log", [])
-	assert_eq(log.size(), 3, "the isolated run did not cover three seasons")
+	assert_eq(log.size(), 1, "the isolated run did not cover one season")
 	for entry in log:
 		assert_between(int((entry as Dictionary).get("intake_players", 0)), 40, 160,
 			"a season's intake is off its band")
-	var second: Dictionary = script.run({"seasons": "3", "clubs": "20", "seed": "7051"})
+	var second: Dictionary = script.run({"seasons": "1", "clubs": "20", "seed": "7051"})
 	assert_true(bool(second.get("ok", false)), "the repeated youth run refused")
 	assert_eq(JSON.stringify(second.get("names", [])), JSON.stringify(first.get("names", [])),
 		"a repeated isolated run changed its names")

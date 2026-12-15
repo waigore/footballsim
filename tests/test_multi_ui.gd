@@ -132,7 +132,7 @@ func test_the_tables_sheet_tabs_per_league() -> void:
 	var items: Array = table.layout(Vector2(1280, 720), view)
 	var tabs: Array = []
 	for item in items:
-		if str(item["kind"]) == "chip":
+		if str(item["kind"]) == "choice":
 			tabs.append(str(item["id"]))
 	assert_eq(tabs, ["tbl:league:PL", "tbl:league:LL"], "the table has no league tabs")
 	assert_true(table.press("tbl:league:LL", null), "the La Liga tab took no press")
