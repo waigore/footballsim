@@ -134,11 +134,20 @@ func recent(club_id: String, limit: int = 5) -> Array:
 	save.ensure_open()
 	if club_id == "":
 		return []
-	return PLDatabase.rows(
+	var rows := PLDatabase.rows(
 		SELECT + "WHERE f.status = 'played' AND f.stage <> ? AND f.result_kind <> 'void' AND "
 		+ "(f.home_club_id = ? OR f.away_club_id = ?) "
 		+ "ORDER BY f.kickoff DESC, f.kickoff_time DESC LIMIT ?;",
-		[TieReports.STAGE, club_id, club_id, limit])
+		[TieReports.STAGE, club_id, club_id, maxi(limit, 1) * 4])
+	var out: Array = []
+	for row in rows:
+		if PLRepository.shared().competition_kind(
+				str((row as Dictionary).get("competition_id", ""))) == "friendly":
+			continue
+		out.append(row)
+		if out.size() >= limit:
+			break
+	return out
 
 
 func pending_upto(date: String, competition_id: String = "") -> Array:
