@@ -91,7 +91,6 @@
   "test_pre_match.gd",
   "test_lineup_constraints.gd",
   "test_goal_highlights.gd",
-  "test_market_registration.gd",
   "test_tactics.gd",
   "test_poisson_model.gd",
   "test_stamina_law.gd",
