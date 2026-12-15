@@ -57,21 +57,43 @@ func _ids(report: Dictionary) -> Array:
 	return out
 
 
+func _plants() -> Array:
+	var doc: Variant = JSON.parse_string(FileAccess.get_file_as_string(PLANT_PATH))
+	if not doc is Dictionary:
+		return []
+	var out: Array = []
+	for spec in (doc as Dictionary).get("plants", []):
+		if spec is Dictionary:
+			out.append(spec)
+	return out
+
+
+func _apply_sql(spec: Dictionary) -> void:
+	for raw in spec.get("sql", []):
+		if raw is Dictionary:
+			var args: Array = []
+			for value in (raw as Dictionary).get("binds", []):
+				args.append(value)
+			PLDatabase.execute(str((raw as Dictionary).get("sql", "")), args)
+		else:
+			PLDatabase.execute(str(raw), [])
+
+
 func _probe(spec: Dictionary) -> void:
 	var name := str(spec.get("name", "plant"))
 	var season := TestSeasonMint.restore(SAVE_DIR, "plant_" + name, PRISTINE)
 	assert_not_null(season, "%s was not restored" % name)
 	opened.append(season)
-	TestPlants.apply_sql(spec)
+	_apply_sql(spec)
 	PLRepository.shared().invalidate()
 	PLDatabase.invalidate_caches()
 	var report := FriendliesConstraints.scan("friendlies")
 	var found := _ids(report)
-	if TestPlants.miss(spec):
+	if bool(spec.get("miss", false)):
 		assert_true(bool(report.get("ok", false)),
 			"%s tripped the oracle: %s" % [name, JSON.stringify(report.get("breaches"))])
 		return
-	for raw_id in TestPlants.expected(spec):
+	for raw_id in spec.get("expected", []):
 		assert_true(found.has(str(raw_id)),
 			"%s did not trip %s: %s" % [name, str(raw_id), JSON.stringify(found)])
 
@@ -95,7 +117,7 @@ func test_a_minted_multi_nation_save_is_green() -> void:
 
 
 func test_every_plant_trips_its_predicate_and_the_control_stays_clean() -> void:
-	var specs := TestPlants.all(PLANT_PATH)
+	var specs := _plants()
 	assert_gt(specs.size(), 0, "the friendlies plant corpus is empty")
 	for spec in specs:
 		_probe(spec as Dictionary)
@@ -103,8 +125,8 @@ func test_every_plant_trips_its_predicate_and_the_control_stays_clean() -> void:
 
 func test_the_corpus_holds_a_must_miss_control() -> void:
 	var controls: Array = []
-	for spec in TestPlants.all(PLANT_PATH):
-		if TestPlants.miss(spec as Dictionary):
+	for spec in _plants():
+		if bool((spec as Dictionary).get("miss", false)):
 			controls.append(str((spec as Dictionary).get("name", "")))
 	assert_true(not controls.is_empty(), "the corpus holds no must-miss control plant")
 
@@ -122,12 +144,12 @@ func test_the_corpus_matches_the_registry() -> void:
 	for entry in registry.get("predicates", []):
 		known.append(str((entry as Dictionary).get("id", "")))
 	var problems: Array = []
-	for spec in TestPlants.all(PLANT_PATH):
+	for spec in _plants():
 		var raw := spec as Dictionary
-		for raw_id in TestPlants.expected(raw):
+		for raw_id in raw.get("expected", []):
 			if not known.has(str(raw_id)):
 				problems.append("%s: %s is not in the registry" % [
 					str(raw.get("name", "")), str(raw_id)])
-		if not FriendliesConstraints.SCOPES.has(TestPlants.scope(raw)):
+		if not FriendliesConstraints.SCOPES.has(str(raw.get("scope", ""))):
 			problems.append("%s: unknown scope" % str(raw.get("name", "")))
 	assert_true(problems.is_empty(), "the corpus drifts: %s" % str(problems))

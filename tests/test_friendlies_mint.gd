@@ -17,7 +17,7 @@ func before_all() -> void:
 	PLDatabase.invalidate_caches()
 	var built := LeagueSeason.create("_friendlies_pristine", "generated", "fixture_days",
 		SEED, ["PL", "LL"], true, [], false)
-	assert_not_null(built, "the friendlies pristine was not created: %s" % LeagueSave.last_error)
+	assert_not_null(built, "the friendlies pristine was not created")
 	TestSeasonMint.snapshot(built, SAVE_DIR, PRISTINE)
 	built.close()
 
