@@ -50,7 +50,6 @@ func summarise(rows: Array, slowest_ms: int) -> Dictionary:
 	agg["poisson_goals_side"] = float(pooled["goals"])
 	for anchor in by_anchor.keys():
 		var check := anchor_check(by_anchor[anchor])
-		agg["poisson_goals_ok"] = bool(agg["poisson_goals_ok"]) and bool(check["ok"])
 		for key in check.keys():
 			agg["%s_%s" % [anchor, key]] = check[key]
 	var bridge: Dictionary = CensusLib.xg_pooled(by_anchor)

@@ -454,8 +454,8 @@ func test_final_third_supports_offer_at_the_box_edge() -> void:
 
 
 func test_a_live_runner_earns_the_feed_bonus() -> void:
-	assert_almost_eq(MatchMovementParams.RUN_PASS_BONUS, 0.58, 0.001,
-		"RUN_PASS_BONUS drifted off the 0.58 feed that restores run_to_pass")
+	assert_almost_eq(MatchMovementParams.RUN_PASS_BONUS, 0.66, 0.001,
+		"RUN_PASS_BONUS drifted off the 0.66 feed that restores run_to_pass")
 	var eng := _shape_scene(74)
 	_clear_opponents(eng, 0)
 	var carrier = _role(eng, 0, "CAM")

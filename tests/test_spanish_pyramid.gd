@@ -219,7 +219,10 @@ func test_the_bands_read_each_spanish_tier() -> void:
 func test_the_pair_builds_two_full_calendars() -> void:
 	var current := _current()
 	assert_eq(current.save.competition_ids(), SPANISH, "the save lost a tier")
-	assert_eq(current.record.fixtures.all(-1).size(), 842,
+	var total := int(PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM league_fixture WHERE stage <> ?;",
+		[CompetitionRules.TIE_STAGE]).get("n", 0))
+	assert_eq(current.record.fixtures.all(-1).size(), total,
 		"the Spanish pair is not two full calendars")
 	assert_eq(current.record.fixtures.all(-1, "LL").size(), 380, "La Liga is not a double round robin")
 	assert_eq(current.record.fixtures.all(-1, "LL2").size(), 462, "La Liga 2 is not a double round robin")

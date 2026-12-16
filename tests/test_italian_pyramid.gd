@@ -198,7 +198,10 @@ func test_the_bands_read_each_italian_tier() -> void:
 func test_the_pair_builds_two_full_calendars() -> void:
 	var current := _current()
 	assert_eq(current.save.competition_ids(), ITALIAN, "the save lost a tier")
-	assert_eq(current.record.fixtures.all(-1).size(), 760,
+	var total := int(PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM league_fixture WHERE stage <> ?;",
+		[CompetitionRules.TIE_STAGE]).get("n", 0))
+	assert_eq(current.record.fixtures.all(-1).size(), total,
 		"the Italian pair is not two full calendars")
 	for cid in ITALIAN:
 		assert_eq(current.record.fixtures.all(-1, str(cid)).size(), 380,

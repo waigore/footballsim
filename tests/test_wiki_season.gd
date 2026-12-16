@@ -20,8 +20,16 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var built := LeagueSeason.create("_wiki_pristine", "generated", "fixture_days", SEED)
+	var built := LeagueSeason.create("_wiki_pristine", "generated", "", SEED)
 	assert_not_null(built, "the wiki pristine season was not created")
+	FriendliesMint._clear()
+	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
+	var first_league := str(PLDatabase.row(
+		"SELECT MIN(kickoff) AS d FROM league_fixture WHERE competition_id = 'PL';").get(
+		"d", ""))
+	assert_true(first_league != "", "the wiki pristine calendar has no Premier League day")
+	built.save.set_date(first_league)
 	TestSeasonMint.snapshot(built, SAVE_DIR)
 	built.advance()
 	TestSeasonMint.snapshot(built, SAVE_DIR, DAY1)
@@ -64,7 +72,7 @@ func _fresh(name: String, stage: String = TestSeasonMint.PRISTINE) -> LeagueSeas
 
 func test_the_league_page_results_are_the_season_s_own_day() -> void:
 	var current := _fresh("season_day", DAY1)
-	var first: Dictionary = current.record.fixtures.all(1)[0]
+	var first: Dictionary = current.record.fixtures.all(1, "PL")[0]
 	var page := WikiModel.page(WikiModel.LEAGUE, "")
 	assert_true(_flatten(page).contains("LATEST RESULTS  ·  SEASON"), "the results block is not labelled for the season")
 	var rows := _rows_below(page, "LATEST RESULTS  ·  SEASON")
@@ -88,7 +96,7 @@ func test_the_league_page_scorer_chart_is_the_season_s() -> void:
 func test_the_club_page_reads_the_live_row() -> void:
 	var current := _fresh("season_club_live", DAY1)
 	var club_id := ""
-	for fx in current.record.fixtures.all(1):
+	for fx in current.record.fixtures.all(1, "PL"):
 		if int(fx["home_goals"]) > 0:
 			club_id = str(fx["home_club_id"])
 			break
@@ -125,7 +133,7 @@ func test_the_player_page_reads_the_season_line() -> void:
 
 func test_a_player_who_has_not_played_says_so() -> void:
 	var current := _fresh("season_unused", DAY1)
-	var first: Dictionary = current.record.fixtures.all(1)[0]
+	var first: Dictionary = current.record.fixtures.all(1, "PL")[0]
 	var club_id := str(first["home_club_id"])
 	var squad := PLRepository.shared().squad(club_id)
 	var unused := str(squad[squad.size() - 1]["id"])
@@ -149,7 +157,7 @@ func test_closing_the_season_returns_the_snapshot_pages() -> void:
 func test_a_club_page_marks_an_injured_player_with_his_return_day() -> void:
 	var current := _fresh("season_injury", DAY1)
 	_clear_absences()
-	var first: Dictionary = current.record.fixtures.all(1)[0]
+	var first: Dictionary = current.record.fixtures.all(1, "PL")[0]
 	var club_id := str(first["home_club_id"])
 	var id := str(PLRepositoryPlayers.shared().team(club_id)["starters"][0]["id"])
 	SeasonAvailability.injure(id, club_id, "2026-08-15", "muscle", 21, 1.0)
@@ -177,13 +185,13 @@ func test_a_club_page_marks_an_injured_player_with_his_return_day() -> void:
 func test_a_ban_reads_back_from_the_fixture_that_ends_it() -> void:
 	var current := _fresh("season_ban", DAY1)
 	_clear_absences()
-	var first: Dictionary = current.record.fixtures.all(1)[0]
+	var first: Dictionary = current.record.fixtures.all(1, "PL")[0]
 	var club_id := str(first["home_club_id"])
 	var id := str(PLRepositoryPlayers.shared().team(club_id)["starters"][1]["id"])
-	SeasonAvailability.suspend(id, club_id, 2, "red", "2026-08-15")
-	var upcoming := PLRepository.shared().upcoming(club_id, 3)
-	assert_gte(upcoming.size(), 3, "the season has too few fixtures left to read a ban")
 	var league := SeasonAvailability.league_of(club_id)
+	SeasonAvailability.suspend(id, club_id, 2, "red", str(first["kickoff"]))
+	var upcoming := PLRepository.shared().upcoming(club_id, 3, league)
+	assert_gte(upcoming.size(), 3, "the season has too few fixtures left to read a ban")
 	var want := "BAN  ·  %s  ·  BACK %s" % [SeasonAvailability.competition_label(league),
 		FixtureCalendar.day_label(str(upcoming[2]["kickoff"]))]
 	var page := WikiModel.page(WikiModel.TEAM, club_id)
@@ -208,7 +216,7 @@ func test_a_ban_reads_back_from_the_fixture_that_ends_it() -> void:
 func test_a_fit_player_page_says_nothing_about_availability() -> void:
 	_fresh("season_fit", DAY1)
 	_clear_absences()
-	var club_id := str(season.record.fixtures.all(1)[0]["home_club_id"])
+	var club_id := str(season.record.fixtures.all(1, "PL")[0]["home_club_id"])
 	var rows := _squad_rows(WikiModel.page(WikiModel.TEAM, club_id))
 	assert_eq(_status_col(WikiModel.page(WikiModel.TEAM, club_id)), -1,
 		"an available squad carries a status column")
@@ -232,7 +240,7 @@ func test_the_return_wording_never_shows_a_day_count() -> void:
 		"a body with no known return loses its kind")
 	assert_eq(WikiAbsence.status({"kind": "suspension", "matches_left": 0}, ""), "BAN",
 		"a served ban still reads as out")
-	var club_id := str(current.record.fixtures.all(1)[0]["home_club_id"])
+	var club_id := str(current.record.fixtures.all(1, "PL")[0]["home_club_id"])
 	assert_eq(WikiAbsence.ban_return(club_id, 400), "BACK AFTER SEASON",
 		"a ban past the calendar names a fixture that never comes")
 	assert_eq(WikiAbsence.status({"kind": "injury", "due_on": "2026-09-05"}, club_id),
@@ -241,7 +249,7 @@ func test_the_return_wording_never_shows_a_day_count() -> void:
 
 func test_the_history_door_reads_the_season_s_own_lines() -> void:
 	var current := _fresh("season_history", DAY1)
-	var first: Dictionary = current.record.fixtures.all(1)[0]
+	var first: Dictionary = current.record.fixtures.all(1, "PL")[0]
 	var scorers: Array = current.record.report.top_scorers(5)
 	var player_id := str(scorers[0]["player_id"])
 	var lines := PlayerHistory.club_lines(player_id)
@@ -266,7 +274,7 @@ func test_the_history_door_reads_the_season_s_own_lines() -> void:
 
 func test_the_club_page_shows_the_season_s_results_and_what_is_next() -> void:
 	var current := _fresh("upcoming_day_one", DAY1)
-	var day_one: Array = current.record.fixtures.all(1)
+	var day_one: Array = current.record.fixtures.all(1, "PL")
 	var club_id := str(day_one[0]["home_club_id"])
 	var page := WikiModel.page(WikiModel.TEAM, club_id)
 	var text := _flatten(page)
@@ -287,7 +295,7 @@ func test_the_club_page_shows_the_season_s_results_and_what_is_next() -> void:
 
 func test_the_fixtures_ahead_run_soonest_first() -> void:
 	var current := _fresh("upcoming_order", DAY4)
-	var club_id := str(current.record.fixtures.all(1)[0]["home_club_id"])
+	var club_id := str(current.record.fixtures.all(1, "PL")[0]["home_club_id"])
 	var rows := WikiModel.repo().upcoming(club_id, 6)
 	assert_gte(rows.size(), 1, "a club has no run of fixtures ahead")
 	var previous := ""
@@ -300,7 +308,7 @@ func test_the_fixtures_ahead_run_soonest_first() -> void:
 
 func test_each_fixture_ahead_opens_the_opponent() -> void:
 	var current := _fresh("upcoming_doors", DAY4)
-	var club_id := str(current.record.fixtures.all(1)[0]["home_club_id"])
+	var club_id := str(current.record.fixtures.all(1, "PL")[0]["home_club_id"])
 	var page := WikiModel.page(WikiModel.TEAM, club_id)
 	var rows := _rows_below(page, "NEXT FIXTURES  ·  SEASON")
 	assert_gte(rows.size(), 1, "no row to check")
@@ -336,8 +344,8 @@ func test_without_a_season_the_page_reads_the_snapshot_ahead() -> void:
 
 func test_results_and_fixtures_ahead_never_overlap() -> void:
 	_fresh("upcoming_overlap", DAY1)
-	var played := PLRepository.shared().fixtures("ENG-MUN1", 100)
-	var ahead := PLRepository.shared().upcoming("ENG-MUN1", 100)
+	var played := PLRepository.shared().fixtures("ENG-MUN1", 100, "PL")
+	var ahead := PLRepository.shared().upcoming("ENG-MUN1", 100, "PL")
 	assert_gte(played.size(), 1, "the snapshot has no played fixture for the club")
 	assert_gte(ahead.size(), 1, "the snapshot has no fixture ahead for the club")
 	var ids := {}
@@ -352,7 +360,7 @@ func test_results_and_fixtures_ahead_never_overlap() -> void:
 
 func test_the_competition_ledger_reads_results_and_the_next_night() -> void:
 	var current := _fresh("upcoming_ledger", DAY1)
-	var day_one: Array = current.record.fixtures.all(1)
+	var day_one: Array = current.record.fixtures.all(1, "PL")
 	var competition_id := str(day_one[0]["competition_id"])
 	var played := LeagueLedger.competition_results(competition_id, 10)
 	assert_gte(played.size(), 1, "the competition ledger has no result")
@@ -368,7 +376,7 @@ func test_the_competition_ledger_reads_results_and_the_next_night() -> void:
 
 func test_a_finished_season_says_nothing_is_left() -> void:
 	var current := _fresh("upcoming_finished", DAY1)
-	var club_id := str(current.record.fixtures.all(1)[0]["home_club_id"])
+	var club_id := str(current.record.fixtures.all(1, "PL")[0]["home_club_id"])
 	_finish_by_hand(current)
 	assert_eq(str(current.state().get("status", "")), "complete", "the season never finished")
 	assert_eq(WikiModel.repo().upcoming(club_id, 6).size(), 0, "a finished season still has fixtures ahead")
@@ -492,7 +500,7 @@ func test_the_log_lists_the_newest_match_first_and_caps_the_list() -> void:
 
 func test_a_player_with_no_events_says_so() -> void:
 	var current := _fresh("log_quiet", DAY2)
-	var club_id := str(current.record.fixtures.all(1)[0]["home_club_id"])
+	var club_id := str(current.record.fixtures.all(1, "PL")[0]["home_club_id"])
 	var squad := PLRepository.shared().squad(club_id)
 	var quiet := ""
 	for p in squad:

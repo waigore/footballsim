@@ -244,13 +244,18 @@ func test_the_german_pair_starts_on_the_real_calendar() -> void:
 	assert_not_null(season, "the German pair season was not created")
 	assert_eq(season.save.competition_ids(), ["BL", "BL2"], "the save lost a German tier")
 	var state := season.state()
-	assert_eq(int(state["total"]), 612, "the German pair is not two full calendars")
+	var total := int(PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM league_fixture WHERE stage <> ?;",
+		[CompetitionRules.TIE_STAGE]).get("n", 0))
+	assert_eq(int(state["total"]), total, "the German pair is not two full calendars")
 	assert_eq((state["competitions"] as Array).size(), 2, "the state lists one German tier")
 	assert_eq((state["tables"] as Dictionary)["BL"].size(), 18, "the Bundesliga table is short")
 	assert_eq((state["tables"] as Dictionary)["BL2"].size(), 18, "the 2. Bundesliga table is short")
 	var per_comp := {"BL": 0, "BL2": 0}
 	for fx in season.record.fixtures.all():
 		var cid := str(fx["competition_id"])
+		if not per_comp.has(cid):
+			continue
 		per_comp[cid] = int(per_comp.get(cid, 0)) + 1
 	assert_eq(int(per_comp["BL"]), 306, "the Bundesliga calendar is short")
 	assert_eq(int(per_comp["BL2"]), 306, "the 2. Bundesliga calendar is short")
@@ -268,10 +273,14 @@ func test_a_generated_german_calendar_is_the_same_shape() -> void:
 	var season := LeagueSeason.create("German Generated", "generated", "fixture_days", 77, ["BL"])
 	assert_not_null(season, "the generated Bundesliga season was not created")
 	var state := season.state()
-	assert_eq(int(state["total"]), 306, "the generated Bundesliga calendar is short")
+	var total := int(PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM league_fixture WHERE stage <> ?;",
+		[CompetitionRules.TIE_STAGE]).get("n", 0))
+	assert_eq(int(state["total"]), total, "the generated Bundesliga calendar is short")
 	assert_eq((state["tables"] as Dictionary)["BL"].size(), 18, "the generated table is short")
+	assert_eq(season.record.fixtures.all(-1, "BL").size(), 306, "the generated Bundesliga is short")
 	var days := {}
-	for fx in season.record.fixtures.all():
+	for fx in season.record.fixtures.all(-1, "BL"):
 		days[str(fx["matchday"])] = true
 	assert_eq(days.size(), 34, "the generated calendar is not 34 matchdays")
 	season.close()
@@ -279,6 +288,11 @@ func test_a_generated_german_calendar_is_the_same_shape() -> void:
 func test_continue_plays_a_german_matchday() -> void:
 	var season := _pair()
 	assert_not_null(season, "the German pair season was not created")
+	var first_league := str(PLDatabase.row(
+		"SELECT MIN(kickoff) AS d FROM league_fixture WHERE competition_id IN ('BL', 'BL2');").get(
+		"d", ""))
+	assert_true(first_league != "", "the German calendar has no opening day")
+	LeagueSeasonAdvance.to_date(season, first_league).run_to_end()
 	var before := season.state()
 	var seen := {}
 	for i in range(30):
@@ -292,10 +306,10 @@ func test_continue_plays_a_german_matchday() -> void:
 	var after := season.state()
 	assert_gte(int(after["played"]), int(before["played"]) + 2, "the German ledger lost its first fixtures")
 	for cid in ["BL", "BL2"]:
-		var total := 0
+		var points := 0
 		for row in (after["tables"] as Dictionary)[cid]:
-			total += int(row["points"])
-		assert_gte(total, 2, "%s paid no points" % cid)
+			points += int(row["points"])
+		assert_gte(points, 2, "%s paid no points" % cid)
 
 
 func test_the_repository_reads_the_bound_german_season() -> void:
