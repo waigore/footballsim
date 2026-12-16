@@ -41,7 +41,6 @@
   "test_menu_nav.gd",
   "test_hud_chrome.gd",
   "test_touch_flow.gd",
-  "test_ui_state.gd",
   "test_multi_league.gd",
   "test_wiki_screen.gd",
   "test_pl_stats.gd",
