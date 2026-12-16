@@ -2,6 +2,8 @@ class_name PLRepository
 extends "res://scripts/data/pl_repository_catalogue.gd"
 
 
+const CANONICAL_ROLES := ["GK", "RB", "RCB", "LCB", "LB", "RDM", "LDM", "RW", "CAM", "LW", "ST"]
+
 static var _shared: PLRepository = null
 
 
