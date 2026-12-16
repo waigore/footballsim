@@ -42,6 +42,43 @@ func invalidate() -> void:
 	PLDatabase.forget_tables()
 
 
+func competitions() -> Array:
+	_sync_epoch()
+	if not _competitions.is_empty():
+		return _competitions
+	var out: Array = []
+	for row in PLDatabase.rows("SELECT * FROM competition ORDER BY rowid;"):
+		var rules: Variant = row.get("rules", "{}")
+		if rules is String:
+			var parsed: Variant = JSON.parse_string(str(rules))
+			row["rules"] = parsed if parsed is Dictionary else {}
+		out.append(row)
+	_competitions = out
+	return out
+
+
+func leagues() -> Array:
+	var out: Array = []
+	for row in competitions():
+		var rules: Dictionary = row.get("rules", {})
+		if str(rules.get("kind", "league")) == "league":
+			out.append(row)
+	return out
+
+
+func club_ids(competition_id: String = "") -> Array:
+	var ids: Array = []
+	if competition_id == "":
+		for row in leagues():
+			ids.append_array(club_ids(str(row["id"])))
+		ids.sort()
+		return ids
+	for row in PLDatabase.rows(
+		"SELECT id FROM club WHERE competition_id = ? AND stub = 0 ORDER BY name;", [competition_id]):
+		ids.append(str(row["id"]))
+	return ids
+
+
 func player_name(player_id: String) -> String:
 	if player_id == "":
 		return ""

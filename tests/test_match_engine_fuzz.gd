@@ -1202,7 +1202,7 @@ func test_the_taker_is_the_best_scored_for_outfield_player() -> void:
 
 
 func test_the_tactics_board_offers_no_penalty_routine() -> void:
-	var t := Tactics.from_team(TeamData.get_team("ENG-MUN1"))
+	var t := Tactics.from_team(PLRepositoryDoors.shared().club("ENG-MUN1"))
 	assert_false(t.set_pieces.has("penalty"),
 		"the retired penalty routine key is still on the tactics board")
 	assert_false(t.to_dict()["set_pieces"].has("penalty"),

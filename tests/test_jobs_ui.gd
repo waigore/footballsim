@@ -123,7 +123,7 @@ func _fake(season: LeagueSeason) -> FakeScreen:
 
 
 func _club(season: LeagueSeason, index: int) -> String:
-	return str(TeamData.team_ids(str(season.save.actives[0]))[index])
+	return str(PLRepositoryDoors.shared().club_ids(str(season.save.actives[0]))[index])
 
 
 func _kinds(items: Array) -> Dictionary:

@@ -3,8 +3,8 @@ extends GdToolsTest
 
 func test_every_club_has_its_real_manager_and_a_profile() -> void:
 	var reacts := {}
-	for id in TeamData.team_ids():
-		var data := TeamData.get_team(id)
+	for id in PLRepositoryDoors.shared().club_ids():
+		var data := PLRepositoryDoors.shared().club(id)
 		var p: Dictionary = ManagerData.profile(id)
 		assert_true(ManagerData.has_full_profile(p), "%s profile is incomplete" % id)
 		assert_eq(str(p["name"]), str(data["manager"]), "%s is bound to the wrong manager" % id)
@@ -23,19 +23,19 @@ func test_every_club_has_its_real_manager_and_a_profile() -> void:
 func test_top_flight_managers_do_not_all_share_one_shape() -> void:
 	var shapes := {}
 	for cid in ["PL", "LL", "BL", "SA"]:
-		for id in TeamData.team_ids(cid):
+		for id in PLRepositoryDoors.shared().club_ids(cid):
 			shapes[str(ManagerData.profile(id)["preferred_formation"])] = true
 	assert_gte(shapes.size(), 6, "the top flights still line up in too few shapes: %s" % str(shapes.keys()))
 
 
 func test_the_lower_leagues_draw_a_stable_system() -> void:
 	var first := {}
-	for id in TeamData.team_ids("CH"):
+	for id in PLRepositoryDoors.shared().club_ids("CH"):
 		var p := ManagerData.profile(id)
 		first[id] = str(p["preferred_formation"])
 		assert_ne(str(p["formation_source"]), "", "%s carries no source for its shape" % id)
 	PLDatabase.invalidate_caches()
-	for id in TeamData.team_ids("CH"):
+	for id in PLRepositoryDoors.shared().club_ids("CH"):
 		assert_eq(str(ManagerData.profile(id)["preferred_formation"]), str(first[id]),
 			"%s changed shape on a cache rebuild" % id)
 
@@ -259,7 +259,7 @@ func test_the_default_side_keeps_its_shipped_wait() -> void:
 
 
 	var impatient := 0
-	for id in TeamData.team_ids():
+	for id in PLRepositoryDoors.shared().club_ids():
 		var prof: Dictionary = ManagerData.profile(id)
 		var gap: float = MatchCadence.tactics_gap(prof)
 		if float(prof.get("patience", 0.52)) <= MatchCadence.NEUTRAL_PATIENCE:
