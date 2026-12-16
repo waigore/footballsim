@@ -91,13 +91,21 @@ func test_every_club_lands_where_the_table_says() -> void:
 
 func _play_day() -> void:
 	var rows := PLDatabase.rows(
-		"SELECT id, home_club_id, away_club_id, kickoff FROM league_fixture "
+		"SELECT id, home_club_id, away_club_id, kickoff, competition_id FROM league_fixture "
 		+ "WHERE status <> 'played' ORDER BY kickoff, kickoff_time, id;")
 	assert_gt(rows.size(), 0, "the calendar has no fixture left to play")
-	var date := str((rows[0] as Dictionary)["kickoff"])
+	var date := ""
+	for row in rows:
+		if Friendlies.fixture_is_friendly(row as Dictionary):
+			continue
+		date = str(row["kickoff"])
+		break
+	assert_true(date != "", "the calendar has no league fixture left to play")
 	for row in rows:
 		if str(row["kickoff"]) != date:
-			break
+			continue
+		if Friendlies.fixture_is_friendly(row as Dictionary):
+			continue
 		var home := str(row["home_club_id"])
 		var away := str(row["away_club_id"])
 		PLDatabase.execute(
