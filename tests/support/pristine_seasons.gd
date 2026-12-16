@@ -11,6 +11,29 @@ var _count := 0
 var _stacks := {}
 
 
+static func cache_dir() -> String:
+	return "user://_pristine_cache_%d" % OS.get_process_id()
+
+
+static func cached(stem: String) -> PackedByteArray:
+	return FileAccess.get_file_as_bytes(_cache_file(stem))
+
+
+static func keep(stem: String, bytes: PackedByteArray) -> void:
+	if bytes.is_empty():
+		return
+	DirAccess.make_dir_recursive_absolute(cache_dir())
+	var out := FileAccess.open(_cache_file(stem), FileAccess.WRITE)
+	if out == null:
+		return
+	out.store_buffer(bytes)
+	out.close()
+
+
+static func _cache_file(stem: String) -> String:
+	return cache_dir().path_join(stem + ".sqlite")
+
+
 func open(seasons: LeagueSeason, stem: String) -> void:
 	SAVE_DIR = TestScratch.dir("saves_%s" % stem)
 	CACHE_DIR = TestScratch.dir("cache_%s" % stem)
@@ -57,12 +80,12 @@ func mint(seasons: LeagueSeason, stem: String) -> LeagueSeason:
 
 func capture(stem: String, seasons: LeagueSeason) -> void:
 	adopt()
-	var bytes := TestScratch.cached(stem)
+	var bytes := cached(stem)
 	if bytes.is_empty() and seasons != null:
 		TestSeasonMint.snapshot(seasons, SAVE_DIR)
 		bytes = FileAccess.get_file_as_bytes(SAVE_DIR.path_join(String(TestSeasonMint.PRISTINE)))
 		if not bytes.is_empty():
-			TestScratch.keep(stem, bytes)
+			keep(stem, bytes)
 	if not bytes.is_empty():
 		_stacks[stem] = bytes
 
@@ -71,7 +94,7 @@ func keep_stem(stem: String, path: String) -> void:
 	PLDatabase.close()
 	var bytes := FileAccess.get_file_as_bytes(path)
 	_stacks[stem] = bytes
-	TestScratch.keep(stem, bytes)
+	keep(stem, bytes)
 
 
 func restore(target: String) -> LeagueSeason:

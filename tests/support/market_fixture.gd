@@ -39,7 +39,7 @@ static func open(name: String, seed_value: int = SEED, funded: bool = true) -> v
 
 
 static func _adopt(stem: String) -> bool:
-	var pristine := TestScratch.cached(stem)
+	var pristine := TestPristineSeasons.cached(stem)
 	if pristine.is_empty():
 		return false
 	var out := FileAccess.open(_save_dir.path_join(TestSeasonMint.PRISTINE), FileAccess.WRITE)
@@ -54,7 +54,7 @@ static func _capture(stem: String, seed_value: int) -> void:
 	if seed_value != SEED:
 		return
 	var pristine := FileAccess.get_file_as_bytes(_save_dir.path_join(TestSeasonMint.PRISTINE))
-	TestScratch.keep(stem, pristine)
+	TestPristineSeasons.keep(stem, pristine)
 
 
 static func ready() -> bool:

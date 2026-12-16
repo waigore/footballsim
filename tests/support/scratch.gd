@@ -16,29 +16,6 @@ static var stray_save: LeagueSave:
 		return LeagueSave.new()
 
 
-static func cache_dir() -> String:
-	return "user://_pristine_cache_%d" % OS.get_process_id()
-
-
-static func cached(stem: String) -> PackedByteArray:
-	return FileAccess.get_file_as_bytes(_cache_file(stem))
-
-
-static func keep(stem: String, bytes: PackedByteArray) -> void:
-	if bytes.is_empty():
-		return
-	DirAccess.make_dir_recursive_absolute(cache_dir())
-	var out := FileAccess.open(_cache_file(stem), FileAccess.WRITE)
-	if out == null:
-		return
-	out.store_buffer(bytes)
-	out.close()
-
-
-static func _cache_file(stem: String) -> String:
-	return cache_dir().path_join(stem + ".sqlite")
-
-
 static func dir(name: String) -> String:
 	var folder := _claim(name)
 	DirAccess.make_dir_recursive_absolute(folder)
@@ -92,7 +69,7 @@ static func _stale_cache(now: int) -> void:
 	for name in DirAccess.get_directories_at("user://"):
 		if not name.begins_with("_pristine_cache_"):
 			continue
-		if name == cache_dir().get_file():
+		if name == "_pristine_cache_%d" % OS.get_process_id():
 			continue
 		var path := "user://" + name
 		if not _stale(path, now):

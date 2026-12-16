@@ -41,7 +41,7 @@ static func _bind() -> void:
 
 
 static func _adopt() -> bool:
-	var pristine := TestScratch.cached(CACHE_STEM)
+	var pristine := TestPristineSeasons.cached(CACHE_STEM)
 	if pristine.is_empty():
 		return false
 	var out := FileAccess.open(_save_dir.path_join(TestSeasonMint.PRISTINE), FileAccess.WRITE)
@@ -54,7 +54,7 @@ static func _adopt() -> bool:
 
 static func _capture() -> void:
 	var pristine := FileAccess.get_file_as_bytes(_save_dir.path_join(TestSeasonMint.PRISTINE))
-	TestScratch.keep(CACHE_STEM, pristine)
+	TestPristineSeasons.keep(CACHE_STEM, pristine)
 
 
 static func ready() -> bool:
