@@ -2,11 +2,11 @@ extends GdToolsTest
 
 
 func _ids() -> Array:
-	return TeamData.team_ids()
+	return PLRepositoryDoors.shared().club_ids()
 
 func test_defaults_match_club_style() -> void:
 	for id in _ids():
-		var data := TeamData.get_team(id)
+		var data := PLRepositoryDoors.shared().club(id)
 		var t := Tactics.from_team(data, ManagerData.profile(id))
 		var s: Dictionary = t.style()
 		for k in ["possession", "tempo", "press", "line", "width", "directness", "crossing"]:
@@ -53,7 +53,7 @@ func test_mentality_moves_the_style() -> void:
 	assert_ne(str(eng.manager.tactics_for(0).mentality), "balanced", "mentality did not change")
 
 func test_change_labels_read_like_football() -> void:
-	var t := Tactics.from_team(TeamData.get_team("ENG-MUN1"), ManagerData.profile("ENG-MUN1"))
+	var t := Tactics.from_team(PLRepositoryDoors.shared().club("ENG-MUN1"), ManagerData.profile("ENG-MUN1"))
 	var labels: Array = t.apply({"line_delta": 0.08, "press_delta": -0.06, "corner": "near_post"})
 	assert_true(labels.has("higher line"), "line label missing: %s" % str(labels))
 	assert_true(labels.has("less pressing"), "press label missing: %s" % str(labels))
@@ -62,7 +62,7 @@ func test_change_labels_read_like_football() -> void:
 
 
 func test_clamped_board_writes_stay_silent() -> void:
-	var t := Tactics.from_team(TeamData.get_team("ENG-MUN1"), ManagerData.profile("ENG-MUN1"))
+	var t := Tactics.from_team(PLRepositoryDoors.shared().club("ENG-MUN1"), ManagerData.profile("ENG-MUN1"))
 	t.mentality = "very_attacking"
 	t.time_wasting = 0.55
 	t.press = 1.0
@@ -93,7 +93,7 @@ func test_set_piece_routine_reaches_the_pitch() -> void:
 	assert_eq(eng.manager.tactics_for(0).free_kick_routine(), "direct", "free-kick routine not stored")
 
 func test_every_lever_and_description() -> void:
-	var t := Tactics.from_team(TeamData.get_team("ENG-MCI1"), ManagerData.profile("ENG-MCI1"))
+	var t := Tactics.from_team(PLRepositoryDoors.shared().club("ENG-MCI1"), ManagerData.profile("ENG-MCI1"))
 	t.line = 0.10
 	t.press = 0.10
 	t.width = 0.10
@@ -115,7 +115,7 @@ func test_every_lever_and_description() -> void:
 	assert_eq(t.corner_routine(), "short", "corner routine not stored")
 	assert_eq(str(t.style()["press_trigger"]), "high", "opposition press not exposed")
 	assert_eq(str(t.style()["marking"]), "man", "marking not exposed")
-	var u := Tactics.from_team(TeamData.get_team("ENG-MUN1"))
+	var u := Tactics.from_team(PLRepositoryDoors.shared().club("ENG-MUN1"))
 	u.from_dict({"mentality": "defensive"})
 	assert_eq(u.mentality, "defensive", "partial from_dict lost mentality")
 	assert_eq(u.formation, "4-2-3-1", "partial from_dict clobbered formation")

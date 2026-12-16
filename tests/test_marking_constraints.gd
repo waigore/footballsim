@@ -83,8 +83,8 @@ func test_apply_rejects_invalid_and_noop_writes() -> void:
 
 
 func test_club_kickoff_defaults_are_closed_and_follow_identity() -> void:
-	for id in TeamData.team_ids():
-		var t := Tactics.from_team(TeamData.get_team(id), ManagerData.profile(id))
+	for id in PLRepositoryDoors.shared().club_ids():
+		var t := Tactics.from_team(PLRepositoryDoors.shared().club(id), ManagerData.profile(id))
 		var style: Dictionary = t.style()
 		assert_true(Tactics.PRESS_TRIGGERS.has(str(style["press_trigger"])),
 			"%s opened on an open press trigger" % id)
@@ -96,7 +96,7 @@ func test_club_kickoff_defaults_are_closed_and_follow_identity() -> void:
 	var calm := Tactics.defending_defaults({"style": {"press": 0.50, "aggression": 0.50}})
 	assert_eq(calm["press"], "standard", "a calm club opened high")
 	assert_eq(calm["marking"], "zonal", "a calm club opened man")
-	var bou := Tactics.from_team(TeamData.get_team("ENG-BOU1"), ManagerData.profile("ENG-BOU1"))
+	var bou := Tactics.from_team(PLRepositoryDoors.shared().club("ENG-BOU1"), ManagerData.profile("ENG-BOU1"))
 	assert_eq(bou.style()["press_trigger"], "high", "the relentless presser lost his trigger")
 	assert_eq(bou.style()["marking"], "man", "the relentless presser lost his marking")
 

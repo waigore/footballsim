@@ -83,18 +83,6 @@
   "test_rollover_constraints.gd",
 ]
 
-"scripts/data/teams.gd" = [
-  "test_team_data.gd",
-  "test_pl_seed.gd",
-  "test_match_laws.gd",
-  "test_pre_match.gd",
-  "test_lineup_constraints.gd",
-  "test_goal_highlights.gd",
-  "test_tactics.gd",
-  "test_poisson_model.gd",
-  "test_stamina_law.gd",
-]
-
 "scripts/sim/match_engine/match_engine.gd" = [
   "test_match_laws.gd",
   "test_match_engine_fuzz.gd",

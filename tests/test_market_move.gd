@@ -149,9 +149,9 @@ func test_the_player_page_shows_career_by_club_and_transfer_history() -> void:
 	assert_true(_has_section(page, "CAREER BY CLUB"), "the player page has no club lines")
 	assert_true(_has_section(page, "TRANSFER HISTORY"), "the player page has no transfer history")
 	var cards := _squads(page)
-	assert_true(cards.has(str(PLRepositoryDoors.shared().club(from).get("name", "")).to_upper()),
+	assert_true(cards.has(str(PLRepositoryPlayers.shared().club(from).get("name", "")).to_upper()),
 		"the club line for the former club is missing")
-	assert_true(cards.has(str(PLRepositoryDoors.shared().club(to).get("name", "")).to_upper()),
+	assert_true(cards.has(str(PLRepositoryPlayers.shared().club(to).get("name", "")).to_upper()),
 		"the club line for the new club is missing")
 
 
@@ -199,7 +199,7 @@ func test_the_player_page_reads_his_registered_club() -> void:
 	_move(season, from, to, player)
 	PLDatabase.invalidate_caches()
 	var page := WikiPlayer.page(player)
-	var abbr := str(PLRepositoryDoors.shared().club(to).get("abbr", ""))
+	var abbr := str(PLRepositoryPlayers.shared().club(to).get("abbr", ""))
 	assert_eq(str(page.get("eyebrow", "")), abbr, "the player page names his old club")
 
 
