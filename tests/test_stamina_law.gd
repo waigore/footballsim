@@ -197,7 +197,7 @@ func test_carried_condition_sets_the_start_and_the_floor() -> void:
 	var squad: Array = TeamData.get_team(club)["starters"]
 	var tired_id := str(squad[0]["id"])
 	var carried := {tired_id: 0.62}
-	var eng := MatchEngine.new(7, club, str(TeamData.other(club)), Callable(), {"stamina": carried})
+	var eng := MatchEngine.new(7, club, str(TestSquad.other(club)), Callable(), {"stamina": carried})
 	var tired = null
 	for p in eng.players:
 		if str(p.key) == tired_id:
@@ -205,7 +205,7 @@ func test_carried_condition_sets_the_start_and_the_floor() -> void:
 	assert_not_null(tired, "the carried player did not reach the engine")
 	assert_almost_eq(tired.stamina, 0.62, 0.001, "the XI did not open at its carried condition")
 	var clamped := {tired_id: 0.05}
-	var starting := MatchEngine.new(7, club, str(TeamData.other(club)), Callable(),
+	var starting := MatchEngine.new(7, club, str(TestSquad.other(club)), Callable(),
 		{"stamina": clamped})
 	for p in starting.players:
 		if str(p.key) == tired_id:
@@ -295,7 +295,7 @@ func test_the_auto_path_drains_with_the_same_law() -> void:
 	SeasonCondition.write(id, 1.0, "2026-08-15")
 	var sta := float(xi[0].get("sta", xi[0].get("phy", 50)))
 	LeagueSettle.auto(season.record, "fx-stamina-auto", club,
-		str(TeamData.other(club)), xi, TeamData.get_team(str(TeamData.other(club)))["starters"],
+		str(TestSquad.other(club)), xi, TeamData.get_team(str(TestSquad.other(club)))["starters"],
 		[], SEED, "2026-08-15", 1)
 	var expected := 1.0 - 0.42 * (90.0 / 90.0) * (1.30 - sta / 100.0 * 0.50)
 	assert_almost_eq(SeasonCondition.read(id), expected, 0.01,

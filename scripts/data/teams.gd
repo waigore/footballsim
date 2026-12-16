@@ -15,9 +15,6 @@ static func team_ids(competition_id: String = "") -> Array:
 static func get_team(id: String) -> Dictionary:
 	return PLRepository.shared().team(id)
 
-static func other(id: String) -> String:
-	return "ENG-MCI1" if id == "ENG-MUN1" else "ENG-MUN1"
-
 
 static func is_catalogue(formation: String) -> bool:
 	return Formations.is_catalogue(formation)

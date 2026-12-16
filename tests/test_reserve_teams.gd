@@ -68,14 +68,14 @@ func test_the_shared_helpers_refuse_null_and_foreign_inputs() -> void:
 func test_the_shared_drop_refills_the_portuguese_second_tier() -> void:
 	var current := _fresh()
 	var filial := ""
-	for club_id in TeamData.team_ids("LP2"):
+	for club_id in PLRepository.shared().club_ids("LP2"):
 		if PortugalBTeams.is_filial(str(club_id)):
 			filial = str(club_id)
 			break
 	var senior := PortugalBTeams.senior_of(filial)
 	LeaguePyramid.move_club(senior, "LP2")
 	var leaving := ""
-	for club_id in TeamData.team_ids("LP2"):
+	for club_id in PLRepository.shared().club_ids("LP2"):
 		var other := str(club_id)
 		if other != filial and not PortugalBTeams.is_filial(other):
 			leaving = other
