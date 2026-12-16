@@ -127,12 +127,12 @@ func test_the_seed_ships_the_spanish_pair() -> void:
 	for cid in SPANISH:
 		assert_true(PLCompetitions.exists(cid), "the seed carries no %s" % cid)
 	assert_eq(int(PLCompetitions.clubs("LL2")), 22, "La Liga 2 shipped the wrong club set")
-	for club_id in TeamData.team_ids("LL2"):
-		var team := TeamData.get_team(str(club_id))
+	for club_id in PLRepositoryCatalogue.shared().club_ids("LL2"):
+		var team := PLRepositoryCatalogue.shared().team(str(club_id))
 		assert_eq((team["starters"] as Array).size(), 11, "%s has no XI" % club_id)
 		assert_true(str(team.get("stadium", "")) != "", "%s has no ground" % club_id)
 	var flagged := 0
-	for club_id in TeamData.team_ids("LL2"):
+	for club_id in PLRepositoryCatalogue.shared().club_ids("LL2"):
 		if str(PLRepositoryCatalogue.shared().club(str(club_id)).get("reserve_of", "")) != "":
 			flagged += 1
 	assert_eq(flagged, 2, "the seed lost its reserve sides")
@@ -140,7 +140,7 @@ func test_the_seed_ships_the_spanish_pair() -> void:
 
 func test_a_reserve_side_names_its_senior_club() -> void:
 	var found := 0
-	for club_id in TeamData.team_ids("LL2"):
+	for club_id in PLRepositoryCatalogue.shared().club_ids("LL2"):
 		var club := PLRepositoryCatalogue.shared().club(str(club_id))
 		var senior := str(club.get("reserve_of", ""))
 		if senior == "":

@@ -73,8 +73,8 @@ func test_the_seed_ships_the_french_pair() -> void:
 	assert_eq(int(PLCompetitions.clubs("FL")), 18, "Ligue 1 is not eighteen clubs")
 	assert_eq(int(PLCompetitions.clubs("FL2")), 18, "Ligue 2 is not eighteen clubs")
 	for cid in FRENCH:
-		for club_id in TeamData.team_ids(cid):
-			var team := TeamData.get_team(str(club_id))
+		for club_id in PLRepositoryCatalogue.shared().club_ids(cid):
+			var team := PLRepositoryCatalogue.shared().team(str(club_id))
 			assert_eq((team["starters"] as Array).size(), 11, "%s has no XI" % club_id)
 			assert_true(str(team.get("stadium", "")) != "", "%s has no ground" % club_id)
 
@@ -201,8 +201,8 @@ func test_one_seed_settles_one_stepladder() -> void:
 
 
 func test_the_lower_two_host_moves_the_club_two_divisions_down() -> void:
-	var fl := str(TeamData.team_ids("FL")[0])
-	var fl2 := str(TeamData.team_ids("FL2")[0])
+	var fl := str(PLRepositoryCatalogue.shared().club_ids("FL")[0])
+	var fl2 := str(PLRepositoryCatalogue.shared().club_ids("FL2")[0])
 	var cdf := str(PLRepositoryCatalogue.shared().cups()[0]["id"])
 	var stub := ""
 	for row in PLDatabase.rows(
@@ -280,8 +280,8 @@ func test_a_missing_side_falls_back_to_the_last_seed() -> void:
 
 func test_the_geometry_reads_the_two_division_host_and_the_conditional_balance() -> void:
 	var current := _fresh()
-	var fl := str(TeamData.team_ids("FL")[0])
-	var fl2 := str(TeamData.team_ids("FL2")[0])
+	var fl := str(PLRepositoryCatalogue.shared().club_ids("FL")[0])
+	var fl2 := str(PLRepositoryCatalogue.shared().club_ids("FL2")[0])
 	var stub := ""
 	for row in PLDatabase.rows(
 			"SELECT id FROM club WHERE competition_id = 'CDF' AND stub = 1 ORDER BY id LIMIT 1;"):

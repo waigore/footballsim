@@ -25,7 +25,7 @@ func _seed_archive() -> void:
 	PLDatabase.transaction("BEGIN TRANSACTION;")
 	for cid in SCOTTISH:
 		var pos := 0
-		for club_id in TeamData.team_ids(cid):
+		for club_id in PLRepository.shared().club_ids(cid):
 			pos += 1
 			PLDatabase.execute(
 				"INSERT OR REPLACE INTO season_archive (season_index, competition_id, club_id, "
