@@ -5,6 +5,8 @@ var _rows: Array = []
 var _cards: Array = []
 var _chips: Array = []
 var _heads: Array = []
+var _hl_heads: Array = []
+var _headlines: Array = []
 var _notes: Array = []
 var _suggest: Panel = null
 var _lead := 0.0
@@ -22,10 +24,13 @@ func _init() -> void:
 func settle(items: Array) -> void:
 	_lead = LeaguePlanRows.list_lead(_plan_rows(items))
 	_trail = LeaguePlanRows.chip_trail()
-	var used := {"row": 0, "card": 0, "chip": 0, "head": 0, "note": 0, "suggest": 0}
+	var used := {"row": 0, "card": 0, "chip": 0, "head": 0, "note": 0, "suggest": 0,
+		"headline": 0, "hl_head": 0}
 	for item in items:
 		var kind := str(item.get("kind", ""))
 		var rect: Rect2 = item["rect"]
+		if _settle_headline(item, used):
+			continue
 		match kind:
 			"league_head":
 				var head := _head(used["head"])
@@ -44,7 +49,8 @@ func settle(items: Array) -> void:
 					card.visible = true
 					card.set_ink("home", item.get("home_ink", UiTheme.color(&"text")) as Color)
 					card.set_ink("away", item.get("away_ink", UiTheme.color(&"text")) as Color)
-					card.show_result(item["fixture"], _lead, _trail)
+					card.show_result(item["fixture"], _lead, _trail,
+						float(item.get("base_h", -1.0)))
 					continue
 				var row := _row(used["row"])
 				used["row"] += 1
@@ -54,7 +60,8 @@ func settle(items: Array) -> void:
 				var fx: Dictionary = item["fixture"]
 				row.set_ink("home", item.get("home_ink", UiTheme.color(&"text")) as Color)
 				row.set_ink("away", item.get("away_ink", UiTheme.color(&"text")) as Color)
-				row.show_fixture(fx, fx.get("events", []), false, _lead, _trail)
+				row.show_fixture(fx, fx.get("events", []), false, _lead, _trail,
+					float(item.get("base_h", -1.0)))
 			"chip":
 				if not (item.get("fixture") is Dictionary):
 					_suggest_at(_suggest, rect, str(item.get("label", "")))
@@ -76,6 +83,8 @@ func settle(items: Array) -> void:
 	BoardPool.hide_tail(_cards, used["card"])
 	BoardPool.hide_tail(_chips, used["chip"])
 	BoardPool.hide_tail(_heads, used["head"])
+	BoardPool.hide_tail(_hl_heads, used["hl_head"])
+	BoardPool.hide_tail(_headlines, used["headline"])
 	BoardPool.hide_tail(_notes, used["note"])
 	if int(used.get("suggest", 0)) == 0:
 		_suggest.visible = false
@@ -156,6 +165,65 @@ func _head(index: int) -> Label:
 	return _heads[index]
 
 
+func _settle_headline(item: Dictionary, used: Dictionary) -> bool:
+	var kind := str(item.get("kind", ""))
+	if kind != "headline_head" and kind != "headline" and kind != "headline_chip":
+		return false
+	var rect: Rect2 = item["rect"]
+	if kind == "headline_head":
+		var hl_head := _hl_head(used["hl_head"])
+		used["hl_head"] += 1
+		hl_head.position = rect.position
+		hl_head.size = rect.size
+		hl_head.visible = true
+		hl_head.text = str(item.get("label", ""))
+		return true
+	if kind == "headline":
+		var card := _headline(used["headline"])
+		used["headline"] += 1
+		card.position = rect.position
+		card.size = rect.size
+		card.visible = true
+		card.show_entry(item["entry"], bool(item.get("hub", false)),
+			item.get("home_ink", UiTheme.color(&"text")) as Color,
+			item.get("away_ink", UiTheme.color(&"text")) as Color)
+		return true
+	var hchip := _chip(used["chip"])
+	used["chip"] += 1
+	hchip.position = rect.position
+	hchip.size = rect.size
+	hchip.visible = true
+	var hfx: Dictionary = item["fixture"]
+	hchip.setup(int(hfx.get("watched", 0)) == 1, false)
+	if bool(hfx.get("live", false)):
+		hchip.text = "LIVE"
+	return true
+
+
+func _hl_head(index: int) -> Label:
+	while _hl_heads.size() <= index:
+		var head := Label.new()
+		head.name = "HlHead%d" % _hl_heads.size()
+		head.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+		head.clip_text = true
+		head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		head.add_theme_font_override("font", UiTheme.bold())
+		head.add_theme_font_size_override("font_size", 10)
+		head.add_theme_color_override("font_color", UiTheme.color(&"gold"))
+		add_child(head)
+		_hl_heads.append(head)
+	return _hl_heads[index]
+
+
+func _headline(index: int) -> HeadlineCard:
+	while _headlines.size() <= index:
+		var card := HeadlineCard.new()
+		card.name = "Headline%d" % _headlines.size()
+		add_child(card)
+		_headlines.append(card)
+	return _headlines[index] as HeadlineCard
+
+
 func _row(index: int) -> PlanRow:
 	while _rows.size() <= index:
 		var row := PlanRow.new()
@@ -207,4 +275,12 @@ func name_zones() -> Array:
 			var rect: Rect2 = zone["rect"]
 			out.append({"club_id": zone["club_id"],
 				"rect": Rect2(rect.position + node.position, rect.size)})
+	for row in _headlines:
+		var card := row as HeadlineCard
+		if not card.visible:
+			continue
+		for zone in card.name_zones():
+			var rect: Rect2 = zone["rect"]
+			out.append({"club_id": zone["club_id"],
+				"rect": Rect2(rect.position + card.position, rect.size)})
 	return out

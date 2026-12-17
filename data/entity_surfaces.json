@@ -217,6 +217,11 @@
       "players": false
     },
     {
+      "path": "ui/components/headline_card.gd",
+      "clubs": true,
+      "players": false
+    },
+    {
       "path": "scripts/ui/plan_compact_card.gd",
       "clubs": true,
       "players": false
