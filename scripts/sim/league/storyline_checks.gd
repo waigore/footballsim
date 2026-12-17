@@ -11,6 +11,21 @@ static func collect(scope: String, ctx: Dictionary) -> Array:
 	var fixtures := _fixtures(date)
 	if fixtures.is_empty():
 		return []
+	if MatchStorylines.pre_season(date):
+		var window: Array = []
+		var quiet_day := MatchStorylines.day(date)
+		if not (quiet_day.get("entries", {}) as Dictionary).is_empty() \
+				or not (quiet_day.get("headlines", []) as Array).is_empty() \
+				or bool(quiet_day.get("has_suggestions", false)):
+			window.append(_b(StorylineConstraints.ID_FRIENDLY,
+				"pre-season window %s emitted a storyline" % date))
+		for raw in fixtures:
+			var fx: Dictionary = raw
+			var story := MatchStorylines.story(fx, [])
+			if str(story.get("text", "")) != "" or str(story.get("tag", "")) != "":
+				window.append(_b(StorylineConstraints.ID_FRIENDLY,
+					"pre-season fixture %s emitted a story" % str(fx.get("id", ""))))
+		return window
 	var state := _state(date, fixtures)
 	var played_ids: Array = []
 	for fx in fixtures:

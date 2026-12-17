@@ -54,9 +54,21 @@ static func clear_cache() -> void:
 	_story_cache.clear()
 
 
+static func pre_season(date: String) -> bool:
+	if date == "" or PLDatabase.get_db() == null:
+		return false
+	if not PLDatabase.table_exists("save_meta"):
+		return false
+	var row := PLDatabase.row("SELECT value FROM save_meta WHERE key = 'friendly_window_end';")
+	var end := str(row.get("value", ""))
+	return end != "" and date.substr(0, 10) <= end
+
+
 static func day(date: String) -> Dictionary:
 	if date == "" or PLDatabase.get_db() == null:
 		return _empty("", "none")
+	if pre_season(date):
+		return _empty(date, "none")
 	var fixtures := _day_fixtures(date)
 	var open := false
 	for fx in fixtures:
@@ -84,7 +96,7 @@ static func roundup(reports: Array) -> Dictionary:
 			continue
 		var fx: Dictionary = (fixture as Dictionary).duplicate()
 		var id := str(fx.get("id", ""))
-		if id == "":
+		if id == "" or pre_season(str(fx.get("kickoff", "")).substr(0, 10)):
 			continue
 		var events: Array = report.get("events", fx.get("events", []))
 		fx["events"] = events
@@ -135,11 +147,11 @@ static func story(fixture: Dictionary, events: Array = []) -> Dictionary:
 		PLDatabase.write_stamp, PLDatabase.db_epoch]
 	if _story_cache.has(key):
 		return _story_cache[key] as Dictionary
-	if not MatchStorylinesScore.played_competitive(fixture):
+	var date := str(fixture.get("kickoff", "")).substr(0, 10)
+	if not MatchStorylinesScore.played_competitive(fixture) or pre_season(date):
 		var none := {"tag": "", "text": ""}
 		_story_cache[key] = none
 		return none
-	var date := str(fixture.get("kickoff", "")).substr(0, 10)
 	var ctx := MatchStorylinesContext.load_context(date, [fixture])
 	var story_signal := MatchStorylinesScore.post(fixture, events, ctx)
 	if story_signal.is_empty():

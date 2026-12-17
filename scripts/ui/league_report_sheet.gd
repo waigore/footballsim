@@ -16,12 +16,12 @@ const NAME_INSET := LeagueReportCompact.NAME_INSET
 const ALL_CHIP := LeagueReportFilters.ALL_CHIP
 const INTEREST_CHIP := LeagueReportFilters.INTEREST_CHIP
 
-static func caption_y() -> float:
-	return ReportChrome.caption_y()
+static func caption_y(story_h: float = 0.0) -> float:
+	return ReportChrome.caption_y() + MatchStoryBlock.caption_shift(story_h)
 
 
-static func events_top() -> float:
-	return ReportChrome.events_top()
+static func events_top(story_h: float = 0.0) -> float:
+	return ReportChrome.events_top() + MatchStoryBlock.caption_shift(story_h)
 
 
 static func row_h() -> float:
@@ -73,6 +73,12 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 			"rect": Rect2(0.0, HEADER, vp.x, strip_h)})
 		items.append_array(chips)
 		y = HEADER + strip_h + 14.0
+	var stories: Dictionary = view.get("storylines", {})
+	if not stories.is_empty():
+		var heads := HeadlineStrip.layout(vp, stories, y, touch, false,
+			LeagueInterestMark.set_of(view.get("interests", [])))
+		items.append_array(heads.get("items", []))
+		y = float(heads.get("next_y", y))
 	var rows := LeagueReportFilters.shown(roundup, flags)
 	y = LeagueReportCompact.append_rows(items, rows, flags, vp, touch, y)
 	if rows.is_empty() and not roundup.is_empty():
@@ -96,8 +102,14 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 		numbered.append({"event": e, "goal": ordinal, "fx": fx})
 
 
+	var story: Dictionary = view.get("match_story", {})
+	var story_h := MatchStoryBlock.content_height(vp, story)
+	view["story_height"] = story_h
+	var story_block := MatchStoryBlock.layout(vp, story, MatchStoryBlock.top_y())
+	if not (story_block.get("item", {}) as Dictionary).is_empty():
+		items.append(story_block["item"])
 	var places := columns(vp)
-	var top := events_top()
+	var top := events_top(story_h)
 	var cursors := {"home": top, "away": top}
 	var row_h := row_h()
 	var clip_h := clip_h()
