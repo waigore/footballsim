@@ -6,7 +6,8 @@ description: |-
   (other pillars accounted for); always propose formal verification when rules,
   constraints, or sim invariants are in play; land the design on a GitHub
   work-item body (todo + enhancement by default; todo + bug when the cited
-  issue is a defect) — no question label, no wiki edits, no code, no PR. In
+  issue is a defect); when UX is impacted, include ASCII layout diagrams per
+  affected screen — no question label, no wiki edits, no code, no PR. In
   interactive mode, ask the user their intent before posting. Ask only on true
   blockers otherwise. Use when the user asks to elucidate design, clarify wiki
   gaps, resolve rules/AI ambiguity, P5 design climb, or run the
@@ -15,6 +16,7 @@ description: |-
   Examples:
     - no target → judge related wiki gaps; create todo+enhancement work item; stop
     - cited #N → rewrite that issue body to the work-item template; stop
+    - UX-impacted theme → ASCII layouts for each affected surface on the issue
     - interactive → ask intent (discuss-only / post / revise) before GitHub write
     - cross-page ambiguity → propose one design; land one work item
 ---

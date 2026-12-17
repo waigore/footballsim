@@ -39,6 +39,7 @@ Does **not** edit the wiki, write game code, or open a PR — that is
 | [`../_shared/plain-english.md`](../_shared/plain-english.md) | Wording |
 | [`references/question-template.md`](references/question-template.md) | Incoming question shape |
 | [`references/accept-rewrite.md`](references/accept-rewrite.md) | Accept body rewrite |
+| [`../elucidate-design-agent/references/ux-layouts.md`](../elucidate-design-agent/references/ux-layouts.md) | Draw layouts on accept if UX impacted and missing |
 | [`../file-github-issue/references/feature-template.md`](../file-github-issue/references/feature-template.md) | Accept → `enhancement` |
 | [`../file-github-issue/references/bug-template.md`](../file-github-issue/references/bug-template.md) | Accept → `bug` |
 
