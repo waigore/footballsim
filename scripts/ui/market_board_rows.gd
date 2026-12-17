@@ -66,6 +66,8 @@ static func _market_row_spec(item: Dictionary) -> Dictionary:
 	var left := str(news.get("headline", ""))
 	var right := str(item.get("right", ""))
 	var style := {"body": true, "right_ink": UiTheme.color(&"gold"), "right_bold": true}
+	if item.has("right_tone"):
+		style["right_ink"] = UiTheme.color(StringName(str(item.get("right_tone", "gold"))))
 	if item.has("right_inset"):
 		style["right_inset"] = float(item.get("right_inset", 0.0))
 	return {"left": left, "right": right, "style": style}
