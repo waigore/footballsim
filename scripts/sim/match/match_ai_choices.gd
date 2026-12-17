@@ -2,16 +2,17 @@ class_name MatchAIPlanning
 extends RefCounted
 
 
-const CADENCE_DEEP := 0.30
-const CADENCE_OPEN := 0.55
+const CADENCE_DEEP := 0.15
+const CADENCE_OPEN := 0.68
 const CADENCE_BASE_SCALE := 2.08
+const CADENCE_FLOOR := 0.15
 const CADENCE_TEMPO_SPAN := 0.90
 const CADENCE_TEMPO_MIN := 0.55
 const CADENCE_TEMPO_MAX := 1.60
 const CADENCE_PRESSURE := 0.18
 const CADENCE_JITTER := 0.12
 const PASS_MIN_SCORE := 0.40
-const PASS_DRIBBLE_MARGIN := 1.50
+const PASS_DRIBBLE_MARGIN := 1.60
 const PASS_FINAL_THIRD_MARGIN := 0.00
 
 
@@ -131,13 +132,14 @@ static func decide_cadence(tempo: float, pressure: float, deep_attack: bool) -> 
 	base *= clampf(1.0 + (0.5 - clampf(tempo, 0.0, 1.0)) * CADENCE_TEMPO_SPAN,
 		CADENCE_TEMPO_MIN, CADENCE_TEMPO_MAX)
 	base *= 1.0 - clampf(pressure, 0.0, 1.5) * CADENCE_PRESSURE
-	return base
+	return maxf(base, CADENCE_FLOOR)
 
 
 func hold_after_receive(p: Variant) -> void:
 	var pressure: float = e.pressure_on(p)
 	var tempo: float = float(e.style_of(p.team).get("tempo", 0.5))
-	decide_cd[p.id] = e.clock + decide_cadence(tempo, pressure, false)
+	var deep_attack: bool = e.attacking_x(p.team, p.pos) > e.L * 0.62
+	decide_cd[p.id] = e.clock + decide_cadence(tempo, pressure, deep_attack)
 
 
 func _dribble_score(p, dist: float, pressure: float, style: Dictionary, own_third: bool) -> float:
