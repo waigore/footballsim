@@ -41,7 +41,7 @@ Plus Formal verification Acceptance bullets when Status is `required`.
 
 ## Wiki follow-up
 
-Always present for accepted elucidate questions:
+Always present for accepted design questions / elucidate landings:
 
 ```markdown
 ## Wiki follow-up
