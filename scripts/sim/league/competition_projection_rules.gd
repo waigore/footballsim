@@ -8,6 +8,8 @@ const CUP_ONLY := ["LIE"]
 const EXCLUDED := ["RUS"]
 const TIEBREAKERS := ["POINTS", "GOAL DIFFERENCE", "GOALS FOR", "CLUB NAME"]
 const TIEBREAKERS_WINS := ["POINTS", "WINS", "GOAL DIFFERENCE", "GOALS FOR", "CLUB NAME"]
+const TIEBREAKERS_H2H := ["POINTS", "HEAD TO HEAD POINTS", "HEAD TO HEAD GOAL DIFFERENCE",
+	"HEAD TO HEAD GOALS FOR", "GOAL DIFFERENCE", "GOALS FOR", "CLUB NAME"]
 const ARTICLE_18 := ["POINTS", "GOAL DIFFERENCE", "GOALS FOR", "AWAY GOALS", "WINS",
 	"COEFFICIENT"]
 
@@ -199,6 +201,8 @@ static func _conmebol_shape(competition_id: String) -> Dictionary:
 
 
 static func tiebreakers(competition_id: String, rules: Dictionary) -> Array:
+	if bool(rules.get("h2h_tiebreak", false)):
+		return TIEBREAKERS_H2H
 	if bool(rules.get("wins_before_gd", false)):
 		return TIEBREAKERS_WINS
 	if CompetitionProjectionTables.iso_of(competition_id) != "":
