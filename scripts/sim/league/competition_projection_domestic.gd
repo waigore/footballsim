@@ -189,6 +189,20 @@ static func notes(competition_id: String, rules: Dictionary) -> Array:
 		out.append("GROUPED TIER · WHAT-IF MOVES THE CLUB INSIDE ITS OWN GROUP")
 	if int(rules.get("permanence_places", 0)) > 0:
 		out.append("LL4 · 13TH-PLACED CLUBS INTO A FIVE-GROUP PERMANENCE PLAY-OUT")
+	var bands: Variant = rules.get("split_bands", [])
+	if int(rules.get("split_after", 0)) > 0 and bands is Array and (bands as Array).size() >= 3:
+		out.append("CHANCE LIGA · AFTER MD %d THE TABLE LOCKS 1-%d / %d-%d / %d-%d"
+			% [int(rules["split_after"]), int((bands as Array)[0]),
+				int((bands as Array)[0]) + 1,
+				int((bands as Array)[0]) + int((bands as Array)[1]),
+				int((bands as Array)[0]) + int((bands as Array)[1]) + 1,
+				int((bands as Array)[0]) + int((bands as Array)[1])
+				+ int((bands as Array)[2])])
+	if CzechBarrage.format(rules):
+		out.append("CHANCE NARODNI LIGA · 2ND AND 3RD ELIGIBLE ENTER TWO-LEG BARRAGES")
+	if int(rules.get("on_pitch_non_eu_cap", -1)) >= 0:
+		out.append("FACR · MAX %d NON-EU PLAYERS ON THE PITCH"
+			% int(rules["on_pitch_non_eu_cap"]))
 	if LeagueTiers.below(competition_id) != "":
 		out.append("RELEGATION HANDS THE BOTTOM PLACES TO %s"
 			% LeagueTiers.below(competition_id))
