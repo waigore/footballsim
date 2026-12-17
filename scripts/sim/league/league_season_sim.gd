@@ -16,13 +16,16 @@ static func fixture(season: LeagueSeason, fx: Dictionary) -> Dictionary:
 	var home := str(fx["home_club_id"])
 	var away := str(fx["away_club_id"])
 	var stage := str(fx.get("stage", ""))
-	var sizes := LeagueFloor.sizes(home, away, cid, stage)
+	var home_xi := LineupSelection.pick(TeamData.get_team(home), cid, stage)
+	var away_xi := LineupSelection.pick(TeamData.get_team(away), cid, stage)
+	var sizes := [home_xi.size(), away_xi.size()]
 	if LeagueFloor.short_of(sizes):
 		return LeagueFloor.resolve(season, fx, sizes)
 	var conditions := LeagueCupTie.conditions_for(season, fx)
+	var mods := PoissonModel.with_short_handicap(conditions, int(sizes[0]), int(sizes[1]))
 	var score := PoissonModel.new(seed, home, away, str(conditions["weather"]),
-		conditions).sample()
-	_record(season, fx, score, seed)
+		mods, {}, home_xi, away_xi).sample()
+	_record(season, fx, score, seed, Vector2i.ZERO, {}, home_xi, away_xi)
 	if cid == ScottishSplit.SPL:
 		ScottishSplit.maybe_apply(season)
 	PLRepository.shared().invalidate()
@@ -33,14 +36,19 @@ static func _cup_fixture(season: LeagueSeason, fx: Dictionary, seed: int) -> Dic
 	var fixture_id := str(fx["id"])
 	var cid := str(fx.get("competition_id", ""))
 	var stage := str(fx.get("stage", ""))
-	var sizes := LeagueFloor.sizes(str(fx["home_club_id"]), str(fx["away_club_id"]), cid, stage)
+	var home := str(fx["home_club_id"])
+	var away := str(fx["away_club_id"])
+	var home_xi := LineupSelection.pick(TeamData.get_team(home), cid, stage)
+	var away_xi := LineupSelection.pick(TeamData.get_team(away), cid, stage)
+	var sizes := [home_xi.size(), away_xi.size()]
 	if LeagueFloor.short_of(sizes):
 		return LeagueFloor.resolve(season, fx, sizes)
-	var sim := LeagueCupTie.simulate(season, fx)
+	var sim := LeagueCupTie.simulate(season, fx, home_xi, away_xi)
 	if sim.is_empty():
 		return {}
 	var score: Vector2i = sim["score"]
-	_record(season, fx, score, seed, sim.get("extra", Vector2i.ZERO), sim)
+	_record(season, fx, score, seed, sim.get("extra", Vector2i.ZERO), sim,
+		home_xi, away_xi)
 	LeagueCupState.after_played(season, fx)
 	PLRepository.shared().invalidate()
 	return season.report(fixture_id)
@@ -50,35 +58,46 @@ static func _uefa_fixture(season: LeagueSeason, fx: Dictionary, seed: int) -> Di
 	var fixture_id := str(fx["id"])
 	var stage := str(fx.get("stage", ""))
 	var cid := str(fx.get("competition_id", ""))
-	var sizes := LeagueFloor.sizes(str(fx["home_club_id"]), str(fx["away_club_id"]), cid, stage)
+	var home := str(fx["home_club_id"])
+	var away := str(fx["away_club_id"])
+	var home_xi := LineupSelection.pick(TeamData.get_team(home), cid, stage)
+	var away_xi := LineupSelection.pick(TeamData.get_team(away), cid, stage)
+	var sizes := [home_xi.size(), away_xi.size()]
 	if LeagueFloor.short_of(sizes):
 		return LeagueFloor.resolve(season, fx, sizes)
 	var score := Vector2i.ZERO
 	if stage == LeagueUefa.LEAGUE_STAGE:
 		var conditions := LeagueCupTie.conditions_for(season, fx)
-		score = PoissonModel.new(seed, str(fx["home_club_id"]), str(fx["away_club_id"]),
-			str(conditions["weather"]), conditions).sample()
-		_record_league(season, fx, score, seed)
+		var mods := PoissonModel.with_short_handicap(conditions, int(sizes[0]), int(sizes[1]))
+		score = PoissonModel.new(seed, home, away, str(conditions["weather"]),
+			mods, {}, home_xi, away_xi).sample()
+		_record_league(season, fx, score, seed, Vector2i.ZERO, {}, home_xi, away_xi)
 	else:
-		var sim := LeagueCupTie.simulate(season, fx)
+		var sim := LeagueCupTie.simulate(season, fx, home_xi, away_xi)
 		if sim.is_empty():
 			return {}
 		score = sim["score"]
-		_record_league(season, fx, score, seed, sim.get("extra", Vector2i.ZERO), sim)
+		_record_league(season, fx, score, seed, sim.get("extra", Vector2i.ZERO), sim,
+			home_xi, away_xi)
 	LeagueUefaState.after_played(season, fx)
 	PLRepository.shared().invalidate()
 	return season.report(fixture_id)
 
 
 static func _record_league(season: LeagueSeason, fx: Dictionary, score: Vector2i,
-		seed: int, extra: Vector2i = Vector2i.ZERO, sim: Dictionary = {}) -> void:
+		seed: int, extra: Vector2i = Vector2i.ZERO, sim: Dictionary = {},
+		home_xi: Array = [], away_xi: Array = []) -> void:
 	var fixture_id := str(fx["id"])
 	var home := str(fx["home_club_id"])
 	var away := str(fx["away_club_id"])
 	var cid := str(fx.get("competition_id", ""))
 	var stage := str(fx.get("stage", ""))
-	var hxi := LineupSelection.pick(TeamData.get_team(home), cid, stage)
-	var axi := LineupSelection.pick(TeamData.get_team(away), cid, stage)
+	var hxi: Array = home_xi
+	if hxi.is_empty():
+		hxi = LineupSelection.pick(TeamData.get_team(home), cid, stage)
+	var axi: Array = away_xi
+	if axi.is_empty():
+		axi = LineupSelection.pick(TeamData.get_team(away), cid, stage)
 	var events := _events(fx, score, seed, hxi, axi, extra)
 	score = MatchEvents.reduce_score(score, events, home, away)
 	var table: LeagueStandings = null
@@ -103,14 +122,19 @@ static func _record_league(season: LeagueSeason, fx: Dictionary, score: Vector2i
 
 
 static func _record(season: LeagueSeason, fx: Dictionary, score: Vector2i, seed: int,
-		extra: Vector2i = Vector2i.ZERO, sim: Dictionary = {}) -> void:
+		extra: Vector2i = Vector2i.ZERO, sim: Dictionary = {},
+		home_xi: Array = [], away_xi: Array = []) -> void:
 	var fixture_id := str(fx["id"])
 	var home := str(fx["home_club_id"])
 	var away := str(fx["away_club_id"])
 	var cid := str(fx.get("competition_id", ""))
 	var stage := str(fx.get("stage", ""))
-	var hxi := LineupSelection.pick(TeamData.get_team(home), cid, stage)
-	var axi := LineupSelection.pick(TeamData.get_team(away), cid, stage)
+	var hxi: Array = home_xi
+	if hxi.is_empty():
+		hxi = LineupSelection.pick(TeamData.get_team(home), cid, stage)
+	var axi: Array = away_xi
+	if axi.is_empty():
+		axi = LineupSelection.pick(TeamData.get_team(away), cid, stage)
 	var events := _events(fx, score, seed, hxi, axi, extra)
 	score = MatchEvents.reduce_score(score, events, home, away)
 	var table: LeagueStandings = null
