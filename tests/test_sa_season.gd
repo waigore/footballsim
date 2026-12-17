@@ -247,13 +247,13 @@ func test_brazil_declares_the_cbf_order_and_the_others_do_not() -> void:
 
 func test_the_table_sql_reads_the_same_rank_keys() -> void:
 	_close_all()
-	assert_eq(LeagueStandings._order("BSA"),
+	assert_eq(LeagueStandingsOrder.sql("BSA"),
 		"t.points DESC, t.won DESC, (t.gf - t.ga) DESC, t.gf DESC, c.name ASC",
 		"the wins-first table order drifted from the rank keys")
-	assert_eq(LeagueStandings._order("PL"),
+	assert_eq(LeagueStandingsOrder.sql("PL"),
 		"t.points DESC, (t.gf - t.ga) DESC, t.gf DESC, c.name ASC",
 		"the plain table order drifted from the rank keys")
-	assert_eq(LeagueStandings.order_sql("BSA"), LeagueStandings._order("BSA"),
+	assert_eq(LeagueStandings.order_sql("BSA"), LeagueStandingsOrder.sql("BSA"),
 		"the public table order helper drifted from the canonical order")
 	assert_eq(LeagueStandings.order_sql(""),
 		"t.points DESC, (t.gf - t.ga) DESC, t.gf DESC, c.name ASC",
