@@ -35,6 +35,8 @@ static func for_country(country: String, played_index: int, winners: Dictionary,
 			return _belgium(played_index, winners, runners)
 		"Scotland":
 			return _scotland(played_index, winners, runners)
+		"Turkey":
+			return TurkeyCupRows.rows(played_index, winners, runners)
 	return []
 
 

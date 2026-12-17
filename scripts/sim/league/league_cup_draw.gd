@@ -6,6 +6,10 @@ static func settle(season: LeagueSeason, competition_id: String, round_id: Strin
 		pool: Array) -> Array:
 	var rule := LeagueCup.round_rule(competition_id, round_id)
 	var ids := unique(pool)
+	if competition_id == "TSK":
+		var fixed := _tsk_semis(season, round_id, ids)
+		if not fixed.is_empty():
+			return fixed
 	if bool(rule.get("seeded", false)):
 		return _seeded(season, competition_id, round_id, ids)
 	var rng := RandomNumberGenerator.new()
@@ -26,6 +30,57 @@ static func settle(season: LeagueSeason, competition_id: String, round_id: Strin
 	else:
 		pairs = _pair(competition_id, round_id, ids)
 	return pairs
+
+
+static func _tsk_semis(season: LeagueSeason, round_id: String, ids: Array) -> Array:
+	if round_id != "SF" or ids.size() != 4:
+		return []
+	var pinned: Variant = LeagueCup.rules("TSK").get("semi_finals", [])
+	if pinned is Array and (pinned as Array).size() == 2:
+		var pairs: Array = []
+		var used := {}
+		var pinned_ok := true
+		for raw in (pinned as Array):
+			var pair: Array = raw
+			if pair.size() != 2:
+				pinned_ok = false
+				break
+			var first := str(pair[0])
+			var second := str(pair[1])
+			if not ids.has(first) or not ids.has(second) or used.has(first) or used.has(second):
+				pinned_ok = false
+				break
+			used[first] = true
+			used[second] = true
+			pairs.append(_host_pair("TSK", round_id, first, second))
+		if pinned_ok and pairs.size() == 2 and used.size() == 4:
+			return pairs
+	if season == null or season.save == null:
+		return []
+	var entries := LeagueCupPools.reading(season.save, "TSK")
+	var labels: Array = ["TSL 1ST", "TSL 2ND", "TK WINNER", "TK RUNNER-UP"]
+	var slots: Array = []
+	for label in labels:
+		var found := ""
+		for club_id in ids:
+			var source := str((entries.get(str(club_id), {}) as Dictionary).get("source", ""))
+			if source.begins_with(str(label)):
+				found = str(club_id)
+				break
+		if found == "" or slots.has(found):
+			return []
+		slots.append(found)
+	if slots.size() != 4:
+		return []
+	return [
+		_host_pair("TSK", round_id, str(slots[0]), str(slots[3])),
+		_host_pair("TSK", round_id, str(slots[2]), str(slots[1])),
+	]
+
+
+static func _host_pair(competition_id: String, round_id: String, a: String, b: String) -> Dictionary:
+	var order := LeagueCup.host_order(competition_id, round_id, a, b)
+	return {"home": str(order[0]), "away": str(order[1])}
 
 
 static func unique(pool: Array) -> Array:
