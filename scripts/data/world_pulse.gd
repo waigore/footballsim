@@ -196,6 +196,8 @@ static func _dedupe(arcs: Array) -> Array:
 	var out: Array = []
 	for raw in arcs:
 		var arc: Dictionary = raw
+		if (arc.get("beats", []) as Array).is_empty():
+			continue
 		var family := str(arc.get("family", ""))
 		var entity := str(arc.get("player_id", "")) if family == "player" \
 			else str(arc.get("club_id", ""))
