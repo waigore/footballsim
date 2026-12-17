@@ -1,0 +1,72 @@
+extends GdToolsTest
+
+
+func test_greece_reads_the_super_league_and_the_greek_cup() -> void:
+	assert_eq(str(LeagueEuropePicks.ASSOCIATION_LEAGUE.get("GRE", "")), "GSL",
+		"the picks do not read the Super League")
+	assert_eq(str(LeagueEuropeEntries.ASSOCIATION_LEAGUE.get("GRE", "")), "GSL",
+		"the entries do not read the Super League")
+	assert_eq(str((LeagueEuropePicks.CUP_BY_ASSOCIATION.get("GRE", {}) as Dictionary)
+		.get("UEL", "")), "GFC", "the UEL cup slot is not the Greek Cup")
+	assert_eq(LeagueEuropePicks.cup_of("GRE", "UEL", "PO"), "GFC",
+		"Greece does not read its own cup")
+
+
+func test_a_cup_winner_outside_the_top_four_keeps_the_uel_slot() -> void:
+	var places := ["A", "B", "C", "D", "E", "F"]
+	var taken := {"A": true, "B": true}
+	var uel := _fill("UEL", places, {"GFC": "F"}, taken)
+	assert_eq(str(uel[0].get("club", "")), "F", "the cup winner did not keep the UEL slot")
+	assert_eq(str(uel[0].get("source", "")), "GREEK CUP WINNER",
+		"the source does not name the Greek Cup")
+	assert_eq(str(uel[0].get("kind", "")), "cup", "the slot is not a cup slot")
+	assert_eq(str(uel[1].get("club", "")), "C", "third place did not take the UEL league slot")
+	var uecl := _uecl(places, taken)
+	assert_eq(str(uecl[0].get("club", "")), "D",
+		"fourth place did not take the conference slot")
+
+
+func test_a_top_four_cup_winner_sends_fifth_to_the_conference() -> void:
+	var places := ["A", "B", "C", "D", "E"]
+	var taken := {"A": true, "B": true}
+	var uel := _fill("UEL", places, {"GFC": "A"}, taken)
+	assert_eq(str(uel[0].get("club", "")), "D", "the cup slot did not cascade to fourth")
+	assert_eq(str(uel[0].get("source", "")), "GREEK CUP WINNER IN · GSL 4TH",
+		"the cascade source does not name fourth")
+	assert_eq(str(uel[1].get("club", "")), "C", "third place was taken by the cup cascade")
+	var uecl := _uecl(places, taken)
+	assert_eq(str(uecl[0].get("club", "")), "E",
+		"fifth place did not take the conference slot")
+
+
+func test_the_fourth_place_cup_winner_leaves_fifth_for_the_conference() -> void:
+	var places := ["A", "B", "C", "D", "E"]
+	var taken := {"A": true, "B": true}
+	var uel := _fill("UEL", places, {"GFC": "D"}, taken)
+	assert_eq(str(uel[0].get("club", "")), "D", "fourth did not keep the cup slot")
+	assert_eq(str(uel[1].get("club", "")), "C", "third place did not keep the league slot")
+	var uecl := _uecl(places, taken)
+	assert_eq(str(uecl[0].get("club", "")), "E", "fifth did not fill the conference slot")
+
+
+func test_a_missing_cup_winner_still_reads_the_league_table() -> void:
+	var places := ["A", "B", "C", "D", "E"]
+	var taken := {"A": true, "B": true}
+	var uel := _fill("UEL", places, {}, taken)
+	assert_eq(str(uel[0].get("club", "")), "D", "an empty cup did not fall through to fourth")
+	assert_eq(str(uel[1].get("club", "")), "C", "third place was skipped")
+
+
+func _fill(competition_id: String, places: Array, cups: Dictionary, taken: Dictionary) -> Array:
+	var rounds := {
+		"po": {"round": "PO", "slots": 1, "slot_kind": "cup", "source": "base"},
+		"q2": {"round": "Q2", "slots": 1, "slot_kind": "place", "source": "base"},
+	}
+	return LeagueEuropePicks.fill("GRE", competition_id, rounds, places, cups, taken)
+
+
+func _uecl(places: Array, taken: Dictionary) -> Array:
+	var rounds := {
+		"q": {"round": "Q2MP", "slots": 1, "slot_kind": "place", "source": "base"},
+	}
+	return LeagueEuropePicks.fill("GRE", "UECL", rounds, places, {}, taken)
