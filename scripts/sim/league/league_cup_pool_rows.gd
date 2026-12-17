@@ -35,6 +35,8 @@ static func for_country(country: String, played_index: int, winners: Dictionary,
 			return _belgium(played_index, winners, runners)
 		"Scotland":
 			return _scotland(played_index, winners, runners)
+		"Czechia":
+			return _czechia(played_index, winners, runners)
 	return []
 
 
@@ -251,6 +253,19 @@ static func _scottish_byes(spl: Array) -> Dictionary:
 			break
 		out[str(club_id)] = true
 	return out
+
+
+static func _czechia(played_index: int, _winners: Dictionary, _runners: Dictionary) -> Array:
+	var rows: Array = []
+	for club_id in _stubs("CZC"):
+		rows.append(_row("CZC", club_id, "R1", "STUB SLOT"))
+	for club_id in _tier("CZ2", played_index):
+		if ReserveBTeams.is_filial(club_id):
+			continue
+		rows.append(_row("CZC", club_id, "R1", "CHANCE NARODNI LIGA"))
+	for club_id in _tier("CZ1", played_index):
+		rows.append(_row("CZC", club_id, "R32", "CHANCE LIGA"))
+	return rows
 
 
 static func _pair(competition_id: String, played_index: int, winners: Dictionary,
