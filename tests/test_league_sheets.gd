@@ -793,7 +793,7 @@ func test_the_hub_hint_names_the_pointer() -> void:
 		"CLICK A GAME TO SWITCH AUTO / WATCH", "an unlocked hub lost its AUTO/WATCH hint")
 	assert_eq(LeagueSheet.body_hint({"touch": false, "can_suggest": false, "plan": [_fixture(1)]}),
 		"CLICK A GAME TO SWITCH AUTO / WATCH",
-		"a fresh season's hub painted no AUTO/WATCH hint before suggestions unlock")
+		"a hub without a storyline pick painted no AUTO/WATCH hint")
 	assert_eq(LeagueSheet.body_hint({"touch": true, "can_suggest": false, "plan": [_fixture(1)]}),
 		"TAP A GAME TO SWITCH AUTO / WATCH", "a fresh phone hub lost its AUTO/WATCH hint")
 	assert_eq(LeagueSheet.body_hint({"touch": false, "can_suggest": false, "plan": []}), "",
