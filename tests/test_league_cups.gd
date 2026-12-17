@@ -484,3 +484,61 @@ func _sum_legs(legs: Array) -> int:
 	for fx in legs:
 		total += int(PLDatabase.row("SELECT home_goals + away_goals AS n FROM league_fixture WHERE id = ?;", [str(fx["id"])])["n"])
 	return total
+
+
+func test_turkey_cup_rows_fall_back_to_the_finish_order() -> void:
+	assert_eq(TurkeyCupRows._supercup(778, {}, {}).size(), 0,
+		"an empty archive still fields a Super Kupa")
+	PLDatabase.transaction("BEGIN TRANSACTION;")
+	var pos := 0
+	for row in PLDatabase.rows(
+			"SELECT id, name FROM club WHERE competition_id = 'TSL' AND stub = 0 ORDER BY id LIMIT 3;"):
+		pos += 1
+		PLDatabase.execute(
+			"INSERT OR REPLACE INTO season_archive (season_index, competition_id, club_id, "
+			+ "club_name, position, points) VALUES (?, ?, ?, ?, ?, ?);",
+			[778, "TSL", str(row["id"]), str(row["name"]), pos, 100 - pos])
+	PLDatabase.transaction("COMMIT;")
+	var semis: Array = []
+	for row in TurkeyCupRows._supercup(778, {}, {}):
+		semis.append(str(row["source"]))
+	assert_eq(semis, ["TSL 1ST", "TSL 2ND", "TK WINNER · TSL 3RD"],
+		"missing cup places do not cascade down the Super Lig finish")
+	var table: Array = []
+	for row in SeasonArchive.table(778, "TSL"):
+		table.append(str(row["club_id"]))
+	var counts := {}
+	for row in TurkeyCupRows.rows(778, {"TK": str(table[0])}, {"TK": str(table[1])}):
+		var key := "%s:%s" % [str(row["comp"]), str(row["role"])]
+		counts[key] = int(counts.get(key, 0)) + 1
+	assert_eq(int(counts.get("TK:R1", 0)), 16, "the cup rows lost the stub round")
+	assert_eq(int(counts.get("TK:R2", 0)), 20, "the cup rows lost the 1. Lig round")
+	assert_eq(int(counts.get("TK:R32", 0)), 18, "the cup rows lost the Super Lig round")
+	assert_eq(int(counts.get("TSK:SF", 0)), 3, "a three-club archive should fill three Super Kupa slots")
+	assert_eq(LeagueCupPoolRows.for_country("Turkey", 778, {}, {}).size(),
+		TurkeyCupRows.rows(778, {}, {}).size(), "the pool rows do not read Turkey")
+
+
+func test_the_super_kupa_draw_falls_back_when_the_pins_do_not_apply() -> void:
+	var pool: Array = []
+	for row in PLDatabase.rows("SELECT id FROM club WHERE competition_id = 'TL1' AND stub = 0 ORDER BY id LIMIT 4;"):
+		pool.append(str(row["id"]))
+	var before := str(season.save.meta.get(LeagueCupPools.META, ""))
+	var entries := {}
+	var labels: Array = ["TSL 1ST", "TSL 2ND", "TK WINNER", "TK RUNNER-UP"]
+	for i in range(pool.size()):
+		entries[str(pool[i])] = {"source": "%s · TSL %d" % [labels[i], i + 1]}
+	season.save.put_meta(LeagueCupPools.META, JSON.stringify({"entries": {"TSK": entries}}))
+	var pairs := LeagueCupDraw.settle(season, "TSK", "SF", pool)
+	season.save.put_meta(LeagueCupPools.META, before)
+	assert_eq(pairs.size(), 2, "the fallback draw is not two semi-finals")
+	assert_true(_pair_has(pairs, str(pool[0]), str(pool[3])), "slot 1 does not meet slot 4")
+	assert_true(_pair_has(pairs, str(pool[2]), str(pool[1])), "slot 3 does not meet slot 2")
+
+
+func _pair_has(pairs: Array, a: String, b: String) -> bool:
+	for pair in pairs:
+		var ends := [str(pair["home"]), str(pair["away"])]
+		if ends.has(a) and ends.has(b):
+			return true
+	return false
