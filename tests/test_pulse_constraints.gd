@@ -76,6 +76,14 @@ func _ids(report: Dictionary) -> Array:
 	return out
 
 
+func _clubs(comp: String) -> Array:
+	var out: Array = []
+	for row in PLDatabase.rows(
+			"SELECT id FROM club WHERE competition_id = ? AND stub = 0 ORDER BY id;", [comp]):
+		out.append(str(row["id"]))
+	return out
+
+
 func _player(season: LeagueSeason, club_id: String) -> String:
 	return str(PLDatabase.row(
 		"SELECT id FROM player WHERE club_id = ? ORDER BY id LIMIT 1;",
@@ -125,7 +133,7 @@ func test_the_clean_save_passes_both_scopes() -> void:
 
 func test_the_oracle_covers_every_arc_family_and_beat_source() -> void:
 	var season := _fresh("families")
-	var clubs := PLRepositoryCatalogue.shared().club_ids("PL")
+	var clubs := _clubs("PL")
 	var date := str(season.save.current_date())
 	var season_index := season.save.season_index()
 	var brink := str(clubs[0])
@@ -139,6 +147,13 @@ func test_the_oracle_covers_every_arc_family_and_beat_source() -> void:
 		"UPDATE club_finance SET reputation = (SELECT MAX(reputation) FROM club_finance "
 		+ "WHERE club_id IN (SELECT id FROM club WHERE competition_id = 'PL')) "
 		+ "WHERE club_id = ?;", [brink])
+	for row in PLDatabase.rows(
+			"SELECT id FROM league_fixture WHERE competition_id = 'PL' "
+			+ "AND (home_club_id = ? OR away_club_id = ?) "
+			+ "ORDER BY kickoff, kickoff_time, id LIMIT 4;", [brink, brink]):
+		PLDatabase.execute(
+			"UPDATE league_fixture SET status = 'played', home_goals = 1, away_goals = 0 "
+			+ "WHERE id = ?;", [str(row["id"])])
 	var fixtures := PLDatabase.rows(
 		"SELECT id, matchday, kickoff FROM league_fixture WHERE competition_id = 'PL' "
 		+ "ORDER BY kickoff, kickoff_time, id LIMIT 4;")
@@ -244,7 +259,7 @@ func test_seeded_fuzz_over_two_saves_keeps_both_scopes_green() -> void:
 		var season := _fresh("fuzz_" + which, which)
 		var comps: Array = season.save.actives
 		var comp := str(comps[0])
-		var clubs: Array = PLRepositoryCatalogue.shared().club_ids(comp)
+		var clubs: Array = _clubs(comp)
 		for iteration in range(FUZZ_ITERATIONS):
 			var club_id := str(clubs[rng.randi_range(0, clubs.size() - 1)])
 			var followed := rng.randf() < 0.5
