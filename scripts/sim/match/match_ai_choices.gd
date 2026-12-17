@@ -2,9 +2,10 @@ class_name MatchAIPlanning
 extends RefCounted
 
 
-const CADENCE_DEEP := 0.19
-const CADENCE_OPEN := 0.55
+const CADENCE_DEEP := 0.15
+const CADENCE_OPEN := 0.68
 const CADENCE_BASE_SCALE := 2.08
+const CADENCE_FLOOR := 0.15
 const CADENCE_TEMPO_SPAN := 0.90
 const CADENCE_TEMPO_MIN := 0.55
 const CADENCE_TEMPO_MAX := 1.60
@@ -131,7 +132,7 @@ static func decide_cadence(tempo: float, pressure: float, deep_attack: bool) -> 
 	base *= clampf(1.0 + (0.5 - clampf(tempo, 0.0, 1.0)) * CADENCE_TEMPO_SPAN,
 		CADENCE_TEMPO_MIN, CADENCE_TEMPO_MAX)
 	base *= 1.0 - clampf(pressure, 0.0, 1.5) * CADENCE_PRESSURE
-	return base
+	return maxf(base, CADENCE_FLOOR)
 
 
 func hold_after_receive(p: Variant) -> void:
