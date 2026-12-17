@@ -1,7 +1,6 @@
 class_name JobPressure
 extends RefCounted
 
-
 const HONEYMOON_DAYS := 28
 const MIN_GAMES := 6
 const PRESSURE_OFFSET := 0.40
@@ -19,13 +18,9 @@ const BAND_SCRUTINY := "scrutiny"
 const BAND_UNDER_PRESSURE := "under_pressure"
 const BAND_BRINK := "on_the_brink"
 const SEATED := "seated"
-
-
 static func chance(pressure: float, board_patience: float) -> float:
 	return clampf((pressure - (board_patience - PRESSURE_OFFSET)) * PRESSURE_SCALE,
 		0.0, PRESSURE_CAP)
-
-
 static func band(pressure: float, board_patience: float, played: int,
 		honeymoon_active: bool = false) -> String:
 	if honeymoon_active or played < MIN_GAMES:
@@ -38,23 +33,17 @@ static func band(pressure: float, board_patience: float, played: int,
 	if value > EPS:
 		return BAND_SCRUTINY
 	return BAND_SECURE
-
-
 static func band_for(seat: Dictionary, pressure: float, played: int,
 		date: String) -> String:
 	if seat.is_empty() or str(seat.get("state", "")) != SEATED:
 		return ""
 	return band(pressure, float(seat.get("board_patience", 0.5)), played,
 		honeymoon(seat, date))
-
-
 static func honeymoon(seat: Dictionary, date: String) -> bool:
 	var appointed := str(seat.get("appointed_on", ""))
 	if appointed == "":
 		return false
 	return days_between(appointed, date) < HONEYMOON_DAYS
-
-
 static func days_between(from: String, to: String) -> int:
 	if from.length() < 10 or to.length() < 10:
 		return 0
@@ -63,18 +52,12 @@ static func days_between(from: String, to: String) -> int:
 	if a <= 0.0 or b <= 0.0:
 		return 0
 	return absi(int((b - a) / 86400.0))
-
-
 static func target_ppg(target: int) -> float:
 	return clampf(TARGET_PPG_MAX - TARGET_PPG_STEP * float(target - 1),
 		TARGET_PPG_FLOOR, TARGET_PPG_MAX)
-
-
 static func pressure_from(ppg: float, position: int, target: int) -> float:
 	return maxf(target_ppg(target) - ppg, 0.0) \
 		+ maxf(float(position - target), 0.0) * PRESSURE_TIE_BREAK
-
-
 static func pressure_of(club_id: String) -> float:
 	var club := PLRepository.shared().club(club_id)
 	if club.is_empty():
@@ -92,8 +75,6 @@ static func pressure_of(club_id: String) -> float:
 	var position := position_of(table, competition_id)
 	var ppg := float(int(table.get("points", 0))) / float(maxi(played, 1))
 	return pressure_from(ppg, position, target)
-
-
 static func batch(club_ids: Array) -> Dictionary:
 	var out := {}
 	if club_ids.is_empty():
@@ -146,13 +127,9 @@ static func batch(club_ids: Array) -> Dictionary:
 		var comp := str(clubs.get(id, ""))
 		out[id] = _detail_one(id, comp, tables, reps_by_comp, signed_in)
 	return out
-
-
 static func _empty_detail() -> Dictionary:
 	return {"pressure": 0.0, "played": 0, "won": 0, "drawn": 0, "lost": 0,
 		"gf": 0, "ga": 0, "points": 0, "position": 0, "target": 1}
-
-
 static func _detail_one(club: String, comp: String, tables: Dictionary,
 		reps_by_comp: Dictionary, signed_in: Dictionary) -> Dictionary:
 	var table := {}
@@ -188,8 +165,6 @@ static func _detail_one(club: String, comp: String, tables: Dictionary,
 		"drawn": int(table.get("drawn", 0)), "lost": int(table.get("lost", 0)),
 		"gf": gf, "ga": int(table.get("ga", 0)), "points": points,
 		"position": place, "target": target}
-
-
 static func target_position(club_id: String, competition_id: String) -> int:
 	if not PLDatabase.table_exists("club_finance"):
 		return 1
@@ -201,8 +176,6 @@ static func target_position(club_id: String, competition_id: String) -> int:
 		+ "WHERE c.competition_id = ? AND c.stub = 0 AND f.reputation > ?;",
 		[competition_id, reputation])
 	return int(row.get("n", 0)) + 1
-
-
 static func position_of(table: Dictionary, competition_id: String) -> int:
 	var points := int(table.get("points", 0))
 	var goal_diff := int(table.get("gf", 0)) - int(table.get("ga", 0))

@@ -1,10 +1,7 @@
 class_name WorldPulseClubs
 extends RefCounted
 
-
 const URGENCY_RANK := {"critical": 0, "high": 1, "watch": 2}
-
-
 static func arcs(ctx: Dictionary) -> Array:
 	var out: Array = []
 	out.append_array(_run_arcs(ctx))
@@ -12,8 +9,6 @@ static func arcs(ctx: Dictionary) -> Array:
 	out.append_array(WorldPulseClubRace.arcs(ctx))
 	out.append_array(WorldPulseClubCrisis.arcs(ctx))
 	return out
-
-
 static func _club_info(ctx: Dictionary, club_id: String) -> Dictionary:
 	var bands: Dictionary = ctx.get("bands", {})
 	if bands.has(club_id):
@@ -28,8 +23,6 @@ static func _club_info(ctx: Dictionary, club_id: String) -> Dictionary:
 		"position": int(row.get("position", 0)), "target": int(row.get("target", 0)),
 		"next_fixture": WorldPulseBeats.next_fixture(ctx, club_id),
 	}
-
-
 static func _run_arcs(ctx: Dictionary) -> Array:
 	var out: Array = []
 	for raw in ctx["club_ids"]:
@@ -46,8 +39,6 @@ static func _run_arcs(ctx: Dictionary) -> Array:
 		if bool(unbeaten["has_win"]) and unbeaten["length"] >= 5:
 			out.append(_run_arc(ctx, info, fixtures, unbeaten, "unbeaten_run"))
 	return out
-
-
 static func _trailing(fixtures: Array, club_id: String, unbeaten: bool) -> Dictionary:
 	var length := 0
 	var has_win := false
@@ -65,8 +56,6 @@ static func _trailing(fixtures: Array, club_id: String, unbeaten: bool) -> Dicti
 				break
 		length += 1
 	return {"length": length, "has_win": has_win}
-
-
 static func _run_arc(ctx: Dictionary, info: Dictionary, fixtures: Array,
 		run: Dictionary, severity: String) -> Dictionary:
 	var club_id := str(info["club_id"])
@@ -94,8 +83,6 @@ static func _run_arc(ctx: Dictionary, info: Dictionary, fixtures: Array,
 			length, WorldPulseCopy.ordinal(int(info["position"])).to_lower()]
 	arc["arc_key"] = "club|%s|%s" % [severity, club_id]
 	return arc
-
-
 static func _swing_arcs(ctx: Dictionary) -> Array:
 	var out: Array = []
 	var standings := WorldPulseClubRace.standings(ctx)
@@ -122,8 +109,6 @@ static func _swing_arcs(ctx: Dictionary) -> Array:
 			if not arc.is_empty():
 				out.append(arc)
 	return out
-
-
 static func _swing_arc(ctx: Dictionary, comp: String, club_id: String, delta: int,
 		cutoff_md: int, now: Dictionary, by_md: Dictionary) -> Dictionary:
 	var info := _club_info(ctx, club_id)
@@ -163,8 +148,6 @@ static func _swing_arc(ctx: Dictionary, comp: String, club_id: String, delta: in
 			WorldPulseCopy.ordinal(int(now[club_id])).to_lower()]
 	arc["arc_key"] = "club|%s|%s" % [severity, club_id]
 	return arc
-
-
 
 static func _shell(ctx: Dictionary, info: Dictionary, family: String, category: String,
 		severity: String, urgency: String, severity_rank: int, tone: String,

@@ -5,7 +5,6 @@ const HOT_RATING := 7.4
 const YOUNG_AGE := 23.0
 const EVENT_KINDS := {"goals": "goal", "assists": "assist"}
 const RACE_LABELS := {"golden_boot": "Golden Boot", "assist_race": "assist"}
-
 static func arcs(ctx: Dictionary) -> Array:
 	var out: Array = []
 	out.append_array(_form_arcs(ctx))
@@ -13,12 +12,10 @@ static func arcs(ctx: Dictionary) -> Array:
 	out.append_array(_dev_arcs(ctx))
 	out.append_array(_tightrope_arcs(ctx))
 	return out
-
 static func _sorted_keys(map: Dictionary) -> Array:
 	var keys: Array = map.keys()
 	keys.sort()
 	return keys
-
 static func _form_arcs(ctx: Dictionary) -> Array:
 	var out: Array = []
 	var by_player: Dictionary = ctx.get("form_rows_by_player", {})
@@ -34,7 +31,6 @@ static func _form_arcs(ctx: Dictionary) -> Array:
 		if _last_three_hot(rows):
 			out.append(_form_arc(ctx, player_id, rows, 3, "hot_form"))
 	return out
-
 static func _scoring_streak(rows: Array) -> int:
 	var count := 0
 	for i in range(rows.size() - 1, -1, -1):
@@ -42,13 +38,11 @@ static func _scoring_streak(rows: Array) -> int:
 			break
 		count += 1
 	return count
-
 static func _last_three_hot(rows: Array) -> bool:
 	for i in range(rows.size() - 3, rows.size()):
 		if float((rows[i] as Dictionary).get("rating", 0.0)) < HOT_RATING:
 			return false
 	return true
-
 static func _form_arc(ctx: Dictionary, player_id: String, rows: Array, count: int,
 		severity: String) -> Dictionary:
 	var used := rows.slice(rows.size() - count, rows.size())
@@ -79,7 +73,6 @@ static func _form_arc(ctx: Dictionary, player_id: String, rows: Array, count: in
 	arc["subline"] = subline
 	arc["arc_key"] = "player|%s|%s" % [severity, player_id]
 	return arc
-
 static func _form_beat(ctx: Dictionary, row: Dictionary) -> Dictionary:
 	var player_id := str(row.get("player_id", ""))
 	var club_id := str(row.get("club_id", ""))
@@ -94,7 +87,6 @@ static func _form_beat(ctx: Dictionary, row: Dictionary) -> Dictionary:
 		"ref": "%s|%s" % [player_id, str(row.get("fixture_id", ""))],
 		"player_id": player_id, "opponent_id": str(opponent["id"]),
 	}
-
 static func _opponent(ctx: Dictionary, row: Dictionary, club_id: String) -> Dictionary:
 	var home_id := str(row.get("home_club_id", ""))
 	var away_id := str(row.get("away_club_id", ""))
@@ -106,7 +98,6 @@ static func _opponent(ctx: Dictionary, row: Dictionary, club_id: String) -> Dict
 	return {"id": opponent_id, "abbr": str(opponent.get("abbr", opponent_id)),
 		"name": str(opponent.get("name", opponent_id)),
 		"scored": scored, "conceded": conceded}
-
 static func _race_arcs(ctx: Dictionary) -> Array:
 	var out: Array = []
 	var stats: Dictionary = ctx.get("race_stats", {})
@@ -118,7 +109,6 @@ static func _race_arcs(ctx: Dictionary) -> Array:
 			if not arc.is_empty():
 				out.append(arc)
 	return out
-
 static func _race_arc(ctx: Dictionary, comp: String, stat_key: String,
 		bucket: Dictionary) -> Dictionary:
 	var contenders: Array = bucket.get(stat_key, [])
@@ -157,7 +147,6 @@ static func _race_arc(ctx: Dictionary, comp: String, stat_key: String,
 		maxi(gap, 0)]
 	arc["arc_key"] = "player|%s|%s|%s" % [severity, leader_id, comp]
 	return arc
-
 static func _lead_changes(events: Array, contenders: Array,
 		by_player: Dictionary) -> Dictionary:
 	var totals := {}
@@ -194,7 +183,6 @@ static func _lead_changes(events: Array, contenders: Array,
 			previous = leader
 		last_event = last_event
 	return changes
-
 static func _leader(totals: Dictionary, by_player: Dictionary) -> String:
 	var best := ""
 	var best_count := -1
@@ -208,7 +196,6 @@ static func _leader(totals: Dictionary, by_player: Dictionary) -> String:
 			best_count = count
 			best_name = name
 	return best if best_count > 0 else ""
-
 static func _dev_arcs(ctx: Dictionary) -> Array:
 	var out: Array = []
 	var history: Dictionary = ctx.get("dev_history_by_player", {})
@@ -220,7 +207,6 @@ static func _dev_arcs(ctx: Dictionary) -> Array:
 		if not arc.is_empty():
 			out.append(arc)
 	return out
-
 static func _dev_arc(ctx: Dictionary, player_id: String, rows: Array,
 		season_month: String) -> Dictionary:
 	var beats: Array = []
@@ -259,7 +245,6 @@ static func _dev_arc(ctx: Dictionary, player_id: String, rows: Array,
 		int(latest.get("potential", 0))]
 	arc["arc_key"] = "player|youngster_breakthrough|%s" % player_id
 	return arc
-
 static func _tightrope_arcs(ctx: Dictionary) -> Array:
 	var out: Array = []
 	for raw in ctx.get("tightropes", []):
@@ -267,7 +252,6 @@ static func _tightrope_arcs(ctx: Dictionary) -> Array:
 		if not arc.is_empty():
 			out.append(arc)
 	return out
-
 static func _tightrope_arc(ctx: Dictionary, row: Dictionary) -> Dictionary:
 	var player_id := str(row.get("player_id", ""))
 	var comp := str(row.get("competition_id", ""))
@@ -309,7 +293,6 @@ static func _tightrope_arc(ctx: Dictionary, row: Dictionary) -> Dictionary:
 		int(row.get("yellows", 0)), ban]
 	arc["arc_key"] = "player|tightrope|%s|%s" % [player_id, comp]
 	return arc
-
 static func _player_shell(ctx: Dictionary, club_id: String, player_id: String,
 		player_name: String, competition_id: String, severity: String, urgency: String,
 		severity_rank: int, tone: String, carried: Dictionary) -> Dictionary:

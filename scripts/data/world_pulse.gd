@@ -1,7 +1,6 @@
 class_name WorldPulse
 extends RefCounted
 
-
 const CAP := 12
 const LENS_WORLD := "world"
 const LENS_MY_TEAMS := "my_teams"
@@ -18,24 +17,16 @@ static var _snapshot_key := ""
 static var _snapshot_value: Dictionary = {}
 static var _bands_key := ""
 static var _bands_value: Dictionary = {}
-
-
 static func clear_cache() -> void:
 	_snapshot_key = ""
 	_snapshot_value = {}
 	_bands_key = ""
 	_bands_value = {}
-
-
 static func _cache_key(save: LeagueSave) -> String:
 	return "%s|%s|%d|%d|%d" % [save.path, save.current_date(), save.season_index(),
 		PLDatabase.write_stamp, PLDatabase.db_epoch]
-
-
 static func _empty_bands() -> Dictionary:
 	return {}
-
-
 static func bands(save: LeagueSave) -> Dictionary:
 	if save == null:
 		return {}
@@ -48,13 +39,9 @@ static func bands(save: LeagueSave) -> Dictionary:
 	_bands_key = key
 	_bands_value = map
 	return map.duplicate(true)
-
-
 static func band_of(save: LeagueSave, club_id: String) -> Dictionary:
 	var map := bands(save)
 	return (map.get(club_id, {}) as Dictionary).duplicate(true)
-
-
 static func snapshot(save: LeagueSave) -> Dictionary:
 	if save == null:
 		return {"date": "", "season": 0, "bands": {}, "arcs": [],
@@ -84,8 +71,6 @@ static func snapshot(save: LeagueSave) -> Dictionary:
 	_snapshot_key = key
 	_snapshot_value = data
 	return data.duplicate(true)
-
-
 static func view(save: LeagueSave, lens: String = LENS_WORLD,
 		category: String = CATEGORY_ALL) -> Dictionary:
 	var lens_key := LENS_MY_TEAMS if lens == LENS_MY_TEAMS else LENS_WORLD
@@ -121,8 +106,6 @@ static func view(save: LeagueSave, lens: String = LENS_WORLD,
 		"counts": {"lens": lens_counts, "category": category_counts},
 		"my_clubs": my_clubs, "has_followed": not my_clubs.is_empty(),
 	}
-
-
 static func jobs_pressure(save: LeagueSave, limit: int = 8) -> Array:
 	if save == null:
 		return []
@@ -159,8 +142,6 @@ static func jobs_pressure(save: LeagueSave, limit: int = 8) -> Array:
 			return float(a.get("pressure", 0.0)) > float(b.get("pressure", 0.0))
 		return str(a.get("club_id", "")) < str(b.get("club_id", "")))
 	return rows.slice(0, mini(rows.size(), maxi(limit, 0)))
-
-
 static func _follows(arc: Dictionary, my_set: Dictionary) -> bool:
 	if my_set.is_empty():
 		return false
@@ -168,8 +149,6 @@ static func _follows(arc: Dictionary, my_set: Dictionary) -> bool:
 		if my_set.has(str(raw)):
 			return true
 	return false
-
-
 static func _rank(arcs: Array) -> void:
 	arcs.sort_custom(func(left, right):
 		var a: Dictionary = left
@@ -189,8 +168,6 @@ static func _rank(arcs: Array) -> void:
 		if str(a.get("club_id", "")) != str(b.get("club_id", "")):
 			return str(a.get("club_id", "")) < str(b.get("club_id", ""))
 		return str(a.get("arc_key", "")) < str(b.get("arc_key", "")))
-
-
 static func _dedupe(arcs: Array) -> Array:
 	var seen := {}
 	var out: Array = []
@@ -207,8 +184,6 @@ static func _dedupe(arcs: Array) -> Array:
 		seen[key] = true
 		out.append(arc)
 	return out
-
-
 static func _decorate(arc: Dictionary, lens: String, followed: bool) -> Dictionary:
 	var out: Dictionary = arc.duplicate(true)
 	out["followed"] = followed

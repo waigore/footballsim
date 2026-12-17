@@ -1,10 +1,7 @@
 class_name WorldPulseBeats
 extends RefCounted
 
-
 const BEAT_MAX := 4
-
-
 static func carry(all_beats: Array) -> Dictionary:
 	var total := all_beats.size()
 	if total <= BEAT_MAX:
@@ -12,8 +9,6 @@ static func carry(all_beats: Array) -> Dictionary:
 	var start := total - BEAT_MAX
 	return {"beats": all_beats.slice(start, total), "earlier": start,
 		"beat_total": total}
-
-
 static func result_beat(ctx: Dictionary, fx: Dictionary, club_id: String,
 		position: int = 0, variant: String = "") -> Dictionary:
 	var side := opposing(fx, club_id)
@@ -39,8 +34,6 @@ static func result_beat(ctx: Dictionary, fx: Dictionary, club_id: String,
 		"home": home, "scored": scored, "conceded": conceded,
 		"position": position,
 	}
-
-
 static func opposing(fx: Dictionary, club_id: String) -> Dictionary:
 	var home_id := str(fx.get("home_club_id", ""))
 	var away_id := str(fx.get("away_club_id", ""))
@@ -52,8 +45,6 @@ static func opposing(fx: Dictionary, club_id: String) -> Dictionary:
 		"scored": int(fx.get("home_goals", 0)) if home else int(fx.get("away_goals", 0)),
 		"conceded": int(fx.get("away_goals", 0)) if home else int(fx.get("home_goals", 0)),
 	}
-
-
 static func form_marks(ctx: Dictionary, club_id: String, limit: int = 5) -> Array:
 	var rows: Array = (ctx["played_by"] as Dictionary).get(club_id, [])
 	var out: Array = []
@@ -67,8 +58,6 @@ static func form_marks(ctx: Dictionary, club_id: String, limit: int = 5) -> Arra
 		else:
 			out.append("L")
 	return out
-
-
 static func next_fixture(ctx: Dictionary, club_id: String) -> Dictionary:
 	var fixture: Variant = (ctx["next_by"] as Dictionary).get(club_id, null)
 	if not (fixture is Dictionary):
@@ -89,8 +78,6 @@ static func next_fixture(ctx: Dictionary, club_id: String) -> Dictionary:
 		"watched": watching,
 		"label": WorldPulseCopy.watch_label(opponent, date, watching),
 	}
-
-
 static func news_beat(row: Dictionary) -> Dictionary:
 	var kind := str(row.get("kind", ""))
 	var text := WorldPulseCopy.news_text(kind, str(row.get("manager_name", "")),
@@ -100,8 +87,6 @@ static func news_beat(row: Dictionary) -> Dictionary:
 		"source": "job_news", "ref": str(row.get("id", "")),
 		"news_kind": kind, "manager_id": str(row.get("manager_id", "")),
 	}
-
-
 static func season_record(ctx: Dictionary, club_id: String) -> Dictionary:
 	var row: Dictionary = (ctx["league"] as Dictionary).get(club_id, {})
 	return {"won": int(row.get("won", 0)), "drawn": int(row.get("drawn", 0)),

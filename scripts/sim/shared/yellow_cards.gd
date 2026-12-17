@@ -1,18 +1,13 @@
 class_name YellowCards
 extends RefCounted
 
-
 const STEPS := [[5, 19, 1], [10, 32, 2], [15, 0, 3]]
-
-
 static func cutoff(step_matchday: int, last_matchday_of_league: int) -> int:
 	if step_matchday <= 0:
 		return last_matchday_of_league
 	if last_matchday_of_league <= 0:
 		return step_matchday
 	return mini(step_matchday, last_matchday_of_league)
-
-
 static func last_matchday(competition_id: String) -> int:
 	if competition_id == "":
 		return 0
@@ -30,8 +25,6 @@ static func last_matchday(competition_id: String) -> int:
 		[competition_id])
 	var highest: Variant = row.get("n", 0)
 	return maxi(int(highest) if highest != null else 0, 0)
-
-
 static func cutoffs_for(last: int) -> Array:
 	var out: Array = []
 	for step in STEPS:
@@ -43,12 +36,8 @@ static func cutoffs_for(last: int) -> Array:
 			"last": last,
 		})
 	return out
-
-
 static func yellow_cutoffs(competition_id: String) -> Array:
 	return cutoffs_for(last_matchday(competition_id))
-
-
 static func tightrope(yellows: int, mark: int, current_matchday: int,
 		last_matchday_of_league: int) -> Dictionary:
 	for step in STEPS:

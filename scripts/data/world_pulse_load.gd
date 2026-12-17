@@ -1,7 +1,5 @@
 class_name WorldPulseLoad
 extends RefCounted
-
-
 static func base(save: LeagueSave) -> Dictionary:
 	save.ensure_open()
 	var comps := _competitions(save)
@@ -24,8 +22,6 @@ static func base(save: LeagueSave) -> Dictionary:
 	_fixture_maps(ctx, _fixtures(clubs))
 	ctx["season_month"] = str(ctx["season_first"]).substr(0, 7)
 	return ctx
-
-
 static func extend(save: LeagueSave, ctx: Dictionary) -> void:
 	var news := _job_news(ctx)
 	ctx["job_news"] = news["all"]
@@ -33,8 +29,6 @@ static func extend(save: LeagueSave, ctx: Dictionary) -> void:
 	ctx["penalties_by_club"] = _penalties(ctx)
 	ctx["interests"] = _interests()
 	WorldPulsePlayerLoad.load_ctx(ctx)
-
-
 static func _competitions(save: LeagueSave) -> Array:
 	var out: Array = []
 	for raw in save.actives:
@@ -48,8 +42,6 @@ static func _competitions(save: LeagueSave) -> Array:
 			"SELECT DISTINCT competition_id FROM club WHERE stub = 0 ORDER BY competition_id;"):
 		out.append(str(row.get("competition_id", "")))
 	return out
-
-
 static func _clubs(comps: Array) -> Dictionary:
 	var finance := PLDatabase.table_exists("club_finance")
 	var sql := "SELECT c.id, c.name, c.abbr, c.competition_id, c.country, "
@@ -73,8 +65,6 @@ static func _clubs(comps: Array) -> Dictionary:
 		row["competition_name"] = repo.competition_name(str(row.get("competition_id", "")))
 		out[id] = row
 	return out
-
-
 static func _seats() -> Dictionary:
 	if not PLDatabase.table_exists("club_seat"):
 		return {}
@@ -91,8 +81,6 @@ static func _seats() -> Dictionary:
 		if id != "":
 			out[id] = row
 	return out
-
-
 static func _fixtures(clubs: Dictionary) -> Dictionary:
 	var played := PLDatabase.rows(
 		"SELECT f.id, f.competition_id, f.matchday, f.kickoff, f.kickoff_time, "
@@ -107,16 +95,12 @@ static func _fixtures(clubs: Dictionary) -> Dictionary:
 		+ "ORDER BY f.kickoff, f.kickoff_time, f.id;", [CompetitionRules.TIE_STAGE])
 	return {"played": _filter_fixtures(played, clubs),
 		"pending": _filter_fixtures(pending, clubs)}
-
-
 static func _filter_fixtures(rows: Array, clubs: Dictionary) -> Array:
 	var out: Array = []
 	for raw in rows:
 		if _league_fixture(raw as Dictionary, clubs):
 			out.append(raw)
 	return out
-
-
 static func _league_fixture(fx: Dictionary, clubs: Dictionary) -> bool:
 	var home := str(fx.get("home_club_id", ""))
 	var away := str(fx.get("away_club_id", ""))
@@ -125,8 +109,6 @@ static func _league_fixture(fx: Dictionary, clubs: Dictionary) -> bool:
 	var comp := str(fx.get("competition_id", ""))
 	return str((clubs[home] as Dictionary).get("competition_id", "")) == comp \
 		and str((clubs[away] as Dictionary).get("competition_id", "")) == comp
-
-
 static func _fixture_maps(ctx: Dictionary, fixtures: Dictionary) -> void:
 	var first := ""
 	var max_played := {}
@@ -164,8 +146,6 @@ static func _fixture_maps(ctx: Dictionary, fixtures: Dictionary) -> void:
 	ctx["max_played_md"] = max_played
 	ctx["max_md"] = max_all
 	ctx["season_first"] = first
-
-
 static func _put(target: Variant, key: String, row: Dictionary) -> void:
 	if key == "" or not (target is Dictionary):
 		return
@@ -173,8 +153,6 @@ static func _put(target: Variant, key: String, row: Dictionary) -> void:
 	if not map.has(key):
 		map[key] = []
 	(map[key] as Array).append(row)
-
-
 static func _rules_matchdays(comps: Array) -> Dictionary:
 	var out := {}
 	if comps.is_empty() or not PLDatabase.table_exists("league_rules"):
@@ -184,8 +162,6 @@ static func _rules_matchdays(comps: Array) -> Dictionary:
 			"competition_id", comps):
 		out[str(row.get("competition_id", ""))] = int(row.get("matchdays", 0))
 	return out
-
-
 static func _job_news(ctx: Dictionary) -> Dictionary:
 	var out := {"all": [], "by_club": {}}
 	if not PLDatabase.table_exists("job_news"):
@@ -203,8 +179,6 @@ static func _job_news(ctx: Dictionary) -> Dictionary:
 		(out["all"] as Array).append(row)
 		_put(out["by_club"], club_id, row)
 	return out
-
-
 static func _penalties(ctx: Dictionary) -> Dictionary:
 	var out := {}
 	if not PLDatabase.table_exists("season_penalty"):
@@ -219,8 +193,6 @@ static func _penalties(ctx: Dictionary) -> Dictionary:
 		if clubs.has(club_id):
 			_put(out, club_id, row)
 	return out
-
-
 static func _interests() -> Dictionary:
 	var ids: Array = []
 	if PLDatabase.table_exists("league_interest"):

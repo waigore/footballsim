@@ -1,7 +1,6 @@
 class_name WorldPulseHotSeat
 extends RefCounted
 
-
 const APPOINT_KINDS := ["appoint", "poach", "promote"]
 const BAND_URGENCY := {
 	"on_the_brink": "critical", "under_pressure": "high", "scrutiny": "watch",
@@ -13,8 +12,6 @@ const BAND_TONE := {
 	"secure": "live", "scrutiny": "soft", "under_pressure": "gold",
 	"on_the_brink": "danger",
 }
-
-
 static func band_map(ctx: Dictionary) -> Dictionary:
 	var out := {}
 	var league: Dictionary = ctx["league"]
@@ -24,8 +21,6 @@ static func band_map(ctx: Dictionary) -> Dictionary:
 		var info := _band_info(ctx, club_id, league.get(club_id, {}), date)
 		out[club_id] = info
 	return out
-
-
 static func _band_info(ctx: Dictionary, club_id: String, row: Dictionary,
 		date: String) -> Dictionary:
 	var club: Dictionary = (ctx["clubs"] as Dictionary).get(club_id, {})
@@ -60,8 +55,6 @@ static func _band_info(ctx: Dictionary, club_id: String, row: Dictionary,
 		"form": WorldPulseBeats.form_marks(ctx, club_id),
 		"next_fixture": WorldPulseBeats.next_fixture(ctx, club_id),
 	}
-
-
 static func arcs(ctx: Dictionary, bands: Dictionary) -> Array:
 	var out: Array = []
 	var news_by: Dictionary = ctx.get("job_news_by_club", {})
@@ -81,8 +74,6 @@ static func arcs(ctx: Dictionary, bands: Dictionary) -> Array:
 		elif str(info.get("state", "")) == "vacant":
 			out.append(_vacancy_arc(ctx, info, news_by))
 	return out
-
-
 static func _pressure_arc(ctx: Dictionary, info: Dictionary) -> Dictionary:
 	var club_id := str(info["club_id"])
 	var band := str(info["band"])
@@ -115,8 +106,6 @@ static func _pressure_arc(ctx: Dictionary, info: Dictionary) -> Dictionary:
 	arc["form"] = (info["form"] as Array).duplicate()
 	arc["arc_key"] = "hot_seat|%s|%s" % [band, club_id]
 	return arc
-
-
 static func _vacancy_arc(ctx: Dictionary, info: Dictionary, news_by: Dictionary) -> Dictionary:
 	var club_id := str(info["club_id"])
 	var news: Array = news_by.get(club_id, [])
@@ -142,8 +131,6 @@ static func _vacancy_arc(ctx: Dictionary, info: Dictionary, news_by: Dictionary)
 	arc["subline"] = subline
 	arc["arc_key"] = "hot_seat|vacancy|%s" % club_id
 	return arc
-
-
 static func _appointment_arc(ctx: Dictionary, info: Dictionary,
 		news_by: Dictionary) -> Dictionary:
 	var club_id := str(info["club_id"])
@@ -168,8 +155,6 @@ static func _appointment_arc(ctx: Dictionary, info: Dictionary,
 	arc["target"] = int(info["target"])
 	arc["arc_key"] = "hot_seat|appointment|%s" % club_id
 	return arc
-
-
 static func _shell(ctx: Dictionary, info: Dictionary, family: String, category: String,
 		severity: String, urgency: String, severity_rank: int, tone: String,
 		carried: Dictionary) -> Dictionary:

@@ -9,7 +9,6 @@ const MULTI_SEED := 9372
 
 var opened: Array = []
 var pristine_ready := false
-
 func before_all() -> void:
 	SeasonAdvanceConstraints.assert_on_breach = false
 	PLDatabase.cache_dir = CACHE_DIR
@@ -29,7 +28,6 @@ func before_all() -> void:
 	multi.close()
 	pristine_ready = true
 	WorldPulse.clear_cache()
-
 func after_all() -> void:
 	SeasonAdvanceConstraints.assert_on_breach = true
 	for season in opened:
@@ -41,11 +39,9 @@ func after_all() -> void:
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-
 func _clean() -> void:
 	TestScratch.clear(SAVE_DIR)
 	TestScratch.clear(CACHE_DIR)
-
 func _fresh(name: String, file: String = PRISTINE) -> LeagueSeason:
 	assert_true(pristine_ready, "the pulse pristine season was never snapped")
 	var season := TestSeasonMint.restore(SAVE_DIR, name, file)
@@ -53,17 +49,14 @@ func _fresh(name: String, file: String = PRISTINE) -> LeagueSeason:
 	opened.append(season)
 	WorldPulse.clear_cache()
 	return season
-
 func _clubs(comp: String) -> Array:
 	var out: Array = []
 	for row in PLDatabase.rows(
 			"SELECT id FROM club WHERE competition_id = ? AND stub = 0 ORDER BY id;", [comp]):
 		out.append(str(row["id"]))
 	return out
-
 func _club(season: LeagueSeason, index: int = 0) -> String:
 	return str(_clubs(str(season.save.actives[0]))[index])
-
 
 func _seed_results(season: LeagueSeason, club_id: String) -> void:
 	var rows := PLDatabase.rows(
@@ -74,12 +67,10 @@ func _seed_results(season: LeagueSeason, club_id: String) -> void:
 		PLDatabase.execute(
 			"UPDATE league_fixture SET status = 'played', home_goals = 1, away_goals = 0 "
 			+ "WHERE id = ?;", [str((raw as Dictionary)["id"])])
-
 func _player(season: LeagueSeason, club_id: String, index: int = 0) -> String:
 	var rows := PLDatabase.rows(
 		"SELECT id FROM player WHERE club_id = ? ORDER BY id;", [club_id])
 	return str(rows[index].get("id", "")) if index < rows.size() else ""
-
 func test_the_band_helper_matches_the_exit_law_cuts() -> void:
 	assert_almost_eq(JobPressure.chance(0.9, 0.5), 0.16, 0.000001,
 		"the sack chance formula drifted")
@@ -114,7 +105,6 @@ func test_the_band_helper_matches_the_exit_law_cuts() -> void:
 			var down := int(order.get(JobPressure.band(p1, b1 + 0.05, 10), 0))
 			assert_gte(up, here, "the band fell as pressure rose at %s/%s" % [p1, b1])
 			assert_lte(down, here, "the band rose as patience rose at %s/%s" % [p1, b1])
-
 func test_bands_follow_live_seats_vacancy_honeymoon_and_six_games() -> void:
 	var season := _fresh("bands_live")
 	var club_id := _club(season, 0)
@@ -168,7 +158,6 @@ func test_bands_follow_live_seats_vacancy_honeymoon_and_six_games() -> void:
 		"a vacant seat kept a band")
 	assert_true(not bool(WorldPulse.band_of(season.save, _club(season, 1)).get(
 		"seated", true)), "the vacant seat read as seated")
-
 func test_the_detector_is_deterministic_and_read_only() -> void:
 	var season := _fresh("determinism")
 	var before_write := PLDatabase.write_stamp
@@ -181,7 +170,6 @@ func test_the_detector_is_deterministic_and_read_only() -> void:
 	assert_eq(fresh, first, "a cold snapshot disagreed with the cached one")
 	assert_eq(PLDatabase.write_stamp, before_write, "the detector wrote a row")
 	assert_eq(PLDatabase.db_epoch, before_epoch, "the detector changed the schema epoch")
-
 func test_the_view_caps_starves_nothing_and_counts_each_lens() -> void:
 	var season := _fresh("cap_and_lens")
 	var date := str(season.save.current_date())
@@ -262,7 +250,6 @@ func test_the_view_caps_starves_nothing_and_counts_each_lens() -> void:
 	assert_eq(str(WorldPulseCopy.footer_text(34, 12)),
 		"SHOWING TOP 12 OF 34 ARCS · FILTER BY CATEGORY TO SEE MORE",
 		"the capped footer copy drifted")
-
 func test_beats_cite_backing_rows_and_arcs_carry_watch_doors() -> void:
 	var season := _fresh("beats")
 	var date := str(season.save.current_date())
@@ -305,7 +292,6 @@ func test_beats_cite_backing_rows_and_arcs_carry_watch_doors() -> void:
 		assert_true(str(next.get("opponent_abbr", "")) != "",
 			"the next fixture has no opponent")
 	assert_true(WorldPulseCopy.short_date(date) != "", "the date formatter returned empty")
-
 func test_a_played_season_produces_family_arcs_without_error() -> void:
 	var season := _fresh("played_season")
 	for i in range(20):
@@ -327,6 +313,286 @@ func test_a_played_season_produces_family_arcs_without_error() -> void:
 	assert_true(families.has("club") or families.has("player") or families.has("hot_seat"),
 		"the played season produced no recognised family")
 	assert_true(sources.size() >= 1, "no played-season beat carried a source")
+func _prev_month(month_key: String) -> String:
+	var year := int(month_key.substr(0, 4))
+	var month := int(month_key.substr(5, 2)) - 1
+	if month <= 0:
+		month = 12
+		year -= 1
+	return "%04d-%02d" % [year, month]
+
+func _date_fixtures() -> Array:
+	var out: Array = []
+	for raw in PLDatabase.rows(
+			"SELECT DISTINCT kickoff FROM league_fixture WHERE competition_id = 'PL' "
+			+ "ORDER BY kickoff LIMIT 3;"):
+		var fx := PLDatabase.row(
+			"SELECT id, kickoff, matchday, home_club_id, away_club_id FROM league_fixture "
+			+ "WHERE competition_id = 'PL' AND kickoff = ? ORDER BY id LIMIT 1;",
+			[str((raw as Dictionary)["kickoff"])])
+		if not fx.is_empty():
+			out.append(fx)
+	return out
+
+func test_every_arc_branch_emits_a_cited_arc() -> void:
+	var season := _fresh("arc_branches")
+	var clubs := _clubs("PL")
+	var date := str(season.save.current_date())
+	var si := season.save.season_index()
+	var fxs := _date_fixtures()
+	assert_eq(fxs.size(), 3, "the pristine PL calendar has fewer than three dates")
+	var f0: Dictionary = fxs[0]
+	var f1: Dictionary = fxs[1]
+	var f2: Dictionary = fxs[2]
+	PLDatabase.execute(
+		"UPDATE league_fixture SET status = 'played', home_goals = 2, away_goals = 1 "
+		+ "WHERE id = ?;", [str(f0["id"])])
+	PLDatabase.execute(
+		"UPDATE league_fixture SET status = 'played', home_goals = 1, away_goals = 1 "
+		+ "WHERE id = ?;", [str(f1["id"])])
+	PLDatabase.execute(
+		"UPDATE league_fixture SET status = 'played', home_goals = 0, away_goals = 1 "
+		+ "WHERE id = ?;", [str(f2["id"])])
+	var c0 := str(clubs[0])
+	var c1 := str(clubs[1])
+	var c2 := str(clubs[2])
+	var m0 := str(PLDatabase.row(
+		"SELECT manager_id FROM club_seat WHERE club_id = ?;", [c0]).get("manager_id", ""))
+	var m2 := str(PLDatabase.row(
+		"SELECT manager_id FROM club_seat WHERE club_id = ?;", [c2]).get("manager_id", ""))
+	PLDatabase.execute(
+		"UPDATE club_seat SET state = 'vacant', manager_id = '', caretaker_id = ?, "
+		+ "vacant_since = ?, appointed_on = ? WHERE club_id = ?;", [m2, date, date, c0])
+	PLDatabase.execute(
+		"INSERT OR IGNORE INTO job_news (season_index, date, kind, club_id, manager_id, "
+		+ "from_club_id, detail, dedupe_key) VALUES (?, ?, 'sack', ?, ?, '', 'performance', 't-sack');",
+		[si, date, c0, m0])
+	PLDatabase.execute(
+		"UPDATE club_seat SET state = 'vacant', manager_id = '', caretaker_id = '', "
+		+ "vacant_since = ?, appointed_on = '2000-01-01' WHERE club_id = ?;", [date, c1])
+	PLDatabase.execute(
+		"INSERT OR IGNORE INTO job_news (season_index, date, kind, club_id, manager_id, "
+		+ "from_club_id, detail, dedupe_key) VALUES (?, ?, 'appoint', ?, ?, '', '', 't-app');",
+		[si, date, c2, m2])
+	PLDatabase.execute(
+		"INSERT OR IGNORE INTO job_news (season_index, date, kind, club_id, manager_id, "
+		+ "from_club_id, detail, dedupe_key) VALUES (?, ?, 'trophy', ?, ?, '', 'CUP', 't-cup');",
+		[si, date, c2, m2])
+	PLDatabase.execute(
+		"UPDATE club_finance SET in_arrears = 1, ffp_state = 'compliant', updated_on = ?, "
+		+ "season_index = ? WHERE club_id = ?;", [date, si, str(clubs[3])])
+	PLDatabase.execute(
+		"UPDATE club_finance SET in_arrears = 0, ffp_state = 'breach', updated_on = ?, "
+		+ "season_index = ? WHERE club_id = ?;", [date, si, str(clubs[4])])
+	var c5 := str(clubs[5])
+	PLDatabase.execute(
+		"UPDATE club_finance SET in_arrears = 1, ffp_state = 'breach', updated_on = ?, "
+		+ "season_index = ? WHERE club_id = ?;", [date, si, c5])
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO season_penalty (club_id, competition_id, season_index, points, "
+		+ "reason, booked_on, applied, voided, voided_on, god) "
+		+ "VALUES (?, 'PL', ?, 4, 'breach', ?, 1, 0, '', '');", [c5, si, date])
+	PLDatabase.execute(
+		"UPDATE club_finance SET in_arrears = 1, ffp_state = 'compliant', updated_on = '', "
+		+ "season_index = ? WHERE club_id = ?;", [si, str(clubs[6])])
+	var p8 := _player(season, str(clubs[8]))
+	for raw in fxs:
+		PLDatabase.execute(
+			"INSERT OR REPLACE INTO player_form (player_id, fixture_id, kickoff, season_index, "
+			+ "rating, goals, assists, yellow, red, own_goal, result) "
+			+ "VALUES (?, ?, ?, ?, 8.4, 0, 0, 0, 0, 0, 'D');",
+			[p8, str((raw as Dictionary)["id"]), str((raw as Dictionary)["kickoff"]), si])
+	assert_true(WorldPulsePlayers._form_arcs({
+		"form_rows_by_player": {"x": [{"goals": 0}, {"goals": 0}]}}).is_empty(),
+		"a two-row form produced an arc")
+	assert_true(WorldPulsePlayers._form_arcs({
+		"form_rows_by_player": {"x": [{"rating": 5.0}, {"rating": 5.0}, {"rating": 5.0}]}}
+		).is_empty(), "cold form produced an arc")
+	var pa := _player(season, str(clubs[9]))
+	var pb := _player(season, str(clubs[10]))
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO league_player_stat (player_id, competition_id, club_id, "
+		+ "season_index, apps, goals, assists, yellow, red) VALUES (?, 'PL', ?, ?, 2, 1, 2, 0, 0);",
+		[pa, str(clubs[9]), si])
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO league_player_stat (player_id, competition_id, club_id, "
+		+ "season_index, apps, goals, assists, yellow, red) VALUES (?, 'PL', ?, ?, 2, 2, 1, 0, 0);",
+		[pb, str(clubs[10]), si])
+	for row in [[f0, "goal", pa, str(clubs[9])], [f0, "assist", pb, str(clubs[10])],
+			[f1, "goal", pb, str(clubs[10])], [f1, "goal", pb, str(clubs[10])],
+			[f1, "assist", pa, str(clubs[9])], [f1, "assist", pa, str(clubs[9])]]:
+		PLDatabase.execute(
+			"INSERT INTO match_event (fixture_id, minute, kind, player_id, club_id, detail) "
+			+ "VALUES (?, 20, ?, ?, ?, '');",
+			[str((row[0] as Dictionary)["id"]), str(row[1]), str(row[2]), str(row[3])])
+	var pd := _player(season, str(clubs[11]))
+	var month := str(f0["kickoff"]).substr(0, 7)
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO player_development (player_id, potential, peak_age, "
+		+ "curve_seed, base_ovr) VALUES (?, 80, 27.0, 1, 60);", [pd])
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO player_development_history (player_id, month_key, age_years, "
+		+ "ovr) VALUES (?, ?, 18.0, 60);", [pd, _prev_month(month)])
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO player_development_history (player_id, month_key, age_years, "
+		+ "ovr) VALUES (?, ?, 18.0, 62);", [pd, month])
+	var pt := _player(season, str(clubs[12]))
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO league_discipline (player_id, competition_id, club_id, "
+		+ "yellows, yellow_mark) VALUES (?, 'PL', ?, 4, 0);", [pt, str(clubs[12])])
+	for minute in [25, 40]:
+		PLDatabase.execute(
+			"INSERT INTO match_event (fixture_id, minute, kind, player_id, club_id, detail) "
+			+ "VALUES (?, ?, 'yellow', ?, ?, '');",
+			[str(f0["id"]), minute, pt, str(clubs[12])])
+	WorldPulse.clear_cache()
+	var snap := WorldPulse.snapshot(season.save)
+	var arcs := {}
+	for raw in snap.get("arcs", []):
+		arcs[str((raw as Dictionary).get("arc_key", ""))] = raw
+	for key in ["hot_seat|vacancy|" + c0, "hot_seat|vacancy|" + c1,
+			"hot_seat|appointment|" + c2, "club|ffp_arrears|" + str(clubs[3]),
+			"club|ffp_embargo|" + str(clubs[4]), "club|ffp_points_deduction|" + c5,
+			"player|hot_form|" + p8, "player|golden_boot|" + pb + "|PL",
+			"player|assist_race|" + pa + "|PL", "player|youngster_breakthrough|" + pd,
+			"player|tightrope|" + pt + "|PL"]:
+		assert_true(arcs.has(key), "the crafted save missed %s" % key)
+	assert_false(arcs.has("club|ffp_arrears|" + str(clubs[6])),
+		"a beatless crisis emitted an arc")
+	assert_eq(str(((arcs["hot_seat|vacancy|" + c0] as Dictionary)["beats"] as Array)[0].get(
+		"source", "")), "job_news", "the vacancy news beat lost its source")
+	assert_eq(str(((arcs["hot_seat|vacancy|" + c1] as Dictionary)["beats"] as Array)[0].get(
+		"source", "")), "club_seat", "the seat vacancy beat lost its source")
+	assert_true(WorldPulsePlayers._race_arc({}, "PL", "goals", {"goals": []}).is_empty(),
+		"a one-horse race emitted an arc")
+	assert_true(WorldPulsePlayers._tightrope_arc({"yellow_events": []},
+		{"player_id": "x", "competition_id": "PL"}).is_empty(),
+		"an eventless tightrope emitted an arc")
+	assert_eq(WorldPulsePlayers._leader({}, {}), "", "an empty race named a leader")
+	assert_true(WorldPulsePlayers._dev_arc({}, "x", [{"month_key": "2026-11", "ovr": 70,
+		"age_years": 30.0, "peak_age": 27.0, "base_ovr": 60}], "").is_empty(),
+		"a veteran breakthrough emitted an arc")
+	assert_eq(str(WorldPulseClubs._club_info({"clubs": {}, "league": {}, "next_by": {}},
+		"X").get("club_id", "")), "X",
+		"the club info fallback lost its id")
+
+func test_optional_tables_swing_and_copy_branches_are_safe() -> void:
+	var season := _fresh("guards")
+	var date := str(season.save.current_date())
+	assert_true(WorldPulse.bands(null).is_empty(), "bands(null) answered rows")
+	assert_true((WorldPulse.snapshot(null).get("arcs", []) as Array).is_empty(),
+		"snapshot(null) emitted arcs")
+	assert_true(WorldPulse.jobs_pressure(null).is_empty(), "jobs_pressure(null) answered rows")
+	assert_eq(JobPressure.band_for({}, 1.0, 10, date), "", "an empty seat took a band")
+	assert_false(JobPressure.honeymoon({}, date), "an empty appointment was a honeymoon")
+	assert_eq(JobPressure.days_between("", ""), 0, "an invalid day count slipped")
+	assert_eq(JobPressure.days_between("bad", "bad"), 0, "a malformed day count slipped")
+	assert_true(JobPressure.batch([]).is_empty(), "an empty batch answered")
+	assert_true(JobPressure.batch(["", ""]).is_empty(), "a blank id batch answered")
+	assert_true(JobPressure.batch(["NOPE"]).has("NOPE"), "an unknown id left the batch")
+	assert_eq(JobPressure.pressure_of("NOPE"), 0.0, "an unknown club carried pressure")
+	assert_eq(YellowCards.last_matchday(""), 0, "an empty competition had a matchday")
+	assert_eq(YellowCards.yellow_cutoffs("PL").size(), 3, "the PL cutoffs lost a step")
+	assert_false(YellowCards.tightrope(4, 0, 10, 38).is_empty(), "a one-away card missed")
+	assert_true(YellowCards.tightrope(4, 0, 20, 38).is_empty(), "a passed cutoff stayed live")
+	assert_true(YellowCards.tightrope(3, 0, 10, 38).is_empty(), "a two-away card fired")
+	var club_id := str(_clubs("PL")[0])
+	var club_row := {"name": "Alpha", "abbr": "ALP", "competition_id": "PL"}
+	var opp_row := {"name": "Beta", "abbr": "BET", "competition_id": "PL"}
+	var info := {"club_id": "A", "club_name": "Alpha", "club_abbr": "ALP",
+		"competition_id": "PL", "competition_name": "PL", "position": 2, "target": 1,
+		"next_fixture": {}}
+	var ctx := {"clubs": {"A": club_row, "B": opp_row},
+		"league": {"A": {"position": 2}}, "bands": {"A": info}, "played_by": {"A": []},
+		"date": date}
+	var by_md := {}
+	for md in range(1, 6):
+		ctx["played_by"]["A"].append({"id": "F%d" % md, "kickoff": "2026-08-0%d" % md,
+			"matchday": md, "home_club_id": "A", "away_club_id": "B",
+			"home_goals": 2, "away_goals": 0})
+		by_md[md] = {"A": 6 - md, "B": 1}
+	var climb := WorldPulseClubs._swing_arc(ctx, "PL", "A", 6, 0, {"A": 1}, by_md)
+	assert_true(str(climb.get("headline", "")).contains("CLIMB"),
+		"a table climb lost its headline")
+	var plunge := WorldPulseClubs._swing_arc(ctx, "PL", "A", -6, 0, {"A": 8}, by_md)
+	assert_true(str(plunge.get("headline", "")).contains("PLUNGE"),
+		"a table plunge lost its headline")
+	PLDatabase.execute("DROP TABLE club_finance;")
+	assert_true(JobPressure.batch([club_id]).has(club_id),
+		"the batch lost a club without finance")
+	assert_eq(JobPressure.target_position(club_id, "PL"), 1,
+		"the target without finance was not one")
+	for table in ["job_news", "season_penalty", "club_seat", "player_form",
+			"league_player_stat", "match_event", "league_discipline",
+			"player_development_history", "player_development", "league_rules",
+			"competition"]:
+		PLDatabase.execute("DROP TABLE IF EXISTS %s;" % table)
+	assert_eq(YellowCards.last_matchday("PL"), 38, "the matchday fallback drifted")
+	PLDatabase.execute("DROP TABLE league_table;")
+	WorldPulse.clear_cache()
+	var snap := WorldPulse.snapshot(season.save)
+	assert_true((snap.get("arcs", []) as Array).is_empty(),
+		"a stripped save emitted arcs")
+	var copy := WorldPulseCopy
+	assert_eq(copy.safe_text(null), "", "safe_text(null) drifted")
+	assert_eq(copy.safe_text("<null>"), "", "safe_text(<null>) drifted")
+	assert_eq(copy.band_label("x_y"), "X Y", "an unknown band label drifted")
+	assert_eq(copy.family_label("x"), "X", "an unknown family label drifted")
+	assert_eq(copy.severity_label("x_y"), "X Y", "an unknown severity label drifted")
+	assert_eq(copy.category_label("x"), "X", "an unknown category label drifted")
+	assert_eq(copy.lens_label("x"), "X", "an unknown lens label drifted")
+	assert_eq(copy.short_date(""), "", "an empty date drifted")
+	assert_eq(copy.short_date("2026-12"), "DEC 2026", "a month short date drifted")
+	assert_eq(copy.short_date("2026-13-01"), "2026-13-01", "a bad month drifted")
+	assert_eq(copy.short_date("2026-12-17"), "17 DEC", "a day short date drifted")
+	assert_eq(copy.month_label("bad"), "BAD", "a bad month label drifted")
+	assert_eq(copy.month_label("2026-13"), "2026-13", "a bad month key drifted")
+	assert_eq(copy.ordinal(0), "—", "a zero ordinal drifted")
+	for pair in [[1, "1ST"], [2, "2ND"], [3, "3RD"], [11, "11TH"], [21, "21ST"]]:
+		assert_eq(copy.ordinal(int(pair[0])), str(pair[1]), "an ordinal drifted")
+	assert_eq(copy.position_label(0, 0), "—", "an empty position drifted")
+	assert_eq(copy.position_label(0, 5), "— (TGT 5TH)", "a no-game position drifted")
+	assert_eq(copy.form_label(1, 2, 3), "1W 2D 3L", "the form label drifted")
+	assert_eq(copy.watch_label("liv", "2026-12-20", true),
+		"WATCHING · vs LIV 20 DEC", "the watching label drifted")
+	assert_eq(copy.footer_text(34, 12),
+		"SHOWING TOP 12 OF 34 ARCS · FILTER BY CATEGORY TO SEE MORE", "the footer drifted")
+	assert_eq(str(copy.empty_view("my_teams", "all", false, 0)["text"]),
+		"NO FOLLOWED TEAMS · FOLLOW CLUBS OR PLAYERS TO TRACK THEIR ARCS", "empty 1 drifted")
+	assert_eq(str(copy.empty_view("my_teams", "all", true, 0)["text"]),
+		"NO ARCS FOR YOUR TEAMS · SWITCH TO WORLD TO BROWSE ALL LEAGUES", "empty 2 drifted")
+	assert_eq(str(copy.empty_view("world", "clubs", true, 2)["text"]),
+		"NO CLUBS ARCS RIGHT NOW", "empty 3 drifted")
+	assert_eq(str(copy.empty_view("world", "all", true, 2)["text"]),
+		"NO ARCS · THE WORLD IS QUIET", "empty 4 drifted")
+	assert_eq(copy.result_text(2, 1, true, "liv", 0), "Beat LIV 2-1", "win copy drifted")
+	assert_eq(copy.result_text(1, 1, false, "liv", 2), "Drew 1-1 with LIV away; 2ND",
+		"draw copy drifted")
+	assert_eq(copy.result_text(0, 1, true, "liv", 3), "Lost 0-1 at home vs LIV; 3RD",
+		"loss copy drifted")
+	assert_eq(copy.swing_text(2, 1, true, "liv", 3, true), "Beat LIV 2-1; up to 3RD",
+		"swing up drifted")
+	assert_eq(copy.swing_text(1, 1, true, "liv", 0, false), "Drew 1-1 with LIV", "swing draw drifted")
+	assert_eq(copy.swing_text(0, 1, false, "liv", 4, false), "Lost 0-1 vs LIV; down to 4TH",
+		"swing down drifted")
+	assert_eq(copy.news_text("trophy", "x", "cup"), "Won CUP", "a trophy line drifted")
+	assert_eq(copy.news_text("sack", "x", "performance"), "Sacked X (performance)",
+		"a sack line drifted")
+	assert_eq(copy.news_text("appoint", "x", ""), "Appointed X", "an appoint line drifted")
+	assert_eq(copy.yellow_text(4, "eve", 0), "4TH yellow vs EVE", "a yellow line drifted")
+	assert_eq(copy.yellow_text(4, "eve", 20), "4TH yellow vs EVE 20'", "a timed yellow drifted")
+	assert_eq(copy.form_text(2, 0, 8.0, "W", "liv", 2, 1),
+		"Scored 2 in a 2-1 W vs LIV", "a goals form line drifted")
+	assert_eq(copy.form_text(0, 1, 8.0, "D", "liv", 1, 1),
+		"Assisted 1 in a 1-1 D vs LIV", "an assist form line drifted")
+	assert_eq(copy.form_text(0, 0, 7.2, "L", "liv", 0, 1),
+		"Rated 7.2 in a 0-1 L vs LIV", "a rating form line drifted")
+	assert_eq(copy.breakthrough_text(60, 62, "2026-11"), "OVR 60 → 62 in NOV 2026",
+		"a breakthrough line drifted")
+	assert_eq(copy.penalty_text(4, 1, "breach"), "4-point deduction applied (BREACH)",
+		"an applied penalty drifted")
+	assert_eq(copy.penalty_text(4, 0, ""), "4-point FFP charge booked",
+		"a booked penalty drifted")
 
 func test_batched_queries_do_not_scale_with_nations() -> void:
 	var single := _fresh("batch_pl")

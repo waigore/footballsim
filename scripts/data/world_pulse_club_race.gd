@@ -1,7 +1,5 @@
 class_name WorldPulseClubRace
 extends RefCounted
-
-
 static func standings(ctx: Dictionary) -> Dictionary:
 	var by_comp := {}
 	for raw in ctx["played"]:
@@ -28,8 +26,6 @@ static func standings(ctx: Dictionary) -> Dictionary:
 			return ka < kb)
 		out[comp] = _apply_matchdays(ctx, comp, rows)
 	return out
-
-
 static func _apply_matchdays(ctx: Dictionary, comp: String, rows: Array) -> Dictionary:
 	var stats := {}
 	for raw in ctx["club_ids"]:
@@ -47,8 +43,6 @@ static func _apply_matchdays(ctx: Dictionary, comp: String, rows: Array) -> Dict
 			i += 1
 		result[md] = _rank(stats)
 	return result
-
-
 static func _apply_result(stats: Dictionary, fx: Dictionary) -> void:
 	var home := str(fx.get("home_club_id", ""))
 	var away := str(fx.get("away_club_id", ""))
@@ -64,8 +58,6 @@ static func _apply_result(stats: Dictionary, fx: Dictionary) -> void:
 		as_["gf"] = int(as_["gf"]) + ag
 		as_["ga"] = int(as_["ga"]) + hg
 		as_["points"] = int(as_["points"]) + (3 if ag > hg else 1 if ag == hg else 0)
-
-
 static func _rank(stats: Dictionary) -> Dictionary:
 	var ids: Array = stats.keys()
 	ids.sort_custom(func(left, right):
@@ -86,8 +78,6 @@ static func _rank(stats: Dictionary) -> Dictionary:
 	for i in range(ids.size()):
 		out[str(ids[i])] = i + 1
 	return out
-
-
 static func arcs(ctx: Dictionary) -> Array:
 	var out: Array = []
 	var by_comp := {}
@@ -107,8 +97,6 @@ static func arcs(ctx: Dictionary) -> Array:
 		out.append_array(_title_arcs(ctx, ordered))
 		out.append_array(_relegation_arcs(ctx, comp, ordered))
 	return out
-
-
 static func _ordered_table(ctx: Dictionary, ids: Array) -> Array:
 	var out: Array = []
 	for raw in ids:
@@ -124,12 +112,8 @@ static func _ordered_table(ctx: Dictionary, ids: Array) -> Array:
 			return pa < pb
 		return str(a["club_id"]) < str(b["club_id"]))
 	return out
-
-
 static func _remaining(ctx: Dictionary, club_id: String) -> int:
 	return ((ctx["pending_by"] as Dictionary).get(club_id, []) as Array).size()
-
-
 static func _title_arcs(ctx: Dictionary, ordered: Array) -> Array:
 	var out: Array = []
 	if ordered.size() < 2:
@@ -153,8 +137,6 @@ static func _title_arcs(ctx: Dictionary, ordered: Array) -> Array:
 	out.append(_race_arc(ctx, second_id, "title_race", "%s CHASE THE TITLE"
 		% str((ctx["clubs"] as Dictionary)[second_id]["name"]).to_upper(), chase))
 	return out
-
-
 static func _relegation_arcs(ctx: Dictionary, comp: String, ordered: Array) -> Array:
 	var out: Array = []
 	var rules: Dictionary = ctx["save"].rules_for(comp)
@@ -181,8 +163,6 @@ static func _relegation_arcs(ctx: Dictionary, comp: String, ordered: Array) -> A
 		% str((ctx["clubs"] as Dictionary)[drop_id]["name"]).to_upper(),
 		"%d pts from safety · %d to play" % [gap, left_drop]))
 	return out
-
-
 static func _race_arc(ctx: Dictionary, club_id: String, severity: String,
 		headline: String, subline: String) -> Dictionary:
 	var info := WorldPulseClubs._club_info(ctx, club_id)
@@ -196,5 +176,4 @@ static func _race_arc(ctx: Dictionary, club_id: String, severity: String,
 	arc["subline"] = subline
 	arc["arc_key"] = "club|%s|%s" % [severity, club_id]
 	return arc
-
 

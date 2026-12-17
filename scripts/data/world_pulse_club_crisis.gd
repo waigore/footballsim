@@ -1,7 +1,5 @@
 class_name WorldPulseClubCrisis
 extends RefCounted
-
-
 static func arcs(ctx: Dictionary) -> Array:
 	var out: Array = []
 	for raw in ctx["club_ids"]:
@@ -10,8 +8,6 @@ static func arcs(ctx: Dictionary) -> Array:
 		if not arc.is_empty():
 			out.append(arc)
 	return out
-
-
 static func _crisis_arc(ctx: Dictionary, club_id: String) -> Dictionary:
 	var club: Dictionary = (ctx["clubs"] as Dictionary).get(club_id, {})
 	var penalties: Array = (ctx.get("penalties_by_club", {}) as Dictionary).get(club_id, [])
@@ -43,8 +39,6 @@ static func _crisis_arc(ctx: Dictionary, club_id: String) -> Dictionary:
 	arc["subline"] = _crisis_subline(info, penalties, in_arrears, ffp)
 	arc["arc_key"] = "club|%s|%s" % [severity, club_id]
 	return arc
-
-
 static func _crisis_beats(ctx: Dictionary, club: Dictionary, club_id: String,
 		penalties: Array, in_arrears: bool, ffp: String) -> Array:
 	var beats: Array = []
@@ -76,8 +70,6 @@ static func _crisis_beats(ctx: Dictionary, club: Dictionary, club_id: String,
 			return str(a.get("date", "")) < str(b.get("date", ""))
 		return str(a.get("text", "")) < str(b.get("text", "")))
 	return beats
-
-
 static func _crisis_headline(club_name: String, severity: String) -> String:
 	var name := club_name.to_upper()
 	match severity:
@@ -86,8 +78,6 @@ static func _crisis_headline(club_name: String, severity: String) -> String:
 		"ffp_embargo":
 			return "%s HIT WITH FFP EMBARGO" % name
 	return "%s IN FINANCIAL ARREARS" % name
-
-
 static func _crisis_subline(info: Dictionary, penalties: Array, in_arrears: bool,
 		ffp: String) -> String:
 	var parts: Array = []
@@ -104,5 +94,4 @@ static func _crisis_subline(info: Dictionary, penalties: Array, in_arrears: bool
 	if total > 0:
 		parts.append("-%d pts" % total)
 	return " · ".join(PackedStringArray(parts))
-
 

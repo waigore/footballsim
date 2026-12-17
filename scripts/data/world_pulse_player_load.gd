@@ -1,7 +1,5 @@
 class_name WorldPulsePlayerLoad
 extends RefCounted
-
-
 static func load_ctx(ctx: Dictionary) -> void:
 	ctx["form_rows_by_player"] = _form_rows(ctx)
 	ctx["race_stats"] = _race_stats(ctx)
@@ -10,22 +8,16 @@ static func load_ctx(ctx: Dictionary) -> void:
 	var discipline := _discipline(ctx)
 	ctx["tightropes"] = discipline["tightropes"]
 	ctx["yellow_events"] = _yellow_events(ctx, discipline["ids"])
-
-
 static func _marks(count: int) -> String:
 	var out := PackedStringArray()
 	for i in range(count):
 		out.append("?")
 	return ", ".join(out)
-
-
 static func _competition_marks(ctx: Dictionary, binds: Array) -> String:
 	var comps: Array = ctx["competitions"]
 	for raw in comps:
 		binds.append(str(raw))
 	return _marks(comps.size())
-
-
 static func _form_rows(ctx: Dictionary) -> Dictionary:
 	var binds: Array = [int(ctx["season"])]
 	var marks := _competition_marks(ctx, binds)
@@ -54,8 +46,6 @@ static func _form_rows(ctx: Dictionary) -> Dictionary:
 		var bucket: Array = out[player_id]
 		bucket.append(row)
 	return out
-
-
 static func _race_stats(ctx: Dictionary) -> Dictionary:
 	var binds: Array = [int(ctx["season"])]
 	var marks := _competition_marks(ctx, binds)
@@ -96,8 +86,6 @@ static func _race_stats(ctx: Dictionary) -> Dictionary:
 		bucket["goals"] = goals.slice(0, 4)
 		bucket["assists"] = assists.slice(0, 4)
 	return out
-
-
 static func _race_before(left: Dictionary, right: Dictionary, stat: String) -> bool:
 	if int(left.get(stat, 0)) != int(right.get(stat, 0)):
 		return int(left.get(stat, 0)) > int(right.get(stat, 0))
@@ -107,8 +95,6 @@ static func _race_before(left: Dictionary, right: Dictionary, stat: String) -> b
 	if str(left.get("player_name", "")) != str(right.get("player_name", "")):
 		return str(left.get("player_name", "")) < str(right.get("player_name", ""))
 	return str(left.get("player_id", "")) < str(right.get("player_id", ""))
-
-
 static func _race_events(ctx: Dictionary) -> Array:
 	var stats: Dictionary = ctx.get("race_stats", {})
 	var ids: Array = []
@@ -143,8 +129,6 @@ static func _race_events(ctx: Dictionary) -> Array:
 		if str(player_comp.get(pid, "")) == row_comp:
 			out.append(row)
 	return out
-
-
 static func _dev_rows(ctx: Dictionary) -> Dictionary:
 	var out := {}
 	if not PLDatabase.table_exists("player_development_history") \
@@ -167,8 +151,6 @@ static func _dev_rows(ctx: Dictionary) -> Dictionary:
 		var history: Array = out[pid]
 		history.append(row)
 	return out
-
-
 static func _discipline(ctx: Dictionary) -> Dictionary:
 	var out := {"tightropes": [], "ids": []}
 	if not PLDatabase.table_exists("league_discipline"):
@@ -199,15 +181,11 @@ static func _discipline(ctx: Dictionary) -> Dictionary:
 		if pid != "" and not seen.has(pid):
 			seen.append(pid)
 	return out
-
-
 static func _last_md(ctx: Dictionary, competition_id: String) -> int:
 	var declared := int((ctx.get("rules_md", {}) as Dictionary).get(competition_id, 0))
 	if declared > 0:
 		return declared
 	return int((ctx["max_md"] as Dictionary).get(competition_id, 0))
-
-
 static func _yellow_events(ctx: Dictionary, ids: Array) -> Array:
 	if ids.is_empty() or not PLDatabase.table_exists("match_event"):
 		return []
