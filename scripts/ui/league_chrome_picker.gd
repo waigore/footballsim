@@ -26,6 +26,8 @@ const NARROW_LABELS := {
 	"LP1": "POR", "LP2": "POR2", "TDP": "TDP", "TDL": "TDL", "SCO": "SCO",
 	"JP": "BEL", "CPL": "BEL2", "CC": "CC", "BSC": "BSC",
 	"SPL": "SPL", "SCH": "SCH", "SCUP": "SCUP", "SLC": "SLC",
+	"TSL": "TSL", "TL1": "TL1", "TK": "TK", "TSK": "TSK",
+	"GSL": "GSL", "GSL2": "GSL2", "GSC": "GSC", "GFC": "GFC",
 }
 
 
