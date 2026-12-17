@@ -9,15 +9,26 @@ static func build(screen: Object, state: Dictionary) -> Dictionary:
 
 
 static func _roundup(screen: Object, state: Dictionary) -> Dictionary:
+	var stories := MatchStorylines.roundup(screen.state.roundup)
+	var reports: Array = []
 	var first: Dictionary = screen.state.roundup[0]
 	var day := str(first["fixture"]["kickoff"]) if first.has("fixture") else ""
 	var last := day
-	for report in screen.state.roundup:
-		var fx: Dictionary = (report as Dictionary).get("fixture", {})
+	for raw in screen.state.roundup:
+		var report: Dictionary = (raw as Dictionary).duplicate(true)
+		var fx: Dictionary = report.get("fixture", {})
 		var kick := str(fx.get("kickoff", ""))
 		if kick > last:
 			last = kick
-	return {"roundup": screen.state.roundup, "interests": state.get("interests", []),
+		var entry: Dictionary = (stories.get("entries", {}) as Dictionary).get(
+			str(fx.get("id", "")), {})
+		if not entry.is_empty():
+			fx["storyline_tag"] = str(entry.get("tag", ""))
+			fx["storyline_hook"] = str(entry.get("hook", ""))
+		report["fixture"] = fx
+		reports.append(report)
+	return {"roundup": reports, "storylines": stories,
+		"interests": state.get("interests", []),
 		"player_interests": state.get("player_interests", []),
 		"filters": screen.state.report_filter, "day": day, "day_end": last,
 		"touch": bool(screen.touch)}
@@ -37,10 +48,14 @@ static func day_caption(day: String, day_end: String) -> String:
 
 static func _card(screen: Object, state: Dictionary) -> Dictionary:
 	var card: Dictionary = screen.state.report
+	var fx: Dictionary = card.get("fixture", {})
+	var events: Array = card.get("events", [])
+	var story := MatchStorylines.story(fx, events)
 	return {
-		"fixture": card.get("fixture", {}), "events": card.get("events", []),
+		"fixture": fx, "events": events,
 		"highlights": card.get("highlights", []),
-		"day": str((card.get("fixture", {}) as Dictionary).get("kickoff", "")),
+		"day": str(fx.get("kickoff", "")),
+		"match_story": story,
 		"interests": state.get("interests", []),
 		"player_interests": state.get("player_interests", []),
 		"touch": bool(screen.touch),

@@ -47,6 +47,9 @@ static func plan_hint(touch: bool) -> String:
 
 
 static func body_hint(state: Dictionary) -> String:
+	var notice := str(state.get("suggest_notice", ""))
+	if notice != "":
+		return notice
 	var plan: Array = state.get("plan", [])
 	if watch_pending(plan) or watch_pending(state.get("pending", [])):
 		return "CONTINUE OPENS THE NEXT WATCH"
@@ -103,6 +106,10 @@ func hub_layout(vp: Vector2, state: Dictionary) -> Array:
 	var rows_top: float = content_top + (float(lane["top"]) - HEADER) + summary_h
 	var items: Array = []
 	items.append_array(chips)
+	var headlines: Dictionary = HeadlineStrip.layout(vp, state.get("storylines", {}), rows_top,
+		touch, true, interest_view(state))
+	items.append_array(headlines.get("items", []))
+	rows_top = float(headlines.get("next_y", rows_top))
 	items.append_array(LeaguePlanSheet.layout(shown, interest_view(state),
 		float(lane["left"]), float(lane["right"]), rows_top, touch, vp))
 	if can_suggest:
