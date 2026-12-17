@@ -120,6 +120,8 @@ func test_the_tier_graph_is_one_chain_per_country() -> void:
 		"BL", "BL2", "SA", "SB", "ER", "ED", "FL", "FL2", "LP1", "LP2", "JP", "CPL",
 		"SPL", "SCH", "TSL", "TL1", "BSA", "BSB", "APD", "APN"],
 		"the published competition order moved")
+	assert_eq(LeagueSeason.COMPETITION_ORDER, LeagueTiers.order(),
+		"the season's fixture order and the tier graph disagree")
 	assert_eq(LeagueTiers.above("L2"), "L1", "League Two's tier above is wrong")
 	assert_eq(LeagueTiers.below("CH"), "L1", "the Championship's tier below is wrong")
 	assert_eq(LeagueTiers.above("PL"), "", "the Premier League has a tier above it")
