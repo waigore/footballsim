@@ -79,6 +79,8 @@ static func nav(screen, pose: String) -> void:
 		LeagueDoors.go(screen, LeagueScreen.MODE_PLAYER_INTEREST)
 	elif pose == "fixtures":
 		LeagueDoors.go(screen, LeagueScreen.MODE_HUB)
+	elif pose == "pulse":
+		LeagueDoors.go(screen, LeagueScreen.MODE_PULSE)
 	elif pose == "europe":
 		LeagueEuropeActions.open(screen)
 		return
