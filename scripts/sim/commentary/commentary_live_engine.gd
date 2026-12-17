@@ -2,7 +2,7 @@ class_name CommentaryLiveEngine
 extends RefCounted
 
 
-static func facts_of(e) -> Dictionary:
+static func facts_of(e: MatchEngine) -> Dictionary:
 	var t: int = int(e.possession_team)
 	var owner = e.ball_owner()
 	return {
@@ -24,5 +24,5 @@ static func facts_of(e) -> Dictionary:
 	}
 
 
-static func live(e) -> String:
+static func live(e: MatchEngine) -> String:
 	return CommentaryLive.line(facts_of(e))
