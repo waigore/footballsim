@@ -465,6 +465,17 @@ screens:
   - scripts/ui/chrome_density.gd
   - scripts/ui/leaf_text.gd
   baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261203-jobs-hub-1600.png
+- id: league-pulse
+  title: World Pulse
+  kind: browse
+  scripts:
+  - scripts/ui/league_pulse_sheet.gd
+  - scripts/ui/league_pulse_view.gd
+  - scripts/ui/pulse_board.gd
+  - scripts/ui/pulse_arc_card.gd
+  - scripts/ui/pulse_pill.gd
+  - scripts/ui/league_pulse_doors.gd
+  baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/issue-1923-pulse.png
 - id: league-news
   title: News
   kind: browse
