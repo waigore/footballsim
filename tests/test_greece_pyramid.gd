@@ -113,9 +113,10 @@ func _seed_field() -> void:
 
 func _prepare(mode: String) -> void:
 	GreekSplit.clear(season)
-	PLDatabase.execute(
-		"DELETE FROM league_fixture WHERE competition_id = 'GSL' AND matchday > 26;")
+	PLDatabase.execute("DELETE FROM league_fixture WHERE competition_id = 'GSL';")
 	assert_eq(pre_rows.size(), 182, "the pre-split field is not 182 fixtures")
+	assert_true(PLDatabase.insert_many("league_fixture", FIXTURE_COLS, pre_rows, "REPLACE"),
+		"the pre-split fixtures did not insert")
 	var last_id := str((pre_rows[pre_rows.size() - 1] as Array)[0])
 	PLDatabase.transaction("BEGIN TRANSACTION;")
 	for raw in pre_rows:

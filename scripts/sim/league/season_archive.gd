@@ -45,7 +45,6 @@ static func clear_live(season: LeagueSeason) -> bool:
 		return false
 	AvailabilityBoundarySnapshot.snapshot_boundary_prior(season)
 	ScottishSplit.clear(season)
-	GreekSplit.clear(season)
 	PLDatabase.transaction("BEGIN TRANSACTION;")
 	for table in LIVE_TABLES:
 		PLDatabase.execute("DELETE FROM %s;" % table)
