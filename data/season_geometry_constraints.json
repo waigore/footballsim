@@ -113,7 +113,7 @@
   },
   {
    "id": "C-GEOM-12",
-   "text": "A split league partitions its locked table into two halves of six: every pre-split fixture has played, the halves are disjoint and exhaustive, the five post-split rounds hold each pair exactly once, and no fixture crosses the halves.",
+   "text": "A split league partitions its locked table into disjoint bands (Scotland: two halves of six; Czechia Chance Liga: championship six, locked middle four, relegation six): every pre-split fixture has played, the bands are disjoint and exhaustive, the post-split rounds hold each pair in an active band exactly once, and no fixture crosses the bands.",
    "tiers": [
     "A",
     "B",
