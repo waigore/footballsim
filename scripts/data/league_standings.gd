@@ -84,7 +84,7 @@ func recompute() -> void:
 			int(fx["home_goals"]), int(fx["away_goals"]), rules, "home")
 		tally(acc, "%s|%s" % [str(fx["away_club_id"]), cid_key],
 			int(fx["away_goals"]), int(fx["home_goals"]), rules, "away")
-	LeagueSplitTable.apply_points(save, acc)
+	_apply_split_points(acc)
 	PLDatabase.transaction("BEGIN TRANSACTION;")
 	PLDatabase.execute("DELETE FROM league_table;")
 	var season_index := save.season_index()
@@ -263,10 +263,9 @@ func table(competition_id: String = "") -> Array:
 			[competition_id])
 	var grouped := competition_id != "" and _grouped(competition_id)
 	if not grouped and competition_id != "":
-		var lock := LeagueSplitTable.lock_of(save, competition_id)
+		var lock := _split_lock(competition_id)
 		if not lock.is_empty():
 			rows = _half_locked(competition_id, rows, lock)
-		rows = H2HTiebreak.apply(rows, competition_id, save.rules_for(competition_id), lock)
 	var place := 0
 	var last := ""
 	for i in range(rows.size()):
@@ -282,6 +281,40 @@ func table(competition_id: String = "") -> Array:
 
 func _grouped(competition_id: String) -> bool:
 	return bool(save.rules_for(competition_id).get("groups", 1) > 1)
+
+
+func _apply_split_points(acc: Dictionary) -> void:
+	if save == null:
+		return
+	var parsed: Variant = JSON.parse_string(str(save.meta.get("slg_split_lock", "{}")))
+	if not (parsed is Dictionary):
+		return
+	var deltas: Variant = (parsed as Dictionary).get("pts_delta", {})
+	if not (deltas is Dictionary):
+		return
+	for club_id in (deltas as Dictionary).keys():
+		var key := "%s|GSL" % str(club_id)
+		if not acc.has(key):
+			continue
+		var row: Dictionary = acc[key]
+		row["points"] = int(row.get("points", 0)) + int((deltas as Dictionary)[club_id])
+
+
+func _split_lock(competition_id: String) -> Dictionary:
+	if save == null:
+		return {}
+	var key := ""
+	if competition_id == "SPL":
+		key = "spl_split_lock"
+	elif competition_id == "GSL":
+		key = "slg_split_lock"
+	else:
+		return {}
+	var raw := str(save.meta.get(key, ""))
+	if raw == "":
+		return {}
+	var parsed: Variant = JSON.parse_string(raw)
+	return parsed if parsed is Dictionary else {}
 
 
 func _half_locked(competition_id: String, rows: Array, lock: Dictionary) -> Array:
@@ -325,8 +358,6 @@ func _regroup(competition_id: String, rows: Array) -> Array:
 			if by_club.has(club_id):
 				group_rows.append(by_club[club_id])
 		group_rows.sort_custom(rank_order(wins_before_gd(competition_id)))
-		group_rows = H2HTiebreak.apply(group_rows, competition_id,
-			save.rules_for(competition_id), {})
 		for i in range(group_rows.size()):
 			(group_rows[i] as Dictionary)["position"] = i + 1
 			(group_rows[i] as Dictionary)["group"] = str(group_id)
