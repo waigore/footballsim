@@ -24,6 +24,11 @@ static func summary(club_id: String) -> Dictionary:
 	if MarketEligibility.is_italy(competition_id):
 		target = MarketEligibility.italy_association_min()
 	var cap := MarketEligibility.non_eu_cap(association, competition_id)
+	var registration: Dictionary = MarketRules.rules().get("registration", {})
+	var senior: Variant = (registration.get("senior_non_eu_cap_by_competition", {}) as Dictionary) \
+		.get(competition_id, -1)
+	var matchday: Variant = (registration.get("matchday_non_eu_cap_by_competition", {}) as Dictionary) \
+		.get(competition_id, -1)
 	return {
 		"competition_id": competition_id,
 		"slots": int(counts.get("slots", 0)),
@@ -34,6 +39,9 @@ static func summary(club_id: String) -> Dictionary:
 		"association_min": MarketEligibility.association_min(),
 		"non_eu": int(counts.get("non_eu", 0)),
 		"non_eu_cap": cap,
+		"senior_non_eu": int(counts.get("senior_non_eu", 0)),
+		"senior_non_eu_cap": int(senior),
+		"matchday_non_eu_cap": int(matchday),
 		"permit_floor": MarketEligibility.permit_threshold(association),
 		"u21": int(counts.get("u21", 0)),
 		"state": MarketRegistration.state_of(club_id, competition_id),
