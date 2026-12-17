@@ -104,6 +104,22 @@ func test_the_split_divider_reads_its_label_and_sort_gate() -> void:
 		"a non-position sort kept the divider")
 
 
+func test_greece_emits_dividers_after_four_and_eight() -> void:
+	var rows: Array = []
+	for i in range(14):
+		rows.append({"club_id": "G%d" % i, "position": i + 1, "played": 0, "won": 0,
+			"drawn": 0, "lost": 0, "gf": 0, "ga": 0, "points": 0, "club_name": "G%d" % i})
+	var view := {"rules": {"split_after": 26, "split_bands": [4, 4, 6]}}
+	var marks := LeagueTableView._split_dividers(view, LeagueTableSort.new(), rows)
+	assert_eq(marks.size(), 2, "Super League 1 did not emit two dividers")
+	assert_eq(int((marks[0] as Dictionary).get("after", -1)), 4,
+		"the first divider is not after four")
+	assert_eq(int((marks[1] as Dictionary).get("after", -1)), 8,
+		"the second divider is not after eight")
+	assert_true(str((marks[0] as Dictionary).get("label", "")).contains("5-8"),
+		"the Europe band lost its halved-points cue")
+
+
 func test_the_divider_card_reads_both_states() -> void:
 	var board := TableBoard.new()
 	add_child(board)
