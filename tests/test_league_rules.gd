@@ -559,9 +559,13 @@ func test_the_clean_seed_regions_read_europe_first_and_in_authored_order() -> vo
 	assert_gte(records.size(), 1, "the shipped seed holds no region")
 	assert_eq(str((records[0] as Dictionary)["id"]), "europe", "Europe is not the first region")
 	assert_eq(LeagueRegions.countries_in("europe"),
-		["England", "Spain", "Germany", "Italy", "Netherlands", "France", "Portugal", "Belgium", "Scotland"],
+		["England", "Spain", "Germany", "Italy", "Netherlands", "France", "Portugal",
+			"Belgium", "Scotland", "Turkey"],
 		"Europe's countries are not in the authored order")
 	assert_eq(LeagueRegions.label("europe"), "Europe", "the region lost its label")
+	assert_eq(LeagueTiers.chain("Turkey"), ["TSL", "TL1"], "the Turkish chain is wrong")
+	assert_eq(LeagueTiers.above("TL1"), "TSL", "the tier above 1. Lig is wrong")
+	assert_eq(LeagueTiers.below("TSL"), "TL1", "the tier below the Super Lig is wrong")
 	var continental := LeagueRegions.continental("europe")
 	assert_eq(str(continental.get("id", "")), "UEFA", "Europe carries no continental control")
 	assert_eq(str(continental.get("label", "")), "UEFA CLUB COMPETITIONS (2026/27)",

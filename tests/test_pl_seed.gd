@@ -93,7 +93,7 @@ func test_the_seed_ships_the_multi_competition_set() -> void:
 	assert_eq(PLRepository.shared().club_ids("ER").size(), 18, "the Eredivisie should ship eighteen clubs")
 	assert_eq(PLRepository.shared().club_ids("ED").size(), 20, "the Eerste Divisie should ship twenty clubs")
 	var all_ids := PLRepository.shared().club_ids()
-	assert_eq(all_ids.size(), 636, "the seed should ship the whole pyramid")
+	assert_eq(all_ids.size(), 674, "the seed should ship the whole pyramid")
 	var unique := {}
 	for id in all_ids:
 		unique[str(id)] = true
@@ -265,15 +265,15 @@ func test_season_reads_cover_filter_branches() -> void:
 
 func test_the_seed_ships_the_domestic_cups() -> void:
 	var cups := PLRepository.shared().cups()
-	assert_eq(cups.size(), 24, "the seed should ship twenty-four cups and supercups")
+	assert_eq(cups.size(), 26, "the seed should ship twenty-six cups and supercups")
 	var ids: Array = []
 	for row in cups:
 		ids.append(str(row["id"]))
 	for cid in ["FAC", "EFLC", "CS", "CDR", "SCE", "DFBP", "DFLS", "CI", "SCI", "KNVB", "JCS",
-			"CDF", "TDC", "CDB", "SCB", "CAR", "SCA", "CC", "BSC", "SCUP", "SLC"]:
+			"CDF", "TDC", "CDB", "SCB", "CAR", "SCA", "CC", "BSC", "SCUP", "SLC", "TK", "TSK"]:
 		assert_true(ids.has(cid), "the seed has no %s" % cid)
-	assert_eq(PLRepository.shared().leagues().size(), 27, "a cup leaked into the league list")
-	assert_eq(PLRepository.shared().club_ids().size(), 636, "the friendly picker should still read the leagues")
+	assert_eq(PLRepository.shared().leagues().size(), 29, "a cup leaked into the league list")
+	assert_eq(PLRepository.shared().club_ids().size(), 674, "the friendly picker should still read the leagues")
 	assert_eq(PLRepository.shared().competition_kind("FAC"), "cup", "the FA Cup is not a cup")
 	assert_eq(PLRepository.shared().competition_kind("CS"), "supercup", "the Shield is not a supercup")
 
@@ -295,6 +295,8 @@ func test_cup_entry_pools_match_the_regulations() -> void:
 		"TDC": {"F": 2},
 		"CC": {"R1": 32, "R2": 16},
 		"BSC": {"F": 2},
+		"TK": {"R1": 16, "R2": 20, "R32": 18},
+		"TSK": {"SF": 4},
 	}
 	for cid in expected:
 		var total := 0
@@ -336,12 +338,12 @@ func test_supercup_priors_are_the_2025_26_results() -> void:
 
 
 func test_cup_winners_name_a_european_slot() -> void:
-	var slots := {"FAC": "UEL", "EFLC": "UECL", "CDR": "UEL", "DFBP": "UEL", "CI": "UEL", "CDF": "UEL"}
+	var slots := {"FAC": "UEL", "EFLC": "UECL", "CDR": "UEL", "DFBP": "UEL", "CI": "UEL", "CDF": "UEL", "TK": "UEL"}
 	for cid in slots:
 		var rules: Dictionary = PLRepository.shared().competition(cid)["rules"]
 		var europe: Dictionary = rules.get("europe", {})
 		assert_eq(str(europe.get("competition", "")), str(slots[cid]), "%s has no Europe slot" % cid)
-	for cid in ["CS", "SCE", "DFLS", "SCI", "TDC"]:
+	for cid in ["CS", "SCE", "DFLS", "SCI", "TDC", "TSK"]:
 		var rules: Dictionary = PLRepository.shared().competition(cid)["rules"]
 		assert_true((rules.get("europe", {}) as Dictionary).is_empty(), "%s should not earn Europe" % cid)
 
@@ -379,9 +381,9 @@ func test_the_seed_ships_the_three_continental_competitions() -> void:
 		assert_true(ids.has(cid), "the seed has no %s" % cid)
 		assert_eq(PLRepository.shared().competition_kind(cid), "continental",
 			"%s is not continental" % cid)
-	assert_eq(PLRepository.shared().leagues().size(), 27, "a continental leaked into the leagues")
+	assert_eq(PLRepository.shared().leagues().size(), 29, "a continental leaked into the leagues")
 	var cups: int = PLRepository.shared().cups().size()
-	assert_eq(cups, 24, "a continental leaked into the cups")
+	assert_eq(cups, 26, "a continental leaked into the cups")
 
 
 func test_every_entrant_resolves_to_a_playable_club() -> void:
@@ -420,11 +422,11 @@ func test_the_shipped_associations_enter_real_clubs() -> void:
 	var real := _count(
 		"SELECT COUNT(*) AS n FROM competition_member m JOIN club c ON c.id = m.member_id "
 		+ "WHERE m.competition_id IN ('UCL','UEL','UECL') AND c.stub = 0;")
-	assert_eq(real, 59, "the shipped associations should enter 59 real clubs")
+	assert_eq(real, 64, "the shipped associations should enter 64 real clubs")
 	var stubs := _count(
 		"SELECT COUNT(*) AS n FROM competition_member m JOIN club c ON c.id = m.member_id "
 		+ "WHERE m.competition_id IN ('UCL','UEL','UECL') AND c.stub = 1;")
-	assert_eq(stubs, 178, "every other association should enter one stub per place")
+	assert_eq(stubs, 173, "every other association should enter one stub per place")
 
 
 func test_a_stub_carries_its_own_association() -> void:
@@ -449,3 +451,120 @@ func test_the_league_phase_shape_is_frozen() -> void:
 		assert_eq(int(phase.get("matches", 0)), matches, "%s match count drifted" % cid)
 		var rounds: Array = (rules as Dictionary).get("rounds", [])
 		assert_gte(rounds.size(), 10, "%s has no stage list" % cid)
+
+
+func _comp_rules(cid: String) -> Dictionary:
+	var row := PLRepository.shared().competition(cid)
+	var rules: Variant = row.get("rules", {})
+	return rules if rules is Dictionary else {}
+
+
+func _cup_members(cid: String, role: String) -> Array:
+	var out: Array = []
+	for row in PLDatabase.rows(
+			"SELECT member_id FROM competition_member WHERE competition_id = ? AND role = ?;",
+			[cid, role]):
+		out.append(str(row["member_id"]))
+	return out
+
+
+func test_the_seed_ships_the_turkish_pair() -> void:
+	assert_eq(PLRepository.shared().club_ids("TSL").size(), 18, "the Super Lig is not eighteen clubs")
+	assert_eq(PLRepository.shared().club_ids("TL1").size(), 20, "1. Lig is not twenty clubs")
+
+
+func test_the_seed_ships_the_turkish_cups() -> void:
+	assert_eq(PLRepository.shared().competition_kind("TK"), "cup", "the Turkiye Kupasi is not a cup")
+	assert_eq(PLRepository.shared().competition_kind("TSK"), "supercup", "the Super Kupa is not a supercup")
+	var rounds: Array = _comp_rules("TK").get("rounds", [])
+	assert_eq(rounds.size(), 7, "the Turkiye Kupasi is not seven rounds")
+	var want := ["R1", "R2", "R32", "R16", "QF", "SF", "F"]
+	for i in range(want.size()):
+		assert_eq(str((rounds[i] as Dictionary)["id"]), str(want[i]),
+			"the Turkiye Kupasi round order moved")
+	var final: Dictionary = rounds[rounds.size() - 1]
+	assert_eq(str(final.get("host", "")), "neutral", "the Turkiye Kupasi final is not neutral")
+	assert_eq(str(final.get("venue", "")), "Atatürk Olympic Stadium",
+		"the Turkiye Kupasi final moved venue")
+	var europe: Dictionary = _comp_rules("TK").get("europe", {})
+	assert_eq(str(europe.get("competition", "")), "UEL", "the cup winner does not enter the UEL")
+	assert_eq(str(europe.get("round", "")), "PO", "the cup winner does not enter the play-off")
+
+
+func test_the_super_cup_is_a_january_four_team_tournament() -> void:
+	var rounds: Array = _comp_rules("TSK").get("rounds", [])
+	assert_eq(rounds.size(), 2, "the Super Kupa is not semi-finals and a final")
+	assert_eq(str((rounds[0] as Dictionary)["id"]), "SF", "the Super Kupa has no semi-finals")
+	assert_eq(int((rounds[0] as Dictionary)["ties"]), 2, "the Super Kupa is not two semi-finals")
+	assert_eq(str((rounds[0] as Dictionary)["host"]), "neutral", "the Super Kupa semi-finals are not neutral")
+	assert_eq(str((rounds[0] as Dictionary)["venue"]), "Konya Büyükşehir Stadium",
+		"the Super Kupa semi-final venue moved")
+	assert_eq(str((rounds[1] as Dictionary)["id"]), "F", "the Super Kupa has no final")
+	assert_eq(str((rounds[1] as Dictionary)["venue"]), "Atatürk Olympic Stadium",
+		"the Super Kupa final is not at the Ataturk Olympic Stadium")
+	assert_true(str((rounds[0] as Dictionary)["date"]).begins_with("2027-01"),
+		"the Super Kupa semi-finals are not in January")
+	var entrants: Dictionary = _comp_rules("TSK").get("entrants", {})
+	assert_eq(int(entrants.get("SF", 0)), 4, "the Super Kupa is not a four-team field")
+	var members := _cup_members("TSK", "SF")
+	assert_eq(members.size(), 4, "the Super Kupa field is not four clubs")
+	for club_id in members:
+		assert_eq(PLRepository.competition_of(str(club_id)), "TSL",
+			"a Super Kupa prior is not a Super Lig club")
+
+
+func test_the_turkish_cup_stagger_matches_the_agreed_field() -> void:
+	assert_eq(_cup_members("TK", "R1").size(), 16, "round one is not sixteen clubs")
+	assert_eq(_cup_members("TK", "R2").size(), 20, "round two is not twenty clubs")
+	assert_eq(_cup_members("TK", "R32").size(), 18, "the round of 32 is not eighteen clubs")
+	var slots: Dictionary = _comp_rules("TK").get("entrants", {})
+	assert_eq(int(slots.get("R1", 0)), 16, "the cup seed does not stagger sixteen in round one")
+	assert_eq(int(slots.get("R2", 0)), 20, "the cup seed does not stagger twenty in round two")
+	assert_eq(int(slots.get("R32", 0)), 18, "the cup seed does not stagger eighteen in round 32")
+	var seen := {}
+	for role in ["R1", "R2", "R32"]:
+		for club_id in _cup_members("TK", str(role)):
+			assert_false(seen.has(str(club_id)), "%s enters the cup twice" % club_id)
+			seen[str(club_id)] = true
+
+
+func test_turkey_ships_live_real_uefa_entrants() -> void:
+	var expected := {"GAL": "UCL", "FEN": "UCL", "TRA": "UEL", "BJK": "UEL", "SBA": "UECL"}
+	var seen := 0
+	for row in PLDatabase.rows(
+			"SELECT c.id, c.name, c.stub, m.competition_id FROM competition_member m "
+			+ "JOIN club c ON c.id = m.member_id WHERE c.country = 'TUR' "
+			+ "AND m.competition_id IN ('UCL','UEL','UECL') AND m.role NOT LIKE 'drop:%';"):
+		seen += 1
+		assert_eq(int(row["stub"]), 0, "a Turkish UEFA entrant is still a stub")
+		var abbr := str(row["id"]).split("-")[1]
+		var key := str(abbr).substr(0, 3)
+		assert_true(expected.has(key), "unexpected Turkish UEFA entrant %s" % str(row["id"]))
+		assert_eq(str(row["competition_id"]), str(expected[key]),
+			"%s enters the wrong competition" % str(row["name"]))
+	assert_eq(seen, 5, "Turkey does not enter five UEFA clubs")
+	var stubs := PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM competition_member m JOIN club c ON c.id = m.member_id "
+		+ "WHERE c.country = 'TUR' AND c.stub = 1 "
+		+ "AND m.competition_id IN ('UCL','UEL','UECL');")
+	assert_eq(int(stubs["n"]), 0, "a Turkish UEFA stub entrant survived supersession")
+
+
+func test_every_turkish_competition_has_its_market_row() -> void:
+	var rules := MarketRules.rules()
+	assert_true((rules.get("revenue", {}) as Dictionary).get("multiplier", {}).has("TSL"),
+		"TSL has no revenue multiplier")
+	assert_true((rules.get("revenue", {}) as Dictionary).get("ticket_price", {}).has("TSL"),
+		"TSL has no ticket price")
+	assert_true((rules.get("prize", {}) as Dictionary).get("pool", {}).has("TSL"),
+		"TSL has no prize pool")
+	assert_true((rules.get("revenue", {}) as Dictionary).get("multiplier", {}).has("TL1"),
+		"TL1 has no revenue multiplier")
+	assert_true((rules.get("revenue", {}) as Dictionary).get("ticket_price", {}).has("TL1"),
+		"TL1 has no ticket price")
+	assert_true((rules.get("prize", {}) as Dictionary).get("pool", {}).has("TL1"),
+		"TL1 has no prize pool")
+	assert_true((rules.get("prize", {}) as Dictionary).get("cup", {}).has("TK"),
+		"TK has no cup prize")
+	assert_true((rules.get("prize", {}) as Dictionary).get("supercup", {}).has("TSK"),
+		"TSK has no supercup prize")
