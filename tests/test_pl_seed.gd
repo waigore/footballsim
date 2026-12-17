@@ -471,6 +471,20 @@ func _cup_members(cid: String, role: String) -> Array:
 func test_the_seed_ships_the_turkish_pair() -> void:
 	assert_eq(PLRepository.shared().club_ids("TSL").size(), 18, "the Super Lig is not eighteen clubs")
 	assert_eq(PLRepository.shared().club_ids("TL1").size(), 20, "1. Lig is not twenty clubs")
+	var tsl := LeagueRulesTemplates.template("TSL")
+	assert_eq(int(tsl["clubs"]), 18, "the Super Lig rules changed size")
+	assert_eq(int(tsl["matchdays"]), 34, "the Super Lig rules changed matchdays")
+	assert_eq(int(tsl["relegation_places"]), 3, "the Super Lig drops three directly")
+	assert_eq(int(tsl["promotion_places"]), 0, "the Super Lig promotes nobody")
+	assert_true(bool(tsl.get("h2h_tiebreak", false)), "the Super Lig lost the head-to-head tiebreak")
+	var tl1 := LeagueRulesTemplates.template("TL1")
+	assert_eq(int(tl1["clubs"]), 20, "1. Lig rules changed size")
+	assert_eq(int(tl1["matchdays"]), 38, "1. Lig rules changed matchdays")
+	assert_eq(int(tl1["promotion_places"]), 2, "1. Lig promotes two directly")
+	assert_eq(int(tl1["promotion_playoff_places"]), 5, "1. Lig's play-off band is not five")
+	assert_eq(int(tl1["floor_places"]), 4, "1. Lig's closed floor is not four")
+	assert_eq(str(tl1["playoff_format"]), "turkey_playoff", "1. Lig's bracket changed")
+	assert_true(bool(tl1.get("h2h_tiebreak", false)), "1. Lig lost the head-to-head tiebreak")
 
 
 func test_the_seed_ships_the_turkish_cups() -> void:
