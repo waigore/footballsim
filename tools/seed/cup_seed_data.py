@@ -579,12 +579,69 @@ TURKISH_SUPER_CUP = {
     },
 }
 
+## The Greek Football Cup (Kypello Elladas) of the 2026/27 house cut: a 50-club
+## pure knockout. The 23 lower-tier stubs and the 13 eligible Super League 2
+## clubs (B-teams excluded) enter round one (18 ties); the 14 Super League 1
+## clubs join at the round of 32. Single-leg ties through the quarter-finals
+## with the lower-tier club hosting, two-leg semi-finals (higher seed hosts the
+## second leg, no away goals), and a neutral final at the Olympic Stadium
+## (OAKA) in Athens. Extra time then penalties throughout. The winner takes
+## Greece's UEL play-off place.
+GREEK_FOOTBALL_CUP = {
+    "id": "GFC", "name": "Greek Football Cup", "short_name": "GREEK CUP",
+    "country": "Greece", "prefix": "GFC-", "kind": "cup",
+    "rules": {
+        "bench": {"named": 9, "changes": 5, "stoppages": 3,
+                  "et_extra_sub": True, "et_extra_opportunity": True},
+        "season_start": "2026-09-16", "season_end": "2027-05-16",
+        "entrants": {"R1": 36, "R32": 14},
+        "rounds": [
+            {"id": "R1", "name": "First round", "date": "2026-09-16", "ties": 18, "legs": 1,
+             "extra_time": True, "host": "lower", "regional": False},
+            {"id": "R32", "name": "Round of 32", "date": "2026-10-28", "ties": 16, "legs": 1,
+             "extra_time": True, "host": "lower", "regional": False},
+            {"id": "R16", "name": "Round of 16", "date": "2026-12-02", "ties": 8, "legs": 1,
+             "extra_time": True, "host": "lower", "regional": False},
+            {"id": "QF", "name": "Quarter-finals", "date": "2027-01-14", "ties": 4, "legs": 1,
+             "extra_time": True, "host": "lower", "regional": False},
+            {"id": "SF", "name": "Semi-finals", "date": "2027-02-11", "second_leg": "2027-03-04",
+             "ties": 2, "legs": 2, "extra_time": True, "host": "lower", "regional": False},
+            {"id": "F", "name": "Final", "date": "2027-05-16", "ties": 1, "legs": 1,
+             "extra_time": True, "host": "neutral", "venue": "Olympic Stadium (OAKA)",
+             "regional": False},
+        ],
+        "europe": {"competition": "UEL", "round": "PO"},
+    },
+}
+
+## The Greek Super Cup: August single-leg curtain-raiser, Super League 1
+## champion against the Greek Football Cup winner (a domestic double sends the
+## cup runner-up) at the Olympic Stadium (OAKA). Extra time then penalties.
+## Season one freezes AEK Athens against OFI Crete.
+GREEK_SUPER_CUP = {
+    "id": "GSC", "name": "Greek Super Cup", "short_name": "GREEK SUPER CUP",
+    "country": "Greece", "prefix": "GSC-", "kind": "supercup",
+    "rules": {
+        "bench": {"named": 9, "changes": 5, "stoppages": 3,
+                  "et_extra_sub": True, "et_extra_opportunity": True},
+        "season_start": "2026-08-08", "season_end": "2026-08-08",
+        "entrants": {"F": 2},
+        "rounds": [
+            {"id": "F", "name": "Final", "date": "2026-08-08", "ties": 1, "legs": 1,
+             "extra_time": True, "host": "neutral", "venue": "Olympic Stadium (OAKA)",
+             "regional": False},
+        ],
+        "europe": {},
+    },
+}
+
 CUPS = {c["id"]: c for c in (FA_CUP, CARABAO_CUP, COMMUNITY_SHIELD, COPA_DEL_REY, SUPERCOPA,
                              DFB_POKAL, DFL_SUPERCUP, COPPA_ITALIA, SUPERCOPPA_ITALIANA,
                              KNVB_BEKER, JOHAN_CRUIJFF_SCHAAL, COUPE_DE_FRANCE,
                              TROPHEE_DES_CHAMPIONS, TACA_DE_PORTUGAL, TACA_DA_LIGA,
                              SUPERTACA, CROKY_CUP, BELGIAN_SUPER_CUP, SCOTTISH_CUP,
-                             SCOTTISH_LEAGUE_CUP, TURKIYE_KUPASI, TURKISH_SUPER_CUP)}
+                             SCOTTISH_LEAGUE_CUP, TURKIYE_KUPASI, TURKISH_SUPER_CUP,
+                             GREEK_FOOTBALL_CUP, GREEK_SUPER_CUP)}
 
 ## Season one's results, by club name so a refresh can rename a club without
 ## moving its prior slot. The Community Shield pairs the 2025-26 champion with
@@ -610,6 +667,7 @@ PRIORS = {
         "entrants": ["Galatasaray", "Fenerbahçe", "Trabzonspor", "Beşiktaş"],
         "semi_finals": [["Galatasaray", "Beşiktaş"], ["Trabzonspor", "Fenerbahçe"]],
     },
+    "GSC": {"entrants": ["AEK Athens", "OFI Crete"], "host": "AEK Athens"},
 }
 
 ## Entry pools for the cups that draw on the shipped leagues. A role is the
@@ -861,6 +919,10 @@ NAME_POOLS = {
     "Turkey": {
         "first": ["E.", "K.", "Y.", "O.", "H.", "C.", "M.", "A.", "B.", "U.", "F.", "D.", "T.", "S.", "G.", "I."],
         "last": ["Yılmaz", "Demir", "Kaya", "Öztürk", "Şahin", "Çelik", "Yıldız", "Yıldırım", "Özdemir", "Arslan", "Doğan", "Kılıç", "Aslan", "Çetin", "Kara", "Koç", "Kurt", "Özkan", "Şimşek", "Polat", "Aydın", "Erdoğan", "Güneş", "Bulut"],
+    },
+    "Greece": {
+        "first": ["A.", "G.", "D.", "N.", "K.", "M.", "P.", "S.", "T.", "V.", "I.", "L.", "C.", "E.", "Y.", "O."],
+        "last": ["Papadopoulos", "Nikolaou", "Georgiou", "Ioannou", "Dimitriou", "Christou", "Constantinou", "Andreou", "Antoniou", "Michael", "Petrou", "Savva", "Vasiliou", "Kyriakou", "Charalambous", "Economou", "Theodorou", "Alexiou", "Panayiotou", "Stylianou", "Lambrou", "Mavrou", "Sophocleous", "Zachariou"],
     },
 }
 

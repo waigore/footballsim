@@ -582,3 +582,127 @@ func test_every_turkish_competition_has_its_market_row() -> void:
 		"TK has no cup prize")
 	assert_true((rules.get("prize", {}) as Dictionary).get("supercup", {}).has("TSK"),
 		"TSK has no supercup prize")
+
+
+func test_the_seed_ships_the_greek_pair() -> void:
+	assert_eq(PLRepository.shared().club_ids("GSL").size(), 14, "Super League 1 is not fourteen clubs")
+	assert_eq(PLRepository.shared().club_ids("GSL2").size(), 16, "Super League 2 is not sixteen clubs")
+	var gsl := _comp_rules("GSL")
+	assert_eq(int(gsl["clubs"]), 14, "Super League 1 rules changed size")
+	assert_eq(int(gsl["matchdays"]), 36, "Super League 1 rules changed matchdays")
+	assert_eq(int(gsl["relegation_places"]), 2, "Super League 1 drops two directly")
+	assert_eq(int(gsl["split_after"]), 26, "Super League 1 lost its MD 26 split")
+	assert_true(bool(gsl.get("h2h_tiebreak", false)), "Super League 1 lost the head-to-head tiebreak")
+	var bands: Array = gsl.get("split_bands", [])
+	assert_eq(bands, [4, 4, 6], "Super League 1 lost its 3-way split bands")
+	var gsl2 := _comp_rules("GSL2")
+	assert_eq(int(gsl2["clubs"]), 16, "Super League 2 rules changed size")
+	assert_eq(int(gsl2["matchdays"]), 30, "Super League 2 rules changed matchdays")
+	assert_eq(int(gsl2["promotion_places"]), 2, "Super League 2 promotes two directly")
+	assert_eq(int(gsl2["floor_places"]), 4, "Super League 2's closed floor is not four")
+	assert_true(bool(gsl2.get("h2h_tiebreak", false)), "Super League 2 lost the head-to-head tiebreak")
+	var filials := 0
+	for club_id in PLRepository.shared().club_ids("GSL2"):
+		var club := PLRepository.shared().club(str(club_id))
+		if str(club.get("reserve_of", "")) != "":
+			filials += 1
+	assert_eq(filials, 3, "Super League 2 does not ship three reserve B-teams")
+
+
+func test_the_seed_ships_the_greek_cups() -> void:
+	assert_eq(PLRepository.shared().competition_kind("GFC"), "cup", "the Greek Football Cup is not a cup")
+	assert_eq(PLRepository.shared().competition_kind("GSC"), "supercup",
+		"the Greek Super Cup is not a supercup")
+	var rounds: Array = _comp_rules("GFC").get("rounds", [])
+	assert_eq(rounds.size(), 6, "the Greek Football Cup is not six rounds")
+	var want := ["R1", "R32", "R16", "QF", "SF", "F"]
+	for i in range(want.size()):
+		assert_eq(str((rounds[i] as Dictionary)["id"]), str(want[i]),
+			"the Greek Football Cup round order moved")
+	var sf: Dictionary = rounds[4]
+	assert_eq(int(sf.get("legs", 0)), 2, "the Greek Football Cup semi-finals are not two-legged")
+	var final: Dictionary = rounds[rounds.size() - 1]
+	assert_eq(str(final.get("host", "")), "neutral", "the Greek Football Cup final is not neutral")
+	assert_eq(str(final.get("venue", "")), "Olympic Stadium (OAKA)",
+		"the Greek Football Cup final moved venue")
+	var europe: Dictionary = _comp_rules("GFC").get("europe", {})
+	assert_eq(str(europe.get("competition", "")), "UEL", "the cup winner does not enter the UEL")
+	assert_eq(str(europe.get("round", "")), "PO", "the cup winner does not enter the play-off")
+
+
+func test_the_greek_super_cup_is_an_august_single_leg() -> void:
+	var rounds: Array = _comp_rules("GSC").get("rounds", [])
+	assert_eq(rounds.size(), 1, "the Greek Super Cup is not a single final")
+	assert_eq(str((rounds[0] as Dictionary)["id"]), "F", "the Greek Super Cup has no final")
+	assert_eq(str((rounds[0] as Dictionary)["venue"]), "Olympic Stadium (OAKA)",
+		"the Greek Super Cup final is not at OAKA")
+	assert_true(str((rounds[0] as Dictionary)["date"]).begins_with("2026-08"),
+		"the Greek Super Cup is not in August")
+	var members := _cup_members("GSC", "F")
+	assert_eq(members.size(), 2, "the Greek Super Cup field is not two clubs")
+	for club_id in members:
+		assert_eq(PLRepository.competition_of(str(club_id)), "GSL",
+			"a Greek Super Cup prior is not a Super League 1 club")
+
+
+func test_the_greek_cup_stagger_matches_the_agreed_field() -> void:
+	assert_eq(_cup_members("GFC", "R1").size(), 36, "round one is not thirty-six clubs")
+	assert_eq(_cup_members("GFC", "R32").size(), 14, "the round of 32 is not fourteen clubs")
+	var slots: Dictionary = _comp_rules("GFC").get("entrants", {})
+	assert_eq(int(slots.get("R1", 0)), 36, "the cup seed does not stagger thirty-six in round one")
+	assert_eq(int(slots.get("R32", 0)), 14, "the cup seed does not stagger fourteen in round 32")
+	var seen := {}
+	for role in ["R1", "R32"]:
+		for club_id in _cup_members("GFC", str(role)):
+			assert_false(seen.has(str(club_id)), "%s enters the cup twice" % club_id)
+			seen[str(club_id)] = true
+			var club := PLRepository.shared().club(str(club_id))
+			assert_eq(str(club.get("reserve_of", "")), "",
+				"a reserve B-team entered the Greek Football Cup")
+
+
+func test_greece_ships_live_real_uefa_entrants() -> void:
+	var expected := {
+		"Olympiacos": "UCL", "AEK Athens": "UCL", "PAOK": "UEL",
+		"OFI Crete": "UEL", "Panathinaikos": "UECL",
+	}
+	var seen := 0
+	for row in PLDatabase.rows(
+			"SELECT c.id, c.name, c.stub, m.competition_id FROM competition_member m "
+			+ "JOIN club c ON c.id = m.member_id WHERE c.country = 'GRE' "
+			+ "AND m.competition_id IN ('UCL','UEL','UECL') AND m.role NOT LIKE 'drop:%';"):
+		seen += 1
+		assert_eq(int(row["stub"]), 0, "a Greek UEFA entrant is still a stub")
+		var name := str(row["name"])
+		assert_true(expected.has(name), "unexpected Greek UEFA entrant %s" % name)
+		assert_eq(str(row["competition_id"]), str(expected[name]),
+			"%s enters the wrong competition" % name)
+	assert_eq(seen, 5, "Greece does not enter five UEFA clubs")
+	var stubs := PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM competition_member m JOIN club c ON c.id = m.member_id "
+		+ "WHERE c.country = 'GRE' AND c.stub = 1 "
+		+ "AND m.competition_id IN ('UCL','UEL','UECL');")
+	assert_eq(int(stubs["n"]), 0, "a Greek UEFA stub entrant survived supersession")
+
+
+func test_every_greek_competition_has_its_market_row() -> void:
+	var rules := MarketRules.rules()
+	assert_true((rules.get("revenue", {}) as Dictionary).get("multiplier", {}).has("GSL"),
+		"GSL has no revenue multiplier")
+	assert_true((rules.get("revenue", {}) as Dictionary).get("ticket_price", {}).has("GSL"),
+		"GSL has no ticket price")
+	assert_true((rules.get("prize", {}) as Dictionary).get("pool", {}).has("GSL"),
+		"GSL has no prize pool")
+	assert_true((rules.get("revenue", {}) as Dictionary).get("multiplier", {}).has("GSL2"),
+		"GSL2 has no revenue multiplier")
+	assert_true((rules.get("prize", {}) as Dictionary).get("cup", {}).has("GFC"),
+		"GFC has no cup prize")
+	assert_true((rules.get("prize", {}) as Dictionary).get("supercup", {}).has("GSC"),
+		"GSC has no supercup prize")
+	var registration: Dictionary = rules.get("registration", {})
+	assert_eq(int((registration.get("non_eu_cap_by_competition", {}) as Dictionary).get("GSL", -1)),
+		8, "GSL lost its eight non-EU registration cap")
+	assert_eq(int((registration.get("senior_non_eu_cap_by_competition", {}) as Dictionary).get("GSL", -1)),
+		5, "GSL lost its five senior non-EU cap")
+	assert_eq(int((registration.get("matchday_non_eu_cap_by_competition", {}) as Dictionary).get("GSL", -1)),
+		5, "GSL lost its five non-EU matchday cap")

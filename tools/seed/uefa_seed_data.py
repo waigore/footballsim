@@ -154,13 +154,23 @@ ACCESS = {
         "UEL": {"PO": [("cup", "TK")], "Q2": [("place", 3)]},
         "UECL": {"Q2MP": [("place", 4)]},
     },
+    # Greece at frozen rank 12 (#1886): 1st to UCL play-off champions path, 2nd
+    # to UCL Q3 league path, the Greek Football Cup winner to the UEL play-off,
+    # 3rd to UEL Q2 and 5th (or 4th when the cup winner finishes outside the top
+    # four) to UECL Q2 main path. No `playoff` slot: a league place fills every
+    # non-cup slot, so a live move reads the GSL table.
+    "GRE": {
+        "UCL": {"POCH": [("place", 1)], "Q3LP": [("place", 2)]},
+        "UEL": {"PO": [("cup", "GFC")], "Q2": [("place", 3)]},
+        "UECL": {"Q2MP": [("place", 5)]},
+    },
 }
 
 ## The top division each shipped association enters Europe from, keyed the way
 ## the seed keys its leagues.
 ASSOCIATION_LEAGUE = {"ENG": "PL", "ESP": "LL", "GER": "BL", "ITA": "SA", "NED": "ER",
                       "FRA": "FL", "POR": "LP1", "BEL": "JP", "SCO": "SPL",
-                      "TUR": "TSL"}
+                      "TUR": "TSL", "GRE": "GSL"}
 
 ## Clubs that already ship in a domestic tier, keyed by the name the UEFA entrant
 ## list uses where it differs from the seed.
@@ -178,6 +188,7 @@ CLUB_ALIASES = {
     "Rennes": "Stade Rennais",
     "Monaco": "AS Monaco",
     "Porto": "FC Porto",
+    "OFI": "OFI Crete",
 }
 
 ## One stub per entrant outside the four shipped associations:
