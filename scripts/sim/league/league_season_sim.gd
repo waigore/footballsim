@@ -93,11 +93,7 @@ static func _record_league(season: LeagueSeason, fx: Dictionary, score: Vector2i
 	var cid := str(fx.get("competition_id", ""))
 	var stage := str(fx.get("stage", ""))
 	var hxi: Array = home_xi
-	if hxi.is_empty():
-		hxi = LineupSelection.pick(TeamData.get_team(home), cid, stage)
 	var axi: Array = away_xi
-	if axi.is_empty():
-		axi = LineupSelection.pick(TeamData.get_team(away), cid, stage)
 	var events := _events(fx, score, seed, hxi, axi, extra)
 	score = MatchEvents.reduce_score(score, events, home, away)
 	var table: LeagueStandings = null
@@ -128,13 +124,8 @@ static func _record(season: LeagueSeason, fx: Dictionary, score: Vector2i, seed:
 	var home := str(fx["home_club_id"])
 	var away := str(fx["away_club_id"])
 	var cid := str(fx.get("competition_id", ""))
-	var stage := str(fx.get("stage", ""))
 	var hxi: Array = home_xi
-	if hxi.is_empty():
-		hxi = LineupSelection.pick(TeamData.get_team(home), cid, stage)
 	var axi: Array = away_xi
-	if axi.is_empty():
-		axi = LineupSelection.pick(TeamData.get_team(away), cid, stage)
 	var events := _events(fx, score, seed, hxi, axi, extra)
 	score = MatchEvents.reduce_score(score, events, home, away)
 	var table: LeagueStandings = null
