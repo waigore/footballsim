@@ -1012,6 +1012,50 @@ func test_a_short_side_briefing_names_the_forfeit() -> void:
 	PLDatabase.invalidate_caches()
 
 
+func test_a_nine_fit_side_briefing_shows_the_short_label() -> void:
+	var fx := _fixture()
+	var club := str(fx["away_club_id"])
+	var team := TeamData.get_team(club)
+	var pool: Array = []
+	pool.append_array(team["starters"])
+	pool.append_array(team["bench"])
+	var competition_id := str(fx.get("competition_id", ""))
+	var ineligible := LineupEligibility.ineligible(club, competition_id, "")
+	var unavailable := SeasonAvailability.unavailable(club, competition_id)
+	var eligible: Array = []
+	for p in pool:
+		var pid := str(p.get("id", ""))
+		if pid != "" and not ineligible.has(pid) and not unavailable.has(pid):
+			eligible.append(p)
+	var keep := {}
+	for p in eligible:
+		if str(p.get("role", "")) == "GK" and keep.is_empty():
+			keep[str(p["id"])] = true
+			break
+	for p in eligible:
+		if keep.size() >= 9:
+			break
+		if keep.has(str(p.get("id", ""))) or str(p.get("role", "")) == "GK":
+			continue
+		keep[str(p["id"])] = true
+	var moved: Array = []
+	for p in pool:
+		var id := str(p.get("id", ""))
+		if keep.has(id):
+			continue
+		PLDatabase.execute("UPDATE player SET club_id = 'ENG-NOPE1' WHERE id = ?;", [id])
+		moved.append(id)
+	PLDatabase.invalidate_caches()
+	var view := PreMatchModel.build(str(fx["home_club_id"]), club, fx, season)
+	assert_false(bool(view.get("away_short", false)), "a 7-10 side read as a forfeit")
+	assert_eq(str(view.get("away_short_label", "")), "SHORT · 9/11",
+		"a 7-10 side did not show its short label")
+	assert_eq((view["away_xi"] as Array).size(), 9, "a 7-10 side named another XI size")
+	for id in moved:
+		PLDatabase.execute("UPDATE player SET club_id = ? WHERE id = ?;", [club, str(id)])
+	PLDatabase.invalidate_caches()
+
+
 func test_both_sides_short_reads_as_a_void() -> void:
 	var fx := _fixture()
 	var home := str(fx["home_club_id"])

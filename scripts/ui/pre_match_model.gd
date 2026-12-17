@@ -58,6 +58,8 @@ static func build(home_id: String, away_id: String, fixture: Dictionary, season:
 		"home_captain": _captain(home_xi), "away_captain": _captain(away_xi),
 		"home_short": MatchFloor.is_short(home_xi.size()),
 		"away_short": MatchFloor.is_short(away_xi.size()),
+		"home_short_label": _short_label(home_xi),
+		"away_short_label": _short_label(away_xi),
 		"floor_notice": _floor_notice(home, away, home_xi.size(), away_xi.size()),
 		"home_absences": _absences(home_id, competition_id, stage) if live else [],
 		"away_absences": _absences(away_id, competition_id, stage) if live else [],
@@ -113,6 +115,13 @@ static func _absences(club_id: String, competition_id: String, stage: String) ->
 			continue
 		out.append(row)
 	return out
+
+
+static func _short_label(xi: Array) -> String:
+	var bodies := xi.size()
+	if bodies >= MatchFloor.MIN_PLAYERS and bodies < 11:
+		return "SHORT · %d/11" % bodies
+	return ""
 
 
 static func _floor_notice(home: Dictionary, away: Dictionary, home_size: int,
