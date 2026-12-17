@@ -35,12 +35,15 @@ func _init(seed_in: int = 4242, home_id: String = "ENG-MUN1", away_id: String = 
 	_apply_conditions(bench_rules.get("conditions", {}))
 	_calibrate_finishing()
 	_build_squads()
+	for t in range(2):
+		teams[t]["bench_named"] = _named_bench(t).size()
 	_sub_short_at_kickoff = MatchFloor.any_short(int(team_players(0).size()),
 		int(team_players(1).size()))
 	for t in range(2):
 		SubstitutionsConstraints.audit("kickoff",
 			SubstitutionsConstraints.state_of(teams[t], bench_rules,
-				{"keeper_on": _gk_of(t) != null}))
+				{"keeper_on": _gk_of(t) != null,
+				"bench_out": int(teams[t].get("bench_out", 0))}))
 	manager = MatchManager.new(self)
 	brain = MatchAI.new(self)
 	if _sub_short_at_kickoff:

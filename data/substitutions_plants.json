@@ -187,6 +187,19 @@
       "expected": ["C-SUB-12"],
       "scope": "tired_legs",
       "overrides": {"tired_fired": true, "tired_gap_short": true}
+    },
+    {
+      "name": "unavailable_bench_sub",
+      "expected": ["C-SUB-13"],
+      "scope": "kickoff",
+      "overrides": {"bench_out": 1},
+      "alloy": {"broken": "unavailable_bench_sub"}
+    },
+    {
+      "name": "short_side_names_bench",
+      "expected": ["C-SUB-13"],
+      "scope": "kickoff",
+      "overrides": {"players_on": 9, "bench_named": 1}
     }
   ]
 }

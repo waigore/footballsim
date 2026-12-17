@@ -278,7 +278,7 @@ func test_the_strongest_xi_skips_the_ruled_out() -> void:
 	assert_true(back, "single-match mode dropped a player")
 	LeagueSeason.active = season
 
-func test_a_short_squad_still_fields_eleven() -> void:
+func test_a_short_squad_fields_no_unavailable_body() -> void:
 	var club := _first_club()
 	var team := TeamData.get_team(club)
 	var pool: Array = []
@@ -287,7 +287,7 @@ func test_a_short_squad_still_fields_eleven() -> void:
 	for p in pool:
 		SeasonAvailability.suspend(str(p["id"]), club, 2, "red", "2026-08-15")
 	var xi := LineupPick.pick(TeamData.get_team(club))
-	assert_eq(xi.size(), 11, "a club with nobody fit did not field eleven")
+	assert_eq(xi.size(), 0, "a club with nobody fit still fielded a ruled-out body")
 	PLDatabase.execute("DELETE FROM league_absence WHERE club_id = ?;", [club])
 
 

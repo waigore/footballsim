@@ -277,6 +277,25 @@
       "alloy": {
         "broken": "injury_row_duplicate"
       }
+    },
+    {
+      "name": "forfeit_skips_serve",
+      "expected": [
+        "C-AVAIL-09"
+      ],
+      "scope": "forfeit",
+      "overrides": {
+        "friendly": false,
+        "home_before": 2,
+        "home_rows": 1,
+        "home_after": 2,
+        "away_before": 2,
+        "away_rows": 1,
+        "away_after": 1
+      },
+      "alloy": {
+        "broken": "forfeit_skips_serve"
+      }
     }
   ]
 }
