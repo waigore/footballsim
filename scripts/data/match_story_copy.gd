@@ -1,0 +1,148 @@
+class_name MatchStoryCopy
+extends RefCounted
+
+
+static func hook(entry: Dictionary) -> String:
+	var tag := str(entry.get("tag", ""))
+	var facts: Dictionary = entry.get("facts", {})
+	var home := str(entry.get("home_name", ""))
+	var away := str(entry.get("away_name", ""))
+	var winner := str(facts.get("winner_name", home))
+	var loser := str(facts.get("loser_name", away))
+	match tag:
+		"FINAL":
+			return "Cup final · one match decides the trophy"
+		"SEMI-FINAL":
+			return "Semi-final · a place in the final is at stake"
+		"KNOCKOUT":
+			return "Knockout tie · no second chances"
+		"TITLE RACE":
+			return "%s vs %s · %d pt gap at the top" % [
+				str(facts.get("home_place", "")), str(facts.get("away_place", "")),
+				int(facts.get("gap", 0))]
+		"TOP-4 CLASH":
+			return "%s vs %s · top-four six-pointer" % [
+				str(facts.get("home_place", "")), str(facts.get("away_place", ""))]
+		"RELEGATION":
+			return "%s vs %s · survival six-pointer" % [
+				str(facts.get("home_place", "")), str(facts.get("away_place", ""))]
+		"DERBY":
+			return "Derby day · bragging rights and three points"
+		"GIANT-KILLING":
+			return "Tier-%d hosts take on tier-%d opposition" % [
+				int(facts.get("home_tier", 0)), int(facts.get("away_tier", 0))]
+		"STREAK":
+			return "%s on a %d-match %s run" % [
+				str(facts.get("run_club_name", "")), int(facts.get("run", 0)),
+				str(facts.get("streak_kind", "unbeaten"))]
+		"HOT SEAT":
+			return "%s manager under board pressure" % str(facts.get("run_club_name", ""))
+		"SHOOTOUT":
+			return "Penalties settle it after %s" % str(facts.get("score_text", ""))
+		"EXTRA TIME":
+			return "Extra time needed to separate them"
+		"UPSET":
+			return "%s stun %s" % [winner, loser]
+		"LATE WINNER":
+			return "%d' winner seals it for %s" % [int(facts.get("minute", 0)), winner]
+		"10-MAN WIN":
+			return "%s win with ten men" % winner
+		"COMEBACK":
+			return "%s fight back from behind" % winner
+		"HAT-TRICK":
+			return "%s hits three" % str(facts.get("player_name", "A striker"))
+		"NEW LEADERS":
+			return "%s go top" % winner
+		"STREAK SNAPPED":
+			return "%s unbeaten run ends" % loser
+		"STREAK":
+			return "%s extend their unbeaten run" % winner
+	return ""
+
+
+static func story(entry: Dictionary) -> String:
+	var tag := str(entry.get("tag", ""))
+	var facts: Dictionary = entry.get("facts", {})
+	var fx: Dictionary = entry.get("fixture", {})
+	var home := str(fx.get("home_name", entry.get("home_name", "")))
+	var away := str(fx.get("away_name", entry.get("away_name", "")))
+	var score := "%d–%d" % [int(fx.get("home_goals", 0)), int(fx.get("away_goals", 0))]
+	var winner := str(facts.get("winner_name", home))
+	var loser := str(facts.get("loser_name", away))
+	var seed := stable_seed(str(fx.get("id", "")))
+	var pick := posmod(seed, 3)
+	match tag:
+		"SHOOTOUT":
+			return _pick(pick, [
+				"%s and %s could not be separated over %s; penalties decided it." % [home, away, score],
+				"%s edged %s on penalties after a %s tie." % [winner, loser, score],
+			])
+		"EXTRA TIME":
+			return _pick(pick, [
+				"%s beat %s %s after extra time." % [winner, loser, score],
+				"Extra time was needed before %s took a %s win over %s." % [winner, score, loser],
+			])
+		"UPSET":
+			return _pick(pick, [
+				"%s upset %s %s." % [winner, loser, score],
+				"%s defied the odds to beat %s %s." % [winner, loser, score],
+			])
+		"LATE WINNER":
+			return _pick(pick, [
+				"%s struck in the %dth minute to give %s a %s win over %s." % [
+					str(facts.get("player_name", "The scorer")), int(facts.get("minute", 0)),
+					winner, score, loser],
+				"A %dth-minute goal from %s sealed a %s victory for %s over %s." % [
+					int(facts.get("minute", 0)), str(facts.get("player_name", "the scorer")),
+					score, winner, loser],
+			])
+		"10-MAN WIN":
+			return "%s overcame a red card to beat %s %s." % [winner, loser, score]
+		"COMEBACK":
+			return "%s came from behind to beat %s %s." % [winner, loser, score]
+		"HAT-TRICK":
+			return "%s scored a hat-trick as %s finished %s against %s." % [
+				str(facts.get("player_name", "A striker")), winner, score, loser]
+		"NEW LEADERS":
+			return "%s moved to the top of the table with a %s win over %s." % [
+				winner, score, loser]
+		"STREAK SNAPPED":
+			return "%s ended %s's %d-match unbeaten run with a %s victory." % [
+				winner, loser, int(facts.get("run", 0)), score]
+		"STREAK":
+			return "%s extended their unbeaten run to %d matches by beating %s %s." % [
+				winner, int(facts.get("run", 0)), loser, score]
+		"FINAL":
+			return "%s won %s in the final." % [winner, score]
+		"DERBY":
+			return "%s took the derby honours with a %s result against %s." % [
+				winner, score, loser]
+	return quiet_story(fx)
+
+
+static func quiet_story(fx: Dictionary) -> String:
+	var home := str(fx.get("home_name", ""))
+	var away := str(fx.get("away_name", ""))
+	var hg := int(fx.get("home_goals", 0))
+	var ag := int(fx.get("away_goals", 0))
+	if home == "" or away == "":
+		return ""
+	if hg == ag:
+		return "%s and %s drew %d–%d." % [home, away, hg, ag]
+	if hg > ag:
+		return "%s beat %s %d–%d." % [home, away, hg, ag]
+	return "%s beat %s %d–%d at home." % [away, home, ag, hg]
+
+
+static func stable_seed(text: String) -> int:
+	var value := 7
+	for i in range(text.length()):
+		value = int((value * 31 + text.unicode_at(i)) % 2147483647)
+	return value
+
+
+static func _pick(index: int, lines: Array) -> String:
+	var count := lines.size()
+	if count == 0:
+		return ""
+	return str(lines[posmod(index, count)])

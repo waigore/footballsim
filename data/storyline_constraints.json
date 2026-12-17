@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "predicates": [
+    {
+      "id": "C-STORY-01",
+      "text": "At most one pre-match tag per competitive fixture, equal to the lexicographic-top qualifying pre-match signal, and every pre-match tag implies its recorded save fact.",
+      "tiers": ["A", "B"],
+      "scope": "pre"
+    },
+    {
+      "id": "C-STORY-02",
+      "text": "At most one post-match tag per played competitive result, equal to the lexicographic-top qualifying post-match signal, and every post-match tag implies its recorded save fact.",
+      "tiers": ["A", "B"],
+      "scope": "post"
+    },
+    {
+      "id": "C-STORY-03",
+      "text": "A DERBY tag or headline implies both clubs are a pair in the shared derby catalogue.",
+      "tiers": ["A", "B"],
+      "scope": "pre",
+      "cites": []
+    },
+    {
+      "id": "C-STORY-04",
+      "text": "A LATE WINNER tag implies the winning side's decisive goal was scored at minute 85 or later.",
+      "tiers": ["A", "B"],
+      "scope": "post"
+    },
+    {
+      "id": "C-STORY-05",
+      "text": "A 10-MAN WIN tag implies the winning side carried a red card in the match.",
+      "tiers": ["A", "B"],
+      "scope": "post"
+    },
+    {
+      "id": "C-STORY-06",
+      "text": "A HAT-TRICK tag implies one player scored at least three non-own goals in the match.",
+      "tiers": ["A", "B"],
+      "scope": "post"
+    },
+    {
+      "id": "C-STORY-07",
+      "text": "A COMEBACK tag implies the winning side trailed at some point in the goal sequence.",
+      "tiers": ["A", "B"],
+      "scope": "post"
+    },
+    {
+      "id": "C-STORY-08",
+      "text": "An UPSET or GIANT-KILLING tag implies a recorded tier or reputation gap between the two clubs.",
+      "tiers": ["A", "B"],
+      "scope": "post"
+    },
+    {
+      "id": "C-STORY-09",
+      "text": "Headlines return one to three distinct qualifying fixtures from the unfiltered day or roundup when at least one qualifies, and zero otherwise.",
+      "tiers": ["A", "B"],
+      "scope": "headline"
+    },
+    {
+      "id": "C-STORY-10",
+      "text": "Identical save state produces identical tags, headlines and stories across repeated calls after cache clearing.",
+      "tiers": ["B"],
+      "scope": "headline"
+    },
+    {
+      "id": "C-STORY-11",
+      "text": "Pre-season friendlies emit no storyline tag, headline, Match Story or suggestion candidate.",
+      "tiers": ["A", "B"],
+      "scope": "story"
+    },
+    {
+      "id": "C-STORY-12",
+      "text": "Every played competitive Match Report carries a non-empty truthful story whose tag, when present, is the top post-match signal; forfeit, void and friendly reports carry none.",
+      "tiers": ["A", "B"],
+      "scope": "story"
+    }
+  ]
+}

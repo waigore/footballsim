@@ -146,25 +146,23 @@ func test_leaving_a_watch_early_finishes_it_on_the_engine() -> void:
 	assert_false(season.finishing, "the season still thinks it is finishing")
 	assert_eq(season.watching_fixture, "", "the season still waits for that watch")
 
-func test_suggestions_start_after_five_rounds() -> void:
-	while season.record.fixtures.completed_matchdays() < 5:
-		season.advance()
-	assert_gte(season.record.fixtures.completed_matchdays(), 5, "five rounds never completed")
+func test_suggestions_follow_storylines_from_matchweek_one() -> void:
+	var state := season.state()
+	var date := str(state["date"])
+	assert_eq(bool(state["can_suggest"]),
+		bool(MatchStorylines.day(date).get("has_suggestions", false)),
+		"the hub's Suggest Watches gate disagrees with the storyline day")
 	var ids := season.suggest()
-	var top := {}
-	for row in season.state()["table"]:
-		if int(row["position"]) <= 6:
-			top[str(row["club_id"])] = true
-	assert_eq(top.size(), 6, "the table has no top six")
-	for id in ids:
-		var fx := season.record.fixtures.one(str(id))
-		assert_true(top.has(str(fx["home_club_id"])), "a suggested game is not a top-six clash")
-		assert_true(top.has(str(fx["away_club_id"])), "a suggested game is not a top-six clash")
+	assert_lte(ids.size(), LeaguePlanner.PICK_CAP, "Suggest Watches picked too many fixtures")
+	assert_gte(ids.size(), 0, "Suggest Watches returned a bad count")
 	var flagged := 0
 	for fx in season.plan():
 		if int(fx["suggested"]) == 1:
 			flagged += 1
 	assert_eq(flagged, ids.size(), "the suggestion flags were not stored")
+	assert_lt(FileAccess.get_file_as_string(
+		"res://scripts/sim/league/league_planner.gd").find("SUGGEST_AFTER_ROUNDS"), 0,
+		"the retired round-5 gate returned")
 
 func test_the_calendar_keeps_rolling_through_midwinter() -> void:
 
