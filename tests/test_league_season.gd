@@ -623,3 +623,72 @@ func _sync_clock_to_unplayed() -> void:
 func _clean() -> void:
 	for folder in [SAVE_DIR, CACHE_DIR]:
 		TestScratch.clear(folder)
+
+
+func _tff_fixture(id: String, home: String, away: String, hg: int, ag: int,
+		kind: String = "") -> void:
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO league_fixture (id, competition_id, matchday, kickoff, "
+		+ "home_club_id, away_club_id, home_goals, away_goals, status, stage, result_kind) "
+		+ "VALUES (?, 'TSL', 1, '2027-01-01', ?, ?, ?, ?, 'played', '', ?);",
+		[id, home, away, hg, ag, kind])
+
+
+func _tff_clear() -> void:
+	PLDatabase.execute("DELETE FROM league_fixture WHERE id LIKE 'test-h2h-%';")
+	PLDatabase.execute("DELETE FROM league_table WHERE competition_id = 'TSL';")
+
+
+func test_tff_head_to_head_orders_a_finished_tie_and_falls_back_mid_season() -> void:
+	var clubs := PLDatabase.rows(
+		"SELECT id, name FROM club WHERE competition_id = 'TSL' AND stub = 0 ORDER BY name LIMIT 3;")
+	assert_eq(clubs.size(), 3, "the seed lacks three Super Lig clubs")
+	var a := str(clubs[0]["id"])
+	var b := str(clubs[1]["id"])
+	var c := str(clubs[2]["id"])
+	var rows: Array = [
+		{"club_id": a, "club_name": str(clubs[0]["name"]), "points": 12, "gf": 4, "ga": 6},
+		{"club_id": b, "club_name": str(clubs[1]["name"]), "points": 12, "gf": 5, "ga": 5},
+		{"club_id": c, "club_name": str(clubs[2]["name"]), "points": 12, "gf": 8, "ga": 4},
+	]
+	_tff_clear()
+	_tff_fixture("test-h2h-ab1", a, b, 2, 0)
+	_tff_fixture("test-h2h-ab2", b, a, 0, 2)
+	_tff_fixture("test-h2h-bc1", b, c, 2, 0)
+	_tff_fixture("test-h2h-bc2", c, b, 0, 2)
+	_tff_fixture("test-h2h-ac1", a, c, 1, 0)
+	_tff_fixture("test-h2h-ac2", c, a, 0, 1)
+	var sorted := TffHeadToHead.sort_table("TSL", rows, {})
+	assert_eq(_tff_ids(sorted), [a, b, c], "the head-to-head mini-table did not order the tie")
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO league_table (club_id, competition_id, played, gf, ga, points) "
+		+ "VALUES (?, 'TSL', 2, ?, ?, ?);", [a, 4, 6, 12])
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO league_table (club_id, competition_id, played, gf, ga, points) "
+		+ "VALUES (?, 'TSL', 2, ?, ?, ?);", [b, 5, 5, 12])
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO league_table (club_id, competition_id, played, gf, ga, points) "
+		+ "VALUES (?, 'TSL', 2, ?, ?, ?);", [c, 8, 4, 12])
+	var table := season.record.standings.table("TSL")
+	assert_eq(_tff_ids(table), [a, b, c], "the standings table did not apply the head-to-head order")
+	PLDatabase.execute("DELETE FROM league_fixture WHERE id = 'test-h2h-ac2';")
+	var mid := TffHeadToHead.sort_table("TSL", rows, {})
+	assert_eq(_tff_ids(mid), [c, b, a], "mid-season did not fall back to overall goal difference")
+	_tff_clear()
+	_tff_fixture("test-h2h-draw1", a, b, 0, 0)
+	_tff_fixture("test-h2h-draw2", b, a, 0, 0)
+	_tff_fixture("test-h2h-forfeit", c, b, 3, 0, "forfeit")
+	var equal: Array = [
+		{"club_id": a, "club_name": str(clubs[0]["name"]), "points": 10, "gf": 5, "ga": 5},
+		{"club_id": b, "club_name": str(clubs[1]["name"]), "points": 10, "gf": 5, "ga": 5},
+	]
+	var forfeit_sorted := TffHeadToHead.sort_table("TSL", equal, {})
+	assert_eq(_tff_ids(forfeit_sorted), [a, b], "fewer forfeit losses did not break the tie")
+	_tff_clear()
+
+
+func _tff_ids(rows: Array) -> Array:
+	var out: Array = []
+	for raw in rows:
+		out.append(str((raw as Dictionary).get("club_id", "")))
+	return out
