@@ -3,7 +3,7 @@ extends RefCounted
 
 
 const CADENCE_DEEP := 0.15
-const CADENCE_OPEN := 0.68
+const CADENCE_OPEN := 0.74
 const CADENCE_BASE_SCALE := 2.08
 const CADENCE_FLOOR := 0.15
 const CADENCE_TEMPO_SPAN := 0.90
@@ -12,7 +12,7 @@ const CADENCE_TEMPO_MAX := 1.60
 const CADENCE_PRESSURE := 0.18
 const CADENCE_JITTER := 0.12
 const PASS_MIN_SCORE := 0.40
-const PASS_DRIBBLE_MARGIN := 1.50
+const PASS_DRIBBLE_MARGIN := 1.60
 const PASS_FINAL_THIRD_MARGIN := 0.00
 
 
