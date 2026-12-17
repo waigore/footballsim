@@ -152,18 +152,10 @@ static func append_registration(out: Dictionary, club_id: String) -> void:
 			int(registration["association_min"])], false],
 	]
 	if int(registration["non_eu_cap"]) >= 0:
-		var non_eu_label := "%d / %d" % [int(registration["non_eu"]),
-			int(registration["non_eu_cap"])]
-		if int(registration.get("senior_non_eu_cap", -1)) >= 0:
-			non_eu_label = "%s · SENIOR %d / %d" % [non_eu_label,
-				int(registration.get("senior_non_eu", 0)),
-				int(registration["senior_non_eu_cap"])]
-		lines.append(["NON-EU", non_eu_label, false])
+		lines.append(["NON-EU", "%d / %d" % [int(registration["non_eu"]),
+			int(registration["non_eu_cap"])], false])
 		if int(registration["non_eu_cap"]) == 0:
 			lines.append(["NON-EU", "NO NON-EU PLACE · A CAP OF ZERO", false])
-	if int(registration.get("matchday_non_eu_cap", -1)) >= 0:
-		lines.append(["MATCHDAY", "MAX %d NON-EU" % int(registration["matchday_non_eu_cap"]),
-			false])
 	out["blocks"].append({"k": "kv", "items": lines})
 
 
