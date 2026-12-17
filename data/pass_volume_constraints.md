@@ -64,7 +64,7 @@ player claims the ball, so a one-touch chain cannot bypass the cadence by
 deciding instantly on receipt. Pressure compression and the settled
 pressure-recycle break are unchanged.
 
-A pass must beat the dribble score by `1.50` in the middle and defensive thirds.
+A pass must beat the dribble score by `1.60` in the middle and defensive thirds.
 The final third and cross/through balls keep the pre-tuning bar (`0`), so
 attacking combination play, shots and runner passes behave as before while
 midfield recycling is cut. Shots and goals are not clamped; the live support

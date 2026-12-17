@@ -2,8 +2,8 @@ class_name MatchAIShots
 extends RefCounted
 
 
-const SHOOT_XG_WEIGHT := 8.2
-const SHOOT_THRESHOLD := 0.84
+const SHOOT_XG_WEIGHT := 7.5
+const SHOOT_THRESHOLD := 0.92
 const CLOSE_SHOT_M := 16.0
 
 
@@ -46,8 +46,8 @@ func try_shot(p: Variant, dist: float, angle: float, pressure: float,
 	var blocked: float = blocked_lanes(p, goal)
 	var xg: float = e.expected_goals(p.pos, 0.0, p.team, p)
 	var shoot_score: float = score(finishing, xg, pressure, blocked)
-	if final_third:
-		shoot_score += 0.25
+	if final_third and e.rng.randf() < 0.05:
+		shoot_score += 0.35
 
 	var to_goal: Vector2 = (goal - p.pos).normalized()
 	var facing_goal: float = p.facing.dot(to_goal)
