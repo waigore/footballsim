@@ -63,10 +63,10 @@ static func hub(screen: Object) -> Dictionary:
 		view["storylines"] = stories
 		view["can_suggest"] = bool(stories.get("has_suggestions", false))
 		view["settling"] = season.finishing
-		if str(screen.state.suggest_date) != date:
-			screen.state.suggest_notice = ""
-			screen.state.suggest_date = date
-		view["suggest_notice"] = str(screen.state.suggest_notice)
+		if str(screen.get_meta("suggest_date", "")) != date:
+			screen.set_meta("suggest_notice", "")
+			screen.set_meta("suggest_date", date)
+		view["suggest_notice"] = str(screen.get_meta("suggest_notice", ""))
 	else:
 		view["plan"] = []
 		view["storylines"] = {}

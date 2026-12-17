@@ -48,9 +48,10 @@ static var ROUTES := {
 		var outcome: Dictionary = LeaguePlanner.arm(screen.season)
 		var ids: Array = outcome.get("ids", [])
 		var armed := int(outcome.get("armed", 0))
-		screen.state.suggest_date = str(screen.season.save.current_date())
-		screen.state.suggest_notice = ("%d WATCHES SUGGESTED · CONTINUE OPENS THE NEXT WATCH" \
-			% ids.size()) if armed > 0 else "ALL TOP PICKS ALREADY ON WATCH"
+		screen.set_meta("suggest_date", str(screen.season.save.current_date()))
+		screen.set_meta("suggest_notice",
+			("%d WATCHES SUGGESTED · CONTINUE OPENS THE NEXT WATCH" % ids.size())
+			if armed > 0 else "ALL TOP PICKS ALREADY ON WATCH")
 		screen.refresh()
 		return true,
 }
