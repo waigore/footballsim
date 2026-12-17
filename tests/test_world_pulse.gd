@@ -56,8 +56,15 @@ func _fresh(name: String, file: String = PRISTINE) -> LeagueSeason:
 	WorldPulse.clear_cache()
 	return season
 
+func _clubs(comp: String) -> Array:
+	var out: Array = []
+	for row in PLDatabase.rows(
+			"SELECT id FROM club WHERE competition_id = ? AND stub = 0 ORDER BY id;", [comp]):
+		out.append(str(row["id"]))
+	return out
+
 func _club(season: LeagueSeason, index: int = 0) -> String:
-	return str(PLRepositoryCatalogue.shared().club_ids(str(season.save.actives[0]))[index])
+	return str(_clubs(str(season.save.actives[0]))[index])
 
 
 func _seed_results(season: LeagueSeason, club_id: String) -> void:
@@ -180,7 +187,7 @@ func test_the_detector_is_deterministic_and_read_only() -> void:
 func test_the_view_caps_starves_nothing_and_counts_each_lens() -> void:
 	var season := _fresh("cap_and_lens")
 	var date := str(season.save.current_date())
-	var clubs := PLRepositoryCatalogue.shared().club_ids("PL")
+	var clubs := _clubs("PL")
 	for i in range(14):
 		var club_id := str(clubs[i])
 		_seed_results(season, club_id)
