@@ -13,6 +13,7 @@ const FIXTURE_COLS := [
 var season: LeagueSeason = null
 var clubs: Array = []
 var rank: Dictionary = {}
+var pre_rows: Array = []
 
 
 func before_all() -> void:
@@ -34,6 +35,7 @@ func before_all() -> void:
 	season.rng.seed = SEED
 	LeagueSeason.active = season
 	_adopt_gsl()
+	_seed_field()
 
 
 func after_all() -> void:
@@ -82,12 +84,12 @@ func _adopt_gsl() -> void:
 	assert_true(season.save.actives.has("GSL"), "GSL is not an active competition")
 
 
-func _prepare(mode: String) -> void:
+func _seed_field() -> void:
 	GreekSplit.clear(season)
 	PLDatabase.execute("DELETE FROM league_fixture WHERE competition_id = 'GSL';")
 	var rounds := _double_rounds()
 	var season_index := season.save.season_index()
-	var rows: Array = []
+	pre_rows = []
 	var upset := false
 	for r in range(rounds.size()):
 		var date := FixtureCalendar.add_days("2026-08-01", r * 7)
@@ -96,23 +98,39 @@ func _prepare(mode: String) -> void:
 			var pair: Array = pairs[k]
 			var home := str(pair[0])
 			var away := str(pair[1])
-			var last := r == rounds.size() - 1 and k == pairs.size() - 1
-			var played := mode == "played" or (mode == "hold" and not last)
-			var hg := 0
-			var ag := 0
-			if played:
-				var scored: Array = _result(home, away, upset)
-				upset = bool(scored[2])
-				hg = int(scored[0])
-				ag = int(scored[1])
-			rows.append([
+			var scored: Array = _result(home, away, upset)
+			upset = bool(scored[2])
+			pre_rows.append([
 				"gsl-md%02d-%s-%s" % [r + 1, home, away], "GSL", r + 1, date, "15:00",
-				home, away, hg, ag, "played" if played else "pending",
+				home, away, int(scored[0]), int(scored[1]), "pending",
 				0, 0, "", 0, season_index,
 			])
-	assert_eq(rows.size(), 182, "the pre-split field is not 182 fixtures")
-	assert_true(PLDatabase.insert_many("league_fixture", FIXTURE_COLS, rows, "REPLACE"),
+	assert_eq(pre_rows.size(), 182, "the pre-split field is not 182 fixtures")
+	assert_true(PLDatabase.insert_many("league_fixture", FIXTURE_COLS, pre_rows, "REPLACE"),
 		"the pre-split fixtures did not insert")
+	season.record.standings.recompute()
+
+
+func _prepare(mode: String) -> void:
+	GreekSplit.clear(season)
+	PLDatabase.execute(
+		"DELETE FROM league_fixture WHERE competition_id = 'GSL' AND matchday > 26;")
+	assert_eq(pre_rows.size(), 182, "the pre-split field is not 182 fixtures")
+	var last_id := str((pre_rows[pre_rows.size() - 1] as Array)[0])
+	PLDatabase.transaction("BEGIN TRANSACTION;")
+	for raw in pre_rows:
+		var row: Array = raw
+		var fx_id := str(row[0])
+		var keep_pending := mode == "pending" or (mode == "hold" and fx_id == last_id)
+		if keep_pending:
+			PLDatabase.execute(
+				"UPDATE league_fixture SET status = 'pending', home_goals = 0, away_goals = 0 "
+				+ "WHERE id = ?;", [fx_id])
+		else:
+			PLDatabase.execute(
+				"UPDATE league_fixture SET status = 'played', home_goals = ?, away_goals = ? "
+				+ "WHERE id = ?;", [int(row[7]), int(row[8]), fx_id])
+	PLDatabase.transaction("COMMIT;")
 	season.record.standings.recompute()
 
 
