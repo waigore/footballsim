@@ -2,11 +2,6 @@ class_name PreMatchCopy
 extends RefCounted
 
 
-const DERBIES := [
-	["ENG-MUN1", "ENG-MCI1"], ["ENG-LIV1", "ENG-EVE1"], ["ENG-ARS1", "ENG-TOT1"], ["ENG-NEW1", "ENG-SUN1"],
-	["ENG-CHE1", "ENG-FUL1"], ["ENG-AVL1", "ENG-WOL1"], ["ENG-NFO1", "ENG-LEI1"],
-]
-
 const DERBY_LINES := [
 	"There is no friendly in this one. Our people expect us first to every ball.",
 	"Form goes out of the window in a derby. We will need character, not just quality.",
@@ -52,10 +47,7 @@ const NEWS_TITLE_FRIENDLY := "FRIENDLY"
 
 
 static func derby(a: String, b: String) -> bool:
-	for pair in DERBIES:
-		if (str(pair[0]) == a and str(pair[1]) == b) or (str(pair[0]) == b and str(pair[1]) == a):
-			return true
-	return false
+	return MatchStorylines.is_derby(a, b)
 
 
 static func quote(seed: int, team: Dictionary, opponent: Dictionary, ctx: Dictionary) -> Dictionary:
@@ -85,24 +77,35 @@ static func news(seed: int, home: Dictionary, away: Dictionary, ctx: Dictionary)
 	var venue := str(ctx.get("venue", ""))
 	if venue == "":
 		venue = str(home.get("stadium", ""))
-	if bool(ctx.get("derby", false)) and league:
+	var derby := bool(ctx.get("derby", false))
+	var tag := str(ctx.get("storyline_tag", ""))
+	if tag == "":
+		if derby:
+			tag = "DERBY"
+		elif not league:
+			tag = "FRIENDLY"
+		elif int(ctx.get("home_position", 0)) > 0 and int(ctx.get("home_position", 0)) <= 4 \
+				and int(ctx.get("away_position", 0)) > 0 and int(ctx.get("away_position", 0)) <= 4:
+			tag = "TITLE RACE"
+		elif int(ctx.get("home_position", 0)) >= 16 or int(ctx.get("away_position", 0)) >= 16:
+			tag = "RELEGATION"
+	if tag == "DERBY" and league:
 		title = NEWS_TITLE_DERBY
 		line = "%s host %s at %s. Bragging rights, and three points that matter more than usual." % [
 			str(home.get("name", "")), str(away.get("name", "")), venue]
-	elif bool(ctx.get("derby", false)):
+	elif tag == "DERBY":
 		title = NEWS_TITLE_DERBY
 		line = "%s host %s at %s. Bragging rights are the whole prize in a friendly." % [
 			str(home.get("name", "")), str(away.get("name", "")), venue]
 	elif league and round != "":
 		line = "%s welcome %s to %s for the %s." % [
 			str(home.get("name", "")), str(away.get("name", "")), venue, round]
-	elif league and int(ctx.get("home_position", 0)) > 0 and int(ctx.get("home_position", 0)) <= 4 \
-			and int(ctx.get("away_position", 0)) > 0 and int(ctx.get("away_position", 0)) <= 4:
+	elif tag == "TITLE RACE" or tag == "TOP-4 CLASH":
 		title = NEWS_TITLE_TOP
 		line = "%s (%s) meet %s (%s) at %s — a top-four six-pointer on matchday %d." % [
 			str(home.get("name", "")), place(int(ctx["home_position"])), str(away.get("name", "")),
 			place(int(ctx["away_position"])), venue, int(ctx.get("matchday", 1))]
-	elif league and (int(ctx.get("home_position", 0)) >= 16 or int(ctx.get("away_position", 0)) >= 16):
+	elif tag == "RELEGATION":
 		title = NEWS_TITLE_BOTTOM
 		line = "Both sides need the points at %s. %s sit %s, %s %s." % [
 			venue, str(home.get("name", "")), place(int(ctx.get("home_position", 0))),

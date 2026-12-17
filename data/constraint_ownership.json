@@ -32,7 +32,8 @@
     "player-interest",
     "dugout",
     "pass-volume",
-    "friendlies"
+    "friendlies",
+    "storyline"
   ],
   "facts": [
     {
@@ -1821,6 +1822,66 @@
     {
       "id": "C-FRIEND-08",
       "owner": "friendlies",
+      "cited_by": []
+    },
+    {
+      "id": "C-STORY-01",
+      "owner": "storyline",
+      "cited_by": []
+    },
+    {
+      "id": "C-STORY-02",
+      "owner": "storyline",
+      "cited_by": []
+    },
+    {
+      "id": "C-STORY-03",
+      "owner": "storyline",
+      "cited_by": []
+    },
+    {
+      "id": "C-STORY-04",
+      "owner": "storyline",
+      "cited_by": []
+    },
+    {
+      "id": "C-STORY-05",
+      "owner": "storyline",
+      "cited_by": []
+    },
+    {
+      "id": "C-STORY-06",
+      "owner": "storyline",
+      "cited_by": []
+    },
+    {
+      "id": "C-STORY-07",
+      "owner": "storyline",
+      "cited_by": []
+    },
+    {
+      "id": "C-STORY-08",
+      "owner": "storyline",
+      "cited_by": []
+    },
+    {
+      "id": "C-STORY-09",
+      "owner": "storyline",
+      "cited_by": []
+    },
+    {
+      "id": "C-STORY-10",
+      "owner": "storyline",
+      "cited_by": []
+    },
+    {
+      "id": "C-STORY-11",
+      "owner": "storyline",
+      "cited_by": []
+    },
+    {
+      "id": "C-STORY-12",
+      "owner": "storyline",
       "cited_by": []
     }
   ]

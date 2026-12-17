@@ -100,6 +100,8 @@ DOMAINS = {
                     "oracle": "scripts/sim/match_engine/pass_volume_constraints.gd"},
     "friendlies": {"slug": "friendlies", "family": "FRIEND",
                    "oracle": "scripts/sim/league/friendlies_constraints.gd"},
+    "storyline": {"slug": "storyline", "family": "STORY",
+                  "oracle": "scripts/sim/league/storyline_constraints.gd"},
 }
 
 OWNERSHIP_PATH = ROOT / "data" / "constraint_ownership.json"
