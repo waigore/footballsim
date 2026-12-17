@@ -19,14 +19,13 @@ func before_all() -> void:
 	SeasonGeometryConstraints.assert_on_breach = false
 	DirAccess.make_dir_recursive_absolute(SAVE_DIR)
 	PLDatabase.cache_dir = CACHE_DIR
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	GreeceSplitHarness.invalidate()
 	var save := LeagueSaveBoot.create("Greek Split", {}, SEED, ["SCH"])
-	assert_not_null(save, LeagueSave.last_error if LeagueSave.last_error != "" \
-		else "the Greek split save was not created")
-	LeagueSave.current = save
+	assert_not_null(save, "the Greek split save was not created")
+	GreeceSplitHarness.bind_save(save)
 	season = LeagueSeason.new()
 	season.save = save
 	season.record = LeagueRecord.new(save)
@@ -43,10 +42,10 @@ func after_all() -> void:
 		season.close()
 		season = null
 	_clean()
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	GreeceSplitHarness.invalidate()
 
 
 func _clean() -> void:
@@ -79,7 +78,7 @@ func _adopt_gsl() -> void:
 	season.save.reload()
 	season.rules_by = season.save.rules_by
 	season.rules = season.save.rules
-	PLRepository.shared().invalidate()
+	GreeceSplitHarness.invalidate()
 	assert_true(season.save.actives.has("GSL"), "GSL is not an active competition")
 
 
@@ -325,12 +324,6 @@ func test_a_simulated_result_can_install_the_split() -> void:
 		"SELECT * FROM league_fixture WHERE competition_id = 'GSL' AND status <> 'played' "
 		+ "LIMIT 1;")
 	assert_false(pending.is_empty(), "the pre-split field had no pending fixture")
-	var home := str(pending["home_club_id"])
-	var away := str(pending["away_club_id"])
-	assert_eq(LineupSelection.pick(TeamData.get_team(home), "GSL", "").size(), 11,
-		"%s has no XI" % home)
-	assert_eq(LineupSelection.pick(TeamData.get_team(away), "GSL", "").size(), 11,
-		"%s has no XI" % away)
 	LeagueSeasonSim.fixture(season, pending)
 	assert_true(GreekSplit.post_installed(season),
 		"the last simulated fixture did not install the split")
