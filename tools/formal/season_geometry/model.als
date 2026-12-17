@@ -35,7 +35,7 @@ sig Link { top: one League, bottom: one League, promotes: set Club, relegates: s
 
 sig SpainLink extends Link { perGroup: lone Int }
 
-sig SplitLeague extends League { topHalf: set Club, bottomHalf: set Club }
+sig SplitLeague extends League { topHalf: set Club, midBand: set Club, bottomHalf: set Club }
 
 fact populated { some l: League | l.active = True }
 
@@ -66,7 +66,8 @@ fact ge05 {
 fact ge12 {
   all s: SplitLeague |
     s.active = True implies
-      (s.topHalf + s.bottomHalf = s.members and no (s.topHalf & s.bottomHalf))
+      (s.topHalf + s.midBand + s.bottomHalf = s.members
+        and disj[s.topHalf, s.midBand, s.bottomHalf])
 }
 
 // C-GEOM-01
@@ -94,7 +95,8 @@ assert C_GEOM_05 {
 assert C_GEOM_12 {
   all s: SplitLeague |
     s.active = True implies
-      (s.topHalf + s.bottomHalf = s.members and no (s.topHalf & s.bottomHalf))
+      (s.topHalf + s.midBand + s.bottomHalf = s.members
+        and disj[s.topHalf, s.midBand, s.bottomHalf])
 }
 
 check C_GEOM_01 for 3 Club, 2 League, 1 Cup, 1 Continental, 1 Round, 1 Link

@@ -624,7 +624,7 @@
     },
     {
       "id": "C-PERMIT-03",
-      "text": "An `ineligible` registration still takes a squad slot and still counts toward homegrown, association-trained and non-EU places on every list; the non-EU cap is per competition where the competition sets one (France: 4 in Ligue 1, 2 in Ligue 2) and per association otherwise (Spain 3, Italy 2, Germany 0).",
+      "text": "An `ineligible` registration still takes a squad slot and still counts toward homegrown, association-trained and non-EU places on every list; the non-EU cap is per competition where the competition sets one (France: 4 in Ligue 1, 2 in Ligue 2; Greece: 8 in the Super League of which 5 may be senior, and 5 in the second division) and per association otherwise (Spain 3, Italy 2, Germany 0).",
       "tiers": [
         "A"
       ],
