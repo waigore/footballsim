@@ -25,8 +25,6 @@ func _init(screen: LeagueScreen) -> void:
 	_bind(screen.sheets.interest, LeagueScreen.MODE_INTEREST, "layout", "draw_chrome", "")
 	_bind(screen.sheets.interest_news, "interest_news", "layout", "draw_chrome",
 		"interest_news_layer")
-	_bind(screen.sheets.pulse, LeagueScreen.MODE_PULSE, "layout", "draw_chrome",
-		"pulse_layer")
 	_bind(screen.sheets.player_interest, LeagueScreen.MODE_PLAYER_INTEREST, "layout",
 		"draw_chrome", "")
 	_bind(screen.sheets.player_brief, LeagueScreen.MODE_PLAYER_BRIEF, "layout", "draw_chrome", "")

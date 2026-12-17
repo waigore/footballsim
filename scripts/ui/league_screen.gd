@@ -147,6 +147,7 @@ var _last_mode := ""
 
 func _init() -> void:
 	poses = LeaguePoses.new(self)
+	poses._bind(sheets.pulse, MODE_PULSE, "layout", "draw_chrome", "pulse_layer")
 
 
 func _ready() -> void:
