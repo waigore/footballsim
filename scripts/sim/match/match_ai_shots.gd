@@ -47,7 +47,7 @@ func try_shot(p: Variant, dist: float, angle: float, pressure: float,
 	var xg: float = e.expected_goals(p.pos, 0.0, p.team, p)
 	var shoot_score: float = score(finishing, xg, pressure, blocked)
 	if final_third:
-		shoot_score += 0.12
+		shoot_score += 0.25
 
 	var to_goal: Vector2 = (goal - p.pos).normalized()
 	var facing_goal: float = p.facing.dot(to_goal)
