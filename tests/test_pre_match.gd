@@ -1015,7 +1015,7 @@ func test_a_short_side_briefing_names_the_forfeit() -> void:
 func test_a_nine_fit_side_briefing_shows_the_short_label() -> void:
 	var fx := _fixture()
 	var club := str(fx["away_club_id"])
-	var team := PLRepositoryCatalogue.shared().team(club)
+	var team := TeamData.get_team(club)
 	var pool: Array = []
 	pool.append_array(team["starters"])
 	pool.append_array(team["bench"])
