@@ -504,6 +504,19 @@ func test_turkey_cup_rows_fall_back_to_the_finish_order() -> void:
 		semis.append(str(row["source"]))
 	assert_eq(semis, ["TSL 1ST", "TSL 2ND", "TK WINNER · TSL 3RD"],
 		"missing cup places do not cascade down the Super Lig finish")
+	var table: Array = []
+	for row in SeasonArchive.table(778, "TSL"):
+		table.append(str(row["club_id"]))
+	var counts := {}
+	for row in TurkeyCupRows.rows(778, {"TK": str(table[0])}, {"TK": str(table[1])}):
+		var key := "%s:%s" % [str(row["comp"]), str(row["role"])]
+		counts[key] = int(counts.get(key, 0)) + 1
+	assert_eq(int(counts.get("TK:R1", 0)), 16, "the cup rows lost the stub round")
+	assert_eq(int(counts.get("TK:R2", 0)), 20, "the cup rows lost the 1. Lig round")
+	assert_eq(int(counts.get("TK:R32", 0)), 18, "the cup rows lost the Super Lig round")
+	assert_eq(int(counts.get("TSK:SF", 0)), 3, "a three-club archive should fill three Super Kupa slots")
+	assert_eq(LeagueCupPoolRows.for_country("Turkey", 778, {}, {}).size(),
+		TurkeyCupRows.rows(778, {}, {}).size(), "the pool rows do not read Turkey")
 
 
 func test_the_super_kupa_draw_falls_back_when_the_pins_do_not_apply() -> void:
