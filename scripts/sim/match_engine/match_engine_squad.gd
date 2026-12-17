@@ -112,10 +112,7 @@ func home_factor(p) -> float:
 
 
 func kit_color(t: int) -> Color:
-	var kit: Dictionary = teams[t].get("kit", {})
-	if kit.has("shirt"):
-		return kit["shirt"]
-	return teams[t]["data"]["color"]
+	return Kits.shirt(teams[t])
 
 func _blank_stats() -> Dictionary:
 	return {
