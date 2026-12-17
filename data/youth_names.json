@@ -47,6 +47,10 @@
     "first": ["Gabriel", "Lucas", "Matheus", "João", "Pedro", "Rafael", "Bruno", "Thiago", "Felipe", "Vinícius", "Caio", "Igor", "Diego", "Éder", "Renan"],
     "last": ["Silva", "Santos", "Oliveira", "Souza", "Lima", "Pereira", "Costa", "Almeida", "Ferreira", "Rodrigues", "Barbosa", "Ribeiro", "Martins", "Carvalho", "Araújo"]
   },
+  "Czechia": {
+    "first": ["Jakub", "Tomáš", "Martin", "Petr", "Lukáš", "David", "Adam", "Karel", "Vojtěch", "Ondřej", "Filip", "Matěj", "Jan", "Pavel", "Michal"],
+    "last": ["Novák", "Svoboda", "Novotný", "Dvořák", "Černý", "Procházka", "Kučera", "Veselý", "Horák", "Němec", "Marek", "Pokorný", "Pospíšil", "Hájek", "Jelínek"]
+  },
   "Default": {
     "first": ["Alex", "Daniel", "Marco", "Nico", "Sam", "Leo", "Erik", "Jonas", "Rafael", "Milan", "Tomas", "Ivan", "Andre", "Luka", "Adam"],
     "last": ["Novak", "Petrov", "Kovac", "Horvat", "Nielsen", "Larsen", "Andersen", "Berg", "Lind", "Holm", "Jansen", "Meyer", "Keller", "Rossi", "Silva"]
