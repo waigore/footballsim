@@ -33,7 +33,8 @@
     "dugout",
     "pass-volume",
     "friendlies",
-    "storyline"
+    "storyline",
+    "pulse"
   ],
   "facts": [
     {
@@ -1882,6 +1883,21 @@
     {
       "id": "C-STORY-12",
       "owner": "storyline",
+      "cited_by": []
+    },
+    {
+      "id": "C-PULSE-01",
+      "owner": "pulse",
+      "cited_by": []
+    },
+    {
+      "id": "C-PULSE-02",
+      "owner": "pulse",
+      "cited_by": []
+    },
+    {
+      "id": "C-PULSE-03",
+      "owner": "pulse",
       "cited_by": []
     }
   ]
