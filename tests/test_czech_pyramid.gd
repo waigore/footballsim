@@ -221,3 +221,13 @@ func test_eligible_order_skips_reserve_b_teams() -> void:
 func test_lfa_head_to_head_applies_to_chance_liga() -> void:
 	assert_true(TffHeadToHead.applies("CZ1", {}), "Chance Liga lost the head-to-head sorter")
 	assert_true(TffHeadToHead.applies("CZ2", {}), "Chance Národní Liga lost the head-to-head sorter")
+
+
+func test_the_split_geometry_oracle_accepts_czechia_bands() -> void:
+	_mark_pre_split_played()
+	assert_true(CzechSplit.maybe_apply(season), "the split did not install for geometry")
+	var prior := LeagueSave.current
+	LeagueSave.current = season.save
+	assert_eq(GeometrySplitScopes.split_breaches().size(), 0,
+		"Chance Liga split geometry breached")
+	LeagueSave.current = prior
