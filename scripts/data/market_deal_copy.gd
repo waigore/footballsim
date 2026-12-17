@@ -33,6 +33,7 @@ const REASONS := {
 	"italy_club_min": "TOO FEW CLUB-TRAINED",
 	"italy_association_min": "TOO FEW ASSOCIATION-TRAINED",
 	"non_eu_cap": "OVER THE NON-EU CAP",
+	"senior_non_eu_cap": "OVER THE SENIOR NON-EU CAP",
 	"no_non_eu_place": "NO NON-EU PLACE",
 	"permit": "NO PERMIT",
 	"keeper_min": "THE TWO-KEEPER FLOOR",
