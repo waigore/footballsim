@@ -13,8 +13,12 @@ static func simulate(season: LeagueSeason, fixture: Dictionary) -> Dictionary:
 	var seed := LeagueSeasonSim.seed_for(season, str(fixture.get("id", "")))
 	var home := str(fixture.get("home_club_id", ""))
 	var away := str(fixture.get("away_club_id", ""))
-	var conditions := conditions_for(season, fixture)
-	var score := _model(competition_id, round_id, seed, home, away, conditions).sample()
+	var conditions: Dictionary = conditions_for(season, fixture)
+	var home_xi := LineupSelection.pick(TeamData.get_team(home), competition_id, round_id)
+	var away_xi := LineupSelection.pick(TeamData.get_team(away), competition_id, round_id)
+	conditions = PoissonModel.with_short_handicap(conditions, home_xi.size(), away_xi.size())
+	var score := _model(competition_id, round_id, seed, home, away, conditions,
+		home_xi, away_xi).sample()
 	var goals := LeagueTieStore.leg_totals(tie, home, score.x, score.y)
 	var goals_home := int(goals[0])
 	var goals_away := int(goals[1])
@@ -25,7 +29,8 @@ static func simulate(season: LeagueSeason, fixture: Dictionary) -> Dictionary:
 	var winner := ""
 	if last:
 		if goals_home == goals_away and bool(rule.get("extra_time", true)):
-			var et := LeagueTie.extra_time_goals(seed, home, away, conditions)
+			var et := LeagueTie.extra_time_goals(seed, home, away, conditions,
+				home_xi, away_xi)
 			score += et
 			extra = et
 			var added := LeagueTieStore.leg_totals(tie, home, score.x, score.y)
@@ -106,9 +111,14 @@ static func record_auto(season: LeagueSeason, fixture: Dictionary,
 	var extra_time := false
 	var pens := Vector2i(-1, -1)
 	var conditions := conditions_for(season, fixture)
+	var away_club := str(fixture.get("away_club_id", ""))
+	var home_xi := LineupSelection.pick(TeamData.get_team(home), competition_id, round_id)
+	var away_xi := LineupSelection.pick(TeamData.get_team(away_club), competition_id,
+		round_id)
+	conditions = PoissonModel.with_short_handicap(conditions, home_xi.size(), away_xi.size())
 	if last and goals_home == goals_away and bool(rule.get("extra_time", true)):
-		var et := LeagueTie.extra_time_goals(seed, home,
-			str(fixture.get("away_club_id", "")), conditions)
+		var et := LeagueTie.extra_time_goals(seed, home, away_club, conditions,
+			home_xi, away_xi)
 		var added := LeagueTieStore.leg_totals({"home_club_id": tie_home, "home_goals": 0,
 			"away_goals": 0}, home, et.x, et.y)
 		goals_home += int(added[0])
@@ -128,9 +138,10 @@ static func record_auto(season: LeagueSeason, fixture: Dictionary,
 
 
 static func _model(competition_id: String, round_id: String, seed: int, home: String,
-		away: String, conditions: Dictionary) -> PoissonModel:
+		away: String, conditions: Dictionary, home_xi: Array = [],
+		away_xi: Array = []) -> PoissonModel:
 	return PoissonModel.new(seed, home, away, str(conditions.get("weather", "clear")),
-		conditions)
+		conditions, {}, home_xi, away_xi)
 
 
 static func conditions_for(season: LeagueSeason, fixture: Dictionary) -> Dictionary:

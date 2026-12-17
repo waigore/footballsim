@@ -238,6 +238,15 @@ func test_an_empty_out_list_says_so() -> void:
 	assert_eq(side._more.text, "NO ABSENCES", "an empty OUT list does not say so")
 
 
+func test_a_short_side_shows_short_in_the_out_panel() -> void:
+	_open(DESKTOP)
+	screen.view["home_short_label"] = "SHORT · 9/11"
+	screen.layout(DESKTOP)
+	var side := screen.screen._sides[0] as PreMatchSide
+	assert_true(side._out_head.text.contains("SHORT · 9/11"),
+		"the OUT panel lost the short label: %s" % side._out_head.text)
+
+
 func test_the_news_strip_and_quote_read_the_view() -> void:
 	_open(DESKTOP)
 	screen.view["news"] = {"title": "DERBY DAY", "line": "The city holds its breath."}

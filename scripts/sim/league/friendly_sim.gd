@@ -17,8 +17,9 @@ static func fixture(season: LeagueSeason, fx: Dictionary) -> Dictionary:
 		return LeagueFloor.resolve(season, fx, sizes)
 	var seed := LeagueSeasonSim.seed_for(season, fixture_id)
 	var conditions := LeagueCupTie.conditions_for(season, fx)
+	var mods := PoissonModel.with_short_handicap(conditions, int(sizes[0]), int(sizes[1]))
 	var score := PoissonModel.new(seed, home, away, str(conditions["weather"]),
-		conditions).sample()
+		mods, {}, hxi, axi).sample()
 	var events := MatchEvents.with_own_goals(seed, fixture_id, home, away, hxi, axi,
 		score.x, score.y)
 	score = MatchEvents.reduce_score(score, events, home, away)
