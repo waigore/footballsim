@@ -32,7 +32,8 @@ static func rows_of(club_id: String, competition_id: String) -> Array:
 		return []
 	return PLDatabase.rows(
 		"SELECT r.*, p.name AS player_name, p.nationality AS nationality, p.age AS age, "
-		+ "p.ovr AS ovr, p.role AS role, p.pos AS pos FROM player_registration r "
+		+ "p.date_of_birth AS date_of_birth, p.ovr AS ovr, p.role AS role, p.pos AS pos "
+		+ "FROM player_registration r "
 		+ "JOIN player p ON p.id = r.player_id "
 		+ "WHERE r.club_id = ? AND r.competition_id = ? AND r.state <> 'closed' "
 		+ "ORDER BY p.ord, p.id;", [club_id, competition_id])
@@ -80,7 +81,7 @@ static func player_of(player_id: String) -> Dictionary:
 	if player_id == "":
 		return {}
 	return PLDatabase.row(
-		"SELECT id, club_id, nationality, age, ovr, role, homegrown_club_id "
+		"SELECT id, club_id, nationality, age, date_of_birth, ovr, role, homegrown_club_id "
 		+ "FROM player WHERE id = ?;", [player_id])
 
 
@@ -108,6 +109,7 @@ static func tally(club_id: String, competition_id: String) -> Dictionary:
 		players.append({
 			"nationality": str(found.get("nationality", "")),
 			"age": int(found.get("age", 0)),
+			"date_of_birth": str(found.get("date_of_birth", "")),
 			"homegrown_club_id": trained,
 			"exempt": int(found.get("u21_exempt", 0)) == 1,
 			"pos": str(found.get("pos", "")),

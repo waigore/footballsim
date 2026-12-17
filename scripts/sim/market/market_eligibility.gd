@@ -87,8 +87,8 @@ static func is_domestic(competition_id: String) -> bool:
 
 static func tally(players: Array, club_id: String, competition_id: String,
 		association: String) -> Dictionary:
-	var out := {"slots": 0, "homegrown": 0, "association": 0, "non_eu": 0, "u21": 0,
-		"club_trained": 0, "keepers": 0}
+	var out := {"slots": 0, "homegrown": 0, "association": 0, "non_eu": 0, "senior_non_eu": 0,
+		"u21": 0, "club_trained": 0, "keepers": 0}
 	for raw in players:
 		var row: Dictionary = raw
 		var nationality := str(row.get("nationality", ""))
@@ -106,6 +106,8 @@ static func tally(players: Array, club_id: String, competition_id: String,
 			out["association"] = int(out["association"]) + 1
 		if is_non_eu(nationality, association):
 			out["non_eu"] = int(out["non_eu"]) + 1
+			if MarketNonEu.is_senior(row):
+				out["senior_non_eu"] = int(out["senior_non_eu"]) + 1
 	return out
 
 
@@ -127,9 +129,7 @@ static func breaches(competition_id: String, association: String, counts: Dictio
 	if is_domestic(competition_id):
 		if int(counts.get("homegrown", 0)) < homegrown_min():
 			reasons.append("homegrown_min")
-		var cap := non_eu_cap(association, competition_id)
-		if cap >= 0 and int(counts.get("non_eu", 0)) > cap:
-			reasons.append(non_eu_code(cap))
+	reasons.append_array(_cap_reasons(competition_id, association, counts))
 	return reasons
 
 
@@ -150,6 +150,8 @@ static func admits(competition_id: String, association: String, counts: Dictiona
 		after["association"] = int(after.get("association", 0)) + 1
 	if is_non_eu(str(incoming.get("nationality", "")), association):
 		after["non_eu"] = int(after.get("non_eu", 0)) + 1
+		if MarketNonEu.is_senior(incoming):
+			after["senior_non_eu"] = int(after.get("senior_non_eu", 0)) + 1
 	return bands(competition_id, association, after)
 
 
@@ -171,7 +173,16 @@ static func bands(competition_id: String, association: String, counts: Dictionar
 	if is_domestic(competition_id):
 		if size - int(counts.get("homegrown", 0)) > slots() - homegrown_min():
 			reasons.append("homegrown_min")
-		var cap := non_eu_cap(association, competition_id)
-		if cap >= 0 and int(counts.get("non_eu", 0)) > cap:
-			reasons.append(non_eu_code(cap))
+	reasons.append_array(_cap_reasons(competition_id, association, counts))
+	return reasons
+
+
+static func _cap_reasons(competition_id: String, association: String, counts: Dictionary) -> Array:
+	var reasons: Array = []
+	var cap := non_eu_cap(association, competition_id)
+	if cap >= 0 and int(counts.get("non_eu", 0)) > cap:
+		reasons.append(non_eu_code(cap))
+	var senior := MarketNonEu.senior_cap(competition_id)
+	if senior >= 0 and int(counts.get("senior_non_eu", 0)) > senior:
+		reasons.append("senior_non_eu_cap")
 	return reasons

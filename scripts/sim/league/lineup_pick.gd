@@ -7,21 +7,27 @@ static func pick(team: Dictionary, competition_id: String = "", stage: String = 
 	return pick_in(team, formation, competition_id, stage)
 
 
-static func pick_in(team: Dictionary, formation: String, competition_id: String = "",
-		stage: String = "") -> Array:
-	LineupCondition.reset()
+static func fit_pool(team: Dictionary, competition_id: String, stage: String) -> Array:
 	var club_id := str(team.get("id", ""))
 	var pool: Array = []
 	pool.append_array(team.get("starters", []))
 	pool.append_array(team.get("bench", []))
+	pool.append_array(team.get("outside", []))
 	var ineligible := LineupEligibility.ineligible(club_id, competition_id, stage)
 	var unavailable := SeasonAvailability.unavailable(club_id, competition_id)
 	var fit: Array = []
-	for p in pool:
-		var id := str(p.get("id", ""))
+	for player in pool:
+		var id := str(player.get("id", ""))
 		if id == "" or ineligible.has(id) or unavailable.has(id):
 			continue
-		fit.append(p)
+		fit.append(player)
+	return LineupSheetCap.limited(fit, competition_id, MarketWindows.country_of_club(team))
+
+
+static func pick_in(team: Dictionary, formation: String, competition_id: String = "",
+		stage: String = "") -> Array:
+	LineupCondition.reset()
+	var fit := fit_pool(team, competition_id, stage)
 	var slots: Array = TeamData.jobs(formation)
 	var out: Array = []
 	if slots.is_empty() or fit.is_empty():
