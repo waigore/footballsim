@@ -160,9 +160,10 @@ func _most_tired_outfield(t: int):
 func _role_family(role: String) -> String:
 	return SubstitutionPicker.role_family(role)
 
-func _pick_info(t: int, want_role: String, for_gk: bool) -> Dictionary:
-	return SubstitutionPicker.pick(_named_bench(t), want_role, for_gk,
-		_appeared_keys(t), _conditions())
+func _pick_info(t: int, want_role: String, for_gk: bool, leaving: Dictionary = {}) -> Dictionary:
+	var bench := OnPitchNonEu.filter_entries(_named_bench(t), _on_pitch_dicts(t), leaving,
+		str(bench_rules.get("competition_id", "")))
+	return SubstitutionPicker.pick(bench, want_role, for_gk, _appeared_keys(t), _conditions())
 
 func _pick_bench(t: int, want_role: String, for_gk: bool,
 		_slot: Vector2 = Vector2.ZERO) -> Dictionary:
@@ -174,7 +175,26 @@ func _plan_substitution(t: int, off: MatchPlayer, for_gk: bool, at_half_time: bo
 		return {}
 	if not for_gk and not sub_window_available(t, at_half_time):
 		return {}
-	return _pick_info(t, off.role, for_gk or off.is_gk)
+	var leaving := {"id": str(off.key), "key": str(off.key),
+		"nationality": _nationality_of(t, str(off.key))}
+	return _pick_info(t, off.role, for_gk or off.is_gk, leaving)
+
+func _on_pitch_dicts(t: int) -> Array:
+	var out: Array = []
+	for p in team_players(t):
+		out.append({"id": str(p.key), "key": str(p.key),
+			"nationality": _nationality_of(t, str(p.key))})
+	return out
+
+func _nationality_of(t: int, player_id: String) -> String:
+	if player_id == "":
+		return ""
+	var data: Dictionary = teams[t].get("data", {})
+	for bucket in ["starters", "bench"]:
+		for row in data.get(bucket, []):
+			if str((row as Dictionary).get("id", "")) == player_id:
+				return str((row as Dictionary).get("nationality", ""))
+	return ""
 
 func _make_substitution(t: int, for_gk: bool = false) -> bool:
 	var worst = null
