@@ -39,18 +39,21 @@ static func _tsk_semis(season: LeagueSeason, round_id: String, ids: Array) -> Ar
 	if pinned is Array and (pinned as Array).size() == 2:
 		var pairs: Array = []
 		var used := {}
+		var pinned_ok := true
 		for raw in (pinned as Array):
 			var pair: Array = raw
 			if pair.size() != 2:
-				return []
+				pinned_ok = false
+				break
 			var first := str(pair[0])
 			var second := str(pair[1])
 			if not ids.has(first) or not ids.has(second) or used.has(first) or used.has(second):
-				return []
+				pinned_ok = false
+				break
 			used[first] = true
 			used[second] = true
 			pairs.append(_host_pair("TSK", round_id, first, second))
-		if pairs.size() == 2 and used.size() == 4:
+		if pinned_ok and pairs.size() == 2 and used.size() == 4:
 			return pairs
 	if season == null or season.save == null:
 		return []
