@@ -56,14 +56,29 @@ static func _clubs(comps: Array) -> Dictionary:
 			+ "-1 AS finance_season FROM club c WHERE")
 	var rows := PLDatabase.select_in(sql, "c.competition_id", comps,
 		" AND c.stub = 0 ORDER BY c.id;")
+	var names := _competition_names(comps)
 	var out := {}
-	var repo := PLRepository.shared()
 	for row in rows:
 		var id := str(row.get("id", ""))
 		if id == "":
 			continue
-		row["competition_name"] = repo.competition_name(str(row.get("competition_id", "")))
+		var comp := str(row.get("competition_id", ""))
+		row["competition_name"] = str(names.get(comp, comp))
 		out[id] = row
+	return out
+static func _competition_names(comps: Array) -> Dictionary:
+	var out := {}
+	for comp in comps:
+		out[str(comp)] = str(comp)
+	if comps.is_empty() or not PLDatabase.table_exists("competition"):
+		return out
+	for row in PLDatabase.select_in("SELECT id, short_name, name FROM competition WHERE",
+			"id", comps):
+		var id := str(row.get("id", ""))
+		var short := str(row.get("short_name", ""))
+		if short == "":
+			short = str(row.get("name", id))
+		out[id] = short
 	return out
 static func _seats() -> Dictionary:
 	if not PLDatabase.table_exists("club_seat"):
