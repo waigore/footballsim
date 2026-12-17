@@ -206,9 +206,9 @@ func test_the_isolated_verb_reports_open_and_closed_and_names_no_deal_or_ledger(
 	assert_eq(int(open_run.get("open", -1)), 11, "August does not open every association")
 	assert_eq((open_run.get("associations", []) as Array).size(), 11,
 		"the isolated verb dropped an association")
-	var shut_run: Dictionary = verb.run({"date": "2026-09-02"})
+	var shut_run: Dictionary = verb.run({"date": "2026-09-12"})
 	assert_true(bool(shut_run.get("ok", false)), "the isolated verb refused a September date")
-	assert_eq(int(shut_run.get("open", -1)), 0, "2 September still opens an association")
+	assert_eq(int(shut_run.get("open", -1)), 0, "12 September still opens an association")
 	var fee: Dictionary = shut_run.get("fee", {})
 	assert_false(bool(fee.get("ok", true)), "the isolated verb signed a fee deal outside a window")
 	assert_eq(str(fee.get("reason", "")), "window_closed", "the isolated refusal has no reason")

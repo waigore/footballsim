@@ -28,15 +28,29 @@ static func page(manager_id: String) -> Dictionary:
 	var age := JobPeople.age_on(str(manager.get("date_of_birth", "")),
 		_today())
 	var out := _page_shell(manager_id, manager, club, status, age)
-	if not club.is_empty():
-		out["blocks"].append(WikiCompetitions.link(str(club.get("competition", ""))))
-	out["blocks"].append({"k": "chips", "items": [_seat_chip(status, club, manager)]})
-	out["blocks"].append({"k": "kv", "items": _identity(status, manager, club, profile)})
+	var band := _band_info(club_id)
+	_seat_blocks(out, status, manager, club, profile, band)
 	_append_profile(out, profile)
 	_career(out, manager_id, manager, status)
 	_spells(out, manager_id)
 	_trophies(out, manager_id)
 	return out
+
+
+static func _seat_blocks(out: Dictionary, status: String, manager: Dictionary,
+		club: Dictionary, profile: Dictionary, band: Dictionary) -> void:
+	if not club.is_empty():
+		out["blocks"].append(WikiCompetitions.link(str(club.get("competition", ""))))
+	var chips: Array = [_seat_chip(status, club, manager)]
+	if bool(band.get("seated", false)):
+		chips.append({
+			"text": str(band.get("band_label", "")), "target": {},
+			"accent": WikiModel.hex(UiTheme.color(
+				StringName(str(band.get("band_tone", "soft"))))),
+		})
+	out["blocks"].append({"k": "chips", "items": chips})
+	out["blocks"].append({"k": "kv", "items": _identity(status, manager, club, profile,
+		band)})
 
 
 static func _page_shell(manager_id: String, manager: Dictionary, club: Dictionary,
@@ -63,20 +77,34 @@ static func _append_profile(out: Dictionary, profile: Dictionary) -> void:
 
 
 static func _identity(status: String, manager: Dictionary, club: Dictionary,
-		profile: Dictionary) -> Array:
+		profile: Dictionary, band: Dictionary) -> Array:
 	var items: Array = []
 	items.append(["STATUS", status.replace("_", " ").to_upper(), true])
 	items.append(["ASSOCIATION", str(manager.get("association", "")).to_upper(), false])
 	if not club.is_empty():
 		items.append(["CLUB", str(club.get("name", "")).to_upper(), true])
 		items.append(["DIVISION", str(club.get("competition_short", "")).to_upper(), false])
-		items.append(["BOARD", _patience_label(str(club.get("id", ""))), false])
 	items.append(["PREFERRED", str(profile.get("preferred_formation", "")), true])
 	if not club.is_empty():
 		items.append(["TODAY", str(club.get("formation", "")), false])
+	if not club.is_empty():
+		items.append(["BOARD", _patience_label(str(club.get("id", ""))), false])
+	if bool(band.get("seated", false)):
+		items.append(["SEAT", str(band.get("band_label", "")), false])
+		items.append(["TABLE", WorldPulseCopy.position_label(
+			int(band.get("position", 0)), int(band.get("target", 0))), false])
 	items.append(["MENTALITY", str(profile.get("mentality", "")).replace("_", " ").to_upper(),
 		true])
 	return items
+
+
+static func _band_info(club_id: String) -> Dictionary:
+	if club_id == "" or LeagueSave.current == null or not JobSeat.available():
+		return {}
+	var save := LeagueSave.current
+	if not save.ensure_open():
+		return {}
+	return WorldPulse.band_of(save, club_id)
 
 
 static func _career(out: Dictionary, manager_id: String, _manager: Dictionary,
