@@ -57,6 +57,22 @@ func test_the_four_associations_ship_with_their_codes() -> void:
 		assert_eq(MarketWindows.code(str(pair[0])), str(pair[1]), "%s has the wrong code" % str(pair[0]))
 
 
+func test_turkey_ships_real_and_generated_windows() -> void:
+	var real := MarketWindows.windows("2026-27", "TUR")
+	assert_eq(real.size(), 2, "Turkey has no two real windows")
+	assert_eq(str(real[0]["open"]), "2026-06-30", "the Turkish summer opens elsewhere")
+	assert_eq(str(real[0]["close"]), "2026-09-12", "the Turkish summer closes elsewhere")
+	assert_eq(str(real[0]["source"]), "real", "the Turkish window is not marked real")
+	assert_eq(str(real[1]["open"]), "2027-01-02", "the Turkish winter opens elsewhere")
+	assert_eq(str(real[1]["close"]), "2027-02-06", "the Turkish winter closes elsewhere")
+	var generated := MarketWindows.windows("2027-28", "TUR")
+	assert_eq(generated.size(), 2, "a generated Turkish season has no two windows")
+	assert_eq(str(generated[0]["open"]), "2027-06-30", "the generated Turkish summer opens elsewhere")
+	assert_eq(str(generated[0]["close"]), "2027-09-12", "the generated Turkish summer closes elsewhere")
+	assert_eq(str(generated[1]["open"]), "2028-01-02", "the generated Turkish winter opens elsewhere")
+	assert_eq(str(generated[1]["close"]), "2028-02-06", "the generated Turkish winter closes elsewhere")
+
+
 func test_the_state_comes_from_the_date_alone() -> void:
 	var summer := MarketWindows.state("2026-08-01", "ENG")
 	assert_true(bool(summer.get("open", false)), "August is not in the English window")
