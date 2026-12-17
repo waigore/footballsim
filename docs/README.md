@@ -35,6 +35,7 @@ Every Markdown file at the repo root and under `docs/` must stay **≤ 500 words
 | [friendlies-constraints.md](friendlies-constraints.md) | Pre-season friendlies: tie band, calendar safety, non-effects and cup formats |
 | [availability-constraints.md](availability-constraints.md) | Suspensions, injuries, OUT list, boundary predicate registry + checker |
 | [match-report-constraints.md](match-report-constraints.md) | AUTO report predicate registry + checker |
+| [storyline-constraints.md](storyline-constraints.md) | Storyline predicate registry + checker |
 | [interest-constraints.md](interest-constraints.md) | Teams of Interest across leagues, cups and UEFA |
 | [knockout-constraints.md](knockout-constraints.md) | Watched knockout decider predicate registry + checker |
 | [match-phase-constraints.md](match-phase-constraints.md) | Match phase, restart, score and offside predicate registry + checker |

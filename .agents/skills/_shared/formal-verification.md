@@ -23,10 +23,10 @@ Like the wiki gate: draft the proposal in chat, **confirm with the owner**
 before putting `## Formal verification` on the issue (or pack). If they
 decline: omit the section (or record N/A + reason); still file.
 
-Autonomous `question` filing ([`elucidate-design-agent`](../elucidate-design-agent/SKILL.md)):
-include the proposal in Required work when rules/constraints apply — no mid-run
-ask; owner can trim on accept via clarify-github-issue (accept rewrites onto the
-feature/bug template and keeps Formal verification there).
+Autonomous work-item landing ([`elucidate-design-agent`](../elucidate-design-agent/SKILL.md)):
+include the proposal on the feature/bug body when rules/constraints apply — no
+mid-run ask. Interactive elucidate may trim after the intent ask. Residual
+`question` issues still trim on accept via clarify-github-issue.
 
 ## Issue body shape
 

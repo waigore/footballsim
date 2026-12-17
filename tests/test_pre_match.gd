@@ -226,7 +226,7 @@ func test_the_quotes_and_blurb_are_seeded_from_the_fixture() -> void:
 func test_a_derby_reads_as_one() -> void:
 	assert_true(PreMatchCopy.derby("ENG-MUN1", "ENG-MCI1"), "a derby is not recognised")
 	assert_true(PreMatchCopy.derby("ENG-MCI1", "ENG-MUN1"), "the derby depends on the order")
-	assert_false(PreMatchCopy.derby("ENG-MUN1", "ENG-LIV1"), "a non-derby was called a derby")
+	assert_true(PreMatchCopy.derby("ENG-MUN1", "ENG-LIV1"), "the shared catalogue lost the North-West derby")
 	var ctx := {"derby": true, "matchday": 4, "home_position": 2, "away_position": 3}
 	var news := PreMatchCopy.news(11, TeamData.get_team("ENG-MUN1"), TeamData.get_team("ENG-MCI1"), ctx)
 	assert_eq(str(news["title"]), "DERBY DAY", "a derby blurb does not say derby")
@@ -755,7 +755,7 @@ func test_a_league_match_names_its_competition_everywhere() -> void:
 
 func test_a_single_match_names_one_competition_on_every_surface() -> void:
 
-	var view := PreMatchModel.build("ENG-MUN1", "ENG-LIV1", {}, null)
+	var view := PreMatchModel.build("ENG-ARS1", "ENG-CHE1", {}, null)
 	assert_eq(str(view["caption"]), MatchBilling.FRIENDLY_CAPTION, "the caption changed shape")
 	assert_eq(str(view["competition"]), MatchBilling.FRIENDLY, "the briefing claims a league")
 	assert_eq(int(view["matchday"]), 0, "a friendly was given a matchday")

@@ -815,3 +815,24 @@ func test_a_skilled_escape_keeps_the_ball_more_than_a_weak_one() -> void:
 	var poor: float = plan._dribble_score(weak, 20.0, pressure, plan.e.style_of(0), false)
 	assert_gt(strong, poor,
 		"under pressure the skilled carrier did not score a higher dribble")
+
+
+func test_a_keeper_carrying_the_ball_is_kept_inside_the_pitch() -> void:
+	var eng := MatchEngine.new(9311, "ENG-MCI1", "ENG-IPS1")
+	eng.phase = "play"
+	var gk = eng._gk_of(0)
+	var own: Vector2 = eng.own_goal_pos(0)
+	var dir: int = eng.attacking_dir(0)
+	gk.pos = Vector2(own.x + 0.9 * float(dir), eng.W * 0.5)
+	gk.facing = Vector2(-float(dir), 0.0)
+	eng.ball.owner_id = gk.id
+	eng.ball.pos = gk.pos
+	eng.ball.vel = Vector2.ZERO
+	eng.ball.z = 0.0
+	eng.ball.vz = 0.0
+	for i in range(8):
+		eng._ball_physics(1.0 / 60.0)
+		assert_between(eng.ball.pos.x, 0.45, eng.L - 0.45,
+			"a keeper's ball left the pitch")
+	assert_gte((eng.ball.pos.x - gk.pos.x) * float(dir), 0.5,
+		"a keeper retreating toward his goal dragged the ball toward the line")

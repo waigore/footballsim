@@ -2,14 +2,14 @@
 name: clarify-github-issue
 description: |-
   Chat with the Footballsim product owner to accept, revise, or reject one open
-  GitHub issue labelled question (usually a design proposal from
-  elucidate-design). On accept (as-written or with revisions): rewrite the issue
-  body to the feature or bug work-item template (Design Record + Design Changelog
-  stay explicit Acceptance checkboxes), comment what changed, remove question,
-  add todo plus bug or enhancement. On reject: close the issue right away. One
-  issue per run. Use when the user asks to clarify a question issue, review a
-  design proposal, accept or reject a wiki clarification, or run the
-  clarify-github-issue skill.
+  GitHub issue labelled question (residual queue only — elucidate now lands
+  work items directly). On accept (as-written or with revisions): rewrite the
+  issue body to the feature or bug work-item template (Design Record + Design
+  Changelog stay explicit Acceptance checkboxes), comment what changed, remove
+  question, add todo plus bug or enhancement. On reject: close the issue right
+  away. One issue per run. Use when the user asks to clarify a question issue,
+  review a leftover design proposal, accept or reject a wiki clarification, or
+  run the clarify-github-issue skill.
 
   Examples:
     - no target → pick one open question; interview in chat; accept/reject
@@ -22,21 +22,24 @@ description: |-
 One **open `question` issue** per run, via **chat** with the product owner.
 Deliverable: issue accepted into the `todo` queue, or **closed** on reject.
 
+**Scope:** residual `question` issues only. New design proposals land as work
+items via [`elucidate-design-agent`](../elucidate-design-agent/SKILL.md) (no
+`question` label).
+
 Does **not** edit the wiki, write game code, or open a PR — that is
 [`resolve-issue-agent`](../resolve-issue-agent/SKILL.md) after accept.
-
-Filing new design proposals → [`elucidate-design-agent`](../elucidate-design-agent/SKILL.md).
 
 ## Sources
 
 | Source | Role |
 |--------|------|
-| Open issues with `question` | Review queue |
+| Open issues with `question` | Residual review queue |
 | Issue body (proposed design + required work) | Decision material |
 | Owner chat replies | Accept / revise / reject |
 | [`../_shared/plain-english.md`](../_shared/plain-english.md) | Wording |
-| [`../elucidate-design-agent/references/issue-template.md`](../elucidate-design-agent/references/issue-template.md) | Incoming question shape |
+| [`references/question-template.md`](references/question-template.md) | Incoming question shape |
 | [`references/accept-rewrite.md`](references/accept-rewrite.md) | Accept body rewrite |
+| [`../elucidate-design-agent/references/ux-layouts.md`](../elucidate-design-agent/references/ux-layouts.md) | Draw layouts on accept if UX impacted and missing |
 | [`../file-github-issue/references/feature-template.md`](../file-github-issue/references/feature-template.md) | Accept → `enhancement` |
 | [`../file-github-issue/references/bug-template.md`](../file-github-issue/references/bug-template.md) | Accept → `bug` |
 

@@ -255,6 +255,24 @@ func test_the_watched_start_gates_a_short_side() -> void:
 	_restore_squad(short_club, ids)
 
 
+func test_the_auto_path_plays_a_short_fit_side_through_its_handicap() -> void:
+	var fx := _fixture()
+	var home := str(fx["home_club_id"])
+	var away := str(fx["away_club_id"])
+	var ids := _squad_ids(away)
+	_shorten_squad(away, 9)
+	var sizes := LeagueFloor.sizes(home, away, COMP, str(fx.get("stage", "")))
+	assert_true(int(sizes[1]) >= MatchFloor.MIN_PLAYERS and int(sizes[1]) < 11,
+		"a short fit side did not read as seven to ten: %d" % int(sizes[1]))
+	LeagueSeasonSim.fixture(season, fx)
+	var row := PLDatabase.row(
+		"SELECT status, result_kind FROM league_fixture WHERE id = ?;", [str(fx["id"])])
+	assert_eq(str(row.get("status", "")), "played", "the short fit AUTO fixture did not play")
+	assert_ne(str(row.get("result_kind", "")), MatchFloor.REASON_SIDE,
+		"the short fit AUTO fixture forfeited instead of kicking off short")
+	_restore_squad(away, ids)
+
+
 func test_a_void_writes_nothing_to_the_table() -> void:
 	var home_ids := _squad_ids(HOME)
 	var away_ids := _squad_ids(AWAY)
