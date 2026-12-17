@@ -671,6 +671,59 @@ func test_the_greek_cup_stagger_matches_the_agreed_field() -> void:
 	var seen := {}
 	for role in ["R1", "R32"]:
 		for club_id in _cup_members("GFC", str(role)):
+			assert_false(seen.has(str(club_id)), "%s enters the cup twice" % club_id)
+			seen[str(club_id)] = true
+			var club := PLRepository.shared().club(str(club_id))
+			assert_eq(str(club.get("reserve_of", "")), "",
+				"a reserve B-team entered the Greek Football Cup")
+
+
+func test_greece_ships_live_real_uefa_entrants() -> void:
+	var expected := {
+		"Olympiacos": "UCL", "AEK Athens": "UCL", "PAOK": "UEL",
+		"OFI Crete": "UEL", "Panathinaikos": "UECL",
+	}
+	var seen := 0
+	for row in PLDatabase.rows(
+			"SELECT c.id, c.name, c.stub, m.competition_id FROM competition_member m "
+			+ "JOIN club c ON c.id = m.member_id WHERE c.country = 'GRE' "
+			+ "AND m.competition_id IN ('UCL','UEL','UECL') AND m.role NOT LIKE 'drop:%';"):
+		seen += 1
+		assert_eq(int(row["stub"]), 0, "a Greek UEFA entrant is still a stub")
+		var name := str(row["name"])
+		assert_true(expected.has(name), "unexpected Greek UEFA entrant %s" % name)
+		assert_eq(str(row["competition_id"]), str(expected[name]),
+			"%s enters the wrong competition" % name)
+	assert_eq(seen, 5, "Greece does not enter five UEFA clubs")
+	var stubs := PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM competition_member m JOIN club c ON c.id = m.member_id "
+		+ "WHERE c.country = 'GRE' AND c.stub = 1 "
+		+ "AND m.competition_id IN ('UCL','UEL','UECL');")
+	assert_eq(int(stubs["n"]), 0, "a Greek UEFA stub entrant survived supersession")
+
+
+func test_every_greek_competition_has_its_market_row() -> void:
+	var rules := MarketRules.rules()
+	assert_true((rules.get("revenue", {}) as Dictionary).get("multiplier", {}).has("GSL"),
+		"GSL has no revenue multiplier")
+	assert_true((rules.get("revenue", {}) as Dictionary).get("ticket_price", {}).has("GSL"),
+		"GSL has no ticket price")
+	assert_true((rules.get("prize", {}) as Dictionary).get("pool", {}).has("GSL"),
+		"GSL has no prize pool")
+	assert_true((rules.get("revenue", {}) as Dictionary).get("multiplier", {}).has("GSL2"),
+		"GSL2 has no revenue multiplier")
+	assert_true((rules.get("prize", {}) as Dictionary).get("cup", {}).has("GFC"),
+		"GFC has no cup prize")
+	assert_true((rules.get("prize", {}) as Dictionary).get("supercup", {}).has("GSC"),
+		"GSC has no supercup prize")
+	var registration: Dictionary = rules.get("registration", {})
+	assert_eq(int((registration.get("non_eu_cap_by_competition", {}) as Dictionary).get("GSL", -1)),
+		8, "GSL lost its eight non-EU registration cap")
+	assert_eq(int((registration.get("senior_non_eu_cap_by_competition", {}) as Dictionary).get("GSL", -1)),
+		5, "GSL lost its five senior non-EU cap")
+	assert_eq(int((registration.get("matchday_non_eu_cap_by_competition", {}) as Dictionary).get("GSL", -1)),
+		5, "GSL lost its five non-EU matchday cap")
+
 func test_the_seed_ships_the_czech_pair() -> void:
 	assert_eq(PLRepository.shared().club_ids("CZ1").size(), 16, "Chance Liga is not sixteen clubs")
 	assert_eq(PLRepository.shared().club_ids("CZ2").size(), 16, "Chance Národní Liga is not sixteen clubs")
@@ -736,13 +789,6 @@ func test_the_mol_cup_stagger_matches_the_agreed_field() -> void:
 			seen[str(club_id)] = true
 			var club := PLRepository.shared().club(str(club_id))
 			assert_eq(str(club.get("reserve_of", "")), "",
-				"a reserve B-team entered the Greek Football Cup")
-
-
-func test_greece_ships_live_real_uefa_entrants() -> void:
-	var expected := {
-		"Olympiacos": "UCL", "AEK Athens": "UCL", "PAOK": "UEL",
-		"OFI Crete": "UEL", "Panathinaikos": "UECL",
 				"a reserve B-team entered the MOL Cup")
 
 
@@ -754,43 +800,6 @@ func test_czechia_ships_live_real_uefa_entrants() -> void:
 	var seen := 0
 	for row in PLDatabase.rows(
 			"SELECT c.id, c.name, c.stub, m.competition_id FROM competition_member m "
-			+ "JOIN club c ON c.id = m.member_id WHERE c.country = 'GRE' "
-			+ "AND m.competition_id IN ('UCL','UEL','UECL') AND m.role NOT LIKE 'drop:%';"):
-		seen += 1
-		assert_eq(int(row["stub"]), 0, "a Greek UEFA entrant is still a stub")
-		var name := str(row["name"])
-		assert_true(expected.has(name), "unexpected Greek UEFA entrant %s" % name)
-		assert_eq(str(row["competition_id"]), str(expected[name]),
-			"%s enters the wrong competition" % name)
-	assert_eq(seen, 5, "Greece does not enter five UEFA clubs")
-	var stubs := PLDatabase.row(
-		"SELECT COUNT(*) AS n FROM competition_member m JOIN club c ON c.id = m.member_id "
-		+ "WHERE c.country = 'GRE' AND c.stub = 1 "
-		+ "AND m.competition_id IN ('UCL','UEL','UECL');")
-	assert_eq(int(stubs["n"]), 0, "a Greek UEFA stub entrant survived supersession")
-
-
-func test_every_greek_competition_has_its_market_row() -> void:
-	var rules := MarketRules.rules()
-	assert_true((rules.get("revenue", {}) as Dictionary).get("multiplier", {}).has("GSL"),
-		"GSL has no revenue multiplier")
-	assert_true((rules.get("revenue", {}) as Dictionary).get("ticket_price", {}).has("GSL"),
-		"GSL has no ticket price")
-	assert_true((rules.get("prize", {}) as Dictionary).get("pool", {}).has("GSL"),
-		"GSL has no prize pool")
-	assert_true((rules.get("revenue", {}) as Dictionary).get("multiplier", {}).has("GSL2"),
-		"GSL2 has no revenue multiplier")
-	assert_true((rules.get("prize", {}) as Dictionary).get("cup", {}).has("GFC"),
-		"GFC has no cup prize")
-	assert_true((rules.get("prize", {}) as Dictionary).get("supercup", {}).has("GSC"),
-		"GSC has no supercup prize")
-	var registration: Dictionary = rules.get("registration", {})
-	assert_eq(int((registration.get("non_eu_cap_by_competition", {}) as Dictionary).get("GSL", -1)),
-		8, "GSL lost its eight non-EU registration cap")
-	assert_eq(int((registration.get("senior_non_eu_cap_by_competition", {}) as Dictionary).get("GSL", -1)),
-		5, "GSL lost its five senior non-EU cap")
-	assert_eq(int((registration.get("matchday_non_eu_cap_by_competition", {}) as Dictionary).get("GSL", -1)),
-		5, "GSL lost its five non-EU matchday cap")
 			+ "JOIN club c ON c.id = m.member_id WHERE c.country = 'CZE' "
 			+ "AND m.competition_id IN ('UCL','UEL','UECL') AND m.role NOT LIKE 'drop:%';"):
 		seen += 1
