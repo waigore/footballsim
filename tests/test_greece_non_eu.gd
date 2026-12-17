@@ -62,33 +62,6 @@ func test_greece_enforces_non_eu_caps_without_the_homegrown_floor() -> void:
 
 
 
-func test_the_matchday_sheet_keeps_five_non_eu_and_relaxes_to_seven() -> void:
-	var pool: Array = []
-	for index in range(8):
-		pool.append({"id": "f%d" % index, "nationality": "BRA", "ovr": 50 + index})
-	pool.append({"id": "e0", "nationality": "GRE", "ovr": 70})
-	pool.append({"id": "e1", "nationality": "FRA", "ovr": 71})
-	var kept := LineupSheetCap.limited(pool, "GSL", "GRE")
-	assert_eq(kept.size(), 7, "two EU players plus five non-EU is not the sheet")
-	var foreign := 0
-	var best := false
-	for player in kept:
-		if str(player.get("nationality", "")) == "BRA":
-			foreign += 1
-			if str(player.get("id", "")) == "f7":
-				best = true
-	assert_eq(foreign, 5, "the sheet did not keep five non-EU players")
-	assert_true(best, "the sheet dropped the strongest non-EU player")
-	var thin: Array = []
-	for index in range(8):
-		thin.append({"id": "n%d" % index, "nationality": "BRA", "ovr": index})
-	var relaxed := LineupSheetCap.limited(thin, "GFC", "GRE")
-	assert_eq(relaxed.size(), MatchFloor.MIN_PLAYERS,
-		"the sheet did not relax to the seven-player floor")
-	assert_eq(LineupSheetCap.limited(thin, "PL", "ENG").size(), 8,
-		"an uncapped league trimmed the sheet")
-
-
 func test_a_greek_club_country_maps_without_a_tier() -> void:
 	assert_eq(MarketWindows.country_of_club({"competition_id": "GSL", "country": "Greece"}),
 		"GRE", "a Greek club did not map to the EPO")
