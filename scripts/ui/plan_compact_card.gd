@@ -12,7 +12,6 @@ var _kick: Label = null
 var _home: Label = null
 var _score: Label = null
 var _away: Label = null
-var _pill: StoryPill = null
 
 
 func _init() -> void:
@@ -22,10 +21,6 @@ func _init() -> void:
 	if box != null:
 		box.set_corner_radius_all(6)
 		add_theme_stylebox_override("panel", box)
-	_pill = StoryPill.new()
-	_pill.name = "StoryTag"
-	_pill.visible = false
-	add_child(_pill)
 	_kick = LeafText.label("Kick", KICK_SIZE, HORIZONTAL_ALIGNMENT_LEFT, true)
 	_kick.add_theme_color_override("font_color", UiTheme.color(&"gold"))
 	add_child(_kick)
@@ -40,15 +35,13 @@ func _init() -> void:
 	add_child(_away)
 
 
-func show_result(fx: Dictionary, lead: float = 0.0, trail: float = 0.0,
-		base_h: float = -1.0) -> void:
+func show_result(fx: Dictionary, lead: float = 0.0, trail: float = 0.0) -> void:
 	_home_club = str(fx.get("home_club_id", ""))
 	_away_club = str(fx.get("away_club_id", ""))
 	var bold := UiTheme.bold()
 	var name_px := LeagueReportCompact.name_px()
 	var place := LeagueReportCompact.cells(Rect2(Vector2.ZERO, size), fx, bold, lead, trail)
-	var line_h: float = minf(size.y, base_h) if base_h > 0.0 else size.y
-	var base: float = ChromeRhythm.row_baseline(line_h, bold, NAME_SIZE) if line_h > 0.0 else 0.0
+	var base: float = ChromeRhythm.row_baseline(size.y, bold, NAME_SIZE) if size.y > 0.0 else 0.0
 	_show_status(fx, base)
 	var flag_h := EntityLabel.icon_size(size.y)
 	var home_place: Dictionary = place["home"]
@@ -80,12 +73,6 @@ func show_result(fx: Dictionary, lead: float = 0.0, trail: float = 0.0,
 	LeafText.place(_score, Vector2(float((place["score"] as Dictionary)["x"]) - score_w * 0.5,
 		base), name_px, score_w + 4.0)
 	_score.visible = true
-	var tag := str(fx.get("storyline_tag", ""))
-	_pill.visible = tag != ""
-	if _pill.visible:
-		_pill.show_tag(tag)
-		_pill.position = Vector2(float(home_place["x"]),
-			base + ChromeRhythm.descent(bold, name_px) + 8.0)
 
 
 func _show_status(fx: Dictionary, base: float) -> void:

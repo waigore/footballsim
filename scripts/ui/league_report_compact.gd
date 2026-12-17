@@ -93,9 +93,8 @@ static func append_rows(items: Array, rows: Array, flags: Dictionary, vp: Vector
 	var place := grid(vp, touch)
 	var cols := int(place["cols"])
 	var line_h := float(place["h"])
+	var step := line_h + float(place["gap"])
 	var col := 0
-	var row_top := y
-	var tallest := 0.0
 	var head_h: float = ReportBoard.head_band_h()
 	var days := {}
 	for report in rows:
@@ -107,30 +106,21 @@ static func append_rows(items: Array, rows: Array, flags: Dictionary, vp: Vector
 		var day := str(fx.get("kickoff", ""))
 		if (bool(flags["mixed"]) and comp != last_comp) or (span and day != last_day):
 			if col > 0:
-				y = row_top + tallest + float(place["gap"])
+				y += step
 				col = 0
-				tallest = 0.0
 			last_comp = comp
 			last_day = day
 			items.append({"id": "", "kind": "league_head", "competition": comp,
 				"matchday": int(fx.get("matchday", 1)), "day": day if span else "",
 				"rect": Rect2(24.0, y, vp.x - 48.0, head_h)})
 			y += head_h
-			row_top = y
-		if col == 0:
-			row_top = y
-		var tagged := str(fx.get("storyline_tag", "")) != ""
-		var extra: float = 8.0 + StoryPill.height_for() if tagged else 0.0
-		var h := line_h + extra
-		var row := Rect2(float((place["x"] as Array)[col]), y, float(place["w"]), h)
+		var row := Rect2(float((place["x"] as Array)[col]), y, float(place["w"]), line_h)
 		items.append({"id": "match:" + str(fx.get("id", "")), "kind": "result",
-			"compact": true, "report": report, "rect": row, "base_h": line_h})
-		tallest = maxf(tallest, h)
+			"compact": true, "report": report, "rect": row})
 		col += 1
 		if col >= cols:
-			y = row_top + tallest + float(place["gap"])
+			y += step
 			col = 0
-			tallest = 0.0
 	if col > 0:
-		y = row_top + tallest + float(place["gap"])
+		y += step
 	return y

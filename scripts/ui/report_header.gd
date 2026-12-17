@@ -50,9 +50,7 @@ static func show(
 	if date != "" and hints != null:
 		hints.add(DateHints.strip(UiTheme.medium(), label, Vector2(24.0, date_y),
 			ReportChrome.DATE_SIZE), date)
-	var story_h := float(view.get("story_height", 0.0))
-	_show_captions(captions, fx, board.size, bold, interest, names,
-		MatchStoryBlock.caption_shift(story_h))
+	_show_captions(captions, fx, board.size, bold, interest, names)
 	EntityLabel.settle_flags(board, 4)
 
 
@@ -76,9 +74,8 @@ static func hide(home: Label, score_label: Label, away: Label, date_label: Label
 
 
 static func _show_captions(captions: Array, fx: Dictionary, vp: Vector2, bold: Font,
-		interest: Dictionary, names: InterestNames, shift: float = 0.0) -> void:
+		interest: Dictionary, names: InterestNames) -> void:
 	var places := LeagueReportSheet.columns(vp)
-	var caption_y := ReportChrome.caption_y() + shift
 	var pairs := [["home_x", "home_club_id", "home_name"], ["away_x", "away_club_id", "away_name"]]
 	for i in range(2):
 		var pair: Array = pairs[i]
@@ -86,7 +83,7 @@ static func _show_captions(captions: Array, fx: Dictionary, vp: Vector2, bold: F
 		var club := str(fx.get(pair[1], ""))
 		var room := float(places["w"])
 		var lead: float = EntityLabel.flag_at(captions[i].get_parent(), 2 + i,
-			Vector2(x, caption_y - float(ReportChrome.CAPTION_SIZE) * 1.1),
+			Vector2(x, ReportChrome.caption_y() - float(ReportChrome.CAPTION_SIZE) * 1.1),
 			float(ReportChrome.CAPTION_SIZE), EntityLabel.club_flag(club))
 		x += lead
 		room = maxf(room - lead, 40.0)
@@ -94,10 +91,10 @@ static func _show_captions(captions: Array, fx: Dictionary, vp: Vector2, bold: F
 			ReportChrome.CAPTION_SIZE, room)
 		var cap := captions[i] as Label
 		cap.add_theme_color_override("font_color", LeagueInterestMark.ink(interest, club))
-		WikiText.fill(cap, caption, Vector2(x, caption_y), room)
+		WikiText.fill(cap, caption, Vector2(x, ReportChrome.caption_y()), room)
 		cap.visible = true
 		if names != null:
-			names.add(InterestNames.strip(bold, caption, x, caption_y,
+			names.add(InterestNames.strip(bold, caption, x, ReportChrome.caption_y(),
 				ReportChrome.CAPTION_SIZE), club)
 
 

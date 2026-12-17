@@ -35,8 +35,7 @@ static func result(panel: Panel, rect: Rect2, item: Dictionary, interest: Dictio
 		LeaguePlanRows.chip_trail())
 	var home_id := str(fx.get("home_club_id", ""))
 	var away_id := str(fx.get("away_club_id", ""))
-	var line_h: float = minf(rect.size.y, float(item.get("base_h", rect.size.y)))
-	var base: float = ChromeRhythm.row_baseline(line_h, bold, name_px)
+	var base: float = ChromeRhythm.row_baseline(rect.size.y, bold, name_px)
 	var home := panel.get_node("Home") as Label
 	var home_x := float(place["home"]["x"]) - rect.position.x
 	var home_w := float(place["home"]["w"])
@@ -75,19 +74,6 @@ static func result(panel: Panel, rect: Rect2, item: Dictionary, interest: Dictio
 			name_px), home_id)
 		names.add(InterestNames.strip(bold, away_text, rect.position.x + away_x, base,
 			name_px), away_id)
-	var pill := panel.get_node_or_null("StoryTag") as StoryPill
-	var tag := str(fx.get("storyline_tag", ""))
-	if tag == "":
-		if pill != null:
-			pill.visible = false
-		return
-	if pill == null:
-		pill = StoryPill.new()
-		pill.name = "StoryTag"
-		panel.add_child(pill)
-	pill.show_tag(tag)
-	pill.position = Vector2(float(place["home"]["x"]) - rect.position.x,
-		base + ChromeRhythm.descent(bold, name_px) + 8.0)
 
 
 static func play(panel: Panel, rect: Rect2, item: Dictionary) -> void:

@@ -47,22 +47,18 @@ static func layout(plan: Array, interest: Dictionary, left: float, right: float,
 			y += HEAD_H + gap
 			row_top = y
 		var played := str(fx.get("status", "")) == "played"
-		var tagged := str(fx.get("storyline_tag", "")) != ""
-		var extra: float = 8.0 + StoryPill.height_for() if tagged else 0.0
-		var base_h: float = float(place["h"]) if compact and played \
+		var h: float = float(place["h"]) if compact and played \
 			else maxf(row_h, LeagueBlock.height(fx))
-		var h: float = base_h + extra
 		if col == 0:
 			row_top = y
 		var cell := Rect2(float(xs[col]), y, w, h)
 		items.append({"id": "fixture:" + str(fx["id"]), "kind": "row", "rect": cell,
-			"fixture": fx, "compact": compact and played, "base_h": base_h,
+			"fixture": fx, "compact": compact and played,
 			"home_ink": LeagueInterestMark.ink(interest, str(fx.get("home_club_id", ""))),
 			"away_ink": LeagueInterestMark.ink(interest, str(fx.get("away_club_id", "")))})
 		tallest = maxf(tallest, h)
 		if not played:
-			var chip_cell := Rect2(cell.position, Vector2(cell.size.x, minf(cell.size.y, base_h)))
-			var chip := LeaguePlanRows.chip_rect(chip_cell)
+			var chip := LeaguePlanRows.chip_rect(cell)
 			items.append({"id": "toggle:" + str(fx["id"]), "kind": "chip",
 				"rect": chip, "fixture": fx})
 		col += 1

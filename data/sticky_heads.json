@@ -1,6 +1,6 @@
 {
   "kinds": ["head", "eu_head", "caption", "rules_head"],
-  "exempt": ["col_head", "round_head", "league_head", "headline_head"],
+  "exempt": ["col_head", "round_head", "league_head"],
   "emitters": [
     {"path": "scripts/ui/league_table_head.gd", "kinds": ["head", "caption"],
       "why": "season TABLES column band and the FULL group captions in its stack"},

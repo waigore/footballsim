@@ -52,9 +52,6 @@ var _home: Label = null
 var _score: Label = null
 var _away: Label = null
 var _date: Label = null
-var _story_panel: Panel = null
-var _story_pill: StoryPill = null
-var _story_text: Label = null
 var _captions: Array = []
 var _pools := {"head_label": [], "head_rule": [], "note": [], "result": [], "play": []}
 
@@ -76,28 +73,6 @@ func _init() -> void:
 	for i in range(2):
 		_captions.append(WikiText.label(self, "Caption%d" % i,
 			ChromeDensity.read_size(CAPTION_SIZE), true, UiTheme.color(&"text")))
-	_story_panel = Panel.new()
-	_story_panel.name = "Story"
-	_story_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_story_panel.visible = false
-	add_child(_story_panel)
-	_story_pill = StoryPill.new()
-	_story_pill.name = "StoryTag"
-	_story_pill.visible = false
-	_story_panel.add_child(_story_pill)
-	_story_text = Label.new()
-	_story_text.name = "StoryText"
-	_story_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_story_text.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	_story_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_story_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_story_text.clip_text = false
-	_story_text.add_theme_font_override("font", UiTheme.medium())
-	_story_text.add_theme_font_size_override("font_size",
-		ChromeDensity.read_size(MatchStoryBlock.TEXT_SIZE))
-	_story_text.add_theme_color_override("font_color", UiTheme.color(&"text"))
-	_story_text.add_theme_constant_override("line_spacing", 2)
-	_story_panel.add_child(_story_text)
 	_hide_header()
 	BoardPool.hide_tail(_captions, 0)
 
@@ -108,7 +83,7 @@ func settle(items: Array, vp: Vector2) -> void:
 		names.clear()
 	_hide_header()
 	BoardPool.hide_tail(_captions, 0)
-	var used := {"head": 0, "result": 0, "play": 0, "note": 0, "story": 0}
+	var used := {"head": 0, "result": 0, "play": 0, "note": 0}
 	_settle_header()
 	var places := LeagueReportSheet.columns(vp)
 	var strip_items: Array = []
@@ -138,14 +113,8 @@ func settle(items: Array, vp: Vector2) -> void:
 				strip_items.append(item)
 			"fixture", "note":
 				strip_items.append(item)
-			"story":
-				_show_story(item)
-				used["story"] = 1
 	strip.settle(strip_items, view.get("fixture", {}) if view.get("fixture", {}) is Dictionary
 		else {}, [float(places["w"]), float(places["w"])])
-	if int(used["story"]) == 0:
-		_story_panel.visible = false
-		_story_pill.visible = false
 	BoardPool.hide_tail(_pool("head_label"), used["head"])
 	BoardPool.hide_tail(_pool("head_rule"), used["head"])
 	BoardPool.hide_tail(_pool("note"), used["note"])
@@ -164,32 +133,6 @@ func settle(items: Array, vp: Vector2) -> void:
 			var local: Rect2 = zone["rect"]
 			names.add_player(Rect2(node.position + local.position, local.size),
 				str(zone["player_id"]))
-
-
-func _show_story(item: Dictionary) -> void:
-	var rect: Rect2 = item["rect"]
-	var story: Dictionary = item.get("story", {})
-	_story_panel.position = rect.position
-	_story_panel.size = rect.size
-	_story_panel.visible = true
-	var box := StyleBoxFlat.new()
-	box.bg_color = UiTheme.color(&"panel_light")
-	box.border_color = Color(UiTheme.color(&"gold"), 0.35)
-	box.set_border_width_all(1)
-	box.set_corner_radius_all(6)
-	_story_panel.add_theme_stylebox_override("panel", box)
-	var pad := MatchStoryBlock.PAD
-	var tag := str(story.get("tag", ""))
-	_story_pill.visible = tag != ""
-	var text_top := pad
-	if _story_pill.visible:
-		_story_pill.show_tag(tag)
-		_story_pill.position = Vector2(pad, pad)
-		text_top += _story_pill.size.y + MatchStoryBlock.TAG_GAP
-	_story_text.text = str(story.get("text", ""))
-	_story_text.position = Vector2(pad, text_top)
-	_story_text.size = Vector2(maxf(rect.size.x - pad * 2.0, 0.0),
-		maxf(rect.size.y - text_top - pad, 0.0))
 
 
 func _hide_header() -> void:
