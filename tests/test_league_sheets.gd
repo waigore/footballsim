@@ -183,7 +183,7 @@ func test_europe_groups_its_nations_in_authored_order_with_floors_and_ticks() ->
 		if str(item.get("kind", "")) == "nation":
 			nations.append(str(item["label"]))
 	assert_eq(nations, ["ENGLAND", "SPAIN", "GERMANY", "ITALY", "NETHERLANDS", "FRANCE",
-		"PORTUGAL", "BELGIUM", "SCOTLAND", "TURKEY", "BRAZIL", "ARGENTINA"],
+		"PORTUGAL", "BELGIUM", "SCOTLAND", "TURKEY", "GREECE", "BRAZIL", "ARGENTINA"],
 		"the nations are not in the authored order")
 	var floors := _ids_of(items, "wfloor:")
 	assert_eq(floors, ["wfloor:England", "wfloor:Spain", "wfloor:Germany", "wfloor:Italy",

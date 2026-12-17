@@ -8,8 +8,7 @@ static func _pick(rng: Variant, lines: Array, i: int = -1) -> String:
 	return lines[(rng as RandomNumberGenerator).randi_range(0, lines.size() - 1)]
 
 
-static func _lane(e: MatchEngine, t: int, pos: Vector2) -> String:
-	var ax: float = e.attacking_x(t, pos)
+static func _lane(ax: float, pos: Vector2) -> String:
 	if absf(pos.y - 34.0) > 17.0:
 		if ax > 60.0:
 			return "out wide in the final third"
@@ -25,53 +24,49 @@ static func _lane(e: MatchEngine, t: int, pos: Vector2) -> String:
 	return "deep"
 
 
-static func _scoreline(e: MatchEngine) -> String:
-	return "%s %d-%d %s" % [e.teams[0]["data"]["short"], e.score[0], e.score[1], e.teams[1]["data"]["short"]]
+static func _scoreline(home_short: String, home_goals: int, away_goals: int, away_short: String) -> String:
+	return "%s %d-%d %s" % [home_short, home_goals, away_goals, away_short]
 
 
-static func live(e: MatchEngine) -> String:
-	var t: int = e.possession_team
-	var tn: String = e.teams[t]["data"]["short"]
-	var on: String = e.teams[1 - t]["data"]["short"]
-	if e.phase == "restart":
-		var k: String = str(e.restart.get("type", ""))
+static func line(facts: Dictionary) -> String:
+	var team_short: String = str(facts.get("team_short", ""))
+	var other_short: String = str(facts.get("other_short", ""))
+	if str(facts.get("phase", "")) == "restart":
+		var k: String = str(facts.get("restart", ""))
 		if k == "penalty":
-			return "Penalty for %s. The ground holds its breath." % tn
+			return "Penalty for %s. The ground holds its breath." % team_short
 		if k == "corner":
-			return "Corner for %s — bodies arriving in the box." % tn
+			return "Corner for %s — bodies arriving in the box." % team_short
 		if k == "throw_in":
-			return "%s to restart from the touchline." % tn
+			return "%s to restart from the touchline." % team_short
 		if k == "goal_kick":
-			return "Goal kick for %s." % tn
+			return "Goal kick for %s." % team_short
 		if k == "kickoff":
-			return "%s lined up to get us going." % tn
-		return "%s over a free kick." % tn
-	var owner = e.ball_owner()
-	var where := _lane(e, t, e.ball.pos)
-	var i: int = int(e.clock * 0.4) % 3
-	if owner != null and owner.is_gk:
-		return "%s work it out from the back through the keeper." % tn
-	if owner != null:
-		var pu: float = e.pressure_on(owner)
-		var tail := ""
-		if e.clock > 4500.0 and e.score[0] != e.score[1]:
-			tail = "  %s." % _scoreline(e)
-		if pu >= 0.6:
+			return "%s lined up to get us going." % team_short
+		return "%s over a free kick." % team_short
+	var where: String = _lane(float(facts.get("attacking_x", 0.0)), facts.get("ball_pos", Vector2.ZERO))
+	var i: int = int(float(facts.get("clock", 0.0)) * 0.4) % 3
+	var tail := ""
+	if float(facts.get("clock", 0.0)) > 4500.0 and int(facts.get("home_goals", 0)) != int(facts.get("away_goals", 0)):
+		tail = "  %s." % _scoreline(str(facts.get("home_short", "")), int(facts.get("home_goals", 0)),
+			int(facts.get("away_goals", 0)), str(facts.get("away_short", "")))
+	var owner_name: String = str(facts.get("owner_name", ""))
+	if bool(facts.get("owner_is_gk", false)):
+		return "%s work it out from the back through the keeper." % team_short
+	if bool(facts.get("owner", false)):
+		if float(facts.get("pressure", 0.0)) >= 0.6:
 			return _pick(null, [
-				"%s snap at %s %s." % [on, owner.name, where],
-				"%s is hounded %s by %s." % [owner.name, where, on],
-				"%s press hard and %s has nowhere to go." % [on, owner.name],
+				"%s snap at %s %s." % [other_short, owner_name, where],
+				"%s is hounded %s by %s." % [owner_name, where, other_short],
+				"%s press hard and %s has nowhere to go." % [other_short, owner_name],
 			], i) + tail
 		return _pick(null, [
-			"%s carries it %s for %s." % [owner.name, where, tn],
-			"%s keep it patient %s." % [tn, where],
-			"%s build %s through %s." % [tn, where, owner.name],
+			"%s carries it %s for %s." % [owner_name, where, team_short],
+			"%s keep it patient %s." % [team_short, where],
+			"%s build %s through %s." % [team_short, where, owner_name],
 		], i) + tail
-	var tail2 := ""
-	if e.clock > 4500.0 and e.score[0] != e.score[1]:
-		tail2 = "  %s." % _scoreline(e)
 	return _pick(null, [
 		"Loose ball %s — both sides scrapping for it." % where,
 		"Scrappy stuff %s — nobody in control." % where,
 		"It's pinball %s." % where,
-	], i) + tail2
+	], i) + tail
