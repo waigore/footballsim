@@ -9,7 +9,12 @@ func _ball_physics(dt: float, goal_mode: bool = false) -> void:
 		else:
 			var lead = 0.55 + 0.18 * sin(clock * 9.0 + p.id)
 			var ahead = p.facing * lead + p.vel * 0.045
+			if p.is_gk:
+				ahead = Vector2(float(attacking_dir(p.team)), 0.0) * lead
 			var target = p.pos + ahead
+			if p.is_gk:
+				target.x = clampf(target.x, 0.45, L - 0.45)
+				target.y = clampf(target.y, 0.45, W - 0.45)
 			ball.pos = ball.pos.lerp(target, clampf(dt * 16.0, 0.0, 1.0))
 			ball.vel = p.vel
 			ball.z = 0.0
