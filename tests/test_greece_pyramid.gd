@@ -24,7 +24,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	GreeceSplitHarness.invalidate()
-	var save := LeagueSaveBoot.create("Greek Split", {}, SEED, ["SCH"])
+	var save := LeagueSaveBoot.create("Greek Split", {}, SEED, ["GSL"])
 	assert_not_null(save, "the Greek split save was not created")
 	GreeceSplitHarness.bind_save(save)
 	season = LeagueSeason.new()
@@ -34,7 +34,7 @@ func before_all() -> void:
 	season.rules = save.rules
 	season.rng.seed = SEED
 	LeagueSeason.active = season
-	_adopt_gsl()
+	_bind_gsl_clubs()
 	_seed_field()
 
 
@@ -58,29 +58,16 @@ func _clean() -> void:
 			DirAccess.remove_absolute(SAVE_DIR.path_join(name))
 
 
-func _adopt_gsl() -> void:
-	PLDatabase.execute(
-		"INSERT INTO competition (id, name, short_name, season_label, country, rules) "
-		+ "VALUES ('GSL', 'Super League 1', 'SL1', '2026-27', 'Greece', ?);",
-		['{"kind":"league"}'])
+func _bind_gsl_clubs() -> void:
 	var picked := PLDatabase.rows(
-		"SELECT id FROM club WHERE competition_id = 'PL' ORDER BY id LIMIT 14;")
+		"SELECT id FROM club WHERE competition_id = 'GSL' ORDER BY id;")
 	clubs = []
 	rank = {}
 	for row in picked:
 		var club_id := str(row["id"])
 		clubs.append(club_id)
 		rank[club_id] = clubs.size() - 1
-		PLDatabase.execute(
-			"UPDATE club SET competition_id = 'GSL' WHERE id = ?;", [club_id])
-	assert_eq(clubs.size(), 14, "the synthetic Super League is not 14 clubs")
-	PLDatabase.execute(
-		"INSERT INTO save_competition (competition_id, active, position) "
-		+ "VALUES ('GSL', 1, 1);")
-	season.save.reload()
-	season.rules_by = season.save.rules_by
-	season.rules = season.save.rules
-	GreeceSplitHarness.invalidate()
+	assert_eq(clubs.size(), 14, "the seeded Super League is not 14 clubs")
 	assert_true(season.save.actives.has("GSL"), "GSL is not an active competition")
 
 
@@ -303,13 +290,13 @@ func test_bands_stay_in_order_when_points_cross() -> void:
 	assert_eq(_position_of(rel_first), 9, "the ninth-placed club climbed out of the relegation band")
 
 
-func test_clear_drops_the_split_lock() -> void:
+func test_archive_clear_drops_the_split_lock() -> void:
 	_prepare("played")
 	assert_true(GreekSplit.maybe_apply(season), "the split did not lock")
 	assert_false(GreekSplit.locked(season.save, "GSL").is_empty(), "the lock is missing")
-	GreekSplit.clear(season)
+	SeasonArchive.clear_live(season)
 	assert_true(GreekSplit.locked(season.save, "GSL").is_empty(),
-		"clear kept the split lock")
+		"the archive kept the split lock")
 	PLDatabase.execute("DELETE FROM league_fixture WHERE competition_id = 'GSL';")
 	assert_false(GreekSplit.maybe_apply(season), "the split locked an empty field")
 
