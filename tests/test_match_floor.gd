@@ -347,6 +347,59 @@ func test_the_floor_helpers_read_a_full_and_a_short_side() -> void:
 	assert_true(LeagueFloor.short_of([11, 6]), "a six-bodied side was not short")
 
 
+func test_a_forfeit_serves_one_match_of_pending_bans_for_both_sides() -> void:
+	var fx := _fixture()
+	var home := str(fx["home_club_id"])
+	var away := str(fx["away_club_id"])
+	var home_ban := _ban_for(home)
+	var away_ban := _ban_for(away)
+	var ids := _squad_ids(away)
+	_shorten_squad(away, 6)
+	var sizes := LeagueFloor.sizes(home, away, COMP, str(fx.get("stage", "")))
+	assert_true(LeagueFloor.short_of(sizes), "the short side still picked a full XI")
+	LeagueFloor.resolve(season, fx, sizes)
+	assert_eq(_ban_left(home_ban), 1, "the home side's ban was not served")
+	assert_eq(_ban_left(away_ban), 1, "the short away side's ban was not served")
+	_restore_squad(away, ids)
+	PLDatabase.execute("DELETE FROM league_absence WHERE player_id IN (?, ?);",
+		[home_ban, away_ban])
+
+
+func test_a_void_serves_one_match_of_pending_bans_for_both_sides() -> void:
+	var fx := _fixture()
+	var home := str(fx["home_club_id"])
+	var away := str(fx["away_club_id"])
+	var home_ban := _ban_for(home)
+	var away_ban := _ban_for(away)
+	var home_ids := _squad_ids(home)
+	var away_ids := _squad_ids(away)
+	_shorten_squad(home, 6)
+	_shorten_squad(away, 6)
+	var report := LeagueFloor.resolve(season, fx, [6, 6])
+	assert_eq(report["score"], [0, 0], "a mutual void was not nil-nil")
+	assert_eq(_ban_left(home_ban), 1, "the void did not serve the home ban")
+	assert_eq(_ban_left(away_ban), 1, "the void did not serve the away ban")
+	_restore_squad(home, home_ids)
+	_restore_squad(away, away_ids)
+	PLDatabase.execute("DELETE FROM league_absence WHERE player_id IN (?, ?);",
+		[home_ban, away_ban])
+
+
+func _ban_for(club: String) -> String:
+	var id := str(PLDatabase.row(
+		"SELECT id FROM player WHERE club_id = ? ORDER BY ord LIMIT 1;", [club]).get("id", ""))
+	assert_true(id != "", "the club has no player to ban")
+	assert_true(SeasonAvailability.suspend(id, club, 2, "red", "2026-08-15", COMP),
+		"the ban did not land")
+	return id
+
+
+func _ban_left(player_id: String) -> int:
+	return int(PLDatabase.row(
+		"SELECT matches_left FROM league_absence WHERE player_id = ? AND kind = 'suspension';",
+		[player_id]).get("matches_left", -1))
+
+
 func test_the_table_is_dropped_for_a_cup_and_a_continental_knockout() -> void:
 	assert_not_null(LeagueFloor._table_for(season, {"competition_id": COMP}),
 		"a league fixture lost its table")

@@ -14,6 +14,8 @@ at `tools/formal/availability/`, and runs on CI tier 2 only.
 | C-AVAIL-05 | `avail05`, `C_AVAIL_05` |
 | C-AVAIL-06 | `avail06`, `C_AVAIL_06` |
 | C-AVAIL-07 | `avail07`, `C_AVAIL_07` |
+| C-AVAIL-09 | `pendingCount`, `C_AVAIL_09` (ban serving and forfeit/void decree) |
+| C-AVAIL-10 | `printServed`, `C_AVAIL_10` (printed ban and fielded body) |
 | C-AVAIL-12 | `heal12`, `C_AVAIL_12` |
 | C-AVAIL-13 | `heal13`, `C_AVAIL_13` |
 | C-AVAIL-14 | `avail14`, `C_AVAIL_14` |
@@ -24,9 +26,12 @@ Signatures: `Absence` (kind, one-competition-or-none, pending), `Briefing`
 (before, after and remaining discipline), `Heal` (rows before and after a tick,
 the stale rows it must drop, and the rows whose return date it reached),
 `Discipline` and `Competition`, plus `League` (a competition carrying its last
-scheduled matchday and the clamped five-, ten- and fifteen-card cut-offs). The
-model runs at `5 Absence, 3 Competition, 2 Briefing, 2 Settle, 2 Boundary,
-2 Heal, 2 Discipline, 2 League, 8 Int`.
+scheduled matchday and the clamped five-, ten- and fifteen-card cut-offs),
+`Fielding` (eligible and available body bits) and `Forfeit` (pending-ban
+counts before and after a fixture with its friendly flag). The model runs at
+`5 Absence, 3 Competition, 2 Briefing, 2 Settle, 2 Boundary, 2 Heal,
+2 Discipline, 2 League, 2 Assoc, 2 Club, 4 Ban, 1 InjuryRow, 2 Fielding,
+2 Forfeit, 8 Int`.
 
 `C-AVAIL-03` (OUT parity) and `C-AVAIL-04` (settle parity) are proven at Tier A
 and Tier B: the first by the oracle and the seeded corpus, the second by the
@@ -45,6 +50,7 @@ counterexample fails the job.
 | `broken/yellow_outside_league.als` | C-AVAIL-06 |
 | `broken/fifteen_hardcoded.als` | C-AVAIL-07 |
 | `broken/ban_count_zero.als` | C-AVAIL-09 |
+| `broken/forfeit_skips_serve.als` | C-AVAIL-09 |
 | `broken/ban_print_mismatch.als` | C-AVAIL-10 |
 | `broken/heal_skips_same_month.als` | C-AVAIL-12 |
 | `broken/due_date_skewed.als` | C-AVAIL-13 |

@@ -17,44 +17,33 @@ static func pick_in(team: Dictionary, formation: String, competition_id: String 
 	var ineligible := LineupEligibility.ineligible(club_id, competition_id, stage)
 	var unavailable := SeasonAvailability.unavailable(club_id, competition_id)
 	var fit: Array = []
-	var fallback: Array = []
 	for p in pool:
 		var id := str(p.get("id", ""))
-		if id == "" or ineligible.has(id):
+		if id == "" or ineligible.has(id) or unavailable.has(id):
 			continue
-		if unavailable.has(id):
-			fallback.append(p)
-		else:
-			fit.append(p)
+		fit.append(p)
 	var slots: Array = TeamData.jobs(formation)
-	var used := {}
-	var chosen := {}
-	StrongestXI._fill(chosen, used, fit, slots)
-	var gk := slots.find("GK")
-	var extra: Array = fallback if fit.size() < 11 else []
-	var keepers_fit := 0
-	for p in fit:
-		if str(p.get("role", "")) == "GK":
-			keepers_fit += 1
-	if not extra.is_empty():
-		StrongestXI._fill(chosen, used, extra, slots, keepers_fit > 0)
-		for i in range(slots.size()):
-			if chosen.has(i):
-				continue
-			var spare := StrongestXI._best_outfield(extra, used)
-			if spare.is_empty():
-				break
-			used[str(spare["id"])] = true
-			chosen[i] = spare
-	StrongestXI._top_up(chosen, used, fit, extra, slots, keepers_fit > 0)
-	if gk >= 0:
-		StrongestXI._nominate_stand_in(chosen, used, fit, extra, gk)
 	var out: Array = []
-	for i in range(slots.size()):
-		if chosen.has(i):
-			var pd: Dictionary = (chosen[i] as Dictionary).duplicate()
-			pd["shirt"] = i + 1
-			out.append(pd)
+	if slots.is_empty() or fit.is_empty():
+		return out
+	var used := {}
+	var limit := mini(fit.size(), slots.size())
+	var keeper: Variant = KeeperNomination.best_keeper(fit)
+	if keeper == null:
+		keeper = KeeperNomination.stand_in(fit)
+	if keeper != null:
+		used[str((keeper as Dictionary).get("id", ""))] = true
+		var pd: Dictionary = (keeper as Dictionary).duplicate()
+		pd["shirt"] = 1
+		out.append(pd)
+	for i in range(1, limit):
+		var best := StrongestXI._best(fit, used, str(slots[i]))
+		if best.is_empty():
+			break
+		used[str(best["id"])] = true
+		var pd: Dictionary = best.duplicate()
+		pd["shirt"] = out.size() + 1
+		out.append(pd)
 	return out
 
 
