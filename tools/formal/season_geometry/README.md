@@ -15,7 +15,7 @@ here, at `tools/formal/season_geometry/`, and runs on CI tier 2 only.
 | C-GEOM-04 | `ge04`, `C_GEOM_04` |
 | C-GEOM-05 | `ge05`, `C_GEOM_05` |
 | C-GEOM-09 | `ge09`, `C_GEOM_09` (a `SpainLink extends Link` carries the Spanish cascade's equal-size pair) |
-| C-GEOM-12 | `ge12`, `C_GEOM_12` (a `SplitLeague extends League` carries the locked halves and their partition) |
+| C-GEOM-12 | `ge12`, `C_GEOM_12` (a `SplitLeague extends League` carries locked bands; Alloy still models Scotland's halves, runtime covers Czechia 6/4/6) |
 
 Signatures: `League` (active bit, declared and actual member sets), `Cup`
 (entrants and a club-to-round relation), `Continental`, `Club` (league and
