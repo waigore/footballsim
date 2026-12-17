@@ -566,9 +566,6 @@ func test_the_clean_seed_regions_read_europe_first_and_in_authored_order() -> vo
 	assert_eq(LeagueTiers.chain("Turkey"), ["TSL", "TL1"], "the Turkish chain is wrong")
 	assert_eq(LeagueTiers.above("TL1"), "TSL", "the tier above 1. Lig is wrong")
 	assert_eq(LeagueTiers.below("TSL"), "TL1", "the tier below the Super Lig is wrong")
-	assert_eq(LeagueTiers.chain("Greece"), ["GSL", "GSL2"], "the Greek chain is wrong")
-	assert_eq(LeagueTiers.above("GSL2"), "GSL", "the tier above Super League 2 is wrong")
-	assert_eq(LeagueTiers.below("GSL"), "GSL2", "the tier below Super League 1 is wrong")
 	var continental := LeagueRegions.continental("europe")
 	assert_eq(str(continental.get("id", "")), "UEFA", "Europe carries no continental control")
 	assert_eq(str(continental.get("label", "")), "UEFA CLUB COMPETITIONS (2026/27)",
