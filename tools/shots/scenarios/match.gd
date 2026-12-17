@@ -1494,7 +1494,7 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			league.screen.refresh()
 			await _catalogue_shot("league-news"))
 		await _maybe("league-pulse", func() -> void:
-			LeaguePanelDoors.nav(league.screen, "pulse")
+			league.screen.mode = LeagueScreen.MODE_PULSE
 			_showcase_pressure(league.screen.season)
 			league.screen.refresh()
 			await _catalogue_shot("league-pulse"))

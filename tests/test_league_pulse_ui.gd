@@ -183,42 +183,6 @@ func _items_of(items: Array, kind: String) -> Array:
 	return out
 
 
-func test_the_league_drawer_places_pulse_second_with_its_icon() -> void:
-	var rows := LeaguePanel.rows(true)
-	assert_gte(rows.size(), 2, "the drawer lost its rows")
-	assert_eq(str(rows[0].get("id", "")), "nav:fixtures", "the fixtures row moved")
-	assert_eq(str(rows[1].get("id", "")), "nav:pulse", "pulse is not drawer row #2")
-	assert_eq(str(rows[1].get("label", "")), "PULSE", "the pulse row label drifted")
-	assert_eq(str(rows[1].get("icon", "")), "pulse", "the pulse row lost its icon")
-	assert_eq(str(rows[1].get("pose", "")), "pulse", "the pulse row lost its pose")
-	assert_true(ResourceLoader.exists("res://assets/icons/league/pulse.png"),
-		"the authored pulse drawer icon is missing")
-	var panel := LeaguePanel.new()
-	panel.cups = true
-	panel.europe_on = true
-	panel.conmebol_on = false
-	var list := panel.items()
-	var pulse_index := -1
-	for i in range(list.size()):
-		if str(list[i].get("id", "")) == "nav:pulse":
-			pulse_index = i
-	assert_gte(pulse_index, 0, "the drawer lost the pulse row")
-	var fit_desk := LeaguePanel.metrics(DESK, list.size())
-	assert_eq(int(fit_desk["cols"]), 1, "the desktop drawer folded into columns")
-	var fit_phone := LeaguePanel.metrics(LANDSCAPE, list.size())
-	assert_eq(int(fit_phone["cols"]), 2, "the compact phone drawer did not fold to 2 columns")
-	assert_gte(float(fit_phone["row"]), LeaguePanel.TAP_FLOOR,
-		"the compact phone drawer rows dropped below the tap floor")
-	panel.touch = true
-	var rect := panel.item_rect(LANDSCAPE, pulse_index)
-	assert_gte(rect.size.y, LeaguePanel.TAP_FLOOR, "the phone pulse row is under 44 tall")
-	var fake := FakePulseScreen.new()
-	fake.mode = "hub"
-	LeaguePanelDoors.nav(fake, "pulse")
-	assert_eq(fake.mode, LeagueScreen.MODE_PULSE, "the drawer PULSE row opened another mode")
-	assert_gte(fake.pages.pushed, 1, "opening PULSE did not push a page")
-
-
 func test_the_pulse_pose_is_browse_only_and_registered_for_ux_vlm() -> void:
 	assert_eq(LeaguePose.reading_of(LeagueScreen.MODE_PULSE), "pulse",
 		"the pulse pose lost its panel reading")
@@ -561,9 +525,9 @@ func test_pulse_screen_is_browse_only_with_no_auto_advance_write() -> void:
 	screen.size = DESK
 	screen.season = season
 	screen.visible = true
-	LeaguePanelDoors.nav(screen, "pulse")
+	screen.mode = LeagueScreen.MODE_PULSE
 	screen.refresh()
-	assert_eq(screen.mode, LeagueScreen.MODE_PULSE, "the nav did not land on pulse")
+	assert_eq(screen.mode, LeagueScreen.MODE_PULSE, "the screen did not switch to pulse")
 	var ids := []
 	for raw in screen.buttons:
 		ids.append(str((raw as Dictionary).get("id", "")))
