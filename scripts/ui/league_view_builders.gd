@@ -15,7 +15,7 @@ static var BUILDERS := {
 	"stats": Callable(LeagueViewPageBuilders, "stats"),
 	"interest": Callable(LeagueViewPageBuilders, "interest"),
 	"interest_news": Callable(LeagueViewPageBuilders, "interest_news"),
-	"pulse": Callable(LeagueViewPageBuilders, "pulse"),
+	"pulse": Callable(LeaguePulseView, "page"),
 	"player_interest": Callable(LeagueViewPageBuilders, "player_interest"),
 	"player_brief": Callable(LeagueViewPageBuilders, "player_brief"),
 	"cups": Callable(LeagueViewPageBuilders, "cups"),

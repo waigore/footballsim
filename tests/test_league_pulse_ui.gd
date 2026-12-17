@@ -184,8 +184,8 @@ func _items_of(items: Array, kind: String) -> Array:
 
 
 func test_the_pulse_pose_is_browse_only_and_registered_for_ux_vlm() -> void:
-	assert_eq(LeaguePose.reading_of(LeagueScreen.MODE_PULSE), "pulse",
-		"the pulse pose lost its panel reading")
+	assert_eq(LeaguePose.reading_of(LeagueScreen.MODE_PULSE), "",
+		"the pulse pose needs no drawer reading before the drawer row")
 	assert_eq(LeaguePose.build_of(LeagueScreen.MODE_PULSE), "pulse",
 		"the pulse pose lost its view builder")
 	assert_false(LeaguePose.primary_of(LeagueScreen.MODE_PULSE),

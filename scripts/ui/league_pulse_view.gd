@@ -60,6 +60,11 @@ static func _category(screen: Object) -> String:
 	return value if WorldPulse.CATEGORIES.has(value) else WorldPulse.CATEGORY_ALL
 
 
+static func page(screen: Object) -> Dictionary:
+	var ctx := LeagueViewBuilders.context(screen)
+	return build(screen, ctx["state"], ctx["season"])
+
+
 static func _caption(date: String, shown: int) -> String:
 	var stamp := WorldPulseCopy.short_date(date)
 	var count_text := "QUIET" if shown == 0 else "%d ARCS" % shown
