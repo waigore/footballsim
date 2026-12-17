@@ -129,6 +129,9 @@
           ]
         }
       ],
+      "overrides": {
+        "kicked_off": true
+      },
       "alloy": {
         "broken": "short_kickoff"
       }

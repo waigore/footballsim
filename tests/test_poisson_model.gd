@@ -175,6 +175,38 @@ func test_expected_goals_are_capped() -> void:
 	assert_gte(m.lambda_home, 0.05, "λ was not clamped")
 
 
+func test_short_side_handicap_scales_both_expected_goals() -> void:
+	var base := _model(1)
+	var full := _model(1, HOME, AWAY, "clear",
+		PoissonModel.with_short_handicap({}, 11, 11))
+	assert_almost_eq(full.lambda_home, base.lambda_home, 0.001, "an 11v11 side lost its home λ")
+	assert_almost_eq(full.lambda_away, base.lambda_away, 0.001, "an 11v11 side lost its away λ")
+	var short_home := _model(1, HOME, AWAY, "clear",
+		PoissonModel.with_short_handicap({}, 9, 11))
+	assert_almost_eq(short_home.lambda_home, base.lambda_home * pow(0.85, 2), 0.001,
+		"a short home side's own λ did not scale by 0.85^m")
+	assert_almost_eq(short_home.lambda_away, base.lambda_away * pow(1.20, 2), 0.001,
+		"a short home side's opponent λ did not scale by 1.20^m")
+	var short_away := _model(1, HOME, AWAY, "clear",
+		PoissonModel.with_short_handicap({}, 11, 7))
+	assert_almost_eq(short_away.lambda_home,
+		minf(base.lambda_home * pow(1.20, 4), 6.5), 0.001,
+		"a short away side did not lift its opponent's λ")
+	assert_almost_eq(short_away.lambda_away, base.lambda_away * pow(0.85, 4), 0.001,
+		"a short away side did not cut its own λ")
+	var both := PoissonModel.short_handicap(7, 9)
+	assert_almost_eq(float(both["home"]), pow(0.85, 4) * pow(1.20, 2), 0.0001,
+		"the both-short home scaling drifted")
+	assert_almost_eq(float(both["away"]), pow(0.85, 2) * pow(1.20, 4), 0.0001,
+		"the both-short away scaling drifted")
+	assert_eq(PoissonModel.short_missing(6), 0, "a below-floor side was given a handicap")
+	assert_eq(PoissonModel.short_missing(11), 0, "a full side was given a handicap")
+	var censored := _model(1, "ENG-MCI1", "ENG-IPS1", "clear",
+		PoissonModel.with_short_handicap({}, 10, 11))
+	assert_lte(censored.lambda_home, 6.5, "the short handicap bypassed the upper clamp")
+	assert_gte(censored.lambda_away, 0.05, "the short handicap bypassed the lower clamp")
+
+
 func test_the_extra_time_draw_is_one_capped_short_sample() -> void:
 	assert_lte(PoissonModel.draw_goals(1, 100.0), 8, "the short draw ran past the cap")
 	var a := PoissonModel.extra_time_goals(31, HOME, AWAY)

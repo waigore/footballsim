@@ -19,6 +19,7 @@ const ID_CAUSE := "C-SUB-09"
 const ID_ENTRY := "C-SUB-10"
 const ID_WHO_OFF := "C-SUB-11"
 const ID_TRIGGER := "C-SUB-12"
+const ID_BENCH_AVAIL := "C-SUB-13"
 
 
 static var assert_on_breach := true
@@ -36,6 +37,7 @@ static func state_of(team: Dictionary, rules: Dictionary, extra: Dictionary = {}
 		"changes": changes,
 		"stoppages": stoppages,
 		"bench_named": int(team.get("bench_named", 0)),
+		"bench_out": int(team.get("bench_out", 0)),
 		"subs_made": int(team.get("subs_made", 0)),
 		"sub_limit": sub_limit,
 		"subs_left": int(team.get("subs_left", sub_limit)),
@@ -79,6 +81,7 @@ static func state_of(team: Dictionary, rules: Dictionary, extra: Dictionary = {}
 		"fatigue_picked_keeper": false,
 		"foul_victim_matches": true,
 		"entry_fresh_wrong": false,
+		"entry_out": false,
 		"tired_fired": false,
 		"tired_off_ok": true,
 		"tired_below_floor": false,
@@ -106,6 +109,7 @@ static func audit(scope: String, state: Dictionary) -> Dictionary:
 	found.append_array(_entry(state))
 	found.append_array(_who_off(state))
 	found.append_array(_trigger(state))
+	found.append_array(_bench_avail(state, scope))
 	return _finish(scope, found)
 
 
@@ -314,13 +318,29 @@ static func _cover(state: Dictionary) -> Array:
 	return found
 
 
+static func _bench_avail(state: Dictionary, scope: String) -> Array:
+	var found: Array = []
+	var bad := int(state.get("bench_out", 0))
+	if bad > 0:
+		found.append(breach(ID_BENCH_AVAIL,
+			"the named bench holds %d unavailable or ineligible bodies" % bad))
+	if bool(state.get("entry_out", false)):
+		found.append(breach(ID_BENCH_AVAIL,
+			"an unavailable or ineligible body entered as a substitute"))
+	var on := int(state.get("players_on", 11))
+	var named := int(state.get("bench_named", 0))
+	if scope == "kickoff" and on >= 7 and on < 11 and named > 0:
+		found.append(breach(ID_BENCH_AVAIL,
+			"a short side names %d bench bodies instead of starting empty" % named))
+	return found
+
 static func registry_counts() -> Dictionary:
 	return ConstraintRegistry.counts("substitutions")
 
 
 static func checked_ids() -> Array:
 	return [ID_BENCH, ID_CHANGES, ID_WINDOWS, ID_INJURY, ID_EXTRA, ID_KEEPER, ID_COVER,
-		ID_SELECTION, ID_CAUSE, ID_ENTRY, ID_WHO_OFF, ID_TRIGGER]
+		ID_SELECTION, ID_CAUSE, ID_ENTRY, ID_WHO_OFF, ID_TRIGGER, ID_BENCH_AVAIL]
 
 
 

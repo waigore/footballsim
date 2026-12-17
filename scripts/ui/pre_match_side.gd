@@ -181,6 +181,9 @@ func _settle_out(key: String, out_rect: Rect2, rows: int) -> void:
 		LeafText.place_right(_tired_note,
 			Vector2(out_rect.end.x, out_rect.position.y + 11.0), 10)
 	_out_head.text = "OUT · %d" % absences.size()
+	var short_label := str(data.get(key + "_short_label", ""))
+	if short_label != "":
+		_out_head.text += " · " + short_label
 	LeafText.place(_out_head, Vector2(out_rect.position.x, out_rect.position.y + 2.0), 10, out_rect.size.x)
 	var shown := mini(absences.size(), rows)
 	for i in range(ROWS_MAX):

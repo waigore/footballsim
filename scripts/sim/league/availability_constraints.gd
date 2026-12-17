@@ -4,7 +4,7 @@ extends ConstraintDomain
 
 const DEFERRED := []
 const SCOPES := ["ban", "injury", "out", "settle", "boundary", "heal", "yellow", "rehome",
-	"injury_row"]
+	"injury_row", "forfeit"]
 const WORLD_SCOPES := ["settle", "boundary", "heal", "yellow", "rehome", "injury_row"]
 const DOMAIN := "availability"
 
@@ -79,6 +79,22 @@ static func _collect(scope: String, club_id: String) -> Array:
 	if scope == "injury_row":
 		return AvailabilityLedgerScopes.injury_row_breaches()
 	return AvailabilityConstraintScopes.collect(scope, club_id)
+
+
+static func audit_forfeit(state: Dictionary) -> Dictionary:
+	var found: Array = []
+	var friendly := bool(state.get("friendly", false))
+	var enabled := bool(state.get("enabled", true))
+	for side in ["home", "away"]:
+		var before := int(state.get(str(side) + "_before", 0))
+		var count := int(state.get(str(side) + "_rows", 0))
+		var after := int(state.get(str(side) + "_after", 0))
+		var expected := before if friendly or not enabled else maxi(before - count, 0)
+		if after != expected:
+			found.append(breach(ID_SERVED_ONCE,
+				"%s's pending bans read %d after the fixture, expected %d"
+				% [str(side), after, expected]))
+	return _finish("forfeit", found)
 
 
 static func audit_injury_row(state: Dictionary) -> Dictionary:
