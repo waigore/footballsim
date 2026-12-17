@@ -20,6 +20,12 @@ default). On accept, rewrite via [`accept-rewrite.md`](accept-rewrite.md).
 ## Why this reading
 <player-facing rationale; prefer clarity and agency. Keep short.>
 
+## UX layouts
+<!-- Required when player-visible UX changes; else N/A — <reason>.
+     Shape: .agents/skills/elucidate-design-agent/references/ux-layouts.md -->
+- Surfaces: <names, or N/A>
+- Platforms: <desktop + mobile notes, or N/A>
+
 ## Required work (after accept)
 - [ ] Add Design Record page(s) and prepend Design Records index + Design Changelog (follow design-record shape)
 - [ ] Update wiki Simulation rules / AI pages listed below so they match the accepted design

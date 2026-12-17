@@ -6,7 +6,8 @@ description: |-
   (other pillars accounted for); always propose formal verification when rules,
   constraints, or sim invariants are in play; land the design on a GitHub
   work-item body (todo + enhancement by default; todo + bug when the cited
-  issue is a defect) — no question label, no wiki edits, no code, no PR. In
+  issue is a defect); when UX is impacted, include ASCII layout diagrams per
+  affected screen — no question label, no wiki edits, no code, no PR. In
   interactive mode, ask the user their intent before posting. Ask only on true
   blockers otherwise. Use when the user asks to elucidate design, clarify wiki
   gaps, resolve rules/AI ambiguity, P5 design climb, or run the
@@ -15,6 +16,7 @@ description: |-
   Examples:
     - no target → judge related wiki gaps; create todo+enhancement work item; stop
     - cited #N → rewrite that issue body to the work-item template; stop
+    - UX-impacted theme → ASCII layouts for each affected surface on the issue
     - interactive → ask intent (discuss-only / post / revise) before GitHub write
     - cross-page ambiguity → propose one design; land one work item
 ---
@@ -24,8 +26,10 @@ description: |-
 One **related ambiguity theme** per run (batch related gaps when practical).
 Deliverable: an open GitHub issue labelled **`todo`** + **`enhancement`** (or
 **`bug`** when rewriting a cited defect) whose body is the accepted-shape
-work item (precise design + required follow-through). Do **not** add the
-`question` label, edit the wiki, write code, or open a PR.
+work item (precise design + required follow-through). When the design changes
+player-visible UX, the body **must** include ASCII layout diagrams for each
+affected surface ([`references/ux-layouts.md`](references/ux-layouts.md)). Do
+**not** add the `question` label, edit the wiki, write code, or open a PR.
 
 Residual product review of leftover `question` issues →
 [`clarify-github-issue`](../clarify-github-issue/SKILL.md).
@@ -47,6 +51,7 @@ conflicts with other pillars; still account for P1–P4. Read applicable `REQ-*`
 | [`docs/rubric.md`](../../../docs/rubric.md) | Especially `RUB-P5-*` |
 | [`AGENTS.md`](../../../AGENTS.md) | Stack, layout, conventions |
 | [`references/issue-template.md`](references/issue-template.md) | Work-item body shape |
+| [`references/ux-layouts.md`](references/ux-layouts.md) | ASCII layouts when UX is impacted |
 | [`../clarify-github-issue/references/accept-rewrite.md`](../clarify-github-issue/references/accept-rewrite.md) | Mandatory DR/wiki Acceptance |
 | [`../_shared/plain-english.md`](../_shared/plain-english.md) | Human-facing wording |
 | [`../_shared/formal-verification.md`](../_shared/formal-verification.md) | Formal verification proposal shape |
@@ -112,6 +117,10 @@ Write a precise design that a rules engine and UI/AI can obey.
 - Still satisfy applicable P1–P4 bars where they do not overturn the P5 reading.
 - Do not invent unrelated product scope. Prefer the smallest clarification that removes ambiguity.
 - Batch related ambiguities into **one issue** when practical.
+- **UX layouts:** if the design changes player-visible screens, panels, chrome,
+  or control placement, draw ASCII layout diagrams for each affected surface
+  per [`references/ux-layouts.md`](references/ux-layouts.md). Otherwise mark
+  `## UX layouts` N/A with a one-line reason.
 
 Announce the chosen reading briefly, then continue (unless step 4 applies).
 
@@ -129,17 +138,19 @@ Do not ask mid-run for design approval in autonomous / continuous dispatch — l
 
 ### 5. Land work-item body → stop
 
-Build title + body from [`references/issue-template.md`](references/issue-template.md) (feature or bug template + mandatory Acceptance / Wiki follow-up / Formal verification from accept-rewrite). The body **must** require (as checkboxes) that the eventual resolver:
+Build title + body from [`references/issue-template.md`](references/issue-template.md) (feature or bug template + mandatory Acceptance / Wiki follow-up / Formal verification from accept-rewrite + **`## UX layouts`**). The body **must** require (as checkboxes) that the eventual resolver:
 
 1. Add Design Record page(s) + index + Design Changelog entries ([`references/design-record.md`](references/design-record.md) shape).
 2. Update the clarified Simulation rules / AI wiki pages so the SoT matches.
-3. Implement code/tests when the design changes behavior the game must honor (or mark N/A).
+3. Implement code/tests when the design changes behavior the game must honor (or mark N/A), matching any UX layouts on the issue.
 4. **Formal verification** when rules/constraints/sim invariants are in play
    (almost always for this agent): propose predicates to add/extend, domain
    (existing or new), tiers/checks, and acceptance per
    [`../_shared/formal-verification.md`](../_shared/formal-verification.md).
    Autonomous: include the proposal — no mid-run confirm. Interactive: may trim
    after the intent ask. Mark N/A only if the theme truly has no sim invariant (rare here).
+
+Include **`## UX layouts`** on every landing ([`references/ux-layouts.md`](references/ux-layouts.md)): diagrams when UX is impacted; otherwise explicit N/A.
 
 Human-facing sections: plain English ([`../_shared/plain-english.md`](../_shared/plain-english.md)).
 

@@ -43,7 +43,7 @@ Fully autonomous: announce selection briefly; continue. Ask the user only on tru
 
 **Reuse patterns** from [`implement-feature-agent`](../implement-feature-agent/SKILL.md) / hunt-defects for implementation quality — still **this** skill owns the issue labels and evidence.
 
-**Design decisions already accepted on the issue:** if the body has an accepted precise design (from [`elucidate-design-agent`](../elucidate-design-agent/SKILL.md), or an ex-`question` via [`clarify-github-issue`](../clarify-github-issue/SKILL.md)), **implement from the issue** and update the wiki as listed — do **not** bounce back to elucidate because the wiki is still unclear.
+**Design decisions already accepted on the issue:** if the body has an accepted precise design (from [`elucidate-design-agent`](../elucidate-design-agent/SKILL.md), or an ex-`question` via [`clarify-github-issue`](../clarify-github-issue/SKILL.md)), **implement from the issue** and update the wiki as listed — do **not** bounce back to elucidate because the wiki is still unclear. Honor any `## UX layouts` diagrams on the issue when building UI.
 
 **Still-open product ambiguity** (no accepted design on the issue): leave `todo`, comment that it needs [`elucidate-design-agent`](../elucidate-design-agent/SKILL.md) first (or clarify-github-issue if it is still labelled `question`); pick another issue if possible.
 

@@ -14,6 +14,21 @@ Do **not** use the old Ambiguity / Proposed design / Required work / For agents
 question shape. Land the precise design in **Proposal** (feature) or
 **Expected** / **Analysis** (bug).
 
+## UX layouts
+
+Always present after Proposal / Expected. Shape:
+[`ux-layouts.md`](ux-layouts.md).
+
+```markdown
+## UX layouts
+- Surfaces: <names, or N/A>
+- Platforms: <desktop + mobile notes, or N/A>
+<!-- ASCII diagrams per surface when UX is impacted; else: N/A — <reason> -->
+```
+
+When UX is impacted, include one fenced `text` diagram per affected surface.
+When not: a single `N/A — <one-line reason>` line (no empty section).
+
 ## Mandatory Acceptance checkboxes
 
 Always include (order as below). Owner may mark Formal verification N/A; do
@@ -25,6 +40,7 @@ Always include (order as below). Owner may mark Formal verification N/A; do
 - [ ] Add Design Record page(s) and prepend Design Records index + Design Changelog (follow design-record shape)
 - [ ] Update wiki Simulation rules / AI pages listed in Wiki follow-up so they match the accepted design
 - [ ] Behavior playable on desktop and mobile (or explicitly scoped otherwise); player-visible check: <one sentence>
+- [ ] UI matches UX layouts on this issue (or N/A — no UX impact)
 - [ ] Code / tests: <systems to change, or “none — wiki only”>
 ```
 
@@ -54,6 +70,7 @@ Almost always `required` for rules/AI ambiguity; N/A only if no sim invariant.
 | What was unclear | ## Summary / ## Reason | ## Summary / ## Actual |
 | Precise reading | ## Proposal | ## Expected (+ Analysis notes) |
 | Why this reading (P5) | ## Reason / Impact analysis | ## Analysis |
+| Screen / panel layouts (if UX) | ## UX layouts | ## UX layouts |
 | Follow-through | ## Acceptance + Wiki follow-up | same |
 
 Do not allocate a live `DR-…` ID here (resolver allocates on implement).
