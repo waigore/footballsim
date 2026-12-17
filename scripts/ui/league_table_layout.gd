@@ -126,15 +126,30 @@ static func form_caption(places: Dictionary, row_w: float, top: float) -> Dictio
 static func rows(rows_in: Array, places: Dictionary, interest: Dictionary, view: Dictionary,
 		top: float, row_h: float, row_w: float, divider_after: int = -1,
 		divider_h: float = 0.0, divider_label: String = "", divider_locked: bool = false,
-		full: bool = false) -> Array:
+		full: bool = false, dividers: Array = []) -> Array:
+	var marks: Array = dividers.duplicate()
+	if marks.is_empty() and divider_after >= 0 and divider_h > 0.0:
+		marks.append({
+			"after": divider_after, "height": divider_h, "label": divider_label,
+			"locked": divider_locked,
+		})
 	var items: Array = []
 	for i in range(rows_in.size()):
-		var shift: float = divider_h if divider_after >= 0 and i >= divider_after else 0.0
-		if i == divider_after and divider_h > 0.0:
+		var shift := 0.0
+		for mark in marks:
+			if int((mark as Dictionary).get("after", -1)) >= 0 \
+					and i >= int((mark as Dictionary)["after"]):
+				shift += float((mark as Dictionary).get("height", 0.0))
+		for mark in marks:
+			var after := int((mark as Dictionary).get("after", -1))
+			var height := float((mark as Dictionary).get("height", 0.0))
+			if i != after or height <= 0.0:
+				continue
 			items.append({
-				"id": "table:split", "kind": "divider", "label": divider_label,
-				"locked": divider_locked,
-				"rect": Rect2(24.0, top + float(i) * row_h, row_w, divider_h),
+				"id": "table:split:%d" % after, "kind": "divider",
+				"label": str((mark as Dictionary).get("label", "")),
+				"locked": bool((mark as Dictionary).get("locked", false)),
+				"rect": Rect2(24.0, top + shift - height + float(i) * row_h, row_w, height),
 			})
 		items.append({
 			"id": "club:" + str(rows_in[i]["club_id"]), "kind": "table_row", "row": rows_in[i],

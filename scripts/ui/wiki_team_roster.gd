@@ -156,6 +156,9 @@ static func append_registration(out: Dictionary, club_id: String) -> void:
 			int(registration["non_eu_cap"])], false])
 		if int(registration["non_eu_cap"]) == 0:
 			lines.append(["NON-EU", "NO NON-EU PLACE · A CAP OF ZERO", false])
+	var pitch_cap := int(registration.get("on_pitch_non_eu_cap", -1))
+	if pitch_cap >= 0:
+		lines.append(["ON PITCH", "MAX %d NON-EU" % pitch_cap, false])
 	out["blocks"].append({"k": "kv", "items": lines})
 
 
