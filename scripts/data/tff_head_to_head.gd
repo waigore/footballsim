@@ -1,0 +1,202 @@
+class_name TffHeadToHead
+extends RefCounted
+
+
+static func applies(competition_id: String, rules: Dictionary = {}) -> bool:
+	if bool(rules.get("h2h_tiebreak", false)):
+		return true
+	if competition_id == "":
+		return false
+	return bool(CompetitionRules.rules(competition_id).get("h2h_tiebreak", false))
+
+
+static func sort_table(competition_id: String, rows: Array, rules: Dictionary = {}) -> Array:
+	if rows.size() < 2:
+		return rows
+	var groups := _groups(rows)
+	if groups.is_empty():
+		return rows
+	var ids: Array = []
+	for group in groups:
+		for row in (group as Array):
+			ids.append(str((row as Dictionary).get("club_id", "")))
+	var matches := _matches(competition_id, ids)
+	var out: Array = []
+	for group in groups:
+		var batch: Array = group
+		if batch.size() < 2:
+			out.append_array(batch)
+			continue
+		var active := _activated(batch, matches)
+		var losses := _forfeit_losses(batch, matches)
+		var mini := _mini_table(batch, matches, rules) if active else {}
+		batch.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			return _before(a, b, active, mini, losses)
+		)
+		out.append_array(batch)
+	return out
+
+
+static func sort_all(rows: Array, rules_for: Callable) -> Array:
+	var out: Array = []
+	var start := 0
+	while start < rows.size():
+		var cid := str((rows[start] as Dictionary).get("competition_id", ""))
+		var stop := start + 1
+		while stop < rows.size() \
+				and str((rows[stop] as Dictionary).get("competition_id", "")) == cid:
+			stop += 1
+		var slice: Array = rows.slice(start, stop)
+		var rules: Dictionary = rules_for.call(cid)
+		if int(rules.get("groups", 1)) <= 1 and applies(cid, rules):
+			slice = sort_table(cid, slice, rules)
+		out.append_array(slice)
+		start = stop
+	return out
+
+
+static func _groups(rows: Array) -> Array:
+	var groups: Array = []
+	var current: Array = []
+	var points := 0
+	for raw in rows:
+		var row: Dictionary = raw
+		var p := int(row.get("points", 0))
+		if current.is_empty():
+			current.append(row)
+			points = p
+		elif p == points:
+			current.append(row)
+		else:
+			groups.append(current)
+			current = [row]
+			points = p
+	if not current.is_empty():
+		groups.append(current)
+	var tied := false
+	for group in groups:
+		if (group as Array).size() > 1:
+			tied = true
+			break
+	if not tied:
+		return []
+	return groups
+
+
+static func _matches(competition_id: String, ids: Array) -> Array:
+	var marks := PackedStringArray()
+	var binds: Array = [competition_id, CompetitionRules.TIE_STAGE]
+	for _id in ids:
+		marks.append("?")
+	var list := ",".join(marks)
+	for id in ids:
+		binds.append(str(id))
+	for id in ids:
+		binds.append(str(id))
+	var sql := ("SELECT home_club_id, away_club_id, home_goals, away_goals, result_kind "
+		+ "FROM league_fixture WHERE competition_id = ? AND status = 'played' "
+		+ "AND stage <> ? AND (home_club_id IN (" + list + ") "
+		+ "OR away_club_id IN (" + list + "));")
+	return PLDatabase.rows(sql, binds)
+
+
+static func _activated(group: Array, matches: Array) -> bool:
+	var members := {}
+	for raw in group:
+		members[str((raw as Dictionary).get("club_id", ""))] = true
+	var counts := {}
+	for raw in matches:
+		var fx: Dictionary = raw
+		var home := str(fx.get("home_club_id", ""))
+		var away := str(fx.get("away_club_id", ""))
+		if not members.has(home) or not members.has(away):
+			continue
+		var pair: Array = [home, away]
+		pair.sort()
+		var key := "%s|%s" % [str(pair[0]), str(pair[1])]
+		counts[key] = int(counts.get(key, 0)) + 1
+	for i in range(group.size()):
+		for j in range(i + 1, group.size()):
+			var pair: Array = [str((group[i] as Dictionary)["club_id"]),
+				str((group[j] as Dictionary)["club_id"])]
+			pair.sort()
+			if int(counts.get("%s|%s" % [str(pair[0]), str(pair[1])], 0)) < 2:
+				return false
+	return true
+
+
+static func _mini_table(group: Array, matches: Array, rules: Dictionary) -> Dictionary:
+	var out := {}
+	for raw in group:
+		out[str((raw as Dictionary)["club_id"])] = {"points": 0, "gd": 0, "gf": 0}
+	for raw in matches:
+		var fx: Dictionary = raw
+		var home := str(fx.get("home_club_id", ""))
+		var away := str(fx.get("away_club_id", ""))
+		if not out.has(home) or not out.has(away):
+			continue
+		var hg := int(fx.get("home_goals", 0))
+		var ag := int(fx.get("away_goals", 0))
+		var hp := _points(hg, ag, rules)
+		var ap := _points(ag, hg, rules)
+		_add(out[home], hp, hg, ag)
+		_add(out[away], ap, ag, hg)
+	return out
+
+
+static func _add(cell: Dictionary, points: int, gf: int, ga: int) -> void:
+	cell["points"] = int(cell.get("points", 0)) + points
+	cell["gf"] = int(cell.get("gf", 0)) + gf
+	cell["gd"] = int(cell.get("gd", 0)) + gf - ga
+
+
+static func _points(gf: int, ga: int, rules: Dictionary) -> int:
+	if gf > ga:
+		return int(rules.get("win_points", 3))
+	if gf == ga:
+		return int(rules.get("draw_points", 1))
+	return 0
+
+
+static func _forfeit_losses(group: Array, matches: Array) -> Dictionary:
+	var out := {}
+	for raw in group:
+		out[str((raw as Dictionary)["club_id"])] = 0
+	for raw in matches:
+		var fx: Dictionary = raw
+		if str(fx.get("result_kind", "")) != "forfeit":
+			continue
+		var home := str(fx.get("home_club_id", ""))
+		var away := str(fx.get("away_club_id", ""))
+		var hg := int(fx.get("home_goals", 0))
+		var ag := int(fx.get("away_goals", 0))
+		if hg < ag and out.has(home):
+			out[home] = int(out[home]) + 1
+		elif ag < hg and out.has(away):
+			out[away] = int(out[away]) + 1
+	return out
+
+
+static func _before(a: Dictionary, b: Dictionary, active: bool, mini: Dictionary,
+		losses: Dictionary) -> bool:
+	if active:
+		var va: Dictionary = mini.get(str(a.get("club_id", "")), {})
+		var vb: Dictionary = mini.get(str(b.get("club_id", "")), {})
+		if int(va.get("points", 0)) != int(vb.get("points", 0)):
+			return int(va.get("points", 0)) > int(vb.get("points", 0))
+		if int(va.get("gd", 0)) != int(vb.get("gd", 0)):
+			return int(va.get("gd", 0)) > int(vb.get("gd", 0))
+		if int(va.get("gf", 0)) != int(vb.get("gf", 0)):
+			return int(va.get("gf", 0)) > int(vb.get("gf", 0))
+	var gda := int(a.get("gf", 0)) - int(a.get("ga", 0))
+	var gdb := int(b.get("gf", 0)) - int(b.get("ga", 0))
+	if gda != gdb:
+		return gda > gdb
+	if int(a.get("gf", 0)) != int(b.get("gf", 0)):
+		return int(a.get("gf", 0)) > int(b.get("gf", 0))
+	var la := int(losses.get(str(a.get("club_id", "")), 0))
+	var lb := int(losses.get(str(b.get("club_id", "")), 0))
+	if la != lb:
+		return la < lb
+	return str(a.get("club_name", a.get("club_id", ""))) \
+		< str(b.get("club_name", b.get("club_id", "")))
