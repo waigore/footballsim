@@ -11,7 +11,7 @@ After owner confirm + wiki gate + formal-verification gate + label mode.
 | Wiki-design still open for the whole theme | Prefer `question` on the set |
 
 Sub-issue bodies: use file-github-issue [`feature-template.md`](../../file-github-issue/references/feature-template.md)
-(or elucidate question template if that sub is design-only). Point each sub back
+(or elucidate work-item / residual question template if that sub is design-only). Point each sub back
 to the container theme in Summary. Keep acceptance scoped to that workstream.
 Carry formal verification per
 [`formal-verification.md`](../../_shared/formal-verification.md):
