@@ -39,8 +39,8 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	var cat_rows := int(ceil(float(cat_chips.size()) / float(cat_cols)))
 	for i in range(cat_chips.size()):
 		var chip: Dictionary = cat_chips[i]
-		var col := i % cat_cols
-		var line := int(i / cat_cols)
+		var col: int = i % cat_cols
+		var line: int = int(i / cat_cols)
 		items.append({"id": str(chip.get("id", "")), "kind": "pulse_chip",
 			"label": str(chip.get("label", "")), "selected": bool(chip.get("selected", false)),
 			"touch": touch, "rect": Rect2(x0 + float(col) * (cat_w + CHIP_GAP),
@@ -50,10 +50,10 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	if arcs.is_empty():
 		_append_empty(items, view, x0, room, y, chip_h)
 		return items
-	var cols := 2 if room >= MIN_COL * 2.0 + CARD_GAP else 1
+	var cols: int = 2 if room >= MIN_COL * 2.0 + CARD_GAP else 1
 	var card_w: float = (room - CARD_GAP * float(cols - 1)) / float(cols)
 	var top := y
-	var col := 0
+	var col: int = 0
 	var row_h := 0.0
 	for raw in arcs:
 		var arc: Dictionary = raw
