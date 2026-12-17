@@ -75,7 +75,12 @@ static func country_of_club(club: Dictionary) -> String:
 			if name(code) == from_competition:
 				return code
 	var country := str(club.get("country", ""))
-	return country if known(country) else ""
+	if known(country):
+		return country
+	for code in codes():
+		if name(code) == country:
+			return code
+	return ""
 
 
 static func season_label(date: String) -> String:

@@ -468,7 +468,18 @@
   },
   "non_eu_cap_by_competition": {
    "FL": 4,
-   "FL2": 2
+   "FL2": 2,
+   "GSL": 8,
+   "GSL2": 5
+  },
+  "senior_non_eu_cap_by_competition": {
+   "GSL": 5
+  },
+  "matchday_non_eu_cap_by_competition": {
+   "GSL": 5,
+   "GSL2": 5,
+   "GFC": 5,
+   "GSC": 5
   }
  },
  "ffp": {
