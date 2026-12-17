@@ -19,26 +19,21 @@ func team(club_id: String) -> Dictionary:
 		return {}
 	var starters: Array = []
 	var bench: Array = []
-	var outside: Array = []
 	for p in squad(club_id):
 		var item := {
 			"id": p["id"], "name": p["name"], "number": p["number"], "role": p["role"],
 			"pos": p["pos"], "ovr": p["ovr"], "pac": p["pac"], "sho": p["sho"],
 			"pas": p["pas"], "dri": p["dri"], "def": p["def"], "phy": p["phy"],
 			"sta": p["sta"], "height": p["height"], "gk": p.get("gk", {}),
-			"nationality": str(p.get("nationality", "")),
 			"subs": p.get("subs", {}),
 		}
 		if str(p["squad"]) == "bench":
 			bench.append(item)
-		elif str(p["squad"]) == "outside":
-			outside.append(item)
 		else:
 			starters.append(item)
 	var out := base.duplicate()
 	out["starters"] = starters
 	out["bench"] = bench
-	out["outside"] = outside
 	out.erase("table")
 	_teams[club_id] = out
 	return out

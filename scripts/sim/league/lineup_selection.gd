@@ -39,12 +39,11 @@ static func apply(club_id: String, competition_id: String = "", stage: String = 
 	var choice := choose(team, competition_id, stage)
 	if bool(choice.get("xi", []).is_empty()):
 		return false
-	write(club_id, str(choice["chosen"]), choice["xi"], roster, competition_id, stage)
+	write(club_id, str(choice["chosen"]), choice["xi"], roster)
 	LineupConstraints.after_xi(team, competition_id, stage, choice["xi"])
 	return true
 
-static func write(club_id: String, formation: String, xi: Array, roster: Array = [],
-		competition_id: String = "", stage: String = "") -> void:
+static func write(club_id: String, formation: String, xi: Array, roster: Array = []) -> void:
 	if TeamData.is_catalogue(formation):
 		PLDatabase.execute("UPDATE club SET formation = ? WHERE id = ?;", [formation, club_id])
 	var order := {}
@@ -53,11 +52,6 @@ static func write(club_id: String, formation: String, xi: Array, roster: Array =
 	var ids: Array = roster if not roster.is_empty() else _roster_ids(club_id)
 	if ids.is_empty():
 		return
-	var allowed := {}
-	var capped := competition_id != "" and LineupSheetCap.cap_of(competition_id) >= 0
-	if capped:
-		for player in LineupPick.fit_pool(TeamData.get_team(club_id), competition_id, stage):
-			allowed[str((player as Dictionary).get("id", ""))] = true
 	var squads := PackedStringArray()
 	var ords := PackedStringArray()
 	var slots := PackedStringArray()
@@ -65,13 +59,10 @@ static func write(club_id: String, formation: String, xi: Array, roster: Array =
 	var ord_binds: Array = []
 	for i in range(ids.size()):
 		var id := str(ids[i])
-		var squad := "starters" if order.has(id) else "bench"
-		if capped and not order.has(id) and not allowed.has(id):
-			squad = "outside"
 		squads.append("WHEN ? THEN ?")
 		ords.append("WHEN ? THEN ?")
 		slots.append("?")
-		squad_binds.append_array([id, squad])
+		squad_binds.append_array([id, "starters" if order.has(id) else "bench"])
 		ord_binds.append_array([id, int(order.get(id, 100 + i))])
 	PLDatabase.execute(
 		"UPDATE player SET squad = CASE id " + " ".join(squads) + " END, ord = CASE id "
