@@ -55,13 +55,15 @@ func settle(items: Array) -> void:
 				var row := _row(used["row"])
 				used["row"] += 1
 				row.position = rect.position
-				row.size = rect.size
+				var base_h := float(item.get("base_h", -1.0))
+				row.size = Vector2(rect.size.x, base_h if base_h > 0.0 else rect.size.y)
 				row.visible = true
 				var fx: Dictionary = item["fixture"]
 				row.set_ink("home", item.get("home_ink", UiTheme.color(&"text")) as Color)
 				row.set_ink("away", item.get("away_ink", UiTheme.color(&"text")) as Color)
-				row.show_fixture(fx, fx.get("events", []), false, _lead, _trail,
-					float(item.get("base_h", -1.0)))
+				row.show_fixture(fx, fx.get("events", []), false, _lead, _trail)
+				row.size = rect.size
+				_attach_row_tag(row, fx, base_h)
 			"chip":
 				if not (item.get("fixture") is Dictionary):
 					_suggest_at(_suggest, rect, str(item.get("label", "")))
@@ -163,6 +165,30 @@ func _head(index: int) -> Label:
 		add_child(head)
 		_heads.append(head)
 	return _heads[index]
+
+
+func _attach_row_tag(row: PlanRow, fx: Dictionary, base_h: float) -> void:
+	var tag := str(fx.get("storyline_tag", ""))
+	var pill := row.get_node_or_null("StoryTag") as StoryPill
+	if tag == "":
+		if pill != null:
+			pill.visible = false
+		return
+	if pill == null:
+		pill = StoryPill.new()
+		pill.name = "StoryTag"
+		row.add_child(pill)
+	pill.show_tag(tag)
+	var bold := UiTheme.bold()
+	var name_px := LeagueReportCompact.name_px()
+	var baseline := 15.0
+	if str(fx.get("status", "")) != "played":
+		var line_h: float = base_h if base_h > 0.0 else row.size.y
+		baseline = ChromeRhythm.row_baseline(line_h, bold, LeagueReportCompact.NAME_SIZE) \
+			if line_h > 0.0 else 0.0
+	var places := row.bands()
+	pill.position = Vector2(float(places["home_x"]),
+		baseline + ChromeRhythm.descent(bold, name_px) + 8.0)
 
 
 func _settle_headline(item: Dictionary, used: Dictionary) -> bool:

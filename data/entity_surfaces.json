@@ -217,7 +217,7 @@
       "players": false
     },
     {
-      "path": "ui/components/headline_card.gd",
+      "path": "scripts/ui/headline_card.gd",
       "clubs": true,
       "players": false
     },

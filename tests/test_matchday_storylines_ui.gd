@@ -106,7 +106,7 @@ func test_hub_cards_offer_the_watch_door_and_results_open_the_report() -> void:
 func test_the_hub_settles_headlines_above_its_rows() -> void:
 	var state := {
 		"date": "2026-09-01", "day": "01/SEP/2026", "played": 0, "total": 1,
-		"plan": [_fixture("row-0", "DERBY")], "table": [], "rules": LeagueRules.defaults(),
+		"plan": [_fixture("row-0", "DERBY")], "table": [], "rules": {},
 		"storylines": _stories(2), "can_suggest": true, "interests": [], "touch": false,
 	}
 	var items: Array = LeagueSheet.new().hub_layout(DESKTOP, state)
@@ -143,11 +143,14 @@ func test_a_tagged_row_grows_below_the_midline_and_keeps_its_chip() -> void:
 	strip.size = DESKTOP
 	strip.settle(tagged_items)
 	var row := strip._rows[0] as PlanRow
-	assert_true(row._pill.visible, "a tagged PlanRow hid its pill")
+	var pill := row.get_node_or_null("StoryTag") as StoryPill
+	assert_not_null(pill, "a tagged PlanRow created no pill")
+	assert_true(pill.visible, "a tagged PlanRow hid its pill")
 	var bold := UiTheme.bold()
 	var name_px := LeagueReportCompact.name_px()
-	var baseline := row._home.position.y + ChromeRhythm.ascent(bold, name_px)
-	assert_gte(row._pill.position.y, baseline + ChromeRhythm.descent(bold, name_px) + 8.0 - 0.1,
+	var line_h: float = LeagueChrome.plan_row_h(false)
+	var baseline: float = ChromeRhythm.row_baseline(line_h, bold, LeagueReportCompact.NAME_SIZE)
+	assert_gte(pill.position.y, baseline + ChromeRhythm.descent(bold, name_px) + 8.0 - 0.1,
 		"the row pill crowds line one")
 
 

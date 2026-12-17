@@ -22,7 +22,7 @@ var _home: Label = null
 var _between: Label = null
 var _away: Label = null
 var _score: Label = null
-var _pill: StoryPill = null
+var _tag: Label = null
 var _home_head: Label = null
 var _away_head: Label = null
 var _events: Array = []
@@ -55,10 +55,9 @@ func _build() -> void:
 	_score = LeafText.label("Score", SCORE_SIZE, HORIZONTAL_ALIGNMENT_LEFT, true)
 	_score.add_theme_color_override("font_color", UiTheme.color(&"text"))
 	add_child(_score)
-	_pill = StoryPill.new()
-	_pill.name = "StoryTag"
-	_pill.visible = false
-	add_child(_pill)
+	_tag = LeafText.label("Tag", KICK_SIZE, HORIZONTAL_ALIGNMENT_LEFT, true)
+	_tag.add_theme_color_override("font_color", UiTheme.color(&"gold"))
+	add_child(_tag)
 	_home_head = LeafText.label("HomeHead", NAME_SIZE, HORIZONTAL_ALIGNMENT_LEFT, true)
 	_home_head.add_theme_color_override("font_color", UiTheme.color(&"text"))
 	add_child(_home_head)
@@ -68,7 +67,7 @@ func _build() -> void:
 
 
 func show_fixture(fx: Dictionary, after: Array, next_tight: bool = false,
-		lead: float = 0.0, trail: float = 0.0, base_h: float = -1.0) -> void:
+		lead: float = 0.0, trail: float = 0.0) -> void:
 	kind = FIXTURE
 	tight = next_tight
 	_home_club = str(fx.get("home_club_id", ""))
@@ -77,7 +76,7 @@ func show_fixture(fx: Dictionary, after: Array, next_tight: bool = false,
 	_lead = lead
 	_trail = trail
 	if played:
-		show_result(fx, after, lead, trail, base_h)
+		show_result(fx, after, lead, trail)
 		return
 	_hide_events()
 	_home_head.visible = false
@@ -85,8 +84,7 @@ func show_fixture(fx: Dictionary, after: Array, next_tight: bool = false,
 	var bold := UiTheme.bold()
 	var med := UiTheme.medium()
 	var name_px := LeagueReportCompact.name_px()
-	var line_h: float = minf(size.y, base_h) if base_h > 0.0 else size.y
-	var line_y: float = ChromeRhythm.row_baseline(line_h, bold, NAME_SIZE) if line_h > 0.0 else 0.0
+	var line_y: float = ChromeRhythm.row_baseline(size.y, bold, NAME_SIZE) if size.y > 0.0 else 0.0
 	_kick.visible = str(fx.get("kickoff_time", "")) != ""
 	_kick.text = str(fx.get("kickoff_time", ""))
 	LeafText.place(_kick, Vector2(8.0, line_y), KICK_SIZE,
@@ -118,11 +116,16 @@ func show_fixture(fx: Dictionary, after: Array, next_tight: bool = false,
 		else (1 if EntityLabel.club_flag(_home_club) != null else 0))
 	_away.visible = true
 	_score.visible = false
-	_show_pill(fx, float(place["home_x"]), line_y, bold, name_px)
+	_tag.visible = int(fx.get("suggested", 0)) == 1
+	_tag.text = "TOP-6"
+	if _tag.visible:
+		var tag_w: float = bold.get_string_size(_tag.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+			KICK_SIZE).x
+		LeafText.place(_tag, Vector2(size.x - 78.0 - tag_w, line_y - 2.0), KICK_SIZE, tag_w + 8.0)
 
 
 func show_result(fx: Dictionary, events: Array, lead: float = 0.0,
-		trail: float = 0.0, base_h: float = -1.0) -> void:
+		trail: float = 0.0) -> void:
 	kind = RESULT
 	_home_club = str(fx.get("home_club_id", ""))
 	_away_club = str(fx.get("away_club_id", ""))
@@ -160,23 +163,14 @@ func show_result(fx: Dictionary, events: Array, lead: float = 0.0,
 	_home.visible = false
 	_away.visible = false
 	_between.visible = false
+	_tag.visible = false
 	_score.visible = true
 	_score.text = "%d  –  %d" % [int(fx.get("home_goals", 0)), int(fx.get("away_goals", 0))]
 	var score_w: float = bold.get_string_size(_score.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
 		name_px).x
 	LeafText.place(_score, Vector2(float(places["score_x"]) - score_w * 0.5, 16.0),
 		name_px, score_w + 4.0)
-	_show_pill(fx, float(places["home_x"]), 15.0, bold, name_px)
 	_show_events(events, places)
-
-
-func _show_pill(fx: Dictionary, x: float, line_baseline: float, bold: Font, name_px: int) -> void:
-	var tag := str(fx.get("storyline_tag", ""))
-	_pill.visible = tag != ""
-	if not _pill.visible:
-		return
-	_pill.show_tag(tag)
-	_pill.position = Vector2(x, line_baseline + ChromeRhythm.descent(bold, name_px) + 8.0)
 
 
 func _show_events(events: Array, places: Dictionary) -> void:
