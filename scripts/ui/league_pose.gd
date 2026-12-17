@@ -14,7 +14,7 @@ const METADATA := {
 	LeagueScreen.MODE_SYSTEM: {"reading": "system", "build": "system"},
 	LeagueScreen.MODE_STATS: {"reading": "stats", "build": "stats"},
 	LeagueScreen.MODE_INTEREST: {"reading": "interest", "build": "interest"},
-	LeagueScreen.MODE_PULSE: {"build": "pulse"},
+	LeagueScreen.MODE_PULSE: {"reading": "pulse", "build": "pulse"},
 	"interest_news": {"reading": "interest", "primary": true,
 		"build": "interest_news"},
 	LeagueScreen.MODE_PLAYER_INTEREST: {"reading": "player_interest", "build": "player_interest"},
