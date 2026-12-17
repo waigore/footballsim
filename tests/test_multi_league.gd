@@ -279,7 +279,8 @@ func _result_rows(items: Array) -> Array:
 func _match_rows(items: Array) -> Array:
 	var rows: Array = []
 	for item in items:
-		if str(item.get("id", "")).begins_with("match:"):
+		if str(item.get("kind", "")) == "result" \
+				and str(item.get("id", "")).begins_with("match:"):
 			rows.append(item["report"]["fixture"])
 	return rows
 
