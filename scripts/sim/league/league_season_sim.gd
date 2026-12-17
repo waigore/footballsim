@@ -43,7 +43,7 @@ static func _cup_fixture(season: LeagueSeason, fx: Dictionary, seed: int) -> Dic
 	var sizes := [home_xi.size(), away_xi.size()]
 	if LeagueFloor.short_of(sizes):
 		return LeagueFloor.resolve(season, fx, sizes)
-	var sim := LeagueCupTie.simulate(season, fx)
+	var sim := LeagueCupTie.simulate(season, fx, home_xi, away_xi)
 	if sim.is_empty():
 		return {}
 	var score: Vector2i = sim["score"]
@@ -73,7 +73,7 @@ static func _uefa_fixture(season: LeagueSeason, fx: Dictionary, seed: int) -> Di
 			mods, {}, home_xi, away_xi).sample()
 		_record_league(season, fx, score, seed, Vector2i.ZERO, {}, home_xi, away_xi)
 	else:
-		var sim := LeagueCupTie.simulate(season, fx)
+		var sim := LeagueCupTie.simulate(season, fx, home_xi, away_xi)
 		if sim.is_empty():
 			return {}
 		score = sim["score"]

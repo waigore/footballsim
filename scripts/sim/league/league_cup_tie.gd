@@ -2,7 +2,8 @@ class_name LeagueCupTie
 extends RefCounted
 
 
-static func simulate(season: LeagueSeason, fixture: Dictionary) -> Dictionary:
+static func simulate(season: LeagueSeason, fixture: Dictionary, home_lineup: Array = [],
+		away_lineup: Array = []) -> Dictionary:
 	var competition_id := str(fixture.get("competition_id", ""))
 	var round_id := str(fixture.get("stage", ""))
 	var tie_index := LeagueTieStore.tie_index_of(str(fixture.get("id", "")))
@@ -14,8 +15,12 @@ static func simulate(season: LeagueSeason, fixture: Dictionary) -> Dictionary:
 	var home := str(fixture.get("home_club_id", ""))
 	var away := str(fixture.get("away_club_id", ""))
 	var conditions: Dictionary = conditions_for(season, fixture)
-	var home_xi := LineupSelection.pick(TeamData.get_team(home), competition_id, round_id)
-	var away_xi := LineupSelection.pick(TeamData.get_team(away), competition_id, round_id)
+	var home_xi: Array = home_lineup
+	if home_xi.is_empty():
+		home_xi = LineupSelection.pick(TeamData.get_team(home), competition_id, round_id)
+	var away_xi: Array = away_lineup
+	if away_xi.is_empty():
+		away_xi = LineupSelection.pick(TeamData.get_team(away), competition_id, round_id)
 	conditions = PoissonModel.with_short_handicap(conditions, home_xi.size(), away_xi.size())
 	var score := _model(competition_id, round_id, seed, home, away, conditions,
 		home_xi, away_xi).sample()
