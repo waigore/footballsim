@@ -146,3 +146,78 @@ func test_band_locked_standings_hold_after_settle() -> void:
 	assert_eq(pos6, "6", "a championship club fell below the middle")
 	assert_eq(pos7, "7", "a middle club rose into the championship")
 	assert_true(int(pos11) >= 11, "a relegation club rose above the middle")
+
+
+func _pair() -> LeagueSeason:
+	var built := LeagueSeason.create("Czech Barrage", "generated", "fixture_days", SEED,
+		["CZ1", "CZ2"])
+	assert_not_null(built, "the Czech pair was not created")
+	_mark_pre_split_played_on(built)
+	assert_true(CzechSplit.maybe_apply(built), "the pair split did not install")
+	TestSeasonMint.mark_finished(built)
+	return built
+
+
+func _mark_pre_split_played_on(target: LeagueSeason) -> void:
+	CzechSplit.clear(target)
+	PLDatabase.execute(
+		"DELETE FROM league_fixture WHERE competition_id = 'CZ1' AND matchday > 30;")
+	PLDatabase.transaction("BEGIN TRANSACTION;")
+	for row in PLDatabase.rows(
+			"SELECT id FROM league_fixture WHERE competition_id = 'CZ1' AND matchday <= 30;"):
+		PLDatabase.execute(
+			"UPDATE league_fixture SET status = 'played', home_goals = 2, away_goals = 1 "
+			+ "WHERE id = ?;", [str(row["id"])])
+	PLDatabase.transaction("COMMIT;")
+	target.record.standings.recompute()
+
+
+func test_the_barrages_pair_chance_liga_with_eligible_cz2() -> void:
+	assert_true(CzechBarrage.format({"playoff_format": "czech_barrage"}),
+		"the barrage format is not recognised")
+	assert_false(CzechBarrage.runs(season, "CZ2"), "a CZ1-only save ran the barrages")
+	var slug := season.save.slug
+	season.close()
+	season = null
+	var pair := _pair()
+	var bracket := LeaguePlayoffs.build(pair, "CZ2")
+	assert_false(bracket.is_empty(), "the Czech barrages did not build")
+	var rounds: Array = bracket["rounds"]
+	assert_eq(rounds.size(), 1, "the Czech barrages are not one round")
+	var ties: Array = (rounds[0] as Dictionary)["ties"]
+	assert_eq(ties.size(), 2, "the Czech barrages are not two ties")
+	for tie in ties:
+		assert_eq((tie["legs"] as Array).size(), 2, "a barrage is not two legs")
+		var legs: Array = tie["legs"]
+		var high := str(tie["home"])
+		assert_eq(str((legs[1] as Dictionary)["home"]), high, "Chance Liga did not host leg two")
+		assert_eq(str(PLRepository.shared().club(str(tie["away"])).get("reserve_of", "")), "",
+			"a reserve B-team held a barrage place")
+	var movers := LeaguePyramid.movers(pair, {"CZ2": bracket})
+	var links: Array = movers.get("links", [])
+	assert_eq(links.size(), 1, "the Czech pair is not one link")
+	var link: Dictionary = links[0]
+	assert_eq((link["to_top"] as Array).size(), (link["to_bottom"] as Array).size(),
+		"the Czech swap is not equal")
+	assert_eq(GeometryPyramidScopes.balance_breaches(pair.save.actives).size(), 0,
+		"the Czech pair scanned with a geometry breach")
+	pair.close()
+	season = LeagueSeason.open(slug)
+	assert_not_null(season, "the Czech season did not reopen")
+
+
+func test_eligible_order_skips_reserve_b_teams() -> void:
+	var table: Array = []
+	for club_id in PLRepository.shared().club_ids("CZ2"):
+		table.append({"club_id": str(club_id), "club_name": str(club_id),
+			"position": table.size() + 1, "points": 30 - table.size()})
+	var eligible := CzechBarrage._eligible_order(table)
+	assert_true(eligible.size() < table.size(), "reserve sides were not skipped")
+	for row in eligible:
+		assert_eq(str(PLRepository.shared().club(str(row["club_id"])).get("reserve_of", "")), "",
+			"a reserve B-team stayed eligible")
+
+
+func test_lfa_head_to_head_applies_to_chance_liga() -> void:
+	assert_true(TffHeadToHead.applies("CZ1", {}), "Chance Liga lost the head-to-head sorter")
+	assert_true(TffHeadToHead.applies("CZ2", {}), "Chance Národní Liga lost the head-to-head sorter")

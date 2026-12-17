@@ -261,10 +261,18 @@ func table(competition_id: String = "") -> Array:
 			sql + " WHERE t.competition_id = ? ORDER BY " + _order(competition_id) + ";",
 			[competition_id])
 	var grouped := competition_id != "" and _grouped(competition_id)
+	var locked := false
 	if not grouped and competition_id != "":
 		var lock := _split_lock(competition_id)
 		if not lock.is_empty():
 			rows = _half_locked(competition_id, rows, lock)
+			locked = true
+	if competition_id == "":
+		rows = _tff_all(rows)
+	elif not grouped and not locked:
+		var rules := save.rules_for(competition_id)
+		if TffHeadToHead.applies(competition_id, rules):
+			rows = TffHeadToHead.sort_table(competition_id, rows, rules)
 	var place := 0
 	var last := ""
 	for i in range(rows.size()):
@@ -280,6 +288,24 @@ func table(competition_id: String = "") -> Array:
 
 func _grouped(competition_id: String) -> bool:
 	return bool(save.rules_for(competition_id).get("groups", 1) > 1)
+
+
+func _tff_all(rows: Array) -> Array:
+	var out: Array = []
+	var start := 0
+	while start < rows.size():
+		var cid := str((rows[start] as Dictionary).get("competition_id", ""))
+		var stop := start + 1
+		while stop < rows.size() \
+				and str((rows[stop] as Dictionary).get("competition_id", "")) == cid:
+			stop += 1
+		var slice: Array = rows.slice(start, stop)
+		var rules := save.rules_for(cid)
+		if not _grouped(cid) and TffHeadToHead.applies(cid, rules):
+			slice = TffHeadToHead.sort_table(cid, slice, rules)
+		out.append_array(slice)
+		start = stop
+	return out
 
 
 func _split_lock(competition_id: String) -> Dictionary:
@@ -318,9 +344,28 @@ func _half_locked(competition_id: String, rows: Array, lock: Dictionary) -> Arra
 			return ha < hb
 		return bool(cmp.call(a, b))
 	)
+	var rules := save.rules_for(competition_id)
+	if TffHeadToHead.applies(competition_id, rules):
+		rows = _tff_bands(competition_id, rows, half, rules)
 	for i in range(rows.size()):
 		(rows[i] as Dictionary)["position"] = i + 1
 	return rows
+
+
+func _tff_bands(competition_id: String, rows: Array, half: Dictionary,
+		rules: Dictionary) -> Array:
+	var out: Array = []
+	var start := 0
+	while start < rows.size():
+		var band := int(half.get(str((rows[start] as Dictionary).get("club_id", "")), 99))
+		var stop := start + 1
+		while stop < rows.size() and int(half.get(
+				str((rows[stop] as Dictionary).get("club_id", "")), 99)) == band:
+			stop += 1
+		var slice: Array = rows.slice(start, stop)
+		out.append_array(TffHeadToHead.sort_table(competition_id, slice, rules))
+		start = stop
+	return out
 
 
 func _regroup(competition_id: String, rows: Array) -> Array:
