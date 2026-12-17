@@ -17,7 +17,7 @@ static func balance_breaches(active_leagues: Array) -> Array:
 			* maxi(int(top_rules.get("groups", 1)), 1)
 		if DutchNacompetitie.format(lower) or FrenchLigue2Ladder.format(lower) \
 				or PortugalPlayoff.format(lower) or BelgiumPlayoff.format(lower) \
-				or ScottishPlayoff.format(lower):
+				or ScottishPlayoff.format(lower) or TurkeyPlayoff.format(lower):
 			found.append_array(conditional_balance(top, bottom, lower, down))
 			continue
 		var up := (int(lower.get("promotion_places", 0)) + 1) \

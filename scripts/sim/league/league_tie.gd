@@ -111,12 +111,16 @@ static func two_legs(season: LeagueSeason, competition_id: String, label: String
 
 static func knockout_legs(season: LeagueSeason, competition_id: String, label: String,
 		high: Dictionary, low: Dictionary, legs: int, extra_time: bool,
-		first_home: String = "") -> Dictionary:
+		first_home: String = "", neutral: bool = false) -> Dictionary:
 	var high_id := str(high["club_id"])
 	var low_id := str(low["club_id"])
 	var key := "playoffs|%s|%s|%s|%s" % [competition_id, label, high_id, low_id]
 	var seed := seed_for(season, competition_id, label, high_id, low_id)
 	var conditions := conditions(season, key)
+	if neutral:
+		var mid := (PoissonModel.HOME_XG + PoissonModel.AWAY_XG) * 0.5
+		conditions["home"] = mid / PoissonModel.HOME_XG
+		conditions["away"] = mid / PoissonModel.AWAY_XG
 	var played: Array = []
 	var high_goals := 0
 	var low_goals := 0

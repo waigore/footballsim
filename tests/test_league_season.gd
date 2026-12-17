@@ -623,3 +623,129 @@ func _sync_clock_to_unplayed() -> void:
 func _clean() -> void:
 	for folder in [SAVE_DIR, CACHE_DIR]:
 		TestScratch.clear(folder)
+
+
+func _tff_fixture(id: String, home: String, away: String, hg: int, ag: int,
+		kind: String = "") -> void:
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO league_fixture (id, competition_id, matchday, kickoff, "
+		+ "home_club_id, away_club_id, home_goals, away_goals, status, stage, result_kind) "
+		+ "VALUES (?, 'TSL', 1, '2027-01-01', ?, ?, ?, ?, 'played', '', ?);",
+		[id, home, away, hg, ag, kind])
+
+
+func _tff_clear() -> void:
+	PLDatabase.execute("DELETE FROM league_fixture WHERE id LIKE 'test-h2h-%';")
+	PLDatabase.execute("DELETE FROM league_table WHERE competition_id = 'TSL';")
+
+
+func test_tff_head_to_head_orders_a_finished_tie_and_falls_back_mid_season() -> void:
+	var clubs := PLDatabase.rows(
+		"SELECT id, name FROM club WHERE competition_id = 'TSL' AND stub = 0 ORDER BY name LIMIT 3;")
+	assert_eq(clubs.size(), 3, "the seed lacks three Super Lig clubs")
+	var a := str(clubs[0]["id"])
+	var b := str(clubs[1]["id"])
+	var c := str(clubs[2]["id"])
+	var rows: Array = [
+		{"club_id": a, "club_name": str(clubs[0]["name"]), "points": 12, "gf": 4, "ga": 6},
+		{"club_id": b, "club_name": str(clubs[1]["name"]), "points": 12, "gf": 5, "ga": 5},
+		{"club_id": c, "club_name": str(clubs[2]["name"]), "points": 12, "gf": 8, "ga": 4},
+	]
+	_tff_clear()
+	_tff_fixture("test-h2h-ab1", a, b, 2, 0)
+	_tff_fixture("test-h2h-ab2", b, a, 0, 2)
+	_tff_fixture("test-h2h-bc1", b, c, 2, 0)
+	_tff_fixture("test-h2h-bc2", c, b, 0, 2)
+	_tff_fixture("test-h2h-ac1", a, c, 1, 0)
+	_tff_fixture("test-h2h-ac2", c, a, 0, 1)
+	var sorted := TffHeadToHead.sort_table("TSL", rows, {})
+	assert_eq(_tff_ids(sorted), [a, b, c], "the head-to-head mini-table did not order the tie")
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO league_table (club_id, competition_id, played, gf, ga, points) "
+		+ "VALUES (?, 'TSL', 2, ?, ?, ?);", [a, 4, 6, 12])
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO league_table (club_id, competition_id, played, gf, ga, points) "
+		+ "VALUES (?, 'TSL', 2, ?, ?, ?);", [b, 5, 5, 12])
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO league_table (club_id, competition_id, played, gf, ga, points) "
+		+ "VALUES (?, 'TSL', 2, ?, ?, ?);", [c, 8, 4, 12])
+	var table := season.record.standings.table("TSL")
+	assert_eq(_tff_ids(table), [a, b, c], "the standings table did not apply the head-to-head order")
+	PLDatabase.execute("DELETE FROM league_fixture WHERE id = 'test-h2h-ac2';")
+	var mid := TffHeadToHead.sort_table("TSL", rows, {})
+	assert_eq(_tff_ids(mid), [c, b, a], "mid-season did not fall back to overall goal difference")
+	_tff_clear()
+	_tff_fixture("test-h2h-draw1", a, b, 0, 0)
+	_tff_fixture("test-h2h-draw2", b, a, 0, 0)
+	_tff_fixture("test-h2h-forfeit", c, b, 3, 0, "forfeit")
+	var equal: Array = [
+		{"club_id": a, "club_name": str(clubs[0]["name"]), "points": 10, "gf": 5, "ga": 5},
+		{"club_id": b, "club_name": str(clubs[1]["name"]), "points": 10, "gf": 5, "ga": 5},
+	]
+	var forfeit_sorted := TffHeadToHead.sort_table("TSL", equal, {})
+	assert_eq(_tff_ids(forfeit_sorted), [a, b], "fewer forfeit losses did not break the tie")
+	_tff_clear()
+
+
+func _tff_ids(rows: Array) -> Array:
+	var out: Array = []
+	for raw in rows:
+		out.append(str((raw as Dictionary).get("club_id", "")))
+	return out
+
+
+func test_the_turkey_playoff_ladder_and_pyramid_swap() -> void:
+	var shared := season.save.slug
+	var turkish := LeagueSeason.create("Turkish Rules", "generated", "fixture_days", 3131,
+		["TSL", "TL1"])
+	assert_not_null(turkish, "the Turkish season was not created")
+	TestSeasonMint.mark_finished(turkish)
+	var rules := turkish.save.rules_for("TL1")
+	assert_true(str(rules.get("playoff_format", "")) == "turkey_playoff",
+		"1. Lig lost its play-off format")
+	var table := turkish.record.standings.table("TL1")
+	assert_eq(table.size(), 20, "1. Lig is not twenty clubs")
+	var bracket := LeaguePlayoffs.build(turkish, "TL1")
+	assert_false(bracket.is_empty(), "the 1. Lig play-off did not build")
+	var rounds: Array = bracket["rounds"]
+	assert_eq(rounds.size(), 3, "the play-off is not quarters, a semi and a final")
+	var quarters: Array = (rounds[0] as Dictionary)["ties"]
+	assert_eq(quarters.size(), 2, "the play-off is not two quarter-finals")
+	for tie in quarters:
+		assert_eq(((tie as Dictionary)["legs"] as Array).size(), 1,
+			"a quarter-final is not one leg")
+	assert_eq(str((quarters[0] as Dictionary)["home"]), str(table[3]["club_id"]),
+		"the 4th does not host the 7th")
+	assert_eq(str((quarters[0] as Dictionary)["away"]), str(table[6]["club_id"]),
+		"the 7th does not visit the 4th")
+	assert_eq(str((quarters[1] as Dictionary)["home"]), str(table[4]["club_id"]),
+		"the 5th does not host the 6th")
+	assert_eq(str((quarters[1] as Dictionary)["away"]), str(table[5]["club_id"]),
+		"the 6th does not visit the 5th")
+	var semi: Dictionary = (rounds[1] as Dictionary)["ties"][0]
+	assert_eq((semi["legs"] as Array).size(), 2, "the semi-final is not two legs")
+	var final: Dictionary = (rounds[2] as Dictionary)["ties"][0]
+	assert_eq((final["legs"] as Array).size(), 1, "the final is not one leg")
+	assert_eq(str(final.get("venue", "")), "Atatürk Olympic Stadium",
+		"the final is not at the Ataturk Olympic Stadium")
+	assert_true(bool(final.get("neutral", false)), "the final is not neutral")
+	assert_eq(str(final["home"]), str(table[2]["club_id"]), "the 3rd does not wait in the final")
+	assert_eq(str(bracket.get("promoted_club_id", "")), str(final["winner_club_id"]),
+		"the final winner is not promoted")
+	var brackets := LeaguePlayoffs.build_all(turkish)
+	var pyramid := LeaguePyramid.movers(turkish, brackets)
+	var links: Array = pyramid.get("links", [])
+	assert_eq(links.size(), 1, "the Turkish pair is not one pyramid link")
+	var link: Dictionary = links[0]
+	assert_eq((link["to_top"] as Array).size(), 3, "the Turkish promotion branch is not three")
+	assert_eq((link["to_bottom"] as Array).size(), 3, "the Turkish relegation branch is not three")
+	assert_true((link["to_top"] as Array).has(str(bracket["promoted_club_id"])),
+		"the play-off winner is not promoted")
+	var saved: Array = turkish.save.actives.duplicate()
+	turkish.save.actives = ["TSL"]
+	assert_false(TurkeyPlayoff.runs(turkish, "TL1"), "the ladder ran without 1. Lig")
+	turkish.save.actives = saved
+	turkish.close()
+	season = LeagueSeason.open(shared)
+	assert_not_null(season, "the shared season did not reopen")
+	PLDatabase.invalidate_caches()
