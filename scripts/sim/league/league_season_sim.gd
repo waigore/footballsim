@@ -28,8 +28,6 @@ static func fixture(season: LeagueSeason, fx: Dictionary) -> Dictionary:
 	_record(season, fx, score, seed, Vector2i.ZERO, {}, home_xi, away_xi)
 	if cid == ScottishSplit.SPL:
 		ScottishSplit.maybe_apply(season)
-	if cid == GreekSplit.GSL:
-		GreekSplit.maybe_apply(season)
 	PLRepository.shared().invalidate()
 	return season.report(fixture_id)
 
