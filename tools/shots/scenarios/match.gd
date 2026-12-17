@@ -1333,6 +1333,46 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			scene.actors.set_process(false)
 			scene.actors.queue_redraw()
 
+	func _showcase_pressure(season: LeagueSeason) -> void:
+		if season == null or season.save == null:
+			return
+		var comp := str(season.save.actives[0])
+		var clubs: Array = TeamData.team_ids(comp)
+		if clubs.size() < 6:
+			return
+		var date := str(season.save.current_date())
+		var si := season.save.season_index()
+		for entry in [[0, 10], [1, 10], [2, 10], [3, 19], [4, 19]]:
+			var club := str(clubs[int(entry[0])])
+			PLDatabase.execute(
+				"UPDATE club_finance SET reputation = (SELECT MAX(reputation) FROM club_finance "
+				+ "WHERE club_id IN (SELECT id FROM club WHERE competition_id = ?)) "
+				+ "WHERE club_id = ?;", [comp, club])
+			PLDatabase.execute(
+				"UPDATE club_seat SET board_patience = 0.35, appointed_on = '2000-01-01' "
+				+ "WHERE club_id = ?;", [club])
+			PLDatabase.execute(
+				"UPDATE league_table SET played = 10, won = 2, drawn = 2, lost = 6, points = ?, "
+				+ "gf = 10, ga = 10 WHERE club_id = ? AND competition_id = ?;",
+				[int(entry[1]), club, comp])
+			for raw in PLDatabase.rows(
+					"SELECT id FROM league_fixture WHERE competition_id = ? AND status <> 'played' "
+					+ "AND (home_club_id = ? OR away_club_id = ?) ORDER BY kickoff LIMIT 4;",
+					[comp, club, club]):
+				PLDatabase.execute(
+					"UPDATE league_fixture SET status = 'played', home_goals = 1, away_goals = 0 "
+					+ "WHERE id = ?;", [str((raw as Dictionary)["id"])])
+		var crisis := str(clubs[5])
+		PLDatabase.execute(
+			"UPDATE club_finance SET in_arrears = 1, ffp_state = 'breach', updated_on = ?, "
+			+ "season_index = ? WHERE club_id = ?;", [date, si, crisis])
+		PLDatabase.execute(
+			"INSERT OR REPLACE INTO season_penalty (club_id, competition_id, season_index, points, "
+			+ "reason, booked_on, applied, voided, voided_on, god) "
+			+ "VALUES (?, ?, ?, 4, 'breach', ?, 1, 0, '', '');", [crisis, comp, si, date])
+		WorldPulse.clear_cache()
+
+
 	func _season_block() -> void:
 		var need_season := false
 		for id in [
@@ -1340,7 +1380,7 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			"load-league", "match-report", "league-podium", "league-system", "league-stats",
 			"league-interest", "league-europe", "league-conmebol", "league-cups",
 			"league-transfers", "league-jobs", "league-news", "league-player-interest",
-			"league-interest-news", "league-setup",
+			"league-interest-news", "league-pulse", "league-setup",
 		]:
 			if _needed(id):
 				need_season = true
@@ -1443,6 +1483,7 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 				JobAppoint.sack(league.screen.season.save, club,
 					league.screen.season.save.current_date(), "performance")
 				pick_club = club
+				_showcase_pressure(league.screen.season)
 				league.screen.refresh()
 			await _catalogue_shot("league-jobs")
 			if pick_club != "":
@@ -1452,6 +1493,11 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			LeagueDoors.go(league.screen, LeagueScreen.MODE_NEWS)
 			league.screen.refresh()
 			await _catalogue_shot("league-news"))
+		await _maybe("league-pulse", func() -> void:
+			league.screen.mode = LeagueScreen.MODE_PULSE
+			_showcase_pressure(league.screen.season)
+			league.screen.refresh()
+			await _catalogue_shot("league-pulse"))
 		await _maybe("league-setup", func() -> void:
 			LeagueInterest.set_setup_done(league.screen.season.save, false)
 			league.screen.sheets.setup.reset()

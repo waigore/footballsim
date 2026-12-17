@@ -15,3 +15,4 @@ assets/ui/league/system.png
 assets/ui/league/cups.png
 assets/ui/league/transfers.png
 assets/icons/league/jobs.png
+assets/icons/league/pulse.png

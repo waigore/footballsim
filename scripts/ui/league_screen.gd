@@ -29,6 +29,7 @@ const MODE_SYSTEM := LeagueModes.MODE_SYSTEM
 const MODE_STATS := LeagueModes.MODE_STATS
 const MODE_INTEREST := LeagueModes.MODE_INTEREST
 const MODE_INTEREST_NEWS := "interest_news"
+const MODE_PULSE := "pulse"
 const MODE_PLAYER_INTEREST := LeagueModes.MODE_PLAYER_INTEREST
 const MODE_PLAYER_BRIEF := LeagueModes.MODE_PLAYER_BRIEF
 const MODE_EUROPE := LeagueModes.MODE_EUROPE
@@ -146,6 +147,7 @@ var _last_mode := ""
 
 func _init() -> void:
 	poses = LeaguePoses.new(self)
+	poses._bind(sheets.pulse, MODE_PULSE, "layout", "draw_chrome", "pulse_layer")
 
 
 func _ready() -> void:

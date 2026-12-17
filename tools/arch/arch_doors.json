@@ -46,6 +46,11 @@
       "router": "LeagueDoorRegistry"
     },
     {
+      "path": "scripts/ui/league_pulse_doors.gd",
+      "class_name": "LeaguePulseDoors",
+      "router": "LeagueDoorRegistry"
+    },
+    {
       "path": "scripts/ui/league_report_actions.gd",
       "class_name": "LeagueReportActions",
       "router": "LeagueDoorRegistry"
