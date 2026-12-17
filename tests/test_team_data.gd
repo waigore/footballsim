@@ -153,10 +153,7 @@ func _sides(home_id: String, away_id: String) -> Array:
 	]
 
 func _shirt(sides: Array, t: int) -> Color:
-	var kit: Dictionary = sides[t].get("kit", {})
-	if kit.has("shirt"):
-		return kit["shirt"]
-	return sides[t]["data"]["color"]
+	return Kits.shirt(sides[t])
 
 func test_no_fixture_clashes() -> void:
 	for a in club_ids:
@@ -173,13 +170,15 @@ func test_no_fixture_clashes() -> void:
 				"%s v %s both wear %s" % [a, b, _shirt(sides, 0).to_html(false)])
 
 func test_home_keeps_first_choice() -> void:
-	var eng := MatchEngine.new(1, "ENG-ARS1", "ENG-NFO1")
-	assert_eq(eng.kit_color(0), eng.teams[0]["data"]["color"], "home side changed kit")
+	var sides := _sides("ENG-ARS1", "ENG-NFO1")
+	Kits.assign(sides)
+	assert_eq(Kits.shirt(sides[0]), sides[0]["data"]["color"], "home side changed kit")
 
 func test_visitors_change_when_shirts_clash() -> void:
-	var eng := MatchEngine.new(1, "ENG-ARS1", "ENG-NFO1")
-	assert_ne(eng.kit_color(1), eng.teams[1]["data"]["color"], "Forest kept a red shirt at Arsenal")
-	assert_false(Kits.clash(eng.kit_color(0), eng.kit_color(1)), "change kit still clashes")
+	var sides := _sides("ENG-ARS1", "ENG-NFO1")
+	Kits.assign(sides)
+	assert_ne(Kits.shirt(sides[1]), sides[1]["data"]["color"], "Forest kept a red shirt at Arsenal")
+	assert_false(Kits.clash(Kits.shirt(sides[0]), Kits.shirt(sides[1])), "change kit still clashes")
 
 func test_ink_contrast() -> void:
 	assert_lt(Kits.ink(Color.WHITE).get_luminance(), 0.3, "ink on white is not dark")
