@@ -13,6 +13,11 @@ const DEFENCE_ELASTICITY := 0.78
 const RHO := 0.10
 
 
+const FULL_XI := 11
+const SHORT_OWN := 0.85
+const SHORT_OPP := 1.20
+
+
 const DEFAULT_CALIBRATION := {
 	"home_xg": HOME_XG,
 	"away_xg": AWAY_XG,
@@ -27,6 +32,8 @@ var home_id := ""
 var away_id := ""
 var weather := "clear"
 var modifiers: Dictionary = {}
+var home_xi: Array = []
+var away_xi: Array = []
 
 var cal: Dictionary = DEFAULT_CALIBRATION
 var lambda_home := 0.0
@@ -38,12 +45,14 @@ static var _means_cache: Dictionary = {}
 var _table: Array = []
 
 func _init(seed: int, home: String, away: String, conditions: String = "clear", mods: Dictionary = {},
-		cal_overrides: Dictionary = {}) -> void:
+		cal_overrides: Dictionary = {}, home_lineup: Array = [], away_lineup: Array = []) -> void:
 	rng.seed = seed
 	home_id = home
 	away_id = away
 	weather = conditions
 	modifiers = mods
+	home_xi = home_lineup
+	away_xi = away_lineup
 	cal = calibration(cal_overrides)
 	_recompute()
 
@@ -55,14 +64,15 @@ static func calibration(overrides: Dictionary = {}) -> Dictionary:
 	return c
 
 
-static func team_strength(team: Dictionary) -> Dictionary:
+static func team_strength(team: Dictionary, lineup: Array = []) -> Dictionary:
 	var attack_num := 0.0
 	var attack_w := 0.0
 	var mid_sum := 0.0
 	var mid_n := 0
 	var def_num := 0.0
 	var def_w := 0.0
-	for pd in team["starters"]:
+	var source: Array = lineup if not lineup.is_empty() else team["starters"]
+	for pd in source:
 		var role := str(pd["role"])
 		var sho := float(pd["sho"])
 		var pas := float(pd["pas"])
@@ -101,6 +111,29 @@ static func effective(s: Dictionary) -> Vector2:
 		float(s["defence"]) * 0.75 + float(s["midfield"]) * 0.25)
 
 
+static func short_missing(count: int) -> int:
+	if count >= MatchFloor.MIN_PLAYERS and count < FULL_XI:
+		return FULL_XI - count
+	return 0
+
+
+static func short_handicap(home_count: int, away_count: int) -> Dictionary:
+	var home_missing := short_missing(home_count)
+	var away_missing := short_missing(away_count)
+	return {
+		"home": pow(SHORT_OWN, home_missing) * pow(SHORT_OPP, away_missing),
+		"away": pow(SHORT_OWN, away_missing) * pow(SHORT_OPP, home_missing),
+	}
+
+
+static func with_short_handicap(mods: Dictionary, home_count: int, away_count: int) -> Dictionary:
+	var out: Dictionary = mods.duplicate(true)
+	var scale := short_handicap(home_count, away_count)
+	out["home"] = float(mods.get("home", 1.0)) * float(scale["home"])
+	out["away"] = float(mods.get("away", 1.0)) * float(scale["away"])
+	return out
+
+
 static func reset_means() -> void:
 	_means_cache.clear()
 
@@ -127,10 +160,11 @@ static func competition_of(club_id: String) -> String:
 	return comp if comp != "" else "PL"
 
 
-static func exponent_terms(home: String, away: String) -> Dictionary:
+static func exponent_terms(home: String, away: String, home_lineup: Array = [],
+		away_lineup: Array = []) -> Dictionary:
 	var m := league_means(competition_of(home))
-	var h := effective(team_strength(TeamData.get_team(home)))
-	var a := effective(team_strength(TeamData.get_team(away)))
+	var h := effective(team_strength(TeamData.get_team(home), home_lineup))
+	var a := effective(team_strength(TeamData.get_team(away), away_lineup))
 	return {
 		"attack": Vector2(
 			(h.x - float(m["attack"])) / 10.0, (a.x - float(m["attack"])) / 10.0),
@@ -143,8 +177,9 @@ static func defence_exponents(home: String, away: String) -> Vector2:
 	return exponent_terms(home, away)["defence"]
 
 
-static func side_exponents(home: String, away: String, cal: Dictionary = DEFAULT_CALIBRATION) -> Vector2:
-	var terms := exponent_terms(home, away)
+static func side_exponents(home: String, away: String, cal: Dictionary = DEFAULT_CALIBRATION,
+		home_lineup: Array = [], away_lineup: Array = []) -> Vector2:
+	var terms := exponent_terms(home, away, home_lineup, away_lineup)
 	var attack: Vector2 = terms["attack"]
 	var defence: Vector2 = terms["defence"]
 	var att_k := float(cal["attack_elasticity"])
@@ -154,7 +189,7 @@ static func side_exponents(home: String, away: String, cal: Dictionary = DEFAULT
 		att_k * attack.y + def_k * defence.y)
 
 func _recompute() -> void:
-	var ex := side_exponents(home_id, away_id, cal)
+	var ex := side_exponents(home_id, away_id, cal, home_xi, away_xi)
 	var cond := FixtureConditions.multiplier(weather)
 	var home_mod: float = float(modifiers.get("home", 1.0))
 	var away_mod: float = float(modifiers.get("away", 1.0))
@@ -185,8 +220,10 @@ static func draw_goals(seed: int, mean: float) -> int:
 
 
 static func extra_time_goals(seed: int, home: String, away: String,
-		mods: Dictionary = {}, weather: String = "clear") -> Vector2i:
-	var goals := PoissonModel.new(seed, home, away, weather, mods).expected_goals()
+		mods: Dictionary = {}, weather: String = "clear", home_lineup: Array = [],
+		away_lineup: Array = []) -> Vector2i:
+	var goals := PoissonModel.new(seed, home, away, weather, mods, {}, home_lineup,
+		away_lineup).expected_goals()
 	return Vector2i(draw_goals(seed + 31, goals.x / 3.0),
 		draw_goals(seed + 61, goals.y / 3.0))
 
