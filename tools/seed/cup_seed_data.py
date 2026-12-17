@@ -592,6 +592,7 @@ MOL_CUP = {
     "rules": {
         "bench": {"named": 9, "changes": 5, "stoppages": 3,
                   "et_extra_sub": True, "et_extra_opportunity": True},
+        "on_pitch_non_eu_cap": 5,
         "season_start": "2026-08-12", "season_end": "2027-05-19",
         "entrants": {"R1": 32, "R32": 16},
         "rounds": [
