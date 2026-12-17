@@ -18,6 +18,9 @@ one sig NoCause, Fatigue, Foul extends Cause {}
 sig Team {
   bench_named: one Int,
   named_cap: one Int,
+  bench_out: one Int,
+  players_on: one Int,
+  entry_out: one Bool,
   changes_made: one Int,
   change_limit: one Int,
   windows_used: one Int,
@@ -155,6 +158,12 @@ fact sub12trigger {
     t.fired = True implies (t.too_early = False and t.gap_short = False)
 }
 
+fact sub13bench {
+  all t: Team |
+    t.bench_out = 0 and t.entry_out = False and
+    ((t.players_on >= 7 and t.players_on < 11) implies t.bench_named = 0)
+}
+
 // C-SUB-01
 assert C_SUB_01 {
   all t: Team | t.bench_named <= t.named_cap
@@ -237,6 +246,13 @@ assert C_SUB_12 {
     t.fired = True implies (t.too_early = False and t.gap_short = False)
 }
 
+// C-SUB-13
+assert C_SUB_13 {
+  all t: Team |
+    t.bench_out = 0 and t.entry_out = False and
+    ((t.players_on >= 7 and t.players_on < 11) implies t.bench_named = 0)
+}
+
 check C_SUB_01 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side, 2 Entry, 2 TiredLegs
 check C_SUB_02 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side, 2 Entry, 2 TiredLegs
 check C_SUB_03 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side, 2 Entry, 2 TiredLegs
@@ -249,4 +265,5 @@ check C_SUB_09 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side, 2 Entry, 2 Ti
 check C_SUB_10 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side, 2 Entry, 2 TiredLegs
 check C_SUB_11 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side, 2 Entry, 2 TiredLegs
 check C_SUB_12 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side, 2 Entry, 2 TiredLegs
+check C_SUB_13 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side, 2 Entry, 2 TiredLegs
 run sanity { } for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side, 2 Entry, 2 TiredLegs

@@ -178,7 +178,7 @@ func test_an_ineligible_player_is_never_fielded_when_short() -> void:
 		"an ineligible player was fielded when fewer than eleven were fit")
 
 
-func test_an_unavailable_player_is_fielded_only_when_short() -> void:
+func test_an_unavailable_player_is_never_fielded_even_when_short() -> void:
 	var season := _fresh("unavailable_window")
 	var club := _club()
 	var team := PLRepositoryCatalogue.shared().team(club)
@@ -204,8 +204,10 @@ func test_an_unavailable_player_is_fielded_only_when_short() -> void:
 	var short_ids: Array = []
 	for item in short:
 		short_ids.append(str(item.get("id", "")))
-	assert_false(short_ids.has("C-LINEUP-02"),
-		"the availability-only fallback was reported as a breach")
+	assert_true(short_ids.has("C-LINEUP-02"),
+		"a ruled-out body fielded to reach eleven was not reported")
+	var short_pick := LineupSelection.pick(PLRepositoryCatalogue.shared().team(club), COMP)
+	assert_false(_has(short_pick, hurt), "the injured player was picked to reach eleven")
 
 
 func test_exactly_one_keeper_when_a_keeper_is_fit() -> void:
@@ -315,7 +317,7 @@ func _probe(name: String) -> void:
 
 func test_the_plant_corpus_trips_each_named_predicate() -> void:
 	for name in ["field_ineligible", "field_unavailable", "two_keepers", "saved_xi_drift",
-			"off_catalogue_shape"]:
+			"off_catalogue_shape", "short_kickoff"]:
 		_probe(name)
 
 
@@ -730,22 +732,31 @@ func _assert_invariants(club: String, team: Dictionary, drawn: Dictionary) -> vo
 		var id := str(p.get("id", ""))
 		assert_false(ineligible.has(id),
 			"the XI fielded an ineligible player while %d were fit" % fit)
-		if fit >= LineupConstraints.WINDOW_MIN:
-			assert_false(unavailable.has(id),
-				"the XI fielded an unavailable player while %d were fit" % fit)
+		assert_false(unavailable.has(id),
+			"the XI fielded an unavailable player while %d were fit" % fit)
+	if not xi.is_empty():
+		var shirts := {}
+		for i in range(xi.size()):
+			var shirt := int((xi[i] as Dictionary).get("shirt", 0))
+			assert_eq(shirt, i + 1, "a short XI shirt is not contiguous from one")
+			shirts[shirt] = true
+		assert_eq(shirts.size(), xi.size(), "two starters shared a shirt")
 	var keepers_fit := 0
 	for p in pool:
 		var id := str(p.get("id", ""))
 		if str(p.get("role", "")) == "GK" and not ineligible.has(id) and not unavailable.has(id):
 			keepers_fit += 1
+	var expected_xi := mini(fit, 11)
+	if keepers_fit > 0:
+		expected_xi = mini(1 + mini(maxi(fit - keepers_fit, 0), 10), mini(fit, 11))
+	assert_eq(xi.size(), expected_xi, "the XI size is not the fieldable fit count")
 	if keepers_fit > 0:
 		var keepers := 0
 		for p in xi:
 			if str(p.get("role", "")) == "GK":
 				keepers += 1
 		assert_eq(keepers, 1, "the XI did not hold exactly one keeper while one was fit")
-	else:
-		assert_true(not xi.is_empty(), "the keeperless XI named nobody at all")
+	elif not xi.is_empty():
 		var fit_outfield: Array = []
 		for p in xi:
 			var pid := str(p.get("id", ""))
@@ -858,12 +869,204 @@ func _base() -> Dictionary:
 	}
 
 
-func test_the_clean_registry_reads_twelve_predicates() -> void:
+func test_a_nine_fit_side_fields_nine_starters_and_an_empty_named_bench() -> void:
+	var season := _fresh("short_nine")
+	var club := _club()
+	var other := _other_club(club)
+	var team := PLRepositoryCatalogue.shared().team(club)
+	var pool: Array = []
+	pool.append_array(team["starters"])
+	pool.append_array(team["bench"])
+	var keep := {}
+	var kept := 0
+	for p in pool:
+		if str(p.get("role", "")) == "GK" and not keep.has(str(p["id"])):
+			keep[str(p["id"])] = true
+			kept += 1
+			break
+	for p in pool:
+		if kept >= 9:
+			break
+		if str(p.get("role", "")) == "GK" or keep.has(str(p["id"])):
+			continue
+		keep[str(p["id"])] = true
+		kept += 1
+	for p in pool:
+		var id := str(p.get("id", ""))
+		if not keep.has(id):
+			_suspend(club, id)
+	PLDatabase.invalidate_caches()
+	var fresh := PLRepositoryCatalogue.shared().team(club)
+	var xi := LineupSelection.pick(fresh, COMP)
+	assert_eq(xi.size(), 9, "a nine-fit side did not field nine")
+	for i in range(xi.size()):
+		assert_eq(int((xi[i] as Dictionary).get("shirt", 0)), i + 1,
+			"the short XI shirts are not 1..N")
+	assert_true(LineupSelection.apply(club, COMP), "the short XI was not saved")
+	PLDatabase.invalidate_caches()
+	var report := LineupConstraints.scan("xi", club, COMP)
+	assert_true(bool(report.get("ok", false)),
+		"a short XI before kickoff reported %s" % JSON.stringify(report.get("breaches")))
+	var rules := MatchBenchRules.for_fixture(COMP, "", 1, true, {},
+		{"id": "short-nine", "home_club_id": club, "away_club_id": other})
+	var eng := MatchEngine.new(SEED, club, other, Callable(), rules)
+	assert_eq(eng.teams[0]["bench_named"], 0, "a short side named a bench")
+	assert_eq(eng._named_bench(0).size(), 0, "a short side put ruled-out bodies on the bench")
+	assert_eq(eng.team_players(0).size(), 9, "the engine fielded another body on the short side")
+
+
+func test_a_short_keeperless_xi_fills_slot_one_with_the_stand_in() -> void:
+	var season := _fresh("keeperless_short")
+	var club := _club()
+	var team := PLRepositoryCatalogue.shared().team(club)
+	var pool: Array = []
+	pool.append_array(team["starters"])
+	pool.append_array(team["bench"])
+	var keep := {}
+	for p in pool:
+		if str(p.get("role", "")) == "GK":
+			_suspend(club, str(p.get("id", "")))
+	var kept := 0
+	for p in pool:
+		var id := str(p.get("id", ""))
+		if str(p.get("role", "")) != "GK" and kept < 9:
+			keep[id] = true
+			kept += 1
+		elif str(p.get("role", "")) != "GK":
+			_suspend(club, id)
+	PLDatabase.invalidate_caches()
+	var fresh := PLRepositoryCatalogue.shared().team(club)
+	var fit_outfield: Array = []
+	for p in pool:
+		if keep.has(str(p.get("id", ""))):
+			fit_outfield.append(p)
+	var best: Variant = KeeperNomination.stand_in(fit_outfield)
+	assert_not_null(best, "the short outfield pool has no stand-in")
+	var xi := LineupSelection.pick(fresh, COMP)
+	assert_eq(xi.size(), 9, "a keeperless nine-fit side did not field nine")
+	assert_eq(str((xi[0] as Dictionary).get("id", "")), str((best as Dictionary)["id"]),
+		"slot 1 did not hold the highest-def fit stand-in")
+	for i in range(xi.size()):
+		assert_eq(int((xi[i] as Dictionary).get("shirt", 0)), i + 1,
+			"the keeperless short shirts are not 1..N")
+	assert_true(LineupSelection.apply(club, COMP), "the keeperless short XI was not saved")
+	PLDatabase.invalidate_caches()
+	var report := LineupConstraints.scan("xi", club, COMP)
+	assert_true(bool(report.get("ok", false)),
+		"a keeperless short XI reported %s" % JSON.stringify(report.get("breaches")))
+
+
+func test_the_named_bench_excludes_ruled_out_and_ineligible_bodies() -> void:
+	var season := _fresh("bench_filter")
+	var club := _club()
+	var other := _other_club(club)
+	var team := PLRepositoryCatalogue.shared().team(club)
+	var bench: Array = team["bench"]
+	assert_gte(bench.size(), 2, "the club has too few bench bodies")
+	var hurt := str((bench[0] as Dictionary).get("id", ""))
+	var ineligible := str((bench[1] as Dictionary).get("id", ""))
+	_suspend(club, hurt)
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO player_registration (player_id, competition_id, club_id, state) "
+		+ "VALUES (?, ?, ?, 'ineligible');", [ineligible, COMP, club])
+	PLDatabase.invalidate_caches()
+	var rules := MatchBenchRules.for_fixture(COMP, "", 1, true, {},
+		{"id": "bench-filter", "home_club_id": club, "away_club_id": other})
+	var eng := MatchEngine.new(SEED, club, other, Callable(), rules)
+	var named := {}
+	for b in eng._named_bench(0):
+		named[str((b as Dictionary).get("id", ""))] = true
+	assert_false(named.has(hurt), "a suspended body sat on the named bench")
+	assert_false(named.has(ineligible), "an ineligible body sat on the named bench")
+	var unavailable := SeasonAvailability.unavailable(club, COMP)
+	var banned := LineupEligibility.ineligible(club, COMP, "")
+	for id in named:
+		assert_false(unavailable.has(str(id)), "%s was named on the bench while unavailable" % id)
+		assert_false(banned.has(str(id)), "%s was named on the bench while ineligible" % id)
+
+
+func test_a_friendly_lineup_fields_fit_bodies_only() -> void:
+	var season := _fresh("friendly_fit")
+	var club := _club()
+	var team := PLRepositoryCatalogue.shared().team(club)
+	var pool: Array = []
+	pool.append_array(team["starters"])
+	pool.append_array(team["bench"])
+	var keep := {}
+	var kept := 0
+	for p in pool:
+		if str(p.get("role", "")) == "GK" and kept == 0:
+			keep[str(p["id"])] = true
+			kept += 1
+			break
+	for p in pool:
+		if kept >= 9:
+			break
+		if str(p.get("role", "")) == "GK" or keep.has(str(p["id"])):
+			continue
+		keep[str(p["id"])] = true
+		kept += 1
+	var injured: Array = []
+	for p in pool:
+		var id := str(p.get("id", ""))
+		if not keep.has(id):
+			SeasonAvailability.injure(id, club, "2026-08-15", "knock", 5, 1.0)
+			injured.append(id)
+	var banned := str((pool[0] as Dictionary).get("id", ""))
+	_suspend(club, banned)
+	var xi := FriendlyLineup.pick(PLRepositoryCatalogue.shared().team(club), Friendlies.ONE_OFF_ID, "")
+	assert_eq(xi.size(), 9, "the friendly did not kick off short with nine fit bodies")
+	for i in range(xi.size()):
+		assert_eq(int((xi[i] as Dictionary).get("shirt", 0)), i + 1,
+			"the friendly short XI shirts are not 1..N")
+	for id in injured:
+		assert_false(_has(xi, str(id)), "%s was fielded in a friendly while injured" % str(id))
+
+
+func test_the_new_sub_plant_corpus_trips_the_short_bench_rule() -> void:
+	_sub_probe("unavailable_bench_sub")
+	_sub_probe("short_side_names_bench")
+
+
+func test_saving_six_fit_does_not_breach_the_floor_until_kickoff() -> void:
+	var season := _fresh("six_before_kickoff")
+	var club := _club()
+	var team := PLRepositoryCatalogue.shared().team(club)
+	var pool: Array = []
+	pool.append_array(team["starters"])
+	pool.append_array(team["bench"])
+	var keep := {}
+	for p in pool:
+		if str(p.get("role", "")) == "GK" and keep.is_empty():
+			keep[str(p["id"])] = true
+			break
+	for p in pool:
+		if keep.size() >= 6:
+			break
+		if keep.has(str(p["id"])) or str(p.get("role", "")) == "GK":
+			continue
+		keep[str(p["id"])] = true
+	for p in pool:
+		var id := str(p.get("id", ""))
+		if not keep.has(id):
+			_suspend(club, id)
+	PLDatabase.invalidate_caches()
+	assert_true(LineupSelection.apply(club, COMP), "a six-fit XI was not saved")
+	PLDatabase.invalidate_caches()
+	var saved := _report_ids(LineupConstraints.scan("xi", club, COMP))
+	assert_false(saved.has("C-LINEUP-05"),
+		"saving six fit before a forfeit false-breached the floor (%s)" % str(saved))
+	var kicked := _report_ids(LineupConstraints.scan("xi", club, COMP, "", {"kicked_off": true}))
+	assert_true(kicked.has("C-LINEUP-05"),
+		"a six-fit side that kicked off was not reported as below the floor")
+
+
+func test_the_clean_registry_reads_thirteen_predicates() -> void:
 	var counts := SubstitutionsConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 12, "the registry should hold twelve predicates")
-	assert_eq(int(counts["checked"]), 12, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 13, "the registry should hold thirteen predicates")
+	assert_eq(int(counts["checked"]), 13, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(SubstitutionsConstraints.checked_ids().size(), 12,
+	assert_eq(SubstitutionsConstraints.checked_ids().size(), 13,
 		"every tiered predicate needs a check")
 
 
@@ -873,7 +1076,7 @@ func test_a_clean_kickoff_full_time_and_extra_time_are_green() -> void:
 		var report := SubstitutionsConstraints.audit(scope, _base())
 		assert_true(bool(report.get("ok", false)),
 			"%s reported %s" % [scope, JSON.stringify(report.get("breaches"))])
-		assert_eq(int(report.get("checked", 0)), 12, "%s did not run every predicate" % scope)
+		assert_eq(int(report.get("checked", 0)), 13, "%s did not run every predicate" % scope)
 
 
 func test_the_state_of_a_real_team_matches_the_bench_rules() -> void:
@@ -897,7 +1100,8 @@ func test_a_planted_counter_breach_trips_its_predicate() -> void:
 			"open_play_knock_reuses_stoppage", "keeper_injury_spends_window",
 			"bench_pick_reentry", "bench_pick_rank_inverted", "fatigue_in_closed_play",
 			"fatigue_keeps_keeper", "foul_hits_wrong_player", "entry_fresh_wrong",
-			"tired_off_wrong", "tired_below_floor", "tired_too_early", "tired_gap_short"]:
+			"tired_off_wrong", "tired_below_floor", "tired_too_early", "tired_gap_short",
+			"unavailable_bench_sub", "short_side_names_bench"]:
 		_sub_probe(name)
 
 

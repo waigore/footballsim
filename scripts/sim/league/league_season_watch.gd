@@ -15,6 +15,7 @@ static func start(season: LeagueSeason, fixture_id: String) -> Dictionary:
 	var stage := str(fx.get("stage", ""))
 	LineupSelection.apply(str(fx["home_club_id"]), cid, stage)
 	LineupSelection.apply(str(fx["away_club_id"]), cid, stage)
+	PLRepository.shared().invalidate()
 	var sizes := LeagueFloor.sizes(str(fx["home_club_id"]), str(fx["away_club_id"]),
 		cid, stage)
 	if LeagueFloor.short_of(sizes):

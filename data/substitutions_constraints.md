@@ -23,6 +23,7 @@ began.
 | C-SUB-10 | Every substitute enters at his own carried condition clamped to 0.25–1.0, and never at 1.0 unless that carried condition is 1.0. | A, B, C |
 | C-SUB-11 | A tired-legs change takes off the outfielder with the highest need (`1 − stamina`, plus 0.22 for a defender while chasing past 65 minutes, plus 0.06 when booked); a side whose best need is at or below 0.10 makes no tired-legs change. | A, B, C |
 | C-SUB-12 | No tired-legs change fires before 2700 s of clock or within 200 s of the side's last substitution (breaks exempt); the roll is `(0.02 + need × 0.12) × (0.60 + sub_style × 0.80) + urgency`, capped at 0.85. | A, B, C |
+| C-SUB-13 | The named bench holds only eligible, available non-starters: a side starting with seven to ten bodies names an empty bench, and no ineligible or unavailable body ever enters as a substitute. | A, B, C |
 
 
 ## Checker

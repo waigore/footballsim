@@ -10,7 +10,7 @@
     },
     {
       "id": "C-AVAIL-02",
-      "text": "An injury is body-wide: an injured player is unavailable in every competition.",
+      "text": "An injury is body-wide: an injured player is unavailable in every competition, and no fixture (XI, named bench, or friendly) fields a body listed OUT.",
       "tiers": ["A", "B", "C"],
       "scope": "injury",
       "owner": "availability"
@@ -60,14 +60,14 @@
     },
     {
       "id": "C-AVAIL-09",
-      "text": "A ban is served exactly as booked: each booked match decrements once, and a re-scope neither duplicates the row nor resets the count.",
+      "text": "A ban is served exactly as booked: each booked match decrements once, a re-scope neither duplicates the row nor resets the count, and a competitive forfeit or void decrements pending bans in that competition by one for both sides while a friendly serves none.",
       "tiers": ["A", "B", "C"],
       "scope": "rehome",
       "owner": "availability"
     },
     {
       "id": "C-AVAIL-10",
-      "text": "Print matches the pitch: a BAN line names a competition the player is unavailable for, and no fixture fields a player that his BAN line names for that fixture.",
+      "text": "Print matches the pitch: a BAN line names a competition the player is unavailable for, and no fixture (XI, named bench, or friendly) fields an OUT body listed OUT for that competition or injured.",
       "tiers": ["A", "B", "C"],
       "scope": "rehome",
       "owner": "availability"

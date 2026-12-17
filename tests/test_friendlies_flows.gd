@@ -121,6 +121,39 @@ func test_a_watched_friendly_settles_through_the_engine() -> void:
 	assert_eq(int(stats.get("n", -1)), 0, "a watched friendly wrote season player stats")
 
 
+func test_a_friendly_forfeit_does_not_serve_a_competitive_ban() -> void:
+	var season := _fresh("friendly_ban")
+	var fx := PLDatabase.row(
+		"SELECT * FROM league_fixture WHERE competition_id = ? AND status <> 'played' "
+		+ "ORDER BY kickoff, id LIMIT 1;", [Friendlies.TOUR_AUDI])
+	assert_false(fx.is_empty(), "no friendly fixture is available")
+	var club := str(fx["home_club_id"])
+	var ids: Array = []
+	for row in PLDatabase.rows(
+			"SELECT id FROM player WHERE club_id = ? ORDER BY ord;", [club]):
+		ids.append(str(row["id"]))
+	assert_gte(ids.size(), 7, "the friendly club has too few players")
+	var banned := str(ids[0])
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO league_absence (player_id, competition_id, club_id, kind, grade, "
+		+ "days_left, matches_left, started_on, due_on, rate) "
+		+ "VALUES (?, 'PL', ?, 'suspension', 'red', 0, 2, '2026-08-15', '', 1.0);",
+		[banned, club])
+	for i in range(ids.size() - 1, 5, -1):
+		PLDatabase.execute("UPDATE player SET club_id = 'ENG-NOPE1' WHERE id = ?;", [ids[i]])
+	PLDatabase.invalidate_caches()
+	var report := LeagueSeasonSim.fixture(season, fx)
+	assert_eq(report["score"], [0, 3], "a short friendly side did not forfeit")
+	var row := PLDatabase.row(
+		"SELECT matches_left FROM league_absence WHERE player_id = ? AND competition_id = 'PL';",
+		[banned])
+	assert_eq(int(row.get("matches_left", -1)), 2, "a friendly served a competitive ban")
+	for id in ids:
+		PLDatabase.execute("UPDATE player SET club_id = ? WHERE id = ?;", [club, str(id)])
+	PLDatabase.execute("DELETE FROM league_absence WHERE player_id = ?;", [banned])
+	PLDatabase.invalidate_caches()
+
+
 func test_rollover_mints_the_next_preseason_window() -> void:
 	var season := _fresh("rollover_friendlies")
 	TestSeasonMint.mark_finished(season)

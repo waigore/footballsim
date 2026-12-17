@@ -642,6 +642,15 @@ func _probe_shared(spec: Dictionary, club: String) -> void:
 func _assert_plant(spec: Dictionary, club: String, season: Variant) -> void:
 	var scope := TestPlants.scope(spec, "ban")
 	var expected := TestPlants.expected(spec)
+	if scope == "forfeit":
+		var clean := _ids(AvailabilityConstraints.audit_forfeit({}))
+		for raw_id in expected:
+			assert_false(clean.has(str(raw_id)), "the clean save already reported %s" % str(raw_id))
+		var report := _ids(AvailabilityConstraints.audit_forfeit(TestPlants.overrides(spec)))
+		for raw_id in expected:
+			assert_true(report.has(str(raw_id)),
+				"the forfeit plant did not report %s (got %s)" % [str(raw_id), str(report)])
+		return
 	var pre := _ids(AvailabilityConstraints.scan(scope, club))
 	for raw_id in expected:
 		assert_false(pre.has(str(raw_id)), "the clean save already reported %s" % str(raw_id))
@@ -669,7 +678,7 @@ func test_the_plant_corpus_trips_each_named_predicate() -> void:
 		"settle_zero_ban", "heal_zero_day_injury", "injury_return_date_stale",
 		"boundary_wiped_injury", "yellow_ban_outside_league", "league_without_length",
 		"ban_stranded", "accumulation_crosses_association", "ban_duplicated_family",
-		"ban_printed_not_served"]
+		"ban_printed_not_served", "forfeit_skips_serve"]
 	_fresh("probe_corpus")
 	var club := _club()
 	PLDatabase.execute("BEGIN TRANSACTION;")

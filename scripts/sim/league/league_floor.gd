@@ -13,6 +13,20 @@ static func short_of(sizes: Array) -> bool:
 	return MatchFloor.any_short(int(sizes[0]), int(sizes[1]))
 
 
+static func _pending_bans(club_id: String, competition_id: String) -> Array:
+	if competition_id == "" or club_id == "":
+		return [0, 0]
+	var total := 0
+	var rows := 0
+	for row in PLDatabase.rows(
+			"SELECT matches_left FROM league_absence WHERE club_id = ? AND kind = ? "
+			+ "AND competition_id = ?;",
+			[club_id, SeasonAvailability.KIND_SUSPENSION, competition_id]):
+		total += maxi(int(row.get("matches_left", 0)), 0)
+		rows += 1
+	return [total, rows]
+
+
 static func _tie_void_winner(season: LeagueSeason, fx: Dictionary) -> String:
 	var tie_index := LeagueTieStore.tie_index_of(str(fx.get("id", "")))
 	var tie := LeagueTieStore.one(str(fx.get("competition_id", "")), str(fx.get("stage", "")),
@@ -71,6 +85,14 @@ static func resolve(season: LeagueSeason, fx: Dictionary, sizes: Array) -> Dicti
 		else:
 			winner = _tie_void_winner(season, fx)
 	PLDatabase.transaction("BEGIN TRANSACTION;")
+	var friendly := Friendlies.is_friendly(competition_id)
+	var before_home := _pending_bans(home, competition_id)
+	var before_away := _pending_bans(away, competition_id)
+	if SeasonAvailability.enabled() and not friendly:
+		AvailabilityApply._serve(home, competition_id)
+		AvailabilityApply._serve(away, competition_id)
+	var after_home := _pending_bans(home, competition_id)
+	var after_away := _pending_bans(away, competition_id)
 	season.record.report.save_result(fixture_id, int(score[0]), int(score[1]), home, away,
 		_table_for(season, fx), competition_id, -1, -1, false, winner, reason_kind)
 	if knockout:
@@ -78,6 +100,14 @@ static func resolve(season: LeagueSeason, fx: Dictionary, sizes: Array) -> Dicti
 	JobTick.after_fixture(season.save, fixture_id, home, away, int(score[0]), int(score[1]),
 		reason_kind, str(fx["kickoff"]))
 	PLDatabase.transaction("COMMIT;")
+	AvailabilityConstraints.audit_forfeit({
+		"friendly": friendly,
+		"enabled": SeasonAvailability.enabled(),
+		"home_before": int(before_home[0]), "home_rows": int(before_home[1]),
+		"home_after": int(after_home[0]),
+		"away_before": int(before_away[0]), "away_rows": int(before_away[1]),
+		"away_after": int(after_away[0]),
+	})
 	if Friendlies.is_friendly(competition_id):
 		FriendlyCups.after_played(season, fx)
 	if LeagueCup.is_cup_fixture(fx):

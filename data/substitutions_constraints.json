@@ -86,6 +86,14 @@
       "tiers": ["A", "B", "C"],
       "scope": "tired_legs",
       "owner": "substitutions"
+    },
+    {
+      "id": "C-SUB-13",
+      "text": "The named bench holds only eligible, available non-starters: a side starting with seven to ten bodies names an empty bench, and no ineligible or unavailable body ever enters as a substitute.",
+      "tiers": ["A", "B", "C"],
+      "scope": "kickoff",
+      "owner": "substitutions",
+      "cites": ["C-LINEUP-01", "C-LINEUP-02"]
     }
   ]
 }
