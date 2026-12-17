@@ -35,10 +35,6 @@
     "first": ["Callum", "Fraser", "Lewis", "Ross", "Euan", "Kieran", "Scott", "Grant", "Blair", "Craig", "Duncan", "Malcolm", "Stuart", "Rory", "Angus"],
     "last": ["MacLeod", "Campbell", "Stewart", "Robertson", "Fraser", "Murray", "Sinclair", "Hamilton", "Douglas", "Wallace", "Buchanan", "Ferguson", "Mackenzie", "Cameron", "Grant"]
   },
-  "Turkey": {
-    "first": ["Emre", "Kerem", "Yusuf", "Ozan", "Hakan", "Cengiz", "Mert", "Arda", "Baran", "Enes", "Umut", "Furkan", "Deniz", "Burak", "Ali"],
-    "last": ["Yılmaz", "Demir", "Kaya", "Öztürk", "Şahin", "Çelik", "Yıldız", "Yıldırım", "Özdemir", "Arslan", "Doğan", "Kılıç", "Aslan", "Çetin", "Kara"]
-  },
   "Brazil": {
     "first": ["Gabriel", "Lucas", "Matheus", "João", "Pedro", "Rafael", "Bruno", "Thiago", "Felipe", "Vinícius", "Caio", "Igor", "Diego", "Éder", "Renan"],
     "last": ["Silva", "Santos", "Oliveira", "Souza", "Lima", "Pereira", "Costa", "Almeida", "Ferreira", "Rodrigues", "Barbosa", "Ribeiro", "Martins", "Carvalho", "Araújo"]
