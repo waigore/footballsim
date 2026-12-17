@@ -256,10 +256,10 @@ func table(competition_id: String = "") -> Array:
 	var rows: Array = []
 	if competition_id == "":
 		rows = PLDatabase.rows(
-			sql + " ORDER BY t.competition_id, " + _order("") + ";")
+			sql + " ORDER BY t.competition_id, " + LeagueStandingsOrder.sql("") + ";")
 	else:
 		rows = PLDatabase.rows(
-			sql + " WHERE t.competition_id = ? ORDER BY " + _order(competition_id) + ";",
+			sql + " WHERE t.competition_id = ? ORDER BY " + LeagueStandingsOrder.sql(competition_id) + ";",
 			[competition_id])
 	var grouped := competition_id != "" and _grouped(competition_id)
 	if not grouped and competition_id != "":
@@ -267,7 +267,7 @@ func table(competition_id: String = "") -> Array:
 		if not lock.is_empty():
 			rows = _half_locked(competition_id, rows, lock)
 	if competition_id == "":
-		rows = _tff_all(rows)
+		rows = TffHeadToHead.sort_all(rows, save.rules_for)
 	elif not grouped:
 		var rules := save.rules_for(competition_id)
 		if TffHeadToHead.applies(competition_id, rules):
@@ -304,24 +304,6 @@ func _apply_split_points(acc: Dictionary) -> void:
 			continue
 		var row: Dictionary = acc[key]
 		row["points"] = int(row.get("points", 0)) + int((deltas as Dictionary)[club_id])
-
-
-func _tff_all(rows: Array) -> Array:
-	var out: Array = []
-	var start := 0
-	while start < rows.size():
-		var cid := str((rows[start] as Dictionary).get("competition_id", ""))
-		var stop := start + 1
-		while stop < rows.size() \
-				and str((rows[stop] as Dictionary).get("competition_id", "")) == cid:
-			stop += 1
-		var slice: Array = rows.slice(start, stop)
-		var rules := save.rules_for(cid)
-		if not _grouped(cid) and TffHeadToHead.applies(cid, rules):
-			slice = TffHeadToHead.sort_table(cid, slice, rules)
-		out.append_array(slice)
-		start = stop
-	return out
 
 
 func _split_lock(competition_id: String) -> Dictionary:
@@ -390,30 +372,7 @@ func _regroup(competition_id: String, rows: Array) -> Array:
 
 
 static func order_sql(competition_id: String = "") -> String:
-	return _order(competition_id)
-
-
-static func _order(competition_id: String) -> String:
-	var wins_first := competition_id != "" and wins_before_gd(competition_id)
-	var parts := PackedStringArray()
-	for key in RANK_KEYS:
-		if key == "won" and not wins_first:
-			continue
-		parts.append(_order_clause(key))
-	return ", ".join(parts)
-
-
-static func _order_clause(key: String) -> String:
-	match key:
-		"points":
-			return "t.points DESC"
-		"won":
-			return "t.won DESC"
-		"goal_difference":
-			return "(t.gf - t.ga) DESC"
-		"goals_for":
-			return "t.gf DESC"
-	return "c.name ASC"
+	return LeagueStandingsOrder.sql(competition_id)
 
 
 static func wins_before_gd(competition_id: String) -> bool:

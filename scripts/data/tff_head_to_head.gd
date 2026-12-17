@@ -37,6 +37,26 @@ static func sort_table(competition_id: String, rows: Array, rules: Dictionary = 
 	return out
 
 
+## Sort every competition's slice of a multi-competition table, keeping the
+## input order across competitions and only reordering tied clubs inside one.
+static func sort_all(rows: Array, rules_for: Callable) -> Array:
+	var out: Array = []
+	var start := 0
+	while start < rows.size():
+		var cid := str((rows[start] as Dictionary).get("competition_id", ""))
+		var stop := start + 1
+		while stop < rows.size() \
+				and str((rows[stop] as Dictionary).get("competition_id", "")) == cid:
+			stop += 1
+		var slice: Array = rows.slice(start, stop)
+		var rules: Dictionary = rules_for.call(cid)
+		if int(rules.get("groups", 1)) <= 1 and applies(cid, rules):
+			slice = sort_table(cid, slice, rules)
+		out.append_array(slice)
+		start = stop
+	return out
+
+
 static func _groups(rows: Array) -> Array:
 	var groups: Array = []
 	var current: Array = []
