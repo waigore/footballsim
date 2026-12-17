@@ -8,6 +8,311 @@ const PRISTINE := "jobs_ui_pristine.sqlite"
 const DESK := Vector2(1600, 900)
 const PHONE := Vector2(913, 411)
 
+
+const IDENTITY_KEYS := ["STATUS", "ASSOCIATION", "CLUB", "DIVISION", "PREFERRED", "TODAY",
+	"BOARD", "SEAT", "TABLE", "MENTALITY"]
+
+
+func _clubs() -> Array:
+	var out: Array = []
+	for row in PLDatabase.rows(
+			"SELECT id FROM club WHERE competition_id = 'PL' AND stub = 0 ORDER BY id;"):
+		out.append(str(row["id"]))
+	return out
+
+
+func _hex(color: Color) -> String:
+	return color.to_html(false)
+
+
+
+
+func _force_pressure(season: LeagueSeason, club_id: String, points: int,
+		played: int = 10) -> void:
+	PLDatabase.execute(
+		"UPDATE club_finance SET reputation = (SELECT MAX(reputation) FROM club_finance "
+		+ "WHERE club_id IN (SELECT id FROM club WHERE competition_id = 'PL')) "
+		+ "WHERE club_id = ?;", [club_id])
+	PLDatabase.execute(
+		"UPDATE club_seat SET board_patience = 0.35, appointed_on = '2000-01-01' "
+		+ "WHERE club_id = ?;", [club_id])
+	PLDatabase.execute(
+		"UPDATE league_table SET played = ?, won = 2, drawn = 2, lost = ?, "
+		+ "points = ?, gf = 10, ga = 10 WHERE club_id = ?;",
+		[played, maxi(played - 4, 0), points, club_id])
+	WorldPulse.clear_cache()
+
+
+
+
+func _band_items(items: Array, caption: String) -> Array:
+	var start := -1
+	var out: Array = []
+	for i in range(items.size()):
+		var item: Dictionary = items[i]
+		if str(item.get("kind", "")) == "caption":
+			if start >= 0:
+				break
+			if str(item.get("label", "")) == caption:
+				start = i
+			continue
+		if start >= 0 and str(item.get("kind", "")) == "market_row":
+			out.append(item)
+	return out
+
+
+
+
+func _chips(page: Dictionary) -> Array:
+	var out: Array = []
+	for raw in page.get("blocks", []):
+		var block: Dictionary = raw
+		if str(block.get("k", "")) == "chips":
+			out = block.get("items", []) as Array
+	return out
+
+
+
+
+func _block(page: Dictionary, kind: String) -> Array:
+	for raw in page.get("blocks", []):
+		var block: Dictionary = raw
+		if str(block.get("k", "")) == kind:
+			return block.get("items", []) as Array
+	return []
+
+
+
+
+func _value(items: Array, key: String) -> String:
+	for raw in items:
+		var item: Array = raw
+		if str(item[0]) == key:
+			return str(item[1])
+	return ""
+
+
+
+
+func _keys(items: Array) -> Array:
+	var out: Array = []
+	for raw in items:
+		out.append(str((raw as Array)[0]))
+	return out
+
+
+
+
+func _chip_text(chips: Array) -> String:
+	return str((chips[1] as Dictionary).get("text", "")) if chips.size() > 1 else ""
+
+
+
+
+func test_jobs_hub_under_pressure_is_band_two_capped_and_empty_safe() -> void:
+	var season := _fresh("jobs_band")
+	var fake := _fake(season)
+	var fresh := JobView.hub(fake)
+	assert_eq((fresh.get("pressure", []) as Array).size(), 0,
+		"a fresh save started with seats under pressure")
+	var empty_items: Array = LeagueJobsSheet.new().layout(DESK, fresh)
+	var calm := false
+	for raw in empty_items:
+		if str((raw as Dictionary).get("kind", "")) == "note" \
+				and str((raw as Dictionary).get("label", "")) \
+				== "NO SEATS UNDER PRESSURE · EVERY BOARD IS CALM":
+			calm = true
+	assert_true(calm, "the empty under-pressure band lost its calm copy")
+	var clubs := _clubs()
+	for i in range(5):
+		_force_pressure(season, str(clubs[i]), 10)
+	for i in range(5):
+		_force_pressure(season, str(clubs[5 + i]), 19)
+	_force_pressure(season, str(clubs[10]), 22)
+	assert_eq(str(WorldPulse.band_of(season.save, str(clubs[0])).get("band", "")),
+		"on_the_brink", "the brink fixture did not reach the brink")
+	assert_eq(str(WorldPulse.band_of(season.save, str(clubs[5])).get("band", "")),
+		"under_pressure", "the under-pressure fixture landed elsewhere")
+	assert_eq(str(WorldPulse.band_of(season.save, str(clubs[10])).get("band", "")),
+		"scrutiny", "the scrutiny fixture landed elsewhere")
+	var view := JobView.hub(fake)
+	var rows: Array = view.get("pressure", [])
+	assert_eq(rows.size(), 8, "the jobs pressure band did not cap at eight rows")
+	for i in range(5):
+		assert_eq(str((rows[i] as Dictionary).get("band", "")), "on_the_brink",
+			"the brink rows did not lead the band")
+	for i in range(5, 8):
+		assert_eq(str((rows[i] as Dictionary).get("band", "")), "under_pressure",
+			"the under-pressure rows trailed the brink rows")
+	for raw in rows:
+		var row: Dictionary = raw
+		assert_true(str(row.get("manager_id", "")) != "", "a pressure row has no manager")
+		assert_true(str(row.get("band_label", "")) in ["ON THE BRINK", "UNDER PRESSURE"],
+			"a pressure row carries another band label")
+		assert_eq(str(row.get("band_tone", "")),
+			"danger" if str(row.get("band", "")) == "on_the_brink" else "gold",
+			"a pressure row lost its band colour token")
+	for raw in rows:
+		assert_true(str((raw as Dictionary).get("club_id", "")) != str(clubs[10]),
+			"a scrutiny seat leaked into the jobs hub")
+	for vp in [DESK, PHONE]:
+		var items: Array = LeagueJobsSheet.new().layout(vp, view)
+		var captions: Array = []
+		for raw in items:
+			if str((raw as Dictionary).get("kind", "")) == "caption":
+				captions.append(str((raw as Dictionary).get("label", "")))
+		assert_eq(str(captions[0]), "VACANCIES", "vacancies is not the first band")
+		assert_eq(str(captions[1]), "UNDER PRESSURE",
+			"under pressure is not the second band at %s" % vp)
+		assert_eq(str(captions[2]), "SHORTLISTS",
+			"shortlists did not follow under pressure at %s" % vp)
+		var band_rows := _band_items(items, "UNDER PRESSURE")
+		assert_eq(band_rows.size(), 8, "the sheet drew another row count at %s" % vp)
+		for raw in band_rows:
+			var row: Dictionary = raw
+			var right := str(row.get("right", ""))
+			assert_true(right.contains("(TGT "), "a pressure row lost its target position")
+			assert_true(right.ends_with("ON THE BRINK") or right.ends_with("UNDER PRESSURE"),
+				"a pressure row lost its band right text")
+			assert_eq(str(row.get("right_tone", "")),
+				"danger" if str(row.get("right_tone", "")) == "danger" else "gold",
+				"a pressure row lost its tone")
+			assert_true(str(row.get("id", "")).begins_with("manager:"),
+				"a pressure row does not open the manager page")
+			assert_false(str(row.get("id", "")).begins_with("jsack:"),
+				"a pressure row carries a one-tap SACK door")
+		var ids := []
+		for raw in items:
+			ids.append(str((raw as Dictionary).get("id", "")))
+		assert_false(ids.has("jsack:"), "the jobs hub added a one-tap SACK button")
+		var overlays := 0
+		for raw in items:
+			var item: Dictionary = raw
+			if str(item.get("kind", "")) == "" \
+					and (str(item.get("id", "")).begins_with("club:")
+						or str(item.get("id", "")).begins_with("manager:")):
+				overlays += 1
+		assert_gte(overlays, 8, "the pressure rows lost their entity overlays")
+	var wide: Dictionary = view.duplicate(true)
+	var copies: Array = []
+	for i in range(12):
+		copies.append((rows[i % rows.size()] as Dictionary).duplicate(true))
+	wide["pressure"] = copies
+	var capped := _band_items(LeagueJobsSheet.new().layout(DESK, wide), "UNDER PRESSURE")
+	assert_eq(capped.size(), 8, "the sheet did not cap the band at eight rows")
+
+
+
+
+func test_manager_page_shows_band_chip_and_seat_table_beside_board() -> void:
+	var season := _fresh("manager_band")
+	var club_id := str(_clubs()[3])
+	var manager_id := str(JobSeat.row(club_id).get("manager_id", ""))
+	var fresh := WikiManager.page(manager_id)
+	var fresh_chips := _chips(fresh)
+	assert_eq(fresh_chips.size(), 2, "the seated manager page lost its band chip")
+	assert_eq(str((fresh_chips[0] as Dictionary).get("text", "")),
+		str(PLDatabase.row("SELECT name FROM club WHERE id = ?;", [club_id]).get(
+		"name", "")).to_upper(),
+		"the club chip moved out of first place")
+	assert_eq(str(((fresh_chips[0] as Dictionary).get("target", {}) as Dictionary).get(
+		"page", "")), "team", "the club chip stopped opening the team page")
+	assert_eq(_chip_text(fresh_chips), "SECURE", "a fresh seat is not SECURE")
+	assert_eq(str((fresh_chips[1] as Dictionary).get("accent", "")),
+		_hex(UiTheme.color(&"live")), "the secure chip lost its live colour")
+	assert_eq(str(((fresh_chips[1] as Dictionary).get("target", {}) as Dictionary).get(
+		"page", "")), "", "the band chip is not read-only")
+	var fresh_identity := _block(fresh, "kv")
+	assert_eq(_keys(fresh_identity), IDENTITY_KEYS, "the identity kv order drifted")
+	assert_eq(_value(fresh_identity, "SEAT"), "SECURE", "the fresh seat band drifted")
+	var fresh_table := _value(fresh_identity, "TABLE")
+	assert_true(fresh_table.begins_with("— (TGT "),
+		"the table field did not show a dash before match one: %s" % fresh_table)
+	assert_true(_value(fresh_identity, "BOARD").ends_with("%"),
+		"the board patience lost its percentage")
+	var temperament := false
+	for raw in fresh.get("blocks", []):
+		var block: Dictionary = raw
+		if str(block.get("k", "")) == "section" and str(block.get("text", "")) == "TEMPERAMENT":
+			temperament = true
+	assert_true(temperament, "the temperament block went missing beside the seat band")
+	for entry in [[22, "scrutiny", "SCRUTINY", "soft"], [19, "under_pressure",
+			"UNDER PRESSURE", "gold"], [10, "on_the_brink", "ON THE BRINK", "danger"]]:
+		_force_pressure(season, club_id, int(entry[0]))
+		var info := WorldPulse.band_of(season.save, club_id)
+		assert_eq(str(info.get("band", "")), str(entry[1]),
+			"the forced seat landed in another band")
+		var page := WikiManager.page(manager_id)
+		var chips := _chips(page)
+		assert_eq(chips.size(), 2, "the seated band chip disappeared")
+		assert_eq(_chip_text(chips), str(entry[2]),
+			"the band chip label drifted for %s" % str(entry[1]))
+		assert_eq(str((chips[1] as Dictionary).get("accent", "")),
+			_hex(UiTheme.color(StringName(str(entry[3])))),
+			"the band chip accent drifted for %s" % str(entry[1]))
+		var identity := _block(page, "kv")
+		assert_eq(_value(identity, "SEAT"), str(entry[2]),
+			"the seat value drifted for %s" % str(entry[1]))
+		assert_eq(_value(identity, "TABLE"), WorldPulseCopy.position_label(
+			int(info.get("position", 0)), int(info.get("target", 0))),
+			"the table value drifted for %s" % str(entry[1]))
+		assert_true(_value(identity, "BOARD").ends_with("%"),
+			"the board value stopped being a percentage")
+
+
+
+
+func test_manager_page_hides_the_band_for_honeymoon_early_unseated_and_fallback() -> void:
+	var season := _fresh("manager_band_states")
+	var club_id := str(_clubs()[4])
+	var manager_id := str(JobSeat.row(club_id).get("manager_id", ""))
+	var date := str(season.save.current_date())
+	_force_pressure(season, club_id, 10)
+	PLDatabase.execute("UPDATE club_seat SET appointed_on = ? WHERE club_id = ?;",
+		[date, club_id])
+	WorldPulse.clear_cache()
+	var honeymoon := WikiManager.page(manager_id)
+	assert_eq(_chip_text(_chips(honeymoon)), "SECURE",
+		"a honeymoon seat raised a false alarm")
+	assert_eq(_value(_block(honeymoon, "kv"), "SEAT"), "SECURE",
+		"a honeymoon seat's SEAT field is not SECURE")
+	_force_pressure(season, club_id, 0, 5)
+	var early := WikiManager.page(manager_id)
+	assert_eq(_chip_text(_chips(early)), "SECURE",
+		"an early-season seat raised a false alarm")
+	assert_eq(_value(_block(early, "kv"), "SEAT"), "SECURE",
+		"an early-season SEAT field is not SECURE")
+	assert_true(_value(_block(early, "kv"), "TABLE").contains("(TGT "),
+		"an early-season table field lost its target")
+	JobAppoint.sack(season.save, club_id, date, "performance")
+	WorldPulse.clear_cache()
+	var free := WikiManager.page(manager_id)
+	var free_chips := _chips(free)
+	assert_eq(free_chips.size(), 1, "an unemployed page kept a band chip")
+	assert_true(str((free_chips[0] as Dictionary).get("text", "")).contains("UNEMPLOYED"),
+		"the unemployed page lost its status chip")
+	var free_identity := _block(free, "kv")
+	assert_false(_keys(free_identity).has("SEAT"), "an unemployed page kept SEAT")
+	assert_false(_keys(free_identity).has("TABLE"), "an unemployed page kept TABLE")
+	assert_false(_keys(free_identity).has("BOARD"), "an unemployed page kept BOARD")
+	JobPeople.set_status(manager_id, "retired", date)
+	var retired := WikiManager.page(manager_id)
+	assert_eq(_chips(retired).size(), 1, "a retired page kept a band chip")
+	assert_false(_keys(_block(retired, "kv")).has("SEAT"), "a retired page kept SEAT")
+	assert_false(_keys(_block(retired, "kv")).has("TABLE"), "a retired page kept TABLE")
+	var fallback_club := str(_clubs()[5])
+	var fallback_manager := str(JobSeat.row(fallback_club).get("manager_id", ""))
+	PLDatabase.execute("DELETE FROM manager WHERE manager_id = ?;", [fallback_manager])
+	PLDatabase.invalidate_caches()
+	var fallback := WikiManager.page(fallback_club)
+	assert_eq(str(fallback.get("id", "")), fallback_club,
+		"the snapshot fallback lost its club key")
+	assert_eq(_chips(fallback).size(), 1, "the snapshot fallback kept a band chip")
+	var fallback_keys := _keys(_block(fallback, "kv"))
+	assert_false(fallback_keys.has("SEAT"), "the snapshot fallback kept SEAT")
+	assert_false(fallback_keys.has("TABLE"), "the snapshot fallback kept TABLE")
+	assert_false(fallback_keys.has("BOARD"), "the snapshot fallback kept BOARD")
+
 var opened: Array = []
 var pristine_ready := false
 

@@ -32,6 +32,7 @@ static func _band_info(ctx: Dictionary, club_id: String, row: Dictionary,
 	var band := JobPressure.band_for(seat, pressure, played, date) if seated else ""
 	var chance := JobPressure.chance(pressure, patience) if seated else 0.0
 	var record := WorldPulseBeats.season_record(ctx, club_id)
+	var position := int(record["position"]) if played > 0 else 0
 	return {
 		"club_id": club_id, "club_name": str(club.get("name", club_id)),
 		"club_abbr": str(club.get("abbr", club_id)),
@@ -50,8 +51,7 @@ static func _band_info(ctx: Dictionary, club_id: String, row: Dictionary,
 		"band_label": WorldPulseCopy.band_label(band) if band != "" else "",
 		"band_tone": str(BAND_TONE.get(band, "soft")),
 		"played": played, "won": int(record["won"]), "drawn": int(record["drawn"]),
-		"lost": int(record["lost"]),
-		"position": int(record["position"]), "target": int(record["target"]),
+		"lost": int(record["lost"]), "position": position, "target": int(record["target"]),
 		"form": WorldPulseBeats.form_marks(ctx, club_id),
 		"next_fixture": WorldPulseBeats.next_fixture(ctx, club_id),
 	}
