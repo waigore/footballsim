@@ -302,13 +302,13 @@ func test_bands_stay_in_order_when_points_cross() -> void:
 	assert_eq(_position_of(rel_first), 9, "the ninth-placed club climbed out of the relegation band")
 
 
-func test_clear_drops_the_split_lock() -> void:
+func test_archive_clear_drops_the_split_lock() -> void:
 	_prepare("played")
 	assert_true(GreekSplit.maybe_apply(season), "the split did not lock")
 	assert_false(GreekSplit.locked(season.save, "GSL").is_empty(), "the lock is missing")
-	GreekSplit.clear(season)
+	SeasonArchive.clear_live(season)
 	assert_true(GreekSplit.locked(season.save, "GSL").is_empty(),
-		"clear kept the split lock")
+		"the archive kept the split lock")
 	assert_false(GreekSplit.maybe_apply(season), "the split locked an empty field")
 
 
