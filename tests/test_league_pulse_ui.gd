@@ -18,17 +18,10 @@ class FakePages:
 		pushed += 1
 
 
-class FakePulseState:
-	var pulse_lens := "world"
-	var pulse_category := "all"
-	var interest_query := ""
-
-
 class FakePulseScreen extends RefCounted:
 	signal club_requested(club_id: String)
 	signal manager_requested(manager_id: String)
 	signal entity_requested(page: String, id: String)
-	var state := FakePulseState.new()
 	var season: LeagueSeason = null
 	var touch := false
 	var mode := "pulse"
@@ -169,8 +162,8 @@ func _view(season: LeagueSeason, lens: String = "world", category: String = "all
 	var fake := FakePulseScreen.new()
 	fake.season = season
 	fake.touch = touch
-	fake.state.pulse_lens = lens
-	fake.state.pulse_category = category
+	fake.set_meta("pulse_lens", lens)
+	fake.set_meta("pulse_category", category)
 	return LeaguePulseView.build(fake, season.state(), season)
 
 
@@ -389,7 +382,7 @@ func test_named_empty_states_and_one_tap_recovery() -> void:
 	assert_true(str(view.get("caption", "")).ends_with("QUIET"),
 		"the quiet world caption did not say QUIET")
 	LeaguePulseDoors.press(fake, "pulse:lens:my_teams")
-	assert_eq(fake.state.pulse_lens, "my_teams", "the lens door did not switch")
+	assert_eq(fake.get_meta("pulse_lens", ""), "my_teams", "the lens door did not switch")
 	var follow := LeaguePulseView.build(fake, season.state(), season)
 	assert_eq(str((follow.get("empty", {}) as Dictionary).get("text", "")),
 		"NO FOLLOWED TEAMS · FOLLOW CLUBS OR PLAYERS TO TRACK THEIR ARCS",
@@ -404,8 +397,8 @@ func test_named_empty_states_and_one_tap_recovery() -> void:
 	var clubs := _clubs()
 	season.set_interest(str(clubs[0]), true)
 	WorldPulse.clear_cache()
-	fake.state.pulse_lens = "my_teams"
-	fake.state.pulse_category = "all"
+	fake.set_meta("pulse_lens", "my_teams")
+	fake.set_meta("pulse_category", "all")
 	var none := LeaguePulseView.build(fake, season.state(), season)
 	assert_eq(str((none.get("empty", {}) as Dictionary).get("text", "")),
 		"NO ARCS FOR YOUR TEAMS · SWITCH TO WORLD TO BROWSE ALL LEAGUES",
@@ -417,8 +410,8 @@ func test_named_empty_states_and_one_tap_recovery() -> void:
 	season2.set_interest(str(_clubs()[3]), true)
 	WorldPulse.clear_cache()
 	fake.season = season2
-	fake.state.pulse_lens = "my_teams"
-	fake.state.pulse_category = "hot_seat"
+	fake.set_meta("pulse_lens", "my_teams")
+	fake.set_meta("pulse_category", "hot_seat")
 	var cat := LeaguePulseView.build(fake, season2.state(), season2)
 	assert_eq(str((cat.get("empty", {}) as Dictionary).get("text", "")),
 		"NO HOT SEAT ARCS RIGHT NOW", "the empty-category copy drifted")
@@ -428,7 +421,7 @@ func test_named_empty_states_and_one_tap_recovery() -> void:
 		"the empty-category recovery door moved")
 	assert_true(LeaguePulseDoors.press(fake, "pulse:cat:all"),
 		"the show-all recovery door refused")
-	assert_eq(fake.state.pulse_category, "all", "the show-all door did not reset the filter")
+	assert_eq(fake.get_meta("pulse_category", ""), "all", "the show-all door did not reset the filter")
 
 
 func test_pulse_pills_and_cards_draw_from_controls() -> void:
@@ -543,15 +536,15 @@ func test_pulse_door_filters_are_pulse_only() -> void:
 	fake.mode = LeagueScreen.MODE_PULSE
 	var before := fake.refreshes
 	assert_true(LeaguePulseDoors.press(fake, "pulse:lens:my_teams"), "the lens door refused")
-	assert_eq(fake.state.pulse_lens, "my_teams", "the lens door did not store the lens")
+	assert_eq(fake.get_meta("pulse_lens", ""), "my_teams", "the lens door did not store the lens")
 	assert_true(LeaguePulseDoors.press(fake, "pulse:cat:players"), "the category door refused")
-	assert_eq(fake.state.pulse_category, "players",
+	assert_eq(fake.get_meta("pulse_category", ""), "players",
 		"the category door did not store the category")
 	assert_gte(fake.refreshes, before + 2, "the pulse doors did not refresh")
 	LeaguePulseDoors.press(fake, "pulse:lens:bogus")
-	assert_eq(fake.state.pulse_lens, "my_teams", "an unknown lens overwrote the filter")
+	assert_eq(fake.get_meta("pulse_lens", ""), "my_teams", "an unknown lens overwrote the filter")
 	LeaguePulseDoors.press(fake, "pulse:cat:bogus")
-	assert_eq(fake.state.pulse_category, "players", "an unknown category overwrote the filter")
+	assert_eq(fake.get_meta("pulse_category", ""), "players", "an unknown category overwrote the filter")
 
 
 func test_pulse_screen_is_browse_only_with_no_auto_advance_write() -> void:

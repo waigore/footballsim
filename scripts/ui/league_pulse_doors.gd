@@ -4,18 +4,17 @@ extends RefCounted
 
 static var ROUTES := {
 	"pulse:teams": func(screen: Object, _rest: String) -> bool:
-		screen.state.interest_query = ""
 		LeagueDoors.go(screen, LeagueScreen.MODE_INTEREST)
 		screen.refresh()
 		return true,
 	"pulse:lens:": func(screen: Object, rest: String) -> bool:
 		if rest == WorldPulse.LENS_WORLD or rest == WorldPulse.LENS_MY_TEAMS:
-			screen.state.pulse_lens = rest
+			screen.set_meta("pulse_lens", rest)
 		screen.refresh()
 		return true,
 	"pulse:cat:": func(screen: Object, rest: String) -> bool:
 		if WorldPulse.CATEGORIES.has(rest):
-			screen.state.pulse_category = rest
+			screen.set_meta("pulse_category", rest)
 		screen.refresh()
 		return true,
 }

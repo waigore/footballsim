@@ -45,16 +45,18 @@ static func build(screen: Object, _state: Dictionary, season: LeagueSeason) -> D
 
 
 static func _lens(screen: Object) -> String:
-	var state: Variant = screen.get("state") if screen != null else null
-	var value := str(state.pulse_lens) if state != null else WorldPulse.LENS_WORLD
+	var value := WorldPulse.LENS_WORLD
+	if screen != null:
+		value = str(screen.get_meta("pulse_lens", WorldPulse.LENS_WORLD))
 	if value != WorldPulse.LENS_MY_TEAMS and value != WorldPulse.LENS_WORLD:
 		return WorldPulse.LENS_WORLD
 	return value
 
 
 static func _category(screen: Object) -> String:
-	var state: Variant = screen.get("state") if screen != null else null
-	var value := str(state.pulse_category) if state != null else WorldPulse.CATEGORY_ALL
+	var value := WorldPulse.CATEGORY_ALL
+	if screen != null:
+		value = str(screen.get_meta("pulse_category", WorldPulse.CATEGORY_ALL))
 	return value if WorldPulse.CATEGORIES.has(value) else WorldPulse.CATEGORY_ALL
 
 
