@@ -283,22 +283,37 @@ func _grouped(competition_id: String) -> bool:
 
 
 func _split_lock(competition_id: String) -> Dictionary:
-	if save == null or competition_id != "SPL":
+	if save == null:
 		return {}
-	var parsed: Variant = JSON.parse_string(str(save.meta.get("spl_split_lock", "{}")))
+	var meta_key := ""
+	if competition_id == "SPL":
+		meta_key = "spl_split_lock"
+	elif competition_id == "CZ1":
+		meta_key = "cz1_split_lock"
+	else:
+		return {}
+	var parsed: Variant = JSON.parse_string(str(save.meta.get(meta_key, "{}")))
 	return parsed if parsed is Dictionary else {}
 
 
 func _half_locked(competition_id: String, rows: Array, lock: Dictionary) -> Array:
 	var half := {}
-	for club_id in (lock.get("top", []) as Array):
-		half[str(club_id)] = 0
-	for club_id in (lock.get("bottom", []) as Array):
-		half[str(club_id)] = 1
+	if lock.has("championship") or lock.has("locked") or lock.has("relegation"):
+		for club_id in (lock.get("championship", []) as Array):
+			half[str(club_id)] = 0
+		for club_id in (lock.get("locked", []) as Array):
+			half[str(club_id)] = 1
+		for club_id in (lock.get("relegation", []) as Array):
+			half[str(club_id)] = 2
+	else:
+		for club_id in (lock.get("top", []) as Array):
+			half[str(club_id)] = 0
+		for club_id in (lock.get("bottom", []) as Array):
+			half[str(club_id)] = 1
 	var cmp := rank_order(wins_before_gd(competition_id))
 	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		var ha := int(half.get(str(a.get("club_id", "")), 2))
-		var hb := int(half.get(str(b.get("club_id", "")), 2))
+		var ha := int(half.get(str(a.get("club_id", "")), 99))
+		var hb := int(half.get(str(b.get("club_id", "")), 99))
 		if ha != hb:
 			return ha < hb
 		return bool(cmp.call(a, b))
