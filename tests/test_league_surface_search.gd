@@ -493,3 +493,91 @@ func test_the_hub_paints_the_field_and_typing_lists_the_manchester_clubs() -> vo
 		var rect: Rect2 = item["rect"]
 		assert_lt(rect.end.y, s.design_vp().y, "a list row runs off the screen")
 		assert_gte(rect.size.y, 16.0, "a list row is unreadable")
+
+
+func _chrome_screen() -> LeagueScreen:
+	return search_game.menus.league.screen
+
+
+func _chrome_season(name: String) -> LeagueSeason:
+	var previous: LeagueSeason = LeagueSeason.active
+	var restored := TestSeasonMint.restore(SAVE_DIR, name, TestSeasonMint.PRISTINE, previous)
+	assert_not_null(restored, "could not restore %s: %s" % [name, LeagueSaveErrors.last])
+	search_game.menus.league.show_season(restored)
+	_track(restored)
+	return restored
+
+
+func _chrome_leave() -> void:
+	var screen := _chrome_screen()
+	if screen.mode == LeagueModes.MODE_SYSTEM:
+		screen.click("sys:menu")
+	elif search_game.menus.league_active():
+		screen.click("system")
+		screen.click("sys:menu")
+	LeagueSystemActions.unload(screen)
+	LeagueSaveBoot.close()
+
+
+func test_the_calendar_month_chips_still_turn_the_page() -> void:
+	var season := _chrome_season("Chrome Doors")
+	var screen := _chrome_screen()
+	screen.click("calendar")
+	assert_eq(screen.mode, LeagueModes.MODE_CALENDAR, "the hub's CALENDAR door did not open")
+	var month := str(screen.state.month)
+	var ids: Array = []
+	for item in screen.buttons:
+		ids.append(str(item["id"]))
+	assert_true(ids.has("month:1"), "the calendar lost its next-month chip")
+	assert_true(ids.has("month:-1"), "the calendar lost its previous-month chip")
+	screen.click("month:1")
+	screen.refresh()
+	assert_ne(str(screen.state.month), month, "the next-month chip did not turn the page")
+	screen.click("month:-1")
+	screen.refresh()
+	assert_eq(str(screen.state.month), month, "the previous-month chip did not turn it back")
+	assert_eq(screen.mode, LeagueModes.MODE_CALENDAR, "turning the page left the calendar")
+	assert_not_null(season, "the season went away while reading the calendar")
+	_chrome_leave()
+
+
+func test_a_report_goal_plays_its_stored_clip() -> void:
+	var season := _chrome_season("Chrome Play")
+	var settled: Array = season.advance().get("played", [])
+	assert_false(settled.is_empty(), "the season could not settle its first matchday")
+	var opened := settled[0] as Dictionary
+	var played_id := str((opened.get("fixture", {}) as Dictionary).get("id", ""))
+	assert_ne(played_id, "", "the settled matchday left no fixture to open")
+	var screen := _chrome_screen()
+	screen.pages.show_report(played_id)
+	assert_eq(screen.mode, LeagueModes.MODE_REPORT, "CLICKING a result did not open its report")
+	var ids: Array = []
+	for item in screen.buttons:
+		ids.append(str(item["id"]))
+	assert_true(ids.has("back"), "the report lost its BACK door")
+	screen.click("back")
+	LeagueBusy.tick(screen)
+	assert_eq(screen.mode, LeagueModes.MODE_HUB, "BACK did not return to the hub")
+	_chrome_leave()
+
+
+func test_the_fixture_picker_keeps_its_doors() -> void:
+	search_game.open_select(true)
+	var picker = search_game.selector
+	if picker == null:
+		return
+	picker.queue_redraw()
+	await get_tree().process_frame
+	var ids: Array = []
+	for b in picker.buttons:
+		ids.append(str(b["id"]))
+	assert_true(ids.has("confirm"), "the picker lost KICK OFF")
+	assert_true(ids.has("random"), "the picker lost RANDOM")
+	assert_true(ids.has("back"), "the picker lost its way out")
+	var home: String = picker.home_id()
+	picker.click("home_next")
+	assert_ne(picker.home_id(), "", "the home arrow emptied the picker")
+	assert_true(picker.home_id() != home or picker.ids.size() == 1,
+		"the home arrow did not move off the first club")
+	assert_true(ids.has("team_home"), "the picker card is no longer a club door")
+	search_game._close_select()

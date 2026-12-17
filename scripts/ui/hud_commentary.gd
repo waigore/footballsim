@@ -59,7 +59,7 @@ func tick(d: float, engine, game) -> void:
 		if str(engine.phase) == "full_time":
 			return
 		label = "LIVE"
-		text = CommentaryLive.live(engine)
+		text = CommentaryLiveEngine.live(engine)
 		minute = int(engine.minute_of(engine.clock))
 
 

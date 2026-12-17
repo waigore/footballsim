@@ -971,6 +971,23 @@ func test_a_direct_restart_never_opens_an_offside_phase() -> void:
 	MatchPhaseOffside.clear()
 
 
+func test_a_kept_snapshot_is_empty_without_an_active_phase() -> void:
+	MatchPhaseOffside.enabled = true
+	var eng := _offside_engine(6004)
+	assert_eq(eng.offside_keep_snapshot(), {}, "a cleared phase kept a snapshot")
+	var runner = _outfield(eng, 0)
+	runner.offside_flag = true
+	eng.offside_phase_team = 0
+	var kept: Dictionary = eng.offside_keep_snapshot()
+	assert_eq(int(kept.get("phase_team", -1)), 0, "the kept snapshot lost its phase team")
+	assert_true((kept.get("flags", []) as Array).has(int(runner.id)),
+		"the kept snapshot lost a flagged runner")
+	eng._clear_offside()
+	assert_false(runner.offside_flag, "clear left a runner flagged")
+	assert_eq(eng.offside_phase_team, -1, "clear left the phase team behind")
+	MatchPhaseOffside.enabled = false
+
+
 func _offside_engine(seed_in: int = 61) -> MatchEngine:
 	var eng := MatchEngine.new(seed_in)
 	eng.phase = "play"
