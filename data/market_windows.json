@@ -39,6 +39,10 @@
   "BEL": {
    "code": "RBFA",
    "name": "Belgium"
+  },
+  "CZE": {
+   "code": "FAČR",
+   "name": "Czechia"
   }
  },
  "defaults": [
@@ -177,6 +181,20 @@
      "close": "2027-02-02",
      "id": "winter",
      "open": "2027-01-01"
+    }
+   ]
+  },
+  "CZE": {
+   "2026-27": [
+    {
+     "id": "summer",
+     "open": "2026-06-21",
+     "close": "2026-09-08"
+    },
+    {
+     "id": "winter",
+     "open": "2027-01-15",
+     "close": "2027-02-15"
     }
    ]
   }
