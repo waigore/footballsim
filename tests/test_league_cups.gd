@@ -484,3 +484,67 @@ func _sum_legs(legs: Array) -> int:
 	for fx in legs:
 		total += int(PLDatabase.row("SELECT home_goals + away_goals AS n FROM league_fixture WHERE id = ?;", [str(fx["id"])])["n"])
 	return total
+
+
+func test_a_turkey_save_runs_the_turkish_cups() -> void:
+	var turkish := LeagueSeason.create("Turkish Cups", "generated", "fixture_days", SEED, ["TSL"],
+		true, ["Turkey"])
+	assert_not_null(turkish, "the Turkish cup season was not created")
+	assert_eq(LeagueCup.active_ids(turkish.save), ["TK", "TSK"],
+		"a Super Lig save does not run Turkey's cups")
+	var r1 := PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM cup_tie WHERE competition_id = 'TK' AND round_id = 'R1';")
+	assert_eq(int(r1["n"]), 8, "the Turkiye Kupasi first round is not eight ties")
+	var sf := PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM cup_tie WHERE competition_id = 'TSK' AND round_id = 'SF';")
+	assert_eq(int(sf["n"]), 2, "the Super Kupa semi-finals are not two ties")
+	var semis := PLDatabase.rows(
+		"SELECT h.name AS home, a.name AS away FROM cup_tie t "
+		+ "JOIN club h ON h.id = t.home_club_id JOIN club a ON a.id = t.away_club_id "
+		+ "WHERE t.competition_id = 'TSK' AND t.round_id = 'SF' ORDER BY t.tie_index;")
+	assert_eq(semis.size(), 2, "the Super Kupa semi-finals lost a tie")
+	assert_eq(str(semis[0]["home"]), "Galatasaray", "slot 1 does not host slot 4")
+	assert_eq(str(semis[0]["away"]), "Beşiktaş", "slot 4 does not visit slot 1")
+	assert_eq(str(semis[1]["home"]), "Trabzonspor", "slot 3 does not host slot 2")
+	assert_eq(str(semis[1]["away"]), "Fenerbahçe", "slot 2 does not visit slot 3")
+	PLDatabase.transaction("BEGIN TRANSACTION;")
+	var pos := 0
+	for row in PLDatabase.rows(
+			"SELECT id, name FROM club WHERE competition_id = 'TSL' AND stub = 0 ORDER BY id;"):
+		pos += 1
+		PLDatabase.execute(
+			"INSERT OR REPLACE INTO season_archive (season_index, competition_id, club_id, "
+			+ "club_name, position, points) VALUES (?, ?, ?, ?, ?, ?);",
+			[777, "TSL", str(row["id"]), str(row["name"]), pos, 100 - pos])
+	PLDatabase.transaction("COMMIT;")
+	var table_ids: Array = []
+	for row in PLDatabase.rows(
+			"SELECT club_id FROM season_archive WHERE season_index = 777 "
+			+ "AND competition_id = 'TSL' ORDER BY position;"):
+		table_ids.append(str(row["club_id"]))
+	assert_eq(table_ids.size(), 18, "the Super Lig archive table is not eighteen clubs")
+	var rows := LeagueCupPoolRows.for_country("Turkey", 777,
+		{"TK": str(table_ids[0])}, {"TK": str(table_ids[1])})
+	var roles := {}
+	var winner_source := ""
+	var runner_source := ""
+	for row in rows:
+		var key := "%s:%s" % [str(row["comp"]), str(row["role"])]
+		roles[key] = int(roles.get(key, 0)) + 1
+		if str(row["comp"]) != "TSK":
+			continue
+		var source := str(row["source"])
+		if source.begins_with("TK WINNER"):
+			winner_source = source
+		elif source.begins_with("TK RUNNER-UP"):
+			runner_source = source
+	assert_eq(int(roles.get("TK:R1", 0)), 16, "the refill's first round is not sixteen")
+	assert_eq(int(roles.get("TK:R2", 0)), 20, "the refill's second round is not twenty")
+	assert_eq(int(roles.get("TK:R32", 0)), 18, "the refill's round of 32 is not eighteen")
+	assert_eq(int(roles.get("TSK:SF", 0)), 4, "the refill's Super Kupa is not four clubs")
+	assert_eq(winner_source, "TK WINNER · TSL 3RD", "a duplicate cup winner did not cascade")
+	assert_eq(runner_source, "TK RUNNER-UP · TSL 4TH", "a duplicate cup runner-up did not cascade")
+	turkish.close()
+	season = LeagueSeason.open(shared_slug)
+	assert_not_null(season, "the shared cup season did not reopen")
+	PLDatabase.invalidate_caches()
