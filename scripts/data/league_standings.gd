@@ -265,6 +265,12 @@ func table(competition_id: String = "") -> Array:
 		var lock := _split_lock(competition_id)
 		if not lock.is_empty():
 			rows = _half_locked(competition_id, rows, lock)
+	if competition_id == "":
+		rows = _tff_all(rows)
+	elif not grouped:
+		var rules := save.rules_for(competition_id)
+		if TffHeadToHead.applies(competition_id, rules):
+			rows = TffHeadToHead.sort_table(competition_id, rows, rules)
 	var place := 0
 	var last := ""
 	for i in range(rows.size()):
@@ -280,6 +286,24 @@ func table(competition_id: String = "") -> Array:
 
 func _grouped(competition_id: String) -> bool:
 	return bool(save.rules_for(competition_id).get("groups", 1) > 1)
+
+
+func _tff_all(rows: Array) -> Array:
+	var out: Array = []
+	var start := 0
+	while start < rows.size():
+		var cid := str((rows[start] as Dictionary).get("competition_id", ""))
+		var stop := start + 1
+		while stop < rows.size() \
+				and str((rows[stop] as Dictionary).get("competition_id", "")) == cid:
+			stop += 1
+		var slice: Array = rows.slice(start, stop)
+		var rules := save.rules_for(cid)
+		if not _grouped(cid) and TffHeadToHead.applies(cid, rules):
+			slice = TffHeadToHead.sort_table(cid, slice, rules)
+		out.append_array(slice)
+		start = stop
+	return out
 
 
 func _split_lock(competition_id: String) -> Dictionary:
