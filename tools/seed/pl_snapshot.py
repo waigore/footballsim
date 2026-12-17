@@ -83,6 +83,10 @@ from scotland_seed import SCOTTISH_STUBS  # noqa: E402
 from turkey_seed import (  # noqa: E402
     TSL as TURKEY_TSL, TL1 as TURKEY_TL1, TURKISH_STUBS,
 )
+from czech_seed import (  # noqa: E402
+    CZ1 as CZECH_CZ1, CZ2 as CZECH_CZ2, RESERVE_OF as CZECH_RESERVE_OF,
+    CZECH_STUBS,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT / "tools") not in _sys.path:
@@ -115,7 +119,7 @@ FIFA_COUNTRY = {"England": "ENG", "Wales": "WAL", "Spain": "ESP", "Germany": "GE
                 "Italy": "ITA", "Andorra": "AND", "Netherlands": "NED",
                 "France": "FRA", "Brazil": "BRA", "Argentina": "ARG",
                 "Portugal": "POR", "Belgium": "BEL", "Scotland": "SCO",
-                "Turkey": "TUR"}
+                "Turkey": "TUR", "Czechia": "CZE"}
 ## Clubs that play in the English pyramid but belong to another association.
 ## The id carries the club's own country, never its competition's.
 COUNTRY_BY_CLUB = {
@@ -134,6 +138,7 @@ RESERVE_OF = {
     "LL4": dict(SPAIN_LOWER_RESERVE_OF.get("LL4", {})),
     "LP2": dict(PORTUGAL_RESERVE_OF),
     "CPL": dict(BELGIUM_RESERVE_OF),
+    "CZ2": dict(CZECH_RESERVE_OF),
 }
 CLUB_ID_RE = re.compile(r"^([A-Z]{3})-([A-Z0-9]{2,5})([1-9][0-9]*)$")
 PLAYER_ID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
@@ -880,6 +885,52 @@ COMPETITIONS = {
             "ucl_places": 0, "uel_places": 0, "uecl_places": 0,
             "season_start": "2026-08-14", "season_end": "2027-05-16",
             "weekend_bias": 0.85, "midweek_matchdays": 6,
+        },
+    },
+    # The Czech pair (#1892): Chance Liga (CZ1) is 16 clubs over a 30-matchday
+    # regular season before the MD 30 3-band split (Championship 1–6, Middle
+    # 7–10 locked, Relegation 11–16); Chance Národní Liga (CZ2) is a unified
+    # 16-club division over 30 matchdays with one automatic promotion, two
+    # barrages and a closed floor of two, plus Slavia Prague B and Baník
+    # Ostrava B. Both tiers ship curated: ESPN's `cze.1` exists but the lower
+    # tier has no usable field. The LFA head-to-head tiebreak is the
+    # `h2h_tiebreak` flag. Czech ids carry `CZE-`.
+    "CZ1": {
+        "espn": "",
+        "source": "czech",
+        "name": "Chance Liga",
+        "short_name": "CHANCE LIGA",
+        "country": "Czechia",
+        "strength": (76.0, 62.0),
+        "capacity": (19000, 4000),
+        "rules": {
+            "win_points": 3, "draw_points": 1, "clubs": 16, "matchdays": 35,
+            "relegation_places": 1, "relegation_playoff_places": 2,
+            "promotion_places": 0, "promotion_playoff_places": 0,
+            "ucl_places": 2, "uel_places": 1, "uecl_places": 1,
+            "h2h_tiebreak": True,
+            "split_after": 30, "split_bands": [6, 4, 6],
+            "season_start": "2026-07-18", "season_end": "2027-05-24",
+            "weekend_bias": 0.88, "midweek_matchdays": 4,
+        },
+    },
+    "CZ2": {
+        "espn": "",
+        "source": "czech",
+        "name": "Chance Národní Liga",
+        "short_name": "CHANCE NARODNI LIGA",
+        "country": "Czechia",
+        "strength": (68.0, 56.0),
+        "capacity": (15000, 2000),
+        "rules": {
+            "win_points": 3, "draw_points": 1, "clubs": 16, "matchdays": 30,
+            "promotion_places": 1, "promotion_playoff_places": 2,
+            "relegation_places": 0, "floor_places": 2,
+            "playoff_format": "czech_barrage",
+            "h2h_tiebreak": True,
+            "ucl_places": 0, "uel_places": 0, "uecl_places": 0,
+            "season_start": "2026-07-25", "season_end": "2027-05-17",
+            "weekend_bias": 0.85, "midweek_matchdays": 4,
         },
     },
     # The Brazilian pair (DR-20261204-01): a calendar-year league, February to
@@ -2443,6 +2494,71 @@ def seed_turkey_lower(competition_id: str, snapshot: dict) -> None:
     _seed_lower_table_and_fixtures(competition_id, snapshot, seeded)
 
 
+def seed_czech_lower(competition_id: str, snapshot: dict) -> None:
+    """Seed Chance Liga or Chance Národní Liga from curated rows.
+
+    ESPN publishes `cze.1` but no usable second-tier field for this window, so
+    both tiers ship the identities `tools/seed/czech_seed.py` carries (name,
+    ground, capacity) and synthesised squads like a cup stub's. Table rows start
+    level and the fixtures are a full double round robin, so `verify` sees a
+    complete field. CZ2 ships two reserve sides linked by `reserve_of`. Chance
+    Liga only seeds its 30-matchday regular season; the MD 30 split rounds land
+    at runtime from the locked table (`split_bands`).
+    """
+    spec = spec_for(competition_id)
+    rows = CZECH_CZ1 if competition_id == "CZ1" else CZECH_CZ2
+    if not rows:
+        raise SystemExit(f"{competition_id} has no authored club rows")
+    high, low = spec.get("strength", (70.0, 58.0))
+    size = len(rows)
+    taken = {str(c["id"]) for c in snapshot.get("clubs", [])
+             if str(c.get("competition_id", "PL")) != competition_id}
+    taken_players = {str(p["id"]) for c in snapshot.get("clubs", []) for p in c.get("players", [])
+                     if PLAYER_ID_RE.match(str(p.get("id", "")))}
+    prior = {(str(c.get("abbr", "")), str(c.get("name", ""))): str(c["id"])
+             for c in snapshot.get("clubs", [])
+             if str(c.get("competition_id", "PL")) == competition_id
+             and CLUB_ID_RE.match(str(c.get("id", "")))}
+    seeded: list[dict] = []
+    rank = 0
+    for name, abbr, city, stadium, capacity in rows:
+        club_id = (prior.get((abbr, name))
+                   or club_id_for(competition_id, abbr, taken))
+        taken.add(club_id)
+        rank += 1
+        digest = hashlib.sha1(name.encode("utf-8")).hexdigest()
+        h = int(digest[:8], 16)
+        color = STUB_COLORS[h % len(STUB_COLORS)]
+        style = {k: round(0.5 + _jitter(name + k, 12) / 100.0, 2) for k in STYLE_KEYS}
+        base = float(high) - float(rank - 1) * ((float(high) - float(low))
+                                                / float(max(size - 1, 1)))
+        players = _stub_squad("Czechia", name, int(round(base)))
+        for p in players:
+            minted = player_id_for("", name, str(p["name"]), taken_players)
+            p["id"] = minted
+            taken_players.add(minted)
+        seeded.append({
+            "id": club_id, "competition_id": competition_id, "country": "Czechia",
+            "name": name, "short": city, "abbr": abbr, "nickname": "",
+            "manager": "The Manager", "stadium": stadium, "city": city,
+            "capacity": int(capacity), "formation": "4-2-3-1",
+            "color": color, "color_dark": _shade(color, 0.65),
+            "color_light": _shade(color, 1.35), "shorts": "#ffffff",
+            "gk_color": "#1a1a1a", "text": _ink(color), "style": style,
+            "players": players, "reserve_of": "", "zone": "",
+            "preferred_formation": DEFAULT_FORMATION,
+            "second_formation": "", "formation_source": "stub",
+            "formation_profile": {},
+        })
+    kept = [c for c in snapshot.get("clubs", [])
+            if str(c.get("competition_id", "PL")) != competition_id]
+    snapshot["clubs"] = kept + seeded
+    for club in seeded:
+        club["reserve_of"] = reserve_senior(snapshot, competition_id, str(club["abbr"]),
+                                            str(club["id"]))
+    _seed_lower_table_and_fixtures(competition_id, snapshot, seeded)
+
+
 def build_fixtures_offline(competition_id: str, by_group: dict[str, list[str]],
                            rules: dict) -> list[dict]:
     """A full double round robin per group, unplayed, dated like the calendar.
@@ -2595,6 +2711,7 @@ def _stub_rows() -> list[tuple[str, str, list]]:
         ("Belgium", "CC", BELGIAN_STUBS),
         ("Scotland", "SCUP", SCOTTISH_STUBS),
         ("Turkey", "TK", TURKISH_STUBS),
+        ("Czechia", "CZC", CZECH_STUBS),
     ]
 
 
@@ -2805,6 +2922,18 @@ def _entry_members(snapshot: dict) -> list[dict]:
         add("TK", club_row, "R32")
     for name in PRIORS["TSK"]["entrants"]:
         add("TSK", club_of("TSL", name), "SF")
+
+    ## MOL Cup: the 18 lower-tier stubs and the 14 eligible Chance Národní Liga
+    ## clubs (B-teams excluded) enter round one (16 ties); the 16 Chance Liga
+    ## clubs join at the round of 32. No Czech Super Cup (discontinued in 2015).
+    for club_row in by_comp.get("CZC", []):
+        add("CZC", club_row, "R1")
+    for club_row in by_comp.get("CZ2", []):
+        if str(club_row.get("reserve_of", "")) != "":
+            continue
+        add("CZC", club_row, "R1")
+    for club_row in by_comp.get("CZ1", []):
+        add("CZC", club_row, "R32")
     return members
 
 
@@ -2943,10 +3072,15 @@ def seed_fixture_count(competition_id: str, size: int) -> int:
     Most tiers play a double round robin. The Championship plays a quadruple
     round robin (each pair twice home and twice away), and the split
     Premiership seed carries only its 198 pre-split fixtures: the five split
-    rounds are generated at runtime from the locked MD 33 table.
+    rounds are generated at runtime from the locked MD 33 table. A Czech
+    Chance Liga seed carries the 240 double round-robin fixtures of the
+    regular season; its 3-band post-split rounds land at runtime from the
+    locked MD 30 table (`split_bands`).
     """
     rules = COMPETITIONS.get(competition_id, {}).get("rules", {})
     if int(rules.get("split_after", 0)) > 0:
+        if rules.get("split_bands"):
+            return size * (size - 1)
         return size * (size - 1) * 3 // 2
     if competition_id in ("SCH",):
         return size * (size - 1) * 2
@@ -3510,6 +3644,8 @@ def cmd_seed(args: argparse.Namespace) -> int:
             seed_belgium_lower(cid, snapshot)
         elif spec.get("source") == "turkey":
             seed_turkey_lower(cid, snapshot)
+        elif spec.get("source") == "czech":
+            seed_czech_lower(cid, snapshot)
         else:
             seed_competition(cid, args.season, snapshot)
         if cid not in TOP_FLIGHTS:
