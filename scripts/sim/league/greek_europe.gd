@@ -20,11 +20,10 @@ static func cup_slot(places: Array, cup_winner: String, taken: Dictionary) -> Di
 
 
 static func _ordinal(place: int) -> String:
-	match place:
-		1:
-			return "1ST"
-		2:
-			return "2ND"
-		3:
-			return "3RD"
+	if place == 1:
+		return "1ST"
+	if place == 2:
+		return "2ND"
+	if place == 3:
+		return "3RD"
 	return "%dTH" % place

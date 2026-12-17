@@ -57,6 +57,21 @@ func test_a_missing_cup_winner_still_reads_the_league_table() -> void:
 	assert_eq(str(uel[1].get("club", "")), "C", "third place was skipped")
 
 
+func test_the_cascade_skips_taken_and_blank_places() -> void:
+	var places := ["A", "B", "C", "", "E", "F"]
+	var taken := {"A": true, "B": true, "E": true}
+	var slot := GreekEurope.cup_slot(places, "A", taken)
+	assert_eq(str(slot.get("club", "")), "F", "the cascade did not skip blanks and taken clubs")
+	assert_eq(str(slot.get("source", "")), "GREEK CUP WINNER IN · GSL 6TH",
+		"the cascade source does not name sixth")
+	assert_eq(GreekEurope._ordinal(1), "1ST", "first place lost its label")
+	assert_eq(GreekEurope._ordinal(2), "2ND", "second place lost its label")
+	assert_eq(GreekEurope._ordinal(3), "3RD", "third place lost its label")
+	assert_eq(GreekEurope._ordinal(4), "4TH", "fourth place lost its label")
+	assert_true(GreekEurope.cup_slot(["A", "B", "C"], "A", {"A": true, "B": true, "C": true})
+		.is_empty(), "a fully taken table still yielded a cup club")
+
+
 func _fill(competition_id: String, places: Array, cups: Dictionary, taken: Dictionary) -> Array:
 	var rounds := {
 		"po": {"round": "PO", "slots": 1, "slot_kind": "cup", "source": "base"},
