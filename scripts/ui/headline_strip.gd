@@ -51,6 +51,7 @@ static func layout(vp: Vector2, stories: Dictionary, y: float, touch: bool, hub:
 		items.append({
 			"id": ("fixture:" + fid) if hub else ("match:" + fid),
 			"kind": "headline", "entry": entry, "hub": hub, "rect": rect,
+			"report": {"fixture": fx, "events": fx.get("events", [])},
 			"home_ink": LeagueInterestMark.ink(interests, home_club),
 			"away_ink": LeagueInterestMark.ink(interests, away_club),
 		})
