@@ -542,3 +542,12 @@ func _pair_has(pairs: Array, a: String, b: String) -> bool:
 		if ends.has(a) and ends.has(b):
 			return true
 	return false
+
+
+func test_greece_country_maps_register_the_pyramid() -> void:
+	assert_true(LeagueCup.COUNTRY_LEAGUES.has("Greece"), "Greece is missing from cup country leagues")
+	assert_eq(LeagueCup.COUNTRY_LEAGUES["Greece"], ["GSL", "GSL2"], "Greece cup leagues drifted")
+	assert_eq(int(LeagueCup.LEAGUE_TIER.get("GSL", -1)), 1, "GSL is not tier one")
+	assert_eq(int(LeagueCup.LEAGUE_TIER.get("GSL2", -1)), 2, "GSL2 is not tier two")
+
+
