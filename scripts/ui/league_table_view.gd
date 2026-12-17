@@ -92,10 +92,9 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 		items.append(LeagueTableLayout.form_caption(places, row_w, top))
 		top += LeagueFormColumns.CAPTION_H
 	var interest := LeagueInterestMark.set_of(view.get("interests", []))
-	var split := _split_divider(view, order, rows)
+	var splits := _split_dividers(view, order, rows)
 	items.append_array(LeagueTableLayout.rows(rows, places, interest, view, top, row_h, row_w,
-		int(split.get("after", -1)), float(split.get("height", 0.0)),
-		str(split.get("label", "")), bool(split.get("locked", false)), reading == FULL))
+		-1, 0.0, "", false, reading == FULL, splits))
 	items.append({"id": "back", "kind": "button", "label": "BACK", "pinned": true,
 		"rect": LeagueExtra.back_rect(touch)})
 	items.append({"id": "rules:open", "kind": "button", "label": "RULES", "pinned": true,
@@ -106,17 +105,40 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 
 
 static func _split_divider(view: Dictionary, order: LeagueTableSort, rows: Array) -> Dictionary:
-	if order.key != "" or rows.size() != 12:
-		return {}
+	var marks := _split_dividers(view, order, rows)
+	return marks[0] if not marks.is_empty() else {}
+
+
+static func _split_dividers(view: Dictionary, order: LeagueTableSort, rows: Array) -> Array:
+	if order.key != "":
+		return []
 	var rules: Dictionary = view.get("rules", {})
 	if int(rules.get("split_after", 0)) <= 0:
-		return {}
+		return []
+	var bands: Variant = rules.get("split_bands", [])
+	if bands is Array and (bands as Array).size() >= 3 and rows.size() == 16:
+		var lock := CzechSplit.locked(LeagueSave.current, "CZ1")
+		var locked := not lock.is_empty()
+		var first := int((bands as Array)[0])
+		var second := first + int((bands as Array)[1])
+		return [
+			{
+				"after": first, "height": 18.0, "locked": locked,
+				"label": "1-6 / 7-10 LOCKED" if locked else "SPLIT AFTER MD 30 · 1-6 / 7-10",
+			},
+			{
+				"after": second, "height": 18.0, "locked": locked,
+				"label": "7-10 LOCKED / 11-16" if locked else "SPLIT AFTER MD 30 · 7-10 / 11-16",
+			},
+		]
+	if rows.size() != 12:
+		return []
 	var lock := ScottishSplit.locked(LeagueSave.current, "SPL")
 	var locked := not lock.is_empty()
-	return {
+	return [{
 		"after": 6, "height": 18.0, "locked": locked,
 		"label": "TOP SIX / BOTTOM SIX" if locked else "TOP 6 / BOTTOM 6 SPLIT AFTER MD 33",
-	}
+	}]
 
 
 static func group_ids(rows: Array) -> Array:

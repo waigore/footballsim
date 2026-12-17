@@ -104,6 +104,20 @@ func test_the_split_divider_reads_its_label_and_sort_gate() -> void:
 		"a non-position sort kept the divider")
 
 
+func test_czechia_emits_dividers_after_six_and_ten() -> void:
+	var rows: Array = []
+	for i in range(16):
+		rows.append({"club_id": "C%d" % i, "position": i + 1, "played": 0, "won": 0,
+			"drawn": 0, "lost": 0, "gf": 0, "ga": 0, "points": 0, "club_name": "C%d" % i})
+	var view := {"rules": {"split_after": 30, "split_bands": [6, 4, 6]}}
+	var marks := LeagueTableView._split_dividers(view, LeagueTableSort.new(), rows)
+	assert_eq(marks.size(), 2, "Chance Liga did not emit two dividers")
+	assert_eq(int((marks[0] as Dictionary).get("after", -1)), 6,
+		"the first divider is not after six")
+	assert_eq(int((marks[1] as Dictionary).get("after", -1)), 10,
+		"the second divider is not after ten")
+
+
 func test_the_divider_card_reads_both_states() -> void:
 	var board := TableBoard.new()
 	add_child(board)
