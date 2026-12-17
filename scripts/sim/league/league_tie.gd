@@ -22,9 +22,9 @@ static func ninety(seed: int, home: String, away: String,
 
 
 static func extra_time_goals(seed: int, home: String, away: String,
-		conditions: Dictionary) -> Vector2i:
+		conditions: Dictionary, home_xi: Array = [], away_xi: Array = []) -> Vector2i:
 	return PoissonModel.extra_time_goals(seed + 4177, home, away, conditions,
-		str(conditions.get("weather", "clear")))
+		str(conditions.get("weather", "clear")), home_xi, away_xi)
 
 
 static func shootout(seed: int, home: String, away: String) -> Vector2i:
