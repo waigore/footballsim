@@ -1,6 +1,6 @@
 {
  "schema_version": 3,
- "db_version": 63,
+ "db_version": 64,
  "season_label": "2026-27",
  "snapshot_date": "2026-12-10",
  "source": "ESPN",
@@ -2671047,7 +2671047,8 @@
      "competition": "UEL",
      "round": "PO"
     },
-    "kind": "cup"
+    "kind": "cup",
+    "on_pitch_non_eu_cap": 5
    }
   }
  ],
