@@ -48,9 +48,6 @@ func save_result(fixture_id: String, home_goals: int, away_goals: int,
 	return true
 
 
-static func abandoned_kind(engine: MatchEngine) -> String:
-	return str(engine.abandon_reason) if bool(engine.abandoned) else ""
-
 func add_events(rows: Array) -> void:
 	save.ensure_open()
 	if rows.is_empty():

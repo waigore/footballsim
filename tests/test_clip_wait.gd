@@ -145,6 +145,30 @@ func test_a_leftover_watch_still_hands_the_season_back() -> void:
 	assert_eq(season.watching_fixture, "", "the season still waits for that watch")
 	assert_true(bool(season.report(held)["played"]), "the finished watch was never recorded")
 
+func test_a_leftover_watch_records_its_own_summary() -> void:
+	var held := ""
+	for row in season.record.fixtures.all():
+		if str(row["status"]) != "played":
+			held = str(row["id"])
+			break
+	assert_true(held != "", "no pending fixture to watch")
+	var row: Dictionary = season.record.fixtures.one(held)
+	season.watching_fixture = held
+	season.finishing = true
+	var engine := TestMatchProbe.match(SEED + 6, str(row["home_club_id"]), str(row["away_club_id"]))
+	engine.phase = "full_time"
+	engine.score = [3, 1]
+	host.game.engine = engine
+	host.game.result_recorded = false
+	watch.engine = engine
+	watch.tick()
+	assert_true(host.game.result_recorded, "the leftover watch did not record its summary")
+	assert_false(season.finishing, "the recorded watch left the season finishing")
+	assert_eq(season.watching_fixture, "", "the season still waits for that watch")
+	var stored := season.report(held)
+	assert_true(bool(stored["played"]), "the finished watch was not stored")
+	assert_eq(int((stored["score"] as Array)[0]), 3, "the stored watch lost its home score")
+
 class FakeWatchHost:
 	var season = null
 	var screen = null

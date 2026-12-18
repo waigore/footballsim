@@ -139,7 +139,8 @@ func test_leaving_a_watch_early_finishes_it_on_the_engine() -> void:
 	assert_false(engine.run_to_full_time(0), "a zero budget played the rest out")
 	assert_true(engine.run_to_full_time(), "the rest of the match was not played out")
 	assert_eq(engine.phase, "full_time", "the engine never reached full time")
-	PLSimStats.record_match(engine)
+	assert_true(PLSimStats.record(MatchSummarySheet.summary(engine)), "the match did not record")
+	LeagueSeason.engine_finished(engine)
 	var stored := season.report(held)
 	assert_true(bool(stored["played"]), "the left-behind watch was not saved")
 	assert_eq(int((stored["score"] as Array)[0]), int(engine.score[0]), "the saved score is not the engine's")
@@ -238,6 +239,44 @@ func test_a_watched_result_keeps_a_goal_its_scorer_left_behind() -> void:
 		"the substituted scorer lost his appearance")
 	assert_eq(int(line.get("goals", 0)), int(before_line.get("goals", 0)) + 1,
 		"the substituted scorer lost his goal from the season line")
+	var form := PlayerForm.recent(stored_scorer)
+	assert_gte(form.size(), 1, "the watched match did not record the scorer's form")
+	var latest: Dictionary = form[form.size() - 1]
+	assert_eq(str(latest["fixture_id"]), held, "the watched form row named another fixture")
+	assert_eq(str(latest["result"]), PlayerForm.RESULT_DRAW,
+		"a 1-1 watched match did not record a draw")
+	assert_gte(float(latest["rating"]), 4.0, "the watched rating fell below its floor")
+	assert_lte(float(latest["rating"]), 10.0, "the watched rating rose above its ceiling")
+
+func test_the_match_summary_sheet_names_the_sides_and_player_lines() -> void:
+	var engine := TestMatchProbe.match(SEED, "ENG-MUN1", "ENG-MCI1")
+	var first = engine.appeared[0]
+	first.stats["goals"] = 2
+	var summary := MatchSummarySheet.summary(engine)
+	assert_eq(str(summary["home"]), "ENG-MUN1", "the summary lost the home side")
+	assert_eq(str(summary["away"]), "ENG-MCI1", "the summary lost the away side")
+	var lines: Array = summary["players"]
+	assert_eq(lines.size(), engine.appeared.size(), "the summary dropped a player line")
+	var found := {}
+	for raw in lines:
+		var line: Dictionary = raw
+		if str(line["player_id"]) == str(first.key):
+			found = line
+	assert_false(found.is_empty(), "the summary lost the leading scorer")
+	assert_eq(str(found["club_id"]), "ENG-MUN1", "the scorer kept the wrong club")
+	assert_eq(int(found["team"]), 0, "the scorer kept the wrong side")
+	assert_eq(int(found["goals"]), 2, "the summary lost the scorer's goals")
+	assert_gte(float(found["rating"]), 4.0, "the summary rating fell below its floor")
+	assert_lte(float(found["rating"]), 10.0, "the summary rating rose above its ceiling")
+
+func test_the_summary_sheet_reports_the_abandon_reason() -> void:
+	var engine := TestMatchProbe.match(SEED, "ENG-MUN1", "ENG-MCI1")
+	assert_eq(MatchSummarySheet.abandoned_kind(engine), "",
+		"a running match claimed an abandon reason")
+	engine.abandoned = true
+	engine.abandon_reason = "forfeit"
+	assert_eq(MatchSummarySheet.abandoned_kind(engine), "forfeit",
+		"the summary lost the abandon reason")
 
 func test_a_fast_skipped_watch_keeps_every_goal_and_one_scoreline() -> void:
 	var fixtures := _advance_to_fixtures()
@@ -262,7 +301,8 @@ func test_a_fast_skipped_watch_keeps_every_goal_and_one_scoreline() -> void:
 	for i in range(650):
 		engine._emit("pass", "pass %d" % i, 0, engine.players[0])
 	assert_true(engine.run_to_full_time(), "the fast skip never reached full time")
-	PLSimStats.record_match(engine)
+	assert_true(PLSimStats.record(MatchSummarySheet.summary(engine)), "the match did not record")
+	LeagueSeason.engine_finished(engine)
 	var report := season.report(held)
 	var stored: Array = report["score"]
 	var goals: Array = []
