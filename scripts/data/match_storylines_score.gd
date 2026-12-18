@@ -50,7 +50,8 @@ static func pre(fixture: Dictionary, ctx: Dictionary) -> Dictionary:
 	var by_club: Dictionary = table.get("by_club", {})
 	var home_row: Dictionary = by_club.get(home, {})
 	var away_row: Dictionary = by_club.get(away, {})
-	if not home_row.is_empty() and not away_row.is_empty():
+	if not home_row.is_empty() and not away_row.is_empty() \
+			and int(home_row.get("played", 0)) > 0 and int(away_row.get("played", 0)) > 0:
 		var hp := int(home_row.get("position", 0))
 		var ap := int(away_row.get("position", 0))
 		var gap := absi(int(home_row.get("points", 0)) - int(away_row.get("points", 0)))
@@ -76,6 +77,11 @@ static func pre(fixture: Dictionary, ctx: Dictionary) -> Dictionary:
 	var date := str(fixture.get("kickoff", "")).substr(0, 10)
 	var run := MatchStorylinesContext.best_streak(ctx.get("forms", {}), home, away, date)
 	if not run.is_empty():
+		var run_club := str(run.get("run_club_name", ""))
+		if run_club == home:
+			run["run_club_name"] = str(fixture.get("home_name", home))
+		elif run_club == away:
+			run["run_club_name"] = str(fixture.get("away_name", away))
 		return {"tag": "STREAK", "weight": 45.0 + float(int(run.get("run", 0))) * 2.0,
 			"facts": run}
 	var pressure: Dictionary = ctx.get("pressure", {})

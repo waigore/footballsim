@@ -12,8 +12,10 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	theme = UiTheme.theme()
 	_text = LeafText.label("Text", PX, HORIZONTAL_ALIGNMENT_CENTER, true)
-	_text.clip_text = false
-	_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_text.clip_text = true
+	_text.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	_text.add_theme_font_override("font", UiTheme.bold())
+	_text.add_theme_font_size_override("font_size", ChromeDensity.read_size(PX))
 	add_child(_text)
 
 
@@ -43,7 +45,7 @@ func show_tag(tag: String) -> void:
 	var ink := UiTheme.color(tone(tag))
 	_text.add_theme_color_override("font_color", ink)
 	_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_text.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	_text.position = Vector2(PAD_X, PAD_Y)
 	_text.size = Vector2(maxf(size.x - PAD_X * 2.0, 0.0), maxf(size.y - PAD_Y * 2.0, 0.0))
 	var box := StyleBoxFlat.new()

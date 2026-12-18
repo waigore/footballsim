@@ -212,7 +212,8 @@ func _settle_headline(item: Dictionary, used: Dictionary) -> bool:
 		card.visible = true
 		card.show_entry(item["entry"], bool(item.get("hub", false)),
 			item.get("home_ink", UiTheme.color(&"text")) as Color,
-			item.get("away_ink", UiTheme.color(&"text")) as Color)
+			item.get("away_ink", UiTheme.color(&"text")) as Color,
+			bool(item.get("touch", false)))
 		return true
 	var hchip := _chip(used["chip"])
 	used["chip"] += 1

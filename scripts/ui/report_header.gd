@@ -25,7 +25,8 @@ static func show(
 	var away_id := str(fx.get("away_club_id", ""))
 	var home_name := str(fx.get("home_name", ""))
 	var hx := 24.0
-	var head_y := ReportChrome.head_y()
+	var shift := float(view.get("head_shift", 0.0))
+	var head_y := ReportChrome.head_y() + shift
 	var flag_h := float(ReportChrome.HEAD_SIZE)
 	var home_lead: float = EntityLabel.flag_at(board, 0, Vector2(hx,
 		head_y - flag_h * 1.1), flag_h, EntityLabel.club_flag(home_id))
@@ -44,7 +45,7 @@ static func show(
 	EntityLabel.settle_flags(board, 2)
 	var date := str(view.get("day", ""))
 	var label := date_text(fx, date)
-	var date_y := ReportChrome.date_y()
+	var date_y := ReportChrome.date_y() + shift
 	WikiText.fill(date_label, label, Vector2(24.0, date_y), maxf(board.size.x - 48.0, 0.0))
 	date_label.visible = true
 	if date != "" and hints != null:
@@ -52,7 +53,7 @@ static func show(
 			ReportChrome.DATE_SIZE), date)
 	var story_h := float(view.get("story_height", 0.0))
 	_show_captions(captions, fx, board.size, bold, interest, names,
-		MatchStoryBlock.caption_shift(story_h))
+		MatchStoryBlock.caption_shift(story_h) + shift)
 	EntityLabel.settle_flags(board, 4)
 
 
@@ -73,6 +74,9 @@ static func date_text(fx: Dictionary, date: String) -> String:
 static func hide(home: Label, score_label: Label, away: Label, date_label: Label) -> void:
 	for node in [home, score_label, away, date_label]:
 		(node as Control).visible = false
+	var board := home.get_parent() as Control
+	if board != null:
+		EntityLabel.settle_flags(board, 0)
 
 
 static func _show_captions(captions: Array, fx: Dictionary, vp: Vector2, bold: Font,

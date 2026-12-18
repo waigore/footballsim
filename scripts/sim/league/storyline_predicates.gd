@@ -28,7 +28,8 @@ static func raw_pre(fx: Dictionary, date: String, ctx: Dictionary) -> String:
 	var by_club: Dictionary = table.get("by_club", {})
 	var home_row: Dictionary = by_club.get(home, {})
 	var away_row: Dictionary = by_club.get(away, {})
-	if not home_row.is_empty() and not away_row.is_empty():
+	if not home_row.is_empty() and not away_row.is_empty() \
+			and int(home_row.get("played", 0)) > 0 and int(away_row.get("played", 0)) > 0:
 		var hp := int(home_row.get("position", 0))
 		var ap := int(away_row.get("position", 0))
 		var gap := absi(int(home_row.get("points", 0)) - int(away_row.get("points", 0)))

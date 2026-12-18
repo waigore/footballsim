@@ -22,7 +22,6 @@ var _home: Label = null
 var _between: Label = null
 var _away: Label = null
 var _score: Label = null
-var _tag: Label = null
 var _home_head: Label = null
 var _away_head: Label = null
 var _events: Array = []
@@ -55,9 +54,6 @@ func _build() -> void:
 	_score = LeafText.label("Score", SCORE_SIZE, HORIZONTAL_ALIGNMENT_LEFT, true)
 	_score.add_theme_color_override("font_color", UiTheme.color(&"text"))
 	add_child(_score)
-	_tag = LeafText.label("Tag", KICK_SIZE, HORIZONTAL_ALIGNMENT_LEFT, true)
-	_tag.add_theme_color_override("font_color", UiTheme.color(&"gold"))
-	add_child(_tag)
 	_home_head = LeafText.label("HomeHead", NAME_SIZE, HORIZONTAL_ALIGNMENT_LEFT, true)
 	_home_head.add_theme_color_override("font_color", UiTheme.color(&"text"))
 	add_child(_home_head)
@@ -116,12 +112,6 @@ func show_fixture(fx: Dictionary, after: Array, next_tight: bool = false,
 		else (1 if EntityLabel.club_flag(_home_club) != null else 0))
 	_away.visible = true
 	_score.visible = false
-	_tag.visible = int(fx.get("suggested", 0)) == 1
-	_tag.text = "TOP-6"
-	if _tag.visible:
-		var tag_w: float = bold.get_string_size(_tag.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
-			KICK_SIZE).x
-		LeafText.place(_tag, Vector2(size.x - 78.0 - tag_w, line_y - 2.0), KICK_SIZE, tag_w + 8.0)
 
 
 func show_result(fx: Dictionary, events: Array, lead: float = 0.0,
@@ -163,7 +153,6 @@ func show_result(fx: Dictionary, events: Array, lead: float = 0.0,
 	_home.visible = false
 	_away.visible = false
 	_between.visible = false
-	_tag.visible = false
 	_score.visible = true
 	_score.text = "%d  –  %d" % [int(fx.get("home_goals", 0)), int(fx.get("away_goals", 0))]
 	var score_w: float = bold.get_string_size(_score.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
