@@ -41,6 +41,8 @@ static func _open(host_in: Object, clip: Dictionary, done := Callable()) -> Goal
 	host_in.home_id = str(clip.get("home", host_in.home_id))
 	host_in.away_id = str(clip.get("away", host_in.away_id))
 	var stored_sides: Dictionary = clip.get("sides", {})
+	if "narrative_context" in host_in:
+		host_in.narrative_context = {}
 	host_in.new_match(int(clip.get("seed", host_in.seeded)), stored_sides)
 	host_in.result_recorded = true
 	host_in.paused = false

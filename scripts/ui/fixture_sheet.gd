@@ -71,8 +71,12 @@ func confirm(home: String, away: String) -> void:
 	MatchBilling.bind_scene(game, home, {}, away)
 	if game.prematch != null:
 		var req := PreMatchModel.build(home, away, {}, LeagueSeason.active)
+		if "narrative_context" in game:
+			game.narrative_context = req.get("narrative", {})
 		game.prematch.ask(req, Callable(self, "start_confirmed"), Callable(self, "back_from_briefing"))
 		return
+	if "narrative_context" in game:
+		game.narrative_context = {}
 	start(home, away)
 
 
@@ -81,6 +85,8 @@ func start_confirmed() -> void:
 
 
 func back_from_briefing() -> void:
+	if "narrative_context" in game:
+		game.narrative_context = {}
 	reopen()
 
 

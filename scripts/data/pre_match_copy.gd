@@ -32,6 +32,30 @@ const PLAIN_LINES := [
 	"The plan is simple: be compact, be brave, take our chances.",
 ]
 
+const KNOCKOUT_LINES := [
+	"The tie is not over. We want the next leg to be ours.",
+	"Cup football is about surviving the night. We intend to be in the next round.",
+	"Ninety minutes decide this tie. We have prepared for the moment.",
+]
+
+const TITLE_LINES := [
+	"These are the games that decide where the trophy ends up.",
+	"Both clubs know what is at stake. We have to be the better side today.",
+	"Nobody needs extra motivation for a top-of-the-table meeting.",
+]
+
+const UNBEATEN_LINES := [
+	"The unbeaten run is a credit to the group. We want to add another week.",
+	"We are not thinking about records. We are thinking about the next three points.",
+	"Consistency is the hardest thing in football. The players keep finding it.",
+]
+
+const SEAT_PRESSURE_LINES := [
+	"The board expects progress, and results are the only language that counts.",
+	"We know the pressure comes with this club. Today is a chance to answer it.",
+	"Nobody at this club is hiding from the table. We are here to change it.",
+]
+
 
 const FRIENDLY_LINES := [
 	"A good run-out for both squads. We want the habits right before the season.",
@@ -44,6 +68,9 @@ const NEWS_TITLE_DERBY := "DERBY DAY"
 const NEWS_TITLE_BOTTOM := "SURVIVAL WATCH"
 const NEWS_TITLE_PLAIN := "MATCHDAY BRIEFING"
 const NEWS_TITLE_FRIENDLY := "FRIENDLY"
+const NEWS_TITLE_CUP := "CUP CLASH"
+const NEWS_TITLE_PRESSURE := "PRESSURE GAME"
+const NEWS_TITLE_STREAK := "FORM WATCH"
 
 
 static func derby(a: String, b: String) -> bool:
@@ -56,10 +83,18 @@ static func quote(seed: int, team: Dictionary, opponent: Dictionary, ctx: Dictio
 	var line := ""
 	if bool(ctx.get("friendly", false)):
 		line = _pick(FRIENDLY_LINES, seed, 17)
+	elif bool(ctx.get("knockout", false)):
+		line = _pick(KNOCKOUT_LINES, seed, 19)
 	elif bool(ctx.get("derby", false)):
 		line = _pick(DERBY_LINES, seed, 3)
+	elif bool(ctx.get("title_race", false)):
+		line = _pick(TITLE_LINES, seed, 23)
+	elif bool(ctx.get("pressure", false)):
+		line = _pick(SEAT_PRESSURE_LINES, seed, 29)
 	elif wins >= 3:
 		line = _pick(FORM_GOOD_LINES, seed, 5).replace("{wins}", str(wins))
+	elif int(ctx.get("unbeaten", 0)) >= 5:
+		line = _pick(UNBEATEN_LINES, seed, 31)
 	elif wins <= 1:
 		line = _pick(FORM_POOR_LINES, seed, 7)
 	elif int(ctx.get("position", 0)) > 0 and int(ctx.get("position", 0)) >= 12:
@@ -79,6 +114,7 @@ static func news(seed: int, home: Dictionary, away: Dictionary, ctx: Dictionary)
 		venue = str(home.get("stadium", ""))
 	var derby := bool(ctx.get("derby", false))
 	var tag := str(ctx.get("storyline_tag", ""))
+	var detail := str(ctx.get("storyline_detail", ""))
 	if tag == "":
 		if derby:
 			tag = "DERBY"
@@ -97,6 +133,23 @@ static func news(seed: int, home: Dictionary, away: Dictionary, ctx: Dictionary)
 		title = NEWS_TITLE_DERBY
 		line = "%s host %s at %s. Bragging rights are the whole prize in a friendly." % [
 			str(home.get("name", "")), str(away.get("name", "")), venue]
+	elif tag == "KNOCKOUT":
+		title = NEWS_TITLE_CUP
+		line = "%s welcome %s to %s" % [
+			str(home.get("name", "")), str(away.get("name", "")), venue]
+		if round != "":
+			line += " for the %s" % round
+		line += "."
+		if detail != "":
+			line += " " + detail
+	elif tag == "HOT SEAT" or tag == "STREAK":
+		title = NEWS_TITLE_PRESSURE if tag == "HOT SEAT" else NEWS_TITLE_STREAK
+		line = detail
+		if line == "":
+			line = "%s welcome %s to %s for matchday %d in the %s." % [
+				str(home.get("name", "")), str(away.get("name", "")), venue,
+				int(ctx.get("matchday", 1)),
+				str(ctx.get("competition", "")) if str(ctx.get("competition", "")) != "" else "league"]
 	elif league and round != "":
 		line = "%s welcome %s to %s for the %s." % [
 			str(home.get("name", "")), str(away.get("name", "")), venue, round]

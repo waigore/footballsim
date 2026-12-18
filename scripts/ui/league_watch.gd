@@ -55,6 +55,7 @@ func resume() -> bool:
 		return false
 	engine = null
 	season.finishing = false
+	_set_narrative({})
 	if host.layer != null:
 		host.layer.visible = false
 	if host.screen != null:
@@ -92,6 +93,7 @@ func clear() -> void:
 	engine = null
 	briefing = {}
 	match_rules = {}
+	_set_narrative({})
 	abort_build()
 
 
@@ -112,9 +114,11 @@ func on_match_requested(home: String, away: String, fixture_id: String) -> void:
 	var prematch = match_port.prematch()
 	if prematch != null:
 		var req := PreMatchModel.build(home, away, fx, season)
+		_set_narrative(req.get("narrative", {}))
 		prematch.ask(req, Callable(self, "kick_briefing"),
 			Callable(self, "back_from_briefing"), Callable(self, "skip_briefing"))
 		return
+	_set_narrative({})
 	start_watch(home, away)
 
 
@@ -123,6 +127,7 @@ func kick_briefing() -> void:
 
 
 func back_from_briefing() -> void:
+	_set_narrative({})
 	if host.season != null:
 		host.season.cancel_watch()
 	briefing = {}
@@ -134,6 +139,7 @@ func back_from_briefing() -> void:
 
 
 func skip_briefing() -> void:
+	_set_narrative({})
 	var fixture_id := str(briefing.get("fixture", ""))
 	briefing = {}
 	if host.season != null:
@@ -237,3 +243,11 @@ func on_goal_clip_done() -> void:
 	if host.layer != null:
 		host.layer.visible = true
 	host.screen.refresh()
+
+
+func _set_narrative(ctx: Dictionary) -> void:
+	if host == null or host.game == null:
+		return
+	var game = host.game
+	if "narrative_context" in game:
+		game.narrative_context = ctx
