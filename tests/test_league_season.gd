@@ -94,7 +94,7 @@ func test_a_watch_holds_the_clock_until_the_match_is_played() -> void:
 	assert_eq(str(season.state()["date"]), date, "the clock ran past a watched fixture")
 	var watch := season.start_watch(held)
 	assert_eq(str(watch["fixture_id"]), held, "the watch did not take the fixture")
-	var engine := MatchEngine.new(SEED, str(watch["home"]), str(watch["away"]))
+	var engine := TestMatchProbe.match(SEED, str(watch["home"]), str(watch["away"]))
 	engine.score[0] = 2
 	engine.score[1] = 1
 	engine.phase = "full_time"
@@ -129,7 +129,7 @@ func test_leaving_a_watch_early_finishes_it_on_the_engine() -> void:
 	assert_eq(str(pending[0]["id"]), held, "Continue would open another fixture")
 	var watch := season.start_watch(held)
 	assert_eq(str(watch["fixture_id"]), held, "the watch did not take the fixture")
-	var engine := MatchEngine.new(SEED + 3, str(watch["home"]), str(watch["away"]))
+	var engine := TestMatchProbe.match(SEED + 3, str(watch["home"]), str(watch["away"]))
 	engine.half = 2
 	engine.clock = 5399.5
 	engine.added[1] = 0.0
@@ -182,7 +182,7 @@ func test_a_second_watch_mid_season_records_and_rolls_on() -> void:
 	var result := season.advance()
 	assert_eq((result["pending"] as Array).size(), 1, "the second watch did not block")
 	var watch := season.start_watch(held)
-	var engine := MatchEngine.new(SEED + 1, str(watch["home"]), str(watch["away"]))
+	var engine := TestMatchProbe.match(SEED + 1, str(watch["home"]), str(watch["away"]))
 	engine.score[0] = 0
 	engine.score[1] = 0
 	LeagueSeason.engine_finished(engine)
@@ -196,7 +196,7 @@ func test_a_watched_result_keeps_a_goal_its_scorer_left_behind() -> void:
 	season.set_watch(held, true)
 	season.advance()
 	var watch := season.start_watch(held)
-	var engine := MatchEngine.new(SEED + 17, str(watch["home"]), str(watch["away"]))
+	var engine := TestMatchProbe.match(SEED + 17, str(watch["home"]), str(watch["away"]))
 	var scorer = null
 	for p in engine.players:
 		if p.team == 0 and not p.is_gk:
@@ -246,7 +246,7 @@ func test_a_fast_skipped_watch_keeps_every_goal_and_one_scoreline() -> void:
 	season.set_watch(held, true)
 	season.advance()
 	var watch := season.start_watch(held)
-	var engine := MatchEngine.new(SEED + 19, str(watch["home"]), str(watch["away"]))
+	var engine := TestMatchProbe.match(SEED + 19, str(watch["home"]), str(watch["away"]))
 	engine.half = 2
 	engine.clock = 5399.5
 	engine.added[1] = 0.0
@@ -299,7 +299,7 @@ func test_a_watched_goal_keeps_the_assist_that_made_it() -> void:
 	season.set_watch(held, true)
 	season.advance()
 	var watch := season.start_watch(held)
-	var engine := MatchEngine.new(SEED + 23, str(watch["home"]), str(watch["away"]))
+	var engine := TestMatchProbe.match(SEED + 23, str(watch["home"]), str(watch["away"]))
 	var scorer = null
 	var helper = null
 	for p in engine.players:
@@ -405,7 +405,7 @@ func test_a_lonely_season_object_is_safe() -> void:
 
 func test_engine_finish_without_watching_is_a_no_op() -> void:
 	var before := season.record.fixtures.played()
-	var engine := MatchEngine.new(SEED, "ENG-MUN1", "ENG-MCI1")
+	var engine := TestMatchProbe.match(SEED, "ENG-MUN1", "ENG-MCI1")
 	engine.score[0] = 1
 	engine.score[1] = 1
 	LeagueSeason.engine_finished(engine)

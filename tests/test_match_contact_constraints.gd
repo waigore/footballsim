@@ -17,8 +17,8 @@ func after_all() -> void:
 	MatchContactConstraints.clear()
 
 
-func _eng(seed_in: int = 31) -> MatchEngine:
-	var eng := MatchEngine.new(seed_in)
+func _eng(seed_in: int = 31):
+	var eng := TestMatchProbe.match(seed_in)
 	eng.phase = "play"
 	eng.restart = {}
 	eng.ball.owner_id = -1
@@ -48,9 +48,9 @@ func _ids(report: Dictionary) -> Array:
 	return out
 
 
-func _shot_at_the_line(seed_in: int) -> MatchEngine:
+func _shot_at_the_line(seed_in: int):
 	MatchContactConstraints.clear()
-	var eng := _eng(seed_in)
+	var eng = _eng(seed_in)
 	eng.ball.pos = Vector2(0.0, 34.0)
 	eng.ball.vel = Vector2(-20.0, 0.0)
 	eng.ball.z = 0.5
@@ -100,7 +100,7 @@ func test_the_oracle_is_silent_unless_enabled() -> void:
 
 
 func test_a_reachable_goal_line_save_starts_at_the_contact() -> void:
-	var eng := _shot_at_the_line(41)
+	var eng = _shot_at_the_line(41)
 	var gk = eng._gk_of(0)
 	gk.pos = Vector2(0.9, 35.5)
 	gk.cooldown = 0.0
@@ -118,7 +118,7 @@ func test_a_reachable_goal_line_save_starts_at_the_contact() -> void:
 
 
 func test_an_unreachable_crossing_is_not_saved() -> void:
-	var eng := _shot_at_the_line(42)
+	var eng = _shot_at_the_line(42)
 	var gk = eng._gk_of(0)
 	gk.pos = Vector2(6.0, 10.0)
 	gk.cooldown = 0.0
@@ -131,7 +131,7 @@ func test_an_unreachable_crossing_is_not_saved() -> void:
 
 func _first_block(seed_start: int) -> Dictionary:
 	for seed_in in range(seed_start, seed_start + 80):
-		var eng := _eng(seed_in)
+		var eng = _eng(seed_in)
 		var blocker = _outfield(eng, 1)
 		var at := Vector2(90.0, 34.0)
 		_arm_block(eng, blocker, at)
@@ -160,7 +160,7 @@ func test_a_reachable_block_starts_at_the_contact() -> void:
 
 
 func test_an_unreachable_lane_makes_no_block() -> void:
-	var eng := _eng(44)
+	var eng = _eng(44)
 	var blocker = _outfield(eng, 1)
 	var at := Vector2(90.0, 34.0)
 	_arm_block(eng, blocker, at)
@@ -299,7 +299,7 @@ func test_every_corpus_plant_is_driven_here() -> void:
 
 
 func test_the_engine_commits_stay_clean() -> void:
-	var eng := _shot_at_the_line(45)
+	var eng = _shot_at_the_line(45)
 	var gk = eng._gk_of(0)
 	gk.pos = Vector2(0.9, 34.0)
 	gk.cooldown = 0.0

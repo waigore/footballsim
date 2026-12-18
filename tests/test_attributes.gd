@@ -111,8 +111,8 @@ func test_role_push_orders_the_attacking_weight() -> void:
 
 const TRIES := 40
 
-func _eng(seed_in: int = 21) -> MatchEngine:
-	var eng := MatchEngine.new(seed_in)
+func _eng(seed_in: int = 21):
+	var eng := TestMatchProbe.match(seed_in)
 	eng.phase = "play"
 	eng.restart = {}
 	eng.ball.owner_id = -1
@@ -142,7 +142,7 @@ func _put_on_the_spot(p, pos: Vector2) -> void:
 
 
 func test_loose_ball_at_his_feet_is_taken_cleanly() -> void:
-	var eng := _eng()
+	var eng = _eng()
 	var p = _outfield(eng, 0)
 	_put_on_the_spot(p, Vector2(60.0, 34.0))
 	eng.ball.pos = p.pos
@@ -152,7 +152,7 @@ func test_loose_ball_at_his_feet_is_taken_cleanly() -> void:
 	assert_eq(eng.ball.owner_id, p.id, "the ball was not claimed by the nearest player")
 
 func test_heavy_touch_lets_the_ball_squirt_away() -> void:
-	var eng := _eng(3)
+	var eng = _eng(3)
 	var p = _outfield(eng, 0)
 	_put_on_the_spot(p, Vector2(40.0, 34.0))
 	eng.ball.z = 0.3
@@ -172,7 +172,7 @@ func test_heavy_touch_lets_the_ball_squirt_away() -> void:
 
 func test_carrying_over_the_line_is_no_touch_by_the_keeper() -> void:
 
-	var eng := _eng(5)
+	var eng = _eng(5)
 	var gk = _gk_of(eng, 0)
 	_put_on_the_spot(gk, Vector2(0.3, 34.0))
 	eng.ball.pos = Vector2(0.0, 34.0)
@@ -183,7 +183,7 @@ func test_carrying_over_the_line_is_no_touch_by_the_keeper() -> void:
 func test_keeper_catches_and_it_counts_as_a_save() -> void:
 	var held := 0
 	for seed_in in range(TRIES):
-		var eng := _eng(seed_in)
+		var eng = _eng(seed_in)
 		var gk = _gk_of(eng, 0)
 		_put_on_the_spot(gk, eng.own_goal_pos(0))
 		eng.ball.pos = gk.pos + Vector2(0.6, 0.0)
@@ -204,7 +204,7 @@ func test_keeper_catches_and_it_counts_as_a_save() -> void:
 func test_keeper_parry_pushes_the_ball_wide_and_stays_loose() -> void:
 	var parried := 0
 	for seed_in in range(TRIES):
-		var eng := _eng(seed_in + 100)
+		var eng = _eng(seed_in + 100)
 		var gk = _gk_of(eng, 0)
 		_put_on_the_spot(gk, eng.own_goal_pos(0))
 		eng.ball.pos = gk.pos + Vector2(0.6, 0.0)
@@ -223,13 +223,13 @@ func test_keeper_parry_pushes_the_ball_wide_and_stays_loose() -> void:
 
 
 func test_a_parry_pushes_the_ball_away_from_the_goal_mouth() -> void:
-	var above: Vector2 = MatchEngine.parry_away(1, 10.0, 68.0)
+	var above: Vector2 = TestMatchProbe.parry_away(1, 10.0, 68.0)
 	assert_gt(above.x, 0.0, "the parry did not leave the goal along the attack")
 	assert_lt(above.y, 0.0, "a ball above the centre was parried toward the middle")
-	var below: Vector2 = MatchEngine.parry_away(1, 58.0, 68.0)
+	var below: Vector2 = TestMatchProbe.parry_away(1, 58.0, 68.0)
 	assert_gt(below.x, 0.0, "the parry did not leave the goal along the attack")
 	assert_gt(below.y, 0.0, "a ball below the centre was parried toward the middle")
-	var swapped: Vector2 = MatchEngine.parry_away(-1, 10.0, 68.0)
+	var swapped: Vector2 = TestMatchProbe.parry_away(-1, 10.0, 68.0)
 	assert_lt(swapped.x, 0.0, "the parry did not follow a swapped attacking direction")
 	assert_lt(swapped.y, 0.0, "the swapped parry was not pushed wide")
 
@@ -237,7 +237,7 @@ func test_a_parry_pushes_the_ball_away_from_the_goal_mouth() -> void:
 func test_keeper_smothers_a_carrier_who_broke_through() -> void:
 	var smothered := 0
 	for seed_in in range(TRIES):
-		var eng := _eng(seed_in + 200)
+		var eng = _eng(seed_in + 200)
 		var gk = _gk_of(eng, 0)
 		_put_on_the_spot(gk, eng.own_goal_pos(0))
 		var carrier = _outfield(eng, 1)
@@ -257,7 +257,7 @@ func test_keeper_challenges_a_carrier_still_in_control() -> void:
 
 	var smothered := 0
 	for seed_in in range(TRIES):
-		var eng := _eng(seed_in + 300)
+		var eng = _eng(seed_in + 300)
 		var gk = _gk_of(eng, 0)
 		_put_on_the_spot(gk, eng.own_goal_pos(0) + Vector2(1.0, 0.0))
 		var carrier = _outfield(eng, 1)
@@ -275,7 +275,7 @@ func test_keeper_challenges_a_carrier_still_in_control() -> void:
 func test_a_carried_ball_over_the_line_is_a_goal_once_the_keeper_is_beaten() -> void:
 
 
-	var eng := _eng(77)
+	var eng = _eng(77)
 	eng.teams[0]["dir"] = 1
 	eng.teams[1]["dir"] = -1
 	var gk = _gk_of(eng, 0)
@@ -291,7 +291,7 @@ func test_a_carried_ball_over_the_line_is_a_goal_once_the_keeper_is_beaten() -> 
 
 
 func test_header_at_goal_is_a_shot() -> void:
-	var eng := _eng(7)
+	var eng = _eng(7)
 	var p = _outfield(eng, 0)
 	var goal: Vector2 = eng.target_goal_pos(0)
 	_put_on_the_spot(p, Vector2(goal.x - 9.0, 34.0))
@@ -307,7 +307,7 @@ func test_header_at_goal_is_a_shot() -> void:
 	assert_gte(_events(eng, "header"), 1, "a header produced no commentary")
 
 func test_header_away_from_goal_cushions_to_a_teammate() -> void:
-	var eng := _eng(8)
+	var eng = _eng(8)
 	var p = _outfield(eng, 0)
 	_put_on_the_spot(p, Vector2(52.0, 34.0))
 	eng.ball.pos = p.pos
@@ -321,7 +321,7 @@ func test_header_away_from_goal_cushions_to_a_teammate() -> void:
 	assert_eq(eng.ball.last_touch_team, 0, "the header did not register as a touch")
 
 func test_defensive_header_clears_the_ball() -> void:
-	var eng := _eng(9)
+	var eng = _eng(9)
 	var p = _outfield(eng, 0)
 	_put_on_the_spot(p, Vector2(20.0, 34.0))
 	eng.ball.pos = p.pos
@@ -333,7 +333,7 @@ func test_defensive_header_clears_the_ball() -> void:
 	assert_gte(eng.ball.vz, 0.0, "a defensive header did not get the ball up and away")
 
 func test_high_ball_is_won_by_the_better_header() -> void:
-	var eng := _eng(10)
+	var eng = _eng(10)
 	var tall = _outfield(eng, 0)
 	var small = _outfield(eng, 1)
 	tall.attr["height"] = 195
@@ -353,7 +353,7 @@ func test_high_ball_is_won_by_the_better_header() -> void:
 func test_tackle_won_turns_the_ball_over() -> void:
 	var won := 0
 	for seed_in in range(TRIES):
-		var eng := _eng(seed_in + 300)
+		var eng = _eng(seed_in + 300)
 		var carrier = _outfield(eng, 0)
 		var d = _outfield(eng, 1)
 		carrier.attr["dri"] = 30
@@ -374,7 +374,7 @@ func test_tackle_won_turns_the_ball_over() -> void:
 	assert_gt(won, 0, "a strong defender never won a tackle against a weak carrier")
 
 func test_late_challenge_inside_the_box_is_a_penalty() -> void:
-	var eng := _eng(11)
+	var eng = _eng(11)
 	var carrier = _outfield(eng, 0)
 	var d = _outfield(eng, 1)
 
@@ -389,7 +389,7 @@ func test_late_challenge_inside_the_box_is_a_penalty() -> void:
 	assert_gte(int(eng.stats[1]["fouls"]), 1, "the foul was not recorded against the defender")
 
 func test_late_challenge_outside_the_box_is_a_free_kick() -> void:
-	var eng := _eng(12)
+	var eng = _eng(12)
 	var carrier = _outfield(eng, 0)
 	var d = _outfield(eng, 1)
 	_put_on_the_spot(carrier, Vector2(60.0, 34.0))
@@ -400,7 +400,7 @@ func test_late_challenge_outside_the_box_is_a_free_kick() -> void:
 	assert_eq(int(eng.restart["team"]), 0, "the free kick went to the wrong side")
 
 func test_second_bookable_challenge_sends_a_player_off() -> void:
-	var eng := _eng(13)
+	var eng = _eng(13)
 	var p = _outfield(eng, 0)
 	eng._send_off_or_book(p, "yellow")
 	assert_false(p.sent_off, "a first yellow card sent the player off")
@@ -414,7 +414,7 @@ func test_second_bookable_challenge_sends_a_player_off() -> void:
 
 func test_awarding_fouls_books_someone() -> void:
 
-	var eng := _eng(16)
+	var eng = _eng(16)
 	var carrier = _outfield(eng, 0)
 	var d = _outfield(eng, 1)
 	_put_on_the_spot(carrier, Vector2(60.0, 34.0))
@@ -426,7 +426,7 @@ func test_awarding_fouls_books_someone() -> void:
 	assert_gte(int(eng.stats[1]["fouls"]), 80, "fouls were not counted")
 
 func test_straight_red_removes_the_body() -> void:
-	var eng := _eng(14)
+	var eng = _eng(14)
 	var p = _outfield(eng, 1)
 	eng.ball.owner_id = p.id
 	eng.ball.last_touch_id = p.id
@@ -440,7 +440,7 @@ func test_straight_red_removes_the_body() -> void:
 func test_shot_into_the_lane_can_be_blocked() -> void:
 	var blocked := 0
 	for seed_in in range(TRIES):
-		var eng := _eng(seed_in + 400)
+		var eng = _eng(seed_in + 400)
 		var shooter = _outfield(eng, 0)
 		var blocker = _outfield(eng, 1)
 		_put_on_the_spot(shooter, Vector2(80.0, 34.0))
@@ -461,7 +461,7 @@ func test_shot_into_the_lane_can_be_blocked() -> void:
 	assert_gt(blocked, 0, "a defender in the shot lane never blocked the ball")
 
 func test_loose_ball_in_a_crowd_squirts_clear() -> void:
-	var eng := _eng(15)
+	var eng = _eng(15)
 	var spot := Vector2(52.0, 34.0)
 	var bunch := []
 	for p in eng.players:
@@ -804,8 +804,8 @@ func _subs(finishing: int, long_shots: int, power: int, short_passing: int = 60,
 	return out
 
 
-func _engine(seed_in: int = 121) -> MatchEngine:
-	var eng := MatchEngine.new(seed_in, "ENG-MUN1", "ENG-MCI1")
+func _engine(seed_in: int = 121):
+	var eng := TestMatchProbe.match(seed_in, "ENG-MUN1", "ENG-MCI1")
 	eng.phase = "play"
 	eng.restart = {}
 	eng.ball.owner_id = -1
@@ -835,7 +835,7 @@ func test_the_face_blend_matches_the_pinned_card_weights() -> void:
 
 
 func test_a_player_carries_his_sub_stat_sheet() -> void:
-	var eng := _engine()
+	var eng = _engine()
 	var p = _live_outfield(eng, 0)
 	assert_false(p.subs.is_empty(), "the watched player lost his sub-stat sheet")
 	assert_eq(p.subs.size(), FCRatings.sub_stat_keys().size(),
@@ -843,12 +843,12 @@ func test_a_player_carries_his_sub_stat_sheet() -> void:
 
 
 func test_the_snapshot_round_trips_the_sub_stat_sheet() -> void:
-	var eng := _engine(133)
+	var eng = _engine(133)
 	eng.tick()
 	var snap: Dictionary = eng.to_dict()
 	var p = _live_outfield(eng, 0)
 	var key: String = str(p.key)
-	var other := MatchEngine.new(133, "ENG-MUN1", "ENG-MCI1")
+	var other := TestMatchProbe.match(133, "ENG-MUN1", "ENG-MCI1")
 	other.from_dict(snap)
 	var restored = null
 	for q in other.players:
@@ -884,7 +884,7 @@ func test_the_specialist_multiplier_is_team_centered_and_bounded() -> void:
 
 
 func test_the_specialist_multiplier_prices_a_real_shot() -> void:
-	var eng := _engine(144)
+	var eng = _engine(144)
 	var p = _live_outfield(eng, 0)
 	var goal: Vector2 = eng.target_goal_pos(0)
 	var spot: Vector2 = goal + Vector2(-11.0, 0.0)
@@ -898,7 +898,7 @@ func test_the_specialist_multiplier_prices_a_real_shot() -> void:
 
 
 func test_the_close_long_gate_switches_the_read_skill() -> void:
-	var eng := _engine(155)
+	var eng = _engine(155)
 	var plan = eng.brain.on_ball
 	var p = _live_outfield(eng, 0)
 	p.subs = _subs(92, 35, 60)
