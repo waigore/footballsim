@@ -12,6 +12,8 @@ var _score: Array = [0, 0]
 var _live_goals: Dictionary = {}
 var _live_yellows: Dictionary = {}
 
+static var _kept: Array = []
+
 
 func _init(context: Dictionary = {}) -> void:
 	_ctx = context
@@ -20,7 +22,10 @@ func _init(context: Dictionary = {}) -> void:
 static func narrator(ctx: Variant) -> Callable:
 	if ctx is Dictionary and not (ctx as Dictionary).is_empty() \
 			and not bool((ctx as Dictionary).get("friendly", false)):
-		return Callable(CommentaryContext.new(ctx), "narrate")
+		var made := CommentaryContext.new(ctx)
+		_kept.clear()
+		_kept.append(made)
+		return Callable(made, "narrate")
 	return CommentaryRender.render
 
 
@@ -75,9 +80,9 @@ func _goal(base: String, fields: Dictionary) -> String:
 	var ag := int(fields.get("away_goals", 0))
 	var team_short := str(fields.get("team_short", ""))
 	var home_short := str(_ctx.get("home_short", ""))
-	var is_home := team_short == home_short
-	var prev_hg := hg - (1 if is_home else 0)
-	var prev_ag := ag - (0 if is_home else 1)
+	var is_home: bool = team_short == home_short
+	var prev_hg: int = hg - (1 if is_home else 0)
+	var prev_ag: int = ag - (0 if is_home else 1)
 	var scorer := str(fields.get("player", "Unknown"))
 	var own := bool(fields.get("own_goal", false))
 	var key := _key(team_short, scorer)

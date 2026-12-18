@@ -34,8 +34,7 @@
     "pass-volume",
     "friendlies",
     "storyline",
-    "pulse",
-    "match-narrative"
+    "pulse"
   ],
   "facts": [
     {
@@ -1899,26 +1898,6 @@
     {
       "id": "C-PULSE-03",
       "owner": "pulse",
-      "cited_by": []
-    },
-    {
-      "id": "C-NARR-01",
-      "owner": "match-narrative",
-      "cited_by": []
-    },
-    {
-      "id": "C-NARR-02",
-      "owner": "match-narrative",
-      "cited_by": []
-    },
-    {
-      "id": "C-NARR-03",
-      "owner": "match-narrative",
-      "cited_by": []
-    },
-    {
-      "id": "C-NARR-04",
-      "owner": "match-narrative",
       "cited_by": []
     }
   ]
