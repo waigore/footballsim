@@ -94,7 +94,6 @@
   "test_match_shape_constraints.gd",
   "test_match_phase_constraints.gd",
   "test_match_restart_kicks.gd",
-  "test_pitch_geometry.gd",
   "test_injury_replacement.gd",
   "test_match_ai_choices.gd",
   "test_tactics.gd",
