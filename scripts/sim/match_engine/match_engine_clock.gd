@@ -68,14 +68,15 @@ func _apply_conditions(raw: Variant) -> void:
 	if not raw is Dictionary or (raw as Dictionary).is_empty():
 		return
 	var conditions: Dictionary = raw
-	condition_weather = str(conditions.get("weather", "clear"))
-	condition_home = float(conditions.get("home", 1.0))
-	condition_away = float(conditions.get("away", 1.0))
-	condition_total = float(conditions.get("total", 1.0))
-	condition_pass_sigma = FixtureConditions.pass_sigma_factor(condition_weather)
-	condition_shot_sigma = FixtureConditions.shot_sigma_factor(condition_weather)
-	condition_speed = FixtureConditions.speed_factor(condition_weather)
-	condition_parry = FixtureConditions.parry_factor(condition_weather)
+	var resolved := MatchPricingSheet.conditions_of(conditions)
+	condition_weather = str(resolved["weather"])
+	condition_home = float(resolved["home"])
+	condition_away = float(resolved["away"])
+	condition_total = float(resolved["total"])
+	condition_pass_sigma = float(resolved["pass_sigma"])
+	condition_shot_sigma = float(resolved["shot_sigma"])
+	condition_speed = float(resolved["speed"])
+	condition_parry = float(resolved["parry"])
 
 
 func short_at_kickoff() -> bool:
