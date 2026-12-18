@@ -7,7 +7,7 @@
 | Match lifecycle, restarts; added time; benches; injuries; bans | DR-20261126-12; 20261122-03..30-05 |
 | Live tactics; IFAB subs; keeper hands; Law 12; dugout; sub floors; goal-kick | DR-20261122-02..05, 25-11; 20261201-06, 06-04; 20261214-01..03 |
 | Poisson / Dixon–Coles | DR-20261122-04..28-21 |
-| Pyramids: ENG, GER, ITA, NED, ESP, FRA, POR, BEL, SCO, TUR; filial | DR-20261123-01..28-33, 20261206-03..05, 08-06; #1363; #1485 |
+| Pyramids: ENG, GER, ITA, NED, ESP, FRA, POR, BEL, SCO, TUR, GRE; filial | DR-20261123-01..28-33, 20261206-03..05, 08-06, 20261217-03; #1363; #1485 |
 | Treaty nationality; French barrage; season saves; relegation | #1258, #1261; DR-20261124-01..28-30 |
 | Chrome; whistle; roundup; encyclopedia; ids, UUIDs, FC cards | DR-20261124-07..28-05; 20261125-04..30-10 |
 | Cups; pools; draw reveal; neutral venues; cup-tied | DR-20261128-15..17, 28-22, 28-36; 29-10; 30-07 |
@@ -47,7 +47,7 @@ Jobs Alloy and lineup 50%/family stay unfiled. Cup draw reveal is live
 
 - Club-manager career, tactics, VAR, referee bias, photoreal/3D: Match Out.
 - Training, live data, seed refresh, amateur drops: Season Out.
-- Licensed data: thirteen nations ship (Turkey is in the seed; Greece is the thirteenth). Portuguese third tier, Belgian national
+- Licensed data: thirteen nations ship. Portuguese third tier, Belgian national
   division, Scottish League One/Two/Highland/Lowland and Greek Gamma Ethniki are cup stubs only;
   Scotland plays no Super Cup. Club World Cup: Out.
 - UEFA FFP, Super Cup, live FX: Finances/Transfers/UEFA Out.

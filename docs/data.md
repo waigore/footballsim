@@ -17,11 +17,12 @@ A `db_version` bump clears the cache and in-sim stats.
 
 ## Competitions
 
-Twenty-nine leagues, twelve nations: England's five (`PL`, `CH`, `L1`, `L2`, `NL`), Spain's four
+Thirty-one leagues, thirteen nations: England's five (`PL`, `CH`, `L1`, `L2`, `NL`), Spain's four
 (`LL`/`LL2`/`LL3`/`LL4`), Germany's `BL`/`BL2`, Italy's `SA`/`SB`, the
 Netherlands' `ER`/`ED`, France's `FL`/`FL2`, Portugal's `LP1`/`LP2`, Belgium's
-`JP`/`CPL`, Scotland's `SPL`/`SCH`, Turkey's `TSL`/`TL1`, Brazil's `BSA`/`BSB`,
-Argentina's `APD`/`APN` (674 clubs). Greece is the thirteenth (`GSL`/`GSL2`, [DR-20261217-03](https://github.com/waigore/footballsim/wiki/dr-20261217-03)).
+`JP`/`CPL`, Scotland's `SPL`/`SCH`, Turkey's `TSL`/`TL1`, Greece's `GSL`/`GSL2`
+([DR-20261217-03](https://github.com/waigore/footballsim/wiki/dr-20261217-03)),
+Brazil's `BSA`/`BSB`, Argentina's `APD`/`APN` (704 clubs).
 Wiki: [DR-20261128-16](https://github.com/waigore/footballsim/wiki/dr-20261128-16) /
 [DR-20261206-03](https://github.com/waigore/footballsim/wiki/dr-20261206-03).
 
@@ -31,9 +32,10 @@ sides linked by `reserve_of`. Scotland ships from ESPN `sco.1`/`sco.2`. The seed
 `SPL` fixtures; the split rounds come from the locked MD 33 table. `SCH` plays 36
 matchdays.
 
-Twenty-six cups and supercups ship in the seed (`FAC`, `EFLC`, `CS`, `CDR`,
+Twenty-eight cups and supercups ship in the seed (`FAC`, `EFLC`, `CS`, `CDR`,
 `SCE`, `DFBP`, `DFLS`, `CI`, `SCI`, `KNVB`, `JCS`, `CDF`, `TDC`, `TDP`, `TDL`,
-`SCO`, `CC`, `BSC`, `SCUP`, `SLC`, `CDB`, `SCB`, `CAR`, `SCA`, `TK`, `TSK`; Greece adds `GFC`/`GSC`; wiki
+`SCO`, `CC`, `BSC`, `SCUP`, `SLC`, `CDB`, `SCB`, `CAR`, `SCA`, `TK`, `TSK`,
+`GFC`, `GSC`; wiki
 [Domestic cups](https://github.com/waigore/footballsim/wiki/domestic-cups)).
 Pools need **stub** clubs.
 
