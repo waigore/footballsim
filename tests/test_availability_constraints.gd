@@ -173,7 +173,7 @@ func test_the_out_list_lists_only_the_rows_that_apply() -> void:
 
 func test_auto_and_watch_settle_the_same_events_into_the_same_rows() -> void:
 	var watch_season := _fresh("parity_watch")
-	var engine = MatchEngine.new(SEED, _club(), _other_club())
+	var engine = TestEngineBoot.match(SEED, _club(), _other_club())
 	engine.tick()
 	var hurt = null
 	var booked = null
