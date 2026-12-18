@@ -6,8 +6,8 @@ const GOAL_W := 7.32
 const GOAL_H := 2.44
 
 
-func _eng(seed_in: int = 51) -> MatchEngine:
-	var eng := MatchEngine.new(seed_in)
+func _eng(seed_in: int = 51) -> RefCounted:
+	var eng := TestEngineBoot.match(seed_in)
 	eng.phase = "play"
 	eng.restart = {}
 	eng.ball.owner_id = -1
@@ -242,7 +242,7 @@ func test_the_dispossession_counter_survives_a_snapshot() -> void:
 	var eng := _eng(66)
 	var carrier = _outfield(eng, 0)
 	carrier.stats["dispossessions"] = 3
-	var copy := MatchEngine.new(66)
+	var copy := TestEngineBoot.match(66)
 	copy.from_dict(eng.to_dict())
 	var restored = copy.by_id.get(carrier.id, null)
 	assert_not_null(restored, "the carrier was lost in the snapshot")

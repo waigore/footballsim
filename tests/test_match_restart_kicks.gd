@@ -1,8 +1,8 @@
 extends GdToolsTest
 
 
-func _eng(seed: int) -> MatchEngine:
-	var eng := MatchEngine.new(seed)
+func _eng(seed: int) -> RefCounted:
+	var eng := TestEngineBoot.match(seed)
 	eng.phase = "play"
 	return eng
 

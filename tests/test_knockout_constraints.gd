@@ -217,7 +217,7 @@ func test_rollover_dispatches_the_knockout_domain() -> void:
 
 
 func _taker_state(seed_value: int = 4702) -> Dictionary:
-	var eng := MatchEngine.new(seed_value)
+	var eng := TestEngineBoot.match(seed_value)
 	eng.requires_winner = true
 	eng.extra_time_allowed = false
 	eng._begin_shootout()
@@ -278,8 +278,8 @@ func _probe(name: String) -> void:
 				"the plant did not report %s (got %s)" % [str(raw_id), str(_ids(after))])
 
 
-func _level_engine(seed_value: int) -> MatchEngine:
-	var eng := MatchEngine.new(seed_value)
+func _level_engine(seed_value: int) -> RefCounted:
+	var eng := TestEngineBoot.match(seed_value)
 	eng.requires_winner = true
 	eng.score = [0, 0]
 	eng.teams[0]["score"] = 0
@@ -348,7 +348,7 @@ func test_the_shootout_order_puts_the_keeper_last() -> void:
 		assert_gte(ids.size(), 2, "a side named too few takers")
 		var keeper = eng._gk_of(side)
 		assert_eq(int(ids[ids.size() - 1]), int(keeper.id), "the keeper was not the last taker")
-	assert_eq(int(eng.shootout_limit), MatchEngine.new(1).shootout_limit,
+	assert_eq(int(eng.shootout_limit), TestEngineBoot.match(1).shootout_limit,
 		"a full side did not get the five-kick round")
 
 
@@ -391,8 +391,8 @@ func test_a_snapshot_keeps_the_rounds_decider() -> void:
 	var eng := _level_engine(307)
 	eng.extra_time_allowed = false
 	eng.regulation_score = [0, 0]
-	var snap := eng.to_dict()
-	var other := MatchEngine.new(2, "ENG-MUN1", "ENG-MCI1")
+	var snap: Dictionary = eng.to_dict()
+	var other := TestEngineBoot.match(2, "ENG-MUN1", "ENG-MCI1")
 	other.from_dict(snap)
 	assert_false(other.extra_time_allowed, "the snapshot lost the pens-only rule")
 	assert_eq(other.regulation_score, [0, 0], "the snapshot lost the ninety-minute score")
@@ -438,7 +438,7 @@ func test_a_watched_pens_only_final_records_the_engine_result() -> void:
 	assert_eq(str(decider.get("decider", "")), "pens", "the Shield final is not pens-only")
 	var watch := season.start_watch(str(fx["id"]))
 	assert_false(watch.is_empty(), "the watched final did not open")
-	var engine := MatchEngine.new(FUZZ_SEED + 91, str(watch["home"]), str(watch["away"]))
+	var engine := TestEngineBoot.match(FUZZ_SEED + 91, str(watch["home"]), str(watch["away"]))
 	engine.requires_winner = true
 	engine.extra_time_allowed = false
 	engine.score = [1, 1]
@@ -473,13 +473,13 @@ func test_a_watched_neutral_final_turns_the_home_edge_off() -> void:
 	var rules := MatchBenchRules.for_fixture("CS", "F")
 	assert_true(bool(rules.get("neutral", false)), "the Shield final is not flagged neutral")
 	assert_eq(str(rules.get("venue", "")), "Wembley Stadium", "the bench rules lost the venue")
-	var engine := MatchEngine.new(FUZZ_SEED + 90, str(watch["home"]), str(watch["away"]),
+	var engine := TestEngineBoot.match(FUZZ_SEED + 90, str(watch["home"]), str(watch["away"]),
 		Callable(), rules)
 	assert_almost_eq(engine.home_advantage, 0.0, 0.0001,
 		"a neutral final still gave the home side a 5% edge")
 	assert_true(engine.neutral_venue, "the engine did not mark the venue neutral")
 	assert_eq(engine.venue(), "Wembley Stadium", "the engine did not carry the neutral venue")
-	var edge := MatchEngine.new(FUZZ_SEED + 90, str(watch["home"]), str(watch["away"]))
+	var edge := TestEngineBoot.match(FUZZ_SEED + 90, str(watch["home"]), str(watch["away"]))
 	assert_almost_eq(edge.home_advantage, 0.05, 0.0001,
 		"a friendly still lost its home advantage")
 
@@ -494,7 +494,7 @@ func test_a_watched_extra_time_final_records_the_engine_result() -> void:
 	assert_eq(str(decider.get("decider", "")), "extra_time", "the FA Cup lost its extra time")
 	var watch := season.start_watch(str(fx["id"]))
 	assert_false(watch.is_empty(), "the watched FA Cup tie did not open")
-	var engine := MatchEngine.new(FUZZ_SEED + 92, str(watch["home"]), str(watch["away"]))
+	var engine := TestEngineBoot.match(FUZZ_SEED + 92, str(watch["home"]), str(watch["away"]))
 	engine.requires_winner = true
 	engine.extra_time_allowed = true
 	engine.score = [1, 1]
@@ -522,7 +522,7 @@ func test_a_watched_pens_only_leg_takes_kicks_at_ninety() -> void:
 	assert_false(fx.is_empty(), "the Carabao preliminary round has no fixture")
 	var watch := season.start_watch(str(fx["id"]))
 	assert_false(watch.is_empty(), "the watched preliminary tie did not open")
-	var engine := MatchEngine.new(FUZZ_SEED + 92, str(watch["home"]), str(watch["away"]))
+	var engine := TestEngineBoot.match(FUZZ_SEED + 92, str(watch["home"]), str(watch["away"]))
 	engine.requires_winner = true
 	engine.extra_time_allowed = false
 	engine.score = [1, 1]
@@ -560,7 +560,7 @@ func test_a_watched_uefa_qualifying_records_the_engine_result() -> void:
 		+ "AND round_id = ? AND tie_index = ?;", [stage, tie_index])
 	var watch := season.start_watch(str(fx["id"]))
 	assert_false(watch.is_empty(), "the watched UEFA tie did not open")
-	var engine := MatchEngine.new(FUZZ_SEED + 93, str(watch["home"]), str(watch["away"]))
+	var engine := TestEngineBoot.match(FUZZ_SEED + 93, str(watch["home"]), str(watch["away"]))
 	engine.requires_winner = true
 	engine.extra_time_allowed = true
 	engine.score = [1, 1]
@@ -583,7 +583,7 @@ func test_a_watched_uefa_qualifying_records_the_engine_result() -> void:
 		"the UEFA tie lost the watched kicks")
 	assert_eq(str(tie.get("winner_club_id", "")), str(watch["home"]),
 		"the UEFA tie named another winner than the engine")
-	var bare := MatchEngine.new(FUZZ_SEED + 94)
+	var bare := TestEngineBoot.match(FUZZ_SEED + 94)
 	assert_true(LeagueUefaState.record_engine(null, fx, bare).is_empty(),
 		"a missing season still wrote a UEFA tie")
 	assert_true(LeagueUefaState.record_engine(season, {"competition_id": "PL"}, bare).is_empty(),

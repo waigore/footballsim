@@ -19,10 +19,10 @@ func after_all() -> void:
 	MatchMovementConstraints.clear()
 
 
-func _engine(seed_in: int) -> MatchEngine:
+func _engine(seed_in: int) -> RefCounted:
 	MatchShapeConstraints.clear()
 	MatchMovementConstraints.clear()
-	var eng := MatchEngine.new(seed_in, "ENG-MUN1", "ENG-MCI1")
+	var eng := TestEngineBoot.match(seed_in, "ENG-MUN1", "ENG-MCI1")
 	eng.verbose = false
 	eng.phase = "play"
 	eng.ball.owner_id = -1
@@ -39,7 +39,7 @@ func _ids(report: Dictionary) -> Array:
 	return out
 
 
-func _backs(eng: MatchEngine, t: int) -> Array:
+func _backs(eng: RefCounted, t: int) -> Array:
 	var out: Array = []
 	for p in eng.players:
 		if p.team == t and not p.sent_off and not p.is_gk and AttrRoles.is_defender(p.role):
@@ -47,14 +47,14 @@ func _backs(eng: MatchEngine, t: int) -> Array:
 	return out
 
 
-func _style(eng: MatchEngine, t: int, patch: Dictionary) -> void:
+func _style(eng: RefCounted, t: int, patch: Dictionary) -> void:
 	var style: Dictionary = eng.live_style[t].duplicate(true)
 	for key in patch.keys():
 		style[key] = patch[key]
 	eng.live_style[t] = style
 
 
-func _park(eng: MatchEngine, t: int, depth: float) -> void:
+func _park(eng: RefCounted, t: int, depth: float) -> void:
 	for p in eng.players:
 		if p.team == t:
 			p.pos = eng.to_world(t, Vector2(depth / eng.L, p.base.y))
@@ -314,7 +314,7 @@ func test_a_marked_back_is_clamped_to_the_line() -> void:
 		"a marked back was sent %.2f m off the line by his man" % absf(depth - held))
 
 
-func _rest(eng: MatchEngine, t: int, role: String) -> Vector2:
+func _rest(eng: RefCounted, t: int, role: String) -> Vector2:
 	var p = null
 	for q in eng.players:
 		if q.team == t and q.role == role:
@@ -576,7 +576,7 @@ func test_every_formation_clusters_into_lines() -> void:
 		assert_eq(total, 10, "%s clustered %d outfielders, not 10" % [formation, total])
 
 
-func _base_xs(eng: MatchEngine, t: int) -> Array:
+func _base_xs(eng: RefCounted, t: int) -> Array:
 	var out: Array = []
 	for p in eng.players:
 		if p.team == t and not p.is_gk and not p.sent_off:
@@ -646,7 +646,7 @@ func test_a_disabled_movement_oracle_costs_nothing() -> void:
 	MatchMovementConstraints.enabled = true
 
 
-func _outfield(eng: MatchEngine, t: int) -> Array:
+func _outfield(eng: RefCounted, t: int) -> Array:
 	var out: Array = []
 	for p in eng.players:
 		if p.team == t and not p.is_gk and not p.sent_off:
@@ -654,7 +654,7 @@ func _outfield(eng: MatchEngine, t: int) -> Array:
 	return out
 
 
-func _line_mean_depth(eng: MatchEngine, t: int, line: int) -> float:
+func _line_mean_depth(eng: RefCounted, t: int, line: int) -> float:
 	var plan: Dictionary = MatchAIBlock.plan(eng, t)
 	var line_of: Dictionary = plan.get("line_of", {})
 	var total := 0.0

@@ -17,8 +17,8 @@ func after_all() -> void:
 	MatchContactConstraints.clear()
 
 
-func _eng(seed_in: int = 31) -> MatchEngine:
-	var eng := MatchEngine.new(seed_in)
+func _eng(seed_in: int = 31) -> RefCounted:
+	var eng := TestEngineBoot.match(seed_in)
 	eng.phase = "play"
 	eng.restart = {}
 	eng.ball.owner_id = -1
@@ -48,7 +48,7 @@ func _ids(report: Dictionary) -> Array:
 	return out
 
 
-func _shot_at_the_line(seed_in: int) -> MatchEngine:
+func _shot_at_the_line(seed_in: int) -> RefCounted:
 	MatchContactConstraints.clear()
 	var eng := _eng(seed_in)
 	eng.ball.pos = Vector2(0.0, 34.0)

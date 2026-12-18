@@ -166,7 +166,7 @@ func test_the_move_scale_falls_with_stamina() -> void:
 
 
 func test_an_exerted_span_separates_a_static_body_from_a_runner() -> void:
-	var eng := MatchEngine.new(4242, "ENG-MUN1", "ENG-MCI1")
+	var eng := TestEngineBoot.match(4242, "ENG-MUN1", "ENG-MCI1")
 	var jogger = null
 	for p in eng.players:
 		if p.team == 0 and p.is_gk:
@@ -201,7 +201,8 @@ func test_carried_condition_sets_the_start_and_the_floor() -> void:
 	var squad: Array = TeamData.get_team(club)["starters"]
 	var tired_id := str(squad[0]["id"])
 	var carried := {tired_id: 0.62}
-	var eng := MatchEngine.new(7, club, str(TestSquad.other(club)), Callable(), {"stamina": carried})
+	var eng := TestEngineBoot.match(7, club, str(TestSquad.other(club)), Callable(),
+		{"stamina": carried})
 	var tired = null
 	for p in eng.players:
 		if str(p.key) == tired_id:
@@ -209,7 +210,7 @@ func test_carried_condition_sets_the_start_and_the_floor() -> void:
 	assert_not_null(tired, "the carried player did not reach the engine")
 	assert_almost_eq(tired.stamina, 0.62, 0.001, "the XI did not open at its carried condition")
 	var clamped := {tired_id: 0.05}
-	var starting := MatchEngine.new(7, club, str(TestSquad.other(club)), Callable(),
+	var starting := TestEngineBoot.match(7, club, str(TestSquad.other(club)), Callable(),
 		{"stamina": clamped})
 	for p in starting.players:
 		if str(p.key) == tired_id:
@@ -217,7 +218,7 @@ func test_carried_condition_sets_the_start_and_the_floor() -> void:
 
 
 func test_a_substitute_enters_at_his_own_condition() -> void:
-	var eng := MatchEngine.new(11, "ENG-MUN1", "ENG-MCI1")
+	var eng := TestEngineBoot.match(11, "ENG-MUN1", "ENG-MCI1")
 	eng.phase = "play"
 	eng.restart = {}
 	var off = null
@@ -248,7 +249,7 @@ func test_a_substitute_enters_at_his_own_condition() -> void:
 
 
 func test_the_half_time_top_up_is_capped() -> void:
-	var eng := MatchEngine.new(13, "ENG-MUN1", "ENG-MCI1")
+	var eng := TestEngineBoot.match(13, "ENG-MUN1", "ENG-MCI1")
 	eng.phase = "half_time"
 	eng.half = 1
 	for p in eng.players:
@@ -260,7 +261,7 @@ func test_the_half_time_top_up_is_capped() -> void:
 
 
 func test_the_most_fatigued_body_reads_stamina_first() -> void:
-	var eng := MatchEngine.new(17, "ENG-MUN1", "ENG-MCI1")
+	var eng := TestEngineBoot.match(17, "ENG-MUN1", "ENG-MCI1")
 	var tired = null
 	for p in eng.players:
 		if p.team == 0 and not p.is_gk and not p.sent_off:
@@ -308,7 +309,7 @@ func test_the_auto_path_drains_with_the_same_law() -> void:
 
 func test_a_watched_match_carries_end_stamina() -> void:
 	var club := "ENG-MUN1"
-	var eng := MatchEngine.new(SEED + 3, club, "ENG-MCI1")
+	var eng := TestEngineBoot.match(SEED + 3, club, "ENG-MCI1")
 	for _i in range(120):
 		eng.tick()
 	var tired = null
@@ -449,7 +450,7 @@ func test_seeded_matches_keep_stamina_bounded_and_falling_in_play() -> void:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = STAMINA_SEED + i
 		var carried := {str(i): rng.randf_range(0.25, 1.0)}
-		var eng := MatchEngine.new(STAMINA_SEED + i, "ENG-MUN1", "ENG-MCI1", Callable(),
+		var eng := TestEngineBoot.match(STAMINA_SEED + i, "ENG-MUN1", "ENG-MCI1", Callable(),
 			{"stamina": carried})
 		var low := 1.0
 		var high := 0.0
