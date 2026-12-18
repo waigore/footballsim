@@ -319,6 +319,68 @@ func test_story_copy_ordinals_and_streak_phases() -> void:
 		"the post-match streak hook lost its winner")
 
 
+func test_shootout_copy_names_the_penalty_winner_and_score() -> void:
+	var fx := _played(1, 1)
+	fx["id"] = "story-shootout-away"
+	fx["home_name"] = "Home"
+	fx["away_name"] = "Away"
+	fx["pens_home"] = 2
+	fx["pens_away"] = 4
+	var story_signal := MatchStorylinesScore.post(fx, [], {})
+	assert_eq(str(story_signal.get("tag", "")), "SHOOTOUT", "a tied shootout lost its tag")
+	var facts: Dictionary = story_signal.get("facts", {})
+	assert_eq(str(facts.get("winner_name", "")), "Away",
+		"a shootout awarded the win to the home side")
+	assert_eq(str(facts.get("loser_name", "")), "Home", "the shootout loser is wrong")
+	assert_eq(int(facts.get("pens_home", -1)), 2, "the home shootout score left the facts")
+	assert_eq(int(facts.get("pens_away", -1)), 4, "the away shootout score left the facts")
+	var entry := {"tag": "SHOOTOUT", "fixture": fx, "home_name": "Home", "away_name": "Away",
+		"facts": facts}
+	var copy := MatchStoryCopy.story(entry)
+	assert_false(copy.contains("Home beat Away") or copy.contains("Home edged Away"),
+		"the shootout copy named the home side as the winner")
+	assert_true(copy.contains("Away") and copy.contains("2–4") and copy.contains("1–1"),
+		"the shootout copy left out the winner or shootout score: %s" % copy)
+	var hook := MatchStoryCopy.hook(entry)
+	assert_true(hook.contains("2–4") and hook.contains("1–1"),
+		"the shootout hook left out the shootout score: %s" % hook)
+
+
+func test_draw_copy_never_claims_a_winner() -> void:
+	var fx := _played(1, 1)
+	fx["id"] = "story-derby-draw"
+	fx["home_name"] = "Home"
+	fx["away_name"] = "Away"
+	var entry := {"tag": "DERBY", "fixture": fx, "home_name": "Home", "away_name": "Away",
+		"facts": {}}
+	var copy := MatchStoryCopy.story(entry)
+	assert_false(copy.contains("took the derby honours"),
+		"a drawn derby handed the home side the honours")
+	assert_true(copy.contains("draw") or copy.contains("drawing"),
+		"a drawn derby lost its share-the-honours copy: %s" % copy)
+	var final_entry := {"tag": "FINAL", "fixture": fx, "home_name": "Home",
+		"away_name": "Away", "facts": {}}
+	assert_false(MatchStoryCopy.story(final_entry).contains("won"),
+		"a drawn final claimed a winner")
+	var extra_entry := {"tag": "EXTRA TIME", "fixture": fx, "home_name": "Home",
+		"away_name": "Away", "facts": {}}
+	assert_false(MatchStoryCopy.story(extra_entry).contains("beat"),
+		"a level extra-time copy claimed a winner")
+	var derby_fx := _fixture("PL", "", "ENG-ARS1", "ENG-TOT1")
+	derby_fx["id"] = "story-derby-draw-score"
+	derby_fx["status"] = "played"
+	derby_fx["home_goals"] = 1
+	derby_fx["away_goals"] = 1
+	derby_fx["home_name"] = "Home"
+	derby_fx["away_name"] = "Away"
+	var story_signal := MatchStorylinesScore.post(derby_fx, [], _table([_pos("ENG-ARS1", 8, 8),
+		_pos("ENG-TOT1", 9, 7)]))
+	assert_eq(str(story_signal.get("tag", "")), "DERBY", "a drawn derby lost its tag")
+	var facts: Dictionary = story_signal.get("facts", {})
+	assert_eq(str(facts.get("winner_name", "")), "",
+		"a drawn derby assigned a winner")
+
+
 func test_matchweek_one_table_signals_stay_quiet() -> void:
 	var table := _table([_pos("ENG-ARS1", 1, 0), _pos("ENG-CHE1", 2, 0)])
 	for row in (table["tables"]["PL"]["rows"] as Array):

@@ -121,7 +121,7 @@ func hub_layout(vp: Vector2, state: Dictionary) -> Array:
 		var suggest_rect := Rect2(24.0 + left_w - 150.0, suggest_y, 150.0,
 			float(lane["suggest_h"]))
 		if touch:
-			suggest_rect = Rect2(24.0, content_top + 24.0, vp.x - 48.0,
+			suggest_rect = Rect2(24.0, content_top + 24.0 + summary_h, vp.x - 48.0,
 				float(lane["suggest_h"]))
 		items.append({"id": "suggest", "kind": "chip", "label": "SUGGEST WATCHES",
 			"rect": suggest_rect})
