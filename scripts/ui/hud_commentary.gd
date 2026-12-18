@@ -78,14 +78,22 @@ func _freshness(kind: String) -> float:
 			h = 2.6
 	return h
 
-func _fit(s: String, max_chars: int) -> String:
-	if s.length() <= max_chars:
+static func fit_text(s: String, font: Font, max_width: float, px: int = 13) -> String:
+	if s == "" or font == null or max_width <= 0.0:
 		return s
-	var cut := s.substr(0, max_chars)
-	var space := cut.rfind(" ")
-	if space > max_chars - 18:
-		cut = cut.substr(0, space)
-	return cut + "…"
+	if font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x <= max_width:
+		return s
+	var n := s.length()
+	while n > 1:
+		var cut := s.substr(0, n).strip_edges()
+		var probe := cut + "…"
+		if font.get_string_size(probe, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x <= max_width:
+			var space := cut.rfind(" ")
+			if space > 0 and space >= cut.length() - 18:
+				probe = cut.substr(0, space).strip_edges() + "…"
+			return probe
+		n -= 1
+	return "…"
 
 
 func draw(c: CanvasItem, vp: Vector2, f_bold: Font, f_med: Font, game) -> void:
@@ -107,7 +115,7 @@ func draw(c: CanvasItem, vp: Vector2, f_bold: Font, f_med: Font, game) -> void:
 		tag = "◀ " + tag
 	var col := gold if label == "GOAL" else text_col
 	_text(c, Vector2(x + 16, y + 21), "%d'  %s" % [minute, tag], 10, gold, f_bold)
-	_text(c, Vector2(x + 16, y + 39), _fit(text, int(w / 7.0)), 13, col, f_med)
+	_text(c, Vector2(x + 16, y + 39), fit_text(text, f_med, w - 32.0, 13), 13, col, f_med)
 
 func _text(c: CanvasItem, pos: Vector2, s: String, size: int, color: Color, font: Font) -> void:
 	c.draw_string(font, pos, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)

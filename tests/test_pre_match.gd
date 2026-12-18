@@ -2182,3 +2182,169 @@ func test_constraints_oracle_cover_remaining_scans() -> void:
 	var footer := CommentaryConstraints.scan("boundary", agg)
 	assert_true(bool(footer.get("ok", false)),
 		"an abandoned boundary broke: %s" % str(footer.get("breaches", [])))
+
+
+func test_the_watch_builds_one_snapshot_and_discards_it_on_back_and_skip() -> void:
+	var fx := _narr_fixture()
+	assert_false(fx.is_empty(), "the season has no pending league fixture")
+	var game := StubGame.new()
+	game.prematch = StubPreMatch.new()
+	var host := LeagueHost.new()
+	host.attach(game)
+	host.season = season
+	var home := str(fx["home_club_id"])
+	var away := str(fx["away_club_id"])
+	var fixture_id := str(fx["id"])
+	var starter: Dictionary = LineupSelection.choose(TeamData.get_team(home), "PL", "").get(
+		"xi", [])[0]
+	PLDatabase.execute(
+		"INSERT INTO league_discipline (player_id, competition_id, club_id, yellows, "
+		+ "yellow_mark) VALUES (?, 'PL', ?, 4, 0) ON CONFLICT(player_id, competition_id) "
+		+ "DO UPDATE SET yellows = 4, yellow_mark = 0;", [starter["id"], home])
+	host.watch.on_match_requested(home, away, fixture_id)
+	assert_false(game.narrative_context.is_empty(),
+		"the watch briefing built no narrative snapshot")
+	assert_false(bool(game.narrative_context.get("friendly", true)),
+		"a league watch narrative read as a friendly")
+	var asked: Dictionary = game.prematch.asked
+	assert_eq(var_to_str(asked.get("narrative", {})), var_to_str(game.narrative_context),
+		"the briefing and the live snapshot are not the same context")
+	assert_gte((game.narrative_context.get("table", {}).get("rows", []) as Array).size(),
+		10, "the watch snapshot lost the table")
+	var banned := false
+	for raw in game.narrative_context.get("subplots", []):
+		var item: Dictionary = raw
+		if str(item.get("category", "")) == "BAN RISK" \
+				and str(item.get("entity_id", "")) == str(starter["id"]):
+			banned = true
+	assert_true(banned, "a league watch snapshot carried no live subplot")
+	var before := PLDatabase.query_count
+	var cc := CommentaryContext.new(game.narrative_context)
+	cc.narrate("kickoff", 1, {"team_name": "Home"})
+	cc.narrate("goal", 2, {"player": "Scorer", "own_goal": false, "penalty": false,
+		"team_short": str(game.narrative_context.get("home_short", "")),
+		"other_short": str(game.narrative_context.get("away_short", "")),
+		"home_short": str(game.narrative_context.get("home_short", "")),
+		"away_short": str(game.narrative_context.get("away_short", "")),
+		"home_goals": 1, "away_goals": 0, "minute": 30})
+	CommentaryContext.break_line(game.narrative_context, "full_time",
+		{"home_goals": 1, "away_goals": 0, "abandoned": false})
+	HudMatchContext.read_scene(game)
+	assert_eq(PLDatabase.query_count, before,
+		"a live frame touched SQLite after the briefing snapshot")
+	host.watch.back_from_briefing()
+	assert_true(game.narrative_context.is_empty(), "BACK kept the narrative snapshot")
+	host.watch.on_match_requested(home, away, fixture_id)
+	assert_false(game.narrative_context.is_empty(), "the second briefing built nothing")
+	season.watching_fixture = "not-this-fixture"
+	host.watch.skip_briefing()
+	assert_true(game.narrative_context.is_empty(), "SKIP kept the narrative snapshot")
+	season.watching_fixture = ""
+	host.watch.on_match_requested(home, away, fixture_id)
+	assert_false(game.narrative_context.is_empty(), "the third briefing built nothing")
+	host.watch.clear()
+	assert_true(game.narrative_context.is_empty(), "clearing the watch kept the snapshot")
+	PLDatabase.execute(
+		"DELETE FROM league_discipline WHERE player_id = ? AND competition_id = 'PL';",
+		[starter["id"]])
+	game.free()
+
+func test_a_single_match_briefing_sets_and_clears_a_friendly_snapshot() -> void:
+	var game := StubGame.new()
+	game.prematch = StubPreMatch.new()
+	var sheet := FixtureSheet.new(game)
+	sheet.confirm("ENG-MUN1", "ENG-MCI1")
+	assert_true(bool(game.narrative_context.get("friendly", false)),
+		"a single-match briefing did not build a friendly snapshot")
+	assert_true((game.narrative_context.get("subplots", []) as Array).is_empty(),
+		"a single-match briefing carried subplots")
+	assert_eq(str(game.narrative_context.get("stakes_line", "")), "",
+		"a single-match briefing carried stakes copy")
+	sheet.back_from_briefing()
+	assert_true(game.narrative_context.is_empty(),
+		"BACK from a single-match briefing kept the snapshot")
+	game.selector = StubSelector.new()
+	game.engine = StubEngine.new()
+	sheet.confirm("ENG-MUN1", "ENG-MCI1")
+	sheet.start_confirmed()
+	assert_true(game.match_started, "KICK OFF did not start the single match")
+	assert_true(bool(game.matched_narrative.get("friendly", false)),
+		"the single match started without its friendly snapshot")
+	game.free()
+
+func test_pre_match_news_and_quotes_use_the_narrative_tags() -> void:
+	var home := TeamData.get_team("ENG-ARS1")
+	var away := TeamData.get_team("ENG-MCI1")
+	var knockout := PreMatchCopy.news(5, home, away, {
+		"storyline_tag": "KNOCKOUT", "round": "first qualifying round, 2nd leg",
+		"storyline_detail": "The tie is level at 1–1 on aggregate.", "venue": "Emirates"})
+	assert_eq(str(knockout["title"]), PreMatchCopy.NEWS_TITLE_CUP,
+		"a knockout tie lost its news title")
+	assert_true(str(knockout["line"]).contains("level at 1–1"),
+		"the knockout blurb lost the aggregate detail: " + str(knockout["line"]))
+	var pressure := PreMatchCopy.news(5, home, away, {
+		"storyline_tag": "HOT SEAT",
+		"storyline_detail": "Arsenal manager M. Arteta is under pressure.", "venue": "Emirates"})
+	assert_eq(str(pressure["title"]), PreMatchCopy.NEWS_TITLE_PRESSURE,
+		"a hot seat lost its news title")
+	assert_eq(str(pressure["line"]), "Arsenal manager M. Arteta is under pressure.",
+		"the pressure blurb lost its detail")
+	var streak := PreMatchCopy.news(5, home, away, {
+		"storyline_tag": "STREAK",
+		"storyline_detail": "Manchester City are unbeaten in 6.", "venue": "Emirates"})
+	assert_eq(str(streak["title"]), PreMatchCopy.NEWS_TITLE_STREAK,
+		"a streak lost its news title")
+	assert_eq(str(streak["line"]), "Manchester City are unbeaten in 6.",
+		"the streak blurb lost its detail")
+	var locker := PreMatchCopy.quote(4, home, away, {"knockout": true, "position": 2})
+	assert_true(PreMatchCopy.KNOCKOUT_LINES.has(str(locker["line"])),
+		"a knockout tie took an ordinary quote pack: " + str(locker["line"]))
+	var seat := PreMatchCopy.quote(4, home, away, {"pressure": true, "position": 8})
+	assert_true(PreMatchCopy.SEAT_PRESSURE_LINES.has(str(seat["line"])),
+		"a manager under pressure took an ordinary quote pack: " + str(seat["line"]))
+	var title := PreMatchCopy.quote(4, home, away, {"title_race": true, "position": 2})
+	assert_true(PreMatchCopy.TITLE_LINES.has(str(title["line"])),
+		"a top-four meeting took an ordinary quote pack: " + str(title["line"]))
+	var unbeaten := PreMatchCopy.quote(4, home, away, {
+		"form": "DDDDD", "unbeaten": 6, "position": 6})
+	assert_true(PreMatchCopy.UNBEATEN_LINES.has(str(unbeaten["line"])),
+		"an unbeaten run took an ordinary quote pack: " + str(unbeaten["line"]))
+
+func test_the_briefing_model_returns_the_shared_narrative_and_positions() -> void:
+	var fx := _narr_fixture()
+	var view := PreMatchModel.build(str(fx["home_club_id"]), str(fx["away_club_id"]),
+		fx, season)
+	var narrative: Dictionary = view.get("narrative", {})
+	assert_false(narrative.is_empty(), "the briefing model lost its narrative context")
+	assert_false(bool(narrative.get("friendly", true)), "a league briefing read as friendly")
+	var by_club: Dictionary = narrative.get("table", {}).get("by_club", {})
+	if not by_club.is_empty():
+		var home_id := str(fx["home_club_id"])
+		var away_id := str(fx["away_club_id"])
+		assert_eq(int(view["home_position"]),
+			int((by_club.get(home_id, {}) as Dictionary).get("position", 0)),
+			"the briefing read a different home place from the snapshot")
+		assert_eq(int(view["away_position"]),
+			int((by_club.get(away_id, {}) as Dictionary).get("position", 0)),
+			"the briefing read a different away place from the snapshot")
+	assert_true(str((view["news"] as Dictionary).get("line", "")) != "",
+		"the briefing lost its news line")
+	assert_true(str((view["home_quote"] as Dictionary).get("line", "")) != "",
+		"the briefing lost its manager quote")
+	var friendly := PreMatchModel.build("ENG-MUN1", "ENG-MCI1", {}, null)
+	assert_true(bool(friendly.get("narrative", {}).get("friendly", false)),
+		"a single match briefing did not degrade to a friendly snapshot")
+	assert_true((friendly.get("narrative", {}).get("subplots", []) as Array).is_empty(),
+		"a single match briefing carried subplots")
+
+func test_the_narrator_falls_back_to_the_plain_renderer_for_friendlies() -> void:
+	var fields := {"team_name": "Manchester United"}
+	var plain := CommentaryRender.render("kickoff", 3, fields)
+	for ctx in [{}, {"friendly": true, "stakes_line": "1ST v 2ND · DERBY DAY"}]:
+		var narrator := CommentaryContext.narrator(ctx)
+		assert_eq(str(narrator.call("kickoff", 3, fields)), plain,
+			"a friendly narrator did not fall back to the plain line")
+	var stakes := {"friendly": false, "stakes_line": "1ST v 2ND · TITLE SIX-POINTER"}
+	var lively := CommentaryContext.narrator(stakes)
+	assert_ne(str(lively.call("kickoff", 3, fields)), plain,
+		"a competitive narrator did not use the stakes opener")

@@ -71,8 +71,10 @@ func confirm(home: String, away: String) -> void:
 	MatchBilling.bind_scene(game, home, {}, away)
 	if game.prematch != null:
 		var req := PreMatchModel.build(home, away, {}, LeagueSeason.active)
+		_set_narrative(req.get("narrative", {}))
 		game.prematch.ask(req, Callable(self, "start_confirmed"), Callable(self, "back_from_briefing"))
 		return
+	_set_narrative({})
 	start(home, away)
 
 
@@ -81,6 +83,7 @@ func start_confirmed() -> void:
 
 
 func back_from_briefing() -> void:
+	_set_narrative({})
 	reopen()
 
 
@@ -116,3 +119,12 @@ func parse_args() -> bool:
 	game.home_id = str(f["home"])
 	game.away_id = str(f["away"])
 	return bool(f["given"])
+
+
+func _set_narrative(ctx: Dictionary) -> void:
+	if game == null:
+		return
+	if "narrative_context" in game:
+		game.narrative_context = ctx
+	if "billing" in game and game.billing is MatchBilling:
+		(game.billing as MatchBilling).set_meta(&"narrative", ctx)
