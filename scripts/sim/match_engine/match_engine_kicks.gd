@@ -74,7 +74,8 @@ func shoot_ball(p: MatchPlayer, aim_y: float, aim_z: float, power: float = 1.0, 
 	var dist: float = p.pos.distance_to(goal)
 	var pressure = pressure_on(p)
 	var gkk = _gk_of(1 - p.team)
-	var xg: float = penalty_conversion(p) if kind == "penalty" else expected_goals(p.pos, aim_y, p.team, p)
+	var xg: float = MatchPricingSheet.penalty_conversion(int(p.attr["sho"])) \
+		if kind == "penalty" else expected_goals(p.pos, aim_y, p.team, p)
 	var state := _shot_state(p, goal, gkk, xg, power, aim_y, aim_z, dist, pressure, force_goal)
 	_commit_shot(p, goal, dist, pressure, xg, kind, force_goal, state)
 
@@ -101,7 +102,7 @@ func _shot_state(p: MatchPlayer, goal: Vector2, gkk: MatchPlayer, xg: float, pow
 		branch_kind = "planned"
 		speed *= 0.96
 	else:
-		var split := _shot_split(xg, priced_save)
+		var split := MatchPricingSheet.shot_split(xg, priced_save)
 		var roll: float = rng.randf()
 		branch_kind = "planned" if roll < float(split[0]) else ("save" if roll < float(split[0]) + float(split[1]) else "miss")
 		if roll < float(split[0]):
