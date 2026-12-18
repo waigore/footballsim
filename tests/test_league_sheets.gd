@@ -509,6 +509,12 @@ func test_a_phone_hub_lays_every_row_and_door_for_a_finger() -> void:
 	var suggest := _item_rect(narrow, "suggest")
 	assert_gte(suggest.size.y, UiChrome.TAP_H, "SUGGEST WATCHES is under a finger")
 	assert_false(suggest.intersects(first), "the suggest door sits on the first fixture")
+	var hint := Rect2()
+	for item in narrow:
+		if str(item["kind"]) == "hint":
+			hint = item["rect"]
+	assert_gt(hint.size.y, 0.0, "the phone hub lost its AUTO/WATCH hint")
+	assert_false(suggest.intersects(hint), "the suggest door sits on the AUTO/WATCH hint")
 	assert_gte(first.position.y, LeagueChrome.HEADER, "the first row rose into the header")
 	assert_gte(_item_rect(narrow, "back").size.y, UiChrome.TAP_H, "the hub's BACK is under a finger")
 	assert_gte(_item_rect(narrow, "continue").size.y, UiChrome.TAP_H, "CONTINUE is under a finger")

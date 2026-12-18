@@ -120,6 +120,8 @@ func test_the_hub_settles_headlines_above_its_rows() -> void:
 	assert_eq(visible, 2, "the hub settled %d headline cards" % visible)
 	assert_true(strip._headlines[0]._tag.visible, "a headline card lost its tag pill")
 	assert_gt(strip._headlines[0]._tag.size.x, 0.0, "the tag pill has no size")
+	assert_true(strip._headlines[0]._comp.text != "",
+		"a headline card lost its competition short code")
 	var rows := _rects(items, "row")
 	var heads := _rects(items, "headline")
 	assert_gt(rows.size(), 0, "the hub lost its fixture row")
@@ -177,6 +179,58 @@ func test_the_match_story_block_wraps_and_shifts_the_event_columns() -> void:
 		"the event columns crowd the story panel")
 	assert_eq(events[0].position.y, LeagueReportSheet.events_top(
 		MatchStoryBlock.content_height(DESKTOP, story)), "the event columns ignored the story")
+
+
+func test_the_results_board_paints_headline_cards() -> void:
+	var fx := _fixture("res-0", "LATE WINNER")
+	fx["status"] = "played"
+	fx["home_goals"] = 2
+	fx["away_goals"] = 1
+	var headlines: Array = []
+	for i in range(2):
+		var entry := _entry("res-head-%d" % i, "DERBY", true)
+		entry["competition_short"] = "PL"
+		headlines.append(entry)
+	var view := {"roundup": [{"fixture": fx, "events": []}],
+		"storylines": {"title": "TODAY'S STORIES", "headlines": headlines, "entries": {}},
+		"interests": [], "player_interests": [], "filters": {}, "day": "2026-09-01",
+		"day_end": "2026-09-01", "touch": false}
+	sheet.board.names = sheet.names
+	var items: Array = sheet.layout(DESKTOP, view)
+	assert_eq(_count(items, "headline_head"), 1, "the Results sheet lost its headline heading")
+	assert_eq(_count(items, "headline"), 2, "the Results sheet lost its headline cards")
+	var heads := 0
+	for head in sheet.board._headline_heads:
+		if (head as Control).visible:
+			heads += 1
+	assert_eq(heads, 1, "the board hid the headline heading")
+	var cards := 0
+	for card in sheet.board._headlines:
+		if (card as Control).visible:
+			cards += 1
+	assert_eq(cards, 2, "the board dropped a headline card")
+	assert_eq(sheet.board._headlines[0]._comp.text, "· PL",
+		"a Results headline lost its competition short code")
+	assert_gte(sheet.names.zones.size(), 4,
+		"the Results board forgot the headline club zones")
+	var head_rect: Rect2 = _rects(items, "headline_head")[0]
+	var card_rect: Rect2 = _rects(items, "headline")[0]
+	assert_gte(card_rect.position.y, head_rect.end.y + HeadlineStrip.HEAD_GAP - 0.1,
+		"a Results headline card crowds its heading")
+
+
+func test_a_touch_headline_card_clears_its_watch_chip() -> void:
+	var card := HeadlineCard.new()
+	add_child(card)
+	card.size = Vector2(280.0, HeadlineStrip.CARD_TOUCH_H)
+	var entry := _entry("touch-0", "DERBY")
+	entry["competition_short"] = "PL"
+	card.show_entry(entry, true, UiTheme.color(&"text"), UiTheme.color(&"text"), true)
+	assert_eq(card._comp.text, "· PL", "the competition short code stayed blank")
+	var chip_bottom: float = HeadlineCard.PAD + UiChrome.tap_h(HeadlineCard.CHIP_H, true) + 4.0
+	assert_gte(card._away.position.y, chip_bottom - 0.1,
+		"the away name sits under the touch watch chip")
+	card.queue_free()
 
 
 func _count(items: Array, kind: String) -> int:
