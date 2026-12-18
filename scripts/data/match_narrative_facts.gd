@@ -15,14 +15,17 @@ static func _placeholders(count: int) -> String:
 	return ",".join(parts)
 
 
-static func load_table(season, competition_id: String) -> Dictionary:
+static func load_table(season: Object, competition_id: String) -> Dictionary:
 	var out := {"rows": [], "by_club": {}, "competition_id": competition_id,
 		"wins_first": false}
-	if season == null or season.get("record") == null or competition_id == "":
+	if season == null or competition_id == "":
+		return out
+	var record: Variant = season.get("record")
+	if record == null:
 		return out
 	var wins_first := LeagueStandings.wins_before_gd(competition_id)
 	out["wins_first"] = wins_first
-	var recorded: Array = season.record.standings.table(competition_id)
+	var recorded: Array = record.standings.table(competition_id)
 	var rows: Array = []
 	var by_club := {}
 	for raw in recorded:

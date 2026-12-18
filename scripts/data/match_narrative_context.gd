@@ -2,8 +2,8 @@ class_name MatchNarrativeContext
 extends RefCounted
 
 
-static func build(home_id: String, away_id: String, fixture: Dictionary, season,
-		sides: Dictionary = {}) -> Dictionary:
+static func build(home_id: String, away_id: String, fixture: Dictionary,
+		season: Object, sides: Dictionary = {}) -> Dictionary:
 	var home := TeamData.get_team(home_id)
 	var away := TeamData.get_team(away_id)
 	var billing := MatchBilling.new()
@@ -95,7 +95,7 @@ static func _lineups(sides: Dictionary, home_id: String, away_id: String,
 		"home_ids": home_ids, "away_ids": away_ids, "all_ids": all_ids}
 
 
-static func _facts(season, fixture: Dictionary, billing: MatchBilling, cid: String,
+static func _facts(season: Object, fixture: Dictionary, billing: MatchBilling, cid: String,
 		home_id: String, away_id: String, home: Dictionary, away: Dictionary,
 		date: String, matchday: int, league_stage: bool, lineup: Dictionary) -> Dictionary:
 	var all_ids: Array = lineup["all_ids"]
@@ -212,7 +212,7 @@ static func exhibition(home_id: String, away_id: String, home: Dictionary,
 	}
 
 
-static func _live(season) -> bool:
+static func _live(season: Object) -> bool:
 	if season == null:
 		return false
 	return season.get("save") != null and season.get("record") != null
