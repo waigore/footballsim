@@ -2,6 +2,7 @@ class_name PulseBoard
 extends Control
 
 
+var _card_layer: Control = null
 var _notes: Array = []
 var _chips: Array = []
 var _buttons: Array = []
@@ -13,9 +14,15 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	theme = UiTheme.theme()
 	set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_card_layer = Control.new()
+	_card_layer.name = "Cards"
+	_card_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_card_layer.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	add_child(_card_layer)
 
 
 func settle(items: Array) -> void:
+	_card_layer.size = size
 	var notes := 0
 	var chips := 0
 	var buttons := 0
@@ -83,6 +90,6 @@ func _card(index: int) -> PulseArcCard:
 	while _cards.size() <= index:
 		var card := PulseArcCard.new()
 		card.name = "Card%d" % _cards.size()
-		add_child(card)
+		_card_layer.add_child(card)
 		_cards.append(card)
 	return _cards[index] as PulseArcCard
