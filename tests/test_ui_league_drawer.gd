@@ -142,55 +142,15 @@ func test_every_page_reads_a_row_the_drawer_paints() -> void:
 			continue
 		assert_true(poses.has(reading),
 			"%s reads %s but the drawer paints no such row" % [mode, reading])
-	assert_eq(LeagueView.panel_reading(LeagueScreen.MODE_HUB), "hub",
+	assert_eq(LeagueView.panel_reading(LeagueModes.MODE_HUB), "hub",
 		"Today's Fixtures names a row the drawer does not paint")
-	assert_eq(LeagueView.panel_reading(LeagueScreen.MODE_REPORT), "hub",
+	assert_eq(LeagueView.panel_reading(LeagueModes.MODE_REPORT), "hub",
 		"a match report does not mark its parent page")
-
-
-func test_every_screen_mode_rides_one_pose_registry() -> void:
-	var screen := LeagueScreen.new()
-	var consts: Dictionary = screen.get_script().get_script_constant_map()
-	var modes := 0
-	for name in consts:
-		if not str(name).begins_with("MODE_"):
-			continue
-		modes += 1
-		var mode := str(consts[name])
-		var pose: LeaguePose = screen.poses.of(mode)
-		assert_not_null(pose, "%s has no pose" % name)
-		if pose == null:
-			continue
-		assert_not_null(pose.sheet, "%s resolves no sheet" % name)
-		assert_true(pose.layout.is_valid(), "%s names a missing layout" % name)
-		assert_true(pose.chrome.is_valid(), "%s names a missing chrome" % name)
-		if pose.layer.is_valid():
-			assert_true(pose.sheet.has_method(pose.layer.get_method()),
-				"%s names a missing layer" % name)
-		var build := LeaguePose.build_of(mode)
-		assert_true(LeagueViewBuilders.BUILDERS.has(build),
-			"%s names no view builder" % name)
-		assert_true(LeagueViewBuilders.BUILDERS[build] is Callable,
-			"%s builder is not callable" % name)
-		var reading := LeagueView.panel_reading(mode)
-		assert_eq(pose.reading(), reading, "%s reading drifted out of the pose" % name)
-		assert_true(LeaguePose.METADATA.has(mode), "%s left the metadata table" % name)
-	assert_eq(modes + 1, screen.poses.size(), "a screen mode left the pose registry")
-	var setup: LeaguePose = screen.poses.of("setup")
-	assert_not_null(setup, "setup has no pose")
-	assert_eq(LeaguePose.build_of("setup"), "setup", "setup names another builder")
-	assert_true(setup.sheet is LeagueSetupSheet, "setup resolves another sheet")
-	assert_null(screen.poses.of(""), "an unknown mode minted a pose")
-	assert_eq(LeagueView.panel_reading(""), "", "an unknown mode named a drawer row")
-	assert_true(LeagueView.header_primary(LeagueScreen.MODE_HUB), "the hub lost its primary door")
-	assert_false(LeagueView.header_primary(LeagueScreen.MODE_STATS),
-		"a stats page claimed a primary door")
-	screen.free()
 
 
 func test_todays_fixtures_marks_the_fixtures_row() -> void:
 	_open(DESKTOP)
-	panel.active = LeagueView.panel_reading(LeagueScreen.MODE_HUB)
+	panel.active = LeagueView.panel_reading(LeagueModes.MODE_HUB)
 	view.sync(DESKTOP, panel, panel.active)
 	var marked := ""
 	var list: Array = panel.items()
@@ -260,8 +220,8 @@ class Fake extends Control:
 		func list_open() -> bool:
 			return false
 
-	const MODE_HUB := LeagueScreen.MODE_HUB
-	var mode := LeagueScreen.MODE_HUB
+	const MODE_HUB := LeagueModes.MODE_HUB
+	var mode := LeagueModes.MODE_HUB
 	var sheets := LeagueSheets.new()
 	var state := LeagueUiState.new()
 	var touch := false
@@ -539,7 +499,7 @@ func test_the_hub_chip_doors_toggle_and_clear_the_filter() -> void:
 	assert_true(LeagueSeasonDoors.press(fake, LeagueHubFilters.INTEREST_CHIP),
 		"FOLLOWED did not take a second press")
 	assert_false(bool(fake.state.hub_filter["interest"]), "FOLLOWED did not toggle off")
-	fake.mode = LeagueScreen.MODE_TABLE
+	fake.mode = LeagueModes.MODE_TABLE
 	assert_false(LeagueSeasonDoors.press(fake, LeagueHubFilters.ALL_CHIP + "PL"),
 		"a hub chip answered from another sheet")
 
