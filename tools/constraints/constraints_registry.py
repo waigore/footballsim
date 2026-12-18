@@ -104,6 +104,8 @@ DOMAINS = {
                   "oracle": "scripts/sim/league/storyline_constraints.gd"},
     "pulse": {"slug": "pulse", "family": "PULSE",
               "oracle": "scripts/sim/league/pulse_constraints.gd"},
+    "match-narrative": {"slug": "match_narrative", "family": "NARR",
+                        "oracle": "scripts/sim/commentary/commentary_constraints.gd"},
 }
 
 OWNERSHIP_PATH = ROOT / "data" / "constraint_ownership.json"
