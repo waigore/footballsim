@@ -219,6 +219,52 @@ func test_the_results_board_paints_headline_cards() -> void:
 		"a Results headline card crowds its heading")
 
 
+func test_a_portrait_report_clears_the_search_band() -> void:
+	var fx := _fixture("p-0")
+	fx["status"] = "played"
+	fx["home_goals"] = 2
+	fx["away_goals"] = 1
+	fx["events"] = [{"minute": 12, "kind": "goal", "club_id": "ENG-ARS1",
+		"player_name": "A. Striker"}]
+	var view := {"fixture": fx, "events": fx["events"], "roundup": [], "interests": [],
+		"player_interests": [], "day": "2026-09-01", "touch": true, "match_story": {
+			"tag": "LATE WINNER", "text": "A late winner settled it."}}
+	var items: Array = sheet.layout(PORTRAIT, view)
+	var band: Rect2 = SearchBand.field_over_band(PORTRAIT)
+	var stories := _rects(items, "story")
+	assert_eq(stories.size(), 1, "the portrait report lost its story panel")
+	assert_gte((stories[0] as Rect2).position.y, band.end.y,
+		"the Match Story sits under the search band")
+	var events := _rects(items, "event")
+	assert_gt(events.size(), 0, "the portrait report lost its event columns")
+	assert_gte((events[0] as Rect2).position.y, band.end.y,
+		"the event columns sit under the search band")
+
+
+func test_leaving_a_report_hides_its_header_flags() -> void:
+	var fx := _fixture("flag-0")
+	fx["status"] = "played"
+	fx["home_goals"] = 2
+	fx["away_goals"] = 1
+	var report_view := {"fixture": fx, "events": [], "roundup": [], "interests": [],
+		"player_interests": [], "day": "2026-09-01", "touch": false, "match_story": {
+			"tag": "LATE WINNER", "text": "A late winner settled it."}}
+	sheet.layout(DESKTOP, report_view)
+	var flagged := 0
+	for child in sheet.board.get_children():
+		if child.has_meta(&"entity_flag") and (child as Control).visible:
+			flagged += 1
+	assert_gt(flagged, 0, "the report header painted no flags")
+	var results_view := {"roundup": [{"fixture": fx, "events": []}],
+		"storylines": _stories(1), "interests": [], "player_interests": [],
+		"filters": {}, "day": "2026-09-01", "day_end": "2026-09-01", "touch": false}
+	sheet.layout(DESKTOP, results_view)
+	for child in sheet.board.get_children():
+		if child.has_meta(&"entity_flag"):
+			assert_false((child as Control).visible,
+				"a report header flag stayed on the Results board")
+
+
 func test_a_touch_headline_card_clears_its_watch_chip() -> void:
 	var card := HeadlineCard.new()
 	add_child(card)
