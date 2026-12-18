@@ -108,12 +108,33 @@ static func post(fixture: Dictionary, events: Array, ctx: Dictionary) -> Diction
 	var away_name := str(fixture.get("away_name", away))
 	var hg := int(fixture.get("home_goals", 0))
 	var ag := int(fixture.get("away_goals", 0))
-	var winner := home if hg > ag else (away if ag > hg else "")
-	var loser := away if hg > ag else (home if ag > hg else "")
-	var winner_name := home_name if hg > ag else (away_name if ag > hg else home_name)
-	var loser_name := away_name if hg > ag else (home_name if ag > hg else away_name)
+	var ph := int(fixture.get("pens_home", -1))
+	var pa := int(fixture.get("pens_away", -1))
+	var shootout := ph >= 0 and pa >= 0 and ph != pa
+	var winner := ""
+	var loser := ""
+	if hg > ag:
+		winner = home
+		loser = away
+	elif ag > hg:
+		winner = away
+		loser = home
+	elif shootout:
+		winner = home if ph > pa else away
+		loser = away if ph > pa else home
+	var winner_name := ""
+	var loser_name := ""
+	if winner == home:
+		winner_name = home_name
+		loser_name = away_name
+	elif winner == away:
+		winner_name = away_name
+		loser_name = home_name
 	var base := {"winner_name": winner_name, "loser_name": loser_name,
 		"winner_id": winner, "loser_id": loser, "score_text": "%d–%d" % [hg, ag]}
+	if ph >= 0 and pa >= 0:
+		base["pens_home"] = ph
+		base["pens_away"] = pa
 	var goals := _goals(events)
 	var drama := _post_drama(fixture, events, ctx, base, goals, _flow(goals, home))
 	if not drama.is_empty():

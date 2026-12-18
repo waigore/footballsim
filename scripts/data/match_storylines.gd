@@ -141,10 +141,11 @@ static func roundup(reports: Array) -> Dictionary:
 
 static func story(fixture: Dictionary, events: Array = []) -> Dictionary:
 	var id := str(fixture.get("id", ""))
-	var key := "%s|%s|%d|%d|%d|%d|%d|%d" % [id, str(fixture.get("status", "")),
+	var key := "%s|%s|%d|%d|%d|%d|%d|%d|%d|%d" % [id, str(fixture.get("status", "")),
 		int(fixture.get("home_goals", 0)), int(fixture.get("away_goals", 0)),
 		str(fixture.get("result_kind", "")).length(), events.size(),
-		PLDatabase.write_stamp, PLDatabase.db_epoch]
+		PLDatabase.write_stamp, PLDatabase.db_epoch,
+		int(fixture.get("pens_home", -1)), int(fixture.get("pens_away", -1))]
 	if _story_cache.has(key):
 		return _story_cache[key] as Dictionary
 	var date := str(fixture.get("kickoff", "")).substr(0, 10)

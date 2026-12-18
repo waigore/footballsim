@@ -523,6 +523,43 @@ func test_a_phone_hub_lays_every_row_and_door_for_a_finger() -> void:
 		"the hub's header doors overlap")
 
 
+func test_a_filtered_phone_hub_keeps_the_summary_off_suggest_watches() -> void:
+	var sheet := LeagueSheet.new()
+	var plan: Array = []
+	for i in range(4):
+		var fx := _fixture(i)
+		fx["competition_id"] = "PL" if i < 2 else "LL"
+		plan.append(fx)
+	var state := _state(plan, _table())
+	state["touch"] = true
+	state["can_suggest"] = true
+	state["filters"] = {"league": "LL", "interest": false}
+	var items: Array = sheet.hub_layout(Vector2(913.0, 411.0), state)
+	var suggest := _item_rect(items, "suggest")
+	var summary := Rect2()
+	var hint := Rect2()
+	for item in items:
+		if str(item["kind"]) != "hint":
+			continue
+		var label := str(item.get("label", ""))
+		if label.begins_with("SHOWING"):
+			summary = item["rect"]
+		else:
+			hint = item["rect"]
+	assert_gt(summary.size.y, 0.0, "the filtered phone hub lost its summary line")
+	assert_gt(hint.size.y, 0.0, "the filtered phone hub lost its hint line")
+	assert_false(summary.intersects(suggest),
+		"the filter summary line overlaps SUGGEST WATCHES")
+	assert_false(hint.intersects(summary), "the hint overlaps the filter summary line")
+	assert_lte(summary.end.y, suggest.position.y,
+		"the filter summary line crowds the top of SUGGEST WATCHES")
+	var first := INF
+	for item in items:
+		if str(item["kind"]) == "row":
+			first = minf(first, (item["rect"] as Rect2).position.y)
+	assert_gte(first, suggest.end.y, "the first fixture row sits on SUGGEST WATCHES")
+
+
 func test_a_phone_plan_row_keeps_its_toggle_inside_the_row() -> void:
 	var plan: Array = [_fixture(1), _fixture(2)]
 	var items: Array = LeaguePlanSheet.layout(plan, {}, 24.0, 600.0, 72.0, true)
