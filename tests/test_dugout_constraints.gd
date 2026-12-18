@@ -52,7 +52,7 @@ func test_unchanged_time_wasting_is_a_noop() -> void:
 
 
 func test_goal_for_while_trailing_does_not_drop_mentality() -> void:
-	var eng := MatchEngine.new(9901)
+	var eng := TestEngineBoot.match(9901)
 	eng.phase = "play"
 	eng.clock = 3600.0
 	eng.score[0] = 0
@@ -68,7 +68,7 @@ func test_goal_for_while_trailing_does_not_drop_mentality() -> void:
 
 
 func test_yellow_cards_do_not_move_the_board() -> void:
-	var eng := MatchEngine.new(9902)
+	var eng := TestEngineBoot.match(9902)
 	eng.phase = "play"
 	eng.clock = 2400.0
 	var before: int = int(eng.manager.changes[0])
@@ -79,7 +79,7 @@ func test_yellow_cards_do_not_move_the_board() -> void:
 func test_an_early_red_bypasses_the_lockout() -> void:
 	var reacted := 0
 	for i in range(40):
-		var eng := MatchEngine.new(5000 + i)
+		var eng := TestEngineBoot.match(5000 + i)
 		eng.phase = "play"
 		eng.clock = 480.0
 		eng.manager.on_event("card", {"team": 0, "red": true})
@@ -92,7 +92,7 @@ func test_an_early_red_bypasses_the_lockout() -> void:
 
 
 func test_the_poll_never_fires_phase() -> void:
-	var eng := MatchEngine.new(9903)
+	var eng := TestEngineBoot.match(9903)
 	eng.phase = "play"
 	eng.clock = 3600.0
 	eng.score[0] = 0
@@ -107,7 +107,7 @@ func test_the_poll_never_fires_phase() -> void:
 
 
 func test_preferred_levers_amplify_chasing() -> void:
-	var eng := MatchEngine.new(9904)
+	var eng := TestEngineBoot.match(9904)
 	eng.phase = "play"
 	eng.clock = 4500.0
 	eng.score[0] = 0
@@ -122,12 +122,12 @@ func test_preferred_levers_amplify_chasing() -> void:
 
 
 func test_reason_survives_a_snapshot() -> void:
-	var eng := MatchEngine.new(9905)
+	var eng := TestEngineBoot.match(9905)
 	eng.phase = "play"
 	eng.clock = 3600.0
 	MatchManagerTactics.apply(eng.manager, 0, {"press_delta": 0.05}, "chasing")
 	var snap: Dictionary = eng.manager.to_dict()
-	var other := MatchEngine.new(9906)
+	var other := TestEngineBoot.match(9906)
 	other.from_dict(eng.to_dict())
 	assert_eq(str(other.manager.decisions), str(eng.manager.decisions),
 		"decisions did not round-trip")
@@ -141,8 +141,8 @@ func test_reason_survives_a_snapshot() -> void:
 
 
 func test_momentum_alone_does_not_change_decisions() -> void:
-	var a := MatchEngine.new(9910)
-	var b := MatchEngine.new(9910)
+	var a := TestEngineBoot.match(9910)
+	var b := TestEngineBoot.match(9910)
 	a.phase = "play"
 	b.phase = "play"
 	a.clock = 4500.0
