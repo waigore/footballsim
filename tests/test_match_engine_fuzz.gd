@@ -783,10 +783,9 @@ func _park_keeper(e: MatchEngine, at: Vector2) -> void:
 	gk.cooldown = 0.0
 
 func test_the_split_prices_every_shot_at_its_displayed_xg() -> void:
-	var e := _eng(10)
 	for xg in [0.006, 0.02, 0.05, 0.11, 0.3, 0.6, 0.86]:
 		for save in [0.18, 0.5, 0.8, 0.95, 0.985]:
-			var split: Array = e._shot_split(xg, save)
+			var split: Array = MatchPricingSheet.shot_split(xg, save)
 			var planned: float = float(split[0])
 			var residual: float = float(split[1])
 			var priced: float = planned + residual * (1.0 - save)
@@ -797,8 +796,7 @@ func test_the_split_prices_every_shot_at_its_displayed_xg() -> void:
 			assert_lte(planned + residual, 1.0, "the shot shares added up past one")
 
 func test_the_split_keeps_unconverted_shots_on_target() -> void:
-	var e := _eng(11)
-	var split: Array = e._shot_split(0.12, 0.9)
+	var split: Array = MatchPricingSheet.shot_split(0.12, 0.9)
 	assert_between(float(split[1]), 0.2, 0.45,
 		"a %.2f xG chance left %.2f of its shots as live on-target threats" % [0.12, split[1]])
 	assert_between(float(split[0]) + float(split[1]), 0.25, 0.55,
@@ -1041,8 +1039,9 @@ func test_a_penalty_counts_one_shot_and_one_xg() -> void:
 	var taker = e.by_id.get(e.ball.last_touch_id, null)
 	assert_true(taker != null, "the penalty left no taker on the ball")
 	var added: float = float(e.stats[0]["xg"]) - xg
-	assert_almost_eq(added, e.penalty_conversion(taker), 0.0001,
-		"the penalty carried %.3f xG against a %.3f conversion" % [added, e.penalty_conversion(taker)])
+	var conversion := MatchPricingSheet.penalty_conversion(int(taker.attr["sho"]))
+	assert_almost_eq(added, conversion, 0.0001,
+		"the penalty carried %.3f xG against a %.3f conversion" % [added, conversion])
 
 func test_a_penalty_nearly_always_scores() -> void:
 	var e := _eng(18)
@@ -1053,7 +1052,8 @@ func test_a_penalty_nearly_always_scores() -> void:
 	var n := 200
 	for i in range(n):
 		e.rng.seed = 6100 + i
-		var split: Array = e._shot_split(e.penalty_conversion(p), 0.9)
+		var split: Array = MatchPricingSheet.shot_split(
+			MatchPricingSheet.penalty_conversion(int(p.attr["sho"])), 0.9)
 		if e.rng.randf() < float(split[0]) + float(split[1]) * 0.1:
 			scored += 1
 	assert_gt(float(scored) / float(n), 0.6, "a penalty scored less than six times in ten")

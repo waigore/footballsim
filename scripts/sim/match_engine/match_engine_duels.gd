@@ -48,7 +48,7 @@ func _header(p) -> void:
 		var wing: float = goal.y + side * (GOAL_W * 0.5 + rng.randf_range(0.30, 1.20))
 		var speed: float = rng.randf_range(14.0, 18.0)
 		var priced_save := clampf(line_save_chance(gkk, 1 - p.team, ty, speed), 0.0, 1.0)
-		var split := _shot_split(hxg, priced_save)
+		var split := MatchPricingSheet.shot_split(hxg, priced_save)
 		var roll: float = rng.randf()
 		ball.shot_branch = "planned" if roll < float(split[0]) else ("save" if roll < float(split[0]) + float(split[1]) else "miss")
 		if roll < float(split[0]):
