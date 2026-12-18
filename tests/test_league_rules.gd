@@ -303,7 +303,7 @@ func test_an_exit_never_costs_the_report_a_goal() -> void:
 
 
 func test_a_watched_match_takes_an_injured_player_out_of_play() -> void:
-	var eng := MatchEngine.new(321, "ENG-MUN1", "ENG-MCI1")
+	var eng := TestEngineBoot.match(321, "ENG-MUN1", "ENG-MCI1")
 	var hurt = null
 	for p in eng.players:
 		if p.team == 0 and not p.is_gk:
