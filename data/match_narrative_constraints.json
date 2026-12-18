@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "predicates": [
+    {
+      "id": "C-NARR-01",
+      "text": "For any match seed, the event stream's structural fields (type, team, player, minute, clock, position and card/goal flags), the goal sheet, both teams' stats, the final score, the shootout score and the final RNG state are identical with the narrative context attached or absent; only commentary text may differ.",
+      "tiers": ["A", "B"],
+      "scope": "rng",
+      "owner": "match-narrative"
+    },
+    {
+      "id": "C-NARR-02",
+      "text": "Every narrative claim (milestone count, provisional table place, aggregate state, shootout winner, club streak, ban trigger) equals the season ledger's own computation for the same state, and Half-Time never emits a settled claim.",
+      "tiers": ["A", "B"],
+      "scope": "truth",
+      "owner": "match-narrative"
+    },
+    {
+      "id": "C-NARR-03",
+      "text": "The stake priority is a total order: aggregate or knockout swing, then live-table swing, then season-goal milestone, then Golden Boot lead change, then former club, then manager lifeline, then ban-triggering booking; the chosen subplot line is the highest-priority applicable distinct stake and never repeats the News headline, a category, or a player.",
+      "tiers": ["A"],
+      "scope": "priority",
+      "owner": "match-narrative"
+    },
+    {
+      "id": "C-NARR-04",
+      "text": "Standalone friendlies, season pre-season friendlies and abandoned matches emit no competitive narrative stakes, subplots, consequence takeaways or season commentary, and a live shootout emits no consequence line.",
+      "tiers": ["A", "B"],
+      "scope": "boundary",
+      "owner": "match-narrative"
+    }
+  ]
+}
