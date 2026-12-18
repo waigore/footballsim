@@ -425,6 +425,13 @@ func test_the_table_is_dropped_for_a_cup_and_a_continental_knockout() -> void:
 		"a cup fixture kept the league table")
 
 
+func test_abandoned_kind_reads_the_scalar_door() -> void:
+	assert_eq(LeagueReport.abandoned_kind(true, MatchFloor.REASON_SIDE), MatchFloor.REASON_SIDE,
+		"an abandoned forfeit lost its reason")
+	assert_eq(LeagueReport.abandoned_kind(false, MatchFloor.REASON_SIDE), "",
+		"a played match was given an abandon reason")
+
+
 func test_a_tie_that_does_not_exist_writes_nothing() -> void:
 	var winner := LeagueFloor._tie_void_winner(season, {"id": "nope-FAC-R1-00-1",
 		"competition_id": "NOPE", "stage": "R1"})

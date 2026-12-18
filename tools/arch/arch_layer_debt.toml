@@ -27,19 +27,14 @@ entries = [
 
 [data_to_sim]
 entries = [
-  "scripts/data/entity_search_index.gd -> scripts/sim/jobs/job_people.gd",
   "scripts/data/league_clips.gd -> scripts/sim/goal/goal_clip_build.gd",
   "scripts/data/league_clips.gd -> scripts/sim/goal/goal_highlight.gd",
   "scripts/data/league_clips.gd -> scripts/sim/league/constraint_oracles.gd",
   "scripts/data/league_clips.gd -> scripts/sim/league/league_highlights.gd",
   "scripts/data/league_clips.gd -> scripts/sim/league/lineup_selection.gd",
   "scripts/data/league_fixtures.gd -> scripts/sim/league/fixture_scheduler.gd",
-  "scripts/data/league_report.gd -> scripts/sim/market/cup_tied.gd",
-  "scripts/data/league_report.gd -> scripts/sim/match_engine/match_engine.gd",
-  "scripts/data/league_standings.gd -> scripts/sim/league/league_groups.gd",
   "scripts/data/pl_repository_season.gd -> scripts/sim/league/league_uefa.gd",
   "scripts/data/pl_repository_season.gd -> scripts/sim/league/league_uefa_table.gd",
   "scripts/data/pl_stats.gd -> scripts/sim/league/league_season.gd",
-  "scripts/data/player_form.gd -> scripts/sim/match_engine/match_engine.gd",
   "scripts/data/pre_match_copy.gd -> scripts/sim/jobs/job_persona.gd",
 ]

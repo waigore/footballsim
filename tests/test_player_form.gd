@@ -1,6 +1,14 @@
 extends GdToolsTest
 
 
+class WatchPlayer:
+	var key := ""
+	var team := 0
+	var stats := {}
+	var yellow := 0
+	var red := false
+
+
 var SAVE_DIR := TestScratch.dir("saves_test_player_form")
 var CACHE_DIR := TestScratch.dir("cache_test_player_form")
 const SEED := 2051
@@ -103,6 +111,24 @@ func test_auto_settle_records_every_starter_with_a_bounded_rating() -> void:
 		var rating := float(rows[0]["rating"])
 		assert_true(rating >= 4.0 and rating <= 10.0,
 			"auto rating %f fell outside [4.0, 10.0]" % rating)
+
+
+func test_watch_form_records_the_narrow_score_and_appearance_door() -> void:
+	var player_id: String = _ids_in("ENG-MUN1", 1)[0]
+	var p := WatchPlayer.new()
+	p.key = player_id
+	p.team = 0
+	p.stats = {"goals": 2, "assists": 1}
+	var written := PlayerForm.record_watch("fx-watch", "2026-08-20", 0, "PL", [3, 1], [p])
+	assert_eq(written, 1, "the watch door recorded no form row")
+	var rows := _rows(player_id)
+	assert_eq(rows.size(), 1, "the watch door lost the appearance")
+	assert_eq(str(rows[0].get("result", "")), "W", "the win result read wrong")
+	assert_eq(int(rows[0].get("goals", 0)), 2, "the watch goal count read wrong")
+	assert_eq(PlayerForm.record_watch("fx-watch", "2026-08-20", 0, "PL", [], [p]), 0,
+		"a short score recorded form")
+	assert_eq(PlayerForm.record_watch("", "2026-08-20", 0, "PL", [1, 0], [p]), 0,
+		"an empty fixture recorded form")
 
 
 func test_a_goalscorer_rates_higher_than_an_idle_defender() -> void:

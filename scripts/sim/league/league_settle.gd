@@ -66,7 +66,7 @@ static func watch(record: LeagueRecord, engine, events: Array, seed: int,
 	record.report.add_player_lines(rows)
 	if fixture_id != "":
 		PlayerForm.record_watch(fixture_id, date, record.save.season_index(), competition_id,
-			engine)
+			engine.score, engine.appeared)
 	var sides: Array = []
 	for club in cards:
 		sides.append({"club_id": club, "rows": cards[club]["rows"],

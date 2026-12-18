@@ -22,12 +22,12 @@ const RESULT_LOSS := "L"
 
 
 static func record_watch(fixture_id: String, kickoff: String, season_index: int,
-		_competition_id: String, engine: MatchEngine) -> int:
-	if engine == null or fixture_id == "":
+		_competition_id: String, score: Array, appeared: Array) -> int:
+	if fixture_id == "" or score.size() < 2:
 		return 0
-	var goals := [int(engine.score[0]), int(engine.score[1])]
+	var goals := [int(score[0]), int(score[1])]
 	var written := 0
-	for p in engine.appeared:
+	for p in appeared:
 		var player_id := str(p.key)
 		if player_id == "":
 			continue
