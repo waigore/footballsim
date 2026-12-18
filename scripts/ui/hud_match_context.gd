@@ -38,6 +38,10 @@ static func read_scene(game: Variant) -> HudMatchContext:
 	var raw: Variant = probe.field("narrative_context")
 	if raw is Dictionary:
 		out.narrative = raw
+	elif out.billing is MatchBilling:
+		var meta: Variant = (out.billing as MatchBilling).get_meta(&"narrative", {})
+		if meta is Dictionary:
+			out.narrative = meta
 	out.names_visible = probe.flag("names_visible", true)
 	out.token_scale = probe.number("token_scale", 1.0)
 	out.replay_banner = probe.number("replay_banner")

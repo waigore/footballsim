@@ -13,6 +13,7 @@ var match_port: MatchPort = null
 var engine = null
 
 var briefing: Dictionary = {}
+var narrative: Dictionary = {}
 var match_rules: Dictionary = {}
 
 var building = null
@@ -166,6 +167,7 @@ func start_watch(home: String, away: String) -> void:
 		var decider := str(match_rules.get("decider", ""))
 		port.game.engine.requires_winner = decider != ""
 		port.game.engine.extra_time_allowed = decider == "extra_time"
+		port.game.engine.narrator = CommentaryContext.narrator(narrative)
 	port.set_paused(false)
 	port.set_hud_visible(true)
 
@@ -246,8 +248,11 @@ func on_goal_clip_done() -> void:
 
 
 func _set_narrative(ctx: Dictionary) -> void:
+	narrative = ctx
 	if host == null or host.game == null:
 		return
 	var game = host.game
 	if "narrative_context" in game:
 		game.narrative_context = ctx
+	if "billing" in game and game.billing is MatchBilling:
+		(game.billing as MatchBilling).set_meta(&"narrative", ctx)
