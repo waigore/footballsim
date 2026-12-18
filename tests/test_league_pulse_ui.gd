@@ -586,3 +586,22 @@ func test_pulse_screen_is_browse_only_with_no_auto_advance_write() -> void:
 	assert_gte(pulse_doors, 6, "the pulse screen lost its lens or category doors")
 	remove_child(screen)
 	screen.free()
+
+
+func test_pulse_board_keeps_doors_above_cards_after_an_empty_view() -> void:
+	var season := _fresh("board_layers")
+	var sheet := LeaguePulseSheet.new()
+	var board := PulseBoard.new()
+	add_child(board)
+	board.size = DESK
+	board.settle(sheet.layout(DESK, _view(season, "my_teams", "all")))
+	assert_eq((board._cards as Array).size(), 0, "the quiet view pooled a card")
+	_craft_mix(season)
+	board.settle(sheet.layout(DESK, _view(season, "world", "all")))
+	assert_gte((board._cards as Array).size(), 1, "the world view pooled no card")
+	var card := board._cards[0] as PulseArcCard
+	var layer := card.get_parent() as Node
+	assert_eq(layer.get_index(), 0, "the card layer does not draw beneath the pills")
+	assert_lt(layer.get_index(), (board._buttons[1] as Node).get_index(),
+		"the card layer draws over its own door button")
+	board.free()
