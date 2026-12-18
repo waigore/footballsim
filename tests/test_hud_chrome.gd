@@ -1,6 +1,24 @@
 extends GdToolsTest
 
 
+
+
+var CHROME_CACHE := TestScratch.dir("cache_test_hud_chrome")
+
+
+func before_all() -> void:
+	PLDatabase.cache_dir = CHROME_CACHE
+	TestScratch.clear(CHROME_CACHE)
+	PLDatabase.reset()
+	PLDatabase.invalidate_caches()
+
+
+func after_all() -> void:
+	PLDatabase.reset()
+	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
+	TestScratch.clear(CHROME_CACHE)
+
+
 class FakeGame:
 	var engine = null
 	var hud = null
