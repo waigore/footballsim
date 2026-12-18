@@ -90,7 +90,7 @@ func test_the_pass_bar_is_steep_in_midfield_and_flat_in_the_final_third() -> voi
 
 
 func test_the_cadence_reads_the_live_style_tempo() -> void:
-	var eng := MatchEngine.new(4100, "ENG-MUN1", "ENG-MCI1")
+	var eng := TestEngineBoot.match(4100, "ENG-MUN1", "ENG-MCI1")
 	var carrier = null
 	for p in eng.players:
 		if p.team == 0 and not p.is_gk:
@@ -128,7 +128,7 @@ func test_the_counter_is_monotone_and_uncapped() -> void:
 
 
 func test_the_runtime_audit_tracks_the_real_counters() -> void:
-	var eng := MatchEngine.new(4200, "ENG-MUN1", "ENG-MCI1")
+	var eng := TestEngineBoot.match(4200, "ENG-MUN1", "ENG-MCI1")
 	eng.stats[0]["passes"] = 300
 	eng.stats[0]["passes_ok"] = 240
 	eng.stats[1]["passes"] = 280

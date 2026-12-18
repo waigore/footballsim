@@ -85,7 +85,7 @@ func test_a_watched_friendly_settles_through_the_engine() -> void:
 	assert_true(season.set_watch(fixture_id, true), "a friendly fixture refused Watch")
 	var watch := season.start_watch(fixture_id)
 	assert_eq(str(watch.get("fixture_id", "")), fixture_id, "the friendly watch did not open")
-	var engine := MatchEngine.new(TestFriendliesFixture.SEED + 31, str(watch["home"]),
+	var engine := TestEngineBoot.match(TestFriendliesFixture.SEED + 31, str(watch["home"]),
 		str(watch["away"]))
 	engine.tick()
 	var hurt = engine.players[0]

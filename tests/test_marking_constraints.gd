@@ -105,7 +105,7 @@ func test_the_dugout_emits_closed_values_within_the_cap() -> void:
 	MarkingConstraints.enabled = true
 	MarkingConstraints.clear()
 	for seed_value in range(16):
-		var eng := MatchEngine.new(2000 + seed_value)
+		var eng := TestEngineBoot.match(2000 + seed_value)
 		eng.phase = "play"
 		for minute in [12, 31, 55, 72, 86]:
 			eng.clock = float(minute) * 60.0
@@ -132,7 +132,7 @@ func test_the_same_seed_replays_the_same_boards() -> void:
 
 
 func _replay(seed_value: int) -> Array:
-	var eng := MatchEngine.new(seed_value)
+	var eng := TestEngineBoot.match(seed_value)
 	eng.phase = "play"
 	for minute in [8, 19, 34, 47, 63, 78, 88]:
 		eng.clock = float(minute) * 60.0
@@ -201,7 +201,7 @@ func test_seeded_wired_matches_stay_closed_and_breach_free() -> void:
 	MarkingConstraints.enabled = true
 	MarkingConstraints.clear()
 	for seed_value in range(24):
-		var eng := MatchEngine.new(4000 + seed_value)
+		var eng := TestEngineBoot.match(4000 + seed_value)
 		eng.phase = "play"
 		for raw_minute in [6, 15, 28, 41, 54, 67, 80, 90]:
 			var minute: int = int(raw_minute)
