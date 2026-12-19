@@ -81,7 +81,7 @@ static func _field_order(save: LeagueSave, competition_id: String, rows: Diction
 
 static func _active_countries(save: LeagueSave) -> Array:
 	var out: Array = []
-	for cid in LeagueCupActive.ids(save):
+	for cid in LeagueCup.active_ids(save):
 		var country := str(PLRepository.shared().competition(str(cid)).get("country", ""))
 		if country != "" and not out.has(country):
 			out.append(country)

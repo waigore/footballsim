@@ -88,7 +88,7 @@ func bottom_bar(items: Array) -> float:
 static func has_cups(screen: LeagueScreen) -> bool:
 	if screen.season == null or screen.season.save == null:
 		return false
-	return not LeagueCupActive.ids(screen.season.save).is_empty()
+	return not LeagueCup.active_ids(screen.season.save).is_empty()
 
 
 func refresh() -> void:
