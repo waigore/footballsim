@@ -3273,3 +3273,108 @@ class player_interest_shots extends "res://tools/shots/scenario.gd":
 			" size=", strip.size, " players=", shown,
 			" results=", strip._results.size(), " removes=", strip._removes.size(),
 			" field=", strip._field.get_rect(), " caret=", strip._caret.visible)
+
+
+class storyline_shots extends "res://tools/shots/scenario.gd":
+
+	## Evidence capture for issue #1919: matchday headlines, row tags, Suggest
+	## Watches and the Match Story header on a competitive matchweek.
+	##
+	## Builds a generated season, advances to the first day that offers a
+	## storyline pick, then shoots the hub at desktop, landscape and portrait
+	## sizes, the touch Suggest Watches band, the results roundup and one report.
+	##
+	##   xvfb-run -a godot --path . --script res://tools/shots/run.gd -- --theme=storyline_shots
+
+
+	const SEED := 9219
+	const DESKTOP := Vector2i(1600, 900)
+
+	var league: LeagueHost = null
+
+	func _initialize() -> void:
+		root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+		root.size = DESKTOP
+		DisplayServer.window_set_size(DESKTOP)
+		boot()
+		await _frames(3)
+		league = scene.menus.league
+		var season := LeagueSeason.create("Storyline Evidence", "generated", "fixture_days", SEED)
+		if season == null:
+			print("EXIT could not create a season")
+			quit()
+			return
+		var guard := 0
+		while guard < 80 and not bool(MatchStorylines.day(
+				str(season.save.current_date())).get("has_suggestions", false)):
+			season.advance()
+			guard += 1
+		league.show_season(season)
+		await _frames(3)
+		_print_day(season)
+		await _shot("issue-1919-hub-desktop", 6)
+		await _pose(Vector2i(1460, 822), 2, true)
+		await _shot("issue-1919-hub-landscape", 6)
+		await _pose(Vector2i(720, 1280), 2, true)
+		await _shot("issue-1919-hub-phone", 6)
+		league.screen.click("suggest")
+		await _frames(3)
+		await _shot("issue-1919-hub-suggest-phone", 6)
+		_reset_day(season)
+		league.screen.click("continue")
+		LeagueBusy.run_to_end(league.screen)
+		await _frames(4)
+		print("RESULTS mode=", league.screen.mode, " rows=",
+			league.screen.state.roundup.size())
+		await _shot("issue-1919-results-phone", 6)
+		await _report_shot("issue-1919-report-phone", 6)
+		await _pose(DESKTOP, 1, false)
+		await _shot("issue-1919-results-desktop", 6)
+		await _report_shot("issue-1919-report-desktop", 6)
+		print("EXIT ok")
+		quit()
+
+	func _pose(size: Vector2i, factor: int, touch: bool) -> void:
+		root.size = size
+		DisplayServer.window_set_size(size)
+		scene.chrome_scale = float(factor)
+		league.layer.transform = Transform2D.IDENTITY.scaled(Vector2.ONE * float(factor))
+		league.screen.ui_scale = float(factor)
+		league.screen.touch = touch
+		league.screen.refresh()
+		await _frames(3)
+
+	func _report_shot(name: String, settle: int) -> void:
+		var first := ""
+		for report in league.screen.state.roundup:
+			first = str(((report as Dictionary).get("fixture", {}) as Dictionary).get("id", ""))
+			break
+		if first == "":
+			print("SKIP %s (no report)" % name)
+			return
+		league.screen.pages.show_report(first)
+		await _frames(4)
+		await _shot(name, settle)
+		league.screen.click("back")
+		LeagueBusy.tick(league.screen)
+		await _frames(2)
+
+	func _reset_day(season: LeagueSeason) -> void:
+		var date := str(season.save.current_date())
+		PLDatabase.execute("UPDATE league_fixture SET watched = 0, "
+			+ "watch_choice = 'unset', suggested = 0 WHERE kickoff = ? "
+			+ "AND status <> 'played';", [date])
+		season.record.save.touch()
+		season.state_changed.emit()
+		league.screen.refresh()
+
+	func _print_day(season: LeagueSeason) -> void:
+		var date := str(season.save.current_date())
+		var day := MatchStorylines.day(date)
+		var entries: Dictionary = day.get("entries", {})
+		var tags: Array = []
+		for id in entries.keys():
+			tags.append("%s=%s" % [str(id), str((entries[id] as Dictionary).get("tag", ""))])
+		print("DAY %s headlines=%d can_suggest=%s %s" % [date,
+			(day.get("headlines", []) as Array).size(),
+			str(day.get("has_suggestions", false)), " ".join(PackedStringArray(tags))])

@@ -1,8 +1,8 @@
 extends GdToolsTest
 
 
-func _eng(seed: int) -> MatchEngine:
-	var eng := MatchEngine.new(seed)
+func _eng(seed: int):
+	var eng := TestEngineBoot.match(seed)
 	eng.phase = "play"
 	return eng
 
@@ -22,7 +22,7 @@ func _has_event(eng, kind: String) -> bool:
 
 
 func test_a_kickoff_with_a_mate_nearby_passes_the_ball() -> void:
-	var eng := _eng(401)
+	var eng = _eng(401)
 	eng._start_restart("kickoff", 0, Vector2(eng.L * 0.5, eng.W * 0.5))
 	var taker = eng.by_id.get(int(eng.restart["taker"]), null)
 	var before := int(taker.stats["passes"])
@@ -33,7 +33,7 @@ func test_a_kickoff_with_a_mate_nearby_passes_the_ball() -> void:
 
 
 func test_a_kickoff_with_no_mate_keeps_the_ball() -> void:
-	var eng := _eng(402)
+	var eng = _eng(402)
 	eng._start_restart("kickoff", 0, Vector2(eng.L * 0.5, eng.W * 0.5))
 	var taker = eng.by_id.get(int(eng.restart["taker"]), null)
 	for p in eng.players:
@@ -48,7 +48,7 @@ func test_a_kickoff_with_no_mate_keeps_the_ball() -> void:
 
 
 func test_a_throw_in_marks_the_play_kind() -> void:
-	var eng := _eng(403)
+	var eng = _eng(403)
 	var spot := Vector2(2.0, 20.0)
 	eng._start_restart("throw_in", 0, spot)
 	var taker = eng.by_id.get(int(eng.restart["taker"]), null)
@@ -62,7 +62,7 @@ func test_a_throw_in_marks_the_play_kind() -> void:
 
 
 func test_a_goal_kick_clears_long_without_possession() -> void:
-	var eng := _eng(404)
+	var eng = _eng(404)
 	eng._start_restart("goal_kick", 0, Vector2(0.0, 0.0))
 	eng.live_style[0]["possession"] = 0.4
 	eng._execute_restart()
@@ -71,7 +71,7 @@ func test_a_goal_kick_clears_long_without_possession() -> void:
 
 
 func test_a_goal_kick_finds_a_short_outlet_with_possession() -> void:
-	var eng := _eng(405)
+	var eng = _eng(405)
 	eng._start_restart("goal_kick", 0, Vector2(0.0, 0.0))
 	var gk = eng.by_id.get(int(eng.restart["taker"]), null)
 	var mate = _outfield(eng, 0)
@@ -85,7 +85,7 @@ func test_a_goal_kick_finds_a_short_outlet_with_possession() -> void:
 
 
 func test_a_short_corner_reaches_a_nearby_runner() -> void:
-	var eng := _eng(406)
+	var eng = _eng(406)
 	MatchManagerTactics.apply(eng.manager, 0, {"corner": "short"}, "test")
 	var flag := Vector2(eng.L, 0.0)
 	eng._start_restart("corner", 0, flag)
@@ -101,7 +101,7 @@ func test_a_short_corner_reaches_a_nearby_runner() -> void:
 
 
 func test_a_far_post_corner_crosses_and_counts() -> void:
-	var eng := _eng(407)
+	var eng = _eng(407)
 	var before := int(eng.stats[0].get("crosses", 0))
 	eng._start_restart("corner", 0, Vector2(eng.L, 0.0))
 	eng._execute_restart()
@@ -112,7 +112,7 @@ func test_a_far_post_corner_crosses_and_counts() -> void:
 
 
 func test_a_penalty_is_taken_and_announced() -> void:
-	var eng := _eng(408)
+	var eng = _eng(408)
 	eng._start_restart("penalty", 0, eng.penalty_spot_pos(0))
 	eng._execute_restart()
 	assert_eq(str(eng.restart["kick"]["kind"]), "penalty",

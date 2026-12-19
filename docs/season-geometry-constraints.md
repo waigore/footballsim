@@ -30,7 +30,7 @@ relegation swap (`C-GEOM-04`), cup pool integrity (`C-GEOM-05`), cup hosting
 order (`C-GEOM-06`), the Dutch period pool (`C-GEOM-07`), European access
 (`C-GEOM-08`), the Spanish four-tier cascade's equal-size pairs (`C-GEOM-09`),
 filial cohabitation / auto-drop (`C-GEOM-10`), the domestic projection's
-zero-mutation match (`C-GEOM-11`) and the split league's locked halves and
+zero-mutation match (`C-GEOM-11`) and the split league's locked bands and
 post-split partition (`C-GEOM-12`).
 
 ## Checker

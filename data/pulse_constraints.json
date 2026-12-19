@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "predicates": [
+    {
+      "id": "C-PULSE-01",
+      "text": "Every displayed hot-seat band agrees with the JobExitLaw sack chance: On the Brink at the 0.20 cap or pressure above 0.75, Under Pressure in (0.10, 0.20), Scrutiny in (0, 0.10], Secure at zero including fewer than six league games and the 28-day honeymoon, and no band for a vacant seat; bands never become less severe as pressure rises or board patience falls.",
+      "tiers": ["A", "B"],
+      "scope": "bands",
+      "owner": "pulse"
+    },
+    {
+      "id": "C-PULSE-02",
+      "text": "Two reads of the same save state at the same date return identical bands, arcs, beats, and ranking order.",
+      "tiers": ["A", "B"],
+      "scope": "cards",
+      "owner": "pulse"
+    },
+    {
+      "id": "C-PULSE-03",
+      "text": "The Pulse detector writes no database row, and every beat cites a backing row stored for the current season.",
+      "tiers": ["A", "B"],
+      "scope": "cards",
+      "owner": "pulse"
+    }
+  ]
+}

@@ -4,16 +4,16 @@ extends RefCounted
 signal event_fired(e: Dictionary)
 signal ball_kicked(strength: float)
 
-const L := 105.0
-const W := 68.0
-const GOAL_W := 7.32
-const GOAL_H := 2.44
-const BOX_D := 16.5
-const BOX_W := 40.32
-const SIX_D := 5.5
-const SIX_W := 18.32
-const PEN_D := 11.0
-const CENTER := Vector2(52.5, 34.0)
+const L := MatchPitchSheet.L
+const W := MatchPitchSheet.W
+const GOAL_W := MatchPitchSheet.GOAL_W
+const GOAL_H := MatchPitchSheet.GOAL_H
+const BOX_D := MatchPitchSheet.BOX_D
+const BOX_W := MatchPitchSheet.BOX_W
+const SIX_D := MatchPitchSheet.SIX_D
+const SIX_W := MatchPitchSheet.SIX_W
+const PEN_D := MatchPitchSheet.PEN_D
+const CENTER := MatchPitchSheet.CENTER
 const DT := 1.0 / 60.0
 const OUT_RUNOFF_M := 3.0
 const OUT_STOP_SPEED := 0.05

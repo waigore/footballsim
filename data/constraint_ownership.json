@@ -33,7 +33,9 @@
     "dugout",
     "pass-volume",
     "friendlies",
-    "storyline"
+    "storyline",
+    "pulse",
+    "match-narrative"
   ],
   "facts": [
     {
@@ -1882,6 +1884,41 @@
     {
       "id": "C-STORY-12",
       "owner": "storyline",
+      "cited_by": []
+    },
+    {
+      "id": "C-PULSE-01",
+      "owner": "pulse",
+      "cited_by": []
+    },
+    {
+      "id": "C-PULSE-02",
+      "owner": "pulse",
+      "cited_by": []
+    },
+    {
+      "id": "C-PULSE-03",
+      "owner": "pulse",
+      "cited_by": []
+    },
+    {
+      "id": "C-NARR-01",
+      "owner": "match-narrative",
+      "cited_by": []
+    },
+    {
+      "id": "C-NARR-02",
+      "owner": "match-narrative",
+      "cited_by": []
+    },
+    {
+      "id": "C-NARR-03",
+      "owner": "match-narrative",
+      "cited_by": []
+    },
+    {
+      "id": "C-NARR-04",
+      "owner": "match-narrative",
       "cited_by": []
     }
   ]

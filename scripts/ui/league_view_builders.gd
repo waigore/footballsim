@@ -15,6 +15,7 @@ static var BUILDERS := {
 	"stats": Callable(LeagueViewPageBuilders, "stats"),
 	"interest": Callable(LeagueViewPageBuilders, "interest"),
 	"interest_news": Callable(LeagueViewPageBuilders, "interest_news"),
+	"pulse": Callable(LeaguePulseView, "page"),
 	"player_interest": Callable(LeagueViewPageBuilders, "player_interest"),
 	"player_brief": Callable(LeagueViewPageBuilders, "player_brief"),
 	"cups": Callable(LeagueViewPageBuilders, "cups"),
@@ -50,11 +51,26 @@ static func hub(screen: Object) -> Dictionary:
 	var view: Dictionary = state.duplicate()
 	view["touch"] = bool(screen.touch)
 	if season != null:
-		view["plan"] = season.plan()
-		view["can_suggest"] = bool(view.get("can_suggest", false))
+		var date := str(state.get("date", ""))
+		var stories := MatchStorylines.day(date)
+		var plan: Array = season.plan()
+		for item in plan:
+			var entry: Dictionary = (stories.get("entries", {}) as Dictionary).get(
+				str((item as Dictionary).get("id", "")), {})
+			if not entry.is_empty():
+				(item as Dictionary)["storyline_tag"] = str(entry.get("tag", ""))
+				(item as Dictionary)["storyline_hook"] = str(entry.get("hook", ""))
+		view["plan"] = plan
+		view["storylines"] = stories
+		view["can_suggest"] = bool(stories.get("has_suggestions", false))
 		view["settling"] = season.finishing
+		if str(screen.get_meta("suggest_date", "")) != date:
+			screen.set_meta("suggest_notice", "")
+			screen.set_meta("suggest_date", date)
+		view["suggest_notice"] = str(screen.get_meta("suggest_notice", ""))
 	else:
 		view["plan"] = []
+		view["storylines"] = {}
 	LeagueHubFilters.sync(screen.state, str(state.get("date", "")))
 	view["filters"] = screen.state.hub_filter
 	view["hub_scroll"] = float(screen.state.hub_scroll)

@@ -133,7 +133,7 @@ func test_a_leftover_watch_still_hands_the_season_back() -> void:
 	var row: Dictionary = season.record.fixtures.one(held)
 	season.watching_fixture = held
 	season.finishing = true
-	var engine := MatchEngine.new(SEED + 5, str(row["home_club_id"]), str(row["away_club_id"]))
+	var engine := TestMatchProbe.match(SEED + 5, str(row["home_club_id"]), str(row["away_club_id"]))
 	engine.phase = "full_time"
 	engine.score = [2, 0]
 	host.game.engine = engine

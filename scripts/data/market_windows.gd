@@ -103,9 +103,10 @@ static func windows(label: String, country: String) -> Array:
 			out.append(window)
 		return out
 	var generated: Array = []
-	var rows: Variant = (data().get("generated", {}) as Dictionary).get(country, null)
-	if not (rows is Array):
-		rows = data().get("defaults", [])
+	var rows: Array = data().get("defaults", [])
+	var by_assoc: Variant = (data().get("generated", {}) as Dictionary).get(country, [])
+	if by_assoc is Array and not (by_assoc as Array).is_empty():
+		rows = by_assoc as Array
 	for row in rows:
 		var window: Dictionary = (row as Dictionary).duplicate()
 		var open_on := _dated(start, str(window.get("open", "")))

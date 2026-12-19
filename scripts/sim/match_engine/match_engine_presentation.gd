@@ -1,4 +1,4 @@
-extends "res://scripts/sim/match_engine/match_engine_separation.gd"
+extends "res://scripts/sim/match_engine/match_engine_offside_mark.gd"
 
 
 func _start_restart(kind: String, team: int, pos: Vector2,

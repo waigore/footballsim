@@ -183,12 +183,12 @@ func test_europe_groups_its_nations_in_authored_order_with_floors_and_ticks() ->
 		if str(item.get("kind", "")) == "nation":
 			nations.append(str(item["label"]))
 	assert_eq(nations, ["ENGLAND", "SPAIN", "GERMANY", "ITALY", "NETHERLANDS", "FRANCE",
-		"PORTUGAL", "BELGIUM", "SCOTLAND", "TURKEY", "BRAZIL", "ARGENTINA"],
+		"PORTUGAL", "BELGIUM", "SCOTLAND", "TURKEY", "GREECE", "BRAZIL", "ARGENTINA"],
 		"the nations are not in the authored order")
 	var floors := _ids_of(items, "wfloor:")
 	assert_eq(floors, ["wfloor:England", "wfloor:Spain", "wfloor:Germany", "wfloor:Italy",
 		"wfloor:Netherlands", "wfloor:France", "wfloor:Portugal", "wfloor:Belgium",
-		"wfloor:Scotland", "wfloor:Turkey", "wfloor:Brazil", "wfloor:Argentina"],
+		"wfloor:Scotland", "wfloor:Turkey", "wfloor:Greece", "wfloor:Brazil", "wfloor:Argentina"],
 		"the floor selects do not follow the authored order")
 	var select := _body_item(items, "wfloor:England")
 	assert_eq(str(select.get("label", "")), "PREMIER LEAGUE · 1 LEAGUE",
@@ -509,12 +509,55 @@ func test_a_phone_hub_lays_every_row_and_door_for_a_finger() -> void:
 	var suggest := _item_rect(narrow, "suggest")
 	assert_gte(suggest.size.y, UiChrome.TAP_H, "SUGGEST WATCHES is under a finger")
 	assert_false(suggest.intersects(first), "the suggest door sits on the first fixture")
+	var hint := Rect2()
+	for item in narrow:
+		if str(item["kind"]) == "hint":
+			hint = item["rect"]
+	assert_gt(hint.size.y, 0.0, "the phone hub lost its AUTO/WATCH hint")
+	assert_false(suggest.intersects(hint), "the suggest door sits on the AUTO/WATCH hint")
 	assert_gte(first.position.y, LeagueChrome.HEADER, "the first row rose into the header")
 	assert_gte(_item_rect(narrow, "back").size.y, UiChrome.TAP_H, "the hub's BACK is under a finger")
 	assert_gte(_item_rect(narrow, "continue").size.y, UiChrome.TAP_H, "CONTINUE is under a finger")
 	assert_lte(_item_rect(narrow, "continue").end.x, vp.x, "CONTINUE ran off the sheet")
 	assert_false(_item_rect(narrow, "continue").intersects(_item_rect(narrow, "back")),
 		"the hub's header doors overlap")
+
+
+func test_a_filtered_phone_hub_keeps_the_summary_off_suggest_watches() -> void:
+	var sheet := LeagueSheet.new()
+	var plan: Array = []
+	for i in range(4):
+		var fx := _fixture(i)
+		fx["competition_id"] = "PL" if i < 2 else "LL"
+		plan.append(fx)
+	var state := _state(plan, _table())
+	state["touch"] = true
+	state["can_suggest"] = true
+	state["filters"] = {"league": "LL", "interest": false}
+	var items: Array = sheet.hub_layout(Vector2(913.0, 411.0), state)
+	var suggest := _item_rect(items, "suggest")
+	var summary := Rect2()
+	var hint := Rect2()
+	for item in items:
+		if str(item["kind"]) != "hint":
+			continue
+		var label := str(item.get("label", ""))
+		if label.begins_with("SHOWING"):
+			summary = item["rect"]
+		else:
+			hint = item["rect"]
+	assert_gt(summary.size.y, 0.0, "the filtered phone hub lost its summary line")
+	assert_gt(hint.size.y, 0.0, "the filtered phone hub lost its hint line")
+	assert_false(summary.intersects(suggest),
+		"the filter summary line overlaps SUGGEST WATCHES")
+	assert_false(hint.intersects(summary), "the hint overlaps the filter summary line")
+	assert_lte(summary.end.y, suggest.position.y,
+		"the filter summary line crowds the top of SUGGEST WATCHES")
+	var first := INF
+	for item in items:
+		if str(item["kind"]) == "row":
+			first = minf(first, (item["rect"] as Rect2).position.y)
+	assert_gte(first, suggest.end.y, "the first fixture row sits on SUGGEST WATCHES")
 
 
 func test_a_phone_plan_row_keeps_its_toggle_inside_the_row() -> void:
@@ -794,7 +837,7 @@ func test_the_hub_hint_names_the_pointer() -> void:
 		"CLICK A GAME TO SWITCH AUTO / WATCH", "an unlocked hub lost its AUTO/WATCH hint")
 	assert_eq(LeagueSheet.body_hint({"touch": false, "can_suggest": false, "plan": [_fixture(1)]}),
 		"CLICK A GAME TO SWITCH AUTO / WATCH",
-		"a fresh season's hub painted no AUTO/WATCH hint before suggestions unlock")
+		"a hub without a storyline pick painted no AUTO/WATCH hint")
 	assert_eq(LeagueSheet.body_hint({"touch": true, "can_suggest": false, "plan": [_fixture(1)]}),
 		"TAP A GAME TO SWITCH AUTO / WATCH", "a fresh phone hub lost its AUTO/WATCH hint")
 	assert_eq(LeagueSheet.body_hint({"touch": false, "can_suggest": false, "plan": []}), "",

@@ -40,6 +40,10 @@
    "code": "RBFA",
    "name": "Belgium"
   },
+  "GRE": {
+   "code": "EPO",
+   "name": "Greece"
+  },
   "TUR": {
    "code": "TFF",
    "name": "Turkey"
@@ -57,20 +61,6 @@
    "close": "02-02"
   }
  ],
-  "generated": {
-   "TUR": [
-    {
-     "close": "09-12",
-     "id": "summer",
-     "open": "06-30"
-    },
-    {
-     "close": "02-06",
-     "id": "winter",
-     "open": "01-02"
-    }
-   ]
-  },
   "real": {
   "ENG": {
    "2026-27": [
@@ -211,6 +201,30 @@
       "open": "2027-01-02"
      }
    ]
+  },
+  "GRE": {
+   "2026-27": [
+    {
+     "id": "summer",
+     "open": "2026-07-01",
+     "close": "2026-09-11"
+    },
+    {
+     "id": "winter",
+     "open": "2027-01-02",
+     "close": "2027-02-05"
+    }
+   ]
   }
+ },
+ "generated": {
+  "GRE": [
+   {"id": "summer", "open": "07-01", "close": "09-11"},
+   {"id": "winter", "open": "01-02", "close": "02-05"}
+  ],
+  "TUR": [
+   {"id": "summer", "open": "06-30", "close": "09-12"},
+   {"id": "winter", "open": "01-02", "close": "02-06"}
+  ]
  }
 }

@@ -123,6 +123,8 @@ static func _stale(path: String, now: int) -> bool:
 
 
 static func _drop(path: String) -> void:
+	if not DirAccess.dir_exists_absolute(path):
+		return
 	for name in DirAccess.get_directories_at(path):
 		_drop(path.path_join(name))
 	for name in DirAccess.get_files_at(path):

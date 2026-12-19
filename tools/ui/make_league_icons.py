@@ -21,7 +21,7 @@ OUT = Path("assets/ui/league")
 EXTRA_OUT = Path("assets/icons/league")
 ICONS = ("fixtures", "table", "europe", "calendar", "interest", "stats", "system",
          "player_interest", "star")
-EXTRA_ICONS = ("conmebol",)
+EXTRA_ICONS = ("conmebol", "pulse")
 WHITE = (255, 255, 255, 255)
 CLEAR = (0, 0, 0, 0)
 
@@ -161,6 +161,14 @@ def _draw_conmebol(d: ImageDraw.ImageDraw) -> None:
     d.rectangle([cx - 18 * s, 68 * s, cx + 18 * s, 76 * s], fill=WHITE)
     d.arc([cx - 36 * s, 24 * s, cx - 16 * s, 52 * s], 90, 270, fill=WHITE, width=6 * s)
     d.arc([cx + 16 * s, 24 * s, cx + 36 * s, 52 * s], 270, 90, fill=WHITE, width=6 * s)
+
+
+def _draw_pulse(d: ImageDraw.ImageDraw) -> None:
+    """A heartbeat trace across a baseline: the living-arcs monitor mark."""
+    s = SS
+    pts = [(14, 52), (30, 52), (38, 30), (48, 74), (58, 44), (66, 52), (82, 52)]
+    d.line([(x * s, y * s) for x, y in pts], fill=WHITE, width=7 * s, joint="curve")
+    d.rectangle([12 * s, 68 * s, 84 * s, 72 * s], fill=WHITE)
 
 
 def build(name: str) -> Image.Image:

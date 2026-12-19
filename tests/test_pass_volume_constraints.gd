@@ -90,24 +90,10 @@ func test_the_pass_bar_is_steep_in_midfield_and_flat_in_the_final_third() -> voi
 
 
 func test_the_cadence_reads_the_live_style_tempo() -> void:
-	var eng := MatchEngine.new(4100, "ENG-MUN1", "ENG-MCI1")
-	var carrier = null
-	for p in eng.players:
-		if p.team == 0 and not p.is_gk:
-			carrier = p
-			break
-	assert_true(carrier != null, "the engine fielded no carrier")
-	eng.ball.pos = carrier.pos
-	eng.ball.owner_id = carrier.id
-	eng.possession_team = 0
-	eng.live_style[0]["tempo"] = 0.9
-	eng.brain.on_ball.hold_after_receive(carrier)
-	var fast: float = float(eng.brain.on_ball.decide_cd[carrier.id]) - eng.clock
-	eng.clock += 10.0
-	eng.live_style[0]["tempo"] = 0.1
-	eng.brain.on_ball.hold_after_receive(carrier)
-	var slow: float = float(eng.brain.on_ball.decide_cd[carrier.id]) - eng.clock
-	assert_true(fast < slow, "the receipt hold ignored the live tempo knob")
+	var out := TestMatchEnvelope.cadence_holds(4100, "ENG-MUN1", "ENG-MCI1")
+	assert_true(bool(out["found"]), "the engine fielded no carrier")
+	assert_true(float(out["fast"]) < float(out["slow"]),
+		"the receipt hold ignored the live tempo knob")
 
 
 func test_the_counter_is_monotone_and_uncapped() -> void:
@@ -128,19 +114,11 @@ func test_the_counter_is_monotone_and_uncapped() -> void:
 
 
 func test_the_runtime_audit_tracks_the_real_counters() -> void:
-	var eng := MatchEngine.new(4200, "ENG-MUN1", "ENG-MCI1")
-	eng.stats[0]["passes"] = 300
-	eng.stats[0]["passes_ok"] = 240
-	eng.stats[1]["passes"] = 280
-	eng.stats[1]["passes_ok"] = 220
-	var half := PassVolumeConstraints.audit(eng, "half_time")
+	var out := TestMatchEnvelope.pass_volume_reports(4200, "ENG-MUN1", "ENG-MCI1")
+	var half: Dictionary = out.get("half_time", {})
 	assert_true(bool(half.get("ok", false)),
 		"a clean half time reported %s" % JSON.stringify(_ids(half)))
-	eng.stats[0]["passes"] = 460
-	eng.stats[0]["passes_ok"] = 370
-	eng.stats[1]["passes"] = 430
-	eng.stats[1]["passes_ok"] = 340
-	var full := PassVolumeConstraints.audit(eng, "full_time")
+	var full: Dictionary = out.get("full_time", {})
 	assert_true(bool(full.get("ok", false)),
 		"a clean full time reported %s" % JSON.stringify(_ids(full)))
 

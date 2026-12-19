@@ -32,19 +32,27 @@ static func hook(entry: Dictionary) -> String:
 			return "Tier-%d hosts take on tier-%d opposition" % [
 				int(facts.get("home_tier", 0)), int(facts.get("away_tier", 0))]
 		"STREAK":
-			return "%s on a %d-match %s run" % [
-				str(facts.get("run_club_name", "")), int(facts.get("run", 0)),
-				str(facts.get("streak_kind", "unbeaten"))]
+			if str(facts.get("streak_kind", "")) != "":
+				return "%s on a %d-match %s run" % [
+					str(facts.get("run_club_name", "")), int(facts.get("run", 0)),
+					str(facts.get("streak_kind", "unbeaten"))]
+			return "%s on a %d-match unbeaten run" % [winner, int(facts.get("run", 0))]
 		"HOT SEAT":
 			return "%s manager under board pressure" % str(facts.get("run_club_name", ""))
 		"SHOOTOUT":
+			var ph := int(facts.get("pens_home", -1))
+			var pa := int(facts.get("pens_away", -1))
+			if ph >= 0 and pa >= 0:
+				return "Penalties settle it %d–%d after %s" % [
+					ph, pa, str(facts.get("score_text", ""))]
 			return "Penalties settle it after %s" % str(facts.get("score_text", ""))
 		"EXTRA TIME":
 			return "Extra time needed to separate them"
 		"UPSET":
 			return "%s stun %s" % [winner, loser]
 		"LATE WINNER":
-			return "%d' winner seals it for %s" % [int(facts.get("minute", 0)), winner]
+			return "%s winner seals it for %s" % [
+				_ordinal(int(facts.get("minute", 0))), winner]
 		"10-MAN WIN":
 			return "%s win with ten men" % winner
 		"COMEBACK":
@@ -55,8 +63,6 @@ static func hook(entry: Dictionary) -> String:
 			return "%s go top" % winner
 		"STREAK SNAPPED":
 			return "%s unbeaten run ends" % loser
-		"STREAK":
-			return "%s extend their unbeaten run" % winner
 	return ""
 
 
@@ -67,21 +73,21 @@ static func story(entry: Dictionary) -> String:
 	var home := str(fx.get("home_name", entry.get("home_name", "")))
 	var away := str(fx.get("away_name", entry.get("away_name", "")))
 	var score := "%d–%d" % [int(fx.get("home_goals", 0)), int(fx.get("away_goals", 0))]
-	var winner := str(facts.get("winner_name", home))
-	var loser := str(facts.get("loser_name", away))
+	var hg := int(fx.get("home_goals", 0))
+	var ag := int(fx.get("away_goals", 0))
+	var winner := str(facts.get("winner_name", ""))
+	var loser := str(facts.get("loser_name", ""))
+	if winner == "" and hg != ag:
+		winner = home if hg > ag else away
+	if loser == "" and hg != ag:
+		loser = away if hg > ag else home
 	var seed := stable_seed(str(fx.get("id", "")))
 	var pick := posmod(seed, 3)
 	match tag:
 		"SHOOTOUT":
-			return _pick(pick, [
-				"%s and %s could not be separated over %s; penalties decided it." % [home, away, score],
-				"%s edged %s on penalties after a %s tie." % [winner, loser, score],
-			])
+			return _shootout_story(facts, home, away, winner, loser, score, pick)
 		"EXTRA TIME":
-			return _pick(pick, [
-				"%s beat %s %s after extra time." % [winner, loser, score],
-				"Extra time was needed before %s took a %s win over %s." % [winner, score, loser],
-			])
+			return _extra_time_story(hg, ag, home, away, winner, loser, score, pick)
 		"UPSET":
 			return _pick(pick, [
 				"%s upset %s %s." % [winner, loser, score],
@@ -89,11 +95,12 @@ static func story(entry: Dictionary) -> String:
 			])
 		"LATE WINNER":
 			return _pick(pick, [
-				"%s struck in the %dth minute to give %s a %s win over %s." % [
-					str(facts.get("player_name", "The scorer")), int(facts.get("minute", 0)),
-					winner, score, loser],
-				"A %dth-minute goal from %s sealed a %s victory for %s over %s." % [
-					int(facts.get("minute", 0)), str(facts.get("player_name", "the scorer")),
+				"%s struck in the %s minute to give %s a %s win over %s." % [
+					str(facts.get("player_name", "The scorer")),
+					_ordinal(int(facts.get("minute", 0))), winner, score, loser],
+				"A %s-minute goal from %s sealed a %s victory for %s over %s." % [
+					_ordinal(int(facts.get("minute", 0))),
+					str(facts.get("player_name", "the scorer")),
 					score, winner, loser],
 			])
 		"10-MAN WIN":
@@ -101,8 +108,7 @@ static func story(entry: Dictionary) -> String:
 		"COMEBACK":
 			return "%s came from behind to beat %s %s." % [winner, loser, score]
 		"HAT-TRICK":
-			return "%s scored a hat-trick as %s finished %s against %s." % [
-				str(facts.get("player_name", "A striker")), winner, score, loser]
+			return _hat_trick_story(facts, hg, ag, home, away, winner, loser, score)
 		"NEW LEADERS":
 			return "%s moved to the top of the table with a %s win over %s." % [
 				winner, score, loser]
@@ -113,11 +119,71 @@ static func story(entry: Dictionary) -> String:
 			return "%s extended their unbeaten run to %d matches by beating %s %s." % [
 				winner, int(facts.get("run", 0)), loser, score]
 		"FINAL":
-			return "%s won %s in the final." % [winner, score]
+			return _final_story(hg, ag, home, away, winner, score)
 		"DERBY":
-			return "%s took the derby honours with a %s result against %s." % [
-				winner, score, loser]
+			return _derby_story(hg, ag, home, away, winner, loser, score, pick)
 	return quiet_story(fx)
+
+
+static func _shootout_story(facts: Dictionary, home: String, away: String, winner: String,
+		loser: String, score: String, pick: int) -> String:
+	var ph := int(facts.get("pens_home", -1))
+	var pa := int(facts.get("pens_away", -1))
+	if winner == "":
+		return "%s and %s could not be separated over %s; penalties decided it." % [
+			home, away, score]
+	if ph >= 0 and pa >= 0:
+		return _pick(pick, [
+			"%s beat %s %d–%d on penalties after a %s tie." % [
+				winner, loser, ph, pa, score],
+			"%s edged %s %d–%d in the shootout after the tie finished %s." % [
+				winner, loser, ph, pa, score],
+		])
+	return _pick(pick, [
+		"%s edged %s on penalties after a %s tie." % [winner, loser, score],
+		"%s won the shootout after a %s tie." % [winner, score],
+	])
+
+
+static func _extra_time_story(hg: int, ag: int, home: String, away: String, winner: String,
+		loser: String, score: String, pick: int) -> String:
+	if hg == ag:
+		return _pick(pick, [
+			"Extra time could not separate %s and %s, who drew %s." % [home, away, score],
+			"%s and %s remained level at %s after extra time." % [home, away, score],
+		])
+	return _pick(pick, [
+		"%s beat %s %s after extra time." % [winner, loser, score],
+		"Extra time was needed before %s took a %s win over %s." % [winner, score, loser],
+	])
+
+
+static func _hat_trick_story(facts: Dictionary, hg: int, ag: int, home: String, away: String,
+		winner: String, loser: String, score: String) -> String:
+	var hat_scorer := str(facts.get("player_name", "A striker"))
+	if hg == ag:
+		return "%s scored a hat-trick in a %s draw between %s and %s." % [
+			hat_scorer, score, home, away]
+	return "%s scored a hat-trick as %s finished %s against %s." % [
+		hat_scorer, winner, score, loser]
+
+
+static func _final_story(hg: int, ag: int, home: String, away: String, winner: String,
+		score: String) -> String:
+	if hg == ag:
+		return "%s and %s drew %s in the final." % [home, away, score]
+	return "%s won %s in the final." % [winner, score]
+
+
+static func _derby_story(hg: int, ag: int, home: String, away: String, winner: String,
+		loser: String, score: String, pick: int) -> String:
+	if hg == ag:
+		return _pick(pick, [
+			"%s and %s shared the derby honours with a %s draw." % [home, away, score],
+			"%s and %s could not be separated in the derby, drawing %s." % [home, away, score],
+		])
+	return "%s took the derby honours with a %s result against %s." % [
+		winner, score, loser]
 
 
 static func quiet_story(fx: Dictionary) -> String:
@@ -131,7 +197,21 @@ static func quiet_story(fx: Dictionary) -> String:
 		return "%s and %s drew %d–%d." % [home, away, hg, ag]
 	if hg > ag:
 		return "%s beat %s %d–%d." % [home, away, hg, ag]
-	return "%s beat %s %d–%d at home." % [away, home, ag, hg]
+	return "%s beat %s %d–%d." % [away, home, ag, hg]
+
+
+static func _ordinal(n: int) -> String:
+	var t := n % 100
+	if t >= 11 and t <= 13:
+		return "%dth" % n
+	match n % 10:
+		1:
+			return "%dst" % n
+		2:
+			return "%dnd" % n
+		3:
+			return "%drd" % n
+	return "%dth" % n
 
 
 static func stable_seed(text: String) -> int:
