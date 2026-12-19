@@ -220,8 +220,7 @@ func _execute_restart() -> void:
 	var team: int = restart["team"]
 	var phases_before: int = int(offside_phases)
 	var taker = by_id.get(restart.get("taker", -1), null)
-	if taker == null or taker.sent_off \
-			or clock < float(recovery_until.get(taker.id, -1.0)) - MatchContact.LOCKOUT_EPS:
+	if taker == null or taker.sent_off:
 		taker = _restart_taker(kind, team, restart["pos"])
 	if taker == null:
 		phase = "play"
