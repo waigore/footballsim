@@ -156,6 +156,35 @@ func test_the_ball_travels_into_the_net() -> void:
 	assert_lt(end.y, 41.0, "the finish is off the target")
 	assert_lt(end.y, 68.0 - 3.0, "the finish went wide")
 
+
+func test_goal_clip_frames_keep_the_ball_inside_the_net() -> void:
+	var away_goal := _goal(51, "ENG-MCI1")
+	away_goal["player_id"] = str(away_xi[9]["id"])
+	away_goal["player_name"] = str(away_xi[9]["name"])
+	for raw in [_goal(), away_goal]:
+		var goal: Dictionary = raw
+		var clip := _clip(goal, _sides(), 1)
+		var home_side: bool = str(goal["club_id"]) == str(goal["home"])
+		var out_dir: float = 1.0 if home_side else -1.0
+		var line: float = MatchPitchSheet.L if home_side else 0.0
+		var centre: float = MatchPitchSheet.W * 0.5
+		var max_depth: float = MatchPitchSheet.GOAL_D - MatchPitchSheet.GOAL_NET_INSET
+		var half_width: float = MatchPitchSheet.GOAL_W * 0.5 - MatchPitchSheet.GOAL_NET_INSET
+		var seen := 0
+		for raw_frame in clip["frames"]:
+			var frame: Dictionary = raw_frame
+			if int(frame.get("g", 0)) != 1:
+				continue
+			seen += 1
+			var b: Vector3 = GoalHighlight.ball_at(frame)
+			var depth: float = (b.x - line) * out_dir
+			assert_between(depth, -0.02, max_depth + 0.02,
+				"a goal clip frame left the net depth at %.2f" % depth)
+			assert_between(b.y, centre - half_width - 0.02, centre + half_width + 0.02,
+				"a goal clip frame left the net width at %.2f" % b.y)
+			assert_almost_eq(b.z, 0.0, 0.02, "the goal clip ball left the turf")
+		assert_gt(seen, 0, "the goal clip held no scored frame")
+
 func test_an_away_goal_is_mirrored() -> void:
 	var goal := _goal(51, "ENG-MCI1")
 	goal["player_id"] = str(away_xi[9]["id"])

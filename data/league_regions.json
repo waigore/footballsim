@@ -11,7 +11,7 @@
         "adds": "ADDS UCL · UEL · UECL",
         "default_on": true
       },
-      "countries": ["England", "Spain", "Germany", "Italy", "Netherlands", "France", "Portugal", "Belgium", "Scotland", "Turkey", "Greece"]
+      "countries": ["England", "Spain", "Germany", "Italy", "Netherlands", "France", "Portugal", "Belgium", "Scotland", "Turkey", "Greece", "Czechia"]
     },
     {
       "id": "south_america",

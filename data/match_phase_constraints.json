@@ -219,6 +219,12 @@
       "scope": "contest"
     },
     {
+      "id": "C-PHASE-37",
+      "text": "During the goal phase, from the scoring tick through every tick until the kick-off, the ball stays on the turf (z = 0) inside the conceding goal's net (0 to GOAL_D = 2.1 m past that goal line and within GOAL_W = 7.32 m across mid-width, inset 0.35 m from the back and side netting), rebounding with damping off the back and side netting and never exiting back onto the pitch.",
+      "tiers": ["A", "B"],
+      "scope": "goal_net"
+    },
+    {
       "id": "C-PHASE-38",
       "text": "Every goal-line exit in any half or extra-time period locks to the goal line the ball actually crossed, which is the defending side's own goal line; the locked side and crossing x match that line, the ball never snaps to the opposite end, and any corner or goal kick is placed at that same end.",
       "tiers": ["A", "B", "C"],

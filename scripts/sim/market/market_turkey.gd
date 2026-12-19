@@ -26,6 +26,10 @@ static func domestic_min(competition_id: String) -> int:
 	return cap("domestic_min_by_competition", competition_id)
 
 
+static func matchday_cap(competition_id: String) -> int:
+	return cap("matchday_foreign_cap_by_competition", competition_id)
+
+
 static func is_foreign(nationality: String, association: String) -> bool:
 	if association != ASSOCIATION:
 		if nationality.strip_edges() == "":
