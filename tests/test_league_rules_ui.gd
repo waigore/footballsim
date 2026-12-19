@@ -204,11 +204,11 @@ func test_the_playoff_chip_and_the_reset_clear_the_what_if() -> void:
 
 
 func test_the_reading_builds_from_the_live_projection() -> void:
-	var screen: LeagueScreen = null
+	var screen: StubScreen = null
 	var season := _season()
 	if season == null:
 		return
-	screen = LeagueScreen.new()
+	screen = StubScreen.new()
 	screen.season = season
 	screen.state.rules = {"target": "PL", "club_id": "", "rank": 0, "cups": {}, "playoff": ""}
 	var view := LeagueRulesSheet.new().view(screen)

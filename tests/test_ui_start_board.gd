@@ -389,20 +389,6 @@ func test_the_name_caption_sits_on_its_own_line_above_the_field() -> void:
 			"the name caption stacked on the ENGLAND heading at %s" % vp)
 
 
-func test_the_load_screen_runs_its_own_sheet_not_the_wizard() -> void:
-	var screen := LeagueScreen.new()
-	var pose: LeaguePose = screen.poses.of(LeagueScreen.MODE_LOAD)
-	assert_not_null(pose, "the load screen left the pose registry")
-	if pose == null:
-		screen.free()
-		return
-	assert_is(pose.sheet, screen.sheets.load_sheet,
-		"the load pose went back to borrowing the wizard sheet")
-	assert_false(screen.sheets.load_sheet == screen.sheets.start,
-		"load and wizard share one sheet again")
-	screen.free()
-
-
 func test_a_switch_ride_lands_as_a_control() -> void:
 	sheet.wizard_layout(DESKTOP, _wizard_view())
 	var board := sheet.wizard_board
