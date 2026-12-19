@@ -17,6 +17,12 @@ func _check_rules() -> void:
 			ball.pos, ball.vel, ball.z, ball.vz, goal_line)
 		var verdict := MatchGoalLineSheet.verdict(cross, W * 0.5, GOAL_W, GOAL_H,
 			ball.shot_branch, ball.planned_goal)
+		goal_line_audit = {
+			"cross": cross, "verdict": verdict, "shot_branch": ball.shot_branch,
+			"planned_goal": ball.planned_goal, "goal_line": goal_line,
+			"goal_team": goal_team, "last_touch_team": int(ball.last_touch_team),
+		}
+		MatchPhaseConstraints.audit("goal_line", self)
 		if verdict == "goal_mouth":
 			if ball.owner_id >= 0:
 				var carrier = by_id.get(ball.owner_id, null)
@@ -57,9 +63,9 @@ func _check_rules() -> void:
 			_score_goal(goal_team)
 			return
 		if verdict == "post" or verdict == "bar":
-			if _woodwork(goal_team, verdict, goal_line):
+			if _woodwork(goal_team, verdict, goal_line, cross):
 				return
-		_goal_line_out(goal_team)
+		_goal_line_out(goal_team, goal_line, cross.x)
 		return
 	if ball.pos.y <= 0.0 or ball.pos.y >= W:
 		_lock_ball_out()
@@ -219,16 +225,28 @@ func _assister_for(scorer: Variant, scoring_team: int, candidate_id: int,
 	return helper
 
 
-func _woodwork(goal_team: int, frame: String, goal_line: float) -> bool:
+func _woodwork(goal_team: int, frame: String, goal_line: float, cross: Vector2) -> bool:
 	var shooting: int = 1 - goal_team
 	var shooter = by_id.get(ball.last_touch_id, null)
+	var incoming: Vector2 = ball.vel
+	var shot_branch: String = ball.shot_branch
+	var planned_goal: bool = ball.planned_goal
+	var before: int = int(stats[shooting].get("woodwork", 0))
 	var credit := MatchGoalLineSheet.woodwork_credit(stats[shooting], shooting, ball.last_touch_team)
+	var after: int = int(stats[shooting].get("woodwork", 0))
+	woodwork_audit = {
+		"goal_team": goal_team, "frame": frame, "goal_line": goal_line, "cross": cross,
+		"shot_branch": shot_branch, "planned_goal": planned_goal,
+		"last_touch_team": int(ball.last_touch_team), "credited": bool(credit["credited"]),
+		"incoming_vel": incoming, "woodwork_before": before, "woodwork_after": after,
+	}
 	if not bool(credit["credited"]):
+		MatchPhaseConstraints.audit("woodwork", self)
 		return false
 	var across := 0.0
 	if frame != "bar":
 		across = rng.randf_range(1.5, 4.0)
-	var rebound := MatchGoalLineSheet.woodwork_rebound(frame, ball.pos.y, ball.vel, ball.z,
+	var rebound := MatchGoalLineSheet.woodwork_rebound(frame, cross.x, incoming, cross.y,
 		ball.vz, goal_line, L, W, GOAL_H, pitch_x(goal_team, 0.55), across)
 	var pos: Vector2 = rebound["pos"]
 	var vel: Vector2 = rebound["vel"]
@@ -243,18 +261,25 @@ func _woodwork(goal_team: int, frame: String, goal_line: float) -> bool:
 	ball.shot_branch = str(cleared["shot_branch"])
 	ball.planned_goal = bool(cleared["planned_goal"])
 	ball.loose_t = float(cleared["loose_t"])
+	woodwork_audit["rebound_pos"] = pos
+	woodwork_audit["rebound_vel"] = vel
+	woodwork_audit["shot_cleared"] = ball.shot_team < 0 and ball.shot_branch == "" \
+		and not ball.planned_goal
+	woodwork_audit["ball_branch"] = ball.shot_branch
+	woodwork_audit["ball_planned_goal"] = ball.planned_goal
+	woodwork_audit["out_of_play"] = out_of_play
 	if shooter != null:
 		_add_involvement(shooter, "woodwork", "Off the %s" % frame, shooter.pos)
 	_emit(str(credit["event"]), _narrate("woodwork", {"player": shooter.name if shooter != null else "The shot", "frame": frame}),
 		shooting, shooter)
 	_flash(0.6)
+	MatchPhaseConstraints.audit("woodwork", self)
 	return true
 
-func _goal_line_out(defending_team: int) -> void:
-	var goal_x := 0.0 if defending_team == 0 else L
-	var y := clampf(ball.pos.y, 0.0, W)
-	_lock_out({"line": "goal_line", "axis": "x", "side": goal_x,
-		"cross": Vector2(goal_x, y)}, defending_team)
+func _goal_line_out(defending_team: int, goal_line: float, cross_y: float) -> void:
+	var y := clampf(cross_y, 0.0, W)
+	_lock_out({"line": "goal_line", "axis": "x", "side": goal_line,
+		"cross": Vector2(goal_line, y)}, defending_team)
 
 func _offside(p, reason: String = "play") -> void:
 	if not p.offside_flag:

@@ -1,7 +1,6 @@
 # Match phase constraints
 
-Machine view: `data/match_phase_constraints.json`; prose mirror:
-`data/match_phase_constraints.md`.
+Machine view: `data/match_phase_constraints.json`.
 
 A match moves through `play`, `restart`, `goal`, `half_time`, `et_break`,
 `shootout` and `full_time`. Only the listed transitions exist. A goal returns to
@@ -19,6 +18,8 @@ with kick-off to the conceding side. An illegal-contest touch is not fair and
 never transfers the last touch.
 `C-PHASE-15` makes a penalty goal the taker's, never an own goal, and a held and
 carried penalty own goal carries no penalty mark.
+`C-PHASE-38` locks a goal-line exit to the crossed end; `C-PHASE-39` resolves
+the mouth and frame band through four shot branches.
 `C-PHASE-22` names a dead ball's taker. `C-PHASE-16`, `C-PHASE-23` and
 `C-PHASE-34` hold the throw-in 2 m ring, the corner and free-kick 9.15 m ring
 (with the goal-line exception) and the goal-kick area on every restart tick
@@ -26,10 +27,9 @@ after movement. `C-PHASE-35`
 keeps every non-taker teammate 3.0 m from the spot, taker and corner runners
 exempt. `C-PHASE-24` fixes the indirect free kick and corner aim, `C-PHASE-25`
 one base wait per kind, `C-PHASE-26` the late-game hold. `C-PHASE-27..36` are
-the keeper's Law 12 set: hands only inside his area, never a teammate's kick or
-throw-in, no re-handle after release, an eight-second corner, an AI that avoids
-the illegal claim, a held catch no opponent may strip, the short-kick gates and
-a two-second protected feet window inside his own area
+the keeper's Law 12 set: hands in his area only, back-pass and throw-in
+bans, no re-handle, an eight-second corner, an avoiding AI, no stripping a
+hold, short-kick gates and a two-second protected feet window
 ([DR-20261206-04](https://github.com/waigore/footballsim/wiki/dr-20261206-04),
 [Open play](https://github.com/waigore/footballsim/wiki/open-play#goalkeeping)).
 `C-PHASE-12` ends the match the tick a side drops below seven;

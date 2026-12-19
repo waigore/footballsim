@@ -80,6 +80,8 @@ func _ball_interactions(dt: float) -> void:
 	_lock_ball_out()
 	if out_of_play:
 		return
+	if ball.pos.x <= 0.0 or ball.pos.x >= L:
+		return
 	_check_keeper_eight()
 	if out_of_play or phase != "play":
 		return

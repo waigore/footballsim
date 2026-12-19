@@ -858,6 +858,53 @@ func test_a_priced_miss_never_converts_at_the_goal_line() -> void:
 	assert_eq(int(e.score[1]), 0, "the miss-branch goal was credited to the wrong side")
 
 
+func test_a_frame_aimed_shot_takes_the_frame_branch_and_aims_the_bar_just_over() -> void:
+	var e := _eng(16)
+	var p = _striker(e)
+	var goal: Vector2 = e.target_goal_pos(0)
+	p.pos = goal + Vector2(-18.0, 4.0)
+	_clear_box(e)
+	_park_keeper(e, goal + Vector2(-0.6, 0.0))
+	var gk = e._gk_of(1)
+	var dist: float = p.pos.distance_to(goal)
+	var saw_frame := false
+	var saw_bar := false
+	var saw_post := false
+	for i in range(600):
+		e.rng.seed = 42000 + i
+		var state: Dictionary = e._shot_state(p, goal, gk, 0.10, 1.0, 0.0, 0.6, dist, 0.0, false)
+		if str(state["branch_kind"]) != "frame":
+			continue
+		saw_frame = true
+		var framed_y: float = float(state["framed_y"])
+		var zt: float = float(state["zt"])
+		var offset: float = absf(framed_y - goal.y)
+		var aim_dist: float = p.pos.distance_to(Vector2(goal.x, framed_y))
+		var speed: float = e.ball.vel.length()
+		var flight: float = maxf(0.12, aim_dist / maxf(speed, 1.0))
+		var drag: float = clampf(0.055 * flight, 0.0, 0.85)
+		flight = maxf(0.12, -log(1.0 - drag) / 0.055)
+		var expected_vz: float = clampf((zt - 0.11) / flight + 0.5 * 9.81 * flight, -1.0, 9.0)
+		assert_almost_eq(e.ball.vz, expected_vz, 0.01,
+			"the frame shot flight ignored the distance to its aim point")
+		e._commit_shot(p, goal, dist, 0.0, 0.10, "shot", false, state)
+		assert_eq(str(e.ball.shot_branch), "frame", "a frame-aimed shot lost its branch")
+		assert_false(e.ball.planned_goal, "a frame-aimed shot became a planned goal")
+		if absf(offset - (e.GOAL_W * 0.5 + 0.07)) <= 0.001:
+			saw_post = true
+			assert_between(zt, 0.15, e.GOAL_H - 0.2,
+				"a frame post shot aimed outside the post height")
+		else:
+			saw_bar = true
+			assert_between(offset, 0.6, e.GOAL_W * 0.5 - 0.2,
+				"a frame bar shot aimed off the bar")
+			assert_almost_eq(zt, e.GOAL_H + 0.05, 0.001,
+				"a frame bar shot was not aimed just over the bar")
+	assert_true(saw_frame, "no priced-out chance took the frame branch")
+	assert_true(saw_bar, "no frame shot aimed at the bar")
+	assert_true(saw_post, "no frame shot aimed at a post")
+
+
 func test_force_goal_shots_are_planned_branches() -> void:
 	var e := _eng(9)
 	var p = _striker(e)
@@ -1282,6 +1329,90 @@ func test_the_kick_completes_when_the_ball_is_played_by_an_attacker() -> void:
 	assert_eq(eng.period_completion, "touch", "an attacker's touch did not end the kick")
 
 
+func test_an_end_of_period_penalty_miss_or_frame_in_the_mouth_is_out() -> void:
+	for branch in ["miss", "frame"]:
+		var eng := _end_period_engine(8210 + (0 if str(branch) == "miss" else 1))
+		eng.ball.owner_id = -1
+		eng.ball.pos = Vector2(eng.L + 0.2, eng.W * 0.5)
+		eng.ball.vel = Vector2(12.0, 6.0)
+		eng.ball.z = 1.0
+		eng.ball.vz = 0.0
+		eng.ball.planned_goal = false
+		eng.ball.shot_branch = str(branch)
+		eng.ball.last_touch_id = eng.period_penalty_taker_id
+		eng.ball.last_touch_team = 0
+		eng._resolve_period_penalty()
+		assert_eq(eng.period_completion, "out",
+			"an end-of-period %s in the mouth did not end as out" % branch)
+		assert_eq(int(eng.score[0]), 0, "the end-of-period %s moved the score" % branch)
+
+
+func test_an_end_of_period_penalty_reads_the_interpolated_goal_plane() -> void:
+	var eng := _end_period_engine(8212)
+	var taker = eng.by_id.get(eng.period_penalty_taker_id, null)
+	assert_not_null(taker, "the end-of-period kick named no taker")
+	eng.ball.owner_id = -1
+	eng.ball.pos = Vector2(eng.L + 0.5,
+		eng.W * 0.5 + eng.GOAL_W * 0.5 + 0.2)
+	eng.ball.vel = Vector2(10.0, 20.0)
+	eng.ball.z = 0.8
+	eng.ball.vz = 0.0
+	eng.ball.planned_goal = true
+	eng.ball.shot_branch = "planned"
+	eng.ball.shot_save_p = -1.0
+	eng.ball.last_touch_id = taker.id
+	eng.ball.last_touch_team = 0
+	var before: int = int(eng.score[0])
+	eng._resolve_period_penalty()
+	assert_eq(eng.period_completion, "goal",
+		"the over-shot penalty crossing was not read on the goal plane")
+	assert_eq(int(eng.score[0]), before + 1,
+		"the interpolated goal-plane crossing did not score")
+
+
+func test_an_open_play_penalty_off_the_frame_rebounds_live_and_keeps_the_double_touch() -> void:
+	var e := _eng(18)
+	e.phase = "play"
+	var spot := _penalty_spot(e, 0)
+	e._start_restart("penalty", 0, spot)
+	e._execute_restart()
+	assert_true(e.penalty_live, "the open-play penalty was not live")
+	var taker = e.by_id.get(e.penalty_live_taker_id, null)
+	assert_not_null(taker, "the live penalty named no taker")
+	var goal: Vector2 = e.target_goal_pos(0)
+	var dir_out: float = signf(goal.x - e.L * 0.5)
+	var cross_y: float = e.W * 0.5 + e.GOAL_W * 0.5 + 0.07
+	e.ball.pos = Vector2(goal.x + dir_out * 0.05, cross_y)
+	e.ball.vel = Vector2(dir_out * 24.0, 0.0)
+	e.ball.z = 1.0
+	e.ball.vz = 0.0
+	e.ball.last_touch_team = 0
+	e.ball.last_touch_id = taker.id
+	e.ball.shot_team = 0
+	e.ball.shot_time = e.clock
+	e.ball.shot_branch = "frame"
+	e.ball.planned_goal = false
+	var before: int = int(e.stats[0].get("woodwork", 0))
+	e._check_rules()
+	assert_eq(int(e.stats[0].get("woodwork", 0)), before + 1,
+		"the live penalty frame hit was not credited")
+	assert_false(e.out_of_play, "the live penalty frame rebound went out")
+	assert_true(e.penalty_live, "the live penalty flag was cleared by the rebound")
+	e.ball.pos = taker.pos + Vector2(0.4, 0.0)
+	e.ball.vel = Vector2.ZERO
+	e.ball.z = 0.2
+	e.ball.vz = 0.0
+	e.ball.owner_id = -1
+	e._claim_ball(taker)
+	assert_true(e.taker_second_touch, "the taker's second touch after the rebound was allowed")
+	assert_true(e.penalty_double_pending, "the second touch did not trip the guard")
+	e._flush_penalty_double_touch()
+	assert_eq(str(e.restart.get("type", "")), "free_kick",
+		"the double touch did not give a free kick")
+	assert_true(bool(e.restart.get("indirect", false)),
+		"the double-touch free kick was not indirect")
+
+
 func test_a_shot_over_the_goal_line_off_target_completes_as_out() -> void:
 	var eng := _end_period_engine(8206)
 	eng.ball.owner_id = -1
@@ -1425,6 +1556,7 @@ func test_a_scored_end_of_period_kick_ends_the_period_with_no_kickoff() -> void:
 	eng.ball.z = 0.9
 	eng.ball.vz = 0.0
 	eng.ball.planned_goal = true
+	eng.ball.shot_branch = "planned"
 	eng.ball.shot_team = 0
 	eng.ball.last_touch_id = eng.period_penalty_taker_id
 	eng.ball.last_touch_team = 0
