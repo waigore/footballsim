@@ -4,8 +4,8 @@ extends ConstraintDomain
 
 const DEFERRED := []
 const SCOPES := ["kickoff", "restart", "goal", "half_time", "et_break", "full_time",
-	"shootout", "play", "kick", "tick", "abandoned", "out", "claim", "decide",
-	"eight", "hold", "release", "contest"]
+	"shootout", "play", "kick", "tick", "abandoned", "out", "goal_line", "woodwork",
+	"claim", "decide", "eight", "hold", "release", "contest"]
 
 const DOMAIN := "match-phase"
 
@@ -32,6 +32,8 @@ const ID_COAST := MatchPhaseOutConstraints.ID_COAST
 const ID_OUT_SNAP := MatchPhaseOutConstraints.ID_OUT_SNAP
 const ID_OUT_KIND := MatchPhaseOutConstraints.ID_OUT_KIND
 const ID_OUT_SPOT := MatchPhaseOutConstraints.ID_OUT_SPOT
+const ID_OUT_END := MatchPhaseOutConstraints.ID_OUT_END
+const ID_WOODWORK := MatchPhaseGoalLineChecks.ID_WOODWORK
 
 static var enabled := false:
 	set(value):
@@ -47,6 +49,12 @@ static func audit(scope: String, engine: MatchEngine) -> Dictionary:
 			"checked": 0, "deferred": 0, "total": 0}
 	if not SCOPES.has(scope):
 		return {"ok": false, "reason": "unknown_scope", "scope": scope}
+	if scope == "goal_line":
+		return finish_log(DOMAIN, scope,
+			MatchPhaseGoalLineChecks.verdict_checks(engine.goal_line_audit), assert_on_breach)
+	if scope == "woodwork":
+		return finish_log(DOMAIN, scope,
+			MatchPhaseGoalLineChecks.woodwork_checks(engine.woodwork_audit), assert_on_breach)
 	var prev: Dictionary = engine.phase_audit
 	var found: Array = []
 	found.append_array(MatchPhaseGates.transition(prev, str(engine.phase)))
@@ -93,7 +101,8 @@ static func checked_ids() -> Array:
 	ids.append_array(MatchKeeperChecks.checked_ids())
 	ids.append_array([MatchPhaseOutConstraints.ID_OUT, MatchPhaseOutConstraints.ID_COAST,
 		MatchPhaseOutConstraints.ID_OUT_SNAP, MatchPhaseOutConstraints.ID_OUT_KIND,
-		MatchPhaseOutConstraints.ID_OUT_SPOT, MatchPhaseOffside.ID_POSITION,
+		MatchPhaseOutConstraints.ID_OUT_SPOT, MatchPhaseOutConstraints.ID_OUT_END,
+		MatchPhaseGoalLineChecks.ID_WOODWORK, MatchPhaseOffside.ID_POSITION,
 		MatchPhaseOffside.ID_INVOLVEMENT, MatchPhaseOffside.ID_RESET,
 		MatchPhaseOffside.ID_RESTART, MatchPhaseOffside.ID_ONE_WHISTLE])
 	return ids
