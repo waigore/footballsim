@@ -657,7 +657,7 @@ func test_greek_head_to_head_uses_regular_season_finish_and_stays_in_band() -> v
 		{"club_id": b, "club_name": str(clubs[1]["name"]), "points": 10, "gf": 10, "ga": 9},
 	]
 	var seats := {b: 1, a: 2}
-	var sorted := TffHeadToHead.sort_table("GSL", rows, LeagueRules.read("GSL"), seats)
+	var sorted := TffHeadToHead.sort_table("GSL", rows, LeagueRulesTemplates.template("GSL"), seats)
 	assert_eq(str((sorted[0] as Dictionary)["club_id"]), b,
 		"the regular-season finish did not break the tied Greek head-to-head")
 	PLDatabase.execute(
@@ -674,7 +674,7 @@ func test_greek_head_to_head_uses_regular_season_finish_and_stays_in_band() -> v
 		{"club_id": c, "club_name": str(clubs[2]["name"]), "points": 10, "gf": 9, "ga": 1},
 	]
 	var lock := {"championship": [a], "europe": [b, c], "relegation": []}
-	var locked := TffHeadToHead.sort_locked("GSL", tie, LeagueRules.read("GSL"), lock)
+	var locked := TffHeadToHead.sort_locked("GSL", tie, LeagueRulesTemplates.template("GSL"), lock)
 	assert_eq(str((locked[0] as Dictionary)["club_id"]), a,
 		"head-to-head sorting crossed into the championship band")
 	PLDatabase.execute("DELETE FROM league_fixture WHERE id LIKE 'test-gre-%';")
