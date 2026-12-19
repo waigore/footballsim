@@ -589,6 +589,17 @@
       "wiz_name_hint_desktop",
       "wiz_name_hint_phone",
       "wiz_name_typed_desktop"
+    ],
+    "greece_shots": [
+      "greece_wizard",
+      "greece_hub",
+      "greece_table_split",
+      "greece_rules_h2h",
+      "greece_cups",
+      "greece_cup",
+      "greece_cup_bracket",
+      "greece_super_cup",
+      "greece_registration"
     ]
   },
   "version": 1

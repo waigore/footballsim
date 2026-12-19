@@ -33,9 +33,10 @@ static func real_rows(competition_id: String = "PL") -> Array:
 	var out: Array = []
 	for i in range(rows.size()):
 		var row: Dictionary = rows[i]
+		var stored := int(row.get("matchday", 0))
 		out.append({
 			"id": "real-" + tag + str(row["id"]),
-			"matchday": int(numbers[i]),
+			"matchday": stored if stored > 0 else int(numbers[i]),
 			"kickoff": str(row["kickoff"]),
 			"kickoff_time": "",
 			"home": str(row["home_club_id"]),
