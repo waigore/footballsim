@@ -46,6 +46,7 @@ func _init(seed_in: int = 4242, home_id: String = "ENG-MUN1", away_id: String = 
 				"bench_out": int(teams[t].get("bench_out", 0))}))
 	manager = MatchManager.new(self)
 	brain = MatchAI.new(self)
+	brain.on_ball = MatchPressurePlanning.new(brain)
 	if _sub_short_at_kickoff:
 		if directed:
 			abandoned = true
