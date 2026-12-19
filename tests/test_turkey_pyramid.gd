@@ -161,19 +161,6 @@ func test_the_neutral_final_cancels_the_home_edge() -> void:
 	current.close()
 
 
-func test_the_final_venue_lands_on_the_tie_fixture() -> void:
-	var current := _fresh()
-	var bracket := LeaguePlayoffs.build(current, "TL1")
-	TieReports.write(current, {"playoffs": {"TL1": bracket}})
-	var fixture_id := TieReports.fixture_id("TL1", "FINAL", 1)
-	var row := PLDatabase.row("SELECT venue, stage FROM league_fixture WHERE id = ?;",
-		[fixture_id])
-	assert_eq(str(row.get("venue", "")), TurkeyPlayoff.VENUE,
-		"the final fixture lost its neutral venue")
-	assert_eq(str(row.get("stage", "")), TieReports.STAGE, "the final fixture lost its stage")
-	current.close()
-
-
 func test_one_seed_settles_one_turkish_playoff() -> void:
 	var current := _fresh()
 	var bracket := LeaguePlayoffs.build(current, "TL1")

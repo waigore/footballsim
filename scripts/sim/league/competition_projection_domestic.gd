@@ -14,7 +14,6 @@ const PLAYOFF_ENTRY := {
 	"french_ligue2_ladder": "BARRAGE",
 	"portugal_playoff": "SEMI-FINALS",
 	"belgium_playoff": "SEMI-FINALS",
-	"turkey_playoff": "QUARTER-FINALS",
 	"argentina_apd": "ZONE TABLE",
 	"argentina_apn": "REDUCIDO",
 }
