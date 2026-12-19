@@ -524,3 +524,392 @@ static func _dugout_engine(seed_in: int, minute: float, score: Array) -> MatchEn
 	for t in range(2):
 		eng.score[t] = int(score[t]) if score.size() > t else 0
 	return eng
+
+
+static func _stats_engine(seed_in: int) -> MatchEngine:
+	var eng := _engine(seed_in, "ENG-MUN1", "ENG-MCI1")
+	eng.phase = "play"
+	eng.restart = {}
+	eng.ball.owner_id = -1
+	return eng
+
+
+static func _stats_outfield(eng: MatchEngine, team: int) -> MatchPlayer:
+	for p in eng.players:
+		if p.team == team and not p.is_gk:
+			return p
+	return null
+
+
+static func _park_keepers(eng: MatchEngine) -> void:
+	for p in eng.players:
+		if p.is_gk:
+			p.pos = Vector2(52.5, 34.0)
+			p.cooldown = 0.0
+
+
+static func stats_frame_shot(seed_in: int, y: float, z: float,
+		planned_goal: bool = false) -> Dictionary:
+	var eng := _stats_engine(seed_in)
+	_park_keepers(eng)
+	var shooter := _stats_outfield(eng, 0)
+	var goal: Vector2 = eng.target_goal_pos(0)
+	var line_x: float = eng.L if goal.x > 1.0 else 0.0
+	eng.ball.pos = Vector2(line_x + (0.10 if line_x > 1.0 else -0.10), y)
+	eng.ball.z = z
+	eng.ball.vz = 0.0
+	eng.ball.vel = Vector2(-22.0 if line_x > 1.0 else 22.0, 0.0)
+	eng.ball.shot_team = 0
+	eng.ball.shot_time = eng.clock
+	eng.ball.shot_saved = false
+	eng.ball.last_touch_id = shooter.id
+	eng.ball.last_touch_team = 0
+	eng.ball.planned_goal = planned_goal
+	eng._check_rules()
+	var facts := {
+		"score": int(eng.score[0]) + int(eng.score[1]),
+		"woodwork_0": int(eng.stats[0]["woodwork"]),
+		"woodwork_1": int(eng.stats[1]["woodwork"]),
+		"ball_x": float(eng.ball.pos.x),
+		"length": float(eng.L),
+		"phase": str(eng.phase),
+		"woodwork_events": _event_count(eng, "woodwork"),
+		"shooter_goals": int(shooter.stats["goals"]),
+		"out_of_play": bool(eng.out_of_play),
+	}
+	if eng.out_of_play:
+		var guard := 0
+		while eng.out_of_play and guard < 600:
+			eng._update_out(1.0 / 60.0)
+			guard += 1
+	facts["coasted_phase"] = str(eng.phase)
+	return facts
+
+
+static func stats_interception(seed_in: int, mode: String) -> Dictionary:
+	var eng := _stats_engine(seed_in)
+	var passer := _stats_outfield(eng, 0)
+	var rival := _stats_outfield(eng, 1)
+	var mate: MatchPlayer = null
+	for p in eng.players:
+		if p.team == 0 and not p.is_gk and p.id != passer.id:
+			mate = p
+			break
+	var claimant := rival
+	if mode == "mate":
+		claimant = mate
+	passer.pos = Vector2(52.0, 34.0)
+	eng.ball.owner_id = passer.id
+	passer.has_ball = true
+	if mode == "clearance":
+		eng.clear_ball(passer, Vector2(30.0, 34.0))
+	else:
+		eng.pass_ball(passer, Vector2(60.0, 34.0))
+	if mode == "late":
+		eng.clock += MatchStats.INTERCEPTION_WINDOW + 1.0
+	eng._claim_ball(claimant)
+	return {
+		"claimant_interceptions": int(claimant.stats["interceptions"]),
+		"side_interceptions": int(eng.stats[claimant.team]["interceptions"]),
+		"passer_passes_ok": int(passer.stats["passes_ok"]),
+		"owner_is_claimant": int(eng.ball.owner_id) == int(claimant.id),
+		"passer_dispossessions": int(passer.stats["dispossessions"]),
+		"claimant_dispossessions": int(claimant.stats["dispossessions"]),
+	}
+
+
+static func stats_tackle(seed_in: int) -> Dictionary:
+	var eng := _stats_engine(seed_in)
+	var defender := _stats_outfield(eng, 1)
+	var carrier := _stats_outfield(eng, 0)
+	defender.pos = Vector2(52.0, 34.0)
+	defender.facing = Vector2.RIGHT
+	carrier.pos = Vector2(52.6, 34.0)
+	defender.attr["def"] = 100
+	carrier.attr["dri"] = 1
+	var won := 0
+	var errors: Array = []
+	for i in range(40):
+		carrier.has_ball = true
+		eng.ball.owner_id = carrier.id
+		defender.cooldown = 0.0
+		var tackles_before: int = int(defender.stats["tackles"])
+		var stripped_before: int = int(carrier.stats["dispossessions"])
+		eng._attempt_tackle(defender, carrier)
+		var tackles_after: int = int(defender.stats["tackles"])
+		var stripped_after: int = int(carrier.stats["dispossessions"])
+		if tackles_after > tackles_before:
+			won += 1
+			if tackles_after != tackles_before + 1:
+				errors.append("a won tackle counted twice")
+			if stripped_after != stripped_before + 1:
+				errors.append("a won tackle did not count one dispossession on the carrier (loop %d)" % i)
+			if bool(carrier.has_ball):
+				errors.append("a won tackle left the carrier with the ball")
+		elif stripped_after != stripped_before:
+			errors.append("a failed tackle or foul counted a dispossession (loop %d)" % i)
+	return {
+		"won": won,
+		"errors": errors,
+		"defender_tackles": int(defender.stats["tackles"]),
+	}
+
+
+static func stats_dispossessions_snapshot(seed_in: int) -> Dictionary:
+	var eng := _stats_engine(seed_in)
+	var carrier := _stats_outfield(eng, 0)
+	carrier.stats["dispossessions"] = 3
+	var copy := _engine(seed_in, "ENG-MUN1", "ENG-MCI1")
+	copy.from_dict(eng.to_dict())
+	var restored = copy.by_id.get(carrier.id, null)
+	if restored == null:
+		return {"found": false, "dispossessions": -1}
+	return {"found": true, "dispossessions": int(restored.stats.get("dispossessions", -1))}
+
+
+static func stats_momentum(seed_in: int, emits: int, xg: float) -> Dictionary:
+	var eng := _stats_engine(seed_in)
+	for _i in range(emits):
+		eng._emit("shot", "Chance!", 0, null, {"xg": xg})
+	var summary: Dictionary = eng.summary()
+	var summary_m: Vector2 = summary.get("momentum", Vector2.ZERO)
+	return {
+		"has_momentum": summary.has("momentum"),
+		"summary": summary_m,
+		"live": eng.momentum_level(),
+	}
+
+
+static func stats_rating(seed_in: int) -> Dictionary:
+	var eng := _stats_engine(seed_in)
+	var p := _stats_outfield(eng, 0)
+	p.stats["goals"] = 2
+	p.stats["shots"] = 3
+	p.stats["passes_ok"] = 40
+	eng._end_match()
+	return {
+		"stored": float(p.stats["rating"]),
+		"expected": PLSimStats.rating(p.stats),
+	}
+
+
+static func stats_priced_out_chances(seed_in: int, n: int, goal_w: float) -> Dictionary:
+	var eng := _stats_engine(seed_in)
+	var p := _stats_outfield(eng, 0)
+	var goal: Vector2 = eng.target_goal_pos(0)
+	p.pos = goal + Vector2(-9.0, 0.0)
+	for q in eng.players:
+		if q.team == 1 and not q.is_gk:
+			q.pos = Vector2(goal.x - 9.0, 4.0)
+		elif q.is_gk:
+			q.pos = goal + Vector2(-0.6, 0.0)
+			q.cooldown = 0.0
+	var at_frame := 0
+	var inside := 0
+	for i in range(n):
+		eng.rng.seed = 30000 + i
+		eng.shoot_ball(p, 0.0, 0.5, 1.0)
+		if eng.ball.planned_goal:
+			continue
+		var t: float = (goal.x - p.pos.x) / maxf(absf(eng.ball.vel.x), 0.1)
+		var y_at: float = p.pos.y + eng.ball.vel.y * t
+		var dy: float = absf(y_at - goal.y)
+		if dy <= goal_w * 0.5:
+			inside += 1
+		elif dy <= goal_w * 0.5 + MatchStats.FRAME_R:
+			at_frame += 1
+	return {"at_frame": at_frame, "inside": inside, "n": n}
+
+
+static func stats_forced_goal(seed_in: int) -> Dictionary:
+	var eng := _stats_engine(seed_in)
+	var p := _stats_outfield(eng, 0)
+	var goal: Vector2 = eng.target_goal_pos(0)
+	p.pos = goal + Vector2(-9.0, 0.0)
+	eng.shoot_ball(p, 0.0, 0.5, 1.0, "shot", true)
+	return {
+		"planned_goal": bool(eng.ball.planned_goal),
+		"shot_branch": str(eng.ball.shot_branch),
+		"shot_save_p": float(eng.ball.shot_save_p),
+		"shooter_state": str(p.state),
+		"shot_team": int(eng.ball.shot_team),
+		"shooter_team": int(p.team),
+	}
+
+
+static func pitch_restart_positions(seed_in: int) -> Dictionary:
+	var eng := _engine(seed_in, "ENG-MUN1", "ENG-MCI1")
+	eng._start_restart("penalty", 0, Vector2.ZERO)
+	var penalty_x: float = Vector2(eng.restart["pos"]).x
+	eng.phase = "play"
+	eng._start_restart("goal_kick", 1, Vector2.ZERO)
+	return {"penalty_x": penalty_x, "goal_kick_x": Vector2(eng.restart["pos"]).x}
+
+
+static func _pitch_engine(seed_in: int) -> MatchEngine:
+	var eng := _engine(seed_in, "ENG-MUN1", "ENG-MCI1")
+	eng.phase = "play"
+	eng.possession_team = 0
+	return eng
+
+
+static func _walk_reach(eng: MatchEngine, p: MatchPlayer) -> float:
+	var bp: Vector2 = eng.ball.pos
+	var bv: Vector2 = eng.ball.vel
+	var spd: float = Attrs.max_speed(p) * (0.72 + 0.28 * p.stamina)
+	var t := 0.0
+	while t < 3.6:
+		if p.pos.distance_to(bp) <= spd * t + 1.35:
+			return t
+		bp += bv * 0.12
+		var dec: float = 0.95 + 0.055 * bv.length()
+		bv = bv.move_toward(Vector2.ZERO, dec * 0.12)
+		t += 0.12
+	return 9.0
+
+
+static func _walk_intercept(eng: MatchEngine, p: MatchPlayer) -> Vector2:
+	var bp: Vector2 = eng.ball.pos
+	var bv: Vector2 = eng.ball.vel
+	var spd: float = Attrs.max_speed(p) * (0.72 + 0.28 * p.stamina)
+	var t := 0.0
+	var last := bp
+	while t < 3.6:
+		last = bp
+		if p.pos.distance_to(bp) <= spd * t + 1.35:
+			return bp
+		bp += bv * 0.12
+		var dec: float = 0.95 + 0.055 * bv.length()
+		bv = bv.move_toward(Vector2.ZERO, dec * 0.12)
+		t += 0.12
+	return last
+
+
+static func pitch_in_flight_queries() -> Dictionary:
+	var eng := _pitch_engine(31)
+	eng.ball.pos = eng.to_world(0, Vector2(0.55, 0.5))
+	eng.ball.vel = Vector2(12.0, 2.5)
+	eng.ball.owner_id = -1
+	var pq := PitchQueries.new(eng)
+	var path: Dictionary = pq.ball_trajectory()
+	var rows: Array = []
+	for p in eng.players:
+		if p.sent_off:
+			continue
+		rows.append({
+			"key": str(p.key),
+			"shared_reach": pq.reach_time_on(p, path),
+			"walk_reach": _walk_reach(eng, p),
+			"shared_intercept": pq.intercept_on(p, path),
+			"walk_intercept": _walk_intercept(eng, p),
+			"wrapper_reach": pq.ball_reach_time(p),
+			"wrapper_intercept": pq.intercept_point(p),
+		})
+	return {"path_points": (path["points"] as PackedVector2Array).size(), "rows": rows}
+
+
+static func pitch_ball_queries(seed_in: int, index: int, offset: Vector2) -> Dictionary:
+	var eng := _pitch_engine(seed_in)
+	var pq := PitchQueries.new(eng)
+	var p: MatchPlayer = eng.players[index]
+	eng.ball.pos = p.pos + offset
+	eng.ball.vel = Vector2.ZERO
+	var path: Dictionary = pq.ball_trajectory()
+	return {
+		"key": str(p.key),
+		"reach_time": pq.reach_time_on(p, path),
+		"unreachable": PitchQueries.UNREACHABLE,
+		"intercept": pq.intercept_on(p, path),
+		"ball_pos": eng.ball.pos,
+	}
+
+
+static func pitch_defensive_line_deepest(seed_in: int) -> Dictionary:
+	var eng := _pitch_engine(seed_in)
+	var pq := PitchQueries.new(eng)
+	var rows: Array = []
+	for t in range(2):
+		var deepest: MatchPlayer = null
+		var deepest_ax := 1.0e9
+		for p in eng.players:
+			if p.team != t or p.sent_off or p.is_gk or not AttrRoles.is_defender(p.role):
+				continue
+			var ax: float = eng.attacking_x(t, p.pos)
+			if ax < deepest_ax:
+				deepest_ax = ax
+				deepest = p
+		rows.append({
+			"team": t,
+			"found": deepest != null,
+			"line": pq.defensive_line(t),
+			"deepest": deepest.pos if deepest != null else Vector2.ZERO,
+		})
+	return {"rows": rows}
+
+
+static func pitch_defensive_line_shared(seed_in: int) -> Dictionary:
+	var eng := _pitch_engine(seed_in)
+	var pq := PitchQueries.new(eng)
+	var shared := {}
+	var rows: Array = []
+	for p in eng.players:
+		if p.team != 0 or p.sent_off or p.is_gk or not AttrRoles.is_defender(p.role):
+			continue
+		if not shared.has(p.team):
+			shared[p.team] = pq.defensive_line(p.team)
+		rows.append({
+			"key": str(p.key),
+			"shared": shared[p.team],
+			"read": pq.defensive_line(p.team),
+		})
+	return {"rows": rows}
+
+
+static func pitch_defensive_line_moves(seed_in: int) -> Dictionary:
+	var eng := _pitch_engine(seed_in)
+	var pq := PitchQueries.new(eng)
+	var before: Vector2 = pq.defensive_line(1)
+	var backs: Array = []
+	for p in eng.players:
+		if p.team == 1 and not p.sent_off and not p.is_gk and AttrRoles.is_defender(p.role):
+			backs.append(p)
+	var facts := {"back_count": backs.size(), "before": before,
+		"after": before, "deepest_pos": before}
+	if backs.is_empty():
+		return facts
+	var spot: Vector2 = eng.to_world(1, Vector2(0.30, 0.5))
+	for i in backs.size():
+		backs[i].pos = spot + Vector2(0.0, 3.0 * float(i))
+	backs[0].pos = eng.to_world(1, Vector2(0.22, 0.5))
+	facts["after"] = pq.defensive_line(1)
+	facts["deepest_pos"] = backs[0].pos
+	return facts
+
+
+static func pitch_seeded_reproducible(seed_in: int) -> Dictionary:
+	var a := _engine(seed_in, "ENG-MUN1", "ENG-MCI1")
+	var b := _engine(seed_in, "ENG-MUN1", "ENG-MCI1")
+	var seen: Array = []
+	var after_play := 0
+	for _i in 140:
+		if a.phase == "half_time":
+			a.begin_second_half()
+			b.begin_second_half()
+		a.tick()
+		b.tick()
+		if not seen.has(a.phase):
+			seen.append(a.phase)
+		if seen.has("play"):
+			after_play += 1
+			if after_play >= 36:
+				break
+	var positions_match := true
+	for i in a.players.size():
+		if a.players[i].pos != b.players[i].pos:
+			positions_match = false
+	return {
+		"saw_play": seen.has("play"),
+		"positions_match": positions_match,
+		"ball_match": a.ball.pos == b.ball.pos,
+		"score_match": a.score == b.score,
+	}
