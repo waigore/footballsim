@@ -173,27 +173,14 @@ func test_the_out_list_lists_only_the_rows_that_apply() -> void:
 
 func test_auto_and_watch_settle_the_same_events_into_the_same_rows() -> void:
 	var watch_season := _fresh("parity_watch")
-	var engine = TestEngineBoot.match(SEED, _club(), _other_club())
-	engine.tick()
-	var hurt = null
-	var booked = null
-	for p in engine.players:
-		if int(p.team) != 0:
-			continue
-		if hurt == null:
-			hurt = p
-		elif booked == null:
-			booked = p
-			break
-	assert_true(hurt != null and booked != null, "the engine has no home players")
-	hurt.injured = true
-	booked.yellow = 2
-	var home_club := str(engine.teams[0]["id"])
-	var away_club := str(engine.teams[1]["id"])
-	var hurt_id := str(hurt.key)
-	var booked_id := str(booked.key)
+	var out := TestMatchEnvelope.settle_watch(watch_season.record, SEED, _club(), _other_club(),
+		"2026-08-15", 1, COMP, int(watch_season.rng.seed))
+	assert_true(bool(out["found"]), "the engine fielded no home pair")
+	var home_club := str(out["home_club"])
+	var away_club := str(out["away_club"])
+	var hurt_id := str(out["hurt_id"])
+	var booked_id := str(out["booked_id"])
 	var date := "2026-08-15"
-	LeagueSettle.watch(watch_season.record, engine, [], int(watch_season.rng.seed), date, 1, COMP)
 	PLDatabase.invalidate_caches()
 	var watch_rows := _absence_rows(home_club)
 	var auto_season := _fresh("parity_auto")
