@@ -309,6 +309,90 @@ class FakeNewsScreen:
 		pass
 
 
+func _baseline(label: Label) -> float:
+	return label.position.y + WikiText.ascent(label,
+		int(label.get_theme_font_size("font_size")))
+
+
+func _flat_event(club_id: String, club_name: String) -> Dictionary:
+	return {"id": 7, "badge": "INJURY", "date": "2026-08-14", "club_id": club_id,
+		"club_name": club_name, "headline": "CASEMIRO INJURED · MUSCLE",
+		"detail": "%s · RETURNS 3 WEEKS" % club_name.to_upper(), "new": true,
+		"door": "player:P7", "saga": false}
+
+
+func test_the_flat_card_draws_four_clear_bands_with_an_inline_flag() -> void:
+	_fresh("flat_flag")
+	var club := str(PLDatabase.row(
+		"SELECT id FROM club WHERE country = 'ENG' AND stub = 0 ORDER BY id LIMIT 1;",
+		[]).get("id", ""))
+	assert_ne(club, "", "the pristine had no flagged club")
+	var card := InterestNewsCard.new()
+	add_child(card)
+	card.size = Vector2(360.0, 96.0)
+	var event := _flat_event(club, "Manchester United")
+	card.show_event(event)
+	var flag := card.get_node("Flag0") as TextureRect
+	assert_true(flag.visible, "the flagged flat card dropped its flag")
+	assert_almost_eq(flag.position.y, 27.0, 0.001, "the flag left the club-name line")
+	assert_lte(flag.position.y + flag.size.y, _baseline(card.get_node("Club") as Label) + 0.001,
+		"the flag hangs below the club-name baseline")
+	assert_gt(flag.position.y, _baseline(card.get_node("Badge") as Label),
+		"the flag rises above the badge baseline")
+	assert_almost_eq(flag.position.x, InterestNewsCard.INSET, 0.001,
+		"the flag left the left inset")
+	var club_label := card.get_node("Club") as Label
+	assert_almost_eq(club_label.position.x, flag.position.x + flag.size.x + 6.0, 0.001,
+		"the club name lost its flag gap")
+	var badge_y := _baseline(card.get_node("Badge") as Label)
+	var club_y := _baseline(club_label)
+	var head_y := _baseline(card.get_node("Headline") as Label)
+	var detail_y := _baseline(card.get_node("Detail") as Label)
+	assert_almost_eq(badge_y, 17.0, 0.001, "the badge moved off band 1")
+	assert_almost_eq(_baseline(card.get_node("Date") as Label), 17.0, 0.001,
+		"the date moved off band 1")
+	assert_almost_eq(club_y, 38.0, 0.001, "the club moved off band 2")
+	assert_almost_eq(_baseline(card.get_node("New") as Label), 38.0, 0.001,
+		"NEW moved off band 2")
+	assert_almost_eq(head_y, 58.0, 0.001, "the headline moved off band 3")
+	assert_almost_eq(detail_y, 78.0, 0.001, "the detail moved off band 4")
+	assert_gte(club_y - badge_y, 8.0, "band 2 did not clear band 1")
+	assert_gte(head_y - club_y, 8.0, "band 3 did not clear band 2")
+	assert_gte(detail_y - head_y, 8.0, "band 4 did not clear band 3")
+	var bare := event.duplicate(true)
+	bare["club_id"] = "NOFLAG"
+	card.show_event(bare)
+	var bare_flag := card.get_node_or_null("Flag0") as TextureRect
+	assert_true(bare_flag == null or not bare_flag.visible,
+		"the no-flag card kept a flag")
+	assert_almost_eq(club_label.position.x, InterestNewsCard.INSET, 0.001,
+		"the no-flag club left a blank gap")
+	card.queue_free()
+
+
+func test_the_flat_card_keeps_clear_air_at_a_narrow_right_edge() -> void:
+	var card := InterestNewsCard.new()
+	add_child(card)
+	card.size = Vector2(240.0, 96.0)
+	var event := _flat_event("NOFLAG", "Manchester United")
+	card.show_event(event)
+	var badge := card.get_node("Badge") as Label
+	var date := card.get_node("Date") as Label
+	var club := card.get_node("Club") as Label
+	var fresh := card.get_node("New") as Label
+	assert_lte(badge.position.x + badge.size.x, date.position.x - 8.0 + 0.01,
+		"the badge ran into the date")
+	assert_lte(club.position.x + club.size.x, fresh.position.x - 8.0 + 0.01,
+		"the club name ran into NEW")
+	assert_eq(fresh.text, "NEW", "the fresh card lost NEW")
+	event["new"] = false
+	card.show_event(event)
+	assert_eq(fresh.text, "", "the read card kept NEW")
+	assert_lte(club.position.x + club.size.x, 240.0 - 12.0 + 0.01,
+		"the read club name ran past the right edge")
+	card.queue_free()
+
+
 func test_the_board_and_card_draw_every_event() -> void:
 	var season := _fresh("board")
 	var club := _club(season)
