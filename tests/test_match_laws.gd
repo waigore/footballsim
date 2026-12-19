@@ -714,6 +714,58 @@ func test_a_goal_mouth_crossing_is_not_locked_early() -> void:
 	eng.ball.planned_goal = true
 	assert_false(eng._lock_ball_out(), "a goal-mouth crossing was locked out early")
 	assert_false(eng.out_of_play, "a goal-mouth crossing stopped in the out")
+	var post := MatchEngine.new(730)
+	post.phase = "play"
+	post.ball.pos = Vector2(post.L, post.W * 0.5 + post.GOAL_W * 0.5 + 0.07)
+	post.ball.z = 1.0
+	assert_false(post._lock_ball_out(), "a post-band crossing was locked out early")
+	var angled := MatchEngine.new(731)
+	angled.phase = "play"
+	angled.ball.pos = Vector2(angled.L + 0.3, angled.W * 0.5 + 4.0)
+	angled.ball.vel = Vector2(30.0, 20.0)
+	angled.ball.z = 1.0
+	assert_false(angled._lock_ball_out(),
+		"an angled crossing interpolating inside the band was locked out early")
+	var wide := MatchEngine.new(732)
+	wide.phase = "play"
+	wide.ball.pos = Vector2(wide.L, wide.W * 0.5 + wide.GOAL_W * 0.5 + 0.30)
+	wide.ball.z = 1.0
+	assert_true(wide._lock_ball_out(), "a wide crossing outside the frame band was not locked out")
+
+
+func test_a_second_half_goal_line_exit_coasts_behind_the_crossed_line() -> void:
+	var eng := MatchEngine.new(76)
+	eng.half = 2
+	eng.teams[0]["dir"] = -1
+	eng.teams[1]["dir"] = 1
+	eng.phase = "play"
+	eng.ball.pos = Vector2(-0.1, 34.0)
+	eng.ball.vel = Vector2(-20.0, 0.0)
+	eng.ball.z = 2.8
+	eng.ball.vz = 0.0
+	eng.ball.last_touch_team = 0
+	eng.ball.last_touch_id = -1
+	eng.ball.shot_team = 0
+	eng.ball.shot_branch = "miss"
+	eng.ball.planned_goal = false
+	eng._check_rules()
+	assert_true(eng.out_of_play, "the second-half exit was not locked")
+	assert_almost_eq(float(eng.out_state.get("side", 999.0)), 0.0, 0.01,
+		"the second-half exit snapped to the far end")
+	var lowest := 0.0
+	var ticks := 0
+	while eng.out_of_play and ticks < 600:
+		eng._ball_physics(1.0 / 60.0)
+		eng._update_out(1.0 / 60.0)
+		lowest = minf(lowest, eng.ball.pos.x)
+		ticks += 1
+	assert_lt(lowest, -0.2, "the ball did not run out behind the crossed line")
+	assert_gte(lowest, -eng.OUT_RUNOFF_M - 0.01, "the ball ran past the 3 m runoff")
+	assert_eq(str(eng.restart["type"]), "goal_kick",
+		"the exit gave a %s" % str(eng.restart["type"]))
+	assert_eq(int(eng.restart["team"]), 1, "the goal kick went to the wrong side")
+	assert_almost_eq((eng.restart["pos"] as Vector2).x, 5.5, 0.01,
+		"the goal kick sat at the wrong end")
 
 
 func test_an_out_lock_is_idempotent() -> void:

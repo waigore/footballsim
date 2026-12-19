@@ -31,7 +31,8 @@ static func audit(scope: String, engine: MatchEngine) -> Array:
 	found.append_array(MatchRestartChecks.wait_checks(kind, restart))
 	found.append_array(MatchRestartChecks.hold_checks(kind,
 		MatchRestartChecks.hold_facts(engine, restart)))
-	found.append_array(out_checks(kind, team, pos, restart))
+	found.append_array(out_checks(kind, team, pos, restart,
+		out_defender_line(engine, restart)))
 	return found
 
 
@@ -54,11 +55,26 @@ static func step_checks(restart: Dictionary) -> Array:
 	return found
 
 
-static func out_checks(kind: String, team: int, pos: Vector2, restart: Dictionary) -> Array:
+static func out_checks(kind: String, team: int, pos: Vector2, restart: Dictionary,
+		defender_line: float = -1.0) -> Array:
 	var out: Variant = restart.get("out", {})
 	if not out is Dictionary or (out as Dictionary).is_empty():
 		return []
-	return MatchPhaseOutConstraints.restart_checks(kind, team, pos, out as Dictionary)
+	return MatchPhaseOutConstraints.restart_checks(kind, team, pos, out as Dictionary,
+		defender_line)
+
+
+static func out_defender_line(engine: MatchEngine, restart: Dictionary) -> float:
+	var out: Variant = restart.get("out", {})
+	if not out is Dictionary or (out as Dictionary).is_empty():
+		return -1.0
+	var facts: Dictionary = out
+	if str(facts.get("line", "")) != "goal_line":
+		return -1.0
+	var defender := int(facts.get("defender", -1))
+	if defender < 0 or defender > 1:
+		return -1.0
+	return engine.own_goal_pos(defender).x
 
 
 static func opponent_distances(engine: MatchEngine, pos: Vector2, team: int) -> Array:
