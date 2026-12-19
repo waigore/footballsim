@@ -25,6 +25,7 @@ static func admit(player_id: String, club_id: String, competition_id: String,
 	var reasons := MarketEligibility.admits(competition_id, association, counts, {
 		"nationality": str(player.get("nationality", "")),
 		"age": int(player.get("age", 0)),
+		"date_of_birth": str(player.get("date_of_birth", "")),
 		"homegrown_club_id": str(player.get("homegrown_club_id", "")),
 		"club_id": club_id,
 		"exempt": MarketLists.under_21(player_id),
@@ -45,7 +46,7 @@ static func permit(player_id: String, club_id: String) -> Dictionary:
 	var nationality := str(player.get("nationality", ""))
 	var ovr := int(player.get("ovr", 0))
 	var floor := MarketEligibility.permit_threshold(association)
-	if association == "" or not MarketEligibility.is_non_eu(nationality, association):
+	if association == "" or not MarketTurkey.is_foreign(nationality, association):
 		return {"ok": true, "state": MarketRegistration.OK, "reason": "", "ovr": ovr,
 			"floor": floor}
 	if floor <= 0 or ovr >= floor:

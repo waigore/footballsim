@@ -1,0 +1,313 @@
+extends GdToolsTest
+
+
+const SEED := 5353
+const DATE := "2026-08-20"
+
+var SAVE_DIR := TestScratch.dir("saves_test_turkey_registration")
+var CACHE_DIR := TestScratch.dir("cache_test_turkey_registration")
+var opened: Array = []
+var season: LeagueSeason = null
+
+
+func before_all() -> void:
+	MarketConstraints.assert_on_breach = false
+	MarketWindows.reset()
+	PLDatabase.cache_dir = CACHE_DIR
+	TestScratch.save_dir = SAVE_DIR
+	_clean()
+	PLDatabase.reset()
+	PLDatabase.invalidate_caches()
+
+
+func after_all() -> void:
+	MarketConstraints.assert_on_breach = true
+	for item in opened:
+		(item as LeagueSeason).close()
+	opened.clear()
+	season = null
+	_clean()
+	TestScratch.save_dir = ""
+	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
+	PLDatabase.reset()
+	PLDatabase.invalidate_caches()
+	MarketWindows.reset()
+
+
+func _clean() -> void:
+	TestScratch.clear(SAVE_DIR)
+	TestScratch.clear(CACHE_DIR)
+
+
+func _open() -> LeagueSeason:
+	season = MarketSandbox.open_cached("Turkey Registration", SEED, ["TSL", "TL1"],
+		false, [], false, true)
+	assert_not_null(season, "the Turkish pair save was not created")
+	opened.append(season)
+	return season
+
+
+func _club_of(competition_id: String) -> String:
+	return str(PLDatabase.row(
+		"SELECT id FROM club WHERE competition_id = ? AND stub = 0 ORDER BY id LIMIT 1;",
+		[competition_id]).get("id", ""))
+
+
+func _make_list(club_id: String, competition_id: String, turks: int,
+		senior_foreign: int, young_foreign: int) -> void:
+	PLDatabase.execute(
+		"DELETE FROM player_registration WHERE club_id = ? AND competition_id = ?;",
+		[club_id, competition_id])
+	var total := turks + senior_foreign + young_foreign
+	var ids: Array = []
+	for row in PLDatabase.rows(
+			"SELECT id FROM player WHERE club_id <> '' AND id NOT IN "
+			+ "(SELECT player_id FROM player_registration WHERE competition_id = ?) "
+			+ "ORDER BY id LIMIT ?;", [competition_id, total]):
+		ids.append(str(row["id"]))
+	assert_eq(ids.size(), total, "the seed ran out of players for the Turkish list")
+	var index := 0
+	var rows: Array = []
+	for i in range(turks):
+		var pid := str(ids[index])
+		index += 1
+		var pos := "GK" if i < 2 else "CB"
+		PLDatabase.execute(
+			"UPDATE player SET nationality = 'Türkiye', age = 25, "
+			+ "date_of_birth = '1995-01-01', pos = ? WHERE id = ?;", [pos, pid])
+		rows.append([pid, competition_id, club_id, "permanent", "registered", "", "", 0, 0,
+			club_id, "TUR", "ok", ""])
+	for i in range(senior_foreign):
+		var pid := str(ids[index])
+		index += 1
+		PLDatabase.execute(
+			"UPDATE player SET nationality = 'Brazil', age = 26, "
+			+ "date_of_birth = '1994-01-01', pos = 'CB' WHERE id = ?;", [pid])
+		rows.append([pid, competition_id, club_id, "permanent", "registered", "", "", 0, 0,
+			"", "TUR", "ok", ""])
+	for i in range(young_foreign):
+		var pid := str(ids[index])
+		index += 1
+		PLDatabase.execute(
+			"UPDATE player SET nationality = 'Brazil', age = 19, "
+			+ "date_of_birth = '2007-01-01', pos = 'ST' WHERE id = ?;", [pid])
+		rows.append([pid, competition_id, club_id, "permanent", "registered", "", "", 0, 1,
+			"", "TUR", "ok", ""])
+	PLDatabase.insert_many("player_registration",
+		["player_id", "competition_id", "club_id", "kind", "state", "reason", "deal_id",
+		"season_index", "u21_exempt", "homegrown_club_id", "association", "permit_state",
+		"permit_reason"], rows, "REPLACE")
+
+
+func _outsider() -> String:
+	return str(PLDatabase.row(
+		"SELECT id FROM player WHERE club_id <> '' AND id NOT IN "
+		+ "(SELECT player_id FROM player_registration WHERE competition_id = 'TSL') "
+		+ "ORDER BY id LIMIT 1;").get("id", ""))
+
+
+func test_turkish_a_list_caps_read_the_market_rules() -> void:
+	assert_eq(MarketEligibility.slots("TSL"), 28, "the Super Lig A-list ceiling is not 28")
+	assert_eq(MarketEligibility.slots("TL1"), 28, "the 1. Lig A-list ceiling is not 28")
+	assert_eq(MarketEligibility.slots("PL"), 25, "the Premier League ceiling moved")
+	assert_eq(MarketTurkey.foreign_cap("TSL"), 14, "the Super Lig foreign cap is not 14")
+	assert_eq(MarketTurkey.foreign_cap("TL1"), 8, "the 1. Lig foreign cap is not 8")
+	assert_eq(MarketTurkey.senior_foreign_cap("TSL"), 10,
+		"the Super Lig senior foreign cap is not 10")
+	assert_eq(MarketTurkey.senior_foreign_cap("TL1"), 6,
+		"the 1. Lig senior foreign cap is not 6")
+	assert_eq(MarketTurkey.domestic_min("TSL"), 14, "the Super Lig Turkish floor is not 14")
+	assert_eq(MarketTurkey.domestic_min("TL1"), 18, "the 1. Lig Turkish floor is not 18")
+	assert_eq(MarketTurkey.foreign_cap("PL"), -1, "the Premier League gained a foreign cap")
+	assert_eq(MarketTurkey.domestic_min("PL"), -1, "the Premier League gained a Turkish floor")
+
+
+func test_turkish_foreign_counts_every_non_turk_and_turkish_counts_domestic() -> void:
+	assert_false(MarketTurkey.is_foreign("Türkiye", "TUR"), "a Turkish player is foreign")
+	assert_false(MarketTurkey.is_foreign("TUR", "TUR"), "the TUR code read foreign")
+	assert_true(MarketTurkey.is_foreign("FRA", "TUR"), "a French player is exempt in Turkey")
+	assert_true(MarketTurkey.is_foreign("Brazil", "TUR"), "a Brazilian is not foreign")
+	assert_false(MarketTurkey.is_foreign("", "TUR"), "a blank nationality read foreign")
+	assert_true(MarketTurkey.is_domestic_player("Türkiye", "TUR"),
+		"a Turkish player did not count domestic")
+	assert_false(MarketTurkey.is_domestic_player("Brazil", "TUR"),
+		"a Brazilian counted as domestic")
+	var players: Array = [
+		{"nationality": "Türkiye", "age": 25, "date_of_birth": "2000-05-01"},
+		{"nationality": "Türkiye", "age": 20, "date_of_birth": "2007-05-01"},
+		{"nationality": "Brazil", "age": 27, "date_of_birth": "1995-01-01"},
+		{"nationality": "Brazil", "age": 22, "date_of_birth": "2006-01-01"},
+		{"nationality": "Brazil", "age": 20, "date_of_birth": "2010-02-01"},
+	]
+	var counts := MarketEligibility.tally(players, "TUR-GAL2", "TSL", "TUR")
+	assert_eq(int(counts["slots"]), 3, "the under-21 players took a slot")
+	assert_eq(int(counts["u21"]), 2, "the under-21 count is wrong")
+	assert_eq(int(counts["foreign"]), 3, "a non-Turkish player did not count foreign")
+	assert_eq(int(counts["senior_foreign"]), 1, "only the older foreigner is senior")
+	assert_eq(int(counts["domestic"]), 2, "the Turkish players did not count domestic")
+	assert_eq(int(counts["non_eu"]), 3, "the non-EU count changed shape")
+
+
+func test_turkish_breaches_enforce_caps_and_domestic_floors() -> void:
+	var base := {"slots": 25, "homegrown": 0, "association": 0, "club_trained": 0,
+		"non_eu": 0, "senior_non_eu": 0, "foreign": 14, "senior_foreign": 10,
+		"domestic": 14, "u21": 3, "keepers": 2}
+	assert_eq(MarketEligibility.breaches("TSL", "TUR", base), [],
+		"a legal Super Lig list breached")
+	base["slots"] = 29
+	assert_in("list_full", MarketEligibility.breaches("TSL", "TUR", base),
+		"a 29-slot Super Lig list was legal")
+	base["slots"] = 25
+	base["foreign"] = 15
+	assert_in("foreign_cap", MarketEligibility.breaches("TSL", "TUR", base),
+		"a 15th foreigner was allowed in the Super Lig")
+	base["foreign"] = 14
+	base["senior_foreign"] = 11
+	assert_in("senior_foreign_cap", MarketEligibility.breaches("TSL", "TUR", base),
+		"an 11th senior foreigner was allowed in the Super Lig")
+	base["senior_foreign"] = 10
+	base["domestic"] = 13
+	var short := MarketEligibility.breaches("TSL", "TUR", base)
+	assert_in("domestic_min", short, "a 13-Turkish Super Lig list was legal")
+	assert_false(short.has("homegrown_min"), "Turkey still required club-trained players")
+	var tl1 := {"slots": 25, "homegrown": 0, "association": 0, "club_trained": 0,
+		"non_eu": 0, "senior_non_eu": 0, "foreign": 8, "senior_foreign": 6,
+		"domestic": 18, "u21": 3, "keepers": 2}
+	assert_eq(MarketEligibility.breaches("TL1", "TUR", tl1), [], "a legal 1. Lig list breached")
+	tl1["foreign"] = 9
+	assert_in("foreign_cap", MarketEligibility.breaches("TL1", "TUR", tl1),
+		"a ninth foreigner was allowed in 1. Lig")
+	tl1["foreign"] = 8
+	tl1["senior_foreign"] = 7
+	assert_in("senior_foreign_cap", MarketEligibility.breaches("TL1", "TUR", tl1),
+		"a seventh senior foreigner was allowed in 1. Lig")
+	tl1["senior_foreign"] = 6
+	tl1["domestic"] = 17
+	assert_in("domestic_min", MarketEligibility.breaches("TL1", "TUR", tl1),
+		"a 17-Turkish 1. Lig list was legal")
+
+
+func test_turkish_admits_count_under_21_foreigners_and_the_domestic_floor() -> void:
+	var legal := {"slots": 20, "homegrown": 0, "association": 0, "club_trained": 0,
+		"non_eu": 0, "senior_non_eu": 0, "foreign": 14, "senior_foreign": 10,
+		"domestic": 14, "u21": 4, "keepers": 2, "association_code": "TUR"}
+	var senior := {"nationality": "Brazil", "age": 26, "date_of_birth": "1994-01-01",
+		"club_id": "TUR-GAL2"}
+	var over := MarketEligibility.admits("TSL", "TUR", legal, senior)
+	assert_in("foreign_cap", over, "a 15th foreigner was admitted")
+	assert_in("senior_foreign_cap", over, "an 11th senior foreigner was admitted")
+	var young := {"nationality": "Brazil", "age": 20, "date_of_birth": "2006-01-01",
+		"club_id": "TUR-GAL2"}
+	var young_over := MarketEligibility.admits("TSL", "TUR", legal, young)
+	assert_in("foreign_cap", young_over, "an under-21 foreigner skipped the foreign cap")
+	assert_false(young_over.has("senior_foreign_cap"),
+		"an under-21 foreigner counted as senior")
+	legal["foreign"] = 13
+	legal["senior_foreign"] = 9
+	var young_ok := MarketEligibility.admits("TSL", "TUR", legal, young)
+	assert_false(young_ok.has("list_full"), "an under-21 foreigner took a slot")
+	assert_false(young_ok.has("foreign_cap"), "the 14th foreigner was refused")
+	var short := {"slots": 20, "homegrown": 0, "association": 0, "club_trained": 0,
+		"non_eu": 0, "senior_non_eu": 0, "foreign": 0, "senior_foreign": 0,
+		"domestic": 17, "u21": 2, "keepers": 2, "association_code": "TUR"}
+	var turk := {"nationality": "Türkiye", "age": 27, "date_of_birth": "1998-01-01",
+		"club_id": "TUR-GAL2"}
+	var foreign_in := {"nationality": "Brazil", "age": 27, "date_of_birth": "1998-01-01",
+		"club_id": "TUR-GAL2"}
+	assert_false(MarketEligibility.admits("TL1", "TUR", short, turk).has("domestic_min"),
+		"a Turkish signing did not fix the 1. Lig floor")
+	assert_in("domestic_min", MarketEligibility.admits("TL1", "TUR", short, foreign_in),
+		"a foreign signing left the 1. Lig Turkish floor short")
+	short["domestic"] = 18
+	assert_false(MarketEligibility.admits("TL1", "TUR", short, turk).has("domestic_min"),
+		"the 18-Turkish floor refused a legal signing")
+
+
+func test_a_turkish_foreign_cap_signing_lands_unregistered() -> void:
+	var current := _open()
+	var club := _club_of("TSL")
+	_make_list(club, "TSL", 14, 13, 2)
+	var counts := MarketRegistration.tally(club, "TSL")
+	assert_eq(int(counts["foreign"]), 15, "the probe list is not over the foreign cap")
+	assert_eq(int(counts["domestic"]), 14, "the probe list is not at the Turkish floor")
+	assert_eq(int(counts["slots"]), 27, "the probe list has no room for the signing")
+	assert_eq(MarketRegistration.state_of(club, "TSL"), MarketRegistration.PROVISIONAL,
+		"an over-cap list did not read provisional")
+	var outside := _outsider()
+	assert_true(outside != "", "the season has no unregistered outsider")
+	PLDatabase.execute(
+		"UPDATE player SET nationality = 'Brazil', age = 26, date_of_birth = '1994-01-01' "
+		+ "WHERE id = ?;", [outside])
+	var gate := MarketRegistrationGate.admit(outside, club, "TSL")
+	assert_false(bool(gate.get("ok", true)), "the over-cap signing was admitted")
+	assert_in("foreign_cap", gate.get("reasons", []),
+		"the gate did not name the foreign cap")
+	var verdict := MarketDealRules.list_verdict({
+		"to_club_id": club, "player_id": outside, "from_club_id": ""}, {})
+	assert_false(bool(verdict.get("ok", true)), "the list cleared the over-cap signing")
+	assert_true(bool(verdict.get("registration", false)),
+		"the foreign cap refused the transfer instead of landing unregistered")
+	assert_eq(str(verdict.get("code", "")), "foreign_cap",
+		"the over-cap deck named another code")
+	assert_true(MarketRegistration.row(outside, "TSL").is_empty(),
+		"the over-cap signing wrote a registration anyway")
+	current.close()
+
+
+func test_repair_sheds_excess_senior_foreigners_and_keeps_the_turkish_floor() -> void:
+	var current := _open()
+	var club := _club_of("TSL")
+	_make_list(club, "TSL", 16, 12, 0)
+	var before := MarketRegistration.tally(club, "TSL")
+	assert_eq(int(before["senior_foreign"]), 12, "the probe list is not over the senior cap")
+	assert_eq(int(before["domestic"]), 16, "the probe list is not above the Turkish floor")
+	assert_eq(MarketRegistration.state_of(club, "TSL"), MarketRegistration.PROVISIONAL,
+		"an over-cap list did not read provisional")
+	var repaired := MarketRepair.repair(club, "TSL", DATE)
+	assert_true(bool(repaired.get("ok", false)), "the over-cap list could not be repaired")
+	assert_eq(int(repaired.get("shed", 0)), 2, "repair did not shed the two excess seniors")
+	var after := MarketRegistration.tally(club, "TSL")
+	assert_eq(int(after["senior_foreign"]), 10, "the senior foreign cap did not settle")
+	assert_eq(int(after["foreign"]), 10, "repair did not shed foreigners")
+	assert_eq(int(after["domestic"]), 16, "repair shed a Turkish player")
+	assert_eq(int(after["keepers"]), 2, "repair broke the two-keeper floor")
+	assert_eq(MarketRegistration.state_of(club, "TSL"), MarketRegistration.REGISTERED,
+		"the repaired list did not read registered")
+	var unlisted := int(PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM player_registration r JOIN player p ON p.id = r.player_id "
+		+ "WHERE r.club_id = ? AND r.competition_id = 'TSL' AND r.state = 'unlisted' "
+		+ "AND p.nationality = 'Türkiye';", [club]).get("n", 0))
+	assert_eq(unlisted, 0, "repair left a Turkish player unlisted")
+	var foreign_unlisted := int(PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM player_registration r JOIN player p ON p.id = r.player_id "
+		+ "WHERE r.club_id = ? AND r.competition_id = 'TSL' AND r.state = 'unlisted' "
+		+ "AND p.nationality = 'Brazil';", [club]).get("n", 0))
+	assert_eq(foreign_unlisted, 2, "the two shed players are not the foreign excess")
+
+
+func test_the_one_lig_repair_settles_the_foreign_cap_and_guards_the_turkish_floor() -> void:
+	var current := _open()
+	var club := _club_of("TL1")
+	_make_list(club, "TL1", 18, 7, 2)
+	var before := MarketRegistration.tally(club, "TL1")
+	assert_eq(int(before["foreign"]), 9, "the 1. Lig probe list is not over the foreign cap")
+	assert_eq(int(before["domestic"]), 18, "the 1. Lig probe list is not at the Turkish floor")
+	var repaired := MarketRepair.repair(club, "TL1", DATE)
+	assert_true(bool(repaired.get("ok", false)), "the 1. Lig over-cap list was not repaired")
+	assert_eq(int(repaired.get("shed", 0)), 1, "1. Lig repair did not shed the excess senior")
+	var after := MarketRegistration.tally(club, "TL1")
+	assert_eq(int(after["foreign"]), 8, "the 1. Lig foreign cap did not settle")
+	assert_eq(int(after["senior_foreign"]), 6, "the 1. Lig senior cap did not settle")
+	assert_eq(int(after["domestic"]), 18, "1. Lig repair shed a Turkish player")
+	assert_eq(MarketRegistration.state_of(club, "TL1"), MarketRegistration.REGISTERED,
+		"the repaired 1. Lig list did not read registered")
+	current.close()
+
+
+func test_the_turkey_quota_predicate_is_green_on_a_clean_pair() -> void:
+	var current := _open()
+	assert_in("C-ELIG-17", ConstraintListing.ids(),
+		"the Turkey quota predicate is not in the oracle family")
+	assert_eq(ConstraintListing._turkey_quotas().size(), 0,
+		"the clean Turkish pair tripped C-ELIG-17")
+	current.close()
