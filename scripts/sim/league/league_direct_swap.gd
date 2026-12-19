@@ -121,10 +121,14 @@ static func apply(season: LeagueSeason, movers: Dictionary) -> bool:
 	PLDatabase.transaction("COMMIT;")
 	PLRepository.shared().invalidate()
 	movers["applied"] = true
+	_settle_greek_drop(season, links, movers)
+	return true
+
+
+static func _settle_greek_drop(season: LeagueSeason, links: Array, movers: Dictionary) -> void:
 	for link in links:
 		if str((link as Dictionary).get("top", "")) != GreeceBTeams.FIRST:
 			continue
 		var gre_drop := GreeceBTeams.resolve(season)
 		if not gre_drop.is_empty():
 			movers["gre_b_drop"] = gre_drop
-	return true
