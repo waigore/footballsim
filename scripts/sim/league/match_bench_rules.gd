@@ -59,11 +59,16 @@ static func _matchday_non_eu(fixture: Dictionary) -> Dictionary:
 		var association := MarketWindows.country_of_club(PLRepository.shared().club(club))
 		var ids := {}
 		if association != "":
+			var nations := {}
+			for row in PLDatabase.rows(
+					"SELECT id, nationality FROM player WHERE club_id = ?;", [club]):
+				nations[str(row["id"])] = str(row.get("nationality", ""))
 			var team := TeamData.get_team(club)
 			for row in (team.get("starters", []) as Array) + (team.get("bench", []) as Array):
-				if row is Dictionary and MarketEligibility.is_non_eu(
-						str((row as Dictionary).get("nationality", "")), association):
-					ids[str((row as Dictionary).get("id", ""))] = true
+				if row is Dictionary:
+					var pid := str((row as Dictionary).get("id", ""))
+					if MarketEligibility.is_non_eu(str(nations.get(pid, "")), association):
+						ids[pid] = true
 		out[club] = ids
 	return out
 

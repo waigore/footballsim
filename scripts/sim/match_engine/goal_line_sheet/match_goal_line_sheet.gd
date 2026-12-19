@@ -2,6 +2,10 @@ class_name MatchGoalLineSheet
 extends RefCounted
 
 
+const NET_RESTITUTION := 0.25
+const NET_TANGENTIAL_DAMP := 0.45
+
+
 static func verdict(cross: Vector2, goal_y: float, goal_w: float, goal_h: float,
 		shot_branch: String, planned_goal: bool) -> String:
 	var in_mouth: bool = absf(cross.x - goal_y) <= goal_w * 0.5 and cross.y <= goal_h
@@ -52,3 +56,39 @@ static func goal_line_restart(defender: int, last_touch_team: int) -> Dictionary
 	if last_touch_team == defender:
 		return {"kind": "corner", "team": 1 - defender}
 	return {"kind": "goal_kick", "team": defender}
+
+
+static func net_step(ball_pos: Vector2, ball_vel: Vector2, goal_line: float,
+		out_dir: float, pitch_w: float, goal_w: float, goal_d: float,
+		inset: float) -> Dictionary:
+	var max_depth: float = goal_d - inset
+	var half_width: float = goal_w * 0.5 - inset
+	var center_y: float = pitch_w * 0.5
+	var depth: float = (ball_pos.x - goal_line) * out_dir
+	var v_depth: float = ball_vel.x * out_dir
+	var y: float = ball_pos.y
+	var v_y: float = ball_vel.y
+	if depth < 0.0:
+		depth = 0.0
+		if v_depth < 0.0:
+			v_depth = 0.0
+		v_y *= NET_TANGENTIAL_DAMP
+	elif depth > max_depth:
+		depth = max_depth
+		if v_depth > 0.0:
+			v_depth = -v_depth * NET_RESTITUTION
+			v_y *= NET_TANGENTIAL_DAMP
+	if y < center_y - half_width:
+		y = center_y - half_width
+		if v_y < 0.0:
+			v_y = -v_y * NET_RESTITUTION
+			v_depth *= NET_TANGENTIAL_DAMP
+	elif y > center_y + half_width:
+		y = center_y + half_width
+		if v_y > 0.0:
+			v_y = -v_y * NET_RESTITUTION
+			v_depth *= NET_TANGENTIAL_DAMP
+	return {
+		"pos": Vector2(goal_line + depth * out_dir, y),
+		"vel": Vector2(v_depth * out_dir, v_y),
+	}
