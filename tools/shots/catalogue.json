@@ -563,6 +563,12 @@
       "kind": "capture",
       "group": "match",
       "out_dir": "res://shots"
+    },
+    {
+      "id": "greece_shots",
+      "kind": "capture",
+      "group": "league",
+      "out_dir": "res://shots"
     }
   ]
 }
