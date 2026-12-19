@@ -53,6 +53,7 @@ cites them.
 | C-PHASE-34 | After a goal kick is awarded, and on every restart tick until the kick after movement, every opponent stands outside the kicking side's penalty area; the award moves anyone inside straight out to the 18-yard line at his own width, a target inside is clamped there, and an opponent already outside is never pulled in. | A, B, C |
 | C-PHASE-35 | During a throw-in, goal kick, corner or free kick hold, every non-taker teammate of the restart side stands at least 3.0 m from the restart spot on every restart tick after movement; the award pushes anyone inside 3.35 m out to 3.35 m, a target inside is clamped to the floor, a teammate already outside is never pulled in, and the taker and assigned corner runners are exempt. | A, B, C |
 | C-PHASE-36 | A keeper's feet possession inside his own penalty area is never stripped during the two-second distribution window that opens when he gains the ball there (a goal kick kept or received, a back-pass control, a parry played with the feet, or a catch put down) and ends when he releases it or the window expires, whichever comes first; after the window he is an ordinary carrier and normal tackles apply. | A, B, C |
+| C-PHASE-37 | During the goal phase, from the scoring tick through every tick until the kick-off, the ball stays on the turf (z = 0) inside the conceding goal's net (0 to GOAL_D = 2.1 m past that goal line and within GOAL_W = 7.32 m across mid-width, inset 0.35 m from the back and side netting), rebounding with damping off the back and side netting and never exiting back onto the pitch. | A, B |
 | C-PHASE-38 | Every goal-line exit in any half or extra-time period locks to the goal line the ball actually crossed, which is the defending side's own goal line; the locked side and crossing x match that line, the ball never snaps to the opposite end, and any corner or goal kick is placed at that same end. | A, B, C |
 | C-PHASE-39 | On the goal line, a crossing inside the goal mouth and under the bar is allowed only for a branch that is neither miss nor frame; planned goals and miss branches leave without consulting the frame; otherwise a post or bar inside the 0.17 m frame band with the attacking side last touch is credited as woodwork, clears the shot state and rebounds 0.55 m back into play with inward horizontal velocity, while a defending last touch falls through to a goal-line exit; neither frame nor miss ever scores as goal mouth and a planned goal is never denied by the frame. | A, B, C |
 
@@ -125,6 +126,14 @@ an ordinary carrier. `C-PHASE-32` keeps its hold protection unchanged, and
 helper. A penalty a keeper holds and carries over his own line is an own goal
 with no penalty mark, and any helper is a different player on the scoring side
 inside the sixteen-second window ([DR-20261203-13](https://github.com/waigore/footballsim/wiki/dr-20261203-13)).
+
+`C-PHASE-37` keeps the ball in the conceding goal's net for the whole goal
+phase: the net is 2.1 m deep and 7.32 m wide, with the collision planes inset
+0.35 m from the back and side netting; on the scoring tick the ball sits on the
+turf, keeps 20% of its incoming horizontal speed, and is resolved against those
+bounds; on each goal-phase tick it rolls at 55% speed, rebounds off the back or
+side netting at 0.25 normal restitution with 0.45 tangential damping, and never
+crosses back onto the pitch (the mouth clamps at the goal line).
 
 ## The silent drift this domain fixes
 
