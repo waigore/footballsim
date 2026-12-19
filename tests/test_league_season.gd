@@ -678,3 +678,30 @@ func test_greek_head_to_head_uses_regular_season_finish_and_stays_in_band() -> v
 	assert_eq(str((locked[0] as Dictionary)["club_id"]), a,
 		"head-to-head sorting crossed into the championship band")
 	PLDatabase.execute("DELETE FROM league_fixture WHERE id LIKE 'test-gre-%';")
+
+
+func test_the_czech_tier_templates_and_projection_are_shipped() -> void:
+	var cz1 := LeagueRulesTemplates.template("CZ1")
+	assert_eq(int(cz1.get("clubs", 0)), 16, "Chance Liga template is not sixteen clubs")
+	assert_eq(int(cz1.get("matchdays", 0)), 35, "Chance Liga template is not 35 matchdays")
+	assert_eq(int(cz1.get("split_after", 0)), 30, "Chance Liga template lost its MD 30 split")
+	assert_eq(cz1.get("split_bands", []), [6, 4, 6], "Chance Liga template bands changed")
+	assert_eq(int(cz1.get("relegation_places", 0)), 1, "Chance Liga template drops one")
+	assert_eq(int(cz1.get("relegation_playoff_places", 0)), 2,
+		"Chance Liga template barrage band changed")
+	assert_true(bool(cz1.get("h2h_tiebreak", false)), "Chance Liga template lost head-to-head")
+	var cz2 := LeagueRulesTemplates.template("CZ2")
+	assert_eq(int(cz2.get("clubs", 0)), 16, "Chance Národní Liga template is not sixteen clubs")
+	assert_eq(int(cz2.get("matchdays", 0)), 30, "Chance Národní Liga template is not 30 matchdays")
+	assert_eq(int(cz2.get("promotion_places", 0)), 1, "Chance Národní Liga template promotes one")
+	assert_eq(int(cz2.get("promotion_playoff_places", 0)), 2,
+		"Chance Národní Liga template barrage band changed")
+	assert_eq(int(cz2.get("floor_places", 0)), 2, "Chance Národní Liga template floor changed")
+	assert_eq(str(cz2.get("playoff_format", "")), "czech_barrage",
+		"Chance Národní Liga bracket changed")
+	assert_true(bool(cz2.get("h2h_tiebreak", false)),
+		"Chance Národní Liga template lost head-to-head")
+	assert_true(CompetitionProjection.DOMESTIC.has("CZ1"),
+		"Chance Liga is not in the domestic projection")
+	assert_true(CompetitionProjection.DOMESTIC.has("CZ2"),
+		"Chance Národní Liga is not in the domestic projection")

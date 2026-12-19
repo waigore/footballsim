@@ -30,6 +30,12 @@
       "text": "The priced save's zero-chance boundary is exactly the contact stretch.",
       "tiers": ["A", "B"],
       "scope": "price"
+    },
+    {
+      "id": "C-CONTACT-06",
+      "text": "A save rebound leaves at a handling-scaled share of incoming speed (0.25 down to 0.12) capped at 4.5 m/s, and untouched settles 3-12 m from the save spot.",
+      "tiers": ["A", "B"],
+      "scope": "save"
     }
   ]
 }

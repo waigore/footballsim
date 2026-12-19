@@ -27,6 +27,26 @@
       "scope": "price"
     },
     {
+      "name": "fixed_rebound_speed",
+      "expected": ["C-CONTACT-06"],
+      "scope": "save"
+    },
+    {
+      "name": "uncapped_rebound_share",
+      "expected": ["C-CONTACT-06"],
+      "scope": "save"
+    },
+    {
+      "name": "overshare_rebound_speed",
+      "expected": ["C-CONTACT-06"],
+      "scope": "save"
+    },
+    {
+      "name": "rebound_outside_settle_band",
+      "expected": ["C-CONTACT-06"],
+      "scope": "save"
+    },
+    {
       "name": "clean_contact",
       "expected": ["C-CONTACT-01"],
       "scope": "save",

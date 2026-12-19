@@ -34,6 +34,26 @@ static func balance_breaches(active_leagues: Array) -> Array:
 	found.append_array(period_breaches(active_leagues))
 	found.append_array(spain_breaches(active_leagues))
 	found.append_array(filial_breaches(active_leagues))
+	found.append_array(turkey_breaches(active_leagues))
+	return found
+
+
+static func turkey_breaches(active_leagues: Array) -> Array:
+	var found: Array = []
+	for pair in LeagueTiers.pairs(active_leagues):
+		var bottom := str((pair as Array)[1])
+		var lower := LeagueRules.read(bottom)
+		if not TurkeyPlayoff.format(lower):
+			continue
+		if int(lower.get("clubs", 0)) != 20 \
+				or int(lower.get("matchdays", 0)) != 38 \
+				or int(lower.get("promotion_places", 0)) != 2 \
+				or int(lower.get("promotion_playoff_places", 0)) != 5 \
+				or int(lower.get("floor_places", 0)) != 4 \
+				or int(lower.get("relegation_places", 0)) != 0:
+			found.append(SeasonGeometryConstraints.breach(
+				SeasonGeometryConstraints.ID_TURKEY,
+				"%s is not the 20-club two-plus-five ladder with a four-place floor" % bottom))
 	return found
 
 
