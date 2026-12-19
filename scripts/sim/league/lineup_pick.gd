@@ -26,7 +26,8 @@ static func fit_pool(team: Dictionary, competition_id: String, stage: String) ->
 			row = row.duplicate()
 			row["nationality"] = str(nations[id])
 		fit.append(row)
-	return LineupSheetCap.limited(fit, competition_id, MarketWindows.country_of_club(team))
+	return LineupSheetCap.limited(fit, competition_id, MarketWindows.country_of_club(team),
+		club_id, stage)
 
 
 static func pick_in(team: Dictionary, formation: String, competition_id: String = "",
