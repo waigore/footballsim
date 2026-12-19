@@ -489,6 +489,16 @@
       "issue514_stats_filtered_%s",
       "issue514_stats_hub_%s"
     ],
+    "storyline_shots": [
+      "issue-1919-hub-desktop",
+      "issue-1919-hub-landscape",
+      "issue-1919-hub-phone",
+      "issue-1919-hub-suggest-phone",
+      "issue-1919-results-phone",
+      "issue-1919-report-phone",
+      "issue-1919-results-desktop",
+      "issue-1919-report-desktop"
+    ],
     "tap_target_shots": [
       "tap369_briefing_411",
       "tap369_calendar_360",
