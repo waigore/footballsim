@@ -614,6 +614,24 @@ func test_ffp_news_doors_and_headlines() -> void:
 		"the transfer sheet did not paint a club door")
 
 
+func test_the_screen_chrome_renders_buttons_and_lines_as_controls() -> void:
+	wiki.touch = false
+	wiki.open(WikiModel.LEAGUE, "")
+	await get_tree().process_frame
+	WikiHeader.paint(wiki)
+	var view: WikiChromeView = wiki.chrome
+	assert_gt(view._panels.size(), 0, "the chrome drew no door panels")
+	var saw_back := false
+	for b in wiki.buttons:
+		if str(b["id"]) == "back":
+			saw_back = true
+	assert_true(saw_back, "the chrome registered no back door")
+	wiki.open(WikiModel.TEAM, "ENG-MUN1")
+	await get_tree().process_frame
+	WikiHeader.paint(wiki)
+	assert_gt(view._labels.size(), 0, "the club header drew no labels")
+
+
 class _ClearScreen:
 	extends Control
 	var ffp_clear: WikiFfpClear = null
