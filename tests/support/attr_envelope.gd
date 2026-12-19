@@ -304,7 +304,7 @@ static func tackle_run(tries: int = 40) -> Dictionary:
 		eng._attempt_tackle(d, carrier)
 		if int(d.stats["tackles"]) > 0:
 			won += 1
-			if eng.ball.owner_id >= 0:
+			if eng.ball.owner_id >= 0 and int(eng.ball.owner_id) != int(d.id):
 				errors.append("the tackled carrier kept the ball")
 			if int(eng.ball.last_touch_id) != int(d.id):
 				errors.append("the tackle did not register a touch")
@@ -312,6 +312,8 @@ static func tackle_run(tries: int = 40) -> Dictionary:
 				errors.append("winning the ball did not turn possession over")
 			if carrier.has_ball:
 				errors.append("the carrier still thinks he has the ball")
+			if carrier.cooldown < MatchContact.CARRIER_RECOVERY_LOCKOUT - 0.001:
+				errors.append("the beaten carrier got under the recovery lockout")
 	return {"won": won, "errors": errors}
 
 
