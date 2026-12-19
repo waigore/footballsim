@@ -31,8 +31,12 @@ static func shootout(seed: int, home: String, away: String) -> Vector2i:
 	return LeagueShootout.settle(seed + 7717, home, away)
 
 
-static func conditions(season: LeagueSeason, key: String) -> Dictionary:
-	return FixtureConditions.of(int(season.rng.seed), key, str(season.save.current_date()))
+static func conditions(season: LeagueSeason, key: String, venue: String = "") -> Dictionary:
+	var out := FixtureConditions.of(int(season.rng.seed), key, str(season.save.current_date()))
+	if venue != "":
+		out["home"] = float(out.get("home", 1.0)) * LeagueCupTie.neutral_factor("home")
+		out["away"] = float(out.get("away", 1.0)) * LeagueCupTie.neutral_factor("away")
+	return out
 
 
 static func aggregate(season: LeagueSeason, competition_id: String, label: String,
@@ -111,12 +115,12 @@ static func two_legs(season: LeagueSeason, competition_id: String, label: String
 
 static func knockout_legs(season: LeagueSeason, competition_id: String, label: String,
 		high: Dictionary, low: Dictionary, legs: int, extra_time: bool,
-		first_home: String = "") -> Dictionary:
+		first_home: String = "", venue: String = "") -> Dictionary:
 	var high_id := str(high["club_id"])
 	var low_id := str(low["club_id"])
 	var key := "playoffs|%s|%s|%s|%s" % [competition_id, label, high_id, low_id]
 	var seed := seed_for(season, competition_id, label, high_id, low_id)
-	var conditions := conditions(season, key)
+	var conditions := conditions(season, key, venue)
 	var played: Array = []
 	var high_goals := 0
 	var low_goals := 0

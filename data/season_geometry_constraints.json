@@ -121,6 +121,15 @@
    ],
    "scope": "split",
    "owner": "season-geometry"
+  },
+  {
+   "id": "C-GEOM-13",
+   "text": "Turkey's 1. Lig play-off ladder is a valid geometry: where a tier carries `turkey_playoff`, the league declares 20 clubs over 38 matchdays with two automatic promotions, five play-off places, a closed floor of four and no direct relegation, and the tier above relegates three so the ladder fills the third promotion.",
+   "tiers": [
+    "A"
+   ],
+   "scope": "pyramid",
+   "owner": "season-geometry"
   }
  ]
 }
