@@ -15,7 +15,7 @@ var expected_bracket: Dictionary = {}
 func before_all() -> void:
 	DirAccess.make_dir_recursive_absolute(SAVE_DIR)
 	PLDatabase.cache_dir = CACHE_DIR
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
@@ -31,7 +31,7 @@ func after_all() -> void:
 		season.close()
 		season = null
 	_clean()
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
@@ -238,9 +238,9 @@ func test_the_turkish_geometry_oracle_reads_the_ladder_rules() -> void:
 	var current := _fresh()
 	assert_eq(GeometryPyramidScopes.turkey_breaches(current.save.actives).size(), 0,
 		"the clean Turkish pair tripped C-GEOM-13")
-	var rules := current.save.rules_for("TL1").duplicate()
-	rules["floor_places"] = int(rules.get("floor_places", 0)) - 1
-	assert_true(LeagueRules.write("TL1", rules), "the drifted 1. Lig rules did not write")
+	PLDatabase.execute(
+		"UPDATE league_rules SET floor_places = floor_places - 1 WHERE competition_id = 'TL1';")
+	PLDatabase.invalidate_caches()
 	var found := GeometryPyramidScopes.turkey_breaches(current.save.actives)
 	assert_eq(found.size(), 1, "a drifted 1. Lig floor was not caught")
 	assert_eq(str((found[0] as Dictionary).get("id", "")), SeasonGeometryConstraints.ID_TURKEY,
