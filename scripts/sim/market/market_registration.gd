@@ -131,7 +131,7 @@ static func _homegrown_by_id(ids_in: Array) -> Dictionary:
 static func state_of(club_id: String, competition_id: String) -> String:
 	if club_id == "" or competition_id == "" or not available():
 		return REGISTERED
-	if MarketLists.slots_used(club_id, competition_id) > MarketEligibility.slots():
+	if MarketRepair.over(club_id, competition_id):
 		return PROVISIONAL
 	if MarketRepairFloors.blocking_of(club_id, competition_id) != "":
 		return SHORT
