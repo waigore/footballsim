@@ -95,12 +95,6 @@ static func read_all() -> Dictionary:
 
 static func normalize(raw: Dictionary) -> Dictionary:
 	var out: Dictionary = LeagueRulesTemplates.DEFAULTS.duplicate(true)
-	var competition_id := str(raw.get("competition_id", ""))
-	if competition_id != "":
-		var template := LeagueRulesTemplates.template(competition_id)
-		for key in template.keys():
-			if not out.has(key):
-				out[key] = template[key]
 	out["period_rounds"] = str(out.get("period_rounds", ""))
 	out["europe_playoff_places"] = int(out.get("europe_playoff_places", 0))
 	out["floor_places"] = int(out.get("floor_places", 0))

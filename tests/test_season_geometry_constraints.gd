@@ -115,48 +115,6 @@ func test_every_scope_is_green_on_a_clean_season() -> void:
 			% str(scope))
 
 
-func test_the_greek_pair_and_cup_field_scan_clean_and_catch_drift() -> void:
-	TestScratch.save_dir = SAVE_DIR
-	PLDatabase.cache_dir = CACHE_DIR
-	var season := LeagueSeason.create("_greece_geometry", "generated", "fixture_days", 1886,
-		["GSL", "GSL2"], true, ["Greece"])
-	assert_not_null(season, "the Greek geometry season was not created")
-	opened.append(season)
-	assert_eq(GeometryPyramidScopes.balance_breaches(["GSL", "GSL2"]).size(), 0,
-		"the Greek direct swap is unbalanced")
-	var clean := GeometryCupScopes.cup_breaches()
-	assert_eq(clean.size(), 0, "the clean Greek cup field reported %s"
-		% JSON.stringify(clean))
-	var slot := str(PLDatabase.row(
-		"SELECT member_id FROM competition_member WHERE competition_id = 'GFC' "
-		+ "AND member_kind = 'club' AND role = 'R1' ORDER BY member_id LIMIT 1;").get(
-		"member_id", ""))
-	var filial := str(PLDatabase.row(
-		"SELECT id FROM club WHERE competition_id = 'GSL2' AND reserve_of <> '' "
-		+ "AND stub = 0 ORDER BY id LIMIT 1;").get("id", ""))
-	assert_true(slot != "" and filial != "", "the Greek cup field or reserve side is missing")
-	PLDatabase.execute(
-		"UPDATE competition_member SET member_id = ? WHERE competition_id = 'GFC' "
-		+ "AND member_id = ?;", [filial, slot])
-	PLDatabase.invalidate_caches()
-	var drifted := GeometryCupScopes.cup_breaches()
-	var found_filial := false
-	for item in drifted:
-		if str((item as Dictionary).get("detail", "")).contains("reserve side"):
-			found_filial = true
-	assert_true(found_filial, "a reserve side in the Greek cup field was not caught")
-	PLDatabase.execute(
-		"DELETE FROM competition_member WHERE competition_id = 'GFC' AND member_id = ?;",
-		[filial])
-	PLDatabase.invalidate_caches()
-	var short := GeometryCupScopes.cup_breaches()
-	var found_short := false
-	for item in short:
-		if str((item as Dictionary).get("detail", "")).contains("50-club field"):
-			found_short = true
-	assert_true(found_short, "a short Greek cup field was not caught")
-
-
 func test_a_drifted_domestic_projection_is_caught() -> void:
 	var report := SeasonGeometryConstraints.scan("projection", {
 		"rollover": ["PLACEHOLDER-CLUB|CH"], "projected": ["PLACEHOLDER-CLUB|PL"]})

@@ -257,23 +257,21 @@ func table(competition_id: String = "") -> Array:
 	if competition_id == "":
 		rows = PLDatabase.rows(
 			sql + " ORDER BY t.competition_id, " + LeagueStandingsOrder.sql("") + ";")
-		var ordered: Array = []
-		var start := 0
-		while start < rows.size():
-			var cid := str(rows[start].get("competition_id", ""))
-			var stop := start + 1
-			while stop < rows.size() \
-					and str(rows[stop].get("competition_id", "")) == cid:
-				stop += 1
-			ordered.append_array(_order_slice(cid, rows.slice(start, stop)))
-			start = stop
-		rows = ordered
 	else:
 		rows = PLDatabase.rows(
 			sql + " WHERE t.competition_id = ? ORDER BY " + LeagueStandingsOrder.sql(competition_id) + ";",
 			[competition_id])
-		rows = _order_slice(competition_id, rows)
 	var grouped := competition_id != "" and _grouped(competition_id)
+	if not grouped and competition_id != "":
+		var lock := _split_lock(competition_id)
+		if not lock.is_empty():
+			rows = _half_locked(competition_id, rows, lock)
+	if competition_id == "":
+		rows = TffHeadToHead.sort_all(rows, save.rules_for)
+	elif not grouped:
+		var rules := save.rules_for(competition_id)
+		if TffHeadToHead.applies(competition_id, rules):
+			rows = TffHeadToHead.sort_table(competition_id, rows, rules)
 	var place := 0
 	var last := ""
 	for i in range(rows.size()):
@@ -285,20 +283,6 @@ func table(competition_id: String = "") -> Array:
 	if grouped:
 		rows = _regroup(competition_id, rows)
 	return rows
-
-
-func _order_slice(competition_id: String, rows: Array) -> Array:
-	if competition_id == "" or _grouped(competition_id):
-		return rows
-	var lock := _split_lock(competition_id)
-	if not lock.is_empty():
-		rows = _half_locked(competition_id, rows, lock)
-	var rules := save.rules_for(competition_id)
-	if not TffHeadToHead.applies(competition_id, rules):
-		return rows
-	if lock.is_empty():
-		return TffHeadToHead.sort_table(competition_id, rows, rules)
-	return TffHeadToHead.sort_locked(competition_id, rows, rules, lock)
 
 
 func _grouped(competition_id: String) -> bool:

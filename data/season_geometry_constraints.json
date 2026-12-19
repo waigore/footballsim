@@ -35,7 +35,7 @@
   },
   {
    "id": "C-GEOM-04",
-   "text": "A promotion and relegation pair swaps equal sizes, and every branch of a conditional swap is equal: a direct promotion against a direct relegation, and a play-off winner against the conditional relegation (the Dutch nacompetitie, the French Ligue 2 stepladder plus Ligue 1 barrage, the Portuguese two-leg 16th-vs-eligible-LP2 play-off, the Belgian Challenger Pro League two-leg semi-finals plus two-leg final, and the Scottish four-club SPFL ladder are the conditional cases; a Belgian U23 side never takes a promotion or play-off place, and a senior relegated into the U23's tier stamps RELEGATED · SENIOR ARRIVES; a Greek reserve B side never takes a promotion place and a senior relegated into Super League 2 stamps RELEGATED · SENIOR ENTERED THE TIER).",
+   "text": "A promotion and relegation pair swaps equal sizes, and every branch of a conditional swap is equal: a direct promotion against a direct relegation, and a play-off winner against the conditional relegation (the Dutch nacompetitie, the French Ligue 2 stepladder plus Ligue 1 barrage, the Portuguese two-leg 16th-vs-eligible-LP2 play-off, the Belgian Challenger Pro League two-leg semi-finals plus two-leg final, and the Scottish four-club SPFL ladder are the conditional cases; a Belgian U23 side never takes a promotion or play-off place, and a senior relegated into the U23's tier stamps RELEGATED · SENIOR ARRIVES).",
    "tiers": [
     "A",
     "C"
@@ -45,7 +45,7 @@
   },
   {
    "id": "C-GEOM-05",
-   "text": "Cup pool membership matches the designed seeding rules: per-round counts, no double entry, real clubs (the Coupe de France's staggered Round 8 of 92 and Round of 64 of 18, the Taça de Portugal's 24/16/18 stagger, the Croky Cup's 32/16 stagger with the U23 exclusion, the Scottish Cup's 40/12 stagger and the Scottish League Cup's 22/5 UEFA-bye fields, the Greek Football Cup's 50-club stagger (14 Super League 1 clubs at the round of 32 and 36 round-one entrants including 13 eligible Super League 2 clubs, with no reserve B side), and the Trophée des Champions, Supertaça, Taça da Liga and Belgian Super Cup two-club fields are such pools).",
+   "text": "Cup pool membership matches the designed seeding rules: per-round counts, no double entry, real clubs (the Coupe de France's staggered Round 8 of 92 and Round of 64 of 18, the Taça de Portugal's 24/16/18 stagger, the Croky Cup's 32/16 stagger with the U23 exclusion, the Scottish Cup's 40/12 stagger and the Scottish League Cup's 22/5 UEFA-bye fields, and the Trophée des Champions, Supertaça, Taça da Liga and Belgian Super Cup two-club fields are such pools).",
    "tiers": [
     "A",
     "C"
@@ -95,7 +95,7 @@
   },
   {
    "id": "C-GEOM-10",
-   "text": "A reserve side never shares its senior's tier and never holds a promotion or play-off place: Spain auto-drops its filial one tier when the senior enters it (and no filial enters La Liga); Portugal sends the filial out of the closed LP2 floor as RELEGATED with the reason SENIOR ENTERED THE TIER and refills the tier from below so it keeps its declared size; Belgium sends the U23 out of the playable CPL as RELEGATED with the reason SENIOR ARRIVES and runs the tier one club smaller, with no refill (and no U23 enters the Croky Cup); Greece bars its reserve B sides from promotion (a place passes down the eligible order), sends a filial out of Super League 2 as RELEGATED with the reason SENIOR ENTERED THE TIER when its senior is relegated, and refills the division to 16 from senior Gamma Ethniki stubs, with no B side promoted or added.",
+   "text": "A reserve side never shares its senior's tier and never holds a promotion or play-off place: Spain auto-drops its filial one tier when the senior enters it (and no filial enters La Liga); Portugal sends the filial out of the closed LP2 floor as RELEGATED with the reason SENIOR ENTERED THE TIER and refills the tier from below so it keeps its declared size; Belgium sends the U23 out of the playable CPL as RELEGATED with the reason SENIOR ARRIVES and runs the tier one club smaller, with no refill (and no U23 enters the Croky Cup).",
    "tiers": [
     "A"
    ],
@@ -113,7 +113,7 @@
   },
   {
    "id": "C-GEOM-12",
-   "text": "A split league partitions its locked table into disjoint bands. Band size, legs per pair and rounds per band are that league's own: every pre-split fixture has played, the bands are disjoint and exhaustive, each band's rounds stay inside the band, and no fixture crosses a band. A locked band plays no extra round. Scotland's two halves of six (five rounds, one meeting per pair) and Greece's bands of four, four and six after matchday 26 (six, six and ten extra matchdays, two meetings per pair, middle band on half points rounded up) are the proved cases.",
+   "text": "A split league's locked bands are disjoint and exhaustive. Scotland partitions into two halves of six: every pre-split fixture has played, the five post-split rounds hold each pair exactly once, and no fixture crosses the halves. Greece partitions into bands of four, four and six after matchday 26: 54 post-split fixtures, each pair inside a band twice, no fixture crosses a band, and places 5 to 8 carry half the regular-season points, rounded up.",
    "tiers": [
     "A",
     "B",

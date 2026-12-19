@@ -10,17 +10,11 @@ static func balance_breaches(active_leagues: Array) -> Array:
 		if is_spain_pair(top, bottom):
 			continue
 		var lower := LeagueRules.read(bottom)
+		if str(lower.get("playoff_format", "")) == "":
+			continue
 		var top_rules := LeagueRules.read(top)
 		var down := int(top_rules.get("relegation_places", 0)) \
 			* maxi(int(top_rules.get("groups", 1)), 1)
-		if str(lower.get("playoff_format", "")) == "":
-			var up_direct := int(lower.get("promotion_places", 0)) \
-				* maxi(int(lower.get("groups", 1)), 1)
-			if (up_direct > 0 or down > 0) and up_direct != down:
-				found.append(SeasonGeometryConstraints.breach(
-					SeasonGeometryConstraints.ID_BALANCE,
-					"%s promotes %d but %s relegates %d" % [bottom, up_direct, top, down]))
-			continue
 		if DutchNacompetitie.format(lower) or FrenchLigue2Ladder.format(lower) \
 				or PortugalPlayoff.format(lower) or BelgiumPlayoff.format(lower) \
 				or ScottishPlayoff.format(lower):
