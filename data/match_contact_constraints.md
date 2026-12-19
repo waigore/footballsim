@@ -13,6 +13,7 @@ checker `python tools/constraints/check.py --domain match-contact --check
 | C-CONTACT-03 | On a save or block the rebound starts within stretch of the pre-contact stance. | A, B |
 | C-CONTACT-04 | A save rebound starts within a small body offset of the goal-plane crossing, never a goal-mouth teleport. | A, B |
 | C-CONTACT-05 | The priced save's zero-chance boundary is exactly the contact stretch. | A, B |
+| C-CONTACT-06 | A save rebound leaves at a handling-scaled share of incoming speed (0.25 down to 0.12) capped at 4.5 m/s, and untouched settles 3-12 m from the save spot. | A, B |
 
 Tiers name the proof that owns the predicate:
 
@@ -39,6 +40,15 @@ inset, so the rebound never starts from a goal-mouth teleport. The priced save
 uses the same stretch: `line_save_chance` returns zero at or beyond stretch, so
 the zero-chance boundary is the contact boundary.
 
+Across all three save paths — the goal-line save, a claim parry, and an
+end-of-period penalty parry — the rebound speed scales with the incoming shot
+speed times a handling-based share running from `0.25` (weak handler) down to
+`0.12` (strong handler), with a small seeded draw (`±6%`, clamped inside
+`0.12..0.25`) and a hard `4.5 m/s` cap. All three paths use the same softened
+pop-up (`z = 0.25 m`, `vz = 0.55 m/s`) so an untouched rebound drops near the
+keeper and settles `3-12 m` from the save spot. Direction and start point are
+unchanged.
+
 ## Checker
 
 ```bash
@@ -47,5 +57,5 @@ python tools/constraints/check.py --domain match-contact --oracle scripts/sim/ma
 ```
 
 Tier A is `MatchContactConstraints.audit(scope, record)`, called from the
-goal-line save, the period-penalty parry and the shot block. Tier B is
-`tests/test_match_contact_constraints.gd`.
+goal-line save, the claim parry, the period-penalty parry and the shot block.
+Tier B is `tests/test_match_contact_constraints.gd`.
