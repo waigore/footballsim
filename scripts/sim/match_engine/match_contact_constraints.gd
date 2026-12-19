@@ -12,9 +12,12 @@ const ID_UNREACHABLE_BLOCK := "C-CONTACT-02"
 const ID_ORIGIN_STRETCH := "C-CONTACT-03"
 const ID_ORIGIN_NEAR := "C-CONTACT-04"
 const ID_PRICE_BOUNDARY := "C-CONTACT-05"
+const ID_REBOUND_SPEED := "C-CONTACT-06"
 
 const EPS := 0.001
 const ORIGIN_NEAR := 0.5
+const REBOUND_SETTLE_MIN := 3.0
+const REBOUND_SETTLE_MAX := 12.0
 
 static var enabled := false
 static var assert_on_breach := false
@@ -53,6 +56,18 @@ static func _save(record: Dictionary) -> Array:
 		if float(record.get("origin_gap", 0.0)) > ORIGIN_NEAR + EPS:
 			found.append(breach(ID_ORIGIN_NEAR,
 				"a save rebound started away from the goal-plane crossing"))
+		if record.has("outgoing_speed"):
+			var outgoing := float(record.get("outgoing_speed", 0.0))
+			if outgoing > AttrKeeper.REBOUND_SPEED_CAP + EPS \
+					or (record.has("incoming_speed") \
+					and outgoing > float(record.get("incoming_speed", 0.0)) * AttrKeeper.REBOUND_SHARE_WEAK + EPS):
+				found.append(breach(ID_REBOUND_SPEED,
+					"a save rebound exceeded the handling share or speed cap"))
+		if record.has("settle_distance"):
+			var settle := float(record.get("settle_distance", 0.0))
+			if settle < REBOUND_SETTLE_MIN - EPS or settle > REBOUND_SETTLE_MAX + EPS:
+				found.append(breach(ID_REBOUND_SPEED,
+					"an untouched save rebound settled outside the 3-12 m band"))
 	return found
 
 
@@ -89,7 +104,7 @@ static func _price(record: Dictionary) -> Array:
 
 static func checked_ids() -> Array:
 	return [ID_UNREACHABLE_SAVE, ID_UNREACHABLE_BLOCK, ID_ORIGIN_STRETCH,
-		ID_ORIGIN_NEAR, ID_PRICE_BOUNDARY]
+		ID_ORIGIN_NEAR, ID_PRICE_BOUNDARY, ID_REBOUND_SPEED]
 
 
 static func registry_counts() -> Dictionary:
