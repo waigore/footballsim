@@ -91,14 +91,7 @@
         "\\bConstraintRegistry\\.report\\s*\\(",
         "\\bConstraintBreaches\\.record\\s*\\("
       ],
-      "strays": [
-        "scripts/sim/league/availability_constraints.gd",
-        "scripts/sim/league/geometry_constraints.gd",
-        "scripts/sim/league/league_setup_constraints.gd",
-        "scripts/sim/league/lineup_constraints.gd",
-        "scripts/sim/league/match_report_constraints.gd",
-        "scripts/sim/market/market_constraints.gd"
-      ]
+      "strays": []
     }
   ]
 }

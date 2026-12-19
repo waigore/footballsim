@@ -456,8 +456,8 @@ func test_the_breach_log_dedupes_caps_and_clears() -> void:
 	var season := _fresh("breach_log")
 	LineupConstraints.clear()
 	LineupConstraints.scan("xi", _club(), COMP)
-	LineupConstraints._record([{"id": "C-LINEUP-99", "detail": "x"}])
-	LineupConstraints._record([{"id": "C-LINEUP-99", "detail": "x"}])
+	ConstraintOracles.record(LineupConstraints.DOMAIN, [{"id": "C-LINEUP-99", "detail": "x"}])
+	ConstraintOracles.record(LineupConstraints.DOMAIN, [{"id": "C-LINEUP-99", "detail": "x"}])
 	var once := LineupConstraints.breaches()
 	var counted := 0
 	for item in once:
@@ -465,7 +465,8 @@ func test_the_breach_log_dedupes_caps_and_clears() -> void:
 			counted += 1
 	assert_eq(counted, 1, "a repeated breach was recorded twice")
 	for index in range(LineupConstraints.CAP + 4):
-		LineupConstraints._record([{"id": "C-LINEUP-C%02d" % index, "detail": "x"}])
+		ConstraintOracles.record(LineupConstraints.DOMAIN,
+			[{"id": "C-LINEUP-C%02d" % index, "detail": "x"}])
 	assert_lte(LineupConstraints.breaches().size(), LineupConstraints.CAP,
 		"the breach log did not cap")
 	LineupConstraints.clear()
