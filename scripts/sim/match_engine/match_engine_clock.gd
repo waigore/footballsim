@@ -46,6 +46,7 @@ func _init(seed_in: int = 4242, home_id: String = "ENG-MUN1", away_id: String = 
 				"bench_out": int(teams[t].get("bench_out", 0))}))
 	manager = MatchManager.new(self)
 	brain = MatchAI.new(self)
+	brain.on_ball = MatchPressurePlanning.new(brain)
 	if _sub_short_at_kickoff:
 		if directed:
 			abandoned = true
@@ -83,6 +84,7 @@ func short_at_kickoff() -> bool:
 	return _sub_short_at_kickoff
 
 func setup_kickoff(kicking_team: int, swap: bool) -> void:
+	_reset_duel()
 	if swap:
 		for t in range(2):
 			teams[t]["dir"] *= -1
@@ -184,6 +186,7 @@ func tick() -> void:
 	if phase == "goal":
 		goal_timer -= DT
 		_ball_physics(DT, true)
+		MatchPhaseConstraints.audit("goal_net", self)
 		_move_players(DT)
 		if goal_timer <= 0.0:
 			setup_kickoff(last_goal.get("conceded_by", 0), false)
@@ -214,6 +217,7 @@ func tick() -> void:
 	else:
 		_check_offside_involvement()
 		_update_possession(DT)
+		_tick_duel()
 	_update_trails(DT)
 	if not directed:
 		_tick_substitutions()
@@ -259,6 +263,7 @@ func _abandon_award() -> void:
 
 
 func _end_match() -> void:
+	_reset_duel()
 	phase = "full_time"
 	finished = true
 	for t in range(2):

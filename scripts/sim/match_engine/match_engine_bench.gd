@@ -102,6 +102,7 @@ func _named_bench(t: int) -> Array:
 		if bid == "" or blocked.has(bid):
 			continue
 		available.append(b)
+	available = _matchday_capped(club_id, data, available)
 	var cap := int(bench_rules.get("named", 0))
 	var named: Array = available
 	if cap > 0 and cap < available.size():
@@ -112,6 +113,37 @@ func _named_bench(t: int) -> Array:
 			bad += 1
 	teams[t]["bench_out"] = bad
 	return named
+
+
+func _matchday_capped(club_id: String, data: Dictionary, available: Array) -> Array:
+	var cap := int(bench_rules.get("matchday_non_eu_cap", -1))
+	if cap < 0:
+		return available
+	var non_eu: Dictionary = (bench_rules.get("matchday_non_eu", {}) as Dictionary).get(club_id, {})
+	if non_eu.is_empty():
+		return available
+	var used := 0
+	for starter in data.get("starters", []):
+		if starter is Dictionary and non_eu.has(str((starter as Dictionary).get("id", ""))):
+			used += 1
+	var allow := maxi(cap - used, 0)
+	var foreign: Array = []
+	for row in available:
+		if row is Dictionary and non_eu.has(str((row as Dictionary).get("id", ""))):
+			foreign.append(row)
+	if foreign.size() <= allow:
+		return available
+	var ranked: Array = foreign.duplicate()
+	ranked.sort_custom(func(a, b): return int((a as Dictionary).get("ovr", 0)) > int((b as Dictionary).get("ovr", 0)))
+	var keep := {}
+	for i in range(allow):
+		keep[str((ranked[i] as Dictionary).get("id", ""))] = true
+	var out: Array = []
+	for row in available:
+		var id := str((row as Dictionary).get("id", "")) if row is Dictionary else ""
+		if not non_eu.has(id) or keep.has(id):
+			out.append(row)
+	return out
 
 func _appeared_keys(t: int) -> Dictionary:
 	var out := {}

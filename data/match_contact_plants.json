@@ -47,6 +47,38 @@
       "scope": "save"
     },
     {
+      "name": "inverted_tackle_lockouts",
+      "expected": ["C-CONTACT-07"],
+      "scope": "tackle"
+    },
+    {
+      "name": "slow_into_carrier_knock",
+      "expected": ["C-CONTACT-07"],
+      "scope": "tackle"
+    },
+    {
+      "name": "carrier_reclaim_in_window",
+      "expected": ["C-CONTACT-07"],
+      "scope": "tackle"
+    },
+    {
+      "name": "uncapped_duel_loop",
+      "expected": ["C-CONTACT-08"],
+      "scope": "duel"
+    },
+    {
+      "name": "clean_tackle_release",
+      "expected": ["C-CONTACT-07"],
+      "scope": "tackle",
+      "miss": true
+    },
+    {
+      "name": "clean_duel_resolve",
+      "expected": ["C-CONTACT-08"],
+      "scope": "duel",
+      "miss": true
+    },
+    {
       "name": "clean_contact",
       "expected": ["C-CONTACT-01"],
       "scope": "save",

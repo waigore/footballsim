@@ -2,6 +2,10 @@ extends "res://scripts/sim/match_engine/match_engine_kicks.gd"
 
 
 func _ball_physics(dt: float, goal_mode: bool = false) -> void:
+	if goal_mode:
+		ball.z = 0.0
+		ball.vz = 0.0
+		ball.spin = 0.0
 	if ball.owner_id >= 0:
 		var p = by_id.get(ball.owner_id, null)
 		if p == null:
@@ -49,6 +53,26 @@ func _ball_physics(dt: float, goal_mode: bool = false) -> void:
 		ball.pos += ball.vel * dt
 	else:
 		ball.pos += ball.vel * dt * 0.55
+		_resolve_goal_net()
+
+
+func goal_net_frame() -> Dictionary:
+	var conceded := int(last_goal.get("conceded_by", -1))
+	if conceded >= 0 and conceded <= 1:
+		return {"line": own_goal_pos(conceded).x, "out": -float(attacking_dir(conceded))}
+	var line := 0.0 if ball.pos.x <= L * 0.5 else L
+	return {"line": line, "out": -1.0 if line <= 0.0 else 1.0}
+
+
+func _resolve_goal_net() -> void:
+	var frame: Dictionary = goal_net_frame()
+	var stepped: Dictionary = MatchGoalLineSheet.net_step(ball.pos, ball.vel,
+		float(frame["line"]), float(frame["out"]), W, GOAL_W, GOAL_D,
+		MatchPitchSheet.GOAL_NET_INSET)
+	var pos: Vector2 = stepped["pos"]
+	var vel: Vector2 = stepped["vel"]
+	ball.pos = pos
+	ball.vel = vel
 
 func _ball_interactions(dt: float) -> void:
 	if out_of_play:
@@ -101,7 +125,7 @@ func _settle_possession(dt: float) -> bool:
 					continue
 				if q.pos.distance_to(own.pos) < 1.85:
 					_attempt_tackle(q, own)
-					if ball.owner_id < 0:
+					if int(ball.owner_id) != int(own.id):
 						break
 	else:
 		ball.loose_t += dt
@@ -208,6 +232,69 @@ func _resolve_shot_block() -> void:
 		if not phase.is_empty():
 			MatchPhaseOffside.audit(self, "keep", phase)
 		break
+
+
+func _tick_duel() -> void:
+	if directed:
+		return
+	var a: int = int(duel_state.get("a", -1))
+	var b: int = int(duel_state.get("b", -1))
+	if a < 0 or b < 0:
+		return
+	var pa = by_id.get(a, null)
+	var pb = by_id.get(b, null)
+	if pa == null or pb == null or pa.sent_off or pb.sent_off:
+		_reset_duel(false, "", "invalid")
+		return
+	var owner = by_id.get(ball.owner_id, null) if ball.owner_id >= 0 else null
+	var owner_in_pair: bool = owner != null and (owner.id == a or owner.id == b)
+	if owner_in_pair and pa.pos.distance_to(pb.pos) > MatchContact.DUEL_SEPARATION:
+		_reset_duel(false, "", "separation")
+		return
+	var elapsed: float = clock - float(duel_state.get("started", clock))
+	if MatchContact.duel_due(elapsed, int(duel_state.get("transfers", 0))):
+		_resolve_duel_backstop(pa, pb, owner_in_pair)
+
+
+func _resolve_duel_backstop(pa: MatchPlayer, pb: MatchPlayer,
+		owner_in_pair: bool) -> void:
+	var foul: bool = owner_in_pair and rng.randf() < MatchContact.DUEL_FOUL_SHARE
+	if foul:
+		var victim = pa if ball.owner_id == pa.id else pb
+		var challenger = pb if victim == pa else pa
+		_reset_duel(true, "foul", "backstop")
+		_award_foul(challenger, victim)
+		return
+	var owner = by_id.get(ball.owner_id, null) if ball.owner_id >= 0 else null
+	if owner != null:
+		owner.has_ball = false
+	ball.owner_id = -1
+	var mid: Vector2 = (pa.pos + pb.pos) * 0.5
+	var def_team: int = defending_team(ball.pos)
+	var own_box: bool = def_team >= 0 and in_penalty_box(ball.pos, def_team)
+	var own_goal: Vector2 = own_goal_pos(def_team) if def_team >= 0 else Vector2.ZERO
+	var dir: Vector2 = MatchContact.duel_clear_direction(ball.pos, mid,
+		attacking_dir(possession_team), own_goal, own_box,
+		rng.randf_range(-MatchContact.DUEL_SPREAD, MatchContact.DUEL_SPREAD))
+	ball.vel = dir * rng.randf_range(MatchContact.DUEL_CLEAR_SPEED_MIN,
+		MatchContact.DUEL_CLEAR_SPEED_MAX)
+	ball.vz = rng.randf_range(MatchContact.DUEL_CLEAR_VZ_MIN, MatchContact.DUEL_CLEAR_VZ_MAX)
+	ball.z = MatchContact.DUEL_CLEAR_Z
+	ball.spin = 0.0
+	ball.shot_team = -1
+	ball.planned_goal = false
+	ball.assist_id = -1
+	pa.cooldown = maxf(pa.cooldown, MatchContact.DUEL_CLEAR_LOCKOUT)
+	pb.cooldown = maxf(pb.cooldown, MatchContact.DUEL_CLEAR_LOCKOUT)
+	possession_loose = true
+	_reset_duel(true, "clear", "backstop", {
+		"clear_speed": ball.vel.length(), "clear_z": ball.z, "clear_vz": ball.vz,
+		"clear_mid_dot": dir.dot((ball.pos - mid).normalized())
+			if (ball.pos - mid).length() > 0.0001 else 0.0,
+		"own_box": own_box,
+		"clear_own_goal_dot": dir.dot((ball.pos - own_goal).normalized())
+			if (own_box and (ball.pos - own_goal).length() > 0.0001) else 0.0,
+	})
 
 
 func _audit_contact_block(origin_distance: float, stretch: float) -> void:

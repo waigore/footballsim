@@ -106,6 +106,7 @@ func _audit_contact_save(contact: Dictionary, saved: bool, incoming_speed: float
 
 
 func _score_goal(conceding_team: int, end_period: bool = false) -> void:
+	_reset_duel()
 	var scoring_team = 1 - conceding_team
 	var scorer_id := int(ball.last_touch_id)
 	if not ball.last_touch_fair and ball.fair_touch_id >= 0:
@@ -151,7 +152,9 @@ func _score_goal(conceding_team: int, end_period: bool = false) -> void:
 	ball.vel *= 0.2
 	ball.vz = 0.0
 	ball.z = 0.0
+	ball.spin = 0.0
 	ball.shot_team = -1
+	_resolve_goal_net()
 	_credit_stoppage("goal")
 	var goal_extra := {"xg": 0.0, "own_goal": own_goal, "penalty": penalty}
 	if assister != null:

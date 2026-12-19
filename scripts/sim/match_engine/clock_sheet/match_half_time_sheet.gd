@@ -7,6 +7,7 @@ const RETURN_STAMINA := 0.06
 
 
 static func enter_first_break(engine: MatchEngine) -> void:
+	engine._reset_duel()
 	engine.phase = "half_time"
 	engine.half_break_timer = FIRST_BREAK_TIMER
 	engine._emit("half_time", engine._narrate("half_time", {"a_short": engine.teams[0]["data"]["short"], "a_score": engine.score[0], "b_short": engine.teams[1]["data"]["short"], "b_score": engine.score[1]}), -1, null)

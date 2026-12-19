@@ -36,6 +36,18 @@
       "text": "A save rebound leaves at a handling-scaled share of incoming speed (0.25 down to 0.12) capped at 4.5 m/s, and untouched settles 3-12 m from the save spot.",
       "tiers": ["A", "B"],
       "scope": "save"
+    },
+    {
+      "id": "C-CONTACT-07",
+      "text": "On every won tackle that strips a carrier, the beaten carrier's recovery lockout (at least 0.95 s) strictly exceeds the tackler's (0.0 s clean or 0.28 s knock loose); the carrier makes no touch, claim or tackle inside that window; and a knock-loose starts on the tackler's side and leaves away from the carrier at 4.5 to 7.0 m/s with own-goal keep-out bias in the defending box.",
+      "tiers": ["A", "B"],
+      "scope": "tackle"
+    },
+    {
+      "id": "C-CONTACT-08",
+      "text": "No active two-player duel between the same opposing pair (at least 2 opposing transfers) exceeds 3.5 s of match time; once it reaches 3.0 s the backstop resolves it.",
+      "tiers": ["A", "B"],
+      "scope": "duel"
     }
   ]
 }
