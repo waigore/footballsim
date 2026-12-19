@@ -8,6 +8,10 @@ const CUP_ONLY := ["LIE"]
 const EXCLUDED := ["RUS"]
 const TIEBREAKERS := ["POINTS", "GOAL DIFFERENCE", "GOALS FOR", "CLUB NAME"]
 const TIEBREAKERS_WINS := ["POINTS", "WINS", "GOAL DIFFERENCE", "GOALS FOR", "CLUB NAME"]
+const TIEBREAKERS_GREEK := ["POINTS", "HEAD-TO-HEAD POINTS", "HEAD-TO-HEAD GOAL DIFFERENCE",
+	"REGULAR-SEASON FINISH", "GOAL DIFFERENCE", "GOALS FOR", "CLUB NAME"]
+const TIEBREAKERS_GREEK_TWO := ["POINTS", "HEAD-TO-HEAD POINTS",
+	"HEAD-TO-HEAD GOAL DIFFERENCE", "GOAL DIFFERENCE", "GOALS FOR", "CLUB NAME"]
 const ARTICLE_18 := ["POINTS", "GOAL DIFFERENCE", "GOALS FOR", "AWAY GOALS", "WINS",
 	"COEFFICIENT"]
 
@@ -201,6 +205,8 @@ static func _conmebol_shape(competition_id: String) -> Dictionary:
 static func tiebreakers(competition_id: String, rules: Dictionary) -> Array:
 	if bool(rules.get("wins_before_gd", false)):
 		return TIEBREAKERS_WINS
+	if LeagueTiers.country_of(competition_id) == "Greece":
+		return TIEBREAKERS_GREEK if competition_id == "GSL" else TIEBREAKERS_GREEK_TWO
 	if CompetitionProjectionTables.iso_of(competition_id) != "":
 		return TIEBREAKERS
 	return TIEBREAKERS
