@@ -44,6 +44,10 @@
    "code": "EPO",
    "name": "Greece"
   },
+  "TUR": {
+   "code": "TFF",
+   "name": "Turkey"
+  },
   "CZE": {
    "code": "FAČR",
    "name": "Czechia"
@@ -61,7 +65,7 @@
    "close": "02-02"
   }
  ],
- "real": {
+  "real": {
   "ENG": {
    "2026-27": [
     {
@@ -174,18 +178,32 @@
     }
    ]
   },
-  "BEL": {
+   "BEL": {
    "2026-27": [
-    {
-     "close": "2026-09-01",
-     "id": "summer",
-     "open": "2026-06-10"
-    },
-    {
-     "close": "2027-02-02",
-     "id": "winter",
-     "open": "2027-01-01"
-    }
+     {
+      "close": "2026-09-01",
+      "id": "summer",
+      "open": "2026-06-10"
+     },
+     {
+      "close": "2027-02-02",
+      "id": "winter",
+      "open": "2027-01-01"
+     }
+   ]
+  },
+  "TUR": {
+   "2026-27": [
+     {
+      "close": "2026-09-12",
+      "id": "summer",
+      "open": "2026-06-30"
+     },
+     {
+      "close": "2027-02-06",
+      "id": "winter",
+      "open": "2027-01-02"
+     }
    ]
   },
   "GRE": {
@@ -221,6 +239,10 @@
   "GRE": [
    {"id": "summer", "open": "07-01", "close": "09-11"},
    {"id": "winter", "open": "01-02", "close": "02-05"}
+  ],
+  "TUR": [
+   {"id": "summer", "open": "06-30", "close": "09-12"},
+   {"id": "winter", "open": "01-02", "close": "02-06"}
   ],
   "CZE": [
    {"id": "summer", "open": "06-21", "close": "09-08"},
