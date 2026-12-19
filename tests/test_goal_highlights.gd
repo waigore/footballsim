@@ -54,6 +54,10 @@ func _sides() -> Dictionary:
 	return {"home": home_xi, "away": away_xi}
 
 
+func _clip_draw() -> LeagueClipDraw:
+	return LeagueClipDraw.new(season.record.clips)
+
+
 func test_a_pack_round_trips_through_its_blob() -> void:
 	var seed := GoalHighlight.seed_for(SEED, "gw01-MUN-MCI", 1)
 	var clip := _clip(_goal(), _sides(), seed)
@@ -586,7 +590,7 @@ func test_a_watch_goal_keeps_the_captured_clip() -> void:
 	assert_true(int(rows[0]["match_event_id"]) > 0, "the clip is not linked to its goal row")
 	assert_true(str(rows[0]["commentary"]) != "", "the capture was stored without a line")
 	assert_eq(str(rows[1]["source"]), "auto", "a goal with no capture was not filled in")
-	var live := season.record.clips.pack(fx, 0)
+	var live := _clip_draw().pack(fx, 0)
 	assert_eq((live["frames"] as Array).size(), (captured["frames"] as Array).size(),
 		"the captured clip lost frames on the way in")
 	assert_eq(int(live["score"][0]), 1, "the captured clip lost its scoreline")
@@ -832,15 +836,15 @@ func test_a_stored_penalty_clip_draws_as_a_spot_kick() -> void:
 	var stored := season.record.clips.list(fx)
 	assert_eq(stored.size(), 1, "the penalty goal stored no clip")
 	assert_eq(int(stored[0].get("penalty", 0)), 1, "the stored clip lost the tag")
-	assert_false(season.record.clips.cached(fx, 0), "a drawn clip was already cached")
-	var pack := season.record.clips.pack(fx, 0)
+	assert_false(_clip_draw().cached(fx, 0), "a drawn clip was already cached")
+	var pack := _clip_draw().pack(fx, 0)
 	assert_false(pack.is_empty(), "the stored penalty clip does not decode")
 	var line := str(pack.get("commentary", "")).to_upper()
 	assert_true(line.find("PENALTY") >= 0 or line.find("SPOT") >= 0 or line.find("TWELVE") >= 0,
 		"the stored penalty clip was narrated as open play: %s" % line)
 	assert_eq(str(pack.get("scorer_id", "")), str(scorer["id"]), "the clip lost its taker")
 	assert_eq(int(pack.get("minute", 0)), 20, "the clip lost its minute")
-	assert_true(season.record.clips.cached(fx, 0), "the drawn clip was not stored")
+	assert_true(_clip_draw().cached(fx, 0), "the drawn clip was not stored")
 	season.record.clips.clear(fx)
 
 
@@ -861,7 +865,7 @@ func test_a_stored_own_goal_clip_is_marked_and_credited_to_the_gaining_side() ->
 	assert_eq(int(stored[0].get("own_goal", 0)), 1, "the stored clip lost the own-goal mark")
 	assert_eq(int(stored[0].get("penalty", 0)), 0, "an own goal was stored as a penalty")
 	assert_eq(str(stored[0].get("club_id", "")), home, "the clip credited the conceding side")
-	var pack := season.record.clips.pack(fx, 0)
+	var pack := _clip_draw().pack(fx, 0)
 	assert_false(pack.is_empty(), "the stored own-goal clip does not decode")
 	var line := str(pack.get("commentary", "")).to_upper()
 	assert_true(line.find("OWN GOAL") >= 0,
@@ -895,7 +899,7 @@ func test_a_settled_matchday_stores_a_clip_for_every_goal() -> void:
 	assert_gt(goals, 0, "no goals were reported at all")
 	assert_eq(clips, goals, "the clips do not cover the goals")
 	assert_false(sample.is_empty(), "no clip row to draw")
-	var pack := season.record.clips.pack(str(sample["fixture_id"]), int(sample["goal_index"]))
+	var pack := _clip_draw().pack(str(sample["fixture_id"]), int(sample["goal_index"]))
 	assert_false(pack.is_empty(), "a stored clip does not decode")
 	assert_eq(str(pack["scorer_id"]), str(sample["scorer_id"]), "the clip's scorer drifted")
 	assert_eq(int(pack["minute"]), int(sample["minute"]), "the clip's minute drifted")
@@ -947,9 +951,9 @@ func test_a_settled_clip_is_drawn_from_its_recipe() -> void:
 	assert_true(stored == eager, "the drawn clip is not the one the recipe describes")
 	season.record.clips.add([{"fixture_id": "gw99-NONE-NONE", "goal_index": 0,
 		"club_id": "NONE", "minute": 1, "source": "auto"}])
-	assert_true(season.record.clips.pack("gw99-NONE-NONE", 0).is_empty(),
+	assert_true(_clip_draw().pack("gw99-NONE-NONE", 0).is_empty(),
 		"a recipe without its clubs drew a clip")
-	assert_true(season.record.clips.pack("gw99-NONE-NONE", 7).is_empty(),
+	assert_true(_clip_draw().pack("gw99-NONE-NONE", 7).is_empty(),
 		"a missing clip decoded to a picture")
 
 func test_a_clip_records_the_assist_it_was_built_with() -> void:
@@ -961,7 +965,7 @@ func test_a_clip_records_the_assist_it_was_built_with() -> void:
 			break
 	assert_false(row.is_empty(), "no settled clip to check")
 	var name := str(row.get("assist_name", ""))
-	var pack := season.record.clips.pack(str(row["fixture_id"]), int(row["goal_index"]))
+	var pack := _clip_draw().pack(str(row["fixture_id"]), int(row["goal_index"]))
 	assert_eq(str(pack.get("assist", "")), name, "the clip and its row disagree on the assist")
 	assert_eq(str(pack.get("scorer", "")), str(row.get("scorer_name", "")),
 		"the clip and its row disagree on the scorer")
@@ -976,7 +980,7 @@ func test_reopening_the_save_replays_the_same_clip() -> void:
 			continue
 		fixture = str(fx["id"])
 		index = int((rows[0] as Dictionary)["goal_index"])
-		before = GoalHighlight.pack(season.record.clips.pack(fixture, index))
+		before = GoalHighlight.pack(_clip_draw().pack(fixture, index))
 		break
 	assert_false(before.is_empty(), "no clip was stored to reopen")
 	var slug := season.save.slug
@@ -1089,20 +1093,20 @@ func test_a_stale_watch_row_is_not_redrawn_and_a_stale_auto_row_is() -> void:
 	PLDatabase.execute(
 		"UPDATE goal_highlight SET bytes = ?, version = 1 WHERE fixture_id = ? AND goal_index = 0;",
 		[GoalHighlight.pack(legacy), fx])
-	assert_true(season.record.clips.pack(fx, 0).is_empty(),
+	assert_true(_clip_draw().pack(fx, 0).is_empty(),
 		"a retired watch row was redrawn as an AUTO clip")
-	assert_true(season.record.clips.begin_build(fx, 0) == null,
+	assert_true(_clip_draw().begin_build(fx, 0) == null,
 		"the play path started an AUTO build for a retired watch row")
-	assert_false(season.record.clips.finish_build(fx, 0, GoalClipBuild.new()),
+	assert_false(_clip_draw().finish_build(fx, 0, GoalClipBuild.new()),
 		"the play path redrew a retired watch row")
 	var kept := PLDatabase.row(
 		"SELECT version FROM goal_highlight WHERE fixture_id = ? AND goal_index = 0;",
 		[fx])
 	assert_eq(int(kept.get("version", -1)), 1,
 		"finishing a watch row rewrote the stored clip")
-	assert_true(season.record.clips.begin_build(fx, 4) == null,
+	assert_true(_clip_draw().begin_build(fx, 4) == null,
 		"the play path built a goal that was never stored")
-	assert_false(season.record.clips.finish_build(fx, 4, null),
+	assert_false(_clip_draw().finish_build(fx, 4, null),
 		"the play path stored a goal that was never recorded")
 	season.record.clips.clear(fx)
 	season.record.clips.add([{"fixture_id": fx, "goal_index": 0, "club_id": home,
@@ -1111,10 +1115,10 @@ func test_a_stale_watch_row_is_not_redrawn_and_a_stale_auto_row_is() -> void:
 	PLDatabase.execute(
 		"UPDATE goal_highlight SET bytes = ?, version = 2 WHERE fixture_id = ? AND goal_index = 0;",
 		[GoalHighlight.pack(legacy), fx])
-	var drawn := season.record.clips.pack(fx, 0)
+	var drawn := _clip_draw().pack(fx, 0)
 	assert_false(drawn.is_empty(), "a stale auto row did not redraw")
 	assert_eq(int(drawn.get("version", 0)), GoalHighlight.VERSION, "the redraw kept the old version")
-	var build := season.record.clips.begin_build(fx, 0)
+	var build := _clip_draw().begin_build(fx, 0)
 	assert_not_null(build, "the play path refused to rebuild a stale auto row")
 	build = null
 	season.record.clips.clear(fx)
@@ -1130,7 +1134,7 @@ func test_a_first_open_builds_in_bounded_slices() -> void:
 		if target != "":
 			break
 	assert_true(target != "", "no stored auto clip to build")
-	var build = clips.begin_build(target, 0)
+	var build = LeagueClipDraw.new(clips).begin_build(target, 0)
 	assert_not_null(build, "the play path refused to start an AUTO build")
 	assert_false(build.advance(LeagueWatch.BUILD_TICKS),
 		"one slice drew the whole 600-tick run, so the wait would block a frame")

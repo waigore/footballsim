@@ -150,6 +150,7 @@ func goal_clip() -> void:
 		return
 	host.marker("clip", "begin", 0, {"fixture": fixture,
 		"rows": mini(best, ProfileScenario.CLIP_MAX_ROWS)})
+	var draw := LeagueClipDraw.new(built.record.clips)
 	var shown := 0
 	for row in built.record.clips.list(fixture):
 		if shown >= ProfileScenario.CLIP_MAX_ROWS:
@@ -159,13 +160,13 @@ func goal_clip() -> void:
 			"UPDATE goal_highlight SET bytes = NULL WHERE fixture_id = ? AND goal_index = ?;",
 			[fixture, int(row["goal_index"])])
 		var t0 := Time.get_ticks_usec()
-		var build = built.record.clips.begin_build(fixture, int(row["goal_index"]))
+		var build = draw.begin_build(fixture, int(row["goal_index"]))
 		if build == null:
 			continue
 		while not build.advance(600):
 			pass
 		var sim := Time.get_ticks_usec()
-		built.record.clips.finish_build(fixture, int(row["goal_index"]), build)
+		draw.finish_build(fixture, int(row["goal_index"]), build)
 		host.marker("clip_row", "end", int(Time.get_ticks_usec() - t0) / 1000, {
 			"goal": int(row["goal_index"]), "sim_ms": int(sim - t0) / 1000})
 	built.close()

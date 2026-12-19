@@ -66,6 +66,7 @@ func _initialize() -> void:
 	quit(0 if _mean(cold) <= BUDGET_MS else 1)
 
 func _phases() -> void:
+	var draw := LeagueClipDraw.new(season.record.clips)
 	var prepare: Array = []
 	var sim: Array = []
 	var store: Array = []
@@ -73,14 +74,14 @@ func _phases() -> void:
 		var index := int(row["goal_index"])
 		_uncache()
 		var t0 := Time.get_ticks_usec()
-		var build = season.record.clips.begin_build(fixture, index)
+		var build = draw.begin_build(fixture, index)
 		var t1 := Time.get_ticks_usec()
 		if build == null:
 			continue
 		while not build.advance(600):
 			pass
 		var t2 := Time.get_ticks_usec()
-		season.record.clips.finish_build(fixture, index, build)
+		draw.finish_build(fixture, index, build)
 		var t3 := Time.get_ticks_usec()
 		prepare.append(float(t1 - t0) / 1000.0)
 		sim.append(float(t2 - t1) / 1000.0)
@@ -89,12 +90,13 @@ func _phases() -> void:
 		prepare.size(), _mean(prepare), _mean(sim), _mean(store)])
 
 func _stalls() -> void:
+	var draw := LeagueClipDraw.new(season.record.clips)
 	var parts: Array = []
 	for slice in SLICES:
 		var worst: Array = []
 		for row in season.record.clips.list(fixture):
 			_uncache()
-			var build = season.record.clips.begin_build(fixture, int(row["goal_index"]))
+			var build = draw.begin_build(fixture, int(row["goal_index"]))
 			if build == null:
 				continue
 			var top := 0.0
