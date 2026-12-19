@@ -166,12 +166,13 @@ func _gk_claim(gk, d: float) -> void:
 	else:
 		var away = parry_away(attacking_dir(gk.team), ball.pos.y, W)
 		away = away.rotated(rng.randf_range(-0.35, 0.35))
+		var out_speed: float = AttrKeeper.rebound_speed(gk, speed, rng.randf())
 		ball.pos = gk.pos + away * 0.3
 		ball.pos.x = clampf(ball.pos.x, 0.45, L - 0.45)
 		ball.pos.y = clampf(ball.pos.y, 0.45, W - 0.45)
-		ball.vel = away.rotated(rng.randf_range(-0.5, 0.5)) * rng.randf_range(6.0, 11.0)
-		ball.vz = 1.6
-		ball.z = 0.2
+		ball.vel = away.rotated(rng.randf_range(-0.5, 0.5)) * out_speed
+		ball.vz = AttrKeeper.REBOUND_VZ
+		ball.z = AttrKeeper.REBOUND_Z
 		ball.owner_id = -1
 		ball.shot_team = -1
 		ball.shot_save_p = -1.0
@@ -184,6 +185,13 @@ func _gk_claim(gk, d: float) -> void:
 			stats[gk.team]["saves"] += 1
 			_emit("save", _narrate("save", {"player": gk.name, "credit": _shot_credit(gk), "how": "parry", "xg": ball.shot_xg}), gk.team, gk)
 			_flash(0.8)
+		if MatchContactConstraints.enabled:
+			MatchContactConstraints.audit("save", {
+				"reachable": true, "saved": true, "mutated": true,
+				"stretch": AttrKeeper.stretch(gk),
+				"origin_distance": 0.0, "origin_gap": 0.0,
+				"incoming_speed": speed, "outgoing_speed": ball.vel.length(),
+			})
 	MatchKeeperChecks.audit("claim", {
 		"hands_used": true, "in_box": in_box, "saved": was_shot,
 		"restart": "", "indirect": false,
