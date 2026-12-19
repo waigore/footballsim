@@ -424,6 +424,18 @@ func test_settle_swaps_the_tiers_drops_a_filial_and_refills_to_sixteen() -> void
 		"the filial is still playable in Super League 2")
 	assert_eq(GreeceBTeams.reason(current.save, filial), "SENIOR ENTERED THE TIER",
 		"the dropped filial carries no reason")
+	var summary := LeagueSeasonSummary.build(current)
+	var stamped := false
+	for raw_section in (summary.get("competitions", []) as Array):
+		var section: Dictionary = raw_section
+		if str(section.get("id", "")) != "GSL2":
+			continue
+		for raw_row in (section.get("relegated", []) as Array):
+			var entry: Dictionary = raw_row
+			if str(entry.get("club_id", "")) == filial \
+					and str(entry.get("reason", "")) == "SENIOR ENTERED THE TIER":
+				stamped = true
+	assert_true(stamped, "the season summary did not stamp the dropped filial")
 	assert_eq(PLRepository.shared().club_ids("GSL2").size(), 16,
 		"Super League 2 did not refill to sixteen clubs")
 	assert_eq(PLRepository.shared().club_ids("GSL").size(), 14,
