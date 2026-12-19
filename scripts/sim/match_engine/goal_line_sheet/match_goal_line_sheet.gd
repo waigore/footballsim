@@ -4,8 +4,8 @@ extends RefCounted
 
 static func verdict(cross: Vector2, goal_y: float, goal_w: float, goal_h: float,
 		shot_branch: String, planned_goal: bool) -> String:
-	if absf(cross.x - goal_y) <= goal_w * 0.5 and cross.y <= goal_h \
-			and shot_branch != "miss":
+	var in_mouth: bool = absf(cross.x - goal_y) <= goal_w * 0.5 and cross.y <= goal_h
+	if in_mouth and shot_branch != "miss" and shot_branch != "frame":
 		return "goal_mouth"
 	if planned_goal or shot_branch == "miss":
 		return "out"
@@ -32,7 +32,7 @@ static func woodwork_rebound(frame: String, exit_ball_y: float, velocity: Vector
 		return {
 			"pos": pos, "z": maxf(z, goal_h * 0.5),
 			"vz": -absf(vz) * 0.45 - 1.2,
-			"vel": Vector2(-velocity.x * 0.45, velocity.y * 0.45),
+			"vel": Vector2(into_play * absf(velocity.x) * 0.45, velocity.y * 0.45),
 		}
 	var across: float = 1.0 if pos.y >= pitch_w * 0.5 else -1.0
 	return {

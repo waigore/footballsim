@@ -113,6 +113,7 @@ func _shot_state(p: MatchPlayer, goal: Vector2, gkk: MatchPlayer, xg: float, pow
 		speed *= float(plan["speed_scale"])
 	elif gkk != null and MatchPricingSheet.woodwork_hit(rng.randf()):
 		frame_aim = MatchPricingSheet.frame_aim(rng.randf())
+		branch_kind = "frame"
 		if frame_aim == "bar":
 			framed_y = goal.y + side * rng.randf_range(0.6, GOAL_W * 0.5 - 0.2)
 		else:
@@ -121,14 +122,17 @@ func _shot_state(p: MatchPlayer, goal: Vector2, gkk: MatchPlayer, xg: float, pow
 		framed_y = goal.y + side * (GOAL_W * 0.5 + _miss_spray(p, dist, pressure))
 	var ang = atan2(framed_y - p.pos.y, goal.x - p.pos.x)
 	var dir = Vector2(cos(ang), sin(ang))
-	var flight: float = maxf(0.12, dist / maxf(speed, 1.0))
+	var aim_dist: float = dist
+	if frame_aim != "":
+		aim_dist = p.pos.distance_to(Vector2(goal.x, framed_y))
+	var flight: float = maxf(0.12, aim_dist / maxf(speed, 1.0))
 	var drag: float = clampf(0.055 * flight, 0.0, 0.85)
 	flight = maxf(0.12, -log(1.0 - drag) / 0.055)
 	var zt = clampf(aim_z + rng.randf_range(-0.35, 0.35), 0.12, 2.6)
 	if ball.planned_goal:
 		zt = clampf(zt, 0.15, 1.9)
 	elif frame_aim == "bar":
-		zt = GOAL_H + 0.12
+		zt = GOAL_H + 0.05
 	elif frame_aim == "post":
 		zt = clampf(rng.randf_range(0.35, 1.5), 0.15, GOAL_H - 0.2)
 	ball.vz = (zt - 0.11) / flight + 0.5 * 9.81 * flight
