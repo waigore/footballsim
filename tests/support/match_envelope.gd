@@ -226,6 +226,27 @@ static func cadence_holds(seed_in: int, home: String, away: String) -> Dictionar
 	return {"found": true, "fast": fast, "slow": slow}
 
 
+static func dugout_board_run(seed_in: int, script: Array) -> Dictionary:
+	var eng := MatchEngine.new(seed_in, "ENG-MUN1", "ENG-MCI1")
+	eng.verbose = false
+	eng.phase = "play"
+	for raw in script:
+		var step: Dictionary = raw
+		eng.clock = float(int(step["minute"])) * 60.0
+		for raw_event in step.get("events", []):
+			var event: Dictionary = raw_event
+			eng.manager.on_event(str(event["kind"]), event.get("data", {}))
+		eng.manager.tick(60.0)
+	var styles: Array = []
+	var boards: Array = []
+	var changes: Array = []
+	for t in range(2):
+		styles.append(eng.style_of(t))
+		boards.append(eng.manager.tactics_for(t).to_dict())
+		changes.append(int(eng.manager.changes[t]))
+	return {"styles": styles, "boards": boards, "changes": changes}
+
+
 static func pass_volume_reports(seed_in: int, home: String, away: String) -> Dictionary:
 	var eng := _engine(seed_in, home, away)
 	eng.stats[0]["passes"] = 300
