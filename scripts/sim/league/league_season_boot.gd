@@ -61,7 +61,8 @@ static func _build(ctx: Dictionary, cid: String, index: int) -> Dictionary:
 	if fixtures.is_empty():
 		return {"ok": false, "error": "the fixtures could not be built for %s" % cid}
 	comp_rules["season_start"] = str(fixtures[0]["kickoff"])
-	comp_rules["season_end"] = str(fixtures[fixtures.size() - 1]["kickoff"])
+	if int(comp_rules.get("split_after", 0)) <= 0:
+		comp_rules["season_end"] = str(fixtures[fixtures.size() - 1]["kickoff"])
 	var first := str(ctx["first"])
 	if first == "" or str(fixtures[0]["kickoff"]) < first:
 		first = str(fixtures[0]["kickoff"])

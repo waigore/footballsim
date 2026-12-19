@@ -67,6 +67,23 @@ func test_generated_dates_are_pl_like() -> void:
 	assert_gte(int(midweek), 3, "the calendar has almost no midweek football")
 	assert_gte(CalendarArithmetic.days_from(str(by_round[1])), CalendarArithmetic.days_from("2026-08-15") - 7, "the season starts too early")
 
+func test_a_split_league_reserves_the_tail_for_its_post_split_rounds() -> void:
+	var rules := LeagueRulesTemplates.template("GSL")
+	var rows := FixtureCalendar.generate(PLRepository.shared().club_ids("GSL"), rules, 5)
+	var regular_last := ""
+	for fx in rows:
+		if str(fx["kickoff"]) > regular_last:
+			regular_last = str(fx["kickoff"])
+	assert_true(regular_last < "2027-03-15",
+		"the Greek regular season runs through the post-split window")
+	var day := CalendarArithmetic.days_from(regular_last)
+	var end := CalendarArithmetic.days_from(str(rules["season_end"]))
+	var fit := 0
+	while day + 7 <= end and fit < 10:
+		day += 7
+		fit += 1
+	assert_eq(fit, 10, "ten post-split rounds do not fit before the season end")
+
 func test_generation_is_seeded_and_repeatable() -> void:
 	var a := FixtureCalendar.generate(PLRepository.shared().club_ids("PL"), _rules(), 1234)
 	var b := FixtureCalendar.generate(PLRepository.shared().club_ids("PL"), _rules(), 1234)

@@ -151,9 +151,11 @@ static func shuffled(ids: Array, seed: int) -> Array:
 
 
 static func _dated(rounds: Array, rules: Dictionary, competition_id: String) -> Array:
+	var start := str(rules.get("season_start", LeagueRules.DEFAULTS["season_start"]))
 	var dates := FixtureCalendar.round_dates(
-		str(rules.get("season_start", LeagueRules.DEFAULTS["season_start"])),
-		str(rules.get("season_end", LeagueRules.DEFAULTS["season_end"])),
+		start,
+		FixtureCalendar.split_regular_end(start,
+			str(rules.get("season_end", LeagueRules.DEFAULTS["season_end"])), rules),
 		rounds.size(),
 		int(rules.get("midweek_matchdays", 0)),
 	)

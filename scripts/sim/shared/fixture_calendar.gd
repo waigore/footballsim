@@ -95,9 +95,11 @@ static func generate(clubs: Array, rules: Dictionary, seed: int,
 		for pair in round:
 			mirrored.append([str(pair[1]), str(pair[0])])
 		rounds.append(mirrored)
+	var start := str(rules.get("season_start", LeagueRules.DEFAULTS["season_start"]))
 	var dates := round_dates(
-		str(rules.get("season_start", LeagueRules.DEFAULTS["season_start"])),
-		str(rules.get("season_end", LeagueRules.DEFAULTS["season_end"])),
+		start,
+		split_regular_end(start, str(rules.get("season_end", LeagueRules.DEFAULTS["season_end"])),
+			rules),
 		rounds.size(),
 		int(rules.get("midweek_matchdays", 5)),
 	)
@@ -143,6 +145,19 @@ static func pairings(clubs: Array) -> Array:
 		rotation = [rotation[0]]
 		rotation.append_array(rest)
 	return rounds
+
+
+static func split_regular_end(start: String, end: String, rules: Dictionary) -> String:
+	var after := int(rules.get("split_after", 0))
+	var total := int(rules.get("matchdays", 0))
+	if after <= 0 or total <= after:
+		return end
+	var first := days_from(start)
+	var last := days_from(end)
+	if last <= first:
+		return end
+	var share := float(after) / float(total)
+	return date_from(first + int(round(float(last - first) * share)))
 
 
 static func round_dates(start: String, end: String, rounds: int, midweek: int) -> Array:
