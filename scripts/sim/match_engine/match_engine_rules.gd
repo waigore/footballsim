@@ -106,6 +106,7 @@ func _audit_contact_save(contact: Dictionary, saved: bool, incoming_speed: float
 
 
 func _score_goal(conceding_team: int, end_period: bool = false) -> void:
+	_reset_duel()
 	var scoring_team = 1 - conceding_team
 	var scorer_id := int(ball.last_touch_id)
 	if not ball.last_touch_fair and ball.fair_touch_id >= 0:
