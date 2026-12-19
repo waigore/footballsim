@@ -346,3 +346,181 @@ static func _event_count(eng: MatchEngine, kind: String) -> int:
 		if str((e as Dictionary).get("type", "")) == kind:
 			n += 1
 	return n
+
+
+static func restart_kickoff(seed_in: int, lone_taker: bool = false) -> Dictionary:
+	var eng := _restart_engine(seed_in)
+	eng._start_restart("kickoff", 0, Vector2(eng.L * 0.5, eng.W * 0.5))
+	var taker: MatchPlayer = eng.by_id.get(int(eng.restart["taker"]), null)
+	if lone_taker:
+		for p in eng.players:
+			if p.team == 0 and p.id != taker.id:
+				p.sent_off = true
+	var before := int(taker.stats["passes"])
+	eng._execute_restart()
+	return {
+		"phase": str(eng.phase),
+		"passes_delta": int(taker.stats["passes"]) - before,
+		"ball_owner_id": int(eng.ball.owner_id),
+		"taker_id": int(taker.id),
+	}
+
+
+static func restart_throw_in(seed_in: int, spot: Vector2) -> Dictionary:
+	var eng := _restart_engine(seed_in)
+	eng._start_restart("throw_in", 0, spot)
+	var taker: MatchPlayer = eng.by_id.get(int(eng.restart["taker"]), null)
+	var mate := _restart_outfield(eng, 0, int(taker.id))
+	mate.pos = spot + Vector2(8.0, 0.0)
+	mate.target = mate.pos
+	eng._execute_restart()
+	return {
+		"phase": str(eng.phase),
+		"play_kind": str(eng.ball.last_play_kind),
+	}
+
+
+static func restart_goal_kick(seed_in: int, possession: float,
+		short_outlet: bool = false) -> Dictionary:
+	var eng := _restart_engine(seed_in)
+	eng._start_restart("goal_kick", 0, Vector2(0.0, 0.0))
+	var gk: MatchPlayer = eng.by_id.get(int(eng.restart["taker"]), null)
+	var before := int(gk.stats["passes"])
+	if short_outlet:
+		var mate := _restart_outfield(eng, 0)
+		mate.pos = Vector2(gk.pos.x + 12.0, gk.pos.y)
+		mate.target = mate.pos
+	eng.live_style[0]["possession"] = possession
+	eng._execute_restart()
+	return {
+		"phase": str(eng.phase),
+		"ball_speed": float(eng.ball.vel.length()),
+		"passes_delta": int(gk.stats["passes"]) - before,
+	}
+
+
+static func restart_corner(seed_in: int, short_routine: bool = false) -> Dictionary:
+	var eng := _restart_engine(seed_in)
+	if short_routine:
+		MatchManagerTactics.apply(eng.manager, 0, {"corner": "short"}, "test")
+	var flag := Vector2(eng.L, 0.0)
+	eng._start_restart("corner", 0, flag)
+	var taker: MatchPlayer = eng.by_id.get(int(eng.restart["taker"]), null)
+	if short_routine:
+		var runner := _restart_outfield(eng, 0, int(taker.id))
+		runner.pos = flag + Vector2(-float(eng.attacking_dir(0)) * 6.0, 0.0)
+		runner.target = runner.pos
+	var before := int(eng.stats[0].get("crosses", 0))
+	eng._execute_restart()
+	return {
+		"kind": str(eng.restart["kick"]["kind"]),
+		"routine": str(eng.restart["kick"].get("routine", "")),
+		"crosses_delta": int(eng.stats[0].get("crosses", 0)) - before,
+	}
+
+
+static func restart_penalty(seed_in: int) -> Dictionary:
+	var eng := _restart_engine(seed_in)
+	eng._start_restart("penalty", 0, eng.penalty_spot_pos(0))
+	eng._execute_restart()
+	return {
+		"kind": str(eng.restart["kick"]["kind"]),
+		"announced": _event_count(eng, "penalty_taken") > 0,
+		"phase": str(eng.phase),
+	}
+
+
+static func _restart_engine(seed_in: int) -> MatchEngine:
+	var eng := MatchEngine.new(seed_in, "ENG-MUN1", "ENG-MCI1")
+	eng.verbose = false
+	eng.phase = "play"
+	return eng
+
+
+static func _restart_outfield(eng: MatchEngine, team: int, skip_id: int = -1) -> MatchPlayer:
+	for p in eng.players:
+		if p.team == team and not p.is_gk and not p.sent_off and p.id != skip_id:
+			return p
+	return null
+
+
+static func dugout_choose(seed_in: int, minute: float, score: Array, team: int,
+		trigger: String, levers: Array, risk: float = -1.0) -> Dictionary:
+	var eng := _dugout_engine(seed_in, minute, score)
+	eng.manager.profiles[team]["levers"] = levers.duplicate()
+	if risk >= 0.0:
+		eng.manager.profiles[team]["risk"] = risk
+	return MatchManagerTactics.choose(eng.manager, team, trigger)
+
+
+static func dugout_card(seed_in: int, minute: float, team: int, red: bool) -> Dictionary:
+	var eng := _dugout_engine(seed_in, minute, [0, 0])
+	var before := int(eng.manager.changes[team])
+	eng.manager.on_event("card", {"team": team, "red": red})
+	var after := int(eng.manager.changes[team])
+	var decisions: Array = eng.manager.decisions
+	var reason := ""
+	if not decisions.is_empty():
+		reason = str((decisions[decisions.size() - 1] as Dictionary).get("reason", ""))
+	return {"changes_before": before, "changes_after": after, "reason": reason}
+
+
+static func dugout_poll(seed_in: int, minute: float, score: Array, stamina: float,
+		ticks: int, step: float = 120.0) -> Array:
+	var eng := _dugout_engine(seed_in, minute, score)
+	for p in eng.players:
+		if p.team == 0 and not p.is_gk:
+			p.stamina = stamina
+	for _i in range(ticks):
+		eng.manager.tick(step)
+	var reasons: Array = []
+	for row in eng.manager.decisions:
+		reasons.append(str((row as Dictionary).get("reason", "")))
+	return reasons
+
+
+static func dugout_snapshot(seed_in: int, other_seed: int, minute: float,
+		press_delta: float, reason: String) -> Dictionary:
+	var eng := _dugout_engine(seed_in, minute, [0, 0])
+	MatchManagerTactics.apply(eng.manager, 0, {"press_delta": press_delta}, reason)
+	var snap: Dictionary = eng.manager.to_dict()
+	var other := MatchEngine.new(other_seed, "ENG-MUN1", "ENG-MCI1")
+	other.verbose = false
+	other.from_dict(eng.to_dict())
+	var decisions: Array = other.manager.decisions
+	return {
+		"before": snap,
+		"after": other.manager.to_dict(),
+		"decisions_equal": str(decisions) == str(eng.manager.decisions),
+		"reason": str((decisions[0] as Dictionary).get("reason", ""))
+			if not decisions.is_empty() else "",
+	}
+
+
+static func dugout_momentum_pair(seed_in: int, minute: float, score: Array,
+		momentum_a: Array, momentum_b: Array, stamina: float) -> Dictionary:
+	var a := _dugout_engine(seed_in, minute, score)
+	var b := _dugout_engine(seed_in, minute, score)
+	a.momentum = momentum_a.duplicate()
+	b.momentum = momentum_b.duplicate()
+	for eng in [a, b]:
+		for p in eng.players:
+			if not p.is_gk:
+				p.stamina = stamina
+		eng.manager.eval_timer = 0.0
+		eng.manager.tick(0.0)
+	return {
+		"decisions_equal": str(a.manager.decisions) == str(b.manager.decisions),
+		"tactics_equal": str(a.manager.tactics_for(0).to_dict())
+			== str(b.manager.tactics_for(0).to_dict()),
+	}
+
+
+static func _dugout_engine(seed_in: int, minute: float, score: Array) -> MatchEngine:
+	var eng := MatchEngine.new(seed_in, "ENG-MUN1", "ENG-MCI1")
+	eng.verbose = false
+	eng.phase = "play"
+	eng.clock = minute * 60.0
+	for t in range(2):
+		eng.score[t] = int(score[t]) if score.size() > t else 0
+	return eng
