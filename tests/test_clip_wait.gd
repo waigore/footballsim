@@ -133,17 +133,12 @@ func test_a_leftover_watch_still_hands_the_season_back() -> void:
 	var row: Dictionary = season.record.fixtures.one(held)
 	season.watching_fixture = held
 	season.finishing = true
-	var engine := TestMatchProbe.match(SEED + 5, str(row["home_club_id"]), str(row["away_club_id"]))
-	engine.phase = "full_time"
-	engine.score = [2, 0]
-	host.game.engine = engine
-	host.game.result_recorded = true
-	watch.engine = engine
-	watch.tick()
-	assert_false(season.finishing,
+	var facts := TestWatchEnvelope.leftover_watch(season, held, watch, SEED + 5,
+		str(row["home_club_id"]), str(row["away_club_id"]))
+	assert_false(bool(facts["finishing"]),
 		"a watch the broadcast already recorded left the season finishing")
-	assert_eq(season.watching_fixture, "", "the season still waits for that watch")
-	assert_true(bool(season.report(held)["played"]), "the finished watch was never recorded")
+	assert_eq(str(facts["watching_fixture"]), "", "the season still waits for that watch")
+	assert_true(bool(facts["played"]), "the finished watch was never recorded")
 
 class FakeWatchPages extends RefCounted:
 	var screen = null
