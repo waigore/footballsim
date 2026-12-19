@@ -302,3 +302,12 @@ func test_the_one_lig_repair_settles_the_foreign_cap_and_guards_the_turkish_floo
 	assert_eq(MarketRegistration.state_of(club, "TL1"), MarketRegistration.REGISTERED,
 		"the repaired 1. Lig list did not read registered")
 	current.close()
+
+
+func test_the_turkey_quota_predicate_is_green_on_a_clean_pair() -> void:
+	var current := _open()
+	assert_in("C-ELIG-17", ConstraintListing.ids(),
+		"the Turkey quota predicate is not in the oracle family")
+	assert_eq(ConstraintListing._turkey_quotas().size(), 0,
+		"the clean Turkish pair tripped C-ELIG-17")
+	current.close()

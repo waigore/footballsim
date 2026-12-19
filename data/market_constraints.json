@@ -355,6 +355,14 @@
       "scope": "eligibility"
     },
     {
+      "id": "C-ELIG-17",
+      "text": "Turkey's domestic A-lists obey TFF registration law: TSL holds at most 28 slot-counted players, 14 foreigners and 10 senior foreigners with at least 14 Turkish players; TL1 holds at most 28, 8 foreigners and 6 senior foreigners with at least 18 Turkish players; under-21 players take no slot but still count as foreign; a list over a cap reads provisional or short rather than registered, and repair sheds only excess foreigners while keeping the Turkish and two-keeper floors.",
+      "tiers": [
+        "A"
+      ],
+      "scope": "eligibility"
+    },
+    {
       "id": "C-REG-01",
       "text": "For every signed deal: active contract club = to_club_id = player.club_id, and a registration row exists in the buyer's domestic competition.",
       "tiers": [
