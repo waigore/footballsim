@@ -99,6 +99,72 @@ func keeper_hand_offence(gk: Variant) -> String:
 	return ""
 
 
+func _attempt_tackle(d: MatchPlayer, carrier: MatchPlayer) -> void:
+	if _keeper_held(carrier):
+		MatchKeeperChecks.audit("hold", {"holding": true, "stripped": false})
+		return
+	if clock < float(recovery_until.get(d.id, -1.0)) - MatchContact.LOCKOUT_EPS:
+		recovery_breaches += 1
+	var protected := _keeper_feet_protected(carrier)
+	if protected:
+		MatchKeeperChecks.audit("contest", {"protected": true, "stripped": false,
+			"touch_transferred": false})
+	d.state = "tackle"
+	d.action_t = 0.25
+	var dist = d.pos.distance_to(carrier.pos)
+	var def: float = d.attr["def"] / 100.0
+	var dri: float = carrier.attr["dri"] / 100.0
+	var rel: Vector2 = carrier.pos - d.pos
+	var align: float = clampf(d.facing.dot(rel.normalized()) if rel.length() > 0.01 else 0.0, -1.0, 1.0)
+	var speed_adv: float = clampf((carrier.vel.length() - d.vel.length()) / 8.0, -1.0, 1.0)
+	var chance: float = MatchStatsSheet.tackle_chance(def, dri, dist, align, speed_adv,
+		d.team == home_team, neutral_venue, MatchContact.tackle_bonus(style_of(d.team)))
+	var roll: float = rng.randf()
+	var outcome := MatchStatsSheet.tackle_outcome(chance, roll, protected)
+	if outcome == "protected":
+		d.cooldown = 0.52
+		return
+	if outcome == "won":
+		MatchStatsSheet.record_tackle(outcome, stats[d.team], d.stats, carrier.stats)
+		carrier.has_ball = false
+		carrier.cooldown = MatchContact.CARRIER_RECOVERY_LOCKOUT
+		recovery_until[carrier.id] = clock + MatchContact.CARRIER_RECOVERY_LOCKOUT
+		ball.owner_id = -1
+		ball.shot_team = -1
+		ball.assist_id = -1
+		var release := MatchContact.tackle_release(chance, roll, def)
+		var in_box: bool = in_penalty_box(d.pos, d.team)
+		var knock_dir := Vector2.ZERO
+		d.cooldown = MatchContact.tackler_lockout(release)
+		if release == "clean":
+			_claim_ball(d)
+			d.cooldown = MatchContact.CLEAN_TACKLE_LOCKOUT
+			d.action_t = MatchContact.CLEAN_ACTION_TIME
+		else:
+			knock_dir = MatchContact.knock_direction(d.pos, carrier.pos,
+				attacking_dir(d.team), own_goal_pos(d.team), in_box,
+				rng.randf_range(-MatchContact.KNOCK_SPREAD, MatchContact.KNOCK_SPREAD))
+			ball.pos = d.pos + knock_dir * MatchContact.KNOCK_START_OFFSET
+			ball.vel = knock_dir * rng.randf_range(MatchContact.KNOCK_SPEED_MIN,
+				MatchContact.KNOCK_SPEED_MAX)
+			ball.z = 0.0
+			ball.vz = 0.0
+			_note_touch(d)
+			possession_team = d.team
+			possession_loose = true
+		_add_involvement(d, "tackle", "Tackle won", d.pos)
+		_flash(0.25)
+		_audit_tackle(d, carrier, release, knock_dir, in_box)
+	else:
+		d.cooldown = MatchContact.MISSED_TACKLE_LOCKOUT
+		var foul_p := MatchStatsSheet.foul_chance(def,
+			d.pos.distance_to(own_goal_pos(carrier.team)),
+			in_penalty_box(carrier.pos, d.team),
+			MatchContact.foul_multiplier(style_of(d.team)))
+		if MatchStatsSheet.foul_called(rng.randf(), foul_p):
+			_award_foul(d, carrier)
+
+
 func _award_keeper_hand_offence(gk: Variant, offence: String) -> void:
 	var attack: int = 1 - gk.team
 	ball.shot_team = -1

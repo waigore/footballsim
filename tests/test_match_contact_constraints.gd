@@ -25,12 +25,12 @@ func _ids(report: Dictionary) -> Array:
 	return out
 
 
-func test_the_registry_reads_six_predicates() -> void:
+func test_the_registry_reads_eight_predicates() -> void:
 	var counts := MatchContactConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 6, "the registry should hold six predicates")
-	assert_eq(int(counts["checked"]), 6, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 8, "the registry should hold eight predicates")
+	assert_eq(int(counts["checked"]), 8, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(MatchContactConstraints.checked_ids().size(), 6, "six predicates run at the oracle")
+	assert_eq(MatchContactConstraints.checked_ids().size(), 8, "eight predicates run at the oracle")
 
 
 func test_the_oracle_is_silent_unless_enabled() -> void:
@@ -161,7 +161,25 @@ func _plant_cases() -> Array:
 		{"name": "uncapped_rebound_share", "id": MatchContactConstraints.ID_REBOUND_SPEED},
 		{"name": "overshare_rebound_speed", "id": MatchContactConstraints.ID_REBOUND_SPEED},
 		{"name": "rebound_outside_settle_band", "id": MatchContactConstraints.ID_REBOUND_SPEED},
+		{"name": "inverted_tackle_lockouts", "id": MatchContactConstraints.ID_TACKLE_RELEASE},
+		{"name": "slow_into_carrier_knock", "id": MatchContactConstraints.ID_TACKLE_RELEASE},
+		{"name": "carrier_reclaim_in_window", "id": MatchContactConstraints.ID_TACKLE_RELEASE},
+		{"name": "uncapped_duel_loop", "id": MatchContactConstraints.ID_DUEL_CAP},
 	]
+
+
+func _clean_tackle_record(release: String = "clean") -> Dictionary:
+	return {"won": true, "stripped": true, "release": release,
+		"carrier_lockout": MatchContact.CARRIER_RECOVERY_LOCKOUT,
+		"tackler_lockout": MatchContact.tackler_lockout(release),
+		"action_time": MatchContact.CLEAN_ACTION_TIME,
+		"claimed": release == "clean", "carrier_touched": false,
+		"knock_speed": 5.5 if release == "loose" else 0.0,
+		"knock_z": 0.0, "knock_vz": 0.0,
+		"knock_away_dot": 0.05 if release == "loose" else 0.0,
+		"knock_start_dot": 1.0 if release == "loose" else 0.0,
+		"knock_start_offset": 0.45 if release == "loose" else 0.0,
+		"in_own_box": false, "own_goal_dot": 0.0}
 
 
 func _plant_ids(name: String) -> Array:
@@ -206,6 +224,25 @@ func _plant_ids(name: String) -> Array:
 				"origin_distance": 1.0, "origin_gap": 0.35,
 				"incoming_speed": 24.0, "outgoing_speed": 3.6,
 				"settle_distance": 14.5}))
+		"inverted_tackle_lockouts":
+			var record := _clean_tackle_record("loose")
+			record["carrier_lockout"] = 0.45
+			record["tackler_lockout"] = 0.52
+			return _ids(MatchContactConstraints.audit("tackle", record))
+		"slow_into_carrier_knock":
+			var record := _clean_tackle_record("loose")
+			record["knock_speed"] = 2.5
+			record["knock_away_dot"] = -0.5
+			record["knock_start_offset"] = 0.2
+			return _ids(MatchContactConstraints.audit("tackle", record))
+		"carrier_reclaim_in_window":
+			var record := _clean_tackle_record("clean")
+			record["carrier_touched"] = true
+			return _ids(MatchContactConstraints.audit("tackle", record))
+		"uncapped_duel_loop":
+			return _ids(MatchContactConstraints.audit("duel", {"active": true,
+				"elapsed": 8.0, "transfers": 4, "resolved": false, "backstop": "",
+				"reason": "event"}))
 	return []
 
 
@@ -224,6 +261,122 @@ func test_each_named_plant_trips_its_predicate() -> void:
 	assert_true(clean.is_empty(),
 		"clean_contact control tripped: %s" % JSON.stringify(clean))
 	MatchContactConstraints.clear()
+
+
+func test_the_clean_tackle_and_duel_records_stay_clean() -> void:
+	MatchContactConstraints.clear()
+	for release in ["clean", "loose"]:
+		var report := MatchContactConstraints.audit("tackle", _clean_tackle_record(release))
+		assert_true(bool(report.get("ok", false)),
+			"a clean %s tackle faulted: %s" % [release, JSON.stringify(report.get("breaches", []))])
+	var resolved := MatchContactConstraints.audit("duel", {"active": true,
+		"elapsed": 3.0, "transfers": 3, "resolved": true, "backstop": "clear",
+		"reason": "backstop"})
+	assert_true(bool(resolved.get("ok", false)),
+		"a resolved duel faulted: %s" % JSON.stringify(resolved.get("breaches", [])))
+	MatchContactConstraints.clear()
+
+
+func test_a_won_tackle_splits_clean_and_knock_loose() -> void:
+	var out := TestMatchEnvelope.contact_tackle_run(3100, 120)
+	assert_true((out["errors"] as Array).is_empty(),
+		"tackle release faults: %s" % JSON.stringify(out["errors"]))
+	assert_gt(int(out["clean"]), 0, "no seeded challenge produced a clean win")
+	assert_gt(int(out["loose"]), 0, "no seeded challenge knocked the ball loose")
+	assert_gt(int(out["misses"]), 0, "no seeded challenge missed without a foul")
+	var boxed := TestMatchEnvelope.contact_tackle_run(3300, 80, "defending")
+	assert_true((boxed["errors"] as Array).is_empty(),
+		"box tackle release faults: %s" % JSON.stringify(boxed["errors"]))
+
+
+func test_the_beaten_carrier_cannot_touch_claim_or_tackle_in_the_window() -> void:
+	var out := TestMatchEnvelope.contact_tackle_lockout(3500)
+	assert_true(bool(out["found"]), "no seeded challenge stripped the carrier")
+	assert_gte(float(out["carrier_lockout"]), MatchContact.CARRIER_RECOVERY_LOCKOUT - 0.001,
+		"the beaten carrier's recovery lockout fell short")
+	assert_false(bool(out["claimed_during_window"]),
+		"the beaten carrier claimed the ball inside the recovery window")
+	assert_false(bool(out["tackled_back_during_window"]),
+		"the beaten carrier tackled back inside the recovery window")
+
+
+func test_the_duel_backstop_resolves_every_two_player_exchange() -> void:
+	var out := TestMatchEnvelope.contact_duel_run(3700, 40)
+	assert_true((out["errors"] as Array).is_empty(),
+		"duel backstop faults: %s" % JSON.stringify(out["errors"]))
+	assert_gt(int(out["fouls"]), 0, "no seeded duel took the foul backstop")
+	assert_gt(int(out["clears"]), 0, "no seeded duel took the clearance backstop")
+
+
+func test_the_duel_tracker_resets_and_survives_snapshot() -> void:
+	var snap := TestMatchEnvelope.contact_duel_state(3900, "snapshot")
+	assert_true(bool(snap["same"]), "the snapshot lost the active duel pair")
+	assert_true(bool(snap["resolved"]), "a restored duel did not resolve at the backstop")
+	var sep := TestMatchEnvelope.contact_duel_state(3901, "separation")
+	assert_true(bool(sep["empty"]), "clean separation did not reset the duel tracker")
+	var third := TestMatchEnvelope.contact_duel_state(3902, "third")
+	assert_true(bool(third["pair_changed"]), "a third-player touch did not reset the pair")
+	assert_false(bool(third["complete"]), "the reset kept the old opposing pair complete")
+	var cap := TestMatchEnvelope.contact_duel_state(3903, "ceiling")
+	assert_true(bool(cap["resolved"]), "the hard duel ceiling did not resolve")
+	assert_true(bool(cap["locked"]), "the forced clearance did not lock both players out")
+
+
+func test_the_recovery_probe_flags_an_early_touch_or_tackle() -> void:
+	var out := TestMatchEnvelope.contact_duel_state(3950, "recovery_refill")
+	assert_true(bool(out["won"]), "the recovery fixture never won the ball")
+	assert_gte(float(out["lockout"]), MatchContact.CARRIER_RECOVERY_LOCKOUT - 0.001,
+		"the recovery fixture lost the carrier lockout")
+	assert_false(bool(out["claimed"]), "the recovery fixture let the carrier claim the ball")
+	assert_true(bool(out["note_breached"]),
+		"the recovery probe missed an early touch inside the lockout")
+	assert_true(bool(out["tackle_breached"]),
+		"the recovery probe missed an early tackle inside the lockout")
+
+
+func test_the_tackle_release_fuzz_keeps_the_carrier_locked_out_longer() -> void:
+	var rng := RandomNumberGenerator.new()
+	for seed in range(1, 97):
+		rng.seed = seed
+		var def_skill := rng.randf_range(0.0, 1.0)
+		var chance := rng.randf_range(0.04, 0.60)
+		var roll := rng.randf_range(0.0, chance)
+		var share := MatchContact.clean_share(def_skill)
+		assert_between(share, MatchContact.CLEAN_SHARE_MIN, MatchContact.CLEAN_SHARE_MAX,
+			"seed %d read a clean share outside its bounds" % seed)
+		var release := MatchContact.tackle_release(chance, roll, def_skill)
+		assert_eq(release, "clean" if roll < chance * share else "loose",
+			"seed %d disagreed with the clean-share boundary" % seed)
+		var tackler_lock := MatchContact.tackler_lockout(release)
+		assert_true(tackler_lock < MatchContact.CARRIER_RECOVERY_LOCKOUT,
+			"seed %d gave the tackler no head start" % seed)
+		var boxed := rng.randf() < 0.5
+		var tackler := Vector2(rng.randf_range(5.0, 100.0), rng.randf_range(5.0, 63.0))
+		var carrier := Vector2(rng.randf_range(5.0, 100.0), rng.randf_range(5.0, 63.0))
+		var own_goal := Vector2(rng.randf_range(5.0, 100.0), 34.0)
+		var dir := MatchContact.knock_direction(tackler, carrier,
+			rng.randi_range(-1, 1) * 2 - 1, own_goal, boxed,
+			rng.randf_range(-MatchContact.KNOCK_SPREAD, MatchContact.KNOCK_SPREAD))
+		assert_almost_eq(dir.length(), 1.0, 0.001, "seed %d knock direction lost unit length" % seed)
+		var away := tackler - carrier
+		if away.length() > 0.001:
+			assert_gte(dir.dot(away.normalized()), -0.001,
+				"seed %d knocked the ball back through the carrier" % seed)
+		if boxed and own_goal.distance_to(tackler) > 0.001:
+			assert_gte(dir.dot((tackler - own_goal).normalized()), -0.001,
+				"seed %d knocked the ball toward the defender's own goal" % seed)
+
+
+func test_the_duel_timing_fuzz_never_lets_an_exchange_pass_the_ceiling() -> void:
+	for transfers in range(0, 6):
+		assert_false(MatchContact.duel_due(2.98, transfers),
+			"a duel resolved before three seconds with %d transfers" % transfers)
+		assert_true(MatchContact.duel_due(3.0, transfers) == (transfers >= 2),
+			"the three-second backstop read %d transfers wrong" % transfers)
+		assert_true(MatchContact.duel_due(3.48, transfers) == (transfers >= 2),
+			"the backstop read %d transfers wrong below the ceiling" % transfers)
+		assert_true(MatchContact.duel_due(3.5, transfers),
+			"a duel passed the 3.5 s ceiling with %d transfers" % transfers)
 
 
 func test_every_corpus_plant_is_driven_here() -> void:
