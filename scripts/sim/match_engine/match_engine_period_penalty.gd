@@ -161,12 +161,19 @@ func _parry_period_kick(goal_team: int, keeper_line: float) -> bool:
 	var save_p: float = ball.shot_save_p
 	if save_p < 0.0:
 		save_p = line_save_chance(gk, goal_team, cross_y, ball.vel.length())
-	if save_p <= 0.0 or rng.randf() >= save_p:
+	var contact := keeper_contact(gk, goal_team, cross_y)
+	if save_p <= 0.0 or not bool(contact["reachable"]) or rng.randf() >= save_p:
+		_audit_contact_save(contact, false)
 		return false
 	var was_shot: bool = ball.shot_team >= 0 and not ball.shot_saved
-	var push: Vector2 = Vector2(attacking_dir(goal_team), rng.randf_range(-1.0, 1.0)).normalized()
-	ball.pos = Vector2(pitch_x(goal_team, 0.7), clampf(ball.pos.y, 1.0, W - 1.0))
-	ball.vel = push * rng.randf_range(7.0, 13.0)
+	var point: Vector2 = contact["contact"]
+	var body: Vector2 = contact["body"]
+	gk.pos = point
+	gk.target = point
+	gk.vel = Vector2.ZERO
+	ball.pos = point
+	ball.vel = MatchContact.deflect(ball.vel, point - body,
+		Vector2(attacking_dir(goal_team), 0.0), rng.randf_range(7.0, 13.0))
 	ball.z = 0.3
 	ball.vz = 1.8
 	ball.shot_team = -1
@@ -180,6 +187,7 @@ func _parry_period_kick(goal_team: int, keeper_line: float) -> bool:
 		_emit("save", _narrate("save", {"player": gk.name, "credit": _shot_credit(gk),
 			"how": "goal_line", "xg": ball.shot_xg}), goal_team, gk)
 		_flash(1.0)
+	_audit_contact_save(contact, true)
 	return true
 
 

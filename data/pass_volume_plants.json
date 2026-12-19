@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "plants": [
+    {
+      "name": "counter_below_completions",
+      "expected": ["C-PASS-03"],
+      "scope": "full_time",
+      "overrides": {
+        "passes_0": 9,
+        "passes_ok_0": 12,
+        "passes_1": 400,
+        "passes_ok_1": 300
+      }
+    },
+    {
+      "name": "counter_falls_mid_match",
+      "expected": ["C-PASS-03"],
+      "scope": "full_time",
+      "overrides": {
+        "previous": [420, 380],
+        "passes_0": 400,
+        "passes_ok_0": 320,
+        "passes_1": 380,
+        "passes_ok_1": 300
+      }
+    },
+    {
+      "name": "control_clean_match",
+      "expected": ["C-PASS-03"],
+      "scope": "full_time",
+      "miss": true,
+      "overrides": {
+        "passes_0": 410,
+        "passes_ok_0": 330,
+        "passes_1": 390,
+        "passes_ok_1": 310
+      }
+    }
+  ]
+}

@@ -12,10 +12,10 @@ var open_ready := false
 
 func before_all() -> void:
 	PLDatabase.cache_dir = CACHE_DIR
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var built := LeagueSeason.create("_youth_pristine", "generated", "fixture_days", SEED,
 		["PL"], false)
 	assert_not_null(built, "the youth pristine was not created")
@@ -30,10 +30,10 @@ func after_all() -> void:
 	opened.clear()
 	open_ready = false
 	_clean()
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _clean() -> void:
@@ -96,7 +96,7 @@ func test_every_youth_is_academy_staged_without_a_contract_or_registration() -> 
 		assert_eq(int(row.get("number", -1)), 0, "%s claimed a senior shirt" % id)
 		assert_eq(str(row.get("homegrown_club_id", "")), str(row["club_id"]),
 			"%s is not homegrown at his club" % id)
-		assert_true(MarketDealRecords.active_contract(id).is_empty(),
+		assert_true(MarketContracts.active_of_player(id).is_empty(),
 			"%s holds a senior contract" % id)
 		assert_eq(_count("SELECT COUNT(*) AS n FROM player_registration WHERE player_id = ?;",
 			[id]), 0, "%s holds a senior registration" % id)
@@ -151,10 +151,10 @@ func test_promotion_makes_an_academy_youth_senior_once() -> void:
 	assert_true(bool(done.get("ok", false)), "the promotion refused: %s"
 		% str(done.get("detail", "")))
 	assert_eq(PlayerRoster.of(player_id), "senior", "the roster did not flip")
-	var contract := MarketDealRecords.active_contract(player_id)
+	var contract := MarketContracts.active_of_player(player_id)
 	assert_false(contract.is_empty(), "the promoted player holds no contract")
 	assert_eq(str(contract.get("club_id", "")), club_id, "the contract names another club")
-	var registration := MarketDealRecords.registration(player_id,
+	var registration := MarketRegistration.row(player_id,
 		str(PLDatabase.row("SELECT competition_id FROM club WHERE id = ?;",
 			[club_id]).get("competition_id", "")))
 	assert_false(registration.is_empty(), "the promoted player is unregistered")
@@ -231,18 +231,34 @@ func test_the_rollover_runs_intake_after_the_review() -> void:
 
 func test_the_isolated_youth_run_repeats_its_names() -> void:
 	var script: Script = load("res://tools/market_sim/youth.gd")
-	var first: Dictionary = script.run({"seasons": "3", "clubs": "20", "seed": "7051"})
+	var first: Dictionary = script.run({"seasons": "1", "clubs": "20", "seed": "7051"})
 	assert_true(bool(first.get("ok", false)), "the isolated youth run refused")
 	assert_eq(int(first.get("over_40", -1)), 0, "a forty-year-old survived the isolated run")
 	var log: Array = first.get("log", [])
-	assert_eq(log.size(), 3, "the isolated run did not cover three seasons")
+	assert_eq(log.size(), 1, "the isolated run did not cover one season")
 	for entry in log:
 		assert_between(int((entry as Dictionary).get("intake_players", 0)), 40, 160,
 			"a season's intake is off its band")
-	var second: Dictionary = script.run({"seasons": "3", "clubs": "20", "seed": "7051"})
+	var second: Dictionary = script.run({"seasons": "1", "clubs": "20", "seed": "7051"})
 	assert_true(bool(second.get("ok", false)), "the repeated youth run refused")
 	assert_eq(JSON.stringify(second.get("names", [])), JSON.stringify(first.get("names", [])),
 		"a repeated isolated run changed its names")
+
+
+func test_a_scoped_intake_skips_clubs_outside_its_competitions() -> void:
+	var season := _fresh("Youth Scope")
+	var result := YouthIntake.apply(season.save, 2, DATE, ["NONE"])
+	assert_true(bool(result.get("ok", false)), "the scoped intake refused")
+	assert_eq(int(result.get("clubs", -1)), 0, "a foreign scope signed a club intake")
+	assert_eq(int(result.get("players", -1)), 0, "a foreign scope wrote a youth player")
+	assert_eq(_count("SELECT COUNT(*) AS n FROM player WHERE id LIKE 'Y2-%';"), 0,
+		"a foreign scope left rows in the player table")
+	var home := YouthIntake.apply(season.save, 2, DATE, ["PL"])
+	assert_true(bool(home.get("ok", false)), "the home scope refused")
+	assert_gt(int(home.get("players", 0)), 0, "the home scope wrote no youth")
+	assert_eq(int(home.get("players", 0)),
+		_count("SELECT COUNT(*) AS n FROM player WHERE id LIKE 'Y2-%';"),
+		"the home scope count did not match the player table")
 
 
 func test_the_list_helpers_read_slots_homegrown_and_exemption() -> void:

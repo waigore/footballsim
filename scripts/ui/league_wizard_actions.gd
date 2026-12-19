@@ -2,34 +2,47 @@ class_name LeagueWizardActions
 extends RefCounted
 
 
-static func press(screen: Object, id: String) -> bool:
-	if id.begins_with("wfloor:"):
-		open_floor(screen, id.substr(7))
-		return true
-	if id.begins_with("wpick:"):
-		var parts: PackedStringArray = id.substr(6).split(":", true, 1)
+static var ROUTES := {
+	"wfloor:": func(screen: Object, rest: String) -> bool:
+		open_floor(screen, rest)
+		return true,
+	"wpick:": func(screen: Object, rest: String) -> bool:
+		var parts: PackedStringArray = rest.split(":", true, 1)
 		if parts.size() == 2:
 			set_floor(screen, str(parts[0]), str(parts[1]))
-		return true
-	if id == "wlist:close":
+		return true,
+	"wlist:close": func(screen: Object, _rest: String) -> bool:
 		close_floor(screen)
-		return true
-	if id == "wuefa":
-		toggle_uefa(screen)
-		return true
-	if id == "wconmebol":
-		toggle_conmebol(screen)
-		return true
-	if id.begins_with("wcups:"):
-		toggle_cups(screen, id.substr(6))
-		return true
-	if id.begins_with("start:"):
-		set_season_start(screen, id.substr(6))
-		return true
-	if id.begins_with("mode:"):
-		screen.state.wizard["calendar_mode"] = id.substr(5)
+		return true,
+	"wuefa": func(screen: Object, _rest: String) -> bool:
+		LeagueWizardRegions.toggle_continental(screen, "wuefa")
+		return true,
+	"wconmebol": func(screen: Object, _rest: String) -> bool:
+		LeagueWizardRegions.toggle_continental(screen, "wconmebol")
+		return true,
+	"wregion:": func(screen: Object, rest: String) -> bool:
+		LeagueWizardRegions.press(screen, rest)
+		return true,
+	"wcups:": func(screen: Object, rest: String) -> bool:
+		toggle_cups(screen, rest)
+		return true,
+	"start:": func(screen: Object, rest: String) -> bool:
+		set_season_start(screen, rest)
+		return true,
+	"mode:": func(screen: Object, rest: String) -> bool:
+		screen.state.wizard["calendar_mode"] = rest
 		screen.refresh()
-		return true
+		return true,
+}
+
+
+static func press(screen: Object, id: String) -> bool:
+	if ROUTES.has(id):
+		return bool((ROUTES[id] as Callable).call(screen, ""))
+	for token in ROUTES:
+		var key := str(token)
+		if key.ends_with(":") and id.begins_with(key):
+			return bool((ROUTES[token] as Callable).call(screen, id.substr(key.length())))
 	return false
 
 

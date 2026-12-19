@@ -11,39 +11,41 @@ const BSB_SNAP := "_sa_bsb.sqlite"
 
 var pristine_ready := false
 var opened: Array = []
+var save_path := ""
 
 
 func before_all() -> void:
 	PLDatabase.cache_dir = TestScratch.dir(CACHE_DIR)
-	LeagueSave.dir = TestScratch.dir(SAVE_DIR)
+	save_path = TestScratch.dir(SAVE_DIR)
+	TestScratch.save_dir = save_path
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var mixed := LeagueSeasonBoot.create("_sa_mixed_base", "generated", "fixture_days", 505,
 		["PL", "BSA", "APD"], false, [], false)
 	assert_not_null(mixed, "the two-continent pristine was not created")
-	TestSeasonMint.snapshot(mixed, LeagueSave.dir, MIXED_SNAP)
+	TestSeasonMint.snapshot(mixed, save_path, MIXED_SNAP)
 	mixed.close()
 	var pl := LeagueSeason.create("_sa_pl_base", "generated", "fixture_days", 505)
 	assert_not_null(pl, "the Europe-only pristine was not created")
 	TestSeasonMint.mark_finished(pl)
 	SeasonSettle.apply(pl)
-	TestSeasonMint.snapshot(pl, LeagueSave.dir, PL_SNAP)
+	TestSeasonMint.snapshot(pl, save_path, PL_SNAP)
 	pl.close()
 	var arg := LeagueSeasonBoot.create("_sa_arg_base", "generated", "fixture_days", 303,
 		["APD", "APN"], false, [], false)
 	assert_not_null(arg, "the Argentina pristine was not created")
-	TestSeasonMint.snapshot(arg, LeagueSave.dir, ARG_SNAP)
+	TestSeasonMint.snapshot(arg, save_path, ARG_SNAP)
 	arg.close()
 	var bsa := LeagueSeasonBoot.create("_sa_bsa_base", "generated", "fixture_days", 900,
 		["BSA"], false, [], false)
 	assert_not_null(bsa, "the Série A pristine was not created")
-	TestSeasonMint.snapshot(bsa, LeagueSave.dir, BSA_SNAP)
+	TestSeasonMint.snapshot(bsa, save_path, BSA_SNAP)
 	bsa.close()
 	var bsb := LeagueSeasonBoot.create("_sa_bsb_base", "generated", "fixture_days", 777,
 		["BSA", "BSB"], false, [], false)
 	assert_not_null(bsb, "the Brazil pair pristine was not created")
-	TestSeasonMint.snapshot(bsb, LeagueSave.dir, BSB_SNAP)
+	TestSeasonMint.snapshot(bsb, save_path, BSB_SNAP)
 	bsb.close()
 	pristine_ready = true
 
@@ -53,20 +55,20 @@ func after_all() -> void:
 		(season as LeagueSeason).close()
 	opened.clear()
 	_clean()
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _clean() -> void:
-	TestScratch.clear(LeagueSave.dir)
+	TestScratch.clear(save_path)
 	TestScratch.clear(PLDatabase.cache_dir)
 
 
 func _fresh(name: String, snap: String = MIXED_SNAP) -> LeagueSeason:
 	assert_true(pristine_ready, "the South America pristine was never snapped")
-	var season := TestSeasonMint.restore(LeagueSave.dir, name, snap)
+	var season := TestSeasonMint.restore(save_path, name, snap)
 	assert_not_null(season, "%s was not restored" % name)
 	opened.append(season)
 	return season
@@ -81,7 +83,7 @@ func test_the_default_start_is_more_tiers_with_europe_on_a_tie() -> void:
 
 
 func test_a_later_start_epoch_shifts_the_window_forward() -> void:
-	var rules := LeagueRules.defaults("generated", "fixture_days", "BSA")
+	var rules := LeagueRulesTemplates.defaults("generated", "fixture_days", "BSA")
 	var original := str(rules["season_start"])
 	SeasonStart.apply_epoch(rules, "BSA", "europe")
 	assert_true(str(rules["season_start"]) >= SeasonStart.EUROPE_EPOCH,
@@ -91,7 +93,7 @@ func test_a_later_start_epoch_shifts_the_window_forward() -> void:
 
 
 func test_a_south_american_start_leaves_its_window_alone() -> void:
-	var rules := LeagueRules.defaults("generated", "fixture_days", "BSA")
+	var rules := LeagueRulesTemplates.defaults("generated", "fixture_days", "BSA")
 	var original := str(rules["season_start"])
 	SeasonStart.apply_epoch(rules, "BSA", "south_america")
 	assert_eq(str(rules["season_start"]), original,
@@ -183,7 +185,7 @@ func test_rolling_finished_europe_leaves_south_america_live() -> void:
 
 func _finished_pl(name: String) -> LeagueSeason:
 	assert_true(pristine_ready, "the Europe-only pristine was never snapped")
-	var season := TestSeasonMint.restore(LeagueSave.dir, name, PL_SNAP)
+	var season := TestSeasonMint.restore(save_path, name, PL_SNAP)
 	assert_not_null(season, "%s was not restored" % name)
 	opened.append(season)
 	return season
@@ -197,7 +199,15 @@ func test_rolling_a_finished_single_continent_save_opens_the_next_season() -> vo
 	assert_false(result.has("hemisphere"), "the full rollover claimed a hemisphere")
 	assert_eq(season.save.season_index(), 1, "the season index did not advance")
 	assert_eq(season.save.status(), "in_progress", "the next season did not open")
-	assert_eq(season.record.fixtures.unplayed(), 380, "the next season is not a full calendar")
+	var total := int(PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM league_fixture WHERE stage <> ?;",
+		[TieReports.STAGE]).get("n", 0))
+	var league_total := int(PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM league_fixture WHERE competition_id = 'PL' "
+		+ "AND stage <> ?;", [TieReports.STAGE]).get("n", 0))
+	assert_eq(league_total, 380, "the next season lost its league calendar")
+	assert_eq(season.record.fixtures.unplayed(), total,
+		"the next season is not a full calendar")
 	assert_eq(season.record.fixtures.played(), 0, "the next season opens with played fixtures")
 	assert_true(str(season.save.current_date()) >= "2027-06-01",
 		"the next season's clock is still in the old season")
@@ -224,7 +234,7 @@ func _close_all() -> void:
 		(season as LeagueSeason).close()
 	opened.clear()
 	LeagueSeason.active = null
-	LeagueSave.close()
+	LeagueSaveBoot.close()
 
 
 func test_brazil_declares_the_cbf_order_and_the_others_do_not() -> void:
@@ -237,12 +247,17 @@ func test_brazil_declares_the_cbf_order_and_the_others_do_not() -> void:
 
 func test_the_table_sql_reads_the_same_rank_keys() -> void:
 	_close_all()
-	assert_eq(LeagueStandings._order("BSA"),
+	assert_eq(LeagueStandingsOrder.sql("BSA"),
 		"t.points DESC, t.won DESC, (t.gf - t.ga) DESC, t.gf DESC, c.name ASC",
 		"the wins-first table order drifted from the rank keys")
-	assert_eq(LeagueStandings._order("PL"),
+	assert_eq(LeagueStandingsOrder.sql("PL"),
 		"t.points DESC, (t.gf - t.ga) DESC, t.gf DESC, c.name ASC",
 		"the plain table order drifted from the rank keys")
+	assert_eq(LeagueStandings.order_sql("BSA"), LeagueStandingsOrder.sql("BSA"),
+		"the public table order helper drifted from the canonical order")
+	assert_eq(LeagueStandings.order_sql(""),
+		"t.points DESC, (t.gf - t.ga) DESC, t.gf DESC, c.name ASC",
+		"the default public table order drifted from the rank keys")
 
 
 func test_argentina_tables_read_from_the_played_fixtures() -> void:

@@ -23,6 +23,8 @@ sig Lineup {
   saved: set Player,
   fielded: set Player,
   glove: lone Player,
+  kicked_off: one Bool,
+  shirts: Player -> one Int,
   shapeInCatalogue: one Bool,
   preferredInCatalogue: one Bool
 }
@@ -58,9 +60,7 @@ fact lineup01 {
 
 // C-LINEUP-02
 fact lineup02 {
-  all l: Lineup, p: l.fielded |
-    (p.available = True) or
-    (#{ q: Player | q.eligible = True and q.available = True } < 11)
+  all l: Lineup, p: l.fielded | p.available = True
 }
 
 // C-LINEUP-03
@@ -78,6 +78,11 @@ fact lineup03b {
         (all q: l.fielded | q.keeper = False implies (q = l.glove or not better[q, l.glove])))
 }
 
+fact lineup03c {
+  all l: Lineup, p: l.fielded |
+    (p.keeper = True or p = l.glove) implies l.shirts[p] = 1
+}
+
 // C-LINEUP-04
 fact lineup04 {
   all l: Lineup | l.saved = l.fielded and #l.fielded <= 11
@@ -85,7 +90,7 @@ fact lineup04 {
 
 // C-LINEUP-05
 fact lineup05 {
-  all l: Lineup | #l.fielded = 0 or #l.fielded >= 7
+  all l: Lineup | l.kicked_off = False or #l.fielded = 0 or #l.fielded >= 7
 }
 
 // C-LINEUP-08
@@ -100,9 +105,7 @@ assert C_LINEUP_01 {
 
 // C-LINEUP-02
 assert C_LINEUP_02 {
-  all l: Lineup, p: l.fielded |
-    (p.available = True) or
-    (#{ q: Player | q.eligible = True and q.available = True } < 11)
+  all l: Lineup, p: l.fielded | p.available = True
 }
 
 // C-LINEUP-03
@@ -113,13 +116,17 @@ assert C_LINEUP_03 {
     ((no p: Player | p.keeper = True and p.eligible = True and p.available = True) implies
       (one l.glove and l.glove in l.fielded and l.glove.keeper = False and
         (all q: l.fielded | q.keeper = False implies (q = l.glove or not better[q, l.glove]))))
+  all l: Lineup, p: l.fielded |
+    (p.keeper = True or p = l.glove) implies l.shirts[p] = 1
 }
 
 // C-LINEUP-04
 assert C_LINEUP_04 { all l: Lineup | l.saved = l.fielded and #l.fielded <= 11 }
 
 // C-LINEUP-05
-assert C_LINEUP_05 { all l: Lineup | #l.fielded = 0 or #l.fielded >= 7 }
+assert C_LINEUP_05 {
+  all l: Lineup | l.kicked_off = False or #l.fielded = 0 or #l.fielded >= 7
+}
 
 // C-LINEUP-08
 assert C_LINEUP_08 {
@@ -142,6 +149,10 @@ run sanity { } for 6 Player, 2 Lineup, 2 Pick
 // C-LINEUP-06
 fact lineup06 {
   all k: Pick | k.filled >= 0 and k.filled <= 11
+  all l: Lineup |
+    all p: l.fielded | l.shirts[p] >= 1 and l.shirts[p] <= #l.fielded
+  all l: Lineup |
+    all p, q: l.fielded | p != q implies l.shirts[p] != l.shirts[q]
 }
 
 // C-LINEUP-07
@@ -160,7 +171,13 @@ fact lineup11 {
 }
 
 // C-LINEUP-06
-assert C_LINEUP_06 { all k: Pick | k.filled >= 0 and k.filled <= 11 }
+assert C_LINEUP_06 {
+  all k: Pick | k.filled >= 0 and k.filled <= 11
+  all l: Lineup |
+    all p: l.fielded | l.shirts[p] >= 1 and l.shirts[p] <= #l.fielded
+  all l: Lineup |
+    all p, q: l.fielded | p != q implies l.shirts[p] != l.shirts[q]
+}
 
 // C-LINEUP-07
 assert C_LINEUP_07 { all k: Pick | k.filled = k.seats }

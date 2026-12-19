@@ -9,21 +9,21 @@ var CACHE_DIR := TestScratch.dir("cache_market_fuzz_591")
 func before_all() -> void:
 	MarketConstraints.assert_on_breach = false
 	PLDatabase.cache_dir = CACHE_DIR
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	TestScratch.clear(SAVE_DIR)
 	TestScratch.clear(CACHE_DIR)
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func after_all() -> void:
 	MarketConstraints.assert_on_breach = true
 	TestScratch.clear(SAVE_DIR)
 	TestScratch.clear(CACHE_DIR)
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _run(extra: Dictionary = {}) -> Dictionary:
@@ -36,7 +36,7 @@ func _run(extra: Dictionary = {}) -> Dictionary:
 func _setup() -> void:
 	TestScratch.clear(SAVE_DIR)
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func test_same_seed_produces_the_same_transcript() -> void:
@@ -65,6 +65,20 @@ func test_plant_is_caught_and_replays() -> void:
 	_setup()
 	var before := _run({"plant": "signed_after_commit", "lite": "1", "stop-at": str(step - 1)})
 	assert_true(bool(before["ok"]), "stopping one step early still reported a breach")
+
+
+func test_news_fuzz_plants_are_named() -> void:
+	var cases := {
+		"news_saga_key_split": "C-NEWS-01",
+		"news_unregistered_without_saga_stage": "C-NEWS-02",
+		"news_saga_foreign_move": "C-NEWS-03",
+	}
+	for plant in cases:
+		_setup()
+		var result := _run({"plant": str(plant), "lite": "1"})
+		assert_false(bool(result["ok"]), "%s was not caught by the fuzz" % str(plant))
+		assert_eq(str((result["breach"] as Dictionary).get("predicate", "")),
+			str(cases[plant]), "%s named another predicate" % str(plant))
 
 
 func test_default_corpus_and_deferred() -> void:

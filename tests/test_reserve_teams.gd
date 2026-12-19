@@ -14,10 +14,10 @@ var slug := ""
 func before_all() -> void:
 	DirAccess.make_dir_recursive_absolute(SAVE_DIR)
 	PLDatabase.cache_dir = CACHE_DIR
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	season = _finished("Portuguese Pair", SEED, PORTUGUESE)
 	assert_not_null(season, "the Portuguese pair season was not created")
 	slug = season.save.slug
@@ -29,10 +29,10 @@ func after_all() -> void:
 		season.close()
 		season = null
 	_clean()
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _clean() -> void:
@@ -68,14 +68,14 @@ func test_the_shared_helpers_refuse_null_and_foreign_inputs() -> void:
 func test_the_shared_drop_refills_the_portuguese_second_tier() -> void:
 	var current := _fresh()
 	var filial := ""
-	for club_id in TeamData.team_ids("LP2"):
+	for club_id in PLRepository.shared().club_ids("LP2"):
 		if PortugalBTeams.is_filial(str(club_id)):
 			filial = str(club_id)
 			break
 	var senior := PortugalBTeams.senior_of(filial)
 	LeaguePyramid.move_club(senior, "LP2")
 	var leaving := ""
-	for club_id in TeamData.team_ids("LP2"):
+	for club_id in PLRepository.shared().club_ids("LP2"):
 		var other := str(club_id)
 		if other != filial and not PortugalBTeams.is_filial(other):
 			leaving = other

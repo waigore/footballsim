@@ -13,11 +13,11 @@ var season: LeagueSeason = null
 
 func before_all() -> void:
 	PLDatabase.cache_dir = CACHE_DIR
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	TestScratch.clear(SAVE_DIR)
 	TestScratch.clear(CACHE_DIR)
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	season = LeagueSeason.create("Floor Evidence", "generated", "fixture_days", SEED, [COMP],
 		true, ["England"])
 
@@ -27,14 +27,14 @@ func after_all() -> void:
 		season.close()
 	TestScratch.clear(SAVE_DIR)
 	TestScratch.clear(CACHE_DIR)
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _outfield(club: String) -> Array:
-	var team := TeamData.get_team(club)
+	var team := PLRepositoryPlayers.shared().team(club)
 	var pool: Array = []
 	pool.append_array(team.get("starters", []))
 	pool.append_array(team.get("bench", []))
@@ -50,7 +50,7 @@ func _short_xi(club: String, count: int) -> Array:
 
 
 func _keepers(club: String, count: int) -> Array:
-	var team := TeamData.get_team(club)
+	var team := PLRepositoryPlayers.shared().team(club)
 	var pool: Array = []
 	pool.append_array(team.get("starters", []))
 	pool.append_array(team.get("bench", []))
@@ -63,7 +63,7 @@ func _keepers(club: String, count: int) -> Array:
 
 func _xi(club: String, count: int) -> Array:
 	if count >= 11:
-		return LineupSelection.pick(TeamData.get_team(club), COMP)
+		return LineupPick.pick(PLRepositoryPlayers.shared().team(club), COMP)
 	return _outfield(club).slice(0, count - 1) + _keepers(club, 1)
 
 
@@ -75,13 +75,13 @@ func _shorten_squad(club: String, keep: int) -> void:
 	for i in range(ids.size() - 1, keep - 1, -1):
 		PLDatabase.execute("UPDATE player SET club_id = 'ENG-NOPE1' WHERE id = ?;",
 			[ids[i]])
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _restore_squad(club: String, ids: Array) -> void:
 	for id in ids:
 		PLDatabase.execute("UPDATE player SET club_id = ? WHERE id = ?;", [club, str(id)])
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _squad_ids(club: String) -> Array:
@@ -255,6 +255,24 @@ func test_the_watched_start_gates_a_short_side() -> void:
 	_restore_squad(short_club, ids)
 
 
+func test_the_auto_path_plays_a_short_fit_side_through_its_handicap() -> void:
+	var fx := _fixture()
+	var home := str(fx["home_club_id"])
+	var away := str(fx["away_club_id"])
+	var ids := _squad_ids(away)
+	_shorten_squad(away, 9)
+	var sizes := LeagueFloor.sizes(home, away, COMP, str(fx.get("stage", "")))
+	assert_true(int(sizes[1]) >= MatchFloor.MIN_PLAYERS and int(sizes[1]) < 11,
+		"a short fit side did not read as seven to ten: %d" % int(sizes[1]))
+	LeagueSeasonSim.fixture(season, fx)
+	var row := PLDatabase.row(
+		"SELECT status, result_kind FROM league_fixture WHERE id = ?;", [str(fx["id"])])
+	assert_eq(str(row.get("status", "")), "played", "the short fit AUTO fixture did not play")
+	assert_ne(str(row.get("result_kind", "")), MatchFloor.REASON_SIDE,
+		"the short fit AUTO fixture forfeited instead of kicking off short")
+	_restore_squad(away, ids)
+
+
 func test_a_void_writes_nothing_to_the_table() -> void:
 	var home_ids := _squad_ids(HOME)
 	var away_ids := _squad_ids(AWAY)
@@ -345,6 +363,59 @@ func test_the_floor_helpers_read_a_full_and_a_short_side() -> void:
 	assert_eq(sizes, [11, 11], "a full pair did not read eleven each")
 	assert_false(LeagueFloor.short_of(sizes), "a full pair was read as short")
 	assert_true(LeagueFloor.short_of([11, 6]), "a six-bodied side was not short")
+
+
+func test_a_forfeit_serves_one_match_of_pending_bans_for_both_sides() -> void:
+	var fx := _fixture()
+	var home := str(fx["home_club_id"])
+	var away := str(fx["away_club_id"])
+	var home_ban := _ban_for(home)
+	var away_ban := _ban_for(away)
+	var ids := _squad_ids(away)
+	_shorten_squad(away, 6)
+	var sizes := LeagueFloor.sizes(home, away, COMP, str(fx.get("stage", "")))
+	assert_true(LeagueFloor.short_of(sizes), "the short side still picked a full XI")
+	LeagueFloor.resolve(season, fx, sizes)
+	assert_eq(_ban_left(home_ban), 1, "the home side's ban was not served")
+	assert_eq(_ban_left(away_ban), 1, "the short away side's ban was not served")
+	_restore_squad(away, ids)
+	PLDatabase.execute("DELETE FROM league_absence WHERE player_id IN (?, ?);",
+		[home_ban, away_ban])
+
+
+func test_a_void_serves_one_match_of_pending_bans_for_both_sides() -> void:
+	var fx := _fixture()
+	var home := str(fx["home_club_id"])
+	var away := str(fx["away_club_id"])
+	var home_ban := _ban_for(home)
+	var away_ban := _ban_for(away)
+	var home_ids := _squad_ids(home)
+	var away_ids := _squad_ids(away)
+	_shorten_squad(home, 6)
+	_shorten_squad(away, 6)
+	var report := LeagueFloor.resolve(season, fx, [6, 6])
+	assert_eq(report["score"], [0, 0], "a mutual void was not nil-nil")
+	assert_eq(_ban_left(home_ban), 1, "the void did not serve the home ban")
+	assert_eq(_ban_left(away_ban), 1, "the void did not serve the away ban")
+	_restore_squad(home, home_ids)
+	_restore_squad(away, away_ids)
+	PLDatabase.execute("DELETE FROM league_absence WHERE player_id IN (?, ?);",
+		[home_ban, away_ban])
+
+
+func _ban_for(club: String) -> String:
+	var id := str(PLDatabase.row(
+		"SELECT id FROM player WHERE club_id = ? ORDER BY ord LIMIT 1;", [club]).get("id", ""))
+	assert_true(id != "", "the club has no player to ban")
+	assert_true(SeasonAvailability.suspend(id, club, 2, "red", "2026-08-15", COMP),
+		"the ban did not land")
+	return id
+
+
+func _ban_left(player_id: String) -> int:
+	return int(PLDatabase.row(
+		"SELECT matches_left FROM league_absence WHERE player_id = ? AND kind = 'suspension';",
+		[player_id]).get("matches_left", -1))
 
 
 func test_the_table_is_dropped_for_a_cup_and_a_continental_knockout() -> void:

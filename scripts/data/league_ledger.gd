@@ -51,10 +51,10 @@ static func table(competition_id: String = "") -> Array:
 	var sql := TABLE_SELECT
 	var bindings: Array = []
 	if competition_id == "":
-		sql += "ORDER BY t.competition_id, t.points DESC, (t.gf - t.ga) DESC, t.gf DESC, c.name ASC;"
+		sql += "ORDER BY t.competition_id, " + LeagueStandings.order_sql("") + ";"
 	else:
 		sql += ("WHERE t.competition_id = ? "
-			+ "ORDER BY t.points DESC, (t.gf - t.ga) DESC, t.gf DESC, c.name ASC;")
+			+ "ORDER BY " + LeagueStandings.order_sql("") + ";")
 		bindings.append(competition_id)
 	var rows := PLDatabase.rows(sql, bindings)
 	var place := 0

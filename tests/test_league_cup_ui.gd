@@ -13,10 +13,10 @@ var open_ready := false
 
 func before_all() -> void:
 	PLDatabase.cache_dir = CACHE_DIR
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var cups := LeagueSeason.create("_cup_ui_pristine", "generated", "fixture_days", SEED, ["PL"], true)
 	assert_not_null(cups, "the cups UI pristine was not created")
 	TestSeasonMint.snapshot(cups, SAVE_DIR, PRISTINE_CUPS)
@@ -43,13 +43,13 @@ func after_all() -> void:
 		await get_tree().process_frame
 	if LeagueSeason.active != null:
 		LeagueSeason.active.close()
-	LeagueSave.close()
+	LeagueSaveBoot.close()
 	open_ready = false
 	_clean()
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 func screen():
 	return game.menus.league.screen
@@ -96,7 +96,7 @@ func create_season() -> void:
 	var previous: LeagueSeason = LeagueSeason.active
 	var slug := LeagueSaveCatalog.slugify("Cups Hub")
 	var season := TestSeasonMint.restore(SAVE_DIR, slug, PRISTINE_CUPS, previous)
-	assert_not_null(season, "could not restore cups hub: %s" % LeagueSave.last_error)
+	assert_not_null(season, "could not restore cups hub: %s" % LeagueSaveErrors.last)
 	season.save.put_meta("name", "Cups Hub")
 	game.menus.league.show_season(season)
 	assert_eq(screen().mode, "hub", "the wizard did not open a season")
@@ -107,7 +107,7 @@ func _open_cups_off(name: String) -> LeagueSeason:
 	var previous: LeagueSeason = LeagueSeason.active
 	var slug := LeagueSaveCatalog.slugify(name)
 	var season := TestSeasonMint.restore(SAVE_DIR, slug, PRISTINE_OFF, previous)
-	assert_not_null(season, "could not restore %s: %s" % [name, LeagueSave.last_error])
+	assert_not_null(season, "could not restore %s: %s" % [name, LeagueSaveErrors.last])
 	season.save.put_meta("name", name.strip_edges())
 	return season
 
@@ -163,6 +163,9 @@ func test_a_country_switched_off_creates_a_save_without_its_cups() -> void:
 	if has_id("wconmebol"):
 		press_id("wconmebol")
 	press_id("create")
+	LeagueBusy.run_to_end(screen())
+	if screen().mode == "setup":
+		screen().click("setup:skip")
 	assert_eq(screen().mode, "hub", "the wizard did not open a season")
 	assert_eq(LeagueCup.active_ids(LeagueSeason.active.save), ["CDR", "SCE"],
 		"the save created with England's cups off still runs them")
@@ -254,7 +257,7 @@ func test_a_played_cup_tie_opens_its_report() -> void:
 		"SELECT * FROM league_fixture WHERE competition_id = 'CS' AND stage = 'F' LIMIT 1;")
 	assert_false(fx.is_empty(), "the Community Shield has no fixture")
 	LeagueSeasonSim.fixture(LeagueSeason.active, fx)
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	open_cups()
 	press_id("cup:CS")
 	var view: Dictionary = screen().current_view()
@@ -327,7 +330,7 @@ func _section() -> Dictionary:
 	return {"id": "PL", "name": "Premier League", "short": "PL",
 		"champion": {"club": "Arsenal", "club_id": "ENG-ARS1", "points": 88},
 		"runner_up": {"club": "Chelsea", "club_id": "ENG-CHE1", "points": 84},
-		"europe": [], "relegated": [], "rules": LeagueRules.defaults(), "table": []}
+		"europe": [], "relegated": [], "rules": LeagueRulesTemplates.defaults(), "table": []}
 
 
 func _clean() -> void:
@@ -338,7 +341,7 @@ func _clean() -> void:
 
 func test_the_encyclopedia_reads_a_cup_bracket_and_honours() -> void:
 	create_season()
-	var page := WikiModel.page(WikiModel.CUP, "FAC")
+	var page := WikiCup.page("FAC")
 	assert_eq(str(page["title"]), "FA CUP", "the cup page lost its name")
 	assert_true(str(page["subtitle"]).contains("CLUBS IN"), "the cup subtitle reads no field")
 	assert_true(_has_section(page, "BRACKET"), "the cup page has no bracket section")
@@ -364,16 +367,16 @@ func test_the_encyclopedia_reads_a_cup_bracket_and_honours() -> void:
 	var fx := PLDatabase.row(
 		"SELECT * FROM league_fixture WHERE competition_id = 'FAC' AND stage = 'R1' LIMIT 1;")
 	LeagueSeasonSim.fixture(LeagueSeason.active, fx)
-	PLRepository.shared().invalidate()
-	var played := WikiModel.page(WikiModel.CUP, "FAC")
+	PLDatabase.invalidate_caches()
+	var played := WikiCup.page("FAC")
 	assert_true(_has_section(played, "LATEST RESULTS"), "the played cup lost its results")
 	assert_false(_has_note(played, "NO CUP TIE HAS BEEN PLAYED YET"),
 		"a played cup still says nothing was played")
 	var shield := PLDatabase.row(
 		"SELECT * FROM league_fixture WHERE competition_id = 'CS' AND stage = 'F' LIMIT 1;")
 	LeagueSeasonSim.fixture(LeagueSeason.active, shield)
-	PLRepository.shared().invalidate()
-	var honour := WikiModel.page(WikiModel.CUP, "CS")
+	PLDatabase.invalidate_caches()
+	var honour := WikiCup.page("CS")
 	assert_true(str(honour["subtitle"]).contains("WINNER"), "a settled cup has no winner line")
 	assert_true(_fact(WikiCup.facts("CS", "F", LeagueCupState.honours("CS")), "RUNNER-UP") != "",
 		"the cup facts lost the runner-up")

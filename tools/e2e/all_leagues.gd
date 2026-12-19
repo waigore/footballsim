@@ -15,6 +15,12 @@ extends SceneTree
 ## leagues whose calendar sits outside the window (e.g. August openers when the
 ## shared clock opened in January for a calendar-year league) are skipped so the
 ## wall budget stays honest. Non-zero otherwise.
+##
+## Pre-season friendlies are dropped from the save before the first Continue:
+## every club gets one minted at boot, so they are most of the matches played in
+## the window (1,280 of ~1,330 on the twelve-nation seed) while no census or
+## assertion here reads them. Leaving them in spends the wall budget on
+## matches this leg never checks; their flows have their own suite.
 
 const SEED := 1200
 const WINDOW_DAYS := 21
@@ -58,6 +64,8 @@ func _init() -> void:
 		_fail("the save runs %d of %d selected competitions" % [selected.size(), wanted.size()])
 		season.close()
 		return
+	var dropped := _drop_friendlies()
+	print("SMOKE2 friendlies dropped=%d" % dropped)
 
 	var start: String = season.save.current_date()
 	var target := FixtureCalendar.add_days(start, WINDOW_DAYS)
@@ -182,6 +190,31 @@ func _wall_exceeded() -> bool:
 		return false
 	_fail("the 21-day window did not close in %.0fs" % elapsed)
 	return true
+
+## Delete the boot-minted friendly fixtures (and the rows hanging off them)
+## from this leg's private save. Friendlies have their own suite; this leg
+## asserts the competitions it censuses, so their matches only burn wall time.
+## Returns how many fixtures were dropped.
+func _drop_friendlies() -> int:
+	var ids: Array = Friendlies.competition_ids()
+	if ids.is_empty():
+		return 0
+	var marks := ",".join(PackedStringArray(ids.map(func(id): return "'" + str(id) + "'")))
+	var fixture_marks := "SELECT id FROM league_fixture WHERE competition_id IN (%s)" % marks
+	PLDatabase.execute("DELETE FROM match_event WHERE fixture_id IN (%s);" % fixture_marks)
+	PLDatabase.execute("DELETE FROM goal_highlight WHERE fixture_id IN (%s);" % fixture_marks)
+	PLDatabase.execute("DELETE FROM league_table WHERE competition_id IN (%s);" % marks)
+	PLDatabase.execute("DELETE FROM league_player_stat WHERE competition_id IN (%s);" % marks)
+	PLDatabase.execute("DELETE FROM league_discipline WHERE competition_id IN (%s);" % marks)
+	PLDatabase.execute("DELETE FROM league_absence WHERE competition_id IN (%s);" % marks)
+	PLDatabase.execute("DELETE FROM cup_round WHERE competition_id IN (%s);" % marks)
+	PLDatabase.execute("DELETE FROM cup_tie WHERE competition_id IN (%s);" % marks)
+	PLDatabase.execute("DELETE FROM competition_member WHERE competition_id IN (%s);" % marks)
+	var row := PLDatabase.row("SELECT COUNT(*) AS n FROM league_fixture WHERE competition_id IN (%s);" % marks)
+	PLDatabase.execute("DELETE FROM league_fixture WHERE competition_id IN (%s);" % marks)
+	var dropped := int(row.get("n", 0))
+	PLRepository.shared().invalidate()
+	return dropped
 
 ## Report a failed leg and leave with a non-zero code — the tree never stops on
 ## its own, so every failure path must quit here.

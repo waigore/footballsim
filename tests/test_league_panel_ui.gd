@@ -12,10 +12,10 @@ var open_ready := false
 
 func before_all() -> void:
 	PLDatabase.cache_dir = CACHE_DIR
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var built := LeagueSeason.create("_panel_pristine", "generated", "fixture_days", SEED)
 	assert_not_null(built, "the panel pristine was not created")
 	TestSeasonMint.snapshot(built, SAVE_DIR)
@@ -36,13 +36,13 @@ func after_all() -> void:
 		await get_tree().process_frame
 	if LeagueSeason.active != null:
 		LeagueSeason.active.close()
-	LeagueSave.close()
+	LeagueSaveBoot.close()
 	open_ready = false
 	_clean()
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 func screen():
 	return game.menus.league.screen
@@ -92,7 +92,7 @@ func new_season() -> void:
 	var previous: LeagueSeason = LeagueSeason.active
 	var season := TestSeasonMint.restore(SAVE_DIR, "Panel Hub", TestSeasonMint.PRISTINE,
 		previous)
-	assert_not_null(season, "could not restore a panel hub: %s" % LeagueSave.last_error)
+	assert_not_null(season, "could not restore a panel hub: %s" % LeagueSaveErrors.last)
 	game.menus.league.show_season(season)
 	assert_eq(screen().mode, "hub", "could not open a season")
 
@@ -135,7 +135,7 @@ func test_the_hub_has_no_bottom_door_bar_and_keeps_back_and_continue() -> void:
 	assert_true(bool(back_item.get("disabled", false)), "the root BACK door is not disabled")
 	press_id("back")
 	assert_true(game.menus.league_active(), "BACK at the root left the league")
-	assert_eq(screen().mode, LeagueScreen.MODE_HUB, "BACK at the root moved the sheet")
+	assert_eq(screen().mode, LeagueModes.MODE_HUB, "BACK at the root moved the sheet")
 	press_nav("nav:system")
 	press_id("sys:menu")
 	assert_false(game.menus.league_active(), "MAIN MENU did not leave the league")
@@ -399,7 +399,9 @@ func test_the_pinned_doors_paint_on_a_layer_above_the_clipped_body() -> void:
 	var band := Rect2(body.position, body.size)
 	var doors := 0
 	for item in screen().buttons:
-		if not bool(item.get("pinned", false)):
+		if not bool(item.get("pinned", false)) or bool(item.get("in_band", false)):
+			continue
+		if str(item.get("id", "")) == "":
 			continue
 		doors += 1
 		var rect: Rect2 = item["rect"]

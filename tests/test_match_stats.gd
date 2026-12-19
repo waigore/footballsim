@@ -6,8 +6,8 @@ const GOAL_W := 7.32
 const GOAL_H := 2.44
 
 
-func _eng(seed_in: int = 51) -> MatchEngine:
-	var eng := MatchEngine.new(seed_in)
+func _eng(seed_in: int = 51):
+	var eng := TestEngineBoot.match(seed_in)
 	eng.phase = "play"
 	eng.restart = {}
 	eng.ball.owner_id = -1
@@ -86,7 +86,7 @@ func test_the_crossing_point_undoes_the_tick_overshoot() -> void:
 
 
 func test_a_shot_off_the_post_stays_in_play_and_is_counted() -> void:
-	var eng := _eng(52)
+	var eng = _eng(52)
 	_park_keepers(eng)
 	var shooter = _shot_at(eng, 0, W * 0.5 + GOAL_W * 0.5 + 0.06, 0.9)
 	eng._check_rules()
@@ -100,7 +100,7 @@ func test_a_shot_off_the_post_stays_in_play_and_is_counted() -> void:
 
 
 func test_a_shot_off_the_bar_stays_in_play_and_is_counted() -> void:
-	var eng := _eng(53)
+	var eng = _eng(53)
 	_park_keepers(eng)
 	_shot_at(eng, 0, W * 0.5, GOAL_H + 0.07)
 	eng._check_rules()
@@ -112,7 +112,7 @@ func test_a_shot_off_the_bar_stays_in_play_and_is_counted() -> void:
 func test_a_priced_goal_is_never_denied_by_the_frame() -> void:
 
 
-	var eng := _eng(54)
+	var eng = _eng(54)
 	_park_keepers(eng)
 	_shot_at(eng, 0, W * 0.5 + GOAL_W * 0.5 + 0.06, 0.9)
 	eng.ball.planned_goal = true
@@ -122,7 +122,7 @@ func test_a_priced_goal_is_never_denied_by_the_frame() -> void:
 
 
 func test_a_ball_wide_of_the_frame_earns_a_restart() -> void:
-	var eng := _eng(55)
+	var eng = _eng(55)
 	_park_keepers(eng)
 	_shot_at(eng, 0, W * 0.5 + GOAL_W * 0.5 + 1.5, 0.9)
 	eng._check_rules()
@@ -134,7 +134,7 @@ func test_a_ball_wide_of_the_frame_earns_a_restart() -> void:
 
 
 func test_an_opponent_taking_a_pass_is_credited_with_an_interception() -> void:
-	var eng := _eng(56)
+	var eng = _eng(56)
 	var passer = _outfield(eng, 0)
 	var rival = _outfield(eng, 1)
 	passer.pos = Vector2(52.0, 34.0)
@@ -149,7 +149,7 @@ func test_an_opponent_taking_a_pass_is_credited_with_an_interception() -> void:
 
 
 func test_a_team_mate_taking_a_pass_is_not_an_interception() -> void:
-	var eng := _eng(57)
+	var eng = _eng(57)
 	var passer = _outfield(eng, 0)
 	var mate = null
 	for p in eng.players:
@@ -166,7 +166,7 @@ func test_a_team_mate_taking_a_pass_is_not_an_interception() -> void:
 
 
 func test_a_ball_loose_beyond_the_window_is_not_an_interception() -> void:
-	var eng := _eng(58)
+	var eng = _eng(58)
 	var passer = _outfield(eng, 0)
 	var rival = _outfield(eng, 1)
 	passer.pos = Vector2(52.0, 34.0)
@@ -179,7 +179,7 @@ func test_a_ball_loose_beyond_the_window_is_not_an_interception() -> void:
 
 
 func test_a_clearance_is_not_a_pass_waiting_to_be_intercepted() -> void:
-	var eng := _eng(59)
+	var eng = _eng(59)
 	var defender = _outfield(eng, 0)
 	var rival = _outfield(eng, 1)
 	defender.pos = Vector2(52.0, 34.0)
@@ -191,7 +191,7 @@ func test_a_clearance_is_not_a_pass_waiting_to_be_intercepted() -> void:
 
 
 func test_a_won_tackle_strips_the_carrier_and_counts_a_dispossession() -> void:
-	var eng := _eng(64)
+	var eng = _eng(64)
 	var defender = _outfield(eng, 1)
 	var carrier = _outfield(eng, 0)
 	defender.pos = Vector2(52.0, 34.0)
@@ -223,7 +223,7 @@ func test_a_won_tackle_strips_the_carrier_and_counts_a_dispossession() -> void:
 
 
 func test_an_interception_is_not_a_dispossession() -> void:
-	var eng := _eng(65)
+	var eng = _eng(65)
 	var passer = _outfield(eng, 0)
 	var rival = _outfield(eng, 1)
 	passer.pos = Vector2(52.0, 34.0)
@@ -239,10 +239,10 @@ func test_an_interception_is_not_a_dispossession() -> void:
 
 
 func test_the_dispossession_counter_survives_a_snapshot() -> void:
-	var eng := _eng(66)
+	var eng = _eng(66)
 	var carrier = _outfield(eng, 0)
 	carrier.stats["dispossessions"] = 3
-	var copy := MatchEngine.new(66)
+	var copy := TestEngineBoot.match(66)
 	copy.from_dict(eng.to_dict())
 	var restored = copy.by_id.get(carrier.id, null)
 	assert_not_null(restored, "the carrier was lost in the snapshot")
@@ -275,7 +275,7 @@ func test_momentum_fades_back_toward_nothing() -> void:
 
 
 func test_the_summary_reads_the_momentum_the_match_carried() -> void:
-	var eng := _eng(60)
+	var eng = _eng(60)
 	eng._emit("shot", "Chance!", 0, null, {"xg": 0.3})
 	eng._emit("shot", "Chance!", 0, null, {"xg": 0.3})
 	var summary: Dictionary = eng.summary()
@@ -286,7 +286,7 @@ func test_the_summary_reads_the_momentum_the_match_carried() -> void:
 
 
 func test_the_broadcast_reads_the_same_momentum_as_the_summary() -> void:
-	var eng := _eng(63)
+	var eng = _eng(63)
 	eng._emit("shot", "Chance!", 0, null, {"xg": 0.4})
 	var summary: Vector2 = eng.summary()["momentum"]
 	var live: Vector2 = eng.momentum_level()
@@ -310,7 +310,7 @@ func test_the_meter_names_the_side_carrying_play() -> void:
 
 
 func test_the_summary_stores_the_shared_rating() -> void:
-	var eng := _eng(61)
+	var eng = _eng(61)
 	var p = _outfield(eng, 0)
 	p.stats["goals"] = 2
 	p.stats["shots"] = 3
@@ -322,7 +322,7 @@ func test_the_summary_stores_the_shared_rating() -> void:
 
 
 func test_priced_out_chances_can_be_struck_at_the_frame() -> void:
-	var eng := _eng(62)
+	var eng = _eng(62)
 	var p = _outfield(eng, 0)
 	var goal: Vector2 = eng.target_goal_pos(0)
 	p.pos = goal + Vector2(-9.0, 0.0)
@@ -350,6 +350,19 @@ func test_priced_out_chances_can_be_struck_at_the_frame() -> void:
 	assert_gt(at_frame, 0, "no priced-out chance was ever struck at the frame")
 	assert_lte(at_frame, int(float(n) * 0.3), "too many priced-out chances hit the frame")
 	assert_gt(inside + at_frame, 0, "the chances were not aimed at the goal at all")
+
+
+func test_a_forced_goal_keeps_the_planned_branch_and_no_save_price() -> void:
+	var eng = _eng(63)
+	var p = _outfield(eng, 0)
+	var goal: Vector2 = eng.target_goal_pos(0)
+	p.pos = goal + Vector2(-9.0, 0.0)
+	eng.shoot_ball(p, 0.0, 0.5, 1.0, "shot", true)
+	assert_true(eng.ball.planned_goal, "a forced goal was not planned in")
+	assert_eq(eng.ball.shot_branch, "planned", "a forced goal took a priced branch")
+	assert_almost_eq(eng.ball.shot_save_p, -1.0, 0.001, "a forced goal kept a save price")
+	assert_eq(p.state, "shoot", "the shooter did not enter the shot state")
+	assert_eq(eng.ball.shot_team, p.team, "the shot was credited to the wrong side")
 
 
 func test_match_player_keeps_its_surname() -> void:

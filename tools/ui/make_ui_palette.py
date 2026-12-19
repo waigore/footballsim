@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regenerate UiChrome's palette constants from the Theme (RUB-P3-06).
+"""Regenerate UiTokens' palette constants from the Theme (RUB-P3-06).
 
 The Theme (`ui/themes/footballsim.tres`) is the visual source of truth. Canvas
 code that predates the Controls migration (`hud`, `pitch`, the surviving chrome
@@ -20,7 +20,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 THEME = ROOT / "ui" / "themes" / "footballsim.tres"
-CHROME = ROOT / "scripts" / "ui" / "ui_chrome.gd"
+TOKENS = ROOT / "scripts" / "ui" / "ui_tokens.gd"
 
 CONSTS = {
     "bg": "C_BG",
@@ -71,7 +71,7 @@ def expected_block() -> str:
 def current_block(text: str) -> tuple[int, int, str]:
     matches = list(CONST_RE.finditer(text))
     if not matches:
-        raise SystemExit("ui_chrome.gd carries no palette constants")
+        raise SystemExit("ui_tokens.gd carries no palette constants")
     first, last = matches[0], matches[-1]
     return first.start(), last.end(), text[first.start() : last.end()]
 
@@ -81,15 +81,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--check", action="store_true", help="Fail if the file is stale.")
     args = parser.parse_args(argv)
 
-    text = CHROME.read_text(encoding="utf-8")
+    text = TOKENS.read_text(encoding="utf-8")
     start, end, found = current_block(text)
     want = expected_block()
     if args.check:
         if found == want:
-            print("ui palette OK (ui_chrome.gd matches the Theme).")
+            print("ui palette OK (ui_tokens.gd matches the Theme).")
             return 0
         print(
-            "ui palette is stale: ui_chrome.gd does not match ui/themes/footballsim.tres.\n"
+            "ui palette is stale: ui_tokens.gd does not match ui/themes/footballsim.tres.\n"
             "Run: python tools/ui/make_ui_palette.py",
             file=sys.stderr,
         )
@@ -97,8 +97,8 @@ def main(argv: list[str] | None = None) -> int:
     if found == want:
         print("ui palette already current.")
         return 0
-    CHROME.write_text(text[:start] + want + text[end:], encoding="utf-8")
-    print(f"wrote {CHROME.relative_to(ROOT)}")
+    TOKENS.write_text(text[:start] + want + text[end:], encoding="utf-8")
+    print(f"wrote {TOKENS.relative_to(ROOT)}")
     return 0
 
 

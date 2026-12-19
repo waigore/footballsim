@@ -4,16 +4,16 @@ extends RefCounted
 signal event_fired(e: Dictionary)
 signal ball_kicked(strength: float)
 
-const L := 105.0
-const W := 68.0
-const GOAL_W := 7.32
-const GOAL_H := 2.44
-const BOX_D := 16.5
-const BOX_W := 40.32
-const SIX_D := 5.5
-const SIX_W := 18.32
-const PEN_D := 11.0
-const CENTER := Vector2(52.5, 34.0)
+const L := MatchPitchSheet.L
+const W := MatchPitchSheet.W
+const GOAL_W := MatchPitchSheet.GOAL_W
+const GOAL_H := MatchPitchSheet.GOAL_H
+const BOX_D := MatchPitchSheet.BOX_D
+const BOX_W := MatchPitchSheet.BOX_W
+const SIX_D := MatchPitchSheet.SIX_D
+const SIX_W := MatchPitchSheet.SIX_W
+const PEN_D := MatchPitchSheet.PEN_D
+const CENTER := MatchPitchSheet.CENTER
 const DT := 1.0 / 60.0
 const OUT_RUNOFF_M := 3.0
 const OUT_STOP_SPEED := 0.05
@@ -30,6 +30,7 @@ const OFFICIAL_MARGIN := 3.0
 
 
 const HANDBALL_P := 0.055
+const KEEPER_FEET_GUARD := 2.0
 
 
 const SUB_WINDOWS := 3
@@ -54,6 +55,8 @@ var squad_sides: Dictionary = {}
 var directed := false
 var clip_ai := false
 var clip_guard := -1
+var keeper_feet_guard_id := -1
+var keeper_feet_guard_until := -1.0
 
 var teams: Array = []
 var players: Array = []
@@ -180,11 +183,42 @@ func _note_touch(p: MatchPlayer) -> void:
 	var team: int = clampi(int(p.team), 0, 1)
 	ball.last_touch_id = p.id
 	ball.last_touch_team = team
+	ball.last_touch_fair = true
+	ball.fair_touch_id = p.id
+	ball.fair_touch_team = team
 	ball.last_touch_time = clock
 	ball.shot_save_p = -1.0
 	ball.shot_branch = ""
 	(ball.last_touch_by_team as Array)[team] = p.id
 	(ball.last_touch_time_by_team as Array)[team] = clock
+
+
+func _arm_keeper_feet_guard(gk: MatchPlayer) -> void:
+	if gk == null or ball.owner_id != gk.id:
+		return
+	keeper_feet_guard_id = gk.id
+	keeper_feet_guard_until = clock + KEEPER_FEET_GUARD
+	MatchKeeperChecks.audit("contest", {"protected": true, "stripped": false,
+		"touch_transferred": false, "armed": true})
+
+
+func _clear_keeper_feet_guard() -> void:
+	if keeper_feet_guard_id < 0:
+		return
+	if ball.owner_id != keeper_feet_guard_id:
+		keeper_feet_guard_id = -1
+		keeper_feet_guard_until = -1.0
+
+
+func _keeper_feet_protected(p: MatchPlayer) -> bool:
+	if p == null or not p.is_gk:
+		return false
+	return p.id == keeper_feet_guard_id and clock < keeper_feet_guard_until \
+		and p.hand_since < 0.0
+
+
+func _keeper_held(p: MatchPlayer) -> bool:
+	return p != null and p.is_gk and p.hand_since >= 0.0
 
 
 func _note_play(p: MatchPlayer, kind: String) -> void:
@@ -205,13 +239,19 @@ func _forget_touches() -> void:
 	(ball.last_touch_time_by_team as Array)[1] = -10.0
 
 
-func _credit_stoppage(cause: String, restart: String = "", injury: bool = false) -> void:
+func _credit_stoppage(cause: String, restart_kind: String = "", injury: bool = false,
+		extra: Dictionary = {}) -> void:
 	var credited: bool = AddedTimeConstraints.catalog_has(cause)
 	if credited:
 		stoppage_events += 1
+		if phase == "restart" and not restart.is_empty():
+			restart["credited"] = true
 	if AddedTimeConstraints.enabled:
-		AddedTimeConstraints.audit("credit",
-			{"cause": cause, "restart": restart, "credited": credited, "injury": injury})
+		var record := {"cause": cause, "restart": restart_kind, "credited": credited,
+			"injury": injury}
+		for key in extra.keys():
+			record[key] = extra[key]
+		AddedTimeConstraints.audit("credit", record)
 
 
 func _live_faces(pd: Dictionary) -> Dictionary:

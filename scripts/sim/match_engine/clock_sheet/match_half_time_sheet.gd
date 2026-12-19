@@ -13,6 +13,7 @@ static func enter_first_break(engine: MatchEngine) -> void:
 	engine.manager.on_half_time()
 	engine.blackout()
 	MatchPhaseConstraints.audit("half_time", engine)
+	PassVolumeConstraints.audit(engine, "half_time")
 
 
 static func ready_for_second_half(engine: MatchEngine) -> bool:

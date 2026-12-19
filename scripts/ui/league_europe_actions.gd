@@ -49,31 +49,41 @@ static func open_draw(screen: Object, competition_id: String, round_id: String) 
 	screen.refresh()
 
 
-static func press(screen: Object, id: String) -> bool:
-	if id.begins_with("europe:comp:"):
-		open_stage(screen, id.substr(12))
-		return true
-	if id.begins_with("europe:tab:"):
-		screen.state.europe["tab"] = id.substr(11)
+static var ROUTES := {
+	"europe:comp:": func(screen: Object, rest: String) -> bool:
+		open_stage(screen, rest)
+		return true,
+	"europe:tab:": func(screen: Object, rest: String) -> bool:
+		screen.state.europe["tab"] = rest
 		screen.refresh()
-		return true
-	if id.begins_with("europe:round:"):
-		screen.state.europe["round"] = id.substr(13)
+		return true,
+	"europe:round:": func(screen: Object, rest: String) -> bool:
+		screen.state.europe["round"] = rest
 		screen.refresh()
-		return true
-	if id == "europe:draw:skip":
+		return true,
+	"europe:draw:skip": func(screen: Object, _rest: String) -> bool:
 		finish(screen)
-		return true
-	if id == "europe:draw:open":
+		return true,
+	"europe:draw:open": func(screen: Object, _rest: String) -> bool:
 		var comp := str(screen.state.europe_draw.get("competition", ""))
 		finish(screen)
 		open_stage(screen, comp)
-		return true
-	if id.begins_with("europe:draw:"):
-		var parts := id.substr(12).split(":")
+		return true,
+	"europe:draw:": func(screen: Object, rest: String) -> bool:
+		var parts := rest.split(":")
 		if parts.size() >= 2:
 			open_draw(screen, str(parts[0]), str(parts[1]))
-		return true
+		return true,
+}
+
+
+static func press(screen: Object, id: String) -> bool:
+	if ROUTES.has(id):
+		return bool((ROUTES[id] as Callable).call(screen, ""))
+	for token in ROUTES:
+		var key := str(token)
+		if key.ends_with(":") and id.begins_with(key):
+			return bool((ROUTES[token] as Callable).call(screen, id.substr(key.length())))
 	return false
 
 

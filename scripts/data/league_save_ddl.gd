@@ -21,6 +21,18 @@ const COMPETITION_TABLES := [
 	+ "group_id TEXT NOT NULL DEFAULT '', club_id TEXT NOT NULL, "
 	+ "PRIMARY KEY (competition_id, club_id));",
 	"CREATE TABLE IF NOT EXISTS league_interest (club_id TEXT PRIMARY KEY);",
+	"CREATE TABLE IF NOT EXISTS league_interest_alerts (club_id TEXT PRIMARY KEY, "
+	+ "transfers_mask INTEGER NOT NULL DEFAULT 63);",
+	"CREATE TABLE IF NOT EXISTS league_watch_pref (club_id TEXT PRIMARY KEY, "
+	+ "watch INTEGER NOT NULL DEFAULT 1);",
+	"CREATE TABLE IF NOT EXISTS interest_event (id INTEGER PRIMARY KEY AUTOINCREMENT, "
+	+ "season_index INTEGER NOT NULL DEFAULT 0, date TEXT NOT NULL DEFAULT '', "
+	+ "kind TEXT NOT NULL, subkind TEXT NOT NULL DEFAULT '', "
+	+ "club_id TEXT NOT NULL DEFAULT '', other_club_id TEXT NOT NULL DEFAULT '', "
+	+ "player_id TEXT NOT NULL DEFAULT '', manager_id TEXT NOT NULL DEFAULT '', "
+	+ "ref_kind TEXT NOT NULL DEFAULT '', ref_id TEXT NOT NULL DEFAULT '', "
+	+ "payload TEXT NOT NULL DEFAULT '', viewed INTEGER NOT NULL DEFAULT 0, "
+	+ "dedupe_key TEXT NOT NULL DEFAULT '', UNIQUE(dedupe_key));",
 	"CREATE TABLE IF NOT EXISTS cup_round (competition_id TEXT NOT NULL, "
 	+ "round_id TEXT NOT NULL, position INTEGER NOT NULL DEFAULT 0, "
 	+ "status TEXT NOT NULL DEFAULT 'open', PRIMARY KEY (competition_id, round_id));",
@@ -37,12 +49,13 @@ const COMPETITION_TABLES := [
 	+ "home_club_id TEXT NOT NULL, away_club_id TEXT NOT NULL, "
 	+ "home_goals INTEGER NOT NULL DEFAULT 0, away_goals INTEGER NOT NULL DEFAULT 0, "
 	+ "status TEXT NOT NULL DEFAULT 'pending', watched INTEGER NOT NULL DEFAULT 0, "
+	+ "watch_choice TEXT NOT NULL DEFAULT 'unset', "
 	+ "suggested INTEGER NOT NULL DEFAULT 0, stage TEXT NOT NULL DEFAULT '', "
 	+ "leg INTEGER NOT NULL DEFAULT 0, extra_time INTEGER NOT NULL DEFAULT 0, "
 	+ "pens_home INTEGER NOT NULL DEFAULT -1, pens_away INTEGER NOT NULL DEFAULT -1, "
 	+ "tie_winner TEXT NOT NULL DEFAULT '', result_kind TEXT NOT NULL DEFAULT '', "
 	+ "home_manager_id TEXT NOT NULL DEFAULT '', away_manager_id TEXT NOT NULL DEFAULT '', "
-	+ "job_accrued INTEGER NOT NULL DEFAULT 0);",
+	+ "job_accrued INTEGER NOT NULL DEFAULT 0, venue TEXT NOT NULL DEFAULT '');",
 	"CREATE TABLE IF NOT EXISTS league_table (club_id TEXT NOT NULL, "
 	+ "competition_id TEXT NOT NULL DEFAULT '', "
 	+ "played INTEGER NOT NULL DEFAULT 0, won INTEGER NOT NULL DEFAULT 0, "
@@ -164,6 +177,8 @@ const COMPETITION_TABLES := [
 
 const COMPETITION_INDEXES := [
 	"CREATE INDEX IF NOT EXISTS league_fixture_kickoff_idx ON league_fixture (kickoff);",
+	"CREATE INDEX IF NOT EXISTS interest_event_open_idx ON interest_event (viewed, date);",
+	"CREATE INDEX IF NOT EXISTS interest_event_club_idx ON interest_event (club_id, season_index);",
 	"CREATE INDEX IF NOT EXISTS league_fixture_comp_idx ON league_fixture (competition_id);",
 	"CREATE INDEX IF NOT EXISTS match_event_fixture_idx ON match_event (fixture_id);",
 	"CREATE INDEX IF NOT EXISTS goal_highlight_fixture_idx ON goal_highlight (fixture_id);",

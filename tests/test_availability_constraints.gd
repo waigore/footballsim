@@ -122,7 +122,7 @@ func test_a_suspension_is_scoped_to_its_competition() -> void:
 	assert_true(player != "", "the squad has no bench player")
 	assert_true(SeasonAvailability.suspend(player, club, 2, "red", "2026-08-15", "FAC"),
 		"the cup ban did not land")
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	assert_true(SeasonAvailability.unavailable(club, "FAC").has(player),
 		"the cup ban does not apply in the cup")
 	assert_false(SeasonAvailability.unavailable(club, league).has(player),
@@ -138,7 +138,7 @@ func test_an_injury_applies_in_every_competition() -> void:
 	var player := _bench_player(club)
 	assert_true(player != "", "the squad has no bench player")
 	SeasonAvailability.injure(player, club, "2026-08-15", "knock", 7, 1.0)
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	for cid in [SeasonAvailability.league_of(club), "FAC", "UCL"]:
 		assert_true(SeasonAvailability.unavailable(club, str(cid)).has(player),
 			"an injury did not apply in %s" % str(cid))
@@ -159,7 +159,7 @@ func test_the_out_list_lists_only_the_rows_that_apply() -> void:
 		"the squad needs two distinct bench players")
 	SeasonAvailability.suspend(cup_player, club, 1, "red", "2026-08-15", "FAC")
 	SeasonAvailability.suspend(league_player, club, 1, "red", "2026-08-15", league)
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var league_out := _player_ids(SeasonAvailability.absences(club, league))
 	assert_true(league_out.has(league_player), "the league OUT list misses the league ban")
 	assert_false(league_out.has(cup_player), "the league OUT list shows a cup ban")
@@ -173,28 +173,15 @@ func test_the_out_list_lists_only_the_rows_that_apply() -> void:
 
 func test_auto_and_watch_settle_the_same_events_into_the_same_rows() -> void:
 	var watch_season := _fresh("parity_watch")
-	var engine = MatchEngine.new(SEED, _club(), _other_club())
-	engine.tick()
-	var hurt = null
-	var booked = null
-	for p in engine.players:
-		if int(p.team) != 0:
-			continue
-		if hurt == null:
-			hurt = p
-		elif booked == null:
-			booked = p
-			break
-	assert_true(hurt != null and booked != null, "the engine has no home players")
-	hurt.injured = true
-	booked.yellow = 2
-	var home_club := str(engine.teams[0]["id"])
-	var away_club := str(engine.teams[1]["id"])
-	var hurt_id := str(hurt.key)
-	var booked_id := str(booked.key)
+	var out := TestMatchEnvelope.settle_watch(watch_season.record, SEED, _club(), _other_club(),
+		"2026-08-15", 1, COMP, int(watch_season.rng.seed))
+	assert_true(bool(out["found"]), "the engine fielded no home pair")
+	var home_club := str(out["home_club"])
+	var away_club := str(out["away_club"])
+	var hurt_id := str(out["hurt_id"])
+	var booked_id := str(out["booked_id"])
 	var date := "2026-08-15"
-	LeagueSettle.watch(watch_season.record, engine, [], int(watch_season.rng.seed), date, 1, COMP)
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var watch_rows := _absence_rows(home_club)
 	var auto_season := _fresh("parity_auto")
 	var home_xi := [{"id": hurt_id}, {"id": booked_id}]
@@ -205,7 +192,7 @@ func test_auto_and_watch_settle_the_same_events_into_the_same_rows() -> void:
 	]
 	LeagueSettle.auto(auto_season.record, "fx-parity", home_club, away_club, home_xi, [], events,
 		int(auto_season.rng.seed), date, 1, COMP)
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var auto_rows := _absence_rows(home_club)
 	assert_eq(auto_rows, watch_rows, "AUTO and WATCH settled the same events differently")
 	var kinds := {}
@@ -218,7 +205,7 @@ func test_auto_and_watch_settle_the_same_events_into_the_same_rows() -> void:
 
 func _other_club() -> String:
 	var first := _club()
-	for id in TeamData.team_ids(COMP):
+	for id in PLRepositoryCatalogue.shared().club_ids(COMP):
 		if str(id) != first:
 			return str(id)
 	return ""
@@ -239,7 +226,7 @@ func test_the_boundary_keeps_bans_and_injuries_and_clears_discipline() -> void:
 		"INSERT OR REPLACE INTO league_discipline (player_id, competition_id, club_id, yellows, "
 		+ "yellow_mark) VALUES (?, ?, ?, 5, 0);", [banned, COMP, club])
 	assert_true(SeasonArchive.clear_live(season), "the boundary did not run")
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var report := AvailabilityConstraints.scan("boundary")
 	assert_true(bool(report.get("ok", false)),
 		"the boundary reported %s" % JSON.stringify(report.get("breaches")))
@@ -266,13 +253,13 @@ func test_the_boundary_oracle_faults_a_wiped_injury_and_passes_a_carried_one() -
 	var today := str(season.save.current_date())
 	SeasonAvailability.injure(hurt, club, today, "muscle", 30, 1.0)
 	AvailabilityBoundarySnapshot.snapshot_boundary_prior(season)
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var clean := _ids(AvailabilityConstraints.scan("boundary"))
 	assert_false(clean.has(AvailabilityConstraints.ID_BOUNDARY),
 		"a carried injury was reported before any wipe (%s)" % str(clean))
 	PLDatabase.execute(
 		"DELETE FROM league_absence WHERE player_id = ? AND kind = 'injury';", [hurt])
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var wiped := _ids(AvailabilityConstraints.scan("boundary"))
 	assert_true(wiped.has(AvailabilityConstraints.ID_BOUNDARY),
 		"a wiped open injury slipped past the boundary oracle (%s)" % str(wiped))
@@ -292,7 +279,7 @@ func test_the_carried_boundary_skips_finished_departed_and_stale_rows() -> void:
 		"the squad needs three distinct bench players")
 	var today := str(season.save.current_date())
 	var snapshot := {
-		"date": FixtureCalendar.add_days(today, -5),
+		"date": CalendarArithmetic.add_days(today, -5),
 		"injuries": {
 			carried: {"days": 20, "rate": 1.0, "club": club},
 			stale: {"days": 20, "rate": 1.0, "club": club},
@@ -306,7 +293,7 @@ func test_the_carried_boundary_skips_finished_departed_and_stale_rows() -> void:
 	SeasonAvailability.injure(stale, club, today, "muscle", 18, 1.0)
 	SeasonAvailability.injure(migrated, club, today, "muscle", 15, 1.0)
 	PLDatabase.execute("UPDATE player SET club_id = ? WHERE id = ?;", [_other_club(), migrated])
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var report := AvailabilityConstraints.scan("boundary")
 	var ids := _ids(report)
 	assert_true(ids.has(AvailabilityConstraints.ID_BOUNDARY),
@@ -348,7 +335,7 @@ func test_the_carried_boundary_guards_a_missing_season_and_a_dateless_snapshot()
 	SeasonAvailability.injure(hurt, club, str(season.save.current_date()), "muscle", 15, 1.0)
 	season.save.put_meta(AvailabilityBoundarySnapshot.BOUNDARY_KEY, JSON.stringify({
 		"date": "", "injuries": {hurt: {"days": 15, "rate": 1.0, "club": club}}}))
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var report := AvailabilityConstraints.scan("boundary")
 	assert_true(bool(report.get("ok", false)),
 		"a dateless snapshot with a matching row reported %s"
@@ -367,7 +354,7 @@ func test_a_heal_tick_refreshes_the_return_date_and_clears_the_row() -> void:
 	var today := str(season.save.current_date())
 	assert_true(player != "" and today != "", "the save needs a bench player and a date")
 	SeasonAvailability.injure(player, club, today, "knock", 6, 1.0)
-	var after_three := FixtureCalendar.add_days(today, 3)
+	var after_three := CalendarArithmetic.add_days(today, 3)
 	SeasonAvailability.day_tick(today, after_three)
 	season.save.set_date(after_three)
 	var report := AvailabilityConstraints.scan("heal")
@@ -376,7 +363,7 @@ func test_a_heal_tick_refreshes_the_return_date_and_clears_the_row() -> void:
 	var row := PLDatabase.row(
 		"SELECT days_left, due_on FROM league_absence WHERE player_id = ?;", [player])
 	assert_eq(int(row.get("days_left", 0)), 3, "the tick did not take the elapsed days")
-	assert_eq(str(row.get("due_on", "")), FixtureCalendar.add_days(after_three, 3),
+	assert_eq(str(row.get("due_on", "")), CalendarArithmetic.add_days(after_three, 3),
 		"the return date did not follow the days left")
 	var back := str(row.get("due_on", ""))
 	SeasonAvailability.day_tick(after_three, back)
@@ -520,7 +507,7 @@ func test_a_relegated_ban_rescopes_to_the_new_league() -> void:
 	var player := _bench_player(club)
 	assert_true(club != "" and player != "", "the save has no Championship club or bench player")
 	SeasonAvailability.suspend(player, club, 2, "red", "2026-08-15", "PL")
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	assert_gte(BanScope.rescope_league(club), 1, "the relegated ban was not re-scoped")
 	var row := PLDatabase.row(
 		"SELECT competition_id, matches_left FROM league_absence WHERE player_id = ? "
@@ -558,7 +545,7 @@ func test_a_red_ban_sold_abroad_rescopes_into_the_new_association() -> void:
 		"La Liga does not enforce the moved ban")
 	PLDatabase.execute("ROLLBACK TO redo;")
 	PLDatabase.execute("RELEASE redo;")
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func test_an_accumulation_ban_sold_abroad_voids() -> void:
@@ -627,7 +614,7 @@ func _probe(name: String) -> void:
 	var club := _club()
 	if bool(TestPlants.overrides(spec).get("boundary", false)):
 		SeasonArchive.clear_live(season)
-		PLRepository.shared().invalidate()
+		PLDatabase.invalidate_caches()
 	_assert_plant(spec, club, season)
 
 
@@ -636,12 +623,21 @@ func _probe_shared(spec: Dictionary, club: String) -> void:
 	_assert_plant(spec, club, null)
 	PLDatabase.execute("ROLLBACK TO plant;")
 	PLDatabase.execute("RELEASE plant;")
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _assert_plant(spec: Dictionary, club: String, season: Variant) -> void:
 	var scope := TestPlants.scope(spec, "ban")
 	var expected := TestPlants.expected(spec)
+	if scope == "forfeit":
+		var clean := _ids(AvailabilityConstraints.audit_forfeit({}))
+		for raw_id in expected:
+			assert_false(clean.has(str(raw_id)), "the clean save already reported %s" % str(raw_id))
+		var report := _ids(AvailabilityConstraints.audit_forfeit(TestPlants.overrides(spec)))
+		for raw_id in expected:
+			assert_true(report.has(str(raw_id)),
+				"the forfeit plant did not report %s (got %s)" % [str(raw_id), str(report)])
+		return
 	var pre := _ids(AvailabilityConstraints.scan(scope, club))
 	for raw_id in expected:
 		assert_false(pre.has(str(raw_id)), "the clean save already reported %s" % str(raw_id))
@@ -653,7 +649,7 @@ func _assert_plant(spec: Dictionary, club: String, season: Variant) -> void:
 	if season != null and bool(TestPlants.overrides(spec).get("snapshot_prior", false)):
 		AvailabilityBoundarySnapshot.snapshot_boundary_prior(season)
 	TestPlants.apply_sql(spec, {"club": club})
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var after := _ids(AvailabilityConstraints.scan(scope, club))
 	for raw_id in expected:
 		if TestPlants.miss(spec):
@@ -669,7 +665,7 @@ func test_the_plant_corpus_trips_each_named_predicate() -> void:
 		"settle_zero_ban", "heal_zero_day_injury", "injury_return_date_stale",
 		"boundary_wiped_injury", "yellow_ban_outside_league", "league_without_length",
 		"ban_stranded", "accumulation_crosses_association", "ban_duplicated_family",
-		"ban_printed_not_served"]
+		"ban_printed_not_served", "forfeit_skips_serve"]
 	_fresh("probe_corpus")
 	var club := _club()
 	PLDatabase.execute("BEGIN TRANSACTION;")
@@ -886,7 +882,7 @@ func test_stale_and_orphan_rows_are_reported() -> void:
 		"INSERT OR REPLACE INTO league_absence (player_id, competition_id, club_id, kind, grade, "
 		+ "days_left, matches_left, started_on, due_on, rate) "
 		+ "VALUES ('GHOST', '', ?, 'injury', 'knock', 0, 0, '2026-08-15', '', 1.0);", [club])
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var boundary := _ids(AvailabilityConstraints.scan("boundary"))
 	assert_true(boundary.has(AvailabilityConstraints.ID_BOUNDARY),
 		"the stale boundary was not reported")
@@ -957,7 +953,7 @@ func _insert_ban(player_id: String, competition_id: String, club: String, grade:
 		+ "days_left, matches_left, started_on, due_on, rate) "
 		+ "VALUES (?, ?, ?, 'suspension', ?, 0, ?, '2026-08-15', '', 1.0);",
 		[player_id, competition_id, club, grade, matches])
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func test_the_scope_classifies_each_kind_of_competition() -> void:
@@ -1129,7 +1125,7 @@ func _draw(rng: RandomNumberGenerator, club: String, roster: Array) -> Dictionar
 			cup_bans.append(id)
 			_insert_absence(id, CUP, club, "suspension", "red", 0, rng.randi_range(1, 3))
 	PLDatabase.transaction("COMMIT;")
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	return {"injuries": injuries, "league_bans": league_bans, "cup_bans": cup_bans,
 		"yellow_bans": yellow_bans}
 
@@ -1236,7 +1232,7 @@ func test_a_seeded_short_knock_heals_over_moves_that_cross_a_month() -> void:
 		if remaining <= 0:
 			break
 		var span := rng.randi_range(2, 5)
-		var next := FixtureCalendar.add_days(date, span)
+		var next := CalendarArithmetic.add_days(date, span)
 		SeasonAvailability.day_tick(date, next)
 		season.save.set_date(next)
 		var report := AvailabilityConstraints.scan("heal")
@@ -1252,7 +1248,7 @@ func test_a_seeded_short_knock_heals_over_moves_that_cross_a_month() -> void:
 		else:
 			assert_eq(int(row.get("days_left", -1)), remaining,
 				"the seeded tick did not take the elapsed days")
-			assert_eq(str(row.get("due_on", "")), FixtureCalendar.add_days(next, remaining),
+			assert_eq(str(row.get("due_on", "")), CalendarArithmetic.add_days(next, remaining),
 				"the seeded return date does not follow the days left")
 		date = next
 	assert_eq(remaining, 0, "the seeded moves never reached the return day")
@@ -1267,7 +1263,7 @@ func test_a_seeded_corpus_carries_open_injuries_across_the_season_boundary() -> 
 	rng.seed = SEED + 4404
 	var heal_from := "2027-06-01"
 	var crossing := 41
-	var heal_to := FixtureCalendar.add_days(heal_from, crossing)
+	var heal_to := CalendarArithmetic.add_days(heal_from, crossing)
 	season.save.set_date(heal_from)
 	var seeded := {}
 	for index in range(6):
@@ -1276,20 +1272,20 @@ func test_a_seeded_corpus_carries_open_injuries_across_the_season_boundary() -> 
 		var rate := rng.randf_range(SeasonAvailability.RATE_MIN, SeasonAvailability.RATE_MAX)
 		SeasonAvailability.injure(player, club, heal_from, "severe", days, rate)
 		seeded[player] = {"days": days, "rate": rate}
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	AvailabilityBoundarySnapshot.snapshot_boundary_prior(season)
 	var report := AvailabilityConstraints.scan("boundary")
 	assert_true(bool(report.get("ok", false)),
 		"the seeded boundary reported before the wipe %s"
 		% JSON.stringify(report.get("breaches")))
 	assert_true(SeasonArchive.clear_live(season), "the boundary did not run")
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var clean := AvailabilityConstraints.scan("boundary")
 	assert_true(bool(clean.get("ok", false)),
 		"clear_live wiped an open injury: %s" % JSON.stringify(clean.get("breaches")))
 	SeasonAvailability.day_tick(heal_from, heal_to)
 	season.save.set_date(heal_to)
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var survived := 0
 	var finished := 0
 	for player in seeded:
@@ -1309,7 +1305,7 @@ func test_a_seeded_corpus_carries_open_injuries_across_the_season_boundary() -> 
 		assert_false(row.is_empty(), "%s's open injury was wiped at the boundary" % str(player))
 		assert_eq(int(row.get("days_left", -1)), left,
 			"%s's carried injury lost its crossing tick" % str(player))
-		assert_eq(str(row.get("due_on", "")), FixtureCalendar.add_days(heal_to, left),
+		assert_eq(str(row.get("due_on", "")), CalendarArithmetic.add_days(heal_to, left),
 			"%s's carried return date does not follow its days left" % str(player))
 		assert_true(SeasonAvailability.unavailable(club).has(str(player)),
 			"%s's carried injury no longer keeps him OUT" % str(player))
@@ -1394,5 +1390,5 @@ func test_a_seeded_move_rescopes_and_lapses_without_losing_a_match() -> void:
 		"the rehome scan reported %s" % JSON.stringify(report.get("breaches")))
 	PLDatabase.execute("ROLLBACK TO rehome;")
 	PLDatabase.execute("RELEASE rehome;")
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	season.save.reload()

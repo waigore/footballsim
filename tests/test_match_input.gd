@@ -93,7 +93,7 @@ func test_the_stats_stepper_and_card_fold_answer_a_tap() -> void:
 
 
 func test_the_encyclopedia_swallows_input_while_it_is_open() -> void:
-	game.wiki_host.open_page(WikiModel.LEAGUE, "")
+	game.wiki_host.open_page("league", "")
 	assert_true(game.wiki_host.is_open(), "the league page did not open")
 	var before: bool = game.paused
 	_key(KEY_SPACE)

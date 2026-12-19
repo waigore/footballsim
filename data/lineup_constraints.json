@@ -19,7 +19,7 @@
     },
     {
       "id": "C-LINEUP-02",
-      "text": "The XI holds no unavailable player unless fewer than eleven eligible players are fit; then it fills from injured and suspended only and may kick off short, but never with fewer than seven.",
+      "text": "The XI holds no unavailable player, with no exception: neither an injured (body-wide) nor a suspended (competition-scoped) body is ever fielded to reach eleven.",
       "tiers": [
         "A",
         "B",
@@ -35,7 +35,7 @@
     },
     {
       "id": "C-LINEUP-03",
-      "text": "Exactly one keeper when a keeper is eligible and available; with none, an outfield player takes the slot.",
+      "text": "Exactly one keeper when a keeper is eligible and available; with none, slot 1 holds the highest-def fit outfielder (ties phy, overall, shirt number) for any kicked-off XI of seven to eleven.",
       "tiers": [
         "A",
         "B",
@@ -56,7 +56,7 @@
     },
     {
       "id": "C-LINEUP-05",
-      "text": "A side never kicks off with between one and six able bodies; below seven it forfeits 0-3, and both sides short is a 0-0 void with no points.",
+      "text": "The floor counts eligible fit bodies: one to six never kicks off (forfeit 0-3, or 0-0 void when both are short), scoped to kicked-off fixtures.",
       "tiers": [
         "A",
         "B",
@@ -78,7 +78,7 @@
     },
     {
       "id": "C-LINEUP-06",
-      "text": "A shirt is scored overall plus twelve for an exact job and five for one in the same family; the eleven shirts are filled best-first in the published order.",
+      "text": "A shirt is scored overall plus twelve for an exact job and five for one in the same family; slots 1..N fill best-first in the published order with slot 1 keeper or stand-in first, and a short XI keeps unique shirts 1..N with trailing slots empty.",
       "tiers": [
         "A",
         "B",
@@ -89,7 +89,7 @@
     },
     {
       "id": "C-LINEUP-07",
-      "text": "No two starters share a shirt and the man given a shirt stands in that shirt, on the briefing and at kick-off, even after a shape change.",
+      "text": "No two starters share a shirt and the man given a shirt stands in that shirt, on the briefing and at kick-off, even after a shape change; a short XI fills shirts 1..N contiguously and trailing slots stay empty.",
       "tiers": [
         "A",
         "B",

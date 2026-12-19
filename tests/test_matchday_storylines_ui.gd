@@ -1,0 +1,302 @@
+extends GdToolsTest
+
+
+const DESKTOP := Vector2(1600, 900)
+const LANDSCAPE := Vector2(730, 411)
+const PORTRAIT := Vector2(360, 640)
+const VIEWPORTS := [DESKTOP, LANDSCAPE, PORTRAIT]
+
+var sheet := LeagueReportSheet.new()
+var strip := PlanRowStrip.new()
+
+
+func before_all() -> void:
+	add_child(sheet.report_layer())
+	add_child(strip)
+
+
+func after_all() -> void:
+	if is_instance_valid(sheet.board):
+		sheet.board.queue_free()
+	if is_instance_valid(strip):
+		strip.queue_free()
+
+
+func _fixture(id: String, tag: String = "") -> Dictionary:
+	var fx := {
+		"id": id, "competition_id": "PL", "stage": "", "status": "pending",
+		"kickoff": "2026-09-01", "kickoff_time": "15:00", "matchday": 1,
+		"home_club_id": "ENG-ARS1", "away_club_id": "ENG-CHE1",
+		"home_name": "Arsenal", "away_name": "Chelsea", "home_goals": 0,
+		"away_goals": 0, "watched": 0, "suggested": 0,
+	}
+	if tag != "":
+		fx["storyline_tag"] = tag
+	return fx
+
+
+func _entry(id: String, tag: String = "DERBY", played: bool = false) -> Dictionary:
+	var fx := _fixture(id, tag)
+	if played:
+		fx["status"] = "played"
+		fx["home_goals"] = 2
+		fx["away_goals"] = 1
+	return {"tag": tag, "phase": "post" if played else "pre", "rank": 0, "weight": 10.0,
+		"fixture": fx, "home_name": "Arsenal", "away_name": "Chelsea",
+		"competition_short": "PREMIER LEAGUE", "hook": "Derby day", "facts": {}}
+
+
+func _stories(count: int = 3) -> Dictionary:
+	var headlines: Array = []
+	for i in range(count):
+		headlines.append(_entry("head-%d" % i))
+	return {"title": "TODAY'S HEADLINES", "headlines": headlines, "entries": {}}
+
+
+func test_the_headline_strip_responds_three_two_and_one_column() -> void:
+	var wide := HeadlineStrip.layout(DESKTOP, _stories(), 80.0, false, true)
+	var medium := HeadlineStrip.layout(LANDSCAPE, _stories(), 80.0, false, true)
+	var narrow := HeadlineStrip.layout(PORTRAIT, _stories(), 80.0, true, true)
+	var wide_cards := _count(wide["items"], "headline")
+	var medium_cards := _count(medium["items"], "headline")
+	var narrow_cards := _count(narrow["items"], "headline")
+	assert_eq(wide_cards, 3, "the wide strip lost a card")
+	assert_eq(medium_cards, 3, "the landscape strip lost a card")
+	assert_eq(narrow_cards, 3, "the portrait strip lost a card")
+	var wide_rects := _rects(wide["items"], "headline")
+	var medium_rects := _rects(medium["items"], "headline")
+	var narrow_rects := _rects(narrow["items"], "headline")
+	assert_eq(wide_rects[0].position.y, wide_rects[1].position.y, "wide cards stacked")
+	assert_gt(wide_rects[1].position.x, wide_rects[0].position.x, "wide cards shared a column")
+	assert_eq(medium_rects[0].position.y, medium_rects[1].position.y, "medium cards stacked")
+	assert_gt(medium_rects[2].position.y, medium_rects[0].position.y,
+		"the third medium card did not wrap")
+	assert_gt(narrow_rects[1].position.y, narrow_rects[0].position.y,
+		"portrait cards shared a row")
+
+
+func test_the_headline_strip_collapses_when_nothing_qualifies() -> void:
+	var empty := HeadlineStrip.layout(DESKTOP, {"headlines": [], "title": ""}, 80.0,
+		false, true)
+	assert_eq(empty["height"], 0.0, "an empty strip kept height")
+	assert_eq((empty["items"] as Array).size(), 0, "an empty strip painted items")
+	assert_eq(float(empty["next_y"]), 80.0, "an empty strip pushed the rows down")
+
+
+func test_one_wide_card_is_capped_at_half_the_row() -> void:
+	var one := HeadlineStrip.layout(DESKTOP, _stories(1), 80.0, false, true)
+	var rects := _rects(one["items"], "headline")
+	assert_eq(rects.size(), 1, "one headline drew more than one card")
+	assert_almost_eq(rects[0].size.x, (DESKTOP.x - 48.0 - HeadlineStrip.CARD_GAP) * 0.5, 0.5,
+		"a single wide card grew past half the row")
+
+
+func test_hub_cards_offer_the_watch_door_and_results_open_the_report() -> void:
+	var hub := HeadlineStrip.layout(DESKTOP, _stories(1), 80.0, false, true)
+	var results := HeadlineStrip.layout(DESKTOP, _stories(1), 80.0, false, false)
+	var hub_ids := _ids(hub["items"])
+	var result_ids := _ids(results["items"])
+	assert_true(hub_ids.has("fixture:head-0"), "a hub headline lost its fixture press")
+	assert_true(hub_ids.has("toggle:head-0"), "a hub headline lost its watch chip")
+	assert_false(hub_ids.has("match:head-0"), "a hub headline opened the report directly")
+	assert_true(result_ids.has("match:head-0"), "a result headline lost its report door")
+	assert_false(result_ids.has("toggle:head-0"), "a result headline offered a watch chip")
+
+
+func test_the_hub_settles_headlines_above_its_rows() -> void:
+	var state := {
+		"date": "2026-09-01", "day": "01/SEP/2026", "played": 0, "total": 1,
+		"plan": [_fixture("row-0", "DERBY")], "table": [], "rules": {},
+		"storylines": _stories(2), "can_suggest": true, "interests": [], "touch": false,
+	}
+	var items: Array = LeagueSheet.new().hub_layout(DESKTOP, state)
+	strip.position = Vector2.ZERO
+	strip.size = DESKTOP
+	strip.settle(items)
+	var visible := 0
+	for card in strip._headlines:
+		if (card as Control).visible:
+			visible += 1
+	assert_eq(visible, 2, "the hub settled %d headline cards" % visible)
+	assert_true(strip._headlines[0]._tag.visible, "a headline card lost its tag pill")
+	assert_gt(strip._headlines[0]._tag.size.x, 0.0, "the tag pill has no size")
+	assert_true(strip._headlines[0]._comp.text != "",
+		"a headline card lost its competition short code")
+	var rows := _rects(items, "row")
+	var heads := _rects(items, "headline")
+	assert_gt(rows.size(), 0, "the hub lost its fixture row")
+	assert_lte(heads[heads.size() - 1].end.y, rows[0].position.y,
+		"a headline card sits on the fixture rows")
+
+
+func test_a_tagged_row_grows_below_the_midline_and_keeps_its_chip() -> void:
+	var tagged := _fixture("tagged", "DERBY")
+	var plain := _fixture("plain")
+	var tagged_items := LeaguePlanSheet.layout([tagged], {}, 24.0, 600.0, 72.0, false)
+	var plain_items := LeaguePlanSheet.layout([plain], {}, 24.0, 600.0, 72.0, false)
+	var tagged_row: Rect2 = _rects(tagged_items, "row")[0]
+	var plain_row: Rect2 = _rects(plain_items, "row")[0]
+	assert_gt(tagged_row.size.y, plain_row.size.y, "a tagged row did not grow")
+	var chip: Rect2 = _rects(tagged_items, "chip")[0]
+	assert_true(tagged_row.encloses(chip), "the tag growth pushed the toggle out")
+	assert_eq(chip.size.y, LeaguePlanRows.chip_rect(plain_row).size.y,
+		"the toggle hitbox changed on a tagged row")
+	strip.position = Vector2.ZERO
+	strip.size = DESKTOP
+	strip.settle(tagged_items)
+	var row := strip._rows[0] as PlanRow
+	var pill := row.get_node_or_null("StoryTag") as StoryPill
+	assert_not_null(pill, "a tagged PlanRow created no pill")
+	assert_true(pill.visible, "a tagged PlanRow hid its pill")
+	var bold := UiTheme.bold()
+	var name_px := LeagueReportCompact.name_px()
+	var line_h: float = LeagueChrome.plan_row_h(false)
+	var baseline: float = ChromeRhythm.row_baseline(line_h, bold, LeagueReportCompact.NAME_SIZE)
+	assert_gte(pill.position.y, baseline + ChromeRhythm.descent(bold, name_px) + 8.0 - 0.1,
+		"the row pill crowds line one")
+
+
+func test_the_match_story_block_wraps_and_shifts_the_event_columns() -> void:
+	var story := {"tag": "LATE WINNER", "text":
+		"Saka struck in the 92nd minute to complete a 2-1 North London derby comeback."}
+	var tall := MatchStoryBlock.content_height(PORTRAIT, story)
+	assert_gt(tall, 0.0, "a story measured no height")
+	assert_eq(MatchStoryBlock.content_height(PORTRAIT, {}), 0.0, "an empty story measured air")
+	var fx := _fixture("report-0")
+	fx["status"] = "played"
+	fx["home_goals"] = 2
+	fx["away_goals"] = 1
+	fx["events"] = [{"minute": 12, "kind": "goal", "club_id": "ENG-ARS1",
+		"player_name": "A. Striker"}]
+	var view := {"fixture": fx, "events": fx["events"], "roundup": [], "interests": [],
+		"day": "2026-09-01", "touch": false, "match_story": story}
+	var items: Array = sheet.layout(DESKTOP, view)
+	var story_items := _rects(items, "story")
+	var events := _rects(items, "event")
+	assert_eq(story_items.size(), 1, "the report lost its story panel")
+	assert_gt(events.size(), 0, "the report lost its event columns")
+	assert_gte(events[0].position.y, story_items[0].end.y + 10.0,
+		"the event columns crowd the story panel")
+	assert_eq(events[0].position.y, LeagueReportSheet.events_top(
+		MatchStoryBlock.content_height(DESKTOP, story)), "the event columns ignored the story")
+
+
+func test_the_results_board_paints_headline_cards() -> void:
+	var fx := _fixture("res-0", "LATE WINNER")
+	fx["status"] = "played"
+	fx["home_goals"] = 2
+	fx["away_goals"] = 1
+	var headlines: Array = []
+	for i in range(2):
+		var entry := _entry("res-head-%d" % i, "DERBY", true)
+		entry["competition_short"] = "PL"
+		headlines.append(entry)
+	var view := {"roundup": [{"fixture": fx, "events": []}],
+		"storylines": {"title": "TODAY'S STORIES", "headlines": headlines, "entries": {}},
+		"interests": [], "player_interests": [], "filters": {}, "day": "2026-09-01",
+		"day_end": "2026-09-01", "touch": false}
+	sheet.board.names = sheet.names
+	var items: Array = sheet.layout(DESKTOP, view)
+	assert_eq(_count(items, "headline_head"), 1, "the Results sheet lost its headline heading")
+	assert_eq(_count(items, "headline"), 2, "the Results sheet lost its headline cards")
+	var heads := 0
+	for head in sheet.board._headline_heads:
+		if (head as Control).visible:
+			heads += 1
+	assert_eq(heads, 1, "the board hid the headline heading")
+	var cards := 0
+	for card in sheet.board._headlines:
+		if (card as Control).visible:
+			cards += 1
+	assert_eq(cards, 2, "the board dropped a headline card")
+	assert_eq(sheet.board._headlines[0]._comp.text, "· PL",
+		"a Results headline lost its competition short code")
+	assert_gte(sheet.names.zones.size(), 4,
+		"the Results board forgot the headline club zones")
+	var head_rect: Rect2 = _rects(items, "headline_head")[0]
+	var card_rect: Rect2 = _rects(items, "headline")[0]
+	assert_gte(card_rect.position.y, head_rect.end.y + HeadlineStrip.HEAD_GAP - 0.1,
+		"a Results headline card crowds its heading")
+
+
+func test_a_portrait_report_clears_the_search_band() -> void:
+	var fx := _fixture("p-0")
+	fx["status"] = "played"
+	fx["home_goals"] = 2
+	fx["away_goals"] = 1
+	fx["events"] = [{"minute": 12, "kind": "goal", "club_id": "ENG-ARS1",
+		"player_name": "A. Striker"}]
+	var view := {"fixture": fx, "events": fx["events"], "roundup": [], "interests": [],
+		"player_interests": [], "day": "2026-09-01", "touch": true, "match_story": {
+			"tag": "LATE WINNER", "text": "A late winner settled it."}}
+	var items: Array = sheet.layout(PORTRAIT, view)
+	var band: Rect2 = SearchBand.field_over_band(PORTRAIT)
+	var stories := _rects(items, "story")
+	assert_eq(stories.size(), 1, "the portrait report lost its story panel")
+	assert_gte((stories[0] as Rect2).position.y, band.end.y,
+		"the Match Story sits under the search band")
+	var events := _rects(items, "event")
+	assert_gt(events.size(), 0, "the portrait report lost its event columns")
+	assert_gte((events[0] as Rect2).position.y, band.end.y,
+		"the event columns sit under the search band")
+
+
+func test_leaving_a_report_hides_its_header_flags() -> void:
+	var fx := _fixture("flag-0")
+	fx["status"] = "played"
+	fx["home_goals"] = 2
+	fx["away_goals"] = 1
+	var report_view := {"fixture": fx, "events": [], "roundup": [], "interests": [],
+		"player_interests": [], "day": "2026-09-01", "touch": false, "match_story": {
+			"tag": "LATE WINNER", "text": "A late winner settled it."}}
+	sheet.layout(DESKTOP, report_view)
+	var flagged := 0
+	for child in sheet.board.get_children():
+		if child.has_meta(&"entity_flag") and (child as Control).visible:
+			flagged += 1
+	assert_gt(flagged, 0, "the report header painted no flags")
+	var results_view := {"roundup": [{"fixture": fx, "events": []}],
+		"storylines": _stories(1), "interests": [], "player_interests": [],
+		"filters": {}, "day": "2026-09-01", "day_end": "2026-09-01", "touch": false}
+	sheet.layout(DESKTOP, results_view)
+	for child in sheet.board.get_children():
+		if child.has_meta(&"entity_flag"):
+			assert_false((child as Control).visible,
+				"a report header flag stayed on the Results board")
+
+
+func test_a_touch_headline_card_clears_its_watch_chip() -> void:
+	var card := HeadlineCard.new()
+	add_child(card)
+	card.size = Vector2(280.0, HeadlineStrip.CARD_TOUCH_H)
+	var entry := _entry("touch-0", "DERBY")
+	entry["competition_short"] = "PL"
+	card.show_entry(entry, true, UiTheme.color(&"text"), UiTheme.color(&"text"), true)
+	assert_eq(card._comp.text, "· PL", "the competition short code stayed blank")
+	var chip_bottom: float = HeadlineCard.PAD + UiChrome.tap_h(HeadlineCard.CHIP_H, true) + 4.0
+	assert_gte(card._away.position.y, chip_bottom - 0.1,
+		"the away name sits under the touch watch chip")
+	card.queue_free()
+
+
+func _count(items: Array, kind: String) -> int:
+	var total := 0
+	for item in items:
+		if str((item as Dictionary).get("kind", "")) == kind:
+			total += 1
+	return total
+
+
+func _rects(items: Array, kind: String) -> Array:
+	var out: Array = []
+	for item in items:
+		if str((item as Dictionary).get("kind", "")) == kind:
+			out.append(item["rect"])
+	return out
+
+
+func _ids(items: Array) -> Array:
+	var out: Array = []
+	for item in items:
+		out.append(str((item as Dictionary).get("id", "")))
+	return out

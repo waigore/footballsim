@@ -9,8 +9,9 @@ const ID_EIGHT := "C-PHASE-30"
 const ID_AVOID := "C-PHASE-31"
 const ID_HOLD := "C-PHASE-32"
 const ID_SHORT := "C-PHASE-33"
+const ID_CONTEST := "C-PHASE-36"
 
-const SCOPES := ["claim", "decide", "eight", "hold", "release"]
+const SCOPES := ["claim", "decide", "eight", "hold", "release", "contest"]
 const DOMAIN := "keeper"
 
 const EIGHT_SECONDS := 8.0
@@ -36,6 +37,8 @@ static func audit(scope: String, record: Dictionary) -> Dictionary:
 			found = _hold(record)
 		"release":
 			found = _release(record)
+		"contest":
+			found = _contest(record)
 	return finish_log(DOMAIN, scope, found, assert_on_breach, "match_phase")
 
 
@@ -98,6 +101,19 @@ static func _hold(record: Dictionary) -> Array:
 		"an opponent stripped a keeper who was holding the ball")]
 
 
+static func _contest(record: Dictionary) -> Array:
+	if not bool(record.get("protected", false)):
+		return []
+	var found: Array = []
+	if bool(record.get("stripped", false)):
+		found.append(breach(ID_CONTEST,
+			"an opponent stripped a keeper inside the protected distribution window"))
+	if bool(record.get("touch_transferred", false)):
+		found.append(breach(ID_CONTEST,
+			"an illegal contest transferred the last touch for goal crediting"))
+	return found
+
+
 static func _release(record: Dictionary) -> Array:
 	if not bool(record.get("short", false)):
 		return []
@@ -115,7 +131,8 @@ static func _short_allowed(record: Dictionary) -> bool:
 
 
 static func checked_ids() -> Array:
-	return [ID_AREA, ID_BAN, ID_REHANDLE, ID_EIGHT, ID_AVOID, ID_HOLD, ID_SHORT]
+	return [ID_AREA, ID_BAN, ID_REHANDLE, ID_EIGHT, ID_AVOID, ID_HOLD, ID_SHORT,
+		ID_CONTEST]
 
 
 static func breaches() -> Array:

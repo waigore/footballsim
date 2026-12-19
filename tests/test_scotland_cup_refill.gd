@@ -12,7 +12,7 @@ var season: LeagueSeason = null
 func before_all() -> void:
 	DirAccess.make_dir_recursive_absolute(SAVE_DIR)
 	PLDatabase.cache_dir = CACHE_DIR
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
@@ -25,7 +25,7 @@ func _seed_archive() -> void:
 	PLDatabase.transaction("BEGIN TRANSACTION;")
 	for cid in SCOTTISH:
 		var pos := 0
-		for club_id in TeamData.team_ids(cid):
+		for club_id in PLRepository.shared().club_ids(cid):
 			pos += 1
 			PLDatabase.execute(
 				"INSERT OR REPLACE INTO season_archive (season_index, competition_id, club_id, "
@@ -40,7 +40,7 @@ func after_all() -> void:
 		season.close()
 		season = null
 	_clean()
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()

@@ -63,9 +63,13 @@ func _claim_ball(p) -> void:
 	ball.spin = 0.0
 	_note_touch(p)
 	_note_play(p, "control")
+	if p.is_gk and p.hand_since < 0.0 and in_penalty_box(p.pos, p.team):
+		_arm_keeper_feet_guard(p)
 	ball.planned_goal = false
 	p.has_ball = true
 	p.action_t = maxf(p.action_t, 0.14)
+	if brain != null:
+		brain.on_ball.hold_after_receive(p)
 	p.stats["touches"] += 1
 	if verbose:
 		_vlog("CLAIM %s at (%.1f,%.1f)" % [p.name, p.pos.x, p.pos.y])
@@ -163,6 +167,9 @@ func _gk_claim(gk, d: float) -> void:
 	else:
 		var away = parry_away(attacking_dir(gk.team), ball.pos.y, W)
 		away = away.rotated(rng.randf_range(-0.35, 0.35))
+		ball.pos = gk.pos + away * 0.3
+		ball.pos.x = clampf(ball.pos.x, 0.45, L - 0.45)
+		ball.pos.y = clampf(ball.pos.y, 0.45, W - 0.45)
 		ball.vel = away.rotated(rng.randf_range(-0.5, 0.5)) * rng.randf_range(6.0, 11.0)
 		ball.vz = 1.6
 		ball.z = 0.2

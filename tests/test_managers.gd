@@ -3,8 +3,8 @@ extends GdToolsTest
 
 func test_every_club_has_its_real_manager_and_a_profile() -> void:
 	var reacts := {}
-	for id in TeamData.team_ids():
-		var data := TeamData.get_team(id)
+	for id in PLRepositoryDoors.shared().club_ids():
+		var data := PLRepositoryDoors.shared().club(id)
 		var p: Dictionary = ManagerData.profile(id)
 		assert_true(ManagerData.has_full_profile(p), "%s profile is incomplete" % id)
 		assert_eq(str(p["name"]), str(data["manager"]), "%s is bound to the wrong manager" % id)
@@ -12,8 +12,8 @@ func test_every_club_has_its_real_manager_and_a_profile() -> void:
 		for k in ["reactive", "stubborn", "risk", "patience", "sub_style"]:
 			assert_between(float(p[k]), 0.0, 1.0, "%s %s out of range" % [id, k])
 		assert_gte((p["levers"] as Array).size(), 1, "%s has no preferred levers" % id)
-		assert_true(TeamData.is_catalogue(str(p["formation"])), "%s prefers an unknown formation" % id)
-		assert_true(TeamData.is_catalogue(str(p["preferred_formation"])),
+		assert_true(Formations.is_catalogue(str(p["formation"])), "%s prefers an unknown formation" % id)
+		assert_true(Formations.is_catalogue(str(p["preferred_formation"])),
 			"%s carries an off-catalogue preferred shape" % id)
 		assert_true(Tactics.MENTALITIES.has(str(p["mentality"])), "%s prefers an unknown mentality" % id)
 		reacts[snappedf(float(p["reactive"]), 0.05)] = true
@@ -23,19 +23,19 @@ func test_every_club_has_its_real_manager_and_a_profile() -> void:
 func test_top_flight_managers_do_not_all_share_one_shape() -> void:
 	var shapes := {}
 	for cid in ["PL", "LL", "BL", "SA"]:
-		for id in TeamData.team_ids(cid):
+		for id in PLRepositoryDoors.shared().club_ids(cid):
 			shapes[str(ManagerData.profile(id)["preferred_formation"])] = true
 	assert_gte(shapes.size(), 6, "the top flights still line up in too few shapes: %s" % str(shapes.keys()))
 
 
 func test_the_lower_leagues_draw_a_stable_system() -> void:
 	var first := {}
-	for id in TeamData.team_ids("CH"):
+	for id in PLRepositoryDoors.shared().club_ids("CH"):
 		var p := ManagerData.profile(id)
 		first[id] = str(p["preferred_formation"])
 		assert_ne(str(p["formation_source"]), "", "%s carries no source for its shape" % id)
-	PLRepository.shared().invalidate()
-	for id in TeamData.team_ids("CH"):
+	PLDatabase.invalidate_caches()
+	for id in PLRepositoryDoors.shared().club_ids("CH"):
 		assert_eq(str(ManagerData.profile(id)["preferred_formation"]), str(first[id]),
 			"%s changed shape on a cache rebuild" % id)
 
@@ -84,11 +84,12 @@ func test_same_seed_same_managerial_decisions() -> void:
 	eng_b.phase = "play"
 	var goals := [0, 0]
 	for ev in tl:
+		var t: int = int(ev["team"])
+		if str(ev["kind"]) == "goal":
+			goals[t] += 1
 		for eng in [eng_a, eng_b]:
 			eng.clock = float(ev["minute"]) * 60.0
-			var t: int = int(ev["team"])
 			if str(ev["kind"]) == "goal":
-				goals[t] += 1
 				eng.score[0] = int(goals[0])
 				eng.score[1] = int(goals[1])
 				eng.manager.on_event("goal", {"team": t})
@@ -258,7 +259,7 @@ func test_the_default_side_keeps_its_shipped_wait() -> void:
 
 
 	var impatient := 0
-	for id in TeamData.team_ids():
+	for id in PLRepositoryDoors.shared().club_ids():
 		var prof: Dictionary = ManagerData.profile(id)
 		var gap: float = MatchCadence.tactics_gap(prof)
 		if float(prof.get("patience", 0.52)) <= MatchCadence.NEUTRAL_PATIENCE:
@@ -389,6 +390,31 @@ func test_manager_picks_the_change_not_the_clock() -> void:
 	assert_true(_has_event(eng, "substitution"), "no substitution event fired")
 	var last: Dictionary = eng.manager.decisions[eng.manager.decisions.size() - 1]
 	assert_eq(str(last["kind"]), "sub", "the decision log missed the change")
+
+
+func test_the_tired_legs_pick_is_the_highest_need() -> void:
+	var eng := _at_stoppage(146, 4000.0)
+	var mild = _outfield(eng, 0)
+	mild.stamina = 0.70
+	var worst = null
+	for p in eng.players:
+		if p.team == 0 and not p.is_gk and p != mild and p.id < 200:
+			worst = p
+			break
+	assert_not_null(worst, "no second outfielder to fatigue")
+	worst.stamina = 0.25
+	var pick = MatchManagerSubs.candidate(eng.manager, 0)
+	assert_eq(pick.id, worst.id, "the dugout did not take the highest-need body")
+	assert_eq(MatchManagerSubs.candidate(eng.manager, 0).id, worst.id,
+		"a second read of the same board drifted")
+	eng.clock = 2000.0
+	assert_false(MatchManagerSubs.consider(eng.manager, 0, false, 1.0),
+		"a tired-legs change fired before half-time")
+	for p in eng.players:
+		if p.team == 0 and not p.is_gk and p.id < 200:
+			p.stamina = 0.95
+	assert_eq(MatchManagerSubs.candidate(eng.manager, 0), null,
+		"a side under the need floor still made a change")
 
 func test_no_scheduled_substitutions_remain() -> void:
 	var eng := MatchEngine.new(47)

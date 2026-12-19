@@ -21,22 +21,22 @@ func _clip(goal: Dictionary, sides: Dictionary, seed: int) -> Dictionary:
 
 func before_all() -> void:
 	PLDatabase.cache_dir = CACHE_DIR
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	season = LeagueSeason.create("Clip Season", "generated", "fixture_days", SEED)
-	home_xi = LineupSelection.pick(TeamData.get_team("ENG-MUN1"))
-	away_xi = LineupSelection.pick(TeamData.get_team("ENG-MCI1"))
+	home_xi = LineupPick.pick(TeamData.get_team("ENG-MUN1"))
+	away_xi = LineupPick.pick(TeamData.get_team("ENG-MCI1"))
 
 func after_all() -> void:
 	if season != null:
 		season.close()
 	_clean()
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 func _clean() -> void:
 	TestScratch.clear(SAVE_DIR)
@@ -559,8 +559,8 @@ func test_a_watch_goal_keeps_the_captured_clip() -> void:
 	var row := season.record.fixtures.one(fx)
 	var home := str(row["home_club_id"])
 	var away := str(row["away_club_id"])
-	var home_id := str(LineupSelection.pick(TeamData.get_team(home))[9]["id"])
-	var away_id := str(LineupSelection.pick(TeamData.get_team(away))[9]["id"])
+	var home_id := str(LineupPick.pick(TeamData.get_team(home))[9]["id"])
+	var away_id := str(LineupPick.pick(TeamData.get_team(away))[9]["id"])
 	season.record.report.add_events([
 		{"fixture_id": fx, "minute": 10, "kind": "goal", "player_id": home_id, "club_id": home, "detail": "A"},
 		{"fixture_id": fx, "minute": 55, "kind": "goal", "player_id": away_id, "club_id": away, "detail": "B"},
@@ -575,8 +575,8 @@ func test_a_watch_goal_keeps_the_captured_clip() -> void:
 		"seed": 909, "fixture_id": fx, "home": home, "away": away, "minute": 10,
 		"club_id": home, "scorer_id": home_id, "scorer_name": "Live Scorer",
 		"assist_id": "", "assist_name": "", "commentary": "", "score_after": [1, 0],
-		"sides": {"home": LineupSelection.pick(TeamData.get_team(home)),
-			"away": LineupSelection.pick(TeamData.get_team(away))},
+		"sides": {"home": LineupPick.pick(TeamData.get_team(home)),
+			"away": LineupPick.pick(TeamData.get_team(away))},
 	})
 	assert_eq(str(captured.get("commentary", "")), "", "the capture invented a line")
 	LeagueHighlights.store_watch(season.record, SEED, fx, [captured], home, away)
@@ -822,7 +822,7 @@ func test_a_stored_penalty_clip_draws_as_a_spot_kick() -> void:
 	var row := season.record.fixtures.one(fx)
 	var home := str(row["home_club_id"])
 	var away := str(row["away_club_id"])
-	var scorer: Dictionary = LineupSelection.pick(TeamData.get_team(home))[9]
+	var scorer: Dictionary = LineupPick.pick(TeamData.get_team(home))[9]
 	season.record.clips.clear(fx)
 	LeagueHighlights.store_auto(season.record, SEED, fx, [{
 		"fixture_id": fx, "minute": 20, "kind": "goal", "club_id": home,
@@ -849,7 +849,7 @@ func test_a_stored_own_goal_clip_is_marked_and_credited_to_the_gaining_side() ->
 	var row := season.record.fixtures.one(fx)
 	var home := str(row["home_club_id"])
 	var away := str(row["away_club_id"])
-	var defender: Dictionary = LineupSelection.pick(TeamData.get_team(away))[3]
+	var defender: Dictionary = LineupPick.pick(TeamData.get_team(away))[3]
 	season.record.clips.clear(fx)
 	LeagueHighlights.store_auto(season.record, SEED, fx, [{
 		"fixture_id": fx, "minute": 25, "kind": "goal", "club_id": home,
@@ -936,8 +936,8 @@ func test_a_settled_clip_is_drawn_from_its_recipe() -> void:
 		"score_after": score, "source": "auto", "commentary": str(row["commentary"]),
 		"penalty": int(row.get("penalty", 0)) == 1,
 	}
-	var sides := {"home": LineupSelection.pick(TeamData.get_team(home)),
-		"away": LineupSelection.pick(TeamData.get_team(away))}
+	var sides := {"home": LineupPick.pick(TeamData.get_team(home)),
+		"away": LineupPick.pick(TeamData.get_team(away))}
 	var eager := GoalHighlight.pack(
 		_clip(fields, sides, GoalHighlight.seed_for(SEED, fixture, index)))
 	var stored: PackedByteArray = PLDatabase.row(
@@ -1121,7 +1121,16 @@ func test_a_stale_watch_row_is_not_redrawn_and_a_stale_auto_row_is() -> void:
 
 func test_a_first_open_builds_in_bounded_slices() -> void:
 	var clips: LeagueClips = season.record.clips
-	var build = clips.begin_build(str((season.record.fixtures.all()[0] as Dictionary)["id"]), 0)
+	var target := ""
+	for candidate in season.record.fixtures.all():
+		for row in clips.list(str((candidate as Dictionary)["id"])):
+			if str((row as Dictionary).get("source", "")) == "auto":
+				target = str((candidate as Dictionary)["id"])
+				break
+		if target != "":
+			break
+	assert_true(target != "", "no stored auto clip to build")
+	var build = clips.begin_build(target, 0)
 	assert_not_null(build, "the play path refused to start an AUTO build")
 	assert_false(build.advance(LeagueWatch.BUILD_TICKS),
 		"one slice drew the whole 600-tick run, so the wait would block a frame")
@@ -1137,18 +1146,18 @@ func test_a_first_open_builds_in_bounded_slices() -> void:
 		"a slice this long would hold the frame for a visible stall before yielding")
 
 func test_the_schema_migrates_an_older_save() -> void:
-	var save := SeasonBootstrap.create("Migrating", LeagueRules.defaults())
+	var save := SeasonBootstrap.create("Migrating", LeagueRulesTemplates.defaults())
 	assert_not_null(save, "the save was not created")
 	PLDatabase.execute("DROP TABLE goal_highlight;")
 	var found := PLDatabase.row(
 		"SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'goal_highlight';")
 	assert_true(found.is_empty(), "the table was not dropped")
-	var reopened := LeagueSave.open(save.slug)
+	var reopened := LeagueSaveBoot.open(save.slug)
 	assert_not_null(reopened, "the old save did not reopen")
 	var back := PLDatabase.row(
 		"SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'goal_highlight';")
 	assert_false(back.is_empty(), "opening an old save did not add the clip table")
-	LeagueSave.open(season.save.slug)
+	LeagueSaveBoot.open(season.save.slug)
 
 
 func test_the_clip_engine_carries_fixture_conditions() -> void:

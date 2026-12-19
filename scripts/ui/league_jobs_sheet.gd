@@ -10,6 +10,7 @@ func _layout(items: Array, vp: Vector2, view: Dictionary, start: float, row_h: f
 		touch: bool) -> void:
 	var lane := SheetLane.new(vp, start, row_h, GAP)
 	_vacancies(items, lane, view, touch)
+	_pressure(items, lane, view, touch)
 	_shortlists(items, lane, view, touch)
 	_news(items, lane, view, "RUMOURS", "rumours",
 		"NO RUMOURS · NO SEAT IS MOVING", true)
@@ -40,6 +41,36 @@ func _vacancies(items: Array, lane: SheetLane, view: Dictionary, touch: bool) ->
 			"label": "APPOINT…", "primary": false,
 			"rect": Rect2(box.end.x - 104.0, box.position.y + 3.0, 104.0,
 				UiChrome.tap_h(28.0, touch))})
+	lane.skip(6.0)
+
+
+func _pressure(items: Array, lane: SheetLane, view: Dictionary, touch: bool) -> void:
+	lane.caption(items, "UNDER PRESSURE")
+	var rows: Array = view.get("pressure", [])
+	if rows.is_empty():
+		lane.note(items, "NO SEATS UNDER PRESSURE · EVERY BOARD IS CALM")
+		lane.skip(6.0)
+		return
+	var shown := 0
+	for raw in rows:
+		if shown >= 8:
+			break
+		var row: Dictionary = raw
+		var club := EntityLabel.club(str(row.get("club_id", "")),
+			str(row.get("club_name", "")))
+		var manager_id := str(row.get("manager_id", ""))
+		var manager := str(row.get("manager_name", ""))
+		var right := "%s · %s" % [WorldPulseCopy.position_label(
+			int(row.get("position", 0)), int(row.get("target", 0))),
+			str(row.get("band_label", ""))]
+		var box := lane.row(items, {
+			"id": EntityLabel.manager_door(manager_id), "kind": "market_row",
+			"row": {"headline": "%s · %s" % [str(club["name"]), manager]},
+			"flag": club["flag"], "club": club["id"], "right": right,
+			"right_tone": str(row.get("band_tone", "gold")),
+		})
+		_name_doors(items, club, manager_id, manager, box)
+		shown += 1
 	lane.skip(6.0)
 
 

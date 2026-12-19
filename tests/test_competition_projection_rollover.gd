@@ -11,11 +11,11 @@ var season: LeagueSeason = null
 
 func before_all() -> void:
 	PLDatabase.cache_dir = CACHE_DIR
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	TestScratch.clear(SAVE_DIR)
 	TestScratch.clear(CACHE_DIR)
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	UefaAccessConstraints.assert_on_breach = false
 	ConmebolAccessConstraints.assert_on_breach = false
 	SeasonGeometryConstraints.assert_on_breach = false
@@ -35,10 +35,10 @@ func after_all() -> void:
 		season.close()
 	TestScratch.clear(SAVE_DIR)
 	TestScratch.clear(CACHE_DIR)
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func test_the_projection_matches_the_rollover_and_never_writes() -> void:

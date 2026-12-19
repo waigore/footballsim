@@ -1,4 +1,13 @@
+class_name PLRepositorySeason
 extends RefCounted
+
+static var _season_shared: PLRepositorySeason = null
+
+
+static func shared() -> PLRepositorySeason:
+	if _season_shared == null:
+		_season_shared = PLRepositorySeason.new()
+	return _season_shared
 
 
 func table(competition_id: String = "") -> Array:
@@ -36,7 +45,7 @@ func _live_table(competition_id: String = "") -> Array:
 		sql += "WHERE t.competition_id = ? "
 		bindings.append(competition_id)
 	var rows := PLDatabase.rows(
-		sql + "ORDER BY t.competition_id, t.points DESC, (t.gf - t.ga) DESC, t.gf DESC, c.name ASC;",
+		sql + "ORDER BY t.competition_id, " + LeagueStandings.order_sql("") + ";",
 		bindings)
 	if LeagueUefa.is_continental(competition_id):
 		return LeagueUefaTable.order(rows, competition_id, LeagueSave.current.season_index() \

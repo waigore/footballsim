@@ -10,10 +10,17 @@ const W := 68.0
 const GOAL_W := 7.32
 const RING := 9.15
 const RING_MARGIN := 0.4
+const BOX_D := 16.5
+const BOX_W := 40.32
 const THROW_STANDOFF := 2.0
 const THROW_MARGIN := 0.35
+const TEAM_STANDOFF := 3.0
+const TEAM_KINDS := ["throw_in", "goal_kick", "corner", "free_kick"]
 const HOLD_MAX := 4.5
 const LATE_CLOCK := 4200.0
+const WASTE_ANNOUNCE := 0.25
+const SIGNIFICANT_WAIT := 2.4
+const SIGNIFICANT_KINDS := ["throw_in", "goal_kick", "corner", "free_kick"]
 const WAITS := {
 	"kickoff": 1.6, "throw_in": 1.5, "goal_kick": 2.4,
 	"corner": 3.2, "free_kick": 2.8, "penalty": 3.6,
@@ -103,6 +110,21 @@ static func ring_target(spot: Vector2, current: Vector2, target: Vector2, kind: 
 	return point
 
 
+static func box_front_x(own_x: float) -> float:
+	return own_x + BOX_D if own_x <= 0.0 else own_x - BOX_D
+
+
+static func box_stand(point: Vector2, own_x: float) -> Vector2:
+	return Vector2(box_front_x(own_x), point.y)
+
+
+static func box_inside(point: Vector2, own_x: float) -> bool:
+	if absf(point.y - W * 0.5) > BOX_W * 0.5:
+		return false
+	var depth: float = point.x - own_x if own_x <= 0.0 else own_x - point.x
+	return depth < BOX_D - 0.001
+
+
 static func corner_target(routine: String, corner: Vector2) -> Vector2:
 	var toward := -1.0 if corner.y <= W * 0.5 else 1.0
 	var post_y: float = W * 0.5 + toward * 5.5
@@ -172,14 +194,65 @@ static func period_limit(half: int, added: Array, clock: float) -> float:
 	return 7200.0 + float(added[3])
 
 
+static func deliberate_hold(eng: Variant, restart: Dictionary, taker: Variant) -> bool:
+	var kind: String = str(restart.get("type", ""))
+	if kind == "kickoff" or kind == "penalty":
+		return false
+	if taker == null or taker.sent_off:
+		return false
+	var team := int(restart.get("team", -1))
+	if team != 0 and team != 1:
+		return false
+	if float(eng.clock) <= LATE_CLOCK:
+		return false
+	var margin: int = int(eng.score[team]) - int(eng.score[1 - team])
+	if margin <= 0:
+		return false
+	return float(eng.style_of(team)["time_wasting"]) > WASTE_ANNOUNCE
+
+
+static func deliberate_floor(clock: float, margin: int, wasting: float, patience: float,
+		limit: float, kind: String) -> float:
+	if kind == "kickoff" or kind == "penalty":
+		return 0.0
+	if clock <= LATE_CLOCK or margin <= 0 or wasting <= WASTE_ANNOUNCE:
+		return 0.0
+	if patience <= 0.0:
+		return 0.0
+	return clampf(patience * wasting, 0.0, minf(HOLD_MAX, maxf(0.0, limit - clock - 1.5)))
+
+
+static func earns_significant_restart(half: int, added: Array, kind: String, wait: float,
+		already_credited: bool) -> bool:
+	if already_credited:
+		return false
+	if not SIGNIFICANT_KINDS.has(kind):
+		return false
+	if half != 1 and half != 2:
+		return false
+	if float(added[half - 1]) >= 0.0:
+		return false
+	return wait >= SIGNIFICANT_WAIT - 0.0001
+
+
 static func should_wait(eng, restart: Dictionary, ready: float, taker) -> bool:
 	var kind: String = str(restart.get("type", ""))
 	if kind == "kickoff" or kind == "penalty":
 		return false
 	if taker == null or taker.sent_off:
 		return false
-	if float(restart.get("wait", 0.0)) >= float(restart.get("patience", 0.0)):
+	var wait := float(restart.get("wait", 0.0))
+	var patience := float(restart.get("patience", 0.0))
+	if wait >= patience - 0.0001:
 		return false
+	if deliberate_hold(eng, restart, taker):
+		var team := int(restart["team"])
+		var wasting := float(eng.style_of(team)["time_wasting"])
+		var margin: int = int(eng.score[team]) - int(eng.score[1 - team])
+		var floor := deliberate_floor(float(eng.clock), margin, wasting, patience,
+			period_limit(int(eng.half), eng.added, float(eng.clock)), kind)
+		if wait < floor:
+			return true
 	if ready >= ready_needed(eng, taker):
 		return false
 

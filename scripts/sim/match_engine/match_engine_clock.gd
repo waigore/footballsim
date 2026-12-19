@@ -35,12 +35,15 @@ func _init(seed_in: int = 4242, home_id: String = "ENG-MUN1", away_id: String = 
 	_apply_conditions(bench_rules.get("conditions", {}))
 	_calibrate_finishing()
 	_build_squads()
+	for t in range(2):
+		teams[t]["bench_named"] = _named_bench(t).size()
 	_sub_short_at_kickoff = MatchFloor.any_short(int(team_players(0).size()),
 		int(team_players(1).size()))
 	for t in range(2):
 		SubstitutionsConstraints.audit("kickoff",
 			SubstitutionsConstraints.state_of(teams[t], bench_rules,
-				{"keeper_on": _gk_of(t) != null}))
+				{"keeper_on": _gk_of(t) != null,
+				"bench_out": int(teams[t].get("bench_out", 0))}))
 	manager = MatchManager.new(self)
 	brain = MatchAI.new(self)
 	if _sub_short_at_kickoff:
@@ -65,14 +68,15 @@ func _apply_conditions(raw: Variant) -> void:
 	if not raw is Dictionary or (raw as Dictionary).is_empty():
 		return
 	var conditions: Dictionary = raw
-	condition_weather = str(conditions.get("weather", "clear"))
-	condition_home = float(conditions.get("home", 1.0))
-	condition_away = float(conditions.get("away", 1.0))
-	condition_total = float(conditions.get("total", 1.0))
-	condition_pass_sigma = FixtureConditions.pass_sigma_factor(condition_weather)
-	condition_shot_sigma = FixtureConditions.shot_sigma_factor(condition_weather)
-	condition_speed = FixtureConditions.speed_factor(condition_weather)
-	condition_parry = FixtureConditions.parry_factor(condition_weather)
+	var resolved := MatchPricingSheet.conditions_of(conditions)
+	condition_weather = str(resolved["weather"])
+	condition_home = float(resolved["home"])
+	condition_away = float(resolved["away"])
+	condition_total = float(resolved["total"])
+	condition_pass_sigma = float(resolved["pass_sigma"])
+	condition_shot_sigma = float(resolved["shot_sigma"])
+	condition_speed = float(resolved["speed"])
+	condition_parry = float(resolved["parry"])
 
 
 func short_at_kickoff() -> bool:
@@ -114,6 +118,9 @@ func _centre_ball() -> void:
 	ball.owner_id = -1
 	ball.last_touch_id = -1
 	ball.last_touch_team = -1
+	ball.last_touch_fair = true
+	ball.fair_touch_id = -1
+	ball.fair_touch_team = -1
 	_forget_touches()
 
 func _place_kickoff_bodies(kicking_team: int) -> void:
@@ -185,8 +192,12 @@ func tick() -> void:
 	if phase == "restart":
 		_update_restart(DT)
 		_move_players(DT)
+		if phase == "restart":
+			_hold_restart_after_move()
+			MatchPhaseConstraints.audit("restart", self)
 		_ball_physics(DT)
 		_update_trails(DT)
+		_tick_injuries(DT)
 		return
 
 
@@ -206,8 +217,7 @@ func tick() -> void:
 	_update_trails(DT)
 	if not directed:
 		_tick_substitutions()
-		if not out_of_play:
-			_tick_injuries(DT)
+		_tick_injuries(DT)
 
 func _tick_clock_end() -> void:
 	if half != 1 and half != 2:
@@ -264,6 +274,7 @@ func _end_match() -> void:
 	var line: String = _full_time_text()
 	_emit("full_time", line, -1, null)
 	MatchPhaseConstraints.audit("full_time", self)
+	PassVolumeConstraints.audit(self, "full_time")
 
 
 func _full_time_text() -> String:

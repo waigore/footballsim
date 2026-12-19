@@ -15,10 +15,10 @@ var expected_bracket: Dictionary = {}
 func before_all() -> void:
 	DirAccess.make_dir_recursive_absolute(SAVE_DIR)
 	PLDatabase.cache_dir = CACHE_DIR
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	season = _finished("French Pair", SEED, FRENCH)
 	assert_not_null(season, "the French pair season was not created")
 	slug = season.save.slug
@@ -31,10 +31,10 @@ func after_all() -> void:
 		season.close()
 		season = null
 	_clean()
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _clean() -> void:
@@ -73,8 +73,8 @@ func test_the_seed_ships_the_french_pair() -> void:
 	assert_eq(int(PLCompetitions.clubs("FL")), 18, "Ligue 1 is not eighteen clubs")
 	assert_eq(int(PLCompetitions.clubs("FL2")), 18, "Ligue 2 is not eighteen clubs")
 	for cid in FRENCH:
-		for club_id in TeamData.team_ids(cid):
-			var team := TeamData.get_team(str(club_id))
+		for club_id in PLRepositoryCatalogue.shared().club_ids(cid):
+			var team := PLRepositoryCatalogue.shared().team(str(club_id))
 			assert_eq((team["starters"] as Array).size(), 11, "%s has no XI" % club_id)
 			assert_true(str(team.get("stadium", "")) != "", "%s has no ground" % club_id)
 
@@ -201,21 +201,21 @@ func test_one_seed_settles_one_stepladder() -> void:
 
 
 func test_the_lower_two_host_moves_the_club_two_divisions_down() -> void:
-	var fl := str(TeamData.team_ids("FL")[0])
-	var fl2 := str(TeamData.team_ids("FL2")[0])
-	var cdf := str(PLRepository.shared().cups()[0]["id"])
+	var fl := str(PLRepositoryCatalogue.shared().club_ids("FL")[0])
+	var fl2 := str(PLRepositoryCatalogue.shared().club_ids("FL2")[0])
+	var cdf := str(PLRepositoryCatalogue.shared().cups()[0]["id"])
 	var stub := ""
 	for row in PLDatabase.rows(
 			"SELECT id FROM club WHERE competition_id = 'CDF' AND stub = 1 ORDER BY id LIMIT 1;"):
 		stub = str(row["id"])
 	assert_true(stub != "", "the Coupe de France ships no stub")
-	assert_eq(LeagueCup.host_order("CDF", "R8", fl, fl2)[0], fl,
+	assert_eq(CupHosting.host_order("CDF", "R8", fl, fl2)[0], fl,
 		"a one-division gap did not keep the first club drawn home")
-	assert_eq(LeagueCup.host_order("CDF", "R8", fl2, fl)[0], fl2,
+	assert_eq(CupHosting.host_order("CDF", "R8", fl2, fl)[0], fl2,
 		"a one-division gap swapped the first club drawn away")
-	assert_eq(LeagueCup.host_order("CDF", "R8", fl, stub)[0], stub,
+	assert_eq(CupHosting.host_order("CDF", "R8", fl, stub)[0], stub,
 		"a two-division gap did not move the tie to the lower club")
-	assert_eq(LeagueCup.host_order("CDF", "R8", stub, fl)[0], stub,
+	assert_eq(CupHosting.host_order("CDF", "R8", stub, fl)[0], stub,
 		"a two-division gap did not keep the first club drawn home")
 	assert_true(cdf != "", "the seed carries no cups")
 
@@ -280,8 +280,8 @@ func test_a_missing_side_falls_back_to_the_last_seed() -> void:
 
 func test_the_geometry_reads_the_two_division_host_and_the_conditional_balance() -> void:
 	var current := _fresh()
-	var fl := str(TeamData.team_ids("FL")[0])
-	var fl2 := str(TeamData.team_ids("FL2")[0])
+	var fl := str(PLRepositoryCatalogue.shared().club_ids("FL")[0])
+	var fl2 := str(PLRepositoryCatalogue.shared().club_ids("FL2")[0])
 	var stub := ""
 	for row in PLDatabase.rows(
 			"SELECT id FROM club WHERE competition_id = 'CDF' AND stub = 1 ORDER BY id LIMIT 1;"):

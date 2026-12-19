@@ -45,6 +45,9 @@ func hub_layout(vp: Vector2, view: Dictionary) -> Array:
 	items.append({"id": "", "kind": "caption", "label": "TONIGHT",
 		"rect": Rect2(24.0, y, width, 16.0)})
 	y += CAPTION_H
+	items.append({"id": "rules:qualification", "kind": "chip", "label": "QUALIFICATION",
+		"rect": Rect2(24.0, y, minf(width, 320.0), UiChrome.tap_h(28.0, touch))})
+	y += UiChrome.tap_h(28.0, touch) + 8.0
 	var interest := LeagueInterestMark.set_of(view.get("interests", []))
 	var tonight: Array = view.get("tonight", [])
 	items.append_array(LeaguePlanSheet.layout(tonight, interest, 24.0, vp.x - 24.0, y, touch, vp))
@@ -73,6 +76,11 @@ func stage_layout(vp: Vector2, view: Dictionary) -> Array:
 			"label": str(tab.get("label", "")), "selected": str(tab.get("id", "")) == "groups",
 			"rect": Rect2(24.0 + float(i) * (half + 12.0), y, half, 28.0)})
 	y += 36.0
+	if comp != "":
+		items.append({"id": "rules:competition:" + comp, "kind": "chip",
+			"label": "QUALIFICATION",
+			"rect": Rect2(24.0, y, minf(width, 320.0), UiChrome.tap_h(28.0, touch))})
+		y += UiChrome.tap_h(28.0, touch) + 8.0
 	var groups: Array = view.get("groups", [])
 	for group in groups:
 		items.append({"id": "", "kind": "caption",

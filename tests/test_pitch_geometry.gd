@@ -1,102 +1,87 @@
 extends GdToolsTest
 
 
-func _eng(dir0: int = 1) -> MatchEngine:
-	var eng := MatchEngine.new(31)
-	eng.teams[0]["dir"] = dir0
-	eng.teams[1]["dir"] = -dir0
-	return eng
-
-func _flip(eng: MatchEngine) -> void:
-	for t in range(2):
-		eng.teams[t]["dir"] *= -1
-
 func test_attacking_x_mirrors_the_pitch_axis() -> void:
-	var eng := _eng()
 	var left := Vector2(10.0, 20.0)
-	var right := Vector2(eng.L - 10.0, 20.0)
-	assert_almost_eq(eng.attacking_x(0, left), 10.0, 0.0001,
+	var right := Vector2(MatchPitchSheet.L - 10.0, 20.0)
+	assert_almost_eq(MatchPitchSheet.attacking_x(1, left), 10.0, 0.0001,
 		"the home side lost the near touchline")
-	assert_almost_eq(eng.attacking_x(1, left), eng.L - 10.0, 0.0001,
+	assert_almost_eq(MatchPitchSheet.attacking_x(-1, left), MatchPitchSheet.L - 10.0, 0.0001,
 		"the away side does not mirror the pitch")
-	assert_almost_eq(eng.attacking_x(0, right), eng.L - 10.0, 0.0001,
+	assert_almost_eq(MatchPitchSheet.attacking_x(1, right), MatchPitchSheet.L - 10.0, 0.0001,
 		"the near goal was read short")
 
 func test_pitch_x_round_trips_through_attacking_x() -> void:
 	for dir0 in [1, -1]:
-		var eng := _eng(dir0)
-		for ax in [0.0, 5.5, eng.L * 0.5, eng.L - 0.7, eng.L]:
-			var world: float = eng.pitch_x(0, ax)
-			assert_almost_eq(eng.attacking_x(0, Vector2(world, 0.0)), ax, 0.0001,
+		for ax in [0.0, 5.5, MatchPitchSheet.L * 0.5, MatchPitchSheet.L - 0.7, MatchPitchSheet.L]:
+			var world: float = MatchPitchSheet.pitch_x(dir0, ax)
+			assert_almost_eq(MatchPitchSheet.attacking_x(dir0, Vector2(world, 0.0)), ax, 0.0001,
 				"dir %d did not round-trip an attacking x of %.2f" % [dir0, ax])
 
 func test_goal_positions_sit_on_each_sides_own_line() -> void:
-	var eng := _eng()
-	assert_almost_eq(eng.own_goal_pos(0).x, 0.0, 0.0001,
+	assert_almost_eq(MatchPitchSheet.own_goal_pos(1).x, 0.0, 0.0001,
 		"the home side does not defend the left line")
-	assert_almost_eq(eng.target_goal_pos(0).x, eng.L, 0.0001,
+	assert_almost_eq(MatchPitchSheet.target_goal_pos(1).x, MatchPitchSheet.L, 0.0001,
 		"the home side does not attack the right line")
-	assert_almost_eq(eng.own_goal_pos(1).x, eng.L, 0.0001,
+	assert_almost_eq(MatchPitchSheet.own_goal_pos(-1).x, MatchPitchSheet.L, 0.0001,
 		"the away side does not defend the right line")
-	assert_almost_eq(eng.target_goal_pos(1).x, 0.0, 0.0001,
+	assert_almost_eq(MatchPitchSheet.target_goal_pos(-1).x, 0.0, 0.0001,
 		"the away side does not attack the left line")
 
 func test_spot_and_goal_kick_mirror_at_half_time() -> void:
-	var eng := _eng()
-	assert_almost_eq(eng.penalty_spot_pos(0).x, eng.L - eng.PEN_D, 0.0001,
+	assert_almost_eq(MatchPitchSheet.penalty_spot_pos(1).x,
+		MatchPitchSheet.L - MatchPitchSheet.PEN_D, 0.0001,
 		"the spot is not a penalty distance from the goal the home side attacks")
-	assert_almost_eq(eng.goal_kick_pos(0).x, 5.5, 0.0001,
+	assert_almost_eq(MatchPitchSheet.goal_kick_pos(1).x, 5.5, 0.0001,
 		"the goal kick is not off the six-yard area")
-	_flip(eng)
-	assert_almost_eq(eng.penalty_spot_pos(0).x, eng.PEN_D, 0.0001,
+	assert_almost_eq(MatchPitchSheet.penalty_spot_pos(-1).x, MatchPitchSheet.PEN_D, 0.0001,
 		"the spot did not swap ends")
-	assert_almost_eq(eng.goal_kick_pos(0).x, eng.L - 5.5, 0.0001,
+	assert_almost_eq(MatchPitchSheet.goal_kick_pos(-1).x, MatchPitchSheet.L - 5.5, 0.0001,
 		"the goal kick did not swap ends")
-	assert_almost_eq(eng.penalty_spot_pos(0).y, eng.W * 0.5, 0.0001,
+	assert_almost_eq(MatchPitchSheet.penalty_spot_pos(1).y, MatchPitchSheet.W * 0.5, 0.0001,
 		"the spot left the centre line")
 
 func test_defending_team_is_the_side_whose_goal_the_ball_needs() -> void:
-	var eng := _eng()
-	assert_eq(eng.defending_team(Vector2(1.0, 30.0)), 0,
+	assert_eq(MatchPitchSheet.defending_team(Vector2(1.0, 30.0), [1, -1]), 0,
 		"a ball on the left line does not threaten the home goal")
-	assert_eq(eng.defending_team(Vector2(eng.L - 1.0, 30.0)), 1,
+	assert_eq(MatchPitchSheet.defending_team(
+		Vector2(MatchPitchSheet.L - 1.0, 30.0), [1, -1]), 1,
 		"a ball on the right line does not threaten the away goal")
-	_flip(eng)
-	assert_eq(eng.defending_team(Vector2(1.0, 30.0)), 1,
+	assert_eq(MatchPitchSheet.defending_team(Vector2(1.0, 30.0), [-1, 1]), 1,
 		"the sides were not re-read after the swap")
-	assert_eq(eng.defending_team(Vector2(eng.L - 1.0, 30.0)), 0,
+	assert_eq(MatchPitchSheet.defending_team(
+		Vector2(MatchPitchSheet.L - 1.0, 30.0), [-1, 1]), 0,
 		"the sides were not re-read after the swap")
 
 func test_to_norm_and_to_world_are_inverses() -> void:
 	for dir0 in [1, -1]:
-		var eng := _eng(dir0)
 		var norm := Vector2(0.25, 0.4)
-		var back: Vector2 = eng.to_norm(0, eng.to_world(0, norm))
+		var back: Vector2 = MatchPitchSheet.to_norm(dir0, MatchPitchSheet.to_world(dir0, norm))
 		assert_almost_eq(back.x, norm.x, 0.0001,
 			"dir %d lost the length when mapping back" % dir0)
 		assert_almost_eq(back.y, norm.y, 0.0001,
 			"dir %d lost the width when mapping back" % dir0)
-		assert_almost_eq(eng.to_world(0, Vector2(0.0, 0.0)).y, 0.0, 0.0001,
+		assert_almost_eq(MatchPitchSheet.to_world(dir0, Vector2(0.0, 0.0)).y, 0.0, 0.0001,
 			"dir %d left the own goal off the goal line" % dir0)
 
 func test_penalty_box_is_read_from_the_defenders_own_end() -> void:
-	var eng := _eng()
-	var near := Vector2(eng.BOX_D - 1.0, eng.W * 0.5)
-	var far := Vector2(eng.L - eng.BOX_D + 1.0, eng.W * 0.5)
-	var wide := Vector2(eng.BOX_D - 1.0, eng.W * 0.5 + eng.BOX_W)
-	assert_true(eng.in_penalty_box(near, 0), "the home box was not found")
-	assert_false(eng.in_penalty_box(near, 1), "the away side claimed the home box")
-	assert_true(eng.in_penalty_box(far, 1), "the away box was not found")
-	assert_false(eng.in_penalty_box(wide, 0), "a spot wide of the box was counted inside")
+	var near := Vector2(MatchPitchSheet.BOX_D - 1.0, MatchPitchSheet.W * 0.5)
+	var far := Vector2(MatchPitchSheet.L - MatchPitchSheet.BOX_D + 1.0, MatchPitchSheet.W * 0.5)
+	var wide := Vector2(MatchPitchSheet.BOX_D - 1.0,
+		MatchPitchSheet.W * 0.5 + MatchPitchSheet.BOX_W)
+	assert_true(MatchPitchSheet.in_penalty_box(near, 1), "the home box was not found")
+	assert_false(MatchPitchSheet.in_penalty_box(near, -1), "the away side claimed the home box")
+	assert_true(MatchPitchSheet.in_penalty_box(far, -1), "the away box was not found")
+	assert_false(MatchPitchSheet.in_penalty_box(wide, 1), "a spot wide of the box was counted inside")
 
 func test_restarts_land_at_the_attacking_end() -> void:
-	var eng := _eng()
+	var eng := TestEngineBoot.match(31)
 	eng._start_restart("penalty", 0, Vector2.ZERO)
-	assert_almost_eq(Vector2(eng.restart["pos"]).x, eng.L - eng.PEN_D, 0.0001,
-		"the penalty was not placed at the away end")
+	assert_almost_eq(Vector2(eng.restart["pos"]).x, MatchPitchSheet.L - MatchPitchSheet.PEN_D,
+		0.0001, "the penalty was not placed at the away end")
 	eng.phase = "play"
 	eng._start_restart("goal_kick", 1, Vector2.ZERO)
-	assert_almost_eq(Vector2(eng.restart["pos"]).x, eng.L - 5.5, 0.0001,
+	assert_almost_eq(Vector2(eng.restart["pos"]).x, MatchPitchSheet.L - 5.5, 0.0001,
 		"the goal kick was not placed at the away goal")
 
 func test_stadium_bake_fills_the_requested_canvas() -> void:
@@ -123,14 +108,14 @@ func test_stadium_world_rect_matches_the_pitch_apron() -> void:
 	assert_eq(PitchStadium.WORLD, Rect2(-36, -36, 182, 132), "stadium world drifted from the pitch apron")
 
 
-func _engine(seed_in: int = 31) -> MatchEngine:
-	var eng := MatchEngine.new(seed_in, "ENG-MUN1", "ENG-MCI1")
+func _engine(seed_in: int = 31):
+	var eng := TestEngineBoot.match(seed_in)
 	eng.phase = "play"
 	eng.possession_team = 0
 	return eng
 
 
-func _seeded(seed_in: int) -> MatchEngine:
+func _seeded(seed_in: int):
 	return TestEngineBoot.match(seed_in)
 
 
@@ -165,8 +150,8 @@ func _walk_intercept(eng, p) -> Vector2:
 	return last
 
 
-func _in_flight() -> MatchEngine:
-	var eng := _engine()
+func _in_flight():
+	var eng = _engine()
 	eng.ball.pos = eng.to_world(0, Vector2(0.55, 0.5))
 	eng.ball.vel = Vector2(12.0, 2.5)
 	eng.ball.owner_id = -1
@@ -174,7 +159,7 @@ func _in_flight() -> MatchEngine:
 
 
 func test_shared_path_answers_the_same_reach_time_as_the_per_player_walk() -> void:
-	var eng := _in_flight()
+	var eng = _in_flight()
 	var pq := PitchQueries.new(eng)
 	var path: Dictionary = pq.ball_trajectory()
 	assert_gt(path["points"].size(), 20, "the path had fewer than the 30 samples a 3.6s walk holds")
@@ -185,7 +170,7 @@ func test_shared_path_answers_the_same_reach_time_as_the_per_player_walk() -> vo
 			"the shared path changed %s's reach time" % p.key)
 
 func test_shared_path_answers_the_same_intercept_point() -> void:
-	var eng := _in_flight()
+	var eng = _in_flight()
 	var pq := PitchQueries.new(eng)
 	var path: Dictionary = pq.ball_trajectory()
 	for p in eng.players:
@@ -195,7 +180,7 @@ func test_shared_path_answers_the_same_intercept_point() -> void:
 			"the shared path moved %s's intercept point" % p.key)
 
 func test_a_still_ball_is_reachable_by_the_man_standing_on_it() -> void:
-	var eng := _engine(33)
+	var eng = _engine(33)
 	var pq := PitchQueries.new(eng)
 	var p = eng.players[4]
 	eng.ball.pos = p.pos + Vector2(0.4, 0.0)
@@ -205,7 +190,7 @@ func test_a_still_ball_is_reachable_by_the_man_standing_on_it() -> void:
 	assert_eq(pq.intercept_on(p, path), eng.ball.pos, "a still ball's intercept point is not where it sits")
 
 func test_a_ball_far_beyond_the_horizon_is_unreachable() -> void:
-	var eng := _engine(34)
+	var eng = _engine(34)
 	var pq := PitchQueries.new(eng)
 	var p = eng.players[6]
 	eng.ball.pos = p.pos + Vector2(60.0, 0.0)
@@ -215,7 +200,7 @@ func test_a_ball_far_beyond_the_horizon_is_unreachable() -> void:
 		"a ball 60 m away was reported reachable inside 3.6 s")
 
 func test_the_wrappers_still_answer_the_per_player_walk() -> void:
-	var eng := _in_flight()
+	var eng = _in_flight()
 	var pq := PitchQueries.new(eng)
 	for p in eng.players:
 		if p.sent_off:
@@ -227,7 +212,7 @@ func test_the_wrappers_still_answer_the_per_player_walk() -> void:
 
 
 func test_the_defensive_line_is_the_deepest_outfield_back() -> void:
-	var eng := _engine(36)
+	var eng = _engine(36)
 	var pq := PitchQueries.new(eng)
 	for t in range(2):
 		var deepest = null
@@ -245,7 +230,7 @@ func test_the_defensive_line_is_the_deepest_outfield_back() -> void:
 func test_the_defensive_line_is_shared_within_one_shape_pass() -> void:
 
 
-	var eng := _engine(37)
+	var eng = _engine(37)
 	var pq := PitchQueries.new(eng)
 	var shared := {}
 	for p in eng.players:
@@ -260,7 +245,7 @@ func test_the_defensive_line_is_shared_within_one_shape_pass() -> void:
 func test_the_line_follows_the_bodies_rather_than_a_stale_read() -> void:
 
 
-	var eng := _engine(38)
+	var eng = _engine(38)
 	var pq := PitchQueries.new(eng)
 	var before: Vector2 = pq.defensive_line(1)
 	var backs: Array = []
@@ -280,8 +265,8 @@ func test_the_line_follows_the_bodies_rather_than_a_stale_read() -> void:
 
 
 func test_a_shared_path_leaves_a_seeded_match_reproducible() -> void:
-	var a := _seeded(4242)
-	var b := _seeded(4242)
+	var a = _seeded(4242)
+	var b = _seeded(4242)
 	var seen: Array = []
 	var after_play := 0
 	for i in 140:

@@ -7,13 +7,13 @@ var CACHE_DIR := TestScratch.dir("cache_test_engine_rules")
 func before_all() -> void:
 	PLDatabase.cache_dir = CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func after_all() -> void:
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _eng(seed_in: int = 31) -> MatchEngine:
@@ -961,7 +961,7 @@ func _duel(level: float, trials: int, seed_in: int = 4242) -> Dictionary:
 
 
 func test_the_seed_ships_a_per_club_aggression_bar() -> void:
-	var ids := TeamData.team_ids()
+	var ids := PLRepositoryCatalogue.shared().club_ids()
 	var rows := _aggression_bars(ids)
 	assert_eq(rows.size(), ids.size(), "a club ships no aggression bar")
 	var seen := {}
@@ -1040,7 +1040,7 @@ func _staged(level, seed_in: int = 4242) -> Dictionary:
 
 func test_the_seed_ships_a_per_keeper_kicking_bar() -> void:
 	var seen := {}
-	var ids := TeamData.team_ids()
+	var ids := PLRepositoryCatalogue.shared().club_ids()
 	var bars := _keeper_kicking_bars(ids)
 	var n := 0
 	for id in ids:

@@ -14,11 +14,11 @@ Tier 1 gate: `tests` / `e2e-smoke` / `ux-vlm`. Tier 2: sticky `ci-tier2`+`todo`.
 Tier 1 selects suites from the `class_name` + path graph ([`dep_graph.py`](../tools/ci/dep_graph.py), [`select_impacted_tests.py`](../tools/ci/select_impacted_tests.py)); tier 2 runs all.
 
 - A suite edit runs that suite only.
-- Production `.gd` and `tests/support/*.gd` walk reverse edges outward to the first depth with a suite, stopping at allowlisted hubs.
-- A hub ([`arch_test_hubs.toml`](../tools/arch/arch_test_hubs.toml)) pins ≤15 suites; hub internals inherit them. A 0-suite orphan without a hub, or more than 15 suites, fails closed.
-- `--check-complete` scans every non-hub file on every PR, so a new 16th consumer fails immediately.
-- Hub pins are shrink-only; arch-lint enforces ≤400/25, no size exception, and non-growing public methods. Target: fewer than five foundation hubs.
-- ≤15 suites/file, ≤38 suites/PR and the 8 min wall are decomposition gates. [`test_impact_map.gd`](../tests/test_impact_map.gd) pins invariants.
+- Production `.gd` and `tests/support/*.gd` walk reverse edges to the first suite depth, stopping at allowlisted hubs.
+- A hub ([`arch_test_hubs.toml`](../tools/arch/arch_test_hubs.toml)) pins ≤15 suites; hub internals inherit them. A 0-suite orphan without a hub, or >15 suites, fails closed.
+- `--check-complete` fails any new 16th consumer.
+- Hub pins are shrink-only; arch-lint enforces ≤400/25 and non-growing public methods. Target: fewer than five hubs.
+- ≤15 suites/file, ≤38 suites/PR and 8 min wall are gates; [`test_impact_map.gd`](../tests/test_impact_map.gd) pins invariants.
 
 ## E2E smoke (tier 1)
 
@@ -32,6 +32,10 @@ Two legs, one `e2e-smoke` job (**≤4 min**), each with its own budget.
   (out-of-window calendars skipped). Wall **≤120 s**.
 
 Each leg checks its budget while it works **and** on exit.
+
+## ToI August e2e (tier 2)
+
+[`tools/e2e/toi_august.gd`](../tools/e2e/toi_august.gd) — MUN + RMA, seed **60**, **`PL`+`LL`**, through August; **≤15 min**.
 
 ## Poisson-agreement census (tier 2)
 

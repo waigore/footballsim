@@ -2,7 +2,6 @@ class_name PreMatchView
 extends Control
 
 const HEADER := 58.0
-const BAR := 52.0
 const NEWS_H := 42.0
 const ROW := 15.0
 const QUOTE_H := 46.0
@@ -22,8 +21,7 @@ var _sides: Array = []
 var _news: Panel = null
 var _news_title: Label = null
 var _news_lines: Array = []
-var _bar_caption: Label = null
-var _bar_keys: Label = null
+var _sub: PreMatchSubplots = null
 var _geo: Dictionary = {}
 
 
@@ -40,19 +38,60 @@ static func kick_width(vp: Vector2) -> float:
 	return clampf(vp.x * 0.28, 132.0, 210.0)
 
 
-static func geometry(vp: Vector2, touch: bool) -> Dictionary:
+static func skip_width(vp: Vector2) -> float:
+	return clampf(vp.x * 0.20, 72.0, 96.0)
+
+
+static func kick_rect(vp: Vector2, touch: bool) -> Rect2:
+	var h: float = UiChrome.tap_h(32.0, touch)
+	var y := 6.0 if touch else 12.0
+	return Rect2(vp.x - EDGE - kick_width(vp), y, kick_width(vp), h)
+
+
+static func skip_rect(vp: Vector2, touch: bool) -> Rect2:
+	var kick := kick_rect(vp, touch)
+	var width := skip_width(vp)
+	var back := LeagueExtra.back_rect(touch)
+	var x: float = kick.position.x - 12.0 - width
+	if x < back.end.x + 12.0:
+		width = 72.0
+		x = kick.position.x - 12.0 - width
+	return Rect2(x, kick.position.y, width, kick.size.y)
+
+
+static func geometry(vp: Vector2, touch: bool, offers_skip := true,
+		subplot_h := 0.0) -> Dictionary:
 	var compact := vp.y < 620.0 or vp.x < 860.0
 	var top := HEADER + 8.0
 	var col_w := (vp.x - 72.0) * 0.5
-	var news_y := vp.y - 12.0 - BAR - NEWS_H - 8.0
+	var news_y := vp.y - 12.0 - NEWS_H
 	var rows := 3 if compact else 4
-	var room: float = news_y - top - 26.0 - 16.0 - rows * ROW - 10.0 - QUOTE_H - 4.0
-	var pitch_h := clampf(minf(col_w * 0.56, room), 76.0, 268.0)
+	var sub_h := maxf(subplot_h, 0.0)
+	var reserve := 4.0 if sub_h <= 0.0 else sub_h + 16.0
+	var room: float = news_y - top - 26.0 - 16.0 - float(rows) * ROW - 10.0 \
+		- QUOTE_H - reserve
+	if sub_h > 0.0 and room < 76.0:
+		if compact and rows > 2:
+			rows = 2
+			room = news_y - top - 26.0 - 16.0 - float(rows) * ROW - 10.0 \
+				- QUOTE_H - reserve
+		if room < 76.0:
+			sub_h = 0.0
+			rows = 3 if compact else 4
+			reserve = 4.0
+			room = news_y - top - 26.0 - 16.0 - float(rows) * ROW - 10.0 \
+				- QUOTE_H - reserve
 	var pitch_y := top + 26.0
+	var pitch_h := clampf(minf(col_w * 0.56, room), 76.0, 268.0)
 	var out_y := pitch_y + pitch_h + 16.0
-	var quote_y: float = out_y + rows * ROW + 10.0
-	var kick := LeagueExtra.primary_rect(vp, kick_width(vp), touch)
-	var skip := Rect2(vp.x - GUTTER - 118.0, vp.y - 12.0 - BAR, 118.0, BAR)
+	var quote_y: float = out_y + float(rows) * ROW + 10.0
+	var sub_rect := Rect2(GUTTER, news_y - 8.0 - sub_h, vp.x - 2.0 * GUTTER, sub_h) \
+		if sub_h > 0.0 else Rect2(GUTTER, news_y - 8.0, vp.x - 2.0 * GUTTER, 0.0)
+	var kick := kick_rect(vp, touch)
+	var buttons := [{"id": "back", "rect": LeagueExtra.back_rect(touch)}]
+	if offers_skip:
+		buttons.append({"id": "skip", "rect": skip_rect(vp, touch)})
+	buttons.append({"id": "kick", "rect": kick})
 	return {
 		"compact": compact,
 		"home_pitch": Rect2(GUTTER, pitch_y, col_w, pitch_h),
@@ -61,14 +100,11 @@ static func geometry(vp: Vector2, touch: bool) -> Dictionary:
 		"away_out": Rect2(GUTTER + col_w + GUTTER, out_y, col_w, rows * ROW),
 		"home_quote": Rect2(GUTTER, quote_y, col_w, QUOTE_H),
 		"away_quote": Rect2(GUTTER + col_w + GUTTER, quote_y, col_w, QUOTE_H),
+		"subplots": sub_rect,
+		"subplot_h": sub_h,
 		"news": Rect2(GUTTER, news_y, vp.x - 2.0 * GUTTER, NEWS_H),
 		"rows": rows,
-		"buttons":
-		[
-			{"id": "back", "rect": LeagueExtra.back_rect(touch)},
-			{"id": "skip", "rect": skip},
-			{"id": "kick", "rect": kick},
-		],
+		"buttons": buttons,
 	}
 
 
@@ -137,25 +173,23 @@ func _build() -> void:
 		add_child(line)
 		_news_lines.append(line)
 
+	_sub = PreMatchSubplots.new()
+	_sub.name = "Subplots"
+	add_child(_sub)
+
 	for id in ["back", "kick", "skip"]:
 		var door := PickerDoor.new()
 		door.name = "Door_" + id
 		add_child(door)
 		_doors[id] = door
 
-	_bar_caption = LeafText.label("BarCaption", 10, HORIZONTAL_ALIGNMENT_LEFT, true)
-	_bar_caption.add_theme_color_override("font_color", UiTheme.color(&"dim"))
-	add_child(_bar_caption)
-
-	_bar_keys = LeafText.label("BarKeys", 10, HORIZONTAL_ALIGNMENT_LEFT, false)
-	_bar_keys.add_theme_color_override("font_color", UiTheme.color(&"dim"))
-	add_child(_bar_keys)
-
 
 func layout(vp: Vector2) -> Dictionary:
 	size = vp
 	position = Vector2.ZERO
-	_geo = geometry(vp, bool(sheet.touch))
+	var items: Array = (sheet.view.get("narrative", {}) as Dictionary).get("subplots", [])
+	var plan_h: float = PreMatchSubplots.height(vp, bool(sheet.touch), items)
+	_geo = geometry(vp, bool(sheet.touch), _offers_skip(), plan_h)
 	_backdrop.position = Vector2.ZERO
 	_backdrop.size = vp
 	_place_header(vp)
@@ -170,7 +204,7 @@ func layout(vp: Vector2) -> Dictionary:
 		_geo["away_pitch"], _geo["away_out"], _geo["away_quote"], rows
 	)
 	_place_news(_geo)
-	_place_bar(vp)
+	_sub.settle(_geo["subplots"], items, bool(sheet.touch), vp)
 	_entity_doors()
 	return _geo
 
@@ -196,6 +230,19 @@ func _entity_doors() -> void:
 			sheet.names.add_player(zone["rect"] as Rect2, str(zone["player_id"]))
 		for zone in side.out_zones:
 			sheet.names.add_player(zone["rect"] as Rect2, str(zone["player_id"]))
+	for raw in _sub.zones:
+		var zone: Dictionary = raw
+		var kind := str(zone.get("kind", ""))
+		var id := str(zone.get("id", ""))
+		var rect: Rect2 = zone.get("rect", Rect2())
+		if id == "" or rect.size.x <= 0.0:
+			continue
+		if kind == "player":
+			doors.append({"id": EntityLabel.player_door(id), "rect": rect})
+			sheet.names.add_player(rect, id)
+		elif kind == "club":
+			doors.append({"id": EntityLabel.club_door(id), "rect": rect})
+			sheet.names.add(rect, id)
 	_geo["buttons"] = doors
 
 
@@ -208,19 +255,42 @@ func _kicker() -> String:
 	return caption if when == "" else caption + " · " + when
 
 
+func _offers_skip() -> bool:
+	return bool(sheet.view.get("skip", false))
+
+
+func _doors_left(vp: Vector2) -> float:
+	var touch := bool(sheet.touch)
+	if _offers_skip():
+		return skip_rect(vp, touch).position.x
+	return kick_rect(vp, touch).position.x
+
+
 func _place_header(vp: Vector2) -> void:
 	var bold := UiTheme.bold()
-	var title_w: float = bold.get_string_size("PRE-MATCH", HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-	var title_end: float = 136.0 + title_w
-	var right: float = kick_width(vp) + 12.0
-	var room: float = (vp.x - EDGE - right) - title_end - 12.0
-	var line := ""
-	if room >= 60.0:
-		line = LeagueColumns.fit_name(_kicker(), bold, 10, room)
+	var door_left := _doors_left(vp)
+	var title_room: float = door_left - 12.0 - 136.0
+	var full := "PRE-MATCH"
+	var full_w: float = bold.get_string_size(full, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+	var title := ""
+	var title_w := 0.0
+	if title_room >= full_w:
+		title = full
+		title_w = full_w
+	elif title_room >= 40.0:
+		title = LeagueColumns.fit_name(full, bold, 16, title_room)
+		title_w = bold.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+	_title.text = title
+	_title.visible = title != ""
 	LeafText.place(_title, Vector2(136.0, 36.0), 16, title_w + 8.0)
+	var title_end: float = 136.0 + title_w
+	var room: float = door_left - 12.0 - title_end
+	var line := ""
+	if title != "" and room >= 60.0:
+		line = LeagueColumns.fit_name(_kicker(), bold, 10, room)
 	_caption.text = line
 	_caption.visible = line != ""
-	LeafText.place(_caption, Vector2(title_end, 34.0), 10, maxf(vp.x - EDGE - right - title_end, 0.0))
+	LeafText.place(_caption, Vector2(title_end, 34.0), 10, maxf(room, 0.0))
 	_rule.position = Vector2(EDGE, HEADER - 8.0)
 	_rule.size = Vector2(maxf(vp.x - 2.0 * EDGE, 0.0), 1.0)
 
@@ -230,7 +300,10 @@ func _place_doors(vp: Vector2) -> void:
 		PickerDoor.PLAIN, 13)
 	_place_door("kick", rect_for("kick"), str(sheet.view.get("kick", "KICK OFF")),
 		PickerDoor.PRIMARY, 16)
-	_place_door("skip", rect_for("skip"), "SKIP", PickerDoor.PLAIN, 12)
+	if _offers_skip():
+		_place_door("skip", rect_for("skip"), "SKIP", PickerDoor.PLAIN, 12)
+	else:
+		(_doors["skip"] as PickerDoor).visible = false
 
 
 func _place_door(id: String, rect: Rect2, label: String, mode: String, px: int) -> void:
@@ -271,25 +344,6 @@ func _news_body() -> String:
 	var notice := str(sheet.view.get("floor_notice", ""))
 	var body := str(news.get("line", ""))
 	return "%s  %s" % [notice, body] if notice != "" else body
-
-
-func _place_bar(vp: Vector2) -> void:
-	var kick_label := str(sheet.view.get("kick", "KICK OFF"))
-	var bar_y: float = vp.y - 12.0 - BAR
-	var caption := ""
-	if sheet.held:
-		caption = "BRIEFING HELD · %s WHEN READY" % kick_label
-	elif sheet.auto_left > 0.0:
-		caption = "%s IN %d s · SKIP HOLDS THE BRIEFING" % [kick_label, int(ceil(sheet.auto_left))]
-	var room: float = maxf(vp.x - EDGE - 118.0 - 36.0, 60.0)
-	if caption != "":
-		caption = LeagueColumns.fit_name(caption, UiTheme.bold(), 10, room)
-	_bar_caption.text = caption
-	_bar_caption.visible = caption != ""
-	LeafText.place(_bar_caption, Vector2(EDGE, bar_y + 22.0), 10, room)
-	_bar_keys.visible = not bool(sheet.touch)
-	_bar_keys.text = "ENTER  %s   ·   ESC  BACK" % kick_label
-	LeafText.place(_bar_keys, Vector2(EDGE, bar_y + 38.0), 10, room)
 
 
 func all_buttons() -> Array:

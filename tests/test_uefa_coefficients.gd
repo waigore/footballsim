@@ -11,11 +11,11 @@ var played := false
 
 func before_all() -> void:
 	PLDatabase.cache_dir = CACHE_DIR
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	TestScratch.clear(SAVE_DIR)
 	TestScratch.clear(CACHE_DIR)
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	season = LeagueSeason.create("_uefa_ledger", "generated", "fixture_days", SEED,
 		["PL"], false, [], true)
 	assert_not_null(season, "no ledger season")
@@ -26,10 +26,10 @@ func after_all() -> void:
 		season.close()
 	TestScratch.clear(SAVE_DIR)
 	TestScratch.clear(CACHE_DIR)
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func test_settlement_writes_a_club_ledger() -> void:
@@ -122,12 +122,7 @@ func _play_once() -> void:
 
 
 func _play_through(competition_id: String) -> void:
-	var guard := 0
-	while guard < 400:
-		if LeagueUefa.has_stage(competition_id, LeagueUefa.LEAGUE_STAGE):
-			break
-		TestSeasonMint.fast_advance(season)
-		guard += 1
+	TestUefaMint.until_stage(season, competition_id, LeagueUefa.LEAGUE_STAGE)
 	for rid in LeagueUefa.round_ids(competition_id):
 		var round_id := str(rid)
 		if not LeagueUefa.has_stage(competition_id, round_id):

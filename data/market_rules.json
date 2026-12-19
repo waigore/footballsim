@@ -38,7 +38,11 @@
    "JP": 2.4,
    "CPL": 1.2,
    "SPL": 2.0,
-   "SCH": 1.1
+   "SCH": 1.1,
+   "TSL": 2.3,
+   "TL1": 1.1,
+   "GSL": 2.1,
+   "GSL2": 1.1
   },
   "ticket_price": {
    "BL": 32,
@@ -67,7 +71,11 @@
    "JP": 24,
    "CPL": 12,
    "SPL": 22,
-   "SCH": 13
+   "SCH": 13,
+   "TSL": 20,
+   "TL1": 10,
+   "GSL": 20,
+   "GSL2": 10
   }
  },
  "wage": {
@@ -111,7 +119,11 @@
    "JP": 25000000,
    "CPL": 4000000,
    "SPL": 18000000,
-   "SCH": 3000000
+   "SCH": 3000000,
+   "TSL": 24000000,
+   "TL1": 4000000,
+   "GSL": 19000000,
+   "GSL2": 3000000
   },
   "default_pool": 4000000,
   "cup": {
@@ -128,7 +140,9 @@
    "TDL": 3000000,
    "CC": 3500000,
    "SCUP": 2500000,
-   "SLC": 1500000
+   "SLC": 1500000,
+   "TK": 3000000,
+   "GFC": 2500000
   },
   "supercup": {
    "CS": 2000000,
@@ -140,7 +154,9 @@
    "SCB": 1000000,
    "SCA": 1000000,
    "SCO": 900000,
-   "BSC": 900000
+   "BSC": 900000,
+   "TSK": 1000000,
+   "GSC": 900000
   },
   "cup_default": 3000000,
   "supercup_default": 1000000,
@@ -460,7 +476,18 @@
   },
   "non_eu_cap_by_competition": {
    "FL": 4,
-   "FL2": 2
+   "FL2": 2,
+   "GSL": 8,
+   "GSL2": 5
+  },
+  "senior_non_eu_cap_by_competition": {
+   "GSL": 5
+  },
+  "matchday_non_eu_cap_by_competition": {
+   "GSL": 5,
+   "GSL2": 5,
+   "GFC": 5,
+   "GSC": 5
   }
  },
  "ffp": {

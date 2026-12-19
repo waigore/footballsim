@@ -17,7 +17,7 @@ func before_all() -> void:
 	LeagueSave.dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	season = _finished("Belgian Pair", SEED, BELGIAN)
 	assert_not_null(season, "the Belgian pair season was not created")
 	slug = season.save.slug
@@ -32,7 +32,7 @@ func after_all() -> void:
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _clean() -> void:
@@ -137,12 +137,12 @@ func test_a_u23_side_never_takes_a_promotion_place() -> void:
 	var current := _fresh()
 	var bracket := LeaguePlayoffs.build(current, "CPL")
 	var promoted := str(bracket.get("promoted_club_id", ""))
-	assert_eq(str(PLRepository.shared().club(promoted).get("reserve_of", "")), "",
+	assert_eq(str(PLRepositoryDoors.shared().club(promoted).get("reserve_of", "")), "",
 		"a U23 side won promotion")
 	for round in (bracket["rounds"] as Array):
 		for tie in (round["ties"] as Array):
 			for side in ["home", "away"]:
-				assert_eq(str(PLRepository.shared().club(str(tie[side])).get("reserve_of", "")), "",
+				assert_eq(str(PLRepositoryDoors.shared().club(str(tie[side])).get("reserve_of", "")), "",
 					"a U23 side held a play-off place")
 	current.close()
 
@@ -173,7 +173,7 @@ func test_the_b_teams_module_detects_a_cohabitation_clash() -> void:
 		BelgiumBTeams.META, BelgiumBTeams.DROP_REASON).size(), 0,
 		"a clean Belgian pair raised a clash")
 	LeaguePyramid.move_club(senior, "CPL")
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var found := ReserveBTeams.resolve(current, BelgiumBTeams.SECOND,
 		BelgiumBTeams.META, BelgiumBTeams.DROP_REASON)
 	assert_true(found.size() > 0, "a senior in the U23's tier did not clash")
@@ -185,7 +185,7 @@ func test_the_b_teams_module_detects_a_cohabitation_clash() -> void:
 	assert_eq(int(stored.get("stub", -1)), 1, "the U23 stub flag did not persist")
 	assert_false(TeamData.team_ids("CPL").has(filial), "the U23 is still playable in CPL")
 	LeaguePyramid.move_club(senior, "JP")
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	assert_eq(TeamData.team_ids("CPL").size(), 15, "the Challenger did not run one smaller")
 	var section := LeagueSeasonSummary._section(current, "CPL")
 	var stamped := false

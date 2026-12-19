@@ -489,6 +489,12 @@
       "out_dir": "res://shots"
     },
     {
+      "id": "storyline_shots",
+      "kind": "capture",
+      "group": "league",
+      "out_dir": "res://shots"
+    },
+    {
       "id": "tap_target_shots",
       "kind": "capture",
       "group": "wizard",

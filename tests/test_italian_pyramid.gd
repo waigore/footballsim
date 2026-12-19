@@ -16,10 +16,10 @@ var expected_playout: Dictionary = {}
 func before_all() -> void:
 	DirAccess.make_dir_recursive_absolute(SAVE_DIR)
 	PLDatabase.cache_dir = CACHE_DIR
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	season = LeagueSeason.create("Italian Pair", "generated", "fixture_days", SEED, ITALIAN)
 	assert_not_null(season, "the Italian pair season was not created")
 	slug = season.save.slug
@@ -34,10 +34,10 @@ func after_all() -> void:
 		season.close()
 		season = null
 	_clean()
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 func _clean() -> void:
 	if not DirAccess.dir_exists_absolute(SAVE_DIR):
@@ -92,18 +92,7 @@ func _snapshot_as(name: String) -> void:
 
 
 func _restore(name: String) -> LeagueSeason:
-	if season != null:
-		season.close()
-		season = null
-	LeagueSeason.active = null
-	PLDatabase.close()
-	var bytes := FileAccess.get_file_as_bytes(SAVE_DIR.path_join(name))
-	var dest := SAVE_DIR.path_join(slug + LeagueSave.EXT)
-	var out := FileAccess.open(dest, FileAccess.WRITE)
-	assert_true(out != null and not bytes.is_empty(), "the %s Italian save was missing" % name)
-	out.store_buffer(bytes)
-	out.close()
-	season = LeagueSeason.open(slug)
+	season = TestSeasonMint.restore(SAVE_DIR, slug, name, season)
 	assert_not_null(season, "the %s Italian save did not reopen" % name)
 	return season
 
@@ -209,7 +198,10 @@ func test_the_bands_read_each_italian_tier() -> void:
 func test_the_pair_builds_two_full_calendars() -> void:
 	var current := _current()
 	assert_eq(current.save.competition_ids(), ITALIAN, "the save lost a tier")
-	assert_eq(current.record.fixtures.all(-1).size(), 760,
+	var total := int(PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM league_fixture WHERE stage <> ?;",
+		[CompetitionRules.TIE_STAGE]).get("n", 0))
+	assert_eq(current.record.fixtures.all(-1).size(), total,
 		"the Italian pair is not two full calendars")
 	for cid in ITALIAN:
 		assert_eq(current.record.fixtures.all(-1, str(cid)).size(), 380,
@@ -605,6 +597,26 @@ func test_the_two_leg_lane_can_arm_penalties_without_a_points_law() -> void:
 	season.rng.seed = base
 	assert_eq(level, "higher place", "no seed produced a level two-leg tie")
 	assert_eq(shootout, "penalties", "the penalties option left the tie on the higher place")
+
+
+func test_the_knockout_lane_reaches_extra_time_and_penalties() -> void:
+	var pair := _tie_pair("SB")
+	var base := int(season.rng.seed)
+	var saw_extra := false
+	var saw_pens := false
+	for salt in range(2000):
+		season.rng.seed = base + salt * 7919
+		var tie := LeagueTie.knockout_legs(season, "SB", "KO", pair[0], pair[1], 1, true)
+		var decided := str(tie["decided_by"])
+		if decided == "penalties":
+			saw_pens = true
+		elif decided == "extra time":
+			saw_extra = true
+		if saw_extra and saw_pens:
+			break
+	season.rng.seed = base
+	assert_true(saw_extra, "no seeded knockout tie settled in extra time")
+	assert_true(saw_pens, "no seeded knockout tie reached penalties")
 
 
 func test_the_seed_row_reads_and_clamps_a_table_line() -> void:

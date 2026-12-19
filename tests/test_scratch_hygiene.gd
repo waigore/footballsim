@@ -63,6 +63,12 @@ func test_clear_keeps_the_live_marker_and_drops_payloads() -> void:
 	TestScratch.release(folder)
 
 
+func test_release_tolerates_a_dir_that_vanished() -> void:
+	var gone := "user://scratch_vanished_%d" % OS.get_process_id()
+	TestScratch.release(gone)
+	assert_false(DirAccess.dir_exists_absolute(gone), "a vanished scratch dir was recreated")
+
+
 func test_release_drops_the_whole_tree() -> void:
 	var folder := TestScratch.dir("scratch_release_tree")
 	assert_eq(DirAccess.make_dir_recursive_absolute(folder.path_join("nested")), OK,

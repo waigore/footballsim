@@ -108,10 +108,34 @@ func _reason_label(reason: String) -> String:
 	return "injury"
 
 
+static func tactics_reason_cue(reason: String) -> String:
+	match reason:
+		"goal_for":
+			return "AFTER GOAL"
+		"goal_against":
+			return "CONCEDED"
+		"red_against":
+			return "DOWN TO TEN"
+		"red_for":
+			return "EXTRA MAN"
+		"chasing":
+			return "CHASING"
+		"fatigue":
+			return "TIRED LEGS"
+		"half_time":
+			return "HALF-TIME"
+		"et_break":
+			return "EXTRA TIME"
+		"opponent_change":
+			return "COUNTERING"
+	return ""
+
+
 func _heading() -> String:
 	var kind := str(card.get("type", ""))
 	if kind == "tactics":
-		return "TACTICS"
+		var cue := tactics_reason_cue(str(card.get("reason", "")))
+		return cue if cue != "" else "TACTICS"
 	if kind == "injury":
 		return "INJURY"
 	if str(card.get("reason", "")) == "injury":

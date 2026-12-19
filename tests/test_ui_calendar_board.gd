@@ -400,7 +400,7 @@ func test_a_narrow_day_list_keeps_one_column() -> void:
 func test_a_phone_day_row_meets_the_tap_floor() -> void:
 	var items := _open(PHONE, _view({"touch": true, "day_fixtures": [_fixture(false)]}))
 	for item in _of_kind(items, "fixture"):
-		assert_gte((item["rect"] as Rect2).size.y, UiChrome.TAP_H,
+		assert_gte((item["rect"] as Rect2).size.y, UiTokens.TAP_H,
 			"a phone day fixture is under a finger")
 
 

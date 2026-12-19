@@ -113,6 +113,21 @@
    ]
   },
   {
+   "name": "split_cross_half",
+   "expected": [
+    "C-GEOM-12"
+   ],
+   "scope": "split",
+   "sql": [
+    {
+     "sql": "INSERT OR REPLACE INTO league_fixture (id, competition_id, matchday, kickoff, kickoff_time, home_club_id, away_club_id, status, watched, suggested, stage, leg, season_index) SELECT 'spl-plant-cross', 'SPL', 34, '2027-04-10', '', json_extract(value, '$.top[0]'), json_extract(value, '$.bottom[0]'), 'pending', 0, 0, '', 0, 0 FROM save_meta WHERE key = 'spl_split_lock';"
+    }
+   ],
+   "alloy": {
+    "broken": "split_cross_half"
+   }
+  },
+  {
    "name": "control_noop",
    "expected": [
     "C-GEOM-01"

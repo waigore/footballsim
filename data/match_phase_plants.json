@@ -134,6 +134,24 @@
       "alloy": {"broken": "throw_in_crowd"}
     },
     {
+      "name": "goal_kick_box_crowd",
+      "expected": ["C-PHASE-34"],
+      "scope": "restart",
+      "alloy": {"broken": "goal_kick_box_crowd"}
+    },
+    {
+      "name": "team_standoff_crowd",
+      "expected": ["C-PHASE-35"],
+      "scope": "restart",
+      "alloy": {"broken": "team_standoff_crowd"}
+    },
+    {
+      "name": "keeper_feet_possession_stripped",
+      "expected": ["C-PHASE-36"],
+      "scope": "contest",
+      "alloy": {"broken": "keeper_feet_stripped"}
+    },
+    {
       "name": "out_touched_after_crossing",
       "expected": ["C-PHASE-17"],
       "scope": "out"

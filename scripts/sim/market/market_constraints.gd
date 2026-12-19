@@ -3,7 +3,7 @@ extends ConstraintDomain
 
 
 const DEFERRED := []
-const SCOPES := ["deal", "world", "month", "rollback", "boot", "permit"]
+const SCOPES := ["deal", "world", "month", "rollback", "boot", "permit", "news"]
 
 const MONEY := preload("res://scripts/sim/market/constraints/constraint_money.gd")
 const AMORT := preload("res://scripts/sim/market/constraints/constraint_amort.gd")
@@ -21,6 +21,7 @@ const ARREARS := preload("res://scripts/sim/market/constraints/constraint_arrear
 const PRIZE := preload("res://scripts/sim/market/constraints/constraint_prize.gd")
 const PERMIT := preload("res://scripts/sim/market/constraints/constraint_permit.gd")
 const CLEARANCE := preload("res://scripts/sim/market/constraints/constraint_clearance.gd")
+const NEWS := preload("res://scripts/sim/market/constraints/constraint_news.gd")
 
 const FAMILIES := {
 	"deal": [MONEY, AMORT, FFP, DEAL, REG, CUP_TIED, LISTING, FORCE, CASH, LOAN, PERMIT,
@@ -31,6 +32,7 @@ const FAMILIES := {
 	"rollback": [MONEY],
 	"boot": [BOOT, MONEY],
 	"permit": [PERMIT],
+	"news": [NEWS],
 }
 
 static var assert_on_breach := true

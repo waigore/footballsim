@@ -80,6 +80,13 @@ from belgium_seed import (  # noqa: E402
     BELGIAN_STUBS,
 )
 from scotland_seed import SCOTTISH_STUBS  # noqa: E402
+from turkey_seed import (  # noqa: E402
+    TSL as TURKEY_TSL, TL1 as TURKEY_TL1, TURKISH_STUBS,
+)
+from greece_seed import (  # noqa: E402
+    GSL as GREECE_GSL, GSL2 as GREECE_GSL2, RESERVE_OF as GREECE_RESERVE_OF,
+    GREEK_STUBS,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT / "tools") not in _sys.path:
@@ -111,7 +118,8 @@ ESPN_CORE = "https://sports.core.api.espn.com/v2"
 FIFA_COUNTRY = {"England": "ENG", "Wales": "WAL", "Spain": "ESP", "Germany": "GER",
                 "Italy": "ITA", "Andorra": "AND", "Netherlands": "NED",
                 "France": "FRA", "Brazil": "BRA", "Argentina": "ARG",
-                "Portugal": "POR", "Belgium": "BEL", "Scotland": "SCO"}
+                "Portugal": "POR", "Belgium": "BEL", "Scotland": "SCO",
+                "Turkey": "TUR", "Greece": "GRE"}
 ## Clubs that play in the English pyramid but belong to another association.
 ## The id carries the club's own country, never its competition's.
 COUNTRY_BY_CLUB = {
@@ -130,6 +138,7 @@ RESERVE_OF = {
     "LL4": dict(SPAIN_LOWER_RESERVE_OF.get("LL4", {})),
     "LP2": dict(PORTUGAL_RESERVE_OF),
     "CPL": dict(BELGIUM_RESERVE_OF),
+    "GSL2": dict(GREECE_RESERVE_OF),
 }
 CLUB_ID_RE = re.compile(r"^([A-Z]{3})-([A-Z0-9]{2,5})([1-9][0-9]*)$")
 PLAYER_ID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
@@ -138,7 +147,7 @@ PLAYER_ID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-
 PLAYER_NAMESPACE = uuid.uuid5(uuid.NAMESPACE_URL, "https://github.com/waigore/footballsim/player")
 
 ## The closed v1 formation catalogue. The ids and their line counts must match
-## `TeamData.FORMATIONS` in scripts/data/teams.gd; `verify` fails otherwise.
+## `Formations.FORMATIONS` in scripts/data/formations.gd; `verify` fails otherwise.
 FORMATION_CATALOGUE = (
     "4-2-3-1", "4-3-3", "4-4-2", "4-1-4-1", "3-5-2", "5-3-2",
     "3-4-2-1", "3-4-3", "3-4-1-2", "4-2-2-2", "4-3-2-1", "4-3-1-2",
@@ -196,8 +205,8 @@ def map_formation(raw: str) -> str:
 
 
 def _teams_gd_catalogue() -> tuple[str, ...]:
-    """Read the catalogue ids straight out of TeamData.FORMATIONS in teams.gd."""
-    text = (ROOT / "scripts" / "data" / "teams.gd").read_text(encoding="utf-8")
+    """Read the catalogue ids straight out of Formations.FORMATIONS in formations.gd."""
+    text = (ROOT / "scripts" / "data" / "formations.gd").read_text(encoding="utf-8")
     start = text.index("const FORMATIONS := {")
     end = text.index("\n}\n", start)
     return tuple(re.findall(r'^\t"([0-9]+-[0-9]+(?:-[0-9]+)+)": \[', text[start:end], re.M))
@@ -831,6 +840,97 @@ COMPETITIONS = {
             "ucl_places": 0, "uel_places": 0, "uecl_places": 0,
             "season_start": "2026-08-01", "season_end": "2027-05-02",
             "weekend_bias": 0.9, "midweek_matchdays": 2,
+        },
+    },
+    # The Turkish pair (#1878): the Super Lig (TSL) is 18 clubs over 34
+    # matchdays with three direct relegations; 1. Lig (TL1) is 20 clubs over 38
+    # matchdays with two automatic promotions and a 3rd-7th play-off ladder for
+    # the third. The bottom four TL1 clubs read RELEGATED with nowhere further
+    # to go (TFF 2. Lig is out of scope) and no reserve sides ship. Both tiers
+    # ship from the same curated snapshot as Belgium: ESPN's `tur.1` exists but
+    # `tur.2` carries no field for this window. The TFF Art. 9 head-to-head
+    # tiebreak is the `h2h_tiebreak` flag on both tiers. Turkish ids carry `TUR-`.
+    "TSL": {
+        "espn": "",
+        "source": "turkey",
+        "name": "Süper Lig",
+        "short_name": "SÜPER LIG",
+        "country": "Turkey",
+        "strength": (78.0, 64.0),
+        "capacity": (52000, 8000),
+        "rules": {
+            "win_points": 3, "draw_points": 1, "clubs": 18, "matchdays": 34,
+            "relegation_places": 3, "relegation_playoff_places": 0,
+            "promotion_places": 0, "promotion_playoff_places": 0,
+            "ucl_places": 2, "uel_places": 1, "uecl_places": 1,
+            "h2h_tiebreak": True,
+            "season_start": "2026-08-14", "season_end": "2027-05-23",
+            "weekend_bias": 0.88, "midweek_matchdays": 4,
+        },
+    },
+    "TL1": {
+        "espn": "",
+        "source": "turkey",
+        "name": "1. Lig",
+        "short_name": "1. LIG",
+        "country": "Turkey",
+        "strength": (70.0, 58.0),
+        "capacity": (20000, 3000),
+        "rules": {
+            "win_points": 3, "draw_points": 1, "clubs": 20, "matchdays": 38,
+            "promotion_places": 2, "promotion_playoff_places": 5,
+            "relegation_places": 0, "floor_places": 4,
+            "playoff_format": "turkey_playoff",
+            "h2h_tiebreak": True,
+            "ucl_places": 0, "uel_places": 0, "uecl_places": 0,
+            "season_start": "2026-08-14", "season_end": "2027-05-16",
+            "weekend_bias": 0.85, "midweek_matchdays": 6,
+        },
+    },
+    # The Greek pair (#1886): Super League 1 (GSL) is 14 clubs over a 26-matchday
+    # regular season before the MD 26 3-way split (Championship 1–4, Europe 5–8
+    # with halved points, Relegation 9–14); Super League 2 (GSL2) is a unified
+    # 16-club division over 30 matchdays with two automatic promotions, a closed
+    # floor of four and three reserve B-sides. Both tiers ship from the same
+    # curated snapshot as Turkey: ESPN's `gre.1` exists but the lower tier has
+    # no usable field. The EPO head-to-head tiebreak is the `h2h_tiebreak` flag.
+    # Greek ids carry `GRE-`.
+    "GSL": {
+        "espn": "",
+        "source": "greece",
+        "name": "Super League 1",
+        "short_name": "SUPER LEAGUE 1",
+        "country": "Greece",
+        "strength": (76.0, 62.0),
+        "capacity": (33000, 1500),
+        "rules": {
+            "win_points": 3, "draw_points": 1, "clubs": 14, "matchdays": 36,
+            "relegation_places": 2, "relegation_playoff_places": 0,
+            "promotion_places": 0, "promotion_playoff_places": 0,
+            "ucl_places": 2, "uel_places": 1, "uecl_places": 1,
+            "h2h_tiebreak": True,
+            "split_after": 26, "split_bands": [4, 4, 6],
+            "season_start": "2026-08-22", "season_end": "2027-05-17",
+            "weekend_bias": 0.88, "midweek_matchdays": 4,
+        },
+    },
+    "GSL2": {
+        "espn": "",
+        "source": "greece",
+        "name": "Super League 2",
+        "short_name": "SUPER LEAGUE 2",
+        "country": "Greece",
+        "strength": (68.0, 56.0),
+        "capacity": (22000, 2000),
+        "rules": {
+            "win_points": 3, "draw_points": 1, "clubs": 16, "matchdays": 30,
+            "promotion_places": 2, "promotion_playoff_places": 0,
+            "relegation_places": 0, "floor_places": 4,
+            "playoff_format": "",
+            "ucl_places": 0, "uel_places": 0, "uecl_places": 0,
+            "h2h_tiebreak": True,
+            "season_start": "2026-09-12", "season_end": "2027-05-03",
+            "weekend_bias": 0.85, "midweek_matchdays": 4,
         },
     },
     # The Brazilian pair (DR-20261204-01): a calendar-year league, February to
@@ -2331,6 +2431,132 @@ def seed_belgium_lower(competition_id: str, snapshot: dict) -> None:
     _seed_lower_table_and_fixtures(competition_id, snapshot, seeded)
 
 
+def seed_turkey_lower(competition_id: str, snapshot: dict) -> None:
+    """Seed the Turkish Super Lig or 1. Lig from curated rows.
+
+    ESPN publishes `tur.1` but no usable `tur.2` field for this window, so both
+    tiers ship the identities `tools/seed/turkey_seed.py` carries (name, ground,
+    capacity) and synthesised squads like a cup stub's. Table rows start level
+    and the fixtures are a full double round robin, so `verify` sees a complete
+    field. There are no reserve sides in the playable Turkish pyramid.
+    """
+    spec = spec_for(competition_id)
+    rows = TURKEY_TSL if competition_id == "TSL" else TURKEY_TL1
+    if not rows:
+        raise SystemExit(f"{competition_id} has no authored club rows")
+    high, low = spec.get("strength", (70.0, 58.0))
+    size = len(rows)
+    taken = {str(c["id"]) for c in snapshot.get("clubs", [])
+             if str(c.get("competition_id", "PL")) != competition_id}
+    taken_players = {str(p["id"]) for c in snapshot.get("clubs", []) for p in c.get("players", [])
+                     if PLAYER_ID_RE.match(str(p.get("id", "")))}
+    prior = {(str(c.get("abbr", "")), str(c.get("name", ""))): str(c["id"])
+             for c in snapshot.get("clubs", [])
+             if str(c.get("competition_id", "PL")) == competition_id
+             and CLUB_ID_RE.match(str(c.get("id", "")))}
+    seeded: list[dict] = []
+    rank = 0
+    for name, abbr, city, stadium, capacity in rows:
+        club_id = (prior.get((abbr, name))
+                   or club_id_for(competition_id, abbr, taken))
+        taken.add(club_id)
+        rank += 1
+        digest = hashlib.sha1(name.encode("utf-8")).hexdigest()
+        h = int(digest[:8], 16)
+        color = STUB_COLORS[h % len(STUB_COLORS)]
+        style = {k: round(0.5 + _jitter(name + k, 12) / 100.0, 2) for k in STYLE_KEYS}
+        base = float(high) - float(rank - 1) * ((float(high) - float(low))
+                                                / float(max(size - 1, 1)))
+        players = _stub_squad("Turkey", name, int(round(base)))
+        for p in players:
+            minted = player_id_for("", name, str(p["name"]), taken_players)
+            p["id"] = minted
+            taken_players.add(minted)
+        seeded.append({
+            "id": club_id, "competition_id": competition_id, "country": "Turkey",
+            "name": name, "short": city, "abbr": abbr, "nickname": "",
+            "manager": "The Manager", "stadium": stadium, "city": city,
+            "capacity": int(capacity), "formation": "4-2-3-1",
+            "color": color, "color_dark": _shade(color, 0.65),
+            "color_light": _shade(color, 1.35), "shorts": "#ffffff",
+            "gk_color": "#1a1a1a", "text": _ink(color), "style": style,
+            "players": players, "reserve_of": "", "zone": "",
+            "preferred_formation": DEFAULT_FORMATION,
+            "second_formation": "", "formation_source": "stub",
+            "formation_profile": {},
+        })
+    kept = [c for c in snapshot.get("clubs", [])
+            if str(c.get("competition_id", "PL")) != competition_id]
+    snapshot["clubs"] = kept + seeded
+    for club in seeded:
+        club["reserve_of"] = reserve_senior(snapshot, competition_id, str(club["abbr"]),
+                                            str(club["id"]))
+    _seed_lower_table_and_fixtures(competition_id, snapshot, seeded)
+
+
+def seed_greece_lower(competition_id: str, snapshot: dict) -> None:
+    """Seed Super League 1 or Super League 2 from curated rows.
+
+    ESPN publishes `gre.1` but no usable Super League 2 field for this window, so
+    both tiers ship the identities `tools/seed/greece_seed.py` carries (name,
+    ground, capacity) and synthesised squads like a cup stub's. Table rows start
+    level and the fixtures are a full double round robin, so `verify` sees a
+    complete field. GSL2 ships three reserve sides linked by `reserve_of`.
+    """
+    spec = spec_for(competition_id)
+    rows = GREECE_GSL if competition_id == "GSL" else GREECE_GSL2
+    if not rows:
+        raise SystemExit(f"{competition_id} has no authored club rows")
+    high, low = spec.get("strength", (70.0, 58.0))
+    size = len(rows)
+    taken = {str(c["id"]) for c in snapshot.get("clubs", [])
+             if str(c.get("competition_id", "PL")) != competition_id}
+    taken_players = {str(p["id"]) for c in snapshot.get("clubs", []) for p in c.get("players", [])
+                     if PLAYER_ID_RE.match(str(p.get("id", "")))}
+    prior = {(str(c.get("abbr", "")), str(c.get("name", ""))): str(c["id"])
+             for c in snapshot.get("clubs", [])
+             if str(c.get("competition_id", "PL")) == competition_id
+             and CLUB_ID_RE.match(str(c.get("id", "")))}
+    seeded: list[dict] = []
+    rank = 0
+    for name, abbr, city, stadium, capacity in rows:
+        club_id = (prior.get((abbr, name))
+                   or club_id_for(competition_id, abbr, taken))
+        taken.add(club_id)
+        rank += 1
+        digest = hashlib.sha1(name.encode("utf-8")).hexdigest()
+        h = int(digest[:8], 16)
+        color = STUB_COLORS[h % len(STUB_COLORS)]
+        style = {k: round(0.5 + _jitter(name + k, 12) / 100.0, 2) for k in STYLE_KEYS}
+        base = float(high) - float(rank - 1) * ((float(high) - float(low))
+                                                / float(max(size - 1, 1)))
+        players = _stub_squad("Greece", name, int(round(base)))
+        for p in players:
+            minted = player_id_for("", name, str(p["name"]), taken_players)
+            p["id"] = minted
+            taken_players.add(minted)
+        seeded.append({
+            "id": club_id, "competition_id": competition_id, "country": "Greece",
+            "name": name, "short": city, "abbr": abbr, "nickname": "",
+            "manager": "The Manager", "stadium": stadium, "city": city,
+            "capacity": int(capacity), "formation": "4-2-3-1",
+            "color": color, "color_dark": _shade(color, 0.65),
+            "color_light": _shade(color, 1.35), "shorts": "#ffffff",
+            "gk_color": "#1a1a1a", "text": _ink(color), "style": style,
+            "players": players, "reserve_of": "", "zone": "",
+            "preferred_formation": DEFAULT_FORMATION,
+            "second_formation": "", "formation_source": "stub",
+            "formation_profile": {},
+        })
+    kept = [c for c in snapshot.get("clubs", [])
+            if str(c.get("competition_id", "PL")) != competition_id]
+    snapshot["clubs"] = kept + seeded
+    for club in seeded:
+        club["reserve_of"] = reserve_senior(snapshot, competition_id, str(club["abbr"]),
+                                            str(club["id"]))
+    _seed_lower_table_and_fixtures(competition_id, snapshot, seeded)
+
+
 def build_fixtures_offline(competition_id: str, by_group: dict[str, list[str]],
                            rules: dict) -> list[dict]:
     """A full double round robin per group, unplayed, dated like the calendar.
@@ -2430,6 +2656,7 @@ def _stub_club(cup_id: str, country: str, name: str, abbr: str, city: str,
 def _stub_squad(country: str, club_name: str, band: int,
                 pool: dict | None = None) -> list[dict]:
     pool = pool or NAME_POOLS[country]
+    player_country = "Türkiye" if country == "Turkey" else country
     players: list[dict] = []
     used: set[str] = set()
     for i, (role, pos) in enumerate(STUB_ROLES):
@@ -2453,7 +2680,7 @@ def _stub_squad(country: str, club_name: str, band: int,
             "height": 172 + _jitter(club_name + player_name, 8),
             "squad": "starter" if i < 11 else "bench",
             "age": 19 + (int(hashlib.sha1(f"{club_name}{player_name}".encode()).hexdigest()[:4], 16) % 16),
-            "nationality": country, "date_of_birth": "",
+            "nationality": player_country, "date_of_birth": "",
             "subs": subs, "club_base": float(base),
             "extras": {
                 "potential": 0, "weak_foot": 0, "skill_moves": 0, "work_rate": "",
@@ -2481,6 +2708,8 @@ def _stub_rows() -> list[tuple[str, str, list]]:
         ("Portugal", "TDP", PORTUGUESE_STUBS),
         ("Belgium", "CC", BELGIAN_STUBS),
         ("Scotland", "SCUP", SCOTTISH_STUBS),
+        ("Turkey", "TK", TURKISH_STUBS),
+        ("Greece", "GFC", GREEK_STUBS),
     ]
 
 
@@ -2680,6 +2909,31 @@ def _entry_members(snapshot: dict) -> list[dict]:
                 slc_byes.append(str(club_row["name"]))
     for club_row in by_comp.get("SPL", []):
         add("SLC", club_row, "R16" if str(club_row["name"]) in slc_byes else "R1")
+
+    ## Turkiye Kupasi: the 16 lower-tier stubs enter round one, the 20 1. Lig
+    ## clubs join round two and the 18 Super Lig clubs enter at the round of 32.
+    for club_row in by_comp.get("TK", []):
+        add("TK", club_row, "R1")
+    for club_row in by_comp.get("TL1", []):
+        add("TK", club_row, "R2")
+    for club_row in by_comp.get("TSL", []):
+        add("TK", club_row, "R32")
+    for name in PRIORS["TSK"]["entrants"]:
+        add("TSK", club_of("TSL", name), "SF")
+
+    ## Greek Football Cup: the 23 lower-tier stubs and the 13 eligible Super
+    ## League 2 clubs (B-teams excluded) enter round one; the 14 Super League 1
+    ## clubs join at the round of 32.
+    for club_row in by_comp.get("GFC", []):
+        add("GFC", club_row, "R1")
+    for club_row in by_comp.get("GSL2", []):
+        if str(club_row.get("reserve_of", "")) != "":
+            continue
+        add("GFC", club_row, "R1")
+    for club_row in by_comp.get("GSL", []):
+        add("GFC", club_row, "R32")
+    for name in PRIORS["GSC"]["entrants"]:
+        add("GSC", club_of("GSL", name), "F")
     return members
 
 
@@ -2748,9 +3002,11 @@ def seed_cups(snapshot: dict) -> dict:
 def _pin_supercopa(snapshot: dict) -> None:
     by_name = _club_index(snapshot)
     for comp in snapshot["competitions"]:
-        if str(comp["id"]) != "SCE":
+        cid = str(comp["id"])
+        prior = PRIORS.get(cid, {}).get("semi_finals")
+        if not prior:
             continue
-        pairs = [[str(by_name[name]["id"]) for name in pair] for pair in PRIORS["SCE"]["semi_finals"]]
+        pairs = [[str(by_name[name]["id"]) for name in pair] for pair in prior]
         comp["rules"]["semi_finals"] = pairs
 
 
@@ -2816,10 +3072,15 @@ def seed_fixture_count(competition_id: str, size: int) -> int:
     Most tiers play a double round robin. The Championship plays a quadruple
     round robin (each pair twice home and twice away), and the split
     Premiership seed carries only its 198 pre-split fixtures: the five split
-    rounds are generated at runtime from the locked MD 33 table.
+    rounds are generated at runtime from the locked MD 33 table. A Greek
+    Super League 1 seed carries the 182 double round-robin fixtures of the
+    regular season; its 3-way post-split rounds land at runtime from the
+    locked MD 26 table (`split_bands`).
     """
     rules = COMPETITIONS.get(competition_id, {}).get("rules", {})
     if int(rules.get("split_after", 0)) > 0:
+        if rules.get("split_bands"):
+            return size * (size - 1)
         return size * (size - 1) * 3 // 2
     if competition_id in ("SCH",):
         return size * (size - 1) * 2
@@ -3381,6 +3642,10 @@ def cmd_seed(args: argparse.Namespace) -> int:
             seed_portugal_lower(cid, snapshot)
         elif spec.get("source") == "belgium":
             seed_belgium_lower(cid, snapshot)
+        elif spec.get("source") == "turkey":
+            seed_turkey_lower(cid, snapshot)
+        elif spec.get("source") == "greece":
+            seed_greece_lower(cid, snapshot)
         else:
             seed_competition(cid, args.season, snapshot)
         if cid not in TOP_FLIGHTS:
@@ -4158,7 +4423,7 @@ def audit_formation_catalogue(snapshot: dict) -> list[str]:
     gd = _teams_gd_catalogue()
     if tuple(sorted(gd)) != tuple(sorted(FORMATION_CATALOGUE)):
         problems.append(
-            "the seed catalogue does not match TeamData.FORMATIONS "
+            "the seed catalogue does not match Formations.FORMATIONS "
             f"(seed {sorted(FORMATION_CATALOGUE)} vs gd {sorted(gd)})")
     for label, mapped in FORMATION_LABELS.items():
         if mapped not in FORMATION_CATALOGUE:

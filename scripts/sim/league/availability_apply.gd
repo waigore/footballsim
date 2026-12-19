@@ -6,7 +6,7 @@ const BAN_RED := 1
 const BAN_SECOND_YELLOW := 1
 
 
-const YELLOW_STEPS := [[5, 19, 1], [10, 32, 2], [15, 0, 3]]
+const YELLOW_STEPS := YellowCards.STEPS
 
 
 static func apply_fixture(matchday: int, date: String, sides: Array, seed: int,
@@ -99,40 +99,17 @@ static func _accumulation(player_id: String, club_id: String, competition_id: St
 
 
 static func cutoff(step_matchday: int, last_matchday_of_league: int) -> int:
-	if step_matchday <= 0:
-		return last_matchday_of_league
-	if last_matchday_of_league <= 0:
-		return step_matchday
-	return mini(step_matchday, last_matchday_of_league)
+	return YellowCards.cutoff(step_matchday, last_matchday_of_league)
 
 
 static func last_matchday(competition_id: String) -> int:
 	if competition_id == "" or not SeasonAvailability.enabled():
 		return 0
-	var rules := PLDatabase.row(
-		"SELECT matchdays FROM league_rules WHERE competition_id = ?;", [competition_id])
-	var declared := int(rules.get("matchdays", 0))
-	if declared > 0:
-		return declared
-	var row := PLDatabase.row(
-		"SELECT MAX(matchday) AS n FROM league_fixture WHERE competition_id = ?;",
-		[competition_id])
-	var highest: Variant = row.get("n", 0)
-	return maxi(int(highest) if highest != null else 0, 0)
+	return YellowCards.last_matchday(competition_id)
 
 
 static func yellow_cutoffs(competition_id: String) -> Array:
-	var last := last_matchday(competition_id)
-	var out: Array = []
-	for step in YELLOW_STEPS:
-		out.append({
-			"cards": int(step[0]),
-			"stated": int(step[1]),
-			"by": cutoff(int(step[1]), last),
-			"ban": int(step[2]),
-			"last": last,
-		})
-	return out
+	return YellowCards.cutoffs_for(last_matchday(competition_id))
 
 
 static func _set_mark(player_id: String, club_id: String, competition_id: String,

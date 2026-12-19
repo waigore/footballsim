@@ -31,10 +31,20 @@ static func apply(save: LeagueSave, season_index: int, date: String,
 		date = save.current_date()
 	var seed := int(str(save.meta.get("seed", "0")))
 	var scoped := not competitions.is_empty()
+	PLDatabase.transaction("BEGIN TRANSACTION;")
+	var totals := _intake_clubs(save, seed, season_index, date, scoped, competitions)
+	PLDatabase.transaction("COMMIT;")
+	MarketFinance.invalidate()
+	PLRepository.shared().invalidate()
+	return {"ok": true, "clubs": totals["clubs"], "players": totals["players"],
+		"by_club": totals["by_club"], "date": date}
+
+
+static func _intake_clubs(save: LeagueSave, seed: int, season_index: int, date: String,
+		scoped: bool, competitions: Array) -> Dictionary:
 	var clubs := 0
 	var players := 0
 	var by_club := {}
-	PLDatabase.transaction("BEGIN TRANSACTION;")
 	for row in PLDatabase.rows("SELECT * FROM club ORDER BY id;"):
 		var club: Dictionary = row
 		var cid := str(club.get("competition_id", ""))
@@ -51,10 +61,7 @@ static func apply(save: LeagueSave, season_index: int, date: String,
 			clubs += 1
 			players += made
 			by_club[club_id] = made
-	PLDatabase.transaction("COMMIT;")
-	MarketFinance.invalidate()
-	PLRepository.shared().invalidate()
-	return {"ok": true, "clubs": clubs, "players": players, "by_club": by_club, "date": date}
+	return {"clubs": clubs, "players": players, "by_club": by_club}
 
 
 static func intake_count(club_id: String, seed: int, season_index: int) -> int:
@@ -133,7 +140,7 @@ static func _nationality(club: Dictionary) -> String:
 		"ENG": "England", "WAL": "England", "SCO": "Scotland", "NIR": "England",
 		"ESP": "Spain", "GER": "Germany", "ITA": "Italy", "FRA": "France",
 		"NED": "Netherlands", "POR": "Portugal", "BRA": "Brazil",
-		"BEL": "Belgium",
+		"BEL": "Belgium", "TUR": "Turkey",
 	}
 	if by_code.has(code):
 		return str(by_code[code])

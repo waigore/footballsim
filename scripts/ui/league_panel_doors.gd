@@ -2,35 +2,41 @@ class_name LeaguePanelDoors
 extends RefCounted
 
 
-static func press(screen: Object, id: String) -> bool:
-	if id == "panel":
+static var ROUTES := {
+	"panel": func(screen: Object, _rest: String) -> bool:
 		screen.panel.open()
 		screen.overlay.queue_redraw()
-		return true
-	if id == "panel:close":
+		return true,
+	"panel:close": func(screen: Object, _rest: String) -> bool:
 		screen.panel.close()
 		screen.overlay.queue_redraw()
-		return true
-	if id.begins_with("nav:"):
-		nav(screen, id.substr(4))
-		return true
-	if id.begins_with("stats:"):
-		stats(screen, id)
-		return true
-	if id.begins_with("tbl:"):
-		if screen.season != null and screen.sheets.book.table.press(id, screen.season.save):
+		return true,
+	"nav:": func(screen: Object, rest: String) -> bool:
+		nav(screen, rest)
+		return true,
+	"stats:": func(screen: Object, rest: String) -> bool:
+		stats(screen, "stats:" + rest)
+		return true,
+	"tbl:": func(screen: Object, rest: String) -> bool:
+		var full := "tbl:" + rest
+		if screen.season != null and screen.sheets.book.table.press(full, screen.season.save):
 			screen.refresh()
-		return true
-	if id.begins_with("interest:add:"):
-		return _interest(screen, id.substr(13), true)
-	if id.begins_with("interest:remove:"):
-		return _interest(screen, id.substr(16), false)
-	if id.begins_with("pint:add:"):
-		return _player_interest(screen, id.substr(9), true)
-	if id.begins_with("pint:remove:"):
-		return _player_interest(screen, id.substr(12), false)
-	if id.begins_with("pint:page:"):
-		return _player_page(screen, id.substr(10))
+		return true,
+	"interest:add:": _interest.bind(true),
+	"interest:remove:": _interest.bind(false),
+	"pint:add:": _player_interest.bind(true),
+	"pint:remove:": _player_interest.bind(false),
+	"pint:page:": _player_page,
+}
+
+
+static func press(screen: Object, id: String) -> bool:
+	if ROUTES.has(id):
+		return bool((ROUTES[id] as Callable).call(screen, ""))
+	for token in ROUTES:
+		var key := str(token)
+		if key.ends_with(":") and id.begins_with(key):
+			return bool((ROUTES[token] as Callable).call(screen, id.substr(key.length())))
 	return false
 
 
@@ -73,6 +79,8 @@ static func nav(screen, pose: String) -> void:
 		LeagueDoors.go(screen, LeagueScreen.MODE_PLAYER_INTEREST)
 	elif pose == "fixtures":
 		LeagueDoors.go(screen, LeagueScreen.MODE_HUB)
+	elif pose == "pulse":
+		LeagueDoors.go(screen, LeagueScreen.MODE_PULSE)
 	elif pose == "europe":
 		LeagueEuropeActions.open(screen)
 		return

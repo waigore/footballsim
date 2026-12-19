@@ -18,6 +18,9 @@ one sig NoCause, Fatigue, Foul extends Cause {}
 sig Team {
   bench_named: one Int,
   named_cap: one Int,
+  bench_out: one Int,
+  players_on: one Int,
+  entry_out: one Bool,
   changes_made: one Int,
   change_limit: one Int,
   windows_used: one Int,
@@ -55,6 +58,7 @@ sig Injury {
   cover: one Cover,
   same_group_empty: one Bool,
   unused_outfield: one Bool,
+  replace_available: one Bool,
   played_short: one Bool
 }
 
@@ -65,10 +69,24 @@ sig Side {
   foul_victim: one Bool
 }
 
+sig Entry {
+  fresh_wrong: one Bool
+}
+
+sig TiredLegs {
+  fired: one Bool,
+  off_ok: one Bool,
+  below_floor: one Bool,
+  too_early: one Bool,
+  gap_short: one Bool
+}
+
 fact someWorld { some t: Team | t.keeper_on = True }
 fact someBench { some b: Bench | some b.offered }
 fact someInjury { some i: Injury | i.replaced = True }
 fact someSide { some s: Side | s.cause = Fatigue }
+fact someEntry { some e: Entry | e.fresh_wrong = False }
+fact someTired { some t: TiredLegs | t.fired = True }
 
 fact sub01 {
   all t: Team | t.bench_named <= t.named_cap
@@ -105,7 +123,8 @@ fact sub04injury {
     ((i.open_play = True and i.replaced = True) implies i.token_advanced = True) and
     (i.keeper = True implies
       (i.replaced = True implies (i.cover = BenchKeeper and i.windows = 0))) and
-    ((i.same_group_empty = True and i.unused_outfield = True) implies i.played_short = False)
+    ((i.same_group_empty = True and i.unused_outfield = True and i.replace_available = True)
+      implies i.played_short = False)
 }
 
 fact sub08pick {
@@ -123,6 +142,26 @@ fact sub09cause {
   all s: Side |
     (s.cause = Fatigue implies (s.open_play = True and s.picked_keeper = False)) and
     (s.cause = Foul implies s.foul_victim = True)
+}
+
+fact sub10entry {
+  all e: Entry | e.fresh_wrong = False
+}
+
+fact sub11whoOff {
+  all t: TiredLegs |
+    t.fired = True implies (t.off_ok = True and t.below_floor = False)
+}
+
+fact sub12trigger {
+  all t: TiredLegs |
+    t.fired = True implies (t.too_early = False and t.gap_short = False)
+}
+
+fact sub13bench {
+  all t: Team |
+    t.bench_out = 0 and t.entry_out = False and
+    ((t.players_on >= 7 and t.players_on < 11) implies t.bench_named = 0)
 }
 
 // C-SUB-01
@@ -149,7 +188,8 @@ assert C_SUB_04 {
     ((i.open_play = True and i.replaced = True) implies i.token_advanced = True) and
     (i.keeper = True implies
       (i.replaced = True implies (i.cover = BenchKeeper and i.windows = 0))) and
-    ((i.same_group_empty = True and i.unused_outfield = True) implies i.played_short = False)
+    ((i.same_group_empty = True and i.unused_outfield = True and i.replace_available = True)
+      implies i.played_short = False)
 }
 
 // C-SUB-05
@@ -189,13 +229,41 @@ assert C_SUB_09 {
     (s.cause = Foul implies s.foul_victim = True)
 }
 
-check C_SUB_01 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side
-check C_SUB_02 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side
-check C_SUB_03 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side
-check C_SUB_04 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side
-check C_SUB_05 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side
-check C_SUB_06 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side
-check C_SUB_07 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side
-check C_SUB_08 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side
-check C_SUB_09 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side
-run sanity { } for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side
+// C-SUB-10
+assert C_SUB_10 {
+  all e: Entry | e.fresh_wrong = False
+}
+
+// C-SUB-11
+assert C_SUB_11 {
+  all t: TiredLegs |
+    t.fired = True implies (t.off_ok = True and t.below_floor = False)
+}
+
+// C-SUB-12
+assert C_SUB_12 {
+  all t: TiredLegs |
+    t.fired = True implies (t.too_early = False and t.gap_short = False)
+}
+
+// C-SUB-13
+assert C_SUB_13 {
+  all t: Team |
+    t.bench_out = 0 and t.entry_out = False and
+    ((t.players_on >= 7 and t.players_on < 11) implies t.bench_named = 0)
+}
+
+check C_SUB_01 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side, 2 Entry, 2 TiredLegs
+check C_SUB_02 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side, 2 Entry, 2 TiredLegs
+check C_SUB_03 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side, 2 Entry, 2 TiredLegs
+check C_SUB_04 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side, 2 Entry, 2 TiredLegs
+check C_SUB_05 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side, 2 Entry, 2 TiredLegs
+check C_SUB_06 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side, 2 Entry, 2 TiredLegs
+check C_SUB_07 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side, 2 Entry, 2 TiredLegs
+check C_SUB_08 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side, 2 Entry, 2 TiredLegs
+check C_SUB_09 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side, 2 Entry, 2 TiredLegs
+check C_SUB_10 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side, 2 Entry, 2 TiredLegs
+check C_SUB_11 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side, 2 Entry, 2 TiredLegs
+check C_SUB_12 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side, 2 Entry, 2 TiredLegs
+check C_SUB_13 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side, 2 Entry, 2 TiredLegs
+run sanity { } for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side, 2 Entry, 2 TiredLegs

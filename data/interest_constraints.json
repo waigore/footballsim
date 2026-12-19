@@ -10,7 +10,7 @@
     },
     {
       "id": "C-INT-02",
-      "text": "Every unplayed fixture that involves a followed club is Watch.",
+      "text": "A followed club's unplayed tie with no explicit choice defaults to Watch unless every followed side's watch preference is Auto; an explicit Watch or Auto choice on the tie wins. ADVANCE TO DATE may play a Watch tie without changing its Watch flag, choice marker or club preference, and a played tie is outside this rule.",
       "tiers": ["A", "B", "C"],
       "scope": "interest",
       "owner": "interest"
@@ -19,6 +19,62 @@
       "id": "C-INT-03",
       "text": "After any mid-season pending-fixture install, interest has re-synced before Continue can auto-sim.",
       "tiers": ["A", "B"],
+      "scope": "interest",
+      "owner": "interest"
+    },
+    {
+      "id": "C-INT-04",
+      "text": "Auto advance is stored as on or off; every followed club carries alert settings and no unfollowed club does.",
+      "tiers": ["A", "B"],
+      "scope": "interest",
+      "owner": "interest"
+    },
+    {
+      "id": "C-INT-05",
+      "text": "An active Auto advance run never passes an unplayed Watch fixture or an unviewed followed event before the clock.",
+      "tiers": ["A", "B"],
+      "scope": "interest",
+      "owner": "interest"
+    },
+    {
+      "id": "C-INT-06",
+      "text": "Every interest event carries a valid viewed mark and names a kind and club, so viewed events never re-stop Auto advance.",
+      "tiers": ["A", "B"],
+      "scope": "interest",
+      "owner": "interest"
+    },
+    {
+      "id": "C-INT-07",
+      "text": "A cooperative STOP lands on a clean day: no fixture before the clock is unplayed.",
+      "tiers": ["A", "B"],
+      "scope": "interest",
+      "owner": "interest"
+    },
+    {
+      "id": "C-INT-08",
+      "text": "A complete season leaves no fixture unplayed, so Auto advance can only stop on the Podium.",
+      "tiers": ["A", "B"],
+      "scope": "interest",
+      "owner": "interest"
+    },
+    {
+      "id": "C-INT-09",
+      "text": "A re-sync writes the followed default only to unplayed ties that carry no explicit choice, so a per-fixture Watch or Auto choice survives every re-sync.",
+      "tiers": ["A", "B"],
+      "scope": "interest",
+      "owner": "interest"
+    },
+    {
+      "id": "C-INT-10",
+      "text": "When two followed clubs share an unplayed tie that carries no explicit choice, the tie is Watch if either side prefers Watch, and Auto only when both sides prefer Auto.",
+      "tiers": ["A", "B"],
+      "scope": "interest",
+      "owner": "interest"
+    },
+    {
+      "id": "C-INT-11",
+      "text": "A player bulk for a club (Watch all or Auto for the club) clears the explicit choice on that club's unplayed ties before the club preference re-applies.",
+      "tiers": ["B"],
       "scope": "interest",
       "owner": "interest"
     }

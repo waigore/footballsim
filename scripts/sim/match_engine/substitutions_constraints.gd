@@ -4,7 +4,7 @@ extends ConstraintDomain
 
 const DEFERRED := []
 const SCOPES := ["kickoff", "full_time", "et_start", "removal", "selection", "injury",
-	"injury_cause"]
+	"injury_cause", "entry", "tired_legs"]
 const DOMAIN := "substitutions"
 
 const ID_BENCH := "C-SUB-01"
@@ -16,6 +16,10 @@ const ID_KEEPER := "C-SUB-06"
 const ID_COVER := "C-SUB-07"
 const ID_SELECTION := "C-SUB-08"
 const ID_CAUSE := "C-SUB-09"
+const ID_ENTRY := "C-SUB-10"
+const ID_WHO_OFF := "C-SUB-11"
+const ID_TRIGGER := "C-SUB-12"
+const ID_BENCH_AVAIL := "C-SUB-13"
 
 
 static var assert_on_breach := true
@@ -33,6 +37,7 @@ static func state_of(team: Dictionary, rules: Dictionary, extra: Dictionary = {}
 		"changes": changes,
 		"stoppages": stoppages,
 		"bench_named": int(team.get("bench_named", 0)),
+		"bench_out": int(team.get("bench_out", 0)),
 		"subs_made": int(team.get("subs_made", 0)),
 		"sub_limit": sub_limit,
 		"subs_left": int(team.get("subs_left", sub_limit)),
@@ -69,10 +74,19 @@ static func state_of(team: Dictionary, rules: Dictionary, extra: Dictionary = {}
 		"injury_same_group_empty": false,
 		"injury_unused_outfield": false,
 		"injury_played_short": false,
+		"injury_can_replace": int(team.get("subs_left", sub_limit)) > 0
+			and int(team.get("windows_used", 0)) < window_limit,
 		"injury_stand_in_possible": false,
 		"fatigue_open_play": true,
 		"fatigue_picked_keeper": false,
 		"foul_victim_matches": true,
+		"entry_fresh_wrong": false,
+		"entry_out": false,
+		"tired_fired": false,
+		"tired_off_ok": true,
+		"tired_below_floor": false,
+		"tired_too_early": false,
+		"tired_gap_short": false,
 	}
 	for key in extra:
 		state[key] = extra[key]
@@ -92,6 +106,10 @@ static func audit(scope: String, state: Dictionary) -> Dictionary:
 	found.append_array(_cover(state))
 	found.append_array(_selection(state))
 	found.append_array(_cause(state))
+	found.append_array(_entry(state))
+	found.append_array(_who_off(state))
+	found.append_array(_trigger(state))
+	found.append_array(_bench_avail(state, scope))
 	return _finish(scope, found)
 
 
@@ -177,7 +195,8 @@ static func _injury(state: Dictionary) -> Array:
 					and str(state.get("injury_cover_kind", "")) != "stand_in":
 				found.append(breach(ID_INJURY,
 					"the injured keeper was not covered by the stand-in"))
-	if bool(state.get("injury_same_group_empty", false)) \
+	if bool(state.get("injury_can_replace", true)) \
+			and bool(state.get("injury_same_group_empty", false)) \
 			and bool(state.get("injury_unused_outfield", false)) \
 			and bool(state.get("injury_played_short", false)):
 		found.append(breach(ID_INJURY,
@@ -216,6 +235,40 @@ static func _cause(state: Dictionary) -> Array:
 				"a foul injury hit a body other than the fouled player"))
 	elif cause != "":
 		found.append(breach(ID_CAUSE, "the injury cause is unknown: %s" % cause))
+	return found
+
+
+static func _entry(state: Dictionary) -> Array:
+	var found: Array = []
+	if bool(state.get("entry_fresh_wrong", false)):
+		found.append(breach(ID_ENTRY,
+			"a substitute entered fresher than his carried condition"))
+	return found
+
+
+static func _who_off(state: Dictionary) -> Array:
+	var found: Array = []
+	if not bool(state.get("tired_fired", false)):
+		return found
+	if not bool(state.get("tired_off_ok", true)):
+		found.append(breach(ID_WHO_OFF,
+			"the body taken off was not the highest-need outfielder"))
+	if bool(state.get("tired_below_floor", false)):
+		found.append(breach(ID_WHO_OFF,
+			"a tired-legs change fired with need at or below 0.10"))
+	return found
+
+
+static func _trigger(state: Dictionary) -> Array:
+	var found: Array = []
+	if not bool(state.get("tired_fired", false)):
+		return found
+	if bool(state.get("tired_too_early", false)):
+		found.append(breach(ID_TRIGGER,
+			"a tired-legs change fired before 2700 s of clock"))
+	if bool(state.get("tired_gap_short", false)):
+		found.append(breach(ID_TRIGGER,
+			"a tired-legs change fired within 200 s of the side's last one"))
 	return found
 
 
@@ -265,13 +318,29 @@ static func _cover(state: Dictionary) -> Array:
 	return found
 
 
+static func _bench_avail(state: Dictionary, scope: String) -> Array:
+	var found: Array = []
+	var bad := int(state.get("bench_out", 0))
+	if bad > 0:
+		found.append(breach(ID_BENCH_AVAIL,
+			"the named bench holds %d unavailable or ineligible bodies" % bad))
+	if bool(state.get("entry_out", false)):
+		found.append(breach(ID_BENCH_AVAIL,
+			"an unavailable or ineligible body entered as a substitute"))
+	var on := int(state.get("players_on", 11))
+	var named := int(state.get("bench_named", 0))
+	if scope == "kickoff" and on >= 7 and on < 11 and named > 0:
+		found.append(breach(ID_BENCH_AVAIL,
+			"a short side names %d bench bodies instead of starting empty" % named))
+	return found
+
 static func registry_counts() -> Dictionary:
 	return ConstraintRegistry.counts("substitutions")
 
 
 static func checked_ids() -> Array:
 	return [ID_BENCH, ID_CHANGES, ID_WINDOWS, ID_INJURY, ID_EXTRA, ID_KEEPER, ID_COVER,
-		ID_SELECTION, ID_CAUSE]
+		ID_SELECTION, ID_CAUSE, ID_ENTRY, ID_WHO_OFF, ID_TRIGGER, ID_BENCH_AVAIL]
 
 
 

@@ -18,6 +18,29 @@ static func append_squad(out: Dictionary, club_id: String, mode: String, club: D
 	out["blocks"].append({"k": "section", "text": "SQUAD"})
 	var squad := WikiModel.repo().squad(club_id)
 	var stand_in := stand_in_id(club_id)
+	var absences := _merged_absences(club_id, squad)
+	var registrations := WikiRegistration.flags(club_id)
+	var view := AttrView.normalize(mode)
+	var full := view == "FULL"
+	out["blocks"].append({"k": "door", "items": [
+		{"text": "SIMPLIFIED", "id": "attrs:SIMPLIFIED",
+			"accent": WikiModel.hex(club.get("color", Color.WHITE)), "on": not full},
+		{"text": "FULL", "id": "attrs:FULL",
+			"accent": WikiModel.hex(club.get("color", Color.WHITE)), "on": full},
+	]})
+	var show_condition := SeasonCondition.enabled()
+	var conditions := SeasonCondition.map_all()
+	var squad_rows := _squad_rows(squad, stand_in, full, show_condition, conditions)
+	var extras := _append_extras(squad_rows, squad, stand_in, absences, registrations)
+	var columns := _squad_columns(full, show_condition, extras)
+	out["blocks"].append({
+		"k": "table", "cols": columns["head"],
+		"widths": columns["widths"], "text_cols": columns["text"],
+		"rows": squad_rows,
+	})
+
+
+static func _merged_absences(club_id: String, squad: Array) -> Dictionary:
 	var absences := WikiAbsence.statuses(club_id)
 	for p in squad:
 		var labels := CupTied.labels_at(club_id, str(p.get("id", "")))
@@ -32,17 +55,11 @@ static func append_squad(out: Dictionary, club_id: String, mode: String, club: D
 			if not parts.has(label):
 				parts.append(label)
 		absences[pid] = WikiAbsence.SEPARATOR.join(PackedStringArray(parts))
-	var registrations := WikiRegistration.flags(club_id)
-	var view := AttrView.normalize(mode)
-	var full := view == "FULL"
-	out["blocks"].append({"k": "door", "items": [
-		{"text": "SIMPLIFIED", "id": "attrs:SIMPLIFIED",
-			"accent": WikiModel.hex(club.get("color", Color.WHITE)), "on": not full},
-		{"text": "FULL", "id": "attrs:FULL",
-			"accent": WikiModel.hex(club.get("color", Color.WHITE)), "on": full},
-	]})
-	var show_condition := SeasonCondition.enabled()
-	var conditions := SeasonCondition.map_all()
+	return absences
+
+
+static func _squad_rows(squad: Array, stand_in: String, full: bool,
+		show_condition: bool, conditions: Dictionary) -> Array:
 	var squad_rows: Array = []
 	for p in squad:
 		var pos_text := "GK" if str(p.get("id", "")) == stand_in else str(p["pos"])
@@ -58,16 +75,11 @@ static func append_squad(out: Dictionary, club_id: String, mode: String, club: D
 			"club_cell": 1,
 			"target": {"page": WikiModel.PLAYER, "id": str(p["id"])},
 		})
-	var squad_head := ["#", "PLAYER", "POS", "OVR"]
-	var squad_widths := [0.09, 0.55, 0.19, 0.17]
-	var squad_text := [1, 2]
-	if show_condition:
-		squad_head.append("CONDITION")
-		squad_widths = [0.08, 0.42, 0.14, 0.12, 0.24]
-	if full:
-		squad_head.append_array(AttrView.FACE_HEADS)
-		squad_widths = [0.05, 0.29, 0.09, 0.07, 0.07]
-		squad_text = [1, 2]
+	return squad_rows
+
+
+static func _append_extras(squad_rows: Array, squad: Array, stand_in: String,
+		absences: Dictionary, registrations: Dictionary) -> Array:
 	var extras: Array = []
 	if not absences.is_empty():
 		extras.append("STATUS")
@@ -87,6 +99,20 @@ static func append_squad(out: Dictionary, club_id: String, mode: String, club: D
 			row["cells"].append("STAND-IN" if pid == stand_in else "")
 		if not registrations.is_empty():
 			row["cells"].append(str(registrations.get(pid, "")))
+	return extras
+
+
+static func _squad_columns(full: bool, show_condition: bool, extras: Array) -> Dictionary:
+	var squad_head := ["#", "PLAYER", "POS", "OVR"]
+	var squad_widths := [0.09, 0.55, 0.19, 0.17]
+	var squad_text := [1, 2]
+	if show_condition:
+		squad_head.append("CONDITION")
+		squad_widths = [0.08, 0.42, 0.14, 0.12, 0.24]
+	if full:
+		squad_head.append_array(AttrView.FACE_HEADS)
+		squad_widths = [0.05, 0.29, 0.09, 0.07, 0.07]
+		squad_text = [1, 2]
 	squad_head.append_array(extras)
 	if extras.size() == 1 and not full and not show_condition:
 		squad_widths = [0.08, 0.46, 0.16, 0.13, 0.17]
@@ -96,11 +122,7 @@ static func append_squad(out: Dictionary, club_id: String, mode: String, club: D
 		squad_text = [1, 2, 4, 5]
 	elif squad_widths.size() != squad_head.size():
 		squad_widths = _even_widths(squad_head.size())
-	out["blocks"].append({
-		"k": "table", "cols": squad_head,
-		"widths": squad_widths, "text_cols": squad_text,
-		"rows": squad_rows,
-	})
+	return {"head": squad_head, "widths": squad_widths, "text": squad_text}
 
 
 static func stand_in_id(club_id: String) -> String:
@@ -130,10 +152,18 @@ static func append_registration(out: Dictionary, club_id: String) -> void:
 			int(registration["association_min"])], false],
 	]
 	if int(registration["non_eu_cap"]) >= 0:
-		lines.append(["NON-EU", "%d / %d" % [int(registration["non_eu"]),
-			int(registration["non_eu_cap"])], false])
+		var non_eu_label := "%d / %d" % [int(registration["non_eu"]),
+			int(registration["non_eu_cap"])]
+		if int(registration.get("senior_non_eu_cap", -1)) >= 0:
+			non_eu_label = "%s · SENIOR %d / %d" % [non_eu_label,
+				int(registration.get("senior_non_eu", 0)),
+				int(registration["senior_non_eu_cap"])]
+		lines.append(["NON-EU", non_eu_label, false])
 		if int(registration["non_eu_cap"]) == 0:
 			lines.append(["NON-EU", "NO NON-EU PLACE · A CAP OF ZERO", false])
+	if int(registration.get("matchday_non_eu_cap", -1)) >= 0:
+		lines.append(["MATCHDAY", "MAX %d NON-EU" % int(registration["matchday_non_eu_cap"]),
+			false])
 	out["blocks"].append({"k": "kv", "items": lines})
 
 

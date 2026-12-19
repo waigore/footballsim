@@ -122,7 +122,7 @@ func test_a_cup_draw_postpones_the_league_game_not_the_cup_tie() -> void:
 	assert_true(str(after["kickoff"]) > original,
 		"the league fixture did not yield to the cup tie")
 	assert_eq(int(after["matchday"]), matchday, "the postponed league game lost its matchday")
-	assert_true(FixtureCalendar.weekday_of(FixtureCalendar.days_from(str(after["kickoff"])))
+	assert_true(CalendarArithmetic.weekday_of(CalendarArithmetic.days_from(str(after["kickoff"])))
 		in FixtureScheduler.MIDWEEK, "the postponed game did not land on a midweek")
 	assert_eq(_clashes().size(), 0, "the cup draw double-booked a club")
 	assert_true(bool(FixturesConstraints.scan("fixtures").get("ok", false)),
@@ -138,12 +138,24 @@ func test_a_uefa_league_phase_install_never_double_books() -> void:
 
 func test_the_clock_never_plays_a_club_twice() -> void:
 	var season := _season(SNAP_REAL)
-	var guard := 0
-	while guard < 120 and season.save.status() != "complete":
-		if season.save.current_date() >= "2026-11-01":
-			break
+	assert_eq(_clashes().size(), 0, "the calendar double-booked a club before the clock moved")
+	var dates: Array = []
+	for row in PLDatabase.rows(
+			"SELECT DISTINCT substr(kickoff, 1, 10) AS day FROM league_fixture "
+			+ "WHERE status <> 'played' AND stage <> '' AND kickoff < '2026-11-01' "
+			+ "ORDER BY day;"):
+		dates.append(str(row["day"]))
+	assert_gte(dates.size(), 1, "the calendar installed no cup night before November")
+	PLDatabase.transaction("BEGIN TRANSACTION;")
+	PLDatabase.execute(
+		"UPDATE league_fixture SET status = 'played', home_goals = 2, away_goals = 1 "
+		+ "WHERE status <> 'played' AND IFNULL(stage, '') = '' AND kickoff < '2026-11-01';")
+	season.record.standings.recompute()
+	PLDatabase.transaction("COMMIT;")
+	for day in dates:
+		season.save.set_date(str(day))
+		season.save.reload()
 		TestSeasonMint.fast_advance(season)
-		guard += 1
 		assert_eq(_clashes().size(), 0,
 			"a club was booked twice on %s" % season.save.current_date())
 

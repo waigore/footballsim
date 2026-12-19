@@ -23,7 +23,9 @@ The Tier C proof for the lineup constraint registry. The model lives here, at
 
 Signatures: `Player` (eligible / available / keeper bits plus the `def`, `phy`,
 `ovr` and `number` the stand-in order reads), `Bool`, `Lineup` (saved and
-fielded sets, the `glove` slot, and the fielded and preferred catalogue bits).
+fielded sets, the `glove` slot, the `kicked_off` bit and per-player shirt
+assignment for the short-XI contiguous 1..N rule, and the fielded and preferred
+catalogue bits).
 The model runs at `6 Player, 2 Lineup`, except `C_LINEUP_02`, which needs
 `14 Player` so eleven fit players and an unavailable one can coexist. Raise a bound only when a predicate needs it, and record the
 reason here.

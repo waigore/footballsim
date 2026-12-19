@@ -11,7 +11,7 @@ static func template() -> MatchEngine:
 	return _boot
 
 
-static func match(seed_in: int) -> MatchEngine:
-	var eng := MatchEngine.new(seed_in, "ENG-MUN1", "ENG-MCI1")
+static func match(seed_in: int, home: String = "ENG-MUN1", away: String = "ENG-MCI1") -> MatchEngine:
+	var eng := MatchEngine.new(seed_in, home, away)
 	eng.verbose = false
 	return eng

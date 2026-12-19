@@ -6,6 +6,15 @@ const STALE_SECONDS := 3600
 
 static var _claimed: Dictionary = {}
 
+static var save_dir: String = "":
+	set(value):
+		save_dir = value
+		LeagueSave.dir = value if value != "" else LeagueSave.DEFAULT_DIR
+
+static var stray_save: LeagueSave:
+	get:
+		return LeagueSave.new()
+
 
 static func cache_dir() -> String:
 	return "user://_pristine_cache_%d" % OS.get_process_id()
@@ -114,6 +123,8 @@ static func _stale(path: String, now: int) -> bool:
 
 
 static func _drop(path: String) -> void:
+	if not DirAccess.dir_exists_absolute(path):
+		return
 	for name in DirAccess.get_directories_at(path):
 		_drop(path.path_join(name))
 	for name in DirAccess.get_files_at(path):

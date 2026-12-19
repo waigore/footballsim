@@ -9,6 +9,8 @@ var _labels: Array = []
 var _doors: Array = []
 var _fields: Array = []
 var _cards: Array = []
+var _outcomes: Array = []
+var _packages: Array = []
 
 
 func _init() -> void:
@@ -20,7 +22,8 @@ func _init() -> void:
 
 func settle(items: Array, vp: Vector2) -> void:
 	size = Vector2(maxf(vp.x, 1.0), maxf(vp.y, 1.0))
-	var used := {"row": 0, "label": 0, "door": 0, "field": 0, "card": 0}
+	var used := {"row": 0, "label": 0, "door": 0, "field": 0, "card": 0, "outcome": 0,
+		"package": 0}
 	for item in items:
 		var rect: Rect2 = item["rect"]
 		var kind := str(item.get("kind", ""))
@@ -37,15 +40,30 @@ func settle(items: Array, vp: Vector2) -> void:
 			"seller", "bubble":
 				MarketBoardChrome.card_at(_card(used["card"]), rect, item)
 				used["card"] += 1
+			"outcome":
+				MarketBoardChrome.outcome_at(_outcome(used["outcome"]), rect, item)
+				used["outcome"] += 1
+			"package":
+				MarketBoardChrome.package_at(_package(used["package"]), rect, item)
+				used["package"] += 1
 			"window", "market_row", "war", "war_closed", "free_agent", "loan", "mover", \
-					"bid", "term", "check", "step":
+					"bid", "term", "verdict", "check", "step":
 				MarketBoardRows.paint(_row(used["row"]), rect, kind, item)
 				used["row"] += 1
 	BoardPool.hide_tail(_labels, used["label"])
 	BoardPool.hide_tail(_rows, used["row"])
 	BoardPool.hide_tail(_doors, used["door"])
-	BoardPool.hide_tail(_fields, used["field"])
-	BoardPool.hide_tail(_cards, used["card"])
+	_hide_dicts(_fields, used["field"], "panel")
+	_hide_dicts(_cards, used["card"], "panel")
+	BoardPool.hide_tail(_outcomes, used["outcome"])
+	BoardPool.hide_tail(_packages, used["package"])
+
+
+func _hide_dicts(pool: Array, used: int, key: String) -> void:
+	for i in range(used, pool.size()):
+		var node: Control = (pool[i] as Dictionary).get(key) as Control
+		if node != null:
+			node.visible = false
 
 
 func _card(index: int) -> Dictionary:
@@ -82,3 +100,15 @@ func _door(index: int) -> Panel:
 	while _doors.size() <= index:
 		_doors.append(MarketBoardChrome.make_door(self, _doors.size()))
 	return _doors[index] as Panel
+
+
+func _outcome(index: int) -> Panel:
+	while _outcomes.size() <= index:
+		_outcomes.append(MarketBoardChrome.make_outcome(self, _outcomes.size()))
+	return _outcomes[index] as Panel
+
+
+func _package(index: int) -> Panel:
+	while _packages.size() <= index:
+		_packages.append(MarketBoardChrome.make_package(self, _packages.size()))
+	return _packages[index] as Panel

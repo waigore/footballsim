@@ -39,6 +39,10 @@
   "BEL": {
    "code": "RBFA",
    "name": "Belgium"
+  },
+  "GRE": {
+   "code": "EPO",
+   "name": "Greece"
   }
  },
  "defaults": [
@@ -179,6 +183,26 @@
      "open": "2027-01-01"
     }
    ]
+  },
+  "GRE": {
+   "2026-27": [
+    {
+     "id": "summer",
+     "open": "2026-07-01",
+     "close": "2026-09-11"
+    },
+    {
+     "id": "winter",
+     "open": "2027-01-02",
+     "close": "2027-02-05"
+    }
+   ]
   }
+ },
+ "generated": {
+  "GRE": [
+   {"id": "summer", "open": "07-01", "close": "09-11"},
+   {"id": "winter", "open": "01-02", "close": "02-05"}
+  ]
  }
 }

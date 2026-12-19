@@ -3,6 +3,7 @@ extends Control
 
 signal kick_off
 signal cancelled
+signal skipped
 signal browse(page: String, id: String)
 
 var view: Dictionary = {}
@@ -10,9 +11,6 @@ var ui_scale := 1.0
 var touch := false
 var mouse := Vector2(-1000, -1000)
 
-var auto_left := 0.0
-
-var held := false
 var buttons: Array = []
 
 var screen: PreMatchView = null
@@ -43,8 +41,6 @@ func _init() -> void:
 
 func setup(v: Dictionary) -> void:
 	view = v
-	held = false
-	auto_left = float(v.get("auto_seconds", 10.0))
 	names.clear()
 	_dirty = true
 
@@ -76,15 +72,6 @@ func _process(delta: float) -> void:
 	if interest.tick(delta):
 		queue_redraw()
 	_sync()
-	if held or interest.is_open() or auto_left <= 0.0:
-		return
-	var before := int(ceil(auto_left))
-	auto_left = maxf(0.0, auto_left - delta)
-	if int(ceil(auto_left)) != before:
-		_dirty = true
-	_sync()
-	if auto_left <= 0.0:
-		kick_off.emit()
 
 
 func _sync() -> void:
@@ -108,7 +95,7 @@ func settle() -> void:
 func layout(vp: Vector2) -> Dictionary:
 	if screen != null:
 		buttons = screen.layout(vp)["buttons"]
-	return PreMatchView.geometry(vp, touch)
+	return PreMatchView.geometry(vp, touch, bool(view.get("skip", false)))
 
 
 static func kick_width(vp: Vector2) -> float:
@@ -137,24 +124,16 @@ func set_mouse(p: Vector2) -> void:
 
 func click(id: String) -> void:
 	if id.begins_with("club:"):
-		hold()
 		browse.emit(WikiModel.TEAM, id.substr(5))
 	elif id.begins_with("player:"):
-		hold()
 		browse.emit(WikiModel.PLAYER, id.substr(7))
 	elif id == "kick":
 		kick_off.emit()
 	elif id == "skip":
-		hold()
+		if bool(view.get("skip", false)):
+			skipped.emit()
 	elif id == "back":
 		cancelled.emit()
-
-
-func hold() -> void:
-	held = true
-	auto_left = 0.0
-	_dirty = true
-	_sync()
 
 
 func key(code: int) -> bool:
@@ -163,7 +142,9 @@ func key(code: int) -> bool:
 	elif code == KEY_ESCAPE or code == KEY_BACKSPACE:
 		cancelled.emit()
 	elif code == KEY_S:
-		hold()
+		if not bool(view.get("skip", false)):
+			return false
+		skipped.emit()
 	else:
 		return false
 	return true

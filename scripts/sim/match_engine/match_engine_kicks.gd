@@ -74,7 +74,14 @@ func shoot_ball(p: MatchPlayer, aim_y: float, aim_z: float, power: float = 1.0, 
 	var dist: float = p.pos.distance_to(goal)
 	var pressure = pressure_on(p)
 	var gkk = _gk_of(1 - p.team)
-	var xg: float = penalty_conversion(p) if kind == "penalty" else expected_goals(p.pos, aim_y, p.team, p)
+	var xg: float = MatchPricingSheet.penalty_conversion(int(p.attr["sho"])) \
+		if kind == "penalty" else expected_goals(p.pos, aim_y, p.team, p)
+	var state := _shot_state(p, goal, gkk, xg, power, aim_y, aim_z, dist, pressure, force_goal)
+	_commit_shot(p, goal, dist, pressure, xg, kind, force_goal, state)
+
+
+func _shot_state(p: MatchPlayer, goal: Vector2, gkk: MatchPlayer, xg: float, power: float, aim_y: float,
+		aim_z: float, dist: float, pressure: float, force_goal: bool) -> Dictionary:
 	var side := 1.0 if rng.randf() < 0.5 else -1.0
 	var corner: float = goal.y + side * minf(GOAL_W * 0.5 - 0.12, rng.randf_range(2.1, 3.45))
 	var framed_y: float = goal.y + clampf(aim_y, -GOAL_W * 0.5 + 0.30, GOAL_W * 0.5 - 0.30)
@@ -95,7 +102,7 @@ func shoot_ball(p: MatchPlayer, aim_y: float, aim_z: float, power: float = 1.0, 
 		branch_kind = "planned"
 		speed *= 0.96
 	else:
-		var split := _shot_split(xg, priced_save)
+		var split := MatchPricingSheet.shot_split(xg, priced_save)
 		var roll: float = rng.randf()
 		branch_kind = "planned" if roll < float(split[0]) else ("save" if roll < float(split[0]) + float(split[1]) else "miss")
 		if roll < float(split[0]):
@@ -114,7 +121,6 @@ func shoot_ball(p: MatchPlayer, aim_y: float, aim_z: float, power: float = 1.0, 
 			framed_y = goal.y + side * (GOAL_W * 0.5 + _miss_spray(p, dist, pressure))
 	var ang = atan2(framed_y - p.pos.y, goal.x - p.pos.x)
 	var dir = Vector2(cos(ang), sin(ang))
-	var tg0: float = (goal.x - p.pos.x) / maxf(absf(dir.x), 0.05) * signf(goal.x - p.pos.x)
 	var flight: float = maxf(0.12, dist / maxf(speed, 1.0))
 	var drag: float = clampf(0.055 * flight, 0.0, 0.85)
 	flight = maxf(0.12, -log(1.0 - drag) / 0.055)
@@ -130,6 +136,13 @@ func shoot_ball(p: MatchPlayer, aim_y: float, aim_z: float, power: float = 1.0, 
 	ball.vel = dir * speed
 	ball.z = 0.11
 	ball.spin = 0.0
+	return {
+		"priced_save": priced_save, "branch_kind": branch_kind, "framed_y": framed_y, "zt": zt,
+	}
+
+
+func _commit_shot(p: MatchPlayer, goal: Vector2, dist: float, pressure: float, xg: float,
+		kind: String, force_goal: bool, state: Dictionary) -> void:
 	ball.owner_id = -1
 	_note_touch(p)
 	_note_play(p, "kick")
@@ -137,8 +150,8 @@ func shoot_ball(p: MatchPlayer, aim_y: float, aim_z: float, power: float = 1.0, 
 	ball.shot_team = p.team
 	ball.shot_time = clock
 	ball.shot_saved = false
-	ball.shot_save_p = -1.0 if force_goal else priced_save
-	ball.shot_branch = branch_kind
+	ball.shot_save_p = -1.0 if force_goal else float(state["priced_save"])
+	ball.shot_branch = str(state["branch_kind"])
 	if kind == "penalty":
 		penalty_live = true
 		penalty_live_taker_id = p.id
@@ -146,6 +159,8 @@ func shoot_ball(p: MatchPlayer, aim_y: float, aim_z: float, power: float = 1.0, 
 	_mark_offside_at_kick(p)
 	if not force_goal:
 		ball.assist_id = -1
+	var framed_y: float = float(state["framed_y"])
+	var zt: float = float(state["zt"])
 	if absf(framed_y - goal.y) < GOAL_W * 0.5 and zt < GOAL_H and zt > -0.1:
 		p.stats["on_target"] += 1
 		stats[p.team]["on_target"] += 1
@@ -160,6 +175,11 @@ func shoot_ball(p: MatchPlayer, aim_y: float, aim_z: float, power: float = 1.0, 
 	stats[p.team]["xg"] += xg
 	if xg > 0.28:
 		stats[p.team]["big_chances"] += 1
+	_emit_shot(p, xg, dist, pressure, kind, goal)
+
+
+func _emit_shot(p: MatchPlayer, xg: float, dist: float, pressure: float, kind: String,
+		goal: Vector2) -> void:
 	_emit("shot", _narrate("shot", {"player": p.name, "dist": dist, "xg": xg, "pressure": pressure, "shot_kind": kind}), p.team, p, {"xg": xg})
 	var near_def := 0
 	var min_def := 99.0
@@ -180,7 +200,6 @@ func shoot_ball(p: MatchPlayer, aim_y: float, aim_z: float, power: float = 1.0, 
 		_vlog("SHOT %s dist=%.1f role=%s near_def=%d mindef=%.1f goalside=%d gkdist_goal=%.1f press=%.2f" % [p.name, dist, p.role, near_def, min_def, goal_side_def, _gkdbg.pos.distance_to(gpos) if _gkdbg else -1, pressure])
 	_flash(0.7)
 	brain.on_shot(p)
-
 
 func expected_goals(pos: Vector2, aim_y: float, team: int, shooter: Variant = null) -> float:
 	var goal: Vector2 = target_goal_pos(team)

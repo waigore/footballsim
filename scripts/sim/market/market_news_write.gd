@@ -53,38 +53,111 @@ static func create(kind: String, deal: Dictionary, date: String) -> bool:
 			str(deal.get("from_club_id", "")), str(deal.get("to_club_id", "")),
 			str(deal.get("to_club_id", "")), str(deal.get("war_id", "")), key):
 		return false
+	_capture_deal(date, kind, deal, deal_id)
 	prune(season)
 	return true
 
 
+static func _capture_deal(date: String, kind: String, deal: Dictionary, deal_id: String) -> void:
+	var save := LeagueSave.current
+	if save == null:
+		return
+	var from := str(deal.get("from_club_id", ""))
+	var to := str(deal.get("to_club_id", ""))
+	var player := str(deal.get("player_id", ""))
+	var war_id := str(deal.get("war_id", ""))
+	var ref_kind := "war" if war_id != "" else "deal"
+	var ref_id := war_id if war_id != "" else deal_id
+	var detail := ""
+	if kind == MarketNews.FAILED or kind == MarketNews.BLOCKED:
+		detail = str(deal.get("reason", ""))
+	var extra := {"deal_id": deal_id, "deal_state": str(deal.get("state", ""))}
+	LeagueInterestEvent.capture_transfer(save, date, kind, from, to, player, ref_kind, ref_id,
+		detail, extra)
+	LeagueInterestEvent.capture_transfer(save, date, kind, to, from, player, ref_kind, ref_id,
+		detail, extra)
+
+
 static func war(kind: String, war: Dictionary, date: String, bidder_id: String = "",
-		_detail: String = "") -> bool:
+		detail: String = "") -> bool:
 	if not MarketNews.available() or kind == "" or str(war.get("id", "")) == "":
 		return false
 	var war_id := str(war.get("id", ""))
 	var key := "%s|%s|%s" % [war_id, kind, bidder_id]
 	if _seen(key):
 		return false
+	var payload_detail := detail
+	var extra := {}
+	if kind == MarketNews.WAR_RESOLVED:
+		payload_detail = ""
+		if detail != "":
+			var deal := MarketDealRecords.load(detail)
+			if not deal.is_empty():
+				extra["deal_id"] = detail
+				extra["deal_state"] = str(deal.get("state", ""))
+	elif detail == "cleared":
+		extra["cleared"] = true
 	var season := int(war.get("season_index", 0))
 	if not _insert(season, date, kind, "", str(war.get("player_id", "")),
 			str(war.get("from_club_id", "")), bidder_id, bidder_id, war_id, key):
 		return false
+	var save := LeagueSave.current
+	if save != null:
+		var seller := str(war.get("from_club_id", ""))
+		var player := str(war.get("player_id", ""))
+		LeagueInterestEvent.capture_transfer(save, date, kind, seller, bidder_id, player, "war",
+			war_id, payload_detail, extra)
+		LeagueInterestEvent.capture_transfer(save, date, kind, bidder_id, seller, player, "war",
+			war_id, payload_detail, extra)
 	prune(season)
 	return true
 
 
+static func cleared(deal: Dictionary, date: String) -> bool:
+	var war_id := str(deal.get("war_id", ""))
+	if war_id == "":
+		return false
+	var war := {"id": war_id, "season_index": int(deal.get("season_index", 0)),
+		"player_id": str(deal.get("player_id", "")),
+		"from_club_id": str(deal.get("from_club_id", ""))}
+	return war(MarketNews.SIGNED, war, date, str(deal.get("to_club_id", "")), "cleared")
+
+
 static func registration(club_id: String, player_id: String, competition_id: String,
-		code: String, date: String) -> bool:
+		code: String, date: String, deal_id: String = "", war_id: String = "") -> bool:
 	if not MarketNews.available() or club_id == "" or player_id == "":
 		return false
+	var resolved_war := war_id
+	var deal := {}
+	if deal_id != "":
+		deal = MarketDealRecords.load(deal_id)
+		if resolved_war == "":
+			resolved_war = str(deal.get("war_id", ""))
+	var ref_kind := "club"
+	var ref_id := club_id
+	if resolved_war != "":
+		ref_kind = "war"
+		ref_id = resolved_war
+	elif deal_id != "":
+		ref_kind = "deal"
+		ref_id = deal_id
+	var saga_ref := "%s|%s" % [ref_kind, ref_id]
 	var season := _season()
-	var key := "%s|%s|%s|%s" % [MarketNews.UNREGISTERED, club_id, player_id, competition_id]
+	var key := "%s|%s|%s|%s|%s" % [MarketNews.UNREGISTERED, saga_ref, club_id, player_id,
+		competition_id]
 	if _seen(key):
 		return false
-	if not _insert(season, date, MarketNews.UNREGISTERED, "", player_id, "", club_id, club_id, "",
-			key):
+	var seller := str(deal.get("from_club_id", ""))
+	if seller == "" and ref_kind == "war" and MarketWarRecords.available():
+		seller = str(MarketWarRecords.load(ref_id).get("from_club_id", ""))
+	if not _insert(season, date, MarketNews.UNREGISTERED, deal_id, player_id, seller, club_id,
+			club_id, resolved_war, key):
 		return false
 	_event(date, MarketNews.UNREGISTERED, club_id, player_id, code)
+	if LeagueSave.current != null:
+		var extra := {"deal_id": deal_id, "war_id": resolved_war}
+		LeagueInterestEvent.capture_transfer(LeagueSave.current, date,
+			MarketNews.UNREGISTERED, club_id, seller, player_id, ref_kind, ref_id, code, extra)
 	prune(season)
 	return true
 
@@ -102,6 +175,9 @@ static func listing(kind: String, club_id: String, player_id: String, competitio
 	if not _insert(season, date, kind, "", player_id, from_id, to_id, club_id, "", key):
 		return false
 	_event(date, kind, club_id, player_id, detail)
+	if LeagueSave.current != null:
+		LeagueInterestEvent.capture_transfer(LeagueSave.current, date, kind, club_id,
+			from_id if to_id != "" else to_id, player_id, "club", club_id, detail)
 	prune(season)
 	return true
 
@@ -123,6 +199,9 @@ static func ffp(kind: String, club_id: String, points: int, date: String,
 			[season, date, kind, club_id, points, key]):
 		return false
 	_event(date, kind, club_id, "", str(points))
+	if LeagueSave.current != null:
+		LeagueInterestEvent.capture_transfer(LeagueSave.current, date, kind, club_id, "",
+			"", "club", club_id, str(points))
 	prune(season)
 	return true
 

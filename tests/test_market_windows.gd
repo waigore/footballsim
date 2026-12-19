@@ -11,10 +11,10 @@ var pristine_ready := false
 
 func before_all() -> void:
 	PLDatabase.cache_dir = CACHE_DIR
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var built := LeagueSeason.create("_windows_pristine", "generated", "fixture_days", SEED, ["PL"])
 	assert_not_null(built, "the windows pristine season was not created")
 	TestSeasonMint.snapshot(built, SAVE_DIR)
@@ -28,10 +28,10 @@ func after_all() -> void:
 	open_seasons.clear()
 	pristine_ready = false
 	_clean()
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _clean() -> void:
@@ -49,10 +49,10 @@ func _season(name: String) -> LeagueSeason:
 
 func test_the_four_associations_ship_with_their_codes() -> void:
 	var codes := MarketWindows.codes()
-	assert_eq(codes.size(), 10, "the market does not ship the ten associations")
+	assert_eq(codes.size(), 11, "the market does not ship the eleven associations")
 	for pair in [["ENG", "FA"], ["ESP", "RFEF"], ["GER", "DFB"], ["ITA", "FIGC"],
 			["NED", "KNVB"], ["FRA", "FFF"], ["BRA", "CBF"], ["ARG", "AFA"],
-			["POR", "FPF"], ["BEL", "RBFA"]]:
+			["POR", "FPF"], ["BEL", "RBFA"], ["GRE", "EPO"]]:
 		assert_true(codes.has(str(pair[0])), "%s is not an association" % str(pair[0]))
 		assert_eq(MarketWindows.code(str(pair[0])), str(pair[1]), "%s has the wrong code" % str(pair[0]))
 
@@ -63,13 +63,16 @@ func test_the_state_comes_from_the_date_alone() -> void:
 	assert_eq(str(summer.get("opens_on", "")), "2026-06-10", "the summer window opens on another day")
 	assert_eq(str(summer.get("closes_on", "")), "2026-09-01", "the summer window closes on another day")
 	assert_eq(str(summer.get("source", "")), "real", "the shipped season is not marked real")
+	assert_true(MarketWindows.any_open("2026-08-01"), "August reports no association window open")
 	var shut := MarketWindows.state("2026-09-02", "ENG")
 	assert_false(bool(shut.get("open", false)), "2 September is still in the window")
 	assert_eq(str(shut.get("opens_on", "")), "2027-01-01", "the closed state loses the opening date")
 	assert_eq(str(shut.get("season_label", "")), "2026-27", "the closed state loses its season")
+	assert_false(MarketWindows.any_open("2026-10-15"), "mid-season reports an association window open")
 	var winter := MarketWindows.state("2027-01-01", "ENG")
 	assert_true(bool(winter.get("open", false)), "1 January is not in the English winter window")
 	assert_eq(str(winter.get("id", "")), "winter", "the winter window has the wrong id")
+	assert_true(MarketWindows.any_open("2027-01-01"), "1 January reports no association window open")
 
 
 func test_a_jump_across_the_window_still_ticks_each_day() -> void:
@@ -184,7 +187,7 @@ func test_edge_dates_and_tick_guards() -> void:
 	assert_eq(MarketWindows.windows("2026-27", "ZZ").size(), 0, "an unknown country still yields windows")
 	var shut := MarketWindows.state("", "ENG")
 	assert_false(bool(shut.get("open", false)), "a blank date opens a window")
-	assert_eq(MarketWindows.board("2026-08-01").size(), 10, "the board does not list every association")
+	assert_eq(MarketWindows.board("2026-08-01").size(), 11, "the board does not list every association")
 	assert_false(bool(MarketTick.advance(null, "2026-08-01", "2026-08-02").get("ok", false)), "a null season still ticks")
 	assert_eq(MarketTick.walk(null, "2026-08-01", "2026-08-02"), 0, "a null walk still advances")
 	assert_eq(MarketTick.window_days("", "2026-08-02", "ENG"), 0, "a blank from-date still counts")
@@ -200,12 +203,12 @@ func test_the_isolated_verb_reports_open_and_closed_and_names_no_deal_or_ledger(
 	var verb: Script = load("res://tools/market_sim/windows.gd")
 	var open_run: Dictionary = verb.run({"date": "2026-08-01"})
 	assert_true(bool(open_run.get("ok", false)), "the isolated verb refused an August date")
-	assert_eq(int(open_run.get("open", -1)), 10, "August does not open every association")
-	assert_eq((open_run.get("associations", []) as Array).size(), 10,
+	assert_eq(int(open_run.get("open", -1)), 11, "August does not open every association")
+	assert_eq((open_run.get("associations", []) as Array).size(), 11,
 		"the isolated verb dropped an association")
-	var shut_run: Dictionary = verb.run({"date": "2026-09-02"})
+	var shut_run: Dictionary = verb.run({"date": "2026-09-12"})
 	assert_true(bool(shut_run.get("ok", false)), "the isolated verb refused a September date")
-	assert_eq(int(shut_run.get("open", -1)), 0, "2 September still opens an association")
+	assert_eq(int(shut_run.get("open", -1)), 0, "12 September still opens an association")
 	var fee: Dictionary = shut_run.get("fee", {})
 	assert_false(bool(fee.get("ok", true)), "the isolated verb signed a fee deal outside a window")
 	assert_eq(str(fee.get("reason", "")), "window_closed", "the isolated refusal has no reason")
@@ -214,4 +217,4 @@ func test_the_isolated_verb_reports_open_and_closed_and_names_no_deal_or_ledger(
 	assert_true(bool(free.get("ok", false)), "the isolated verb refused a free agent")
 	var blank: Dictionary = verb.run({"date": ""})
 	assert_true(bool(blank.get("ok", false)), "the isolated verb refused a default date")
-	assert_eq(int(blank.get("open", -1)), 10, "the default date does not fall in the summer window")
+	assert_eq(int(blank.get("open", -1)), 11, "the default date does not fall in the summer window")

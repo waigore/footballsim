@@ -13,10 +13,10 @@ var open_ready := false
 
 func before_all() -> void:
 	PLDatabase.cache_dir = CACHE_DIR
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var built := LeagueSeason.create("_development_pristine", "generated", "fixture_days",
 		SEED, ["PL"], false)
 	assert_not_null(built, "the development pristine was not created")
@@ -31,10 +31,10 @@ func after_all() -> void:
 	opened.clear()
 	open_ready = false
 	_clean()
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _clean() -> void:
@@ -137,7 +137,7 @@ func test_the_bootstrap_seeds_grades_and_development_rows() -> void:
 
 func test_a_growth_tick_raises_the_subs_and_rederives_the_card() -> void:
 	var season := _fresh("growth")
-	var target := _youngest(season.save)
+	var target := _youngest()
 	assert_true(target != "", "no young player to develop")
 	var before := PLDatabase.row("SELECT ovr, subs FROM player WHERE id = ?;", [target])
 	var report := DevelopmentTick.month(season.save, MONTH)
@@ -157,7 +157,7 @@ func test_a_growth_tick_raises_the_subs_and_rederives_the_card() -> void:
 
 func test_repeating_a_month_is_a_no_op() -> void:
 	var season := _fresh("idempotent")
-	var target := _youngest(season.save)
+	var target := _youngest()
 	DevelopmentTick.month(season.save, MONTH)
 	var first := PLDatabase.row("SELECT ovr, subs FROM player WHERE id = ?;", [target])
 	var report := DevelopmentTick.month(season.save, MONTH)
@@ -171,7 +171,7 @@ func test_repeating_a_month_is_a_no_op() -> void:
 
 func test_a_fixed_seed_walks_up_then_down_across_seasons() -> void:
 	var season := _fresh("trajectory")
-	var target := _youngest(season.save)
+	var target := _youngest()
 	var start := int(PLDatabase.row("SELECT ovr FROM player WHERE id = ?;", [target]).get("ovr", 0))
 	DevelopmentTick.month(season.save, MONTH)
 	var peak := _peak_of(target)
@@ -189,7 +189,7 @@ func test_a_fixed_seed_walks_up_then_down_across_seasons() -> void:
 
 func test_free_agents_stagnate_before_the_peak_and_decline_after() -> void:
 	var season := _fresh("free_agent")
-	var target := _youngest(season.save)
+	var target := _youngest()
 	PLDatabase.execute("UPDATE player SET club_id = '' WHERE id = ?;", [target])
 	var before := _subs_of(target)
 	var young := _age_years(target, MONTH)
@@ -201,7 +201,7 @@ func test_free_agents_stagnate_before_the_peak_and_decline_after() -> void:
 
 func test_the_projection_reads_without_mutating() -> void:
 	var season := _fresh("projection")
-	var target := _youngest(season.save)
+	var target := _youngest()
 	var row := PLDatabase.row("SELECT * FROM player_development WHERE player_id = ?;", [target])
 	var subs: Dictionary = JSON.parse_string(str(
 		PLDatabase.row("SELECT subs FROM player WHERE id = ?;", [target]).get("subs", "{}")))
@@ -218,7 +218,7 @@ func test_the_projection_reads_without_mutating() -> void:
 
 func test_the_tick_keeps_the_potential_and_the_exact_subs_persisted() -> void:
 	var season := _fresh("persistence")
-	var target := _youngest(season.save)
+	var target := _youngest()
 	var row := PLDatabase.row("SELECT potential FROM player_development WHERE player_id = ?;",
 		[target])
 	DevelopmentTick.month(season.save, MONTH)
@@ -300,14 +300,14 @@ func _age_years(player_id: String, day: String) -> float:
 	if dob == "":
 		return float(PLDatabase.row("SELECT age FROM player WHERE id = ?;",
 			[player_id]).get("age", 24))
-	return float(FixtureCalendar.days_from(day) - FixtureCalendar.days_from(dob)) / 365.25
+	return float(CalendarArithmetic.days_from(day) - CalendarArithmetic.days_from(dob)) / 365.25
 
 
 func _phase_at(_player_id: String, peak: float, age: float) -> float:
 	return DevelopmentCurve.phase(age, peak)
 
 
-func _youngest(save: LeagueSave) -> String:
+func _youngest() -> String:
 	var row := PLDatabase.row(
 		"SELECT d.player_id FROM player_development d JOIN player p ON p.id = d.player_id "
 		+ "JOIN club c ON c.id = p.club_id JOIN save_competition s ON s.competition_id = c.competition_id "

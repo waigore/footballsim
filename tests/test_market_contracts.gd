@@ -16,7 +16,7 @@ func before_all() -> void:
 	LeagueSave.dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var built := LeagueSeason.create("_contracts_pristine", "generated", "fixture_days", SEED,
 		["PL"], false)
 	assert_not_null(built, "the contracts pristine season was not created")
@@ -35,7 +35,7 @@ func after_all() -> void:
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _clean() -> void:
@@ -109,7 +109,7 @@ func test_the_bootstrap_stays_inside_its_bounds() -> void:
 		"the contracts do not start on the season's first day")
 	var legal: Array = []
 	for years in range(1, 5):
-		legal.append(FixtureCalendar.add_days(FixtureCalendar.add_years(start, years), -1))
+		legal.append(CalendarArithmetic.add_days(CalendarArithmetic.add_years(start, years), -1))
 	var stray := _count(
 		"SELECT COUNT(*) AS n FROM player_contract WHERE end_date NOT IN ('%s');"
 		% "', '".join(PackedStringArray(legal)))
@@ -314,6 +314,14 @@ func test_competition_of_delegates_reach_the_door() -> void:
 	var player := str(_worst_player().get("id", ""))
 	var repaired := MarketLists.repair(club, player, "")
 	assert_true(repaired.has("code"), "repair with an empty competition id returned nothing")
+
+
+func test_a_closed_save_reads_as_no_contract() -> void:
+	PLDatabase.close()
+	assert_true(MarketContracts.of_player("nobody").is_empty(),
+		"a closed save returned a contract")
+	assert_true(MarketContracts.of_player("").is_empty(), "a blank id returned a contract")
+	PLDatabase.reset()
 
 
 func _contract_block(page: Dictionary) -> Dictionary:

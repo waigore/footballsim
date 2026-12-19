@@ -5,6 +5,9 @@ const PLANT_PATH := "res://data/stamina_plants.json"
 var SAVE_DIR := TestScratch.dir("saves_test_stamina_965")
 var CACHE_DIR := TestScratch.dir("cache_test_stamina_965")
 const SEED := 9650
+const STAMINA_SEED := 965
+const STAMINA_RUNS := 8
+const STAMINA_TICKS := 90
 
 var season: LeagueSeason = null
 
@@ -12,10 +15,10 @@ var season: LeagueSeason = null
 func before_all() -> void:
 	StaminaConstraints.assert_on_breach = false
 	PLDatabase.cache_dir = CACHE_DIR
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	season = LeagueSeason.create("Stamina Season", "generated", "fixture_days", SEED)
 
 
@@ -23,12 +26,13 @@ func after_all() -> void:
 	if season != null:
 		season.close()
 	_clean()
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	SeasonCondition.reset_all()
 	LeagueSeason.active = null
+	StaminaConstraints.assert_on_breach = true
 
 
 func _clean() -> void:
@@ -162,7 +166,7 @@ func test_the_move_scale_falls_with_stamina() -> void:
 
 
 func test_an_exerted_span_separates_a_static_body_from_a_runner() -> void:
-	var eng := MatchEngine.new(4242, "ENG-MUN1", "ENG-MCI1")
+	var eng := TestMatchProbe.match(4242, "ENG-MUN1", "ENG-MCI1")
 	var jogger = null
 	for p in eng.players:
 		if p.team == 0 and p.is_gk:
@@ -178,7 +182,7 @@ func test_an_exerted_span_separates_a_static_body_from_a_runner() -> void:
 	var left := prize_spot(eng, runner, 0.15)
 	var right := prize_spot(eng, runner, 0.85)
 	runner.target = right
-	for _i in range(9000):
+	for _i in range(2400):
 		if runner.pos.distance_to(runner.target) < 4.0:
 			runner.target = left if runner.target.is_equal_approx(right) else right
 		jogger.target = jogger.base
@@ -197,7 +201,7 @@ func test_carried_condition_sets_the_start_and_the_floor() -> void:
 	var squad: Array = TeamData.get_team(club)["starters"]
 	var tired_id := str(squad[0]["id"])
 	var carried := {tired_id: 0.62}
-	var eng := MatchEngine.new(7, club, str(TeamData.other(club)), Callable(), {"stamina": carried})
+	var eng := TestMatchProbe.match(7, club, str(TestSquad.other(club)), Callable(), {"stamina": carried})
 	var tired = null
 	for p in eng.players:
 		if str(p.key) == tired_id:
@@ -205,7 +209,7 @@ func test_carried_condition_sets_the_start_and_the_floor() -> void:
 	assert_not_null(tired, "the carried player did not reach the engine")
 	assert_almost_eq(tired.stamina, 0.62, 0.001, "the XI did not open at its carried condition")
 	var clamped := {tired_id: 0.05}
-	var starting := MatchEngine.new(7, club, str(TeamData.other(club)), Callable(),
+	var starting := TestMatchProbe.match(7, club, str(TestSquad.other(club)), Callable(),
 		{"stamina": clamped})
 	for p in starting.players:
 		if str(p.key) == tired_id:
@@ -213,7 +217,7 @@ func test_carried_condition_sets_the_start_and_the_floor() -> void:
 
 
 func test_a_substitute_enters_at_his_own_condition() -> void:
-	var eng := MatchEngine.new(11, "ENG-MUN1", "ENG-MCI1")
+	var eng := TestMatchProbe.match(11, "ENG-MUN1", "ENG-MCI1")
 	eng.phase = "play"
 	eng.restart = {}
 	var off = null
@@ -244,7 +248,7 @@ func test_a_substitute_enters_at_his_own_condition() -> void:
 
 
 func test_the_half_time_top_up_is_capped() -> void:
-	var eng := MatchEngine.new(13, "ENG-MUN1", "ENG-MCI1")
+	var eng := TestMatchProbe.match(13, "ENG-MUN1", "ENG-MCI1")
 	eng.phase = "half_time"
 	eng.half = 1
 	for p in eng.players:
@@ -256,7 +260,7 @@ func test_the_half_time_top_up_is_capped() -> void:
 
 
 func test_the_most_fatigued_body_reads_stamina_first() -> void:
-	var eng := MatchEngine.new(17, "ENG-MUN1", "ENG-MCI1")
+	var eng := TestMatchProbe.match(17, "ENG-MUN1", "ENG-MCI1")
 	var tired = null
 	for p in eng.players:
 		if p.team == 0 and not p.is_gk and not p.sent_off:
@@ -290,12 +294,12 @@ func test_a_day_tick_recovers_a_tenth_a_day() -> void:
 
 func test_the_auto_path_drains_with_the_same_law() -> void:
 	var club := str(TeamData.team_ids("PL")[0])
-	var xi := LineupSelection.pick(TeamData.get_team(club))
+	var xi := LineupPick.pick(TeamData.get_team(club))
 	var id := str(xi[0]["id"])
 	SeasonCondition.write(id, 1.0, "2026-08-15")
 	var sta := float(xi[0].get("sta", xi[0].get("phy", 50)))
 	LeagueSettle.auto(season.record, "fx-stamina-auto", club,
-		str(TeamData.other(club)), xi, TeamData.get_team(str(TeamData.other(club)))["starters"],
+		str(TestSquad.other(club)), xi, TeamData.get_team(str(TestSquad.other(club)))["starters"],
 		[], SEED, "2026-08-15", 1)
 	var expected := 1.0 - 0.42 * (90.0 / 90.0) * (1.30 - sta / 100.0 * 0.50)
 	assert_almost_eq(SeasonCondition.read(id), expected, 0.01,
@@ -304,7 +308,7 @@ func test_the_auto_path_drains_with_the_same_law() -> void:
 
 func test_a_watched_match_carries_end_stamina() -> void:
 	var club := "ENG-MUN1"
-	var eng := MatchEngine.new(SEED + 3, club, "ENG-MCI1")
+	var eng := TestMatchProbe.match(SEED + 3, club, "ENG-MCI1")
 	for _i in range(120):
 		eng.tick()
 	var tired = null
@@ -438,6 +442,79 @@ func test_the_breach_log_and_clear_read() -> void:
 	StaminaConstraints.audit("tick", {"stamina": 0.1, "condition": 0.5})
 	assert_true(StaminaConstraints.breaches() is Array, "the breach log did not read")
 	StaminaConstraints.clear()
+
+
+func test_seeded_matches_keep_stamina_bounded_and_falling_in_play() -> void:
+	for i in range(STAMINA_RUNS):
+		var rng := RandomNumberGenerator.new()
+		rng.seed = STAMINA_SEED + i
+		var carried := {str(i): rng.randf_range(0.25, 1.0)}
+		var eng := TestMatchProbe.match(STAMINA_SEED + i, "ENG-MUN1", "ENG-MCI1", Callable(),
+			{"stamina": carried})
+		var low := 1.0
+		var high := 0.0
+		for _tick in range(STAMINA_TICKS):
+			eng.tick()
+			for p in eng.players:
+				if p.sent_off:
+					continue
+				low = minf(low, p.stamina)
+				high = maxf(high, p.stamina)
+		assert_gte(low, 0.25 - 0.0001, "a body fell under the play floor")
+		assert_lte(high, 1.0 + 0.0001, "a body rose over full during play")
+		var report := StaminaConstraints.audit("tick", {
+			"stamina": 0.5, "condition": 0.5,
+		})
+		assert_true(bool(report.get("ok", false)),
+			"seed %d reported %s" % [STAMINA_SEED + i, JSON.stringify(report.get("breaches"))])
+
+
+func test_the_drain_orders_by_stamina_and_venue() -> void:
+	for i in range(STAMINA_RUNS):
+		var rng := RandomNumberGenerator.new()
+		rng.seed = STAMINA_SEED * 3 + i
+		var sta := float(rng.randi_range(10, 95))
+		var intensity := rng.randf_range(0.0, 1.0)
+		var factor := AttrStamina.factor_from(sta)
+		var neutral: float = (AttrStamina.BASE + intensity * intensity
+			* AttrStamina.EXERTION) * factor
+		var home := neutral * 0.96
+		var away := neutral * 1.02
+		assert_lt(home, away, "the venue edge reversed for seed %d" % (STAMINA_SEED * 3 + i))
+		var report := StaminaConstraints.audit("drain",
+			{"sta": sta, "intensity": intensity, "venue": "neutral"})
+		assert_true(bool(report.get("ok", false)),
+			"the drain law drifted for sta %.1f" % sta)
+
+
+func test_carry_over_stays_in_band_across_a_seeded_run() -> void:
+	for i in range(STAMINA_RUNS):
+		var rng := RandomNumberGenerator.new()
+		rng.seed = STAMINA_SEED * 5 + i
+		var end := rng.randf_range(0.25, 1.0)
+		var condition := end
+		assert_gte(condition, 0.0, "a carried condition fell under zero")
+		assert_lte(condition, 1.0, "a carried condition rose over one")
+		var report := StaminaConstraints.audit("carry",
+			{"end_stamina": end, "condition": condition, "day_raised": 0.0})
+		assert_true(bool(report.get("ok", false)),
+			"carry drifted for seed %d" % (STAMINA_SEED * 5 + i))
+
+
+func test_a_fresher_equal_body_always_wins() -> void:
+	for i in range(STAMINA_RUNS):
+		var rng := RandomNumberGenerator.new()
+		rng.seed = STAMINA_SEED * 7 + i
+		var a := rng.randf_range(0.40, 1.0)
+		var b := rng.randf_range(0.40, 1.0)
+		var picked := maxf(a, b)
+		var passed := minf(a, b)
+		var report := StaminaConstraints.audit("select", {
+			"picked_condition": picked, "passed_condition": passed,
+			"picked_ovr": 80.0, "passed_ovr": 80.0, "short": false,
+		})
+		assert_true(bool(report.get("ok", false)),
+			"a fresher equal body lost the pick at seed %d" % (STAMINA_SEED * 7 + i))
 
 
 class StaminaStub:

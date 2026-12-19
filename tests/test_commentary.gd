@@ -57,20 +57,25 @@ func test_restart_wait_names_team() -> void:
 	assert_true(line.contains("NFO"), "restart wait line lost the team: " + line)
 	assert_lte(line.length(), MAX_LEN, "restart line too long: " + line)
 
+func test_restart_delay_reads_as_a_referee_watch_cue() -> void:
+	for kind in ["throw_in", "corner", "goal_kick", "free_kick"]:
+		_each(func(i): return CommentaryRestarts.restart_delay(_rng(), kind, "NFO", "B. Johnson"), 8, "referee")
+	var rendered: String = CommentaryRender.render("restart_delay", 3,
+		{"restart": "corner", "team_short": "NFO", "taker": "B. Johnson"})
+	assert_true(rendered.contains("referee"), "the restart delay cue lost the referee: " + rendered)
+	assert_lte(rendered.length(), MAX_LEN, "restart delay cue too long: " + rendered)
+
 func test_live_line_describes_state() -> void:
-
-
-	var eng := TestEngineBoot.match(5)
-	eng.phase = "play"
-	eng.possession_team = 0
-	eng.possession_loose = false
-	var carrier = eng.players[10]
-	eng.ball.owner_id = carrier.id
-	eng.ball.pos = carrier.pos
-	eng.ball.vel = Vector2.ZERO
-	var line: String = CommentaryLive.live(eng)
+	var carrier := {"name": "A. Garnacho", "pressure": 0.2}
+	var line: String = CommentaryLive.line({
+		"phase": "play", "team_short": "MUN", "other_short": "MCI",
+		"home_short": "MUN", "away_short": "MCI", "home_goals": 0, "away_goals": 0,
+		"clock": 1200.0, "attacking_x": 62.0, "ball_pos": Vector2(62.0, 34.0),
+		"owner": true, "owner_name": str(carrier["name"]), "owner_is_gk": false,
+		"pressure": float(carrier["pressure"]),
+	})
 	assert_ne(line, "", "live line is empty")
-	assert_true(line.contains(carrier.name) or line.contains(eng.teams[0]["data"]["short"]),
+	assert_true(line.contains(str(carrier["name"])) or line.contains("MUN"),
 		"live line lost the side in possession: " + line)
 	assert_lte(line.length(), MAX_LEN, "live line too long: " + line)
 
@@ -156,30 +161,32 @@ func test_tactics_line_names_the_manager_and_the_change() -> void:
 	assert_true(nothing.contains("shape change"), "an empty change list was not described: " + nothing)
 
 func test_live_line_reads_the_zone_and_the_scoreline() -> void:
-	var eng := MatchEngine.new(6)
-	eng.phase = "play"
-	eng.clock = 4700.0
-	eng.score[0] = 2
-	eng.score[1] = 0
+	var base := {
+		"phase": "play", "team_short": "MUN", "other_short": "MCI",
+		"home_short": "MUN", "away_short": "MCI", "home_goals": 2, "away_goals": 0,
+		"clock": 4700.0, "owner": true, "owner_name": "B. Fernandes",
+		"owner_is_gk": false, "pressure": 0.1,
+	}
 	for pos in [Vector2(10.0, 34.0), Vector2(50.0, 34.0), Vector2(75.0, 34.0), Vector2(92.0, 5.0)]:
-		var p = eng.players[3]
-		eng.ball.owner_id = p.id
-		eng.ball.pos = pos
-		p.pos = pos
-		var line: String = CommentaryLive.live(eng)
+		var facts := base.duplicate()
+		facts["ball_pos"] = pos
+		facts["attacking_x"] = pos.x
+		var line: String = CommentaryLive.line(facts)
 		assert_true(line.contains("MUN 2-0 MCI"), "a late live line dropped the score: " + line)
 	for kind in ["penalty", "corner", "throw_in", "goal_kick", "kickoff", "free_kick"]:
-		eng.phase = "restart"
-		eng.restart = {"type": kind}
-		assert_ne(CommentaryLive.live(eng), "", "no live line for a " + kind)
-	eng.phase = "play"
-	eng.ball.owner_id = -1
-	eng.ball.last_touch_team = 0
-	eng.ball.pos = Vector2(52.0, 34.0)
-	assert_ne(CommentaryLive.live(eng), "", "no live line for a loose ball")
-	var gk = eng._gk_of(0)
-	eng.ball.owner_id = gk.id
-	assert_true(CommentaryLive.live(eng).contains("keeper"), "a keeper on the ball was not read as building from the back")
+		var facts := base.duplicate()
+		facts["phase"] = "restart"
+		facts["restart"] = kind
+		assert_ne(CommentaryLive.line(facts), "", "no live line for a " + kind)
+	var loose := base.duplicate()
+	loose["owner"] = false
+	loose["ball_pos"] = Vector2(52.0, 34.0)
+	loose["attacking_x"] = 52.0
+	assert_ne(CommentaryLive.line(loose), "", "no live line for a loose ball")
+	var gk := base.duplicate()
+	gk["owner_is_gk"] = true
+	assert_true(CommentaryLive.line(gk).contains("keeper"),
+		"a keeper on the ball was not read as building from the back")
 
 
 func test_render_rebuilds_every_engine_event_line() -> void:

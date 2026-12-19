@@ -10,9 +10,13 @@ static func hub(screen: Object) -> Dictionary:
 		JobNews.REVIEW, JobNews.EXPIRE, JobNews.RETIRE, JobNews.BLOCK], 8)
 	for row in rumours:
 		(row as Dictionary)["vacant"] = JobSeat.is_vacant(str(row.get("club_id", "")))
+	var pressure: Array = []
+	if screen != null and screen.season != null and screen.season.save != null:
+		pressure = WorldPulse.jobs_pressure(screen.season.save, 8)
 	return {
 		"date": day, "season_index": season, "touch": _touch(screen),
 		"vacancies": vacancies,
+		"pressure": pressure,
 		"shortlists": shortlists(vacancies, 8),
 		"rumours": rumours,
 		"moves": JobNews.recent([JobNews.APPOINT, JobNews.POACH, JobNews.PROMOTE], 12),
