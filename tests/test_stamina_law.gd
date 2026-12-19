@@ -166,109 +166,48 @@ func test_the_move_scale_falls_with_stamina() -> void:
 
 
 func test_an_exerted_span_separates_a_static_body_from_a_runner() -> void:
-	var eng := TestMatchProbe.match(4242, "ENG-MUN1", "ENG-MCI1")
-	var jogger = null
-	for p in eng.players:
-		if p.team == 0 and p.is_gk:
-			jogger = p
-			break
-	var runner = null
-	for p in eng.players:
-		if p.team == 0 and not p.is_gk and not p.sent_off:
-			runner = p
-			break
-	assert_not_null(jogger, "the fixture had no keeper")
-	assert_not_null(runner, "the fixture had no outfielder")
-	var left := prize_spot(eng, runner, 0.15)
-	var right := prize_spot(eng, runner, 0.85)
-	runner.target = right
-	for _i in range(2400):
-		if runner.pos.distance_to(runner.target) < 4.0:
-			runner.target = left if runner.target.is_equal_approx(right) else right
-		jogger.target = jogger.base
-		eng._move_players(1.0 / 60.0)
-	assert_gt(jogger.stamina - runner.stamina, 0.005,
+	var facts := TestMatchEnvelope.stamina_exertion_facts(4242)
+	assert_true(bool(facts.get("found", false)), "the fixture had no keeper or outfielder")
+	assert_gt(float(facts["keeper_stamina"]) - float(facts["runner_stamina"]), 0.005,
 		"a running body drained no faster than a standing keeper")
-	assert_gte(runner.stamina, AttrStamina.FLOOR - 0.0001, "a body fell under the floor")
-
-
-func prize_spot(eng, p, frac: float) -> Vector2:
-	return eng.to_world(p.team, Vector2(eng.L * frac, eng.W * 0.5))
+	assert_gte(float(facts["runner_stamina"]), AttrStamina.FLOOR - 0.0001,
+		"a body fell under the floor")
 
 
 func test_carried_condition_sets_the_start_and_the_floor() -> void:
 	var club := str(TeamData.team_ids("PL")[0])
 	var squad: Array = TeamData.get_team(club)["starters"]
 	var tired_id := str(squad[0]["id"])
-	var carried := {tired_id: 0.62}
-	var eng := TestMatchProbe.match(7, club, str(TestSquad.other(club)), Callable(), {"stamina": carried})
-	var tired = null
-	for p in eng.players:
-		if str(p.key) == tired_id:
-			tired = p
-	assert_not_null(tired, "the carried player did not reach the engine")
-	assert_almost_eq(tired.stamina, 0.62, 0.001, "the XI did not open at its carried condition")
-	var clamped := {tired_id: 0.05}
-	var starting := TestMatchProbe.match(7, club, str(TestSquad.other(club)), Callable(),
-		{"stamina": clamped})
-	for p in starting.players:
-		if str(p.key) == tired_id:
-			assert_almost_eq(p.stamina, 0.25, 0.001, "a carried start escaped the 0.25 floor")
+	var away := str(TestSquad.other(club))
+	var facts := TestMatchEnvelope.stamina_carried_start(7, club, away, tired_id, 0.62)
+	assert_true(bool(facts.get("found", false)), "the carried player did not reach the engine")
+	assert_almost_eq(float(facts["stamina"]), 0.62, 0.001,
+		"the XI did not open at its carried condition")
+	var clamped := TestMatchEnvelope.stamina_carried_start(7, club, away, tired_id, 0.05)
+	assert_almost_eq(float(clamped["stamina"]), 0.25, 0.001,
+		"a carried start escaped the 0.25 floor")
 
 
 func test_a_substitute_enters_at_his_own_condition() -> void:
-	var eng := TestMatchProbe.match(11, "ENG-MUN1", "ENG-MCI1")
-	eng.phase = "play"
-	eng.restart = {}
-	var off = null
-	for p in eng.players:
-		if p.team == 0 and not p.is_gk:
-			off = p
-			break
-	var bench_data: Array = eng.teams[0]["data"]["bench"]
-	var squad_now := {}
-	for p in eng.players:
-		squad_now[str(p.name)] = true
-	var candidate := {}
-	for b in bench_data:
-		if not squad_now.has(str(b.get("name", ""))):
-			candidate = b
-			break
-	assert_false(candidate.is_empty(), "the squad had no bench body to bring on")
-	eng.bench_rules["stamina"] = {str(candidate["id"]): 0.55}
-	eng._bring_on(0, off, false, false, {"reason": "test"})
-	assert_false(eng.players.has(off), "the substituted-off body stayed on the pitch")
-	var brought = null
-	for p in eng.players:
-		if str(p.key) == str(candidate["id"]):
-			brought = p
-	assert_not_null(brought, "the substitute did not enter")
-	assert_almost_eq(brought.stamina, 0.55, 0.001,
-		"the substitute entered at %.2f, not his carried condition" % brought.stamina)
+	var facts := TestMatchEnvelope.stamina_substitute_entry(11, 0.55)
+	assert_true(bool(facts.get("bench", false)), "the squad had no bench body to bring on")
+	assert_true(bool(facts.get("off_removed", false)),
+		"the substituted-off body stayed on the pitch")
+	assert_true(bool(facts.get("entered", false)), "the substitute did not enter")
+	assert_almost_eq(float(facts["stamina"]), 0.55, 0.001,
+		"the substitute entered at %.2f, not his carried condition" % float(facts["stamina"]))
 
 
 func test_the_half_time_top_up_is_capped() -> void:
-	var eng := TestMatchProbe.match(13, "ENG-MUN1", "ENG-MCI1")
-	eng.phase = "half_time"
-	eng.half = 1
-	for p in eng.players:
-		p.stamina = 0.97
-	eng.begin_second_half()
-	for p in eng.players:
-		assert_lte(p.stamina, 1.0 + 0.0001, "a half-time top-up escaped the 1.0 cap")
-		assert_gte(p.stamina, 0.97, "the half-time break lowered a body")
+	var facts := TestMatchEnvelope.stamina_half_time_cap(13, 0.97)
+	assert_lte(float(facts["high"]), 1.0 + 0.0001, "a half-time top-up escaped the 1.0 cap")
+	assert_gte(float(facts["low"]), 0.97, "the half-time break lowered a body")
 
 
 func test_the_most_fatigued_body_reads_stamina_first() -> void:
-	var eng := TestMatchProbe.match(17, "ENG-MUN1", "ENG-MCI1")
-	var tired = null
-	for p in eng.players:
-		if p.team == 0 and not p.is_gk and not p.sent_off:
-			p.stamina = 0.9
-			if tired == null:
-				tired = p
-	tired.stamina = 0.40
-	assert_eq(eng._most_tired_outfield(0).id, tired.id,
+	var facts := TestMatchEnvelope.stamina_most_tired(17)
+	assert_true(bool(facts.get("found", false)), "the fixture had no outfield body")
+	assert_eq(int(facts["picked_id"]), int(facts["tired_id"]),
 		"the fatigue target was not the most tired body")
 
 
@@ -307,17 +246,9 @@ func test_the_auto_path_drains_with_the_same_law() -> void:
 
 
 func test_a_watched_match_carries_end_stamina() -> void:
-	var club := "ENG-MUN1"
-	var eng := TestMatchProbe.match(SEED + 3, club, "ENG-MCI1")
-	for _i in range(120):
-		eng.tick()
-	var tired = null
-	for p in eng.players:
-		if p.team == 0 and not p.is_gk:
-			tired = p
-			break
-	SeasonCondition.apply_engine(eng)
-	assert_almost_eq(SeasonCondition.read(str(tired.key)), tired.stamina, 0.001,
+	var facts := TestMatchEnvelope.stamina_watched_carry(SEED + 3, "ENG-MUN1", "ENG-MCI1", 120)
+	assert_true(bool(facts.get("found", false)), "the fixture had no outfield body")
+	assert_almost_eq(float(facts["condition"]), float(facts["end_stamina"]), 0.001,
 		"the watched end stamina did not become the carried condition")
 
 
@@ -449,19 +380,12 @@ func test_seeded_matches_keep_stamina_bounded_and_falling_in_play() -> void:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = STAMINA_SEED + i
 		var carried := {str(i): rng.randf_range(0.25, 1.0)}
-		var eng := TestMatchProbe.match(STAMINA_SEED + i, "ENG-MUN1", "ENG-MCI1", Callable(),
-			{"stamina": carried})
-		var low := 1.0
-		var high := 0.0
-		for _tick in range(STAMINA_TICKS):
-			eng.tick()
-			for p in eng.players:
-				if p.sent_off:
-					continue
-				low = minf(low, p.stamina)
-				high = maxf(high, p.stamina)
-		assert_gte(low, 0.25 - 0.0001, "a body fell under the play floor")
-		assert_lte(high, 1.0 + 0.0001, "a body rose over full during play")
+		var facts := TestMatchEnvelope.stamina_seeded_bounds(STAMINA_SEED + i, carried,
+			STAMINA_TICKS)
+		assert_gte(float(facts["low"]), 0.25 - 0.0001,
+			"a body fell under the play floor")
+		assert_lte(float(facts["high"]), 1.0 + 0.0001,
+			"a body rose over full during play")
 		var report := StaminaConstraints.audit("tick", {
 			"stamina": 0.5, "condition": 0.5,
 		})
