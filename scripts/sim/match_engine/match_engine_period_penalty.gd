@@ -140,7 +140,10 @@ func _resolve_period_goal_line() -> void:
 		_complete_period_penalty("out")
 		return
 	var keeper_line: float = own_goal_pos(goal_team).x
-	if absf(ball.pos.y - W * 0.5) <= GOAL_W * 0.5 and ball.z <= GOAL_H and ball.z >= -0.1:
+	var cross: Vector2 = MatchStats.goal_plane_point(ball.pos, ball.vel, ball.z, ball.vz,
+		keeper_line)
+	if absf(cross.x - W * 0.5) <= GOAL_W * 0.5 and cross.y <= GOAL_H and cross.y >= -0.1 \
+			and ball.shot_branch != "miss" and ball.shot_branch != "frame":
 		if not ball.planned_goal and _parry_period_kick(goal_team, keeper_line):
 			return
 		period_goal_by_taker = ball.last_touch_id == period_penalty_taker_id

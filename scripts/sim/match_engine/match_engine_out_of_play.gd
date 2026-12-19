@@ -17,11 +17,13 @@ func _ball_out_signal() -> Dictionary:
 	var x: float = ball.pos.x
 	var y: float = ball.pos.y
 	if x <= 0.0 or x >= L:
-		if absf(y - W * 0.5) <= GOAL_W * 0.5:
+		var goal_line: float = 0.0 if x <= 0.0 else L
+		var cross: Vector2 = MatchStats.goal_plane_point(ball.pos, ball.vel, ball.z,
+			ball.vz, goal_line)
+		if absf(cross.x - W * 0.5) <= GOAL_W * 0.5 + MatchStats.FRAME_R:
 			return {}
-		var at_left: bool = x <= 0.0
-		return {"line": "goal_line", "axis": "x", "side": 0.0 if at_left else L,
-			"cross": Vector2(0.0 if at_left else L, clampf(y, 0.0, W))}
+		return {"line": "goal_line", "axis": "x", "side": goal_line,
+			"cross": Vector2(goal_line, clampf(cross.x, 0.0, W))}
 	if y <= 0.0 or y >= W:
 		var at_top: bool = y <= 0.0
 		return {"line": "touchline", "axis": "y", "side": 0.0 if at_top else W,

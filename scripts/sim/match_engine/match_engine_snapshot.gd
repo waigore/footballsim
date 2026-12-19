@@ -98,6 +98,8 @@ func _restore_clock(d: Dictionary) -> void:
 	half = d["half"]
 	phase = d["phase"]
 	phase_audit = {}
+	goal_line_audit = {}
+	woodwork_audit = {}
 	restart = d["restart"].duplicate(true)
 	restart_timer = d["restart_timer"]
 	added = d["added"].duplicate()

@@ -311,3 +311,41 @@ func test_the_turkey_quota_predicate_is_green_on_a_clean_pair() -> void:
 	assert_eq(ConstraintListing._turkey_quotas().size(), 0,
 		"the clean Turkish pair tripped C-ELIG-17")
 	current.close()
+
+
+func test_the_turkey_cup_honours_season_one_and_then_reads_the_tier_a_list() -> void:
+	var current := _open()
+	var club := _club_of("TSL")
+	_make_list(club, "TSL", 14, 14, 1)
+	var rows := MarketRegistration.rows_of(club, "TSL")
+	assert_gte(rows.size(), 5, "the probe list is too short")
+	var unlisted := str((rows[0] as Dictionary)["player_id"])
+	var foreign := str((rows[1] as Dictionary)["player_id"])
+	var senior := str((rows[2] as Dictionary)["player_id"])
+	var pending := str((rows[3] as Dictionary)["player_id"])
+	var floor_short := str((rows[4] as Dictionary)["player_id"])
+	_set_row(unlisted, "unlisted", "unlisted")
+	_set_row(foreign, "ineligible", "foreign_cap")
+	_set_row(senior, "ineligible", "senior_foreign_cap")
+	_set_row(pending, "pending", "")
+	_set_row(floor_short, "ineligible", "domestic_min")
+	assert_true(current.save.set_season(0, current.save.season_label()), "season one did not set")
+	var one := LineupEligibility.ineligible(club, "TK", "")
+	assert_false(one.has(unlisted), "a domestic-unlisted senior was barred in Season 1 TK")
+	assert_false(one.has(foreign), "a foreign-cap signing was barred in Season 1 TK")
+	assert_false(one.has(senior), "a senior-cap signing was barred in Season 1 TK")
+	assert_true(one.has(pending), "a pending registration was allowed in Season 1 TK")
+	assert_true(one.has(floor_short), "a non-foreign-cap ineligible was allowed in Season 1 TK")
+	assert_true(current.save.set_season(1, "2027-28"), "season two did not set")
+	var two := LineupEligibility.ineligible(club, "TK", "")
+	assert_true(two.has(unlisted), "Season 2 TK ignored the domestic unlisted list")
+	assert_true(two.has(foreign), "Season 2 TK ignored the domestic foreign cap")
+	assert_true(two.has(senior), "Season 2 TK ignored the domestic senior cap")
+	assert_true(two.has(pending), "Season 2 TK ignored a pending registration")
+	current.close()
+
+
+func _set_row(player_id: String, state: String, reason: String) -> void:
+	PLDatabase.execute(
+		"UPDATE player_registration SET state = ?, reason = ? "
+		+ "WHERE player_id = ? AND competition_id = 'TSL';", [state, reason, player_id])

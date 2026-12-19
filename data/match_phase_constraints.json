@@ -100,7 +100,7 @@
     },
     {
       "id": "C-PHASE-17",
-      "text": "The ball is out the instant its point crosses a touchline or goal line; no touch or claim follows, and a goal-line crossing inside the posts and under the bar is resolved as goal, save or woodwork before any out.",
+      "text": "The ball is out the instant its point crosses a touchline or goal line; no touch or claim follows, and a goal-line crossing inside the goal mouth plus the 0.17 m frame band is resolved as goal, save, woodwork or goal-line out before any out-of-play lock, with no player or keeper interaction behind the line.",
       "tiers": ["A", "B"],
       "scope": "out"
     },
@@ -217,6 +217,18 @@
       "text": "A keeper's feet possession inside his own penalty area is never stripped during the two-second distribution window that opens when he gains the ball there (a goal kick kept or received, a back-pass control, a parry played with the feet, or a catch put down) and ends when he releases it or the window expires, whichever comes first; after the window he is an ordinary carrier and normal tackles apply.",
       "tiers": ["A", "B", "C"],
       "scope": "contest"
+    },
+    {
+      "id": "C-PHASE-38",
+      "text": "Every goal-line exit in any half or extra-time period locks to the goal line the ball actually crossed, which is the defending side's own goal line; the locked side and crossing x match that line, the ball never snaps to the opposite end, and any corner or goal kick is placed at that same end.",
+      "tiers": ["A", "B", "C"],
+      "scope": "out"
+    },
+    {
+      "id": "C-PHASE-39",
+      "text": "On the goal line, a crossing inside the goal mouth and under the bar is allowed only for a branch that is neither miss nor frame; planned goals and miss branches leave without consulting the frame; otherwise a post or bar inside the 0.17 m frame band with the attacking side last touch is credited as woodwork, clears the shot state and rebounds 0.55 m back into play with inward horizontal velocity, while a defending last touch falls through to a goal-line exit; neither frame nor miss ever scores as goal mouth and a planned goal is never denied by the frame.",
+      "tiers": ["A", "B", "C"],
+      "scope": "woodwork"
     }
   ]
 }
