@@ -583,6 +583,23 @@ func test_every_turkish_competition_has_its_market_row() -> void:
 		"TK has no cup prize")
 	assert_true((rules.get("prize", {}) as Dictionary).get("supercup", {}).has("TSK"),
 		"TSK has no supercup prize")
+	var registration: Dictionary = rules.get("registration", {})
+	assert_eq(int((registration.get("slots_by_competition", {}) as Dictionary).get("TSL", -1)),
+		28, "TSL lost its 28-slot A-list")
+	assert_eq(int((registration.get("slots_by_competition", {}) as Dictionary).get("TL1", -1)),
+		28, "TL1 lost its 28-slot A-list")
+	assert_eq(int((registration.get("foreign_cap_by_competition", {}) as Dictionary).get("TSL", -1)),
+		14, "TSL lost its 14-foreign cap")
+	assert_eq(int((registration.get("foreign_cap_by_competition", {}) as Dictionary).get("TL1", -1)),
+		8, "TL1 lost its eight-foreign cap")
+	assert_eq(int((registration.get("senior_foreign_cap_by_competition", {}) as Dictionary).get(
+		"TSL", -1)), 10, "TSL lost its ten-senior-foreign cap")
+	assert_eq(int((registration.get("senior_foreign_cap_by_competition", {}) as Dictionary).get(
+		"TL1", -1)), 6, "TL1 lost its six-senior-foreign cap")
+	assert_eq(int((registration.get("domestic_min_by_competition", {}) as Dictionary).get(
+		"TSL", -1)), 14, "TSL lost its 14 Turkish players")
+	assert_eq(int((registration.get("domestic_min_by_competition", {}) as Dictionary).get(
+		"TL1", -1)), 18, "TL1 lost its 18 Turkish players")
 
 
 func test_the_seed_ships_the_greek_pair() -> void:
