@@ -79,16 +79,24 @@ func _restart_taker(kind: String, team: int, pos: Vector2):
 		return _best_penalty_taker(team)
 	var best = null
 	var bd := 1e9
+	var fallback = null
+	var fbd := 1e9
 	for p in players:
 		if p.team != team or p.sent_off or p.is_gk:
 			continue
 		var d: float = p.pos.distance_to(pos)
+		if fallback == null or d < fbd - 0.0001 \
+				or (absf(d - fbd) <= 0.0001 and p.number < fallback.number):
+			fallback = p
+			fbd = d
+		if clock < float(recovery_until.get(p.id, -1.0)) - MatchContact.LOCKOUT_EPS:
+			continue
 		if d < bd - 0.0001:
 			best = p
 			bd = d
 		elif absf(d - bd) <= 0.0001 and best != null and p.number < best.number:
 			best = p
-	return best
+	return best if best != null else fallback
 
 
 func _arrange_penalty(team: int, taker: MatchPlayer, pos: Vector2) -> void:
@@ -212,7 +220,8 @@ func _execute_restart() -> void:
 	var team: int = restart["team"]
 	var phases_before: int = int(offside_phases)
 	var taker = by_id.get(restart.get("taker", -1), null)
-	if taker == null or taker.sent_off:
+	if taker == null or taker.sent_off \
+			or clock < float(recovery_until.get(taker.id, -1.0)) - MatchContact.LOCKOUT_EPS:
 		taker = _restart_taker(kind, team, restart["pos"])
 	if taker == null:
 		phase = "play"
