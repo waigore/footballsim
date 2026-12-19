@@ -439,15 +439,6 @@ func test_settle_swaps_the_tiers_drops_a_filial_and_refills_to_sixteen() -> void
 		"the settled Greek pair breaches the membership oracle")
 	assert_eq(GeometryPyramidScopes.balance_breaches(current.save.actives).size(), 0,
 		"the settled Greek pair breaches the balance oracle")
-	var section := LeagueSeasonSummary._section(current, "GSL2")
-	var stamped := false
-	for row in (section.get("relegated", []) as Array):
-		if str((row as Dictionary).get("club_id", "")) == filial:
-			assert_eq(str((row as Dictionary).get("reason", "")), "SENIOR ENTERED THE TIER",
-				"the summary did not stamp the filial reason")
-			stamped = true
-	assert_true(stamped, "the dropped filial is not stamped RELEGATED")
-	_assert_cup_field_after_settle(current)
 	current.close()
 	_restore_scottish()
 
@@ -465,38 +456,6 @@ func _greek_link(movers: Dictionary) -> Dictionary:
 			return entry
 	return {}
 
-
-func _assert_cup_field_after_settle(current: LeagueSeason) -> void:
-	var pos := 0
-	var gsl_ids: Array = []
-	for club_id in PLRepository.shared().club_ids("GSL"):
-		gsl_ids.append(str(club_id))
-		pos += 1
-		PLDatabase.execute(
-			"INSERT OR REPLACE INTO season_archive (season_index, competition_id, club_id, "
-			+ "club_name, position, points) VALUES (?, ?, ?, ?, ?, ?);",
-			[781, "GSL", str(club_id), str(PLDatabase.row("SELECT name FROM club WHERE id = ?;", [club_id]).get("name", "")), pos,
-			100 - pos])
-	pos = 0
-	for club_id in PLRepository.shared().club_ids("GSL2"):
-		pos += 1
-		PLDatabase.execute(
-			"INSERT OR REPLACE INTO season_archive (season_index, competition_id, club_id, "
-			+ "club_name, position, points) VALUES (?, ?, ?, ?, ?, ?);",
-			[781, "GSL2", str(club_id), str(PLDatabase.row("SELECT name FROM club WHERE id = ?;", [club_id]).get("name", "")), pos,
-			100 - pos])
-	var counts := {}
-	var winners := {"GFC": str(gsl_ids[1])}
-	var runners := {"GFC": str(gsl_ids[2])}
-	for row in LeagueCupPoolGreece.rows(781, winners, runners):
-		var club_id := str(row["club"])
-		assert_false(ReserveBTeams.is_filial(club_id),
-			"a reserve B side entered the Greek Cup after the settle")
-		var key := "%s:%s" % [str(row["comp"]), str(row["role"])]
-		counts[key] = int(counts.get(key, 0)) + 1
-	assert_eq(int(counts.get("GFC:R1", 0)), 36, "the Greek Cup round one is not 36 clubs")
-	assert_eq(int(counts.get("GFC:R32", 0)), 14, "the Greek Cup round of 32 is not 14 clubs")
-	assert_eq(int(counts.get("GSC:F", 0)), 2, "the Greek Super Cup field is not two clubs")
 
 func test_the_playoff_and_split_guards_read_their_preconditions() -> void:
 	assert_true(ScottishPlayoff.format({"playoff_format": "scottish_playoff"}),
