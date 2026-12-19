@@ -1,6 +1,20 @@
 extends GdToolsTest
 
 
+class WatchPlayer:
+	var team := 0
+	var key := ""
+	var stats := {}
+	var yellow := 0
+	var red := false
+	var injured := false
+
+
+class WatchEngine:
+	var appeared: Array = []
+	var teams: Array = []
+
+
 var SAVE_DIR := TestScratch.dir("saves_test_availability")
 var CACHE_DIR := TestScratch.dir("cache_test_availability")
 const SEED := 4242
@@ -321,13 +335,16 @@ func test_a_watched_fixture_settles_cards_and_injuries_through_the_same_path() -
 	assert_gte(starters.size(), 2, "the club has too few starters")
 	var hurt := str((starters[0] as Dictionary)["id"])
 	var booked := str((starters[1] as Dictionary)["id"])
-	LeagueSettle.watch_facts(season.record, [{
-		"club_id": home,
-		"players": [
-			{"player_id": hurt, "injured": true},
-			{"player_id": booked, "yellow": 2},
-		],
-	}], SEED, "2026-08-15", 1)
+	var hurt_player := WatchPlayer.new()
+	hurt_player.key = hurt
+	hurt_player.injured = true
+	var booked_player := WatchPlayer.new()
+	booked_player.key = booked
+	booked_player.yellow = 2
+	var engine := WatchEngine.new()
+	engine.teams = [{"id": home}, {"id": "ENG-MCI1"}]
+	engine.appeared = [hurt_player, booked_player]
+	LeagueSettle.watch(season.record, engine, [], SEED, "2026-08-15", 1)
 	var kinds := {}
 	for row in SeasonAvailability.rows(home):
 		kinds[str(row["player_id"])] = str(row["kind"])
