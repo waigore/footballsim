@@ -5,6 +5,7 @@ func _start_restart(kind: String, team: int, pos: Vector2,
 		indirect: bool = false, out_facts: Dictionary = {}, credited: bool = false) -> void:
 	if phase == "goal":
 		return
+	_reset_duel()
 	_note_penalty_clear()
 	if kind == "goal_kick":
 		pos = goal_kick_pos(team)
@@ -78,16 +79,24 @@ func _restart_taker(kind: String, team: int, pos: Vector2):
 		return _best_penalty_taker(team)
 	var best = null
 	var bd := 1e9
+	var fallback = null
+	var fbd := 1e9
 	for p in players:
 		if p.team != team or p.sent_off or p.is_gk:
 			continue
 		var d: float = p.pos.distance_to(pos)
+		if fallback == null or d < fbd - 0.0001 \
+				or (absf(d - fbd) <= 0.0001 and p.number < fallback.number):
+			fallback = p
+			fbd = d
+		if clock < float(recovery_until.get(p.id, -1.0)) - MatchContact.LOCKOUT_EPS:
+			continue
 		if d < bd - 0.0001:
 			best = p
 			bd = d
 		elif absf(d - bd) <= 0.0001 and best != null and p.number < best.number:
 			best = p
-	return best
+	return best if best != null else fallback
 
 
 func _arrange_penalty(team: int, taker: MatchPlayer, pos: Vector2) -> void:

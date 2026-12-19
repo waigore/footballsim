@@ -1373,14 +1373,27 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		WorldPulse.clear_cache()
 
 
+	func _prepare_job_vacancy() -> String:
+		if league.screen == null or league.screen.season == null:
+			return ""
+		var save: LeagueSave = league.screen.season.save
+		if save == null:
+			return ""
+		var club := str(TeamData.team_ids(str(save.actives[0]))[0])
+		if str(JobSeat.row(club).get("state", "")) == JobSeat.SEATED:
+			JobAppoint.sack(save, club, save.current_date(), "performance")
+		_showcase_pressure(league.screen.season)
+		league.screen.refresh()
+		return club
+
 	func _season_block() -> void:
 		var need_season := false
 		for id in [
 			"league-hub", "league-table", "league-rules", "league-calendar", "new-league",
 			"load-league", "match-report", "league-podium", "league-system", "league-stats",
 			"league-interest", "league-europe", "league-conmebol", "league-cups",
-			"league-transfers", "league-jobs", "league-news", "league-player-interest",
-			"league-interest-news", "league-pulse", "league-setup",
+			"league-transfers", "league-jobs", "league-jobs-pick", "league-news",
+			"league-player-interest", "league-interest-news", "league-pulse", "league-setup",
 		]:
 			if _needed(id):
 				need_season = true
@@ -1477,18 +1490,14 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			await _catalogue_shot("league-transfers"))
 		await _maybe("league-jobs", func() -> void:
 			LeaguePanelDoors.nav(league.screen, "jobs")
-			var pick_club := ""
-			if league.screen.season != null:
-				var club := str(TeamData.team_ids(str(league.screen.season.save.actives[0]))[0])
-				JobAppoint.sack(league.screen.season.save, club,
-					league.screen.season.save.current_date(), "performance")
-				pick_club = club
-				_showcase_pressure(league.screen.season)
-				league.screen.refresh()
-			await _catalogue_shot("league-jobs")
+			_prepare_job_vacancy()
+			await _catalogue_shot("league-jobs"))
+		await _maybe("league-jobs-pick", func() -> void:
+			LeaguePanelDoors.nav(league.screen, "jobs")
+			var pick_club := _prepare_job_vacancy()
 			if pick_club != "":
 				LeagueJobDoors.press(league.screen, "jpick:%s" % pick_club)
-				await _catalogue_shot("league-jobs-pick"))
+			await _catalogue_shot("league-jobs-pick"))
 		await _maybe("league-news", func() -> void:
 			LeagueDoors.go(league.screen, LeagueScreen.MODE_NEWS)
 			league.screen.refresh()
@@ -1508,13 +1517,30 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			league.screen.mode = LeagueScreen.MODE_HUB
 			league.screen.refresh())
 		await _maybe("league-interest-news", func() -> void:
-			var club := str(TeamData.team_ids("PL")[0])
+			var teams: Array = TeamData.team_ids("PL")
+			var club := str(teams[0])
+			var other := str(teams[1]) if teams.size() > 1 else club
+			var save: LeagueSave = league.screen.season.save
 			league.screen.season.set_interest(club, true)
+			league.screen.season.set_interest(other, true)
 			var player := str(PLDatabase.row(
-				"SELECT id FROM player WHERE club_id = ? LIMIT 1;", [club]).get("id", ""))
-			var date := str(league.screen.season.save.current_date())
-			LeagueInterestEvent.capture_injury(league.screen.season.save, date, club,
+				"SELECT id FROM player WHERE club_id = ? ORDER BY id LIMIT 1;", [club]).get("id", ""))
+			var other_player := str(PLDatabase.row(
+				"SELECT id FROM player WHERE club_id = ? ORDER BY id LIMIT 1;",
+				[other]).get("id", ""))
+			var date := str(save.current_date())
+			LeagueInterestEvent.capture_injury(save, date, club,
 				player, "muscle", 21, FixtureCalendar.add_days(date, 21))
+			LeagueInterestEvent.capture_suspension(save, date, other,
+				other_player, "red", 2, "PL")
+			var manager := str(PLDatabase.row(
+				"SELECT manager_id FROM manager_contract WHERE club_id = ? AND status = 'active' "
+				+ "LIMIT 1;", [other]).get("manager_id", ""))
+			if manager == "":
+				manager = str(JobSeat.row(other).get("manager_id", ""))
+			if manager != "":
+				LeagueInterestEvent.capture_job(save, date, JobNews.SACK, other, manager,
+					"", "performance", 0)
 			var gae := str(PLDatabase.row(
 				"SELECT id FROM club WHERE name = 'Go Ahead Eagles' LIMIT 1;").get("id", ""))
 			var rma := str(PLDatabase.row(
@@ -1530,6 +1556,9 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			league.screen.set_meta("inews_filter", "")
 			LeagueDoors.go(league.screen, LeagueScreen.MODE_INTEREST_NEWS)
 			league.screen.refresh()
+			var reason = league.screen.get_meta("reason_layer", null)
+			if reason != null:
+				reason._process(0.3)
 			await _catalogue_shot("league-interest-news"))
 		league.close()
 		await _frames(2)

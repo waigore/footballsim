@@ -1196,3 +1196,48 @@ func _sub_probe(name: String) -> void:
 		else:
 			assert_true(_report_ids(after).has(str(raw_id)),
 				"the plant did not report %s (got %s)" % [str(raw_id), str(_report_ids(after))])
+
+
+func test_the_matchday_bench_keeps_the_five_non_eu_sheet_cap() -> void:
+	var current := LeagueSeason.create("_greek_bench_pristine", "generated", "fixture_days",
+		SEED, ["GSL", "GSL2"], false)
+	assert_not_null(current, "the Greek bench season was not created")
+	opened.append(current)
+	var club := str(PLRepositoryCatalogue.shared().club_ids("GSL")[0])
+	var other := str(PLRepositoryCatalogue.shared().club_ids("GSL")[1])
+	PLDatabase.execute("UPDATE player SET nationality = 'GRE' WHERE club_id = ?;", [club])
+	var team := PLRepositoryCatalogue.shared().team(club)
+	var starters: Array = team["starters"]
+	var bench: Array = team["bench"]
+	assert_gte(bench.size(), 6, "the club has too few bench players")
+	var foreign := {}
+	var strongest := ""
+	var strongest_ovr := -1
+	for i in range(2):
+		var sid := str((starters[i] as Dictionary)["id"])
+		PLDatabase.execute("UPDATE player SET nationality = 'BRA' WHERE id = ?;", [sid])
+	for i in range(6):
+		var bid := str((bench[i] as Dictionary)["id"])
+		PLDatabase.execute("UPDATE player SET nationality = 'BRA' WHERE id = ?;", [bid])
+		foreign[bid] = true
+		var ovr := int((bench[i] as Dictionary).get("ovr", 0))
+		if ovr > strongest_ovr:
+			strongest_ovr = ovr
+			strongest = bid
+	PLRepositoryCatalogue.shared().invalidate()
+	var rules := MatchBenchRules.for_fixture("GSL", "", 1, true, {},
+		{"id": "gre-bench", "home_club_id": club, "away_club_id": other})
+	var out := TestMatchEnvelope.bench_facts(SEED, club, other, rules)
+	var named: Array = out["named_bench"]
+	var named_non_eu := 0
+	var kept_strongest := false
+	for id in named:
+		if foreign.has(str(id)):
+			named_non_eu += 1
+			if str(id) == strongest:
+				kept_strongest = true
+	assert_lte(named_non_eu, 3,
+		"the named bench carried more non-EU players than the five-player sheet allows")
+	assert_true(kept_strongest, "the matchday cap dropped the strongest non-EU bench player")
+
+

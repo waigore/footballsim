@@ -8,6 +8,7 @@ const L := MatchPitchSheet.L
 const W := MatchPitchSheet.W
 const GOAL_W := MatchPitchSheet.GOAL_W
 const GOAL_H := MatchPitchSheet.GOAL_H
+const GOAL_D := MatchPitchSheet.GOAL_D
 const BOX_D := MatchPitchSheet.BOX_D
 const BOX_W := MatchPitchSheet.BOX_W
 const SIX_D := MatchPitchSheet.SIX_D
@@ -57,6 +58,9 @@ var clip_ai := false
 var clip_guard := -1
 var keeper_feet_guard_id := -1
 var keeper_feet_guard_until := -1.0
+var duel_state: Dictionary = {}
+var recovery_until: Dictionary = {}
+var recovery_breaches := 0
 
 var teams: Array = []
 var players: Array = []
@@ -76,6 +80,8 @@ var clock = 0.0
 var half = 1
 var phase = "play"
 var phase_audit: Dictionary = {}
+var goal_line_audit: Dictionary = {}
+var woodwork_audit: Dictionary = {}
 var restart: Dictionary = {}
 var restart_timer = 0.0
 var out_of_play := false
@@ -191,6 +197,38 @@ func _note_touch(p: MatchPlayer) -> void:
 	ball.shot_branch = ""
 	(ball.last_touch_by_team as Array)[team] = p.id
 	(ball.last_touch_time_by_team as Array)[team] = clock
+	if clock < float(recovery_until.get(p.id, -1.0)) - MatchContact.LOCKOUT_EPS:
+		recovery_breaches += 1
+	if phase == "play" and not out_of_play:
+		_note_duel_touch(p)
+
+
+func _note_duel_touch(p: MatchPlayer) -> void:
+	if directed:
+		return
+	var a: int = int(duel_state.get("a", -1))
+	var b: int = int(duel_state.get("b", -1))
+	var team: int = int(duel_state.get("team", -1))
+	if a >= 0 and p.id != a and (b < 0 or p.id != b) \
+			and (b >= 0 or p.team == team):
+		_reset_duel()
+	duel_state = MatchContact.duel_touch(duel_state, p.id, p.team, clock)
+
+
+func _reset_duel(resolved: bool = false, backstop: String = "",
+		reason: String = "event", extra: Dictionary = {}) -> void:
+	var b: int = int(duel_state.get("b", -1))
+	if b >= 0 and MatchContactConstraints.enabled and not directed:
+		var record: Dictionary = {
+			"active": true, "resolved": resolved, "backstop": backstop,
+			"reason": reason,
+			"elapsed": clock - float(duel_state.get("started", clock)),
+			"transfers": int(duel_state.get("transfers", 0)),
+		}
+		for key in extra.keys():
+			record[key] = extra[key]
+		MatchContactConstraints.audit("duel", record)
+	duel_state = {}
 
 
 func _arm_keeper_feet_guard(gk: MatchPlayer) -> void:

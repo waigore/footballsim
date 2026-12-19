@@ -61,12 +61,12 @@ func _breach_ids() -> Array:
 	return out
 
 
-func test_the_registry_reads_thirty_six_predicates() -> void:
+func test_the_registry_reads_thirty_nine_predicates() -> void:
 	var counts := MatchPhaseConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 36, "the registry should hold thirty-six predicates")
-	assert_eq(int(counts["checked"]), 36, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 39, "the registry should hold thirty-nine predicates")
+	assert_eq(int(counts["checked"]), 39, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(MatchPhaseConstraints.checked_ids().size(), 36, "thirty-six predicates run at the oracle")
+	assert_eq(MatchPhaseConstraints.checked_ids().size(), 39, "thirty-nine predicates run at the oracle")
 
 
 func test_the_engine_commits_stay_clean() -> void:
@@ -860,6 +860,361 @@ func test_a_clean_out_restart_is_silent() -> void:
 		"a clean out restart snapped early")
 	assert_false(_breach_ids().has(MatchPhaseConstraints.ID_OUT_SPOT),
 		"a clean out restart moved its spot")
+
+
+func _half2_engine(seed_in: int) -> MatchEngine:
+	var eng := _engine(seed_in)
+	eng.half = 2
+	eng.teams[0]["dir"] = -1
+	eng.teams[1]["dir"] = 1
+	eng.phase = "play"
+	eng.restart = {}
+	eng.out_of_play = false
+	eng.out_state = {}
+	eng.ball.owner_id = -1
+	return eng
+
+
+func test_the_out_oracle_faults_a_goal_line_exit_at_the_wrong_end() -> void:
+	var eng := _half2_engine(7130)
+	eng.ball.pos = Vector2(-0.2, 34.0)
+	eng.ball.last_touch_team = 1
+	eng._lock_out({"line": "goal_line", "axis": "x", "side": 105.0,
+		"cross": Vector2(105.0, 34.0)}, 1)
+	MatchPhaseConstraints.clear()
+	var report := MatchPhaseConstraints.audit("out", eng)
+	assert_true(_ids(report).has(MatchPhaseConstraints.ID_OUT_END),
+		"a second-half exit locked to the opposite end slipped")
+
+
+func test_the_out_oracle_faults_a_crossing_off_the_locked_line() -> void:
+	var eng := _half2_engine(7131)
+	eng.ball.pos = Vector2(-0.2, 34.0)
+	eng.ball.last_touch_team = 1
+	eng._lock_out({"line": "goal_line", "axis": "x", "side": 0.0,
+		"cross": Vector2(105.0, 34.0)}, 1)
+	MatchPhaseConstraints.clear()
+	var report := MatchPhaseConstraints.audit("out", eng)
+	assert_true(_ids(report).has(MatchPhaseConstraints.ID_OUT_END),
+		"a crossing recorded on the far goal line slipped")
+
+
+func test_the_out_oracle_faults_a_goal_line_restart_at_the_wrong_end() -> void:
+	var eng := _half2_engine(7132)
+	var facts := _throw_in_facts(3.0, 0.0)
+	facts["line"] = "goal_line"
+	facts["axis"] = "x"
+	facts["side"] = 105.0
+	facts["cross"] = Vector2(105.0, 10.0)
+	facts["kind"] = "goal_kick"
+	facts["team"] = 1
+	facts["defender"] = 1
+	facts["last_touch"] = 0
+	eng.ball.last_touch_team = 0
+	eng._start_restart("goal_kick", 1, Vector2(5.5, 34.0), false, facts)
+	assert_true(_breach_ids().has(MatchPhaseConstraints.ID_OUT_END),
+		"a second-half goal kick at the opposite end slipped")
+
+
+func test_the_goal_line_oracle_faults_frame_and_miss_goal_mouth() -> void:
+	var eng := _probe()
+	for branch in ["frame", "miss"]:
+		eng.goal_line_audit = {"cross": Vector2(eng.W * 0.5, 1.0),
+			"verdict": "goal_mouth", "shot_branch": str(branch), "planned_goal": false}
+		assert_true(_ids(MatchPhaseConstraints.audit("goal_line", eng))
+			.has(MatchPhaseConstraints.ID_WOODWORK),
+			"a %s branch scoring as goal mouth slipped" % branch)
+
+
+func test_the_goal_line_oracle_faults_frame_bypass_and_mouth_leaks() -> void:
+	var eng := _probe()
+	eng.goal_line_audit = {
+		"cross": Vector2(eng.W * 0.5 + eng.GOAL_W * 0.5 + 0.07, 1.0),
+		"verdict": "post", "shot_branch": "planned", "planned_goal": true}
+	assert_true(_ids(MatchPhaseConstraints.audit("goal_line", eng))
+		.has(MatchPhaseConstraints.ID_WOODWORK),
+		"a planned goal denied by the frame slipped")
+	eng.goal_line_audit = {
+		"cross": Vector2(eng.W * 0.5 + eng.GOAL_W * 0.5 + 0.07, 1.0),
+		"verdict": "post", "shot_branch": "miss", "planned_goal": false}
+	assert_true(_ids(MatchPhaseConstraints.audit("goal_line", eng))
+		.has(MatchPhaseConstraints.ID_WOODWORK),
+		"a miss branch consulting the frame slipped")
+	eng.goal_line_audit = {
+		"cross": Vector2(eng.W * 0.5 + eng.GOAL_W * 0.5 + 0.07, 1.0),
+		"verdict": "out", "shot_branch": "frame", "planned_goal": false}
+	assert_true(_ids(MatchPhaseConstraints.audit("goal_line", eng))
+		.has(MatchPhaseConstraints.ID_WOODWORK),
+		"a frame shot swallowed as out slipped")
+	eng.goal_line_audit = {
+		"cross": Vector2(eng.W * 0.5, 1.0),
+		"verdict": "out", "shot_branch": "save", "planned_goal": false}
+	assert_true(_ids(MatchPhaseConstraints.audit("goal_line", eng))
+		.has(MatchPhaseConstraints.ID_WOODWORK),
+		"a goal-mouth save crossing leaking to out slipped")
+
+
+func test_the_goal_line_oracle_is_silent_for_clean_verdicts() -> void:
+	var eng := _probe()
+	var cases := [
+		[Vector2(34.0, 1.0), "goal_mouth", "planned", true],
+		[Vector2(34.0, 1.0), "goal_mouth", "save", false],
+		[Vector2(34.0, 1.0), "goal_mouth", "", false],
+		[Vector2(34.0, 1.0), "out", "frame", false],
+		[Vector2(34.0, 1.0), "out", "miss", false],
+		[Vector2(34.0 + 3.66 + 0.07, 1.0), "post", "frame", false],
+		[Vector2(34.0, 2.49), "bar", "frame", false],
+		[Vector2(34.0 + 3.66 + 0.07, 1.0), "post", "save", false],
+		[Vector2(34.0 + 3.66 + 0.07, 1.0), "out", "miss", false],
+		[Vector2(34.0 + 3.66 + 0.07, 1.0), "out", "planned", true],
+	]
+	for raw in cases:
+		var row: Array = raw
+		eng.goal_line_audit = {"cross": row[0], "verdict": row[1],
+			"shot_branch": row[2], "planned_goal": row[3]}
+		var ids := _ids(MatchPhaseConstraints.audit("goal_line", eng))
+		assert_false(ids.has(MatchPhaseConstraints.ID_WOODWORK),
+			"a clean %s/%s verdict reported %s" % [row[1], row[2], JSON.stringify(ids)])
+
+
+func _clean_woodwork_audit(eng: MatchEngine) -> Dictionary:
+	return {"goal_team": 1, "frame": "post", "goal_line": eng.L,
+		"shot_branch": "frame", "planned_goal": false, "last_touch_team": 0,
+		"credited": true, "incoming_vel": Vector2(-22.0, 0.0),
+		"woodwork_before": 0, "woodwork_after": 1,
+		"rebound_pos": Vector2(eng.L - 0.55, 34.0),
+		"rebound_vel": Vector2(-22.0 * 0.55, 0.0),
+		"shot_cleared": true, "ball_branch": "", "ball_planned_goal": false,
+		"out_of_play": false}
+
+
+func test_the_woodwork_oracle_faults_a_missing_credit_or_bad_rebound() -> void:
+	var eng := _probe()
+	eng.woodwork_audit = _clean_woodwork_audit(eng)
+	assert_false(_ids(MatchPhaseConstraints.audit("woodwork", eng))
+		.has(MatchPhaseConstraints.ID_WOODWORK),
+		"a clean frame rebound reported a breach")
+	eng.woodwork_audit = _clean_woodwork_audit(eng)
+	eng.woodwork_audit["woodwork_after"] = 0
+	assert_true(_ids(MatchPhaseConstraints.audit("woodwork", eng))
+		.has(MatchPhaseConstraints.ID_WOODWORK),
+		"a frame hit without its woodwork credit slipped")
+	eng.woodwork_audit = _clean_woodwork_audit(eng)
+	eng.woodwork_audit["rebound_pos"] = Vector2(eng.L + 0.55, 34.0)
+	assert_true(_ids(MatchPhaseConstraints.audit("woodwork", eng))
+		.has(MatchPhaseConstraints.ID_WOODWORK),
+		"a rebound outside the goal line slipped")
+	eng.woodwork_audit = _clean_woodwork_audit(eng)
+	eng.woodwork_audit["rebound_vel"] = Vector2(22.0 * 0.55, 0.0)
+	assert_true(_ids(MatchPhaseConstraints.audit("woodwork", eng))
+		.has(MatchPhaseConstraints.ID_WOODWORK),
+		"a rebound travelling back over the goal line slipped")
+	eng.woodwork_audit = _clean_woodwork_audit(eng)
+	eng.woodwork_audit["shot_cleared"] = false
+	assert_true(_ids(MatchPhaseConstraints.audit("woodwork", eng))
+		.has(MatchPhaseConstraints.ID_WOODWORK),
+		"a rebound that kept the shot state slipped")
+	eng.woodwork_audit = _clean_woodwork_audit(eng)
+	eng.woodwork_audit["last_touch_team"] = 1
+	eng.woodwork_audit["credited"] = false
+	eng.woodwork_audit["woodwork_after"] = 0
+	assert_false(_ids(MatchPhaseConstraints.audit("woodwork", eng))
+		.has(MatchPhaseConstraints.ID_WOODWORK),
+		"a defending last touch falling through reported a breach")
+	eng.woodwork_audit["credited"] = true
+	eng.woodwork_audit["woodwork_after"] = 1
+	assert_true(_ids(MatchPhaseConstraints.audit("woodwork", eng))
+		.has(MatchPhaseConstraints.ID_WOODWORK),
+		"a defending last touch credited as woodwork slipped")
+
+
+func test_a_second_half_goal_line_exit_locks_to_the_crossed_end() -> void:
+	for last_touch in [0, 1]:
+		var eng := _half2_engine(7133 + last_touch)
+		eng.ball.pos = Vector2(-0.05, 34.0)
+		eng.ball.vel = Vector2(-20.0, 0.0)
+		eng.ball.z = 2.8
+		eng.ball.vz = 0.0
+		eng.ball.last_touch_team = last_touch
+		eng.ball.last_touch_id = -1
+		eng.ball.shot_team = 0
+		eng.ball.shot_branch = "miss"
+		eng.ball.planned_goal = false
+		eng._check_rules()
+		assert_true(eng.out_of_play, "the second-half over-the-bar shot was not out")
+		var out: Dictionary = eng.out_state
+		assert_eq(str(out.get("line", "")), "goal_line", "the exit left the wrong line")
+		assert_almost_eq(float(out.get("side", -1.0)), 0.0, 0.01,
+			"the second-half exit locked to the opposite end")
+		assert_almost_eq((out.get("cross", Vector2.ZERO) as Vector2).x, 0.0, 0.01,
+			"the locked crossing sat on the wrong line")
+		assert_false(_breach_ids().has(MatchPhaseConstraints.ID_OUT_END),
+			"a clean second-half exit reported %s" % JSON.stringify(_breach_ids()))
+		var ticks := 0
+		var lowest := 0.0
+		while eng.out_of_play and ticks < 600:
+			eng._ball_physics(1.0 / 60.0)
+			eng._update_out(1.0 / 60.0)
+			lowest = minf(lowest, eng.ball.pos.x)
+			ticks += 1
+		assert_lt(lowest, -0.2, "the ball did not run out behind the crossed line")
+		assert_gte(lowest, -eng.OUT_RUNOFF_M - 0.01, "the ball ran past the 3 m runoff")
+		var kind: String = "corner" if last_touch == 1 else "goal_kick"
+		assert_eq(str(eng.restart["type"]), kind,
+			"the second-half exit gave a %s" % str(eng.restart["type"]))
+		var pos: Vector2 = eng.restart["pos"]
+		if kind == "corner":
+			assert_almost_eq(pos.x, 0.0, 0.01, "the second-half corner sat at the opposite end")
+		else:
+			assert_almost_eq(pos.x, 5.5, 0.01, "the second-half goal kick sat at the opposite end")
+
+
+func test_a_frame_shot_rebounds_off_the_post_and_bar_in_both_halves() -> void:
+	for half in [1, 2]:
+		for band in ["post", "bar"]:
+			MatchPhaseConstraints.clear()
+			var eng := MatchEngine.new(7140 + half * 10 + (0 if band == "post" else 1))
+			eng.phase = "play"
+			eng.ball.owner_id = -1
+			eng.half = half
+			eng.teams[0]["dir"] = 1 if half == 1 else -1
+			eng.teams[1]["dir"] = -1 if half == 1 else 1
+			var goal: Vector2 = eng.target_goal_pos(0)
+			var dir_out: float = signf(goal.x - eng.L * 0.5)
+			var cross_y: float = eng.W * 0.5
+			var cross_z: float = 1.0
+			if band == "post":
+				cross_y = eng.W * 0.5 + eng.GOAL_W * 0.5 + 0.07
+			else:
+				cross_z = eng.GOAL_H + 0.05
+			var shooter = _outfield(eng, 0)
+			eng.ball.pos = Vector2(goal.x + dir_out * 0.05, cross_y)
+			eng.ball.vel = Vector2(dir_out * 22.0, 0.0)
+			eng.ball.z = cross_z
+			eng.ball.vz = 0.0
+			eng.ball.last_touch_team = 0
+			eng.ball.last_touch_id = shooter.id if shooter != null else -1
+			eng.ball.shot_team = 0
+			eng.ball.shot_branch = "frame"
+			eng.ball.planned_goal = false
+			eng.ball.shot_time = eng.clock
+			eng._check_rules()
+			assert_false(eng.out_of_play, "%s half %d frame shot went out" % [band, half])
+			assert_eq(int(eng.stats[0]["woodwork"]), 1,
+				"%s half %d frame hit was not credited" % [band, half])
+			assert_lt((eng.ball.pos.x - goal.x) * dir_out, 0.0,
+				"%s half %d rebound did not come back into play" % [band, half])
+			assert_almost_eq(absf(eng.ball.pos.x - goal.x), 0.55, 0.02,
+				"%s half %d rebound was not 0.55 m inside the line" % [band, half])
+			assert_gt(eng.ball.vel.x * -dir_out, 0.0,
+				"%s half %d rebound did not travel inward" % [band, half])
+			assert_eq(str(eng.ball.shot_branch), "",
+				"%s half %d rebound kept the shot branch" % [band, half])
+			assert_eq(int(eng.ball.shot_team), -1,
+				"%s half %d rebound kept the shot team" % [band, half])
+			assert_false(_breach_ids().has(MatchPhaseConstraints.ID_WOODWORK),
+				"%s half %d woodwork reported %s" % [band, half, JSON.stringify(_breach_ids())])
+
+
+func test_a_frame_branch_never_scores_in_the_mouth_and_a_miss_band_leaves_out() -> void:
+	for half in [1, 2]:
+		MatchPhaseConstraints.clear()
+		var eng := MatchEngine.new(7160 + half)
+		eng.phase = "play"
+		eng.ball.owner_id = -1
+		eng.half = half
+		eng.teams[0]["dir"] = 1 if half == 1 else -1
+		eng.teams[1]["dir"] = -1 if half == 1 else 1
+		var goal: Vector2 = eng.target_goal_pos(0)
+		var dir_out: float = signf(goal.x - eng.L * 0.5)
+		eng.ball.pos = Vector2(goal.x + dir_out * 0.05, eng.W * 0.5)
+		eng.ball.vel = Vector2(dir_out * 22.0, 0.0)
+		eng.ball.z = 1.0
+		eng.ball.vz = 0.0
+		eng.ball.last_touch_team = 0
+		eng.ball.last_touch_id = _outfield(eng, 0).id
+		eng.ball.shot_team = 0
+		eng.ball.shot_branch = "frame"
+		eng.ball.planned_goal = false
+		eng._check_rules()
+		assert_eq(int(eng.score[0]), 0, "half %d leaked a frame shot goal" % half)
+		assert_true(eng.out_of_play, "half %d frame shot in the mouth was not out" % half)
+		assert_eq(int(eng.stats[0]["woodwork"]), 0,
+			"half %d credited a frame shot inside the mouth" % half)
+		MatchPhaseConstraints.clear()
+		var miss := MatchEngine.new(7170 + half)
+		miss.phase = "play"
+		miss.ball.owner_id = -1
+		miss.half = half
+		miss.teams[0]["dir"] = 1 if half == 1 else -1
+		miss.teams[1]["dir"] = -1 if half == 1 else 1
+		var mgoal: Vector2 = miss.target_goal_pos(0)
+		var mdir: float = signf(mgoal.x - miss.L * 0.5)
+		miss.ball.pos = Vector2(mgoal.x + mdir * 0.05, miss.W * 0.5)
+		miss.ball.vel = Vector2(mdir * 22.0, 0.0)
+		miss.ball.z = miss.GOAL_H + 0.05
+		miss.ball.vz = 0.0
+		miss.ball.last_touch_team = 0
+		miss.ball.last_touch_id = _outfield(miss, 0).id
+		miss.ball.shot_team = 0
+		miss.ball.shot_branch = "miss"
+		miss.ball.planned_goal = false
+		miss._check_rules()
+		assert_eq(int(miss.stats[0]["woodwork"]), 0,
+			"half %d credited a miss branch as woodwork" % half)
+		assert_true(miss.out_of_play, "half %d miss in the bar band was not out" % half)
+		assert_eq(int(miss.score[0]), 0, "half %d miss branch scored" % half)
+
+
+func test_seeded_over_the_bar_exits_lock_the_crossed_end_in_both_halves() -> void:
+	for half in [1, 2]:
+		for seed_in in range(1, 25):
+			MatchPhaseConstraints.clear()
+			var rng := RandomNumberGenerator.new()
+			rng.seed = seed_in
+			var eng := _probe()
+			eng.half = half
+			eng.teams[0]["dir"] = 1 if half == 1 else -1
+			eng.teams[1]["dir"] = -1 if half == 1 else 1
+			var side := rng.randi_range(0, 1)
+			var goal_line: float = 0.0 if side == 0 else eng.L
+			var dir_out: float = -1.0 if side == 0 else 1.0
+			var cross_y: float = eng.W * 0.5 \
+				+ rng.randf_range(-eng.GOAL_W * 0.5, eng.GOAL_W * 0.5)
+			eng.ball.pos = Vector2(goal_line + dir_out * rng.randf_range(0.02, 0.08), cross_y)
+			eng.ball.vel = Vector2(dir_out * rng.randf_range(12.0, 30.0), rng.randf_range(-4.0, 4.0))
+			eng.ball.z = eng.GOAL_H + rng.randf_range(0.18, 1.2)
+			eng.ball.vz = 0.0
+			eng.ball.last_touch_team = rng.randi_range(0, 1)
+			eng.ball.last_touch_id = -1
+			eng.ball.shot_team = 0
+			eng.ball.shot_branch = "miss"
+			eng.ball.planned_goal = false
+			eng._check_rules()
+			assert_true(eng.out_of_play,
+				"half %d seed %d over-the-bar exit was not locked" % [half, seed_in])
+			var out: Dictionary = eng.out_state
+			assert_eq(str(out.get("line", "")), "goal_line",
+				"half %d seed %d exit left the wrong line" % [half, seed_in])
+			var defender: int = eng.defending_team(eng.ball.pos)
+			assert_almost_eq(float(out.get("side", -9.0)), eng.own_goal_pos(defender).x, 0.01,
+				"half %d seed %d exit locked to the opposite end" % [half, seed_in])
+			assert_false(_breach_ids().has(MatchPhaseConstraints.ID_OUT_END),
+				"half %d seed %d exit reported %s" % [half, seed_in, JSON.stringify(_breach_ids())])
+			var ticks := 0
+			while eng.out_of_play and ticks < 600:
+				eng._ball_physics(1.0 / 60.0)
+				eng._update_out(1.0 / 60.0)
+				ticks += 1
+			assert_false(eng.restart.is_empty(),
+				"half %d seed %d never reached a restart" % [half, seed_in])
+			var pos: Vector2 = eng.restart["pos"]
+			if str(eng.restart["type"]) == "corner":
+				assert_almost_eq(pos.x, goal_line, 0.01,
+					"half %d seed %d corner sat at the wrong end" % [half, seed_in])
+			else:
+				assert_almost_eq(absf(pos.x - goal_line), 5.5, 0.01,
+					"half %d seed %d goal kick sat at the wrong end" % [half, seed_in])
 
 
 func _out_facts(kind: String, team: int, last_touch: int, cross: Vector2,
@@ -1805,6 +2160,8 @@ func _plant_cases() -> Array:
 			"oracle": "keeper"},
 		{"name": "keeper_feet_possession_stripped", "id": MatchKeeperChecks.ID_CONTEST,
 			"oracle": "keeper"},
+		{"name": "goal_net_ball_past_the_net", "id": MatchPhaseConstraints.ID_GOAL_NET,
+			"oracle": "goal_net"},
 		{"name": "out_touched_after_crossing", "id": MatchPhaseConstraints.ID_OUT,
 			"oracle": "out"},
 		{"name": "out_past_the_runoff", "id": MatchPhaseConstraints.ID_COAST,
@@ -1815,6 +2172,14 @@ func _plant_cases() -> Array:
 			"oracle": "out"},
 		{"name": "out_spot_line", "id": MatchPhaseConstraints.ID_OUT_SPOT,
 			"oracle": "out"},
+		{"name": "out_goal_line_end_swapped", "id": MatchPhaseConstraints.ID_OUT_END,
+			"oracle": "out"},
+		{"name": "woodwork_frame_scored_as_mouth", "id": MatchPhaseConstraints.ID_WOODWORK,
+			"oracle": "goal_line"},
+		{"name": "woodwork_frame_swallowed_as_out", "id": MatchPhaseConstraints.ID_WOODWORK,
+			"oracle": "goal_line"},
+		{"name": "woodwork_rebound_outward", "id": MatchPhaseConstraints.ID_WOODWORK,
+			"oracle": "woodwork"},
 		{"name": "offside_misplaced", "id": MatchPhaseOffside.ID_POSITION,
 			"oracle": "offside"},
 		{"name": "offside_position_only", "id": MatchPhaseOffside.ID_INVOLVEMENT,
@@ -1947,8 +2312,102 @@ func _out_plant_ids(name: String) -> Array:
 			eng.ball.last_touch_team = 1
 			eng._start_restart("corner", 0, Vector2(105.0, 60.0), false, moved)
 			found = MatchPhaseConstraints.breaches()
+		"out_goal_line_end_swapped":
+			eng.half = 2
+			eng.teams[0]["dir"] = -1
+			eng.teams[1]["dir"] = 1
+			eng.ball.pos = Vector2(-0.2, 34.0)
+			eng.ball.last_touch_team = 1
+			eng._lock_out({"line": "goal_line", "axis": "x", "side": 105.0,
+				"cross": Vector2(105.0, 34.0)}, 1)
+			MatchPhaseConstraints.clear()
+			found = MatchPhaseConstraints.audit("out", eng).get("breaches", [])
 	MatchPhaseConstraints.enabled = false
 	return _out_ids(found)
+
+
+func _goal_net_plant_ids(name: String) -> Array:
+	MatchPhaseConstraints.enabled = true
+	MatchPhaseConstraints.clear()
+	var eng := _probe()
+	eng.phase = "goal"
+	eng.last_goal = {"team": 0, "conceded_by": 1}
+	var found: Array = []
+	match name:
+		"goal_net_ball_past_the_net":
+			eng.ball.pos = Vector2(eng.L + 2.0, eng.W * 0.5)
+			eng.ball.vel = Vector2.ZERO
+			eng.ball.z = 0.0
+			found = MatchPhaseConstraints.audit("goal_net", eng).get("breaches", [])
+	MatchPhaseConstraints.enabled = false
+	return _out_ids(found)
+
+
+func _goal_line_plant_ids(name: String) -> Array:
+	MatchPhaseConstraints.enabled = true
+	MatchPhaseConstraints.clear()
+	var eng := _probe()
+	var found: Array = []
+	match name:
+		"woodwork_frame_scored_as_mouth":
+			eng.goal_line_audit = {"cross": Vector2(eng.W * 0.5, 1.0),
+				"verdict": "goal_mouth", "shot_branch": "frame", "planned_goal": false}
+			found = MatchPhaseConstraints.audit("goal_line", eng).get("breaches", [])
+		"woodwork_frame_swallowed_as_out":
+			eng.goal_line_audit = {
+				"cross": Vector2(eng.W * 0.5 + eng.GOAL_W * 0.5 + 0.07, 1.0),
+				"verdict": "out", "shot_branch": "frame", "planned_goal": false}
+			found = MatchPhaseConstraints.audit("goal_line", eng).get("breaches", [])
+	MatchPhaseConstraints.enabled = false
+	return _out_ids(found)
+
+
+func _woodwork_plant_ids(name: String) -> Array:
+	MatchPhaseConstraints.enabled = true
+	MatchPhaseConstraints.clear()
+	var eng := _probe()
+	eng.woodwork_audit = {
+		"goal_team": 1, "frame": "post", "goal_line": eng.L,
+		"shot_branch": "frame", "planned_goal": false, "last_touch_team": 0,
+		"credited": true, "incoming_vel": Vector2(-22.0, 0.0),
+		"woodwork_before": 0, "woodwork_after": 1,
+		"rebound_pos": Vector2(eng.L + 0.55, 34.0),
+		"rebound_vel": Vector2(22.0 * 0.55, 0.0),
+		"shot_cleared": true, "ball_branch": "", "ball_planned_goal": false,
+		"out_of_play": false,
+	}
+	var found: Array = []
+	if name == "woodwork_rebound_outward":
+		found = MatchPhaseConstraints.audit("woodwork", eng).get("breaches", [])
+	MatchPhaseConstraints.enabled = false
+	return _out_ids(found)
+
+
+func test_the_goal_line_plants_are_caught() -> void:
+	for item in _plant_cases():
+		var plant: Dictionary = item
+		var name := str(plant.get("name", ""))
+		var tripped: Array = []
+		match str(plant.get("oracle", "")):
+			"goal_line":
+				tripped = _goal_line_plant_ids(name)
+			"woodwork":
+				tripped = _woodwork_plant_ids(name)
+			"out":
+				if str(plant.get("id", "")) == MatchPhaseConstraints.ID_OUT_END:
+					tripped = _out_plant_ids(name)
+				else:
+					continue
+			_:
+				continue
+		assert_true(tripped.has(plant["id"]),
+			"plant %s slipped: %s" % [name, JSON.stringify(tripped)])
+
+
+func test_the_goal_net_plant_is_caught() -> void:
+	var tripped := _goal_net_plant_ids("goal_net_ball_past_the_net")
+	assert_true(tripped.has(MatchPhaseConstraints.ID_GOAL_NET),
+		"the goal net plant slipped: %s" % JSON.stringify(tripped))
 
 
 func _keeper_plant_ids(name: String) -> Array:
@@ -2007,6 +2466,8 @@ func _keeper_plant_ids(name: String) -> Array:
 			tripped = _out_plant_ids(str(plant_case["name"]))
 		elif str(plant_case.get("oracle", "")) == "keeper":
 			tripped = _keeper_plant_ids(str(plant_case["name"]))
+		elif str(plant_case.get("oracle", "")) == "goal_net":
+			tripped = _goal_net_plant_ids(str(plant_case["name"]))
 		else:
 			tripped = _ids(MatchPhaseConstraints.replay(plant_case["steps"]))
 		assert_true(tripped.has(plant_case["id"]),
@@ -2847,3 +3308,382 @@ func test_keeper_fault_paths_still_write_through_the_log_door() -> void:
 		"an under-gated short kick did not fault")
 	assert_true(not MatchKeeperChecks.breaches().is_empty(),
 		"keeper faults never reached the shared log door")
+
+
+func _goal_tick_engine(seed_in: int, swap: bool) -> MatchEngine:
+	var eng := _engine(seed_in)
+	eng.phase = "play"
+	eng.restart = {}
+	eng.ball.owner_id = -1
+	if swap:
+		eng.half = 2
+		for t in range(2):
+			eng.teams[t]["dir"] *= -1
+	eng.phase_audit = {"phase": "play", "half": eng.half, "home": 0, "away": 0,
+		"goal_conceded_by": -1, "sent_off": []}
+	return eng
+
+
+func _goal_net_metrics(eng: MatchEngine, conceded: int) -> Dictionary:
+	var line: float = eng.own_goal_pos(conceded).x
+	var out_dir: float = -float(eng.attacking_dir(conceded))
+	var pos: Vector2 = eng.ball.pos
+	return {
+		"line": line, "out_dir": out_dir,
+		"depth": (pos.x - line) * out_dir,
+		"lateral": pos.y - MatchPitchSheet.W * 0.5,
+		"max_depth": MatchPitchSheet.GOAL_D - MatchPitchSheet.GOAL_NET_INSET,
+		"half_width": MatchPitchSheet.GOAL_W * 0.5 - MatchPitchSheet.GOAL_NET_INSET,
+	}
+
+
+func test_the_goal_net_oracle_faults_a_ball_past_the_back_net() -> void:
+	for conceded in [0, 1]:
+		for swap in [false, true]:
+			var eng := _goal_tick_engine(7200 + conceded, swap)
+			eng.phase = "goal"
+			eng.last_goal = {"team": 1 - conceded, "conceded_by": conceded}
+			var line: float = eng.own_goal_pos(conceded).x
+			var out_dir: float = -float(eng.attacking_dir(conceded))
+			eng.ball.pos = Vector2(line + out_dir * (MatchPitchSheet.GOAL_D + 0.5),
+				MatchPitchSheet.W * 0.5)
+			eng.ball.vel = Vector2(out_dir * 4.0, 0.0)
+			eng.ball.z = 0.0
+			MatchPhaseConstraints.clear()
+			var report := MatchPhaseConstraints.audit("goal_net", eng)
+			assert_true(_ids(report).has(MatchPhaseConstraints.ID_GOAL_NET),
+				"conceded %d swap %s escaped the back net" % [conceded, str(swap)])
+
+
+func test_the_goal_net_oracle_faults_a_ball_past_the_side_net() -> void:
+	var eng := _goal_tick_engine(7202, false)
+	eng.phase = "goal"
+	eng.last_goal = {"team": 0, "conceded_by": 1}
+	var line: float = eng.own_goal_pos(1).x
+	eng.ball.pos = Vector2(line + 0.8,
+		MatchPitchSheet.W * 0.5 + MatchPitchSheet.GOAL_W * 0.5 + 0.3)
+	eng.ball.vel = Vector2.ZERO
+	eng.ball.z = 0.0
+	var report := MatchPhaseConstraints.audit("goal_net", eng)
+	assert_true(_ids(report).has(MatchPhaseConstraints.ID_GOAL_NET),
+		"a ball past the side net slipped")
+	eng.ball.pos = Vector2(line + 0.8,
+		MatchPitchSheet.W * 0.5 + MatchPitchSheet.GOAL_W * 0.5 - MatchPitchSheet.GOAL_NET_INSET)
+	eng.ball.vel = Vector2(0.0, 5.0)
+	assert_true(_ids(MatchPhaseConstraints.audit("goal_net", eng))
+		.has(MatchPhaseConstraints.ID_GOAL_NET), "a ball driving into the side net slipped")
+
+
+func test_the_goal_net_oracle_faults_a_ball_off_the_turf_or_out_the_mouth() -> void:
+	var eng := _goal_tick_engine(7203, false)
+	eng.phase = "goal"
+	eng.last_goal = {"team": 0, "conceded_by": 1}
+	var centre: float = MatchPitchSheet.W * 0.5
+	eng.ball.pos = Vector2(eng.L + 0.8, centre)
+	eng.ball.vel = Vector2.ZERO
+	eng.ball.z = 0.4
+	assert_true(_ids(MatchPhaseConstraints.audit("goal_net", eng))
+		.has(MatchPhaseConstraints.ID_GOAL_NET), "a ball off the turf slipped")
+	eng.ball.z = 0.0
+	eng.ball.pos = Vector2(eng.L - 0.2, centre)
+	assert_true(_ids(MatchPhaseConstraints.audit("goal_net", eng))
+		.has(MatchPhaseConstraints.ID_GOAL_NET), "a ball back out the mouth slipped")
+	eng.ball.pos = Vector2(eng.L + MatchPitchSheet.GOAL_D - MatchPitchSheet.GOAL_NET_INSET,
+		centre)
+	eng.ball.vel = Vector2(5.0, 0.0)
+	assert_true(_ids(MatchPhaseConstraints.audit("goal_net", eng))
+		.has(MatchPhaseConstraints.ID_GOAL_NET), "a ball driving into the back net slipped")
+	eng.ball.pos = Vector2(eng.L, centre)
+	eng.ball.vel = Vector2(-5.0, 0.0)
+	assert_true(_ids(MatchPhaseConstraints.audit("goal_net", eng))
+		.has(MatchPhaseConstraints.ID_GOAL_NET), "a ball driving back onto the pitch slipped")
+
+
+func test_the_goal_net_oracle_is_silent_inside_the_net() -> void:
+	var eng := _goal_tick_engine(7204, false)
+	eng.phase = "goal"
+	eng.last_goal = {"team": 0, "conceded_by": 1}
+	eng.ball.pos = Vector2(eng.L + 0.8, MatchPitchSheet.W * 0.5 + 0.4)
+	eng.ball.vel = Vector2(1.5, 0.5)
+	eng.ball.z = 0.0
+	var report := MatchPhaseConstraints.audit("goal_net", eng)
+	assert_true(bool(report.get("ok", false)),
+		"a clean net position reported %s" % JSON.stringify(_ids(report)))
+	var outside := _goal_tick_engine(7205, false)
+	outside.phase = "play"
+	assert_true(_ids(MatchPhaseConstraints.audit("goal_net", outside))
+		.has(MatchPhaseConstraints.ID_GOAL_NET), "a goal-net audit outside the goal phase slipped")
+
+
+func test_a_goal_clamps_a_shot_inside_the_net_on_the_scoring_tick() -> void:
+	var half_width: float = MatchPitchSheet.GOAL_W * 0.5 - MatchPitchSheet.GOAL_NET_INSET
+	for conceded in [0, 1]:
+		for swap in [false, true]:
+			var eng := _goal_tick_engine(7210 + conceded, swap)
+			var line: float = eng.own_goal_pos(conceded).x
+			var out_dir: float = -float(eng.attacking_dir(conceded))
+			eng.ball.pos = Vector2(line + out_dir * 0.05,
+				MatchPitchSheet.W * 0.5 + half_width + 0.4)
+			eng.ball.vel = Vector2(out_dir * 28.0, 7.0)
+			eng.ball.z = 0.6
+			eng.ball.vz = 2.5
+			eng.ball.spin = 4.0
+			eng._score_goal(conceded)
+			assert_eq(eng.phase, "goal", "the goal did not enter the goal phase")
+			assert_almost_eq(eng.ball.z, 0.0, 0.0001, "the goal ball stayed off the turf")
+			assert_almost_eq(eng.ball.vz, 0.0, 0.0001, "the goal ball kept vertical speed")
+			assert_almost_eq(eng.ball.spin, 0.0, 0.0001, "the goal ball kept spin")
+			var metrics := _goal_net_metrics(eng, conceded)
+			assert_between(float(metrics["depth"]), 0.0,
+				float(metrics["max_depth"]) + 0.001,
+				"the scoring tick left the net depth")
+			assert_between(float(metrics["lateral"]), -half_width - 0.001,
+				half_width + 0.001, "the scoring tick left the net width")
+			assert_false(_breach_ids().has(MatchPhaseConstraints.ID_GOAL_NET),
+				"the scoring tick reported %s" % JSON.stringify(_breach_ids()))
+
+
+func test_a_goal_retains_twenty_percent_speed_and_catches_an_own_goal() -> void:
+	var eng := _goal_tick_engine(7215, false)
+	eng.ball.pos = Vector2(eng.L + 0.4, MatchPitchSheet.W * 0.5 - 2.0)
+	eng.ball.vel = Vector2(30.0, -4.0)
+	eng._score_goal(1)
+	assert_almost_eq(eng.ball.vel.x, 6.0, 0.0001, "the scoring tick lost the 20% speed share")
+	assert_almost_eq(eng.ball.vel.y, -0.8, 0.0001, "the scoring tick lost the side velocity share")
+	var defender = _outfield(eng, 1)
+	var own := _goal_tick_engine(7216, false)
+	own.ball.pos = Vector2(own.L + 2.4, MatchPitchSheet.W * 0.5 + 2.0)
+	own.ball.vel = Vector2(26.0, 2.0)
+	own.ball.last_touch_id = defender.id
+	own.ball.last_touch_team = 1
+	own.ball.last_touch_fair = true
+	own._score_goal(1)
+	assert_true(bool(own.last_goal.get("own_goal", false)), "the own goal lost its mark")
+	assert_between(float(_goal_net_metrics(own, 1)["depth"]), 0.0,
+		float(_goal_net_metrics(own, 1)["max_depth"]) + 0.001,
+		"the own goal escaped the net")
+	assert_false(_breach_ids().has(MatchPhaseConstraints.ID_GOAL_NET),
+		"the own goal reported %s" % JSON.stringify(_breach_ids()))
+
+
+func test_a_fast_shot_over_the_goal_line_is_caught_by_the_net() -> void:
+	for swap_case in [false, true]:
+		var swap: bool = bool(swap_case)
+		for shooting in range(2):
+			var eng := _goal_tick_engine(7220, swap)
+			var conceded: int = 1 - shooting
+			var scorer = _outfield(eng, shooting)
+			var goal: Vector2 = eng.target_goal_pos(shooting)
+			var out_dir: float = -float(eng.attacking_dir(conceded))
+			eng.ball.pos = Vector2(goal.x + out_dir * 0.4, MatchPitchSheet.W * 0.5)
+			eng.ball.vel = Vector2(out_dir * 32.0, 4.0)
+			eng.ball.z = 0.3
+			eng.ball.vz = 0.0
+			eng.ball.shot_team = shooting
+			eng.ball.shot_time = eng.clock
+			eng.ball.planned_goal = true
+			eng.ball.last_touch_id = scorer.id
+			eng.ball.last_touch_team = shooting
+			eng._check_rules()
+			assert_eq(eng.phase, "goal", "swap %s side %d did not score" % [str(swap), shooting])
+			assert_eq(int(eng.last_goal.get("team", -1)), shooting,
+				"the goal was credited to the wrong side")
+			var metrics := _goal_net_metrics(eng, conceded)
+			assert_between(float(metrics["depth"]), 0.0,
+				float(metrics["max_depth"]) + 0.001,
+				"the shot escaped the net depth")
+			assert_between(float(metrics["lateral"]), -float(metrics["half_width"]) - 0.001,
+				float(metrics["half_width"]) + 0.001, "the shot escaped the net width")
+			assert_false(_breach_ids().has(MatchPhaseConstraints.ID_GOAL_NET),
+				"the shot reported %s" % JSON.stringify(_breach_ids()))
+
+
+func test_the_goal_phase_ball_rebounds_off_the_back_net_and_settles() -> void:
+	var eng := _goal_tick_engine(7230, false)
+	eng.ball.pos = Vector2(eng.L + 0.2, MatchPitchSheet.W * 0.5)
+	eng.ball.vel = Vector2(30.0, 0.0)
+	eng._score_goal(1)
+	var max_depth: float = MatchPitchSheet.GOAL_D - MatchPitchSheet.GOAL_NET_INSET
+	var bounced := false
+	var deepest := 0.0
+	var ticks := 0
+	while eng.phase == "goal" and ticks < 400:
+		var before_x: float = eng.ball.vel.x
+		eng.tick()
+		ticks += 1
+		if eng.phase != "goal":
+			break
+		deepest = maxf(deepest, (eng.ball.pos.x - eng.L) * 1.0)
+		if before_x > 0.0 and eng.ball.vel.x <= 0.0:
+			bounced = true
+			assert_almost_eq(absf(eng.ball.vel.x), absf(before_x) * 0.25, 0.25,
+				"the back rebound was not damped at 25%")
+		assert_almost_eq(eng.ball.z, 0.0, 0.0001, "the goal ball left the turf on tick %d" % ticks)
+		assert_almost_eq(eng.ball.spin, 0.0, 0.0001,
+			"the goal ball kept spin on tick %d" % ticks)
+	assert_true(bounced, "the shot never struck the back net")
+	assert_lte(deepest, max_depth + 0.001, "the ball passed the back net")
+	assert_eq(eng.phase, "restart", "the celebration did not end at the kickoff")
+	assert_false(_breach_ids().has(MatchPhaseConstraints.ID_GOAL_NET),
+		"the goal phase reported %s" % JSON.stringify(_breach_ids()))
+
+
+func test_the_goal_phase_ball_rebounds_off_the_side_net() -> void:
+	var eng := _goal_tick_engine(7231, true)
+	var conceded := 1
+	var goal: Vector2 = eng.own_goal_pos(conceded)
+	var out_dir: float = -float(eng.attacking_dir(conceded))
+	var centre: float = MatchPitchSheet.W * 0.5
+	var half_width: float = MatchPitchSheet.GOAL_W * 0.5 - MatchPitchSheet.GOAL_NET_INSET
+	eng.ball.pos = Vector2(goal.x + out_dir * 0.4, centre + half_width - 0.15)
+	eng.ball.vel = Vector2(0.0, 28.0)
+	eng._score_goal(conceded)
+	var bounced := false
+	var widest := 0.0
+	var ticks := 0
+	while eng.phase == "goal" and ticks < 120:
+		var before_y: float = eng.ball.vel.y
+		eng.tick()
+		ticks += 1
+		if eng.phase != "goal":
+			break
+		widest = maxf(widest, absf(eng.ball.pos.y - centre))
+		if before_y > 0.0 and eng.ball.vel.y <= 0.0:
+			bounced = true
+			assert_almost_eq(absf(eng.ball.vel.y), absf(before_y) * 0.25, 0.25,
+				"the side rebound was not damped at 25%")
+	assert_true(bounced, "the shot never struck the side net")
+	assert_lte(widest, half_width + 0.001, "the ball passed the side net")
+	assert_false(_breach_ids().has(MatchPhaseConstraints.ID_GOAL_NET),
+		"the side net reported %s" % JSON.stringify(_breach_ids()))
+
+
+func test_the_goal_phase_mouth_guard_stops_a_rebound_at_the_goal_line() -> void:
+	for conceded in [0, 1]:
+		var eng := _goal_tick_engine(7240 + conceded, false)
+		eng.phase = "goal"
+		eng.last_goal = {"team": 1 - conceded, "conceded_by": conceded}
+		var goal: Vector2 = eng.own_goal_pos(conceded)
+		var out_dir: float = -float(eng.attacking_dir(conceded))
+		var incoming := Vector2(-out_dir * 60.0, 8.0)
+		eng.ball.pos = Vector2(goal.x + out_dir * 0.01, MatchPitchSheet.W * 0.5 + 1.0)
+		eng.ball.vel = incoming
+		eng.ball.z = 0.0
+		var speed: float = incoming.length()
+		var ns: float = maxf(0.0, speed - (0.95 + 0.055 * speed) * (1.0 / 60.0))
+		var scaled := incoming.normalized() * ns
+		eng._ball_physics(1.0 / 60.0, true)
+		assert_almost_eq((eng.ball.pos.x - goal.x) * out_dir, 0.0, 0.0001,
+			"the mouth guard left the goal line")
+		assert_almost_eq(eng.ball.vel.x, 0.0, 0.0001,
+			"the mouth guard kept pitch-ward speed")
+		assert_almost_eq(eng.ball.vel.y, scaled.y * 0.45, 0.001,
+			"the mouth guard lost the lateral damping")
+
+
+func test_a_goal_phase_without_a_recorded_conceding_side_uses_the_nearest_end() -> void:
+	for at_left in [true, false]:
+		var eng := _goal_tick_engine(7250, false)
+		eng.phase = "goal"
+		eng.last_goal = {}
+		var line: float = 0.0 if at_left else eng.L
+		var out_dir: float = -1.0 if at_left else 1.0
+		eng.ball.pos = Vector2(line + out_dir * (MatchPitchSheet.GOAL_D + 1.0),
+			MatchPitchSheet.W * 0.5)
+		eng.ball.vel = Vector2(out_dir * 12.0, 0.0)
+		eng._ball_physics(1.0 / 60.0, true)
+		var depth: float = (eng.ball.pos.x - line) * out_dir
+		assert_between(depth, 0.0,
+			MatchPitchSheet.GOAL_D - MatchPitchSheet.GOAL_NET_INSET + 0.001,
+			"the fallback net did not contain the ball")
+		assert_false(_ids(MatchPhaseConstraints.audit("goal_net", eng))
+			.has(MatchPhaseConstraints.ID_GOAL_NET), "the fallback containment reported a breach")
+
+
+func test_an_end_of_period_penalty_goal_is_caught_by_the_net() -> void:
+	var eng := _goal_tick_engine(7260, true)
+	var taker = _outfield(eng, 0)
+	eng.half = 2
+	eng.added[1] = 60.0
+	eng.clock = 5461.0
+	eng.end_of_period_kick = true
+	eng.period_penalty_team = 0
+	eng.period_penalty_taker_id = taker.id
+	eng.ball.pos = Vector2(-0.5, MatchPitchSheet.W * 0.5 - 1.0)
+	eng.ball.vel = Vector2(-30.0, 5.0)
+	eng.ball.planned_goal = true
+	eng.ball.last_touch_id = taker.id
+	eng.ball.last_touch_team = 0
+	eng._resolve_period_goal_line()
+	var conceded := 1
+	var metrics := _goal_net_metrics(eng, conceded)
+	assert_eq(str(eng.period_completion), "goal", "the period penalty did not finish as a goal")
+	assert_between(float(metrics["depth"]), 0.0, float(metrics["max_depth"]) + 0.001,
+		"the period penalty escaped the net depth")
+	assert_between(float(metrics["lateral"]), -float(metrics["half_width"]) - 0.001,
+		float(metrics["half_width"]) + 0.001, "the period penalty escaped the net width")
+	assert_almost_eq(eng.ball.z, 0.0, 0.0001, "the period penalty ball left the turf")
+	assert_false(_breach_ids().has(MatchPhaseConstraints.ID_GOAL_NET),
+		"the period penalty reported %s" % JSON.stringify(_breach_ids()))
+
+
+func test_seeded_goal_phases_keep_the_ball_inside_the_net() -> void:
+	var rng := RandomNumberGenerator.new()
+	var rebound_seeds := 0
+	for seed in range(1, 13):
+		rng.seed = seed
+		var conceded := seed % 2
+		var swap := seed % 3 == 0
+		var eng := _goal_tick_engine(7400 + seed, swap)
+		var goal: Vector2 = eng.own_goal_pos(conceded)
+		var out_dir: float = -float(eng.attacking_dir(conceded))
+		var speed: float = rng.randf_range(18.0, 34.0)
+		var angle: float = rng.randf_range(-0.45, 0.45)
+		var incoming := Vector2(out_dir * speed, speed * sin(angle))
+		var y: float = MatchPitchSheet.W * 0.5 + rng.randf_range(-3.4, 3.4)
+		var start_depth: float = rng.randf_range(0.0, 0.4)
+		eng.ball.pos = Vector2(goal.x + out_dir * start_depth, y)
+		eng.ball.vel = incoming
+		eng.ball.z = rng.randf_range(0.0, 0.8)
+		eng.ball.vz = rng.randf_range(0.0, 2.0)
+		eng.ball.spin = rng.randf_range(-3.0, 3.0)
+		var own := seed % 5 == 0
+		if own:
+			var defender = _outfield(eng, conceded)
+			eng.ball.last_touch_id = defender.id
+			eng.ball.last_touch_team = conceded
+		else:
+			var attacker = _outfield(eng, 1 - conceded)
+			eng.ball.last_touch_id = attacker.id
+			eng.ball.last_touch_team = 1 - conceded
+		eng.ball.last_touch_fair = true
+		eng._score_goal(conceded)
+		assert_eq(bool(eng.last_goal.get("own_goal", false)), own,
+			"seed %d lost its own-goal mark" % seed)
+		var max_depth: float = MatchPitchSheet.GOAL_D - MatchPitchSheet.GOAL_NET_INSET
+		var half_width: float = MatchPitchSheet.GOAL_W * 0.5 - MatchPitchSheet.GOAL_NET_INSET
+		var centre: float = MatchPitchSheet.W * 0.5
+		var rebounded := false
+		var ticks := 0
+		while eng.phase == "goal" and ticks < 400:
+			var before_v: float = eng.ball.vel.x * out_dir
+			eng.tick()
+			ticks += 1
+			if eng.phase != "goal":
+				break
+			if before_v > 0.0 and eng.ball.vel.x * out_dir < 0.0:
+				rebounded = true
+			var depth: float = (eng.ball.pos.x - goal.x) * out_dir
+			var lateral: float = eng.ball.pos.y - centre
+			assert_between(depth, 0.0, max_depth + 0.001,
+				"seed %d depth %.3f left the net" % [seed, depth])
+			assert_between(lateral, -half_width - 0.001, half_width + 0.001,
+				"seed %d width %.3f left the net" % [seed, lateral])
+			assert_almost_eq(eng.ball.z, 0.0, 0.0001, "seed %d left the turf" % seed)
+			assert_almost_eq(eng.ball.spin, 0.0, 0.0001, "seed %d kept spin" % seed)
+		if rebounded:
+			rebound_seeds += 1
+		assert_eq(eng.phase, "restart", "seed %d did not reach the kickoff" % seed)
+		assert_false(_breach_ids().has(MatchPhaseConstraints.ID_GOAL_NET),
+			"seed %d reported %s" % [seed, JSON.stringify(_breach_ids())])
+	assert_gt(rebound_seeds, 0, "no seeded goal phase produced a net rebound")

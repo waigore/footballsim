@@ -91,6 +91,13 @@ func _shot_state(p: MatchPlayer, goal: Vector2, gkk: MatchPlayer, xg: float, pow
 	var branch_kind := ""
 	ball.shot_branch = ""
 	ball.planned_goal = false
+	var plan := {}
+	if force_goal:
+		plan = MatchPricingSheet.shot_branch(xg, priced_save, true, 0.0)
+	else:
+		plan = MatchPricingSheet.shot_branch(xg, priced_save, false, rng.randf())
+	branch_kind = str(plan["branch"])
+	ball.planned_goal = bool(plan["planned_goal"])
 	if force_goal:
 		var keeper_y: float = goal.y
 		if gkk != null and not gkk.sent_off:
@@ -98,37 +105,34 @@ func _shot_state(p: MatchPlayer, goal: Vector2, gkk: MatchPlayer, xg: float, pow
 		var keep_side: float = 1.0 if keeper_y <= goal.y else -1.0
 		corner = goal.y + keep_side * minf(GOAL_W * 0.5 - 1.0, rng.randf_range(1.8, 2.4))
 		framed_y = corner
-		ball.planned_goal = true
-		branch_kind = "planned"
-		speed *= 0.96
-	else:
-		var split := MatchPricingSheet.shot_split(xg, priced_save)
-		var roll: float = rng.randf()
-		branch_kind = "planned" if roll < float(split[0]) else ("save" if roll < float(split[0]) + float(split[1]) else "miss")
-		if roll < float(split[0]):
-			framed_y = corner
-			ball.planned_goal = true
-		elif roll < float(split[0]) + float(split[1]):
-			framed_y = corner
-			speed *= 0.97
-		elif gkk != null and rng.randf() < MatchStats.WOODWORK_P:
-			frame_aim = "bar" if rng.randf() < 0.25 else "post"
-			if frame_aim == "bar":
-				framed_y = goal.y + side * rng.randf_range(0.6, GOAL_W * 0.5 - 0.2)
-			else:
-				framed_y = goal.y + side * (GOAL_W * 0.5 + 0.07)
+		speed *= float(plan["speed_scale"])
+	elif bool(plan["planned_goal"]):
+		framed_y = corner
+	elif branch_kind == "save":
+		framed_y = corner
+		speed *= float(plan["speed_scale"])
+	elif gkk != null and MatchPricingSheet.woodwork_hit(rng.randf()):
+		frame_aim = MatchPricingSheet.frame_aim(rng.randf())
+		branch_kind = "frame"
+		if frame_aim == "bar":
+			framed_y = goal.y + side * rng.randf_range(0.6, GOAL_W * 0.5 - 0.2)
 		else:
-			framed_y = goal.y + side * (GOAL_W * 0.5 + _miss_spray(p, dist, pressure))
+			framed_y = goal.y + side * (GOAL_W * 0.5 + 0.07)
+	else:
+		framed_y = goal.y + side * (GOAL_W * 0.5 + _miss_spray(p, dist, pressure))
 	var ang = atan2(framed_y - p.pos.y, goal.x - p.pos.x)
 	var dir = Vector2(cos(ang), sin(ang))
-	var flight: float = maxf(0.12, dist / maxf(speed, 1.0))
+	var aim_dist: float = dist
+	if frame_aim != "":
+		aim_dist = p.pos.distance_to(Vector2(goal.x, framed_y))
+	var flight: float = maxf(0.12, aim_dist / maxf(speed, 1.0))
 	var drag: float = clampf(0.055 * flight, 0.0, 0.85)
 	flight = maxf(0.12, -log(1.0 - drag) / 0.055)
 	var zt = clampf(aim_z + rng.randf_range(-0.35, 0.35), 0.12, 2.6)
 	if ball.planned_goal:
 		zt = clampf(zt, 0.15, 1.9)
 	elif frame_aim == "bar":
-		zt = GOAL_H + 0.12
+		zt = GOAL_H + 0.05
 	elif frame_aim == "post":
 		zt = clampf(rng.randf_range(0.35, 1.5), 0.15, GOAL_H - 0.2)
 	ball.vz = (zt - 0.11) / flight + 0.5 * 9.81 * flight
@@ -137,7 +141,7 @@ func _shot_state(p: MatchPlayer, goal: Vector2, gkk: MatchPlayer, xg: float, pow
 	ball.z = 0.11
 	ball.spin = 0.0
 	return {
-		"priced_save": priced_save, "branch_kind": branch_kind, "framed_y": framed_y, "zt": zt,
+		"save_p": float(plan["save_p"]), "branch_kind": branch_kind, "framed_y": framed_y, "zt": zt,
 	}
 
 
@@ -147,10 +151,11 @@ func _commit_shot(p: MatchPlayer, goal: Vector2, dist: float, pressure: float, x
 	_note_touch(p)
 	_note_play(p, "kick")
 	ball.last_kick_id = p.id
-	ball.shot_team = p.team
+	var commit := MatchStatsSheet.shot_commit(p.team, float(state["save_p"]))
+	ball.shot_team = int(commit["shot_team"])
 	ball.shot_time = clock
 	ball.shot_saved = false
-	ball.shot_save_p = -1.0 if force_goal else float(state["priced_save"])
+	ball.shot_save_p = float(commit["shot_save_p"])
 	ball.shot_branch = str(state["branch_kind"])
 	if kind == "penalty":
 		penalty_live = true
@@ -166,7 +171,7 @@ func _commit_shot(p: MatchPlayer, goal: Vector2, dist: float, pressure: float, x
 		stats[p.team]["on_target"] += 1
 	p.has_ball = false
 	p.cooldown = 0.45
-	p.state = "shoot"
+	p.state = str(commit["state"])
 	p.action_t = 0.4
 	ball.shot_xg = xg
 	shot_buckets[int(dist / 5)] = shot_buckets.get(int(dist / 5), 0) + 1

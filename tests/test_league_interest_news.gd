@@ -61,6 +61,76 @@ func _player(season: LeagueSeason, club: String) -> String:
 		"SELECT id FROM player WHERE club_id = ? ORDER BY id LIMIT 1;", [club]).get("id", ""))
 
 
+func _pulse_clubs() -> Array:
+	var out: Array = []
+	for row in PLDatabase.rows(
+			"SELECT id FROM club WHERE competition_id = 'PL' AND stub = 0 ORDER BY id;"):
+		out.append(str(row["id"]))
+	return out
+
+
+func _pulse_player(club_id: String) -> String:
+	return str(PLDatabase.row(
+		"SELECT id FROM player WHERE club_id = ? ORDER BY id LIMIT 1;",
+		[club_id]).get("id", ""))
+
+
+func _pulse_seed_results(club_id: String) -> void:
+	var rows := PLDatabase.rows(
+		"SELECT id FROM league_fixture WHERE competition_id = 'PL' "
+		+ "AND (home_club_id = ? OR away_club_id = ?) "
+		+ "ORDER BY kickoff, kickoff_time, id LIMIT 4;", [club_id, club_id])
+	for raw in rows:
+		PLDatabase.execute(
+			"UPDATE league_fixture SET status = 'played', home_goals = 1, away_goals = 0 "
+			+ "WHERE id = ?;", [str((raw as Dictionary)["id"])])
+
+
+func _pulse_make_brink(club_id: String) -> void:
+	_pulse_seed_results(club_id)
+	PLDatabase.execute(
+		"UPDATE league_table SET played = 10, won = 0, drawn = 0, lost = 10, "
+		+ "points = 0, gf = 2, ga = 30 WHERE club_id = ?;", [club_id])
+	PLDatabase.execute(
+		"UPDATE club_seat SET board_patience = 0.35, appointed_on = '2000-01-01' "
+		+ "WHERE club_id = ?;", [club_id])
+	PLDatabase.execute(
+		"UPDATE club_finance SET reputation = (SELECT MAX(reputation) FROM club_finance "
+		+ "WHERE club_id IN (SELECT id FROM club WHERE competition_id = 'PL')) "
+		+ "WHERE club_id = ?;", [club_id])
+
+
+func _pulse_make_form(season: LeagueSeason, club_id: String) -> String:
+	var player_id := _pulse_player(club_id)
+	var fixtures := PLDatabase.rows(
+		"SELECT id, kickoff FROM league_fixture WHERE competition_id = 'PL' "
+		+ "ORDER BY kickoff, kickoff_time, id LIMIT 3;")
+	for i in range(fixtures.size()):
+		PLDatabase.execute(
+			"INSERT OR REPLACE INTO player_form (player_id, fixture_id, kickoff, season_index, "
+			+ "rating, goals, assists, yellow, red, own_goal, result) "
+			+ "VALUES (?, ?, ?, ?, 8.2, 1, 0, 0, 0, 0, 'W');",
+			[player_id, str((fixtures[i] as Dictionary)["id"]),
+			 str((fixtures[i] as Dictionary)["kickoff"]), season.save.season_index()])
+	return player_id
+
+
+func _pulse_make_crisis(season: LeagueSeason, club_id: String) -> void:
+	PLDatabase.execute(
+		"UPDATE club_finance SET in_arrears = 1, ffp_state = 'breach', updated_on = ?, "
+		+ "season_index = ? WHERE club_id = ?;",
+		[str(season.save.current_date()), str(season.save.season_index()), club_id])
+
+
+func _pulse_craft_mix(season: LeagueSeason) -> void:
+	var clubs := _pulse_clubs()
+	_pulse_make_brink(str(clubs[0]))
+	_pulse_make_brink(str(clubs[1]))
+	_pulse_make_crisis(season, str(clubs[2]))
+	_pulse_make_form(season, str(clubs[3]))
+	WorldPulse.clear_cache()
+
+
 func test_injury_and_suspension_land_in_the_inbox() -> void:
 	var season := _fresh("abc")
 	var club := _club(season)
@@ -239,6 +309,90 @@ class FakeNewsScreen:
 		pass
 
 
+func _baseline(label: Label) -> float:
+	return label.position.y + WikiText.ascent(label,
+		int(label.get_theme_font_size("font_size")))
+
+
+func _flat_event(club_id: String, club_name: String) -> Dictionary:
+	return {"id": 7, "badge": "INJURY", "date": "2026-08-14", "club_id": club_id,
+		"club_name": club_name, "headline": "CASEMIRO INJURED · MUSCLE",
+		"detail": "%s · RETURNS 3 WEEKS" % club_name.to_upper(), "new": true,
+		"door": "player:P7", "saga": false}
+
+
+func test_the_flat_card_draws_four_clear_bands_with_an_inline_flag() -> void:
+	_fresh("flat_flag")
+	var club := str(PLDatabase.row(
+		"SELECT id FROM club WHERE country = 'ENG' AND stub = 0 ORDER BY id LIMIT 1;",
+		[]).get("id", ""))
+	assert_ne(club, "", "the pristine had no flagged club")
+	var card := InterestNewsCard.new()
+	add_child(card)
+	card.size = Vector2(360.0, 96.0)
+	var event := _flat_event(club, "Manchester United")
+	card.show_event(event)
+	var flag := card.get_node("Flag0") as TextureRect
+	assert_true(flag.visible, "the flagged flat card dropped its flag")
+	assert_almost_eq(flag.position.y, 27.0, 0.001, "the flag left the club-name line")
+	assert_lte(flag.position.y + flag.size.y, _baseline(card.get_node("Club") as Label) + 0.001,
+		"the flag hangs below the club-name baseline")
+	assert_gt(flag.position.y, _baseline(card.get_node("Badge") as Label),
+		"the flag rises above the badge baseline")
+	assert_almost_eq(flag.position.x, InterestNewsCard.INSET, 0.001,
+		"the flag left the left inset")
+	var club_label := card.get_node("Club") as Label
+	assert_almost_eq(club_label.position.x, flag.position.x + flag.size.x + 6.0, 0.001,
+		"the club name lost its flag gap")
+	var badge_y := _baseline(card.get_node("Badge") as Label)
+	var club_y := _baseline(club_label)
+	var head_y := _baseline(card.get_node("Headline") as Label)
+	var detail_y := _baseline(card.get_node("Detail") as Label)
+	assert_almost_eq(badge_y, 17.0, 0.001, "the badge moved off band 1")
+	assert_almost_eq(_baseline(card.get_node("Date") as Label), 17.0, 0.001,
+		"the date moved off band 1")
+	assert_almost_eq(club_y, 38.0, 0.001, "the club moved off band 2")
+	assert_almost_eq(_baseline(card.get_node("New") as Label), 38.0, 0.001,
+		"NEW moved off band 2")
+	assert_almost_eq(head_y, 58.0, 0.001, "the headline moved off band 3")
+	assert_almost_eq(detail_y, 78.0, 0.001, "the detail moved off band 4")
+	assert_gte(club_y - badge_y, 8.0, "band 2 did not clear band 1")
+	assert_gte(head_y - club_y, 8.0, "band 3 did not clear band 2")
+	assert_gte(detail_y - head_y, 8.0, "band 4 did not clear band 3")
+	var bare := event.duplicate(true)
+	bare["club_id"] = "NOFLAG"
+	card.show_event(bare)
+	var bare_flag := card.get_node_or_null("Flag0") as TextureRect
+	assert_true(bare_flag == null or not bare_flag.visible,
+		"the no-flag card kept a flag")
+	assert_almost_eq(club_label.position.x, InterestNewsCard.INSET, 0.001,
+		"the no-flag club left a blank gap")
+	card.queue_free()
+
+
+func test_the_flat_card_keeps_clear_air_at_a_narrow_right_edge() -> void:
+	var card := InterestNewsCard.new()
+	add_child(card)
+	card.size = Vector2(240.0, 96.0)
+	var event := _flat_event("NOFLAG", "Manchester United")
+	card.show_event(event)
+	var badge := card.get_node("Badge") as Label
+	var date := card.get_node("Date") as Label
+	var club := card.get_node("Club") as Label
+	var fresh := card.get_node("New") as Label
+	assert_lte(badge.position.x + badge.size.x, date.position.x - 8.0 + 0.01,
+		"the badge ran into the date")
+	assert_lte(club.position.x + club.size.x, fresh.position.x - 8.0 + 0.01,
+		"the club name ran into NEW")
+	assert_eq(fresh.text, "NEW", "the fresh card lost NEW")
+	event["new"] = false
+	card.show_event(event)
+	assert_eq(fresh.text, "", "the read card kept NEW")
+	assert_lte(club.position.x + club.size.x, 240.0 - 12.0 + 0.01,
+		"the read club name ran past the right edge")
+	card.queue_free()
+
+
 func test_the_board_and_card_draw_every_event() -> void:
 	var season := _fresh("board")
 	var club := _club(season)
@@ -298,6 +452,47 @@ func test_the_dashboard_doors_and_leaving_refresh() -> void:
 		"the TOI NEWS door answered nothing")
 	assert_eq(screen.mode, LeagueScreen.MODE_INTEREST_NEWS, "the TOI NEWS door landed elsewhere")
 	screen.queue_free()
+
+
+func test_opening_pulse_is_browse_only_and_writes_no_row() -> void:
+	var season := _fresh("pulse_screen")
+	_pulse_craft_mix(season)
+	var watched_club := str(_pulse_clubs()[0])
+	season.set_interest(watched_club, true)
+	LeagueInterest.set_auto_advance(season.save, true)
+	WorldPulse.clear_cache()
+	var before_write := PLDatabase.write_stamp
+	var screen := LeagueScreen.new()
+	add_child(screen)
+	screen.ui_scale = 1.0
+	screen.size = Vector2(1600, 900)
+	screen.season = season
+	screen.visible = true
+	LeaguePanelDoors.nav(screen, "pulse")
+	screen.refresh()
+	assert_eq(screen.mode, LeagueScreen.MODE_PULSE, "the nav did not land on pulse")
+	var ids := []
+	for raw in screen.buttons:
+		ids.append(str((raw as Dictionary).get("id", "")))
+	assert_true(ids.has("back"), "the pulse screen lost its BACK door")
+	assert_false(ids.has("continue"), "the pulse screen carries a CONTINUE door")
+	var reason := LeagueReason.build(screen)
+	assert_false(bool(reason.get("visible", false)),
+		"the pulse screen raised the YOU ARE SEEING THIS pill")
+	var view := LeagueView.build(screen)
+	assert_eq(str(view.get("screen", "")), "pulse", "the view builder did not run for pulse")
+	assert_true(str(view.get("caption", "")).ends_with("ARCS"),
+		"the pulse screen lost its arc caption: %s" % str(view.get("caption", "")))
+	assert_eq(LeagueInterest.auto_advance(season.save), "on",
+		"opening Pulse changed the Auto advance setting")
+	assert_eq(PLDatabase.write_stamp, before_write, "opening Pulse wrote a row")
+	var pulse_doors := 0
+	for id in ids:
+		if str(id).begins_with("pulse:"):
+			pulse_doors += 1
+	assert_gte(pulse_doors, 6, "the pulse screen lost its lens or category doors")
+	remove_child(screen)
+	screen.free()
 
 
 func test_the_view_edge_cases_are_exercised() -> void:
