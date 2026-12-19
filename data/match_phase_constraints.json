@@ -217,6 +217,12 @@
       "text": "A keeper's feet possession inside his own penalty area is never stripped during the two-second distribution window that opens when he gains the ball there (a goal kick kept or received, a back-pass control, a parry played with the feet, or a catch put down) and ends when he releases it or the window expires, whichever comes first; after the window he is an ordinary carrier and normal tackles apply.",
       "tiers": ["A", "B", "C"],
       "scope": "contest"
+    },
+    {
+      "id": "C-PHASE-37",
+      "text": "During the goal phase, from the scoring tick through every tick until the kick-off, the ball stays on the turf (z = 0) inside the conceding goal's net (0 to GOAL_D = 2.1 m past that goal line and within GOAL_W = 7.32 m across mid-width, inset 0.35 m from the back and side netting), rebounding with damping off the back and side netting and never exiting back onto the pitch.",
+      "tiers": ["A", "B"],
+      "scope": "goal_net"
     }
   ]
 }

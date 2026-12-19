@@ -36,6 +36,9 @@ a two-second protected feet window inside his own area
 `C-PHASE-13` writes 3–0 to the side still at seven, or keeps a live lead already
 above 3–0, and never lets the short side keep a lead. A void, both sides short,
 is 0–0 ([DR-20261201-11](https://github.com/waigore/footballsim/wiki/dr-20261201-11)).
+`C-PHASE-37` keeps the ball on the turf inside the conceding goal's net for the
+whole goal phase, rebounding softly off the inset back and side netting and
+never crossing back onto the pitch.
 
 The model spans the machine: a `Half` row (two regulation, two extra time) named
 by each gate, a `Possession` row following the event that won or lost the ball,

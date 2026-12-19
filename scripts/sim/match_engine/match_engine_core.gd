@@ -8,6 +8,7 @@ const L := MatchPitchSheet.L
 const W := MatchPitchSheet.W
 const GOAL_W := MatchPitchSheet.GOAL_W
 const GOAL_H := MatchPitchSheet.GOAL_H
+const GOAL_D := MatchPitchSheet.GOAL_D
 const BOX_D := MatchPitchSheet.BOX_D
 const BOX_W := MatchPitchSheet.BOX_W
 const SIX_D := MatchPitchSheet.SIX_D

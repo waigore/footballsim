@@ -325,3 +325,77 @@ func test_match_ball_and_official_boot_empty() -> void:
 	assert_eq(ball.last_touch_id, -1, "a fresh ball has no last touch")
 	assert_eq(ref.whistle, 0.0, "a fresh official is quiet")
 	assert_true(ref.pos is Vector2, "a fresh official stands on the pitch")
+
+
+func test_net_step_rebounds_off_the_back_net_with_damping() -> void:
+	var line: float = MatchPitchSheet.L
+	var inset: float = MatchPitchSheet.GOAL_NET_INSET
+	var depth: float = MatchPitchSheet.GOAL_D - inset
+	var pos := Vector2(line + depth + 0.4, MatchPitchSheet.W * 0.5 + 1.0)
+	var vel := Vector2(10.0, 4.0)
+	var stepped := MatchGoalLineSheet.net_step(pos, vel, line, 1.0, MatchPitchSheet.W,
+		MatchPitchSheet.GOAL_W, MatchPitchSheet.GOAL_D, inset)
+	var out_pos: Vector2 = stepped["pos"]
+	var out_vel: Vector2 = stepped["vel"]
+	assert_almost_eq(out_pos.x, line + depth, 0.0001, "the back net did not clamp the ball")
+	assert_almost_eq(out_pos.y, pos.y, 0.0001, "the back rebound moved the ball sideways")
+	assert_almost_eq(out_vel.x, -10.0 * MatchGoalLineSheet.NET_RESTITUTION, 0.0001,
+		"the back net did not flip the normal at 25%")
+	assert_almost_eq(out_vel.y, 4.0 * MatchGoalLineSheet.NET_TANGENTIAL_DAMP, 0.0001,
+		"the back net did not damp the parallel component at 45%")
+
+
+func test_net_step_rebounds_off_the_side_net_from_both_sides() -> void:
+	var line: float = MatchPitchSheet.L
+	var inset: float = MatchPitchSheet.GOAL_NET_INSET
+	var depth: float = MatchPitchSheet.GOAL_D - inset
+	var half_width: float = MatchPitchSheet.GOAL_W * 0.5 - inset
+	var centre: float = MatchPitchSheet.W * 0.5
+	for side in [-1.0, 1.0]:
+		var pos := Vector2(line + depth * 0.5, centre + side * (half_width + 0.6))
+		var vel := Vector2(6.0, side * 5.0)
+		var stepped := MatchGoalLineSheet.net_step(pos, vel, line, 1.0, MatchPitchSheet.W,
+			MatchPitchSheet.GOAL_W, MatchPitchSheet.GOAL_D, inset)
+		var out_pos: Vector2 = stepped["pos"]
+		var out_vel: Vector2 = stepped["vel"]
+		assert_almost_eq(out_pos.y, centre + side * half_width, 0.0001,
+			"side %.0f was not clamped at the side net" % side)
+		assert_almost_eq(out_pos.x, pos.x, 0.0001,
+			"the side rebound moved the ball in depth")
+		assert_almost_eq(out_vel.y, -side * 5.0 * MatchGoalLineSheet.NET_RESTITUTION, 0.0001,
+			"side %.0f did not flip the normal at 25%%" % side)
+		assert_almost_eq(out_vel.x, 6.0 * MatchGoalLineSheet.NET_TANGENTIAL_DAMP, 0.0001,
+			"side %.0f did not damp the parallel component at 45%%" % side)
+
+
+func test_net_step_mouth_guard_stops_the_ball_on_the_goal_line() -> void:
+	for line in [0.0, MatchPitchSheet.L]:
+		var out_dir: float = -1.0 if line <= 0.0 else 1.0
+		var pos := Vector2(line - out_dir * 0.4, MatchPitchSheet.W * 0.5 + 1.0)
+		var vel := Vector2(-out_dir * 4.0, 3.0)
+		var stepped := MatchGoalLineSheet.net_step(pos, vel, line, out_dir,
+			MatchPitchSheet.W, MatchPitchSheet.GOAL_W, MatchPitchSheet.GOAL_D,
+			MatchPitchSheet.GOAL_NET_INSET)
+		var out_pos: Vector2 = stepped["pos"]
+		var out_vel: Vector2 = stepped["vel"]
+		assert_almost_eq(out_pos.x, line, 0.0001, "the mouth guard left the goal line")
+		assert_almost_eq(out_vel.x, 0.0, 0.0001, "the mouth guard kept pitch-ward speed")
+		assert_almost_eq(out_vel.y, 3.0 * MatchGoalLineSheet.NET_TANGENTIAL_DAMP, 0.0001,
+			"the mouth guard did not damp the lateral speed at 45%")
+
+
+func test_net_step_is_mirrored_at_both_ends() -> void:
+	var inset: float = MatchPitchSheet.GOAL_NET_INSET
+	var depth: float = MatchPitchSheet.GOAL_D - inset
+	for end_line in [0.0, MatchPitchSheet.L]:
+		var out_dir: float = -1.0 if end_line <= 0.0 else 1.0
+		var pos := Vector2(end_line + out_dir * (depth + 0.5), MatchPitchSheet.W * 0.5)
+		var vel := Vector2(out_dir * 8.0, 2.0)
+		var stepped := MatchGoalLineSheet.net_step(pos, vel, end_line, out_dir,
+			MatchPitchSheet.W, MatchPitchSheet.GOAL_W, MatchPitchSheet.GOAL_D, inset)
+		var out_pos: Vector2 = stepped["pos"]
+		var out_vel: Vector2 = stepped["vel"]
+		assert_almost_eq(out_pos.x, end_line + out_dir * depth, 0.0001,
+			"the goal at %.0f was not clamped" % end_line)
+		assert_lt(out_vel.x * out_dir, 0.0,
+			"the goal at %.0f kept moving into the net" % end_line)

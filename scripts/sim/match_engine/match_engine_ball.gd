@@ -2,6 +2,10 @@ extends "res://scripts/sim/match_engine/match_engine_kicks.gd"
 
 
 func _ball_physics(dt: float, goal_mode: bool = false) -> void:
+	if goal_mode:
+		ball.z = 0.0
+		ball.vz = 0.0
+		ball.spin = 0.0
 	if ball.owner_id >= 0:
 		var p = by_id.get(ball.owner_id, null)
 		if p == null:
@@ -49,6 +53,26 @@ func _ball_physics(dt: float, goal_mode: bool = false) -> void:
 		ball.pos += ball.vel * dt
 	else:
 		ball.pos += ball.vel * dt * 0.55
+		_resolve_goal_net()
+
+
+func goal_net_frame() -> Dictionary:
+	var conceded := int(last_goal.get("conceded_by", -1))
+	if conceded >= 0 and conceded <= 1:
+		return {"line": own_goal_pos(conceded).x, "out": -float(attacking_dir(conceded))}
+	var line := 0.0 if ball.pos.x <= L * 0.5 else L
+	return {"line": line, "out": -1.0 if line <= 0.0 else 1.0}
+
+
+func _resolve_goal_net() -> void:
+	var frame: Dictionary = goal_net_frame()
+	var stepped: Dictionary = MatchGoalLineSheet.net_step(ball.pos, ball.vel,
+		float(frame["line"]), float(frame["out"]), W, GOAL_W, GOAL_D,
+		MatchPitchSheet.GOAL_NET_INSET)
+	var pos: Vector2 = stepped["pos"]
+	var vel: Vector2 = stepped["vel"]
+	ball.pos = pos
+	ball.vel = vel
 
 func _ball_interactions(dt: float) -> void:
 	if out_of_play:

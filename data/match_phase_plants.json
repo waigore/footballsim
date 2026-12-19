@@ -253,6 +253,11 @@
       "scope": "release"
     },
     {
+      "name": "goal_net_ball_past_the_net",
+      "expected": ["C-PHASE-37"],
+      "scope": "goal_net"
+    },
+    {
       "name": "control_noop",
       "expected": ["C-PHASE-01"],
       "scope": "tick",
