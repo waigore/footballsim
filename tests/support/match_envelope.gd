@@ -188,3 +188,54 @@ static func injury_outcome(engine_seed: int, home: String, away: String) -> Dict
 		"sent_off": bool(hurt.sent_off),
 		"still_named": eng.by_id.has(player_id),
 	}
+
+
+static func bench_facts(seed_in: int, home: String, away: String,
+		rules: Dictionary) -> Dictionary:
+	var eng := MatchEngine.new(seed_in, home, away, Callable(), rules)
+	eng.verbose = false
+	var named: Array = []
+	for p in eng._named_bench(0):
+		named.append(str((p as Dictionary).get("id", "")))
+	return {
+		"bench_named": int(eng.teams[0]["bench_named"]),
+		"named_bench": named,
+		"team_players": eng.team_players(0).size(),
+	}
+
+
+static func cadence_holds(seed_in: int, home: String, away: String) -> Dictionary:
+	var eng := _engine(seed_in, home, away)
+	var carrier: MatchPlayer = null
+	for p in eng.players:
+		if p.team == 0 and not p.is_gk:
+			carrier = p
+			break
+	if carrier == null:
+		return {"found": false}
+	eng.ball.pos = carrier.pos
+	eng.ball.owner_id = carrier.id
+	eng.possession_team = 0
+	eng.live_style[0]["tempo"] = 0.9
+	eng.brain.on_ball.hold_after_receive(carrier)
+	var fast: float = float(eng.brain.on_ball.decide_cd[carrier.id]) - eng.clock
+	eng.clock += 10.0
+	eng.live_style[0]["tempo"] = 0.1
+	eng.brain.on_ball.hold_after_receive(carrier)
+	var slow: float = float(eng.brain.on_ball.decide_cd[carrier.id]) - eng.clock
+	return {"found": true, "fast": fast, "slow": slow}
+
+
+static func pass_volume_reports(seed_in: int, home: String, away: String) -> Dictionary:
+	var eng := _engine(seed_in, home, away)
+	eng.stats[0]["passes"] = 300
+	eng.stats[0]["passes_ok"] = 240
+	eng.stats[1]["passes"] = 280
+	eng.stats[1]["passes_ok"] = 220
+	var half := PassVolumeConstraints.audit(eng, "half_time")
+	eng.stats[0]["passes"] = 460
+	eng.stats[0]["passes_ok"] = 370
+	eng.stats[1]["passes"] = 430
+	eng.stats[1]["passes_ok"] = 340
+	var full := PassVolumeConstraints.audit(eng, "full_time")
+	return {"half_time": half, "full_time": full}
