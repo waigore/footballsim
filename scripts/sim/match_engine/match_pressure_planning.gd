@@ -16,7 +16,7 @@ func reset_state() -> void:
 	receipt_at.clear()
 
 
-func decide(p) -> void:
+func decide(p: MatchPlayer) -> void:
 	if not _due(p):
 		return
 	if intent != null and intent.decide(p):
@@ -60,7 +60,7 @@ func decide(p) -> void:
 	_dribble(p, goal, pressure)
 
 
-func _due(p) -> bool:
+func _due(p: MatchPlayer) -> bool:
 	if p.action_t > 0.0:
 		return false
 	var pressure: float = e.pressure_on(p)
