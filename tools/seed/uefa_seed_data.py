@@ -164,13 +164,22 @@ ACCESS = {
         "UEL": {"PO": [("cup", "GFC")], "Q2": [("place", 3)]},
         "UECL": {"Q2MP": [("place", 5)]},
     },
+    # Czechia at frozen rank 9 (#1892): 1st to the UCL league phase, 2nd to UCL
+    # Q3 league path, the MOL Cup winner to the UEL play-off, 3rd to UEL Q2 and
+    # 4th to UECL Q2 main path. No `playoff` slot: a league place fills every
+    # non-cup slot, so a live move reads the CZ1 table.
+    "CZE": {
+        "UCL": {"LP": [("place", 1)], "Q3LP": [("place", 2)]},
+        "UEL": {"PO": [("cup", "CZC")], "Q2": [("place", 3)]},
+        "UECL": {"Q2MP": [("place", 4)]},
+    },
 }
 
 ## The top division each shipped association enters Europe from, keyed the way
 ## the seed keys its leagues.
 ASSOCIATION_LEAGUE = {"ENG": "PL", "ESP": "LL", "GER": "BL", "ITA": "SA", "NED": "ER",
                       "FRA": "FL", "POR": "LP1", "BEL": "JP", "SCO": "SPL",
-                      "TUR": "TSL", "GRE": "GSL"}
+                      "TUR": "TSL", "GRE": "GSL", "CZE": "CZ1"}
 
 ## Clubs that already ship in a domestic tier, keyed by the name the UEFA entrant
 ## list uses where it differs from the seed.
