@@ -37,6 +37,16 @@ static func cup_breaches() -> Array:
 			if not known.has(str(club)):
 				found.append(SeasonGeometryConstraints.breach(SeasonGeometryConstraints.ID_CUP,
 					"%s enters %s but is not a club" % [str(club), cid]))
+			if cid == "GFC" and ReserveBTeams.is_filial(str(club)):
+				found.append(SeasonGeometryConstraints.breach(SeasonGeometryConstraints.ID_CUP,
+					"reserve side %s enters %s" % [str(club), cid]))
+		if cid == "GFC":
+			var total := 0
+			for rnd in rounds.keys():
+				total += (rounds[rnd] as Array).size()
+			if total != 50:
+				found.append(SeasonGeometryConstraints.breach(SeasonGeometryConstraints.ID_CUP,
+					"%s holds %d entrants but its 50-club field says 50" % [cid, total]))
 	found.append_array(_host_breaches())
 	return found
 
