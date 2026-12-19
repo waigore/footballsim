@@ -526,6 +526,17 @@ func test_the_super_kupa_draw_falls_back_when_the_pins_do_not_apply() -> void:
 	assert_true(_pair_has(pairs, str(pool[2]), str(pool[1])), "slot 3 does not meet slot 2")
 
 
+func test_greece_cup_map_reads_the_two_league_tiers() -> void:
+	assert_true(LeagueCup.COUNTRY_LEAGUES.get("Greece", []).has("GSL"),
+		"the cup map omits Super League 1")
+	assert_true(LeagueCup.COUNTRY_LEAGUES.get("Greece", []).has("GSL2"),
+		"the cup map omits Super League 2")
+	assert_eq(int(LeagueCup.LEAGUE_TIER.get("GSL", 0)), 1, "Super League 1 has no tier")
+	assert_eq(int(LeagueCup.LEAGUE_TIER.get("GSL2", 0)), 2, "Super League 2 has no tier")
+	var fixture := {"competition_id": "GFC", "stage": "R1", "home": "a", "away": "b"}
+	assert_true(LeagueCup.is_cup_fixture(fixture), "a Greek Cup tie did not read as a cup fixture")
+
+
 func test_greece_cup_rows_exclude_reserve_b_teams() -> void:
 	assert_eq(LeagueCupPoolGreece._super(779, {}, {}).size(), 0,
 		"an empty archive still fields a Greek Super Cup")

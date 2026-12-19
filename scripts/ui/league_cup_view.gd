@@ -75,7 +75,7 @@ static func cups(season: LeagueSeason) -> Array:
 	var out: Array = []
 	if season == null or season.save == null:
 		return out
-	for cid in LeagueCup.active_ids(season.save):
+	for cid in LeagueCupActive.ids(season.save):
 		out.append(card(season, str(cid)))
 	return out
 
@@ -87,7 +87,7 @@ static func cup(season: LeagueSeason, competition_id: String, round_id: String) 
 		"stage": "", "stage_name": "", "next_date": "", "clubs": 0, "winner": "",
 		"pending_draw": false, "inactive": true, "draw": {}, "field": "",
 	}
-	var active := LeagueCup.active_ids(season.save) if season != null and season.save != null else []
+	var active := LeagueCupActive.ids(season.save) if season != null and season.save != null else []
 	if not active.has(competition_id):
 		return base
 	var rounds := LeagueCupState.bracket(competition_id)
@@ -110,6 +110,7 @@ static func cup(season: LeagueSeason, competition_id: String, round_id: String) 
 			var slots: Dictionary = legs.get(i, {})
 			var copy: Dictionary = tie.duplicate(true)
 			copy["index"] = i
+			copy["legs"] = int(row.get("legs", 1))
 			copy["played_fixture"] = str(slots.get("played", ""))
 			copy["open_fixture"] = str(slots.get("open", ""))
 			copy["followed"] = interest.has(str(tie.get("home", ""))) \
