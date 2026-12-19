@@ -739,7 +739,7 @@ func test_the_seed_ships_the_czech_pair() -> void:
 	assert_eq(int(bands[0]), 6, "the championship band is not six")
 	assert_eq(int(bands[1]), 4, "the middle band is not four")
 	assert_eq(int(bands[2]), 6, "the relegation band is not six")
-	var cz2 := _comp_rules("CZ2")
+	var cz2 := LeagueRulesTemplates.template("CZ2")
 	assert_eq(int(cz2["clubs"]), 16, "Chance Národní Liga rules changed size")
 	assert_eq(int(cz2["matchdays"]), 30, "Chance Národní Liga rules changed matchdays")
 	assert_eq(int(cz2["promotion_places"]), 1, "Chance Národní Liga promotes one directly")

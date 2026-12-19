@@ -47,10 +47,6 @@
   "TUR": {
    "code": "TFF",
    "name": "Turkey"
-  },
-  "CZE": {
-   "code": "FAČR",
-   "name": "Czechia"
   }
  },
  "defaults": [
@@ -219,20 +215,6 @@
      "close": "2027-02-05"
     }
    ]
-  },
-  "CZE": {
-   "2026-27": [
-    {
-     "id": "summer",
-     "open": "2026-06-21",
-     "close": "2026-09-08"
-    },
-    {
-     "id": "winter",
-     "open": "2027-01-15",
-     "close": "2027-02-15"
-    }
-   ]
   }
  },
  "generated": {
@@ -243,10 +225,6 @@
   "TUR": [
    {"id": "summer", "open": "06-30", "close": "09-12"},
    {"id": "winter", "open": "01-02", "close": "02-06"}
-  ],
-  "CZE": [
-   {"id": "summer", "open": "06-21", "close": "09-08"},
-   {"id": "winter", "open": "01-15", "close": "02-15"}
   ]
  }
 }
