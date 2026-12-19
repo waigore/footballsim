@@ -33,7 +33,7 @@ cites them.
 | C-PHASE-14 | A ball between the posts and under the bar is exactly one goal; it is an own goal exactly when the last fair touch is a defending player, keeper included; a touch from an illegal contest (a held ball or the protected distribution window) is not fair and never transfers the last touch for goal crediting; the scoring side is the side attacking that goal; it is never a corner and never returned to play; the phase after the goal leads to a kick-off for the conceding side. | A, B, C |
 | C-PHASE-15 | A goal marked penalty is the taker's, never an own goal, and only the scoring side's score rises; a penalty the keeper holds and carries into his own net is an own goal with no penalty mark; the helper, when present, is a different player on the scoring side inside the 16-second window. | A, B, C |
 | C-PHASE-16 | After a throw-in is awarded, and on every restart tick until the throw after movement, every opponent stands at least 2 m from the spot; the stand-off only moves opponents out, never in. | A, B, C |
-| C-PHASE-17 | The ball is out the instant its point crosses a touchline or goal line; no touch or claim follows, and a goal-line crossing inside the posts and under the bar is resolved as goal, save or woodwork before any out. | A, B |
+| C-PHASE-17 | The ball is out the instant its point crosses a touchline or goal line; no touch or claim follows, and a goal-line crossing inside the goal mouth plus the 0.17 m frame band is resolved as goal, save, woodwork or goal-line out before any out-of-play lock, with no player or keeper interaction behind the line. | A, B |
 | C-PHASE-18 | An out ball coasts into the run-off and ends the coast at 3.0 m past the crossed line or when its horizontal speed is at or below 0.05 m/s, whichever comes first. | A, B |
 | C-PHASE-19 | The restart snap waits for the coast to end; it never begins while the ball is still coasting. | A, B |
 | C-PHASE-20 | A goal-line exit is a corner exactly when the last touch is the side defending that goal, and a goal kick otherwise (including no touch); a touchline exit is a throw-in to the side that did not touch it last, else to the side without the ball, else the away side; never both and never a home default. | A, B, C |
@@ -53,6 +53,8 @@ cites them.
 | C-PHASE-34 | After a goal kick is awarded, and on every restart tick until the kick after movement, every opponent stands outside the kicking side's penalty area; the award moves anyone inside straight out to the 18-yard line at his own width, a target inside is clamped there, and an opponent already outside is never pulled in. | A, B, C |
 | C-PHASE-35 | During a throw-in, goal kick, corner or free kick hold, every non-taker teammate of the restart side stands at least 3.0 m from the restart spot on every restart tick after movement; the award pushes anyone inside 3.35 m out to 3.35 m, a target inside is clamped to the floor, a teammate already outside is never pulled in, and the taker and assigned corner runners are exempt. | A, B, C |
 | C-PHASE-36 | A keeper's feet possession inside his own penalty area is never stripped during the two-second distribution window that opens when he gains the ball there (a goal kick kept or received, a back-pass control, a parry played with the feet, or a catch put down) and ends when he releases it or the window expires, whichever comes first; after the window he is an ordinary carrier and normal tackles apply. | A, B, C |
+| C-PHASE-38 | Every goal-line exit in any half or extra-time period locks to the goal line the ball actually crossed, which is the defending side's own goal line; the locked side and crossing x match that line, the ball never snaps to the opposite end, and any corner or goal kick is placed at that same end. | A, B, C |
+| C-PHASE-39 | On the goal line, a crossing inside the goal mouth and under the bar is allowed only for a branch that is neither miss nor frame; planned goals and miss branches leave without consulting the frame; otherwise a post or bar inside the 0.17 m frame band with the attacking side last touch is credited as woodwork, clears the shot state and rebounds 0.55 m back into play with inward horizontal velocity, while a defending last touch falls through to a goal-line exit; neither frame nor miss ever scores as goal mouth and a planned goal is never denied by the frame. | A, B, C |
 
 Tiers name the proof that owns the predicate:
 
@@ -74,13 +76,31 @@ period of extra time.
 ## The ball out of play
 
 `C-PHASE-17` to `C-PHASE-21` cover the out. The point crossing a line is the
-whole test: no touch or claim follows, height does not keep the ball in, and a
-goal-line crossing inside the posts and under the bar is resolved first as a
-goal, a line save or woodwork. A point past a goal line beats a touchline even
-at a corner flag. `C-PHASE-18` bounds the coast at 3.0 m past the crossed line,
-or a near stop at 0.05 m/s; `C-PHASE-19` keeps the restart snap behind that
-coast. `C-PHASE-20` locks the kind and side from the crossed line and the last
-touch, and `C-PHASE-21` puts the restart on the line it crossed.
+whole test: no touch or claim follows, height does not keep the ball in, and the
+engine interpolates the crossing point on the goal line before any player or
+keeper interaction runs. The early out-of-play lock only takes wide crossings
+outside the goal mouth plus the `0.17 m` frame band (`|cross_y - W/2| > GOAL_W/2
++ 0.17 m`); every crossing inside that band passes to the goal-line verdict. A
+point past a goal line beats a touchline even at a corner flag. `C-PHASE-18`
+bounds the coast at 3.0 m past the crossed line, or a near stop at 0.05 m/s;
+`C-PHASE-19` keeps the restart snap behind that coast. `C-PHASE-20` locks the
+kind and side from the crossed line and the last touch, and `C-PHASE-21` puts
+the restart on the line it crossed.
+
+`C-PHASE-38` locks every goal-line exit to the line the ball actually crossed,
+which is the defending side's own goal line in every half and extra-time period,
+so the ball never snaps to the opposite end and the resulting corner or goal
+kick sits at that crossed end. `C-PHASE-39` fixes the four shot branches
+(`planned`, `save`, `frame`, `miss`, with deflections and loose balls empty): a
+crossing inside the goal mouth and under the bar is allowed only when the branch
+is neither `miss` nor `frame`; a planned goal and a wide miss leave without
+consulting the frame; otherwise a post or bar inside the `0.17 m` band with the
+attacking side last touch is credited as woodwork, clears the shot state and
+rebounds `0.55 m` back into play with inward horizontal velocity (`0.45` of the
+incoming x-speed off the bar, `0.55` plus lateral roll off a post), while a
+defending last touch falls through to a goal-line exit. The `frame` branch is
+aimed at the bar `0.05 m` over its height or `0.07 m` outside a post, and its
+flight time uses the distance to the actual aim point.
 
 ## The goal credit
 
