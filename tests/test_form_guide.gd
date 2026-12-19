@@ -10,10 +10,10 @@ var season: LeagueSeason = null
 
 func before_all() -> void:
 	PLDatabase.cache_dir = CACHE_DIR
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	TestScratch.clear(SAVE_DIR)
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	season = LeagueSeason.create("Form Guide", "generated", "", SEED)
 	if season != null:
 		var guard := 0
@@ -26,10 +26,10 @@ func after_all() -> void:
 	if season != null:
 		season.close()
 	TestScratch.clear(SAVE_DIR)
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func test_fold_reads_each_result_and_keeps_the_newest_five() -> void:
@@ -160,11 +160,11 @@ func test_the_form_reading_fits_a_phone_row() -> void:
 
 
 func test_each_mark_carries_its_own_colour() -> void:
-	assert_eq(LeagueFormColumns.mark_color(LeagueFormGuide.WIN), UiChrome.C_LIVE,
+	assert_eq(LeagueFormColumns.mark_color(LeagueFormGuide.WIN), UiTokens.C_LIVE,
 		"a win is not the live green")
-	assert_eq(LeagueFormColumns.mark_color(LeagueFormGuide.DRAW), UiChrome.C_SOFT,
+	assert_eq(LeagueFormColumns.mark_color(LeagueFormGuide.DRAW), UiTokens.C_SOFT,
 		"a draw is not the soft grey")
-	assert_eq(LeagueFormColumns.mark_color(LeagueFormGuide.LOSS), UiChrome.C_DANGER,
+	assert_eq(LeagueFormColumns.mark_color(LeagueFormGuide.LOSS), UiTokens.C_DANGER,
 		"a loss is not the danger red")
 	assert_almost_eq(LeagueFormColumns.lane(5),
 		5.0 * LeagueFormColumns.PIP + 4.0 * LeagueFormColumns.GAP, 0.01,
@@ -183,7 +183,7 @@ func test_a_touch_pose_lays_the_reading_doors_at_the_thumb_floor() -> void:
 		if str(item["kind"]) != "button" or not str(item["id"]).begins_with("tbl:mode:"):
 			continue
 		doors += 1
-		assert_gte((item["rect"] as Rect2).size.y, float(UiChrome.TAP_H),
+		assert_gte((item["rect"] as Rect2).size.y, float(UiTokens.TAP_H),
 			"%s is under the thumb floor" % str(item["label"]))
 	assert_eq(doors, 3, "a touch table lost a reading door")
 	for item in view.layout(Vector2(1600, 900), _view(_rows())):
@@ -209,7 +209,7 @@ func _rows() -> Array:
 
 
 func _view(rows: Array) -> Dictionary:
-	return {"table": rows, "rules": LeagueRules.defaults()}
+	return {"table": rows, "rules": LeagueRulesTemplates.defaults()}
 
 
 func _ledger_label(club_id: String) -> String:

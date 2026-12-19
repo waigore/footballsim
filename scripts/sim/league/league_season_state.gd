@@ -34,10 +34,7 @@ static func build(season: LeagueSeason) -> Dictionary:
 	var primary := str(save.actives[0]) if not save.actives.is_empty() else "PL"
 
 
-	var ready := 0
-	for cid in save.actives:
-		if season.record.fixtures.completed_matchdays(str(cid)) >= LeaguePlanner.SUGGEST_AFTER_ROUNDS:
-			ready += 1
+	var can_suggest := bool(MatchStorylines.day(date).get("has_suggestions", false))
 	var league_played := season.record.fixtures.played()
 	var league_total := league_played + season.record.fixtures.unplayed()
 	var conflicts := FixtureScheduler.conflicts(save)
@@ -72,7 +69,7 @@ static func build(season: LeagueSeason) -> Dictionary:
 		"played": league_played,
 		"total": league_total,
 		"rounds": season.record.fixtures.completed_matchdays(primary),
-		"can_suggest": ready > 0,
+		"can_suggest": can_suggest,
 		"interests": season.record.interest.interests(),
 		"player_interests": season.record.player_interest.list(),
 		"rules": season.rules.duplicate(true),

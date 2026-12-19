@@ -91,11 +91,27 @@ func _use_sub_window(t: int, at_half_time: bool) -> bool:
 	return true
 
 func _named_bench(t: int) -> Array:
-	var bench: Array = teams[t]["data"]["bench"]
-	var cap := int(teams[t].get("bench_named", 0))
-	if cap <= 0 or cap >= bench.size():
-		return bench
-	return bench.slice(0, cap)
+	var club_id := str(teams[t].get("id", ""))
+	var blocked := {}
+	for id in (bench_rules.get("bench_blocked", {}) as Dictionary).get(club_id, []):
+		blocked[str(id)] = true
+	var data: Dictionary = teams[t].get("data", {})
+	var available: Array = []
+	for b in data.get("bench", []):
+		var bid := str((b as Dictionary).get("id", ""))
+		if bid == "" or blocked.has(bid):
+			continue
+		available.append(b)
+	var cap := int(bench_rules.get("named", 0))
+	var named: Array = available
+	if cap > 0 and cap < available.size():
+		named = available.slice(0, cap)
+	var bad := 0
+	for b in named:
+		if blocked.has(str((b as Dictionary).get("id", ""))):
+			bad += 1
+	teams[t]["bench_out"] = bad
+	return named
 
 func _appeared_keys(t: int) -> Dictionary:
 	var out := {}
@@ -186,6 +202,7 @@ func _bring_on(t: int, off, for_gk: bool = false, at_half_time: bool = false,
 	if candidate.is_empty():
 		return false
 	_audit_selection(t, off, for_gk or off.is_gk, plan)
+	var expected := clampf(_carried_condition(str(candidate.get("id", ""))), 0.25, 1.0)
 	var np = _make_player(candidate, t, 200 + t * 40 + int(teams[t]["subs_made"]))
 
 	np.role = off.role
@@ -217,6 +234,16 @@ func _bring_on(t: int, off, for_gk: bool = false, at_half_time: bool = false,
 	_add_involvement(np, "sub", "On for %s" % off.name, np.pos)
 	if not at_half_time and str(meta.get("reason", "")) != "injury":
 		_credit_stoppage("substitution")
+	var entry_blocked := {}
+	for id in (bench_rules.get("bench_blocked", {}) as Dictionary).get(
+			str(teams[t].get("id", "")), []):
+		entry_blocked[str(id)] = true
+	SubstitutionsConstraints.audit("entry",
+		SubstitutionsConstraints.state_of(teams[t], bench_rules, {
+			"entry_fresh_wrong": absf(float(np.stamina) - expected) > 0.0001 \
+				or (float(np.stamina) >= 1.0 - 0.0001 and expected < 1.0 - 0.0001),
+			"entry_out": entry_blocked.has(str(candidate.get("id", ""))),
+		}))
 	return true
 
 
@@ -249,7 +276,8 @@ func _tick_injuries(dt: float) -> void:
 		if cand == null:
 			continue
 
-		if rng.randf() < 0.25 + (1.0 - cand.stamina) * 0.55:
+		if rng.randf() < 0.25 + (1.0 - cand.stamina) * 0.55 \
+				and phase == "play" and not out_of_play:
 			_injure(cand, "fatigue")
 
 
@@ -305,6 +333,7 @@ func _injure(p, cause: String = "") -> void:
 		if keeper and _stand_in_body(t) != null:
 			cover_kind = "stand_in"
 	var injury_extra := {
+		"injury_can_replace": sub_window_available(t, at_break),
 		"injury_cause": cause,
 		"injury_replaced": replaced,
 		"injury_changes": int(teams[t]["subs_made"]) - before_subs,

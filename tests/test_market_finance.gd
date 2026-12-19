@@ -6,15 +6,17 @@ const SEED := 6420
 var opened: Array = []
 var shared: LeagueSeason = null
 var pristine_ready := false
+var save_dir := ""
 
 
 func before_all() -> void:
-	PLDatabase.cache_dir = TestMarketFixture.cache_dir()
-	LeagueSave.dir = TestMarketFixture.save_dir()
+	save_dir = TestScratch.dir("saves_market_finance")
+	PLDatabase.cache_dir = TestScratch.dir("cache_market_finance")
+	TestScratch.save_dir = save_dir
 	var built := LeagueSeason.create("_finance_pristine", "generated", "fixture_days", SEED,
 		["PL"], false)
 	assert_not_null(built, "the finance pristine season was not created")
-	TestSeasonMint.snapshot(built, LeagueSave.dir)
+	TestSeasonMint.snapshot(built, save_dir)
 	built.close()
 	pristine_ready = true
 
@@ -25,15 +27,15 @@ func after_all() -> void:
 	opened.clear()
 	shared = null
 	pristine_ready = false
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _fresh(name: String) -> LeagueSeason:
 	assert_true(pristine_ready, "the finance pristine season was never snapped")
-	var season := TestSeasonMint.restore(LeagueSave.dir, name)
+	var season := TestSeasonMint.restore(save_dir, name)
 	assert_not_null(season, "%s was not restored" % name)
 	opened.append(season)
 	return season
@@ -112,16 +114,17 @@ func test_the_ledger_holds_every_kind_and_a_fee_amortises() -> void:
 
 func test_a_home_fixture_posts_its_gate_on_the_tick() -> void:
 	var season := _fresh("Finance Gate")
-	var fixture: Dictionary = season.record.fixtures.all(1)[0]
+	var fixture: Dictionary = season.record.fixtures.all(1, "PL")[0]
 	var home := str(fixture["home_club_id"])
 	LeagueSeasonSim.fixture(season, fixture)
-	assert_eq(MarketFinanceFlows.tick_gates(season.save, season.save.current_date()), 1,
+	var ticked := str(fixture["kickoff"])
+	assert_eq(MarketFinanceFlows.tick_gates(season.save, ticked), 1,
 		"the tick did not post the one played home fixture")
 	var line := PLDatabase.row(
 		"SELECT amount FROM club_ledger WHERE club_id = ? AND kind = 'gate' LIMIT 1;", [home])
 	assert_false(line.is_empty(), "a home fixture posted no gate")
 	assert_gt(int(line.get("amount", 0)), 0, "the gate line is worth nothing")
-	assert_eq(MarketFinanceFlows.tick_gates(season.save, season.save.current_date()), 0,
+	assert_eq(MarketFinanceFlows.tick_gates(season.save, ticked), 0,
 		"the same fixture posted its gate twice")
 
 

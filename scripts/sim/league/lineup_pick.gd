@@ -7,54 +7,54 @@ static func pick(team: Dictionary, competition_id: String = "", stage: String = 
 	return pick_in(team, formation, competition_id, stage)
 
 
-static func pick_in(team: Dictionary, formation: String, competition_id: String = "",
-		stage: String = "") -> Array:
-	LineupCondition.reset()
+static func fit_pool(team: Dictionary, competition_id: String, stage: String) -> Array:
 	var club_id := str(team.get("id", ""))
 	var pool: Array = []
 	pool.append_array(team.get("starters", []))
 	pool.append_array(team.get("bench", []))
+	pool.append_array(team.get("outside", []))
+	var nations := _nationalities(club_id)
 	var ineligible := LineupEligibility.ineligible(club_id, competition_id, stage)
 	var unavailable := SeasonAvailability.unavailable(club_id, competition_id)
 	var fit: Array = []
-	var fallback: Array = []
-	for p in pool:
-		var id := str(p.get("id", ""))
-		if id == "" or ineligible.has(id):
+	for player in pool:
+		var id := str(player.get("id", ""))
+		if id == "" or ineligible.has(id) or unavailable.has(id):
 			continue
-		if unavailable.has(id):
-			fallback.append(p)
-		else:
-			fit.append(p)
+		var row: Dictionary = player
+		if str(row.get("nationality", "")) == "" and nations.has(id):
+			row = row.duplicate()
+			row["nationality"] = str(nations[id])
+		fit.append(row)
+	return LineupSheetCap.limited(fit, competition_id, MarketWindows.country_of_club(team))
+
+
+static func pick_in(team: Dictionary, formation: String, competition_id: String = "",
+		stage: String = "") -> Array:
+	LineupCondition.reset()
+	var fit := fit_pool(team, competition_id, stage)
 	var slots: Array = TeamData.jobs(formation)
-	var used := {}
-	var chosen := {}
-	StrongestXI._fill(chosen, used, fit, slots)
-	var gk := slots.find("GK")
-	var extra: Array = fallback if fit.size() < 11 else []
-	var keepers_fit := 0
-	for p in fit:
-		if str(p.get("role", "")) == "GK":
-			keepers_fit += 1
-	if not extra.is_empty():
-		StrongestXI._fill(chosen, used, extra, slots, keepers_fit > 0)
-		for i in range(slots.size()):
-			if chosen.has(i):
-				continue
-			var spare := StrongestXI._best_outfield(extra, used)
-			if spare.is_empty():
-				break
-			used[str(spare["id"])] = true
-			chosen[i] = spare
-	StrongestXI._top_up(chosen, used, fit, extra, slots, keepers_fit > 0)
-	if gk >= 0:
-		StrongestXI._nominate_stand_in(chosen, used, fit, extra, gk)
 	var out: Array = []
-	for i in range(slots.size()):
-		if chosen.has(i):
-			var pd: Dictionary = (chosen[i] as Dictionary).duplicate()
-			pd["shirt"] = i + 1
-			out.append(pd)
+	if slots.is_empty() or fit.is_empty():
+		return out
+	var used := {}
+	var limit := mini(fit.size(), slots.size())
+	var keeper: Variant = KeeperNomination.best_keeper(fit)
+	if keeper == null:
+		keeper = KeeperNomination.stand_in(fit)
+	if keeper != null:
+		used[str((keeper as Dictionary).get("id", ""))] = true
+		var pd: Dictionary = (keeper as Dictionary).duplicate()
+		pd["shirt"] = 1
+		out.append(pd)
+	for i in range(1, limit):
+		var best := StrongestXI._best(fit, used, str(slots[i]))
+		if best.is_empty():
+			break
+		used[str(best["id"])] = true
+		var pd: Dictionary = best.duplicate()
+		pd["shirt"] = out.size() + 1
+		out.append(pd)
 	return out
 
 
@@ -70,3 +70,12 @@ static func shirt_score_sum(xi: Array) -> float:
 	for p in xi:
 		total += float(p.get("ovr", 0))
 	return total
+
+
+static func _nationalities(club_id: String) -> Dictionary:
+	var out := {}
+	if club_id == "":
+		return out
+	for player in PLRepository.shared().squad(club_id):
+		out[str(player.get("id", ""))] = str(player.get("nationality", ""))
+	return out

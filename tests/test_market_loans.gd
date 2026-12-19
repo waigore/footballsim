@@ -13,10 +13,10 @@ var pristine_ready := false
 
 func before_all() -> void:
 	PLDatabase.cache_dir = CACHE_DIR
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var built := LeagueSeason.create("_loans_pristine", "generated", "fixture_days", SEED,
 		["PL"], false)
 	assert_not_null(built, "the loans pristine season was not created")
@@ -31,10 +31,10 @@ func after_all() -> void:
 	opened.clear()
 	pristine_ready = false
 	_clean()
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _clean() -> void:
@@ -271,7 +271,7 @@ func test_a_loan_end_past_the_season_returns_at_the_season_end() -> void:
 	assert_true(bool(out.get("ok", false)), "the long loan did not seal")
 	var stop := MarketLoanObligations.season_end(season.save)
 	assert_true(stop != "", "the season has no end date")
-	var before := MarketLoans.review(season.save, FixtureCalendar.add_days(stop, -1))
+	var before := MarketLoans.review(season.save, CalendarArithmetic.add_days(stop, -1))
 	assert_eq(int(before.get("returned", 0)), 0, "the loan returned before the season end")
 	var on_stop := MarketLoans.review(season.save, stop)
 	assert_eq(int(on_stop.get("returned", 0)), 1, "the loan stayed past the season end")
@@ -523,7 +523,7 @@ func test_the_player_page_reads_the_loan() -> void:
 	assert_false(blocks.is_empty(), "the player page has no loan block")
 	var items := _items(blocks)
 	assert_eq(str(items.get("PARENT", "")).to_upper(),
-		str(WikiModel.repo().club(parent).get("name", "")).to_upper(), "the page names the wrong parent")
+		str(PLRepositoryDoors.shared().club(parent).get("name", "")).to_upper(), "the page names the wrong parent")
 	assert_eq(str(items.get("BUY", "")).begins_with("OPTION"), true, "the buy term is wrong")
 
 
@@ -589,7 +589,7 @@ func test_the_engine_refuses_an_empty_loan() -> void:
 	default_terms["start_date"] = DATE
 	var defaulted := MarketLoanRules.validate(season.save, parent, loanee, player, default_terms, DATE)
 	assert_true(bool(defaulted.get("ok", false)), "the default term was refused")
-	assert_eq(str(defaulted.get("end_date", "")), FixtureCalendar.add_days(DATE, 180),
+	assert_eq(str(defaulted.get("end_date", "")), CalendarArithmetic.add_days(DATE, 180),
 		"the default term is not 180 days")
 	assert_true(MarketLoanRules._club("").is_empty(), "an empty club read a row")
 	assert_true(bool(MarketLoanRules.validate(null, parent, loanee, player, _terms(player), DATE)

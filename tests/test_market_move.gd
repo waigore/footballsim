@@ -12,10 +12,10 @@ var pristine_ready := false
 
 func before_all() -> void:
 	PLDatabase.cache_dir = CACHE_DIR
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var built := LeagueSeason.create("_move_pristine", "generated", "fixture_days", SEED,
 		["PL"], false)
 	assert_not_null(built, "the move pristine season was not created")
@@ -30,10 +30,10 @@ func after_all() -> void:
 	opened.clear()
 	pristine_ready = false
 	_clean()
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _clean() -> void:
@@ -57,7 +57,7 @@ func _clubs() -> Array:
 
 
 func _starter(club_id: String) -> String:
-	var xi := LineupSelection.pick(TeamData.get_team(club_id), "PL")
+	var xi := LineupPick.pick(PLRepositoryPlayers.shared().team(club_id), "PL")
 	for p in xi:
 		var id := str(p.get("id", ""))
 		if id != "" and not MarketDealRecords.active_contract(id).is_empty():
@@ -144,14 +144,14 @@ func test_the_player_page_shows_career_by_club_and_transfer_history() -> void:
 	_move(season, from, to, player)
 	season.record.report.add_player_line(player, to,
 		{"apps": 1, "goals": 0, "assists": 0, "yellow": 0, "red": 0})
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var page := WikiPlayer.page(player)
 	assert_true(_has_section(page, "CAREER BY CLUB"), "the player page has no club lines")
 	assert_true(_has_section(page, "TRANSFER HISTORY"), "the player page has no transfer history")
 	var cards := _squads(page)
-	assert_true(cards.has(str(PLRepository.shared().club(from).get("name", "")).to_upper()),
+	assert_true(cards.has(str(PLRepositoryPlayers.shared().club(from).get("name", "")).to_upper()),
 		"the club line for the former club is missing")
-	assert_true(cards.has(str(PLRepository.shared().club(to).get("name", "")).to_upper()),
+	assert_true(cards.has(str(PLRepositoryPlayers.shared().club(to).get("name", "")).to_upper()),
 		"the club line for the new club is missing")
 
 
@@ -164,7 +164,7 @@ func test_the_club_page_shows_the_spell() -> void:
 	var name := str(PLDatabase.row("SELECT name FROM player WHERE id = ?;",
 		[player]).get("name", "")).to_upper()
 	_move(season, from, to, player)
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var page := WikiTeam.page(from)
 	assert_true(_has_section(page, "TRANSFERS"), "the club page has no transfers section")
 	assert_true(_squads(page).has(name), "the club page lost the player's spell")
@@ -177,12 +177,12 @@ func test_the_club_squad_reflects_the_move() -> void:
 	var to := str(clubs[1])
 	var player := _starter(from)
 	_move(season, from, to, player)
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var squad_to: Array = []
-	for p in WikiModel.repo().squad(to):
+	for p in PLRepositoryPlayers.shared().squad(to):
 		squad_to.append(str(p["id"]))
 	var squad_from: Array = []
-	for p in WikiModel.repo().squad(from):
+	for p in PLRepositoryPlayers.shared().squad(from):
 		squad_from.append(str(p["id"]))
 	assert_true(squad_to.has(player), "the new club's squad does not hold the mover")
 	assert_false(squad_from.has(player), "the former club's squad still holds the mover")
@@ -197,9 +197,9 @@ func test_the_player_page_reads_his_registered_club() -> void:
 	var to := str(clubs[1])
 	var player := _starter(from)
 	_move(season, from, to, player)
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var page := WikiPlayer.page(player)
-	var abbr := str(PLRepository.shared().club(to).get("abbr", ""))
+	var abbr := str(PLRepositoryPlayers.shared().club(to).get("abbr", ""))
 	assert_eq(str(page.get("eyebrow", "")), abbr, "the player page names his old club")
 
 
@@ -215,7 +215,7 @@ func test_pending_and_ineligible_players_are_not_picked() -> void:
 		+ "state, reason, deal_id, season_index) VALUES (?, ?, ?, 'permanent', 'pending', "
 		+ "'clearance', '', 0);", [pending, competition, club])
 	var picked := false
-	for p in LineupSelection.pick(TeamData.get_team(club), competition):
+	for p in LineupPick.pick(PLRepositoryPlayers.shared().team(club), competition):
 		if str(p.get("id", "")) == pending:
 			picked = true
 	assert_false(picked, "a pending player was picked for the XI")
@@ -229,7 +229,7 @@ func test_pending_and_ineligible_players_are_not_picked() -> void:
 		+ "state, reason, deal_id, season_index) VALUES (?, ?, ?, 'permanent', 'ineligible', "
 		+ "'list_full', '', 0);", [ineligible, competition, club])
 	picked = false
-	for p in LineupSelection.pick(TeamData.get_team(club), competition):
+	for p in LineupPick.pick(PLRepositoryPlayers.shared().team(club), competition):
 		if str(p.get("id", "")) == ineligible:
 			picked = true
 	assert_false(picked, "an ineligible player was picked for the XI")

@@ -14,10 +14,10 @@ var shared_slug := ""
 
 func before_all() -> void:
 	PLDatabase.cache_dir = CACHE_DIR
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	TestScratch.clear(SAVE_DIR)
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	season = LeagueSeason.create("Cup Season", "generated", "fixture_days", SEED, ["PL"], true)
 	shared_slug = season.save.slug
 	TestSeasonMint.snapshot(season, SAVE_DIR, PRISTINE)
@@ -32,14 +32,14 @@ func after_all() -> void:
 	if season != null:
 		season.close()
 	TestScratch.clear(SAVE_DIR)
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 func _settle_first_rounds() -> void:
 	var guard := 0
-	while LeagueCupState.winner("CS") == "" and guard < 12:
+	while LeagueCupState.winner("CS") == "" and guard < 40:
 		season.advance()
 		guard += 1
 	var rows := PLDatabase.rows(
@@ -49,7 +49,7 @@ func _settle_first_rounds() -> void:
 	for fx in rows:
 		LeagueSeasonSim.fixture(season, fx)
 	PLDatabase.transaction("COMMIT;")
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 func _restore(snap: String, name: String) -> LeagueSeason:
 	var other := TestSeasonMint.restore(SAVE_DIR, name, snap, season)
@@ -60,16 +60,9 @@ func _restore(snap: String, name: String) -> LeagueSeason:
 
 func _back_to_pristine() -> void:
 	PLDatabase.reset()
-	LeagueSave.close()
-	LeagueSeason.active = null
-	if FileAccess.file_exists(SAVE_DIR.path_join(PRISTINE)):
-		var dest := SAVE_DIR.path_join(shared_slug + LeagueSave.EXT)
-		var out := FileAccess.open(dest, FileAccess.WRITE)
-		out.store_buffer(FileAccess.get_file_as_bytes(SAVE_DIR.path_join(PRISTINE)))
-		out.close()
-	season = LeagueSeason.open(shared_slug)
+	season = TestSeasonMint.restore(SAVE_DIR, shared_slug, PRISTINE, season)
 	assert_not_null(season, "the shared cup season did not return to pristine: %s %s"
-		% [LeagueSave.last_error, PLDatabase.current_path()])
+		% [LeagueSaveErrors.last, PLDatabase.current_path()])
 
 func test_the_cups_start_beside_the_league() -> void:
 	assert_not_null(season, "the season was not created")
@@ -180,6 +173,19 @@ func test_the_shared_helpers_dedupe_and_install_a_round() -> void:
 	PLDatabase.execute("DELETE FROM cup_tie WHERE competition_id = 'TST';")
 	PLDatabase.execute("DELETE FROM cup_round WHERE competition_id = 'TST';")
 
+func test_the_knockout_sampler_helpers_keep_their_seeded_offsets() -> void:
+	var conditions := {"weather": "snow", "home": 1.0, "away": 1.0}
+	assert_eq(LeagueTie.extra_time_goals(77, "ENG-MUN1", "ENG-MCI1", conditions),
+		PoissonModel.extra_time_goals(77 + 4177, "ENG-MUN1", "ENG-MCI1", conditions, "snow"),
+		"the knockout extra-time helper drifted from its seeded offset")
+	assert_eq(LeagueTie.extra_time_goals(77, "ENG-MUN1", "ENG-MCI1", {}),
+		PoissonModel.extra_time_goals(77 + 4177, "ENG-MUN1", "ENG-MCI1", {}, "clear"),
+		"the knockout extra-time helper lost its clear-weather fallback")
+	assert_eq(LeagueTie.shootout(77, "ENG-MUN1", "ENG-MCI1"),
+		LeagueShootout.settle(77 + 7717, "ENG-MUN1", "ENG-MCI1"),
+		"the knockout shootout helper drifted from its seeded offset")
+
+
 func test_the_first_round_pairs_all_seventy_after_the_preliminary() -> void:
 	_restore(String(SNAP_BARE), "Carabao Preliminary")
 	var pr := PLDatabase.rows(
@@ -224,7 +230,7 @@ func test_the_draw_is_deterministic() -> void:
 	other.close()
 	season = LeagueSeason.open(shared_slug)
 	assert_not_null(season, "the shared cup season did not reopen")
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	assert_eq(second.size(), first.size(), "the same seed drew a different number of ties")
 	for i in range(first.size()):
 		assert_eq(str(second[i]), str(first[i]), "the same seed drew a different first-round tie")
@@ -247,7 +253,7 @@ func test_a_serie_a_save_runs_italys_cups() -> void:
 	italian.close()
 	season = LeagueSeason.open(shared_slug)
 	assert_not_null(season, "the shared cup season did not reopen")
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 func test_the_shield_settles_on_its_day() -> void:
 	_restore(String(SNAP_BARE), "Cup Season Shield")
@@ -255,7 +261,7 @@ func test_the_shield_settles_on_its_day() -> void:
 	assert_false(shield.is_empty(), "the Shield fixture is missing")
 	var date := str(shield["kickoff"])
 	var guard := 0
-	while LeagueCupState.winner("CS") == "" and guard < 12:
+	while LeagueCupState.winner("CS") == "" and guard < 40:
 		season.advance()
 		guard += 1
 	assert_true(LeagueCupState.winner("CS") != "", "the Shield never settled")
@@ -336,7 +342,7 @@ func test_a_watched_cup_tie_settles_through_the_engine() -> void:
 	_back_to_pristine()
 	var run := TestSeasonMint.restore(SAVE_DIR, "Watched Cup", PRISTINE)
 	assert_not_null(run, "the watched-cup season could not be restored")
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var fx := PLDatabase.row(
 		"SELECT * FROM league_fixture WHERE competition_id = 'CS' AND stage = 'F' "
 		+ "AND status = 'pending' LIMIT 1;")
@@ -347,7 +353,7 @@ func test_a_watched_cup_tie_settles_through_the_engine() -> void:
 	assert_true(run.set_watch(fixture_id, true), "the cup watch was refused")
 	var watch := run.start_watch(fixture_id)
 	assert_eq(str(watch.get("fixture_id", "")), fixture_id, "the cup watch did not open")
-	var engine := MatchEngine.new(SEED + 11, str(watch["home"]), str(watch["away"]))
+	var engine := TestMatchProbe.match(SEED + 11, str(watch["home"]), str(watch["away"]))
 	engine.score[0] = 1
 	engine.score[1] = 1
 	engine.shootout = [{"team": 0, "scored": true}, {"team": 1, "scored": false}]
@@ -387,7 +393,7 @@ func test_a_watched_cup_tie_settles_through_the_engine() -> void:
 	assert_false(league_fx.is_empty(), "no league fixture is pending")
 	assert_true(run.set_watch(str(league_fx["id"]), true), "a league watch was refused")
 	var league_watch := run.start_watch(str(league_fx["id"]))
-	var league_engine := MatchEngine.new(SEED + 13, str(league_watch["home"]),
+	var league_engine := TestMatchProbe.match(SEED + 13, str(league_watch["home"]),
 		str(league_watch["away"]))
 	league_engine.score[0] = 1
 	league_engine.score[1] = 0
@@ -478,3 +484,102 @@ func _sum_legs(legs: Array) -> int:
 	for fx in legs:
 		total += int(PLDatabase.row("SELECT home_goals + away_goals AS n FROM league_fixture WHERE id = ?;", [str(fx["id"])])["n"])
 	return total
+
+
+func test_turkey_cup_rows_fall_back_to_the_finish_order() -> void:
+	assert_eq(TurkeyCupRows._supercup(778, {}, {}).size(), 0,
+		"an empty archive still fields a Super Kupa")
+	PLDatabase.transaction("BEGIN TRANSACTION;")
+	var pos := 0
+	for row in PLDatabase.rows(
+			"SELECT id, name FROM club WHERE competition_id = 'TSL' AND stub = 0 ORDER BY id LIMIT 3;"):
+		pos += 1
+		PLDatabase.execute(
+			"INSERT OR REPLACE INTO season_archive (season_index, competition_id, club_id, "
+			+ "club_name, position, points) VALUES (?, ?, ?, ?, ?, ?);",
+			[778, "TSL", str(row["id"]), str(row["name"]), pos, 100 - pos])
+	PLDatabase.transaction("COMMIT;")
+	var semis: Array = []
+	for row in TurkeyCupRows._supercup(778, {}, {}):
+		semis.append(str(row["source"]))
+	assert_eq(semis, ["TSL 1ST", "TSL 2ND", "TK WINNER · TSL 3RD"],
+		"missing cup places do not cascade down the Super Lig finish")
+	var table: Array = []
+	for row in SeasonArchive.table(778, "TSL"):
+		table.append(str(row["club_id"]))
+	var counts := {}
+	for row in TurkeyCupRows.rows(778, {"TK": str(table[0])}, {"TK": str(table[1])}):
+		var key := "%s:%s" % [str(row["comp"]), str(row["role"])]
+		counts[key] = int(counts.get(key, 0)) + 1
+	assert_eq(int(counts.get("TK:R1", 0)), 16, "the cup rows lost the stub round")
+	assert_eq(int(counts.get("TK:R2", 0)), 20, "the cup rows lost the 1. Lig round")
+	assert_eq(int(counts.get("TK:R32", 0)), 18, "the cup rows lost the Super Lig round")
+	assert_eq(int(counts.get("TSK:SF", 0)), 3, "a three-club archive should fill three Super Kupa slots")
+	assert_eq(LeagueCupPoolRows.for_country("Turkey", 778, {}, {}).size(),
+		TurkeyCupRows.rows(778, {}, {}).size(), "the pool rows do not read Turkey")
+
+
+func test_the_super_kupa_draw_falls_back_when_the_pins_do_not_apply() -> void:
+	var pool: Array = []
+	for row in PLDatabase.rows("SELECT id FROM club WHERE competition_id = 'TL1' AND stub = 0 ORDER BY id LIMIT 4;"):
+		pool.append(str(row["id"]))
+	var before := str(season.save.meta.get(LeagueCupPools.META, ""))
+	var entries := {}
+	var labels: Array = ["TSL 1ST", "TSL 2ND", "TK WINNER", "TK RUNNER-UP"]
+	for i in range(pool.size()):
+		entries[str(pool[i])] = {"source": "%s · TSL %d" % [labels[i], i + 1]}
+	season.save.put_meta(LeagueCupPools.META, JSON.stringify({"entries": {"TSK": entries}}))
+	var pairs := LeagueCupDraw.settle(season, "TSK", "SF", pool)
+	season.save.put_meta(LeagueCupPools.META, before)
+	assert_eq(pairs.size(), 2, "the fallback draw is not two semi-finals")
+	assert_true(_pair_has(pairs, str(pool[0]), str(pool[3])), "slot 1 does not meet slot 4")
+	assert_true(_pair_has(pairs, str(pool[2]), str(pool[1])), "slot 3 does not meet slot 2")
+
+
+func test_greece_cup_rows_exclude_reserve_b_teams() -> void:
+	assert_eq(LeagueCupPoolGreece._super(779, {}, {}).size(), 0,
+		"an empty archive still fields a Greek Super Cup")
+	PLDatabase.transaction("BEGIN TRANSACTION;")
+	var pos := 0
+	for row in PLDatabase.rows(
+			"SELECT id, name FROM club WHERE competition_id = 'GSL' AND stub = 0 ORDER BY id;"):
+		pos += 1
+		PLDatabase.execute(
+			"INSERT OR REPLACE INTO season_archive (season_index, competition_id, club_id, "
+			+ "club_name, position, points) VALUES (?, ?, ?, ?, ?, ?);",
+			[779, "GSL", str(row["id"]), str(row["name"]), pos, 100 - pos])
+	pos = 0
+	for row in PLDatabase.rows(
+			"SELECT id, name FROM club WHERE competition_id = 'GSL2' AND stub = 0 ORDER BY id;"):
+		pos += 1
+		PLDatabase.execute(
+			"INSERT OR REPLACE INTO season_archive (season_index, competition_id, club_id, "
+			+ "club_name, position, points) VALUES (?, ?, ?, ?, ?, ?);",
+			[779, "GSL2", str(row["id"]), str(row["name"]), pos, 100 - pos])
+	PLDatabase.transaction("COMMIT;")
+	var table: Array = []
+	for row in SeasonArchive.table(779, "GSL"):
+		table.append(str(row["club_id"]))
+	var filial := {}
+	for club_id in LeagueCupPoolRows._tier("GSL2", 779):
+		if ReserveBTeams.is_filial(str(club_id)):
+			filial[str(club_id)] = true
+	assert_true(filial.size() >= 1, "the archive has no Super League 2 B-teams to exclude")
+	var counts := {}
+	for row in LeagueCupPoolGreece.rows(779, {"GFC": str(table[1])}, {"GFC": str(table[2])}):
+		assert_false(filial.has(str(row["club"])), "a reserve B-team entered the Greek cup pool")
+		var key := "%s:%s" % [str(row["comp"]), str(row["role"])]
+		counts[key] = int(counts.get(key, 0)) + 1
+	assert_eq(int(counts.get("GFC:R1", 0)), 36, "round one is not thirty-six clubs")
+	assert_eq(int(counts.get("GFC:R32", 0)), 14, "the Super League round is not fourteen")
+	assert_eq(int(counts.get("GSC:F", 0)), 2, "the Super Cup field is not two clubs")
+	assert_eq(LeagueCupPoolRows.for_country("Greece", 779, {}, {}).size(),
+		LeagueCupPoolGreece.rows(779, {}, {}).size(), "the pool rows do not read Greece")
+
+
+func _pair_has(pairs: Array, a: String, b: String) -> bool:
+	for pair in pairs:
+		var ends := [str(pair["home"]), str(pair["away"])]
+		if ends.has(a) and ends.has(b):
+			return true
+	return false

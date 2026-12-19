@@ -73,6 +73,8 @@ static func _build(ctx: Dictionary, cid: String, index: int) -> Dictionary:
 
 static func build_fixtures(mode: String, rules: Dictionary, seed: int,
 		competition_id: String) -> Array:
+	if ScottishSchedule.handles(competition_id):
+		return ScottishSchedule.build(mode, rules, seed, competition_id)
 	if ArgentinaSchedule.is_zoned(competition_id) and mode != "real":
 		return ArgentinaSchedule.build(competition_id, rules, seed)
 	if LeagueGroups.grouped(rules) and mode != "real":
@@ -87,6 +89,7 @@ static func _open_save(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 		return _fail(ctx, LeagueSave.last_error if LeagueSave.last_error != "" \
 			else "The season could not be created.")
 	ctx["slug"] = save.slug
+	PLDatabase.defer_schedule = true
 	var season := LeagueSeason.new()
 	season.save = save
 	season.record = LeagueRecord.new(save)
@@ -101,6 +104,7 @@ static func _open_save(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 	job.push(func() -> Dictionary: return _restart_state(ctx, "cups"))
 	job.push(func() -> Dictionary: return _restart_state(ctx, "uefa"))
 	job.push(func() -> Dictionary: return _restart_state(ctx, "conmebol"))
+	job.push(func() -> Dictionary: return _friendlies(ctx))
 	job.push(func() -> Dictionary: return _squads(ctx))
 	job.push(func() -> Dictionary: return _finish(ctx))
 	return {"ok": true}
@@ -179,6 +183,17 @@ static func _restart_state(ctx: Dictionary, kind: String) -> Dictionary:
 	return {"ok": true}
 
 
+static func _friendlies(ctx: Dictionary) -> Dictionary:
+	var season: LeagueSeason = ctx["season"]
+	var minted := FriendliesMint.run(season)
+	if not bool(minted.get("ok", false)):
+		return _fail(ctx, "the pre-season friendlies could not be built")
+	season.save.reload()
+	season.rules_by = season.save.rules_by
+	season.rules = season.save.rules
+	return {"ok": true}
+
+
 static func _squads(ctx: Dictionary) -> Dictionary:
 	var season: LeagueSeason = ctx["season"]
 	SquadListBootstrap.bootstrap(season.save)
@@ -189,7 +204,11 @@ static func _squads(ctx: Dictionary) -> Dictionary:
 static func _finish(ctx: Dictionary) -> Dictionary:
 	var season: LeagueSeason = ctx["season"]
 	var save := season.save
+	PLDatabase.defer_schedule = false
 	var fixed := FixtureScheduler.apply(save)
+	LeagueInterest.resync()
+	FixturesConstraints.scan("fixtures")
+	InterestConstraints.scan("interest")
 	if not (fixed.get("conflicts", []) as Array).is_empty():
 		ctx["schedule_conflict"] = fixed.get("conflicts", [])
 	if bool(ctx["uefa"]):
@@ -204,6 +223,7 @@ static func _finish(ctx: Dictionary) -> Dictionary:
 
 
 static func abort_create(ctx: Dictionary) -> void:
+	PLDatabase.defer_schedule = false
 	LeagueSave.close()
 	if str(ctx.get("slug", "")) != "":
 		LeagueSaveCatalog.remove(str(ctx["slug"]))
@@ -264,6 +284,10 @@ static func open(slug: String) -> LeagueSeason:
 
 
 	season.record.standings.recompute()
+
+
+	ScottishSplit.recover(season)
+	GreekSplit.recover(season)
 
 
 	season.record.interest.force_watch()

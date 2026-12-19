@@ -9,8 +9,11 @@ const REPORT_STAGE := "TIE"
 const CONFLICT_KEY := "schedule_conflict"
 const ERROR_KEY := "schedule_error"
 
+static var apply_calls := 0
+
 
 static func apply(save: LeagueSave) -> Dictionary:
+	apply_calls += 1
 	var out := {"ok": true, "moved": [], "conflicts": [], "errors": []}
 	if save == null or PLDatabase.get_db() == null:
 		return out
@@ -22,30 +25,42 @@ static func apply(save: LeagueSave) -> Dictionary:
 		if hit.is_empty():
 			break
 		guard += 1
-		var key := "%s|%s" % [str(hit["date"]), str(hit["club"])]
-		var fixture_id := FixtureScheduleIndex.yielder(index, hit)
-		if fixture_id == "":
-			blocked[key] = true
-			var found := FixtureScheduleIndex.describe(index, hit)
-			if bool(found["fixed"]):
-				(out["errors"] as Array).append(found)
-			else:
-				(out["conflicts"] as Array).append(found)
-			continue
-		var target := _free_date(save, index, fixture_id, str(hit["date"]))
-		if target == "":
-			blocked[key] = true
-			(out["conflicts"] as Array).append(FixtureScheduleIndex.describe(index, hit))
-			continue
-		FixtureScheduleIndex.move(index, fixture_id, target)
-		(out["moved"] as Array).append({
-			"id": fixture_id, "from": str(hit["date"]), "to": target,
-		})
+		_reconcile(save, index, hit, blocked, out)
 	if not (out["moved"] as Array).is_empty():
+		FixtureScheduleIndex.flush(index)
 		PLRepository.shared().invalidate()
 	out["ok"] = (out["conflicts"] as Array).is_empty() and (out["errors"] as Array).is_empty()
 	_store(save, out)
 	return out
+
+
+static func _reconcile(save: LeagueSave, index: Dictionary, hit: Dictionary,
+		blocked: Dictionary, out: Dictionary) -> void:
+	var key := "%s|%s" % [str(hit["date"]), str(hit["club"])]
+	var fixture_id := FixtureScheduleIndex.yielder(index, hit)
+	if fixture_id == "":
+		blocked[key] = true
+		var found := FixtureScheduleIndex.describe(index, hit)
+		if bool(found["fixed"]):
+			(out["errors"] as Array).append(found)
+		else:
+			(out["conflicts"] as Array).append(found)
+		return
+	var target := _free_date(save, index, fixture_id, str(hit["date"]))
+	if target == "":
+		blocked[key] = true
+		(out["conflicts"] as Array).append(FixtureScheduleIndex.describe(index, hit))
+		return
+	FixtureScheduleIndex.move(index, fixture_id, target)
+	(out["moved"] as Array).append({"id": fixture_id, "from": str(hit["date"]), "to": target})
+
+
+static func settle(save: LeagueSave) -> void:
+	if PLDatabase.defer_schedule:
+		return
+	apply(save)
+	LeagueInterest.resync()
+	FixturesConstraints.scan("fixtures")
 
 
 static func conflicts(save: LeagueSave) -> Array:
@@ -121,6 +136,7 @@ static func reschedule(save: LeagueSave, rows: Array, after: String) -> Array:
 		out.append({"id": fixture_id, "from": str((row as Dictionary).get("kickoff", "")),
 			"to": target})
 	if not out.is_empty():
+		FixtureScheduleIndex.flush(index)
 		PLRepository.shared().invalidate()
 	return out
 

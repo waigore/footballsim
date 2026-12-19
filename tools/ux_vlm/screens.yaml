@@ -21,16 +21,21 @@ shared_paths:
 - ui/**
 - scripts/ui/type_density.gd
 support_paths:
+- scripts/ui/league_reason.gd
+- scripts/ui/league_reason_layer.gd
+- scripts/ui/league_interest_doors.gd
 - scripts/ui/type_density.gd
 - scripts/ui/wiki_text.gd
 - scripts/ui/ui_theme.gd
 - scripts/ui/ui_chrome.gd
+- scripts/ui/ui_tokens.gd
 - scripts/ui/chrome_rhythm.gd
 - scripts/ui/date_overlay.gd
 - scripts/ui/sheet_pointer.gd
 - scripts/ui/sheet_row.gd
 - scripts/ui/sheet_lane.gd
 - scripts/ui/start_save_rows.gd
+- scripts/ui/league_modes.gd
 - scripts/ui/league_busy.gd
 - scripts/ui/league_text_field.gd
 - scripts/ui/league_door_registry.gd
@@ -94,6 +99,7 @@ screens:
   - scripts/ui/pre_match.gd
   - scripts/ui/pre_match_view.gd
   - scripts/ui/pre_match_side.gd
+  - scripts/ui/pre_match_subplots.gd
   - scripts/ui/leaf_text.gd
   - scripts/ui/pre_match_host.gd
   - scripts/ui/pre_match_model.gd
@@ -172,6 +178,8 @@ screens:
   - scripts/ui/league_scroll_cue.gd
   - scripts/ui/league_pinned.gd
   - scripts/ui/league_view.gd
+  - scripts/ui/league_pose.gd
+  - scripts/ui/league_poses.gd
   - scripts/ui/league_view_builders.gd
   - scripts/ui/league_view_club_builders.gd
   - scripts/ui/league_view_page_builders.gd
@@ -186,6 +194,7 @@ screens:
   - scripts/ui/league_plan_sheet.gd
   - scripts/ui/league_doors.gd
   - scripts/ui/league_season_doors.gd
+  - scripts/ui/league_watch_confirm.gd
   - scripts/ui/league_extra.gd
   - scripts/ui/league_field_focus.gd
   - scripts/ui/league_nav_stack.gd
@@ -200,6 +209,9 @@ screens:
   - scripts/ui/plan_row_strip.gd
   - scripts/ui/plan_compact_card.gd
   - scripts/ui/pinned_strip.gd
+  - scripts/ui/headline_strip.gd
+  - scripts/ui/story_pill.gd
+  - scripts/ui/headline_card.gd
   - ui/components/plan_row.gd
   - scripts/ui/search_band.gd
   - scripts/ui/search_focus.gd
@@ -222,13 +234,18 @@ screens:
   scripts:
   - scripts/ui/league_start_sheet.gd
   - scripts/ui/league_wizard_actions.gd
+  - scripts/ui/league_wizard_regions.gd
   - scripts/ui/league_wizard_nations.gd
+  - scripts/ui/league_region_tick.gd
   - scripts/ui/start_board.gd
   - scripts/ui/start_switches.gd
   - scripts/ui/pinned_strip.gd
   - scripts/ui/league_field_focus.gd
   - scripts/ui/league_extra.gd
   - scripts/ui/league_overwrite.gd
+  - scripts/ui/league_setup_sheet.gd
+  - scripts/ui/league_setup_view.gd
+  - scripts/ui/league_setup_confirm.gd
   - scripts/ui/chrome_density.gd
   baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261201-linux-wizard-1600.png
   primary_cta:
@@ -262,6 +279,10 @@ screens:
   - scripts/ui/report_chrome.gd
   - scripts/ui/report_header.gd
   - scripts/ui/report_rows.gd
+  - scripts/ui/headline_strip.gd
+  - scripts/ui/story_pill.gd
+  - scripts/ui/match_story_block.gd
+  - scripts/ui/headline_card.gd
   - scripts/ui/league_result.gd
   - scripts/ui/league_roundup.gd
   - scripts/ui/result_card.gd
@@ -327,6 +348,11 @@ screens:
   - scripts/ui/interest_press.gd
   - scripts/ui/board_pool.gd
   - scripts/ui/chrome_density.gd
+  - scripts/ui/league_interest_news_sheet.gd
+  - scripts/ui/interest_news_board.gd
+  - scripts/ui/interest_news_card.gd
+  - scripts/ui/league_interest_news_view.gd
+  - scripts/ui/league_interest_news_sagas.gd
   baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261201-surf-interest-16.png
 - id: league-player-interest
   title: Players of interest
@@ -408,6 +434,7 @@ screens:
   - scripts/ui/league_transfer_sheet.gd
   - scripts/ui/league_board_sheet.gd
   - scripts/ui/league_market_view.gd
+  - scripts/ui/market_war_view.gd
   - scripts/ui/league_market_doors.gd
   - scripts/ui/league_market_pager.gd
   - scripts/ui/market_board.gd
@@ -422,7 +449,7 @@ screens:
   - scripts/ui/board_pool.gd
   - scripts/ui/chrome_density.gd
   - scripts/ui/leaf_text.gd
-  baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261201-surf-transfers-16.png
+  baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261215-league-transfers-1600.png
 - id: league-jobs
   title: Jobs hub
   kind: browse
@@ -439,6 +466,17 @@ screens:
   - scripts/ui/chrome_density.gd
   - scripts/ui/leaf_text.gd
   baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261203-jobs-hub-1600.png
+- id: league-pulse
+  title: World Pulse
+  kind: browse
+  scripts:
+  - scripts/ui/league_pulse_sheet.gd
+  - scripts/ui/league_pulse_view.gd
+  - scripts/ui/pulse_board.gd
+  - scripts/ui/pulse_arc_card.gd
+  - scripts/ui/pulse_pill.gd
+  - scripts/ui/league_pulse_doors.gd
+  baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/issue-1923-league-pulse.png
 - id: league-news
   title: News
   kind: browse

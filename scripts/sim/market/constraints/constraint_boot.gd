@@ -47,7 +47,7 @@ static func _market_rows() -> Array:
 		var parsed: Variant = JSON.parse_string(str(row.get("rules", "{}")))
 		var rules: Dictionary = parsed if parsed is Dictionary else {}
 		var kind := str(rules.get("kind", ""))
-		if kind == "continental":
+		if kind == "continental" or kind == "friendly":
 			continue
 		if kind == "cup":
 			if not cups.has(cid):

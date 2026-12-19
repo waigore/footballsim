@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "predicates": [
+    {
+      "id": "C-CONTACT-01",
+      "text": "An unreachable goal-plane crossing is never saved and never mutates the ball.",
+      "tiers": ["A", "B"],
+      "scope": "save"
+    },
+    {
+      "id": "C-CONTACT-02",
+      "text": "An unreachable shot intercept never makes block contact.",
+      "tiers": ["A", "B"],
+      "scope": "block"
+    },
+    {
+      "id": "C-CONTACT-03",
+      "text": "On a save or block the rebound starts within stretch of the pre-contact stance.",
+      "tiers": ["A", "B"],
+      "scope": "save"
+    },
+    {
+      "id": "C-CONTACT-04",
+      "text": "A save rebound starts within a small body offset of the goal-plane crossing, never a goal-mouth teleport.",
+      "tiers": ["A", "B"],
+      "scope": "save"
+    },
+    {
+      "id": "C-CONTACT-05",
+      "text": "The priced save's zero-chance boundary is exactly the contact stretch.",
+      "tiers": ["A", "B"],
+      "scope": "price"
+    }
+  ]
+}

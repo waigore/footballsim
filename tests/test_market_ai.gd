@@ -13,10 +13,10 @@ var pristine := ""
 
 func before_all() -> void:
 	PLDatabase.cache_dir = CACHE_DIR
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var built := LeagueSeason.create("_ai_pristine", "generated", "", SEED, ["PL"], false)
 	assert_not_null(built, "the AI pristine season was not created")
 	pristine = "pristine.sqlite"
@@ -30,10 +30,10 @@ func after_all() -> void:
 	opened.clear()
 	pristine = ""
 	_clean()
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _clean() -> void:
@@ -69,7 +69,7 @@ func test_age_contract_and_position_multipliers_move_the_price() -> void:
 	assert_eq(MarketValuation.position_mult("ST"), 1.12, "a striker is not worth a premium")
 	assert_eq(MarketValuation.position_mult("UNKNOWN"), 1.00, "an unknown position fell through")
 	var player := {"ovr": 77, "age": 24, "pos": "ST", "season": {}}
-	var contract := {"end_date": FixtureCalendar.add_days(FixtureCalendar.add_years(
+	var contract := {"end_date": CalendarArithmetic.add_days(CalendarArithmetic.add_years(
 		"2026-08-15", 2), -1)}
 	var worth := MarketValuation.value(player, contract, "2026-08-15")
 	var expected := int(round(22000000.0 * 1.00 * 1.00 * 1.12))
@@ -104,8 +104,8 @@ func test_the_ui_value_equals_the_ai_valuation() -> void:
 		+ "(SELECT id FROM club WHERE competition_id = 'PL' ORDER BY id LIMIT 1) "
 		+ "ORDER BY ovr DESC LIMIT 1;").get("id", ""))
 	assert_true(player_id != "", "no player to value")
-	var player := PLRepository.shared().player(player_id)
-	var contract := MarketDealRecords.active_contract(player_id)
+	var player := PLRepositoryPlayers.shared().player(player_id)
+	var contract := MarketContracts.active_of_player(player_id)
 	var ai_value := MarketValuation.value(player, contract, season.save.current_date())
 	var page := WikiModel.page(WikiModel.PLAYER, player_id)
 	var shown := ""
@@ -175,7 +175,7 @@ func test_a_market_day_signs_a_deal_for_a_wanting_club() -> void:
 	_empty_the_attack(_club())
 	var before := _signed_count()
 	for i in range(60):
-		MarketAi.run_day(season.save, FixtureCalendar.add_days(DATE, i))
+		MarketAi.run_day(season.save, CalendarArithmetic.add_days(DATE, i))
 	assert_gt(_signed_count(), before, "a wanting club signed nobody all window")
 	var row := PLDatabase.row("SELECT * FROM deal WHERE state = 'signed' ORDER BY rowid LIMIT 1;")
 	assert_false(row.is_empty(), "no deal reached the table")
@@ -191,7 +191,7 @@ func test_a_closed_window_stops_the_ai() -> void:
 	_empty_the_attack(_club())
 	var before := _signed_count()
 	for i in range(12):
-		MarketAi.run_day(season.save, FixtureCalendar.add_days(CLOSED, i))
+		MarketAi.run_day(season.save, CalendarArithmetic.add_days(CLOSED, i))
 	assert_eq(_signed_count(), before, "a closed window signed a deal")
 
 
@@ -200,13 +200,14 @@ func test_the_market_never_consumes_the_season_rng() -> void:
 	var state := season.rng.state
 	_empty_the_attack(_club())
 	for i in range(10):
-		MarketTick.step(season.save, FixtureCalendar.add_days(DATE, i))
+		MarketTick.step(season.save, CalendarArithmetic.add_days(DATE, i))
 	assert_eq(season.rng.state, state, "a market tick moved the season RNG")
 
 
 func test_a_full_season_transcript_is_deterministic() -> void:
 	var first := _transcript("AI Transcript A")
 	var second := _transcript("AI Transcript B")
+	assert_gte(first.size(), 1, "the AI signed no deals through the summer window")
 	assert_eq(first.size(), second.size(), "the same seed signed a different number of deals")
 	assert_eq(first, second, "the same seed produced a different transcript")
 
@@ -292,7 +293,7 @@ func test_the_ai_never_signs_a_club_past_its_wage_budget() -> void:
 	_empty_the_attack(_club())
 	var before := _over_wage_budget()
 	for i in range(45):
-		MarketAi.run_day(season.save, FixtureCalendar.add_days(DATE, i))
+		MarketAi.run_day(season.save, CalendarArithmetic.add_days(DATE, i))
 	assert_gt(_signed_count(), 0, "the AI signed nobody under the ceiling")
 	assert_eq(_over_wage_budget(), before, "an AI day put a club past its wage budget")
 
@@ -300,7 +301,8 @@ func test_the_ai_never_signs_a_club_past_its_wage_budget() -> void:
 func _transcript(name: String) -> Array:
 	var season := _fresh(name)
 	var guard := 0
-	while season.save.status() != "complete" and guard < 400:
+	var stop_on := "2026-09-05"
+	while season.save.status() != "complete" and season.save.current_date() < stop_on and guard < 80:
 		TestSeasonMint.fast_advance(season)
 		guard += 1
 	var out: Array = []

@@ -11,10 +11,10 @@ var snapshot := {}
 
 func before_all() -> void:
 	PLDatabase.cache_dir = CACHE_DIR
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	snapshot = PositionRace.series("ENG-MUN1")
 	season = LeagueSeason.create("Position Race", "generated", "fixture_days", SEED)
 
@@ -22,10 +22,10 @@ func after_all() -> void:
 	if season != null:
 		season.close()
 	_clean()
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func test_the_snapshot_race_lands_on_the_shipped_table() -> void:
@@ -74,6 +74,13 @@ func test_the_table_leader_sits_at_the_top_of_its_race() -> void:
 	assert_eq(int(race["best"]), 1, "the leader never reached first")
 
 
+func test_the_all_competition_ledger_table_reads_the_canonical_order() -> void:
+	var rows := LeagueLedger.table()
+	assert_gte(rows.size(), 20, "the all-competition ledger table is empty")
+	assert_eq(str((rows[0] as Dictionary).get("competition_id", "")), "PL",
+		"the all-competition ledger table left the Premier League first")
+
+
 func test_every_club_lands_where_the_table_says() -> void:
 	for row in season.state()["table"]:
 		var race := PositionRace.series(str(row["club_id"]))
@@ -84,13 +91,21 @@ func test_every_club_lands_where_the_table_says() -> void:
 
 func _play_day() -> void:
 	var rows := PLDatabase.rows(
-		"SELECT id, home_club_id, away_club_id, kickoff FROM league_fixture "
+		"SELECT id, home_club_id, away_club_id, kickoff, competition_id FROM league_fixture "
 		+ "WHERE status <> 'played' ORDER BY kickoff, kickoff_time, id;")
 	assert_gt(rows.size(), 0, "the calendar has no fixture left to play")
-	var date := str((rows[0] as Dictionary)["kickoff"])
+	var date := ""
+	for row in rows:
+		if Friendlies.fixture_is_friendly(row as Dictionary):
+			continue
+		date = str(row["kickoff"])
+		break
+	assert_true(date != "", "the calendar has no league fixture left to play")
 	for row in rows:
 		if str(row["kickoff"]) != date:
-			break
+			continue
+		if Friendlies.fixture_is_friendly(row as Dictionary):
+			continue
 		var home := str(row["home_club_id"])
 		var away := str(row["away_club_id"])
 		PLDatabase.execute(

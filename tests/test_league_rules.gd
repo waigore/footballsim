@@ -63,7 +63,7 @@ func test_setup_choices_are_validated() -> void:
 
 
 func _xi() -> Array:
-	return LineupSelection.pick(TeamData.get_team("ENG-MCI1"))
+	return LineupPick.pick(PLRepositoryPlayers.shared().team("ENG-MCI1"))
 
 func test_a_report_is_seeded_and_repeatable() -> void:
 	var xi := _xi()
@@ -303,18 +303,12 @@ func test_an_exit_never_costs_the_report_a_goal() -> void:
 
 
 func test_a_watched_match_takes_an_injured_player_out_of_play() -> void:
-	var eng := MatchEngine.new(321, "ENG-MUN1", "ENG-MCI1")
-	var hurt = null
-	for p in eng.players:
-		if p.team == 0 and not p.is_gk:
-			hurt = p
-			break
-	assert_not_null(hurt, "the engine fielded no outfield player")
-	eng._injure(hurt)
-	assert_true(bool(hurt.injured), "the knock did not take")
-	var still_named: bool = eng.by_id.has(int(hurt.id))
-	assert_true(bool(hurt.sent_off) or not still_named,
+	var out := TestMatchEnvelope.injury_outcome(321, "ENG-MUN1", "ENG-MCI1")
+	assert_true(bool(out["found"]), "the engine fielded no outfield player")
+	assert_true(bool(out["injured"]), "the knock did not take")
+	assert_true(bool(out["sent_off"]) or not bool(out["still_named"]),
 		"an injured player stayed available to the engine")
+
 
 func test_a_red_and_an_injury_keep_one_exit_minute() -> void:
 	var rows := [
@@ -329,8 +323,8 @@ func test_a_red_and_an_injury_keep_one_exit_minute() -> void:
 
 func _own_goal_sides() -> Dictionary:
 	return {
-		"home": LineupSelection.pick(TeamData.get_team("ENG-MCI1")),
-		"away": LineupSelection.pick(TeamData.get_team("ENG-BUR1")),
+		"home": LineupPick.pick(PLRepositoryPlayers.shared().team("ENG-MCI1")),
+		"away": LineupPick.pick(PLRepositoryPlayers.shared().team("ENG-BUR1")),
 	}
 
 
@@ -559,9 +553,16 @@ func test_the_clean_seed_regions_read_europe_first_and_in_authored_order() -> vo
 	assert_gte(records.size(), 1, "the shipped seed holds no region")
 	assert_eq(str((records[0] as Dictionary)["id"]), "europe", "Europe is not the first region")
 	assert_eq(LeagueRegions.countries_in("europe"),
-		["England", "Spain", "Germany", "Italy", "Netherlands", "France", "Portugal", "Belgium", "Scotland"],
+		["England", "Spain", "Germany", "Italy", "Netherlands", "France", "Portugal",
+			"Belgium", "Scotland", "Turkey", "Greece"],
 		"Europe's countries are not in the authored order")
 	assert_eq(LeagueRegions.label("europe"), "Europe", "the region lost its label")
+	assert_eq(LeagueTiers.chain("Turkey"), ["TSL", "TL1"], "the Turkish chain is wrong")
+	assert_eq(LeagueTiers.above("TL1"), "TSL", "the tier above 1. Lig is wrong")
+	assert_eq(LeagueTiers.below("TSL"), "TL1", "the tier below the Super Lig is wrong")
+	assert_eq(LeagueTiers.chain("Greece"), ["GSL", "GSL2"], "the Greek chain is wrong")
+	assert_eq(LeagueTiers.above("GSL2"), "GSL", "the tier above Super League 2 is wrong")
+	assert_eq(LeagueTiers.below("GSL"), "GSL2", "the tier below Super League 1 is wrong")
 	var continental := LeagueRegions.continental("europe")
 	assert_eq(str(continental.get("id", "")), "UEFA", "Europe carries no continental control")
 	assert_eq(str(continental.get("label", "")), "UEFA CLUB COMPETITIONS (2026/27)",

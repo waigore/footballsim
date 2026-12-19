@@ -2,7 +2,8 @@ class_name LeagueCupTie
 extends RefCounted
 
 
-static func simulate(season: LeagueSeason, fixture: Dictionary) -> Dictionary:
+static func simulate(season: LeagueSeason, fixture: Dictionary, home_lineup: Array = [],
+		away_lineup: Array = []) -> Dictionary:
 	var competition_id := str(fixture.get("competition_id", ""))
 	var round_id := str(fixture.get("stage", ""))
 	var tie_index := LeagueTieStore.tie_index_of(str(fixture.get("id", "")))
@@ -13,8 +14,16 @@ static func simulate(season: LeagueSeason, fixture: Dictionary) -> Dictionary:
 	var seed := LeagueSeasonSim.seed_for(season, str(fixture.get("id", "")))
 	var home := str(fixture.get("home_club_id", ""))
 	var away := str(fixture.get("away_club_id", ""))
-	var conditions := conditions_for(season, fixture)
-	var score := _model(competition_id, round_id, seed, home, away, conditions).sample()
+	var conditions: Dictionary = conditions_for(season, fixture)
+	var home_xi: Array = home_lineup
+	if home_xi.is_empty():
+		home_xi = LineupSelection.pick(TeamData.get_team(home), competition_id, round_id)
+	var away_xi: Array = away_lineup
+	if away_xi.is_empty():
+		away_xi = LineupSelection.pick(TeamData.get_team(away), competition_id, round_id)
+	conditions = PoissonModel.with_short_handicap(conditions, home_xi.size(), away_xi.size())
+	var score := _model(competition_id, round_id, seed, home, away, conditions,
+		home_xi, away_xi).sample()
 	var goals := LeagueTieStore.leg_totals(tie, home, score.x, score.y)
 	var goals_home := int(goals[0])
 	var goals_away := int(goals[1])
@@ -25,8 +34,8 @@ static func simulate(season: LeagueSeason, fixture: Dictionary) -> Dictionary:
 	var winner := ""
 	if last:
 		if goals_home == goals_away and bool(rule.get("extra_time", true)):
-			var et := PoissonModel.extra_time_goals(seed + 4177, home, away, conditions,
-				str(conditions.get("weather", "clear")))
+			var et := LeagueTie.extra_time_goals(seed, home, away, conditions,
+				home_xi, away_xi)
 			score += et
 			extra = et
 			var added := LeagueTieStore.leg_totals(tie, home, score.x, score.y)
@@ -36,7 +45,7 @@ static func simulate(season: LeagueSeason, fixture: Dictionary) -> Dictionary:
 		if goals_home == goals_away:
 			var tie_home := str(tie.get("home_club_id", ""))
 			var tie_away := str(tie.get("away_club_id", ""))
-			pens = LeagueShootout.settle(seed + 7717, tie_home, tie_away)
+			pens = LeagueTie.shootout(seed, tie_home, tie_away)
 			winner = tie_home if pens.x > pens.y else tie_away
 		else:
 			winner = str(tie.get("home_club_id", "")) if goals_home > goals_away \
@@ -107,17 +116,21 @@ static func record_auto(season: LeagueSeason, fixture: Dictionary,
 	var extra_time := false
 	var pens := Vector2i(-1, -1)
 	var conditions := conditions_for(season, fixture)
+	var away_club := str(fixture.get("away_club_id", ""))
+	var home_xi := LineupSelection.pick(TeamData.get_team(home), competition_id, round_id)
+	var away_xi := LineupSelection.pick(TeamData.get_team(away_club), competition_id,
+		round_id)
+	conditions = PoissonModel.with_short_handicap(conditions, home_xi.size(), away_xi.size())
 	if last and goals_home == goals_away and bool(rule.get("extra_time", true)):
-		var et := PoissonModel.extra_time_goals(seed + 4177, home,
-			str(fixture.get("away_club_id", "")), conditions,
-			str(conditions.get("weather", "clear")))
+		var et := LeagueTie.extra_time_goals(seed, home, away_club, conditions,
+			home_xi, away_xi)
 		var added := LeagueTieStore.leg_totals({"home_club_id": tie_home, "home_goals": 0,
 			"away_goals": 0}, home, et.x, et.y)
 		goals_home += int(added[0])
 		goals_away += int(added[1])
 		extra_time = true
 	if last and goals_home == goals_away:
-		pens = LeagueShootout.settle(seed + 7717, tie_home, tie_away)
+		pens = LeagueTie.shootout(seed, tie_home, tie_away)
 	var winner := ""
 	if last:
 		if goals_home == goals_away:
@@ -130,9 +143,10 @@ static func record_auto(season: LeagueSeason, fixture: Dictionary,
 
 
 static func _model(competition_id: String, round_id: String, seed: int, home: String,
-		away: String, conditions: Dictionary) -> PoissonModel:
+		away: String, conditions: Dictionary, home_xi: Array = [],
+		away_xi: Array = []) -> PoissonModel:
 	return PoissonModel.new(seed, home, away, str(conditions.get("weather", "clear")),
-		conditions)
+		conditions, {}, home_xi, away_xi)
 
 
 static func conditions_for(season: LeagueSeason, fixture: Dictionary) -> Dictionary:
@@ -142,6 +156,8 @@ static func conditions_for(season: LeagueSeason, fixture: Dictionary) -> Diction
 	var cond := FixtureConditions.of(seed, key, kickoff)
 	var neutral := neutral_modifiers(str(fixture.get("competition_id", "")),
 		str(fixture.get("stage", "")))
+	if neutral.is_empty() and str(fixture.get("venue", "")) != "":
+		neutral = {"home": neutral_factor("home"), "away": neutral_factor("away")}
 	if not neutral.is_empty():
 		cond.merge(neutral, true)
 	return cond

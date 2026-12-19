@@ -2,11 +2,6 @@ class_name PreMatchCopy
 extends RefCounted
 
 
-const DERBIES := [
-	["ENG-MUN1", "ENG-MCI1"], ["ENG-LIV1", "ENG-EVE1"], ["ENG-ARS1", "ENG-TOT1"], ["ENG-NEW1", "ENG-SUN1"],
-	["ENG-CHE1", "ENG-FUL1"], ["ENG-AVL1", "ENG-WOL1"], ["ENG-NFO1", "ENG-LEI1"],
-]
-
 const DERBY_LINES := [
 	"There is no friendly in this one. Our people expect us first to every ball.",
 	"Form goes out of the window in a derby. We will need character, not just quality.",
@@ -37,6 +32,30 @@ const PLAIN_LINES := [
 	"The plan is simple: be compact, be brave, take our chances.",
 ]
 
+const KNOCKOUT_LINES := [
+	"The tie is not over. We want the next leg to be ours.",
+	"Cup football is about surviving the night. We intend to be in the next round.",
+	"Ninety minutes decide this tie. We have prepared for the moment.",
+]
+
+const TITLE_LINES := [
+	"These are the games that decide where the trophy ends up.",
+	"Both clubs know what is at stake. We have to be the better side today.",
+	"Nobody needs extra motivation for a top-of-the-table meeting.",
+]
+
+const UNBEATEN_LINES := [
+	"The unbeaten run is a credit to the group. We want to add another week.",
+	"We are not thinking about records. We are thinking about the next three points.",
+	"Consistency is the hardest thing in football. The players keep finding it.",
+]
+
+const SEAT_PRESSURE_LINES := [
+	"The board expects progress, and results are the only language that counts.",
+	"We know the pressure comes with this club. Today is a chance to answer it.",
+	"Nobody at this club is hiding from the table. We are here to change it.",
+]
+
 
 const FRIENDLY_LINES := [
 	"A good run-out for both squads. We want the habits right before the season.",
@@ -49,13 +68,13 @@ const NEWS_TITLE_DERBY := "DERBY DAY"
 const NEWS_TITLE_BOTTOM := "SURVIVAL WATCH"
 const NEWS_TITLE_PLAIN := "MATCHDAY BRIEFING"
 const NEWS_TITLE_FRIENDLY := "FRIENDLY"
+const NEWS_TITLE_CUP := "CUP CLASH"
+const NEWS_TITLE_PRESSURE := "PRESSURE GAME"
+const NEWS_TITLE_STREAK := "FORM WATCH"
 
 
 static func derby(a: String, b: String) -> bool:
-	for pair in DERBIES:
-		if (str(pair[0]) == a and str(pair[1]) == b) or (str(pair[0]) == b and str(pair[1]) == a):
-			return true
-	return false
+	return MatchStorylines.is_derby(a, b)
 
 
 static func quote(seed: int, team: Dictionary, opponent: Dictionary, ctx: Dictionary) -> Dictionary:
@@ -64,10 +83,18 @@ static func quote(seed: int, team: Dictionary, opponent: Dictionary, ctx: Dictio
 	var line := ""
 	if bool(ctx.get("friendly", false)):
 		line = _pick(FRIENDLY_LINES, seed, 17)
+	elif bool(ctx.get("knockout", false)):
+		line = _pick(KNOCKOUT_LINES, seed, 19)
 	elif bool(ctx.get("derby", false)):
 		line = _pick(DERBY_LINES, seed, 3)
+	elif bool(ctx.get("title_race", false)):
+		line = _pick(TITLE_LINES, seed, 23)
+	elif bool(ctx.get("pressure", false)):
+		line = _pick(SEAT_PRESSURE_LINES, seed, 29)
 	elif wins >= 3:
 		line = _pick(FORM_GOOD_LINES, seed, 5).replace("{wins}", str(wins))
+	elif int(ctx.get("unbeaten", 0)) >= 5:
+		line = _pick(UNBEATEN_LINES, seed, 31)
 	elif wins <= 1:
 		line = _pick(FORM_POOR_LINES, seed, 7)
 	elif int(ctx.get("position", 0)) > 0 and int(ctx.get("position", 0)) >= 12:
@@ -85,24 +112,53 @@ static func news(seed: int, home: Dictionary, away: Dictionary, ctx: Dictionary)
 	var venue := str(ctx.get("venue", ""))
 	if venue == "":
 		venue = str(home.get("stadium", ""))
-	if bool(ctx.get("derby", false)) and league:
+	var derby := bool(ctx.get("derby", false))
+	var tag := str(ctx.get("storyline_tag", ""))
+	var detail := str(ctx.get("storyline_detail", ""))
+	if tag == "":
+		if derby:
+			tag = "DERBY"
+		elif not league:
+			tag = "FRIENDLY"
+		elif int(ctx.get("home_position", 0)) > 0 and int(ctx.get("home_position", 0)) <= 4 \
+				and int(ctx.get("away_position", 0)) > 0 and int(ctx.get("away_position", 0)) <= 4:
+			tag = "TITLE RACE"
+		elif int(ctx.get("home_position", 0)) >= 16 or int(ctx.get("away_position", 0)) >= 16:
+			tag = "RELEGATION"
+	if tag == "DERBY" and league:
 		title = NEWS_TITLE_DERBY
 		line = "%s host %s at %s. Bragging rights, and three points that matter more than usual." % [
 			str(home.get("name", "")), str(away.get("name", "")), venue]
-	elif bool(ctx.get("derby", false)):
+	elif tag == "DERBY":
 		title = NEWS_TITLE_DERBY
 		line = "%s host %s at %s. Bragging rights are the whole prize in a friendly." % [
 			str(home.get("name", "")), str(away.get("name", "")), venue]
+	elif tag == "KNOCKOUT":
+		title = NEWS_TITLE_CUP
+		line = "%s welcome %s to %s" % [
+			str(home.get("name", "")), str(away.get("name", "")), venue]
+		if round != "":
+			line += " for the %s" % round
+		line += "."
+		if detail != "":
+			line += " " + detail
+	elif tag == "HOT SEAT" or tag == "STREAK":
+		title = NEWS_TITLE_PRESSURE if tag == "HOT SEAT" else NEWS_TITLE_STREAK
+		line = detail
+		if line == "":
+			line = "%s welcome %s to %s for matchday %d in the %s." % [
+				str(home.get("name", "")), str(away.get("name", "")), venue,
+				int(ctx.get("matchday", 1)),
+				str(ctx.get("competition", "")) if str(ctx.get("competition", "")) != "" else "league"]
 	elif league and round != "":
 		line = "%s welcome %s to %s for the %s." % [
 			str(home.get("name", "")), str(away.get("name", "")), venue, round]
-	elif league and int(ctx.get("home_position", 0)) > 0 and int(ctx.get("home_position", 0)) <= 4 \
-			and int(ctx.get("away_position", 0)) > 0 and int(ctx.get("away_position", 0)) <= 4:
+	elif tag == "TITLE RACE" or tag == "TOP-4 CLASH":
 		title = NEWS_TITLE_TOP
 		line = "%s (%s) meet %s (%s) at %s — a top-four six-pointer on matchday %d." % [
 			str(home.get("name", "")), place(int(ctx["home_position"])), str(away.get("name", "")),
 			place(int(ctx["away_position"])), venue, int(ctx.get("matchday", 1))]
-	elif league and (int(ctx.get("home_position", 0)) >= 16 or int(ctx.get("away_position", 0)) >= 16):
+	elif tag == "RELEGATION":
 		title = NEWS_TITLE_BOTTOM
 		line = "Both sides need the points at %s. %s sit %s, %s %s." % [
 			venue, str(home.get("name", "")), place(int(ctx.get("home_position", 0))),

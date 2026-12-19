@@ -31,6 +31,10 @@ static func claim(screen: Object, id: String) -> bool:
 	screen.set("busy_painted", -1)
 	screen.set("busy_clock", 0.0)
 	screen.set("busy_stop", false)
+	if id == CONTINUE and screen.get("season") != null:
+		var season = screen.get("season")
+		if season.get("save") != null and LeagueInterest.active(season.get("save")):
+			screen.set_meta("busy_stop_ok", true)
 	return true
 
 
@@ -47,14 +51,17 @@ static func release(screen: Object) -> void:
 	screen.set("busy_total", 0)
 	screen.set("busy_painted", 0)
 	screen.set("busy_stop", false)
+	screen.set_meta("busy_stop_ok", false)
 	clear_wizard(screen)
 	if was != "":
 		screen.refresh()
 
 
 static func can_stop(screen: Object) -> bool:
-	return busy(screen) and str(screen.get("busy_door")) == ADVANCE \
-		and not bool(screen.get("busy_stop"))
+	if not busy(screen) or bool(screen.get("busy_stop")):
+		return false
+	var door := str(screen.get("busy_door"))
+	return door == ADVANCE or (door == CONTINUE and bool(screen.get_meta("busy_stop_ok", false)))
 
 
 static func stop(screen: Object) -> bool:
@@ -99,14 +106,25 @@ static func advance_label(adv: Dictionary) -> String:
 static func stop_hit(screen: Object, p: Vector2) -> String:
 	if not can_stop(screen):
 		return ""
+	var door := str(screen.get("busy_door"))
 	var doors = screen.get("buttons")
 	if not (doors is Array):
 		return ""
 	for item in doors:
-		if str((item as Dictionary).get("id", "")) == ADVANCE \
+		if str((item as Dictionary).get("id", "")) == door \
 				and (item.get("rect") as Rect2).has_point(p):
-			return ADVANCE
+			return ADVANCE if door == CONTINUE else door
 	return ""
+
+
+static func auto_label(screen: Object) -> String:
+	if bool(screen.get("busy_stop")):
+		return "%s STOPPING" % ChromeRhythm.PENDING
+	var date := ""
+	var season = screen.get("season") if screen != null else null
+	if season != null and season.get("save") != null:
+		date = str(season.get("save").current_date())
+	return "STOP · %s" % FixtureCalendar.day_label(date)
 
 
 static func loading(id: String, count: int = -1) -> String:
@@ -139,6 +157,14 @@ static func mark(screen: Object, items: Array) -> void:
 			if str(item.get("id", "")) == door:
 				item["label"] = advance_label(adv)
 				item["disabled"] = bool(adv.get("stopping", false))
+			elif str(item.get("id", "")) == BACK:
+				item["disabled"] = true
+		return
+	if door == CONTINUE and bool(screen.get_meta("busy_stop_ok", false)):
+		for item in items:
+			if str(item.get("id", "")) == door:
+				item["label"] = auto_label(screen)
+				item["disabled"] = bool(screen.get("busy_stop"))
 			elif str(item.get("id", "")) == BACK:
 				item["disabled"] = true
 		return

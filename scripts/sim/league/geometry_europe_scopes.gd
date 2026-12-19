@@ -29,11 +29,15 @@ static func access_breaches() -> Array:
 			found.append(SeasonGeometryConstraints.breach(SeasonGeometryConstraints.ID_ACCESS,
 				"%s holds the UECL play-off slot but is not the play-off winner" % str(club_id)))
 	var entries := LeagueEuropeEntries.reading(save, "UEL")
-	var cup_winners := 0
+	var by_association := {}
 	for club_id in entries.keys():
-		if str((entries[club_id] as Dictionary).get("kind", "")) == "cup":
-			cup_winners += 1
-	if cup_winners > 1:
-		found.append(SeasonGeometryConstraints.breach(SeasonGeometryConstraints.ID_ACCESS,
-			"%d clubs hold a cup slot in the Europa League" % cup_winners))
+		if str((entries[club_id] as Dictionary).get("kind", "")) != "cup":
+			continue
+		var iso := LeagueUefa.association_of(str(club_id))
+		by_association[iso] = int(by_association.get(iso, 0)) + 1
+	for iso in by_association.keys():
+		if int(by_association[iso]) > 1:
+			found.append(SeasonGeometryConstraints.breach(SeasonGeometryConstraints.ID_ACCESS,
+				"%d clubs hold %s's cup slot in the Europa League"
+				% [int(by_association[iso]), str(iso)]))
 	return found

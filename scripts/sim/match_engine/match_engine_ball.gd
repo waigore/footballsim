@@ -9,7 +9,12 @@ func _ball_physics(dt: float, goal_mode: bool = false) -> void:
 		else:
 			var lead = 0.55 + 0.18 * sin(clock * 9.0 + p.id)
 			var ahead = p.facing * lead + p.vel * 0.045
+			if p.is_gk:
+				ahead = Vector2(float(attacking_dir(p.team)), 0.0) * lead
 			var target = p.pos + ahead
+			if p.is_gk:
+				target.x = clampf(target.x, 0.45, L - 0.45)
+				target.y = clampf(target.y, 0.45, W - 0.45)
 			ball.pos = ball.pos.lerp(target, clampf(dt * 16.0, 0.0, 1.0))
 			ball.vel = p.vel
 			ball.z = 0.0
@@ -70,6 +75,7 @@ func _ball_interactions(dt: float) -> void:
 	_resolve_aerial()
 
 func _settle_possession(dt: float) -> bool:
+	_clear_keeper_feet_guard()
 	var owned_at_entry: bool = ball.owner_id >= 0
 	if owned_at_entry:
 		var own = by_id.get(ball.owner_id, null)
@@ -77,9 +83,15 @@ func _settle_possession(dt: float) -> bool:
 			ball.owner_id = -1
 		else:
 			ball.loose_t = 0.0
-			var keeper_holding: bool = own.is_gk and own.hand_since >= 0.0
-			if keeper_holding:
+			if _keeper_held(own):
+				MatchKeeperChecks.audit("hold", {"holding": true, "stripped": false})
 				return owned_at_entry
+			if own.is_gk and in_penalty_box(own.pos, own.team) \
+					and keeper_feet_guard_id != own.id:
+				_arm_keeper_feet_guard(own)
+			if _keeper_feet_protected(own):
+				MatchKeeperChecks.audit("contest", {"protected": true, "stripped": false,
+					"touch_transferred": false})
 			for q in players:
 				if q.team == own.team or q.sent_off or q.is_gk or q.cooldown > 0.0:
 					continue
@@ -164,26 +176,46 @@ func _resolve_shot_block() -> void:
 	for q in players:
 		if q.team == ball.shot_team or q.sent_off or q.is_gk or q.cooldown > 0.0:
 			continue
-		if q.pos.distance_to(ball.pos) < 1.75:
-			if rng.randf() < HANDBALL_P:
-				_award_handball(q)
-				break
-			var phase: Dictionary = offside_keep_snapshot()
-			var defl: Vector2 = ball.vel.rotated(rng.randf_range(-0.9, 0.9)) * rng.randf_range(0.25, 0.5)
-			if q.pos.distance_to(own_goal_pos(q.team)) < 22.0 and defl.dot(own_goal_pos(q.team) - q.pos) > 0.0:
-				defl = Vector2(attacking_dir(q.team), rng.randf_range(-1.0, 1.0)).normalized() * defl.length()
-			ball.vel = defl
-			ball.vz = rng.randf_range(0.5, 2.0)
-			ball.z = maxf(ball.z, 0.3)
-			ball.shot_team = -1
-			ball.planned_goal = false
-			_note_touch(q)
-			q.cooldown = 0.5
-			_emit("block", _narrate("block", {"player": q.name, "shooter": _last_kicker_name(q.team)}), q.team, q)
-			_flash(0.35)
-			if not phase.is_empty():
-				MatchPhaseOffside.audit(self, "keep", phase)
+		var stretch: float = Attrs.outfield_stretch(q)
+		var body_before: Vector2 = q.pos
+		var distance: float = body_before.distance_to(ball.pos)
+		if distance >= stretch:
+			continue
+		if rng.randf() < HANDBALL_P:
+			_award_handball(q)
 			break
+		var phase: Dictionary = offside_keep_snapshot()
+		var contact: Vector2 = MatchContact.reachable_point(body_before, ball.pos, stretch)
+		var inward := Vector2(attacking_dir(q.team), 0.0)
+		var speed: float = ball.vel.length() * rng.randf_range(0.25, 0.5)
+		var incoming: Vector2 = ball.vel
+		q.pos = contact
+		q.target = contact
+		q.vel = Vector2.ZERO
+		ball.pos = contact
+		ball.vel = MatchContact.deflect(incoming, contact - body_before, inward, speed)
+		ball.vz = rng.randf_range(0.5, 2.0)
+		ball.z = maxf(ball.z, 0.3)
+		ball.shot_team = -1
+		ball.planned_goal = false
+		_note_touch(q)
+		q.cooldown = 0.5
+		_emit("block", _narrate("block", {"player": q.name, "shooter": _last_kicker_name(q.team)}), q.team, q)
+		_flash(0.35)
+		_audit_contact_block(contact.distance_to(body_before), stretch)
+		if not phase.is_empty():
+			MatchPhaseOffside.audit(self, "keep", phase)
+		break
+
+
+func _audit_contact_block(origin_distance: float, stretch: float) -> void:
+	if not MatchContactConstraints.enabled:
+		return
+	MatchContactConstraints.audit("block", {
+		"reachable": true, "blocked": true, "mutated": true,
+		"stretch": stretch, "origin_distance": origin_distance, "origin_gap": 0.0,
+	})
+
 
 func _scatter_loose_crowd() -> void:
 	if ball.owner_id >= 0 or ball.loose_t <= 1.2:
@@ -196,7 +228,11 @@ func _scatter_loose_crowd() -> void:
 		return
 	ball.loose_t = 0.0
 	var dir_out := Vector2.from_angle(rng.randf_range(0.0, TAU))
-	if ball.pos.x < 12.0:
+	var def_team := defending_team(ball.pos)
+	if def_team >= 0 and in_six_yard_box(ball.pos, def_team):
+		dir_out = Vector2(float(attacking_dir(def_team)),
+			rng.randf_range(-0.8, 0.8)).normalized()
+	elif ball.pos.x < 12.0:
 		dir_out = Vector2(1.0, rng.randf_range(-0.8, 0.8)).normalized()
 	elif ball.pos.x > L - 12.0:
 		dir_out = Vector2(-1.0, rng.randf_range(-0.8, 0.8)).normalized()

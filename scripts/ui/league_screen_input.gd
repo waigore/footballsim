@@ -3,9 +3,19 @@ extends RefCounted
 
 
 var screen = null
+var watch_confirm: LeagueWatchConfirm = null
 
 func _init(host: Control) -> void:
 	screen = host
+	if screen != null and screen.get("interest") is InterestHold:
+		screen.interest.hint_at = func(p: Vector2) -> Dictionary:
+			if not screen.touch:
+				return {}
+			var zone: Dictionary = screen.hints.at(p)
+			return zone if bool(zone.get("hold", false)) else {}
+	watch_confirm = LeagueWatchConfirm.new()
+	watch_confirm.name = "WatchConfirm"
+	host.add_child(watch_confirm)
 
 
 func delete_confirm_open() -> bool:
@@ -26,20 +36,34 @@ func menu_open() -> bool:
 	return str(screen.state.market_menu) != ""
 
 
+func setup_confirm_open() -> bool:
+	var confirm := LeagueSetupSheet.confirm_of(screen)
+	return confirm != null and confirm.is_open()
+
+
+func watch_confirm_open() -> bool:
+	return watch_confirm != null and watch_confirm.is_open()
+
+
 func modal() -> bool:
 	return LeagueBusy.busy(screen) or delete_confirm_open() or overwrite_open() \
-		or market_confirm_open() or screen.interest.is_open()
+		or market_confirm_open() or setup_confirm_open() or watch_confirm_open() \
+		or screen.interest.is_open()
 
 
 func button_at(p: Vector2) -> String:
 	if LeagueBusy.busy(screen):
 		return LeagueBusy.stop_hit(screen, p)
+	if watch_confirm_open():
+		return watch_confirm.hit(p)
 	if delete_confirm_open():
 		return screen.delete.hit(p)
 	if overwrite_open():
 		return screen.overwrite.hit(p)
 	if market_confirm_open():
 		return screen.market_confirm.hit(p)
+	if setup_confirm_open():
+		return LeagueSetupSheet.confirm_of(screen).hit(p)
 	if screen.interest.is_open():
 		return screen.interest.menu.hit(p, screen.design_vp())
 	if menu_open():
@@ -55,6 +79,11 @@ func button_at(p: Vector2) -> String:
 	var over_panel: String = screen.panel.hit(p, screen.design_vp())
 	if over_panel != "":
 		return over_panel
+	var reason_layer = screen.get_meta("reason_layer", null)
+	if reason_layer != null and reason_layer.visible:
+		var reason_hit: String = reason_layer.hit(p)
+		if reason_hit != "":
+			return reason_hit
 	if screen.pinned != null and screen.pinned.list_open():
 		return screen.pinned.list_hit(p)
 	if screen.search.list_open():
@@ -65,9 +94,13 @@ func button_at(p: Vector2) -> String:
 func scroll_by(delta: float, dx: float = 0.0) -> void:
 	if LeagueBusy.busy(screen):
 		return
+	if watch_confirm_open():
+		return
 	if delete_confirm_open() or overwrite_open():
 		return
 	if market_confirm_open():
+		return
+	if setup_confirm_open():
 		return
 	if screen.interest.is_open():
 		return
@@ -77,6 +110,8 @@ func scroll_by(delta: float, dx: float = 0.0) -> void:
 		screen.pinned.scroll_list(delta)
 		return
 	if _hub_strip_scroll(delta, dx):
+		return
+	if _table_strip_scroll(delta, dx):
 		return
 	if screen.body != null:
 		screen.body.pan_by(Vector2(dx, delta))
@@ -102,6 +137,26 @@ func _hub_strip_scroll(delta: float, dx: float) -> bool:
 	return true
 
 
+func _table_strip_scroll(delta: float, dx: float) -> bool:
+	if screen.mode != LeagueScreen.MODE_TABLE:
+		return false
+	var table = screen.sheets.book.table
+	if not (table is LeagueTableView) or table.tab_max <= 0.0:
+		return false
+	if not table.tab_band.has_point(screen.drag_from) \
+			and not table.tab_band.has_point(screen.mouse):
+		return false
+	var step: float = dx if not is_zero_approx(dx) else delta
+	if is_zero_approx(step):
+		return false
+	var at: float = clampf(table.tab_scroll + step, 0.0, table.tab_max)
+	if is_equal_approx(at, table.tab_scroll):
+		return true
+	table.tab_scroll = at
+	screen.refresh()
+	return true
+
+
 func has_clip(index: int) -> bool:
 	return LeagueGoalDoors.has_clip(screen, index)
 
@@ -109,6 +164,9 @@ func click(id: String) -> void:
 	if LeagueBusy.busy(screen):
 		if id == LeagueBusy.ADVANCE:
 			LeagueBusy.stop(screen)
+		return
+	if watch_confirm_open():
+		watch_confirm.press(id)
 		return
 	if market_confirm_open():
 		match id:
@@ -126,6 +184,14 @@ func click(id: String) -> void:
 			"overwrite_no":
 				screen.overwrite.cancel(screen)
 		return
+	if setup_confirm_open():
+		var setup := LeagueSetupSheet.confirm_of(screen)
+		match id:
+			"setup_yes":
+				setup.answer(screen)
+			"setup_no":
+				setup.cancel(screen)
+		return
 	if delete_confirm_open():
 		LeagueDoors.press(screen, id)
 		return
@@ -134,6 +200,13 @@ func click(id: String) -> void:
 	if SearchPress.handles(id):
 		SearchPress.press(screen.search, id)
 		screen.refresh()
+		return
+	if id == "reason:toggle":
+		screen.set_meta("reason_open", not bool(screen.get_meta("reason_open", false)))
+		screen.refresh()
+		var layer = screen.get_meta("reason_layer", null)
+		if layer != null:
+			layer.sync(screen.design_vp())
 		return
 	LeagueDoors.press(screen, id)
 
@@ -167,6 +240,9 @@ func key(code: int) -> bool:
 		_busy_key(code)
 		return true
 
+	if watch_confirm_open():
+		watch_confirm.key(code)
+		return true
 
 	if overwrite_open():
 		match code:
@@ -174,6 +250,21 @@ func key(code: int) -> bool:
 				screen.overwrite.answer(screen)
 			KEY_ESCAPE, KEY_BACKSPACE:
 				screen.overwrite.cancel(screen)
+		return true
+
+	if setup_confirm_open():
+		var setup := LeagueSetupSheet.confirm_of(screen)
+		match code:
+			KEY_ENTER, KEY_KP_ENTER:
+				setup.answer(screen)
+			KEY_ESCAPE, KEY_BACKSPACE:
+				setup.cancel(screen)
+		return true
+
+	if screen.mode == "setup" and (code == KEY_ESCAPE or code == KEY_BACKSPACE):
+		var setup_back := LeagueSetupSheet.confirm_of(screen)
+		if setup_back != null:
+			setup_back.ask(screen)
 		return true
 
 	if delete_confirm_open():
@@ -226,8 +317,16 @@ func text_key(code: int, unicode: int) -> bool:
 		return true
 	if overwrite_open():
 		return true
-	if delete_confirm_open() or screen.interest.is_open():
+	if watch_confirm_open():
 		return false
+	if delete_confirm_open() or screen.interest.is_open() or setup_confirm_open():
+		return false
+	if screen.mode == "setup" and not screen.search.focused:
+		var setup := LeagueSetupSheet.sheet_of(screen)
+		if setup == null or not setup.type_key(code, unicode):
+			return false
+		screen.refresh()
+		return true
 	if not screen.search.focused:
 		return LeagueDoors.text_key(screen, code, unicode)
 	if not screen.search.field_shown():

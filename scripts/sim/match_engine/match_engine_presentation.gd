@@ -1,8 +1,8 @@
-extends "res://scripts/sim/match_engine/match_engine_separation.gd"
+extends "res://scripts/sim/match_engine/match_engine_offside_mark.gd"
 
 
 func _start_restart(kind: String, team: int, pos: Vector2,
-		indirect: bool = false, _out_facts: Dictionary = {}) -> void:
+		indirect: bool = false, _out_facts: Dictionary = {}, _credited: bool = false) -> void:
 	pass
 
 
@@ -15,6 +15,10 @@ func _lock_out(_sig: Dictionary, _defender: int = -1) -> void:
 
 
 func _update_restart(dt: float) -> void:
+	pass
+
+
+func _hold_restart_after_move() -> void:
 	pass
 
 

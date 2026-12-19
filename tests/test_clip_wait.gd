@@ -12,10 +12,10 @@ var fixture := ""
 
 func before_all() -> void:
 	PLDatabase.cache_dir = CACHE_DIR
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	season = LeagueSeason.create("Clip Wait", "generated", "fixture_days", SEED)
 	season.advance()
 	var best := 0
@@ -39,10 +39,10 @@ func after_all() -> void:
 		season = null
 	LeagueSeason.active = null
 	_clean()
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 func _clean() -> void:
 	for folder in [SAVE_DIR, CACHE_DIR]:
@@ -133,7 +133,7 @@ func test_a_leftover_watch_still_hands_the_season_back() -> void:
 	var row: Dictionary = season.record.fixtures.one(held)
 	season.watching_fixture = held
 	season.finishing = true
-	var engine := MatchEngine.new(SEED + 5, str(row["home_club_id"]), str(row["away_club_id"]))
+	var engine := TestMatchProbe.match(SEED + 5, str(row["home_club_id"]), str(row["away_club_id"]))
 	engine.phase = "full_time"
 	engine.score = [2, 0]
 	host.game.engine = engine

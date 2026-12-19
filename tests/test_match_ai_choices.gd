@@ -59,6 +59,25 @@ func test_a_keeper_in_possession_distributes() -> void:
 	assert_almost_eq(gk.action_t, t, 0.001, "the keeper distributed twice in the same beat")
 
 
+func test_a_pressed_keeper_in_the_six_yard_box_clears() -> void:
+	var eng := _scene(66)
+	var gk = eng._gk_of(0)
+	assert_not_null(gk, "the fixture has no keeper")
+	gk.pos = eng.own_goal_pos(0) + Vector2(4.0, 0.0)
+	gk.target = gk.pos
+	var opp = _outfield(eng, 1)
+	assert_not_null(opp, "the fixture has no away outfielder")
+	opp.pos = gk.pos + Vector2(0.4, 0.0)
+	eng.ball.owner_id = gk.id
+	eng.ball.pos = gk.pos
+	gk.hand_since = -1.0
+	gk.action_t = 0.0
+	eng.brain.on_ball.reset_state()
+	eng.brain.on_ball._gk_distribute(gk)
+	assert_eq(eng.ball.owner_id, -1, "the keeper kept the ball at his feet in the six-yard box")
+	assert_eq(gk.state, "clear", "the pressed keeper did not clear from his six-yard box")
+
+
 func test_the_carrier_decides_on_a_cooldown() -> void:
 	var eng := _scene(63)
 	_clear_opponents(eng, 0)
@@ -272,6 +291,7 @@ func test_the_keeper_dives_at_a_shot_heading_for_his_goal() -> void:
 	assert_not_null(gk, "the fixture has no keeper")
 	_park_the_attack(eng)
 	var own: Vector2 = eng.own_goal_pos(0)
+	gk.pos = own + Vector2(0.6 * float(eng.attacking_dir(0)), 0.0)
 	eng.ball.pos = own + Vector2(20.0, 0.0)
 	eng.ball.vel = Vector2(-20.0, 0.0)
 	eng.brain._update_shapes()
@@ -289,6 +309,7 @@ func test_the_keeper_dives_across_his_goal_line_after_the_teams_swap_ends() -> v
 	_park_the_attack(eng)
 	var own: Vector2 = eng.own_goal_pos(0)
 	var attack_dir: int = eng.attacking_dir(0)
+	gk.pos = own + Vector2(0.6 * float(attack_dir), 0.0)
 	eng.ball.pos = own + Vector2(20.0 * float(attack_dir), 0.0)
 	eng.ball.vel = Vector2(20.0 * -float(attack_dir), 0.0)
 	eng.brain._update_shapes()
@@ -433,8 +454,8 @@ func test_final_third_supports_offer_at_the_box_edge() -> void:
 
 
 func test_a_live_runner_earns_the_feed_bonus() -> void:
-	assert_almost_eq(MatchMovementParams.RUN_PASS_BONUS, 0.58, 0.001,
-		"RUN_PASS_BONUS drifted off the 0.58 feed that restores run_to_pass")
+	assert_almost_eq(MatchMovementParams.RUN_PASS_BONUS, 0.66, 0.001,
+		"RUN_PASS_BONUS drifted off the 0.66 feed that restores run_to_pass")
 	var eng := _shape_scene(74)
 	_clear_opponents(eng, 0)
 	var carrier = _role(eng, 0, "CAM")
@@ -794,3 +815,24 @@ func test_a_skilled_escape_keeps_the_ball_more_than_a_weak_one() -> void:
 	var poor: float = plan._dribble_score(weak, 20.0, pressure, plan.e.style_of(0), false)
 	assert_gt(strong, poor,
 		"under pressure the skilled carrier did not score a higher dribble")
+
+
+func test_a_keeper_carrying_the_ball_is_kept_inside_the_pitch() -> void:
+	var eng := MatchEngine.new(9311, "ENG-MCI1", "ENG-IPS1")
+	eng.phase = "play"
+	var gk = eng._gk_of(0)
+	var own: Vector2 = eng.own_goal_pos(0)
+	var dir: int = eng.attacking_dir(0)
+	gk.pos = Vector2(own.x + 0.9 * float(dir), eng.W * 0.5)
+	gk.facing = Vector2(-float(dir), 0.0)
+	eng.ball.owner_id = gk.id
+	eng.ball.pos = gk.pos
+	eng.ball.vel = Vector2.ZERO
+	eng.ball.z = 0.0
+	eng.ball.vz = 0.0
+	for i in range(8):
+		eng._ball_physics(1.0 / 60.0)
+		assert_between(eng.ball.pos.x, 0.45, eng.L - 0.45,
+			"a keeper's ball left the pitch")
+	assert_gte((eng.ball.pos.x - gk.pos.x) * float(dir), 0.5,
+		"a keeper retreating toward his goal dragged the ball toward the line")

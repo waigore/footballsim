@@ -16,42 +16,44 @@ signal goal_highlight_requested(fixture_id: String, goal_index: int)
 
 signal quit_requested
 
-const MODE_HUB := "hub"
-const MODE_WIZARD := "wizard"
-const MODE_LOAD := "load"
-const MODE_TABLE := "table"
-const MODE_CALENDAR := "calendar"
-const MODE_REPORT := "report"
-const MODE_PODIUM := "podium"
+const MODE_HUB := LeagueModes.MODE_HUB
+const MODE_WIZARD := LeagueModes.MODE_WIZARD
+const MODE_LOAD := LeagueModes.MODE_LOAD
+const MODE_TABLE := LeagueModes.MODE_TABLE
+const MODE_CALENDAR := LeagueModes.MODE_CALENDAR
+const MODE_REPORT := LeagueModes.MODE_REPORT
+const MODE_PODIUM := LeagueModes.MODE_PODIUM
 
-const MODE_SYSTEM := "system"
+const MODE_SYSTEM := LeagueModes.MODE_SYSTEM
 
-const MODE_STATS := "stats"
-const MODE_INTEREST := "interest"
-const MODE_PLAYER_INTEREST := "player_interest"
-const MODE_PLAYER_BRIEF := "player_brief"
-const MODE_EUROPE := "europe"
-const MODE_EUROPE_STAGE := "europe_stage"
-const MODE_EUROPE_DRAW := "europe_draw"
+const MODE_STATS := LeagueModes.MODE_STATS
+const MODE_INTEREST := LeagueModes.MODE_INTEREST
+const MODE_INTEREST_NEWS := "interest_news"
+const MODE_PULSE := "pulse"
+const MODE_PLAYER_INTEREST := LeagueModes.MODE_PLAYER_INTEREST
+const MODE_PLAYER_BRIEF := LeagueModes.MODE_PLAYER_BRIEF
+const MODE_EUROPE := LeagueModes.MODE_EUROPE
+const MODE_EUROPE_STAGE := LeagueModes.MODE_EUROPE_STAGE
+const MODE_EUROPE_DRAW := LeagueModes.MODE_EUROPE_DRAW
 
-const MODE_CONMEBOL := "conmebol"
-const MODE_CONMEBOL_STAGE := "conmebol_stage"
+const MODE_CONMEBOL := LeagueModes.MODE_CONMEBOL
+const MODE_CONMEBOL_STAGE := LeagueModes.MODE_CONMEBOL_STAGE
 
-const MODE_CUPS := "cups"
-const MODE_CUP := "cup"
-const MODE_BRACKET := "bracket"
-const MODE_CUP_DRAW := "cup_draw"
+const MODE_CUPS := LeagueModes.MODE_CUPS
+const MODE_CUP := LeagueModes.MODE_CUP
+const MODE_BRACKET := LeagueModes.MODE_BRACKET
+const MODE_CUP_DRAW := LeagueModes.MODE_CUP_DRAW
 
-const MODE_TRANSFERS := "transfers"
-const MODE_DEAL := "deal"
-const MODE_WAR := "war"
-const MODE_NEWS := "news"
+const MODE_TRANSFERS := LeagueModes.MODE_TRANSFERS
+const MODE_DEAL := LeagueModes.MODE_DEAL
+const MODE_WAR := LeagueModes.MODE_WAR
+const MODE_NEWS := LeagueModes.MODE_NEWS
 
-const MODE_JOBS := "jobs"
-const MODE_JOB := "job"
-const MODE_JOB_PICK := "job_pick"
+const MODE_JOBS := LeagueModes.MODE_JOBS
+const MODE_JOB := LeagueModes.MODE_JOB
+const MODE_JOB_PICK := LeagueModes.MODE_JOB_PICK
 
-const MODE_RULES := "rules"
+const MODE_RULES := LeagueModes.MODE_RULES
 
 
 var ui_scale := 1.0
@@ -139,7 +141,14 @@ var menu_layer: InterestLayer = null
 var tooltip: DateOverlay = null
 var pages: LeagueScreenPages = null
 var input: LeagueScreenInput = null
+var poses: LeaguePoses = null
 var _last_mode := ""
+
+
+func _init() -> void:
+	poses = LeaguePoses.new(self)
+	poses._bind(sheets.pulse, MODE_PULSE, "layout", "draw_chrome", "pulse_layer")
+
 
 func _ready() -> void:
 	LeagueScreenBoot.setup(self)
@@ -242,10 +251,8 @@ func has_search() -> bool:
 
 
 func search_right() -> float:
-	var pose := LeagueView.pose(mode)
-	if pose.is_empty():
-		return 0.0
-	if not LeagueView.header_primary(mode):
+	var pose: LeaguePose = poses.of(mode)
+	if pose == null or not pose.primary():
 		return 0.0
 	return LeagueExtra.primary_right(design_vp(), 140.0, touch)
 

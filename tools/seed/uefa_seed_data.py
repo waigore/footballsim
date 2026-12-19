@@ -145,12 +145,32 @@ ACCESS = {
         "UEL": {"Q3MP": [("cup", "SCUP")]},
         "UECL": {"Q2MP": [("place", 3), ("place", 4)]},
     },
+    # Turkey at frozen rank 10 (#1878): 1st to the UCL league phase, 2nd to UCL
+    # Q2 league path, the Turkiye Kupasi winner to the UEL play-off, 3rd to UEL
+    # Q2 and 4th to UECL Q2 main path. No `playoff` slot: a league place fills
+    # every non-cup slot, so a live move reads the TSL table.
+    "TUR": {
+        "UCL": {"LP": [("place", 1)], "Q2LP": [("place", 2)]},
+        "UEL": {"PO": [("cup", "TK")], "Q2": [("place", 3)]},
+        "UECL": {"Q2MP": [("place", 4)]},
+    },
+    # Greece at frozen rank 12 (#1886): 1st to UCL play-off champions path, 2nd
+    # to UCL Q3 league path, the Greek Football Cup winner to the UEL play-off,
+    # 3rd to UEL Q2 and 5th (or 4th when the cup winner finishes outside the top
+    # four) to UECL Q2 main path. No `playoff` slot: a league place fills every
+    # non-cup slot, so a live move reads the GSL table.
+    "GRE": {
+        "UCL": {"POCH": [("place", 1)], "Q3LP": [("place", 2)]},
+        "UEL": {"PO": [("cup", "GFC")], "Q2": [("place", 3)]},
+        "UECL": {"Q2MP": [("place", 5)]},
+    },
 }
 
 ## The top division each shipped association enters Europe from, keyed the way
 ## the seed keys its leagues.
 ASSOCIATION_LEAGUE = {"ENG": "PL", "ESP": "LL", "GER": "BL", "ITA": "SA", "NED": "ER",
-                      "FRA": "FL", "POR": "LP1", "BEL": "JP", "SCO": "SPL"}
+                      "FRA": "FL", "POR": "LP1", "BEL": "JP", "SCO": "SPL",
+                      "TUR": "TSL", "GRE": "GSL"}
 
 ## Clubs that already ship in a domestic tier, keyed by the name the UEFA entrant
 ## list uses where it differs from the seed.
@@ -168,6 +188,7 @@ CLUB_ALIASES = {
     "Rennes": "Stade Rennais",
     "Monaco": "AS Monaco",
     "Porto": "FC Porto",
+    "OFI": "OFI Crete",
 }
 
 ## One stub per entrant outside the four shipped associations:
@@ -177,7 +198,6 @@ STUBS = [
     ("Sporting CP", "SC", "Sporting CP", 71, "POR"),
     ("Club Brugge", "CB", "Club Brugge", 71, "BEL"),
     ("Slavia Prague", "SP", "Slavia Prague", 71, "CZE"),
-    ("Galatasaray", "GAL", "Galatasaray", 71, "TUR"),
     ("Shakhtar Donetsk", "SD", "Shakhtar Donetsk", 65, "UKR"),
     ("Viking", "VIK", "Viking", 69, "NOR"),
     ("AEK Athens", "AA", "AEK Athens", 69, "GRE"),
@@ -196,7 +216,6 @@ STUBS = [
     ("Red Star Belgrade", "RSB", "Red Star Belgrade", 65, "SRB"),
     ("Slovan Bratislava", "SB", "Slovan Bratislava", 65, "SVK"),
     ("Celje", "CEL", "Celje", 65, "SVN"),
-    ("Fenerbahçe", "FEN", "Fenerbahçe", 71, "TUR"),
     ("Sturm Graz", "SG", "Sturm Graz", 69, "AUT"),
     ("Górnik Zabrze", "GZ", "Górnik Zabrze", 69, "POL"),
     ("ETO Győr", "EGR", "ETO Győr", 65, "HUN"),
@@ -230,7 +249,6 @@ STUBS = [
     ("Torreense", "TOR", "Torreense", 71, "POR"),
     ("Sint-Truiden", "ST", "Sint-Truiden", 71, "BEL"),
     ("Viktoria Plzeň", "VP", "Viktoria Plzeň", 71, "CZE"),
-    ("Trabzonspor", "TRA", "Trabzonspor", 71, "TUR"),
     ("Lillestrøm", "LIL", "Lillestrøm", 69, "NOR"),
     ("OFI", "OFI", "OFI", 69, "GRE"),
     ("Red Bull Salzburg", "RBS", "Red Bull Salzburg", 69, "AUT"),
@@ -238,7 +256,6 @@ STUBS = [
     ("Benfica", "BEN", "Benfica", 71, "POR"),
     ("Anderlecht", "AND", "Anderlecht", 71, "BEL"),
     ("Hradec Králové", "HK", "Hradec Králové", 71, "CZE"),
-    ("Beşiktaş", "BI", "Beşiktaş", 71, "TUR"),
     ("Tromsø", "TRO", "Tromsø", 69, "NOR"),
     ("PAOK", "PAO", "PAOK", 69, "GRE"),
     ("Midtjylland", "MID", "Midtjylland", 67, "DEN"),
@@ -261,7 +278,6 @@ STUBS = [
     ("Braga", "BRA", "Braga", 71, "POR"),
     ("Gent", "GEN", "Gent", 71, "BEL"),
     ("Jablonec", "JAB", "Jablonec", 71, "CZE"),
-    ("İstanbul Başakşehir", "SBA", "İstanbul Başakşehir", 71, "TUR"),
     ("Brann", "BRA", "Brann", 69, "NOR"),
     ("Panathinaikos", "PAN", "Panathinaikos", 69, "GRE"),
     ("Austria Wien", "AW", "Austria Wien", 69, "AUT"),

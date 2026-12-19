@@ -1040,6 +1040,15 @@ class restart_shots extends "res://tools/shots/scenario.gd":
 		_free_kick(eng)
 		await _frames(20)
 		await _shot_named("restart_904_free_kick", func(img: Image) -> String: return "restart_904_free_kick" + ("_phone" if scene.dev != null and float(scene.dev.ui_scale) > 1.5 else ""), 0)
+		_goal_kick(eng)
+		await _frames(20)
+		_print_goal_kick(eng)
+		await _frames(3)
+		await _shot_named("restart_1688_goal_kick", func(img: Image) -> String: return "restart_1688_goal_kick", 2)
+		_chase(eng)
+		_print_chase(eng)
+		await _frames(3)
+		await _shot_named("restart_1790_goal_kick_chase", func(img: Image) -> String: return "restart_1790_goal_kick_chase", 2)
 		quit()
 
 	func _corner(eng) -> void:
@@ -1058,6 +1067,98 @@ class restart_shots extends "res://tools/shots/scenario.gd":
 			eng.manager.tactics_for(0).corner_routine(), eng._corner_aim(0, spot)])
 		scene.cam.position = Vector2(98.0, 12.0)
 		scene.cam.zoom = Vector2(24.0, 24.0)
+
+	func _goal_kick(eng) -> void:
+		eng.phase = "play"
+		var own: Vector2 = eng.own_goal_pos(0)
+		var y := 24.0
+		for q in eng.players:
+			if q.team != 1 or q.sent_off or q.is_gk:
+				continue
+			q.pos = Vector2(eng.pitch_x(0, 8.0), y)
+			q.target = q.pos
+			y += 3.0
+		var inside_before := 0
+		for q in eng.players:
+			if q.team == 1 and not q.sent_off and MatchRestarts.box_inside(q.pos, own.x):
+				inside_before += 1
+		eng._start_restart("goal_kick", 0, eng.goal_kick_pos(0))
+		var inside_after := 0
+		var nearest := 999.0
+		for q in eng.players:
+			if q.team != 1 or q.sent_off:
+				continue
+			if MatchRestarts.box_inside(q.pos, own.x):
+				inside_after += 1
+			nearest = minf(nearest, q.pos.x - MatchRestarts.box_front_x(own.x))
+		print("GOALKICK inside_before=%d inside_after=%d front=%.1f nearest_gap=%.2f" % [
+			inside_before, inside_after, MatchRestarts.box_front_x(own.x), nearest])
+		scene.cam.position = Vector2(14.0, 34.0)
+		scene.cam.zoom = Vector2(24.0, 24.0)
+
+
+	func _print_goal_kick(eng) -> void:
+		if scene.actors != null:
+			scene.actors.queue_redraw()
+		var own_x: float = eng.own_goal_pos(0).x
+		var xs: Array = []
+		var inside := 0
+		for q in eng.players:
+			if q.team != 1 or q.sent_off:
+				continue
+			xs.append(snappedf(q.pos.x, 0.1))
+			if MatchRestarts.box_inside(q.pos, own_x):
+				inside += 1
+		print("GOALKICK after=%s inside=%d" % [str(xs), inside])
+
+
+	func _chase(eng) -> void:
+		eng.phase = "play"
+		var own: Vector2 = eng.own_goal_pos(0)
+		var spot: Vector2 = eng.goal_kick_pos(0)
+		var y := 26.0
+		var mate = null
+		for q in eng.players:
+			if q.team == 0 and not q.sent_off and not q.is_gk and mate == null:
+				mate = q
+				q.pos = spot + Vector2(0.0, 1.0)
+				q.target = spot
+				q.vel = Vector2.ZERO
+			if q.team != 1 or q.sent_off or q.is_gk:
+				continue
+			q.pos = Vector2(MatchRestarts.box_front_x(own.x) - 0.6, y)
+			q.target = Vector2(eng.pitch_x(0, 8.0), y)
+			q.vel = Vector2(-8.0, 0.0)
+			y += 3.0
+		eng.ball.last_touch_team = 1
+		eng._start_restart("goal_kick", 0, spot)
+		eng.restart_timer = 2.4
+		for _i in range(24):
+			eng.tick()
+		if scene.actors != null:
+			scene.actors.queue_redraw()
+
+	func _print_chase(eng) -> void:
+		var own_x: float = eng.own_goal_pos(0).x
+		var spot: Vector2 = eng.goal_kick_pos(0)
+		var inside := 0
+		var nearest_opp := 999.0
+		for q in eng.players:
+			if q.team != 1 or q.sent_off:
+				continue
+			if MatchRestarts.box_inside(q.pos, own_x):
+				inside += 1
+			nearest_opp = minf(nearest_opp, q.pos.x - MatchRestarts.box_front_x(own_x))
+		var nearest_mate := 999.0
+		for q in eng.players:
+			if q.team != 0 or q.sent_off:
+				continue
+			if q.id == int(eng.restart.get("taker", -1)):
+				continue
+			nearest_mate = minf(nearest_mate, q.pos.distance_to(spot))
+		print("CHASE phase=%s inside=%d nearest_opp_gap=%.2f nearest_mate_gap=%.2f" % [
+			str(eng.phase), inside, nearest_opp, nearest_mate])
+
 
 	func _free_kick(eng) -> void:
 		var spot: Vector2 = Vector2(84.0, 34.0)
@@ -1232,6 +1333,46 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			scene.actors.set_process(false)
 			scene.actors.queue_redraw()
 
+	func _showcase_pressure(season: LeagueSeason) -> void:
+		if season == null or season.save == null:
+			return
+		var comp := str(season.save.actives[0])
+		var clubs: Array = TeamData.team_ids(comp)
+		if clubs.size() < 6:
+			return
+		var date := str(season.save.current_date())
+		var si := season.save.season_index()
+		for entry in [[0, 10], [1, 10], [2, 10], [3, 19], [4, 19]]:
+			var club := str(clubs[int(entry[0])])
+			PLDatabase.execute(
+				"UPDATE club_finance SET reputation = (SELECT MAX(reputation) FROM club_finance "
+				+ "WHERE club_id IN (SELECT id FROM club WHERE competition_id = ?)) "
+				+ "WHERE club_id = ?;", [comp, club])
+			PLDatabase.execute(
+				"UPDATE club_seat SET board_patience = 0.35, appointed_on = '2000-01-01' "
+				+ "WHERE club_id = ?;", [club])
+			PLDatabase.execute(
+				"UPDATE league_table SET played = 10, won = 2, drawn = 2, lost = 6, points = ?, "
+				+ "gf = 10, ga = 10 WHERE club_id = ? AND competition_id = ?;",
+				[int(entry[1]), club, comp])
+			for raw in PLDatabase.rows(
+					"SELECT id FROM league_fixture WHERE competition_id = ? AND status <> 'played' "
+					+ "AND (home_club_id = ? OR away_club_id = ?) ORDER BY kickoff LIMIT 4;",
+					[comp, club, club]):
+				PLDatabase.execute(
+					"UPDATE league_fixture SET status = 'played', home_goals = 1, away_goals = 0 "
+					+ "WHERE id = ?;", [str((raw as Dictionary)["id"])])
+		var crisis := str(clubs[5])
+		PLDatabase.execute(
+			"UPDATE club_finance SET in_arrears = 1, ffp_state = 'breach', updated_on = ?, "
+			+ "season_index = ? WHERE club_id = ?;", [date, si, crisis])
+		PLDatabase.execute(
+			"INSERT OR REPLACE INTO season_penalty (club_id, competition_id, season_index, points, "
+			+ "reason, booked_on, applied, voided, voided_on, god) "
+			+ "VALUES (?, ?, ?, 4, 'breach', ?, 1, 0, '', '');", [crisis, comp, si, date])
+		WorldPulse.clear_cache()
+
+
 	func _season_block() -> void:
 		var need_season := false
 		for id in [
@@ -1239,6 +1380,7 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			"load-league", "match-report", "league-podium", "league-system", "league-stats",
 			"league-interest", "league-europe", "league-conmebol", "league-cups",
 			"league-transfers", "league-jobs", "league-news", "league-player-interest",
+			"league-interest-news", "league-pulse", "league-setup",
 		]:
 			if _needed(id):
 				need_season = true
@@ -1302,8 +1444,17 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			LeaguePanelDoors.nav(league.screen, "stats")
 			await _catalogue_shot("league-stats"))
 		await _maybe("league-interest", func() -> void:
+			var picked: Array = []
+			var table: Array = season.record.standings.table()
+			for i in range(mini(2, table.size())):
+				var cid := str((table[i] as Dictionary).get("club_id", ""))
+				if cid != "" and season.set_interest(cid, true):
+					picked.append(cid)
 			LeaguePanelDoors.nav(league.screen, "interest")
-			await _catalogue_shot("league-interest"))
+			await _catalogue_shot("league-interest")
+			for cid in picked:
+				season.set_interest(str(cid), false)
+			league.screen.refresh())
 		await _maybe("league-player-interest", func() -> void:
 			LeaguePanelDoors.nav(league.screen, "player_interest")
 			await _catalogue_shot("league-player-interest"))
@@ -1332,6 +1483,7 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 				JobAppoint.sack(league.screen.season.save, club,
 					league.screen.season.save.current_date(), "performance")
 				pick_club = club
+				_showcase_pressure(league.screen.season)
 				league.screen.refresh()
 			await _catalogue_shot("league-jobs")
 			if pick_club != "":
@@ -1341,8 +1493,55 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			LeagueDoors.go(league.screen, LeagueScreen.MODE_NEWS)
 			league.screen.refresh()
 			await _catalogue_shot("league-news"))
+		await _maybe("league-pulse", func() -> void:
+			league.screen.mode = LeagueScreen.MODE_PULSE
+			_showcase_pressure(league.screen.season)
+			league.screen.refresh()
+			await _catalogue_shot("league-pulse"))
+		await _maybe("league-setup", func() -> void:
+			LeagueInterest.set_setup_done(league.screen.season.save, false)
+			league.screen.sheets.setup.reset()
+			league.screen.mode = "setup"
+			league.screen.refresh()
+			await _catalogue_shot("league-setup")
+			LeagueInterest.set_setup_done(league.screen.season.save, true)
+			league.screen.mode = LeagueScreen.MODE_HUB
+			league.screen.refresh())
+		await _maybe("league-interest-news", func() -> void:
+			var club := str(TeamData.team_ids("PL")[0])
+			league.screen.season.set_interest(club, true)
+			var player := str(PLDatabase.row(
+				"SELECT id FROM player WHERE club_id = ? LIMIT 1;", [club]).get("id", ""))
+			var date := str(league.screen.season.save.current_date())
+			LeagueInterestEvent.capture_injury(league.screen.season.save, date, club,
+				player, "muscle", 21, FixtureCalendar.add_days(date, 21))
+			var gae := str(PLDatabase.row(
+				"SELECT id FROM club WHERE name = 'Go Ahead Eagles' LIMIT 1;").get("id", ""))
+			var rma := str(PLDatabase.row(
+				"SELECT id FROM club WHERE name = 'Real Madrid' LIMIT 1;").get("id", ""))
+			var meul := str(PLDatabase.row(
+				"SELECT id FROM player WHERE name = 'M. Meulensteen' LIMIT 1;").get("id", ""))
+			if gae != "" and rma != "" and meul != "":
+				_saga_stage("interest_open", "2026-08-05", gae, rma, meul, "{}")
+				_saga_stage("war_resolved", "2026-08-06", gae, rma, meul,
+					"{\"deal_state\":\"signed\"}")
+				_saga_stage("unregistered", "2026-08-06", gae, rma, meul,
+					"{\"detail\":\"list_full\"}")
+			league.screen.set_meta("inews_filter", "")
+			LeagueDoors.go(league.screen, LeagueScreen.MODE_INTEREST_NEWS)
+			league.screen.refresh()
+			await _catalogue_shot("league-interest-news"))
 		league.close()
 		await _frames(2)
+
+	func _saga_stage(kind: String, date: String, seller: String, buyer: String,
+			player: String, payload: String) -> void:
+		var save: LeagueSave = league.screen.season.save
+		if save == null:
+			return
+		LeagueInterestEvent.add(save, LeagueInterestEvent.KIND_TRANSFER, kind, date, seller,
+			buyer, player, "", "deal", "deal:meulensteen:1", payload,
+			"shot-meulensteen|%s|%s" % [kind, date])
 
 	func _new_league() -> void:
 		scene.menus.close()

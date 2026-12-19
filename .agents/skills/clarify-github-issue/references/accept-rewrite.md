@@ -17,12 +17,18 @@ design / Required work / For agents in place.
 | Why this reading / player need | ## Reason |
 | Pillars, wiki pages, scope, desktop+mobile, risks, alternatives | ## Impact analysis |
 | Proposed design (accepted text) | ## Proposal |
+| Screen / panel sketches (if any) | ## UX layouts (required when UX impacted; else N/A) |
 | Required work + player-visible check | ## Acceptance (see mandatory ACs) |
 | Formal verification | ## Formal verification (unchanged shape) |
 | Wiki pages to edit | ## Wiki follow-up (always for accepted design questions) |
 | For agents | Fold into Proposal / Impact analysis / Wiki follow-up — **do not** keep `## For agents` |
 
-Bug path: map Proposed design → Expected / Analysis notes; keep Acceptance + Formal verification + Wiki follow-up the same way.
+Bug path: map Proposed design → Expected / Analysis notes; keep UX layouts +
+Acceptance + Formal verification + Wiki follow-up the same way.
+
+If the accepted design changes player-visible UX and the question lacked
+diagrams, **draw them on accept** before rewriting
+([`../../elucidate-design-agent/references/ux-layouts.md`](../../elucidate-design-agent/references/ux-layouts.md)).
 
 ## Mandatory Acceptance checkboxes
 
@@ -34,6 +40,7 @@ verification N/A; do **not** drop Design Record / Design Changelog ACs.
 - [ ] Add Design Record page(s) and prepend Design Records index + Design Changelog (follow design-record shape)
 - [ ] Update wiki Simulation rules / AI pages listed in Wiki follow-up so they match the accepted design
 - [ ] Behavior playable on desktop and mobile (or explicitly scoped otherwise); player-visible check: <one sentence>
+- [ ] UI matches UX layouts on this issue (or N/A — no UX impact)
 - [ ] Code / tests: <systems to change, or “none — wiki only”>
 ```
 
@@ -41,7 +48,7 @@ Plus Formal verification Acceptance bullets when Status is `required`.
 
 ## Wiki follow-up
 
-Always present for accepted elucidate questions:
+Always present for accepted design questions / elucidate landings:
 
 ```markdown
 ## Wiki follow-up

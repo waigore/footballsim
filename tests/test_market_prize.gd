@@ -14,7 +14,7 @@ func before_all() -> void:
 	LeagueSave.dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var built := LeagueSeason.create("_prize_pristine", "generated", "fixture_days", SEED,
 		["PL"], true, ["England"], true)
 	assert_not_null(built, "the prize pristine season was not created")
@@ -31,7 +31,7 @@ func after_all() -> void:
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _clean() -> void:
@@ -205,8 +205,8 @@ func test_the_uefa_knockout_round_pays_as_it_settles_and_place_at_phase_end() ->
 			"INSERT OR REPLACE INTO league_table (club_id, competition_id, played, won, drawn, "
 			+ "lost, gf, ga, points) VALUES (?, 'UCL', 1, 1, 0, 0, ?, 0, ?);",
 			[clubs[i], 10 - i, 12 - i])
-	PLRepository.shared().invalidate()
-	var table := PLRepository.shared().table("UCL")
+	PLDatabase.invalidate_caches()
+	var table := PLRepositorySeason.shared().table("UCL")
 	assert_eq(table.size(), 4, "the synthetic UCL table has %d clubs" % table.size())
 	var posted := LeaguePrizeSettle.uefa_place("UCL", date)
 	assert_eq(posted, 4, "the league phase paid %d of 4 clubs" % posted)

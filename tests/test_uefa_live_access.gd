@@ -10,11 +10,11 @@ var season: LeagueSeason = null
 
 func before_all() -> void:
 	PLDatabase.cache_dir = CACHE_DIR
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	TestScratch.clear(SAVE_DIR)
 	TestScratch.clear(CACHE_DIR)
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	UefaAccessConstraints.assert_on_breach = false
 	season = LeagueSeason.create("_uefa_live", "generated", "fixture_days", SEED,
 		["PL"], false, [], true)
@@ -27,10 +27,10 @@ func after_all() -> void:
 		season.close()
 	TestScratch.clear(SAVE_DIR)
 	TestScratch.clear(CACHE_DIR)
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func test_the_seed_ships_the_ranking_tables() -> void:
@@ -276,12 +276,7 @@ func _play_ledger_once() -> void:
 
 
 func _play_ledger_through(competition_id: String) -> void:
-	var guard := 0
-	while guard < 400:
-		if LeagueUefa.has_stage(competition_id, LeagueUefa.LEAGUE_STAGE):
-			break
-		TestSeasonMint.fast_advance(season)
-		guard += 1
+	TestUefaMint.until_stage(season, competition_id, LeagueUefa.LEAGUE_STAGE)
 	for rid in LeagueUefa.round_ids(competition_id):
 		var round_id := str(rid)
 		if not LeagueUefa.has_stage(competition_id, round_id):

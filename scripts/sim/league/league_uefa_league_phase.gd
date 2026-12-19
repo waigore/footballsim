@@ -205,9 +205,7 @@ static func _install_fixtures(competition_id: String, ranked: Array, pairs: Arra
 		"away_club_id", "status", "watched", "suggested", "stage", "leg", "season_index"],
 		rows, "REPLACE")
 	LeagueInterest.note_install()
-	LeagueInterest.resync()
-	FixtureScheduler.apply(LeagueSave.current)
-	FixturesConstraints.scan("fixtures")
+	FixtureScheduler.settle(LeagueSave.current)
 
 
 static func _matchdays(matches: int, anchor: String) -> Array:

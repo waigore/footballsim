@@ -3,8 +3,9 @@
 One schema, one checker, one owner per shared fact (#676). The market stack is
 the template; the six season domains reuse it, interest adds the follow
 rule, knockout adds the watched decider, match-phase the phase machine,
-match-clock the end-of-period penalty extension, match-shape the held
-defensive line and live-attrs the watched sub-stat blends.
+match-contact the save and block stretch, match-clock the end-of-period
+penalty extension, match-shape the held defensive line and live-attrs the
+watched sub-stat blends.
 
 ## Files
 

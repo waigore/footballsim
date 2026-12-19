@@ -12,10 +12,10 @@ var slug := ""
 func before_all() -> void:
 	DirAccess.make_dir_recursive_absolute(SAVE_DIR)
 	PLDatabase.cache_dir = CACHE_DIR
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	season = LeagueSeason.create("Star Season", "generated", "fixture_days", SEED)
 	assert_not_null(season, "the shared player interest season was not created")
 	slug = season.save.slug
@@ -34,10 +34,10 @@ func after_all() -> void:
 		season.close()
 		season = null
 	_clean()
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 func _clean() -> void:
 	for folder in [SAVE_DIR, CACHE_DIR]:
@@ -58,17 +58,7 @@ func _snapshot() -> void:
 
 
 func _fresh() -> LeagueSeason:
-	if season != null:
-		season.close()
-		season = null
-	PLDatabase.close()
-	var bytes := FileAccess.get_file_as_bytes(SAVE_DIR.path_join(PRISTINE))
-	var dest := SAVE_DIR.path_join(slug + LeagueSave.EXT)
-	var out := FileAccess.open(dest, FileAccess.WRITE)
-	assert_true(out != null and not bytes.is_empty(), "the pristine star save was missing")
-	out.store_buffer(bytes)
-	out.close()
-	season = LeagueSeason.open(slug)
+	season = TestSeasonMint.restore(SAVE_DIR, slug, PRISTINE, season)
 	assert_not_null(season, "the pristine star save did not reopen")
 	return season
 
@@ -151,10 +141,20 @@ func test_an_orphan_is_swept() -> void:
 		"the orphan sweep left the ghost id behind")
 
 
+func test_resuming_the_season_sweeps_orphans() -> void:
+	var player_id := _a_player()
+	season.set_player_interest(player_id, true)
+	PLDatabase.execute("DELETE FROM player_interest WHERE player_id = ?;", [player_id])
+	PLDatabase.execute("INSERT INTO player_interest (player_id) VALUES ('GHOST-1');")
+	SeasonBootstrap.resume(season.save)
+	assert_true(season.record.player_interest.list().is_empty(),
+		"resuming the season kept the ghost id")
+
+
 func test_retirement_drops_the_star_and_logs_a_notice() -> void:
 	var player_id := _a_player()
 	season.set_player_interest(player_id, true)
-	var name := PLRepository.shared().player_name(player_id)
+	var name := PLRepositoryDoors.shared().player_name(player_id)
 	SeasonAgeing.release(player_id, "ENG-MUN1", season.save.season_index(),
 		season.save.current_date())
 	assert_false(season.record.player_interest.is_starred(player_id),
@@ -242,7 +242,7 @@ func test_a_player_row_names_its_club_fixture_and_status() -> void:
 func test_a_free_agent_row_carries_the_free_agent_status() -> void:
 	var player_id := _a_player("ENG-MUN1")
 	PLDatabase.execute("UPDATE player SET club_id = '' WHERE id = ?;", [player_id])
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var row := LeaguePlayers.one(player_id, season)
 	assert_eq(str(row["club"]), "FREE AGENT", "a free agent lost its club label")
 	assert_eq(str(row["status"]), "FREE AGENT", "a free agent lost its status")
@@ -251,7 +251,7 @@ func test_a_free_agent_row_carries_the_free_agent_status() -> void:
 
 func test_player_search_returns_rows_and_skips_the_excluded() -> void:
 	var player_id := _a_player("ENG-MUN1")
-	var name := PLRepository.shared().player_name(player_id)
+	var name := PLRepositoryDoors.shared().player_name(player_id)
 	var rows := LeaguePlayers.search(name.left(4), [], season)
 	assert_false(rows.is_empty(), "the player search found nobody")
 	var first_id := str((rows[0] as Dictionary)["id"])

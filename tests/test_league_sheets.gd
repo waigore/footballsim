@@ -183,17 +183,57 @@ func test_europe_groups_its_nations_in_authored_order_with_floors_and_ticks() ->
 		if str(item.get("kind", "")) == "nation":
 			nations.append(str(item["label"]))
 	assert_eq(nations, ["ENGLAND", "SPAIN", "GERMANY", "ITALY", "NETHERLANDS", "FRANCE",
-		"PORTUGAL", "BELGIUM", "SCOTLAND", "BRAZIL", "ARGENTINA"], "the nations are not in the authored order")
+		"PORTUGAL", "BELGIUM", "SCOTLAND", "TURKEY", "GREECE", "BRAZIL", "ARGENTINA"],
+		"the nations are not in the authored order")
 	var floors := _ids_of(items, "wfloor:")
 	assert_eq(floors, ["wfloor:England", "wfloor:Spain", "wfloor:Germany", "wfloor:Italy",
 		"wfloor:Netherlands", "wfloor:France", "wfloor:Portugal", "wfloor:Belgium",
-		"wfloor:Scotland", "wfloor:Brazil", "wfloor:Argentina"],
+		"wfloor:Scotland", "wfloor:Turkey", "wfloor:Greece", "wfloor:Brazil", "wfloor:Argentina"],
 		"the floor selects do not follow the authored order")
 	var select := _body_item(items, "wfloor:England")
 	assert_eq(str(select.get("label", "")), "PREMIER LEAGUE · 1 LEAGUE",
 		"the closed control does not print what it buys")
 	assert_eq((select.get("options", []) as Array).size(), 6,
 		"England's option list lost an option")
+
+
+func test_each_region_header_carries_a_tri_state_select_all_control() -> void:
+	var sheet := LeagueStartSheet.new()
+	for vp in [Vector2(1280, 720), Vector2(913, 411)]:
+		var touch: bool = vp.x < 1000.0
+		var items: Array = sheet.wizard_layout(vp, _wizard_view({"touch": touch}))
+		var europe := _body_item(items, "wregion:europe")
+		var south := _body_item(items, "wregion:south_america")
+		assert_false(europe.is_empty(), "Europe's header lost its select all control at %s" % vp)
+		assert_false(south.is_empty(), "South America's header lost its control at %s" % vp)
+		assert_eq(str(europe["kind"]), "region", "the control is not its own kind")
+		assert_false(bool(europe["selected"]), "a partly picked region read as full at %s" % vp)
+		assert_true(bool(europe["partial"]), "a partly picked region drew no dash at %s" % vp)
+		assert_false(bool(south["selected"]), "an empty region read as full at %s" % vp)
+		assert_false(bool(south["partial"]), "an empty region drew a dash at %s" % vp)
+		for door in [europe, south]:
+			var rect: Rect2 = door["rect"]
+			assert_lte(rect.end.x, vp.x - 24.0 + 0.01,
+				"%s runs off the sheet at %s" % [str(door["id"]), vp])
+			if touch:
+				assert_gte(rect.size.y, UiChrome.TAP_H,
+					"%s is under a finger at %s" % [str(door["id"]), vp])
+		var header := {}
+		for item in items:
+			if str(item.get("kind", "")) == "country" and str(item["label"]) == "EUROPE":
+				header = item
+		assert_false(header.is_empty(), "Europe's header label left the wizard at %s" % vp)
+		assert_lte((header["rect"] as Rect2).end.x, (europe["rect"] as Rect2).position.x,
+			"the select all control covers Europe's name at %s" % vp)
+		var full := LeagueFloors.default_floors()
+		for country in LeagueRegions.countries_in("europe"):
+			var chain := LeagueTiers.chain(str(country))
+			full[country] = str(chain[chain.size() - 1])
+		var filled: Array = sheet.wizard_layout(vp, _wizard_view({
+			"touch": touch, "floors": full, "competitions": LeagueFloors.floor_set(full)}))
+		var picked := _body_item(filled, "wregion:europe")
+		assert_true(bool(picked["selected"]), "a full region lost its tick at %s" % vp)
+		assert_false(bool(picked["partial"]), "a full region still drew a dash at %s" % vp)
 
 
 func test_a_floor_pick_buys_that_league_and_every_league_above_it() -> void:
@@ -469,12 +509,55 @@ func test_a_phone_hub_lays_every_row_and_door_for_a_finger() -> void:
 	var suggest := _item_rect(narrow, "suggest")
 	assert_gte(suggest.size.y, UiChrome.TAP_H, "SUGGEST WATCHES is under a finger")
 	assert_false(suggest.intersects(first), "the suggest door sits on the first fixture")
+	var hint := Rect2()
+	for item in narrow:
+		if str(item["kind"]) == "hint":
+			hint = item["rect"]
+	assert_gt(hint.size.y, 0.0, "the phone hub lost its AUTO/WATCH hint")
+	assert_false(suggest.intersects(hint), "the suggest door sits on the AUTO/WATCH hint")
 	assert_gte(first.position.y, LeagueChrome.HEADER, "the first row rose into the header")
 	assert_gte(_item_rect(narrow, "back").size.y, UiChrome.TAP_H, "the hub's BACK is under a finger")
 	assert_gte(_item_rect(narrow, "continue").size.y, UiChrome.TAP_H, "CONTINUE is under a finger")
 	assert_lte(_item_rect(narrow, "continue").end.x, vp.x, "CONTINUE ran off the sheet")
 	assert_false(_item_rect(narrow, "continue").intersects(_item_rect(narrow, "back")),
 		"the hub's header doors overlap")
+
+
+func test_a_filtered_phone_hub_keeps_the_summary_off_suggest_watches() -> void:
+	var sheet := LeagueSheet.new()
+	var plan: Array = []
+	for i in range(4):
+		var fx := _fixture(i)
+		fx["competition_id"] = "PL" if i < 2 else "LL"
+		plan.append(fx)
+	var state := _state(plan, _table())
+	state["touch"] = true
+	state["can_suggest"] = true
+	state["filters"] = {"league": "LL", "interest": false}
+	var items: Array = sheet.hub_layout(Vector2(913.0, 411.0), state)
+	var suggest := _item_rect(items, "suggest")
+	var summary := Rect2()
+	var hint := Rect2()
+	for item in items:
+		if str(item["kind"]) != "hint":
+			continue
+		var label := str(item.get("label", ""))
+		if label.begins_with("SHOWING"):
+			summary = item["rect"]
+		else:
+			hint = item["rect"]
+	assert_gt(summary.size.y, 0.0, "the filtered phone hub lost its summary line")
+	assert_gt(hint.size.y, 0.0, "the filtered phone hub lost its hint line")
+	assert_false(summary.intersects(suggest),
+		"the filter summary line overlaps SUGGEST WATCHES")
+	assert_false(hint.intersects(summary), "the hint overlaps the filter summary line")
+	assert_lte(summary.end.y, suggest.position.y,
+		"the filter summary line crowds the top of SUGGEST WATCHES")
+	var first := INF
+	for item in items:
+		if str(item["kind"]) == "row":
+			first = minf(first, (item["rect"] as Rect2).position.y)
+	assert_gte(first, suggest.end.y, "the first fixture row sits on SUGGEST WATCHES")
 
 
 func test_a_phone_plan_row_keeps_its_toggle_inside_the_row() -> void:
@@ -754,7 +837,7 @@ func test_the_hub_hint_names_the_pointer() -> void:
 		"CLICK A GAME TO SWITCH AUTO / WATCH", "an unlocked hub lost its AUTO/WATCH hint")
 	assert_eq(LeagueSheet.body_hint({"touch": false, "can_suggest": false, "plan": [_fixture(1)]}),
 		"CLICK A GAME TO SWITCH AUTO / WATCH",
-		"a fresh season's hub painted no AUTO/WATCH hint before suggestions unlock")
+		"a hub without a storyline pick painted no AUTO/WATCH hint")
 	assert_eq(LeagueSheet.body_hint({"touch": true, "can_suggest": false, "plan": [_fixture(1)]}),
 		"TAP A GAME TO SWITCH AUTO / WATCH", "a fresh phone hub lost its AUTO/WATCH hint")
 	assert_eq(LeagueSheet.body_hint({"touch": false, "can_suggest": false, "plan": []}), "",
@@ -1812,8 +1895,9 @@ func test_the_plan_rows_and_side_table_carry_the_shortlist_mark() -> void:
 	assert_eq(rows[0]["home_ink"], followed_ink, "the followed club carries no interest ink")
 	assert_eq(rows[0]["away_ink"], LeagueInterestMark.ink(interest, "B1"),
 		"the unfollowed club picked up the mark")
-	assert_true(bool(rows[1]["followed"]), "a followed club's game still offers a toggle")
-	assert_eq(str(rows[1]["id"]), "", "the followed game's chip is still a door")
+	assert_eq(str(rows[1]["id"]), "toggle:gw01-A1-B1",
+		"the followed game's chip is not a watch door")
+	assert_false(rows[1].has("followed"), "the chip still reads FOLLOWED")
 	assert_eq((rows[2]["rect"] as Rect2).position.x, 24.0, "the second row left the lane")
 	var box := LeagueSideTable.box(Vector2(1280.0, 800.0), 600.0)
 	var side: Array = LeagueSideTable.layout(_table(), LeagueRules.defaults(), interest, box, 72.0)
@@ -2081,9 +2165,13 @@ func test_a_phone_interest_sheet_lays_its_rows_and_remove_doors_for_a_finger() -
 	var result: Rect2 = _item_rect(phone, "interest:add:ENG-MUN1")
 	var row: Rect2 = _item_rect(phone, "club:ENG-MUN1")
 	var door: Rect2 = _item_rect(phone, "interest:remove:ENG-MUN1")
+	var watch_all: Rect2 = _item_rect(phone, "interest:watchall:ENG-MUN1")
 	assert_gte(result.size.y, UiChrome.TAP_H, "the result row is under a finger")
 	assert_gte(row.size.y, UiChrome.TAP_H, "the shortlist row is under a finger")
 	assert_gte(door.size.y, UiChrome.TAP_H, "REMOVE is under a finger")
+	assert_gte(watch_all.size.y, UiChrome.TAP_H, "WATCH ALL is under a finger")
+	assert_true(row.encloses(watch_all), "WATCH ALL left its row")
+	assert_false(watch_all.intersects(door), "WATCH ALL sits on REMOVE")
 	assert_true(row.encloses(door), "REMOVE left its row")
 	assert_lte(door.end.x, row.end.x - 8.0 + 0.01, "REMOVE grew into the row's edge")
 	assert_false(result.intersects(row), "the result row sits on the shortlist")
@@ -2266,8 +2354,11 @@ func test_a_deal_sheet_spells_out_its_refusal_and_free_agent_escape() -> void:
 	var view := {"touch": false, "empty": false, "deal": {"player_id": "P1"},
 		"state": "refused", "reason": "wages", "date": "2026-08-15", "terms": [],
 		"checks": [], "timeline": [], "can_act": true}
-	assert_true(_has_note(sheet.layout(_vp(), view), "WAGES"),
-		"a deal sheet lost its refusal line")
+	var verdict := ""
+	for item in sheet.layout(_vp(), view):
+		if str((item as Dictionary).get("kind", "")) == "verdict":
+			verdict = str((item as Dictionary).get("label", ""))
+	assert_true(verdict.contains("WAGES"), "a deal sheet lost its refusal line")
 	view["can_act"] = false
 	view["free_agent"] = true
 	assert_true(_has_note(sheet.layout(_vp(), view), "A FREE AGENT"),

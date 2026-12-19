@@ -32,7 +32,7 @@ static func scan(scope: String, club_id: String, competition_id: String = "",
 	if team.is_empty():
 		return {"ok": false, "reason": "no_club", "scope": scope, "breaches": [], "count": 0}
 	var xi := saved_xi(team)
-	var found := evaluate(team, competition_id, stage, xi)
+	var found := evaluate(team, competition_id, stage, xi, overrides)
 	if bool(overrides.get("check_saved", false)):
 		if not saved_matches(club_id, competition_id, stage):
 			found.append(breach(ID_SAVED, "the saved XI is not the composed XI"))
@@ -42,7 +42,7 @@ static func scan(scope: String, club_id: String, competition_id: String = "",
 
 
 static func evaluate(team: Dictionary, competition_id: String, stage: String,
-		xi: Array) -> Array:
+		xi: Array, overrides: Dictionary = {}) -> Array:
 	var club_id := str(team.get("id", ""))
 	var pool := _pool(team)
 	var ineligible := _ineligible(club_id, competition_id, stage)
@@ -60,27 +60,28 @@ static func evaluate(team: Dictionary, competition_id: String, stage: String,
 		var id := str(p.get("id", ""))
 		if id != "" and ineligible.has(id):
 			found.append(breach(ID_INELIGIBLE, "%s is ineligible for %s" % [id, competition_id]))
-	if fit >= WINDOW_MIN:
-		for p in xi:
-			var id := str(p.get("id", ""))
-			if id != "" and unavailable.has(id) and not ineligible.has(id):
-				found.append(breach(ID_UNAVAILABLE,
-					"%s is unavailable while %d players are fit" % [id, fit]))
+	for p in xi:
+		var other := str(p.get("id", ""))
+		if other != "" and unavailable.has(other) and not ineligible.has(other):
+			found.append(breach(ID_UNAVAILABLE, "%s is unavailable for %s" % [other, competition_id]))
 	var keepers_fit := _keepers_fit(pool, ineligible, unavailable)
 	if keepers_fit > 0 and _keepers_in(xi) != 1:
 		found.append(breach(ID_KEEPER, "the XI holds %d keepers" % _keepers_in(xi)))
-	elif keepers_fit == 0 and xi.size() >= WINDOW_MIN \
+	elif keepers_fit == 0 and xi.size() >= MIN_PLAYERS \
 			and not _nominated_first(xi, unavailable):
 		found.append(breach(ID_KEEPER, "the keeper slot is not the nominated stand-in"))
-	found.append_array(_floor(xi.size()))
+	found.append_array(_floor(xi.size(), fit, bool(overrides.get("kicked_off", false))))
 	return found
 
 
-static func _floor(size: int) -> Array:
-	if size == 0 or size >= MIN_PLAYERS:
+static func _floor(size: int, fit: int, kicked_off: bool) -> Array:
+	if not kicked_off:
 		return []
-	return [breach(ID_FLOOR, "the XI carries %d bodies, below the floor of %d"
-		% [size, MIN_PLAYERS])]
+	var short := (size > 0 and size < MIN_PLAYERS) or (fit > 0 and fit < MIN_PLAYERS)
+	if not short:
+		return []
+	return [breach(ID_FLOOR, "the side has %d fielded and %d fit bodies, below the floor of %d"
+		% [size, fit, MIN_PLAYERS])]
 
 
 static func _catalogue(team: Dictionary) -> Array:

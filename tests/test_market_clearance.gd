@@ -19,15 +19,12 @@ func after_all() -> void:
 		(season as LeagueSeason).close()
 	opened.clear()
 	pristine_ready = false
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
-	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
-	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	TestMarketFixture.close()
 
 
 func _fresh(name: String) -> LeagueSeason:
 	assert_true(pristine_ready, "the clearance pristine season was never snapped")
-	var season := TestSeasonMint.restore(LeagueSave.dir, name)
+	var season := TestSeasonMint.restore(TestMarketFixture.save_dir(), name)
 	assert_not_null(season, "%s was not restored" % name)
 	opened.append(season)
 	return season
@@ -107,7 +104,7 @@ func test_a_cross_association_move_pends_for_clearance() -> void:
 	var clears := str(agreed.get("clears_on", ""))
 	assert_true(clears > DATE, "the clearance carries no future date")
 	assert_eq(_club_of(player), from, "the player moved before clearance")
-	var days := FixtureCalendar.days_from(clears) - FixtureCalendar.days_from(DATE)
+	var days := CalendarArithmetic.days_from(clears) - CalendarArithmetic.days_from(DATE)
 	assert_between(days, 1, 5, "the clearance wait is off its band")
 	var registration := MarketDealRecords.registration(player, _competition(to))
 	assert_eq(str(registration.get("state", "")), "pending", "the pending registration is not pending")
@@ -303,3 +300,65 @@ func test_a_domestic_clearance_never_pends_and_the_free_agent_skips() -> void:
 	var cross := _propose(season, club, to, _player_at(club), _terms(_player_at(club)))
 	assert_true(MarketDeals.needs_clearance(MarketDealRecords.load(cross)),
 		"a cross-association deal needs no clearance")
+
+
+func test_a_war_clearance_emits_the_completion_stage() -> void:
+	var season := _fresh("Clear War Saga")
+	var seller := _club_in("LL", 0)
+	var buyer := _club_in("PL", 0)
+	season.set_interest(seller, true)
+	season.set_interest(buyer, true)
+	LeagueSave.current = season.save
+	var player := _player_at(seller)
+	var opened := MarketWars.open(season.save, buyer, player, _terms(player, {"fee": 0}), DATE)
+	assert_eq(str(opened.get("state", "")), MarketWars.OPEN, "the war did not open")
+	var war_id := str(opened.get("war", ""))
+	var closes := str(MarketWars.load_war(war_id).get("closes_on", DATE))
+	var resolved := MarketWars.resolve(war_id, closes)
+	assert_eq(str(resolved.get("state", "")), MarketDealRecords.CLEARANCE_PENDING,
+		"a cross-association winner did not wait for clearance")
+	var deal_id := str(MarketWars.load_war(war_id).get("winner_deal_id", ""))
+	var clears_on := str(PLDatabase.row(
+		"SELECT clears_on FROM deal WHERE id = ?;", [deal_id]).get("clears_on", ""))
+	var fake := WarNewsScreen.new()
+	fake.season = season
+	var before := LeagueInterestNewsView.build(fake, {}, season)
+	var pending := WarNewsScreen.card(before, "war:" + war_id)
+	assert_false(pending.is_empty(), "the war saga card went missing before clearance")
+	var pending_texts: Array = []
+	for stage in pending.get("stages", []):
+		pending_texts.append(str((stage as Dictionary).get("text", "")))
+	assert_true(pending_texts.has("Deal agreed — waiting on international clearance"),
+		"the pending stage claimed the deal was already settled")
+	var cleared := MarketDeals.resolve_clearance(deal_id, clears_on, {"clearance": "pass"})
+	assert_eq(str(cleared.get("state", "")), MarketDealRecords.SIGNED,
+		"the clear did not sign the deal")
+	var view := LeagueInterestNewsView.build(fake, {}, season)
+	var card := WarNewsScreen.card(view, "war:" + war_id)
+	assert_false(card.is_empty(), "the war saga card went missing after clearance")
+	var texts: Array = []
+	for stage in card.get("stages", []):
+		texts.append(str((stage as Dictionary).get("text", "")))
+	assert_true(texts.has("Cleared and signed — move completed"),
+		"the clearance completion stage was not emitted")
+	assert_eq(str(texts[texts.size() - 1]), "Cleared and signed — move completed",
+		"the saga did not end on the completion stage")
+	assert_eq(str(card.get("outcome", "")), "Completed · signed",
+		"region D did not read completed")
+	assert_eq(str(card.get("seller_name", "")), PLRepository.shared().club_name(seller),
+		"the war saga seller is wrong")
+	assert_eq(str(card.get("buyer_name", "")), PLRepository.shared().club_name(buyer),
+		"the war saga buyer is wrong")
+	assert_true(WarNewsScreen.card(view, "deal:" + deal_id).is_empty(),
+		"the war deal split into a sibling deal card")
+
+
+class WarNewsScreen:
+	var season: LeagueSeason = null
+	var touch := false
+
+	static func card(view: Dictionary, door: String) -> Dictionary:
+		for raw in view.get("events", []):
+			if str((raw as Dictionary).get("door", "")) == door:
+				return raw
+		return {}

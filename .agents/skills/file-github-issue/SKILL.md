@@ -37,7 +37,7 @@ Repo: `waigore/footballsim` (or current `gh` remote). Use `gh`.
 | [`references/feature-template.md`](references/feature-template.md) | Feature issue body |
 | [`../_shared/formal-verification.md`](../_shared/formal-verification.md) | Formal verification gate + body shape |
 
-**Not this skill:** large / multi-system / ambiguous **feature** capture → [`capture-requirements`](../capture-requirements/SKILL.md) (hands back here to file); implementing a filed `todo` → [`resolve-issue-agent`](../resolve-issue-agent/SKILL.md); verifying `resolved` → [`review-issue-agent`](../review-issue-agent/SKILL.md); hunting defects → hunt-defects; autonomous live UX playtest → [`ux-playtest-agent`](../ux-playtest-agent/SKILL.md); new features from gaps → implement-feature; unclear wiki design → [`elucidate-design-agent`](../elucidate-design-agent/SKILL.md) (files a `question` issue); product review of a `question` → [`clarify-github-issue`](../clarify-github-issue/SKILL.md).
+**Not this skill:** large / multi-system / ambiguous **feature** capture → [`capture-requirements`](../capture-requirements/SKILL.md) (hands back here to file); implementing a filed `todo` → [`resolve-issue-agent`](../resolve-issue-agent/SKILL.md); verifying `resolved` → [`review-issue-agent`](../review-issue-agent/SKILL.md); hunting defects → hunt-defects; autonomous live UX playtest → [`ux-playtest-agent`](../ux-playtest-agent/SKILL.md); new features from gaps → implement-feature; unclear wiki design → [`elucidate-design-agent`](../elucidate-design-agent/SKILL.md) (lands a `todo` work item); residual `question` review → [`clarify-github-issue`](../clarify-github-issue/SKILL.md).
 
 Human-facing issue text: plain English ([`../_shared/plain-english.md`](../_shared/plain-english.md)).
 
@@ -126,7 +126,7 @@ Skim code only enough to ground “likely locus” / impact — no deep refactor
 
 If the report **conflicts** with written Simulation rules, or needs rules the wiki does **not** cover:
 
-- Ask: whether to note a wiki update on the issue, and/or run [`elucidate-design-agent`](../elucidate-design-agent/SKILL.md) later to file a `question` proposal.
+- Ask: whether to note a wiki update on the issue, and/or run [`elucidate-design-agent`](../elucidate-design-agent/SKILL.md) later to land a design work item.
 - Only if the user says yes to a note: add `## Wiki follow-up` (pages + why).
 - If no: omit that section; still file the issue.
 - If rules already match: no wiki section, no ask.

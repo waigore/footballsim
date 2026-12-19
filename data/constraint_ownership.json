@@ -12,6 +12,7 @@
     "interest",
     "knockout",
     "match-phase",
+    "match-contact",
     "match-clock",
     "handball",
     "added-time",
@@ -28,7 +29,13 @@
     "season-advance",
     "live-attrs",
     "development",
-    "player-interest"
+    "player-interest",
+    "dugout",
+    "pass-volume",
+    "friendlies",
+    "storyline",
+    "pulse",
+    "match-narrative"
   ],
   "facts": [
     {
@@ -58,6 +65,11 @@
     },
     {
       "id": "C-ADDED-06",
+      "owner": "added-time",
+      "cited_by": []
+    },
+    {
+      "id": "C-ADDED-07",
       "owner": "added-time",
       "cited_by": []
     },
@@ -357,6 +369,11 @@
       "cited_by": []
     },
     {
+      "id": "C-DEAL-04",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
       "id": "C-DEV-01",
       "owner": "development",
       "cited_by": []
@@ -389,6 +406,36 @@
     {
       "id": "C-DEV-07",
       "owner": "development",
+      "cited_by": []
+    },
+    {
+      "id": "C-DUG-01",
+      "owner": "dugout",
+      "cited_by": []
+    },
+    {
+      "id": "C-DUG-02",
+      "owner": "dugout",
+      "cited_by": []
+    },
+    {
+      "id": "C-DUG-03",
+      "owner": "dugout",
+      "cited_by": []
+    },
+    {
+      "id": "C-DUG-04",
+      "owner": "dugout",
+      "cited_by": []
+    },
+    {
+      "id": "C-DUG-05",
+      "owner": "dugout",
+      "cited_by": []
+    },
+    {
+      "id": "C-DUG-06",
+      "owner": "dugout",
       "cited_by": []
     },
     {
@@ -645,6 +692,11 @@
       "cited_by": []
     },
     {
+      "id": "C-GEOM-12",
+      "owner": "season-geometry",
+      "cited_by": []
+    },
+    {
       "id": "C-HANDBALL-01",
       "owner": "handball",
       "cited_by": []
@@ -671,6 +723,46 @@
     },
     {
       "id": "C-INT-03",
+      "owner": "interest",
+      "cited_by": []
+    },
+    {
+      "id": "C-INT-04",
+      "owner": "interest",
+      "cited_by": []
+    },
+    {
+      "id": "C-INT-05",
+      "owner": "interest",
+      "cited_by": []
+    },
+    {
+      "id": "C-INT-06",
+      "owner": "interest",
+      "cited_by": []
+    },
+    {
+      "id": "C-INT-07",
+      "owner": "interest",
+      "cited_by": []
+    },
+    {
+      "id": "C-INT-08",
+      "owner": "interest",
+      "cited_by": []
+    },
+    {
+      "id": "C-INT-09",
+      "owner": "interest",
+      "cited_by": []
+    },
+    {
+      "id": "C-INT-10",
+      "owner": "interest",
+      "cited_by": []
+    },
+    {
+      "id": "C-INT-11",
       "owner": "interest",
       "cited_by": []
     },
@@ -1294,6 +1386,46 @@
       "cited_by": []
     },
     {
+      "id": "C-PHASE-34",
+      "owner": "match-phase",
+      "cited_by": []
+    },
+    {
+      "id": "C-PHASE-35",
+      "owner": "match-phase",
+      "cited_by": []
+    },
+    {
+      "id": "C-PHASE-36",
+      "owner": "match-phase",
+      "cited_by": []
+    },
+    {
+      "id": "C-CONTACT-01",
+      "owner": "match-contact",
+      "cited_by": []
+    },
+    {
+      "id": "C-CONTACT-02",
+      "owner": "match-contact",
+      "cited_by": []
+    },
+    {
+      "id": "C-CONTACT-03",
+      "owner": "match-contact",
+      "cited_by": []
+    },
+    {
+      "id": "C-CONTACT-04",
+      "owner": "match-contact",
+      "cited_by": []
+    },
+    {
+      "id": "C-CONTACT-05",
+      "owner": "match-contact",
+      "cited_by": []
+    },
+    {
       "id": "C-PRIZE-02",
       "owner": "market",
       "cited_by": []
@@ -1582,6 +1714,211 @@
     {
       "id": "C-SUB-09",
       "owner": "substitutions",
+      "cited_by": []
+    },
+    {
+      "id": "C-SUB-10",
+      "owner": "substitutions",
+      "cited_by": []
+    },
+    {
+      "id": "C-SUB-11",
+      "owner": "substitutions",
+      "cited_by": []
+    },
+    {
+      "id": "C-SUB-12",
+      "owner": "substitutions",
+      "cited_by": []
+    },
+    {
+      "id": "C-SUB-13",
+      "owner": "substitutions",
+      "cited_by": []
+    },
+    {
+      "id": "C-NEWS-01",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
+      "id": "C-NEWS-02",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
+      "id": "C-NEWS-03",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
+      "id": "C-NEWS-04",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
+      "id": "C-NEWS-05",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
+      "id": "C-PASS-01",
+      "owner": "pass-volume",
+      "cited_by": []
+    },
+    {
+      "id": "C-PASS-02",
+      "owner": "pass-volume",
+      "cited_by": []
+    },
+    {
+      "id": "C-PASS-03",
+      "owner": "pass-volume",
+      "cited_by": []
+    },
+    {
+      "id": "C-PASS-04",
+      "owner": "pass-volume",
+      "cited_by": []
+    },
+    {
+      "id": "C-PASS-05",
+      "owner": "pass-volume",
+      "cited_by": []
+    },
+    {
+      "id": "C-FRIEND-01",
+      "owner": "friendlies",
+      "cited_by": []
+    },
+    {
+      "id": "C-FRIEND-02",
+      "owner": "friendlies",
+      "cited_by": []
+    },
+    {
+      "id": "C-FRIEND-03",
+      "owner": "friendlies",
+      "cited_by": []
+    },
+    {
+      "id": "C-FRIEND-04",
+      "owner": "friendlies",
+      "cited_by": []
+    },
+    {
+      "id": "C-FRIEND-05",
+      "owner": "friendlies",
+      "cited_by": []
+    },
+    {
+      "id": "C-FRIEND-06",
+      "owner": "friendlies",
+      "cited_by": []
+    },
+    {
+      "id": "C-FRIEND-07",
+      "owner": "friendlies",
+      "cited_by": []
+    },
+    {
+      "id": "C-FRIEND-08",
+      "owner": "friendlies",
+      "cited_by": []
+    },
+    {
+      "id": "C-STORY-01",
+      "owner": "storyline",
+      "cited_by": []
+    },
+    {
+      "id": "C-STORY-02",
+      "owner": "storyline",
+      "cited_by": []
+    },
+    {
+      "id": "C-STORY-03",
+      "owner": "storyline",
+      "cited_by": []
+    },
+    {
+      "id": "C-STORY-04",
+      "owner": "storyline",
+      "cited_by": []
+    },
+    {
+      "id": "C-STORY-05",
+      "owner": "storyline",
+      "cited_by": []
+    },
+    {
+      "id": "C-STORY-06",
+      "owner": "storyline",
+      "cited_by": []
+    },
+    {
+      "id": "C-STORY-07",
+      "owner": "storyline",
+      "cited_by": []
+    },
+    {
+      "id": "C-STORY-08",
+      "owner": "storyline",
+      "cited_by": []
+    },
+    {
+      "id": "C-STORY-09",
+      "owner": "storyline",
+      "cited_by": []
+    },
+    {
+      "id": "C-STORY-10",
+      "owner": "storyline",
+      "cited_by": []
+    },
+    {
+      "id": "C-STORY-11",
+      "owner": "storyline",
+      "cited_by": []
+    },
+    {
+      "id": "C-STORY-12",
+      "owner": "storyline",
+      "cited_by": []
+    },
+    {
+      "id": "C-PULSE-01",
+      "owner": "pulse",
+      "cited_by": []
+    },
+    {
+      "id": "C-PULSE-02",
+      "owner": "pulse",
+      "cited_by": []
+    },
+    {
+      "id": "C-PULSE-03",
+      "owner": "pulse",
+      "cited_by": []
+    },
+    {
+      "id": "C-NARR-01",
+      "owner": "match-narrative",
+      "cited_by": []
+    },
+    {
+      "id": "C-NARR-02",
+      "owner": "match-narrative",
+      "cited_by": []
+    },
+    {
+      "id": "C-NARR-03",
+      "owner": "match-narrative",
+      "cited_by": []
+    },
+    {
+      "id": "C-NARR-04",
+      "owner": "match-narrative",
       "cited_by": []
     }
   ]

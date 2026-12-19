@@ -434,7 +434,7 @@ jobs:
           filters: |
             ai:
               - 'scripts/ai/**'
-              - 'scripts/sim/**/*ai*.gd'
+              - 'scripts/sim/**/*_ai*.gd'
               - 'scripts/sim/match/**'
               - 'scripts/sim/match_engine/match_movement*.gd'
               - 'data/match_movement_*'

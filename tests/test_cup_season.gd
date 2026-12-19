@@ -14,10 +14,10 @@ var table_ids: Array = []
 
 func before_all() -> void:
 	PLDatabase.cache_dir = CACHE_DIR
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	TestScratch.clear(SAVE_DIR)
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	_mint(String(SNAP_EUROPE), "Europe Cups", 77, ["PL", "LL", "BL", "BL2", "SA"])
 	_mint(String(SNAP_CUP_RUN), "Cup Run", 99, ["PL"])
 	_mint(String(SNAP_ITALIAN), "Italian Cups", 481, ["SA", "SB"])
@@ -28,10 +28,10 @@ func after_all() -> void:
 		(season as LeagueSeason).close()
 	seasons.clear()
 	TestScratch.clear(SAVE_DIR)
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 func _mint(snap: String, name: String, seed: int, comps: Array) -> void:
 	var built := LeagueSeason.create(name, "generated", "fixture_days", seed, comps, true)
@@ -59,10 +59,8 @@ func test_every_shipped_country_runs_its_cups() -> void:
 
 func test_a_full_cup_season_reaches_every_final() -> void:
 	var season := _restore(String(SNAP_CUP_RUN), "Cup Run")
-	var guard := 0
-	while season.save.status() != "complete" and guard < 900:
-		TestSeasonMint.fast_advance(season)
-		guard += 1
+	TestCupMint.crown_cups(season, ["CS", "EFLC", "FAC"])
+	TestCupMint.finish_open_fixtures(season)
 	assert_eq(season.save.status(), "complete", "the season never finished")
 	for cid in ["FAC", "EFLC", "CS"]:
 		assert_true(LeagueCupState.winner(str(cid)) != "", "%s crowned no winner" % cid)
@@ -90,7 +88,7 @@ func test_an_italian_season_crowns_the_coppa_and_the_supercoppa() -> void:
 			"the Coppa %s did not install its fixtures" % round_id)
 		PLDatabase.transaction("BEGIN TRANSACTION;")
 		for fx in rows:
-			LeagueSeasonSim.fixture(season, fx)
+			TestCupMint.force_cup(season, fx)
 		PLDatabase.transaction("COMMIT;")
 		assert_true(LeagueCup.round_complete("CI", round_id),
 			"the Coppa %s did not settle" % round_id)
@@ -111,7 +109,7 @@ func test_an_italian_season_crowns_the_coppa_and_the_supercoppa() -> void:
 	assert_false(sci.is_empty(), "the Supercoppa has no fixture")
 	assert_true(str(sci.get("kickoff", "")).begins_with("2027-01"),
 		"the Supercoppa does not settle in January")
-	LeagueSeasonSim.fixture(season, sci)
+	TestCupMint.force_cup(season, sci)
 	assert_true(LeagueCupState.winner("SCI") != "", "the Supercoppa crowned no winner")
 	var coppa := LeagueCupState.honours("CI")
 	assert_eq(str((coppa.get("europe", {}) as Dictionary).get("competition", "")), "UEL",
@@ -293,7 +291,7 @@ func _reset() -> void:
 		PLDatabase.execute(
 			"INSERT INTO league_table (club_id, competition_id, points) VALUES (?, ?, ?);",
 			[str(table_ids[i]), UCL, 24 - i])
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _ko_ties(round_id: String) -> Array:

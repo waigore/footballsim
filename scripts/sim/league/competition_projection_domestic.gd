@@ -40,7 +40,7 @@ static func outcomes(season: LeagueSeason, competition_id: String, rules: Dictio
 	var above_table: Array = []
 	if above != "" and season != null and season.save != null \
 			and season.save.actives.has(above):
-		above_table = CompetitionProjection.table(season, above)
+		above_table = CompetitionProjectionTables.table(season, above)
 	var out: Array = []
 	for index in range(size):
 		var row: Dictionary = rows[index]

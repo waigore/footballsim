@@ -5,6 +5,8 @@ var SAVE_DIR := TestScratch.dir("saves_test_wiki_player_interest")
 var CACHE_DIR := TestScratch.dir("cache_test_wiki_player_interest")
 var FIXTURE := TestScratch.dir("fixture_test_wiki_player_interest").path_join("world.sqlite")
 const SEED := 2041
+const PLAYER := "player"
+const TEAM := "team"
 
 var season: LeagueSeason = null
 
@@ -12,10 +14,10 @@ var season: LeagueSeason = null
 func before_all() -> void:
 	DirAccess.make_dir_recursive_absolute(SAVE_DIR)
 	PLDatabase.cache_dir = CACHE_DIR
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var script: Script = load("res://tools/market_sim/ui_fixture.gd")
 	var built: Dictionary = script.run({"out": FIXTURE, "seed": str(SEED), "deals": "1"})
 	assert_true(bool(built.get("ok", false)), "the wiki star fixture could not be written")
@@ -41,10 +43,10 @@ func after_all() -> void:
 		season.close()
 		season = null
 	_clean()
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _clean() -> void:
@@ -57,11 +59,11 @@ func _a_player() -> String:
 
 
 func _player_page(id: String) -> Dictionary:
-	return {"page": WikiModel.PLAYER, "id": id}
+	return {"page": PLAYER, "id": id}
 
 
 func _team_page(id: String) -> Dictionary:
-	return {"page": WikiModel.TEAM, "id": id}
+	return {"page": TEAM, "id": id}
 
 
 func test_the_form_band_marks_green_neutral_and_red() -> void:

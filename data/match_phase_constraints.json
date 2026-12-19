@@ -82,7 +82,7 @@
     },
     {
       "id": "C-PHASE-14",
-      "text": "A ball between the posts and under the bar is exactly one goal; it is an own goal exactly when the last touch is a defending player, keeper included; the scoring side is the side attacking that goal; it is never a corner and never returned to play; the phase after the goal leads to a kick-off for the conceding side.",
+      "text": "A ball between the posts and under the bar is exactly one goal; it is an own goal exactly when the last fair touch is a defending player, keeper included; a touch from an illegal contest (a held ball or the protected distribution window) is not fair and never transfers the last touch for goal crediting; the scoring side is the side attacking that goal; it is never a corner and never returned to play; the phase after the goal leads to a kick-off for the conceding side.",
       "tiers": ["A", "B", "C"],
       "scope": "goal"
     },
@@ -94,7 +94,7 @@
     },
     {
       "id": "C-PHASE-16",
-      "text": "After a throw-in is awarded, every opponent stands at least 2 m from the spot; the stand-off only moves opponents out, never in.",
+      "text": "After a throw-in is awarded, and on every restart tick until the throw after movement, every opponent stands at least 2 m from the spot; the stand-off only moves opponents out, never in.",
       "tiers": ["A", "B", "C"],
       "scope": "restart"
     },
@@ -136,7 +136,7 @@
     },
     {
       "id": "C-PHASE-23",
-      "text": "After a corner or free kick is awarded, and on every restart tick until the kick, every opponent stands at least 9.15 m from the spot; the only nearer place is the free-kick goal line between the posts, and an opponent already outside the ring is never pulled in.",
+      "text": "After a corner or free kick is awarded, and on every restart tick until the kick after movement, every opponent stands at least 9.15 m from the spot; the only nearer place is the free-kick goal line between the posts, and an opponent already outside the ring is never pulled in.",
       "tiers": ["A", "B", "C"],
       "scope": "restart"
     },
@@ -154,7 +154,7 @@
     },
     {
       "id": "C-PHASE-26",
-      "text": "A restart hold is scaled by kind (throw-in 0.35, goal kick 0.7, corner 1.2, free kick 1.0) and, from the 70th minute, a lead lengthens it with time-wasting (1.6 + 0.9 x) while a deficit halves it (0.5); kick-off and penalty never hold, and no hold passes 4.5 s or the time left in the period.",
+      "text": "A restart hold is scaled by kind (throw-in 0.35, goal kick 0.7, corner 1.2, free kick 1.0) and, from the 70th minute, a lead lengthens it with time-wasting (1.6 + 0.9 x) while a deficit halves it (0.5); a leading side with time-wasting above 0.25 ignores the early exits until wait reaches patience times time-wasting, so the deliberate floor stays within patience, the 4.5 s cap and the time left in the period; kick-off and penalty never hold.",
       "tiers": ["A", "B"],
       "scope": "restart"
     },
@@ -199,6 +199,24 @@
       "text": "A keeper kicks short from his hands only when the side's possession is above 0.58, the pressure on him is under 0.9, a 62-in-100 roll passes and a teammate is within 34 m; otherwise he punts.",
       "tiers": ["A", "B"],
       "scope": "release"
+    },
+    {
+      "id": "C-PHASE-34",
+      "text": "After a goal kick is awarded, and on every restart tick until the kick after movement, every opponent stands outside the kicking side's penalty area; the award moves anyone inside straight out to the 18-yard line at his own width, a target inside is clamped there, and an opponent already outside is never pulled in.",
+      "tiers": ["A", "B", "C"],
+      "scope": "restart"
+    },
+    {
+      "id": "C-PHASE-35",
+      "text": "During a throw-in, goal kick, corner or free kick hold, every non-taker teammate of the restart side stands at least 3.0 m from the restart spot on every restart tick after movement; the award pushes anyone inside 3.35 m out to 3.35 m, a target inside is clamped to the floor, a teammate already outside is never pulled in, and the taker and assigned corner runners are exempt.",
+      "tiers": ["A", "B", "C"],
+      "scope": "restart"
+    },
+    {
+      "id": "C-PHASE-36",
+      "text": "A keeper's feet possession inside his own penalty area is never stripped during the two-second distribution window that opens when he gains the ball there (a goal kick kept or received, a back-pass control, a parry played with the feet, or a catch put down) and ends when he releases it or the window expires, whichever comes first; after the window he is an ordinary carrier and normal tackles apply.",
+      "tiers": ["A", "B", "C"],
+      "scope": "contest"
     }
   ]
 }

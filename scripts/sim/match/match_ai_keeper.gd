@@ -2,6 +2,13 @@ class_name MatchAIKeeper
 extends RefCounted
 
 
+const GUARD_DEPTH := 0.9
+const GUARD_FADE := 0.01
+const GUARD_FLOOR := 0.35
+const GUARD_SPAN := 2.8
+const DIVE_Y_SPAN := 4.4
+
+
 var brain = null
 var e = null
 
@@ -18,9 +25,10 @@ func shape(gk: Variant) -> void:
 	var dist: float = to_ball.length()
 	if _dive(gk, own, ball, dist):
 		return
-	var depth: float = clampf(5.0 - dist * 0.065, 1.2, 4.0)
-	var guard: Vector2 = own + to_ball.normalized() * depth
-	guard.y = clampf(guard.y, own.y - 2.8, own.y + 2.8)
+	var depth: float = clampf(GUARD_DEPTH - dist * GUARD_FADE, GUARD_FLOOR, GUARD_DEPTH)
+	var dir: Vector2 = to_ball.normalized()
+	var guard: Vector2 = Vector2(own.x + dir.x * depth, own.y + dir.y * GUARD_SPAN)
+	guard.y = clampf(guard.y, own.y - GUARD_SPAN, own.y + GUARD_SPAN)
 	var near: float = own.x + 2.0 * float(e.attacking_dir(gk.team))
 	guard.x = clampf(guard.x, minf(own.x, near), maxf(own.x, near))
 	if ball.owner_id < 0 and dist < 20.0 and ball.z < 1.2:
@@ -43,13 +51,20 @@ func _dive(gk: Variant, own: Vector2, ball: Variant, dist: float) -> bool:
 	var react: float = brain.gk_react_at[gk.team]
 	if react >= 0.0 and e.clock <= react:
 		return false
+	var stretch: float = AttrKeeper.stretch(gk)
+	if gk.pos.distance_to(Vector2(own.x, y_cross)) > stretch:
+		return false
 	var reach_x: float = own.x + 0.55 * float(e.attacking_dir(gk.team))
 	gk.speed_scale = 1.0
 	gk.state = "gk_dive"
 	if absf(y_cross - gk.pos.y) > 1.2:
 		gk.dive = Vector2(0, signf(y_cross - gk.pos.y) * 0.9)
 		gk.dive_t = 0.35
-	gk.target = Vector2(reach_x, clampf(y_cross, own.y - 4.4, own.y + 4.4))
+	var target := Vector2(reach_x, clampf(y_cross, own.y - DIVE_Y_SPAN, own.y + DIVE_Y_SPAN))
+	var gap: Vector2 = target - gk.pos
+	if gap.length() > stretch:
+		target = gk.pos + gap.normalized() * stretch
+	gk.target = target
 	return true
 
 

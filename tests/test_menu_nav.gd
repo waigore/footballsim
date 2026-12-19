@@ -465,7 +465,7 @@ func test_the_backdrop_falls_back_and_crossfades() -> void:
 	await get_tree().process_frame
 
 func test_fixture_flags_parse_without_the_scene() -> void:
-	var known: Array = TeamData.team_ids()
+	var known: Array = PLRepositoryCatalogue.shared().club_ids()
 	var f := FixtureArgs.parse(PackedStringArray(["--seed=42", "--home=eng-ars1", "--away=eng-liv1"]), known, {"seed": 1000, "home": "ENG-MUN1", "away": "ENG-MCI1"})
 	assert_eq(int(f["seed"]), 42, "the seed flag did not parse")
 	assert_eq(str(f["home"]), "ENG-ARS1", "the home flag did not normalise")
@@ -650,7 +650,7 @@ func test_back_on_the_encyclopedia_closes_it_and_keeps_the_session() -> void:
 	reset()
 	game.menus.open_menu()
 	game.open_select(true)
-	game.wiki_host.open_page(WikiModel.LEAGUE, "")
+	game.wiki_host.open_page("league", "")
 	assert_true(game.wiki_host.is_open(), "the encyclopedia did not open")
 	back()
 	assert_false(game.wiki_host.is_open(), "back left the encyclopedia up")

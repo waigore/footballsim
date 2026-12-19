@@ -45,7 +45,7 @@ func season(wanted: Array) -> LeagueSeason:
 
 
 func all_leagues_create() -> void:
-	var wanted: Array = PLCompetitions.active_ids()
+	var wanted: Array = ActiveCompetitions.active_ids()
 	host.marker("active_ids", "begin", 0, {"competitions": wanted.size()})
 	var started := Time.get_ticks_msec()
 	var built := season(wanted)
@@ -57,7 +57,7 @@ func all_leagues_create() -> void:
 
 
 func busy_continue() -> void:
-	var built := season(PLCompetitions.active_ids())
+	var built := season(ActiveCompetitions.active_ids())
 	if built == null:
 		return
 	var walked := walk_to_busy(built)

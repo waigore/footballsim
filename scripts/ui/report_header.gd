@@ -25,7 +25,8 @@ static func show(
 	var away_id := str(fx.get("away_club_id", ""))
 	var home_name := str(fx.get("home_name", ""))
 	var hx := 24.0
-	var head_y := ReportChrome.head_y()
+	var shift := float(view.get("head_shift", 0.0))
+	var head_y := ReportChrome.head_y() + shift
 	var flag_h := float(ReportChrome.HEAD_SIZE)
 	var home_lead: float = EntityLabel.flag_at(board, 0, Vector2(hx,
 		head_y - flag_h * 1.1), flag_h, EntityLabel.club_flag(home_id))
@@ -44,13 +45,15 @@ static func show(
 	EntityLabel.settle_flags(board, 2)
 	var date := str(view.get("day", ""))
 	var label := date_text(fx, date)
-	var date_y := ReportChrome.date_y()
+	var date_y := ReportChrome.date_y() + shift
 	WikiText.fill(date_label, label, Vector2(24.0, date_y), maxf(board.size.x - 48.0, 0.0))
 	date_label.visible = true
 	if date != "" and hints != null:
 		hints.add(DateHints.strip(UiTheme.medium(), label, Vector2(24.0, date_y),
 			ReportChrome.DATE_SIZE), date)
-	_show_captions(captions, fx, board.size, bold, interest, names)
+	var story_h := float(view.get("story_height", 0.0))
+	_show_captions(captions, fx, board.size, bold, interest, names,
+		MatchStoryBlock.caption_shift(story_h) + shift)
 	EntityLabel.settle_flags(board, 4)
 
 
@@ -71,11 +74,15 @@ static func date_text(fx: Dictionary, date: String) -> String:
 static func hide(home: Label, score_label: Label, away: Label, date_label: Label) -> void:
 	for node in [home, score_label, away, date_label]:
 		(node as Control).visible = false
+	var board := home.get_parent() as Control
+	if board != null:
+		EntityLabel.settle_flags(board, 0)
 
 
 static func _show_captions(captions: Array, fx: Dictionary, vp: Vector2, bold: Font,
-		interest: Dictionary, names: InterestNames) -> void:
+		interest: Dictionary, names: InterestNames, shift: float = 0.0) -> void:
 	var places := LeagueReportSheet.columns(vp)
+	var caption_y := ReportChrome.caption_y() + shift
 	var pairs := [["home_x", "home_club_id", "home_name"], ["away_x", "away_club_id", "away_name"]]
 	for i in range(2):
 		var pair: Array = pairs[i]
@@ -83,7 +90,7 @@ static func _show_captions(captions: Array, fx: Dictionary, vp: Vector2, bold: F
 		var club := str(fx.get(pair[1], ""))
 		var room := float(places["w"])
 		var lead: float = EntityLabel.flag_at(captions[i].get_parent(), 2 + i,
-			Vector2(x, ReportChrome.caption_y() - float(ReportChrome.CAPTION_SIZE) * 1.1),
+			Vector2(x, caption_y - float(ReportChrome.CAPTION_SIZE) * 1.1),
 			float(ReportChrome.CAPTION_SIZE), EntityLabel.club_flag(club))
 		x += lead
 		room = maxf(room - lead, 40.0)
@@ -91,10 +98,10 @@ static func _show_captions(captions: Array, fx: Dictionary, vp: Vector2, bold: F
 			ReportChrome.CAPTION_SIZE, room)
 		var cap := captions[i] as Label
 		cap.add_theme_color_override("font_color", LeagueInterestMark.ink(interest, club))
-		WikiText.fill(cap, caption, Vector2(x, ReportChrome.caption_y()), room)
+		WikiText.fill(cap, caption, Vector2(x, caption_y), room)
 		cap.visible = true
 		if names != null:
-			names.add(InterestNames.strip(bold, caption, x, ReportChrome.caption_y(),
+			names.add(InterestNames.strip(bold, caption, x, caption_y,
 				ReportChrome.CAPTION_SIZE), club)
 
 

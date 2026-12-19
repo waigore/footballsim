@@ -15,32 +15,47 @@ static func chip(focus: SearchFocus, kind: String) -> void:
 	focus.refresh()
 
 
+static var ROUTES := {
+	"search:door": func(focus: SearchFocus, _rest: String) -> bool:
+		focus.focus()
+		return true,
+	"search:field": func(focus: SearchFocus, _rest: String) -> bool:
+		focus.focus()
+		return true,
+	"search:collapse": func(focus: SearchFocus, _rest: String) -> bool:
+		focus.collapse()
+		return true,
+	"search:clear": func(focus: SearchFocus, _rest: String) -> bool:
+		focus.state.query = ""
+		focus.state.open = false
+		focus.state.rows = []
+		focus.state.highlight = -1
+		focus.focus()
+		return true,
+	"search:outside": func(focus: SearchFocus, _rest: String) -> bool:
+		focus.state.open = false
+		focus.state.highlight = -1
+		focus.focused = false
+		focus.frame.drop_keyboard()
+		focus.refresh()
+		return true,
+	"search:chip:": func(focus: SearchFocus, rest: String) -> bool:
+		chip(focus, rest)
+		return true,
+	"search:row:": func(focus: SearchFocus, rest: String) -> bool:
+		focus.state.mark(int(rest))
+		SearchKeys.accept(focus)
+		return true,
+}
+
+
 static func press(focus: SearchFocus, id: String) -> bool:
 	if not focus.available() or not handles(id):
 		return false
-	match id:
-		"search:door", "search:field":
-			focus.focus()
-		"search:collapse":
-			focus.collapse()
-		"search:clear":
-			focus.state.query = ""
-			focus.state.open = false
-			focus.state.rows = []
-			focus.state.highlight = -1
-			focus.focus()
-		"search:outside":
-			focus.state.open = false
-			focus.state.highlight = -1
-			focus.focused = false
-			focus.frame.drop_keyboard()
-			focus.refresh()
-		_:
-			if id.begins_with("search:chip:"):
-				chip(focus, id.substr(12))
-			elif id.begins_with("search:row:"):
-				focus.state.mark(int(id.substr(11)))
-				SearchKeys.accept(focus)
-			else:
-				return false
-	return true
+	if ROUTES.has(id):
+		return bool((ROUTES[id] as Callable).call(focus, ""))
+	for token in ROUTES:
+		var key := str(token)
+		if key.ends_with(":") and id.begins_with(key):
+			return bool((ROUTES[token] as Callable).call(focus, id.substr(key.length())))
+	return false

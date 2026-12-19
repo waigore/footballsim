@@ -14,10 +14,10 @@ var expected_bracket: Dictionary = {}
 func before_all() -> void:
 	DirAccess.make_dir_recursive_absolute(SAVE_DIR)
 	PLDatabase.cache_dir = CACHE_DIR
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	season = _finished("Spanish Pair", SEED, SPANISH)
 	assert_not_null(season, "the Spanish pair season was not created")
 	slug = season.save.slug
@@ -29,10 +29,10 @@ func after_all() -> void:
 		season.close()
 		season = null
 	_clean()
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 func _clean() -> void:
 	if not DirAccess.dir_exists_absolute(SAVE_DIR):
@@ -82,18 +82,7 @@ func _snapshot_as(name: String) -> void:
 
 
 func _restore(name: String) -> LeagueSeason:
-	if season != null:
-		season.close()
-		season = null
-	LeagueSeason.active = null
-	PLDatabase.close()
-	var bytes := FileAccess.get_file_as_bytes(SAVE_DIR.path_join(name))
-	var dest := SAVE_DIR.path_join(slug + LeagueSave.EXT)
-	var out := FileAccess.open(dest, FileAccess.WRITE)
-	assert_true(out != null and not bytes.is_empty(), "the %s Spanish save was missing" % name)
-	out.store_buffer(bytes)
-	out.close()
-	season = LeagueSeason.open(slug)
+	season = TestSeasonMint.restore(SAVE_DIR, slug, name, season)
 	assert_not_null(season, "the %s Spanish save did not reopen" % name)
 	return season
 
@@ -144,7 +133,7 @@ func test_the_seed_ships_the_spanish_pair() -> void:
 		assert_true(str(team.get("stadium", "")) != "", "%s has no ground" % club_id)
 	var flagged := 0
 	for club_id in TeamData.team_ids("LL2"):
-		if str(PLRepository.shared().club(str(club_id)).get("reserve_of", "")) != "":
+		if str(PLRepositoryCatalogue.shared().club(str(club_id)).get("reserve_of", "")) != "":
 			flagged += 1
 	assert_eq(flagged, 2, "the seed lost its reserve sides")
 
@@ -152,12 +141,12 @@ func test_the_seed_ships_the_spanish_pair() -> void:
 func test_a_reserve_side_names_its_senior_club() -> void:
 	var found := 0
 	for club_id in TeamData.team_ids("LL2"):
-		var club := PLRepository.shared().club(str(club_id))
+		var club := PLRepositoryCatalogue.shared().club(str(club_id))
 		var senior := str(club.get("reserve_of", ""))
 		if senior == "":
 			continue
 		found += 1
-		assert_eq(str(PLRepository.shared().club(senior)["competition_id"]), "LL",
+		assert_eq(str(PLRepositoryCatalogue.shared().club(senior)["competition_id"]), "LL",
 			"%s names a senior club outside La Liga" % club_id)
 		assert_true(str(club["name"]).contains("II") or str(club["name"]).contains("Fortuna"),
 			"%s is flagged as a filial but does not read as one" % club_id)
@@ -230,7 +219,10 @@ func test_the_bands_read_each_spanish_tier() -> void:
 func test_the_pair_builds_two_full_calendars() -> void:
 	var current := _current()
 	assert_eq(current.save.competition_ids(), SPANISH, "the save lost a tier")
-	assert_eq(current.record.fixtures.all(-1).size(), 842,
+	var total := int(PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM league_fixture WHERE stage <> ?;",
+		[CompetitionRules.TIE_STAGE]).get("n", 0))
+	assert_eq(current.record.fixtures.all(-1).size(), total,
 		"the Spanish pair is not two full calendars")
 	assert_eq(current.record.fixtures.all(-1, "LL").size(), 380, "La Liga is not a double round robin")
 	assert_eq(current.record.fixtures.all(-1, "LL2").size(), 462, "La Liga 2 is not a double round robin")
@@ -377,7 +369,7 @@ func test_a_filial_never_takes_a_promotion_place() -> void:
 	var leader := str(table[0]["club_id"])
 	PLDatabase.execute("UPDATE club SET reserve_of = ? WHERE id = ?;",
 		[str(table[1]["club_id"]), leader])
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var lower_rules := current.save.rules_for("LL2")
 	var automatic := LeagueSegunda.automatic(current, "LL2", lower_rules)
 	assert_eq(automatic.size(), 2, "the filial cost the tier an automatic place")
@@ -459,12 +451,12 @@ func test_the_phone_table_reads_the_segunda_bands() -> void:
 
 
 func test_the_ui_names_the_second_tier() -> void:
-	var ll2 := PLRepository.shared().competition("LL2")
+	var ll2 := PLRepositoryCatalogue.shared().competition("LL2")
 	assert_eq(LeagueChromePicker.competition_chip_label(ll2, 40.0), "LL2",
 		"the phone chip does not name La Liga 2")
 	assert_eq(str(ll2.get("short_name", "")).to_upper(), "LA LIGA 2",
 		"the encyclopedia chip does not name La Liga 2")
-	var hub := WikiModel.page(WikiModel.LEAGUE, "LL2")
+	var hub := WikiLeague.page("LL2")
 	assert_eq(str(hub.get("title", "")), "LA LIGA 2", "the Segunda hub lost its name")
 	var sheet := LeaguePodiumSheet.new()
 	var section := {"id": "LL2", "rules": LeagueRules.template("LL2"), "europe": [],

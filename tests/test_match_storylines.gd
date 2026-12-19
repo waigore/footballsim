@@ -1,0 +1,606 @@
+extends GdToolsTest
+
+
+var SAVE_DIR := TestScratch.dir("saves_test_match_storylines")
+var CACHE_DIR := TestScratch.dir("cache_test_match_storylines")
+const SEED := 9219
+
+var season: LeagueSeason = null
+
+
+func before_all() -> void:
+	PLDatabase.cache_dir = CACHE_DIR
+	TestScratch.save_dir = SAVE_DIR
+	TestScratch.clear(SAVE_DIR)
+	TestScratch.clear(CACHE_DIR)
+	PLDatabase.reset()
+	PLDatabase.invalidate_caches()
+	season = LeagueSeason.create("Storylines", "generated", "fixture_days", SEED)
+	assert_not_null(season, "the storyline season was not created")
+	MatchStorylines.clear_cache()
+
+
+func after_all() -> void:
+	if season != null:
+		season.close()
+	MatchStorylines.clear_cache()
+	TestScratch.clear(SAVE_DIR)
+	TestScratch.clear(CACHE_DIR)
+	TestScratch.save_dir = ""
+	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
+	PLDatabase.reset()
+	PLDatabase.invalidate_caches()
+
+
+func _fixture(cid: String = "PL", stage: String = "", home: String = "ENG-ARS1",
+		away: String = "ENG-CHE1") -> Dictionary:
+	return {"id": "story-1", "competition_id": cid, "stage": stage, "status": "pending",
+		"kickoff": "2026-09-01", "kickoff_time": "15:00", "matchday": 1,
+		"home_club_id": home, "away_club_id": away, "home_name": "Home", "away_name": "Away",
+		"home_goals": 0, "away_goals": 0, "watched": 0, "watch_choice": "unset"}
+
+
+func _table(rows: Array, rules: Dictionary = {}) -> Dictionary:
+	var by := {}
+	for row in rows:
+		by[str((row as Dictionary)["club_id"])] = row
+	var merged := {"clubs": rows.size(), "relegation_places": 3}
+	merged.merge(rules, true)
+	return {"tables": {"PL": {"rows": rows, "by_club": by}}, "rules_by": {"PL": merged},
+		"clubs": {}, "forms": {}, "reps": {}, "pressure": {}}
+
+
+func _pos(club: String, position: int, points: int) -> Dictionary:
+	return {"club_id": club, "position": position, "points": points, "played": 6,
+		"won": 2, "drawn": 0, "lost": 0, "gf": 6, "ga": 2}
+
+
+func test_the_catalogue_shares_the_seeded_derby_pairs() -> void:
+	assert_true(PreMatchCopy.derby("ENG-MUN1", "ENG-MCI1"), "the Manchester derby left")
+	assert_true(MatchStorylines.is_derby("ENG-MUN1", "ENG-MCI1"), "the shared lookup lost it")
+	assert_true(MatchStorylines.is_derby("ESP-RMA1", "ESP-ATM1"), "the Madrid derby left")
+	assert_true(MatchStorylines.is_derby("BRA-FLA1", "BRA-FLU1"), "the Fla-Flu derby left")
+	assert_false(MatchStorylines.is_derby("ENG-ARS1", "ENG-MCI1"), "a non-derby was called one")
+	assert_gte(MatchStorylines.derby_pairs().size(), 33, "the catalogue shrank")
+
+
+func test_pre_match_priority_is_lexicographic_and_fact_backed() -> void:
+	var final := MatchStorylinesScore.pre(_fixture("FAC", "F"), {})
+	assert_eq(str(final.get("tag")), "FINAL", "a cup final lost its tag")
+	var semi := MatchStorylinesScore.pre(_fixture("FAC", "SF"), {})
+	assert_eq(str(semi.get("tag")), "SEMI-FINAL", "a semi-final lost its tag")
+	var ko := MatchStorylinesScore.pre(_fixture("FAC", "R4", "ENG-ARS1", "ENG-WOL1"), {})
+	assert_eq(str(ko.get("tag")), "KNOCKOUT", "a knockout round lost its tag")
+	var title := _table([_pos("ENG-ARS1", 1, 10), _pos("ENG-TOT1", 2, 9)])
+	var story_signal := MatchStorylinesScore.pre(_fixture("PL", "", "ENG-ARS1", "ENG-TOT1"), title)
+	assert_eq(str(story_signal.get("tag")), "TITLE RACE", "the derby outranked the title race")
+	var bottom := _table([_pos("ENG-NEW1", 19, 2), _pos("ENG-SUN1", 20, 1)],
+		{"clubs": 20, "relegation_places": 3})
+	story_signal = MatchStorylinesScore.pre(_fixture("PL", "", "ENG-NEW1", "ENG-SUN1"), bottom)
+	assert_eq(str(story_signal.get("tag")), "RELEGATION", "the derby outranked relegation")
+	story_signal = MatchStorylinesScore.pre(_fixture("PL", "", "ENG-ARS1", "ENG-TOT1"),
+		_table([_pos("ENG-ARS1", 8, 8), _pos("ENG-TOT1", 9, 7)]))
+	assert_eq(str(story_signal.get("tag")), "DERBY", "a mid-table derby lost its tag")
+
+
+func test_giant_killing_streak_and_hot_seat_read_the_same_context() -> void:
+	var ctx := _table([_pos("ENG-ARS1", 8, 8), _pos("ENG-WOL1", 9, 7)])
+	ctx["clubs"] = {"ENG-ARS1": {"tier": 3}, "ENG-WOL1": {"tier": 1}}
+	var story_signal := MatchStorylinesScore.pre(_fixture("FAC", "R4", "ENG-ARS1", "ENG-WOL1"), ctx)
+	assert_eq(str(story_signal.get("tag")), "GIANT-KILLING", "a lower-tier host lost the tag")
+	var streak := _table([_pos("ENG-ARS1", 8, 8), _pos("ENG-CHE1", 9, 7)])
+	streak["forms"] = {"ENG-ARS1": _marks(5, "W")}
+	story_signal = MatchStorylinesScore.pre(_fixture("PL", "", "ENG-ARS1", "ENG-CHE1"), streak)
+	assert_eq(str(story_signal.get("tag")), "STREAK", "a five-match run lost the tag")
+	var heat := _table([_pos("ENG-ARS1", 8, 8), _pos("ENG-CHE1", 9, 7)])
+	heat["pressure"] = {"ENG-ARS1": 0.8, "ENG-CHE1": 0.1}
+	story_signal = MatchStorylinesScore.pre(_fixture("PL", "", "ENG-ARS1", "ENG-CHE1"), heat)
+	assert_eq(str(story_signal.get("tag")), "HOT SEAT", "board pressure lost the tag")
+
+
+func _marks(count: int, mark: String) -> Array:
+	var out: Array = []
+	for i in range(count):
+		out.append({"date": "2026-08-0%d" % (i + 1), "mark": mark})
+	return out
+
+
+func _played(home_goals: int, away_goals: int) -> Dictionary:
+	var fx := _fixture("PL", "", "ENG-ARS1", "ENG-CHE1")
+	fx["status"] = "played"
+	fx["home_goals"] = home_goals
+	fx["away_goals"] = away_goals
+	return fx
+
+
+func _goal(minute: int, club: String, player: String = "P", own: int = 0,
+		kind: String = "goal") -> Dictionary:
+	return {"id": minute, "minute": minute, "kind": kind, "club_id": club,
+		"player_id": player, "player_name": player, "own_goal": own}
+
+
+func test_post_match_priority_reads_the_recorded_events() -> void:
+	var fx := _played(2, 1)
+	fx["pens_home"] = 4
+	fx["pens_away"] = 3
+	var story_signal := MatchStorylinesScore.post(fx, [], {})
+	assert_eq(str(story_signal.get("tag")), "SHOOTOUT", "a shootout lost its tag")
+	fx = _played(1, 1)
+	fx["extra_time"] = 1
+	story_signal = MatchStorylinesScore.post(fx, [], {})
+	assert_eq(str(story_signal.get("tag")), "EXTRA TIME", "extra time lost its tag")
+	fx = _played(2, 1)
+	var events := [_goal(10, "ENG-ARS1"), _goal(50, "ENG-CHE1"), _goal(90, "ENG-ARS1")]
+	story_signal = MatchStorylinesScore.post(fx, events, {})
+	assert_eq(str(story_signal.get("tag")), "LATE WINNER", "a 90th-minute winner lost its tag")
+	assert_eq(int((story_signal.get("facts", {}) as Dictionary).get("minute", 0)), 90,
+		"the late-winner minute left the facts")
+	fx = _played(1, 0)
+	events = [_goal(20, "ENG-ARS1"), {"id": 40, "minute": 40, "kind": "red",
+		"club_id": "ENG-ARS1", "player_id": "Q", "player_name": "Q"}]
+	story_signal = MatchStorylinesScore.post(fx, events, {})
+	assert_eq(str(story_signal.get("tag")), "10-MAN WIN", "a ten-man win lost its tag")
+	fx = _played(2, 1)
+	events = [_goal(10, "ENG-CHE1"), _goal(50, "ENG-ARS1"), _goal(80, "ENG-ARS1")]
+	story_signal = MatchStorylinesScore.post(fx, events, {})
+	assert_eq(str(story_signal.get("tag")), "COMEBACK", "a comeback lost its tag")
+	fx = _played(3, 0)
+	events = [_goal(10, "ENG-ARS1", "ST"), _goal(20, "ENG-ARS1", "ST"),
+		_goal(30, "ENG-ARS1", "ST")]
+	story_signal = MatchStorylinesScore.post(fx, events, {})
+	assert_eq(str(story_signal.get("tag")), "HAT-TRICK", "a hat-trick lost its tag")
+
+
+func test_upset_leader_and_streak_read_the_save_facts() -> void:
+	var fx := _played(1, 0)
+	var ctx := {"reps": {"ENG-ARS1": 10, "ENG-CHE1": 400}, "clubs": {}, "tables": {},
+		"forms": {}}
+	var story_signal := MatchStorylinesScore.post(fx, [_goal(20, "ENG-ARS1")], ctx)
+	assert_eq(str(story_signal.get("tag")), "UPSET", "a reputation gap lost the upset tag")
+	fx = _played(2, 0)
+	var table := _table([_pos("ENG-ARS1", 1, 20), _pos("ENG-CHE1", 2, 18)])
+	table["reps"] = {"ENG-ARS1": 300, "ENG-CHE1": 300}
+	story_signal = MatchStorylinesScore.post(fx, [_goal(20, "ENG-ARS1"), _goal(60, "ENG-ARS1")],
+		table)
+	assert_eq(str(story_signal.get("tag")), "NEW LEADERS", "a table lead change lost its tag")
+	fx = _played(1, 0)
+	var snapped := _table([_pos("ENG-ARS1", 8, 8), _pos("ENG-CHE1", 9, 7)])
+	snapped["forms"] = {"ENG-CHE1": _marks(5, "W")}
+	story_signal = MatchStorylinesScore.post(fx, [_goal(20, "ENG-ARS1")], snapped)
+	assert_eq(str(story_signal.get("tag")), "STREAK SNAPPED", "a snapped run lost its tag")
+
+
+func test_playable_roundup_keeps_the_day_bounded_and_deterministic() -> void:
+	var reports: Array = []
+	for i in range(5):
+		var fx := _fixture("PL", "", "ENG-ARS1", "ENG-CHE1")
+		fx["id"] = "round-%d" % i
+		fx["status"] = "played"
+		fx["kickoff"] = "2026-09-01"
+		fx["home_goals"] = 2
+		fx["away_goals"] = 1
+		var events := [_goal(10, "ENG-ARS1", "A%d" % i), _goal(50, "ENG-CHE1", "B%d" % i),
+			_goal(90, "ENG-ARS1", "A%d" % i)]
+		reports.append({"fixture": fx, "events": events, "score": [2, 1], "played": true})
+	var first := MatchStorylines.roundup(reports)
+	MatchStorylines.clear_cache()
+	var second := MatchStorylines.roundup(reports)
+	assert_lte((first["headlines"] as Array).size(), 3, "the strip grew past three cards")
+	assert_eq(JSON.stringify(first), JSON.stringify(second), "the roundup is not deterministic")
+	var ids := {}
+	for entry in first["headlines"]:
+		ids[str(((entry as Dictionary)["fixture"] as Dictionary)["id"])] = true
+	assert_eq(ids.size(), (first["headlines"] as Array).size(), "a headline repeated a fixture")
+
+
+func test_suggest_arms_the_top_picks_and_keeps_choices() -> void:
+	MatchStorylines.clear_cache()
+	var guard := 0
+	while guard < 80 and not bool(MatchStorylines.day(str(season.save.current_date())).get(
+			"has_suggestions", false)):
+		season.advance()
+		guard += 1
+	var date := str(season.save.current_date())
+	var day := MatchStorylines.day(date)
+	assert_true(bool(day.get("has_suggestions", false)), "no day offered a storyline pick")
+	var entries: Array = []
+	for id in (day.get("entries", {}) as Dictionary).keys():
+		var entry: Dictionary = (day.get("entries", {}) as Dictionary)[id]
+		if str(entry.get("phase", "")) == "pre":
+			entries.append(entry)
+	entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var ra := int(a.get("rank", 99))
+		var rb := int(b.get("rank", 99))
+		if ra != rb:
+			return ra < rb
+		var wa := float(a.get("weight", 0.0))
+		var wb := float(b.get("weight", 0.0))
+		if not is_equal_approx(wa, wb):
+			return wa > wb
+		return str((a.get("fixture", {}) as Dictionary).get("id", "")) \
+			< str((b.get("fixture", {}) as Dictionary).get("id", "")))
+	var top_id := str(((entries[0] as Dictionary).get("fixture", {}) as Dictionary).get("id", ""))
+	for entry in entries:
+		var entry_id := str(((entry as Dictionary).get("fixture", {}) as Dictionary).get(
+			"id", ""))
+		PLDatabase.execute(
+			"UPDATE league_fixture SET watched = 0, watch_choice = 'auto' WHERE id = ?;",
+			[entry_id])
+	var kept := ""
+	for fx in season.plan():
+		if str(fx.get("id", "")) != top_id and str(fx.get("status", "")) != "played":
+			kept = str(fx.get("id", ""))
+			break
+	if kept != "":
+		PLDatabase.execute(
+			"UPDATE league_fixture SET watched = 1, watch_choice = 'watch' WHERE id = ?;",
+			[kept])
+	var outcome := LeaguePlanner.arm(season)
+	var ids: Array = outcome.get("ids", [])
+	assert_gte(ids.size(), 1, "Suggest Watches picked nothing")
+	assert_lte(ids.size(), LeaguePlanner.PICK_CAP, "Suggest Watches picked too many")
+	var top := season.record.fixtures.one(top_id)
+	assert_eq(int(top.get("watched", 0)), 0, "Suggest Watches armed an explicit AUTO")
+	assert_eq(int(outcome.get("armed", -1)), 0, "an all-AUTO pick reported an armed watch")
+	for id in ids:
+		var fx := season.record.fixtures.one(str(id))
+		assert_eq(int(fx.get("suggested", 0)), 1, "a pick lost its suggested flag")
+	PLDatabase.execute(
+		"UPDATE league_fixture SET watched = 0, watch_choice = 'unset' WHERE id = ?;", [top_id])
+	outcome = LeaguePlanner.arm(season)
+	assert_gte(int(outcome.get("armed", 0)), 1, "a fresh top pick was not armed on Watch")
+	var armed_top := season.record.fixtures.one(top_id)
+	assert_eq(int(armed_top.get("watched", 0)), 1, "the top pick did not flip to Watch")
+	if kept != "":
+		var stayed := season.record.fixtures.one(kept)
+		assert_eq(int(stayed.get("watched", 0)), 1, "Suggest Watches cleared an existing watch")
+
+
+func _raw_ctx(extra: Dictionary = {}) -> Dictionary:
+	var base := {"tables": {}, "rules_by": {}, "clubs": {}, "forms": {}, "pressure": {},
+		"reps": {}}
+	base.merge(extra, true)
+	return base
+
+
+func test_story_copy_covers_every_tag_and_fallback() -> void:
+	var fx := _fixture("PL")
+	fx["home_name"] = "Home"
+	fx["away_name"] = "Away"
+	fx["home_goals"] = 2
+	fx["away_goals"] = 1
+	fx["status"] = "played"
+	var tags: Array = MatchStorylines.PRE_ORDER.duplicate()
+	for tag in MatchStorylines.POST_ORDER:
+		if not tags.has(tag):
+			tags.append(tag)
+	for tag in tags:
+		var entry := {"tag": str(tag), "fixture": fx, "home_name": "Home", "away_name": "Away",
+			"facts": {"home_place": "1st", "away_place": "2nd", "gap": 1, "home_tier": 3,
+				"away_tier": 1, "run_club_name": "Home", "run": 5, "streak_kind": "unbeaten",
+				"winner_name": "Home", "loser_name": "Away", "score_text": "2–1",
+				"minute": 90, "player_name": "Striker"}}
+		assert_true(MatchStoryCopy.hook(entry) != "", "no hook for %s" % tag)
+		assert_true(MatchStoryCopy.story(entry) != "", "no story for %s" % tag)
+	assert_eq(MatchStoryCopy.hook({"tag": "WEIRD", "fixture": fx}), "", "an unknown hook printed")
+	var quiet := {"tag": "WEIRD", "fixture": fx, "facts": {}}
+	assert_eq(MatchStoryCopy.story(quiet), "Home beat Away 2–1.", "the quiet fallback lost the win")
+	fx["home_goals"] = 1
+	fx["away_goals"] = 1
+	assert_eq(MatchStoryCopy.quiet_story(fx), "Home and Away drew 1–1.", "the draw blurb is wrong")
+	fx["home_goals"] = 0
+	fx["away_goals"] = 2
+	assert_eq(MatchStoryCopy.quiet_story(fx), "Away beat Home 2–0.", "the away win is wrong")
+	assert_true(MatchStoryCopy.stable_seed("abc") == MatchStoryCopy.stable_seed("abc"),
+		"the scenario seed is not stable")
+	assert_eq(MatchStoryCopy._pick(0, []), "", "an empty copy pool printed a line")
+
+
+func test_story_copy_ordinals_and_streak_phases() -> void:
+	var fx := _fixture("PL")
+	fx["home_name"] = "Home"
+	fx["away_name"] = "Away"
+	fx["home_goals"] = 2
+	fx["away_goals"] = 1
+	fx["status"] = "played"
+	var late := {"tag": "LATE WINNER", "fixture": fx,
+		"facts": {"minute": 91, "winner_name": "Home", "loser_name": "Away"}}
+	assert_true(MatchStoryCopy.story(late).contains("91st"),
+		"the late winner printed a broken ordinal")
+	assert_false(MatchStoryCopy.story(late).contains("91th"),
+		"the late winner kept 91th")
+	var pre := {"tag": "STREAK", "fixture": fx,
+		"facts": {"run_club_name": "Home", "run": 5, "streak_kind": "unbeaten"}}
+	assert_eq(MatchStoryCopy.hook(pre), "Home on a 5-match unbeaten run",
+		"the pre-match streak hook lost its club")
+	var post := {"tag": "STREAK", "fixture": fx,
+		"facts": {"winner_name": "Home", "run": 6}}
+	assert_eq(MatchStoryCopy.hook(post), "Home on a 6-match unbeaten run",
+		"the post-match streak hook lost its winner")
+
+
+func test_shootout_copy_names_the_penalty_winner_and_score() -> void:
+	var fx := _played(1, 1)
+	fx["id"] = "story-shootout-away"
+	fx["home_name"] = "Home"
+	fx["away_name"] = "Away"
+	fx["pens_home"] = 2
+	fx["pens_away"] = 4
+	var story_signal := MatchStorylinesScore.post(fx, [], {})
+	assert_eq(str(story_signal.get("tag", "")), "SHOOTOUT", "a tied shootout lost its tag")
+	var facts: Dictionary = story_signal.get("facts", {})
+	assert_eq(str(facts.get("winner_name", "")), "Away",
+		"a shootout awarded the win to the home side")
+	assert_eq(str(facts.get("loser_name", "")), "Home", "the shootout loser is wrong")
+	assert_eq(int(facts.get("pens_home", -1)), 2, "the home shootout score left the facts")
+	assert_eq(int(facts.get("pens_away", -1)), 4, "the away shootout score left the facts")
+	var entry := {"tag": "SHOOTOUT", "fixture": fx, "home_name": "Home", "away_name": "Away",
+		"facts": facts}
+	var copy := MatchStoryCopy.story(entry)
+	assert_false(copy.contains("Home beat Away") or copy.contains("Home edged Away"),
+		"the shootout copy named the home side as the winner")
+	assert_true(copy.contains("Away") and copy.contains("2–4") and copy.contains("1–1"),
+		"the shootout copy left out the winner or shootout score: %s" % copy)
+	var hook := MatchStoryCopy.hook(entry)
+	assert_true(hook.contains("2–4") and hook.contains("1–1"),
+		"the shootout hook left out the shootout score: %s" % hook)
+
+
+func test_draw_copy_never_claims_a_winner() -> void:
+	var fx := _played(1, 1)
+	fx["id"] = "story-derby-draw"
+	fx["home_name"] = "Home"
+	fx["away_name"] = "Away"
+	var entry := {"tag": "DERBY", "fixture": fx, "home_name": "Home", "away_name": "Away",
+		"facts": {}}
+	var copy := MatchStoryCopy.story(entry)
+	assert_false(copy.contains("took the derby honours"),
+		"a drawn derby handed the home side the honours")
+	assert_true(copy.contains("draw") or copy.contains("drawing"),
+		"a drawn derby lost its share-the-honours copy: %s" % copy)
+	var final_entry := {"tag": "FINAL", "fixture": fx, "home_name": "Home",
+		"away_name": "Away", "facts": {}}
+	assert_false(MatchStoryCopy.story(final_entry).contains("won"),
+		"a drawn final claimed a winner")
+	var extra_entry := {"tag": "EXTRA TIME", "fixture": fx, "home_name": "Home",
+		"away_name": "Away", "facts": {}}
+	assert_false(MatchStoryCopy.story(extra_entry).contains("beat"),
+		"a level extra-time copy claimed a winner")
+	var derby_fx := _fixture("PL", "", "ENG-ARS1", "ENG-TOT1")
+	derby_fx["id"] = "story-derby-draw-score"
+	derby_fx["status"] = "played"
+	derby_fx["home_goals"] = 1
+	derby_fx["away_goals"] = 1
+	derby_fx["home_name"] = "Home"
+	derby_fx["away_name"] = "Away"
+	var story_signal := MatchStorylinesScore.post(derby_fx, [], _table([_pos("ENG-ARS1", 8, 8),
+		_pos("ENG-TOT1", 9, 7)]))
+	assert_eq(str(story_signal.get("tag", "")), "DERBY", "a drawn derby lost its tag")
+	var facts: Dictionary = story_signal.get("facts", {})
+	assert_eq(str(facts.get("winner_name", "")), "",
+		"a drawn derby assigned a winner")
+
+
+func test_matchweek_one_table_signals_stay_quiet() -> void:
+	var table := _table([_pos("ENG-ARS1", 1, 0), _pos("ENG-CHE1", 2, 0)])
+	for row in (table["tables"]["PL"]["rows"] as Array):
+		(row as Dictionary)["played"] = 0
+	var fx := _fixture("PL", "", "ENG-ARS1", "ENG-CHE1")
+	assert_eq(str(MatchStorylinesScore.pre(fx, table).get("tag", "")), "",
+		"matchweek one invented a table race")
+	assert_eq(StorylinePredicates.raw_pre(fx, "2026-09-01", table), "",
+		"the raw predicate invented a table race")
+
+
+func test_pre_streak_names_the_club_not_its_id() -> void:
+	var ctx := _table([_pos("ENG-ARS1", 8, 8), _pos("ENG-CHE1", 9, 7)])
+	ctx["forms"] = {"ENG-ARS1": _marks(5, "W")}
+	var story_signal := MatchStorylinesScore.pre(
+		_fixture("PL", "", "ENG-ARS1", "ENG-CHE1"), ctx)
+	assert_eq(str(story_signal.get("tag", "")), "STREAK", "the pre-match streak left")
+	assert_eq(str((story_signal.get("facts", {}) as Dictionary).get("run_club_name", "")),
+		"Home", "the pre-match streak leaked a raw club id")
+
+
+func test_raw_predicates_cover_every_signal() -> void:
+	var date := "2026-09-01"
+	var plain := _raw_ctx()
+	assert_eq(StorylinePredicates.raw_pre(_fixture("FAC", "F"), date, plain), "FINAL",
+		"raw final failed")
+	assert_eq(StorylinePredicates.raw_pre(_fixture("FAC", "SF"), date, plain), "SEMI-FINAL",
+		"raw semi failed")
+	var tiers := _raw_ctx({"clubs": {"ENG-ARS1": {"tier": 1}, "ENG-CHE1": {"tier": 1}}})
+	assert_eq(StorylinePredicates.raw_pre(_fixture("FAC", "R4"), date, tiers), "KNOCKOUT",
+		"raw knockout failed")
+	var giant := _raw_ctx({"clubs": {"ENG-ARS1": {"tier": 3}, "ENG-CHE1": {"tier": 1}}})
+	assert_eq(StorylinePredicates.raw_pre(_fixture("FAC", "R4"), date, giant),
+		"GIANT-KILLING", "raw giant-killing failed")
+	var race := _raw_ctx({"tables": {"PL": {"rows": [_pos("ENG-ARS1", 1, 10),
+		_pos("ENG-TOT1", 2, 9)], "by_club": {"ENG-ARS1": _pos("ENG-ARS1", 1, 10),
+		"ENG-TOT1": _pos("ENG-TOT1", 2, 9)}}},
+		"rules_by": {"PL": {"clubs": 20, "relegation_places": 3}},
+		"clubs": {"ENG-ARS1": {"tier": 1}, "ENG-TOT1": {"tier": 1}}})
+	assert_eq(StorylinePredicates.raw_pre(_fixture("PL", "", "ENG-ARS1", "ENG-TOT1"), date,
+		race), "TITLE RACE", "raw title race failed")
+	var top4 := _table([_pos("ENG-ARS1", 3, 8), _pos("ENG-TOT1", 4, 7)],
+		{"clubs": 20, "relegation_places": 3})
+	top4["clubs"] = {"ENG-ARS1": {"tier": 1}, "ENG-TOT1": {"tier": 1}}
+	assert_eq(StorylinePredicates.raw_pre(_fixture("PL", "", "ENG-ARS1", "ENG-TOT1"), date,
+		top4), "TOP-4 CLASH", "raw top-four failed")
+	var drop := _table([_pos("ENG-NEW1", 19, 2), _pos("ENG-SUN1", 20, 1)],
+		{"clubs": 20, "relegation_places": 3})
+	drop["clubs"] = {"ENG-NEW1": {"tier": 1}, "ENG-SUN1": {"tier": 1}}
+	assert_eq(StorylinePredicates.raw_pre(_fixture("PL", "", "ENG-NEW1", "ENG-SUN1"), date,
+		drop), "RELEGATION", "raw relegation failed")
+	var mid := _table([_pos("ENG-ARS1", 8, 8), _pos("ENG-TOT1", 9, 7)],
+		{"clubs": 20, "relegation_places": 3})
+	mid["clubs"] = {"ENG-ARS1": {"tier": 1}, "ENG-TOT1": {"tier": 1}}
+	assert_eq(StorylinePredicates.raw_pre(_fixture("PL", "", "ENG-ARS1", "ENG-TOT1"), date,
+		mid), "DERBY", "raw derby failed")
+	mid["forms"] = {"ENG-ARS1": _marks(5, "W")}
+	assert_eq(StorylinePredicates.raw_pre(_fixture("PL", "", "ENG-ARS1", "ENG-CHE1"), date,
+		mid), "STREAK", "raw streak failed")
+	mid["forms"] = {"ENG-CHE1": _marks(5, "L")}
+	assert_eq(StorylinePredicates.raw_pre(_fixture("PL", "", "ENG-ARS1", "ENG-CHE1"), date,
+		mid), "STREAK", "raw winless streak failed")
+	mid["forms"] = {}
+	mid["pressure"] = {"ENG-ARS1": 0.7}
+	assert_eq(StorylinePredicates.raw_pre(_fixture("PL", "", "ENG-ARS1", "ENG-CHE1"), date,
+		mid), "HOT SEAT", "raw hot seat failed")
+	assert_eq(StorylinePredicates.raw_pre(_fixture("PL", "", "ENG-ARS1", "ENG-CHE1"), date,
+		_ctx_mid()), "", "a quiet fixture earned a raw pre tag")
+
+
+func _ctx_mid() -> Dictionary:
+	var mid := _table([_pos("ENG-ARS1", 8, 8), _pos("ENG-CHE1", 9, 7)],
+		{"clubs": 20, "relegation_places": 3})
+	mid["clubs"] = {"ENG-ARS1": {"tier": 1}, "ENG-CHE1": {"tier": 1}}
+	return mid
+
+
+func test_raw_post_predicates_cover_every_signal() -> void:
+	var date := "2026-09-01"
+	var fx := _played(2, 1)
+	fx["kickoff"] = date
+	fx["pens_home"] = 4
+	fx["pens_away"] = 3
+	assert_eq(StorylinePredicates.raw_post(fx, [], _raw_ctx()), "SHOOTOUT", "raw shootout")
+	fx = _played(2, 1)
+	fx["kickoff"] = date
+	fx["extra_time"] = 1
+	assert_eq(StorylinePredicates.raw_post(fx, [], _raw_ctx()), "EXTRA TIME", "raw extra time")
+	fx = _played(1, 0)
+	fx["kickoff"] = date
+	assert_eq(StorylinePredicates.raw_post(fx, [_goal(20, "ENG-ARS1")],
+		_raw_ctx({"reps": {"ENG-ARS1": 10, "ENG-CHE1": 400}})), "UPSET", "raw upset")
+	var late := [_goal(10, "ENG-ARS1"), _goal(50, "ENG-CHE1"), _goal(90, "ENG-ARS1")]
+	fx = _played(2, 1)
+	fx["kickoff"] = date
+	assert_eq(StorylinePredicates.raw_post(fx, late, _raw_ctx()), "LATE WINNER", "raw late")
+	fx = _played(1, 0)
+	fx["kickoff"] = date
+	var red := [_goal(20, "ENG-ARS1"), {"id": 40, "minute": 40, "kind": "red",
+		"club_id": "ENG-ARS1", "player_id": "Q", "player_name": "Q"}]
+	assert_eq(StorylinePredicates.raw_post(fx, red, _raw_ctx()), "10-MAN WIN", "raw ten man")
+	fx = _played(2, 1)
+	fx["kickoff"] = date
+	var back := [_goal(10, "ENG-CHE1"), _goal(50, "ENG-ARS1"), _goal(80, "ENG-ARS1")]
+	assert_eq(StorylinePredicates.raw_post(fx, back, _raw_ctx()), "COMEBACK", "raw comeback")
+	fx = _played(3, 0)
+	fx["kickoff"] = date
+	var hat := [_goal(10, "ENG-ARS1", "ST"), _goal(20, "ENG-ARS1", "ST"),
+		_goal(30, "ENG-ARS1", "ST")]
+	assert_eq(StorylinePredicates.raw_post(fx, hat, _raw_ctx()), "HAT-TRICK", "raw hat-trick")
+	fx = _played(2, 0)
+	fx["kickoff"] = date
+	var leaders := _table([_pos("ENG-ARS1", 1, 20), _pos("ENG-CHE1", 2, 18)],
+		{"clubs": 20, "relegation_places": 3})
+	leaders["clubs"] = {"ENG-ARS1": {"tier": 1}, "ENG-CHE1": {"tier": 1}}
+	assert_eq(StorylinePredicates.raw_post(fx, [_goal(20, "ENG-ARS1"), _goal(60, "ENG-ARS1")],
+		leaders), "NEW LEADERS", "raw leaders")
+	fx = _played(1, 0)
+	fx["kickoff"] = date
+	var snapped := _ctx_mid()
+	snapped["forms"] = {"ENG-CHE1": _marks(5, "W")}
+	assert_eq(StorylinePredicates.raw_post(fx, [_goal(20, "ENG-ARS1")], snapped),
+		"STREAK SNAPPED", "raw snapped")
+	var run_ctx := _ctx_mid()
+	run_ctx["forms"] = {"ENG-ARS1": _marks(4, "W")}
+	assert_eq(StorylinePredicates.raw_post(fx, [_goal(20, "ENG-ARS1")], run_ctx), "STREAK",
+		"raw streak")
+	var final_fx := _played(1, 1)
+	final_fx["competition_id"] = "FAC"
+	final_fx["stage"] = "F"
+	final_fx["kickoff"] = date
+	assert_eq(StorylinePredicates.raw_post(final_fx, [], _raw_ctx()), "FINAL", "raw final")
+	var derby_fx := _fixture("PL", "", "ENG-ARS1", "ENG-TOT1")
+	derby_fx["id"] = "derby-draw"
+	derby_fx["status"] = "played"
+	derby_fx["home_goals"] = 1
+	derby_fx["away_goals"] = 1
+	derby_fx["kickoff"] = date
+	assert_eq(StorylinePredicates.raw_post(derby_fx, [], _ctx_mid()), "DERBY", "raw derby")
+	var quiet_fx := _played(1, 1)
+	quiet_fx["kickoff"] = date
+	assert_eq(StorylinePredicates.raw_post(quiet_fx, [], _ctx_mid()), "", "raw quiet")
+	assert_eq(StorylinePredicates.raw_post(_fixture("PL"), [], _raw_ctx()), "",
+		"raw post scored an unplayed fixture")
+
+
+func test_storylines_cache_and_story_edges() -> void:
+	assert_eq(MatchStorylines.day(""), MatchStorylines._empty("", "none"),
+		"an empty date returned a day story")
+	assert_true(MatchStorylines.is_derby("", "ENG-ARS1") == false, "empty derby")
+	var junk := MatchStorylines.roundup([{}, {"fixture": "bad"}, {"fixture": {}}])
+	assert_true((junk.get("headlines", []) as Array).is_empty(), "junk reports made headlines")
+	var empty := MatchStorylines.roundup([])
+	assert_eq(str(empty.get("phase", "")), "post", "empty roundup lost its phase")
+	var forfeit := _played(1, 0)
+	forfeit["id"] = "story-forfeit"
+	forfeit["result_kind"] = "forfeit"
+	forfeit["kickoff"] = "2026-09-01"
+	assert_eq(str(MatchStorylines.story(forfeit, []).get("text", "")), "",
+		"a forfeit emitted a story")
+	var quiet := _played(1, 1)
+	quiet["id"] = "story-quiet"
+	quiet["kickoff"] = "2026-09-01"
+	var quiet_story := MatchStorylines.story(quiet, [])
+	assert_eq(str(quiet_story.get("tag", "")), "", "a quiet match earned a tag")
+	assert_true(str(quiet_story.get("text", "")) != "", "a quiet match lost its summary")
+	assert_eq(JSON.stringify(quiet_story), JSON.stringify(MatchStorylines.story(quiet, [])),
+		"the story cache changed a repeated read")
+	var late := _played(2, 1)
+	late["id"] = "story-late"
+	late["kickoff"] = "2026-09-01"
+	var late_story := MatchStorylines.story(late,
+		[_goal(10, "ENG-ARS1"), _goal(50, "ENG-CHE1"), _goal(90, "ENG-ARS1")])
+	assert_eq(str(late_story.get("tag", "")), "LATE WINNER", "a stored story lost its tag")
+	assert_true(str(late_story.get("text", "")).contains("90"), "the late story lost the minute")
+	assert_eq(JSON.stringify(late_story), JSON.stringify(MatchStorylines.story(late,
+		[_goal(10, "ENG-ARS1"), _goal(50, "ENG-CHE1"), _goal(90, "ENG-ARS1")])),
+		"the story cache changed a tagged read")
+	var date := str(season.save.current_date())
+	var first := MatchStorylines.day(date)
+	var again := MatchStorylines.day(date)
+	assert_eq(JSON.stringify(first), JSON.stringify(again), "the day cache changed the day")
+	var reports: Array = []
+	for fx in season.record.fixtures.on(date):
+		if str((fx as Dictionary).get("status", "")) == "played":
+			reports.append(season.report(str((fx as Dictionary).get("id", ""))))
+	var round_a := MatchStorylines.roundup(reports)
+	var round_b := MatchStorylines.roundup(reports)
+	assert_eq(JSON.stringify(round_a), JSON.stringify(round_b), "the roundup cache changed")
+	assert_true(LeaguePlanner.suggest(null).is_empty(), "a null season was suggested")
+
+
+func test_batched_pressure_covers_a_played_table() -> void:
+	var rows := PLDatabase.rows(
+		"SELECT club_id, competition_id, played, points, gf, ga FROM league_table "
+		+ "WHERE competition_id = 'PL' ORDER BY club_id LIMIT 5;")
+	assert_eq(rows.size(), 5, "the pressure probe needs five clubs")
+	var ids: Array = []
+	var before: Array = []
+	for i in range(rows.size()):
+		var row: Dictionary = rows[i]
+		var id := str(row["club_id"])
+		ids.append(id)
+		before.append(row.duplicate())
+		var played := 1 if i == 4 else 12
+		PLDatabase.execute(
+			"UPDATE league_table SET played = ?, points = ?, gf = ?, ga = ? "
+			+ "WHERE club_id = ? AND competition_id = 'PL';",
+			[played, 24 - i * 4, 20 - i, 10 - i, id])
+	var batch := JobExitLaw.pressures(ids)
+	for id in ids:
+		assert_almost_eq(float(batch.get(id, 0.0)), JobExitLaw.pressure_of(str(id)), 0.0001,
+			"the full-table pressure disagrees for %s" % id)
+	assert_eq(int(batch.get(ids[4], -1.0) == 0.0), 1, "an unplayed club carried pressure")
+	assert_eq(float(JobExitLaw.pressures(["NOPE"]).get("NOPE", -1.0)), 0.0,
+		"an unknown club carried pressure")
+	assert_true(JobExitLaw.pressures([]).is_empty(), "an empty pressure batch returned rows")
+	for row in before:
+		PLDatabase.execute(
+			"UPDATE league_table SET played = ?, points = ?, gf = ?, ga = ? "
+			+ "WHERE club_id = ? AND competition_id = 'PL';",
+			[int(row["played"]), int(row["points"]), int(row["gf"]), int(row["ga"]),
+			str(row["club_id"])])

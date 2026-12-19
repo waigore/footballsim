@@ -13,10 +13,10 @@ var pristine_ready := false
 func before_all() -> void:
 	MarketConstraints.assert_on_breach = false
 	PLDatabase.cache_dir = CACHE_DIR
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var built := LeagueSeason.create("_constraints_pristine", "generated", "fixture_days", SEED,
 		["PL"], false)
 	assert_not_null(built, "the constraints pristine season was not created")
@@ -31,10 +31,10 @@ func after_all() -> void:
 		(season as LeagueSeason).close()
 	opened.clear()
 	_clean()
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _clean() -> void:
@@ -216,10 +216,10 @@ func test_a_plant_applied_to_a_dirty_save_reports_dirty_save() -> void:
 
 func test_registry_matches_the_oracle() -> void:
 	var counts := MarketConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 71, "the registry should hold 71 predicates")
-	assert_eq(int(counts["checked"]), 71, "every predicate carries a live oracle tier")
+	assert_eq(int(counts["total"]), 77, "the registry should hold 77 predicates")
+	assert_eq(int(counts["checked"]), 77, "every predicate carries a live oracle tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is model-ahead")
-	assert_eq(MarketConstraints.checked_ids().size(), 71, "every live predicate needs a family")
+	assert_eq(MarketConstraints.checked_ids().size(), 77, "every live predicate needs a family")
 	var missing: Array = []
 	for raw_id in MarketConstraints.checked_ids():
 		if MarketConstraints.DEFERRED.has(raw_id):
@@ -287,6 +287,7 @@ func test_deal_plants() -> void:
 	_probe("deal_order_swapped")
 	_probe("deal_event_missing")
 	_probe("deal_two_live")
+	_probe("deal_player_stale")
 
 
 func test_registration_and_eligibility_plants() -> void:
@@ -311,6 +312,14 @@ func test_clearance_plants() -> void:
 	_probe("clearance_late_window")
 	_probe("clearance_refused_cash")
 	_probe("clearance_force_refused")
+
+
+func test_news_plants() -> void:
+	_probe("news_saga_key_split")
+	_probe("news_unregistered_without_saga_stage")
+	_probe("news_saga_foreign_move")
+	_probe("news_render_null_name")
+	_probe("news_unregistered_shared_dedupe")
 
 
 func test_cash_bootstrap_and_wage_plants() -> void:

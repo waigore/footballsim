@@ -48,7 +48,7 @@ func _header(p) -> void:
 		var wing: float = goal.y + side * (GOAL_W * 0.5 + rng.randf_range(0.30, 1.20))
 		var speed: float = rng.randf_range(14.0, 18.0)
 		var priced_save := clampf(line_save_chance(gkk, 1 - p.team, ty, speed), 0.0, 1.0)
-		var split := _shot_split(hxg, priced_save)
+		var split := MatchPricingSheet.shot_split(hxg, priced_save)
 		var roll: float = rng.randf()
 		ball.shot_branch = "planned" if roll < float(split[0]) else ("save" if roll < float(split[0]) + float(split[1]) else "miss")
 		if roll < float(split[0]):
@@ -85,6 +85,13 @@ func _header(p) -> void:
 
 
 func _attempt_tackle(d, carrier) -> void:
+	if _keeper_held(carrier):
+		MatchKeeperChecks.audit("hold", {"holding": true, "stripped": false})
+		return
+	var protected := _keeper_feet_protected(carrier)
+	if protected:
+		MatchKeeperChecks.audit("contest", {"protected": true, "stripped": false,
+			"touch_transferred": false})
 	d.cooldown = 0.52
 	d.state = "tackle"
 	d.action_t = 0.25
@@ -102,6 +109,8 @@ func _attempt_tackle(d, carrier) -> void:
 	chance += MatchContact.tackle_bonus(style_of(d.team))
 	chance = clampf(chance, 0.04, 0.60)
 	if rng.randf() < chance:
+		if protected:
+			return
 		d.stats["tackles"] += 1
 		stats[d.team]["tackles"] += 1
 		carrier.stats["dispossessions"] = int(carrier.stats.get("dispossessions", 0)) + 1
@@ -175,10 +184,10 @@ func _award_foul(fouler, victim) -> void:
 	if box:
 		spot = penalty_spot_pos(victim.team)
 		_emit("foul", _narrate("foul", {"fouler": fouler.name, "victim": victim.name, "penalty": true}), victim.team, victim)
-		_start_restart("penalty", victim.team, spot)
+		_start_restart("penalty", victim.team, spot, false, {}, card != "")
 	else:
 		_emit("foul", _narrate("foul", {"fouler": fouler.name, "victim": victim.name, "penalty": false}), victim.team, victim)
-		_start_restart("free_kick", victim.team, spot)
+		_start_restart("free_kick", victim.team, spot, false, {}, card != "")
 	var at: Vector2 = restart.get("pos", Vector2.ZERO)
 	_audit_foul(fouler, {"advanced": advanced, "cover": cover,
 		"cover_outfield": cover_outfield, "keeper_goal_side": keeper_goal_side,

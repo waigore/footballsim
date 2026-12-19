@@ -24,6 +24,13 @@ static func _primary(data: Dictionary) -> Dictionary:
 	return {"shirt": shirt, "shorts": shorts}
 
 
+static func shirt(team: Dictionary) -> Color:
+	var kit: Dictionary = team.get("kit", {})
+	if kit.has("shirt"):
+		return kit["shirt"]
+	return team["data"]["color"]
+
+
 static func clash(a: Color, b: Color) -> bool:
 	var la: float = a.get_luminance()
 	var lb: float = b.get_luminance()

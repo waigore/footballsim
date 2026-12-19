@@ -194,7 +194,6 @@ func _advance_clock() -> void:
 	clock = from_date
 	if not _scoped():
 		clock = season.record.fixtures.next_date("")
-		SeasonAvailability.day_tick(from_date, clock)
 	else:
 		var other_next := SeasonHemisphere.next_date(season, SeasonHemisphere.other(hemisphere))
 		var own_next := SeasonHemisphere.next_date(season, hemisphere)
@@ -215,6 +214,17 @@ func _advance_clock() -> void:
 	trace.append("cup_state")
 	LeagueUefaState.start(season)
 	trace.append("uefa_state")
+	if not _scoped():
+		FriendliesMint.run(season)
+		var refreshed := season.record.fixtures.next_date("")
+		if refreshed != "":
+			clock = refreshed
+		season.save.set_date(clock)
+		season.save.set_matchday(season.matchday_of(clock))
+		SeasonAvailability.day_tick(from_date, clock)
+		season.save.reload()
+		season.rules_by = season.save.rules_by
+		season.rules = season.save.rules
 	season.record.interest.force_watch()
 	trace.append("interest")
 	_reset_market()
@@ -270,7 +280,8 @@ func _install_fixtures() -> int:
 		var cid := str(season.save.actives[i])
 		var rules := season.save.rules_for(cid)
 		var mode := str(rules.get("calendar_mode", "generated"))
-		var built := FixtureCalendar.build(mode, rules, seed + index * 7919 + i * 97, cid)
+		var built := LeagueSeasonBoot.build_fixtures(mode, rules,
+			seed + index * 7919 + i * 97, cid)
 		if mode == "real":
 			for fx in built:
 				fx["kickoff"] = FixtureCalendar.add_years(str(fx["kickoff"]), index)
@@ -297,6 +308,8 @@ static func cup_winners() -> Dictionary:
 	var out := {}
 	for row in PLDatabase.rows("SELECT DISTINCT competition_id FROM cup_tie;"):
 		var competition_id := str(row["competition_id"])
+		if not LeagueCup.is_cup(competition_id):
+			continue
 		var winner := LeagueCupState.winner(competition_id)
 		if winner != "":
 			out[competition_id] = winner
@@ -315,6 +328,8 @@ static func cup_runners() -> Dictionary:
 	var out := {}
 	for row in PLDatabase.rows("SELECT DISTINCT competition_id FROM cup_tie;"):
 		var competition_id := str(row["competition_id"])
+		if not LeagueCup.is_cup(competition_id):
+			continue
 		var runner := LeagueCupState.runner_up(competition_id)
 		if runner != "":
 			out[competition_id] = runner

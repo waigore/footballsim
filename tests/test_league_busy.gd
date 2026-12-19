@@ -15,10 +15,10 @@ var screen: LeagueScreen = null
 
 func before_all() -> void:
 	PLDatabase.cache_dir = CACHE_DIR
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var base := LeagueSeason.create("Chunked Base", "generated", "fixture_days", CHUNK_SEED + 1)
 	assert_not_null(base, "the chunked base season was not created")
 	TestSeasonMint.snapshot(base, SAVE_DIR, BASE_SNAP)
@@ -37,10 +37,10 @@ func after_all() -> void:
 		season = null
 	LeagueSeason.active = null
 	_clean()
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _clean() -> void:
@@ -93,8 +93,10 @@ func test_create_flips_its_door_and_blocks_the_hub() -> void:
 	assert_eq(screen.busy_door, "create", "A second door took the busy gate")
 	await _settle()
 	assert_false(screen.busy, "Create never released the busy door")
-	assert_eq(screen.mode, LeagueScreen.MODE_HUB, "Create did not land on the hub")
+	assert_eq(screen.mode, "setup", "Create did not open the setup step")
 	assert_not_null(screen.season, "Create finished without a season")
+	screen.click("setup:skip")
+	assert_eq(screen.mode, LeagueScreen.MODE_HUB, "SKIP did not land on the hub")
 	screen.click("back")
 	assert_true(screen.visible, "the back door stayed shut after Create")
 
@@ -229,7 +231,7 @@ func _close() -> void:
 	if LeagueSeason.active != null:
 		LeagueSeason.active.close()
 	LeagueSeason.active = null
-	LeagueSave.close()
+	LeagueSaveBoot.close()
 
 
 func _restore(name: String, snap: String = BASE_SNAP) -> LeagueSeason:
@@ -372,9 +374,9 @@ func test_a_clock_move_refreshes_the_league_mean_after_a_squad_change() -> void:
 	PLDatabase.execute(
 		"UPDATE player SET ovr = 99, pac = 99, sho = 99, pas = 99, dri = 99, def = 99, "
 		+ "phy = 99 WHERE club_id = ?;", [club])
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var date := season.save.current_date()
-	LeagueClock.move(season, date, FixtureCalendar.add_days(date, 1))
+	LeagueClock.move(season, date, CalendarArithmetic.add_days(date, 1))
 	var after := float((PoissonModel.league_means("PL") as Dictionary).get("attack", 0.0))
 	assert_true(after > before,
 		"the next day reused the league mean from before the squad change")

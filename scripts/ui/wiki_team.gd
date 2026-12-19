@@ -14,52 +14,16 @@ static func page(club_id: String, mode: String = "SIMPLIFIED") -> Dictionary:
 	if club.is_empty():
 		return WikiLeague.page()
 	var meta := WikiModel.repo().meta()
-	var table: Dictionary = club.get("table", {})
-	var out := {
-		"page": WikiModel.TEAM,
-		"id": club_id,
-		"title": str(club["name"]).to_upper(),
-		"eyebrow": "%s  ·  %s" % [str(club["abbr"]), str(club["nickname"]).to_upper()],
-		"subtitle": "%s  ·  %s  ·  %s" % [str(club["stadium"]).to_upper(), str(club["city"]).to_upper(), str(club["manager"]).to_upper()],
-		"accent": club["color"],
-		"flag": EntityLabel.club_flag(club_id),
-		"blocks": [],
-	}
+	var out := _page_shell(club, club_id)
 	out["blocks"].append(WikiCompetitions.link(str(club.get("competition", ""))))
 	out["blocks"].append({"k": "chips", "items": [_manager_chip(club, club_id)]})
 	out["blocks"].append({"k": "section", "text": WikiLedger.record_label(str(meta["season_label"]))})
-	out["blocks"].append({
-		"k": "kv",
-		"items": [
-			["POSITION", or_dash(table, "position"), true],
-			["POINTS", or_dash(table, "points"), true],
-			["PLAYED", or_dash(table, "played"), false],
-			["WON", or_dash(table, "won"), false],
-			["DRAWN", or_dash(table, "drawn"), false],
-			["LOST", or_dash(table, "lost"), false],
-			["GOALS FOR", or_dash(table, "gf"), false],
-			["GOALS AGAINST", or_dash(table, "ga"), false],
-			["CAPACITY", WikiTeamFinance.thousands(int(club["capacity"])), false],
-			["PREFERRED", preferred_formation(club), false],
-		],
-	})
+	out["blocks"].append({"k": "kv", "items": _summary_items(club)})
 	WikiTeamFinance.append_blocks(out, club_id)
 	_append_coefficient(out, club_id, club)
 	WikiTeamRoster.append_squad_list(out, club_id)
-	var race := PositionRace.series(club_id)
-	if not race.is_empty():
-		out["blocks"].append({"k": "section",
-			"text": "POSITION  ·  %d FIXTURE DAYS" % (race["days"] as Array).size()})
-		out["blocks"].append({
-			"k": "spark", "points": race["days"], "clubs": int(race["clubs"]),
-			"place": int(race["place"]), "best": int(race["best"]), "worst": int(race["worst"]),
-			"accent": WikiModel.hex(club.get("color", Color.WHITE)),
-		})
-	out["blocks"].append({"k": "section", "text": "TACTICAL PROFILE"})
-	var bars: Array = []
-	for pair in STYLE_LABELS:
-		bars.append([str(pair[1]), float(club.get("style", {}).get(pair[0], 0.5))])
-	out["blocks"].append({"k": "bars", "items": bars})
+	_append_position_race(out, club, club_id)
+	_append_tactical_profile(out, club)
 	WikiTeamRoster.append_squad(out, club_id, mode, club)
 	WikiTeamAcademy.append_academy(out, club_id, club)
 	WikiTeamRoster.append_registration(out, club_id)
@@ -70,6 +34,56 @@ static func page(club_id: String, mode: String = "SIMPLIFIED") -> Dictionary:
 	WikiTeamFixtures.append_upcoming(out, club_id)
 	out["blocks"].append_array(WikiLedger.club_blocks(club_id))
 	return out
+
+
+static func _page_shell(club: Dictionary, club_id: String) -> Dictionary:
+	return {
+		"page": WikiModel.TEAM,
+		"id": club_id,
+		"title": str(club["name"]).to_upper(),
+		"eyebrow": "%s  ·  %s" % [str(club["abbr"]), str(club["nickname"]).to_upper()],
+		"subtitle": "%s  ·  %s  ·  %s" % [str(club["stadium"]).to_upper(), str(club["city"]).to_upper(), str(club["manager"]).to_upper()],
+		"accent": club["color"],
+		"flag": EntityLabel.club_flag(club_id),
+		"blocks": [],
+	}
+
+
+static func _summary_items(club: Dictionary) -> Array:
+	var table: Dictionary = club.get("table", {})
+	return [
+		["POSITION", or_dash(table, "position"), true],
+		["POINTS", or_dash(table, "points"), true],
+		["PLAYED", or_dash(table, "played"), false],
+		["WON", or_dash(table, "won"), false],
+		["DRAWN", or_dash(table, "drawn"), false],
+		["LOST", or_dash(table, "lost"), false],
+		["GOALS FOR", or_dash(table, "gf"), false],
+		["GOALS AGAINST", or_dash(table, "ga"), false],
+		["CAPACITY", WikiTeamFinance.thousands(int(club["capacity"])), false],
+		["PREFERRED", preferred_formation(club), false],
+	]
+
+
+static func _append_position_race(out: Dictionary, club: Dictionary, club_id: String) -> void:
+	var race := PositionRace.series(club_id)
+	if race.is_empty():
+		return
+	out["blocks"].append({"k": "section",
+		"text": "POSITION  ·  %d FIXTURE DAYS" % (race["days"] as Array).size()})
+	out["blocks"].append({
+		"k": "spark", "points": race["days"], "clubs": int(race["clubs"]),
+		"place": int(race["place"]), "best": int(race["best"]), "worst": int(race["worst"]),
+		"accent": WikiModel.hex(club.get("color", Color.WHITE)),
+	})
+
+
+static func _append_tactical_profile(out: Dictionary, club: Dictionary) -> void:
+	out["blocks"].append({"k": "section", "text": "TACTICAL PROFILE"})
+	var bars: Array = []
+	for pair in STYLE_LABELS:
+		bars.append([str(pair[1]), float(club.get("style", {}).get(pair[0], 0.5))])
+	out["blocks"].append({"k": "bars", "items": bars})
 
 
 static func _append_coefficient(out: Dictionary, club_id: String, _club: Dictionary) -> void:

@@ -12,4 +12,6 @@ static func collect(scope: String) -> Array:
 			return GeometryPyramidScopes.balance_breaches(LeagueGeometryScopes.active_leagues())
 		"cup":
 			return GeometryCupScopes.cup_breaches()
+		"split":
+			return GeometrySplitScopes.split_breaches()
 	return []

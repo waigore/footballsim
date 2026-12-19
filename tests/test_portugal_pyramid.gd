@@ -18,7 +18,7 @@ func before_all() -> void:
 	LeagueSave.dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	season = _finished("Portuguese Pair", SEED, PORTUGUESE)
 	assert_not_null(season, "the Portuguese pair season was not created")
 	slug = season.save.slug
@@ -34,7 +34,7 @@ func after_all() -> void:
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _clean() -> void:
@@ -157,7 +157,7 @@ func test_the_playoff_pairs_the_lp1_sixteenth_with_an_eligible_lp2_club() -> voi
 	assert_true(str(tie["home"]) == sixteenth or str(tie["away"]) == sixteenth,
 		"the LP1 sixteenth is not in the play-off")
 	var second_id := str(tie["home"]) if str(tie["away"]) == sixteenth else str(tie["away"])
-	assert_eq(str(PLRepository.shared().club(second_id).get("reserve_of", "")), "",
+	assert_eq(str(PLRepositoryDoors.shared().club(second_id).get("reserve_of", "")), "",
 		"the play-off handed a reserve side a place")
 	assert_eq(LeaguePyramid.competition_of(second_id), "LP2",
 		"the challenger is not a Liga Portugal 2 club")
@@ -169,10 +169,10 @@ func test_a_reserve_side_never_takes_a_promotion_place() -> void:
 	var bracket := LeaguePlayoffs.build(current, "LP2")
 	var promoted := str(bracket.get("promoted_club_id", ""))
 	if promoted != "":
-		assert_eq(str(PLRepository.shared().club(promoted).get("reserve_of", "")), "",
+		assert_eq(str(PLRepositoryDoors.shared().club(promoted).get("reserve_of", "")), "",
 			"a reserve side won promotion")
 	assert_true(PortugalBTeams.is_filial(str(TeamData.team_ids("LP2").filter(
-		func(id): return str(PLRepository.shared().club(str(id)).get("reserve_of", "")) != ""
+		func(id): return str(PLRepositoryDoors.shared().club(str(id)).get("reserve_of", "")) != ""
 	)[0])), "the seed ships no reserve side")
 	current.close()
 
@@ -270,7 +270,7 @@ func test_the_seed_order_reads_the_prior_season_archive() -> void:
 				"INSERT OR REPLACE INTO season_archive (season_index, competition_id, club_id, "
 				+ "club_name, position, points) VALUES (?, ?, ?, ?, ?, ?);",
 				[played, cid, str(club_id),
-				 str(PLRepository.shared().club(str(club_id)).get("name", "")), pos, 100 - pos])
+				 str(PLRepositoryDoors.shared().club(str(club_id)).get("name", "")), pos, 100 - pos])
 	PLDatabase.transaction("COMMIT;")
 	var field: Array = []
 	for club_id in TeamData.team_ids("LP1"):

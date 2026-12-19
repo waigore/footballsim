@@ -10,7 +10,7 @@ func before_all() -> void:
 	LeagueSave.dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var seed_save := SeasonBootstrap.create("Pristine", LeagueRules.defaults())
 	assert_not_null(seed_save, "the pristine save was not created: %s" % LeagueSave.last_error)
 	_snapshot(seed_save)
@@ -24,7 +24,7 @@ func after_all() -> void:
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 func _snapshot(save: LeagueSave) -> void:
 	save.ensure_open()
@@ -170,7 +170,7 @@ func test_closing_returns_to_the_single_match_cache() -> void:
 	var db := PLDatabase.get_db()
 	assert_not_null(db, "the cached seed did not reopen")
 	assert_eq(PLDatabase.current_path(), cache, "single-match mode is not on the cached seed")
-	assert_eq(PLRepository.shared().table("PL").size(), 20, "the seed table did not come back")
+	assert_eq(PLRepositorySeason.shared().table("PL").size(), 20, "the seed table did not come back")
 
 
 func test_quick_save_stamps_the_live_save() -> void:

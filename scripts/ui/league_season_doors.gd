@@ -2,51 +2,68 @@ class_name LeagueSeasonDoors
 extends RefCounted
 
 
-static func press(screen: Object, id: String) -> bool:
-	if id.begins_with(LeagueHubFilters.ALL_CHIP):
+static var ROUTES := {
+	LeagueHubFilters.ALL_CHIP: func(screen: Object, rest: String) -> bool:
 		if screen.mode != screen.MODE_HUB:
 			return false
-		var comp := id.substr(LeagueHubFilters.ALL_CHIP.length())
 		var filter: Dictionary = screen.state.hub_filter
-		filter["league"] = "" if str(filter.get("league", "")) == comp else comp
+		filter["league"] = "" if str(filter.get("league", "")) == rest else rest
 		screen.state.hub_scroll = 0.0
 		screen.refresh()
-		return true
-	if id == LeagueHubFilters.INTEREST_CHIP:
+		return true,
+	LeagueHubFilters.INTEREST_CHIP: func(screen: Object, _rest: String) -> bool:
 		if screen.mode != screen.MODE_HUB:
 			return false
 		var current: Dictionary = screen.state.hub_filter
 		current["interest"] = not bool(current.get("interest", false))
 		screen.state.hub_scroll = 0.0
 		screen.refresh()
-		return true
-	if id.begins_with("toggle:"):
-		toggle_fixture(screen, id.substr(7))
+		return true,
+	"toggle:": func(screen: Object, rest: String) -> bool:
+		toggle_fixture(screen, rest)
 		screen.refresh()
-		return true
-	if id.begins_with("fixture:"):
-		press_fixture(screen, id.substr(8))
-		return true
-	if id.begins_with("day:"):
+		return true,
+	"fixture:": func(screen: Object, rest: String) -> bool:
+		press_fixture(screen, rest)
+		return true,
+	"day:": func(screen: Object, rest: String) -> bool:
 		screen.state.advance_notice = ""
-		LeagueCalendar.pick(screen, id.substr(4))
-		return true
-	if id.begins_with("cal:"):
+		LeagueCalendar.pick(screen, rest)
+		return true,
+	"cal:": func(screen: Object, rest: String) -> bool:
 		screen.state.advance_notice = ""
-		LeagueCalendar.set_filter(screen, id.substr(4))
-		return true
-	if id.begins_with("month:"):
+		LeagueCalendar.set_filter(screen, rest)
+		return true,
+	"month:": func(screen: Object, rest: String) -> bool:
 		screen.state.advance_notice = ""
-		LeagueCalendar.shift(screen, int(id.substr(6)))
-		return true
-	if id.begins_with("statsday:"):
-		open_day(screen, id.substr(9))
+		LeagueCalendar.shift(screen, int(rest))
+		return true,
+	"statsday:": func(screen: Object, rest: String) -> bool:
+		open_day(screen, rest)
 		screen.refresh()
-		return true
-	if id == "suggest":
-		screen.season.suggest()
+		return true,
+	"suggest": func(screen: Object, _rest: String) -> bool:
+		if screen.season == null:
+			return false
+		var outcome: Dictionary = LeaguePlanner.arm(screen.season)
+		var ids: Array = outcome.get("ids", [])
+		var armed := int(outcome.get("armed", 0))
+		screen.set_meta("suggest_date", str(screen.season.save.current_date()))
+		screen.set_meta("suggest_notice",
+			("%d WATCHES SUGGESTED · CONTINUE OPENS THE NEXT WATCH" % ids.size())
+			if armed > 0 else "ALL TOP PICKS ALREADY ON WATCH")
 		screen.refresh()
-		return true
+		return true,
+}
+
+
+static func press(screen: Object, id: String) -> bool:
+	if ROUTES.has(id):
+		return bool((ROUTES[id] as Callable).call(screen, ""))
+	for token in ROUTES:
+		var key := str(token)
+		if key.ends_with(":") and id.begins_with(key):
+			return bool((ROUTES[token] as Callable).call(screen, id.substr(key.length())))
 	return false
 
 
@@ -105,11 +122,16 @@ static func settled_between(season: LeagueSeason, from: String, end: String) -> 
 
 
 static func continue_day(screen) -> LeagueBusyJob:
-	if screen.mode == screen.MODE_REPORT:
-		leave_results(screen)
-		return null
+	if screen.mode == "interest_news" and screen.season != null:
+		LeagueInterestEvent.mark_viewed(screen.season.save,
+			screen.season.save.current_date())
 	if screen.season == null or screen.season.finishing:
 		screen.refresh()
+		return null
+	if LeagueInterest.active(screen.season.save):
+		return continue_auto(screen)
+	if screen.mode == screen.MODE_REPORT:
+		leave_results(screen)
 		return null
 	var job: LeagueBusyJob = LeagueSeasonAdvance.begin(screen.season)
 	if job == null:
@@ -117,6 +139,64 @@ static func continue_day(screen) -> LeagueBusyJob:
 		return null
 	screen.set("busy_finish", func(finished: LeagueBusyJob) -> void: finish_continue(screen, finished))
 	return job
+
+
+static func continue_auto(screen: Object) -> LeagueBusyJob:
+	screen.state.advance_notice = ""
+	if screen.mode == screen.MODE_HUB:
+		var played := _watched_today(screen.season)
+		if not played.is_empty():
+			screen.pages.show_roundup(played)
+			return null
+	screen.set_meta("busy_stop_ok", true)
+	var job: LeagueBusyJob = LeagueSeasonAdvance.auto(screen.season, true)
+	if job == null:
+		screen.set_meta("busy_stop_ok", false)
+		screen.refresh()
+		return null
+	screen.set("busy_finish", func(finished: LeagueBusyJob) -> void: finish_auto(screen, finished))
+	return job
+
+
+static func _watched_today(season: LeagueSeason) -> Array:
+	var out: Array = []
+	if season == null or season.save == null:
+		return out
+	for fx in season.record.fixtures.on(season.save.current_date()):
+		if int((fx as Dictionary).get("watched", 0)) != 1:
+			continue
+		if str((fx as Dictionary).get("status", "")) != "played":
+			return []
+		out.append(season.report(str(fx["id"])))
+	return out
+
+
+static func finish_auto(screen: Object, job: LeagueBusyJob) -> void:
+	var result: Dictionary = job.result if job.result is Dictionary else {}
+	screen.set_meta("busy_stop_ok", false)
+	var stop := str(result.get("stop", ""))
+	if bool(result.get("complete", false)) or stop == "podium":
+		LeagueDoors.go(screen, screen.MODE_PODIUM)
+		screen.state.month = LeagueMonth.state_month(screen.season, screen.state.month)
+		screen.refresh()
+		return
+	if stop == "news":
+		if screen.poses.of("interest_news") != null:
+			LeagueDoors.go(screen, "interest_news")
+		screen.state.month = LeagueMonth.state_month(screen.season, screen.state.month)
+		screen.refresh()
+		return
+	var pending: Array = result.get("pending", [])
+	if not pending.is_empty() and bool(result.get("play", false)):
+		var watch: Dictionary = screen.season.start_watch(str(_held(pending)["id"]))
+		if not watch.is_empty():
+			request_watch(screen, watch)
+			return
+	if stop == "stopped":
+		var landed := str(result.get("end", result.get("date", "")))
+		screen.state.advance_notice = "STOPPED AT %s" % FixtureCalendar.day_label(landed)
+	screen.state.month = LeagueMonth.state_month(screen.season, screen.state.month)
+	screen.refresh()
 
 
 static func finish_continue(screen: Object, job: LeagueBusyJob) -> void:
@@ -176,7 +256,32 @@ static func toggle_fixture(screen, fixture_id: String) -> void:
 	var fx: Dictionary = screen.season.record.fixtures.one(fixture_id)
 	if fx.is_empty() or str(fx["status"]) == "played":
 		return
-	screen.season.set_watch(fixture_id, int(fx["watched"]) != 1)
+	if int(fx["watched"]) == 1:
+		var sides := followed_sides(screen.season, fx)
+		var input = screen.get("input")
+		var confirm: LeagueWatchConfirm = null
+		if input != null:
+			confirm = input.watch_confirm as LeagueWatchConfirm
+		if not sides.is_empty() and confirm != null:
+			confirm.ask(screen, fx, sides)
+			return
+		screen.season.set_watch(fixture_id, false)
+		return
+	screen.season.set_watch(fixture_id, true)
+
+
+static func followed_sides(season: LeagueSeason, fx: Dictionary) -> Array:
+	var out: Array = []
+	if season == null or season.save == null:
+		return out
+	var sides := [["home", "home_abbr", "home_name"], ["away", "away_abbr", "away_name"]]
+	for pair in sides:
+		var cid := str(fx.get(str(pair[0]) + "_club_id", ""))
+		if cid == "" or not LeagueInterest.follows(season.save, cid):
+			continue
+		out.append({"id": cid, "abbr": str(fx.get(str(pair[1]), "")),
+			"name": str(fx.get(str(pair[2]), ""))})
+	return out
 
 
 static func resume_watch(screen: Object, fixture_id: String) -> void:
@@ -228,6 +333,23 @@ static func set_interest(screen, club_id: String, follow: bool) -> bool:
 	if follow:
 		screen.state.interest_query = ""
 	return true
+
+
+static func seek_interest(screen: Object) -> bool:
+	if screen == null or screen.season == null or screen.season.save == null:
+		return false
+	if screen.season.finishing or LeagueBusy.busy(screen):
+		return false
+	var save: LeagueSave = screen.season.save
+	if not LeagueInterest.active(save):
+		return false
+	var date := str(save.current_date())
+	if not LeagueInterestEvent.unviewed(save, date).is_empty():
+		return false
+	if not LeagueSeasonAdvance._attention(screen.season, date).is_empty():
+		return false
+	return LeagueBusy.next(screen, LeagueBusy.CONTINUE,
+		func() -> LeagueBusyJob: return continue_day(screen))
 
 
 static func set_player_interest(screen: Object, player_id: String, star: bool) -> bool:

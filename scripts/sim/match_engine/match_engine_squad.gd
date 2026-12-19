@@ -1,37 +1,12 @@
 extends "res://scripts/sim/match_engine/match_engine_core.gd"
 
 
-const XG_SCALE := 0.36
-
-
-const XG_CONTEST_ELASTICITY := 0.13
-
-
-const XG_HOME_EDGE := 0.0
-
-
-const XG_ON_TARGET_BASE := 0.26
-
-
-const PENALTY_BASE := 0.76
-
-
-const PENALTY_PER_SHOOTING := 0.0018
+const XG_SCALE := MatchPricingSheet.XG_SCALE
+const XG_CONTEST_ELASTICITY := MatchPricingSheet.XG_CONTEST_ELASTICITY
+const XG_HOME_EDGE := MatchPricingSheet.XG_HOME_EDGE
 
 
 var xg_form: Array = [1.0, 1.0]
-
-
-func _shot_split(xg: float, save_chance: float) -> Array:
-	var save: float = clampf(save_chance, 0.0, 1.0)
-	var land: float = 1.0 - save
-	var on_target: float = clampf(minf(XG_ON_TARGET_BASE + xg, xg / maxf(land, 0.0001)), 0.0, 0.92)
-	var planned: float = clampf((xg - on_target * land) / maxf(save, 0.06), 0.0, on_target)
-	return [planned, maxf(0.0, on_target - planned)]
-
-
-func penalty_conversion(p: MatchPlayer) -> float:
-	return clampf(PENALTY_BASE + float(p.attr["sho"]) * PENALTY_PER_SHOOTING, 0.05, 0.95)
 
 
 func style_of(t: int) -> Dictionary:
@@ -47,29 +22,12 @@ func push_of(p) -> float:
 func _calibrate_finishing() -> void:
 	var h := str(teams[0]["id"])
 	var a := str(teams[1]["id"])
-	var terms := PoissonModel.exponent_terms(h, a)
-	var attack: Vector2 = terms["attack"]
-	var defence: Vector2 = terms["defence"]
-	var ex := PoissonModel.side_exponents(h, a)
-	var total: float = PoissonModel.HOME_XG + PoissonModel.AWAY_XG
-	var open_total: float = (PoissonModel.HOME_XG * exp(ex.x) + PoissonModel.AWAY_XG * exp(ex.y)) / total
-	var open_home: float = minf(open_total, sqrt(open_total * exp(ex.x)))
-	var open_away: float = minf(open_total, sqrt(open_total * exp(ex.y)))
-	var venue: float = exp(XG_HOME_EDGE)
-	var base_home: float = exp(XG_CONTEST_ELASTICITY * (attack.x + defence.x)) * venue * open_home
-	var base_away: float = exp(XG_CONTEST_ELASTICITY * (attack.y + defence.y)) / venue * open_away
-	var factor := FixtureConditions.multiplier(condition_weather) * condition_total
-	xg_form[0] = base_home * factor * condition_home
-	xg_form[1] = base_away * factor * condition_away
-	if ConditionsConstraints.enabled:
-		ConditionsConstraints.audit("price", {
-			"conditions": {
-				"weather": condition_weather, "home": condition_home,
-				"away": condition_away, "total": condition_total,
-			},
-			"base_home": base_home, "base_away": base_away,
-			"xg_form_home": xg_form[0], "xg_form_away": xg_form[1],
-		})
+	var form := MatchPricingSheet.xg_form(h, a, {
+		"weather": condition_weather, "home": condition_home,
+		"away": condition_away, "total": condition_total,
+	})
+	xg_form[0] = form[0]
+	xg_form[1] = form[1]
 
 
 var _squad_rev := 0
@@ -112,10 +70,7 @@ func home_factor(p) -> float:
 
 
 func kit_color(t: int) -> Color:
-	var kit: Dictionary = teams[t].get("kit", {})
-	if kit.has("shirt"):
-		return kit["shirt"]
-	return teams[t]["data"]["color"]
+	return Kits.shirt(teams[t])
 
 func _blank_stats() -> Dictionary:
 	return {

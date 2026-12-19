@@ -50,7 +50,7 @@ func test_the_seed_ships_the_dutch_pair() -> void:
 func test_the_seed_flags_the_jong_sides() -> void:
 	var found := 0
 	for club_id in TeamData.team_ids("ED"):
-		var club := PLRepository.shared().club(str(club_id))
+		var club := PLRepositoryDoors.shared().club(str(club_id))
 		var senior := str(club.get("reserve_of", ""))
 		if senior == "":
 			continue
@@ -117,7 +117,10 @@ func test_the_bands_read_each_dutch_tier() -> void:
 func test_the_pair_builds_two_full_calendars() -> void:
 	var current := _fresh()
 	assert_eq(current.save.competition_ids(), DUTCH, "the save lost a tier")
-	assert_eq(int(current.state()["total"]), 686, "the Dutch pair is not two full calendars")
+	var total := int(PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM league_fixture WHERE stage <> ?;",
+		[TieReports.STAGE]).get("n", 0))
+	assert_eq(int(current.state()["total"]), total, "the Dutch pair is not two full calendars")
 	assert_eq(current.record.fixtures.all(-1, "ER").size(), 306, "the Eredivisie is not a double round robin")
 	assert_eq(current.record.fixtures.all(-1, "ED").size(), 380, "the Eerste Divisie is not a double round robin")
 	assert_eq(current.record.standings.table("ER").size(), 18, "the Eredivisie table is the wrong size")
@@ -168,7 +171,7 @@ func test_the_nacompetitie_field_is_four_periods_plus_two_by_place() -> void:
 	for club_id in six:
 		assert_false(unique.has(str(club_id)), "a club entered the nacompetitie twice")
 		unique[str(club_id)] = true
-		assert_eq(str(PLRepository.shared().club(str(club_id)).get("reserve_of", "")), "",
+		assert_eq(str(PLRepositoryDoors.shared().club(str(club_id)).get("reserve_of", "")), "",
 			"a Jong side entered the nacompetitie")
 	current.close()
 
@@ -305,7 +308,7 @@ func test_the_uefa_dutch_entrants_are_real_clubs() -> void:
 		+ "WHERE m.competition_id IN ('UCL','UEL','UECL') AND c.country = 'NED' AND c.stub = 0;")
 	assert_gte(rows.size(), 6, "the seed entered fewer than six real Dutch clubs into Europe")
 	for row in rows:
-		var club := PLRepository.shared().club(str(row["member_id"]))
+		var club := PLRepositoryDoors.shared().club(str(row["member_id"]))
 		assert_eq(str(club["country"]), "NED", "a Dutch entrant carries another country")
 		assert_eq(str(club.get("stub", 0)), "0", "%s should be a real club" % row["member_id"])
 

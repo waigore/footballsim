@@ -8,6 +8,9 @@ const CLUB := "ENG-MUN1"
 const DAY1 := "wiki_day1.sqlite"
 const DAY2 := "wiki_day2.sqlite"
 const DAY4 := "wiki_day4.sqlite"
+const ACADEMY_SEED := 8418
+const ACADEMY_DATE := "2026-08-20"
+const ACADEMY_STAGE := "academy_pristine.sqlite"
 
 var season: LeagueSeason = null
 var pristine_ready := false
@@ -19,9 +22,17 @@ func before_all() -> void:
 	LeagueSave.dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
-	var built := LeagueSeason.create("_wiki_pristine", "generated", "fixture_days", SEED)
+	PLDatabase.invalidate_caches()
+	var built := LeagueSeason.create("_wiki_pristine", "generated", "", SEED)
 	assert_not_null(built, "the wiki pristine season was not created")
+	FriendliesMint._clear()
+	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
+	var first_league := str(PLDatabase.row(
+		"SELECT MIN(kickoff) AS d FROM league_fixture WHERE competition_id = 'PL';").get(
+		"d", ""))
+	assert_true(first_league != "", "the wiki pristine calendar has no Premier League day")
+	built.save.set_date(first_league)
 	TestSeasonMint.snapshot(built, SAVE_DIR)
 	built.advance()
 	TestSeasonMint.snapshot(built, SAVE_DIR, DAY1)
@@ -30,6 +41,13 @@ func before_all() -> void:
 	built.advance()
 	TestSeasonMint.snapshot(built, SAVE_DIR, DAY4)
 	built.close()
+	PLDatabase.reset()
+	PLDatabase.invalidate_caches()
+	var academy := LeagueSeason.create("_academy_pristine", "generated", "fixture_days",
+		ACADEMY_SEED, ["PL"], false)
+	assert_not_null(academy, "the academy UI pristine was not created")
+	TestSeasonMint.snapshot(academy, SAVE_DIR, ACADEMY_STAGE)
+	academy.close()
 	pristine_ready = true
 	wiki = Control.new()
 	wiki.set_script(load("res://scripts/ui/wiki_screen.gd"))
@@ -49,7 +67,7 @@ func after_all() -> void:
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _fresh(name: String, stage: String = TestSeasonMint.PRISTINE) -> LeagueSeason:
@@ -64,7 +82,7 @@ func _fresh(name: String, stage: String = TestSeasonMint.PRISTINE) -> LeagueSeas
 
 func test_the_league_page_results_are_the_season_s_own_day() -> void:
 	var current := _fresh("season_day", DAY1)
-	var first: Dictionary = current.record.fixtures.all(1)[0]
+	var first: Dictionary = current.record.fixtures.all(1, "PL")[0]
 	var page := WikiModel.page(WikiModel.LEAGUE, "")
 	assert_true(_flatten(page).contains("LATEST RESULTS  ·  SEASON"), "the results block is not labelled for the season")
 	var rows := _rows_below(page, "LATEST RESULTS  ·  SEASON")
@@ -88,7 +106,7 @@ func test_the_league_page_scorer_chart_is_the_season_s() -> void:
 func test_the_club_page_reads_the_live_row() -> void:
 	var current := _fresh("season_club_live", DAY1)
 	var club_id := ""
-	for fx in current.record.fixtures.all(1):
+	for fx in current.record.fixtures.all(1, "PL"):
 		if int(fx["home_goals"]) > 0:
 			club_id = str(fx["home_club_id"])
 			break
@@ -125,7 +143,7 @@ func test_the_player_page_reads_the_season_line() -> void:
 
 func test_a_player_who_has_not_played_says_so() -> void:
 	var current := _fresh("season_unused", DAY1)
-	var first: Dictionary = current.record.fixtures.all(1)[0]
+	var first: Dictionary = current.record.fixtures.all(1, "PL")[0]
 	var club_id := str(first["home_club_id"])
 	var squad := PLRepository.shared().squad(club_id)
 	var unused := str(squad[squad.size() - 1]["id"])
@@ -136,7 +154,7 @@ func test_a_player_who_has_not_played_says_so() -> void:
 func test_closing_the_season_returns_the_snapshot_pages() -> void:
 	var current := _fresh("season_close", DAY1)
 	current.close()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var text := _flatten(WikiModel.page(WikiModel.LEAGUE, ""))
 	assert_true(text.contains("LATEST RESULTS  ·  SNAPSHOT"), "the league page did not fall back to the snapshot")
 	assert_false(text.contains("LATEST RESULTS  ·  SEASON"), "the league page kept the closed season's ledger")
@@ -149,9 +167,9 @@ func test_closing_the_season_returns_the_snapshot_pages() -> void:
 func test_a_club_page_marks_an_injured_player_with_his_return_day() -> void:
 	var current := _fresh("season_injury", DAY1)
 	_clear_absences()
-	var first: Dictionary = current.record.fixtures.all(1)[0]
+	var first: Dictionary = current.record.fixtures.all(1, "PL")[0]
 	var club_id := str(first["home_club_id"])
-	var id := str(TeamData.get_team(club_id)["starters"][0]["id"])
+	var id := str(PLRepositoryPlayers.shared().team(club_id)["starters"][0]["id"])
 	SeasonAvailability.injure(id, club_id, "2026-08-15", "muscle", 21, 1.0)
 	var page := WikiModel.page(WikiModel.TEAM, club_id)
 	var rows := _squad_rows(page)
@@ -168,7 +186,7 @@ func test_a_club_page_marks_an_injured_player_with_his_return_day() -> void:
 			other = str(cells[status_col])
 	assert_eq(status, "INJ  ·  BACK 5/SEP/2026", "the injured row does not read like a calendar")
 	assert_eq(other, "", "a fit player carries a status")
-	var xi := LineupSelection.pick(TeamData.get_team(club_id))
+	var xi := LineupPick.pick(PLRepositoryPlayers.shared().team(club_id))
 	for p in xi:
 		assert_ne(str(p["id"]), id, "the injured player is still in the XI")
 	_clear_absences()
@@ -177,13 +195,13 @@ func test_a_club_page_marks_an_injured_player_with_his_return_day() -> void:
 func test_a_ban_reads_back_from_the_fixture_that_ends_it() -> void:
 	var current := _fresh("season_ban", DAY1)
 	_clear_absences()
-	var first: Dictionary = current.record.fixtures.all(1)[0]
+	var first: Dictionary = current.record.fixtures.all(1, "PL")[0]
 	var club_id := str(first["home_club_id"])
-	var id := str(TeamData.get_team(club_id)["starters"][1]["id"])
-	SeasonAvailability.suspend(id, club_id, 2, "red", "2026-08-15")
-	var upcoming := PLRepository.shared().upcoming(club_id, 3)
-	assert_gte(upcoming.size(), 3, "the season has too few fixtures left to read a ban")
+	var id := str(PLRepositoryPlayers.shared().team(club_id)["starters"][1]["id"])
 	var league := SeasonAvailability.league_of(club_id)
+	SeasonAvailability.suspend(id, club_id, 2, "red", str(first["kickoff"]))
+	var upcoming := PLRepository.shared().upcoming(club_id, 3, league)
+	assert_gte(upcoming.size(), 3, "the season has too few fixtures left to read a ban")
 	var want := "BAN  ·  %s  ·  BACK %s" % [SeasonAvailability.competition_label(league),
 		FixtureCalendar.day_label(str(upcoming[2]["kickoff"]))]
 	var page := WikiModel.page(WikiModel.TEAM, club_id)
@@ -208,7 +226,7 @@ func test_a_ban_reads_back_from_the_fixture_that_ends_it() -> void:
 func test_a_fit_player_page_says_nothing_about_availability() -> void:
 	_fresh("season_fit", DAY1)
 	_clear_absences()
-	var club_id := str(season.record.fixtures.all(1)[0]["home_club_id"])
+	var club_id := str(season.record.fixtures.all(1, "PL")[0]["home_club_id"])
 	var rows := _squad_rows(WikiModel.page(WikiModel.TEAM, club_id))
 	assert_eq(_status_col(WikiModel.page(WikiModel.TEAM, club_id)), -1,
 		"an available squad carries a status column")
@@ -223,7 +241,7 @@ func test_the_return_wording_never_shows_a_day_count() -> void:
 	var current := _fresh("season_return", DAY1)
 	var today := WikiAbsence.season_day()
 	assert_ne(today, "", "the open season has no day")
-	var derived := FixtureCalendar.day_label(FixtureCalendar.add_days(today, 10))
+	var derived := FixtureCalendar.day_label(CalendarArithmetic.add_days(today, 10))
 	assert_eq(WikiAbsence.injury_return({"kind": "injury", "due_on": "", "days_left": 10}),
 		"BACK " + derived, "an injury without a due date has no return day")
 	assert_eq(WikiAbsence.injury_return({"kind": "injury", "due_on": "", "days_left": 0}), "",
@@ -232,7 +250,7 @@ func test_the_return_wording_never_shows_a_day_count() -> void:
 		"a body with no known return loses its kind")
 	assert_eq(WikiAbsence.status({"kind": "suspension", "matches_left": 0}, ""), "BAN",
 		"a served ban still reads as out")
-	var club_id := str(current.record.fixtures.all(1)[0]["home_club_id"])
+	var club_id := str(current.record.fixtures.all(1, "PL")[0]["home_club_id"])
 	assert_eq(WikiAbsence.ban_return(club_id, 400), "BACK AFTER SEASON",
 		"a ban past the calendar names a fixture that never comes")
 	assert_eq(WikiAbsence.status({"kind": "injury", "due_on": "2026-09-05"}, club_id),
@@ -241,7 +259,7 @@ func test_the_return_wording_never_shows_a_day_count() -> void:
 
 func test_the_history_door_reads_the_season_s_own_lines() -> void:
 	var current := _fresh("season_history", DAY1)
-	var first: Dictionary = current.record.fixtures.all(1)[0]
+	var first: Dictionary = current.record.fixtures.all(1, "PL")[0]
 	var scorers: Array = current.record.report.top_scorers(5)
 	var player_id := str(scorers[0]["player_id"])
 	var lines := PlayerHistory.club_lines(player_id)
@@ -266,7 +284,7 @@ func test_the_history_door_reads_the_season_s_own_lines() -> void:
 
 func test_the_club_page_shows_the_season_s_results_and_what_is_next() -> void:
 	var current := _fresh("upcoming_day_one", DAY1)
-	var day_one: Array = current.record.fixtures.all(1)
+	var day_one: Array = current.record.fixtures.all(1, "PL")
 	var club_id := str(day_one[0]["home_club_id"])
 	var page := WikiModel.page(WikiModel.TEAM, club_id)
 	var text := _flatten(page)
@@ -287,7 +305,7 @@ func test_the_club_page_shows_the_season_s_results_and_what_is_next() -> void:
 
 func test_the_fixtures_ahead_run_soonest_first() -> void:
 	var current := _fresh("upcoming_order", DAY4)
-	var club_id := str(current.record.fixtures.all(1)[0]["home_club_id"])
+	var club_id := str(current.record.fixtures.all(1, "PL")[0]["home_club_id"])
 	var rows := WikiModel.repo().upcoming(club_id, 6)
 	assert_gte(rows.size(), 1, "a club has no run of fixtures ahead")
 	var previous := ""
@@ -300,7 +318,7 @@ func test_the_fixtures_ahead_run_soonest_first() -> void:
 
 func test_each_fixture_ahead_opens_the_opponent() -> void:
 	var current := _fresh("upcoming_doors", DAY4)
-	var club_id := str(current.record.fixtures.all(1)[0]["home_club_id"])
+	var club_id := str(current.record.fixtures.all(1, "PL")[0]["home_club_id"])
 	var page := WikiModel.page(WikiModel.TEAM, club_id)
 	var rows := _rows_below(page, "NEXT FIXTURES  ·  SEASON")
 	assert_gte(rows.size(), 1, "no row to check")
@@ -314,7 +332,7 @@ func test_each_fixture_ahead_opens_the_opponent() -> void:
 func test_without_a_season_the_page_reads_the_snapshot_ahead() -> void:
 	var current := _fresh("upcoming_snapshot", DAY1)
 	current.close()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var page := WikiModel.page(WikiModel.TEAM, "ENG-MUN1")
 	var text := _flatten(page)
 	assert_true(text.contains("NEXT FIXTURES  ·  SNAPSHOT"), "the snapshot has no schedule ahead")
@@ -336,8 +354,8 @@ func test_without_a_season_the_page_reads_the_snapshot_ahead() -> void:
 
 func test_results_and_fixtures_ahead_never_overlap() -> void:
 	_fresh("upcoming_overlap", DAY1)
-	var played := PLRepository.shared().fixtures("ENG-MUN1", 100)
-	var ahead := PLRepository.shared().upcoming("ENG-MUN1", 100)
+	var played := PLRepository.shared().fixtures("ENG-MUN1", 100, "PL")
+	var ahead := PLRepository.shared().upcoming("ENG-MUN1", 100, "PL")
 	assert_gte(played.size(), 1, "the snapshot has no played fixture for the club")
 	assert_gte(ahead.size(), 1, "the snapshot has no fixture ahead for the club")
 	var ids := {}
@@ -352,7 +370,7 @@ func test_results_and_fixtures_ahead_never_overlap() -> void:
 
 func test_the_competition_ledger_reads_results_and_the_next_night() -> void:
 	var current := _fresh("upcoming_ledger", DAY1)
-	var day_one: Array = current.record.fixtures.all(1)
+	var day_one: Array = current.record.fixtures.all(1, "PL")
 	var competition_id := str(day_one[0]["competition_id"])
 	var played := LeagueLedger.competition_results(competition_id, 10)
 	assert_gte(played.size(), 1, "the competition ledger has no result")
@@ -368,7 +386,7 @@ func test_the_competition_ledger_reads_results_and_the_next_night() -> void:
 
 func test_a_finished_season_says_nothing_is_left() -> void:
 	var current := _fresh("upcoming_finished", DAY1)
-	var club_id := str(current.record.fixtures.all(1)[0]["home_club_id"])
+	var club_id := str(current.record.fixtures.all(1, "PL")[0]["home_club_id"])
 	_finish_by_hand(current)
 	assert_eq(str(current.state().get("status", "")), "complete", "the season never finished")
 	assert_eq(WikiModel.repo().upcoming(club_id, 6).size(), 0, "a finished season still has fixtures ahead")
@@ -492,7 +510,7 @@ func test_the_log_lists_the_newest_match_first_and_caps_the_list() -> void:
 
 func test_a_player_with_no_events_says_so() -> void:
 	var current := _fresh("log_quiet", DAY2)
-	var club_id := str(current.record.fixtures.all(1)[0]["home_club_id"])
+	var club_id := str(current.record.fixtures.all(1, "PL")[0]["home_club_id"])
 	var squad := PLRepository.shared().squad(club_id)
 	var quiet := ""
 	for p in squad:
@@ -589,7 +607,7 @@ func test_without_a_season_the_page_keeps_no_log() -> void:
 	var current := _fresh("log_closed", DAY2)
 	var scorer: Dictionary = current.record.report.top_scorers(1)[0]
 	current.close()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var text := _flatten(WikiModel.page(WikiModel.PLAYER, str(scorer["player_id"])))
 	assert_false(text.contains("MATCH BY MATCH"), "a closed season still lists its matches")
 	season = LeagueSeason.open(LeagueSave.current.slug if LeagueSave.current != null else current.save.slug)
@@ -752,3 +770,326 @@ func _flatten(page: Dictionary) -> String:
 func _clean() -> void:
 	for folder in [SAVE_DIR, CACHE_DIR]:
 		TestScratch.clear(folder)
+
+
+func _youth() -> Dictionary:
+	return PLDatabase.row(
+		"SELECT id, club_id FROM player WHERE roster = 'academy' ORDER BY id LIMIT 1;")
+
+
+func test_the_roster_door_forgets_and_reads_empty_ids() -> void:
+	_fresh("Roster Edges", ACADEMY_STAGE)
+	assert_true(PlayerRoster.available(), "the save lost the roster column")
+	assert_false(PlayerRoster.is_academy(""), "an empty id read as academy")
+	assert_eq(PlayerRoster.of(""), PlayerRoster.SENIOR, "an empty id lost the senior default")
+	var youth := str(_youth()["id"])
+	assert_true(PlayerRoster.is_academy(youth), "an academy player did not read as academy")
+	PlayerRoster.forget()
+	assert_true(PlayerRoster.available(), "forget left the roster door stale")
+	assert_eq(PlayerRoster.senior(), " AND roster = 'senior'", "senior filter is wrong")
+	assert_eq(PlayerRoster.academy(), " AND roster = 'academy'", "academy filter is wrong")
+
+
+func test_a_curve_row_and_promote_badge_paint() -> void:
+	_fresh("Curve Paint", ACADEMY_STAGE)
+	var row := WikiRow.new()
+	add_child(row)
+	row.size = Vector2(640.0, 120.0)
+	row.show_row({
+		"k": "curve", "history": [{"age": 17.0, "ovr": 60}, {"age": 18.0, "ovr": 64}],
+		"projection": [{"age": 18.0, "ovr": 64}, {"age": 22.0, "ovr": 72}],
+		"current": [18.0, 64], "peak": 24.0, "y_min": 50, "y_max": 80,
+		"age_min": 16.0, "age_max": 30.0, "accent": "#4a90d9", "label": "RISING",
+	}, false)
+	assert_gt(row.get_child_count(), 4, "the curve painted no children")
+	row.size = Vector2(640.0, 28.0)
+	row.show_row({
+		"k": "trow", "cells": ["Kid", "ST", "17", "62", "78", "GROW", ""],
+		"widths": [0.3, 0.12, 0.1, 0.1, 0.1, 0.12, 0.16], "text_cols": [0, 1, 5],
+		"index": 0, "action": {"text": "PROMOTE", "id": "promote:x", "enabled": true,
+			"accent": "#4a90d9"},
+	}, false)
+	assert_gt(row.get_child_count(), 0, "an enabled promote badge painted nothing")
+	row.show_row({
+		"k": "trow", "cells": ["Kid", "ST", "15", "50", "70", "GROW", ""],
+		"widths": [0.3, 0.12, 0.1, 0.1, 0.1, 0.12, 0.16], "text_cols": [0, 1, 5],
+		"index": 1, "action": {"text": "TOO YOUNG", "id": "", "enabled": false,
+			"accent": "#4a90d9"},
+	}, false)
+	row.show_row({
+		"k": "trow", "cells": ["Kid"], "widths": [1.0], "text_cols": [0], "index": 2,
+		"action": {"text": "", "enabled": true},
+	}, false)
+	row.queue_free()
+
+
+func test_the_body_lays_out_a_curve_and_hits_a_promote_action() -> void:
+	_fresh("Body Curve", ACADEMY_STAGE)
+	var youth := _youth()
+	PLDatabase.execute("UPDATE player SET age = 18, date_of_birth = '' WHERE id = ?;",
+		[str(youth["id"])])
+	var body := WikiBody.new()
+	body.size = Vector2(900.0, 700.0)
+	add_child(body)
+	await get_tree().process_frame
+	var page := WikiModel.page(WikiModel.PLAYER, str(youth["id"]), "SIMPLIFIED")
+	body.set_page(page, false)
+	var saw_curve := false
+	for row in body.rows():
+		if str(row.get("k", "")) == "curve":
+			saw_curve = true
+	assert_true(saw_curve, "the player page laid out no curve row")
+	var club_page := WikiModel.page(WikiModel.TEAM, str(youth["club_id"]), "SIMPLIFIED")
+	body.set_page(club_page, false)
+	var hit := ""
+	for row in body.rows():
+		if str(row.get("k", "")) != "trow":
+			continue
+		var action: Dictionary = row.get("action", {})
+		if not bool(action.get("enabled", false)):
+			continue
+		var rect: Rect2 = row["rect"]
+		body.scroll_to(maxi(rect.position.y - 40.0, 0.0))
+		var local_y := clampf(rect.get_center().y - body.scroll, 1.0, body.size.y - 1.0)
+		hit = body.button_id(body.position + Vector2(rect.end.x - 8.0, local_y))
+		if hit != "":
+			break
+	assert_true(str(hit).begins_with("promote:"), "the body missed the promote action")
+	assert_eq(body.button_id(body.position + Vector2(-4.0, 10.0)), "",
+		"an outside tap still named a door")
+	body.queue_free()
+
+
+func test_promote_confirm_asks_answers_and_cancels() -> void:
+	var current := _fresh("Promote Flow", ACADEMY_STAGE)
+	var youth := _youth()
+	var player_id := str(youth["id"])
+	PLDatabase.execute("UPDATE player SET age = 18, date_of_birth = '' WHERE id = ?;",
+		[player_id])
+	var sheet := ConfirmSheet.new()
+	add_child(sheet)
+	var host := _PromoteHost.new()
+	host.season = current
+	add_child(host)
+	var flow := WikiPromote.new()
+	flow.bind(sheet, host)
+	flow.ask("")
+	assert_false(flow.is_open(), "an empty promote opened the confirm")
+	flow.ask(player_id)
+	assert_true(flow.is_open(), "a live promote did not open")
+	assert_true(sheet.visible, "the promote sheet is hidden")
+	assert_eq(flow.hit(sheet.rect_for("confirm").get_center()), "promote_yes",
+		"confirm did not read yes")
+	assert_eq(flow.hit(sheet.rect_for("cancel").get_center()), "promote_no",
+		"cancel did not read no")
+	flow.sync()
+	flow.cancel(host)
+	assert_false(flow.is_open(), "cancel left the flow open")
+	assert_eq(host.refresh_count, 1, "cancel did not refresh")
+	flow.ask(player_id)
+	flow.answer(host)
+	assert_false(flow.is_open(), "answer left the flow open")
+	assert_eq(str(PLDatabase.row("SELECT roster FROM player WHERE id = ?;",
+		[player_id]).get("roster", "")), "senior", "answer did not promote")
+	assert_eq(host.refresh_count, 2, "answer did not refresh")
+	flow.clear()
+	assert_eq(WikiPromote.new().hit(Vector2.ZERO), "", "an unbound flow named a door")
+	sheet.queue_free()
+	host.queue_free()
+
+
+func test_promote_doors_own_input_while_open() -> void:
+	var current := _fresh("Promote Doors", ACADEMY_STAGE)
+	var youth := _youth()
+	var player_id := str(youth["id"])
+	PLDatabase.execute("UPDATE player SET age = 18, date_of_birth = '' WHERE id = ?;",
+		[player_id])
+	var fake := _PromoteHost.new()
+	fake.season = current
+	add_child(fake)
+	var sheet := ConfirmSheet.new()
+	add_child(sheet)
+	fake.promote = WikiPromote.new()
+	fake.promote.bind(sheet, fake)
+	var input := WikiScreenInput.new(fake)
+	input.click("promote:")
+	assert_false(fake.promote.is_open(), "an empty promote door opened")
+	input.click("promote:%s" % player_id)
+	assert_true(fake.promote.is_open(), "the promote door did not open")
+	assert_eq(input.button_at(sheet.rect_for("confirm").get_center()), "promote_yes",
+		"an open promote did not own the press")
+	input.scroll_by(40.0)
+	assert_false(input.tap(Vector2(10, 10)), "an open promote still answered a body tap")
+	assert_true(input.key(KEY_ESCAPE), "escape did not own the promote")
+	assert_false(fake.promote.is_open(), "escape left the promote open")
+	input.click("promote:%s" % player_id)
+	assert_true(input.key(KEY_ENTER), "enter did not own the promote")
+	assert_false(fake.promote.is_open(), "enter left the promote open")
+	assert_eq(str(PLDatabase.row("SELECT roster FROM player WHERE id = ?;",
+		[player_id]).get("roster", "")), "senior", "enter did not promote")
+	WikiDoors.ask_promote(fake, "")
+	WikiDoors.answer_promote(fake, "promote_no")
+	assert_true(WikiDoors.press(fake, "dev_view:FAMILY"), "the family door was not claimed")
+	assert_eq(Prefs.load_dev_view(), "FAMILY", "the family door did not stick")
+	Prefs.save_dev_view("OVERVIEW")
+	sheet.queue_free()
+	fake.queue_free()
+
+
+func test_completeness_promotes_academy_before_signing_agents() -> void:
+	_fresh("Completeness Promote", ACADEMY_STAGE)
+	var club := str(_youth()["club_id"])
+	for row in PLDatabase.rows(
+			"SELECT id FROM player WHERE club_id = ? AND roster = 'academy';", [club]):
+		PLDatabase.execute("UPDATE player SET age = 18, date_of_birth = '' WHERE id = ?;",
+			[str(row["id"])])
+	var seniors := PLDatabase.rows(
+		"SELECT id FROM player WHERE club_id = ? AND roster = 'senior' ORDER BY ovr ASC;",
+		[club])
+	for i in range(maxi(seniors.size() - 4, 0)):
+		var player_id := str(seniors[i]["id"])
+		PLDatabase.execute("UPDATE player SET club_id = '' WHERE id = ?;", [player_id])
+		PLDatabase.execute("UPDATE player_contract SET status = 'expired' WHERE player_id = ? "
+			+ "AND status = 'active';", [player_id])
+	MarketNeeds.invalidate()
+	var need := MarketCompleteness.shortfall(club)
+	assert_gt(int(need.get("players", 0)), 0, "the probe club is not short")
+	var before := int(PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM player WHERE club_id = ? AND roster = 'academy';",
+		[club]).get("n", 0))
+	var signed := MarketCompleteness.ensure_club(club, ACADEMY_DATE)
+	assert_gt(signed, 0, "completeness filled nobody")
+	var after := int(PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM player WHERE club_id = ? AND roster = 'academy';",
+		[club]).get("n", 0))
+	assert_lt(after, before, "completeness did not promote academy youth first")
+	assert_eq(MarketCompleteness.ensure_club("", ACADEMY_DATE), 0, "an empty club still signed")
+
+
+func test_the_academy_hub_labels_blocked_rows_and_empty_youth() -> void:
+	_fresh("Academy Labels", ACADEMY_STAGE)
+	var youth := _youth()
+	var club := str(youth["club_id"])
+	var out := {"blocks": []}
+	WikiTeamAcademy.append_academy(out, "", {})
+	assert_eq((out["blocks"] as Array).size(), 0, "an empty club still painted a hub")
+	WikiTeamAcademy.append_academy(out, club, {"stub": 1})
+	assert_eq((out["blocks"] as Array).size(), 0, "a stub club still painted a hub")
+	assert_eq(WikiTeamAcademy._blocked_label({"code": AcademyPromotion.LIST_FULL}), "LIST FULL",
+		"list full lost its label")
+	assert_eq(WikiTeamAcademy._blocked_label({"code": AcademyPromotion.TOO_YOUNG}), "TOO YOUNG",
+		"too young lost its label")
+	assert_eq(WikiTeamAcademy._blocked_label({"code": AcademyPromotion.NO_CLUB}), "NO CLUB",
+		"no club lost its label")
+	assert_eq(WikiTeamAcademy._blocked_label({"code": "other"}), "PROMOTE",
+		"an unknown code lost the promote label")
+	assert_eq(WikiPlayerDevelopment._blocked_label({"code": AcademyPromotion.LIST_FULL}),
+		"LIST FULL", "the player page lost LIST FULL")
+	assert_eq(WikiPlayerDevelopment._blocked_label({"code": AcademyPromotion.NOT_ACADEMY}),
+		"NOT ACADEMY", "the player page lost NOT ACADEMY")
+	assert_eq(WikiPlayerDevelopment._blocked_label({"code": AcademyPromotion.NO_CLUB}),
+		"NO CLUB", "the player page lost NO CLUB")
+	assert_eq(WikiPlayerDevelopment._blocked_label({"code": "x"}), "PROMOTE",
+		"the player page lost the default label")
+	PLDatabase.execute("UPDATE player SET club_id = '' WHERE club_id = ? AND roster = 'academy';",
+		[club])
+	out = {"blocks": []}
+	WikiTeamAcademy.append_academy(out, club, {"color": Color.WHITE})
+	var kinds: Array = []
+	for block in out["blocks"]:
+		kinds.append(str(block.get("k", "")))
+	assert_has(kinds, "note", "an empty academy lost its note")
+
+
+func test_the_wiki_screen_binds_a_promote_flow() -> void:
+	var current := _fresh("Screen Bind", ACADEMY_STAGE)
+	var screen = load("res://scripts/ui/wiki_screen.gd").new()
+	add_child(screen)
+	await get_tree().process_frame
+	assert_not_null(screen.promote, "the screen lost its promote flow")
+	assert_true(screen.promote is WikiPromote, "the promote flow is the wrong type")
+	screen.bind_season(current)
+	var youth := _youth()
+	screen.open(WikiModel.PLAYER, str(youth["id"]))
+	await get_tree().process_frame
+	assert_true(screen.is_open(), "the player page did not open")
+	assert_true(WikiDoors.press(screen, "dev_view:FAMILY"), "the live family door failed")
+	assert_eq(Prefs.load_dev_view(), "FAMILY", "the live family door did not stick")
+	Prefs.save_dev_view("OVERVIEW")
+	screen.queue_free()
+
+
+class _PromoteHost:
+	extends Control
+	var promote: WikiPromote = null
+	var ffp_clear = null
+	var season = null
+	var interest := _NoInterest.new()
+	var sync := _DevSync.new()
+	var state := _State.new()
+	var body = null
+	var buttons: Array = []
+	var names := InterestNames.new()
+	var strip := WikiPageStrip.new()
+	var ui_scale := 1.0
+	var drag_from := Vector2(-10000, -10000)
+	var touch := false
+	var vp := Vector2(1200.0, 800.0)
+	var refresh_count := 0
+
+	func refresh() -> void:
+		refresh_count += 1
+
+	func design_vp() -> Vector2:
+		return vp
+
+	func back() -> void:
+		pass
+
+	func close() -> void:
+		pass
+
+	func push(_page: String, _id: String) -> void:
+		pass
+
+	func current() -> Dictionary:
+		return {"page": WikiModel.PLAYER, "id": "x"}
+
+	func current_season():
+		return season
+
+
+class _DevSync:
+	extends RefCounted
+	func set_dev_view(mode: String) -> bool:
+		Prefs.save_dev_view(mode)
+		return true
+
+	func set_attr_view(_mode: String) -> bool:
+		return false
+
+	func set_currency(_code: String) -> bool:
+		return false
+
+
+class _State:
+	extends RefCounted
+	signal changed(scope: String)
+
+	func is_open() -> bool:
+		return true
+
+	func truncate_to(_i: int) -> void:
+		pass
+
+
+class _NoInterest:
+	extends RefCounted
+	func click(_id: String) -> bool:
+		return false
+	func is_open() -> bool:
+		return false
+	func close() -> void:
+		pass
+	func tick(_d: float) -> bool:
+		return false

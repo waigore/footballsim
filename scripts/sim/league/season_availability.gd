@@ -103,15 +103,19 @@ static func injure(player_id: String, club_id: String, date: String, grade: Stri
 		return false
 	var span: Array = GRADE_DAYS.get(grade, GRADE_DAYS["knock"])
 	var out_days := clampi(days, int(span[0]), int(span[1]))
-	return PLDatabase.execute(
+	var due_on := FixtureCalendar.add_days(date, out_days) if date != "" else ""
+	var ok := PLDatabase.execute(
 		"INSERT INTO league_absence (player_id, competition_id, club_id, kind, grade, days_left, "
 		+ "matches_left, started_on, due_on, rate) VALUES (?, '', ?, ?, ?, ?, 0, ?, ?, ?) "
 		+ "ON CONFLICT(player_id, competition_id) DO UPDATE SET club_id = excluded.club_id, "
 		+ "kind = excluded.kind, grade = excluded.grade, days_left = excluded.days_left, "
 		+ "matches_left = 0, started_on = excluded.started_on, due_on = excluded.due_on, "
 		+ "rate = excluded.rate;",
-		[player_id, club_id, KIND_INJURY, grade, out_days, date,
-			FixtureCalendar.add_days(date, out_days) if date != "" else "", rate])
+		[player_id, club_id, KIND_INJURY, grade, out_days, date, due_on, rate])
+	if ok and LeagueSeason.active != null:
+		LeagueInterestEvent.capture_injury(LeagueSeason.active.save, date, club_id,
+			player_id, grade, out_days, due_on)
+	return ok
 
 
 static func suspend(player_id: String, club_id: String, matches: int, reason: String,
@@ -119,7 +123,7 @@ static func suspend(player_id: String, club_id: String, matches: int, reason: St
 	if player_id == "" or club_id == "" or matches <= 0 or not enabled():
 		return false
 	var competition := competition_id if competition_id != "" else league_of(club_id)
-	return PLDatabase.execute(
+	var ok := PLDatabase.execute(
 		"INSERT INTO league_absence (player_id, competition_id, club_id, kind, grade, "
 		+ "days_left, matches_left, started_on, due_on, rate) VALUES (?, ?, ?, ?, ?, 0, ?, ?, '', 1.0) "
 		+ "ON CONFLICT(player_id, competition_id) DO UPDATE SET club_id = excluded.club_id, "
@@ -127,6 +131,10 @@ static func suspend(player_id: String, club_id: String, matches: int, reason: St
 		+ "matches_left = MAX(league_absence.matches_left, excluded.matches_left), "
 		+ "started_on = excluded.started_on, due_on = '';",
 		[player_id, competition, club_id, KIND_SUSPENSION, reason, matches, date])
+	if ok and LeagueSeason.active != null:
+		LeagueInterestEvent.capture_suspension(LeagueSeason.active.save, date, club_id,
+			player_id, reason, matches, competition)
+	return ok
 
 
 static func league_of(club_id: String) -> String:

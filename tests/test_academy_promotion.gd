@@ -13,10 +13,10 @@ var open_ready := false
 
 func before_all() -> void:
 	PLDatabase.cache_dir = CACHE_DIR
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var built := LeagueSeason.create("_academy_pristine", "generated", "fixture_days", SEED,
 		["PL"], false)
 	assert_not_null(built, "the academy pristine was not created")
@@ -31,10 +31,10 @@ func after_all() -> void:
 	opened.clear()
 	open_ready = false
 	_clean()
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _clean() -> void:
@@ -95,16 +95,16 @@ func _promote_ready_id(_season: LeagueSeason) -> String:
 func test_the_senior_squad_never_contains_an_academy_player() -> void:
 	var season := _fresh("Academy Isolation")
 	var club := _club()
-	var seniors := WikiModel.repo().squad(club)
+	var seniors := PLRepositoryPlayers.shared().squad(club)
 	assert_gt(seniors.size(), 0, "the probe club has no senior players")
 	for p in seniors:
 		assert_ne(str(p.get("roster", "")), "academy",
 			"an academy player leaked into the senior squad")
-	var academy := WikiModel.repo().academy(club)
+	var academy := PLRepositoryPlayers.shared().academy(club)
 	assert_gt(academy.size(), 0, "the academy door read nobody")
 	for p in academy:
 		assert_eq(str(p.get("roster", "")), "academy", "the academy door read a senior")
-		assert_false(WikiModel.repo().squad(club).any(
+		assert_false(PLRepositoryPlayers.shared().squad(club).any(
 			func(row): return str(row.get("id", "")) == str(p.get("id", ""))),
 			"an academy player is also on the senior squad")
 
@@ -117,11 +117,11 @@ func test_an_academy_player_is_ineligible_for_the_xi() -> void:
 	var ineligible := LineupEligibility.ineligible(club, "PL")
 	assert_true(ineligible.has(youth), "an academy player was eligible for the XI")
 	var picked: Array = []
-	for row in LineupSelection.pick(WikiModel.repo().team(club), "PL"):
+	for row in LineupPick.pick(PLRepositoryPlayers.shared().team(club), "PL"):
 		picked.append(str((row as Dictionary).get("id", "")))
 	assert_false(picked.has(youth), "the XI drafted an academy player")
-	LineupSelection.write(club, "4-3-3", LineupSelection.pick(
-		WikiModel.repo().team(club), "PL"))
+	LineupSelection.write(club, "4-3-3", LineupPick.pick(
+		PLRepositoryPlayers.shared().team(club), "PL"))
 	assert_eq(str(PLDatabase.row("SELECT squad FROM player WHERE id = ?;",
 		[youth]).get("squad", "")), "bench", "the XI write touched an academy player")
 
@@ -160,10 +160,10 @@ func test_a_promotion_flips_membership_atomically() -> void:
 	assert_eq(str(player.get("roster", "")), "senior", "the roster did not flip")
 	assert_eq(str(player.get("squad", "")), "bench", "the promoted player is not on the bench")
 	assert_between(int(player.get("number", 0)), 1, 99, "the promotion claimed no shirt")
-	var contract := MarketDealRecords.active_contract(player_id)
+	var contract := MarketContracts.active_of_player(player_id)
 	assert_false(contract.is_empty(), "the promotion wrote no contract")
 	assert_eq(int(contract.get("wage", 0)) > 0, true, "the contract carries no wage")
-	assert_false(MarketDealRecords.registration(player_id,
+	assert_false(MarketRegistration.row(player_id,
 		PLRepository.competition_of(club)).is_empty(),
 		"the promotion wrote no registration")
 	assert_eq(int(PLDatabase.row(
@@ -288,7 +288,7 @@ func test_the_rollover_graduates_an_unpromoted_twenty_one_year_old() -> void:
 	assert_eq(str(player.get("club_id", "")), "", "the graduate stayed at his club")
 	assert_eq(str(player.get("roster", "")), "senior", "the graduate kept the academy roster")
 	assert_eq(int(player.get("number", -1)), 0, "the graduate kept a senior shirt")
-	assert_true(MarketDealRecords.active_contract(player_id).is_empty(),
+	assert_true(MarketContracts.active_of_player(player_id).is_empty(),
 		"the graduate kept a contract")
 
 

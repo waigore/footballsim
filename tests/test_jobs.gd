@@ -20,10 +20,10 @@ func before_all() -> void:
 	JobsConstraints.assert_on_breach = false
 	ConstraintOracles.assert_on_breach = false
 	PLDatabase.cache_dir = CACHE_DIR
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var built := LeagueSeason.create("_jobs_pristine", "generated", "fixture_days", SEED,
 		["PL"], false)
 	assert_not_null(built, "the jobs pristine season was not created")
@@ -39,10 +39,10 @@ func after_all() -> void:
 		(season as LeagueSeason).close()
 	opened.clear()
 	_clean()
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _clean() -> void:
@@ -60,7 +60,7 @@ func _fresh(name: String) -> LeagueSeason:
 
 func _club(season: LeagueSeason, index: int = 0) -> String:
 	return str(season.save.actives[0]) if index < 0 else str(
-		TeamData.team_ids(str(season.save.actives[0]))[index])
+		PLRepositoryCatalogue.shared().club_ids(str(season.save.actives[0]))[index])
 
 
 func test_bootstrap_seats_every_active_club_and_freezes_the_persona() -> void:
@@ -238,8 +238,8 @@ func test_the_daily_tick_eventually_appoints_a_search() -> void:
 		[club_id])
 	var seated := false
 	for i in range(60):
-		var day := FixtureCalendar.add_days(date, i + 1)
-		JobTick.advance(season.save, FixtureCalendar.add_days(date, i), day)
+		var day := CalendarArithmetic.add_days(date, i + 1)
+		JobTick.advance(season.save, CalendarArithmetic.add_days(date, i), day)
 		if str(JobSeat.row(club_id).get("state", "")) == JobSeat.SEATED:
 			seated = true
 			break
@@ -334,19 +334,19 @@ func test_trophies_follow_the_seated_man_and_land_once() -> void:
 
 func test_a_pressured_board_part_ways_with_the_manager() -> void:
 	var season := _fresh("pressure")
-	var date := FixtureCalendar.add_days(season.save.current_date(), 40)
+	var date := CalendarArithmetic.add_days(season.save.current_date(), 40)
 	var club_id := _club(season, 5)
 	var competition := str(season.save.actives[0])
 	PLDatabase.execute(
 		"UPDATE club_seat SET appointed_on = ? WHERE club_id = ?;",
-		[FixtureCalendar.add_days(date, -90), club_id])
+		[CalendarArithmetic.add_days(date, -90), club_id])
 	PLDatabase.execute(
 		"INSERT OR REPLACE INTO league_table (competition_id, club_id, played, won, drawn, lost, "
 		+ "gf, ga, points) VALUES (?, ?, 20, 0, 0, 20, 4, 60, 0);", [competition, club_id])
 	PLDatabase.execute("UPDATE club_seat SET board_patience = 0.0 WHERE club_id = ?;", [club_id])
 	var fired := false
 	for i in range(40):
-		var day := FixtureCalendar.add_days(date, i)
+		var day := CalendarArithmetic.add_days(date, i)
 		var out := JobExitLaw.after_fixture(season.save, club_id, day)
 		if not out.is_empty():
 			fired = true
@@ -493,3 +493,14 @@ func test_a_scottish_manager_reads_the_scotland_pool() -> void:
 		if made.ends_with(str(surname)):
 			matched = true
 	assert_true(matched, "%s is not from the Scotland pool" % made)
+
+
+func test_a_greek_manager_reads_the_greece_pool() -> void:
+	var pool: Dictionary = JobMint.names().get("Greece", {})
+	assert_false(pool.is_empty(), "the name table carries no Greece pool")
+	var made := JobMint.name_for("GRE", "greece-manager")
+	var matched := false
+	for surname in (pool.get("last", []) as Array):
+		if made.ends_with(str(surname)):
+			matched = true
+	assert_true(matched, "%s is not from the Greece pool" % made)

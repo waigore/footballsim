@@ -21,6 +21,16 @@ static func ninety(seed: int, home: String, away: String,
 		conditions).sample()
 
 
+static func extra_time_goals(seed: int, home: String, away: String,
+		conditions: Dictionary, home_xi: Array = [], away_xi: Array = []) -> Vector2i:
+	return PoissonModel.extra_time_goals(seed + 4177, home, away, conditions,
+		str(conditions.get("weather", "clear")), home_xi, away_xi)
+
+
+static func shootout(seed: int, home: String, away: String) -> Vector2i:
+	return LeagueShootout.settle(seed + 7717, home, away)
+
+
 static func conditions(season: LeagueSeason, key: String) -> Dictionary:
 	return FixtureConditions.of(int(season.rng.seed), key, str(season.save.current_date()))
 
@@ -76,8 +86,7 @@ static func two_legs(season: LeagueSeason, competition_id: String, label: String
 			decided = "goal difference"
 	else:
 		var back: Dictionary = played[played.size() - 1]
-		var et := PoissonModel.extra_time_goals(seed + 4177, str(back["home"]),
-			str(back["away"]), conditions, str(conditions["weather"]))
+		var et := extra_time_goals(seed, str(back["home"]), str(back["away"]), conditions)
 		back["home_goals"] = int(back["home_goals"]) + et.x
 		back["away_goals"] = int(back["away_goals"]) + et.y
 		back["home_extra"] = et.x
@@ -91,7 +100,7 @@ static func two_legs(season: LeagueSeason, competition_id: String, label: String
 			decided = "extra time"
 		elif points_law or pens_law:
 			decided = "penalties"
-			pens = LeagueShootout.settle(seed + 7717, high_id, low_id)
+			pens = shootout(seed, high_id, low_id)
 			winner = high_id if pens.x > pens.y else low_id
 		else:
 			decided = "higher place"
@@ -129,8 +138,7 @@ static func knockout_legs(season: LeagueSeason, competition_id: String, label: S
 	var pens := Vector2i(-1, -1)
 	if high_goals == low_goals and extra_time:
 		var back: Dictionary = played[played.size() - 1]
-		var et := PoissonModel.extra_time_goals(seed + 4177, str(back["home"]),
-			str(back["away"]), conditions, str(conditions.get("weather", "clear")))
+		var et := extra_time_goals(seed, str(back["home"]), str(back["away"]), conditions)
 		back["home_goals"] = int(back["home_goals"]) + et.x
 		back["away_goals"] = int(back["away_goals"]) + et.y
 		back["home_extra"] = et.x
@@ -145,7 +153,7 @@ static func knockout_legs(season: LeagueSeason, competition_id: String, label: S
 			low_goals += et.x
 		decided = "extra time"
 	if high_goals == low_goals:
-		pens = LeagueShootout.settle(seed + 7717, high_id, low_id)
+		pens = shootout(seed, high_id, low_id)
 		decided = "penalties"
 	var winner := high_id if high_goals > low_goals else low_id
 	if pens.x >= 0:
@@ -178,8 +186,7 @@ static func one_leg(season: LeagueSeason, competition_id: String, label: String,
 	var extra_time := false
 	var decided := "ninety"
 	if high_goals == low_goals:
-		var et := PoissonModel.extra_time_goals(seed + 4177, str(high["club_id"]),
-			str(low["club_id"]), conditions, str(conditions["weather"]))
+		var et := extra_time_goals(seed, str(high["club_id"]), str(low["club_id"]), conditions)
 		high_goals += et.x
 		low_goals += et.y
 		extra_time = true

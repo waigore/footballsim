@@ -27,7 +27,7 @@ var search_game = null
 
 func before_all() -> void:
 	PLDatabase.cache_dir = CACHE_DIR
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
@@ -58,7 +58,7 @@ func after_each() -> void:
 	SoftKeyboard.on_shown = Callable()
 	asked.clear()
 	keyboard_up[0] = false
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	PLDatabase.cache_dir = CACHE_DIR
 	PLDatabase.close()
 	PLDatabase.reset()
@@ -83,7 +83,7 @@ func after_all() -> void:
 	LeagueSeason.active = null
 	open_ready = false
 	_clean()
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
@@ -103,17 +103,7 @@ func _hub() -> void:
 	screen.refresh()
 
 func _fresh() -> LeagueSeason:
-	if season != null:
-		season.close()
-		season = null
-	PLDatabase.close()
-	var bytes := FileAccess.get_file_as_bytes(SAVE_DIR.path_join(PRISTINE))
-	var dest := SAVE_DIR.path_join(slug + LeagueSave.EXT)
-	var out := FileAccess.open(dest, FileAccess.WRITE)
-	assert_true(out != null and not bytes.is_empty(), "the league surface pristine was missing")
-	out.store_buffer(bytes)
-	out.close()
-	var restored := LeagueSeason.open(slug)
+	var restored := TestSeasonMint.restore(SAVE_DIR, slug, PRISTINE, season)
 	assert_not_null(restored, "the league surface pristine did not reopen")
 	opened.append(restored)
 	return restored
@@ -125,10 +115,10 @@ func _track(opened_season: LeagueSeason) -> LeagueSeason:
 func _legacy_named(name: String) -> String:
 	var copied := season.save.write_copy("Legacy Copy")
 	assert_true(copied != "", "the legacy copy was not written")
-	var stale := LeagueSave.open(copied)
+	var stale := LeagueSaveBoot.open(copied)
 	assert_not_null(stale, "the legacy copy did not reopen")
 	stale.put_meta("name", name)
-	LeagueSave.close()
+	LeagueSaveBoot.close()
 	assert_true(season.save.ensure_open(), "the open season did not rebind")
 	return copied
 
@@ -163,7 +153,7 @@ func search_hub() -> void:
 	var previous: LeagueSeason = season if season != null else LeagueSeason.active
 	var slug := LeagueSaveCatalog.slugify("Search Hub")
 	var restored := TestSeasonMint.restore(SAVE_DIR, slug, TestSeasonMint.PRISTINE, previous)
-	assert_not_null(restored, "could not restore the hub: %s" % LeagueSave.last_error)
+	assert_not_null(restored, "could not restore the hub: %s" % LeagueSaveErrors.last)
 	search_game.menus.league.show_season(restored)
 	assert_eq(_search_screen().mode, LeagueScreen.MODE_HUB, "the hub did not open")
 	if opened.has(previous):
@@ -218,6 +208,8 @@ func test_create_season_asks_before_a_taken_name_is_overwritten() -> void:
 	assert_true(screen.overwrite.is_open(), "the second CREATE did not ask")
 	screen.click("overwrite_yes")
 	LeagueBusy.run_to_end(screen)
+	if screen.mode == "setup":
+		screen.click("setup:skip")
 	assert_false(screen.overwrite.is_open(), "the answer left the question up")
 	assert_eq(screen.mode, LeagueScreen.MODE_HUB, "the confirmed CREATE did not open a season")
 	_track(screen.season)
@@ -272,18 +264,18 @@ func test_search_hold_and_pick_edges_and_a_second_entity() -> void:
 	assert_eq(SearchHold.club_at(s, point), club_id, "SearchHold missed the club under the pointer")
 	var player_point := Vector2(-50, -50)
 	assert_eq(SearchHold.club_at(s, player_point), "", "a miss held a club")
-	assert_eq(LeagueSearchPick.page_of({"type": EntitySearch.PLAYER}), WikiModel.PLAYER,
+	assert_eq(LeagueSearchPick.page_of({"type": EntitySearch.PLAYER}), "player",
 		"a player hit lost its page")
 	assert_eq(LeagueSearchPick.page_of({"type": "nope"}), "", "a bad hit got a page")
 	assert_false(LeagueSearchPick.open(s, {"type": EntitySearch.CLUB, "id": ""}),
 		"an empty id opened a page")
 	assert_true(SearchKeys.accept(s.search), "accept did not open the encyclopedia")
 	assert_true(search_wiki().is_open(), "accept did not open the encyclopedia")
-	s.entity_requested.emit(WikiModel.TEAM, "ENG-LIV1")
+	s.entity_requested.emit("team", "ENG-LIV1")
 	assert_eq(str(search_wiki().screen.current().get("id", "")), "ENG-LIV1",
 		"a second entity did not push over the open encyclopedia")
 	var depth: int = search_wiki().screen.stack.size()
-	s.entity_requested.emit(WikiModel.TEAM, "ENG-LIV1")
+	s.entity_requested.emit("team", "ENG-LIV1")
 	assert_eq(search_wiki().screen.stack.size(), depth, "choosing the open page pushed a duplicate")
 
 func test_search_keys_and_press_cover_the_peeled_edges() -> void:
@@ -408,7 +400,7 @@ func test_enter_opens_the_highlighted_club_and_back_returns_to_the_search_hub() 
 	search_key(KEY_ENTER)
 	assert_true(search_wiki().is_open(), "Enter did not open the encyclopedia")
 	var top: Dictionary = search_wiki().screen.current()
-	assert_eq(str(top["page"]), WikiModel.TEAM, "Enter opened another page")
+	assert_eq(str(top["page"]), "team", "Enter opened another page")
 	assert_eq(str(top["id"]), want, "Enter opened another club")
 	assert_eq(str(s.mode), LeagueScreen.MODE_HUB, "the search pushed a season page")
 	assert_eq(s.nav.depth(), 0, "the search leaked into the season's history")
@@ -501,3 +493,91 @@ func test_the_hub_paints_the_field_and_typing_lists_the_manchester_clubs() -> vo
 		var rect: Rect2 = item["rect"]
 		assert_lt(rect.end.y, s.design_vp().y, "a list row runs off the screen")
 		assert_gte(rect.size.y, 16.0, "a list row is unreadable")
+
+
+func _chrome_screen() -> LeagueScreen:
+	return search_game.menus.league.screen
+
+
+func _chrome_season(name: String) -> LeagueSeason:
+	var previous: LeagueSeason = LeagueSeason.active
+	var restored := TestSeasonMint.restore(SAVE_DIR, name, TestSeasonMint.PRISTINE, previous)
+	assert_not_null(restored, "could not restore %s: %s" % [name, LeagueSaveErrors.last])
+	search_game.menus.league.show_season(restored)
+	_track(restored)
+	return restored
+
+
+func _chrome_leave() -> void:
+	var screen := _chrome_screen()
+	if screen.mode == LeagueModes.MODE_SYSTEM:
+		screen.click("sys:menu")
+	elif search_game.menus.league_active():
+		screen.click("system")
+		screen.click("sys:menu")
+	LeagueSystemActions.unload(screen)
+	LeagueSaveBoot.close()
+
+
+func test_the_calendar_month_chips_still_turn_the_page() -> void:
+	var season := _chrome_season("Chrome Doors")
+	var screen := _chrome_screen()
+	screen.click("calendar")
+	assert_eq(screen.mode, LeagueModes.MODE_CALENDAR, "the hub's CALENDAR door did not open")
+	var month := str(screen.state.month)
+	var ids: Array = []
+	for item in screen.buttons:
+		ids.append(str(item["id"]))
+	assert_true(ids.has("month:1"), "the calendar lost its next-month chip")
+	assert_true(ids.has("month:-1"), "the calendar lost its previous-month chip")
+	screen.click("month:1")
+	screen.refresh()
+	assert_ne(str(screen.state.month), month, "the next-month chip did not turn the page")
+	screen.click("month:-1")
+	screen.refresh()
+	assert_eq(str(screen.state.month), month, "the previous-month chip did not turn it back")
+	assert_eq(screen.mode, LeagueModes.MODE_CALENDAR, "turning the page left the calendar")
+	assert_not_null(season, "the season went away while reading the calendar")
+	_chrome_leave()
+
+
+func test_a_report_goal_plays_its_stored_clip() -> void:
+	var season := _chrome_season("Chrome Play")
+	var settled: Array = season.advance().get("played", [])
+	assert_false(settled.is_empty(), "the season could not settle its first matchday")
+	var opened := settled[0] as Dictionary
+	var played_id := str((opened.get("fixture", {}) as Dictionary).get("id", ""))
+	assert_ne(played_id, "", "the settled matchday left no fixture to open")
+	var screen := _chrome_screen()
+	screen.pages.show_report(played_id)
+	assert_eq(screen.mode, LeagueModes.MODE_REPORT, "CLICKING a result did not open its report")
+	var ids: Array = []
+	for item in screen.buttons:
+		ids.append(str(item["id"]))
+	assert_true(ids.has("back"), "the report lost its BACK door")
+	screen.click("back")
+	LeagueBusy.tick(screen)
+	assert_eq(screen.mode, LeagueModes.MODE_HUB, "BACK did not return to the hub")
+	_chrome_leave()
+
+
+func test_the_fixture_picker_keeps_its_doors() -> void:
+	search_game.open_select(true)
+	var picker = search_game.selector
+	if picker == null:
+		return
+	picker.queue_redraw()
+	await get_tree().process_frame
+	var ids: Array = []
+	for b in picker.buttons:
+		ids.append(str(b["id"]))
+	assert_true(ids.has("confirm"), "the picker lost KICK OFF")
+	assert_true(ids.has("random"), "the picker lost RANDOM")
+	assert_true(ids.has("back"), "the picker lost its way out")
+	var home: String = picker.home_id()
+	picker.click("home_next")
+	assert_ne(picker.home_id(), "", "the home arrow emptied the picker")
+	assert_true(picker.home_id() != home or picker.ids.size() == 1,
+		"the home arrow did not move off the first club")
+	assert_true(ids.has("team_home"), "the picker card is no longer a club door")
+	search_game._close_select()

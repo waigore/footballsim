@@ -6,13 +6,13 @@ var CACHE_DIR := TestScratch.dir("cache_test_repository_doors")
 
 func before_all() -> void:
 	PLDatabase.cache_dir = CACHE_DIR
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func after_all() -> void:
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _pl_clubs() -> Array:
@@ -46,7 +46,7 @@ func test_manager_name_cache_hits_without_a_query() -> void:
 func test_invalidate_clears_the_manager_cache() -> void:
 	var manager_id := _seed_manager()
 	PLRepository.shared().manager_name(manager_id)
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	PLDatabase.query_count = 0
 	PLRepository.shared().manager_name(manager_id)
 	assert_gt(PLDatabase.query_count, 0, "invalidate left the manager cache warm")
@@ -67,7 +67,7 @@ func test_club_country_cache_hits_and_clears() -> void:
 	PLDatabase.query_count = 0
 	PLRepository.shared().club_country(club_id)
 	assert_eq(PLDatabase.query_count, 0, "a warm club country re-queried")
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	PLDatabase.query_count = 0
 	PLRepository.shared().club_country(club_id)
 	assert_gt(PLDatabase.query_count, 0, "invalidate left the country cache warm")
@@ -190,3 +190,19 @@ func test_batch_doors_accept_empty_input() -> void:
 	assert_eq(PLRepository.shared().clubs_by_ids([]).size(), 0, "empty clubs batch is not empty")
 	assert_eq(PLRepository.shared().club_names_by_ids([""]).size(), 0, "blank id produced a name")
 	assert_eq(PLRepository.shared().player_names_by_ids([]).size(), 0, "empty player batch is not empty")
+
+
+func test_narrow_types_share_one_instance() -> void:
+	assert_eq(PLRepositorySeason.shared(), PLRepositorySeason.shared(), "season shared changed")
+	assert_eq(PLRepositoryDoors.shared(), PLRepositoryDoors.shared(), "doors shared changed")
+	assert_eq(PLRepositoryPlayers.shared(), PLRepositoryPlayers.shared(), "players shared changed")
+	assert_eq(PLRepositoryCatalogue.shared(), PLRepositoryCatalogue.shared(), "catalogue shared changed")
+
+
+func test_invalidate_caches_bumps_the_epoch_without_closing() -> void:
+	var path := PLDatabase.current_path()
+	var before := PLDatabase.db_epoch
+	PLDatabase.invalidate_caches()
+	assert_gt(PLDatabase.db_epoch, before, "invalidate_caches did not bump db_epoch")
+	assert_eq(PLDatabase.current_path(), path, "invalidate_caches changed the open database")
+

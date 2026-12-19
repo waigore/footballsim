@@ -16,11 +16,17 @@ and runs on CI tier 2 only.
 | C-SUB-07 | `sub07`, `C_SUB_07` |
 | C-SUB-08 | `sub08pick`, `C_SUB_08` (condition-adjusted order, job group, no re-entry) |
 | C-SUB-09 | `sub09cause`, `C_SUB_09` (open-play fatigue, keeper exclusion, foul victim) |
+| C-SUB-10 | `sub10entry`, `C_SUB_10` (substitute enters at carried condition) |
+| C-SUB-11 | `sub11whoOff`, `C_SUB_11` (highest-need outfielder; need floor) |
+| C-SUB-12 | `sub12trigger`, `C_SUB_12` (earliest clock and gap floors) |
+| C-SUB-13 | `sub13bench`, `C_SUB_13` (fit, eligible named bench; empty short bench; no out entry) |
 
 
 `Team` carries the named-bench, change and window counters, the extra-time
-grant, the keeper-slot flag and the keeper-cover counters. `Bool` distinguishes
-extra time from its grant; `Cover` names which body filled the gloves.
+grant, the keeper-slot flag, the named-bench availability flags and the
+entries counter. `Bool` distinguishes extra time from its grant; `Cover` names
+which body filled the gloves.
+`Entry` and `TiredLegs` hold the carried-condition and ordinary-change floors.
 
 ## Broken variants
 
@@ -37,6 +43,10 @@ extra time from its grant; `Cover` names which body filled the gloves.
 | `broken/keeper_injury_window.als` | C-SUB-04 |
 | `broken/selection_reentry.als` | C-SUB-08 |
 | `broken/fatigue_closed_play.als` | C-SUB-09 |
+| `broken/entry_fresh.als` | C-SUB-10 |
+| `broken/tired_off_wrong.als` | C-SUB-11 |
+| `broken/tired_too_early.als` | C-SUB-12 |
+| `broken/unavailable_bench_sub.als` | C-SUB-13 |
 
 
 ## Run

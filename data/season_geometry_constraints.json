@@ -14,7 +14,7 @@
   },
   {
    "id": "C-GEOM-02",
-   "text": "A club holds at most one live continental entry per confederation; a drop-down row is the named exception.",
+   "text": "A club holds at most one live continental entry per confederation; a `drop:` row is the named exception.",
    "tiers": [
     "A",
     "C"
@@ -35,7 +35,7 @@
   },
   {
    "id": "C-GEOM-04",
-   "text": "A promotion and relegation pair swaps equal sizes, and every branch of a conditional swap is equal: a direct promotion against a direct relegation, and a play-off winner against the conditional relegation (the Dutch nacompetitie, the French Ligue 2 stepladder plus Ligue 1 barrage, the Portuguese two-leg 16th-vs-eligible-LP2 play-off, and the Belgian Challenger Pro League two-leg semi-finals plus two-leg final are the conditional cases; a Belgian U23 side never takes a promotion or play-off place, and a senior relegated into the U23's tier stamps RELEGATED · SENIOR ARRIVES).",
+   "text": "A promotion and relegation pair swaps equal sizes, and every branch of a conditional swap is equal: a direct promotion against a direct relegation, and a play-off winner against the conditional relegation (the Dutch nacompetitie, the French Ligue 2 stepladder plus Ligue 1 barrage, the Portuguese two-leg 16th-vs-eligible-LP2 play-off, the Belgian Challenger Pro League two-leg semi-finals plus two-leg final, and the Scottish four-club SPFL ladder are the conditional cases; a Belgian U23 side never takes a promotion or play-off place, and a senior relegated into the U23's tier stamps RELEGATED · SENIOR ARRIVES).",
    "tiers": [
     "A",
     "C"
@@ -45,7 +45,7 @@
   },
   {
    "id": "C-GEOM-05",
-   "text": "Cup pool membership matches the designed seeding rules: per-round counts, no double entry, real clubs (the Coupe de France's staggered Round 8 of 92 and Round of 64 of 18, the Taça de Portugal's 24/16/18 stagger, the Croky Cup's 32/16 stagger with the U23 exclusion, and the Trophée des Champions, Supertaça, Taça da Liga and Belgian Super Cup two-club fields are such pools).",
+   "text": "Cup pool membership matches the designed seeding rules: per-round counts, no double entry, real clubs (the Coupe de France's staggered Round 8 of 92 and Round of 64 of 18, the Taça de Portugal's 24/16/18 stagger, the Croky Cup's 32/16 stagger with the U23 exclusion, the Scottish Cup's 40/12 stagger and the Scottish League Cup's 22/5 UEFA-bye fields, and the Trophée des Champions, Supertaça, Taça da Liga and Belgian Super Cup two-club fields are such pools).",
    "tiers": [
     "A",
     "C"
@@ -75,7 +75,7 @@
   },
   {
    "id": "C-GEOM-08",
-   "text": "Each association's entrants fill its access shape once each, the `playoff` slot kind is filled from the play-off winner only for the Netherlands (so a Portuguese rank-6 or Belgian rank-8 fill reads the league table), each association reads its own cup, and the Dutch cup fallback names the 5th (citing C-GEOM-02 for no double entry).",
+   "text": "Each association's entrants fill its access shape once each, the `playoff` slot kind is filled from the play-off winner only for the Netherlands (so a Portuguese rank-6, Belgian rank-8, Scottish live-rank or Greek rank-12 fill reads the league table), each association reads its own cup, the UEL cup slot is unique per association (so every shipped nation's cup winner holds one slot), and the Dutch cup fallback names the 5th (citing C-GEOM-02 for no double entry).",
    "tiers": [
     "A"
    ],
@@ -109,6 +109,17 @@
     "A"
    ],
    "scope": "projection",
+   "owner": "season-geometry"
+  },
+  {
+   "id": "C-GEOM-12",
+   "text": "A split league's locked bands are disjoint and exhaustive. Scotland partitions into two halves of six: every pre-split fixture has played, the five post-split rounds hold each pair exactly once, and no fixture crosses the halves. Greece partitions into bands of four, four and six after matchday 26: 54 post-split fixtures, each pair inside a band twice, no fixture crosses a band, and places 5 to 8 carry half the regular-season points, rounded up.",
+   "tiers": [
+    "A",
+    "B",
+    "C"
+   ],
+   "scope": "split",
    "owner": "season-geometry"
   }
  ]

@@ -90,7 +90,7 @@ func _parse_args() -> void:
 
 func _expected() -> Array:
 	var out: Array = []
-	for mode in LeagueView.MODES.keys():
+	for mode in LeaguePose.METADATA.keys():
 		out.append("league:%s" % str(mode))
 	for page in [WikiModel.LEAGUE, WikiModel.TEAM, WikiModel.PLAYER, WikiModel.MANAGER, WikiModel.CUP]:
 		out.append("wiki:%s" % page)
@@ -104,7 +104,7 @@ func _expected() -> Array:
 
 
 func _sweep_league() -> void:
-	var modes: Array = LeagueView.MODES.keys()
+	var modes: Array = LeaguePose.METADATA.keys()
 	modes.sort()
 	for mode in modes:
 		_prepare_league(str(mode))

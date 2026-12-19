@@ -31,15 +31,15 @@ Tiers name the proof that owns the predicate:
 | ID | Meaning | Tiers |
 |----|---------|-------|
 | C-AVAIL-01 | A suspension is competition-scoped: it makes the player unavailable only for the competition it names, and only a fixture in that competition serves it. | A, B, C |
-| C-AVAIL-02 | An injury is body-wide: an injured player is unavailable in every competition. | A, B, C |
+| C-AVAIL-02 | An injury is body-wide: an injured player is unavailable in every competition, and no fixture fields an OUT body in the XI, the named bench, or a friendly. | A, B, C |
 | C-AVAIL-03 | The OUT list equals the rows that apply: every applicable injury or competition ban appears once, and nothing else is listed. | A, B |
 | C-AVAIL-04 | AUTO and WATCH settle the same event set through one settle function, so the same well-formed absence rows result. | A |
 | C-AVAIL-05 | After a season boundary, suspension rows survive with their matches left, injury rows survive with their remaining days, and league_discipline is empty. | A, B, C |
 | C-AVAIL-06 | Only a domestic league applies the yellow accumulation table: a yellow-total ban is booked in a domestic league, never in a domestic cup, supercup or UEFA competition. | A, B, C |
 | C-AVAIL-07 | Every domestic league reads the house yellow cut-offs against its own length: the fifteen-card cut-off is that league's last scheduled matchday, and no earlier cut-off passes it. | A, B, C |
 | C-AVAIL-08 | No stranded ban: every pending suspension row names a competition the player's club plays, or is due to lapse at the next boundary; no row survives a boundary that no fixture can serve. | A, B, C |
-| C-AVAIL-09 | A ban is served exactly as booked: each booked match decrements once, and a re-scope neither duplicates the row nor resets the count. | A, B, C |
-| C-AVAIL-10 | Print matches the pitch: a BAN line names a competition the player is unavailable for, and no fixture fields a player that his BAN line names for that fixture. | A, B, C |
+| C-AVAIL-09 | A ban is served exactly as booked: each booked match decrements once, a re-scope neither duplicates the row nor resets the count, and a competitive forfeit or void decrements pending bans in that competition by one for both sides while a friendly serves none. | A, B, C |
+| C-AVAIL-10 | Print matches the pitch: a BAN line names a competition the player is unavailable for, and no fixture (XI, named bench, or friendly) fields an OUT body for that competition or injured. | A, B, C |
 | C-AVAIL-11 | An accumulation ban stays in its association; a red or second-yellow ban may cross one. | A, B, C |
 | C-AVAIL-12 | Every calendar advance heals each open injury by the elapsed days times its recovery rate, including a tick whose span crosses a season boundary, and deletes a row whose remaining days reach zero in that same tick. | A, B, C |
 | C-AVAIL-13 | An injury's live return date is the save date plus its remaining days, and the player is available again once a heal tick reaches that return date. | A, B, C |

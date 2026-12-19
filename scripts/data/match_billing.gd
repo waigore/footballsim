@@ -14,6 +14,7 @@ var full_name := ""
 
 var matchday := 0
 var friendly := true
+var season_friendly := false
 
 
 var stage := ""
@@ -35,7 +36,13 @@ func bind_fixture(home_id: String, fixture: Dictionary, away_id: String = "") ->
 	if club.is_empty():
 		bind_friendly(home_id, away_id)
 		return
+	var fixture_cid := str(fixture.get("competition_id", ""))
+	if fixture_cid != "" \
+			and PLRepository.shared().competition_kind(fixture_cid) == "friendly":
+		_bind_season_friendly(home_id, fixture, away_id)
+		return
 	friendly = false
+	season_friendly = false
 	competition_id = str(club.get("competition", ""))
 	short_name = str(club.get("competition_short", competition_id))
 	full_name = str(club.get("competition_name", short_name))
@@ -59,18 +66,18 @@ func _bind_tie(fixture: Dictionary) -> void:
 			competition_id = cid
 			short_name = str(comp.get("short_name", comp.get("name", cid)))
 			full_name = str(comp.get("name", short_name))
-	var continental := LeagueUefa.is_continental(competition_id)
-	if continental and stage == LeagueUefa.LEAGUE_STAGE:
+	var continental := CompetitionRules.is_continental(competition_id)
+	if continental and stage == CompetitionRules.LEAGUE_STAGE:
 		return
 	if continental:
-		var uefa := LeagueUefa.round_rule(competition_id, stage)
+		var uefa := CompetitionRules.round_rule(competition_id, stage)
 		legs = int(uefa.get("legs", 0))
-		round_name = LeagueEurope.badge(stage)
+		round_name = CompetitionRules.badge(stage)
 		round_text = str(uefa.get("name", "")).to_lower()
 		if round_text == "":
 			round_text = round_name.to_lower()
 		return
-	var cup := LeagueCup.round_rule(competition_id, stage)
+	var cup := CompetitionRules.round_rule(competition_id, stage)
 	legs = int(cup.get("legs", 1))
 	round_name = str(cup.get("name", stage)).to_upper()
 	round_text = str(cup.get("name", stage)).to_lower()
@@ -78,6 +85,7 @@ func _bind_tie(fixture: Dictionary) -> void:
 
 func bind_friendly(home_id: String = "", away_id: String = "") -> void:
 	friendly = true
+	season_friendly = false
 	competition_id = ""
 	short_name = ""
 	full_name = ""
@@ -91,15 +99,49 @@ func bind_friendly(home_id: String = "", away_id: String = "") -> void:
 	away_short = str(TeamData.get_team(away_id).get("competition_short", ""))
 
 
+func _bind_season_friendly(home_id: String, fixture: Dictionary, away_id: String) -> void:
+	friendly = true
+	season_friendly = true
+	competition_id = str(fixture.get("competition_id", ""))
+	var comp := PLRepository.shared().competition(competition_id)
+	short_name = str(comp.get("short_name", comp.get("name", competition_id)))
+	full_name = str(comp.get("name", short_name))
+	matchday = 0
+	stage = str(fixture.get("stage", ""))
+	leg = int(fixture.get("leg", 1))
+	legs = 1
+	round_name = ""
+	round_text = ""
+	if stage != "":
+		var round_rule := CompetitionRules.round_rule(competition_id, stage)
+		round_name = str(round_rule.get("name", stage)).to_upper()
+		round_text = str(round_rule.get("name", stage)).to_lower()
+	home_short = str(TeamData.get_team(home_id).get("competition_short", ""))
+	away_short = str(TeamData.get_team(away_id).get("competition_short", "")) \
+		if away_id != "" else ""
+
+
 func chrome_name() -> String:
-	return FRIENDLY if friendly else short_name
+	if friendly:
+		if season_friendly and short_name != "":
+			return short_name
+		return FRIENDLY
+	return short_name
 
 
 func prose_name() -> String:
-	return "a friendly" if friendly else "the " + full_name
+	if friendly:
+		if season_friendly and full_name != "":
+			return "the " + full_name
+		return "a friendly"
+	return "the " + full_name
 
 
 func caption() -> String:
+	if season_friendly:
+		if stage != "" and round_name != "":
+			return "%s · %s" % [chrome_name(), round_label()]
+		return chrome_name()
 	if not friendly:
 		return "%s · %s" % [short_name, round_label()]
 	if home_short != "" and away_short != "" and home_short != away_short:
@@ -112,6 +154,12 @@ static func matchday_label(matchday: int) -> String:
 
 
 func round_label() -> String:
+	if season_friendly:
+		if round_name == "":
+			return ""
+		if leg > 0 and legs > 1:
+			return "%s · %s LEG" % [round_name, _ordinal(leg)]
+		return round_name
 	if friendly:
 		return ""
 	if round_name == "":

@@ -12,7 +12,7 @@ var panel: LeaguePanel = null
 func before_all() -> void:
 	PLDatabase.cache_dir = TestScratch.dir("cache_test_ui_league_drawer")
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	view = LeaguePanelView.new()
 	add_child(view)
 	panel = LeaguePanel.new()
@@ -22,7 +22,7 @@ func after_all() -> void:
 		view.queue_free()
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _closed(vp: Vector2, touch: bool = false) -> void:
@@ -136,7 +136,7 @@ func test_every_page_reads_a_row_the_drawer_paints() -> void:
 	var poses := {}
 	for item in LeaguePanel.ITEMS:
 		poses[str(item["pose"])] = true
-	for mode in LeagueView.MODES:
+	for mode in LeaguePose.METADATA:
 		var reading := LeagueView.panel_reading(str(mode))
 		if reading == "":
 			continue
@@ -150,7 +150,6 @@ func test_every_page_reads_a_row_the_drawer_paints() -> void:
 
 func test_every_screen_mode_rides_one_pose_registry() -> void:
 	var screen := LeagueScreen.new()
-	var pages := LeagueScreenPages.new(screen)
 	var consts: Dictionary = screen.get_script().get_script_constant_map()
 	var modes := 0
 	for name in consts:
@@ -158,26 +157,30 @@ func test_every_screen_mode_rides_one_pose_registry() -> void:
 			continue
 		modes += 1
 		var mode := str(consts[name])
-		var pose: Dictionary = LeagueView.pose(mode)
-		assert_false(pose.is_empty(), "%s has no pose" % name)
-		assert_true(screen.sheets.has_sheet(str(pose.get("sheet", ""))),
-			"%s names a sheet the registry does not own" % name)
-		var build := str(pose.get("build", ""))
+		var pose: LeaguePose = screen.poses.of(mode)
+		assert_not_null(pose, "%s has no pose" % name)
+		if pose == null:
+			continue
+		assert_not_null(pose.sheet, "%s resolves no sheet" % name)
+		assert_true(pose.layout.is_valid(), "%s names a missing layout" % name)
+		assert_true(pose.chrome.is_valid(), "%s names a missing chrome" % name)
+		if pose.layer.is_valid():
+			assert_true(pose.sheet.has_method(pose.layer.get_method()),
+				"%s names a missing layer" % name)
+		var build := LeaguePose.build_of(mode)
 		assert_true(LeagueViewBuilders.BUILDERS.has(build),
 			"%s names no view builder" % name)
 		assert_true(LeagueViewBuilders.BUILDERS[build] is Callable,
 			"%s builder is not callable" % name)
-		var owned: RefCounted = pages.sheet(pose)
-		assert_not_null(owned, "%s resolves no sheet" % name)
-		assert_true(screen.sheets.get_sheet(str(pose["sheet"])) == owned,
-			"%s resolves a sheet the pose did not name" % name)
-		assert_true(owned.has_method(str(pose["layout"])), "%s names a missing layout" % name)
-		assert_true(owned.has_method(str(pose["chrome"])), "%s names a missing chrome" % name)
-		var layer_fn := str(pose.get("layer_fn", ""))
-		if layer_fn != "":
-			assert_true(owned.has_method(layer_fn), "%s names a missing layer" % name)
-	assert_eq(modes, LeagueView.MODES.size(), "a screen mode left the pose registry")
-	assert_true(LeagueView.pose("").is_empty(), "an unknown mode minted a pose")
+		var reading := LeagueView.panel_reading(mode)
+		assert_eq(pose.reading(), reading, "%s reading drifted out of the pose" % name)
+		assert_true(LeaguePose.METADATA.has(mode), "%s left the metadata table" % name)
+	assert_eq(modes + 1, screen.poses.size(), "a screen mode left the pose registry")
+	var setup: LeaguePose = screen.poses.of("setup")
+	assert_not_null(setup, "setup has no pose")
+	assert_eq(LeaguePose.build_of("setup"), "setup", "setup names another builder")
+	assert_true(setup.sheet is LeagueSetupSheet, "setup resolves another sheet")
+	assert_null(screen.poses.of(""), "an unknown mode minted a pose")
 	assert_eq(LeagueView.panel_reading(""), "", "an unknown mode named a drawer row")
 	assert_true(LeagueView.header_primary(LeagueScreen.MODE_HUB), "the hub lost its primary door")
 	assert_false(LeagueView.header_primary(LeagueScreen.MODE_STATS),
@@ -408,8 +411,8 @@ func test_a_filter_leaves_continue_and_the_whole_day_hint() -> void:
 
 func test_narrow_chip_labels_stay_distinct_across_every_competition() -> void:
 	var labels := {}
-	var rows := PLRepository.shared().competitions()
-	assert_eq(rows.size(), 57, "the shipped seed carries every competition")
+	var rows := PLRepositoryCatalogue.shared().competitions()
+	assert_eq(rows.size(), 65, "the shipped seed carries every competition")
 	for row in rows:
 		var cid := str(row.get("id", ""))
 		var label := LeagueChromePicker.competition_chip_label(row, 66.0)
@@ -421,6 +424,46 @@ func test_narrow_chip_labels_stay_distinct_across_every_competition() -> void:
 		"two competitions still collide on a narrow chip badge")
 
 
+func test_every_competition_has_a_unique_short_code() -> void:
+	var rows := PLRepositoryCatalogue.shared().competitions()
+	var codes := LeagueChromePicker.competition_codes()
+	assert_eq(codes.size(), rows.size(), "a competition was left without a code")
+	var seen := {}
+	for row in rows:
+		var cid := str(row.get("id", ""))
+		var code := str(codes.get(cid, ""))
+		assert_ne(code, "", "%s has no short code" % cid)
+		assert_false(seen.has(code), "%s and %s share the code %s" % [cid, seen.get(code, ""), code])
+		seen[code] = cid
+		assert_eq(LeagueChromePicker.competition_code(row), code,
+			"%s reads a different code through the single-row lookup" % cid)
+	assert_eq(LeagueChromePicker.competition_code(
+		{"id": "LL3", "short_name": "PRIMERA FEDERACIÓN"}),
+		"LL3", "the third Spanish tier lost its authored code")
+	assert_eq(LeagueChromePicker.competition_code(
+		{"id": "LL4", "short_name": "SEGUNDA FEDERACIÓN"}),
+		"LL4", "the fourth Spanish tier lost its authored code")
+
+
+func test_derived_competition_codes_are_deterministic_and_unique() -> void:
+	assert_eq(LeagueChromePicker.competition_code(
+		{"id": "ZZ", "short_name": "SOMEWHERE"}), "SOMEW",
+		"a one-word competition did not fall back to its first letters")
+	assert_eq(LeagueChromePicker.competition_code(
+		{"id": "XX", "short_name": "PRIMERA FEDERACIÓN"}), "PF",
+		"a multi-word competition did not derive its initials")
+	var codes := LeagueChromePicker.competition_codes([
+		{"id": "AA", "short_name": "SAME NAME"},
+		{"id": "BB", "short_name": "SUPER NOVA"},
+		{"id": "", "short_name": "EMPTY"},
+		{"id": "QZ", "short_name": ""},
+	])
+	assert_eq(str(codes.get("AA", "")), "SN", "the first colliding code drifted")
+	assert_eq(str(codes.get("BB", "")), "SN2", "a colliding code gained no suffix")
+	assert_false(codes.has(""), "an empty id took a code")
+	assert_eq(str(codes.get("QZ", "")), "?", "a nameless competition lost its fallback")
+
+
 func test_a_busy_day_scrolls_its_strip_instead_of_squishing_chips() -> void:
 	var plan := _busy_day()
 	var flags := LeagueHubFilters.flags(_state(plan), plan)
@@ -430,7 +473,7 @@ func test_a_busy_day_scrolls_its_strip_instead_of_squishing_chips() -> void:
 		"a nine-competition phone day fit without a scroll, so the chips were squished")
 	for chip in _chips(built["items"]).values():
 		var rect: Rect2 = chip["rect"]
-		assert_gte(rect.size.y, UiChrome.TAP_H, "a strip chip is under a thumb")
+		assert_gte(rect.size.y, UiTokens.TAP_H, "a strip chip is under a thumb")
 		assert_gte(rect.size.x, LeagueHubFilters.CHIP_MIN_W, "a strip chip is too narrow to read")
 	assert_true(bool((_chips(built["items"])[LeagueHubFilters.ALL_CHIP] as Dictionary)
 		.get("in_band", false)), "a strip chip is not clipped to the pinned band")

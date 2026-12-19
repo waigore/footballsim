@@ -60,6 +60,8 @@ DOMAINS = {
                  "oracle": "scripts/sim/league/knockout_constraints.gd"},
     "match-phase": {"slug": "match_phase", "family": "PHASE",
                     "oracle": "scripts/sim/match_engine/match_phase_constraints.gd"},
+    "match-contact": {"slug": "match_contact", "family": "CONTACT",
+                      "oracle": "scripts/sim/match_engine/match_contact_constraints.gd"},
     "match-clock": {"slug": "match_clock", "family": "CLOCK",
                     "oracle": "scripts/sim/match_engine/match_clock_constraints.gd"},
     "handball": {"slug": "handball", "family": "HANDBALL",
@@ -92,6 +94,18 @@ DOMAINS = {
                    "oracle": "scripts/sim/match_engine/attr_live_constraints.gd"},
     "development": {"slug": "development", "family": "DEV",
                     "oracle": "scripts/sim/development/development_constraints.gd"},
+    "dugout": {"slug": "dugout", "family": "DUG",
+               "oracle": "scripts/sim/match_engine/dugout_constraints.gd"},
+    "pass-volume": {"slug": "pass_volume", "family": "PASS",
+                    "oracle": "scripts/sim/match_engine/pass_volume_constraints.gd"},
+    "friendlies": {"slug": "friendlies", "family": "FRIEND",
+                   "oracle": "scripts/sim/league/friendlies_constraints.gd"},
+    "storyline": {"slug": "storyline", "family": "STORY",
+                  "oracle": "scripts/sim/league/storyline_constraints.gd"},
+    "pulse": {"slug": "pulse", "family": "PULSE",
+              "oracle": "scripts/sim/league/pulse_constraints.gd"},
+    "match-narrative": {"slug": "match_narrative", "family": "NARR",
+                        "oracle": "scripts/sim/commentary/commentary_constraints.gd"},
 }
 
 OWNERSHIP_PATH = ROOT / "data" / "constraint_ownership.json"

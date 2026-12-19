@@ -5,6 +5,9 @@ var SAVE_DIR := TestScratch.dir("saves_test_long_press")
 var CACHE_DIR := TestScratch.dir("cache_test_long_press")
 const SEED := 2031
 const PRISTINE := "_pristine.sqlite"
+const LEAGUE := "league"
+const TEAM := "team"
+const PLAYER := "player"
 
 var season: LeagueSeason = null
 var slug := ""
@@ -36,10 +39,10 @@ class FakeSeason extends RefCounted:
 func before_all() -> void:
 	DirAccess.make_dir_recursive_absolute(SAVE_DIR)
 	PLDatabase.cache_dir = CACHE_DIR
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 	season = LeagueSeason.create("Long Press", "generated", "fixture_days", SEED)
@@ -58,10 +61,10 @@ func after_all() -> void:
 		season.close()
 		season = null
 	_clean()
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 func _clean() -> void:
 	for folder in [SAVE_DIR, CACHE_DIR]:
@@ -82,18 +85,7 @@ func _snapshot() -> void:
 
 
 func _fresh() -> LeagueSeason:
-	if season != null:
-		season.close()
-		season = null
-	LeagueSeason.active = null
-	PLDatabase.close()
-	var bytes := FileAccess.get_file_as_bytes(SAVE_DIR.path_join(PRISTINE))
-	var dest := SAVE_DIR.path_join(slug + LeagueSave.EXT)
-	var out := FileAccess.open(dest, FileAccess.WRITE)
-	assert_true(out != null and not bytes.is_empty(), "the pristine long-press save was missing")
-	out.store_buffer(bytes)
-	out.close()
-	season = LeagueSeason.open(slug)
+	season = TestSeasonMint.restore(SAVE_DIR, slug, PRISTINE, season)
 	assert_not_null(season, "the pristine long-press save did not reopen")
 	return season
 
@@ -322,6 +314,34 @@ func test_a_drag_under_the_pointer_scrolls_instead_of_holding() -> void:
 	assert_false(sheet.scrolls.is_empty(), "a drag did not scroll the sheet")
 
 
+func _hint_hold() -> InterestHold:
+	var hold := InterestHold.new()
+	hold.hint_at = func(_p: Vector2) -> Dictionary:
+		return {"rect": Rect2(0.0, 0.0, 80.0, 24.0), "text": "La Liga", "hold": true}
+	return hold
+
+
+func test_a_long_press_on_a_hint_reveals_it_without_filtering() -> void:
+	var sheet := PointerSheet.new()
+	sheet.id = "tbl:league:LL"
+	var pointer := SheetPointer.new(sheet)
+	pointer.hold = _hint_hold()
+	pointer.handle(_down(Vector2(50, 10)), Vector2(50, 10))
+	pointer.hold.tick(InterestPress.HOLD + 0.01)
+	pointer.handle(_up(Vector2(50, 10)), Vector2(50, 10))
+	assert_true(sheet.clicks.is_empty(), "a held hint also changed the filter")
+
+
+func test_a_short_tap_on_a_hint_still_filters() -> void:
+	var sheet := PointerSheet.new()
+	sheet.id = "tbl:league:LL"
+	var pointer := SheetPointer.new(sheet)
+	pointer.hold = _hint_hold()
+	pointer.handle(_down(Vector2(50, 10)), Vector2(50, 10))
+	pointer.handle(_up(Vector2(50, 10)), Vector2(50, 10))
+	assert_eq(sheet.clicks, ["tbl:league:LL"], "a short tap on a hint lost its filter")
+
+
 func _open_hub() -> LeagueScreen:
 	_fresh()
 	var screen := LeagueScreen.new()
@@ -331,6 +351,20 @@ func _open_hub() -> LeagueScreen:
 	screen.size = Vector2(1280, 800)
 	screen.pages.open_season(season)
 	return screen
+
+
+func test_the_screen_arms_a_table_hint_for_a_touch_hold() -> void:
+	var screen := _open_hub()
+	await get_tree().process_frame
+	assert_true(screen.interest.hint_at.is_valid(), "the screen armed no hint hold")
+	screen.hints.add_text(Rect2(10.0, 10.0, 60.0, 20.0), "La Liga", true)
+	var found: Dictionary = screen.interest.hint_at.call(Vector2(20.0, 15.0))
+	assert_eq(str(found.get("text", "")), "La Liga", "the hint hold lost the competition")
+	screen.touch = false
+	assert_true((screen.interest.hint_at.call(Vector2(20.0, 15.0)) as Dictionary).is_empty(),
+		"a desktop hold consumed a hint")
+	screen.pages.close()
+	screen.queue_free()
 
 
 func _first_name(screen: LeagueScreen) -> Dictionary:
@@ -500,7 +534,7 @@ func _wiki() -> Control:
 func test_the_league_page_names_each_club_row() -> void:
 	_fresh()
 	var screen := _wiki()
-	screen.open(WikiModel.LEAGUE, "")
+	screen.open(LEAGUE, "")
 	await get_tree().process_frame
 	var zone := {}
 	for z in screen.body.names.zones:
@@ -517,13 +551,13 @@ func test_the_league_page_names_each_club_row() -> void:
 func test_the_team_page_title_is_a_name_and_follows_gold() -> void:
 	_fresh()
 	var screen := _wiki()
-	screen.open(WikiModel.TEAM, "ENG-MUN1")
+	screen.open(TEAM, "ENG-MUN1")
 	await get_tree().process_frame
 	var zones: Array = screen.names.zones
 	assert_false(zones.is_empty(), "the team page's title was not a name")
 	assert_eq(str(zones[0]["club_id"]), "ENG-MUN1", "the title named the wrong club")
 	season.set_interest("ENG-MUN1", true)
-	screen.open(WikiModel.TEAM, "ENG-MUN1")
+	screen.open(TEAM, "ENG-MUN1")
 	await get_tree().process_frame
 	assert_true(bool(screen.body.followed.get("ENG-MUN1", false)), "the followed club was not gold on the page")
 	screen.queue_free()
@@ -533,7 +567,7 @@ func test_the_player_page_title_is_a_player_name_zone() -> void:
 	_fresh()
 	var screen := _wiki()
 	var player_id := str(PLDatabase.row("SELECT id FROM player ORDER BY id LIMIT 1;").get("id", ""))
-	screen.open(WikiModel.PLAYER, player_id)
+	screen.open(PLAYER, player_id)
 	await get_tree().process_frame
 	var title_kind := ""
 	for zone in screen.names.zones:

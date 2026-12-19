@@ -15,6 +15,7 @@ static func start(season: LeagueSeason, fixture_id: String) -> Dictionary:
 	var stage := str(fx.get("stage", ""))
 	LineupSelection.apply(str(fx["home_club_id"]), cid, stage)
 	LineupSelection.apply(str(fx["away_club_id"]), cid, stage)
+	PLRepository.shared().invalidate()
 	var sizes := LeagueFloor.sizes(str(fx["home_club_id"]), str(fx["away_club_id"]),
 		cid, stage)
 	if LeagueFloor.short_of(sizes):
@@ -50,6 +51,24 @@ static func cancel(season: LeagueSeason) -> void:
 	season.state_changed.emit()
 
 
+static func settle_as_auto(season: LeagueSeason, fixture_id: String) -> Dictionary:
+	if season == null or season.record == null or season.finishing:
+		return {}
+	if fixture_id == "" or season.watching_fixture != fixture_id:
+		return {}
+	var fx := season.record.fixtures.one(fixture_id)
+	if fx.is_empty() or str(fx.get("status", "")) == "played":
+		return {}
+	PLDatabase.transaction("BEGIN TRANSACTION;")
+	var report := LeagueSeasonSim.fixture(season, fx)
+	PLDatabase.transaction("COMMIT;")
+	season.watching_fixture = ""
+	season.captured = []
+	MatchBenchRules.pending_conditions = {}
+	season.state_changed.emit()
+	return report
+
+
 static func capture(season: LeagueSeason, pack: Dictionary) -> void:
 	if season == null or season.watching_fixture == "" or pack.is_empty():
 		return
@@ -73,6 +92,11 @@ static func record_engine(season: LeagueSeason, engine: MatchEngine) -> void:
 	var cup := LeagueCup.is_cup_fixture(fx)
 	var uefa := LeagueUefa.is_continental(cid)
 	var events := LeagueHighlights.engine_events(engine, fixture_id)
+	if Friendlies.is_friendly(cid):
+		FriendlyWatchSim.record_engine(season, fx, engine, events)
+		season.state_changed.emit()
+		season.match_recorded.emit(season.report(fixture_id))
+		return
 	var table: LeagueStandings = null if cup else season.record.standings
 	if LeagueUefa.is_continental(cid) and stage != LeagueUefa.LEAGUE_STAGE:
 		table = null
@@ -108,6 +132,10 @@ static func record_engine(season: LeagueSeason, engine: MatchEngine) -> void:
 		LeagueCupState.after_played(season, fx)
 	elif uefa:
 		LeagueUefaState.after_played(season, fx)
+	ScottishSplit.maybe_apply(season)
+	ScottishSplit.settle(season)
+	GreekSplit.maybe_apply(season)
+	GreekSplit.settle(season)
 
 	PLRepository.shared().invalidate()
 

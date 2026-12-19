@@ -2,11 +2,11 @@ extends GdToolsTest
 
 
 func _ids() -> Array:
-	return TeamData.team_ids()
+	return PLRepositoryDoors.shared().club_ids()
 
 func test_defaults_match_club_style() -> void:
 	for id in _ids():
-		var data := TeamData.get_team(id)
+		var data := PLRepositoryDoors.shared().club(id)
 		var t := Tactics.from_team(data, ManagerData.profile(id))
 		var s: Dictionary = t.style()
 		for k in ["possession", "tempo", "press", "line", "width", "directness", "crossing"]:
@@ -17,14 +17,14 @@ func test_defaults_match_club_style() -> void:
 				"%s drifted on %s" % [id, k])
 
 func test_every_formation_slots_the_whole_xi() -> void:
-	assert_gte(TeamData.FORMATIONS.size(), 4, "the formation catalog never grew")
-	for f in TeamData.FORMATIONS.keys():
-		var shirts: Array = TeamData.shirts(f)
+	assert_gte(Formations.FORMATIONS.size(), 4, "the formation catalog never grew")
+	for f in Formations.FORMATIONS.keys():
+		var shirts: Array = Formations.shirts(f)
 		assert_eq(shirts.size(), 11, "%s does not list eleven shirts" % f)
 		var keepers := 0
 		for shirt in shirts:
 			var job := str(shirt["job"])
-			assert_true(TeamData.CANONICAL_ROLES.has(job), "%s fields a non-canonical %s" % [f, job])
+			assert_true(Formations.CANONICAL_ROLES.has(job), "%s fields a non-canonical %s" % [f, job])
 			if job == "GK":
 				keepers += 1
 		assert_eq(keepers, 1, "%s does not hold exactly one keeper shirt" % f)
@@ -53,12 +53,22 @@ func test_mentality_moves_the_style() -> void:
 	assert_ne(str(eng.manager.tactics_for(0).mentality), "balanced", "mentality did not change")
 
 func test_change_labels_read_like_football() -> void:
-	var t := Tactics.from_team(TeamData.get_team("ENG-MUN1"), ManagerData.profile("ENG-MUN1"))
+	var t := Tactics.from_team(PLRepositoryDoors.shared().club("ENG-MUN1"), ManagerData.profile("ENG-MUN1"))
 	var labels: Array = t.apply({"line_delta": 0.08, "press_delta": -0.06, "corner": "near_post"})
 	assert_true(labels.has("higher line"), "line label missing: %s" % str(labels))
 	assert_true(labels.has("less pressing"), "press label missing: %s" % str(labels))
 	assert_true(labels.has("corners near post"), "set-piece label missing: %s" % str(labels))
 	assert_gte(t.describe().size(), 2, "describe() lost the summary")
+
+
+func test_clamped_board_writes_stay_silent() -> void:
+	var t := Tactics.from_team(PLRepositoryDoors.shared().club("ENG-MUN1"), ManagerData.profile("ENG-MUN1"))
+	t.mentality = "very_attacking"
+	t.time_wasting = 0.55
+	t.press = 1.0
+	assert_true(t.apply({"mentality_shift": 1}).is_empty(), "a top-end mentality clamp still labelled")
+	assert_true(t.apply({"time_wasting": 0.55}).is_empty(), "identical time-wasting still labelled")
+	assert_true(t.apply({"press_delta": 0.2}).is_empty(), "a clamped press delta still labelled")
 
 func test_tactics_snapshot_round_trip() -> void:
 	var eng := MatchEngine.new(33)
@@ -83,7 +93,7 @@ func test_set_piece_routine_reaches_the_pitch() -> void:
 	assert_eq(eng.manager.tactics_for(0).free_kick_routine(), "direct", "free-kick routine not stored")
 
 func test_every_lever_and_description() -> void:
-	var t := Tactics.from_team(TeamData.get_team("ENG-MCI1"), ManagerData.profile("ENG-MCI1"))
+	var t := Tactics.from_team(PLRepositoryDoors.shared().club("ENG-MCI1"), ManagerData.profile("ENG-MCI1"))
 	t.line = 0.10
 	t.press = 0.10
 	t.width = 0.10
@@ -105,7 +115,7 @@ func test_every_lever_and_description() -> void:
 	assert_eq(t.corner_routine(), "short", "corner routine not stored")
 	assert_eq(str(t.style()["press_trigger"]), "high", "opposition press not exposed")
 	assert_eq(str(t.style()["marking"]), "man", "marking not exposed")
-	var u := Tactics.from_team(TeamData.get_team("ENG-MUN1"))
+	var u := Tactics.from_team(PLRepositoryDoors.shared().club("ENG-MUN1"))
 	u.from_dict({"mentality": "defensive"})
 	assert_eq(u.mentality, "defensive", "partial from_dict lost mentality")
 	assert_eq(u.formation, "4-2-3-1", "partial from_dict clobbered formation")

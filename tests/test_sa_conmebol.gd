@@ -10,12 +10,13 @@ const EUROPE_ONLY_SNAP := "_conmebol_europe_only.sqlite"
 
 var pristine_ready := false
 var opened: Array = []
+var save_path := ""
 
 
 class Fake extends RefCounted:
 	var season: LeagueSeason = null
 	var touch := false
-	var mode := LeagueScreen.MODE_HUB
+	var mode := LeagueModes.MODE_HUB
 	var state := LeagueUiState.new()
 	var pages = null
 	var refreshes := 0
@@ -34,29 +35,30 @@ class Fake extends RefCounted:
 func before_all() -> void:
 	ConmebolAccessConstraints.assert_on_breach = false
 	PLDatabase.cache_dir = TestScratch.dir(CACHE_DIR)
-	LeagueSave.dir = TestScratch.dir(SAVE_DIR)
+	save_path = TestScratch.dir(SAVE_DIR)
+	TestScratch.save_dir = save_path
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var base := LeagueSeasonBoot.create("_sa_conmebol_base", "generated", "fixture_days", 606,
 		["BSA", "APD"], false, [], false, true)
 	assert_not_null(base, "the CONMEBOL pristine was not created")
-	TestSeasonMint.snapshot(base, LeagueSave.dir, SNAP)
+	TestSeasonMint.snapshot(base, save_path, SNAP)
 	base.close()
 	var both := LeagueSeasonBoot.create("_sa_conmebol_both", "generated", "fixture_days", 611,
 		["PL", "BSA"], false, [], true, true)
 	assert_not_null(both, "the two-confederation pristine was not created")
-	TestSeasonMint.snapshot(both, LeagueSave.dir, BOTH_SNAP)
+	TestSeasonMint.snapshot(both, save_path, BOTH_SNAP)
 	both.close()
 	var off := LeagueSeasonBoot.create("_sa_conmebol_off", "generated", "fixture_days", 613,
 		["BSA"], false, [], false, false)
 	assert_not_null(off, "the CONMEBOL-off pristine was not created")
-	TestSeasonMint.snapshot(off, LeagueSave.dir, OFF_SNAP)
+	TestSeasonMint.snapshot(off, save_path, OFF_SNAP)
 	off.close()
 	var stray := LeagueSeasonBoot.create("_sa_conmebol_europe_only", "generated", "fixture_days",
 		617, ["PL"], false, [], true, true)
 	assert_not_null(stray, "the Europe-only pristine was not created")
-	TestSeasonMint.snapshot(stray, LeagueSave.dir, EUROPE_ONLY_SNAP)
+	TestSeasonMint.snapshot(stray, save_path, EUROPE_ONLY_SNAP)
 	stray.close()
 	pristine_ready = true
 
@@ -67,20 +69,20 @@ func after_all() -> void:
 		(season as LeagueSeason).close()
 	opened.clear()
 	_clean()
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _clean() -> void:
-	TestScratch.clear(LeagueSave.dir)
+	TestScratch.clear(save_path)
 	TestScratch.clear(PLDatabase.cache_dir)
 
 
 func _fresh(name: String, snap: String = SNAP) -> LeagueSeason:
 	assert_true(pristine_ready, "the CONMEBOL pristine was never snapped")
-	var season := TestSeasonMint.restore(LeagueSave.dir, name, snap)
+	var season := TestSeasonMint.restore(save_path, name, snap)
 	assert_not_null(season, "%s was not restored" % name)
 	opened.append(season)
 	return season
@@ -88,7 +90,7 @@ func _fresh(name: String, snap: String = SNAP) -> LeagueSeason:
 
 func test_conmebol_competitions_are_continental() -> void:
 	for cid in ["LIB", "SUD", "REC"]:
-		assert_eq(PLRepository.shared().competition_kind(str(cid)), "continental",
+		assert_eq(PLRepositoryCatalogue.shared().competition_kind(str(cid)), "continental",
 			"%s is not continental" % cid)
 		assert_eq(LeagueContinental.confederation_of(str(cid)), "CONMEBOL",
 			"%s is not CONMEBOL" % cid)
@@ -331,7 +333,7 @@ func test_the_oracle_covers_pots_recopa_and_determinism() -> void:
 	assert_false(bool(unknown.get("ok", true)), "an unknown scope should fail")
 	for club_id in ["BRA-FLA1", "BRA-PAL1", "ARG-CABJ1", "ARG-EST1"]:
 		PLDatabase.execute("UPDATE club SET competition_id = 'LIB' WHERE id = ?;", [club_id])
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var pots_ok := ConmebolAccessConstraints.scan("pots", {"enabled": true,
 		"groups": [["BRA-FLA1", "ARG-CABJ1"], ["BRA-PAL1", "ARG-EST1"]]})
 	assert_true(bool(pots_ok.get("ok", false)), "distinct-nation pots should pass")
@@ -386,6 +388,7 @@ func test_the_conmebol_hub_lays_out_its_cards() -> void:
 	for item in items:
 		ids.append(str(item.get("id", "")))
 	assert_true(ids.has("conmebol:comp:LIB"), "the hub lost the Libertadores card")
+	assert_true(ids.has("rules:qualification"), "the hub lost the QUALIFICATION door")
 	assert_true(ids.has("continue"), "the hub lost CONTINUE")
 	var empty: Array = sheet.hub_layout(Vector2(913, 411),
 		{"cards": [], "tonight": [], "touch": true, "interests": []})
@@ -411,10 +414,12 @@ func test_the_group_board_lays_out_eight_groups() -> void:
 		"tabs": [{"id": "groups", "label": "GROUP STAGE"}, {"id": "bracket", "label": "BRACKET"}],
 		"touch": false, "interests": []}
 	var items: Array = sheet.stage_layout(Vector2(1280, 720), view)
+	var ids: Array = []
 	var captions := 0
 	var heads := 0
 	var row_count := 0
 	for item in items:
+		ids.append(str(item.get("id", "")))
 		var kind := str(item.get("kind", ""))
 		if kind == "caption" and str(item.get("label", "")).begins_with("GROUP "):
 			captions += 1
@@ -426,6 +431,7 @@ func test_the_group_board_lays_out_eight_groups() -> void:
 	assert_eq(captions, 8, "the board lost a group caption")
 	assert_eq(heads, 8, "the board lost a group column head")
 	assert_eq(row_count, 32, "the board lost a group row")
+	assert_true(ids.has("rules:competition:LIB"), "the stage lost the QUALIFICATION door")
 	assert_not_null(sheet.stage_layer(), "the stage lost its board layer")
 	var undrawn: Array = sheet.stage_layout(Vector2(1280, 720),
 		{"comp": "LIB", "tabs": view["tabs"], "groups": [], "touch": false, "interests": []})
@@ -447,11 +453,11 @@ func test_the_live_view_and_actions_open_the_hub() -> void:
 	assert_eq(str(stage.get("comp", "")), "LIB", "the stage view should default to LIB")
 	assert_eq((stage.get("tabs", []) as Array).size(), 2, "the stage view lost its tabs")
 	LeagueConmebolActions.open(fake)
-	assert_eq(fake.mode, LeagueScreen.MODE_CONMEBOL, "open did not enter the CONMEBOL hub")
+	assert_eq(fake.mode, LeagueModes.MODE_CONMEBOL, "open did not enter the CONMEBOL hub")
 	assert_eq(fake.refreshes, 1, "open did not refresh")
 	assert_true(LeagueConmebolActions.press(fake, "conmebol:comp:LIB"),
 		"pressing a competition card should open the stage")
-	assert_eq(fake.mode, LeagueScreen.MODE_CONMEBOL_STAGE, "press did not enter the stage")
+	assert_eq(fake.mode, LeagueModes.MODE_CONMEBOL_STAGE, "press did not enter the stage")
 	assert_eq(str(fake.state.europe.get("comp", "")), "LIB", "press lost the competition id")
 	assert_true(LeagueConmebolActions.press(fake, "conmebol:tab:groups"),
 		"a tab press should be handled")
@@ -461,11 +467,11 @@ func test_the_live_view_and_actions_open_the_hub() -> void:
 		"an empty stage open should leave the competition alone")
 	var blank := Fake.new()
 	LeagueConmebolActions.open(blank)
-	assert_eq(blank.mode, LeagueScreen.MODE_HUB, "a blank screen should not open CONMEBOL")
+	assert_eq(blank.mode, LeagueModes.MODE_HUB, "a blank screen should not open CONMEBOL")
 	var off := Fake.new()
 	off.season = _fresh("conmebol_ui_off", OFF_SNAP)
 	LeagueConmebolActions.open(off)
-	assert_eq(off.mode, LeagueScreen.MODE_HUB, "an off save should not open CONMEBOL")
+	assert_eq(off.mode, LeagueModes.MODE_HUB, "an off save should not open CONMEBOL")
 	var empty_hub: Dictionary = LeagueConmebolView.hub(off)
 	assert_eq((empty_hub.get("cards", []) as Array).size(), 0, "an off save should have no cards")
 
@@ -473,7 +479,7 @@ func test_the_live_view_and_actions_open_the_hub() -> void:
 func test_every_conmebol_mode_builds_through_the_mode_table() -> void:
 	var fake := Fake.new()
 	fake.season = _fresh("conmebol_ui_builders")
-	for mode in [LeagueScreen.MODE_CONMEBOL, LeagueScreen.MODE_CONMEBOL_STAGE]:
+	for mode in [LeagueModes.MODE_CONMEBOL, LeagueModes.MODE_CONMEBOL_STAGE]:
 		fake.mode = mode
 		var view: Dictionary = LeagueView.build(fake)
 		assert_false(view.is_empty(), "%s built no view" % mode)

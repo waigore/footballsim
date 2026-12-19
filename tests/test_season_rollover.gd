@@ -129,7 +129,15 @@ func test_the_rollover_starts_season_two_on_its_own_calendar() -> void:
 	assert_eq(season.save.season_label(), SECOND_LABEL, "the label did not follow the index")
 	assert_eq(_labels(season), [SECOND_LABEL], "a competition kept season one's label")
 	assert_eq(season.save.status(), "in_progress", "season two did not open for business")
-	assert_eq(season.record.fixtures.unplayed(), 380, "season two is not a full calendar")
+	var all_unplayed := int(PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM league_fixture WHERE status <> 'played' "
+		+ "AND stage <> ?;", [TieReports.STAGE]).get("n", 0))
+	var league_unplayed := int(PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM league_fixture WHERE competition_id = 'PL' "
+		+ "AND status <> 'played' AND stage <> ?;", [TieReports.STAGE]).get("n", 0))
+	assert_eq(season.record.fixtures.unplayed(), all_unplayed,
+		"season two is not a full calendar")
+	assert_eq(league_unplayed, 380, "season two lost a league calendar")
 	assert_true(str(season.save.current_date()) >= "2027-06-01",
 		"season two's clock is still in season one")
 	assert_eq(season.record.fixtures.played(), 0, "season two opens with played fixtures")
@@ -180,7 +188,7 @@ func _loan_between_league_clubs(season: LeagueSeason) -> String:
 	var player := str(PLDatabase.row(
 		"SELECT id FROM player WHERE club_id = ? ORDER BY ovr DESC, id LIMIT 1;", [clubs[0]]).get(
 		"id", ""))
-	var wage := int(MarketDealRecords.active_contract(player).get("wage", 5000))
+	var wage := int(MarketContracts.active_of_player(player).get("wage", 5000))
 	var day := str(season.save.current_date())
 	var proposed := MarketLoans.propose(season, clubs[0], clubs[1], player, {
 		"wage": wage, "wage_loanee": wage, "start_date": day, "end_date": "2027-05-31"}, day)
@@ -224,10 +232,10 @@ func test_an_unserved_ban_carries_into_the_next_season() -> void:
 		[id])
 	assert_false(injury.is_empty(), "an open injury was wiped at the season boundary")
 	var heal_to := str(season.save.current_date())
-	var elapsed := maxi(FixtureCalendar.days_from(heal_to) - FixtureCalendar.days_from(heal_from), 0)
+	var elapsed := maxi(CalendarArithmetic.days_from(heal_to) - CalendarArithmetic.days_from(heal_from), 0)
 	var left := int(injury.get("days_left", 0))
 	assert_eq(left, 200 - elapsed, "the crossing tick did not take the elapsed days")
-	assert_eq(str(injury.get("due_on", "")), FixtureCalendar.add_days(heal_to, left),
+	assert_eq(str(injury.get("due_on", "")), CalendarArithmetic.add_days(heal_to, left),
 		"the carried injury's return date does not match its days left")
 	var tally := PLDatabase.row(
 		"SELECT 1 AS n FROM league_discipline WHERE player_id = ?;", [id])
@@ -316,9 +324,10 @@ func test_both_advance_paths_route_through_the_clock() -> void:
 	for fx in season.record.fixtures.pending_upto(season.save.current_date()):
 		LeagueSeasonSim.fixture(season, fx)
 	ticks = season.market_ticks
+	var before_tick := str(season.save.current_date())
 	season.roll_clock()
 	assert_gt(season.market_ticks, ticks, "the silent clock skipped the market tick")
-	assert_true(season.market_date > "2026-08-15", "the tick did not follow the clock")
+	assert_true(season.market_date > before_tick, "the tick did not follow the clock")
 
 
 func test_the_podium_offers_new_season_on_desktop_and_phone() -> void:
@@ -341,14 +350,18 @@ func test_the_new_season_door_rolls_over_and_lands_on_the_hub() -> void:
 	var screen := FakeScreen.new(season)
 	LeagueSaveDoors.start_season(screen)
 	assert_eq(season.save.season_index(), 1, "the door did not start season two")
-	assert_eq(screen.mode, LeagueScreen.MODE_HUB, "the door did not land on the hub")
+	assert_eq(screen.mode, LeagueModes.MODE_HUB, "the door did not land on the hub")
 	assert_eq(screen.nav.depth(), 0, "the door left season one's pages behind")
-	assert_eq(season.record.fixtures.unplayed(), 380, "season two has no calendar to show")
+	var total := int(PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM league_fixture WHERE stage <> ?;",
+		[TieReports.STAGE]).get("n", 0))
+	assert_eq(season.record.fixtures.unplayed(), total,
+		"season two has no calendar to show")
 	assert_eq(season.record.fixtures.played(), 0, "season two opens with played fixtures")
 	var hub := season.state()
 	assert_eq(int(hub.get("season_index", -1)), 1, "the hub still reads season one")
 	assert_eq(str(hub.get("season_label", "")), SECOND_LABEL, "the hub lost season two's label")
-	assert_eq(int(hub.get("total", 0)), 380, "the hub does not count season two's fixtures")
+	assert_eq(int(hub.get("total", 0)), total, "the hub does not count season two's fixtures")
 
 
 func test_an_old_save_refuses_to_open_and_writes_nothing() -> void:
@@ -397,9 +410,9 @@ func test_cups_off_leave_the_seeded_pools_alone() -> void:
 
 
 class FakeScreen extends RefCounted:
-	const MODE_HUB := LeagueScreen.MODE_HUB
+	const MODE_HUB := LeagueModes.MODE_HUB
 	var season: LeagueSeason = null
-	var mode := LeagueScreen.MODE_PODIUM
+	var mode := LeagueModes.MODE_PODIUM
 	var state := LeagueUiState.new()
 	var nav := LeagueNavStack.new()
 	var pages = null

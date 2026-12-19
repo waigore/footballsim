@@ -7,8 +7,12 @@ const ID_RING := "C-PHASE-23"
 const ID_KICK := "C-PHASE-24"
 const ID_WAIT := "C-PHASE-25"
 const ID_HOLD := "C-PHASE-26"
+const ID_BOX := "C-PHASE-34"
+const ID_TEAM_STANDOFF := "C-PHASE-35"
 const RING := 9.15
 const FIELD_W := 68.0
+const TEAM_STANDOFF := 3.0
+const TEAM_KINDS := ["throw_in", "goal_kick", "corner", "free_kick"]
 const TAKER_KINDS := ["throw_in", "corner", "free_kick"]
 const WAITS := {
 	"kickoff": 1.6, "throw_in": 1.5, "goal_kick": 2.4,
@@ -45,11 +49,16 @@ static func ring_gaps(eng: MatchEngine, pos: Vector2, team: int) -> Array:
 static func hold_facts(eng: MatchEngine, restart: Dictionary) -> Dictionary:
 	var team := int(restart.get("team", -1))
 	var taker = eng.by_id.get(int(restart.get("taker", -1)), null)
-	return {"clock": float(eng.clock), "margin": int(eng.score[team]) - int(eng.score[1 - team]),
-		"wasting": float(eng.style_of(team)["time_wasting"]),
+	var clock := float(eng.clock)
+	var margin: int = int(eng.score[team]) - int(eng.score[1 - team])
+	var wasting := float(eng.style_of(team)["time_wasting"])
+	var limit: float = MatchRestarts.period_limit(eng.half, eng.added, clock)
+	var value := float(restart.get("patience", 0.0))
+	return {"clock": clock, "margin": margin, "wasting": wasting,
 		"read": MatchRestarts.read(eng, taker) if taker != null else 0.0,
-		"limit": MatchRestarts.period_limit(eng.half, eng.added, eng.clock),
-		"taker": taker != null, "value": float(restart.get("patience", 0.0))}
+		"limit": limit, "taker": taker != null, "value": value,
+		"floor": MatchRestarts.deliberate_floor(clock, margin, wasting, value, limit,
+			str(restart.get("type", "")))}
 
 
 static func taker_checks(kind: String, team: int, facts: Dictionary) -> Array:
@@ -112,6 +121,43 @@ static func goal_line_stand(row: Dictionary) -> bool:
 	return absf(float(row.get("y", 0.0)) - FIELD_W * 0.5) <= 3.66 + 0.05
 
 
+static func box_checks(kind: String, rows: Array) -> Array:
+	if kind != "goal_kick":
+		return []
+	for raw in rows:
+		var row: Dictionary = raw
+		if bool(row.get("inside", false)):
+			return [_breach(ID_BOX, "an opponent stood inside the penalty area at the goal kick")]
+	return []
+
+
+static func team_gaps(eng: MatchEngine, restart: Dictionary) -> Array:
+	var pos: Vector2 = restart.get("pos", Vector2.ZERO)
+	var team := int(restart.get("team", -1))
+	var taker_id := int(restart.get("taker", -1))
+	var exempt: Array = restart.get("corner_runners", [])
+	var out: Array = []
+	for q in eng.players:
+		if q.team != team or q.sent_off:
+			continue
+		if q.id == taker_id or exempt.has(q.id):
+			continue
+		out.append({"gap": q.pos.distance_to(pos), "id": q.id})
+	return out
+
+
+static func team_standoff_checks(kind: String, gaps: Array) -> Array:
+	if not TEAM_KINDS.has(kind):
+		return []
+	for raw in gaps:
+		var row: Dictionary = raw
+		var gap := float(row.get("gap", 0.0))
+		if gap < TEAM_STANDOFF - 0.001:
+			return [_breach(ID_TEAM_STANDOFF,
+				"a teammate stood %.2f m from the %s spot" % [gap, kind])]
+	return []
+
+
 static func wait_checks(kind: String, restart: Dictionary) -> Array:
 	if not WAITS.has(kind) or not restart.has("base_delay"):
 		return []
@@ -155,7 +201,18 @@ static func hold_checks(kind: String, facts: Dictionary) -> Array:
 		float(facts.get("limit", 99999.0)) - clock - 1.5), 0.0, 4.5)
 	if absf(value - want) > 0.001:
 		return [_breach(ID_HOLD, "the %s hold reads %.2f s, not %.2f s" % [kind, value, want])]
-	return []
+	var limit := float(facts.get("limit", 99999.0))
+	var floor_value := float(facts.get("floor", 0.0))
+	var want_floor := MatchRestarts.deliberate_floor(clock, margin, wasting, value, limit, kind)
+	var found: Array = []
+	if absf(floor_value - want_floor) > 0.001:
+		found.append(_breach(ID_HOLD,
+			"the %s deliberate floor reads %.2f s, not %.2f s" % [kind, floor_value, want_floor]))
+	if floor_value > value + 0.001 or floor_value > MatchRestarts.HOLD_MAX + 0.001 \
+			or floor_value > maxf(0.0, limit - clock - 1.5) + 0.001:
+		found.append(_breach(ID_HOLD,
+			"the %s deliberate floor %.2f s passed its bounds" % [kind, floor_value]))
+	return found
 
 
 static func kick_checks(kind: String, restart: Dictionary) -> Array:

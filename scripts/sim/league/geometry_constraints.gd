@@ -3,7 +3,7 @@ extends ConstraintDomain
 
 
 const DEFERRED := []
-const SCOPES := ["league", "europe", "pyramid", "cup", "projection"]
+const SCOPES := ["league", "europe", "pyramid", "cup", "projection", "split"]
 const DOMAIN := "season-geometry"
 
 const ID_MEMBERSHIP := "C-GEOM-01"
@@ -17,6 +17,7 @@ const ID_ACCESS := "C-GEOM-08"
 const ID_SPAIN := "C-GEOM-09"
 const ID_FILIAL := "C-GEOM-10"
 const ID_PROJECTION := "C-GEOM-11"
+const ID_SPLIT := "C-GEOM-12"
 
 const FAC_EARLY := ["R1", "R2", "R3", "R4", "R5"]
 
@@ -52,7 +53,7 @@ static func registry_counts() -> Dictionary:
 
 static func checked_ids() -> Array:
 	return [ID_MEMBERSHIP, ID_EUROPE, ID_DEEPEST, ID_BALANCE, ID_CUP, ID_HOST, ID_PERIODS,
-		ID_ACCESS, ID_SPAIN, ID_FILIAL, ID_PROJECTION]
+		ID_ACCESS, ID_SPAIN, ID_FILIAL, ID_PROJECTION, ID_SPLIT]
 
 
 static func _check_projection(ctx: Dictionary) -> Array:
