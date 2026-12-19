@@ -1202,10 +1202,10 @@ func test_the_matchday_bench_keeps_the_five_non_eu_sheet_cap() -> void:
 		SEED, ["GSL", "GSL2"], false)
 	assert_not_null(current, "the Greek bench season was not created")
 	opened.append(current)
-	var club := str(PLRepository.shared().club_ids("GSL")[0])
-	var other := str(PLRepository.shared().club_ids("GSL")[1])
+	var club := str(PLRepositoryCatalogue.shared().club_ids("GSL")[0])
+	var other := str(PLRepositoryCatalogue.shared().club_ids("GSL")[1])
 	PLDatabase.execute("UPDATE player SET nationality = 'GRE' WHERE club_id = ?;", [club])
-	var team := PLRepository.shared().team(club)
+	var team := PLRepositoryCatalogue.shared().team(club)
 	var starters: Array = team["starters"]
 	var bench: Array = team["bench"]
 	assert_gte(bench.size(), 6, "the club has too few bench players")
@@ -1223,7 +1223,7 @@ func test_the_matchday_bench_keeps_the_five_non_eu_sheet_cap() -> void:
 		if ovr > strongest_ovr:
 			strongest_ovr = ovr
 			strongest = bid
-	PLRepository.shared().invalidate()
+	PLRepositoryCatalogue.shared().invalidate()
 	var rules := MatchBenchRules.for_fixture("GSL", "", 1, true, {},
 		{"id": "gre-bench", "home_club_id": club, "away_club_id": other})
 	var out := TestMatchEnvelope.bench_facts(SEED, club, other, rules)
