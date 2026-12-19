@@ -41,7 +41,8 @@ static func first_floor_broken(club_id: String, competition_id: String,
 		if not rows.is_empty():
 			row = rows[0]
 	var after := after_counts(before, row) if not row.is_empty() else before
-	if int(before.get("keepers", 0)) >= KEEPER_MIN and int(after.get("keepers", 0)) < KEEPER_MIN:
+	if int(after.get("keepers", 0)) < int(before.get("keepers", 0)) \
+			and int(after.get("keepers", 0)) < KEEPER_MIN:
 		return "keeper_min"
 	var reasons_before := MarketEligibility.breaches(competition_id,
 		str(before.get("association_code", "")), before)
@@ -70,7 +71,8 @@ static func floor_short(club_id: String, competition_id: String) -> String:
 
 static func floors_hold(club_id: String, competition_id: String, before: Dictionary,
 		after: Dictionary) -> bool:
-	if int(before.get("keepers", 0)) >= KEEPER_MIN and int(after.get("keepers", 0)) < KEEPER_MIN:
+	if int(after.get("keepers", 0)) < int(before.get("keepers", 0)) \
+			and int(after.get("keepers", 0)) < KEEPER_MIN:
 		return false
 	var reasons_before := MarketEligibility.breaches(competition_id,
 		str(before.get("association_code", "")), before)
@@ -102,4 +104,6 @@ static func after_counts(before: Dictionary, row: Dictionary) -> Dictionary:
 		after["association"] = maxi(int(after.get("association", 0)) - 1, 0)
 	if MarketEligibility.is_non_eu(str(row.get("nationality", "")), association):
 		after["non_eu"] = maxi(int(after.get("non_eu", 0)) - 1, 0)
+		if MarketNonEu.is_senior(row):
+			after["senior_non_eu"] = maxi(int(after.get("senior_non_eu", 0)) - 1, 0)
 	return after

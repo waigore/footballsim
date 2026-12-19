@@ -25,6 +25,7 @@ static func admit(player_id: String, club_id: String, competition_id: String,
 	var reasons := MarketEligibility.admits(competition_id, association, counts, {
 		"nationality": str(player.get("nationality", "")),
 		"age": int(player.get("age", 0)),
+		"date_of_birth": str(player.get("date_of_birth", "")),
 		"homegrown_club_id": str(player.get("homegrown_club_id", "")),
 		"club_id": club_id,
 		"exempt": MarketLists.under_21(player_id),

@@ -101,7 +101,9 @@ static func _broken_floors() -> Array:
 static func _unlisted_with_room() -> Array:
 	var out: Array = []
 	for row in PLDatabase.rows(
-			"SELECT r.club_id, r.competition_id, r.player_id FROM player_registration r "
+			"SELECT r.club_id, r.competition_id, r.player_id, r.u21_exempt, p.age, "
+			+ "p.date_of_birth, p.nationality, p.homegrown_club_id, p.pos "
+			+ "FROM player_registration r "
 			+ "JOIN player p ON p.id = r.player_id WHERE r.state = 'unlisted' "
 			+ "ORDER BY r.club_id, p.ovr DESC LIMIT 400;"):
 		var club_id := str(row.get("club_id", ""))
@@ -110,6 +112,19 @@ static func _unlisted_with_room() -> Array:
 			continue
 		var counts_now := MarketRegistration.tally(club_id, competition_id)
 		if int(counts_now.get("slots", 0)) >= MarketEligibility.slots():
+			continue
+		var incoming := {
+			"club_id": club_id,
+			"nationality": str(row.get("nationality", "")),
+			"age": int(row.get("age", 0)),
+			"date_of_birth": str(row.get("date_of_birth", "")),
+			"homegrown_club_id": str(row.get("homegrown_club_id", "")),
+			"exempt": int(row.get("u21_exempt", 0)) == 1
+				or MarketLists.young_on(int(row.get("age", 0)),
+					str(row.get("date_of_birth", ""))),
+		}
+		if not MarketEligibility.admits(competition_id,
+				str(counts_now.get("association_code", "")), counts_now, incoming).is_empty():
 			continue
 		out.append(ConstraintCommon.breach("C-ELIG-12",
 			"%s keeps %s unlisted at %s while the list has room" % [
