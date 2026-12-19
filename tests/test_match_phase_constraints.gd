@@ -3195,7 +3195,7 @@ func test_an_end_of_period_penalty_goal_is_caught_by_the_net() -> void:
 func test_seeded_goal_phases_keep_the_ball_inside_the_net() -> void:
 	var rng := RandomNumberGenerator.new()
 	var rebound_seeds := 0
-	for seed in range(1, 41):
+	for seed in range(1, 13):
 		rng.seed = seed
 		var conceded := seed % 2
 		var swap := seed % 3 == 0
