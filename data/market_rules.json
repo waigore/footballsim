@@ -511,6 +511,9 @@
   "domestic_min_by_competition": {
    "TSL": 14,
    "TL1": 18
+  },
+  "matchday_foreign_cap_by_competition": {
+   "TL1": 6
   }
  },
  "ffp": {
