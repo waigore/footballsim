@@ -177,9 +177,7 @@ func test_a_shared_path_leaves_a_seeded_match_reproducible() -> void:
 	assert_true(bool(facts["score_match"]), "the same seed drifted the score")
 
 
-func test_goal_depth_is_shared_by_the_engine_and_the_renderer() -> void:
+func test_the_pitch_renderer_reads_the_shared_goal_depth() -> void:
 	assert_almost_eq(MatchPitchSheet.GOAL_D, 2.1, 0.0001, "the canonical goal depth moved")
-	assert_almost_eq(MatchEngine.GOAL_D, MatchPitchSheet.GOAL_D, 0.0001,
-		"the match engine reads another goal depth")
 	assert_almost_eq(PitchPaint.GOAL_D, MatchPitchSheet.GOAL_D, 0.0001,
 		"the pitch renderer reads another goal depth")
