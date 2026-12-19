@@ -291,6 +291,87 @@ static func contact_line_save(seed_in: int, gk_spot: Vector2) -> Dictionary:
 	}
 
 
+static func contact_save_rebound(path: String, seed_in: int, shot_speed: float = 24.0,
+		han: int = 70) -> Dictionary:
+	var tries := 80 if path == "claim_parry" else 1
+	for offset in range(tries):
+		var eng := _contact_engine(seed_in + offset)
+		MatchContactConstraints.clear()
+		var gk: MatchPlayer = eng._gk_of(0)
+		var gk_dict: Dictionary = gk.gk.duplicate()
+		gk_dict["han"] = han
+		gk.gk = gk_dict
+		gk.cooldown = 0.0
+		gk.sent_off = false
+		var gk_spot := Vector2(0.9, 35.5)
+		var crossing := Vector2(0.0, 34.0)
+		eng.ball.z = 0.5
+		eng.ball.vz = 0.0
+		eng.ball.shot_team = 1
+		eng.ball.shot_time = eng.clock
+		eng.ball.shot_saved = false
+		eng.ball.shot_save_p = 1.0
+		eng.ball.shot_xg = 0.3
+		eng.ball.planned_goal = false
+		var saved := false
+		if path == "line_save":
+			gk.pos = gk_spot
+			eng.ball.pos = crossing
+			eng.ball.vel = Vector2(-shot_speed, 0.0)
+			eng._check_rules()
+			saved = _event_count(eng, "save") >= 1
+		elif path == "period_penalty":
+			gk.pos = gk_spot
+			eng.ball.pos = crossing
+			eng.ball.vel = Vector2(-shot_speed, 0.0)
+			saved = eng._parry_period_kick(0, eng.own_goal_pos(0).x)
+		elif path == "claim_parry":
+			gk_spot = Vector2(6.0, 34.0)
+			gk.pos = gk_spot
+			eng.ball.pos = gk_spot + Vector2(0.6, 0.0)
+			eng.ball.vel = Vector2(shot_speed, 0.0)
+			eng.ball.last_play_team = 1
+			eng.ball.last_play_kind = "kick"
+			eng.ball.last_play_id = 900
+			eng._gk_claim(gk, 0.6)
+			saved = eng.ball.owner_id < 0
+		if not saved:
+			continue
+		var save_pos: Vector2 = eng.ball.pos
+		var ball_vel: Vector2 = eng.ball.vel
+		var outgoing_speed: float = ball_vel.length()
+		var ball_z: float = eng.ball.z
+		var ball_vz: float = eng.ball.vz
+		var gk_to_spot: float = gk.pos.distance_to(gk_spot)
+		var ball_to_crossing: float = save_pos.distance_to(crossing)
+		var gk_stretch: float = AttrKeeper.stretch(gk)
+		var breaches: Array = MatchContactConstraints.breaches().duplicate(true)
+		var ticks := 0
+		while ticks < 600:
+			eng._ball_physics(MatchEngine.DT)
+			ticks += 1
+			if eng.ball.vel.length() <= 0.01 and eng.ball.z <= 0.001 and absf(eng.ball.vz) <= 0.01:
+				break
+		return {
+			"saved": true,
+			"path": path,
+			"seed_used": seed_in + offset,
+			"incoming_speed": shot_speed,
+			"outgoing_speed": outgoing_speed,
+			"save_pos": save_pos,
+			"ball_vel": ball_vel,
+			"ball_z": ball_z,
+			"ball_vz": ball_vz,
+			"gk_to_spot": gk_to_spot,
+			"ball_to_crossing": ball_to_crossing,
+			"gk_stretch": gk_stretch,
+			"settle_distance": eng.ball.pos.distance_to(save_pos),
+			"settle_ticks": ticks,
+			"breaches": breaches,
+		}
+	return {"saved": false, "path": path, "breaches": []}
+
+
 static func contact_block_run(seed_start: int, blocker_offset: Vector2 = Vector2(-0.6, 0.0),
 		seed_count: int = 80) -> Dictionary:
 	var at := Vector2(90.0, 34.0)
