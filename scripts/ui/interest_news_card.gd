@@ -11,6 +11,13 @@ const STAGE_SIZE := 10
 const STRIPE_W := 3.0
 const INSET := 14.0
 const EDGE := 12.0
+const CLEAR_AIR := 8.0
+const FLAT_BADGE_Y := 17.0
+const FLAT_CLUB_Y := 38.0
+const FLAT_HEADLINE_Y := 58.0
+const FLAT_DETAIL_Y := 78.0
+const FLAT_FLAG_H := 11.0
+const FLAT_FLAG_GAP := 6.0
 const SAGA_TOP := 8.0
 const SAGA_HEADER := 24.0
 const PLAYER_H := 18.0
@@ -215,17 +222,27 @@ func settle() -> void:
 
 func _settle_flat(w: float) -> void:
 	EntityLabel.settle_flags(self, 0)
-	LeafText.place(_badge, Vector2(INSET, 22.0), BADGE_SIZE, maxf(w - EDGE - INSET, 40.0))
-	_right_text(_date, Vector2(w - EDGE, 21.0), DATE_SIZE, false)
-	_right_text(_new, Vector2(w - EDGE, 37.0), BADGE_SIZE, true)
-	var flag_w: float = EntityLabel.icon_size(11.0).x + 6.0
-	_club.position = Vector2(INSET + flag_w, 34.0 - WikiText.ascent(_club, CLUB_SIZE))
-	_club.size = Vector2(maxf(w - EDGE - INSET - flag_w, 40.0), float(CLUB_SIZE) * 1.4)
-	LeafText.place(_headline, Vector2(INSET, 52.0), HEAD_SIZE, maxf(w - EDGE - INSET, 40.0))
-	LeafText.place(_detail, Vector2(INSET, 70.0), DETAIL_SIZE, maxf(w - EDGE - INSET, 40.0))
+	var date_left := maxf(w - EDGE - _width_of(_date.text, DATE_SIZE, false), 0.0)
+	LeafText.place(_badge, Vector2(INSET, FLAT_BADGE_Y), BADGE_SIZE,
+		maxf(date_left - CLEAR_AIR - INSET, 0.0))
+	_right_text(_date, Vector2(w - EDGE, FLAT_BADGE_Y), DATE_SIZE, false)
 	var flag: Texture2D = EntityLabel.club_flag(str(_event.get("club_id", "")))
+	var flag_w: float = EntityLabel.flag_box(FLAT_FLAG_H).x
+	var club_x := INSET + (flag_w + FLAT_FLAG_GAP if flag != null else 0.0)
+	var fresh := _new.text != ""
+	var new_total := _width_of(_new.text, BADGE_SIZE, true) if fresh else 0.0
+	var new_left := maxf(w - EDGE - new_total, 0.0)
+	var club_right := new_left - CLEAR_AIR if fresh else w - EDGE
+	_club.position = Vector2(club_x, FLAT_CLUB_Y - WikiText.ascent(_club, CLUB_SIZE))
+	_club.size = Vector2(maxf(club_right - club_x, 0.0), float(CLUB_SIZE) * 1.4)
+	_right_text(_new, Vector2(w - EDGE, FLAT_CLUB_Y), BADGE_SIZE, true)
 	if flag != null:
-		EntityLabel.flag_at(self, 0, Vector2(INSET, 34.0), 11.0, flag)
+		EntityLabel.flag_at(self, 0, Vector2(INSET, FLAT_CLUB_Y - FLAT_FLAG_H),
+			FLAT_FLAG_H, flag)
+	LeafText.place(_headline, Vector2(INSET, FLAT_HEADLINE_Y), HEAD_SIZE,
+		maxf(w - EDGE - INSET, 0.0))
+	LeafText.place(_detail, Vector2(INSET, FLAT_DETAIL_Y), DETAIL_SIZE,
+		maxf(w - EDGE - INSET, 0.0))
 
 
 func _settle_saga(w: float) -> void:
@@ -301,11 +318,15 @@ static func _text_width(text: String, px: int) -> float:
 	return UiTheme.bold().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 
 
+static func _width_of(text: String, px: int, bold: bool) -> float:
+	var font: Font = UiTheme.bold() if bold else UiTheme.medium()
+	return font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+
+
 static func _right_text(label: Label, end: Vector2, px: int, bold: bool) -> void:
 	label.add_theme_font_size_override("font_size", px)
 	label.clip_text = false
-	var font: Font = UiTheme.bold() if bold else UiTheme.medium()
-	var text_w: float = font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	var text_w: float = _width_of(label.text, px, bold)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	label.position = Vector2(maxf(end.x - text_w, 0.0), end.y - WikiText.ascent(label, px))
 	label.size = Vector2(text_w + 1.0, float(px) * 1.4)
