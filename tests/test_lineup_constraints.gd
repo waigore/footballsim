@@ -909,10 +909,11 @@ func test_a_nine_fit_side_fields_nine_starters_and_an_empty_named_bench() -> voi
 		"a short XI before kickoff reported %s" % JSON.stringify(report.get("breaches")))
 	var rules := MatchBenchRules.for_fixture(COMP, "", 1, true, {},
 		{"id": "short-nine", "home_club_id": club, "away_club_id": other})
-	var eng := TestMatchProbe.match(SEED, club, other, Callable(), rules)
-	assert_eq(eng.teams[0]["bench_named"], 0, "a short side named a bench")
-	assert_eq(eng._named_bench(0).size(), 0, "a short side put ruled-out bodies on the bench")
-	assert_eq(eng.team_players(0).size(), 9, "the engine fielded another body on the short side")
+	var out := TestMatchEnvelope.bench_facts(SEED, club, other, rules)
+	assert_eq(int(out["bench_named"]), 0, "a short side named a bench")
+	assert_eq((out["named_bench"] as Array).size(), 0,
+		"a short side put ruled-out bodies on the bench")
+	assert_eq(int(out["team_players"]), 9, "the engine fielded another body on the short side")
 
 
 func test_a_short_keeperless_xi_fills_slot_one_with_the_stand_in() -> void:
@@ -972,10 +973,10 @@ func test_the_named_bench_excludes_ruled_out_and_ineligible_bodies() -> void:
 	PLDatabase.invalidate_caches()
 	var rules := MatchBenchRules.for_fixture(COMP, "", 1, true, {},
 		{"id": "bench-filter", "home_club_id": club, "away_club_id": other})
-	var eng := TestMatchProbe.match(SEED, club, other, Callable(), rules)
+	var out := TestMatchEnvelope.bench_facts(SEED, club, other, rules)
 	var named := {}
-	for b in eng._named_bench(0):
-		named[str((b as Dictionary).get("id", ""))] = true
+	for id in out["named_bench"]:
+		named[str(id)] = true
 	assert_false(named.has(hurt), "a suspended body sat on the named bench")
 	assert_false(named.has(ineligible), "an ineligible body sat on the named bench")
 	var unavailable := SeasonAvailability.unavailable(club, COMP)
