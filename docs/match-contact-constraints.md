@@ -19,6 +19,11 @@ puts every save or block rebound within stretch of the pre-contact stance.
 `C-CONTACT-04` keeps a save rebound at the goal-plane crossing, minus the small
 play-on inset, never a goal-mouth teleport. `C-CONTACT-05` makes the priced
 save's zero-chance boundary the contact stretch, so pricing and contact agree.
+`C-CONTACT-06` scales every save rebound speed (goal-line save, claim parry,
+period-penalty parry) to a handling-based share of incoming speed (`0.25` weak
+to `0.12` strong, ±6% draw), capped at `4.5 m/s` with a soft pop-up
+(`z = 0.25 m`, `vz = 0.55 m/s`), so untouched rebounds settle `3–12 m` from the
+save spot.
 
 The keeper claim and hold keep their own **1.75 m / 1.2 m** radii; the stretch
 rules govern line saves and shot blocks only. Height gates are unchanged: a
@@ -39,7 +44,7 @@ python tools/constraints/check.py --domain match-contact --oracle scripts/sim/ma
 ```
 
 Tier A is `MatchContactConstraints.audit(scope, record)`, called from the
-goal-line save, the period-penalty parry and the shot block. Tier B is
-`tests/test_match_contact_constraints.gd`.
+goal-line save, the claim parry, the period-penalty parry and the shot block.
+Tier B is `tests/test_match_contact_constraints.gd`.
 
 Do not carry IDs in `.gd` comments; the registry is the machine view.

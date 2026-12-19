@@ -6,6 +6,12 @@ const STRETCH_CAP := 2.4
 const STRETCH_PAD := 1.05
 const SAVE_FLOOR := 0.18
 const SAVE_CEIL := 0.985
+const REBOUND_SHARE_WEAK := 0.25
+const REBOUND_SHARE_STRONG := 0.12
+const REBOUND_JITTER := 0.06
+const REBOUND_SPEED_CAP := 4.5
+const REBOUND_Z := 0.25
+const REBOUND_VZ := 0.55
 
 
 static func reach(p: Variant) -> float:
@@ -38,3 +44,16 @@ static func line_save(stretch: float, distance: float, handling: float,
 
 static func handling(p: Variant) -> float:
 	return float(p.gk["han"]) / 100.0
+
+
+static func rebound_share(handling_val: float) -> float:
+	return lerpf(REBOUND_SHARE_WEAK, REBOUND_SHARE_STRONG, clampf(handling_val, 0.0, 1.0))
+
+
+static func rebound_speed(p: Variant, incoming_speed: float, roll: float = 0.5) -> float:
+	if incoming_speed <= 0.0:
+		return 0.0
+	var base_share: float = rebound_share(handling(p))
+	var jitter: float = lerpf(1.0 - REBOUND_JITTER, 1.0 + REBOUND_JITTER, clampf(roll, 0.0, 1.0))
+	var share: float = clampf(base_share * jitter, REBOUND_SHARE_STRONG, REBOUND_SHARE_WEAK)
+	return minf(REBOUND_SPEED_CAP, incoming_speed * share)
