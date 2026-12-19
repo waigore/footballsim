@@ -26,7 +26,7 @@ static func repair(club_id: String, competition_id: String, date: String = "") -
 		break
 	out["relisted"] = relist(club_id, competition_id, date, shed_now)
 	out["used"] = MarketLists.slots_used(club_id, competition_id)
-	if int(out["used"]) > MarketEligibility.slots():
+	if int(out["used"]) > MarketEligibility.slots(competition_id):
 		out["ok"] = false
 		out["code"] = "provisional"
 		out["blocking"] = MarketRepairFloors.stacking_block(club_id, competition_id)
@@ -34,7 +34,26 @@ static func repair(club_id: String, competition_id: String, date: String = "") -
 
 
 static func over(club_id: String, competition_id: String) -> bool:
-	return MarketLists.slots_used(club_id, competition_id) > MarketEligibility.slots()
+	if MarketLists.slots_used(club_id, competition_id) \
+			> MarketEligibility.slots(competition_id):
+		return true
+	return not _over_caps(club_id, competition_id).is_empty()
+
+
+static func _over_caps(club_id: String, competition_id: String) -> Array:
+	var out: Array = []
+	if club_id == "" or competition_id == "":
+		return out
+	if MarketTurkey.foreign_cap(competition_id) < 0 \
+			and MarketTurkey.senior_foreign_cap(competition_id) < 0:
+		return out
+	var counts_now := MarketRegistration.tally(club_id, competition_id)
+	var reasons := MarketEligibility.breaches(competition_id,
+		str(counts_now.get("association_code", "")), counts_now)
+	for code in reasons:
+		if str(code) == "foreign_cap" or str(code) == "senior_foreign_cap":
+			out.append(str(code))
+	return out
 
 
 static func counts(club_id: String, competition_id: String) -> Dictionary:
@@ -57,11 +76,16 @@ static func listed_rows(club_id: String, competition_id: String) -> Array:
 
 static func candidates(club_id: String, competition_id: String) -> Array:
 	var out: Array = []
+	var needs := _over_caps(club_id, competition_id)
+	var counts_now := MarketRegistration.tally(club_id, competition_id)
+	var association := str(counts_now.get("association_code", ""))
 	for row in listed_rows(club_id, competition_id):
 		var exempt := int(row.get("u21_exempt", 0)) == 1 \
 			or MarketLists.young_on(int(row.get("age", 0)),
 				str(row.get("date_of_birth", "")))
 		if exempt:
+			continue
+		if not _helps_cap(needs, row, association):
 			continue
 		if not MarketRepairFloors.shed_safe(club_id, competition_id, row):
 			continue
@@ -80,6 +104,16 @@ static func next_candidate(club_id: String, competition_id: String) -> String:
 	if rows.is_empty():
 		return ""
 	return str((rows[0] as Dictionary).get("player_id", ""))
+
+
+static func _helps_cap(needs: Array, row: Dictionary, association: String) -> bool:
+	if needs.is_empty():
+		return true
+	if not MarketTurkey.is_foreign(str(row.get("nationality", "")), association):
+		return false
+	if needs.has("senior_foreign_cap") and not MarketNonEu.is_senior(row):
+		return false
+	return true
 
 
 static func shed(club_id: String, player_id: String, competition_id: String,
