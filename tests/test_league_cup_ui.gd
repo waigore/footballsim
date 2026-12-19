@@ -237,6 +237,9 @@ func test_a_cup_opens_its_rounds_and_bracket() -> void:
 	var first: Dictionary = (view["ties"] as Array)[0]
 	assert_true(str(first.get("home_name", "")) != "" and str(first.get("away_name", "")) != "",
 		"a bracket tie does not name both clubs")
+	assert_eq(int(first.get("legs", 0)),
+		int(LeagueCup.round_rule("FAC", "R1").get("legs", 1)),
+		"a bracket tie lost its round leg count")
 	assert_true(has_id("cupbracket:FAC:R1"), "the cup hub has no BRACKET door")
 	press_id("cupbracket:FAC:R1")
 	assert_eq(screen().mode, "bracket", "the BRACKET door did not open the bracket")
