@@ -849,3 +849,25 @@ func test_every_czech_competition_has_its_market_row() -> void:
 		"CZ2 has no prize pool")
 	assert_true((rules.get("prize", {}) as Dictionary).get("cup", {}).has("CZC"),
 		"CZC has no cup prize")
+
+
+func test_greek_generated_regular_season_ends_in_march() -> void:
+	var rules := LeagueRulesTemplates.template("GSL")
+	var clubs: Array = []
+	for i in range(14):
+		clubs.append("GSL-T%02d" % i)
+	var rows := FixtureCalendar.generate(clubs, rules, 1886, "GSL")
+	assert_eq(rows.size(), 182, "the generated Greek regular season is not 182 fixtures")
+	var low := 999
+	var high := 0
+	var last := ""
+	for raw in rows:
+		var fx: Dictionary = raw
+		var matchday := int(fx.get("matchday", 0))
+		low = mini(low, matchday)
+		high = maxi(high, matchday)
+		if str(fx.get("kickoff", "")) > last:
+			last = str(fx.get("kickoff", ""))
+	assert_eq(low, 1, "the generated Greek regular season does not start at matchday 1")
+	assert_eq(high, 26, "the generated Greek regular season is not 26 matchdays")
+	assert_true(last <= "2027-03-31", "the generated Greek regular season runs past March")
