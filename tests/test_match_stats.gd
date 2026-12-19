@@ -83,6 +83,51 @@ func test_a_priced_goal_is_never_denied_by_the_frame() -> void:
 	assert_eq(int(stats[0]["woodwork"]), 0, "the frame denied a priced goal")
 
 
+func test_the_frame_branch_never_scores_and_misses_bypass_the_frame() -> void:
+	var centre: float = W * 0.5
+	var mouth := Vector2(centre, 1.0)
+	assert_eq(MatchGoalLineSheet.verdict(mouth, centre, GOAL_W, GOAL_H, "frame", false), "out",
+		"a frame branch crossing inside the mouth resolved as a goal")
+	assert_eq(MatchGoalLineSheet.verdict(mouth, centre, GOAL_W, GOAL_H, "miss", false), "out",
+		"a miss branch crossing inside the mouth resolved as a goal")
+	assert_eq(MatchGoalLineSheet.verdict(mouth, centre, GOAL_W, GOAL_H, "planned", true),
+		"goal_mouth", "a planned goal inside the mouth was denied")
+	assert_eq(MatchGoalLineSheet.verdict(mouth, centre, GOAL_W, GOAL_H, "", false),
+		"goal_mouth", "a loose crossing inside the mouth was denied")
+	var post := Vector2(centre + GOAL_W * 0.5 + 0.07, 1.0)
+	assert_eq(MatchGoalLineSheet.verdict(post, centre, GOAL_W, GOAL_H, "frame", false), "post",
+		"a frame-aimed post shot was not read as the post")
+	assert_eq(MatchGoalLineSheet.verdict(post, centre, GOAL_W, GOAL_H, "save", false), "post",
+		"a live shot off the post was not read as the post")
+	assert_eq(MatchGoalLineSheet.verdict(post, centre, GOAL_W, GOAL_H, "", false), "post",
+		"a loose ball off the post was not read as the post")
+	assert_eq(MatchGoalLineSheet.verdict(post, centre, GOAL_W, GOAL_H, "miss", false), "out",
+		"a miss branch consulted the frame")
+	assert_eq(MatchGoalLineSheet.verdict(post, centre, GOAL_W, GOAL_H, "planned", true), "out",
+		"a planned goal was denied by the frame")
+	var bar := Vector2(centre, GOAL_H + 0.05)
+	assert_eq(MatchGoalLineSheet.verdict(bar, centre, GOAL_W, GOAL_H, "frame", false), "bar",
+		"a frame-aimed bar shot was not read as the bar")
+	assert_eq(MatchGoalLineSheet.verdict(bar, centre, GOAL_W, GOAL_H, "miss", false), "out",
+		"a miss over the bar consulted the woodwork")
+
+
+func test_a_bar_rebound_off_the_left_goal_still_travels_into_play() -> void:
+	var line_x: float = 0.0
+	var rebound := MatchGoalLineSheet.woodwork_rebound("bar", W * 0.5,
+		Vector2(22.0, 3.0), GOAL_H + 0.05, 0.0, line_x, MatchPitchSheet.L, W,
+		GOAL_H, 0.55, 0.0)
+	var pos: Vector2 = rebound["pos"]
+	var vel: Vector2 = rebound["vel"]
+	assert_almost_eq(pos.x, 0.55, 0.001, "the left-goal rebound did not return 0.55 m into play")
+	assert_gt(vel.x, 0.0, "the left-goal bar rebound travelled back over the line")
+	assert_almost_eq(vel.x, 22.0 * 0.45, 0.001, "the bar rebound lost its inward share")
+	var right := MatchGoalLineSheet.woodwork_rebound("bar", W * 0.5,
+		Vector2(-22.0, 3.0), GOAL_H + 0.05, 0.0, MatchPitchSheet.L, MatchPitchSheet.L, W,
+		GOAL_H, MatchPitchSheet.L - 0.55, 0.0)
+	assert_lt((right["vel"] as Vector2).x, 0.0, "the right-goal bar rebound travelled out again")
+
+
 func test_a_ball_wide_of_the_frame_earns_a_restart() -> void:
 	var line_x: float = MatchPitchSheet.L
 	var pos := Vector2(line_x + 0.10, W * 0.5 + GOAL_W * 0.5 + 1.5)

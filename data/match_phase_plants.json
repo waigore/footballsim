@@ -253,6 +253,29 @@
       "scope": "release"
     },
     {
+      "name": "out_goal_line_end_swapped",
+      "expected": ["C-PHASE-38"],
+      "scope": "out",
+      "alloy": {"broken": "out_end_swap"}
+    },
+    {
+      "name": "woodwork_frame_scored_as_mouth",
+      "expected": ["C-PHASE-39"],
+      "scope": "goal_line",
+      "alloy": {"broken": "frame_goal_mouth"}
+    },
+    {
+      "name": "woodwork_frame_swallowed_as_out",
+      "expected": ["C-PHASE-39"],
+      "scope": "goal_line",
+      "alloy": {"broken": "frame_swallowed_out"}
+    },
+    {
+      "name": "woodwork_rebound_outward",
+      "expected": ["C-PHASE-39"],
+      "scope": "woodwork"
+    },
+    {
       "name": "control_noop",
       "expected": ["C-PHASE-01"],
       "scope": "tick",
