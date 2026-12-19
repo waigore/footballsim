@@ -517,6 +517,12 @@ func test_the_league_chips_switch_the_filter() -> void:
 	assert_eq(str(sheet.league_filter), chip_id.substr(7), "the chip did not set the filter")
 
 
+func test_the_picker_back_door_keeps_the_shared_top_left_lane() -> void:
+	for vp in [DESKTOP, PHONE]:
+		assert_almost_eq(sheet.back_rect(vp).position.x, 24.0, 0.5,
+			"the picker's BACK is not top-left at %s" % vp)
+
+
 func test_a_press_on_empty_space_answers_nothing() -> void:
 	_open(DESKTOP)
 	assert_eq(sheet.view.hit(Vector2(1.0, 1.0)), "", "the corner answered a hit")
