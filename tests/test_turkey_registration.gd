@@ -349,3 +349,64 @@ func _set_row(player_id: String, state: String, reason: String) -> void:
 	PLDatabase.execute(
 		"UPDATE player_registration SET state = ?, reason = ? "
 		+ "WHERE player_id = ? AND competition_id = 'TSL';", [state, reason, player_id])
+
+
+func _matchday_pool(home: int, foreign: int) -> Array:
+	var out: Array = []
+	for index in range(home):
+		out.append({"id": "h%d" % index, "nationality": "Türkiye", "ovr": 50 + index})
+	for index in range(foreign):
+		out.append({"id": "f%d" % index, "nationality": "Brazil", "ovr": 70 + index})
+	return out
+
+
+func _count_foreign(pool: Array) -> int:
+	var count := 0
+	for raw in pool:
+		if str((raw as Dictionary).get("nationality", "")) == "Brazil":
+			count += 1
+	return count
+
+
+func test_the_super_lig_has_no_matchday_cap_and_one_lig_caps_six_foreigners() -> void:
+	assert_eq(MarketTurkey.matchday_cap("TL1"), 6, "the 1. Lig matchday cap is not six")
+	assert_eq(MarketTurkey.matchday_cap("TSL"), -1, "the Super Lig gained a matchday cap")
+	var pool := _matchday_pool(4, 8)
+	var tsl := LineupSheetCap.limited(pool, "TSL", "TUR")
+	assert_eq(tsl.size(), 12, "the Super Lig trimmed the sheet")
+	var tl1 := LineupSheetCap.limited(pool, "TL1", "TUR")
+	assert_eq(tl1.size(), 10, "1. Lig did not keep four home and six foreign players")
+	assert_eq(_count_foreign(tl1), 6, "1. Lig kept another number of foreigners")
+	var best := false
+	for raw in tl1:
+		if str((raw as Dictionary).get("id", "")) == "f7":
+			best = true
+	assert_true(best, "the sheet dropped the strongest foreign player")
+
+
+func test_the_one_lig_cap_relaxes_only_to_the_seven_player_floor() -> void:
+	var bare := LineupSheetCap.limited(_matchday_pool(0, 8), "TL1", "TUR")
+	assert_eq(bare.size(), MatchFloor.MIN_PLAYERS,
+		"the cap did not relax exactly to the seven-player floor")
+	assert_eq(_count_foreign(bare), 7, "the relaxation kept the wrong number of foreigners")
+	var one_home := LineupSheetCap.limited(_matchday_pool(1, 8), "TL1", "TUR")
+	assert_eq(one_home.size(), MatchFloor.MIN_PLAYERS,
+		"one home player plus the cap is not seven")
+	assert_eq(_count_foreign(one_home), 6,
+		"a club with seven legal players under the cap relaxed anyway")
+
+
+func test_the_season_one_turkey_cup_caps_one_lig_clubs_only() -> void:
+	var current := _open()
+	var tl1 := _club_of("TL1")
+	var tsl := _club_of("TSL")
+	var pool := _matchday_pool(4, 8)
+	assert_true(current.save.set_season(0, current.save.season_label()), "season one did not set")
+	var capped := LineupSheetCap.limited(pool, "TK", "TUR", tl1)
+	assert_eq(_count_foreign(capped), 6, "Season 1 TK did not cap a 1. Lig club at six")
+	var tsl_sheet := LineupSheetCap.limited(pool, "TK", "TUR", tsl)
+	assert_eq(tsl_sheet.size(), 12, "Season 1 TK capped a Super Lig club")
+	assert_true(current.save.set_season(1, "2027-28"), "season two did not set")
+	var open_sheet := LineupSheetCap.limited(pool, "TK", "TUR", tl1)
+	assert_eq(open_sheet.size(), 12, "Season 2 TK kept the Season 1 foreign cap")
+	current.close()
