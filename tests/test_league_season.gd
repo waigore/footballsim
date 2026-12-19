@@ -663,11 +663,11 @@ func test_greek_head_to_head_uses_regular_season_finish_and_stays_in_band() -> v
 	PLDatabase.execute(
 		"INSERT OR REPLACE INTO league_fixture (id, competition_id, matchday, kickoff, "
 		+ "home_club_id, away_club_id, home_goals, away_goals, status, stage, result_kind) "
-		+ "VALUES ('test-gre-cb1', 'GSL', 1, '2027-01-01', ?, ?, 2, 0, 'played', '', '');", [c, b])
+		+ "VALUES ('test-gre-cb1', 'GSL', 1, '2027-01-01', ?, ?, 1, 1, 'played', '', '');", [c, b])
 	PLDatabase.execute(
 		"INSERT OR REPLACE INTO league_fixture (id, competition_id, matchday, kickoff, "
 		+ "home_club_id, away_club_id, home_goals, away_goals, status, stage, result_kind) "
-		+ "VALUES ('test-gre-bc2', 'GSL', 2, '2027-01-08', ?, ?, 0, 1, 'played', '', '');", [b, c])
+		+ "VALUES ('test-gre-bc2', 'GSL', 2, '2027-01-08', ?, ?, 1, 1, 'played', '', '');", [b, c])
 	var tie: Array = [
 		{"club_id": a, "club_name": str(clubs[0]["name"]), "points": 10, "gf": 1, "ga": 9},
 		{"club_id": b, "club_name": str(clubs[1]["name"]), "points": 10, "gf": 5, "ga": 5},
@@ -677,6 +677,16 @@ func test_greek_head_to_head_uses_regular_season_finish_and_stays_in_band() -> v
 	var locked := TffHeadToHead.sort_locked("GSL", tie, LeagueRulesTemplates.template("GSL"), lock)
 	assert_eq(str((locked[0] as Dictionary)["club_id"]), a,
 		"head-to-head sorting crossed into the championship band")
+	assert_eq(str((locked[1] as Dictionary)["club_id"]), b,
+		"the regular-season finish did not order the tied European band")
+	var two: Array = [
+		{"club_id": a, "club_name": str(clubs[0]["name"]), "points": 10, "gf": 5, "ga": 5},
+		{"club_id": b, "club_name": str(clubs[1]["name"]), "points": 10, "gf": 5, "ga": 5},
+	]
+	var scottish := TffHeadToHead.sort_locked("SPL", two,
+		LeagueRulesTemplates.template("SPL"), {"top": [a], "bottom": [b]})
+	assert_eq(scottish.size(), 2, "the two-band locked sort dropped rows")
+	assert_gte(season.record.standings.table().size(), 1, "the combined table is empty")
 	PLDatabase.execute("DELETE FROM league_fixture WHERE id LIKE 'test-gre-%';")
 
 
