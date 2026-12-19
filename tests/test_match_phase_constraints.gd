@@ -441,6 +441,26 @@ func test_a_teammate_inside_the_standoff_trips_the_fact() -> void:
 		"a teammate inside 3.0 m was not caught")
 
 
+func test_a_mid_restart_move_reapplies_the_box_hold() -> void:
+	var eng := _engine(7330)
+	var own_x: float = eng.own_goal_pos(0).x
+	eng.ball.last_touch_team = 1
+	eng._start_restart("goal_kick", 0, eng.goal_kick_pos(0))
+	var opp = _outfield(eng, 1)
+	opp.pos = Vector2(MatchRestarts.box_front_x(own_x) - 0.8, eng.W * 0.5)
+	opp.target = Vector2(eng.pitch_x(0, 8.0), eng.W * 0.5)
+	eng._hold_restart_after_move()
+	assert_false(MatchRestarts.box_inside(opp.pos, own_x),
+		"a mid-restart move left an opponent inside the box")
+	assert_false(MatchRestarts.box_inside(opp.target, own_x),
+		"a mid-restart move left a target inside the box")
+	eng.phase = "play"
+	opp.pos = Vector2(MatchRestarts.box_front_x(own_x) - 0.8, eng.W * 0.5)
+	eng._hold_restart_after_move()
+	assert_true(MatchRestarts.box_inside(opp.pos, own_x),
+		"the hold kept running after the restart ended")
+
+
 func test_the_opponent_holds_strip_inward_velocity_and_survive_live_chase() -> void:
 	for item in ["goal_kick", "throw_in", "corner", "free_kick"]:
 		var kind := str(item)

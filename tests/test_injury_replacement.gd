@@ -215,6 +215,24 @@ func _fatigue_seed() -> int:
 	return 1
 
 
+func test_the_fatigue_pick_tie_breaks_on_distance_and_skips_celebrating() -> void:
+	var eng := _at_stoppage(211)
+	var near = _outfield(eng, 0)
+	var far = _outfield(eng, 0, [near.id])
+	for q in eng.players:
+		if q.team == 0 and not q.is_gk:
+			q.stamina = 0.9
+	near.stamina = 0.5
+	far.stamina = 0.5
+	near.pos = eng.to_world(0, near.base)
+	far.pos = eng.to_world(0, far.base) + Vector2(0.0, 6.0)
+	assert_eq(eng._most_tired_outfield(0).id, far.id,
+		"a stamina tie ignored the travelled distance")
+	far.celebrate = 2.0
+	assert_eq(eng._most_tired_outfield(0).id, near.id,
+		"a celebrating player was still considered for fatigue")
+
+
 func test_the_hud_card_marks_an_injury_change() -> void:
 	var eng := _at_stoppage(209)
 	var hurt = _outfield(eng, 0)

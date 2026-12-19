@@ -1,4 +1,4 @@
-extends "res://scripts/sim/match_engine/match_engine_bench.gd"
+extends "res://scripts/sim/match_engine/match_engine_injuries.gd"
 
 
 const PERIOD_STOP_SPEED := 0.45
