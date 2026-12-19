@@ -260,3 +260,89 @@ static func pass_volume_reports(seed_in: int, home: String, away: String) -> Dic
 	eng.stats[1]["passes_ok"] = 340
 	var full := PassVolumeConstraints.audit(eng, "full_time")
 	return {"half_time": half, "full_time": full}
+
+
+static func contact_line_save(seed_in: int, gk_spot: Vector2) -> Dictionary:
+	var eng := _contact_engine(seed_in)
+	MatchContactConstraints.clear()
+	eng.ball.pos = Vector2(0.0, 34.0)
+	eng.ball.vel = Vector2(-20.0, 0.0)
+	eng.ball.z = 0.5
+	eng.ball.vz = 0.0
+	eng.ball.shot_team = 1
+	eng.ball.shot_time = eng.clock
+	eng.ball.shot_saved = false
+	eng.ball.shot_save_p = 1.0
+	eng.ball.shot_xg = 0.3
+	eng.ball.planned_goal = false
+	var gk: MatchPlayer = eng._gk_of(0)
+	gk.pos = gk_spot
+	gk.cooldown = 0.0
+	eng._check_rules()
+	return {
+		"save_events": _event_count(eng, "save"),
+		"gk_stretch": AttrKeeper.stretch(gk),
+		"gk_to_spot": gk.pos.distance_to(gk_spot),
+		"ball_to_spot": eng.ball.pos.distance_to(gk_spot),
+		"ball_to_crossing": eng.ball.pos.distance_to(Vector2(0.0, 34.0)),
+		"ball_vel_x": float(eng.ball.vel.x),
+		"score": [int(eng.score[0]), int(eng.score[1])],
+		"breaches": MatchContactConstraints.breaches().duplicate(true),
+	}
+
+
+static func contact_block_run(seed_start: int, blocker_offset: Vector2 = Vector2(-0.6, 0.0),
+		seed_count: int = 80) -> Dictionary:
+	var at := Vector2(90.0, 34.0)
+	for seed_in in range(seed_start, seed_start + seed_count):
+		var eng := _contact_engine(seed_in)
+		MatchContactConstraints.clear()
+		eng.ball.planned_goal = false
+		eng.ball.pos = at
+		eng.ball.z = 0.4
+		eng.ball.vz = 0.0
+		eng.ball.vel = Vector2(24.0, 0.0)
+		eng.ball.shot_team = 0
+		eng.ball.shot_time = eng.clock
+		eng.ball.shot_saved = false
+		var blocker: MatchPlayer = null
+		for p in eng.players:
+			if p.team == 1 and not p.is_gk:
+				blocker = p
+				break
+		blocker.pos = at + blocker_offset
+		blocker.cooldown = 0.0
+		blocker.sent_off = false
+		var body: Vector2 = blocker.pos
+		var vel_before: Vector2 = eng.ball.vel
+		eng._resolve_shot_block()
+		var blocked := _event_count(eng, "block") > 0
+		if seed_count == 1 or blocked:
+			return {
+				"blocked": blocked,
+				"body": body,
+				"blocker_to_body": blocker.pos.distance_to(body),
+				"stretch": Attrs.outfield_stretch(blocker),
+				"ball_to_body": eng.ball.pos.distance_to(body),
+				"ball_dot": float(eng.ball.vel.dot(Vector2(eng.attacking_dir(1), 0.0))),
+				"ball_moved": bool(eng.ball.vel != vel_before),
+				"breaches": MatchContactConstraints.breaches().duplicate(true),
+			}
+	return {"blocked": false, "breaches": []}
+
+
+static func _contact_engine(seed_in: int) -> MatchEngine:
+	var eng := MatchEngine.new(seed_in, "ENG-MUN1", "ENG-MCI1")
+	eng.verbose = false
+	eng.phase = "play"
+	eng.restart = {}
+	eng.ball.owner_id = -1
+	return eng
+
+
+static func _event_count(eng: MatchEngine, kind: String) -> int:
+	var n := 0
+	for e in eng.events:
+		if str((e as Dictionary).get("type", "")) == kind:
+			n += 1
+	return n
