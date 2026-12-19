@@ -3378,3 +3378,116 @@ class storyline_shots extends "res://tools/shots/scenario.gd":
 		print("DAY %s headlines=%d can_suggest=%s %s" % [date,
 			(day.get("headlines", []) as Array).size(),
 			str(day.get("has_suggestions", false)), " ".join(PackedStringArray(tags))])
+
+class greece_shots extends "res://tools/shots/scenario.gd":
+
+	const SEED := 1886
+
+	func _initialize() -> void:
+		DisplayServer.window_set_size(Vector2i(1600, 900))
+		boot()
+		await _frames(4)
+		await _wizard()
+		var league: LeagueHost = scene.menus.league
+		var season := LeagueSeason.create("Greece Evidence", "generated", "fixture_days", SEED,
+			["GSL", "GSL2"], true, ["Greece"])
+		if season == null:
+			print("EXIT could not create a season")
+			quit()
+			return
+		_prepare(season)
+		var next_date := str(PLDatabase.row("SELECT MIN(kickoff) AS d FROM league_fixture "
+			+ "WHERE competition_id = 'GSL' AND status <> 'played';").get("d", ""))
+		if next_date != "":
+			season.save.set_date(next_date)
+		league.show_season(season)
+		var screen: LeagueScreen = league.screen
+		await _frames(6)
+		await _shot("greece_hub", 4)
+		screen.click("table")
+		await _shot("greece_table_split", 4)
+		screen.click("back")
+		LeagueBusy.tick(screen)
+		screen.click("rules:open")
+		await _shot("greece_rules_h2h", 4)
+		screen.click("back")
+		LeagueBusy.tick(screen)
+		screen.click("nav:cups")
+		await _frames(4)
+		await _shot("greece_cups", 4)
+		screen.click("cup:GFC")
+		await _frames(4)
+		screen.click("cupround:GFC:SF")
+		await _frames(3)
+		await _shot("greece_cup", 4)
+		screen.click("cupbracket:GFC:SF")
+		await _shot("greece_cup_bracket", 4)
+		screen.click("back")
+		LeagueBusy.tick(screen)
+		screen.click("back")
+		LeagueBusy.tick(screen)
+		screen.click("nav:cups")
+		await _frames(4)
+		screen.click("cup:GSC")
+		await _shot("greece_super_cup", 4)
+		screen.click("back")
+		LeagueBusy.tick(screen)
+		var club_id := str(PLDatabase.row(
+			"SELECT id FROM club WHERE competition_id = 'GSL' ORDER BY id LIMIT 1;").get("id", ""))
+		scene.wiki_host.open_page_over_league(WikiModel.TEAM, club_id)
+		await _frames(5)
+		_scroll_to(1600.0, "REGISTRATION", 220.0)
+		await _frames(3)
+		await _shot("greece_registration", 4)
+		print("EXIT club=", club_id, " split=", not GreekSplit.locked(season.save, "GSL").is_empty())
+		var slug := season.save.slug
+		season.close()
+		LeagueSaveCatalog.remove(slug)
+		quit()
+
+	func _prepare(season: LeagueSeason) -> void:
+		for row in PLDatabase.rows("SELECT * FROM league_fixture WHERE competition_id = 'GSL' "
+				+ "AND matchday <= 26 AND status <> 'played' ORDER BY matchday, id;"):
+			LeagueSeasonSim.fixture(season, row)
+		GreekSplit.maybe_apply(season)
+		GreekSplit.settle(season)
+		for row in PLDatabase.rows("SELECT * FROM league_fixture WHERE competition_id = 'GSL' "
+				+ "AND matchday BETWEEN 27 AND 29 AND status <> 'played' ORDER BY matchday, id;"):
+			LeagueSeasonSim.fixture(season, row)
+		season.record.standings.recompute()
+		for round_id in ["R1", "R32", "R16", "QF", "SF"]:
+			for fx in PLDatabase.rows("SELECT * FROM league_fixture WHERE competition_id = 'GFC' "
+					+ "AND stage = ? AND status <> 'played' ORDER BY id, leg;", [round_id]):
+				LeagueSeasonSim.fixture(season, fx)
+		season.record.standings.recompute()
+
+	func _wizard() -> void:
+		var league: LeagueHost = scene.menus.league
+		league.open_wizard()
+		await _frames(4)
+		var screen: LeagueScreen = league.screen
+		LeagueWizardActions.set_floor(screen, "Greece", "GSL2")
+		LeagueWizardActions.open_floor(screen, "Greece")
+		await _frames(3)
+		for item in screen.buttons:
+			if str(item.get("id", "")) != "wfloor:Greece":
+				continue
+			var rect: Rect2 = item["rect"]
+			screen.body.scroll_to(maxf(rect.position.y - 180.0, 0.0))
+			break
+		await _frames(3)
+		await _shot("greece_wizard", 4)
+		league.close()
+		await _frames(3)
+
+	func _scroll_to(_width: float, section: String, offset: float) -> void:
+		var screen = scene.wiki_host.screen
+		if screen == null or screen.body == null:
+			return
+		screen.body.touch = screen.touch
+		for row in screen.body.rows():
+			if str(row.get("k", "")) != "section" or str(row.get("text", "")) != section:
+				continue
+			var rect: Rect2 = row.get("rect", Rect2())
+			screen.body.scroll_to(maxf(rect.position.y - offset, 0.0))
+			break

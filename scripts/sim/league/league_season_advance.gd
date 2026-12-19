@@ -184,7 +184,7 @@ static func _finish(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 
 
 static func _news_after_day(ctx: Dictionary, date: String, played: Array) -> Dictionary:
-	if not bool(ctx.get("auto", false)) or played.is_empty():
+	if not bool(ctx.get("auto", false)) and not bool(ctx.get("force_auto", false)):
 		return {}
 	var season: LeagueSeason = ctx["season"]
 	if LeagueInterestEvent.unviewed(season.save, date).is_empty():
