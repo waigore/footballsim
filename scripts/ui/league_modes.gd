@@ -14,6 +14,7 @@ const MODE_SYSTEM := "system"
 
 const MODE_STATS := "stats"
 const MODE_INTEREST := "interest"
+const MODE_PULSE := "pulse"
 const MODE_PLAYER_INTEREST := "player_interest"
 const MODE_PLAYER_BRIEF := "player_brief"
 const MODE_EUROPE := "europe"
