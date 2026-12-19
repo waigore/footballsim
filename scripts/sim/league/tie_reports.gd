@@ -39,6 +39,7 @@ static func _write_tie(season: LeagueSeason, competition_id: String, tie: Dictio
 		return
 	var label := str(tie.get("label", "TIE"))
 	var winner := str(tie.get("winner_club_id", ""))
+	var venue := str(tie.get("venue", ""))
 	var legs: Array = tie.get("legs", [])
 	for i in range(legs.size()):
 		var leg: Dictionary = legs[i]
@@ -60,7 +61,7 @@ static func _write_tie(season: LeagueSeason, competition_id: String, tie: Dictio
 		var hxi := LineupSelection.pick(TeamData.get_team(home), competition_id)
 		var axi := LineupSelection.pick(TeamData.get_team(away), competition_id)
 		_install_fixture(fixture_id, competition_id, home, away, home_goals, away_goals,
-			extra, date, matchday, winner)
+			extra, date, matchday, winner, venue)
 		var seed := LeagueSeasonSim.seed_for(season, fixture_id)
 		var events := MatchEvents.with_own_goals(seed, fixture_id, home, away, hxi, axi,
 			home_goals, away_goals, Vector2i(extra_home, extra_away))
@@ -78,14 +79,14 @@ static func _installed(fixture_id: String) -> bool:
 
 static func _install_fixture(fixture_id: String, competition_id: String, home: String,
 		away: String, home_goals: int, away_goals: int, extra_time: bool, date: String,
-		matchday: int, winner: String) -> void:
+		matchday: int, winner: String, venue: String = "") -> void:
 	PLDatabase.execute(
 		"INSERT OR REPLACE INTO league_fixture (id, competition_id, matchday, kickoff, "
 		+ "kickoff_time, home_club_id, away_club_id, home_goals, away_goals, status, "
-		+ "watched, suggested, stage, leg, extra_time, tie_winner) "
-		+ "VALUES (?, ?, ?, ?, '', ?, ?, ?, ?, 'played', 0, 0, ?, 1, ?, ?);",
+		+ "watched, suggested, stage, leg, extra_time, tie_winner, venue) "
+		+ "VALUES (?, ?, ?, ?, '', ?, ?, ?, ?, 'played', 0, 0, ?, 1, ?, ?, ?);",
 		[fixture_id, competition_id, matchday, date, home, away, home_goals, away_goals,
-		STAGE, 1 if extra_time else 0, winner])
+		STAGE, 1 if extra_time else 0, winner, venue])
 
 
 static func _base_date() -> String:
