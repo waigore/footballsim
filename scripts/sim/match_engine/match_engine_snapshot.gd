@@ -31,6 +31,7 @@ func to_dict() -> Dictionary:
 		"stoppage_seq": stoppage_seq, "manager": manager.to_dict(),
 		"offside_phase_team": offside_phase_team, "offside_phases": offside_phases,
 		"offside_whistles": offside_whistles, "offside_active": offside_active,
+		"duel": duel_state.duplicate(true),
 		"period": _period_snapshot(),
 	}
 
@@ -235,6 +236,7 @@ func _restore_flags(d: Dictionary) -> void:
 	offside_phases = int(d.get("offside_phases", 0))
 	offside_whistles = int(d.get("offside_whistles", 0))
 	offside_active = bool(d.get("offside_active", false))
+	duel_state = (d.get("duel", {}) as Dictionary).duplicate(true)
 
 
 func _restore_period(d: Dictionary) -> void:
