@@ -571,7 +571,6 @@ func test_greece_cup_rows_exclude_reserve_b_teams() -> void:
 		).get("id", ""))
 	assert_true(stub_filial != "", "the archive has no filial to place in the stub pool")
 	PLDatabase.execute("UPDATE club SET competition_id = 'GFC', stub = 1 WHERE id = ?;", [stub_filial])
-	PLRepository.shared().invalidate()
 	var counts := {}
 	for row in LeagueCupPoolGreece.rows(779, {"GFC": str(table[1])}, {"GFC": str(table[2])}):
 		assert_false(filial.has(str(row["club"])), "a reserve B-team entered the Greek cup pool")
@@ -581,7 +580,6 @@ func test_greece_cup_rows_exclude_reserve_b_teams() -> void:
 	assert_eq(int(counts.get("GFC:R32", 0)), 14, "the Super League round is not fourteen")
 	assert_eq(int(counts.get("GSC:F", 0)), 2, "the Super Cup field is not two clubs")
 	PLDatabase.execute("UPDATE club SET competition_id = 'GSL2', stub = 0 WHERE id = ?;", [stub_filial])
-	PLRepository.shared().invalidate()
 	assert_eq(LeagueCupPoolRows.for_country("Greece", 779, {}, {}).size(),
 		LeagueCupPoolGreece.rows(779, {}, {}).size(), "the pool rows do not read Greece")
 
