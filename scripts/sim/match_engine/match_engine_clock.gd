@@ -185,6 +185,7 @@ func tick() -> void:
 	if phase == "goal":
 		goal_timer -= DT
 		_ball_physics(DT, true)
+		MatchPhaseConstraints.audit("goal_net", self)
 		_move_players(DT)
 		if goal_timer <= 0.0:
 			setup_kickoff(last_goal.get("conceded_by", 0), false)

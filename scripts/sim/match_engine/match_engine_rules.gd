@@ -152,7 +152,9 @@ func _score_goal(conceding_team: int, end_period: bool = false) -> void:
 	ball.vel *= 0.2
 	ball.vz = 0.0
 	ball.z = 0.0
+	ball.spin = 0.0
 	ball.shot_team = -1
+	_resolve_goal_net()
 	_credit_stoppage("goal")
 	var goal_extra := {"xg": 0.0, "own_goal": own_goal, "penalty": penalty}
 	if assister != null:
