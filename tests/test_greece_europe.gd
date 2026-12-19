@@ -39,6 +39,27 @@ func test_a_top_four_cup_winner_sends_fifth_to_the_conference() -> void:
 		"fifth place did not take the conference slot")
 
 
+func test_a_third_place_cup_winner_keeps_the_uel_slot() -> void:
+	var places := ["A", "B", "C", "D", "E", "F"]
+	var taken := {"A": true, "B": true}
+	var uel := _fill("UEL", places, {"GFC": "C"}, taken)
+	assert_eq(str(uel[0].get("club", "")), "C", "third place lost the UEL cup slot")
+	assert_eq(str(uel[0].get("source", "")), "GREEK CUP WINNER",
+		"the source does not name the Greek Cup")
+	assert_eq(str(uel[1].get("club", "")), "D",
+		"fourth place did not take the UEL league slot after third kept the cup")
+
+
+func test_a_lower_tier_cup_winner_keeps_the_uel_slot() -> void:
+	var places := ["A", "B", "C", "D", "E", "F"]
+	var taken := {"A": true, "B": true}
+	var slot := GreekEurope.cup_slot(places, "GSL2-WINNER", taken)
+	assert_eq(str(slot.get("club", "")), "GSL2-WINNER",
+		"a lower-tier cup winner was denied the UEL play-off slot")
+	assert_eq(str(slot.get("source", "")), "GREEK CUP WINNER",
+		"the lower-tier winner lost the Greek Cup source")
+
+
 func test_the_fourth_place_cup_winner_leaves_fifth_for_the_conference() -> void:
 	var places := ["A", "B", "C", "D", "E"]
 	var taken := {"A": true, "B": true}
