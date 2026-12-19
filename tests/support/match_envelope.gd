@@ -444,50 +444,30 @@ static func _restart_outfield(eng: MatchEngine, team: int, skip_id: int = -1) ->
 	return null
 
 
-static func dugout_choose(seed_in: int, clock_in: float, score_in: Array,
-		profile: Dictionary, reason: String) -> Dictionary:
-	var eng := _engine(seed_in, "ENG-MUN1", "ENG-MCI1")
-	eng.phase = "play"
-	eng.clock = clock_in
-	eng.score[0] = int(score_in[0])
-	eng.score[1] = int(score_in[1])
-	for key in profile:
-		eng.manager.profiles[0][key] = profile[key]
-	return MatchManagerTactics.choose(eng.manager, 0, reason).duplicate(true)
+static func dugout_choose(seed_in: int, minute: float, score: Array, team: int,
+		trigger: String, levers: Array, risk: float = -1.0) -> Dictionary:
+	var eng := _dugout_engine(seed_in, minute, score)
+	eng.manager.profiles[team]["levers"] = levers.duplicate()
+	if risk >= 0.0:
+		eng.manager.profiles[team]["risk"] = risk
+	return MatchManagerTactics.choose(eng.manager, team, trigger)
 
 
-static func dugout_yellow_card(seed_in: int, clock_in: float) -> Dictionary:
-	var eng := _engine(seed_in, "ENG-MUN1", "ENG-MCI1")
-	eng.phase = "play"
-	eng.clock = clock_in
-	var before: int = int(eng.manager.changes[0])
-	eng.manager.on_event("card", {"team": 0, "red": false})
-	return {"before": before, "after": int(eng.manager.changes[0])}
+static func dugout_card(seed_in: int, minute: float, team: int, red: bool) -> Dictionary:
+	var eng := _dugout_engine(seed_in, minute, [0, 0])
+	var before := int(eng.manager.changes[team])
+	eng.manager.on_event("card", {"team": team, "red": red})
+	var after := int(eng.manager.changes[team])
+	var decisions: Array = eng.manager.decisions
+	var reason := ""
+	if not decisions.is_empty():
+		reason = str((decisions[decisions.size() - 1] as Dictionary).get("reason", ""))
+	return {"changes_before": before, "changes_after": after, "reason": reason}
 
 
-static func dugout_early_red(seed_start: int, count: int, clock_in: float) -> Dictionary:
-	var reacted := 0
-	var wrong: Array = []
-	for i in range(count):
-		var eng := _engine(seed_start + i, "ENG-MUN1", "ENG-MCI1")
-		eng.phase = "play"
-		eng.clock = clock_in
-		eng.manager.on_event("card", {"team": 0, "red": true})
-		if int(eng.manager.changes[0]) > 0:
-			reacted += 1
-			var last: Dictionary = eng.manager.decisions[eng.manager.decisions.size() - 1]
-			if str(last.get("reason", "")) != "red_against":
-				wrong.append(str(last.get("reason", "")))
-	return {"reacted": reacted, "wrong": wrong}
-
-
-static func dugout_poll(seed_in: int, clock_in: float, score_in: Array,
-		stamina: float, ticks: int, step: float) -> Dictionary:
-	var eng := _engine(seed_in, "ENG-MUN1", "ENG-MCI1")
-	eng.phase = "play"
-	eng.clock = clock_in
-	eng.score[0] = int(score_in[0])
-	eng.score[1] = int(score_in[1])
+static func dugout_poll(seed_in: int, minute: float, score: Array, stamina: float,
+		ticks: int, step: float = 120.0) -> Array:
+	var eng := _dugout_engine(seed_in, minute, score)
 	for p in eng.players:
 		if p.team == 0 and not p.is_gk:
 			p.stamina = stamina
@@ -496,37 +476,31 @@ static func dugout_poll(seed_in: int, clock_in: float, score_in: Array,
 	var reasons: Array = []
 	for row in eng.manager.decisions:
 		reasons.append(str((row as Dictionary).get("reason", "")))
-	return {"reasons": reasons}
+	return reasons
 
 
-static func dugout_snapshot_reason(seed_in: int, other_seed: int, clock_in: float,
-		patch: Dictionary, reason: String) -> Dictionary:
-	var eng := _engine(seed_in, "ENG-MUN1", "ENG-MCI1")
-	eng.phase = "play"
-	eng.clock = clock_in
-	MatchManagerTactics.apply(eng.manager, 0, patch, reason)
-	var before: Dictionary = eng.manager.to_dict()
-	var other := _engine(other_seed, "ENG-MUN1", "ENG-MCI1")
+static func dugout_snapshot(seed_in: int, other_seed: int, minute: float,
+		press_delta: float, reason: String) -> Dictionary:
+	var eng := _dugout_engine(seed_in, minute, [0, 0])
+	MatchManagerTactics.apply(eng.manager, 0, {"press_delta": press_delta}, reason)
+	var snap: Dictionary = eng.manager.to_dict()
+	var other := MatchEngine.new(other_seed, "ENG-MUN1", "ENG-MCI1")
+	other.verbose = false
 	other.from_dict(eng.to_dict())
+	var decisions: Array = other.manager.decisions
 	return {
-		"before": before,
+		"before": snap,
 		"after": other.manager.to_dict(),
-		"orig_decisions": str(eng.manager.decisions),
-		"other_decisions": str(other.manager.decisions),
-		"reason": str(other.manager.decisions[0].get("reason", ""))
-			if not other.manager.decisions.is_empty() else "",
+		"decisions_equal": str(decisions) == str(eng.manager.decisions),
+		"reason": str((decisions[0] as Dictionary).get("reason", ""))
+			if not decisions.is_empty() else "",
 	}
 
 
-static func dugout_momentum_isolation(seed_in: int, clock_in: float, score_in: Array,
+static func dugout_momentum_pair(seed_in: int, minute: float, score: Array,
 		momentum_a: Array, momentum_b: Array, stamina: float) -> Dictionary:
-	var a := _engine(seed_in, "ENG-MUN1", "ENG-MCI1")
-	var b := _engine(seed_in, "ENG-MUN1", "ENG-MCI1")
-	for eng in [a, b]:
-		eng.phase = "play"
-		eng.clock = clock_in
-		eng.score[0] = int(score_in[0])
-		eng.score[1] = int(score_in[1])
+	var a := _dugout_engine(seed_in, minute, score)
+	var b := _dugout_engine(seed_in, minute, score)
 	a.momentum = momentum_a.duplicate()
 	b.momentum = momentum_b.duplicate()
 	for eng in [a, b]:
@@ -536,11 +510,20 @@ static func dugout_momentum_isolation(seed_in: int, clock_in: float, score_in: A
 		eng.manager.eval_timer = 0.0
 		eng.manager.tick(0.0)
 	return {
-		"decisions_a": str(a.manager.decisions),
-		"decisions_b": str(b.manager.decisions),
-		"board_a": str(a.manager.tactics_for(0).to_dict()),
-		"board_b": str(b.manager.tactics_for(0).to_dict()),
+		"decisions_equal": str(a.manager.decisions) == str(b.manager.decisions),
+		"tactics_equal": str(a.manager.tactics_for(0).to_dict())
+			== str(b.manager.tactics_for(0).to_dict()),
 	}
+
+
+static func _dugout_engine(seed_in: int, minute: float, score: Array) -> MatchEngine:
+	var eng := MatchEngine.new(seed_in, "ENG-MUN1", "ENG-MCI1")
+	eng.verbose = false
+	eng.phase = "play"
+	eng.clock = minute * 60.0
+	for t in range(2):
+		eng.score[t] = int(score[t]) if score.size() > t else 0
+	return eng
 
 
 static func _stats_engine(seed_in: int) -> MatchEngine:

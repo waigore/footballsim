@@ -52,8 +52,8 @@ func test_unchanged_time_wasting_is_a_noop() -> void:
 
 
 func test_goal_for_while_trailing_does_not_drop_mentality() -> void:
-	var change: Dictionary = TestMatchEnvelope.dugout_choose(9901, 3600.0, [0, 2],
-		{"levers": []}, "goal_for")
+	var change: Dictionary = TestMatchEnvelope.dugout_choose(9901, 60.0, [0, 2], 0,
+		"goal_for", [])
 	assert_true(change.is_empty(), "goal_for still proposed a trailing drop: %s" % str(change))
 	DugoutConstraints.enabled = true
 	DugoutConstraints.clear()
@@ -63,26 +63,31 @@ func test_goal_for_while_trailing_does_not_drop_mentality() -> void:
 
 
 func test_yellow_cards_do_not_move_the_board() -> void:
-	var facts := TestMatchEnvelope.dugout_yellow_card(9902, 2400.0)
-	assert_eq(int(facts["after"]), int(facts["before"]), "a yellow still spent a tactics change")
+	var out := TestMatchEnvelope.dugout_card(9902, 40.0, 0, false)
+	assert_eq(int(out["changes_after"]), int(out["changes_before"]),
+		"a yellow still spent a tactics change")
 
 
 func test_an_early_red_bypasses_the_lockout() -> void:
-	var facts := TestMatchEnvelope.dugout_early_red(5000, 40, 480.0)
-	assert_true((facts["wrong"] as Array).is_empty(),
-		"an early red did not record its reason: %s" % str(facts["wrong"]))
-	assert_gte(int(facts["reacted"]), 2, "no manager reshaped after an early red")
+	var reacted := 0
+	for i in range(40):
+		var out := TestMatchEnvelope.dugout_card(5000 + i, 8.0, 0, true)
+		if int(out["changes_after"]) > 0:
+			reacted += 1
+			assert_eq(str(out["reason"]), "red_against",
+				"an early red did not record its reason")
+	assert_gte(reacted, 2, "no manager reshaped after an early red")
 
 
 func test_the_poll_never_fires_phase() -> void:
-	var facts := TestMatchEnvelope.dugout_poll(9903, 3600.0, [0, 1], 0.90, 5, 120.0)
-	for reason in facts["reasons"]:
+	var reasons := TestMatchEnvelope.dugout_poll(9903, 60.0, [0, 1], 0.90, 5)
+	for reason in reasons:
 		assert_ne(str(reason), "phase", "the poll still emitted phase")
 
 
 func test_preferred_levers_amplify_chasing() -> void:
-	var change: Dictionary = TestMatchEnvelope.dugout_choose(9904, 4500.0, [0, 1],
-		{"levers": ["mentality", "press", "line", "formation"], "risk": 0.70}, "chasing")
+	var change: Dictionary = TestMatchEnvelope.dugout_choose(9904, 75.0, [0, 1], 0,
+		"chasing", ["mentality", "press", "line", "formation"], 0.70)
 	assert_eq(int(change.get("mentality_shift", 0)), 2, "mentality lever did not amplify")
 	assert_gte(float(change.get("press_delta", 0.0)), 0.06, "press lever did not push")
 	assert_gte(float(change.get("line_delta", 0.0)), 0.08, "line lever did not push")
@@ -90,25 +95,21 @@ func test_preferred_levers_amplify_chasing() -> void:
 
 
 func test_reason_survives_a_snapshot() -> void:
-	var facts := TestMatchEnvelope.dugout_snapshot_reason(9905, 9906, 3600.0,
-		{"press_delta": 0.05}, "chasing")
-	assert_eq(str(facts["other_decisions"]), str(facts["orig_decisions"]),
-		"decisions did not round-trip")
-	assert_eq(str(facts["reason"]), "chasing", "reason was lost across the snapshot")
+	var out := TestMatchEnvelope.dugout_snapshot(9905, 9906, 60.0, 0.05, "chasing")
+	assert_true(bool(out["decisions_equal"]), "decisions did not round-trip")
+	assert_eq(str(out["reason"]), "chasing", "reason was lost across the snapshot")
 	DugoutConstraints.enabled = true
 	DugoutConstraints.clear()
 	assert_true(DugoutConstraints.audit("snapshot", {
-		"before": facts["before"], "after": facts["after"]})["ok"],
+		"before": out["before"], "after": out["after"]})["ok"],
 		"a clean snapshot still breached")
 
 
 func test_momentum_alone_does_not_change_decisions() -> void:
-	var facts := TestMatchEnvelope.dugout_momentum_isolation(9910, 4500.0, [0, 1],
+	var out := TestMatchEnvelope.dugout_momentum_pair(9910, 75.0, [0, 1],
 		[0.95, -0.95], [0.0, 0.0], 0.50)
-	assert_eq(str(facts["decisions_a"]), str(facts["decisions_b"]),
-		"momentum alone changed dugout decisions")
-	assert_eq(str(facts["board_a"]), str(facts["board_b"]),
-		"momentum alone changed the tactics board")
+	assert_true(bool(out["decisions_equal"]), "momentum alone changed dugout decisions")
+	assert_true(bool(out["tactics_equal"]), "momentum alone changed the tactics board")
 	DugoutConstraints.enabled = true
 	DugoutConstraints.clear()
 	assert_true(DugoutConstraints.audit("momentum", {
