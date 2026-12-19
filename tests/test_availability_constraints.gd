@@ -173,13 +173,25 @@ func test_the_out_list_lists_only_the_rows_that_apply() -> void:
 
 func test_auto_and_watch_settle_the_same_events_into_the_same_rows() -> void:
 	var watch_season := _fresh("parity_watch")
-	var out := TestMatchEnvelope.settle_watch(watch_season.record, SEED, _club(), _other_club(),
-		"2026-08-15", 1, COMP, int(watch_season.rng.seed))
-	assert_true(bool(out["found"]), "the engine fielded no home pair")
-	var home_club := str(out["home_club"])
-	var away_club := str(out["away_club"])
-	var hurt_id := str(out["hurt_id"])
-	var booked_id := str(out["booked_id"])
+	var home_club := _club()
+	var away_club := _other_club()
+	var team := PLRepositoryCatalogue.shared().team(home_club)
+	var starters: Array = team["starters"]
+	assert_gte(starters.size(), 2, "the club needs two starters")
+	var hurt_id := str((starters[0] as Dictionary).get("id", ""))
+	var booked_id := str((starters[1] as Dictionary).get("id", ""))
+	assert_true(hurt_id != "" and booked_id != "" and hurt_id != booked_id,
+		"the squad needs two distinct starters")
+	LeagueSettle.watch_facts(watch_season.record, [
+		{
+			"club_id": home_club,
+			"players": [
+				{"player_id": hurt_id, "injured": true},
+				{"player_id": booked_id, "yellow": 2},
+			],
+		},
+		{"club_id": away_club, "players": []},
+	], int(watch_season.rng.seed), "2026-08-15", 1, COMP)
 	var date := "2026-08-15"
 	PLDatabase.invalidate_caches()
 	var watch_rows := _absence_rows(home_club)
