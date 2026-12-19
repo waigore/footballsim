@@ -83,6 +83,7 @@ func short_at_kickoff() -> bool:
 	return _sub_short_at_kickoff
 
 func setup_kickoff(kicking_team: int, swap: bool) -> void:
+	_reset_duel()
 	if swap:
 		for t in range(2):
 			teams[t]["dir"] *= -1
@@ -214,6 +215,7 @@ func tick() -> void:
 	else:
 		_check_offside_involvement()
 		_update_possession(DT)
+		_tick_duel()
 	_update_trails(DT)
 	if not directed:
 		_tick_substitutions()
@@ -259,6 +261,7 @@ func _abandon_award() -> void:
 
 
 func _end_match() -> void:
+	_reset_duel()
 	phase = "full_time"
 	finished = true
 	for t in range(2):

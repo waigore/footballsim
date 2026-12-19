@@ -32,6 +32,7 @@ func _ball_out_signal() -> Dictionary:
 func _lock_out(sig: Dictionary, defender: int = -1) -> void:
 	if out_of_play or phase != "play":
 		return
+	_reset_duel()
 	var side := str(sig.get("line", ""))
 	if side == "goal_line" and defender < 0:
 		defender = defending_team(ball.pos)

@@ -5,6 +5,7 @@ func _start_restart(kind: String, team: int, pos: Vector2,
 		indirect: bool = false, out_facts: Dictionary = {}, credited: bool = false) -> void:
 	if phase == "goal":
 		return
+	_reset_duel()
 	_note_penalty_clear()
 	if kind == "goal_kick":
 		pos = goal_kick_pos(team)

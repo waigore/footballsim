@@ -89,6 +89,38 @@ func test_the_pass_bar_is_steep_in_midfield_and_flat_in_the_final_third() -> voi
 		"the final-third pass bar drifted from the pre-tuning value")
 
 
+func test_the_heavy_pressure_exception_is_narrow() -> void:
+	assert_almost_eq(MatchAIPlanning.receipt_wait(1.2, 0.69), 1.2, 0.0001,
+		"an unpressed receipt changed its wait")
+	assert_almost_eq(MatchAIPlanning.receipt_wait(1.2, 0.70), MatchAIPlanning.RECEIPT_HOLD_CAP,
+		0.0001, "a pressured receipt was not capped at 0.35 s")
+	assert_almost_eq(MatchAIPlanning.receipt_wait(0.2, 0.95), 0.2, 0.0001,
+		"the pressure cap lengthened a short receipt wait")
+	assert_almost_eq(MatchAIPlanning.pass_margin_for(0.79, false, "pass"),
+		MatchAIPlanning.PASS_DRIBBLE_MARGIN, 0.0001,
+		"unpressed midfield play lost its pass bar")
+	assert_almost_eq(MatchAIPlanning.pass_margin_for(0.80, false, "pass"),
+		MatchAIPlanning.PASS_FINAL_THIRD_MARGIN, 0.0001,
+		"heavy pressure in midfield kept the steep pass bar")
+	assert_almost_eq(MatchAIPlanning.pass_margin_for(0.0, true, "pass"),
+		MatchAIPlanning.PASS_FINAL_THIRD_MARGIN, 0.0001,
+		"the final third lost its flat pass bar")
+
+
+func test_the_pressured_receipt_timer_fires_at_the_claim_floor() -> void:
+	var out := TestMatchEnvelope.contact_duel_state(4100, "pressure_receipt")
+	assert_gte(float(out["pressure"]), MatchAIPlanning.RECEIPT_PRESSURE,
+		"the fixture did not reach immediate pressure")
+	assert_lte(float(out["capped"]), MatchAIPlanning.RECEIPT_HOLD_CAP + 0.001,
+		"a pressured claim waited past 0.35 s")
+	assert_gt(float(out["open"]), MatchAIPlanning.RECEIPT_HOLD_CAP + 0.3,
+		"an unpressed claim did not keep its normal wait")
+	assert_false(bool(out["early"]),
+		"a carrier under pressure decided before 0.35 s since claiming")
+	assert_true(bool(out["late"]),
+		"a carrier coming under pressure never got the 0.35 s decision floor")
+
+
 func test_the_cadence_reads_the_live_style_tempo() -> void:
 	var out := TestMatchEnvelope.cadence_holds(4100, "ENG-MUN1", "ENG-MCI1")
 	assert_true(bool(out["found"]), "the engine fielded no carrier")
