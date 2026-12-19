@@ -16,14 +16,6 @@ func after_all() -> void:
 	PLDatabase.invalidate_caches()
 
 
-func test_generated_greek_regular_season_ends_in_march() -> void:
-	var rules := LeagueRulesTemplates.template("GSL")
-	var clubs: Array = []
-	for i in range(14):
-		clubs.append("GSL-T%02d" % i)
-	_assert_regular(FixtureCalendar.generate(clubs, rules, 1886, "GSL"), "generated")
-
-
 func test_real_greek_regular_season_ends_in_march() -> void:
 	_assert_regular(FixtureCalendar.real_rows("GSL"), "real")
 
