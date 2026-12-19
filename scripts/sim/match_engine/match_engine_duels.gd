@@ -101,19 +101,13 @@ func _attempt_tackle(d, carrier) -> void:
 	var rel: Vector2 = carrier.pos - d.pos
 	var align: float = clampf(d.facing.dot(rel.normalized()) if rel.length() > 0.01 else 0.0, -1.0, 1.0)
 	var speed_adv: float = clampf((carrier.vel.length() - d.vel.length()) / 8.0, -1.0, 1.0)
-	var chance: float = 0.10 + def * 0.50 - dri * 0.30 + (1.0 - dist / 1.9) * 0.22 + align * 0.10 - maxf(0.0, speed_adv) * 0.14
-	if not neutral_venue:
-		chance += 0.020 if d.team == home_team else -0.015
-
-
-	chance += MatchContact.tackle_bonus(style_of(d.team))
-	chance = clampf(chance, 0.04, 0.60)
-	if rng.randf() < chance:
-		if protected:
-			return
-		d.stats["tackles"] += 1
-		stats[d.team]["tackles"] += 1
-		carrier.stats["dispossessions"] = int(carrier.stats.get("dispossessions", 0)) + 1
+	var chance: float = MatchStatsSheet.tackle_chance(def, dri, dist, align, speed_adv,
+		d.team == home_team, neutral_venue, MatchContact.tackle_bonus(style_of(d.team)))
+	var outcome := MatchStatsSheet.tackle_outcome(chance, rng.randf(), protected)
+	if outcome == "protected":
+		return
+	if outcome == "won":
+		MatchStatsSheet.record_tackle(outcome, stats[d.team], d.stats, carrier.stats)
 		carrier.has_ball = false
 		carrier.cooldown = 0.45
 		ball.owner_id = -1
@@ -130,15 +124,11 @@ func _attempt_tackle(d, carrier) -> void:
 		_add_involvement(d, "tackle", "Tackle won", d.pos)
 		_flash(0.25)
 	else:
-		var foul_p: float = 0.0055 + (1.0 - def) * 0.007
-		if d.pos.distance_to(own_goal_pos(carrier.team)) < 30.0:
-			foul_p += 0.02
-		if in_penalty_box(carrier.pos, d.team):
-			foul_p *= 0.40
-
-
-		foul_p *= MatchContact.foul_multiplier(style_of(d.team))
-		if rng.randf() < foul_p:
+		var foul_p := MatchStatsSheet.foul_chance(def,
+			d.pos.distance_to(own_goal_pos(carrier.team)),
+			in_penalty_box(carrier.pos, d.team),
+			MatchContact.foul_multiplier(style_of(d.team)))
+		if MatchStatsSheet.foul_called(rng.randf(), foul_p):
 			_award_foul(d, carrier)
 
 func _award_foul(fouler, victim) -> void:

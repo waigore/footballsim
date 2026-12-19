@@ -32,85 +32,177 @@ func test_the_crossing_point_undoes_the_tick_overshoot() -> void:
 
 
 func test_a_shot_off_the_post_stays_in_play_and_is_counted() -> void:
-	var facts := TestMatchEnvelope.stats_frame_shot(52, W * 0.5 + GOAL_W * 0.5 + 0.06, 0.9)
-	assert_eq(int(facts["score"]), 0, "a post was given as a goal")
-	assert_eq(int(facts["woodwork_0"]), 1, "the woodwork was not counted for the shooting side")
-	assert_eq(int(facts["woodwork_1"]), 0, "the defending side was credited with the woodwork")
-	assert_lt(float(facts["ball_x"]), float(facts["length"]), "the rebound did not come back into play")
-	assert_eq(str(facts["phase"]), "play", "a post stopped play")
-	assert_gte(int(facts["woodwork_events"]), 1, "the post produced no commentary")
-	assert_eq(int(facts["shooter_goals"]), 0, "a post credited the shooter with a goal")
+	var line_x: float = MatchPitchSheet.L
+	var pos := Vector2(line_x + 0.10, W * 0.5 + GOAL_W * 0.5 + 0.06)
+	var vel := Vector2(-22.0, 0.0)
+	var cross: Vector2 = MatchStats.goal_plane_point(pos, vel, 0.9, 0.0, line_x)
+	var verdict := MatchGoalLineSheet.verdict(cross, W * 0.5, GOAL_W, GOAL_H, "", false)
+	assert_eq(verdict, "post", "a shot near the post was not read as the post")
+	var stats := [{"woodwork": 0}, {"woodwork": 0}]
+	var credit := MatchGoalLineSheet.woodwork_credit(stats[0], 0, 0)
+	assert_true(bool(credit["credited"]), "the shooting side was not credited with the woodwork")
+	assert_eq(int(stats[0]["woodwork"]), 1, "the woodwork was not counted for the shooting side")
+	assert_eq(int(stats[1]["woodwork"]), 0, "the defending side was credited with the woodwork")
+	assert_eq(str(credit["event"]), "woodwork", "the post produced no commentary")
+	var rebound := MatchGoalLineSheet.woodwork_rebound(verdict, pos.y, vel, 0.9, 0.0,
+		line_x, MatchPitchSheet.L, W, GOAL_H, MatchPitchSheet.L - 0.55, 2.0)
+	var rebound_pos: Vector2 = rebound["pos"]
+	assert_lt(rebound_pos.x, MatchPitchSheet.L, "the rebound did not come back into play")
+	var cleared := MatchGoalLineSheet.shot_cleared_state()
+	assert_eq(int(cleared["shot_team"]), -1, "the post kept the shot credit")
+	assert_true(not bool(cleared["planned_goal"]), "the post left a planned goal")
 
 
 func test_a_shot_off_the_bar_stays_in_play_and_is_counted() -> void:
-	var facts := TestMatchEnvelope.stats_frame_shot(53, W * 0.5, GOAL_H + 0.07)
-	assert_eq(int(facts["score"]), 0, "a ball off the bar was given as a goal")
-	assert_eq(int(facts["woodwork_0"]), 1, "the bar was not counted")
-	assert_eq(str(facts["phase"]), "play", "the bar stopped play")
+	var line_x: float = MatchPitchSheet.L
+	var pos := Vector2(line_x + 0.10, W * 0.5)
+	var vel := Vector2(-22.0, 0.0)
+	var cross: Vector2 = MatchStats.goal_plane_point(pos, vel, GOAL_H + 0.07, 0.0, line_x)
+	var verdict := MatchGoalLineSheet.verdict(cross, W * 0.5, GOAL_W, GOAL_H, "", false)
+	assert_eq(verdict, "bar", "a ball off the bar was not read as the bar")
+	var stats := [{"woodwork": 0}, {"woodwork": 0}]
+	var credit := MatchGoalLineSheet.woodwork_credit(stats[0], 0, 0)
+	assert_true(bool(credit["credited"]), "the shooting side was not credited with the bar")
+	assert_eq(int(stats[0]["woodwork"]), 1, "the bar was not counted")
+	var rebound := MatchGoalLineSheet.woodwork_rebound(verdict, pos.y, vel, GOAL_H + 0.07, 0.0,
+		line_x, MatchPitchSheet.L, W, GOAL_H, MatchPitchSheet.L - 0.55, 0.0)
+	var rebound_pos: Vector2 = rebound["pos"]
+	assert_lt(rebound_pos.x, MatchPitchSheet.L, "the bar did not keep the ball in play")
 
 
 func test_a_priced_goal_is_never_denied_by_the_frame() -> void:
-
-
-	var facts := TestMatchEnvelope.stats_frame_shot(54, W * 0.5 + GOAL_W * 0.5 + 0.06, 0.9, true)
-	assert_eq(int(facts["woodwork_0"]), 0, "the frame denied a priced goal")
-	assert_eq(int(facts["score"]), 0, "a ball outside the posts was given as a goal")
+	var line_x: float = MatchPitchSheet.L
+	var pos := Vector2(line_x + 0.10, W * 0.5 + GOAL_W * 0.5 + 0.06)
+	var vel := Vector2(-22.0, 0.0)
+	var cross: Vector2 = MatchStats.goal_plane_point(pos, vel, 0.9, 0.0, line_x)
+	var verdict := MatchGoalLineSheet.verdict(cross, W * 0.5, GOAL_W, GOAL_H, "", true)
+	assert_eq(verdict, "out", "a priced goal was denied by the frame")
+	var stats := [{"woodwork": 0}, {"woodwork": 0}]
+	if verdict == "post" or verdict == "bar":
+		MatchGoalLineSheet.woodwork_credit(stats[0], 0, 0)
+	assert_eq(int(stats[0]["woodwork"]), 0, "the frame denied a priced goal")
 
 
 func test_a_ball_wide_of_the_frame_earns_a_restart() -> void:
-	var facts := TestMatchEnvelope.stats_frame_shot(55, W * 0.5 + GOAL_W * 0.5 + 1.5, 0.9)
-	assert_eq(int(facts["woodwork_0"]), 0, "a ball wide of the frame was counted as woodwork")
-	assert_true(bool(facts["out_of_play"]), "a ball wide of the posts was not marked out")
-	assert_eq(str(facts["phase"]), "play", "the out did not coast before the restart")
-	assert_eq(str(facts["coasted_phase"]), "restart", "a ball wide of the posts did not stop play")
+	var line_x: float = MatchPitchSheet.L
+	var pos := Vector2(line_x + 0.10, W * 0.5 + GOAL_W * 0.5 + 1.5)
+	var vel := Vector2(-22.0, 0.0)
+	var cross: Vector2 = MatchStats.goal_plane_point(pos, vel, 0.9, 0.0, line_x)
+	var verdict := MatchGoalLineSheet.verdict(cross, W * 0.5, GOAL_W, GOAL_H, "", false)
+	assert_eq(verdict, "out", "a ball wide of the frame was counted as woodwork")
+	var restart := MatchGoalLineSheet.goal_line_restart(1, 0)
+	assert_eq(str(restart["kind"]), "goal_kick", "a ball wide of the posts did not earn a restart")
+	assert_eq(int(restart["team"]), 1, "the goal kick was not given to the defending side")
+	var out_state := {"axis": "x", "side": line_x}
+	var step := MatchOutSheet.coast_step(pos, vel, out_state, MatchPitchSheet.L, W, 3.0, 0.05)
+	assert_true(bool(step["finish"]), "the out did not coast to a restart")
+	var step_pos: Vector2 = step["pos"]
+	assert_lte(step_pos.x, line_x + 3.0, "the out left the runoff band")
 
 
 func test_an_opponent_taking_a_pass_is_credited_with_an_interception() -> void:
-	var facts := TestMatchEnvelope.stats_interception(56, "opponent")
-	assert_eq(int(facts["claimant_interceptions"]), 1, "the interceptor was not credited")
-	assert_eq(int(facts["side_interceptions"]), 1, "the intercepting side was not credited")
-	assert_eq(int(facts["passer_passes_ok"]), 0, "an interception was counted as a completed pass")
-	assert_true(bool(facts["owner_is_claimant"]), "the interceptor did not win the ball")
+	var facts := {"last_touch_team": 0, "last_touch_id": 11, "shot_team": -1,
+		"assist_id": 11, "assist_time": 10.0, "speed": 14.0}
+	var ledger := MatchStatsSheet.claim_ledger(facts, 1, 21, 11.0)
+	assert_true(bool(ledger["intercepted"]), "the interceptor was not credited")
+	assert_true(bool(ledger["clear_assist"]), "the interceptor did not clear the assist")
+	var side := {"passes_ok": 0, "interceptions": 0}
+	var passer := {"passes_ok": 0, "dispossessions": 0}
+	var claimer := {"interceptions": 0, "dispossessions": 0}
+	MatchStatsSheet.apply_claim(ledger, side, passer, claimer)
+	assert_eq(int(claimer["interceptions"]), 1, "the interceptor was not credited")
+	assert_eq(int(side["interceptions"]), 1, "the intercepting side was not credited")
+	assert_eq(int(passer["passes_ok"]), 0, "an interception was counted as a completed pass")
+	assert_eq(int(passer["dispossessions"]), 0,
+		"an intercepted pass was counted as a dispossession")
+	assert_eq(int(claimer["dispossessions"]), 0,
+		"the interceptor's own counter moved")
 
 
 func test_a_team_mate_taking_a_pass_is_not_an_interception() -> void:
-	var facts := TestMatchEnvelope.stats_interception(57, "mate")
-	assert_eq(int(facts["claimant_interceptions"]), 0, "a completed pass was read as an interception")
-	assert_eq(int(facts["passer_passes_ok"]), 1, "the completed pass was not credited")
+	var facts := {"last_touch_team": 0, "last_touch_id": 11, "shot_team": -1,
+		"assist_id": 11, "assist_time": 10.0, "speed": 14.0}
+	var ledger := MatchStatsSheet.claim_ledger(facts, 0, 12, 11.0)
+	assert_false(bool(ledger["intercepted"]), "a completed pass was read as an interception")
+	assert_true(bool(ledger["completed_pass"]), "the completed pass was not read as complete")
+	var side := {"passes_ok": 0, "interceptions": 0}
+	var passer := {"passes_ok": 0, "dispossessions": 0}
+	var claimer := {"interceptions": 0, "dispossessions": 0}
+	MatchStatsSheet.apply_claim(ledger, side, passer, claimer)
+	assert_eq(int(claimer["interceptions"]), 0, "a completed pass was read as an interception")
+	assert_eq(int(passer["passes_ok"]), 1, "the completed pass was not credited")
+	assert_eq(int(side["passes_ok"]), 1, "the side pass count was not credited")
 
 
 func test_a_ball_loose_beyond_the_window_is_not_an_interception() -> void:
-	var facts := TestMatchEnvelope.stats_interception(58, "late")
-	assert_eq(int(facts["claimant_interceptions"]), 0, "a scramble was read as an interception")
+	var facts := {"last_touch_team": 0, "last_touch_id": 11, "shot_team": -1,
+		"assist_id": 11, "assist_time": 10.0, "speed": 14.0}
+	var ledger := MatchStatsSheet.claim_ledger(facts, 1, 21,
+		10.0 + MatchStats.INTERCEPTION_WINDOW + 1.0)
+	assert_false(bool(ledger["intercepted"]), "a scramble was read as an interception")
+	var side := {"passes_ok": 0, "interceptions": 0}
+	MatchStatsSheet.apply_claim(ledger, side, {"passes_ok": 0}, {"interceptions": 0})
+	assert_eq(int(side["interceptions"]), 0, "the late scramble was credited")
 
 
 func test_a_clearance_is_not_a_pass_waiting_to_be_intercepted() -> void:
-	var facts := TestMatchEnvelope.stats_interception(59, "clearance")
-	assert_eq(int(facts["claimant_interceptions"]), 0, "a clearance was read as an intercepted pass")
+	var facts := {"last_touch_team": 0, "last_touch_id": 11, "shot_team": -1,
+		"assist_id": -1, "assist_time": 10.0, "speed": 20.0}
+	var ledger := MatchStatsSheet.claim_ledger(facts, 1, 21, 11.0)
+	assert_false(bool(ledger["intercepted"]), "a clearance was read as an intercepted pass")
+	assert_false(bool(ledger["completed_pass"]), "a clearance was read as a completed pass")
 
 
 func test_a_won_tackle_strips_the_carrier_and_counts_a_dispossession() -> void:
-	var facts := TestMatchEnvelope.stats_tackle(64)
-	assert_true((facts["errors"] as Array).is_empty(),
-		"the tackle accounting drifted: %s" % str(facts["errors"]))
-	assert_gt(int(facts["won"]), 0, "forty challenges never won the ball")
-	assert_eq(int(facts["defender_tackles"]), int(facts["won"]),
-		"the defender's tackles and the won count disagree")
+	var defender := {"tackles": 0}
+	var carrier := {"dispossessions": 0}
+	var side := {"tackles": 0}
+	var won := 0
+	var errors: Array = []
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 6401
+	for i in range(40):
+		var chance := MatchStatsSheet.tackle_chance(1.0, 0.01, 0.6, 1.0, 0.0, false, false, 0.0)
+		var outcome := MatchStatsSheet.tackle_outcome(chance, rng.randf(), false)
+		var tackles_before := int(defender["tackles"])
+		var stripped_before := int(carrier["dispossessions"])
+		MatchStatsSheet.record_tackle(outcome, side, defender, carrier)
+		if outcome == "won":
+			won += 1
+			if int(defender["tackles"]) != tackles_before + 1:
+				errors.append("a won tackle counted twice")
+			if int(carrier["dispossessions"]) != stripped_before + 1:
+				errors.append("a won tackle did not count one dispossession on the carrier (loop %d)" % i)
+		elif int(carrier["dispossessions"]) != stripped_before:
+			errors.append("a failed tackle or foul counted a dispossession (loop %d)" % i)
+	assert_true(errors.is_empty(), "the tackle accounting drifted: %s" % str(errors))
+	assert_gt(won, 0, "forty challenges never won the ball")
+	assert_eq(int(defender["tackles"]), won, "the defender's tackles and the won count disagree")
+	assert_eq(int(side["tackles"]), won, "the side's tackles and the won count disagree")
 
 
 func test_an_interception_is_not_a_dispossession() -> void:
-	var facts := TestMatchEnvelope.stats_interception(65, "opponent")
-	assert_eq(int(facts["claimant_interceptions"]), 1, "the interceptor was not credited")
-	assert_eq(int(facts["passer_dispossessions"]), 0,
+	var facts := {"last_touch_team": 0, "last_touch_id": 11, "shot_team": -1,
+		"assist_id": 11, "assist_time": 10.0, "speed": 14.0}
+	var ledger := MatchStatsSheet.claim_ledger(facts, 1, 21, 11.0)
+	assert_true(bool(ledger["intercepted"]), "the interceptor was not credited")
+	var side := {"passes_ok": 0, "interceptions": 0}
+	var passer := {"passes_ok": 0, "dispossessions": 0}
+	var claimer := {"interceptions": 0, "dispossessions": 0}
+	MatchStatsSheet.apply_claim(ledger, side, passer, claimer)
+	assert_eq(int(passer["dispossessions"]), 0,
 		"an intercepted pass was counted as a dispossession")
-	assert_eq(int(facts["claimant_dispossessions"]), 0,
+	assert_eq(int(claimer["dispossessions"]), 0,
 		"the interceptor's own counter moved")
 
 
 func test_the_dispossession_counter_survives_a_snapshot() -> void:
-	var facts := TestMatchEnvelope.stats_dispossessions_snapshot(66)
-	assert_true(bool(facts["found"]), "the carrier was lost in the snapshot")
-	assert_eq(int(facts["dispossessions"]), 3,
+	var carrier := MatchPlayer.new()
+	carrier.id = 66
+	carrier.stats["dispossessions"] = 3
+	var restored := MatchPlayer.new()
+	restored.restore(carrier.snapshot())
+	assert_eq(int(restored.stats.get("dispossessions", -1)), 3,
 		"the snapshot dropped the carrier's dispossessions")
 
 
@@ -139,18 +231,25 @@ func test_momentum_fades_back_toward_nothing() -> void:
 
 
 func test_the_summary_reads_the_momentum_the_match_carried() -> void:
-	var facts := TestMatchEnvelope.stats_momentum(60, 2, 0.3)
-	assert_true(bool(facts["has_momentum"]), "the summary carries no momentum")
-	var momentum: Vector2 = facts["summary"]
+	var pressure: Array = [0.0, 0.0]
+	for _i in range(2):
+		MatchStats.bump(pressure, 0, "shot", 0.3)
+	var summary := MatchStatsSheet.report_summary([0, 0], 1, "00:00", Vector2(50.0, 50.0),
+		[{"possession": 50.0}, {"possession": 50.0}], 2, "play", pressure)
+	assert_true(summary.has("momentum"), "the summary carries no momentum")
+	var momentum: Vector2 = summary["momentum"]
 	assert_gt(momentum.x, 0.5, "the side creating the chances was not on top")
 	assert_lt(momentum.y, 0.05, "the side creating nothing was on top")
 
 
 func test_the_broadcast_reads_the_same_momentum_as_the_summary() -> void:
-	var facts := TestMatchEnvelope.stats_momentum(63, 1, 0.4)
-	var summary: Vector2 = facts["summary"]
-	var live: Vector2 = facts["live"]
-	assert_eq(live, summary, "the meter and the summary read different momentum")
+	var pressure: Array = [0.0, 0.0]
+	MatchStats.bump(pressure, 0, "shot", 0.4)
+	var summary := MatchStatsSheet.report_summary([0, 0], 1, "00:00", Vector2(50.0, 50.0),
+		[{"possession": 50.0}, {"possession": 50.0}], 1, "play", pressure)
+	var summary_m: Vector2 = summary["momentum"]
+	var live: Vector2 = MatchStats.momentum_level(pressure)
+	assert_eq(live, summary_m, "the meter and the summary read different momentum")
 	assert_gt(live.x, float(0.0), "a good chance left the meter at zero")
 
 
@@ -170,29 +269,46 @@ func test_the_meter_names_the_side_carrying_play() -> void:
 
 
 func test_the_summary_stores_the_shared_rating() -> void:
-	var facts := TestMatchEnvelope.stats_rating(61)
-	assert_almost_eq(float(facts["stored"]), float(facts["expected"]), 0.001,
+	var stats := {"goals": 2, "shots": 3, "passes_ok": 40}
+	var expected: float = PLSimStats.rating(stats)
+	MatchStatsSheet.finalize_ratings([stats])
+	assert_almost_eq(float(stats["rating"]), expected, 0.001,
 		"the stored rating is not the ledger's own")
-	assert_gt(float(facts["stored"]), 6.5, "a two-goal match did not move the stored rating")
+	assert_gt(float(stats["rating"]), 6.5, "a two-goal match did not move the stored rating")
 
 
 func test_priced_out_chances_can_be_struck_at_the_frame() -> void:
-	var facts := TestMatchEnvelope.stats_priced_out_chances(62, 240, GOAL_W)
-	var at_frame: int = int(facts["at_frame"])
-	var inside: int = int(facts["inside"])
+	var rng := RandomNumberGenerator.new()
+	var n := 240
+	var at_frame := 0
+	var on_target := 0
+	for i in range(n):
+		rng.seed = 30000 + i
+		var plan := MatchPricingSheet.shot_branch(0.08, 0.55, false, rng.randf())
+		if bool(plan["planned_goal"]):
+			continue
+		if str(plan["branch"]) == "save":
+			on_target += 1
+			continue
+		if MatchPricingSheet.woodwork_hit(rng.randf()):
+			var frame := MatchPricingSheet.frame_aim(rng.randf())
+			if frame != "":
+				at_frame += 1
 	assert_gt(at_frame, 0, "no priced-out chance was ever struck at the frame")
-	assert_lte(at_frame, int(float(facts["n"]) * 0.3), "too many priced-out chances hit the frame")
-	assert_gt(inside + at_frame, 0, "the chances were not aimed at the goal at all")
+	assert_lte(at_frame, int(float(n) * 0.3), "too many priced-out chances hit the frame")
+	assert_gt(on_target + at_frame, 0, "the chances were not aimed at the goal at all")
 
 
 func test_a_forced_goal_keeps_the_planned_branch_and_no_save_price() -> void:
-	var facts := TestMatchEnvelope.stats_forced_goal(63)
-	assert_true(bool(facts["planned_goal"]), "a forced goal was not planned in")
-	assert_eq(str(facts["shot_branch"]), "planned", "a forced goal took a priced branch")
-	assert_almost_eq(float(facts["shot_save_p"]), -1.0, 0.001, "a forced goal kept a save price")
-	assert_eq(str(facts["shooter_state"]), "shoot", "the shooter did not enter the shot state")
-	assert_eq(int(facts["shot_team"]), int(facts["shooter_team"]),
-		"the shot was credited to the wrong side")
+	var plan := MatchPricingSheet.shot_branch(0.2, 0.6, true, 0.0)
+	assert_true(bool(plan["planned_goal"]), "a forced goal was not planned in")
+	assert_eq(str(plan["branch"]), "planned", "a forced goal took a priced branch")
+	assert_almost_eq(float(plan["save_p"]), -1.0, 0.001, "a forced goal kept a save price")
+	assert_almost_eq(float(plan["speed_scale"]), 0.96, 0.001, "a forced goal lost its speed scale")
+	var commit := MatchStatsSheet.shot_commit(0, float(plan["save_p"]))
+	assert_eq(str(commit["state"]), "shoot", "the shooter did not enter the shot state")
+	assert_eq(int(commit["shot_team"]), 0, "the shot was credited to the wrong side")
+	assert_almost_eq(float(commit["shot_save_p"]), -1.0, 0.001, "a forced goal kept a save price")
 
 
 func test_match_player_keeps_its_surname() -> void:

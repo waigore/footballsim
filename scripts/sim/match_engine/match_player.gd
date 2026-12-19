@@ -71,3 +71,52 @@ func surname_text() -> String:
 		var bits: PackedStringArray = String(name).split(" ")
 		_surname = bits[bits.size() - 1].to_upper()
 	return _surname
+
+
+func snapshot() -> Dictionary:
+	return {
+		"id": id, "key": key, "team": team, "name": name, "number": number, "role": role,
+		"pos_label": pos_label, "attr": attr, "subs": subs, "gk": gk,
+		"base": base, "pos": pos, "vel": vel, "facing": facing,
+		"target": target,
+		"stamina": stamina, "state": state, "has_ball": has_ball,
+		"yellow": yellow, "red": red, "sent_off": sent_off, "is_gk": is_gk,
+		"injured": injured,
+		"stats": stats.duplicate(true), "offside_flag": offside_flag,
+		"mark_id": mark_id, "cooldown": cooldown, "speed_scale": speed_scale,
+		"celebrate": celebrate,
+		"involvements": involvements.duplicate(true),
+	}
+
+
+func restore(data: Dictionary) -> void:
+	id = data["id"]
+	key = str(data.get("key", ""))
+	team = data["team"]
+	name = data["name"]
+	number = data["number"]
+	role = data["role"]
+	pos_label = data["pos_label"]
+	attr = data["attr"].duplicate(true)
+	subs = (data.get("subs", {}) as Dictionary).duplicate(true)
+	gk = data["gk"].duplicate(true)
+	base = data["base"]
+	pos = data["pos"]
+	vel = data["vel"]
+	facing = data["facing"]
+	target = data["target"]
+	stamina = data["stamina"]
+	state = data["state"]
+	has_ball = data["has_ball"]
+	yellow = data["yellow"]
+	red = data["red"]
+	sent_off = data["sent_off"]
+	is_gk = data["is_gk"]
+	injured = bool(data.get("injured", false))
+	stats = data["stats"].duplicate(true)
+	offside_flag = data["offside_flag"]
+	mark_id = data["mark_id"]
+	cooldown = data["cooldown"]
+	speed_scale = data["speed_scale"]
+	celebrate = data["celebrate"]
+	involvements = data["involvements"].duplicate(true)

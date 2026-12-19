@@ -269,8 +269,10 @@ func _end_match() -> void:
 		winner = 0 if int(score[0]) > int(score[1]) else 1
 
 
+	var player_stats: Array = []
 	for p in players:
-		p.stats["rating"] = PLSimStats.rating(p.stats)
+		player_stats.append(p.stats)
+	MatchStatsSheet.finalize_ratings(player_stats)
 	var line: String = _full_time_text()
 	_emit("full_time", line, -1, null)
 	MatchPhaseConstraints.audit("full_time", self)

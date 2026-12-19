@@ -32,6 +32,26 @@ static func shot_split(xg: float, save_chance: float) -> Array:
 	return [planned, maxf(0.0, on_target - planned)]
 
 
+static func shot_branch(xg: float, save_chance: float, force_goal: bool, roll: float) -> Dictionary:
+	var save: float = clampf(save_chance, 0.0, 1.0)
+	if force_goal:
+		return {"branch": "planned", "planned_goal": true, "save_p": -1.0, "speed_scale": 0.96}
+	var split := shot_split(xg, save)
+	if roll < float(split[0]):
+		return {"branch": "planned", "planned_goal": true, "save_p": save, "speed_scale": 1.0}
+	if roll < float(split[0]) + float(split[1]):
+		return {"branch": "save", "planned_goal": false, "save_p": save, "speed_scale": 0.97}
+	return {"branch": "miss", "planned_goal": false, "save_p": save, "speed_scale": 1.0}
+
+
+static func woodwork_hit(roll: float) -> bool:
+	return roll < MatchStats.WOODWORK_P
+
+
+static func frame_aim(roll: float) -> String:
+	return "bar" if roll < 0.25 else "post"
+
+
 static func penalty_conversion(shooting: int) -> float:
 	return clampf(PENALTY_BASE + float(shooting) * PENALTY_PER_SHOOTING, 0.05, 0.95)
 
