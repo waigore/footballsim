@@ -353,14 +353,8 @@ func test_a_watched_cup_tie_settles_through_the_engine() -> void:
 	assert_true(run.set_watch(fixture_id, true), "the cup watch was refused")
 	var watch := run.start_watch(fixture_id)
 	assert_eq(str(watch.get("fixture_id", "")), fixture_id, "the cup watch did not open")
-	var engine := TestMatchProbe.match(SEED + 11, str(watch["home"]), str(watch["away"]))
-	engine.score[0] = 1
-	engine.score[1] = 1
-	engine.shootout = [{"team": 0, "scored": true}, {"team": 1, "scored": false}]
-	engine.shootout_score = [4, 3]
-	engine.winner = 0
-	engine.phase = "full_time"
-	run.record_engine(engine)
+	TestMatchEnvelope.finish_shootout(run, SEED + 11, str(watch["home"]),
+		str(watch["away"]), 4, 3, 0)
 	var stored := run.report(fixture_id)
 	assert_true(bool(stored.get("played", false)), "the watched cup tie stayed unplayed")
 	var stored_fx: Dictionary = stored.get("fixture", {})
@@ -393,12 +387,8 @@ func test_a_watched_cup_tie_settles_through_the_engine() -> void:
 	assert_false(league_fx.is_empty(), "no league fixture is pending")
 	assert_true(run.set_watch(str(league_fx["id"]), true), "a league watch was refused")
 	var league_watch := run.start_watch(str(league_fx["id"]))
-	var league_engine := TestMatchProbe.match(SEED + 13, str(league_watch["home"]),
-		str(league_watch["away"]))
-	league_engine.score[0] = 1
-	league_engine.score[1] = 0
-	league_engine.phase = "full_time"
-	run.record_engine(league_engine)
+	TestMatchEnvelope.finish_recorded(run, SEED + 13, str(league_watch["home"]),
+		str(league_watch["away"]), 1, 0)
 	assert_true(bool(run.report(str(league_fx["id"])).get("played", false)),
 		"a watched league fixture stayed unplayed")
 	run.close()

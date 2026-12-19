@@ -85,19 +85,8 @@ func test_a_watched_friendly_settles_through_the_engine() -> void:
 	assert_true(season.set_watch(fixture_id, true), "a friendly fixture refused Watch")
 	var watch := season.start_watch(fixture_id)
 	assert_eq(str(watch.get("fixture_id", "")), fixture_id, "the friendly watch did not open")
-	var engine := TestEngineBoot.match(TestFriendliesFixture.SEED + 31, str(watch["home"]),
-		str(watch["away"]))
-	engine.tick()
-	var hurt = engine.players[0]
-	hurt.injured = true
-	engine.requires_winner = true
-	engine.extra_time_allowed = false
-	engine.score = [1, 1]
-	engine.shootout = [{"team": 0, "scored": true}, {"team": 1, "scored": false}]
-	engine.shootout_score = [4, 3]
-	engine.winner = 0
-	engine.phase = "full_time"
-	season.record_engine(engine)
+	var facts := TestMatchEnvelope.finish_friendly(season, TestFriendliesFixture.SEED + 31,
+		str(watch["home"]), str(watch["away"]), 4, 3, 0)
 	var stored := season.record.fixtures.one(fixture_id)
 	assert_eq(str(stored.get("status", "")), "played", "the watched friendly stayed pending")
 	assert_eq(int(stored.get("home_goals", 0)), 1, "the watched friendly lost its score")
@@ -106,7 +95,7 @@ func test_a_watched_friendly_settles_through_the_engine() -> void:
 	assert_eq(int(stored.get("extra_time", 1)), 0, "a pens-only friendly recorded extra time")
 	var injury := PLDatabase.row(
 		"SELECT competition_id, kind FROM league_absence WHERE player_id = ?;",
-		[str(hurt.key)])
+		[str(facts["hurt_key"])])
 	assert_false(injury.is_empty(), "a watched friendly injury was not written")
 	assert_eq(str(injury.get("competition_id", "x")), "",
 		"a watched friendly injury was not body-scoped")
