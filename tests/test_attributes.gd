@@ -87,6 +87,23 @@ func test_keeper_ratings_map_to_reach_reaction_and_hands() -> void:
 	assert_lt(AttrKeeper.handling(poor), AttrKeeper.handling(elite), "handling does not raise catch chance")
 	assert_gte(AttrKeeper.reaction(elite), 0.10, "reaction time must stay positive")
 
+
+func test_keeper_rebound_speed_scales_with_handling_and_caps() -> void:
+	var weak := _keeper(70, 40, 70, 70, 70)
+	var strong := _keeper(70, 92, 70, 70, 70)
+	assert_almost_eq(AttrKeeper.rebound_share(0.0), AttrKeeper.REBOUND_SHARE_WEAK, 0.0001)
+	assert_almost_eq(AttrKeeper.rebound_share(1.0), AttrKeeper.REBOUND_SHARE_STRONG, 0.0001)
+	assert_lt(AttrKeeper.rebound_speed(strong, 20.0, 0.5), AttrKeeper.rebound_speed(weak, 20.0, 0.5),
+		"higher handling did not soften the rebound speed")
+	assert_lte(AttrKeeper.rebound_speed(weak, 10.0, 1.0), 10.0 * AttrKeeper.REBOUND_SHARE_WEAK + 0.0001,
+		"rebound speed exceeded the maximum incoming share")
+	assert_almost_eq(AttrKeeper.rebound_speed(weak, 40.0, 1.0), AttrKeeper.REBOUND_SPEED_CAP, 0.0001,
+		"hard shot rebound did not cap at REBOUND_SPEED_CAP")
+	assert_almost_eq(AttrKeeper.rebound_speed(weak, 0.0, 0.5), 0.0, 0.0001,
+		"zero incoming speed should produce zero rebound speed")
+	assert_almost_eq(AttrKeeper.rebound_speed(weak, -5.0, 0.5), 0.0, 0.0001,
+		"negative incoming speed should produce zero rebound speed")
+
 func test_role_helpers_classify_every_line() -> void:
 	for role in ["RB", "LB", "CB", "RCB", "LCB", "RWB", "LWB"]:
 		assert_true(AttrRoles.is_defender(role), role + " is not read as a defender")
