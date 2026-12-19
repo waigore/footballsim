@@ -415,7 +415,8 @@ func test_settle_swaps_the_tiers_drops_a_filial_and_refills_to_sixteen() -> void
 	var payload := SeasonSettle.apply(current)
 	SeasonGeometryConstraints.assert_on_breach = true
 	assert_false(payload.is_empty(), "the Greek pair did not settle")
-	assert_true(payload.has("gre_b_drop"), "the settle did not record the Greek drop")
+	assert_false((payload.get("direct_swap", {}) as Dictionary).get("gre_b_drop", {}).is_empty(),
+		"the settle did not record the Greek drop")
 	assert_eq(str(PLRepository.competition_of(senior)), "GSL2",
 		"the senior did not drop into Super League 2")
 	assert_eq(int(PLDatabase.row("SELECT stub FROM club WHERE id = ?;", [filial])
