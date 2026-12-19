@@ -10,12 +10,14 @@ static func applies(competition_id: String, rules: Dictionary = {}) -> bool:
 	return bool(CompetitionRules.rules(competition_id).get("h2h_tiebreak", false))
 
 
-static func sort_table(competition_id: String, rows: Array, rules: Dictionary = {}) -> Array:
+static func sort_table(competition_id: String, rows: Array, rules: Dictionary = {},
+		seats: Dictionary = {}) -> Array:
 	if rows.size() < 2:
 		return rows
 	var groups := _groups(rows)
 	if groups.is_empty():
 		return rows
+	var greek := LeagueTiers.country_of(competition_id) == "Greece"
 	var ids: Array = []
 	for group in groups:
 		for row in (group as Array):
@@ -31,7 +33,7 @@ static func sort_table(competition_id: String, rows: Array, rules: Dictionary = 
 		var losses := _forfeit_losses(batch, matches)
 		var mini := _mini_table(batch, matches, rules) if active else {}
 		batch.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-			return _before(a, b, active, mini, losses)
+			return _before(a, b, active, mini, losses, seats, greek)
 		)
 		out.append_array(batch)
 	return out
@@ -178,7 +180,7 @@ static func _forfeit_losses(group: Array, matches: Array) -> Dictionary:
 
 
 static func _before(a: Dictionary, b: Dictionary, active: bool, mini: Dictionary,
-		losses: Dictionary) -> bool:
+		losses: Dictionary, seats: Dictionary = {}, greek: bool = false) -> bool:
 	if active:
 		var va: Dictionary = mini.get(str(a.get("club_id", "")), {})
 		var vb: Dictionary = mini.get(str(b.get("club_id", "")), {})
@@ -186,17 +188,58 @@ static func _before(a: Dictionary, b: Dictionary, active: bool, mini: Dictionary
 			return int(va.get("points", 0)) > int(vb.get("points", 0))
 		if int(va.get("gd", 0)) != int(vb.get("gd", 0)):
 			return int(va.get("gd", 0)) > int(vb.get("gd", 0))
-		if int(va.get("gf", 0)) != int(vb.get("gf", 0)):
+		if not greek and int(va.get("gf", 0)) != int(vb.get("gf", 0)):
 			return int(va.get("gf", 0)) > int(vb.get("gf", 0))
+	if greek and not seats.is_empty():
+		var sa := int(seats.get(str(a.get("club_id", "")), 0))
+		var sb := int(seats.get(str(b.get("club_id", "")), 0))
+		if sa > 0 and sb > 0 and sa != sb:
+			return sa < sb
 	var gda := int(a.get("gf", 0)) - int(a.get("ga", 0))
 	var gdb := int(b.get("gf", 0)) - int(b.get("ga", 0))
 	if gda != gdb:
 		return gda > gdb
 	if int(a.get("gf", 0)) != int(b.get("gf", 0)):
 		return int(a.get("gf", 0)) > int(b.get("gf", 0))
-	var la := int(losses.get(str(a.get("club_id", "")), 0))
-	var lb := int(losses.get(str(b.get("club_id", "")), 0))
-	if la != lb:
-		return la < lb
+	if not greek:
+		var la := int(losses.get(str(a.get("club_id", "")), 0))
+		var lb := int(losses.get(str(b.get("club_id", "")), 0))
+		if la != lb:
+			return la < lb
 	return str(a.get("club_name", a.get("club_id", ""))) \
 		< str(b.get("club_name", b.get("club_id", "")))
+
+static func sort_locked(competition_id: String, rows: Array, rules: Dictionary,
+		lock: Dictionary) -> Array:
+	var bands: Array = []
+	if lock.has("championship"):
+		bands = [lock.get("championship", []), lock.get("europe", []),
+			lock.get("relegation", [])]
+	else:
+		bands = [lock.get("top", []), lock.get("bottom", [])]
+	var band_of := {}
+	var seats := {}
+	var seat := 0
+	for index in range(bands.size()):
+		for club_id in (bands[index] as Array):
+			seat += 1
+			band_of[str(club_id)] = index
+			seats[str(club_id)] = seat
+	var out: Array = []
+	var bucket: Array = []
+	var current := -1
+	for row in rows:
+		var band := int(band_of.get(str((row as Dictionary).get("club_id", "")), 999))
+		if bucket.is_empty():
+			bucket = [row]
+			current = band
+			continue
+		if band == current:
+			bucket.append(row)
+			continue
+		out.append_array(sort_table(competition_id, bucket, rules, seats))
+		bucket = [row]
+		current = band
+	if not bucket.is_empty():
+		out.append_array(sort_table(competition_id, bucket, rules, seats))
+	return out

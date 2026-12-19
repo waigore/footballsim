@@ -634,3 +634,47 @@ func _tff_ids(rows: Array) -> Array:
 	for raw in rows:
 		out.append(str((raw as Dictionary).get("club_id", "")))
 	return out
+
+
+func test_greek_head_to_head_uses_regular_season_finish_and_stays_in_band() -> void:
+	var clubs := PLDatabase.rows(
+		"SELECT id, name FROM club WHERE competition_id = 'GSL' AND stub = 0 ORDER BY name LIMIT 3;")
+	assert_eq(clubs.size(), 3, "the seed lacks three Super League 1 clubs")
+	var a := str(clubs[0]["id"])
+	var b := str(clubs[1]["id"])
+	var c := str(clubs[2]["id"])
+	PLDatabase.execute("DELETE FROM league_fixture WHERE id LIKE 'test-gre-%';")
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO league_fixture (id, competition_id, matchday, kickoff, "
+		+ "home_club_id, away_club_id, home_goals, away_goals, status, stage, result_kind) "
+		+ "VALUES ('test-gre-ab1', 'GSL', 1, '2027-01-01', ?, ?, 1, 1, 'played', '', '');", [a, b])
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO league_fixture (id, competition_id, matchday, kickoff, "
+		+ "home_club_id, away_club_id, home_goals, away_goals, status, stage, result_kind) "
+		+ "VALUES ('test-gre-ba2', 'GSL', 2, '2027-01-08', ?, ?, 1, 1, 'played', '', '');", [b, a])
+	var rows: Array = [
+		{"club_id": a, "club_name": str(clubs[0]["name"]), "points": 10, "gf": 20, "ga": 15},
+		{"club_id": b, "club_name": str(clubs[1]["name"]), "points": 10, "gf": 10, "ga": 9},
+	]
+	var seats := {b: 1, a: 2}
+	var sorted := TffHeadToHead.sort_table("GSL", rows, LeagueRules.read("GSL"), seats)
+	assert_eq(str((sorted[0] as Dictionary)["club_id"]), b,
+		"the regular-season finish did not break the tied Greek head-to-head")
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO league_fixture (id, competition_id, matchday, kickoff, "
+		+ "home_club_id, away_club_id, home_goals, away_goals, status, stage, result_kind) "
+		+ "VALUES ('test-gre-cb1', 'GSL', 1, '2027-01-01', ?, ?, 2, 0, 'played', '', '');", [c, b])
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO league_fixture (id, competition_id, matchday, kickoff, "
+		+ "home_club_id, away_club_id, home_goals, away_goals, status, stage, result_kind) "
+		+ "VALUES ('test-gre-bc2', 'GSL', 2, '2027-01-08', ?, ?, 0, 1, 'played', '', '');", [b, c])
+	var tie: Array = [
+		{"club_id": a, "club_name": str(clubs[0]["name"]), "points": 10, "gf": 1, "ga": 9},
+		{"club_id": b, "club_name": str(clubs[1]["name"]), "points": 10, "gf": 5, "ga": 5},
+		{"club_id": c, "club_name": str(clubs[2]["name"]), "points": 10, "gf": 9, "ga": 1},
+	]
+	var lock := {"championship": [a], "europe": [b, c], "relegation": []}
+	var locked := TffHeadToHead.sort_locked("GSL", tie, LeagueRules.read("GSL"), lock)
+	assert_eq(str((locked[0] as Dictionary)["club_id"]), a,
+		"head-to-head sorting crossed into the championship band")
+	PLDatabase.execute("DELETE FROM league_fixture WHERE id LIKE 'test-gre-%';")

@@ -299,7 +299,7 @@ const TEMPLATES := {
 		"europe_playoff_places": 0, "floor_places": 0, "period_rounds": "",
 		"h2h_tiebreak": true,
 		"split_after": 26, "split_bands": [4, 4, 6],
-		"season_start": "2026-08-22", "season_end": "2027-05-17",
+		"season_start": "2026-08-22", "season_end": "2027-03-20",
 		"weekend_bias": 0.88, "midweek_matchdays": 4,
 		"calendar_mode": "generated",
 		"playoff_format": "",
