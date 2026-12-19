@@ -228,11 +228,11 @@ func _settle_flat(w: float) -> void:
 	_right_text(_date, Vector2(w - EDGE, FLAT_BADGE_Y), DATE_SIZE, false)
 	var flag: Texture2D = EntityLabel.club_flag(str(_event.get("club_id", "")))
 	var flag_w: float = EntityLabel.flag_box(FLAT_FLAG_H).x
-	var club_x := INSET + (flag_w + FLAT_FLAG_GAP if flag != null else 0.0)
+	var club_x: float = INSET + (flag_w + FLAT_FLAG_GAP if flag != null else 0.0)
 	var fresh := _new.text != ""
-	var new_total := _width_of(_new.text, BADGE_SIZE, true) if fresh else 0.0
+	var new_total: float = _width_of(_new.text, BADGE_SIZE, true) if fresh else 0.0
 	var new_left := maxf(w - EDGE - new_total, 0.0)
-	var club_right := new_left - CLEAR_AIR if fresh else w - EDGE
+	var club_right: float = (new_left - CLEAR_AIR) if fresh else (w - EDGE)
 	_club.position = Vector2(club_x, FLAT_CLUB_Y - WikiText.ascent(_club, CLUB_SIZE))
 	_club.size = Vector2(maxf(club_right - club_x, 0.0), float(CLUB_SIZE) * 1.4)
 	_right_text(_new, Vector2(w - EDGE, FLAT_CLUB_Y), BADGE_SIZE, true)
