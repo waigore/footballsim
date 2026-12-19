@@ -5,7 +5,10 @@ extends RefCounted
 const ITALY := ["SA", "SB"]
 
 
-static func slots() -> int:
+static func slots(competition_id: String = "") -> int:
+	var by_comp := MarketTurkey.cap("slots_by_competition", competition_id)
+	if by_comp >= 0:
+		return by_comp
 	return MarketRules.count("registration", "slots", 25)
 
 
@@ -88,7 +91,8 @@ static func is_domestic(competition_id: String) -> bool:
 static func tally(players: Array, club_id: String, competition_id: String,
 		association: String) -> Dictionary:
 	var out := {"slots": 0, "homegrown": 0, "association": 0, "non_eu": 0, "senior_non_eu": 0,
-		"u21": 0, "club_trained": 0, "keepers": 0}
+		"foreign": 0, "senior_foreign": 0, "domestic": 0, "u21": 0, "club_trained": 0,
+		"keepers": 0}
 	for raw in players:
 		var row: Dictionary = raw
 		var nationality := str(row.get("nationality", ""))
@@ -108,13 +112,20 @@ static func tally(players: Array, club_id: String, competition_id: String,
 			out["non_eu"] = int(out["non_eu"]) + 1
 			if MarketNonEu.is_senior(row):
 				out["senior_non_eu"] = int(out["senior_non_eu"]) + 1
+		if MarketTurkey.is_foreign(nationality, association):
+			out["foreign"] = int(out["foreign"]) + 1
+			if MarketNonEu.is_senior(row):
+				out["senior_foreign"] = int(out["senior_foreign"]) + 1
+		if MarketTurkey.is_domestic_player(nationality, association):
+			out["domestic"] = int(out["domestic"]) + 1
 	return out
 
 
 static func breaches(competition_id: String, association: String, counts: Dictionary) -> Array:
 	var reasons: Array = []
 	var size := int(counts.get("slots", 0))
-	if size > slots():
+	var cap := slots(competition_id)
+	if size > cap:
 		reasons.append("list_full")
 	if is_italy(competition_id):
 		if int(counts.get("club_trained", 0)) < italy_club_min():
@@ -129,6 +140,9 @@ static func breaches(competition_id: String, association: String, counts: Dictio
 	if is_domestic(competition_id) and _homegrown_applies(association):
 		if int(counts.get("homegrown", 0)) < homegrown_min():
 			reasons.append("homegrown_min")
+	var floor_min := MarketTurkey.domestic_min(competition_id)
+	if floor_min >= 0 and int(counts.get("domestic", 0)) < floor_min:
+		reasons.append("domestic_min")
 	reasons.append_array(_cap_reasons(competition_id, association, counts))
 	return reasons
 
@@ -140,49 +154,73 @@ static func non_eu_code(cap: int) -> String:
 static func admits(competition_id: String, association: String, counts: Dictionary,
 		incoming: Dictionary) -> Array:
 	var after: Dictionary = counts.duplicate()
+	var nationality := str(incoming.get("nationality", ""))
 	if not is_u21(incoming) and not bool(incoming.get("exempt", false)):
 		after["slots"] = int(after.get("slots", 0)) + 1
 	if is_homegrown(incoming, str(incoming.get("club_id", ""))):
 		after["homegrown"] = int(after.get("homegrown", 0)) + 1
 		after["club_trained"] = int(after.get("club_trained", 0)) + 1
-	if is_association_trained(str(incoming.get("nationality", "")), association) \
+	if is_association_trained(nationality, association) \
 			or is_homegrown(incoming, str(incoming.get("club_id", ""))):
 		after["association"] = int(after.get("association", 0)) + 1
-	if is_non_eu(str(incoming.get("nationality", "")), association):
+	if is_non_eu(nationality, association):
 		after["non_eu"] = int(after.get("non_eu", 0)) + 1
 		if MarketNonEu.is_senior(incoming):
 			after["senior_non_eu"] = int(after.get("senior_non_eu", 0)) + 1
-	return bands(competition_id, association, after)
+	if MarketTurkey.is_foreign(nationality, association):
+		after["foreign"] = int(after.get("foreign", 0)) + 1
+		if MarketNonEu.is_senior(incoming):
+			after["senior_foreign"] = int(after.get("senior_foreign", 0)) + 1
+	if MarketTurkey.is_domestic_player(nationality, association):
+		after["domestic"] = int(after.get("domestic", 0)) + 1
+	var reasons := bands(competition_id, association, after)
+	var floor_min := MarketTurkey.domestic_min(competition_id)
+	if floor_min >= 0 and int(after.get("domestic", 0)) < floor_min \
+			and not reasons.has("domestic_min"):
+		reasons.append("domestic_min")
+	return reasons
 
 
 static func bands(competition_id: String, association: String, counts: Dictionary) -> Array:
 	var reasons: Array = []
 	var size := int(counts.get("slots", 0))
-	if size > slots():
+	var cap := slots(competition_id)
+	if size > cap:
 		reasons.append("list_full")
 	if is_italy(competition_id):
-		if size - int(counts.get("club_trained", 0)) > slots() - italy_club_min():
+		if size - int(counts.get("club_trained", 0)) > cap - italy_club_min():
 			reasons.append("italy_club_min")
-		if size - int(counts.get("association", 0)) > slots() - italy_association_min():
+		if size - int(counts.get("association", 0)) > cap - italy_association_min():
 			reasons.append("italy_association_min")
 		return reasons
 	if is_uefa(competition_id):
-		if size - int(counts.get("association", 0)) > slots() - association_min():
+		if size - int(counts.get("association", 0)) > cap - association_min():
 			reasons.append("association_trained_min")
 		return reasons
 	if is_domestic(competition_id) and _homegrown_applies(association):
-		if size - int(counts.get("homegrown", 0)) > slots() - homegrown_min():
+		if size - int(counts.get("homegrown", 0)) > cap - homegrown_min():
 			reasons.append("homegrown_min")
+	var floor_min := MarketTurkey.domestic_min(competition_id)
+	if floor_min >= 0 and size - int(counts.get("domestic", 0)) > cap - floor_min:
+		reasons.append("domestic_min")
 	reasons.append_array(_cap_reasons(competition_id, association, counts))
 	return reasons
 
 
 static func _homegrown_applies(association: String) -> bool:
-	return association != "GRE"
+	return association != "GRE" and association != MarketTurkey.ASSOCIATION
 
 
 static func _cap_reasons(competition_id: String, association: String, counts: Dictionary) -> Array:
 	var reasons: Array = []
+	if association == MarketTurkey.ASSOCIATION:
+		var foreign := MarketTurkey.foreign_cap(competition_id)
+		if foreign >= 0 and int(counts.get("foreign", 0)) > foreign:
+			reasons.append("foreign_cap")
+		var senior_foreign := MarketTurkey.senior_foreign_cap(competition_id)
+		if senior_foreign >= 0 and int(counts.get("senior_foreign", 0)) > senior_foreign:
+			reasons.append("senior_foreign_cap")
+		return reasons
 	var cap := non_eu_cap(association, competition_id)
 	if cap >= 0 and int(counts.get("non_eu", 0)) > cap:
 		reasons.append(non_eu_code(cap))

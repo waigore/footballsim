@@ -106,4 +106,11 @@ static func after_counts(before: Dictionary, row: Dictionary) -> Dictionary:
 		after["non_eu"] = maxi(int(after.get("non_eu", 0)) - 1, 0)
 		if MarketNonEu.is_senior(row):
 			after["senior_non_eu"] = maxi(int(after.get("senior_non_eu", 0)) - 1, 0)
+	var nationality := str(row.get("nationality", ""))
+	if MarketTurkey.is_foreign(nationality, association):
+		after["foreign"] = maxi(int(after.get("foreign", 0)) - 1, 0)
+		if MarketNonEu.is_senior(row):
+			after["senior_foreign"] = maxi(int(after.get("senior_foreign", 0)) - 1, 0)
+	if MarketTurkey.is_domestic_player(nationality, association):
+		after["domestic"] = maxi(int(after.get("domestic", 0)) - 1, 0)
 	return after

@@ -488,6 +488,22 @@
    "GSL2": 5,
    "GFC": 5,
    "GSC": 5
+  },
+  "slots_by_competition": {
+   "TSL": 28,
+   "TL1": 28
+  },
+  "foreign_cap_by_competition": {
+   "TSL": 14,
+   "TL1": 8
+  },
+  "senior_foreign_cap_by_competition": {
+   "TSL": 10,
+   "TL1": 6
+  },
+  "domestic_min_by_competition": {
+   "TSL": 14,
+   "TL1": 18
   }
  },
  "ffp": {

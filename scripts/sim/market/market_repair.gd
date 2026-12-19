@@ -34,19 +34,23 @@ static func repair(club_id: String, competition_id: String, date: String = "") -
 
 
 static func over(club_id: String, competition_id: String) -> bool:
-	if MarketLists.slots_used(club_id, competition_id) > MarketEligibility.slots():
+	if MarketLists.slots_used(club_id, competition_id) \
+			> MarketEligibility.slots(competition_id):
 		return true
 	return not cap_breaches(club_id, competition_id).is_empty()
 
 
 static func cap_breaches(club_id: String, competition_id: String) -> Array:
+	if club_id == "" or competition_id == "":
+		return []
 	var counts_now := counts(club_id, competition_id)
 	var reasons := MarketEligibility.breaches(competition_id,
 		str(counts_now.get("association_code", "")), counts_now)
 	var out: Array = []
-	for code in ["non_eu_cap", "no_non_eu_place", "senior_non_eu_cap"]:
-		if reasons.has(code):
-			out.append(code)
+	for code in reasons:
+		if str(code) in ["non_eu_cap", "no_non_eu_place", "senior_non_eu_cap",
+				"foreign_cap", "senior_foreign_cap"]:
+			out.append(str(code))
 	return out
 
 
@@ -71,24 +75,25 @@ static func listed_rows(club_id: String, competition_id: String) -> Array:
 static func candidates(club_id: String, competition_id: String) -> Array:
 	var caps := cap_breaches(club_id, competition_id)
 	var association := str(counts(club_id, competition_id).get("association_code", ""))
-	var senior_first := caps.has("senior_non_eu_cap")
-	var non_eu_first := senior_first or caps.has("non_eu_cap") or caps.has("no_non_eu_place")
 	var out: Array = []
 	for row in listed_rows(club_id, competition_id):
+		var priority := _cap_priority(row, association, caps)
 		var exempt := int(row.get("u21_exempt", 0)) == 1 \
 			or MarketLists.young_on(int(row.get("age", 0)),
 				str(row.get("date_of_birth", "")))
-		if exempt and not (non_eu_first and _cap_priority(row, association, senior_first)):
+		if not caps.is_empty() and priority == 0:
+			continue
+		if exempt and priority == 0:
 			continue
 		if not MarketRepairFloors.shed_safe(club_id, competition_id, row):
 			continue
 		out.append(row)
 	out.sort_custom(func(a, b):
-		if non_eu_first:
-			var pa := _cap_priority(a, association, senior_first)
-			var pb := _cap_priority(b, association, senior_first)
+		if not caps.is_empty():
+			var pa := _cap_priority(a, association, caps)
+			var pb := _cap_priority(b, association, caps)
 			if pa != pb:
-				return pa
+				return pa > pb
 		var ga := 1 if str((a as Dictionary).get("pos", "")) == "GK" else 0
 		var gb := 1 if str((b as Dictionary).get("pos", "")) == "GK" else 0
 		if ga != gb:
@@ -101,10 +106,21 @@ static func candidates(club_id: String, competition_id: String) -> Array:
 	return out
 
 
-static func _cap_priority(row: Dictionary, association: String, senior_first: bool) -> bool:
-	if not MarketEligibility.is_non_eu(str(row.get("nationality", "")), association):
-		return false
-	return MarketNonEu.is_senior(row) if senior_first else true
+static func _cap_priority(row: Dictionary, association: String, caps: Array) -> int:
+	var nationality := str(row.get("nationality", ""))
+	var senior := MarketNonEu.is_senior(row)
+	if senior and caps.has("senior_non_eu_cap") \
+			and MarketEligibility.is_non_eu(nationality, association):
+		return 2
+	if senior and caps.has("senior_foreign_cap") \
+			and MarketTurkey.is_foreign(nationality, association):
+		return 2
+	if MarketEligibility.is_non_eu(nationality, association) \
+			and (caps.has("non_eu_cap") or caps.has("no_non_eu_place")):
+		return 1
+	if caps.has("foreign_cap") and MarketTurkey.is_foreign(nationality, association):
+		return 1
+	return 0
 
 
 static func next_candidate(club_id: String, competition_id: String) -> String:

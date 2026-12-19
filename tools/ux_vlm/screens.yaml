@@ -243,14 +243,29 @@ screens:
   - scripts/ui/league_field_focus.gd
   - scripts/ui/league_extra.gd
   - scripts/ui/league_overwrite.gd
-  - scripts/ui/league_setup_sheet.gd
-  - scripts/ui/league_setup_view.gd
-  - scripts/ui/league_setup_confirm.gd
   - scripts/ui/chrome_density.gd
   baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261201-linux-wizard-1600.png
   primary_cta:
     labels:
     - CREATE SEASON
+- id: league-setup
+  title: Set up teams of interest
+  kind: flow
+  scripts:
+  - scripts/ui/league_setup_sheet.gd
+  - scripts/ui/league_setup_view.gd
+  - scripts/ui/league_setup_confirm.gd
+  - scripts/ui/interest_board.gd
+  - scripts/ui/interest_rows.gd
+  - scripts/ui/interest_names.gd
+  - scripts/ui/board_pool.gd
+  - scripts/ui/chrome_density.gd
+  baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261219-league-setup.png
+  primary_cta:
+    labels:
+    - SKIP
+    - START SEASON
+    side: right
 - id: load-league
   title: Load League
   kind: browse
@@ -348,12 +363,26 @@ screens:
   - scripts/ui/interest_press.gd
   - scripts/ui/board_pool.gd
   - scripts/ui/chrome_density.gd
+  - scripts/ui/leaf_text.gd
+  baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261201-surf-interest-16.png
+- id: league-interest-news
+  title: ToI News
+  kind: flow
+  scripts:
   - scripts/ui/league_interest_news_sheet.gd
   - scripts/ui/interest_news_board.gd
   - scripts/ui/interest_news_card.gd
   - scripts/ui/league_interest_news_view.gd
   - scripts/ui/league_interest_news_sagas.gd
-  baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261201-surf-interest-16.png
+  - scripts/ui/interest_board.gd
+  - scripts/ui/board_pool.gd
+  - scripts/ui/chrome_density.gd
+  - scripts/ui/leaf_text.gd
+  baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261219-league-interest-news.png
+  primary_cta:
+    labels:
+    - CONTINUE
+    side: right
 - id: league-player-interest
   title: Players of interest
   kind: browse
@@ -457,7 +486,6 @@ screens:
   - scripts/ui/league_jobs_sheet.gd
   - scripts/ui/league_board_sheet.gd
   - scripts/ui/league_job_sheet.gd
-  - scripts/ui/league_job_pick_sheet.gd
   - scripts/ui/league_job_doors.gd
   - scripts/ui/market_board.gd
   - scripts/ui/market_board_chrome.gd
@@ -466,6 +494,19 @@ screens:
   - scripts/ui/chrome_density.gd
   - scripts/ui/leaf_text.gd
   baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261203-jobs-hub-1600.png
+- id: league-jobs-pick
+  title: Appoint manager
+  kind: browse
+  scripts:
+  - scripts/ui/league_job_pick_sheet.gd
+  - scripts/ui/league_board_sheet.gd
+  - scripts/ui/market_board.gd
+  - scripts/ui/market_board_chrome.gd
+  - scripts/ui/market_board_rows.gd
+  - scripts/ui/board_pool.gd
+  - scripts/ui/chrome_density.gd
+  - scripts/ui/leaf_text.gd
+  baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261219-league-jobs-pick.png
 - id: league-pulse
   title: World Pulse
   kind: browse
