@@ -38,7 +38,8 @@ func _assert_regular(rows: Array, label: String) -> void:
 		var matchday := int(fx.get("matchday", 0))
 		low = mini(low, matchday)
 		high = maxi(high, matchday)
-		last = maxi(last, str(fx.get("kickoff", "")))
+		if str(fx.get("kickoff", "")) > last:
+			last = str(fx.get("kickoff", ""))
 	assert_eq(low, 1, "%s regular season does not start at matchday 1" % label)
 	assert_eq(high, 26, "%s regular season is not 26 matchdays" % label)
 	assert_true(last <= "2027-03-31", "%s regular season runs past March" % label)
