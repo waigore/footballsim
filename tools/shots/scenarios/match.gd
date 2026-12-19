@@ -1556,6 +1556,9 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			league.screen.set_meta("inews_filter", "")
 			LeagueDoors.go(league.screen, LeagueScreen.MODE_INTEREST_NEWS)
 			league.screen.refresh()
+			var reason = league.screen.get_meta("reason_layer", null)
+			if reason != null:
+				reason._process(0.3)
 			await _catalogue_shot("league-interest-news"))
 		league.close()
 		await _frames(2)
