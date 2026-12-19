@@ -15,9 +15,9 @@ func _check_rules() -> void:
 			return
 		var cross := MatchStats.goal_plane_point(
 			ball.pos, ball.vel, ball.z, ball.vz, goal_line)
-		if absf(cross.x - W * 0.5) <= GOAL_W * 0.5 and cross.y <= GOAL_H \
-				and ball.shot_branch != "miss":
-
+		var verdict := MatchGoalLineSheet.verdict(cross, W * 0.5, GOAL_W, GOAL_H,
+			ball.shot_branch, ball.planned_goal)
+		if verdict == "goal_mouth":
 			if ball.owner_id >= 0:
 				var carrier = by_id.get(ball.owner_id, null)
 				if carrier != null:
@@ -55,9 +55,8 @@ func _check_rules() -> void:
 				_audit_contact_save(contact, false)
 			_score_goal(goal_team)
 			return
-		if not ball.planned_goal and ball.shot_branch != "miss":
-			var frame: String = MatchStats.frame_hit(W * 0.5, GOAL_W, GOAL_H, cross.x, cross.y)
-			if frame != "" and _woodwork(goal_team, frame, goal_line):
+		if verdict == "post" or verdict == "bar":
+			if _woodwork(goal_team, verdict, goal_line):
 				return
 		_goal_line_out(goal_team)
 		return
@@ -215,29 +214,30 @@ func _assister_for(scorer: Variant, scoring_team: int, candidate_id: int,
 func _woodwork(goal_team: int, frame: String, goal_line: float) -> bool:
 	var shooting: int = 1 - goal_team
 	var shooter = by_id.get(ball.last_touch_id, null)
-	if ball.last_touch_team != shooting:
+	var credit := MatchGoalLineSheet.woodwork_credit(stats[shooting], shooting, ball.last_touch_team)
+	if not bool(credit["credited"]):
 		return false
-	stats[shooting]["woodwork"] += 1
-	var into_play: float = -signf(goal_line - L * 0.5)
-	ball.pos = Vector2(pitch_x(goal_team, 0.55), clampf(ball.pos.y, 1.0, W - 1.0))
-	if frame == "bar":
-		ball.z = maxf(ball.z, GOAL_H * 0.5)
-		ball.vz = -absf(ball.vz) * 0.45 - 1.2
-		ball.vel = Vector2(-ball.vel.x * 0.45, ball.vel.y * 0.45)
-	else:
-		ball.z = minf(ball.z, 1.2)
-		ball.vz = 0.5
-		var across: float = 1.0 if ball.pos.y >= W * 0.5 else -1.0
-		ball.vel = Vector2(into_play * absf(ball.vel.x) * 0.55, across * rng.randf_range(1.5, 4.0))
-	ball.shot_team = -1
-	ball.shot_saved = false
-	ball.shot_save_p = -1.0
-	ball.shot_branch = ""
-	ball.planned_goal = false
-	ball.loose_t = 0.0
+	var across := 0.0
+	if frame != "bar":
+		across = rng.randf_range(1.5, 4.0)
+	var rebound := MatchGoalLineSheet.woodwork_rebound(frame, ball.pos.y, ball.vel, ball.z,
+		ball.vz, goal_line, L, W, GOAL_H, pitch_x(goal_team, 0.55), across)
+	var pos: Vector2 = rebound["pos"]
+	var vel: Vector2 = rebound["vel"]
+	ball.pos = pos
+	ball.z = float(rebound["z"])
+	ball.vz = float(rebound["vz"])
+	ball.vel = vel
+	var cleared := MatchGoalLineSheet.shot_cleared_state()
+	ball.shot_team = int(cleared["shot_team"])
+	ball.shot_saved = bool(cleared["shot_saved"])
+	ball.shot_save_p = float(cleared["shot_save_p"])
+	ball.shot_branch = str(cleared["shot_branch"])
+	ball.planned_goal = bool(cleared["planned_goal"])
+	ball.loose_t = float(cleared["loose_t"])
 	if shooter != null:
 		_add_involvement(shooter, "woodwork", "Off the %s" % frame, shooter.pos)
-	_emit("woodwork", _narrate("woodwork", {"player": shooter.name if shooter != null else "The shot", "frame": frame}),
+	_emit(str(credit["event"]), _narrate("woodwork", {"player": shooter.name if shooter != null else "The shot", "frame": frame}),
 		shooting, shooter)
 	_flash(0.6)
 	return true

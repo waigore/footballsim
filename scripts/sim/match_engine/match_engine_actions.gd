@@ -37,21 +37,20 @@ func _try_control(p, d: float) -> void:
 func _claim_ball(p) -> void:
 	if _penalty_touch_by(p):
 		return
-	var intercepted: bool = p.team != ball.last_touch_team and ball.last_touch_team >= 0 \
-		and ball.shot_team < 0 and ball.assist_id >= 0 and ball.last_touch_id == ball.assist_id \
-		and ball.vel.length() >= MatchStats.INTERCEPTION_SPEED \
-		and clock - ball.assist_time <= MatchStats.INTERCEPTION_WINDOW
-	if ball.assist_id >= 0 and ball.last_touch_team == p.team and p.id != ball.assist_id:
-		var passer = by_id.get(ball.assist_id, null)
-		if passer != null:
-			passer.stats["passes_ok"] += 1
-			stats[p.team]["passes_ok"] += 1
-	if p.team != ball.last_touch_team:
+	var ledger := MatchStatsSheet.claim_ledger({
+		"last_touch_team": ball.last_touch_team,
+		"last_touch_id": ball.last_touch_id,
+		"assist_id": ball.assist_id,
+		"assist_time": ball.assist_time,
+		"shot_team": ball.shot_team,
+		"speed": ball.vel.length(),
+	}, p.team, p.id, clock)
+	var passer = by_id.get(int(ledger["passer_id"]), null) if bool(ledger["completed_pass"]) else null
+	MatchStatsSheet.apply_claim(ledger, stats[p.team], passer.stats if passer != null else null, p.stats)
+	if bool(ledger["clear_assist"]):
 		ball.assist_id = -1
 	ball.shot_team = -1
-	if intercepted:
-		p.stats["interceptions"] += 1
-		stats[p.team]["interceptions"] += 1
+	if bool(ledger["intercepted"]):
 		_add_involvement(p, "interception", "Interception", p.pos)
 	ball.owner_id = p.id
 	ball.pos = p.pos + p.facing * 0.45

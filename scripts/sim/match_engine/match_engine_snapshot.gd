@@ -38,19 +38,7 @@ func to_dict() -> Dictionary:
 func _players_snapshot() -> Array:
 	var out: Array = []
 	for p in players:
-		out.append({
-			"id": p.id, "key": p.key, "team": p.team, "name": p.name, "number": p.number, "role": p.role,
-			"pos_label": p.pos_label, "attr": p.attr, "subs": p.subs, "gk": p.gk,
-			"base": p.base, "pos": p.pos, "vel": p.vel, "facing": p.facing,
-			"target": p.target,
-			"stamina": p.stamina, "state": p.state, "has_ball": p.has_ball,
-			"yellow": p.yellow, "red": p.red, "sent_off": p.sent_off, "is_gk": p.is_gk,
-			"injured": p.injured,
-			"stats": p.stats.duplicate(true), "offside_flag": p.offside_flag,
-			"mark_id": p.mark_id, "cooldown": p.cooldown, "speed_scale": p.speed_scale,
-			"celebrate": p.celebrate,
-			"involvements": p.involvements.duplicate(true),
-		})
+		out.append(p.snapshot())
 	return out
 
 
@@ -178,41 +166,12 @@ func _restore_players(d: Dictionary) -> void:
 	by_id.clear()
 	for pd in d["players"]:
 		var p = MatchPlayer.new()
-		p.id = pd["id"]
-		p.key = str(pd.get("key", ""))
-		p.team = pd["team"]
-		p.name = pd["name"]
-		p.number = pd["number"]
-		p.role = pd["role"]
-		p.pos_label = pd["pos_label"]
-		p.attr = pd["attr"].duplicate(true)
-		p.subs = (pd.get("subs", {}) as Dictionary).duplicate(true)
-		p.gk = pd["gk"].duplicate(true)
-		p.base = pd["base"]
-		p.pos = pd["pos"]
-		p.vel = pd["vel"]
-		p.facing = pd["facing"]
-		p.target = pd["target"]
-		p.stamina = pd["stamina"]
-		p.state = pd["state"]
-		p.has_ball = pd["has_ball"]
-		p.yellow = pd["yellow"]
-		p.red = pd["red"]
-		p.sent_off = pd["sent_off"]
-		p.is_gk = pd["is_gk"]
-		p.injured = bool(pd.get("injured", false))
-		p.stats = pd["stats"].duplicate(true)
-		p.offside_flag = pd["offside_flag"]
-		p.mark_id = pd["mark_id"]
-		p.cooldown = pd["cooldown"]
-		p.speed_scale = pd["speed_scale"]
-		p.celebrate = pd["celebrate"]
+		p.restore(pd)
 		if old_trails.has(p.id) and old_trails[p.id] is Array:
 			var tr: Array = old_trails[p.id]
 			if tr.size() > 9:
 				tr = tr.slice(0, tr.size() - 9)
 			p.trail = tr
-		p.involvements = pd["involvements"].duplicate(true)
 		_fill_attr_cache(p)
 		players.append(p)
 		by_id[p.id] = p
