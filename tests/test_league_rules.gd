@@ -303,18 +303,12 @@ func test_an_exit_never_costs_the_report_a_goal() -> void:
 
 
 func test_a_watched_match_takes_an_injured_player_out_of_play() -> void:
-	var eng := MatchEngine.new(321, "ENG-MUN1", "ENG-MCI1")
-	var hurt = null
-	for p in eng.players:
-		if p.team == 0 and not p.is_gk:
-			hurt = p
-			break
-	assert_not_null(hurt, "the engine fielded no outfield player")
-	eng._injure(hurt)
-	assert_true(bool(hurt.injured), "the knock did not take")
-	var still_named: bool = eng.by_id.has(int(hurt.id))
-	assert_true(bool(hurt.sent_off) or not still_named,
+	var out := TestMatchEnvelope.injury_outcome(321, "ENG-MUN1", "ENG-MCI1")
+	assert_true(bool(out["found"]), "the engine fielded no outfield player")
+	assert_true(bool(out["injured"]), "the knock did not take")
+	assert_true(bool(out["sent_off"]) or not bool(out["still_named"]),
 		"an injured player stayed available to the engine")
+
 
 func test_a_red_and_an_injury_keep_one_exit_minute() -> void:
 	var rows := [

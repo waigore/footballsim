@@ -67,16 +67,17 @@ func test_auto_and_watch_share_the_same_condition_factor() -> void:
 	ConditionsConstraints.enabled = true
 	ConditionsConstraints.assert_on_breach = false
 	ConditionsConstraints.clear()
-	var dry := MatchEngine.new(1, HOME, AWAY, Callable(), {"conditions": clear})
-	var wet := MatchEngine.new(1, HOME, AWAY, Callable(), {"conditions": conditions})
+	var dry := MatchPricingSheet.xg_form(HOME, AWAY, clear)
+	var wet := MatchPricingSheet.xg_form(HOME, AWAY, conditions)
 	ConditionsConstraints.enabled = false
 	assert_true(ConditionsConstraints.breaches().is_empty(),
-		"the engine's condition price tripped the oracle")
+		"the conditions price tripped the oracle")
 	var factor := FixtureConditions.multiplier(str(conditions["weather"]))
-	assert_eq(wet.condition_weather, str(conditions["weather"]), "the engine lost the weather")
-	assert_almost_eq(float(wet.xg_form[0]), float(dry.xg_form[0]) * factor, 0.002,
+	assert_eq(str(MatchPricingSheet.conditions_of(conditions)["weather"]),
+		str(conditions["weather"]), "the sheet lost the weather")
+	assert_almost_eq(float(wet[0]), float(dry[0]) * factor, 0.002,
 		"the home xG form did not carry the weather factor")
-	assert_almost_eq(float(wet.xg_form[1]), float(dry.xg_form[1]) * factor, 0.002,
+	assert_almost_eq(float(wet[1]), float(dry[1]) * factor, 0.002,
 		"the away xG form did not carry the weather factor")
 
 
@@ -191,7 +192,7 @@ func test_every_family_shares_one_count() -> void:
 	var expected := {
 		"availability": 14, "fixtures": 2, "interest": 11, "knockout": 7,
 		"lineup": 11, "market": 77, "match_clock": 4, "match_phase": 36,
-		"match_report": 28, "rollover": 2, "season_geometry": 12, "substitutions": 12,
+		"match_report": 28, "rollover": 2, "season_geometry": 12, "substitutions": 13,
 		"handball": 3, "fouls": 4, "stamina": 8, "uefa_access": 11, "match_shape": 5,
 		"live_attrs": 4,
 	}

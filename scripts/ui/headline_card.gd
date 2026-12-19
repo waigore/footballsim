@@ -6,6 +6,7 @@ const GAP := 8.0
 const TAG_SIZE := 10
 const CUE_W := 78.0
 const CHIP_RESERVE := 92.0
+const CHIP_H := 26.0
 
 var _tag: StoryPill = null
 var _comp: Label = null
@@ -54,7 +55,8 @@ func _init() -> void:
 	add_child(_hook)
 
 
-func show_entry(entry: Dictionary, hub: bool, home_ink: Color, away_ink: Color) -> void:
+func show_entry(entry: Dictionary, hub: bool, home_ink: Color, away_ink: Color,
+		touch := false) -> void:
 	var fx: Dictionary = entry.get("fixture", {})
 	_home_club = str(fx.get("home_club_id", ""))
 	_away_club = str(fx.get("away_club_id", ""))
@@ -69,6 +71,7 @@ func show_entry(entry: Dictionary, hub: bool, home_ink: Color, away_ink: Color) 
 	var comp_x := PAD + _tag.size.x + 6.0
 	var comp_room: float = maxf(size.x - comp_x - PAD - right_reserve, 20.0)
 	comp_text = ChromeRhythm.fit(comp_text, bold, TAG_SIZE, comp_room)
+	_comp.text = comp_text
 	LeafText.place(_comp, Vector2(comp_x, PAD + _tag.size.y * 0.5 + 4.0), TAG_SIZE, comp_room)
 	_cue.visible = not hub
 	if not hub:
@@ -77,7 +80,10 @@ func show_entry(entry: Dictionary, hub: bool, home_ink: Color, away_ink: Color) 
 			TAG_SIZE)
 	var name_px := LeagueReportCompact.name_px()
 	var l1_bottom := PAD + _tag.size.y
-	var line2 := l1_bottom + GAP + ChromeRhythm.ascent(bold, name_px)
+	var line2_top := l1_bottom + GAP
+	if hub and touch:
+		line2_top = maxf(line2_top, PAD + UiChrome.tap_h(CHIP_H, true) + 4.0)
+	var line2 := line2_top + ChromeRhythm.ascent(bold, name_px)
 	var mid := size.x * 0.5
 	var flag_h := EntityLabel.icon_size(size.y)
 	var score_text := "v"

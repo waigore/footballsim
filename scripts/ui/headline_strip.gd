@@ -6,7 +6,7 @@ const EDGE := 24.0
 const HEAD_H := 16.0
 const HEAD_GAP := 6.0
 const CARD_H := 84.0
-const CARD_TOUCH_H := 96.0
+const CARD_TOUCH_H := 108.0
 const CARD_GAP := 12.0
 const ROW_GAP := 8.0
 const WIDE := 840.0
@@ -50,7 +50,7 @@ static func layout(vp: Vector2, stories: Dictionary, y: float, touch: bool, hub:
 		var away_club := str(fx.get("away_club_id", ""))
 		items.append({
 			"id": ("fixture:" + fid) if hub else ("match:" + fid),
-			"kind": "headline", "entry": entry, "hub": hub, "rect": rect,
+			"kind": "headline", "entry": entry, "hub": hub, "touch": touch, "rect": rect,
 			"report": {"fixture": fx, "events": fx.get("events", [])},
 			"home_ink": LeagueInterestMark.ink(interests, home_club),
 			"away_ink": LeagueInterestMark.ink(interests, away_club),

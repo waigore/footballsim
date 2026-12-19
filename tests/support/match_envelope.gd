@@ -1,0 +1,348 @@
+class_name TestMatchEnvelope
+extends RefCounted
+
+
+static func settle_watch(record: LeagueRecord, engine_seed: int, home: String, away: String,
+		date: String, matchday: int, competition_id: String = "", settle_seed: int = -1,
+		fixture_id: String = "") -> Dictionary:
+	var eng := MatchEngine.new(engine_seed, home, away)
+	eng.verbose = false
+	eng.tick()
+	var hurt = null
+	var booked = null
+	for p in eng.players:
+		if int(p.team) != 0:
+			continue
+		if hurt == null:
+			hurt = p
+		elif booked == null:
+			booked = p
+			break
+	if hurt == null or booked == null:
+		return {"found": false}
+	hurt.injured = true
+	booked.yellow = 2
+	LeagueSettle.watch(record, eng, [], engine_seed if settle_seed < 0 else settle_seed,
+		date, matchday, competition_id, fixture_id)
+	return {
+		"found": true,
+		"home_club": str(eng.teams[0]["id"]),
+		"away_club": str(eng.teams[1]["id"]),
+		"hurt_id": str(hurt.key),
+		"booked_id": str(booked.key),
+	}
+
+
+static func finish_active(seed_in: int, home: String, away: String,
+		home_goals: int, away_goals: int) -> Dictionary:
+	var eng := _engine(seed_in, home, away)
+	eng.score = [home_goals, away_goals]
+	eng.phase = "full_time"
+	LeagueSeason.engine_finished(eng)
+	return {"score": [int(eng.score[0]), int(eng.score[1])]}
+
+
+static func finish_late(seed_in: int, home: String, away: String) -> Dictionary:
+	var eng := _engine(seed_in, home, away)
+	eng.half = 2
+	eng.clock = 5399.5
+	eng.added[1] = 0.0
+	var zero_budget := eng.run_to_full_time(0)
+	var completed := eng.run_to_full_time()
+	var facts := {
+		"zero_budget": zero_budget,
+		"completed": completed,
+		"phase": str(eng.phase),
+		"score": [int(eng.score[0]), int(eng.score[1])],
+	}
+	PLSimStats.record_match(eng)
+	return facts
+
+
+static func finish_substituted_goals(seed_in: int, home: String, away: String) -> Dictionary:
+	var eng := _engine(seed_in, home, away)
+	var scorer := _outfield(eng, 0)
+	var away_scorer := _outfield(eng, 1)
+	eng.ball.last_touch_id = scorer.id
+	eng.ball.last_touch_team = 0
+	eng._score_goal(1)
+	eng.ball.last_touch_id = away_scorer.id
+	eng.ball.last_touch_team = 1
+	eng._score_goal(0)
+	var facts := {
+		"score": [int(eng.score[0]), int(eng.score[1])],
+		"bench": eng._bring_on(0, scorer, false, false, {}),
+		"scorer_key": str(scorer.key),
+		"away_key": str(away_scorer.key),
+		"before_line": LeagueLedger.player_line(str(scorer.key)),
+	}
+	LeagueSeason.engine_finished(eng)
+	return facts
+
+
+static func finish_skipped_goal(seed_in: int, home: String, away: String) -> Dictionary:
+	var eng := _engine(seed_in, home, away)
+	eng.half = 2
+	eng.clock = 5399.5
+	eng.added[1] = 0.0
+	var scorer := _outfield(eng, 0)
+	eng.ball.last_touch_id = scorer.id
+	eng.ball.last_touch_team = 0
+	eng._score_goal(1)
+	var bench := eng._bring_on(0, scorer, false, false, {})
+	for i in range(650):
+		eng._emit("pass", "pass %d" % i, 0, eng.players[0])
+	var completed := eng.run_to_full_time()
+	PLSimStats.record_match(eng)
+	return {"completed": completed, "bench": bench, "scorer_key": str(scorer.key)}
+
+
+static func finish_assisted_goal(seed_in: int, home: String, away: String) -> Dictionary:
+	var eng := _engine(seed_in, home, away)
+	var scorer: MatchPlayer = null
+	var helper: MatchPlayer = null
+	for p in eng.players:
+		if p.team != 0 or p.is_gk:
+			continue
+		if scorer == null:
+			scorer = p
+		else:
+			helper = p
+			break
+	eng.ball.last_touch_id = scorer.id
+	eng.ball.last_touch_team = 0
+	eng.ball.assist_id = helper.id
+	eng.ball.assist_time = eng.clock
+	eng._score_goal(1)
+	eng.phase = "full_time"
+	LeagueSeason.engine_finished(eng)
+	return {"helper_key": str(helper.key), "helper_name": str(helper.name)}
+
+
+static func finish_shootout(season: LeagueSeason, seed_in: int, home: String, away: String,
+		pens_home: int, pens_away: int, winner: int) -> Dictionary:
+	var eng := _engine(seed_in, home, away)
+	eng.score = [1, 1]
+	eng.shootout = [{"team": 0, "scored": true}, {"team": 1, "scored": false}]
+	eng.shootout_score = [pens_home, pens_away]
+	eng.winner = winner
+	eng.phase = "full_time"
+	season.record_engine(eng)
+	return {"pens": [int(eng.shootout_score[0]), int(eng.shootout_score[1])]}
+
+
+static func finish_recorded(season: LeagueSeason, seed_in: int, home: String, away: String,
+		home_goals: int, away_goals: int) -> Dictionary:
+	var eng := _engine(seed_in, home, away)
+	eng.score = [home_goals, away_goals]
+	eng.phase = "full_time"
+	season.record_engine(eng)
+	return {"score": [int(eng.score[0]), int(eng.score[1])]}
+
+
+static func finish_friendly(season: LeagueSeason, seed_in: int, home: String, away: String,
+		pens_home: int, pens_away: int, winner: int) -> Dictionary:
+	var eng := _engine(seed_in, home, away)
+	eng.tick()
+	var hurt = eng.players[0]
+	hurt.injured = true
+	eng.requires_winner = true
+	eng.extra_time_allowed = false
+	eng.score = [1, 1]
+	eng.shootout = [{"team": 0, "scored": true}, {"team": 1, "scored": false}]
+	eng.shootout_score = [pens_home, pens_away]
+	eng.winner = winner
+	eng.phase = "full_time"
+	season.record_engine(eng)
+	return {"hurt_key": str(hurt.key)}
+
+
+static func _engine(seed_in: int, home: String, away: String) -> MatchEngine:
+	var eng := MatchEngine.new(seed_in, home, away)
+	eng.verbose = false
+	return eng
+
+
+static func _outfield(eng: MatchEngine, team: int) -> MatchPlayer:
+	for p in eng.players:
+		if p.team == team and not p.is_gk:
+			return p
+	return null
+
+
+static func injury_outcome(engine_seed: int, home: String, away: String) -> Dictionary:
+	var eng := MatchEngine.new(engine_seed, home, away)
+	eng.verbose = false
+	var hurt = null
+	for p in eng.players:
+		if p.team == 0 and not p.is_gk:
+			hurt = p
+			break
+	if hurt == null:
+		return {"found": false}
+	var player_id := int(hurt.id)
+	eng._injure(hurt)
+	return {
+		"found": true,
+		"injured": bool(hurt.injured),
+		"sent_off": bool(hurt.sent_off),
+		"still_named": eng.by_id.has(player_id),
+	}
+
+
+static func bench_facts(seed_in: int, home: String, away: String,
+		rules: Dictionary) -> Dictionary:
+	var eng := MatchEngine.new(seed_in, home, away, Callable(), rules)
+	eng.verbose = false
+	var named: Array = []
+	for p in eng._named_bench(0):
+		named.append(str((p as Dictionary).get("id", "")))
+	return {
+		"bench_named": int(eng.teams[0]["bench_named"]),
+		"named_bench": named,
+		"team_players": eng.team_players(0).size(),
+	}
+
+
+static func cadence_holds(seed_in: int, home: String, away: String) -> Dictionary:
+	var eng := _engine(seed_in, home, away)
+	var carrier: MatchPlayer = null
+	for p in eng.players:
+		if p.team == 0 and not p.is_gk:
+			carrier = p
+			break
+	if carrier == null:
+		return {"found": false}
+	eng.ball.pos = carrier.pos
+	eng.ball.owner_id = carrier.id
+	eng.possession_team = 0
+	eng.live_style[0]["tempo"] = 0.9
+	eng.brain.on_ball.hold_after_receive(carrier)
+	var fast: float = float(eng.brain.on_ball.decide_cd[carrier.id]) - eng.clock
+	eng.clock += 10.0
+	eng.live_style[0]["tempo"] = 0.1
+	eng.brain.on_ball.hold_after_receive(carrier)
+	var slow: float = float(eng.brain.on_ball.decide_cd[carrier.id]) - eng.clock
+	return {"found": true, "fast": fast, "slow": slow}
+
+
+static func dugout_board_run(seed_in: int, script: Array) -> Dictionary:
+	var eng := MatchEngine.new(seed_in, "ENG-MUN1", "ENG-MCI1")
+	eng.verbose = false
+	eng.phase = "play"
+	for raw in script:
+		var step: Dictionary = raw
+		eng.clock = float(int(step["minute"])) * 60.0
+		for raw_event in step.get("events", []):
+			var event: Dictionary = raw_event
+			eng.manager.on_event(str(event["kind"]), event.get("data", {}))
+		eng.manager.tick(60.0)
+	var styles: Array = []
+	var boards: Array = []
+	var changes: Array = []
+	for t in range(2):
+		styles.append(eng.style_of(t))
+		boards.append(eng.manager.tactics_for(t).to_dict())
+		changes.append(int(eng.manager.changes[t]))
+	return {"styles": styles, "boards": boards, "changes": changes}
+
+
+static func pass_volume_reports(seed_in: int, home: String, away: String) -> Dictionary:
+	var eng := _engine(seed_in, home, away)
+	eng.stats[0]["passes"] = 300
+	eng.stats[0]["passes_ok"] = 240
+	eng.stats[1]["passes"] = 280
+	eng.stats[1]["passes_ok"] = 220
+	var half := PassVolumeConstraints.audit(eng, "half_time")
+	eng.stats[0]["passes"] = 460
+	eng.stats[0]["passes_ok"] = 370
+	eng.stats[1]["passes"] = 430
+	eng.stats[1]["passes_ok"] = 340
+	var full := PassVolumeConstraints.audit(eng, "full_time")
+	return {"half_time": half, "full_time": full}
+
+
+static func contact_line_save(seed_in: int, gk_spot: Vector2) -> Dictionary:
+	var eng := _contact_engine(seed_in)
+	MatchContactConstraints.clear()
+	eng.ball.pos = Vector2(0.0, 34.0)
+	eng.ball.vel = Vector2(-20.0, 0.0)
+	eng.ball.z = 0.5
+	eng.ball.vz = 0.0
+	eng.ball.shot_team = 1
+	eng.ball.shot_time = eng.clock
+	eng.ball.shot_saved = false
+	eng.ball.shot_save_p = 1.0
+	eng.ball.shot_xg = 0.3
+	eng.ball.planned_goal = false
+	var gk: MatchPlayer = eng._gk_of(0)
+	gk.pos = gk_spot
+	gk.cooldown = 0.0
+	eng._check_rules()
+	return {
+		"save_events": _event_count(eng, "save"),
+		"gk_stretch": AttrKeeper.stretch(gk),
+		"gk_to_spot": gk.pos.distance_to(gk_spot),
+		"ball_to_spot": eng.ball.pos.distance_to(gk_spot),
+		"ball_to_crossing": eng.ball.pos.distance_to(Vector2(0.0, 34.0)),
+		"ball_vel_x": float(eng.ball.vel.x),
+		"score": [int(eng.score[0]), int(eng.score[1])],
+		"breaches": MatchContactConstraints.breaches().duplicate(true),
+	}
+
+
+static func contact_block_run(seed_start: int, blocker_offset: Vector2 = Vector2(-0.6, 0.0),
+		seed_count: int = 80) -> Dictionary:
+	var at := Vector2(90.0, 34.0)
+	for seed_in in range(seed_start, seed_start + seed_count):
+		var eng := _contact_engine(seed_in)
+		MatchContactConstraints.clear()
+		eng.ball.planned_goal = false
+		eng.ball.pos = at
+		eng.ball.z = 0.4
+		eng.ball.vz = 0.0
+		eng.ball.vel = Vector2(24.0, 0.0)
+		eng.ball.shot_team = 0
+		eng.ball.shot_time = eng.clock
+		eng.ball.shot_saved = false
+		var blocker: MatchPlayer = null
+		for p in eng.players:
+			if p.team == 1 and not p.is_gk:
+				blocker = p
+				break
+		blocker.pos = at + blocker_offset
+		blocker.cooldown = 0.0
+		blocker.sent_off = false
+		var body: Vector2 = blocker.pos
+		var vel_before: Vector2 = eng.ball.vel
+		eng._resolve_shot_block()
+		var blocked := _event_count(eng, "block") > 0
+		if seed_count == 1 or blocked:
+			return {
+				"blocked": blocked,
+				"body": body,
+				"blocker_to_body": blocker.pos.distance_to(body),
+				"stretch": Attrs.outfield_stretch(blocker),
+				"ball_to_body": eng.ball.pos.distance_to(body),
+				"ball_dot": float(eng.ball.vel.dot(Vector2(eng.attacking_dir(1), 0.0))),
+				"ball_moved": bool(eng.ball.vel != vel_before),
+				"breaches": MatchContactConstraints.breaches().duplicate(true),
+			}
+	return {"blocked": false, "breaches": []}
+
+
+static func _contact_engine(seed_in: int) -> MatchEngine:
+	var eng := MatchEngine.new(seed_in, "ENG-MUN1", "ENG-MCI1")
+	eng.verbose = false
+	eng.phase = "play"
+	eng.restart = {}
+	eng.ball.owner_id = -1
+	return eng
+
+
+static func _event_count(eng: MatchEngine, kind: String) -> int:
+	var n := 0
+	for e in eng.events:
+		if str((e as Dictionary).get("type", "")) == kind:
+			n += 1
+	return n

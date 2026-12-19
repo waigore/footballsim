@@ -94,13 +94,9 @@ func test_a_watch_holds_the_clock_until_the_match_is_played() -> void:
 	assert_eq(str(season.state()["date"]), date, "the clock ran past a watched fixture")
 	var watch := season.start_watch(held)
 	assert_eq(str(watch["fixture_id"]), held, "the watch did not take the fixture")
-	var engine := MatchEngine.new(SEED, str(watch["home"]), str(watch["away"]))
-	engine.score[0] = 2
-	engine.score[1] = 1
-	engine.phase = "full_time"
 	var seen := [0]
 	season.match_recorded.connect(func(_r): seen[0] += 1)
-	LeagueSeason.engine_finished(engine)
+	TestMatchEnvelope.finish_active(SEED, str(watch["home"]), str(watch["away"]), 2, 1)
 	assert_eq(seen[0], 1, "the watched result did not signal the hub")
 	var stored := season.report(held)
 	assert_true(bool(stored["played"]), "the watched fixture stayed unplayed")
@@ -129,20 +125,17 @@ func test_leaving_a_watch_early_finishes_it_on_the_engine() -> void:
 	assert_eq(str(pending[0]["id"]), held, "Continue would open another fixture")
 	var watch := season.start_watch(held)
 	assert_eq(str(watch["fixture_id"]), held, "the watch did not take the fixture")
-	var engine := MatchEngine.new(SEED + 3, str(watch["home"]), str(watch["away"]))
-	engine.half = 2
-	engine.clock = 5399.5
-	engine.added[1] = 0.0
 	season.finishing = true
 	assert_false(season.set_watch(held, false), "a finishing watch took a planner flag")
 	assert_true(season.start_watch(held).is_empty(), "a finishing watch started a second match")
-	assert_false(engine.run_to_full_time(0), "a zero budget played the rest out")
-	assert_true(engine.run_to_full_time(), "the rest of the match was not played out")
-	assert_eq(engine.phase, "full_time", "the engine never reached full time")
-	PLSimStats.record_match(engine)
+	var facts := TestMatchEnvelope.finish_late(SEED + 3, str(watch["home"]), str(watch["away"]))
+	assert_false(bool(facts["zero_budget"]), "a zero budget played the rest out")
+	assert_true(bool(facts["completed"]), "the rest of the match was not played out")
+	assert_eq(str(facts["phase"]), "full_time", "the engine never reached full time")
 	var stored := season.report(held)
 	assert_true(bool(stored["played"]), "the left-behind watch was not saved")
-	assert_eq(int((stored["score"] as Array)[0]), int(engine.score[0]), "the saved score is not the engine's")
+	assert_eq(int((stored["score"] as Array)[0]), int((facts["score"] as Array)[0]),
+		"the saved score is not the engine's")
 	assert_false(season.finishing, "the season still thinks it is finishing")
 	assert_eq(season.watching_fixture, "", "the season still waits for that watch")
 
@@ -182,10 +175,7 @@ func test_a_second_watch_mid_season_records_and_rolls_on() -> void:
 	var result := season.advance()
 	assert_eq((result["pending"] as Array).size(), 1, "the second watch did not block")
 	var watch := season.start_watch(held)
-	var engine := MatchEngine.new(SEED + 1, str(watch["home"]), str(watch["away"]))
-	engine.score[0] = 0
-	engine.score[1] = 0
-	LeagueSeason.engine_finished(engine)
+	TestMatchEnvelope.finish_active(SEED + 1, str(watch["home"]), str(watch["away"]), 0, 0)
 	assert_true(bool(season.report(held)["played"]), "the second watch did not store")
 	assert_eq((season.report(held)["score"] as Array)[1], 0, "the second watch lost its score")
 
@@ -196,30 +186,14 @@ func test_a_watched_result_keeps_a_goal_its_scorer_left_behind() -> void:
 	season.set_watch(held, true)
 	season.advance()
 	var watch := season.start_watch(held)
-	var engine := MatchEngine.new(SEED + 17, str(watch["home"]), str(watch["away"]))
-	var scorer = null
-	for p in engine.players:
-		if p.team == 0 and not p.is_gk:
-			scorer = p
-			break
-	var away_scorer = null
-	for p in engine.players:
-		if p.team == 1 and not p.is_gk:
-			away_scorer = p
-			break
-	engine.ball.last_touch_id = scorer.id
-	engine.ball.last_touch_team = 0
-	engine._score_goal(1)
-	engine.ball.last_touch_id = away_scorer.id
-	engine.ball.last_touch_team = 1
-	engine._score_goal(0)
-	assert_eq(int(engine.score[0]), 1, "the home goal did not land")
-	assert_eq(int(engine.score[1]), 1, "the away goal did not land")
-	assert_true(engine._bring_on(0, scorer, false, false, {}), "the bench refused the change")
-	var stored_scorer := str(scorer.key)
-	var stored_away := str(away_scorer.key)
-	var before_line := LeagueLedger.player_line(stored_scorer)
-	LeagueSeason.engine_finished(engine)
+	var facts := TestMatchEnvelope.finish_substituted_goals(SEED + 17,
+		str(watch["home"]), str(watch["away"]))
+	assert_eq(int((facts["score"] as Array)[0]), 1, "the home goal did not land")
+	assert_eq(int((facts["score"] as Array)[1]), 1, "the away goal did not land")
+	assert_true(bool(facts["bench"]), "the bench refused the change")
+	var stored_scorer := str(facts["scorer_key"])
+	var stored_away := str(facts["away_key"])
+	var before_line: Dictionary = facts["before_line"]
 	var report := season.report(held)
 	var goals := 0
 	for e in report["events"]:
@@ -246,23 +220,10 @@ func test_a_fast_skipped_watch_keeps_every_goal_and_one_scoreline() -> void:
 	season.set_watch(held, true)
 	season.advance()
 	var watch := season.start_watch(held)
-	var engine := MatchEngine.new(SEED + 19, str(watch["home"]), str(watch["away"]))
-	engine.half = 2
-	engine.clock = 5399.5
-	engine.added[1] = 0.0
-	var scorer = null
-	for p in engine.players:
-		if p.team == 0 and not p.is_gk:
-			scorer = p
-			break
-	engine.ball.last_touch_id = scorer.id
-	engine.ball.last_touch_team = 0
-	engine._score_goal(1)
-	assert_true(engine._bring_on(0, scorer, false, false, {}), "the bench refused the change")
-	for i in range(650):
-		engine._emit("pass", "pass %d" % i, 0, engine.players[0])
-	assert_true(engine.run_to_full_time(), "the fast skip never reached full time")
-	PLSimStats.record_match(engine)
+	var facts := TestMatchEnvelope.finish_skipped_goal(SEED + 19,
+		str(watch["home"]), str(watch["away"]))
+	assert_true(bool(facts["bench"]), "the bench refused the change")
+	assert_true(bool(facts["completed"]), "the fast skip never reached full time")
 	var report := season.report(held)
 	var stored: Array = report["score"]
 	var goals: Array = []
@@ -273,7 +234,7 @@ func test_a_fast_skipped_watch_keeps_every_goal_and_one_scoreline() -> void:
 		"the recorded goal rows do not total the stored score")
 	var named := false
 	for e in goals:
-		if str(e["player_id"]) == str(scorer.key):
+		if str(e["player_id"]) == str(facts["scorer_key"]):
 			named = true
 	assert_true(named, "the fast-skipped watch lost the goal its scorer left behind")
 	var planned: Dictionary = {}
@@ -299,24 +260,8 @@ func test_a_watched_goal_keeps_the_assist_that_made_it() -> void:
 	season.set_watch(held, true)
 	season.advance()
 	var watch := season.start_watch(held)
-	var engine := MatchEngine.new(SEED + 23, str(watch["home"]), str(watch["away"]))
-	var scorer = null
-	var helper = null
-	for p in engine.players:
-		if p.team != 0 or p.is_gk:
-			continue
-		if scorer == null:
-			scorer = p
-		else:
-			helper = p
-			break
-	engine.ball.last_touch_id = scorer.id
-	engine.ball.last_touch_team = 0
-	engine.ball.assist_id = helper.id
-	engine.ball.assist_time = engine.clock
-	engine._score_goal(1)
-	engine.phase = "full_time"
-	LeagueSeason.engine_finished(engine)
+	var facts := TestMatchEnvelope.finish_assisted_goal(SEED + 23,
+		str(watch["home"]), str(watch["away"]))
 	var report := season.report(held)
 	var goals: Array = []
 	var assists: Array = []
@@ -327,7 +272,7 @@ func test_a_watched_goal_keeps_the_assist_that_made_it() -> void:
 			assists.append(e)
 	assert_eq(goals.size(), 1, "the watched goal left the report")
 	assert_eq(assists.size(), 1, "the watched goal lost the assist that made it")
-	assert_eq(str(assists[0]["player_id"]), str(helper.key),
+	assert_eq(str(assists[0]["player_id"]), str(facts["helper_key"]),
 		"the report gives the assist to the wrong man")
 	assert_eq(int(assists[0]["minute"]), int(goals[0]["minute"]),
 		"the assist is not on the goal's own minute")
@@ -336,9 +281,9 @@ func test_a_watched_goal_keeps_the_assist_that_made_it() -> void:
 	for row in lines:
 		if LeagueRoundup.is_goal(row):
 			painted = LeagueRoundup.line(row)
-	assert_true(painted.ends_with("(%s)" % str(helper.name)),
+	assert_true(painted.ends_with("(%s)" % str(facts["helper_name"])),
 		"the goal line does not name the helper: " + painted)
-	var line := LeagueLedger.player_line(str(helper.key))
+	var line := LeagueLedger.player_line(str(facts["helper_key"]))
 	assert_gte(int(line.get("assists", 0)), 1, "the season line dropped the assist")
 
 
@@ -405,10 +350,7 @@ func test_a_lonely_season_object_is_safe() -> void:
 
 func test_engine_finish_without_watching_is_a_no_op() -> void:
 	var before := season.record.fixtures.played()
-	var engine := MatchEngine.new(SEED, "ENG-MUN1", "ENG-MCI1")
-	engine.score[0] = 1
-	engine.score[1] = 1
-	LeagueSeason.engine_finished(engine)
+	TestMatchEnvelope.finish_active(SEED, "ENG-MUN1", "ENG-MCI1", 1, 1)
 	assert_eq(season.record.fixtures.played(), before, "an unrelated match reached the season")
 	assert_eq(season.watching_fixture, "", "the season is waiting for a match nobody started")
 

@@ -17,69 +17,12 @@ func after_all() -> void:
 	MatchContactConstraints.clear()
 
 
-func _eng(seed_in: int = 31) -> MatchEngine:
-	var eng := MatchEngine.new(seed_in)
-	eng.phase = "play"
-	eng.restart = {}
-	eng.ball.owner_id = -1
-	return eng
-
-
-func _events(eng, kind: String) -> int:
-	var n := 0
-	for e in eng.events:
-		if str(e.get("type", "")) == kind:
-			n += 1
-	return n
-
-
-func _outfield(eng, t: int):
-	for p in eng.players:
-		if p.team == t and not p.is_gk:
-			return p
-	return null
-
-
 func _ids(report: Dictionary) -> Array:
 	var out: Array = []
 	for item in report.get("breaches", []):
 		if not out.has(str(item.get("id", ""))):
 			out.append(str(item.get("id", "")))
 	return out
-
-
-func _shot_at_the_line(seed_in: int) -> MatchEngine:
-	MatchContactConstraints.clear()
-	var eng := _eng(seed_in)
-	eng.ball.pos = Vector2(0.0, 34.0)
-	eng.ball.vel = Vector2(-20.0, 0.0)
-	eng.ball.z = 0.5
-	eng.ball.vz = 0.0
-	eng.ball.shot_team = 1
-	eng.ball.shot_time = eng.clock
-	eng.ball.shot_saved = false
-	eng.ball.shot_save_p = 1.0
-	eng.ball.shot_xg = 0.3
-	eng.ball.planned_goal = false
-	return eng
-
-
-func _arm_block(eng, blocker, at: Vector2) -> void:
-	MatchContactConstraints.clear()
-	eng.phase = "play"
-	eng.restart = {}
-	eng.ball.owner_id = -1
-	eng.ball.planned_goal = false
-	eng.ball.pos = at
-	eng.ball.z = 0.4
-	eng.ball.vz = 0.0
-	eng.ball.vel = Vector2(24.0, 0.0)
-	eng.ball.shot_team = 0
-	eng.ball.shot_time = eng.clock
-	eng.ball.shot_saved = false
-	blocker.pos = at - Vector2(0.6, 0.0)
-	blocker.cooldown = 0.0
-	blocker.sent_off = false
 
 
 func test_the_registry_reads_five_predicates() -> void:
@@ -100,75 +43,44 @@ func test_the_oracle_is_silent_unless_enabled() -> void:
 
 
 func test_a_reachable_goal_line_save_starts_at_the_contact() -> void:
-	var eng := _shot_at_the_line(41)
-	var gk = eng._gk_of(0)
-	gk.pos = Vector2(0.9, 35.5)
-	gk.cooldown = 0.0
-	eng._check_rules()
-	assert_gte(_events(eng, "save"), 1, "the keeper did not save a reachable shot")
-	assert_lte(gk.pos.distance_to(Vector2(0.9, 35.5)),
-		AttrKeeper.stretch(gk) + 0.001, "the keeper did not snap within stretch")
-	assert_lte(eng.ball.pos.distance_to(Vector2(0.9, 35.5)),
-		AttrKeeper.stretch(gk) + 0.001, "the rebound started beyond stretch")
-	assert_lte(eng.ball.pos.distance_to(Vector2(0.0, 34.0)),
-		MatchContact.PLAY_ON_INSET + 0.001, "the rebound started away from the crossing")
-	assert_gt(eng.ball.vel.x, 0.0, "the rebound did not leave the goal")
-	assert_eq(MatchContactConstraints.breaches().size(), 0,
-		"a clean save reported %s" % JSON.stringify(MatchContactConstraints.breaches()))
+	var out := TestMatchEnvelope.contact_line_save(41, Vector2(0.9, 35.5))
+	assert_gte(int(out["save_events"]), 1, "the keeper did not save a reachable shot")
+	assert_lte(float(out["gk_to_spot"]), float(out["gk_stretch"]) + 0.001,
+		"the keeper did not snap within stretch")
+	assert_lte(float(out["ball_to_spot"]), float(out["gk_stretch"]) + 0.001,
+		"the rebound started beyond stretch")
+	assert_lte(float(out["ball_to_crossing"]), MatchContact.PLAY_ON_INSET + 0.001,
+		"the rebound started away from the crossing")
+	assert_gt(float(out["ball_vel_x"]), 0.0, "the rebound did not leave the goal")
+	assert_true((out["breaches"] as Array).is_empty(),
+		"a clean save reported %s" % JSON.stringify(out["breaches"]))
 
 
 func test_an_unreachable_crossing_is_not_saved() -> void:
-	var eng := _shot_at_the_line(42)
-	var gk = eng._gk_of(0)
-	gk.pos = Vector2(6.0, 10.0)
-	gk.cooldown = 0.0
-	eng._check_rules()
-	assert_eq(_events(eng, "save"), 0, "a keeper far from the crossing made a save")
-	assert_eq(eng.score[1], 1, "the unreachable shot did not score")
-	assert_eq(MatchContactConstraints.breaches().size(), 0,
-		"an unreachable save reported %s" % JSON.stringify(MatchContactConstraints.breaches()))
-
-
-func _first_block(seed_start: int) -> Dictionary:
-	for seed_in in range(seed_start, seed_start + 80):
-		var eng := _eng(seed_in)
-		var blocker = _outfield(eng, 1)
-		var at := Vector2(90.0, 34.0)
-		_arm_block(eng, blocker, at)
-		var body: Vector2 = blocker.pos
-		eng._resolve_shot_block()
-		if _events(eng, "block") > 0:
-			return {"eng": eng, "blocker": blocker, "body": body}
-	return {}
+	var out := TestMatchEnvelope.contact_line_save(42, Vector2(6.0, 10.0))
+	assert_eq(int(out["save_events"]), 0, "a keeper far from the crossing made a save")
+	assert_eq(int((out["score"] as Array)[1]), 1, "the unreachable shot did not score")
+	assert_true((out["breaches"] as Array).is_empty(),
+		"an unreachable save reported %s" % JSON.stringify(out["breaches"]))
 
 
 func test_a_reachable_block_starts_at_the_contact() -> void:
-	var hit := _first_block(60)
-	assert_false(hit.is_empty(), "no seed produced a clean block")
-	var eng = hit["eng"]
-	var blocker = hit["blocker"]
-	var body: Vector2 = hit["body"]
-	var stretch: float = Attrs.outfield_stretch(blocker)
-	assert_lte(blocker.pos.distance_to(body), stretch + 0.001,
+	var out := TestMatchEnvelope.contact_block_run(60)
+	assert_true(bool(out["blocked"]), "no seed produced a clean block")
+	assert_lte(float(out["blocker_to_body"]), float(out["stretch"]) + 0.001,
 		"the blocker snapped beyond his stretch")
-	assert_lte(eng.ball.pos.distance_to(body), stretch + 0.001,
+	assert_lte(float(out["ball_to_body"]), float(out["stretch"]) + 0.001,
 		"the rebound started beyond the block stretch")
-	assert_gte(eng.ball.vel.dot(Vector2(eng.attacking_dir(1), 0.0)), 0.0,
+	assert_gte(float(out["ball_dot"]), 0.0,
 		"the block sent the ball toward its own goal")
-	assert_eq(MatchContactConstraints.breaches().size(), 0,
-		"a clean block reported %s" % JSON.stringify(MatchContactConstraints.breaches()))
+	assert_true((out["breaches"] as Array).is_empty(),
+		"a clean block reported %s" % JSON.stringify(out["breaches"]))
 
 
 func test_an_unreachable_lane_makes_no_block() -> void:
-	var eng := _eng(44)
-	var blocker = _outfield(eng, 1)
-	var at := Vector2(90.0, 34.0)
-	_arm_block(eng, blocker, at)
-	blocker.pos = at + Vector2(1.4, 0.0)
-	var before: Vector2 = eng.ball.vel
-	eng._resolve_shot_block()
-	assert_eq(_events(eng, "block"), 0, "an out-of-reach shot lane was blocked")
-	assert_eq(eng.ball.vel, before, "an unreachable block moved the ball")
+	var out := TestMatchEnvelope.contact_block_run(44, Vector2(1.4, 0.0), 1)
+	assert_false(bool(out["blocked"]), "an out-of-reach shot lane was blocked")
+	assert_false(bool(out["ball_moved"]), "an unreachable block moved the ball")
 
 
 func test_the_reachable_point_clamps_to_stretch() -> void:
@@ -299,13 +211,11 @@ func test_every_corpus_plant_is_driven_here() -> void:
 
 
 func test_the_engine_commits_stay_clean() -> void:
-	var eng := _shot_at_the_line(45)
-	var gk = eng._gk_of(0)
-	gk.pos = Vector2(0.9, 34.0)
-	gk.cooldown = 0.0
-	eng._check_rules()
-	assert_gte(_events(eng, "save"), 1, "the clean save did not happen")
-	var hit := _first_block(61)
-	assert_false(hit.is_empty(), "the clean block did not happen")
-	assert_eq(MatchContactConstraints.breaches().size(), 0,
-		"the engine commits reported %s" % JSON.stringify(MatchContactConstraints.breaches()))
+	var save := TestMatchEnvelope.contact_line_save(45, Vector2(0.9, 34.0))
+	assert_gte(int(save["save_events"]), 1, "the clean save did not happen")
+	var block := TestMatchEnvelope.contact_block_run(61)
+	assert_true(bool(block["blocked"]), "the clean block did not happen")
+	assert_true((save["breaches"] as Array).is_empty(),
+		"the engine commits reported %s" % JSON.stringify(save["breaches"]))
+	assert_true((block["breaches"] as Array).is_empty(),
+		"the engine commits reported %s" % JSON.stringify(block["breaches"]))

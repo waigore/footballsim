@@ -99,6 +99,7 @@ screens:
   - scripts/ui/pre_match.gd
   - scripts/ui/pre_match_view.gd
   - scripts/ui/pre_match_side.gd
+  - scripts/ui/pre_match_subplots.gd
   - scripts/ui/leaf_text.gd
   - scripts/ui/pre_match_host.gd
   - scripts/ui/pre_match_model.gd
@@ -475,7 +476,7 @@ screens:
   - scripts/ui/pulse_arc_card.gd
   - scripts/ui/pulse_pill.gd
   - scripts/ui/league_pulse_doors.gd
-  baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/issue-1923-pulse.png
+  baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/issue-1923-league-pulse.png
 - id: league-news
   title: News
   kind: browse

@@ -34,6 +34,11 @@ The storyline scorer's named invariants live in one machine-readable registry,
 | C-STORY-11 | Pre-season friendlies emit no tag, headline, story, or suggestion. |
 | C-STORY-12 | Competitive played reports carry a truthful story; friendly, forfeit and void reports carry none. |
 
+Table-band signals read the standings only once both clubs have played: on
+matchweek one every club sits on zero, so `TITLE RACE`, `TOP-4 CLASH` and
+`RELEGATION` stay quiet until a played sample exists. The pre-match STREAK
+copy names the club, never its raw ID.
+
 ## Checker
 
 ```bash

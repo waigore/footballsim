@@ -1,6 +1,24 @@
 extends GdToolsTest
 
 
+
+
+var CHROME_CACHE := TestScratch.dir("cache_test_hud_chrome")
+
+
+func before_all() -> void:
+	PLDatabase.cache_dir = CHROME_CACHE
+	TestScratch.clear(CHROME_CACHE)
+	PLDatabase.reset()
+	PLDatabase.invalidate_caches()
+
+
+func after_all() -> void:
+	PLDatabase.reset()
+	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
+	TestScratch.clear(CHROME_CACHE)
+
+
 class FakeGame:
 	var engine = null
 	var hud = null
@@ -19,6 +37,7 @@ class FakeGame:
 	var skip_armed := false
 
 	var result_hold := false
+	var narrative_context: Dictionary = {}
 
 	var billing := MatchBilling.new()
 	var menus = null
@@ -1864,3 +1883,213 @@ func test_a_short_phone_scrolls_the_window() -> void:
 	hud.scroll_dugout(-99)
 	assert_eq(hud.dugout.scroll, 0, "the feed did not return to its first page")
 	hud.queue_free()
+
+class NarrativeHost:
+	var narrative_context: Dictionary = {}
+	var in_highlight := true
+	var mode := "full"
+	var match_time := 2.0
+
+
+func _narr_ctx() -> Dictionary:
+	return {
+		"friendly": false, "knockout": false, "league": true, "stage": "",
+		"final": false, "matchday": 10, "date": "2026-12-20",
+		"home_id": "ENG-MUN1", "away_id": "ENG-MCI1",
+		"home_name": "Manchester United", "away_name": "Manchester City",
+		"home_abbr": "MUN", "away_abbr": "MCI",
+		"home_short": "MUN", "away_short": "MCI",
+		"stakes_line": "1ST v 2ND · TITLE SIX-POINTER",
+		"aggregate": {}, "table": {"rows": [], "by_club": {}},
+		"home_position": 1, "away_position": 2,
+		"win_points": 3, "draw_points": 1, "relegation_places": 3,
+		"streaks": {"home": {"kind": "unbeaten", "run": 5, "club_abbr": "MUN",
+			"club_name": "Manchester United", "club_id": "ENG-MUN1"}, "away": {}},
+		"pressure": {"home": {"band": "secure"}, "away": {"band": "secure"}},
+		"scoring": {"players": {}, "ranked": [], "leader": {}, "clear": 0},
+		"race_totals": {}, "squad_by_key": {}, "reunion_by_key": {},
+		"discipline": {}, "cutoffs": [], "last_matchday": 38,
+		"milestones": [10, 20, 30, 40],
+	}
+
+
+func test_the_intro_banner_clamps_inside_the_safe_band() -> void:
+	var stakes := "2ND v 3RD · TITLE SIX-POINTER"
+	var desk: Dictionary = HudBannersBand.intro_layout(Vector2(1280, 720), false, 1.0,
+		stakes, false, 0.0, false, "play")
+	assert_true(bool(desk["show"]), "the desktop intro banner was hidden")
+	assert_true(bool(desk["show_stakes"]), "the desktop banner dropped a stakes subtitle")
+	assert_eq(float(desk["h"]), 118.0, "the stakes banner did not grow by one row")
+	assert_almost_eq(float(desk["y"]), 420.0, 0.01, "the desktop banner moved off its anchor")
+	assert_gte(float(desk["y"]), float(desk["band_top"]),
+		"the desktop banner rose into the scoreboard")
+	assert_lte(float(desk["y"]) + float(desk["h"]),
+		float(desk["band_bottom"]) + 0.01, "the desktop banner ran into the HUD toggle")
+	var plain: Dictionary = HudBannersBand.intro_layout(Vector2(1280, 720), false, 1.0,
+		"", false, 0.0, false, "play")
+	assert_false(bool(plain["show_stakes"]), "a plain match grew a stakes subtitle")
+	assert_eq(float(plain["h"]), 96.0, "a plain match changed the intro height")
+	var wide: Dictionary = HudBannersBand.intro_layout(Vector2(1600, 900), false, 1.0,
+		stakes, false, 0.0, false, "play")
+	assert_almost_eq(float(wide["y"]), 600.0, 0.01, "the 1600x900 banner moved off its anchor")
+	assert_gte(float(wide["y"]), float(wide["band_top"]),
+		"the 1600x900 banner rose into the scoreboard")
+	var phone: Dictionary = HudBannersBand.intro_layout(Vector2(1097, 507), true, 1.0,
+		stakes, false, 0.0, false, "play")
+	assert_true(bool(phone["show_stakes"]), "a 1097x507 phone could not fit the stakes line")
+	assert_lte(float(phone["y"]) + float(phone["h"]),
+		float(phone["band_bottom"]) + 0.01, "the phone banner ran into the HUD toggle")
+	var short: Dictionary = HudBannersBand.intro_layout(Vector2(844, 390), true, 1.0,
+		stakes, false, 0.0, false, "play")
+	assert_false(bool(short["show_stakes"]),
+		"an 844x390 phone kept the stakes subtitle over the team lines")
+	assert_eq(float(short["h"]), 96.0, "an 844x390 phone did not drop to the short card")
+	assert_almost_eq(float(short["y"]), float(short["band_top"]), 0.01,
+		"the short phone banner left the band top")
+
+
+func test_the_intro_banner_uses_real_time_and_suppresses_safely() -> void:
+	var stakes := "1ST v 2ND · TITLE SIX-POINTER"
+	var mid: Dictionary = HudBannersBand.intro_layout(Vector2(1280, 720), false, 6.5,
+		stakes, false, 0.0, false, "play")
+	assert_true(bool(mid["show"]), "the banner vanished before its fade ended")
+	assert_almost_eq(float(mid["alpha"]), 0.5, 0.01, "the fade did not run on real screen time")
+	assert_almost_eq(float(mid["x"]), 9.0, 0.01, "the slide did not follow the fade")
+	var gone: Dictionary = HudBannersBand.intro_layout(Vector2(1280, 720), false, 9.0,
+		stakes, false, 0.0, false, "play")
+	assert_false(bool(gone["show"]), "the banner stayed up after its fade")
+	for phase in ["goal", "half_time", "et_break", "shootout", "full_time"]:
+		var blocked: Dictionary = HudBannersBand.intro_layout(Vector2(1280, 720), false, 1.0,
+			stakes, false, 0.0, false, phase)
+		assert_false(bool(blocked["show"]), "the banner showed during %s" % phase)
+	var skipped: Dictionary = HudBannersBand.intro_layout(Vector2(1280, 720), false, 1.0,
+		stakes, true, 0.0, false, "play")
+	assert_false(bool(skipped["show"]), "the banner stayed up on skip")
+	var replay: Dictionary = HudBannersBand.intro_layout(Vector2(1280, 720), false, 1.0,
+		stakes, false, 0.2, false, "play")
+	assert_false(bool(replay["show"]), "the banner showed over a replay")
+	var rewind: Dictionary = HudBannersBand.intro_layout(Vector2(1280, 720), false, 1.0,
+		stakes, false, 0.0, true, "play")
+	assert_false(bool(rewind["show"]), "the banner showed over a live highlight rewind")
+
+
+func test_the_break_card_keeps_its_ladder_with_a_consequence() -> void:
+	var desktop := Vector2(1600, 900)
+	var bare: Dictionary = HudBreakPage.metrics(desktop, 0, 0)
+	assert_eq(bare["rect"], Rect2(570.0, 355.0, 460.0, 190.0),
+		"the shipped empty whistle card moved")
+	var with_line: Dictionary = HudBreakPage.metrics(desktop, 0, 0, true)
+	assert_true(bool(with_line["consequence"]), "an empty card could not fit its takeaway")
+	assert_eq(float((with_line["rect"] as Rect2).size.y), 212.0,
+		"the desktop consequence did not grow the card by 22 units")
+	assert_almost_eq(float(with_line["conseq_y"]), 164.0, 0.01,
+		"the desktop consequence landed off its slot")
+	assert_almost_eq(float(with_line["sub_y"]), 190.0, 0.01,
+		"the desktop action hint did not drop below the consequence")
+	var two: Dictionary = HudBreakPage.metrics(desktop, 2, 1, true)
+	assert_true(bool(two["consequence"]), "a two-goal card lost its consequence")
+	assert_eq(int(two["rows"]), 2, "the desktop card dropped a goal row for the takeaway")
+	assert_eq(float((two["rect"] as Rect2).size.y), 242.0,
+		"the desktop card did not grow by rows and consequence")
+	assert_almost_eq(float(two["conseq_y"]), 194.0, 0.01,
+		"the desktop consequence did not follow the goal rows")
+	var phone := Vector2(913, 411)
+	var compact: Dictionary = HudBreakPage.metrics(phone, 2, 0, true)
+	assert_true(bool(compact["consequence"]), "a phone card lost its consequence")
+	assert_eq(int(compact["rows"]), 1, "a phone row is not two entries")
+	assert_eq(float((compact["rect"] as Rect2).size.y), 163.0,
+		"the phone card did not grow by its consequence")
+	assert_almost_eq(float(compact["conseq_y"]), 127.0, 0.01,
+		"the phone consequence landed off its slot")
+	assert_almost_eq(float(compact["sub_y"]), 147.0, 0.01,
+		"the phone action hint did not drop below the consequence")
+	var crowded: Dictionary = HudBreakPage.metrics(phone, 8, 0, true)
+	assert_false(bool(crowded["consequence"]),
+		"a high-scoring phone card dropped a goal row for the takeaway")
+	assert_eq(int(crowded["rows"]), 2, "the crowded card lost its goal rows")
+	var squeezed: Dictionary = HudBreakPage.metrics(Vector2(640, 300), 4, 2, true)
+	assert_false(bool(squeezed["consequence"]), "a squeezed card painted a consequence")
+	assert_eq(int(squeezed["rows"]), 0, "a squeezed card drew goal rows it cannot fit")
+	var card: Rect2 = squeezed["rect"]
+	assert_gt(float(squeezed["sub_y"]), card.size.y - 4.0,
+		"a squeezed card still points at a clipped action hint")
+
+
+func test_the_hud_reads_the_narrative_context_and_draws_the_lines() -> void:
+	var engine := MatchEngine.new(61, "ENG-MUN1", "ENG-MCI1")
+	engine.phase = "goal"
+	engine.last_goal = {"team": 0, "conceded_by": 1, "scorer": "Amad", "minute": 22,
+		"own_goal": false}
+	engine.score = [1, 0]
+	engine.goal_sheet = [{"team": 0, "minute": 22, "scorer": "Amad", "own_goal": false}]
+	var hud := _hud(engine)
+	var ctx := _narr_ctx()
+	hud.game.narrative_context = ctx
+	hud.game.match_time = 1.0
+	hud.queue_redraw()
+	await get_tree().process_frame
+	engine.phase = "full_time"
+	hud.game.match_time = 20.0
+	hud.queue_redraw()
+	await get_tree().process_frame
+	var line := CommentaryContext.break_line(ctx, "full_time",
+		{"home_goals": 1, "away_goals": 0, "pens_home": -1, "pens_away": -1,
+		"shootout_done": false, "abandoned": false})
+	assert_eq(line, "MUN UNBEATEN IN 6", "the full-time consequence lost its settled streak")
+	var model: Dictionary = HudBannersBand.intro_layout(hud.design_vp(), false, hud.game.match_time,
+		CommentaryContext.stakes_subtitle(ctx), false, 0.0, false, "full_time")
+	assert_false(bool(model["show"]), "the intro card returned at full time")
+	hud.queue_free()
+
+
+func test_the_hud_model_reads_narrative_and_highlight_fields() -> void:
+	var host := NarrativeHost.new()
+	host.narrative_context = _narr_ctx()
+	var model := HudMatchContext.read_scene(host)
+	assert_false(model.narrative.is_empty(), "the HUD model dropped the narrative context")
+	assert_eq(str(model.narrative.get("stakes_line", "")),
+		"1ST v 2ND · TITLE SIX-POINTER", "the HUD model lost the stakes line")
+	assert_true(model.in_highlight, "the HUD model lost the live-highlight flag")
+	var bare := HudMatchContext.read_scene(null)
+	assert_true(bare.narrative.is_empty(), "a null scene grew a narrative context")
+	assert_false(bare.in_highlight, "a null scene read as a live highlight")
+
+
+func test_the_ticker_fits_by_measured_width_and_keeps_the_stake_leading() -> void:
+	var font: FontFile = load("res://fonts/BarlowCondensed-Medium.ttf")
+	var line := "GOAL! B. Šeško — AGG 2–2, LEVEL ON AGGREGATE"
+	var wide := HudCommentary.fit_text(line, font, 600.0, 13)
+	assert_eq(wide, line, "a wide ticker cut a line that fit")
+	var narrow := HudCommentary.fit_text(line, font, 150.0, 13)
+	assert_lte(font.get_string_size(narrow, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x, 150.0,
+		"the fitted ticker line still overflows its panel")
+	assert_true(narrow.ends_with("…"), "a cut ticker line grew no ellipsis")
+	assert_true(narrow.begins_with("GOAL!"), "the ticker sliced the event and stake off: " + narrow)
+	var long := "GOAL! E. Haaland — 20TH GOAL OF THE SEASON FOR MANCHESTER CITY"
+	var phone := HudCommentary.fit_text(long, font, 121.0, 13)
+	assert_lte(font.get_string_size(phone, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x, 121.0,
+		"the phone ticker line overflows its inner padding")
+	assert_true(phone.begins_with("GOAL!"), "the phone ticker lost the event word")
+	assert_true(phone.ends_with("…"), "the phone ticker grew no ellipsis")
+
+
+func test_no_database_query_runs_during_narration_or_hud_reads() -> void:
+	var ctx := _narr_ctx()
+	var cc := CommentaryContext.new(ctx)
+	var host := NarrativeHost.new()
+	host.narrative_context = ctx
+	var before := PLDatabase.query_count
+	cc.narrate("kickoff", 1, {"team_name": "Manchester United"})
+	cc.narrate("goal", 2, {"player": "Haaland", "own_goal": false, "penalty": false,
+		"team_short": "MUN", "other_short": "MCI", "home_short": "MUN",
+		"away_short": "MCI", "home_goals": 1, "away_goals": 0, "minute": 20})
+	cc.narrate("card", 3, {"player": "Rodri", "card": "yellow"})
+	cc.narrate("half_time", 4, {"a_short": "MUN", "a_score": 1, "b_short": "MCI",
+		"b_score": 0})
+	cc.narrate("full_time", 0, {"a_short": "MUN", "a_score": 1, "b_short": "MCI",
+		"b_score": 0})
+	CommentaryContext.break_line(ctx, "full_time", {"home_goals": 1, "away_goals": 0,
+		"abandoned": false})
+	HudMatchContext.read_scene(host)
+	assert_eq(PLDatabase.query_count, before,
+		"live narration or HUD reads touched SQLite")

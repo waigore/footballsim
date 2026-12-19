@@ -21,6 +21,7 @@ var _sides: Array = []
 var _news: Panel = null
 var _news_title: Label = null
 var _news_lines: Array = []
+var _sub: PreMatchSubplots = null
 var _geo: Dictionary = {}
 
 
@@ -58,17 +59,34 @@ static func skip_rect(vp: Vector2, touch: bool) -> Rect2:
 	return Rect2(x, kick.position.y, width, kick.size.y)
 
 
-static func geometry(vp: Vector2, touch: bool, offers_skip := true) -> Dictionary:
+static func geometry(vp: Vector2, touch: bool, offers_skip := true,
+		subplot_h := 0.0) -> Dictionary:
 	var compact := vp.y < 620.0 or vp.x < 860.0
 	var top := HEADER + 8.0
 	var col_w := (vp.x - 72.0) * 0.5
 	var news_y := vp.y - 12.0 - NEWS_H
 	var rows := 3 if compact else 4
-	var room: float = news_y - top - 26.0 - 16.0 - rows * ROW - 10.0 - QUOTE_H - 4.0
-	var pitch_h := clampf(minf(col_w * 0.56, room), 76.0, 268.0)
+	var sub_h := maxf(subplot_h, 0.0)
+	var reserve := 4.0 if sub_h <= 0.0 else sub_h + 16.0
+	var room: float = news_y - top - 26.0 - 16.0 - float(rows) * ROW - 10.0 \
+		- QUOTE_H - reserve
+	if sub_h > 0.0 and room < 76.0:
+		if compact and rows > 2:
+			rows = 2
+			room = news_y - top - 26.0 - 16.0 - float(rows) * ROW - 10.0 \
+				- QUOTE_H - reserve
+		if room < 76.0:
+			sub_h = 0.0
+			rows = 3 if compact else 4
+			reserve = 4.0
+			room = news_y - top - 26.0 - 16.0 - float(rows) * ROW - 10.0 \
+				- QUOTE_H - reserve
 	var pitch_y := top + 26.0
+	var pitch_h := clampf(minf(col_w * 0.56, room), 76.0, 268.0)
 	var out_y := pitch_y + pitch_h + 16.0
-	var quote_y: float = out_y + rows * ROW + 10.0
+	var quote_y: float = out_y + float(rows) * ROW + 10.0
+	var sub_rect := Rect2(GUTTER, news_y - 8.0 - sub_h, vp.x - 2.0 * GUTTER, sub_h) \
+		if sub_h > 0.0 else Rect2(GUTTER, news_y - 8.0, vp.x - 2.0 * GUTTER, 0.0)
 	var kick := kick_rect(vp, touch)
 	var buttons := [{"id": "back", "rect": LeagueExtra.back_rect(touch)}]
 	if offers_skip:
@@ -82,6 +100,8 @@ static func geometry(vp: Vector2, touch: bool, offers_skip := true) -> Dictionar
 		"away_out": Rect2(GUTTER + col_w + GUTTER, out_y, col_w, rows * ROW),
 		"home_quote": Rect2(GUTTER, quote_y, col_w, QUOTE_H),
 		"away_quote": Rect2(GUTTER + col_w + GUTTER, quote_y, col_w, QUOTE_H),
+		"subplots": sub_rect,
+		"subplot_h": sub_h,
 		"news": Rect2(GUTTER, news_y, vp.x - 2.0 * GUTTER, NEWS_H),
 		"rows": rows,
 		"buttons": buttons,
@@ -153,6 +173,10 @@ func _build() -> void:
 		add_child(line)
 		_news_lines.append(line)
 
+	_sub = PreMatchSubplots.new()
+	_sub.name = "Subplots"
+	add_child(_sub)
+
 	for id in ["back", "kick", "skip"]:
 		var door := PickerDoor.new()
 		door.name = "Door_" + id
@@ -163,7 +187,9 @@ func _build() -> void:
 func layout(vp: Vector2) -> Dictionary:
 	size = vp
 	position = Vector2.ZERO
-	_geo = geometry(vp, bool(sheet.touch), _offers_skip())
+	var items: Array = (sheet.view.get("narrative", {}) as Dictionary).get("subplots", [])
+	var plan_h: float = PreMatchSubplots.height(vp, bool(sheet.touch), items)
+	_geo = geometry(vp, bool(sheet.touch), _offers_skip(), plan_h)
 	_backdrop.position = Vector2.ZERO
 	_backdrop.size = vp
 	_place_header(vp)
@@ -178,6 +204,7 @@ func layout(vp: Vector2) -> Dictionary:
 		_geo["away_pitch"], _geo["away_out"], _geo["away_quote"], rows
 	)
 	_place_news(_geo)
+	_sub.settle(_geo["subplots"], items, bool(sheet.touch), vp)
 	_entity_doors()
 	return _geo
 
@@ -203,6 +230,19 @@ func _entity_doors() -> void:
 			sheet.names.add_player(zone["rect"] as Rect2, str(zone["player_id"]))
 		for zone in side.out_zones:
 			sheet.names.add_player(zone["rect"] as Rect2, str(zone["player_id"]))
+	for raw in _sub.zones:
+		var zone: Dictionary = raw
+		var kind := str(zone.get("kind", ""))
+		var id := str(zone.get("id", ""))
+		var rect: Rect2 = zone.get("rect", Rect2())
+		if id == "" or rect.size.x <= 0.0:
+			continue
+		if kind == "player":
+			doors.append({"id": EntityLabel.player_door(id), "rect": rect})
+			sheet.names.add_player(rect, id)
+		elif kind == "club":
+			doors.append({"id": EntityLabel.club_door(id), "rect": rect})
+			sheet.names.add(rect, id)
 	_geo["buttons"] = doors
 
 

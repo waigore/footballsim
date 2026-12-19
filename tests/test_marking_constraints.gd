@@ -105,20 +105,20 @@ func test_the_dugout_emits_closed_values_within_the_cap() -> void:
 	MarkingConstraints.enabled = true
 	MarkingConstraints.clear()
 	for seed_value in range(16):
-		var eng := MatchEngine.new(2000 + seed_value)
-		eng.phase = "play"
+		var script: Array = []
 		for minute in [12, 31, 55, 72, 86]:
-			eng.clock = float(minute) * 60.0
-			eng.manager.on_event("goal", {"team": seed_value % 2})
-			eng.manager.on_event("card", {"team": 1 - seed_value % 2, "red": minute == 72})
-			eng.manager.tick(60.0)
+			script.append({"minute": minute, "events": [
+				{"kind": "goal", "data": {"team": seed_value % 2}},
+				{"kind": "card", "data": {"team": 1 - seed_value % 2, "red": minute == 72}},
+			]})
+		var out := TestMatchEnvelope.dugout_board_run(2000 + seed_value, script)
 		for t in range(2):
-			var style: Dictionary = eng.style_of(t)
+			var style: Dictionary = out["styles"][t]
 			assert_true(Tactics.PRESS_TRIGGERS.has(str(style["press_trigger"])),
 				"seed %d emitted an open press trigger" % seed_value)
 			assert_true(Tactics.MARKING_MODES.has(str(style["marking"])),
 				"seed %d emitted an open marking value" % seed_value)
-			assert_lte(int(eng.manager.changes[t]), MatchManager.TACTICS_CAP,
+			assert_lte(int(out["changes"][t]), MatchManager.TACTICS_CAP,
 				"seed %d broke the change cap" % seed_value)
 	assert_true(MarkingConstraints.breaches().is_empty(),
 		"the wired dugout broke a marking invariant: %s" % str(MarkingConstraints.breaches()))
@@ -132,18 +132,17 @@ func test_the_same_seed_replays_the_same_boards() -> void:
 
 
 func _replay(seed_value: int) -> Array:
-	var eng := MatchEngine.new(seed_value)
-	eng.phase = "play"
+	var script: Array = []
 	for minute in [8, 19, 34, 47, 63, 78, 88]:
-		eng.clock = float(minute) * 60.0
-		eng.manager.on_event("goal", {"team": minute % 2})
-		eng.manager.tick(60.0)
-	var out: Array = []
+		script.append({"minute": minute,
+			"events": [{"kind": "goal", "data": {"team": minute % 2}}]})
+	var out := TestMatchEnvelope.dugout_board_run(seed_value, script)
+	var lines: Array = []
 	for t in range(2):
-		var board: Dictionary = eng.manager.tactics_for(t).to_dict()
-		out.append(board["opposition"])
-		out.append(int(eng.manager.changes[t]))
-	return out
+		var board: Dictionary = out["boards"][t]
+		lines.append(board["opposition"])
+		lines.append(int(out["changes"][t]))
+	return lines
 
 
 func test_the_band_formula_holds_over_a_seeded_style_grid() -> void:
@@ -201,19 +200,19 @@ func test_seeded_wired_matches_stay_closed_and_breach_free() -> void:
 	MarkingConstraints.enabled = true
 	MarkingConstraints.clear()
 	for seed_value in range(24):
-		var eng := MatchEngine.new(4000 + seed_value)
-		eng.phase = "play"
+		var script: Array = []
 		for raw_minute in [6, 15, 28, 41, 54, 67, 80, 90]:
 			var minute: int = int(raw_minute)
-			eng.clock = float(minute) * 60.0
 			var team: int = (seed_value + minute) % 2
-			eng.manager.on_event("goal", {"team": team})
+			var events: Array = [{"kind": "goal", "data": {"team": team}}]
 			if minute % 3 == 0:
-				eng.manager.on_event("card", {"team": 1 - team, "red": minute == 67})
-			eng.manager.on_event("opponent_tactics", {"team": 1 - team})
-			eng.manager.tick(60.0)
+				events.append({"kind": "card",
+					"data": {"team": 1 - team, "red": minute == 67}})
+			events.append({"kind": "opponent_tactics", "data": {"team": 1 - team}})
+			script.append({"minute": minute, "events": events})
+		var out := TestMatchEnvelope.dugout_board_run(4000 + seed_value, script)
 		for t in range(2):
-			var style: Dictionary = eng.style_of(t)
+			var style: Dictionary = out["styles"][t]
 			assert_true(Tactics.PRESS_TRIGGERS.has(str(style["press_trigger"])),
 				"seed %d team %d used an open trigger" % [seed_value, t])
 			assert_true(Tactics.MARKING_MODES.has(str(style["marking"])),

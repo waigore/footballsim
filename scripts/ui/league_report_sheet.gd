@@ -16,12 +16,16 @@ const NAME_INSET := LeagueReportCompact.NAME_INSET
 const ALL_CHIP := LeagueReportFilters.ALL_CHIP
 const INTEREST_CHIP := LeagueReportFilters.INTEREST_CHIP
 
-static func caption_y(story_h: float = 0.0) -> float:
-	return ReportChrome.caption_y() + MatchStoryBlock.caption_shift(story_h)
+static func caption_y(story_h: float = 0.0, shift: float = 0.0) -> float:
+	return ReportChrome.caption_y() + shift + MatchStoryBlock.caption_shift(story_h)
 
 
-static func events_top(story_h: float = 0.0) -> float:
-	return ReportChrome.events_top() + MatchStoryBlock.caption_shift(story_h)
+static func events_top(story_h: float = 0.0, shift: float = 0.0) -> float:
+	return ReportChrome.events_top() + shift + MatchStoryBlock.caption_shift(story_h)
+
+
+static func _touch_top(vp: Vector2, touch: bool) -> float:
+	return maxf(HEADER, SearchBand.field_over_band(vp).end.y) if touch else HEADER
 
 
 static func row_h() -> float:
@@ -65,14 +69,15 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	if not roundup.is_empty():
 		items.append({"id": "continue", "kind": "button", "label": "CONTINUE", "primary": true,
 			"pinned": true, "rect": LeagueExtra.primary_rect(vp, 140.0, touch)})
-	var y := HEADER + 70.0
-	var chips := LeagueReportFilters.chips(vp, flags, touch, HEADER)
+	var filter_top := _touch_top(vp, touch)
+	var y: float = filter_top + (70.0 if filter_top == HEADER else 12.0)
+	var chips := LeagueReportFilters.chips(vp, flags, touch, filter_top)
 	if not chips.is_empty():
 		var strip_h: float = LeagueReportFilters.strip_height(touch)
 		items.append({"id": "", "kind": "band", "pinned": true,
-			"rect": Rect2(0.0, HEADER, vp.x, strip_h)})
+			"rect": Rect2(0.0, filter_top, vp.x, strip_h)})
 		items.append_array(chips)
-		y = HEADER + strip_h + 14.0
+		y = filter_top + strip_h + 14.0
 	var stories: Dictionary = view.get("storylines", {})
 	if not stories.is_empty():
 		var heads := HeadlineStrip.layout(vp, stories, y, touch, false,
@@ -102,14 +107,21 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 		numbered.append({"event": e, "goal": ordinal, "fx": fx})
 
 
+	var head_shift := 0.0
+	if touch:
+		var head_top: float = ReportChrome.head_y() \
+			- float(ReportChrome.HEAD_SIZE) * 1.1
+		head_shift = maxf(0.0,
+			SearchBand.field_over_band(vp).end.y + 10.0 - head_top)
+	view["head_shift"] = head_shift
 	var story: Dictionary = view.get("match_story", {})
 	var story_h := MatchStoryBlock.content_height(vp, story)
 	view["story_height"] = story_h
-	var story_block := MatchStoryBlock.layout(vp, story, MatchStoryBlock.top_y())
+	var story_block := MatchStoryBlock.layout(vp, story, MatchStoryBlock.top_y(head_shift))
 	if not (story_block.get("item", {}) as Dictionary).is_empty():
 		items.append(story_block["item"])
 	var places := columns(vp)
-	var top := events_top(story_h)
+	var top := events_top(story_h, head_shift)
 	var cursors := {"home": top, "away": top}
 	var row_h := row_h()
 	var clip_h := clip_h()

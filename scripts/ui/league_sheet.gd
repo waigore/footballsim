@@ -82,7 +82,7 @@ func _plan_lane(vp: Vector2, touch := false, can_suggest := false) -> Dictionary
 	var suggest_h: float = UiChrome.tap_h(20.0, touch)
 	var drop: float = 24.0
 	if touch:
-		drop = 2.0 + suggest_h + 8.0 if can_suggest else 16.0
+		drop = 24.0 + suggest_h + 8.0 if can_suggest else 16.0
 	return {"left": 24.0, "right": vp.x - 24.0, "top": top + drop, "chrome_top": top,
 		"suggest_h": suggest_h}
 
@@ -92,7 +92,10 @@ func hub_layout(vp: Vector2, state: Dictionary) -> Array:
 	var can_suggest := bool(state.get("can_suggest", false))
 	var full_plan: Array = state.get("plan", [])
 	var flags := LeagueHubFilters.flags(state, full_plan)
-	var built: Dictionary = LeagueHubFilters.strip(vp, flags, full_plan, touch, HEADER,
+	var filter_top := HEADER
+	if touch:
+		filter_top = maxf(HEADER, SearchBand.field_over_band(vp).end.y)
+	var built: Dictionary = LeagueHubFilters.strip(vp, flags, full_plan, touch, filter_top,
 		float(state.get("hub_scroll", 0.0)))
 	var chips: Array = built.get("items", [])
 	var shown: Array = LeagueHubFilters.shown(full_plan, flags)
@@ -100,7 +103,7 @@ func hub_layout(vp: Vector2, state: Dictionary) -> Array:
 	var offset: float = LeagueHubFilters.strip_height(touch) if not chips.is_empty() else 0.0
 	filter_band = built.get("view", Rect2()) if not chips.is_empty() else Rect2()
 	filter_max = float(built.get("max_scroll", 0.0))
-	var content_top: float = HEADER + offset
+	var content_top: float = filter_top + offset
 	var summary_h := 16.0 if filtered else 0.0
 	var lane := _plan_lane(vp, touch, can_suggest)
 	var rows_top: float = content_top + (float(lane["top"]) - HEADER) + summary_h
@@ -115,8 +118,13 @@ func hub_layout(vp: Vector2, state: Dictionary) -> Array:
 	if can_suggest:
 		var left_w: float = float(lane["right"]) - 24.0
 		var suggest_y: float = content_top + (float(lane["chrome_top"]) - HEADER) + 2.0
+		var suggest_rect := Rect2(24.0 + left_w - 150.0, suggest_y, 150.0,
+			float(lane["suggest_h"]))
+		if touch:
+			suggest_rect = Rect2(24.0, content_top + 24.0 + summary_h, vp.x - 48.0,
+				float(lane["suggest_h"]))
 		items.append({"id": "suggest", "kind": "chip", "label": "SUGGEST WATCHES",
-			"rect": Rect2(24.0 + left_w - 150.0, suggest_y, 150.0, float(lane["suggest_h"]))})
+			"rect": suggest_rect})
 
 
 	items.append(LeagueExtra.back_item(touch))

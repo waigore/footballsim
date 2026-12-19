@@ -24,7 +24,8 @@ static func band(vp: Vector2) -> Rect2:
 		maxf(bottom - top, 0.0))
 
 
-static func metrics(vp: Vector2, home_goals: int = 0, away_goals: int = 0) -> Dictionary:
+static func metrics(vp: Vector2, home_goals: int = 0, away_goals: int = 0,
+		has_consequence: bool = false) -> Dictionary:
 	var compact := HudLayout.is_compact(vp)
 	var base: float = COMPACT_BASE_H if compact else BASE_H
 	var step: float = COMPACT_LINE_H if compact else LINE_H
@@ -41,12 +42,15 @@ static func metrics(vp: Vector2, home_goals: int = 0, away_goals: int = 0) -> Di
 	else:
 		needed = maxi(home_goals, away_goals)
 	var rows: int = mini(maxi(needed, 0), capacity) if room else 0
+	var extra: float = 18.0 if compact else 22.0
+	var show_conseq: bool = has_consequence and room \
+		and base + step * float(rows) + extra <= band.size.y
+	var h: float = base + step * float(rows) + (extra if show_conseq else 0.0)
 	var w: float = minf(W, vp.x - 2.0 * HudLayout.PANEL_MARGIN)
 	var x: float = vp.x * 0.5 - w * 0.5
 	if compact:
 		x = HudLayout.PANEL_MARGIN
 		w = minf(HudLayout.scoreboard_rect(vp).size.x, vp.x - 2.0 * HudLayout.PANEL_MARGIN)
-	var h: float = base + step * float(rows)
 	var y: float = vp.y * 0.5 - h * 0.5
 	var squeezed := false
 	if band.size.y >= h:
@@ -56,10 +60,13 @@ static func metrics(vp: Vector2, home_goals: int = 0, away_goals: int = 0) -> Di
 		y = band.position.y
 		squeezed = true
 		rows = 0
+		show_conseq = false
 	var title_y: float = 30.0 if compact else 48.0
 	var title_size: int = 20 if compact else 30
 	var score_y: float = 70.0 if compact else 104.0
 	var score_size: int = 34 if compact else 48
+	var conseq_y := 0.0
+	var conseq_size: int = 10 if compact else 12
 	var sub_y: float = (COMPACT_SUB_Y if compact else SUB_Y) + step * float(rows)
 	if squeezed:
 		title_size = 14
@@ -67,6 +74,13 @@ static func metrics(vp: Vector2, home_goals: int = 0, away_goals: int = 0) -> Di
 		score_size = int(clampf(h * 0.46, 18.0, 34.0))
 		score_y = h * 0.82
 		sub_y = h + 12.0
+	elif show_conseq:
+		if compact:
+			conseq_y = 114.0 + step * float(rows)
+			sub_y = 134.0 + step * float(rows)
+		else:
+			conseq_y = 164.0 + step * float(rows)
+			sub_y = 190.0 + step * float(rows)
 	return {
 		"rect": Rect2(x, y, w, h),
 		"rows": rows,
@@ -82,6 +96,9 @@ static func metrics(vp: Vector2, home_goals: int = 0, away_goals: int = 0) -> Di
 		"rows_y": COMPACT_ROWS_Y if compact else ROWS_Y,
 		"step": step,
 		"line_size": 10 if compact else 12,
-		"sub_y": (COMPACT_SUB_Y if compact else SUB_Y) + step * float(rows),
+		"sub_y": sub_y,
 		"sub_size": 9 if compact else 10,
+		"consequence": show_conseq,
+		"conseq_y": conseq_y,
+		"conseq_size": conseq_size,
 	}

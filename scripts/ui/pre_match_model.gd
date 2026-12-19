@@ -5,7 +5,8 @@ extends RefCounted
 const FORM_LEN := 5
 
 
-static func build(home_id: String, away_id: String, fixture: Dictionary, season: LeagueSeason) -> Dictionary:
+static func build(home_id: String, away_id: String, fixture: Dictionary,
+		season: LeagueSeason) -> Dictionary:
 	var home := TeamData.get_team(home_id)
 	var away := TeamData.get_team(away_id)
 	if home.is_empty() or away.is_empty():
@@ -23,30 +24,24 @@ static func build(home_id: String, away_id: String, fixture: Dictionary, season:
 	var away_formation := str(away_choice.get("chosen", away.get("formation", "")))
 	var home_preferred := _preferred(home)
 	var away_preferred := _preferred(away)
-	var seed := _seed(home_id, away_id, fixture)
-	var table := _positions(season) if live else {}
+	var home_stand_in := _stand_in(home_xi)
+	var away_stand_in := _stand_in(away_xi)
+	var home_absences := _absences(home_id, competition_id, stage) if live else []
+	var away_absences := _absences(away_id, competition_id, stage) if live else []
+	var home_tired := _tired(home_xi) if live else []
+	var away_tired := _tired(away_xi) if live else []
+	var narrative := MatchNarrativeContext.build(home_id, away_id, fixture, season, {
+		"home_xi": home_xi, "away_xi": away_xi,
+		"home_absences": home_absences, "away_absences": away_absences,
+		"home_stand_in": home_stand_in, "away_stand_in": away_stand_in,
+	})
+	var table := _positions(season, narrative) if live else {}
 	var home_pos := int(table.get(home_id, 0))
 	var away_pos := int(table.get(away_id, 0))
-	var ctx := {
-		"derby": PreMatchCopy.derby(home_id, away_id),
-		"matchday": billing.matchday,
-		"home_position": home_pos,
-		"away_position": away_pos,
-
-
-		"friendly": billing.friendly,
-		"competition": billing.full_name,
-		"round": billing.round_prose(),
-		"venue": MatchVenue.name_of(fixture, home_id),
-	}
 	var home_form := _form(season, home_id) if live else ""
 	var away_form := _form(season, away_id) if live else ""
-	var home_ctx := ctx.duplicate(true)
-	home_ctx["form"] = home_form
-	home_ctx["position"] = home_pos
-	var away_ctx := ctx.duplicate(true)
-	away_ctx["form"] = away_form
-	away_ctx["position"] = away_pos
+	var copies := _copy(home_id, away_id, home, away, fixture, billing, narrative,
+		home_pos, away_pos, home_form, away_form)
 	var date := str(fixture.get("kickoff", ""))
 	var watch_id := str(season.watching_fixture) if season != null else ""
 	return {
@@ -54,20 +49,20 @@ static func build(home_id: String, away_id: String, fixture: Dictionary, season:
 		"home_xi": home_xi, "away_xi": away_xi,
 		"home_formation": home_formation, "away_formation": away_formation,
 		"home_preferred": home_preferred, "away_preferred": away_preferred,
-		"home_stand_in": _stand_in(home_xi), "away_stand_in": _stand_in(away_xi),
+		"home_stand_in": home_stand_in, "away_stand_in": away_stand_in,
 		"home_captain": _captain(home_xi), "away_captain": _captain(away_xi),
 		"home_short": MatchFloor.is_short(home_xi.size()),
 		"away_short": MatchFloor.is_short(away_xi.size()),
 		"home_short_label": _short_label(home_xi),
 		"away_short_label": _short_label(away_xi),
 		"floor_notice": _floor_notice(home, away, home_xi.size(), away_xi.size()),
-		"home_absences": _absences(home_id, competition_id, stage) if live else [],
-		"away_absences": _absences(away_id, competition_id, stage) if live else [],
-		"home_tired": _tired(home_xi) if live else [],
-		"away_tired": _tired(away_xi) if live else [],
-		"home_quote": PreMatchCopy.quote(seed, home, away, home_ctx),
-		"away_quote": PreMatchCopy.quote(seed + 17, away, home, away_ctx),
-		"news": PreMatchCopy.news(seed, home, away, ctx),
+		"home_absences": home_absences,
+		"away_absences": away_absences,
+		"home_tired": home_tired,
+		"away_tired": away_tired,
+		"home_quote": copies["home_quote"],
+		"away_quote": copies["away_quote"],
+		"news": copies["news"],
 		"home_form": home_form, "away_form": away_form,
 		"home_position": home_pos, "away_position": away_pos,
 		"caption": billing.caption(),
@@ -80,6 +75,54 @@ static func build(home_id: String, away_id: String, fixture: Dictionary, season:
 		"kick": "CONTINUE" if live and not fixture.is_empty() else "KICK OFF",
 		"skip": watch_id != "" and str(fixture.get("id", "")) == watch_id,
 		"back": "BACK",
+		"narrative": narrative,
+	}
+
+
+static func _copy(home_id: String, away_id: String, home: Dictionary, away: Dictionary,
+		fixture: Dictionary, billing: MatchBilling, narrative: Dictionary,
+		home_pos: int, away_pos: int, home_form: String, away_form: String) -> Dictionary:
+	var seed := _seed(home_id, away_id, fixture)
+	var home_pressure: Dictionary = (narrative.get("pressure", {}) as Dictionary).get(
+		"home", {})
+	var away_pressure: Dictionary = (narrative.get("pressure", {}) as Dictionary).get(
+		"away", {})
+	var home_streak: Dictionary = (narrative.get("streaks", {}) as Dictionary).get(
+		"home", {})
+	var away_streak: Dictionary = (narrative.get("streaks", {}) as Dictionary).get(
+		"away", {})
+	var knockout := bool(narrative.get("knockout", false))
+	var title_race := home_pos > 0 and away_pos > 0 and home_pos <= 4 and away_pos <= 4
+	var ctx := {
+		"derby": PreMatchCopy.derby(home_id, away_id),
+		"matchday": billing.matchday,
+		"home_position": home_pos,
+		"away_position": away_pos,
+		"friendly": billing.friendly,
+		"competition": billing.full_name,
+		"round": billing.round_prose(),
+		"venue": MatchVenue.name_of(fixture, home_id),
+		"storyline_tag": str(narrative.get("news_tag", "")),
+		"storyline_detail": str(narrative.get("news_detail", "")),
+	}
+	var home_ctx := ctx.duplicate(true)
+	home_ctx["form"] = home_form
+	home_ctx["position"] = home_pos
+	home_ctx["knockout"] = knockout
+	home_ctx["pressure"] = _under_pressure(home_pressure)
+	home_ctx["unbeaten"] = _unbeaten_run(home_streak)
+	home_ctx["title_race"] = title_race
+	var away_ctx := ctx.duplicate(true)
+	away_ctx["form"] = away_form
+	away_ctx["position"] = away_pos
+	away_ctx["knockout"] = knockout
+	away_ctx["pressure"] = _under_pressure(away_pressure)
+	away_ctx["unbeaten"] = _unbeaten_run(away_streak)
+	away_ctx["title_race"] = title_race
+	return {
+		"home_quote": PreMatchCopy.quote(seed, home, away, home_ctx),
+		"away_quote": PreMatchCopy.quote(seed + 17, away, home, away_ctx),
+		"news": PreMatchCopy.news(seed, home, away, ctx),
 	}
 
 
@@ -152,13 +195,28 @@ static func _captain(xi: Array) -> String:
 	return best
 
 
-static func _positions(season: LeagueSeason) -> Dictionary:
+static func _positions(season: LeagueSeason, narrative: Dictionary = {}) -> Dictionary:
 	var out := {}
+	var snap: Dictionary = (narrative.get("table", {}) as Dictionary).get("by_club", {})
+	if not snap.is_empty():
+		for club in snap.keys():
+			out[str(club)] = int((snap[club] as Dictionary).get("position", 0))
+		return out
 	if season == null or season.record == null:
 		return out
 	for row in season.record.standings.table():
 		out[str(row["club_id"])] = int(row["position"])
 	return out
+
+
+static func _under_pressure(info: Dictionary) -> bool:
+	return MatchNarrativeLines.PRESSURE_BANDS.has(str(info.get("band", "")))
+
+
+static func _unbeaten_run(streak: Dictionary) -> int:
+	if str(streak.get("kind", "")) == "unbeaten":
+		return int(streak.get("run", 0))
+	return 0
 
 
 static func _form(season: LeagueSeason, club_id: String) -> String:

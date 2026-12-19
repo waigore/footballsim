@@ -13,6 +13,7 @@ var match_port: MatchPort = null
 var engine = null
 
 var briefing: Dictionary = {}
+var narrative: Dictionary = {}
 var match_rules: Dictionary = {}
 
 var building = null
@@ -55,6 +56,7 @@ func resume() -> bool:
 		return false
 	engine = null
 	season.finishing = false
+	_set_narrative({})
 	if host.layer != null:
 		host.layer.visible = false
 	if host.screen != null:
@@ -92,6 +94,7 @@ func clear() -> void:
 	engine = null
 	briefing = {}
 	match_rules = {}
+	_set_narrative({})
 	abort_build()
 
 
@@ -112,9 +115,11 @@ func on_match_requested(home: String, away: String, fixture_id: String) -> void:
 	var prematch = match_port.prematch()
 	if prematch != null:
 		var req := PreMatchModel.build(home, away, fx, season)
+		_set_narrative(req.get("narrative", {}))
 		prematch.ask(req, Callable(self, "kick_briefing"),
 			Callable(self, "back_from_briefing"), Callable(self, "skip_briefing"))
 		return
+	_set_narrative({})
 	start_watch(home, away)
 
 
@@ -123,6 +128,7 @@ func kick_briefing() -> void:
 
 
 func back_from_briefing() -> void:
+	_set_narrative({})
 	if host.season != null:
 		host.season.cancel_watch()
 	briefing = {}
@@ -134,6 +140,7 @@ func back_from_briefing() -> void:
 
 
 func skip_briefing() -> void:
+	_set_narrative({})
 	var fixture_id := str(briefing.get("fixture", ""))
 	briefing = {}
 	if host.season != null:
@@ -160,6 +167,7 @@ func start_watch(home: String, away: String) -> void:
 		var decider := str(match_rules.get("decider", ""))
 		port.game.engine.requires_winner = decider != ""
 		port.game.engine.extra_time_allowed = decider == "extra_time"
+		port.game.engine.narrator = CommentaryContext.narrator(narrative)
 	port.set_paused(false)
 	port.set_hud_visible(true)
 
@@ -237,3 +245,14 @@ func on_goal_clip_done() -> void:
 	if host.layer != null:
 		host.layer.visible = true
 	host.screen.refresh()
+
+
+func _set_narrative(ctx: Dictionary) -> void:
+	narrative = ctx
+	if host == null or host.game == null:
+		return
+	var game = host.game
+	if "narrative_context" in game:
+		game.narrative_context = ctx
+	if "billing" in game and game.billing is MatchBilling:
+		(game.billing as MatchBilling).set_meta(&"narrative", ctx)

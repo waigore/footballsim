@@ -214,7 +214,7 @@ agents:
   export-ios-debug:
     skill: export-ios-debug
     provider: grok
-    enabled: true
+    enabled: false
     prompt: |
       Run the export-ios-debug skill unattended.
       Parallel id: {parallel_id}. Assigned issue: {issue}.
