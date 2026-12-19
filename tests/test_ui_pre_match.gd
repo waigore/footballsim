@@ -82,11 +82,19 @@ func test_the_phone_doors_meet_the_tap_floor_and_back_keeps_its_lane() -> void:
 	for vp in VIEWPORTS:
 		for touch in [false, true]:
 			_open(vp, touch)
+			var back: Rect2 = screen.rect_for("back")
+			var kick: Rect2 = screen.rect_for("kick")
 			assert_eq(
-				screen.rect_for("back"),
+				back,
 				LeagueExtra.back_rect(touch),
 				"BACK left the header lane at %s (touch %s)" % [vp, touch]
 			)
+			assert_almost_eq(kick.end.x, vp.x - 24.0, 0.5,
+				"the kick is not top-right at %s (touch %s)" % [vp, touch])
+			assert_lte(kick.end.y, PreMatchView.HEADER + 0.01,
+				"the kick left the header at %s (touch %s)" % [vp, touch])
+			assert_gt(kick.position.x, back.end.x,
+				"the kick sits on BACK at %s (touch %s)" % [vp, touch])
 	for vp in [PHONE, SMALL]:
 		_open(vp, true)
 		for item in screen.buttons:

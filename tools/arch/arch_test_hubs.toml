@@ -101,21 +101,3 @@
   "test_ui_result_lines.gd",
 ]
 
-"scripts/ui/league_screen.gd" = [
-  "test_league_sheets.gd",
-  "test_league_ui.gd",
-  "test_league_surface.gd",
-  "test_league_system.gd",
-  "test_ui_league_drawer.gd",
-  "test_ui_menu_screen.gd",
-  "test_ui_start_board.gd",
-  "test_ui_state.gd",
-  "test_interest_long_press.gd",
-  "test_jobs_ui.gd",
-  "test_multi_league.gd",
-  "test_league_advance_date.gd",
-  "test_league_busy.gd",
-  "test_league_rules_ui.gd",
-  "test_league_europe_ui.gd",
-]
-

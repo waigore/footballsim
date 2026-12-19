@@ -26,7 +26,7 @@ func before_all() -> void:
 			fixture = str(row["id"])
 	host = FakeWatchHost.new()
 	host.season = season
-	host.screen = LeagueScreen.new()
+	host.screen = FakeWatchScreen.new()
 	add_child(host.screen)
 	host.screen.season = season
 	watch = LeagueWatch.new(host)
@@ -92,7 +92,7 @@ func test_leaving_the_report_drops_the_build_and_stores_nothing() -> void:
 	watch.build_fixture = fixture
 	watch.build_index = 0
 	host.screen.clip_loading = true
-	host.screen.mode = LeagueScreen.MODE_HUB
+	host.screen.mode = FakeWatchScreen.MODE_HUB
 	watch.tick()
 	assert_null(watch.building, "leaving the report kept the build")
 	assert_false(host.screen.clip_loading, "leaving the report left the loading door up")
@@ -144,6 +144,31 @@ func test_a_leftover_watch_still_hands_the_season_back() -> void:
 		"a watch the broadcast already recorded left the season finishing")
 	assert_eq(season.watching_fixture, "", "the season still waits for that watch")
 	assert_true(bool(season.report(held)["played"]), "the finished watch was never recorded")
+
+class FakeWatchPages extends RefCounted:
+	var screen = null
+
+	func show_report(_fixture_id: String) -> void:
+		screen.mode = FakeWatchScreen.MODE_REPORT
+		screen.refresh()
+
+
+class FakeWatchScreen extends Control:
+	const MODE_REPORT := LeagueModes.MODE_REPORT
+	const MODE_HUB := LeagueModes.MODE_HUB
+	var season = null
+	var mode := MODE_HUB
+	var clip_loading := false
+	var pages: FakeWatchPages = null
+	var refreshes := 0
+
+	func _init() -> void:
+		pages = FakeWatchPages.new()
+		pages.screen = self
+
+	func refresh() -> void:
+		refreshes += 1
+
 
 class FakeWatchHost:
 	var season = null
