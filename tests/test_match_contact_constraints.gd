@@ -25,12 +25,12 @@ func _ids(report: Dictionary) -> Array:
 	return out
 
 
-func test_the_registry_reads_five_predicates() -> void:
+func test_the_registry_reads_six_predicates() -> void:
 	var counts := MatchContactConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 5, "the registry should hold five predicates")
-	assert_eq(int(counts["checked"]), 5, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 6, "the registry should hold six predicates")
+	assert_eq(int(counts["checked"]), 6, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(MatchContactConstraints.checked_ids().size(), 5, "five predicates run at the oracle")
+	assert_eq(MatchContactConstraints.checked_ids().size(), 6, "six predicates run at the oracle")
 
 
 func test_the_oracle_is_silent_unless_enabled() -> void:
@@ -157,6 +157,10 @@ func _plant_cases() -> Array:
 		{"name": "rebound_beyond_stretch", "id": MatchContactConstraints.ID_ORIGIN_STRETCH},
 		{"name": "goal_mouth_teleport", "id": MatchContactConstraints.ID_ORIGIN_NEAR},
 		{"name": "price_pad_remnant", "id": MatchContactConstraints.ID_PRICE_BOUNDARY},
+		{"name": "fixed_rebound_speed", "id": MatchContactConstraints.ID_REBOUND_SPEED},
+		{"name": "uncapped_rebound_share", "id": MatchContactConstraints.ID_REBOUND_SPEED},
+		{"name": "overshare_rebound_speed", "id": MatchContactConstraints.ID_REBOUND_SPEED},
+		{"name": "rebound_outside_settle_band", "id": MatchContactConstraints.ID_REBOUND_SPEED},
 	]
 
 
@@ -181,6 +185,27 @@ func _plant_ids(name: String) -> Array:
 		"price_pad_remnant":
 			return _ids(MatchContactConstraints.audit("price", {"distance": 3.0,
 				"stretch": 2.4, "price": 0.2}))
+		"fixed_rebound_speed":
+			return _ids(MatchContactConstraints.audit("save", {"reachable": true,
+				"saved": true, "mutated": true, "stretch": 2.4,
+				"origin_distance": 1.0, "origin_gap": 0.35,
+				"incoming_speed": 20.0, "outgoing_speed": 9.5}))
+		"uncapped_rebound_share":
+			return _ids(MatchContactConstraints.audit("save", {"reachable": true,
+				"saved": true, "mutated": true, "stretch": 2.4,
+				"origin_distance": 1.0, "origin_gap": 0.35,
+				"incoming_speed": 32.0, "outgoing_speed": 6.4}))
+		"overshare_rebound_speed":
+			return _ids(MatchContactConstraints.audit("save", {"reachable": true,
+				"saved": true, "mutated": true, "stretch": 2.4,
+				"origin_distance": 1.0, "origin_gap": 0.35,
+				"incoming_speed": 10.0, "outgoing_speed": 3.5}))
+		"rebound_outside_settle_band":
+			return _ids(MatchContactConstraints.audit("save", {"reachable": true,
+				"saved": true, "mutated": true, "stretch": 2.4,
+				"origin_distance": 1.0, "origin_gap": 0.35,
+				"incoming_speed": 24.0, "outgoing_speed": 3.6,
+				"settle_distance": 14.5}))
 	return []
 
 
@@ -191,6 +216,13 @@ func test_each_named_plant_trips_its_predicate() -> void:
 		var ids := _plant_ids(str(plant["name"]))
 		assert_true(ids.has(str(plant["id"])),
 			"plant %s slipped: %s" % [plant["name"], JSON.stringify(ids)])
+	var clean := _ids(MatchContactConstraints.audit("save", {"reachable": true,
+		"saved": true, "mutated": true, "stretch": 2.4,
+		"origin_distance": 1.0, "origin_gap": 0.35,
+		"incoming_speed": 24.0, "outgoing_speed": 3.6,
+		"settle_distance": 5.5}))
+	assert_true(clean.is_empty(),
+		"clean_contact control tripped: %s" % JSON.stringify(clean))
 	MatchContactConstraints.clear()
 
 
@@ -219,3 +251,74 @@ func test_the_engine_commits_stay_clean() -> void:
 		"the engine commits reported %s" % JSON.stringify(save["breaches"]))
 	assert_true((block["breaches"] as Array).is_empty(),
 		"the engine commits reported %s" % JSON.stringify(block["breaches"]))
+
+
+func test_untouched_save_rebounds_settle_within_band_on_all_three_paths() -> void:
+	var paths := ["line_save", "claim_parry", "period_penalty"]
+	var speeds := [20.0, 24.0, 28.0, 32.0]
+	var handlings := [42, 62, 75, 90]
+	var seed_cursor := 500
+	for path in paths:
+		for shot_speed in speeds:
+			for han in handlings:
+				seed_cursor += 7
+				var out := TestMatchEnvelope.contact_save_rebound(path, seed_cursor, shot_speed, han)
+				assert_true(bool(out.get("saved", false)),
+					"%s speed=%.1f han=%d did not produce a save" % [path, shot_speed, han])
+				var outgoing := float(out["outgoing_speed"])
+				var settle := float(out["settle_distance"])
+				assert_lte(outgoing, shot_speed * AttrKeeper.REBOUND_SHARE_WEAK + 0.001,
+					"%s speed=%.1f han=%d exceeded weak share: %.3f" % [path, shot_speed, han, outgoing])
+				assert_lte(outgoing, AttrKeeper.REBOUND_SPEED_CAP + 0.001,
+					"%s speed=%.1f han=%d exceeded speed cap: %.3f" % [path, shot_speed, han, outgoing])
+				assert_between(settle, 3.0, 12.0,
+					"%s speed=%.1f han=%d settled at %.2f m" % [path, shot_speed, han, settle])
+				assert_almost_eq(float(out["ball_vz"]), AttrKeeper.REBOUND_VZ, 0.001,
+					"%s did not use the softened rebound loft" % path)
+				assert_almost_eq(float(out["ball_z"]), AttrKeeper.REBOUND_Z, 0.001,
+					"%s did not use the softened rebound height" % path)
+				assert_true((out["breaches"] as Array).is_empty(),
+					"%s reported %s" % [path, JSON.stringify(out["breaches"])])
+				var settle_audit := MatchContactConstraints.audit("save", {
+					"reachable": true, "saved": true, "mutated": true,
+					"stretch": float(out["gk_stretch"]),
+					"origin_distance": float(out["gk_to_spot"]) if path != "claim_parry" else 0.0,
+					"origin_gap": float(out["ball_to_crossing"]) if path != "claim_parry" else 0.0,
+					"incoming_speed": shot_speed, "outgoing_speed": outgoing,
+					"settle_distance": settle,
+				})
+				assert_true(bool(settle_audit.get("ok", false)),
+					"%s settle audit failed: %s" % [path, JSON.stringify(settle_audit)])
+	MatchContactConstraints.clear()
+
+
+func test_higher_handling_gives_shorter_rebound_against_same_shot() -> void:
+	for path in ["line_save", "claim_parry", "period_penalty"]:
+		var low_sum := 0.0
+		var high_sum := 0.0
+		var samples := 6
+		for i in range(samples):
+			var low := TestMatchEnvelope.contact_save_rebound(path, 900 + i * 19, 24.0, 42)
+			var high := TestMatchEnvelope.contact_save_rebound(path, 900 + i * 19, 24.0, 90)
+			assert_true(bool(low.get("saved", false)) and bool(high.get("saved", false)),
+				"%s failed to produce paired saves" % path)
+			low_sum += float(low["settle_distance"])
+			high_sum += float(high["settle_distance"])
+		assert_lt(high_sum / float(samples), low_sum / float(samples),
+			"%s high-handling rebounds (%.2f m) were not shorter than low-handling (%.2f m)" % [
+				path, high_sum / float(samples), low_sum / float(samples)])
+
+
+func test_rebound_direction_and_start_point_stay_unchanged() -> void:
+	for path in ["line_save", "period_penalty"]:
+		var out := TestMatchEnvelope.contact_save_rebound(path, 1201, 24.0, 70)
+		assert_true(bool(out.get("saved", false)), "%s did not save" % path)
+		assert_lte(float(out["gk_to_spot"]), float(out["gk_stretch"]) + 0.001,
+			"%s keeper snapped beyond stretch" % path)
+		assert_lte(float(out["ball_to_crossing"]), MatchContact.PLAY_ON_INSET + 0.001,
+			"%s rebound started away from the crossing" % path)
+		assert_gt(Vector2(out["ball_vel"]).x, 0.0,
+			"%s rebound did not leave the goal" % path)
+	var parry := TestMatchEnvelope.contact_save_rebound("claim_parry", 1250, 24.0, 70)
+	assert_true(bool(parry.get("saved", false)), "claim_parry did not parry")
+	assert_gt(Vector2(parry["ball_vel"]).x, 0.0, "claim_parry did not push away from goal")

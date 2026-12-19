@@ -39,6 +39,7 @@ func _check_rules() -> void:
 				var kept_out: bool = save_p > 0.0 and bool(contact["reachable"]) \
 					and rng.randf() < save_p
 				if kept_out and not ball.planned_goal:
+					var incoming_speed: float = ball.vel.length()
 					_place_line_save(gk, contact, ball.vel)
 					ball.shot_team = -1
 					ball.shot_saved = true
@@ -50,7 +51,7 @@ func _check_rules() -> void:
 						stats[goal_team]["saves"] += 1
 						_emit("save", _narrate("save", {"player": gk.name, "credit": _shot_credit(gk), "how": "goal_line", "xg": ball.shot_xg}), goal_team, gk)
 						_flash(1.0)
-					_audit_contact_save(contact, true)
+					_audit_contact_save(contact, true, incoming_speed, ball.vel.length())
 					return
 				_audit_contact_save(contact, false)
 			_score_goal(goal_team)
@@ -72,25 +73,30 @@ func _place_line_save(gk: MatchPlayer, contact: Dictionary, incoming: Vector2) -
 	gk.target = point
 	gk.vel = Vector2.ZERO
 	var inward := Vector2(attacking_dir(gk.team), 0.0)
+	var out_speed: float = AttrKeeper.rebound_speed(gk, incoming.length(), rng.randf())
 	ball.pos = point
-	ball.vel = MatchContact.deflect(incoming, point - body, inward,
-		rng.randf_range(7.0, 13.0))
-	ball.z = 0.3
-	ball.vz = 1.8
+	ball.vel = MatchContact.deflect(incoming, point - body, inward, out_speed)
+	ball.z = AttrKeeper.REBOUND_Z
+	ball.vz = AttrKeeper.REBOUND_VZ
 
 
-func _audit_contact_save(contact: Dictionary, saved: bool) -> void:
+func _audit_contact_save(contact: Dictionary, saved: bool, incoming_speed: float = 0.0,
+		outgoing_speed: float = 0.0) -> void:
 	if not MatchContactConstraints.enabled:
 		return
 	var body: Vector2 = contact["body"]
 	var point: Vector2 = contact["contact"] if saved else body
 	var line: Vector2 = contact["line"]
-	MatchContactConstraints.audit("save", {
+	var record := {
 		"reachable": bool(contact["reachable"]), "saved": saved, "mutated": saved,
 		"stretch": float(contact["stretch"]),
 		"origin_distance": point.distance_to(body) if saved else 0.0,
 		"origin_gap": point.distance_to(line) if saved else 0.0,
-	})
+	}
+	if saved:
+		record["incoming_speed"] = incoming_speed
+		record["outgoing_speed"] = outgoing_speed
+	MatchContactConstraints.audit("save", record)
 
 
 func _score_goal(conceding_team: int, end_period: bool = false) -> void:
