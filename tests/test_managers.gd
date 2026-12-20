@@ -39,6 +39,12 @@ func test_the_lower_leagues_draw_a_stable_system() -> void:
 		assert_eq(str(ManagerData.profile(id)["preferred_formation"]), str(first[id]),
 			"%s changed shape on a cache rebuild" % id)
 
+func test_a_club_without_a_seat_reads_its_profile_name() -> void:
+	var club_id := str(PLRepositoryDoors.shared().club_ids("PL")[0])
+	assert_eq(ManagerNames.name_for_club(club_id), str(ManagerData.profile(club_id)["name"]),
+		"the manager name did not fall back to the team profile")
+
+
 func test_only_the_authored_clubs_carry_a_persona() -> void:
 	for id in ManagerData.PROFILES.keys():
 		assert_true(ManagerData.has_persona(str(id)), "%s lost its authored temperament" % str(id))

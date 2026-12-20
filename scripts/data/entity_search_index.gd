@@ -44,7 +44,7 @@ static func player_rows(out: Array, abbrs: Dictionary) -> void:
 
 
 static func manager_rows(out: Array, abbrs: Dictionary) -> void:
-	if not JobPeople.available():
+	if not PLDatabase.table_exists("manager"):
 		return
 	var seats := {}
 	for row in PLDatabase.rows(

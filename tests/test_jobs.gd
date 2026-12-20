@@ -91,6 +91,21 @@ func test_bootstrap_seats_every_active_club_and_freezes_the_persona() -> void:
 	assert_gte(JobPeople.count_unemployed(), 4, "the bootstrap seeded no unemployed pool")
 
 
+func test_the_manager_name_follows_the_seat_and_its_caretaker() -> void:
+	var season := _fresh("names")
+	var club_id := _club(season)
+	var seat := JobSeat.row(club_id)
+	var manager := JobPeople.manager(str(seat.get("manager_id", "")))
+	assert_false(manager.is_empty(), "the fresh seat has no manager")
+	assert_eq(ManagerNames.name_for_club(club_id), str(manager.get("name", "The manager")),
+		"the data name did not follow the seated manager")
+	JobAppoint.sack(season.save, club_id, season.save.current_date(), "performance")
+	var caretaker := JobPeople.manager(str(JobSeat.row(club_id).get("caretaker_id", "")))
+	assert_false(caretaker.is_empty(), "the vacancy has no caretaker")
+	assert_eq(ManagerNames.name_for_club(club_id), str(caretaker.get("name", "The manager")),
+		"the data name did not follow the caretaker")
+
+
 func test_sack_opens_a_vacancy_with_a_caretaker_and_closes_the_old_spell() -> void:
 	var season := _fresh("sack")
 	var club_id := _club(season)

@@ -373,10 +373,10 @@ func _regroup(competition_id: String, rows: Array) -> Array:
 	for row in rows:
 		by_club[str((row as Dictionary)["club_id"])] = row
 	var out: Array = []
-	var groups := LeagueGroups.groups_of(competition_id)
+	var groups := LeagueGroupRows.groups_of(competition_id)
 	for group_id in groups:
 		var group_rows: Array = []
-		for club_id in LeagueGroups.members(competition_id, str(group_id)):
+		for club_id in LeagueGroupRows.members(competition_id, str(group_id)):
 			if by_club.has(club_id):
 				group_rows.append(by_club[club_id])
 		group_rows.sort_custom(rank_order(wins_before_gd(competition_id)))

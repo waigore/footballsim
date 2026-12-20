@@ -45,7 +45,12 @@ static func watch(record: LeagueRecord, engine, events: Array, seed: int,
 		date: String, matchday: int, competition_id: String = "",
 		fixture_id: String = "") -> void:
 	var by_club: Dictionary = {}
+	var appeared: Array = []
 	for p in engine.appeared:
+		appeared.append({
+			"player_id": str(p.key), "side": int(p.team), "stats": p.stats,
+			"yellow": int(p.yellow), "red": 1 if p.red else 0,
+		})
 		var club := str(engine.teams[p.team]["id"])
 		if not by_club.has(club):
 			by_club[club] = {"club_id": club, "players": []}
@@ -63,7 +68,7 @@ static func watch(record: LeagueRecord, engine, events: Array, seed: int,
 	watch_facts(record, sides, seed, date, matchday, competition_id)
 	if fixture_id != "":
 		PlayerForm.record_watch(fixture_id, date, record.save.season_index(), competition_id,
-			engine)
+			[int(engine.score[0]), int(engine.score[1])], appeared)
 
 
 static func watch_facts(record: LeagueRecord, sides: Array, seed: int,

@@ -31,32 +31,11 @@ static func split(clubs: Array, count: int) -> Array:
 
 
 static func groups_of(competition_id: String) -> Array:
-	var out: Array = []
-	for row in PLDatabase.rows(
-			"SELECT DISTINCT group_id FROM group_member WHERE competition_id = ? "
-			+ "ORDER BY group_id;", [competition_id]):
-		out.append(str(row["group_id"]))
-	return out
+	return LeagueGroupRows.groups_of(competition_id)
 
 
 static func members(competition_id: String, group_id: String) -> Array:
-	var out: Array = []
-	for row in PLDatabase.rows(
-			"SELECT club_id FROM group_member WHERE competition_id = ? AND group_id = ? "
-			+ "ORDER BY club_id;", [competition_id, group_id]):
-		out.append(str(row["club_id"]))
-	return out
-
-
-static func group_of(competition_id: String, club_id: String) -> String:
-	var row := PLDatabase.row(
-		"SELECT group_id FROM group_member WHERE competition_id = ? AND club_id = ?;",
-		[competition_id, club_id])
-	return str(row.get("group_id", ""))
-
-
-static func installed(competition_id: String) -> bool:
-	return not groups_of(competition_id).is_empty()
+	return LeagueGroupRows.members(competition_id, group_id)
 
 
 static func build(competition_id: String, rules: Dictionary, seed: int) -> Dictionary:

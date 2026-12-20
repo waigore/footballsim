@@ -161,6 +161,10 @@ func test_the_save_builds_every_group_and_calendar() -> void:
 		"Segunda Federación is not five 18-club double round robins")
 	assert_eq(LeagueGroups.groups_of("LL3").size(), 2, "Primera Federación has the wrong group count")
 	assert_eq(LeagueGroups.groups_of("LL4").size(), 5, "Segunda Federación has the wrong group count")
+	assert_eq(LeagueGroupRows.groups_of("LL3"), LeagueGroups.groups_of("LL3"),
+		"the data group rows drifted from the sim owner")
+	assert_eq(LeagueGroupRows.members("LL3", "A"), LeagueGroups.members("LL3", "A"),
+		"the data group members drifted from the sim owner")
 	for group_id in LeagueGroups.groups_of("LL3"):
 		assert_eq(LeagueGroups.members("LL3", str(group_id)).size(), 20,
 			"a Primera Federación group is not 20 clubs")

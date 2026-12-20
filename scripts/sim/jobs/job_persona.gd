@@ -17,13 +17,6 @@ static func profile(club_id: String) -> Dictionary:
 	return _from_manager(manager, TeamData.get_team(club_id))
 
 
-static func name_for_club(club_id: String) -> String:
-	var manager := JobSeat.current(club_id)
-	if not manager.is_empty():
-		return str(manager.get("name", "The manager"))
-	return str(ManagerData.profile(club_id).get("name", "The manager"))
-
-
 static func for_manager(manager_id: String) -> Dictionary:
 	var manager := JobPeople.manager(manager_id)
 	if manager.is_empty():

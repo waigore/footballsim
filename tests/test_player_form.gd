@@ -212,6 +212,25 @@ func test_the_average_tracks_the_rows() -> void:
 		"the recent list is not oldest to newest")
 
 
+func test_a_watched_match_records_plain_appearance_rows() -> void:
+	var home_xi := _xi(_ids_in("ENG-MUN1", 2))
+	var away_xi := _xi(_ids_in("ENG-MCI1", 2))
+	var appeared: Array = []
+	for p in home_xi:
+		appeared.append({"player_id": str(p["id"]), "side": 0,
+			"stats": {"goals": 1}, "yellow": 0, "red": 0})
+	for p in away_xi:
+		appeared.append({"player_id": str(p["id"]), "side": 1,
+			"stats": {}, "yellow": 1, "red": 0})
+	var written := PlayerForm.record_watch("fx-watch", "2026-08-20",
+		season.save.season_index(), "PL", [1, 0], appeared)
+	assert_eq(written, appeared.size(), "the watched appearance rows did not land")
+	assert_eq(str(_rows(str(home_xi[0]["id"]))[0]["result"]), PlayerForm.RESULT_WIN,
+		"a home win read wrong")
+	assert_eq(str(_rows(str(away_xi[0]["id"]))[0]["result"]), PlayerForm.RESULT_LOSS,
+		"an away loss read wrong")
+
+
 func test_the_auto_rating_is_bounded_on_extremes() -> void:
 	var row := {"goals": 5, "assists": 5, "yellow": 0, "red": 0, "own_goal": 0}
 	assert_eq(PlayerForm.auto_rating(row, 5, 0, "ST"), 10.0,

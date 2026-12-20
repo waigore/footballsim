@@ -26,6 +26,7 @@ func _install_schedule() -> void:
 	for cid in SCOTTISH:
 		var rows := ScottishSchedule.build("generated", LeagueRules.template(cid), SEED, cid)
 		season.record.fixtures.install(rows, cid, false)
+		FixtureScheduler.settle(season.save)
 	season.record.standings.recompute()
 
 

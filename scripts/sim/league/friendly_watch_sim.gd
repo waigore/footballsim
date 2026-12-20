@@ -19,7 +19,7 @@ static func record_engine(season: LeagueSeason, fx: Dictionary, engine: MatchEng
 			winner = home if pens.x > pens.y else away
 		elif home_goals != away_goals:
 			winner = home if home_goals > away_goals else away
-	var abandoned := LeagueReport.abandoned_kind(engine)
+	var abandoned := str(engine.abandon_reason) if bool(engine.abandoned) else ""
 	PLDatabase.transaction("BEGIN TRANSACTION;")
 	if Friendlies.is_knockout_fixture(fx):
 		FriendlySim._store_tie(cid, stage, fixture_id, home_goals, away_goals, winner, pens)
