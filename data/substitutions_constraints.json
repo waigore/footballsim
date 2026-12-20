@@ -82,7 +82,7 @@
     },
     {
       "id": "C-SUB-12",
-      "text": "No tired-legs change fires before 2700 s of clock or within 200 s of the side's last substitution (breaks exempt); the roll is (0.02 + need × 0.12) × (0.60 + sub_style × 0.80) + urgency, capped at 0.85.",
+      "text": "No tired-legs change fires before 2700 s of clock or at a new stoppage within 200 s of the side's last substitution stoppage (two changes at one stoppage share one, and breaks are exempt); the roll is (0.02 + need × 0.12) × (0.60 + sub_style × 0.80) + urgency, capped at 0.85.",
       "tiers": ["A", "B", "C"],
       "scope": "tired_legs",
       "owner": "substitutions"

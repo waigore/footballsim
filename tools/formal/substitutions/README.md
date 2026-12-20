@@ -18,7 +18,7 @@ and runs on CI tier 2 only.
 | C-SUB-09 | `sub09cause`, `C_SUB_09` (open-play fatigue, keeper exclusion, foul victim) |
 | C-SUB-10 | `sub10entry`, `C_SUB_10` (substitute enters at carried condition) |
 | C-SUB-11 | `sub11whoOff`, `C_SUB_11` (highest-need outfielder; need floor) |
-| C-SUB-12 | `sub12trigger`, `C_SUB_12` (earliest clock and gap floors) |
+| C-SUB-12 | `sub12trigger`, `C_SUB_12` (earliest clock and per-stoppage gap floors) |
 | C-SUB-13 | `sub13bench`, `C_SUB_13` (fit, eligible named bench; empty short bench; no out entry) |
 
 

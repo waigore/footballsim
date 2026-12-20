@@ -433,7 +433,7 @@ class injury_change_shots extends "res://tools/shots/scenario.gd":
 		scene.hud.queue_redraw()
 		await _shot_to("injury_change_desktop", OUT, 6)
 		eng.teams[0]["windows_used"] = int(eng.teams[0]["window_limit"])
-		eng.teams[0]["window_token"] = eng.stoppage_seq
+		eng.stoppage_seq += 1
 		var hurt2 = _outfield(eng, 0)
 		eng._injure(hurt2)
 		_print_events(eng, "no_window")

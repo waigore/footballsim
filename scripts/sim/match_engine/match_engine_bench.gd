@@ -88,6 +88,8 @@ func sub_window_available(t: int, at_half_time: bool = false) -> bool:
 		return false
 	if at_half_time or phase == "half_time" or phase == "et_break":
 		return true
+	if int(teams[t]["window_token"]) == stoppage_seq:
+		return true
 	return int(teams[t]["windows_used"]) < int(teams[t]["window_limit"])
 
 func _use_sub_window(t: int, at_half_time: bool) -> bool:

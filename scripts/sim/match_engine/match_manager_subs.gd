@@ -10,6 +10,19 @@ const BOOKED_NUDGE := 0.06
 const CHASE_FROM := 3900.0
 const LOSE_NEED := 0.18
 const BREAK_NEED := 0.25
+const RESERVE_UNTIL := 4800.0
+
+
+static func same_stoppage(m: MatchManager, t: int) -> bool:
+	if m.e.phase == "half_time" or m.e.phase == "et_break":
+		return true
+	return int(m.e.teams[t]["window_token"]) == int(m.e.stoppage_seq)
+
+
+static func reserve_holds(m: MatchManager, t: int) -> bool:
+	if m.e.clock >= RESERVE_UNTIL:
+		return false
+	return int(m.e.teams[t]["subs_left"]) <= 1
 
 
 static func consider(m: MatchManager, t: int, at_half_time: bool, urgency: float,
@@ -18,23 +31,32 @@ static func consider(m: MatchManager, t: int, at_half_time: bool, urgency: float
 		return false
 	if not at_half_time and m.e.clock < EARLIEST:
 		return false
-	if not at_half_time and m.e.clock - float(m.last_sub[t]) < MIN_GAP:
-		return false
-	var off = candidate(m, t)
-	if off == null:
+	if not at_half_time and not same_stoppage(m, t) \
+			and m.e.clock - float(m.last_sub[t]) < MIN_GAP:
 		return false
 	if not at_half_time and not m.e.sub_window_available(t, false):
 		return false
-	var need: float = 1.0 - float(off.stamina)
-	if m._margin(t) < 0:
-		need += LOSE_NEED
-	if at_half_time:
-		need += BREAK_NEED
-	var p: float = clampf((0.02 + need * 0.12) * (0.60 + float(m.profiles[t].sub_style) * 0.80) + urgency, 0.0, 0.85)
-	if m.e.rng.randf() >= p:
-		return false
-	var reason := break_reason if break_reason != "" else ("half_time" if at_half_time else "tired")
-	return do_sub(m, t, off, at_half_time, reason)
+	var made := false
+	while int(m.e.teams[t]["subs_left"]) > 0:
+		if reserve_holds(m, t):
+			break
+		var off = candidate(m, t)
+		if off == null:
+			break
+		var need: float = 1.0 - float(off.stamina)
+		if m._margin(t) < 0:
+			need += LOSE_NEED
+		if at_half_time:
+			need += BREAK_NEED
+		var p: float = clampf((0.02 + need * 0.12) \
+			* (0.60 + float(m.profiles[t].sub_style) * 0.80) + urgency, 0.0, 0.85)
+		if m.e.rng.randf() >= p:
+			break
+		var reason := break_reason if break_reason != "" else ("half_time" if at_half_time else "tired")
+		if not do_sub(m, t, off, at_half_time, reason):
+			break
+		made = true
+	return made
 
 
 static func need_of(m: MatchManager, t: int, p: MatchPlayer) -> float:
@@ -79,7 +101,8 @@ static func verify_off(m: MatchManager, t: int, off: MatchPlayer) -> Dictionary:
 static func do_sub(m: MatchManager, t: int, off: Variant, at_half_time: bool, reason: String) -> bool:
 	var meta := {"reason": reason, "manager": m.manager_name(t)}
 	var too_early: bool = (not at_half_time) and m.e.clock < EARLIEST
-	var gap_short: bool = (not at_half_time) and m.e.clock - float(m.last_sub[t]) < MIN_GAP
+	var gap_short: bool = (not at_half_time) and not same_stoppage(m, t) \
+		and m.e.clock - float(m.last_sub[t]) < MIN_GAP
 	var verdict := verify_off(m, t, off as MatchPlayer)
 	var ok: bool = m.e._bring_on(t, off, false, at_half_time, meta)
 	if ok:

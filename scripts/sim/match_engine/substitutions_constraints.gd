@@ -268,7 +268,7 @@ static func _trigger(state: Dictionary) -> Array:
 			"a tired-legs change fired before 2700 s of clock"))
 	if bool(state.get("tired_gap_short", false)):
 		found.append(breach(ID_TRIGGER,
-			"a tired-legs change fired within 200 s of the side's last one"))
+			"a tired-legs change fired at a new stoppage within 200 s of the side's last substitution stoppage"))
 	return found
 
 

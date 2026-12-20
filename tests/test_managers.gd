@@ -370,7 +370,7 @@ func test_injury_change_uses_a_change_and_a_window() -> void:
 func test_injury_without_a_window_plays_on_short() -> void:
 	var eng := _at_stoppage(45, 3000.0)
 	eng.teams[0]["windows_used"] = 3
-	eng.teams[0]["window_token"] = 5
+	eng.teams[0]["window_token"] = 4
 	var p = _outfield(eng, 0)
 	eng._injure(p)
 	assert_true(p.sent_off, "the side should be down to ten with no window left")
@@ -447,8 +447,159 @@ func test_substituting_the_ball_carrier_keeps_possession() -> void:
 func test_injury_without_a_change_clears_the_ball() -> void:
 	var eng := _at_stoppage(51, 3000.0)
 	eng.teams[0]["windows_used"] = 3
-	eng.teams[0]["window_token"] = 5
+	eng.teams[0]["window_token"] = 4
 	var p = _outfield(eng, 0)
 	eng.ball.owner_id = p.id
 	eng._injure(p)
 	assert_eq(eng.ball.owner_id, -1, "the ball stayed with a player who left injured")
+
+
+func _tire_all(eng, t: int, stamina: float) -> void:
+	for p in eng.players:
+		if p.team == t and not p.is_gk and not p.sent_off:
+			p.stamina = stamina
+
+
+func test_a_second_change_shares_the_final_window() -> void:
+	var eng := _at_stoppage(52, 3000.0)
+	eng.teams[0]["windows_used"] = 2
+	assert_true(eng._bring_on(0, _outfield(eng, 0), false, false, {}),
+		"the opening change was refused")
+	assert_eq(int(eng.teams[0]["windows_used"]), 3,
+		"the opening change did not spend the final window")
+	assert_true(eng._bring_on(0, _outfield(eng, 0), false, false, {}),
+		"a second change on the final window was refused")
+	assert_eq(int(eng.teams[0]["windows_used"]), 3,
+		"the second change at the same stoppage spent another window")
+	eng.stoppage_seq = 6
+	assert_false(eng._bring_on(0, _outfield(eng, 0), false, false, {}),
+		"a new stoppage was allowed past the final window")
+	assert_eq(int(eng.teams[0]["subs_made"]), 2, "the refused change still happened")
+
+
+func test_a_manager_batches_changes_at_one_stoppage() -> void:
+	var eng = null
+	for seed in range(1, 60):
+		var probe := _at_stoppage(100 + seed, 3000.0)
+		_tire_all(probe, 0, 0.20)
+		MatchManagerSubs.consider(probe.manager, 0, false, 0.9)
+		if int(probe.teams[0]["subs_made"]) >= 2:
+			eng = probe
+			break
+	assert_not_null(eng, "no manager made a double change in one stoppage")
+	assert_eq(int(eng.teams[0]["windows_used"]), 1, "the batch spent more than one window")
+	assert_gte(int(eng.teams[0]["subs_left"]), 1, "the batch spent the late reserve")
+	var windows: Array = []
+	for e in eng.events:
+		if str(e.get("type", "")) == "substitution":
+			windows.append(int(e.get("window", 0)))
+	assert_gte(windows.size(), 2, "the batch did not log both changes")
+	for w in windows:
+		assert_eq(int(w), 1, "a change in the batch reported a different window")
+	var board: Array = HudDugout.board_lines(eng, 0)
+	assert_true(str(board[board.size() - 1]).contains("WINDOWS 1/3"),
+		"the dugout board double-counted the window")
+	assert_gte(HudDugout.feed_rows(eng).size(), 2, "the dugout feed dropped a batch change")
+
+
+func test_a_manager_batches_changes_at_half_time() -> void:
+	var eng = null
+	for seed in range(1, 60):
+		var probe := _at_stoppage(300 + seed, 2700.0)
+		probe.phase = "half_time"
+		_tire_all(probe, 0, 0.20)
+		MatchManagerSubs.consider(probe.manager, 0, true, 0.9)
+		if int(probe.teams[0]["subs_made"]) >= 2:
+			eng = probe
+			break
+	assert_not_null(eng, "no manager made a double change at half-time")
+	assert_eq(int(eng.teams[0]["windows_used"]), 0, "a half-time batch spent a window")
+	assert_gte(int(eng.teams[0]["subs_left"]), 1, "a half-time batch spent the late reserve")
+
+
+func test_the_stoppage_gap_runs_between_stoppages_not_changes() -> void:
+	var eng := _at_stoppage(54, 3100.0)
+	_tire_all(eng, 0, 0.95)
+	var first_target = _outfield(eng, 0)
+	first_target.stamina = 0.20
+	eng.stoppage_seq = 6
+	eng.manager.last_sub[0] = 2901.0
+	assert_false(MatchManagerSubs.consider(eng.manager, 0, false, 1.0),
+		"a change fired inside the 200 s stoppage gap")
+	eng.manager.last_sub[0] = 2900.0
+	var made := false
+	for i in range(200):
+		if MatchManagerSubs.consider(eng.manager, 0, false, 1.0):
+			made = true
+			break
+	assert_true(made, "a change was refused at the 200 s boundary")
+	assert_eq(int(eng.teams[0]["subs_made"]), 1, "the first change did not happen once")
+	assert_eq(int(eng.teams[0]["windows_used"]), 1, "the first change did not spend a window")
+	var second_target = _outfield(eng, 0)
+	second_target.stamina = 0.20
+	var second := false
+	for i in range(200):
+		if MatchManagerSubs.consider(eng.manager, 0, false, 1.0):
+			second = true
+			break
+	assert_true(second, "the second change at the same stoppage waited on the 200 s floor")
+	assert_eq(int(eng.teams[0]["subs_made"]), 2, "the same-stoppage change did not happen")
+	assert_eq(int(eng.teams[0]["windows_used"]), 1,
+		"the same-stoppage change spent a second window")
+	var third_target = _outfield(eng, 0)
+	third_target.stamina = 0.20
+	eng.clock = 3299.0
+	eng.stoppage_seq = 7
+	assert_false(MatchManagerSubs.consider(eng.manager, 0, false, 1.0),
+		"the next stoppage fired inside the 200 s floor")
+	eng.clock = 3300.0
+	var third := false
+	for i in range(200):
+		if MatchManagerSubs.consider(eng.manager, 0, false, 1.0):
+			third = true
+			break
+	assert_true(third, "the next stoppage was refused after the 200 s floor")
+	assert_eq(int(eng.teams[0]["windows_used"]), 2,
+		"the next stoppage did not spend a fresh window")
+
+
+func test_ordinary_changes_keep_one_reserve_before_4800() -> void:
+	var eng := _at_stoppage(55, 4700.0)
+	eng.teams[0]["subs_left"] = 1
+	_tire_all(eng, 0, 0.20)
+	assert_false(MatchManagerSubs.consider(eng.manager, 0, false, 1.0),
+		"an ordinary change spent the last reserve before 80 minutes")
+	assert_eq(int(eng.teams[0]["subs_made"]), 0,
+		"the refused reserve change still happened")
+	var hurt = _outfield(eng, 0)
+	eng._injure(hurt)
+	assert_eq(int(eng.teams[0]["subs_made"]), 1,
+		"an injury replacement could not use the reserve")
+	assert_eq(int(eng.teams[0]["subs_left"]), 0,
+		"the injury replacement did not spend the last change")
+
+
+func test_the_late_reserve_lifts_at_4800() -> void:
+	var eng := _at_stoppage(56, 4800.0)
+	eng.teams[0]["subs_left"] = 1
+	_tire_all(eng, 0, 0.20)
+	var made := false
+	for i in range(200):
+		if MatchManagerSubs.consider(eng.manager, 0, false, 1.0):
+			made = true
+			break
+	assert_true(made, "the last change was still held at 4800 s")
+	assert_eq(int(eng.teams[0]["subs_left"]), 0,
+		"the late change did not spend the last substitution")
+
+
+func test_a_bench_keeper_may_use_the_late_reserve() -> void:
+	var eng := _at_stoppage(57, 4700.0)
+	eng.teams[0]["subs_left"] = 1
+	var keeper = eng._gk_of(0)
+	eng._send_off_injured(keeper)
+	assert_true(eng._cover_goal(0), "the bench keeper could not use the reserve")
+	assert_eq(int(eng.teams[0]["subs_made"]), 1,
+		"the bench keeper did not spend the last change")
+	assert_eq(int(eng.teams[0]["subs_left"]), 0,
+		"the bench keeper did not spend the last change")

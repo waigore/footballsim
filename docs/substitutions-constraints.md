@@ -21,7 +21,7 @@ time and the extra-time grant, and each bench pick and knock on its own scope.
 | C-SUB-09 | A fatigue injury rolls only in open play and never selects the keeper slot; a foul injury targets the fouled player. | A, B, C |
 | C-SUB-10 | Every substitute enters at his own carried condition clamped to 0.25–1.0, never fresh unless carried condition is 1.0. | A, B, C |
 | C-SUB-11 | A tired-legs change takes off the highest-need outfielder; need at or below 0.10 makes no change. | A, B, C |
-| C-SUB-12 | No tired-legs change before 2700 s or within 200 s of the last one (breaks exempt); roll capped at 0.85. | A, B, C |
+| C-SUB-12 | No tired-legs change before 2700 s or at a new stoppage within 200 s of the last substitution stoppage (same-stoppage changes share one window and breaks exempt); roll capped at 0.85. | A, B, C |
 
 ## Checker
 
