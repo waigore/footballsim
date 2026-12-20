@@ -80,17 +80,35 @@ static func _turkey_matchday(out: Dictionary, competition_id: String,
 
 static func _matchday_non_eu(fixture: Dictionary) -> Dictionary:
 	var out := {}
+	var clubs: Array[String] = []
+	var associations := {}
+	var query_clubs: Array = []
 	for key in ["home_club_id", "away_club_id"]:
 		var club := str(fixture.get(key, ""))
-		if club == "" or out.has(club):
+		if club == "" or associations.has(club):
 			continue
 		var association := MarketWindows.country_of_club(PLRepository.shared().club(club))
+		clubs.append(club)
+		associations[club] = association
+		if association != "":
+			query_clubs.append(club)
+	var nations_by_club := {}
+	if not query_clubs.is_empty():
+		var placeholders: Array[String] = []
+		for _c in query_clubs:
+			placeholders.append("?")
+		var sql := "SELECT id, club_id, nationality FROM player WHERE club_id IN (%s);" \
+			% ", ".join(PackedStringArray(placeholders))
+		for row in PLDatabase.rows(sql, query_clubs):
+			var cid := str(row.get("club_id", ""))
+			if not nations_by_club.has(cid):
+				nations_by_club[cid] = {}
+			(nations_by_club[cid] as Dictionary)[str(row["id"])] = str(row.get("nationality", ""))
+	for club in clubs:
+		var association := str(associations.get(club, ""))
 		var ids := {}
 		if association != "":
-			var nations := {}
-			for row in PLDatabase.rows(
-					"SELECT id, nationality FROM player WHERE club_id = ?;", [club]):
-				nations[str(row["id"])] = str(row.get("nationality", ""))
+			var nations: Dictionary = nations_by_club.get(club, {})
 			var team := TeamData.get_team(club)
 			for row in (team.get("starters", []) as Array) + (team.get("bench", []) as Array):
 				if row is Dictionary:
