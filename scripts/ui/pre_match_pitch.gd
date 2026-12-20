@@ -92,10 +92,13 @@ static func _slots(rect: Rect2, team: Dictionary, xi: Array, mirror: bool) -> Ar
 	var out: Array = []
 	var radius := clampf(rect.size.y * 0.034, 4.0, 9.0)
 	var formation := str(team.get("formation", TeamData.DEFAULT_FORMATION))
+	var row := 0
 	for p in xi:
 		var index := int(p.get("shirt", 0))
-		var slot := TeamData.slot_at(formation, index - 1) if index > 0 \
-			else TeamData.formation_slot(team, str(p.get("role", "")))
+		if index <= 0:
+			index = row + 1
+		row += 1
+		var slot := TeamData.slot_at(formation, index - 1)
 		var x := 1.0 - slot.x if mirror else slot.x
 		var at := Vector2(rect.position.x + x * rect.size.x, rect.position.y + slot.y * rect.size.y)
 		at.x = clampf(at.x, rect.position.x + radius, rect.end.x - radius)

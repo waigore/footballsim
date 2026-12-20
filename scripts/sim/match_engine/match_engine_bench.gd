@@ -54,12 +54,22 @@ func _promote_stand_in(t: int) -> bool:
 	var p = chosen
 	p.is_gk = true
 	p.pos_label = "GK"
-	p.base = TeamData.formation_slot(teams[t]["data"], "GK")
+	p.shirt = 1
+	p.base = TeamData.slot_at(_live_formation(t), 0)
 	p.target = p.base
 	_touch_squad()
+	LineupSeating.audit("stand_in", self)
 	_emit("stand_in_keeper", "STAND-IN KEEPER · %s ON THE GLOVES" % p.name, t, p,
 		{"reason": "stand_in"})
 	return true
+
+
+func _live_formation(t: int) -> String:
+	if manager != null:
+		var live: String = str(manager.tactics[t].formation)
+		if TeamData.is_catalogue(live):
+			return live
+	return str(teams[t]["data"].get("formation", TeamData.DEFAULT_FORMATION))
 
 
 func _audit_cover(t: int, kind: String, before_subs: int, before_windows: int) -> void:
@@ -223,6 +233,7 @@ func _bring_on(t: int, off, for_gk: bool = false, at_half_time: bool = false,
 
 	np.role = off.role
 	np.is_gk = off.is_gk
+	np.shirt = off.shirt
 	np.base = off.base
 	np.pos = off.pos
 	np.target = off.target
@@ -260,6 +271,7 @@ func _bring_on(t: int, off, for_gk: bool = false, at_half_time: bool = false,
 				or (float(np.stamina) >= 1.0 - 0.0001 and expected < 1.0 - 0.0001),
 			"entry_out": entry_blocked.has(str(candidate.get("id", ""))),
 		}))
+	LineupSeating.audit("sub", self)
 	return true
 
 
