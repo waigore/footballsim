@@ -35,8 +35,8 @@ static func header_kind(p: MatchPlayer, ball: MatchBall, possession_team: int,
 static func resolve_header(p: MatchPlayer, ball: MatchBall, possession_team: int,
 		goal: Vector2, attack_dir: int, xg_form_team: float, priced_save: float,
 		outlet_pos: Vector2, goal_w: float, clock: float,
-		rng: RandomNumberGenerator) -> Dictionary:
-	var kind: String = header_kind(p, ball, possession_team, goal)
+		rng: RandomNumberGenerator, kind_override: String = "") -> Dictionary:
+	var kind: String = kind_override if kind_override != "" else header_kind(p, ball, possession_team, goal)
 	p.jump_t = 0.45
 	p.cooldown = 0.7
 	ball.last_touch_id = p.id

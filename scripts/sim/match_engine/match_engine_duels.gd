@@ -36,11 +36,11 @@ func _header(p) -> void:
 		var mate = _best_outlet(p)
 		if mate != null:
 			outlet_pos = mate.pos
-	var res := MatchDuelSheet.resolve_header(p, ball, possession_team, goal,
-		attacking_dir(p.team), float(xg_form[p.team]), priced_save, outlet_pos,
-		GOAL_W, clock, rng)
 	_note_touch(p)
 	_note_play(p, "header")
+	var res := MatchDuelSheet.resolve_header(p, ball, possession_team, goal,
+		attacking_dir(p.team), float(xg_form[p.team]), priced_save, outlet_pos,
+		GOAL_W, clock, rng, kind)
 	_mark_offside_at_kick(p)
 	if str(res["kind"]) == "shot":
 		var hxg: float = float(res["xg"])

@@ -185,6 +185,7 @@ func _gk_claim(gk, d: float) -> void:
 	if str(res["outcome"]) == "hold":
 		_note_touch(gk)
 		_note_play(gk, "hand")
+		gk.hand_since = clock
 		if was_shot:
 			stats[gk.team]["saves"] += 1
 			_emit("save", _narrate("save", {"player": gk.name, "credit": _shot_credit(gk), "how": "hold", "xg": ball.shot_xg}), gk.team, gk)
