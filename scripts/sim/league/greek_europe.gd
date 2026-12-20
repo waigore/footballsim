@@ -9,7 +9,7 @@ static func cup_slot(places: Array, cup_winner: String, taken: Dictionary) -> Di
 		if str(places[i]) == winner:
 			index = i
 			break
-	if winner != "" and index >= 3 and not taken.has(winner):
+	if winner != "" and (index < 0 or index >= 2) and not taken.has(winner):
 		return {"club": winner, "source": "GREEK CUP WINNER"}
 	for i in range(3, places.size()):
 		var club := str(places[i])

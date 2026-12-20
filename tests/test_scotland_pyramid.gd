@@ -333,6 +333,143 @@ func test_the_geometry_scans_the_scottish_pair_clean() -> void:
 	assert_eq(breaches.size(), 0, "the Scottish pair scanned with a geometry breach")
 
 
+var greek_settle_slug := ""
+var greek_settle_pristine := ""
+
+
+func _greek_settle_pair() -> LeagueSeason:
+	if greek_settle_pristine == "":
+		var built := LeagueSeason.create("_greece_settle_pristine", "generated", "fixture_days",
+			8126, ["GSL", "GSL2"])
+		assert_not_null(built, "the Greek pair was not created")
+		greek_settle_slug = built.save.slug
+		greek_settle_pristine = "greece_settle.sqlite"
+		TestSeasonMint.snapshot(built, SAVE_DIR, greek_settle_pristine)
+		built.close()
+	var other := TestSeasonMint.restore(SAVE_DIR, greek_settle_slug, greek_settle_pristine)
+	assert_not_null(other, "the Greek pair did not reopen")
+	TestSeasonMint.mark_finished(other)
+	return other
+
+
+func _restore_scottish() -> void:
+	if season == null:
+		return
+	LeagueSeason.active = season
+	season.save.ensure_open()
+	LeagueSave.current = season.save
+	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
+
+
+func _first_filial(competition_id: String) -> String:
+	for club_id in PLRepository.shared().club_ids(competition_id):
+		if ReserveBTeams.is_filial(str(club_id)):
+			return str(club_id)
+	return ""
+
+
+func test_the_direct_swap_skips_a_reserve_side_and_links_both_tiers() -> void:
+	var current := _greek_settle_pair()
+	assert_true(LeagueDirectSwap.runs(["GSL", "GSL2"]),
+		"the Greek pair is not a direct swap")
+	var filial := _first_filial("GSL2")
+	assert_true(filial != "", "the seed ships no Super League 2 reserve side")
+	PLDatabase.execute(
+		"UPDATE league_table SET points = 9999, gf = 99, ga = 0 "
+		+ "WHERE club_id = ? AND competition_id = 'GSL2';", [filial])
+	var movers := LeagueDirectSwap.build(current)
+	var link := _greek_link(movers)
+	assert_false(link.is_empty(), "the Greek pair produced no direct link")
+	assert_eq(str(link.get("top", "")), "GSL", "the link top is not Super League 1")
+	assert_eq((link.get("to_top", []) as Array).size(), 2, "the link does not promote two")
+	assert_eq((link.get("to_bottom", []) as Array).size(), 2, "the link does not relegate two")
+	assert_false((link.get("to_top", []) as Array).has(filial),
+		"a reserve B side took a promotion place")
+	current.close()
+	_restore_scottish()
+
+
+func test_settle_swaps_the_tiers_drops_a_filial_and_refills_to_sixteen() -> void:
+	var current := _greek_settle_pair()
+	GreekSplit.clear(current)
+	var filial := _first_filial("GSL2")
+	var senior := ReserveBTeams.senior_of(filial)
+	var other := ""
+	for club_id in PLRepository.shared().club_ids("GSL"):
+		if str(club_id) != senior and _first_filial_for(str(club_id)) == "":
+			other = str(club_id)
+			break
+	assert_true(senior != "" and other != "", "no parent or second club was found")
+	PLDatabase.execute("UPDATE league_table SET points = 1000, gf = 50, ga = 10 "
+		+ "WHERE competition_id = 'GSL';")
+	PLDatabase.execute("UPDATE league_table SET points = 0, gf = 0, ga = 999 "
+		+ "WHERE club_id = ? AND competition_id = 'GSL';", [senior])
+	PLDatabase.execute("UPDATE league_table SET points = 0, gf = 0, ga = 998 "
+		+ "WHERE club_id = ? AND competition_id = 'GSL';", [other])
+	PLDatabase.execute("UPDATE league_table SET points = 1000, gf = 50, ga = 10 "
+		+ "WHERE competition_id = 'GSL2';")
+	PLDatabase.execute("UPDATE league_table SET points = 9999, gf = 99, ga = 0 "
+		+ "WHERE club_id = ? AND competition_id = 'GSL2';", [filial])
+	SeasonGeometryConstraints.assert_on_breach = false
+	var payload := SeasonSettle.apply(current)
+	SeasonGeometryConstraints.assert_on_breach = true
+	assert_false(payload.is_empty(), "the Greek pair did not settle")
+	assert_false((payload.get("direct_swap", {}) as Dictionary).get("gre_b_drop", {}).is_empty(),
+		"the settle did not record the Greek drop")
+	assert_eq(str(PLRepository.competition_of(senior)), "GSL2",
+		"the senior did not drop into Super League 2")
+	assert_eq(int(PLDatabase.row("SELECT stub FROM club WHERE id = ?;", [filial])
+		.get("stub", 0)), 1, "the filial is still a playable club")
+	assert_false(PLRepository.shared().club_ids("GSL2").has(filial),
+		"the filial is still playable in Super League 2")
+	assert_eq(GreeceBTeams.reason(current.save, filial), "SENIOR ENTERED THE TIER",
+		"the dropped filial carries no reason")
+	var summary := LeagueSeasonSummary.build(current)
+	var stamped := false
+	for raw_section in (summary.get("competitions", []) as Array):
+		var section: Dictionary = raw_section
+		if str(section.get("id", "")) != "GSL2":
+			continue
+		for raw_row in (section.get("relegated", []) as Array):
+			var entry: Dictionary = raw_row
+			if str(entry.get("club_id", "")) == filial \
+					and str(entry.get("reason", "")) == "SENIOR ENTERED THE TIER":
+				stamped = true
+	assert_true(stamped, "the season summary did not stamp the dropped filial")
+	assert_eq(PLRepository.shared().club_ids("GSL2").size(), 16,
+		"Super League 2 did not refill to sixteen clubs")
+	assert_eq(PLRepository.shared().club_ids("GSL").size(), 14,
+		"Super League 1 is not fourteen clubs")
+	assert_eq(int(PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM club WHERE competition_id = 'GSL2';").get("n", 0)), 16,
+		"Super League 2 holds extra club rows after the settle")
+	assert_false(PLRepository.shared().club_ids("GSL2").has(filial),
+		"a reserve side was pulled back into Super League 2")
+	assert_eq(GeometryPyramidScopes.filial_breaches(current.save.actives).size(), 0,
+		"the settled Greek pair breaches the filial oracle")
+	assert_eq(LeagueGeometryScopes.membership_breaches().size(), 0,
+		"the settled Greek pair breaches the membership oracle")
+	assert_eq(GeometryPyramidScopes.balance_breaches(current.save.actives).size(), 0,
+		"the settled Greek pair breaches the balance oracle")
+	current.close()
+	_restore_scottish()
+
+
+func _first_filial_for(senior: String) -> String:
+	for row in PLDatabase.rows(
+			"SELECT id FROM club WHERE reserve_of = ? AND stub = 0;", [senior]):
+		return str(row["id"])
+	return ""
+
+
+func _greek_link(movers: Dictionary) -> Dictionary:
+	for entry in (movers.get("links", []) as Array):
+		if str((entry as Dictionary).get("bottom", "")) == "GSL2":
+			return entry
+	return {}
+
+
 func test_the_playoff_and_split_guards_read_their_preconditions() -> void:
 	assert_true(ScottishPlayoff.format({"playoff_format": "scottish_playoff"}),
 		"the ladder format is not recognised")

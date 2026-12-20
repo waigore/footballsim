@@ -98,15 +98,47 @@ func _build_squads() -> void:
 		if nominated is Dictionary:
 			keeper_key = str((nominated as Dictionary).get("id", ""))
 		var formation := str(data.get("formation", TeamData.DEFAULT_FORMATION))
+		var seats := _seat_shirts(source, keeper_key)
 		var i = 0
 		for pd in source:
-			var p = _make_player(pd, t, t * 100 + i, str(pd.get("id", "")) == keeper_key, formation)
+			var p = _make_player(pd, t, t * 100 + i, str(pd.get("id", "")) == keeper_key,
+				formation, int(seats[i]))
 			players.append(p)
 			appeared.append(p)
 			by_id[p.id] = p
 			i += 1
 	_touch_squad()
 	_recompute_finishing_mean()
+	LineupSeating.audit("kickoff", self)
+
+
+func _seat_shirts(source: Array, keeper_key: String) -> Array:
+	var raw := {}
+	var shirts: Array = []
+	var ok := true
+	for pd in source:
+		var s := int((pd as Dictionary).get("shirt", 0))
+		if s < 1 or s > source.size() or raw.has(s):
+			ok = false
+			break
+		raw[s] = true
+		shirts.append(s)
+	if not ok:
+		shirts.clear()
+		for i in range(source.size()):
+			shirts.append(i + 1)
+	if keeper_key != "":
+		var keeper_row := -1
+		for i in range(shirts.size()):
+			if str((source[i] as Dictionary).get("id", "")) == keeper_key:
+				keeper_row = i
+				break
+		if keeper_row >= 0 and shirts[keeper_row] != 1:
+			var one := shirts.find(1)
+			if one >= 0:
+				shirts[one] = shirts[keeper_row]
+			shirts[keeper_row] = 1
+	return shirts
 
 
 func _recompute_finishing_mean() -> void:
@@ -126,7 +158,7 @@ func sides_dict() -> Dictionary:
 	for p in players:
 		var pd := {
 			"id": p.key, "name": p.name, "number": p.number, "role": p.role,
-			"pos": p.pos_label,
+			"pos": p.pos_label, "shirt": p.shirt,
 			"ovr": p.attr["ovr"], "pac": p.attr["pac"], "sho": p.attr["sho"],
 			"pas": p.attr["pas"], "dri": p.attr["dri"], "def": p.attr["def"],
 			"phy": p.attr["phy"], "height": p.attr.get("height", 180),
@@ -139,7 +171,7 @@ func sides_dict() -> Dictionary:
 	return out
 
 func _make_player(pd: Dictionary, t: int, id_in: int, keeper: bool = false,
-		formation: String = "") -> MatchPlayer:
+		formation: String = "", shirt: int = 0) -> MatchPlayer:
 	var p = MatchPlayer.new()
 	p.id = id_in
 	p.key = str(pd.get("id", ""))
@@ -159,8 +191,8 @@ func _make_player(pd: Dictionary, t: int, id_in: int, keeper: bool = false,
 	p.is_gk = keeper or p.role == "GK"
 	if keeper:
 		p.pos_label = "GK"
-	p.shirt = int(pd.get("shirt", 0))
-	if formation != "" and p.shirt > 0:
+	p.shirt = shirt
+	if formation != "" and p.shirt > 0 and TeamData.is_catalogue(formation):
 		p.base = TeamData.slot_at(formation, p.shirt - 1)
 	else:
 		p.base = TeamData.formation_slot(teams[t]["data"], "GK" if keeper else p.role)

@@ -30,7 +30,9 @@ func team(club_id: String) -> Dictionary:
 		if str(p["squad"]) == "bench":
 			bench.append(item)
 		else:
-			starters.append(item)
+			var seated := item.duplicate()
+			seated["shirt"] = starters.size() + 1
+			starters.append(seated)
 	var out := base.duplicate()
 	out["starters"] = starters
 	out["bench"] = bench
