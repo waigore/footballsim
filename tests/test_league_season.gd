@@ -348,6 +348,26 @@ func test_a_lonely_season_object_is_safe() -> void:
 	assert_false(bool(lonely.advance().get("ok", false)), "an unopened season advanced")
 	lonely.close()
 
+
+func test_the_season_chain_inherits_each_layer_and_shares_its_roots() -> void:
+	var lonely := LeagueSeason.new()
+	assert_true(lonely is LeagueSeasonCore, "the leaf is not a core season")
+	assert_true(lonely is LeagueSeasonClock, "the leaf is not a clock layer")
+	assert_true(lonely is LeagueSeasonStateDoor, "the leaf is not a state door")
+	assert_true(lonely is LeagueSeasonInterest, "the leaf is not an interest layer")
+	assert_true(lonely is LeagueSeasonReport, "the leaf is not a report layer")
+	assert_true(LeagueSeasonCore.new() is LeagueSeasonCore, "the core layer did not construct")
+	assert_true(LeagueSeasonClock.new() is LeagueSeasonCore, "the clock layer did not inherit")
+	assert_true(LeagueSeasonStateDoor.new() is LeagueSeasonCore, "the state door did not inherit")
+	assert_true(LeagueSeasonInterest.new() is LeagueSeasonCore, "the interest layer did not inherit")
+	assert_true(LeagueSeasonReport.new() is LeagueSeasonCore, "the report layer did not inherit")
+	assert_true(season is LeagueSeasonCore, "a created season is not a core instance")
+	assert_eq(LeagueSeasonCore.active, LeagueSeason.active,
+		"the chain layers do not share the active season")
+	assert_true(LeagueSeason.active is LeagueSeason, "the active season is not the leaf")
+	assert_eq(LeagueSeasonCore.COMPETITION_ORDER, LeagueSeason.COMPETITION_ORDER,
+		"the chain layers do not share the competition order")
+
 func test_engine_finish_without_watching_is_a_no_op() -> void:
 	var before := season.record.fixtures.played()
 	TestMatchEnvelope.finish_active(SEED, "ENG-MUN1", "ENG-MCI1", 1, 1)

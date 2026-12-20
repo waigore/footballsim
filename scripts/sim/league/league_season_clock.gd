@@ -1,0 +1,92 @@
+class_name LeagueSeasonClock
+extends "res://scripts/sim/league/league_season_core.gd"
+
+
+static func create(name: String, calendar_mode: String, _advance_mode: String = "",
+		seed: int = 0, competitions: Array = ["PL"], cups: bool = false,
+		cup_countries: Array = [], uefa: bool = false, conmebol: bool = false,
+		season_start: String = "") -> LeagueSeasonClock:
+	var boot = load("res://scripts/sim/league/league_season_boot.gd")
+	return boot.create(name, calendar_mode, _advance_mode, seed, competitions, cups,
+		cup_countries, uefa, conmebol, season_start) as LeagueSeasonClock
+
+
+static func open(slug: String) -> LeagueSeasonClock:
+	var boot = load("res://scripts/sim/league/league_season_boot.gd")
+	return boot.open(slug) as LeagueSeasonClock
+
+
+func advance() -> Dictionary:
+	if save == null or record == null:
+		return {"ok": false}
+	save.reload()
+	rules_by = save.rules_by
+	rules = save.rules
+	if save.status() == "complete" or record.fixtures.unplayed() == 0:
+		save.set_status("complete")
+		SeasonSettle.apply(self)
+		return {"ok": true, "date": save.current_date(), "played": [], "pending": [], "complete": true}
+	var date := save.current_date()
+	var played: Array = []
+	var pending: Array = []
+
+
+	var due := record.fixtures.pending_upto(date)
+	var playable := FixtureScheduler.playable(save, due)
+	PLDatabase.transaction("BEGIN TRANSACTION;")
+	for fx in playable:
+		if int(fx["watched"]) == 1:
+			pending.append(fx)
+		else:
+			played.append(LeagueSeasonSim.fixture(self, fx))
+	PLDatabase.transaction("COMMIT;")
+	var held := FixtureScheduler.deferred(save, due)
+	if not held.is_empty():
+		FixtureScheduler.reschedule(save, held, date)
+	if not pending.is_empty():
+		last_advance = {"ok": true, "date": date, "played": played, "pending": pending, "complete": false}
+		return last_advance
+	var next := _next_date(date)
+	if next == "":
+		save.set_status("complete")
+		SeasonSettle.apply(self)
+		last_advance = {"ok": true, "date": date, "played": played, "pending": [], "complete": true}
+		return last_advance
+	LeagueClock.move(self, date, next)
+	last_advance = {"ok": true, "date": date, "next_date": next, "played": played, "pending": [], "complete": false}
+	return last_advance
+
+
+func roll_clock() -> void:
+	if save == null or save.status() == "complete":
+		return
+	if record.fixtures.unplayed() == 0:
+		save.set_status("complete")
+		SeasonSettle.apply(self)
+		return
+	if not record.fixtures.pending_upto(save.current_date()).is_empty():
+		return
+	var next := _next_date(save.current_date())
+	if next == "":
+		save.set_status("complete")
+		SeasonSettle.apply(self)
+		return
+	var crossed := save.current_date()
+	LeagueClock.move(self, crossed, next)
+
+
+func _next_date(date: String) -> String:
+	var d := FixtureCalendar.add_days(date, 1)
+	if d > str(rules.get("season_end", d)) and record.fixtures.unplayed() == 0:
+		return ""
+	return d
+
+
+func matchday_of(date: String) -> int:
+	var rows := record.fixtures.on(date)
+	var gw := 0
+	for fx in rows:
+		gw = maxi(gw, int(fx["matchday"]))
+	if gw > 0:
+		return gw
+	return save.matchday()
