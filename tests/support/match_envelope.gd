@@ -887,7 +887,7 @@ static func contact_duel_run(seed_start: int, tries: int) -> Dictionary:
 		eng._note_touch(a)
 		eng.clock = 50.1
 		eng._note_touch(b)
-		eng.clock = 50.2
+		eng.clock = 53.1
 		eng._note_touch(a)
 		eng.clock = 53.2
 		var tackles0: Array = [int(eng.stats[0]["tackles"]), int(eng.stats[1]["tackles"])]
@@ -950,10 +950,11 @@ static func contact_duel_state(seed_in: int, mode: String) -> Dictionary:
 	eng._note_touch(a)
 	eng.clock = 40.2
 	eng._note_touch(b)
-	eng.clock = 40.4
-	eng._note_touch(a)
 	var started: Dictionary = eng.duel_state.duplicate(true)
 	if mode == "snapshot":
+		eng.clock = 43.3
+		eng._note_touch(a)
+		started = eng.duel_state.duplicate(true)
 		var copy := _contact_engine(seed_in + 99)
 		copy.from_dict(eng.to_dict())
 		var restored: Dictionary = copy.duel_state.duplicate(true)
@@ -968,6 +969,18 @@ static func contact_duel_state(seed_in: int, mode: String) -> Dictionary:
 		b.pos = Vector2(66.0, 34.0)
 		eng._tick_duel()
 		return {"empty": eng.duel_state.is_empty(), "resolved": str(eng.restart.get("type", ""))}
+	if mode == "hold":
+		eng.clock = 40.4
+		eng._note_touch(a)
+		eng.clock = 41.8
+		var fouls0: int = int(eng.stats[0]["fouls"]) + int(eng.stats[1]["fouls"])
+		eng._tick_duel()
+		return {"empty": eng.duel_state.is_empty(),
+			"restart": str(eng.restart.get("type", "")),
+			"owner_kept": int(eng.ball.owner_id) == int(a.id),
+			"fouls_same": int(eng.stats[0]["fouls"]) + int(eng.stats[1]["fouls"]) == fouls0,
+			"locked": a.cooldown >= MatchContact.DUEL_CLEAR_LOCKOUT - 0.001,
+			"speed": float(eng.ball.vel.length())}
 	if mode == "third":
 		if third == null:
 			return {"pair_changed": false, "complete": false}

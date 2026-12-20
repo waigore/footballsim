@@ -58,11 +58,12 @@ otherwise (0.28 s tackler lockout, ball 0.45 m toward the knock direction at
 4.5–7.0 m/s on the ground, away from the carrier and out of the defender's
 own goal). The beaten carrier is always locked out for 0.95 s; a missed
 tackle locks the defender out for 0.75 s. The two-player duel tracker carries
-the active pair, start clock and opposing transfer count. A third-player
-touch, out of play, restart, goal, half-time or clean separation above 3.5 m
-resets it. At 3.0 s with at least two opposing transfers the backstop awards
-a foul against the challenger (30%) or clears the ball firmly away (70%, 100%
-if loose), locking both out for 0.85 s. No active exchange exceeds 3.5 s.
+the active pair, start clock, opposing transfer count and the last touch
+clock. A third-player touch, out of play, restart, goal, half-time, clean
+separation above 3.5 m or a held ball with no opposing touch for 1.2 s resets
+it. At 3.0 s with at least two opposing transfers the backstop awards a foul
+against the challenger (30%) or clears the ball firmly away (70%, 100% if
+loose), locking both out for 0.85 s. No active exchange exceeds 3.5 s.
 Backstop events never count as tackles or dispossessions.
 
 ## Checker
