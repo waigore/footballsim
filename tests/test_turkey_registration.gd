@@ -227,6 +227,33 @@ func test_turkish_admits_count_under_21_foreigners_and_the_domestic_floor() -> v
 		"the 18-Turkish floor refused a legal signing")
 
 
+func test_a_turkish_signing_is_admitted_below_the_domestic_floor() -> void:
+	var short := {"slots": 10, "homegrown": 0, "association": 0, "club_trained": 0,
+		"non_eu": 0, "senior_non_eu": 0, "foreign": 0, "senior_foreign": 0,
+		"domestic": 10, "u21": 2, "keepers": 2, "association_code": "TUR"}
+	var turk := {"nationality": "Türkiye", "age": 27, "date_of_birth": "1998-01-01",
+		"club_id": "TUR-GAL2"}
+	var foreign_in := {"nationality": "Brazil", "age": 27, "date_of_birth": "1998-01-01",
+		"club_id": "TUR-GAL2"}
+	assert_false(MarketEligibility.admits("TSL", "TUR", short, turk).has("domestic_min"),
+		"a Turkish signing was refused below the Super Lig floor")
+	assert_in("domestic_min", MarketEligibility.admits("TSL", "TUR", short, foreign_in),
+		"a foreign signing was admitted below the Super Lig floor")
+	var current := _open()
+	var club := _club_of("TSL")
+	_make_list(club, "TSL", 10, 0, 0)
+	var outside := _outsider()
+	assert_true(outside != "", "the season has no unregistered outsider")
+	PLDatabase.execute(
+		"UPDATE player SET nationality = 'Türkiye', age = 25, date_of_birth = '1995-01-01' "
+		+ "WHERE id = ?;", [outside])
+	var gate := MarketRegistrationGate.admit(outside, club, "TSL")
+	assert_true(bool(gate.get("ok", false)),
+		"the gate refused a Turkish signing below the domestic floor: %s"
+		% str(gate.get("reasons", [])))
+	current.close()
+
+
 func test_a_turkish_foreign_cap_signing_lands_unregistered() -> void:
 	var current := _open()
 	var club := _club_of("TSL")
