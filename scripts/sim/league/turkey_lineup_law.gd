@@ -23,6 +23,14 @@ static func cap_for(competition_id: String, club_id: String) -> int:
 	return MarketTurkey.matchday_cap(SECOND_TIER)
 
 
+static func team_of(club_id: String) -> Dictionary:
+	return PLRepository.shared().team(club_id)
+
+
+static func refresh() -> void:
+	PLRepository.shared().invalidate()
+
+
 static func foreign_ids(club_id: String) -> Dictionary:
 	var out := {}
 	var nations := _nationalities(club_id)

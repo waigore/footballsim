@@ -340,7 +340,7 @@ func test_the_turkey_cup_honours_season_one_and_then_reads_the_tier_a_list() -> 
 	assert_false(one.has(senior), "a senior-cap signing was barred in Season 1 TK")
 	assert_true(one.has(pending), "a pending registration was allowed in Season 1 TK")
 	assert_true(one.has(floor_short), "a non-foreign-cap ineligible was allowed in Season 1 TK")
-	var team := TeamData.get_team(club)
+	var team := TurkeyLineupLaw.team_of(club)
 	assert_false(_breach_ids(LineupConstraints.evaluate(team, "TK", "R3", [])).has("C-LINEUP-12"),
 		"the Season 1 cup boundary tripped C-LINEUP-12")
 	assert_eq(TurkeyLineupLaw.cup_breaches(club, "R3", one).size(), 0,
@@ -469,7 +469,7 @@ func test_the_turkey_matchday_law_caps_one_lig_benches_and_season_one_cup() -> v
 	var tsl_away := str(PLDatabase.row(
 		"SELECT id FROM club WHERE competition_id = 'TSL' AND stub = 0 "
 		+ "ORDER BY id LIMIT 1 OFFSET 1;", []).get("id", ""))
-	var team := PLRepositoryCatalogue.shared().team(tl1)
+	var team := TurkeyLineupLaw.team_of(tl1)
 	var starters: Array = team["starters"]
 	var bench: Array = team["bench"]
 	assert_gte(bench.size(), 6, "the 1. Lig club has too few bench players")
@@ -497,8 +497,7 @@ func test_the_turkey_matchday_law_caps_one_lig_benches_and_season_one_cup() -> v
 		if ovr > strongest_ovr or (ovr == strongest_ovr and (strongest == "" or bid < strongest)):
 			strongest_ovr = ovr
 			strongest = bid
-	PLRepositoryCatalogue.shared().invalidate()
-	PLRepository.shared().invalidate()
+	TurkeyLineupLaw.refresh()
 	var fixture := {"id": "tl1-cap", "home_club_id": tl1, "away_club_id": tl1_away}
 	var rules := MatchBenchRules.for_fixture("TL1", "", 1, true, {}, fixture)
 	var caps: Dictionary = rules.get("turkey_matchday_cap", {})
@@ -536,9 +535,8 @@ func test_the_turkey_sheet_oracle_flags_too_many_foreigners_and_relaxes_to_seven
 	var current := _open()
 	var club := _club_of("TL1")
 	PLDatabase.execute("UPDATE player SET nationality = 'Türkiye' WHERE club_id = ?;", [club])
-	PLRepositoryCatalogue.shared().invalidate()
-	PLRepository.shared().invalidate()
-	var team := PLRepositoryCatalogue.shared().team(club)
+	TurkeyLineupLaw.refresh()
+	var team := TurkeyLineupLaw.team_of(club)
 	var rows: Array = (team["starters"] as Array) + (team["bench"] as Array)
 	assert_gte(rows.size(), 12, "the 1. Lig club squad is too small")
 	var foreign_ids: Array = []
@@ -546,9 +544,8 @@ func test_the_turkey_sheet_oracle_flags_too_many_foreigners_and_relaxes_to_seven
 		var pid := str((rows[i] as Dictionary).get("id", ""))
 		PLDatabase.execute("UPDATE player SET nationality = 'Brazil' WHERE id = ?;", [pid])
 		foreign_ids.append(pid)
-	PLRepositoryCatalogue.shared().invalidate()
-	PLRepository.shared().invalidate()
-	var settled := PLRepositoryCatalogue.shared().team(club)
+	TurkeyLineupLaw.refresh()
+	var settled := TurkeyLineupLaw.team_of(club)
 	var over := _sheet_xi(rows, foreign_ids, 7)
 	var clean := _sheet_xi(rows, foreign_ids, 6)
 	assert_true(_breach_ids(LineupConstraints.evaluate(settled, "TL1", "", over))
@@ -558,9 +555,8 @@ func test_the_turkey_sheet_oracle_flags_too_many_foreigners_and_relaxes_to_seven
 	assert_false(_breach_ids(LineupConstraints.evaluate(settled, "TSL", "", over))
 		.has("C-LINEUP-12"), "the Super Lig sheet tripped the 1. Lig cap")
 	PLDatabase.execute("UPDATE player SET nationality = 'Brazil' WHERE club_id = ?;", [club])
-	PLRepositoryCatalogue.shared().invalidate()
-	PLRepository.shared().invalidate()
-	var all_foreign := PLRepositoryCatalogue.shared().team(club)
+	TurkeyLineupLaw.refresh()
+	var all_foreign := TurkeyLineupLaw.team_of(club)
 	var broad: Array = (all_foreign["starters"] as Array) + (all_foreign["bench"] as Array)
 	var relaxed_ok := broad.slice(0, 7)
 	var relaxed_over := broad.slice(0, 8)
