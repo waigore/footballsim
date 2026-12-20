@@ -93,6 +93,7 @@ func _injure(p: MatchPlayer, cause: String = "") -> void:
 		"injury_windows": int(teams[t]["windows_used"]) - before_windows,
 		"injury_open_play": open_play,
 		"injury_token_advanced": stoppage_seq > seq_before,
+		"stoppage_token_stale": open_play and stoppage_seq <= seq_before,
 		"injury_keeper": keeper,
 		"injury_cover_kind": cover_kind,
 		"injury_same_group_empty": not keeper and not same_group,

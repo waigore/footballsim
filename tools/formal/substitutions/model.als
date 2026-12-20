@@ -25,6 +25,14 @@ sig Team {
   change_limit: one Int,
   windows_used: one Int,
   window_limit: one Int,
+  final_window_changes: one Int,
+  final_window_windows: one Int,
+  final_window_refused: one Bool,
+  stale_stoppage_tokens: one Int,
+  reused_prior_windows: one Int,
+  ordinary_batch_changes: one Int,
+  follow_on_below_floor: one Bool,
+  ordinary_reserve_spent: one Bool,
   extra_time: one Bool,
   et_granted: one Int,
   et_allowed: one Bool,
@@ -78,7 +86,9 @@ sig TiredLegs {
   off_ok: one Bool,
   below_floor: one Bool,
   too_early: one Bool,
-  gap_short: one Bool
+  gap_short: one Bool,
+  roll_over_cap: one Bool,
+  follow_roll_over_cap: one Bool
 }
 
 fact someWorld { some t: Team | t.keeper_on = True }
@@ -98,6 +108,25 @@ fact sub02 {
 
 fact sub03 {
   all t: Team | t.windows_used <= t.window_limit
+}
+
+fact sub03share {
+  all t: Team |
+    t.final_window_changes >= 0 and t.final_window_changes <= 3 and
+    t.final_window_windows <= 1 and
+    (t.final_window_changes >= 2 implies
+      (t.final_window_windows = 1 and t.final_window_refused = False))
+}
+
+fact sub03token {
+  all t: Team |
+    t.stale_stoppage_tokens = 0 and t.reused_prior_windows = 0
+}
+
+fact sub14batch {
+  all t: Team |
+    t.ordinary_batch_changes >= 0 and t.ordinary_batch_changes <= 3 and
+    t.follow_on_below_floor = False and t.ordinary_reserve_spent = False
 }
 
 fact sub06 {
@@ -155,7 +184,8 @@ fact sub11whoOff {
 
 fact sub12trigger {
   all t: TiredLegs |
-    t.fired = True implies (t.too_early = False and t.gap_short = False)
+    t.fired = True implies (t.too_early = False and t.gap_short = False and
+      t.roll_over_cap = False and t.follow_roll_over_cap = False)
 }
 
 fact sub13bench {
@@ -176,7 +206,13 @@ assert C_SUB_02 {
 
 // C-SUB-03
 assert C_SUB_03 {
-  all t: Team | t.windows_used <= t.window_limit
+  all t: Team |
+    t.windows_used <= t.window_limit and
+    t.final_window_changes >= 0 and t.final_window_changes <= 3 and
+    t.final_window_windows <= 1 and
+    (t.final_window_changes >= 2 implies
+      (t.final_window_windows = 1 and t.final_window_refused = False)) and
+    t.stale_stoppage_tokens = 0 and t.reused_prior_windows = 0
 }
 
 // C-SUB-04
@@ -243,7 +279,8 @@ assert C_SUB_11 {
 // C-SUB-12
 assert C_SUB_12 {
   all t: TiredLegs |
-    t.fired = True implies (t.too_early = False and t.gap_short = False)
+    t.fired = True implies (t.too_early = False and t.gap_short = False and
+      t.roll_over_cap = False and t.follow_roll_over_cap = False)
 }
 
 // C-SUB-13
@@ -251,6 +288,13 @@ assert C_SUB_13 {
   all t: Team |
     t.bench_out = 0 and t.entry_out = False and
     ((t.players_on >= 7 and t.players_on < 11) implies t.bench_named = 0)
+}
+
+// C-SUB-14
+assert C_SUB_14 {
+  all t: Team |
+    t.ordinary_batch_changes >= 0 and t.ordinary_batch_changes <= 3 and
+    t.follow_on_below_floor = False and t.ordinary_reserve_spent = False
 }
 
 check C_SUB_01 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side, 2 Entry, 2 TiredLegs
@@ -266,4 +310,5 @@ check C_SUB_10 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side, 2 Entry, 2 Ti
 check C_SUB_11 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side, 2 Entry, 2 TiredLegs
 check C_SUB_12 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side, 2 Entry, 2 TiredLegs
 check C_SUB_13 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side, 2 Entry, 2 TiredLegs
+check C_SUB_14 for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side, 2 Entry, 2 TiredLegs
 run sanity { } for 3 Team, 3 Bench, 3 Candidate, 2 Injury, 3 Side, 2 Entry, 2 TiredLegs

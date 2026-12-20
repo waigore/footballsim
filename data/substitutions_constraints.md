@@ -13,7 +13,7 @@ began.
 |----|---------|-------|
 | C-SUB-01 | The named bench never exceeds the competition's named cap. | A |
 | C-SUB-02 | Changes never exceed the change limit and subs_left is never negative. | A |
-| C-SUB-03 | Windows never exceed the window limit; two changes at one stoppage share one window; half-time and extra-time breaks are free. | A, C |
+| C-SUB-03 | Windows never exceed the window limit; multiple changes at one stoppage share one window even on the side's final window; half-time and extra-time breaks are free; every distinct stoppage (restart, goal, open-play red card, open-play injury) advances its stoppage token so prior windows are never reused. | A, C |
 | C-SUB-04 | An injury substitution spends one change and one window only when a body actually comes on; each open-play knock consumes its own stoppage; a missing job group never forces playing short while an outfielder is unused and a change and a window or free break remain; an injured keeper uses the window-exempt keeper cover path. | A |
 | C-SUB-05 | The extra-time grant applies only when extra time begins and its size matches the competition block; emergency keeper spends a change not a window; no concussion extra. | A, C |
 | C-SUB-06 | At kick-off and after every removal each side holds exactly one body in the keeper slot; a side is never left with an unguarded goal. | A, C |
@@ -22,8 +22,9 @@ began.
 | C-SUB-09 | A fatigue injury rolls only in open play and never selects the keeper slot; a foul injury targets the fouled player. | A, B, C |
 | C-SUB-10 | Every substitute enters at his own carried condition clamped to 0.25–1.0, and never at 1.0 unless that carried condition is 1.0. | A, B, C |
 | C-SUB-11 | A tired-legs change takes off the outfielder with the highest need (`1 − stamina`, plus 0.22 for a defender while chasing past 65 minutes, plus 0.06 when booked); a side whose best need is at or below 0.10 makes no tired-legs change. | A, B, C |
-| C-SUB-12 | No tired-legs change fires before 2700 s of clock or within 200 s of the side's last substitution (breaks exempt); the roll is `(0.02 + need × 0.12) × (0.60 + sub_style × 0.80) + urgency`, capped at 0.85. | A, B, C |
+| C-SUB-12 | No tired-legs change fires before 2700 s of clock or at a new stoppage within 200 s of the side's last substitution stoppage (two changes at one stoppage share one, and breaks are exempt); the trigger roll is `(0.02 + need × 0.12) × (0.60 + sub_style × 0.80) + urgency`, and trigger and follow-on rolls stay capped at 0.85. | A, B, C |
 | C-SUB-13 | The named bench holds only eligible, available non-starters: a side starting with seven to ten bodies names an empty bench, and no ineligible or unavailable body ever enters as a substitute. | A, B, C |
+| C-SUB-14 | Ordinary manager batches make at most 3 changes per stoppage or break, every follow-on change meets the 0.24 need floor, and before 4800 s of clock ordinary manager changes always leave at least 1 substitution in reserve (injury and emergency-keeper changes exempt). | A, B, C |
 
 
 ## Checker

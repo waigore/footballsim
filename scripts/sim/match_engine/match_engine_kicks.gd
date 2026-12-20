@@ -218,14 +218,7 @@ func expected_goals(pos: Vector2, aim_y: float, team: int, shooter: Variant = nu
 
 
 func _specialist_factor(shooter: Variant, team: int) -> float:
-	if shooter == null:
-		return 1.0
-	var skill: float = Attrs.shooting_skill(shooter)
-	var mean: float = float(team_finishing_mean[team])
-	var factor: float = LiveAttrs.specialist_multiplier(skill, mean)
-	if AttrLiveConstraints.enabled:
-		AttrLiveConstraints.audit("specialist", {"shooter": skill, "mean": mean, "mult": factor})
-	return factor
+	return MatchPricingSheet.specialist_factor(shooter, float(team_finishing_mean[team]))
 
 
 func _miss_spray(p: MatchPlayer, dist: float, pressure: float) -> float:
@@ -296,15 +289,13 @@ func _mark_offside_at_pass(p: MatchPlayer) -> void:
 func _smother_carrier() -> void:
 	var def_team := defending_team(ball.pos)
 	var gk = _gk_of(def_team)
-	if gk == null or gk.sent_off or gk.cooldown > 0.0:
-		return
-	if clip_guard >= 0 and def_team != clip_guard:
+	var keeper_guard: bool = clip_guard >= 0 and def_team != clip_guard
+	var carried = by_id.get(ball.owner_id, null)
+	if gk == null:
 		return
 	var own: Vector2 = own_goal_pos(gk.team)
-	if absf(ball.pos.x - own.x) > SMOTHER_BOX:
-		return
-	var carried = by_id.get(ball.owner_id, null)
-	if carried != null and carried.team != gk.team and gk.pos.distance_to(carried.pos) < SMOTHER_RADIUS:
+	if MatchKeeperSheet.can_smother_carrier(gk, carried, ball, own.x, SMOTHER_BOX,
+			SMOTHER_RADIUS, keeper_guard):
 		if keeper_hand_offence(gk) == "":
 			_gk_claim(gk, gk.pos.distance_to(ball.pos))
 		else:

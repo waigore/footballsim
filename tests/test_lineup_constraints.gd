@@ -1063,22 +1063,22 @@ func test_saving_six_fit_does_not_breach_the_floor_until_kickoff() -> void:
 		"a six-fit side that kicked off was not reported as below the floor")
 
 
-func test_the_clean_registry_reads_thirteen_predicates() -> void:
+func test_the_clean_registry_reads_fourteen_predicates() -> void:
 	var counts := SubstitutionsConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 13, "the registry should hold thirteen predicates")
-	assert_eq(int(counts["checked"]), 13, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 14, "the registry should hold fourteen predicates")
+	assert_eq(int(counts["checked"]), 14, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(SubstitutionsConstraints.checked_ids().size(), 13,
+	assert_eq(SubstitutionsConstraints.checked_ids().size(), 14,
 		"every tiered predicate needs a check")
 
 
 func test_a_clean_kickoff_full_time_and_extra_time_are_green() -> void:
 	for scope in ["kickoff", "full_time", "et_start", "removal", "selection", "injury",
-			"injury_cause", "entry", "tired_legs"]:
+			"injury_cause", "entry", "tired_legs", "batch"]:
 		var report := SubstitutionsConstraints.audit(scope, _base())
 		assert_true(bool(report.get("ok", false)),
 			"%s reported %s" % [scope, JSON.stringify(report.get("breaches"))])
-		assert_eq(int(report.get("checked", 0)), 13, "%s did not run every predicate" % scope)
+		assert_eq(int(report.get("checked", 0)), 14, "%s did not run every predicate" % scope)
 
 
 func test_the_state_of_a_real_team_matches_the_bench_rules() -> void:
@@ -1103,7 +1103,10 @@ func test_a_planted_counter_breach_trips_its_predicate() -> void:
 			"bench_pick_reentry", "bench_pick_rank_inverted", "fatigue_in_closed_play",
 			"fatigue_keeps_keeper", "foul_hits_wrong_player", "entry_fresh_wrong",
 			"tired_off_wrong", "tired_below_floor", "tired_too_early", "tired_gap_short",
-			"unavailable_bench_sub", "short_side_names_bench"]:
+			"unavailable_bench_sub", "short_side_names_bench", "stale_stoppage_token",
+			"window_reused_prior", "final_window_refused", "tired_roll_over_cap",
+			"follow_roll_over_cap", "ordinary_batch_oversize", "follow_on_below_floor",
+			"ordinary_reserve_spent"]:
 		_sub_probe(name)
 
 
