@@ -13,6 +13,8 @@ static func rows(played_index: int, winners: Dictionary, runners: Dictionary) ->
 			continue
 		field.append({"club": str(club_id), "source": "SUPER LEAGUE 2"})
 	for club_id in LeagueCupPoolRows._stubs("GFC"):
+		if ReserveBTeams.is_filial(str(club_id)):
+			continue
 		field.append({"club": str(club_id), "source": "STUB SLOT"})
 	if field.size() > R1_FIELD:
 		field = field.slice(0, R1_FIELD)

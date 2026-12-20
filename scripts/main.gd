@@ -47,6 +47,7 @@ var audio: MatchAudio = null
 var camera: MatchCamera = null
 var view: MatchView = null
 var input: MatchInput = null
+var overlay: OverlayFrame = null
 
 var playback: MatchPlayback = null
 var fixture: FixtureSheet = null
@@ -114,7 +115,7 @@ func _ready() -> void:
 		add_child(profile)
 
 func _sync_overlay_scale() -> void:
-	view.sync_overlays(hud_layer, dev)
+	overlay.sync_overlays(hud_layer, dev)
 
 func new_match(seed: int, sides: Dictionary = {}) -> void:
 	if replay != null:
@@ -193,7 +194,7 @@ func _skip() -> void:
 
 
 func _process(delta: float) -> void:
-	view.sync_type_density()
+	overlay.sync_type_density()
 	playback.tick(delta)
 
 func _advance_ticks(n: int) -> void:

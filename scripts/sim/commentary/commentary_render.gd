@@ -97,7 +97,8 @@ static func _bench_line(rng: CommentaryPick, kind: String, f: Dictionary) -> Str
 		"substitution":
 			return B.substitution(rng, str(f.get("team_short", "")),
 				str(f.get("on_name", "")), str(f.get("off_name", "")),
-				str(f.get("manager", "")), str(f.get("reason", "")))
+				str(f.get("manager", "")), str(f.get("reason", "")),
+				int(f.get("batch_size", 1)), int(f.get("batch_index", 0)))
 		"injury":
 			return B.injury(rng, str(f.get("player", "")), bool(f.get("continues", false)),
 				str(f.get("reason", "")), int(f.get("headcount", 0)))

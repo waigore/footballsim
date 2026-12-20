@@ -36,6 +36,6 @@ static func build(game: Node) -> void:
 	game.input = MatchInput.new(game)
 	game.playback = MatchPlayback.new(game)
 	game.fixture = FixtureSheet.new(game)
+	game.overlay = OverlayFrame.new(game)
 	game._sync_overlay_scale()
-	game.camera.fit()
 	game.actors.game = game
