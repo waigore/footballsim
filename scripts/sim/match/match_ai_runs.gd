@@ -56,6 +56,9 @@ func _commit(bt: int, owner: Variant) -> void:
 		return
 	if e.clock - float(commit_at[bt]) < RUN_COMMIT_GAP:
 		return
+	var onb = brain.on_ball
+	if onb != null and onb.decision_eta(owner) > MatchMovementParams.RUN_SYNC_WINDOW:
+		return
 	var style: Dictionary = e.style_of(bt)
 	var ball_ax: float = e.attacking_x(bt, e.ball.pos)
 	if ball_ax < RUN_SUPPORT_FLOOR:

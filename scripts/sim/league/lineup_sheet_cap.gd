@@ -37,25 +37,11 @@ static func limited(pool: Array, competition_id: String, association: String,
 static func _cap_for(competition_id: String, association: String, club_id: String,
 		_stage: String) -> int:
 	if association == MarketTurkey.ASSOCIATION:
-		return _turkey_cap(competition_id, club_id)
+		return TurkeyLineupLaw.cap_for(competition_id, club_id)
 	return cap_of(competition_id)
-
-
-static func _turkey_cap(competition_id: String, club_id: String) -> int:
-	if competition_id == "TL1":
-		return MarketTurkey.matchday_cap(competition_id)
-	if competition_id != "TK" or _season_index() != 0:
-		return -1
-	if club_id == "" or PLRepository.competition_of(club_id) != "TL1":
-		return -1
-	return MarketTurkey.matchday_cap("TL1")
 
 
 static func _foreign(nationality: String, association: String) -> bool:
 	if association == MarketTurkey.ASSOCIATION:
 		return MarketTurkey.is_foreign(nationality, association)
 	return MarketEligibility.is_non_eu(nationality, association)
-
-
-static func _season_index() -> int:
-	return LeagueSave.current.season_index() if LeagueSave.current != null else 0

@@ -191,8 +191,8 @@ func test_the_family_counts_a_clean_registry() -> void:
 func test_every_family_shares_one_count() -> void:
 	var expected := {
 		"availability": 14, "fixtures": 2, "interest": 11, "knockout": 7,
-		"lineup": 11, "market": 78, "match_clock": 4, "match_phase": 39,
-		"match_report": 28, "rollover": 2, "season_geometry": 13, "substitutions": 13,
+		"lineup": 12, "market": 78, "match_clock": 4, "match_phase": 39,
+		"match_report": 28, "rollover": 2, "season_geometry": 13, "substitutions": 14,
 		"handball": 3, "fouls": 4, "stamina": 8, "uefa_access": 11, "match_shape": 5,
 		"live_attrs": 4,
 	}
@@ -265,6 +265,15 @@ func test_one_domain_base_reports_under_its_slug() -> void:
 	assert_true(bool(report["ok"]), "a clean domain read red")
 	assert_eq(int(report["total"]), 13, "the hyphenated domain read another registry")
 	assert_eq(str(report["scope"]), "league", "the shared finish dropped its scope")
+
+
+func test_finish_unique_reports_raw_findings() -> void:
+	var found := [{"id": "C-REG-01", "detail": "x"}]
+	var report := ConstraintDomain.finish_unique("conditions-test", "open", found, false,
+		{"checked": 1, "deferred": 0, "total": 1}, false)
+	assert_false(bool(report["ok"]), "a custom finish read green on a breach")
+	assert_eq(int(report["count"]), 1, "a custom finish dropped its finding")
+	assert_eq(int(report["total"]), 1, "a custom finish dropped its counts")
 
 
 func test_the_log_merge_dedupes_and_caps() -> void:

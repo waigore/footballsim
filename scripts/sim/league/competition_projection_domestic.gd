@@ -16,6 +16,7 @@ const PLAYOFF_ENTRY := {
 	"belgium_playoff": "SEMI-FINALS",
 	"argentina_apd": "ZONE TABLE",
 	"argentina_apn": "REDUCIDO",
+	"turkey_playoff": "QUARTER-FINALS",
 }
 
 const LADDER_NOTE := "POINTS GAP / PERIOD TITLES / PROMEDIO HELD AS LIVE"
@@ -76,10 +77,16 @@ static func outcomes(season: LeagueSeason, competition_id: String, rules: Dictio
 				"BOTTOM %d" % down if linked else "%s INACTIVE, NO SWAP" % lower)
 			entry["provisional"] = not linked
 		elif floor_places > 0 and at > size - floor_places:
-			fill(entry, "relegation",
-				"FLOOR · RELEGATED" if linked else "FLOOR · LINKED TIER INACTIVE",
-				"BOTTOM %d" % floor_places if linked else "%s INACTIVE" % lower)
-			entry["provisional"] = not linked
+			if linked:
+				fill(entry, "relegation", "FLOOR · RELEGATED",
+					"BOTTOM %d" % floor_places)
+			elif lower == "":
+				fill(entry, "relegation", "RELEGATED",
+					"BOTTOM %d · NO LOWER TIER IN PLAY" % floor_places)
+			else:
+				fill(entry, "relegation", "FLOOR · LINKED TIER INACTIVE",
+					"%s INACTIVE" % lower)
+			entry["provisional"] = not linked and lower != ""
 		elif playout > 0 and at > size - down - playout:
 			fill(entry, "playout", "PLAY-OUT",
 				"%d-PLACE PLAY-OUT, PROJECTED AS ENTRY ONLY" % playout)
@@ -189,6 +196,10 @@ static func notes(competition_id: String, rules: Dictionary) -> Array:
 		out.append("GROUPED TIER · WHAT-IF MOVES THE CLUB INSIDE ITS OWN GROUP")
 	if int(rules.get("permanence_places", 0)) > 0:
 		out.append("LL4 · 13TH-PLACED CLUBS INTO A FIVE-GROUP PERMANENCE PLAY-OUT")
+	if LeagueTiers.country_of(competition_id) == "Turkey":
+		out.append("TFF ART. 9 HEAD-TO-HEAD · NO DECIDER MATCH")
+		if str(rules.get("playoff_format", "")) == "turkey_playoff":
+			out.append("1. LIG · 3RD–7TH LADDER · FINAL AT ATATÜRK OLYMPIC STADIUM")
 	if LeagueTiers.below(competition_id) != "":
 		out.append("RELEGATION HANDS THE BOTTOM PLACES TO %s"
 			% LeagueTiers.below(competition_id))

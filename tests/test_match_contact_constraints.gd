@@ -278,13 +278,13 @@ func test_the_clean_tackle_and_duel_records_stay_clean() -> void:
 
 
 func test_a_won_tackle_splits_clean_and_knock_loose() -> void:
-	var out := TestMatchEnvelope.contact_tackle_run(3100, 120)
+	var out := TestMatchEnvelope.contact_tackle_run(3100, 500)
 	assert_true((out["errors"] as Array).is_empty(),
 		"tackle release faults: %s" % JSON.stringify(out["errors"]))
 	assert_gt(int(out["clean"]), 0, "no seeded challenge produced a clean win")
 	assert_gt(int(out["loose"]), 0, "no seeded challenge knocked the ball loose")
 	assert_gt(int(out["misses"]), 0, "no seeded challenge missed without a foul")
-	var boxed := TestMatchEnvelope.contact_tackle_run(3300, 80, "defending")
+	var boxed := TestMatchEnvelope.contact_tackle_run(3300, 400, "defending")
 	assert_true((boxed["errors"] as Array).is_empty(),
 		"box tackle release faults: %s" % JSON.stringify(boxed["errors"]))
 

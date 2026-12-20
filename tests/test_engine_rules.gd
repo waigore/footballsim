@@ -1016,8 +1016,8 @@ func test_the_whole_range_moves_a_challenge_plainly() -> void:
 
 
 func test_the_bar_reaches_the_staged_challenge() -> void:
-	var passive: Dictionary = _duel(0.0, 240)
-	var aggressive: Dictionary = _duel(1.0, 240)
+	var passive: Dictionary = _duel(0.0, 4000)
+	var aggressive: Dictionary = _duel(1.0, 4000)
 	assert_gt(int(aggressive["won"]), int(passive["won"]),
 		"an aggressive side won no more of the same challenges (%d vs %d)" % [
 			int(aggressive["won"]), int(passive["won"])])

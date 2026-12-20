@@ -292,6 +292,15 @@ func _credit_stoppage(cause: String, restart_kind: String = "", injury: bool = f
 		AddedTimeConstraints.audit("credit", record)
 
 
+func _advance_stoppage(team: int) -> void:
+	var seq_before := stoppage_seq
+	stoppage_seq += 1
+	SubstitutionsConstraints.audit("full_time",
+		SubstitutionsConstraints.state_of(teams[team], bench_rules, {
+			"stoppage_token_stale": stoppage_seq <= seq_before,
+		}))
+
+
 func _live_faces(pd: Dictionary) -> Dictionary:
 	var subs: Dictionary = pd.get("subs", {})
 	if subs.is_empty():

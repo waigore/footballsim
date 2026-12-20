@@ -25,6 +25,7 @@ static func for_fixture(competition_id: String, round_id: String, leg: int = 1,
 	if matchday_cap >= 0:
 		out["matchday_non_eu_cap"] = matchday_cap
 		out["matchday_non_eu"] = _matchday_non_eu(fixture)
+	_turkey_matchday(out, competition_id, fixture)
 	var rules: Dictionary = LeagueCup.rules(competition_id)
 	var bench: Variant = rules.get("bench", {})
 	if bench is Dictionary:
@@ -36,9 +37,14 @@ static func for_fixture(competition_id: String, round_id: String, leg: int = 1,
 	if round_bench is Dictionary:
 		_merge(out, round_bench)
 	var decider := _decider(competition_id, round_id, round, leg, aggregate_level)
+	var tie_index := LeagueTieStore.tie_index_of(str(fixture.get("id", "")))
+	var neutral_venue := str(fixture.get("venue", ""))
+	if neutral_venue == "" and LeagueCup.is_neutral(competition_id, round_id):
+		neutral_venue = CupHosting.venue_for(competition_id, round_id, tie_index)
 	out["neutral"] = LeagueCup.is_neutral(competition_id, round_id) \
 		or str(fixture.get("venue", "")) != ""
-	out["venue"] = str(fixture.get("venue", round.get("venue", "")))
+	out["venue"] = neutral_venue if neutral_venue != "" \
+		else str(round.get("venue", ""))
 	out["decider"] = decider
 	out["extra_time"] = decider == "extra_time"
 	out["stamina"] = SeasonCondition.map_all()
@@ -50,19 +56,64 @@ static func for_fixture(competition_id: String, round_id: String, leg: int = 1,
 	return out
 
 
-static func _matchday_non_eu(fixture: Dictionary) -> Dictionary:
-	var out := {}
+static func _turkey_matchday(out: Dictionary, competition_id: String,
+		fixture: Dictionary) -> void:
+	if fixture.is_empty():
+		return
+	if MarketTurkey.matchday_cap(competition_id) < 0 \
+			and competition_id != TurkeyLineupLaw.TURKEY_CUP:
+		return
+	var caps := {}
+	var foreign := {}
 	for key in ["home_club_id", "away_club_id"]:
 		var club := str(fixture.get(key, ""))
-		if club == "" or out.has(club):
+		if club == "" or caps.has(club):
+			continue
+		if MarketWindows.country_of_club(PLRepository.shared().club(club)) \
+				!= MarketTurkey.ASSOCIATION:
+			continue
+		var cap := TurkeyLineupLaw.cap_for(competition_id, club)
+		if cap < 0:
+			continue
+		caps[club] = cap
+		foreign[club] = TurkeyLineupLaw.foreign_ids(club)
+	if caps.is_empty():
+		return
+	out["turkey_matchday_cap"] = caps
+	out["turkey_matchday_foreign"] = foreign
+
+
+static func _matchday_non_eu(fixture: Dictionary) -> Dictionary:
+	var out := {}
+	var clubs: Array[String] = []
+	var associations := {}
+	var query_clubs: Array = []
+	for key in ["home_club_id", "away_club_id"]:
+		var club := str(fixture.get(key, ""))
+		if club == "" or associations.has(club):
 			continue
 		var association := MarketWindows.country_of_club(PLRepository.shared().club(club))
+		clubs.append(club)
+		associations[club] = association
+		if association != "":
+			query_clubs.append(club)
+	var nations_by_club := {}
+	if not query_clubs.is_empty():
+		var placeholders: Array[String] = []
+		for _c in query_clubs:
+			placeholders.append("?")
+		var sql := "SELECT id, club_id, nationality FROM player WHERE club_id IN (%s);" \
+			% ", ".join(PackedStringArray(placeholders))
+		for row in PLDatabase.rows(sql, query_clubs):
+			var cid := str(row.get("club_id", ""))
+			if not nations_by_club.has(cid):
+				nations_by_club[cid] = {}
+			(nations_by_club[cid] as Dictionary)[str(row["id"])] = str(row.get("nationality", ""))
+	for club in clubs:
+		var association := str(associations.get(club, ""))
 		var ids := {}
 		if association != "":
-			var nations := {}
-			for row in PLDatabase.rows(
-					"SELECT id, nationality FROM player WHERE club_id = ?;", [club]):
-				nations[str(row["id"])] = str(row.get("nationality", ""))
+			var nations: Dictionary = nations_by_club.get(club, {})
 			var team := TeamData.get_team(club)
 			for row in (team.get("starters", []) as Array) + (team.get("bench", []) as Array):
 				if row is Dictionary:

@@ -84,3 +84,13 @@ static func xg_form(home_id: String, away_id: String, conditions: Dictionary) ->
 			"xg_form_home": form[0], "xg_form_away": form[1],
 		})
 	return form
+
+
+static func specialist_factor(shooter: Variant, team_mean: float) -> float:
+	if shooter == null:
+		return 1.0
+	var skill: float = Attrs.shooting_skill(shooter)
+	var factor: float = LiveAttrs.specialist_multiplier(skill, team_mean)
+	if AttrLiveConstraints.enabled:
+		AttrLiveConstraints.audit("specialist", {"shooter": skill, "mean": team_mean, "mult": factor})
+	return factor
