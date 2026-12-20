@@ -26,60 +26,31 @@ func _header(p) -> void:
 		return
 	var goal: Vector2 = target_goal_pos(p.team)
 	var to_goal: Vector2 = goal - p.pos
-	var attacking = false
-	if ball.last_touch_team == p.team or ball.last_touch_team == -1:
-		attacking = true
-	p.jump_t = 0.45
-	p.cooldown = 0.7
+	var kind: String = MatchDuelSheet.header_kind(p, ball, possession_team, goal)
+	var gkk = _gk_of(1 - p.team)
+	var priced_save := 0.0
+	if kind == "shot":
+		priced_save = line_save_chance(gkk, 1 - p.team, goal.y, 16.0)
+	var outlet_pos: Vector2 = p.pos + Vector2(attacking_dir(p.team) * 8.0, 0.0)
+	if kind == "outlet":
+		var mate = _best_outlet(p)
+		if mate != null:
+			outlet_pos = mate.pos
 	_note_touch(p)
 	_note_play(p, "header")
-	ball.shot_team = -1
-	ball.assist_id = -1
-	ball.planned_goal = false
+	var res := MatchDuelSheet.resolve_header(p, ball, possession_team, goal,
+		attacking_dir(p.team), float(xg_form[p.team]), priced_save, outlet_pos,
+		GOAL_W, clock, rng, kind)
 	_mark_offside_at_kick(p)
-
-
-	if (p.team == possession_team or attacking) and to_goal.length() < 18.0 \
-			and absf(to_goal.x) > absf(to_goal.y) * 0.3:
-		var hxg: float = 0.18 * float(xg_form[p.team])
-		var gkk = _gk_of(1 - p.team)
-		var side := 1.0 if rng.randf() < 0.5 else -1.0
-		var ty: float = goal.y + side * minf(GOAL_W * 0.5 - 0.15, rng.randf_range(1.9, 3.2))
-		var wing: float = goal.y + side * (GOAL_W * 0.5 + rng.randf_range(0.30, 1.20))
-		var speed: float = rng.randf_range(14.0, 18.0)
-		var priced_save := clampf(line_save_chance(gkk, 1 - p.team, ty, speed), 0.0, 1.0)
-		var split := MatchPricingSheet.shot_split(hxg, priced_save)
-		var roll: float = rng.randf()
-		ball.shot_branch = "planned" if roll < float(split[0]) else ("save" if roll < float(split[0]) + float(split[1]) else "miss")
-		if roll < float(split[0]):
-			ball.vel = (Vector2(goal.x, ty) - p.pos).normalized() * speed
-			ball.planned_goal = true
+	if str(res["kind"]) == "shot":
+		var hxg: float = float(res["xg"])
+		if bool(res["on_target"]):
 			p.stats["on_target"] += 1
 			stats[p.team]["on_target"] += 1
-		elif roll < float(split[0]) + float(split[1]):
-			ball.vel = (Vector2(goal.x, ty) - p.pos).normalized() * speed * 0.94
-			p.stats["on_target"] += 1
-			stats[p.team]["on_target"] += 1
-		else:
-			ball.vel = (Vector2(goal.x, wing) - p.pos).normalized() * speed * 0.94
-		ball.vz = 0.4
-		ball.z = maxf(ball.z, 1.1)
-		ball.shot_time = clock
-		ball.shot_saved = false
-		ball.shot_save_p = priced_save
 		_emit("header", _narrate("header", {"player": p.name, "dist": to_goal.length(), "xg": hxg, "pressure": pressure_on(p)}), p.team, p)
 		_stats_shot(p, hxg, "header")
 		stats[p.team]["xg"] += hxg
-	elif p.team == possession_team or attacking:
-		var mate = _best_outlet(p)
-		var tp: Vector2 = mate.pos if mate != null else p.pos + Vector2(attacking_dir(p.team) * 8.0, 0.0)
-		ball.vel = (tp - ball.pos).normalized() * 9.0
-		ball.vz = 1.0
-	else:
-		var away = Vector2(attacking_dir(p.team) * 24.0, rng.randf_range(-14.0, 14.0))
-		ball.vel = away.normalized() * rng.randf_range(10.0, 16.0)
-		ball.vz = 5.5
-		ball.z = maxf(ball.z, 1.8)
+	elif str(res["kind"]) == "clearance":
 		_emit("clearance", _narrate("clearance", {"player": p.name, "headed": true}), p.team, p)
 		ball_kicked.emit(0.5)
 
@@ -116,41 +87,16 @@ func _award_foul(fouler, victim) -> void:
 	var box = in_penalty_box(victim.pos, fouler.team)
 	stats[fouler.team]["fouls"] += 1
 	fouler.stats["fouls"] += 1
-
 	var already: bool = fouler.yellow > 0
-	var ax: float = attacking_x(victim.team, victim.pos)
-	var advanced: bool = ax > L * FoulConstraints.DOGSO_PROGRESS
-	var cover_outfield := 0
-	var keeper_goal_side := false
-	for q in players:
-		if q == fouler or q.team != fouler.team or q.sent_off:
-			continue
-		if attacking_x(victim.team, q.pos) <= ax:
-			continue
-		if q.is_gk:
-			keeper_goal_side = true
-		else:
-			cover_outfield += 1
-	var cover: int = cover_outfield + (1 if keeper_goal_side else 0)
-	var dogso: bool = advanced and cover <= 1
-
-	var roll: float = rng.randf()
-	var card := ""
-	if dogso and not box:
-		card = "red"
-	elif dogso:
-		card = "yellow"
-	elif roll < FoulConstraints.YELLOW_P:
-		card = "yellow"
-	if card == "yellow":
-		fouler.yellow += 1
+	var verdict := MatchDuelSheet.foul_card(fouler, victim, players, box, L,
+		Callable(self, "attacking_x"), rng.randf())
+	var card: String = str(verdict["card"])
+	if bool(verdict["add_yellow"]):
 		stats[fouler.team]["yellow"] += 1
-		if fouler.yellow >= 2:
-			card = "red_second"
-	elif card == "red":
+	elif bool(verdict["add_red"]):
 		stats[fouler.team]["red"] += 1
 	if card != "":
-		_send_off_or_book(fouler, card, "penalty" if box else "free_kick")
+		_send_off_or_book(fouler, card, str(verdict["restart"]))
 	var spot = victim.pos
 	if box:
 		spot = penalty_spot_pos(victim.team)
@@ -160,9 +106,10 @@ func _award_foul(fouler, victim) -> void:
 		_emit("foul", _narrate("foul", {"fouler": fouler.name, "victim": victim.name, "penalty": false}), victim.team, victim)
 		_start_restart("free_kick", victim.team, spot, false, {}, card != "")
 	var at: Vector2 = restart.get("pos", Vector2.ZERO)
-	_audit_foul(fouler, {"advanced": advanced, "cover": cover,
-		"cover_outfield": cover_outfield, "keeper_goal_side": keeper_goal_side,
-		"dogso": dogso, "in_box": box, "restart": str(restart.get("type", "")),
+	_audit_foul(fouler, {"advanced": bool(verdict["advanced"]), "cover": int(verdict["cover"]),
+		"cover_outfield": int(verdict["cover_outfield"]),
+		"keeper_goal_side": bool(verdict["keeper_goal_side"]),
+		"dogso": bool(verdict["dogso"]), "in_box": box, "restart": str(restart.get("type", "")),
 		"pos_x": at.x, "pos_y": at.y, "card": card, "already_booked": already,
 		"sent_off": bool(fouler.sent_off)})
 	_flash(0.4)
@@ -229,21 +176,13 @@ func _audit_foul(fouler: MatchPlayer, record: Dictionary) -> void:
 
 func _send_off_or_book(p, card: String, restart: String = "") -> void:
 	var line: String = _narrate("card", {"player": p.name, "card": card})
-	if card == "yellow":
-		_emit("card", line, p.team, p)
-	elif card == "red_second":
-		p.red = true
-		p.sent_off = true
+	var sent_off: bool = MatchDuelSheet.apply_card(p, ball, card, stats[p.team])
+	if sent_off:
 		_touch_squad()
 		_emit("card", line, p.team, p)
-		stats[p.team]["red"] += 1
-		_remove_body(p)
+		_add_involvement(p, "card", "Sent off", p.pos)
 	else:
-		p.red = true
-		p.sent_off = true
-		_touch_squad()
 		_emit("card", line, p.team, p)
-		_remove_body(p)
 	_credit_stoppage("card", restart)
 	if card != "yellow" and phase == "play":
 		_advance_stoppage(p.team)
