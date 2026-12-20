@@ -24,15 +24,15 @@ func _check_rules() -> void:
 		}
 		MatchPhaseConstraints.audit("goal_line", self)
 		if verdict == "goal_mouth":
-			if ball.owner_id >= 0:
-				var carrier = by_id.get(ball.owner_id, null)
-				if carrier != null:
-					if carrier.team != goal_team:
-						stats[carrier.team]["xg"] += 0.85
-						stats[carrier.team]["shots"] += 1
-						stats[carrier.team]["on_target"] += 1
-					_score_goal(goal_team)
-					return
+			var carrier = by_id.get(ball.owner_id, null) if ball.owner_id >= 0 else null
+			var carried := MatchKeeperSheet.goal_line_carrier_scores(ball, carrier, goal_team)
+			if bool(carried["scored"]):
+				if bool(carried["attacker_shot"]):
+					stats[carrier.team]["xg"] += 0.85
+					stats[carrier.team]["shots"] += 1
+					stats[carrier.team]["on_target"] += 1
+				_score_goal(goal_team)
+				return
 			var was_shot: bool = ball.shot_team >= 0 and not ball.shot_saved
 			var gk = _gk_of(goal_team)
 			if gk != null:
@@ -42,9 +42,8 @@ func _check_rules() -> void:
 					save_p = line_save_chance(gk, goal_team, cross_y, ball.vel.length())
 				gk_debug.append("GOALCHECK reach_p=%.2f z=%.1f speed=%.1f" % [save_p, ball.z, ball.vel.length()])
 				var contact := keeper_contact(gk, goal_team, cross_y)
-				var kept_out: bool = save_p > 0.0 and bool(contact["reachable"]) \
-					and rng.randf() < save_p
-				if kept_out and not ball.planned_goal:
+				if MatchKeeperSheet.keeper_line_hold(save_p, bool(contact["reachable"]),
+						ball.planned_goal, rng.randf()):
 					var incoming_speed: float = ball.vel.length()
 					_place_line_save(gk, contact, ball.vel)
 					ball.shot_team = -1
