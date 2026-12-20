@@ -12,6 +12,10 @@ const HEAD_H := 70.0
 const LINE_H := 16.0
 const FOOT_GAP := 8.0
 const PILL_GAP := 8.0
+const COMPACT_GAP := 4.0
+const COMPACT_HEAD_H := 40.0
+const COMPACT_EMPTY_H := 38.0
+const COMPACT_LINE_H := 14.0
 const TEXT_PX := 12
 
 var card: Dictionary = {}
@@ -212,16 +216,47 @@ static func wrap_text(text: String, font: Font, width: float, px: int) -> Array:
 		out.append(line)
 	return out
 
+static func _slot_rows(slot: Rect2) -> int:
+	if slot.size.y < COMPACT_EMPTY_H:
+		return -1
+	return maxi(0, int(floor((slot.size.y - COMPACT_HEAD_H) / COMPACT_LINE_H)))
+
+static func compact_slot(vp: Vector2) -> Rect2:
+	var banner: Rect2 = HudLayout.sim_chip_rect(vp, true)
+	var toggle: Rect2 = HudLayout.hud_toggle_rect(vp, true)
+	var bottom: float = minf(HudLayout.commentary_rect(vp).position.y,
+		HudControlsPage.rect(vp, true).position.y) - COMPACT_GAP
+	var left_x: float = toggle.end.x + PILL_GAP
+	var below_y: float = banner.end.y + PILL_GAP
+	var below := Rect2(left_x, below_y,
+		minf(WIDTH, maxf(0.0, vp.x - HudLayout.PANEL_MARGIN - left_x)),
+		maxf(0.0, bottom - below_y))
+	var right_x: float = banner.end.x + PILL_GAP
+	var right_y: float = HudStatsPage.rect(vp).end.y + COMPACT_GAP
+	var beside := Rect2(right_x, right_y,
+		minf(WIDTH, maxf(0.0, vp.x - HudLayout.PANEL_MARGIN - right_x)),
+		maxf(0.0, bottom - right_y))
+	return beside if _slot_rows(beside) > _slot_rows(below) else below
+
+static func compact_height(rows: int) -> float:
+	if rows <= 0:
+		return COMPACT_EMPTY_H
+	return COMPACT_HEAD_H + float(rows) * COMPACT_LINE_H
+
 static func origin(vp: Vector2) -> Vector2:
 	if HudLayout.is_compact(vp):
-		return Vector2(HudLayout.hud_toggle_rect(vp, true).end.x + PILL_GAP, TOP)
+		return compact_slot(vp).position
 	return Vector2(HudLayout.PANEL_MARGIN, TOP)
 
 static func width_for(vp: Vector2) -> float:
+	if HudLayout.is_compact(vp):
+		return compact_slot(vp).size.x
 	return minf(WIDTH, vp.x - origin(vp).x - HudLayout.PANEL_MARGIN)
 
 static func card_rect(rows: int, vp: Vector2) -> Rect2:
 	var at := origin(vp)
+	if HudLayout.is_compact(vp):
+		return Rect2(at.x, at.y, width_for(vp), compact_height(rows))
 	return Rect2(at.x, at.y, width_for(vp), HEAD_H + float(rows) * LINE_H)
 
 func wrapped_rows(engine: MatchEngine, font: Font, vp: Vector2) -> Array:
@@ -232,6 +267,15 @@ func wrapped_rows(engine: MatchEngine, font: Font, vp: Vector2) -> Array:
 	return fit(rows, vp)
 
 func fit(rows: Array, vp: Vector2) -> Array:
+	if HudLayout.is_compact(vp):
+		var most: int = _slot_rows(compact_slot(vp))
+		if most <= 0:
+			return []
+		if rows.size() <= most:
+			return rows
+		var cut: Array = rows.slice(0, most - 1)
+		cut.append("…")
+		return cut
 	var room: float = HudControlsPage.rect(vp).position.y - FOOT_GAP - TOP - HEAD_H
 	var most: int = maxi(1, int(room / LINE_H))
 	if rows.size() <= most:
@@ -254,10 +298,20 @@ func draw(c: CanvasItem, vp: Vector2, f_bold: Font, f_med: Font, engine) -> void
 	var short: String = str(engine.teams[team]["data"]["short"])
 	var minute: int = int(card.get("minute", 0))
 	var kind: String = _heading()
-	_label(c, Vector2(box.position.x + PAD, box.position.y + 20), "%s  ·  %d'  ·  %s" % [short, minute, kind], 10, gold, f_bold)
 	var subject := str(card.get("manager", ""))
 	if subject == "" and str(card.get("type", "")) == "injury":
 		subject = str(engine.teams[team]["data"]["name"])
+	if HudLayout.is_compact(vp):
+		_label(c, Vector2(box.position.x + PAD, box.position.y + 13), "%s  ·  %d'  ·  %s" % [short, minute, kind], 9, gold, f_bold)
+		_label(c, Vector2(box.position.x + PAD, box.position.y + 26), subject.to_upper(), 12, ink, f_bold)
+		var y := box.position.y + 40.0
+		for i in range(rows.size()):
+			_label(c, Vector2(box.position.x + PAD, y), str(rows[i]), 11,
+				ink if i < rows.size() - 1 else dim, f_med)
+			y += COMPACT_LINE_H
+		_label(c, Vector2(box.position.x + PAD, box.position.y + h - 4), "TAP FOR DUGOUT", 8, dim, f_med)
+		return
+	_label(c, Vector2(box.position.x + PAD, box.position.y + 20), "%s  ·  %d'  ·  %s" % [short, minute, kind], 10, gold, f_bold)
 	_label(c, Vector2(box.position.x + PAD, box.position.y + 38), subject.to_upper(), 15, ink, f_bold)
 	var y := box.position.y + 56.0
 	for i in range(rows.size()):
