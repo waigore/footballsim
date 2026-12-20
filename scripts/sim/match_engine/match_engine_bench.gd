@@ -157,6 +157,52 @@ func _matchday_capped(club_id: String, data: Dictionary, available: Array) -> Ar
 			out.append(row)
 	return out
 
+
+func _turkey_on_pitch_bench(t: int, bench: Array, leaving: Dictionary) -> Array:
+	var club_id := str(teams[t].get("id", ""))
+	var caps: Dictionary = bench_rules.get("turkey_matchday_cap", {})
+	if not caps.has(club_id):
+		return bench
+	var foreign: Dictionary = (bench_rules.get("turkey_matchday_foreign", {}) as Dictionary).get(
+		club_id, {})
+	if foreign.is_empty():
+		return bench
+	var leaving_id := str(leaving.get("id", ""))
+	var on_pitch := 0
+	for p in team_players(t):
+		var key := str(p.key)
+		if key != leaving_id and foreign.has(key):
+			on_pitch += 1
+	var allowed := maxi(int(caps[club_id]),
+		MatchFloor.MIN_PLAYERS - _turkey_home_selectable(t, foreign))
+	if on_pitch < allowed:
+		return bench
+	var out: Array = []
+	for row in bench:
+		if row is Dictionary and not foreign.has(str((row as Dictionary).get("id", ""))):
+			out.append(row)
+	return out
+
+
+func _turkey_home_selectable(t: int, foreign: Dictionary) -> int:
+	var data: Dictionary = teams[t].get("data", {})
+	var blocked := {}
+	for id in (bench_rules.get("bench_blocked", {}) as Dictionary).get(
+			str(teams[t].get("id", "")), []):
+		blocked[str(id)] = true
+	var home := 0
+	for starter in data.get("starters", []):
+		if starter is Dictionary:
+			var sid := str((starter as Dictionary).get("id", ""))
+			if sid != "" and not foreign.has(sid):
+				home += 1
+	for row in data.get("bench", []):
+		if row is Dictionary:
+			var bid := str((row as Dictionary).get("id", ""))
+			if bid != "" and not blocked.has(bid) and not foreign.has(bid):
+				home += 1
+	return home
+
 func _appeared_keys(t: int) -> Dictionary:
 	var out := {}
 	for p in appeared:
@@ -188,9 +234,10 @@ func _stand_in_body(t: int):
 func _role_family(role: String) -> String:
 	return SubstitutionPicker.role_family(role)
 
-func _pick_info(t: int, want_role: String, for_gk: bool) -> Dictionary:
-	return SubstitutionPicker.pick(_named_bench(t), want_role, for_gk,
-		_appeared_keys(t), _conditions())
+func _pick_info(t: int, want_role: String, for_gk: bool,
+		leaving: Dictionary = {}) -> Dictionary:
+	return SubstitutionPicker.pick(_turkey_on_pitch_bench(t, _named_bench(t), leaving),
+		want_role, for_gk, _appeared_keys(t), _conditions())
 
 func _pick_bench(t: int, want_role: String, for_gk: bool,
 		_slot: Vector2 = Vector2.ZERO) -> Dictionary:
@@ -202,7 +249,7 @@ func _plan_substitution(t: int, off: MatchPlayer, for_gk: bool, at_half_time: bo
 		return {}
 	if not for_gk and not sub_window_available(t, at_half_time):
 		return {}
-	return _pick_info(t, off.role, for_gk or off.is_gk)
+	return _pick_info(t, off.role, for_gk or off.is_gk, {"id": off.key})
 
 func _make_substitution(t: int, for_gk: bool = false) -> bool:
 	var worst = null
