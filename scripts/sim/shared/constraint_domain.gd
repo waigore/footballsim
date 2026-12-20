@@ -17,14 +17,19 @@ static func deferred() -> Array:
 
 static func finish(domain: String, scope: String, found: Array,
 		assert_on_breach: bool) -> Dictionary:
-	var unique := ConstraintBreaches.unique(found)
+	return finish_unique(domain, scope, ConstraintBreaches.unique(found), assert_on_breach,
+		ConstraintRegistry.counts(domain.replace("-", "_")))
+
+
+static func finish_unique(domain: String, scope: String, unique: Array,
+		assert_on_breach: bool, counts: Dictionary, persist: bool = true) -> Dictionary:
 	if not unique.is_empty():
-		ConstraintBreaches.record(domain, unique)
+		if persist:
+			ConstraintBreaches.record(domain, unique)
 		if assert_on_breach and OS.is_debug_build():
 			assert(false, "%s constraint breach: %s"
-				% [domain.replace("-", " "), JSON.stringify(unique[0])])
-	return ConstraintRegistry.report(scope, unique,
-		ConstraintRegistry.counts(domain.replace("-", "_")))
+				% [domain.replace("-", " ").replace("_", " "), JSON.stringify(unique[0])])
+	return ConstraintRegistry.report(scope, unique, counts)
 
 
 static func log_of(domain: String) -> Array:

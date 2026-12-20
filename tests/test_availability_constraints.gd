@@ -922,8 +922,8 @@ func test_the_breach_log_dedupes_caps_and_clears() -> void:
 	var season := _fresh("breach_log")
 	AvailabilityConstraints.clear()
 	AvailabilityConstraints.scan("ban", _club())
-	AvailabilityConstraints._record([{"id": "C-AVAIL-99", "detail": "x"}])
-	AvailabilityConstraints._record([{"id": "C-AVAIL-99", "detail": "x"}])
+	ConstraintOracles.record(AvailabilityConstraints.DOMAIN, [{"id": "C-AVAIL-99", "detail": "x"}])
+	ConstraintOracles.record(AvailabilityConstraints.DOMAIN, [{"id": "C-AVAIL-99", "detail": "x"}])
 	var once := AvailabilityConstraints.breaches()
 	var counted := 0
 	for item in once:
@@ -931,7 +931,8 @@ func test_the_breach_log_dedupes_caps_and_clears() -> void:
 			counted += 1
 	assert_eq(counted, 1, "a repeated breach was recorded twice")
 	for index in range(AvailabilityConstraints.CAP + 4):
-		AvailabilityConstraints._record([{"id": "C-AVAIL-C%02d" % index, "detail": "x"}])
+		ConstraintOracles.record(AvailabilityConstraints.DOMAIN,
+			[{"id": "C-AVAIL-C%02d" % index, "detail": "x"}])
 	assert_lte(AvailabilityConstraints.breaches().size(), AvailabilityConstraints.CAP,
 		"the breach log did not cap")
 	AvailabilityConstraints.clear()
@@ -943,7 +944,7 @@ func test_the_breach_log_dedupes_caps_and_clears() -> void:
 func test_the_breach_log_lives_under_the_shared_namespaced_key() -> void:
 	var season := _fresh("shared_breach")
 	ConstraintOracles.clear()
-	AvailabilityConstraints._record([{"id": "C-AVAIL-98", "detail": "x"}])
+	ConstraintOracles.record(AvailabilityConstraints.DOMAIN, [{"id": "C-AVAIL-98", "detail": "x"}])
 	var raw := str(PLDatabase.row("SELECT value FROM save_meta WHERE key = ?;",
 		[ConstraintBreaches.META_KEY]).get("value", "{}"))
 	var parsed: Variant = JSON.parse_string(raw)
