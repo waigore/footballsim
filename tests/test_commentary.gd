@@ -126,6 +126,28 @@ func test_substitution_lines_name_manager_or_team() -> void:
 		6, "Højlund")
 	_each(func(i): return CommentaryBench.substitution(_rng(), "MUN", "R. Højlund", "C. Eriksen"), 6, "Højlund")
 
+
+func test_substitution_batch_lines_read_double_triple_and_follow_on() -> void:
+	for size in [2, 3]:
+		var word := "double" if size == 2 else "triple"
+		var line: String = CommentaryBench.substitution(_rng(), "MUN", "P. Foden",
+			"B. Silva", "P. Guardiola", "tired", size, 0)
+		assert_true(line.to_lower().contains(word),
+			"a %s change lost its batch word: %s" % [word, line])
+		assert_true(line.contains("Foden") and line.contains("Silva"),
+			"a batch headline lost a player: " + line)
+		assert_lte(line.length(), MAX_LEN, "batch headline too long: " + line)
+		var fallback: String = CommentaryBench.substitution(_rng(), "MUN", "P. Foden",
+			"B. Silva", "", "tired", size, 0)
+		assert_true(fallback.contains("MUN"), "a nameless batch lost the team: " + fallback)
+		assert_lte(fallback.length(), MAX_LEN, "team batch headline too long: " + fallback)
+	for i in range(6):
+		var follow: String = CommentaryBench.substitution(_rng(), "MUN", "J. Doku",
+			"M. Kovačić", "P. Guardiola", "tired", 3, 1)
+		assert_true(follow.contains("Doku") and follow.contains("Kovačić"),
+			"a follow-on line lost a player: " + follow)
+		assert_lte(follow.length(), MAX_LEN, "follow-on line too long: " + follow)
+
 func test_restart_lines_cover_every_kind_and_the_wait() -> void:
 	for kind in ["throw_in", "corner", "free_kick", "penalty", "kickoff"]:
 		_each(func(i): return CommentaryRestarts.restart(_rng(), kind, "NFO", "M. Sels", false), 6, "NFO")
@@ -229,6 +251,8 @@ func test_render_covers_restarts_bench_and_extra_time() -> void:
 		["half_time", {"a_short": "MUN", "a_score": 1, "b_short": "MCI", "b_score": 0}, CommentaryRestarts.half_time(p, "MUN", 1, "MCI", 0)],
 		["full_time", {"a_short": "MUN", "a_score": 2, "b_short": "MCI", "b_score": 1}, CommentaryRestarts.full_time(p, "MUN", 2, "MCI", 1)],
 		["substitution", {"team_short": "MUN", "on_name": "H. Højlund", "off_name": "C. Eriksen", "manager": "R. Amorim"}, CommentaryBench.substitution(p, "MUN", "H. Højlund", "C. Eriksen", "R. Amorim")],
+		["substitution", {"team_short": "MUN", "on_name": "P. Foden", "off_name": "B. Silva", "manager": "P. Guardiola", "reason": "tired", "batch_size": 2, "batch_index": 0}, CommentaryBench.substitution(p, "MUN", "P. Foden", "B. Silva", "P. Guardiola", "tired", 2, 0)],
+		["substitution", {"team_short": "MUN", "on_name": "J. Doku", "off_name": "M. Kovačić", "manager": "P. Guardiola", "reason": "tired", "batch_size": 2, "batch_index": 1}, CommentaryBench.substitution(p, "MUN", "J. Doku", "M. Kovačić", "P. Guardiola", "tired", 2, 1)],
 		["injury", {"player": "L. Martínez", "continues": true}, CommentaryBench.injury(p, "L. Martínez", true)],
 		["tactics", {"manager": "R. Amorim", "team_short": "MUN", "changes": ["press higher"]}, CommentaryBench.tactics(p, "R. Amorim", "MUN", ["press higher"])],
 		["extra_time", {"a_short": "MUN", "b_short": "MCI"}, CommentaryExtraTime.extra_time(p, "MUN", "MCI")],

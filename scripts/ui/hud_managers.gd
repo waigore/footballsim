@@ -44,21 +44,55 @@ func tick(d: float, engine, game) -> void:
 	var evs: Array = engine.events
 	if evs.is_empty():
 		return
-	var ev: Dictionary = evs[evs.size() - 1]
-	var eid: int = int(ev.get("id", -1))
-	if eid == ev_id:
-		return
-	ev_id = eid
-	var kind: String = str(ev.get("type", ""))
-	if kind != "tactics" and kind != "substitution" and kind != "injury":
-		return
-	card = ev.duplicate(true)
-	if kind == "tactics":
-		hold = HOLD_TACTICS
-	elif kind == "injury":
-		hold = HOLD_INJURY
-	else:
-		hold = HOLD_SUB
+	var fresh: Array = []
+	for ev in evs:
+		if int(ev.get("id", -1)) > ev_id:
+			fresh.append(ev)
+	var grouping := false
+	for ev in fresh:
+		ev_id = maxi(ev_id, int(ev.get("id", -1)))
+		var kind: String = str(ev.get("type", ""))
+		if kind == "substitution" and grouping and not card.is_empty() \
+				and _same_group(card, ev):
+			_append_change(ev)
+			hold = HOLD_SUB
+			continue
+		grouping = false
+		if kind != "tactics" and kind != "substitution" and kind != "injury":
+			continue
+		card = (ev as Dictionary).duplicate(true)
+		if kind == "substitution":
+			card["changes"] = [_change_row(card)]
+			grouping = true
+			hold = HOLD_SUB
+		elif kind == "tactics":
+			hold = HOLD_TACTICS
+		else:
+			hold = HOLD_INJURY
+
+static func _same_group(a: Dictionary, b: Dictionary) -> bool:
+	if int(a.get("team", 0)) != int(b.get("team", 0)):
+		return false
+	if str(a.get("reason", "")) == "injury" or str(b.get("reason", "")) == "injury":
+		return false
+	if int(a.get("batch_size", 1)) >= 2 or int(b.get("batch_size", 1)) >= 2:
+		return true
+	return int(a.get("minute", 0)) == int(b.get("minute", 0)) \
+		and int(a.get("window", 0)) == int(b.get("window", 0)) \
+		and bool(a.get("at_half_time", false)) == bool(b.get("at_half_time", false))
+
+static func _change_row(ev: Dictionary) -> String:
+	var on_name := str(ev.get("on_name", ev.get("player", "")))
+	var off_name := str(ev.get("off_name", ""))
+	if off_name == "":
+		return str(ev.get("text", ""))
+	return "%s on for %s" % [on_name, off_name]
+
+func _append_change(ev: Dictionary) -> void:
+	var changes: Array = card.get("changes", [])
+	changes.append(_change_row(ev))
+	card["changes"] = changes
+	card["text"] = str(ev.get("text", card.get("text", "")))
 
 func visible() -> bool:
 	return not card.is_empty()
@@ -90,7 +124,12 @@ func _lines(engine) -> Array:
 		var where := ""
 		if bool(card.get("at_half_time", false)):
 			where = " · at the extra-time break" if str(card.get("reason", "")) == "extra_time" else " · at the interval"
-		out.append(str(card.get("text", "")))
+		var rows: Array = card.get("changes", [])
+		if rows.size() >= 2:
+			for row in rows:
+				out.append(str(row))
+		else:
+			out.append(str(card.get("text", "")))
 		out.append("%d/%d changes · window %d/%d%s" % [
 			int(engine.teams[team]["subs_made"]), changes,
 			int(card.get("window", 0)), windows, where])
@@ -140,6 +179,15 @@ func _heading() -> String:
 		return "INJURY"
 	if str(card.get("reason", "")) == "injury":
 		return "INJURY CHANGE"
+	if kind == "substitution":
+		var count := int(card.get("batch_size", 1))
+		var rows: Array = card.get("changes", [])
+		if rows.size() > count:
+			count = rows.size()
+		if count == 2:
+			return "DOUBLE CHANGE"
+		if count >= 3:
+			return "TRIPLE CHANGE"
 	return "CHANGE"
 
 

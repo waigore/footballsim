@@ -21,10 +21,14 @@ func reset() -> void:
 	last_shot = [-10.0, -10.0]
 
 
-func skill(p: Variant, dist: float) -> float:
+static func read_skill(p: Variant, dist: float) -> float:
 	if dist < CLOSE_SHOT_M:
 		return Attrs.shooting_skill(p)
 	return Attrs.long_shot_skill(p)
+
+
+func skill(p: Variant, dist: float) -> float:
+	return read_skill(p, dist)
 
 
 func score(sho: float, xg: float, pressure: float, blocked: float) -> float:
