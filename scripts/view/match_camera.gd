@@ -38,8 +38,7 @@ func apply(snap_zoom: bool) -> void:
 		game.cam.zoom = Vector2(game.base_zoom * game.zoom_scale, game.base_zoom * game.zoom_scale)
 
 
-func fit() -> void:
-	var geo := HudLayout.pitch_fit(game.get_viewport_rect().size, game.hud_scale, game.touch)
+func apply_fit(geo: Dictionary) -> void:
 	game.base_zoom = clampf(float(geo["zoom"]), 3.0, 16.0)
 	game.pitch_shift = float(geo["offset"])
 	if game.cam != null:
