@@ -200,6 +200,62 @@
       "expected": ["C-SUB-13"],
       "scope": "kickoff",
       "overrides": {"players_on": 9, "bench_named": 1}
+    },
+    {
+      "name": "stale_stoppage_token",
+      "expected": ["C-SUB-03"],
+      "scope": "full_time",
+      "overrides": {"stoppage_token_stale": true},
+      "alloy": {"broken": "stale_stoppage_token"}
+    },
+    {
+      "name": "window_reused_prior",
+      "expected": ["C-SUB-03"],
+      "scope": "full_time",
+      "overrides": {"window_reused_across_stoppages": true},
+      "alloy": {"broken": "window_reused_prior"}
+    },
+    {
+      "name": "final_window_refused",
+      "expected": ["C-SUB-03"],
+      "scope": "full_time",
+      "overrides": {"final_window_batch_refused": true},
+      "alloy": {"broken": "final_window_refused"}
+    },
+    {
+      "name": "tired_roll_over_cap",
+      "expected": ["C-SUB-12"],
+      "scope": "tired_legs",
+      "overrides": {"tired_roll_over_cap": true},
+      "alloy": {"broken": "tired_roll_over_cap"}
+    },
+    {
+      "name": "follow_roll_over_cap",
+      "expected": ["C-SUB-12"],
+      "scope": "tired_legs",
+      "overrides": {"follow_roll_over_cap": true},
+      "alloy": {"broken": "follow_roll_over_cap"}
+    },
+    {
+      "name": "ordinary_batch_oversize",
+      "expected": ["C-SUB-14"],
+      "scope": "batch",
+      "overrides": {"ordinary_batch_changes": 4},
+      "alloy": {"broken": "oversized_batch"}
+    },
+    {
+      "name": "follow_on_below_floor",
+      "expected": ["C-SUB-14"],
+      "scope": "batch",
+      "overrides": {"follow_on_below_floor": true},
+      "alloy": {"broken": "follow_on_below_floor"}
+    },
+    {
+      "name": "ordinary_reserve_spent",
+      "expected": ["C-SUB-14"],
+      "scope": "batch",
+      "overrides": {"ordinary_reserve_spent": true, "subs_left": 0},
+      "alloy": {"broken": "reserve_spent"}
     }
   ]
 }

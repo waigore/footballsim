@@ -17,7 +17,7 @@
     },
     {
       "id": "C-SUB-03",
-      "text": "Windows never exceed the window limit; two changes at one stoppage share one window; half-time and extra-time breaks are free.",
+      "text": "Windows never exceed the window limit; multiple changes at one stoppage share one window even on the side's final window; half-time and extra-time breaks are free; every distinct stoppage (restart, goal, open-play red card, open-play injury) advances its stoppage token so prior windows are never reused.",
       "tiers": ["A", "C"],
       "scope": "full_time",
       "owner": "substitutions"
@@ -82,7 +82,7 @@
     },
     {
       "id": "C-SUB-12",
-      "text": "No tired-legs change fires before 2700 s of clock or at a new stoppage within 200 s of the side's last substitution stoppage (two changes at one stoppage share one, and breaks are exempt); the roll is (0.02 + need × 0.12) × (0.60 + sub_style × 0.80) + urgency, capped at 0.85.",
+      "text": "No tired-legs change fires before 2700 s of clock or at a new stoppage within 200 s of the side's last substitution stoppage (two changes at one stoppage share one, and breaks are exempt); the trigger roll is (0.02 + need × 0.12) × (0.60 + sub_style × 0.80) + urgency, and trigger and follow-on rolls stay capped at 0.85.",
       "tiers": ["A", "B", "C"],
       "scope": "tired_legs",
       "owner": "substitutions"
@@ -94,6 +94,13 @@
       "scope": "kickoff",
       "owner": "substitutions",
       "cites": ["C-LINEUP-01", "C-LINEUP-02"]
+    },
+    {
+      "id": "C-SUB-14",
+      "text": "Ordinary manager batches make at most 3 changes per stoppage or break, every follow-on change meets the 0.24 need floor, and before 4800 s of clock ordinary manager changes always leave at least 1 substitution in reserve (injury and emergency-keeper changes exempt).",
+      "tiers": ["A", "B", "C"],
+      "scope": "batch",
+      "owner": "substitutions"
     }
   ]
 }

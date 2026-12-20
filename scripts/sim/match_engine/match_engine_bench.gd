@@ -88,7 +88,7 @@ func sub_window_available(t: int, at_half_time: bool = false) -> bool:
 		return false
 	if at_half_time or phase == "half_time" or phase == "et_break":
 		return true
-	if int(teams[t]["window_token"]) == stoppage_seq:
+	if stoppage_seq > 0 and int(teams[t]["window_token"]) == stoppage_seq:
 		return true
 	return int(teams[t]["windows_used"]) < int(teams[t]["window_limit"])
 
@@ -224,6 +224,9 @@ func _bring_on(t: int, off, for_gk: bool = false, at_half_time: bool = false,
 		plan = _plan_substitution(t, off, for_gk or off.is_gk, at_half_time)
 	if plan.is_empty():
 		return false
+	var is_break: bool = at_half_time or phase == "half_time" or phase == "et_break"
+	var opened_window: bool = (not for_gk) and not is_break \
+		and int(teams[t]["window_token"]) != stoppage_seq
 	if not for_gk and not _use_sub_window(t, at_half_time):
 		return false
 	var candidate: Dictionary = plan.get("player", {})
@@ -253,16 +256,28 @@ func _bring_on(t: int, off, for_gk: bool = false, at_half_time: bool = false,
 	var info := {"window": int(teams[t]["windows_used"]), "at_half_time": at_half_time}
 	for k in meta.keys():
 		info[k] = meta[k]
+	info["on_name"] = np.name
+	info["off_name"] = off.name
+	info["stoppage_seq"] = stoppage_seq
 	var narrated: Dictionary = {
 		"team_short": teams[t]["data"]["short"], "on_name": np.name,
 		"off_name": off.name, "manager": str(meta.get("manager", "")),
-		"reason": str(meta.get("reason", ""))}
+		"reason": str(meta.get("reason", "")),
+		"batch_size": int(meta.get("batch_size", 1)),
+		"batch_index": int(meta.get("batch_index", 0))}
 	if str(meta.get("reason", "")) == "injury":
 		narrated["injury"] = true
 	_emit("substitution", _narrate("substitution", narrated), t, np, info)
 	_add_involvement(np, "sub", "On for %s" % off.name, np.pos)
-	if not at_half_time and str(meta.get("reason", "")) != "injury":
+	if opened_window and str(meta.get("reason", "")) != "injury":
 		_credit_stoppage("substitution")
+	SubstitutionsConstraints.audit("full_time",
+		SubstitutionsConstraints.state_of(teams[t], bench_rules, {
+			"stoppage_token_stale": false,
+			"window_reused_across_stoppages": not is_break and not for_gk \
+				and int(teams[t]["window_token"]) != stoppage_seq,
+			"final_window_batch_refused": false,
+		}))
 	var entry_blocked := {}
 	for id in (bench_rules.get("bench_blocked", {}) as Dictionary).get(
 			str(teams[t].get("id", "")), []):

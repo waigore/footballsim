@@ -42,7 +42,8 @@ static func injury(rng: Variant, name: String, continues: bool,
 
 
 static func substitution(rng: Variant, team_short: String, on_name: String,
-		off_name: String, manager: String = "", reason: String = "") -> String:
+		off_name: String, manager: String = "", reason: String = "",
+		batch_size: int = 1, batch_index: int = 0) -> String:
 	if reason == "injury" and manager != "":
 		return _pick(rng, [
 			"%s is forced into a change — %s on for the injured %s." % [manager, on_name, off_name],
@@ -52,6 +53,22 @@ static func substitution(rng: Variant, team_short: String, on_name: String,
 		return _pick(rng, [
 			"Injury change for %s: %s comes on for %s, who cannot continue." % [team_short, on_name, off_name],
 			"%s make the injury change — %s on for %s." % [team_short, on_name, off_name],
+		])
+	if batch_size >= 2 and batch_index == 0:
+		var label := "double" if batch_size == 2 else "triple"
+		if manager != "":
+			return _pick(rng, [
+				"%s makes a %s change — %s on for %s." % [manager, label, on_name, off_name],
+				"%s goes to the bench for a %s change — %s on for %s." % [manager, label, on_name, off_name],
+			])
+		return _pick(rng, [
+			"%s make a %s change — %s on for %s." % [team_short, label, on_name, off_name],
+			"%s go to the bench for a %s change — %s on for %s." % [team_short, label, on_name, off_name],
+		])
+	if batch_size >= 2 and batch_index > 0:
+		return _pick(rng, [
+			"%s also comes on for %s." % [on_name, off_name],
+			"Another change follows — %s on for %s." % [on_name, off_name],
 		])
 	if manager != "":
 		return _pick(rng, [

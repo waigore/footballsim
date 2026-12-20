@@ -9,8 +9,8 @@ and runs on CI tier 2 only.
 |-----------|---------------------|
 | C-SUB-01 | `sub01`, `C_SUB_01` |
 | C-SUB-02 | `sub02`, `C_SUB_02` |
-| C-SUB-03 | `sub03`, `C_SUB_03` |
-| C-SUB-04 | `C_SUB_04` (injury: spend only when a body comes on, own stoppage, keeper cover) |
+| C-SUB-03 | `sub03`, `sub03share`, `sub03token`, `C_SUB_03` (window limit, final-window sharing, stoppage-token hygiene) |
+| C-SUB-04 | `sub04injury`, `C_SUB_04` (injury: spend only when a body comes on, own stoppage, keeper cover) |
 | C-SUB-05 | `sub05`, `C_SUB_05` |
 | C-SUB-06 | `sub06`, `C_SUB_06` |
 | C-SUB-07 | `sub07`, `C_SUB_07` |
@@ -18,8 +18,9 @@ and runs on CI tier 2 only.
 | C-SUB-09 | `sub09cause`, `C_SUB_09` (open-play fatigue, keeper exclusion, foul victim) |
 | C-SUB-10 | `sub10entry`, `C_SUB_10` (substitute enters at carried condition) |
 | C-SUB-11 | `sub11whoOff`, `C_SUB_11` (highest-need outfielder; need floor) |
-| C-SUB-12 | `sub12trigger`, `C_SUB_12` (earliest clock and per-stoppage gap floors) |
+| C-SUB-12 | `sub12trigger`, `C_SUB_12` (earliest clock, per-stoppage gap floors and roll caps) |
 | C-SUB-13 | `sub13bench`, `C_SUB_13` (fit, eligible named bench; empty short bench; no out entry) |
+| C-SUB-14 | `sub14batch`, `C_SUB_14` (batch cap, follow-on need floor, late reserve) |
 
 
 `Team` carries the named-bench, change and window counters, the extra-time
@@ -46,7 +47,15 @@ which body filled the gloves.
 | `broken/entry_fresh.als` | C-SUB-10 |
 | `broken/tired_off_wrong.als` | C-SUB-11 |
 | `broken/tired_too_early.als` | C-SUB-12 |
+| `broken/tired_roll_over_cap.als` | C-SUB-12 |
+| `broken/follow_roll_over_cap.als` | C-SUB-12 |
 | `broken/unavailable_bench_sub.als` | C-SUB-13 |
+| `broken/stale_stoppage_token.als` | C-SUB-03 |
+| `broken/window_reused_prior.als` | C-SUB-03 |
+| `broken/final_window_refused.als` | C-SUB-03 |
+| `broken/oversized_batch.als` | C-SUB-14 |
+| `broken/follow_on_below_floor.als` | C-SUB-14 |
+| `broken/reserve_spent.als` | C-SUB-14 |
 
 
 ## Run

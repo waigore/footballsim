@@ -490,12 +490,20 @@ func test_a_manager_batches_changes_at_one_stoppage() -> void:
 	assert_eq(int(eng.teams[0]["windows_used"]), 1, "the batch spent more than one window")
 	assert_gte(int(eng.teams[0]["subs_left"]), 1, "the batch spent the late reserve")
 	var windows: Array = []
+	var batch_sizes: Array = []
+	var batch_indexes: Array = []
 	for e in eng.events:
 		if str(e.get("type", "")) == "substitution":
 			windows.append(int(e.get("window", 0)))
+			batch_sizes.append(int(e.get("batch_size", 0)))
+			batch_indexes.append(int(e.get("batch_index", 0)))
 	assert_gte(windows.size(), 2, "the batch did not log both changes")
 	for w in windows:
 		assert_eq(int(w), 1, "a change in the batch reported a different window")
+	for size in batch_sizes:
+		assert_eq(int(size), windows.size(), "a batch event carried the wrong batch size")
+	for i in range(batch_indexes.size()):
+		assert_eq(int(batch_indexes[i]), i, "the batch changes were indexed out of order")
 	var board: Array = HudDugout.board_lines(eng, 0)
 	assert_true(str(board[board.size() - 1]).contains("WINDOWS 1/3"),
 		"the dugout board double-counted the window")
@@ -517,50 +525,157 @@ func test_a_manager_batches_changes_at_half_time() -> void:
 	assert_gte(int(eng.teams[0]["subs_left"]), 1, "a half-time batch spent the late reserve")
 
 
-func test_the_stoppage_gap_runs_between_stoppages_not_changes() -> void:
+func test_the_stoppage_gap_blocks_a_new_batch_within_200s() -> void:
 	var eng := _at_stoppage(54, 3100.0)
-	_tire_all(eng, 0, 0.95)
-	var first_target = _outfield(eng, 0)
-	first_target.stamina = 0.20
+	_tire_all(eng, 0, 0.20)
 	eng.stoppage_seq = 6
 	eng.manager.last_sub[0] = 2901.0
 	assert_false(MatchManagerSubs.consider(eng.manager, 0, false, 1.0),
-		"a change fired inside the 200 s stoppage gap")
+		"a batch fired inside the 200 s stoppage gap")
 	eng.manager.last_sub[0] = 2900.0
 	var made := false
 	for i in range(200):
 		if MatchManagerSubs.consider(eng.manager, 0, false, 1.0):
 			made = true
 			break
-	assert_true(made, "a change was refused at the 200 s boundary")
-	assert_eq(int(eng.teams[0]["subs_made"]), 1, "the first change did not happen once")
-	assert_eq(int(eng.teams[0]["windows_used"]), 1, "the first change did not spend a window")
-	var second_target = _outfield(eng, 0)
-	second_target.stamina = 0.20
-	var second := false
-	for i in range(200):
-		if MatchManagerSubs.consider(eng.manager, 0, false, 1.0):
-			second = true
-			break
-	assert_true(second, "the second change at the same stoppage waited on the 200 s floor")
-	assert_eq(int(eng.teams[0]["subs_made"]), 2, "the same-stoppage change did not happen")
-	assert_eq(int(eng.teams[0]["windows_used"]), 1,
-		"the same-stoppage change spent a second window")
-	var third_target = _outfield(eng, 0)
-	third_target.stamina = 0.20
-	eng.clock = 3299.0
+	assert_true(made, "a batch was refused at the 200 s boundary")
+	var count := int(eng.teams[0]["subs_made"])
+	assert_gte(count, 1, "the first change did not happen once")
+	assert_eq(int(eng.teams[0]["windows_used"]), 1, "the batch spent more than one window")
 	eng.stoppage_seq = 7
+	eng.clock = 3299.0
 	assert_false(MatchManagerSubs.consider(eng.manager, 0, false, 1.0),
-		"the next stoppage fired inside the 200 s floor")
+		"a new stoppage fired inside the 200 s floor")
 	eng.clock = 3300.0
-	var third := false
+	var next := false
 	for i in range(200):
 		if MatchManagerSubs.consider(eng.manager, 0, false, 1.0):
-			third = true
+			next = true
 			break
-	assert_true(third, "the next stoppage was refused after the 200 s floor")
+	assert_true(next, "the next stoppage was refused after the 200 s floor")
+	assert_gte(int(eng.teams[0]["subs_made"]), count + 1,
+		"the next stoppage did not make another change")
 	assert_eq(int(eng.teams[0]["windows_used"]), 2,
 		"the next stoppage did not spend a fresh window")
+
+
+func test_follow_on_changes_meet_the_need_floor() -> void:
+	var eng := _at_stoppage(58, 3000.0)
+	_tire_all(eng, 0, 0.82)
+	var first = _outfield(eng, 0)
+	first.stamina = 0.20
+	var made := false
+	for i in range(200):
+		if MatchManagerSubs.consider(eng.manager, 0, false, 1.0):
+			made = true
+			break
+	assert_true(made, "the first change never fired")
+	assert_eq(int(eng.teams[0]["subs_made"]), 1,
+		"a follow-on change fired below the 0.24 need floor")
+
+
+func test_a_manager_can_make_a_triple_change() -> void:
+	var found := false
+	for seed in range(1, 160):
+		var probe := _at_stoppage(500 + seed, 3000.0)
+		_tire_all(probe, 0, 0.15)
+		MatchManagerSubs.consider(probe.manager, 0, false, 0.9)
+		if int(probe.teams[0]["subs_made"]) == 3:
+			found = true
+			assert_eq(int(probe.teams[0]["windows_used"]), 1,
+				"a triple change spent more than one window")
+			assert_eq(int(probe.teams[0]["subs_left"]), 2,
+				"a triple change did not leave the late reserve")
+			assert_gte(HudDugout.feed_rows(probe).size(), 3,
+				"the dugout feed dropped a triple change")
+			break
+	assert_true(found, "no manager made a triple change in one stoppage")
+
+
+func test_a_losing_side_on_its_final_window_raises_follow_on_odds() -> void:
+	var found := false
+	for seed in range(1, 160):
+		var probe := _at_stoppage(900 + seed, 3000.0)
+		probe.score = [0, 1]
+		probe.teams[0]["windows_used"] = 2
+		_tire_all(probe, 0, 0.25)
+		MatchManagerSubs.consider(probe.manager, 0, false, 0.9)
+		if int(probe.teams[0]["subs_made"]) >= 2:
+			found = true
+			assert_eq(int(probe.teams[0]["windows_used"]), 3,
+				"the final-window batch spent another window")
+			break
+	assert_true(found, "a losing final-window side never made a follow-on change")
+
+
+func test_a_batch_on_an_already_open_final_window_shares_it() -> void:
+	var eng := _at_stoppage(63, 3000.0)
+	eng.teams[0]["windows_used"] = 3
+	eng.teams[0]["window_token"] = eng.stoppage_seq
+	_tire_all(eng, 0, 0.20)
+	var made := false
+	for i in range(200):
+		if MatchManagerSubs.consider(eng.manager, 0, false, 0.9):
+			made = true
+			break
+	assert_true(made, "an already-open final window refused its changes")
+	assert_eq(int(eng.teams[0]["windows_used"]), 3,
+		"an already-open final window was double-counted")
+	assert_gte(int(eng.teams[0]["subs_left"]), 1, "the batch spent the late reserve")
+
+
+func test_a_batch_credits_added_time_once() -> void:
+	var eng = null
+	for seed in range(1, 80):
+		var probe := _at_stoppage(700 + seed, 3000.0)
+		probe.stoppage_events = 0
+		_tire_all(probe, 0, 0.20)
+		MatchManagerSubs.consider(probe.manager, 0, false, 0.9)
+		if int(probe.teams[0]["subs_made"]) >= 2:
+			eng = probe
+			break
+	assert_not_null(eng, "no manager made a double change for the added-time check")
+	assert_eq(int(eng.stoppage_events), 1,
+		"a double change credited the added-time board more than once")
+
+
+func test_a_goal_advances_the_stoppage_token() -> void:
+	var eng := MatchEngine.new(59)
+	eng.phase = "play"
+	eng.stoppage_seq = 5
+	eng.teams[0]["windows_used"] = 3
+	eng.teams[0]["window_token"] = 5
+	assert_true(eng.sub_window_available(0, false),
+		"the shared final-window token was not honoured")
+	eng.directed = true
+	eng._score_goal(1)
+	assert_eq(eng.stoppage_seq, 6, "a goal did not advance the stoppage token")
+	assert_false(eng.sub_window_available(0, false),
+		"a goal let a prior stoppage window leak")
+
+
+func test_an_open_play_red_card_advances_the_stoppage_token() -> void:
+	var eng := MatchEngine.new(60)
+	eng.phase = "play"
+	eng.stoppage_seq = 5
+	eng.teams[0]["windows_used"] = 3
+	eng.teams[0]["window_token"] = 5
+	var p = _outfield(eng, 0)
+	eng._send_off_or_book(p, "red", "")
+	assert_eq(eng.stoppage_seq, 6,
+		"an open-play red card did not advance the stoppage token")
+	assert_false(eng.sub_window_available(0, false),
+		"an open-play red card let a prior stoppage window leak")
+
+
+func test_a_yellow_card_does_not_advance_the_stoppage_token() -> void:
+	var eng := MatchEngine.new(61)
+	eng.phase = "play"
+	eng.stoppage_seq = 5
+	var p = _outfield(eng, 0)
+	eng._send_off_or_book(p, "yellow", "")
+	assert_eq(eng.stoppage_seq, 5,
+		"a yellow card advanced the stoppage token without stopping play")
 
 
 func test_ordinary_changes_keep_one_reserve_before_4800() -> void:
