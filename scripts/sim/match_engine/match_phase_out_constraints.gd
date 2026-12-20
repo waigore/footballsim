@@ -7,6 +7,7 @@ const ID_COAST := "C-PHASE-18"
 const ID_OUT_SNAP := "C-PHASE-19"
 const ID_OUT_KIND := "C-PHASE-20"
 const ID_OUT_SPOT := "C-PHASE-21"
+const ID_OUT_END := MatchPhaseGoalLineChecks.ID_OUT_END
 const OUT_RUNOFF_M := 3.0
 const OUT_STOP_SPEED := 0.05
 const FIELD_L := 105.0
@@ -40,11 +41,13 @@ static func live(engine: MatchEngine) -> Array:
 	if outside > OUT_RUNOFF_M + 0.001:
 		found.append(breach(ID_COAST, "the run-off reached %.2f m, past the %.1f m cap"
 			% [outside, OUT_RUNOFF_M]))
+	if str(out.get("line", "")) == "goal_line":
+		found.append_array(MatchPhaseGoalLineChecks.end_lock(engine, out))
 	return found
 
 
 static func restart_checks(kind: String, team: int, pos: Vector2,
-		out: Dictionary) -> Array:
+		out: Dictionary, defender_line: float = -1.0) -> Array:
 	var found: Array = []
 	var line := str(out.get("line", ""))
 	var side := float(out.get("side", 0.0))
@@ -85,6 +88,8 @@ static func restart_checks(kind: String, team: int, pos: Vector2,
 		found.append(breach(ID_OUT_SNAP, "the restart snapped at %.2f m and %.2f m/s"
 			% [distance, speed]))
 	found.append_array(_spot_checks(kind, pos, side, cross))
+	if line == "goal_line":
+		found.append_array(MatchPhaseGoalLineChecks.restart_end_lock(out, defender_line))
 	return found
 
 

@@ -94,13 +94,9 @@ func test_a_watch_holds_the_clock_until_the_match_is_played() -> void:
 	assert_eq(str(season.state()["date"]), date, "the clock ran past a watched fixture")
 	var watch := season.start_watch(held)
 	assert_eq(str(watch["fixture_id"]), held, "the watch did not take the fixture")
-	var engine := TestMatchProbe.match(SEED, str(watch["home"]), str(watch["away"]))
-	engine.score[0] = 2
-	engine.score[1] = 1
-	engine.phase = "full_time"
 	var seen := [0]
 	season.match_recorded.connect(func(_r): seen[0] += 1)
-	LeagueSeason.engine_finished(engine)
+	TestMatchEnvelope.finish_active(SEED, str(watch["home"]), str(watch["away"]), 2, 1)
 	assert_eq(seen[0], 1, "the watched result did not signal the hub")
 	var stored := season.report(held)
 	assert_true(bool(stored["played"]), "the watched fixture stayed unplayed")
@@ -129,20 +125,17 @@ func test_leaving_a_watch_early_finishes_it_on_the_engine() -> void:
 	assert_eq(str(pending[0]["id"]), held, "Continue would open another fixture")
 	var watch := season.start_watch(held)
 	assert_eq(str(watch["fixture_id"]), held, "the watch did not take the fixture")
-	var engine := TestMatchProbe.match(SEED + 3, str(watch["home"]), str(watch["away"]))
-	engine.half = 2
-	engine.clock = 5399.5
-	engine.added[1] = 0.0
 	season.finishing = true
 	assert_false(season.set_watch(held, false), "a finishing watch took a planner flag")
 	assert_true(season.start_watch(held).is_empty(), "a finishing watch started a second match")
-	assert_false(engine.run_to_full_time(0), "a zero budget played the rest out")
-	assert_true(engine.run_to_full_time(), "the rest of the match was not played out")
-	assert_eq(engine.phase, "full_time", "the engine never reached full time")
-	PLSimStats.record_match(engine)
+	var facts := TestMatchEnvelope.finish_late(SEED + 3, str(watch["home"]), str(watch["away"]))
+	assert_false(bool(facts["zero_budget"]), "a zero budget played the rest out")
+	assert_true(bool(facts["completed"]), "the rest of the match was not played out")
+	assert_eq(str(facts["phase"]), "full_time", "the engine never reached full time")
 	var stored := season.report(held)
 	assert_true(bool(stored["played"]), "the left-behind watch was not saved")
-	assert_eq(int((stored["score"] as Array)[0]), int(engine.score[0]), "the saved score is not the engine's")
+	assert_eq(int((stored["score"] as Array)[0]), int((facts["score"] as Array)[0]),
+		"the saved score is not the engine's")
 	assert_false(season.finishing, "the season still thinks it is finishing")
 	assert_eq(season.watching_fixture, "", "the season still waits for that watch")
 
@@ -182,10 +175,7 @@ func test_a_second_watch_mid_season_records_and_rolls_on() -> void:
 	var result := season.advance()
 	assert_eq((result["pending"] as Array).size(), 1, "the second watch did not block")
 	var watch := season.start_watch(held)
-	var engine := TestMatchProbe.match(SEED + 1, str(watch["home"]), str(watch["away"]))
-	engine.score[0] = 0
-	engine.score[1] = 0
-	LeagueSeason.engine_finished(engine)
+	TestMatchEnvelope.finish_active(SEED + 1, str(watch["home"]), str(watch["away"]), 0, 0)
 	assert_true(bool(season.report(held)["played"]), "the second watch did not store")
 	assert_eq((season.report(held)["score"] as Array)[1], 0, "the second watch lost its score")
 
@@ -196,30 +186,14 @@ func test_a_watched_result_keeps_a_goal_its_scorer_left_behind() -> void:
 	season.set_watch(held, true)
 	season.advance()
 	var watch := season.start_watch(held)
-	var engine := TestMatchProbe.match(SEED + 17, str(watch["home"]), str(watch["away"]))
-	var scorer = null
-	for p in engine.players:
-		if p.team == 0 and not p.is_gk:
-			scorer = p
-			break
-	var away_scorer = null
-	for p in engine.players:
-		if p.team == 1 and not p.is_gk:
-			away_scorer = p
-			break
-	engine.ball.last_touch_id = scorer.id
-	engine.ball.last_touch_team = 0
-	engine._score_goal(1)
-	engine.ball.last_touch_id = away_scorer.id
-	engine.ball.last_touch_team = 1
-	engine._score_goal(0)
-	assert_eq(int(engine.score[0]), 1, "the home goal did not land")
-	assert_eq(int(engine.score[1]), 1, "the away goal did not land")
-	assert_true(engine._bring_on(0, scorer, false, false, {}), "the bench refused the change")
-	var stored_scorer := str(scorer.key)
-	var stored_away := str(away_scorer.key)
-	var before_line := LeagueLedger.player_line(stored_scorer)
-	LeagueSeason.engine_finished(engine)
+	var facts := TestMatchEnvelope.finish_substituted_goals(SEED + 17,
+		str(watch["home"]), str(watch["away"]))
+	assert_eq(int((facts["score"] as Array)[0]), 1, "the home goal did not land")
+	assert_eq(int((facts["score"] as Array)[1]), 1, "the away goal did not land")
+	assert_true(bool(facts["bench"]), "the bench refused the change")
+	var stored_scorer := str(facts["scorer_key"])
+	var stored_away := str(facts["away_key"])
+	var before_line: Dictionary = facts["before_line"]
 	var report := season.report(held)
 	var goals := 0
 	for e in report["events"]:
@@ -246,23 +220,10 @@ func test_a_fast_skipped_watch_keeps_every_goal_and_one_scoreline() -> void:
 	season.set_watch(held, true)
 	season.advance()
 	var watch := season.start_watch(held)
-	var engine := TestMatchProbe.match(SEED + 19, str(watch["home"]), str(watch["away"]))
-	engine.half = 2
-	engine.clock = 5399.5
-	engine.added[1] = 0.0
-	var scorer = null
-	for p in engine.players:
-		if p.team == 0 and not p.is_gk:
-			scorer = p
-			break
-	engine.ball.last_touch_id = scorer.id
-	engine.ball.last_touch_team = 0
-	engine._score_goal(1)
-	assert_true(engine._bring_on(0, scorer, false, false, {}), "the bench refused the change")
-	for i in range(650):
-		engine._emit("pass", "pass %d" % i, 0, engine.players[0])
-	assert_true(engine.run_to_full_time(), "the fast skip never reached full time")
-	PLSimStats.record_match(engine)
+	var facts := TestMatchEnvelope.finish_skipped_goal(SEED + 19,
+		str(watch["home"]), str(watch["away"]))
+	assert_true(bool(facts["bench"]), "the bench refused the change")
+	assert_true(bool(facts["completed"]), "the fast skip never reached full time")
 	var report := season.report(held)
 	var stored: Array = report["score"]
 	var goals: Array = []
@@ -273,7 +234,7 @@ func test_a_fast_skipped_watch_keeps_every_goal_and_one_scoreline() -> void:
 		"the recorded goal rows do not total the stored score")
 	var named := false
 	for e in goals:
-		if str(e["player_id"]) == str(scorer.key):
+		if str(e["player_id"]) == str(facts["scorer_key"]):
 			named = true
 	assert_true(named, "the fast-skipped watch lost the goal its scorer left behind")
 	var planned: Dictionary = {}
@@ -299,24 +260,8 @@ func test_a_watched_goal_keeps_the_assist_that_made_it() -> void:
 	season.set_watch(held, true)
 	season.advance()
 	var watch := season.start_watch(held)
-	var engine := TestMatchProbe.match(SEED + 23, str(watch["home"]), str(watch["away"]))
-	var scorer = null
-	var helper = null
-	for p in engine.players:
-		if p.team != 0 or p.is_gk:
-			continue
-		if scorer == null:
-			scorer = p
-		else:
-			helper = p
-			break
-	engine.ball.last_touch_id = scorer.id
-	engine.ball.last_touch_team = 0
-	engine.ball.assist_id = helper.id
-	engine.ball.assist_time = engine.clock
-	engine._score_goal(1)
-	engine.phase = "full_time"
-	LeagueSeason.engine_finished(engine)
+	var facts := TestMatchEnvelope.finish_assisted_goal(SEED + 23,
+		str(watch["home"]), str(watch["away"]))
 	var report := season.report(held)
 	var goals: Array = []
 	var assists: Array = []
@@ -327,7 +272,7 @@ func test_a_watched_goal_keeps_the_assist_that_made_it() -> void:
 			assists.append(e)
 	assert_eq(goals.size(), 1, "the watched goal left the report")
 	assert_eq(assists.size(), 1, "the watched goal lost the assist that made it")
-	assert_eq(str(assists[0]["player_id"]), str(helper.key),
+	assert_eq(str(assists[0]["player_id"]), str(facts["helper_key"]),
 		"the report gives the assist to the wrong man")
 	assert_eq(int(assists[0]["minute"]), int(goals[0]["minute"]),
 		"the assist is not on the goal's own minute")
@@ -336,9 +281,9 @@ func test_a_watched_goal_keeps_the_assist_that_made_it() -> void:
 	for row in lines:
 		if LeagueRoundup.is_goal(row):
 			painted = LeagueRoundup.line(row)
-	assert_true(painted.ends_with("(%s)" % str(helper.name)),
+	assert_true(painted.ends_with("(%s)" % str(facts["helper_name"])),
 		"the goal line does not name the helper: " + painted)
-	var line := LeagueLedger.player_line(str(helper.key))
+	var line := LeagueLedger.player_line(str(facts["helper_key"]))
 	assert_gte(int(line.get("assists", 0)), 1, "the season line dropped the assist")
 
 
@@ -405,10 +350,7 @@ func test_a_lonely_season_object_is_safe() -> void:
 
 func test_engine_finish_without_watching_is_a_no_op() -> void:
 	var before := season.record.fixtures.played()
-	var engine := TestMatchProbe.match(SEED, "ENG-MUN1", "ENG-MCI1")
-	engine.score[0] = 1
-	engine.score[1] = 1
-	LeagueSeason.engine_finished(engine)
+	TestMatchEnvelope.finish_active(SEED, "ENG-MUN1", "ENG-MCI1", 1, 1)
 	assert_eq(season.record.fixtures.played(), before, "an unrelated match reached the season")
 	assert_eq(season.watching_fixture, "", "the season is waiting for a match nobody started")
 
@@ -692,3 +634,84 @@ func _tff_ids(rows: Array) -> Array:
 	for raw in rows:
 		out.append(str((raw as Dictionary).get("club_id", "")))
 	return out
+
+
+func test_greek_head_to_head_uses_regular_season_finish_and_stays_in_band() -> void:
+	var clubs := PLDatabase.rows(
+		"SELECT id, name FROM club WHERE competition_id = 'GSL' AND stub = 0 ORDER BY name LIMIT 3;")
+	assert_eq(clubs.size(), 3, "the seed lacks three Super League 1 clubs")
+	var a := str(clubs[0]["id"])
+	var b := str(clubs[1]["id"])
+	var c := str(clubs[2]["id"])
+	PLDatabase.execute("DELETE FROM league_fixture WHERE id LIKE 'test-gre-%';")
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO league_fixture (id, competition_id, matchday, kickoff, "
+		+ "home_club_id, away_club_id, home_goals, away_goals, status, stage, result_kind) "
+		+ "VALUES ('test-gre-ab1', 'GSL', 1, '2027-01-01', ?, ?, 1, 1, 'played', '', '');", [a, b])
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO league_fixture (id, competition_id, matchday, kickoff, "
+		+ "home_club_id, away_club_id, home_goals, away_goals, status, stage, result_kind) "
+		+ "VALUES ('test-gre-ba2', 'GSL', 2, '2027-01-08', ?, ?, 1, 1, 'played', '', '');", [b, a])
+	var rows: Array = [
+		{"club_id": a, "club_name": str(clubs[0]["name"]), "points": 10, "gf": 20, "ga": 15},
+		{"club_id": b, "club_name": str(clubs[1]["name"]), "points": 10, "gf": 10, "ga": 9},
+	]
+	var seats := {b: 1, a: 2}
+	var sorted := TffHeadToHead.sort_table("GSL", rows, LeagueRulesTemplates.template("GSL"), seats)
+	assert_eq(str((sorted[0] as Dictionary)["club_id"]), b,
+		"the regular-season finish did not break the tied Greek head-to-head")
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO league_fixture (id, competition_id, matchday, kickoff, "
+		+ "home_club_id, away_club_id, home_goals, away_goals, status, stage, result_kind) "
+		+ "VALUES ('test-gre-cb1', 'GSL', 1, '2027-01-01', ?, ?, 1, 1, 'played', '', '');", [c, b])
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO league_fixture (id, competition_id, matchday, kickoff, "
+		+ "home_club_id, away_club_id, home_goals, away_goals, status, stage, result_kind) "
+		+ "VALUES ('test-gre-bc2', 'GSL', 2, '2027-01-08', ?, ?, 1, 1, 'played', '', '');", [b, c])
+	var tie: Array = [
+		{"club_id": a, "club_name": str(clubs[0]["name"]), "points": 10, "gf": 1, "ga": 9},
+		{"club_id": b, "club_name": str(clubs[1]["name"]), "points": 10, "gf": 5, "ga": 5},
+		{"club_id": c, "club_name": str(clubs[2]["name"]), "points": 10, "gf": 9, "ga": 1},
+	]
+	var lock := {"championship": [a], "europe": [b, c], "relegation": []}
+	var locked := TffHeadToHead.sort_locked("GSL", tie, LeagueRulesTemplates.template("GSL"), lock)
+	assert_eq(str((locked[0] as Dictionary)["club_id"]), a,
+		"head-to-head sorting crossed into the championship band")
+	assert_eq(str((locked[1] as Dictionary)["club_id"]), b,
+		"the regular-season finish did not order the tied European band")
+	var two: Array = [
+		{"club_id": a, "club_name": str(clubs[0]["name"]), "points": 10, "gf": 5, "ga": 5},
+		{"club_id": b, "club_name": str(clubs[1]["name"]), "points": 10, "gf": 5, "ga": 5},
+	]
+	var scottish := TffHeadToHead.sort_locked("SPL", two,
+		LeagueRulesTemplates.template("SPL"), {"top": [a], "bottom": [b]})
+	assert_eq(scottish.size(), 2, "the two-band locked sort dropped rows")
+	assert_gte(season.record.standings.table().size(), 1, "the combined table is empty")
+	PLDatabase.execute("DELETE FROM league_fixture WHERE id LIKE 'test-gre-%';")
+
+
+func test_the_czech_tier_templates_and_projection_are_shipped() -> void:
+	var cz1 := LeagueRulesTemplates.template("CZ1")
+	assert_eq(int(cz1.get("clubs", 0)), 16, "Chance Liga template is not sixteen clubs")
+	assert_eq(int(cz1.get("matchdays", 0)), 35, "Chance Liga template is not 35 matchdays")
+	assert_eq(int(cz1.get("split_after", 0)), 30, "Chance Liga template lost its MD 30 split")
+	assert_eq(cz1.get("split_bands", []), [6, 4, 6], "Chance Liga template bands changed")
+	assert_eq(int(cz1.get("relegation_places", 0)), 1, "Chance Liga template drops one")
+	assert_eq(int(cz1.get("relegation_playoff_places", 0)), 2,
+		"Chance Liga template barrage band changed")
+	assert_true(bool(cz1.get("h2h_tiebreak", false)), "Chance Liga template lost head-to-head")
+	var cz2 := LeagueRulesTemplates.template("CZ2")
+	assert_eq(int(cz2.get("clubs", 0)), 16, "Chance Národní Liga template is not sixteen clubs")
+	assert_eq(int(cz2.get("matchdays", 0)), 30, "Chance Národní Liga template is not 30 matchdays")
+	assert_eq(int(cz2.get("promotion_places", 0)), 1, "Chance Národní Liga template promotes one")
+	assert_eq(int(cz2.get("promotion_playoff_places", 0)), 2,
+		"Chance Národní Liga template barrage band changed")
+	assert_eq(int(cz2.get("floor_places", 0)), 2, "Chance Národní Liga template floor changed")
+	assert_eq(str(cz2.get("playoff_format", "")), "czech_barrage",
+		"Chance Národní Liga bracket changed")
+	assert_true(bool(cz2.get("h2h_tiebreak", false)),
+		"Chance Národní Liga template lost head-to-head")
+	assert_true(CompetitionProjection.DOMESTIC.has("CZ1"),
+		"Chance Liga is not in the domestic projection")
+	assert_true(CompetitionProjection.DOMESTIC.has("CZ2"),
+		"Chance Národní Liga is not in the domestic projection")

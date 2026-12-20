@@ -183,31 +183,6 @@ func test_the_top_scorer_line_publishes_a_player_name_zone() -> void:
 	assert_eq(str((zones[0] as Dictionary)["id"]), "P-9", "the scorer zone lost its player")
 
 
-func test_search_hold_reads_a_player_hit_with_its_kind() -> void:
-	var screen := LeagueScreen.new()
-	screen.search.state.open = true
-	screen.search.state.rows = [
-		{"type": EntitySearch.PLAYER, "id": "P-1"},
-		{"type": "nope", "id": "X-1"},
-	]
-	var layer := _SearchRows.new()
-	screen.search_layer = layer
-	assert_eq(str(SearchHold.entity_at(screen, Vector2.ZERO).get("kind", "")),
-		EntitySearch.PLAYER, "the hold lost the player kind")
-	assert_eq(str(SearchHold.club_at(screen, Vector2.ZERO)), "",
-		"a player hit leaked into the club reader")
-	layer.index = 1
-	assert_true(SearchHold.entity_at(screen, Vector2.ZERO).is_empty(),
-		"a non-entity row raised a hold")
-	layer.index = 9
-	assert_true(SearchHold.entity_at(screen, Vector2.ZERO).is_empty(),
-		"a row past the list raised a hold")
-	screen.search.state.open = false
-	assert_true(SearchHold.entity_at(screen, Vector2.ZERO).is_empty(),
-		"a closed list raised a hold")
-	screen.free()
-
-
 func test_the_star_toggle_is_a_png_and_compacts_for_a_phone() -> void:
 	var back := Rect2(24.0, 10.0, 104.0, 34.0)
 	var close := Rect2(600.0, 10.0, 44.0, 34.0)
@@ -235,14 +210,6 @@ func test_the_search_lane_reserves_the_star_toggle() -> void:
 		"a seasonless player page reserved a star lane")
 	assert_eq(WikiSearch.lane({"page": LEAGUE, "id": "PL"}, season, false, false), 0.0,
 		"a league page reserved a star lane")
-
-
-class _SearchRows:
-	extends SearchOverlay
-	var index := 0
-
-	func row_index_at(_p: Vector2) -> int:
-		return index
 
 
 class _StarSeason:

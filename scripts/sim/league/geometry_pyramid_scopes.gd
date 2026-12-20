@@ -10,11 +10,17 @@ static func balance_breaches(active_leagues: Array) -> Array:
 		if is_spain_pair(top, bottom):
 			continue
 		var lower := LeagueRules.read(bottom)
-		if str(lower.get("playoff_format", "")) == "":
-			continue
 		var top_rules := LeagueRules.read(top)
 		var down := int(top_rules.get("relegation_places", 0)) \
 			* maxi(int(top_rules.get("groups", 1)), 1)
+		if str(lower.get("playoff_format", "")) == "":
+			var up_direct := int(lower.get("promotion_places", 0)) \
+				* maxi(int(lower.get("groups", 1)), 1)
+			if (up_direct > 0 or down > 0) and up_direct != down:
+				found.append(SeasonGeometryConstraints.breach(
+					SeasonGeometryConstraints.ID_BALANCE,
+					"%s promotes %d but %s relegates %d" % [bottom, up_direct, top, down]))
+			continue
 		if DutchNacompetitie.format(lower) or FrenchLigue2Ladder.format(lower) \
 				or PortugalPlayoff.format(lower) or BelgiumPlayoff.format(lower) \
 				or ScottishPlayoff.format(lower):
@@ -28,6 +34,26 @@ static func balance_breaches(active_leagues: Array) -> Array:
 	found.append_array(period_breaches(active_leagues))
 	found.append_array(spain_breaches(active_leagues))
 	found.append_array(filial_breaches(active_leagues))
+	found.append_array(turkey_breaches(active_leagues))
+	return found
+
+
+static func turkey_breaches(active_leagues: Array) -> Array:
+	var found: Array = []
+	for pair in LeagueTiers.pairs(active_leagues):
+		var bottom := str((pair as Array)[1])
+		var lower := LeagueRules.read(bottom)
+		if not TurkeyPlayoff.format(lower):
+			continue
+		if int(lower.get("clubs", 0)) != 20 \
+				or int(lower.get("matchdays", 0)) != 38 \
+				or int(lower.get("promotion_places", 0)) != 2 \
+				or int(lower.get("promotion_playoff_places", 0)) != 5 \
+				or int(lower.get("floor_places", 0)) != 4 \
+				or int(lower.get("relegation_places", 0)) != 0:
+			found.append(SeasonGeometryConstraints.breach(
+				SeasonGeometryConstraints.ID_TURKEY,
+				"%s is not the 20-club two-plus-five ladder with a four-place floor" % bottom))
 	return found
 
 

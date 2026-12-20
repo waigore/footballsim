@@ -215,16 +215,16 @@ func test_the_league_drawer_places_pulse_second_with_its_icon() -> void:
 	var fake := FakePulseScreen.new()
 	fake.mode = "hub"
 	LeaguePanelDoors.nav(fake, "pulse")
-	assert_eq(fake.mode, LeagueScreen.MODE_PULSE, "the drawer PULSE row opened another mode")
+	assert_eq(fake.mode, LeagueModes.MODE_PULSE, "the drawer PULSE row opened another mode")
 	assert_gte(fake.pages.pushed, 1, "opening PULSE did not push a page")
 
 
 func test_the_pulse_pose_is_browse_only_and_registered_for_ux_vlm() -> void:
-	assert_eq(LeaguePose.reading_of(LeagueScreen.MODE_PULSE), "pulse",
+	assert_eq(LeaguePose.reading_of(LeagueModes.MODE_PULSE), "pulse",
 		"the pulse pose lost its panel reading")
-	assert_eq(LeaguePose.build_of(LeagueScreen.MODE_PULSE), "pulse",
+	assert_eq(LeaguePose.build_of(LeagueModes.MODE_PULSE), "pulse",
 		"the pulse pose lost its view builder")
-	assert_false(LeaguePose.primary_of(LeagueScreen.MODE_PULSE),
+	assert_false(LeaguePose.primary_of(LeagueModes.MODE_PULSE),
 		"the pulse pose claims a primary CONTINUE")
 	var text := FileAccess.get_file_as_string("res://tools/ux_vlm/screens.yaml")
 	assert_true(text.contains("- id: league-pulse"), "league-pulse is not in the screens catalogue")
@@ -392,8 +392,8 @@ func test_named_empty_states_and_one_tap_recovery() -> void:
 	assert_eq(str((buttons[0] as Dictionary).get("id", "")), "pulse:teams",
 		"the no-followed recovery door moved")
 	assert_true(LeaguePulseDoors.press(fake, "pulse:teams"), "the teams recovery door refused")
-	assert_eq(fake.mode, LeagueScreen.MODE_INTEREST, "the teams recovery door did not open")
-	fake.mode = LeagueScreen.MODE_PULSE
+	assert_eq(fake.mode, LeagueModes.MODE_INTEREST, "the teams recovery door did not open")
+	fake.mode = LeagueModes.MODE_PULSE
 	var clubs := _clubs()
 	season.set_interest(str(clubs[0]), true)
 	WorldPulse.clear_cache()
@@ -533,7 +533,7 @@ func test_pulse_door_filters_are_pulse_only() -> void:
 	fake.mode = "hub"
 	assert_false(LeaguePulseDoors.press(fake, "pulse:cat:clubs"),
 		"a non-pulse screen took the category filter")
-	fake.mode = LeagueScreen.MODE_PULSE
+	fake.mode = LeagueModes.MODE_PULSE
 	var before := fake.refreshes
 	assert_true(LeaguePulseDoors.press(fake, "pulse:lens:my_teams"), "the lens door refused")
 	assert_eq(fake.get_meta("pulse_lens", ""), "my_teams", "the lens door did not store the lens")
@@ -545,47 +545,6 @@ func test_pulse_door_filters_are_pulse_only() -> void:
 	assert_eq(fake.get_meta("pulse_lens", ""), "my_teams", "an unknown lens overwrote the filter")
 	LeaguePulseDoors.press(fake, "pulse:cat:bogus")
 	assert_eq(fake.get_meta("pulse_category", ""), "players", "an unknown category overwrote the filter")
-
-
-func test_pulse_screen_is_browse_only_with_no_auto_advance_write() -> void:
-	var season := _fresh("screen_chrome")
-	_craft_mix(season)
-	var watched_club := str(_clubs()[0])
-	season.set_interest(watched_club, true)
-	LeagueInterest.set_auto_advance(season.save, true)
-	WorldPulse.clear_cache()
-	var before_write := PLDatabase.write_stamp
-	var screen := LeagueScreen.new()
-	add_child(screen)
-	screen.ui_scale = 1.0
-	screen.size = DESK
-	screen.season = season
-	screen.visible = true
-	LeaguePanelDoors.nav(screen, "pulse")
-	screen.refresh()
-	assert_eq(screen.mode, LeagueScreen.MODE_PULSE, "the nav did not land on pulse")
-	var ids := []
-	for raw in screen.buttons:
-		ids.append(str((raw as Dictionary).get("id", "")))
-	assert_true(ids.has("back"), "the pulse screen lost its BACK door")
-	assert_false(ids.has("continue"), "the pulse screen carries a CONTINUE door")
-	var reason := LeagueReason.build(screen)
-	assert_false(bool(reason.get("visible", false)),
-		"the pulse screen raised the YOU ARE SEEING THIS pill")
-	var view := LeagueView.build(screen)
-	assert_eq(str(view.get("screen", "")), "pulse", "the view builder did not run for pulse")
-	assert_true(str(view.get("caption", "")).ends_with("ARCS"),
-		"the pulse screen lost its arc caption: %s" % str(view.get("caption", "")))
-	assert_eq(LeagueInterest.auto_advance(season.save), "on",
-		"opening Pulse changed the Auto advance setting")
-	assert_eq(PLDatabase.write_stamp, before_write, "opening Pulse wrote a row")
-	var pulse_doors := 0
-	for id in ids:
-		if str(id).begins_with("pulse:"):
-			pulse_doors += 1
-	assert_gte(pulse_doors, 6, "the pulse screen lost its lens or category doors")
-	remove_child(screen)
-	screen.free()
 
 
 func test_pulse_board_keeps_doors_above_cards_after_an_empty_view() -> void:

@@ -17,11 +17,13 @@ func _ball_out_signal() -> Dictionary:
 	var x: float = ball.pos.x
 	var y: float = ball.pos.y
 	if x <= 0.0 or x >= L:
-		if absf(y - W * 0.5) <= GOAL_W * 0.5:
+		var goal_line: float = 0.0 if x <= 0.0 else L
+		var cross: Vector2 = MatchStats.goal_plane_point(ball.pos, ball.vel, ball.z,
+			ball.vz, goal_line)
+		if absf(cross.x - W * 0.5) <= GOAL_W * 0.5 + MatchStats.FRAME_R:
 			return {}
-		var at_left: bool = x <= 0.0
-		return {"line": "goal_line", "axis": "x", "side": 0.0 if at_left else L,
-			"cross": Vector2(0.0 if at_left else L, clampf(y, 0.0, W))}
+		return {"line": "goal_line", "axis": "x", "side": goal_line,
+			"cross": Vector2(goal_line, clampf(cross.x, 0.0, W))}
 	if y <= 0.0 or y >= W:
 		var at_top: bool = y <= 0.0
 		return {"line": "touchline", "axis": "y", "side": 0.0 if at_top else W,
@@ -32,6 +34,7 @@ func _ball_out_signal() -> Dictionary:
 func _lock_out(sig: Dictionary, defender: int = -1) -> void:
 	if out_of_play or phase != "play":
 		return
+	_reset_duel()
 	var side := str(sig.get("line", ""))
 	if side == "goal_line" and defender < 0:
 		defender = defending_team(ball.pos)
@@ -40,12 +43,9 @@ func _lock_out(sig: Dictionary, defender: int = -1) -> void:
 	if side == "goal_line":
 		if defender < 0:
 			return
-		if ball.last_touch_team == defender:
-			kind = "corner"
-			team = 1 - defender
-		else:
-			kind = "goal_kick"
-			team = defender
+		var restart := MatchGoalLineSheet.goal_line_restart(defender, int(ball.last_touch_team))
+		kind = str(restart["kind"])
+		team = int(restart["team"])
 	out_of_play = true
 	out_state = {
 		"line": side, "axis": str(sig.get("axis", "")),
@@ -76,43 +76,16 @@ func _throw_in_team() -> int:
 func _update_out(_dt: float) -> void:
 	if not out_of_play:
 		return
-	_clamp_ball_runoff()
-	var distance := _out_distance()
-	var speed: float = ball.vel.length()
-	if distance >= OUT_RUNOFF_M - 0.001 or speed <= OUT_STOP_SPEED:
-		_finish_out(distance, speed)
+	var step := MatchOutSheet.coast_step(ball.pos, ball.vel, out_state, L, W,
+		OUT_RUNOFF_M, OUT_STOP_SPEED)
+	var pos: Vector2 = step["pos"]
+	var vel: Vector2 = step["vel"]
+	ball.pos = pos
+	ball.vel = vel
+	if bool(step["finish"]):
+		_finish_out(float(step["distance"]), float(step["speed"]))
 		return
 	MatchPhaseConstraints.audit("out", self)
-
-
-func _clamp_ball_runoff() -> void:
-	var side := float(out_state.get("side", 0.0))
-	if str(out_state.get("axis", "")) == "x":
-		if side <= 0.0:
-			ball.pos.x = clampf(ball.pos.x, -OUT_RUNOFF_M, 0.0)
-			if ball.vel.x > 0.0:
-				ball.vel.x = 0.0
-		else:
-			ball.pos.x = clampf(ball.pos.x, L, L + OUT_RUNOFF_M)
-			if ball.vel.x < 0.0:
-				ball.vel.x = 0.0
-		return
-	if side <= 0.0:
-		ball.pos.y = clampf(ball.pos.y, -OUT_RUNOFF_M, 0.0)
-		if ball.vel.y > 0.0:
-			ball.vel.y = 0.0
-	else:
-		ball.pos.y = clampf(ball.pos.y, W, W + OUT_RUNOFF_M)
-		if ball.vel.y < 0.0:
-			ball.vel.y = 0.0
-
-
-func _out_distance() -> float:
-	var at: float = ball.pos.x if str(out_state.get("axis", "")) == "x" else ball.pos.y
-	var side := float(out_state.get("side", 0.0))
-	if side <= 0.0:
-		return maxf(0.0, side - at)
-	return maxf(0.0, at - side)
 
 
 func _finish_out(distance: float, speed: float) -> void:

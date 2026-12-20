@@ -561,6 +561,31 @@ func test_a_report_goal_plays_its_stored_clip() -> void:
 	_chrome_leave()
 
 
+func test_search_hold_reads_a_player_hit_with_its_kind() -> void:
+	var s := LeagueScreen.new()
+	s.search.state.open = true
+	s.search.state.rows = [
+		{"type": EntitySearch.PLAYER, "id": "P-1"},
+		{"type": "nope", "id": "X-1"},
+	]
+	var layer := _SearchRows.new()
+	s.search_layer = layer
+	assert_eq(str(SearchHold.entity_at(s, Vector2.ZERO).get("kind", "")),
+		EntitySearch.PLAYER, "the hold lost the player kind")
+	assert_eq(str(SearchHold.club_at(s, Vector2.ZERO)), "",
+		"a player hit leaked into the club reader")
+	layer.index = 1
+	assert_true(SearchHold.entity_at(s, Vector2.ZERO).is_empty(),
+		"a non-entity row raised a hold")
+	layer.index = 9
+	assert_true(SearchHold.entity_at(s, Vector2.ZERO).is_empty(),
+		"a row past the list raised a hold")
+	s.search.state.open = false
+	assert_true(SearchHold.entity_at(s, Vector2.ZERO).is_empty(),
+		"a closed list raised a hold")
+	s.free()
+
+
 func test_the_fixture_picker_keeps_its_doors() -> void:
 	search_game.open_select(true)
 	var picker = search_game.selector
@@ -581,3 +606,11 @@ func test_the_fixture_picker_keeps_its_doors() -> void:
 		"the home arrow did not move off the first club")
 	assert_true(ids.has("team_home"), "the picker card is no longer a club door")
 	search_game._close_select()
+
+
+class _SearchRows:
+	extends SearchOverlay
+	var index := 0
+
+	func row_index_at(_p: Vector2) -> int:
+		return index

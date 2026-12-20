@@ -635,13 +635,47 @@ GREEK_SUPER_CUP = {
     },
 }
 
+## The MOL Cup of the 2026/27 house cut: a 48-club pure single-leg knockout. The
+## 18 lower-tier stubs and the 14 eligible Chance Národní Liga clubs (B-teams
+## excluded) enter round one (16 ties); the 16 Chance Liga clubs join at the
+## round of 32. Lower-tier hosting through the semi-finals, extra time then
+## penalties throughout, and a neutral final at Fortuna Arena (Eden) in Prague.
+## The winner takes Czechia's UEL play-off place. No Czech Super Cup — that
+## competition was discontinued in 2015.
+MOL_CUP = {
+    "id": "CZC", "name": "MOL Cup", "short_name": "MOL CUP",
+    "country": "Czechia", "prefix": "CZC-", "kind": "cup",
+    "rules": {
+        "bench": {"named": 9, "changes": 5, "stoppages": 3,
+                  "et_extra_sub": True, "et_extra_opportunity": True},
+        "season_start": "2026-08-12", "season_end": "2027-05-19",
+        "entrants": {"R1": 32, "R32": 16},
+        "rounds": [
+            {"id": "R1", "name": "First round", "date": "2026-08-12", "ties": 16, "legs": 1,
+             "extra_time": True, "host": "lower", "regional": False},
+            {"id": "R32", "name": "Round of 32", "date": "2026-09-23", "ties": 16, "legs": 1,
+             "extra_time": True, "host": "lower", "regional": False},
+            {"id": "R16", "name": "Round of 16", "date": "2026-10-28", "ties": 8, "legs": 1,
+             "extra_time": True, "host": "lower", "regional": False},
+            {"id": "QF", "name": "Quarter-finals", "date": "2027-02-03", "ties": 4, "legs": 1,
+             "extra_time": True, "host": "lower", "regional": False},
+            {"id": "SF", "name": "Semi-finals", "date": "2027-04-07", "ties": 2, "legs": 1,
+             "extra_time": True, "host": "lower", "regional": False},
+            {"id": "F", "name": "Final", "date": "2027-05-19", "ties": 1, "legs": 1,
+             "extra_time": True, "host": "neutral", "venue": "Fortuna Arena",
+             "regional": False},
+        ],
+        "europe": {"competition": "UEL", "round": "PO"},
+    },
+}
+
 CUPS = {c["id"]: c for c in (FA_CUP, CARABAO_CUP, COMMUNITY_SHIELD, COPA_DEL_REY, SUPERCOPA,
                              DFB_POKAL, DFL_SUPERCUP, COPPA_ITALIA, SUPERCOPPA_ITALIANA,
                              KNVB_BEKER, JOHAN_CRUIJFF_SCHAAL, COUPE_DE_FRANCE,
                              TROPHEE_DES_CHAMPIONS, TACA_DE_PORTUGAL, TACA_DA_LIGA,
                              SUPERTACA, CROKY_CUP, BELGIAN_SUPER_CUP, SCOTTISH_CUP,
                              SCOTTISH_LEAGUE_CUP, TURKIYE_KUPASI, TURKISH_SUPER_CUP,
-                             GREEK_FOOTBALL_CUP, GREEK_SUPER_CUP)}
+                             GREEK_FOOTBALL_CUP, GREEK_SUPER_CUP, MOL_CUP)}
 
 ## Season one's results, by club name so a refresh can rename a club without
 ## moving its prior slot. The Community Shield pairs the 2025-26 champion with
@@ -923,6 +957,10 @@ NAME_POOLS = {
     "Greece": {
         "first": ["A.", "G.", "D.", "N.", "K.", "M.", "P.", "S.", "T.", "V.", "I.", "L.", "C.", "E.", "Y.", "O."],
         "last": ["Papadopoulos", "Nikolaou", "Georgiou", "Ioannou", "Dimitriou", "Christou", "Constantinou", "Andreou", "Antoniou", "Michael", "Petrou", "Savva", "Vasiliou", "Kyriakou", "Charalambous", "Economou", "Theodorou", "Alexiou", "Panayiotou", "Stylianou", "Lambrou", "Mavrou", "Sophocleous", "Zachariou"],
+    },
+    "Czechia": {
+        "first": ["J.", "M.", "T.", "P.", "L.", "D.", "A.", "K.", "V.", "R.", "O.", "S.", "F.", "B.", "N.", "H."],
+        "last": ["Novák", "Svoboda", "Novotný", "Dvořák", "Černý", "Procházka", "Kučera", "Veselý", "Horák", "Němec", "Marek", "Pokorný", "Pospíšil", "Hájek", "Jelínek", "Král", "Růžička", "Beneš", "Fiala", "Sedláček", "Doležal", "Zeman", "Kolář", "Navrátil"],
     },
 }
 

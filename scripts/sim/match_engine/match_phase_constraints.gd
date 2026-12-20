@@ -3,9 +3,9 @@ extends ConstraintDomain
 
 
 const DEFERRED := []
-const SCOPES := ["kickoff", "restart", "goal", "half_time", "et_break", "full_time",
-	"shootout", "play", "kick", "tick", "abandoned", "out", "claim", "decide",
-	"eight", "hold", "release", "contest"]
+const SCOPES := ["kickoff", "restart", "goal", "goal_net", "half_time", "et_break",
+	"full_time", "shootout", "play", "kick", "tick", "abandoned", "out", "goal_line",
+	"woodwork", "claim", "decide", "eight", "hold", "release", "contest"]
 
 const DOMAIN := "match-phase"
 
@@ -32,6 +32,9 @@ const ID_COAST := MatchPhaseOutConstraints.ID_COAST
 const ID_OUT_SNAP := MatchPhaseOutConstraints.ID_OUT_SNAP
 const ID_OUT_KIND := MatchPhaseOutConstraints.ID_OUT_KIND
 const ID_OUT_SPOT := MatchPhaseOutConstraints.ID_OUT_SPOT
+const ID_GOAL_NET := "C-PHASE-37"
+const ID_OUT_END := MatchPhaseOutConstraints.ID_OUT_END
+const ID_WOODWORK := MatchPhaseGoalLineChecks.ID_WOODWORK
 
 static var enabled := false:
 	set(value):
@@ -47,6 +50,14 @@ static func audit(scope: String, engine: MatchEngine) -> Dictionary:
 			"checked": 0, "deferred": 0, "total": 0}
 	if not SCOPES.has(scope):
 		return {"ok": false, "reason": "unknown_scope", "scope": scope}
+	if scope == "goal_net":
+		return finish_log(DOMAIN, scope, _goal_net_checks(engine), assert_on_breach)
+	if scope == "goal_line":
+		return finish_log(DOMAIN, scope,
+			MatchPhaseGoalLineChecks.verdict_checks(engine.goal_line_audit), assert_on_breach)
+	if scope == "woodwork":
+		return finish_log(DOMAIN, scope,
+			MatchPhaseGoalLineChecks.woodwork_checks(engine.woodwork_audit), assert_on_breach)
 	var prev: Dictionary = engine.phase_audit
 	var found: Array = []
 	found.append_array(MatchPhaseGates.transition(prev, str(engine.phase)))
@@ -54,6 +65,7 @@ static func audit(scope: String, engine: MatchEngine) -> Dictionary:
 		int(engine.score[1])))
 	if scope == "goal":
 		found.append_array(_goal_checks(engine, prev))
+		found.append_array(_goal_net_checks(engine))
 	found.append_array(MatchPhaseGates.gate(scope, prev, str(engine.phase), int(engine.half),
 		int(engine.score[0]), int(engine.score[1]), bool(engine.requires_winner),
 		bool(engine.extra_time_allowed), bool(engine.finished)))
@@ -93,9 +105,10 @@ static func checked_ids() -> Array:
 	ids.append_array(MatchKeeperChecks.checked_ids())
 	ids.append_array([MatchPhaseOutConstraints.ID_OUT, MatchPhaseOutConstraints.ID_COAST,
 		MatchPhaseOutConstraints.ID_OUT_SNAP, MatchPhaseOutConstraints.ID_OUT_KIND,
-		MatchPhaseOutConstraints.ID_OUT_SPOT, MatchPhaseOffside.ID_POSITION,
+		MatchPhaseOutConstraints.ID_OUT_SPOT, MatchPhaseOutConstraints.ID_OUT_END,
+		MatchPhaseGoalLineChecks.ID_WOODWORK, MatchPhaseOffside.ID_POSITION,
 		MatchPhaseOffside.ID_INVOLVEMENT, MatchPhaseOffside.ID_RESET,
-		MatchPhaseOffside.ID_RESTART, MatchPhaseOffside.ID_ONE_WHISTLE])
+		MatchPhaseOffside.ID_RESTART, MatchPhaseOffside.ID_ONE_WHISTLE, ID_GOAL_NET])
 	return ids
 
 
@@ -115,6 +128,44 @@ static func _goal_checks(engine: MatchEngine, prev: Dictionary) -> Array:
 	var goal_facts := MatchPhaseGoalChecks.engine_facts(engine)
 	var found: Array = MatchPhaseGoalChecks.credit(goal_facts, prev)
 	found.append_array(MatchPhaseGoalChecks.penalty(goal_facts, prev))
+	return found
+
+
+static func _goal_net_checks(engine: MatchEngine) -> Array:
+	var found: Array = []
+	if str(engine.phase) != "goal":
+		found.append(breach(ID_GOAL_NET, "the goal net audit ran outside the goal phase"))
+		return found
+	var frame: Dictionary = engine.goal_net_frame()
+	var goal_line := float(frame["line"])
+	var out_dir := float(frame["out"])
+	var pos: Vector2 = engine.ball.pos
+	var vel: Vector2 = engine.ball.vel
+	var max_depth: float = MatchPitchSheet.GOAL_D - MatchPitchSheet.GOAL_NET_INSET
+	var half_width: float = MatchPitchSheet.GOAL_W * 0.5 - MatchPitchSheet.GOAL_NET_INSET
+	var center_y: float = MatchPitchSheet.W * 0.5
+	var depth: float = (pos.x - goal_line) * out_dir
+	var v_depth: float = vel.x * out_dir
+	var lateral: float = pos.y - center_y
+	var pos_tol := 0.001
+	var edge_tol := 0.000000001
+	if absf(engine.ball.z) > pos_tol:
+		found.append(breach(ID_GOAL_NET, "the ball left the turf at z=%.2f" % engine.ball.z))
+	if depth < -pos_tol:
+		found.append(breach(ID_GOAL_NET, "the ball exited the net at %.2f m" % depth))
+	elif depth > max_depth + pos_tol:
+		found.append(breach(ID_GOAL_NET,
+			"the ball passed the back net at %.2f m" % depth))
+	elif depth >= max_depth - edge_tol and v_depth > edge_tol:
+		found.append(breach(ID_GOAL_NET, "the ball kept moving into the back net"))
+	elif depth <= edge_tol and v_depth < -edge_tol:
+		found.append(breach(ID_GOAL_NET, "the ball kept moving back onto the pitch"))
+	if absf(lateral) > half_width + pos_tol:
+		found.append(breach(ID_GOAL_NET,
+			"the ball passed the side net at y=%.2f m" % pos.y))
+	elif absf(lateral) >= half_width - edge_tol \
+			and signf(lateral) * vel.y > edge_tol:
+		found.append(breach(ID_GOAL_NET, "the ball kept moving into the side net"))
 	return found
 
 

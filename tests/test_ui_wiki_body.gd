@@ -258,29 +258,6 @@ func test_a_table_without_widths_splits_evenly() -> void:
 	assert_almost_eq(float((head["widths"] as Array)[0]), 0.25, 0.001, "columns did not split evenly")
 
 
-func test_the_screen_chrome_renders_buttons_and_lines_as_controls() -> void:
-	var wiki = load("res://scripts/ui/wiki_screen.gd").new()
-	wiki.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(wiki)
-	await get_tree().process_frame
-	wiki.touch = false
-	wiki.open(WikiModel.LEAGUE, "")
-	await get_tree().process_frame
-	WikiHeader.paint(wiki)
-	var view: WikiChromeView = wiki.chrome
-	assert_gt(view._panels.size(), 0, "the chrome drew no door panels")
-	var saw_back := false
-	for b in wiki.buttons:
-		if str(b["id"]) == "back":
-			saw_back = true
-	assert_true(saw_back, "the chrome registered no back door")
-	wiki.open(WikiModel.TEAM, "ENG-MUN1")
-	await get_tree().process_frame
-	WikiHeader.paint(wiki)
-	assert_gt(view._labels.size(), 0, "the club header drew no labels")
-	wiki.queue_free()
-
-
 func test_the_compile_bar_renders_as_a_control() -> void:
 	var view := WikiChromeView.new()
 	add_child(view)

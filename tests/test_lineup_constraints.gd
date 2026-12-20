@@ -909,10 +909,11 @@ func test_a_nine_fit_side_fields_nine_starters_and_an_empty_named_bench() -> voi
 		"a short XI before kickoff reported %s" % JSON.stringify(report.get("breaches")))
 	var rules := MatchBenchRules.for_fixture(COMP, "", 1, true, {},
 		{"id": "short-nine", "home_club_id": club, "away_club_id": other})
-	var eng := TestMatchProbe.match(SEED, club, other, Callable(), rules)
-	assert_eq(eng.teams[0]["bench_named"], 0, "a short side named a bench")
-	assert_eq(eng._named_bench(0).size(), 0, "a short side put ruled-out bodies on the bench")
-	assert_eq(eng.team_players(0).size(), 9, "the engine fielded another body on the short side")
+	var out := TestMatchEnvelope.bench_facts(SEED, club, other, rules)
+	assert_eq(int(out["bench_named"]), 0, "a short side named a bench")
+	assert_eq((out["named_bench"] as Array).size(), 0,
+		"a short side put ruled-out bodies on the bench")
+	assert_eq(int(out["team_players"]), 9, "the engine fielded another body on the short side")
 
 
 func test_a_short_keeperless_xi_fills_slot_one_with_the_stand_in() -> void:
@@ -972,10 +973,10 @@ func test_the_named_bench_excludes_ruled_out_and_ineligible_bodies() -> void:
 	PLDatabase.invalidate_caches()
 	var rules := MatchBenchRules.for_fixture(COMP, "", 1, true, {},
 		{"id": "bench-filter", "home_club_id": club, "away_club_id": other})
-	var eng := TestMatchProbe.match(SEED, club, other, Callable(), rules)
+	var out := TestMatchEnvelope.bench_facts(SEED, club, other, rules)
 	var named := {}
-	for b in eng._named_bench(0):
-		named[str((b as Dictionary).get("id", ""))] = true
+	for id in out["named_bench"]:
+		named[str(id)] = true
 	assert_false(named.has(hurt), "a suspended body sat on the named bench")
 	assert_false(named.has(ineligible), "an ineligible body sat on the named bench")
 	var unavailable := SeasonAvailability.unavailable(club, COMP)
@@ -1194,3 +1195,48 @@ func _sub_probe(name: String) -> void:
 		else:
 			assert_true(_report_ids(after).has(str(raw_id)),
 				"the plant did not report %s (got %s)" % [str(raw_id), str(_report_ids(after))])
+
+
+func test_the_matchday_bench_keeps_the_five_non_eu_sheet_cap() -> void:
+	var current := LeagueSeason.create("_greek_bench_pristine", "generated", "fixture_days",
+		SEED, ["GSL", "GSL2"], false)
+	assert_not_null(current, "the Greek bench season was not created")
+	opened.append(current)
+	var club := str(PLRepositoryCatalogue.shared().club_ids("GSL")[0])
+	var other := str(PLRepositoryCatalogue.shared().club_ids("GSL")[1])
+	PLDatabase.execute("UPDATE player SET nationality = 'GRE' WHERE club_id = ?;", [club])
+	var team := PLRepositoryCatalogue.shared().team(club)
+	var starters: Array = team["starters"]
+	var bench: Array = team["bench"]
+	assert_gte(bench.size(), 6, "the club has too few bench players")
+	var foreign := {}
+	var strongest := ""
+	var strongest_ovr := -1
+	for i in range(2):
+		var sid := str((starters[i] as Dictionary)["id"])
+		PLDatabase.execute("UPDATE player SET nationality = 'BRA' WHERE id = ?;", [sid])
+	for i in range(6):
+		var bid := str((bench[i] as Dictionary)["id"])
+		PLDatabase.execute("UPDATE player SET nationality = 'BRA' WHERE id = ?;", [bid])
+		foreign[bid] = true
+		var ovr := int((bench[i] as Dictionary).get("ovr", 0))
+		if ovr > strongest_ovr:
+			strongest_ovr = ovr
+			strongest = bid
+	PLRepositoryCatalogue.shared().invalidate()
+	var rules := MatchBenchRules.for_fixture("GSL", "", 1, true, {},
+		{"id": "gre-bench", "home_club_id": club, "away_club_id": other})
+	var out := TestMatchEnvelope.bench_facts(SEED, club, other, rules)
+	var named: Array = out["named_bench"]
+	var named_non_eu := 0
+	var kept_strongest := false
+	for id in named:
+		if foreign.has(str(id)):
+			named_non_eu += 1
+			if str(id) == strongest:
+				kept_strongest = true
+	assert_lte(named_non_eu, 3,
+		"the named bench carried more non-EU players than the five-player sheet allows")
+	assert_true(kept_strongest, "the matchday cap dropped the strongest non-EU bench player")
+
+

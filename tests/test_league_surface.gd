@@ -1133,6 +1133,60 @@ func _dir(path: String) -> void:
 	if not DirAccess.dir_exists_absolute(ProjectSettings.globalize_path(path)):
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(path))
 
+func test_every_screen_mode_rides_one_pose_registry() -> void:
+	var screen := LeagueScreen.new()
+	var consts: Dictionary = screen.get_script().get_script_constant_map()
+	var modes := 0
+	for name in consts:
+		if not str(name).begins_with("MODE_"):
+			continue
+		modes += 1
+		var mode := str(consts[name])
+		var pose: LeaguePose = screen.poses.of(mode)
+		assert_not_null(pose, "%s has no pose" % name)
+		if pose == null:
+			continue
+		assert_not_null(pose.sheet, "%s resolves no sheet" % name)
+		assert_true(pose.layout.is_valid(), "%s names a missing layout" % name)
+		assert_true(pose.chrome.is_valid(), "%s names a missing chrome" % name)
+		if pose.layer.is_valid():
+			assert_true(pose.sheet.has_method(pose.layer.get_method()),
+				"%s names a missing layer" % name)
+		var build := LeaguePose.build_of(mode)
+		assert_true(LeagueViewBuilders.BUILDERS.has(build),
+			"%s names no view builder" % name)
+		assert_true(LeagueViewBuilders.BUILDERS[build] is Callable,
+			"%s builder is not callable" % name)
+		var reading := LeagueView.panel_reading(mode)
+		assert_eq(pose.reading(), reading, "%s reading drifted out of the pose" % name)
+		assert_true(LeaguePose.METADATA.has(mode), "%s left the metadata table" % name)
+	assert_eq(modes + 1, screen.poses.size(), "a screen mode left the pose registry")
+	var setup: LeaguePose = screen.poses.of("setup")
+	assert_not_null(setup, "setup has no pose")
+	assert_eq(LeaguePose.build_of("setup"), "setup", "setup names another builder")
+	assert_true(setup.sheet is LeagueSetupSheet, "setup resolves another sheet")
+	assert_null(screen.poses.of(""), "an unknown mode minted a pose")
+	assert_eq(LeagueView.panel_reading(""), "", "an unknown mode named a drawer row")
+	assert_true(LeagueView.header_primary(LeagueScreen.MODE_HUB), "the hub lost its primary door")
+	assert_false(LeagueView.header_primary(LeagueScreen.MODE_STATS),
+		"a stats page claimed a primary door")
+	screen.free()
+
+
+func test_the_load_screen_runs_its_own_sheet_not_the_wizard() -> void:
+	var screen := LeagueScreen.new()
+	var pose: LeaguePose = screen.poses.of(LeagueScreen.MODE_LOAD)
+	assert_not_null(pose, "the load screen left the pose registry")
+	if pose == null:
+		screen.free()
+		return
+	assert_is(pose.sheet, screen.sheets.load_sheet,
+		"the load pose went back to borrowing the wizard sheet")
+	assert_false(screen.sheets.load_sheet == screen.sheets.start,
+		"load and wizard share one sheet again")
+	screen.free()
+
+
 func _surface() -> LeagueScreen:
 	_mind()
 	return game.menus.league.screen
