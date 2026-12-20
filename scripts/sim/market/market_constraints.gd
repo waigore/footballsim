@@ -173,13 +173,8 @@ static func bundle(deal_id: String) -> Dictionary:
 
 
 static func _finish(scope: String, found: Array) -> Dictionary:
-	var unique := _unique(found)
-	if not unique.is_empty():
-		_record(unique)
-		if assert_on_breach and OS.is_debug_build():
-			assert(false, "market constraint breach: %s" % JSON.stringify(unique[0]))
-	var counts := registry_counts()
-	return ConstraintRegistry.report(scope, unique, counts)
+	return finish_unique("market", scope, _unique(found), assert_on_breach, registry_counts(),
+		MarketFinance.available())
 
 
 static func _unique(found: Array) -> Array:
@@ -193,12 +188,6 @@ static func _unique(found: Array) -> Array:
 		seen[key] = true
 		out.append(item)
 	return out
-
-
-static func _record(found: Array) -> void:
-	if not MarketFinance.available():
-		return
-	ConstraintBreaches.record("market", found)
 
 
 static func breaches() -> Array:
