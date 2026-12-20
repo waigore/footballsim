@@ -176,6 +176,7 @@ static func admits(competition_id: String, association: String, counts: Dictiona
 	var reasons := bands(competition_id, association, after)
 	var floor_min := MarketTurkey.domestic_min(competition_id)
 	if floor_min >= 0 and int(after.get("domestic", 0)) < floor_min \
+			and not MarketTurkey.is_domestic_player(nationality, association) \
 			and not reasons.has("domestic_min"):
 		reasons.append("domestic_min")
 	return reasons
