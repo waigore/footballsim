@@ -126,7 +126,7 @@ func _due(p) -> bool:
 	return true
 
 
-func _cadence(p, pressure: float) -> float:
+func _cadence(p: Variant, pressure: float) -> float:
 	var tempo: float = float(e.style_of(p.team).get("tempo", 0.5))
 	var deep_attack: bool = e.attacking_x(p.team, p.pos) > e.L * 0.62
 	var open_scale: float = CADENCE_CLIP_OPEN_SCALE if intent != null else CADENCE_OPEN_SCALE
