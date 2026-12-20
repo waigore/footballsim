@@ -41,9 +41,10 @@ static func can_promote(player_id: String, actor: String, date: String = "") -> 
 	if not MarketLists.under_21(player_id, day):
 		var competition_id := PLRepository.competition_of(club_id)
 		var used := MarketLists.slots_used(club_id, competition_id)
-		if used >= MarketLists.SLOTS:
+		var cap := MarketLists.slots(competition_id)
+		if used >= cap:
 			return {"ok": false, "code": LIST_FULL,
-				"detail": "the list holds %d of %d slots" % [used, MarketLists.SLOTS]}
+				"detail": "the list holds %d of %d slots" % [used, cap]}
 	return {"ok": true, "code": MarketRegistration.OK, "detail": "", "club_id": club_id}
 
 

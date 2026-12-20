@@ -254,6 +254,52 @@ func test_a_turkish_signing_is_admitted_below_the_domestic_floor() -> void:
 	current.close()
 
 
+func test_a_legal_26_player_turkish_list_reads_under_the_ceiling() -> void:
+	var current := _open()
+	var club := _club_of("TSL")
+	_make_list(club, "TSL", 16, 10, 0)
+	var reading := MarketLists.list_reading(club, "TSL")
+	assert_eq(int(reading["used"]), 26, "the probe list did not fill 26 slots")
+	assert_eq(int(reading["slots"]), 28, "the reading kept the 25-slot ceiling")
+	assert_eq(int(reading["headroom"]), 2, "the 26-player list lost its headroom")
+	assert_false(MarketRepair.over(club, "TSL"),
+		"a legal 26-player Turkish list read over the ceiling")
+	var outsider := _outsider()
+	PLDatabase.execute(
+		"UPDATE player SET age = 25, date_of_birth = '1995-01-01' WHERE id = ?;", [outsider])
+	var sig := MarketLists.registrable(outsider, club, "TSL")
+	assert_true(bool(sig.get("ok", false)),
+		"the 27th signing was refused by a 25-slot ceiling")
+	assert_eq(str(sig.get("detail", "")), "27 of 28 slots",
+		"the registrable detail used the default ceiling")
+	var listed := str((MarketRegistration.rows_of(club, "TSL")[0] as Dictionary).get(
+		"player_id", ""))
+	for block in WikiPlayerContract.registration_blocks(listed, club):
+		assert_false(str((block as Dictionary).get("text", "")).contains("OVER"),
+			"the player repair prompt flagged a legal 26-player list as over the ceiling")
+	var roster := {"blocks": []}
+	WikiTeamRoster.append_squad_list(roster, club)
+	var labels: Array = []
+	var slots_label := ""
+	for block in roster["blocks"]:
+		var row: Dictionary = block
+		if str(row.get("k", "")) != "kv":
+			continue
+		for item in row.get("items", []):
+			var pair: Array = item
+			labels.append(str(pair[0]))
+			if str(pair[0]) == "SLOTS":
+				slots_label = str(pair[1])
+	assert_eq(slots_label, "26 / 28", "the squad list view read another ceiling")
+	assert_false(labels.has("HOMEGROWN"), "the squad list view kept the homegrown row")
+	_make_list(club, "TSL", 18, 10, 0)
+	var full := MarketLists.registrable(outsider, club, "TSL")
+	assert_eq(str(full.get("code", "")), "list_full", "a 28-player list admitted a 29th")
+	assert_eq(str(full.get("detail", "")), "the list holds 28 of 28 slots",
+		"the full-list detail used the default ceiling")
+	current.close()
+
+
 func test_a_turkish_foreign_cap_signing_lands_unregistered() -> void:
 	var current := _open()
 	var club := _club_of("TSL")
