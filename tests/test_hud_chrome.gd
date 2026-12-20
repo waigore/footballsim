@@ -226,6 +226,125 @@ func test_the_manager_card_stops_above_the_control_bar_on_a_short_screen() -> vo
 		"the capped card still runs into the control bar")
 	assert_eq(hud.fit(rows.slice(0, 2), vp).size(), 2, "a short card was capped for no reason")
 
+func _sub_event(eid: int, t: int, on_name: String, off_name: String, minute: int,
+		batch_size: int, batch_index: int, window: int = 2,
+		at_half_time: bool = false, reason: String = "tired") -> Dictionary:
+	return {
+		"id": eid, "type": "substitution", "team": t, "minute": minute,
+		"manager": "P. Guardiola", "on_name": on_name, "off_name": off_name,
+		"text": "%s also comes on for %s." % [on_name, off_name],
+		"window": window, "at_half_time": at_half_time,
+		"batch_size": batch_size, "batch_index": batch_index, "reason": reason,
+	}
+
+func test_the_manager_card_groups_a_double_change_into_one_toast() -> void:
+	var eng := MatchEngine.new(8106)
+	eng.teams[0]["subs_made"] = 3
+	eng.events = [
+		_sub_event(9000, 0, "P. Foden", "B. Silva", 72, 2, 0),
+		_sub_event(9001, 0, "J. Doku", "M. Kovačić", 72, 2, 1),
+	]
+	var hud := _hud(eng)
+	hud.manager_card.tick(0.1, eng, hud.game)
+	assert_true(hud.manager_card.visible(), "a double change did not show the toast")
+	assert_eq(hud.manager_card._heading(), "DOUBLE CHANGE", "the grouped toast lost its heading")
+	var vp: Vector2 = get_viewport().get_visible_rect().size
+	var rows: Array = hud.manager_card.wrapped_rows(eng, hud.f_med, vp)
+	var joined := " ".join(PackedStringArray(rows))
+	assert_true(joined.contains("P. Foden on for B. Silva"),
+		"the grouped toast lost the first change: " + joined)
+	assert_true(joined.contains("J. Doku on for M. Kovačić"),
+		"the grouped toast lost the second change: " + joined)
+	assert_true(joined.contains("3/5 changes · window 2/3"),
+		"the grouped toast lost its single counter: " + joined)
+	assert_false(joined.contains("…"), "the grouped toast cut a change short: " + joined)
+	hud.queue_redraw()
+	await get_tree().process_frame
+	assert_gt(hud.manager_card.box.size.y, 70.0 + 16.0 * 2.0,
+		"the card did not grow for two changes")
+	hud.queue_free()
+
+func test_the_manager_card_groups_a_triple_change_at_the_extra_time_break() -> void:
+	var eng := MatchEngine.new(8107)
+	eng.teams[1]["subs_made"] = 3
+	eng.events = [
+		_sub_event(9100, 1, "A. One", "B. Two", 90, 3, 0, 3, true, "extra_time"),
+		_sub_event(9101, 1, "C. Three", "D. Four", 90, 3, 1, 3, true, "extra_time"),
+		_sub_event(9102, 1, "E. Five", "F. Six", 90, 3, 2, 3, true, "extra_time"),
+	]
+	var hud := _hud(eng)
+	hud.manager_card.tick(0.1, eng, hud.game)
+	assert_eq(hud.manager_card._heading(), "TRIPLE CHANGE", "a triple change lost its heading")
+	var vp: Vector2 = get_viewport().get_visible_rect().size
+	var rows: Array = hud.manager_card.wrapped_rows(eng, hud.f_med, vp)
+	var joined := " ".join(PackedStringArray(rows))
+	for pair in [["A. One", "B. Two"], ["C. Three", "D. Four"], ["E. Five", "F. Six"]]:
+		assert_true(joined.contains("%s on for %s" % [pair[0], pair[1]]),
+			"the triple toast lost %s: %s" % [pair[0], joined])
+	assert_true(joined.contains("3/5 changes · window 3/3 · at the extra-time break"),
+		"the triple toast lost its break counter: " + joined)
+	hud.queue_free()
+
+func test_the_manager_card_marks_a_half_time_batch() -> void:
+	var eng := MatchEngine.new(8108)
+	eng.teams[0]["subs_made"] = 2
+	eng.events = [
+		_sub_event(9200, 0, "P. Foden", "B. Silva", 45, 2, 0, 0, true, "half_time"),
+		_sub_event(9201, 0, "J. Doku", "M. Kovačić", 45, 2, 1, 0, true, "half_time"),
+	]
+	var hud := _hud(eng)
+	hud.manager_card.tick(0.1, eng, hud.game)
+	assert_eq(hud.manager_card._heading(), "DOUBLE CHANGE", "a half-time batch lost its heading")
+	var vp: Vector2 = get_viewport().get_visible_rect().size
+	var rows: Array = hud.manager_card.wrapped_rows(eng, hud.f_med, vp)
+	var joined := " ".join(PackedStringArray(rows))
+	assert_true(joined.contains("2/5 changes · window 0/3 · at the interval"),
+		"a half-time batch lost its interval counter: " + joined)
+	hud.queue_free()
+
+func test_the_manager_card_groups_matching_stoppage_changes_without_batch_metadata() -> void:
+	var eng := MatchEngine.new(8110)
+	eng.teams[0]["subs_made"] = 2
+	eng.events = [
+		_sub_event(9250, 0, "P. Foden", "B. Silva", 64, 1, 0, 2),
+		_sub_event(9251, 0, "J. Doku", "M. Kovačić", 64, 1, 0, 2),
+	]
+	var hud := _hud(eng)
+	hud.manager_card.tick(0.1, eng, hud.game)
+	assert_eq(hud.manager_card._heading(), "DOUBLE CHANGE",
+		"matching stoppage changes were not grouped without batch metadata")
+	hud.queue_free()
+
+func test_the_manager_card_keeps_injury_changes_apart() -> void:
+	var eng := MatchEngine.new(8111)
+	eng.events = [
+		_sub_event(9260, 0, "P. Foden", "B. Silva", 70, 2, 0, 2, false, "injury"),
+		_sub_event(9261, 0, "J. Doku", "M. Kovačić", 70, 2, 1, 2, false, "injury"),
+	]
+	var hud := _hud(eng)
+	hud.manager_card.tick(0.1, eng, hud.game)
+	assert_eq(hud.manager_card._heading(), "INJURY CHANGE",
+		"injury changes were grouped as an ordinary batch")
+	hud.queue_free()
+
+func test_the_manager_card_keeps_separate_changes_apart() -> void:
+	var eng := MatchEngine.new(8109)
+	eng.events = [
+		_sub_event(9300, 0, "P. Foden", "B. Silva", 60, 1, 0, 1),
+		_sub_event(9301, 0, "J. Doku", "M. Kovačić", 64, 1, 0, 2),
+	]
+	var hud := _hud(eng)
+	hud.manager_card.tick(0.1, eng, hud.game)
+	assert_eq(hud.manager_card._heading(), "CHANGE", "two separate changes merged their heading")
+	var vp: Vector2 = get_viewport().get_visible_rect().size
+	var rows: Array = hud.manager_card.wrapped_rows(eng, hud.f_med, vp)
+	var joined := " ".join(PackedStringArray(rows))
+	assert_true(joined.contains("J. Doku") and joined.contains("M. Kovačić"),
+		"the newer separate change did not replace the card: " + joined)
+	assert_false(joined.contains("P. Foden"),
+		"a separate earlier change leaked into the new card: " + joined)
+	hud.queue_free()
+
 func _assert_rows_fit(rows: Array, font: Font, width: float) -> void:
 	for row in rows:
 		var w: float = font.get_string_size(str(row), HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x

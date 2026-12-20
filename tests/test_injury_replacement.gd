@@ -117,7 +117,7 @@ func test_an_injury_replacement_logs_one_injury_and_one_change() -> void:
 func test_a_windowless_injury_plays_short_with_the_real_reason() -> void:
 	var eng := _at_stoppage(204)
 	eng.teams[0]["windows_used"] = 3
-	eng.teams[0]["window_token"] = 5
+	eng.teams[0]["window_token"] = 4
 	var hurt = _outfield(eng, 0)
 	eng._injure(hurt)
 	assert_true(hurt.sent_off, "the injured player stayed on with no window left")

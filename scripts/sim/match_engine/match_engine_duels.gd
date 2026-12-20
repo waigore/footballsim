@@ -245,6 +245,8 @@ func _send_off_or_book(p, card: String, restart: String = "") -> void:
 		_emit("card", line, p.team, p)
 		_remove_body(p)
 	_credit_stoppage("card", restart)
+	if card != "yellow" and phase == "play":
+		_advance_stoppage(p.team)
 
 	manager.on_event("card", {"team": p.team, "red": card != "yellow"})
 	if card != "yellow":

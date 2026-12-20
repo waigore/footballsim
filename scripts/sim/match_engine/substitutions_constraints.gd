@@ -4,7 +4,7 @@ extends ConstraintDomain
 
 const DEFERRED := []
 const SCOPES := ["kickoff", "full_time", "et_start", "removal", "selection", "injury",
-	"injury_cause", "entry", "tired_legs"]
+	"injury_cause", "entry", "tired_legs", "batch"]
 const DOMAIN := "substitutions"
 
 const ID_BENCH := "C-SUB-01"
@@ -20,6 +20,7 @@ const ID_ENTRY := "C-SUB-10"
 const ID_WHO_OFF := "C-SUB-11"
 const ID_TRIGGER := "C-SUB-12"
 const ID_BENCH_AVAIL := "C-SUB-13"
+const ID_BATCH := "C-SUB-14"
 
 
 static var assert_on_breach := true
@@ -87,6 +88,14 @@ static func state_of(team: Dictionary, rules: Dictionary, extra: Dictionary = {}
 		"tired_below_floor": false,
 		"tired_too_early": false,
 		"tired_gap_short": false,
+		"tired_roll_over_cap": false,
+		"follow_roll_over_cap": false,
+		"stoppage_token_stale": false,
+		"window_reused_across_stoppages": false,
+		"final_window_batch_refused": false,
+		"ordinary_batch_changes": 0,
+		"follow_on_below_floor": false,
+		"ordinary_reserve_spent": false,
 	}
 	for key in extra:
 		state[key] = extra[key]
@@ -110,6 +119,7 @@ static func audit(scope: String, state: Dictionary) -> Dictionary:
 	found.append_array(_who_off(state))
 	found.append_array(_trigger(state))
 	found.append_array(_bench_avail(state, scope))
+	found.append_array(_batch(state))
 	return _finish(scope, found)
 
 
@@ -154,6 +164,15 @@ static func _windows(state: Dictionary) -> Array:
 		found.append(breach(ID_WINDOWS, "two changes at one stoppage spent two windows"))
 	if bool(state.get("break_spent_window", false)):
 		found.append(breach(ID_WINDOWS, "a half-time or extra-time break spent a window"))
+	if bool(state.get("stoppage_token_stale", false)):
+		found.append(breach(ID_WINDOWS,
+			"a distinct stoppage reused the previous stoppage's token"))
+	if bool(state.get("window_reused_across_stoppages", false)):
+		found.append(breach(ID_WINDOWS,
+			"a change reused a window token from an earlier stoppage"))
+	if bool(state.get("final_window_batch_refused", false)):
+		found.append(breach(ID_WINDOWS,
+			"a second change at a final-window stoppage was refused"))
 	return found
 
 
@@ -261,6 +280,10 @@ static func _who_off(state: Dictionary) -> Array:
 
 static func _trigger(state: Dictionary) -> Array:
 	var found: Array = []
+	if bool(state.get("tired_roll_over_cap", false)):
+		found.append(breach(ID_TRIGGER, "a tired-legs trigger roll passed 0.85"))
+	if bool(state.get("follow_roll_over_cap", false)):
+		found.append(breach(ID_TRIGGER, "a follow-on substitution roll passed 0.85"))
 	if not bool(state.get("tired_fired", false)):
 		return found
 	if bool(state.get("tired_too_early", false)):
@@ -268,7 +291,22 @@ static func _trigger(state: Dictionary) -> Array:
 			"a tired-legs change fired before 2700 s of clock"))
 	if bool(state.get("tired_gap_short", false)):
 		found.append(breach(ID_TRIGGER,
-			"a tired-legs change fired within 200 s of the side's last one"))
+			"a tired-legs change fired at a new stoppage within 200 s of the side's last substitution stoppage"))
+	return found
+
+
+static func _batch(state: Dictionary) -> Array:
+	var found: Array = []
+	var batch := int(state.get("ordinary_batch_changes", 0))
+	if batch > 3:
+		found.append(breach(ID_BATCH,
+			"an ordinary manager batch made %d changes at one stoppage or break" % batch))
+	if bool(state.get("follow_on_below_floor", false)):
+		found.append(breach(ID_BATCH,
+			"a follow-on change fired below the 0.24 need floor"))
+	if bool(state.get("ordinary_reserve_spent", false)):
+		found.append(breach(ID_BATCH,
+			"an ordinary manager change spent the last reserve before 4800 s"))
 	return found
 
 
@@ -340,7 +378,7 @@ static func registry_counts() -> Dictionary:
 
 static func checked_ids() -> Array:
 	return [ID_BENCH, ID_CHANGES, ID_WINDOWS, ID_INJURY, ID_EXTRA, ID_KEEPER, ID_COVER,
-		ID_SELECTION, ID_CAUSE, ID_ENTRY, ID_WHO_OFF, ID_TRIGGER, ID_BENCH_AVAIL]
+		ID_SELECTION, ID_CAUSE, ID_ENTRY, ID_WHO_OFF, ID_TRIGGER, ID_BENCH_AVAIL, ID_BATCH]
 
 
 

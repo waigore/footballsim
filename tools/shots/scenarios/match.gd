@@ -433,7 +433,7 @@ class injury_change_shots extends "res://tools/shots/scenario.gd":
 		scene.hud.queue_redraw()
 		await _shot_to("injury_change_desktop", OUT, 6)
 		eng.teams[0]["windows_used"] = int(eng.teams[0]["window_limit"])
-		eng.teams[0]["window_token"] = eng.stoppage_seq
+		eng.stoppage_seq += 1
 		var hurt2 = _outfield(eng, 0)
 		eng._injure(hurt2)
 		_print_events(eng, "no_window")
@@ -476,6 +476,91 @@ class injury_change_shots extends "res://tools/shots/scenario.gd":
 				continue
 			print("%s %s reason=%s headcount=%d text=%s" % [label, kind.to_upper(),
 				str(e.get("reason", "")), int(e.get("headcount", 0)), str(e.get("text", ""))])
+
+
+class multi_sub_change_shots extends "res://tools/shots/scenario.gd":
+
+	## Evidence capture for #2121: a double or triple substitution batch shows
+	## every change on one grouped manager toast card and the dugout counters
+	## count each change once and the shared window once.
+	##
+	##   godot --path . --resolution 1600x900 --script res://tools/shots/run.gd -- --theme=multi_sub_change_shots
+
+
+	const OUT := "res://shots"
+	const PHONE := Vector2i(913, 411)
+
+
+	func _initialize() -> void:
+		root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+		root.size = Vector2i(1600, 900)
+		boot()
+		await _frames(4)
+		scene.menus.close()
+		scene.hud_layer.visible = true
+		scene.fixture.start("ENG-MUN1", "ENG-MCI1")
+		await _frames(3)
+		scene.set_process(false)
+		scene.match_time = 10.0
+		var eng = scene.engine
+		eng.half = 2
+		eng.phase = "restart"
+		eng.clock = 72.0 * 60.0
+		eng.stoppage_seq += 1
+		_tire_side(eng, 0, 0.20)
+		_do_batch(eng, 0, 2)
+		_tick_hud(eng)
+		await _shot_to("multi_sub_double_desktop", OUT, 6)
+		scene.hud.open_dugout()
+		scene.hud.queue_redraw()
+		await _shot_to("multi_sub_dugout_desktop", OUT, 6)
+		scene.hud.close_dugout()
+		eng.stoppage_seq += 1
+		eng.clock = 78.0 * 60.0
+		_tire_side(eng, 1, 0.18)
+		_do_batch(eng, 1, 3)
+		_tick_hud(eng)
+		_phone_window()
+		scene.touch = true
+		scene.hud.touch = true
+		scene.hud.queue_redraw()
+		await _shot_to("multi_sub_triple_phone", OUT, 6)
+		print("EXIT done")
+		quit()
+
+
+	func _tire_side(eng, t: int, stamina: float) -> void:
+		for p in eng.players:
+			if p.team == t and not p.is_gk and not p.sent_off and p.id < 200:
+				p.stamina = stamina
+
+
+	func _do_batch(eng, t: int, count: int) -> void:
+		for i in range(count):
+			var off = MatchManagerSubs.candidate(eng.manager, t)
+			if off == null:
+				break
+			var meta := {"batch_size": count, "batch_index": i,
+				"stoppage_seq": eng.stoppage_seq,
+				"tired_roll_over_cap": false, "follow_roll_over_cap": false}
+			MatchManagerSubs.do_sub(eng.manager, t, off, false, "tired", meta, false)
+		eng.manager.last_sub[t] = eng.clock
+
+
+	func _tick_hud(eng) -> void:
+		scene.hud.manager_card.tick(0.016, eng, scene)
+		scene.hud.ticker.tick(0.016, eng, {"paused": false, "mode": "full", "fast_mode": false})
+		scene.hud.queue_redraw()
+
+
+	func _phone_window() -> void:
+		root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+		root.size = PHONE * 2
+		DisplayServer.window_set_size(PHONE * 2)
+		scene.hud_scale = 2.0
+		scene.hud.ui_scale = 2.0
+		scene.hud.touch = true
+		scene.hud_layer.transform = Transform2D.IDENTITY.scaled(Vector2(2, 2))
 
 
 class match_mode_shots extends "res://tools/shots/scenario.gd":
