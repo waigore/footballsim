@@ -203,7 +203,7 @@ func report(fixture_id: String) -> Dictionary:
 func goal_clip(fixture_id: String, goal_index: int) -> Dictionary:
 	if record == null or fixture_id == "":
 		return {}
-	return record.report.clips.pack(fixture_id, goal_index)
+	return LeagueHighlights.pack(record.report.clips, fixture_id, goal_index)
 
 
 func start_watch(fixture_id: String) -> Dictionary:

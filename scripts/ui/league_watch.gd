@@ -178,10 +178,10 @@ func on_goal_highlight(fixture_id: String, goal_index: int) -> void:
 	var clips = host.season.record.clips if host.season.record != null else null
 	if clips == null:
 		return
-	if clips.cached(fixture_id, goal_index):
+	if LeagueHighlights.cached(clips, fixture_id, goal_index):
 		_play_goal(fixture_id, goal_index)
 		return
-	building = clips.begin_build(fixture_id, goal_index)
+	building = LeagueHighlights.begin_build(clips, fixture_id, goal_index)
 	if building == null:
 		_play_goal(fixture_id, goal_index)
 		return
@@ -211,7 +211,7 @@ func _step_build() -> void:
 	if host.screen != null:
 		host.screen.clip_loading = false
 	if host.season != null and host.season.record != null:
-		host.season.record.clips.finish_build(fixture, index, build)
+		LeagueHighlights.finish_build(host.season.record.clips, fixture, index, build)
 	if host.screen != null:
 		host.screen.refresh()
 	_play_goal(fixture, index)

@@ -18,11 +18,6 @@ entries = []
 
 [data_to_sim]
 entries = [
-  "scripts/data/league_clips.gd -> scripts/sim/goal/goal_clip_build.gd",
-  "scripts/data/league_clips.gd -> scripts/sim/goal/goal_highlight.gd",
-  "scripts/data/league_clips.gd -> scripts/sim/league/constraint_oracles.gd",
-  "scripts/data/league_clips.gd -> scripts/sim/league/league_highlights.gd",
-  "scripts/data/league_clips.gd -> scripts/sim/league/lineup_selection.gd",
   "scripts/data/pl_repository_season.gd -> scripts/sim/league/league_uefa_table.gd",
   "scripts/data/pl_stats.gd -> scripts/sim/league/league_season.gd",
 ]
