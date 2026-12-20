@@ -584,6 +584,19 @@ func test_greece_cup_rows_exclude_reserve_b_teams() -> void:
 		LeagueCupPoolGreece.rows(779, {}, {}).size(), "the pool rows do not read Greece")
 
 
+func test_the_super_kupa_semi_finals_name_both_neutral_venues() -> void:
+	assert_eq(CupHosting.venue_for("TSK", "SF", 0), "Konya Büyükşehir Stadium",
+		"the first Super Kupa semi-final lost its venue")
+	assert_eq(CupHosting.venue_for("TSK", "SF", 1), "Gaziantep Stadium",
+		"the second Super Kupa semi-final lost its venue")
+	assert_eq(CupHosting.venue_for("TSK", "F", 0), "Atatürk Olympic Stadium",
+		"the Super Kupa final lost its venue")
+	assert_eq(CupHosting.venue_for("TK", "F", 0), "Atatürk Olympic Stadium",
+		"the Turkiye Kupasi final lost its venue")
+	assert_eq(CupHosting.venue_for("TK", "R1", 0), "",
+		"a lower-tier hosted round gained a neutral venue")
+
+
 func _pair_has(pairs: Array, a: String, b: String) -> bool:
 	for pair in pairs:
 		var ends := [str(pair["home"]), str(pair["away"])]
