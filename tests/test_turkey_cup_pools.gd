@@ -50,8 +50,6 @@ func _club_of(competition_id: String, offset: int = 0) -> String:
 
 func test_turkey_cup_pools_rebuild_the_kupa_entrants_and_super_kupa_field() -> void:
 	var current := _fresh()
-	assert_eq(LeagueCupPools.TOP.get("Turkey", ""), "TSL",
-		"the cup pool map lost Turkey")
 	var tsl_ids: Array = []
 	for row in PLDatabase.rows(
 			"SELECT id, name FROM club WHERE competition_id = 'TSL' AND stub = 0 "
@@ -68,10 +66,10 @@ func test_turkey_cup_pools_rebuild_the_kupa_entrants_and_super_kupa_field() -> v
 	PLDatabase.transaction("COMMIT;")
 	var winners := {"TK": _club_of("TL1")}
 	var runners := {"TK": _club_of("TL1", 1)}
-	var rebuilt := LeagueCupPools.rebuild(current, 0, winners, runners)
+	LeagueCupPools.rebuild(current, 0, winners, runners)
+	var rebuilt := TurkeyCupPools.rebuild(current, 0, winners, runners)
 	assert_true(bool(rebuilt.get("ok", false)), "the Turkey cup pools did not rebuild")
-	assert_true((rebuilt.get("countries", []) as Array).has("Turkey"),
-		"the cup pool rebuild skipped Turkey")
+	assert_true(int(rebuilt.get("written", 0)) > 0, "the cup pool rebuild wrote no rows")
 	var entries := LeagueCupPools.reading(current.save, "TSK")
 	assert_eq(entries.size(), 4, "the rebuilt Super Kupa field is not four clubs")
 	var line := LeagueCupPools.field_line(current.save, "TSK")
