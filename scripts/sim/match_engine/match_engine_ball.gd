@@ -225,6 +225,10 @@ func _tick_duel() -> void:
 	if owner_in_pair and pa.pos.distance_to(pb.pos) > MatchContact.DUEL_SEPARATION:
 		_reset_duel(false, "", "separation")
 		return
+	if owner_in_pair and clock - float(duel_state.get("touched", clock)) \
+			> MatchContact.DUEL_HOLD_RESET:
+		_reset_duel(false, "", "hold")
+		return
 	var elapsed: float = clock - float(duel_state.get("started", clock))
 	if MatchContact.duel_due(elapsed, int(duel_state.get("transfers", 0))):
 		_resolve_duel_backstop(pa, pb, owner_in_pair)
