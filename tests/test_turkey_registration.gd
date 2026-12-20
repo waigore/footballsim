@@ -12,6 +12,8 @@ var season: LeagueSeason = null
 
 func before_all() -> void:
 	MarketConstraints.assert_on_breach = false
+	LineupConstraints.assert_on_breach = false
+	SubstitutionsConstraints.assert_on_breach = false
 	MarketWindows.reset()
 	PLDatabase.cache_dir = CACHE_DIR
 	TestScratch.save_dir = SAVE_DIR
@@ -22,6 +24,8 @@ func before_all() -> void:
 
 func after_all() -> void:
 	MarketConstraints.assert_on_breach = true
+	LineupConstraints.assert_on_breach = true
+	SubstitutionsConstraints.assert_on_breach = true
 	for item in opened:
 		(item as LeagueSeason).close()
 	opened.clear()
@@ -336,12 +340,31 @@ func test_the_turkey_cup_honours_season_one_and_then_reads_the_tier_a_list() -> 
 	assert_false(one.has(senior), "a senior-cap signing was barred in Season 1 TK")
 	assert_true(one.has(pending), "a pending registration was allowed in Season 1 TK")
 	assert_true(one.has(floor_short), "a non-foreign-cap ineligible was allowed in Season 1 TK")
+	var team := TeamData.get_team(club)
+	assert_false(_breach_ids(LineupConstraints.evaluate(team, "TK", "R3", [])).has("C-LINEUP-12"),
+		"the Season 1 cup boundary tripped C-LINEUP-12")
+	assert_eq(TurkeyLineupLaw.cup_breaches(club, "R3", one).size(), 0,
+		"the Season 1 cup oracle disagreed with the exemption boundary")
+	var extra := one.duplicate()
+	extra["BOGUS-PLAYER"] = true
+	assert_eq(TurkeyLineupLaw.cup_breaches(club, "R3", extra).size(), 1,
+		"the cup oracle did not flag an extra ineligible read")
+	var short := one.duplicate()
+	short.erase(pending)
+	assert_eq(TurkeyLineupLaw.cup_breaches(club, "R3", short).size(), 1,
+		"the cup oracle did not flag a barred player reading selectable")
 	assert_true(current.save.set_season(1, "2027-28"), "season two did not set")
 	var two := LineupEligibility.ineligible(club, "TK", "")
 	assert_true(two.has(unlisted), "Season 2 TK ignored the domestic unlisted list")
 	assert_true(two.has(foreign), "Season 2 TK ignored the domestic foreign cap")
 	assert_true(two.has(senior), "Season 2 TK ignored the domestic senior cap")
 	assert_true(two.has(pending), "Season 2 TK ignored a pending registration")
+	assert_false(_breach_ids(LineupConstraints.evaluate(team, "TK", "R3", [])).has("C-LINEUP-12"),
+		"the Season 2 cup boundary tripped C-LINEUP-12")
+	assert_eq(TurkeyLineupLaw.cup_breaches(club, "R3", two).size(), 0,
+		"the Season 2 cup oracle disagreed with the tier A-list")
+	assert_in("C-LINEUP-12", LineupConstraints.checked_ids(),
+		"the Turkey matchday predicate is not in the lineup oracle")
 	current.close()
 
 
@@ -409,4 +432,140 @@ func test_the_season_one_turkey_cup_caps_one_lig_clubs_only() -> void:
 	assert_true(current.save.set_season(1, "2027-28"), "season two did not set")
 	var open_sheet := LineupSheetCap.limited(pool, "TK", "TUR", tl1)
 	assert_eq(open_sheet.size(), 12, "Season 2 TK kept the Season 1 foreign cap")
+	current.close()
+
+
+func _breach_ids(found: Array) -> Array:
+	var out: Array = []
+	for item in found:
+		out.append(str((item as Dictionary).get("id", "")))
+	return out
+
+
+func _sheet_xi(rows: Array, foreign_ids: Array, count: int) -> Array:
+	var out: Array = []
+	var home: Array = []
+	for raw in rows:
+		var row: Dictionary = raw
+		if foreign_ids.has(str(row.get("id", ""))):
+			if out.size() < count:
+				out.append(row)
+		else:
+			home.append(row)
+	for row in home:
+		if out.size() >= 11:
+			break
+		out.append(row)
+	return out
+
+
+func test_the_turkey_matchday_law_caps_one_lig_benches_and_season_one_cup() -> void:
+	var current := _open()
+	var tl1 := _club_of("TL1")
+	var tsl := _club_of("TSL")
+	var tl1_away := str(PLDatabase.row(
+		"SELECT id FROM club WHERE competition_id = 'TL1' AND stub = 0 "
+		+ "ORDER BY id LIMIT 1 OFFSET 1;", []).get("id", ""))
+	var tsl_away := str(PLDatabase.row(
+		"SELECT id FROM club WHERE competition_id = 'TSL' AND stub = 0 "
+		+ "ORDER BY id LIMIT 1 OFFSET 1;", []).get("id", ""))
+	var team := PLRepositoryCatalogue.shared().team(tl1)
+	var starters: Array = team["starters"]
+	var bench: Array = team["bench"]
+	assert_gte(bench.size(), 6, "the 1. Lig club has too few bench players")
+	assert_eq(TurkeyLineupLaw.cap_for("TL1", tl1), 6, "the 1. Lig cap is not six")
+	assert_eq(TurkeyLineupLaw.cap_for("TSL", tsl), -1, "the Super Lig gained a matchday cap")
+	assert_true(current.save.set_season(0, current.save.season_label()), "season one did not set")
+	assert_eq(TurkeyLineupLaw.cap_for("TK", tl1), 6, "Season 1 TK lost the 1. Lig cap")
+	assert_eq(TurkeyLineupLaw.cap_for("TK", tsl), -1, "Season 1 TK capped a Super Lig club")
+	assert_true(current.save.set_season(1, "2027-28"), "season two did not set")
+	assert_eq(TurkeyLineupLaw.cap_for("TK", tl1), -1, "Season 2 TK kept the 1. Lig cap")
+	assert_true(current.save.set_season(0, current.save.season_label()), "season one did not reset")
+	PLDatabase.execute("UPDATE player SET nationality = 'Türkiye' WHERE club_id = ?;", [tl1])
+	var foreign := {}
+	var strongest := ""
+	var strongest_ovr := -1
+	for i in range(2):
+		var sid := str((starters[i] as Dictionary).get("id", ""))
+		PLDatabase.execute("UPDATE player SET nationality = 'Brazil' WHERE id = ?;", [sid])
+	for i in range(6):
+		var row: Dictionary = bench[i]
+		var bid := str(row.get("id", ""))
+		PLDatabase.execute("UPDATE player SET nationality = 'Brazil' WHERE id = ?;", [bid])
+		foreign[bid] = true
+		var ovr := int(row.get("ovr", 0))
+		if ovr > strongest_ovr or (ovr == strongest_ovr and (strongest == "" or bid < strongest)):
+			strongest_ovr = ovr
+			strongest = bid
+	PLRepositoryCatalogue.shared().invalidate()
+	PLRepository.shared().invalidate()
+	var fixture := {"id": "tl1-cap", "home_club_id": tl1, "away_club_id": tl1_away}
+	var rules := MatchBenchRules.for_fixture("TL1", "", 1, true, {}, fixture)
+	var caps: Dictionary = rules.get("turkey_matchday_cap", {})
+	assert_eq(int(caps.get(tl1, -1)), 6, "the 1. Lig fixture lost its six cap")
+	assert_eq(int(caps.get(tl1_away, -1)), 6, "the 1. Lig away club lost its six cap")
+	assert_false(MatchBenchRules.for_fixture("TSL", "", 1, true, {},
+		{"id": "tsl-cap", "home_club_id": tsl, "away_club_id": tsl_away})
+		.has("turkey_matchday_cap"), "a Super Lig fixture gained a Turkey matchday map")
+	var out := TestMatchEnvelope.bench_facts(SEED, tl1, tl1_away, rules)
+	var named: Array = out["named_bench"]
+	var named_foreign := 0
+	var kept_strongest := false
+	for id in named:
+		if foreign.has(str(id)):
+			named_foreign += 1
+			if str(id) == strongest:
+				kept_strongest = true
+	assert_lte(named_foreign, 4,
+		"the named bench carried more than four foreigners beside two starters")
+	assert_true(kept_strongest, "the matchday cap dropped the strongest foreign bench player")
+	var tk := MatchBenchRules.for_fixture("TK", "", 1, true, {},
+		{"id": "tk-cap", "home_club_id": tl1, "away_club_id": tsl})
+	var tk_caps: Dictionary = tk.get("turkey_matchday_cap", {})
+	assert_eq(int(tk_caps.get(tl1, -1)), 6, "the Season 1 cup lost the 1. Lig six cap")
+	assert_false(tk_caps.has(tsl), "the Season 1 cup capped a Super Lig club")
+	assert_true(current.save.set_season(1, "2027-28"), "season two did not set")
+	var later := MatchBenchRules.for_fixture("TK", "", 1, true, {},
+		{"id": "tk-cap2", "home_club_id": tl1, "away_club_id": tsl})
+	assert_false(later.has("turkey_matchday_cap"), "the Season 2 cup kept the Turkey cap")
+	assert_false(later.has("turkey_matchday_foreign"), "the Season 2 cup kept the foreign map")
+	current.close()
+
+
+func test_the_turkey_sheet_oracle_flags_too_many_foreigners_and_relaxes_to_seven() -> void:
+	var current := _open()
+	var club := _club_of("TL1")
+	PLDatabase.execute("UPDATE player SET nationality = 'Türkiye' WHERE club_id = ?;", [club])
+	PLRepositoryCatalogue.shared().invalidate()
+	PLRepository.shared().invalidate()
+	var team := PLRepositoryCatalogue.shared().team(club)
+	var rows: Array = (team["starters"] as Array) + (team["bench"] as Array)
+	assert_gte(rows.size(), 12, "the 1. Lig club squad is too small")
+	var foreign_ids: Array = []
+	for i in range(8):
+		var pid := str((rows[i] as Dictionary).get("id", ""))
+		PLDatabase.execute("UPDATE player SET nationality = 'Brazil' WHERE id = ?;", [pid])
+		foreign_ids.append(pid)
+	PLRepositoryCatalogue.shared().invalidate()
+	PLRepository.shared().invalidate()
+	var settled := PLRepositoryCatalogue.shared().team(club)
+	var over := _sheet_xi(rows, foreign_ids, 7)
+	var clean := _sheet_xi(rows, foreign_ids, 6)
+	assert_true(_breach_ids(LineupConstraints.evaluate(settled, "TL1", "", over))
+		.has("C-LINEUP-12"), "a seven-foreigner 1. Lig sheet passed C-LINEUP-12")
+	assert_false(_breach_ids(LineupConstraints.evaluate(settled, "TL1", "", clean))
+		.has("C-LINEUP-12"), "a six-foreigner 1. Lig sheet tripped C-LINEUP-12")
+	assert_false(_breach_ids(LineupConstraints.evaluate(settled, "TSL", "", over))
+		.has("C-LINEUP-12"), "the Super Lig sheet tripped the 1. Lig cap")
+	PLDatabase.execute("UPDATE player SET nationality = 'Brazil' WHERE club_id = ?;", [club])
+	PLRepositoryCatalogue.shared().invalidate()
+	PLRepository.shared().invalidate()
+	var all_foreign := PLRepositoryCatalogue.shared().team(club)
+	var broad: Array = (all_foreign["starters"] as Array) + (all_foreign["bench"] as Array)
+	var relaxed_ok := broad.slice(0, 7)
+	var relaxed_over := broad.slice(0, 8)
+	assert_false(_breach_ids(LineupConstraints.evaluate(all_foreign, "TL1", "", relaxed_ok))
+		.has("C-LINEUP-12"), "the seven-player relaxation refused seven foreigners")
+	assert_true(_breach_ids(LineupConstraints.evaluate(all_foreign, "TL1", "", relaxed_over))
+		.has("C-LINEUP-12"), "an eight-foreigner sheet passed the seven-player relaxation")
 	current.close()
