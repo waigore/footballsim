@@ -295,7 +295,7 @@ static func _reseat(m: MatchManager, t: int) -> void:
 	LineupSeating.audit("reseat", m.e, t)
 
 
-static func _better_seat(a, b) -> bool:
+static func _better_seat(a: MatchPlayer, b: MatchPlayer) -> bool:
 	var a_ovr := int(a.attr.get("ovr", 0))
 	var b_ovr := int(b.attr.get("ovr", 0))
 	if a_ovr != b_ovr:
