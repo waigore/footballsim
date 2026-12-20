@@ -2,6 +2,16 @@ class_name AttrRoles
 extends RefCounted
 
 
+const ROLE_FAMILY := {
+	"GK": "GK",
+	"RB": "FB", "LB": "FB", "RWB": "FB", "LWB": "FB",
+	"RCB": "CB", "CB": "CB", "LCB": "CB",
+	"RDM": "PIVOT", "LDM": "PIVOT", "CDM": "PIVOT", "CM": "PIVOT",
+	"RW": "WING", "LW": "WING", "RM": "WING", "LM": "WING",
+	"CAM": "CAM", "ST": "ST",
+}
+
+
 static func is_defender(role: String) -> bool:
 	return role in ["RB", "LB", "CB", "RCB", "LCB", "RWB", "LWB"]
 
@@ -20,6 +30,10 @@ static func is_wide(role: String) -> bool:
 
 static func is_gk(role: String) -> bool:
 	return role == "GK"
+
+
+static func role_family(role: String) -> String:
+	return str(ROLE_FAMILY.get(role, role))
 
 
 static func role_push(role: String) -> float:
