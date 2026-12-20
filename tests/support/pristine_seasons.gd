@@ -11,7 +11,7 @@ var _count := 0
 var _stacks := {}
 
 
-func open(seasons: LeagueSeasonCore, stem: String) -> void:
+func open(seasons: LeagueSeason, stem: String) -> void:
 	SAVE_DIR = TestScratch.dir("saves_%s" % stem)
 	CACHE_DIR = TestScratch.dir("cache_%s" % stem)
 	adopt()
@@ -47,7 +47,7 @@ func next(prefix: String) -> String:
 	return "%s_%d" % [prefix, _count]
 
 
-func mint(seasons: LeagueSeasonCore, stem: String) -> LeagueSeasonReport:
+func mint(seasons: LeagueSeason, stem: String) -> LeagueSeason:
 	name = stem
 	capture(stem, seasons)
 	if not _stacks.has(stem):
@@ -55,7 +55,7 @@ func mint(seasons: LeagueSeasonCore, stem: String) -> LeagueSeasonReport:
 	return restore(stem)
 
 
-func capture(stem: String, seasons: LeagueSeasonCore) -> void:
+func capture(stem: String, seasons: LeagueSeason) -> void:
 	adopt()
 	var bytes := TestScratch.cached(stem)
 	if bytes.is_empty() and seasons != null:
@@ -74,18 +74,18 @@ func keep_stem(stem: String, path: String) -> void:
 	TestScratch.keep(stem, bytes)
 
 
-func restore(target: String) -> LeagueSeasonReport:
+func restore(target: String) -> LeagueSeason:
 	adopt()
 	if not _stacks.has(target):
 		capture(target, null)
 	if not _stacks.has(target):
 		return null
 	var slug := next(target)
-	LeagueSeasonCore.active = null
+	LeagueSeason.active = null
 	PLDatabase.close()
 	if not write(slug, _stacks[target]):
 		return null
-	var opened := LeagueSeasonReport.open(slug)
+	var opened := LeagueSeason.open(slug)
 	if opened != null:
 		self.slug = slug
 	return opened
