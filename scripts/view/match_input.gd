@@ -67,7 +67,7 @@ func _select(event: InputEvent) -> void:
 		else:
 			_release(event.position)
 	elif event is InputEventKey and event.pressed and not event.echo:
-		SheetPointer.key_press(sheet, event.keycode, event.shift_pressed)
+		sheet.key(event.keycode, event.shift_pressed)
 
 func _pointer(event: InputEventMouseButton) -> void:
 	var dugout_open: bool = game.hud != null and game.hud.dugout != null \
@@ -143,20 +143,20 @@ func click(p: Vector2) -> void:
 	elif b == "menu":
 		game.menus.open_menu()
 	elif b == "league":
-		game.wiki_host.open_page(WikiModel.LEAGUE, "")
+		game.wiki_host.open_league()
 	elif b == "team_0":
-		game.wiki_host.open_page(WikiModel.TEAM, str(game.engine.teams[0]["id"]))
+		game.wiki_host.open_team(str(game.engine.teams[0]["id"]))
 	elif b == "team_1":
-		game.wiki_host.open_page(WikiModel.TEAM, str(game.engine.teams[1]["id"]))
+		game.wiki_host.open_team(str(game.engine.teams[1]["id"]))
 	elif b == "profile":
 		var tracked = game.engine.by_id.get(game.focus_id, null)
 		if tracked != null and str(tracked.key) != "":
-			game.wiki_host.open_page(WikiModel.PLAYER, str(tracked.key))
+			game.wiki_host.open_player(str(tracked.key))
 	elif b == "attrs:sheet":
 		Prefs.save_attrs("FULL")
 		var focused = game.engine.by_id.get(game.focus_id, null)
 		if focused != null and str(focused.key) != "":
-			game.wiki_host.open_page(WikiModel.PLAYER, str(focused.key))
+			game.wiki_host.open_player(str(focused.key))
 	elif b.begins_with("attrs:"):
 		Prefs.save_attrs(b.substr(6))
 	elif b == "card:stats":
@@ -230,7 +230,7 @@ func _key(k: int) -> void:
 		if not MatchBilling.league_watch(game):
 			game.open_select()
 	elif k == KEY_L:
-		game.wiki_host.open_page(WikiModel.LEAGUE, "")
+		game.wiki_host.open_league()
 	elif k == KEY_ESCAPE:
 		if game.focus_id >= 0:
 			game.focus_id = -1
