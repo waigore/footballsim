@@ -14,7 +14,7 @@ const ID_CADENCE := "C-PASS-05"
 
 const ENVELOPE_PATH := "res://data/pl_pass_volume_envelope.json"
 const CADENCE_MIN := 0.15
-const CADENCE_MAX := 2.30
+const CADENCE_MAX := 12.0
 
 static var enabled := false
 static var assert_on_breach := false

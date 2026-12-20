@@ -89,6 +89,13 @@ static func pass_margin_for(pressure: float, final_third: bool, kind: String) ->
 	return PASS_DRIBBLE_MARGIN
 
 
+func decision_eta(p: Variant) -> float:
+	var cd: float = super.decision_eta(p)
+	if receipt_at.has(p.id) and e.pressure_on(p) >= RECEIPT_PRESSURE:
+		cd = minf(cd, float(receipt_at[p.id]) + RECEIPT_HOLD_CAP - e.clock)
+	return cd
+
+
 func hold_after_receive(p: Variant) -> void:
 	var pressure: float = e.pressure_on(p)
 	var tempo: float = float(e.style_of(p.team).get("tempo", 0.5))

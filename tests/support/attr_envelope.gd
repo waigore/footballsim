@@ -286,7 +286,7 @@ static func high_ball_header(seed_in: int = 10) -> Dictionary:
 	}
 
 
-static func tackle_run(tries: int = 40) -> Dictionary:
+static func tackle_run(tries: int = 300) -> Dictionary:
 	var won := 0
 	var errors: Array = []
 	for seed_in in range(tries):
