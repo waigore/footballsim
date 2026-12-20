@@ -514,6 +514,8 @@ func test_the_super_kupa_draw_falls_back_when_the_pins_do_not_apply() -> void:
 	for row in PLDatabase.rows("SELECT id FROM club WHERE competition_id = 'TL1' AND stub = 0 ORDER BY id LIMIT 4;"):
 		pool.append(str(row["id"]))
 	var before := str(season.save.meta.get(LeagueCupPools.META, ""))
+	assert_true(LeagueCupDraw._tsk_semis(season, "SF", pool).is_empty(),
+		"an unpinned Super Kupa field with no live entries still used a fixed pairing")
 	var entries := {}
 	var labels: Array = ["TSL 1ST", "TSL 2ND", "TK WINNER", "TK RUNNER-UP"]
 	for i in range(pool.size()):
