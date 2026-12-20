@@ -526,6 +526,17 @@ func test_the_super_kupa_draw_falls_back_when_the_pins_do_not_apply() -> void:
 	assert_true(_pair_has(pairs, str(pool[2]), str(pool[1])), "slot 3 does not meet slot 2")
 
 
+func test_greece_cup_map_reads_the_two_league_tiers() -> void:
+	assert_true(LeagueCup.COUNTRY_LEAGUES.get("Greece", []).has("GSL"),
+		"the cup map omits Super League 1")
+	assert_true(LeagueCup.COUNTRY_LEAGUES.get("Greece", []).has("GSL2"),
+		"the cup map omits Super League 2")
+	assert_eq(int(LeagueCup.LEAGUE_TIER.get("GSL", 0)), 1, "Super League 1 has no tier")
+	assert_eq(int(LeagueCup.LEAGUE_TIER.get("GSL2", 0)), 2, "Super League 2 has no tier")
+	var fixture := {"competition_id": "GFC", "stage": "R1", "home": "a", "away": "b"}
+	assert_true(LeagueCup.is_cup_fixture(fixture), "a Greek Cup tie did not read as a cup fixture")
+
+
 func test_greece_cup_rows_exclude_reserve_b_teams() -> void:
 	assert_eq(LeagueCupPoolGreece._super(779, {}, {}).size(), 0,
 		"an empty archive still fields a Greek Super Cup")
@@ -555,6 +566,11 @@ func test_greece_cup_rows_exclude_reserve_b_teams() -> void:
 		if ReserveBTeams.is_filial(str(club_id)):
 			filial[str(club_id)] = true
 	assert_true(filial.size() >= 1, "the archive has no Super League 2 B-teams to exclude")
+	var stub_filial := str(PLDatabase.row(
+		"SELECT id FROM club WHERE competition_id = 'GSL2' AND reserve_of <> '' AND stub = 0 ORDER BY id LIMIT 1;"
+		).get("id", ""))
+	assert_true(stub_filial != "", "the archive has no filial to place in the stub pool")
+	PLDatabase.execute("UPDATE club SET competition_id = 'GFC', stub = 1 WHERE id = ?;", [stub_filial])
 	var counts := {}
 	for row in LeagueCupPoolGreece.rows(779, {"GFC": str(table[1])}, {"GFC": str(table[2])}):
 		assert_false(filial.has(str(row["club"])), "a reserve B-team entered the Greek cup pool")
@@ -563,6 +579,7 @@ func test_greece_cup_rows_exclude_reserve_b_teams() -> void:
 	assert_eq(int(counts.get("GFC:R1", 0)), 36, "round one is not thirty-six clubs")
 	assert_eq(int(counts.get("GFC:R32", 0)), 14, "the Super League round is not fourteen")
 	assert_eq(int(counts.get("GSC:F", 0)), 2, "the Super Cup field is not two clubs")
+	PLDatabase.execute("UPDATE club SET competition_id = 'GSL2', stub = 0 WHERE id = ?;", [stub_filial])
 	assert_eq(LeagueCupPoolRows.for_country("Greece", 779, {}, {}).size(),
 		LeagueCupPoolGreece.rows(779, {}, {}).size(), "the pool rows do not read Greece")
 
