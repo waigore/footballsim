@@ -1624,7 +1624,7 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			return
 		_freeze_match_pose()
 		_freeze_backdrop()
-		scene.view.sync_type_density()
+		scene.overlay.sync_type_density()
 		await _frames(5)
 		_freeze_match_pose()
 		RenderingServer.force_draw(false)
