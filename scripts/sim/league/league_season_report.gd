@@ -16,7 +16,7 @@ static func open(slug: String) -> LeagueSeasonReport:
 	return boot.open(slug) as LeagueSeasonReport
 
 
-static func engine_finished(engine) -> void:
+static func engine_finished(engine: MatchEngine) -> void:
 	if active != null:
 		(active as LeagueSeasonReport).record_engine(engine)
 
@@ -52,5 +52,5 @@ func capture_goal(pack: Dictionary) -> void:
 	LeagueSeasonWatch.capture(self, pack)
 
 
-func record_engine(engine) -> void:
+func record_engine(engine: MatchEngine) -> void:
 	LeagueSeasonWatch.record_engine(self, engine)
