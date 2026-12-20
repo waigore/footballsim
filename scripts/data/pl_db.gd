@@ -297,9 +297,10 @@ static func table_exists(name: String) -> bool:
 	if key != _tables_key:
 		_tables.clear()
 		_tables_key = key
-		for r in rows("SELECT name FROM sqlite_master WHERE type = 'table';"):
-			_tables[str(r.get("name", ""))] = true
-	return _tables.has(name)
+	if not _tables.has(name):
+		_tables[name] = not row(
+			"SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?;", [name]).is_empty()
+	return bool(_tables[name])
 
 
 static func _schema_change(sql: String) -> bool:
