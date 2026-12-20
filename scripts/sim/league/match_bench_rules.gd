@@ -37,9 +37,14 @@ static func for_fixture(competition_id: String, round_id: String, leg: int = 1,
 	if round_bench is Dictionary:
 		_merge(out, round_bench)
 	var decider := _decider(competition_id, round_id, round, leg, aggregate_level)
+	var tie_index := LeagueTieStore.tie_index_of(str(fixture.get("id", "")))
+	var neutral_venue := str(fixture.get("venue", ""))
+	if neutral_venue == "" and LeagueCup.is_neutral(competition_id, round_id):
+		neutral_venue = CupHosting.venue_for(competition_id, round_id, tie_index)
 	out["neutral"] = LeagueCup.is_neutral(competition_id, round_id) \
 		or str(fixture.get("venue", "")) != ""
-	out["venue"] = str(fixture.get("venue", round.get("venue", "")))
+	out["venue"] = neutral_venue if neutral_venue != "" \
+		else str(round.get("venue", ""))
 	out["decider"] = decider
 	out["extra_time"] = decider == "extra_time"
 	out["stamina"] = SeasonCondition.map_all()

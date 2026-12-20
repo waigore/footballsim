@@ -38,6 +38,16 @@ static func neutral_venue(fixture: Dictionary) -> String:
 		if entry is Dictionary and str((entry as Dictionary).get("id", "")) == round_id:
 			var row: Dictionary = entry
 			if str(row.get("host", "")) == "neutral":
+				var second := str(row.get("second_venue", ""))
+				if second != "" and _tie_index(str(fixture.get("id", ""))) > 0:
+					return second
 				return str(row.get("venue", ""))
 			return ""
 	return ""
+
+
+static func _tie_index(fixture_id: String) -> int:
+	var parts := fixture_id.split("-")
+	if parts.size() < 2:
+		return -1
+	return int(parts[parts.size() - 2])

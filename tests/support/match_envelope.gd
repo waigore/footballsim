@@ -1217,7 +1217,7 @@ static func contact_tackle_run(seed_start: int, tries: int,
 	return {"clean": clean, "loose": loose, "misses": misses, "errors": errors}
 
 
-static func contact_tackle_lockout(seed_start: int, tries: int = 40) -> Dictionary:
+static func contact_tackle_lockout(seed_start: int, tries: int = 400) -> Dictionary:
 	var found := false
 	var carrier = null
 	var d = null
@@ -1422,7 +1422,7 @@ static func contact_duel_state(seed_in: int, mode: String) -> Dictionary:
 		return {"pressure": pressure, "capped": capped, "open": open_wait,
 			"early": early, "late": late}
 	if mode == "recovery_refill":
-		for i in range(40):
+		for i in range(400):
 			if i > 0:
 				eng = _contact_engine(seed_in + i)
 				a = _stats_outfield(eng, 0)

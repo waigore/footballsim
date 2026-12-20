@@ -42,7 +42,7 @@ static func tackle_chance(def_skill: float, dri_skill: float, dist: float, align
 	if not neutral_venue:
 		chance += 0.020 if is_home else -0.015
 	chance += style_bonus
-	return clampf(chance, 0.04, 0.60)
+	return clampf(chance, 0.04, 0.60) * MatchContact.TACKLE_CHANCE_SCALE
 
 
 static func tackle_outcome(chance: float, roll: float, protected: bool) -> String:
@@ -69,7 +69,7 @@ static func foul_chance(def_skill: float, own_goal_distance: float, in_box: bool
 		p += 0.02
 	if in_box:
 		p *= 0.40
-	return p * style_multiplier
+	return p * style_multiplier * MatchContact.FOUL_CHANCE_SCALE
 
 
 static func foul_called(roll: float, chance: float) -> bool:

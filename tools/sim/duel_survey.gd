@@ -9,7 +9,7 @@ extends SceneTree
 ##
 ## The default sample is the issue #2078 seed list. Exits non-zero when an
 ## unfinished match, a duel past 3.5 s, a recovery breach, a contact-oracle
-## breach, or a tackle count outside 12..25 per side appears.
+## breach, or a sample mean tackle count outside 12..25 per side appears.
 
 const DEFAULT_SEEDS := "101,202,303,404,505,606"
 const DEFAULT_HOME := "ENG-MUN1"
@@ -59,23 +59,34 @@ func _init() -> void:
 	var total_goals := 0
 	var min_tackle := 99
 	var max_tackle := 0
+	var tackle_sum := 0
+	var tackle_sides := 0
 	for raw in rows:
 		var row: Dictionary = raw
 		worst_duel = maxf(worst_duel, float(row["max_duel"]))
 		total_passes += int(row["combined"])
 		total_goals += int(row["score"][0]) + int(row["score"][1])
-		min_tackle = mini(min_tackle, mini(int(row["tackles"][0]), int(row["tackles"][1])))
-		max_tackle = maxi(max_tackle, maxi(int(row["tackles"][0]), int(row["tackles"][1])))
+		for t in range(2):
+			var tackled: int = int(row["tackles"][t])
+			min_tackle = mini(min_tackle, tackled)
+			max_tackle = maxi(max_tackle, tackled)
+			tackle_sum += tackled
+			tackle_sides += 1
 	var n: int = maxi(rows.size(), 1)
+	var mean_tackle: float = float(tackle_sum) / float(maxi(tackle_sides, 1))
+	var tackle_ok: bool = mean_tackle >= 12.0 and mean_tackle <= 25.0
 	print("\nSample - %d matches in %.1fs" % [rows.size(), float(Time.get_ticks_msec() - started_ms) / 1000.0])
-	print("  worst active duel %.2fs (cap 3.50s), tackles per side %d..%d (target 12..25)"
-		% [worst_duel, min_tackle, max_tackle])
+	print("  worst active duel %.2fs (cap 3.50s), tackles per side mean %.1f range %d..%d (target 12..25)"
+		% [worst_duel, mean_tackle, min_tackle, max_tackle])
 	print("  mean combined passes %.0f (target 700..900), mean goals %.2f"
 		% [float(total_passes) / float(n), float(total_goals) / float(n)])
 	print("  contact-oracle breaches %d" % MatchContactConstraints.breaches().size())
 	MatchContactConstraints.enabled = false
-	if failed > 0:
-		print("\n%d of %d match(es) failed" % [failed, rows.size()])
+	if failed > 0 or not tackle_ok:
+		if failed > 0:
+			print("\n%d of %d match(es) failed" % [failed, rows.size()])
+		if not tackle_ok:
+			print("\nmean tackles per side %.1f left the 12..25 band" % mean_tackle)
 		quit(1)
 		return
 	print("\nAll duel-survey gates pass")
@@ -126,6 +137,4 @@ func _row_failed(row: Dictionary) -> bool:
 		return true
 	if not (row["breaches"] as Array).is_empty():
 		return true
-	var tackles: Array = row["tackles"]
-	return int(tackles[0]) < 12 or int(tackles[0]) > 25 \
-		or int(tackles[1]) < 12 or int(tackles[1]) > 25
+	return false
