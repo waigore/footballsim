@@ -159,13 +159,14 @@ func goal_clip() -> void:
 			"UPDATE goal_highlight SET bytes = NULL WHERE fixture_id = ? AND goal_index = ?;",
 			[fixture, int(row["goal_index"])])
 		var t0 := Time.get_ticks_usec()
-		var build = built.record.clips.begin_build(fixture, int(row["goal_index"]))
+		var build = LeagueHighlights.begin_build(built.record.clips, fixture,
+			int(row["goal_index"]))
 		if build == null:
 			continue
 		while not build.advance(600):
 			pass
 		var sim := Time.get_ticks_usec()
-		built.record.clips.finish_build(fixture, int(row["goal_index"]), build)
+		LeagueHighlights.finish_build(built.record.clips, fixture, int(row["goal_index"]), build)
 		host.marker("clip_row", "end", int(Time.get_ticks_usec() - t0) / 1000, {
 			"goal": int(row["goal_index"]), "sim_ms": int(sim - t0) / 1000})
 	built.close()
