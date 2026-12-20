@@ -6,6 +6,7 @@ static func tiers() -> Array:
 	return [
 		["BSA", "BSB"],
 		["APD", "APN"],
+		["GSL", "GSL2"],
 	]
 
 
@@ -64,8 +65,14 @@ static func _link(season: LeagueSeason, top: String, bottom: String) -> Dictiona
 	if top_table.size() < down or bottom_table.size() < up:
 		return {}
 	var to_top: Array = []
-	for i in range(up):
-		to_top.append(str((bottom_table[i] as Dictionary)["club_id"]))
+	for row in bottom_table:
+		if to_top.size() >= up:
+			break
+		if _is_filial(row):
+			continue
+		to_top.append(str((row as Dictionary)["club_id"]))
+	if to_top.size() < up:
+		return {}
 	var to_bottom: Array = []
 	for i in range(top_table.size() - down, top_table.size()):
 		to_bottom.append(str((top_table[i] as Dictionary)["club_id"]))
@@ -75,6 +82,14 @@ static func _link(season: LeagueSeason, top: String, bottom: String) -> Dictiona
 		"to_top": to_top.slice(0, move), "to_bottom": to_bottom.slice(0, move),
 		"playoff": "",
 	}
+
+
+static func _is_filial(row: Variant) -> bool:
+	if not row is Dictionary:
+		return false
+	if bool((row as Dictionary).get("filial", false)):
+		return true
+	return str((row as Dictionary).get("club_reserve_of", "")) != ""
 
 
 static func _top_table(season: LeagueSeason, competition_id: String) -> Array:
@@ -106,4 +121,14 @@ static func apply(season: LeagueSeason, movers: Dictionary) -> bool:
 	PLDatabase.transaction("COMMIT;")
 	PLRepository.shared().invalidate()
 	movers["applied"] = true
+	_settle_greek_drop(season, links, movers)
 	return true
+
+
+static func _settle_greek_drop(season: LeagueSeason, links: Array, movers: Dictionary) -> void:
+	for link in links:
+		if str((link as Dictionary).get("top", "")) != GreeceBTeams.FIRST:
+			continue
+		var gre_drop := GreeceBTeams.resolve(season)
+		if not gre_drop.is_empty():
+			movers["gre_b_drop"] = gre_drop

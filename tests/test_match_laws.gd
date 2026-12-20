@@ -1529,3 +1529,282 @@ func test_a_lead_lengthens_the_hold_with_time_wasting_from_the_70th() -> void:
 	assert_gt(plain, early, "the 70th-minute window did not change a level-margin hold")
 	assert_eq(MatchRestarts.patience(eng, taker, "kickoff", 0), 0.0,
 		"a kickoff carried a hold")
+
+
+
+const SEAT_SEED := 2094
+const SEAT_SHAPE := "3-4-2-1"
+const SEAT_ROLES := ["GK", "RCB", "LCB", "LCB", "RB", "RDM", "LDM", "LB", "CAM", "RW", "ST"]
+
+
+func _side(eng, t: int) -> Array:
+	var out: Array = []
+	for q in eng.players:
+		if q.team == t and not q.sent_off:
+			out.append(q)
+	return out
+
+
+func _seat_keeper(side: Array):
+	for q in side:
+		if q.is_gk:
+			return q
+	return null
+
+
+func _seat_furth(eng, shape: String = SEAT_SHAPE) -> void:
+	var data: Dictionary = (eng.teams[0]["data"] as Dictionary).duplicate(true)
+	data["formation"] = shape
+	var starters: Array = data["starters"]
+	for i in range(starters.size()):
+		(starters[i] as Dictionary).erase("shirt")
+		(starters[i] as Dictionary)["role"] = SEAT_ROLES[i]
+	eng.teams[0]["data"] = data
+	eng._build_squads()
+
+
+func _assert_seated(side: Array, formation: String) -> void:
+	var seen := {}
+	for q in side:
+		var shirt := int(q.shirt)
+		assert_between(shirt, 1, side.size(),
+			"shirt %d is off the 1..%d board" % [shirt, side.size()])
+		assert_false(seen.has(shirt), "two players hold shirt %d" % shirt)
+		seen[shirt] = true
+		assert_eq(q.base, Formations.slot_at(formation, shirt - 1),
+			"shirt %d does not stand in his own slot" % shirt)
+	assert_eq(seen.size(), side.size(), "the side does not fill shirts 1..%d" % side.size())
+	var keeper = _seat_keeper(side)
+	assert_not_null(keeper, "the side lost its keeper")
+	if keeper != null:
+		assert_eq(int(keeper.shirt), 1, "the keeper is not in shirt 1")
+
+
+func test_kickoff_seats_a_duplicated_xi_by_shirt() -> void:
+	var eng := MatchEngine.new(SEAT_SEED, "GER-SGF1", "GER-FCN1")
+	_seat_furth(eng)
+	var side := _side(eng, 0)
+	assert_eq(side.size(), 11, "the Fürth side did not field eleven")
+	_assert_seated(side, SEAT_SHAPE)
+	var lcb_bases: Array = []
+	for q in side:
+		if str(q.role) == "LCB":
+			lcb_bases.append(q.base)
+	assert_eq(lcb_bases.size(), 2, "the XI lost a second LCB")
+	assert_true(lcb_bases[0].distance_to(lcb_bases[1]) > 0.05,
+		"two centre-backs stack on one spot")
+	for q in side:
+		if str(q.role) == "RW":
+			assert_eq(q.base, Formations.slot_at(SEAT_SHAPE, 9),
+				"the RW left the second CAM shirt for a fallback spot")
+
+
+func test_saved_starters_carry_their_row_order_shirt() -> void:
+	var team := TeamData.get_team("GER-SGF1")
+	var starters: Array = team["starters"]
+	assert_eq(starters.size(), 11, "the club row does not list eleven starters")
+	for i in range(starters.size()):
+		assert_eq(int((starters[i] as Dictionary).get("shirt", 0)), i + 1,
+			"starter row %d lost its slot-order shirt" % (i + 1))
+
+
+func test_explicit_shirts_survive_and_the_keeper_takes_shirt_one() -> void:
+	var eng := MatchEngine.new(SEAT_SEED + 1, "GER-SGF1", "GER-FCN1")
+	_seat_furth(eng)
+	var data: Dictionary = (eng.teams[0]["data"] as Dictionary).duplicate(true)
+	var starters: Array = data["starters"]
+	for i in range(starters.size()):
+		(starters[i] as Dictionary)["shirt"] = i + 1
+	(starters[0] as Dictionary)["shirt"] = 5
+	(starters[4] as Dictionary)["shirt"] = 1
+	(starters[0] as Dictionary)["role"] = "RCB"
+	(starters[1] as Dictionary)["role"] = "GK"
+	eng.teams[0]["data"] = data
+	eng._build_squads()
+	_assert_seated(_side(eng, 0), SEAT_SHAPE)
+
+
+func test_duplicated_shirt_input_falls_back_to_row_order() -> void:
+	var eng := MatchEngine.new(SEAT_SEED + 2, "GER-SGF1", "GER-FCN1")
+	_seat_furth(eng)
+	var data: Dictionary = (eng.teams[0]["data"] as Dictionary).duplicate(true)
+	var starters: Array = data["starters"]
+	for i in range(starters.size()):
+		(starters[i] as Dictionary)["shirt"] = i + 1
+	(starters[2] as Dictionary)["shirt"] = 2
+	eng.teams[0]["data"] = data
+	eng._build_squads()
+	_assert_seated(_side(eng, 0), SEAT_SHAPE)
+
+
+func test_a_shape_change_reseats_into_contiguous_slots() -> void:
+	var eng := MatchEngine.new(SEAT_SEED + 3)
+	MatchManagerTactics.apply(eng.manager, 0, {"formation": "4-4-2"}, "test")
+	_assert_seated(_side(eng, 0), "4-4-2")
+	assert_eq(str(eng.manager.tactics_for(0).formation), "4-4-2",
+		"the live formation was not stored")
+
+
+func test_a_furth_switch_keeps_both_centre_backs_apart() -> void:
+	var eng := MatchEngine.new(SEAT_SEED + 4, "GER-SGF1", "GER-FCN1")
+	_seat_furth(eng)
+	MatchManagerTactics.apply(eng.manager, 0, {"formation": "5-3-2"}, "test")
+	var side := _side(eng, 0)
+	_assert_seated(side, "5-3-2")
+	var back := 0
+	for q in side:
+		if int(q.shirt) in [2, 3, 4, 5, 6] and str(q.role) in ["RCB", "CB", "LCB"]:
+			back += 1
+	assert_gte(back, 2, "the back line lost its centre-backs")
+
+
+func test_a_red_card_leaves_a_short_side_contiguous() -> void:
+	var eng := MatchEngine.new(SEAT_SEED + 5, "GER-SGF1", "GER-FCN1")
+	_seat_furth(eng)
+	for q in _side(eng, 0):
+		if int(q.shirt) == 11:
+			q.sent_off = true
+			break
+	MatchManagerTactics.apply(eng.manager, 0, {"formation": "5-3-2"}, "test")
+	_assert_seated(_side(eng, 0), "5-3-2")
+	assert_eq(_side(eng, 0).size(), 10, "the sent-off player stayed on the pitch")
+
+
+func test_a_substitute_inherits_the_shirt() -> void:
+	var eng := MatchEngine.new(SEAT_SEED + 6)
+	var off = _outfield(eng, 0)
+	var before_shirt: int = off.shirt
+	var before_base: Vector2 = off.base
+	assert_true(eng._bring_on(0, off, false, true, {}),
+		"the half-time substitution was refused")
+	var on = null
+	for q in eng.players:
+		if q.team == 0 and q.id >= 200:
+			on = q
+			break
+	assert_not_null(on, "no substitute came on")
+	assert_eq(int(on.shirt), before_shirt, "the substitute lost the outgoing shirt")
+	assert_eq(on.base, before_base, "the substitute lost the outgoing base")
+
+
+func test_a_stand_in_keeper_takes_shirt_one() -> void:
+	var eng := MatchEngine.new(SEAT_SEED + 7)
+	var keeper = _seat_keeper(_side(eng, 0))
+	keeper.sent_off = true
+	assert_true(eng._promote_stand_in(0), "no outfielder took the gloves")
+	var gloves = _seat_keeper(_side(eng, 0))
+	assert_not_null(gloves, "the stand-in did not stay in goal")
+	assert_ne(str(gloves.key), str(keeper.key), "the sent-off keeper still stands in goal")
+	assert_eq(int(gloves.shirt), 1, "the stand-in keeper did not take shirt 1")
+	assert_eq(gloves.base, Formations.slot_at("4-2-3-1", 0),
+		"the stand-in keeper did not take the keeper slot")
+
+
+func test_snapshots_and_exported_sides_keep_the_shirt() -> void:
+	var eng := MatchEngine.new(SEAT_SEED + 8, "GER-SGF1", "GER-FCN1")
+	_seat_furth(eng)
+	var q = _side(eng, 0)[3]
+	var twin = MatchPlayer.new()
+	twin.restore(q.snapshot())
+	assert_eq(int(twin.shirt), int(q.shirt), "the restore dropped the shirt")
+	var rows: Array = eng.sides_dict()["home"]
+	assert_eq(rows.size(), 11, "sides_dict lost a starter")
+	for i in range(rows.size()):
+		assert_eq(int((rows[i] as Dictionary).get("shirt", 0)), i + 1,
+			"sides_dict row %d dropped its shirt" % (i + 1))
+
+
+func test_the_engine_seating_audit_stays_green_and_trips_sharing() -> void:
+	LineupSeating.enabled = true
+	LineupSeating.assert_on_breach = false
+	var eng := MatchEngine.new(SEAT_SEED + 9, "GER-SGF1", "GER-FCN1")
+	_seat_furth(eng)
+	var kickoff: Dictionary = LineupSeating.audit("kickoff", eng)
+	assert_true(bool(kickoff.get("ok", false)),
+		"kick-off seating audit tripped: %s" % str(kickoff.get("breaches", [])))
+	MatchManagerTactics.apply(eng.manager, 0, {"formation": "4-3-3"}, "test")
+	var reseat: Dictionary = LineupSeating.audit("reseat", eng, 0)
+	assert_true(bool(reseat.get("ok", false)),
+		"reseat seating audit tripped: %s" % str(reseat.get("breaches", [])))
+	var side := _side(eng, 0)
+	side[3].shirt = side[2].shirt
+	var report: Dictionary = LineupSeating.audit("sub", eng)
+	assert_false(bool(report.get("ok", true)), "two players sharing a shirt passed the audit")
+	var ids: Array = []
+	for b in (report.get("breaches", []) as Array):
+		ids.append(str((b as Dictionary).get("id", "")))
+	assert_true(ids.has("C-LINEUP-07"), "the breach did not name C-LINEUP-07")
+	LineupSeating.enabled = false
+
+
+func test_the_seated_corpus_holds_across_catalogue_shapes() -> void:
+	var shapes: Array = Formations.FORMATIONS.keys()
+	assert_gte(shapes.size(), 12, "the shape catalogue shrank")
+	var fuzz := RandomNumberGenerator.new()
+	fuzz.seed = SEAT_SEED
+	for shape in shapes:
+		var eng := MatchEngine.new(SEAT_SEED + int(fuzz.randi() % 1000),
+			"GER-SGF1", "GER-FCN1")
+		var data: Dictionary = (eng.teams[0]["data"] as Dictionary).duplicate(true)
+		data["formation"] = str(shape)
+		eng.teams[0]["data"] = data
+		eng._build_squads()
+		_assert_seated(_side(eng, 0), str(shape))
+		MatchManagerTactics.apply(eng.manager, 0, {"formation": "5-3-2"}, "test")
+		_assert_seated(_side(eng, 0), "5-3-2")
+		LineupSeating.enabled = true
+		LineupSeating.assert_on_breach = false
+		var report: Dictionary = LineupSeating.audit("reseat", eng, 0)
+		assert_true(bool(report.get("ok", false)),
+			"%s reseating tripped the audit: %s" % [shape, str(report.get("breaches", []))])
+		LineupSeating.enabled = false
+
+
+func test_the_off_shape_corpus_survives_short_sides_subs_and_stand_ins() -> void:
+	var shapes: Array = Formations.FORMATIONS.keys()
+	var fuzz := RandomNumberGenerator.new()
+	fuzz.seed = SEAT_SEED + 11
+	for i in range(shapes.size()):
+		var from_shape: String = str(shapes[i])
+		var to_shape: String = str(shapes[(i + 1) % shapes.size()])
+		if to_shape == from_shape:
+			continue
+		LineupSeating.enabled = true
+		LineupSeating.assert_on_breach = false
+		var eng := MatchEngine.new(SEAT_SEED + 100 + i, "GER-SGF1", "GER-FCN1")
+		_seat_furth(eng, from_shape)
+		eng.manager.tactics[0].formation = from_shape
+		_assert_seated(_side(eng, 0), from_shape)
+		for q in _side(eng, 0):
+			if int(q.shirt) in [10, 11]:
+				q.sent_off = true
+		MatchManagerTactics.apply(eng.manager, 0, {"formation": to_shape}, "test")
+		_assert_seated(_side(eng, 0), to_shape)
+		var audit: Dictionary = LineupSeating.audit("reseat", eng, 0)
+		assert_true(bool(audit.get("ok", false)),
+			"%s to %s with a short side tripped the audit: %s"
+				% [from_shape, to_shape, str(audit.get("breaches", []))])
+		var off = null
+		for q in _side(eng, 0):
+			if not q.is_gk and int(q.shirt) == 2:
+				off = q
+				break
+		assert_not_null(off, "the back line lost its second shirt")
+		var shirt: int = off.shirt
+		assert_true(eng._bring_on(0, off, false, true, {}),
+			"the half-time substitution was refused")
+		var on = null
+		for q in eng.players:
+			if q.team == 0 and q.id >= 200:
+				on = q
+				break
+		assert_eq(int(on.shirt), shirt, "the substitute lost the outgoing shirt")
+		var keeper = _seat_keeper(_side(eng, 0))
+		keeper.sent_off = true
+		assert_true(eng._promote_stand_in(0), "no outfielder took the gloves")
+		var gloves = _seat_keeper(_side(eng, 0))
+		assert_eq(int(gloves.shirt), 1, "the stand-in keeper did not take shirt 1")
+		var live: Dictionary = LineupSeating.audit("stand_in", eng)
+		assert_true(bool(live.get("ok", false)),
+			"%s stand-in tripped the audit: %s" % [to_shape, str(live.get("breaches", []))])
+		LineupSeating.enabled = false

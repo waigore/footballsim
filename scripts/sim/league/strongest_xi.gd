@@ -2,14 +2,7 @@ class_name StrongestXI
 extends RefCounted
 
 
-const FAMILY := {
-	"GK": "GK",
-	"RB": "FB", "LB": "FB",
-	"RCB": "CB", "LCB": "CB", "CB": "CB",
-	"RDM": "PIVOT", "LDM": "PIVOT", "CDM": "PIVOT", "CM": "PIVOT",
-	"RW": "WING", "LW": "WING", "RM": "WING", "LM": "WING",
-	"CAM": "CAM", "ST": "ST",
-}
+const FAMILY := AttrRoles.ROLE_FAMILY
 
 const EXACT_BONUS := 12.0
 const FAMILY_BONUS := 5.0
