@@ -68,13 +68,10 @@ func _possession(p: HudPaint, c: CanvasItem, engine, bar_r: Rect2, panel_bottom:
 
 func flags(p: HudPaint, c: CanvasItem, model: HudMatchContext, touch: bool, f_bold: Font, phase: String = "") -> void:
 	if chip_shown(model.mode, model.fast, model.paused, model.match_time, phase):
-		var band := HudLayout.pitch_band(p.vp, touch)
-		var chip_y: float = band.position.y + 6.0 if p.compact() else p.vp.y - 156.0
-		var sw := 226.0
-		var sx := p.vp.x * 0.5 - sw * 0.5
+		var chip := HudLayout.sim_chip_rect(p.vp, touch)
 		var pulse := 0.55 + 0.25 * sin(Time.get_ticks_msec() * 0.006)
-		p.panel(c, Color(0.03, 0.05, 0.06, 0.82), Rect2(sx, chip_y, sw, 26), 6, Color(1, 1, 1, 0.10))
-		p.text_c(c, p.vp.x * 0.5, chip_y + 18.0, sim_chip_label(model.mode), 11, Color(0.62, 0.82, 0.86, pulse), f_bold)
+		p.panel(c, Color(0.03, 0.05, 0.06, 0.82), chip, 6, Color(1, 1, 1, 0.10))
+		p.text_c(c, p.vp.x * 0.5, chip.position.y + 18.0, sim_chip_label(model.mode), 11, Color(0.62, 0.82, 0.86, pulse), f_bold)
 	if model.replay_banner > 0.0:
 		var ry: float = HudLayout.scoreboard_rect(p.vp).end.y + 34
 		var rw := 126.0
