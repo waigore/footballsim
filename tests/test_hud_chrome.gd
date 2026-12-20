@@ -226,6 +226,56 @@ func test_the_manager_card_stops_above_the_control_bar_on_a_short_screen() -> vo
 		"the capped card still runs into the control bar")
 	assert_eq(hud.fit(rows.slice(0, 2), vp).size(), 2, "a short card was capped for no reason")
 
+func test_the_manager_card_clears_the_hud_pill_on_compact_screens() -> void:
+	var card := HudManagers.new(Color.BLACK, Color.WHITE, Color.WHITE, Color.GRAY)
+	for vp in [Vector2(913.0, 411.0), Vector2(800.0, 360.0), Vector2(640.0, 300.0)]:
+		var rows: Array = card.fit(["r0", "r1", "r2", "r3"], vp)
+		var rect: Rect2 = HudManagers.card_rect(rows.size(), vp)
+		var toggle: Rect2 = HudLayout.hud_toggle_rect(vp, true)
+		assert_false(rect.intersects(toggle),
+			"the manager card covers the HIDE HUD pill at %s" % vp)
+		assert_false(rect.intersects(HudControlsPage.rect(vp, true)),
+			"the manager card covers the phone control bar at %s" % vp)
+		assert_gte(rect.position.x, 0.0, "the manager card starts off-screen at %s" % vp)
+		assert_lte(rect.end.x, vp.x, "the manager card runs off the right edge at %s" % vp)
+		if vp.y >= 360.0:
+			assert_eq(rows.size(), 4, "a phone card dropped a change row at %s" % vp)
+
+func test_a_phone_manager_card_leaves_hide_hud_tappable_above_the_card() -> void:
+	var eng := MatchEngine.new(8112)
+	eng.teams[1]["subs_made"] = 3
+	eng.events = [
+		_sub_event(9400, 1, "D. One", "S. One", 78, 3, 0, 1),
+		_sub_event(9401, 1, "D. Two", "S. Two", 78, 3, 1, 1),
+		_sub_event(9402, 1, "D. Three", "S. Three", 78, 3, 2, 1),
+	]
+	var hud := _hud(eng)
+	hud.touch = true
+	hud.ui_scale = hud.get_viewport().get_visible_rect().size.y / 411.0
+	hud.manager_card.tick(0.1, eng, hud.game)
+	hud.queue_redraw()
+	await get_tree().process_frame
+	var vp: Vector2 = hud.design_vp()
+	assert_true(HudLayout.is_compact(vp), "the phone design space did not read as compact: %s" % vp)
+	var toggle: Rect2 = HudLayout.hud_toggle_rect(vp, true)
+	assert_false(hud.manager_card.box.intersects(toggle),
+		"the phone manager card covers the HIDE HUD pill")
+	assert_eq(hud.manager_card._heading(), "TRIPLE CHANGE", "the phone toast lost its triple heading")
+	var rows: Array = hud.manager_card.wrapped_rows(eng, hud.f_med, vp)
+	var joined := " ".join(PackedStringArray(rows))
+	assert_eq(rows.size(), 4, "the phone triple toast lost a row: " + joined)
+	assert_false(joined.contains("…"), "the phone triple toast cut a change short: " + joined)
+	assert_eq(hud.button_at(toggle.get_center()), "hud",
+		"the phone manager card stole the HIDE HUD tap")
+	var mid: Vector2 = hud.manager_card.box.get_center()
+	assert_eq(hud.button_at(mid), "manager_card", "the phone toast is not tappable")
+	var saved: Rect2 = hud.manager_card.box
+	hud.manager_card.box = toggle
+	assert_eq(hud.button_at(toggle.get_center()), "hud",
+		"an overlapping manager card outranked the HIDE HUD pill")
+	hud.manager_card.box = saved
+	hud.queue_free()
+
 func _sub_event(eid: int, t: int, on_name: String, off_name: String, minute: int,
 		batch_size: int, batch_index: int, window: int = 2,
 		at_half_time: bool = false, reason: String = "tired") -> Dictionary:
