@@ -526,6 +526,32 @@ func test_the_super_kupa_draw_falls_back_when_the_pins_do_not_apply() -> void:
 	assert_true(_pair_has(pairs, str(pool[2]), str(pool[1])), "slot 3 does not meet slot 2")
 
 
+func test_the_super_kupa_draw_prefers_the_live_field_over_the_season_one_pins() -> void:
+	var pinned: Variant = LeagueCup.rules("TSK").get("semi_finals", [])
+	assert_true(pinned is Array and (pinned as Array).size() == 2,
+		"the Super Kupa lost its Season 1 pinned semi-finals")
+	var first: Array = (pinned as Array)[0]
+	var second: Array = (pinned as Array)[1]
+	var order: Array = [str(first[0]), str(second[0]), str(first[1]), str(second[1])]
+	var labels: Array = ["TSL 1ST", "TSL 2ND", "TK WINNER", "TK RUNNER-UP"]
+	var entries := {}
+	for i in range(order.size()):
+		entries[str(order[i])] = {"source": labels[i]}
+	var before := str(season.save.meta.get(LeagueCupPools.META, ""))
+	season.save.put_meta(LeagueCupPools.META, JSON.stringify({"entries": {"TSK": entries}}))
+	var pairs := LeagueCupDraw.settle(season, "TSK", "SF", order)
+	season.save.put_meta(LeagueCupPools.META, before)
+	assert_eq(pairs.size(), 2, "the live Super Kupa draw is not two semi-finals")
+	assert_true(_pair_has(pairs, str(order[0]), str(order[3])),
+		"the live slot 1 does not meet slot 4")
+	assert_true(_pair_has(pairs, str(order[2]), str(order[1])),
+		"the live slot 3 does not meet slot 2")
+	assert_false(_pair_has(pairs, str(first[0]), str(first[1])),
+		"the live Super Kupa draw replayed a Season 1 pinned semi-final")
+	assert_false(_pair_has(pairs, str(second[0]), str(second[1])),
+		"the live Super Kupa draw replayed a Season 1 pinned semi-final")
+
+
 func test_greece_cup_map_reads_the_two_league_tiers() -> void:
 	assert_true(LeagueCup.COUNTRY_LEAGUES.get("Greece", []).has("GSL"),
 		"the cup map omits Super League 1")
