@@ -39,7 +39,7 @@ Each leg checks its budget while it works **and** on exit.
 
 ## Poisson-agreement census (tier 2)
 
-`playtests/census` plays fixed-seed full matches (MCI v IPS, MCI v MCI) and hard-gates two bands: goal dispersion vs Poisson λ, and **mean goals vs mean displayed xG**. Each is a **10% target** with a two-sided **95% allowance** at n=32 (`CensusLib`; ≈±67%/±30%), **≤120 s** per match. `.github/workflows/census.yml` shards; `test_census_aggregate.gd` pools and asserts both. Numbers: wiki poisson-model.
+`playtests/census` plays fixed-seed full matches (MCI v IPS, MCI v MCI) and hard-gates two bands: goal dispersion vs Poisson λ, and **mean goals vs mean displayed xG**. Each is a **10% target** with a two-sided **95% allowance** at n=32 (`CensusLib`; ≈±67%/±30%), **≤150 s** per match (runner-class headroom). `.github/workflows/census.yml` shards; `test_census_aggregate.gd` pools and asserts both. Numbers: wiki poisson-model.
 
 ```bash
 godot --headless --path . --import --quit

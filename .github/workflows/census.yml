@@ -15,6 +15,10 @@ name: Census (Poisson agreement)
 #
 # Dispatch with a larger `n` for a bigger manual census, or a smaller `n` plus
 # a higher `budget_ms` to measure a new host.
+#
+# The default budget covers the slowest `ubuntu-latest` class: the same fixed
+# match runs ~70-125 s depending on the runner's core speed, so 150 s keeps a
+# real regression signal without failing healthy matches on slower hosts.
 
 on:
   workflow_call:
@@ -26,7 +30,7 @@ on:
       budget_ms:
         description: Wall-clock budget for one full headless match
         type: number
-        default: 120000
+        default: 150000
   workflow_dispatch:
     inputs:
       n:
@@ -36,7 +40,7 @@ on:
       budget_ms:
         description: Wall-clock budget for one full headless match
         type: number
-        default: 120000
+        default: 150000
 
 jobs:
   matches:
