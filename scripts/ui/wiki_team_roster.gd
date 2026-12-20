@@ -193,11 +193,14 @@ static func append_squad_list(out: Dictionary, club_id: String) -> void:
 	var competition_id := PLRepository.competition_of(club_id)
 	var reading := MarketLists.list_reading(club_id, competition_id)
 	out["blocks"].append({"k": "section", "text": "SQUAD LIST"})
-	out["blocks"].append({"k": "kv", "items": [
+	var lines: Array = [
 		["STATE", str(reading["state"]).to_upper(), true],
 		["SLOTS", "%d / %d" % [int(reading["used"]), int(reading["slots"])], true],
-		["HOMEGROWN", "%d / %d" % [int(reading["homegrown"]), int(reading["homegrown_min"])], false],
-	]})
+	]
+	if int(reading["homegrown_min"]) > 0:
+		lines.append(["HOMEGROWN", "%d / %d" % [int(reading["homegrown"]),
+			int(reading["homegrown_min"])], false])
+	out["blocks"].append({"k": "kv", "items": lines})
 	var blocking := MarketRepairFloors.blocking_of(club_id, competition_id)
 	if blocking != "":
 		out["blocks"].append({"k": "note",

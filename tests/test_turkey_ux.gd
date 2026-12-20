@@ -189,6 +189,30 @@ func test_turkey_registration_summary_exposes_foreign_quota_and_cup_exemption() 
 		"the Season 2 roster kept the cup exemption cue")
 
 
+func test_turkey_squad_list_reads_the_28_slot_ceiling_and_hides_the_homegrown_floor() -> void:
+	var current := _fresh()
+	var tsl := _club_of("TSL")
+	var reading := MarketLists.list_reading(tsl, "TSL")
+	assert_eq(int(reading.get("slots", 0)), 28,
+		"the squad list reading kept the 25-slot ceiling")
+	assert_eq(int(reading.get("homegrown_min", -1)), 0,
+		"the squad list reading kept the 8-homegrown floor")
+	assert_eq(int(reading.get("headroom", -1)),
+		28 - int(reading.get("used", 0)), "the squad list headroom used the default ceiling")
+	var roster := {"blocks": []}
+	WikiTeamRoster.append_squad_list(roster, tsl)
+	var kv := _kv_of(roster)
+	assert_true(str(kv.get("SLOTS", "")).ends_with("/ 28"),
+		"the squad list view hid the 28-slot ceiling: %s" % str(kv.get("SLOTS", "")))
+	assert_false(kv.has("HOMEGROWN"), "the squad list view kept the 8-homegrown row")
+	var tl1 := _club_of("TL1")
+	assert_eq(int(MarketLists.list_reading(tl1, "TL1").get("slots", 0)), 28,
+		"the 1. Lig squad list reading lost the 28-slot ceiling")
+	assert_eq(MarketLists.homegrown_min(tl1), 0,
+		"the 1. Lig squad list reading kept the homegrown floor")
+	assert_eq(MarketLists.slots("PL"), 25, "the Premier League squad list ceiling moved")
+
+
 func test_turkey_is_in_the_wizard_floor_and_cup_choices() -> void:
 	var ids: Array = []
 	for row in LeagueFloors.floor_choices("Turkey"):

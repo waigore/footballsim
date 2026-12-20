@@ -137,7 +137,7 @@ static func breaches(competition_id: String, association: String, counts: Dictio
 		if int(counts.get("association", 0)) < association_min():
 			reasons.append("association_trained_min")
 		return reasons
-	if is_domestic(competition_id) and _homegrown_applies(association):
+	if is_domestic(competition_id) and homegrown_applies(association):
 		if int(counts.get("homegrown", 0)) < homegrown_min():
 			reasons.append("homegrown_min")
 	var floor_min := MarketTurkey.domestic_min(competition_id)
@@ -198,7 +198,7 @@ static func bands(competition_id: String, association: String, counts: Dictionar
 		if size - int(counts.get("association", 0)) > cap - association_min():
 			reasons.append("association_trained_min")
 		return reasons
-	if is_domestic(competition_id) and _homegrown_applies(association):
+	if is_domestic(competition_id) and homegrown_applies(association):
 		if size - int(counts.get("homegrown", 0)) > cap - homegrown_min():
 			reasons.append("homegrown_min")
 	var floor_min := MarketTurkey.domestic_min(competition_id)
@@ -208,7 +208,7 @@ static func bands(competition_id: String, association: String, counts: Dictionar
 	return reasons
 
 
-static func _homegrown_applies(association: String) -> bool:
+static func homegrown_applies(association: String) -> bool:
 	return association != "GRE" and association != MarketTurkey.ASSOCIATION
 
 
