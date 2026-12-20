@@ -124,11 +124,7 @@ static func draw_note(competition_id: String, stage: String = "") -> String:
 			parts.append("THE FIRST CLUB DRAWN HOSTS  ·  TWO DIVISIONS LOWER HOSTS")
 		"neutral":
 			var venue := str(rule.get("venue", ""))
-			var second := str(rule.get("second_venue", ""))
-			if venue != "" and second != "":
-				parts.append("%s / %s  ·  NO HOME ADVANTAGE" % [venue.to_upper(),
-					second.to_upper()])
-			elif venue != "":
+			if venue != "":
 				parts.append("%s  ·  NO HOME ADVANTAGE" % venue.to_upper())
 			else:
 				parts.append("A NEUTRAL VENUE")

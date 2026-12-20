@@ -13,12 +13,3 @@ static func host_order(competition_id: String, round_id: String, a: String, b: S
 		if LeagueCup.tier_of(b) - LeagueCup.tier_of(a) >= 2:
 			return [b, a]
 	return [a, b]
-
-
-static func venue_for(competition_id: String, round_id: String, tie_index: int = 0) -> String:
-	var rule := LeagueCup.round_rule(competition_id, round_id)
-	if str(rule.get("host", "draw")) != "neutral":
-		return ""
-	if tie_index > 0 and str(rule.get("second_venue", "")) != "":
-		return str(rule.get("second_venue", ""))
-	return str(rule.get("venue", ""))
