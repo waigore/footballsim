@@ -24,7 +24,7 @@ static func open(stem: String) -> void:
 	if _adopt():
 		return
 	TestScratch.clear(_cache_dir)
-	var built := LeagueSeason.create("_%s_pristine" % stem, "generated", "fixture_days",
+	var built := LeagueSeasonCore.create("_%s_pristine" % stem, "generated", "fixture_days",
 		SEED, COMPETITIONS, true, [], false)
 	if built == null:
 		_ready = false
@@ -69,7 +69,7 @@ static func cache_dir() -> String:
 	return _cache_dir
 
 
-static func fresh(name: String) -> LeagueSeason:
+static func fresh(name: String) -> LeagueSeasonReport:
 	if not _ready:
 		return null
 	_bind()
@@ -79,7 +79,7 @@ static func fresh(name: String) -> LeagueSeason:
 static func close(seasons: Array = []) -> void:
 	for season in seasons:
 		if season != null:
-			(season as LeagueSeason).close()
+			(season as LeagueSeasonCore).close()
 	seasons.clear()
 	TestScratch.clear(_save_dir)
 	TestScratch.clear(_cache_dir)
@@ -91,7 +91,7 @@ static func close(seasons: Array = []) -> void:
 	_ready = false
 
 
-static func force_friendly(season: LeagueSeason, fx: Dictionary) -> void:
+static func force_friendly(season: LeagueSeasonCore, fx: Dictionary) -> void:
 	if season == null:
 		return
 	var fixture_id := str(fx.get("id", ""))
@@ -112,7 +112,7 @@ static func force_friendly(season: LeagueSeason, fx: Dictionary) -> void:
 	FriendlyCups.after_played(season, fx)
 
 
-static func advance_friendlies_to(season: LeagueSeason, target: String) -> Dictionary:
+static func advance_friendlies_to(season: LeagueSeasonCore, target: String) -> Dictionary:
 	if season == null or season.save == null or target == "":
 		return {"ok": false, "stopped": true}
 	var date := season.save.current_date()
