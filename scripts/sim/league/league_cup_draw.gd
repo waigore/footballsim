@@ -35,6 +35,9 @@ static func settle(season: LeagueSeason, competition_id: String, round_id: Strin
 static func _tsk_semis(season: LeagueSeason, round_id: String, ids: Array) -> Array:
 	if round_id != "SF" or ids.size() != 4:
 		return []
+	var live := _tsk_live_semis(season, round_id, ids)
+	if not live.is_empty():
+		return live
 	var pinned: Variant = LeagueCup.rules("TSK").get("semi_finals", [])
 	if pinned is Array and (pinned as Array).size() == 2:
 		var pairs: Array = []
@@ -55,6 +58,10 @@ static func _tsk_semis(season: LeagueSeason, round_id: String, ids: Array) -> Ar
 			pairs.append(_host_pair("TSK", round_id, first, second))
 		if pinned_ok and pairs.size() == 2 and used.size() == 4:
 			return pairs
+	return []
+
+
+static func _tsk_live_semis(season: LeagueSeason, round_id: String, ids: Array) -> Array:
 	if season == null or season.save == null:
 		return []
 	var entries := LeagueCupPools.reading(season.save, "TSK")
@@ -70,8 +77,6 @@ static func _tsk_semis(season: LeagueSeason, round_id: String, ids: Array) -> Ar
 		if found == "" or slots.has(found):
 			return []
 		slots.append(found)
-	if slots.size() != 4:
-		return []
 	return [
 		_host_pair("TSK", round_id, str(slots[0]), str(slots[3])),
 		_host_pair("TSK", round_id, str(slots[2]), str(slots[1])),

@@ -308,6 +308,30 @@ func test_the_duel_backstop_resolves_every_two_player_exchange() -> void:
 	assert_gt(int(out["clears"]), 0, "no seeded duel took the clearance backstop")
 
 
+func test_a_quiet_hold_ends_the_exchange_without_a_backstop() -> void:
+	var hold := TestMatchEnvelope.contact_duel_state(3860, "hold")
+	assert_true(bool(hold["empty"]), "a held ball kept the duel exchange alive")
+	assert_true(str(hold["restart"]).is_empty(),
+		"the hold timeout started a restart")
+	assert_true(bool(hold["fouls_same"]), "the hold timeout recorded a foul")
+	assert_true(bool(hold["owner_kept"]), "the hold timeout stripped the holder")
+	assert_false(bool(hold["locked"]), "the hold timeout locked the holder out")
+	assert_lt(float(hold["speed"]), 0.001, "the hold timeout moved the ball")
+
+
+func test_duel_touch_stamps_the_touch_clock() -> void:
+	var first: Dictionary = MatchContact.duel_touch({}, 3, 0, 50.0)
+	assert_almost_eq(float(first["touched"]), 50.0, 0.0001,
+		"the first duel touch lost its clock")
+	var second: Dictionary = MatchContact.duel_touch(first, 9, 1, 50.4)
+	assert_almost_eq(float(second["touched"]), 50.4, 0.0001,
+		"the arming touch lost its clock")
+	var third: Dictionary = MatchContact.duel_touch(second, 3, 0, 53.1)
+	assert_almost_eq(float(third["touched"]), 53.1, 0.0001,
+		"an alternating touch lost its clock")
+	assert_eq(int(third["transfers"]), 2, "the alternating touch lost the transfer count")
+
+
 func test_the_duel_tracker_resets_and_survives_snapshot() -> void:
 	var snap := TestMatchEnvelope.contact_duel_state(3900, "snapshot")
 	assert_true(bool(snap["same"]), "the snapshot lost the active duel pair")
