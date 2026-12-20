@@ -126,32 +126,55 @@ func _named_bench(t: int) -> Array:
 
 
 func _matchday_capped(club_id: String, data: Dictionary, available: Array) -> Array:
+	var capped := available
 	var cap := int(bench_rules.get("matchday_non_eu_cap", -1))
-	if cap < 0:
-		return available
-	var non_eu: Dictionary = (bench_rules.get("matchday_non_eu", {}) as Dictionary).get(club_id, {})
-	if non_eu.is_empty():
+	if cap >= 0:
+		var non_eu: Dictionary = (bench_rules.get("matchday_non_eu", {}) as Dictionary).get(club_id, {})
+		capped = _cap_bench(capped, data, cap, non_eu, false)
+	var turkey: Dictionary = bench_rules.get("turkey_matchday_cap", {})
+	if turkey.has(club_id):
+		var foreign: Dictionary = (bench_rules.get("turkey_matchday_foreign", {}) as Dictionary).get(club_id, {})
+		capped = _cap_bench(capped, data, int(turkey[club_id]), foreign, true)
+	return capped
+
+
+func _cap_bench(available: Array, data: Dictionary, cap: int, flagged: Dictionary,
+		relax: bool) -> Array:
+	if flagged.is_empty():
 		return available
 	var used := 0
+	var home := 0
 	for starter in data.get("starters", []):
-		if starter is Dictionary and non_eu.has(str((starter as Dictionary).get("id", ""))):
-			used += 1
-	var allow := maxi(cap - used, 0)
+		if starter is Dictionary:
+			if flagged.has(str((starter as Dictionary).get("id", ""))):
+				used += 1
+			else:
+				home += 1
 	var foreign: Array = []
 	for row in available:
-		if row is Dictionary and non_eu.has(str((row as Dictionary).get("id", ""))):
+		if row is Dictionary and flagged.has(str((row as Dictionary).get("id", ""))):
 			foreign.append(row)
+		elif row is Dictionary:
+			home += 1
+	var allow := maxi(cap, MatchFloor.MIN_PLAYERS - home) if relax else cap
+	allow = maxi(allow - used, 0)
 	if foreign.size() <= allow:
 		return available
 	var ranked: Array = foreign.duplicate()
-	ranked.sort_custom(func(a, b): return int((a as Dictionary).get("ovr", 0)) > int((b as Dictionary).get("ovr", 0)))
+	ranked.sort_custom(func(a, b) -> bool:
+		var left := int((a as Dictionary).get("ovr", 0))
+		var right := int((b as Dictionary).get("ovr", 0))
+		if left != right:
+			return left > right
+		return str((a as Dictionary).get("id", "")) < str((b as Dictionary).get("id", ""))
+	)
 	var keep := {}
 	for i in range(allow):
 		keep[str((ranked[i] as Dictionary).get("id", ""))] = true
 	var out: Array = []
 	for row in available:
 		var id := str((row as Dictionary).get("id", "")) if row is Dictionary else ""
-		if not non_eu.has(id) or keep.has(id):
+		if not flagged.has(id) or keep.has(id):
 			out.append(row)
 	return out
 

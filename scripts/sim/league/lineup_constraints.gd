@@ -18,6 +18,7 @@ const ID_STAND := "C-LINEUP-07"
 const ID_PREFERRED := "C-LINEUP-09"
 const ID_PURE := "C-LINEUP-10"
 const ID_ONE_SHAPE := "C-LINEUP-11"
+const ID_TURKEY := "C-LINEUP-12"
 const MIN_PLAYERS := MatchFloor.MIN_PLAYERS
 
 static var assert_on_breach := true
@@ -56,6 +57,8 @@ static func evaluate(team: Dictionary, competition_id: String, stage: String,
 	found.append_array(_catalogue(team))
 	found.append_array(_shirt(team, competition_id, stage))
 	found.append_array(_selection(team, competition_id, stage))
+	found.append_array(_turkey_limits(team, competition_id, stage, xi, pool, ineligible,
+		unavailable))
 	for p in xi:
 		var id := str(p.get("id", ""))
 		if id != "" and ineligible.has(id):
@@ -159,6 +162,25 @@ static func _selection(team: Dictionary, competition_id: String, stage: String) 
 	return found
 
 
+static func _turkey_limits(team: Dictionary, competition_id: String, stage: String,
+		xi: Array, pool: Array, ineligible: Dictionary, unavailable: Dictionary) -> Array:
+	var club_id := str(team.get("id", ""))
+	if club_id == "" or competition_id == "":
+		return []
+	var club := PLRepository.shared().club(club_id)
+	if club.is_empty() or MarketWindows.country_of_club(club) != MarketTurkey.ASSOCIATION:
+		return []
+	var details: Array = []
+	details.append_array(TurkeyLineupLaw.sheet_breaches(club_id, competition_id, xi, pool,
+		ineligible, unavailable))
+	if competition_id == TurkeyLineupLaw.TURKEY_CUP:
+		details.append_array(TurkeyLineupLaw.cup_breaches(club_id, stage, ineligible))
+	var found: Array = []
+	for detail in details:
+		found.append(breach(ID_TURKEY, str(detail)))
+	return found
+
+
 static func saved_xi(team: Dictionary) -> Array:
 	var club_id := str(team.get("id", ""))
 	var by_id := {}
@@ -210,7 +232,7 @@ static func registry_counts() -> Dictionary:
 
 static func checked_ids() -> Array:
 	return [ID_INELIGIBLE, ID_UNAVAILABLE, ID_KEEPER, ID_SAVED, ID_FLOOR, ID_CATALOGUE,
-		ID_SHIRT, ID_STAND, ID_PREFERRED, ID_PURE, ID_ONE_SHAPE]
+		ID_SHIRT, ID_STAND, ID_PREFERRED, ID_PURE, ID_ONE_SHAPE, ID_TURKEY]
 
 
 static func breaches() -> Array:

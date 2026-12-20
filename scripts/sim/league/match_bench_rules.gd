@@ -25,6 +25,7 @@ static func for_fixture(competition_id: String, round_id: String, leg: int = 1,
 	if matchday_cap >= 0:
 		out["matchday_non_eu_cap"] = matchday_cap
 		out["matchday_non_eu"] = _matchday_non_eu(fixture)
+	_turkey_matchday(out, competition_id, fixture)
 	var rules: Dictionary = LeagueCup.rules(competition_id)
 	var bench: Variant = rules.get("bench", {})
 	if bench is Dictionary:
@@ -48,6 +49,33 @@ static func for_fixture(competition_id: String, round_id: String, leg: int = 1,
 	else:
 		out["conditions"] = conditions.duplicate(true)
 	return out
+
+
+static func _turkey_matchday(out: Dictionary, competition_id: String,
+		fixture: Dictionary) -> void:
+	if fixture.is_empty():
+		return
+	if MarketTurkey.matchday_cap(competition_id) < 0 \
+			and competition_id != TurkeyLineupLaw.TURKEY_CUP:
+		return
+	var caps := {}
+	var foreign := {}
+	for key in ["home_club_id", "away_club_id"]:
+		var club := str(fixture.get(key, ""))
+		if club == "" or caps.has(club):
+			continue
+		if MarketWindows.country_of_club(PLRepository.shared().club(club)) \
+				!= MarketTurkey.ASSOCIATION:
+			continue
+		var cap := TurkeyLineupLaw.cap_for(competition_id, club)
+		if cap < 0:
+			continue
+		caps[club] = cap
+		foreign[club] = TurkeyLineupLaw.foreign_ids(club)
+	if caps.is_empty():
+		return
+	out["turkey_matchday_cap"] = caps
+	out["turkey_matchday_foreign"] = foreign
 
 
 static func _matchday_non_eu(fixture: Dictionary) -> Dictionary:
