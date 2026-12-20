@@ -459,7 +459,7 @@ func _sheet_xi(rows: Array, foreign_ids: Array, count: int) -> Array:
 	return out
 
 
-func test_the_turkey_matchday_law_caps_one_lig_benches_and_season_one_cup() -> void:
+func test_the_turkey_matchday_law_caps_one_lig_subs_and_season_one_cup() -> void:
 	var current := _open()
 	var tl1 := _club_of("TL1")
 	var tsl := _club_of("TSL")
@@ -483,20 +483,23 @@ func test_the_turkey_matchday_law_caps_one_lig_benches_and_season_one_cup() -> v
 	assert_true(current.save.set_season(0, current.save.season_label()), "season one did not reset")
 	PLDatabase.execute("UPDATE player SET nationality = 'Türkiye' WHERE club_id = ?;", [tl1])
 	var foreign := {}
-	var strongest := ""
-	var strongest_ovr := -1
-	for i in range(2):
+	for i in range(6):
 		var sid := str((starters[i] as Dictionary).get("id", ""))
 		PLDatabase.execute("UPDATE player SET nationality = 'Brazil' WHERE id = ?;", [sid])
-	for i in range(6):
-		var row: Dictionary = bench[i]
+		foreign[sid] = true
+	var ineligible := LineupEligibility.ineligible(tl1, "TL1", "")
+	var unavailable := SeasonAvailability.unavailable(tl1, "TL1")
+	var foreign_bench: Array = []
+	for raw in bench:
+		var row: Dictionary = raw
 		var bid := str(row.get("id", ""))
-		PLDatabase.execute("UPDATE player SET nationality = 'Brazil' WHERE id = ?;", [bid])
-		foreign[bid] = true
-		var ovr := int(row.get("ovr", 0))
-		if ovr > strongest_ovr or (ovr == strongest_ovr and (strongest == "" or bid < strongest)):
-			strongest_ovr = ovr
-			strongest = bid
+		if bid == "" or ineligible.has(bid) or unavailable.has(bid):
+			continue
+		if foreign_bench.size() < 3:
+			PLDatabase.execute("UPDATE player SET nationality = 'Brazil' WHERE id = ?;", [bid])
+			foreign[bid] = true
+			foreign_bench.append(bid)
+	assert_eq(foreign_bench.size(), 3, "the 1. Lig club has too few selectable bench players")
 	TurkeyLineupLaw.refresh()
 	var fixture := {"id": "tl1-cap", "home_club_id": tl1, "away_club_id": tl1_away}
 	var rules := MatchBenchRules.for_fixture("TL1", "", 1, true, {}, fixture)
@@ -506,18 +509,41 @@ func test_the_turkey_matchday_law_caps_one_lig_benches_and_season_one_cup() -> v
 	assert_false(MatchBenchRules.for_fixture("TSL", "", 1, true, {},
 		{"id": "tsl-cap", "home_club_id": tsl, "away_club_id": tsl_away})
 		.has("turkey_matchday_cap"), "a Super Lig fixture gained a Turkey matchday map")
-	var out := TestMatchEnvelope.bench_facts(SEED, tl1, tl1_away, rules)
-	var named: Array = out["named_bench"]
+	var facts := TestTurkeyGuard.on_pitch_facts(SEED, tl1, tl1_away, rules, foreign)
+	var named: Array = facts["named_bench"]
 	var named_foreign := 0
-	var kept_strongest := false
 	for id in named:
 		if foreign.has(str(id)):
 			named_foreign += 1
-			if str(id) == strongest:
-				kept_strongest = true
-	assert_lte(named_foreign, 4,
-		"the named bench carried more than four foreigners beside two starters")
-	assert_true(kept_strongest, "the matchday cap dropped the strongest foreign bench player")
+	assert_eq(named_foreign, 3,
+		"the named bench dropped a foreigner the on-pitch law leaves selectable")
+	var capped: Array = facts["capped"]
+	for id in capped:
+		assert_false(foreign.has(str(id)),
+			"a foreigner stayed selectable while six foreigners were on the pitch")
+	var swapped: Array = facts["swapped"]
+	var swapped_foreign := 0
+	for id in swapped:
+		if foreign.has(str(id)):
+			swapped_foreign += 1
+	assert_eq(swapped_foreign, 3,
+		"a foreign-for-foreign substitution lost its foreign bench options while at the cap")
+	var picked := str(facts["picked"])
+	assert_false(picked != "" and foreign.has(picked),
+		"the substitution pick named a foreigner while six were on the pitch")
+	PLDatabase.execute("UPDATE player SET nationality = 'Brazil' WHERE club_id = ?;", [tl1])
+	TurkeyLineupLaw.refresh()
+	var all_team := TurkeyLineupLaw.team_of(tl1)
+	var all_foreign := {}
+	for raw in (all_team["starters"] as Array) + (all_team["bench"] as Array):
+		all_foreign[str((raw as Dictionary).get("id", ""))] = true
+	var relaxed_rules := MatchBenchRules.for_fixture("TL1", "", 1, true, {}, fixture)
+	var relaxed := TestTurkeyGuard.on_pitch_facts(
+		SEED, tl1, tl1_away, relaxed_rules, all_foreign, 4)
+	assert_true(not (relaxed["swapped"] as Array).is_empty(),
+		"the seven-player relaxation blocked a foreigner with nothing else selectable")
+	assert_true((relaxed["blocked"] as Array).is_empty(),
+		"an eighth foreigner stayed selectable once the relaxed cap was reached")
 	var tk := MatchBenchRules.for_fixture("TK", "", 1, true, {},
 		{"id": "tk-cap", "home_club_id": tl1, "away_club_id": tsl})
 	var tk_caps: Dictionary = tk.get("turkey_matchday_cap", {})

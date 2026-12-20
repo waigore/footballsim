@@ -126,57 +126,80 @@ func _named_bench(t: int) -> Array:
 
 
 func _matchday_capped(club_id: String, data: Dictionary, available: Array) -> Array:
-	var capped := available
 	var cap := int(bench_rules.get("matchday_non_eu_cap", -1))
-	if cap >= 0:
-		var non_eu: Dictionary = (bench_rules.get("matchday_non_eu", {}) as Dictionary).get(club_id, {})
-		capped = _cap_bench(capped, data, cap, non_eu, false)
-	var turkey: Dictionary = bench_rules.get("turkey_matchday_cap", {})
-	if turkey.has(club_id):
-		var foreign: Dictionary = (bench_rules.get("turkey_matchday_foreign", {}) as Dictionary).get(club_id, {})
-		capped = _cap_bench(capped, data, int(turkey[club_id]), foreign, true)
-	return capped
-
-
-func _cap_bench(available: Array, data: Dictionary, cap: int, flagged: Dictionary,
-		relax: bool) -> Array:
-	if flagged.is_empty():
+	if cap < 0:
+		return available
+	var non_eu: Dictionary = (bench_rules.get("matchday_non_eu", {}) as Dictionary).get(club_id, {})
+	if non_eu.is_empty():
 		return available
 	var used := 0
-	var home := 0
 	for starter in data.get("starters", []):
-		if starter is Dictionary:
-			if flagged.has(str((starter as Dictionary).get("id", ""))):
-				used += 1
-			else:
-				home += 1
+		if starter is Dictionary and non_eu.has(str((starter as Dictionary).get("id", ""))):
+			used += 1
+	var allow := maxi(cap - used, 0)
 	var foreign: Array = []
 	for row in available:
-		if row is Dictionary and flagged.has(str((row as Dictionary).get("id", ""))):
+		if row is Dictionary and non_eu.has(str((row as Dictionary).get("id", ""))):
 			foreign.append(row)
-		elif row is Dictionary:
-			home += 1
-	var allow := maxi(cap, MatchFloor.MIN_PLAYERS - home) if relax else cap
-	allow = maxi(allow - used, 0)
 	if foreign.size() <= allow:
 		return available
 	var ranked: Array = foreign.duplicate()
-	ranked.sort_custom(func(a, b) -> bool:
-		var left := int((a as Dictionary).get("ovr", 0))
-		var right := int((b as Dictionary).get("ovr", 0))
-		if left != right:
-			return left > right
-		return str((a as Dictionary).get("id", "")) < str((b as Dictionary).get("id", ""))
-	)
+	ranked.sort_custom(func(a, b): return int((a as Dictionary).get("ovr", 0)) > int((b as Dictionary).get("ovr", 0)))
 	var keep := {}
 	for i in range(allow):
 		keep[str((ranked[i] as Dictionary).get("id", ""))] = true
 	var out: Array = []
 	for row in available:
 		var id := str((row as Dictionary).get("id", "")) if row is Dictionary else ""
-		if not flagged.has(id) or keep.has(id):
+		if not non_eu.has(id) or keep.has(id):
 			out.append(row)
 	return out
+
+
+func _turkey_on_pitch_bench(t: int, bench: Array, leaving: Dictionary) -> Array:
+	var club_id := str(teams[t].get("id", ""))
+	var caps: Dictionary = bench_rules.get("turkey_matchday_cap", {})
+	if not caps.has(club_id):
+		return bench
+	var foreign: Dictionary = (bench_rules.get("turkey_matchday_foreign", {}) as Dictionary).get(
+		club_id, {})
+	if foreign.is_empty():
+		return bench
+	var leaving_id := str(leaving.get("id", ""))
+	var on_pitch := 0
+	for p in team_players(t):
+		var key := str(p.key)
+		if key != leaving_id and foreign.has(key):
+			on_pitch += 1
+	var allowed := maxi(int(caps[club_id]),
+		MatchFloor.MIN_PLAYERS - _turkey_home_selectable(t, foreign))
+	if on_pitch < allowed:
+		return bench
+	var out: Array = []
+	for row in bench:
+		if row is Dictionary and not foreign.has(str((row as Dictionary).get("id", ""))):
+			out.append(row)
+	return out
+
+
+func _turkey_home_selectable(t: int, foreign: Dictionary) -> int:
+	var data: Dictionary = teams[t].get("data", {})
+	var blocked := {}
+	for id in (bench_rules.get("bench_blocked", {}) as Dictionary).get(
+			str(teams[t].get("id", "")), []):
+		blocked[str(id)] = true
+	var home := 0
+	for starter in data.get("starters", []):
+		if starter is Dictionary:
+			var sid := str((starter as Dictionary).get("id", ""))
+			if sid != "" and not foreign.has(sid):
+				home += 1
+	for row in data.get("bench", []):
+		if row is Dictionary:
+			var bid := str((row as Dictionary).get("id", ""))
+			if bid != "" and not blocked.has(bid) and not foreign.has(bid):
+				home += 1
+	return home
 
 func _appeared_keys(t: int) -> Dictionary:
 	var out := {}
@@ -209,9 +232,10 @@ func _stand_in_body(t: int):
 func _role_family(role: String) -> String:
 	return SubstitutionPicker.role_family(role)
 
-func _pick_info(t: int, want_role: String, for_gk: bool) -> Dictionary:
-	return SubstitutionPicker.pick(_named_bench(t), want_role, for_gk,
-		_appeared_keys(t), _conditions())
+func _pick_info(t: int, want_role: String, for_gk: bool,
+		leaving: Dictionary = {}) -> Dictionary:
+	return SubstitutionPicker.pick(_turkey_on_pitch_bench(t, _named_bench(t), leaving),
+		want_role, for_gk, _appeared_keys(t), _conditions())
 
 func _pick_bench(t: int, want_role: String, for_gk: bool,
 		_slot: Vector2 = Vector2.ZERO) -> Dictionary:
@@ -223,7 +247,7 @@ func _plan_substitution(t: int, off: MatchPlayer, for_gk: bool, at_half_time: bo
 		return {}
 	if not for_gk and not sub_window_available(t, at_half_time):
 		return {}
-	return _pick_info(t, off.role, for_gk or off.is_gk)
+	return _pick_info(t, off.role, for_gk or off.is_gk, {"id": off.key})
 
 func _make_substitution(t: int, for_gk: bool = false) -> bool:
 	var worst = null
