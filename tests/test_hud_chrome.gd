@@ -217,13 +217,16 @@ func test_the_manager_card_stops_above_the_control_bar_on_a_short_screen() -> vo
 	var rows: Array = []
 	for i in range(12):
 		rows.append("row %d" % i)
-	var room: float = HudControlsPage.rect(vp).position.y - 8.0 - 140.0 - 70.0
-	var most: int = maxi(1, int(room / 16.0))
 	var fitted: Array = hud.fit(rows, vp)
-	assert_eq(fitted.size(), most, "the card did not cap itself to the room above the bar")
-	assert_eq(str(fitted[most - 1]), "…", "the capped card lost its trailing ellipsis")
-	assert_lte(140.0 + 70.0 + float(fitted.size()) * 16.0, HudControlsPage.rect(vp).position.y,
+	var rect: Rect2 = HudManagers.card_rect(fitted.size(), vp)
+	assert_lt(fitted.size(), rows.size(), "the card did not cap itself to the space above the ticker")
+	assert_eq(str(fitted[fitted.size() - 1]), "…", "the capped card lost its trailing ellipsis")
+	assert_lte(rect.end.y, HudLayout.commentary_rect(vp).position.y - 4.0,
+		"the capped card still runs into the commentary bar")
+	assert_false(HudControlsPage.rect(vp, true).intersects(rect),
 		"the capped card still runs into the control bar")
+	assert_false(HudLayout.sim_chip_rect(vp, true).intersects(rect),
+		"the capped card runs into the simulating chip")
 	assert_eq(hud.fit(rows.slice(0, 2), vp).size(), 2, "a short card was capped for no reason")
 
 func test_the_manager_card_clears_the_hud_pill_on_compact_screens() -> void:
@@ -234,12 +237,22 @@ func test_the_manager_card_clears_the_hud_pill_on_compact_screens() -> void:
 		var toggle: Rect2 = HudLayout.hud_toggle_rect(vp, true)
 		assert_false(rect.intersects(toggle),
 			"the manager card covers the HIDE HUD pill at %s" % vp)
+		assert_false(rect.intersects(HudLayout.sim_chip_rect(vp, true)),
+			"the manager card covers the simulating chip at %s" % vp)
+		assert_false(rect.intersects(HudLayout.commentary_rect(vp)),
+			"the manager card covers the commentary bar at %s" % vp)
+		assert_false(rect.intersects(HudStatsPage.rect(vp)),
+			"the manager card covers the stats panel at %s" % vp)
 		assert_false(rect.intersects(HudControlsPage.rect(vp, true)),
 			"the manager card covers the phone control bar at %s" % vp)
 		assert_gte(rect.position.x, 0.0, "the manager card starts off-screen at %s" % vp)
 		assert_lte(rect.end.x, vp.x, "the manager card runs off the right edge at %s" % vp)
+		assert_gte(rect.position.y, 0.0, "the manager card starts above the screen at %s" % vp)
+		assert_lte(rect.end.y, vp.y, "the manager card runs off the bottom at %s" % vp)
 		if vp.y >= 360.0:
 			assert_eq(rows.size(), 4, "a phone card dropped a change row at %s" % vp)
+		else:
+			assert_eq(rows.size(), 0, "a tiny screen had no room for a change row at %s" % vp)
 
 func test_a_phone_manager_card_leaves_hide_hud_tappable_above_the_card() -> void:
 	var eng := MatchEngine.new(8112)
@@ -260,6 +273,10 @@ func test_a_phone_manager_card_leaves_hide_hud_tappable_above_the_card() -> void
 	var toggle: Rect2 = HudLayout.hud_toggle_rect(vp, true)
 	assert_false(hud.manager_card.box.intersects(toggle),
 		"the phone manager card covers the HIDE HUD pill")
+	assert_false(hud.manager_card.box.intersects(HudLayout.sim_chip_rect(vp, true)),
+		"the phone manager card covers the simulating chip")
+	assert_false(hud.manager_card.box.intersects(HudLayout.commentary_rect(vp)),
+		"the phone manager card covers the commentary bar")
 	assert_eq(hud.manager_card._heading(), "TRIPLE CHANGE", "the phone toast lost its triple heading")
 	var rows: Array = hud.manager_card.wrapped_rows(eng, hud.f_med, vp)
 	var joined := " ".join(PackedStringArray(rows))
