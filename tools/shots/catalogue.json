@@ -559,6 +559,12 @@
       "out_dir": "res://shots"
     },
     {
+      "id": "multi_sub_change_shots",
+      "kind": "capture",
+      "group": "match",
+      "out_dir": "res://shots"
+    },
+    {
       "id": "dugout_shots",
       "kind": "capture",
       "group": "match",

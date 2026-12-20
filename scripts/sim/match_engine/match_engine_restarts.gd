@@ -14,7 +14,7 @@ func _start_restart(kind: String, team: int, pos: Vector2,
 	phase = "restart"
 	possession_team = team
 	possession_loose = false
-	stoppage_seq += 1
+	_advance_stoppage(team)
 	ball.owner_id = -1
 	ball.vel = Vector2.ZERO
 	ball.vz = 0.0

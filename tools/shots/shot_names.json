@@ -156,6 +156,11 @@
       "injury_no_window_desktop",
       "injury_change_phone"
     ],
+    "multi_sub_change_shots": [
+      "multi_sub_double_desktop",
+      "multi_sub_dugout_desktop",
+      "multi_sub_triple_phone"
+    ],
     "interest_board_shots": [
       "ui514_interest_desk",
       "ui514_interest_desk_focus",
