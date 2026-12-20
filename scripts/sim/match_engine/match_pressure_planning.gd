@@ -69,9 +69,7 @@ func _due(p: MatchPlayer) -> bool:
 		if pressure < RECEIPT_PRESSURE or not receipt_at.has(p.id) \
 				or e.clock < float(receipt_at[p.id]) + RECEIPT_HOLD_CAP:
 			return false
-	var deep_attack: bool = e.attacking_x(p.team, p.pos) > e.L * 0.62
-	var tempo: float = float(e.style_of(p.team).get("tempo", 0.5))
-	decide_cd[p.id] = e.clock + decide_cadence(tempo, pressure, deep_attack) \
+	decide_cd[p.id] = e.clock + _cadence(p, pressure) \
 		+ e.rng.randf_range(0.0, CADENCE_JITTER)
 	receipt_at.erase(p.id)
 	return true
@@ -98,8 +96,5 @@ func decision_eta(p: Variant) -> float:
 
 func hold_after_receive(p: Variant) -> void:
 	var pressure: float = e.pressure_on(p)
-	var tempo: float = float(e.style_of(p.team).get("tempo", 0.5))
-	var deep_attack: bool = e.attacking_x(p.team, p.pos) > e.L * 0.62
 	receipt_at[p.id] = e.clock
-	decide_cd[p.id] = e.clock + receipt_wait(
-		decide_cadence(tempo, pressure, deep_attack), pressure)
+	decide_cd[p.id] = e.clock + receipt_wait(_cadence(p, pressure), pressure)

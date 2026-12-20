@@ -62,7 +62,9 @@ At the neutral tempo `0.5` that is `0.31 s` deep and `8.16 s` open; club tempo
 `0.54–0.62` puts the open base at `7.3–7.9 s`, before pressure compression. The
 same cooldown starts when a player claims the ball, so a one-touch chain cannot
 bypass the cadence by deciding instantly on receipt. Pressure compression and
-the settled pressure-recycle break are unchanged. The longer build-up hold is
+the settled pressure-recycle break are unchanged. Intent-driven goal
+re-enactments keep the pre-calibration `2.08` open scale so their clips still
+reach the delivery deadline. The longer build-up hold is
 paired with a dribble run whose target stretches with the remaining hold and
 proactive runs that commit inside `1.6 s` of the next decision, so possession
 slows without stalling attacks. The cadence bound is `0.15–12.0 s`.
