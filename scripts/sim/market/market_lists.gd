@@ -7,6 +7,16 @@ const HOMEGROWN_MIN := 8
 const U21_AGE := 21
 
 
+static func slots(competition_id: String = "") -> int:
+	return MarketEligibility.slots(competition_id)
+
+
+static func homegrown_min(club_id: String) -> int:
+	if not MarketEligibility.homegrown_applies(_country_of(club_id)):
+		return 0
+	return MarketEligibility.homegrown_min()
+
+
 static func slots_used(club_id: String, competition_id: String = "") -> int:
 	if club_id == "":
 		return 0
@@ -84,10 +94,11 @@ static func registrable(player_id: String, club_id: String, competition_id: Stri
 	if exempt(player_id, competition_id) or under_21(player_id):
 		return {"ok": true, "code": "ok", "detail": "u21_exempt"}
 	var used := slots_used(club_id, competition_id)
-	if used >= SLOTS:
+	var cap := slots(competition_id)
+	if used >= cap:
 		return {"ok": false, "code": "list_full",
-			"detail": "the list holds %d of %d slots" % [used, SLOTS]}
-	return {"ok": true, "code": "ok", "detail": "%d of %d slots" % [used + 1, SLOTS]}
+			"detail": "the list holds %d of %d slots" % [used, cap]}
+	return {"ok": true, "code": "ok", "detail": "%d of %d slots" % [used + 1, cap]}
 
 
 static func list_state(club_id: String, competition_id: String = "") -> String:
@@ -97,14 +108,16 @@ static func list_state(club_id: String, competition_id: String = "") -> String:
 
 
 static func list_reading(club_id: String, competition_id: String = "") -> Dictionary:
+	var used := slots_used(club_id, competition_id)
+	var cap := slots(competition_id)
 	return {
-		"used": slots_used(club_id, competition_id),
-		"slots": SLOTS,
+		"used": used,
+		"slots": cap,
 		"homegrown": homegrown(club_id, competition_id),
-		"homegrown_min": HOMEGROWN_MIN,
+		"homegrown_min": homegrown_min(club_id),
 		"listed": listed_count(club_id, competition_id),
 		"state": list_state(club_id, competition_id),
-		"headroom": maxi(SLOTS - slots_used(club_id, competition_id), 0),
+		"headroom": maxi(cap - used, 0),
 		"projection": projection(club_id, competition_id),
 	}
 
@@ -122,8 +135,9 @@ static func projection(club_id: String, competition_id: String = "") -> Dictiona
 			seen += 1
 	var used := slots_used(club_id, competition_id)
 	var next_used := used + seen
-	return {"next_used": next_used, "slots": SLOTS, "lapses": seen,
-		"over": maxi(next_used - SLOTS, 0), "date": next}
+	var cap := slots(competition_id)
+	return {"next_used": next_used, "slots": cap, "lapses": seen,
+		"over": maxi(next_used - cap, 0), "date": next}
 
 
 static func next_submission_date(club_id: String) -> String:
@@ -207,7 +221,7 @@ static func submit(club_id: String, competition_id: String = "",
 	var used := int(repaired["used"]) if repaired.has("used") \
 		else slots_used(club_id, competition_id)
 	return {"ok": true, "code": "ok", "state": list_state(club_id, competition_id),
-		"frozen": frozen, "used": used, "slots": SLOTS,
+		"frozen": frozen, "used": used, "slots": slots(competition_id),
 		"shed": int(repaired.get("shed", 0)), "relisted": int(repaired.get("relisted", 0)),
 		"blocking": str(repaired.get("blocking", ""))}
 
