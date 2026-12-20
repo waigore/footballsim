@@ -153,7 +153,9 @@ jobs:
     uses: ./.github/workflows/census.yml
     with:
       n: 32
-      budget_ms: 120000
+      # Cover GitHub's slowest ubuntu-latest class; the same fixed match runs
+      # 70-125 s across runner speeds. See census.yml.
+      budget_ms: 150000
 
   # The movement landing gate (#1149): the same band-pass evaluator as the PR
   # gate, plus `--final`, which also requires the census landing gate. Movement
