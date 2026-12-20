@@ -1145,3 +1145,30 @@ func test_a_true_boot_adds_no_draws_to_the_match() -> void:
 	var line: Vector2 = (aim - gk.pos).normalized()
 	assert_almost_eq((landed - gk.pos).cross(line), 0.0, 1e-6,
 		"a true boot's landing point moved across its line with the draws")
+
+
+func test_a_seeded_match_reproduces_its_bodies_ball_and_score() -> void:
+	var a := MatchEngine.new(4242, "ENG-MUN1", "ENG-MCI1")
+	var b := MatchEngine.new(4242, "ENG-MUN1", "ENG-MCI1")
+	a.verbose = false
+	b.verbose = false
+	var seen: Array = []
+	var after_play := 0
+	for _i in 140:
+		if a.phase == "half_time":
+			a.begin_second_half()
+			b.begin_second_half()
+		a.tick()
+		b.tick()
+		if not seen.has(a.phase):
+			seen.append(a.phase)
+		if seen.has("play"):
+			after_play += 1
+			if after_play >= 36:
+				break
+	assert_true(seen.has("play"), "the seeded match never reached open play")
+	for i in a.players.size():
+		assert_eq(a.players[i].pos, b.players[i].pos,
+			"the same seed drifted player %d's position" % i)
+	assert_eq(a.ball.pos, b.ball.pos, "the same seed drifted the ball")
+	assert_eq(a.score, b.score, "the same seed drifted the score")
