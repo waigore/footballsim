@@ -79,11 +79,10 @@ static func bracket(competition_id: String) -> Array:
 	for row in LeagueCup.rounds(competition_id):
 		var rule: Dictionary = row
 		var round_id := str(rule.get("id", ""))
-		var round_venue := ""
-		if str(rule.get("host", "draw")) == "neutral":
-			round_venue = str(rule.get("venue", ""))
 		var ties: Array = []
 		for tie in (by_round.get(round_id, []) as Array):
+			var round_venue := CupHosting.venue_for(competition_id, round_id,
+				int(tie["tie_index"]))
 			ties.append({
 				"home": str(tie["home_club_id"]),
 				"away": str(tie["away_club_id"]),

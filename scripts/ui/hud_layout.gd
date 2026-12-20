@@ -38,6 +38,13 @@ static func commentary_rect(vp: Vector2) -> Rect2:
 	return Rect2(PANEL_MARGIN, vp.y - 126.0, minf(620.0, vp.x - 2.0 * PANEL_MARGIN), 52.0)
 
 
+static func sim_chip_rect(vp: Vector2, touch := false) -> Rect2:
+	var band := pitch_band(vp, touch)
+	var y: float = band.position.y + 6.0 if is_compact(vp) else vp.y - 156.0
+	var w := 226.0
+	return Rect2(vp.x * 0.5 - w * 0.5, y, w, 26.0)
+
+
 static func hud_toggle_rect(vp: Vector2, touch := false) -> Rect2:
 	var h: float = HUD_TOGGLE_TAP if (touch or is_compact(vp)) else HUD_TOGGLE_H
 	var top: float = commentary_rect(vp).position.y - 8.0 - h
