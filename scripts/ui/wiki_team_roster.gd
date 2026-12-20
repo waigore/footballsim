@@ -146,11 +146,12 @@ static func append_registration(out: Dictionary, club_id: String) -> void:
 	var lines: Array = [
 		["STATE", str(registration["state"]).to_upper(), true],
 		["SLOTS", "%d / %d" % [int(registration["slots"]), int(registration["slots_max"])], false],
-		["HOMEGROWN", "%d / %d" % [int(registration["homegrown"]),
-			int(registration["homegrown_min"])], false],
-		["ASSOCIATION", "%d / %d" % [int(registration["association"]),
-			int(registration["association_min"])], false],
 	]
+	if int(registration.get("foreign_cap", -1)) < 0:
+		lines.append(["HOMEGROWN", "%d / %d" % [int(registration["homegrown"]),
+			int(registration["homegrown_min"])], false])
+		lines.append(["ASSOCIATION", "%d / %d" % [int(registration["association"]),
+			int(registration["association_min"])], false])
 	if int(registration["non_eu_cap"]) >= 0:
 		var non_eu_label := "%d / %d" % [int(registration["non_eu"]),
 			int(registration["non_eu_cap"])]
@@ -164,7 +165,26 @@ static func append_registration(out: Dictionary, club_id: String) -> void:
 	if int(registration.get("matchday_non_eu_cap", -1)) >= 0:
 		lines.append(["MATCHDAY", "MAX %d NON-EU" % int(registration["matchday_non_eu_cap"]),
 			false])
+	if int(registration.get("foreign_cap", -1)) >= 0:
+		var foreign_label := "%d / %d" % [int(registration["foreign"]),
+			int(registration["foreign_cap"])]
+		if int(registration.get("senior_foreign_cap", -1)) >= 0:
+			var young := maxi(int(registration["foreign_cap"])
+				- int(registration["senior_foreign_cap"]), 0)
+			foreign_label = "%d / %d (%d+%d)" % [int(registration["foreign"]),
+				int(registration["foreign_cap"]), int(registration["senior_foreign_cap"]),
+				young]
+		lines.append(["FOREIGN", foreign_label, false])
+	if int(registration.get("domestic_min", -1)) >= 0:
+		lines.append(["DOMESTIC", "%d / %d" % [int(registration["domestic"]),
+			int(registration["domestic_min"])], false])
+	if int(registration.get("matchday_foreign_cap", -1)) >= 0:
+		lines.append(["MATCHDAY", "MAX %d FOREIGNERS ON PITCH"
+			% int(registration["matchday_foreign_cap"]), false])
 	out["blocks"].append({"k": "kv", "items": lines})
+	if bool(registration.get("cup_exemption", false)):
+		out["blocks"].append({"k": "note",
+			"text": "SEASON 1 CUP EXEMPTION  ·  DOMESTIC-UNLISTED AND OVER-CAP SENIORS CAN PLAY IN THE TURKIYE KUPASI"})
 
 
 static func append_squad_list(out: Dictionary, club_id: String) -> void:
@@ -225,6 +245,12 @@ static func blocking_note(code: String) -> String:
 			return "NAME A SHORTER LIST OR ADD CLUB-TRAINED PLAYERS"
 		"non_eu_cap":
 			return "TOO MANY NON-EU PLAYERS FOR THE LIST"
+		"foreign_cap":
+			return "TOO MANY FOREIGNERS FOR THE LIST"
+		"senior_foreign_cap":
+			return "TOO MANY SENIOR FOREIGNERS FOR THE LIST"
+		"domestic_min":
+			return "TOO FEW TURKISH PLAYERS ON THE LIST"
 		"keeper_min":
 			return "KEEP AT LEAST TWO GOALKEEPERS"
 	return "STILL OVER THE CEILING"

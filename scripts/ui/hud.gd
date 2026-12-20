@@ -295,6 +295,8 @@ func button_at(p: Vector2) -> String:
 		var hit := chrome.button_at(p)
 		if hit.begins_with("dugout:"):
 			return hit
+	if chrome.button_at(p) == "hud":
+		return "hud"
 	if hud_visible and manager_card != null and manager_card.button_at(p) \
 			and (dugout == null or not dugout.visible()):
 		return "manager_card"

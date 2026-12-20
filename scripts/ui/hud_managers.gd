@@ -11,6 +11,7 @@ const PAD := 16.0
 const HEAD_H := 70.0
 const LINE_H := 16.0
 const FOOT_GAP := 8.0
+const PILL_GAP := 8.0
 const TEXT_PX := 12
 
 var card: Dictionary = {}
@@ -211,8 +212,20 @@ static func wrap_text(text: String, font: Font, width: float, px: int) -> Array:
 		out.append(line)
 	return out
 
+static func origin(vp: Vector2) -> Vector2:
+	if HudLayout.is_compact(vp):
+		return Vector2(HudLayout.hud_toggle_rect(vp, true).end.x + PILL_GAP, TOP)
+	return Vector2(HudLayout.PANEL_MARGIN, TOP)
+
+static func width_for(vp: Vector2) -> float:
+	return minf(WIDTH, vp.x - origin(vp).x - HudLayout.PANEL_MARGIN)
+
+static func card_rect(rows: int, vp: Vector2) -> Rect2:
+	var at := origin(vp)
+	return Rect2(at.x, at.y, width_for(vp), HEAD_H + float(rows) * LINE_H)
+
 func wrapped_rows(engine: MatchEngine, font: Font, vp: Vector2) -> Array:
-	var w := minf(WIDTH, vp.x - 48.0)
+	var w := width_for(vp)
 	var rows: Array = []
 	for raw in _lines(engine):
 		rows.append_array(wrap_text(str(raw), font, w - 40.0, TEXT_PX))
@@ -232,9 +245,8 @@ func draw(c: CanvasItem, vp: Vector2, f_bold: Font, f_med: Font, engine) -> void
 		box = Rect2()
 		return
 	var rows: Array = wrapped_rows(engine, f_med, vp)
-	var w := minf(WIDTH, vp.x - 48.0)
-	var h := HEAD_H + float(rows.size()) * LINE_H
-	box = Rect2(24.0, TOP, w, h)
+	box = card_rect(rows.size(), vp)
+	var h := box.size.y
 	var team: int = int(card.get("team", 0))
 	var team_col: Color = engine.teams[team]["data"]["color"]
 	c.draw_style_box(_bg, box)

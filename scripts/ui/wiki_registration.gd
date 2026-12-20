@@ -25,18 +25,22 @@ static func summary(club_id: String) -> Dictionary:
 		target = MarketEligibility.italy_association_min()
 	var cap := MarketEligibility.non_eu_cap(association, competition_id)
 	var registration := MarketRules.section("registration")
-	var senior_caps: Variant = registration.get("senior_non_eu_cap_by_competition", {})
-	var matchday_caps: Variant = registration.get("matchday_non_eu_cap_by_competition", {})
-	var senior := -1
-	var matchday := -1
-	if senior_caps is Dictionary and (senior_caps as Dictionary).has(competition_id):
-		senior = int((senior_caps as Dictionary)[competition_id])
-	if matchday_caps is Dictionary and (matchday_caps as Dictionary).has(competition_id):
-		matchday = int((matchday_caps as Dictionary)[competition_id])
+	var senior := _cap(registration, "senior_non_eu_cap_by_competition", competition_id)
+	var matchday := _cap(registration, "matchday_non_eu_cap_by_competition", competition_id)
+	var foreign_cap := _cap(registration, "foreign_cap_by_competition", competition_id)
+	var senior_foreign_cap := _cap(registration, "senior_foreign_cap_by_competition",
+		competition_id)
+	var domestic_min := _cap(registration, "domestic_min_by_competition", competition_id)
+	var matchday_foreign := _cap(registration, "matchday_foreign_cap_by_competition",
+		competition_id)
+	var season_one := LeagueSave.current != null \
+		and LeagueSave.current.season_index() == 0
+	var cup_exemption := season_one and association == MarketTurkey.ASSOCIATION \
+		and (competition_id == "TSL" or competition_id == "TL1")
 	return {
 		"competition_id": competition_id,
 		"slots": int(counts.get("slots", 0)),
-		"slots_max": MarketEligibility.slots(),
+		"slots_max": MarketEligibility.slots(competition_id),
 		"homegrown": int(counts.get("homegrown", 0)),
 		"homegrown_min": target,
 		"association": int(counts.get("association", 0)),
@@ -46,10 +50,25 @@ static func summary(club_id: String) -> Dictionary:
 		"senior_non_eu": int(counts.get("senior_non_eu", 0)),
 		"senior_non_eu_cap": int(senior),
 		"matchday_non_eu_cap": int(matchday),
+		"foreign": int(counts.get("foreign", 0)),
+		"foreign_cap": foreign_cap,
+		"senior_foreign": int(counts.get("senior_foreign", 0)),
+		"senior_foreign_cap": senior_foreign_cap,
+		"domestic": int(counts.get("domestic", 0)),
+		"domestic_min": domestic_min,
+		"matchday_foreign_cap": matchday_foreign,
+		"cup_exemption": cup_exemption,
 		"permit_floor": MarketEligibility.permit_threshold(association),
 		"u21": int(counts.get("u21", 0)),
 		"state": MarketRegistration.state_of(club_id, competition_id),
 	}
+
+
+static func _cap(section: Dictionary, key: String, competition_id: String) -> int:
+	var table: Variant = section.get(key, {})
+	if table is Dictionary and (table as Dictionary).has(competition_id):
+		return int((table as Dictionary)[competition_id])
+	return -1
 
 
 static func flags(club_id: String) -> Dictionary:
