@@ -53,6 +53,18 @@ func open_page(page: String, id: String) -> void:
 	_open(page, id, port.select_open(), false)
 
 
+func open_league() -> void:
+	open_page(WikiModel.LEAGUE, "")
+
+
+func open_team(club_id: String) -> void:
+	open_page(WikiModel.TEAM, club_id)
+
+
+func open_player(player_id: String) -> void:
+	open_page(WikiModel.PLAYER, player_id)
+
+
 func open_page_over_league(page: String, id: String) -> void:
 	_open(page, id, false, true)
 

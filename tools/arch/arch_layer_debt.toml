@@ -14,16 +14,7 @@ entries = []
 entries = []
 
 [view_to_ui]
-entries = [
-  "scripts/view/match_camera.gd -> scripts/ui/hud_layout.gd",
-  "scripts/view/match_input.gd -> scripts/ui/sheet_pointer.gd",
-  "scripts/view/match_input.gd -> scripts/ui/wiki_model.gd",
-  "scripts/view/match_view.gd -> scripts/ui/chrome_density.gd",
-  "scripts/view/match_view.gd -> scripts/ui/hud_layout.gd",
-  "scripts/view/match_view.gd -> scripts/ui/type_density.gd",
-  "scripts/view/profile_scenario_hud.gd -> scripts/ui/ui_theme.gd",
-  "scripts/view/profile_scenario_runs.gd -> scripts/ui/league_host.gd",
-]
+entries = []
 
 [data_to_sim]
 entries = [
