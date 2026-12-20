@@ -40,6 +40,7 @@ const DUEL_SEPARATION := 3.5
 const DUEL_SPREAD := 0.45
 const DUEL_TICK := 1.0 / 60.0
 const LOCKOUT_EPS := 0.001
+const DUEL_HOLD_RESET := 1.2
 
 
 static func tackle_bonus(style: Dictionary) -> float:
@@ -137,18 +138,18 @@ static func duel_touch(state: Dictionary, player_id: int, team: int, clock: floa
 	var transfers: int = int(state.get("transfers", 0))
 	if a < 0:
 		return {"a": player_id, "b": -1, "team": team, "last": player_id,
-			"started": -1.0, "transfers": 0}
+			"started": -1.0, "transfers": 0, "touched": clock}
 	if player_id == a or (b >= 0 and player_id == b):
 		if last >= 0 and player_id != last:
 			transfers += 1
 			last = player_id
 		return {"a": a, "b": b, "team": pair_team, "last": last,
-			"started": started, "transfers": transfers}
+			"started": started, "transfers": transfers, "touched": clock}
 	if b < 0 and team != pair_team:
 		return {"a": a, "b": player_id, "team": pair_team, "last": player_id,
-			"started": clock, "transfers": 1}
+			"started": clock, "transfers": 1, "touched": clock}
 	return {"a": player_id, "b": -1, "team": team, "last": player_id,
-		"started": -1.0, "transfers": 0}
+		"started": -1.0, "transfers": 0, "touched": clock}
 
 
 static func duel_due(elapsed: float, transfers: int) -> bool:
