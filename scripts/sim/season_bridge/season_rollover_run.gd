@@ -159,9 +159,12 @@ func _rebuild_competitions() -> void:
 	var pools: Variant = 0
 	if not _scoped():
 		pools = LeagueCupPools.rebuild(season, played_index, winners, runners)
+		TurkeyCupPools.rebuild(season, played_index, winners, runners)
 	elif hemisphere == SeasonHemisphere.EUROPE:
 		pools = int(LeagueCupPools.rebuild(season, played_index, winners, runners)
 			.get("written", 0))
+		pools = int(pools) + int(TurkeyCupPools.rebuild(
+			season, played_index, winners, runners).get("written", 0))
 	trace.append("cup_pools")
 	var installed := 0
 	if not _scoped():
