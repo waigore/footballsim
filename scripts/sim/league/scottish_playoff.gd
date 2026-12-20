@@ -8,17 +8,11 @@ const SECOND := "SCH"
 
 
 static func format(rules: Dictionary) -> bool:
-	return str(rules.get("playoff_format", "")) == FORMAT
+	return LeaguePlayoffGate.format(rules, FORMAT)
 
 
 static func runs(season: LeagueSeason, competition_id: String) -> bool:
-	if season == null or season.save == null or season.record == null:
-		return false
-	if competition_id != SECOND:
-		return false
-	if not season.save.actives.has(TOP) or not season.save.actives.has(SECOND):
-		return false
-	return season.record.fixtures.unplayed() == 0
+	return LeaguePlayoffGate.pair_runs(season, competition_id, SECOND, TOP)
 
 
 static func build(season: LeagueSeason, competition_id: String, rules: Dictionary) -> Dictionary:

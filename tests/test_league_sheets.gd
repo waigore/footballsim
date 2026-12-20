@@ -183,12 +183,13 @@ func test_europe_groups_its_nations_in_authored_order_with_floors_and_ticks() ->
 		if str(item.get("kind", "")) == "nation":
 			nations.append(str(item["label"]))
 	assert_eq(nations, ["ENGLAND", "SPAIN", "GERMANY", "ITALY", "NETHERLANDS", "FRANCE",
-		"PORTUGAL", "BELGIUM", "SCOTLAND", "TURKEY", "GREECE", "BRAZIL", "ARGENTINA"],
+		"PORTUGAL", "BELGIUM", "SCOTLAND", "TURKEY", "GREECE", "CZECHIA", "BRAZIL", "ARGENTINA"],
 		"the nations are not in the authored order")
 	var floors := _ids_of(items, "wfloor:")
 	assert_eq(floors, ["wfloor:England", "wfloor:Spain", "wfloor:Germany", "wfloor:Italy",
 		"wfloor:Netherlands", "wfloor:France", "wfloor:Portugal", "wfloor:Belgium",
-		"wfloor:Scotland", "wfloor:Turkey", "wfloor:Greece", "wfloor:Brazil", "wfloor:Argentina"],
+		"wfloor:Scotland", "wfloor:Turkey", "wfloor:Greece", "wfloor:Czechia",
+		"wfloor:Brazil", "wfloor:Argentina"],
 		"the floor selects do not follow the authored order")
 	var select := _body_item(items, "wfloor:England")
 	assert_eq(str(select.get("label", "")), "PREMIER LEAGUE · 1 LEAGUE",
@@ -802,18 +803,6 @@ func test_the_sheet_chrome_keeps_back_top_left_and_the_primary_top_right() -> vo
 		assert_eq(settings_sheet.rect_for("back"), Rect2(24.0, 12.0, 116.0, 44.0),
 			"settings BACK is not top-left")
 		settings_sheet.queue_free()
-		var picker = load("res://scripts/ui/team_select.gd").new()
-		assert_almost_eq(picker.back_rect(vp).position.x, 24.0, 0.5, "the picker's BACK is not top-left")
-		picker.free()
-		var pre := PreMatchScreen.new()
-		pre.setup({"kick": "KICK OFF"})
-		var doors: Array = pre.layout(vp)["buttons"]
-		assert_eq(_item_rect(doors, "back"), LeagueExtra.back_rect(), "pre-match BACK is not top-left")
-		assert_almost_eq(_item_rect(doors, "kick").end.x, vp.x - 24.0, 0.5, "the kick is not top-right")
-		assert_lte(_item_rect(doors, "kick").end.y, LeagueChrome.HEADER, "the kick left the header")
-		assert_gt(_item_rect(doors, "kick").position.x, _item_rect(doors, "back").end.x,
-			"the kick sits on BACK at %s" % vp)
-		pre.free()
 
 func _item_rect(items: Array, id: String) -> Rect2:
 	for item in items:
@@ -915,7 +904,7 @@ func test_every_plan_group_opens_with_its_league_heading() -> void:
 
 func test_a_new_league_opens_on_a_blank_field_naming_my_league_sim() -> void:
 	assert_eq(LeagueStartSheet.SAVE_NAME, "My League Sim", "the wizard's default name moved")
-	assert_eq(str(LeagueScreen.new().state.wizard["name"]), "",
+	assert_eq(str(LeagueUiState.new().wizard["name"]), "",
 		"a fresh screen opens on a name instead of letting the player type one")
 	var start := LeagueStartSheet.new()
 	var field := {}

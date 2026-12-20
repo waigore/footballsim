@@ -194,10 +194,5 @@ func momentum_level() -> Vector2:
 	return MatchStats.momentum_level(momentum)
 
 func summary() -> Dictionary:
-	return {
-		"score": score.duplicate(), "half": half, "clock": display_clock(),
-		"possession": possession_pct(), "stats": stats.duplicate(true),
-		"events": events.size(), "phase": phase,
-
-		"momentum": MatchStats.momentum_level(momentum),
-	}
+	return MatchStatsSheet.report_summary(score, half, display_clock(), possession_pct(),
+		stats, events.size(), phase, momentum)

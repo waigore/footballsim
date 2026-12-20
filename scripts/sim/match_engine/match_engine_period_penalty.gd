@@ -1,4 +1,4 @@
-extends "res://scripts/sim/match_engine/match_engine_bench.gd"
+extends "res://scripts/sim/match_engine/match_engine_injuries.gd"
 
 
 const PERIOD_STOP_SPEED := 0.45
@@ -140,7 +140,10 @@ func _resolve_period_goal_line() -> void:
 		_complete_period_penalty("out")
 		return
 	var keeper_line: float = own_goal_pos(goal_team).x
-	if absf(ball.pos.y - W * 0.5) <= GOAL_W * 0.5 and ball.z <= GOAL_H and ball.z >= -0.1:
+	var cross: Vector2 = MatchStats.goal_plane_point(ball.pos, ball.vel, ball.z, ball.vz,
+		keeper_line)
+	if absf(cross.x - W * 0.5) <= GOAL_W * 0.5 and cross.y <= GOAL_H and cross.y >= -0.1 \
+			and ball.shot_branch != "miss" and ball.shot_branch != "frame":
 		if not ball.planned_goal and _parry_period_kick(goal_team, keeper_line):
 			return
 		period_goal_by_taker = ball.last_touch_id == period_penalty_taker_id
@@ -168,14 +171,17 @@ func _parry_period_kick(goal_team: int, keeper_line: float) -> bool:
 	var was_shot: bool = ball.shot_team >= 0 and not ball.shot_saved
 	var point: Vector2 = contact["contact"]
 	var body: Vector2 = contact["body"]
+	var incoming: Vector2 = ball.vel
+	var incoming_speed: float = incoming.length()
+	var out_speed: float = AttrKeeper.rebound_speed(gk, incoming_speed, rng.randf())
 	gk.pos = point
 	gk.target = point
 	gk.vel = Vector2.ZERO
 	ball.pos = point
-	ball.vel = MatchContact.deflect(ball.vel, point - body,
-		Vector2(attacking_dir(goal_team), 0.0), rng.randf_range(7.0, 13.0))
-	ball.z = 0.3
-	ball.vz = 1.8
+	ball.vel = MatchContact.deflect(incoming, point - body,
+		Vector2(attacking_dir(goal_team), 0.0), out_speed)
+	ball.z = AttrKeeper.REBOUND_Z
+	ball.vz = AttrKeeper.REBOUND_VZ
 	ball.shot_team = -1
 	ball.shot_saved = true
 	ball.shot_save_p = -1.0
@@ -187,7 +193,7 @@ func _parry_period_kick(goal_team: int, keeper_line: float) -> bool:
 		_emit("save", _narrate("save", {"player": gk.name, "credit": _shot_credit(gk),
 			"how": "goal_line", "xg": ball.shot_xg}), goal_team, gk)
 		_flash(1.0)
-	_audit_contact_save(contact, true)
+	_audit_contact_save(contact, true, incoming_speed, ball.vel.length())
 	return true
 
 

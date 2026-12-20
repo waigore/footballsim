@@ -16,7 +16,7 @@ var hints := DateHints.new()
 var board := RulesBoard.new()
 
 
-func view(screen: LeagueScreen) -> Dictionary:
+func view(screen: Object) -> Dictionary:
 	var state: Dictionary = screen.state.rules
 	var target := str(state.get("target", ""))
 	if target == "" and screen.season != null and screen.season.save != null:

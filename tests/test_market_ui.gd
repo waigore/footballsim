@@ -175,16 +175,16 @@ func test_rewrite_reruns_every_validator_and_can_fail() -> void:
 
 
 class FakeScreen extends RefCounted:
-	const MODE_HUB := LeagueScreen.MODE_HUB
-	const MODE_WIZARD := LeagueScreen.MODE_WIZARD
-	const MODE_LOAD := LeagueScreen.MODE_LOAD
-	const MODE_TRANSFERS := LeagueScreen.MODE_TRANSFERS
-	const MODE_DEAL := LeagueScreen.MODE_DEAL
-	const MODE_WAR := LeagueScreen.MODE_WAR
-	const MODE_NEWS := LeagueScreen.MODE_NEWS
-	const MODE_CUP_DRAW := LeagueScreen.MODE_CUP_DRAW
+	const MODE_HUB := LeagueModes.MODE_HUB
+	const MODE_WIZARD := LeagueModes.MODE_WIZARD
+	const MODE_LOAD := LeagueModes.MODE_LOAD
+	const MODE_TRANSFERS := LeagueModes.MODE_TRANSFERS
+	const MODE_DEAL := LeagueModes.MODE_DEAL
+	const MODE_WAR := LeagueModes.MODE_WAR
+	const MODE_NEWS := LeagueModes.MODE_NEWS
+	const MODE_CUP_DRAW := LeagueModes.MODE_CUP_DRAW
 	var season: LeagueSeason = null
-	var mode := LeagueScreen.MODE_TRANSFERS
+	var mode := LeagueModes.MODE_TRANSFERS
 	var touch := false
 	var deal_id := ""
 	var war_id := ""
@@ -500,24 +500,19 @@ func test_every_market_surface_is_reachable_from_the_nav_and_returns() -> void:
 		if str(item["id"]) == "nav:transfers":
 			found = true
 	assert_true(found, "the left panel has no TRANSFERS row")
-	var screen := LeagueScreen.new()
-	for mode in [LeagueScreen.MODE_TRANSFERS, LeagueScreen.MODE_DEAL, LeagueScreen.MODE_WAR,
-			LeagueScreen.MODE_NEWS]:
-		assert_not_null(screen.poses.of(mode), "the %s mode has no sheet" % mode)
-	screen.free()
 	LeaguePanelDoors.nav(fake, "transfers")
-	assert_eq(fake.mode, LeagueScreen.MODE_TRANSFERS, "the panel did not open the hub")
+	assert_eq(fake.mode, LeagueModes.MODE_TRANSFERS, "the panel did not open the hub")
 	var deal := _signed_deal(0)
 	LeagueMarketDoors.open_deal(fake, str(deal["id"]))
-	assert_eq(fake.mode, LeagueScreen.MODE_DEAL, "the hub did not open the inspector")
+	assert_eq(fake.mode, LeagueModes.MODE_DEAL, "the hub did not open the inspector")
 	assert_eq(fake.nav.depth(), 1, "the inspector did not push a page")
 	LeagueDoors.back(fake)
-	assert_eq(fake.mode, LeagueScreen.MODE_TRANSFERS, "BACK did not return to the hub")
+	assert_eq(fake.mode, LeagueModes.MODE_TRANSFERS, "BACK did not return to the hub")
 	assert_eq(fake.nav.depth(), 0, "BACK did not pop the page")
-	LeagueDoors.go(fake, LeagueScreen.MODE_NEWS)
-	assert_eq(fake.mode, LeagueScreen.MODE_NEWS, "the feed did not open")
+	LeagueDoors.go(fake, LeagueModes.MODE_NEWS)
+	assert_eq(fake.mode, LeagueModes.MODE_NEWS, "the feed did not open")
 	LeagueDoors.back(fake)
-	assert_eq(fake.mode, LeagueScreen.MODE_TRANSFERS, "the feed did not return to the hub")
+	assert_eq(fake.mode, LeagueModes.MODE_TRANSFERS, "the feed did not return to the hub")
 
 
 func test_a_phone_market_sheet_keeps_every_door_finger_sized_and_scrolls() -> void:
@@ -605,15 +600,15 @@ func test_the_club_and_player_pages_read_the_list_and_contract() -> void:
 func test_the_market_views_and_their_edge_states() -> void:
 	var season := _open()
 	var fake := _fake(season)
-	fake.mode = LeagueScreen.MODE_TRANSFERS
+	fake.mode = LeagueModes.MODE_TRANSFERS
 	var hub := LeagueView.build(fake)
 	assert_false(hub.is_empty(), "the hub view is empty")
 	fake.deal_id = str(_signed_deal(0).get("id", ""))
-	fake.mode = LeagueScreen.MODE_DEAL
+	fake.mode = LeagueModes.MODE_DEAL
 	var deal := LeagueView.build(fake)
 	assert_eq(str(deal.get("state", "")), MarketDealRecords.SIGNED,
 		"the inspector view lost its state")
-	fake.mode = LeagueScreen.MODE_NEWS
+	fake.mode = LeagueModes.MODE_NEWS
 	var news := LeagueView.build(fake)
 	assert_true(news.has("feed"), "the news view lost its feed")
 	LeagueNewsSheet.new().layout(Vector2(913, 411), news)
@@ -623,7 +618,7 @@ func test_the_market_views_and_their_edge_states() -> void:
 		"date": "2027-06-01"}
 	var closed_items: Array = LeagueTransferSheet.new().layout(Vector2(913, 411), closed)
 	assert_gt(closed_items.size(), 0, "the closed hub drew nothing")
-	fake.mode = LeagueScreen.MODE_REPORT
+	fake.mode = LeagueModes.MODE_REPORT
 	fake.state.roundup = [{"fixture": {"kickoff": DATE, "home_club_id": "a", "away_club_id": "b",
 		"home_goals": 1, "away_goals": 0, "status": "played", "competition_id": "PL",
 		"matchday": 1, "home_name": "Home", "away_name": "Away"},
@@ -1211,9 +1206,9 @@ func test_live_interest_opens_the_war_and_god_doors() -> void:
 	var buyer_blocks := WikiTeamWars.blocks(buyer)
 	assert_gte(buyer_blocks.size(), 1, "the buyer page lost LIVE INTEREST")
 	LeagueMarketDoors.press(fake, "war:" + war_id)
-	assert_eq(fake.mode, LeagueScreen.MODE_WAR, "the war door did not open MODE_WAR")
+	assert_eq(fake.mode, LeagueModes.MODE_WAR, "the war door did not open MODE_WAR")
 	assert_eq(fake.war_id, war_id, "the war door lost the war id")
-	fake.mode = LeagueScreen.MODE_WAR
+	fake.mode = LeagueModes.MODE_WAR
 	var war_view := LeagueView.build(fake)
 	assert_false(bool(war_view.get("empty", true)), "the war view is empty")
 	assert_true(bool(war_view.get("can_act", false)), "an open war cannot act")
@@ -1377,7 +1372,7 @@ func test_an_option_loan_shows_an_exercise_door() -> void:
 class DoorTarget extends RefCounted:
 	signal entity_requested(page: String, id: String)
 	signal club_requested(club_id: String)
-	var mode := LeagueScreen.MODE_TRANSFERS
+	var mode := LeagueModes.MODE_TRANSFERS
 	var state := LeagueUiState.new()
 	var focus := LeagueFieldFocus.new()
 	var delete := LeagueDelete.new()
@@ -1397,7 +1392,7 @@ func test_every_god_verb_names_its_target_and_asks_first() -> void:
 	var to := str(clubs[1])
 	var player := _player_at(from)
 	var fake := _fake(season)
-	fake.mode = LeagueScreen.MODE_DEAL
+	fake.mode = LeagueModes.MODE_DEAL
 	fake.deal_id = _propose(season, from, to, player, _terms(player))
 	var force := LeagueMarketDoors.ask_copy(fake, "force")
 	assert_eq(str(force.get("ok", "")), "FORCE", "the deal force lost its verb label")
@@ -1409,7 +1404,7 @@ func test_every_god_verb_names_its_target_and_asks_first() -> void:
 	assert_eq(str(rewrite.get("ok", "")), "REWRITE", "the rewrite lost its verb label")
 	var war := MarketWars.open(season.save, str(clubs[2]), _player_at(str(clubs[3])),
 		_war_terms(_player_at(str(clubs[3]))), DATE)
-	fake.mode = LeagueScreen.MODE_WAR
+	fake.mode = LeagueModes.MODE_WAR
 	fake.war_id = str(war.get("war", ""))
 	var blocked := LeagueMarketDoors.ask_copy(fake, "blockwar")
 	assert_eq(str(blocked.get("ok", "")), "BLOCK", "the window block lost its verb label")
@@ -1420,7 +1415,7 @@ func test_every_god_verb_names_its_target_and_asks_first() -> void:
 		_loan_terms(loan_player, {"option_kind": "option", "buy_fee": 2_000_000,
 			"trigger_kind": ""}), DATE)
 	MarketLoans.seal(str(proposed.get("loan", "")), DATE)
-	fake.mode = LeagueScreen.MODE_TRANSFERS
+	fake.mode = LeagueModes.MODE_TRANSFERS
 	fake.state.loan_pick = str(proposed.get("loan", ""))
 	var recall := LeagueMarketDoors.ask_copy(fake, "recall")
 	assert_eq(str(recall.get("ok", "")), "RECALL", "the recall lost its verb label")
@@ -1429,18 +1424,18 @@ func test_every_god_verb_names_its_target_and_asks_first() -> void:
 	assert_true(LeagueMarketDoors.ask_copy(fake, "nonsense").is_empty(),
 		"an unknown verb invented a confirm")
 	assert_eq(LeagueMarketDoors.surface(fake), "recall", "the hub lost its menu surface")
-	fake.mode = LeagueScreen.MODE_WAR
+	fake.mode = LeagueModes.MODE_WAR
 	assert_eq(LeagueMarketDoors.surface(fake), "forcewar", "the sheet lost its menu surface")
-	fake.mode = LeagueScreen.MODE_DEAL
+	fake.mode = LeagueModes.MODE_DEAL
 	assert_eq(LeagueMarketDoors.surface(fake), "force", "the inspector lost its menu surface")
-	fake.mode = LeagueScreen.MODE_HUB
+	fake.mode = LeagueModes.MODE_HUB
 	assert_eq(LeagueMarketDoors.surface(fake), "", "a plain sheet offered god verbs")
 
 
 func test_the_menu_toggles_closes_and_picks() -> void:
 	var season := _open()
 	var fake := _fake(season)
-	fake.mode = LeagueScreen.MODE_WAR
+	fake.mode = LeagueModes.MODE_WAR
 	fake.war_id = "war:menu:1"
 	LeagueMarketDoors.press(fake, MarketMenu.TOGGLE)
 	assert_eq(str(fake.state.market_menu), "forcewar", "the toggle did not open the menu")

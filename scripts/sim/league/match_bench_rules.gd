@@ -21,6 +21,10 @@ static func for_fixture(competition_id: String, round_id: String, leg: int = 1,
 	out["competition_id"] = competition_id
 	out["stage"] = round_id
 	out["bench_blocked"] = _bench_blocked(fixture, competition_id, round_id)
+	var matchday_cap := MarketNonEu.matchday_cap(competition_id)
+	if matchday_cap >= 0:
+		out["matchday_non_eu_cap"] = matchday_cap
+		out["matchday_non_eu"] = _matchday_non_eu(fixture)
 	var rules: Dictionary = LeagueCup.rules(competition_id)
 	var bench: Variant = rules.get("bench", {})
 	if bench is Dictionary:
@@ -43,6 +47,29 @@ static func for_fixture(competition_id: String, round_id: String, leg: int = 1,
 		pending_conditions = {}
 	else:
 		out["conditions"] = conditions.duplicate(true)
+	return out
+
+
+static func _matchday_non_eu(fixture: Dictionary) -> Dictionary:
+	var out := {}
+	for key in ["home_club_id", "away_club_id"]:
+		var club := str(fixture.get(key, ""))
+		if club == "" or out.has(club):
+			continue
+		var association := MarketWindows.country_of_club(PLRepository.shared().club(club))
+		var ids := {}
+		if association != "":
+			var nations := {}
+			for row in PLDatabase.rows(
+					"SELECT id, nationality FROM player WHERE club_id = ?;", [club]):
+				nations[str(row["id"])] = str(row.get("nationality", ""))
+			var team := TeamData.get_team(club)
+			for row in (team.get("starters", []) as Array) + (team.get("bench", []) as Array):
+				if row is Dictionary:
+					var pid := str((row as Dictionary).get("id", ""))
+					if MarketEligibility.is_non_eu(str(nations.get(pid, "")), association):
+						ids[pid] = true
+		out[club] = ids
 	return out
 
 

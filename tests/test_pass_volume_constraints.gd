@@ -89,25 +89,44 @@ func test_the_pass_bar_is_steep_in_midfield_and_flat_in_the_final_third() -> voi
 		"the final-third pass bar drifted from the pre-tuning value")
 
 
+func test_the_heavy_pressure_exception_is_narrow() -> void:
+	assert_almost_eq(MatchPressurePlanning.receipt_wait(1.2, 0.69), 1.2, 0.0001,
+		"an unpressed receipt changed its wait")
+	assert_almost_eq(MatchPressurePlanning.receipt_wait(1.2, 0.70),
+		MatchPressurePlanning.RECEIPT_HOLD_CAP, 0.0001,
+		"a pressured receipt was not capped at 0.35 s")
+	assert_almost_eq(MatchPressurePlanning.receipt_wait(0.2, 0.95), 0.2, 0.0001,
+		"the pressure cap lengthened a short receipt wait")
+	assert_almost_eq(MatchPressurePlanning.pass_margin_for(0.79, false, "pass"),
+		MatchAIPlanning.PASS_DRIBBLE_MARGIN, 0.0001,
+		"unpressed midfield play lost its pass bar")
+	assert_almost_eq(MatchPressurePlanning.pass_margin_for(0.80, false, "pass"),
+		MatchAIPlanning.PASS_FINAL_THIRD_MARGIN, 0.0001,
+		"heavy pressure in midfield kept the steep pass bar")
+	assert_almost_eq(MatchPressurePlanning.pass_margin_for(0.0, true, "pass"),
+		MatchAIPlanning.PASS_FINAL_THIRD_MARGIN, 0.0001,
+		"the final third lost its flat pass bar")
+
+
+func test_the_pressured_receipt_timer_fires_at_the_claim_floor() -> void:
+	var out := TestMatchEnvelope.contact_duel_state(4100, "pressure_receipt")
+	assert_gte(float(out["pressure"]), MatchPressurePlanning.RECEIPT_PRESSURE,
+		"the fixture did not reach immediate pressure")
+	assert_lte(float(out["capped"]), MatchPressurePlanning.RECEIPT_HOLD_CAP + 0.001,
+		"a pressured claim waited past 0.35 s")
+	assert_gt(float(out["open"]), MatchPressurePlanning.RECEIPT_HOLD_CAP + 0.3,
+		"an unpressed claim did not keep its normal wait")
+	assert_false(bool(out["early"]),
+		"a carrier under pressure decided before 0.35 s since claiming")
+	assert_true(bool(out["late"]),
+		"a carrier coming under pressure never got the 0.35 s decision floor")
+
+
 func test_the_cadence_reads_the_live_style_tempo() -> void:
-	var eng := TestEngineBoot.match(4100, "ENG-MUN1", "ENG-MCI1")
-	var carrier = null
-	for p in eng.players:
-		if p.team == 0 and not p.is_gk:
-			carrier = p
-			break
-	assert_true(carrier != null, "the engine fielded no carrier")
-	eng.ball.pos = carrier.pos
-	eng.ball.owner_id = carrier.id
-	eng.possession_team = 0
-	eng.live_style[0]["tempo"] = 0.9
-	eng.brain.on_ball.hold_after_receive(carrier)
-	var fast: float = float(eng.brain.on_ball.decide_cd[carrier.id]) - eng.clock
-	eng.clock += 10.0
-	eng.live_style[0]["tempo"] = 0.1
-	eng.brain.on_ball.hold_after_receive(carrier)
-	var slow: float = float(eng.brain.on_ball.decide_cd[carrier.id]) - eng.clock
-	assert_true(fast < slow, "the receipt hold ignored the live tempo knob")
+	var out := TestMatchEnvelope.cadence_holds(4100, "ENG-MUN1", "ENG-MCI1")
+	assert_true(bool(out["found"]), "the engine fielded no carrier")
+	assert_true(float(out["fast"]) < float(out["slow"]),
+		"the receipt hold ignored the live tempo knob")
 
 
 func test_the_counter_is_monotone_and_uncapped() -> void:
@@ -128,19 +147,11 @@ func test_the_counter_is_monotone_and_uncapped() -> void:
 
 
 func test_the_runtime_audit_tracks_the_real_counters() -> void:
-	var eng := TestEngineBoot.match(4200, "ENG-MUN1", "ENG-MCI1")
-	eng.stats[0]["passes"] = 300
-	eng.stats[0]["passes_ok"] = 240
-	eng.stats[1]["passes"] = 280
-	eng.stats[1]["passes_ok"] = 220
-	var half := PassVolumeConstraints.audit(eng, "half_time")
+	var out := TestMatchEnvelope.pass_volume_reports(4200, "ENG-MUN1", "ENG-MCI1")
+	var half: Dictionary = out.get("half_time", {})
 	assert_true(bool(half.get("ok", false)),
 		"a clean half time reported %s" % JSON.stringify(_ids(half)))
-	eng.stats[0]["passes"] = 460
-	eng.stats[0]["passes_ok"] = 370
-	eng.stats[1]["passes"] = 430
-	eng.stats[1]["passes_ok"] = 340
-	var full := PassVolumeConstraints.audit(eng, "full_time")
+	var full: Dictionary = out.get("full_time", {})
 	assert_true(bool(full.get("ok", false)),
 		"a clean full time reported %s" % JSON.stringify(_ids(full)))
 

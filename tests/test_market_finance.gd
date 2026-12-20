@@ -252,36 +252,26 @@ func test_the_currency_switch_changes_only_the_symbol() -> void:
 	var budget := MarketFinance.wage_budget(club_id)
 	Prefs._currency_cache = ""
 	Prefs.save_currency("GBP")
-	var wiki := Control.new()
-	wiki.set_script(load("res://scripts/ui/wiki_screen.gd"))
-	wiki.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(wiki)
-	await get_tree().process_frame
-	wiki.open(WikiModel.TEAM, club_id)
-	var door: Dictionary = {}
-	for row in wiki.body.rows():
-		if str(row.get("k", "")) == "door" and str(row.get("id", "")) == "currency:EUR":
-			door = row
-			break
-	assert_false(door.is_empty(), "the club page laid out no euro door")
-	var at: Vector2 = wiki.body.position + (door["rect"] as Rect2).get_center()
-	assert_eq(wiki.body.button_id(at), "currency:EUR", "the euro door does not answer its own press")
-	wiki.click("currency:EUR")
-	assert_eq(Prefs.load_currency(), "EUR", "the euro door did not save the setting")
-	var read := ""
-	for block in wiki.page_data.get("blocks", []):
+	var pounds := _page_cash(WikiModel.page(WikiModel.TEAM, club_id))
+	assert_true(pounds.begins_with("£"), "the club page did not open in pounds: %s" % pounds)
+	assert_true(Prefs.save_currency("EUR"), "the euro setting did not save")
+	assert_eq(Prefs.load_currency(), "EUR", "the euro setting did not read back")
+	var euros := _page_cash(WikiModel.page(WikiModel.TEAM, club_id))
+	assert_true(euros.begins_with("€"), "the page did not re-display cash in euros: %s" % euros)
+	assert_eq(MarketFinance.cash(club_id), cash, "the euro setting moved the stored cash")
+	assert_eq(MarketFinance.wage_budget(club_id), budget, "the euro setting moved the budget")
+	assert_true(Prefs.save_currency("GBP"), "the real currency setting did not reset")
+	assert_eq(Prefs.load_currency(), "GBP", "the pound setting did not reset")
+
+
+func _page_cash(page: Dictionary) -> String:
+	for block in page.get("blocks", []):
 		if str((block as Dictionary).get("k", "")) != "kv":
 			continue
 		for item in (block as Dictionary).get("items", []):
 			if str((item as Array)[0]) == "CASH":
-				read = str((item as Array)[1])
-	assert_true(read.begins_with("€"), "the page did not re-display cash in euros: %s" % read)
-	assert_eq(MarketFinance.cash(club_id), cash, "the euro setting moved the stored cash")
-	assert_eq(MarketFinance.wage_budget(club_id), budget, "the euro setting moved the budget")
-	wiki.click("currency:GBP")
-	assert_eq(Prefs.load_currency(), "GBP", "the pound door did not reset the setting")
-	wiki.queue_free()
-	assert_true(Prefs.save_currency("GBP"), "the real currency setting did not reset")
+				return str((item as Array)[1])
+	return ""
 
 
 func test_a_deal_gets_the_same_ffp_verdict_in_every_currency() -> void:

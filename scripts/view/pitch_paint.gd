@@ -5,7 +5,7 @@ extends RefCounted
 const L := 105.0
 const W := 68.0
 const GOAL_W := 7.32
-const GOAL_D := 2.1
+const GOAL_D := MatchPitchSheet.GOAL_D
 const BOX_D := 16.5
 const BOX_W := 40.32
 const SIX_D := 5.5

@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sys
 import tempfile
 from pathlib import Path
@@ -69,6 +70,106 @@ def _write_screens(screens: list[dict]) -> Path:
     return Path(handle.name)
 
 
+MATCH_SCENARIO = _HERE.parent / "shots" / "scenarios" / "match.gd"
+NON_SEASON_SCREENS = {
+    "main-menu",
+    "settings",
+    "fixture-picker",
+    "pre-match",
+    "match-hud",
+    "match-hud-hidden",
+    "quit-confirm",
+    "encyclopedia",
+}
+
+
+def _catalogue_shot_ids(source: str) -> set[str]:
+    return set(re.findall(r'_catalogue_shot\("([^"]+)"\)', source))
+
+
+def _maybe_guard_ids(source: str) -> set[str]:
+    return set(re.findall(r'_maybe\("([^"]+)"', source))
+
+
+def _lambda_shot_pairs(source: str) -> list[tuple[str, str]]:
+    lines = source.splitlines()
+    pairs: list[tuple[str, str]] = []
+    index = 0
+    while index < len(lines):
+        line = lines[index]
+        match = re.search(r'_maybe\("([^"]+)",\s*func\(\) -> void:', line)
+        if not match:
+            index += 1
+            continue
+        guard = match.group(1)
+        rest = line[match.end() :]
+        body = rest
+        if rest.strip() == "":
+            base = len(line) - len(line.lstrip("\t"))
+            cursor = index + 1
+            while cursor < len(lines):
+                nxt = lines[cursor]
+                if nxt.strip() and len(nxt) - len(nxt.lstrip("\t")) <= base:
+                    break
+                body += "\n" + nxt
+                cursor += 1
+            index = cursor
+        else:
+            index += 1
+        for shot in re.findall(r'_catalogue_shot\("([^"]+)"\)', body):
+            pairs.append((guard, shot))
+    return pairs
+
+
+def _named_guard_function_pairs(source: str) -> list[tuple[str, str]]:
+    pairs: list[tuple[str, str]] = []
+    for guard, name in re.findall(r'_maybe\("([^"]+)",\s*_(\w+)', source):
+        body = re.search(
+            rf"^\tfunc _{re.escape(name)}\(.*?(?=^\tfunc |\Z)",
+            source,
+            re.M | re.S,
+        )
+        if not body:
+            continue
+        for shot in re.findall(r'_catalogue_shot\("([^"]+)"\)', body.group(0)):
+            pairs.append((guard, shot))
+    return pairs
+
+
+def _need_season_ids(source: str) -> set[str]:
+    match = re.search(r"for id in \[(.*?)\]:", source, re.S)
+    if not match:
+        return set()
+    return set(re.findall(r'"([^"]+)"', match.group(1)))
+
+
+def _check_pose_parity(screens: list[dict]) -> None:
+    source = MATCH_SCENARIO.read_text(encoding="utf-8")
+    ids = {str(screen["id"]) for screen in screens}
+    shots = _catalogue_shot_ids(source)
+    _assert(
+        not shots - ids,
+        f"poses captured but not graded: {sorted(shots - ids)}",
+    )
+    _assert(
+        not ids - shots,
+        f"catalogue screens with no captured pose: {sorted(ids - shots)}",
+    )
+    guards = _maybe_guard_ids(source)
+    _assert(
+        not ids - guards,
+        f"catalogue screens with no independent capture guard: {sorted(ids - guards)}",
+    )
+    for guard, shot in _lambda_shot_pairs(source) + _named_guard_function_pairs(source):
+        _assert(guard == shot, f"_maybe({guard}) captures sibling screen {shot}")
+    season = ids - NON_SEASON_SCREENS
+    need = _need_season_ids(source)
+    missing = sorted(season - need)
+    extra = sorted(need - season)
+    _assert(not missing, f"season screens missing from need_season: {missing}")
+    _assert(not extra, f"need_season names non-season screens: {extra}")
+
+
 def _check_cta_map(screens: list[dict]) -> None:
     for screen in screens:
         kind = screen["kind"]
@@ -95,6 +196,23 @@ def _check_cta_map(screens: list[dict]) -> None:
         "scripts/ui/league_start_sheet.gd" not in hub["scripts"],
         "wizard sheet must not ride league-hub",
     )
+
+    setup = _screen(screens, "league-setup")
+    _assert(setup["kind"] == "flow", "league-setup is a flow screen")
+    _assert(
+        setup["primary_cta"]["labels"] == ["SKIP", "START SEASON"],
+        "league-setup needs SKIP or START SEASON",
+    )
+    _assert(setup["primary_cta"].get("side") == "right", "league-setup CTA is right")
+    news = _screen(screens, "league-interest-news")
+    _assert(news["kind"] == "flow", "league-interest-news is a flow screen")
+    _assert(
+        news["primary_cta"]["labels"] == ["CONTINUE"],
+        "league-interest-news needs CONTINUE",
+    )
+    _assert(news["primary_cta"].get("side") == "right", "ToI News CONTINUE is right")
+    pick = _screen(screens, "league-jobs-pick")
+    _assert(pick["kind"] == "browse", "league-jobs-pick is a browse screen")
 
     picker = _screen(screens, "fixture-picker")
     _assert(picker["primary_cta"]["labels"] == ["KICK OFF"], "picker needs KICK OFF")
@@ -311,6 +429,16 @@ def _check_completeness(screens: list[dict], support: list[str]) -> None:
         [s["id"] for s in report] == ["match-report"],
         f"report_board map: {[s['id'] for s in report]}",
     )
+    for script, screen_id in (
+        ("scripts/ui/interest_news_card.gd", "league-interest-news"),
+        ("scripts/ui/league_job_pick_sheet.gd", "league-jobs-pick"),
+        ("scripts/ui/league_setup_sheet.gd", "league-setup"),
+    ):
+        hit = screens_for_paths([script], screens, [], support)
+        _assert(
+            [s["id"] for s in hit] == [screen_id],
+            f"{script} must map strictly to {screen_id}, got {[s['id'] for s in hit]}",
+        )
 
 
 def _check_evidence_freshness(screens: list[dict]) -> None:
@@ -417,13 +545,17 @@ def main() -> int:
     for required in (
         "main-menu",
         "new-league",
+        "league-setup",
         "load-league",
         "match-report",
         "league-podium",
         "league-transfers",
         "league-news",
+        "league-interest-news",
+        "league-jobs-pick",
     ):
         _assert(required in ids, f"{required} missing")
+    _check_pose_parity(screens)
     _check_cta_map(screens)
     _check_cta_requirement(screens)
     _check_cta_enforcement(screens)

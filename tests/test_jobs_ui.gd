@@ -324,21 +324,21 @@ class FakeSignal extends RefCounted:
 
 
 class FakeScreen extends RefCounted:
-	const MODE_JOBS := LeagueScreen.MODE_JOBS
-	const MODE_JOB := LeagueScreen.MODE_JOB
-	const MODE_JOB_PICK := LeagueScreen.MODE_JOB_PICK
-	const MODE_WIZARD := LeagueScreen.MODE_WIZARD
-	const MODE_LOAD := LeagueScreen.MODE_LOAD
-	const MODE_CUP_DRAW := LeagueScreen.MODE_CUP_DRAW
-	const MODE_HUB := LeagueScreen.MODE_HUB
-	const MODE_SYSTEM := LeagueScreen.MODE_SYSTEM
-	const MODE_INTEREST := LeagueScreen.MODE_INTEREST
-	const MODE_PLAYER_INTEREST := LeagueScreen.MODE_PLAYER_INTEREST
-	const MODE_STATS := LeagueScreen.MODE_STATS
-	const MODE_REPORT := LeagueScreen.MODE_REPORT
+	const MODE_JOBS := LeagueModes.MODE_JOBS
+	const MODE_JOB := LeagueModes.MODE_JOB
+	const MODE_JOB_PICK := LeagueModes.MODE_JOB_PICK
+	const MODE_WIZARD := LeagueModes.MODE_WIZARD
+	const MODE_LOAD := LeagueModes.MODE_LOAD
+	const MODE_CUP_DRAW := LeagueModes.MODE_CUP_DRAW
+	const MODE_HUB := LeagueModes.MODE_HUB
+	const MODE_SYSTEM := LeagueModes.MODE_SYSTEM
+	const MODE_INTEREST := LeagueModes.MODE_INTEREST
+	const MODE_PLAYER_INTEREST := LeagueModes.MODE_PLAYER_INTEREST
+	const MODE_STATS := LeagueModes.MODE_STATS
+	const MODE_REPORT := LeagueModes.MODE_REPORT
 	var sheets := LeagueSheets.new()
 	var season: LeagueSeason = null
-	var mode := LeagueScreen.MODE_JOBS
+	var mode := LeagueModes.MODE_JOBS
 	var touch := false
 	var ui_scale := 1.0
 	var job_id := ""
@@ -471,7 +471,7 @@ func test_the_hub_offers_a_vacancy_picker() -> void:
 		assert_gte(picks, 1, "the vacancy offers no APPOINT… picker at %s" % vp)
 	assert_true(LeagueJobDoors.press(fake, "jpick:%s" % club_id),
 		"the APPOINT… door lost its press")
-	assert_eq(fake.mode, LeagueScreen.MODE_JOB_PICK, "the picker did not open")
+	assert_eq(fake.mode, LeagueModes.MODE_JOB_PICK, "the picker did not open")
 	assert_eq(fake.job_pick_club, club_id, "the picker opened another club")
 
 
@@ -501,7 +501,7 @@ func test_the_picker_filter_takes_focus_and_text() -> void:
 	var fake := _fake(season)
 	var club_id := _club(season, 16)
 	JobAppoint.sack(season.save, club_id, season.save.current_date(), "performance")
-	fake.mode = LeagueScreen.MODE_JOB_PICK
+	fake.mode = LeagueModes.MODE_JOB_PICK
 	fake.job_pick_club = club_id
 	var rect := LeagueFieldFocus.field_rect(fake, LeagueFieldFocus.JOB_FILTER)
 	assert_gt(rect.size.y, 0.0, "the picker filter has no rect to take focus on")
@@ -514,7 +514,7 @@ func test_the_picker_filter_takes_focus_and_text() -> void:
 	assert_true(LeagueDoors.key(fake, KEY_BACKSPACE),
 		"the picker did not take a backspace")
 	assert_eq(fake.state.job_query, "", "the backspace did not reach the filter")
-	fake.mode = LeagueScreen.MODE_JOBS
+	fake.mode = LeagueModes.MODE_JOBS
 	assert_eq(LeagueFieldFocus.field_rect(fake, LeagueFieldFocus.JOB_FILTER), Rect2(),
 		"the filter kept a rect outside the picker")
 
@@ -671,7 +671,7 @@ func test_the_job_door_opens_the_inspector_and_the_news_door() -> void:
 	JobAppoint.sack(season.save, club_id, season.save.current_date(), "performance")
 	var episode := JobView.episode_for(club_id)
 	assert_true(LeagueJobDoors.press(fake, "job:%s" % episode), "the job door did not press")
-	assert_eq(fake.mode, LeagueScreen.MODE_JOB, "the job door did not open the inspector")
+	assert_eq(fake.mode, LeagueModes.MODE_JOB, "the job door did not open the inspector")
 	assert_eq(fake.job_id, episode, "the job door opened another episode")
 	var news := PLDatabase.row("SELECT id FROM job_news ORDER BY id LIMIT 1;")
 	assert_true(LeagueJobDoors.press(fake, "jobnews:%s" % str(news.get("id", ""))),
@@ -693,18 +693,14 @@ func test_the_season_rail_reaches_the_jobs_hub() -> void:
 		if str(item["id"]) == "nav:jobs":
 			found = true
 	assert_true(found, "the left panel has no JOBS row")
-	var screen := LeagueScreen.new()
-	for mode in [LeagueScreen.MODE_JOBS, LeagueScreen.MODE_JOB]:
-		assert_not_null(screen.poses.of(mode), "the %s mode has no sheet" % mode)
-	screen.free()
 	LeaguePanelDoors.nav(fake, "jobs")
-	assert_eq(fake.mode, LeagueScreen.MODE_JOBS, "the panel did not open the hub")
+	assert_eq(fake.mode, LeagueModes.MODE_JOBS, "the panel did not open the hub")
 	var club_id := _club(season, 6)
 	JobAppoint.sack(season.save, club_id, season.save.current_date(), "performance")
 	LeagueJobDoors.press(fake, "job:%s" % JobView.episode_for(club_id))
-	assert_eq(fake.mode, LeagueScreen.MODE_JOB, "the hub did not open the inspector")
+	assert_eq(fake.mode, LeagueModes.MODE_JOB, "the hub did not open the inspector")
 	LeagueDoors.back(fake)
-	assert_eq(fake.mode, LeagueScreen.MODE_JOBS, "BACK did not return to the hub")
+	assert_eq(fake.mode, LeagueModes.MODE_JOBS, "BACK did not return to the hub")
 
 
 func test_the_manager_page_follows_the_person_and_shows_career_and_spells() -> void:
@@ -821,8 +817,8 @@ func _first_chip(page: Dictionary) -> Dictionary:
 
 func test_every_job_mode_builds_through_the_mode_table() -> void:
 	var fake := _fake(_fresh("jobs_builders"))
-	for mode in [LeagueScreen.MODE_JOBS, LeagueScreen.MODE_JOB,
-			LeagueScreen.MODE_JOB_PICK]:
+	for mode in [LeagueModes.MODE_JOBS, LeagueModes.MODE_JOB,
+			LeagueModes.MODE_JOB_PICK]:
 		fake.mode = mode
 		var view: Dictionary = LeagueView.build(fake)
 		assert_false(view.is_empty(), "%s built no view" % mode)

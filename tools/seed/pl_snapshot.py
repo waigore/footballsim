@@ -87,6 +87,10 @@ from greece_seed import (  # noqa: E402
     GSL as GREECE_GSL, GSL2 as GREECE_GSL2, RESERVE_OF as GREECE_RESERVE_OF,
     GREEK_STUBS,
 )
+from czech_seed import (  # noqa: E402
+    CZ1 as CZECH_CZ1, CZ2 as CZECH_CZ2, RESERVE_OF as CZECH_RESERVE_OF,
+    CZECH_STUBS,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT / "tools") not in _sys.path:
@@ -119,7 +123,7 @@ FIFA_COUNTRY = {"England": "ENG", "Wales": "WAL", "Spain": "ESP", "Germany": "GE
                 "Italy": "ITA", "Andorra": "AND", "Netherlands": "NED",
                 "France": "FRA", "Brazil": "BRA", "Argentina": "ARG",
                 "Portugal": "POR", "Belgium": "BEL", "Scotland": "SCO",
-                "Turkey": "TUR", "Greece": "GRE"}
+                "Turkey": "TUR", "Greece": "GRE", "Czechia": "CZE"}
 ## Clubs that play in the English pyramid but belong to another association.
 ## The id carries the club's own country, never its competition's.
 COUNTRY_BY_CLUB = {
@@ -139,6 +143,7 @@ RESERVE_OF = {
     "LP2": dict(PORTUGAL_RESERVE_OF),
     "CPL": dict(BELGIUM_RESERVE_OF),
     "GSL2": dict(GREECE_RESERVE_OF),
+    "CZ2": dict(CZECH_RESERVE_OF),
 }
 CLUB_ID_RE = re.compile(r"^([A-Z]{3})-([A-Z0-9]{2,5})([1-9][0-9]*)$")
 PLAYER_ID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
@@ -896,7 +901,7 @@ COMPETITIONS = {
     # no usable field. The EPO head-to-head tiebreak is the `h2h_tiebreak` flag.
     # Greek ids carry `GRE-`.
     "GSL": {
-        "espn": "",
+        "espn": "gre.1",
         "source": "greece",
         "name": "Super League 1",
         "short_name": "SUPER LEAGUE 1",
@@ -910,7 +915,7 @@ COMPETITIONS = {
             "ucl_places": 2, "uel_places": 1, "uecl_places": 1,
             "h2h_tiebreak": True,
             "split_after": 26, "split_bands": [4, 4, 6],
-            "season_start": "2026-08-22", "season_end": "2027-05-17",
+            "season_start": "2026-08-22", "season_end": "2027-03-20",
             "weekend_bias": 0.88, "midweek_matchdays": 4,
         },
     },
@@ -930,6 +935,52 @@ COMPETITIONS = {
             "ucl_places": 0, "uel_places": 0, "uecl_places": 0,
             "h2h_tiebreak": True,
             "season_start": "2026-09-12", "season_end": "2027-05-03",
+            "weekend_bias": 0.85, "midweek_matchdays": 4,
+        },
+    },
+    # The Czech pair (#1892): Chance Liga (CZ1) is 16 clubs over a 30-matchday
+    # regular season before the MD 30 3-band split (Championship 1–6, Middle
+    # 7–10 locked, Relegation 11–16); Chance Národní Liga (CZ2) is a unified
+    # 16-club division over 30 matchdays with one automatic promotion, two
+    # barrages and a closed floor of two, plus Slavia Prague B and Baník
+    # Ostrava B. Both tiers ship curated: ESPN's `cze.1` exists but the lower
+    # tier has no usable field. The LFA head-to-head tiebreak is the
+    # `h2h_tiebreak` flag. Czech ids carry `CZE-`.
+    "CZ1": {
+        "espn": "",
+        "source": "czech",
+        "name": "Chance Liga",
+        "short_name": "CHANCE LIGA",
+        "country": "Czechia",
+        "strength": (76.0, 62.0),
+        "capacity": (19000, 4000),
+        "rules": {
+            "win_points": 3, "draw_points": 1, "clubs": 16, "matchdays": 35,
+            "relegation_places": 1, "relegation_playoff_places": 2,
+            "promotion_places": 0, "promotion_playoff_places": 0,
+            "ucl_places": 2, "uel_places": 1, "uecl_places": 1,
+            "h2h_tiebreak": True,
+            "split_after": 30, "split_bands": [6, 4, 6],
+            "season_start": "2026-07-18", "season_end": "2027-05-24",
+            "weekend_bias": 0.88, "midweek_matchdays": 4,
+        },
+    },
+    "CZ2": {
+        "espn": "",
+        "source": "czech",
+        "name": "Chance Národní Liga",
+        "short_name": "CHANCE NARODNI LIGA",
+        "country": "Czechia",
+        "strength": (68.0, 56.0),
+        "capacity": (15000, 2000),
+        "rules": {
+            "win_points": 3, "draw_points": 1, "clubs": 16, "matchdays": 30,
+            "promotion_places": 1, "promotion_playoff_places": 2,
+            "relegation_places": 0, "floor_places": 2,
+            "playoff_format": "czech_barrage",
+            "h2h_tiebreak": True,
+            "ucl_places": 0, "uel_places": 0, "uecl_places": 0,
+            "season_start": "2026-07-25", "season_end": "2027-05-17",
             "weekend_bias": 0.85, "midweek_matchdays": 4,
         },
     },
@@ -1139,6 +1190,8 @@ CLUB_ALIASES = {
     "AS Nancy Lorraine": "AS Nancy Lorraine",
     "Troyes": "ESTAC Troyes",
     "Le Mans": "Le Mans FC",
+    "Olympiacos": "Olympiacos FC",
+    "Panathinaikos": "Panathinaikos FC",
 }
 ## The line a role plays on. A keeper never matches an outfield sheet row, and
 ## a defender never takes a striker's profile, however close the birthday.
@@ -1203,6 +1256,11 @@ ALIASES_BY_COMP = {
 ABBR_BY_ESPN_ID = {
     "NL": {"19262": "HGT", "323": "HPL"},
     "SPL": {"261": "DDE"},
+}
+GREECE_ESPN_ALIASES = {
+    "Panetolikos": "Panaitolikos",
+    "Asteras Tripoli": "Asteras Tripolis",
+    "Iraklis": "Iraklis 1908",
 }
 STYLE_KEYS = (
     "possession", "tempo", "press", "line", "width", "directness", "crossing",
@@ -2494,15 +2552,222 @@ def seed_turkey_lower(competition_id: str, snapshot: dict) -> None:
     _seed_lower_table_and_fixtures(competition_id, snapshot, seeded)
 
 
-def seed_greece_lower(competition_id: str, snapshot: dict) -> None:
+def _espn_roster_players(roster: list, club_base: int, club_id: str) -> list[dict]:
+    players: list[dict] = []
+    role_counts: dict[str, int] = {}
+    for athlete in roster:
+        name = str(athlete.get("shortName") or athlete.get("displayName") or "")
+        if name == "":
+            continue
+        group = str((athlete.get("position") or {}).get("abbreviation", "M"))
+        role = _role_for(group, role_counts)
+        role_counts[role] = role_counts.get(role, 0) + 1
+        attrs = _attributes(float(club_base), role, name + club_id)
+        height = athlete.get("height")
+        cm = int(round(float(height) * 2.54)) if height else 180
+        player = {
+            "id": "", "name": name,
+            "number": int(str(athlete.get("jersey") or 0).replace("'", "") or 0) or len(players) + 1,
+            "role": role, "pos": role,
+            **{k: attrs[k] for k in PLAYER_ATTRS},
+            "height": max(160, min(210, cm)),
+            "squad": "starter" if len(players) < 11 else "bench",
+            "espn_id": str(athlete.get("id", "")),
+            "age": int(athlete.get("age", 0) or 0),
+            "nationality": str(athlete.get("citizenship") or ""),
+            "date_of_birth": str(athlete.get("dateOfBirth", ""))[:10],
+            "ratings_matched": 0,
+        }
+        if role == "GK":
+            player["gk"] = attrs["gk"]
+        players.append(player)
+    if not players:
+        return []
+    rank_role = {role: i for i, role in enumerate(ROLE_ORDER)}
+    used: set[int] = set()
+    for role in ROLE_ORDER:
+        pool = [i for i, p in enumerate(players) if p["role"] == role and i not in used]
+        if pool:
+            used.add(max(pool, key=lambda i: players[i]["ovr"]))
+        elif len(used) < 11:
+            rest = [i for i in range(len(players)) if i not in used]
+            if rest:
+                used.add(max(rest, key=lambda i: players[i]["ovr"]))
+    for i, player in enumerate(players):
+        player["squad"] = "starter" if i in used else "bench"
+    players.sort(key=lambda p: (
+        0 if p["squad"] == "starter" else 1,
+        rank_role.get(p["role"], 99), -p["ovr"]))
+    return players[:26]
+
+
+def _assign_fixture_rounds(fixtures: list[dict], per_round: int = 7) -> None:
+    pairs: dict[tuple[str, str], list[dict]] = {}
+    for fx in fixtures:
+        key = tuple(sorted([str(fx["home"]), str(fx["away"])]))
+        pairs.setdefault(key, []).append(fx)
+    halves: list[list[dict]] = [[], []]
+    for key in sorted(pairs):
+        games = sorted(pairs[key], key=lambda f: (str(f.get("kickoff", "")), str(f.get("id", ""))))
+        for i, fx in enumerate(games[:2]):
+            halves[i].append(fx)
+    round_no = 0
+    for half in halves:
+        remaining = list(half)
+        while remaining:
+            remaining.sort(key=lambda f: (str(f.get("kickoff", "")), str(f.get("id", ""))))
+            seed_fx = remaining.pop(0)
+            used = {str(seed_fx["home"]), str(seed_fx["away"])}
+            selected = [seed_fx]
+            while len(selected) < per_round:
+                pick = None
+                for idx, fx in enumerate(remaining):
+                    if str(fx["home"]) not in used and str(fx["away"]) not in used:
+                        pick = idx
+                        break
+                if pick is None:
+                    break
+                picked = remaining.pop(pick)
+                used.add(str(picked["home"]))
+                used.add(str(picked["away"]))
+                selected.append(picked)
+            round_no += 1
+            for fx in selected:
+                fx["matchday"] = round_no
+
+
+def seed_greece_espn(competition_id: str, season: int, snapshot: dict) -> bool:
+    spec = spec_for(competition_id)
+    league = str(spec.get("espn", ""))
+    if league == "":
+        return False
+    try:
+        data = get_json(
+            f"https://site.api.espn.com/apis/v2/sports/soccer/{league}/standings?season={season}")
+        entries = [entry for entry, _zone in _standing_entries(data)]
+        if not entries:
+            return False
+        by_name: dict[str, dict] = {}
+        for entry in entries:
+            display = str(entry["team"].get("displayName", ""))
+            by_name[slug(GREECE_ESPN_ALIASES.get(display, display))] = entry
+        rosters: dict[str, list] = {}
+        for row in GREECE_GSL:
+            entry = by_name.get(slug(row[0]))
+            if entry is None:
+                continue
+            team_id = str(entry["team"]["id"])
+            roster = get_json(
+                f"{ESPN_SITE}/soccer/{league}/teams/{team_id}/roster?season={season}",
+                missing_ok=True)
+            rosters[team_id] = roster.get("athletes", [])
+    except SystemExit:
+        return False
+    high, low = spec.get("strength", (76.0, 62.0))
+    size = len(GREECE_GSL)
+    taken = {str(c["id"]) for c in snapshot.get("clubs", [])
+             if str(c.get("competition_id", "PL")) != competition_id}
+    taken_players = {str(p["id"]) for c in snapshot.get("clubs", []) for p in c.get("players", [])
+                     if PLAYER_ID_RE.match(str(p.get("id", "")))}
+    prior = {(str(c.get("abbr", "")), str(c.get("name", ""))): str(c["id"])
+             for c in snapshot.get("clubs", [])
+             if str(c.get("competition_id", "PL")) == competition_id
+             and CLUB_ID_RE.match(str(c.get("id", "")))}
+    seeded: list[dict] = []
+    espn_ids: dict[str, str] = {}
+    rank = 0
+    for name, abbr, city, stadium, capacity in GREECE_GSL:
+        club_id = (prior.get((abbr, name))
+                   or club_id_for(competition_id, abbr, taken))
+        taken.add(club_id)
+        rank += 1
+        digest = hashlib.sha1(name.encode("utf-8")).hexdigest()
+        h = int(digest[:8], 16)
+        color = STUB_COLORS[h % len(STUB_COLORS)]
+        style = {k: round(0.5 + _jitter(name + k, 12) / 100.0, 2) for k in STYLE_KEYS}
+        base = float(high) - float(rank - 1) * ((float(high) - float(low))
+                                                / float(max(size - 1, 1)))
+        entry = by_name.get(slug(name))
+        players: list[dict] = []
+        if entry is not None:
+            team_id = str(entry["team"]["id"])
+            roster = rosters.get(team_id, [])
+            if roster:
+                players = _espn_roster_players(roster, int(round(base)), club_id)
+                espn_ids[team_id] = club_id
+        if not players:
+            players = _stub_squad("Greece", name, int(round(base)))
+        for p in players:
+            minted = player_id_for(str(p.get("espn_id", "")), name, str(p["name"]),
+                                   taken_players)
+            p["id"] = minted
+            taken_players.add(minted)
+        seeded.append({
+            "id": club_id, "competition_id": competition_id, "country": "Greece",
+            "name": name, "short": city, "abbr": abbr, "nickname": "",
+            "manager": "The Manager", "stadium": stadium, "city": city,
+            "capacity": int(capacity), "formation": "4-2-3-1",
+            "color": color, "color_dark": _shade(color, 0.65),
+            "color_light": _shade(color, 1.35), "shorts": "#ffffff",
+            "gk_color": "#1a1a1a", "text": _ink(color), "style": style,
+            "players": players, "reserve_of": "", "zone": "",
+            "preferred_formation": DEFAULT_FORMATION,
+            "second_formation": "", "formation_source": "stub",
+            "formation_profile": {},
+        })
+    kept = [c for c in snapshot.get("clubs", [])
+            if str(c.get("competition_id", "PL")) != competition_id]
+    snapshot["clubs"] = kept + seeded
+    for club in seeded:
+        club["reserve_of"] = reserve_senior(snapshot, competition_id, str(club["abbr"]),
+                                            str(club["id"]))
+    if len(espn_ids) != size:
+        _seed_lower_table_and_fixtures(competition_id, snapshot, seeded)
+        return True
+    rows: list[dict] = []
+    for entry in entries:
+        club_id = espn_ids.get(str(entry["team"]["id"]))
+        if club_id is None:
+            continue
+        stats = {s["name"]: s.get("value") for s in entry["stats"] if s.get("value") is not None}
+        rows.append({
+            "club_id": club_id, "competition_id": competition_id,
+            "position": int(stats.get("rank", 0)),
+            "played": int(stats.get("gamesPlayed", 0)),
+            "won": int(stats.get("wins", 0)),
+            "drawn": int(stats.get("ties", 0)),
+            "lost": int(stats.get("losses", 0)),
+            "gf": int(stats.get("pointsFor", 0)),
+            "ga": int(stats.get("pointsAgainst", 0)),
+            "points": int(stats.get("points", 0)),
+        })
+    others = [r for r in snapshot.get("table", [])
+              if str(r.get("competition_id", "PL")) != competition_id]
+    snapshot["table"] = others + sorted(rows, key=lambda r: r["position"])
+    fixtures = fetch_fixtures(competition_id, season, espn_ids)
+    if len(fixtures) != seed_fixture_count(competition_id, size):
+        _seed_lower_table_and_fixtures(competition_id, snapshot, seeded)
+        return True
+    _assign_fixture_rounds(fixtures)
+    other_fixtures = [fx for fx in snapshot.get("fixtures", [])
+                      if str(fx.get("competition_id", "PL")) != competition_id]
+    snapshot["fixtures"] = other_fixtures + fixtures
+    return True
+
+
+def seed_greece_lower(competition_id: str, snapshot: dict, season: int = 2026) -> None:
     """Seed Super League 1 or Super League 2 from curated rows.
 
-    ESPN publishes `gre.1` but no usable Super League 2 field for this window, so
-    both tiers ship the identities `tools/seed/greece_seed.py` carries (name,
-    ground, capacity) and synthesised squads like a cup stub's. Table rows start
-    level and the fixtures are a full double round robin, so `verify` sees a
-    complete field. GSL2 ships three reserve sides linked by `reserve_of`.
+    Super League 1 prefers ESPN `gre.1` squads, table and fixtures (the Big Four
+    cards map to `data/fc_sheet.csv` in the ratings pass) and falls back to the
+    curated 2026/27 snapshot when ESPN is unavailable. Super League 2 ships the
+    curated identities `tools/seed/greece_seed.py` carries (name, ground,
+    capacity) and synthesised squads like a cup stub's. Table rows start level
+    and the fixtures are a full double round robin, so `verify` sees a complete
+    field. GSL2 ships three reserve sides linked by `reserve_of`.
     """
+    if competition_id == "GSL" and seed_greece_espn(competition_id, season, snapshot):
+        return
     spec = spec_for(competition_id)
     rows = GREECE_GSL if competition_id == "GSL" else GREECE_GSL2
     if not rows:
@@ -2537,6 +2802,71 @@ def seed_greece_lower(competition_id: str, snapshot: dict) -> None:
             taken_players.add(minted)
         seeded.append({
             "id": club_id, "competition_id": competition_id, "country": "Greece",
+            "name": name, "short": city, "abbr": abbr, "nickname": "",
+            "manager": "The Manager", "stadium": stadium, "city": city,
+            "capacity": int(capacity), "formation": "4-2-3-1",
+            "color": color, "color_dark": _shade(color, 0.65),
+            "color_light": _shade(color, 1.35), "shorts": "#ffffff",
+            "gk_color": "#1a1a1a", "text": _ink(color), "style": style,
+            "players": players, "reserve_of": "", "zone": "",
+            "preferred_formation": DEFAULT_FORMATION,
+            "second_formation": "", "formation_source": "stub",
+            "formation_profile": {},
+        })
+    kept = [c for c in snapshot.get("clubs", [])
+            if str(c.get("competition_id", "PL")) != competition_id]
+    snapshot["clubs"] = kept + seeded
+    for club in seeded:
+        club["reserve_of"] = reserve_senior(snapshot, competition_id, str(club["abbr"]),
+                                            str(club["id"]))
+    _seed_lower_table_and_fixtures(competition_id, snapshot, seeded)
+
+
+def seed_czech_lower(competition_id: str, snapshot: dict) -> None:
+    """Seed Chance Liga or Chance Národní Liga from curated rows.
+
+    ESPN publishes `cze.1` but no usable second-tier field for this window, so
+    both tiers ship the identities `tools/seed/czech_seed.py` carries (name,
+    ground, capacity) and synthesised squads like a cup stub's. Table rows start
+    level and the fixtures are a full double round robin, so `verify` sees a
+    complete field. CZ2 ships two reserve sides linked by `reserve_of`. Chance
+    Liga only seeds its 30-matchday regular season; the MD 30 split rounds land
+    at runtime from the locked table (`split_bands`).
+    """
+    spec = spec_for(competition_id)
+    rows = CZECH_CZ1 if competition_id == "CZ1" else CZECH_CZ2
+    if not rows:
+        raise SystemExit(f"{competition_id} has no authored club rows")
+    high, low = spec.get("strength", (70.0, 58.0))
+    size = len(rows)
+    taken = {str(c["id"]) for c in snapshot.get("clubs", [])
+             if str(c.get("competition_id", "PL")) != competition_id}
+    taken_players = {str(p["id"]) for c in snapshot.get("clubs", []) for p in c.get("players", [])
+                     if PLAYER_ID_RE.match(str(p.get("id", "")))}
+    prior = {(str(c.get("abbr", "")), str(c.get("name", ""))): str(c["id"])
+             for c in snapshot.get("clubs", [])
+             if str(c.get("competition_id", "PL")) == competition_id
+             and CLUB_ID_RE.match(str(c.get("id", "")))}
+    seeded: list[dict] = []
+    rank = 0
+    for name, abbr, city, stadium, capacity in rows:
+        club_id = (prior.get((abbr, name))
+                   or club_id_for(competition_id, abbr, taken))
+        taken.add(club_id)
+        rank += 1
+        digest = hashlib.sha1(name.encode("utf-8")).hexdigest()
+        h = int(digest[:8], 16)
+        color = STUB_COLORS[h % len(STUB_COLORS)]
+        style = {k: round(0.5 + _jitter(name + k, 12) / 100.0, 2) for k in STYLE_KEYS}
+        base = float(high) - float(rank - 1) * ((float(high) - float(low))
+                                                / float(max(size - 1, 1)))
+        players = _stub_squad("Czechia", name, int(round(base)))
+        for p in players:
+            minted = player_id_for("", name, str(p["name"]), taken_players)
+            p["id"] = minted
+            taken_players.add(minted)
+        seeded.append({
+            "id": club_id, "competition_id": competition_id, "country": "Czechia",
             "name": name, "short": city, "abbr": abbr, "nickname": "",
             "manager": "The Manager", "stadium": stadium, "city": city,
             "capacity": int(capacity), "formation": "4-2-3-1",
@@ -2710,6 +3040,7 @@ def _stub_rows() -> list[tuple[str, str, list]]:
         ("Scotland", "SCUP", SCOTTISH_STUBS),
         ("Turkey", "TK", TURKISH_STUBS),
         ("Greece", "GFC", GREEK_STUBS),
+        ("Czechia", "CZC", CZECH_STUBS),
     ]
 
 
@@ -2934,6 +3265,17 @@ def _entry_members(snapshot: dict) -> list[dict]:
         add("GFC", club_row, "R32")
     for name in PRIORS["GSC"]["entrants"]:
         add("GSC", club_of("GSL", name), "F")
+    ## MOL Cup: the 18 lower-tier stubs and the 14 eligible Chance Národní Liga
+    ## clubs (B-teams excluded) enter round one (16 ties); the 16 Chance Liga
+    ## clubs join at the round of 32. No Czech Super Cup (discontinued in 2015).
+    for club_row in by_comp.get("CZC", []):
+        add("CZC", club_row, "R1")
+    for club_row in by_comp.get("CZ2", []):
+        if str(club_row.get("reserve_of", "")) != "":
+            continue
+        add("CZC", club_row, "R1")
+    for club_row in by_comp.get("CZ1", []):
+        add("CZC", club_row, "R32")
     return members
 
 
@@ -3075,7 +3417,10 @@ def seed_fixture_count(competition_id: str, size: int) -> int:
     rounds are generated at runtime from the locked MD 33 table. A Greek
     Super League 1 seed carries the 182 double round-robin fixtures of the
     regular season; its 3-way post-split rounds land at runtime from the
-    locked MD 26 table (`split_bands`).
+    locked MD 26 table (`split_bands`). A Czech Chance Liga seed carries the
+    240 double round-robin fixtures of the regular season; its 3-band
+    post-split rounds land at runtime from the locked MD 30 table
+    (`split_bands`).
     """
     rules = COMPETITIONS.get(competition_id, {}).get("rules", {})
     if int(rules.get("split_after", 0)) > 0:
@@ -3645,7 +3990,9 @@ def cmd_seed(args: argparse.Namespace) -> int:
         elif spec.get("source") == "turkey":
             seed_turkey_lower(cid, snapshot)
         elif spec.get("source") == "greece":
-            seed_greece_lower(cid, snapshot)
+            seed_greece_lower(cid, snapshot, args.season)
+        elif spec.get("source") == "czech":
+            seed_czech_lower(cid, snapshot)
         else:
             seed_competition(cid, args.season, snapshot)
         if cid not in TOP_FLIGHTS:
@@ -3779,6 +4126,7 @@ def remap_ratings(snapshot: dict, sheet: list[dict]) -> dict:
     by_club: dict[str, list[dict]] = {}
     by_dob: dict[str, list[dict]] = {}
     by_name: dict[str, list[dict]] = {}
+    by_surname: dict[str, list[tuple[str, dict]]] = {}
     parsed: list[dict] = []
     for row in sheet:
         entry = sheet_player(row)
@@ -3790,6 +4138,9 @@ def remap_ratings(snapshot: dict, sheet: list[dict]) -> dict:
         if entry["dob"]:
             by_dob.setdefault(entry["dob"], []).append(entry)
         by_name.setdefault(_name_key(entry["short_name"]), []).append(entry)
+        surname, initial = _surname_initial(entry["short_name"])
+        if surname:
+            by_surname.setdefault(surname, []).append((initial, entry))
     if not parsed:
         raise SystemExit("the ratings sheet carried no usable player row")
 
@@ -3824,7 +4175,7 @@ def remap_ratings(snapshot: dict, sheet: list[dict]) -> dict:
         for player in club["players"]:
             if str(player["id"]) in assigned:
                 continue
-            row = _lookup_anywhere(player, by_dob, by_name, taken)
+            row = _lookup_anywhere(player, by_dob, by_name, taken, by_surname)
             if row is not None:
                 taken.add(row["player_id"])
                 assigned[str(player["id"])] = row
@@ -3942,6 +4293,7 @@ def _lookup_anywhere(
     by_dob: dict[str, list[dict]],
     by_name: dict[str, list[dict]],
     taken: set[str],
+    by_surname: dict[str, list[tuple[str, dict]]] | None = None,
 ) -> dict | None:
     """A sheet row for a player this club does not carry — a transfer, usually.
 
@@ -3964,12 +4316,19 @@ def _lookup_anywhere(
             [row for row in born if _card_fits(player, row)], taken)
         if found is not None:
             return found
-    if _surname_initial(str(player["name"]))[0] == "":
+    surname, initial = _surname_initial(str(player["name"]))
+    if surname == "":
         return None
-    near = [
-        row for rows in by_name.values() for row in rows
-        if _surname_open(player, row) and _same_line(player, row)
-    ]
+    if by_surname is not None:
+        near = [
+            row for row_initial, row in by_surname.get(surname, [])
+            if (initial == "" or row_initial == initial) and _same_line(player, row)
+        ]
+    else:
+        near = [
+            row for rows in by_name.values() for row in rows
+            if _surname_open(player, row) and _same_line(player, row)
+        ]
     if len(near) == 1:
         return _free(near, taken)
     return None
@@ -4511,6 +4870,18 @@ def cmd_verify(args: argparse.Namespace) -> int:
             for role, need in spec["rules"].get("entrants", {}).items():
                 if roles.get(role, 0) != need:
                     problems.append(f"{cid}: {roles.get(role, 0)} entrants in {role}, expected {need}")
+            if cid == "GFC":
+                members = [row for row in snapshot.get("members", [])
+                           if str(row.get("competition_id", "")) == cid]
+                total = len(members)
+                if total != 50:
+                    problems.append(f"{cid}: {total} field slots, expected 50")
+                club_by_id = {str(club["id"]): club for club in snapshot["clubs"]}
+                for row in members:
+                    club = club_by_id.get(str(row.get("member_id", "")))
+                    if club is not None and str(club.get("reserve_of", "")) != "":
+                        problems.append(
+                            f"{cid}: reserve side {club['id']} entered the Greek Cup")
             continue
         need = CLUB_COUNTS.get(cid, 20)
         clubs = comp_clubs(snapshot, cid)
@@ -4553,8 +4924,13 @@ def cmd_verify(args: argparse.Namespace) -> int:
         if sum(1 for p in club["players"] if p["squad"] == "starter") != 11:
             problems.append(f"{club['id']}: needs eleven starters")
         senior = str(club.get("reserve_of", ""))
-        if senior != "" and senior not in known_clubs:
-            problems.append(f"{club['id']}: reserve_of {senior} is not a club")
+        if senior != "":
+            if senior not in known_clubs:
+                problems.append(f"{club['id']}: reserve_of {senior} is not a club")
+            else:
+                senior_club = next(c for c in snapshot["clubs"] if str(c["id"]) == senior)
+                if str(senior_club.get("competition_id", "")) == str(club.get("competition_id", "")):
+                    problems.append(f"{club['id']}: shares a tier with senior {senior}")
         for p in club["players"]:
             problems.extend(_audit_card(club["id"], p))
     for comp_id, mapping in RESERVE_OF.items():

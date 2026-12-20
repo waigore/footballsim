@@ -84,62 +84,33 @@ func _header(p) -> void:
 		ball_kicked.emit(0.5)
 
 
-func _attempt_tackle(d, carrier) -> void:
-	if _keeper_held(carrier):
-		MatchKeeperChecks.audit("hold", {"holding": true, "stripped": false})
+func _audit_tackle(d: MatchPlayer, carrier: MatchPlayer, release: String,
+		knock_dir: Vector2, in_box: bool) -> void:
+	if not MatchContactConstraints.enabled:
 		return
-	var protected := _keeper_feet_protected(carrier)
-	if protected:
-		MatchKeeperChecks.audit("contest", {"protected": true, "stripped": false,
-			"touch_transferred": false})
-	d.cooldown = 0.52
-	d.state = "tackle"
-	d.action_t = 0.25
-	var dist = d.pos.distance_to(carrier.pos)
-	var def: float = d.attr["def"] / 100.0
-	var dri: float = carrier.attr["dri"] / 100.0
-	var rel: Vector2 = carrier.pos - d.pos
-	var align: float = clampf(d.facing.dot(rel.normalized()) if rel.length() > 0.01 else 0.0, -1.0, 1.0)
-	var speed_adv: float = clampf((carrier.vel.length() - d.vel.length()) / 8.0, -1.0, 1.0)
-	var chance: float = 0.10 + def * 0.50 - dri * 0.30 + (1.0 - dist / 1.9) * 0.22 + align * 0.10 - maxf(0.0, speed_adv) * 0.14
-	if not neutral_venue:
-		chance += 0.020 if d.team == home_team else -0.015
-
-
-	chance += MatchContact.tackle_bonus(style_of(d.team))
-	chance = clampf(chance, 0.04, 0.60)
-	if rng.randf() < chance:
-		if protected:
-			return
-		d.stats["tackles"] += 1
-		stats[d.team]["tackles"] += 1
-		carrier.stats["dispossessions"] = int(carrier.stats.get("dispossessions", 0)) + 1
-		carrier.has_ball = false
-		carrier.cooldown = 0.45
-		ball.owner_id = -1
-		_note_touch(d)
-		ball.shot_team = -1
-		ball.assist_id = -1
-		ball.pos = carrier.pos + (d.pos - carrier.pos).normalized() * 0.35
-		var away_dir := Vector2(attacking_dir(d.team), rng.randf_range(-0.75, 0.75)).normalized()
-		ball.vel = away_dir * rng.randf_range(2.0, 4.5)
-		ball.z = 0.0
-		ball.vz = 0.0
-		possession_team = d.team
-		possession_loose = true
-		_add_involvement(d, "tackle", "Tackle won", d.pos)
-		_flash(0.25)
-	else:
-		var foul_p: float = 0.0055 + (1.0 - def) * 0.007
-		if d.pos.distance_to(own_goal_pos(carrier.team)) < 30.0:
-			foul_p += 0.02
-		if in_penalty_box(carrier.pos, d.team):
-			foul_p *= 0.40
-
-
-		foul_p *= MatchContact.foul_multiplier(style_of(d.team))
-		if rng.randf() < foul_p:
-			_award_foul(d, carrier)
+	var away: Vector2 = d.pos - carrier.pos
+	if away.length() <= 0.0001:
+		away = Vector2(float(attacking_dir(d.team)), 0.0)
+	var away_dir: Vector2 = away.normalized()
+	var own_away: Vector2 = d.pos - own_goal_pos(d.team)
+	var knock: bool = release == "loose"
+	MatchContactConstraints.audit("tackle", {
+		"won": true, "stripped": not bool(carrier.has_ball), "release": release,
+		"claimed": int(ball.owner_id) == int(d.id),
+		"carrier_lockout": float(carrier.cooldown),
+		"tackler_lockout": float(d.cooldown),
+		"action_time": float(d.action_t),
+		"carrier_touched": false,
+		"knock_speed": ball.vel.length() if knock else 0.0,
+		"knock_z": ball.z if knock else 0.0,
+		"knock_vz": ball.vz if knock else 0.0,
+		"knock_away_dot": knock_dir.dot(away_dir) if knock else 0.0,
+		"knock_start_dot": (ball.pos - carrier.pos).dot(away) if knock else 0.0,
+		"knock_start_offset": ball.pos.distance_to(d.pos) if knock else 0.0,
+		"in_own_box": in_box,
+		"own_goal_dot": knock_dir.dot(own_away.normalized())
+			if (knock and in_box and own_away.length() > 0.0001) else 0.0,
+	})
 
 func _award_foul(fouler, victim) -> void:
 	var box = in_penalty_box(victim.pos, fouler.team)

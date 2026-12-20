@@ -1,6 +1,20 @@
 extends GdToolsTest
 
 
+class WatchPlayer:
+	var team := 0
+	var key := ""
+	var stats := {}
+	var yellow := 0
+	var red := false
+	var injured := false
+
+
+class WatchEngine:
+	var appeared: Array = []
+	var teams: Array = []
+
+
 var SAVE_DIR := TestScratch.dir("saves_test_availability")
 var CACHE_DIR := TestScratch.dir("cache_test_availability")
 const SEED := 4242
@@ -315,15 +329,28 @@ func test_an_auto_fixture_can_injure_and_the_season_keeps_it() -> void:
 	PLDatabase.execute("DELETE FROM league_absence;")
 
 func test_a_watched_fixture_settles_cards_and_injuries_through_the_same_path() -> void:
-	var out := TestMatchEnvelope.settle_watch(season.record, SEED, "ENG-MUN1", "ENG-MCI1",
-		"2026-08-15", 1)
-	assert_true(bool(out["found"]), "the engine fielded no home pair")
+	var home := "ENG-MUN1"
+	var team := TeamData.get_team(home)
+	var starters: Array = team["starters"]
+	assert_gte(starters.size(), 2, "the club has too few starters")
+	var hurt := str((starters[0] as Dictionary)["id"])
+	var booked := str((starters[1] as Dictionary)["id"])
+	var hurt_player := WatchPlayer.new()
+	hurt_player.key = hurt
+	hurt_player.injured = true
+	var booked_player := WatchPlayer.new()
+	booked_player.key = booked
+	booked_player.yellow = 2
+	var engine := WatchEngine.new()
+	engine.teams = [{"id": home}, {"id": "ENG-MCI1"}]
+	engine.appeared = [hurt_player, booked_player]
+	LeagueSettle.watch(season.record, engine, [], SEED, "2026-08-15", 1)
 	var kinds := {}
-	for row in SeasonAvailability.rows(str(out["home_club"])):
+	for row in SeasonAvailability.rows(home):
 		kinds[str(row["player_id"])] = str(row["kind"])
-	assert_eq(str(kinds.get(str(out["hurt_id"]), "")), "injury",
+	assert_eq(str(kinds.get(hurt, "")), "injury",
 		"the engine's injury did not reach the season")
-	assert_eq(str(kinds.get(str(out["booked_id"]), "")), "suspension",
+	assert_eq(str(kinds.get(booked, "")), "suspension",
 		"a second yellow in the engine did not ban")
 
 func test_backing_out_of_a_briefing_cancels_the_watch() -> void:
