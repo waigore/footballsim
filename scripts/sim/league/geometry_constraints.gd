@@ -84,9 +84,5 @@ static func clear() -> void:
 	ConstraintBreaches.clear_domain(DOMAIN)
 
 
-static func _record(found: Array) -> void:
-	ConstraintBreaches.record(DOMAIN, found)
-
-
 static func _finish(scope: String, found: Array) -> Dictionary:
 	return finish(DOMAIN, scope, found, assert_on_breach)

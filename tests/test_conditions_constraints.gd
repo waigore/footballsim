@@ -267,6 +267,15 @@ func test_one_domain_base_reports_under_its_slug() -> void:
 	assert_eq(str(report["scope"]), "league", "the shared finish dropped its scope")
 
 
+func test_finish_unique_reports_raw_findings() -> void:
+	var found := [{"id": "C-REG-01", "detail": "x"}]
+	var report := ConstraintDomain.finish_unique("conditions-test", "open", found, false,
+		{"checked": 1, "deferred": 0, "total": 1}, false)
+	assert_false(bool(report["ok"]), "a custom finish read green on a breach")
+	assert_eq(int(report["count"]), 1, "a custom finish dropped its finding")
+	assert_eq(int(report["total"]), 1, "a custom finish dropped its counts")
+
+
 func test_the_log_merge_dedupes_and_caps() -> void:
 	var log: Array = ConstraintRegistry.merge([], [{"id": "C-REG-01", "detail": "x"}])
 	log = ConstraintRegistry.merge(log, [{"id": "C-REG-01", "detail": "x"}])
