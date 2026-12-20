@@ -171,7 +171,7 @@ static func _turkey_limits(team: Dictionary, competition_id: String, stage: Stri
 	if club.is_empty() or MarketWindows.country_of_club(club) != MarketTurkey.ASSOCIATION:
 		return []
 	var details: Array = []
-	details.append_array(TurkeyLineupLaw.sheet_breaches(club_id, competition_id, xi, pool,
+	details.append_array(TurkeyLineupLaw.pitch_breaches(club_id, competition_id, xi, pool,
 		ineligible, unavailable))
 	if competition_id == TurkeyLineupLaw.TURKEY_CUP:
 		details.append_array(TurkeyLineupLaw.cup_breaches(club_id, stage, ineligible))

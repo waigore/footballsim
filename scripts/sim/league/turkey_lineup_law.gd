@@ -40,7 +40,7 @@ static func foreign_ids(club_id: String) -> Dictionary:
 	return out
 
 
-static func sheet_breaches(club_id: String, competition_id: String, xi: Array,
+static func pitch_breaches(club_id: String, competition_id: String, xi: Array,
 		pool: Array, ineligible: Dictionary, unavailable: Dictionary) -> Array:
 	var cap := cap_for(competition_id, club_id)
 	if cap < 0:
@@ -62,7 +62,7 @@ static func sheet_breaches(club_id: String, competition_id: String, xi: Array,
 			fielded += 1
 	if fielded <= allowed:
 		return []
-	return ["the %s sheet fields %d foreigners against %d allowed"
+	return ["the %s eleven fields %d foreigners against %d allowed"
 		% [competition_id, fielded, allowed]]
 
 
