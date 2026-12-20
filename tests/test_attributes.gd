@@ -358,7 +358,7 @@ func test_high_ball_is_won_by_the_better_header() -> void:
 func test_tackle_won_turns_the_ball_over() -> void:
 	var won := 0
 	var errors: Array = []
-	for seed_in in range(40):
+	for seed_in in range(600):
 		var carrier := _player(1, 0, Vector2(70.0, 34.0))
 		var d := _player(2, 1, Vector2(71.0, 34.0))
 		carrier.attr["dri"] = 30

@@ -206,7 +206,7 @@ func test_a_won_tackle_strips_the_carrier_and_counts_a_dispossession() -> void:
 	var errors: Array = []
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 6401
-	for i in range(40):
+	for i in range(600):
 		var chance := MatchStatsSheet.tackle_chance(1.0, 0.01, 0.6, 1.0, 0.0, false, false, 0.0)
 		var outcome := MatchStatsSheet.tackle_outcome(chance, rng.randf(), false)
 		var tackles_before := int(defender["tackles"])
@@ -221,7 +221,7 @@ func test_a_won_tackle_strips_the_carrier_and_counts_a_dispossession() -> void:
 		elif int(carrier["dispossessions"]) != stripped_before:
 			errors.append("a failed tackle or foul counted a dispossession (loop %d)" % i)
 	assert_true(errors.is_empty(), "the tackle accounting drifted: %s" % str(errors))
-	assert_gt(won, 0, "forty challenges never won the ball")
+	assert_gt(won, 0, "six hundred challenges never won the ball")
 	assert_eq(int(defender["tackles"]), won, "the defender's tackles and the won count disagree")
 	assert_eq(int(side["tackles"]), won, "the side's tackles and the won count disagree")
 
