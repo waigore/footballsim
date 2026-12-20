@@ -595,6 +595,24 @@ func test_the_super_kupa_semi_finals_name_both_neutral_venues() -> void:
 		"the Turkiye Kupasi final lost its venue")
 	assert_eq(CupHosting.venue_for("TK", "R1", 0), "",
 		"a lower-tier hosted round gained a neutral venue")
+	var home := str(PLDatabase.row(
+		"SELECT id FROM club WHERE competition_id = 'TSL' AND stub = 0 ORDER BY id LIMIT 1;"
+		).get("id", ""))
+	assert_true(home != "", "the seed has no Super Lig club for the venue probe")
+	var first := {"id": "cup-TSK-SF-00-1", "competition_id": "TSK", "stage": "SF",
+		"home_club_id": home, "away_club_id": home}
+	var second := {"id": "cup-TSK-SF-01-1", "competition_id": "TSK", "stage": "SF",
+		"home_club_id": home, "away_club_id": home}
+	assert_eq(MatchVenue.name_of(first, home), "Konya Büyükşehir Stadium",
+		"the first Super Kupa semi-final fixture lost its venue")
+	assert_eq(MatchVenue.name_of(second, home), "Gaziantep Stadium",
+		"the second Super Kupa semi-final fixture lost its venue")
+	assert_eq(str(MatchBenchRules.for_fixture("TSK", "SF", 1, true, {}, first)
+		.get("venue", "")), "Konya Büyükşehir Stadium",
+		"the first Super Kupa semi-final match rules lost their venue")
+	assert_eq(str(MatchBenchRules.for_fixture("TSK", "SF", 1, true, {}, second)
+		.get("venue", "")), "Gaziantep Stadium",
+		"the second Super Kupa semi-final match rules lost their venue")
 
 
 func _pair_has(pairs: Array, a: String, b: String) -> bool:
