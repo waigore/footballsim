@@ -299,6 +299,7 @@ func _install_fixtures() -> int:
 			for fx in built:
 				fx["kickoff"] = FixtureCalendar.add_years(str(fx["kickoff"]), index)
 		if not built.is_empty() and season.record.fixtures.install(built, cid, false):
+			FixtureScheduler.settle(season.save)
 			done += 1
 	return done
 

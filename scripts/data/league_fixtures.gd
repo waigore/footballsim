@@ -50,7 +50,6 @@ func install(fixtures: Array, competition_id: String, set_clock: bool = true) ->
 		save.set_status("in_progress")
 	LeagueInterest.note_install()
 	PLDatabase.transaction("COMMIT;")
-	FixtureScheduler.settle(save)
 	return true
 
 
