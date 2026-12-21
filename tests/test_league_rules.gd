@@ -302,12 +302,33 @@ func test_an_exit_never_costs_the_report_a_goal() -> void:
 	assert_gt(injury_reports, 0, "the sweep never injured a body")
 
 
-func test_a_watched_match_takes_an_injured_player_out_of_play() -> void:
-	var out := TestMatchEnvelope.injury_outcome(321, "ENG-MUN1", "ENG-MCI1")
-	assert_true(bool(out["found"]), "the engine fielded no outfield player")
-	assert_true(bool(out["injured"]), "the knock did not take")
-	assert_true(bool(out["sent_off"]) or not bool(out["still_named"]),
-		"an injured player stayed available to the engine")
+func test_an_injured_player_is_replaced_or_leaves_the_pitch() -> void:
+	var club := "ENG-MUN1"
+	var team := PLRepositoryPlayers.shared().team(club)
+	var on_pitch: Array = []
+	var appeared := {}
+	var hurt := {}
+	for raw in team.get("starters", []):
+		var row: Dictionary = raw
+		var player_id := str(row.get("id", ""))
+		appeared[player_id] = true
+		on_pitch.append(player_id)
+		if hurt.is_empty() and str(row.get("role", "")) != "GK":
+			hurt = row
+	assert_false(hurt.is_empty(), "the club fielded no outfield player")
+	var off := {"id": str(hurt.get("id", "")), "role": str(hurt.get("role", "")),
+		"is_gk": false}
+	var healthy := MatchBenchSheet.injury_outcome(club, team, {},
+		{"subs_left": 5, "window_available": true}, on_pitch, appeared, off)
+	assert_true(bool(healthy["replaced"]), "an injury with a full bench found no replacement")
+	assert_false(bool(healthy["sent_off"]), "a replaced injury still sent the player off")
+	assert_false(((healthy["plan"] as Dictionary).get("player", {}) as Dictionary).is_empty(),
+		"the injury plan named no substitute")
+	var spent := MatchBenchSheet.injury_outcome(club, team, {},
+		{"subs_left": 0, "window_available": false}, on_pitch, appeared, off)
+	assert_false(bool(spent["replaced"]), "an injury replaced with no changes left")
+	assert_true(bool(spent["sent_off"]), "an injury with no replacement kept the player on")
+	assert_eq(str(spent["reason"]), "no_change", "a spent bench reported another reason")
 
 
 func test_a_red_and_an_injury_keep_one_exit_minute() -> void:

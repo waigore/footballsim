@@ -4,7 +4,7 @@ extends RefCounted
 
 const POOL := "UEFA"
 const EFL := "EFLC"
-const APPEARANCE := "appearance"
+const APPEARANCE := LeagueReport.APPEARANCE
 const QUALIFYING := [
 	"Q1", "Q2", "Q2CH", "Q2LP", "Q2MP", "Q3", "Q3CH", "Q3LP", "Q3MP",
 	"PO", "POCH", "POLP", "POMP",
