@@ -21,35 +21,6 @@ const RESULT_DRAW := "D"
 const RESULT_LOSS := "L"
 
 
-static func record_watch(fixture_id: String, kickoff: String, season_index: int,
-		_competition_id: String, engine: MatchEngine) -> int:
-	if engine == null or fixture_id == "":
-		return 0
-	var goals := [int(engine.score[0]), int(engine.score[1])]
-	var written := 0
-	for p in engine.appeared:
-		var player_id := str(p.key)
-		if player_id == "":
-			continue
-		var side := int(p.team)
-		var stats: Dictionary = p.stats
-		var rating := clampf(PLSimStats.rating(stats), FLOOR, CEILING)
-		var row := {
-			"player_id": player_id, "fixture_id": fixture_id, "kickoff": kickoff,
-			"season_index": season_index, "rating": rating,
-			"goals": int(stats.get("goals", 0)),
-			"assists": int(stats.get("assists", 0)),
-			"yellow": int(p.yellow),
-			"red": 1 if p.red else 0,
-			"own_goal": 0,
-			"result": result_of(goals, side),
-		}
-		if upsert(row):
-			written += 1
-			prune(player_id)
-	return written
-
-
 static func record_auto(fixture_id: String, kickoff: String, season_index: int,
 		_competition_id: String, _home: String, _away: String, home_xi: Array,
 		away_xi: Array, events: Array, home_goals: int, away_goals: int) -> int:

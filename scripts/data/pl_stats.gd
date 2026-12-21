@@ -52,25 +52,6 @@ static func player_line(player, club_id: String, minutes: int = 90) -> Dictionar
 	}
 
 
-static func record_match(engine) -> bool:
-	var lines: Array = []
-	for p in engine.appeared:
-		if str(p.key) == "":
-			continue
-		lines.append(player_line(p, str(engine.teams[p.team]["id"]), 90))
-	var ok := record({
-		"home": str(engine.teams[0]["id"]),
-		"away": str(engine.teams[1]["id"]),
-		"score": [engine.score[0], engine.score[1]],
-		"players": lines,
-	})
-
-
-	if ok and LeagueSeason.active != null:
-		LeagueSeason.engine_finished(engine)
-	return ok
-
-
 static func record(summary: Dictionary) -> bool:
 	var players: Array = summary.get("players", [])
 	if players.is_empty():

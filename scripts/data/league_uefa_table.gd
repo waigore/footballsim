@@ -7,7 +7,7 @@ static func order(rows: Array, competition_id: String, season_index: int) -> Arr
 		return []
 	var opponents := _opponents(competition_id, rows)
 	var discipline := _discipline(competition_id, season_index)
-	var values := LeagueUefaCoefficients.club_five_year(LeagueSave.current, season_index)
+	var values := LeagueUefaWindow.club_five_year(LeagueSave.current, season_index)
 	var out: Array = rows.duplicate()
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		var left := str(a.get("club_id", ""))
@@ -49,7 +49,7 @@ static func _opponents(competition_id: String, rows: Array) -> Dictionary:
 	for fx in PLDatabase.rows(
 			"SELECT home_club_id, away_club_id, home_goals, away_goals FROM league_fixture "
 			+ "WHERE competition_id = ? AND stage = ? AND status = 'played';",
-			[competition_id, LeagueUefa.LEAGUE_STAGE]):
+			[competition_id, CompetitionRules.LEAGUE_STAGE]):
 		var home := str(fx["home_club_id"])
 		var away := str(fx["away_club_id"])
 		_tally(aggs, home, int(fx["home_goals"]), int(fx["away_goals"]))

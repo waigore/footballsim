@@ -115,7 +115,7 @@ static func record_engine(season: LeagueSeason, engine: MatchEngine) -> void:
 		tie_winner = str(LeagueUefaState.record_engine(season, fx, engine).get("winner", ""))
 	season.record.report.save_result(fixture_id, home, away,
 		str(fx["home_club_id"]), str(fx["away_club_id"]), table, cid,
-		pens.x, pens.y, extra_time, tie_winner, LeagueReport.abandoned_kind(engine))
+		pens.x, pens.y, extra_time, tie_winner, LeagueSettle.abandoned_kind(engine))
 	season.record.report.add_events(events)
 	_record_appearances(season.record, fixture_id, cid, engine)
 	SeasonCondition.apply_engine(engine)
@@ -124,7 +124,7 @@ static func record_engine(season: LeagueSeason, engine: MatchEngine) -> void:
 	LeagueHighlights.store_watch(season.record, int(season.rng.seed), fixture_id, season.captured,
 		str(fx["home_club_id"]), str(fx["away_club_id"]))
 	JobTick.after_fixture(season.save, fixture_id, str(fx["home_club_id"]),
-		str(fx["away_club_id"]), home, away, LeagueReport.abandoned_kind(engine),
+		str(fx["away_club_id"]), home, away, LeagueSettle.abandoned_kind(engine),
 		str(fx["kickoff"]))
 	season.captured = []
 	PLDatabase.transaction("COMMIT;")
