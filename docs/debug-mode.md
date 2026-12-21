@@ -17,46 +17,72 @@ tools/e2e/launch_game_debug.sh --restart --debug-port=9000
 tools/e2e/launch_game_debug.sh -- --home=ARS --away=LIV
 ```
 
-The wrapper takes the same flags as `launch_game.sh`, adds `--debug`, and prints
-the bridge URL.
+Same flags as `launch_game.sh`, plus `--debug`; prints the bridge URL.
 
-When on, `main.gd` mounts one `DebugHost` node and a small `DEBUG :8765` badge
-sits at the bottom-right. It never takes taps. When off, nothing is created: no
-node, no buffers, no signal connections, no open port.
+When on, `main.gd` mounts one `DebugHost` and a tap-through `DEBUG :8765` badge
+(`DEBUG (bridge off)` if the port is busy). When off, nothing is created.
 
 ## Breadcrumbs
 
-A 500-entry ring buffer of what the player did: `screen`, `page`, `action`,
-`key`, `god_action` and `match` entries, each with `seq`, `t_ms`, `wall`,
-`screen`, `target` and `detail`. Sources: a per-frame screen poll, shell /
-league / wiki state signals, interest toggles, left clicks and taps (HUD door,
-player, pre-match door or the Control under the pointer), key presses (key name
-only, never mouse movement) and match lifecycle events. It reads no RNG.
+A 500-entry ring of `screen`, `page`, `action`, `key`, `god_action` and `match`
+entries (`seq`, `t_ms`, `wall`, `screen`, `target`, `detail`) from screen polls,
+shell / league / wiki signals, clicks and taps (named HUD door, player or
+Control), key names and match lifecycle. It reads no RNG.
 
 ## Match trace
 
-`DebugHost` turns `engine.trace_enabled` on for the live engine and rebinds on
-every new match. Every guarded sim call site emits one entry (`pass`, `claim`,
-`dribble`, `tackle`, `shot`, `save`, `run_start`, `press_switch`, `gk_dive`,
-`out_of_play`, `restart_exec` plus every match event). The last 1,000 entries
-are kept, with 600 frames of ball, referee and player kinematics at 10 Hz in
-packed arrays. `query()` filters by clock, tick, type and player and adds
-one-line timeline strings.
+`DebugHost` turns `engine.trace_enabled` on for each live engine. Every guarded
+sim call site emits one entry (`pass`, `claim`, `dribble`, `tackle`, `shot`,
+`save`, `run_start`, `press_switch`, `gk_dive`, `out_of_play`, `restart_exec`
+plus every match event). It keeps 1,000 entries and 600 frames (10 Hz) of ball,
+referee and player kinematics. Formal checks:
+`data/match_trace_constraints.md`; full matches via `tools/sim/match_trace.gd`.
 
-Formal checks: `data/match_trace_constraints.md` (zero perturbation, ledger
-parity, frame fidelity); full matches via `tools/sim/match_trace.gd`.
+## Capture
+
+**F1** (desktop) or the draggable **DBG** pill (touch) grabs the frame, pauses
+the tree (match `paused` untouched) and asks for a drag-select, a Bug /
+Enhancement tag and a required comment. Esc, F1, Cancel or Back exits.
+
+Each incident gets a copyable `DBG-XXXXX` key and is written to
+`user://debug/incidents/<key>/`: `incident.json` (rect, breadcrumbs, affected
+Controls, plus pitch entities, HUD regions and summary on the match),
+`full.png`, `crop.png`, `match_trace.json` (30 s actions, 15 s frames).
+
+## Bridge
+
+Read-only HTTP GET + JSON on `127.0.0.1:<port>`, polled each frame (also while
+frozen). Unknown keys or paths give 404 `{error}`; other methods give 405.
+
+```bash
+curl 127.0.0.1:8765/health
+curl 127.0.0.1:8765/state                 # screen, nav stacks, paused, viewport
+curl 127.0.0.1:8765/ui-tree
+curl '127.0.0.1:8765/breadcrumbs?limit=50'
+curl 127.0.0.1:8765/incidents             # this and earlier sessions
+curl 127.0.0.1:8765/incidents/DBG-7K3Q9
+curl -o crop.png '127.0.0.1:8765/incidents/DBG-7K3Q9/screenshot?frame=crop'   # or full
+curl 127.0.0.1:8765/incidents/DBG-7K3Q9/match-trace
+curl 127.0.0.1:8765/match/state           # 404 no_active_match off the match
+curl '127.0.0.1:8765/match/trace?window=15&types=pass,shot&player_id=7&include=roster,actions,timeline,frames&limit=200'
+adb forward tcp:8765 tcp:8765             # Android debug build
+iproxy 8765 8765                          # iOS debug build (libimobiledevice)
+```
 
 ## Code map
 
+All under `scripts/debug/` unless noted.
+
 | Path | Role |
 |------|------|
-| `scripts/debug/debug_mode.gd` | `--debug`, feature tag, `--debug-port` |
-| `scripts/debug/debug_host.gd` | Owns every debug part; mounted only when on |
-| `scripts/debug/debug_badge.gd` | Theme-styled status badge |
-| `scripts/debug/debug_breadcrumbs.gd` · `debug_breadcrumb_feed.gd` | Ring buffer · signal and input wiring |
-| `scripts/debug/debug_screens.gd` · `debug_ui_tree.gd` | Current screen name · pointer target lookup |
+| `debug_mode.gd` · `debug_host.gd` · `debug_badge.gd` | Switch and port · owner of every part · badge |
+| `debug_breadcrumbs.gd` · `debug_breadcrumb_feed.gd` | Ring buffer · signal and input wiring |
+| `debug_screens.gd` · `debug_ui_tree.gd` | Screen name · pointer target, affected and full UI tree |
 | `scripts/sim/match_engine/match_trace.gd` | Pure payload builders (sim side) |
-| `scripts/debug/debug_match_trace.gd` · `debug_trace_format.gd` | Trace ring buffers · timeline lines |
+| `debug_match_trace.gd` · `debug_trace_format.gd` | Trace ring buffers · timeline lines |
+| `debug_capture_flow.gd` · `debug_capture.gd` | Freeze + incident build · capture overlay |
+| `debug_incident_store.gd` · `debug_match_probe.gd` | Keys + files · pitch / HUD hit tests |
+| `debug_bridge.gd` · `debug_bridge_routes.gd` · `debug_http.gd` | Socket poll · endpoints · HTTP framing |
 
 Rules: the sim (`scripts/sim/**`) never loads `scripts/debug/**`. Debug chrome is
 built in code from `UiTheme`, so it adds no painted canvas and no catalogue
