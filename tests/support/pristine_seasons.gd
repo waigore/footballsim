@@ -31,6 +31,10 @@ static func is_active(season: LeagueSeasonCore) -> bool:
 	return season != null and LeagueSeasonCore.active == season
 
 
+static func active() -> LeagueSeasonCore:
+	return LeagueSeasonCore.active
+
+
 static func set_active(season: LeagueSeasonCore) -> void:
 	LeagueSeasonCore.active = season
 
