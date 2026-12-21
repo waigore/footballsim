@@ -55,6 +55,10 @@
   "NOR": {
    "code": "NFF",
    "name": "Norway"
+  },
+  "AUT": {
+   "code": "ÖFB",
+   "name": "Austria"
   }
  },
  "defaults": [
@@ -251,6 +255,20 @@
      "close": "2027-03-31"
     }
    ]
+  },
+  "AUT": {
+   "2026-27": [
+    {
+     "id": "summer",
+     "open": "2026-06-23",
+     "close": "2026-09-03"
+    },
+    {
+     "id": "winter",
+     "open": "2027-01-03",
+     "close": "2027-02-08"
+    }
+   ]
   }
  },
  "generated": {
@@ -269,6 +287,10 @@
   "NOR": [
    {"id": "summer", "open": "07-24", "close": "08-31"},
    {"id": "winter", "open": "01-30", "close": "03-31"}
+  ],
+  "AUT": [
+   {"id": "summer", "open": "06-23", "close": "09-03"},
+   {"id": "winter", "open": "01-03", "close": "02-08"}
   ]
  }
 }

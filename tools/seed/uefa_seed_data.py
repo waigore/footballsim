@@ -173,6 +173,16 @@ ACCESS = {
         "UEL": {"PO": [("cup", "CZC")], "Q2": [("place", 3)]},
         "UECL": {"Q2MP": [("place", 4)]},
     },
+    # Austria at frozen rank 13 (#1897): 1st to the UCL play-off (champions
+    # path), 2nd to UCL Q2 league path, the ÖFB-Cup winner to UEL Q3 main path,
+    # 3rd to UECL Q2 main path and the Austrian UECL Play-off winner to the
+    # second UECL Q2 main-path slot -- the `playoff` slot kind, as in the
+    # Netherlands. The sim resolves the play-off field from the split table.
+    "AUT": {
+        "UCL": {"POCH": [("place", 1)], "Q2LP": [("place", 2)]},
+        "UEL": {"Q3MP": [("cup", "OFC")]},
+        "UECL": {"Q2MP": [("place", 3), ("playoff", "UECL")]},
+    },
     # Norway at frozen rank 11 (#1907): 1st to the UCL play-off (champions
     # path), 2nd to UCL Q3 league path, the NM Cupen winner to the UEL play-off,
     # 3rd to UEL Q2 and 4th to UECL Q2 main path. No `playoff` slot. Norway is
@@ -189,7 +199,7 @@ ACCESS = {
 ASSOCIATION_LEAGUE = {"ENG": "PL", "ESP": "LL", "GER": "BL", "ITA": "SA", "NED": "ER",
                       "FRA": "FL", "POR": "LP1", "BEL": "JP", "SCO": "SPL",
                       "TUR": "TSL", "GRE": "GSL", "CZE": "CZ1",
-                      "NOR": "ELS"}
+                      "AUT": "ABL", "NOR": "ELS"}
 
 ## Clubs that already ship in a domestic tier, keyed by the name the UEFA entrant
 ## list uses where it differs from the seed.
