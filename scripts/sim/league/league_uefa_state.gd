@@ -219,10 +219,15 @@ static func record_auto(season: LeagueSeason, fixture: Dictionary,
 
 static func record_engine(season: LeagueSeason, fixture: Dictionary,
 		engine: MatchEngine) -> Dictionary:
+	return record_decider(season, fixture, engine.decider_result())
+
+
+static func record_decider(season: LeagueSeason, fixture: Dictionary,
+		result: MatchDeciderSheet) -> Dictionary:
 	if season == null or season.save == null:
 		return {}
 	var competition_id := str(fixture.get("competition_id", ""))
 	var round_id := str(fixture.get("stage", ""))
 	if not LeagueUefa.is_continental(competition_id) or round_id == LeagueUefa.LEAGUE_STAGE:
 		return {}
-	return LeagueCupTie.record_engine(season, fixture, engine)
+	return LeagueCupTie.record_decider(season, fixture, result)
