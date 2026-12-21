@@ -121,11 +121,14 @@ static func _split_dividers(view: Dictionary, order: LeagueTableSort, rows: Arra
 		return _three_bands(bands, rows.size(), int(rules.get("split_after", 0)))
 	if rows.size() != 12:
 		return []
-	var lock := ScottishSplit.locked(LeagueSave.current, "SPL")
+	var after := int(rules.get("split_after", 0))
+	var lock := AustrianSplit.locked(LeagueSave.current, AustrianSplit.ABL) \
+		if after == AustrianSplit.AFTER else ScottishSplit.locked(LeagueSave.current, "SPL")
 	var locked := not lock.is_empty()
 	return [{
 		"after": 6, "height": 18.0, "locked": locked,
-		"label": "TOP SIX / BOTTOM SIX" if locked else "TOP 6 / BOTTOM 6 SPLIT AFTER MD 33",
+		"label": "TOP SIX / BOTTOM SIX" if locked
+			else "TOP 6 / BOTTOM 6 SPLIT AFTER MD %d" % after,
 	}]
 
 
