@@ -12,6 +12,8 @@ const CLUBS := 14
 const PRE := 182
 const ROUNDS_SHORT := 6
 const ROUNDS_LONG := 10
+const SPEC := {"meta": META, "competition_id": GSL, "after": AFTER, "pre": PRE,
+	"clubs": CLUBS, "prefix": "gsl-sp"}
 
 
 static func locked(save: LeagueSave, competition_id: String) -> Dictionary:
@@ -31,21 +33,12 @@ static func post_installed(season: LeagueSeason) -> bool:
 
 
 static func maybe_apply(season: LeagueSeason) -> bool:
-	if season == null or season.save == null or season.record == null:
-		return false
-	if not season.save.actives.has(GSL):
-		return false
-	var lock := locked(season.save, GSL)
-	if not lock.is_empty():
-		if post_installed(season):
-			return false
-		return _install(season, lock)
-	if not pre_split_complete(season):
-		return false
-	var rows: Array = season.record.standings.table(GSL)
-	if rows.size() < CLUBS:
-		return false
-	return _install(season, _bands(season, rows))
+	var step := SplitLock.next_step(season, SPEC)
+	if step.has("lock"):
+		return _install(season, step["lock"])
+	if step.has("rows"):
+		return _install(season, _bands(season, step["rows"]))
+	return false
 
 
 static func settle(season: LeagueSeason) -> bool:
@@ -64,14 +57,13 @@ static func _install(season: LeagueSeason, lock: Dictionary) -> bool:
 	if championship.size() != CHAMP or europe.size() != EUROPE or relegation.size() != REL:
 		return false
 	var home_of := SplitLock.pair_home_counts(GSL, AFTER)
-	var rounds := _rounds(championship, europe, relegation, home_of)
-	var kickoffs := SplitLock.dates(season, GSL, AFTER, ROUNDS_LONG, "2026-08-22")
-	if not SplitLock.write_fixtures(
-			GSL, "gsl-sp", rounds, kickoffs, season.save.season_index(), AFTER):
-		return false
-	season.save.put_meta(META, JSON.stringify(lock))
-	season.record.standings.recompute()
-	return true
+	var host := func(a: String, b: String) -> String: return SplitLock.post_home(a, b, home_of)
+	var bands: Array = [
+		_double(SplitLock.orient(championship, host)),
+		_double(SplitLock.orient(europe, host)),
+		_double(SplitLock.orient(relegation, host)),
+	]
+	return SplitLock.install(season, SPEC, bands, lock, "2026-08-22")
 
 
 static func _bands(season: LeagueSeason, rows: Array) -> Dictionary:
@@ -101,33 +93,7 @@ static func _bands(season: LeagueSeason, rows: Array) -> Dictionary:
 	}
 
 
-static func _rounds(championship: Array, europe: Array, relegation: Array,
-		home_of: Dictionary) -> Array:
-	var bands: Array = [
-		_band_rounds(championship, home_of),
-		_band_rounds(europe, home_of),
-		_band_rounds(relegation, home_of),
-	]
-	var out: Array = []
-	for r in range(ROUNDS_LONG):
-		for band in bands:
-			if r >= (band as Array).size():
-				continue
-			for pair in (band[r] as Array):
-				out.append([AFTER + 1 + r, (pair as Array)[0], (pair as Array)[1]])
-	return out
-
-
-static func _band_rounds(clubs: Array, home_of: Dictionary) -> Array:
-	var first: Array = []
-	for round in FixtureCalendar.pairings(clubs):
-		var oriented: Array = []
-		for pair in round:
-			var a := str((pair as Array)[0])
-			var b := str((pair as Array)[1])
-			var home := SplitLock.post_home(a, b, home_of)
-			oriented.append([home, b if home == a else a])
-		first.append(oriented)
+static func _double(first: Array) -> Array:
 	var rounds: Array = first.duplicate(true)
 	for round in first:
 		var flipped: Array = []

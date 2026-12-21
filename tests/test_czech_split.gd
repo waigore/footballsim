@@ -23,10 +23,10 @@ func before_all() -> void:
 	TestScratch.save_dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	GreeceSplitHarness.invalidate()
 	season = TestPristineSeasons.create("Czech Split", "generated", "fixture_days", SEED, ["CZ1"])
 	assert_not_null(season, "the Czech split save was not created")
-	LeagueSave.current = season.save
+	GreeceSplitHarness.bind_save(season.save)
 	TestPristineSeasons.set_active(season)
 	_bind_clubs()
 	_seed_field()
@@ -41,7 +41,7 @@ func after_all() -> void:
 	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	GreeceSplitHarness.invalidate()
 
 
 func _clean() -> void:
@@ -222,7 +222,7 @@ func test_reopen_reinstalls_from_the_lock() -> void:
 	_prepare("played")
 	assert_true(CzechSplit.maybe_apply(season), "the split did not lock")
 	PLDatabase.execute("DELETE FROM league_fixture WHERE competition_id = 'CZ1' AND matchday > 30;")
-	assert_false(CzechSplit.post_installed(season), "the post-split fixtures remained")
+	assert_false(SplitLock.post_installed(season, "CZ1", 30), "the post-split fixtures remained")
 	ScottishSplit.recover(season)
 	assert_eq(_post_rows().size(), 30, "reopen did not restore thirty fixtures")
 	assert_true(bool(CzechSplit.locked(season.save, "CZ1").get("settled", false)),
