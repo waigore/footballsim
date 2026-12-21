@@ -24,6 +24,11 @@ When on, `main.gd` mounts one `DebugHost` node and a small `DEBUG :8765` badge
 sits at the bottom-right. It never takes taps. When off, nothing is created: no
 node, no buffers, no signal connections, no open port.
 
+The host also keeps a session breadcrumb trail: the last 500 screens, pages,
+button presses, key shortcuts, match lifecycle events and god-actions, each with
+a real timestamp. It reads existing UI signals and input targets; it never uses
+sim RNG and never changes a match result.
+
 ## Code map
 
 | Path | Role |
@@ -31,6 +36,8 @@ node, no buffers, no signal connections, no open port.
 | `scripts/debug/debug_mode.gd` | `--debug`, feature tag, `--debug-port` |
 | `scripts/debug/debug_host.gd` | Owns every debug part; mounted only when on |
 | `scripts/debug/debug_badge.gd` | Theme-styled status badge |
+| `scripts/debug/debug_breadcrumbs.gd` | 500-entry session ring buffer |
+| `scripts/debug/debug_breadcrumb_sources.gd` | State signals, input targets, match events |
 
 Rules: the sim (`scripts/sim/**`) never loads `scripts/debug/**`. Debug chrome is
 built in code from `UiTheme`, so it adds no painted canvas and no catalogue

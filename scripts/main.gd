@@ -151,6 +151,8 @@ func new_match(seed: int, sides: Dictionary = {}) -> void:
 	cam.zoom = Vector2(base_zoom, base_zoom)
 	result_recorded = false
 	highlights.restart()
+	if debug != null:
+		debug.bind_match(engine, match_started)
 
 
 func open_select(from_menu: bool = false) -> void:
@@ -178,6 +180,8 @@ func back_press() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if debug != null:
+		debug.observe_input(event)
 	input.handle(event)
 
 func _click(p: Vector2) -> void:

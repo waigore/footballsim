@@ -491,3 +491,33 @@ func test_a_skip_latches_off_when_the_engine_finishes_behind_a_sheet() -> void:
 	game._process(1.0 / 60.0)
 	game.select_open = false
 	assert_false(game.skip_armed, "a finish behind an open sheet left the skip armed")
+
+
+func test_debug_mode_does_not_change_a_seeded_match_trace() -> void:
+	var host := DebugHost.mount(game, PackedStringArray(["--debug"]), false)
+	assert_not_null(host, "the debug host did not mount")
+	var plain := MatchEngine.new(4711)
+	var watched := MatchEngine.new(4711)
+	plain.verbose = false
+	watched.verbose = false
+	plain.record_trails = false
+	watched.record_trails = false
+	host.bind_match(watched, true)
+	for i in range(300):
+		if plain.phase == "full_time":
+			break
+		plain.tick()
+		watched.tick()
+	assert_eq(plain.score, watched.score, "debug mode changed the score")
+	assert_eq(plain.phase, watched.phase, "debug mode changed the phase")
+	assert_almost_eq(plain.clock, watched.clock, 0.0001, "debug mode changed the clock")
+	assert_eq(plain.rng.state, watched.rng.state, "debug mode consumed RNG")
+	assert_almost_eq(plain.ball.pos.x, watched.ball.pos.x, 0.0001,
+		"debug mode moved the ball")
+	assert_eq(plain.events.size(), watched.events.size(), "debug mode changed the event count")
+	var targets: Array = []
+	for item in host.breadcrumbs.snapshot():
+		if str(item["kind"]) == "match":
+			targets.append(str(item["target"]))
+	assert_in("kickoff", targets, "the kickoff breadcrumb was not recorded")
+	host.free()
