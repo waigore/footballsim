@@ -32,7 +32,7 @@ func _cup_members(competition_id: String, role: String = "") -> Array:
 
 
 func test_spain_reuses_the_supercopa_four_in_the_copa() -> void:
-	var season := _finished("Supercopa Four", true, ["LL"], false)
+	var season = _finished("Supercopa Four", true, ["LL"], false)
 	var places: Array = []
 	for row in season.record.standings.table("LL"):
 		places.append(str(row["club_id"]))
@@ -45,7 +45,7 @@ func test_spain_reuses_the_supercopa_four_in_the_copa() -> void:
 	var four := _sorted([str(places[0]), str(places[1]), winner, runner])
 	assert_eq(_sorted(_cup_members("SCE", "SF")), four, "the Supercopa four is wrong")
 	assert_eq(_sorted(_cup_members("CDR", "R32")), four, "the Copa late four is not the Supercopa")
-	var overlap := _finished("Supercopa Overlap", true, ["LL"], false)
+	var overlap = _finished("Supercopa Overlap", true, ["LL"], false)
 	places = []
 	for row in overlap.record.standings.table("LL"):
 		places.append(str(row["club_id"]))

@@ -40,7 +40,7 @@ func _stub_ids(cup_id: String) -> Array:
 
 
 func test_season_two_pairs_the_shield_from_last_season() -> void:
-	var season := _finished("Shield Pair", true, ["PL"], true)
+	var season = _finished("Shield Pair", true, ["PL"], true)
 	var places := _finish_places(season)
 	var champion := str(places[0])
 	var cup_winner := str(places[4])
@@ -66,7 +66,7 @@ func test_season_two_pairs_the_shield_from_last_season() -> void:
 
 
 func test_the_supercup_page_names_its_field() -> void:
-	var season := _finished("Shield Field", true, ["PL"], true)
+	var season = _finished("Shield Field", true, ["PL"], true)
 	var places := _finish_places(season)
 	var champion := str(places[0])
 	var cup_winner := str(places[4])
@@ -90,7 +90,7 @@ func test_the_supercup_page_names_its_field() -> void:
 
 
 func test_carabao_byes_follow_the_english_europe_list() -> void:
-	var season := _finished("Carabao Byes", true, ["PL"], true)
+	var season = _finished("Carabao Byes", true, ["PL"], true)
 	var places := _finish_places(season)
 	_pin_cup_final("FAC", str(places[10]), str(places[11]))
 	var result := SeasonRollover.apply(season)
