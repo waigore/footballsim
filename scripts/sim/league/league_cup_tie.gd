@@ -60,6 +60,11 @@ static func simulate(season: LeagueSeason, fixture: Dictionary, home_lineup: Arr
 
 static func record_engine(season: LeagueSeason, fixture: Dictionary,
 		engine: MatchEngine) -> Dictionary:
+	return record_decider(season, fixture, engine.decider_result())
+
+
+static func record_decider(season: LeagueSeason, fixture: Dictionary,
+		result: MatchDeciderSheet) -> Dictionary:
 	var competition_id := str(fixture.get("competition_id", ""))
 	var round_id := str(fixture.get("stage", ""))
 	var tie_index := LeagueTieStore.tie_index_of(str(fixture.get("id", "")))
@@ -70,18 +75,19 @@ static func record_engine(season: LeagueSeason, fixture: Dictionary,
 	var home := str(fixture.get("home_club_id", ""))
 	var tie_home := str(tie.get("home_club_id", ""))
 	var tie_away := str(tie.get("away_club_id", ""))
-	var goals := LeagueTieStore.leg_totals(tie, home, int(engine.score[0]), int(engine.score[1]))
+	var goals := LeagueTieStore.leg_totals(tie, home, int(result.score[0]),
+		int(result.score[1]))
 	var goals_home := int(goals[0])
 	var goals_away := int(goals[1])
 	var last := int(fixture.get("leg", 1)) >= int(rule.get("legs", 1))
-	var extra_time := engine.extra_time_played()
-	var pens := engine.shootout_pens()
+	var extra_time := result.extra_time_played()
+	var pens := result.shootout_pens()
 	if pens.x >= 0 and home != tie_home:
 		pens = Vector2i(pens.y, pens.x)
 	var winner := ""
 	if last:
 		if goals_home == goals_away:
-			winner = engine.winner_club()
+			winner = result.winner_club()
 			if winner != tie_home and winner != tie_away:
 				winner = ""
 			if winner == "" and pens.x >= 0:
@@ -92,7 +98,7 @@ static func record_engine(season: LeagueSeason, fixture: Dictionary,
 		pens, extra_time)
 	return {
 		"pens": pens, "extra_time": extra_time, "winner": winner,
-		"extra": engine.extra_time_goals(),
+		"extra": result.extra_time_goals(),
 	}
 
 

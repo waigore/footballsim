@@ -1172,3 +1172,16 @@ func test_a_seeded_match_reproduces_its_bodies_ball_and_score() -> void:
 			"the same seed drifted player %d's position" % i)
 	assert_eq(a.ball.pos, b.ball.pos, "the same seed drifted the ball")
 	assert_eq(a.score, b.score, "the same seed drifted the score")
+
+
+func test_a_neutral_rule_turns_off_the_home_edge() -> void:
+	var rules := {"neutral": true, "venue": "Wembley Stadium"}
+	var neutral := MatchEngine.new(4702, "ENG-MUN1", "ENG-MCI1", Callable(), rules)
+	var plain := MatchEngine.new(4702, "ENG-MUN1", "ENG-MCI1")
+	assert_almost_eq(float(neutral.home_advantage), 0.0, 0.0001,
+		"a neutral final still gave the home side a 5% edge")
+	assert_true(bool(neutral.neutral_venue), "the engine did not mark the venue neutral")
+	assert_eq(neutral.venue(), "Wembley Stadium",
+		"the engine did not carry the neutral venue")
+	assert_almost_eq(float(plain.home_advantage), 0.05, 0.0001,
+		"a friendly still lost its home advantage")

@@ -5,21 +5,30 @@ const ET_FIRST_END := 6300.0
 const ET_SECOND_END := 7200.0
 
 
-var extra_time_allowed := true
-var regulation_score: Array = [0, 0]
+var extra_time_allowed: bool:
+	get:
+		return decider.extra_time_allowed
+	set(value):
+		decider.extra_time_allowed = value
+
+var regulation_score: Array:
+	get:
+		return decider.regulation_score
+	set(value):
+		decider.regulation_score = value
 
 
 func _second_half_over() -> void:
 	if abandoned:
 		_end_match()
 		return
-	if requires_winner and int(score[0]) == int(score[1]):
-		if extra_time_allowed:
-			MatchExtraTimeSheet.enter_break(self)
-			return
+	var next := MatchDeciderSheet.second_half_decision(requires_winner, extra_time_allowed, score)
+	if next == "extra_time":
+		MatchExtraTimeSheet.enter_break(self)
+	elif next == "shootout":
 		_begin_shootout()
-		return
-	_end_match()
+	else:
+		_end_match()
 
 func resume_after_break() -> void:
 	if phase != "et_break" or abandoned:
@@ -61,7 +70,7 @@ func _close_first_extra_time() -> void:
 
 
 func _close_second_extra_time() -> void:
-	if int(score[0]) == int(score[1]):
+	if MatchDeciderSheet.extra_time_decision(score) == "shootout":
 		_begin_shootout()
 	else:
 		_end_match()
@@ -76,14 +85,11 @@ func _full_time_text() -> String:
 
 
 func extra_time_played() -> bool:
-	return bool(et_grant_done) or half >= 3
+	return decider.extra_time_played(half)
 
 
 func extra_time_goals() -> Array:
-	if not et_grant_done:
-		return [0, 0]
-	return [maxi(int(score[0]) - int(regulation_score[0]), 0),
-		maxi(int(score[1]) - int(regulation_score[1]), 0)]
+	return decider.extra_time_goals(score)
 
 
 func winner_club() -> String:
@@ -92,17 +98,33 @@ func winner_club() -> String:
 	return str(teams[winner]["id"])
 
 
+func decider_result() -> MatchDeciderSheet:
+	var result := MatchDeciderSheet.new()
+	result.requires_winner = requires_winner
+	result.extra_time_allowed = extra_time_allowed
+	result.regulation_score = regulation_score.duplicate()
+	result.et_grant_done = et_grant_done
+	result.half = half
+	result.score = [int(score[0]), int(score[1])]
+	result.winner = winner
+	result.team_ids = [str(teams[0]["id"]), str(teams[1]["id"])]
+	result.abandoned = bool(abandoned)
+	result.abandon_reason = str(abandon_reason)
+	result.players = players
+	result.shootout = shootout.duplicate(true)
+	result.shootout_score = shootout_score.duplicate()
+	result.shootout_timer = shootout_timer
+	result.shootout_ids = shootout_ids.duplicate(true)
+	result.shootout_limit = shootout_limit
+	result.shootout_done = shootout_done
+	return result
+
+
 func to_dict() -> Dictionary:
 	var d: Dictionary = super()
-	d["requires_winner"] = requires_winner
-	d["extra_time_allowed"] = extra_time_allowed
-	d["regulation_score"] = regulation_score.duplicate()
-	d["winner"] = winner
+	d.merge(decider.snapshot(), true)
 	return d
 
 func from_dict(d: Dictionary) -> void:
 	super(d)
-	requires_winner = bool(d.get("requires_winner", false))
-	extra_time_allowed = bool(d.get("extra_time_allowed", true))
-	regulation_score = d.get("regulation_score", [0, 0]).duplicate()
-	winner = int(d.get("winner", -1))
+	decider.restore(d)
