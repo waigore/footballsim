@@ -45,7 +45,7 @@
   },
   {
    "id": "C-GEOM-05",
-   "text": "Cup pool membership matches the designed seeding rules: per-round counts, no double entry, real clubs (the Coupe de France's staggered Round 8 of 92 and Round of 64 of 18, the Taça de Portugal's 24/16/18 stagger, the Croky Cup's 32/16 stagger with the U23 exclusion, the Scottish Cup's 40/12 stagger and the Scottish League Cup's 22/5 UEFA-bye fields, the Greek Football Cup's 50-club stagger (14 Super League 1 clubs at the round of 32 and 36 round-one entrants including 13 eligible Super League 2 clubs, with no reserve B side), and the Trophée des Champions, Supertaça, Taça da Liga and Belgian Super Cup two-club fields are such pools).",
+   "text": "Cup pool membership matches the designed seeding rules: per-round counts, no double entry, real clubs (the Coupe de France's staggered Round 8 of 92 and Round of 64 of 18, the Taça de Portugal's 24/16/18 stagger, the Croky Cup's 32/16 stagger with the U23 exclusion, the Scottish Cup's 40/12 stagger and the Scottish League Cup's 22/5 UEFA-bye fields, the Greek Football Cup's 50-club stagger (14 Super League 1 clubs at the round of 32 and 36 round-one entrants including 13 eligible Super League 2 clubs, with no reserve B side), the MOL Cup's 48-club stagger (16 Chance Liga clubs at the round of 32 and 32 round-one entrants: the 14 eligible Chance Národní Liga clubs and 18 stub slots, with neither reserve B side; Czechia plays no super cup), and the Trophée des Champions, Supertaça, Taça da Liga and Belgian Super Cup two-club fields are such pools).",
    "tiers": [
     "A",
     "C"
