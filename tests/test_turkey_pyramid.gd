@@ -223,12 +223,12 @@ func test_the_ladder_guards_refuse_what_is_not_a_finished_turkish_pair() -> void
 
 func test_the_turkish_geometry_oracle_reads_the_ladder_rules() -> void:
 	var current = _fresh()
-	assert_eq(GeometryPyramidScopes.turkey_breaches(current.save.actives).size(), 0,
+	assert_eq(GeometryPyramidScopes.ladder_breaches(current.save.actives).size(), 0,
 		"the clean Turkish pair tripped C-GEOM-13")
 	PLDatabase.execute(
 		"UPDATE league_rules SET floor_places = floor_places - 1 WHERE competition_id = 'TL1';")
 	PLDatabase.invalidate_caches()
-	var found := GeometryPyramidScopes.turkey_breaches(current.save.actives)
+	var found := GeometryPyramidScopes.ladder_breaches(current.save.actives)
 	assert_eq(found.size(), 1, "a drifted 1. Lig floor was not caught")
 	assert_eq(str((found[0] as Dictionary).get("id", "")), SeasonGeometryConstraints.ID_TURKEY,
 		"the drifted floor reported another predicate")

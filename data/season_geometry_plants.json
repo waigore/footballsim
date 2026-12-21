@@ -140,6 +140,18 @@
    ]
   },
   {
+   "name": "norway_ladder_geometry",
+   "expected": [
+    "C-GEOM-14"
+   ],
+   "scope": "pyramid",
+   "sql": [
+    {
+     "sql": "UPDATE league_rules SET playoff_format = 'norway_step_ladder' WHERE competition_id = 'CH';"
+    }
+   ]
+  },
+  {
    "name": "control_noop",
    "expected": [
     "C-GEOM-01"
