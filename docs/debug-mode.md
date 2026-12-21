@@ -17,8 +17,7 @@ tools/e2e/launch_game_debug.sh --restart --debug-port=9000
 tools/e2e/launch_game_debug.sh -- --home=ARS --away=LIV
 ```
 
-The wrapper takes the same flags as `launch_game.sh`, adds `--debug`, and prints
-the bridge URL.
+Same flags as `launch_game.sh`, plus `--debug`; prints the bridge URL.
 
 When on, `main.gd` mounts one `DebugHost` node and a small `DEBUG :8765` badge
 sits at the bottom-right. It never takes taps. When off, nothing is created: no
@@ -48,16 +47,14 @@ parity, frame fidelity); full matches via `tools/sim/match_trace.gd`.
 
 ## Capture
 
-Press **F1** (desktop) or tap the draggable **DBG** pill (touch). The frame is
-grabbed, the scene tree pauses (the match `paused` flag is untouched) and a
-banner asks for a drag-select. Then tag Bug / Enhancement, add a required
-comment and Submit. Esc, F1, Cancel or Android Back leaves without saving.
+**F1** (desktop) or the draggable **DBG** pill (touch) grabs the frame, pauses
+the tree (match `paused` untouched) and asks for a drag-select, a Bug /
+Enhancement tag and a required comment. Esc, F1, Cancel or Back exits.
 
-Each incident gets a `DBG-XXXXX` key, shown selectable with a Copy door, and is
-written to `user://debug/incidents/<key>/`: `incident.json` (rect, breadcrumbs,
-affected Controls; on the match also players / ball / referee in the box, HUD
-regions and a summary), `full.png`, `crop.png` and `match_trace.json` (30 s of
-actions, 15 s of frames).
+Each incident gets a copyable `DBG-XXXXX` key and is written to
+`user://debug/incidents/<key>/`: `incident.json` (rect, breadcrumbs, affected
+Controls, plus pitch entities, HUD regions and summary on the match),
+`full.png`, `crop.png`, `match_trace.json` (30 s actions, 15 s frames).
 
 ## Code map
 
