@@ -19,6 +19,8 @@ func _try_control(p, d: float) -> void:
 		if verbose:
 			_vlog("MISCONTROL %s (speed %.1f chance %.2f)" % [
 				p.name, float(res["speed"]), float(res["chance"])])
+		if trace_enabled:
+			_trace("miscontrol", {"player": p.id, "team": p.team, "pos": p.pos, "speed": res["speed"], "chance": res["chance"]})
 		_note_touch(p)
 		return
 	_claim_ball(p)
@@ -39,6 +41,8 @@ func _claim_ball(p) -> void:
 	}, p.team, p.id, clock)
 	var passer = by_id.get(int(ledger["passer_id"]), null) if bool(ledger["completed_pass"]) else null
 	MatchStatsSheet.apply_claim(ledger, stats[p.team], passer.stats if passer != null else null, p.stats)
+	if trace_enabled:
+		_trace("claim", MatchTrace.claim_fields(p, ledger, ball.vel.length()))
 	if bool(ledger["clear_assist"]):
 		ball.assist_id = -1
 	ball.shot_team = -1
@@ -113,6 +117,8 @@ func _attempt_tackle(d: MatchPlayer, carrier: MatchPlayer) -> void:
 		d.team == home_team, neutral_venue, MatchContact.tackle_bonus(style_of(d.team)))
 	var roll: float = rng.randf()
 	var outcome := MatchStatsSheet.tackle_outcome(chance, roll, protected)
+	if trace_enabled:
+		_trace("tackle", MatchTrace.tackle_fields(d, carrier, outcome, chance, roll))
 	if outcome == "protected":
 		d.cooldown = 0.52
 		return
@@ -188,12 +194,16 @@ func _gk_claim(gk, d: float) -> void:
 		gk.hand_since = clock
 		if was_shot:
 			stats[gk.team]["saves"] += 1
+			if trace_enabled:
+				_trace("save", MatchTrace.save_fields(gk, "hold", ball))
 			_emit("save", _narrate("save", {"player": gk.name, "credit": _shot_credit(gk), "how": "hold", "xg": ball.shot_xg}), gk.team, gk)
 			_flash(0.8)
 	else:
 		_note_play(gk, "parry")
 		if was_shot:
 			stats[gk.team]["saves"] += 1
+			if trace_enabled:
+				_trace("save", MatchTrace.save_fields(gk, "parry", ball))
 			_emit("save", _narrate("save", {"player": gk.name, "credit": _shot_credit(gk), "how": "parry", "xg": ball.shot_xg}), gk.team, gk)
 			_flash(0.8)
 		if MatchContactConstraints.enabled:

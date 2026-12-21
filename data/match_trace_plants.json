@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "plants": [
+    {
+      "name": "tracing_moved_the_rng",
+      "expected": ["C-TRACE-01"],
+      "scope": "perturbation",
+      "overrides": {"plain": {"rng": 11, "score": [1, 0]}, "traced": {"rng": 12, "score": [1, 0]}}
+    },
+    {
+      "name": "tracing_added_a_field",
+      "expected": ["C-TRACE-01"],
+      "scope": "perturbation",
+      "overrides": {"plain": {"rng": 11}, "traced": {"rng": 11, "events": 3}}
+    },
+    {
+      "name": "untraced_pass",
+      "expected": ["C-TRACE-02"],
+      "scope": "ledger",
+      "overrides": {"entries": [{"seq": 1, "sim_tick": 10, "clock": 0.17, "kind": "pass", "team": 0}],
+        "stats": [{"passes": 2, "shots": 0, "saves": 0}, {"passes": 0, "shots": 0, "saves": 0}], "score": [0, 0]}
+    },
+    {
+      "name": "goal_without_score",
+      "expected": ["C-TRACE-02"],
+      "scope": "ledger",
+      "overrides": {"entries": [{"seq": 1, "sim_tick": 10, "clock": 0.17, "kind": "goal", "team": 1}],
+        "stats": [{}, {}], "score": [0, 0]}
+    },
+    {
+      "name": "trace_ran_backwards",
+      "expected": ["C-TRACE-02"],
+      "scope": "ledger",
+      "overrides": {"entries": [{"seq": 2, "sim_tick": 20, "clock": 0.33, "kind": "dribble", "team": 0},
+        {"seq": 2, "sim_tick": 19, "clock": 0.32, "kind": "dribble", "team": 0}],
+        "stats": [{}, {}], "score": [0, 0]}
+    },
+    {
+      "name": "frame_drifted",
+      "expected": ["C-TRACE-03"],
+      "scope": "kinematics",
+      "overrides": {"every": 6,
+        "frames": [{"sim_tick": 6, "ball": [10.0, 20.0, 0.0], "players": {"1": [5.0, 5.0, 0.0, 0.0]}}],
+        "truth": {"6": {"ball": [10.0, 20.0, 0.0], "players": {"1": [5.5, 5.0, 0.0, 0.0]}}}}
+    },
+    {
+      "name": "frame_off_grid",
+      "expected": ["C-TRACE-03"],
+      "scope": "kinematics",
+      "overrides": {"every": 6,
+        "frames": [{"sim_tick": 7, "ball": [0.0, 0.0, 0.0], "players": {}}],
+        "truth": {"7": {"ball": [0.0, 0.0, 0.0], "players": {}}}}
+    },
+    {
+      "name": "frame_without_sample",
+      "expected": ["C-TRACE-03"],
+      "scope": "kinematics",
+      "overrides": {"every": 6,
+        "frames": [{"sim_tick": 12, "ball": [0.0, 0.0, 0.0], "players": {}}],
+        "truth": {"6": {"ball": [0.0, 0.0, 0.0], "players": {}}}}
+    },
+    {
+      "name": "faithful_trace_control",
+      "expected": ["C-TRACE-02"],
+      "scope": "ledger",
+      "miss": true,
+      "overrides": {"entries": [{"seq": 1, "sim_tick": 10, "clock": 0.17, "kind": "pass", "team": 0},
+        {"seq": 2, "sim_tick": 10, "clock": 0.17, "kind": "claim", "team": 0},
+        {"seq": 3, "sim_tick": 40, "clock": 0.67, "kind": "shot", "team": 0},
+        {"seq": 4, "sim_tick": 41, "clock": 0.68, "kind": "save", "team": 1}],
+        "stats": [{"passes": 1, "shots": 1, "saves": 0}, {"passes": 0, "shots": 0, "saves": 1}], "score": [0, 0]}
+    }
+  ]
+}
