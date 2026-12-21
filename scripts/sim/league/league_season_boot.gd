@@ -5,10 +5,10 @@ extends RefCounted
 static func create(name: String, calendar_mode: String, _advance_mode: String = "",
 		seed: int = 0, competitions: Array = ["PL"], cups: bool = false,
 		cup_countries: Array = [], uefa: bool = false, conmebol: bool = false,
-		season_start: String = "") -> LeagueSeason:
+		season_start: String = "") -> LeagueSeasonCore:
 	var job := begin_create(name, calendar_mode, "", seed, competitions, cups,
 		cup_countries, uefa, conmebol, season_start)
-	return job.run_to_end() as LeagueSeason
+	return job.run_to_end() as LeagueSeasonCore
 
 
 static func begin_create(name: String, calendar_mode: String, _advance_mode: String = "",
@@ -36,8 +36,8 @@ static func _begin(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 	ctx["seed"] = seed
 
 
-	if LeagueSeason.active != null:
-		LeagueSeason.active.close()
+	if LeagueSeasonCore.active != null:
+		LeagueSeasonCore.active.close()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
 	var wanted: Array = known_competitions(ctx["competitions"])
@@ -218,7 +218,7 @@ static func _finish(ctx: Dictionary) -> Dictionary:
 			save.set_date(str(earliest["d"]))
 			save.set_matchday(season.matchday_of(str(earliest["d"])))
 	save.set_status("in_progress")
-	LeagueSeason.active = season
+	LeagueSeasonCore.active = season
 	return {"ok": true, "result": season}
 
 
@@ -259,7 +259,7 @@ static func known_competitions(wanted: Array) -> Array:
 		known.append(str(row["id"]))
 	var closed := LeagueTiers.close_up(wanted)
 	var out: Array = []
-	for cid in LeagueSeason.COMPETITION_ORDER:
+	for cid in LeagueSeasonCore.COMPETITION_ORDER:
 		if closed.has(cid) and known.has(cid):
 			out.append(cid)
 	for cid in closed:
@@ -270,7 +270,7 @@ static func known_competitions(wanted: Array) -> Array:
 	return out
 
 
-static func open(slug: String) -> LeagueSeason:
+static func open(slug: String) -> LeagueSeasonCore:
 	var save := LeagueSave.open(slug)
 	if save == null:
 		return null
@@ -297,5 +297,5 @@ static func open(slug: String) -> LeagueSeason:
 		save.set_status("complete")
 		SeasonSettle.apply(season)
 	FixtureScheduler.apply(save)
-	LeagueSeason.active = season
+	LeagueSeasonCore.active = season
 	return season
