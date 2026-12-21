@@ -7,7 +7,7 @@ const SEED := 7171
 const BELGIAN := ["JP", "CPL"]
 const PRISTINE := "_pristine.sqlite"
 
-var season: LeagueSeason = null
+var season = null
 var slug := ""
 
 
@@ -43,8 +43,8 @@ func _clean() -> void:
 			DirAccess.remove_absolute(SAVE_DIR.path_join(name))
 
 
-func _finished(name: String, seed: int, comps: Array) -> LeagueSeason:
-	var built := LeagueSeason.create(name, "generated", "fixture_days", seed, comps)
+func _finished(name: String, seed: int, comps: Array):
+	var built = TestPristineSeasons.create(name, "generated", "fixture_days", seed, comps)
 	if built == null:
 		return null
 	TestSeasonMint.mark_finished(built)
@@ -57,7 +57,7 @@ func _snapshot_as(name: String) -> void:
 	TestSeasonMint.snapshot(season, SAVE_DIR, name)
 
 
-func _fresh() -> LeagueSeason:
+func _fresh():
 	if season != null:
 		season.close()
 	season = TestSeasonMint.restore(SAVE_DIR, slug, PRISTINE)
@@ -118,7 +118,7 @@ func test_the_bands_read_each_belgian_tier() -> void:
 
 
 func test_the_challenger_bracket_is_two_leg_semis_and_final() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	var bracket := LeaguePlayoffs.build(current, "CPL")
 	assert_false(bracket.is_empty(), "the Challenger play-off did not build")
 	var rounds: Array = bracket["rounds"]
@@ -134,7 +134,7 @@ func test_the_challenger_bracket_is_two_leg_semis_and_final() -> void:
 
 
 func test_a_u23_side_never_takes_a_promotion_place() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	var bracket := LeaguePlayoffs.build(current, "CPL")
 	var promoted := str(bracket.get("promoted_club_id", ""))
 	assert_eq(str(PLRepositoryDoors.shared().club(promoted).get("reserve_of", "")), "",
@@ -148,8 +148,8 @@ func test_a_u23_side_never_takes_a_promotion_place() -> void:
 
 
 func test_the_conditional_swap_keeps_both_leagues_whole() -> void:
-	var current := _fresh()
-	var summary := current.summary()
+	var current = _fresh()
+	var summary = current.summary()
 	var pyramid: Dictionary = summary.get("pyramid", {})
 	var links: Array = pyramid.get("links", [])
 	assert_eq(links.size(), 1, "the Belgian pair is not one link")
@@ -160,7 +160,7 @@ func test_the_conditional_swap_keeps_both_leagues_whole() -> void:
 
 
 func test_the_b_teams_module_detects_a_cohabitation_clash() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	var filial := ""
 	for club_id in TeamData.team_ids("CPL"):
 		if ReserveBTeams.is_filial(str(club_id)):
@@ -212,7 +212,7 @@ func test_the_reserve_helpers_refuse_null_and_foreign_inputs() -> void:
 
 
 func test_the_playoff_guards_refuse_what_is_not_a_finished_pair() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	assert_false(BelgiumPlayoff.runs(null, "CPL"), "a null season ran the play-off")
 	assert_false(BelgiumPlayoff.runs(current, "JP"), "the play-off ran off the Pro League")
 	assert_false(BelgiumPlayoff.format({"playoff_format": "portugal_playoff"}),
@@ -226,7 +226,7 @@ func test_the_playoff_guards_refuse_what_is_not_a_finished_pair() -> void:
 
 
 func test_the_geometry_scans_the_belgian_pair_clean() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	var actives: Array = current.save.actives
 	var breaches := GeometryPyramidScopes.balance_breaches(actives)
 	assert_eq(breaches.size(), 0, "the Belgian pair scanned with a geometry breach")

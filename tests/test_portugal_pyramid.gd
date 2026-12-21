@@ -7,7 +7,7 @@ const SEED := 5151
 const PORTUGUESE := ["LP1", "LP2"]
 const PRISTINE := "_pristine.sqlite"
 
-var season: LeagueSeason = null
+var season = null
 var slug := ""
 var expected_bracket: Dictionary = {}
 
@@ -45,8 +45,8 @@ func _clean() -> void:
 			DirAccess.remove_absolute(SAVE_DIR.path_join(name))
 
 
-func _finished(name: String, seed: int, comps: Array) -> LeagueSeason:
-	var built := LeagueSeason.create(name, "generated", "fixture_days", seed, comps)
+func _finished(name: String, seed: int, comps: Array):
+	var built = TestPristineSeasons.create(name, "generated", "fixture_days", seed, comps)
 	if built == null:
 		return null
 	TestSeasonMint.mark_finished(built)
@@ -59,7 +59,7 @@ func _snapshot_as(name: String) -> void:
 	TestSeasonMint.snapshot(season, SAVE_DIR, name)
 
 
-func _fresh() -> LeagueSeason:
+func _fresh():
 	if season != null:
 		season.close()
 	season = TestSeasonMint.restore(SAVE_DIR, slug, PRISTINE)
@@ -123,7 +123,7 @@ func test_the_bands_read_each_portuguese_tier() -> void:
 
 
 func test_the_pair_builds_two_full_calendars() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	assert_eq(current.save.competition_ids(), PORTUGUESE, "the save lost a tier")
 	assert_eq(current.record.fixtures.all(-1, "LP1").size(), 306, "Liga Portugal is not a double round robin")
 	assert_eq(current.record.fixtures.all(-1, "LP2").size(), 306, "Liga Portugal 2 is not a double round robin")
@@ -133,7 +133,7 @@ func test_the_pair_builds_two_full_calendars() -> void:
 
 
 func test_the_playoff_brackets_one_two_leg_tie() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	var bracket := LeaguePlayoffs.build(current, "LP2")
 	assert_false(bracket.is_empty(), "a finished Liga Portugal 2 has no play-off")
 	assert_eq(str(bracket["format"]), "portugal_playoff", "the bracket changed shape")
@@ -149,7 +149,7 @@ func test_the_playoff_brackets_one_two_leg_tie() -> void:
 
 
 func test_the_playoff_pairs_the_lp1_sixteenth_with_an_eligible_lp2_club() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	var bracket := LeaguePlayoffs.build(current, "LP2")
 	var tie: Dictionary = ((bracket["rounds"] as Array)[0] as Dictionary)["ties"][0]
 	var top_table: Array = current.record.standings.table("LP1")
@@ -165,7 +165,7 @@ func test_the_playoff_pairs_the_lp1_sixteenth_with_an_eligible_lp2_club() -> voi
 
 
 func test_a_reserve_side_never_takes_a_promotion_place() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	var bracket := LeaguePlayoffs.build(current, "LP2")
 	var promoted := str(bracket.get("promoted_club_id", ""))
 	if promoted != "":
@@ -178,8 +178,8 @@ func test_a_reserve_side_never_takes_a_promotion_place() -> void:
 
 
 func test_the_conditional_swap_keeps_both_leagues_at_eighteen() -> void:
-	var current := _fresh()
-	var summary := current.summary()
+	var current = _fresh()
+	var summary = current.summary()
 	var pyramid: Dictionary = summary.get("pyramid", {})
 	var links: Array = pyramid.get("links", [])
 	assert_eq(links.size(), 1, "the Portuguese pair is not one link")
@@ -192,7 +192,7 @@ func test_the_conditional_swap_keeps_both_leagues_at_eighteen() -> void:
 
 
 func test_one_seed_settles_one_playoff() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	var bracket := LeaguePlayoffs.build(current, "LP2")
 	current.close()
 	assert_eq(bracket["rounds"], expected_bracket["rounds"],
@@ -202,7 +202,7 @@ func test_one_seed_settles_one_playoff() -> void:
 
 
 func test_the_ladder_guards_refuse_what_is_not_a_finished_pair() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	assert_false(PortugalPlayoff.runs(null, "LP2"), "a null season ran the play-off")
 	assert_false(PortugalPlayoff.runs(current, "LP1"), "the play-off ran off Liga Portugal")
 	assert_false(PortugalPlayoff.format({"playoff_format": "french_ligue2_ladder"}),
@@ -216,7 +216,7 @@ func test_the_ladder_guards_refuse_what_is_not_a_finished_pair() -> void:
 
 
 func test_the_drawn_leg_order_reads_from_the_season_seed() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	var seed := LeagueTie.seed_for(current, "LP2", "PLAY-OFF", "A", "B")
 	assert_eq(PortugalPlayoff._drawn_order(current, seed),
 		PortugalPlayoff._drawn_order(current, seed), "the drawn leg order is not stable")
@@ -230,14 +230,14 @@ func test_the_b_teams_module_refuses_null_inputs() -> void:
 	assert_eq(PortugalBTeams.reason(null, "POR-X1"), "", "a null save carried a reason")
 	assert_eq(PortugalBTeams.clashes([]).size(), 0, "no active LP2 still clashed")
 	assert_eq(PortugalBTeams.resolve(null).size(), 0, "a null season resolved a clash")
-	var current := _fresh()
+	var current = _fresh()
 	assert_eq(PortugalBTeams.resolve(current).size(), 0,
 		"a clean Portuguese pair raised a cohabitation clash")
 	current.close()
 
 
 func test_the_playoff_reaches_extra_time_and_penalties() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	var table: Array = current.record.standings.table("LP2")
 	var top_table: Array = current.record.standings.table("LP1")
 	var second := LeagueTie.seed_at(table, 2)
@@ -259,8 +259,8 @@ func test_the_playoff_reaches_extra_time_and_penalties() -> void:
 
 
 func test_the_seed_order_reads_the_prior_season_archive() -> void:
-	var current := _fresh()
-	var played := current.save.season_index() - 1
+	var current = _fresh()
+	var played = current.save.season_index() - 1
 	PLDatabase.transaction("BEGIN TRANSACTION;")
 	for cid in PORTUGUESE:
 		var pos := 0
@@ -285,7 +285,7 @@ func test_the_seed_order_reads_the_prior_season_archive() -> void:
 
 
 func test_the_summary_names_a_filial_drop_reason() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	var filial := ""
 	for club_id in TeamData.team_ids("LP2"):
 		if PortugalBTeams.is_filial(str(club_id)):
@@ -308,7 +308,7 @@ func test_the_summary_names_a_filial_drop_reason() -> void:
 
 
 func test_the_geometry_scans_the_portuguese_pair_clean() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	var actives: Array = current.save.actives
 	var breaches := GeometryPyramidScopes.balance_breaches(actives)
 	assert_eq(breaches.size(), 0, "the Portuguese pair scanned with a geometry breach")
@@ -316,7 +316,7 @@ func test_the_geometry_scans_the_portuguese_pair_clean() -> void:
 
 
 func test_the_geometry_reports_a_reserve_above_its_senior() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	var filial := ""
 	for club_id in TeamData.team_ids("LP2"):
 		if PortugalBTeams.is_filial(str(club_id)):
@@ -334,9 +334,9 @@ func test_the_geometry_reports_a_reserve_above_its_senior() -> void:
 
 
 func test_the_geometry_reads_the_conditional_balance() -> void:
-	var current := _fresh()
-	var rules := current.save.rules_for("LP2")
-	var top_rules := current.save.rules_for("LP1")
+	var current = _fresh()
+	var rules = current.save.rules_for("LP2")
+	var top_rules = current.save.rules_for("LP1")
 	var balanced := GeometryPyramidScopes.conditional_balance("LP1", "LP2", rules,
 		int(top_rules.get("relegation_places", 0)))
 	assert_true(balanced.is_empty(), "the balanced Portuguese pair was reported")
@@ -348,7 +348,7 @@ func test_the_geometry_reads_the_conditional_balance() -> void:
 
 
 func test_the_b_teams_module_reads_filials_and_seniors() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	var lp2 := TeamData.team_ids("LP2")
 	var filial := ""
 	for club_id in lp2:
@@ -366,7 +366,7 @@ func test_the_b_teams_module_reads_filials_and_seniors() -> void:
 
 
 func test_a_cohabitation_clash_names_the_drop_reason() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	var filial := ""
 	for club_id in TeamData.team_ids("LP2"):
 		if PortugalBTeams.is_filial(str(club_id)):
@@ -387,7 +387,7 @@ func test_a_cohabitation_clash_names_the_drop_reason() -> void:
 
 
 func test_the_filial_drop_refills_the_second_tier() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	var filial := ""
 	for club_id in TeamData.team_ids("LP2"):
 		if PortugalBTeams.is_filial(str(club_id)):
@@ -433,7 +433,7 @@ func test_the_filial_drop_refills_the_second_tier() -> void:
 
 
 func test_the_playoff_settles_extra_time_and_penalties_paths() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	var table: Array = current.record.standings.table("LP2")
 	var top_table: Array = current.record.standings.table("LP1")
 	var second := LeagueTie.seed_at(table, 2)
