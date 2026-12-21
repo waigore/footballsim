@@ -25,7 +25,7 @@ func before_all() -> void:
 
 func after_all() -> void:
 	for season in seasons:
-		(season as LeagueSeason).close()
+		season.close()
 	seasons.clear()
 	TestScratch.clear(SAVE_DIR)
 	TestScratch.save_dir = ""
@@ -34,19 +34,19 @@ func after_all() -> void:
 	PLDatabase.invalidate_caches()
 
 func _mint(snap: String, name: String, seed: int, comps: Array) -> void:
-	var built := LeagueSeason.create(name, "generated", "fixture_days", seed, comps, true)
+	var built := TestCupMint.create(name, "generated", "fixture_days", seed, comps, true)
 	assert_not_null(built, "the %s cup season was not created" % name)
 	TestSeasonMint.snapshot(built, SAVE_DIR, snap)
 	built.close()
 
-func _restore(snap: String, name: String) -> LeagueSeason:
-	var season := TestSeasonMint.restore(SAVE_DIR, name, snap, LeagueSeason.active)
+func _restore(snap: String, name: String):
+	var season := TestSeasonMint.restore(SAVE_DIR, name, snap, TestCupMint.active())
 	assert_not_null(season, "%s was not restored" % name)
 	seasons.append(season)
 	return season
 
 func test_every_shipped_country_runs_its_cups() -> void:
-	var season := _restore(String(SNAP_EUROPE), "Europe Cups")
+	var season = _restore(String(SNAP_EUROPE), "Europe Cups")
 	assert_eq(LeagueCup.active_ids(season.save),
 		["FAC", "EFLC", "CS", "CDR", "SCE", "DFBP", "DFLS", "CI", "SCI"],
 		"a country's cups did not start")
@@ -58,7 +58,7 @@ func test_every_shipped_country_runs_its_cups() -> void:
 	assert_eq(_ties("SCI", "F"), 1, "the Supercoppa is not one match")
 
 func test_a_full_cup_season_reaches_every_final() -> void:
-	var season := _restore(String(SNAP_CUP_RUN), "Cup Run")
+	var season = _restore(String(SNAP_CUP_RUN), "Cup Run")
 	TestCupMint.crown_cups(season, ["CS", "EFLC", "FAC"])
 	TestCupMint.finish_open_fixtures(season)
 	assert_eq(season.save.status(), "complete", "the season never finished")
@@ -73,11 +73,11 @@ func test_a_full_cup_season_reaches_every_final() -> void:
 	assert_true(str(honour.get("winner_name", "")) != "", "the FA Cup honours have no winner")
 	assert_eq(str((honour.get("europe", {}) as Dictionary).get("competition", "")), "UEL",
 		"the FA Cup winner names no European slot")
-	var summary := season.summary()
+	var summary = season.summary()
 	assert_eq((summary.get("cups", []) as Array).size(), 3, "the podium does not name three cups")
 
 func test_an_italian_season_crowns_the_coppa_and_the_supercoppa() -> void:
-	var season := _restore(String(SNAP_ITALIAN), "Italian Cups")
+	var season = _restore(String(SNAP_ITALIAN), "Italian Cups")
 	var ties := {"PR": 4, "R1": 16, "R2": 8, "R16": 8, "QF": 4, "SF": 2, "F": 1}
 	for round_id in ties:
 		var legs: int = 2 if round_id == "SF" else 1
@@ -136,7 +136,7 @@ func _unplayed(competition_id: String) -> int:
 	return int(row.get("n", 0))
 
 func test_a_league_night_keeps_its_own_book() -> void:
-	var season := _restore(String(SNAP_CUP_RUN), "cup_settle_league")
+	var season = _restore(String(SNAP_CUP_RUN), "cup_settle_league")
 	var fx := _first("PL")
 	assert_false(fx.is_empty(), "the season installed no league fixture")
 	LeagueSeasonSim.fixture(season, fx)
@@ -147,7 +147,7 @@ func test_a_league_night_keeps_its_own_book() -> void:
 
 
 func test_a_cup_night_records_appearances_cards_and_knocks() -> void:
-	var season := _restore(String(SNAP_CUP_RUN), "cup_settle_cup")
+	var season = _restore(String(SNAP_CUP_RUN), "cup_settle_cup")
 	var fixtures := _round("FAC", "R1")
 	assert_true(fixtures.size() >= 2, "the FA Cup first round installed no ties")
 	var reds := {}
@@ -228,7 +228,7 @@ func _count(sql: String) -> int:
 
 
 func test_the_knockout_playoff_never_pairs_one_association() -> void:
-	var season := _restore(String(SNAP_CUP_RUN), "uefa_ko_playoff")
+	var season = _restore(String(SNAP_CUP_RUN), "uefa_ko_playoff")
 	_reset()
 	assert_true(LeagueUefaKnockout.seed(season, UCL), "the knockout play-off was not drawn")
 	var seeded: Array = table_ids.slice(8, 16)
@@ -243,7 +243,7 @@ func test_the_knockout_playoff_never_pairs_one_association() -> void:
 
 
 func test_the_round_of_16_keeps_seeds_apart_before_the_quarter_final() -> void:
-	var season := _restore(String(SNAP_CUP_RUN), "uefa_ko_r16")
+	var season = _restore(String(SNAP_CUP_RUN), "uefa_ko_r16")
 	_reset()
 	assert_true(LeagueUefaKnockout.seed(season, UCL), "the knockout play-off was not drawn")
 	var winners := _settle_play_off()

@@ -20,7 +20,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var built := LeagueSeason.create("_ko_pristine", "generated", "fixture_days", SEED,
+	var built := TestCupMint.create("_ko_pristine", "generated", "fixture_days", SEED,
 		["PL"], true, [], true)
 	assert_not_null(built, "the knockout pristine season was not created")
 	TestSeasonMint.snapshot(built, SAVE_DIR)
@@ -32,7 +32,7 @@ func after_all() -> void:
 	KnockoutConstraints.assert_on_breach = false
 	ConstraintOracles.assert_on_breach = true
 	for season in opened:
-		(season as LeagueSeason).close()
+		season.close()
 	opened.clear()
 	_clean()
 	TestScratch.save_dir = ""
@@ -46,7 +46,7 @@ func _clean() -> void:
 	TestScratch.clear(CACHE_DIR)
 
 
-func _fresh(name: String) -> LeagueSeason:
+func _fresh(name: String):
 	assert_true(pristine_ready, "the knockout pristine season was never snapped")
 	var season := TestSeasonMint.restore(SAVE_DIR, name)
 	assert_not_null(season, "%s was not restored" % name)
@@ -84,7 +84,7 @@ func test_the_clean_registry_reads_seven_predicates() -> void:
 
 
 func test_a_cups_and_uefa_save_is_green() -> void:
-	var season := _fresh("clean_knockout")
+	var season = _fresh("clean_knockout")
 	assert_true(season != null, "the save did not open")
 	var report := KnockoutConstraints.scan("knockout")
 	assert_true(bool(report.get("ok", false)),
@@ -93,7 +93,7 @@ func test_a_cups_and_uefa_save_is_green() -> void:
 
 
 func test_a_pens_only_round_records_its_kicks_and_stays_green() -> void:
-	var season := _fresh("pens_only")
+	var season = _fresh("pens_only")
 	var fx := PLDatabase.row(
 		"SELECT * FROM league_fixture WHERE competition_id = 'EFLC' AND stage = 'PR' "
 		+ "AND status <> 'played' ORDER BY id LIMIT 1;")
@@ -350,7 +350,7 @@ func test_an_unknown_tie_reads_as_level() -> void:
 
 
 func test_the_tie_store_covers_its_peeled_edges() -> void:
-	var season := _fresh("tie_store_edges")
+	var season = _fresh("tie_store_edges")
 	assert_eq(LeagueTieStore.runner_up_of("NOPE", "R1"), "", "a missing tie invented a runner-up")
 	assert_eq(LeagueTieStore.tie_index_of("x"), -1, "a short fixture id was not refused")
 	assert_true(LeagueTieStore.aggregate_level("UCL", "R16", 99), "a missing tie was not level")
@@ -374,14 +374,14 @@ func test_the_tie_store_covers_its_peeled_edges() -> void:
 
 
 func test_a_watched_pens_only_final_records_the_engine_result() -> void:
-	var season := _fresh("fuzz_watched_level")
+	var season = _fresh("fuzz_watched_level")
 	var fx := PLDatabase.row(
 		"SELECT * FROM league_fixture WHERE competition_id = 'CS' AND stage = 'F' "
 		+ "AND status <> 'played' LIMIT 1;")
 	assert_false(fx.is_empty(), "the Shield final is missing")
 	var decider := MatchBenchRules.for_fixture("CS", "F")
 	assert_eq(str(decider.get("decider", "")), "pens", "the Shield final is not pens-only")
-	var watch := season.start_watch(str(fx["id"]))
+	var watch = season.start_watch(str(fx["id"]))
 	assert_false(watch.is_empty(), "the watched final did not open")
 	TestKnockoutEnvelope.record_watched(season, FUZZ_SEED + 91, str(watch["home"]),
 		str(watch["away"]), {
@@ -402,14 +402,14 @@ func test_a_watched_pens_only_final_records_the_engine_result() -> void:
 
 
 func test_a_watched_neutral_final_turns_the_home_edge_off() -> void:
-	var season := _fresh("fuzz_neutral_edge")
+	var season = _fresh("fuzz_neutral_edge")
 	var fx := PLDatabase.row(
 		"SELECT * FROM league_fixture WHERE competition_id = 'CS' AND stage = 'F' "
 		+ "AND status <> 'played' LIMIT 1;")
 	assert_false(fx.is_empty(), "the Shield final is missing")
 	assert_eq(MatchVenue.name_of(fx, str(fx["home_club_id"])), "Wembley Stadium",
 		"the Shield final did not resolve its neutral venue")
-	var watch := season.start_watch(str(fx["id"]))
+	var watch = season.start_watch(str(fx["id"]))
 	assert_false(watch.is_empty(), "the watched final did not open")
 	var rules := MatchBenchRules.for_fixture("CS", "F")
 	assert_true(bool(rules.get("neutral", false)), "the Shield final is not flagged neutral")
@@ -426,14 +426,14 @@ func test_a_watched_neutral_final_turns_the_home_edge_off() -> void:
 
 
 func test_a_watched_extra_time_final_records_the_engine_result() -> void:
-	var season := _fresh("fuzz_watched_et")
+	var season = _fresh("fuzz_watched_et")
 	var fx := PLDatabase.row(
 		"SELECT * FROM league_fixture WHERE competition_id = 'FAC' AND stage = 'R1' "
 		+ "AND status <> 'played' ORDER BY id LIMIT 1;")
 	assert_false(fx.is_empty(), "the FA Cup first round has no fixture")
 	var decider := MatchBenchRules.for_fixture("FAC", "R1")
 	assert_eq(str(decider.get("decider", "")), "extra_time", "the FA Cup lost its extra time")
-	var watch := season.start_watch(str(fx["id"]))
+	var watch = season.start_watch(str(fx["id"]))
 	assert_false(watch.is_empty(), "the watched FA Cup tie did not open")
 	TestKnockoutEnvelope.record_watched(season, FUZZ_SEED + 92, str(watch["home"]),
 		str(watch["away"]), {
@@ -451,12 +451,12 @@ func test_a_watched_extra_time_final_records_the_engine_result() -> void:
 
 
 func test_a_watched_pens_only_leg_takes_kicks_at_ninety() -> void:
-	var season := _fresh("fuzz_watched_pens")
+	var season = _fresh("fuzz_watched_pens")
 	var fx := PLDatabase.row(
 		"SELECT * FROM league_fixture WHERE competition_id = 'EFLC' AND stage = 'PR' "
 		+ "AND status <> 'played' ORDER BY id LIMIT 1;")
 	assert_false(fx.is_empty(), "the Carabao preliminary round has no fixture")
-	var watch := season.start_watch(str(fx["id"]))
+	var watch = season.start_watch(str(fx["id"]))
 	assert_false(watch.is_empty(), "the watched preliminary tie did not open")
 	TestKnockoutEnvelope.record_watched(season, FUZZ_SEED + 92, str(watch["home"]),
 		str(watch["away"]), {
@@ -471,7 +471,7 @@ func test_a_watched_pens_only_leg_takes_kicks_at_ninety() -> void:
 
 
 func test_a_watched_uefa_qualifying_records_the_engine_result() -> void:
-	var season := _fresh("fuzz_watched_uefa")
+	var season = _fresh("fuzz_watched_uefa")
 	var fx := PLDatabase.row(
 		"SELECT * FROM league_fixture WHERE competition_id = 'UCL' AND stage = 'Q1' "
 		+ "AND leg = 2 AND status <> 'played' ORDER BY id LIMIT 1;")
@@ -490,7 +490,7 @@ func test_a_watched_uefa_qualifying_records_the_engine_result() -> void:
 	PLDatabase.execute(
 		"UPDATE cup_tie SET home_goals = 1, away_goals = 1 WHERE competition_id = 'UCL' "
 		+ "AND round_id = ? AND tie_index = ?;", [stage, tie_index])
-	var watch := season.start_watch(str(fx["id"]))
+	var watch = season.start_watch(str(fx["id"]))
 	assert_false(watch.is_empty(), "the watched UEFA tie did not open")
 	TestKnockoutEnvelope.record_watched(season, FUZZ_SEED + 93, str(watch["home"]),
 		str(watch["away"]), {
@@ -517,7 +517,7 @@ func test_a_watched_uefa_qualifying_records_the_engine_result() -> void:
 
 
 func test_every_auto_decider_keeps_the_readings_agree() -> void:
-	var season := _fresh("fuzz_auto")
+	var season = _fresh("fuzz_auto")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = FUZZ_SEED
 	for iteration in range(FUZZ_ITERATIONS):
