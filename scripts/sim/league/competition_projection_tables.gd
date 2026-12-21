@@ -25,8 +25,7 @@ static func association_places(season: LeagueSeason, iso: String, overrides: Dic
 		return []
 	if not season.save.actives.has(league):
 		return []
-	var rows: Array = table(season, league) if LeagueEuropeCalendar.live(season.save, league) \
-		else LeagueEuropeCalendar.archived(league)
+	var rows: Array = table(season, league)
 	var focus := str(overrides.get("club_id", ""))
 	var rank := int(overrides.get("rank", 0))
 	if focus != "" and rank > 0:
