@@ -5,6 +5,15 @@ extends RefCounted
 static func build(season: LeagueSeason) -> Dictionary:
 	if season == null or season.save == null or season.record == null:
 		return {}
+	var cycle := SeasonHemisphere.finished_cycle(season)
+	var comps := SeasonHemisphere.competitions(season, cycle) if cycle != "" else []
+	if not comps.is_empty() and season.record.fixtures.unplayed() > 0:
+		return SeasonHemisphere.scoped(season, comps, func() -> Dictionary:
+			return _build(season))
+	return _build(season)
+
+
+static func _build(season: LeagueSeason) -> Dictionary:
 	if season.record.fixtures.unplayed() > 0:
 		return {}
 	var sections: Array = []
