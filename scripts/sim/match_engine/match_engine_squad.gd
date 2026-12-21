@@ -241,12 +241,5 @@ func nearest_opponent_dist(pos: Vector2, t: int) -> float:
 		return 99.0
 	return pos.distance_to(q.pos)
 
-func pressure_on(p) -> float:
-	var pressure = 0.0
-	for q in players:
-		if q.team == p.team or q.sent_off:
-			continue
-		var d = p.pos.distance_to(q.pos)
-		if d < 6.0:
-			pressure += (1.0 - d / 6.0)
-	return clampf(pressure, 0.0, 2.5)
+func pressure_on(p: Variant) -> float:
+	return MatchCadenceSheet.pressure_on(p.pos, int(p.team), players)

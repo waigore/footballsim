@@ -139,43 +139,6 @@ static func _outfield(eng: MatchEngine, team: int) -> MatchPlayer:
 	return null
 
 
-static func cadence_holds(seed_in: int, home: String, away: String) -> Dictionary:
-	var eng := _engine(seed_in, home, away)
-	var carrier: MatchPlayer = null
-	for p in eng.players:
-		if p.team == 0 and not p.is_gk:
-			carrier = p
-			break
-	if carrier == null:
-		return {"found": false}
-	eng.ball.pos = carrier.pos
-	eng.ball.owner_id = carrier.id
-	eng.possession_team = 0
-	eng.live_style[0]["tempo"] = 0.9
-	eng.brain.on_ball.hold_after_receive(carrier)
-	var fast: float = float(eng.brain.on_ball.decide_cd[carrier.id]) - eng.clock
-	eng.clock += 10.0
-	eng.live_style[0]["tempo"] = 0.1
-	eng.brain.on_ball.hold_after_receive(carrier)
-	var slow: float = float(eng.brain.on_ball.decide_cd[carrier.id]) - eng.clock
-	return {"found": true, "fast": fast, "slow": slow}
-
-
-static func pass_volume_reports(seed_in: int, home: String, away: String) -> Dictionary:
-	var eng := _engine(seed_in, home, away)
-	eng.stats[0]["passes"] = 300
-	eng.stats[0]["passes_ok"] = 240
-	eng.stats[1]["passes"] = 280
-	eng.stats[1]["passes_ok"] = 220
-	var half := PassVolumeConstraints.audit(eng, "half_time")
-	eng.stats[0]["passes"] = 460
-	eng.stats[0]["passes_ok"] = 370
-	eng.stats[1]["passes"] = 430
-	eng.stats[1]["passes_ok"] = 340
-	var full := PassVolumeConstraints.audit(eng, "full_time")
-	return {"half_time": half, "full_time": full}
-
-
 static func contact_line_save(seed_in: int, gk_spot: Vector2) -> Dictionary:
 	var eng := _contact_engine(seed_in)
 	MatchContactConstraints.clear()
@@ -765,29 +728,6 @@ static func contact_duel_state(seed_in: int, mode: String) -> Dictionary:
 			"speed": float(eng.ball.vel.length()),
 			"locked": a.cooldown >= MatchContact.DUEL_CLEAR_LOCKOUT - 0.001
 				and b.cooldown >= MatchContact.DUEL_CLEAR_LOCKOUT - 0.001}
-	if mode == "pressure_receipt":
-		var carrier := a
-		var opponent := b
-		carrier.pos = Vector2(60.0, 34.0)
-		opponent.pos = carrier.pos + Vector2(1.0, 0.0)
-		eng.ball.pos = carrier.pos
-		eng.ball.owner_id = carrier.id
-		eng.live_style[0]["tempo"] = 0.1
-		eng.clock = 100.0
-		var pressure: float = eng.pressure_on(carrier)
-		eng.brain.on_ball.hold_after_receive(carrier)
-		var capped: float = float(eng.brain.on_ball.decide_cd[carrier.id]) - eng.clock
-		opponent.pos = carrier.pos + Vector2(10.0, 0.0)
-		eng.clock = 200.0
-		eng.brain.on_ball.hold_after_receive(carrier)
-		var open_wait: float = float(eng.brain.on_ball.decide_cd[carrier.id]) - eng.clock
-		opponent.pos = carrier.pos + Vector2(1.0, 0.0)
-		eng.clock = 200.3
-		var early: bool = eng.brain.on_ball._due(carrier)
-		eng.clock = 200.36
-		var late: bool = eng.brain.on_ball._due(carrier)
-		return {"pressure": pressure, "capped": capped, "open": open_wait,
-			"early": early, "late": late}
 	if mode == "recovery_refill":
 		for i in range(400):
 			if i > 0:
