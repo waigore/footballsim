@@ -18,6 +18,7 @@ const PLAYOFF_ENTRY := {
 	"argentina_apn": "REDUCIDO",
 	"turkey_playoff": "QUARTER-FINALS",
 	"czech_barrage": "BARRAGE",
+	"norway_step_ladder": "ROUND 1",
 }
 
 const LADDER_NOTE := "POINTS GAP / PERIOD TITLES / PROMEDIO HELD AS LIVE"
@@ -201,6 +202,12 @@ static func notes(competition_id: String, rules: Dictionary) -> Array:
 		out.append("TFF ART. 9 HEAD-TO-HEAD · NO DECIDER MATCH")
 		if str(rules.get("playoff_format", "")) == "turkey_playoff":
 			out.append("1. LIG · 3RD–7TH LADDER · FINAL AT ATATÜRK OLYMPIC STADIUM")
+	if LeagueTiers.country_of(competition_id) == "Norway":
+		out.append("NFF · GOAL DIFFERENCE AND GOALS FOR BEFORE HEAD-TO-HEAD")
+		out.append("CALENDAR-YEAR SEASON · MARCH TO NOVEMBER · ROLLS IN DECEMBER")
+		if str(rules.get("playoff_format", "")) == "norway_step_ladder":
+			out.append("OBOS-LIGAEN · 3RD–6TH STEP LADDER (5V6 → 4TH → 3RD) "
+				+ "· WINNER MEETS ELITESERIEN 14TH OVER TWO LEGS")
 	if LeagueTiers.below(competition_id) != "":
 		out.append("RELEGATION HANDS THE BOTTOM PLACES TO %s"
 			% LeagueTiers.below(competition_id))

@@ -58,6 +58,8 @@ static func summary(club_id: String) -> Dictionary:
 		"domestic_min": domestic_min,
 		"matchday_foreign_cap": matchday_foreign,
 		"cup_exemption": cup_exemption,
+		"non_local": int(counts.get("non_local", 0)),
+		"non_local_cap": MarketNorway.non_local_cap(competition_id),
 		"permit_floor": MarketEligibility.permit_threshold(association),
 		"u21": int(counts.get("u21", 0)),
 		"state": MarketRegistration.state_of(club_id, competition_id),

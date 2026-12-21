@@ -21,3 +21,17 @@ static func archived(league: String) -> Array:
 	if row.is_empty() or row.get("latest") == null:
 		return []
 	return SeasonArchive.table(int(row["latest"]), league)
+
+
+static func source_note(save: LeagueSave, iso: String) -> String:
+	var league := str(LeagueEuropePicks.ASSOCIATION_LEAGUE.get(iso, ""))
+	if save == null or not calendar(league):
+		return ""
+	var year := int(SeasonHemisphere.label(save, SeasonHemisphere.NORWAY).left(4))
+	var feed := year if live(save, league) else year - 1
+	var cups: Dictionary = LeagueEuropePicks.CUP_BY_ASSOCIATION.get(iso, {})
+	var parts: Array = ["SOURCE · %s %d FINAL TABLE" % [league, feed]]
+	for cid in cups.values():
+		parts.append("%s %s WINNER" % [str(cid),
+			SeasonHemisphere.label(save, SeasonHemisphere.EUROPE)])
+	return " + ".join(PackedStringArray(parts))
