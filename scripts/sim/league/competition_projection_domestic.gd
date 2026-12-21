@@ -17,6 +17,7 @@ const PLAYOFF_ENTRY := {
 	"argentina_apd": "ZONE TABLE",
 	"argentina_apn": "REDUCIDO",
 	"turkey_playoff": "QUARTER-FINALS",
+	"czech_barrage": "BARRAGE",
 }
 
 const LADDER_NOTE := "POINTS GAP / PERIOD TITLES / PROMEDIO HELD AS LIVE"

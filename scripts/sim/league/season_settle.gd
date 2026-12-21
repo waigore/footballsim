@@ -49,6 +49,9 @@ static func _apply_drops(season: LeagueSeason, payload: Dictionary) -> void:
 		BelgiumBTeams.META, BelgiumBTeams.DROP_REASON)
 	if not bel_drop.is_empty():
 		payload["bel_b_drop"] = bel_drop
+	var cze_drop := CzechBTeams.resolve(season)
+	if not cze_drop.is_empty():
+		payload["cze_b_drop"] = cze_drop
 
 
 static func _apply_permanence(season: LeagueSeason, permanence: Dictionary) -> void:
