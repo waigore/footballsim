@@ -2,8 +2,8 @@ class_name GeometryCupScopes
 extends RefCounted
 
 
-const FIELDS := {"GFC": 50, "CZC": 48}
-const NO_SUPER_CUP := ["Czechia"]
+const FIELDS := {"GFC": 50, "CZC": 48, "OFC": 64}
+const NO_SUPER_CUP := ["Czechia", "Austria"]
 
 
 static func cup_breaches() -> Array:
