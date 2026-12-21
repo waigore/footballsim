@@ -346,12 +346,7 @@ static func cup_winners() -> Dictionary:
 			out[competition_id] = winner
 	var active := LeagueSeason.active
 	if active != null:
-		var settled := SeasonSettle.stored_payload(active)
-		var playoff: Variant = settled.get("europe_playoff", {})
-		if playoff is Dictionary:
-			var won := str((playoff as Dictionary).get("winner_club_id", ""))
-			if won != "":
-				out["_europe_playoff_winner"] = won
+		out.merge(EuropePlayoffs.winners(SeasonSettle.stored_payload(active)), true)
 	return out
 
 
