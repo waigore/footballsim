@@ -16,7 +16,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var built := LeagueSeason.create("_move_pristine", "generated", "fixture_days", SEED,
+	var built := LeagueSeasonClock.create("_move_pristine", "generated", "fixture_days", SEED,
 		["PL"], false)
 	assert_not_null(built, "the move pristine season was not created")
 	TestSeasonMint.snapshot(built, SAVE_DIR)
@@ -26,7 +26,7 @@ func before_all() -> void:
 
 func after_all() -> void:
 	for season in opened:
-		(season as LeagueSeason).close()
+		(season as LeagueSeasonClock).close()
 	opened.clear()
 	pristine_ready = false
 	_clean()
@@ -41,7 +41,7 @@ func _clean() -> void:
 	TestScratch.clear(CACHE_DIR)
 
 
-func _fresh(name: String) -> LeagueSeason:
+func _fresh(name: String) -> LeagueSeasonClock:
 	assert_true(pristine_ready, "the move pristine season was never snapped")
 	var season := TestSeasonMint.restore(SAVE_DIR, name)
 	assert_not_null(season, "%s was not restored" % name)
@@ -71,13 +71,13 @@ func _terms(player_id: String) -> Dictionary:
 		"years": 3, "agent_fee": 0, "signing_bonus": 0, "sell_on": 0.0}
 
 
-func _move(season: LeagueSeason, from: String, to: String, player: String) -> Dictionary:
+func _move(season: LeagueSeasonClock, from: String, to: String, player: String) -> Dictionary:
 	var opened_deal := MarketDeals.propose(season.save, from, to, player, _terms(player), DATE)
 	assert_true(str(opened_deal.get("deal", "")) != "", "the move deal was not proposed")
 	return MarketDeals.force(str(opened_deal.get("deal", "")), DATE)
 
 
-func _play_for(season: LeagueSeason, club_id: String) -> Dictionary:
+func _play_for(season: LeagueSeasonClock, club_id: String) -> Dictionary:
 	var fx := PLDatabase.row(
 		"SELECT * FROM league_fixture WHERE competition_id = 'PL' AND status <> 'played' "
 		+ "AND (home_club_id = ? OR away_club_id = ?) ORDER BY kickoff, id LIMIT 1;",

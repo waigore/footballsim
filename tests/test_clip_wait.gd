@@ -5,7 +5,7 @@ var SAVE_DIR := TestScratch.dir("saves_test_clip_wait")
 var CACHE_DIR := TestScratch.dir("cache_test_clip_wait")
 const SEED := 9518
 
-var season: LeagueSeason = null
+var season: LeagueSeasonClock = null
 var host = null
 var watch: LeagueWatch = null
 var fixture := ""
@@ -16,7 +16,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	season = LeagueSeason.create("Clip Wait", "generated", "fixture_days", SEED)
+	season = LeagueSeasonClock.create("Clip Wait", "generated", "fixture_days", SEED)
 	season.advance()
 	var best := 0
 	for row in season.record.fixtures.all():
@@ -37,7 +37,7 @@ func after_all() -> void:
 	if season != null:
 		season.close()
 		season = null
-	LeagueSeason.active = null
+	LeagueSeasonClock.active = null
 	_clean()
 	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
