@@ -14,7 +14,7 @@ static func runs(season: LeagueSeason, competition_id: String) -> bool:
 	return season.record.fixtures.unplayed() == 0
 
 
-static func granted(season: LeagueSeason) -> bool:
+static func granted(season: LeagueSeason, iso: String = "NED") -> bool:
 	if season == null or season.save == null:
 		return false
 	if str(season.save.meta.get("uefa", "off")) != "on":
@@ -22,7 +22,7 @@ static func granted(season: LeagueSeason) -> bool:
 	var bound := LeagueUefaAccess.binding(season.save, season.save.season_index() + 1)
 	if bound.is_empty():
 		return true
-	var uecl: Variant = (bound.get("UECL", {}) as Dictionary).get("NED", {})
+	var uecl: Variant = (bound.get("UECL", {}) as Dictionary).get(iso, {})
 	if not (uecl is Dictionary) or (uecl as Dictionary).is_empty():
 		return false
 	for key in (uecl as Dictionary).keys():
