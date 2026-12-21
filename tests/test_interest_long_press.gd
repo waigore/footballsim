@@ -9,7 +9,7 @@ const LEAGUE := "league"
 const TEAM := "team"
 const PLAYER := "player"
 
-var season: LeagueSeason = null
+var season = null
 var slug := ""
 
 
@@ -45,7 +45,7 @@ func before_all() -> void:
 	PLDatabase.invalidate_caches()
 
 
-	season = LeagueSeason.create("Long Press", "generated", "fixture_days", SEED)
+	season = LeagueSeasonInterest.create("Long Press", "generated", "fixture_days", SEED)
 	assert_not_null(season, "the shared long-press season was not created")
 	slug = season.save.slug
 	_snapshot()
@@ -54,7 +54,7 @@ func after_each() -> void:
 	if season != null:
 		season.close()
 		season = null
-	LeagueSeason.active = null
+	LeagueSeasonInterest.active = null
 
 func after_all() -> void:
 	if season != null:
@@ -84,7 +84,7 @@ func _snapshot() -> void:
 	season.save.ensure_open()
 
 
-func _fresh() -> LeagueSeason:
+func _fresh():
 	season = TestSeasonMint.restore(SAVE_DIR, slug, PRISTINE, season)
 	assert_not_null(season, "the pristine long-press save did not reopen")
 	return season
@@ -505,7 +505,7 @@ func test_the_overlay_follows_a_season_opening_and_closing() -> void:
 		"the overlay missed the season that opened under it")
 	season.close()
 	season = null
-	LeagueSeason.active = null
+	LeagueSeasonInterest.active = null
 	await get_tree().process_frame
 	await get_tree().process_frame
 	assert_true(game.hud.followed.is_empty(),
@@ -610,10 +610,10 @@ func test_a_player_zone_reads_back_with_its_kind() -> void:
 
 
 func test_the_handle_opens_and_writes_a_player_menu() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	var player_id := str(PLDatabase.row("SELECT id FROM player ORDER BY id LIMIT 1;").get("id", ""))
 	var hold := InterestHold.new()
-	hold.season_of = func() -> LeagueSeason: return current
+	hold.season_of = func(): return current
 	assert_true(hold.open(InterestNames.PLAYER, player_id, Vector2(400, 300)),
 		"the player menu was refused")
 	assert_eq(hold.menu.kind, InterestNames.PLAYER, "the menu lost its player kind")
@@ -629,15 +629,15 @@ func test_the_handle_opens_and_writes_a_player_menu() -> void:
 		"the club menu was refused")
 	assert_false(hold.open(InterestNames.PLAYER, "", Vector2(400, 300)),
 		"an empty player id opened a menu")
-	hold.season_of = func() -> LeagueSeason: return null
+	hold.season_of = func(): return null
 	assert_false(hold.open(InterestNames.PLAYER, player_id, Vector2(400, 300)),
 		"a seasonless handle opened a menu")
 
 
 func test_the_handle_urls_and_reads_a_player_target() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	var hold := InterestHold.new()
-	hold.season_of = func() -> LeagueSeason: return current
+	hold.season_of = func(): return current
 	hold.entity_at = func(_p: Vector2) -> Dictionary:
 		return {"kind": InterestNames.PLAYER, "id": "P-1"}
 	assert_eq(str(hold._target(Vector2.ZERO)["kind"]), InterestNames.PLAYER,
@@ -647,7 +647,7 @@ func test_the_handle_urls_and_reads_a_player_target() -> void:
 	assert_eq(str(hold._target(Vector2.ZERO)["id"]), "ENG-MUN1", "the club zone lost its id")
 	hold.club_at = Callable()
 	assert_true(hold._target(Vector2.ZERO).is_empty(), "a bare handle invented a target")
-	hold.season_of = func() -> LeagueSeason: return null
+	hold.season_of = func(): return null
 	assert_true(hold._target(Vector2.ZERO).is_empty(), "a seasonless handle invented a target")
 	assert_eq(str(InterestHold._split("player:P-1")["kind"]), InterestNames.PLAYER,
 		"a player address lost its kind")
