@@ -1,6 +1,23 @@
 extends GdToolsTest
 
 
+var CACHE_DIR := TestScratch.dir("cache_test_league_rules")
+
+
+func before_all() -> void:
+	TestScratch.clear(CACHE_DIR)
+	PLDatabase.cache_dir = CACHE_DIR
+	PLDatabase.reset()
+	PLDatabase.invalidate_caches()
+
+
+func after_all() -> void:
+	PLDatabase.reset()
+	TestScratch.release(CACHE_DIR)
+	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
+	PLDatabase.invalidate_caches()
+
+
 func test_the_v1_template_is_this_league() -> void:
 	var r := LeagueRules.defaults()
 	assert_eq(int(r["win_points"]), 3, "a win is not three points")
@@ -575,7 +592,7 @@ func test_the_clean_seed_regions_read_europe_first_and_in_authored_order() -> vo
 	assert_eq(str((records[0] as Dictionary)["id"]), "europe", "Europe is not the first region")
 	assert_eq(LeagueRegions.countries_in("europe"),
 		["England", "Spain", "Germany", "Italy", "Netherlands", "France", "Portugal",
-			"Belgium", "Scotland", "Turkey", "Greece", "Czechia"],
+			"Belgium", "Scotland", "Turkey", "Greece", "Czechia", "Norway"],
 		"Europe's countries are not in the authored order")
 	assert_eq(LeagueRegions.label("europe"), "Europe", "the region lost its label")
 	assert_eq(LeagueTiers.chain("Turkey"), ["TSL", "TL1"], "the Turkish chain is wrong")
@@ -587,6 +604,8 @@ func test_the_clean_seed_regions_read_europe_first_and_in_authored_order() -> vo
 	assert_eq(LeagueTiers.chain("Czechia"), ["CZ1", "CZ2"], "the Czech chain is wrong")
 	assert_eq(LeagueTiers.above("CZ2"), "CZ1", "the tier above Chance Národní Liga is wrong")
 	assert_eq(LeagueTiers.below("CZ1"), "CZ2", "the tier below Chance Liga is wrong")
+	assert_eq(LeagueTiers.chain("Norway"), ["ELS", "OBO"], "the Norwegian chain is wrong")
+	assert_eq(LeagueTiers.above("OBO"), "ELS", "the tier above OBOS-ligaen is wrong")
 	var continental := LeagueRegions.continental("europe")
 	assert_eq(str(continental.get("id", "")), "UEFA", "Europe carries no continental control")
 	assert_eq(str(continental.get("label", "")), "UEFA CLUB COMPETITIONS (2026/27)",
