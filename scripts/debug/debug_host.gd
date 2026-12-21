@@ -9,6 +9,8 @@ var port := DebugMode.DEFAULT_PORT
 var bridge_ok := true
 var chrome: CanvasLayer = null
 var badge: DebugBadge = null
+var crumbs: DebugBreadcrumbs = null
+var feed: DebugBreadcrumbFeed = null
 
 
 static func mount(host: Node, args: PackedStringArray = OS.get_cmdline_user_args(),
@@ -31,6 +33,18 @@ func _ready() -> void:
 	badge = DebugBadge.new()
 	chrome.add_child(badge)
 	badge.show_status(port, bridge_ok)
+	crumbs = DebugBreadcrumbs.new()
+	feed = DebugBreadcrumbFeed.new(game, crumbs)
+	feed.bind()
+	feed.poll()
+
+
+func _process(_delta: float) -> void:
+	feed.poll()
+
+
+func _input(event: InputEvent) -> void:
+	feed.on_input(event)
 
 
 func status_text() -> String:
