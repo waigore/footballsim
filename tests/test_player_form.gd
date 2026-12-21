@@ -136,6 +136,23 @@ func test_the_form_caps_at_five_appearances() -> void:
 	assert_eq(_rows(player_id).size(), 5, "the form did not prune to five appearances")
 
 
+func test_a_watched_match_records_form_from_its_rows() -> void:
+	var player_id := str(_ids_in("ENG-MUN1", 1)[0])
+	var rows := [{
+		"player_id": player_id, "team": 0,
+		"stats": {"goals": 2, "assists": 1, "shots": 4, "passes_ok": 20, "tackles": 2},
+		"yellow": 0, "red": 0,
+	}]
+	assert_eq(PlayerForm.record_watch("", "2026-08-15", 0, "PL", [2, 1], rows), 0,
+		"a watch without a fixture recorded form")
+	assert_eq(PlayerForm.record_watch("fx-watch", "2026-08-15", 0, "PL", [2, 1], rows), 1,
+		"the watched row was not written")
+	var stored := _rows(player_id)
+	assert_eq(stored.size(), 1, "the watched appearance did not land")
+	assert_eq(str(stored[0]["result"]), "W", "a 2-1 home watch did not read as a win")
+	assert_true(float(stored[0]["rating"]) > 6.0, "a two-goal watch did not lift the rating")
+
+
 func test_unused_bench_is_not_recorded() -> void:
 	var home_xi := _xi(_ids_in("ENG-MUN1", 11))
 	var away_xi := _xi(_ids_in("ENG-MCI1", 11))
