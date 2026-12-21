@@ -83,7 +83,7 @@ static func write(player_id: String, condition: float, date: String = "") -> boo
 		[player_id, value, stamp])
 
 
-static func apply_engine(engine: MatchEngine) -> int:
+static func apply_engine(engine: Object) -> int:
 	if engine == null or not enabled():
 		return 0
 	var stamp := str(LeagueSeason.active.save.current_date())
