@@ -49,7 +49,7 @@ static func cap_breaches(club_id: String, competition_id: String) -> Array:
 	var out: Array = []
 	for code in reasons:
 		if str(code) in ["non_eu_cap", "no_non_eu_place", "senior_non_eu_cap",
-				"foreign_cap", "senior_foreign_cap"]:
+				"foreign_cap", "senior_foreign_cap", "non_local_cap"]:
 			out.append(str(code))
 	return out
 
@@ -119,6 +119,9 @@ static func _cap_priority(row: Dictionary, association: String, caps: Array) -> 
 			and (caps.has("non_eu_cap") or caps.has("no_non_eu_place")):
 		return 1
 	if caps.has("foreign_cap") and MarketTurkey.is_foreign(nationality, association):
+		return 1
+	if caps.has("non_local_cap") \
+			and not MarketNorway.is_local(row, str(row.get("club_id", "")), association):
 		return 1
 	return 0
 
