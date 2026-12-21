@@ -494,7 +494,10 @@
    "GSL": 5,
    "GSL2": 5,
    "GFC": 5,
-   "GSC": 5
+   "GSC": 5,
+   "CZ1": 5,
+   "CZ2": 5,
+   "CZC": 5
   },
   "slots_by_competition": {
    "TSL": 28,

@@ -112,6 +112,14 @@ func decide(p) -> void:
 		e.pass_ball(p, best["point"], best["loft"], best["mate"], best["kind"])
 		return
 	_dribble(p, goal, pressure)
+	if e.trace_enabled:
+		trace_dribble(p, pressure, drib_score, best["score"], clear_score)
+
+
+func trace_dribble(p: Variant, pressure: float, drib_score: float, pass_score: float, clear_score: float) -> void:
+	e._trace("dribble", {"player": p.id, "team": p.team, "pos": p.pos, "target": p.target,
+		"pressure": pressure, "dribble_score": drib_score, "pass_score": pass_score,
+		"clear_score": clear_score, "hold": maxf(0.0, float(decide_cd.get(p.id, e.clock)) - e.clock)})
 
 
 func _due(p) -> bool:
@@ -204,6 +212,9 @@ func _dribble(p, goal: Vector2, pressure: float) -> void:
 		e.ball.last_touch_id = p.id
 		e.ball.last_touch_team = p.team
 		p.has_ball = false
+		if e.trace_enabled:
+			e._trace("dribble_loss", {"player": p.id, "team": p.team, "pos": p.pos,
+				"vel": e.ball.vel, "pressure": pressure})
 
 
 func _urgency(t: int) -> float:

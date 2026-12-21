@@ -35,9 +35,9 @@ func add(kind: String, screen: String, target: String, detail: Variant = null) -
 
 
 func snapshot(limit: int = -1) -> Array:
-	var take := count if limit < 0 else mini(limit, count)
+	var take: int = count if limit < 0 else mini(limit, count)
 	var out: Array = []
-	var start := head - take
+	var start: int = head - take
 	for i in range(take):
 		out.append((slots[posmod(start + i, capacity)] as Dictionary).duplicate(true))
 	return out

@@ -11,6 +11,10 @@ var chrome: CanvasLayer = null
 var badge: DebugBadge = null
 var crumbs: DebugBreadcrumbs = null
 var feed: DebugBreadcrumbFeed = null
+var trace: DebugMatchTrace = null
+var store: DebugIncidentStore = null
+var flow: DebugCaptureFlow = null
+var pill: DebugPill = null
 
 
 static func mount(host: Node, args: PackedStringArray = OS.get_cmdline_user_args(),
@@ -19,6 +23,7 @@ static func mount(host: Node, args: PackedStringArray = OS.get_cmdline_user_args
 		return null
 	var node := DebugHost.new()
 	node.name = "DebugHost"
+	node.process_mode = Node.PROCESS_MODE_ALWAYS
 	node.game = host
 	node.port = DebugMode.port(args)
 	host.add_child(node)
@@ -37,14 +42,49 @@ func _ready() -> void:
 	feed = DebugBreadcrumbFeed.new(game, crumbs)
 	feed.bind()
 	feed.poll()
+	trace = DebugMatchTrace.new()
+	trace.follow(game.get("engine"))
+	DebugMode.ensure_capture_action()
+	store = DebugIncidentStore.new()
+	flow = DebugCaptureFlow.new(self, store)
+	add_child(flow)
+	if DisplayCaps.touch():
+		add_pill()
+
+
+func add_pill() -> void:
+	pill = DebugPill.new()
+	chrome.add_child(pill)
+	pill.place(get_viewport().get_visible_rect().size)
+	pill.tapped.connect(flow.open)
 
 
 func _process(_delta: float) -> void:
 	feed.poll()
+	trace.follow(game.get("engine"))
+
+
+func _exit_tree() -> void:
+	if trace != null:
+		trace.release()
 
 
 func _input(event: InputEvent) -> void:
+	if flow.is_open():
+		return
+	if event.is_action_pressed(DebugMode.CAPTURE_ACTION):
+		get_viewport().set_input_as_handled()
+		flow.open()
+		return
 	feed.on_input(event)
+
+
+func is_frozen() -> bool:
+	return flow != null and flow.is_open()
+
+
+func back() -> void:
+	flow.back()
 
 
 func status_text() -> String:

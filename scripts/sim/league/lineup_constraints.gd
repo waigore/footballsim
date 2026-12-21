@@ -19,6 +19,7 @@ const ID_PREFERRED := "C-LINEUP-09"
 const ID_PURE := "C-LINEUP-10"
 const ID_ONE_SHAPE := "C-LINEUP-11"
 const ID_TURKEY := "C-LINEUP-12"
+const ID_SHEET := "C-LINEUP-13"
 const MIN_PLAYERS := MatchFloor.MIN_PLAYERS
 
 static var assert_on_breach := true
@@ -59,6 +60,7 @@ static func evaluate(team: Dictionary, competition_id: String, stage: String,
 	found.append_array(_selection(team, competition_id, stage))
 	found.append_array(_turkey_limits(team, competition_id, stage, xi, pool, ineligible,
 		unavailable))
+	found.append_array(_sheet_limits(team, competition_id, xi, pool, ineligible, unavailable))
 	for p in xi:
 		var id := str(p.get("id", ""))
 		if id != "" and ineligible.has(id):
@@ -181,6 +183,19 @@ static func _turkey_limits(team: Dictionary, competition_id: String, stage: Stri
 	return found
 
 
+static func _sheet_limits(team: Dictionary, competition_id: String, xi: Array, pool: Array,
+		ineligible: Dictionary, unavailable: Dictionary) -> Array:
+	if xi.is_empty() or LineupSheetCap.cap_of(competition_id) < 0:
+		return []
+	var blocked := ineligible.duplicate()
+	blocked.merge(unavailable)
+	var found: Array = []
+	for detail in LineupSheetCap.sheet_breaches(competition_id,
+			MarketWindows.country_of_club(team), xi, pool, blocked):
+		found.append(breach(ID_SHEET, str(detail)))
+	return found
+
+
 static func saved_xi(team: Dictionary) -> Array:
 	var club_id := str(team.get("id", ""))
 	var by_id := {}
@@ -232,7 +247,7 @@ static func registry_counts() -> Dictionary:
 
 static func checked_ids() -> Array:
 	return [ID_INELIGIBLE, ID_UNAVAILABLE, ID_KEEPER, ID_SAVED, ID_FLOOR, ID_CATALOGUE,
-		ID_SHIRT, ID_STAND, ID_PREFERRED, ID_PURE, ID_ONE_SHAPE, ID_TURKEY]
+		ID_SHIRT, ID_STAND, ID_PREFERRED, ID_PURE, ID_ONE_SHAPE, ID_TURKEY, ID_SHEET]
 
 
 static func breaches() -> Array:

@@ -34,6 +34,33 @@ static func limited(pool: Array, competition_id: String, association: String,
 	return out
 
 
+static func sheet_breaches(competition_id: String, association: String, xi: Array,
+		pool: Array, blocked: Dictionary) -> Array:
+	if association == "" or association == MarketTurkey.ASSOCIATION:
+		return []
+	var cap := cap_of(competition_id)
+	if cap < 0:
+		return []
+	var home := 0
+	for raw in pool:
+		var row: Dictionary = raw
+		var id := str(row.get("id", ""))
+		if id == "" or blocked.has(id):
+			continue
+		if not _foreign(str(row.get("nationality", "")), association):
+			home += 1
+	var allowed := maxi(cap, MatchFloor.MIN_PLAYERS - home)
+	var fielded := 0
+	for raw in xi:
+		var row: Dictionary = raw
+		if _foreign(str(row.get("nationality", "")), association):
+			fielded += 1
+	if fielded <= allowed:
+		return []
+	return ["the %s eleven fields %d non-EU players against %d allowed"
+		% [competition_id, fielded, allowed]]
+
+
 static func _cap_for(competition_id: String, association: String, club_id: String,
 		_stage: String) -> int:
 	if association == MarketTurkey.ASSOCIATION:
