@@ -6,7 +6,7 @@ var CACHE_DIR := TestScratch.dir("cache_projection_1491")
 const SEED := 9101
 const COMPS := ["PL", "CH", "LL", "LL2", "LL3"]
 
-var season: LeagueSeason = null
+var season = null
 
 
 func before_all() -> void:
@@ -17,7 +17,7 @@ func before_all() -> void:
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
 	UefaAccessConstraints.assert_on_breach = false
-	season = LeagueSeason.create("_projection_1491", "generated", "fixture_days", SEED,
+	season = TestRolloverFixtures.create("_projection_1491", "generated", "fixture_days", SEED,
 		COMPS, true, [], true)
 	assert_not_null(season, "no projection season")
 
