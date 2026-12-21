@@ -6,7 +6,7 @@ var CACHE_DIR := TestScratch.dir("cache_test_interest")
 const SEED := 2028
 const PRISTINE := "_pristine.sqlite"
 
-var season: LeagueSeason = null
+var season: LeagueSeasonReport = null
 var slug := ""
 
 func before_all() -> void:
@@ -16,7 +16,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	season = LeagueSeason.create("Follow Season", "generated", "fixture_days", SEED)
+	season = LeagueSeasonReport.create("Follow Season", "generated", "fixture_days", SEED)
 	assert_not_null(season, "the shared interest season was not created")
 	slug = season.save.slug
 	_snapshot()
@@ -57,7 +57,7 @@ func _snapshot() -> void:
 	season.save.ensure_open()
 
 
-func _fresh() -> LeagueSeason:
+func _fresh() -> LeagueSeasonReport:
 	season = TestSeasonMint.restore(SAVE_DIR, slug, PRISTINE, season)
 	assert_not_null(season, "the pristine interest save did not reopen")
 	return season
@@ -224,7 +224,7 @@ func test_an_existing_save_defaults_the_preference_to_watch_and_markers_unset() 
 	PLDatabase.execute("DROP TABLE league_watch_pref;")
 	PLDatabase.execute("UPDATE league_fixture SET watch_choice = 'unset';")
 	PLDatabase.reset()
-	season = LeagueSeason.open(slug)
+	season = LeagueSeasonReport.open(slug)
 	assert_not_null(season, "the older save did not open")
 	assert_true(LeagueSaveSchema.columns("league_fixture").has("watch_choice"),
 		"the migration did not add the choice marker")
@@ -252,7 +252,7 @@ func test_the_shortlist_survives_a_reopen() -> void:
 	season.set_interest(club_id, true)
 	var slug := season.save.slug
 	season.close()
-	season = LeagueSeason.open(slug)
+	season = LeagueSeasonReport.open(slug)
 	assert_not_null(season, "the save did not reopen")
 	assert_true(season.record.interest.interests().has(club_id), "the reopened save lost the shortlist")
 	assert_eq(_watched(club_id), _open_fixtures(club_id).size(),
@@ -272,7 +272,7 @@ func test_a_save_written_before_interest_opens_with_an_empty_shortlist() -> void
 
 	PLDatabase.execute("UPDATE league_fixture SET watched = 0;")
 	PLDatabase.reset()
-	season = LeagueSeason.open(slug)
+	season = LeagueSeasonReport.open(slug)
 	assert_not_null(season, "the older save did not open")
 	assert_true(season.record.interest.interests().is_empty(), "the migration invented a shortlist")
 	assert_eq(_watched(club_id), 0, "the migration left games on Watch")
@@ -329,8 +329,8 @@ func _item_with(items: Array, kind: String, club_id: String) -> Dictionary:
 	return {}
 
 
-func _record_season(name: String) -> LeagueSeason:
-	var previous: LeagueSeason = LeagueSeason.active
+func _record_season(name: String) -> LeagueSeasonReport:
+	var previous: LeagueSeasonCore = LeagueSeasonReport.active
 	var record_slug := LeagueSaveCatalog.slugify(name)
 	var opened := TestSeasonMint.restore(SAVE_DIR, record_slug, TestSeasonMint.PRISTINE, previous)
 	assert_not_null(opened, "could not restore %s: %s" % [name, LeagueSaveErrors.last])
@@ -339,7 +339,7 @@ func _record_season(name: String) -> LeagueSeason:
 	return opened
 
 
-func _record_row(current: LeagueSeason, club_id: String) -> Dictionary:
+func _record_row(current: LeagueSeasonReport, club_id: String) -> Dictionary:
 	for r in current.record.standings.table():
 		if str(r["club_id"]) == club_id:
 			return r

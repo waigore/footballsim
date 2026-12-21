@@ -22,7 +22,7 @@ class FakePulseScreen extends RefCounted:
 	signal club_requested(club_id: String)
 	signal manager_requested(manager_id: String)
 	signal entity_requested(page: String, id: String)
-	var season: LeagueSeason = null
+	var season: LeagueSeasonInterest = null
 	var touch := false
 	var mode := "pulse"
 	var panel := LeaguePanel.new()
@@ -42,7 +42,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var built := LeagueSeason.create("_pulse_ui_pristine", "generated", "fixture_days",
+	var built := LeagueSeasonInterest.create("_pulse_ui_pristine", "generated", "fixture_days",
 		SEED, ["PL"], false)
 	assert_not_null(built, "the pulse UI pristine was not created")
 	TestSeasonMint.snapshot(built, SAVE_DIR, PRISTINE)
@@ -55,7 +55,7 @@ func after_all() -> void:
 	JobsConstraints.assert_on_breach = true
 	MarketConstraints.assert_on_breach = true
 	for season in opened:
-		(season as LeagueSeason).close()
+		season.close()
 	opened.clear()
 	WorldPulse.clear_cache()
 	_clean()
@@ -70,7 +70,7 @@ func _clean() -> void:
 	TestScratch.clear(CACHE_DIR)
 
 
-func _fresh(name: String) -> LeagueSeason:
+func _fresh(name: String) -> LeagueSeasonInterest:
 	var season := TestSeasonMint.restore(SAVE_DIR, name, PRISTINE)
 	assert_not_null(season, "%s was not restored" % name)
 	opened.append(season)
@@ -92,7 +92,7 @@ func _player(club_id: String) -> String:
 		[club_id]).get("id", ""))
 
 
-func _seed_results(season: LeagueSeason, club_id: String) -> void:
+func _seed_results(season: LeagueSeasonInterest, club_id: String) -> void:
 	var rows := PLDatabase.rows(
 		"SELECT id FROM league_fixture WHERE competition_id = 'PL' "
 		+ "AND (home_club_id = ? OR away_club_id = ?) "
@@ -103,7 +103,7 @@ func _seed_results(season: LeagueSeason, club_id: String) -> void:
 			+ "WHERE id = ?;", [str((raw as Dictionary)["id"])])
 
 
-func _make_brink(season: LeagueSeason, club_id: String) -> void:
+func _make_brink(season: LeagueSeasonInterest, club_id: String) -> void:
 	_seed_results(season, club_id)
 	PLDatabase.execute(
 		"UPDATE league_table SET played = 10, won = 0, drawn = 0, lost = 10, "
@@ -117,7 +117,7 @@ func _make_brink(season: LeagueSeason, club_id: String) -> void:
 		+ "WHERE club_id = ?;", [club_id])
 
 
-func _make_form(season: LeagueSeason, club_id: String) -> String:
+func _make_form(season: LeagueSeasonInterest, club_id: String) -> String:
 	var player_id := _player(club_id)
 	var fixtures := PLDatabase.rows(
 		"SELECT id, kickoff FROM league_fixture WHERE competition_id = 'PL' "
@@ -132,14 +132,14 @@ func _make_form(season: LeagueSeason, club_id: String) -> String:
 	return player_id
 
 
-func _make_crisis(season: LeagueSeason, club_id: String) -> void:
+func _make_crisis(season: LeagueSeasonInterest, club_id: String) -> void:
 	PLDatabase.execute(
 		"UPDATE club_finance SET in_arrears = 1, ffp_state = 'breach', updated_on = ?, "
 		+ "season_index = ? WHERE club_id = ?;",
 		[str(season.save.current_date()), season.save.season_index(), club_id])
 
 
-func _craft_mix(season: LeagueSeason) -> void:
+func _craft_mix(season: LeagueSeasonInterest) -> void:
 	var clubs := _clubs()
 	_make_brink(season, str(clubs[0]))
 	_make_brink(season, str(clubs[1]))
@@ -148,7 +148,7 @@ func _craft_mix(season: LeagueSeason) -> void:
 	WorldPulse.clear_cache()
 
 
-func _craft_cap(season: LeagueSeason) -> void:
+func _craft_cap(season: LeagueSeasonInterest) -> void:
 	var clubs := _clubs()
 	for i in range(14):
 		_make_brink(season, str(clubs[i]))
@@ -157,7 +157,7 @@ func _craft_cap(season: LeagueSeason) -> void:
 	WorldPulse.clear_cache()
 
 
-func _view(season: LeagueSeason, lens: String = "world", category: String = "all",
+func _view(season: LeagueSeasonInterest, lens: String = "world", category: String = "all",
 		touch: bool = false) -> Dictionary:
 	var fake := FakePulseScreen.new()
 	fake.season = season

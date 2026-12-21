@@ -270,7 +270,7 @@ static func toggle_fixture(screen, fixture_id: String) -> void:
 	screen.season.set_watch(fixture_id, true)
 
 
-static func followed_sides(season: LeagueSeason, fx: Dictionary) -> Array:
+static func followed_sides(season: LeagueSeasonCore, fx: Dictionary) -> Array:
 	var out: Array = []
 	if season == null or season.save == null:
 		return out

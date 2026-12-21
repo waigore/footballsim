@@ -5,7 +5,7 @@ extends RefCounted
 const PAGE_SIZE := 20
 
 
-static func build(screen: Object, state: Dictionary, season: LeagueSeason) -> Dictionary:
+static func build(screen: Object, state: Dictionary, season: LeagueSeasonInterest) -> Dictionary:
 	var marked: Array = state.get("player_interests", []) if season != null else []
 	var query: String = screen.state.player_interest_query
 	var page := page_of(screen.state.player_interest_page, marked.size())

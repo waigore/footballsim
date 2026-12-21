@@ -2,7 +2,7 @@ class_name LeagueCupDraw
 extends RefCounted
 
 
-static func settle(season: LeagueSeason, competition_id: String, round_id: String,
+static func settle(season: LeagueSeasonCore, competition_id: String, round_id: String,
 		pool: Array) -> Array:
 	var rule := LeagueCup.round_rule(competition_id, round_id)
 	var ids := unique(pool)
@@ -32,7 +32,7 @@ static func settle(season: LeagueSeason, competition_id: String, round_id: Strin
 	return pairs
 
 
-static func _tsk_semis(season: LeagueSeason, round_id: String, ids: Array) -> Array:
+static func _tsk_semis(season: LeagueSeasonCore, round_id: String, ids: Array) -> Array:
 	if round_id != "SF" or ids.size() != 4:
 		return []
 	var live := _tsk_live_semis(season, round_id, ids)
@@ -61,7 +61,8 @@ static func _tsk_semis(season: LeagueSeason, round_id: String, ids: Array) -> Ar
 	return []
 
 
-static func _tsk_live_semis(season: LeagueSeason, round_id: String, ids: Array) -> Array:
+static func _tsk_live_semis(season: LeagueSeasonCore, round_id: String,
+		ids: Array) -> Array:
 	if season == null or season.save == null:
 		return []
 	var entries := LeagueCupPools.reading(season.save, "TSK")
@@ -100,7 +101,7 @@ static func unique(pool: Array) -> Array:
 	return out
 
 
-static func _seeded(season: LeagueSeason, competition_id: String, round_id: String,
+static func _seeded(season: LeagueSeasonCore, competition_id: String, round_id: String,
 		ids: Array) -> Array:
 	var order := _seed_order(season, ids)
 	var pairs: Array = []
@@ -116,7 +117,7 @@ static func _seeded(season: LeagueSeason, competition_id: String, round_id: Stri
 	return pairs
 
 
-static func _seed_order(season: LeagueSeason, ids: Array) -> Array:
+static func _seed_order(season: LeagueSeasonCore, ids: Array) -> Array:
 	var played := -1
 	if season != null and season.save != null:
 		played = season.save.season_index() - 1
@@ -137,7 +138,7 @@ static func _seed_order(season: LeagueSeason, ids: Array) -> Array:
 	return out
 
 
-static func _seed(season: LeagueSeason, competition_id: String, round_id: String) -> int:
+static func _seed(season: LeagueSeasonCore, competition_id: String, round_id: String) -> int:
 	var key := "%s|%s" % [competition_id, round_id]
 	var h := 0
 	for i in range(key.length()):

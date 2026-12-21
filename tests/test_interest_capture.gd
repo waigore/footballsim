@@ -15,7 +15,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var built := LeagueSeason.create("Interest Capture", "generated", "", SEED)
+	var built := LeagueSeasonInterest.create("Interest Capture", "generated", "", SEED)
 	assert_not_null(built, "the capture pristine was not created")
 	pristine = "pristine.sqlite"
 	TestSeasonMint.snapshot(built, SAVE_DIR, pristine)
@@ -24,7 +24,7 @@ func before_all() -> void:
 
 func after_all() -> void:
 	for season in opened:
-		(season as LeagueSeason).close()
+		season.close()
 	opened.clear()
 	pristine = ""
 	_clean()
@@ -39,14 +39,14 @@ func _clean() -> void:
 	TestScratch.clear(CACHE_DIR)
 
 
-func _fresh(name: String) -> LeagueSeason:
+func _fresh(name: String) -> LeagueSeasonInterest:
 	var season := TestSeasonMint.restore(SAVE_DIR, name, pristine)
 	assert_not_null(season, "%s was not restored" % name)
 	opened.append(season)
 	return season
 
 
-func _club(season: LeagueSeason, offset: int = 0) -> String:
+func _club(season: LeagueSeasonInterest, offset: int = 0) -> String:
 	return str(PLDatabase.row(
 		"SELECT id FROM club WHERE competition_id = 'PL' ORDER BY name LIMIT 1 OFFSET ?;",
 		[offset]).get("id", ""))
@@ -57,7 +57,7 @@ func test_injuries_and_suspensions_reach_the_inbox() -> void:
 	var club := _club(season)
 	var other := _club(season, 1)
 	season.set_interest(club, true)
-	LeagueSeason.active = season
+	LeagueSeasonCore.active = season
 	var player := str(PLDatabase.row(
 		"SELECT id FROM player WHERE club_id = ? LIMIT 1;", [club]).get("id", ""))
 	assert_true(SeasonAvailability.injure(player, club, str(season.save.current_date()),
@@ -107,5 +107,5 @@ func test_the_remaining_capture_branches() -> void:
 	LeagueSaveBoot.attach(null)
 	JobNews.write("sack", date, club, "M1")
 	LeagueSaveBoot.attach(season.save)
-	LeagueSeason.active = season
+	LeagueSeasonCore.active = season
 	SeasonAvailability.injure(player, club, "", "knock", 4)

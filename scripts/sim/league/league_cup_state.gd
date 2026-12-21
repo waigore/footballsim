@@ -32,7 +32,7 @@ static func _resume(season: LeagueSeason, competition_id: String) -> void:
 				+ LeagueCup.entrants(competition_id, next))
 
 
-static func draw_round(season: LeagueSeason, competition_id: String, round_id: String,
+static func draw_round(season: LeagueSeasonCore, competition_id: String, round_id: String,
 		pool: Array) -> bool:
 	if season == null or season.save == null or pool.size() < 2:
 		return false

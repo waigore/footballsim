@@ -23,12 +23,12 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var built := LeagueSeason.create("_pulse_a", "generated", "fixture_days", SEED_A,
+	var built := LeagueSeasonInterest.create("_pulse_a", "generated", "fixture_days", SEED_A,
 		["PL"], false)
 	assert_not_null(built, "the pulse constraint pristine A was not created")
 	TestSeasonMint.snapshot(built, SAVE_DIR, PRISTINE_A)
 	built.close()
-	built = LeagueSeason.create("_pulse_b", "generated", "fixture_days", SEED_B,
+	built = LeagueSeasonInterest.create("_pulse_b", "generated", "fixture_days", SEED_B,
 		["PL", "LL"], false)
 	assert_not_null(built, "the pulse constraint pristine B was not created")
 	TestSeasonMint.snapshot(built, SAVE_DIR, PRISTINE_B)
@@ -42,7 +42,7 @@ func after_all() -> void:
 	MarketConstraints.assert_on_breach = true
 	SeasonAdvanceConstraints.assert_on_breach = true
 	for season in opened:
-		(season as LeagueSeason).close()
+		season.close()
 	opened.clear()
 	WorldPulse.clear_cache()
 	_clean()
@@ -57,7 +57,7 @@ func _clean() -> void:
 	TestScratch.clear(CACHE_DIR)
 
 
-func _fresh(name: String, which: String = "a") -> LeagueSeason:
+func _fresh(name: String, which: String = "a") -> LeagueSeasonInterest:
 	var file := PRISTINE_A if which == "a" else PRISTINE_B
 	var season := TestSeasonMint.restore(SAVE_DIR, name, file)
 	assert_not_null(season, "%s was not restored" % name)
@@ -82,7 +82,7 @@ func _clubs(comp: String) -> Array:
 	return out
 
 
-func _player(season: LeagueSeason, club_id: String) -> String:
+func _player(season: LeagueSeasonInterest, club_id: String) -> String:
 	return str(PLDatabase.row(
 		"SELECT id FROM player WHERE club_id = ? ORDER BY id LIMIT 1;",
 		[club_id]).get("id", ""))
@@ -97,7 +97,7 @@ func _prev_month(month_key: String) -> String:
 	return "%04d-%02d" % [year, month]
 
 
-func _assert_green(season: LeagueSeason, label: String) -> void:
+func _assert_green(season: LeagueSeasonInterest, label: String) -> void:
 	var bands := PulseConstraints.scan("bands")
 	assert_true(bool(bands.get("ok", false)),
 		"%s bands reported %s" % [label, JSON.stringify(bands)])

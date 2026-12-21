@@ -16,12 +16,12 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var built := LeagueSeason.create("_world_pulse_pristine", "generated", "fixture_days",
+	var built := LeagueSeasonInterest.create("_world_pulse_pristine", "generated", "fixture_days",
 		SEED, ["PL"], false)
 	assert_not_null(built, "the pulse pristine season was not created")
 	TestSeasonMint.snapshot(built, SAVE_DIR, PRISTINE)
 	built.close()
-	var multi := LeagueSeason.create("_world_pulse_multi", "generated", "fixture_days",
+	var multi := LeagueSeasonInterest.create("_world_pulse_multi", "generated", "fixture_days",
 		MULTI_SEED, ["PL", "LL", "BL"], false)
 	assert_not_null(multi, "the pulse multi-nation pristine season was not created")
 	TestSeasonMint.snapshot(multi, SAVE_DIR, MULTI_PRISTINE)
@@ -31,7 +31,7 @@ func before_all() -> void:
 func after_all() -> void:
 	SeasonAdvanceConstraints.assert_on_breach = true
 	for season in opened:
-		(season as LeagueSeason).close()
+		season.close()
 	opened.clear()
 	WorldPulse.clear_cache()
 	_clean()
@@ -42,7 +42,7 @@ func after_all() -> void:
 func _clean() -> void:
 	TestScratch.clear(SAVE_DIR)
 	TestScratch.clear(CACHE_DIR)
-func _fresh(name: String, file: String = PRISTINE) -> LeagueSeason:
+func _fresh(name: String, file: String = PRISTINE) -> LeagueSeasonInterest:
 	assert_true(pristine_ready, "the pulse pristine season was never snapped")
 	var season := TestSeasonMint.restore(SAVE_DIR, name, file)
 	assert_not_null(season, "%s was not restored" % name)
@@ -55,10 +55,10 @@ func _clubs(comp: String) -> Array:
 			"SELECT id FROM club WHERE competition_id = ? AND stub = 0 ORDER BY id;", [comp]):
 		out.append(str(row["id"]))
 	return out
-func _club(season: LeagueSeason, index: int = 0) -> String:
+func _club(season: LeagueSeasonInterest, index: int = 0) -> String:
 	return str(_clubs(str(season.save.actives[0]))[index])
 
-func _seed_results(season: LeagueSeason, club_id: String) -> void:
+func _seed_results(season: LeagueSeasonInterest, club_id: String) -> void:
 	var rows := PLDatabase.rows(
 		"SELECT id FROM league_fixture WHERE competition_id = 'PL' "
 		+ "AND (home_club_id = ? OR away_club_id = ?) "
@@ -67,7 +67,7 @@ func _seed_results(season: LeagueSeason, club_id: String) -> void:
 		PLDatabase.execute(
 			"UPDATE league_fixture SET status = 'played', home_goals = 1, away_goals = 0 "
 			+ "WHERE id = ?;", [str((raw as Dictionary)["id"])])
-func _player(season: LeagueSeason, club_id: String, index: int = 0) -> String:
+func _player(season: LeagueSeasonInterest, club_id: String, index: int = 0) -> String:
 	var rows := PLDatabase.rows(
 		"SELECT id FROM player WHERE club_id = ? ORDER BY id;", [club_id])
 	return str(rows[index].get("id", "")) if index < rows.size() else ""

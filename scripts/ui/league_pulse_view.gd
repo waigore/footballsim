@@ -2,7 +2,7 @@ class_name LeaguePulseView
 extends RefCounted
 
 
-static func build(screen: Object, _state: Dictionary, season: LeagueSeason) -> Dictionary:
+static func build(screen: Object, _state: Dictionary, season: LeagueSeasonCore) -> Dictionary:
 	var touch := bool(screen.touch) if screen != null else false
 	var lens := _lens(screen)
 	var category := _category(screen)

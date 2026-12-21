@@ -15,7 +15,8 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var built := LeagueSeason.create("_saga_pristine", "generated", "", SEED, ["PL", "LL"], false)
+	var built := LeagueSeasonInterest.create("_saga_pristine", "generated", "", SEED,
+		["PL", "LL"], false)
 	assert_not_null(built, "the saga pristine was not created")
 	built.save.ensure_open()
 	PLDatabase.execute(
@@ -29,7 +30,7 @@ func before_all() -> void:
 
 func after_all() -> void:
 	for season in opened:
-		(season as LeagueSeason).close()
+		season.close()
 	opened.clear()
 	pristine = ""
 	_clean()
@@ -44,7 +45,7 @@ func _clean() -> void:
 	TestScratch.clear(CACHE_DIR)
 
 
-func _fresh(name: String) -> LeagueSeason:
+func _fresh(name: String) -> LeagueSeasonInterest:
 	var season := TestSeasonMint.restore(SAVE_DIR, name, pristine)
 	assert_not_null(season, "%s was not restored" % name)
 	opened.append(season)
@@ -75,7 +76,8 @@ func _terms(player_id: String, fee: int = 0) -> Dictionary:
 		"agent_fee": 0, "signing_bonus": 0, "sell_on": 0.0}
 
 
-func _views(season: LeagueSeason, filter_value: String = "", club: String = "") -> Dictionary:
+func _views(season: LeagueSeasonInterest, filter_value: String = "",
+		club: String = "") -> Dictionary:
 	var fake := FakeNewsScreen.new()
 	fake.season = season
 	fake.touch = false
@@ -106,7 +108,7 @@ func _card(view: Dictionary, door: String) -> Dictionary:
 	return {}
 
 
-func _fill_list(season: LeagueSeason, buyer: String, competition_id: String,
+func _fill_list(season: LeagueSeasonInterest, buyer: String, competition_id: String,
 		exclude_player: String) -> void:
 	var used := MarketLists.slots_used(buyer, competition_id)
 	var spare: Array = []
@@ -475,7 +477,7 @@ func test_sheet_grid_card_anatomy_and_no_inner_scroll() -> void:
 class FakeNewsScreen:
 	const MODE_INTEREST_NEWS := "interest_news"
 	const MODE_REPORT := "report"
-	var season: LeagueSeason = null
+	var season: LeagueSeasonInterest = null
 	var touch := false
 	var mode := "interest_news"
 

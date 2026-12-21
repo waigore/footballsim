@@ -38,7 +38,7 @@ static func group_of(kind: String) -> String:
 	return "transfers"
 
 
-static func build(screen: Object, _state: Dictionary, season: LeagueSeason) -> Dictionary:
+static func build(screen: Object, _state: Dictionary, season: LeagueSeasonCore) -> Dictionary:
 	var touch := bool(screen.touch)
 	var filter := str(screen.get_meta("inews_filter", ""))
 	var club := str(screen.get_meta("inews_club", ""))

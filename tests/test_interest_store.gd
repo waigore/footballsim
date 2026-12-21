@@ -17,7 +17,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var built := LeagueSeason.create("Interest Store", "generated", "", SEED)
+	var built := LeagueSeasonInterest.create("Interest Store", "generated", "", SEED)
 	assert_not_null(built, "the interest pristine was not created")
 	LeagueInterest.set_setup_done(built.save, false)
 	pristine = "pristine.sqlite"
@@ -29,7 +29,7 @@ func after_all() -> void:
 	SeasonAdvanceConstraints.assert_on_breach = true
 	ConstraintOracles.assert_on_breach = true
 	for season in opened:
-		(season as LeagueSeason).close()
+		season.close()
 	opened.clear()
 	pristine = ""
 	_clean()
@@ -44,14 +44,14 @@ func _clean() -> void:
 	TestScratch.clear(CACHE_DIR)
 
 
-func _fresh(name: String) -> LeagueSeason:
+func _fresh(name: String) -> LeagueSeasonInterest:
 	var season := TestSeasonMint.restore(SAVE_DIR, name, pristine)
 	assert_not_null(season, "%s was not restored" % name)
 	opened.append(season)
 	return season
 
 
-func _club(season: LeagueSeason, offset: int = 0) -> String:
+func _club(season: LeagueSeasonInterest, offset: int = 0) -> String:
 	return str(PLDatabase.row(
 		"SELECT id FROM club WHERE competition_id = 'PL' ORDER BY name LIMIT 1 OFFSET ?;",
 		[offset]).get("id", ""))

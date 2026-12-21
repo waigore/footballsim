@@ -2,7 +2,7 @@ class_name LeaguePlayers
 extends RefCounted
 
 
-static func rows(ids: Array, season: LeagueSeason = null) -> Array:
+static func rows(ids: Array, season: LeagueSeasonInterest = null) -> Array:
 	var out: Array = []
 	for raw in ids:
 		var row := one(str(raw), season)
@@ -11,7 +11,7 @@ static func rows(ids: Array, season: LeagueSeason = null) -> Array:
 	return out
 
 
-static func one(player_id: String, season: LeagueSeason = null) -> Dictionary:
+static func one(player_id: String, season: LeagueSeasonInterest = null) -> Dictionary:
 	if player_id == "":
 		return {}
 	var player := PLRepository.shared().player(player_id)
@@ -31,7 +31,7 @@ static func one(player_id: String, season: LeagueSeason = null) -> Dictionary:
 	}
 
 
-static func search(query: String, exclude: Array, season: LeagueSeason = null) -> Array:
+static func search(query: String, exclude: Array, season: LeagueSeasonInterest = null) -> Array:
 	var out: Array = []
 	for hit in EntitySearch.players(query, exclude, 6):
 		var row := one(str(hit["id"]), season)
@@ -47,7 +47,7 @@ static func club_name(club_id: String) -> String:
 	return found if found != "" else club_id
 
 
-static func next_fixture(club_id: String, season: LeagueSeason = null) -> String:
+static func next_fixture(club_id: String, season: LeagueSeasonInterest = null) -> String:
 	if club_id == "" or season == null or season.record == null:
 		return "—"
 	var day := str(season.save.current_date())
@@ -70,7 +70,7 @@ static func day_month(date: String) -> String:
 
 
 static func transfer_status(player_id: String, club_id: String,
-		season: LeagueSeason = null) -> String:
+		season: LeagueSeasonInterest = null) -> String:
 	var war := MarketWarRecords.live_for(player_id)
 	if not war.is_empty():
 		var bidders := season.record.player_interest.active_bids(str(war.get("id", ""))) \

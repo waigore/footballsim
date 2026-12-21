@@ -6,7 +6,7 @@ var CACHE_DIR := TestScratch.dir("cache_test_player_interest")
 const SEED := 2040
 const PRISTINE := "_pristine.sqlite"
 
-var season: LeagueSeason = null
+var season: LeagueSeasonInterest = null
 var slug := ""
 
 func before_all() -> void:
@@ -16,7 +16,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	season = LeagueSeason.create("Star Season", "generated", "fixture_days", SEED)
+	season = LeagueSeasonInterest.create("Star Season", "generated", "fixture_days", SEED)
 	assert_not_null(season, "the shared player interest season was not created")
 	slug = season.save.slug
 	_snapshot()
@@ -57,7 +57,7 @@ func _snapshot() -> void:
 	season.save.ensure_open()
 
 
-func _fresh() -> LeagueSeason:
+func _fresh() -> LeagueSeasonInterest:
 	season = TestSeasonMint.restore(SAVE_DIR, slug, PRISTINE, season)
 	assert_not_null(season, "the pristine star save did not reopen")
 	return season

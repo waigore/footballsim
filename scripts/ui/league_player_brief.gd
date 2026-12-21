@@ -10,7 +10,7 @@ const GAP := LeagueExtra.GAP
 var hints := DateHints.new()
 
 
-static func has_updates(season: LeagueSeason) -> bool:
+static func has_updates(season: LeagueSeasonInterest) -> bool:
 	if season == null or season.record == null:
 		return false
 	return season.record.player_interest.has_pending_updates()

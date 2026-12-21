@@ -28,7 +28,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var built := LeagueSeason.create("_int_pristine", "generated", "fixture_days", SEED,
+	var built := LeagueSeasonInterest.create("_int_pristine", "generated", "fixture_days", SEED,
 		["PL"], true, [], true)
 	assert_not_null(built, "the interest pristine season was not created")
 	TestSeasonMint.snapshot(built, SAVE_DIR)
@@ -36,7 +36,7 @@ func before_all() -> void:
 	pristine_ready = true
 	PLDatabase.cache_dir = PINT_CACHE_DIR
 	TestScratch.save_dir = PINT_SAVE_DIR
-	var pint := LeagueSeason.create("_pint_pristine", "generated", "fixture_days", PINT_SEED,
+	var pint := LeagueSeasonInterest.create("_pint_pristine", "generated", "fixture_days", PINT_SEED,
 		["PL"], true, [], true)
 	assert_not_null(pint, "the player-interest pristine season was not created")
 	TestSeasonMint.snapshot(pint, PINT_SAVE_DIR)
@@ -49,7 +49,7 @@ func after_all() -> void:
 	PlayerInterestConstraints.assert_on_breach = false
 	ConstraintOracles.assert_on_breach = true
 	for season in opened:
-		(season as LeagueSeason).close()
+		season.close()
 	opened.clear()
 	_clean()
 	TestScratch.save_dir = ""
@@ -65,7 +65,7 @@ func _clean() -> void:
 	TestScratch.clear(PINT_CACHE_DIR)
 
 
-func _fresh(name: String) -> LeagueSeason:
+func _fresh(name: String) -> LeagueSeasonInterest:
 	assert_true(pristine_ready, "the interest pristine season was never snapped")
 	TestScratch.save_dir = SAVE_DIR
 	PLDatabase.cache_dir = CACHE_DIR
@@ -75,7 +75,7 @@ func _fresh(name: String) -> LeagueSeason:
 	return season
 
 
-func _pint_fresh(name: String) -> LeagueSeason:
+func _pint_fresh(name: String) -> LeagueSeasonInterest:
 	assert_true(pint_pristine_ready, "the player-interest pristine season was never snapped")
 	TestScratch.save_dir = PINT_SAVE_DIR
 	PLDatabase.cache_dir = PINT_CACHE_DIR
@@ -107,7 +107,7 @@ func _pick(competition_id: String, rng: RandomNumberGenerator) -> String:
 	return str(ids[rng.randi_range(0, ids.size() - 1)])
 
 
-func _cup_club(season: LeagueSeason) -> String:
+func _cup_club(season: LeagueSeasonInterest) -> String:
 	for row in PLDatabase.rows(
 			"SELECT f.home_club_id AS club_id FROM league_fixture f WHERE f.status <> 'played' "
 			+ "AND f.stage <> '' ORDER BY f.id LIMIT 1;"):
@@ -355,14 +355,14 @@ func test_rollover_dispatches_interest_and_surfaces_mark_followed() -> void:
 		"the Europe stage dropped the shortlist")
 
 
-func _europe_stage(season: LeagueSeason) -> Dictionary:
+func _europe_stage(season: LeagueSeasonInterest) -> Dictionary:
 	var screen := _EuropeScreen.new()
 	screen.season = season
 	return LeagueEuropeView.stage(screen)
 
 
 class _EuropeScreen extends RefCounted:
-	var season: LeagueSeason = null
+	var season: LeagueSeasonInterest = null
 	var touch := false
 	var state := {"europe": {"comp": "UCL", "tab": "", "round": ""}}
 
