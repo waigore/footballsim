@@ -69,7 +69,7 @@ static func turkey_on_pitch_bench(club_id: String, data: Dictionary, bench: Arra
 		if key != leaving_id and foreign.has(key):
 			on_pitch += 1
 	var allowed := maxi(int(caps[club_id]),
-		MatchFloor.MIN_PLAYERS - _turkey_home_selectable(club_id, data, foreign, bench_rules))
+		MatchFloor.MIN_PLAYERS - _home_selectable(club_id, data, foreign, bench_rules))
 	if on_pitch < allowed:
 		return bench
 	var out: Array = []
@@ -79,7 +79,33 @@ static func turkey_on_pitch_bench(club_id: String, data: Dictionary, bench: Arra
 	return out
 
 
-static func _turkey_home_selectable(club_id: String, data: Dictionary, foreign: Dictionary,
+static func non_eu_on_pitch_bench(club_id: String, data: Dictionary, bench: Array,
+		leaving: Dictionary, bench_rules: Dictionary, on_pitch_keys: Array) -> Array:
+	var cap := int(bench_rules.get("on_pitch_non_eu_cap", -1))
+	if cap < 0:
+		return bench
+	var non_eu: Dictionary = (bench_rules.get("on_pitch_non_eu", {}) as Dictionary).get(
+		club_id, {})
+	if non_eu.is_empty():
+		return bench
+	var leaving_id := str(leaving.get("id", ""))
+	var on_pitch := 0
+	for raw in on_pitch_keys:
+		var key := str(raw)
+		if key != leaving_id and non_eu.has(key):
+			on_pitch += 1
+	var allowed := maxi(cap, MatchFloor.MIN_PLAYERS - _home_selectable(
+		club_id, data, non_eu, bench_rules))
+	if on_pitch < allowed:
+		return bench
+	var out: Array = []
+	for row in bench:
+		if row is Dictionary and not non_eu.has(str((row as Dictionary).get("id", ""))):
+			out.append(row)
+	return out
+
+
+static func _home_selectable(club_id: String, data: Dictionary, foreign: Dictionary,
 		bench_rules: Dictionary) -> int:
 	var blocked := {}
 	for id in (bench_rules.get("bench_blocked", {}) as Dictionary).get(club_id, []):
@@ -108,6 +134,8 @@ static func pick_info(club_id: String, data: Dictionary, bench_rules: Dictionary
 		leaving: Dictionary = {}) -> Dictionary:
 	var named: Array = named_bench(club_id, data, bench_rules).get("named", [])
 	var bench := turkey_on_pitch_bench(club_id, data, named, leaving, bench_rules,
+		on_pitch_keys)
+	bench = non_eu_on_pitch_bench(club_id, data, bench, leaving, bench_rules,
 		on_pitch_keys)
 	return SubstitutionPicker.pick(bench, want_role, for_gk, appeared,
 		conditions(bench_rules))

@@ -33,6 +33,12 @@ static func _check_bump(ctx: Dictionary) -> Array:
 	var expected := str(ctx.get("expected_label", ""))
 	if played_label != "" and expected != "" and label != expected:
 		found.append(breach(ID_BUMP, "season_label %s does not follow %s" % [label, played_label]))
+	var before: Dictionary = ctx.get("others_before", {})
+	var after: Dictionary = ctx.get("others_after", {})
+	for cycle in before.keys():
+		if str(after.get(cycle, "")) != str(before[cycle]):
+			found.append(breach(ID_BUMP, "the %s cycle moved from %s to %s" % [str(cycle),
+				str(before[cycle]), str(after.get(cycle, ""))]))
 	return found
 
 
