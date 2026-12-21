@@ -170,8 +170,9 @@ func test_unknown_points_fall_back_to_controls_or_coordinates() -> void:
 
 
 func test_recording_never_changes_the_match() -> void:
-	var plain := MatchEngine.new(77, "ENG-MUN1", "ENG-MCI1", CommentaryRender.render)
-	var watched := MatchEngine.new(77, "ENG-MUN1", "ENG-MCI1", CommentaryRender.render)
+	var engine_script: Script = game.engine.get_script()
+	var plain: Object = engine_script.new(77, "ENG-MUN1", "ENG-MCI1", CommentaryRender.render)
+	var watched: Object = engine_script.new(77, "ENG-MUN1", "ENG-MCI1", CommentaryRender.render)
 	var feed := DebugBreadcrumbFeed.new(Node2D.new(), DebugBreadcrumbs.new())
 	feed.engine = watched
 	watched.event_fired.connect(feed._on_event)
