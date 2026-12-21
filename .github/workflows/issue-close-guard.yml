@@ -1,0 +1,30 @@
+name: Issue close guard
+
+on:
+  issues:
+    types: [closed]
+
+concurrency:
+  group: issue-close-guard-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  guard:
+    name: issue-close-guard
+    if: contains(github.event.issue.labels.*.name, 'todo')
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools/ci
+
+      - name: Reopen todo issues closed outside review
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 tools/ci/issue_close_guard.py
