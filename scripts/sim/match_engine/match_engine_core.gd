@@ -92,11 +92,24 @@ var out_state: Dictionary = {}
 var added: Array = [-1.0, -1.0, 0.0, 0.0]
 
 
-var requires_winner := false
+var decider: MatchDeciderSheet = MatchDeciderSheet.new()
+var requires_winner: bool:
+	get:
+		return decider.requires_winner
+	set(value):
+		decider.requires_winner = value
 var bench_rules: Dictionary = {}
-var et_grant_done := false
+var et_grant_done: bool:
+	get:
+		return decider.et_grant_done
+	set(value):
+		decider.et_grant_done = value
 
-var winner := -1
+var winner: int:
+	get:
+		return decider.winner
+	set(value):
+		decider.winner = value
 var kickoff_team = 0
 var possession_team = 0
 var possession_loose = true
