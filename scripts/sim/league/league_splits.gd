@@ -6,7 +6,8 @@ static func maybe_apply(season: LeagueSeason) -> bool:
 	var spl := ScottishSplit.maybe_apply(season)
 	var gsl := GreekSplit.maybe_apply(season)
 	var cz1 := CzechSplit.maybe_apply(season)
-	return spl or gsl or cz1
+	var abl := AustrianSplit.maybe_apply(season)
+	return spl or gsl or cz1 or abl
 
 
 static func maybe_apply_for(season: LeagueSeason, competition_id: String) -> bool:
@@ -16,6 +17,8 @@ static func maybe_apply_for(season: LeagueSeason, competition_id: String) -> boo
 		return GreekSplit.maybe_apply(season)
 	if competition_id == CzechSplit.CZ1:
 		return CzechSplit.maybe_apply(season)
+	if competition_id == AustrianSplit.ABL:
+		return AustrianSplit.maybe_apply(season)
 	return false
 
 
@@ -23,7 +26,8 @@ static func settle(season: LeagueSeason) -> bool:
 	var spl := ScottishSplit.settle(season)
 	var gsl := GreekSplit.settle(season)
 	var cz1 := CzechSplit.settle(season)
-	return spl or gsl or cz1
+	var abl := AustrianSplit.settle(season)
+	return spl or gsl or cz1 or abl
 
 
 static func recover(season: LeagueSeason) -> void:
@@ -35,3 +39,4 @@ static func clear(season: LeagueSeason) -> void:
 	ScottishSplit.clear(season)
 	GreekSplit.clear(season)
 	CzechSplit.clear(season)
+	AustrianSplit.clear(season)

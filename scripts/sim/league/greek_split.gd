@@ -54,9 +54,9 @@ static func _install(season: LeagueSeason, lock: Dictionary) -> bool:
 	var home_of := SplitLock.pair_home_counts(GSL, AFTER)
 	var host := func(a: String, b: String) -> String: return SplitLock.post_home(a, b, home_of)
 	var bands: Array = [
-		_double(SplitLock.orient(championship, host)),
-		_double(SplitLock.orient(europe, host)),
-		_double(SplitLock.orient(relegation, host)),
+		SplitLock.double(SplitLock.orient(championship, host)),
+		SplitLock.double(SplitLock.orient(europe, host)),
+		SplitLock.double(SplitLock.orient(relegation, host)),
 	]
 	return SplitLock.install(season, SPEC, bands, lock, "2026-08-22")
 
@@ -87,12 +87,3 @@ static func _bands(season: LeagueSeason, rows: Array) -> Dictionary:
 		"settled": false,
 	}
 
-
-static func _double(first: Array) -> Array:
-	var rounds: Array = first.duplicate(true)
-	for round in first:
-		var flipped: Array = []
-		for pair in round:
-			flipped.append([str((pair as Array)[1]), str((pair as Array)[0])])
-		rounds.append(flipped)
-	return rounds

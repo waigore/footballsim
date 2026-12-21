@@ -18,6 +18,9 @@ const TIEBREAKERS_TURKEY := ["POINTS", "HEAD-TO-HEAD POINTS",
 const TIEBREAKERS_CZECH := ["POINTS", "HEAD-TO-HEAD POINTS",
 	"HEAD-TO-HEAD GOAL DIFFERENCE", "HEAD-TO-HEAD GOALS FOR", "GOAL DIFFERENCE",
 	"GOALS FOR", "CLUB NAME"]
+const TIEBREAKERS_AUSTRIA := ["POINTS", "HEAD-TO-HEAD POINTS",
+	"HEAD-TO-HEAD GOAL DIFFERENCE", "HEAD-TO-HEAD GOALS FOR", "GOAL DIFFERENCE",
+	"GOALS FOR", "WINS", "AWAY WINS", "AWAY GOALS FOR", "CLUB NAME"]
 const TIEBREAKERS_NORWAY := ["POINTS", "GOAL DIFFERENCE", "GOALS FOR",
 	"HEAD-TO-HEAD POINTS", "HEAD-TO-HEAD GOAL DIFFERENCE", "HEAD-TO-HEAD GOALS FOR",
 	"CLUB NAME"]
@@ -100,6 +103,9 @@ static func uefa_context(season: LeagueSeason, iso: String) -> Dictionary:
 		notes.append("TITLE HOLDERS · " + " / ".join(PackedStringArray(holders)))
 	if not on or not save.actives.has(str(LeagueEuropePicks.ASSOCIATION_LEAGUE.get(iso, ""))):
 		notes.append("CARRIED OVER ENTRANTS, NO DOMESTIC TABLE")
+	var source := LeagueEuropeCalendar.source_note(save, iso)
+	if source != "":
+		notes.append(source)
 	return {"on": on, "iso": iso, "effective": save.season_index() + 1,
 		"slots": slots, "notes": notes}
 
@@ -221,6 +227,8 @@ static func tiebreakers(competition_id: String, rules: Dictionary) -> Array:
 		return TIEBREAKERS_TURKEY
 	if country == "Czechia":
 		return TIEBREAKERS_CZECH
+	if country == "Austria":
+		return TIEBREAKERS_AUSTRIA
 	if country == "Norway":
 		return TIEBREAKERS_NORWAY
 	if CompetitionProjectionTables.iso_of(competition_id) != "":

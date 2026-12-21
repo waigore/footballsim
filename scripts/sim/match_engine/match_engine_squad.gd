@@ -198,7 +198,7 @@ func _make_player(pd: Dictionary, t: int, id_in: int, keeper: bool = false,
 		p.base = TeamData.formation_slot(teams[t]["data"], "GK" if keeper else p.role)
 	p.target = Vector2.ZERO
 	_fill_attr_cache(p)
-	p.stamina_start = clampf(_carried_condition(p.key), 0.25, 1.0)
+	p.stamina_start = MatchStaminaSheet.start_stamina(bench_rules, p.key)
 	p.stamina = p.stamina_start
 	if AttrLiveConstraints.enabled and not p.subs.is_empty():
 		AttrLiveConstraints.audit("blend", {"subs": p.subs, "face": p.attr, "has_subs": true})
@@ -241,12 +241,5 @@ func nearest_opponent_dist(pos: Vector2, t: int) -> float:
 		return 99.0
 	return pos.distance_to(q.pos)
 
-func pressure_on(p) -> float:
-	var pressure = 0.0
-	for q in players:
-		if q.team == p.team or q.sent_off:
-			continue
-		var d = p.pos.distance_to(q.pos)
-		if d < 6.0:
-			pressure += (1.0 - d / 6.0)
-	return clampf(pressure, 0.0, 2.5)
+func pressure_on(p: Variant) -> float:
+	return MatchCadenceSheet.pressure_on(p.pos, int(p.team), players)

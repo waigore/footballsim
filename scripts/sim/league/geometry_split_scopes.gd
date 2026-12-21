@@ -13,6 +13,7 @@ static func split_breaches() -> Array:
 	found.append_array(_scotland())
 	found.append_array(_greece())
 	found.append_array(_czech())
+	found.append_array(_austria())
 	return found
 
 
@@ -216,6 +217,43 @@ static func _czech() -> Array:
 			if int(homes.get(str(members[seed]), 0)) != want:
 				found.append(_split_breach("%s does not host %d split matches"
 					% [str(members[seed]), want]))
+	return found
+
+
+static func _austria() -> Array:
+	var save := LeagueSave.current
+	if save == null or not save.ensure_open() or not save.actives.has(AustrianSplit.ABL):
+		return []
+	var row := PLDatabase.row(
+		"SELECT COUNT(*) AS total, SUM(CASE WHEN status = 'played' THEN 1 ELSE 0 END) AS done "
+		+ "FROM league_fixture WHERE competition_id = ? AND matchday <= ?;",
+		[AustrianSplit.ABL, AustrianSplit.AFTER])
+	var lock := AustrianSplit.locked(save, AustrianSplit.ABL)
+	if int(row.get("total", 0)) == AustrianSplit.PRE \
+			and int(row.get("done", 0)) == AustrianSplit.PRE and lock.is_empty():
+		return [_split_breach("the Bundesliga field is complete but no group lock was written")]
+	if lock.is_empty():
+		return []
+	var top: Array = lock.get("top", [])
+	var bottom: Array = lock.get("bottom", [])
+	if top.size() != AustrianSplit.BAND or bottom.size() != AustrianSplit.BAND:
+		return [_split_breach("the Bundesliga groups are not six and six")]
+	var found: Array = []
+	for club_id in top:
+		if bottom.has(club_id):
+			found.append(_split_breach("%s sits in both Bundesliga groups" % str(club_id)))
+	var post := PLDatabase.rows(
+		"SELECT home_club_id, away_club_id, matchday FROM league_fixture "
+		+ "WHERE competition_id = ? AND matchday > ?;", [AustrianSplit.ABL, AustrianSplit.AFTER])
+	if post.is_empty():
+		found.append(_split_breach("the Bundesliga split is locked but not installed"))
+		return found
+	for fx in post:
+		if top.has(str(fx["home_club_id"])) != top.has(str(fx["away_club_id"])):
+			found.append(_split_breach("%s and %s meet across the Bundesliga groups"
+				% [str(fx["home_club_id"]), str(fx["away_club_id"])]))
+	found.append_array(_band_faults("Championship Group", top, post, AustrianSplit.ROUNDS, 2))
+	found.append_array(_band_faults("Qualification Group", bottom, post, AustrianSplit.ROUNDS, 2))
 	return found
 
 

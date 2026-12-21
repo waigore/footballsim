@@ -132,15 +132,12 @@ func _periods(stack: VBoxContainer, section: Dictionary) -> void:
 
 
 func _europe_playoff(stack: VBoxContainer, summary: Dictionary, section: Dictionary) -> void:
-	var playoff: Variant = summary.get("europe_playoff", {})
-	if not (playoff is Dictionary) or (playoff as Dictionary).is_empty():
-		return
-	var row: Dictionary = playoff
-	if str(row.get("competition", "")) != str(section.get("id", "")):
+	var row := EuropePlayoffs.for_league(summary, str(section.get("id", "")))
+	if row.is_empty():
 		return
 	stack.add_child(LeaguePodiumBody.slot(6.0))
-	stack.add_child(_body.text_slot("EUROPEAN PLAY-OFF  %s" % str(row.get("text", "")), 10,
-		UiChrome.C_GOLD, true, ROW_H))
+	stack.add_child(_body.text_slot("%s  %s" % [str(row.get("name", "EUROPEAN PLAY-OFF")),
+		str(row.get("text", ""))], 10, UiChrome.C_GOLD, true, ROW_H))
 
 
 func _drop(stack: VBoxContainer, section: Dictionary) -> void:

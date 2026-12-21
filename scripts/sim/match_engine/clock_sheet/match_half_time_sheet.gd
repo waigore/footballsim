@@ -3,7 +3,7 @@ extends RefCounted
 
 
 const FIRST_BREAK_TIMER := 4.0
-const RETURN_STAMINA := 0.06
+const RETURN_STAMINA := MatchStaminaSheet.HALF_TIME_RETURN
 
 
 static func enter_first_break(engine: MatchEngine) -> void:
@@ -27,7 +27,7 @@ static func enter_second_half(engine: MatchEngine) -> void:
 	engine.stoppage_events = 0
 	engine.injury_timer = 45.0
 	for p in engine.players:
-		p.stamina = minf(1.0, p.stamina + RETURN_STAMINA)
+		p.stamina = MatchStaminaSheet.half_time_recover(p.stamina)
 	engine.half = 2
 	engine.phase = "restart"
 	engine._reset_period_tracking()

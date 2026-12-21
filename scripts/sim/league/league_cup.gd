@@ -18,6 +18,7 @@ const COUNTRY_LEAGUES := {
 	"Greece": ["GSL", "GSL2"],
 	"Czechia": ["CZ1", "CZ2"],
 	"Norway": ["ELS", "OBO"],
+	"Austria": ["ABL", "AL2"],
 }
 
 const LEAGUE_TIER := {
@@ -26,6 +27,7 @@ const LEAGUE_TIER := {
 	"APN": 2, "LP1": 1, "LP2": 2, "JP": 1, "CPL": 2, "SPL": 1, "SCH": 2,
 	"TSL": 1, "TL1": 2, "GSL": 1, "GSL2": 2, "CZ1": 1, "CZ2": 2,
 	"ELS": 1, "OBO": 2,
+	"ABL": 1, "AL2": 2,
 }
 
 

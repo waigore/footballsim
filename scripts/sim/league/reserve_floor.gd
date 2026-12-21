@@ -3,11 +3,31 @@ extends RefCounted
 
 
 const CZECH := {"second": "CZ2", "cup": "CZC", "meta": "cze_dropped",
-	"label": "SENIOR ENTERED THE TIER", "country": "CZE", "cup_tier": 3}
+	"label": "SENIOR ENTERED THE TIER", "country": "CZE", "cup_tier": 3,
+	"payload": "cze_b_drop"}
+const AUSTRIA := {"second": "AL2", "cup": "OFC", "meta": "aut_dropped",
+	"label": "SENIOR ENTERED THE TIER", "country": "AUT", "cup_tier": 3,
+	"payload": "aut_b_drop"}
+const FLOORS := [CZECH, AUSTRIA]
 
 
 static func reason(save: LeagueSave, club_id: String, spec: Dictionary) -> String:
 	return ReserveBTeams.reason(save, club_id, str(spec["meta"]), str(spec["label"]))
+
+
+static func reason_any(save: LeagueSave, club_id: String) -> String:
+	for spec in FLOORS:
+		var found := reason(save, club_id, spec)
+		if found != "":
+			return found
+	return ""
+
+
+static func resolve_all(season: LeagueSeason, payload: Dictionary) -> void:
+	for spec in FLOORS:
+		var drop := resolve(season, spec)
+		if not drop.is_empty():
+			payload[str(spec["payload"])] = drop
 
 
 static func resolve(season: LeagueSeason, spec: Dictionary) -> Dictionary:
@@ -96,6 +116,8 @@ static func _to_cup_stub(club_id: String, spec: Dictionary) -> void:
 	PLDatabase.execute(
 		"UPDATE club SET competition_id = ?, stub = 1, tier = ? WHERE id = ?;",
 		[cup, int(spec["cup_tier"]), club_id])
+	if ReserveBTeams.is_filial(club_id):
+		return
 	PLDatabase.execute(
 		"INSERT OR REPLACE INTO competition_member (competition_id, member_kind, member_id, role) "
 		+ "VALUES (?, 'club', ?, 'R1');", [cup, club_id])

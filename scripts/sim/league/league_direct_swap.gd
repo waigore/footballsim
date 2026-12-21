@@ -7,6 +7,7 @@ static func tiers() -> Array:
 		["BSA", "BSB"],
 		["APD", "APN"],
 		["GSL", "GSL2"],
+		["ABL", "AL2"],
 	]
 
 

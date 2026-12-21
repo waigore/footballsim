@@ -5,7 +5,8 @@ extends RefCounted
 const META := "cup_pools"
 const TOP := {"England": "PL", "Spain": "LL", "Germany": "BL", "Italy": "SA",
 	"Netherlands": "ER", "France": "FL", "Portugal": "LP1", "Belgium": "JP",
-	"Scotland": "SPL", "Greece": "GSL", "Czechia": "CZ1", "Norway": "ELS"}
+	"Scotland": "SPL", "Greece": "GSL", "Czechia": "CZ1", "Norway": "ELS",
+	"Austria": "ABL"}
 const CALENDAR_YEAR := ["Norway"]
 
 
