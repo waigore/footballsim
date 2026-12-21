@@ -222,20 +222,19 @@ jobs:
       - name: Run all domain constraint lints in parallel
         run: python tools/constraints/run_constraints_lint.py
 
-  tests:
-    name: tests
+  tests-plan:
+    name: tests-plan
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.plan.outputs.run }}
+      shard_count: ${{ steps.plan.outputs.shard_count }}
+      shards: ${{ steps.plan.outputs.shards }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-
-      - name: Skip on push to main (tier 2 owns full suite)
-        id: skip_main_push
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: echo 'Push to main — full suite is the 8-hourly tier-2 job.'
 
       - name: Detect project ready
         id: project
@@ -268,14 +267,7 @@ jobs:
               - 'gd-tools.toml'
               - 'tools/ci/select_impacted_tests.py'
               - 'tools/ci/dep_graph.py'
-
-      - name: Skip suite (no project or no code/test changes)
-        if: >-
-          (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
-          (github.event_name == 'pull_request' && steps.project.outputs.ready != 'true') ||
-          (github.event_name == 'pull_request' && steps.project.outputs.ready == 'true' && steps.filter.outputs.code != 'true') ||
-          (github.event_name == 'workflow_dispatch' && steps.project.outputs.ready != 'true')
-        run: echo 'tests no-op (required check passes).'
+              - 'tools/ci/merge_coverage_shards.py'
 
       - name: Setup Python
         if: >-
@@ -285,21 +277,75 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+
+      - name: Plan tier-1 shards
+        id: plan
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref }}" = "refs/heads/main" ]; then
+            echo "Push to main — full suite is the 8-hourly tier-2 job."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "shard_count=0" >> "$GITHUB_OUTPUT"
+            echo "shards=[]" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "${{ steps.project.outputs.ready }}" != "true" ]; then
+            echo "tests no-op (no project.godot)."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "shard_count=0" >> "$GITHUB_OUTPUT"
+            echo "shards=[]" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "${{ github.event_name }}" = "pull_request" ] && [ "${{ steps.filter.outputs.code }}" != "true" ]; then
+            echo "tests no-op (no code/test changes)."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "shard_count=0" >> "$GITHUB_OUTPUT"
+            echo "shards=[]" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git fetch --no-tags origin "${{ github.base_ref || 'main' }}"
+          BASE="origin/${{ github.base_ref || 'main' }}"
+          python tools/ci/select_impacted_tests.py --check-complete
+          python tools/lint/lint_pr_size.py --base "$BASE" --estimate
+          python tools/ci/select_impacted_tests.py --base "$BASE" --github-output
+          LIST=".gd-tools/impact-suites.txt"
+          if [ ! -f "$LIST" ] || [ ! -s "$LIST" ]; then
+            echo "Strict impact map: code paths changed but no suites selected." >&2
+            exit 1
+          fi
+          if grep -qx ALL "$LIST"; then
+            echo "Impact selection ALL is banned on PRs (tier-1 ≤8 min)." >&2
+            exit 1
+          fi
+          echo "run=true" >> "$GITHUB_OUTPUT"
+
+  tests-shard:
+    name: tests shard ${{ matrix.shard }}/${{ needs.tests-plan.outputs.shard_count }}
+    needs: tests-plan
+    if: needs.tests-plan.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJson(needs.tests-plan.outputs.shards) }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
           cache: pip
           cache-dependency-path: .github/gd-tools-requirements.txt
 
       - name: Install gd-tools
-        if: >-
-          steps.project.outputs.ready == 'true' &&
-          (github.event_name == 'workflow_dispatch' ||
-          (github.event_name == 'pull_request' && steps.filter.outputs.code == 'true'))
         run: pip install -r .github/gd-tools-requirements.txt
 
       - name: Setup Godot
-        if: >-
-          steps.project.outputs.ready == 'true' &&
-          (github.event_name == 'workflow_dispatch' ||
-          (github.event_name == 'pull_request' && steps.filter.outputs.code == 'true'))
         uses: chickensoft-games/setup-godot@v2
         with:
           version: 4.7.2
@@ -307,52 +353,101 @@ jobs:
           include-templates: false
 
       - name: Verify tooling
-        if: >-
-          steps.project.outputs.ready == 'true' &&
-          (github.event_name == 'workflow_dispatch' ||
-          (github.event_name == 'pull_request' && steps.filter.outputs.code == 'true'))
         run: |
           godot --version
           gd-tools version
 
       - name: Import project
-        if: >-
-          steps.project.outputs.ready == 'true' &&
-          (github.event_name == 'workflow_dispatch' ||
-          (github.event_name == 'pull_request' && steps.filter.outputs.code == 'true'))
         run: godot --headless --path . --import --quit
 
-      - name: Run tests (coverage collect)
-        if: >-
-          steps.project.outputs.ready == 'true' &&
-          (github.event_name == 'workflow_dispatch' ||
-          (github.event_name == 'pull_request' && steps.filter.outputs.code == 'true'))
+      - name: Run shard suites (coverage collect)
         run: |
           set -euo pipefail
-          if [ -f tools/ci/select_impacted_tests.py ]; then
-            git fetch --no-tags origin "${{ github.base_ref || 'main' }}"
-            BASE="origin/${{ github.base_ref || 'main' }}"
-            python tools/ci/select_impacted_tests.py --check-complete
-            python tools/lint/lint_pr_size.py --base "$BASE" --estimate
-            python tools/ci/select_impacted_tests.py --base "$BASE" --github-output
-            LIST=".gd-tools/impact-suites.txt"
-            if [ ! -f "$LIST" ] || [ ! -s "$LIST" ]; then
-              echo "Strict impact map: code paths changed but no suites selected." >&2
-              exit 1
-            fi
-            if grep -qx ALL "$LIST"; then
-              echo "Impact selection ALL is banned on PRs (tier-1 ≤8 min)." >&2
-              exit 1
-            fi
-            mapfile -t SUITES < <(sed '/^$/d' "$LIST")
-            gd-tools test --coverage --parallel 4 --timeout 240 --junit-xml .gd-tools/results.xml \
-              "${SUITES[@]}"
-            gd-tools coverage diff --patch --base "$BASE" \
-              --patch-fail-under 80 --patch-annotations true
-          else
-            echo "select_impacted_tests missing — run full suite."
-            gd-tools test --coverage --parallel 4 --timeout 240 --junit-xml .gd-tools/results.xml
+          git fetch --no-tags origin "${{ github.base_ref || 'main' }}"
+          BASE="origin/${{ github.base_ref || 'main' }}"
+          SHARD="${{ matrix.shard }}/${{ needs.tests-plan.outputs.shard_count }}"
+          mapfile -t SUITES < <(python tools/ci/select_impacted_tests.py --base "$BASE" --shard "$SHARD")
+          if [ "${#SUITES[@]}" -eq 0 ]; then
+            echo "Shard $SHARD selected 0 suites." >&2
+            exit 1
           fi
+          echo "Running shard $SHARD (${#SUITES[@]} suite(s)): ${SUITES[*]}"
+          gd-tools test --coverage --parallel 4 --timeout 240 \
+            --junit-xml ".gd-tools/results-${{ matrix.shard }}.xml" \
+            "${SUITES[@]}"
+
+      - name: Upload shard coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tier1-coverage-${{ matrix.shard }}
+          path: |
+            .gd-tools/coverage/coverage.json
+            .gd-tools/coverage/plan.json
+          if-no-files-found: error
+          retention-days: 1
+
+  tests:
+    name: tests
+    needs: [tests-plan, tests-shard]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fail if tests-plan failed
+        if: needs.tests-plan.result != 'success'
+        run: |
+          echo "tests-plan failed (${{ needs.tests-plan.result }})." >&2
+          exit 1
+
+      - name: Skip suite (no-op)
+        if: needs.tests-plan.result == 'success' && needs.tests-plan.outputs.run != 'true'
+        run: echo 'tests no-op (required check passes).'
+
+      - name: Fail if any shard failed
+        if: needs.tests-plan.result == 'success' && needs.tests-plan.outputs.run == 'true' && needs.tests-shard.result != 'success'
+        run: |
+          echo "tests-shard failed (${{ needs.tests-shard.result }})." >&2
+          exit 1
+
+      - name: Checkout
+        if: needs.tests-plan.result == 'success' && needs.tests-plan.outputs.run == 'true' && needs.tests-shard.result == 'success'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Python
+        if: needs.tests-plan.result == 'success' && needs.tests-plan.outputs.run == 'true' && needs.tests-shard.result == 'success'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: .github/gd-tools-requirements.txt
+
+      - name: Install gd-tools
+        if: needs.tests-plan.result == 'success' && needs.tests-plan.outputs.run == 'true' && needs.tests-shard.result == 'success'
+        run: pip install -r .github/gd-tools-requirements.txt
+
+      - name: Download shard coverage
+        if: needs.tests-plan.result == 'success' && needs.tests-plan.outputs.run == 'true' && needs.tests-shard.result == 'success'
+        uses: actions/download-artifact@v4
+        with:
+          pattern: tier1-coverage-*
+          path: .gd-tools/coverage-shards
+          merge-multiple: false
+
+      - name: Merge shard coverage and enforce 80% patch
+        if: needs.tests-plan.result == 'success' && needs.tests-plan.outputs.run == 'true' && needs.tests-shard.result == 'success'
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin "${{ github.base_ref || 'main' }}"
+          BASE="origin/${{ github.base_ref || 'main' }}"
+          mkdir -p .gd-tools/coverage
+          python tools/ci/merge_coverage_shards.py \
+            --shards .gd-tools/coverage-shards \
+            --output .gd-tools/coverage
+          gd-tools coverage diff --patch --base "$BASE" \
+            --patch-fail-under 80 --patch-annotations true
 
   build:
     name: build

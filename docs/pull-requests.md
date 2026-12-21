@@ -15,7 +15,7 @@ Base rules for opening and landing PRs (humans and agents).
 
 ## PR size (hard gate)
 
-Tier-1 tests **≤8 min**. Caps vs `origin/main` (`tools/lint/lint_pr_size.py` in `static-lints` + `tests`): **≤64** files, **≤2880** churn (add+del; skip `*.uid`), **≤38** impacted suites (`ALL` fails).
+Tier-1 tests **≤8 min** (1–3 shards, ≤27 suites/shard). Caps vs `origin/main` (`tools/lint/lint_pr_size.py` in `static-lints` + `tests-plan`): **≤64** files, **≤2880** churn (add+del; skip `*.uid`), **≤80** impacted suites (`ALL` fails).
 
 ```bash
 python tools/lint/lint_pr_size.py --base origin/main --estimate
