@@ -19,7 +19,7 @@ func before_all() -> void:
 
 func after_all() -> void:
 	for season in opened:
-		(season as LeagueSeason).close()
+		season.close()
 	opened.clear()
 	_clean()
 	TestScratch.save_dir = ""
@@ -34,7 +34,7 @@ func _clean() -> void:
 	TestScratch.clear(CACHE_DIR)
 
 
-func _fresh() -> LeagueSeason:
+func _fresh():
 	var current := MarketSandbox.open_cached("Turkey Cup Pools", SEED, ["TSL", "TL1"], true,
 		[], false, false)
 	assert_not_null(current, "the Turkey cup pool season was not created")
@@ -49,7 +49,7 @@ func _club_of(competition_id: String, offset: int = 0) -> String:
 
 
 func test_turkey_cup_pools_rebuild_the_kupa_entrants_and_super_kupa_field() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	var tsl_ids: Array = []
 	for row in PLDatabase.rows(
 			"SELECT id, name FROM club WHERE competition_id = 'TSL' AND stub = 0 "
