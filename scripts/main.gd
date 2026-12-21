@@ -170,6 +170,9 @@ func _notification(what: int) -> void:
 
 
 func back_press() -> void:
+	if debug != null and debug.is_frozen():
+		debug.back()
+		return
 	var now := Time.get_ticks_msec()
 	if not BackPress.allowed(back_stamp, now):
 		return
