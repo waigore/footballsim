@@ -496,32 +496,32 @@ func test_the_rank_order_reads_points_goals_and_the_last_word() -> void:
 		{"club_name": "Delta", "points": 9, "won": 3, "gf": 8, "ga": 6},
 		{"club_name": "Charlie", "points": 10, "won": 1, "gf": 4, "ga": 8},
 	]
-	rows.sort_custom(LeagueStandings.rank_order())
+	rows.sort_custom(LeagueStandingsRank.rank_order())
 	assert_eq(_names(rows), ["Charlie", "Delta", "Alpha", "Bravo"],
 		"the default order is not points, goal difference, goals, name")
-	rows.sort_custom(LeagueStandings.rank_order(true))
+	rows.sort_custom(LeagueStandingsRank.rank_order(true))
 	assert_eq(_names(rows), ["Charlie", "Delta", "Bravo", "Alpha"],
 		"the wins-first order did not read wins before goal difference")
-	assert_eq(LeagueStandings.goal_difference({"gd": 4, "gf": 0, "ga": 9}), 4,
+	assert_eq(LeagueStandingsRank.goal_difference({"gd": 4, "gf": 0, "ga": 9}), 4,
 		"a precomputed goal difference was not read")
-	assert_eq(LeagueStandings.goal_difference({"gf": 5, "ga": 2}), 3,
+	assert_eq(LeagueStandingsRank.goal_difference({"gf": 5, "ga": 2}), 3,
 		"the goal difference was not derived from goals")
 
 
 func test_the_outcome_classifies_a_result_once() -> void:
-	assert_eq(int(LeagueStandings.outcome(2, 1)["won"]), 1, "a win was not read as a win")
-	assert_eq(int(LeagueStandings.outcome(2, 1)["drawn"]), 0, "a win was read as a draw")
-	assert_eq(int(LeagueStandings.outcome(1, 1)["drawn"]), 1, "a draw was not read as a draw")
-	assert_eq(int(LeagueStandings.outcome(0, 3)["lost"]), 1, "a loss was not read as a loss")
+	assert_eq(int(LeagueStandingsRank.outcome(2, 1)["won"]), 1, "a win was not read as a win")
+	assert_eq(int(LeagueStandingsRank.outcome(2, 1)["drawn"]), 0, "a win was read as a draw")
+	assert_eq(int(LeagueStandingsRank.outcome(1, 1)["drawn"]), 1, "a draw was not read as a draw")
+	assert_eq(int(LeagueStandingsRank.outcome(0, 3)["lost"]), 1, "a loss was not read as a loss")
 
 
 func test_the_table_builder_tallies_fixtures_once() -> void:
 	var rules := LeagueRulesTemplates.defaults()
-	var rows := LeagueStandings.table_from_fixtures(["A", "B", "C"], [
+	var rows := LeagueStandingsRank.table_from_fixtures(["A", "B", "C"], [
 		{"home_club_id": "A", "away_club_id": "B", "home_goals": 2, "away_goals": 1},
 		{"home_club_id": "B", "away_club_id": "A", "home_goals": 0, "away_goals": 0},
 		{"home_club_id": "A", "away_club_id": "ZZ", "home_goals": 9, "away_goals": 0},
-	], rules, false, LeagueStandings.by_club_id)
+	], rules, false, LeagueStandingsRank.by_club_id)
 	assert_eq(rows.size(), 3, "the builder invented or dropped a club")
 	assert_eq(str(rows[0]["club_id"]), "A", "the builder did not rank the leader first")
 	assert_eq(int(rows[0]["points"]), 4, "the builder lost the leader's points")
@@ -534,10 +534,10 @@ func test_the_shared_tally_keeps_total_and_side_records() -> void:
 	var acc := {"A": {"played": 0, "won": 0, "drawn": 0, "lost": 0, "gf": 0, "ga": 0,
 		"points": 0, "home_played": 0, "home_won": 0, "home_drawn": 0, "home_lost": 0,
 		"home_gf": 0, "home_ga": 0}}
-	LeagueStandings.tally(acc, "A", 2, 1, rules, "home")
-	LeagueStandings.tally(acc, "A", 0, 0, rules, "home")
-	LeagueStandings.tally(acc, "A", 1, 3, rules, "home")
-	LeagueStandings.tally(acc, "missing", 1, 0, rules)
+	LeagueStandingsRank.tally(acc, "A", 2, 1, rules, "home")
+	LeagueStandingsRank.tally(acc, "A", 0, 0, rules, "home")
+	LeagueStandingsRank.tally(acc, "A", 1, 3, rules, "home")
+	LeagueStandingsRank.tally(acc, "missing", 1, 0, rules)
 	var s: Dictionary = acc["A"]
 	assert_eq(int(s["played"]), 3, "the tally lost a fixture")
 	assert_eq(int(s["won"]), 1, "the tally lost a win")
@@ -553,6 +553,60 @@ func test_the_shared_tally_keeps_total_and_side_records() -> void:
 	assert_eq(int(s["home_gf"]), 3, "the tally lost home goals for")
 	assert_eq(int(s["home_ga"]), 4, "the tally lost home goals against")
 	assert_false(acc.has("missing"), "the tally invented an unlisted club")
+
+
+func test_the_split_lock_bands_and_points_are_read_from_meta() -> void:
+	var rows: Array = [
+		{"club_id": "A", "club_name": "Alpha", "points": 3, "won": 1, "gf": 4, "ga": 6},
+		{"club_id": "B", "club_name": "Bravo", "points": 20, "won": 6, "gf": 16, "ga": 8},
+		{"club_id": "C", "club_name": "Charlie", "points": 10, "won": 3, "gf": 9, "ga": 9},
+		{"club_id": "D", "club_name": "Delta", "points": 30, "won": 10, "gf": 24, "ga": 4},
+	]
+	var ordered := LeagueStandingsLocks.half_locked("SPL", rows, {"top": ["D"], "bottom": ["C"]})
+	var ids: Array = []
+	for row in ordered:
+		ids.append(str((row as Dictionary)["club_id"]))
+	assert_eq(ids, ["D", "C", "B", "A"], "the split lock did not keep the bands in order")
+	assert_eq(int((ordered[3] as Dictionary)["position"]), 4,
+		"the split lock lost its tail position")
+	var bands := LeagueStandingsLocks.half_locked("GSL", rows.duplicate(true),
+		{"championship": ["A"], "europe": ["B"], "relegation": ["D"]})
+	ids = []
+	for row in bands:
+		ids.append(str((row as Dictionary)["club_id"]))
+	assert_eq(ids, ["A", "B", "D", "C"], "the championship bands did not hold their clubs")
+	var lock := {"top": ["D"], "bottom": ["C"]}
+	season.save.put_meta("spl_split_lock", JSON.stringify(lock))
+	assert_eq(LeagueStandingsLocks.lock_of(season.save, "SPL"), lock,
+		"the Scottish split lock was not read from the save")
+	season.save.put_meta("spl_split_lock", "")
+	assert_true(LeagueStandingsLocks.lock_of(season.save, "SPL").is_empty(),
+		"an empty split lock read as a band")
+	assert_true(LeagueStandingsLocks.lock_of(season.save, "PL").is_empty(),
+		"a league without a split lock read one")
+	assert_true(LeagueStandingsLocks.lock_of(null, "SPL").is_empty(),
+		"a missing save read a split lock")
+	var acc := {"A|GSL": {"points": 10}}
+	season.save.put_meta("slg_split_lock", JSON.stringify({"pts_delta": {"A": -2, "Z": -4}}))
+	LeagueStandingsLocks.apply_points(season.save, acc)
+	assert_eq(int((acc["A|GSL"] as Dictionary)["points"]), 8,
+		"the Greek split lock did not apply its points delta")
+	season.save.put_meta("slg_split_lock", "")
+
+
+func test_the_standings_facade_keeps_the_public_rank_helpers() -> void:
+	var rules := LeagueRulesTemplates.defaults()
+	var acc := {"A": {"played": 0, "won": 0, "drawn": 0, "lost": 0, "gf": 0, "ga": 0,
+		"points": 0}}
+	LeagueStandings.tally(acc, "A", 1, 0, rules)
+	assert_eq(int((acc["A"] as Dictionary)["points"]), 3, "the facade lost its tally")
+	var rows := LeagueStandings.table_from_fixtures(["A"], [], rules, false,
+		LeagueStandings.by_club_id)
+	assert_eq(rows.size(), 1, "the facade lost the table builder")
+	rows.sort_custom(LeagueStandings.rank_order(false, LeagueStandings.by_name))
+	assert_eq(LeagueStandings.order_sql(""), LeagueStandingsOrder.sql(""),
+		"the facade drifted from the canonical order")
+	assert_false(LeagueStandings.wins_before_gd("PL"), "the facade misread wins_first")
 
 
 func _names(rows: Array) -> Array:
