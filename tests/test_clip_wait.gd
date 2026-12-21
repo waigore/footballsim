@@ -140,6 +140,23 @@ func test_a_leftover_watch_still_hands_the_season_back() -> void:
 	assert_eq(str(facts["watching_fixture"]), "", "the season still waits for that watch")
 	assert_true(bool(facts["played"]), "the finished watch was never recorded")
 
+func test_a_finished_watch_records_its_engine_result() -> void:
+	var held := ""
+	for row in season.record.fixtures.all():
+		if str(row["status"]) != "played":
+			held = str(row["id"])
+			break
+	assert_true(held != "", "no pending fixture to watch")
+	var row: Dictionary = season.record.fixtures.one(held)
+	season.watching_fixture = held
+	season.finishing = true
+	var facts := TestWatchEnvelope.leftover_watch(season, held, watch, SEED + 9,
+		str(row["home_club_id"]), str(row["away_club_id"]), false)
+	assert_true(bool(facts["recorded"]), "a finished watch did not record its engine result")
+	assert_eq(str(facts["watching_fixture"]), "", "the finished watch left the season watching")
+	assert_false(bool(facts["finishing"]), "the finished watch left the season finishing")
+
+
 class FakeWatchPages extends RefCounted:
 	var screen = null
 

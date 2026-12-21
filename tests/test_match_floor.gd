@@ -135,6 +135,8 @@ func test_a_six_bodied_engine_abandons_at_kickoff() -> void:
 	assert_eq(eng.score, [0, 3], "the forfeit read wrong")
 	assert_eq(int(eng.abandon_side), 0, "the short side was not named")
 	assert_eq(str(eng.abandon_reason), MatchFloor.REASON_SIDE, "the reason read wrong")
+	assert_eq(LeagueSeasonWatch.abandoned_kind(eng), MatchFloor.REASON_SIDE,
+		"the watch helper lost the abandon reason")
 
 
 func test_an_eleven_bodied_engine_kicks_off() -> void:

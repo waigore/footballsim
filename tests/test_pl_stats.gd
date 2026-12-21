@@ -76,6 +76,16 @@ func test_a_seed_version_bump_drops_the_ledger() -> void:
 	PLDatabase.invalidate_caches()
 	assert_true(PLRepositoryCatalogue.shared().sim_club("ENG-MUN1").is_empty(), "an old ledger survived a cache flush")
 
+func test_record_match_skips_keyless_players_and_needs_a_live_season() -> void:
+	PLSimStats.clear()
+	var facts := TestMatchEnvelope.record_match_fixture(2077, "ENG-MUN1", "ENG-MCI1")
+	assert_true(bool(facts["recorded"]), "a keyed squad did not record")
+	assert_true(PLRepositoryCatalogue.shared().sim_player(str(facts["kept_key"])).size() > 0,
+		"a keyed starter lost his sim line")
+	assert_false(bool(facts["empty"]), "an empty appearance list recorded")
+	PLSimStats.clear()
+
+
 func _summary(player_ids: Array, score: Array) -> Dictionary:
 	var lines: Array = []
 	for id in player_ids:

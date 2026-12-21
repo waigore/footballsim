@@ -24,7 +24,7 @@ static func finish_late(seed_in: int, home: String, away: String) -> Dictionary:
 		"phase": str(eng.phase),
 		"score": [int(eng.score[0]), int(eng.score[1])],
 	}
-	PLSimStats.record_match(eng)
+	LeagueSettle.record_match(eng)
 	return facts
 
 
@@ -62,7 +62,7 @@ static func finish_skipped_goal(seed_in: int, home: String, away: String) -> Dic
 	for i in range(650):
 		eng._emit("pass", "pass %d" % i, 0, eng.players[0])
 	var completed := eng.run_to_full_time()
-	PLSimStats.record_match(eng)
+	LeagueSettle.record_match(eng)
 	return {"completed": completed, "bench": bench, "scorer_key": str(scorer.key)}
 
 
@@ -130,6 +130,34 @@ static func _engine(seed_in: int, home: String, away: String) -> MatchEngine:
 	var eng := MatchEngine.new(seed_in, home, away)
 	eng.verbose = false
 	return eng
+
+
+static func record_match_fixture(seed_in: int, home: String, away: String) -> Dictionary:
+	var eng := MatchEngine.new(seed_in, home, away)
+	eng.verbose = false
+	var keyless: MatchPlayer = eng.appeared[0]
+	var kept: MatchPlayer = eng.appeared[1]
+	var kept_key := str(kept.key)
+	keyless.key = ""
+	var previous := LeagueSeason.active
+	LeagueSeason.active = null
+	var recorded := LeagueSettle.record_match(eng)
+	eng.appeared = []
+	var empty := LeagueSettle.record_match(eng)
+	LeagueSeason.active = previous
+	return {"recorded": recorded, "kept_key": kept_key, "empty": empty}
+
+
+static func watch_form_fixture(seed_in: int, home: String, away: String) -> Dictionary:
+	var eng := MatchEngine.new(seed_in, home, away)
+	eng.verbose = false
+	var marked: MatchPlayer = eng.appeared[0]
+	var blank: MatchPlayer = eng.appeared[1]
+	var blank_key := str(blank.key)
+	blank.key = ""
+	marked.red = true
+	marked.stats["goals"] = 1
+	return {"engine": eng, "marked_key": str(marked.key), "blank_key": blank_key}
 
 
 static func _outfield(eng: MatchEngine, team: int) -> MatchPlayer:

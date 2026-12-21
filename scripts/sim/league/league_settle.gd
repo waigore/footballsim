@@ -62,8 +62,49 @@ static func watch(record: LeagueRecord, engine, events: Array, seed: int,
 		sides.append(by_club[club])
 	watch_facts(record, sides, seed, date, matchday, competition_id)
 	if fixture_id != "":
-		PlayerForm.record_watch(fixture_id, date, record.save.season_index(), competition_id,
-			engine)
+		_watch_forms(fixture_id, date, record.save.season_index(), engine)
+
+
+static func record_match(engine: MatchEngine) -> bool:
+	var lines: Array = []
+	for p in engine.appeared:
+		if str(p.key) == "":
+			continue
+		lines.append(PLSimStats.player_line(p, str(engine.teams[p.team]["id"]), 90))
+	var ok := PLSimStats.record({
+		"home": str(engine.teams[0]["id"]),
+		"away": str(engine.teams[1]["id"]),
+		"score": [engine.score[0], engine.score[1]],
+		"players": lines,
+	})
+	if ok and LeagueSeason.active != null:
+		LeagueSeason.engine_finished(engine)
+	return ok
+
+
+static func _watch_forms(fixture_id: String, kickoff: String, season_index: int,
+		engine: MatchEngine) -> void:
+	if engine == null:
+		return
+	var goals := [int(engine.score[0]), int(engine.score[1])]
+	for p in engine.appeared:
+		var player_id := str(p.key)
+		if player_id == "":
+			continue
+		var stats: Dictionary = p.stats
+		var row := {
+			"player_id": player_id, "fixture_id": fixture_id, "kickoff": kickoff,
+			"season_index": season_index,
+			"rating": clampf(PLSimStats.rating(stats), PlayerForm.FLOOR, PlayerForm.CEILING),
+			"goals": int(stats.get("goals", 0)),
+			"assists": int(stats.get("assists", 0)),
+			"yellow": int(p.yellow),
+			"red": 1 if p.red else 0,
+			"own_goal": 0,
+			"result": PlayerForm.result_of(goals, int(p.team)),
+		}
+		if PlayerForm.upsert(row):
+			PlayerForm.prune(player_id)
 
 
 static func watch_facts(record: LeagueRecord, sides: Array, seed: int,

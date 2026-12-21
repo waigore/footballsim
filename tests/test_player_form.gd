@@ -105,6 +105,16 @@ func test_auto_settle_records_every_starter_with_a_bounded_rating() -> void:
 			"auto rating %f fell outside [4.0, 10.0]" % rating)
 
 
+func test_a_watched_engine_records_form_and_skips_keyless_players() -> void:
+	var facts := TestMatchEnvelope.watch_form_fixture(SEED + 11, "ENG-MUN1", "ENG-MCI1")
+	LeagueSettle.watch(season.record, facts["engine"], [], SEED, "2026-08-15", 1, "PL",
+		"fx-watch-form")
+	var marked_key := str(facts["marked_key"])
+	assert_eq(_rows(marked_key).size(), 1, "a watched starter recorded no form")
+	assert_eq(int(_rows(marked_key)[0]["red"]), 1, "a watched red card lost its mark")
+	assert_true(_rows(str(facts["blank_key"])).is_empty(), "a keyless player recorded a form row")
+
+
 func test_a_goalscorer_rates_higher_than_an_idle_defender() -> void:
 	var home_xi := _xi(_ids_in("ENG-MUN1", 11))
 	var away_xi := _xi(_ids_in("ENG-MCI1", 11))
