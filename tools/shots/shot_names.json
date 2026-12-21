@@ -605,6 +605,21 @@
       "greece_cup_bracket",
       "greece_super_cup",
       "greece_registration"
+    ],
+    "austria_shots": [
+      "austria_wizard",
+      "austria_hub",
+      "austria_table_split",
+      "austria_table_al2_reserves",
+      "austria_rules",
+      "austria_rules_playoff",
+      "austria_cups",
+      "austria_cup_round",
+      "austria_cup_bracket",
+      "austria_transfers_summer",
+      "austria_transfers_winter",
+      "austria_podium",
+      "austria_podium_playoff"
     ]
   },
   "version": 1

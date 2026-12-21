@@ -11,18 +11,23 @@ static func active() -> Array:
 
 
 static func all() -> Array:
-	var out: Array = []
+	var rows := PLDatabase.rows(
+		"SELECT id, name, short_name, season_label FROM competition ORDER BY name;")
+	var counts := {}
 	for row in PLDatabase.rows(
-		"SELECT id, name, short_name, season_label FROM competition ORDER BY name;"
-	):
-		if PLRepository.shared().competition_kind(str(row["id"])) != "league":
+			"SELECT competition_id, COUNT(*) AS n FROM club GROUP BY competition_id;"):
+		counts[str(row["competition_id"])] = int(row.get("n", 0))
+	var out: Array = []
+	for row in rows:
+		var id := str(row["id"])
+		if PLRepository.shared().competition_kind(id) != "league":
 			continue
 		out.append({
-			"id": str(row["id"]),
+			"id": id,
 			"name": str(row["name"]),
 			"short_name": str(row["short_name"]),
 			"season_label": str(row["season_label"]),
-			"clubs": clubs(row["id"]),
+			"clubs": int(counts.get(id, 0)),
 		})
 	return out
 
