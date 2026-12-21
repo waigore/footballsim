@@ -139,40 +139,6 @@ static func _outfield(eng: MatchEngine, team: int) -> MatchPlayer:
 	return null
 
 
-static func injury_outcome(engine_seed: int, home: String, away: String) -> Dictionary:
-	var eng := MatchEngine.new(engine_seed, home, away)
-	eng.verbose = false
-	var hurt = null
-	for p in eng.players:
-		if p.team == 0 and not p.is_gk:
-			hurt = p
-			break
-	if hurt == null:
-		return {"found": false}
-	var player_id := int(hurt.id)
-	eng._injure(hurt)
-	return {
-		"found": true,
-		"injured": bool(hurt.injured),
-		"sent_off": bool(hurt.sent_off),
-		"still_named": eng.by_id.has(player_id),
-	}
-
-
-static func bench_facts(seed_in: int, home: String, away: String,
-		rules: Dictionary) -> Dictionary:
-	var eng := MatchEngine.new(seed_in, home, away, Callable(), rules)
-	eng.verbose = false
-	var named: Array = []
-	for p in eng._named_bench(0):
-		named.append(str((p as Dictionary).get("id", "")))
-	return {
-		"bench_named": int(eng.teams[0]["bench_named"]),
-		"named_bench": named,
-		"team_players": eng.team_players(0).size(),
-	}
-
-
 static func cadence_holds(seed_in: int, home: String, away: String) -> Dictionary:
 	var eng := _engine(seed_in, home, away)
 	var carrier: MatchPlayer = null
