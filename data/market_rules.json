@@ -506,6 +506,11 @@
    "CZ2": 5,
    "CZC": 5
   },
+  "on_pitch_non_eu_by_competition": {
+   "CZ1": true,
+   "CZ2": true,
+   "CZC": true
+  },
   "slots_by_competition": {
    "TSL": 28,
    "TL1": 28
