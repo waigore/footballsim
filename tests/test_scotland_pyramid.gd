@@ -424,6 +424,10 @@ func test_settle_swaps_the_tiers_drops_a_filial_and_refills_to_sixteen() -> void
 		.get("stub", 0)), 1, "the filial is still a playable club")
 	assert_false(PLRepository.shared().club_ids("GSL2").has(filial),
 		"the filial is still playable in Super League 2")
+	assert_eq(int(PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM competition_member WHERE competition_id = 'GFC' "
+		+ "AND member_kind = 'club' AND member_id = ?;", [filial]).get("n", 0)), 0,
+		"the dropped filial entered the Greek Cup")
 	assert_eq(GreeceBTeams.reason(current.save, filial), "SENIOR ENTERED THE TIER",
 		"the dropped filial carries no reason")
 	var summary := LeagueSeasonSummary.build(current)
