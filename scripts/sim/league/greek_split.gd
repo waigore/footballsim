@@ -45,11 +45,6 @@ static func settle(season: LeagueSeason) -> bool:
 	return SplitLock.settle(season, META)
 
 
-static func recover(season: LeagueSeason) -> void:
-	if maybe_apply(season):
-		settle(season)
-
-
 static func _install(season: LeagueSeason, lock: Dictionary) -> bool:
 	var championship: Array = lock.get("championship", [])
 	var europe: Array = lock.get("europe", [])
