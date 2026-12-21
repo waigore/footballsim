@@ -23,6 +23,8 @@ static func page(competition_id: String = "") -> Dictionary:
 
 static func _page_shell(comp: Dictionary, comp_id: String, meta: Dictionary) -> Dictionary:
 	var season := str(comp.get("season_label", meta.get("season_label", "")))
+	if SeasonHemisphere.of(comp_id) == SeasonHemisphere.NORWAY and LeagueSave.current != null:
+		season = SeasonHemisphere.label(LeagueSave.current, SeasonHemisphere.NORWAY)
 	var name := str(comp.get("name", meta.get("league_name", "Premier League")))
 	return {
 		"page": WikiModel.LEAGUE,
