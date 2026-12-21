@@ -345,3 +345,27 @@ func test_the_split_reads_the_same_table_as_the_projection() -> void:
 	assert_eq(projected.size(), 20, "the projection lost a club")
 	assert_eq(str((projected[0] as Dictionary).get("club_id")),
 		str((rows[0] as Dictionary).get("club_id")), "the projection and table disagree")
+
+
+func test_the_tiebreaker_sheet_reads_the_default_and_wins_orders() -> void:
+	assert_eq(CompetitionProjectionTiebreakers.pick("PL", {}),
+		CompetitionProjectionTiebreakers.DEFAULT, "the default order was lost")
+	assert_eq(CompetitionProjectionTiebreakers.pick("PL", {"wins_before_gd": true}),
+		CompetitionProjectionTiebreakers.WINS, "the wins-first order was lost")
+	assert_eq(CompetitionProjectionTiebreakers.pick("UCL", {}),
+		CompetitionProjectionTiebreakers.DEFAULT, "a continental read lost the default order")
+
+
+func test_the_context_sheet_matches_the_describe_reads() -> void:
+	var england := CompetitionProjectionRules.describe(season, "PL")
+	assert_eq(england.get("continental"), CompetitionProjectionContext.uefa(season, "ENG"),
+		"the England context sheet disagrees with describe")
+	var germany := CompetitionProjectionRules.describe(season, "GER")
+	assert_eq(germany.get("continental"), CompetitionProjectionContext.uefa(season, "GER"),
+		"the Germany context sheet disagrees with describe")
+	assert_eq(germany.get("entrants"),
+		CompetitionProjectionContext.association_entrants(season.save, "GER"),
+		"the association entrants sheet disagrees with describe")
+	var brazil := CompetitionProjectionRules.describe(season, "BSA")
+	assert_eq(brazil.get("conmebol"), CompetitionProjectionContext.conmebol(season, "BSA"),
+		"the CONMEBOL context sheet disagrees with describe")

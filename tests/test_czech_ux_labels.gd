@@ -15,12 +15,12 @@ func test_czech_rules_caption_the_lfa_head_to_head_order() -> void:
 		"HEAD-TO-HEAD GOALS FOR", "GOAL DIFFERENCE", "GOALS FOR", "CLUB NAME"]
 	for competition_id in ["CZ1", "CZ2"]:
 		var rules := LeagueRulesStore.normalize({"competition_id": competition_id})
-		assert_eq(CompetitionProjectionRules.tiebreakers(competition_id, rules), want,
+		assert_eq(CompetitionProjectionTiebreakers.pick(competition_id, rules), want,
 			"%s RULES does not caption the LFA head-to-head order" % competition_id)
 	var split := LeagueRulesStore.normalize({"competition_id": "CZ1"})
 	assert_eq(int(split.get("split_after", 0)), 30, "Chance Liga lost its split matchday")
 	assert_eq(split.get("split_bands", []), [6, 4, 6], "Chance Liga lost its band sizes")
-	assert_false(CompetitionProjectionRules.tiebreakers("CZ1", split)
+	assert_false(CompetitionProjectionTiebreakers.pick("CZ1", split)
 		.has("REGULAR-SEASON FINISH"), "Chance Liga should not claim a regular-season finish")
-	assert_false(CompetitionProjectionRules.tiebreakers("CZ1", split).has("FORFEIT LOSSES"),
+	assert_false(CompetitionProjectionTiebreakers.pick("CZ1", split).has("FORFEIT LOSSES"),
 		"Chance Liga borrowed Turkey's forfeit step")
