@@ -123,8 +123,8 @@ func test_nff_order_reads_goal_difference_and_goals_before_head_to_head() -> voi
 	var first := a if names[0] == str(pair[0]["name"]) else b
 	assert_eq(str(_ids(TffHeadToHead.sort_table("ELS", level.duplicate(), rules))[0]), first,
 		"an unfinished head-to-head did not fall back to the club name")
-	assert_eq(CompetitionProjectionRules.tiebreakers("ELS", {}),
-		CompetitionProjectionRules.TIEBREAKERS_NORWAY, "the projection lost the NFF order")
+	assert_eq(CompetitionProjectionTiebreakers.pick("ELS", {}),
+		CompetitionProjectionTiebreakers.NORWAY, "the projection lost the NFF order")
 	PLDatabase.execute("DELETE FROM league_fixture WHERE competition_id = 'ELS';")
 
 
