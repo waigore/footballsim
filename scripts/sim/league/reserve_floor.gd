@@ -2,6 +2,14 @@ class_name ReserveFloor
 extends RefCounted
 
 
+const CZECH := {"second": "CZ2", "cup": "CZC", "meta": "cze_dropped",
+	"label": "SENIOR ENTERED THE TIER", "country": "CZE", "cup_tier": 3}
+
+
+static func reason(save: LeagueSave, club_id: String, spec: Dictionary) -> String:
+	return ReserveBTeams.reason(save, club_id, str(spec["meta"]), str(spec["label"]))
+
+
 static func resolve(season: LeagueSeason, spec: Dictionary) -> Dictionary:
 	if season == null or season.save == null or season.record == null:
 		return {}

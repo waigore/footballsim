@@ -15,10 +15,10 @@ func before_all() -> void:
 	SeasonGeometryConstraints.assert_on_breach = false
 	DirAccess.make_dir_recursive_absolute(SAVE_DIR)
 	PLDatabase.cache_dir = CACHE_DIR
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	GreeceSplitHarness.invalidate()
 	season = TestPristineSeasons.create("Czech Pair", "generated", "fixture_days", SEED, PAIR)
 	assert_not_null(season, "the Czech pair was not created")
 	TestSeasonMint.mark_finished(season)
@@ -31,10 +31,10 @@ func after_all() -> void:
 		season.close()
 		season = null
 	_clean()
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	GreeceSplitHarness.invalidate()
 
 
 func _clean() -> void:
@@ -49,8 +49,25 @@ func _fresh() -> void:
 	_restores += 1
 	season = TestSeasonMint.restore(SAVE_DIR, "czech-pair-%d" % _restores, SNAP, season)
 	assert_not_null(season, "the Czech pair did not restore")
-	LeagueSave.current = season.save
-	PLRepository.shared().invalidate()
+	GreeceSplitHarness.bind_save(season.save)
+	GreeceSplitHarness.invalidate()
+
+
+func _ids(competition_id: String) -> Array:
+	var out: Array = []
+	for row in PLDatabase.rows("SELECT id FROM club WHERE competition_id = ? AND stub = 0 "
+			+ "ORDER BY id;", [competition_id]):
+		out.append(str(row["id"]))
+	return out
+
+
+func _league_of(club_id: String) -> String:
+	return str(PLDatabase.row("SELECT competition_id FROM club WHERE id = ?;", [club_id])
+		.get("competition_id", ""))
+
+
+func _name(club_id: String) -> String:
+	return str(PLDatabase.row("SELECT name FROM club WHERE id = ?;", [club_id]).get("name", ""))
 
 
 func _rank(competition_id: String, order: Array) -> void:
@@ -68,7 +85,7 @@ func _sink(competition_id: String, bottom: Array) -> void:
 
 
 func _filial() -> String:
-	for club_id in PLRepository.shared().club_ids("CZ2"):
+	for club_id in _ids("CZ2"):
 		if ReserveBTeams.is_filial(str(club_id)):
 			return str(club_id)
 	return ""
@@ -76,7 +93,7 @@ func _filial() -> String:
 
 func _seniors(competition_id: String, count: int, skip: Array) -> Array:
 	var out: Array = []
-	for club_id in PLRepository.shared().club_ids(competition_id):
+	for club_id in _ids(competition_id):
 		if out.size() >= count:
 			break
 		if ReserveBTeams.is_filial(str(club_id)) or skip.has(str(club_id)):
@@ -147,7 +164,7 @@ func test_the_barrages_skip_a_chance_liga_only_save() -> void:
 
 func test_eligible_order_drops_the_b_teams() -> void:
 	var table: Array = []
-	for club_id in PLRepository.shared().club_ids("CZ2"):
+	for club_id in _ids("CZ2"):
 		table.append({"club_id": str(club_id)})
 	var eligible := CzechBarrage.eligible_order(table)
 	assert_eq(eligible.size(), table.size() - 2, "the two B-teams were not skipped")
@@ -163,14 +180,14 @@ func test_settle_drops_the_filial_with_its_senior_and_refills_to_sixteen() -> vo
 	assert_false(payload.is_empty(), "the Czech pair did not settle")
 	assert_false((payload.get("cze_b_drop", {}) as Dictionary).is_empty(),
 		"the settle recorded no Czech drop")
-	assert_eq(str(PLRepository.competition_of(senior)), "CZ2", "the senior did not drop")
-	assert_false(PLRepository.shared().club_ids("CZ2").has(filial), "the filial still plays")
-	assert_eq(CzechBTeams.reason(season.save, filial), "SENIOR ENTERED THE TIER",
+	assert_eq(str(_league_of(senior)), "CZ2", "the senior did not drop")
+	assert_false(_ids("CZ2").has(filial), "the filial still plays")
+	assert_eq(ReserveFloor.reason(season.save, filial, ReserveFloor.CZECH), "SENIOR ENTERED THE TIER",
 		"the dropped filial carries no reason")
-	assert_eq(PLRepository.shared().club_ids("CZ2").size(), 16, "Chance Národní Liga is not 16")
-	assert_eq(PLRepository.shared().club_ids("CZ1").size(), 16, "Chance Liga is not 16")
-	for club_id in PLRepository.shared().club_ids("CZ2"):
-		var name := str(PLRepository.shared().club(str(club_id)).get("name", ""))
+	assert_eq(_ids("CZ2").size(), 16, "Chance Národní Liga is not 16")
+	assert_eq(_ids("CZ1").size(), 16, "Chance Liga is not 16")
+	for club_id in _ids("CZ2"):
+		var name := _name(str(club_id))
 		assert_false(name.ends_with(" B") and not ReserveBTeams.is_filial(str(club_id)),
 			"a B-named stub was refilled into the division")
 	var summary := LeagueSeasonSummary.build(season)
@@ -188,9 +205,9 @@ func test_the_floor_sends_the_bottom_two_to_the_cup() -> void:
 	_fresh()
 	var floor_ids := ReserveFloor.floor_clubs(season, "CZ2")
 	assert_eq(floor_ids.size(), 2, "the Chance Národní Liga floor is not two")
-	var found := CzechBTeams.resolve(season)
+	var found := ReserveFloor.resolve(season, ReserveFloor.CZECH)
 	assert_eq((found.get("floor", []) as Array).size(), 2, "the floor did not drop two")
 	for club_id in floor_ids:
-		assert_eq(str(PLRepository.competition_of(str(club_id))), "CZC",
+		assert_eq(str(_league_of(str(club_id))), "CZC",
 			"%s did not land in the MOL Cup pool" % club_id)
-	assert_eq(PLRepository.shared().club_ids("CZ2").size(), 16, "the floor was not refilled")
+	assert_eq(_ids("CZ2").size(), 16, "the floor was not refilled")
