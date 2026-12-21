@@ -17,8 +17,7 @@ tools/e2e/launch_game_debug.sh --restart --debug-port=9000
 tools/e2e/launch_game_debug.sh -- --home=ARS --away=LIV
 ```
 
-The wrapper takes the same flags as `launch_game.sh`, adds `--debug`, and prints
-the bridge URL.
+Same flags as `launch_game.sh`, plus `--debug`; prints the bridge URL.
 
 When on, `main.gd` mounts one `DebugHost` node and a small `DEBUG :8765` badge
 sits at the bottom-right. It never takes taps. When off, nothing is created: no
@@ -46,6 +45,17 @@ one-line timeline strings.
 Formal checks: `data/match_trace_constraints.md` (zero perturbation, ledger
 parity, frame fidelity); full matches via `tools/sim/match_trace.gd`.
 
+## Capture
+
+**F1** (desktop) or the draggable **DBG** pill (touch) grabs the frame, pauses
+the tree (match `paused` untouched) and asks for a drag-select, a Bug /
+Enhancement tag and a required comment. Esc, F1, Cancel or Back exits.
+
+Each incident gets a copyable `DBG-XXXXX` key and is written to
+`user://debug/incidents/<key>/`: `incident.json` (rect, breadcrumbs, affected
+Controls, plus pitch entities, HUD regions and summary on the match),
+`full.png`, `crop.png`, `match_trace.json` (30 s actions, 15 s frames).
+
 ## Code map
 
 | Path | Role |
@@ -57,6 +67,8 @@ parity, frame fidelity); full matches via `tools/sim/match_trace.gd`.
 | `scripts/debug/debug_screens.gd` · `debug_ui_tree.gd` | Current screen name · pointer target lookup |
 | `scripts/sim/match_engine/match_trace.gd` | Pure payload builders (sim side) |
 | `scripts/debug/debug_match_trace.gd` · `debug_trace_format.gd` | Trace ring buffers · timeline lines |
+| `scripts/debug/debug_capture_flow.gd` · `debug_capture.gd` | Freeze + incident build · select / annotate / key overlay |
+| `scripts/debug/debug_incident_store.gd` · `debug_match_probe.gd` | Keys + files · pitch / HUD hit tests, trace window |
 
 Rules: the sim (`scripts/sim/**`) never loads `scripts/debug/**`. Debug chrome is
 built in code from `UiTheme`, so it adds no painted canvas and no catalogue
