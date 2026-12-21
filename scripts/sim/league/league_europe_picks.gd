@@ -7,7 +7,7 @@ const CUP_NAMES := {
 	"DFBP": "DFB POKAL", "CI": "COPPA ITALIA", "KNVB": "KNVB BEKER",
 	"CDF": "COUPE DE FRANCE", "TDP": "TACA DE PORTUGAL",
 	"CC": "CROKY CUP", "SCUP": "SCOTTISH CUP", "GFC": "GREEK CUP", "CZC": "MOL CUP",
-	"TK": "TURKIYE KUPASI", "NMC": "NM CUPEN",
+	"TK": "TURKIYE KUPASI", "NMC": "NM CUPEN", "OFC": "ÖFB-CUP",
 }
 const CUP_BY_ASSOCIATION := {
 	"ENG": {"UEL": "FAC", "UECL": "EFLC"},
@@ -23,10 +23,11 @@ const CUP_BY_ASSOCIATION := {
 	"CZE": {"UEL": "CZC"},
 	"TUR": {"UEL": "TK"},
 	"NOR": {"UEL": "NMC"},
+	"AUT": {"UEL": "OFC"},
 }
 const ASSOCIATION_LEAGUE := {"ENG": "PL", "ESP": "LL", "GER": "BL", "ITA": "SA", "NED": "ER",
 	"FRA": "FL", "POR": "LP1", "BEL": "JP", "SCO": "SPL", "GRE": "GSL", "TUR": "TSL",
-	"CZE": "CZ1", "NOR": "ELS"}
+	"CZE": "CZ1", "NOR": "ELS", "AUT": "ABL"}
 
 
 static func fill(iso: String, competition_id: String, rounds: Dictionary, places: Array,
@@ -64,12 +65,11 @@ static func draw(iso: String, round_id: String, source: String, slot_kind: Strin
 			return {}
 		return {"comp": competition_id, "round": round_id, "club": champion,
 			"source": holder_label(champion, competition_id), "kind": "holder"}
-	if slot_kind == "playoff":
-		if iso == "NED":
-			var playoff := str(cups.get("_europe_playoff_winner", ""))
-			if playoff != "" and not taken.has(playoff):
-				return {"comp": competition_id, "round": round_id, "club": playoff,
-					"source": "ECL PLAY-OFF WINNER", "kind": "playoff"}
+	if slot_kind == "playoff" and EuropePlayoffs.has(iso):
+		var playoff := str(cups.get(EuropePlayoffs.cup_key(iso), ""))
+		if playoff != "" and not taken.has(playoff):
+			return {"comp": competition_id, "round": round_id, "club": playoff,
+				"source": EuropePlayoffs.SOURCE, "kind": "playoff"}
 	if slot_kind == "cup":
 		var cup := cup_of(iso, competition_id, round_id)
 		var winner := str(cups.get(cup, ""))
