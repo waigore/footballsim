@@ -25,9 +25,15 @@ static func access_breaches() -> Array:
 	for club_id in rows.keys():
 		var note: Dictionary = rows[club_id]
 		var kind := str(note.get("kind", ""))
-		if kind == "playoff" and str(note.get("source", "")) != "ECL PLAY-OFF WINNER":
+		if kind == "playoff" and str(note.get("source", "")) != EuropePlayoffs.SOURCE:
 			found.append(SeasonGeometryConstraints.breach(SeasonGeometryConstraints.ID_ACCESS,
 				"%s holds the UECL play-off slot but is not the play-off winner" % str(club_id)))
+		elif kind == "playoff" and not EuropePlayoffs.has(LeagueUefa.association_of(str(club_id))):
+			found.append(SeasonGeometryConstraints.breach(SeasonGeometryConstraints.ID_ACCESS,
+				"%s holds a UECL play-off slot its association does not run" % str(club_id)))
+	for fault in austrian_faults(_settled(save), LeagueCupState.winner(AustrianEuropePlayoff.CUP)):
+		found.append(SeasonGeometryConstraints.breach(SeasonGeometryConstraints.ID_ACCESS,
+			str(fault)))
 	var entries := LeagueEuropeEntries.reading(save, "UEL")
 	var by_association := {}
 	for club_id in entries.keys():
@@ -40,4 +46,42 @@ static func access_breaches() -> Array:
 			found.append(SeasonGeometryConstraints.breach(SeasonGeometryConstraints.ID_ACCESS,
 				"%d clubs hold %s's cup slot in the Europa League"
 				% [int(by_association[iso]), str(iso)]))
+	return found
+
+
+static func _settled(save: LeagueSave) -> Dictionary:
+	var raw := str(save.meta.get(SeasonSettle.LINKED_KEY, ""))
+	if raw == "":
+		return {}
+	var parsed: Variant = JSON.parse_string(raw)
+	return parsed if parsed is Dictionary else {}
+
+
+static func austrian_faults(settled: Dictionary, cup_winner: String) -> Array:
+	var bracket: Variant = settled.get(AustrianEuropePlayoff.KEY, {})
+	if not (bracket is Dictionary) or bool((bracket as Dictionary).get("skipped", true)):
+		return []
+	var field: Array = (bracket as Dictionary).get("field", [])
+	var rounds: Array = (bracket as Dictionary).get("rounds", [])
+	if field.size() != 3 or rounds.size() != 2:
+		return ["the Austrian play-off is not a bye, a semi-final and a final"]
+	var found: Array = []
+	var bye := int((field[0] as Dictionary).get("position", 0))
+	var away := int((field[1] as Dictionary).get("position", 0))
+	var host := int((field[2] as Dictionary).get("position", 0))
+	if bye < 4 or bye > 6 or away <= bye or away > 6 or host < 7:
+		found.append("the Austrian play-off field reads %d, %d and %d" % [bye, away, host])
+	for seed in field:
+		if str((seed as Dictionary).get("club_id", "")) == cup_winner and cup_winner != "":
+			found.append("the ÖFB-Cup winner %s plays the Austrian play-off" % cup_winner)
+	var semi: Dictionary = ((rounds[0] as Dictionary).get("ties", [{}]) as Array)[0]
+	var final: Dictionary = ((rounds[1] as Dictionary).get("ties", [{}]) as Array)[0]
+	var semi_legs: Array = semi.get("legs", [])
+	var final_legs: Array = final.get("legs", [])
+	var host_id := str((field[2] as Dictionary).get("club_id", ""))
+	var bye_id := str((field[0] as Dictionary).get("club_id", ""))
+	if semi_legs.size() != 1 or str((semi_legs[0] as Dictionary).get("home", "")) != host_id:
+		found.append("the Austrian semi-final is not one leg at the Qualification Group club")
+	if final_legs.size() != 2 or str((final_legs[0] as Dictionary).get("home", "")) != bye_id:
+		found.append("the bye club does not host the first leg of the Austrian final")
 	return found
