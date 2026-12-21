@@ -15,6 +15,9 @@ const TIEBREAKERS_GREEK_TWO := ["POINTS", "HEAD-TO-HEAD POINTS",
 const TIEBREAKERS_TURKEY := ["POINTS", "HEAD-TO-HEAD POINTS",
 	"HEAD-TO-HEAD GOAL DIFFERENCE", "HEAD-TO-HEAD GOALS FOR", "GOAL DIFFERENCE",
 	"GOALS FOR", "FORFEIT LOSSES", "CLUB NAME"]
+const TIEBREAKERS_CZECH := ["POINTS", "HEAD-TO-HEAD POINTS",
+	"HEAD-TO-HEAD GOAL DIFFERENCE", "HEAD-TO-HEAD GOALS FOR", "GOAL DIFFERENCE",
+	"GOALS FOR", "CLUB NAME"]
 const ARTICLE_18 := ["POINTS", "GOAL DIFFERENCE", "GOALS FOR", "AWAY GOALS", "WINS",
 	"COEFFICIENT"]
 
@@ -213,6 +216,8 @@ static func tiebreakers(competition_id: String, rules: Dictionary) -> Array:
 		return TIEBREAKERS_GREEK if competition_id == "GSL" else TIEBREAKERS_GREEK_TWO
 	if country == "Turkey":
 		return TIEBREAKERS_TURKEY
+	if country == "Czechia":
+		return TIEBREAKERS_CZECH
 	if CompetitionProjectionTables.iso_of(competition_id) != "":
 		return TIEBREAKERS
 	return TIEBREAKERS
