@@ -36,6 +36,7 @@ const REASONS := {
 	"senior_non_eu_cap": "OVER THE SENIOR NON-EU CAP",
 	"foreign_cap": "OVER THE FOREIGN CAP",
 	"senior_foreign_cap": "OVER THE SENIOR FOREIGN CAP",
+	"non_local_cap": "OVER THE NON-LOCAL CAP",
 	"domestic_min": "TOO FEW TURKISH PLAYERS",
 	"no_non_eu_place": "NO NON-EU PLACE",
 	"permit": "NO PERMIT",

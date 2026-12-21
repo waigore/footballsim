@@ -6,37 +6,8 @@ const ID_TAKERS := "C-KO-04"
 
 
 static func shootout_state(engine: MatchEngine) -> Dictionary:
-	var orders: Array = []
-	for side in range(2):
-		var ids: Array = []
-		if side < engine.shootout_ids.size():
-			for raw in (engine.shootout_ids[side] as Array):
-				ids.append(int(raw))
-		orders.append(ids)
-	var kicks: Array = []
-	for raw in engine.shootout:
-		var kick: Dictionary = raw
-		kicks.append({"team": int(kick.get("team", 0)),
-			"player_id": int(kick.get("player_id", -1)),
-			"scored": bool(kick.get("scored", false))})
-	var keepers := [-1, -1]
-	var on_pitch: Array = [[], []]
-	var strength := {}
-	for p in engine.players:
-		var pid := int(p.id)
-		strength[pid] = ShootoutLaw.strength({"attr": p.attr})
-		var team := int(p.team)
-		if p.sent_off or team < 0 or team > 1:
-			continue
-		if p.is_gk:
-			if int(keepers[team]) < 0:
-				keepers[team] = pid
-		else:
-			(on_pitch[team] as Array).append(pid)
-	return {
-		"orders": orders, "kicks": kicks, "limit": int(engine.shootout_limit),
-		"keepers": keepers, "on_pitch": on_pitch, "strength": strength,
-	}
+	return MatchDeciderSheet.shootout_state_of(engine.shootout_ids, engine.shootout,
+		int(engine.shootout_limit), engine.players)
 
 
 static func season_findings() -> Array:

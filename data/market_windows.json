@@ -52,6 +52,10 @@
    "code": "FAČR",
    "name": "Czechia"
   },
+  "NOR": {
+   "code": "NFF",
+   "name": "Norway"
+  },
   "AUT": {
    "code": "ÖFB",
    "name": "Austria"
@@ -238,6 +242,20 @@
     }
    ]
   },
+  "NOR": {
+   "2026-27": [
+    {
+     "id": "summer",
+     "open": "2026-07-24",
+     "close": "2026-08-31"
+    },
+    {
+     "id": "winter",
+     "open": "2027-01-30",
+     "close": "2027-03-31"
+    }
+   ]
+  },
   "AUT": {
    "2026-27": [
     {
@@ -265,6 +283,10 @@
   "CZE": [
    {"id": "summer", "open": "06-21", "close": "09-08"},
    {"id": "winter", "open": "01-15", "close": "02-15"}
+  ],
+  "NOR": [
+   {"id": "summer", "open": "07-24", "close": "08-31"},
+   {"id": "winter", "open": "01-30", "close": "03-31"}
   ],
   "AUT": [
    {"id": "summer", "open": "06-23", "close": "09-03"},
