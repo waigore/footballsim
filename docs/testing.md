@@ -13,12 +13,12 @@ Tier 1 gate: `tests` / `e2e-smoke` / `ux-vlm`. Tier 2: sticky `ci-tier2`+`todo`.
 
 Tier 1 selects suites from the `class_name` + path graph ([`dep_graph.py`](../tools/ci/dep_graph.py), [`select_impacted_tests.py`](../tools/ci/select_impacted_tests.py)); tier 2 runs all.
 
-- A suite edit runs that suite only.
+- Suite edits run alone.
 - Production `.gd` and `tests/support/*.gd` walk reverse edges to the first suite depth, stopping at allowlisted hubs.
 - A hub ([`arch_test_hubs.toml`](../tools/arch/arch_test_hubs.toml)) pins ≤15 suites; hub internals inherit them. A 0-suite orphan without a hub, or >15 suites, fails closed.
 - `--check-complete` fails any new 16th consumer.
 - Hub pins are shrink-only; arch-lint enforces ≤400/25 and non-growing public methods. Target: fewer than five hubs.
-- ≤15 suites/file, ≤38 suites/PR and 8 min wall are gates; [`test_impact_map.gd`](../tests/test_impact_map.gd) pins invariants.
+- ≤15 suites/file, ≤80 suites/PR (1–3 shards), 8 min wall are gates; [`test_impact_map.gd`](../tests/test_impact_map.gd) pins invariants.
 
 ## E2E smoke (tier 1)
 
@@ -79,4 +79,4 @@ body need block form (inline arms drop the file); a ternary in `:=` needs a type
 - Negative shapes prune a restored snapshot; never mint a season inside a test.
 - Point save/cache at `TestScratch`; heavy suites `release()` in `after_all`.
 - Mint through `TestPristineSeasons` (per-process cache). Rollover shapes: tier-2 only.
-- Keep PR suites under 8 min (`--durations`). Size gate: `lint_pr_size.py --estimate` (≤64 files / ≤2880 churn / ≤38 suites) — [pull-requests.md](pull-requests.md).
+- Keep PR suites under 8 min (`--durations`). Size gate: `lint_pr_size.py --estimate` (≤64 files / ≤2880 churn / ≤80 suites) — [pull-requests.md](pull-requests.md).
