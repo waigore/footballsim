@@ -14,7 +14,7 @@ var save_path := ""
 
 
 class Fake extends RefCounted:
-	var season: LeagueSeason = null
+	var season = null
 	var touch := false
 	var mode := LeagueModes.MODE_HUB
 	var state := LeagueUiState.new()
@@ -40,23 +40,23 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var base := LeagueSeasonBoot.create("_sa_conmebol_base", "generated", "fixture_days", 606,
+	var base := TestRolloverFixtures.create("_sa_conmebol_base", "generated", "fixture_days", 606,
 		["BSA", "APD"], false, [], false, true)
 	assert_not_null(base, "the CONMEBOL pristine was not created")
 	TestSeasonMint.snapshot(base, save_path, SNAP)
 	base.close()
-	var both := LeagueSeasonBoot.create("_sa_conmebol_both", "generated", "fixture_days", 611,
+	var both := TestRolloverFixtures.create("_sa_conmebol_both", "generated", "fixture_days", 611,
 		["PL", "BSA"], false, [], true, true)
 	assert_not_null(both, "the two-confederation pristine was not created")
 	TestSeasonMint.snapshot(both, save_path, BOTH_SNAP)
 	both.close()
-	var off := LeagueSeasonBoot.create("_sa_conmebol_off", "generated", "fixture_days", 613,
+	var off := TestRolloverFixtures.create("_sa_conmebol_off", "generated", "fixture_days", 613,
 		["BSA"], false, [], false, false)
 	assert_not_null(off, "the CONMEBOL-off pristine was not created")
 	TestSeasonMint.snapshot(off, save_path, OFF_SNAP)
 	off.close()
-	var stray := LeagueSeasonBoot.create("_sa_conmebol_europe_only", "generated", "fixture_days",
-		617, ["PL"], false, [], true, true)
+	var stray := TestRolloverFixtures.create("_sa_conmebol_europe_only", "generated",
+		"fixture_days", 617, ["PL"], false, [], true, true)
 	assert_not_null(stray, "the Europe-only pristine was not created")
 	TestSeasonMint.snapshot(stray, save_path, EUROPE_ONLY_SNAP)
 	stray.close()
@@ -66,7 +66,7 @@ func before_all() -> void:
 func after_all() -> void:
 	ConmebolAccessConstraints.assert_on_breach = true
 	for season in opened:
-		(season as LeagueSeason).close()
+		season.close()
 	opened.clear()
 	_clean()
 	TestScratch.save_dir = ""
@@ -80,7 +80,7 @@ func _clean() -> void:
 	TestScratch.clear(PLDatabase.cache_dir)
 
 
-func _fresh(name: String, snap: String = SNAP) -> LeagueSeason:
+func _fresh(name: String, snap: String = SNAP):
 	assert_true(pristine_ready, "the CONMEBOL pristine was never snapped")
 	var season := TestSeasonMint.restore(save_path, name, snap)
 	assert_not_null(season, "%s was not restored" % name)
@@ -98,7 +98,7 @@ func test_conmebol_competitions_are_continental() -> void:
 
 
 func test_a_conmebol_save_draws_its_first_round() -> void:
-	var season := _fresh("conmebol_probe")
+	var season = _fresh("conmebol_probe")
 	assert_true(str(season.save.meta.get("conmebol", "off")) == "on", "CONMEBOL is not on")
 	var lib := LeagueConmebol.entrants("LIB", "F1")
 	assert_eq(lib.size(), 6, "Libertadores F1 is not six clubs")
@@ -108,7 +108,7 @@ func test_a_conmebol_save_draws_its_first_round() -> void:
 
 
 func test_the_continental_facade_splits_the_two_confederations() -> void:
-	var season := _fresh("continental_facade", BOTH_SNAP)
+	var season = _fresh("continental_facade", BOTH_SNAP)
 	var europe := LeagueContinental.active_ids_of(season.save, "UEFA")
 	var south := LeagueContinental.active_ids_of(season.save, "CONMEBOL")
 	assert_true(europe.has("UCL"), "Europe lost the Champions League")
@@ -127,7 +127,7 @@ func test_the_continental_facade_splits_the_two_confederations() -> void:
 
 
 func test_continental_honours_share_the_final_reader() -> void:
-	var season := _fresh("continental_honours")
+	var season = _fresh("continental_honours")
 	PLDatabase.execute(
 		"INSERT OR REPLACE INTO cup_tie (competition_id, round_id, tie_index, home_club_id, "
 		+ "away_club_id, winner_club_id, home_goals, away_goals) VALUES "
@@ -151,7 +151,7 @@ func test_continental_honours_share_the_final_reader() -> void:
 
 
 func test_conmebol_entries_regenerate_from_the_archive() -> void:
-	var season := _fresh("conmebol_entries")
+	var season = _fresh("conmebol_entries")
 	assert_true(LeagueConmebol.available(), "LIB should be in the seed")
 	assert_true(LeagueConmebol.runs(season.save), "CONMEBOL should be live on the save")
 	assert_eq(LeagueConmebolEntries.regenerate(null, 0).get("written", -1), 0,
@@ -186,7 +186,7 @@ func test_conmebol_entries_regenerate_from_the_archive() -> void:
 
 
 func test_a_europe_only_save_boots_with_conmebol_off() -> void:
-	var season := _fresh("conmebol_europe_only", EUROPE_ONLY_SNAP)
+	var season = _fresh("conmebol_europe_only", EUROPE_ONLY_SNAP)
 	assert_eq(LeagueSaveMeta.conmebol_on(season.save), false,
 		"a Europe-only save still ships CONMEBOL")
 	assert_eq(LeagueConmebol.active_ids(season.save), [], "CONMEBOL is live without a South American nation")
@@ -204,7 +204,7 @@ func test_a_europe_only_save_boots_with_conmebol_off() -> void:
 
 
 func test_a_save_without_conmebol_writes_no_entries() -> void:
-	var season := _fresh("conmebol_off", OFF_SNAP)
+	var season = _fresh("conmebol_off", OFF_SNAP)
 	assert_eq(LeagueConmebol.active_ids(season.save), [], "CONMEBOL should be off")
 	assert_eq(int(LeagueConmebolEntries.regenerate(season, 0).get("written", -1)), 0,
 		"an off save should write no entries")
@@ -219,7 +219,7 @@ func test_a_save_without_conmebol_writes_no_entries() -> void:
 
 
 func test_the_libertadores_group_stage_fills_to_32() -> void:
-	var season := _fresh("conmebol_season")
+	var season = _fresh("conmebol_season")
 	_play_rounds(season, "LIB", "F1")
 	_play_rounds(season, "LIB", "F2")
 	_play_rounds(season, "LIB", "F3")
@@ -229,7 +229,7 @@ func test_the_libertadores_group_stage_fills_to_32() -> void:
 
 
 func test_the_sudamericana_group_stage_fills_to_32() -> void:
-	var season := _fresh("conmebol_season2")
+	var season = _fresh("conmebol_season2")
 	_play_rounds(season, "LIB", "F1")
 	_play_rounds(season, "LIB", "F2")
 	_play_rounds(season, "LIB", "F3")
@@ -239,7 +239,7 @@ func test_the_sudamericana_group_stage_fills_to_32() -> void:
 	assert_eq(members.size(), 32, "the Sudamericana group field is not 32 clubs")
 
 
-func _play_rounds(season: LeagueSeason, competition_id: String, round_id: String) -> void:
+func _play_rounds(season, competition_id: String, round_id: String) -> void:
 	for fx in PLDatabase.rows(
 			"SELECT * FROM league_fixture WHERE competition_id = ? AND stage = ? ORDER BY leg;",
 			[competition_id, round_id]):
@@ -252,7 +252,7 @@ func _play_rounds(season: LeagueSeason, competition_id: String, round_id: String
 
 
 func test_the_group_stage_lays_out_eight_groups_of_four() -> void:
-	var season := _fresh("conmebol_groups")
+	var season = _fresh("conmebol_groups")
 	_play_rounds(season, "LIB", "F1")
 	_play_rounds(season, "LIB", "F2")
 	_play_rounds(season, "LIB", "F3")
@@ -443,7 +443,7 @@ func test_the_group_board_lays_out_eight_groups() -> void:
 
 
 func test_the_live_view_and_actions_open_the_hub() -> void:
-	var season := _fresh("conmebol_ui_live")
+	var season = _fresh("conmebol_ui_live")
 	var fake := Fake.new()
 	fake.season = season
 	var hub: Dictionary = LeagueConmebolView.hub(fake)
