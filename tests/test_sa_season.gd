@@ -240,10 +240,11 @@ func _close_all() -> void:
 
 func test_brazil_declares_the_cbf_order_and_the_others_do_not() -> void:
 	_close_all()
-	assert_true(LeagueStandings.wins_before_gd("BSA"), "Série A does not sort by wins first")
-	assert_true(LeagueStandings.wins_before_gd("BSB"), "Série B does not sort by wins first")
-	assert_false(LeagueStandings.wins_before_gd("PL"), "the Premier League took the Brazilian order")
-	assert_false(LeagueStandings.wins_before_gd("LL"), "La Liga took the Brazilian order")
+	assert_true(LeagueStandingsOrder.wins_before_gd("BSA"), "Série A does not sort by wins first")
+	assert_true(LeagueStandingsOrder.wins_before_gd("BSB"), "Série B does not sort by wins first")
+	assert_false(LeagueStandingsOrder.wins_before_gd("PL"),
+		"the Premier League took the Brazilian order")
+	assert_false(LeagueStandingsOrder.wins_before_gd("LL"), "La Liga took the Brazilian order")
 
 
 func test_the_table_sql_reads_the_same_rank_keys() -> void:
@@ -254,11 +255,9 @@ func test_the_table_sql_reads_the_same_rank_keys() -> void:
 	assert_eq(LeagueStandingsOrder.sql("PL"),
 		"t.points DESC, (t.gf - t.ga) DESC, t.gf DESC, c.name ASC",
 		"the plain table order drifted from the rank keys")
-	assert_eq(LeagueStandings.order_sql("BSA"), LeagueStandingsOrder.sql("BSA"),
-		"the public table order helper drifted from the canonical order")
-	assert_eq(LeagueStandings.order_sql(""),
+	assert_eq(LeagueStandingsOrder.sql(""),
 		"t.points DESC, (t.gf - t.ga) DESC, t.gf DESC, c.name ASC",
-		"the default public table order drifted from the rank keys")
+		"the default table order drifted from the rank keys")
 
 
 func test_argentina_tables_read_from_the_played_fixtures() -> void:
