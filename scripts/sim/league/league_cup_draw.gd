@@ -198,11 +198,14 @@ static func _greek_seed_ranks(season: LeagueSeason, ids: Array) -> Dictionary:
 	var country := str(PLRepository.shared().competition("GFC").get("country", ""))
 	var chain := LeagueTiers.chain(country)
 	var archive := {}
+	var archive_cursor := 0
 	for league_id in chain:
 		for row in SeasonArchive.table(season.save.season_index() - 1, str(league_id)):
 			var club := str(row["club_id"])
-			if not archive.has(club):
-				archive[club] = int(row.get("position", 999))
+			if club == "" or archive.has(club):
+				continue
+			archive[club] = archive_cursor
+			archive_cursor += 1
 	var live := {}
 	var cursor := 0
 	for league_id in chain:
@@ -215,6 +218,5 @@ static func _greek_seed_ranks(season: LeagueSeason, ids: Array) -> Dictionary:
 	var ranks := {}
 	for club_id in ids:
 		var key := str(club_id)
-		var position := int(archive.get(key, live.get(key, 999)))
-		ranks[key] = LeagueCup.tier_of(key) * 100000 + position
+		ranks[key] = int(archive.get(key, live.get(key, 999)))
 	return ranks

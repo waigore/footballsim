@@ -638,6 +638,48 @@ func test_the_greek_cup_semi_finals_seed_the_second_leg_to_the_higher_finish() -
 	assert_true(empty.is_empty(), "a null season seeded an empty draw")
 
 
+func test_the_greek_cup_seed_ranks_keep_super_league_above_super_league_2() -> void:
+	var top: Array = PLDatabase.rows(
+		"SELECT id FROM club WHERE competition_id = 'GSL' AND stub = 0 ORDER BY id LIMIT 2;")
+	var lower: Array = PLDatabase.rows(
+		"SELECT id FROM club WHERE competition_id = 'GSL2' AND stub = 0 ORDER BY id LIMIT 2;")
+	assert_eq(top.size(), 2, "the seed has no Super League clubs for the cross-tier probe")
+	assert_eq(lower.size(), 2, "the seed has no Super League 2 clubs for the cross-tier probe")
+	var top_a := str((top[0] as Dictionary)["id"])
+	var top_b := str((top[1] as Dictionary)["id"])
+	var low_a := str((lower[0] as Dictionary)["id"])
+	var low_b := str((lower[1] as Dictionary)["id"])
+	var played: int = season.save.season_index() - 1
+	var archive_rows: Array = [
+		["GSL", top_a, 12, 60], ["GSL", top_b, 13, 55],
+		["GSL2", low_a, 1, 90], ["GSL2", low_b, 2, 85],
+	]
+	PLDatabase.transaction("BEGIN TRANSACTION;")
+	for raw in archive_rows:
+		var row: Array = raw
+		PLDatabase.execute(
+			"INSERT OR REPLACE INTO season_archive (season_index, competition_id, club_id, "
+			+ "club_name, position, points) VALUES (?, ?, ?, ?, ?, ?);",
+			[played, str(row[0]), str(row[1]), str(row[1]), int(row[2]), int(row[3])])
+	PLDatabase.transaction("COMMIT;")
+	PLDatabase.invalidate_caches()
+	var ranks := LeagueCupDraw._greek_seed_ranks(season, [top_a, top_b, low_a, low_b])
+	var pairs: Array = [{"home": low_a, "away": top_a}]
+	LeagueCupDraw._orient_greek_semis(season, pairs)
+	PLDatabase.execute(
+		"DELETE FROM season_archive WHERE season_index = ? AND club_id IN (?, ?, ?, ?);",
+		[played, top_a, top_b, low_a, low_b])
+	PLDatabase.invalidate_caches()
+	assert_true(int(ranks[top_a]) < int(ranks[low_a]),
+		"a promoted Super League 2 club out-seeded a Super League 1 club")
+	assert_true(int(ranks[top_b]) < int(ranks[low_b]),
+		"a promoted Super League 2 club out-seeded a relegated Super League 1 club")
+	assert_eq(str((pairs[0] as Dictionary)["home"]), low_a,
+		"the cross-tier semi-final did not put the lower seed at home")
+	assert_eq(str((pairs[0] as Dictionary)["away"]), top_a,
+		"the cross-tier semi-final did not put the Super League 1 club at home in the second leg")
+
+
 func test_greece_cup_rows_exclude_reserve_b_teams() -> void:
 	assert_eq(LeagueCupPoolGreece._super(779, {}, {}).size(), 0,
 		"an empty archive still fields a Greek Super Cup")
