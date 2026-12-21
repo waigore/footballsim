@@ -2,11 +2,6 @@ class_name PitchQueries
 extends RefCounted
 
 
-const REACH_HORIZON := 3.6
-const REACH_STEP := 0.12
-
-const UNREACHABLE := 9.0
-
 var e = null
 
 func _init(engine) -> void:
@@ -14,42 +9,15 @@ func _init(engine) -> void:
 
 
 func ball_trajectory() -> Dictionary:
-	var pts := PackedVector2Array()
-	var times := PackedFloat64Array()
-	var bp: Vector2 = e.ball.pos
-	var bv: Vector2 = e.ball.vel
-	var t := 0.0
-	while t < REACH_HORIZON:
-		pts.append(bp)
-		times.append(t)
-		bp += bv * REACH_STEP
-		var dec: float = 0.95 + 0.055 * bv.length()
-		bv = bv.move_toward(Vector2.ZERO, dec * REACH_STEP)
-		t += REACH_STEP
-	return {"points": pts, "times": times}
+	return MatchPitchSheet.ball_path(e.ball.pos, e.ball.vel)
 
 
 func reach_time_on(p, path: Dictionary) -> float:
-	var pts: PackedVector2Array = path["points"]
-	var times: PackedFloat64Array = path["times"]
-
-
-	var spd: float = p.spd_max * (0.72 + 0.28 * p.stamina)
-	for i in pts.size():
-		if p.pos.distance_to(pts[i]) <= spd * times[i] + 1.35:
-			return times[i]
-	return UNREACHABLE
+	return MatchPitchSheet.reach_time(p.pos, p.spd_max, p.stamina, path)
 
 
 func intercept_on(p, path: Dictionary) -> Vector2:
-	var pts: PackedVector2Array = path["points"]
-	var times: PackedFloat64Array = path["times"]
-	var spd: float = p.spd_max * (0.72 + 0.28 * p.stamina)
-	var last: Vector2 = e.ball.pos if pts.is_empty() else pts[pts.size() - 1]
-	for i in pts.size():
-		if p.pos.distance_to(pts[i]) <= spd * times[i] + 1.35:
-			return pts[i]
-	return last
+	return MatchPitchSheet.intercept_point(p.pos, p.spd_max, p.stamina, path, e.ball.pos)
 
 func ball_reach_time(p) -> float:
 	return reach_time_on(p, ball_trajectory())
@@ -66,18 +34,7 @@ func offside_line(t: int) -> float:
 
 
 func defensive_line(t: int) -> Vector2:
-	var best = null
-	var bx = 1e9
-	for p in e.outfield_of(t):
-		if not AttrRoles.is_defender(p.role):
-			continue
-		var ax = e.attacking_x(t, p.pos)
-		if ax < bx:
-			bx = ax
-			best = p
-	if best == null:
-		return e.to_world(t, Vector2(0.18, 0.5))
-	return best.pos
+	return MatchPitchSheet.defensive_line(e.players, t, e.attacking_dir(t))
 
 
 func lane_risk(from: Vector2, to: Vector2, team: int) -> float:
