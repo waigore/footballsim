@@ -302,6 +302,38 @@ func test_an_off_catalogue_shape_is_reported_but_a_catalogue_one_is_not() -> voi
 	assert_true(_report_ids(report).has("C-LINEUP-08"), "an off-catalogue shape was not reported")
 
 
+func test_the_lineup_shape_and_keeper_scopes_own_their_breaches() -> void:
+	var season := _fresh("scope_sheets")
+	var club := _club()
+	assert_true(LineupSelection.apply(club, COMP), "the XI was not saved")
+	PLDatabase.invalidate_caches()
+	var team := PLRepositoryCatalogue.shared().team(club)
+	assert_true(LineupShapeScopes.catalogue_breaches(team).is_empty(),
+		"a catalogue shape failed the catalogue scope")
+	assert_true(LineupShapeScopes.shirt_breaches(team, COMP, "").is_empty(),
+		"a saved XI failed the shirt scope")
+	assert_true(LineupShapeScopes.selection_breaches(team, COMP, "").is_empty(),
+		"a settled shape failed the selection scope")
+	assert_true(LineupKeeperScopes.saved_names_keeper(team, COMP, ""),
+		"a saved XI failed the keeper scope")
+	var keeper := {"id": "k1", "role": "GK"}
+	var first := {"id": "p1", "role": "ST", "def": 90}
+	var second := {"id": "p2", "role": "ST", "def": 10}
+	assert_eq(LineupKeeperScopes.keepers_in([keeper, first, second]), 1,
+		"the keeper scope miscounted the keeper")
+	assert_eq(LineupKeeperScopes.keepers_fit([keeper, first, second], {}, {}), 1,
+		"the keeper scope miscounted the fit keeper")
+	assert_true(LineupKeeperScopes.nominated_first([first, second], {}),
+		"the keeper scope missed the nominated stand-in")
+	assert_false(LineupKeeperScopes.nominated_first([second, first], {}),
+		"the keeper scope accepted a later stand-in first")
+	PLDatabase.execute("UPDATE club SET formation = '9-9-9' WHERE id = ?;", [club])
+	PLDatabase.invalidate_caches()
+	var broken := PLRepositoryCatalogue.shared().team(club)
+	var ids := _report_ids({"breaches": LineupShapeScopes.catalogue_breaches(broken)})
+	assert_true(ids.has("C-LINEUP-08"), "the catalogue scope missed an off-catalogue shape")
+
+
 func _probe(name: String) -> void:
 	var spec := TestPlants.plant(PLANT_PATH, name)
 	assert_true(not spec.is_empty(), "the corpus does not hold %s" % name)
@@ -1130,6 +1162,75 @@ func test_a_clean_kickoff_full_time_and_extra_time_are_green() -> void:
 		assert_true(bool(report.get("ok", false)),
 			"%s reported %s" % [scope, JSON.stringify(report.get("breaches"))])
 		assert_eq(int(report.get("checked", 0)), 14, "%s did not run every predicate" % scope)
+
+
+func test_the_substitution_scope_sheets_own_their_predicates() -> void:
+	var state := _base()
+	assert_true(SubstitutionUsageScopes.bench_breaches(state).is_empty(),
+		"a clean bench breached")
+	assert_true(SubstitutionUsageScopes.change_breaches(state).is_empty(),
+		"clean changes breached")
+	assert_true(SubstitutionUsageScopes.window_breaches(state).is_empty(),
+		"clean windows breached")
+	assert_true(SubstitutionUsageScopes.extra_time_breaches(state).is_empty(),
+		"clean extra time breached")
+	assert_true(SubstitutionUsageScopes.selection_breaches(state).is_empty(),
+		"a clean pick breached")
+	assert_true(SubstitutionUsageScopes.who_off_breaches(state).is_empty(),
+		"a clean who-off breached")
+	assert_true(SubstitutionUsageScopes.trigger_breaches(state).is_empty(),
+		"a clean trigger breached")
+	assert_true(SubstitutionUsageScopes.batch_breaches(state).is_empty(),
+		"a clean batch breached")
+	assert_true(SubstitutionInjuryScopes.injury_breaches(state).is_empty(),
+		"clean injuries breached")
+	assert_true(SubstitutionInjuryScopes.keeper_breaches(state).is_empty(),
+		"a clean keeper breached")
+	assert_true(SubstitutionInjuryScopes.cover_breaches(state).is_empty(),
+		"clean cover breached")
+	assert_true(SubstitutionInjuryScopes.cause_breaches(state).is_empty(),
+		"a clean cause breached")
+	assert_true(SubstitutionInjuryScopes.entry_breaches(state).is_empty(),
+		"clean entry breached")
+	assert_true(SubstitutionInjuryScopes.bench_availability_breaches(state, "kickoff").is_empty(),
+		"a clean bench availability breached")
+	var cases := [
+		[SubstitutionUsageScopes.bench_breaches, "bench_named", 99, "C-SUB-01"],
+		[SubstitutionUsageScopes.change_breaches, "subs_made", 9, "C-SUB-02"],
+		[SubstitutionUsageScopes.window_breaches, "windows_used", 9, "C-SUB-03"],
+		[SubstitutionUsageScopes.extra_time_breaches, "et_grant_changes", 1, "C-SUB-05"],
+		[SubstitutionUsageScopes.selection_breaches, "pick_reentered", true, "C-SUB-08"],
+		[SubstitutionUsageScopes.trigger_breaches, "tired_roll_over_cap", true, "C-SUB-12"],
+		[SubstitutionUsageScopes.batch_breaches, "ordinary_batch_changes", 4, "C-SUB-14"],
+		[SubstitutionInjuryScopes.keeper_breaches, "keeper_on", false, "C-SUB-06"],
+		[SubstitutionInjuryScopes.cause_breaches, "injury_cause", "moon", "C-SUB-09"],
+		[SubstitutionInjuryScopes.entry_breaches, "entry_fresh_wrong", true, "C-SUB-10"],
+	]
+	for row in cases:
+		var probe := _base()
+		probe[row[1]] = row[2]
+		var ids := _report_ids({"breaches": row[0].call(probe)})
+		assert_true(ids.has(str(row[3])), "%s missed %s" % [str(row[0]), str(row[3])])
+	var who := _base()
+	who["tired_fired"] = true
+	who["tired_off_ok"] = false
+	var who_ids := _report_ids({"breaches": SubstitutionUsageScopes.who_off_breaches(who)})
+	assert_true(who_ids.has("C-SUB-11"), "the who-off scope missed a wrong body")
+	var injured := _base()
+	injured["injury_replaced"] = true
+	injured["injury_changes"] = 2
+	var injury_ids := _report_ids({"breaches": SubstitutionInjuryScopes.injury_breaches(injured)})
+	assert_true(injury_ids.has("C-SUB-04"), "the injury scope missed an oversized replacement")
+	var cover := _base()
+	cover["cover_kind"] = "bench_keeper"
+	cover["cover_changes"] = 0
+	var cover_ids := _report_ids({"breaches": SubstitutionInjuryScopes.cover_breaches(cover)})
+	assert_true(cover_ids.has("C-SUB-07"), "the cover scope missed a free bench keeper")
+	var bench := _base()
+	bench["bench_out"] = 1
+	var bench_ids := _report_ids(
+		{"breaches": SubstitutionInjuryScopes.bench_availability_breaches(bench, "kickoff")})
+	assert_true(bench_ids.has("C-SUB-13"), "the bench scope missed an unavailable body")
 
 
 func test_the_state_of_a_real_team_matches_the_bench_rules() -> void:
