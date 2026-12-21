@@ -8,9 +8,6 @@ const TABLE_FIELDS := [
 	"away_played", "away_won", "away_drawn", "away_lost", "away_gf", "away_ga",
 ]
 
-const RANK_KEYS := ["points", "won", "goal_difference", "goals_for", "club_name"]
-const ROW_FIELDS := ["played", "won", "drawn", "lost", "gf", "ga", "points"]
-
 var save: LeagueSave = null
 
 func _init(owner: LeagueSave) -> void:
@@ -23,7 +20,7 @@ func apply(club_id: String, goals_for: int, goals_against: int, rules: Dictionar
 	var comp := competition_id
 	if comp == "":
 		comp = str(rules.get("competition_id", _default_competition()))
-	var out := outcome(goals_for, goals_against)
+	var out := LeagueStandingsRank.outcome(goals_for, goals_against)
 	var won := int(out["won"])
 	var drawn := int(out["drawn"])
 	var lost := int(out["lost"])
@@ -80,11 +77,11 @@ func recompute() -> void:
 			continue
 		var cid_key := str(fx["competition_id"])
 		var rules: Dictionary = rules_by.get(cid_key, save.rules)
-		tally(acc, "%s|%s" % [str(fx["home_club_id"]), cid_key],
+		LeagueStandingsRank.tally(acc, "%s|%s" % [str(fx["home_club_id"]), cid_key],
 			int(fx["home_goals"]), int(fx["away_goals"]), rules, "home")
-		tally(acc, "%s|%s" % [str(fx["away_club_id"]), cid_key],
+		LeagueStandingsRank.tally(acc, "%s|%s" % [str(fx["away_club_id"]), cid_key],
 			int(fx["away_goals"]), int(fx["home_goals"]), rules, "away")
-	_apply_split_points(acc)
+	LeagueStandingsLocks.apply_points(save, acc)
 	PLDatabase.transaction("BEGIN TRANSACTION;")
 	PLDatabase.execute("DELETE FROM league_table;")
 	var season_index := save.season_index()
@@ -148,103 +145,6 @@ func _table_clubs(competition_id: String) -> Array:
 		out.append(str(row["id"]))
 	return out
 
-static func outcome(goals_for: int, goals_against: int) -> Dictionary:
-	var out := {"won": 0, "drawn": 0, "lost": 0}
-	if goals_for > goals_against:
-		out["won"] = 1
-	elif goals_for == goals_against:
-		out["drawn"] = 1
-	else:
-		out["lost"] = 1
-	return out
-
-
-static func tally(acc: Dictionary, club_id: String, goals_for: int, goals_against: int,
-		rules: Dictionary, side: String = "") -> void:
-	if not acc.has(club_id):
-		return
-	var s: Dictionary = acc[club_id]
-	var p := side + "_" if side != "" else ""
-	s["played"] = int(s.get("played", 0)) + 1
-	s["gf"] = int(s.get("gf", 0)) + goals_for
-	s["ga"] = int(s.get("ga", 0)) + goals_against
-	s["points"] = int(s.get("points", 0)) + LeagueRules.points(goals_for, goals_against, rules)
-	if p != "":
-		s[p + "played"] = int(s.get(p + "played", 0)) + 1
-		s[p + "gf"] = int(s.get(p + "gf", 0)) + goals_for
-		s[p + "ga"] = int(s.get(p + "ga", 0)) + goals_against
-	var out := outcome(goals_for, goals_against)
-	for key in out:
-		if int(out[key]) == 0:
-			continue
-		s[key] = int(s.get(key, 0)) + 1
-		if p != "":
-			s[p + key] = int(s.get(p + key, 0)) + 1
-
-
-static func table_from_fixtures(club_ids: Array, fixtures: Array, rules: Dictionary,
-		wins_first: bool = false, last: Callable = Callable()) -> Array:
-	var acc := {}
-	for club_id in club_ids:
-		var row := {"club_id": str(club_id)}
-		for field in ROW_FIELDS:
-			row[field] = 0
-		acc[str(club_id)] = row
-	for fx in fixtures:
-		var home := str(fx["home_club_id"])
-		var away := str(fx["away_club_id"])
-		if not acc.has(home) or not acc.has(away):
-			continue
-		tally(acc, home, int(fx["home_goals"]), int(fx["away_goals"]), rules)
-		tally(acc, away, int(fx["away_goals"]), int(fx["home_goals"]), rules)
-	var rows: Array = acc.values()
-	rows.sort_custom(rank_order(wins_first, last))
-	for i in range(rows.size()):
-		(rows[i] as Dictionary)["position"] = i + 1
-	return rows
-
-
-static func rank_order(wins_first: bool = false, last: Callable = Callable()) -> Callable:
-	return func(a: Dictionary, b: Dictionary) -> bool:
-		for key in RANK_KEYS:
-			if key == "won" and not wins_first:
-				continue
-			if key == "club_name":
-				break
-			var diff := _compare_key(key, a, b)
-			if diff != 0:
-				return diff > 0
-		if last.is_valid():
-			return bool(last.call(a, b))
-		return str(a.get("club_name", "")) < str(b.get("club_name", ""))
-
-
-static func _compare_key(key: String, a: Dictionary, b: Dictionary) -> int:
-	match key:
-		"points":
-			return int(a.get("points", 0)) - int(b.get("points", 0))
-		"won":
-			return int(a.get("won", 0)) - int(b.get("won", 0))
-		"goal_difference":
-			return goal_difference(a) - goal_difference(b)
-		"goals_for":
-			return int(a.get("gf", 0)) - int(b.get("gf", 0))
-	return 0
-
-
-static func by_club_id(a: Dictionary, b: Dictionary) -> bool:
-	return str(a.get("club_id", "")) < str(b.get("club_id", ""))
-
-
-static func by_name(a: Dictionary, b: Dictionary) -> bool:
-	return str(a.get("name", a.get("club_name", ""))) < str(b.get("name", b.get("club_name", "")))
-
-
-static func goal_difference(row: Dictionary) -> int:
-	if row.has("gd"):
-		return int(row["gd"])
-	return int(row.get("gf", 0)) - int(row.get("ga", 0))
-
 
 func table(competition_id: String = "") -> Array:
 	save.ensure_open()
@@ -290,9 +190,9 @@ func table(competition_id: String = "") -> Array:
 func _order_slice(competition_id: String, rows: Array) -> Array:
 	if competition_id == "" or _grouped(competition_id):
 		return rows
-	var lock := _split_lock(competition_id)
+	var lock := LeagueStandingsLocks.lock_of(save, competition_id)
 	if not lock.is_empty():
-		rows = _half_locked(competition_id, rows, lock)
+		rows = LeagueStandingsLocks.half_locked(competition_id, rows, lock)
 	var rules := save.rules_for(competition_id)
 	if not TffHeadToHead.applies(competition_id, rules):
 		return rows
@@ -303,69 +203,6 @@ func _order_slice(competition_id: String, rows: Array) -> Array:
 
 func _grouped(competition_id: String) -> bool:
 	return bool(save.rules_for(competition_id).get("groups", 1) > 1)
-
-
-func _apply_split_points(acc: Dictionary) -> void:
-	if save == null:
-		return
-	var parsed: Variant = JSON.parse_string(str(save.meta.get("slg_split_lock", "{}")))
-	if not (parsed is Dictionary):
-		return
-	var deltas: Variant = (parsed as Dictionary).get("pts_delta", {})
-	if not (deltas is Dictionary):
-		return
-	for club_id in (deltas as Dictionary).keys():
-		var key := "%s|GSL" % str(club_id)
-		if not acc.has(key):
-			continue
-		var row: Dictionary = acc[key]
-		row["points"] = int(row.get("points", 0)) + int((deltas as Dictionary)[club_id])
-
-
-func _split_lock(competition_id: String) -> Dictionary:
-	if save == null:
-		return {}
-	var key := ""
-	if competition_id == "SPL":
-		key = "spl_split_lock"
-	elif competition_id == "GSL":
-		key = "slg_split_lock"
-	else:
-		return {}
-	var raw := str(save.meta.get(key, ""))
-	if raw == "":
-		return {}
-	var parsed: Variant = JSON.parse_string(raw)
-	return parsed if parsed is Dictionary else {}
-
-
-func _half_locked(competition_id: String, rows: Array, lock: Dictionary) -> Array:
-	var band := {}
-	var tail := 2
-	if lock.has("championship"):
-		tail = 3
-		for club_id in (lock.get("championship", []) as Array):
-			band[str(club_id)] = 0
-		for club_id in (lock.get("europe", []) as Array):
-			band[str(club_id)] = 1
-		for club_id in (lock.get("relegation", []) as Array):
-			band[str(club_id)] = 2
-	else:
-		for club_id in (lock.get("top", []) as Array):
-			band[str(club_id)] = 0
-		for club_id in (lock.get("bottom", []) as Array):
-			band[str(club_id)] = 1
-	var cmp := rank_order(wins_before_gd(competition_id))
-	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		var ha := int(band.get(str(a.get("club_id", "")), tail))
-		var hb := int(band.get(str(b.get("club_id", "")), tail))
-		if ha != hb:
-			return ha < hb
-		return bool(cmp.call(a, b))
-	)
-	for i in range(rows.size()):
-		(rows[i] as Dictionary)["position"] = i + 1
-	return rows
 
 
 func _regroup(competition_id: String, rows: Array) -> Array:
@@ -379,7 +216,8 @@ func _regroup(competition_id: String, rows: Array) -> Array:
 		for club_id in LeagueGroups.members(competition_id, str(group_id)):
 			if by_club.has(club_id):
 				group_rows.append(by_club[club_id])
-		group_rows.sort_custom(rank_order(wins_before_gd(competition_id)))
+		group_rows.sort_custom(
+			LeagueStandingsRank.rank_order(LeagueStandingsOrder.wins_before_gd(competition_id)))
 		for i in range(group_rows.size()):
 			(group_rows[i] as Dictionary)["position"] = i + 1
 			(group_rows[i] as Dictionary)["group"] = str(group_id)
@@ -387,12 +225,31 @@ func _regroup(competition_id: String, rows: Array) -> Array:
 	return out
 
 
+static func tally(acc: Dictionary, club_id: String, goals_for: int, goals_against: int,
+		rules: Dictionary, side: String = "") -> void:
+	LeagueStandingsRank.tally(acc, club_id, goals_for, goals_against, rules, side)
+
+
+static func table_from_fixtures(club_ids: Array, fixtures: Array, rules: Dictionary,
+		wins_first: bool = false, last: Callable = Callable()) -> Array:
+	return LeagueStandingsRank.table_from_fixtures(club_ids, fixtures, rules, wins_first, last)
+
+
+static func rank_order(wins_first: bool = false, last: Callable = Callable()) -> Callable:
+	return LeagueStandingsRank.rank_order(wins_first, last)
+
+
+static func by_club_id(a: Dictionary, b: Dictionary) -> bool:
+	return LeagueStandingsRank.by_club_id(a, b)
+
+
+static func by_name(a: Dictionary, b: Dictionary) -> bool:
+	return LeagueStandingsRank.by_name(a, b)
+
+
 static func order_sql(competition_id: String = "") -> String:
 	return LeagueStandingsOrder.sql(competition_id)
 
 
 static func wins_before_gd(competition_id: String) -> bool:
-	var save := LeagueSave.current
-	if save != null:
-		return bool(save.rules_for(competition_id).get("wins_before_gd", false))
-	return bool(LeagueRules.template(competition_id).get("wins_before_gd", false))
+	return LeagueStandingsOrder.wins_before_gd(competition_id)
