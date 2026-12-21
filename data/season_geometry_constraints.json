@@ -35,7 +35,7 @@
   },
   {
    "id": "C-GEOM-04",
-   "text": "A promotion and relegation pair swaps equal sizes, and every branch of a conditional swap is equal: a direct promotion against a direct relegation, and a play-off winner against the conditional relegation (the Dutch nacompetitie, the French Ligue 2 stepladder plus Ligue 1 barrage, the Portuguese two-leg 16th-vs-eligible-LP2 play-off, the Belgian Challenger Pro League two-leg semi-finals plus two-leg final, and the Scottish four-club SPFL ladder are the conditional cases; a Belgian U23 side never takes a promotion or play-off place, and a senior relegated into the U23's tier stamps RELEGATED · SENIOR ARRIVES; a Greek reserve B side never takes a promotion place and a senior relegated into Super League 2 stamps RELEGATED · SENIOR ENTERED THE TIER).",
+   "text": "A promotion and relegation pair swaps equal sizes, and every branch of a conditional swap is equal: a direct promotion against a direct relegation, and a play-off winner against the conditional relegation (the Dutch nacompetitie, the French Ligue 2 stepladder plus Ligue 1 barrage, the Portuguese two-leg 16th-vs-eligible-LP2 play-off, the Belgian Challenger Pro League two-leg semi-finals plus two-leg final, the Scottish four-club SPFL ladder, and the Norwegian OBOS-ligaen step ladder against Eliteserien's 14th are the conditional cases; a Belgian U23 side never takes a promotion or play-off place, and a senior relegated into the U23's tier stamps RELEGATED · SENIOR ARRIVES; a Greek reserve B side never takes a promotion place and a senior relegated into Super League 2 stamps RELEGATED · SENIOR ENTERED THE TIER).",
    "tiers": [
     "A",
     "C"
@@ -125,6 +125,15 @@
   {
    "id": "C-GEOM-13",
    "text": "Turkey's 1. Lig play-off ladder is a valid geometry: where a tier carries `turkey_playoff`, the league declares 20 clubs over 38 matchdays with two automatic promotions, five play-off places, a closed floor of four and no direct relegation, and the tier above relegates three so the ladder fills the third promotion.",
+   "tiers": [
+    "A"
+   ],
+   "scope": "pyramid",
+   "owner": "season-geometry"
+  },
+  {
+   "id": "C-GEOM-14",
+   "text": "Norway's OBOS-ligaen step ladder is a valid geometry: where a tier carries `norway_step_ladder`, the league declares 16 clubs over 30 matchdays with two automatic promotions, four play-off places, a closed floor of two and no direct relegation, and the tier above relegates two with one relegation play-off place so the ladder winner meets Eliteserien's 14th.",
    "tiers": [
     "A"
    ],
