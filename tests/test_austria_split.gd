@@ -276,9 +276,9 @@ func test_the_oracle_flags_a_missing_lock_and_a_cross_group_fixture() -> void:
 
 
 func test_the_rules_sheet_reads_the_austrian_chain() -> void:
-	var order := CompetitionProjectionRules.tiebreakers("ABL", {})
-	assert_eq(order, CompetitionProjectionRules.TIEBREAKERS_AUSTRIA,
+	var order := CompetitionProjectionTiebreakers.pick("ABL", {})
+	assert_eq(order, CompetitionProjectionTiebreakers.AUSTRIA,
 		"the RULES sheet does not read the Austrian chain")
 	assert_true(order.find("AWAY WINS") > order.find("WINS"), "away wins came before wins")
-	assert_eq(CompetitionProjectionRules.tiebreakers("AL2", {}).size(), order.size(),
+	assert_eq(CompetitionProjectionTiebreakers.pick("AL2", {}).size(), order.size(),
 		"the 2. Liga lost the Austrian chain")
