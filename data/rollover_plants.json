@@ -15,6 +15,12 @@
       "overrides": {"label": "2028-29"}
     },
     {
+      "name": "other_cycle_moved",
+      "expected": ["C-ROLL-01"],
+      "scope": "rollover",
+      "overrides": {"other_cycle": "1|2027"}
+    },
+    {
       "name": "dropped_step",
       "expected": ["C-ROLL-02"],
       "scope": "rollover",
