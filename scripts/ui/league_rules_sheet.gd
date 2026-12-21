@@ -210,7 +210,8 @@ func _cup_chips(items: Array, view_data: Dictionary, width: float, y: float,
 		items.append({"id": "rules:cup:" + cup, "kind": "chip", "label": label,
 			"selected": mode != "", "rect": Rect2(x, y, w, chip_h)})
 		x += w + 6.0
-	if target == "ER":
+	var places: Dictionary = (view_data.get("described", {}) as Dictionary).get("places", {})
+	if int(places.get("europe_playoff_places", 0)) > 0:
 		var playoff := str(view_data.get("playoff", ""))
 		var label := "ECL PLAY-OFF · %s" % ("FOCUS WINS" if playoff == "focus" else "OTHER CLUB")
 		var w := minf(232.0, width * 0.62)

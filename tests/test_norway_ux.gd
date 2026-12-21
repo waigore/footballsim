@@ -105,7 +105,38 @@ func test_norway_league_page_reads_the_calendar_year_label() -> void:
 	var eyebrow := str(WikiLeague.page("ELS").get("eyebrow", ""))
 	assert_true(eyebrow.ends_with(year), "the Eliteserien page did not read %s: %s"
 		% [year, eyebrow])
+	assert_eq(str(current.state().get("season_label", "")), year,
+		"the Norway hub state kept the August–May season label")
 	GreeceSplitHarness.bind_save(null)
+
+
+func test_the_encyclopedia_reads_the_calendar_year_without_a_save() -> void:
+	GreeceSplitHarness.bind_save(null)
+	for comp_id in ["ELS", "OBO"]:
+		var eyebrow := str(WikiLeague.page(str(comp_id)).get("eyebrow", ""))
+		assert_true(eyebrow.ends_with("2026"),
+			"the %s encyclopedia page hid its calendar year: %s" % [comp_id, eyebrow])
+
+
+func test_the_podium_header_reads_the_calendar_year_label() -> void:
+	var current = _fresh()
+	_finish(current, "ELS")
+	_finish(current, "OBO")
+	current.save.set_status("complete")
+	current.save.reload()
+	var year := SeasonHemisphere.label(current.save, SeasonHemisphere.NORWAY)
+	var state: Dictionary = current.state()
+	assert_eq(str(state.get("season_label", "")), year,
+		"the podium state kept the August–May season label")
+	var view := LeaguePodiumView.build(PodiumScreen.new(), state, current.rules)
+	assert_eq(str(view.get("season", "")), year, "the podium header kept the August–May season label")
+
+
+func _finish(season, competition_id: String) -> void:
+	PLDatabase.execute("UPDATE league_fixture SET status = 'played', home_goals = 1, "
+		+ "away_goals = 0 WHERE competition_id = ? AND status <> 'played';",
+		[competition_id])
+	season.record.standings.recompute()
 
 
 func test_norway_registration_shows_the_max_nine_non_local_cue() -> void:
@@ -128,3 +159,7 @@ func test_norway_registration_shows_the_max_nine_non_local_cue() -> void:
 	var windows: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/market_windows.json"))
 	assert_true(JSON.stringify(windows).contains("\"NOR\""), "the Transfer Hub has no NOR windows")
 	assert_not_null(current, "the season closed early")
+
+
+class PodiumScreen extends RefCounted:
+	var touch := false

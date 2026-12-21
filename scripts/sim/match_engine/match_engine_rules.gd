@@ -76,36 +76,12 @@ func _check_rules() -> void:
 
 
 func _place_line_save(gk: MatchPlayer, contact: Dictionary, incoming: Vector2) -> void:
-	var point: Vector2 = contact["contact"]
-	var body: Vector2 = contact["body"]
-	gk.pos = point
-	gk.target = point
-	gk.vel = Vector2.ZERO
-	var inward := Vector2(attacking_dir(gk.team), 0.0)
-	var out_speed: float = AttrKeeper.rebound_speed(gk, incoming.length(), rng.randf())
-	ball.pos = point
-	ball.vel = MatchContact.deflect(incoming, point - body, inward, out_speed)
-	ball.z = AttrKeeper.REBOUND_Z
-	ball.vz = AttrKeeper.REBOUND_VZ
+	MatchContactSheet.place_save(gk, ball, contact, incoming, attacking_dir(gk.team), rng)
 
 
 func _audit_contact_save(contact: Dictionary, saved: bool, incoming_speed: float = 0.0,
 		outgoing_speed: float = 0.0) -> void:
-	if not MatchContactConstraints.enabled:
-		return
-	var body: Vector2 = contact["body"]
-	var point: Vector2 = contact["contact"] if saved else body
-	var line: Vector2 = contact["line"]
-	var record := {
-		"reachable": bool(contact["reachable"]), "saved": saved, "mutated": saved,
-		"stretch": float(contact["stretch"]),
-		"origin_distance": point.distance_to(body) if saved else 0.0,
-		"origin_gap": point.distance_to(line) if saved else 0.0,
-	}
-	if saved:
-		record["incoming_speed"] = incoming_speed
-		record["outgoing_speed"] = outgoing_speed
-	MatchContactConstraints.audit("save", record)
+	MatchContactSheet.audit_save(contact, saved, incoming_speed, outgoing_speed)
 
 
 func _score_goal(conceding_team: int, end_period: bool = false) -> void:

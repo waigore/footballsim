@@ -198,7 +198,7 @@ func _make_player(pd: Dictionary, t: int, id_in: int, keeper: bool = false,
 		p.base = TeamData.formation_slot(teams[t]["data"], "GK" if keeper else p.role)
 	p.target = Vector2.ZERO
 	_fill_attr_cache(p)
-	p.stamina_start = clampf(_carried_condition(p.key), 0.25, 1.0)
+	p.stamina_start = MatchStaminaSheet.start_stamina(bench_rules, p.key)
 	p.stamina = p.stamina_start
 	if AttrLiveConstraints.enabled and not p.subs.is_empty():
 		AttrLiveConstraints.audit("blend", {"subs": p.subs, "face": p.attr, "has_subs": true})
