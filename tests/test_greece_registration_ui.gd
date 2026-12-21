@@ -51,9 +51,3 @@ func test_greek_registration_summary_exposes_senior_and_matchday_caps() -> void:
 				matchday = str(pair[1])
 	assert_true(non_eu.contains("SENIOR"), "the roster hid the senior non-EU cue: %s" % non_eu)
 	assert_eq(matchday, "MAX 5 NON-EU", "the roster hid the matchday cue: %s" % matchday)
-	for row in PLDatabase.rows("SELECT id FROM club WHERE competition_id = 'GSL' AND stub = 0;"):
-		var team := TeamData.get_team(str(row.get("id", "")))
-		var xi := LineupSelection.pick(team, "GSL", "")
-		for found in LineupConstraints.evaluate(team, "GSL", "", xi):
-			assert_ne(str((found as Dictionary).get("id", "")), "C-LINEUP-13",
-				"%s fielded past the matchday sheet: %s" % [team.get("id", ""), found])

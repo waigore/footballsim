@@ -154,6 +154,20 @@ func test_the_clean_xi_is_green() -> void:
 	assert_eq(int(report.get("checked", 0)), 13, "the clean scan did not run every predicate")
 
 
+func test_every_greek_super_league_xi_holds_the_matchday_sheet() -> void:
+	var season := _fresh("greek_sheet")
+	var clubs := PLDatabase.rows("SELECT id FROM club WHERE competition_id = 'GSL' AND stub = 0;")
+	assert_eq(clubs.size(), 14, "the seed does not carry fourteen Super League clubs")
+	for row in clubs:
+		var team := PLRepositoryCatalogue.shared().team(str(row.get("id", "")))
+		var xi := LineupSelection.pick(team, "GSL")
+		var ids: Array = []
+		for item in LineupConstraints.evaluate(team, "GSL", "", xi):
+			ids.append(str(item.get("id", "")))
+		assert_false(ids.has("C-LINEUP-13"),
+			"%s fielded past the five-non-EU matchday sheet" % str(row.get("id", "")))
+
+
 func test_an_ineligible_player_is_never_fielded_when_short() -> void:
 	var season := _fresh("short_ineligible")
 	var club := _club()
