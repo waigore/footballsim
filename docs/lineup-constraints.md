@@ -27,7 +27,8 @@ keeper and saved-XI facts, the seven-body floor, the catalogue and matchday
 pick — shirt score and fill order (`C-LINEUP-06`), one man per shirt
 (`C-LINEUP-07`), a catalogue shape (`C-LINEUP-08`), the preferred survives the
 bar (`C-LINEUP-09`), a pure pick (`C-LINEUP-10`), one shape everywhere
-(`C-LINEUP-11`) — Turkey's and Greece's matchday caps (`C-LINEUP-12`, `-13`).
+(`C-LINEUP-11`) — Turkey's, Greece's and Czechia's matchday caps
+(`C-LINEUP-12`, `-13`).
 
 ## Tiers
 

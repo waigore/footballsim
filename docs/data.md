@@ -13,16 +13,16 @@ One SQLite database feeds it.
 | `data/pl_scoring_envelope.json` | PL scoring bands and the frozen 1X2 Poisson baseline |
 | `user://cache/pl_seed_v<N>.sqlite` | Per-version working copy; in-sim stats land here |
 
-A `db_version` bump clears the cache and in-sim stats.
+A `db_version` bump clears cache and stats.
 
 ## Competitions
 
-Thirty-three leagues, fourteen nations: England's five (`PL`, `CH`, `L1`, `L2`, `NL`), Spain's four
+Thirty-five leagues, fifteen nations: England's five (`PL`, `CH`, `L1`, `L2`, `NL`), Spain's four
 (`LL`/`LL2`/`LL3`/`LL4`), Germany's `BL`/`BL2`, Italy's `SA`/`SB`, the
 Netherlands' `ER`/`ED`, France's `FL`/`FL2`, Portugal's `LP1`/`LP2`, Belgium's
 `JP`/`CPL`, Scotland's `SPL`/`SCH`, Turkey's `TSL`/`TL1`, Greece's `GSL`/`GSL2`
 ([DR-20261217-03](https://github.com/waigore/footballsim/wiki/dr-20261217-03)), Czechia's `CZ1`/`CZ2`,
-Brazil's `BSA`/`BSB`, Argentina's `APD`/`APN` (736 clubs).
+Norway's `ELS`/`OBO`, Brazil's `BSA`/`BSB`, Argentina's `APD`/`APN` (768 clubs).
 Wiki: [DR-20261128-16](https://github.com/waigore/footballsim/wiki/dr-20261128-16) /
 [DR-20261206-03](https://github.com/waigore/footballsim/wiki/dr-20261206-03).
 
@@ -32,12 +32,12 @@ sides linked by `reserve_of`. Scotland ships from ESPN `sco.1`/`sco.2`. The seed
 `SPL` fixtures; the split rounds come from the locked MD 33 table. `SCH` plays 36
 matchdays.
 
-Twenty-eight cups and supercups ship in the seed (`FAC`, `EFLC`, `CS`, `CDR`,
+Thirty cups and supercups ship in the seed (`FAC`, `EFLC`, `CS`, `CDR`,
 `SCE`, `DFBP`, `DFLS`, `CI`, `SCI`, `KNVB`, `JCS`, `CDF`, `TDC`, `TDP`, `TDL`,
 `SCO`, `CC`, `BSC`, `SCUP`, `SLC`, `CDB`, `SCB`, `CAR`, `SCA`, `TK`, `TSK`,
-`GFC`, `GSC`; wiki
+`GFC`, `GSC`, `CZC`, `NMC`; wiki
 [Domestic cups](https://github.com/waigore/footballsim/wiki/domestic-cups)).
-Pools need **stub** clubs.
+Pools need **stubs**.
 
 ## Tool
 
