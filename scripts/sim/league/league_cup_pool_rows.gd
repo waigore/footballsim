@@ -19,6 +19,8 @@ const OPEN := {
 		["ER", "R1", "TIER"], ["ED", "R1", "TIER"], ["", "R1", "STUB SLOT"]]},
 	"France": {"cup": "CDF", "super": "TDC", "steps": [
 		["FL2", "R8", "LIGUE 2"], ["", "R8", "STUB SLOT"], ["FL", "R64", "LIGUE 1"]]},
+	"Norway": {"cup": "NMC", "super": "", "steps": [
+		["ELS", "R1", "ELITESERIEN"], ["OBO", "R1", "OBOS-LIGAEN"], ["", "R1", "STUB SLOT"]]},
 }
 
 

@@ -385,7 +385,7 @@ func test_the_turkey_quota_predicate_is_green_on_a_clean_pair() -> void:
 	var current = _open()
 	assert_in("C-ELIG-17", ConstraintListing.ids(),
 		"the Turkey quota predicate is not in the oracle family")
-	assert_eq(ConstraintListing._turkey_quotas().size(), 0,
+	assert_eq(ConstraintListing._national_quotas().size(), 0,
 		"the clean Turkish pair tripped C-ELIG-17")
 	current.close()
 
