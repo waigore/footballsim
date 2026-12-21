@@ -109,10 +109,7 @@ func _desired_velocity(p: MatchPlayer, spd_cap: float) -> Vector2:
 	return desired_vel + _separation(p, p._sep_idx) * 1.4
 
 func _drain_stamina(p: MatchPlayer, dt: float) -> void:
-	var intensity := clampf(p.vel.length() / maxf(1.0, p.spd_max), 0.0, 1.0)
-	var per_sec := AttrStamina.BASE + intensity * intensity * AttrStamina.EXERTION
 	var venue_drain: float = 1.0
 	if not neutral_venue:
 		venue_drain = 0.96 if p.team == home_team else 1.02
-	var drain: float = per_sec * dt * p.drain_phy * venue_drain
-	p.stamina = maxf(AttrStamina.FLOOR, p.stamina - drain)
+	MatchStaminaSheet.drain(p, dt, venue_drain)

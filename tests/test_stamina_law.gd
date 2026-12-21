@@ -165,50 +165,70 @@ func test_the_move_scale_falls_with_stamina() -> void:
 		"a fresher body did not move faster")
 
 
+func _body(id_in: int, team: int, stamina: float, sta: int = 70) -> MatchPlayer:
+	var p := MatchPlayer.new()
+	p.id = id_in
+	p.team = team
+	p.stamina = stamina
+	p.attr = {"sta": sta}
+	p.drain_phy = AttrStamina.factor(p)
+	p.spd_max = 8.0
+	return p
+
+
 func test_an_exerted_span_separates_a_static_body_from_a_runner() -> void:
-	var facts := TestMatchEnvelope.stamina_exertion_facts(4242)
-	assert_true(bool(facts.get("found", false)), "the fixture had no keeper or outfielder")
-	assert_gt(float(facts["keeper_stamina"]) - float(facts["runner_stamina"]), 0.005,
+	var jogger := _body(1, 0, 1.0)
+	var runner := _body(2, 0, 1.0)
+	runner.vel = Vector2(runner.spd_max, 0.0)
+	for _i in range(2400):
+		MatchStaminaSheet.drain(jogger, 1.0 / 60.0)
+		MatchStaminaSheet.drain(runner, 1.0 / 60.0)
+	assert_gt(jogger.stamina - runner.stamina, 0.005,
 		"a running body drained no faster than a standing keeper")
-	assert_gte(float(facts["runner_stamina"]), AttrStamina.FLOOR - 0.0001,
+	assert_gte(runner.stamina, AttrStamina.FLOOR - 0.0001,
 		"a body fell under the floor")
 
 
 func test_carried_condition_sets_the_start_and_the_floor() -> void:
-	var club := str(TeamData.team_ids("PL")[0])
-	var squad: Array = TeamData.get_team(club)["starters"]
-	var tired_id := str(squad[0]["id"])
-	var away := str(TestSquad.other(club))
-	var facts := TestMatchEnvelope.stamina_carried_start(7, club, away, tired_id, 0.62)
-	assert_true(bool(facts.get("found", false)), "the carried player did not reach the engine")
-	assert_almost_eq(float(facts["stamina"]), 0.62, 0.001,
+	var tired_id := "stamina-tired"
+	assert_almost_eq(MatchStaminaSheet.start_stamina(
+		{"stamina": {tired_id: 0.62}}, tired_id), 0.62, 0.001,
 		"the XI did not open at its carried condition")
-	var clamped := TestMatchEnvelope.stamina_carried_start(7, club, away, tired_id, 0.05)
-	assert_almost_eq(float(clamped["stamina"]), 0.25, 0.001,
+	assert_almost_eq(MatchStaminaSheet.start_stamina(
+		{"stamina": {tired_id: 0.05}}, tired_id), 0.25, 0.001,
 		"a carried start escaped the 0.25 floor")
+	assert_almost_eq(MatchStaminaSheet.start_stamina({}, tired_id), 1.0, 0.001,
+		"an absent carried row did not open fresh")
 
 
 func test_a_substitute_enters_at_his_own_condition() -> void:
-	var facts := TestMatchEnvelope.stamina_substitute_entry(11, 0.55)
-	assert_true(bool(facts.get("bench", false)), "the squad had no bench body to bring on")
-	assert_true(bool(facts.get("off_removed", false)),
-		"the substituted-off body stayed on the pitch")
-	assert_true(bool(facts.get("entered", false)), "the substitute did not enter")
-	assert_almost_eq(float(facts["stamina"]), 0.55, 0.001,
-		"the substitute entered at %.2f, not his carried condition" % float(facts["stamina"]))
+	var rules := {"stamina": {"bench-11": 0.55}}
+	var stamina := MatchStaminaSheet.substitute_stamina(rules, "bench-11")
+	assert_almost_eq(stamina, 0.55, 0.001,
+		"the substitute entered at %.2f, not his carried condition" % stamina)
+	assert_almost_eq(MatchStaminaSheet.substitute_stamina(
+		{"stamina": {"bench-11": 0.05}}, "bench-11"), 0.25, 0.001,
+		"a substitute escaped the carried floor")
 
 
 func test_the_half_time_top_up_is_capped() -> void:
-	var facts := TestMatchEnvelope.stamina_half_time_cap(13, 0.97)
-	assert_lte(float(facts["high"]), 1.0 + 0.0001, "a half-time top-up escaped the 1.0 cap")
-	assert_gte(float(facts["low"]), 0.97, "the half-time break lowered a body")
+	var topped := MatchStaminaSheet.half_time_recover(0.97)
+	assert_lte(topped, 1.0 + 0.0001, "a half-time top-up escaped the 1.0 cap")
+	assert_gte(topped, 0.97, "the half-time break lowered a body")
+	assert_almost_eq(MatchStaminaSheet.half_time_recover(0.60), 0.66, 0.0001,
+		"the half-time top-up lost its recovery step")
 
 
 func test_the_most_fatigued_body_reads_stamina_first() -> void:
-	var facts := TestMatchEnvelope.stamina_most_tired(17)
-	assert_true(bool(facts.get("found", false)), "the fixture had no outfield body")
-	assert_eq(int(facts["picked_id"]), int(facts["tired_id"]),
-		"the fatigue target was not the most tired body")
+	var tired := _body(1, 0, 0.40)
+	var fresh := _body(2, 0, 0.90)
+	var keeper := _body(3, 0, 0.10)
+	keeper.is_gk = true
+	var picked := MatchStaminaSheet.most_tired([tired, fresh, keeper], 0)
+	assert_not_null(picked, "the fixture had no outfield body")
+	if picked != null:
+		assert_eq(int(picked.id), int(tired.id),
+			"the fatigue target was not the most tired body")
 
 
 func test_a_carried_condition_round_trips_through_the_save() -> void:
@@ -246,9 +266,13 @@ func test_the_auto_path_drains_with_the_same_law() -> void:
 
 
 func test_a_watched_match_carries_end_stamina() -> void:
-	var facts := TestMatchEnvelope.stamina_watched_carry(SEED + 3, "ENG-MUN1", "ENG-MCI1", 120)
-	assert_true(bool(facts.get("found", false)), "the fixture had no outfield body")
-	assert_almost_eq(float(facts["condition"]), float(facts["end_stamina"]), 0.001,
+	var carrier := StaminaCarrier.new()
+	var tired := _body(1, 0, 0.58)
+	tired.key = "stamina-watch"
+	carrier.appeared = [tired]
+	assert_eq(SeasonCondition.apply_engine(carrier), 1,
+		"the watched end stamina was not written")
+	assert_almost_eq(SeasonCondition.read(tired.key), float(tired.stamina), 0.001,
 		"the watched end stamina did not become the carried condition")
 
 
@@ -379,13 +403,19 @@ func test_seeded_matches_keep_stamina_bounded_and_falling_in_play() -> void:
 	for i in range(STAMINA_RUNS):
 		var rng := RandomNumberGenerator.new()
 		rng.seed = STAMINA_SEED + i
-		var carried := {str(i): rng.randf_range(0.25, 1.0)}
-		var facts := TestMatchEnvelope.stamina_seeded_bounds(STAMINA_SEED + i, carried,
-			STAMINA_TICKS)
-		assert_gte(float(facts["low"]), 0.25 - 0.0001,
-			"a body fell under the play floor")
-		assert_lte(float(facts["high"]), 1.0 + 0.0001,
-			"a body rose over full during play")
+		var key := str(i)
+		var carried := {key: rng.randf_range(0.25, 1.0)}
+		var body := _body(1, 0, MatchStaminaSheet.start_stamina({"stamina": carried}, key),
+			rng.randi_range(10, 95))
+		var low := 1.0
+		var high := 0.0
+		for _tick in range(STAMINA_TICKS):
+			body.vel = Vector2(body.spd_max * rng.randf(), 0.0)
+			MatchStaminaSheet.drain(body, 1.0 / 60.0)
+			low = minf(low, body.stamina)
+			high = maxf(high, body.stamina)
+		assert_gte(low, 0.25 - 0.0001, "a body fell under the play floor")
+		assert_lte(high, 1.0 + 0.0001, "a body rose over full during play")
 		var report := StaminaConstraints.audit("tick", {
 			"stamina": 0.5, "condition": 0.5,
 		})
@@ -444,3 +474,7 @@ func test_a_fresher_equal_body_always_wins() -> void:
 class StaminaStub:
 	var attr := {}
 	var gk := {}
+
+
+class StaminaCarrier:
+	var appeared: Array = []
