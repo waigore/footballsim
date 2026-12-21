@@ -178,6 +178,9 @@ jobs:
         if: github.event_name != 'pull_request' || steps.filter.outputs.code != 'true' || steps.filter.outputs.skills != 'true'
         run: echo "code∩skills empty — OK."
 
+      - name: Prove the issue close guard
+        run: python tools/ci/issue_close_guard.py --self-test
+
       - name: Prove the PR closing-keywords linter
         if: github.event_name == 'pull_request'
         run: python tools/lint/lint_pr_closing_keywords.py --self-test
