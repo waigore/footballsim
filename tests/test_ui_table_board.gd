@@ -104,11 +104,16 @@ func test_the_split_divider_reads_its_label_and_sort_gate() -> void:
 		"a non-position sort kept the divider")
 
 
-func test_greece_emits_dividers_after_four_and_eight() -> void:
+func _blank_rows(count: int) -> Array:
 	var rows: Array = []
-	for i in range(14):
+	for i in range(count):
 		rows.append({"club_id": "G%d" % i, "position": i + 1, "played": 0, "won": 0,
 			"drawn": 0, "lost": 0, "gf": 0, "ga": 0, "points": 0, "club_name": "G%d" % i})
+	return rows
+
+
+func test_greece_emits_dividers_after_four_and_eight() -> void:
+	var rows := _blank_rows(14)
 	var view := {"rules": {"split_after": 26, "split_bands": [4, 4, 6]}}
 	var marks := LeagueTableView._split_dividers(view, LeagueTableSort.new(), rows)
 	assert_eq(marks.size(), 2, "Super League 1 did not emit two dividers")
@@ -118,6 +123,20 @@ func test_greece_emits_dividers_after_four_and_eight() -> void:
 		"the second divider is not after eight")
 	assert_true(str((marks[0] as Dictionary).get("label", "")).contains("5-8"),
 		"the Europe band lost its halved-points cue")
+
+
+func test_czechia_emits_dividers_after_six_and_ten() -> void:
+	var view := {"rules": {"split_after": 30, "split_bands": [6, 4, 6]}}
+	var marks := LeagueTableView._split_dividers(view, LeagueTableSort.new(), _blank_rows(16))
+	assert_eq(marks.size(), 2, "Chance Liga did not emit two dividers")
+	assert_eq(int((marks[0] as Dictionary).get("after", -1)), 6,
+		"the first divider is not after six")
+	assert_eq(int((marks[1] as Dictionary).get("after", -1)), 10,
+		"the second divider is not after ten")
+	assert_eq(str((marks[1] as Dictionary).get("label", "")), "SPLIT AFTER MD 30 · 7-10 / 11-16",
+		"the Czech lower divider lost its caption")
+	assert_false(str((marks[0] as Dictionary).get("label", "")).contains("HALVED"),
+		"Czechia borrowed the Greek halved-points cue")
 
 
 func test_the_divider_card_reads_both_states() -> void:
