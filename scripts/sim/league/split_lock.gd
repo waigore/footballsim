@@ -95,6 +95,39 @@ static func orient(clubs: Array, host: Callable) -> Array:
 	return out
 
 
+static func next_lock(season: LeagueSeason, spec: Dictionary, bands: Dictionary) -> Dictionary:
+	var step := next_step(season, spec)
+	if step.has("rows"):
+		step["lock"] = _cut(season, step["rows"], bands)
+	var lock: Dictionary = step.get("lock", {})
+	for band in bands:
+		if (lock.get(band, []) as Array).size() != int(bands[band]):
+			return {}
+	return lock
+
+
+static func _cut(season: LeagueSeason, rows: Array, bands: Dictionary) -> Dictionary:
+	var lock := {"season": season.save.season_index(), "settled": false}
+	var at := 0
+	for band in bands:
+		var ids: Array = []
+		for row in rows.slice(at, at + int(bands[band])):
+			ids.append(str((row as Dictionary)["club_id"]))
+		lock[band] = ids
+		at += int(bands[band])
+	return lock
+
+
+static func double(first: Array) -> Array:
+	var rounds: Array = first.duplicate(true)
+	for round in first:
+		var flipped: Array = []
+		for pair in round:
+			flipped.append([str((pair as Array)[1]), str((pair as Array)[0])])
+		rounds.append(flipped)
+	return rounds
+
+
 static func settle(season: LeagueSeason, meta: String) -> bool:
 	if season == null or season.save == null or season.record == null:
 		return false
