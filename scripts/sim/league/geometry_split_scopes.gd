@@ -12,6 +12,7 @@ static func split_breaches() -> Array:
 	var found: Array = []
 	found.append_array(_scotland())
 	found.append_array(_greece())
+	found.append_array(_czech())
 	return found
 
 
@@ -167,7 +168,63 @@ static func _greece_point_deltas(save: LeagueSave, lock: Dictionary, championshi
 	return found
 
 
-static func _band_faults(label: String, members: Array, rows: Array, rounds: int) -> Array:
+static func _czech() -> Array:
+	var found: Array = []
+	var save := LeagueSave.current
+	if save == null or not save.ensure_open() or not save.actives.has(CzechSplit.CZ1):
+		return found
+	var row := PLDatabase.row(
+		"SELECT COUNT(*) AS total, SUM(CASE WHEN status = 'played' THEN 1 ELSE 0 END) AS done "
+		+ "FROM league_fixture WHERE competition_id = ? AND matchday <= ?;",
+		[CzechSplit.CZ1, CzechSplit.AFTER])
+	var lock := CzechSplit.locked(save, CzechSplit.CZ1)
+	if int(row.get("total", 0)) == CzechSplit.PRE and int(row.get("done", 0)) == CzechSplit.PRE \
+			and lock.is_empty():
+		return [_split_breach("the Chance Liga field is complete but no band lock was written")]
+	if lock.is_empty():
+		return found
+	var bands: Array = [lock.get("championship", []), lock.get("middle", []),
+		lock.get("relegation", [])]
+	var sizes := [CzechSplit.CHAMP, CzechSplit.MIDDLE, CzechSplit.REL]
+	var band_of := {}
+	for i in range(bands.size()):
+		if (bands[i] as Array).size() != int(sizes[i]):
+			return [_split_breach("the Chance Liga bands are not six, four and six")]
+		for club_id in (bands[i] as Array):
+			if band_of.has(str(club_id)):
+				found.append(_split_breach("%s sits in two Chance Liga bands" % str(club_id)))
+			band_of[str(club_id)] = i
+	var post := PLDatabase.rows(
+		"SELECT home_club_id, away_club_id, matchday FROM league_fixture "
+		+ "WHERE competition_id = ? AND matchday > ?;", [CzechSplit.CZ1, CzechSplit.AFTER])
+	if post.is_empty():
+		found.append(_split_breach("the Chance Liga split is locked but not installed"))
+		return found
+	var homes := {}
+	for fx in post:
+		var home := str(fx["home_club_id"])
+		var away := str(fx["away_club_id"])
+		homes[home] = int(homes.get(home, 0)) + 1
+		var hb := int(band_of.get(home, -1))
+		if hb != int(band_of.get(away, -2)) or hb == 1:
+			found.append(_split_breach("%s hosts %s outside a playing band" % [home, away]))
+	for i in [0, 2]:
+		var members: Array = bands[i]
+		found.append_array(_band_faults("Chance Liga", members, post, CzechSplit.ROUNDS, 1))
+		for seed in range(members.size()):
+			var want := 3 if seed < CzechSplit.HOSTS_THREE else 2
+			if int(homes.get(str(members[seed]), 0)) != want:
+				found.append(_split_breach("%s does not host %d split matches"
+					% [str(members[seed]), want]))
+	return found
+
+
+static func _split_breach(detail: String) -> Dictionary:
+	return SeasonGeometryConstraints.breach(SeasonGeometryConstraints.ID_SPLIT, detail)
+
+
+static func _band_faults(label: String, members: Array, rows: Array, rounds: int,
+		legs: int = 2) -> Array:
 	var found: Array = []
 	var inside := {}
 	for club_id in members:
@@ -185,19 +242,19 @@ static func _band_faults(label: String, members: Array, rows: Array, rounds: int
 		days[int(fx["matchday"])] = true
 		var key := home + "|" + away if home < away else away + "|" + home
 		pairs[key] = int(pairs.get(key, 0)) + 1
-	var expected := members.size() * (members.size() - 1)
+	var want := int(members.size() * (members.size() - 1) / 2)
+	var expected := want * legs
 	if count != expected:
 		found.append(SeasonGeometryConstraints.breach(SeasonGeometryConstraints.ID_SPLIT,
 			"the %s band holds %d fixtures, not %d" % [label, count, expected]))
 	if days.size() != rounds:
 		found.append(SeasonGeometryConstraints.breach(SeasonGeometryConstraints.ID_SPLIT,
 			"the %s band is %d matchdays, not %d" % [label, days.size(), rounds]))
-	var want := int(members.size() * (members.size() - 1) / 2)
 	if pairs.size() != want:
 		found.append(SeasonGeometryConstraints.breach(SeasonGeometryConstraints.ID_SPLIT,
 			"the %s band is missing a pair" % label))
 	for key in pairs.keys():
-		if int(pairs[key]) != 2:
+		if int(pairs[key]) != legs:
 			found.append(SeasonGeometryConstraints.breach(SeasonGeometryConstraints.ID_SPLIT,
 				"%s meets %d times after the split" % [str(key), int(pairs[key])]))
 	return found
