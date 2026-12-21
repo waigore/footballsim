@@ -11,7 +11,7 @@ Base rules for opening and landing PRs (humans and agents).
 2. **Use `gh`** — create, inspect, merge via CLI.
 3. **Respect checks** — never bypass or force-merge.
 4. **Prefer auto-merge** — squash `--auto` when ready.
-5. **No auto-close** — never `Fixes`/`Closes`/`Resolves` + `#N` in title/body; cite `Refs #N` / `Links #N` / `Part of #N`. `review-issue-agent` closes.
+5. **No auto-close** — never `Fixes`/`Closes`/`Resolves` + `#N` in title/body; cite `Refs #N` / `Links #N` / `Part of #N`. `review-issue-agent` closes. Closing a `todo` issue directly is reverted to `resolved` ([guard](../.github/workflows/issue-close-guard.yml)).
 
 ## PR size (hard gate)
 
