@@ -46,6 +46,19 @@ one-line timeline strings.
 Formal checks: `data/match_trace_constraints.md` (zero perturbation, ledger
 parity, frame fidelity); full matches via `tools/sim/match_trace.gd`.
 
+## Capture
+
+Press **F1** (desktop) or tap the draggable **DBG** pill (touch). The frame is
+grabbed, the scene tree pauses (the match `paused` flag is untouched) and a
+banner asks for a drag-select. Then tag Bug / Enhancement, add a required
+comment and Submit. Esc, F1, Cancel or Android Back leaves without saving.
+
+Each incident gets a `DBG-XXXXX` key, shown selectable with a Copy door, and is
+written to `user://debug/incidents/<key>/`: `incident.json` (rect, breadcrumbs,
+affected Controls; on the match also players / ball / referee in the box, HUD
+regions and a summary), `full.png`, `crop.png` and `match_trace.json` (30 s of
+actions, 15 s of frames).
+
 ## Code map
 
 | Path | Role |
@@ -57,6 +70,8 @@ parity, frame fidelity); full matches via `tools/sim/match_trace.gd`.
 | `scripts/debug/debug_screens.gd` · `debug_ui_tree.gd` | Current screen name · pointer target lookup |
 | `scripts/sim/match_engine/match_trace.gd` | Pure payload builders (sim side) |
 | `scripts/debug/debug_match_trace.gd` · `debug_trace_format.gd` | Trace ring buffers · timeline lines |
+| `scripts/debug/debug_capture_flow.gd` · `debug_capture.gd` | Freeze + incident build · select / annotate / key overlay |
+| `scripts/debug/debug_incident_store.gd` · `debug_match_probe.gd` | Keys + files · pitch / HUD hit tests, trace window |
 
 Rules: the sim (`scripts/sim/**`) never loads `scripts/debug/**`. Debug chrome is
 built in code from `UiTheme`, so it adds no painted canvas and no catalogue
