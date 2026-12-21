@@ -103,6 +103,9 @@ static func uefa_context(season: LeagueSeason, iso: String) -> Dictionary:
 		notes.append("TITLE HOLDERS · " + " / ".join(PackedStringArray(holders)))
 	if not on or not save.actives.has(str(LeagueEuropePicks.ASSOCIATION_LEAGUE.get(iso, ""))):
 		notes.append("CARRIED OVER ENTRANTS, NO DOMESTIC TABLE")
+	var source := LeagueEuropeCalendar.source_note(save, iso)
+	if source != "":
+		notes.append(source)
 	return {"on": on, "iso": iso, "effective": save.season_index() + 1,
 		"slots": slots, "notes": notes}
 
