@@ -139,6 +139,18 @@ func test_czechia_emits_dividers_after_six_and_ten() -> void:
 		"Czechia borrowed the Greek halved-points cue")
 
 
+func test_locked_bands_read_locked_and_only_greece_halves() -> void:
+	var czech := LeagueTableView.band_marks([6, 4, 6], 16, 30, true, true)
+	assert_eq(str((czech[0] as Dictionary)["label"]), "1-6 / 7-10 LOCKED",
+		"the Czech top divider did not lock")
+	assert_eq(str((czech[1] as Dictionary)["label"]), "7-10 LOCKED / 11-16",
+		"the Czech lower divider did not lock")
+	assert_true(bool((czech[0] as Dictionary)["locked"]), "the Czech divider is not locked")
+	var greek := LeagueTableView.band_marks([4, 4, 6], 14, 26, true, false)
+	assert_eq(str((greek[0] as Dictionary)["label"]), "1-4 / 5-8 LOCKED · 5-8 HALVED PTS",
+		"the Greek locked divider lost its halved-points cue")
+
+
 func test_the_divider_card_reads_both_states() -> void:
 	var board := TableBoard.new()
 	add_child(board)

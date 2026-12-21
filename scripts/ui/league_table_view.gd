@@ -131,26 +131,28 @@ static func _split_dividers(view: Dictionary, order: LeagueTableSort, rows: Arra
 
 static func _three_bands(bands: Array, clubs: int, after: int) -> Array:
 	var czech := str(THREE_BANDS[clubs]) == CzechSplit.CZ1
-	var lock := CzechSplit.locked(LeagueSave.current, CzechSplit.CZ1) if czech \
-		else GreekSplit.locked(LeagueSave.current, GreekSplit.GSL)
-	var locked := not lock.is_empty()
+	var lock: Dictionary = GreekSplit.locked(LeagueSave.current, GreekSplit.GSL)
+	if czech:
+		lock = CzechSplit.locked(LeagueSave.current, CzechSplit.CZ1)
+	return band_marks(bands, clubs, after, not lock.is_empty(), czech)
+
+
+static func band_marks(bands: Array, clubs: int, after: int, locked: bool, czech: bool) -> Array:
 	var first := int(bands[0])
 	var second := first + int(bands[1])
 	var top := "1-%d" % first
 	var mid := "%d-%d" % [first + 1, second]
 	var low := "%d-%d" % [second + 1, clubs]
-	var half := " · %s HALVED PTS" % mid if locked and not czech else ""
+	var upper := "SPLIT AFTER MD %d · %s / %s" % [after, top, mid]
+	var lower := "SPLIT AFTER MD %d · %s / %s" % [after, mid, low]
+	if locked:
+		upper = "%s / %s LOCKED" % [top, mid]
+		lower = "%s LOCKED / %s" % [mid, low]
+	if locked and not czech:
+		upper += " · %s HALVED PTS" % mid
 	return [
-		{
-			"after": first, "height": 18.0, "locked": locked,
-			"label": ("%s / %s LOCKED" % [top, mid] if locked
-				else "SPLIT AFTER MD %d · %s / %s" % [after, top, mid]) + half,
-		},
-		{
-			"after": second, "height": 18.0, "locked": locked,
-			"label": "%s LOCKED / %s" % [mid, low] if locked
-				else "SPLIT AFTER MD %d · %s / %s" % [after, mid, low],
-		},
+		{"after": first, "height": 18.0, "locked": locked, "label": upper},
+		{"after": second, "height": 18.0, "locked": locked, "label": lower},
 	]
 
 
