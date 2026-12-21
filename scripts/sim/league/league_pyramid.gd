@@ -21,7 +21,7 @@ static func movers(season: LeagueSeason, brackets: Dictionary) -> Dictionary:
 			continue
 		if DutchNacompetitie.format(lower_rules) or FrenchLigue2Ladder.format(lower_rules) \
 				or PortugalPlayoff.format(lower_rules) or BelgiumPlayoff.format(lower_rules) \
-				or LeagueLadderPlayoff.format(lower_rules):
+				or LeagueLadderPlayoff.format(lower_rules) or CzechBarrage.format(lower_rules):
 			var linked := _conditional_link(season, top, bottom, bracket, lower_rules)
 			if not linked.is_empty():
 				links.append(linked)
@@ -59,23 +59,33 @@ static func _conditional_link(season: LeagueSeason, top: String, bottom: String,
 	var top_table: Array = season.record.standings.table(top)
 	var auto := int(lower_rules.get("promotion_places", 0))
 	var down := int(season.save.rules_for(top).get("relegation_places", 0))
-	var promoted := str(bracket.get("promoted_club_id", ""))
-	var relegated := str(bracket.get("relegated_club_id", ""))
+	var promoted := mover_ids(bracket, "promoted_club_ids", "promoted_club_id")
 	var to_top: Array = _conditional_automatic(season, bottom, auto)
-	if promoted != "" and not to_top.has(promoted):
-		to_top.append(promoted)
+	for club_id in promoted:
+		if not to_top.has(club_id):
+			to_top.append(club_id)
 	var to_bottom: Array = []
 	for i in range(maxi(0, top_table.size() - down), top_table.size()):
 		to_bottom.append(str((top_table[i] as Dictionary)["club_id"]))
-	if relegated != "" and not to_bottom.has(relegated):
-		to_bottom.append(relegated)
+	for club_id in mover_ids(bracket, "relegated_club_ids", "relegated_club_id"):
+		if not to_bottom.has(club_id):
+			to_bottom.append(club_id)
 	if to_top.size() != to_bottom.size():
 		return {}
 	return {
 		"top": top, "bottom": bottom,
 		"to_top": to_top, "to_bottom": to_bottom,
-		"playoff": promoted,
+		"playoff": str(promoted[0]) if not promoted.is_empty() else "",
 	}
+
+
+static func mover_ids(bracket: Dictionary, many_key: String, one_key: String) -> Array:
+	var out: Array = []
+	var many: Variant = bracket.get(many_key, null)
+	for club_id in (many if many is Array else [bracket.get(one_key, "")]):
+		if str(club_id) != "":
+			out.append(str(club_id))
+	return out
 
 
 static func _conditional_automatic(season: LeagueSeason, competition_id: String,

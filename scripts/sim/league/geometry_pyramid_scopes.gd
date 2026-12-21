@@ -23,7 +23,7 @@ static func balance_breaches(active_leagues: Array) -> Array:
 			continue
 		if DutchNacompetitie.format(lower) or FrenchLigue2Ladder.format(lower) \
 				or PortugalPlayoff.format(lower) or BelgiumPlayoff.format(lower) \
-				or LeagueLadderPlayoff.format(lower):
+				or LeagueLadderPlayoff.format(lower) or CzechBarrage.format(lower):
 			found.append_array(conditional_balance(top, bottom, lower, down))
 			continue
 		var up := (int(lower.get("promotion_places", 0)) + 1) \
@@ -130,7 +130,10 @@ static func filial_breaches(active_leagues: Array) -> Array:
 static func conditional_balance(top: String, bottom: String, lower: Dictionary,
 		down: int) -> Array:
 	var found: Array = []
-	var up := int(lower.get("promotion_places", 0)) + 1
+	var barrages: int = 1
+	if CzechBarrage.format(lower):
+		barrages = int(lower.get("promotion_playoff_places", 0))
+	var up: int = int(lower.get("promotion_places", 0)) + barrages
 	var down_total := down + int(LeagueRules.read(top).get("relegation_playoff_places", 0))
 	if up != down_total:
 		found.append(SeasonGeometryConstraints.breach(SeasonGeometryConstraints.ID_BALANCE,
