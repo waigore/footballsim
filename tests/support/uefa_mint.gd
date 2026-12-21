@@ -2,6 +2,22 @@ class_name TestUefaMint
 extends RefCounted
 
 
+static func create(name: String, calendar_mode: String, advance_mode: String = "",
+		seed: int = 0, competitions: Array = ["PL"], cups: bool = false,
+		cup_countries: Array = [], uefa: bool = false, conmebol: bool = false,
+		season_start: String = "") -> LeagueSeasonReport:
+	return LeagueSeasonReport.create(name, calendar_mode, advance_mode, seed, competitions,
+		cups, cup_countries, uefa, conmebol, season_start)
+
+
+static func open(slug: String) -> LeagueSeasonReport:
+	return LeagueSeasonReport.open(slug)
+
+
+static func active() -> LeagueSeasonCore:
+	return LeagueSeasonCore.active
+
+
 static func until_stage(season: LeagueSeasonCore, competition_id: String, round_id: String) -> void:
 	var guard := 0
 	while guard < 120 and not LeagueUefa.has_stage(competition_id, round_id):

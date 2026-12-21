@@ -15,7 +15,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var built := LeagueSeason.create("_europe_pristine", "generated", "fixture_days", SEED,
+	var built := TestUefaMint.create("_europe_pristine", "generated", "fixture_days", SEED,
 		["PL"], false, [], true)
 	assert_not_null(built, "the Europe pristine was not created")
 	TestSeasonMint.snapshot(built, SAVE_DIR)
@@ -25,7 +25,7 @@ func before_all() -> void:
 
 func after_all() -> void:
 	for season in opened:
-		(season as LeagueSeason).close()
+		season.close()
 	opened.clear()
 	open_ready = false
 	_clean()
@@ -40,18 +40,16 @@ func _clean() -> void:
 	TestScratch.clear(CACHE_DIR)
 
 
-func _season(name: String = "Europe") -> LeagueSeason:
+func _season(name: String = "Europe"):
 	assert_true(open_ready, "the Europe pristine was never minted")
-	var previous: LeagueSeason = null
-	if LeagueSeason.active != null:
-		previous = LeagueSeason.active
+	var previous = TestUefaMint.active()
 	var season := TestSeasonMint.restore(SAVE_DIR, name, TestSeasonMint.PRISTINE, previous)
 	assert_not_null(season, "%s was not restored" % name)
 	opened.append(season)
 	return season
 
 
-func _settle(season: LeagueSeason, competition_id: String, round_id: String) -> void:
+func _settle(season, competition_id: String, round_id: String) -> void:
 	PLDatabase.execute(
 		"UPDATE league_fixture SET status = 'played', home_goals = 2, away_goals = 1 "
 		+ "WHERE competition_id = ? AND stage = ?;", [competition_id, round_id])
@@ -67,7 +65,7 @@ func _settle(season: LeagueSeason, competition_id: String, round_id: String) -> 
 	LeagueUefaState.advance(season, competition_id, round_id)
 
 
-func _run_to(season: LeagueSeason, competition_id: String, last: String) -> void:
+func _run_to(season, competition_id: String, last: String) -> void:
 	for rid in LeagueUefa.round_ids(competition_id):
 		var round_id := str(rid)
 		if not LeagueUefa.has_stage(competition_id, round_id):
@@ -78,8 +76,8 @@ func _run_to(season: LeagueSeason, competition_id: String, last: String) -> void
 
 
 func test_the_hub_reads_three_competitions_and_their_pending_draws() -> void:
-	var season := _season()
-	var save := season.save
+	var season = _season()
+	var save = season.save
 	var cards: Array = []
 	for cid in LeagueEurope.active_ids(save):
 		cards.append(LeagueEurope.card(save, str(cid)))
@@ -115,7 +113,7 @@ func test_the_hub_reads_three_competitions_and_their_pending_draws() -> void:
 
 
 func test_qualifying_drops_and_the_bracket_keep_their_reading() -> void:
-	var season := _season()
+	var season = _season()
 	_run_to(season, "UCL", "KOPO")
 	assert_true(LeagueUefa.has_stage("UCL", "KOPO"), "the UCL knockout play-off never opened")
 	assert_true(LeagueEuropeDraws.pending_draws(season.save).size() >= 1, "the knockout draw is not pending")
@@ -157,7 +155,7 @@ func test_qualifying_drops_and_the_bracket_keep_their_reading() -> void:
 
 
 func test_a_watched_tie_aggregates_both_legs() -> void:
-	var season := _season()
+	var season = _season()
 	var tie := PLDatabase.row(
 		"SELECT * FROM cup_tie WHERE competition_id = 'UCL' AND round_id = 'Q1' AND tie_index = 0;")
 	assert_false(tie.is_empty(), "the UCL Q1 has no first tie")
@@ -185,8 +183,8 @@ func test_a_watched_tie_aggregates_both_legs() -> void:
 
 
 func test_a_club_with_no_coefficient_reads_the_association_floor() -> void:
-	var season := _season()
-	var save := season.save
+	var season = _season()
+	var save = season.save
 	var values := LeagueUefaCoefficients.seeding_values(save, save.season_index())
 	var assoc := LeagueUefaCoefficients.five_year(save, save.season_index())
 	assert_gte(values.size(), 30, "the seeding values lost the field")
@@ -205,7 +203,7 @@ func test_a_club_with_no_coefficient_reads_the_association_floor() -> void:
 
 
 func test_a_complete_bracket_keeps_its_table_and_names_three_winners() -> void:
-	var season := _season()
+	var season = _season()
 	for cid in LeagueUefa.IDS:
 		_run_to(season, str(cid), "F")
 	var values := LeagueUefaCoefficients.seeding_values(season.save, season.save.season_index())
