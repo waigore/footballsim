@@ -15,6 +15,7 @@ var trace: DebugMatchTrace = null
 var store: DebugIncidentStore = null
 var flow: DebugCaptureFlow = null
 var pill: DebugPill = null
+var bridge: DebugBridge = null
 
 
 static func mount(host: Node, args: PackedStringArray = OS.get_cmdline_user_args(),
@@ -35,6 +36,8 @@ func _ready() -> void:
 	chrome.name = "DebugChrome"
 	chrome.layer = BADGE_LAYER
 	add_child(chrome)
+	bridge = DebugBridge.new(DebugBridgeRoutes.new(self))
+	bridge_ok = bridge.start(port)
 	badge = DebugBadge.new()
 	chrome.add_child(badge)
 	badge.show_status(port, bridge_ok)
@@ -62,11 +65,14 @@ func add_pill() -> void:
 func _process(_delta: float) -> void:
 	feed.poll()
 	trace.follow(game.get("engine"))
+	bridge.poll()
 
 
 func _exit_tree() -> void:
 	if trace != null:
 		trace.release()
+	if bridge != null:
+		bridge.stop()
 
 
 func _input(event: InputEvent) -> void:

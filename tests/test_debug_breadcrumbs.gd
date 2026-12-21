@@ -291,3 +291,32 @@ func test_a_match_incident_adds_pitch_hud_and_trace() -> void:
 	host.flow.close()
 	host.store.persist(key)
 	assert_true(FileAccess.file_exists(host.store.dir_of(key).path_join("match_trace.json")), "on disk")
+
+
+func _route(target: String) -> Dictionary:
+	var res := DebugBridgeRoutes.new(host).handle(DebugHttp.parse("GET %s HTTP/1.1" % target))
+	assert_eq(int(res["status"]), 200, target)
+	return JSON.parse_string((res["body"] as PackedByteArray).get_string_from_utf8())
+
+
+func test_bridge_routes_follow_the_live_screen_and_match() -> void:
+	game.menus.open_menu()
+	host._process(0.0)
+	assert_eq(str(_route("/state")["screen"]), "shell:menu", "menu state")
+	var paths: Array = []
+	for node in _route("/ui-tree")["nodes"]:
+		paths.append(str(node["path"]))
+	assert_true(paths.has(str(game.get_path())), "the game is in the tree")
+	_to_match()
+	for i in range(120):
+		game.engine.tick()
+	var state: Dictionary = _route("/state")
+	assert_eq(str(state["screen"]), "match", "match state")
+	assert_true(state["has_match"], "has a match")
+	var live: Dictionary = _route("/match/state")
+	assert_eq((live["players"] as Array).size(), game.engine.players.size(), "every player")
+	assert_eq(int(live["seed"]), int(game.engine.seed_value), "seed")
+	var trace: Dictionary = _route("/match/trace?window=60&include=roster,actions,timeline&limit=5")
+	assert_lte((trace["actions"] as Array).size(), 5, "limit")
+	assert_false(trace["roster"].is_empty(), "roster")
+	assert_eq((trace["timeline"] as Array).size(), (trace["actions"] as Array).size(), "timeline")
