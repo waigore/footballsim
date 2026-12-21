@@ -17,7 +17,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var built := LeagueSeason.create("_ai_pristine", "generated", "", SEED, ["PL"], false)
+	var built := TestMarketFixture.create("_ai_pristine", "generated", "", SEED, ["PL"], false)
 	assert_not_null(built, "the AI pristine season was not created")
 	pristine = "pristine.sqlite"
 	TestSeasonMint.snapshot(built, SAVE_DIR, pristine)
@@ -26,7 +26,7 @@ func before_all() -> void:
 
 func after_all() -> void:
 	for season in opened:
-		(season as LeagueSeason).close()
+		season.close()
 	opened.clear()
 	pristine = ""
 	_clean()
@@ -41,7 +41,7 @@ func _clean() -> void:
 	TestScratch.clear(CACHE_DIR)
 
 
-func _fresh(name: String) -> LeagueSeason:
+func _fresh(name: String):
 	assert_true(pristine != "", "the AI pristine season was never snapped")
 	var season := TestSeasonMint.restore(SAVE_DIR, name, pristine)
 	assert_not_null(season, "%s was not restored" % name)
@@ -98,7 +98,7 @@ func test_the_weekly_wage_floors_and_rounds() -> void:
 
 
 func test_the_ui_value_equals_the_ai_valuation() -> void:
-	var season := _fresh("AI Parity")
+	var season = _fresh("AI Parity")
 	var player_id := str(PLDatabase.row(
 		"SELECT id FROM player WHERE club_id = "
 		+ "(SELECT id FROM club WHERE competition_id = 'PL' ORDER BY id LIMIT 1) "
@@ -120,7 +120,7 @@ func test_the_ui_value_equals_the_ai_valuation() -> void:
 
 
 func test_budget_is_cash_above_the_reserve() -> void:
-	var season := _fresh("AI Budget")
+	var season = _fresh("AI Budget")
 	var club_id := str(PLDatabase.row(
 		"SELECT id FROM club WHERE competition_id = 'PL' ORDER BY id LIMIT 1;").get("id", ""))
 	var finance := MarketFinance.club(club_id)
@@ -132,7 +132,7 @@ func test_budget_is_cash_above_the_reserve() -> void:
 
 
 func test_a_short_group_raises_a_need_and_a_full_one_does_not() -> void:
-	var season := _fresh("AI Needs")
+	var season = _fresh("AI Needs")
 	var club_id := str(PLDatabase.row(
 		"SELECT id FROM club WHERE competition_id = 'PL' ORDER BY id LIMIT 1;").get("id", ""))
 	var profile := MarketNeeds.profile(club_id)
@@ -153,7 +153,7 @@ func test_a_short_group_raises_a_need_and_a_full_one_does_not() -> void:
 
 
 func test_the_shortlist_reads_about_fifty_not_the_whole_world() -> void:
-	var season := _fresh("AI Shortlist")
+	var season = _fresh("AI Shortlist")
 	var club_id := str(PLDatabase.row(
 		"SELECT id FROM club WHERE competition_id = 'PL' ORDER BY id LIMIT 1;").get("id", ""))
 	var profile := MarketNeeds.profile(club_id)
@@ -171,7 +171,7 @@ func test_the_shortlist_reads_about_fifty_not_the_whole_world() -> void:
 
 
 func test_a_market_day_signs_a_deal_for_a_wanting_club() -> void:
-	var season := _fresh("AI Deal")
+	var season = _fresh("AI Deal")
 	_empty_the_attack(_club())
 	var before := _signed_count()
 	for i in range(60):
@@ -187,7 +187,7 @@ func test_a_market_day_signs_a_deal_for_a_wanting_club() -> void:
 
 
 func test_a_closed_window_stops_the_ai() -> void:
-	var season := _fresh("AI Closed")
+	var season = _fresh("AI Closed")
 	_empty_the_attack(_club())
 	var before := _signed_count()
 	for i in range(12):
@@ -196,8 +196,8 @@ func test_a_closed_window_stops_the_ai() -> void:
 
 
 func test_the_market_never_consumes_the_season_rng() -> void:
-	var season := _fresh("AI RNG")
-	var state := season.rng.state
+	var season = _fresh("AI RNG")
+	var state = season.rng.state
 	_empty_the_attack(_club())
 	for i in range(10):
 		MarketTick.step(season.save, CalendarArithmetic.add_days(DATE, i))
@@ -239,7 +239,7 @@ func test_a_completeness_top_up_refills_a_thin_squad() -> void:
 
 
 func test_the_ai_flag_can_be_switched_off_for_a_save() -> void:
-	var season := _fresh("AI Off")
+	var season = _fresh("AI Off")
 	assert_true(MarketTick.enabled(season.save), "a new save does not run the AI")
 	season.save.put_meta(MarketTick.AI_KEY, "off")
 	season.save.reload()
@@ -289,7 +289,7 @@ func _over_wage_budget() -> int:
 
 
 func test_the_ai_never_signs_a_club_past_its_wage_budget() -> void:
-	var season := _fresh("AI Wage Ceiling")
+	var season = _fresh("AI Wage Ceiling")
 	_empty_the_attack(_club())
 	var before := _over_wage_budget()
 	for i in range(45):
@@ -299,7 +299,7 @@ func test_the_ai_never_signs_a_club_past_its_wage_budget() -> void:
 
 
 func _transcript(name: String) -> Array:
-	var season := _fresh(name)
+	var season = _fresh(name)
 	var guard := 0
 	var stop_on := "2026-09-05"
 	while season.save.status() != "complete" and season.save.current_date() < stop_on and guard < 80:
