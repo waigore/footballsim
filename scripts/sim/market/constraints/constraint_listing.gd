@@ -2,9 +2,15 @@ class_name ConstraintListing
 extends RefCounted
 
 
+const NATIONAL_QUOTAS := [
+	{"id": "C-ELIG-17", "association": "TUR", "leagues": ["TSL", "TL1"]},
+	{"id": "C-ELIG-18", "association": "NOR", "leagues": ["ELS", "OBO"]},
+]
+
+
 static func ids() -> Array:
 	return ["C-ELIG-10", "C-ELIG-11", "C-ELIG-12", "C-ELIG-13", "C-ELIG-14", "C-ELIG-15",
-		"C-ELIG-16", "C-ELIG-17"]
+		"C-ELIG-16", "C-ELIG-17", "C-ELIG-18"]
 
 
 static func check(ctx: Dictionary) -> Array:
@@ -17,25 +23,27 @@ static func check(ctx: Dictionary) -> Array:
 			return _over_reads_registered() + _override_reads(ctx) + _broken_floors() \
 				+ _unlisted_with_room() + _stale_provisional(ctx) + _signed_reason() \
 				+ _override_release(ctx) + _released() + _subsequent_cap() \
-				+ _turkey_quotas()
+				+ _national_quotas()
 	return []
 
 
-static func _turkey_quotas() -> Array:
+static func _national_quotas() -> Array:
 	var out: Array = []
-	for row in PLDatabase.rows(
-			"SELECT id, competition_id FROM club WHERE stub = 0 "
-			+ "AND competition_id IN ('TSL', 'TL1') ORDER BY id LIMIT 400;"):
-		var club_id := str(row.get("id", ""))
-		var competition_id := str(row.get("competition_id", ""))
-		var counts_now := MarketRegistration.tally(club_id, competition_id)
-		var reasons := MarketEligibility.breaches(competition_id, "TUR", counts_now)
-		if reasons.is_empty():
-			continue
-		if MarketRegistration.state_of(club_id, competition_id) == MarketRegistration.REGISTERED:
-			out.append(ConstraintCommon.breach("C-ELIG-17",
-				"%s reads registered at %s with %s" % [club_id, competition_id,
-					str(reasons)]))
+	for spec in NATIONAL_QUOTAS:
+		var leagues: Array = spec["leagues"]
+		for row in PLDatabase.select_in("SELECT id, competition_id FROM club WHERE stub = 0 AND",
+				"competition_id", leagues, " ORDER BY id LIMIT 400;"):
+			var club_id := str(row.get("id", ""))
+			var competition_id := str(row.get("competition_id", ""))
+			var counts_now := MarketRegistration.tally(club_id, competition_id)
+			var reasons := MarketEligibility.breaches(competition_id, str(spec["association"]),
+				counts_now)
+			if reasons.is_empty():
+				continue
+			if MarketRegistration.state_of(club_id, competition_id) == MarketRegistration.REGISTERED:
+				out.append(ConstraintCommon.breach(str(spec["id"]),
+					"%s reads registered at %s with %s" % [club_id, competition_id,
+						str(reasons)]))
 	return out
 
 
@@ -173,7 +181,7 @@ static func _signed_reason() -> Array:
 	var sql := "SELECT id, reason FROM deal WHERE state = 'signed' AND god <> 'force' "
 	sql += "AND reason IN ('homegrown_min', 'association_trained_min', 'italy_club_min', "
 	sql += "'italy_association_min', 'non_eu_cap', 'list_full', 'foreign_cap', "
-	sql += "'senior_foreign_cap', 'domestic_min') ORDER BY id LIMIT 200;"
+	sql += "'senior_foreign_cap', 'domestic_min', 'non_local_cap') ORDER BY id LIMIT 200;"
 	for row in PLDatabase.rows(sql):
 		out.append(ConstraintCommon.breach("C-ELIG-14",
 			"a signed deal carries %s as its reason" % str(row.get("reason", "")),
