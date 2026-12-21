@@ -19,6 +19,7 @@ static func sort_table(competition_id: String, rows: Array, rules: Dictionary = 
 		return rows
 	var country := LeagueTiers.country_of(competition_id)
 	var greek := country == "Greece"
+	var austrian := country == "Austria"
 	var ids: Array = []
 	for group in groups:
 		for row in (group as Array):
@@ -33,8 +34,9 @@ static func sort_table(competition_id: String, rows: Array, rules: Dictionary = 
 		var active := _activated(batch, matches)
 		var losses := _forfeit_losses(batch, matches) if country == "Turkey" else {}
 		var mini := _mini_table(batch, matches, rules) if active else {}
+		var away := _away_record(batch, matches) if austrian else {}
 		batch.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-			return _before(a, b, active, mini, losses, seats, greek)
+			return _before(a, b, active, mini, losses, seats, greek, away)
 		)
 		out.append_array(batch)
 	return out
@@ -181,7 +183,8 @@ static func _forfeit_losses(group: Array, matches: Array) -> Dictionary:
 
 
 static func _before(a: Dictionary, b: Dictionary, active: bool, mini: Dictionary,
-		losses: Dictionary, seats: Dictionary = {}, greek: bool = false) -> bool:
+		losses: Dictionary, seats: Dictionary = {}, greek: bool = false,
+		away: Dictionary = {}) -> bool:
 	if active:
 		var va: Dictionary = mini.get(str(a.get("club_id", "")), {})
 		var vb: Dictionary = mini.get(str(b.get("club_id", "")), {})
@@ -202,6 +205,8 @@ static func _before(a: Dictionary, b: Dictionary, active: bool, mini: Dictionary
 		return gda > gdb
 	if int(a.get("gf", 0)) != int(b.get("gf", 0)):
 		return int(a.get("gf", 0)) > int(b.get("gf", 0))
+	if not away.is_empty():
+		return _away_before(a, b, away)
 	if not greek:
 		var la := int(losses.get(str(a.get("club_id", "")), 0))
 		var lb := int(losses.get(str(b.get("club_id", "")), 0))
@@ -209,6 +214,37 @@ static func _before(a: Dictionary, b: Dictionary, active: bool, mini: Dictionary
 			return la < lb
 	return str(a.get("club_name", a.get("club_id", ""))) \
 		< str(b.get("club_name", b.get("club_id", "")))
+
+static func _away_record(group: Array, matches: Array) -> Dictionary:
+	var out := {}
+	for raw in group:
+		out[str((raw as Dictionary)["club_id"])] = {"wins": 0, "gf": 0}
+	for raw in matches:
+		var fx: Dictionary = raw
+		var club := str(fx.get("away_club_id", ""))
+		if not out.has(club):
+			continue
+		var hg := int(fx.get("home_goals", 0))
+		var ag := int(fx.get("away_goals", 0))
+		var cell: Dictionary = out[club]
+		cell["gf"] = int(cell["gf"]) + ag
+		if ag > hg:
+			cell["wins"] = int(cell["wins"]) + 1
+	return out
+
+
+static func _away_before(a: Dictionary, b: Dictionary, away: Dictionary) -> bool:
+	if int(a.get("won", 0)) != int(b.get("won", 0)):
+		return int(a.get("won", 0)) > int(b.get("won", 0))
+	var va: Dictionary = away.get(str(a.get("club_id", "")), {})
+	var vb: Dictionary = away.get(str(b.get("club_id", "")), {})
+	if int(va.get("wins", 0)) != int(vb.get("wins", 0)):
+		return int(va.get("wins", 0)) > int(vb.get("wins", 0))
+	if int(va.get("gf", 0)) != int(vb.get("gf", 0)):
+		return int(va.get("gf", 0)) > int(vb.get("gf", 0))
+	return str(a.get("club_name", a.get("club_id", ""))) \
+		< str(b.get("club_name", b.get("club_id", "")))
+
 
 static func bands(lock: Dictionary) -> Array:
 	if lock.has("championship"):
