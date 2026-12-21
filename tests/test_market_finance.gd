@@ -4,7 +4,7 @@ extends GdToolsTest
 const SEED := 6420
 
 var opened: Array = []
-var shared: LeagueSeason = null
+var shared = null
 var pristine_ready := false
 var save_dir := ""
 
@@ -13,7 +13,7 @@ func before_all() -> void:
 	save_dir = TestScratch.dir("saves_market_finance")
 	PLDatabase.cache_dir = TestScratch.dir("cache_market_finance")
 	TestScratch.save_dir = save_dir
-	var built := LeagueSeason.create("_finance_pristine", "generated", "fixture_days", SEED,
+	var built := TestMarketFixture.create("_finance_pristine", "generated", "fixture_days", SEED,
 		["PL"], false)
 	assert_not_null(built, "the finance pristine season was not created")
 	TestSeasonMint.snapshot(built, save_dir)
@@ -23,7 +23,7 @@ func before_all() -> void:
 
 func after_all() -> void:
 	for season in opened:
-		(season as LeagueSeason).close()
+		season.close()
 	opened.clear()
 	shared = null
 	pristine_ready = false
@@ -33,7 +33,7 @@ func after_all() -> void:
 	PLDatabase.invalidate_caches()
 
 
-func _fresh(name: String) -> LeagueSeason:
+func _fresh(name: String):
 	assert_true(pristine_ready, "the finance pristine season was never snapped")
 	var season := TestSeasonMint.restore(save_dir, name)
 	assert_not_null(season, "%s was not restored" % name)
@@ -41,8 +41,8 @@ func _fresh(name: String) -> LeagueSeason:
 	return season
 
 
-func _shared() -> LeagueSeason:
-	if shared != null and LeagueSeason.active == shared:
+func _shared():
+	if shared != null and TestMarketFixture.active() == shared:
 		return shared
 	shared = _fresh("Finance Read")
 	return shared
@@ -54,7 +54,7 @@ func _club() -> String:
 
 
 func test_every_league_club_opens_solvent_and_inside_its_envelope() -> void:
-	var season := _shared()
+	var season = _shared()
 	var clubs := 0
 	for row in PLDatabase.rows("SELECT * FROM club_finance ORDER BY club_id;"):
 		var club_id := str(row["club_id"])
@@ -77,9 +77,9 @@ func test_every_league_club_opens_solvent_and_inside_its_envelope() -> void:
 
 
 func test_the_ledger_holds_every_kind_and_a_fee_amortises() -> void:
-	var season := _fresh("Finance Kinds")
+	var season = _fresh("Finance Kinds")
 	var club_id := _club()
-	var date := season.save.current_date()
+	var date = season.save.current_date()
 	var before := MarketFinance.cash(club_id)
 	assert_true(MarketFinance.post(club_id, date, MarketFinance.KIND_FEE, -5000000, "SELLER"),
 		"a fee line did not post")
@@ -113,7 +113,7 @@ func test_the_ledger_holds_every_kind_and_a_fee_amortises() -> void:
 
 
 func test_a_home_fixture_posts_its_gate_on_the_tick() -> void:
-	var season := _fresh("Finance Gate")
+	var season = _fresh("Finance Gate")
 	var fixture: Dictionary = season.record.fixtures.all(1, "PL")[0]
 	var home := str(fixture["home_club_id"])
 	LeagueSeasonSim.fixture(season, fixture)
@@ -129,9 +129,9 @@ func test_a_home_fixture_posts_its_gate_on_the_tick() -> void:
 
 
 func test_a_month_posts_commercial_and_wage_lines_for_every_club() -> void:
-	var season := _fresh("Finance Month")
+	var season = _fresh("Finance Month")
 	var club_id := _club()
-	var date := season.save.current_date()
+	var date = season.save.current_date()
 	var cash := MarketFinance.cash(club_id)
 	var posted := MarketFinanceFlows.month(date)
 	assert_eq(posted, 20, "a month posted for %d clubs" % posted)
@@ -148,7 +148,7 @@ func test_a_month_posts_commercial_and_wage_lines_for_every_club() -> void:
 
 
 func test_the_season_end_pays_prize_money_by_place() -> void:
-	var season := _fresh("Finance Prize")
+	var season = _fresh("Finance Prize")
 	PLDatabase.execute("UPDATE league_fixture SET status = 'played', home_goals = 2, "
 		+ "away_goals = 1 WHERE status <> 'played';")
 	season.record.standings.recompute()
@@ -182,7 +182,7 @@ func test_the_currency_setting_never_moves_a_stored_amount() -> void:
 	Prefs._currency_cache = ""
 	assert_true(Prefs.save_currency("EUR", path), "the currency setting did not save")
 	assert_eq(Prefs.load_currency(path), "EUR", "the currency setting did not read back")
-	var season := _shared()
+	var season = _shared()
 	var club_id := _club()
 	var budget := MarketFinance.wage_budget(club_id)
 	var cash := MarketFinance.cash(club_id)
@@ -194,7 +194,7 @@ func test_the_currency_setting_never_moves_a_stored_amount() -> void:
 
 
 func test_the_club_page_reads_cash_wages_ffp_and_the_ledger_tail() -> void:
-	var season := _fresh("Finance Club Page")
+	var season = _fresh("Finance Club Page")
 	var club_id := _club()
 	MarketFinance.post(club_id, season.save.current_date(), MarketFinance.KIND_COMMERCIAL,
 		123000, "commercial")
@@ -221,7 +221,7 @@ func test_the_club_page_reads_cash_wages_ffp_and_the_ledger_tail() -> void:
 func test_the_club_page_offers_the_currency_setting_as_a_door() -> void:
 	Prefs._currency_cache = ""
 	Prefs.save_currency("GBP")
-	var season := _fresh("Finance Currency Doors")
+	var season = _fresh("Finance Currency Doors")
 	var club_id := _club()
 	var page := WikiModel.page(WikiModel.TEAM, club_id)
 	var doors: Array = []
@@ -246,7 +246,7 @@ func test_the_club_page_offers_the_currency_setting_as_a_door() -> void:
 
 
 func test_the_currency_switch_changes_only_the_symbol() -> void:
-	var season := _fresh("Finance Currency Switch")
+	var season = _fresh("Finance Currency Switch")
 	var club_id := _club()
 	var cash := MarketFinance.cash(club_id)
 	var budget := MarketFinance.wage_budget(club_id)
@@ -275,7 +275,7 @@ func _page_cash(page: Dictionary) -> String:
 
 
 func test_a_deal_gets_the_same_ffp_verdict_in_every_currency() -> void:
-	var season := _fresh("Finance Currency Verdict")
+	var season = _fresh("Finance Currency Verdict")
 	var club_id := _club()
 	var fee := 10000000
 	Prefs._currency_cache = ""
@@ -303,10 +303,10 @@ func test_reputation_is_bounded_and_recomputed_at_rollover() -> void:
 		"last place does not cost the twelve points a champion earns")
 	assert_lte(MarketPurse.reputation(2147483647, 1, 20), 99, "reputation ran past its ceiling")
 	assert_gte(MarketPurse.reputation(0, 20, 20), 1, "reputation ran below its floor")
-	var season := _fresh("Finance Reputation")
+	var season = _fresh("Finance Reputation")
 	var club_id := _club()
 	var clubs := 20
-	var played := season.save.season_index()
+	var played = season.save.season_index()
 	season.save.set_season(played + 1, "next")
 	PLDatabase.execute("INSERT OR REPLACE INTO season_archive (season_index, competition_id, "
 		+ "club_id, club_name, position, played, won, drawn, lost, gf, ga, points) "
@@ -328,7 +328,7 @@ func test_reputation_is_bounded_and_recomputed_at_rollover() -> void:
 
 
 func test_money_reads_a_club_s_affordability_and_reputation() -> void:
-	var season := _shared()
+	var season = _shared()
 	var club_id := _club()
 	assert_true(MarketFinance.can_afford(club_id, MarketFinance.cash(club_id)),
 		"a club cannot afford its own cash")
@@ -353,7 +353,7 @@ func test_signed_and_blank_amounts_still_read() -> void:
 
 
 func test_an_unfunded_club_reads_no_finances_block() -> void:
-	var season := _shared()
+	var season = _shared()
 	var cup_club := str(PLDatabase.row(
 		"SELECT id FROM club WHERE competition_id = 'FAC' ORDER BY id LIMIT 1;").get("id", ""))
 	assert_true(cup_club != "", "the seed has no cup club")
@@ -449,7 +449,7 @@ func _terms(player_id: String, overrides: Dictionary = {}) -> Dictionary:
 	return terms
 
 
-func _propose(season: LeagueSeason, from: String, to: String, player: String,
+func _propose(season, from: String, to: String, player: String,
 		terms: Dictionary, date: String = DATE) -> String:
 	var out := MarketDeals.propose(season.save, from, to, player, terms, date)
 	assert_true(str(out.get("deal", "")) != "", "the deal was not proposed")
@@ -457,7 +457,7 @@ func _propose(season: LeagueSeason, from: String, to: String, player: String,
 
 
 func test_a_red_month_reads_in_arrears_and_a_black_one_clears_it() -> void:
-	var season := _fresh("Arrears Flag")
+	var season = _fresh("Arrears Flag")
 	var club := _club_in("PL", 0)
 	assert_false(MarketFinance.in_arrears(club), "a funded club opened in arrears")
 	_red(club)
@@ -487,7 +487,7 @@ func test_a_red_month_reads_in_arrears_and_a_black_one_clears_it() -> void:
 
 
 func test_the_gate_refuses_an_incoming_registration_while_in_arrears() -> void:
-	var season := _fresh("Arrears Gate")
+	var season = _fresh("Arrears Gate")
 	var club := _club_in("PL", 3)
 	var competition := _competition(club)
 	var outsider := _outsider(club)
@@ -504,7 +504,7 @@ func test_the_gate_refuses_an_incoming_registration_while_in_arrears() -> void:
 
 
 func test_an_incoming_deal_is_refused_while_in_arrears_and_force_stamps_it() -> void:
-	var season := _fresh("Arrears Deal")
+	var season = _fresh("Arrears Deal")
 	var from := _club_in("PL", 0)
 	var to := _club_in("PL", 1)
 	var player := _player_at(from)
@@ -537,7 +537,7 @@ func test_an_incoming_deal_is_refused_while_in_arrears_and_force_stamps_it() -> 
 
 
 func test_an_obligation_conversion_is_refused_in_arrears_and_force_converts_it() -> void:
-	var season := _fresh("Arrears Obligation")
+	var season = _fresh("Arrears Obligation")
 	var parent := _club_in("PL", 0)
 	var loanee := _club_in("PL", 1)
 	var player := _player_at(parent)
@@ -569,7 +569,7 @@ func test_an_obligation_conversion_is_refused_in_arrears_and_force_converts_it()
 
 
 func test_completeness_fills_the_xi_while_in_arrears() -> void:
-	var season := _fresh("Arrears Completeness")
+	var season = _fresh("Arrears Completeness")
 	var club := _club_in("PL", 2)
 	var donor := _club_in("PL", 4)
 	for i in range(14):
@@ -590,7 +590,7 @@ func test_completeness_fills_the_xi_while_in_arrears() -> void:
 
 
 func test_a_renewal_still_completes_while_in_arrears() -> void:
-	var season := _fresh("Arrears Renewal")
+	var season = _fresh("Arrears Renewal")
 	var club := _club_in("PL", 5)
 	var player := _player_at(club)
 	PLDatabase.execute("UPDATE player_contract SET end_date = ? WHERE player_id = ? "
@@ -605,7 +605,7 @@ func test_a_renewal_still_completes_while_in_arrears() -> void:
 
 
 func test_a_forced_loan_conversion_sets_god_and_one_override() -> void:
-	var season := _fresh("Arrears Forced Conversion")
+	var season = _fresh("Arrears Forced Conversion")
 	var parent := _club_in("PL", 0)
 	var loanee := _club_in("PL", 1)
 	var player := _player_at(parent)
@@ -637,7 +637,7 @@ func test_a_forced_loan_conversion_sets_god_and_one_override() -> void:
 
 
 func test_a_red_month_books_no_points_deduction() -> void:
-	var season := _fresh("Arrears Penalty")
+	var season = _fresh("Arrears Penalty")
 	var club := _club_in("PL", 6)
 	var before := _count("SELECT COUNT(*) AS n FROM season_penalty;")
 	_red(club)
