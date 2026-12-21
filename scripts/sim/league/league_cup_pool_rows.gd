@@ -12,23 +12,27 @@ const PAIR := {
 	"BSC": {"league": "JP", "cup": "CC", "role": "F"},
 }
 const UEFA := ["UCL", "UEL", "UECL"]
+const OPEN := {
+	"Germany": {"cup": "DFBP", "super": "DFLS", "steps": [
+		["BL", "R1", "TIER"], ["BL2", "R1", "TIER"], ["", "R1", "STUB SLOT"]]},
+	"Netherlands": {"cup": "KNVB", "super": "JCS", "steps": [
+		["ER", "R1", "TIER"], ["ED", "R1", "TIER"], ["", "R1", "STUB SLOT"]]},
+	"France": {"cup": "CDF", "super": "TDC", "steps": [
+		["FL2", "R8", "LIGUE 2"], ["", "R8", "STUB SLOT"], ["FL", "R64", "LIGUE 1"]]},
+}
 
 
 static func for_country(country: String, played_index: int, winners: Dictionary,
 		runners: Dictionary) -> Array:
+	if OPEN.has(country):
+		return _open(OPEN[country], played_index, winners, runners)
 	match country:
 		"England":
 			return LeagueCupPoolEngland.rows(played_index, winners, runners)
 		"Spain":
 			return LeagueCupPoolSpain.rows(played_index, winners, runners)
-		"Germany":
-			return LeagueCupPoolGermany.rows(played_index, winners, runners)
 		"Italy":
 			return LeagueCupPoolItaly.rows(played_index, winners, runners)
-		"Netherlands":
-			return LeagueCupPoolNetherlands.rows(played_index, winners, runners)
-		"France":
-			return LeagueCupPoolFrance.rows(played_index, winners, runners)
 		"Portugal":
 			return LeagueCupPoolPortugal.rows(played_index, winners, runners)
 		"Belgium":
@@ -40,6 +44,19 @@ static func for_country(country: String, played_index: int, winners: Dictionary,
 		"Greece":
 			return LeagueCupPoolGreece.rows(played_index, winners, runners)
 	return []
+
+
+static func _open(spec: Dictionary, played_index: int, winners: Dictionary,
+		runners: Dictionary) -> Array:
+	var cup := str(spec["cup"])
+	var rows: Array = []
+	for step in spec["steps"]:
+		var league_id := str(step[0])
+		var clubs: Array = _stubs(cup) if league_id == "" else _tier(league_id, played_index)
+		for club_id in clubs:
+			rows.append(_row(cup, club_id, str(step[1]), str(step[2])))
+	rows.append_array(_pair(str(spec["super"]), played_index, winners, runners))
+	return rows
 
 
 static func places(played_index: int, league_id: String) -> Array:
