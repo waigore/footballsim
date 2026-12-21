@@ -50,7 +50,9 @@ Jobs Alloy and lineup 50%/family stay unfiled. Cup draw reveal is live
 - Licensed data: thirteen nations ship. Portuguese third tier, Belgian national
   division, Scottish League One/Two/Highland/Lowland and Greek Gamma Ethniki are cup stubs only;
   Scotland plays no Super Cup. Norway's Eliteserien / OBOS-ligaen pyramid is
-  documented ahead of the seed (`DR-20261219-01`, #1907). Club World Cup: Out.
+  documented ahead of the seed (`DR-20261219-01`, #1907). Poland's Ekstraklasa
+  / I liga pyramid and its cups are documented ahead of the seed
+  (`DR-20261221-01`, #1902). Club World Cup: Out.
 - UEFA FFP, Super Cup, live FX: Finances/Transfers/UEFA Out.
 - Cup replays, qualifying, away goals, geography: Cups Out.
 - Concussion subs, injury stoppage, retakes; HUD: Out.
