@@ -22,7 +22,7 @@ func advance() -> Dictionary:
 	save.reload()
 	rules_by = save.rules_by
 	rules = save.rules
-	if save.status() == "complete" or record.fixtures.unplayed() == 0:
+	if save.status() == "complete" or SeasonHemisphere.cycle_over(self):
 		save.set_status("complete")
 		SeasonSettle.apply(self)
 		return {"ok": true, "date": save.current_date(), "played": [], "pending": [], "complete": true}
@@ -60,7 +60,7 @@ func advance() -> Dictionary:
 func roll_clock() -> void:
 	if save == null or save.status() == "complete":
 		return
-	if record.fixtures.unplayed() == 0:
+	if SeasonHemisphere.cycle_over(self):
 		save.set_status("complete")
 		SeasonSettle.apply(self)
 		return

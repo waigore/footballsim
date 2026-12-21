@@ -102,11 +102,15 @@ func _review_squads() -> void:
 	trace.append("contracts")
 	var jobs := JobTick.rollover(season.save, played_index, start)
 	trace.append("jobs_review")
-	var academy := AcademyPromotion.run_ai_rollover(season.save, start,
-		competitions if _scoped() else [])
+	var academy: Variant = {}
+	var youth: Variant = {}
+	if not _cup_only():
+		academy = AcademyPromotion.run_ai_rollover(season.save, start,
+			competitions if _scoped() else [])
 	trace.append("academy")
-	var youth := YouthIntake.apply(season.save, index, start,
-		competitions if _scoped() else [])
+	if not _cup_only():
+		youth = YouthIntake.apply(season.save, index, start,
+			competitions if _scoped() else [])
 	trace.append("youth")
 	DevelopmentBootstrap.ensure_new(season.save)
 	MarketFinanceFlows.tick_gates(season.save, season.save.current_date())
@@ -140,9 +144,12 @@ func _bump_season() -> void:
 		season.record.report.memo.clear()
 		season.save.set_season(index, label)
 	else:
+		season.save.put_meta("%s_%s" % [SeasonSettle.LINKED_KEY, hemisphere], "")
 		SeasonHemisphereRollover.set_season(season.save, hemisphere, index, label)
 	trace.append("season_bump")
 	_reset_cup_pools()
+	if _scoped():
+		SeasonHemisphereRollover.restart_cups(season, hemisphere, label)
 	trace.append("cup_pools_reset")
 
 
@@ -198,7 +205,7 @@ func _advance_clock() -> void:
 	if not _scoped():
 		clock = season.record.fixtures.next_date("")
 	else:
-		var other_next := SeasonHemisphere.next_date(season, SeasonHemisphere.other(hemisphere))
+		var other_next := SeasonHemisphere.next_date_outside(season, hemisphere)
 		var own_next := SeasonHemisphere.next_date(season, hemisphere)
 		if own_next != "" and own_next > clock:
 			clock = own_next
@@ -207,8 +214,7 @@ func _advance_clock() -> void:
 		clock = maxi_date(clock, from_date)
 	season.save.set_date(clock)
 	season.save.set_matchday(season.matchday_of(clock))
-	if not _scoped():
-		season.save.set_status("in_progress")
+	season.save.set_status("in_progress")
 	season.save.reload()
 	season.rules_by = season.save.rules_by
 	season.rules = season.save.rules
@@ -267,6 +273,10 @@ func _outcome() -> Dictionary:
 
 func _scoped() -> bool:
 	return hemisphere != ""
+
+
+func _cup_only() -> bool:
+	return _scoped() and competitions.is_empty()
 
 
 func _start_date() -> String:

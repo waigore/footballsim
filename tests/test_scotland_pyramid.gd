@@ -471,16 +471,18 @@ func _greek_link(movers: Dictionary) -> Dictionary:
 
 
 func test_the_playoff_and_split_guards_read_their_preconditions() -> void:
-	assert_true(ScottishPlayoff.format({"playoff_format": "scottish_playoff"}),
+	assert_true(LeagueLadderPlayoff.format({"playoff_format": "scottish_playoff"}),
 		"the ladder format is not recognised")
-	assert_false(ScottishPlayoff.format({"playoff_format": ""}), "an empty format matched")
-	assert_false(ScottishPlayoff.runs(season, "SPL"), "the ladder accepted the Premiership")
+	assert_false(LeagueLadderPlayoff.format({"playoff_format": ""}), "an empty format matched")
+	assert_false(LeagueLadderPlayoff.runs(season, "SPL", LeagueLadderPlayoff.SCOTTISH),
+		"the ladder accepted the Premiership")
+	assert_false(LeagueLadderPlayoff.runs(season, "SCH", ""), "an unknown ladder ran")
 	assert_true(
-		ScottishPlayoff.build(season, "SCH", {"playoff_format": ""}).is_empty(),
+		LeagueLadderPlayoff.build(season, "SCH", {"playoff_format": ""}).is_empty(),
 		"the ladder ignored the format")
 	_install_schedule()
 	assert_true(
-		ScottishPlayoff.build(season, "SCH", {"playoff_format": "scottish_playoff"}).is_empty(),
+		LeagueLadderPlayoff.build(season, "SCH", {"playoff_format": "scottish_playoff"}).is_empty(),
 		"the ladder ran before the fixtures finished")
 	var saved := LeagueSave.current
 	LeagueSave.current = null

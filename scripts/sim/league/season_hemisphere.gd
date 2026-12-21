@@ -4,16 +4,25 @@ extends RefCounted
 
 const EUROPE := "europe"
 const SOUTH_AMERICA := "south_america"
+const NORWAY := "norway"
+
+const CYCLES := [EUROPE, SOUTH_AMERICA, NORWAY]
 
 const SOUTH_LEAGUES := ["BSA", "BSB", "APD", "APN"]
+const CALENDAR_LEAGUES := ["ELS", "OBO"]
+const SOUTH_CUPS := ["CDB", "SCB", "CAR", "SCA", "LIB", "SUD", "REC"]
 
 
 static func of(competition_id: String) -> String:
-	return SOUTH_AMERICA if SOUTH_LEAGUES.has(competition_id) else EUROPE
+	if SOUTH_LEAGUES.has(competition_id):
+		return SOUTH_AMERICA
+	if CALENDAR_LEAGUES.has(competition_id):
+		return NORWAY
+	return EUROPE
 
 
-static func other(hemisphere: String) -> String:
-	return EUROPE if hemisphere == SOUTH_AMERICA else SOUTH_AMERICA
+static func cup_cycle(competition_id: String) -> String:
+	return SOUTH_AMERICA if SOUTH_CUPS.has(competition_id) else EUROPE
 
 
 static func trace_key(hemisphere: String) -> String:
@@ -30,11 +39,42 @@ static func competitions(season: LeagueSeason, hemisphere: String) -> Array:
 	return out
 
 
-static func both_continents(season: LeagueSeason) -> bool:
+static func cups(season: LeagueSeason, hemisphere: String) -> Array:
+	var out: Array = []
+	for cid in _cup_ids(season):
+		if cup_cycle(str(cid)) == hemisphere and not out.has(str(cid)):
+			out.append(str(cid))
+	return out
+
+
+static func _cup_ids(season: LeagueSeason) -> Array:
+	if season == null or season.save == null:
+		return []
+	var ids: Array = LeagueCupActive.ids(season.save)
+	ids.append_array(LeagueUefa.active_ids(season.save))
+	ids.append_array(LeagueConmebol.active_ids(season.save))
+	return ids
+
+
+static func cycles(season: LeagueSeason) -> Array:
+	var seen := {}
+	if season == null or season.save == null:
+		return []
+	for cid in season.save.actives:
+		seen[of(str(cid))] = true
+	for cid in _cup_ids(season):
+		seen[cup_cycle(str(cid))] = true
+	var out: Array = []
+	for cycle in CYCLES:
+		if seen.has(cycle):
+			out.append(cycle)
+	return out
+
+
+static func multi_cycle(season: LeagueSeason) -> bool:
 	if season == null or season.save == null:
 		return false
-	return not competitions(season, EUROPE).is_empty() \
-		and not competitions(season, SOUTH_AMERICA).is_empty()
+	return cycles(season).size() > 1
 
 
 static func unplayed(season: LeagueSeason, hemisphere: String) -> int:
@@ -45,7 +85,38 @@ static func unplayed(season: LeagueSeason, hemisphere: String) -> int:
 
 
 static func finished(season: LeagueSeason, hemisphere: String) -> bool:
-	return unplayed(season, hemisphere) == 0
+	if not competitions(season, hemisphere).is_empty():
+		return unplayed(season, hemisphere) == 0
+	return cups_done(season, hemisphere)
+
+
+static func cups_done(season: LeagueSeason, hemisphere: String) -> bool:
+	for cid in cups(season, hemisphere):
+		var rounds := LeagueCup.rounds(str(cid))
+		if rounds.is_empty():
+			continue
+		var first := str((rounds[0] as Dictionary).get("id", ""))
+		var last := str((rounds[rounds.size() - 1] as Dictionary).get("id", ""))
+		if LeagueCup.has_round(str(cid), first) and not LeagueCup.round_complete(str(cid), last):
+			return false
+	return true
+
+
+static func finished_cycle(season: LeagueSeason) -> String:
+	if not multi_cycle(season):
+		return ""
+	for cycle in cycles(season):
+		if finished(season, str(cycle)):
+			return str(cycle)
+	return ""
+
+
+static func cycle_over(season: LeagueSeason) -> bool:
+	if season == null or season.save == null or season.record == null:
+		return false
+	if season.record.fixtures.unplayed() == 0:
+		return true
+	return finished_cycle(season) != ""
 
 
 static func next_date(season: LeagueSeason, hemisphere: String) -> String:
@@ -57,3 +128,24 @@ static func next_date(season: LeagueSeason, hemisphere: String) -> String:
 		if earliest == "" or date < earliest:
 			earliest = date
 	return earliest
+
+
+static func next_date_outside(season: LeagueSeason, hemisphere: String) -> String:
+	var earliest := ""
+	for cycle in CYCLES:
+		if cycle == hemisphere:
+			continue
+		var date := next_date(season, str(cycle))
+		if date != "" and (earliest == "" or date < earliest):
+			earliest = date
+	return earliest
+
+
+static func scoped(season: LeagueSeason, comps: Array, fn: Callable) -> Variant:
+	var actives: Array = season.save.actives
+	season.save.actives = comps.duplicate()
+	season.record.fixtures.scope = comps.duplicate()
+	var out: Variant = fn.call()
+	season.save.actives = actives
+	season.record.fixtures.scope = []
+	return out

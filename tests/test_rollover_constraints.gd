@@ -270,11 +270,11 @@ func test_breaches_are_namespaced_capped_and_cleared() -> void:
 
 func test_an_open_mixed_save_refuses_the_boundary() -> void:
 	var season = _mixed("open_mixed")
-	assert_true(SeasonHemisphere.both_continents(season), "the save is not two-continent")
+	assert_true(SeasonHemisphere.multi_cycle(season), "the save is not two-continent")
 	var result := SeasonRollover.apply(season)
 	assert_false(bool(result.get("ok", true)), "an unfinished mixed save rolled")
 	assert_eq(str(result.get("reason", "")), "season_open", "the refusal named another reason")
-	assert_eq(SeasonRollover._finished_hemisphere(season), "",
+	assert_eq(SeasonHemisphere.finished_cycle(season), "",
 		"an open mixed save still named a finished hemisphere")
 
 
