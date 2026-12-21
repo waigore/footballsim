@@ -98,6 +98,8 @@ static func _section(season: LeagueSeason, competition_id: String) -> Dictionary
 		if drop_reason == "":
 			drop_reason = GreeceBTeams.reason(season.save, dropped)
 		if drop_reason == "":
+			drop_reason = ReserveFloor.reason(season.save, dropped, ReserveFloor.CZECH)
+		if drop_reason == "":
 			continue
 		var present := false
 		for entry in relegated:
@@ -138,6 +140,8 @@ static func _section(season: LeagueSeason, competition_id: String) -> Dictionary
 		if bel_reason != "":
 			row["reason"] = bel_reason
 		var gre_reason := GreeceBTeams.reason(season.save, str(row.get("club_id", "")))
+		if gre_reason == "":
+			gre_reason = ReserveFloor.reason(season.save, str(row.get("club_id", "")), ReserveFloor.CZECH)
 		if gre_reason != "":
 			row["reason"] = gre_reason
 	out["prize"] = _prize(str(out["champion"]["club_id"]), competition_id, "1")
