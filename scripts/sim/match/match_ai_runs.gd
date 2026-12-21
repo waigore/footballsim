@@ -47,6 +47,9 @@ func _cancel_if_stale(p: Variant, bt: int, owner: Variant) -> void:
 
 
 func _clear(p: Variant) -> void:
+	if e.trace_enabled and p.run_kind != "":
+		e._trace("run_end", {"player": p.id, "team": p.team, "variant": p.run_kind, "pos": p.pos,
+			"run_to": p.run_to})
 	p.run_until = 0.0
 	p.run_kind = ""
 
@@ -149,6 +152,9 @@ func _launch(p: Variant, bt: int, kind: String) -> void:
 	p.run_until = e.clock + e.rng.randf_range(MatchMovementParams.RUN_LIFE_MIN,
 		MatchMovementParams.RUN_LIFE_MAX)
 	p.run_cooldown = e.clock + MatchMovementParams.RUN_COOLDOWN
+	if e.trace_enabled:
+		e._trace("run_start", {"player": p.id, "team": p.team, "variant": kind, "pos": p.pos,
+			"run_to": target, "until": p.run_until})
 
 
 func _target_for(p: Variant, bt: int, kind: String) -> Vector2:

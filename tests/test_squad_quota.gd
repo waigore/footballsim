@@ -17,7 +17,8 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var built := LeagueSeason.create("_quota_pristine", "generated", "fixture_days", SEED, ["PL"], false)
+	var built := LeagueSeasonStateDoor.create("_quota_pristine", "generated", "fixture_days",
+		SEED, ["PL"], false)
 	assert_not_null(built, "the quota pristine was not created")
 	TestSeasonMint.snapshot(built, SAVE_DIR)
 	built.close()
@@ -26,7 +27,7 @@ func before_all() -> void:
 
 func after_all() -> void:
 	for season in opened:
-		(season as LeagueSeason).close()
+		season.close()
 	opened.clear()
 	open_ready = false
 	_clean()
@@ -41,7 +42,7 @@ func _clean() -> void:
 	TestScratch.clear(CACHE_DIR)
 
 
-func _fresh(name: String) -> LeagueSeason:
+func _fresh(name: String) -> LeagueSeasonStateDoor:
 	assert_true(open_ready, "the quota pristine was never minted")
 	var season := TestSeasonMint.restore(SAVE_DIR, name)
 	assert_not_null(season, "%s was not restored" % name)

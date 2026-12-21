@@ -18,7 +18,7 @@ func before_all() -> void:
 func after_all() -> void:
 	for season in opened:
 		if season != null:
-			(season as LeagueSeason).close()
+			(season as LeagueSeasonCore).close()
 	opened.clear()
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()

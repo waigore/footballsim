@@ -5,7 +5,7 @@ var SAVE_DIR := TestScratch.dir("saves_test_position_race")
 var CACHE_DIR := TestScratch.dir("cache_test_position_race")
 const SEED := 2027
 
-var season: LeagueSeason = null
+var season: LeagueSeasonStateDoor = null
 var snapshot := {}
 
 
@@ -16,7 +16,7 @@ func before_all() -> void:
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
 	snapshot = PositionRace.series("ENG-MUN1")
-	season = LeagueSeason.create("Position Race", "generated", "fixture_days", SEED)
+	season = LeagueSeasonStateDoor.create("Position Race", "generated", "fixture_days", SEED)
 
 func after_all() -> void:
 	if season != null:

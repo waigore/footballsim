@@ -17,7 +17,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var built := LeagueSeason.create("_loans_pristine", "generated", "fixture_days", SEED,
+	var built := LeagueSeasonClock.create("_loans_pristine", "generated", "fixture_days", SEED,
 		["PL"], false)
 	assert_not_null(built, "the loans pristine season was not created")
 	TestSeasonMint.snapshot(built, SAVE_DIR)
@@ -27,7 +27,7 @@ func before_all() -> void:
 
 func after_all() -> void:
 	for season in opened:
-		(season as LeagueSeason).close()
+		(season as LeagueSeasonClock).close()
 	opened.clear()
 	pristine_ready = false
 	_clean()
@@ -42,7 +42,7 @@ func _clean() -> void:
 	TestScratch.clear(CACHE_DIR)
 
 
-func _fresh(name: String) -> LeagueSeason:
+func _fresh(name: String) -> LeagueSeasonClock:
 	assert_true(pristine_ready, "the loans pristine season was never snapped")
 	var season := TestSeasonMint.restore(SAVE_DIR, name)
 	assert_not_null(season, "%s was not restored" % name)
@@ -96,7 +96,7 @@ func _terms(player_id: String, overrides: Dictionary = {}) -> Dictionary:
 	return terms
 
 
-func _loan(season: LeagueSeason, parent: String, loanee: String, player: String,
+func _loan(season: LeagueSeasonClock, parent: String, loanee: String, player: String,
 		overrides: Dictionary = {}, date: String = DATE) -> Dictionary:
 	var proposed := MarketLoans.propose(season.save, parent, loanee, player, _terms(player, overrides),
 		date)

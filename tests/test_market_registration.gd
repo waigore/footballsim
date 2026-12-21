@@ -8,7 +8,7 @@ const DATE := "2026-08-20"
 const CLOSED := "2026-12-20"
 
 var opened: Array = []
-var shared: LeagueSeason = null
+var shared: LeagueSeasonClock = null
 
 
 func before_all() -> void:
@@ -21,7 +21,7 @@ func before_all() -> void:
 
 func after_all() -> void:
 	for season in opened:
-		(season as LeagueSeason).close()
+		(season as LeagueSeasonClock).close()
 	opened.clear()
 	shared = null
 	_clean()
@@ -36,15 +36,15 @@ func _clean() -> void:
 	TestScratch.clear(CACHE_DIR)
 
 
-func _fresh(name: String, competitions: Array = ["PL"], uefa: bool = false) -> LeagueSeason:
+func _fresh(name: String, competitions: Array = ["PL"], uefa: bool = false) -> LeagueSeasonClock:
 	var season := MarketSandbox.open_cached(name, SEED, competitions, uefa, [], uefa, true)
 	assert_not_null(season, "%s was not created: %s" % [name, LeagueSaveErrors.last])
 	opened.append(season)
 	return season
 
 
-func _shared() -> LeagueSeason:
-	if shared != null and LeagueSeason.active == shared:
+func _shared() -> LeagueSeasonClock:
+	if shared != null and LeagueSeasonClock.active == shared:
 		return shared
 	shared = _fresh("Registration Read")
 	return shared
@@ -395,7 +395,8 @@ const SEED_PERMIT := 7713
 const SEED_PERMIT_UI := 7714
 
 
-func _fresh_permit(name: String, competitions: Array = ["PL", "CH", "LL", "SA", "BL"]) -> LeagueSeason:
+func _fresh_permit(name: String,
+		competitions: Array = ["PL", "CH", "LL", "SA", "BL"]) -> LeagueSeasonClock:
 	var season := MarketSandbox.open_cached(name, SEED_PERMIT, competitions, false, [], false, true)
 	assert_not_null(season, "%s was not created: %s" % [name, LeagueSaveErrors.last])
 	opened.append(season)
@@ -743,7 +744,7 @@ func test_the_permit_scope_is_green_and_its_plants_are_caught() -> void:
 			"the %s plant was missed: %s" % [name, str(result.get("reason", ""))])
 
 
-func _fresh_ui(name: String) -> LeagueSeason:
+func _fresh_ui(name: String) -> LeagueSeasonClock:
 	var season := MarketSandbox.open_cached(name, SEED_PERMIT_UI, ["PL"], false, [], false, true)
 	assert_not_null(season, "%s was not created: %s" % [name, LeagueSaveErrors.last])
 	opened.append(season)
@@ -762,7 +763,7 @@ func _weak(club_id: String) -> String:
 		+ "AND nationality = 'Brazil' ORDER BY ovr LIMIT 1;", [club_id]).get("id", ""))
 
 
-func _sign_under_the_bar(season: LeagueSeason, club_id: String) -> String:
+func _sign_under_the_bar(season: LeagueSeasonClock, club_id: String) -> String:
 	var player := _weak(club_id)
 	PLDatabase.execute("UPDATE player SET ovr = 50, club_id = ?, homegrown_club_id = '' "
 		+ "WHERE id = ?;", [club_id, player])
@@ -891,16 +892,16 @@ class FakeDealState extends RefCounted:
 
 
 class FakeDeal extends RefCounted:
-	var season: LeagueSeason = null
+	var season: LeagueSeasonClock = null
 	var deal_id := ""
 	var touch := false
 	var mode := LeagueModes.MODE_DEAL
 	var state := FakeDealState.new()
 
-	func _init(owner: LeagueSeason, id: String) -> void:
+	func _init(owner: LeagueSeasonClock, id: String) -> void:
 		season = owner
 		deal_id = id
 
 
-func _fake(season: LeagueSeason, deal_id: String) -> FakeDeal:
+func _fake(season: LeagueSeasonClock, deal_id: String) -> FakeDeal:
 	return FakeDeal.new(season, deal_id)

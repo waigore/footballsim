@@ -31,6 +31,8 @@ func _check_rules() -> void:
 					stats[carrier.team]["xg"] += 0.85
 					stats[carrier.team]["shots"] += 1
 					stats[carrier.team]["on_target"] += 1
+					if trace_enabled:
+						_trace("shot", MatchTrace.shot_fields(carrier, "carried", 0.85, ball))
 				_score_goal(goal_team)
 				return
 			var was_shot: bool = ball.shot_team >= 0 and not ball.shot_saved
@@ -54,6 +56,8 @@ func _check_rules() -> void:
 					if was_shot:
 						gk.stats["saves"] += 1
 						stats[goal_team]["saves"] += 1
+						if trace_enabled:
+							_trace("save", MatchTrace.save_fields(gk, "goal_line", ball))
 						_emit("save", _narrate("save", {"player": gk.name, "credit": _shot_credit(gk), "how": "goal_line", "xg": ball.shot_xg}), goal_team, gk)
 						_flash(1.0)
 					_audit_contact_save(contact, true, incoming_speed, ball.vel.length())
@@ -269,6 +273,8 @@ func _woodwork(goal_team: int, frame: String, goal_line: float, cross: Vector2) 
 	woodwork_audit["ball_branch"] = ball.shot_branch
 	woodwork_audit["ball_planned_goal"] = ball.planned_goal
 	woodwork_audit["out_of_play"] = out_of_play
+	if trace_enabled:
+		_trace("woodwork", {"variant": frame, "player": MatchTrace.pid(shooter), "team": shooting, "cross": cross, "incoming": incoming, "rebound_pos": pos, "rebound_vel": vel})
 	if shooter != null:
 		_add_involvement(shooter, "woodwork", "Off the %s" % frame, shooter.pos)
 	_emit(str(credit["event"]), _narrate("woodwork", {"player": shooter.name if shooter != null else "The shot", "frame": frame}),

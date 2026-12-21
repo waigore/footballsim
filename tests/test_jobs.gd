@@ -11,7 +11,7 @@ var pristine_ready := false
 
 
 class FakeScreen:
-	var season: LeagueSeason = null
+	var season: LeagueSeasonClock = null
 	var touch := false
 	var job_id := ""
 
@@ -24,7 +24,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var built := LeagueSeason.create("_jobs_pristine", "generated", "fixture_days", SEED,
+	var built := LeagueSeasonClock.create("_jobs_pristine", "generated", "fixture_days", SEED,
 		["PL"], false)
 	assert_not_null(built, "the jobs pristine season was not created")
 	TestSeasonMint.snapshot(built, SAVE_DIR, PRISTINE)
@@ -36,7 +36,7 @@ func after_all() -> void:
 	JobsConstraints.assert_on_breach = false
 	ConstraintOracles.assert_on_breach = true
 	for season in opened:
-		(season as LeagueSeason).close()
+		(season as LeagueSeasonClock).close()
 	opened.clear()
 	_clean()
 	TestScratch.save_dir = ""
@@ -50,7 +50,7 @@ func _clean() -> void:
 	TestScratch.clear(CACHE_DIR)
 
 
-func _fresh(name: String) -> LeagueSeason:
+func _fresh(name: String) -> LeagueSeasonClock:
 	assert_true(pristine_ready, "the jobs pristine season was never snapped")
 	var season := TestSeasonMint.restore(SAVE_DIR, name, PRISTINE)
 	assert_not_null(season, "%s was not restored" % name)
@@ -58,7 +58,7 @@ func _fresh(name: String) -> LeagueSeason:
 	return season
 
 
-func _club(season: LeagueSeason, index: int = 0) -> String:
+func _club(season: LeagueSeasonClock, index: int = 0) -> String:
 	return str(season.save.actives[0]) if index < 0 else str(
 		PLRepositoryCatalogue.shared().club_ids(str(season.save.actives[0]))[index])
 

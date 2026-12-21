@@ -34,14 +34,14 @@ func before_each() -> void:
 
 func _close() -> void:
 	for season in held:
-		(season as LeagueSeason).close()
+		(season as LeagueSeasonCore).close()
 	held.clear()
 	LeagueSaveBoot.close()
 	PLDatabase.reset()
 
 
 func _open(name: String, seed_value: int, competitions: Array, cups: bool = false,
-		uefa: bool = false) -> LeagueSeason:
+		uefa: bool = false) -> LeagueSeasonCore:
 	var season := LeagueSeasonBoot.create(name, "generated", "fixture_days", seed_value,
 		competitions, cups, [], uefa)
 	assert_not_null(season, "%s was not created: %s" % [name, LeagueSaveErrors.last])
