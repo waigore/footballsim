@@ -242,10 +242,75 @@ def _parse_verdict(text: str) -> tuple[bool, str]:
     return False, f"unparseable verdict: {cleaned[:240]}"
 
 
+def _salvage_row_dicts(text: str) -> list[dict[str, Any]]:
+    """Recover complete rubric-row objects from a malformed grader reply.
+
+    A model can splice one broken object into the results array; the complete
+    rows around it still carry real verdicts. Rubrics with no recovered row
+    stay fail-closed through the normal missing-row path.
+    """
+    decoder = json.JSONDecoder()
+    rows: list[dict[str, Any]] = []
+    index = 0
+    while True:
+        start = text.find("{", index)
+        if start < 0:
+            break
+        try:
+            value, end = decoder.raw_decode(text, start)
+        except json.JSONDecodeError:
+            index = start + 1
+            continue
+        index = end
+        if isinstance(value, dict) and "rubric_id" in value:
+            rows.append(value)
+    return rows
+
+
+def _results_from_rows(
+    rubrics: list[dict[str, Any]],
+    rows: list[Any],
+    top: dict[str, Any],
+) -> list[dict[str, Any]]:
+    by_id = {str(r.get("rubric_id")): r for r in rows if isinstance(r, dict)}
+    results: list[dict[str, Any]] = []
+    for rubric in rubrics:
+        rid = str(rubric["id"])
+        row = by_id.get(rid)
+        if not row:
+            results.append(
+                {
+                    "rubric_id": rid,
+                    "pass": False,
+                    "reason": "missing rubric result from model",
+                }
+            )
+            continue
+        results.append(
+            {
+                "rubric_id": rid,
+                "pass": bool(row.get("pass", row.get("passed", False))),
+                "reason": str(row.get("reason") or "").strip() or "n/a",
+            }
+        )
+        if rid == "cta":
+            label = row.get("cta_label")
+            if label is None:
+                label = top.get("cta_label")
+            side = row.get("cta_side") or top.get("cta_side")
+            if label is not None:
+                results[-1]["cta_label"] = str(label).strip()
+            if side is not None:
+                results[-1]["cta_side"] = str(side).strip().lower()
+    return results
+
+
 _CTA_REPORT = (
-    'In the cta rubric row, also report "cta_label": the exact label text of the '
-    'primary action you can read (empty string if none), and "cta_side": '
-    '"left", "center", or "right" for where that control sits.'
+    'Inside the cta row object ONLY, add two keys next to "pass" and "reason": '
+    '"cta_label" is the exact label text of the primary action you can read '
+    '(empty string if none), and "cta_side" is "left", "center", or "right" '
+    "for where that control sits. Do not add extra result rows or change any "
+    "rubric_id."
 )
 
 
@@ -382,7 +447,7 @@ def grade_image(
         }.get(suffix, "image/png")
         vision_url = _data_url(data, ctype)
     prompt = build_prompt(rubrics, screen)
-    messages = [
+    base_messages = [
         {
             "role": "user",
             "content": [
@@ -391,6 +456,7 @@ def grade_image(
             ],
         }
     ]
+    messages = base_messages
     last_content = ""
     for attempt in range(GRADE_RETRIES):
         content = _chat(messages)
@@ -403,42 +469,32 @@ def grade_image(
             end = cleaned.rfind("}")
             obj = json.loads(cleaned[start : end + 1])
             rows = obj.get("results") or []
-            by_id = {
-                str(r.get("rubric_id")): r for r in rows if isinstance(r, dict)
-            }
-            results = []
-            for rubric in rubrics:
-                rid = str(rubric["id"])
-                row = by_id.get(rid)
-                if not row:
-                    results.append(
-                        {
-                            "rubric_id": rid,
-                            "pass": False,
-                            "reason": "missing rubric result from model",
-                        }
-                    )
-                    continue
-                results.append(
-                    {
-                        "rubric_id": rid,
-                        "pass": bool(row.get("pass", row.get("passed", False))),
-                        "reason": str(row.get("reason") or "").strip() or "n/a",
-                    }
-                )
-                if rid == "cta":
-                    label = row.get("cta_label")
-                    if label is None:
-                        label = obj.get("cta_label")
-                    side = row.get("cta_side") or obj.get("cta_side")
-                    if label is not None:
-                        results[-1]["cta_label"] = str(label).strip()
-                    if side is not None:
-                        results[-1]["cta_side"] = str(side).strip().lower()
-            return enforce_cta(screen, results)
+            return enforce_cta(screen, _results_from_rows(rubrics, rows, obj))
         except (json.JSONDecodeError, ValueError, TypeError, IndexError):
-            # Truncated JSON (token cap) — retry once before FAIL-closed.
+            salvaged = _salvage_row_dicts(cleaned)
+            if salvaged:
+                seen = {str(r.get("rubric_id")) for r in salvaged}
+                complete = all(str(r["id"]) in seen for r in rubrics)
+                if complete or attempt + 1 >= GRADE_RETRIES:
+                    return enforce_cta(
+                        screen, _results_from_rows(rubrics, salvaged, {})
+                    )
+            # Truncated/malformed JSON (token cap or model slip) — retry once
+            # with corrective feedback before FAIL-closed. A bare repeat at
+            # temperature 0 tends to reproduce the same malformed reply.
             if attempt + 1 < GRADE_RETRIES:
+                messages = base_messages + [
+                    {"role": "assistant", "content": last_content},
+                    {
+                        "role": "user",
+                        "content": (
+                            "That reply was not valid JSON for the required "
+                            "shape. Reply again with ONE valid JSON object only: "
+                            "one results row per rubric_id, cta_label and "
+                            "cta_side inside the cta row, no extra rows."
+                        ),
+                    },
+                ]
                 continue
     results = []
     passed, reason = _parse_verdict(last_content)
