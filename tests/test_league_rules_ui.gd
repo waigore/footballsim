@@ -207,6 +207,26 @@ func test_the_cup_chip_cycles_through_its_three_states() -> void:
 	screen.free()
 
 
+func _chip_ids(items: Array) -> Array:
+	var out: Array = []
+	for item in items:
+		var entry: Dictionary = item
+		if str(entry.get("kind", "")) == "chip":
+			out.append(str(entry.get("id", "")))
+	return out
+
+
+func test_the_playoff_chip_follows_the_league_playoff_places() -> void:
+	var sheet := LeagueRulesSheet.new()
+	var view := _view(false)
+	view["target"] = "ABL"
+	(view["described"] as Dictionary)["places"] = {"europe_playoff_places": 4}
+	assert_has(_chip_ids(sheet.layout(Vector2(1280, 760), view)), "rules:playoff",
+		"the Bundesliga lost its Conference League play-off chip")
+	assert_false(_chip_ids(sheet.layout(Vector2(1280, 760), _view(false))).has("rules:playoff"),
+		"a league without play-off places grew a play-off chip")
+
+
 func test_the_playoff_chip_and_the_reset_clear_the_what_if() -> void:
 	var screen := StubScreen.new()
 	assert_true(LeagueRulesDoors.press(screen, "rules:playoff"), "the play-off chip did not answer")
