@@ -16,6 +16,7 @@ that creates a 16th test consumer fails immediately.
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import subprocess
 import sys
@@ -32,6 +33,8 @@ import dep_graph  # noqa: E402
 
 HUBS_PATH = ROOT / "tools" / "arch" / "arch_test_hubs.toml"
 MAX_FILE_SUITES = 15
+TIER1_MAX_PER_SHARD = 27
+TIER1_MAX_SHARDS = 3
 
 IN_SCOPE_PREFIXES = (
     "scenes/",
@@ -283,6 +286,22 @@ def check_complete(graph: dict, hubs: dict[str, set[str]]) -> list[str]:
     return errors
 
 
+def plan_shard_count(
+    suite_count: int,
+    max_per_shard: int = TIER1_MAX_PER_SHARD,
+    max_shards: int = TIER1_MAX_SHARDS,
+) -> int:
+    if suite_count <= 0:
+        return 0
+    return min(max_shards, max(1, (suite_count + max_per_shard - 1) // max_per_shard))
+
+
+def slice_shard(suites: list[str], index: int, total: int) -> list[str]:
+    if total < 1 or index < 1 or index > total:
+        raise ValueError(f"invalid shard {index}/{total}")
+    return suites[index - 1 :: total]
+
+
 def self_test() -> int:
     failures: list[str] = []
 
@@ -315,6 +334,18 @@ def self_test() -> int:
     static, found = _static_suites("project.godot")
     if not static or found != set(MISC_SUITES):
         failures.append("project.godot must use the static misc rule")
+    expected_counts = {0: 0, 1: 1, 27: 1, 28: 2, 54: 2, 55: 3, 80: 3}
+    for count, expected in expected_counts.items():
+        got = plan_shard_count(count)
+        if got != expected:
+            failures.append(f"plan_shard_count({count}) gave {got}, expected {expected}")
+    sample = ["a", "b", "c", "d", "e"]
+    slices = [slice_shard(sample, idx, 3) for idx in (1, 2, 3)]
+    if slices != [["a", "d"], ["b", "e"], ["c"]]:
+        failures.append(f"slice_shard round-robin mismatch: {slices}")
+    flattened = [item for part in slices for item in part]
+    if len(flattened) != len(set(flattened)) or set(flattened) != set(sample):
+        failures.append(f"slice_shard must partition input disjointly: {slices}")
     if failures:
         print("impact selector self-test failed:", file=sys.stderr)
         for line in failures:
@@ -328,8 +359,12 @@ def write_github_output(suites: list[str]) -> None:
     gh_out = os.environ.get("GITHUB_OUTPUT")
     if not gh_out:
         return
+    shard_count = plan_shard_count(len(suites))
+    shards_json = json.dumps(list(range(1, shard_count + 1)))
     with open(gh_out, "a", encoding="utf-8") as handle:
         handle.write("full=false\n")
+        handle.write(f"shard_count={shard_count}\n")
+        handle.write(f"shards={shards_json}\n")
         handle.write("suites<<EOF\n")
         for suite in suites:
             handle.write(f"{suite}\n")
@@ -352,6 +387,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--github-output", action="store_true")
     parser.add_argument("--print-command", action="store_true")
     parser.add_argument("--explain", action="store_true")
+    parser.add_argument(
+        "--shard",
+        default="",
+        help="Optional K/N round-robin slice over the sorted impacted suites",
+    )
     parser.add_argument("paths", nargs="*", help="Optional explicit paths")
     args = parser.parse_args(argv)
 
@@ -386,6 +426,18 @@ def main(argv: list[str] | None = None) -> int:
         for line in errors:
             print(f"  {line}", file=sys.stderr)
         return 2
+
+    if args.shard:
+        parts = args.shard.split("/")
+        if len(parts) != 2 or not all(p.isdigit() for p in parts):
+            print(f"Invalid --shard {args.shard!r}; expected K/N.", file=sys.stderr)
+            return 2
+        shard_index, shard_total = int(parts[0]), int(parts[1])
+        try:
+            suites = slice_shard(suites, shard_index, shard_total)
+        except ValueError as error:
+            print(f"Invalid --shard {args.shard!r}: {error}", file=sys.stderr)
+            return 2
 
     if args.github_output:
         write_github_output(suites)
