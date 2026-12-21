@@ -116,6 +116,8 @@ static func _to_cup_stub(club_id: String, spec: Dictionary) -> void:
 	PLDatabase.execute(
 		"UPDATE club SET competition_id = ?, stub = 1, tier = ? WHERE id = ?;",
 		[cup, int(spec["cup_tier"]), club_id])
+	if ReserveBTeams.is_filial(club_id):
+		return
 	PLDatabase.execute(
 		"INSERT OR REPLACE INTO competition_member (competition_id, member_kind, member_id, role) "
 		+ "VALUES (?, 'club', ?, 'R1');", [cup, club_id])
