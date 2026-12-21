@@ -2,14 +2,14 @@ class_name TestCupMint
 extends RefCounted
 
 
-static func crown_cups(season: LeagueSeason, competition_ids: Array) -> void:
+static func crown_cups(season: LeagueSeasonCore, competition_ids: Array) -> void:
 	if season == null or season.save == null:
 		return
 	for competition_id in competition_ids:
 		_crown_cup(season, str(competition_id))
 
 
-static func finish_open_fixtures(season: LeagueSeason) -> void:
+static func finish_open_fixtures(season: LeagueSeasonCore) -> void:
 	if season == null or season.save == null:
 		return
 	PLDatabase.transaction("BEGIN TRANSACTION;")
@@ -34,7 +34,7 @@ static func finish_open_fixtures(season: LeagueSeason) -> void:
 	season.save.reload()
 
 
-static func force_cup(season: LeagueSeason, fx: Dictionary) -> void:
+static func force_cup(season: LeagueSeasonCore, fx: Dictionary) -> void:
 	if season == null:
 		return
 	var cid := str(fx.get("competition_id", ""))
@@ -48,7 +48,7 @@ static func force_cup(season: LeagueSeason, fx: Dictionary) -> void:
 	LeagueCupState.after_played(season, fx)
 
 
-static func _crown_cup(season: LeagueSeason, competition_id: String) -> void:
+static func _crown_cup(season: LeagueSeasonCore, competition_id: String) -> void:
 	for row in LeagueCup.rounds(competition_id):
 		var round_id := str(row.get("id", ""))
 		var guard := 0
