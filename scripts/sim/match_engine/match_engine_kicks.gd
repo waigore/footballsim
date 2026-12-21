@@ -48,6 +48,8 @@ func pass_ball(p: MatchPlayer, target_point: Vector2, lofted: bool = false, rece
 	p.state = "pass"
 	p.stats["passes"] += 1
 	stats[p.team]["passes"] += 1
+	if trace_enabled:
+		_trace("pass", MatchTrace.pass_fields(p, kind, lofted, aim, receiver, dist, pressure, sigma, ball))
 	possession_team = p.team
 	if mark_offside:
 		_mark_offside_at_kick(p)
