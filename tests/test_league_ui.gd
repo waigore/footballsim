@@ -35,7 +35,9 @@ func after_all() -> void:
 	if game != null:
 		if game.menus.league != null:
 			game.menus.league.close()
+			game.menus.league.detach_season()
 		game.queue_free()
+		await get_tree().process_frame
 	LeagueSeason.active = null
 	LeagueSaveBoot.close()
 	open_ready = false
