@@ -15,7 +15,7 @@ func after_all() -> void:
 
 
 func _finished(name: String, cups: bool = false, comps: Array = ["PL"],
-		uefa: bool = false) -> LeagueSeason:
+		uefa: bool = false):
 	return FX.finished(name, cups, comps, uefa)
 
 

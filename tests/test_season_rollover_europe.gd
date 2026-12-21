@@ -15,7 +15,7 @@ func after_all() -> void:
 
 
 func _finished(name: String, cups: bool = false, comps: Array = ["PL"],
-		uefa: bool = false) -> LeagueSeason:
+		uefa: bool = false):
 	return FX.finished(name, cups, comps, uefa)
 
 
@@ -27,7 +27,7 @@ func _pin_cup_final(competition_id: String, winner: String, loser: String) -> vo
 	TestRolloverFixtures.pin_cup_final(competition_id, winner, loser)
 
 
-func _finish_places(season: LeagueSeason) -> Array:
+func _finish_places(season) -> Array:
 	return TestRolloverFixtures.finish_places(season)
 
 
