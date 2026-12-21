@@ -130,6 +130,8 @@ func _emit(kind: String, text: String, team: int, player, extra: Dictionary = {}
 		})
 	MatchStats.bump(momentum, team, kind, float(extra.get("xg", 0.0)))
 	_official_reacts(kind, player)
+	if trace_enabled and MatchTrace.traced_event(kind):
+		_trace(MatchTrace.event_kind(kind), MatchTrace.from_event(e))
 	event_fired.emit(e)
 
 

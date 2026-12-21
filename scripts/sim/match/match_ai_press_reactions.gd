@@ -137,6 +137,9 @@ func _sticky(held: Variant, ranked: Array) -> Variant:
 
 func _resticky(t: int, best: Variant, owner: Variant) -> Variant:
 	var carrier: int = -1 if owner == null else int(owner.id)
+	if e.trace_enabled and int(e.pressing[t].get("id", -1)) != int(best.id):
+		e._trace("press_switch", {"team": t, "player": int(best.id),
+			"previous": int(e.pressing[t].get("id", -1)), "carrier": carrier, "pos": best.pos})
 	e.pressing[t] = {"id": int(best.id), "since": e.clock, "carrier": carrier}
 	return best
 

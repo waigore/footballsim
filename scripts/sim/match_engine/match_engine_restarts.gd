@@ -198,6 +198,8 @@ func _execute_restart() -> void:
 
 
 func _run_restart_kick(kind: String, team: int, taker: MatchPlayer) -> void:
+	if trace_enabled:
+		_trace("restart_exec", MatchTrace.restart_fields(kind, team, restart["pos"], taker))
 	match kind:
 		"kickoff":
 			_run_kickoff(team, taker)

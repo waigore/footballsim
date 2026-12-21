@@ -3,6 +3,8 @@ extends RefCounted
 
 signal event_fired(e: Dictionary)
 signal ball_kicked(strength: float)
+signal trace_fired(entry: Dictionary)
+signal trace_frame(tick: int)
 
 const L := MatchPitchSheet.L
 const W := MatchPitchSheet.W
@@ -121,6 +123,8 @@ var second_half_jitter := 0.0
 var injury_timer := 45.0
 var commentary_key = 0
 var verbose := false
+var trace_enabled := false
+var trace_seq := 0
 var record_trails := true
 var shot_buckets := {}
 var gk_debug := []
@@ -143,6 +147,11 @@ var penalty_double_pending := false
 var penalty_live := false
 var penalty_live_taker_id := -1
 var penalty_live_team := -1
+
+
+func _trace(kind: String, fields: Dictionary) -> void:
+	trace_seq += 1
+	trace_fired.emit(MatchTrace.entry(self, kind, fields))
 
 
 func _period_added() -> float:

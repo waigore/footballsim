@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "predicates": [
+    {
+      "id": "C-TRACE-01",
+      "text": "Zero perturbation: the same seed, fixture and rules with trace_enabled true versus false end with identical RNG state, score, team and player stats, event log, sim tick, clock, phase, ball state and player positions.",
+      "tiers": ["A", "B"],
+      "scope": "perturbation",
+      "owner": "match-trace"
+    },
+    {
+      "id": "C-TRACE-02",
+      "text": "Action-ledger parity: traced pass, shot and save entries per team equal engine team stats passes, shots and saves, traced goal entries per team equal the score, seq strictly increases, and sim_tick and clock never go backwards across the trace.",
+      "tiers": ["A", "B"],
+      "scope": "ledger",
+      "owner": "match-trace"
+    },
+    {
+      "id": "C-TRACE-03",
+      "text": "Kinematics fidelity: every recorded 10 Hz frame sits on the six-tick grid in strictly increasing tick order and its ball and player position and velocity match the engine state sampled at that sim tick within 0.02 m.",
+      "tiers": ["A", "B"],
+      "scope": "kinematics",
+      "owner": "match-trace"
+    }
+  ]
+}
