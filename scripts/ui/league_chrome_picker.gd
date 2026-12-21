@@ -29,7 +29,6 @@ const NARROW_LABELS := {
 	"TSL": "TUR", "TL1": "TUR2", "TK": "TK", "TSK": "TSK",
 	"GSL": "GR", "GSL2": "GR2", "GFC": "GRC", "GSC": "GRS",
 	"CZ1": "CZE", "CZ2": "CZE2", "CZC": "CZC",
-	"ABL": "AUT", "AL2": "AUT2", "OFC": "OFC",
 }
 
 
