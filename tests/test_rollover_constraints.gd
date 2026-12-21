@@ -134,6 +134,7 @@ func _ctx() -> Dictionary:
 		"played_index": 0, "index": 1,
 		"played_label": "2026-27", "label": "2027-28",
 		"expected_label": "2027-28",
+		"others_before": {"norway": "0|2026"}, "others_after": {"norway": "0|2026"},
 		"trace": RolloverConstraints.steps().duplicate(),
 	}
 
@@ -147,6 +148,8 @@ func _mutate(ctx: Dictionary, spec: Dictionary) -> Dictionary:
 				ctx["index"] = int(override)
 			"label":
 				ctx["label"] = str(override)
+			"other_cycle":
+				ctx["others_after"] = {"norway": str(override)}
 			"drop_step":
 				trace.erase(str(override))
 			"duplicate_step":

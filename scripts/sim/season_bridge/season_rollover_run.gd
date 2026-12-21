@@ -16,6 +16,7 @@ var winners: Dictionary = {}
 var runners: Dictionary = {}
 var trace: Array = []
 var outcome: Dictionary = {}
+var others_before: Dictionary = {}
 
 
 func _init(owner: LeagueSeason, plan: Dictionary) -> void:
@@ -26,6 +27,7 @@ func _init(owner: LeagueSeason, plan: Dictionary) -> void:
 	index = int(plan["index"])
 	played_label = str(plan["played_label"])
 	from_date = str(plan["from_date"])
+	others_before = _other_cycles()
 
 
 func run() -> Dictionary:
@@ -247,7 +249,10 @@ func _seal() -> void:
 	ConstraintOracles.after("rollover", {
 		"played_index": played_index, "index": index,
 		"played_label": played_label, "label": label,
-		"expected_label": label if _scoped() else SeasonCalendar.next_label(played_label),
+		"expected_label": SeasonCalendar.next_label(played_label)
+			if not _scoped() or hemisphere == SeasonHemisphere.EUROPE
+			else str(int(played_label.left(4)) + 1),
+		"others_before": others_before, "others_after": _other_cycles(),
 		"trace": trace,
 		"uefa_access": UefaAccessConstraints.context(season.save, played_index),
 	})
@@ -273,6 +278,18 @@ func _outcome() -> Dictionary:
 
 func _scoped() -> bool:
 	return hemisphere != ""
+
+
+func _other_cycles() -> Dictionary:
+	var out := {}
+	if not _scoped():
+		return out
+	for cycle in SeasonHemisphere.CYCLES:
+		if str(cycle) == hemisphere:
+			continue
+		out[str(cycle)] = "%d|%s" % [SeasonHemisphereRollover.index_of(season.save, str(cycle)),
+			SeasonHemisphereRollover.label_of(season.save, str(cycle))]
+	return out
 
 
 func _cup_only() -> bool:
