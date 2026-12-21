@@ -22,7 +22,7 @@ class FakePulseScreen extends RefCounted:
 	signal club_requested(club_id: String)
 	signal manager_requested(manager_id: String)
 	signal entity_requested(page: String, id: String)
-	var season: LeagueSeason = null
+	var season = null
 	var touch := false
 	var mode := "pulse"
 	var panel := LeaguePanel.new()
@@ -42,7 +42,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var built := LeagueSeason.create("_pulse_ui_pristine", "generated", "fixture_days",
+	var built := LeagueSeasonInterest.create("_pulse_ui_pristine", "generated", "fixture_days",
 		SEED, ["PL"], false)
 	assert_not_null(built, "the pulse UI pristine was not created")
 	TestSeasonMint.snapshot(built, SAVE_DIR, PRISTINE)
@@ -55,7 +55,7 @@ func after_all() -> void:
 	JobsConstraints.assert_on_breach = true
 	MarketConstraints.assert_on_breach = true
 	for season in opened:
-		(season as LeagueSeason).close()
+		season.close()
 	opened.clear()
 	WorldPulse.clear_cache()
 	_clean()
@@ -70,7 +70,7 @@ func _clean() -> void:
 	TestScratch.clear(CACHE_DIR)
 
 
-func _fresh(name: String) -> LeagueSeason:
+func _fresh(name: String):
 	var season := TestSeasonMint.restore(SAVE_DIR, name, PRISTINE)
 	assert_not_null(season, "%s was not restored" % name)
 	opened.append(season)
@@ -92,7 +92,7 @@ func _player(club_id: String) -> String:
 		[club_id]).get("id", ""))
 
 
-func _seed_results(season: LeagueSeason, club_id: String) -> void:
+func _seed_results(season, club_id: String) -> void:
 	var rows := PLDatabase.rows(
 		"SELECT id FROM league_fixture WHERE competition_id = 'PL' "
 		+ "AND (home_club_id = ? OR away_club_id = ?) "
@@ -103,7 +103,7 @@ func _seed_results(season: LeagueSeason, club_id: String) -> void:
 			+ "WHERE id = ?;", [str((raw as Dictionary)["id"])])
 
 
-func _make_brink(season: LeagueSeason, club_id: String) -> void:
+func _make_brink(season, club_id: String) -> void:
 	_seed_results(season, club_id)
 	PLDatabase.execute(
 		"UPDATE league_table SET played = 10, won = 0, drawn = 0, lost = 10, "
@@ -117,7 +117,7 @@ func _make_brink(season: LeagueSeason, club_id: String) -> void:
 		+ "WHERE club_id = ?;", [club_id])
 
 
-func _make_form(season: LeagueSeason, club_id: String) -> String:
+func _make_form(season, club_id: String) -> String:
 	var player_id := _player(club_id)
 	var fixtures := PLDatabase.rows(
 		"SELECT id, kickoff FROM league_fixture WHERE competition_id = 'PL' "
@@ -132,14 +132,14 @@ func _make_form(season: LeagueSeason, club_id: String) -> String:
 	return player_id
 
 
-func _make_crisis(season: LeagueSeason, club_id: String) -> void:
+func _make_crisis(season, club_id: String) -> void:
 	PLDatabase.execute(
 		"UPDATE club_finance SET in_arrears = 1, ffp_state = 'breach', updated_on = ?, "
 		+ "season_index = ? WHERE club_id = ?;",
 		[str(season.save.current_date()), season.save.season_index(), club_id])
 
 
-func _craft_mix(season: LeagueSeason) -> void:
+func _craft_mix(season) -> void:
 	var clubs := _clubs()
 	_make_brink(season, str(clubs[0]))
 	_make_brink(season, str(clubs[1]))
@@ -148,7 +148,7 @@ func _craft_mix(season: LeagueSeason) -> void:
 	WorldPulse.clear_cache()
 
 
-func _craft_cap(season: LeagueSeason) -> void:
+func _craft_cap(season) -> void:
 	var clubs := _clubs()
 	for i in range(14):
 		_make_brink(season, str(clubs[i]))
@@ -157,7 +157,7 @@ func _craft_cap(season: LeagueSeason) -> void:
 	WorldPulse.clear_cache()
 
 
-func _view(season: LeagueSeason, lens: String = "world", category: String = "all",
+func _view(season, lens: String = "world", category: String = "all",
 		touch: bool = false) -> Dictionary:
 	var fake := FakePulseScreen.new()
 	fake.season = season
@@ -239,7 +239,7 @@ func test_the_pulse_pose_is_browse_only_and_registered_for_ux_vlm() -> void:
 
 
 func test_the_sheet_lays_out_grid_cards_chips_and_watch_doors() -> void:
-	var season := _fresh("sheet")
+	var season = _fresh("sheet")
 	_craft_mix(season)
 	var view := _view(season)
 	assert_eq(str(view.get("lens", "")), "world", "the default lens is not WORLD")
@@ -295,7 +295,7 @@ func test_the_sheet_lays_out_grid_cards_chips_and_watch_doors() -> void:
 
 
 func test_narrow_phone_chips_wrap_to_2x2_and_fit_labels() -> void:
-	var season := _fresh("phone")
+	var season = _fresh("phone")
 	_craft_mix(season)
 	var view := _view(season, "world", "all", true)
 	var items := LeaguePulseSheet.new().layout(PHONE, view)
@@ -344,7 +344,7 @@ func test_narrow_phone_chips_wrap_to_2x2_and_fit_labels() -> void:
 
 
 func test_the_cap_footer_and_category_without_starvation() -> void:
-	var season := _fresh("cap_ui")
+	var season = _fresh("cap_ui")
 	_craft_cap(season)
 	var view := _view(season)
 	assert_eq((view.get("arcs", []) as Array).size(), WorldPulse.CAP,
@@ -373,7 +373,7 @@ func test_the_cap_footer_and_category_without_starvation() -> void:
 
 
 func test_named_empty_states_and_one_tap_recovery() -> void:
-	var season := _fresh("empty_ui")
+	var season = _fresh("empty_ui")
 	var fake := FakePulseScreen.new()
 	fake.season = season
 	var view := LeaguePulseView.build(fake, season.state(), season)
@@ -405,7 +405,7 @@ func test_named_empty_states_and_one_tap_recovery() -> void:
 		"the followed-empty empty state drifted")
 	assert_true(LeaguePulseDoors.press(fake, "pulse:lens:world"),
 		"the view world door refused")
-	var season2 := _fresh("empty_category")
+	var season2 = _fresh("empty_category")
 	_craft_mix(season2)
 	season2.set_interest(str(_clubs()[3]), true)
 	WorldPulse.clear_cache()
@@ -425,7 +425,7 @@ func test_named_empty_states_and_one_tap_recovery() -> void:
 
 
 func test_pulse_pills_and_cards_draw_from_controls() -> void:
-	var season := _fresh("controls")
+	var season = _fresh("controls")
 	_craft_mix(season)
 	var view := _view(season)
 	var card := PulseArcCard.new()
@@ -470,7 +470,7 @@ func test_pulse_pills_and_cards_draw_from_controls() -> void:
 
 
 func test_entity_doors_and_one_tap_watch_toggle() -> void:
-	var season := _fresh("entity_doors")
+	var season = _fresh("entity_doors")
 	_craft_mix(season)
 	var fake := FakePulseScreen.new()
 	fake.season = season
@@ -548,7 +548,7 @@ func test_pulse_door_filters_are_pulse_only() -> void:
 
 
 func test_pulse_board_keeps_doors_above_cards_after_an_empty_view() -> void:
-	var season := _fresh("board_layers")
+	var season = _fresh("board_layers")
 	var sheet := LeaguePulseSheet.new()
 	var board := PulseBoard.new()
 	add_child(board)
