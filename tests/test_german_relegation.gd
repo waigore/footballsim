@@ -2,15 +2,14 @@ extends GdToolsTest
 
 
 var scratch := TestPristineSeasons.new()
-var season: LeagueSeason = null
+var season = null
 var slug := ""
 var expected_tie: Dictionary = {}
 const SEED := 5150
 
 func before_all() -> void:
-	scratch.open(LeagueSeason.create("German Relegation", "generated", "fixture_days", SEED,
-		["BL", "BL2"]), "test_german_relegation")
-	season = scratch.restore(scratch.name)
+	season = scratch.create_and_open("test_german_relegation", "German Relegation",
+		"generated", "fixture_days", SEED, ["BL", "BL2"])
 	assert_not_null(season, "the German season was not created")
 	slug = season.save.slug
 	_finish_open_season(season)
@@ -18,7 +17,7 @@ func before_all() -> void:
 	scratch.keep_stem(scratch.name, season.save.path)
 	season.close()
 	season = null
-	var pair := LeagueSeason.create("German Pair", "real", "fixture_days", PAIR_SEED, ["BL", "BL2"])
+	var pair = TestPristineSeasons.create("German Pair", "real", "fixture_days", PAIR_SEED, ["BL", "BL2"])
 	assert_not_null(pair, "the German pair season was not created")
 	scratch.keep_stem("pair", pair.save.path)
 	pair.close()
@@ -31,7 +30,7 @@ func after_all() -> void:
 	scratch.release()
 
 
-func _finish_open_season(built: LeagueSeason) -> void:
+func _finish_open_season(built) -> void:
 	var scored := {}
 	for i in range(18):
 		scored[i] = 40 - i * 2
@@ -41,7 +40,7 @@ func _finish_open_season(built: LeagueSeason) -> void:
 		var comp := str(row["competition_id"])
 		var home := str(row["home_club_id"])
 		var away := str(row["away_club_id"])
-		var table := built.record.standings.table(comp)
+		var table = built.record.standings.table(comp)
 		var home_place := _place(table, home, scored, comp)
 		var away_place := _place(table, away, scored, comp)
 		var hg := 2 if home_place < away_place else 0
@@ -53,13 +52,13 @@ func _finish_open_season(built: LeagueSeason) -> void:
 		built.save.set_status("complete")
 
 
-func _restore(name: String) -> LeagueSeason:
+func _restore(name: String):
 	season = scratch.restore(scratch.name)
 	assert_not_null(season, "the %s German save did not reopen" % name)
 	return season
 
 
-func _fresh() -> LeagueSeason:
+func _fresh():
 	return _restore("pristine")
 
 
@@ -70,7 +69,7 @@ func _place(table: Array, club_id: String, scored: Dictionary, comp: String) -> 
 	return 99
 
 func test_the_tie_is_the_sixteenth_against_the_third() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	assert_eq(current.record.fixtures.unplayed(), 0, "the season is not played out")
 	var tie := LeagueRelegation.build(current)
 	assert_false(tie.is_empty(), "a finished German pair has no Relegation")
@@ -89,7 +88,7 @@ func test_the_tie_is_the_sixteenth_against_the_third() -> void:
 	assert_true(str(tie["text"]).contains("—"), "the tie has no reading")
 
 func test_the_same_seed_settles_the_same_tie() -> void:
-	var again := _fresh()
+	var again = _fresh()
 	assert_not_null(again, "the finished German season did not reopen")
 	var tie := LeagueRelegation.build(again)
 	assert_eq(str(tie["top_club_id"]), str(expected_tie["top_club_id"]), "the tie moved between runs")
@@ -108,7 +107,7 @@ func test_a_level_aggregate_goes_to_penalties() -> void:
 	assert_ne(pens.x, pens.y, "a shootout finished level")
 
 func test_the_movers_are_two_up_and_three_down() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	var tie := LeagueRelegation.build(current)
 	var movers := LeaguePromotion.movers(current, tie)
 	assert_false(movers.is_empty(), "a finished German pair has no movers")
@@ -127,8 +126,8 @@ func test_the_movers_are_two_up_and_three_down() -> void:
 	assert_true(up.has(str((table[1] as Dictionary)["club_id"])), "2.BL's second does not go up")
 
 func test_the_swap_moves_the_clubs_in_the_save() -> void:
-	var current := _fresh()
-	var summary := current.summary()
+	var current = _fresh()
+	var summary = current.summary()
 	assert_false(summary.is_empty(), "a finished German pair has no podium")
 	var tie: Dictionary = summary.get("relegation", {})
 	assert_false(tie.is_empty(), "the podium lost the Relegation")
@@ -143,14 +142,14 @@ func test_the_swap_moves_the_clubs_in_the_save() -> void:
 
 
 	assert_eq(current.save.status(), "complete", "the save is not marked complete")
-	var again := current.summary()
+	var again = current.summary()
 	assert_false(again.is_empty(), "reopening the podium lost the season")
 	assert_eq(str((again["competitions"] as Array)[0]["id"]), "BL",
 		"the podium's order changed after the swap")
 
 func test_the_podium_reads_the_german_bands() -> void:
-	var current := _fresh()
-	var summary := current.summary()
+	var current = _fresh()
+	var summary = current.summary()
 	var sections: Array = summary["competitions"]
 	assert_eq(sections.size(), 2, "the podium is not one section per German tier")
 	var top: Dictionary = sections[0]
@@ -185,8 +184,8 @@ func test_the_table_bands_mark_promotion_and_the_playoff() -> void:
 	assert_eq(LeagueRules.zone_label("playoff"), "PLO", "the playoff band has no label")
 
 func test_the_club_page_follows_the_swapped_membership() -> void:
-	var current := _fresh()
-	var summary := current.summary()
+	var current = _fresh()
+	var summary = current.summary()
 	var movers: Dictionary = summary["promotion"]
 	var up: Array = movers["to_top"]
 	var down: Array = movers["to_second"]
@@ -218,7 +217,7 @@ func test_a_tie_between_the_tiers_is_only_for_a_german_pair() -> void:
 	assert_true(LeagueRelegation.runs(["BL", "BL2"]), "a German pair skipped the Relegation")
 
 func test_the_tie_is_applied_only_once() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	var tie := LeagueRelegation.build(current)
 	var movers := LeaguePromotion.movers(current, tie)
 	assert_true(LeaguePromotion.apply(current, movers), "the first swap did not apply")
@@ -232,18 +231,18 @@ func test_the_tie_is_applied_only_once() -> void:
 
 const PAIR_SEED := 4242
 
-var pair: LeagueSeason = null
+var pair = null
 
-func _pair() -> LeagueSeason:
+func _pair():
 	pair = scratch.restore("pair")
 	assert_not_null(pair, "the German pair save was not restored")
 	return pair
 
 func test_the_german_pair_starts_on_the_real_calendar() -> void:
-	var season := _pair()
+	var season = _pair()
 	assert_not_null(season, "the German pair season was not created")
 	assert_eq(season.save.competition_ids(), ["BL", "BL2"], "the save lost a German tier")
-	var state := season.state()
+	var state = season.state()
 	var total := int(PLDatabase.row(
 		"SELECT COUNT(*) AS n FROM league_fixture WHERE stage <> ?;",
 		[CompetitionRules.TIE_STAGE]).get("n", 0))
@@ -270,9 +269,9 @@ func test_the_german_pair_starts_on_the_real_calendar() -> void:
 	assert_eq(int(LeagueRules.template("BL2")["promotion_places"]), 2, "2.BL promotion is wrong")
 
 func test_a_generated_german_calendar_is_the_same_shape() -> void:
-	var season := LeagueSeason.create("German Generated", "generated", "fixture_days", 77, ["BL"])
+	var season = TestPristineSeasons.create("German Generated", "generated", "fixture_days", 77, ["BL"])
 	assert_not_null(season, "the generated Bundesliga season was not created")
-	var state := season.state()
+	var state = season.state()
 	var total := int(PLDatabase.row(
 		"SELECT COUNT(*) AS n FROM league_fixture WHERE stage <> ?;",
 		[CompetitionRules.TIE_STAGE]).get("n", 0))
@@ -286,24 +285,24 @@ func test_a_generated_german_calendar_is_the_same_shape() -> void:
 	season.close()
 
 func test_continue_plays_a_german_matchday() -> void:
-	var season := _pair()
+	var season = _pair()
 	assert_not_null(season, "the German pair season was not created")
 	var first_league := str(PLDatabase.row(
 		"SELECT MIN(kickoff) AS d FROM league_fixture WHERE competition_id IN ('BL', 'BL2');").get(
 		"d", ""))
 	assert_true(first_league != "", "the German calendar has no opening day")
 	LeagueSeasonAdvance.to_date(season, first_league).run_to_end()
-	var before := season.state()
+	var before = season.state()
 	var seen := {}
 	for i in range(30):
-		var result := season.advance()
+		var result = season.advance()
 		for report in result["played"]:
 			seen[str((report["fixture"] as Dictionary)["competition_id"])] = true
 		if seen.has("BL") and seen.has("BL2"):
 			break
 	assert_true(seen.has("BL"), "Continue never played a Bundesliga fixture")
 	assert_true(seen.has("BL2"), "Continue never played a 2. Bundesliga fixture")
-	var after := season.state()
+	var after = season.state()
 	assert_gte(int(after["played"]), int(before["played"]) + 2, "the German ledger lost its first fixtures")
 	for cid in ["BL", "BL2"]:
 		var points := 0
@@ -313,7 +312,7 @@ func test_continue_plays_a_german_matchday() -> void:
 
 
 func test_the_repository_reads_the_bound_german_season() -> void:
-	var season := _pair()
+	var season = _pair()
 	assert_not_null(season, "the German pair season was not created")
 	assert_true(PLRepositoryCatalogue.shared().season_active(), "the season is not bound")
 	assert_eq(PLRepositoryCatalogue.shared().table("BL").size(), 18, "the live Bundesliga table is short")

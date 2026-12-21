@@ -2,6 +2,22 @@ class_name TestCupMint
 extends RefCounted
 
 
+static func create(name: String, calendar_mode: String, advance_mode: String = "",
+		seed: int = 0, competitions: Array = ["PL"], cups: bool = false,
+		cup_countries: Array = [], uefa: bool = false, conmebol: bool = false,
+		season_start: String = "") -> LeagueSeasonReport:
+	return LeagueSeasonReport.create(name, calendar_mode, advance_mode, seed, competitions,
+		cups, cup_countries, uefa, conmebol, season_start)
+
+
+static func open(slug: String) -> LeagueSeasonReport:
+	return LeagueSeasonReport.open(slug)
+
+
+static func active() -> LeagueSeasonCore:
+	return LeagueSeasonCore.active
+
+
 static func crown_cups(season: LeagueSeasonCore, competition_ids: Array) -> void:
 	if season == null or season.save == null:
 		return

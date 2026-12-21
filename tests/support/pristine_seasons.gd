@@ -11,6 +11,51 @@ var _count := 0
 var _stacks := {}
 
 
+static func create(name: String, calendar_mode: String, advance_mode: String = "",
+		seed: int = 0, competitions: Array = ["PL"], cups: bool = false,
+		cup_countries: Array = [], uefa: bool = false, conmebol: bool = false,
+		season_start: String = "") -> LeagueSeasonCore:
+	return LeagueSeasonCore.create(name, calendar_mode, advance_mode, seed, competitions,
+		cups, cup_countries, uefa, conmebol, season_start)
+
+
+static func open_slug(slug: String) -> LeagueSeasonReport:
+	return LeagueSeasonReport.open(slug)
+
+
+static func competition_order() -> Array:
+	return LeagueSeasonCore.COMPETITION_ORDER
+
+
+static func is_active(season: LeagueSeasonCore) -> bool:
+	return season != null and LeagueSeasonCore.active == season
+
+
+static func set_active(season: LeagueSeasonCore) -> void:
+	LeagueSeasonCore.active = season
+
+
+func create_and_open(stem: String, season_name: String, calendar_mode: String,
+		advance_mode: String = "", seed: int = 0, competitions: Array = ["PL"],
+		cups: bool = false, cup_countries: Array = [], uefa: bool = false,
+		conmebol: bool = false, season_start: String = "") -> LeagueSeasonReport:
+	name = stem
+	SAVE_DIR = TestScratch.dir("saves_%s" % stem)
+	CACHE_DIR = TestScratch.dir("cache_%s" % stem)
+	adopt()
+	clean()
+	PLDatabase.reset()
+	PLRepository.shared().invalidate()
+	adopt()
+	var built := create(season_name, calendar_mode, advance_mode, seed, competitions,
+		cups, cup_countries, uefa, conmebol, season_start)
+	if built == null:
+		return null
+	capture(stem, built)
+	built.close()
+	return restore(stem)
+
+
 func open(seasons: LeagueSeasonCore, stem: String) -> void:
 	SAVE_DIR = TestScratch.dir("saves_%s" % stem)
 	CACHE_DIR = TestScratch.dir("cache_%s" % stem)

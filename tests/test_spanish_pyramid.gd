@@ -7,7 +7,7 @@ const SEED := 8123
 const SPANISH := ["LL", "LL2"]
 const PRISTINE := "_pristine.sqlite"
 
-var season: LeagueSeason = null
+var season = null
 var slug := ""
 var expected_bracket: Dictionary = {}
 
@@ -42,15 +42,15 @@ func _clean() -> void:
 			DirAccess.remove_absolute(SAVE_DIR.path_join(name))
 
 
-func _finished(name: String, seed: int, comps: Array) -> LeagueSeason:
-	var built := LeagueSeason.create(name, "generated", "fixture_days", seed, comps)
+func _finished(name: String, seed: int, comps: Array):
+	var built = TestPristineSeasons.create(name, "generated", "fixture_days", seed, comps)
 	if built == null:
 		return null
 	_mark_finished(built)
 	return built
 
 
-func _mark_finished(built: LeagueSeason) -> void:
+func _mark_finished(built) -> void:
 	var places := {}
 	for cid in built.save.actives:
 		var table: Array = built.record.standings.table(str(cid))
@@ -81,24 +81,24 @@ func _snapshot_as(name: String) -> void:
 	season.save.ensure_open()
 
 
-func _restore(name: String) -> LeagueSeason:
+func _restore(name: String):
 	season = TestSeasonMint.restore(SAVE_DIR, slug, name, season)
 	assert_not_null(season, "the %s Spanish save did not reopen" % name)
 	return season
 
 
-func _fresh() -> LeagueSeason:
+func _fresh():
 	return _restore(PRISTINE)
 
 
-func _current() -> LeagueSeason:
-	if season == null or LeagueSeason.active != season:
+func _current():
+	if season == null or not TestPristineSeasons.is_active(season):
 		season = _restore(PRISTINE)
 	return season
 
 
-func _lone(drop: String) -> LeagueSeason:
-	var current := _fresh()
+func _lone(drop: String):
+	var current = _fresh()
 	PLDatabase.execute("UPDATE save_competition SET active = 0 WHERE competition_id = ?;", [drop])
 	var keep: Array = []
 	for cid in current.save.actives:
@@ -111,8 +111,8 @@ func _lone(drop: String) -> LeagueSeason:
 	return current
 
 
-func _unfinished() -> LeagueSeason:
-	var current := _fresh()
+func _unfinished():
+	var current = _fresh()
 	PLDatabase.execute("UPDATE league_fixture SET status = 'pending', home_goals = 0, "
 		+ "away_goals = 0, pens_home = -1, pens_away = -1, watched = 0;")
 	current.record.standings.recompute()
@@ -217,7 +217,7 @@ func test_the_bands_read_each_spanish_tier() -> void:
 
 
 func test_the_pair_builds_two_full_calendars() -> void:
-	var current := _current()
+	var current = _current()
 	assert_eq(current.save.competition_ids(), SPANISH, "the save lost a tier")
 	var total := int(PLDatabase.row(
 		"SELECT COUNT(*) AS n FROM league_fixture WHERE stage <> ?;",
@@ -231,11 +231,11 @@ func test_the_pair_builds_two_full_calendars() -> void:
 
 
 func test_the_bracket_is_the_spanish_four() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	var bracket := LeaguePlayoffs.build(current, "LL2")
 	assert_false(bracket.is_empty(), "a finished Segunda has no bracket")
 	assert_eq(str(bracket["format"]), "segunda_four_two_leg", "Segunda is not on its own bracket")
-	var table := current.record.standings.table("LL2")
+	var table = current.record.standings.table("LL2")
 	var seeds: Array = []
 	for i in range(2, 6):
 		seeds.append(str((table[i] as Dictionary)["club_id"]))
@@ -279,7 +279,7 @@ func test_the_bracket_is_the_spanish_four() -> void:
 
 
 func test_one_seed_settles_one_bracket() -> void:
-	var again := _fresh()
+	var again = _fresh()
 	var bracket := LeaguePlayoffs.build(again, "LL2")
 	again.close()
 	assert_eq(bracket["rounds"], expected_bracket["rounds"], "the bracket differs for one seed")
@@ -288,8 +288,8 @@ func test_one_seed_settles_one_bracket() -> void:
 
 
 func test_a_level_tie_goes_to_extra_time_and_then_the_higher_place() -> void:
-	var current := _fresh()
-	var table := current.record.standings.table("LL2")
+	var current = _fresh()
+	var table = current.record.standings.table("LL2")
 	var high := {"club_id": str(table[2]["club_id"]), "name": str(table[2]["club_name"]),
 		"position": 3, "points": 70}
 	var low := {"club_id": str(table[5]["club_id"]), "name": str(table[5]["club_name"]),
@@ -317,8 +317,8 @@ func test_a_level_tie_goes_to_extra_time_and_then_the_higher_place() -> void:
 
 
 func test_the_swap_promotes_three_and_drops_three() -> void:
-	var current := _fresh()
-	var summary := current.summary()
+	var current = _fresh()
+	var summary = current.summary()
 	var pyramid: Dictionary = summary.get("pyramid", {})
 	assert_true(bool(pyramid.get("applied", false)), "the Spanish swap was never applied")
 	var links: Array = pyramid.get("links", [])
@@ -335,7 +335,7 @@ func test_the_swap_promotes_three_and_drops_three() -> void:
 	assert_eq(int(PLCompetitions.clubs("LL")), 20, "La Liga changed size in the swap")
 	assert_eq(int(PLCompetitions.clubs("LL2")), 22, "La Liga 2 changed size in the swap")
 	assert_eq(current.save.status(), "complete", "the save is not marked complete")
-	var again := current.summary()
+	var again = current.summary()
 	var again_links: Array = (again.get("pyramid", {}) as Dictionary).get("links", [])
 	assert_eq(str((again_links[0] as Dictionary)["to_top"]), str(link["to_top"]),
 		"a second summary settled a different swap")
@@ -343,8 +343,8 @@ func test_the_swap_promotes_three_and_drops_three() -> void:
 
 
 func test_the_podium_lists_both_spanish_tiers() -> void:
-	var current := _fresh()
-	var summary := current.summary()
+	var current = _fresh()
+	var summary = current.summary()
 	var sections: Array = summary["competitions"]
 	assert_eq(sections.size(), 2, "the podium is not one section per Spanish tier")
 	var top: Dictionary = sections[0]
@@ -364,13 +364,13 @@ func test_the_podium_lists_both_spanish_tiers() -> void:
 
 
 func test_a_filial_never_takes_a_promotion_place() -> void:
-	var current := _fresh()
-	var table := current.record.standings.table("LL2")
+	var current = _fresh()
+	var table = current.record.standings.table("LL2")
 	var leader := str(table[0]["club_id"])
 	PLDatabase.execute("UPDATE club SET reserve_of = ? WHERE id = ?;",
 		[str(table[1]["club_id"]), leader])
 	PLDatabase.invalidate_caches()
-	var lower_rules := current.save.rules_for("LL2")
+	var lower_rules = current.save.rules_for("LL2")
 	var automatic := LeagueSegunda.automatic(current, "LL2", lower_rules)
 	assert_eq(automatic.size(), 2, "the filial cost the tier an automatic place")
 	assert_false(automatic.has(leader), "a filial went up automatically")
@@ -396,7 +396,7 @@ func test_a_filial_never_takes_a_promotion_place() -> void:
 
 
 func test_a_lone_tier_plays_no_spanish_tie() -> void:
-	var solo := _lone("LL2")
+	var solo = _lone("LL2")
 	assert_eq(solo.save.actives, ["LL"], "the lone save still carries La Liga 2")
 	assert_true(LeaguePlayoffs.build(solo, "LL2").is_empty(),
 		"La Liga 2 played a bracket without La Liga above it")
@@ -415,7 +415,7 @@ func test_the_readings_refuse_what_they_cannot_settle() -> void:
 		"a missing season promoted a club")
 	var thin := LeagueRules.template("LL2")
 	thin["promotion_playoff_places"] = 2
-	var open_season := _fresh()
+	var open_season = _fresh()
 	assert_true(LeagueSegunda.build(open_season, "LL2", thin).is_empty(),
 		"a two-team bracket was played")
 	assert_eq(LeagueSegunda.eligible(open_season, "LL2").size(), 20,
@@ -423,7 +423,7 @@ func test_the_readings_refuse_what_they_cannot_settle() -> void:
 	assert_eq(LeagueSegunda.ladder(open_season, "LL2", LeagueRules.template("LL2"))["automatic"].size(),
 		2, "the ladder doesn't promote two")
 	open_season.close()
-	var early := _unfinished()
+	var early = _unfinished()
 	assert_true(LeagueSegunda.build(early, "LL2", LeagueRules.template("LL2")).is_empty(),
 		"an unfinished season played a bracket")
 	early.close()

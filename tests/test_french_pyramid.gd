@@ -7,7 +7,7 @@ const SEED := 4242
 const FRENCH := ["FL", "FL2"]
 const PRISTINE := "_pristine.sqlite"
 
-var season: LeagueSeason = null
+var season = null
 var slug := ""
 var expected_bracket: Dictionary = {}
 
@@ -45,8 +45,8 @@ func _clean() -> void:
 			DirAccess.remove_absolute(SAVE_DIR.path_join(name))
 
 
-func _finished(name: String, seed: int, comps: Array) -> LeagueSeason:
-	var built := LeagueSeason.create(name, "generated", "fixture_days", seed, comps)
+func _finished(name: String, seed: int, comps: Array):
+	var built = TestPristineSeasons.create(name, "generated", "fixture_days", seed, comps)
 	if built == null:
 		return null
 	TestSeasonMint.mark_finished(built)
@@ -59,7 +59,7 @@ func _snapshot_as(name: String) -> void:
 	TestSeasonMint.snapshot(season, SAVE_DIR, name)
 
 
-func _fresh() -> LeagueSeason:
+func _fresh():
 	if season != null:
 		season.close()
 	season = TestSeasonMint.restore(SAVE_DIR, slug, PRISTINE)
@@ -124,7 +124,7 @@ func test_the_bands_read_each_french_tier() -> void:
 
 
 func test_the_pair_builds_two_full_calendars() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	assert_eq(current.save.competition_ids(), FRENCH, "the save lost a tier")
 	assert_eq(current.record.fixtures.all(-1, "FL").size(), 306, "Ligue 1 is not a double round robin")
 	assert_eq(current.record.fixtures.all(-1, "FL2").size(), 306, "Ligue 2 is not a double round robin")
@@ -134,7 +134,7 @@ func test_the_pair_builds_two_full_calendars() -> void:
 
 
 func test_the_stepladder_brackets_three_rounds() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	var bracket := LeaguePlayoffs.build(current, "FL2")
 	assert_false(bracket.is_empty(), "a finished Ligue 2 has no stepladder")
 	assert_eq(str(bracket["format"]), "french_ligue2_ladder", "the bracket changed shape")
@@ -156,7 +156,7 @@ func test_the_stepladder_brackets_three_rounds() -> void:
 
 
 func test_the_barrage_legs_open_at_the_ligue_two_club() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	var bracket := LeaguePlayoffs.build(current, "FL2")
 	var barrage: Dictionary = ((bracket["rounds"] as Array)[2] as Dictionary)["ties"][0]
 	var legs: Array = barrage["legs"]
@@ -174,8 +174,8 @@ func test_the_barrage_legs_open_at_the_ligue_two_club() -> void:
 
 
 func test_the_conditional_swap_keeps_both_leagues_at_eighteen() -> void:
-	var current := _fresh()
-	var summary := current.summary()
+	var current = _fresh()
+	var summary = current.summary()
 	var pyramid: Dictionary = summary.get("pyramid", {})
 	assert_true(bool(pyramid.get("applied", false)), "the French swap was never applied")
 	var links: Array = pyramid.get("links", [])
@@ -191,7 +191,7 @@ func test_the_conditional_swap_keeps_both_leagues_at_eighteen() -> void:
 
 
 func test_one_seed_settles_one_stepladder() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	var bracket := LeaguePlayoffs.build(current, "FL2")
 	current.close()
 	assert_eq(bracket["rounds"], expected_bracket["rounds"],
@@ -221,7 +221,7 @@ func test_the_lower_two_host_moves_the_club_two_divisions_down() -> void:
 
 
 func test_the_ladder_guards_refuse_what_is_not_a_finished_pair() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	assert_false(FrenchLigue2Ladder.runs(null, "FL2"), "a null season ran the ladder")
 	assert_false(FrenchLigue2Ladder.runs(current, "FL"), "the ladder ran off Ligue 1")
 	assert_false(FrenchLigue2Ladder.format({"playoff_format": "dutch_nacompetitie"}),
@@ -235,7 +235,7 @@ func test_the_ladder_guards_refuse_what_is_not_a_finished_pair() -> void:
 
 
 func test_a_single_playoff_tie_goes_straight_to_penalties() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	var table: Array = current.record.standings.table("FL2")
 	var high := LeagueTie.seed_at(table, 3)
 	var low := LeagueTie.seed_at(table, 4)
@@ -250,7 +250,7 @@ func test_a_single_playoff_tie_goes_straight_to_penalties() -> void:
 
 
 func test_the_barrage_reads_both_legs_and_can_reach_extra_time() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	var top_table: Array = current.record.standings.table("FL")
 	var second_table: Array = current.record.standings.table("FL2")
 	var top := LeagueTie.seed_at(top_table, top_table.size() - 3)
@@ -279,7 +279,7 @@ func test_a_missing_side_falls_back_to_the_last_seed() -> void:
 
 
 func test_the_geometry_reads_the_two_division_host_and_the_conditional_balance() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	var fl := str(PLRepositoryCatalogue.shared().club_ids("FL")[0])
 	var fl2 := str(PLRepositoryCatalogue.shared().club_ids("FL2")[0])
 	var stub := ""
@@ -290,8 +290,8 @@ func test_the_geometry_reads_the_two_division_host_and_the_conditional_balance()
 		"the oracle did not hand a two-division tie to the lower club")
 	assert_eq(GeometryCupScopes.host_home("lower_two", fl, fl2), fl,
 		"the oracle moved a one-division tie off the first club drawn")
-	var rules := current.save.rules_for("FL2")
-	var top_rules := current.save.rules_for("FL")
+	var rules = current.save.rules_for("FL2")
+	var top_rules = current.save.rules_for("FL")
 	var balanced := GeometryPyramidScopes.conditional_balance("FL", "FL2", rules,
 		int(top_rules.get("relegation_places", 0)))
 	assert_true(balanced.is_empty(), "the balanced French pair was reported")
