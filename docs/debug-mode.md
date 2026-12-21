@@ -33,6 +33,19 @@ league / wiki state signals, interest toggles, left clicks and taps (HUD door,
 player, pre-match door or the Control under the pointer), key presses (key name
 only, never mouse movement) and match lifecycle events. It reads no RNG.
 
+## Match trace
+
+`DebugHost` turns `engine.trace_enabled` on for the live engine and rebinds on
+every new match. Every guarded sim call site emits one entry (`pass`, `claim`,
+`dribble`, `tackle`, `shot`, `save`, `run_start`, `press_switch`, `gk_dive`,
+`out_of_play`, `restart_exec` plus every match event). The last 1,000 entries
+are kept, with 600 frames of ball, referee and player kinematics at 10 Hz in
+packed arrays. `query()` filters by clock, tick, type and player and adds
+one-line timeline strings.
+
+Formal checks: `data/match_trace_constraints.md` (zero perturbation, ledger
+parity, frame fidelity); full matches via `tools/sim/match_trace.gd`.
+
 ## Code map
 
 | Path | Role |
@@ -42,6 +55,8 @@ only, never mouse movement) and match lifecycle events. It reads no RNG.
 | `scripts/debug/debug_badge.gd` | Theme-styled status badge |
 | `scripts/debug/debug_breadcrumbs.gd` · `debug_breadcrumb_feed.gd` | Ring buffer · signal and input wiring |
 | `scripts/debug/debug_screens.gd` · `debug_ui_tree.gd` | Current screen name · pointer target lookup |
+| `scripts/sim/match_engine/match_trace.gd` | Pure payload builders (sim side) |
+| `scripts/debug/debug_match_trace.gd` · `debug_trace_format.gd` | Trace ring buffers · timeline lines |
 
 Rules: the sim (`scripts/sim/**`) never loads `scripts/debug/**`. Debug chrome is
 built in code from `UiTheme`, so it adds no painted canvas and no catalogue
