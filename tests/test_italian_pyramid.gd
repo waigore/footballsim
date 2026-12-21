@@ -8,7 +8,7 @@ const ITALIAN := ["SA", "SB"]
 const PRISTINE := "_pristine.sqlite"
 const EARLY := "_early.sqlite"
 
-var season: LeagueSeason = null
+var season = null
 var slug := ""
 var expected_bracket: Dictionary = {}
 var expected_playout: Dictionary = {}
@@ -20,7 +20,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	season = LeagueSeason.create("Italian Pair", "generated", "fixture_days", SEED, ITALIAN)
+	season = TestPristineSeasons.create("Italian Pair", "generated", "fixture_days", SEED, ITALIAN)
 	assert_not_null(season, "the Italian pair season was not created")
 	slug = season.save.slug
 	_snapshot_as(EARLY)
@@ -47,7 +47,7 @@ func _clean() -> void:
 			DirAccess.remove_absolute(SAVE_DIR.path_join(name))
 
 
-func _mark_finished(built: LeagueSeason) -> void:
+func _mark_finished(built) -> void:
 	var scored := {}
 	for i in range(20):
 		scored[i] = 40 - i * 2
@@ -91,24 +91,24 @@ func _snapshot_as(name: String) -> void:
 	season.save.ensure_open()
 
 
-func _restore(name: String) -> LeagueSeason:
+func _restore(name: String):
 	season = TestSeasonMint.restore(SAVE_DIR, slug, name, season)
 	assert_not_null(season, "the %s Italian save did not reopen" % name)
 	return season
 
 
-func _fresh() -> LeagueSeason:
+func _fresh():
 	return _restore(PRISTINE)
 
 
-func _current() -> LeagueSeason:
-	if season == null or LeagueSeason.active != season:
+func _current():
+	if season == null or not TestPristineSeasons.is_active(season):
 		season = _restore(PRISTINE)
 	return season
 
 
-func _lone(drop: String) -> LeagueSeason:
-	var current := _fresh()
+func _lone(drop: String):
+	var current = _fresh()
 	PLDatabase.execute("UPDATE save_competition SET active = 0 WHERE competition_id = ?;", [drop])
 	var keep: Array = []
 	for cid in current.save.actives:
@@ -196,7 +196,7 @@ func test_the_bands_read_each_italian_tier() -> void:
 
 
 func test_the_pair_builds_two_full_calendars() -> void:
-	var current := _current()
+	var current = _current()
 	assert_eq(current.save.competition_ids(), ITALIAN, "the save lost a tier")
 	var total := int(PLDatabase.row(
 		"SELECT COUNT(*) AS n FROM league_fixture WHERE stage <> ?;",
@@ -213,12 +213,12 @@ func test_the_pair_builds_two_full_calendars() -> void:
 
 
 func test_the_bracket_is_the_italian_six() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	var bracket := LeaguePlayoffs.build(current, "SB")
 	assert_false(bracket.is_empty(), "a finished Serie B has no bracket")
 	assert_eq(str(bracket["format"]), "serie_b_six", "Serie B is not on its own bracket")
 	assert_false(bool(bracket.get("skipped", false)), "a 14-point gap did not apply")
-	var table := current.record.standings.table("SB")
+	var table = current.record.standings.table("SB")
 	var seeds: Array = []
 	for i in range(2, 8):
 		seeds.append(str((table[i] as Dictionary)["club_id"]))
@@ -262,7 +262,7 @@ func test_the_bracket_is_the_italian_six() -> void:
 
 
 func test_one_seed_settles_one_bracket() -> void:
-	var again := _fresh()
+	var again = _fresh()
 	var bracket := LeaguePlayoffs.build(again, "SB")
 	again.close()
 	assert_eq(str(bracket["winner_club_id"]), str(expected_bracket["winner_club_id"]),
@@ -271,8 +271,8 @@ func test_one_seed_settles_one_bracket() -> void:
 
 
 func test_the_playout_is_sixteenth_against_seventeenth() -> void:
-	var current := _fresh()
-	var rules := current.save.rules_for("SB")
+	var current = _fresh()
+	var rules = current.save.rules_for("SB")
 	var tie := LeagueSerieB.playout(current, "SB", rules)
 	assert_false(tie.is_empty(), "a finished Serie B has no play-out")
 	assert_eq(int(tie["high_position"]), 16, "the play-out is not the sixteenth place")
@@ -294,8 +294,8 @@ func test_the_playout_is_sixteenth_against_seventeenth() -> void:
 
 
 func test_the_playout_marks_one_more_relegated_club() -> void:
-	var current := _fresh()
-	var summary := current.summary()
+	var current = _fresh()
+	var summary = current.summary()
 	var ties: Dictionary = summary.get("playout", {})
 	assert_true(ties.has("SB"), "the podium lost the play-out")
 	var tie: Dictionary = ties["SB"]
@@ -319,8 +319,8 @@ func test_the_playout_marks_one_more_relegated_club() -> void:
 
 
 func test_the_swap_promotes_three_and_drops_three() -> void:
-	var current := _fresh()
-	var summary := current.summary()
+	var current = _fresh()
+	var summary = current.summary()
 	var pyramid: Dictionary = summary.get("pyramid", {})
 	assert_true(bool(pyramid.get("applied", false)), "the Italian swap was never applied")
 	var links: Array = pyramid.get("links", [])
@@ -337,7 +337,7 @@ func test_the_swap_promotes_three_and_drops_three() -> void:
 	assert_eq(int(PLCompetitions.clubs("SA")), 20, "Serie A changed size in the swap")
 	assert_eq(int(PLCompetitions.clubs("SB")), 20, "Serie B changed size in the swap")
 	assert_eq(current.save.status(), "complete", "the save is not marked complete")
-	var again := current.summary()
+	var again = current.summary()
 	var again_links: Array = (again.get("pyramid", {}) as Dictionary).get("links", [])
 	assert_eq(again_links.size(), links.size(), "a second summary settled a different swap")
 	assert_eq(str((again_links[0] as Dictionary)["to_top"]), str(link["to_top"]),
@@ -349,9 +349,9 @@ func test_the_swap_promotes_three_and_drops_three() -> void:
 
 
 func test_the_gap_of_fourteen_skips_the_bracket() -> void:
-	var current := _fresh()
-	var table := current.record.standings.table("SB")
-	var rules := current.save.rules_for("SB")
+	var current = _fresh()
+	var table = current.record.standings.table("SB")
+	var rules = current.save.rules_for("SB")
 	_set_points(table, [100, 96, 90, 76, 60, 55, 50, 46])
 	assert_false(LeagueSerieB.skips(current, "SB", rules), "a 14-point gap skipped the bracket")
 	var bracket := LeaguePlayoffs.build(current, "SB")
@@ -372,7 +372,7 @@ func test_the_gap_of_fourteen_skips_the_bracket() -> void:
 
 
 func test_a_lone_tier_plays_no_italian_tie() -> void:
-	var solo := _lone("SB")
+	var solo = _lone("SB")
 	assert_eq(solo.save.actives, ["SA"], "the lone save still carries Serie B")
 	assert_true(LeaguePlayoffs.build(solo, "SB").is_empty(),
 		"Serie B played a bracket without Serie A above it")
@@ -390,8 +390,8 @@ func _set_points(table: Array, targets: Array) -> void:
 			[points, str(row["club_id"])])
 
 func test_the_season_without_its_second_tier_settles_no_playout() -> void:
-	var solo := _lone("SB")
-	var summary := solo.summary()
+	var solo = _lone("SB")
+	var summary = solo.summary()
 	assert_false(summary.has("playout"), "a one-tier Italian season grew a play-out")
 	assert_eq((summary.get("competitions", []) as Array).size(), 1, "the lone podium lost its league")
 	solo.close()
@@ -399,9 +399,9 @@ func test_the_season_without_its_second_tier_settles_no_playout() -> void:
 
 
 func test_the_helpers_settle_every_kind_of_tie() -> void:
-	var current := _fresh()
-	var rules := current.save.rules_for("SB")
-	var table := current.record.standings.table("SB")
+	var current = _fresh()
+	var rules = current.save.rules_for("SB")
+	var table = current.record.standings.table("SB")
 	var high := {"club_id": str(table[2]["club_id"]), "name": str(table[2]["club_name"]),
 		"position": 3, "points": 60}
 	var low := {"club_id": str(table[5]["club_id"]), "name": str(table[5]["club_name"]),
@@ -443,7 +443,7 @@ func test_the_italian_readings_refuse_what_they_cannot_settle() -> void:
 	assert_true(LeagueSerieB.playout(null, "SB", plain).is_empty(),
 		"a missing season played a play-out")
 	assert_true(LeagueSerieB.playouts(null).is_empty(), "a missing season listed a play-out")
-	var open := _fresh()
+	var open = _fresh()
 	assert_false(LeagueSerieB.skips(open, "SB", plain), "a zero gap skipped the bracket")
 	assert_true(LeagueSerieB.playout(open, "PL", plain).is_empty(),
 		"a competition outside the save played a play-out")
@@ -451,19 +451,19 @@ func test_the_italian_readings_refuse_what_they_cannot_settle() -> void:
 	none["playout_places"] = 0
 	assert_true(LeagueSerieB.playout(open, "SB", none).is_empty(),
 		"a tier with no play-out places played one")
-	var thin := open.save.rules_for("SB").duplicate(true)
+	var thin = open.save.rules_for("SB").duplicate(true)
 	thin["promotion_playoff_places"] = 2
 	LeagueRules.write("SB", thin)
 	open.save.rules_by = LeagueRules.read_all()
 	assert_true(LeaguePlayoffs.build(open, "SB").is_empty(), "a two-team bracket was played")
-	var deep := open.save.rules_for("SB").duplicate(true)
+	var deep = open.save.rules_for("SB").duplicate(true)
 	deep["relegation_places"] = 25
 	LeagueRules.write("SB", deep)
 	open.save.rules_by = LeagueRules.read_all()
 	assert_true(LeagueSerieB.playout(open, "SB", deep).is_empty(),
 		"a play-out fell off the bottom of the table")
 	open.close()
-	var early := _restore(EARLY)
+	var early = _restore(EARLY)
 	assert_not_null(early, "the early Italian pair was not restored")
 	assert_true(LeagueSerieB.playout(early, "SB", plain).is_empty(),
 		"an unfinished season played a play-out")
@@ -487,8 +487,8 @@ func test_the_ui_names_the_playout() -> void:
 
 
 func _tie_pair(competition_id: String) -> Array:
-	var current := _fresh()
-	var table := current.record.standings.table(competition_id)
+	var current = _fresh()
+	var table = current.record.standings.table(competition_id)
 	var high := {"club_id": str(table[2]["club_id"]), "name": str(table[2]["club_name"]),
 		"position": 3, "points": 70}
 	var low := {"club_id": str(table[5]["club_id"]), "name": str(table[5]["club_name"]),
@@ -497,7 +497,7 @@ func _tie_pair(competition_id: String) -> Array:
 
 
 func test_the_tie_seed_is_the_models_key() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	var expected := int(current.rng.seed) + LeagueTie.hash_key("SB|FINAL|A|B")
 	assert_eq(LeagueTie.seed_for(current, "SB", "FINAL", "A", "B"), expected,
 		"the tie seed no longer reads the season plus the key hash")
