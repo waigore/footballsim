@@ -1,6 +1,8 @@
 class_name LeagueStandingsLocks
 extends RefCounted
 
+const SPLIT_META := {"SPL": "spl_split_lock", "GSL": "slg_split_lock", "CZ1": "cz1_split_lock"}
+
 
 static func apply_points(save: LeagueSave, acc: Dictionary) -> void:
 	if save == null:
@@ -20,16 +22,9 @@ static func apply_points(save: LeagueSave, acc: Dictionary) -> void:
 
 
 static func lock_of(save: LeagueSave, competition_id: String) -> Dictionary:
-	if save == null:
+	if save == null or not SPLIT_META.has(competition_id):
 		return {}
-	var key := ""
-	if competition_id == "SPL":
-		key = "spl_split_lock"
-	elif competition_id == "GSL":
-		key = "slg_split_lock"
-	else:
-		return {}
-	var raw := str(save.meta.get(key, ""))
+	var raw := str(save.meta.get(SPLIT_META[competition_id], ""))
 	if raw == "":
 		return {}
 	var parsed: Variant = JSON.parse_string(raw)
@@ -38,20 +33,11 @@ static func lock_of(save: LeagueSave, competition_id: String) -> Dictionary:
 
 static func half_locked(competition_id: String, rows: Array, lock: Dictionary) -> Array:
 	var band := {}
-	var tail := 2
-	if lock.has("championship"):
-		tail = 3
-		for club_id in (lock.get("championship", []) as Array):
-			band[str(club_id)] = 0
-		for club_id in (lock.get("europe", []) as Array):
-			band[str(club_id)] = 1
-		for club_id in (lock.get("relegation", []) as Array):
-			band[str(club_id)] = 2
-	else:
-		for club_id in (lock.get("top", []) as Array):
-			band[str(club_id)] = 0
-		for club_id in (lock.get("bottom", []) as Array):
-			band[str(club_id)] = 1
+	var band_rows := TffHeadToHead.bands(lock)
+	var tail := band_rows.size()
+	for index in range(tail):
+		for club_id in (band_rows[index] as Array):
+			band[str(club_id)] = index
 	var cmp := LeagueStandingsRank.rank_order(LeagueStandingsOrder.wins_before_gd(competition_id))
 	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		var ha := int(band.get(str(a.get("club_id", "")), tail))
