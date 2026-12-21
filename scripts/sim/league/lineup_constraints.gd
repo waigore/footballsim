@@ -38,7 +38,7 @@ static func scan(scope: String, club_id: String, competition_id: String = "",
 	if bool(overrides.get("check_saved", false)):
 		if not saved_matches(club_id, competition_id, stage):
 			found.append(breach(ID_SAVED, "the saved XI is not the composed XI"))
-		elif not _saved_names_keeper(team, competition_id, stage):
+		elif not LineupKeeperScopes.saved_names_keeper(team, competition_id, stage):
 			found.append(breach(ID_SAVED, "the saved XI names a different keeper"))
 	return _finish(scope, found)
 
@@ -55,9 +55,9 @@ static func evaluate(team: Dictionary, competition_id: String, stage: String,
 		if id != "" and not ineligible.has(id) and not unavailable.has(id):
 			fit += 1
 	var found: Array = []
-	found.append_array(_catalogue(team))
-	found.append_array(_shirt(team, competition_id, stage))
-	found.append_array(_selection(team, competition_id, stage))
+	found.append_array(LineupShapeScopes.catalogue_breaches(team))
+	found.append_array(LineupShapeScopes.shirt_breaches(team, competition_id, stage))
+	found.append_array(LineupShapeScopes.selection_breaches(team, competition_id, stage))
 	found.append_array(_turkey_limits(team, competition_id, stage, xi, pool, ineligible,
 		unavailable))
 	found.append_array(_sheet_limits(team, competition_id, xi, pool, ineligible, unavailable))
@@ -69,11 +69,12 @@ static func evaluate(team: Dictionary, competition_id: String, stage: String,
 		var other := str(p.get("id", ""))
 		if other != "" and unavailable.has(other) and not ineligible.has(other):
 			found.append(breach(ID_UNAVAILABLE, "%s is unavailable for %s" % [other, competition_id]))
-	var keepers_fit := _keepers_fit(pool, ineligible, unavailable)
-	if keepers_fit > 0 and _keepers_in(xi) != 1:
-		found.append(breach(ID_KEEPER, "the XI holds %d keepers" % _keepers_in(xi)))
+	var keepers_fit := LineupKeeperScopes.keepers_fit(pool, ineligible, unavailable)
+	if keepers_fit > 0 and LineupKeeperScopes.keepers_in(xi) != 1:
+		found.append(breach(ID_KEEPER,
+			"the XI holds %d keepers" % LineupKeeperScopes.keepers_in(xi)))
 	elif keepers_fit == 0 and xi.size() >= MIN_PLAYERS \
-			and not _nominated_first(xi, unavailable):
+			and not LineupKeeperScopes.nominated_first(xi, unavailable):
 		found.append(breach(ID_KEEPER, "the keeper slot is not the nominated stand-in"))
 	found.append_array(_floor(xi.size(), fit, bool(overrides.get("kicked_off", false))))
 	return found
@@ -87,81 +88,6 @@ static func _floor(size: int, fit: int, kicked_off: bool) -> Array:
 		return []
 	return [breach(ID_FLOOR, "the side has %d fielded and %d fit bodies, below the floor of %d"
 		% [size, fit, MIN_PLAYERS])]
-
-
-static func _catalogue(team: Dictionary) -> Array:
-	var found: Array = []
-	var chosen := str(team.get("formation", TeamData.DEFAULT_FORMATION))
-	if not TeamData.is_catalogue(chosen):
-		found.append(breach(ID_CATALOGUE, "the club fields %s, which is off the catalogue" % chosen))
-	for key in ["preferred_formation", "second_formation"]:
-		var named := str(team.get(key, ""))
-		if named != "" and not TeamData.is_catalogue(named):
-			found.append(breach(ID_CATALOGUE, "%s names %s, which is off the catalogue" % [key, named]))
-	return found
-
-
-static func _shirt(team: Dictionary, competition_id: String, stage: String) -> Array:
-	var xi := LineupSelection.pick(team, competition_id, stage)
-	if xi.is_empty():
-		return []
-	var found: Array = []
-	var seen := {}
-	for p in xi:
-		var shirt := int(p.get("shirt", 0))
-		if shirt < 1 or shirt > xi.size():
-			found.append(breach(ID_SHIRT, "shirt %d is off the board" % shirt))
-			continue
-		if seen.has(shirt):
-			found.append(breach(ID_SHIRT, "two bodies fill shirt %d" % shirt))
-		seen[shirt] = true
-	if seen.size() != xi.size():
-		found.append(breach(ID_SHIRT, "the XI fills %d of %d shirts" % [seen.size(), xi.size()]))
-	var saved := saved_xi(team)
-	if not saved.is_empty():
-		var composed: Array = []
-		for p in xi:
-			composed.append(str(p.get("id", "")))
-		if saved.size() != composed.size():
-			found.append(breach(ID_STAND, "the saved XI holds %d shirts, the composed one %d"
-				% [saved.size(), composed.size()]))
-		else:
-			for i in range(saved.size()):
-				if str(saved[i].get("id", "")) != composed[i]:
-					found.append(breach(ID_STAND,
-						"the saved shirt %d is not the composed one" % (i + 1)))
-					break
-	return found
-
-
-static func _selection(team: Dictionary, competition_id: String, stage: String) -> Array:
-	var found: Array = []
-	var choice := LineupSelection.choose(team, competition_id, stage)
-	var preferred := str(team.get("preferred_formation", team.get("formation", "")))
-	if preferred == "":
-		preferred = str(team.get("formation", ""))
-	if not TeamData.is_catalogue(preferred):
-		return found
-	var second := str(team.get("second_formation", ""))
-	var preferred_xi := LineupSelection.pick_in(team, preferred, competition_id, stage)
-	var chosen := str(choice.get("chosen", ""))
-	if second == "" or not TeamData.is_catalogue(second) or second == preferred:
-		if chosen != preferred:
-			found.append(breach(ID_PREFERRED, "a club with no alternative left its preferred shape"))
-	else:
-		var second_xi := LineupSelection.pick_in(team, second, competition_id, stage)
-		var gap := LineupSelection.shirt_score_sum(second_xi) - LineupSelection.shirt_score_sum(preferred_xi)
-		var bar := LineupSelection.stubbornness_bar(JobPersona.profile(str(team.get("id", ""))))
-		if chosen == preferred and gap > bar:
-			found.append(breach(ID_PREFERRED, "the preferred shape stayed though %d clears %d" % [gap, bar]))
-		elif chosen != preferred and gap <= bar:
-			found.append(breach(ID_PREFERRED, "the shape switched though %d is inside %d" % [gap, bar]))
-	var again := LineupSelection.choose(team, competition_id, stage)
-	if str(again.get("chosen", "")) != chosen:
-		found.append(breach(ID_PURE, "two picks of the same squad chose different shapes"))
-	if str(Tactics.from_team(team, JobPersona.profile(str(team.get("id", "")))).formation) != str(team.get("formation", "")):
-		found.append(breach(ID_ONE_SHAPE, "the engine would field a shape the club row does not carry"))
-	return found
 
 
 static func _turkey_limits(team: Dictionary, competition_id: String, stage: String,
@@ -272,57 +198,6 @@ static func _pool(team: Dictionary) -> Array:
 static func _ineligible(club_id: String, competition_id: String,
 		stage: String) -> Dictionary:
 	return LineupEligibility.ineligible(club_id, competition_id, stage)
-
-
-static func _keepers_fit(pool: Array, ineligible: Dictionary,
-		unavailable: Dictionary) -> int:
-	var count := 0
-	for p in pool:
-		var id := str(p.get("id", ""))
-		if str(p.get("role", "")) != "GK" or id == "":
-			continue
-		if ineligible.has(id) or unavailable.has(id):
-			continue
-		count += 1
-	return count
-
-
-static func _nominated_first(xi: Array, unavailable: Dictionary) -> bool:
-	var fit_outfield: Array = []
-	for p in xi:
-		if str(p.get("role", "")) == "GK":
-			continue
-		if unavailable.has(str(p.get("id", ""))):
-			continue
-		fit_outfield.append(p)
-	var nominated: Variant = KeeperNomination.stand_in(fit_outfield)
-	if nominated == null:
-		nominated = KeeperNomination.stand_in(xi)
-	if nominated == null:
-		return true
-	return str((xi[0] as Dictionary).get("id", "")) == str((nominated as Dictionary)["id"])
-
-
-static func _saved_names_keeper(team: Dictionary, competition_id: String,
-		stage: String) -> bool:
-	var picked := LineupSelection.pick(team, competition_id, stage)
-	var saved := saved_xi(team)
-	if picked.is_empty() or saved.is_empty():
-		return true
-	if keeper_id(picked) != keeper_id(saved):
-		return false
-	var nominee: Variant = KeeperNomination.pick(saved)
-	if nominee == null:
-		return true
-	return str((saved[0] as Dictionary).get("id", "")) == str((nominee as Dictionary)["id"])
-
-
-static func _keepers_in(xi: Array) -> int:
-	var count := 0
-	for p in xi:
-		if str(p.get("role", "")) == "GK":
-			count += 1
-	return count
 
 
 static func _ids(xi: Array) -> Dictionary:
