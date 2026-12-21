@@ -140,6 +140,7 @@ func test_capture_selects_annotates_and_shows_a_key() -> void:
 	assert_eq(cap.key_dialog.field.text, "DBG-7K3Q9", "key shown")
 	cap.key_dialog.copy()
 	assert_eq(cap.key_dialog.copy_door.text, "Copied", "copy feedback")
+	assert_eq(Clipboard.last, "DBG-7K3Q9", "key on the clipboard")
 	var closed: Array = [0]
 	cap.closed.connect(func() -> void: closed[0] += 1)
 	cap.back()

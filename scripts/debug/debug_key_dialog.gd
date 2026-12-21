@@ -4,6 +4,8 @@ extends CenterContainer
 
 signal closed
 
+const COPY_HINT := "Key (Ctrl/Cmd-C ready):"
+
 var field: LineEdit = null
 var copy_door: DoorButton = null
 var summary: Label = null
@@ -17,7 +19,7 @@ func _init() -> void:
 	add_child(parts[0])
 	var rows: VBoxContainer = parts[1]
 	rows.add_child(DebugChromeKit.label("Incident saved", &"Band"))
-	rows.add_child(DebugChromeKit.label("Key (%s ready):" % DisplayCaps.primary_shortcut("C"), &"Dim"))
+	rows.add_child(DebugChromeKit.label(COPY_HINT, &"Dim"))
 	field = LineEdit.new()
 	field.name = "Key"
 	field.editable = false
@@ -45,5 +47,5 @@ func open(key: String, saved: String) -> void:
 
 
 func copy() -> void:
-	DisplayServer.clipboard_set(field.text)
+	Clipboard.copy(field.text)
 	copy_door.setup("Copied")

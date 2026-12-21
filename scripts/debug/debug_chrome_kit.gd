@@ -26,11 +26,11 @@ static func sheet(node_name: String) -> Array:
 	return [panel, rows]
 
 
-static func label(text: String, role: StringName = &"Body") -> Label:
+static func label(text: String, role: StringName = &"Body", wrap: bool = true) -> Label:
 	var out := Label.new()
 	out.text = text
 	out.theme_type_variation = role
-	out.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	out.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wrap else TextServer.AUTOWRAP_OFF
 	out.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return out
 

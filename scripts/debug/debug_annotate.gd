@@ -28,7 +28,7 @@ func _init() -> void:
 	rows.add_child(DebugChromeKit.label("Annotate incident", &"Band"))
 	bug_door = DebugChromeKit.door("Bug", set_tag.bind("bug"))
 	idea_door = DebugChromeKit.door("Enhancement", set_tag.bind("enhancement"))
-	rows.add_child(DebugChromeKit.row([DebugChromeKit.label("Tag", &"Dim"), bug_door, idea_door]))
+	rows.add_child(DebugChromeKit.row([DebugChromeKit.label("Tag", &"Dim", false), bug_door, idea_door]))
 	rows.add_child(DebugChromeKit.label("Comment (required):", &"Dim"))
 	comment = TextEdit.new()
 	comment.name = "Comment"

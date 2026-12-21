@@ -10,6 +10,8 @@ const MIN_SIDE := 8.0
 const BORDER := 2
 const BANNER := "CAPTURE MODE · Drag to select · Esc / Cancel to exit"
 const SMALL_HINT := "Drag a larger area"
+const INSET := 8
+const CANCEL_W := 120.0
 
 var stage := "select"
 var dragging := false
@@ -33,11 +35,7 @@ func _init() -> void:
 	scrim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(scrim)
-	var banner := DebugChromeKit.row([DebugChromeKit.label(BANNER, &"Gold"),
-		DebugChromeKit.door("Cancel", cancel)])
-	banner.name = "Banner"
-	banner.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	add_child(banner)
+	add_child(_banner())
 	box = Panel.new()
 	box.name = "Selection"
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -48,10 +46,9 @@ func _init() -> void:
 	box.add_theme_stylebox_override("panel", frame)
 	box.visible = false
 	add_child(box)
-	readout = DebugChromeKit.label("", &"Caption")
-	readout.autowrap_mode = TextServer.AUTOWRAP_OFF
+	readout = DebugChromeKit.label("", &"Caption", false)
 	add_child(readout)
-	hint = DebugChromeKit.label(SMALL_HINT, &"Gold")
+	hint = DebugChromeKit.label(SMALL_HINT, &"Gold", false)
 	hint.set_anchors_preset(Control.PRESET_CENTER)
 	hint.visible = false
 	add_child(hint)
@@ -63,6 +60,23 @@ func _init() -> void:
 	key_dialog = DebugKeyDialog.new()
 	key_dialog.closed.connect(closed.emit)
 	add_child(key_dialog)
+
+
+func _banner() -> PanelContainer:
+	var banner := PanelContainer.new()
+	banner.name = "Banner"
+	banner.add_theme_stylebox_override("panel", UiTheme.style(&"Panel", &"chip"))
+	banner.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	for side in ["left", "top", "right"]:
+		banner.set("offset_" + side, float(INSET) * (-1.0 if side == "right" else 1.0))
+	var text := DebugChromeKit.label(BANNER, &"Gold", false)
+	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var door := DebugChromeKit.door("Cancel", cancel)
+	door.size_flags_horizontal = Control.SIZE_SHRINK_END
+	door.custom_minimum_size.x = CANCEL_W
+	banner.add_child(DebugChromeKit.row([text, door]))
+	return banner
 
 
 static func span(a: Vector2, b: Vector2) -> Rect2:
