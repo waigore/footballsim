@@ -24,7 +24,7 @@ static func finish_late(seed_in: int, home: String, away: String) -> Dictionary:
 		"phase": str(eng.phase),
 		"score": [int(eng.score[0]), int(eng.score[1])],
 	}
-	PLSimStats.record_match(eng)
+	LeagueSettle.record_match(eng)
 	return facts
 
 
@@ -62,7 +62,7 @@ static func finish_skipped_goal(seed_in: int, home: String, away: String) -> Dic
 	for i in range(650):
 		eng._emit("pass", "pass %d" % i, 0, eng.players[0])
 	var completed := eng.run_to_full_time()
-	PLSimStats.record_match(eng)
+	LeagueSettle.record_match(eng)
 	return {"completed": completed, "bench": bench, "scorer_key": str(scorer.key)}
 
 
