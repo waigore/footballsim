@@ -5,8 +5,9 @@ extends RefCounted
 const META := "cup_pools"
 const TOP := {"England": "PL", "Spain": "LL", "Germany": "BL", "Italy": "SA",
 	"Netherlands": "ER", "France": "FL", "Portugal": "LP1", "Belgium": "JP",
-	"Scotland": "SPL", "Greece": "GSL", "Czechia": "CZ1",
+	"Scotland": "SPL", "Greece": "GSL", "Czechia": "CZ1", "Norway": "ELS",
 	"Austria": "ABL"}
+const CALENDAR_YEAR := ["Norway"]
 
 
 static func rebuild(season: LeagueSeason, played_index: int, winners: Dictionary,
@@ -20,7 +21,9 @@ static func rebuild(season: LeagueSeason, played_index: int, winners: Dictionary
 	var countries: Array = []
 	for country in _active_countries(season.save):
 		var top := str(TOP.get(country, ""))
-		if top == "" or LeagueCupPoolRows.places(played_index, top).is_empty():
+		if top == "":
+			continue
+		if not CALENDAR_YEAR.has(country) and LeagueCupPoolRows.places(played_index, top).is_empty():
 			continue
 		var rows := LeagueCupPoolRows.for_country(country, played_index, winners, runners)
 		if rows.is_empty():

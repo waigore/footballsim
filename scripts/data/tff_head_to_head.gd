@@ -14,7 +14,8 @@ static func sort_table(competition_id: String, rows: Array, rules: Dictionary = 
 		seats: Dictionary = {}) -> Array:
 	if rows.size() < 2:
 		return rows
-	var groups := _groups(rows)
+	var late := bool(rules.get("gd_gf_before_h2h", false))
+	var groups := _groups(rows, late)
 	if groups.is_empty():
 		return rows
 	var country := LeagueTiers.country_of(competition_id)
@@ -60,22 +61,22 @@ static func sort_all(rows: Array, rules_for: Callable) -> Array:
 	return out
 
 
-static func _groups(rows: Array) -> Array:
+static func _groups(rows: Array, late: bool = false) -> Array:
 	var groups: Array = []
 	var current: Array = []
-	var points := 0
+	var level: Array = []
 	for raw in rows:
 		var row: Dictionary = raw
-		var p := int(row.get("points", 0))
+		var p := _level(row, late)
 		if current.is_empty():
 			current.append(row)
-			points = p
-		elif p == points:
+			level = p
+		elif p == level:
 			current.append(row)
 		else:
 			groups.append(current)
 			current = [row]
-			points = p
+			level = p
 	if not current.is_empty():
 		groups.append(current)
 	var tied := false
@@ -86,6 +87,14 @@ static func _groups(rows: Array) -> Array:
 	if not tied:
 		return []
 	return groups
+
+
+static func _level(row: Dictionary, late: bool) -> Array:
+	var points := int(row.get("points", 0))
+	if not late:
+		return [points]
+	var gf := int(row.get("gf", 0))
+	return [points, gf - int(row.get("ga", 0)), gf]
 
 
 static func _matches(competition_id: String, ids: Array) -> Array:

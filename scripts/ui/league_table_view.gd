@@ -15,6 +15,7 @@ const META_GROUP := "table_group"
 const ROW_H := 22.0
 const TAP_ROW_H := 49.0
 const ZONE_BAND_W := 4.0
+const THREE_BANDS := {14: "GSL", 16: "CZ1"}
 const TAB_H := LeagueTableLayout.TAB_H
 
 const COMPACT_COLS := LeagueColumns.COMPACT_COLS
@@ -116,22 +117,8 @@ static func _split_dividers(view: Dictionary, order: LeagueTableSort, rows: Arra
 	if int(rules.get("split_after", 0)) <= 0:
 		return []
 	var bands: Variant = rules.get("split_bands", [])
-	if bands is Array and (bands as Array).size() >= 3 and rows.size() == 14:
-		var lock := GreekSplit.locked(LeagueSave.current, "GSL")
-		var locked := not lock.is_empty()
-		var first := int((bands as Array)[0])
-		var second := first + int((bands as Array)[1])
-		var half := " · 5-8 HALVED PTS" if locked else ""
-		return [
-			{
-				"after": first, "height": 18.0, "locked": locked,
-				"label": ("1-4 / 5-8 LOCKED" if locked else "SPLIT AFTER MD 26 · 1-4 / 5-8") + half,
-			},
-			{
-				"after": second, "height": 18.0, "locked": locked,
-				"label": "5-8 LOCKED / 9-14" if locked else "SPLIT AFTER MD 26 · 5-8 / 9-14",
-			},
-		]
+	if bands is Array and (bands as Array).size() >= 3 and THREE_BANDS.has(rows.size()):
+		return _three_bands(bands, rows.size(), int(rules.get("split_after", 0)))
 	if rows.size() != 12:
 		return []
 	var lock := ScottishSplit.locked(LeagueSave.current, "SPL")
@@ -140,6 +127,33 @@ static func _split_dividers(view: Dictionary, order: LeagueTableSort, rows: Arra
 		"after": 6, "height": 18.0, "locked": locked,
 		"label": "TOP SIX / BOTTOM SIX" if locked else "TOP 6 / BOTTOM 6 SPLIT AFTER MD 33",
 	}]
+
+
+static func _three_bands(bands: Array, clubs: int, after: int) -> Array:
+	var czech := str(THREE_BANDS[clubs]) == CzechSplit.CZ1
+	var lock: Dictionary = GreekSplit.locked(LeagueSave.current, GreekSplit.GSL)
+	if czech:
+		lock = CzechSplit.locked(LeagueSave.current, CzechSplit.CZ1)
+	return band_marks(bands, clubs, after, not lock.is_empty(), czech)
+
+
+static func band_marks(bands: Array, clubs: int, after: int, locked: bool, czech: bool) -> Array:
+	var first := int(bands[0])
+	var second := first + int(bands[1])
+	var top := "1-%d" % first
+	var mid := "%d-%d" % [first + 1, second]
+	var low := "%d-%d" % [second + 1, clubs]
+	var upper := "SPLIT AFTER MD %d · %s / %s" % [after, top, mid]
+	var lower := "SPLIT AFTER MD %d · %s / %s" % [after, mid, low]
+	if locked:
+		upper = "%s / %s LOCKED" % [top, mid]
+		lower = "%s LOCKED / %s" % [mid, low]
+	if locked and not czech:
+		upper += " · %s HALVED PTS" % mid
+	return [
+		{"after": first, "height": 18.0, "locked": locked, "label": upper},
+		{"after": second, "height": 18.0, "locked": locked, "label": lower},
+	]
 
 
 static func group_ids(rows: Array) -> Array:
