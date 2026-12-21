@@ -4,6 +4,7 @@ extends RefCounted
 
 const SKIP_NAMES := ["DebugHost"]
 const MAX_NODES := 300
+const TREE_MAX := 1500
 
 
 static func screen_rect(c: Control) -> Rect2:
@@ -58,6 +59,22 @@ static func affected(root: Node, rect: Rect2, states: Dictionary = {}) -> Array:
 			stack.append(child)
 	var out: Array = []
 	_collect(root, marked, states, out)
+	return out
+
+
+static func tree(root: Node, limit: int = TREE_MAX) -> Array:
+	var out: Array = []
+	var stack: Array = [root]
+	while not stack.is_empty() and out.size() < limit:
+		var node: Node = stack.pop_back()
+		if SKIP_NAMES.has(str(node.name)):
+			continue
+		if node is CanvasItem and not shown(node as CanvasItem):
+			continue
+		out.append(info(node))
+		var kids := node.get_children()
+		kids.reverse()
+		stack.append_array(kids)
 	return out
 
 
