@@ -57,6 +57,8 @@ func _lock_out(sig: Dictionary, defender: int = -1) -> void:
 		"touch_id": int(ball.last_touch_id), "touch_time": float(ball.last_touch_time),
 		"clock": float(clock),
 	}
+	if trace_enabled:
+		_trace("out_of_play", out_state)
 	ball.owner_id = -1
 	ball.planned_goal = false
 	ball.shot_team = -1
