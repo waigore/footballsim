@@ -32,6 +32,8 @@ static func fixture(season: LeagueSeason, fx: Dictionary) -> Dictionary:
 		GreekSplit.maybe_apply(season)
 	if cid == CzechSplit.CZ1:
 		CzechSplit.maybe_apply(season)
+	if cid == AustrianSplit.ABL:
+		AustrianSplit.maybe_apply(season)
 	PLRepository.shared().invalidate()
 	return season.report(fixture_id)
 

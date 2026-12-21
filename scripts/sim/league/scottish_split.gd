@@ -18,6 +18,7 @@ static func clear(season: LeagueSeason) -> void:
 	SplitLock.clear(season, META)
 	GreekSplit.clear(season)
 	CzechSplit.clear(season)
+	AustrianSplit.clear(season)
 
 
 static func pre_split_complete(season: LeagueSeason) -> bool:
@@ -32,7 +33,8 @@ static func maybe_apply(season: LeagueSeason) -> bool:
 	var spl := _maybe_apply_spl(season)
 	var gsl := GreekSplit.maybe_apply(season)
 	var cz1 := CzechSplit.maybe_apply(season)
-	return spl or gsl or cz1
+	var abl := AustrianSplit.maybe_apply(season)
+	return spl or gsl or cz1 or abl
 
 
 static func _maybe_apply_spl(season: LeagueSeason) -> bool:
@@ -67,7 +69,8 @@ static func settle(season: LeagueSeason) -> bool:
 	var spl := SplitLock.settle(season, META)
 	var gsl := GreekSplit.settle(season)
 	var cz1 := CzechSplit.settle(season)
-	return spl or gsl or cz1
+	var abl := AustrianSplit.settle(season)
+	return spl or gsl or cz1 or abl
 
 
 static func recover(season: LeagueSeason) -> void:

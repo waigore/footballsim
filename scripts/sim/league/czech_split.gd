@@ -29,23 +29,12 @@ static func settle(season: LeagueSeason) -> bool:
 
 
 static func maybe_apply(season: LeagueSeason) -> bool:
-	var step := SplitLock.next_step(season, SPEC)
-	if step.has("rows"):
-		var rows: Array = step["rows"]
-		var ids: Array = []
-		for i in range(CLUBS):
-			ids.append(str((rows[i] as Dictionary)["club_id"]))
-		step["lock"] = {"season": season.save.season_index(), "settled": false,
-			"championship": ids.slice(0, CHAMP), "middle": ids.slice(CHAMP, CHAMP + MIDDLE),
-			"relegation": ids.slice(CHAMP + MIDDLE, CLUBS)}
-	if not step.has("lock"):
+	var lock := SplitLock.next_lock(season, SPEC,
+		{"championship": CHAMP, "middle": MIDDLE, "relegation": REL})
+	if lock.is_empty():
 		return false
-	var lock: Dictionary = step["lock"]
-	var top: Array = lock.get("championship", [])
-	var low: Array = lock.get("relegation", [])
-	if top.size() != CHAMP or (lock.get("middle", []) as Array).size() != MIDDLE \
-			or low.size() != REL:
-		return false
+	var top: Array = lock["championship"]
+	var low: Array = lock["relegation"]
 	return SplitLock.install(season, SPEC, [_seeded(top), _seeded(low)], lock, "2026-07-18")
 
 
