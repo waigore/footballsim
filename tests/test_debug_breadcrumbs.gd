@@ -156,6 +156,9 @@ func test_the_trail_follows_a_restarted_engine() -> void:
 	assert_eq(host.feed.engine, game.engine, "the feed rebinds to the new engine")
 	assert_true(game.engine.event_fired.is_connected(host.feed._on_event), "hooked")
 	assert_false(before.event_fired.is_connected(host.feed._on_event), "old engine released")
+	assert_eq(host.trace.engine, game.engine, "the match trace follows the new engine")
+	assert_true(game.engine.trace_enabled, "tracing is on for the live engine")
+	assert_false(before.trace_enabled, "the old engine stops tracing")
 
 
 func test_unknown_points_fall_back_to_controls_or_coordinates() -> void:

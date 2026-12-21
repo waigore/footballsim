@@ -35,7 +35,8 @@
     "friendlies",
     "storyline",
     "pulse",
-    "match-narrative"
+    "match-narrative",
+    "match-trace"
   ],
   "facts": [
     {
@@ -1971,6 +1972,21 @@
     {
       "id": "C-NARR-04",
       "owner": "match-narrative",
+      "cited_by": []
+    },
+    {
+      "id": "C-TRACE-01",
+      "owner": "match-trace",
+      "cited_by": []
+    },
+    {
+      "id": "C-TRACE-02",
+      "owner": "match-trace",
+      "cited_by": []
+    },
+    {
+      "id": "C-TRACE-03",
+      "owner": "match-trace",
       "cited_by": []
     }
   ]

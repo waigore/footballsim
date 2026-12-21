@@ -190,6 +190,8 @@ func _parry_period_kick(goal_team: int, keeper_line: float) -> bool:
 	if was_shot:
 		gk.stats["saves"] += 1
 		stats[goal_team]["saves"] += 1
+		if trace_enabled:
+			_trace("save", MatchTrace.save_fields(gk, "period_penalty", ball))
 		_emit("save", _narrate("save", {"player": gk.name, "credit": _shot_credit(gk),
 			"how": "goal_line", "xg": ball.shot_xg}), goal_team, gk)
 		_flash(1.0)
