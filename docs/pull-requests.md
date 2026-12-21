@@ -11,11 +11,11 @@ Base rules for opening and landing PRs (humans and agents).
 2. **Use `gh`** — create, inspect, merge via CLI.
 3. **Respect checks** — never bypass or force-merge.
 4. **Prefer auto-merge** — squash `--auto` when ready.
-5. **No auto-close** — never `Fixes`/`Closes`/`Resolves` + `#N` in title/body; cite `Refs #N` / `Links #N` / `Part of #N`. `review-issue-agent` closes.
+5. **No auto-close** — never `Fixes`/`Closes`/`Resolves` + `#N` in title/body; cite `Refs #N` / `Links #N` / `Part of #N`. `review-issue-agent` closes. Closing a `todo` issue directly is reverted to `resolved` ([guard](../.github/workflows/issue-close-guard.yml)).
 
 ## PR size (hard gate)
 
-Tier-1 tests **≤8 min**. Caps vs `origin/main` (`tools/lint/lint_pr_size.py` in `static-lints` + `tests`): **≤64** files, **≤2880** churn (add+del; skip `*.uid`), **≤38** impacted suites (`ALL` fails).
+Tier-1 tests **≤8 min** (1–3 shards, one more per 9 suites). Caps vs `origin/main` (`tools/lint/lint_pr_size.py` in `static-lints` + `tests-plan`): **≤64** files, **≤2880** churn (add+del; skip `*.uid`), **≤80** impacted suites (`ALL` fails).
 
 ```bash
 python tools/lint/lint_pr_size.py --base origin/main --estimate

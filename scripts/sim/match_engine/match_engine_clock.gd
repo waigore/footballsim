@@ -152,6 +152,8 @@ func start() -> void:
 
 
 func tick() -> void:
+	if trace_enabled and sim_tick % MatchTrace.FRAME_EVERY == 0:
+		trace_frame.emit(sim_tick)
 	if phase == "shootout":
 		_tick_shootout(DT)
 		return
