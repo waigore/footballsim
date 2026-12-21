@@ -15,7 +15,7 @@ func after_all() -> void:
 
 
 func _finished(name: String, cups: bool = false, comps: Array = ["PL"],
-		uefa: bool = false) -> LeagueSeason:
+		uefa: bool = false):
 	return FX.finished(name, cups, comps, uefa)
 
 
@@ -36,7 +36,7 @@ func _stub_ids(cup_id: String) -> Array:
 
 
 func test_germany_and_italy_pair_their_supercups() -> void:
-	var pair := _finished("DFLS SCI Pair", true, ["BL", "BL2", "SA", "SB"], false)
+	var pair = _finished("DFLS SCI Pair", true, ["BL", "BL2", "SA", "SB"], false)
 	var bl: Array = []
 	for row in pair.record.standings.table("BL"):
 		bl.append(str(row["club_id"]))

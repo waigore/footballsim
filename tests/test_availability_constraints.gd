@@ -17,7 +17,7 @@ var keeping := ""
 func before_all() -> void:
 	AvailabilityConstraints.assert_on_breach = false
 	scratch.open(null, "test_availability_constraints")
-	var built := LeagueSeason.create("_availability_pristine", "generated", "fixture_days", SEED,
+	var built := TestPristineSeasons.create("_availability_pristine", "generated", "fixture_days", SEED,
 		COMPETITIONS, false)
 	scratch.mint(built, "test_availability_constraints")
 	assert_not_null(built, "the availability pristine season was not created")
@@ -29,7 +29,7 @@ func after_all() -> void:
 	AvailabilityConstraints.assert_on_breach = true
 	AvailabilityConstraints.audit_enabled = false
 	for season in opened:
-		(season as LeagueSeason).close()
+		season.close()
 	opened.clear()
 	scratch.release()
 
@@ -38,9 +38,9 @@ func _clean() -> void:
 	scratch.clean()
 
 
-func _fresh(name: String) -> LeagueSeason:
-	if name == keeping and LeagueSeason.active != null:
-		return LeagueSeason.active
+func _fresh(name: String):
+	if name == keeping and TestPristineSeasons.active() != null:
+		return TestPristineSeasons.active()
 	assert_true(pristine_ready, "the availability pristine season was never snapped")
 	var season := scratch.restore(scratch.name)
 	assert_not_null(season, "%s was not restored" % name)
@@ -52,7 +52,7 @@ func before_each() -> void:
 	keeping = ""
 
 
-func _keep(name: String) -> LeagueSeason:
+func _keep(name: String):
 	keeping = name
 	return _fresh(name)
 
@@ -104,7 +104,7 @@ func test_the_clean_registry_reads_fourteen_predicates_with_no_deferral() -> voi
 
 
 func test_every_scope_is_green_on_a_clean_season() -> void:
-	var season := _fresh("clean")
+	var season = _fresh("clean")
 	var club := _club()
 	for scope in AvailabilityConstraints.SCOPES:
 		var report := AvailabilityConstraints.scan(str(scope), club)
@@ -115,7 +115,7 @@ func test_every_scope_is_green_on_a_clean_season() -> void:
 
 
 func test_a_suspension_is_scoped_to_its_competition() -> void:
-	var season := _fresh("ban_scope")
+	var season = _fresh("ban_scope")
 	var club := _club()
 	var league := SeasonAvailability.league_of(club)
 	var player := _bench_player(club)
@@ -133,7 +133,7 @@ func test_a_suspension_is_scoped_to_its_competition() -> void:
 
 
 func test_an_injury_applies_in_every_competition() -> void:
-	var season := _keep("injury_scope")
+	var season = _keep("injury_scope")
 	var club := _club()
 	var player := _bench_player(club)
 	assert_true(player != "", "the squad has no bench player")
@@ -148,7 +148,7 @@ func test_an_injury_applies_in_every_competition() -> void:
 
 
 func test_the_out_list_lists_only_the_rows_that_apply() -> void:
-	var season := _fresh("out")
+	var season = _fresh("out")
 	var club := _club()
 	var league := SeasonAvailability.league_of(club)
 	var cup_player := _bench_player(club)
@@ -172,7 +172,7 @@ func test_the_out_list_lists_only_the_rows_that_apply() -> void:
 
 
 func test_auto_and_watch_settle_the_same_events_into_the_same_rows() -> void:
-	var watch_season := _fresh("parity_watch")
+	var watch_season = _fresh("parity_watch")
 	var home_club := _club()
 	var away_club := _other_club()
 	var team := PLRepositoryCatalogue.shared().team(home_club)
@@ -195,7 +195,7 @@ func test_auto_and_watch_settle_the_same_events_into_the_same_rows() -> void:
 	var date := "2026-08-15"
 	PLDatabase.invalidate_caches()
 	var watch_rows := _absence_rows(home_club)
-	var auto_season := _fresh("parity_auto")
+	var auto_season = _fresh("parity_auto")
 	var home_xi := [{"id": hurt_id}, {"id": booked_id}]
 	var events := [
 		{"kind": "injury", "player_id": hurt_id, "club_id": home_club},
@@ -224,7 +224,7 @@ func _other_club() -> String:
 
 
 func test_the_boundary_keeps_bans_and_injuries_and_clears_discipline() -> void:
-	var season := _keep("boundary")
+	var season = _keep("boundary")
 	var club := _club()
 	var banned := _bench_player(club)
 	var hurt := _bench_player(club, "ST")
@@ -258,7 +258,7 @@ func test_the_boundary_keeps_bans_and_injuries_and_clears_discipline() -> void:
 
 
 func test_the_boundary_oracle_faults_a_wiped_injury_and_passes_a_carried_one() -> void:
-	var season := _fresh("boundary_oracle")
+	var season = _fresh("boundary_oracle")
 	var club := _club()
 	var hurt := _bench_player(club)
 	assert_true(hurt != "", "the squad has no bench player")
@@ -278,7 +278,7 @@ func test_the_boundary_oracle_faults_a_wiped_injury_and_passes_a_carried_one() -
 
 
 func test_the_carried_boundary_skips_finished_departed_and_stale_rows() -> void:
-	var season := _keep("boundary_carry")
+	var season = _keep("boundary_carry")
 	var club := _club()
 	var carried := _bench_player(club)
 	var stale := _bench_player(club, "ST")
@@ -322,11 +322,11 @@ func test_the_carried_boundary_skips_finished_departed_and_stale_rows() -> void:
 
 
 func test_the_boundary_snapshot_owner_reports_nothing_without_a_live_season() -> void:
-	var season := _keep("boundary_owner")
-	LeagueSeason.active = null
+	var season = _keep("boundary_owner")
+	TestPristineSeasons.set_active(null)
 	assert_eq(AvailabilityBoundarySnapshot.carried_breaches(), [],
 		"a carried boundary read without a live season")
-	LeagueSeason.active = season
+	TestPristineSeasons.set_active(season)
 	assert_false(AvailabilityBoundarySnapshot.still_rostered("GHOST", ""),
 		"a ghost player was treated as rostered")
 	var club := _club()
@@ -340,7 +340,7 @@ func test_the_boundary_snapshot_owner_reports_nothing_without_a_live_season() ->
 
 func test_the_carried_boundary_guards_a_missing_season_and_a_dateless_snapshot() -> void:
 	AvailabilityBoundarySnapshot.snapshot_boundary_prior(null)
-	var season := _keep("boundary_guards")
+	var season = _keep("boundary_guards")
 	var club := _club()
 	var hurt := _bench_player(club)
 	assert_true(hurt != "", "the squad has no bench player")
@@ -353,14 +353,14 @@ func test_the_carried_boundary_guards_a_missing_season_and_a_dateless_snapshot()
 		"a dateless snapshot with a matching row reported %s"
 		% JSON.stringify(report.get("breaches")))
 	season.save.put_meta(AvailabilityBoundarySnapshot.BOUNDARY_KEY, "")
-	LeagueSeason.active = null
+	TestPristineSeasons.set_active(null)
 	assert_true(bool(AvailabilityConstraints.scan("boundary").get("ok", false)),
 		"the boundary scan reported without a live season")
-	LeagueSeason.active = season
+	TestPristineSeasons.set_active(season)
 
 
 func test_a_heal_tick_refreshes_the_return_date_and_clears_the_row() -> void:
-	var season := _fresh("heal_tick")
+	var season = _fresh("heal_tick")
 	var club := _club()
 	var player := _bench_player(club)
 	var today := str(season.save.current_date())
@@ -388,7 +388,7 @@ func test_a_heal_tick_refreshes_the_return_date_and_clears_the_row() -> void:
 
 
 func test_each_league_clamps_the_house_cut_offs_to_its_own_length() -> void:
-	var season := _fresh("cutoffs")
+	var season = _fresh("cutoffs")
 	assert_eq(AvailabilityApply.last_matchday("PL"), 38, "the Premier League length moved")
 	assert_eq(AvailabilityApply.last_matchday("CH"), 46, "the Championship length moved")
 	assert_eq(AvailabilityApply.last_matchday("BL"), 34, "the Bundesliga length moved")
@@ -414,7 +414,7 @@ func test_each_league_clamps_the_house_cut_offs_to_its_own_length() -> void:
 
 
 func test_a_league_without_a_rules_row_falls_back_to_its_fixtures() -> void:
-	var season := _fresh("length_fallback")
+	var season = _fresh("length_fallback")
 	PLDatabase.execute("UPDATE league_rules SET matchdays = 0 WHERE competition_id = 'PL';")
 	assert_eq(AvailabilityApply.last_matchday("PL"), 38,
 		"the length did not fall back to the fixture matchdays")
@@ -439,7 +439,7 @@ func _book(club: String, player_id: String, yellow: int, red: int, matchday: int
 
 
 func test_a_championship_player_who_reaches_fifteen_late_still_bans() -> void:
-	var season := _fresh("ch_fifteen")
+	var season = _fresh("ch_fifteen")
 	var club := str(PLDatabase.row(
 		"SELECT id FROM club WHERE competition_id = 'CH' AND stub = 0 ORDER BY name LIMIT 1;")
 		.get("id", ""))
@@ -458,7 +458,7 @@ func test_a_championship_player_who_reaches_fifteen_late_still_bans() -> void:
 
 
 func test_a_bundesliga_player_hits_five_before_its_own_cut_off() -> void:
-	var season := _fresh("bl_five")
+	var season = _fresh("bl_five")
 	var club := str(PLDatabase.row(
 		"SELECT id FROM club WHERE competition_id = 'BL' AND stub = 0 ORDER BY name LIMIT 1;")
 		.get("id", ""))
@@ -479,7 +479,7 @@ func test_a_bundesliga_player_hits_five_before_its_own_cut_off() -> void:
 
 
 func test_a_league_yellow_never_bars_a_cup_xi() -> void:
-	var season := _fresh("cup_yellow")
+	var season = _fresh("cup_yellow")
 	var club := _club()
 	var league := SeasonAvailability.league_of(club)
 	var player := str(PLDatabase.row(
@@ -514,7 +514,7 @@ func _uefa_entry() -> Array:
 
 
 func test_a_relegated_ban_rescopes_to_the_new_league() -> void:
-	var season := _keep("rescope_relegated")
+	var season = _keep("rescope_relegated")
 	var club := _foreign_club("CH")
 	var player := _bench_player(club)
 	assert_true(club != "" and player != "", "the save has no Championship club or bench player")
@@ -539,7 +539,7 @@ func test_a_relegated_ban_rescopes_to_the_new_league() -> void:
 
 
 func test_a_red_ban_sold_abroad_rescopes_into_the_new_association() -> void:
-	var season := _fresh("rescope_abroad_red")
+	var season = _fresh("rescope_abroad_red")
 	var club := _club()
 	var player := _bench_player(club)
 	var abroad := _foreign_club("LL")
@@ -561,7 +561,7 @@ func test_a_red_ban_sold_abroad_rescopes_into_the_new_association() -> void:
 
 
 func test_an_accumulation_ban_sold_abroad_voids() -> void:
-	var season := _keep("rescope_abroad_yellow")
+	var season = _keep("rescope_abroad_yellow")
 	var club := _club()
 	var player := _bench_player(club)
 	var abroad := _foreign_club("LL")
@@ -576,7 +576,7 @@ func test_an_accumulation_ban_sold_abroad_voids() -> void:
 
 
 func test_a_uefa_ban_lapses_when_the_club_does_not_qualify() -> void:
-	var season := _keep("rescope_uefa_lapse")
+	var season = _keep("rescope_uefa_lapse")
 	var entry := _uefa_entry()
 	assert_eq(entry.size(), 2, "the save carries no Premier League club in Europe")
 	var club := str(entry[0])
@@ -597,7 +597,7 @@ func test_a_uefa_ban_lapses_when_the_club_does_not_qualify() -> void:
 
 
 func test_a_uefa_ban_follows_the_club_into_another_european_pool() -> void:
-	var season := _keep("rescope_uefa_pool")
+	var season = _keep("rescope_uefa_pool")
 	var entry := _uefa_entry()
 	assert_eq(entry.size(), 2, "the save carries no Premier League club in Europe")
 	var club := str(entry[0])
@@ -622,7 +622,7 @@ func test_a_uefa_ban_follows_the_club_into_another_european_pool() -> void:
 func _probe(name: String) -> void:
 	var spec := TestPlants.plant(PLANT_PATH, name)
 	assert_true(not spec.is_empty(), "the corpus does not hold %s" % name)
-	var season := _fresh("probe_" + name)
+	var season = _fresh("probe_" + name)
 	var club := _club()
 	if bool(TestPlants.overrides(spec).get("boundary", false)):
 		SeasonArchive.clear_live(season)
@@ -746,7 +746,7 @@ func test_every_injury_row_breach_is_named() -> void:
 
 
 func test_the_world_scan_names_stored_injury_rows() -> void:
-	var season := _keep("injury_row_scan")
+	var season = _keep("injury_row_scan")
 	assert_not_null(season, "the scan season was not restored")
 	PLDatabase.execute("DELETE FROM league_absence WHERE kind = ?;",
 		[SeasonAvailability.KIND_INJURY])
@@ -771,7 +771,7 @@ func test_the_world_scan_names_stored_injury_rows() -> void:
 
 
 func test_the_settle_skips_repeat_and_empty_injury_events() -> void:
-	var season := _keep("injury_row_settle")
+	var season = _keep("injury_row_settle")
 	assert_not_null(season, "the settle season was not restored")
 	var club := _club()
 	var ids := _player_ids(PLDatabase.rows(
@@ -825,7 +825,7 @@ func test_the_corpus_matches_the_registry() -> void:
 
 
 func test_an_unknown_scope_fails_closed() -> void:
-	var season := _fresh("bad_scope")
+	var season = _fresh("bad_scope")
 	var report := AvailabilityConstraints.scan("moon", _club())
 	assert_false(bool(report.get("ok", true)), "an unknown scope passed")
 	assert_eq(str(report.get("reason", "")), "unknown_scope", "the scan named another reason")
@@ -838,7 +838,7 @@ func test_an_unknown_club_fails_closed() -> void:
 
 
 func test_the_audit_hooks_skip_when_idle_and_run_when_enabled() -> void:
-	var season := _fresh("audit")
+	var season = _fresh("audit")
 	AvailabilityConstraints.audit_enabled = false
 	var idle := AvailabilityConstraints.after_settle()
 	assert_true(bool(idle.get("skipped", false)), "the idle settle audit did not skip")
@@ -866,7 +866,7 @@ func test_the_audit_hooks_skip_when_idle_and_run_when_enabled() -> void:
 
 
 func test_scans_without_a_club_walk_the_save() -> void:
-	var season := _fresh("all_clubs")
+	var season = _fresh("all_clubs")
 	for scope in ["ban", "injury", "out"]:
 		var report := AvailabilityConstraints.scan(str(scope))
 		assert_true(bool(report.get("ok", false)),
@@ -875,7 +875,7 @@ func test_scans_without_a_club_walk_the_save() -> void:
 
 
 func test_stale_and_orphan_rows_are_reported() -> void:
-	var season := _fresh("stale")
+	var season = _fresh("stale")
 	var club := _club()
 	SeasonArchive.clear_live(season)
 	var player := _bench_player(club)
@@ -907,7 +907,7 @@ func test_stale_and_orphan_rows_are_reported() -> void:
 
 
 func test_the_plant_loader_reads_a_string_statement() -> void:
-	var season := _fresh("loader")
+	var season = _fresh("loader")
 	var club := _club()
 	TestPlants.apply_sql(
 		{"sql": ["UPDATE player SET club_id = club_id WHERE club_id = ?;"]}, [club])
@@ -919,7 +919,7 @@ func test_the_plant_loader_reads_a_string_statement() -> void:
 
 
 func test_the_breach_log_dedupes_caps_and_clears() -> void:
-	var season := _fresh("breach_log")
+	var season = _fresh("breach_log")
 	AvailabilityConstraints.clear()
 	AvailabilityConstraints.scan("ban", _club())
 	ConstraintOracles.record(AvailabilityConstraints.DOMAIN, [{"id": "C-AVAIL-99", "detail": "x"}])
@@ -942,7 +942,7 @@ func test_the_breach_log_dedupes_caps_and_clears() -> void:
 
 
 func test_the_breach_log_lives_under_the_shared_namespaced_key() -> void:
-	var season := _fresh("shared_breach")
+	var season = _fresh("shared_breach")
 	ConstraintOracles.clear()
 	ConstraintOracles.record(AvailabilityConstraints.DOMAIN, [{"id": "C-AVAIL-98", "detail": "x"}])
 	var raw := str(PLDatabase.row("SELECT value FROM save_meta WHERE key = ?;",
@@ -970,7 +970,7 @@ func _insert_ban(player_id: String, competition_id: String, club: String, grade:
 
 
 func test_the_scope_classifies_each_kind_of_competition() -> void:
-	var season := _fresh("scope_kinds")
+	var season = _fresh("scope_kinds")
 	assert_eq(BanScope.kind_of(""), BanScope.KIND_NONE, "an empty competition has a kind")
 	assert_eq(BanScope.kind_of("NOPE"), BanScope.KIND_NONE, "an unknown competition has a kind")
 	assert_eq(BanScope.kind_of("PL"), BanScope.KIND_LEAGUE, "the league is not a league")
@@ -981,7 +981,7 @@ func test_the_scope_classifies_each_kind_of_competition() -> void:
 
 
 func test_the_scope_names_a_clubs_league_and_country() -> void:
-	var season := _keep("scope_club")
+	var season = _keep("scope_club")
 	var club := _club()
 	var league := SeasonAvailability.league_of(club)
 	assert_eq(BanScope.club_league(""), "", "an empty club names a league")
@@ -992,7 +992,7 @@ func test_the_scope_names_a_clubs_league_and_country() -> void:
 
 
 func test_the_scope_reads_entry_fixtures_and_dates() -> void:
-	var season := _keep("scope_entries")
+	var season = _keep("scope_entries")
 	var club := _club()
 	var league := SeasonAvailability.league_of(club)
 	assert_false(BanScope.entered("", league), "an empty club entered a competition")
@@ -1026,7 +1026,7 @@ func test_the_scope_availability_guard_fails_closed() -> void:
 
 
 func test_a_ban_into_a_family_with_an_existing_row_keeps_the_longer_count() -> void:
-	var season := _keep("merge_family")
+	var season = _keep("merge_family")
 	var club := _club()
 	var player := _bench_player(club)
 	assert_true(player != "", "the squad has no bench player")
@@ -1044,7 +1044,7 @@ func test_a_ban_into_a_family_with_an_existing_row_keeps_the_longer_count() -> v
 
 
 func test_a_cup_ban_rescopes_to_the_countrys_cup() -> void:
-	var season := _keep("cup_rescope")
+	var season = _keep("cup_rescope")
 	var club := _club()
 	var player := _bench_player(club)
 	assert_true(player != "", "the squad has no bench player")
@@ -1058,7 +1058,7 @@ func test_a_cup_ban_rescopes_to_the_countrys_cup() -> void:
 
 
 func test_a_boundary_ban_without_a_competition_lapses() -> void:
-	var season := _fresh("lapse_unknown")
+	var season = _fresh("lapse_unknown")
 	var club := _club()
 	var player := _bench_player(club)
 	assert_true(player != "", "the squad has no bench player")
@@ -1071,7 +1071,7 @@ func test_a_boundary_ban_without_a_competition_lapses() -> void:
 
 
 func test_a_league_ban_below_its_league_lapses_at_the_boundary() -> void:
-	var season := _fresh("lapse_none")
+	var season = _fresh("lapse_none")
 	var club := _club()
 	var player := _bench_player(club)
 	assert_true(player != "", "the squad has no bench player")
@@ -1086,7 +1086,7 @@ func test_a_league_ban_below_its_league_lapses_at_the_boundary() -> void:
 
 
 func test_rescoping_a_served_row_is_a_no_op() -> void:
-	var season := _keep("noop")
+	var season = _keep("noop")
 	var club := _club()
 	var player := _bench_player(club)
 	BanScope._move("NOPE", "PL", "CH")
@@ -1214,7 +1214,7 @@ func _assert_invariants(club: String, drawn: Dictionary) -> void:
 
 
 func test_a_seeded_corpus_keeps_the_scoped_ban_and_body_wide_injury() -> void:
-	var season := _fresh("fuzz")
+	var season = _fresh("fuzz")
 	var club := _club()
 	var roster := _roster(club)
 	var rng := RandomNumberGenerator.new()
@@ -1230,7 +1230,7 @@ func test_a_seeded_corpus_keeps_the_scoped_ban_and_body_wide_injury() -> void:
 
 
 func test_a_seeded_short_knock_heals_over_moves_that_cross_a_month() -> void:
-	var season := _fresh("fuzz_heal")
+	var season = _fresh("fuzz_heal")
 	var club := _club()
 	var roster := _roster(club)
 	assert_gte(roster.size(), 1, "the club has no player to injure")
@@ -1268,7 +1268,7 @@ func test_a_seeded_short_knock_heals_over_moves_that_cross_a_month() -> void:
 
 
 func test_a_seeded_corpus_carries_open_injuries_across_the_season_boundary() -> void:
-	var season := _fresh("fuzz_boundary")
+	var season = _fresh("fuzz_boundary")
 	var club := _club()
 	var roster := _roster(club)
 	assert_gte(roster.size(), 6, "the club has too few players to seed a boundary")
@@ -1328,7 +1328,7 @@ func test_a_seeded_corpus_carries_open_injuries_across_the_season_boundary() -> 
 
 
 func test_the_same_seed_draws_the_same_masks() -> void:
-	var season := _keep("fuzz_seed")
+	var season = _keep("fuzz_seed")
 	var club := _club()
 	var roster := _roster(club)
 	var first := RandomNumberGenerator.new()
@@ -1346,7 +1346,7 @@ func test_the_same_seed_draws_the_same_masks() -> void:
 
 
 func test_every_shipped_league_reads_its_own_length_and_never_a_premier_league_constant() -> void:
-	var season := _keep("fuzz_lengths")
+	var season = _keep("fuzz_lengths")
 	var leagues: Array = []
 	for row in PLDatabase.rows(
 			"SELECT competition_id FROM league_rules ORDER BY competition_id;"):
@@ -1372,7 +1372,7 @@ func test_every_shipped_league_reads_its_own_length_and_never_a_premier_league_c
 
 
 func test_a_seeded_move_rescopes_and_lapses_without_losing_a_match() -> void:
-	var season := _fresh("fuzz_rehome")
+	var season = _fresh("fuzz_rehome")
 	var club := _club()
 	var roster := _roster(club)
 	var league := SeasonAvailability.league_of(club)
