@@ -2,6 +2,9 @@ class_name LeagueReport
 extends RefCounted
 
 
+const APPEARANCE := "appearance"
+
+
 var save: LeagueSave = null
 
 var clips: LeagueClips = null
@@ -48,8 +51,8 @@ func save_result(fixture_id: String, home_goals: int, away_goals: int,
 	return true
 
 
-static func abandoned_kind(engine: MatchEngine) -> String:
-	return str(engine.abandon_reason) if bool(engine.abandoned) else ""
+static func abandoned_kind(abandoned: bool, reason: String) -> String:
+	return reason if abandoned else ""
 
 func add_events(rows: Array) -> void:
 	save.ensure_open()
@@ -84,7 +87,7 @@ func record_appearances(fixture_id: String, club_id: String, player_ids: Array) 
 		if player_id == "":
 			continue
 		values.append("(?, 0, ?, ?, ?, '')")
-		bindings.append_array([fixture_id, CupTied.APPEARANCE, player_id, club_id])
+		bindings.append_array([fixture_id, APPEARANCE, player_id, club_id])
 	if values.is_empty():
 		return
 	PLDatabase.execute(
@@ -100,7 +103,7 @@ func events(fixture_id: String) -> Array:
 		"SELECT e.*, p.name AS player_name FROM match_event e "
 		+ "LEFT JOIN player p ON p.id = e.player_id WHERE e.fixture_id = ? "
 		+ "AND e.kind <> ? ORDER BY e.minute, e.id;",
-		[fixture_id, CupTied.APPEARANCE],
+		[fixture_id, APPEARANCE],
 	)
 
 	memo[fixture_id] = rows
