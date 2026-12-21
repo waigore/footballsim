@@ -11,6 +11,7 @@ const CYCLES := [EUROPE, SOUTH_AMERICA, NORWAY]
 const SOUTH_LEAGUES := ["BSA", "BSB", "APD", "APN"]
 const CALENDAR_LEAGUES := ["ELS", "OBO"]
 const SOUTH_CUPS := ["CDB", "SCB", "CAR", "SCA", "LIB", "SUD", "REC"]
+const KEY_LABEL := "season_label_%s"
 
 
 static func of(competition_id: String) -> String:
@@ -149,3 +150,17 @@ static func scoped(season: LeagueSeason, comps: Array, fn: Callable) -> Variant:
 	season.save.actives = actives
 	season.record.fixtures.scope = []
 	return out
+
+
+static func label(save: LeagueSave, hemisphere: String) -> String:
+	var key := KEY_LABEL % hemisphere
+	if save.meta.has(key):
+		return str(save.meta[key])
+	if hemisphere == NORWAY:
+		for cid in CALENDAR_LEAGUES:
+			if not save.actives.has(cid):
+				continue
+			var start := str(save.rules_for(cid).get("season_start", ""))
+			if start.length() >= 4:
+				return start.left(4)
+	return save.season_label()

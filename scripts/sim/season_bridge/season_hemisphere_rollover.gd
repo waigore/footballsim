@@ -3,7 +3,7 @@ extends RefCounted
 
 
 const KEY_INDEX := "season_index_%s"
-const KEY_LABEL := "season_label_%s"
+const KEY_LABEL := SeasonHemisphere.KEY_LABEL
 
 
 static func index_of(save: LeagueSave, hemisphere: String) -> int:
@@ -14,22 +14,7 @@ static func index_of(save: LeagueSave, hemisphere: String) -> int:
 
 
 static func label_of(save: LeagueSave, hemisphere: String) -> String:
-	var key := KEY_LABEL % hemisphere
-	if save.meta.has(key):
-		return str(save.meta[key])
-	if hemisphere == SeasonHemisphere.NORWAY:
-		return _calendar_label(save)
-	return save.season_label()
-
-
-static func _calendar_label(save: LeagueSave) -> String:
-	for cid in SeasonHemisphere.CALENDAR_LEAGUES:
-		if not save.actives.has(cid):
-			continue
-		var start := str(save.rules_for(cid).get("season_start", ""))
-		if start.length() >= 4:
-			return start.left(4)
-	return save.season_label()
+	return SeasonHemisphere.label(save, hemisphere)
 
 
 static func set_season(save: LeagueSave, hemisphere: String, index: int, label: String) -> void:
