@@ -7,7 +7,7 @@ const SEED := 5252
 const TURKISH := ["TSL", "TL1"]
 const PRISTINE := "_pristine.sqlite"
 
-var season: LeagueSeason = null
+var season = null
 var slug := ""
 var expected_bracket: Dictionary = {}
 
@@ -45,8 +45,8 @@ func _clean() -> void:
 			DirAccess.remove_absolute(SAVE_DIR.path_join(name))
 
 
-func _finished(name: String, seed: int, comps: Array) -> LeagueSeason:
-	var built := LeagueSeason.create(name, "generated", "fixture_days", seed, comps)
+func _finished(name: String, seed: int, comps: Array):
+	var built := LeagueSeasonReport.create(name, "generated", "fixture_days", seed, comps)
 	if built == null:
 		return null
 	TestSeasonMint.mark_finished(built)
@@ -59,7 +59,7 @@ func _snapshot_as(name: String) -> void:
 	TestSeasonMint.snapshot(season, SAVE_DIR, name)
 
 
-func _fresh() -> LeagueSeason:
+func _fresh():
 	if season != null:
 		season.close()
 	season = TestSeasonMint.restore(SAVE_DIR, slug, PRISTINE)
@@ -75,7 +75,7 @@ func test_the_tier_graph_chains_turkey() -> void:
 
 
 func test_the_pair_builds_two_full_calendars() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	assert_eq(current.save.competition_ids(), TURKISH, "the save lost a tier")
 	assert_eq(current.record.fixtures.all(-1, "TSL").size(), 306,
 		"the Super Lig is not a double round robin")
@@ -87,7 +87,7 @@ func test_the_pair_builds_two_full_calendars() -> void:
 
 
 func test_the_playoff_ladder_fields_are_fourth_to_seventh_in_the_quarters() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	var bracket := LeaguePlayoffs.build(current, "TL1")
 	assert_false(bracket.is_empty(), "a finished 1. Lig has no play-off")
 	assert_eq(str(bracket["format"]), "turkey_playoff", "the bracket changed shape")
@@ -116,7 +116,7 @@ func test_the_playoff_ladder_fields_are_fourth_to_seventh_in_the_quarters() -> v
 
 
 func test_the_semi_final_lets_the_lower_place_host_first() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	var bracket := LeaguePlayoffs.build(current, "TL1")
 	var rounds: Array = bracket["rounds"]
 	var semi: Dictionary = ((rounds[1] as Dictionary)["ties"] as Array)[0]
@@ -133,7 +133,7 @@ func test_the_semi_final_lets_the_lower_place_host_first() -> void:
 
 
 func test_the_final_seats_the_third_place_at_the_olympic_stadium() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	var bracket := LeaguePlayoffs.build(current, "TL1")
 	var rounds: Array = bracket["rounds"]
 	var final: Dictionary = ((rounds[2] as Dictionary)["ties"] as Array)[0]
@@ -150,7 +150,7 @@ func test_the_final_seats_the_third_place_at_the_olympic_stadium() -> void:
 
 
 func test_the_neutral_final_cancels_the_home_edge() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	var key := "playoffs|TL1|FINAL|test"
 	var plain := LeagueTie.conditions(current, key)
 	var neutral := LeagueTie.conditions(current, key, TurkeyPlayoff.VENUE)
@@ -162,7 +162,7 @@ func test_the_neutral_final_cancels_the_home_edge() -> void:
 
 
 func test_one_seed_settles_one_turkish_playoff() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	var bracket := LeaguePlayoffs.build(current, "TL1")
 	current.close()
 	assert_eq(bracket["rounds"], expected_bracket["rounds"],
@@ -172,7 +172,7 @@ func test_one_seed_settles_one_turkish_playoff() -> void:
 
 
 func test_the_turkish_swap_promotes_three_and_relegates_three() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	var bracket := LeaguePlayoffs.build(current, "TL1")
 	var winner := str(bracket["winner_club_id"])
 	var auto := ["", ""]
@@ -200,7 +200,7 @@ func test_the_turkish_swap_promotes_three_and_relegates_three() -> void:
 
 
 func test_the_ladder_guards_refuse_what_is_not_a_finished_turkish_pair() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	assert_false(TurkeyPlayoff.runs(null, "TL1"), "a null season ran the ladder")
 	assert_false(TurkeyPlayoff.runs(current, "TSL"), "the ladder ran off the Super Lig")
 	assert_false(TurkeyPlayoff.format({"playoff_format": "scottish_playoff"}),
@@ -212,7 +212,7 @@ func test_the_ladder_guards_refuse_what_is_not_a_finished_turkish_pair() -> void
 		"the build ran on another format")
 	current.close()
 	season = null
-	var solo := _finished("Turkey TSL Only", SEED, ["TSL"])
+	var solo = _finished("Turkey TSL Only", SEED, ["TSL"])
 	assert_not_null(solo, "the TSL-only season was not created")
 	assert_true(LeaguePlayoffs.build(solo, "TL1").is_empty(),
 		"the ladder built on a TSL-only save")
@@ -222,7 +222,7 @@ func test_the_ladder_guards_refuse_what_is_not_a_finished_turkish_pair() -> void
 
 
 func test_the_turkish_geometry_oracle_reads_the_ladder_rules() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	assert_eq(GeometryPyramidScopes.turkey_breaches(current.save.actives).size(), 0,
 		"the clean Turkish pair tripped C-GEOM-13")
 	PLDatabase.execute(
@@ -235,7 +235,7 @@ func test_the_turkish_geometry_oracle_reads_the_ladder_rules() -> void:
 	current.close()
 
 
-func _position(current: LeagueSeason, club_id: String) -> int:
+func _position(current, club_id: String) -> int:
 	for row in current.record.standings.table("TL1"):
 		if str((row as Dictionary)["club_id"]) == club_id:
 			return int((row as Dictionary)["position"])

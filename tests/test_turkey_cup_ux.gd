@@ -19,7 +19,7 @@ func before_all() -> void:
 
 func after_all() -> void:
 	for season in opened:
-		(season as LeagueSeason).close()
+		season.close()
 	opened.clear()
 	_clean()
 	TestScratch.save_dir = ""
@@ -34,7 +34,7 @@ func _clean() -> void:
 	TestScratch.clear(CACHE_DIR)
 
 
-func _fresh() -> LeagueSeason:
+func _fresh():
 	var current := MarketSandbox.open_cached("Turkey Cup UX", SEED, ["TSL", "TL1"], true,
 		[], false, false)
 	assert_not_null(current, "the Turkey cup UX season was not created")
@@ -49,7 +49,7 @@ func _club_of(competition_id: String, offset: int = 0) -> String:
 
 
 func test_the_super_kupa_sheet_and_turkiye_kupasi_bracket_are_readable() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	var tsk := LeagueCupView.cup(current, "TSK", "SF")
 	var rounds: Array = tsk.get("rounds", [])
 	assert_false(rounds.is_empty(), "the Super Kupa sheet has no rounds")
