@@ -16,13 +16,13 @@ func before_all() -> void:
 
 func after_all() -> void:
 	for season in opened:
-		(season as LeagueSeason).close()
+		season.close()
 	opened.clear()
 	pristine_ready = false
 	TestMarketFixture.close()
 
 
-func _fresh(name: String) -> LeagueSeason:
+func _fresh(name: String):
 	assert_true(pristine_ready, "the clauses pristine season was never snapped")
 	var season := TestSeasonMint.restore(TestMarketFixture.save_dir(), name)
 	assert_not_null(season, "%s was not restored" % name)
@@ -60,14 +60,14 @@ func _terms(player_id: String, overrides: Dictionary = {}) -> Dictionary:
 	return terms
 
 
-func _propose(season: LeagueSeason, from: String, to: String, player: String,
+func _propose(season, from: String, to: String, player: String,
 		terms: Dictionary, date: String = DATE) -> String:
 	var out := MarketDeals.propose(season.save, from, to, player, terms, date)
 	assert_true(str(out.get("deal", "")) != "", "the deal was not proposed")
 	return str(out.get("deal", ""))
 
 
-func _seal(season: LeagueSeason, from: String, to: String, player: String,
+func _seal(season, from: String, to: String, player: String,
 		terms: Dictionary, date: String = DATE) -> Dictionary:
 	var deal := _propose(season, from, to, player, terms, date)
 	MarketDeals.agree(deal, date)
@@ -91,7 +91,7 @@ func _transfer_items(page: Dictionary) -> Dictionary:
 
 
 func test_a_fee_at_the_clause_signs_without_seller_consent() -> void:
-	var season := _fresh("Clause Meets")
+	var season = _fresh("Clause Meets")
 	var from := _club_in("PL", 0)
 	var to := _club_in("PL", 1)
 	var player := _player_at(from)
@@ -105,7 +105,7 @@ func test_a_fee_at_the_clause_signs_without_seller_consent() -> void:
 
 
 func test_a_fee_below_the_clause_still_needs_consent() -> void:
-	var season := _fresh("Clause Miss")
+	var season = _fresh("Clause Miss")
 	var from := _club_in("PL", 0)
 	var to := _club_in("PL", 1)
 	var player := _player_at(from)
@@ -119,7 +119,7 @@ func test_a_fee_below_the_clause_still_needs_consent() -> void:
 
 
 func test_a_second_permanent_sale_pays_the_sell_on() -> void:
-	var season := _fresh("Sell On")
+	var season = _fresh("Sell On")
 	var first := _club_in("PL", 0)
 	var middle := _club_in("PL", 1)
 	var last := _club_in("PL", 2)
@@ -138,7 +138,7 @@ func test_a_second_permanent_sale_pays_the_sell_on() -> void:
 
 
 func test_the_agent_and_bonus_post_to_the_ledger() -> void:
-	var season := _fresh("Agent Bonus")
+	var season = _fresh("Agent Bonus")
 	var from := _club_in("PL", 0)
 	var to := _club_in("PL", 1)
 	var player := _player_at(from)
@@ -157,7 +157,7 @@ func test_the_agent_and_bonus_post_to_the_ledger() -> void:
 
 
 func test_solidarity_spreads_five_percent_over_the_youth_spells() -> void:
-	var season := _fresh("Solidarity")
+	var season = _fresh("Solidarity")
 	var from := _club_in("PL", 0)
 	var to := _club_in("PL", 1)
 	var player := _player_at(from)
@@ -187,7 +187,7 @@ func test_solidarity_spreads_five_percent_over_the_youth_spells() -> void:
 
 
 func test_training_compensation_is_charged_on_a_first_professional_move() -> void:
-	var season := _fresh("Training")
+	var season = _fresh("Training")
 	var from := _club_in("PL", 0)
 	var to := _club_in("PL", 1)
 	var player := _player_at(from)
@@ -216,7 +216,7 @@ func test_training_compensation_is_charged_on_a_first_professional_move() -> voi
 
 
 func test_a_seeded_player_has_a_homegrown_club_and_no_invented_spells() -> void:
-	var season := _fresh("Bootstrap Fiction")
+	var season = _fresh("Bootstrap Fiction")
 	var rows := PLDatabase.rows(
 		"SELECT id, club_id, homegrown_club_id FROM player ORDER BY club_id, id LIMIT 40;")
 	for row in rows:
@@ -228,7 +228,7 @@ func test_a_seeded_player_has_a_homegrown_club_and_no_invented_spells() -> void:
 
 
 func test_the_inspector_itemises_fee_agent_bonus_sell_on_and_solidarity() -> void:
-	var season := _fresh("Inspector")
+	var season = _fresh("Inspector")
 	var first := _club_in("PL", 0)
 	var middle := _club_in("PL", 1)
 	var last := _club_in("PL", 2)
@@ -288,7 +288,7 @@ func test_the_clauses_verb_runs_without_the_deal_engine_loaded() -> void:
 
 
 func test_the_attribution_edge_cases() -> void:
-	var season := _fresh("Attribution Edges")
+	var season = _fresh("Attribution Edges")
 	assert_eq(MarketAttribution.release_clause(""), 0, "an empty player has a clause")
 	assert_false(MarketAttribution.clause_met("", 1), "an empty player met a clause")
 	assert_true((MarketAttribution.extras({}).get("sell_on", {}) as Dictionary).is_empty(),

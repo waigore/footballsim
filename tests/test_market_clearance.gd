@@ -16,13 +16,13 @@ func before_all() -> void:
 
 func after_all() -> void:
 	for season in opened:
-		(season as LeagueSeason).close()
+		season.close()
 	opened.clear()
 	pristine_ready = false
 	TestMarketFixture.close()
 
 
-func _fresh(name: String) -> LeagueSeason:
+func _fresh(name: String):
 	assert_true(pristine_ready, "the clearance pristine season was never snapped")
 	var season := TestSeasonMint.restore(TestMarketFixture.save_dir(), name)
 	assert_not_null(season, "%s was not restored" % name)
@@ -85,7 +85,7 @@ func _terms(player_id: String, overrides: Dictionary = {}) -> Dictionary:
 	return terms
 
 
-func _propose(season: LeagueSeason, from: String, to: String, player: String,
+func _propose(season, from: String, to: String, player: String,
 		terms: Dictionary, date: String = DATE) -> String:
 	var out := MarketDeals.propose(season.save, from, to, player, terms, date)
 	assert_true(str(out.get("deal", "")) != "", "the deal was not proposed")
@@ -93,7 +93,7 @@ func _propose(season: LeagueSeason, from: String, to: String, player: String,
 
 
 func test_a_cross_association_move_pends_for_clearance() -> void:
-	var season := _fresh("Clear Cross")
+	var season = _fresh("Clear Cross")
 	var from := _club_in("LL", 0)
 	var to := _club_in("PL", 0)
 	var player := _player_at(from)
@@ -111,7 +111,7 @@ func test_a_cross_association_move_pends_for_clearance() -> void:
 
 
 func test_the_player_page_shows_clearance_with_a_date() -> void:
-	var season := _fresh("Clear Page")
+	var season = _fresh("Clear Page")
 	var from := _club_in("LL", 0)
 	var to := _club_in("PL", 0)
 	var player := _player_at(from)
@@ -125,7 +125,7 @@ func test_the_player_page_shows_clearance_with_a_date() -> void:
 
 
 func test_a_domestic_move_never_enters_clearance() -> void:
-	var season := _fresh("Clear Domestic")
+	var season = _fresh("Clear Domestic")
 	var from := _club_in("PL", 0)
 	var to := _club_in("PL", 1)
 	var player := _player_at(from)
@@ -138,7 +138,7 @@ func test_a_domestic_move_never_enters_clearance() -> void:
 
 
 func test_a_failed_clearance_moves_nothing() -> void:
-	var season := _fresh("Clear Fail")
+	var season = _fresh("Clear Fail")
 	var from := _club_in("LL", 0)
 	var to := _club_in("PL", 0)
 	var player := _player_at(from)
@@ -162,7 +162,7 @@ func test_a_failed_clearance_moves_nothing() -> void:
 
 
 func test_a_clear_after_the_window_shuts_still_signs() -> void:
-	var season := _fresh("Clear Window")
+	var season = _fresh("Clear Window")
 	var from := _club_in("LL", 0)
 	var to := _club_in("PL", 0)
 	var player := _player_at(from)
@@ -183,7 +183,7 @@ func test_a_clear_after_the_window_shuts_still_signs() -> void:
 
 
 func test_force_finishes_a_pending_clear_the_same_day() -> void:
-	var season := _fresh("Clear Force")
+	var season = _fresh("Clear Force")
 	var from := _club_in("LL", 0)
 	var to := _club_in("PL", 0)
 	var player := _player_at(from)
@@ -203,7 +203,7 @@ func test_force_finishes_a_pending_clear_the_same_day() -> void:
 
 
 func test_a_pending_clear_freezes_cash_and_contract() -> void:
-	var season := _fresh("Clear Freeze")
+	var season = _fresh("Clear Freeze")
 	var from := _club_in("LL", 0)
 	var to := _club_in("PL", 0)
 	var player := _player_at(from)
@@ -227,7 +227,7 @@ func test_a_pending_clear_freezes_cash_and_contract() -> void:
 
 
 func test_the_same_deal_key_yields_the_same_clearance() -> void:
-	var season := _fresh("Clear Determinism")
+	var season = _fresh("Clear Determinism")
 	var from := _club_in("LL", 0)
 	var to := _club_in("PL", 0)
 	var player := _player_at(from)
@@ -244,7 +244,7 @@ func test_the_same_deal_key_yields_the_same_clearance() -> void:
 
 
 func test_a_cleared_deal_signs_and_moves_the_money() -> void:
-	var season := _fresh("Clear Pass")
+	var season = _fresh("Clear Pass")
 	var from := _club_in("LL", 0)
 	var to := _club_in("PL", 0)
 	var player := _player_at(from)
@@ -290,7 +290,7 @@ func test_the_clearance_verb_pends_clears_and_fails() -> void:
 
 
 func test_a_domestic_clearance_never_pends_and_the_free_agent_skips() -> void:
-	var season := _fresh("Clear Guards")
+	var season = _fresh("Clear Guards")
 	var from := _club_in("PL", 0)
 	var to := _club_in("PL", 1)
 	var player := _player_at(from)
@@ -303,7 +303,7 @@ func test_a_domestic_clearance_never_pends_and_the_free_agent_skips() -> void:
 
 
 func test_a_war_clearance_emits_the_completion_stage() -> void:
-	var season := _fresh("Clear War Saga")
+	var season = _fresh("Clear War Saga")
 	var seller := _club_in("LL", 0)
 	var buyer := _club_in("PL", 0)
 	season.set_interest(seller, true)
@@ -354,7 +354,7 @@ func test_a_war_clearance_emits_the_completion_stage() -> void:
 
 
 class WarNewsScreen:
-	var season: LeagueSeason = null
+	var season = null
 	var touch := false
 
 	static func card(view: Dictionary, door: String) -> Dictionary:
@@ -368,9 +368,9 @@ var greek_market_slug := ""
 var greek_market_pristine := ""
 
 
-func _greek_market_fresh() -> LeagueSeason:
+func _greek_market_fresh():
 	if greek_market_pristine == "":
-		var built := LeagueSeason.create("_greece_market_pristine", "generated", "fixture_days",
+		var built := TestMarketFixture.create("_greece_market_pristine", "generated", "fixture_days",
 			8126, ["GSL", "GSL2"])
 		assert_not_null(built, "the Greek market pair was not created")
 		greek_market_slug = built.save.slug
@@ -385,7 +385,7 @@ func _greek_market_fresh() -> LeagueSeason:
 
 
 func test_repair_sheds_excess_non_eu_and_admit_reads_the_birth_cutoff() -> void:
-	var current := _greek_market_fresh()
+	var current = _greek_market_fresh()
 	var club := str(PLRepository.shared().club_ids("GSL")[0])
 	PLDatabase.execute(
 		"DELETE FROM player_registration WHERE club_id = ? AND competition_id = 'GSL';",
