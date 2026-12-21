@@ -15,6 +15,12 @@ func after_all() -> void:
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
 
+func test_the_abandoned_kind_only_names_an_abandoned_match() -> void:
+	assert_eq(LeagueReport.abandoned_kind(true, "both"), "both",
+		"an abandoned match lost its reason")
+	assert_eq(LeagueReport.abandoned_kind(false, "both"), "",
+		"a completed match carried an abandon reason")
+
 func test_rating_uses_the_player_card_weights() -> void:
 	var plain := PLSimStats.rating({})
 	assert_almost_eq(plain, 6.0, 0.001, "an empty match line should rate six")
