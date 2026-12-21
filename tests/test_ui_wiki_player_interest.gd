@@ -8,7 +8,7 @@ const SEED := 2041
 const PLAYER := "player"
 const TEAM := "team"
 
-var season: LeagueSeason = null
+var season = null
 
 
 func before_all() -> void:
@@ -21,7 +21,7 @@ func before_all() -> void:
 	var script: Script = load("res://tools/market_sim/ui_fixture.gd")
 	var built: Dictionary = script.run({"out": FIXTURE, "seed": str(SEED), "deals": "1"})
 	assert_true(bool(built.get("ok", false)), "the wiki star fixture could not be written")
-	var pristine := LeagueSeason.open(FIXTURE)
+	var pristine := LeagueSeasonInterest.open(FIXTURE)
 	assert_not_null(pristine, "the wiki star fixture did not open")
 	TestSeasonMint.snapshot(pristine, SAVE_DIR)
 	pristine.close()
@@ -141,7 +141,7 @@ func test_the_host_toggles_a_player_star() -> void:
 		"the host did not unstar the player")
 	host._on_player_interest_toggled("")
 	host.season = null
-	LeagueSeason.active = null
+	LeagueSeasonInterest.active = null
 	host._on_player_interest_toggled(player_id)
 	screen.queue_free()
 

@@ -15,7 +15,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var built := LeagueSeason.create("_saga_pristine", "generated", "", SEED, ["PL", "LL"], false)
+	var built := LeagueSeasonInterest.create("_saga_pristine", "generated", "", SEED, ["PL", "LL"], false)
 	assert_not_null(built, "the saga pristine was not created")
 	built.save.ensure_open()
 	PLDatabase.execute(
@@ -29,7 +29,7 @@ func before_all() -> void:
 
 func after_all() -> void:
 	for season in opened:
-		(season as LeagueSeason).close()
+		season.close()
 	opened.clear()
 	pristine = ""
 	_clean()
@@ -44,7 +44,7 @@ func _clean() -> void:
 	TestScratch.clear(CACHE_DIR)
 
 
-func _fresh(name: String) -> LeagueSeason:
+func _fresh(name: String):
 	var season := TestSeasonMint.restore(SAVE_DIR, name, pristine)
 	assert_not_null(season, "%s was not restored" % name)
 	opened.append(season)
@@ -75,7 +75,7 @@ func _terms(player_id: String, fee: int = 0) -> Dictionary:
 		"agent_fee": 0, "signing_bonus": 0, "sell_on": 0.0}
 
 
-func _views(season: LeagueSeason, filter_value: String = "", club: String = "") -> Dictionary:
+func _views(season, filter_value: String = "", club: String = "") -> Dictionary:
 	var fake := FakeNewsScreen.new()
 	fake.season = season
 	fake.touch = false
@@ -106,7 +106,7 @@ func _card(view: Dictionary, door: String) -> Dictionary:
 	return {}
 
 
-func _fill_list(season: LeagueSeason, buyer: String, competition_id: String,
+func _fill_list(season, buyer: String, competition_id: String,
 		exclude_player: String) -> void:
 	var used := MarketLists.slots_used(buyer, competition_id)
 	var spare: Array = []
@@ -174,7 +174,7 @@ func test_the_meulensteen_fixture_lines_and_reason_humanising() -> void:
 
 
 func test_deal_saga_groups_stages_orders_them_and_caps_at_five() -> void:
-	var season := _fresh("deal_saga")
+	var season = _fresh("deal_saga")
 	var clubs := _clubs("PL")
 	var seller := str(clubs[0])
 	var buyer := str(clubs[1])
@@ -232,7 +232,7 @@ func test_deal_saga_groups_stages_orders_them_and_caps_at_five() -> void:
 
 
 func test_a_war_deal_unregistered_stays_on_the_war_card() -> void:
-	var season := _fresh("war_unregistered")
+	var season = _fresh("war_unregistered")
 	var clubs := _clubs("PL")
 	var seller := str(clubs[0])
 	var buyer := str(clubs[1])
@@ -269,7 +269,7 @@ func test_a_war_deal_unregistered_stays_on_the_war_card() -> void:
 
 
 func test_registration_dedupe_is_saga_scoped_and_unknown_codes_are_generic() -> void:
-	var season := _fresh("registration_dedupe")
+	var season = _fresh("registration_dedupe")
 	var clubs := _clubs("PL")
 	var seller := str(clubs[0])
 	var buyer := str(clubs[1])
@@ -308,7 +308,7 @@ func test_registration_dedupe_is_saga_scoped_and_unknown_codes_are_generic() -> 
 
 
 func test_counts_new_count_and_club_lens_read_cards() -> void:
-	var season := _fresh("card_counts")
+	var season = _fresh("card_counts")
 	var clubs := _clubs("PL")
 	var date := str(season.save.current_date())
 	var deal_a := _insert_deal(str(clubs[0]), str(clubs[1]), _player_at(str(clubs[0])), date)
@@ -344,7 +344,7 @@ func test_counts_new_count_and_club_lens_read_cards() -> void:
 
 
 func test_plus_earlier_survives_the_feed_window() -> void:
-	var season := _fresh("feed_window")
+	var season = _fresh("feed_window")
 	var clubs := _clubs("PL")
 	var seller := str(clubs[0])
 	var buyer := str(clubs[1])
@@ -475,7 +475,7 @@ func test_sheet_grid_card_anatomy_and_no_inner_scroll() -> void:
 class FakeNewsScreen:
 	const MODE_INTEREST_NEWS := "interest_news"
 	const MODE_REPORT := "report"
-	var season: LeagueSeason = null
+	var season = null
 	var touch := false
 	var mode := "interest_news"
 

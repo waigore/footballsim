@@ -17,7 +17,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var built := LeagueSeason.create("Interest Store", "generated", "", SEED)
+	var built := LeagueSeasonInterest.create("Interest Store", "generated", "", SEED)
 	assert_not_null(built, "the interest pristine was not created")
 	LeagueInterest.set_setup_done(built.save, false)
 	pristine = "pristine.sqlite"
@@ -29,7 +29,7 @@ func after_all() -> void:
 	SeasonAdvanceConstraints.assert_on_breach = true
 	ConstraintOracles.assert_on_breach = true
 	for season in opened:
-		(season as LeagueSeason).close()
+		season.close()
 	opened.clear()
 	pristine = ""
 	_clean()
@@ -44,21 +44,21 @@ func _clean() -> void:
 	TestScratch.clear(CACHE_DIR)
 
 
-func _fresh(name: String) -> LeagueSeason:
+func _fresh(name: String):
 	var season := TestSeasonMint.restore(SAVE_DIR, name, pristine)
 	assert_not_null(season, "%s was not restored" % name)
 	opened.append(season)
 	return season
 
 
-func _club(season: LeagueSeason, offset: int = 0) -> String:
+func _club(season, offset: int = 0) -> String:
 	return str(PLDatabase.row(
 		"SELECT id FROM club WHERE competition_id = 'PL' ORDER BY name LIMIT 1 OFFSET ?;",
 		[offset]).get("id", ""))
 
 
 func test_the_preference_persists_and_a_loaded_save_defaults_once() -> void:
-	var season := _fresh("defaults")
+	var season = _fresh("defaults")
 	LeagueInterest.set_auto_advance(season.save, true)
 	assert_eq(LeagueInterest.auto_advance(season.save), "on",
 		"the Auto advance value did not persist")
@@ -87,7 +87,7 @@ func test_the_preference_persists_and_a_loaded_save_defaults_once() -> void:
 
 
 func test_alerts_default_on_except_rumours_and_follow_cleanup() -> void:
-	var season := _fresh("alerts")
+	var season = _fresh("alerts")
 	var club := _club(season)
 	season.set_interest(club, true)
 	var mask := LeagueInterestAlerts.mask_for(season.save, club)
@@ -112,7 +112,7 @@ func test_alerts_default_on_except_rumours_and_follow_cleanup() -> void:
 
 
 func test_the_inbox_tracks_viewed_and_dedupes() -> void:
-	var season := _fresh("inbox")
+	var season = _fresh("inbox")
 	var club := _club(season)
 	season.set_interest(club, true)
 	var date := str(season.save.current_date())
@@ -130,7 +130,7 @@ func test_the_inbox_tracks_viewed_and_dedupes() -> void:
 
 
 func test_capture_records_only_followed_clubs_and_honours_masks() -> void:
-	var season := _fresh("capture")
+	var season = _fresh("capture")
 	var club := _club(season)
 	var other := _club(season, 1)
 	season.set_interest(club, true)
@@ -149,7 +149,7 @@ func test_capture_records_only_followed_clubs_and_honours_masks() -> void:
 
 
 func test_the_accessors_and_capture_helpers_are_exercised() -> void:
-	var season := _fresh("accessors")
+	var season = _fresh("accessors")
 	var club := _club(season)
 	season.set_interest(club, true)
 	assert_true(LeagueInterest.ready(season.save), "the save was not the open database")
@@ -190,7 +190,7 @@ func test_the_accessors_and_capture_helpers_are_exercised() -> void:
 
 
 func test_the_missing_auto_key_falls_back_to_the_shortlist() -> void:
-	var season := _fresh("fallback")
+	var season = _fresh("fallback")
 	var club := _club(season)
 	season.set_interest(club, true)
 	PLDatabase.execute("DELETE FROM save_meta WHERE key = ?;", [LeagueInterest.AUTO_KEY])
@@ -256,8 +256,8 @@ func test_the_guard_paths_are_exercised() -> void:
 
 
 func test_the_oracle_reports_each_auto_advance_break() -> void:
-	var season := _fresh("oracle_breaks")
-	var save := season.save
+	var season = _fresh("oracle_breaks")
+	var save = season.save
 	var date := str(save.current_date())
 	save.put_meta(LeagueInterest.AUTO_KEY, "on")
 	assert_true(bool(InterestConstraints.scan("interest").get("ok", false)),
