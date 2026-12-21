@@ -3,7 +3,7 @@
   "predicates": [
     {
       "id": "C-ROLL-01",
-      "text": "On a single-continent save season_index and season_label move together by exactly one; on a two-continent save the finishing hemisphere's pair moves by exactly one while the other hemisphere's pair is unchanged, and current_date is strictly monotonic (never moves backward).",
+      "text": "On a single-continent save season_index and season_label move together by exactly one; on a multi-cycle save (Europe, South America, and the Norwegian calendar year) the finishing cycle's pair moves by exactly one while every other cycle's pair is unchanged, and current_date is strictly monotonic (never moves backward).",
       "tiers": [
         "A",
         "C"
@@ -13,7 +13,7 @@
     },
     {
       "id": "C-ROLL-02",
-      "text": "Every declared step runs exactly once, in the declared order, and the trace holds one row per step; on a two-continent save each step runs scoped to the finishing hemisphere's competitions and clubs, mutating nothing in the other hemisphere.",
+      "text": "Every declared step runs exactly once, in the declared order, and the trace holds one row per step; on a multi-cycle save each step runs scoped to the finishing cycle's competitions and clubs, mutating nothing in any other cycle.",
       "tiers": [
         "A",
         "C"

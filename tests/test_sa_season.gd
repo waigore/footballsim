@@ -140,7 +140,7 @@ func test_setup_constraints_guard_the_default_start_and_continental_toggle() -> 
 
 func test_a_mixed_save_is_two_continent() -> void:
 	var season = _fresh("two_continent")
-	assert_true(SeasonHemisphere.both_continents(season), "the save is not two-continent")
+	assert_true(SeasonHemisphere.multi_cycle(season), "the save is not two-continent")
 	assert_eq(SeasonHemisphere.competitions(season, SeasonHemisphere.EUROPE), ["PL"],
 		"Europe's competition list is wrong")
 	var south := SeasonHemisphere.competitions(season, SeasonHemisphere.SOUTH_AMERICA)
@@ -194,7 +194,7 @@ func _finished_pl(name: String):
 
 func test_rolling_a_finished_single_continent_save_opens_the_next_season() -> void:
 	var season = _finished_pl("one_continent_roll")
-	assert_false(SeasonHemisphere.both_continents(season), "the save is not single-continent")
+	assert_false(SeasonHemisphere.multi_cycle(season), "the save is not single-continent")
 	var result := SeasonRollover.apply(season)
 	assert_true(bool(result.get("ok", false)), "the full rollover failed")
 	assert_false(result.has("hemisphere"), "the full rollover claimed a hemisphere")

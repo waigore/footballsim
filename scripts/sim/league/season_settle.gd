@@ -68,7 +68,7 @@ static func _apply_permanence(season: LeagueSeason, permanence: Dictionary) -> v
 
 
 static func apply_hemisphere(season: LeagueSeason, comps: Array) -> Dictionary:
-	if season == null or season.save == null or season.record == null:
+	if season == null or season.save == null or season.record == null or comps.is_empty():
 		return {}
 	var key := "%s_%s" % [LINKED_KEY, SeasonHemisphere.of(str(comps[0]))]
 	var stored: Variant = season.save.meta.get(key, "")
@@ -76,17 +76,19 @@ static func apply_hemisphere(season: LeagueSeason, comps: Array) -> Dictionary:
 		var parsed: Variant = JSON.parse_string(str(stored))
 		if parsed is Dictionary:
 			return parsed
-	var payload := build_hemisphere(season, comps)
+	var payload: Dictionary = SeasonHemisphere.scoped(season, comps, func() -> Dictionary:
+		return build_hemisphere(season))
 	season.save.put_meta(key, JSON.stringify(payload))
 	return payload
 
 
-static func build_hemisphere(season: LeagueSeason, comps: Array) -> Dictionary:
-	var payload := {}
-	var direct := LeagueDirectSwap.build_hemisphere(season, comps)
-	if not direct.is_empty():
-		payload["direct_swap"] = direct
-		LeagueDirectSwap.apply(season, direct)
+static func build_hemisphere(season: LeagueSeason) -> Dictionary:
+	var payload := build(season)
+	if payload.is_empty():
+		return payload
+	write_reports(season, payload)
+	_apply_moves(season, payload)
+	_apply_drops(season, payload)
 	return payload
 
 
