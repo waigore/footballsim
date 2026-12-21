@@ -91,6 +91,10 @@ from czech_seed import (  # noqa: E402
     CZ1 as CZECH_CZ1, CZ2 as CZECH_CZ2, RESERVE_OF as CZECH_RESERVE_OF,
     CZECH_STUBS,
 )
+from norway_seed import (  # noqa: E402
+    ELS as NORWAY_ELS, OBO as NORWAY_OBO, ESPN_ALIASES as NORWAY_ESPN_ALIASES,
+    NORWEGIAN_STUBS,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT / "tools") not in _sys.path:
@@ -123,7 +127,8 @@ FIFA_COUNTRY = {"England": "ENG", "Wales": "WAL", "Spain": "ESP", "Germany": "GE
                 "Italy": "ITA", "Andorra": "AND", "Netherlands": "NED",
                 "France": "FRA", "Brazil": "BRA", "Argentina": "ARG",
                 "Portugal": "POR", "Belgium": "BEL", "Scotland": "SCO",
-                "Turkey": "TUR", "Greece": "GRE", "Czechia": "CZE"}
+                "Turkey": "TUR", "Greece": "GRE", "Czechia": "CZE",
+                "Norway": "NOR"}
 ## Clubs that play in the English pyramid but belong to another association.
 ## The id carries the club's own country, never its competition's.
 COUNTRY_BY_CLUB = {
@@ -984,6 +989,50 @@ COMPETITIONS = {
             "weekend_bias": 0.85, "midweek_matchdays": 4,
         },
     },
+    # The Norwegian pair (#1907, DR-20261219-01): a March-November calendar
+    # year, 16 clubs and 30 matchdays each, no split. Eliteserien (ELS) drops
+    # 15th-16th and sends 14th into the two-leg final against the OBOS-ligaen
+    # step-ladder winner; OBOS-ligaen (OBO) promotes 1st-2nd, sends 3rd-6th into
+    # the `norway_step_ladder` and reads a closed floor of two. ELS prefers ESPN
+    # `nor.1`; OBO ships curated. The NFF order (overall GD and GF before
+    # head-to-head) is the `gd_gf_before_h2h` flag. Norwegian ids carry `NOR-`.
+    "ELS": {
+        "espn": "nor.1",
+        "source": "norway",
+        "name": "Eliteserien",
+        "short_name": "ELITESERIEN",
+        "country": "Norway",
+        "strength": (74.0, 61.0),
+        "capacity": (21000, 3000),
+        "rules": {
+            "win_points": 3, "draw_points": 1, "clubs": 16, "matchdays": 30,
+            "relegation_places": 2, "relegation_playoff_places": 1,
+            "promotion_places": 0, "promotion_playoff_places": 0,
+            "ucl_places": 2, "uel_places": 1, "uecl_places": 1,
+            "h2h_tiebreak": True, "gd_gf_before_h2h": True,
+            "season_start": "2026-03-14", "season_end": "2026-11-29",
+            "weekend_bias": 0.85, "midweek_matchdays": 4,
+        },
+    },
+    "OBO": {
+        "espn": "",
+        "source": "norway",
+        "name": "OBOS-ligaen",
+        "short_name": "OBOS-LIGAEN",
+        "country": "Norway",
+        "strength": (66.0, 55.0),
+        "capacity": (15000, 3000),
+        "rules": {
+            "win_points": 3, "draw_points": 1, "clubs": 16, "matchdays": 30,
+            "promotion_places": 2, "promotion_playoff_places": 4,
+            "relegation_places": 0, "floor_places": 2,
+            "playoff_format": "norway_step_ladder",
+            "h2h_tiebreak": True, "gd_gf_before_h2h": True,
+            "ucl_places": 0, "uel_places": 0, "uecl_places": 0,
+            "season_start": "2026-04-06", "season_end": "2026-11-14",
+            "weekend_bias": 0.85, "midweek_matchdays": 4,
+        },
+    },
     # The Brazilian pair (DR-20261204-01): a calendar-year league, February to
     # December, 20 clubs and 38 matchdays each. Série A drops four; Série B
     # promotes four and its bottom four read RELEGATED with nowhere further to
@@ -1125,6 +1174,21 @@ SHEET_COLUMNS = {
 }
 ## A club name in the shipped seed against the name the ratings sheet carries.
 CLUB_ALIASES = {
+    "Bodø/Glimt": "FK Bodø/Glimt",
+    "Viking": "Viking FK",
+    "Rosenborg": "Rosenborg BK",
+    "Tromsø": "Tromsø IL",
+    "Molde": "Molde FK",
+    "Brann": "SK Brann",
+    "Fredrikstad": "Fredrikstad FK",
+    "Sandefjord": "Sandefjord Fotball",
+    "Sarpsborg 08": "Sarpsborg 08 FF",
+    "KFUM Oslo": "KFUM-Kameratene Oslo",
+    "Vålerenga": "Vålerenga Fotball",
+    "HamKam": "Hamarkameratene",
+    "Strømsgodset": "Strømsgodset IF",
+    "Haugesund": "FK Haugesund",
+    "Bryne": "Bryne FK",
     "Fulham": "Fulham FC",
     "Barcelona": "FC Barcelona",
     "Real Betis": "Real Betis Balompié",
@@ -2637,6 +2701,19 @@ def _assign_fixture_rounds(fixtures: list[dict], per_round: int = 7) -> None:
 
 
 def seed_greece_espn(competition_id: str, season: int, snapshot: dict) -> bool:
+    return seed_espn_curated(competition_id, season, snapshot, GREECE_GSL,
+                             GREECE_ESPN_ALIASES, "Greece")
+
+
+def seed_espn_curated(competition_id: str, season: int, snapshot: dict, rows: list,
+                      aliases: dict, country: str) -> bool:
+    """Seed a curated top flight from ESPN squads, table and fixtures.
+
+    The curated rows own identity (name, ground, capacity); ESPN supplies the
+    real squads and, when every club resolves, the table and the fixtures. A
+    club ESPN cannot place keeps a synthesised squad, and a short ESPN field
+    falls back to a level table and an offline double round robin.
+    """
     spec = spec_for(competition_id)
     league = str(spec.get("espn", ""))
     if league == "":
@@ -2650,9 +2727,9 @@ def seed_greece_espn(competition_id: str, season: int, snapshot: dict) -> bool:
         by_name: dict[str, dict] = {}
         for entry in entries:
             display = str(entry["team"].get("displayName", ""))
-            by_name[slug(GREECE_ESPN_ALIASES.get(display, display))] = entry
+            by_name[slug(aliases.get(display, display))] = entry
         rosters: dict[str, list] = {}
-        for row in GREECE_GSL:
+        for row in rows:
             entry = by_name.get(slug(row[0]))
             if entry is None:
                 continue
@@ -2664,7 +2741,7 @@ def seed_greece_espn(competition_id: str, season: int, snapshot: dict) -> bool:
     except SystemExit:
         return False
     high, low = spec.get("strength", (76.0, 62.0))
-    size = len(GREECE_GSL)
+    size = len(rows)
     taken = {str(c["id"]) for c in snapshot.get("clubs", [])
              if str(c.get("competition_id", "PL")) != competition_id}
     taken_players = {str(p["id"]) for c in snapshot.get("clubs", []) for p in c.get("players", [])
@@ -2676,7 +2753,7 @@ def seed_greece_espn(competition_id: str, season: int, snapshot: dict) -> bool:
     seeded: list[dict] = []
     espn_ids: dict[str, str] = {}
     rank = 0
-    for name, abbr, city, stadium, capacity in GREECE_GSL:
+    for name, abbr, city, stadium, capacity in rows:
         club_id = (prior.get((abbr, name))
                    or club_id_for(competition_id, abbr, taken))
         taken.add(club_id)
@@ -2696,14 +2773,14 @@ def seed_greece_espn(competition_id: str, season: int, snapshot: dict) -> bool:
                 players = _espn_roster_players(roster, int(round(base)), club_id)
                 espn_ids[team_id] = club_id
         if not players:
-            players = _stub_squad("Greece", name, int(round(base)))
+            players = _stub_squad(country, name, int(round(base)))
         for p in players:
             minted = player_id_for(str(p.get("espn_id", "")), name, str(p["name"]),
                                    taken_players)
             p["id"] = minted
             taken_players.add(minted)
         seeded.append({
-            "id": club_id, "competition_id": competition_id, "country": "Greece",
+            "id": club_id, "competition_id": competition_id, "country": country,
             "name": name, "short": city, "abbr": abbr, "nickname": "",
             "manager": "The Manager", "stadium": stadium, "city": city,
             "capacity": int(capacity), "formation": "4-2-3-1",
@@ -2748,7 +2825,7 @@ def seed_greece_espn(competition_id: str, season: int, snapshot: dict) -> bool:
     if len(fixtures) != seed_fixture_count(competition_id, size):
         _seed_lower_table_and_fixtures(competition_id, snapshot, seeded)
         return True
-    _assign_fixture_rounds(fixtures)
+    _assign_fixture_rounds(fixtures, max(size // 2, 1))
     other_fixtures = [fx for fx in snapshot.get("fixtures", [])
                       if str(fx.get("competition_id", "PL")) != competition_id]
     snapshot["fixtures"] = other_fixtures + fixtures
@@ -2822,19 +2899,14 @@ def seed_greece_lower(competition_id: str, snapshot: dict, season: int = 2026) -
     _seed_lower_table_and_fixtures(competition_id, snapshot, seeded)
 
 
-def seed_czech_lower(competition_id: str, snapshot: dict) -> None:
-    """Seed Chance Liga or Chance Národní Liga from curated rows.
+def _seed_curated_rows(competition_id: str, snapshot: dict, rows: list,
+                       country: str) -> None:
+    """Seed one tier from curated (name, abbr, city, stadium, capacity) rows.
 
-    ESPN publishes `cze.1` but no usable second-tier field for this window, so
-    both tiers ship the identities `tools/seed/czech_seed.py` carries (name,
-    ground, capacity) and synthesised squads like a cup stub's. Table rows start
-    level and the fixtures are a full double round robin, so `verify` sees a
-    complete field. CZ2 ships two reserve sides linked by `reserve_of`. Chance
-    Liga only seeds its 30-matchday regular season; the MD 30 split rounds land
-    at runtime from the locked table (`split_bands`).
+    Squads are synthesised like a cup stub's, table rows start level and the
+    fixtures are a full double round robin, so `verify` sees a complete field.
     """
     spec = spec_for(competition_id)
-    rows = CZECH_CZ1 if competition_id == "CZ1" else CZECH_CZ2
     if not rows:
         raise SystemExit(f"{competition_id} has no authored club rows")
     high, low = spec.get("strength", (70.0, 58.0))
@@ -2860,13 +2932,13 @@ def seed_czech_lower(competition_id: str, snapshot: dict) -> None:
         style = {k: round(0.5 + _jitter(name + k, 12) / 100.0, 2) for k in STYLE_KEYS}
         base = float(high) - float(rank - 1) * ((float(high) - float(low))
                                                 / float(max(size - 1, 1)))
-        players = _stub_squad("Czechia", name, int(round(base)))
+        players = _stub_squad(country, name, int(round(base)))
         for p in players:
             minted = player_id_for("", name, str(p["name"]), taken_players)
             p["id"] = minted
             taken_players.add(minted)
         seeded.append({
-            "id": club_id, "competition_id": competition_id, "country": "Czechia",
+            "id": club_id, "competition_id": competition_id, "country": country,
             "name": name, "short": city, "abbr": abbr, "nickname": "",
             "manager": "The Manager", "stadium": stadium, "city": city,
             "capacity": int(capacity), "formation": "4-2-3-1",
@@ -2885,6 +2957,37 @@ def seed_czech_lower(competition_id: str, snapshot: dict) -> None:
         club["reserve_of"] = reserve_senior(snapshot, competition_id, str(club["abbr"]),
                                             str(club["id"]))
     _seed_lower_table_and_fixtures(competition_id, snapshot, seeded)
+
+
+def seed_czech_lower(competition_id: str, snapshot: dict) -> None:
+    """Seed Chance Liga or Chance Národní Liga from curated rows.
+
+    ESPN publishes `cze.1` but no usable second-tier field for this window, so
+    both tiers ship the identities `tools/seed/czech_seed.py` carries (name,
+    ground, capacity) and synthesised squads like a cup stub's. Table rows start
+    level and the fixtures are a full double round robin, so `verify` sees a
+    complete field. CZ2 ships two reserve sides linked by `reserve_of`. Chance
+    Liga only seeds its 30-matchday regular season; the MD 30 split rounds land
+    at runtime from the locked table (`split_bands`).
+    """
+    rows = CZECH_CZ1 if competition_id == "CZ1" else CZECH_CZ2
+    _seed_curated_rows(competition_id, snapshot, rows, "Czechia")
+
+
+def seed_norway_lower(competition_id: str, snapshot: dict, season: int = 2026) -> None:
+    """Seed Eliteserien or OBOS-ligaen on the March-November calendar year.
+
+    Eliteserien prefers ESPN `nor.1` squads, the completed 2026 table and its
+    240 fixtures (the cards map to `data/fc_sheet.csv` in the ratings pass) and
+    falls back to the curated rows in `tools/seed/norway_seed.py`. OBOS-ligaen
+    always ships curated: ESPN has no usable `nor.2`. Neither tier carries a
+    reserve side.
+    """
+    if competition_id == "ELS" and seed_espn_curated(
+            competition_id, season, snapshot, NORWAY_ELS, NORWAY_ESPN_ALIASES, "Norway"):
+        return
+    rows = NORWAY_ELS if competition_id == "ELS" else NORWAY_OBO
+    _seed_curated_rows(competition_id, snapshot, rows, "Norway")
 
 
 def build_fixtures_offline(competition_id: str, by_group: dict[str, list[str]],
@@ -3041,6 +3144,7 @@ def _stub_rows() -> list[tuple[str, str, list]]:
         ("Turkey", "TK", TURKISH_STUBS),
         ("Greece", "GFC", GREEK_STUBS),
         ("Czechia", "CZC", CZECH_STUBS),
+        ("Norway", "NMC", NORWEGIAN_STUBS),
     ]
 
 
@@ -3276,6 +3380,12 @@ def _entry_members(snapshot: dict) -> list[dict]:
         add("CZC", club_row, "R1")
     for club_row in by_comp.get("CZ1", []):
         add("CZC", club_row, "R32")
+    ## NM Cupen: all 64 clubs enter round one (32 ties) -- the 16 Eliteserien
+    ## clubs, the 16 OBOS-ligaen clubs and the 32 PostNord-ligaen stubs. No
+    ## Norwegian Super Cup (Mesterfinalen has been inactive since 2018).
+    for cid in ("ELS", "OBO", "NMC"):
+        for club_row in by_comp.get(cid, []):
+            add("NMC", club_row, "R1")
     return members
 
 
@@ -3993,6 +4103,8 @@ def cmd_seed(args: argparse.Namespace) -> int:
             seed_greece_lower(cid, snapshot, args.season)
         elif spec.get("source") == "czech":
             seed_czech_lower(cid, snapshot)
+        elif spec.get("source") == "norway":
+            seed_norway_lower(cid, snapshot, args.season)
         else:
             seed_competition(cid, args.season, snapshot)
         if cid not in TOP_FLIGHTS:

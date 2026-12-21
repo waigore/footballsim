@@ -173,13 +173,23 @@ ACCESS = {
         "UEL": {"PO": [("cup", "CZC")], "Q2": [("place", 3)]},
         "UECL": {"Q2MP": [("place", 4)]},
     },
+    # Norway at frozen rank 11 (#1907): 1st to the UCL play-off (champions
+    # path), 2nd to UCL Q3 league path, the NM Cupen winner to the UEL play-off,
+    # 3rd to UEL Q2 and 4th to UECL Q2 main path. No `playoff` slot. Norway is
+    # calendar-year: a live move reads the latest completed ELS archive table.
+    "NOR": {
+        "UCL": {"POCH": [("place", 1)], "Q3LP": [("place", 2)]},
+        "UEL": {"PO": [("cup", "NMC")], "Q2": [("place", 3)]},
+        "UECL": {"Q2MP": [("place", 4)]},
+    },
 }
 
 ## The top division each shipped association enters Europe from, keyed the way
 ## the seed keys its leagues.
 ASSOCIATION_LEAGUE = {"ENG": "PL", "ESP": "LL", "GER": "BL", "ITA": "SA", "NED": "ER",
                       "FRA": "FL", "POR": "LP1", "BEL": "JP", "SCO": "SPL",
-                      "TUR": "TSL", "GRE": "GSL", "CZE": "CZ1"}
+                      "TUR": "TSL", "GRE": "GSL", "CZE": "CZ1",
+                      "NOR": "ELS"}
 
 ## Clubs that already ship in a domestic tier, keyed by the name the UEFA entrant
 ## list uses where it differs from the seed.
