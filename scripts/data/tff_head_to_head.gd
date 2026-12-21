@@ -17,7 +17,8 @@ static func sort_table(competition_id: String, rows: Array, rules: Dictionary = 
 	var groups := _groups(rows)
 	if groups.is_empty():
 		return rows
-	var greek := LeagueTiers.country_of(competition_id) == "Greece"
+	var country := LeagueTiers.country_of(competition_id)
+	var greek := country == "Greece"
 	var ids: Array = []
 	for group in groups:
 		for row in (group as Array):
@@ -30,7 +31,7 @@ static func sort_table(competition_id: String, rows: Array, rules: Dictionary = 
 			out.append_array(batch)
 			continue
 		var active := _activated(batch, matches)
-		var losses := _forfeit_losses(batch, matches)
+		var losses := _forfeit_losses(batch, matches) if country == "Turkey" else {}
 		var mini := _mini_table(batch, matches, rules) if active else {}
 		batch.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 			return _before(a, b, active, mini, losses, seats, greek)
@@ -209,19 +210,21 @@ static func _before(a: Dictionary, b: Dictionary, active: bool, mini: Dictionary
 	return str(a.get("club_name", a.get("club_id", ""))) \
 		< str(b.get("club_name", b.get("club_id", "")))
 
+static func bands(lock: Dictionary) -> Array:
+	if lock.has("championship"):
+		return [lock.get("championship", []), lock.get("europe", lock.get("middle", [])),
+			lock.get("relegation", [])]
+	return [lock.get("top", []), lock.get("bottom", [])]
+
+
 static func sort_locked(competition_id: String, rows: Array, rules: Dictionary,
 		lock: Dictionary) -> Array:
-	var bands: Array = []
-	if lock.has("championship"):
-		bands = [lock.get("championship", []), lock.get("europe", []),
-			lock.get("relegation", [])]
-	else:
-		bands = [lock.get("top", []), lock.get("bottom", [])]
+	var band_rows := bands(lock)
 	var band_of := {}
 	var seats := {}
 	var seat := 0
-	for index in range(bands.size()):
-		for club_id in (bands[index] as Array):
+	for index in range(band_rows.size()):
+		for club_id in (band_rows[index] as Array):
 			seat += 1
 			band_of[str(club_id)] = index
 			seats[str(club_id)] = seat
