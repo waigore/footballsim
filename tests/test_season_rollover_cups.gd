@@ -15,7 +15,7 @@ func after_all() -> void:
 
 
 func _finished(name: String, cups: bool = false, comps: Array = ["PL"],
-		uefa: bool = false):
+		uefa: bool = false) -> LeagueSeason:
 	return FX.finished(name, cups, comps, uefa)
 
 
@@ -27,7 +27,7 @@ func _pin_cup_final(competition_id: String, winner: String, loser: String) -> vo
 	TestRolloverFixtures.pin_cup_final(competition_id, winner, loser)
 
 
-func _finish_places(season) -> Array:
+func _finish_places(season: LeagueSeason) -> Array:
 	return TestRolloverFixtures.finish_places(season)
 
 
@@ -36,7 +36,7 @@ func _cup_members(competition_id: String, role: String = "") -> Array:
 
 
 func test_the_cups_are_redrawn_for_the_new_season() -> void:
-	var season = _finished("Cup Rollover", true)
+	var season := _finished("Cup Rollover", true)
 	assert_true(LeagueCup.has_round("FAC", "R1"), "the first season drew no FA Cup")
 	var result := SeasonRollover.apply(season)
 	assert_true(bool(result.get("ok", false)), "the cup rollover refused a finished season")
@@ -55,7 +55,7 @@ func test_the_cups_are_redrawn_for_the_new_season() -> void:
 
 
 func test_a_double_or_missing_cup_sends_the_league_runner_up() -> void:
-	var season = _finished("Shield Double", true)
+	var season := _finished("Shield Double", true)
 	var places := _finish_places(season)
 	var champion := str(places[0])
 	var runner := str(places[1])

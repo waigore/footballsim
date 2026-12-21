@@ -18,24 +18,24 @@ func after_all() -> void:
 	FX.teardown()
 
 
-func _open(name: String):
+func _open(name: String) -> LeagueSeason:
 	return FX.open(name)
 
 
 func _finished(name: String, cups: bool = false, comps: Array = ["PL"],
-		uefa: bool = false):
+		uefa: bool = false) -> LeagueSeason:
 	return FX.finished(name, cups, comps, uefa)
 
 
-func _track(season):
+func _track(season: LeagueSeason) -> LeagueSeason:
 	return FX.track(season)
 
 
-func _mark_finished(season) -> void:
+func _mark_finished(season: LeagueSeason) -> void:
 	FX.mark_finished(season)
 
 
-func _labels(season) -> Array:
+func _labels(season: LeagueSeason) -> Array:
 	return TestRolloverFixtures.labels(season)
 
 
@@ -48,8 +48,7 @@ func _cup_members(competition_id: String, role: String = "") -> Array:
 
 
 func test_a_new_save_lands_on_the_first_season() -> void:
-	var season = _track(TestRolloverFixtures.create(
-		"Season One", "generated", "fixture_days", SEED))
+	var season := _track(LeagueSeason.create("Season One", "generated", "fixture_days", SEED))
 	assert_not_null(season, "the save was not created")
 	assert_true(season.save.theme_ready(), "a new save is not a market save")
 	assert_eq(season.save.season_index(), 0, "a new save did not open on season one")
@@ -59,7 +58,7 @@ func test_a_new_save_lands_on_the_first_season() -> void:
 
 
 func test_every_market_table_carries_a_season_index() -> void:
-	var season = _open("Season Schema")
+	var season := _open("Season Schema")
 	assert_not_null(season, "the save was not created")
 	for table in ["league_fixture", "league_table", "league_player_stat", "cup_round", "cup_tie",
 			"season_archive", "player_season_archive", "player_history", "player_contract",
@@ -75,7 +74,7 @@ func test_every_market_table_carries_a_season_index() -> void:
 
 
 func test_building_the_summary_mutates_no_row() -> void:
-	var season = _finished("Read Purity")
+	var season := _finished("Read Purity")
 	var before := FileAccess.get_md5(season.save.path)
 	var preview := LeagueSeasonSummary.build(season)
 	assert_false(preview.is_empty(), "a finished season has no podium to build")
@@ -96,7 +95,7 @@ func test_retirement_is_a_priced_chance() -> void:
 
 
 func test_age_comes_from_the_date_of_birth() -> void:
-	var season = _open("Ageing")
+	var season := _open("Ageing")
 	assert_not_null(season, "the ageing save was not created")
 	PLDatabase.execute(
 		"UPDATE player SET date_of_birth = '2000-01-15', age = 1 WHERE id = ("
@@ -108,7 +107,7 @@ func test_age_comes_from_the_date_of_birth() -> void:
 
 
 func test_retire_clubs_prefetches_each_competition_once() -> void:
-	var season = _open("Club Ageing")
+	var season := _open("Club Ageing")
 	assert_not_null(season, "the ageing save was not created")
 	var comp := str(PLDatabase.row(
 		"SELECT competition_id FROM club ORDER BY id LIMIT 1;").get("competition_id", ""))
@@ -122,7 +121,7 @@ func test_retire_clubs_prefetches_each_competition_once() -> void:
 
 
 func test_the_rollover_starts_season_two_on_its_own_calendar() -> void:
-	var season = _finished("Season Two")
+	var season := _finished("Season Two")
 	var champion := str(season.record.standings.table("PL")[0]["club_id"])
 	var result := SeasonRollover.apply(season)
 	assert_true(bool(result.get("ok", false)), "the rollover refused a finished season")
@@ -150,7 +149,7 @@ func test_the_rollover_starts_season_two_on_its_own_calendar() -> void:
 
 
 func test_a_loan_returns_to_the_parent_before_the_new_season() -> void:
-	var season = _finished("Loan Rollover")
+	var season := _finished("Loan Rollover")
 	_loan_between_league_clubs(season)
 	var clubs := _league_clubs(2)
 	var player := str(PLDatabase.row(
@@ -163,7 +162,7 @@ func test_a_loan_returns_to_the_parent_before_the_new_season() -> void:
 
 
 func test_a_loan_cancelled_before_the_rollover_leaves_the_loanee() -> void:
-	var season = _finished("Loan Ended")
+	var season := _finished("Loan Ended")
 	var loan_id := _loan_between_league_clubs(season)
 	var clubs := _league_clubs(2)
 	var player := str(PLDatabase.row(
@@ -184,7 +183,7 @@ func _league_clubs(count: int) -> Array:
 	return out
 
 
-func _loan_between_league_clubs(season) -> String:
+func _loan_between_league_clubs(season: LeagueSeason) -> String:
 	var clubs := _league_clubs(2)
 	var player := str(PLDatabase.row(
 		"SELECT id FROM player WHERE club_id = ? ORDER BY ovr DESC, id LIMIT 1;", [clubs[0]]).get(
@@ -202,7 +201,7 @@ func _loan_between_league_clubs(season) -> String:
 
 
 func test_an_unserved_ban_carries_into_the_next_season() -> void:
-	var season = _finished("Carried Ban")
+	var season := _finished("Carried Ban")
 	var row := PLDatabase.row(
 		"SELECT p.id AS id, p.club_id AS club_id FROM player p "
 		+ "JOIN player_contract c ON c.player_id = p.id "
@@ -244,7 +243,7 @@ func test_an_unserved_ban_carries_into_the_next_season() -> void:
 
 
 func test_no_player_develops_across_the_rollover() -> void:
-	var season = _finished("Static Cards")
+	var season := _finished("Static Cards")
 	var ovr := {}
 	for row in PLDatabase.rows("SELECT id, ovr FROM player;"):
 		ovr[str(row["id"])] = int(row["ovr"])
@@ -261,7 +260,7 @@ func test_no_player_develops_across_the_rollover() -> void:
 
 
 func test_retirement_empties_the_top_of_the_age_curve() -> void:
-	var season = _finished("Retirement")
+	var season := _finished("Retirement")
 	var result := SeasonRollover.apply(season)
 	assert_true(bool(result.get("ok", false)), "the rollover refused a finished season")
 	var old := PLDatabase.row("SELECT COUNT(*) AS n FROM player WHERE age >= 40;")
@@ -273,7 +272,7 @@ func test_retirement_empties_the_top_of_the_age_curve() -> void:
 
 
 func test_the_season_end_pays_the_prize_and_the_windows_open() -> void:
-	var season = _finished("Season Money")
+	var season := _finished("Season Money")
 	var champion := str(season.record.standings.table("PL")[0]["club_id"])
 	var result := SeasonRollover.apply(season)
 	assert_true(bool(result.get("ok", false)), "the rollover refused a finished season")
@@ -301,7 +300,7 @@ func test_the_season_end_pays_the_prize_and_the_windows_open() -> void:
 
 
 func test_a_second_season_can_be_played_out() -> void:
-	var season = _finished("Third Season")
+	var season := _finished("Third Season")
 	var first := SeasonRollover.apply(season)
 	assert_true(bool(first.get("ok", false)), "season two did not start")
 	_mark_finished(season)
@@ -316,9 +315,9 @@ func test_a_second_season_can_be_played_out() -> void:
 
 
 func test_both_advance_paths_route_through_the_clock() -> void:
-	var season = _open("Clock Seam")
+	var season := _open("Clock Seam")
 	assert_not_null(season, "the clock save was not created")
-	var ticks = season.market_ticks
+	var ticks := season.market_ticks
 	season.advance()
 	assert_gt(season.market_ticks, ticks, "CONTINUE skipped the market tick")
 	assert_eq(season.market_date, season.save.current_date(), "the tick lost the clock's date")
@@ -347,7 +346,7 @@ func test_the_podium_offers_new_season_on_desktop_and_phone() -> void:
 
 
 func test_the_new_season_door_rolls_over_and_lands_on_the_hub() -> void:
-	var season = _finished("Door Season")
+	var season := _finished("Door Season")
 	var screen := FakeScreen.new(season)
 	LeagueSaveDoors.start_season(screen)
 	assert_eq(season.save.season_index(), 1, "the door did not start season two")
@@ -366,12 +365,12 @@ func test_the_new_season_door_rolls_over_and_lands_on_the_hub() -> void:
 
 
 func test_an_old_save_refuses_to_open_and_writes_nothing() -> void:
-	var season = _finished("Old Save")
-	var path = season.save.path
+	var season := _finished("Old Save")
+	var path := season.save.path
 	PLDatabase.execute("DELETE FROM save_meta WHERE key = 'season_index';")
 	LeagueSave.close()
 	var before := FileAccess.get_md5(path)
-	var opened := TestRolloverFixtures.open_slug(season.save.slug)
+	var opened := LeagueSeason.open(season.save.slug)
 	assert_true(opened == null, "a save without the market schema opened")
 	assert_eq(LeagueSave.last_error, LeagueSave.NEW_SAVE_MESSAGE, "the refusal gave no reason")
 	assert_eq(FileAccess.get_md5(path), before, "refusing the save wrote to it")
@@ -379,7 +378,7 @@ func test_an_old_save_refuses_to_open_and_writes_nothing() -> void:
 
 
 func test_an_unfinished_season_cannot_roll_over() -> void:
-	var season = _open("Open Season")
+	var season := _open("Open Season")
 	assert_not_null(season, "the open save was not created")
 	var before := FileAccess.get_md5(season.save.path)
 	var result := SeasonRollover.apply(season)
@@ -396,7 +395,7 @@ func test_a_null_season_is_refused_and_rolls_nothing() -> void:
 
 
 func test_cups_off_leave_the_seeded_pools_alone() -> void:
-	var season = _finished("Cups Off", false, ["PL"], false)
+	var season := _finished("Cups Off", false, ["PL"], false)
 	var before := _sorted(_cup_members("CS", "F"))
 	assert_eq(before.size(), 2, "the seed lost the Community Shield priors")
 	var result := SeasonRollover.apply(season)
@@ -412,14 +411,14 @@ func test_cups_off_leave_the_seeded_pools_alone() -> void:
 
 class FakeScreen extends RefCounted:
 	const MODE_HUB := LeagueModes.MODE_HUB
-	var season = null
+	var season: LeagueSeason = null
 	var mode := LeagueModes.MODE_PODIUM
 	var state := LeagueUiState.new()
 	var nav := LeagueNavStack.new()
 	var pages = null
 	var refreshes := 0
 
-	func _init(owner) -> void:
+	func _init(owner: LeagueSeason) -> void:
 		season = owner
 		pages = self
 
@@ -438,5 +437,5 @@ class FakeScreen extends RefCounted:
 	func show_roundup(_reports: Array) -> void:
 		pass
 
-	func open_season(_target, _show_podium: bool = false) -> void:
+	func open_season(_target: LeagueSeason, _show_podium: bool = false) -> void:
 		pass

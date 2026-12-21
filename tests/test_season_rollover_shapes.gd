@@ -15,7 +15,7 @@ func after_all() -> void:
 
 
 func _finished(name: String, cups: bool = false, comps: Array = ["PL"],
-		uefa: bool = false):
+		uefa: bool = false) -> LeagueSeason:
 	return FX.finished(name, cups, comps, uefa)
 
 
@@ -35,12 +35,12 @@ func _pin_cup_final(competition_id: String, winner: String, loser: String) -> vo
 	TestRolloverFixtures.pin_cup_final(competition_id, winner, loser)
 
 
-func _finish_places(season) -> Array:
+func _finish_places(season: LeagueSeason) -> Array:
 	return TestRolloverFixtures.finish_places(season)
 
 
 func test_settling_twice_leaves_a_byte_identical_save() -> void:
-	var season = _finished("Idempotent Settle", false, ["PL", "CH"])
+	var season := _finished("Idempotent Settle", false, ["PL", "CH"])
 	var first := SeasonSettle.apply(season)
 	var settled := FileAccess.get_md5(season.save.path)
 	var second := SeasonSettle.apply(season)
@@ -50,7 +50,7 @@ func test_settling_twice_leaves_a_byte_identical_save() -> void:
 
 
 func test_season_two_fills_the_places_and_keeps_every_other_slot() -> void:
-	var season = _finished("UEFA Places", false, ["PL"], true)
+	var season := _finished("UEFA Places", false, ["PL"], true)
 	var places := _finish_places(season)
 	var shape := _shape_counts()
 	var carried := _members("UCL", "LP", "ESP")
@@ -90,7 +90,7 @@ func test_season_two_fills_the_places_and_keeps_every_other_slot() -> void:
 
 
 func test_a_cup_winner_takes_its_slot_and_a_taken_one_passes_down() -> void:
-	var season = _finished("UEFA Cups", true, ["PL"], true)
+	var season := _finished("UEFA Cups", true, ["PL"], true)
 	var places := _finish_places(season)
 	var cup_winner := str(places[11])
 	var league_cup_winner := str(places[1])

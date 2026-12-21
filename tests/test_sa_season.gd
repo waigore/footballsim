@@ -21,29 +21,28 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var mixed := TestRolloverFixtures.create("_sa_mixed_base", "generated", "fixture_days", 505,
+	var mixed := LeagueSeasonBoot.create("_sa_mixed_base", "generated", "fixture_days", 505,
 		["PL", "BSA", "APD"], false, [], false)
 	assert_not_null(mixed, "the two-continent pristine was not created")
 	TestSeasonMint.snapshot(mixed, save_path, MIXED_SNAP)
 	mixed.close()
-	var pl := TestRolloverFixtures.create(
-		"_sa_pl_base", "generated", "fixture_days", 505)
+	var pl := LeagueSeason.create("_sa_pl_base", "generated", "fixture_days", 505)
 	assert_not_null(pl, "the Europe-only pristine was not created")
 	TestSeasonMint.mark_finished(pl)
 	SeasonSettle.apply(pl)
 	TestSeasonMint.snapshot(pl, save_path, PL_SNAP)
 	pl.close()
-	var arg := TestRolloverFixtures.create("_sa_arg_base", "generated", "fixture_days", 303,
+	var arg := LeagueSeasonBoot.create("_sa_arg_base", "generated", "fixture_days", 303,
 		["APD", "APN"], false, [], false)
 	assert_not_null(arg, "the Argentina pristine was not created")
 	TestSeasonMint.snapshot(arg, save_path, ARG_SNAP)
 	arg.close()
-	var bsa := TestRolloverFixtures.create("_sa_bsa_base", "generated", "fixture_days", 900,
+	var bsa := LeagueSeasonBoot.create("_sa_bsa_base", "generated", "fixture_days", 900,
 		["BSA"], false, [], false)
 	assert_not_null(bsa, "the Série A pristine was not created")
 	TestSeasonMint.snapshot(bsa, save_path, BSA_SNAP)
 	bsa.close()
-	var bsb := TestRolloverFixtures.create("_sa_bsb_base", "generated", "fixture_days", 777,
+	var bsb := LeagueSeasonBoot.create("_sa_bsb_base", "generated", "fixture_days", 777,
 		["BSA", "BSB"], false, [], false)
 	assert_not_null(bsb, "the Brazil pair pristine was not created")
 	TestSeasonMint.snapshot(bsb, save_path, BSB_SNAP)
@@ -53,7 +52,7 @@ func before_all() -> void:
 
 func after_all() -> void:
 	for season in opened:
-		season.close()
+		(season as LeagueSeason).close()
 	opened.clear()
 	_clean()
 	TestScratch.save_dir = ""
@@ -67,7 +66,7 @@ func _clean() -> void:
 	TestScratch.clear(PLDatabase.cache_dir)
 
 
-func _fresh(name: String, snap: String = MIXED_SNAP):
+func _fresh(name: String, snap: String = MIXED_SNAP) -> LeagueSeason:
 	assert_true(pristine_ready, "the South America pristine was never snapped")
 	var season := TestSeasonMint.restore(save_path, name, snap)
 	assert_not_null(season, "%s was not restored" % name)
@@ -139,7 +138,7 @@ func test_setup_constraints_guard_the_default_start_and_continental_toggle() -> 
 
 
 func test_a_mixed_save_is_two_continent() -> void:
-	var season = _fresh("two_continent")
+	var season := _fresh("two_continent")
 	assert_true(SeasonHemisphere.both_continents(season), "the save is not two-continent")
 	assert_eq(SeasonHemisphere.competitions(season, SeasonHemisphere.EUROPE), ["PL"],
 		"Europe's competition list is wrong")
@@ -148,7 +147,7 @@ func test_a_mixed_save_is_two_continent() -> void:
 
 
 func test_rolling_one_hemisphere_leaves_the_other_live() -> void:
-	var season = _fresh("two_continent_roll")
+	var season := _fresh("two_continent_roll")
 	for cid in SeasonHemisphere.competitions(season, SeasonHemisphere.SOUTH_AMERICA):
 		_finish_only(season, str(cid))
 	assert_eq(SeasonHemisphere.unplayed(season, "south_america"), 0, "South America is not finished")
@@ -165,7 +164,7 @@ func test_rolling_one_hemisphere_leaves_the_other_live() -> void:
 
 
 func test_rolling_finished_europe_leaves_south_america_live() -> void:
-	var season = _fresh("two_continent_europe_roll")
+	var season := _fresh("two_continent_europe_roll")
 	for cid in SeasonHemisphere.competitions(season, SeasonHemisphere.EUROPE):
 		_finish_only(season, str(cid))
 	assert_eq(SeasonHemisphere.unplayed(season, SeasonHemisphere.EUROPE), 0,
@@ -184,7 +183,7 @@ func test_rolling_finished_europe_leaves_south_america_live() -> void:
 		"South America's season index moved with the other hemisphere")
 
 
-func _finished_pl(name: String):
+func _finished_pl(name: String) -> LeagueSeason:
 	assert_true(pristine_ready, "the Europe-only pristine was never snapped")
 	var season := TestSeasonMint.restore(save_path, name, PL_SNAP)
 	assert_not_null(season, "%s was not restored" % name)
@@ -193,7 +192,7 @@ func _finished_pl(name: String):
 
 
 func test_rolling_a_finished_single_continent_save_opens_the_next_season() -> void:
-	var season = _finished_pl("one_continent_roll")
+	var season := _finished_pl("one_continent_roll")
 	assert_false(SeasonHemisphere.both_continents(season), "the save is not single-continent")
 	var result := SeasonRollover.apply(season)
 	assert_true(bool(result.get("ok", false)), "the full rollover failed")
@@ -214,7 +213,7 @@ func test_rolling_a_finished_single_continent_save_opens_the_next_season() -> vo
 		"the next season's clock is still in the old season")
 
 
-func _finish_only(season, competition_id: String) -> void:
+func _finish_only(season: LeagueSeason, competition_id: String) -> void:
 	PLDatabase.transaction("BEGIN TRANSACTION;")
 	for row in PLDatabase.rows(
 			"SELECT id, home_club_id, away_club_id FROM league_fixture "
@@ -232,9 +231,9 @@ func _finish_only(season, competition_id: String) -> void:
 
 func _close_all() -> void:
 	for season in opened:
-		season.close()
+		(season as LeagueSeason).close()
 	opened.clear()
-	TestRolloverFixtures.clear_active()
+	LeagueSeason.active = null
 	LeagueSaveBoot.close()
 
 
@@ -262,7 +261,7 @@ func test_the_table_sql_reads_the_same_rank_keys() -> void:
 
 
 func test_argentina_tables_read_from_the_played_fixtures() -> void:
-	var season = _fresh("arg_tables", ARG_SNAP)
+	var season := _fresh("arg_tables", ARG_SNAP)
 	var apertura := ArgentinaTables.table(season, "APD", "apertura")
 	assert_eq(apertura.size(), 30, "the Apertura table is not 30 clubs")
 	TestSeasonMint.mark_finished(season)
@@ -275,7 +274,7 @@ func test_argentina_tables_read_from_the_played_fixtures() -> void:
 
 
 func test_argentina_swaps_two_up_and_two_down() -> void:
-	var season = _fresh("arg_swap", ARG_SNAP)
+	var season := _fresh("arg_swap", ARG_SNAP)
 	TestSeasonMint.mark_finished(season)
 	var payload := SeasonSettle.apply(season)
 	assert_true(payload.has("direct_swap"), "the Argentine swap was not built")
@@ -295,20 +294,20 @@ func test_argentina_helpers_cover_halves_and_null_guards() -> void:
 	assert_eq(ArgentinaTables.print_table(), "APD", "the print helper drifted")
 	assert_eq(ArgentinaTables.table(null, "APD"), [], "a null season should yield no table")
 	assert_eq(ArgentinaTables.promedio(null), [], "a null season should yield no promedio")
-	var season = _fresh("arg_halves", ARG_SNAP)
+	var season := _fresh("arg_halves", ARG_SNAP)
 	TestSeasonMint.mark_finished(season)
 	var clausura := ArgentinaTables.table(season, "APD", "clausura")
 	assert_eq(clausura.size(), 30, "the Clausura table is not 30 clubs")
 	assert_true(LeagueDirectSwap.runs(["APD", "APN"]), "Argentina should run a direct swap")
 	assert_false(LeagueDirectSwap.runs(["APD"]), "a lone APD should not run a swap")
 	assert_true(LeagueDirectSwap.build(null).is_empty(), "a null build should be empty")
-	var unfinished = _fresh("arg_open", ARG_SNAP)
+	var unfinished := _fresh("arg_open", ARG_SNAP)
 	assert_true(LeagueDirectSwap.build(unfinished).is_empty(),
 		"an unfinished season should not build a swap")
 
 
 func test_a_more_winning_club_outranks_a_better_goal_difference() -> void:
-	var season = _fresh("cbf_order", BSA_SNAP)
+	var season := _fresh("cbf_order", BSA_SNAP)
 	var table: Array = season.record.standings.table("BSA")
 	assert_eq(table.size(), 20, "Série A is not 20 clubs")
 	var a := str(table[0]["club_id"])
@@ -325,7 +324,7 @@ func test_a_more_winning_club_outranks_a_better_goal_difference() -> void:
 
 
 func test_brazil_swaps_four_up_and_four_down() -> void:
-	var season = _fresh("sa_swap", BSB_SNAP)
+	var season := _fresh("sa_swap", BSB_SNAP)
 	var top_before: Array = []
 	for row in season.record.standings.table("BSA"):
 		top_before.append(str(row["club_id"]))
@@ -349,7 +348,7 @@ func test_brazil_swaps_four_up_and_four_down() -> void:
 
 
 func test_a_single_brazilian_tier_swaps_nothing() -> void:
-	var season = _fresh("sa_single", BSA_SNAP)
+	var season := _fresh("sa_single", BSA_SNAP)
 	TestSeasonMint.mark_finished(season)
 	var payload := SeasonSettle.apply(season)
 	assert_false(payload.has("direct_swap"), "a lone tier still swapped")
