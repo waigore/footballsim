@@ -24,31 +24,7 @@ func _ball_physics(dt: float, goal_mode: bool = false) -> void:
 			ball.z = 0.0
 			ball.vz = 0.0
 			return
-	if ball.z > 0.001 or ball.vz > 0.0:
-		ball.vz -= 9.81 * dt
-		ball.z += ball.vz * dt
-
-		if absf(ball.spin) > 0.01:
-			var perp = Vector2(-ball.vel.y, ball.vel.x).normalized()
-			ball.vel += perp * ball.spin * 0.35 * dt
-		ball.vel *= (1.0 - 0.055 * dt)
-		if ball.z <= 0.0:
-			ball.z = 0.0
-			if ball.vz < -0.6:
-				ball.vz = -ball.vz * 0.48
-				ball.vel *= 0.88
-				ball.pos += ball.vel * dt
-			else:
-				ball.vz = 0.0
-	else:
-		var sp = ball.vel.length()
-		if sp > 0.01:
-			var dec = 0.95 + 0.055 * sp
-			var ns = maxf(0.0, sp - dec * dt)
-			ball.vel = ball.vel.normalized() * ns
-		else:
-			ball.vel = Vector2.ZERO
-		ball.spin *= (1.0 - 2.2 * dt)
+	MatchContactSheet.flight_step(ball, dt)
 	if not goal_mode:
 		ball.pos += ball.vel * dt
 	else:
@@ -136,22 +112,10 @@ func _ball_in_flight() -> bool:
 
 func _try_loose_control(in_flight: bool) -> void:
 	for p in players:
-		if p.sent_off or p.cooldown > 0.0 or in_flight:
+		if not MatchContactSheet.loose_eligible(p, ball, in_flight, clip_guard,
+				int(ball.last_touch_team)):
 			continue
-		if p.is_gk:
-			continue
-		var dx = p.pos.x - ball.pos.x
-		if absf(dx) > 2.2:
-			continue
-		var d = p.pos.distance_to(ball.pos)
-		var cr = Attrs.control_radius(p)
-		if d <= cr and ball.z < 2.1:
-			if ball.owner_id >= 0:
-				continue
-			if clip_guard >= 0 and p.team != clip_guard \
-					and ball.last_touch_team == clip_guard:
-				continue
-			_try_control(p, d)
+		_try_control(p, p.pos.distance_to(ball.pos))
 
 func _check_keeper_eight() -> void:
 	if ball.owner_id < 0:
@@ -193,7 +157,7 @@ func _claim_keeper_window(in_flight: bool) -> void:
 
 func _resolve_shot_block() -> void:
 	var phase: Dictionary = offside_keep_snapshot()
-	var res := MatchDuelSheet.resolve_shot_block(players, ball, clock,
+	var res := MatchContactSheet.resolve_shot_block(players, ball, clock,
 		Callable(self, "attacking_dir"), HANDBALL_P, rng)
 	var outcome: String = str(res["outcome"])
 	if outcome == "handball":
@@ -203,7 +167,6 @@ func _resolve_shot_block() -> void:
 		_note_touch(q)
 		_emit("block", _narrate("block", {"player": q.name, "shooter": _last_kicker_name(q.team)}), q.team, q)
 		_flash(0.35)
-		_audit_contact_block(float(res["origin_distance"]), float(res["stretch"]))
 		if not phase.is_empty():
 			MatchPhaseOffside.audit(self, "keep", phase)
 
@@ -236,52 +199,18 @@ func _tick_duel() -> void:
 
 func _resolve_duel_backstop(pa: MatchPlayer, pb: MatchPlayer,
 		owner_in_pair: bool) -> void:
-	var foul: bool = owner_in_pair and rng.randf() < MatchContact.DUEL_FOUL_SHARE
-	if foul:
-		var victim = pa if ball.owner_id == pa.id else pb
-		var challenger = pb if victim == pa else pa
-		_reset_duel(true, "foul", "backstop")
-		_award_foul(challenger, victim)
-		return
 	var owner = by_id.get(ball.owner_id, null) if ball.owner_id >= 0 else null
-	if owner != null:
-		owner.has_ball = false
-	ball.owner_id = -1
-	var mid: Vector2 = (pa.pos + pb.pos) * 0.5
 	var def_team: int = defending_team(ball.pos)
 	var own_box: bool = def_team >= 0 and in_penalty_box(ball.pos, def_team)
 	var own_goal: Vector2 = own_goal_pos(def_team) if def_team >= 0 else Vector2.ZERO
-	var dir: Vector2 = MatchContact.duel_clear_direction(ball.pos, mid,
-		attacking_dir(possession_team), own_goal, own_box,
-		rng.randf_range(-MatchContact.DUEL_SPREAD, MatchContact.DUEL_SPREAD))
-	ball.vel = dir * rng.randf_range(MatchContact.DUEL_CLEAR_SPEED_MIN,
-		MatchContact.DUEL_CLEAR_SPEED_MAX)
-	ball.vz = rng.randf_range(MatchContact.DUEL_CLEAR_VZ_MIN, MatchContact.DUEL_CLEAR_VZ_MAX)
-	ball.z = MatchContact.DUEL_CLEAR_Z
-	ball.spin = 0.0
-	ball.shot_team = -1
-	ball.planned_goal = false
-	ball.assist_id = -1
-	pa.cooldown = maxf(pa.cooldown, MatchContact.DUEL_CLEAR_LOCKOUT)
-	pb.cooldown = maxf(pb.cooldown, MatchContact.DUEL_CLEAR_LOCKOUT)
-	possession_loose = true
-	_reset_duel(true, "clear", "backstop", {
-		"clear_speed": ball.vel.length(), "clear_z": ball.z, "clear_vz": ball.vz,
-		"clear_mid_dot": dir.dot((ball.pos - mid).normalized())
-			if (ball.pos - mid).length() > 0.0001 else 0.0,
-		"own_box": own_box,
-		"clear_own_goal_dot": dir.dot((ball.pos - own_goal).normalized())
-			if (own_box and (ball.pos - own_goal).length() > 0.0001) else 0.0,
-	})
-
-
-func _audit_contact_block(origin_distance: float, stretch: float) -> void:
-	if not MatchContactConstraints.enabled:
+	var outcome := MatchContactSheet.duel_backstop(pa, pb, owner, ball, owner_in_pair,
+		def_team, own_goal, possession_team, attacking_dir(possession_team), own_box, rng)
+	if bool(outcome["foul"]):
+		_reset_duel(true, "foul", "backstop")
+		_award_foul(outcome["fouler"], outcome["victim"])
 		return
-	MatchContactConstraints.audit("block", {
-		"reachable": true, "blocked": true, "mutated": true,
-		"stretch": stretch, "origin_distance": origin_distance, "origin_gap": 0.0,
-	})
+	possession_loose = true
+	_reset_duel(true, "clear", "backstop", outcome["extra"])
 
 
 func _scatter_loose_crowd() -> void:
