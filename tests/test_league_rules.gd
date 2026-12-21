@@ -1,6 +1,23 @@
 extends GdToolsTest
 
 
+var CACHE_DIR := TestScratch.dir("cache_test_league_rules")
+
+
+func before_all() -> void:
+	TestScratch.clear(CACHE_DIR)
+	PLDatabase.cache_dir = CACHE_DIR
+	PLDatabase.reset()
+	PLDatabase.invalidate_caches()
+
+
+func after_all() -> void:
+	PLDatabase.reset()
+	TestScratch.release(CACHE_DIR)
+	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
+	PLDatabase.invalidate_caches()
+
+
 func test_the_v1_template_is_this_league() -> void:
 	var r := LeagueRules.defaults()
 	assert_eq(int(r["win_points"]), 3, "a win is not three points")
