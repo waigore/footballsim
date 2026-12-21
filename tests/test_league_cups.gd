@@ -612,6 +612,30 @@ func test_the_greek_cup_semi_finals_seed_the_second_leg_to_the_higher_finish() -
 		assert_true(ids.find(away) < ids.find(home),
 			"the higher seed did not host the second leg")
 	assert_eq(seen.size(), 4, "the Greek semi-final draw dropped a club")
+	var live_pairs: Array = [
+		{"home": str(ids[0]), "away": str(ids[1])},
+		{"home": str(ids[2]), "away": str(ids[3])},
+	]
+	PLDatabase.transaction("BEGIN TRANSACTION;")
+	for i in range(ids.size()):
+		PLDatabase.execute(
+			"INSERT OR REPLACE INTO league_table (club_id, competition_id, played, won, "
+			+ "drawn, lost, gf, ga, points) VALUES (?, 'GSL', 1, 1, 0, 0, 2, 0, ?);",
+			[str(ids[i]), 10 - i])
+	PLDatabase.transaction("COMMIT;")
+	PLDatabase.invalidate_caches()
+	LeagueCupDraw._orient_greek_semis(season, live_pairs)
+	PLDatabase.execute(
+		"DELETE FROM league_table WHERE competition_id = 'GSL' "
+		+ "AND club_id IN (?, ?, ?, ?);", [ids[0], ids[1], ids[2], ids[3]])
+	PLDatabase.invalidate_caches()
+	assert_eq(str((live_pairs[0] as Dictionary)["away"]), str(ids[0]),
+		"the live table fallback did not seed the first semi-final second leg")
+	assert_eq(str((live_pairs[1] as Dictionary)["away"]), str(ids[2]),
+		"the live table fallback did not seed the second semi-final second leg")
+	var empty: Array = []
+	LeagueCupDraw._orient_greek_semis(null, empty)
+	assert_true(empty.is_empty(), "a null season seeded an empty draw")
 
 
 func test_greece_cup_rows_exclude_reserve_b_teams() -> void:
