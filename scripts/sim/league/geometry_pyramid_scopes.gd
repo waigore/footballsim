@@ -23,7 +23,7 @@ static func balance_breaches(active_leagues: Array) -> Array:
 			continue
 		if DutchNacompetitie.format(lower) or FrenchLigue2Ladder.format(lower) \
 				or PortugalPlayoff.format(lower) or BelgiumPlayoff.format(lower) \
-				or ScottishPlayoff.format(lower) or CzechBarrage.format(lower):
+				or LeagueLadderPlayoff.format(lower) or CzechBarrage.format(lower):
 			found.append_array(conditional_balance(top, bottom, lower, down))
 			continue
 		var up := (int(lower.get("promotion_places", 0)) + 1) \
@@ -34,27 +34,44 @@ static func balance_breaches(active_leagues: Array) -> Array:
 	found.append_array(period_breaches(active_leagues))
 	found.append_array(spain_breaches(active_leagues))
 	found.append_array(filial_breaches(active_leagues))
-	found.append_array(turkey_breaches(active_leagues))
+	found.append_array(ladder_breaches(active_leagues))
 	return found
 
 
-static func turkey_breaches(active_leagues: Array) -> Array:
+const LADDERS := {
+	"turkey_playoff": {"id": "C-GEOM-13",
+		"lower": {"clubs": 20, "matchdays": 38, "promotion_places": 2,
+			"promotion_playoff_places": 5, "floor_places": 4, "relegation_places": 0},
+		"upper": {},
+		"text": "%s is not the 20-club two-plus-five ladder with a four-place floor"},
+	"norway_step_ladder": {"id": "C-GEOM-14",
+		"lower": {"clubs": 16, "matchdays": 30, "promotion_places": 2,
+			"promotion_playoff_places": 4, "floor_places": 2, "relegation_places": 0},
+		"upper": {"relegation_places": 2, "relegation_playoff_places": 1},
+		"text": "%s is not the 16-club two-plus-four step ladder under a two-plus-one drop"},
+}
+
+
+static func ladder_breaches(active_leagues: Array) -> Array:
 	var found: Array = []
 	for pair in LeagueTiers.pairs(active_leagues):
 		var bottom := str((pair as Array)[1])
 		var lower := LeagueRules.read(bottom)
-		if not TurkeyPlayoff.format(lower):
+		var spec: Dictionary = LADDERS.get(str(lower.get("playoff_format", "")), {})
+		if spec.is_empty():
 			continue
-		if int(lower.get("clubs", 0)) != 20 \
-				or int(lower.get("matchdays", 0)) != 38 \
-				or int(lower.get("promotion_places", 0)) != 2 \
-				or int(lower.get("promotion_playoff_places", 0)) != 5 \
-				or int(lower.get("floor_places", 0)) != 4 \
-				or int(lower.get("relegation_places", 0)) != 0:
-			found.append(SeasonGeometryConstraints.breach(
-				SeasonGeometryConstraints.ID_TURKEY,
-				"%s is not the 20-club two-plus-five ladder with a four-place floor" % bottom))
+		var upper := LeagueRules.read(str((pair as Array)[0]))
+		if not _declares(lower, spec["lower"]) or not _declares(upper, spec["upper"]):
+			found.append(SeasonGeometryConstraints.breach(str(spec["id"]),
+				str(spec["text"]) % bottom))
 	return found
+
+
+static func _declares(rules: Dictionary, want: Dictionary) -> bool:
+	for key in want.keys():
+		if int(rules.get(str(key), 0)) != int(want[key]):
+			return false
+	return true
 
 
 static func is_spain_pair(top: String, bottom: String) -> bool:
