@@ -183,13 +183,13 @@ func test_europe_groups_its_nations_in_authored_order_with_floors_and_ticks() ->
 		if str(item.get("kind", "")) == "nation":
 			nations.append(str(item["label"]))
 	assert_eq(nations, ["ENGLAND", "SPAIN", "GERMANY", "ITALY", "NETHERLANDS", "FRANCE",
-		"PORTUGAL", "BELGIUM", "SCOTLAND", "TURKEY", "GREECE", "CZECHIA", "AUSTRIA", "BRAZIL",
-		"ARGENTINA"],
+		"PORTUGAL", "BELGIUM", "SCOTLAND", "TURKEY", "GREECE", "CZECHIA", "NORWAY", "AUSTRIA",
+		"BRAZIL", "ARGENTINA"],
 		"the nations are not in the authored order")
 	var floors := _ids_of(items, "wfloor:")
 	assert_eq(floors, ["wfloor:England", "wfloor:Spain", "wfloor:Germany", "wfloor:Italy",
 		"wfloor:Netherlands", "wfloor:France", "wfloor:Portugal", "wfloor:Belgium",
-		"wfloor:Scotland", "wfloor:Turkey", "wfloor:Greece", "wfloor:Czechia",
+		"wfloor:Scotland", "wfloor:Turkey", "wfloor:Greece", "wfloor:Czechia", "wfloor:Norway",
 		"wfloor:Austria", "wfloor:Brazil", "wfloor:Argentina"],
 		"the floor selects do not follow the authored order")
 	var select := _body_item(items, "wfloor:England")
@@ -2288,10 +2288,10 @@ func test_real_fixtures_answers_its_own_chip_on_a_desktop_wizard() -> void:
 		{"name": "S", "competitions": ["PL"], "calendar_mode": "generated"})
 	var body := _body(vp)
 	body.set_sheet(items, vp, true, 0.0)
-	var rect: Rect2 = _item_rect(items, "mode:real")
+	var chip := _item_rect(items, "mode:real")
 	var window := Rect2(body.position, body.size)
-	body.scroll_to(clampf(rect.get_center().y - window.get_center().y, 0.0, body.max_scroll()))
-	var pressed: String = body.hit(Vector2(rect.get_center().x, rect.get_center().y - body.scroll))
+	body.scroll_to(clampf(chip.get_center().y - window.get_center().y, 0.0, body.max_scroll()))
+	var pressed: String = body.hit(Vector2(chip.get_center().x, chip.get_center().y - body.scroll))
 	assert_eq(pressed, "mode:real", "a press on REAL FIXTURES answered CREATE SEASON")
 	var screen := FakeWizard.new()
 	screen.state.wizard = {"competitions": ["PL"], "calendar_mode": "generated"}

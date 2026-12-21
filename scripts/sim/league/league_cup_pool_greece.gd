@@ -3,27 +3,35 @@ extends RefCounted
 
 
 const R1_FIELD := 36
+const GREECE := {"cup": "GFC", "second": "GSL2", "second_label": "SUPER LEAGUE 2",
+	"top": "GSL", "top_label": "SUPER LEAGUE", "field": R1_FIELD}
+const CZECHIA := {"cup": "CZC", "second": "CZ2", "second_label": "CHANCE NARODNI LIGA",
+	"top": "CZ1", "top_label": "CHANCE LIGA", "field": 32}
 
 
 static func rows(played_index: int, winners: Dictionary, runners: Dictionary) -> Array:
-	var out: Array = []
+	var out := stagger(GREECE, played_index)
+	out.append_array(_super(played_index, winners, runners))
+	return out
+
+
+static func stagger(spec: Dictionary, played_index: int) -> Array:
+	var cup := str(spec["cup"])
 	var field: Array = []
-	for club_id in LeagueCupPoolRows._tier("GSL2", played_index):
+	for club_id in LeagueCupPoolRows._tier(str(spec["second"]), played_index):
 		if ReserveBTeams.is_filial(str(club_id)):
 			continue
-		field.append({"club": str(club_id), "source": "SUPER LEAGUE 2"})
-	for club_id in LeagueCupPoolRows._stubs("GFC"):
+		field.append({"club": str(club_id), "source": str(spec["second_label"])})
+	for club_id in LeagueCupPoolRows._stubs(cup):
 		if ReserveBTeams.is_filial(str(club_id)):
 			continue
 		field.append({"club": str(club_id), "source": "STUB SLOT"})
-	if field.size() > R1_FIELD:
-		field = field.slice(0, R1_FIELD)
-	for cell in field:
+	var out: Array = []
+	for cell in field.slice(0, int(spec["field"])):
 		var row: Dictionary = cell
-		out.append(LeagueCupPoolRows._row("GFC", str(row["club"]), "R1", str(row["source"])))
-	for club_id in LeagueCupPoolRows._tier("GSL", played_index):
-		out.append(LeagueCupPoolRows._row("GFC", str(club_id), "R32", "SUPER LEAGUE"))
-	out.append_array(_super(played_index, winners, runners))
+		out.append(LeagueCupPoolRows._row(cup, str(row["club"]), "R1", str(row["source"])))
+	for club_id in LeagueCupPoolRows._tier(str(spec["top"]), played_index):
+		out.append(LeagueCupPoolRows._row(cup, str(club_id), "R32", str(spec["top_label"])))
 	return out
 
 
