@@ -139,64 +139,6 @@ static func _outfield(eng: MatchEngine, team: int) -> MatchPlayer:
 	return null
 
 
-static func cadence_holds(seed_in: int, home: String, away: String) -> Dictionary:
-	var eng := _engine(seed_in, home, away)
-	var carrier: MatchPlayer = null
-	for p in eng.players:
-		if p.team == 0 and not p.is_gk:
-			carrier = p
-			break
-	if carrier == null:
-		return {"found": false}
-	eng.ball.pos = carrier.pos
-	eng.ball.owner_id = carrier.id
-	eng.possession_team = 0
-	eng.live_style[0]["tempo"] = 0.9
-	eng.brain.on_ball.hold_after_receive(carrier)
-	var fast: float = float(eng.brain.on_ball.decide_cd[carrier.id]) - eng.clock
-	eng.clock += 10.0
-	eng.live_style[0]["tempo"] = 0.1
-	eng.brain.on_ball.hold_after_receive(carrier)
-	var slow: float = float(eng.brain.on_ball.decide_cd[carrier.id]) - eng.clock
-	return {"found": true, "fast": fast, "slow": slow}
-
-
-static func dugout_board_run(seed_in: int, script: Array) -> Dictionary:
-	var eng := MatchEngine.new(seed_in, "ENG-MUN1", "ENG-MCI1")
-	eng.verbose = false
-	eng.phase = "play"
-	for raw in script:
-		var step: Dictionary = raw
-		eng.clock = float(int(step["minute"])) * 60.0
-		for raw_event in step.get("events", []):
-			var event: Dictionary = raw_event
-			eng.manager.on_event(str(event["kind"]), event.get("data", {}))
-		eng.manager.tick(60.0)
-	var styles: Array = []
-	var boards: Array = []
-	var changes: Array = []
-	for t in range(2):
-		styles.append(eng.style_of(t))
-		boards.append(eng.manager.tactics_for(t).to_dict())
-		changes.append(int(eng.manager.changes[t]))
-	return {"styles": styles, "boards": boards, "changes": changes}
-
-
-static func pass_volume_reports(seed_in: int, home: String, away: String) -> Dictionary:
-	var eng := _engine(seed_in, home, away)
-	eng.stats[0]["passes"] = 300
-	eng.stats[0]["passes_ok"] = 240
-	eng.stats[1]["passes"] = 280
-	eng.stats[1]["passes_ok"] = 220
-	var half := PassVolumeConstraints.audit(eng, "half_time")
-	eng.stats[0]["passes"] = 460
-	eng.stats[0]["passes_ok"] = 370
-	eng.stats[1]["passes"] = 430
-	eng.stats[1]["passes_ok"] = 340
-	var full := PassVolumeConstraints.audit(eng, "full_time")
-	return {"half_time": half, "full_time": full}
-
-
 static func contact_line_save(seed_in: int, gk_spot: Vector2) -> Dictionary:
 	var eng := _contact_engine(seed_in)
 	MatchContactConstraints.clear()
@@ -362,88 +304,6 @@ static func _event_count(eng: MatchEngine, kind: String) -> int:
 		if str((e as Dictionary).get("type", "")) == kind:
 			n += 1
 	return n
-
-
-static func dugout_choose(seed_in: int, minute: float, score: Array, team: int,
-		trigger: String, levers: Array, risk: float = -1.0) -> Dictionary:
-	var eng := _dugout_engine(seed_in, minute, score)
-	eng.manager.profiles[team]["levers"] = levers.duplicate()
-	if risk >= 0.0:
-		eng.manager.profiles[team]["risk"] = risk
-	return MatchManagerTactics.choose(eng.manager, team, trigger)
-
-
-static func dugout_card(seed_in: int, minute: float, team: int, red: bool) -> Dictionary:
-	var eng := _dugout_engine(seed_in, minute, [0, 0])
-	var before := int(eng.manager.changes[team])
-	eng.manager.on_event("card", {"team": team, "red": red})
-	var after := int(eng.manager.changes[team])
-	var decisions: Array = eng.manager.decisions
-	var reason := ""
-	if not decisions.is_empty():
-		reason = str((decisions[decisions.size() - 1] as Dictionary).get("reason", ""))
-	return {"changes_before": before, "changes_after": after, "reason": reason}
-
-
-static func dugout_poll(seed_in: int, minute: float, score: Array, stamina: float,
-		ticks: int, step: float = 120.0) -> Array:
-	var eng := _dugout_engine(seed_in, minute, score)
-	for p in eng.players:
-		if p.team == 0 and not p.is_gk:
-			p.stamina = stamina
-	for _i in range(ticks):
-		eng.manager.tick(step)
-	var reasons: Array = []
-	for row in eng.manager.decisions:
-		reasons.append(str((row as Dictionary).get("reason", "")))
-	return reasons
-
-
-static func dugout_snapshot(seed_in: int, other_seed: int, minute: float,
-		press_delta: float, reason: String) -> Dictionary:
-	var eng := _dugout_engine(seed_in, minute, [0, 0])
-	MatchManagerTactics.apply(eng.manager, 0, {"press_delta": press_delta}, reason)
-	var snap: Dictionary = eng.manager.to_dict()
-	var other := MatchEngine.new(other_seed, "ENG-MUN1", "ENG-MCI1")
-	other.verbose = false
-	other.from_dict(eng.to_dict())
-	var decisions: Array = other.manager.decisions
-	return {
-		"before": snap,
-		"after": other.manager.to_dict(),
-		"decisions_equal": str(decisions) == str(eng.manager.decisions),
-		"reason": str((decisions[0] as Dictionary).get("reason", ""))
-			if not decisions.is_empty() else "",
-	}
-
-
-static func dugout_momentum_pair(seed_in: int, minute: float, score: Array,
-		momentum_a: Array, momentum_b: Array, stamina: float) -> Dictionary:
-	var a := _dugout_engine(seed_in, minute, score)
-	var b := _dugout_engine(seed_in, minute, score)
-	a.momentum = momentum_a.duplicate()
-	b.momentum = momentum_b.duplicate()
-	for eng in [a, b]:
-		for p in eng.players:
-			if not p.is_gk:
-				p.stamina = stamina
-		eng.manager.eval_timer = 0.0
-		eng.manager.tick(0.0)
-	return {
-		"decisions_equal": str(a.manager.decisions) == str(b.manager.decisions),
-		"tactics_equal": str(a.manager.tactics_for(0).to_dict())
-			== str(b.manager.tactics_for(0).to_dict()),
-	}
-
-
-static func _dugout_engine(seed_in: int, minute: float, score: Array) -> MatchEngine:
-	var eng := MatchEngine.new(seed_in, "ENG-MUN1", "ENG-MCI1")
-	eng.verbose = false
-	eng.phase = "play"
-	eng.clock = minute * 60.0
-	for t in range(2):
-		eng.score[t] = int(score[t]) if score.size() > t else 0
-	return eng
 
 
 static func _stats_outfield(eng: MatchEngine, team: int) -> MatchPlayer:
@@ -868,29 +728,6 @@ static func contact_duel_state(seed_in: int, mode: String) -> Dictionary:
 			"speed": float(eng.ball.vel.length()),
 			"locked": a.cooldown >= MatchContact.DUEL_CLEAR_LOCKOUT - 0.001
 				and b.cooldown >= MatchContact.DUEL_CLEAR_LOCKOUT - 0.001}
-	if mode == "pressure_receipt":
-		var carrier := a
-		var opponent := b
-		carrier.pos = Vector2(60.0, 34.0)
-		opponent.pos = carrier.pos + Vector2(1.0, 0.0)
-		eng.ball.pos = carrier.pos
-		eng.ball.owner_id = carrier.id
-		eng.live_style[0]["tempo"] = 0.1
-		eng.clock = 100.0
-		var pressure: float = eng.pressure_on(carrier)
-		eng.brain.on_ball.hold_after_receive(carrier)
-		var capped: float = float(eng.brain.on_ball.decide_cd[carrier.id]) - eng.clock
-		opponent.pos = carrier.pos + Vector2(10.0, 0.0)
-		eng.clock = 200.0
-		eng.brain.on_ball.hold_after_receive(carrier)
-		var open_wait: float = float(eng.brain.on_ball.decide_cd[carrier.id]) - eng.clock
-		opponent.pos = carrier.pos + Vector2(1.0, 0.0)
-		eng.clock = 200.3
-		var early: bool = eng.brain.on_ball._due(carrier)
-		eng.clock = 200.36
-		var late: bool = eng.brain.on_ball._due(carrier)
-		return {"pressure": pressure, "capped": capped, "open": open_wait,
-			"early": early, "late": late}
 	if mode == "recovery_refill":
 		for i in range(400):
 			if i > 0:

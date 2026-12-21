@@ -51,9 +51,17 @@ func test_unchanged_time_wasting_is_a_noop() -> void:
 	assert_true(labels.is_empty(), "play on still labelled a no-op: %s" % str(labels))
 
 
+func _last_reason(manager: MatchManager) -> String:
+	var decisions: Array = manager.decisions
+	if decisions.is_empty():
+		return ""
+	return str((decisions[decisions.size() - 1] as Dictionary).get("reason", ""))
+
+
 func test_goal_for_while_trailing_does_not_drop_mentality() -> void:
-	var change: Dictionary = TestMatchEnvelope.dugout_choose(9901, 60.0, [0, 2], 0,
-		"goal_for", [])
+	var sheet := MatchDugoutSheet.new(9901, 60.0, [0, 2])
+	sheet.manager.profiles[0]["levers"] = []
+	var change: Dictionary = MatchManagerTactics.choose(sheet.manager, 0, "goal_for")
 	assert_true(change.is_empty(), "goal_for still proposed a trailing drop: %s" % str(change))
 	DugoutConstraints.enabled = true
 	DugoutConstraints.clear()
@@ -63,31 +71,45 @@ func test_goal_for_while_trailing_does_not_drop_mentality() -> void:
 
 
 func test_yellow_cards_do_not_move_the_board() -> void:
-	var out := TestMatchEnvelope.dugout_card(9902, 40.0, 0, false)
-	assert_eq(int(out["changes_after"]), int(out["changes_before"]),
+	var sheet := MatchDugoutSheet.new(9902, 40.0, [0, 0])
+	var before := int(sheet.manager.changes[0])
+	sheet.manager.on_event("card", {"team": 0, "red": false})
+	assert_eq(int(sheet.manager.changes[0]), before,
 		"a yellow still spent a tactics change")
 
 
 func test_an_early_red_bypasses_the_lockout() -> void:
 	var reacted := 0
 	for i in range(40):
-		var out := TestMatchEnvelope.dugout_card(5000 + i, 8.0, 0, true)
-		if int(out["changes_after"]) > 0:
+		var sheet := MatchDugoutSheet.new(5000 + i, 8.0, [0, 0])
+		var before := int(sheet.manager.changes[0])
+		sheet.manager.on_event("card", {"team": 0, "red": true})
+		if int(sheet.manager.changes[0]) > before:
 			reacted += 1
-			assert_eq(str(out["reason"]), "red_against",
+			assert_eq(_last_reason(sheet.manager), "red_against",
 				"an early red did not record its reason")
 	assert_gte(reacted, 2, "no manager reshaped after an early red")
 
 
 func test_the_poll_never_fires_phase() -> void:
-	var reasons := TestMatchEnvelope.dugout_poll(9903, 60.0, [0, 1], 0.90, 5)
+	var sheet := MatchDugoutSheet.new(9903, 60.0, [0, 1])
+	for p in sheet.players:
+		if p.team == 0 and not p.is_gk:
+			p.stamina = 0.90
+	for _i in range(5):
+		sheet.manager.tick(120.0)
+	var reasons: Array = []
+	for row in sheet.manager.decisions:
+		reasons.append(str((row as Dictionary).get("reason", "")))
 	for reason in reasons:
 		assert_ne(str(reason), "phase", "the poll still emitted phase")
 
 
 func test_preferred_levers_amplify_chasing() -> void:
-	var change: Dictionary = TestMatchEnvelope.dugout_choose(9904, 75.0, [0, 1], 0,
-		"chasing", ["mentality", "press", "line", "formation"], 0.70)
+	var sheet := MatchDugoutSheet.new(9904, 75.0, [0, 1])
+	sheet.manager.profiles[0]["levers"] = ["mentality", "press", "line", "formation"]
+	sheet.manager.profiles[0]["risk"] = 0.70
+	var change: Dictionary = MatchManagerTactics.choose(sheet.manager, 0, "chasing")
 	assert_eq(int(change.get("mentality_shift", 0)), 2, "mentality lever did not amplify")
 	assert_gte(float(change.get("press_delta", 0.0)), 0.06, "press lever did not push")
 	assert_gte(float(change.get("line_delta", 0.0)), 0.08, "line lever did not push")
@@ -95,21 +117,36 @@ func test_preferred_levers_amplify_chasing() -> void:
 
 
 func test_reason_survives_a_snapshot() -> void:
-	var out := TestMatchEnvelope.dugout_snapshot(9905, 9906, 60.0, 0.05, "chasing")
-	assert_true(bool(out["decisions_equal"]), "decisions did not round-trip")
-	assert_eq(str(out["reason"]), "chasing", "reason was lost across the snapshot")
+	var sheet := MatchDugoutSheet.new(9905, 60.0, [0, 0])
+	MatchManagerTactics.apply(sheet.manager, 0, {"press_delta": 0.05}, "chasing")
+	var before: Dictionary = sheet.manager.to_dict()
+	var other := MatchDugoutSheet.new(9906, 60.0, [0, 0])
+	other.manager.from_dict(before)
+	assert_true(str(other.manager.decisions) == str(sheet.manager.decisions),
+		"decisions did not round-trip")
+	assert_eq(_last_reason(other.manager), "chasing", "reason was lost across the snapshot")
 	DugoutConstraints.enabled = true
 	DugoutConstraints.clear()
 	assert_true(DugoutConstraints.audit("snapshot", {
-		"before": out["before"], "after": out["after"]})["ok"],
+		"before": before, "after": other.manager.to_dict()})["ok"],
 		"a clean snapshot still breached")
 
 
 func test_momentum_alone_does_not_change_decisions() -> void:
-	var out := TestMatchEnvelope.dugout_momentum_pair(9910, 75.0, [0, 1],
-		[0.95, -0.95], [0.0, 0.0], 0.50)
-	assert_true(bool(out["decisions_equal"]), "momentum alone changed dugout decisions")
-	assert_true(bool(out["tactics_equal"]), "momentum alone changed the tactics board")
+	var a := MatchDugoutSheet.new(9910, 75.0, [0, 1])
+	var b := MatchDugoutSheet.new(9910, 75.0, [0, 1])
+	a.momentum = [0.95, -0.95]
+	b.momentum = [0.0, 0.0]
+	for sheet in [a, b]:
+		for p in sheet.players:
+			if not p.is_gk:
+				p.stamina = 0.50
+		sheet.manager.eval_timer = 0.0
+		sheet.manager.tick(0.0)
+	assert_true(str(a.manager.decisions) == str(b.manager.decisions),
+		"momentum alone changed dugout decisions")
+	assert_true(str(a.manager.tactics_for(0).to_dict()) == str(b.manager.tactics_for(0).to_dict()),
+		"momentum alone changed the tactics board")
 	DugoutConstraints.enabled = true
 	DugoutConstraints.clear()
 	assert_true(DugoutConstraints.audit("momentum", {
