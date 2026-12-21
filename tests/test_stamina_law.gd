@@ -9,7 +9,7 @@ const STAMINA_SEED := 965
 const STAMINA_RUNS := 8
 const STAMINA_TICKS := 90
 
-var season: LeagueSeason = null
+var season: LeagueSeasonCore = null
 
 
 func before_all() -> void:
@@ -19,7 +19,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	season = LeagueSeason.create("Stamina Season", "generated", "fixture_days", SEED)
+	season = LeagueSeasonCore.create("Stamina Season", "generated", "fixture_days", SEED)
 
 
 func after_all() -> void:
@@ -31,7 +31,7 @@ func after_all() -> void:
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
 	SeasonCondition.reset_all()
-	LeagueSeason.active = null
+	LeagueSeasonCore.active = null
 	StaminaConstraints.assert_on_breach = true
 
 
@@ -290,8 +290,8 @@ func test_the_band_reads_every_rung() -> void:
 
 
 func test_a_disabled_season_reads_fresh_and_writes_nothing() -> void:
-	var saved := LeagueSeason.active
-	LeagueSeason.active = null
+	var saved := LeagueSeasonCore.active
+	LeagueSeasonCore.active = null
 	assert_almost_eq(SeasonCondition.read("nobody"), 1.0, 0.0001, "a disabled read was not fresh")
 	assert_eq(SeasonCondition.map_all().size(), 0, "a disabled map was not empty")
 	assert_false(SeasonCondition.write("nobody", 0.5, "2026-08-15"),
@@ -301,7 +301,7 @@ func test_a_disabled_season_reads_fresh_and_writes_nothing() -> void:
 	assert_eq(SeasonCondition.apply_engine(null), 0, "a disabled engine write returned work")
 	assert_eq(SeasonCondition.apply_auto([]), 0, "a disabled auto drain returned work")
 	SeasonCondition.reset_all()
-	LeagueSeason.active = saved
+	LeagueSeasonCore.active = saved
 
 
 func test_the_carried_condition_defaults_to_full_without_a_row() -> void:
