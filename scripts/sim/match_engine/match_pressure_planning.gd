@@ -58,6 +58,8 @@ func decide(p: MatchPlayer) -> void:
 		e.pass_ball(p, best["point"], best["loft"], best["mate"], best["kind"])
 		return
 	_dribble(p, goal, pressure)
+	if e.trace_enabled:
+		trace_dribble(p, pressure, drib_score, best["score"], clear_score)
 
 
 func _due(p: MatchPlayer) -> bool:

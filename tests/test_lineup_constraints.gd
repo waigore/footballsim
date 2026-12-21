@@ -30,7 +30,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var built := LeagueSeason.create("_lineup_pristine", "generated", "fixture_days", SEED,
+	var built := LeagueSeasonCore.create("_lineup_pristine", "generated", "fixture_days", SEED,
 		[COMP], false)
 	assert_not_null(built, "the lineup pristine season was not created")
 	TestSeasonMint.snapshot(built, SAVE_DIR)
@@ -38,7 +38,7 @@ func before_all() -> void:
 	pristine_ready = true
 	PLDatabase.cache_dir = SUB_CACHE_DIR
 	TestScratch.save_dir = SUB_SAVE_DIR
-	var sub := LeagueSeason.create("_sub_pristine", "generated", "fixture_days", SUB_SEED,
+	var sub := LeagueSeasonCore.create("_sub_pristine", "generated", "fixture_days", SUB_SEED,
 		[COMP], false)
 	assert_not_null(sub, "the substitutions pristine season was not created")
 	TestSeasonMint.snapshot(sub, SUB_SAVE_DIR)
@@ -50,7 +50,7 @@ func after_all() -> void:
 	LineupConstraints.assert_on_breach = true
 	SubstitutionsConstraints.assert_on_breach = true
 	for season in opened:
-		(season as LeagueSeason).close()
+		(season as LeagueSeasonCore).close()
 	opened.clear()
 	_clean()
 	TestScratch.save_dir = ""
@@ -66,7 +66,7 @@ func _clean() -> void:
 	TestScratch.clear(SUB_CACHE_DIR)
 
 
-func _fresh(name: String) -> LeagueSeason:
+func _fresh(name: String) -> LeagueSeasonCore:
 	assert_true(pristine_ready, "the lineup pristine season was never snapped")
 	TestScratch.save_dir = SAVE_DIR
 	PLDatabase.cache_dir = CACHE_DIR
@@ -76,7 +76,7 @@ func _fresh(name: String) -> LeagueSeason:
 	return season
 
 
-func _sub_fresh(name: String) -> LeagueSeason:
+func _sub_fresh(name: String) -> LeagueSeasonCore:
 	assert_true(sub_pristine_ready, "the substitutions pristine season was never snapped")
 	TestScratch.save_dir = SUB_SAVE_DIR
 	PLDatabase.cache_dir = SUB_CACHE_DIR
@@ -135,12 +135,12 @@ func _saved(club: String) -> Array:
 	return out
 
 
-func test_the_clean_registry_reads_twelve_predicates_with_no_deferral() -> void:
+func test_the_clean_registry_reads_thirteen_predicates_with_no_deferral() -> void:
 	var counts := LineupConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 12, "the registry should hold twelve predicates")
-	assert_eq(int(counts["checked"]), 12, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 13, "the registry should hold thirteen predicates")
+	assert_eq(int(counts["checked"]), 13, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(LineupConstraints.checked_ids().size(), 12, "every tiered predicate needs a check")
+	assert_eq(LineupConstraints.checked_ids().size(), 13, "every tiered predicate needs a check")
 
 
 func test_the_clean_xi_is_green() -> void:
@@ -151,7 +151,21 @@ func test_the_clean_xi_is_green() -> void:
 	var report := LineupConstraints.scan("xi", club, COMP)
 	assert_true(bool(report.get("ok", false)),
 		"a clean XI reported %s" % JSON.stringify(report.get("breaches")))
-	assert_eq(int(report.get("checked", 0)), 12, "the clean scan did not run every predicate")
+	assert_eq(int(report.get("checked", 0)), 13, "the clean scan did not run every predicate")
+
+
+func test_every_greek_super_league_xi_holds_the_matchday_sheet() -> void:
+	var season := _fresh("greek_sheet")
+	var clubs := PLDatabase.rows("SELECT id FROM club WHERE competition_id = 'GSL' AND stub = 0;")
+	assert_eq(clubs.size(), 14, "the seed does not carry fourteen Super League clubs")
+	for row in clubs:
+		var team := PLRepositoryCatalogue.shared().team(str(row.get("id", "")))
+		var xi := LineupSelection.pick(team, "GSL")
+		var ids: Array = []
+		for item in LineupConstraints.evaluate(team, "GSL", "", xi):
+			ids.append(str(item.get("id", "")))
+		assert_false(ids.has("C-LINEUP-13"),
+			"%s fielded past the five-non-EU matchday sheet" % str(row.get("id", "")))
 
 
 func test_an_ineligible_player_is_never_fielded_when_short() -> void:
@@ -782,7 +796,7 @@ func _other_club(club_id: String) -> String:
 	return ""
 
 
-func _assert_saved_parity(season: LeagueSeason, club: String) -> void:
+func _assert_saved_parity(season: LeagueSeasonCore, club: String) -> void:
 	assert_true(LineupSelection.apply(club, COMP), "the fuzz XI was not saved")
 	PLDatabase.invalidate_caches()
 	var team := PLRepositoryCatalogue.shared().team(club)
@@ -1202,7 +1216,7 @@ func _sub_probe(name: String) -> void:
 
 
 func test_the_matchday_bench_keeps_the_five_non_eu_sheet_cap() -> void:
-	var current := LeagueSeason.create("_greek_bench_pristine", "generated", "fixture_days",
+	var current := LeagueSeasonCore.create("_greek_bench_pristine", "generated", "fixture_days",
 		SEED, ["GSL", "GSL2"], false)
 	assert_not_null(current, "the Greek bench season was not created")
 	opened.append(current)

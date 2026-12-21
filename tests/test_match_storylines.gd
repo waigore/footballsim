@@ -5,7 +5,7 @@ var SAVE_DIR := TestScratch.dir("saves_test_match_storylines")
 var CACHE_DIR := TestScratch.dir("cache_test_match_storylines")
 const SEED := 9219
 
-var season: LeagueSeason = null
+var season: LeagueSeasonReport = null
 
 
 func before_all() -> void:
@@ -15,7 +15,7 @@ func before_all() -> void:
 	TestScratch.clear(CACHE_DIR)
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	season = LeagueSeason.create("Storylines", "generated", "fixture_days", SEED)
+	season = LeagueSeasonReport.create("Storylines", "generated", "fixture_days", SEED)
 	assert_not_null(season, "the storyline season was not created")
 	MatchStorylines.clear_cache()
 

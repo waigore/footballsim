@@ -4,7 +4,7 @@ extends GdToolsTest
 var SAVE_DIR := TestScratch.dir("saves_rules_ui_1490")
 var CACHE_DIR := TestScratch.dir("cache_rules_ui_1490")
 
-var _the_season: LeagueSeason = null
+var _the_season: LeagueSeasonClock = null
 
 
 func before_all() -> void:
@@ -28,9 +28,9 @@ func after_all() -> void:
 	PLDatabase.invalidate_caches()
 
 
-func _season() -> LeagueSeason:
+func _season() -> LeagueSeasonClock:
 	if _the_season == null:
-		_the_season = LeagueSeason.create("_rules_1490", "generated", "fixture_days", 9107,
+		_the_season = LeagueSeasonClock.create("_rules_1490", "generated", "fixture_days", 9107,
 			["PL"], true, [], true)
 	return _the_season
 
@@ -45,7 +45,7 @@ class StubScreen extends Node:
 	const MODE_CONMEBOL := "conmebol"
 	const MODE_CONMEBOL_STAGE := "conmebol_stage"
 
-	var season: LeagueSeason = null
+	var season: LeagueSeasonClock = null
 	var mode := "rules"
 	var book = null
 	var save = null

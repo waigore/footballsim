@@ -15,7 +15,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var built := LeagueSeason.create("_prize_pristine", "generated", "fixture_days", SEED,
+	var built := LeagueSeasonClock.create("_prize_pristine", "generated", "fixture_days", SEED,
 		["PL"], true, ["England"], true)
 	assert_not_null(built, "the prize pristine season was not created")
 	TestSeasonMint.snapshot(built, SAVE_DIR)
@@ -25,7 +25,7 @@ func before_all() -> void:
 
 func after_all() -> void:
 	for season in opened:
-		(season as LeagueSeason).close()
+		(season as LeagueSeasonClock).close()
 	opened.clear()
 	_clean()
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
@@ -39,7 +39,7 @@ func _clean() -> void:
 	TestScratch.clear(CACHE_DIR)
 
 
-func _season(name: String, _cups: bool = true, _uefa: bool = false) -> LeagueSeason:
+func _season(name: String, _cups: bool = true, _uefa: bool = false) -> LeagueSeasonClock:
 	assert_true(pristine_ready, "the prize pristine season was never snapped")
 	var built := TestSeasonMint.restore(SAVE_DIR, name)
 	assert_not_null(built, "%s was restored" % name)

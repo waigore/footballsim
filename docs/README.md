@@ -47,5 +47,6 @@ Every Markdown file at the repo root and under `docs/` must stay **≤ 500 words
 | [conditions-constraints.md](conditions-constraints.md) | Fixture weather + modifier resolver shared by both scoreline paths |
 | [android-debug.md](android-debug.md) | Debug APK via PR into `android-debug` |
 | [ios-debug.md](ios-debug.md) | Debug IPA via PR into `ios-debug` |
+| [debug-mode.md](debug-mode.md) | In-game debug mode: capture, match trace, bridge |
 | [profiling.md](profiling.md) | Hot CPU profiling: scenarios, backends, before/after diff |
 | [skills.md](skills.md) | Project skills; Cursor/OpenCode/Grok facades; Hermes via `.agents` |

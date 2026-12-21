@@ -24,14 +24,14 @@ const CHROME_SCRIPTS := [
 
 
 var game = null
-var season: LeagueSeason = null
+var season: LeagueSeasonClock = null
 
 func before_all() -> void:
 	game = Node2D.new()
 	game.set_script(load("res://scripts/main.gd"))
 	add_child(game)
 	await get_tree().process_frame
-	season = LeagueSeason.create("UI State Evidence", "generated", "fixture_days", 2026)
+	season = LeagueSeasonClock.create("UI State Evidence", "generated", "fixture_days", 2026)
 
 func after_all() -> void:
 	if is_instance_valid(game):

@@ -90,6 +90,30 @@ func test_the_matchday_sheet_keeps_five_non_eu_and_relaxes_to_seven() -> void:
 		"an uncapped league trimmed the sheet")
 
 
+func test_the_matchday_sheet_predicate_flags_a_sixth_non_eu_starter() -> void:
+	assert_in("C-LINEUP-13", LineupConstraints.checked_ids(),
+		"the Greek matchday predicate is not in the lineup oracle")
+	var pool: Array = []
+	for index in range(6):
+		pool.append({"id": "f%d" % index, "nationality": "BRA"})
+	for index in range(5):
+		pool.append({"id": "h%d" % index, "nationality": "GRE"})
+	var xi := pool.duplicate()
+	assert_eq(LineupSheetCap.sheet_breaches("GSL", "GRE", xi, pool, {}).size(), 1,
+		"six non-EU starters passed the five-player sheet")
+	assert_eq(LineupSheetCap.sheet_breaches("GSL", "GRE", xi.slice(1), pool, {}).size(), 0,
+		"five non-EU starters tripped the sheet")
+	assert_eq(LineupSheetCap.sheet_breaches("PL", "ENG", xi, pool, {}).size(), 0,
+		"an uncapped league tripped the sheet")
+	assert_eq(LineupSheetCap.sheet_breaches("GSL", "TUR", xi, pool, {}).size(), 0,
+		"a Turkish club read the Greek sheet instead of its own law")
+	var blocked := {"h0": true, "h1": true, "h2": true, "h3": true}
+	assert_eq(LineupSheetCap.sheet_breaches("GSL", "GRE", xi.slice(0, 7), pool, blocked).size(), 0,
+		"the sheet did not relax to reach seven fit players")
+	assert_eq(LineupSheetCap.sheet_breaches("GSL", "GRE", xi.slice(0, 7), pool, {}).size(), 1,
+		"the sheet relaxed while enough home players were fit")
+
+
 func test_a_greek_club_country_maps_without_a_tier() -> void:
 	assert_eq(MarketWindows.country_of_club({"competition_id": "GSL", "country": "Greece"}),
 		"GRE", "a Greek club did not map to the EPO")
