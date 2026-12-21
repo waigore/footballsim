@@ -30,13 +30,36 @@ func test_a_top_four_cup_winner_sends_fifth_to_the_conference() -> void:
 	var places := ["A", "B", "C", "D", "E"]
 	var taken := {"A": true, "B": true}
 	var uel := _fill("UEL", places, {"GFC": "A"}, taken)
-	assert_eq(str(uel[0].get("club", "")), "D", "the cup slot did not cascade to fourth")
-	assert_eq(str(uel[0].get("source", "")), "GREEK CUP WINNER IN · GSL 4TH",
-		"the cascade source does not name fourth")
-	assert_eq(str(uel[1].get("club", "")), "C", "third place was taken by the cup cascade")
+	assert_eq(str(uel[0].get("club", "")), "C", "the cup slot did not cascade to third")
+	assert_eq(str(uel[0].get("source", "")), "GREEK CUP WINNER IN · GSL 3RD",
+		"the cascade source does not name third")
+	assert_eq(str(uel[1].get("club", "")), "D", "fourth place did not take the UEL league slot")
 	var uecl := _uecl(places, taken)
 	assert_eq(str(uecl[0].get("club", "")), "E",
 		"fifth place did not take the conference slot")
+
+
+func test_a_runner_up_cup_winner_passes_the_play_off_to_third() -> void:
+	var places := ["A", "B", "C", "D", "E"]
+	var taken := {"A": true, "B": true}
+	var uel := _fill("UEL", places, {"GFC": "B"}, taken)
+	assert_eq(str(uel[0].get("club", "")), "C", "the cup slot did not cascade to third")
+	assert_eq(str(uel[0].get("source", "")), "GREEK CUP WINNER IN · GSL 3RD",
+		"the cascade source does not name third")
+	assert_eq(str(uel[1].get("club", "")), "D", "fourth place did not take the UEL league slot")
+	var uecl := _uecl(places, taken)
+	assert_eq(str(uecl[0].get("club", "")), "E",
+		"fifth place did not take the conference slot")
+
+
+func test_a_runner_up_cup_winner_keeps_the_slot_with_one_champions_league_place() -> void:
+	var places := ["A", "B", "C", "D", "E"]
+	var taken := {"A": true}
+	var uel := _fill("UEL", places, {"GFC": "B"}, taken)
+	assert_eq(str(uel[0].get("club", "")), "B", "second place lost the cup slot")
+	assert_eq(str(uel[0].get("source", "")), "GREEK CUP WINNER",
+		"the source does not name the Greek Cup")
+	assert_eq(str(uel[1].get("club", "")), "C", "third place did not take the UEL league slot")
 
 
 func test_a_third_place_cup_winner_keeps_the_uel_slot() -> void:
@@ -74,13 +97,15 @@ func test_a_missing_cup_winner_still_reads_the_league_table() -> void:
 	var places := ["A", "B", "C", "D", "E"]
 	var taken := {"A": true, "B": true}
 	var uel := _fill("UEL", places, {}, taken)
-	assert_eq(str(uel[0].get("club", "")), "D", "an empty cup did not fall through to fourth")
-	assert_eq(str(uel[1].get("club", "")), "C", "third place was skipped")
+	assert_eq(str(uel[0].get("club", "")), "C", "an empty cup did not fall through to third")
+	assert_eq(str(uel[0].get("source", "")), "GREEK CUP WINNER IN · GSL 3RD",
+		"the empty-cup cascade source does not name third")
+	assert_eq(str(uel[1].get("club", "")), "D", "fourth place was skipped")
 
 
 func test_the_cascade_skips_taken_and_blank_places() -> void:
 	var places := ["A", "B", "C", "", "E", "F"]
-	var taken := {"A": true, "B": true, "E": true}
+	var taken := {"A": true, "B": true, "C": true, "E": true}
 	var slot := GreekEurope.cup_slot(places, "A", taken)
 	assert_eq(str(slot.get("club", "")), "F", "the cascade did not skip blanks and taken clubs")
 	assert_eq(str(slot.get("source", "")), "GREEK CUP WINNER IN · GSL 6TH",

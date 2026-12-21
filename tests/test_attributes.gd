@@ -309,14 +309,18 @@ func test_line_save_places_keeper_on_the_contact_and_rebounds_inward() -> void:
 	var contact := {"contact": Vector2(103.0, 34.0), "body": Vector2(100.0, 34.0),
 		"line": Vector2(105.0, 34.0), "reachable": true, "stretch": 3.5}
 	var incoming := Vector2(18.0, 0.0)
-	MatchKeeperSheet.place_line_save(gk, b, contact, incoming, 1, 0.5)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var probe := RandomNumberGenerator.new()
+	probe.seed = 7
+	MatchContactSheet.place_save(gk, b, contact, incoming, 1, rng)
 	assert_eq(gk.pos, Vector2(103.0, 34.0), "the keeper did not snap to the contact point")
 	assert_eq(b.pos, Vector2(103.0, 34.0), "the rebound did not start at the contact point")
 	assert_gt(b.vel.x, 0.0, "the rebound did not leave the goal along the attack")
 	assert_almost_eq(b.z, AttrKeeper.REBOUND_Z, 0.001, "the rebound lost its height")
 	assert_almost_eq(b.vz, AttrKeeper.REBOUND_VZ, 0.001, "the rebound lost its lift")
 	assert_almost_eq(b.vel.length(),
-		AttrKeeper.rebound_speed(gk, incoming.length(), 0.5), 0.001,
+		AttrKeeper.rebound_speed(gk, incoming.length(), probe.randf()), 0.001,
 		"the rebound speed ignored the keeper's handling")
 
 
@@ -325,11 +329,11 @@ func test_contact_save_audit_logs_only_when_enabled() -> void:
 		"line": Vector2(105.0, 34.0), "reachable": false, "stretch": 3.5}
 	MatchContactConstraints.enabled = false
 	MatchContactConstraints.clear()
-	MatchKeeperSheet.audit_contact_save(contact, true, 18.0, 5.0)
+	MatchContactSheet.audit_save(contact, true, 18.0, 5.0)
 	assert_eq(MatchContactConstraints.breaches().size(), 0,
 		"a disabled save audit logged a breach")
 	MatchContactConstraints.enabled = true
-	MatchKeeperSheet.audit_contact_save(contact, true, 18.0, 5.0)
+	MatchContactSheet.audit_save(contact, true, 18.0, 5.0)
 	assert_gte(MatchContactConstraints.breaches().size(), 1,
 		"an unreachable saved contact was not logged")
 	MatchContactConstraints.enabled = false

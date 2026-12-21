@@ -164,20 +164,11 @@ func _parry_period_kick(goal_team: int, keeper_line: float) -> bool:
 	var save_p: float = ball.shot_save_p
 	if save_p < 0.0:
 		save_p = line_save_chance(gk, goal_team, cross_y, ball.vel.length())
-	var contact := keeper_contact(gk, goal_team, cross_y)
-	if save_p <= 0.0 or not bool(contact["reachable"]) or rng.randf() >= save_p:
-		MatchKeeperSheet.audit_contact_save(contact, false)
-		return false
 	var was_shot: bool = ball.shot_team >= 0 and not ball.shot_saved
-	var incoming: Vector2 = ball.vel
-	var incoming_speed: float = incoming.length()
-	MatchKeeperSheet.place_line_save(gk, ball, contact, incoming,
-		attacking_dir(goal_team), rng.randf())
-	ball.shot_team = -1
-	ball.shot_saved = true
-	ball.shot_save_p = -1.0
-	ball.shot_branch = ""
-	gk.cooldown = 0.5
+	var outcome := MatchContactSheet.period_parry(gk, ball, attacking_dir(goal_team),
+		keeper_line, save_p, rng)
+	if not bool(outcome.get("saved", false)):
+		return false
 	if was_shot:
 		gk.stats["saves"] += 1
 		stats[goal_team]["saves"] += 1
@@ -186,7 +177,6 @@ func _parry_period_kick(goal_team: int, keeper_line: float) -> bool:
 		_emit("save", _narrate("save", {"player": gk.name, "credit": _shot_credit(gk),
 			"how": "goal_line", "xg": ball.shot_xg}), goal_team, gk)
 		_flash(1.0)
-	MatchKeeperSheet.audit_contact_save(contact, true, incoming_speed, ball.vel.length())
 	return true
 
 

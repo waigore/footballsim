@@ -3491,3 +3491,202 @@ class greece_shots extends "res://tools/shots/scenario.gd":
 			var rect: Rect2 = row.get("rect", Rect2())
 			screen.body.scroll_to(maxf(rect.position.y - offset, 0.0))
 			break
+
+class austria_shots extends "res://tools/shots/scenario.gd":
+
+	const SEED := 1901
+
+	func _initialize() -> void:
+		DisplayServer.window_set_size(Vector2i(1600, 900))
+		boot()
+		await _frames(4)
+		await _wizard()
+		var league: LeagueHost = scene.menus.league
+		var season := LeagueSeason.create("Austria Evidence", "generated", "fixture_days", SEED,
+			["ABL", "AL2"], true, ["Austria"], true)
+		if season == null:
+			print("EXIT could not create a season")
+			quit()
+			return
+		_prepare(season)
+		league.show_season(season)
+		var screen: LeagueScreen = league.screen
+		await _frames(6)
+		print("HUB competitions=%s" % str(season.save.competition_ids()))
+		await _shot("austria_hub", 4)
+		screen.click("table")
+		await _frames(3)
+		screen.click("tbl:league:ABL")
+		await _frames(3)
+		_print_table(screen, season, "ABL")
+		await _shot("austria_table_split", 4)
+		screen.click("tbl:league:AL2")
+		await _frames(3)
+		_print_table(screen, season, "AL2")
+		await _shot("austria_table_al2_reserves", 4)
+		screen.click("tbl:league:ABL")
+		await _frames(2)
+		screen.click("rules:open")
+		await _frames(3)
+		_print_rules(screen)
+		await _shot("austria_rules", 4)
+		screen.click("rules:playoff")
+		await _frames(3)
+		print("RULES playoff=%s focus=%s" % [
+			str(screen.state.rules.get("playoff", "")),
+			str(screen.state.rules.get("club_id", ""))])
+		await _shot("austria_rules_playoff", 4)
+		screen.click("rules:reset")
+		await _frames(2)
+		screen.click("back")
+		LeagueBusy.tick(screen)
+		await _frames(2)
+		screen.click("back")
+		LeagueBusy.tick(screen)
+		await _frames(2)
+		screen.click("nav:cups")
+		await _frames(4)
+		_print_cups(season)
+		await _shot("austria_cups", 4)
+		screen.click("cup:OFC")
+		await _frames(4)
+		screen.click("cupround:OFC:R16")
+		await _frames(3)
+		await _shot("austria_cup_round", 4)
+		screen.click("cupbracket:OFC:R16")
+		await _frames(3)
+		await _shot("austria_cup_bracket", 4)
+		screen.click("back")
+		LeagueBusy.tick(screen)
+		await _frames(2)
+		screen.click("back")
+		LeagueBusy.tick(screen)
+		await _frames(2)
+		season.save.set_date("2026-07-01")
+		screen.click("nav:transfers")
+		await _frames(4)
+		_print_windows(season)
+		await _shot("austria_transfers_summer", 4)
+		season.save.set_date("2027-01-05")
+		screen.refresh()
+		await _frames(3)
+		_print_windows(season)
+		await _shot("austria_transfers_winter", 4)
+		_finish(season)
+		league.show_season(season, true)
+		await _frames(8)
+		_print_podium(screen, season)
+		await _shot("austria_podium", 6)
+		screen.body.scroll_to(minf(520.0, screen.body.max_scroll()))
+		await _frames(3)
+		await _shot("austria_podium_playoff", 6)
+		print("EXIT season=", season.save.slug)
+		var slug := season.save.slug
+		league.close()
+		await _frames(2)
+		season.close()
+		LeagueSaveCatalog.remove(slug)
+		quit()
+
+	func _prepare(season: LeagueSeason) -> void:
+		_mark_where("ABL", "matchday <= 22")
+		season.record.standings.recompute()
+		print("SPLIT installed=", AustrianSplit.maybe_apply(season))
+		season.record.standings.recompute()
+		_mark_where("ABL", "matchday > 22 AND matchday <= 24")
+		_mark_where("AL2", "matchday <= 6")
+		season.record.standings.recompute()
+		for round_id in ["R1", "R32"]:
+			for row in PLDatabase.rows("SELECT * FROM league_fixture WHERE competition_id = 'OFC' "
+					+ "AND stage = ? AND status <> 'played' ORDER BY id, leg;", [round_id]):
+				LeagueSeasonSim.fixture(season, row)
+		season.record.standings.recompute()
+
+	func _mark_where(competition_id: String, where: String) -> void:
+		for row in PLDatabase.rows("SELECT id, home_club_id, away_club_id FROM league_fixture "
+				+ "WHERE competition_id = ? AND " + where + " AND status <> 'played' ORDER BY id;",
+				[competition_id]):
+			_mark_played(row)
+
+	func _mark_played(row: Dictionary) -> void:
+		var id := str(row["id"])
+		var key := abs(hash(id + str(row.get("home_club_id", ""))))
+		PLDatabase.execute("UPDATE league_fixture SET status = 'played', home_goals = ?, "
+			+ "away_goals = ? WHERE id = ?;", [key % 4, (key % 5) % 3, id])
+
+	func _finish(season: LeagueSeason) -> void:
+		for row in PLDatabase.rows("SELECT id, home_club_id, away_club_id FROM league_fixture "
+				+ "WHERE status <> 'played' ORDER BY id;"):
+			_mark_played(row)
+		season.record.standings.recompute()
+		season.save.set_status("complete")
+		season.save.reload()
+
+	func _wizard() -> void:
+		var league: LeagueHost = scene.menus.league
+		league.open_wizard()
+		await _frames(4)
+		var screen: LeagueScreen = league.screen
+		for country in LeagueWizardActions.floors_of(screen).keys():
+			if str(country) != "Austria":
+				LeagueWizardActions.set_floor(screen, str(country), "")
+		LeagueWizardActions.set_floor(screen, "Austria", "AL2")
+		LeagueWizardActions.open_floor(screen, "Austria")
+		await _frames(3)
+		for item in screen.buttons:
+			if str(item.get("id", "")) != "wfloor:Austria":
+				continue
+			var rect: Rect2 = item["rect"]
+			screen.body.scroll_to(maxf(rect.position.y - 180.0, 0.0))
+			break
+		await _frames(3)
+		print("WIZARD floors=%s" % str(LeagueWizardActions.competitions_of(screen)))
+		await _shot("austria_wizard", 4)
+		league.close()
+		await _frames(3)
+
+	func _print_table(screen: LeagueScreen, season: LeagueSeason, competition_id: String) -> void:
+		var rules := season.save.rules_for(competition_id)
+		var filials: Array = []
+		for row in season.record.standings.table(competition_id):
+			if bool((row as Dictionary).get("filial", false)):
+				filials.append("%s at %d" % [str((row as Dictionary)["club_name"]),
+					int((row as Dictionary)["position"])])
+		print("TABLE tab=%s bands=%s labels=%s filials=%s" % [
+			str(screen.sheets.book.table.league_tab),
+			str(LeagueTableChrome.bands_for(rules)),
+			str(LeagueTableChrome.labels_for(LeagueTableChrome.bands_for(rules), true)),
+			", ".join(PackedStringArray(filials))])
+
+	func _print_rules(screen: LeagueScreen) -> void:
+		var described: Dictionary = CompetitionProjectionRules.describe(screen.season, "ABL")
+		print("RULES target=%s chain=%s playoff_places=%d" % [
+			str(screen.state.rules.get("target", "")),
+			str(described.get("tiebreakers", [])),
+			int((described.get("places", {}) as Dictionary).get("europe_playoff_places", 0))])
+
+	func _print_cups(season: LeagueSeason) -> void:
+		var cups := LeagueCupActive.ids(season.save)
+		print("CUPS %s" % str(cups))
+		for cup in cups:
+			var stages: Array = []
+			for row in LeagueCup.rounds(str(cup)):
+				stages.append(str((row as Dictionary).get("id", "")))
+			print("CUP %s rounds=%s" % [str(cup), ", ".join(PackedStringArray(stages))])
+
+	func _print_windows(season: LeagueSeason) -> void:
+		var day := season.save.current_date()
+		print("WINDOWS day=%s AUT=%s" % [day, str(MarketWindows.state(day, "AUT"))])
+		for window in MarketWindows.windows("2026-27", "AUT"):
+			var row: Dictionary = window
+			print("WINDOW AUT %s %s -> %s" % [str(row.get("id", "")), str(row.get("open", "")),
+				str(row.get("close", ""))])
+
+	func _print_podium(screen: LeagueScreen, season: LeagueSeason) -> void:
+		var summary := season.summary()
+		var bracket: Variant = summary.get(AustrianEuropePlayoff.KEY, {})
+		var row := EuropePlayoffs.for_league(summary, "ABL")
+		print("PODIUM status=%s mode=%s bracket=%s line=%s max_scroll=%.0f" % [
+			str(season.state().get("status", "")), str(screen.mode),
+			str((bracket as Dictionary).get("winner_club", "")) if bracket is Dictionary else "",
+			str(row.get("text", "")), screen.body.max_scroll()])

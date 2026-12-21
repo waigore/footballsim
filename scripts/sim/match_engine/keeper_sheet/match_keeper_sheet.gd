@@ -117,37 +117,3 @@ static func goal_line_carrier_scores(ball: MatchBall, carrier: MatchPlayer,
 static func keeper_line_hold(save_p: float, reachable: bool, planned_goal: bool,
 		roll: float) -> bool:
 	return save_p > 0.0 and reachable and roll < save_p and not planned_goal
-
-
-static func place_line_save(gk: MatchPlayer, ball: MatchBall, contact: Dictionary,
-		incoming: Vector2, attack_dir: int, roll: float) -> void:
-	var point: Vector2 = contact["contact"]
-	var body: Vector2 = contact["body"]
-	gk.pos = point
-	gk.target = point
-	gk.vel = Vector2.ZERO
-	var inward := Vector2(float(attack_dir), 0.0)
-	var out_speed: float = AttrKeeper.rebound_speed(gk, incoming.length(), roll)
-	ball.pos = point
-	ball.vel = MatchContact.deflect(incoming, point - body, inward, out_speed)
-	ball.z = AttrKeeper.REBOUND_Z
-	ball.vz = AttrKeeper.REBOUND_VZ
-
-
-static func audit_contact_save(contact: Dictionary, saved: bool,
-		incoming_speed: float = 0.0, outgoing_speed: float = 0.0) -> void:
-	if not MatchContactConstraints.enabled:
-		return
-	var body: Vector2 = contact["body"]
-	var point: Vector2 = contact["contact"] if saved else body
-	var line: Vector2 = contact["line"]
-	var record := {
-		"reachable": bool(contact["reachable"]), "saved": saved, "mutated": saved,
-		"stretch": float(contact["stretch"]),
-		"origin_distance": point.distance_to(body) if saved else 0.0,
-		"origin_gap": point.distance_to(line) if saved else 0.0,
-	}
-	if saved:
-		record["incoming_speed"] = incoming_speed
-		record["outgoing_speed"] = outgoing_speed
-	MatchContactConstraints.audit("save", record)

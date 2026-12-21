@@ -249,6 +249,7 @@ func test_stopping_before_any_day_begins_lands_on_the_clock_date() -> void:
 	job.request_stop()
 	var result: Dictionary = job.run_to_end()
 	assert_true(bool(result.get("stopped", false)), "an early stop did not report stopped")
+	assert_eq(str(result.get("stop", "")), "stopped", "an early stop did not name the stop")
 	assert_eq(str(season.save.current_date()), current, "an early stop moved the clock")
 	assert_eq(str(result.get("date", "")), current, "an early stop landed on another day")
 	assert_eq(int((result.get("played", []) as Array).size()), 0,

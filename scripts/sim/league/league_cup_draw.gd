@@ -29,6 +29,8 @@ static func settle(season: LeagueSeason, competition_id: String, round_id: Strin
 		pairs.append_array(_pair(competition_id, round_id, south))
 	else:
 		pairs = _pair(competition_id, round_id, ids)
+	if competition_id == "GFC" and round_id == "SF":
+		_orient_greek_semis(season, pairs)
 	return pairs
 
 
@@ -173,3 +175,46 @@ static func _pair(competition_id: String, round_id: String, ids: Array) -> Array
 		pairs.append({"home": str(order[0]), "away": str(order[1])})
 		i += 2
 	return pairs
+
+
+static func _orient_greek_semis(season: LeagueSeason, pairs: Array) -> void:
+	if season == null or season.save == null or season.record == null or pairs.is_empty():
+		return
+	var ids: Array = []
+	for pair in pairs:
+		ids.append(str((pair as Dictionary)["home"]))
+		ids.append(str((pair as Dictionary)["away"]))
+	var ranks := _greek_seed_ranks(season, ids)
+	for pair in pairs:
+		var row: Dictionary = pair
+		var home := str(row["home"])
+		var away := str(row["away"])
+		if int(ranks.get(home, 0)) < int(ranks.get(away, 0)):
+			row["home"] = away
+			row["away"] = home
+
+
+static func _greek_seed_ranks(season: LeagueSeason, ids: Array) -> Dictionary:
+	var country := str(PLRepository.shared().competition("GFC").get("country", ""))
+	var chain := LeagueTiers.chain(country)
+	var archive := {}
+	for league_id in chain:
+		for row in SeasonArchive.table(season.save.season_index() - 1, str(league_id)):
+			var club := str(row["club_id"])
+			if not archive.has(club):
+				archive[club] = int(row.get("position", 999))
+	var live := {}
+	var cursor := 0
+	for league_id in chain:
+		for row in season.record.standings.table(str(league_id)):
+			var club := str(row.get("club_id", ""))
+			if club == "" or live.has(club):
+				continue
+			live[club] = cursor
+			cursor += 1
+	var ranks := {}
+	for club_id in ids:
+		var key := str(club_id)
+		var position := int(archive.get(key, live.get(key, 999)))
+		ranks[key] = LeagueCup.tier_of(key) * 100000 + position
+	return ranks

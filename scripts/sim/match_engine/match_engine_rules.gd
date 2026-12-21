@@ -57,8 +57,8 @@ func _resolve_goal_mouth(goal_team: int, cross: Vector2) -> void:
 		if MatchKeeperSheet.keeper_line_hold(save_p, bool(contact["reachable"]),
 				ball.planned_goal, rng.randf()):
 			var incoming_speed: float = ball.vel.length()
-			MatchKeeperSheet.place_line_save(gk, ball, contact, ball.vel,
-				attacking_dir(gk.team), rng.randf())
+			MatchContactSheet.place_save(gk, ball, contact, ball.vel,
+				attacking_dir(gk.team), rng)
 			ball.shot_team = -1
 			ball.shot_saved = true
 			ball.shot_save_p = -1.0
@@ -71,9 +71,9 @@ func _resolve_goal_mouth(goal_team: int, cross: Vector2) -> void:
 					_trace("save", MatchTrace.save_fields(gk, "goal_line", ball))
 				_emit("save", _narrate("save", {"player": gk.name, "credit": _shot_credit(gk), "how": "goal_line", "xg": ball.shot_xg}), goal_team, gk)
 				_flash(1.0)
-			MatchKeeperSheet.audit_contact_save(contact, true, incoming_speed, ball.vel.length())
+			MatchContactSheet.audit_save(contact, true, incoming_speed, ball.vel.length())
 			return
-		MatchKeeperSheet.audit_contact_save(contact, false)
+		MatchContactSheet.audit_save(contact, false)
 	_score_goal(goal_team)
 
 
