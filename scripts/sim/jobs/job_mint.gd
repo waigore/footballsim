@@ -8,6 +8,7 @@ const COUNTRY_KEYS := {
 	"ENG": "England", "ESP": "Spain", "GER": "Germany", "ITA": "Italy",
 	"FRA": "France", "NED": "Netherlands", "POR": "Portugal", "BRA": "Brazil",
 	"BEL": "Belgium", "SCO": "Scotland", "TUR": "Turkey", "GRE": "Greece",
+	"CZE": "Czechia",
 }
 
 const FORMATIONS := [
