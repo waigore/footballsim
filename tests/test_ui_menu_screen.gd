@@ -23,7 +23,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var built := LeagueSeason.create("_menu_pristine", "generated", "fixture_days", SEED)
+	var built := LeagueSeasonStateDoor.create("_menu_pristine", "generated", "fixture_days", SEED)
 	assert_not_null(built, "the menu season pristine was not created")
 	TestSeasonMint.snapshot(built, SAVE_DIR)
 	built.close()
@@ -47,7 +47,7 @@ func after_all() -> void:
 		if game.menus.league != null:
 			game.menus.league.close()
 		game.queue_free()
-	LeagueSeason.active = null
+	LeagueSeasonStateDoor.active = null
 	LeagueSaveBoot.close()
 	_clean()
 	TestScratch.save_dir = ""

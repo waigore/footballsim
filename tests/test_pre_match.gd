@@ -6,7 +6,7 @@ var CACHE_DIR := TestScratch.dir("cache_test_prematch")
 const SEED := 909
 const UEFA_SNAP := "_uefa_pristine.sqlite"
 
-var season: LeagueSeason = null
+var season: LeagueSeasonReport = null
 var briefing_slug := ""
 var uefa_ready := false
 class StubGame extends Node:
@@ -57,13 +57,13 @@ func before_all() -> void:
 	TestScratch.clear(CACHE_DIR)
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var uefa := LeagueSeason.create("_uefa_caption", "generated", "fixture_days", SEED,
+	var uefa := LeagueSeasonReport.create("_uefa_caption", "generated", "fixture_days", SEED,
 		["PL"], false, [], true)
 	assert_not_null(uefa, "the UEFA caption pristine was not created")
 	TestSeasonMint.snapshot(uefa, SAVE_DIR, UEFA_SNAP)
 	uefa.close()
 	uefa_ready = true
-	season = LeagueSeason.create("Briefing Season", "generated", "fixture_days", SEED)
+	season = LeagueSeasonReport.create("Briefing Season", "generated", "fixture_days", SEED)
 	assert_not_null(season, "the briefing season was not created")
 	briefing_slug = str(season.save.slug)
 func after_all() -> void:
@@ -77,20 +77,20 @@ func after_all() -> void:
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-func _uefa(name: String) -> LeagueSeason:
+func _uefa(name: String) -> LeagueSeasonReport:
 	assert_true(uefa_ready, "the UEFA caption pristine was never minted")
-	var previous: LeagueSeason = LeagueSeason.active
+	var previous: LeagueSeasonReport = LeagueSeasonReport.active
 	var restored := TestSeasonMint.restore(SAVE_DIR, name, UEFA_SNAP, previous)
 	assert_not_null(restored, "%s was not restored" % name)
 	return restored
 func _reopen_briefing() -> void:
 	if briefing_slug == "":
 		return
-	var previous: LeagueSeason = LeagueSeason.active
+	var previous: LeagueSeasonReport = LeagueSeasonReport.active
 	if previous != null:
 		previous.close()
-	LeagueSeason.active = null
-	season = LeagueSeason.open(briefing_slug)
+	LeagueSeasonReport.active = null
+	season = LeagueSeasonReport.open(briefing_slug)
 	assert_not_null(season, "the briefing season could not reopen")
 func _fixture() -> Dictionary:
 	var rows := season.record.fixtures.all(-1, "PL")
@@ -970,8 +970,8 @@ func test_both_sides_short_reads_as_a_void() -> void:
 			PLDatabase.execute("UPDATE player SET club_id = ? WHERE id = ?;", [str(club), str(id)])
 	PLDatabase.invalidate_caches()
 func test_the_briefing_publishes_player_name_zones_and_holds_a_star() -> void:
-	var previous = LeagueSeason.active
-	LeagueSeason.active = season
+	var previous = LeagueSeasonReport.active
+	LeagueSeasonReport.active = season
 	var screen := PreMatchScreen.new()
 	add_child(screen)
 	var fx := _fixture()
@@ -995,7 +995,7 @@ func test_the_briefing_publishes_player_name_zones_and_holds_a_star() -> void:
 	season.set_player_interest(player_id, false)
 	screen.interest.close()
 	screen.free()
-	LeagueSeason.active = previous
+	LeagueSeasonReport.active = previous
 func _narr_invalidate_repo() -> void:
 	var script: Script = load("res://scripts/data/" + "pl_repository.gd")
 	script.shared().invalidate()
