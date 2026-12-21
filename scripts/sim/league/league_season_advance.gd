@@ -62,7 +62,8 @@ static func _prepare(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 	var target := str(ctx.get("target", ""))
 	if job.stop_requested:
 		ctx["result"] = {"ok": true, "date": date, "played": [], "pending": [],
-			"complete": false, "target": target, "stopped": true, "end": date}
+			"complete": false, "target": target, "stopped": true, "end": date,
+			"stop": "stopped"}
 		season.last_advance = ctx["result"]
 		return {"ok": true, "result": ctx["result"]}
 	if bool(ctx.get("auto", false)):
