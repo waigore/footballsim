@@ -2,12 +2,15 @@ class_name LeagueUefaTable
 extends RefCounted
 
 
+const WINDOW := 4
+
+
 static func order(rows: Array, competition_id: String, season_index: int) -> Array:
 	if rows.is_empty():
 		return []
 	var opponents := _opponents(competition_id, rows)
 	var discipline := _discipline(competition_id, season_index)
-	var values := LeagueUefaCoefficients.club_five_year(LeagueSave.current, season_index)
+	var values := club_five_year(LeagueSave.current, season_index)
 	var out: Array = rows.duplicate()
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		var left := str(a.get("club_id", ""))
@@ -49,7 +52,7 @@ static func _opponents(competition_id: String, rows: Array) -> Dictionary:
 	for fx in PLDatabase.rows(
 			"SELECT home_club_id, away_club_id, home_goals, away_goals FROM league_fixture "
 			+ "WHERE competition_id = ? AND stage = ? AND status = 'played';",
-			[competition_id, LeagueUefa.LEAGUE_STAGE]):
+			[competition_id, CompetitionRules.LEAGUE_STAGE]):
 		var home := str(fx["home_club_id"])
 		var away := str(fx["away_club_id"])
 		_tally(aggs, home, int(fx["home_goals"]), int(fx["away_goals"]))
@@ -76,4 +79,34 @@ static func _discipline(competition_id: String, season_index: int) -> Dictionary
 			+ "WHERE competition_id = ? AND season_index = ? GROUP BY club_id;",
 			[competition_id, season_index]):
 		out[str(row["club_id"])] = int(row.get("yellow", 0)) + 3 * int(row.get("red", 0))
+	return out
+
+
+static func club_five_year(save: LeagueSave, season_index: int) -> Dictionary:
+	if save == null or not save.ensure_open():
+		return {}
+	var out: Dictionary = {}
+	var by_season := _club_window(season_index)
+	for offset in range(WINDOW + 1):
+		for row in (by_season.get(season_index - offset, []) as Array):
+			var club_id := str(row["club_id"])
+			out[club_id] = snappedf(float(out.get(club_id, 0.0)) + float(row["total"]), 0.001)
+	for row in PLDatabase.rows(
+			"SELECT club_id, coefficient FROM uefa_club_prior "
+			+ "WHERE season_index BETWEEN ? AND ?;",
+			[season_index - WINDOW, mini(season_index, -1)]):
+		var club_id := str(row["club_id"])
+		out[club_id] = snappedf(float(out.get(club_id, 0.0)) + float(row["coefficient"]), 0.001)
+	return out
+
+
+static func _club_window(season_index: int) -> Dictionary:
+	var out: Dictionary = {}
+	for row in PLDatabase.rows(
+			"SELECT season_index, club_id, total FROM uefa_club_coefficient "
+			+ "WHERE season_index BETWEEN ? AND ?;", [season_index - WINDOW, season_index]):
+		var at := int(row["season_index"])
+		var bucket: Array = out.get(at, [])
+		bucket.append(row)
+		out[at] = bucket
 	return out
