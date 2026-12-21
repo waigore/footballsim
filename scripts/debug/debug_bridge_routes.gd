@@ -86,7 +86,7 @@ func incidents(_query: Dictionary) -> Dictionary:
 
 func incident(parts: PackedStringArray, query: Dictionary) -> Dictionary:
 	var key := parts[0]
-	var found := host.store.get_incident(key) if DebugIncidentStore.valid_key(key) else {}
+	var found: Dictionary = host.store.get_incident(key) if DebugIncidentStore.valid_key(key) else {}
 	if found.is_empty() or parts.size() > 2:
 		return DebugHttp.error(404, "unknown_incident" if found.is_empty() else "not_found")
 	if parts.size() == 1:
