@@ -35,6 +35,23 @@ func _season() -> LeagueSeasonClock:
 	return _the_season
 
 
+class StubTable extends RefCounted:
+	var league_tab := ""
+
+
+class StubBook extends RefCounted:
+	var table := StubTable.new()
+
+
+class StubSheets extends RefCounted:
+	var book := StubBook.new()
+
+
+class StubPages extends RefCounted:
+	func push_page() -> void:
+		pass
+
+
 class StubScreen extends Node:
 	var state := LeagueUiState.new()
 	var refreshed := 0
@@ -47,7 +64,8 @@ class StubScreen extends Node:
 
 	var season: LeagueSeasonClock = null
 	var mode := "rules"
-	var book = null
+	var pages := StubPages.new()
+	var sheets := StubSheets.new()
 	var save = null
 	var touch := false
 
@@ -254,6 +272,16 @@ func test_the_open_doors_name_their_competition() -> void:
 	assert_eq(str(screen.state.rules["target"]), "PL", "the open door did not fall back to the save")
 	assert_true((screen.state.rules["cups"] as Dictionary).is_empty(),
 		"a re-open kept the old cup state")
+	screen.free()
+
+
+func test_the_open_door_reads_the_table_tab() -> void:
+	var screen := StubScreen.new()
+	screen.mode = screen.MODE_TABLE
+	screen.sheets.book.table.league_tab = "OBO"
+	assert_true(LeagueRulesDoors.press(screen, "rules:open"), "the table RULES door did not answer")
+	assert_eq(str(screen.state.rules["target"]), "OBO",
+		"the table RULES door opened another league")
 	screen.free()
 
 
