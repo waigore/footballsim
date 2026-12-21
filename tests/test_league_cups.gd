@@ -643,6 +643,31 @@ func test_the_super_kupa_semi_finals_name_both_neutral_venues() -> void:
 		"the second Super Kupa semi-final match rules lost their venue")
 
 
+func test_every_country_cup_pool_reads_through_its_own_builder() -> void:
+	var index := 790
+	PLDatabase.transaction("BEGIN TRANSACTION;")
+	PLDatabase.execute("DELETE FROM season_archive WHERE season_index = ?;", [index])
+	var counts := {}
+	for row in PLDatabase.rows(
+			"SELECT id, competition_id, name FROM club WHERE stub = 0 "
+			+ "ORDER BY competition_id, id;"):
+		var cid := str(row["competition_id"])
+		var pos := int(counts.get(cid, 0))
+		if pos >= 4:
+			continue
+		counts[cid] = pos + 1
+		PLDatabase.execute(
+			"INSERT OR REPLACE INTO season_archive (season_index, competition_id, club_id, "
+			+ "club_name, position, points) VALUES (?, ?, ?, ?, ?, ?);",
+			[index, cid, str(row["id"]), str(row["name"]), pos + 1, 100 - pos])
+	PLDatabase.transaction("COMMIT;")
+	for country in ["England", "Spain", "Germany", "Italy", "Netherlands", "France",
+			"Portugal", "Belgium", "Scotland", "Turkey", "Greece"]:
+		var rows: Array = LeagueCupPoolRows.for_country(country, index, {}, {})
+		assert_gte(rows.size(), 2, "%s drew no cup pool rows" % country)
+	PLDatabase.execute("DELETE FROM season_archive WHERE season_index = ?;", [index])
+
+
 func _pair_has(pairs: Array, a: String, b: String) -> bool:
 	for pair in pairs:
 		var ends := [str(pair["home"]), str(pair["away"])]
