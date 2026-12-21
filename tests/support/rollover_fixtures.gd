@@ -52,14 +52,30 @@ func clean() -> void:
 	TestScratch.clear(cache_dir)
 
 
-func track(season: LeagueSeasonCore) -> LeagueSeasonCore:
+func track(season: LeagueSeasonCore) -> LeagueSeasonReport:
 	if season != null:
 		tracked.append(season)
-	return season
+	return season as LeagueSeasonReport
+
+
+static func create(name: String, calendar_mode: String, advance_mode: String = "",
+		seed: int = 0, competitions: Array = ["PL"], cups: bool = false,
+		cup_countries: Array = [], uefa: bool = false, conmebol: bool = false,
+		season_start: String = "") -> LeagueSeasonReport:
+	return LeagueSeasonReport.create(name, calendar_mode, advance_mode, seed, competitions,
+		cups, cup_countries, uefa, conmebol, season_start)
+
+
+static func open_slug(slug: String) -> LeagueSeasonReport:
+	return LeagueSeasonReport.open(slug)
+
+
+static func clear_active() -> void:
+	LeagueSeasonCore.active = null
 
 
 func open(name: String) -> LeagueSeasonReport:
-	return track(TestSeasonMint.restore(save_dir, name, SNAP_OPEN)) as LeagueSeasonReport
+	return track(TestSeasonMint.restore(save_dir, name, SNAP_OPEN))
 
 
 func mark_finished(season: LeagueSeasonCore) -> void:
@@ -91,7 +107,7 @@ func finished(name: String, cups: bool = false, comps: Array = ["PL"],
 			TestSeasonMint.snapshot(built, save_dir, snap)
 			built.close()
 			finished_cache[key] = snap
-	return track(TestSeasonMint.restore(save_dir, name, str(finished_cache.get(key, "")))) as LeagueSeasonReport
+	return track(TestSeasonMint.restore(save_dir, name, str(finished_cache.get(key, ""))))
 
 
 static func labels(season: LeagueSeasonCore) -> Array:

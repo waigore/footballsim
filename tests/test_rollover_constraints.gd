@@ -30,15 +30,15 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var built := LeagueSeason.create("_roll_pristine", "generated", "fixture_days", SEED,
-		["PL"], false)
+	var built := TestRolloverFixtures.create("_roll_pristine", "generated", "fixture_days",
+		SEED, ["PL"], false)
 	assert_not_null(built, "the rollover pristine season was not created")
 	TestSeasonMint.mark_finished(built)
 	SeasonSettle.apply(built)
 	TestSeasonMint.snapshot(built, SAVE_DIR)
 	built.close()
-	var mixed := LeagueSeasonBoot.create("_roll_mixed_base", "generated", "fixture_days", SEED,
-		["PL", "BSA", "APD"], false, [], false)
+	var mixed := TestRolloverFixtures.create("_roll_mixed_base", "generated", "fixture_days",
+		SEED, ["PL", "BSA", "APD"], false, [], false)
 	assert_not_null(mixed, "the two-continent pristine was not created")
 	TestSeasonMint.snapshot(mixed, SAVE_DIR, MIXED_SNAP)
 	mixed.close()
@@ -46,8 +46,8 @@ func before_all() -> void:
 	mixed_ready = true
 	PLDatabase.cache_dir = DEV_CACHE_DIR
 	TestScratch.save_dir = DEV_SAVE_DIR
-	var dev := LeagueSeason.create("_devconstraints_pristine", "generated", "fixture_days",
-		DEV_SEED, ["PL"], false)
+	var dev := TestRolloverFixtures.create("_devconstraints_pristine", "generated",
+		"fixture_days", DEV_SEED, ["PL"], false)
 	assert_not_null(dev, "the development pristine was not created")
 	TestSeasonMint.snapshot(dev, DEV_SAVE_DIR)
 	dev.close()
@@ -59,7 +59,7 @@ func after_all() -> void:
 	DevelopmentConstraints.assert_on_breach = false
 	ConstraintOracles.assert_on_breach = true
 	for season in opened:
-		(season as LeagueSeason).close()
+		season.close()
 	opened.clear()
 	_clean()
 	TestScratch.save_dir = ""
@@ -75,7 +75,7 @@ func _clean() -> void:
 	TestScratch.clear(DEV_CACHE_DIR)
 
 
-func _dev_fresh(name: String) -> LeagueSeason:
+func _dev_fresh(name: String):
 	assert_true(dev_ready, "the development pristine was never minted")
 	TestScratch.save_dir = DEV_SAVE_DIR
 	PLDatabase.cache_dir = DEV_CACHE_DIR
@@ -85,7 +85,7 @@ func _dev_fresh(name: String) -> LeagueSeason:
 	return restored
 
 
-func _fresh(name: String) -> LeagueSeason:
+func _fresh(name: String):
 	assert_true(pristine_ready, "the rollover pristine season was never snapped")
 	TestScratch.save_dir = SAVE_DIR
 	PLDatabase.cache_dir = CACHE_DIR
@@ -95,7 +95,7 @@ func _fresh(name: String) -> LeagueSeason:
 	return season
 
 
-func _mixed(name: String) -> LeagueSeason:
+func _mixed(name: String):
 	assert_true(mixed_ready, "the two-continent pristine was never snapped")
 	TestScratch.save_dir = SAVE_DIR
 	PLDatabase.cache_dir = CACHE_DIR
@@ -105,7 +105,7 @@ func _mixed(name: String) -> LeagueSeason:
 	return season
 
 
-func _finish_only(season: LeagueSeason, competition_id: String) -> void:
+func _finish_only(season, competition_id: String) -> void:
 	PLDatabase.transaction("BEGIN TRANSACTION;")
 	for row in PLDatabase.rows(
 			"SELECT id, home_club_id, away_club_id FROM league_fixture "
@@ -183,7 +183,7 @@ func test_the_trace_key_belongs_to_the_seam() -> void:
 
 
 func test_a_real_rollover_writes_one_row_per_declared_step() -> void:
-	var season := _fresh("clean_rollover")
+	var season = _fresh("clean_rollover")
 	var result := SeasonRollover.apply(season)
 	assert_true(bool(result.get("ok", false)), "the rollover refused a finished season")
 	assert_eq(season.save.season_index(), 1, "the save did not move to season two")
@@ -269,7 +269,7 @@ func test_breaches_are_namespaced_capped_and_cleared() -> void:
 
 
 func test_an_open_mixed_save_refuses_the_boundary() -> void:
-	var season := _mixed("open_mixed")
+	var season = _mixed("open_mixed")
 	assert_true(SeasonHemisphere.both_continents(season), "the save is not two-continent")
 	var result := SeasonRollover.apply(season)
 	assert_false(bool(result.get("ok", true)), "an unfinished mixed save rolled")
@@ -279,7 +279,7 @@ func test_an_open_mixed_save_refuses_the_boundary() -> void:
 
 
 func test_rolling_south_america_leaves_europe_live() -> void:
-	var season := _mixed("sa_roll")
+	var season = _mixed("sa_roll")
 	for cid in SeasonHemisphere.competitions(season, SeasonHemisphere.SOUTH_AMERICA):
 		_finish_only(season, str(cid))
 	assert_eq(SeasonHemisphere.unplayed(season, SeasonHemisphere.SOUTH_AMERICA), 0,
@@ -299,7 +299,7 @@ func test_rolling_south_america_leaves_europe_live() -> void:
 
 
 func test_rolling_europe_leaves_south_america_live() -> void:
-	var season := _mixed("eu_roll")
+	var season = _mixed("eu_roll")
 	for cid in SeasonHemisphere.competitions(season, SeasonHemisphere.EUROPE):
 		_finish_only(season, str(cid))
 	assert_eq(SeasonHemisphere.unplayed(season, SeasonHemisphere.EUROPE), 0,
@@ -328,7 +328,7 @@ func test_the_date_helper_keeps_the_later_day() -> void:
 
 
 func test_an_empty_active_list_has_no_start_date() -> void:
-	var season := _fresh("empty_actives")
+	var season = _fresh("empty_actives")
 	var held: Array = season.save.actives.duplicate()
 	season.save.actives.clear()
 	var run := SeasonRolloverRun.new(season, {
@@ -341,9 +341,9 @@ func test_an_empty_active_list_has_no_start_date() -> void:
 
 
 func test_real_calendar_fixtures_shift_with_the_season_index() -> void:
-	var season := _fresh("real_install")
+	var season = _fresh("real_install")
 	var cid := str(season.save.actives[0])
-	var rules := season.save.rules_for(cid)
+	var rules = season.save.rules_for(cid)
 	rules["calendar_mode"] = "real"
 	season.save.rules_by[cid] = rules
 	season.rules_by = season.save.rules_by
@@ -390,7 +390,7 @@ func _dev_apply(name: String) -> void:
 
 
 func test_the_oracle_reads_clean_on_a_fresh_season() -> void:
-	var season := _dev_fresh("Dev Oracle")
+	var season = _dev_fresh("Dev Oracle")
 	for scope in DevelopmentConstraints.SCOPES:
 		var report := DevelopmentConstraints.scan(scope, {})
 		assert_true(bool(report.get("ok", false)),
@@ -510,7 +510,7 @@ func test_the_control_plant_is_never_mistaken_for_a_catch() -> void:
 
 
 func test_the_month_tick_is_deterministic_and_idempotent() -> void:
-	var season := _dev_fresh("Dev Tick")
+	var season = _dev_fresh("Dev Tick")
 	var target := str(PLDatabase.row(
 		"SELECT player_id FROM player_development ORDER BY player_id LIMIT 1;").get("player_id", ""))
 	DevelopmentTick.month(season.save, DEV_DATE)
@@ -523,7 +523,7 @@ func test_the_month_tick_is_deterministic_and_idempotent() -> void:
 		[target]).get("subs", "")), first, "a repeat month moved the subs")
 	assert_eq(int(PLDatabase.row("SELECT ovr FROM player WHERE id = ?;",
 		[target]).get("ovr", 0)), first_ovr, "a repeat month moved the overall")
-	var twin := _dev_fresh("Dev Tick Twin")
+	var twin = _dev_fresh("Dev Tick Twin")
 	var twin_target := str(PLDatabase.row(
 		"SELECT player_id FROM player_development ORDER BY player_id LIMIT 1;").get("player_id", ""))
 	DevelopmentTick.month(twin.save, DEV_DATE)
