@@ -15,6 +15,7 @@ const TIERS := {
 	"Turkey": ["TSL", "TL1"],
 	"Greece": ["GSL", "GSL2"],
 	"Czechia": ["CZ1", "CZ2"],
+	"Norway": ["ELS", "OBO"],
 	"Brazil": ["BSA", "BSB"],
 	"Argentina": ["APD", "APN"],
 }
