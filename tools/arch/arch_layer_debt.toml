@@ -17,10 +17,4 @@ entries = []
 entries = []
 
 [data_to_sim]
-entries = [
-  "scripts/data/league_fixtures.gd -> scripts/sim/league/fixture_scheduler.gd",
-  "scripts/data/league_report.gd -> scripts/sim/market/cup_tied.gd",
-  "scripts/data/league_report.gd -> scripts/sim/match_engine/match_engine.gd",
-  "scripts/data/pl_stats.gd -> scripts/sim/league/league_season.gd",
-  "scripts/data/player_form.gd -> scripts/sim/match_engine/match_engine.gd",
-]
+entries = []

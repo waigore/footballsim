@@ -33,44 +33,6 @@ static func rating(stats: Dictionary) -> float:
 	return clampf(r, 4.0, 10.0)
 
 
-static func player_line(player, club_id: String, minutes: int = 90) -> Dictionary:
-	var stats: Dictionary = player.stats
-	return {
-		"player_id": str(player.key),
-		"club_id": club_id,
-		"minutes": minutes,
-		"goals": int(stats.get("goals", 0)),
-		"assists": int(stats.get("assists", 0)),
-		"shots": int(stats.get("shots", 0)),
-		"passes": int(stats.get("passes", 0)),
-		"passes_ok": int(stats.get("passes_ok", 0)),
-		"tackles": int(stats.get("tackles", 0)),
-		"saves": int(stats.get("saves", 0)),
-		"yellow": int(player.yellow),
-		"red": 1 if player.red else 0,
-		"rating": rating(stats),
-	}
-
-
-static func record_match(engine) -> bool:
-	var lines: Array = []
-	for p in engine.appeared:
-		if str(p.key) == "":
-			continue
-		lines.append(player_line(p, str(engine.teams[p.team]["id"]), 90))
-	var ok := record({
-		"home": str(engine.teams[0]["id"]),
-		"away": str(engine.teams[1]["id"]),
-		"score": [engine.score[0], engine.score[1]],
-		"players": lines,
-	})
-
-
-	if ok and LeagueSeason.active != null:
-		LeagueSeason.engine_finished(engine)
-	return ok
-
-
 static func record(summary: Dictionary) -> bool:
 	var players: Array = summary.get("players", [])
 	if players.is_empty():
