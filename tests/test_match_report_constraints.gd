@@ -29,7 +29,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var built := LeagueSeason.create("_report_pristine", "generated", "fixture_days", SEED,
+	var built := LeagueSeasonReport.create("_report_pristine", "generated", "fixture_days", SEED,
 		["PL"], false)
 	assert_not_null(built, "the report pristine season was not created")
 	TestSeasonMint.snapshot(built, SAVE_DIR)
@@ -49,7 +49,7 @@ func after_all() -> void:
 	FoulConstraints.assert_on_breach = false
 	MatchReportConstraints.audit_enabled = false
 	for season in opened:
-		(season as LeagueSeason).close()
+		(season as LeagueSeasonReport).close()
 	opened.clear()
 	_clean()
 	TestScratch.save_dir = ""
@@ -63,7 +63,7 @@ func _clean() -> void:
 	TestScratch.clear(CACHE_DIR)
 
 
-func _fresh(name: String) -> LeagueSeason:
+func _fresh(name: String) -> LeagueSeasonReport:
 	assert_true(pristine_ready, "the report pristine season was never snapped")
 	var season := TestSeasonMint.restore(SAVE_DIR, name)
 	assert_not_null(season, "%s was not restored" % name)
@@ -71,9 +71,9 @@ func _fresh(name: String) -> LeagueSeason:
 	return season
 
 
-func _fresh_played(name: String) -> LeagueSeason:
+func _fresh_played(name: String) -> LeagueSeasonReport:
 	assert_true(played_ready, "the report settled season was never snapped")
-	var season := TestSeasonMint.restore(SAVE_DIR, name, PLAYED_SNAP, LeagueSeason.active)
+	var season := TestSeasonMint.restore(SAVE_DIR, name, PLAYED_SNAP, LeagueSeasonReport.active)
 	assert_not_null(season, "%s was not restored" % name)
 	opened.append(season)
 	return season
@@ -443,7 +443,7 @@ func test_a_tie_report_keeps_the_sampled_winner() -> void:
 
 
 func test_settling_a_finished_pyramid_writes_lawful_tie_reports() -> void:
-	var pair := LeagueSeason.create("report_settle_pair", "generated", "fixture_days", SEED + 5,
+	var pair := LeagueSeasonReport.create("report_settle_pair", "generated", "fixture_days", SEED + 5,
 		["PL", "CH"])
 	assert_not_null(pair, "the two-tier report season was not created")
 	opened.append(pair)

@@ -46,25 +46,6 @@
   "test_pl_stats.gd",
 ]
 
-"scripts/sim/league/league_season.gd" = [
-  "test_league_season.gd",
-  "test_league_save.gd",
-  "test_season_rollover.gd",
-  "test_season_rollover_shapes.gd",
-  "test_competition_projection.gd",
-  "test_competition_projection_rollover.gd",
-  "test_market_contracts.gd",
-  "test_market_wars.gd",
-  "test_pl_stats.gd",
-  "test_league_rules.gd",
-  "test_league_cups.gd",
-  "test_uefa_season.gd",
-  "test_sa_season.gd",
-  "test_league_surface.gd",
-  "test_wiki_season.gd",
-]
-
-
 "tests/support/season_mint.gd" = [
   "test_league_save.gd",
   "test_league_season.gd",
