@@ -85,7 +85,7 @@ static func span(a: Vector2, b: Vector2) -> Rect2:
 
 func text_for(r: Rect2) -> String:
 	var out := "%d×%d px" % [int(r.size.x), int(r.size.y)]
-	var extra := str(describe.call(r)) if describe.is_valid() else ""
+	var extra: String = str(describe.call(r)) if describe.is_valid() else ""
 	return out if extra == "" else "%s · %s" % [out, extra]
 
 

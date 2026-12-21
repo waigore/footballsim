@@ -30,7 +30,7 @@ func _init() -> void:
 
 
 func place(vp: Vector2) -> void:
-	var want := saved if saved.x >= 0.0 else Vector2(INSET, vp.y * 0.5 - SIDE * 0.5)
+	var want: Vector2 = saved if saved.x >= 0.0 else Vector2(INSET, vp.y * 0.5 - SIDE * 0.5)
 	position = clamp_to(want, vp)
 
 
