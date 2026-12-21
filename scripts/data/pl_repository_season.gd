@@ -47,7 +47,7 @@ func _live_table(competition_id: String = "") -> Array:
 	var rows := PLDatabase.rows(
 		sql + "ORDER BY t.competition_id, " + LeagueStandings.order_sql("") + ";",
 		bindings)
-	if LeagueUefa.is_continental(competition_id):
+	if CompetitionRules.is_continental(competition_id):
 		return LeagueUefaTable.order(rows, competition_id, LeagueSave.current.season_index() \
 			if LeagueSave.current != null else 0)
 	return _placed(rows)

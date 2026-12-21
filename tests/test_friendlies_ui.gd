@@ -17,7 +17,7 @@ func after_all() -> void:
 	TestFriendliesFixture.close(opened)
 
 
-func _fresh(name: String) -> LeagueSeason:
+func _fresh(name: String):
 	var season := TestFriendliesFixture.fresh(name)
 	assert_not_null(season, "%s was not restored" % name)
 	opened.append(season)
@@ -25,7 +25,7 @@ func _fresh(name: String) -> LeagueSeason:
 
 
 func test_calendar_filters_expose_friendlies() -> void:
-	var season := _fresh("calendar_filter")
+	var season = _fresh("calendar_filter")
 	var filters := LeagueCalendarViewBuilder.filters(season, "")
 	var ids: Array = []
 	for row in filters:
@@ -57,7 +57,7 @@ func test_calendar_surfaces_friendly_and_cup_names() -> void:
 		"EMIRATES CUP  ·  DAY ONE", "the cup day heading lost its round")
 	assert_eq(LeagueExtra.league_head_text("PL", 1), "PREMIER LEAGUE  ·  GW 1",
 		"a league heading changed shape")
-	var season := _fresh("calendar_layout")
+	var season = _fresh("calendar_layout")
 	var fx := PLDatabase.row(
 		"SELECT f.*, h.name AS home_name, a.name AS away_name FROM league_fixture f "
 		+ "JOIN club h ON h.id = f.home_club_id JOIN club a ON a.id = f.away_club_id "
@@ -79,7 +79,7 @@ func test_calendar_surfaces_friendly_and_cup_names() -> void:
 
 
 func test_billing_names_a_season_friendly_without_a_matchday() -> void:
-	var season := _fresh("billing")
+	var season = _fresh("billing")
 	var oneoff := PLDatabase.row(
 		"SELECT * FROM league_fixture WHERE competition_id = ? ORDER BY id LIMIT 1;",
 		[Friendlies.ONE_OFF_ID])
@@ -137,7 +137,7 @@ func test_billing_names_a_season_friendly_without_a_matchday() -> void:
 
 
 func test_match_venue_reads_the_friendly_neutral_venue() -> void:
-	var season := _fresh("venue")
+	var season = _fresh("venue")
 	var fx := PLDatabase.row(
 		"SELECT * FROM league_fixture WHERE competition_id = ? "
 		+ "AND venue <> '' ORDER BY id LIMIT 1;", [Friendlies.ONE_OFF_ID])

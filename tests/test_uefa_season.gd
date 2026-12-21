@@ -18,7 +18,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var built := LeagueSeason.create("_uefa_pristine", "generated", "fixture_days", SEED,
+	var built := TestUefaMint.create("_uefa_pristine", "generated", "fixture_days", SEED,
 		["PL"], false, [], true)
 	assert_not_null(built, "the UEFA pristine season was not created")
 	TestSeasonMint.snapshot(built, SAVE_DIR)
@@ -29,7 +29,7 @@ func before_all() -> void:
 
 func after_all() -> void:
 	for season in opened:
-		(season as LeagueSeason).close()
+		season.close()
 	opened.clear()
 	pristine_ready = false
 	_clean()
@@ -60,11 +60,9 @@ func _mint_calendar_checkpoints() -> void:
 	season.close()
 
 
-func _season(name: String = "UEFA Path", snap: String = TestSeasonMint.PRISTINE) -> LeagueSeason:
+func _season(name: String = "UEFA Path", snap: String = TestSeasonMint.PRISTINE):
 	assert_true(pristine_ready, "the UEFA pristine season was never minted")
-	var previous: LeagueSeason = null
-	if LeagueSeason.active != null:
-		previous = LeagueSeason.active
+	var previous = TestUefaMint.active()
 	var season := TestSeasonMint.restore(SAVE_DIR, name, snap, previous)
 	assert_not_null(season, "%s was not restored" % name)
 	opened.append(season)
@@ -72,7 +70,7 @@ func _season(name: String = "UEFA Path", snap: String = TestSeasonMint.PRISTINE)
 
 
 func test_the_three_competitions_boot_on_the_shared_clock() -> void:
-	var season := _season("UEFA Boot")
+	var season = _season("UEFA Boot")
 	assert_true(season != null, "the season did not boot")
 	for cid in LeagueUefa.IDS:
 		var staged := PLDatabase.row(
@@ -82,9 +80,9 @@ func test_the_three_competitions_boot_on_the_shared_clock() -> void:
 
 
 func test_the_hub_counts_every_league_and_continental_fixture() -> void:
-	var season := _season("UEFA Count")
+	var season = _season("UEFA Count")
 	var state := season.state()
-	var league_only := season.record.fixtures.played("PL") + season.record.fixtures.unplayed("PL")
+	var league_only = season.record.fixtures.played("PL") + season.record.fixtures.unplayed("PL")
 	assert_gt(int(state["total"]), league_only,
 		"the hub total left the UEFA fixtures out")
 	assert_eq(int(state["played"]), season.record.fixtures.played(),
@@ -96,7 +94,7 @@ func test_the_hub_counts_every_league_and_continental_fixture() -> void:
 
 
 func test_the_qualifying_path_opens_at_the_first_round() -> void:
-	var season := _season("UEFA Qualifying")
+	var season = _season("UEFA Qualifying")
 	for cid in LeagueUefa.IDS:
 		var first := LeagueUefa.first_round(cid)
 		assert_true(LeagueUefa.has_stage(cid, first), "%s did not draw %s" % [cid, first])
@@ -108,7 +106,7 @@ func test_the_qualifying_path_opens_at_the_first_round() -> void:
 
 
 func test_the_league_phase_is_thirty_six_clubs() -> void:
-	var season := _season("UEFA League Phase", SNAP_LEAGUE)
+	var season = _season("UEFA League Phase", SNAP_LEAGUE)
 	assert_true(LeagueUefa.has_stage("UCL", LeagueUefa.LEAGUE_STAGE),
 		"the UCL league phase never opened")
 	for cid in LeagueUefa.IDS:
@@ -132,7 +130,7 @@ func test_the_league_phase_is_thirty_six_clubs() -> void:
 
 
 func test_a_full_season_crowns_three_winners() -> void:
-	var season := _season("UEFA Full Season", SNAP_DONE)
+	var season = _season("UEFA Full Season", SNAP_DONE)
 	assert_eq(season.save.status(), "complete", "the completed UEFA season was not restored")
 	for cid in LeagueUefa.IDS:
 		var final := PLDatabase.row(
@@ -199,10 +197,10 @@ func _assert_the_higher_seed_hosts_the_second_leg(competition_id: String) -> voi
 
 
 func test_the_draw_is_deterministic_from_the_seed() -> void:
-	var first := _season("UEFA Draw A")
+	var first = _season("UEFA Draw A")
 	var before := _fixtures_of("UCL")
 	first.close()
-	var second := _season("UEFA Draw B")
+	var second = _season("UEFA Draw B")
 	var after := _fixtures_of("UCL")
 	assert_eq(before, after, "the same seed drew a different UCL")
 	second.close()
@@ -218,7 +216,7 @@ func _fixtures_of(competition_id: String) -> Array:
 
 
 func test_a_lost_tie_drops_into_the_competition_below() -> void:
-	var season := _season("UEFA Drop", SNAP_DROP)
+	var season = _season("UEFA Drop", SNAP_DROP)
 	assert_true(LeagueUefa.has_stage("UEL", "Q3CH"), "the drop checkpoint missed UEL Q3CH")
 	var dropped := PLDatabase.row(
 		"SELECT COUNT(*) AS n FROM competition_member WHERE role LIKE 'drop:%';")

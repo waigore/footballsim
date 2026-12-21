@@ -7,14 +7,14 @@ const ENGLISH := ["PL", "CH", "L1", "L2", "NL"]
 const NEIGHBOURS := ["PL", "CH", "L1", "L2", "LL", "BL", "BL2"]
 const STACK4 := ["PL", "CH", "L1", "L2"]
 
-var season: LeagueSeason = null
+var season = null
 var main_slug := ""
 
 var expected_bracket: Dictionary = {}
 
 func before_all() -> void:
-	scratch.open(LeagueSeason.create("English Pyramid", "generated", "fixture_days", SEED, ENGLISH),
-		"test_english_pyramid")
+	season = scratch.create_and_open("test_english_pyramid", "English Pyramid", "generated",
+		"fixture_days", SEED, ENGLISH)
 	_mint_stack("Two Tiers", SEED, ["PL", "CH"], "pair")
 	_mint_stack("Two Countries", 6060, NEIGHBOURS, "neighbours")
 	_mint_stack("Premier League Alone", 7, ["PL"], "lone")
@@ -36,15 +36,15 @@ func before_all() -> void:
 
 
 func _mint_stack(name: String, seed: int, comps: Array, stem: String) -> void:
-	var built := LeagueSeason.create(name, "generated", "fixture_days", seed, comps)
+	var built = TestPristineSeasons.create(name, "generated", "fixture_days", seed, comps)
 	assert_not_null(built, "the shared %s calendar did not build" % name)
 	scratch.keep_stem(stem, built.save.path)
 	built.close()
 
 
-func _current() -> LeagueSeason:
-	if season == null or LeagueSeason.active != season:
-		season = LeagueSeason.open(main_slug)
+func _current():
+	if season == null or not TestPristineSeasons.is_active(season):
+		season = TestPristineSeasons.open_slug(main_slug)
 	return season
 
 func after_all() -> void:
@@ -55,11 +55,11 @@ func after_all() -> void:
 
 
 func _reopen_main() -> void:
-	season = LeagueSeason.open(main_slug)
+	season = TestPristineSeasons.open_slug(main_slug)
 	assert_not_null(season, "the English pyramid did not reopen")
 
 
-func _mark_finished(built: LeagueSeason) -> void:
+func _mark_finished(built) -> void:
 	PLDatabase.execute(
 		"UPDATE league_fixture SET status = 'played', "
 		+ "home_goals = CASE WHEN home_club_id < away_club_id THEN 2 ELSE 0 END, "
@@ -69,8 +69,8 @@ func _mark_finished(built: LeagueSeason) -> void:
 		built.save.set_status("complete")
 
 
-func _finished(name: String, seed: int, comps: Array) -> LeagueSeason:
-	var built := LeagueSeason.create(name, "generated", "fixture_days", seed, comps)
+func _finished(name: String, seed: int, comps: Array):
+	var built = TestPristineSeasons.create(name, "generated", "fixture_days", seed, comps)
 	if built == null:
 		return null
 	_mark_finished(built)
@@ -120,7 +120,7 @@ func test_the_tier_graph_is_one_chain_per_country() -> void:
 		"BL", "BL2", "SA", "SB", "ER", "ED", "FL", "FL2", "LP1", "LP2", "JP", "CPL",
 		"SPL", "SCH", "TSL", "TL1", "GSL", "GSL2", "CZ1", "CZ2", "BSA", "BSB", "APD", "APN"],
 		"the published competition order moved")
-	assert_eq(LeagueSeason.COMPETITION_ORDER, LeagueTiers.order(),
+	assert_eq(TestPristineSeasons.competition_order(), LeagueTiers.order(),
 		"the season's fixture order and the tier graph disagree")
 	assert_eq(LeagueTiers.above("L2"), "L1", "League Two's tier above is wrong")
 	assert_eq(LeagueTiers.below("CH"), "L1", "the Championship's tier below is wrong")
@@ -163,11 +163,11 @@ func test_the_table_legend_reads_the_leagues_own_bands() -> void:
 func test_a_five_tier_save_builds_every_calendar() -> void:
 
 
-	var full := _current()
+	var full = _current()
 	assert_not_null(full, "the five-tier save did not build")
 	assert_eq(full.save.competition_ids(), ENGLISH, "the save lost a tier")
 	for cid in ENGLISH:
-		var total := full.record.fixtures.all(-1, str(cid)).size()
+		var total = full.record.fixtures.all(-1, str(cid)).size()
 		var per_tier := 380 if cid == "PL" else 552
 		assert_eq(total, per_tier, "%s did not build its double round robin" % cid)
 		assert_eq(full.record.standings.table(str(cid)).size(), 20 if cid == "PL" else 24,
@@ -206,13 +206,13 @@ func test_the_pyramid_runs_beside_the_other_countries() -> void:
 
 
 func test_the_bracket_draws_the_places_under_promotion() -> void:
-	var current := _current()
+	var current = _current()
 	var bracket := LeaguePlayoffs.build(current, "CH")
 	assert_false(bracket.is_empty(), "a finished pyramid has no Championship bracket")
 	assert_eq(str(bracket["format"]), "six_two_leg", "the Championship bracket changed shape")
 	var rounds: Array = bracket["rounds"]
 	assert_eq(rounds.size(), 3, "the six-team bracket is not three rounds")
-	var table := current.record.standings.table("CH")
+	var table = current.record.standings.table("CH")
 	var seeds: Array = []
 	for i in range(2, 8):
 		seeds.append(str((table[i] as Dictionary)["club_id"]))
@@ -230,7 +230,7 @@ func test_the_bracket_draws_the_places_under_promotion() -> void:
 	assert_true(str(bracket["winner_club_id"]) != "", "the bracket named no winner")
 
 func test_each_tier_plays_its_own_bracket() -> void:
-	var current := _current()
+	var current = _current()
 	var l1 := LeaguePlayoffs.build(current, "L1")
 	assert_eq(str(l1["format"]), "four_two_leg", "League One's bracket changed shape")
 	assert_eq((l1["rounds"] as Array).size(), 2, "the four-team bracket is not two rounds")
@@ -272,8 +272,8 @@ func test_a_level_tie_goes_to_extra_time_and_penalties() -> void:
 
 
 func test_the_swap_keeps_every_tier_its_size() -> void:
-	var current := _current()
-	var summary := current.summary()
+	var current = _current()
+	var summary = current.summary()
 	assert_false(summary.is_empty(), "the finished pyramid has no podium")
 	assert_false((summary.get("playoffs", {}) as Dictionary).is_empty(),
 		"the podium lost the play-offs")
@@ -286,7 +286,7 @@ func test_the_swap_keeps_every_tier_its_size() -> void:
 	assert_eq(current.save.status(), "complete", "the save is not marked complete (a second season?)")
 
 func test_the_playoff_winner_goes_up_and_the_drop_goes_down() -> void:
-	var summary := _current().summary()
+	var summary = _current().summary()
 	var brackets: Dictionary = summary.get("playoffs", {})
 	for cid in brackets.keys():
 		var winner := str((brackets[cid] as Dictionary)["winner_club_id"])
@@ -308,7 +308,7 @@ func test_the_national_league_drop_stays_put() -> void:
 	var below := LeagueRules.template("NL")
 	assert_eq(int(below["relegation_places"]), 4, "the National League drops four")
 	assert_eq(LeagueTiers.below("NL"), "", "the National League gained a tier below it")
-	var table := _current().record.standings.table("NL")
+	var table = _current().record.standings.table("NL")
 	for i in range(table.size() - 4, table.size()):
 		var club_id := str((table[i] as Dictionary)["club_id"])
 		assert_eq(LeaguePyramid.competition_of(club_id), "NL",
@@ -318,11 +318,11 @@ func test_the_swap_is_applied_only_once() -> void:
 	var before: Array = []
 	for cid in ENGLISH:
 		before.append(PLCompetitions.clubs(str(cid)))
-	var current := _current()
-	var summary := current.summary()
+	var current = _current()
+	var summary = current.summary()
 	assert_true((summary.get("pyramid", {}) as Dictionary).has("links"),
 		"the podium lost the swap")
-	var again := current.summary()
+	var again = current.summary()
 	assert_eq(str((again.get("playoffs", {}) as Dictionary).get("CH", {}).get("winner_club_id", "")),
 		str((summary.get("playoffs", {}) as Dictionary).get("CH", {}).get("winner_club_id", "")),
 		"a second summary settled a different bracket")
@@ -340,10 +340,10 @@ func test_the_swap_is_applied_only_once() -> void:
 
 func test_a_reopened_season_reads_the_same_end() -> void:
 	_current()
-	var before := _current().summary()
-	var reopened := LeagueSeason.open(main_slug)
+	var before = _current().summary()
+	var reopened = TestPristineSeasons.open_slug(main_slug)
 	assert_not_null(reopened, "the finished pyramid did not reopen")
-	var after := reopened.summary()
+	var after = reopened.summary()
 	assert_eq(str((after.get("playoffs", {}) as Dictionary).get("CH", {}).get("winner_club_id", "")),
 		str((before.get("playoffs", {}) as Dictionary).get("CH", {}).get("winner_club_id", "")),
 		"a reopened season settled a different play-off winner")
@@ -372,7 +372,7 @@ func test_a_lone_tier_settles_nothing() -> void:
 	_reopen_main()
 
 func test_a_club_finds_its_new_tier_in_the_encyclopedia() -> void:
-	var summary := _current().summary()
+	var summary = _current().summary()
 	var links: Array = (summary.get("pyramid", {}) as Dictionary).get("links", [])
 	assert_gte(links.size(), 1, "the swap promoted nobody")
 	var promoted := str((links[0]["to_top"] as Array)[0])

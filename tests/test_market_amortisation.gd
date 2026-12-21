@@ -16,7 +16,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var built := LeagueSeason.create("_amort_pristine", "generated", "fixture_days", SEED,
+	var built := TestMarketFixture.create("_amort_pristine", "generated", "fixture_days", SEED,
 		["PL"], false)
 	assert_not_null(built, "the amortisation pristine season was not created")
 	TestSeasonMint.snapshot(built, SAVE_DIR)
@@ -26,7 +26,7 @@ func before_all() -> void:
 
 func after_all() -> void:
 	for season in opened:
-		(season as LeagueSeason).close()
+		season.close()
 	opened.clear()
 	pristine_ready = false
 	_clean()
@@ -41,7 +41,7 @@ func _clean() -> void:
 	TestScratch.clear(CACHE_DIR)
 
 
-func _fresh(name: String) -> LeagueSeason:
+func _fresh(name: String):
 	assert_true(pristine_ready, "the amortisation pristine season was never snapped")
 	var season := TestSeasonMint.restore(SAVE_DIR, name)
 	assert_not_null(season, "%s was not restored" % name)
@@ -63,7 +63,7 @@ func _slices(fee: int, years: int) -> Array:
 	return MarketAmortisation.slices(fee, years)
 
 
-func _walk(season: LeagueSeason, club_id: String, fee: int, years: int,
+func _walk(season, club_id: String, fee: int, years: int,
 		post_first: bool = true) -> Dictionary:
 	var deal := {
 		"id": "deal:walk:%d:%d" % [fee, years], "to_club_id": club_id, "from_club_id": "",
@@ -106,7 +106,7 @@ func test_the_schedule_table_has_seven_columns_and_its_pair_key() -> void:
 
 
 func test_an_exact_division_still_posts_the_fee_over_every_season() -> void:
-	var season := _fresh("Amort Exact")
+	var season = _fresh("Amort Exact")
 	var club_id := _club()
 	var deal := _walk(season, club_id, 40_000_000, 4)
 	for index in range(4):
@@ -133,7 +133,7 @@ func test_an_exact_division_still_posts_the_fee_over_every_season() -> void:
 func test_a_non_divisible_fee_puts_the_remainder_on_the_last_slice() -> void:
 	assert_eq(_slices(10_000_001, 3), [3_333_333, 3_333_333, 3_333_335],
 		"ten million and one over three does not fold the remainder into the last slice")
-	var season := _fresh("Amort Remainder")
+	var season = _fresh("Amort Remainder")
 	var club_id := _club()
 	var deal := _walk(season, club_id, 10_000_001, 3)
 	for index in range(3):
@@ -154,7 +154,7 @@ func test_a_fee_smaller_than_the_term_sums_to_the_fee() -> void:
 
 
 func test_the_rollover_posts_the_next_slice_once_and_never_twice() -> void:
-	var season := _fresh("Amort Rollover")
+	var season = _fresh("Amort Rollover")
 	var club_id := _club()
 	var deal := _walk(season, club_id, 40_000_000, 4, false)
 	MarketAmortisation.post_due_for_save(season.save, 1, DATE)
@@ -174,7 +174,7 @@ func test_the_rollover_posts_the_next_slice_once_and_never_twice() -> void:
 
 
 func test_the_amortisation_line_never_moves_cash() -> void:
-	var season := _fresh("Amort Cash")
+	var season = _fresh("Amort Cash")
 	var club_id := _club()
 	var deal := _walk(season, club_id, 24_000_000, 4, false)
 	var cash := MarketFinance.cash(club_id)
@@ -187,7 +187,7 @@ func test_the_amortisation_line_never_moves_cash() -> void:
 
 
 func test_the_measure_counts_the_slice_in_its_own_window() -> void:
-	var season := _fresh("Amort Measure")
+	var season = _fresh("Amort Measure")
 	var club_id := _club()
 	var deal := _walk(season, club_id, 40_000_000, 4, false)
 	PLDatabase.execute("DELETE FROM club_ledger WHERE club_id = ?;", [club_id])
@@ -204,7 +204,7 @@ func test_the_measure_counts_the_slice_in_its_own_window() -> void:
 
 
 func test_a_disposal_writes_off_the_remaining_book_value_once() -> void:
-	var season := _fresh("Amort Disposal")
+	var season = _fresh("Amort Disposal")
 	var club_id := _club()
 	var deal := _walk(season, club_id, 40_000_000, 4)
 	MarketAmortisation.post_due(club_id, 0, DATE)
@@ -223,7 +223,7 @@ func test_a_disposal_writes_off_the_remaining_book_value_once() -> void:
 
 
 func test_a_sale_in_season_two_voids_the_buyers_schedule() -> void:
-	var season := _fresh("Amort Sale")
+	var season = _fresh("Amort Sale")
 	var buyer := _club(0)
 	var seller := _club(1)
 	var reseller := _club(2)
@@ -251,7 +251,7 @@ func test_a_sale_in_season_two_voids_the_buyers_schedule() -> void:
 
 
 func test_a_deal_sealed_for_season_one_lands_in_season_one() -> void:
-	var season := _fresh("Amort Attribution")
+	var season = _fresh("Amort Attribution")
 	var buyer := _club(0)
 	var seller := _club(1)
 	var player := str(PLDatabase.row(
@@ -273,7 +273,7 @@ func test_a_deal_sealed_for_season_one_lands_in_season_one() -> void:
 
 
 func test_a_three_year_loan_conversion_writes_three_schedule_rows() -> void:
-	var season := _fresh("Amort Loan")
+	var season = _fresh("Amort Loan")
 	var parent := _club(0)
 	var loanee := _club(1)
 	var player := str(PLDatabase.row(
@@ -305,7 +305,7 @@ func test_a_three_year_loan_conversion_writes_three_schedule_rows() -> void:
 
 
 func test_a_retired_player_stops_charging_at_the_rollover() -> void:
-	var season := _fresh("Amort Retire")
+	var season = _fresh("Amort Retire")
 	var club_id := _club()
 	var player := str(PLDatabase.row(
 		"SELECT id FROM player WHERE club_id = ? AND roster = 'senior' "
@@ -350,7 +350,7 @@ func test_the_amort_verb_walks_and_prints_its_slices() -> void:
 
 
 func test_the_commit_and_the_finance_split_post_one_kind_of_amortisation() -> void:
-	var season := _fresh("Amort Commit")
+	var season = _fresh("Amort Commit")
 	var buyer := _club(0)
 	var seller := _club(1)
 	var player := str(PLDatabase.row(

@@ -13,6 +13,18 @@ static var _save_dir := ""
 static var _cache_dir := ""
 
 
+static func create(name: String, calendar_mode: String, advance_mode: String = "",
+		seed: int = 0, competitions: Array = ["PL"], cups: bool = false,
+		cup_countries: Array = [], uefa: bool = false, conmebol: bool = false,
+		season_start: String = "") -> LeagueSeasonReport:
+	return LeagueSeasonReport.create(name, calendar_mode, advance_mode, seed, competitions,
+		cups, cup_countries, uefa, conmebol, season_start)
+
+
+static func active() -> LeagueSeasonCore:
+	return LeagueSeasonCore.active
+
+
 static func open(name: String, seed_value: int = SEED, funded: bool = true) -> void:
 	if _ready:
 		return
@@ -26,7 +38,7 @@ static func open(name: String, seed_value: int = SEED, funded: bool = true) -> v
 	var stem := CACHE_STEM if funded else UNFUNDED_STEM
 	if seed_value != SEED or not _adopt(stem):
 		TestScratch.clear(_cache_dir)
-		var built := LeagueSeason.create("_%s_pristine" % name, "generated", "fixture_days",
+		var built := LeagueSeasonCore.create("_%s_pristine" % name, "generated", "fixture_days",
 			seed_value, ["PL"], false)
 		if built == null:
 			_ready = false
@@ -69,7 +81,7 @@ static func cache_dir() -> String:
 	return _cache_dir
 
 
-static func fund_wage_room(season: LeagueSeason, multiplier: int = 2) -> int:
+static func fund_wage_room(season: LeagueSeasonCore, multiplier: int = 2) -> int:
 	if season == null or season.save == null:
 		return 0
 	season.save.ensure_open()
@@ -79,7 +91,7 @@ static func fund_wage_room(season: LeagueSeason, multiplier: int = 2) -> int:
 		+ "AND c.status = 'active'));", [multiplier])
 
 
-static func fresh(name: String) -> LeagueSeason:
+static func fresh(name: String) -> LeagueSeasonReport:
 	if not _ready:
 		return null
 	var season := TestSeasonMint.restore(_save_dir, name)
@@ -90,7 +102,7 @@ static func fresh(name: String) -> LeagueSeason:
 	return season
 
 
-static func close(season: LeagueSeason = null) -> void:
+static func close(season: LeagueSeasonCore = null) -> void:
 	if season != null:
 		season.close()
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
@@ -103,6 +115,6 @@ static func close(season: LeagueSeason = null) -> void:
 static func close_all(seasons: Array) -> void:
 	for season in seasons:
 		if season != null:
-			(season as LeagueSeason).close()
+			(season as LeagueSeasonCore).close()
 	seasons.clear()
 	close()
