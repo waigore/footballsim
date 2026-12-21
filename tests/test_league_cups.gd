@@ -653,6 +653,7 @@ func test_the_greek_cup_seed_ranks_keep_super_league_above_super_league_2() -> v
 	var archive_rows: Array = [
 		["GSL", top_a, 12, 60], ["GSL", top_b, 13, 55],
 		["GSL2", low_a, 1, 90], ["GSL2", low_b, 2, 85],
+		["GSL2", top_a, 14, 50], ["GSL2", "", 99, 0],
 	]
 	PLDatabase.transaction("BEGIN TRANSACTION;")
 	for raw in archive_rows:
@@ -667,8 +668,8 @@ func test_the_greek_cup_seed_ranks_keep_super_league_above_super_league_2() -> v
 	var pairs: Array = [{"home": low_a, "away": top_a}]
 	LeagueCupDraw._orient_greek_semis(season, pairs)
 	PLDatabase.execute(
-		"DELETE FROM season_archive WHERE season_index = ? AND club_id IN (?, ?, ?, ?);",
-		[played, top_a, top_b, low_a, low_b])
+		"DELETE FROM season_archive WHERE season_index = ? AND club_id IN (?, ?, ?, ?, ?);",
+		[played, top_a, top_b, low_a, low_b, ""])
 	PLDatabase.invalidate_caches()
 	assert_true(int(ranks[top_a]) < int(ranks[low_a]),
 		"a promoted Super League 2 club out-seeded a Super League 1 club")
