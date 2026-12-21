@@ -2,7 +2,7 @@ extends GdToolsTest
 
 
 var scratch := TestPristineSeasons.new()
-var season: LeagueSeason = null
+var season = null
 var expected_bracket: Dictionary = {}
 const SEED := 9310
 const DUTCH := ["ER", "ED"]
@@ -23,7 +23,7 @@ func after_all() -> void:
 	scratch.release()
 
 
-func _fresh() -> LeagueSeason:
+func _fresh():
 	season = scratch.restore(scratch.name)
 	assert_not_null(season, "the Dutch pair did not reopen")
 	return season
@@ -115,7 +115,7 @@ func test_the_bands_read_each_dutch_tier() -> void:
 
 
 func test_the_pair_builds_two_full_calendars() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	assert_eq(current.save.competition_ids(), DUTCH, "the save lost a tier")
 	var total := int(PLDatabase.row(
 		"SELECT COUNT(*) AS n FROM league_fixture WHERE stage <> ?;",
@@ -129,7 +129,7 @@ func test_the_pair_builds_two_full_calendars() -> void:
 
 
 func test_the_four_period_breaks_come_from_data() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	var spans := DutchPeriods.breaks("ED")
 	assert_eq(spans.size(), 4, "the Eerste Divisie does not hold four periods")
 	assert_eq(int((spans[0] as Dictionary)["from"]), 1, "the first period does not open on matchday 1")
@@ -138,7 +138,7 @@ func test_the_four_period_breaks_come_from_data() -> void:
 
 
 func test_the_period_honours_read_the_archive() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	var honours := DutchPeriods.honours("ED")
 	assert_eq(honours.size(), 4, "the Eerste Divisie does not crown four period champions")
 	for honour in honours:
@@ -148,7 +148,7 @@ func test_the_period_honours_read_the_archive() -> void:
 
 
 func test_the_nacompetitie_is_the_seven_club_bracket() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	var bracket := LeaguePlayoffs.build(current, "ED")
 	assert_false(bracket.is_empty(), "a finished Eerste Divisie has no nacompetitie")
 	assert_eq(str(bracket["format"]), "dutch_nacompetitie", "the bracket changed shape")
@@ -163,8 +163,8 @@ func test_the_nacompetitie_is_the_seven_club_bracket() -> void:
 
 
 func test_the_nacompetitie_field_is_four_periods_plus_two_by_place() -> void:
-	var current := _fresh()
-	var rules := current.save.rules_for("ED")
+	var current = _fresh()
+	var rules = current.save.rules_for("ED")
 	var six := DutchEurope.seven_club_entrants("ED", int(rules.get("promotion_places", 2)))
 	assert_eq(six.size(), 6, "the period pool is not six clubs")
 	var unique := {}
@@ -177,7 +177,7 @@ func test_the_nacompetitie_field_is_four_periods_plus_two_by_place() -> void:
 
 
 func test_one_seed_settles_one_nacompetitie() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	var bracket := LeaguePlayoffs.build(current, "ED")
 	current.close()
 	assert_eq(bracket["rounds"], expected_bracket["rounds"],
@@ -187,8 +187,8 @@ func test_one_seed_settles_one_nacompetitie() -> void:
 
 
 func test_the_conditional_swap_never_drops_the_playoff_winner() -> void:
-	var current := _fresh()
-	var summary := current.summary()
+	var current = _fresh()
+	var summary = current.summary()
 	var pyramid: Dictionary = summary.get("pyramid", {})
 	assert_true(bool(pyramid.get("applied", false)), "the Dutch swap was never applied")
 	var links: Array = pyramid.get("links", [])
@@ -251,9 +251,9 @@ func test_the_dutch_access_picks_name_each_slot() -> void:
 
 
 func test_the_european_playoff_band_still_paints_with_uefa_off() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	current.save.put_meta("uefa", "off")
-	var rules := current.save.rules_for("ER")
+	var rules = current.save.rules_for("ER")
 	var bracket := DutchEuropeanPlayoff.build(current, "ER", rules, "")
 	assert_false(bracket.is_empty(), "the European play-off band vanished with UEFA off")
 	assert_true(bool(bracket.get("skipped", false)), "the ties were played with UEFA off")
@@ -264,9 +264,9 @@ func test_the_european_playoff_band_still_paints_with_uefa_off() -> void:
 
 
 func test_the_european_playoff_band_skips_when_the_rank_grants_no_slot() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	current.save.put_meta("uefa", "on")
-	var effective := current.save.season_index() + 1
+	var effective = current.save.season_index() + 1
 	PLDatabase.execute(
 		"DELETE FROM uefa_access_binding WHERE effective_season = ?;", [effective])
 	PLDatabase.execute(
@@ -275,7 +275,7 @@ func test_the_european_playoff_band_skips_when_the_rank_grants_no_slot() -> void
 		+ "'base:place', 'place');", [effective])
 	assert_false(DutchEuropeanPlayoff.granted(current),
 		"the band was granted with only a place slot")
-	var rules := current.save.rules_for("ER")
+	var rules = current.save.rules_for("ER")
 	var bracket := DutchEuropeanPlayoff.build(current, "ER", rules, "")
 	assert_true(bool(bracket.get("skipped", false)), "the off-rank band still played")
 	assert_eq(str(bracket.get("reason", "")), "NO CONTINENTAL SLOT AT THIS RANK",
@@ -286,7 +286,7 @@ func test_the_european_playoff_band_skips_when_the_rank_grants_no_slot() -> void
 
 
 func test_the_period_table_and_honours_read_the_archive() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	var table := DutchPeriods.table("ED", 1, 9)
 	assert_eq(table.size(), 20, "a period table is not twenty clubs")
 	for i in range(table.size()):
@@ -321,7 +321,7 @@ func test_the_readings_refuse_what_they_cannot_settle() -> void:
 	assert_true(DutchNacompetitie.build(null, "ED", ed).is_empty(),
 		"a missing season played a nacompetitie")
 	assert_false(DutchNacompetitie.runs(null, "ED"), "a missing season ran the nacompetitie")
-	var current := _fresh()
+	var current = _fresh()
 	assert_eq(DutchPeriods.honours("ER").size(), 0, "the Eredivisie crowned period titles")
 	var empty := DutchEurope.cup_slot([], "")
 	assert_eq(str(empty["club"]), "", "an empty table named a cup winner")
@@ -331,7 +331,7 @@ func test_the_readings_refuse_what_they_cannot_settle() -> void:
 
 
 func test_a_lone_tier_plays_no_dutch_tie() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	PLDatabase.execute("UPDATE save_competition SET active = 0 WHERE competition_id = 'ED';")
 	var keep: Array = []
 	for cid in current.save.actives:
@@ -346,8 +346,8 @@ func test_a_lone_tier_plays_no_dutch_tie() -> void:
 	current.close()
 
 
-func _finished(name: String, seed: int, comps: Array) -> LeagueSeason:
-	var built := LeagueSeason.create(name, "generated", "fixture_days", seed, comps)
+func _finished(name: String, seed: int, comps: Array):
+	var built = TestPristineSeasons.create(name, "generated", "fixture_days", seed, comps)
 	if built == null:
 		return null
 	TestSeasonMint.mark_finished(built)
@@ -356,14 +356,14 @@ func _finished(name: String, seed: int, comps: Array) -> LeagueSeason:
 
 func test_a_dutch_season_runs_with_cups_and_uefa() -> void:
 	_fresh().close()
-	var built := LeagueSeason.create("Dutch Cups", "generated", "fixture_days", SEED,
+	var built = TestPristineSeasons.create("Dutch Cups", "generated", "fixture_days", SEED,
 		DUTCH, true, [], true)
 	assert_not_null(built, "the Dutch cups+uefa season was not created")
 	TestSeasonMint.mark_finished(built)
 	var active: Array = LeagueCup.active_ids(built.save)
 	assert_true(active.has("KNVB"), "the KNVB Beker never activated")
 	assert_true(active.has("JCS"), "the Johan Cruijff Schaal never activated")
-	var summary := built.summary()
+	var summary = built.summary()
 	assert_false(summary.is_empty(), "the Dutch season built no podium")
 	var euro_playoff: Variant = summary.get("europe_playoff", {})
 	assert_true(euro_playoff is Dictionary and not (euro_playoff as Dictionary).is_empty(),
@@ -380,7 +380,7 @@ func test_a_dutch_season_runs_with_cups_and_uefa() -> void:
 func test_the_geometry_scans_cover_the_dutch_pair() -> void:
 	var previous := SeasonGeometryConstraints.assert_on_breach
 	SeasonGeometryConstraints.assert_on_breach = false
-	var current := _fresh()
+	var current = _fresh()
 	for scope in SeasonGeometryConstraints.SCOPES:
 		var report := SeasonGeometryConstraints.scan(str(scope))
 		assert_true(report.has("checked"), "the Dutch %s scan returned nothing" % str(scope))
@@ -404,7 +404,7 @@ func test_the_geometry_scans_cover_the_dutch_pair() -> void:
 
 
 func test_the_period_breaks_ignore_a_malformed_cell() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	PLDatabase.execute(
 		"UPDATE league_rules SET period_rounds = '1-9,bad,29-38' WHERE competition_id = 'ED';")
 	var spans := DutchPeriods.breaks("ED")
@@ -437,7 +437,7 @@ func test_the_nacompetitie_readings_refuse_and_order() -> void:
 	assert_false(DutchNacompetitie.runs(null, "ED"), "a missing season ran the nacompetitie")
 	assert_true(SeasonSettle._dutch_europe_playoff(null).is_empty(),
 		"a null season settled a European play-off")
-	var current := _fresh()
+	var current = _fresh()
 	assert_true(DutchNacompetitie.build(current, "ER", ed).is_empty(),
 		"the Eredivisie read as the nacompetitie")
 	var er_table: Array = current.record.standings.table("ER")
@@ -459,8 +459,8 @@ func test_the_nacompetitie_readings_refuse_and_order() -> void:
 
 
 func test_the_dutch_cup_pool_rows_and_access_picks() -> void:
-	var current := _fresh()
-	var index := current.save.season_index()
+	var current = _fresh()
+	var index = current.save.season_index()
 	var rows := LeagueCupPoolRows.for_country("Netherlands", index, {"KNVB": ""}, {})
 	assert_true(rows is Array, "the Dutch cup pool rows were not built")
 	var places: Array = []

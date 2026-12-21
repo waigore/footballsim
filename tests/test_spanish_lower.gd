@@ -7,7 +7,7 @@ const SEED := 9241
 const CHAIN := ["LL", "LL2", "LL3", "LL4"]
 const PRISTINE := "_pristine.sqlite"
 
-var season: LeagueSeason = null
+var season = null
 var slug := ""
 
 
@@ -43,15 +43,15 @@ func _clean() -> void:
 			DirAccess.remove_absolute(SAVE_DIR.path_join(name))
 
 
-func _finished(name: String, seed: int, comps: Array) -> LeagueSeason:
-	var built := LeagueSeason.create(name, "generated", "fixture_days", seed, comps)
+func _finished(name: String, seed: int, comps: Array):
+	var built = TestPristineSeasons.create(name, "generated", "fixture_days", seed, comps)
 	if built == null:
 		return null
 	_mark_finished(built)
 	return built
 
 
-func _mark_finished(built: LeagueSeason) -> void:
+func _mark_finished(built) -> void:
 	var places := {}
 	for cid in built.save.actives:
 		var table: Array = built.record.standings.table(str(cid))
@@ -82,13 +82,13 @@ func _snapshot_as(name: String) -> void:
 	season.save.ensure_open()
 
 
-func _restore(name: String) -> LeagueSeason:
+func _restore(name: String):
 	season = TestSeasonMint.restore(SAVE_DIR, slug, name, season)
 	assert_not_null(season, "the Spanish save did not reopen")
 	return season
 
 
-func _fresh() -> LeagueSeason:
+func _fresh():
 	return _restore(PRISTINE)
 
 
@@ -153,7 +153,7 @@ func test_every_grouped_tier_has_its_rules_row() -> void:
 
 
 func test_the_save_builds_every_group_and_calendar() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	assert_eq(current.save.competition_ids(), CHAIN, "the save lost a tier")
 	assert_eq(current.record.fixtures.all(-1, "LL3").size(), 760,
 		"Primera Federación is not two 20-club double round robins")
@@ -167,7 +167,7 @@ func test_the_save_builds_every_group_and_calendar() -> void:
 	for group_id in LeagueGroups.groups_of("LL4"):
 		assert_eq(LeagueGroups.members("LL4", str(group_id)).size(), 18,
 			"a Segunda Federación group is not 18 clubs")
-	var table := current.record.standings.table("LL4")
+	var table = current.record.standings.table("LL4")
 	assert_eq(table.size(), 90, "the Segunda Federación table is the wrong size")
 	var by_group := {}
 	for row in table:
@@ -177,7 +177,7 @@ func test_the_save_builds_every_group_and_calendar() -> void:
 
 
 func test_a_group_table_ranks_inside_its_group() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	var table := LeagueGroups.table("LL3", "A")
 	assert_eq(table.size(), 20, "a Primera Federación group table is not 20 rows")
 	for i in range(table.size()):
@@ -193,8 +193,8 @@ func test_a_group_table_ranks_inside_its_group() -> void:
 
 
 func test_the_primera_ladder_seeds_each_group_and_promotes_two() -> void:
-	var current := _fresh()
-	var rules := current.save.rules_for("LL3")
+	var current = _fresh()
+	var rules = current.save.rules_for("LL3")
 	var seeds := LeagueSpainLadder.group_seeds("LL3", rules)
 	assert_eq(seeds.size(), 8, "the Primera ladder does not seed 4 per group")
 	var groups := {}
@@ -212,8 +212,8 @@ func test_the_primera_ladder_seeds_each_group_and_promotes_two() -> void:
 
 
 func test_the_segunda_ladder_promotes_five_and_never_a_filial() -> void:
-	var current := _fresh()
-	var rules := current.save.rules_for("LL4")
+	var current = _fresh()
+	var rules = current.save.rules_for("LL4")
 	var seeds := LeagueSpainLadder.group_seeds("LL4", rules)
 	for seed in seeds:
 		assert_false(LeagueSpainLadder.is_filial(str((seed as Dictionary)["club_id"])),
@@ -225,8 +225,8 @@ func test_the_segunda_ladder_promotes_five_and_never_a_filial() -> void:
 
 
 func test_the_permanence_play_out_sends_two_down() -> void:
-	var current := _fresh()
-	var rules := current.save.rules_for("LL4")
+	var current = _fresh()
+	var rules = current.save.rules_for("LL4")
 	var built := LeagueSpainLadder.permanence_build(current, "LL4", rules)
 	assert_false(built.is_empty(), "a finished Segunda Federación has no permanence play-out")
 	assert_eq((built.get("relegated", []) as Array).size(), 2,
@@ -236,8 +236,8 @@ func test_the_permanence_play_out_sends_two_down() -> void:
 
 
 func test_the_four_tier_pyramid_swaps_every_pair() -> void:
-	var current := _fresh()
-	var summary := current.summary()
+	var current = _fresh()
+	var summary = current.summary()
 	var pyramid: Dictionary = summary.get("pyramid", {})
 	assert_true(bool(pyramid.get("applied", false)), "the Spanish pyramid was never applied")
 	var links: Array = pyramid.get("links", [])
@@ -262,15 +262,15 @@ func test_the_four_tier_pyramid_swaps_every_pair() -> void:
 
 
 func test_a_filial_never_shares_its_senior_tier() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	var clashes := LeagueSpainPyramid.filial_clashes(current.save.actives)
 	assert_eq(clashes.size(), 0, "a filial shares its senior's tier after the settle")
 	current.close()
 
 
 func test_the_podium_lists_all_four_spanish_tiers() -> void:
-	var current := _fresh()
-	var summary := current.summary()
+	var current = _fresh()
+	var summary = current.summary()
 	var sections: Array = summary["competitions"]
 	assert_eq(sections.size(), 4, "the podium is not one section per Spanish tier")
 	var ids: Array = []
