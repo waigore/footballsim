@@ -13,7 +13,7 @@ func after_all() -> void:
 	TestFriendliesFixture.close(opened)
 
 
-func _fresh(name: String) -> LeagueSeason:
+func _fresh(name: String):
 	var season := TestFriendliesFixture.fresh(name)
 	assert_not_null(season, "%s was not restored" % name)
 	opened.append(season)
@@ -48,7 +48,7 @@ func _min_friendly_date() -> String:
 
 
 func test_advance_to_date_does_not_skip_a_followed_friendly_window() -> void:
-	var season := _fresh("toi_window")
+	var season = _fresh("toi_window")
 	var first_league := _first_league_date()
 	var window_end := Friendlies.window_end(season)
 	var ids := _friendly_ids()
@@ -74,7 +74,7 @@ func test_advance_to_date_does_not_skip_a_followed_friendly_window() -> void:
 
 
 func test_a_watched_friendly_settles_through_the_engine() -> void:
-	var season := _fresh("watched_friendly")
+	var season = _fresh("watched_friendly")
 	var fx := PLDatabase.row(
 		"SELECT * FROM league_fixture WHERE competition_id = ? AND status <> 'played' "
 		+ "ORDER BY kickoff, id LIMIT 1;", [Friendlies.TOUR_AUDI])
@@ -87,7 +87,7 @@ func test_a_watched_friendly_settles_through_the_engine() -> void:
 	assert_eq(str(watch.get("fixture_id", "")), fixture_id, "the friendly watch did not open")
 	var facts := TestMatchEnvelope.finish_friendly(season, TestFriendliesFixture.SEED + 31,
 		str(watch["home"]), str(watch["away"]), 4, 3, 0)
-	var stored := season.record.fixtures.one(fixture_id)
+	var stored = season.record.fixtures.one(fixture_id)
 	assert_eq(str(stored.get("status", "")), "played", "the watched friendly stayed pending")
 	assert_eq(int(stored.get("home_goals", 0)), 1, "the watched friendly lost its score")
 	assert_eq(int(stored.get("pens_home", -1)), 4, "the watched friendly lost its kicks")
@@ -111,7 +111,7 @@ func test_a_watched_friendly_settles_through_the_engine() -> void:
 
 
 func test_a_friendly_forfeit_does_not_serve_a_competitive_ban() -> void:
-	var season := _fresh("friendly_ban")
+	var season = _fresh("friendly_ban")
 	var fx := PLDatabase.row(
 		"SELECT * FROM league_fixture WHERE competition_id = ? AND status <> 'played' "
 		+ "ORDER BY kickoff, id LIMIT 1;", [Friendlies.TOUR_AUDI])
@@ -144,7 +144,7 @@ func test_a_friendly_forfeit_does_not_serve_a_competitive_ban() -> void:
 
 
 func test_a_nine_fit_friendly_side_kicks_off_short() -> void:
-	var season := _fresh("friendly_short_nine")
+	var season = _fresh("friendly_short_nine")
 	var fx := PLDatabase.row(
 		"SELECT * FROM league_fixture WHERE competition_id = ? AND status <> 'played' "
 		+ "ORDER BY kickoff, id LIMIT 1;", [Friendlies.TOUR_AUDI])
@@ -169,7 +169,7 @@ func test_a_nine_fit_friendly_side_kicks_off_short() -> void:
 
 
 func test_rollover_mints_the_next_preseason_window() -> void:
-	var season := _fresh("rollover_friendlies")
+	var season = _fresh("rollover_friendlies")
 	TestSeasonMint.mark_finished(season)
 	SeasonSettle.apply(season)
 	var result := SeasonRollover.apply(season)
