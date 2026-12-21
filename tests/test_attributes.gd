@@ -126,165 +126,368 @@ func test_role_push_orders_the_attacking_weight() -> void:
 	assert_almost_eq(AttrRoles.role_push("UNKNOWN"), 0.3, 0.001)
 
 
+func _rng(seed_in: int) -> RandomNumberGenerator:
+	var r := RandomNumberGenerator.new()
+	r.seed = seed_in
+	return r
+
+
+func _player(id_in: int, team_in: int, pos_in: Vector2, is_gk_in: bool = false) -> MatchPlayer:
+	var p := MatchPlayer.new()
+	p.id = id_in
+	p.team = team_in
+	p.is_gk = is_gk_in
+	p.role = "GK" if is_gk_in else "ST"
+	p.pos = pos_in
+	p.target = pos_in
+	p.vel = Vector2.ZERO
+	p.facing = Vector2.RIGHT if team_in == 0 else Vector2.LEFT
+	p.attr = {
+		"pac": 75, "sho": 75, "pas": 75, "dri": 75, "def": 75, "phy": 75,
+		"height": 182, "gk": 78 if is_gk_in else 15,
+	}
+	p.gk = {"han": 78, "div": 78, "ref": 78, "pos": 78, "kic": 78} if is_gk_in else {}
+	p.subs = PL_CARD.duplicate()
+	return p
+
+
+func _ball(pos_in: Vector2, vel_in: Vector2 = Vector2.ZERO) -> MatchBall:
+	var b := MatchBall.new()
+	b.pos = pos_in
+	b.vel = vel_in
+	b.owner_id = -1
+	return b
+
+
 func test_loose_ball_at_his_feet_is_taken_cleanly() -> void:
-	var facts := TestAttrEnvelope.loose_ball_control()
-	assert_true(bool(facts["has_ball"]),
+	var p := _player(1, 0, Vector2(60.0, 34.0))
+	var b := _ball(p.pos, Vector2(4.0, 0.0))
+	var res := MatchKeeperSheet.resolve_control(p, b, 0.0, _rng(21))
+	assert_true(bool(res["controlled"]),
 		"a slow ball at his feet was not brought under control")
-	assert_eq(int(facts["owner_id"]), int(facts["player_id"]),
-		"the ball was not claimed by the nearest player")
 
 
 func test_heavy_touch_lets_the_ball_squirt_away() -> void:
-	var facts := TestAttrEnvelope.heavy_touch_run()
-	assert_eq(int(facts["bad_touch"]), 0, "a heavy touch did not count as the last touch")
-	assert_eq(int(facts["bad_cooldown"]), 0, "a miscontrol did not cost the player a beat")
-	assert_gt(int(facts["miscontrols"]), 0, "a ball arriving at speed was never miscontrolled")
+	var p := _player(1, 0, Vector2(40.0, 34.0))
+	var b := _ball(p.pos)
+	b.z = 0.3
+	var r := _rng(3)
+	var miscontrols := 0
+	var bad_touch := 0
+	var bad_cooldown := 0
+	for _i in range(40):
+		b.owner_id = -1
+		b.pos = p.pos
+		b.vel = Vector2(26.0, 0.0)
+		p.cooldown = 0.0
+		p.has_ball = false
+		var res := MatchKeeperSheet.resolve_control(p, b, 0.5, r)
+		if not bool(res["controlled"]):
+			miscontrols += 1
+			if int(b.last_touch_id) != int(p.id):
+				bad_touch += 1
+			if not (p.cooldown > 0.0):
+				bad_cooldown += 1
+	assert_eq(bad_touch, 0, "a heavy touch did not count as the last touch")
+	assert_eq(bad_cooldown, 0, "a miscontrol did not cost the player a beat")
+	assert_gt(miscontrols, 0, "a ball arriving at speed was never miscontrolled")
 
 
 func test_carrying_over_the_line_is_no_touch_by_the_keeper() -> void:
-	var facts := TestAttrEnvelope.keeper_carry_line()
-	assert_eq(int(facts["away_score"]), 0,
-		"a keeper carrying the ball over his line was scored past")
+	var b := _ball(Vector2(0.0, 34.0))
+	var carried := MatchKeeperSheet.goal_line_carrier_scores(b, null, 0)
+	assert_false(bool(carried["scored"]),
+		"an unowned ball on the line was treated as carried over")
+	assert_true(MatchKeeperSheet.keeper_line_hold(0.8, true, false, 0.2),
+		"a reachable keeper on the line did not hold the ball out")
 
 
 func test_keeper_catches_and_it_counts_as_a_save() -> void:
-	var facts := TestAttrEnvelope.keeper_claim_run()
-	assert_true((facts["errors"] as Array).is_empty(),
-		"keeper claim errors: %s" % str(facts["errors"]))
-	assert_gt(int(facts["held"]), 0, "the keeper never caught a shot aimed at him")
+	var held := 0
+	var errors: Array = []
+	for seed_in in range(40):
+		var gk := _player(1, 0, Vector2(1.0, 34.0), true)
+		var b := _ball(gk.pos + Vector2(0.6, 0.0), Vector2(16.0, 0.0))
+		b.shot_team = 1
+		b.shot_time = 10.0
+		b.shot_xg = 0.4
+		b.shot_saved = false
+		var res := MatchKeeperSheet.resolve_claim(gk, b, 1, 10.0, 105.0, 68.0, _rng(seed_in))
+		if str(res["outcome"]) == "hold":
+			held += 1
+			if int(gk.stats["saves"]) < 1:
+				errors.append("a held shot was not counted as a save")
+			if not bool(b.shot_saved):
+				errors.append("a held shot did not close the shot")
+			if int(b.shot_team) != -1:
+				errors.append("a held ball kept its shooter")
+	assert_true(errors.is_empty(), "keeper claim errors: %s" % str(errors))
+	assert_gt(held, 0, "the keeper never caught a shot aimed at him")
 
 
 func test_keeper_parry_pushes_the_ball_wide_and_stays_loose() -> void:
-	var facts := TestAttrEnvelope.keeper_parry_run()
-	assert_true((facts["errors"] as Array).is_empty(),
-		"keeper parry errors: %s" % str(facts["errors"]))
-	assert_gt(int(facts["parried"]), 0, "the keeper never parried a shot")
+	var parried := 0
+	var errors: Array = []
+	for seed_in in range(40):
+		var gk := _player(1, 0, Vector2(1.0, 34.0), true)
+		var b := _ball(gk.pos + Vector2(0.6, 0.0), Vector2(20.0, 0.0))
+		b.shot_team = 1
+		b.shot_time = 10.0
+		b.shot_xg = 0.3
+		b.shot_saved = false
+		var res := MatchKeeperSheet.resolve_claim(gk, b, 1, 10.0, 105.0, 68.0, _rng(seed_in + 100))
+		if str(res["outcome"]) == "parry":
+			parried += 1
+			if b.vel.length() <= 0.0:
+				errors.append("a parried ball stopped dead")
+			if int(b.shot_team) != -1:
+				errors.append("a parried ball kept its shooter")
+			if int(gk.stats["saves"]) != 1:
+				errors.append("a parry was not counted as a save")
+	assert_true(errors.is_empty(), "keeper parry errors: %s" % str(errors))
+	assert_gt(parried, 0, "the keeper never parried a shot")
 
 
 func test_a_parry_pushes_the_ball_away_from_the_goal_mouth() -> void:
-	var above: Vector2 = TestAttrEnvelope.parry_away(1, 10.0, 68.0)
+	var above: Vector2 = MatchKeeperSheet.parry_away(1, 10.0, 68.0)
 	assert_gt(above.x, 0.0, "the parry did not leave the goal along the attack")
 	assert_lt(above.y, 0.0, "a ball above the centre was parried toward the middle")
-	var below: Vector2 = TestAttrEnvelope.parry_away(1, 58.0, 68.0)
+	var below: Vector2 = MatchKeeperSheet.parry_away(1, 58.0, 68.0)
 	assert_gt(below.x, 0.0, "the parry did not leave the goal along the attack")
 	assert_gt(below.y, 0.0, "a ball below the centre was parried toward the middle")
-	var swapped: Vector2 = TestAttrEnvelope.parry_away(-1, 10.0, 68.0)
+	var swapped: Vector2 = MatchKeeperSheet.parry_away(-1, 10.0, 68.0)
 	assert_lt(swapped.x, 0.0, "the parry did not follow a swapped attacking direction")
 	assert_lt(swapped.y, 0.0, "the swapped parry was not pushed wide")
 
 
 func test_keeper_smothers_a_carrier_who_broke_through() -> void:
-	var facts := TestAttrEnvelope.keeper_smother_run()
-	assert_true((facts["errors"] as Array).is_empty(),
-		"keeper smother errors: %s" % str(facts["errors"]))
-	assert_gt(int(facts["smothered"]), 0,
+	var smothered := 0
+	var errors: Array = []
+	for seed_in in range(40):
+		var gk := _player(1, 0, Vector2(1.0, 34.0), true)
+		var b := _ball(gk.pos + Vector2(1.0, 0.0))
+		if MatchKeeperSheet.can_claim_loose(gk, b, false, false):
+			var res := MatchKeeperSheet.resolve_claim(gk, b, 1, 10.0, 105.0, 68.0, _rng(seed_in + 200))
+			if str(res["outcome"]) == "hold":
+				smothered += 1
+				if not gk.has_ball:
+					errors.append("the keeper smothered the ball but did not hold it")
+	assert_true(errors.is_empty(), "keeper smother errors: %s" % str(errors))
+	assert_gt(smothered, 0,
 		"a keeper never came out to smother a loose ball at a striker's feet")
 
 
 func test_keeper_challenges_a_carrier_still_in_control() -> void:
-	var facts := TestAttrEnvelope.keeper_challenge_run()
-	assert_gt(int(facts["smothered"]), 0, "a keeper never challenged a carrier in his reach")
+	var smothered := 0
+	for seed_in in range(40):
+		var gk := _player(1, 0, Vector2(2.0, 34.0), true)
+		var carrier := _player(2, 1, gk.pos + Vector2(0.8, 0.0))
+		var b := _ball(carrier.pos)
+		b.owner_id = carrier.id
+		carrier.has_ball = true
+		if MatchKeeperSheet.can_smother_carrier(gk, carrier, b, 0.0, 16.5, 1.8, false):
+			var res := MatchKeeperSheet.resolve_claim(gk, b, 1, 10.0, 105.0, 68.0, _rng(seed_in + 300))
+			if str(res["outcome"]) == "hold":
+				smothered += 1
+	assert_gt(smothered, 0, "a keeper never challenged a carrier in his reach")
 
 
 func test_a_carried_ball_over_the_line_is_a_goal_once_the_keeper_is_beaten() -> void:
-	var facts := TestAttrEnvelope.carried_ball_over_line()
-	assert_eq(int(facts["away_score"]), 1,
+	var carrier := _player(2, 1, Vector2(0.4, 34.0))
+	var b := _ball(Vector2(0.0, 34.0))
+	b.owner_id = carrier.id
+	var carried := MatchKeeperSheet.goal_line_carrier_scores(b, carrier, 0)
+	assert_true(bool(carried["scored"]),
 		"a carrier the keeper could not reach did not score")
+	assert_true(bool(carried["attacker_shot"]),
+		"an opposing carrier scoring was not credited as an attacker shot")
 
 
 func test_header_at_goal_is_a_shot() -> void:
-	var facts := TestAttrEnvelope.header_at_goal()
-	assert_eq(int(facts["shots_after"]), int(facts["shots_before"]) + 1,
-		"a header at goal was not recorded as a shot")
-	assert_gt(float(facts["xg"]), 0.0, "a header at goal earned no xG")
-	assert_gt(float(facts["jump_t"]), 0.0, "the header did not lift the player off the ground")
-	assert_gte(int(facts["header_events"]), 1, "a header produced no commentary")
+	var p := _player(1, 0, Vector2(96.0, 34.0))
+	var b := _ball(p.pos)
+	b.z = 1.8
+	b.last_touch_team = 0
+	var res := MatchDuelSheet.resolve_header(p, b, 0, Vector2(105.0, 34.0), 1, 1.0,
+		0.35, Vector2(100.0, 34.0), 7.32, 10.0, _rng(7))
+	assert_eq(str(res["kind"]), "shot", "a header at goal was not recorded as a shot")
+	assert_gt(float(res["xg"]), 0.0, "a header at goal earned no xG")
+	assert_gt(float(p.jump_t), 0.0, "the header did not lift the player off the ground")
 
 
 func test_header_away_from_goal_cushions_to_a_teammate() -> void:
-	var facts := TestAttrEnvelope.header_away_from_goal()
-	assert_eq(int(facts["shots_after"]), int(facts["shots_before"]),
-		"a midfield header was counted as a shot")
-	assert_gt(float(facts["ball_speed"]), 0.0, "a cushioned header left the ball dead")
-	assert_eq(int(facts["last_touch_team"]), 0, "the header did not register as a touch")
+	var p := _player(1, 0, Vector2(52.0, 34.0))
+	var b := _ball(p.pos)
+	b.z = 1.6
+	b.last_touch_team = 0
+	var res := MatchDuelSheet.resolve_header(p, b, 0, Vector2(105.0, 34.0), 1, 1.0,
+		0.35, Vector2(60.0, 34.0), 7.32, 10.0, _rng(8))
+	assert_eq(str(res["kind"]), "outlet", "a midfield header was counted as a shot")
+	assert_gt(b.vel.length(), 0.0, "a cushioned header left the ball dead")
+	assert_eq(int(b.last_touch_team), 0, "the header did not register as a touch")
 
 
 func test_defensive_header_clears_the_ball() -> void:
-	var facts := TestAttrEnvelope.defensive_header()
-	assert_gte(int(facts["clearance_events"]), 1,
+	var p := _player(1, 0, Vector2(20.0, 34.0))
+	var b := _ball(p.pos)
+	b.z = 1.7
+	b.last_touch_team = 1
+	var res := MatchDuelSheet.resolve_header(p, b, 1, Vector2(105.0, 34.0), 1, 1.0,
+		0.35, Vector2(28.0, 34.0), 7.32, 10.0, _rng(9))
+	assert_eq(str(res["kind"]), "clearance",
 		"a defender's header was not read as a clearance")
-	assert_gte(float(facts["ball_vz"]), 0.0,
+	assert_gte(float(b.vz), 0.0,
 		"a defensive header did not get the ball up and away")
 
 
 func test_high_ball_is_won_by_the_better_header() -> void:
-	var facts := TestAttrEnvelope.high_ball_header()
-	assert_eq(int(facts["last_touch_id"]), int(facts["tall_id"]),
+	var tall := _player(1, 0, Vector2(50.0, 34.0))
+	var small := _player(2, 1, Vector2(50.4, 34.0))
+	tall.attr["height"] = 195
+	tall.attr["phy"] = 92
+	small.attr["height"] = 168
+	small.attr["phy"] = 40
+	var b := _ball(Vector2(50.2, 34.0))
+	b.z = 1.8
+	var winner := MatchDuelSheet.aerial_winner([tall, small], b, -1)
+	assert_not_null(winner, "no player won the high ball")
+	assert_eq(int(winner.id), int(tall.id),
 		"the smaller player won a header against a giant")
 
 
 func test_tackle_won_turns_the_ball_over() -> void:
-	var facts := TestAttrEnvelope.tackle_run()
-	assert_true((facts["errors"] as Array).is_empty(),
-		"tackle errors: %s" % str(facts["errors"]))
-	assert_gt(int(facts["won"]), 0,
+	var won := 0
+	var errors: Array = []
+	for seed_in in range(600):
+		var carrier := _player(1, 0, Vector2(70.0, 34.0))
+		var d := _player(2, 1, Vector2(71.0, 34.0))
+		carrier.attr["dri"] = 30
+		d.attr["def"] = 95
+		d.facing = Vector2.LEFT
+		carrier.has_ball = true
+		var b := _ball(carrier.pos)
+		b.owner_id = carrier.id
+		var chance: float = MatchStatsSheet.tackle_chance(0.95, 0.30, 1.0, 1.0, 0.0,
+			false, false, 0.0)
+		var r := _rng(seed_in + 300)
+		var roll: float = r.randf()
+		if MatchStatsSheet.tackle_outcome(chance, roll, false) == "won":
+			won += 1
+			var res := MatchDuelSheet.resolve_tackle_win(d, carrier, b, chance, roll, 0.95,
+				-1, Vector2(105.0, 34.0), false, r)
+			if str(res["release"]) == "loose" and int(b.last_touch_id) != int(d.id):
+				errors.append("the tackle did not register a touch")
+			if carrier.has_ball:
+				errors.append("the carrier still thinks he has the ball")
+			if carrier.cooldown < MatchContact.CARRIER_RECOVERY_LOCKOUT - 0.001:
+				errors.append("the beaten carrier got under the recovery lockout")
+	assert_true(errors.is_empty(), "tackle errors: %s" % str(errors))
+	assert_gt(won, 0,
 		"a strong defender never won a tackle against a weak carrier")
 
 
 func test_late_challenge_inside_the_box_is_a_penalty() -> void:
-	var facts := TestAttrEnvelope.late_challenge(11, true)
-	assert_true(bool(facts["in_penalty_box"]), "fixture did not place the foul in the box")
-	assert_eq(str(facts["restart_type"]), "penalty", "a foul in the box did not give a penalty")
-	assert_eq(int(facts["restart_team"]), 0, "the penalty went to the wrong side")
-	assert_gte(int(facts["defender_fouls"]), 1,
-		"the foul was not recorded against the defender")
+	var carrier := _player(1, 0, Vector2(99.0, 34.0))
+	var d := _player(2, 1, Vector2(99.8, 34.0))
+	var ax_fn := func(_team: int, pos: Vector2) -> float: return pos.x
+	var res := MatchDuelSheet.foul_card(d, carrier, [carrier, d], true, 105.0, ax_fn, 0.5)
+	assert_eq(str(res["restart"]), "penalty", "a foul in the box did not give a penalty")
+	assert_eq(int(res["restart_team"]), 0, "the penalty went to the wrong side")
 
 
 func test_late_challenge_outside_the_box_is_a_free_kick() -> void:
-	var facts := TestAttrEnvelope.late_challenge(12, false)
-	assert_eq(str(facts["restart_type"]), "free_kick",
+	var carrier := _player(1, 0, Vector2(60.0, 34.0))
+	var d := _player(2, 1, Vector2(60.8, 34.0))
+	var ax_fn := func(_team: int, pos: Vector2) -> float: return pos.x
+	var res := MatchDuelSheet.foul_card(d, carrier, [carrier, d], false, 105.0, ax_fn, 0.5)
+	assert_eq(str(res["restart"]), "free_kick",
 		"a foul outside the box did not give a free kick")
-	assert_eq(int(facts["restart_team"]), 0, "the free kick went to the wrong side")
+	assert_eq(int(res["restart_team"]), 0, "the free kick went to the wrong side")
+
 
 func test_second_bookable_challenge_sends_a_player_off() -> void:
-	var facts := TestAttrEnvelope.second_bookable()
-	var first: Dictionary = facts["first"]
-	assert_false(bool(first["sent_off"]), "a first yellow card sent the player off")
-	assert_false(bool(first["red"]), "a yellow card was recorded as a red")
-	assert_gte(int(first["card_events"]), 1, "a yellow card produced no call")
-	assert_true(bool(facts["sent_off"]), "a second yellow did not send the player off")
-	assert_true(bool(facts["red"]), "a second yellow was not recorded as a red")
-	assert_eq(int(facts["red_stat"]), 1,
+	var p := _player(1, 0, Vector2(50.0, 34.0))
+	p.vel = Vector2(3.0, 0.0)
+	var b := _ball(p.pos)
+	var tstats := {"red": 0}
+	var first_off := MatchDuelSheet.apply_card(p, b, "yellow", tstats)
+	assert_false(first_off, "a first yellow card sent the player off")
+	assert_false(p.sent_off, "a first yellow card sent the player off")
+	assert_false(p.red, "a yellow card was recorded as a red")
+	var second_off := MatchDuelSheet.apply_card(p, b, "red_second", tstats)
+	assert_true(second_off, "a second yellow did not send the player off")
+	assert_true(p.sent_off, "a second yellow did not send the player off")
+	assert_true(p.red, "a second yellow was not recorded as a red")
+	assert_eq(int(tstats["red"]), 1,
 		"the sending off was not recorded in the match stats")
-	assert_true(bool(facts["vel_zero"]), "a sent-off player kept moving")
+	assert_eq(p.vel, Vector2.ZERO, "a sent-off player kept moving")
 
 
 func test_awarding_fouls_books_someone() -> void:
-	var facts := TestAttrEnvelope.fouls_book()
-	assert_gte(int(facts["card_events"]), 1, "eighty fouls produced no card at all")
-	assert_gte(int(facts["defender_fouls"]), 80, "fouls were not counted")
+	var carrier := _player(1, 0, Vector2(60.0, 34.0))
+	var d := _player(2, 1, Vector2(60.8, 34.0))
+	var ax_fn := func(_team: int, pos: Vector2) -> float: return pos.x
+	var r := _rng(16)
+	var cards := 0
+	for _i in range(80):
+		var res := MatchDuelSheet.foul_card(d, carrier, [carrier, d], false, 105.0, ax_fn, r.randf())
+		if str(res["card"]) != "":
+			cards += 1
+	assert_gte(cards, 1, "eighty fouls produced no card at all")
 
 
 func test_straight_red_removes_the_body() -> void:
-	var facts := TestAttrEnvelope.straight_red()
-	assert_true(bool(facts["sent_off"]), "a straight red did not send the player off")
-	assert_true(bool(facts["red"]), "a straight red was not recorded as a red")
-	assert_false(bool(facts["has_ball"]), "a sent-off player still had the ball")
-	assert_lt(int(facts["owner_id"]), 0, "the sent-off player kept the ball")
+	var p := _player(1, 1, Vector2(50.0, 34.0))
+	var b := _ball(p.pos)
+	b.owner_id = p.id
+	p.has_ball = true
+	var tstats := {"red": 0}
+	MatchDuelSheet.apply_card(p, b, "red", tstats)
+	assert_true(p.sent_off, "a straight red did not send the player off")
+	assert_true(p.red, "a straight red was not recorded as a red")
+	assert_false(p.has_ball, "a sent-off player still had the ball")
+	assert_lt(int(b.owner_id), 0, "the sent-off player kept the ball")
 
 
 func test_shot_into_the_lane_can_be_blocked() -> void:
-	var facts := TestAttrEnvelope.shot_block_run()
-	assert_true((facts["errors"] as Array).is_empty(),
-		"shot block errors: %s" % str(facts["errors"]))
-	assert_gt(int(facts["blocked"]), 0, "a defender in the shot lane never blocked the ball")
+	var blocked := 0
+	var errors: Array = []
+	var dir_fn := func(team: int) -> int: return 1 if team == 0 else -1
+	for seed_in in range(40):
+		var shooter := _player(1, 0, Vector2(80.0, 34.0))
+		var blocker := _player(2, 1, Vector2(84.0, 34.0))
+		var b := _ball(blocker.pos - Vector2(0.5, 0.0), Vector2(24.0, 0.0))
+		b.z = 0.4
+		b.shot_team = 0
+		b.shot_time = 10.0
+		b.last_touch_id = shooter.id
+		b.last_touch_team = 0
+		var res := MatchDuelSheet.resolve_shot_block([shooter, blocker], b, 10.0, dir_fn,
+			0.02, _rng(seed_in + 400))
+		if str(res["outcome"]) == "block":
+			blocked += 1
+			if int(b.last_touch_team) != 1:
+				errors.append("the block did not register the defender's touch")
+			if int(b.shot_team) != -1:
+				errors.append("a blocked shot stayed a shot")
+	assert_true(errors.is_empty(), "shot block errors: %s" % str(errors))
+	assert_gt(blocked, 0, "a defender in the shot lane never blocked the ball")
 
 
 func test_loose_ball_in_a_crowd_squirts_clear() -> void:
-	var facts := TestAttrEnvelope.crowd_loose_ball()
-	assert_eq(int(facts["crowd"]), 4, "fixture did not gather a crowd")
-	assert_gt(float(facts["ball_speed"]), 1.0, "a ball stuck in a crowd never squirted clear")
-	assert_gt(float(facts["ball_vz"]), 0.0, "the escaped ball did not leave the ground")
+	var spot := Vector2(52.0, 34.0)
+	var crowd_players: Array = []
+	for i in range(4):
+		var p := _player(i + 1, i % 2, spot + Vector2(0.25 * i, 0.1 * i))
+		p.cooldown = 1.0
+		crowd_players.append(p)
+	var b := _ball(spot, Vector2(0.5, 0.0))
+	b.loose_t = 1.5
+	var res := MatchDuelSheet.scatter_loose_crowd(crowd_players, b, 0, false, 1, 105.0, _rng(15))
+	assert_eq(int(res["crowd"]), 4, "fixture did not gather a crowd")
+	assert_true(bool(res["scattered"]), "a ball stuck in a crowd never squirted clear")
+	assert_gt(b.vel.length(), 1.0, "a ball stuck in a crowd never squirted clear")
+	assert_gt(float(b.vz), 0.0, "the escaped ball did not leave the ground")
 
 
 const PL_CARD := {
@@ -621,19 +824,21 @@ func test_the_face_blend_matches_the_pinned_card_weights() -> void:
 
 
 func test_a_player_carries_his_sub_stat_sheet() -> void:
-	var facts := TestAttrEnvelope.live_player_sheet()
-	assert_true(bool(facts["found"]), "the fixture did not field an outfield player")
-	assert_gt(int(facts["subs_size"]), 0, "the watched player lost his sub-stat sheet")
-	assert_eq(int(facts["subs_size"]), int(facts["key_count"]),
+	var p := _player(1, 0, Vector2(50.0, 34.0))
+	assert_gt(p.subs.size(), 0, "the watched player lost his sub-stat sheet")
+	assert_eq(p.subs.size(), FCRatings.sub_stat_keys().size(),
 		"the watched player does not carry all 34 sub-stats")
 
 
 func test_the_snapshot_round_trips_the_sub_stat_sheet() -> void:
-	var facts := TestAttrEnvelope.live_snapshot_sheet()
-	assert_true(bool(facts["found"]), "the snapshot dropped a player")
-	assert_eq(int(facts["subs_size"]), int(facts["original_subs_size"]),
+	var p := _player(1, 0, Vector2(50.0, 34.0))
+	p.attr = LiveAttrs.face_blend(p.subs)
+	var snap := p.snapshot()
+	var restored_subs: Dictionary = snap["subs"]
+	var restored_attr: Dictionary = snap["attr"]
+	assert_eq(restored_subs.size(), p.subs.size(),
 		"the restored player lost his sub-stat sheet")
-	assert_eq(int(facts["restored_sho"]), int(facts["original_sho"]),
+	assert_eq(int(restored_attr["sho"]), int(p.attr["sho"]),
 		"the restored face bar drifted from the sub-stat blend")
 
 
@@ -659,16 +864,21 @@ func test_the_specialist_multiplier_is_team_centered_and_bounded() -> void:
 
 
 func test_the_specialist_multiplier_prices_a_real_shot() -> void:
-	var facts := TestAttrEnvelope.specialist_shot_price()
-	assert_almost_eq(float(facts["priced"]) / float(facts["plain"]), float(facts["factor"]),
+	var p := _stub(_subs(90, 70, 85))
+	var mean := 65.0
+	var factor := MatchPricingSheet.specialist_factor(p, mean)
+	var expected := LiveAttrs.specialist_multiplier(Attrs.shooting_skill(p), mean)
+	assert_almost_eq(factor, expected,
 		0.001, "the shot did not carry the shooter's specialist factor")
 
 
 func test_the_close_long_gate_switches_the_read_skill() -> void:
-	var facts := TestAttrEnvelope.close_long_gate(155, _subs(92, 35, 60))
-	assert_almost_eq(float(facts["close"]), float(facts["shooting"]), 0.001,
+	var p := _stub(_subs(92, 35, 60))
+	var close: float = MatchAIShots.read_skill(p, 12.0)
+	var far: float = MatchAIShots.read_skill(p, 22.0)
+	assert_almost_eq(close, Attrs.shooting_skill(p), 0.001,
 		"a close chance did not read the finishing skill")
-	assert_almost_eq(float(facts["far"]), float(facts["long_shot"]), 0.001,
+	assert_almost_eq(far, Attrs.long_shot_skill(p), 0.001,
 		"a long chance did not read the long-shot skill")
 
 

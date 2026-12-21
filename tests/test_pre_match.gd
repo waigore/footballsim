@@ -2348,3 +2348,43 @@ func test_the_narrator_falls_back_to_the_plain_renderer_for_friendlies() -> void
 	var lively := CommentaryContext.narrator(stakes)
 	assert_ne(str(lively.call("kickoff", 3, fields)), plain,
 		"a competitive narrator did not use the stakes opener")
+
+
+func test_the_briefing_pitch_seats_shirtless_rows_in_row_order() -> void:
+	var formation := "3-4-2-1"
+	var team := {"formation": formation, "color": Color(0.2, 0.2, 0.2)}
+	var xi: Array = []
+	var roles: Array = Formations.jobs(formation)
+	for i in range(roles.size()):
+		xi.append({"id": "row%d" % i, "name": "Row %d" % i, "number": i + 1,
+			"role": str(roles[i])})
+	var rect := Rect2(Vector2.ZERO, Vector2(420.0, 280.0))
+	var slots: Array = PreMatchPitch._slots(rect, team, xi, false)
+	assert_eq(slots.size(), xi.size(), "the briefing lost a player")
+	for i in range(slots.size()):
+		var at: Vector2 = (slots[i] as Dictionary)["at"]
+		var want: Vector2 = Formations.slot_at(formation, i)
+		assert_almost_eq(at.x, want.x * rect.size.x, 0.01,
+			"briefing row %d left its row-order slot" % (i + 1))
+		assert_almost_eq(at.y, want.y * rect.size.y, 0.01,
+			"briefing row %d left its row-order slot" % (i + 1))
+
+
+func test_the_briefing_pitch_keeps_explicit_shirts() -> void:
+	var formation := "4-2-3-1"
+	var team := {"formation": formation, "color": Color(0.2, 0.2, 0.2)}
+	var xi: Array = []
+	var roles: Array = Formations.jobs(formation)
+	for i in range(roles.size()):
+		xi.append({"id": "row%d" % i, "name": "Row %d" % i, "number": i + 1,
+			"role": str(roles[i]), "shirt": ((i + 4) % 11) + 1})
+	var rect := Rect2(Vector2.ZERO, Vector2(420.0, 280.0))
+	var slots: Array = PreMatchPitch._slots(rect, team, xi, false)
+	for i in range(slots.size()):
+		var shirt := int((xi[i] as Dictionary)["shirt"])
+		var at: Vector2 = (slots[i] as Dictionary)["at"]
+		var want: Vector2 = Formations.slot_at(formation, shirt - 1)
+		assert_almost_eq(at.x, want.x * rect.size.x, 0.01,
+			"briefing shirt %d left its own slot" % shirt)
+		assert_almost_eq(at.y, want.y * rect.size.y, 0.01,
+			"briefing shirt %d left its own slot" % shirt)

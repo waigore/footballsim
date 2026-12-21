@@ -240,6 +240,27 @@ func test_dribble_steers_away_from_the_nearest_defender() -> void:
 	assert_lt(dirv.angle_to(Vector2.RIGHT), 0.5, "the carrier dribbled straight into the defender")
 
 
+func test_the_dribble_run_keeps_the_dispersion_scale() -> void:
+	assert_almost_eq(MatchMovementParams.DRIBBLE_RUN_SCALE, 0.67, 0.001,
+		"DRIBBLE_RUN_SCALE drifted off the 0.67 run that keeps goal dispersion in band")
+	var eng := _scene(70)
+	_clear_opponents(eng, 0)
+	var p = _striker(eng)
+	p.pos = Vector2(eng.L * 0.5, eng.W * 0.5)
+	p.spd_max = 8.0
+	eng.ball.pos = p.pos
+	eng.ball.owner_id = p.id
+	var plan = eng.brain.on_ball
+	plan.intent = null
+	plan.decide_cd[p.id] = eng.clock + 2.0
+	plan._dribble(p, eng.target_goal_pos(0), 0.0)
+	var expected: float = maxf(MatchMovementParams.DRIBBLE_RUN_MIN,
+		8.0 * 2.0 * MatchMovementParams.DRIBBLE_RUN_SCALE)
+	var dlen: float = p.pos.distance_to(p.target)
+	assert_almost_eq(dlen, expected, 0.01,
+		"the dribble target ran %.2f m, not the coupled %.2f m" % [dlen, expected])
+
+
 func _shape_scene(seed_in: int) -> MatchEngine:
 	var eng := MatchEngine.new(seed_in, "ENG-MUN1", "ENG-MCI1")
 	eng.phase = "play"

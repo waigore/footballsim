@@ -76,7 +76,7 @@ func surname_text() -> String:
 func snapshot() -> Dictionary:
 	return {
 		"id": id, "key": key, "team": team, "name": name, "number": number, "role": role,
-		"pos_label": pos_label, "attr": attr, "subs": subs, "gk": gk,
+		"pos_label": pos_label, "shirt": shirt, "attr": attr, "subs": subs, "gk": gk,
 		"base": base, "pos": pos, "vel": vel, "facing": facing,
 		"target": target,
 		"stamina": stamina, "state": state, "has_ball": has_ball,
@@ -97,6 +97,7 @@ func restore(data: Dictionary) -> void:
 	number = data["number"]
 	role = data["role"]
 	pos_label = data["pos_label"]
+	shirt = int(data.get("shirt", 0))
 	attr = data["attr"].duplicate(true)
 	subs = (data.get("subs", {}) as Dictionary).duplicate(true)
 	gk = data["gk"].duplicate(true)

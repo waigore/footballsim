@@ -112,7 +112,5 @@ static func checked_ids() -> Array:
 
 
 static func _finish(scope: String, found: Array) -> Dictionary:
-	var unique := ConstraintBreaches.unique(found)
-	if assert_on_breach and not unique.is_empty() and OS.is_debug_build():
-		assert(false, "league setup constraint breach: %s" % JSON.stringify(unique[0]))
-	return ConstraintRegistry.report(scope, unique, registry_counts())
+	return finish_unique(DOMAIN, scope, ConstraintBreaches.unique(found), assert_on_breach,
+		registry_counts(), false)

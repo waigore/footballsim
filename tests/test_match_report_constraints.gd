@@ -796,8 +796,10 @@ func test_the_audit_hook_skips_when_idle_and_runs_when_enabled() -> void:
 func test_the_breach_log_dedupes_caps_and_clears() -> void:
 	var season := _fresh("breach_log")
 	MatchReportConstraints.clear()
-	MatchReportConstraints._record([{"id": "C-MATCH-99", "detail": "x"}])
-	MatchReportConstraints._record([{"id": "C-MATCH-99", "detail": "x"}])
+	ConstraintOracles.record(MatchReportConstraints.DOMAIN,
+		[{"id": "C-MATCH-99", "detail": "x"}])
+	ConstraintOracles.record(MatchReportConstraints.DOMAIN,
+		[{"id": "C-MATCH-99", "detail": "x"}])
 	var once := MatchReportConstraints.breaches()
 	var counted := 0
 	for item in once:
@@ -805,7 +807,8 @@ func test_the_breach_log_dedupes_caps_and_clears() -> void:
 			counted += 1
 	assert_eq(counted, 1, "a repeated breach was recorded twice")
 	for index in range(MatchReportConstraints.CAP + 4):
-		MatchReportConstraints._record([{"id": "C-MATCH-C%02d" % index, "detail": "x"}])
+		ConstraintOracles.record(MatchReportConstraints.DOMAIN,
+			[{"id": "C-MATCH-C%02d" % index, "detail": "x"}])
 	assert_lte(MatchReportConstraints.breaches().size(), MatchReportConstraints.CAP,
 		"the breach log did not cap")
 	MatchReportConstraints.clear()
@@ -816,7 +819,8 @@ func test_the_breach_log_dedupes_caps_and_clears() -> void:
 func test_the_breach_log_lives_under_the_shared_namespaced_key() -> void:
 	var season := _fresh("shared_breach")
 	ConstraintOracles.clear()
-	MatchReportConstraints._record([{"id": "C-MATCH-98", "detail": "x"}])
+	ConstraintOracles.record(MatchReportConstraints.DOMAIN,
+		[{"id": "C-MATCH-98", "detail": "x"}])
 	var parsed: Variant = JSON.parse_string(str(PLDatabase.row(
 		"SELECT value FROM save_meta WHERE key = ?;",
 		[ConstraintBreaches.META_KEY]).get("value", "{}")))

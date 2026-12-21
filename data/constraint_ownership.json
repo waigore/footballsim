@@ -529,7 +529,9 @@
     {
       "id": "C-ELIG-17",
       "owner": "market",
-      "cited_by": []
+      "cited_by": [
+        "lineup"
+      ]
     },
     {
       "id": "C-FFP-01",
@@ -908,6 +910,11 @@
     },
     {
       "id": "C-LINEUP-11",
+      "owner": "lineup",
+      "cited_by": []
+    },
+    {
+      "id": "C-LINEUP-12",
       "owner": "lineup",
       "cited_by": []
     },
@@ -1773,6 +1780,11 @@
     },
     {
       "id": "C-SUB-13",
+      "owner": "substitutions",
+      "cited_by": []
+    },
+    {
+      "id": "C-SUB-14",
       "owner": "substitutions",
       "cited_by": []
     },

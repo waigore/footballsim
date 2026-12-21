@@ -71,7 +71,7 @@ func test_a_cold_row_waits_then_plays() -> void:
 	assert_null(watch.building, "the wait never finished the run")
 	assert_false(host.screen.clip_loading, "the loading door stayed up after the run")
 	assert_eq(host.played, ["%s#0" % fixture], "the finished build did not play its row")
-	assert_true(season.record.clips.cached(fixture, 0), "the finished build stored no pack")
+	assert_true(LeagueHighlights.cached(season.record.clips, fixture, 0), "the finished build stored no pack")
 
 func test_a_cached_row_skips_the_door() -> void:
 	_report_mode()
@@ -86,7 +86,7 @@ func test_a_cached_row_skips_the_door() -> void:
 func test_leaving_the_report_drops_the_build_and_stores_nothing() -> void:
 	_report_mode()
 	_uncache(0)
-	var build = season.record.clips.begin_build(fixture, 0)
+	var build = LeagueHighlights.begin_build(season.record.clips, fixture, 0)
 	assert_not_null(build, "the play path refused to start a build")
 	watch.building = build
 	watch.build_fixture = fixture
@@ -96,7 +96,7 @@ func test_leaving_the_report_drops_the_build_and_stores_nothing() -> void:
 	watch.tick()
 	assert_null(watch.building, "leaving the report kept the build")
 	assert_false(host.screen.clip_loading, "leaving the report left the loading door up")
-	assert_false(season.record.clips.cached(fixture, 0),
+	assert_false(LeagueHighlights.cached(season.record.clips, fixture, 0),
 		"leaving the report cached a half-drawn pack")
 
 func test_a_second_tap_while_building_is_ignored() -> void:

@@ -89,7 +89,7 @@
     },
     {
       "id": "C-LINEUP-07",
-      "text": "No two starters share a shirt and the man given a shirt stands in that shirt, on the briefing and at kick-off, even after a shape change; a short XI fills shirts 1..N contiguously and trailing slots stay empty.",
+      "text": "No two active players share a shirt or a base: at kick-off (and on the briefing) every starter stands in his own shirt's slot of the live formation, a short XI fills shirts 1..N contiguously with the keeper in shirt 1 and trailing slots empty, a mid-match shape change reseats the active players into contiguous slots 1..N of the new shape, and shirts survive substitutions, stand-in keepers and snapshots.",
       "tiers": [
         "A",
         "B",
@@ -129,6 +129,20 @@
       ],
       "scope": "xi",
       "owner": "lineup"
+    },
+    {
+      "id": "C-LINEUP-12",
+      "text": "Turkey's matchday foreign law holds: 1. Lig league play and, in Season 1, a 1. Lig club's Türkiye Kupası tie keep at most six foreigners on the pitch at once, checked on the starting eleven and at every live substitution, relaxing only when enforcing the cap would leave fewer than seven eligible fit players and only by the smallest amount needed; the Süper Lig has no on-pitch foreign cap and the cup has none from Season 2. In Season 1 the cup keeps contracted seniors who are domestic-unlisted or over the foreign or senior-foreign cap eligible while pending and other ineligible rows and cup-tied players stay barred; from Season 2 each club reads its own tier's A-list in the cup.",
+      "tiers": [
+        "A"
+      ],
+      "scope": "xi",
+      "owner": "lineup",
+      "cites": [
+        "C-ELIG-01",
+        "C-ELIG-17",
+        "C-AVAIL-02"
+      ]
     }
   ]
 }

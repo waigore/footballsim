@@ -54,12 +54,22 @@ func _promote_stand_in(t: int) -> bool:
 	var p = chosen
 	p.is_gk = true
 	p.pos_label = "GK"
-	p.base = TeamData.formation_slot(teams[t]["data"], "GK")
+	p.shirt = 1
+	p.base = TeamData.slot_at(_live_formation(t), 0)
 	p.target = p.base
 	_touch_squad()
+	LineupSeating.audit("stand_in", self)
 	_emit("stand_in_keeper", "STAND-IN KEEPER · %s ON THE GLOVES" % p.name, t, p,
 		{"reason": "stand_in"})
 	return true
+
+
+func _live_formation(t: int) -> String:
+	if manager != null:
+		var live: String = str(manager.tactics[t].formation)
+		if TeamData.is_catalogue(live):
+			return live
+	return str(teams[t]["data"].get("formation", TeamData.DEFAULT_FORMATION))
 
 
 func _audit_cover(t: int, kind: String, before_subs: int, before_windows: int) -> void:
@@ -77,6 +87,8 @@ func sub_window_available(t: int, at_half_time: bool = false) -> bool:
 	if int(teams[t]["subs_left"]) <= 0:
 		return false
 	if at_half_time or phase == "half_time" or phase == "et_break":
+		return true
+	if stoppage_seq > 0 and int(teams[t]["window_token"]) == stoppage_seq:
 		return true
 	return int(teams[t]["windows_used"]) < int(teams[t]["window_limit"])
 
@@ -145,6 +157,52 @@ func _matchday_capped(club_id: String, data: Dictionary, available: Array) -> Ar
 			out.append(row)
 	return out
 
+
+func _turkey_on_pitch_bench(t: int, bench: Array, leaving: Dictionary) -> Array:
+	var club_id := str(teams[t].get("id", ""))
+	var caps: Dictionary = bench_rules.get("turkey_matchday_cap", {})
+	if not caps.has(club_id):
+		return bench
+	var foreign: Dictionary = (bench_rules.get("turkey_matchday_foreign", {}) as Dictionary).get(
+		club_id, {})
+	if foreign.is_empty():
+		return bench
+	var leaving_id := str(leaving.get("id", ""))
+	var on_pitch := 0
+	for p in team_players(t):
+		var key := str(p.key)
+		if key != leaving_id and foreign.has(key):
+			on_pitch += 1
+	var allowed := maxi(int(caps[club_id]),
+		MatchFloor.MIN_PLAYERS - _turkey_home_selectable(t, foreign))
+	if on_pitch < allowed:
+		return bench
+	var out: Array = []
+	for row in bench:
+		if row is Dictionary and not foreign.has(str((row as Dictionary).get("id", ""))):
+			out.append(row)
+	return out
+
+
+func _turkey_home_selectable(t: int, foreign: Dictionary) -> int:
+	var data: Dictionary = teams[t].get("data", {})
+	var blocked := {}
+	for id in (bench_rules.get("bench_blocked", {}) as Dictionary).get(
+			str(teams[t].get("id", "")), []):
+		blocked[str(id)] = true
+	var home := 0
+	for starter in data.get("starters", []):
+		if starter is Dictionary:
+			var sid := str((starter as Dictionary).get("id", ""))
+			if sid != "" and not foreign.has(sid):
+				home += 1
+	for row in data.get("bench", []):
+		if row is Dictionary:
+			var bid := str((row as Dictionary).get("id", ""))
+			if bid != "" and not blocked.has(bid) and not foreign.has(bid):
+				home += 1
+	return home
+
 func _appeared_keys(t: int) -> Dictionary:
 	var out := {}
 	for p in appeared:
@@ -176,9 +234,10 @@ func _stand_in_body(t: int):
 func _role_family(role: String) -> String:
 	return SubstitutionPicker.role_family(role)
 
-func _pick_info(t: int, want_role: String, for_gk: bool) -> Dictionary:
-	return SubstitutionPicker.pick(_named_bench(t), want_role, for_gk,
-		_appeared_keys(t), _conditions())
+func _pick_info(t: int, want_role: String, for_gk: bool,
+		leaving: Dictionary = {}) -> Dictionary:
+	return SubstitutionPicker.pick(_turkey_on_pitch_bench(t, _named_bench(t), leaving),
+		want_role, for_gk, _appeared_keys(t), _conditions())
 
 func _pick_bench(t: int, want_role: String, for_gk: bool,
 		_slot: Vector2 = Vector2.ZERO) -> Dictionary:
@@ -190,7 +249,7 @@ func _plan_substitution(t: int, off: MatchPlayer, for_gk: bool, at_half_time: bo
 		return {}
 	if not for_gk and not sub_window_available(t, at_half_time):
 		return {}
-	return _pick_info(t, off.role, for_gk or off.is_gk)
+	return _pick_info(t, off.role, for_gk or off.is_gk, {"id": off.key})
 
 func _make_substitution(t: int, for_gk: bool = false) -> bool:
 	var worst = null
@@ -212,6 +271,9 @@ func _bring_on(t: int, off, for_gk: bool = false, at_half_time: bool = false,
 		plan = _plan_substitution(t, off, for_gk or off.is_gk, at_half_time)
 	if plan.is_empty():
 		return false
+	var is_break: bool = at_half_time or phase == "half_time" or phase == "et_break"
+	var opened_window: bool = (not for_gk) and not is_break \
+		and int(teams[t]["window_token"]) != stoppage_seq
 	if not for_gk and not _use_sub_window(t, at_half_time):
 		return false
 	var candidate: Dictionary = plan.get("player", {})
@@ -223,6 +285,7 @@ func _bring_on(t: int, off, for_gk: bool = false, at_half_time: bool = false,
 
 	np.role = off.role
 	np.is_gk = off.is_gk
+	np.shirt = off.shirt
 	np.base = off.base
 	np.pos = off.pos
 	np.target = off.target
@@ -240,16 +303,28 @@ func _bring_on(t: int, off, for_gk: bool = false, at_half_time: bool = false,
 	var info := {"window": int(teams[t]["windows_used"]), "at_half_time": at_half_time}
 	for k in meta.keys():
 		info[k] = meta[k]
+	info["on_name"] = np.name
+	info["off_name"] = off.name
+	info["stoppage_seq"] = stoppage_seq
 	var narrated: Dictionary = {
 		"team_short": teams[t]["data"]["short"], "on_name": np.name,
 		"off_name": off.name, "manager": str(meta.get("manager", "")),
-		"reason": str(meta.get("reason", ""))}
+		"reason": str(meta.get("reason", "")),
+		"batch_size": int(meta.get("batch_size", 1)),
+		"batch_index": int(meta.get("batch_index", 0))}
 	if str(meta.get("reason", "")) == "injury":
 		narrated["injury"] = true
 	_emit("substitution", _narrate("substitution", narrated), t, np, info)
 	_add_involvement(np, "sub", "On for %s" % off.name, np.pos)
-	if not at_half_time and str(meta.get("reason", "")) != "injury":
+	if opened_window and str(meta.get("reason", "")) != "injury":
 		_credit_stoppage("substitution")
+	SubstitutionsConstraints.audit("full_time",
+		SubstitutionsConstraints.state_of(teams[t], bench_rules, {
+			"stoppage_token_stale": false,
+			"window_reused_across_stoppages": not is_break and not for_gk \
+				and int(teams[t]["window_token"]) != stoppage_seq,
+			"final_window_batch_refused": false,
+		}))
 	var entry_blocked := {}
 	for id in (bench_rules.get("bench_blocked", {}) as Dictionary).get(
 			str(teams[t].get("id", "")), []):
@@ -260,6 +335,7 @@ func _bring_on(t: int, off, for_gk: bool = false, at_half_time: bool = false,
 				or (float(np.stamina) >= 1.0 - 0.0001 and expected < 1.0 - 0.0001),
 			"entry_out": entry_blocked.has(str(candidate.get("id", ""))),
 		}))
+	LineupSeating.audit("sub", self)
 	return true
 
 
