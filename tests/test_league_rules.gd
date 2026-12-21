@@ -592,7 +592,8 @@ func test_the_clean_seed_regions_read_europe_first_and_in_authored_order() -> vo
 	assert_eq(str((records[0] as Dictionary)["id"]), "europe", "Europe is not the first region")
 	assert_eq(LeagueRegions.countries_in("europe"),
 		["England", "Spain", "Germany", "Italy", "Netherlands", "France", "Portugal",
-			"Belgium", "Scotland", "Turkey", "Greece", "Czechia", "Norway"],
+			"Belgium", "Scotland", "Turkey", "Greece", "Czechia", "Norway",
+			"Austria"],
 		"Europe's countries are not in the authored order")
 	assert_eq(LeagueRegions.label("europe"), "Europe", "the region lost its label")
 	assert_eq(LeagueTiers.chain("Turkey"), ["TSL", "TL1"], "the Turkish chain is wrong")
@@ -606,6 +607,9 @@ func test_the_clean_seed_regions_read_europe_first_and_in_authored_order() -> vo
 	assert_eq(LeagueTiers.below("CZ1"), "CZ2", "the tier below Chance Liga is wrong")
 	assert_eq(LeagueTiers.chain("Norway"), ["ELS", "OBO"], "the Norwegian chain is wrong")
 	assert_eq(LeagueTiers.above("OBO"), "ELS", "the tier above OBOS-ligaen is wrong")
+	assert_eq(LeagueTiers.chain("Austria"), ["ABL", "AL2"], "the Austrian chain is wrong")
+	assert_eq(LeagueTiers.above("AL2"), "ABL", "the tier above the 2. Liga is wrong")
+	assert_eq(LeagueTiers.below("ABL"), "AL2", "the tier below the Bundesliga is wrong")
 	var continental := LeagueRegions.continental("europe")
 	assert_eq(str(continental.get("id", "")), "UEFA", "Europe carries no continental control")
 	assert_eq(str(continental.get("label", "")), "UEFA CLUB COMPETITIONS (2026/27)",

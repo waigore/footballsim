@@ -95,6 +95,10 @@ from norway_seed import (  # noqa: E402
     ELS as NORWAY_ELS, OBO as NORWAY_OBO, ESPN_ALIASES as NORWAY_ESPN_ALIASES,
     NORWEGIAN_STUBS,
 )
+from austria_seed import (  # noqa: E402
+    ABL as AUSTRIA_ABL, AL2 as AUSTRIA_AL2, RESERVE_OF as AUSTRIA_RESERVE_OF,
+    ESPN_ALIASES as AUSTRIA_ESPN_ALIASES, AUSTRIAN_STUBS,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT / "tools") not in _sys.path:
@@ -128,7 +132,7 @@ FIFA_COUNTRY = {"England": "ENG", "Wales": "WAL", "Spain": "ESP", "Germany": "GE
                 "France": "FRA", "Brazil": "BRA", "Argentina": "ARG",
                 "Portugal": "POR", "Belgium": "BEL", "Scotland": "SCO",
                 "Turkey": "TUR", "Greece": "GRE", "Czechia": "CZE",
-                "Norway": "NOR"}
+                "Norway": "NOR", "Austria": "AUT"}
 ## Clubs that play in the English pyramid but belong to another association.
 ## The id carries the club's own country, never its competition's.
 COUNTRY_BY_CLUB = {
@@ -149,6 +153,7 @@ RESERVE_OF = {
     "CPL": dict(BELGIUM_RESERVE_OF),
     "GSL2": dict(GREECE_RESERVE_OF),
     "CZ2": dict(CZECH_RESERVE_OF),
+    "AL2": dict(AUSTRIA_RESERVE_OF),
 }
 CLUB_ID_RE = re.compile(r"^([A-Z]{3})-([A-Z0-9]{2,5})([1-9][0-9]*)$")
 PLAYER_ID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
@@ -1033,6 +1038,52 @@ COMPETITIONS = {
             "weekend_bias": 0.85, "midweek_matchdays": 4,
         },
     },
+    # The Austrian pair (#1897): the Bundesliga (ABL) is 12 clubs over a
+    # 22-matchday regular season before the MD 22 6/6 split (Championship 1–6
+    # and Qualification 7–12, each a double round robin over 10 more
+    # matchdays, every point carried over); the 2. Liga (AL2) is 16 clubs over
+    # 30 matchdays with one automatic promotion, a closed floor of three and
+    # four reserve sides. The Bundesliga prefers ESPN `aut.1`; the 2. Liga is
+    # curated. The Bundesliga head-to-head tiebreak is the `h2h_tiebreak` flag.
+    # Austrian ids carry `AUT-`.
+    "ABL": {
+        "espn": "aut.1",
+        "source": "austria",
+        "name": "Austrian Bundesliga",
+        "short_name": "BUNDESLIGA AUT",
+        "country": "Austria",
+        "strength": (76.0, 63.0),
+        "capacity": (30000, 4600),
+        "rules": {
+            "win_points": 3, "draw_points": 1, "clubs": 12, "matchdays": 32,
+            "relegation_places": 1, "relegation_playoff_places": 0,
+            "promotion_places": 0, "promotion_playoff_places": 0,
+            "ucl_places": 2, "uel_places": 1, "uecl_places": 1,
+            "h2h_tiebreak": True,
+            "split_after": 22, "split_bands": [6, 6],
+            "season_start": "2026-07-24", "season_end": "2027-05-23",
+            "weekend_bias": 0.9, "midweek_matchdays": 2,
+        },
+    },
+    "AL2": {
+        "espn": "",
+        "source": "austria",
+        "name": "2. Liga",
+        "short_name": "2. LIGA",
+        "country": "Austria",
+        "strength": (67.0, 56.0),
+        "capacity": (12000, 2500),
+        "rules": {
+            "win_points": 3, "draw_points": 1, "clubs": 16, "matchdays": 30,
+            "promotion_places": 1, "promotion_playoff_places": 0,
+            "relegation_places": 0, "floor_places": 3,
+            "playoff_format": "",
+            "h2h_tiebreak": True,
+            "ucl_places": 0, "uel_places": 0, "uecl_places": 0,
+            "season_start": "2026-07-24", "season_end": "2027-05-21",
+            "weekend_bias": 0.85, "midweek_matchdays": 2,
+        },
+    },
     # The Brazilian pair (DR-20261204-01): a calendar-year league, February to
     # December, 20 clubs and 38 matchdays each. Série A drops four; Série B
     # promotes four and its bottom four read RELEGATED with nowhere further to
@@ -1256,6 +1307,13 @@ CLUB_ALIASES = {
     "Le Mans": "Le Mans FC",
     "Olympiacos": "Olympiacos FC",
     "Panathinaikos": "Panathinaikos FC",
+    "Red Bull Salzburg": "FC Red Bull Salzburg",
+    "Sturm Graz": "SK Sturm Graz",
+    "LASK": "LASK Linz",
+    "Rapid Wien": "SK Rapid",
+    "Austria Wien": "FK Austria Wien",
+    "Rheindorf Altach": "SC Rheindorf Altach",
+    "Grazer AK": "Grazer AK 1902",
 }
 ## The line a role plays on. A keeper never matches an outfield sheet row, and
 ## a defender never takes a striker's profile, however close the birthday.
@@ -2989,6 +3047,22 @@ def seed_norway_lower(competition_id: str, snapshot: dict, season: int = 2026) -
     rows = NORWAY_ELS if competition_id == "ELS" else NORWAY_OBO
     _seed_curated_rows(competition_id, snapshot, rows, "Norway")
 
+def seed_austria_lower(competition_id: str, snapshot: dict, season: int = 2026) -> None:
+    """Seed the Austrian Bundesliga or the 2. Liga.
+
+    The Bundesliga prefers ESPN `aut.1` squads, table and fixtures and falls back
+    to the curated rows `tools/seed/austria_seed.py` carries; it only seeds its
+    22-matchday regular season, the MD 22 split rounds land at runtime. The
+    2. Liga is curated, with FC Liefering, Rapid Wien II, Sturm Graz II and
+    Austria Wien II linked by `reserve_of`.
+    """
+    if competition_id == "ABL" and seed_espn_curated(
+            competition_id, season, snapshot, AUSTRIA_ABL, AUSTRIA_ESPN_ALIASES, "Austria"):
+        return
+    rows = AUSTRIA_ABL if competition_id == "ABL" else AUSTRIA_AL2
+    _seed_curated_rows(competition_id, snapshot, rows, "Austria")
+
+
 
 def build_fixtures_offline(competition_id: str, by_group: dict[str, list[str]],
                            rules: dict) -> list[dict]:
@@ -3145,6 +3219,7 @@ def _stub_rows() -> list[tuple[str, str, list]]:
         ("Greece", "GFC", GREEK_STUBS),
         ("Czechia", "CZC", CZECH_STUBS),
         ("Norway", "NMC", NORWEGIAN_STUBS),
+        ("Austria", "OFC", AUSTRIAN_STUBS),
     ]
 
 
@@ -3386,6 +3461,17 @@ def _entry_members(snapshot: dict) -> list[dict]:
     for cid in ("ELS", "OBO", "NMC"):
         for club_row in by_comp.get(cid, []):
             add("NMC", club_row, "R1")
+    ## ÖFB-Cup: all 64 clubs enter round one (32 ties) — the 40 Regionalliga
+    ## stubs, the 12 eligible 2. Liga clubs (the four B-teams excluded) and the
+    ## 12 Bundesliga clubs. No Austrian Supercup (discontinued in 2004).
+    for club_row in by_comp.get("OFC", []):
+        add("OFC", club_row, "R1")
+    for club_row in by_comp.get("AL2", []):
+        if str(club_row.get("reserve_of", "")) != "":
+            continue
+        add("OFC", club_row, "R1")
+    for club_row in by_comp.get("ABL", []):
+        add("OFC", club_row, "R1")
     return members
 
 
@@ -3530,7 +3616,9 @@ def seed_fixture_count(competition_id: str, size: int) -> int:
     locked MD 26 table (`split_bands`). A Czech Chance Liga seed carries the
     240 double round-robin fixtures of the regular season; its 3-band
     post-split rounds land at runtime from the locked MD 30 table
-    (`split_bands`).
+    (`split_bands`). An Austrian Bundesliga seed carries the 132 double
+    round-robin fixtures of the regular season; its 6/6 post-split rounds land
+    at runtime from the locked MD 22 table (`split_bands`).
     """
     rules = COMPETITIONS.get(competition_id, {}).get("rules", {})
     if int(rules.get("split_after", 0)) > 0:
@@ -4105,6 +4193,8 @@ def cmd_seed(args: argparse.Namespace) -> int:
             seed_czech_lower(cid, snapshot)
         elif spec.get("source") == "norway":
             seed_norway_lower(cid, snapshot, args.season)
+        elif spec.get("source") == "austria":
+            seed_austria_lower(cid, snapshot, args.season)
         else:
             seed_competition(cid, args.season, snapshot)
         if cid not in TOP_FLIGHTS:
