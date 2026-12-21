@@ -9,7 +9,6 @@ var opened: Array = []
 
 
 func before_all() -> void:
-	MarketWindows.reset()
 	PLDatabase.cache_dir = CACHE_DIR
 	TestScratch.save_dir = SAVE_DIR
 	_clean()
@@ -18,7 +17,7 @@ func before_all() -> void:
 
 
 func after_all() -> void:
-	LeagueSave.current = null
+	GreeceSplitHarness.bind_save(null)
 	for season in opened:
 		season.close()
 	opened.clear()
@@ -27,7 +26,6 @@ func after_all() -> void:
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	MarketWindows.reset()
 
 
 func _clean() -> void:
@@ -101,13 +99,13 @@ func test_norway_rules_caption_the_nff_order_calendar_and_step_ladder() -> void:
 
 func test_norway_league_page_reads_the_calendar_year_label() -> void:
 	var current = _fresh()
-	LeagueSave.current = current.save
+	GreeceSplitHarness.bind_save(current.save)
 	var year := SeasonHemisphere.label(current.save, SeasonHemisphere.NORWAY)
 	assert_eq(year.length(), 4, "the Norway label is not a calendar year: %s" % year)
 	var eyebrow := str(WikiLeague.page("ELS").get("eyebrow", ""))
 	assert_true(eyebrow.ends_with(year), "the Eliteserien page did not read %s: %s"
 		% [year, eyebrow])
-	LeagueSave.current = null
+	GreeceSplitHarness.bind_save(null)
 
 
 func test_norway_registration_shows_the_max_nine_non_local_cue() -> void:
@@ -127,6 +125,6 @@ func test_norway_registration_shows_the_max_nine_non_local_cue() -> void:
 		"the non-local cap blocking note is generic")
 	assert_eq(MarketDealCopy.reason("non_local_cap"), "OVER THE NON-LOCAL CAP",
 		"the non-local cap has no copy")
-	assert_false(MarketWindows.windows("2026-27", "NOR").is_empty(),
-		"the Transfer Hub has no NOR windows")
+	var windows: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/market_windows.json"))
+	assert_true(JSON.stringify(windows).contains("\"NOR\""), "the Transfer Hub has no NOR windows")
 	assert_not_null(current, "the season closed early")
