@@ -4,7 +4,9 @@ extends RefCounted
 
 const CADENCE_DEEP := 0.15
 const CADENCE_OPEN := 0.68
-const CADENCE_BASE_SCALE := 2.08
+const CADENCE_DEEP_SCALE := 2.08
+const CADENCE_OPEN_SCALE := 12.0
+const CADENCE_CLIP_OPEN_SCALE := 2.08
 const CADENCE_FLOOR := 0.15
 const CADENCE_TEMPO_SPAN := 0.90
 const CADENCE_TEMPO_MIN := 0.55
@@ -119,27 +121,35 @@ func _due(p) -> bool:
 	if e.clock < cd:
 		return false
 	var pressure: float = e.pressure_on(p)
-	var deep_attack: bool = e.attacking_x(p.team, p.pos) > e.L * 0.62
-	var tempo: float = float(e.style_of(p.team).get("tempo", 0.5))
-	decide_cd[p.id] = e.clock + decide_cadence(tempo, pressure, deep_attack) \
+	decide_cd[p.id] = e.clock + _cadence(p, pressure) \
 		+ e.rng.randf_range(0.0, CADENCE_JITTER)
 	return true
 
 
-static func decide_cadence(tempo: float, pressure: float, deep_attack: bool) -> float:
+func _cadence(p: Variant, pressure: float) -> float:
+	var tempo: float = float(e.style_of(p.team).get("tempo", 0.5))
+	var deep_attack: bool = e.attacking_x(p.team, p.pos) > e.L * 0.62
+	var open_scale: float = CADENCE_CLIP_OPEN_SCALE if intent != null else CADENCE_OPEN_SCALE
+	return decide_cadence(tempo, pressure, deep_attack, open_scale)
+
+
+static func decide_cadence(tempo: float, pressure: float, deep_attack: bool,
+		open_scale: float = CADENCE_OPEN_SCALE) -> float:
 	var base: float = CADENCE_DEEP if deep_attack else CADENCE_OPEN
-	base *= CADENCE_BASE_SCALE
+	base *= CADENCE_DEEP_SCALE if deep_attack else open_scale
 	base *= clampf(1.0 + (0.5 - clampf(tempo, 0.0, 1.0)) * CADENCE_TEMPO_SPAN,
 		CADENCE_TEMPO_MIN, CADENCE_TEMPO_MAX)
 	base *= 1.0 - clampf(pressure, 0.0, 1.5) * CADENCE_PRESSURE
 	return maxf(base, CADENCE_FLOOR)
 
 
+func decision_eta(p: Variant) -> float:
+	return float(decide_cd.get(p.id, e.clock)) - e.clock
+
+
 func hold_after_receive(p: Variant) -> void:
 	var pressure: float = e.pressure_on(p)
-	var tempo: float = float(e.style_of(p.team).get("tempo", 0.5))
-	var deep_attack: bool = e.attacking_x(p.team, p.pos) > e.L * 0.62
-	decide_cd[p.id] = e.clock + decide_cadence(tempo, pressure, deep_attack)
+	decide_cd[p.id] = e.clock + _cadence(p, pressure)
 
 
 func _dribble_score(p, dist: float, pressure: float, style: Dictionary, own_third: bool) -> float:
@@ -180,7 +190,10 @@ func _dribble(p, goal: Vector2, pressure: float) -> void:
 
 	if p.role in ["RW", "LW"] and absf(p.pos.y - 34.0) > 16.0:
 		dirv = (dirv + Vector2(0, signf(p.pos.y - 34.0)) * 0.15).normalized()
-	p.target = p.pos + dirv * 9.0
+	var rem: float = maxf(0.25, float(decide_cd.get(p.id, e.clock)) - e.clock)
+	var dlen: float = maxf(MatchMovementParams.DRIBBLE_RUN_MIN,
+		p.spd_max * rem * MatchMovementParams.DRIBBLE_RUN_SCALE)
+	p.target = p.pos + dirv * dlen
 	p.speed_scale = 1.0
 	p.state = "dribble"
 

@@ -514,6 +514,8 @@ func test_the_super_kupa_draw_falls_back_when_the_pins_do_not_apply() -> void:
 	for row in PLDatabase.rows("SELECT id FROM club WHERE competition_id = 'TL1' AND stub = 0 ORDER BY id LIMIT 4;"):
 		pool.append(str(row["id"]))
 	var before := str(season.save.meta.get(LeagueCupPools.META, ""))
+	assert_true(LeagueCupDraw._tsk_semis(season, "SF", pool).is_empty(),
+		"an unpinned Super Kupa field with no live entries still used a fixed pairing")
 	var entries := {}
 	var labels: Array = ["TSL 1ST", "TSL 2ND", "TK WINNER", "TK RUNNER-UP"]
 	for i in range(pool.size()):
@@ -524,6 +526,43 @@ func test_the_super_kupa_draw_falls_back_when_the_pins_do_not_apply() -> void:
 	assert_eq(pairs.size(), 2, "the fallback draw is not two semi-finals")
 	assert_true(_pair_has(pairs, str(pool[0]), str(pool[3])), "slot 1 does not meet slot 4")
 	assert_true(_pair_has(pairs, str(pool[2]), str(pool[1])), "slot 3 does not meet slot 2")
+
+
+func test_the_super_kupa_draw_prefers_the_live_field_over_the_season_one_pins() -> void:
+	var pinned: Variant = LeagueCup.rules("TSK").get("semi_finals", [])
+	assert_true(pinned is Array and (pinned as Array).size() == 2,
+		"the Super Kupa lost its Season 1 pinned semi-finals")
+	var first: Array = (pinned as Array)[0]
+	var second: Array = (pinned as Array)[1]
+	var order: Array = [str(first[0]), str(second[0]), str(first[1]), str(second[1])]
+	var labels: Array = ["TSL 1ST", "TSL 2ND", "TK WINNER", "TK RUNNER-UP"]
+	var entries := {}
+	for i in range(order.size()):
+		entries[str(order[i])] = {"source": labels[i]}
+	var before := str(season.save.meta.get(LeagueCupPools.META, ""))
+	season.save.put_meta(LeagueCupPools.META, JSON.stringify({"entries": {"TSK": entries}}))
+	var pairs := LeagueCupDraw.settle(season, "TSK", "SF", order)
+	season.save.put_meta(LeagueCupPools.META, before)
+	assert_eq(pairs.size(), 2, "the live Super Kupa draw is not two semi-finals")
+	assert_true(_pair_has(pairs, str(order[0]), str(order[3])),
+		"the live slot 1 does not meet slot 4")
+	assert_true(_pair_has(pairs, str(order[2]), str(order[1])),
+		"the live slot 3 does not meet slot 2")
+	assert_false(_pair_has(pairs, str(first[0]), str(first[1])),
+		"the live Super Kupa draw replayed a Season 1 pinned semi-final")
+	assert_false(_pair_has(pairs, str(second[0]), str(second[1])),
+		"the live Super Kupa draw replayed a Season 1 pinned semi-final")
+
+
+func test_greece_cup_map_reads_the_two_league_tiers() -> void:
+	assert_true(LeagueCup.COUNTRY_LEAGUES.get("Greece", []).has("GSL"),
+		"the cup map omits Super League 1")
+	assert_true(LeagueCup.COUNTRY_LEAGUES.get("Greece", []).has("GSL2"),
+		"the cup map omits Super League 2")
+	assert_eq(int(LeagueCup.LEAGUE_TIER.get("GSL", 0)), 1, "Super League 1 has no tier")
+	assert_eq(int(LeagueCup.LEAGUE_TIER.get("GSL2", 0)), 2, "Super League 2 has no tier")
+	var fixture := {"competition_id": "GFC", "stage": "R1", "home": "a", "away": "b"}
+	assert_true(LeagueCup.is_cup_fixture(fixture), "a Greek Cup tie did not read as a cup fixture")
 
 
 func test_greece_cup_rows_exclude_reserve_b_teams() -> void:
@@ -555,6 +594,11 @@ func test_greece_cup_rows_exclude_reserve_b_teams() -> void:
 		if ReserveBTeams.is_filial(str(club_id)):
 			filial[str(club_id)] = true
 	assert_true(filial.size() >= 1, "the archive has no Super League 2 B-teams to exclude")
+	var stub_filial := str(PLDatabase.row(
+		"SELECT id FROM club WHERE competition_id = 'GSL2' AND reserve_of <> '' AND stub = 0 ORDER BY id LIMIT 1;"
+		).get("id", ""))
+	assert_true(stub_filial != "", "the archive has no filial to place in the stub pool")
+	PLDatabase.execute("UPDATE club SET competition_id = 'GFC', stub = 1 WHERE id = ?;", [stub_filial])
 	var counts := {}
 	for row in LeagueCupPoolGreece.rows(779, {"GFC": str(table[1])}, {"GFC": str(table[2])}):
 		assert_false(filial.has(str(row["club"])), "a reserve B-team entered the Greek cup pool")
@@ -563,8 +607,40 @@ func test_greece_cup_rows_exclude_reserve_b_teams() -> void:
 	assert_eq(int(counts.get("GFC:R1", 0)), 36, "round one is not thirty-six clubs")
 	assert_eq(int(counts.get("GFC:R32", 0)), 14, "the Super League round is not fourteen")
 	assert_eq(int(counts.get("GSC:F", 0)), 2, "the Super Cup field is not two clubs")
+	PLDatabase.execute("UPDATE club SET competition_id = 'GSL2', stub = 0 WHERE id = ?;", [stub_filial])
 	assert_eq(LeagueCupPoolRows.for_country("Greece", 779, {}, {}).size(),
 		LeagueCupPoolGreece.rows(779, {}, {}).size(), "the pool rows do not read Greece")
+
+
+func test_the_super_kupa_semi_finals_name_both_neutral_venues() -> void:
+	assert_eq(CupHosting.venue_for("TSK", "SF", 0), "Konya Büyükşehir Stadium",
+		"the first Super Kupa semi-final lost its venue")
+	assert_eq(CupHosting.venue_for("TSK", "SF", 1), "Gaziantep Stadium",
+		"the second Super Kupa semi-final lost its venue")
+	assert_eq(CupHosting.venue_for("TSK", "F", 0), "Atatürk Olympic Stadium",
+		"the Super Kupa final lost its venue")
+	assert_eq(CupHosting.venue_for("TK", "F", 0), "Atatürk Olympic Stadium",
+		"the Turkiye Kupasi final lost its venue")
+	assert_eq(CupHosting.venue_for("TK", "R1", 0), "",
+		"a lower-tier hosted round gained a neutral venue")
+	var home := str(PLDatabase.row(
+		"SELECT id FROM club WHERE competition_id = 'TSL' AND stub = 0 ORDER BY id LIMIT 1;"
+		).get("id", ""))
+	assert_true(home != "", "the seed has no Super Lig club for the venue probe")
+	var first := {"id": "cup-TSK-SF-00-1", "competition_id": "TSK", "stage": "SF",
+		"home_club_id": home, "away_club_id": home}
+	var second := {"id": "cup-TSK-SF-01-1", "competition_id": "TSK", "stage": "SF",
+		"home_club_id": home, "away_club_id": home}
+	assert_eq(MatchVenue.name_of(first, home), "Konya Büyükşehir Stadium",
+		"the first Super Kupa semi-final fixture lost its venue")
+	assert_eq(MatchVenue.name_of(second, home), "Gaziantep Stadium",
+		"the second Super Kupa semi-final fixture lost its venue")
+	assert_eq(str(MatchBenchRules.for_fixture("TSK", "SF", 1, true, {}, first)
+		.get("venue", "")), "Konya Büyükşehir Stadium",
+		"the first Super Kupa semi-final match rules lost their venue")
+	assert_eq(str(MatchBenchRules.for_fixture("TSK", "SF", 1, true, {}, second)
+		.get("venue", "")), "Gaziantep Stadium",
+		"the second Super Kupa semi-final match rules lost their venue")
 
 
 func _pair_has(pairs: Array, a: String, b: String) -> bool:

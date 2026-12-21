@@ -238,17 +238,71 @@ static func _broadcast(m: MatchManager, t: int, labels: Array, reason: String) -
 
 static func _reseat(m: MatchManager, t: int) -> void:
 	var formation: String = m.tactics[t].formation
-	var seated := {}
+	if not TeamData.is_catalogue(formation):
+		return
+	var active: Array = []
 	for q in m.e.players:
-		if q.team != t or q.sent_off:
+		if q.team == t and not q.sent_off:
+			active.append(q)
+	var count := mini(active.size(), 11)
+	if count == 0:
+		return
+	var keeper = null
+	for q in active:
+		if q.is_gk:
+			keeper = q
+			break
+	var outfield: Array = []
+	for q in active:
+		if q != keeper:
+			outfield.append(q)
+	var seats: Array = []
+	seats.resize(count)
+	if keeper != null:
+		seats[0] = keeper
+	var jobs: Array = TeamData.jobs(formation)
+	var open: Array = []
+	for idx in range(1, count):
+		open.append(idx)
+	if keeper == null:
+		open.insert(0, 0)
+	var placed := {}
+	for pass_kind in ["exact", "family", "rest"]:
+		for idx in open:
+			if seats[idx] != null:
+				continue
+			var job: String = str(jobs[idx])
+			var best = null
+			for q in outfield:
+				if placed.has(q):
+					continue
+				if pass_kind == "exact" and str(q.role) != job:
+					continue
+				if pass_kind == "family" \
+						and AttrRoles.role_family(str(q.role)) != AttrRoles.role_family(job):
+					continue
+				if best == null or _better_seat(q, best):
+					best = q
+			if best != null:
+				seats[idx] = best
+				placed[best] = true
+	for idx in range(count):
+		var q = seats[idx]
+		if q == null:
 			continue
-		var job: String = "GK" if q.is_gk else str(q.role)
-		var index := TeamData.shirt_for(formation, job, seated)
-		if index < 0:
-			q.base = TeamData.formation_slot_for(formation, q.role)
-			continue
-		seated[index] = true
-		q.base = TeamData.slot_at(formation, index)
+		q.shirt = idx + 1
+		q.base = TeamData.slot_at(formation, idx)
+	LineupSeating.audit("reseat", m.e, t)
+
+
+static func _better_seat(a: MatchPlayer, b: MatchPlayer) -> bool:
+	var a_ovr := int(a.attr.get("ovr", 0))
+	var b_ovr := int(b.attr.get("ovr", 0))
+	if a_ovr != b_ovr:
+		return a_ovr > b_ovr
+	if a.number != b.number:
+		return a.number < b.number
+	return str(a.key) < str(b.key)
 
 
 static func react_to(m: MatchManager, t: int) -> void:

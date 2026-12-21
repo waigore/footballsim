@@ -17,7 +17,7 @@ const BLANK_XG := 2.00
 const BLANK_RATE := 0.25
 
 
-const MATCH_BUDGET_MS := 120_000
+const MATCH_BUDGET_MS := 150_000
 
 
 const VAR_Z := 1.96

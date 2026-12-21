@@ -182,56 +182,30 @@ func _claim_keeper_window(in_flight: bool) -> void:
 	var def_team := defending_team(ball.pos)
 	var kgk = _gk_of(def_team)
 	var keeper_guard: bool = clip_guard >= 0 and def_team != clip_guard
-	if kgk != null and not kgk.sent_off and kgk.cooldown <= 0.0 and ball.owner_id < 0 \
-			and not in_flight and not keeper_guard:
-		var gdx = absf(kgk.pos.x - ball.pos.x)
-		if gdx < 2.4:
-			var d = kgk.pos.distance_to(ball.pos)
-			var reach = 1.75 if ball.z < 2.6 else 1.2
-			if d < reach:
-				if keeper_hand_offence(kgk) == "":
-					MatchKeeperChecks.audit("decide", {"attempted_illegal": false})
-					_gk_claim(kgk, d)
-				else:
-					MatchKeeperChecks.audit("decide", {"attempted_illegal": false})
-					_try_control(kgk, d)
+	if MatchKeeperSheet.can_claim_loose(kgk, ball, in_flight, keeper_guard):
+		var d: float = kgk.pos.distance_to(ball.pos)
+		if keeper_hand_offence(kgk) == "":
+			MatchKeeperChecks.audit("decide", {"attempted_illegal": false})
+			_gk_claim(kgk, d)
+		else:
+			MatchKeeperChecks.audit("decide", {"attempted_illegal": false})
+			_try_control(kgk, d)
 
 func _resolve_shot_block() -> void:
-	if ball.shot_team < 0 or ball.z >= 1.9 or clock - ball.shot_time >= 0.9:
-		return
-	for q in players:
-		if q.team == ball.shot_team or q.sent_off or q.is_gk or q.cooldown > 0.0:
-			continue
-		var stretch: float = Attrs.outfield_stretch(q)
-		var body_before: Vector2 = q.pos
-		var distance: float = body_before.distance_to(ball.pos)
-		if distance >= stretch:
-			continue
-		if rng.randf() < HANDBALL_P:
-			_award_handball(q)
-			break
-		var phase: Dictionary = offside_keep_snapshot()
-		var contact: Vector2 = MatchContact.reachable_point(body_before, ball.pos, stretch)
-		var inward := Vector2(attacking_dir(q.team), 0.0)
-		var speed: float = ball.vel.length() * rng.randf_range(0.25, 0.5)
-		var incoming: Vector2 = ball.vel
-		q.pos = contact
-		q.target = contact
-		q.vel = Vector2.ZERO
-		ball.pos = contact
-		ball.vel = MatchContact.deflect(incoming, contact - body_before, inward, speed)
-		ball.vz = rng.randf_range(0.5, 2.0)
-		ball.z = maxf(ball.z, 0.3)
-		ball.shot_team = -1
-		ball.planned_goal = false
+	var phase: Dictionary = offside_keep_snapshot()
+	var res := MatchDuelSheet.resolve_shot_block(players, ball, clock,
+		Callable(self, "attacking_dir"), HANDBALL_P, rng)
+	var outcome: String = str(res["outcome"])
+	if outcome == "handball":
+		_award_handball(res["player"])
+	elif outcome == "block":
+		var q = res["player"]
 		_note_touch(q)
-		q.cooldown = 0.5
 		_emit("block", _narrate("block", {"player": q.name, "shooter": _last_kicker_name(q.team)}), q.team, q)
 		_flash(0.35)
-		_audit_contact_block(contact.distance_to(body_before), stretch)
+		_audit_contact_block(float(res["origin_distance"]), float(res["stretch"]))
 		if not phase.is_empty():
 			MatchPhaseOffside.audit(self, "keep", phase)
-		break
 
 
 func _tick_duel() -> void:
@@ -250,6 +224,10 @@ func _tick_duel() -> void:
 	var owner_in_pair: bool = owner != null and (owner.id == a or owner.id == b)
 	if owner_in_pair and pa.pos.distance_to(pb.pos) > MatchContact.DUEL_SEPARATION:
 		_reset_duel(false, "", "separation")
+		return
+	if owner_in_pair and clock - float(duel_state.get("touched", clock)) \
+			> MatchContact.DUEL_HOLD_RESET:
+		_reset_duel(false, "", "hold")
 		return
 	var elapsed: float = clock - float(duel_state.get("started", clock))
 	if MatchContact.duel_due(elapsed, int(duel_state.get("transfers", 0))):
@@ -307,46 +285,12 @@ func _audit_contact_block(origin_distance: float, stretch: float) -> void:
 
 
 func _scatter_loose_crowd() -> void:
-	if ball.owner_id >= 0 or ball.loose_t <= 1.2:
-		return
-	var crowd := 0
-	for p in players:
-		if not p.sent_off and p.pos.distance_to(ball.pos) < 2.6:
-			crowd += 1
-	if crowd < 3:
-		return
-	ball.loose_t = 0.0
-	var dir_out := Vector2.from_angle(rng.randf_range(0.0, TAU))
 	var def_team := defending_team(ball.pos)
-	if def_team >= 0 and in_six_yard_box(ball.pos, def_team):
-		dir_out = Vector2(float(attacking_dir(def_team)),
-			rng.randf_range(-0.8, 0.8)).normalized()
-	elif ball.pos.x < 12.0:
-		dir_out = Vector2(1.0, rng.randf_range(-0.8, 0.8)).normalized()
-	elif ball.pos.x > L - 12.0:
-		dir_out = Vector2(-1.0, rng.randf_range(-0.8, 0.8)).normalized()
-	ball.vel = dir_out * rng.randf_range(5.0, 9.0)
-	ball.vz = rng.randf_range(0.5, 2.5)
-	ball.z = 0.3
-	for p in players:
-		if not p.sent_off and p.pos.distance_to(ball.pos) < 2.0:
-			p.cooldown = maxf(p.cooldown, 0.3)
+	var in_six: bool = def_team >= 0 and in_six_yard_box(ball.pos, def_team)
+	var def_dir: int = attacking_dir(def_team) if def_team >= 0 else 1
+	MatchDuelSheet.scatter_loose_crowd(players, ball, def_team, in_six, def_dir, L, rng)
 
 func _resolve_aerial() -> void:
-	if ball.z <= 0.9 or ball.z >= 3.1 or ball.owner_id >= 0:
-		return
-	var winner = null
-	var wscore := -1.0
-	for p in players:
-		if p.sent_off or p.cooldown > 0.0:
-			continue
-		if clip_guard >= 0 and p.team != clip_guard:
-			continue
-		var d = p.pos.distance_to(ball.pos)
-		if d < 1.35:
-			var a = Attrs.aerial(p)
-			if a > wscore:
-				wscore = a
-				winner = p
+	var winner := MatchDuelSheet.aerial_winner(players, ball, clip_guard)
 	if winner != null:
 		_header(winner)

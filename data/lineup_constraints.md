@@ -33,10 +33,11 @@ Tiers name the proof that owns the predicate:
 | C-LINEUP-05 | The floor counts eligible fit bodies: one to six never kicks off (forfeit 0-3, or 0-0 void when both are short), scoped to kicked-off fixtures. | A, B, C |
 | C-LINEUP-08 | The shape a side fields is one of the closed catalogue's twelve ids, and so is every property a manager may name; an unknown label is never fielded as a shape. | A, B, C |
 | C-LINEUP-06 | A shirt is scored overall plus twelve for an exact job and five for one in the same family; slots 1..N fill best-first in the published order with slot 1 keeper or stand-in first, and a short XI keeps unique shirts 1..N with trailing slots empty. | A, B, C |
-| C-LINEUP-07 | No two starters share a shirt and the man given a shirt stands in that shirt, on the briefing and at kick-off, even after a shape change; a short XI fills shirts 1..N contiguously and trailing slots stay empty. | A, B, C |
+| C-LINEUP-07 | No two active players share a shirt or a base: at kick-off (and on the briefing) every starter stands in his own shirt's slot of the live formation, a short XI fills shirts 1..N contiguously with the keeper in shirt 1 and trailing slots empty, a mid-match shape change reseats the active players into contiguous slots 1..N of the new shape, and shirts survive substitutions, stand-in keepers and snapshots. | A, B, C |
 | C-LINEUP-09 | The preferred shape survives matchday selection unless the best alternative clears the stubbornness bar, and equality keeps the preferred. | A, B, C |
 | C-LINEUP-10 | The chosen shape and XI are a pure function of the profile and the day's pool: the same squad gives the same shape and the same eleven. | A, B, C |
 | C-LINEUP-11 | The shape the briefing shows, the shape the head-up display shows and the shape the engine fields are one value per fixture. | A, B |
+| C-LINEUP-12 | Turkey's matchday foreign law holds: 1. Lig league play and, in Season 1, a 1. Lig club's Türkiye Kupası tie keep at most six foreigners on the pitch at once, checked on the starting eleven and at every live substitution, relaxing only when enforcing the cap would leave fewer than seven eligible fit players and only by the smallest amount needed; the Süper Lig has no on-pitch foreign cap and the cup has none from Season 2. In Season 1 the cup keeps contracted seniors who are domestic-unlisted or over the foreign or senior-foreign cap eligible while pending and other ineligible rows and cup-tied players stay barred; from Season 2 each club reads its own tier's A-list in the cup. | A |
 
 ## The defect this domain fixes
 
@@ -48,6 +49,12 @@ availability is strict: no injured or suspended body is ever fielded to reach
 eleven. A side with seven to ten fit bodies kicks off short with an empty bench,
 slot 1 filled first by the best fit keeper or the highest-`def` stand-in, and
 every fit body holding a unique shirt in `1..N`.
+
+`C-LINEUP-12` reads `TurkeyLineupLaw` on its own: it counts Turkey's foreigners
+from the club's player rows, allows a 1. Lig eleven six foreigners beyond the
+seven-player relaxation, and recomputes the Season 1 cup exemption and the
+Season 2 tier A-list from the registration table. The engine filters live
+substitutions through the same on-pitch cap.
 
 ## Tier B calibration census
 

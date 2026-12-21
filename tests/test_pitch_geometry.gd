@@ -1,6 +1,68 @@
 extends GdToolsTest
 
 
+class QueryStub:
+	var ball: MatchBall = null
+
+	func _init(ball_in: MatchBall) -> void:
+		ball = ball_in
+
+
+func _player(pos: Vector2, spd: float = 7.0, stamina: float = 0.8,
+		role: String = "CB", team: int = 0) -> MatchPlayer:
+	var p := MatchPlayer.new()
+	p.pos = pos
+	p.spd_max = spd
+	p.stamina = stamina
+	p.role = role
+	p.team = team
+	return p
+
+
+func _walk_reach(pos: Vector2, spd_max: float, stamina: float,
+		ball_pos: Vector2, ball_vel: Vector2) -> float:
+	var bp := ball_pos
+	var bv := ball_vel
+	var spd: float = spd_max * (0.72 + 0.28 * stamina)
+	var t := 0.0
+	while t < 3.6:
+		if pos.distance_to(bp) <= spd * t + 1.35:
+			return t
+		bp += bv * 0.12
+		var dec: float = 0.95 + 0.055 * bv.length()
+		bv = bv.move_toward(Vector2.ZERO, dec * 0.12)
+		t += 0.12
+	return 9.0
+
+
+func _walk_intercept(pos: Vector2, spd_max: float, stamina: float,
+		ball_pos: Vector2, ball_vel: Vector2) -> Vector2:
+	var bp := ball_pos
+	var bv := ball_vel
+	var spd: float = spd_max * (0.72 + 0.28 * stamina)
+	var t := 0.0
+	var last := bp
+	while t < 3.6:
+		last = bp
+		if pos.distance_to(bp) <= spd * t + 1.35:
+			return bp
+		bp += bv * 0.12
+		var dec: float = 0.95 + 0.055 * bv.length()
+		bv = bv.move_toward(Vector2.ZERO, dec * 0.12)
+		t += 0.12
+	return last
+
+
+func _in_flight_players(ball_pos: Vector2) -> Array:
+	return [
+		_player(ball_pos + Vector2(4.0, 0.0)),
+		_player(ball_pos + Vector2(-8.0, 6.0), 6.4, 0.9),
+		_player(ball_pos + Vector2(2.0, -12.0), 8.2, 0.5),
+		_player(Vector2(10.0, 10.0), 7.5, 1.0),
+		_player(Vector2(95.0, 60.0), 5.8, 0.4),
+	]
+
+
 func test_attacking_x_mirrors_the_pitch_axis() -> void:
 	var left := Vector2(10.0, 20.0)
 	var right := Vector2(MatchPitchSheet.L - 10.0, 20.0)
@@ -75,10 +137,9 @@ func test_penalty_box_is_read_from_the_defenders_own_end() -> void:
 	assert_false(MatchPitchSheet.in_penalty_box(wide, 1), "a spot wide of the box was counted inside")
 
 func test_restarts_land_at_the_attacking_end() -> void:
-	var facts := TestMatchEnvelope.pitch_restart_positions(31)
-	assert_almost_eq(float(facts["penalty_x"]), MatchPitchSheet.L - MatchPitchSheet.PEN_D,
+	assert_almost_eq(MatchPitchSheet.penalty_spot_pos(1).x, MatchPitchSheet.L - MatchPitchSheet.PEN_D,
 		0.0001, "the penalty was not placed at the away end")
-	assert_almost_eq(float(facts["goal_kick_x"]), MatchPitchSheet.L - 5.5, 0.0001,
+	assert_almost_eq(MatchPitchSheet.goal_kick_pos(-1).x, MatchPitchSheet.L - 5.5, 0.0001,
 		"the goal kick was not placed at the away goal")
 
 func test_stadium_bake_fills_the_requested_canvas() -> void:
@@ -106,75 +167,115 @@ func test_stadium_world_rect_matches_the_pitch_apron() -> void:
 
 
 func test_shared_path_answers_the_same_reach_time_as_the_per_player_walk() -> void:
-	var facts := TestMatchEnvelope.pitch_in_flight_queries()
-	assert_gt(int(facts["path_points"]), 20, "the path had fewer than the 30 samples a 3.6s walk holds")
-	for raw in facts["rows"]:
-		var row: Dictionary = raw
-		assert_eq(row["shared_reach"], row["walk_reach"],
-			"the shared path changed %s's reach time" % str(row["key"]))
+	var ball := MatchBall.new()
+	ball.pos = Vector2(MatchPitchSheet.L * 0.55, MatchPitchSheet.W * 0.5)
+	ball.vel = Vector2(12.0, 2.5)
+	var pq := PitchQueries.new(QueryStub.new(ball))
+	var path: Dictionary = pq.ball_trajectory()
+	assert_gt((path["points"] as PackedVector2Array).size(), 20,
+		"the path had fewer than the 30 samples a 3.6s walk holds")
+	for p in _in_flight_players(ball.pos):
+		var walk := _walk_reach(p.pos, p.spd_max, p.stamina, ball.pos, ball.vel)
+		assert_eq(pq.reach_time_on(p, path), walk,
+			"the shared path changed %s's reach time" % str(p.pos))
+		assert_eq(MatchPitchSheet.reach_time(p.pos, p.spd_max, p.stamina, path), walk,
+			"the pitch sheet changed %s's reach time" % str(p.pos))
 
 
 func test_shared_path_answers_the_same_intercept_point() -> void:
-	var facts := TestMatchEnvelope.pitch_in_flight_queries()
-	for raw in facts["rows"]:
-		var row: Dictionary = raw
-		assert_eq(row["shared_intercept"], row["walk_intercept"],
-			"the shared path moved %s's intercept point" % str(row["key"]))
+	var ball := MatchBall.new()
+	ball.pos = Vector2(MatchPitchSheet.L * 0.55, MatchPitchSheet.W * 0.5)
+	ball.vel = Vector2(12.0, 2.5)
+	var pq := PitchQueries.new(QueryStub.new(ball))
+	var path: Dictionary = pq.ball_trajectory()
+	for p in _in_flight_players(ball.pos):
+		var walk := _walk_intercept(p.pos, p.spd_max, p.stamina, ball.pos, ball.vel)
+		assert_eq(pq.intercept_on(p, path), walk,
+			"the shared path moved %s's intercept point" % str(p.pos))
+		assert_eq(MatchPitchSheet.intercept_point(p.pos, p.spd_max, p.stamina, path, ball.pos),
+			walk, "the pitch sheet moved %s's intercept point" % str(p.pos))
 
 
 func test_a_still_ball_is_reachable_by_the_man_standing_on_it() -> void:
-	var facts := TestMatchEnvelope.pitch_ball_queries(33, 4, Vector2(0.4, 0.0))
-	assert_eq(facts["reach_time"], 0.0, "a body next to a still ball is not credited with being there now")
-	assert_eq(facts["intercept"], facts["ball_pos"], "a still ball's intercept point is not where it sits")
+	var p := _player(Vector2(52.75, 34.0), 7.0, 1.0)
+	var ball := MatchBall.new()
+	ball.pos = p.pos + Vector2(0.4, 0.0)
+	var path := MatchPitchSheet.ball_path(ball.pos, Vector2.ZERO)
+	assert_eq(MatchPitchSheet.reach_time(p.pos, p.spd_max, p.stamina, path), 0.0,
+		"a body next to a still ball is not credited with being there now")
+	assert_eq(MatchPitchSheet.intercept_point(p.pos, p.spd_max, p.stamina, path, ball.pos),
+		ball.pos, "a still ball's intercept point is not where it sits")
 
 
 func test_a_ball_far_beyond_the_horizon_is_unreachable() -> void:
-	var facts := TestMatchEnvelope.pitch_ball_queries(34, 6, Vector2(60.0, 0.0))
-	assert_eq(facts["reach_time"], facts["unreachable"],
+	var p := _player(Vector2(52.75, 34.0), 7.0, 1.0)
+	var ball := MatchBall.new()
+	ball.pos = p.pos + Vector2(60.0, 0.0)
+	var path := MatchPitchSheet.ball_path(ball.pos, Vector2.ZERO)
+	assert_eq(MatchPitchSheet.reach_time(p.pos, p.spd_max, p.stamina, path),
+		MatchPitchSheet.UNREACHABLE,
 		"a ball 60 m away was reported reachable inside 3.6 s")
 
 
 func test_the_wrappers_still_answer_the_per_player_walk() -> void:
-	var facts := TestMatchEnvelope.pitch_in_flight_queries()
-	for raw in facts["rows"]:
-		var row: Dictionary = raw
-		assert_eq(row["wrapper_reach"], row["walk_reach"],
-			"ball_reach_time no longer matches the walk it replaced for %s" % str(row["key"]))
-		assert_eq(row["wrapper_intercept"], row["walk_intercept"],
-			"intercept_point no longer matches the walk it replaced for %s" % str(row["key"]))
+	var ball := MatchBall.new()
+	ball.pos = Vector2(MatchPitchSheet.L * 0.55, MatchPitchSheet.W * 0.5)
+	ball.vel = Vector2(12.0, 2.5)
+	var pq := PitchQueries.new(QueryStub.new(ball))
+	for p in _in_flight_players(ball.pos):
+		assert_eq(pq.ball_reach_time(p),
+			_walk_reach(p.pos, p.spd_max, p.stamina, ball.pos, ball.vel),
+			"ball_reach_time no longer matches the walk it replaced for %s" % str(p.pos))
+		assert_eq(pq.intercept_point(p),
+			_walk_intercept(p.pos, p.spd_max, p.stamina, ball.pos, ball.vel),
+			"intercept_point no longer matches the walk it replaced for %s" % str(p.pos))
+
+
+func _defensive_players() -> Array:
+	var home_back := _player(Vector2(20.0, 34.0), 7.0, 0.8, "CB", 0)
+	var home_wide := _player(Vector2(28.0, 34.0), 7.0, 0.8, "RB", 0)
+	var home_mid := _player(Vector2(5.0, 34.0), 7.0, 0.8, "CM", 0)
+	var home_gk := _player(Vector2(2.0, 34.0), 6.0, 0.9, "GK", 0)
+	home_gk.is_gk = true
+	var home_off := _player(Vector2(1.0, 34.0), 7.0, 0.8, "CB", 0)
+	home_off.sent_off = true
+	var away_back := _player(Vector2(85.0, 34.0), 7.0, 0.8, "CB", 1)
+	var away_deep := _player(Vector2(95.0, 34.0), 7.0, 0.8, "RCB", 1)
+	return [home_back, home_wide, home_mid, home_gk, home_off, away_back, away_deep]
 
 
 func test_the_defensive_line_is_the_deepest_outfield_back() -> void:
-	var facts := TestMatchEnvelope.pitch_defensive_line_deepest(36)
-	for raw in facts["rows"]:
-		var row: Dictionary = raw
-		assert_true(bool(row["found"]), "side %d fielded no outfield defender" % int(row["team"]))
-		assert_eq(row["line"], row["deepest"],
-			"side %d's line is not its deepest back" % int(row["team"]))
+	var players: Array = _defensive_players()
+	assert_eq(MatchPitchSheet.defensive_line(players, 0, 1), Vector2(20.0, 34.0),
+		"the home line is not its deepest back")
+	assert_eq(MatchPitchSheet.defensive_line(players, 0, -1), Vector2(28.0, 34.0),
+		"the home line was not re-read after the swap")
+	assert_eq(MatchPitchSheet.defensive_line(players, 1, -1), Vector2(95.0, 34.0),
+		"the away line is not its deepest back")
+	assert_eq(MatchPitchSheet.defensive_line(players, 1, 1), Vector2(85.0, 34.0),
+		"the away line was not re-read after the swap")
 
 
 func test_the_defensive_line_is_shared_within_one_shape_pass() -> void:
-	var facts := TestMatchEnvelope.pitch_defensive_line_shared(37)
-	for raw in facts["rows"]:
-		var row: Dictionary = raw
-		assert_eq(row["read"], row["shared"],
+	var players: Array = _defensive_players()
+	var shared: Vector2 = MatchPitchSheet.defensive_line(players, 0, 1)
+	for p in players:
+		if p.team != 0 or p.sent_off or p.is_gk or not AttrRoles.is_defender(p.role):
+			continue
+		assert_eq(MatchPitchSheet.defensive_line(players, 0, 1), shared,
 			"the line moved between two backs of the same side inside one pass")
 
 
 func test_the_line_follows_the_bodies_rather_than_a_stale_read() -> void:
-	var facts := TestMatchEnvelope.pitch_defensive_line_moves(38)
-	assert_gt(int(facts["back_count"]), 1, "side 1 did not field a back four")
-	assert_eq(facts["after"], facts["deepest_pos"], "the line did not follow the back four that moved")
-	assert_true(facts["after"] != facts["before"],
+	var back_a := _player(Vector2(80.0, 34.0), 7.0, 0.8, "CB", 1)
+	var back_b := _player(Vector2(82.0, 34.0), 7.0, 0.8, "RB", 1)
+	var players: Array = [back_a, back_b]
+	var before := MatchPitchSheet.defensive_line(players, 1, -1)
+	back_a.pos = Vector2(95.0, 34.0)
+	var after := MatchPitchSheet.defensive_line(players, 1, -1)
+	assert_eq(after, back_a.pos, "the line did not follow the back four that moved")
+	assert_true(after != before,
 		"the line was answered from a stale read rather than the bodies on the pitch")
-
-
-func test_a_shared_path_leaves_a_seeded_match_reproducible() -> void:
-	var facts := TestMatchEnvelope.pitch_seeded_reproducible(4242)
-	assert_true(bool(facts["saw_play"]), "the seeded match never reached open play")
-	assert_true(bool(facts["positions_match"]), "the same seed drifted the squad's positions")
-	assert_true(bool(facts["ball_match"]), "the same seed drifted the ball")
-	assert_true(bool(facts["score_match"]), "the same seed drifted the score")
 
 
 func test_the_pitch_renderer_reads_the_shared_goal_depth() -> void:

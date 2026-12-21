@@ -217,14 +217,200 @@ func test_the_manager_card_stops_above_the_control_bar_on_a_short_screen() -> vo
 	var rows: Array = []
 	for i in range(12):
 		rows.append("row %d" % i)
-	var room: float = HudControlsPage.rect(vp).position.y - 8.0 - 140.0 - 70.0
-	var most: int = maxi(1, int(room / 16.0))
 	var fitted: Array = hud.fit(rows, vp)
-	assert_eq(fitted.size(), most, "the card did not cap itself to the room above the bar")
-	assert_eq(str(fitted[most - 1]), "…", "the capped card lost its trailing ellipsis")
-	assert_lte(140.0 + 70.0 + float(fitted.size()) * 16.0, HudControlsPage.rect(vp).position.y,
+	var rect: Rect2 = HudManagers.card_rect(fitted.size(), vp)
+	assert_lt(fitted.size(), rows.size(), "the card did not cap itself to the space above the ticker")
+	assert_eq(str(fitted[fitted.size() - 1]), "…", "the capped card lost its trailing ellipsis")
+	assert_lte(rect.end.y, HudLayout.commentary_rect(vp).position.y - 4.0,
+		"the capped card still runs into the commentary bar")
+	assert_false(HudControlsPage.rect(vp, true).intersects(rect),
 		"the capped card still runs into the control bar")
+	assert_false(HudLayout.sim_chip_rect(vp, true).intersects(rect),
+		"the capped card runs into the simulating chip")
 	assert_eq(hud.fit(rows.slice(0, 2), vp).size(), 2, "a short card was capped for no reason")
+
+func test_the_manager_card_clears_the_hud_pill_on_compact_screens() -> void:
+	var card := HudManagers.new(Color.BLACK, Color.WHITE, Color.WHITE, Color.GRAY)
+	for vp in [Vector2(913.0, 411.0), Vector2(800.0, 360.0), Vector2(640.0, 300.0)]:
+		var rows: Array = card.fit(["r0", "r1", "r2", "r3"], vp)
+		var rect: Rect2 = HudManagers.card_rect(rows.size(), vp)
+		var toggle: Rect2 = HudLayout.hud_toggle_rect(vp, true)
+		assert_false(rect.intersects(toggle),
+			"the manager card covers the HIDE HUD pill at %s" % vp)
+		assert_false(rect.intersects(HudLayout.sim_chip_rect(vp, true)),
+			"the manager card covers the simulating chip at %s" % vp)
+		assert_false(rect.intersects(HudLayout.commentary_rect(vp)),
+			"the manager card covers the commentary bar at %s" % vp)
+		assert_false(rect.intersects(HudStatsPage.rect(vp)),
+			"the manager card covers the stats panel at %s" % vp)
+		assert_false(rect.intersects(HudControlsPage.rect(vp, true)),
+			"the manager card covers the phone control bar at %s" % vp)
+		assert_gte(rect.position.x, 0.0, "the manager card starts off-screen at %s" % vp)
+		assert_lte(rect.end.x, vp.x, "the manager card runs off the right edge at %s" % vp)
+		assert_gte(rect.position.y, 0.0, "the manager card starts above the screen at %s" % vp)
+		assert_lte(rect.end.y, vp.y, "the manager card runs off the bottom at %s" % vp)
+		if vp.y >= 360.0:
+			assert_eq(rows.size(), 4, "a phone card dropped a change row at %s" % vp)
+		else:
+			assert_eq(rows.size(), 0, "a tiny screen had no room for a change row at %s" % vp)
+
+func test_a_phone_manager_card_leaves_hide_hud_tappable_above_the_card() -> void:
+	var eng := MatchEngine.new(8112)
+	eng.teams[1]["subs_made"] = 3
+	eng.events = [
+		_sub_event(9400, 1, "D. One", "S. One", 78, 3, 0, 1),
+		_sub_event(9401, 1, "D. Two", "S. Two", 78, 3, 1, 1),
+		_sub_event(9402, 1, "D. Three", "S. Three", 78, 3, 2, 1),
+	]
+	var hud := _hud(eng)
+	hud.touch = true
+	hud.ui_scale = hud.get_viewport().get_visible_rect().size.y / 411.0
+	hud.manager_card.tick(0.1, eng, hud.game)
+	hud.queue_redraw()
+	await get_tree().process_frame
+	var vp: Vector2 = hud.design_vp()
+	assert_true(HudLayout.is_compact(vp), "the phone design space did not read as compact: %s" % vp)
+	var toggle: Rect2 = HudLayout.hud_toggle_rect(vp, true)
+	assert_false(hud.manager_card.box.intersects(toggle),
+		"the phone manager card covers the HIDE HUD pill")
+	assert_false(hud.manager_card.box.intersects(HudLayout.sim_chip_rect(vp, true)),
+		"the phone manager card covers the simulating chip")
+	assert_false(hud.manager_card.box.intersects(HudLayout.commentary_rect(vp)),
+		"the phone manager card covers the commentary bar")
+	assert_eq(hud.manager_card._heading(), "TRIPLE CHANGE", "the phone toast lost its triple heading")
+	var rows: Array = hud.manager_card.wrapped_rows(eng, hud.f_med, vp)
+	var joined := " ".join(PackedStringArray(rows))
+	assert_eq(rows.size(), 4, "the phone triple toast lost a row: " + joined)
+	assert_false(joined.contains("…"), "the phone triple toast cut a change short: " + joined)
+	assert_eq(hud.button_at(toggle.get_center()), "hud",
+		"the phone manager card stole the HIDE HUD tap")
+	var mid: Vector2 = hud.manager_card.box.get_center()
+	assert_eq(hud.button_at(mid), "manager_card", "the phone toast is not tappable")
+	var saved: Rect2 = hud.manager_card.box
+	hud.manager_card.box = toggle
+	assert_eq(hud.button_at(toggle.get_center()), "hud",
+		"an overlapping manager card outranked the HIDE HUD pill")
+	hud.manager_card.box = saved
+	hud.queue_free()
+
+func _sub_event(eid: int, t: int, on_name: String, off_name: String, minute: int,
+		batch_size: int, batch_index: int, window: int = 2,
+		at_half_time: bool = false, reason: String = "tired") -> Dictionary:
+	return {
+		"id": eid, "type": "substitution", "team": t, "minute": minute,
+		"manager": "P. Guardiola", "on_name": on_name, "off_name": off_name,
+		"text": "%s also comes on for %s." % [on_name, off_name],
+		"window": window, "at_half_time": at_half_time,
+		"batch_size": batch_size, "batch_index": batch_index, "reason": reason,
+	}
+
+func test_the_manager_card_groups_a_double_change_into_one_toast() -> void:
+	var eng := MatchEngine.new(8106)
+	eng.teams[0]["subs_made"] = 3
+	eng.events = [
+		_sub_event(9000, 0, "P. Foden", "B. Silva", 72, 2, 0),
+		_sub_event(9001, 0, "J. Doku", "M. Kovačić", 72, 2, 1),
+	]
+	var hud := _hud(eng)
+	hud.manager_card.tick(0.1, eng, hud.game)
+	assert_true(hud.manager_card.visible(), "a double change did not show the toast")
+	assert_eq(hud.manager_card._heading(), "DOUBLE CHANGE", "the grouped toast lost its heading")
+	var vp: Vector2 = get_viewport().get_visible_rect().size
+	var rows: Array = hud.manager_card.wrapped_rows(eng, hud.f_med, vp)
+	var joined := " ".join(PackedStringArray(rows))
+	assert_true(joined.contains("P. Foden on for B. Silva"),
+		"the grouped toast lost the first change: " + joined)
+	assert_true(joined.contains("J. Doku on for M. Kovačić"),
+		"the grouped toast lost the second change: " + joined)
+	assert_true(joined.contains("3/5 changes · window 2/3"),
+		"the grouped toast lost its single counter: " + joined)
+	assert_false(joined.contains("…"), "the grouped toast cut a change short: " + joined)
+	hud.queue_redraw()
+	await get_tree().process_frame
+	assert_gt(hud.manager_card.box.size.y, 70.0 + 16.0 * 2.0,
+		"the card did not grow for two changes")
+	hud.queue_free()
+
+func test_the_manager_card_groups_a_triple_change_at_the_extra_time_break() -> void:
+	var eng := MatchEngine.new(8107)
+	eng.teams[1]["subs_made"] = 3
+	eng.events = [
+		_sub_event(9100, 1, "A. One", "B. Two", 90, 3, 0, 3, true, "extra_time"),
+		_sub_event(9101, 1, "C. Three", "D. Four", 90, 3, 1, 3, true, "extra_time"),
+		_sub_event(9102, 1, "E. Five", "F. Six", 90, 3, 2, 3, true, "extra_time"),
+	]
+	var hud := _hud(eng)
+	hud.manager_card.tick(0.1, eng, hud.game)
+	assert_eq(hud.manager_card._heading(), "TRIPLE CHANGE", "a triple change lost its heading")
+	var vp: Vector2 = get_viewport().get_visible_rect().size
+	var rows: Array = hud.manager_card.wrapped_rows(eng, hud.f_med, vp)
+	var joined := " ".join(PackedStringArray(rows))
+	for pair in [["A. One", "B. Two"], ["C. Three", "D. Four"], ["E. Five", "F. Six"]]:
+		assert_true(joined.contains("%s on for %s" % [pair[0], pair[1]]),
+			"the triple toast lost %s: %s" % [pair[0], joined])
+	assert_true(joined.contains("3/5 changes · window 3/3 · at the extra-time break"),
+		"the triple toast lost its break counter: " + joined)
+	hud.queue_free()
+
+func test_the_manager_card_marks_a_half_time_batch() -> void:
+	var eng := MatchEngine.new(8108)
+	eng.teams[0]["subs_made"] = 2
+	eng.events = [
+		_sub_event(9200, 0, "P. Foden", "B. Silva", 45, 2, 0, 0, true, "half_time"),
+		_sub_event(9201, 0, "J. Doku", "M. Kovačić", 45, 2, 1, 0, true, "half_time"),
+	]
+	var hud := _hud(eng)
+	hud.manager_card.tick(0.1, eng, hud.game)
+	assert_eq(hud.manager_card._heading(), "DOUBLE CHANGE", "a half-time batch lost its heading")
+	var vp: Vector2 = get_viewport().get_visible_rect().size
+	var rows: Array = hud.manager_card.wrapped_rows(eng, hud.f_med, vp)
+	var joined := " ".join(PackedStringArray(rows))
+	assert_true(joined.contains("2/5 changes · window 0/3 · at the interval"),
+		"a half-time batch lost its interval counter: " + joined)
+	hud.queue_free()
+
+func test_the_manager_card_groups_matching_stoppage_changes_without_batch_metadata() -> void:
+	var eng := MatchEngine.new(8110)
+	eng.teams[0]["subs_made"] = 2
+	eng.events = [
+		_sub_event(9250, 0, "P. Foden", "B. Silva", 64, 1, 0, 2),
+		_sub_event(9251, 0, "J. Doku", "M. Kovačić", 64, 1, 0, 2),
+	]
+	var hud := _hud(eng)
+	hud.manager_card.tick(0.1, eng, hud.game)
+	assert_eq(hud.manager_card._heading(), "DOUBLE CHANGE",
+		"matching stoppage changes were not grouped without batch metadata")
+	hud.queue_free()
+
+func test_the_manager_card_keeps_injury_changes_apart() -> void:
+	var eng := MatchEngine.new(8111)
+	eng.events = [
+		_sub_event(9260, 0, "P. Foden", "B. Silva", 70, 2, 0, 2, false, "injury"),
+		_sub_event(9261, 0, "J. Doku", "M. Kovačić", 70, 2, 1, 2, false, "injury"),
+	]
+	var hud := _hud(eng)
+	hud.manager_card.tick(0.1, eng, hud.game)
+	assert_eq(hud.manager_card._heading(), "INJURY CHANGE",
+		"injury changes were grouped as an ordinary batch")
+	hud.queue_free()
+
+func test_the_manager_card_keeps_separate_changes_apart() -> void:
+	var eng := MatchEngine.new(8109)
+	eng.events = [
+		_sub_event(9300, 0, "P. Foden", "B. Silva", 60, 1, 0, 1),
+		_sub_event(9301, 0, "J. Doku", "M. Kovačić", 64, 1, 0, 2),
+	]
+	var hud := _hud(eng)
+	hud.manager_card.tick(0.1, eng, hud.game)
+	assert_eq(hud.manager_card._heading(), "CHANGE", "two separate changes merged their heading")
+	var vp: Vector2 = get_viewport().get_visible_rect().size
+	var rows: Array = hud.manager_card.wrapped_rows(eng, hud.f_med, vp)
+	var joined := " ".join(PackedStringArray(rows))
+	assert_true(joined.contains("J. Doku") and joined.contains("M. Kovačić"),
+		"the newer separate change did not replace the card: " + joined)
+	assert_false(joined.contains("P. Foden"),
+		"a separate earlier change leaked into the new card: " + joined)
+	hud.queue_free()
 
 func _assert_rows_fit(rows: Array, font: Font, width: float) -> void:
 	for row in rows:

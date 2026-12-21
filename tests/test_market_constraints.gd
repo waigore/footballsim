@@ -631,7 +631,8 @@ func test_breaches_are_capped_and_deduplicated() -> void:
 	assert_true(_sign(season) != "", "the cap deal was not signed")
 	MarketConstraints.clear()
 	for index in range(70):
-		MarketConstraints._record([{"id": "C-CAP-%02d" % index, "deal_id": "d", "detail": "x"}])
+		ConstraintOracles.record("market", [{"id": "C-CAP-%02d" % index, "deal_id": "d",
+			"detail": "x"}])
 	assert_eq(MarketConstraints.breaches().size(), MarketConstraints.CAP,
 		"the breach log must cap at %d" % MarketConstraints.CAP)
 	MarketConstraints.clear()
