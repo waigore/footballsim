@@ -81,7 +81,7 @@ func sub_window_available(t: int, at_half_time: bool = false) -> bool:
 func _unused_outfield(_t: int) -> Array:
 	return []
 
-func _bring_on(_t: int, _off, _for_gk: bool = false, _at_half_time: bool = false,
+func _bring_on(_t: int, _off: Variant, _for_gk: bool = false, _at_half_time: bool = false,
 		_meta: Dictionary = {}) -> bool:
 	return false
 
@@ -95,5 +95,6 @@ func _narrate(_kind: String, _fields: Dictionary, steps: int = 1) -> String:
 			rng.randi()
 	return ""
 
-func _emit(_kind: String, _text: String, _team: int, _player, _extra: Dictionary = {}) -> void:
+func _emit(_kind: String, _text: String, _team: int, _player: Variant,
+		_extra: Dictionary = {}) -> void:
 	pass
