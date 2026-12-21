@@ -1,4 +1,4 @@
-extends "res://scripts/sim/match_engine/match_engine_core.gd"
+extends "res://scripts/sim/match_engine/match_engine_contact.gd"
 
 
 const XG_SCALE := MatchPricingSheet.XG_SCALE

@@ -1,9 +1,6 @@
 extends "res://scripts/sim/match_engine/match_engine_play.gd"
 
 
-const ASSIST_WINDOW := 16.0
-
-
 func _check_rules() -> void:
 	if out_of_play:
 		return
@@ -24,50 +21,11 @@ func _check_rules() -> void:
 		}
 		MatchPhaseConstraints.audit("goal_line", self)
 		if verdict == "goal_mouth":
-			var carrier = by_id.get(ball.owner_id, null) if ball.owner_id >= 0 else null
-			var carried := MatchKeeperSheet.goal_line_carrier_scores(ball, carrier, goal_team)
-			if bool(carried["scored"]):
-				if bool(carried["attacker_shot"]):
-					stats[carrier.team]["xg"] += 0.85
-					stats[carrier.team]["shots"] += 1
-					stats[carrier.team]["on_target"] += 1
-					if trace_enabled:
-						_trace("shot", MatchTrace.shot_fields(carrier, "carried", 0.85, ball))
-				_score_goal(goal_team)
-				return
-			var was_shot: bool = ball.shot_team >= 0 and not ball.shot_saved
-			var gk = _gk_of(goal_team)
-			if gk != null:
-				var cross_y: float = cross.x
-				var save_p: float = ball.shot_save_p
-				if save_p < 0.0:
-					save_p = line_save_chance(gk, goal_team, cross_y, ball.vel.length())
-				gk_debug.append("GOALCHECK reach_p=%.2f z=%.1f speed=%.1f" % [save_p, ball.z, ball.vel.length()])
-				var contact := keeper_contact(gk, goal_team, cross_y)
-				if MatchKeeperSheet.keeper_line_hold(save_p, bool(contact["reachable"]),
-						ball.planned_goal, rng.randf()):
-					var incoming_speed: float = ball.vel.length()
-					_place_line_save(gk, contact, ball.vel)
-					ball.shot_team = -1
-					ball.shot_saved = true
-					ball.shot_save_p = -1.0
-					ball.shot_branch = ""
-					gk.cooldown = 0.5
-					if was_shot:
-						gk.stats["saves"] += 1
-						stats[goal_team]["saves"] += 1
-						if trace_enabled:
-							_trace("save", MatchTrace.save_fields(gk, "goal_line", ball))
-						_emit("save", _narrate("save", {"player": gk.name, "credit": _shot_credit(gk), "how": "goal_line", "xg": ball.shot_xg}), goal_team, gk)
-						_flash(1.0)
-					_audit_contact_save(contact, true, incoming_speed, ball.vel.length())
-					return
-				_audit_contact_save(contact, false)
-			_score_goal(goal_team)
+			_resolve_goal_mouth(goal_team, cross)
 			return
-		if verdict == "post" or verdict == "bar":
-			if _woodwork(goal_team, verdict, goal_line, cross):
-				return
+		if (verdict == "post" or verdict == "bar") \
+				and _woodwork(goal_team, verdict, goal_line, cross):
+			return
 		_goal_line_out(goal_team, goal_line, cross.x)
 		return
 	if ball.pos.y <= 0.0 or ball.pos.y >= W:
@@ -75,79 +33,58 @@ func _check_rules() -> void:
 		return
 
 
-func _place_line_save(gk: MatchPlayer, contact: Dictionary, incoming: Vector2) -> void:
-	var point: Vector2 = contact["contact"]
-	var body: Vector2 = contact["body"]
-	gk.pos = point
-	gk.target = point
-	gk.vel = Vector2.ZERO
-	var inward := Vector2(attacking_dir(gk.team), 0.0)
-	var out_speed: float = AttrKeeper.rebound_speed(gk, incoming.length(), rng.randf())
-	ball.pos = point
-	ball.vel = MatchContact.deflect(incoming, point - body, inward, out_speed)
-	ball.z = AttrKeeper.REBOUND_Z
-	ball.vz = AttrKeeper.REBOUND_VZ
-
-
-func _audit_contact_save(contact: Dictionary, saved: bool, incoming_speed: float = 0.0,
-		outgoing_speed: float = 0.0) -> void:
-	if not MatchContactConstraints.enabled:
+func _resolve_goal_mouth(goal_team: int, cross: Vector2) -> void:
+	var carrier = by_id.get(ball.owner_id, null) if ball.owner_id >= 0 else null
+	var carried := MatchKeeperSheet.goal_line_carrier_scores(ball, carrier, goal_team)
+	if bool(carried["scored"]):
+		if bool(carried["attacker_shot"]):
+			stats[carrier.team]["xg"] += 0.85
+			stats[carrier.team]["shots"] += 1
+			stats[carrier.team]["on_target"] += 1
+			if trace_enabled:
+				_trace("shot", MatchTrace.shot_fields(carrier, "carried", 0.85, ball))
+		_score_goal(goal_team)
 		return
-	var body: Vector2 = contact["body"]
-	var point: Vector2 = contact["contact"] if saved else body
-	var line: Vector2 = contact["line"]
-	var record := {
-		"reachable": bool(contact["reachable"]), "saved": saved, "mutated": saved,
-		"stretch": float(contact["stretch"]),
-		"origin_distance": point.distance_to(body) if saved else 0.0,
-		"origin_gap": point.distance_to(line) if saved else 0.0,
-	}
-	if saved:
-		record["incoming_speed"] = incoming_speed
-		record["outgoing_speed"] = outgoing_speed
-	MatchContactConstraints.audit("save", record)
+	var was_shot: bool = ball.shot_team >= 0 and not ball.shot_saved
+	var gk = _gk_of(goal_team)
+	if gk != null:
+		var cross_y: float = cross.x
+		var save_p: float = ball.shot_save_p
+		if save_p < 0.0:
+			save_p = line_save_chance(gk, goal_team, cross_y, ball.vel.length())
+		gk_debug.append("GOALCHECK reach_p=%.2f z=%.1f speed=%.1f" % [save_p, ball.z, ball.vel.length()])
+		var contact := keeper_contact(gk, goal_team, cross_y)
+		if MatchKeeperSheet.keeper_line_hold(save_p, bool(contact["reachable"]),
+				ball.planned_goal, rng.randf()):
+			var incoming_speed: float = ball.vel.length()
+			MatchKeeperSheet.place_line_save(gk, ball, contact, ball.vel,
+				attacking_dir(gk.team), rng.randf())
+			ball.shot_team = -1
+			ball.shot_saved = true
+			ball.shot_save_p = -1.0
+			ball.shot_branch = ""
+			gk.cooldown = 0.5
+			if was_shot:
+				gk.stats["saves"] += 1
+				stats[goal_team]["saves"] += 1
+				if trace_enabled:
+					_trace("save", MatchTrace.save_fields(gk, "goal_line", ball))
+				_emit("save", _narrate("save", {"player": gk.name, "credit": _shot_credit(gk), "how": "goal_line", "xg": ball.shot_xg}), goal_team, gk)
+				_flash(1.0)
+			MatchKeeperSheet.audit_contact_save(contact, true, incoming_speed, ball.vel.length())
+			return
+		MatchKeeperSheet.audit_contact_save(contact, false)
+	_score_goal(goal_team)
 
 
 func _score_goal(conceding_team: int, end_period: bool = false) -> void:
 	_reset_duel()
-	var scoring_team = 1 - conceding_team
-	var scorer_id := int(ball.last_touch_id)
-	if not ball.last_touch_fair and ball.fair_touch_id >= 0:
-		scorer_id = int(ball.fair_touch_id)
-	var scorer = by_id.get(scorer_id, null)
-	var own_goal: bool = scorer != null and scorer.team == conceding_team
-	var penalty: bool = bool(penalty_live) and penalty_live_team == scoring_team
-	score[scoring_team] += 1
-	teams[scoring_team]["score"] = score[scoring_team]
-	stats[scoring_team]["goals"] += 1
-	var scorer_name = "Unknown"
-	var assister = null
-	if own_goal:
-		scorer_name = scorer.name
-		scorer.stats["own_goals"] = scorer.stats.get("own_goals", 0) + 1
-		assister = _assister_for(scorer, scoring_team,
-			int((ball.last_touch_by_team as Array)[scoring_team]),
-			float((ball.last_touch_time_by_team as Array)[scoring_team]))
-		if verbose:
-			var recent := []
-			for i in range(maxi(0, events.size() - 4), events.size()):
-				recent.append(events[i]["type"])
-			_vlog("OWNGOAL %s gk=%s team=%d conceding=%d pos=(%.1f,%.1f) vel=(%.1f,%.1f) z=%.2f lasttouch=%.1fs shot_team=%d dirs=%d/%d recent=%s" % [scorer.name, str(scorer.is_gk), scorer.team, conceding_team, ball.pos.x, ball.pos.y, ball.vel.x, ball.vel.y, ball.z, clock - ball.last_touch_time, ball.shot_team, teams[0]["dir"], teams[1]["dir"], str(recent)])
-	elif scorer != null:
-		scorer_name = scorer.name
-		scorer.stats["goals"] += 1
-		scorer.celebrate = 3.0
-		assister = _assister_for(scorer, scoring_team, int(ball.assist_id), float(ball.assist_time))
-	if assister != null:
-		assister.stats["assists"] += 1
-		_add_involvement(assister, "assist", "Assist for %s" % scorer_name, assister.pos)
-	last_goal = {
-		"team": scoring_team, "conceded_by": conceding_team,
-		"scorer": scorer_name, "minute": minute_of(clock), "own_goal": own_goal,
-		"penalty": penalty,
-		"assist": assister.name if assister != null else "",
-		"assist_key": str(assister.key) if assister != null else "",
-	}
+	var credit := _credit_goal(conceding_team)
+	var scoring_team: int = int(credit["scoring_team"])
+	var scorer = credit["scorer"]
+	var own_goal: bool = bool(credit["own_goal"])
+	var penalty: bool = bool(credit["penalty"])
+	var assister = credit["assister"]
 	phase = "goal"
 	goal_timer = 3.4
 	ball.planned_goal = false
@@ -160,10 +97,7 @@ func _score_goal(conceding_team: int, end_period: bool = false) -> void:
 	_resolve_goal_net()
 	_credit_stoppage("goal")
 	_advance_stoppage(scoring_team)
-	var goal_extra := {"xg": 0.0, "own_goal": own_goal, "penalty": penalty}
-	if assister != null:
-		goal_extra["assist_key"] = str(assister.key)
-		goal_extra["assist_name"] = str(assister.name)
+	var goal_extra := MatchGoalSheet.goal_extra(own_goal, penalty, assister)
 	_emit("goal", _narrate("goal", {"player": scorer.name if scorer != null else "Unknown",
 		"assist": str(last_goal.get("assist", "")), "own_goal": own_goal,
 		"penalty": penalty,
@@ -174,9 +108,10 @@ func _score_goal(conceding_team: int, end_period: bool = false) -> void:
 		"minute": minute_of(clock)}, 0 if own_goal else 1), scoring_team, scorer,
 		goal_extra)
 	flash = 1.0
-	_begin_celebration(scoring_team, scorer, own_goal)
+	var hub: Vector2 = scorer.pos if scorer != null and not own_goal else ball.pos
+	MatchGoalSheet.celebration(players, scoring_team,
+		scorer.id if scorer != null else -1, hub)
 	_flash(1.0)
-
 	if not directed:
 		manager.on_event("goal", {"team": scoring_team})
 	if scorer != null:
@@ -190,44 +125,42 @@ func _score_goal(conceding_team: int, end_period: bool = false) -> void:
 	MatchPhaseConstraints.audit("goal", self)
 
 
-func _begin_celebration(scoring_team: int, scorer: Variant, own_goal: bool) -> void:
-	var hub: Vector2 = ball.pos
-	if scorer != null and not own_goal:
-		hub = scorer.pos
-	for p in players:
-		if p.sent_off:
-			continue
-		if p.team != scoring_team:
-			p.target = p.pos
-			p.vel *= 0.2
-			p.run_until = 0.0
-			continue
-		var is_scorer: bool = scorer != null and p.id == scorer.id
-		p.celebrate = 3.0 if is_scorer else 2.6
-		p.speed_scale = 0.58
-		if p.is_gk:
-			p.target = p.pos
-			p.vel *= 0.35
-			continue
-		if is_scorer:
-			p.target = hub
-			continue
-		var ang := float((p.id * 47) % 360) * TAU / 360.0
-		var rad := 1.8 + float(p.id % 5) * 0.65
-		p.target = hub + Vector2(cos(ang), sin(ang)) * rad
-		p.run_until = 0.0
-
-
-func _assister_for(scorer: Variant, scoring_team: int, candidate_id: int,
-		candidate_time: float) -> Variant:
-	var helper = by_id.get(candidate_id, null)
-	if helper == null or scorer == null:
-		return null
-	if helper.team != scoring_team or helper.id == scorer.id:
-		return null
-	if clock - candidate_time >= ASSIST_WINDOW:
-		return null
-	return helper
+func _credit_goal(conceding_team: int) -> Dictionary:
+	var scoring_team: int = 1 - conceding_team
+	var credit := MatchGoalSheet.scorer_of(ball, by_id, conceding_team)
+	var scorer = credit["scorer"]
+	var own_goal: bool = bool(credit["own_goal"])
+	var penalty: bool = bool(penalty_live) and penalty_live_team == scoring_team
+	score[scoring_team] += 1
+	teams[scoring_team]["score"] = score[scoring_team]
+	stats[scoring_team]["goals"] += 1
+	var scorer_name = "Unknown"
+	var assister = null
+	if own_goal:
+		scorer_name = scorer.name
+		scorer.stats["own_goals"] = scorer.stats.get("own_goals", 0) + 1
+		var helper_id: int = int((ball.last_touch_by_team as Array)[scoring_team])
+		var helper_time: float = float((ball.last_touch_time_by_team as Array)[scoring_team])
+		assister = MatchGoalSheet.assister_for(scorer, by_id.get(helper_id, null),
+			scoring_team, clock - helper_time)
+		if verbose:
+			var recent := []
+			for i in range(maxi(0, events.size() - 4), events.size()):
+				recent.append(events[i]["type"])
+			_vlog("OWNGOAL %s gk=%s team=%d conceding=%d pos=(%.1f,%.1f) vel=(%.1f,%.1f) z=%.2f lasttouch=%.1fs shot_team=%d dirs=%d/%d recent=%s" % [scorer.name, str(scorer.is_gk), scorer.team, conceding_team, ball.pos.x, ball.pos.y, ball.vel.x, ball.vel.y, ball.z, clock - ball.last_touch_time, ball.shot_team, teams[0]["dir"], teams[1]["dir"], str(recent)])
+	elif scorer != null:
+		scorer_name = scorer.name
+		scorer.stats["goals"] += 1
+		scorer.celebrate = 3.0
+		assister = MatchGoalSheet.assister_for(scorer, by_id.get(int(ball.assist_id), null),
+			scoring_team, clock - float(ball.assist_time))
+	if assister != null:
+		assister.stats["assists"] += 1
+		_add_involvement(assister, "assist", "Assist for %s" % scorer_name, assister.pos)
+	last_goal = MatchGoalSheet.goal_record(scoring_team, conceding_team, scorer_name,
+		assister, own_goal, penalty, minute_of(clock))
+	return {"scoring_team": scoring_team, "scorer": scorer, "own_goal": own_goal,
+		"penalty": penalty, "assister": assister}
 
 
 func _woodwork(goal_team: int, frame: String, goal_line: float, cross: Vector2) -> bool:
