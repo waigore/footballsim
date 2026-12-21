@@ -19,6 +19,8 @@ func _best_outlet(p):
 func _stats_shot(p, xg: float, kind: String) -> void:
 	p.stats["shots"] += 1
 	stats[p.team]["shots"] += 1
+	if trace_enabled:
+		_trace("shot", MatchTrace.shot_fields(p, kind, xg, ball))
 
 func _header(p) -> void:
 	if p.offside_flag:

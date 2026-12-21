@@ -35,7 +35,8 @@
     "friendlies",
     "storyline",
     "pulse",
-    "match-narrative"
+    "match-narrative",
+    "match-trace"
   ],
   "facts": [
     {
@@ -919,6 +920,11 @@
       "cited_by": []
     },
     {
+      "id": "C-LINEUP-13",
+      "owner": "lineup",
+      "cited_by": []
+    },
+    {
       "id": "C-LOAN-01",
       "owner": "market",
       "cited_by": []
@@ -1225,7 +1231,9 @@
     {
       "id": "C-PERMIT-03",
       "owner": "market",
-      "cited_by": []
+      "cited_by": [
+        "lineup"
+      ]
     },
     {
       "id": "C-PERMIT-04",
@@ -1971,6 +1979,21 @@
     {
       "id": "C-NARR-04",
       "owner": "match-narrative",
+      "cited_by": []
+    },
+    {
+      "id": "C-TRACE-01",
+      "owner": "match-trace",
+      "cited_by": []
+    },
+    {
+      "id": "C-TRACE-02",
+      "owner": "match-trace",
+      "cited_by": []
+    },
+    {
+      "id": "C-TRACE-03",
+      "owner": "match-trace",
       "cited_by": []
     }
   ]

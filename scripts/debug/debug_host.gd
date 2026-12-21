@@ -11,6 +11,7 @@ var chrome: CanvasLayer = null
 var badge: DebugBadge = null
 var crumbs: DebugBreadcrumbs = null
 var feed: DebugBreadcrumbFeed = null
+var trace: DebugMatchTrace = null
 
 
 static func mount(host: Node, args: PackedStringArray = OS.get_cmdline_user_args(),
@@ -37,10 +38,18 @@ func _ready() -> void:
 	feed = DebugBreadcrumbFeed.new(game, crumbs)
 	feed.bind()
 	feed.poll()
+	trace = DebugMatchTrace.new()
+	trace.follow(game.get("engine"))
 
 
 func _process(_delta: float) -> void:
 	feed.poll()
+	trace.follow(game.get("engine"))
+
+
+func _exit_tree() -> void:
+	if trace != null:
+		trace.release()
 
 
 func _input(event: InputEvent) -> void:
