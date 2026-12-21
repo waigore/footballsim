@@ -113,7 +113,7 @@
   },
   {
    "id": "C-GEOM-12",
-   "text": "A split league partitions its locked table into disjoint bands. Band size, legs per pair and rounds per band are that league's own: every pre-split fixture has played, the bands are disjoint and exhaustive, each band's rounds stay inside the band, and no fixture crosses a band. A locked band plays no extra round. Scotland's two halves of six (five rounds, one meeting per pair) and Greece's bands of four, four and six after matchday 26 (six, six and ten extra matchdays, two meetings per pair, middle band on half points rounded up) are the proved cases.",
+   "text": "A split league partitions its locked table into disjoint bands. Band size, legs per pair and rounds per band are that league's own: every pre-split fixture has played, the bands are disjoint and exhaustive, each band's rounds stay inside the band, and no fixture crosses a band. A locked band plays no extra round. Scotland's two halves of six (five rounds, one meeting per pair), Greece's bands of four, four and six after matchday 26 (six, six and ten extra matchdays, two meetings per pair, middle band on half points rounded up), and Czechia's Chance Liga bands of six, four and six after matchday 30 (five extra matchdays in the top and bottom bands, one meeting per pair, top three seeds hosting three, the middle four locked) are the proved cases.",
    "tiers": [
     "A",
     "B",
