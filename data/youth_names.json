@@ -51,6 +51,10 @@
     "first": ["Ola", "Magnus", "Kristian", "Sander", "Jonas", "Emil", "Henrik", "Aksel", "Tobias", "Lars", "Fredrik", "Mathias", "Sindre", "Eirik", "Martin"],
     "last": ["Hansen", "Johansen", "Olsen", "Larsen", "Andersen", "Pedersen", "Nilsen", "Kristiansen", "Jensen", "Karlsen", "Johnsen", "Pettersen", "Eriksen", "Berg", "Haugen"]
   },
+  "Austria": {
+    "first": ["Lukas", "Maximilian", "David", "Florian", "Jakob", "Simon", "Tobias", "Paul", "Alexander", "Niklas", "Fabian", "Moritz", "Julian", "Raphael", "Matthias"],
+    "last": ["Gruber", "Huber", "Wagner", "Bauer", "Pichler", "Moser", "Steiner", "Mayer", "Hofer", "Leitner", "Berger", "Fuchs", "Eder", "Fischer", "Schmid"]
+  },
   "Czechia": {
     "first": ["Jakub", "Tomáš", "Martin", "Petr", "Lukáš", "David", "Adam", "Karel", "Vojtěch", "Ondřej", "Filip", "Matěj", "Jan", "Pavel", "Michal"],
     "last": ["Novák", "Svoboda", "Novotný", "Dvořák", "Černý", "Procházka", "Kučera", "Veselý", "Horák", "Němec", "Marek", "Pokorný", "Pospíšil", "Hájek", "Jelínek"]

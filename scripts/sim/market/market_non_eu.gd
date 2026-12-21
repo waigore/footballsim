@@ -10,6 +10,12 @@ static func matchday_cap(competition_id: String) -> int:
 	return _cap("matchday_non_eu_cap_by_competition", competition_id)
 
 
+static func on_pitch(competition_id: String) -> bool:
+	var table: Variant = MarketRules.section("registration").get(
+		"on_pitch_non_eu_by_competition", {})
+	return table is Dictionary and bool((table as Dictionary).get(competition_id, false))
+
+
 static func is_senior(player: Dictionary, season_year: int = -1) -> bool:
 	var year := season_year if season_year >= 0 else current_season_year()
 	var born := str(player.get("date_of_birth", ""))

@@ -183,13 +183,14 @@ func test_europe_groups_its_nations_in_authored_order_with_floors_and_ticks() ->
 		if str(item.get("kind", "")) == "nation":
 			nations.append(str(item["label"]))
 	assert_eq(nations, ["ENGLAND", "SPAIN", "GERMANY", "ITALY", "NETHERLANDS", "FRANCE",
-		"PORTUGAL", "BELGIUM", "SCOTLAND", "TURKEY", "GREECE", "CZECHIA", "NORWAY", "BRAZIL", "ARGENTINA"],
+		"PORTUGAL", "BELGIUM", "SCOTLAND", "TURKEY", "GREECE", "CZECHIA", "NORWAY", "AUSTRIA",
+		"BRAZIL", "ARGENTINA"],
 		"the nations are not in the authored order")
 	var floors := _ids_of(items, "wfloor:")
 	assert_eq(floors, ["wfloor:England", "wfloor:Spain", "wfloor:Germany", "wfloor:Italy",
 		"wfloor:Netherlands", "wfloor:France", "wfloor:Portugal", "wfloor:Belgium",
 		"wfloor:Scotland", "wfloor:Turkey", "wfloor:Greece", "wfloor:Czechia", "wfloor:Norway",
-		"wfloor:Brazil", "wfloor:Argentina"],
+		"wfloor:Austria", "wfloor:Brazil", "wfloor:Argentina"],
 		"the floor selects do not follow the authored order")
 	var select := _body_item(items, "wfloor:England")
 	assert_eq(str(select.get("label", "")), "PREMIER LEAGUE · 1 LEAGUE",
