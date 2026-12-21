@@ -766,5 +766,5 @@ func test_the_regions_file_loads_by_authority_not_dictionary_order() -> void:
 
 
 func test_the_season_order_reads_the_tier_graph() -> void:
-	assert_eq(LeagueSeason.COMPETITION_ORDER, LeagueTiers.order(),
+	assert_eq(LeagueSeasonCore.COMPETITION_ORDER, LeagueTiers.order(),
 		"the season's fixture order and the tier graph disagree")

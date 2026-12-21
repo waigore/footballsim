@@ -19,7 +19,7 @@ func before_all() -> void:
 
 func after_all() -> void:
 	for season in opened:
-		(season as LeagueSeason).close()
+		season.close()
 	opened.clear()
 	_clean()
 	TestScratch.save_dir = ""
@@ -34,7 +34,7 @@ func _clean() -> void:
 	TestScratch.clear(CACHE_DIR)
 
 
-func _fresh() -> LeagueSeason:
+func _fresh():
 	var current := MarketSandbox.open_cached("Turkey UX", SEED, ["TSL", "TL1"], true,
 		[], false, false)
 	assert_not_null(current, "the Turkey UX season was not created")
@@ -66,7 +66,7 @@ func _notes_of(out: Dictionary) -> Array:
 
 
 func test_turkey_rules_and_bands_read_the_tff_chain_and_ladder() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	var tsl := CompetitionProjectionRules.domestic(current, "TSL")
 	var tff := ["POINTS", "HEAD-TO-HEAD POINTS", "HEAD-TO-HEAD GOAL DIFFERENCE",
 		"HEAD-TO-HEAD GOALS FOR", "GOAL DIFFERENCE", "GOALS FOR", "FORFEIT LOSSES",
@@ -82,7 +82,7 @@ func test_turkey_rules_and_bands_read_the_tff_chain_and_ladder() -> void:
 	assert_true((tl1.get("special", []) as Array).has(
 		"1. LIG · 3RD–7TH LADDER · FINAL AT ATATÜRK OLYMPIC STADIUM"),
 		"the 1. Lig rules caption is silent on the play-off ladder")
-	var tl1_rules := current.save.rules_for("TL1")
+	var tl1_rules = current.save.rules_for("TL1")
 	assert_eq(LeagueTableChrome.bands_for(tl1_rules), ["promotion", "playoff", "relegation"],
 		"the 1. Lig table bands are wrong")
 	assert_eq(LeagueTableChrome.zone_for({"position": 1}, tl1_rules), "promotion",
@@ -107,7 +107,7 @@ func test_turkey_rules_and_bands_read_the_tff_chain_and_ladder() -> void:
 		"the 1. Lig closed floor does not read RELEGATED")
 	assert_false(bool((outcomes[16] as Dictionary).get("provisional", true)),
 		"the 1. Lig closed floor read provisional")
-	var tsl_rules := current.save.rules_for("TSL")
+	var tsl_rules = current.save.rules_for("TSL")
 	assert_eq(LeagueTableChrome.bands_for(tsl_rules), ["ucl", "uel", "uecl", "relegation"],
 		"the Super Lig table bands are wrong")
 	assert_eq(LeagueTableChrome.zone_for({"position": 1}, tsl_rules), "ucl",
@@ -121,7 +121,7 @@ func test_turkey_rules_and_bands_read_the_tff_chain_and_ladder() -> void:
 
 
 func test_turkey_registration_summary_exposes_foreign_quota_and_cup_exemption() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	var tsl := _club_of("TSL")
 	var tl1 := _club_of("TL1")
 	var tsl_summary := WikiRegistration.summary(tsl)
@@ -190,7 +190,7 @@ func test_turkey_registration_summary_exposes_foreign_quota_and_cup_exemption() 
 
 
 func test_turkey_squad_list_reads_the_28_slot_ceiling_and_hides_the_homegrown_floor() -> void:
-	var current := _fresh()
+	var current = _fresh()
 	var tsl := _club_of("TSL")
 	var reading := MarketLists.list_reading(tsl, "TSL")
 	assert_eq(int(reading.get("slots", 0)), 28,
