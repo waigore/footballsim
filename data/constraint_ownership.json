@@ -919,6 +919,11 @@
       "cited_by": []
     },
     {
+      "id": "C-LINEUP-13",
+      "owner": "lineup",
+      "cited_by": []
+    },
+    {
       "id": "C-LOAN-01",
       "owner": "market",
       "cited_by": []
@@ -1225,7 +1230,9 @@
     {
       "id": "C-PERMIT-03",
       "owner": "market",
-      "cited_by": []
+      "cited_by": [
+        "lineup"
+      ]
     },
     {
       "id": "C-PERMIT-04",
