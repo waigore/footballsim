@@ -15,7 +15,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var built := LeagueSeason.create("_europe_ui_pristine", "generated", "fixture_days", SEED,
+	var built := TestUefaMint.create("_europe_ui_pristine", "generated", "fixture_days", SEED,
 		["PL"], false, [], true)
 	assert_not_null(built, "the Europe UI pristine was not created")
 	TestSeasonMint.snapshot(built, SAVE_DIR)
@@ -25,7 +25,7 @@ func before_all() -> void:
 
 func after_all() -> void:
 	for season in opened:
-		(season as LeagueSeason).close()
+		season.close()
 	opened.clear()
 	open_ready = false
 	_clean()
@@ -40,11 +40,9 @@ func _clean() -> void:
 	TestScratch.clear(CACHE_DIR)
 
 
-func _europe(name: String) -> LeagueSeason:
+func _europe(name: String):
 	assert_true(open_ready, "the Europe UI pristine was never minted")
-	var previous: LeagueSeason = null
-	if LeagueSeason.active != null:
-		previous = LeagueSeason.active
+	var previous = TestUefaMint.active()
 	var season := TestSeasonMint.restore(SAVE_DIR, name, TestSeasonMint.PRISTINE, previous)
 	assert_not_null(season, "%s was not restored" % name)
 	opened.append(season)
@@ -57,7 +55,7 @@ class PanelStub extends RefCounted:
 
 
 class Fake extends RefCounted:
-	var season: LeagueSeason = null
+	var season = null
 	var touch := false
 	var mode := LeagueModes.MODE_HUB
 	var panel := PanelStub.new()
@@ -91,7 +89,7 @@ func _screen(touch: bool = false, name: String = "Europe UI") -> Fake:
 	return fake
 
 
-func _settle(season: LeagueSeason, competition_id: String, round_id: String) -> void:
+func _settle(season, competition_id: String, round_id: String) -> void:
 	PLDatabase.execute(
 		"UPDATE league_fixture SET status = 'played', home_goals = 2, away_goals = 1 "
 		+ "WHERE competition_id = ? AND stage = ?;", [competition_id, round_id])
@@ -106,7 +104,7 @@ func _settle(season: LeagueSeason, competition_id: String, round_id: String) -> 
 	LeagueUefaState.advance(season, competition_id, round_id)
 
 
-func _run_to(season: LeagueSeason, competition_id: String, last: String) -> void:
+func _run_to(season, competition_id: String, last: String) -> void:
 	for rid in LeagueUefa.round_ids(competition_id):
 		var round_id := str(rid)
 		if not LeagueUefa.has_stage(competition_id, round_id):
@@ -132,7 +130,7 @@ func _kinds(items: Array) -> Dictionary:
 
 func test_the_club_page_reads_its_coefficient() -> void:
 	var fake := _screen(false)
-	var save := fake.season.save
+	var save = fake.season.save
 	var entrant := ""
 	for row in PLDatabase.rows(
 			"SELECT member_id FROM competition_member WHERE competition_id = 'UCL' "
@@ -259,7 +257,7 @@ func test_the_rankings_tab_names_both_horizons() -> void:
 
 func test_the_entrants_list_captions_a_rebuilt_champions_path() -> void:
 	var fake := _screen(false)
-	var save := fake.season.save
+	var save = fake.season.save
 	fake.state.europe = {"comp": "UCL", "tab": "entrants", "round": ""}
 	var view: Dictionary = LeagueEuropeView.stage(fake)
 	assert_eq(str(view["entrants_caption"]), "",
@@ -584,7 +582,7 @@ func test_europe_actions_open_stage_draw_and_tick() -> void:
 
 
 class CalFake extends RefCounted:
-	var season: LeagueSeason = null
+	var season = null
 	var state := LeagueUiState.new()
 	var pages = null
 	var touch := false

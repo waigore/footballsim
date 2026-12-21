@@ -5,7 +5,7 @@ var SAVE_DIR := TestScratch.dir("saves_uefa_ledger")
 var CACHE_DIR := TestScratch.dir("cache_uefa_ledger")
 const SEED := 909091
 
-var season: LeagueSeason = null
+var season = null
 var played := false
 
 
@@ -16,7 +16,7 @@ func before_all() -> void:
 	TestScratch.clear(CACHE_DIR)
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	season = LeagueSeason.create("_uefa_ledger", "generated", "fixture_days", SEED,
+	season = TestUefaMint.create("_uefa_ledger", "generated", "fixture_days", SEED,
 		["PL"], false, [], true)
 	assert_not_null(season, "no ledger season")
 
