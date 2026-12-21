@@ -175,6 +175,11 @@
    "GRE",
    "eu_eea",
    "swiss"
+  ],
+  "CZE": [
+   "CZE",
+   "eu_eea",
+   "swiss"
   ]
  },
  "rows": [
