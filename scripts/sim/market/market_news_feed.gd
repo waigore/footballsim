@@ -87,8 +87,19 @@ static func feed(season_index: int = -1, limit: int = 50, date: String = "") -> 
 		bindings.append(date)
 	bindings.append(maxi(limit, 1))
 	sql += " ORDER BY id DESC LIMIT ?;"
+	var rows := PLDatabase.rows(sql, bindings)
+	var players: Array = []
+	var clubs: Array = []
+	for row in rows:
+		var item: Dictionary = row
+		players.append(str(item.get("player_id", "")))
+		clubs.append(str(item.get("from_club_id", "")))
+		clubs.append(str(item.get("to_club_id", "")))
+		clubs.append(str(item.get("club_id", "")))
+	PLRepository.shared().player_names_by_ids(players)
+	PLRepository.shared().club_names_by_ids(clubs)
 	var out: Array = []
-	for row in PLDatabase.rows(sql, bindings):
+	for row in rows:
 		out.append(_enrich(row as Dictionary))
 	return out
 
