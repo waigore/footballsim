@@ -7,6 +7,8 @@ const GREECE := {"cup": "GFC", "second": "GSL2", "second_label": "SUPER LEAGUE 2
 	"top": "GSL", "top_label": "SUPER LEAGUE", "field": R1_FIELD}
 const CZECHIA := {"cup": "CZC", "second": "CZ2", "second_label": "CHANCE NARODNI LIGA",
 	"top": "CZ1", "top_label": "CHANCE LIGA", "field": 32}
+const AUSTRIA := {"cup": "OFC", "second": "AL2", "second_label": "2. LIGA",
+	"top": "ABL", "top_label": "BUNDESLIGA", "field": 52, "top_round": "R1"}
 
 
 static func rows(played_index: int, winners: Dictionary, runners: Dictionary) -> Array:
@@ -31,7 +33,8 @@ static func stagger(spec: Dictionary, played_index: int) -> Array:
 		var row: Dictionary = cell
 		out.append(LeagueCupPoolRows._row(cup, str(row["club"]), "R1", str(row["source"])))
 	for club_id in LeagueCupPoolRows._tier(str(spec["top"]), played_index):
-		out.append(LeagueCupPoolRows._row(cup, str(club_id), "R32", str(spec["top_label"])))
+		out.append(LeagueCupPoolRows._row(cup, str(club_id), str(spec.get("top_round", "R32")),
+			str(spec["top_label"])))
 	return out
 
 

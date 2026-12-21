@@ -47,10 +47,10 @@ Jobs Alloy and lineup 50%/family stay unfiled. Cup draw reveal is live
 
 - Club-manager career, tactics, VAR, referee bias, photoreal/3D: Match Out.
 - Training, live data, seed refresh, amateur drops: Season Out.
-- Licensed data: fourteen nations ship. Portuguese third tier, Belgian national
-  division, Scottish lower tiers, Greek Gamma Ethniki and Czech ČFL/MSFL are
-  cup stubs only; Scotland plays no Super Cup. Norway's and Poland's pyramids
-  are documented pre-seed (`DR-20261219-01` #1907, `DR-20261221-01` #1902).
+- Licensed data: sixteen nations ship. Portuguese tier 3, Belgian national
+  division, Scottish lower tiers, Greek Gamma Ethniki, Czech ČFL/MSFL and
+  Austrian Regionalliga are stubs; no Scottish or Austrian Super Cup. Poland's pyramid
+  is documented pre-seed (`DR-20261221-01` #1902).
   Club World Cup: Out.
 - UEFA FFP, Super Cup, live FX: Finances/Transfers/UEFA Out.
 - Cup replays, qualifying, away goals, geography: Cups Out.
