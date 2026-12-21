@@ -669,13 +669,47 @@ MOL_CUP = {
     },
 }
 
+## The ÖFB-Cup of the 2026/27 house cut: a 64-club pure single-leg knockout in
+## which every club enters round one (32 ties) — the 40 Regionalliga stubs, the
+## 12 eligible 2. Liga clubs (the four B-teams excluded) and the 12 Bundesliga
+## clubs. Lower-tier hosting through the semi-finals, extra time then penalties
+## throughout, and a neutral final at the Wörthersee Stadion in Klagenfurt. The
+## winner takes Austria's UEL Q3 main-path place. No Austrian Supercup — that
+## competition was discontinued in 2004.
+OFB_CUP = {
+    "id": "OFC", "name": "ÖFB-Cup", "short_name": "ÖFB-CUP",
+    "country": "Austria", "prefix": "OFC-", "kind": "cup",
+    "rules": {
+        "bench": {"named": 9, "changes": 5, "stoppages": 3,
+                  "et_extra_sub": True, "et_extra_opportunity": True},
+        "season_start": "2026-07-18", "season_end": "2027-05-01",
+        "entrants": {"R1": 64},
+        "rounds": [
+            {"id": "R1", "name": "First round", "date": "2026-07-18", "ties": 32, "legs": 1,
+             "extra_time": True, "host": "lower", "regional": False},
+            {"id": "R32", "name": "Second round", "date": "2026-09-23", "ties": 16, "legs": 1,
+             "extra_time": True, "host": "lower", "regional": False},
+            {"id": "R16", "name": "Round of 16", "date": "2026-10-28", "ties": 8, "legs": 1,
+             "extra_time": True, "host": "lower", "regional": False},
+            {"id": "QF", "name": "Quarter-finals", "date": "2027-02-03", "ties": 4, "legs": 1,
+             "extra_time": True, "host": "lower", "regional": False},
+            {"id": "SF", "name": "Semi-finals", "date": "2027-04-07", "ties": 2, "legs": 1,
+             "extra_time": True, "host": "lower", "regional": False},
+            {"id": "F", "name": "Final", "date": "2027-05-01", "ties": 1, "legs": 1,
+             "extra_time": True, "host": "neutral", "venue": "Wörthersee Stadion",
+             "regional": False},
+        ],
+        "europe": {"competition": "UEL", "round": "Q3MP"},
+    },
+}
+
 CUPS = {c["id"]: c for c in (FA_CUP, CARABAO_CUP, COMMUNITY_SHIELD, COPA_DEL_REY, SUPERCOPA,
                              DFB_POKAL, DFL_SUPERCUP, COPPA_ITALIA, SUPERCOPPA_ITALIANA,
                              KNVB_BEKER, JOHAN_CRUIJFF_SCHAAL, COUPE_DE_FRANCE,
                              TROPHEE_DES_CHAMPIONS, TACA_DE_PORTUGAL, TACA_DA_LIGA,
                              SUPERTACA, CROKY_CUP, BELGIAN_SUPER_CUP, SCOTTISH_CUP,
                              SCOTTISH_LEAGUE_CUP, TURKIYE_KUPASI, TURKISH_SUPER_CUP,
-                             GREEK_FOOTBALL_CUP, GREEK_SUPER_CUP, MOL_CUP)}
+                             GREEK_FOOTBALL_CUP, GREEK_SUPER_CUP, MOL_CUP, OFB_CUP)}
 
 ## Season one's results, by club name so a refresh can rename a club without
 ## moving its prior slot. The Community Shield pairs the 2025-26 champion with
@@ -961,6 +995,10 @@ NAME_POOLS = {
     "Czechia": {
         "first": ["J.", "M.", "T.", "P.", "L.", "D.", "A.", "K.", "V.", "R.", "O.", "S.", "F.", "B.", "N.", "H."],
         "last": ["Novák", "Svoboda", "Novotný", "Dvořák", "Černý", "Procházka", "Kučera", "Veselý", "Horák", "Němec", "Marek", "Pokorný", "Pospíšil", "Hájek", "Jelínek", "Král", "Růžička", "Beneš", "Fiala", "Sedláček", "Doležal", "Zeman", "Kolář", "Navrátil"],
+    },
+    "Austria": {
+        "first": ["L.", "M.", "D.", "F.", "J.", "S.", "T.", "P.", "A.", "N.", "K.", "B.", "C.", "R.", "G.", "V."],
+        "last": ["Gruber", "Huber", "Wagner", "Bauer", "Pichler", "Moser", "Steiner", "Mayer", "Hofer", "Leitner", "Berger", "Fuchs", "Eder", "Fischer", "Schmid", "Winkler", "Weber", "Schwarz", "Maier", "Schneider", "Reiter", "Mayr", "Schmidt", "Wimmer"],
     },
 }
 
