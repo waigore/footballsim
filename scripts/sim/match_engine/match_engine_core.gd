@@ -342,13 +342,6 @@ func _fill_attr_cache(p: MatchPlayer) -> void:
 	p.aerial = Attrs.aerial(p)
 
 
-func _carried_condition(key: String) -> float:
-	var carried: Variant = bench_rules.get("stamina", {})
-	if carried is Dictionary and (carried as Dictionary).has(key):
-		return clampf(float((carried as Dictionary)[key]), 0.0, 1.0)
-	return 1.0
-
-
 func _gk_of(t: int):
 	for p in players:
 		if p.team == t and p.is_gk and not p.sent_off:

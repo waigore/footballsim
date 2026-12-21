@@ -2,19 +2,11 @@ extends "res://scripts/sim/match_engine/match_engine_bench.gd"
 
 
 func _most_tired_outfield(t: int):
-	var worst = null
-	var worst_stamina = 1e9
-	var worst_distance = -1.0
-	for p in players:
-		if p.team != t or p.is_gk or p.sent_off or p.celebrate > 0.0:
-			continue
-		var distance: float = p.pos.distance_to(to_world(t, p.base))
-		if p.stamina < worst_stamina - 0.0001 \
-				or (absf(p.stamina - worst_stamina) <= 0.0001 and distance > worst_distance):
-			worst_stamina = p.stamina
-			worst_distance = distance
-			worst = p
-	return worst
+	return MatchStaminaSheet.most_tired(players, t, Callable(self, "_home_distance_for"))
+
+
+func _home_distance_for(p: MatchPlayer) -> float:
+	return p.pos.distance_to(to_world(p.team, p.base))
 
 
 func _tick_injuries(dt: float) -> void:

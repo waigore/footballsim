@@ -203,7 +203,8 @@ func _bring_on(t: int, off, for_gk: bool = false, at_half_time: bool = false,
 	if candidate.is_empty():
 		return false
 	_audit_selection(t, off, for_gk or off.is_gk, plan)
-	var expected := clampf(_carried_condition(str(candidate.get("id", ""))), 0.25, 1.0)
+	var expected := MatchStaminaSheet.substitute_stamina(bench_rules,
+		str(candidate.get("id", "")))
 	var np = _make_player(candidate, t, 200 + t * 40 + int(teams[t]["subs_made"]))
 
 	np.role = off.role
