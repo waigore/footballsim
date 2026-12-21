@@ -22,6 +22,8 @@ func before_all() -> void:
 	season = TestPristineSeasons.create("Czech Pair", "generated", "fixture_days", SEED, PAIR)
 	assert_not_null(season, "the Czech pair was not created")
 	TestSeasonMint.mark_finished(season)
+	CzechSplit.maybe_apply(season)
+	TestSeasonMint.mark_finished(season)
 	TestSeasonMint.snapshot(season, SAVE_DIR, SNAP)
 
 
@@ -79,9 +81,24 @@ func _rank(competition_id: String, order: Array) -> void:
 
 
 func _sink(competition_id: String, bottom: Array) -> void:
+	if competition_id == CzechSplit.CZ1:
+		_relock(bottom)
 	for i in range(bottom.size()):
 		PLDatabase.execute("UPDATE league_table SET points = ? WHERE club_id = ? "
 			+ "AND competition_id = ?;", [-10 - i, str(bottom[i]), competition_id])
+
+
+func _relock(bottom: Array) -> void:
+	var lock := CzechSplit.locked(season.save, CzechSplit.CZ1)
+	var ids: Array = []
+	for club_id in _ids(CzechSplit.CZ1):
+		if not bottom.has(club_id):
+			ids.append(club_id)
+	ids.append_array(bottom)
+	lock["championship"] = ids.slice(0, CzechSplit.CHAMP)
+	lock["middle"] = ids.slice(CzechSplit.CHAMP, CzechSplit.CHAMP + CzechSplit.MIDDLE)
+	lock["relegation"] = ids.slice(CzechSplit.CHAMP + CzechSplit.MIDDLE)
+	season.save.put_meta(CzechSplit.META, JSON.stringify(lock))
 
 
 func _filial() -> String:
