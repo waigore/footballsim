@@ -68,5 +68,6 @@ static func install_fixtures(season: LeagueSeason, hemisphere_comps: Array, inde
 			for fx in built:
 				fx["kickoff"] = FixtureCalendar.add_years(str(fx["kickoff"]), index)
 		if not built.is_empty() and season.record.fixtures.install(built, str(cid), false):
+			FixtureScheduler.settle(season.save)
 			done += 1
 	return done
