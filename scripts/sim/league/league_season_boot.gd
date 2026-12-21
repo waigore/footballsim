@@ -288,6 +288,7 @@ static func open(slug: String) -> LeagueSeasonCore:
 
 	ScottishSplit.recover(season)
 	GreekSplit.recover(season)
+	CzechSplit.recover(season)
 
 
 	season.record.interest.force_watch()

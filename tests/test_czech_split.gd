@@ -223,7 +223,7 @@ func test_reopen_reinstalls_from_the_lock() -> void:
 	assert_true(CzechSplit.maybe_apply(season), "the split did not lock")
 	PLDatabase.execute("DELETE FROM league_fixture WHERE competition_id = 'CZ1' AND matchday > 30;")
 	assert_false(SplitLock.post_installed(season, "CZ1", 30), "the post-split fixtures remained")
-	ScottishSplit.recover(season)
+	CzechSplit.recover(season)
 	assert_eq(_post_rows().size(), 30, "reopen did not restore thirty fixtures")
 	assert_true(bool(CzechSplit.locked(season.save, "CZ1").get("settled", false)),
 		"reopen did not settle the lock")

@@ -28,6 +28,11 @@ static func settle(season: LeagueSeason) -> bool:
 	return SplitLock.settle(season, META)
 
 
+static func recover(season: LeagueSeason) -> void:
+	if maybe_apply(season):
+		settle(season)
+
+
 static func maybe_apply(season: LeagueSeason) -> bool:
 	var step := SplitLock.next_step(season, SPEC)
 	if step.has("rows"):
