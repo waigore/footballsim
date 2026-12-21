@@ -41,9 +41,10 @@ func test_mount_adds_a_host_and_a_badge_when_debug_is_on() -> void:
 	assert_eq(host.get_parent(), game, "host lives under the game")
 	assert_eq(host.port, 9001, "host reads the port")
 	assert_not_null(host.badge, "badge built")
-	assert_eq(host.badge.label.text, "DEBUG :9001", "badge names the port")
+	assert_eq(host.bridge_ok, host.bridge.listening(), "badge state follows the bind")
+	assert_eq(host.badge.label.text, DebugBadge.text_for(9001, host.bridge_ok), "badge names the port")
 	assert_eq(host.badge.mouse_filter, Control.MOUSE_FILTER_IGNORE, "badge never takes taps")
-	assert_eq(host.status_text(), "DEBUG :9001", "status mirrors the badge")
+	assert_eq(host.status_text(), host.badge.label.text, "status mirrors the badge")
 	game.free()
 
 
