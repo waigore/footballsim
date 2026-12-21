@@ -22,7 +22,7 @@ The lineup's invariants live in one machine-readable registry,
   Citations resolve against `data/constraint_ownership.json` (#676); an absent
   owner registry is `pending` until it lands.
 
-The domain has thirteen predicates (see the table): the eligibility, availability,
+The domain has thirteen predicates: the eligibility, availability,
 keeper and saved-XI facts, the seven-body floor, the catalogue and matchday
 pick — shirt score and fill order (`C-LINEUP-06`), one man per shirt
 (`C-LINEUP-07`), a catalogue shape (`C-LINEUP-08`), the preferred survives the
