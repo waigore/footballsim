@@ -30,7 +30,7 @@ static func shift(season: LeagueSeason, years: int) -> int:
 		if not cups.has(str(cid)):
 			cups.append(str(cid))
 	for cid in cups:
-		if _shift_competition(str(cid), years, label):
+		if shift_competition(str(cid), years, label):
 			touched += 1
 	if not season.save.actives.is_empty():
 		season.save.rules = season.save.rules_for(str(season.save.actives[0]))
@@ -38,7 +38,7 @@ static func shift(season: LeagueSeason, years: int) -> int:
 	return touched
 
 
-static func _shift_competition(competition_id: String, years: int, label: String) -> bool:
+static func shift_competition(competition_id: String, years: int, label: String) -> bool:
 	var comp := PLRepository.shared().competition(competition_id)
 	var stored: Variant = comp.get("rules", {})
 	if not stored is Dictionary or (stored as Dictionary).is_empty():

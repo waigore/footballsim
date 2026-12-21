@@ -13,7 +13,7 @@ One SQLite database feeds it.
 | `data/pl_scoring_envelope.json` | PL scoring bands and the frozen 1X2 Poisson baseline |
 | `user://cache/pl_seed_v<N>.sqlite` | Per-version working copy; in-sim stats land here |
 
-A `db_version` bump clears the cache and in-sim stats.
+A `db_version` bump clears cache and stats.
 
 ## Competitions
 
@@ -39,7 +39,7 @@ Thirty-one cups and supercups ship in the seed (`FAC`, `EFLC`, `CS`, `CDR`,
 `SCO`, `CC`, `BSC`, `SCUP`, `SLC`, `CDB`, `SCB`, `CAR`, `SCA`, `TK`, `TSK`,
 `GFC`, `GSC`, `CZC`, `NMC`, `OFC`; wiki
 [Domestic cups](https://github.com/waigore/footballsim/wiki/domestic-cups)).
-Pools need **stub** clubs.
+Pools need **stubs**.
 
 ## Tool
 
