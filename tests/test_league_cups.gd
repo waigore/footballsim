@@ -589,6 +589,8 @@ func test_greece_cup_map_reads_the_two_league_tiers() -> void:
 		"the cup map omits Super League 2")
 	assert_eq(int(LeagueCup.LEAGUE_TIER.get("GSL", 0)), 1, "Super League 1 has no tier")
 	assert_eq(int(LeagueCup.LEAGUE_TIER.get("GSL2", 0)), 2, "Super League 2 has no tier")
+	assert_eq(LeagueCup.COUNTRY_LEAGUES.get("Australia", []), ["ALM"],
+		"the cup map lost the A-League")
 	var fixture := {"competition_id": "GFC", "stage": "R1", "home": "a", "away": "b"}
 	assert_true(LeagueCup.is_cup_fixture(fixture), "a Greek Cup tie did not read as a cup fixture")
 
