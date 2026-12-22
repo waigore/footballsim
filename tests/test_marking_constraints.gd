@@ -11,6 +11,26 @@ func _restore() -> void:
 	MarkingConstraints.clear()
 
 
+func _board_run(seed_in: int, script: Array) -> Dictionary:
+	var sheet := MatchDugoutSheet.new(seed_in, 0.0, [0, 0], "ENG-MUN1", "ENG-MCI1")
+	sheet.phase = "play"
+	for raw in script:
+		var step: Dictionary = raw
+		sheet.clock = float(int(step["minute"])) * 60.0
+		for raw_event in step.get("events", []):
+			var event: Dictionary = raw_event
+			sheet.manager.on_event(str(event["kind"]), event.get("data", {}))
+		sheet.manager.tick(60.0)
+	var styles: Array = []
+	var boards: Array = []
+	var changes: Array = []
+	for t in range(2):
+		styles.append(sheet.style_of(t))
+		boards.append(sheet.manager.tactics_for(t).to_dict())
+		changes.append(int(sheet.manager.changes[t]))
+	return {"styles": styles, "boards": boards, "changes": changes}
+
+
 func test_the_pickup_band_belongs_to_the_marking_side() -> void:
 	assert_almost_eq(MatchMarking.band({"marking": "man"}), 30.0, 0.001, "man marking lost its band")
 	assert_almost_eq(MatchMarking.band({"marking": "zonal"}), 26.0, 0.001, "zonal marking lost its band")
@@ -111,7 +131,7 @@ func test_the_dugout_emits_closed_values_within_the_cap() -> void:
 				{"kind": "goal", "data": {"team": seed_value % 2}},
 				{"kind": "card", "data": {"team": 1 - seed_value % 2, "red": minute == 72}},
 			]})
-		var out := TestMatchEnvelope.dugout_board_run(2000 + seed_value, script)
+		var out := _board_run(2000 + seed_value, script)
 		for t in range(2):
 			var style: Dictionary = out["styles"][t]
 			assert_true(Tactics.PRESS_TRIGGERS.has(str(style["press_trigger"])),
@@ -136,7 +156,7 @@ func _replay(seed_value: int) -> Array:
 	for minute in [8, 19, 34, 47, 63, 78, 88]:
 		script.append({"minute": minute,
 			"events": [{"kind": "goal", "data": {"team": minute % 2}}]})
-	var out := TestMatchEnvelope.dugout_board_run(seed_value, script)
+	var out := _board_run(seed_value, script)
 	var lines: Array = []
 	for t in range(2):
 		var board: Dictionary = out["boards"][t]
@@ -210,7 +230,7 @@ func test_seeded_wired_matches_stay_closed_and_breach_free() -> void:
 					"data": {"team": 1 - team, "red": minute == 67}})
 			events.append({"kind": "opponent_tactics", "data": {"team": 1 - team}})
 			script.append({"minute": minute, "events": events})
-		var out := TestMatchEnvelope.dugout_board_run(4000 + seed_value, script)
+		var out := _board_run(4000 + seed_value, script)
 		for t in range(2):
 			var style: Dictionary = out["styles"][t]
 			assert_true(Tactics.PRESS_TRIGGERS.has(str(style["press_trigger"])),

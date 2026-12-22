@@ -3,7 +3,7 @@ extends RefCounted
 
 
 const KEY_INDEX := "season_index_%s"
-const KEY_LABEL := "season_label_%s"
+const KEY_LABEL := SeasonHemisphere.KEY_LABEL
 
 
 static func index_of(save: LeagueSave, hemisphere: String) -> int:
@@ -14,10 +14,7 @@ static func index_of(save: LeagueSave, hemisphere: String) -> int:
 
 
 static func label_of(save: LeagueSave, hemisphere: String) -> String:
-	var key := KEY_LABEL % hemisphere
-	if save.meta.has(key):
-		return str(save.meta[key])
-	return save.season_label()
+	return SeasonHemisphere.label(save, hemisphere)
 
 
 static func set_season(save: LeagueSave, hemisphere: String, index: int, label: String) -> void:
@@ -68,5 +65,20 @@ static func install_fixtures(season: LeagueSeason, hemisphere_comps: Array, inde
 			for fx in built:
 				fx["kickoff"] = FixtureCalendar.add_years(str(fx["kickoff"]), index)
 		if not built.is_empty() and season.record.fixtures.install(built, str(cid), false):
+			FixtureScheduler.settle(season.save)
 			done += 1
 	return done
+
+
+static func restart_cups(season: LeagueSeason, hemisphere: String, label: String) -> int:
+	var ids := SeasonHemisphere.cups(season, hemisphere)
+	if ids.is_empty():
+		return 0
+	var binds: Array = []
+	for cid in ids:
+		SeasonCalendar.shift_competition(str(cid), 1, label)
+		binds.append([str(cid)])
+	for table in ["cup_tie", "cup_round", "league_fixture", "league_table"]:
+		PLDatabase.update_many("DELETE FROM %s WHERE competition_id = ?;" % table, binds)
+	PLRepository.shared().invalidate()
+	return ids.size()

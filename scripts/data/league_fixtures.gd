@@ -10,6 +10,7 @@ const SELECT := (
 )
 
 var save: LeagueSave = null
+var scope: Array = []
 
 func _init(owner: LeagueSave) -> void:
 	save = owner
@@ -49,7 +50,6 @@ func install(fixtures: Array, competition_id: String, set_clock: bool = true) ->
 		save.set_status("in_progress")
 	LeagueInterest.note_install()
 	PLDatabase.transaction("COMMIT;")
-	FixtureScheduler.settle(save)
 	return true
 
 
@@ -173,6 +173,11 @@ func dates(competition_id: String = "") -> Array:
 	return out
 
 func unplayed(competition_id: String = "") -> int:
+	if competition_id == "" and not scope.is_empty():
+		var total := 0
+		for cid in scope:
+			total += unplayed(str(cid))
+		return total
 	save.ensure_open()
 	var row := PLDatabase.row(
 		"SELECT COUNT(*) AS n FROM league_fixture WHERE status <> 'played' AND stage <> ?"

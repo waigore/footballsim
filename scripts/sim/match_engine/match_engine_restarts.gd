@@ -73,49 +73,12 @@ func _start_restart(kind: String, team: int, pos: Vector2,
 
 
 func _restart_taker(kind: String, team: int, pos: Vector2):
-	if kind == "goal_kick":
-		return _gk_of(team)
-	if kind == "penalty":
-		return _best_penalty_taker(team)
-	var best = null
-	var bd := 1e9
-	var fallback = null
-	var fbd := 1e9
-	for p in players:
-		if p.team != team or p.sent_off or p.is_gk:
-			continue
-		var d: float = p.pos.distance_to(pos)
-		if fallback == null or d < fbd - 0.0001 \
-				or (absf(d - fbd) <= 0.0001 and p.number < fallback.number):
-			fallback = p
-			fbd = d
-		if clock < float(recovery_until.get(p.id, -1.0)) - MatchContact.LOCKOUT_EPS:
-			continue
-		if d < bd - 0.0001:
-			best = p
-			bd = d
-		elif absf(d - bd) <= 0.0001 and best != null and p.number < best.number:
-			best = p
-	return best if best != null else fallback
+	return MatchRestartSheet.find_taker(kind, team, pos, players, clock, recovery_until)
 
 
 func _arrange_penalty(team: int, taker: MatchPlayer, pos: Vector2) -> void:
-	var dir: int = attacking_dir(team)
-	for q in players:
-		if q.sent_off:
-			continue
-		if q.team != team and q.is_gk:
-			continue
-		if taker != null and q.id == taker.id:
-			continue
-		if q.is_gk:
-			q.pos = Vector2(L - 0.5 if dir == 1 else 0.5, W * 0.5)
-			q.target = q.pos
-			continue
-		var behind_x: float = pos.x - dir * (4.5 + rng.randf_range(0.0, 7.0))
-		var yy = clampf(W * 0.5 + rng.randf_range(-14.0, 14.0), 3.0, W - 3.0)
-		q.pos = Vector2(behind_x, yy)
-		q.target = q.pos
+	MatchRestartSheet.arrange_penalty(players, team, taker, pos, attacking_dir(team),
+		L, W, rng)
 
 func _restart_text(kind: String, team: int, taker: MatchPlayer) -> String:
 	var who: String = taker.name if taker != null else ""
@@ -124,16 +87,7 @@ func _restart_text(kind: String, team: int, taker: MatchPlayer) -> String:
 		"taker": who, "waiting": false}, steps)
 
 func _best_penalty_taker(t: int):
-	var best = null
-	var bs = -1.0
-	for p in players:
-		if p.team != t or p.sent_off or p.is_gk:
-			continue
-		var s = penalty_taker_score(p)
-		if s > bs:
-			bs = s
-			best = p
-	return best
+	return MatchRestartSheet.best_penalty_taker(players, t)
 
 func _update_restart(dt: float) -> void:
 	restart_timer -= dt
@@ -238,35 +192,115 @@ func _execute_restart() -> void:
 	possession_team = team
 	possession_loose = false
 	MatchPhaseConstraints.audit("play", self)
-	MatchRestartKicksSheet.execute(self, taker)
+	_run_restart_kick(kind, team, taker)
 	MatchPhaseConstraints.audit("kick", self)
 	MatchPhaseOffside.audit(self, "exempt", {"kind": kind, "phases": phases_before})
 
+
+func _run_restart_kick(kind: String, team: int, taker: MatchPlayer) -> void:
+	if trace_enabled:
+		_trace("restart_exec", MatchTrace.restart_fields(kind, team, restart["pos"], taker))
+	match kind:
+		"kickoff":
+			_run_kickoff(team, taker)
+		"throw_in":
+			_run_throw_in(team, taker)
+		"goal_kick":
+			_run_goal_kick(team, taker)
+		"corner":
+			_run_corner(team, taker)
+		"free_kick":
+			_run_free_kick(team, taker)
+		"penalty":
+			restart["kick"] = {"kind": "penalty"}
+			_take_penalty(taker, team)
+		_:
+			_claim_ball(taker)
+
+
+func _run_kickoff(team: int, taker: MatchPlayer) -> void:
+	var plan := MatchRestartSheet.kickoff_plan(players, taker, team,
+		attacking_dir(team), rng)
+	if str(plan["action"]) == "pass":
+		pass_ball(taker, plan["target"])
+	else:
+		_claim_ball(taker)
+
+
+func _run_throw_in(team: int, taker: MatchPlayer) -> void:
+	var plan := MatchRestartSheet.throw_in_plan(players, taker, team,
+		attacking_dir(team))
+	if str(plan["action"]) == "pass":
+		pass_ball(taker, plan["target"], bool(plan["lofted"]), plan["mate"], "pass",
+			bool(plan["mark_offside"]))
+	else:
+		_claim_ball(taker)
+	ball.last_play_kind = str(plan["play_kind"])
+
+
+func _run_goal_kick(team: int, taker: MatchPlayer) -> void:
+	var plan := MatchRestartSheet.goal_kick_plan(players, taker, team,
+		attacking_dir(team), style_of(team), rng)
+	if str(plan["action"]) == "pass":
+		pass_ball(taker, plan["target"], false, plan["mate"], "pass", false)
+	else:
+		keeper_clear(taker, plan["aim"], false)
+
+
+func _run_corner(team: int, taker: MatchPlayer) -> void:
+	var routine := "far_post"
+	if manager != null:
+		routine = manager.tactics_for(team).corner_routine()
+	var plan := MatchRestartSheet.corner_plan(players, taker, team,
+		attacking_dir(team), restart["pos"], routine, rng)
+	restart["kick"] = {"kind": plan["kind"], "routine": plan["routine"],
+		"aim": plan["aim"]}
+	if str(plan["kind"]) == "pass":
+		pass_ball(taker, plan["aim"], false, plan["mate"], "pass", false)
+	else:
+		pass_ball(taker, plan["aim"], true, null, "cross", false)
+	if bool(plan["counts_cross"]):
+		stats[team]["crosses"] = stats[team].get("crosses", 0) + 1
+
+
+func _run_free_kick(team: int, taker: MatchPlayer) -> void:
+	var direct: bool = manager == null \
+		or manager.tactics_for(team).free_kick_routine() == "direct"
+	var plan := MatchRestartSheet.free_kick_plan(players, taker, team,
+		attacking_dir(team), bool(restart.get("indirect", false)), direct, rng)
+	restart["kick"] = {"kind": plan["kind"], "routine": plan["routine"],
+		"indirect": plan["indirect"], "distance": plan["distance"],
+		"aim": plan["aim"]}
+	match str(plan["kind"]):
+		"shoot":
+			shoot_ball(taker, plan["aim_y"], plan["aim_z"], 1.0, "freekick")
+		"cross":
+			pass_ball(taker, plan["aim"], true, null, "cross")
+		_:
+			if plan["mate"] != null:
+				pass_ball(taker, plan["target"], false, plan["mate"])
+			else:
+				_claim_ball(taker)
+
+
+func _take_penalty(taker: MatchPlayer, team: int) -> void:
+	var plan := MatchRestartSheet.penalty_plan(rng)
+	shoot_ball(taker, plan["aim_y"], plan["aim_z"], float(plan["power"]), "penalty")
+	ball.pos = restart["pos"]
+	phase = "play"
+	_emit(str(plan["event"]),
+		_narrate(str(plan["event"]), {"player": taker.name}), team, taker)
+	_note_penalty_taken(taker, team)
+
+
 func _best_short_outlet(team: int, taker: MatchPlayer):
-	var best = null
-	var bs = -1e9
-	for p in players:
-		if p.team != team or p.sent_off or p.id == taker.id or p.is_gk:
-			continue
-		var d: float = taker.pos.distance_to(p.pos)
-		if d > 34.0:
-			continue
-		var openness: float = nearest_opponent_dist(p.pos, p.team)
-		var prog: float = attacking_x(team, p.pos)
-		var s: float = openness * 0.9 - d * 0.12 + prog * 0.02
-		if s > bs:
-			bs = s
-			best = p
-	return best
+	return MatchRestartSheet.best_short_outlet(players, team, taker,
+		attacking_dir(team))
 
 
 func keeper_clear(p: MatchPlayer, aim: Vector2, mark_offside: bool = true) -> void:
-	var s: float = MatchKicking.scatter(p.gk)
-	var landing: Vector2 = aim
-	if s > 0.0:
-		landing = MatchKicking.landing(p.gk, p.pos, aim, rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0))
-	else:
-		landing = MatchKicking.aim_point(p.gk, p.pos, aim)
+	var landing: Vector2 = MatchRestartSheet.keeper_clear_point(
+		p.pos, p.gk, aim, rng)
 	clear_ball(p, landing, mark_offside)
 
 
@@ -274,6 +308,4 @@ func _corner_aim(team: int, corner: Vector2 = Vector2(-1.0, -1.0)) -> float:
 	var routine := "far_post"
 	if manager != null:
 		routine = manager.tactics_for(team).corner_routine()
-	if routine == "short":
-		return W * 0.5
-	return MatchRestarts.corner_target(routine, corner).y
+	return MatchRestartSheet.corner_aim(routine, corner, W)

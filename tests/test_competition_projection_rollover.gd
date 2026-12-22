@@ -6,7 +6,7 @@ var CACHE_DIR := TestScratch.dir("cache_projection_roll_1491")
 const SEED := 9102
 const COMPS := ["PL", "CH", "BSA", "APD"]
 
-var season: LeagueSeason = null
+var season = null
 
 
 func before_all() -> void:
@@ -20,8 +20,8 @@ func before_all() -> void:
 	ConmebolAccessConstraints.assert_on_breach = false
 	SeasonGeometryConstraints.assert_on_breach = false
 	MarketConstraints.assert_on_breach = false
-	season = LeagueSeason.create("_projection_roll_1491", "generated", "fixture_days", SEED,
-		COMPS, true, [], true, true)
+	season = TestRolloverFixtures.create("_projection_roll_1491", "generated",
+		"fixture_days", SEED, COMPS, true, [], true, true)
 	assert_not_null(season, "no rollover projection season")
 	TestSeasonMint.mark_finished(season)
 

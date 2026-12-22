@@ -23,12 +23,12 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var built := LeagueSeason.create("_pulse_a", "generated", "fixture_days", SEED_A,
+	var built := LeagueSeasonInterest.create("_pulse_a", "generated", "fixture_days", SEED_A,
 		["PL"], false)
 	assert_not_null(built, "the pulse constraint pristine A was not created")
 	TestSeasonMint.snapshot(built, SAVE_DIR, PRISTINE_A)
 	built.close()
-	built = LeagueSeason.create("_pulse_b", "generated", "fixture_days", SEED_B,
+	built = LeagueSeasonInterest.create("_pulse_b", "generated", "fixture_days", SEED_B,
 		["PL", "LL"], false)
 	assert_not_null(built, "the pulse constraint pristine B was not created")
 	TestSeasonMint.snapshot(built, SAVE_DIR, PRISTINE_B)
@@ -42,7 +42,7 @@ func after_all() -> void:
 	MarketConstraints.assert_on_breach = true
 	SeasonAdvanceConstraints.assert_on_breach = true
 	for season in opened:
-		(season as LeagueSeason).close()
+		season.close()
 	opened.clear()
 	WorldPulse.clear_cache()
 	_clean()
@@ -57,7 +57,7 @@ func _clean() -> void:
 	TestScratch.clear(CACHE_DIR)
 
 
-func _fresh(name: String, which: String = "a") -> LeagueSeason:
+func _fresh(name: String, which: String = "a"):
 	var file := PRISTINE_A if which == "a" else PRISTINE_B
 	var season := TestSeasonMint.restore(SAVE_DIR, name, file)
 	assert_not_null(season, "%s was not restored" % name)
@@ -82,7 +82,7 @@ func _clubs(comp: String) -> Array:
 	return out
 
 
-func _player(season: LeagueSeason, club_id: String) -> String:
+func _player(season, club_id: String) -> String:
 	return str(PLDatabase.row(
 		"SELECT id FROM player WHERE club_id = ? ORDER BY id LIMIT 1;",
 		[club_id]).get("id", ""))
@@ -97,7 +97,7 @@ func _prev_month(month_key: String) -> String:
 	return "%04d-%02d" % [year, month]
 
 
-func _assert_green(season: LeagueSeason, label: String) -> void:
+func _assert_green(season, label: String) -> void:
 	var bands := PulseConstraints.scan("bands")
 	assert_true(bool(bands.get("ok", false)),
 		"%s bands reported %s" % [label, JSON.stringify(bands)])
@@ -123,17 +123,17 @@ func test_the_registry_reads_three_predicates_and_mirrors_the_page() -> void:
 
 
 func test_the_clean_save_passes_both_scopes() -> void:
-	var season := _fresh("clean_a")
+	var season = _fresh("clean_a")
 	_assert_green(season, "clean")
-	var season_b := _fresh("clean_b", "b")
+	var season_b = _fresh("clean_b", "b")
 	_assert_green(season_b, "clean multi-nation")
 
 
 func test_the_oracle_covers_every_arc_family_and_beat_source() -> void:
-	var season := _fresh("families")
+	var season = _fresh("families")
 	var clubs := _clubs("PL")
 	var date := str(season.save.current_date())
-	var season_index := season.save.season_index()
+	var season_index = season.save.season_index()
 	var brink := str(clubs[0])
 	PLDatabase.execute(
 		"UPDATE league_table SET played = 10, won = 0, drawn = 0, lost = 10, "
@@ -254,7 +254,7 @@ func test_seeded_fuzz_over_two_saves_keeps_both_scopes_green() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = FUZZ_SEED
 	for which in ["a", "b"]:
-		var season := _fresh("fuzz_" + which, which)
+		var season = _fresh("fuzz_" + which, which)
 		var comps: Array = season.save.actives
 		var comp := str(comps[0])
 		var clubs: Array = _clubs(comp)

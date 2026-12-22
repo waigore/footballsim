@@ -5,7 +5,7 @@ var SAVE_DIR := TestScratch.dir("saves_test_clip_wait")
 var CACHE_DIR := TestScratch.dir("cache_test_clip_wait")
 const SEED := 9518
 
-var season: LeagueSeason = null
+var season: LeagueSeasonClock = null
 var host = null
 var watch: LeagueWatch = null
 var fixture := ""
@@ -16,7 +16,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	season = LeagueSeason.create("Clip Wait", "generated", "fixture_days", SEED)
+	season = LeagueSeasonClock.create("Clip Wait", "generated", "fixture_days", SEED)
 	season.advance()
 	var best := 0
 	for row in season.record.fixtures.all():
@@ -37,7 +37,7 @@ func after_all() -> void:
 	if season != null:
 		season.close()
 		season = null
-	LeagueSeason.active = null
+	LeagueSeasonClock.active = null
 	_clean()
 	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
@@ -126,19 +126,21 @@ func test_a_watch_row_is_never_built() -> void:
 func test_a_leftover_watch_still_hands_the_season_back() -> void:
 	var held := ""
 	for row in season.record.fixtures.all():
-		if str(row["status"]) != "played":
+		if str(row["status"]) != "played" \
+				and not Friendlies.is_friendly(str(row.get("competition_id", ""))):
 			held = str(row["id"])
 			break
 	assert_true(held != "", "no pending fixture to watch")
-	var row: Dictionary = season.record.fixtures.one(held)
 	season.watching_fixture = held
 	season.finishing = true
-	var facts := TestWatchEnvelope.leftover_watch(season, held, watch, SEED + 5,
-		str(row["home_club_id"]), str(row["away_club_id"]))
-	assert_false(bool(facts["finishing"]),
+	var fact := MatchDeciderSheet.new()
+	fact.score = [2, 0]
+	LeagueSeasonWatch.record_decider(season, fact)
+	assert_false(bool(season.finishing),
 		"a watch the broadcast already recorded left the season finishing")
-	assert_eq(str(facts["watching_fixture"]), "", "the season still waits for that watch")
-	assert_true(bool(facts["played"]), "the finished watch was never recorded")
+	assert_eq(str(season.watching_fixture), "", "the season still waits for that watch")
+	assert_true(bool((season.report(held) as Dictionary).get("played", false)),
+		"the finished watch was never recorded")
 
 class FakeWatchPages extends RefCounted:
 	var screen = null

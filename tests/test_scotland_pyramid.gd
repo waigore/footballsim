@@ -6,7 +6,7 @@ var CACHE_DIR := TestScratch.dir("cache_test_scotland_pyramid")
 const SEED := 9090
 const SCOTTISH := ["SPL", "SCH"]
 
-var season: LeagueSeason = null
+var season = null
 
 
 func before_all() -> void:
@@ -17,7 +17,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
-	season = LeagueSeason.create("Scottish Pair", "generated", "fixture_days", SEED, SCOTTISH)
+	season = TestPristineSeasons.create("Scottish Pair", "generated", "fixture_days", SEED, SCOTTISH)
 	assert_not_null(season, "the Scottish pair season was not created")
 	_install_schedule()
 
@@ -25,7 +25,8 @@ func before_all() -> void:
 func _install_schedule() -> void:
 	for cid in SCOTTISH:
 		var rows := ScottishSchedule.build("generated", LeagueRules.template(cid), SEED, cid)
-		season.record.fixtures.install(rows, cid, false)
+		if season.record.fixtures.install(rows, cid, false):
+			FixtureScheduler.settle(season.save)
 	season.record.standings.recompute()
 
 
@@ -203,7 +204,7 @@ func test_the_split_installs_from_the_locked_table() -> void:
 		assert_eq(int(cell["total"]), 1, "%s does not meet once after the split" % key)
 	ScottishSplit.settle(season)
 	season.record.standings.recompute()
-	var table := season.record.standings.table("SPL")
+	var table = season.record.standings.table("SPL")
 	for i in range(6):
 		assert_true((lock["top"] as Array).has(str((table[i] as Dictionary)["club_id"])),
 			"the top half does not hold position %d" % (i + 1))
@@ -218,7 +219,7 @@ func test_the_split_installs_from_the_locked_table() -> void:
 	PLDatabase.execute(
 		"UPDATE league_table SET points = 999 WHERE club_id = ? AND competition_id = 'SPL';",
 		[bottom0])
-	var locked := season.record.standings.table("SPL")
+	var locked = season.record.standings.table("SPL")
 	var sixth := ""
 	var seventh := ""
 	for i in range(locked.size()):
@@ -337,10 +338,10 @@ var greek_settle_slug := ""
 var greek_settle_pristine := ""
 
 
-func _greek_settle_pair() -> LeagueSeason:
+func _greek_settle_pair():
 	if greek_settle_pristine == "":
-		var built := LeagueSeason.create("_greece_settle_pristine", "generated", "fixture_days",
-			8126, ["GSL", "GSL2"])
+		var built = TestPristineSeasons.create("_greece_settle_pristine", "generated",
+			"fixture_days", 8126, ["GSL", "GSL2"])
 		assert_not_null(built, "the Greek pair was not created")
 		greek_settle_slug = built.save.slug
 		greek_settle_pristine = "greece_settle.sqlite"
@@ -355,7 +356,7 @@ func _greek_settle_pair() -> LeagueSeason:
 func _restore_scottish() -> void:
 	if season == null:
 		return
-	LeagueSeason.active = season
+	TestPristineSeasons.set_active(season)
 	season.save.ensure_open()
 	LeagueSave.current = season.save
 	PLRepository.shared().invalidate()
@@ -370,7 +371,7 @@ func _first_filial(competition_id: String) -> String:
 
 
 func test_the_direct_swap_skips_a_reserve_side_and_links_both_tiers() -> void:
-	var current := _greek_settle_pair()
+	var current = _greek_settle_pair()
 	assert_true(LeagueDirectSwap.runs(["GSL", "GSL2"]),
 		"the Greek pair is not a direct swap")
 	var filial := _first_filial("GSL2")
@@ -391,7 +392,7 @@ func test_the_direct_swap_skips_a_reserve_side_and_links_both_tiers() -> void:
 
 
 func test_settle_swaps_the_tiers_drops_a_filial_and_refills_to_sixteen() -> void:
-	var current := _greek_settle_pair()
+	var current = _greek_settle_pair()
 	GreekSplit.clear(current)
 	var filial := _first_filial("GSL2")
 	var senior := ReserveBTeams.senior_of(filial)
@@ -423,6 +424,10 @@ func test_settle_swaps_the_tiers_drops_a_filial_and_refills_to_sixteen() -> void
 		.get("stub", 0)), 1, "the filial is still a playable club")
 	assert_false(PLRepository.shared().club_ids("GSL2").has(filial),
 		"the filial is still playable in Super League 2")
+	assert_eq(int(PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM competition_member WHERE competition_id = 'GFC' "
+		+ "AND member_kind = 'club' AND member_id = ?;", [filial]).get("n", 0)), 0,
+		"the dropped filial entered the Greek Cup")
 	assert_eq(GreeceBTeams.reason(current.save, filial), "SENIOR ENTERED THE TIER",
 		"the dropped filial carries no reason")
 	var summary := LeagueSeasonSummary.build(current)
@@ -471,16 +476,18 @@ func _greek_link(movers: Dictionary) -> Dictionary:
 
 
 func test_the_playoff_and_split_guards_read_their_preconditions() -> void:
-	assert_true(ScottishPlayoff.format({"playoff_format": "scottish_playoff"}),
+	assert_true(LeagueLadderPlayoff.format({"playoff_format": "scottish_playoff"}),
 		"the ladder format is not recognised")
-	assert_false(ScottishPlayoff.format({"playoff_format": ""}), "an empty format matched")
-	assert_false(ScottishPlayoff.runs(season, "SPL"), "the ladder accepted the Premiership")
+	assert_false(LeagueLadderPlayoff.format({"playoff_format": ""}), "an empty format matched")
+	assert_false(LeagueLadderPlayoff.runs(season, "SPL", LeagueLadderPlayoff.SCOTTISH),
+		"the ladder accepted the Premiership")
+	assert_false(LeagueLadderPlayoff.runs(season, "SCH", ""), "an unknown ladder ran")
 	assert_true(
-		ScottishPlayoff.build(season, "SCH", {"playoff_format": ""}).is_empty(),
+		LeagueLadderPlayoff.build(season, "SCH", {"playoff_format": ""}).is_empty(),
 		"the ladder ignored the format")
 	_install_schedule()
 	assert_true(
-		ScottishPlayoff.build(season, "SCH", {"playoff_format": "scottish_playoff"}).is_empty(),
+		LeagueLadderPlayoff.build(season, "SCH", {"playoff_format": "scottish_playoff"}).is_empty(),
 		"the ladder ran before the fixtures finished")
 	var saved := LeagueSave.current
 	LeagueSave.current = null

@@ -18,7 +18,7 @@ func after_all() -> void:
 	TestFriendliesFixture.close(opened)
 
 
-func _fresh(name: String) -> LeagueSeason:
+func _fresh(name: String):
 	var season := TestFriendliesFixture.fresh(name)
 	assert_not_null(season, "%s was not restored" % name)
 	opened.append(season)
@@ -101,7 +101,7 @@ func test_split_scope_modules_feed_the_facade_on_a_clean_save() -> void:
 
 
 func test_a_minted_multi_nation_save_is_green() -> void:
-	var season := _fresh("clean_friendlies")
+	var season = _fresh("clean_friendlies")
 	assert_not_null(season, "the save did not open")
 	var report := FriendliesConstraints.scan("friendlies")
 	assert_true(bool(report.get("ok", false)),
@@ -149,7 +149,7 @@ func test_the_corpus_matches_the_registry() -> void:
 
 
 func test_the_emirates_and_icc_tables_use_their_scoring() -> void:
-	var season := _fresh("cup_tables")
+	var season = _fresh("cup_tables")
 	var emirates := ""
 	var icc := ""
 	for cid in Friendlies.competition_ids():
@@ -194,7 +194,7 @@ func test_the_emirates_and_icc_tables_use_their_scoring() -> void:
 
 
 func test_format_and_coverage_breaches_are_reported() -> void:
-	var season := _fresh("breach_audi")
+	var season = _fresh("breach_audi")
 	PLDatabase.execute(
 		"DELETE FROM cup_tie WHERE competition_id = ? AND round_id = 'SF' AND tie_index = 1;",
 		[Friendlies.TOUR_AUDI])

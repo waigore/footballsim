@@ -146,16 +146,9 @@ func _drive_out_demo(game: Variant) -> void:
 
 
 func _save(game, path: String) -> void:
-	if not DisplayCaps.can_read_frame():
-		return
-	var tex: ViewportTexture = game.get_viewport().get_texture()
-	if tex == null:
-		return
-	var img: Image = tex.get_image()
-	if img == null:
-		return
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://shots"))
-	img.save_png(ProjectSettings.globalize_path(path))
+	var img := FrameGrab.read(game.get_viewport())
+	if img != null:
+		FrameGrab.save_png(img, path)
 
 
 func apply_hover(game) -> bool:

@@ -5,6 +5,15 @@ extends RefCounted
 static func build(season: LeagueSeason) -> Dictionary:
 	if season == null or season.save == null or season.record == null:
 		return {}
+	var cycle := SeasonHemisphere.finished_cycle(season)
+	var comps := SeasonHemisphere.competitions(season, cycle) if cycle != "" else []
+	if not comps.is_empty() and season.record.fixtures.unplayed() > 0:
+		return SeasonHemisphere.scoped(season, comps, func() -> Dictionary:
+			return _build(season))
+	return _build(season)
+
+
+static func _build(season: LeagueSeason) -> Dictionary:
 	if season.record.fixtures.unplayed() > 0:
 		return {}
 	var sections: Array = []
@@ -98,6 +107,8 @@ static func _section(season: LeagueSeason, competition_id: String) -> Dictionary
 		if drop_reason == "":
 			drop_reason = GreeceBTeams.reason(season.save, dropped)
 		if drop_reason == "":
+			drop_reason = ReserveFloor.reason_any(season.save, dropped)
+		if drop_reason == "":
 			continue
 		var present := false
 		for entry in relegated:
@@ -138,6 +149,8 @@ static func _section(season: LeagueSeason, competition_id: String) -> Dictionary
 		if bel_reason != "":
 			row["reason"] = bel_reason
 		var gre_reason := GreeceBTeams.reason(season.save, str(row.get("club_id", "")))
+		if gre_reason == "":
+			gre_reason = ReserveFloor.reason_any(season.save, str(row.get("club_id", "")))
 		if gre_reason != "":
 			row["reason"] = gre_reason
 	out["prize"] = _prize(str(out["champion"]["club_id"]), competition_id, "1")

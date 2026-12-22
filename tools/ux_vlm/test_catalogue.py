@@ -318,9 +318,11 @@ def _check_truncated_json_retry(screens: list[dict]) -> None:
     ]
     good = json.dumps({"results": rows})
     calls = {"n": 0}
+    seen: list[list[dict]] = []
 
     def chat(messages: list[dict], timeout: float = 45.0, **kwargs) -> str:
         calls["n"] += 1
+        seen.append(messages)
         if calls["n"] == 1:
             return '{"results":[{"rubric_id":"overflow","pass":true,"reason":"'
         return good
@@ -329,6 +331,61 @@ def _check_truncated_json_retry(screens: list[dict]) -> None:
     results = cs.grade_image(image.name, rubrics, screen=_screen(screens, "match-hud"))
     _assert(calls["n"] == 2, f"expected one retry, got {calls['n']}")
     _assert(all(r["pass"] for r in results), f"retry must parse: {results}")
+    retry_turn = seen[1][-1]
+    _assert(
+        retry_turn["role"] == "user"
+        and "not valid JSON" in retry_turn["content"],
+        f"retry must give corrective feedback: {retry_turn}",
+    )
+
+    Path(image.name).unlink(missing_ok=True)
+
+
+def _check_malformed_verdict_salvage(screens: list[dict]) -> None:
+    """A broken extra row must not sink the complete rows around it."""
+    import check_screens as cs
+
+    rubrics, _, _, _ = load_catalogue()
+    image = tempfile.NamedTemporaryFile(suffix=".png", delete=False)
+    image.write(b"not really a png")
+    image.close()
+
+    rows = [
+        {"rubric_id": r["id"], "pass": True, "reason": "ok"} for r in rubrics
+    ]
+    for row in rows:
+        if row["rubric_id"] == "cta":
+            row["reason"] = "'KICK OFF' is clear and legible, centered."
+    cta_i = next(i for i, r in enumerate(rows) if r["rubric_id"] == "cta")
+    malformed = '{"rubric_id":"cta_label":"KICK OFF","cta_side":"center"}'
+    parts = [json.dumps(row) for row in rows]
+    parts.insert(cta_i + 1, malformed)
+    bad = '{"results":[' + ",".join(parts) + "]}"
+
+    cs._chat = lambda messages, timeout=45.0, **kw: bad
+    picker = _screen(screens, "fixture-picker")
+    results = cs.grade_image(image.name, rubrics, screen=picker)
+    _assert(
+        all(r["pass"] for r in results),
+        f"complete rows around a malformed row must parse: {results}",
+    )
+
+    partial = (
+        '{"results":['
+        + json.dumps(rows[0])
+        + ',{"rubric_id":"cta_label":"KICK OFF"}]}'
+    )
+    cs._chat = lambda messages, timeout=45.0, **kw: partial
+    results = cs.grade_image(image.name, rubrics, screen=picker)
+    missing = [
+        r
+        for r in results
+        if not r["pass"] and r["reason"] == "missing rubric result from model"
+    ]
+    _assert(
+        len(missing) == len(rubrics) - 1,
+        f"unrecovered rubrics must fail closed: {results}",
+    )
 
     Path(image.name).unlink(missing_ok=True)
 
@@ -561,6 +618,7 @@ def main() -> int:
     _check_cta_enforcement(screens)
     _check_cta_parse(screens)
     _check_truncated_json_retry(screens)
+    _check_malformed_verdict_salvage(screens)
     _check_validation()
     _check_completeness(screens, support)
     _check_evidence_freshness(screens)

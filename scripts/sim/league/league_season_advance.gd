@@ -44,7 +44,7 @@ static func _reload(ctx: Dictionary) -> Dictionary:
 	season.save.reload()
 	season.rules_by = season.save.rules_by
 	season.rules = season.save.rules
-	if season.save.status() == "complete" or season.record.fixtures.unplayed() == 0:
+	if season.save.status() == "complete" or SeasonHemisphere.cycle_over(season):
 		ctx["settling"] = true
 	return {"ok": true}
 
@@ -60,6 +60,12 @@ static func _prepare(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 		return {"ok": true, "result": ctx["result"]}
 	var date := season.save.current_date()
 	var target := str(ctx.get("target", ""))
+	if job.stop_requested:
+		ctx["result"] = {"ok": true, "date": date, "played": [], "pending": [],
+			"complete": false, "target": target, "stopped": true, "end": date,
+			"stop": "stopped"}
+		season.last_advance = ctx["result"]
+		return {"ok": true, "result": ctx["result"]}
 	if bool(ctx.get("auto", false)):
 		if not LeagueInterestEvent.unviewed(season.save, date).is_empty():
 			ctx["result"] = {"ok": true, "date": date, "played": [], "pending": [],
@@ -73,11 +79,6 @@ static func _prepare(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 				"complete": false, "stop": "fixtures"}
 			season.last_advance = ctx["result"]
 			return {"ok": true, "result": ctx["result"]}
-	if job.stop_requested:
-		ctx["result"] = {"ok": true, "date": date, "played": [], "pending": [],
-			"complete": false, "target": target, "stopped": true, "end": date}
-		season.last_advance = ctx["result"]
-		return {"ok": true, "result": ctx["result"]}
 	if target != "" and date >= target:
 		ctx["result"] = {"ok": true, "date": date, "played": [], "pending": [],
 			"complete": false, "target": target}
@@ -141,14 +142,15 @@ static func _finish(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 				and bool(ctx.get("first", true))}
 		season.last_advance = ctx["result"]
 		return {"ok": true, "result": ctx["result"]}
-	if target != "" and season.record.fixtures.unplayed() == 0:
+	if (target != "" and season.record.fixtures.unplayed() == 0) \
+			or SeasonHemisphere.finished_cycle(season) != "":
 		season.save.set_status("complete")
 		SeasonSettle.apply(season)
 		ctx["result"] = {"ok": true, "date": date, "played": played, "pending": [],
 			"complete": true, "target": target, "stop": "podium"}
 		season.last_advance = ctx["result"]
 		return {"ok": true, "result": ctx["result"]}
-	var news := _news_after_day(ctx, date, played)
+	var news := {} if job.stop_requested else _news_after_day(ctx, date, played)
 	if not news.is_empty():
 		return news
 	var next := next_date(season, date)

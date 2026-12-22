@@ -35,7 +35,9 @@ func after_all() -> void:
 	if game != null:
 		if game.menus.league != null:
 			game.menus.league.close()
+			game.menus.league.detach_season()
 		game.queue_free()
+		await get_tree().process_frame
 	LeagueSeason.active = null
 	LeagueSaveBoot.close()
 	open_ready = false
@@ -262,7 +264,7 @@ func test_watching_a_fixture_hands_it_to_the_viewer_and_back() -> void:
 	assert_false(bool(game.result_hold), "the broadcast is still holding the card")
 	assert_false(bool(game.hud_layer.visible), "the broadcast stayed over the hub")
 	assert_eq(screen().mode, LeagueModes.MODE_HUB, "the result did not land on the hub")
-	var stored := LeagueSeason.active.report(fixture_id)
+	var stored := (LeagueSeason.active as LeagueSeason).report(fixture_id)
 	assert_true(bool(stored["played"]), "the watched result is not on the save")
 	assert_eq((stored["score"] as Array)[0], 3, "the watched score is wrong")
 
@@ -307,7 +309,7 @@ func test_continue_opens_the_pending_watch() -> void:
 	assert_true(game.menus.league_holding(), "Continue's watch skipped its full-time card")
 	press(Vector2(400.0, 200.0))
 	assert_true(game.menus.league_active(), "the hub did not come back after the card")
-	var stored := LeagueSeason.active.report(held)
+	var stored := (LeagueSeason.active as LeagueSeason).report(held)
 	assert_true(bool(stored["played"]), "Continue's watch was not saved")
 	assert_eq(int((stored["score"] as Array)[0]), 2, "the watched score was not stored")
 
@@ -339,7 +341,7 @@ func test_leaving_a_watch_early_finishes_and_saves_it() -> void:
 		game.menus.league.watch.tick()
 	assert_false(game.menus.league.watch.settling(), "the match never finished")
 	assert_true(game.menus.league_active(), "the hub did not stay up for the result")
-	var stored := LeagueSeason.active.report(held)
+	var stored := (LeagueSeason.active as LeagueSeason).report(held)
 	assert_true(bool(stored["played"]), "the left-behind watch was not saved")
 	assert_eq(int((stored["score"] as Array)[0]), int(game.engine.score[0]),
 		"the saved score is not the engine's")

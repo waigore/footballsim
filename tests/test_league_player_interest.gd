@@ -6,7 +6,7 @@ var CACHE_DIR := TestScratch.dir("cache_test_player_interest")
 const SEED := 2040
 const PRISTINE := "_pristine.sqlite"
 
-var season: LeagueSeason = null
+var season = null
 var slug := ""
 
 func before_all() -> void:
@@ -16,7 +16,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	season = LeagueSeason.create("Star Season", "generated", "fixture_days", SEED)
+	season = LeagueSeasonInterest.create("Star Season", "generated", "fixture_days", SEED)
 	assert_not_null(season, "the shared player interest season was not created")
 	slug = season.save.slug
 	_snapshot()
@@ -57,7 +57,7 @@ func _snapshot() -> void:
 	season.save.ensure_open()
 
 
-func _fresh() -> LeagueSeason:
+func _fresh():
 	season = TestSeasonMint.restore(SAVE_DIR, slug, PRISTINE, season)
 	assert_not_null(season, "the pristine star save did not reopen")
 	return season
@@ -161,7 +161,7 @@ func test_retirement_drops_the_star_and_logs_a_notice() -> void:
 		"a retired player stayed on the shortlist")
 	assert_true(season.record.player_interest.has_pending_updates(),
 		"a retired starred player logged no update")
-	var pending := season.record.player_interest.pending_updates()
+	var pending = season.record.player_interest.pending_updates()
 	assert_eq(pending.size(), 1, "the retirement log did not hold one row")
 	assert_eq(str(pending[0]["player_name"]), name, "the log lost the player's name")
 	assert_eq(str(pending[0]["reason"]), "retired", "the log named another reason")
@@ -216,7 +216,7 @@ func test_the_next_fixture_reads_a_real_fixture_and_rejects_empty_inputs() -> vo
 func test_the_shortlist_interest_queries_name_the_next_fixture_and_bids() -> void:
 	var day := str(season.save.current_date())
 	var club_id := _a_club_with_fixture()
-	var row := season.record.player_interest.next_fixture(club_id, day)
+	var row = season.record.player_interest.next_fixture(club_id, day)
 	assert_false(row.is_empty(), "the shortlist fixture query lost a real fixture")
 	assert_true(season.record.player_interest.next_fixture("", day).is_empty(),
 		"an empty club returned a fixture")

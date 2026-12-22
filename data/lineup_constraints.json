@@ -143,6 +143,20 @@
         "C-ELIG-17",
         "C-AVAIL-02"
       ]
+    },
+    {
+      "id": "C-LINEUP-13",
+      "text": "The non-EU matchday laws hold: in Super League 1, Super League 2, the Greek Football Cup and the Greek Super Cup a Greek club's eleven plus named bench holds at most five non-EU players (EU and EEA nationals exempt); in the Chance Liga, the Chance Národní Liga and the MOL Cup (FAČR) a Czech club's eleven holds at most five non-EU players and every live substitution keeps at most five on the pitch; the cap relaxes only when enforcing it would leave fewer than seven eligible fit players and only by the smallest amount needed.",
+      "tiers": [
+        "A"
+      ],
+      "scope": "xi",
+      "owner": "lineup",
+      "cites": [
+        "C-ELIG-01",
+        "C-PERMIT-03",
+        "C-AVAIL-02"
+      ]
     }
   ]
 }

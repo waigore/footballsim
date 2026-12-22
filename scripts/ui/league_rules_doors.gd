@@ -57,8 +57,8 @@ static func open(screen: Object, target: String) -> bool:
 
 
 static func _default_target(screen: Object, save: LeagueSave) -> String:
-	if screen.mode == screen.MODE_TABLE and screen.book != null:
-		var tab := str(screen.book.table.league_tab)
+	if screen.mode == screen.MODE_TABLE:
+		var tab := str(screen.sheets.book.table.league_tab)
 		if tab != "":
 			return tab
 	if screen.mode == screen.MODE_EUROPE or screen.mode == screen.MODE_EUROPE_STAGE:

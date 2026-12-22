@@ -28,7 +28,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var built := LeagueSeason.create("_int_pristine", "generated", "fixture_days", SEED,
+	var built := LeagueSeasonInterest.create("_int_pristine", "generated", "fixture_days", SEED,
 		["PL"], true, [], true)
 	assert_not_null(built, "the interest pristine season was not created")
 	TestSeasonMint.snapshot(built, SAVE_DIR)
@@ -36,7 +36,7 @@ func before_all() -> void:
 	pristine_ready = true
 	PLDatabase.cache_dir = PINT_CACHE_DIR
 	TestScratch.save_dir = PINT_SAVE_DIR
-	var pint := LeagueSeason.create("_pint_pristine", "generated", "fixture_days", PINT_SEED,
+	var pint := LeagueSeasonInterest.create("_pint_pristine", "generated", "fixture_days", PINT_SEED,
 		["PL"], true, [], true)
 	assert_not_null(pint, "the player-interest pristine season was not created")
 	TestSeasonMint.snapshot(pint, PINT_SAVE_DIR)
@@ -49,7 +49,7 @@ func after_all() -> void:
 	PlayerInterestConstraints.assert_on_breach = false
 	ConstraintOracles.assert_on_breach = true
 	for season in opened:
-		(season as LeagueSeason).close()
+		season.close()
 	opened.clear()
 	_clean()
 	TestScratch.save_dir = ""
@@ -65,7 +65,7 @@ func _clean() -> void:
 	TestScratch.clear(PINT_CACHE_DIR)
 
 
-func _fresh(name: String) -> LeagueSeason:
+func _fresh(name: String):
 	assert_true(pristine_ready, "the interest pristine season was never snapped")
 	TestScratch.save_dir = SAVE_DIR
 	PLDatabase.cache_dir = CACHE_DIR
@@ -75,7 +75,7 @@ func _fresh(name: String) -> LeagueSeason:
 	return season
 
 
-func _pint_fresh(name: String) -> LeagueSeason:
+func _pint_fresh(name: String):
 	assert_true(pint_pristine_ready, "the player-interest pristine season was never snapped")
 	TestScratch.save_dir = PINT_SAVE_DIR
 	PLDatabase.cache_dir = PINT_CACHE_DIR
@@ -107,7 +107,7 @@ func _pick(competition_id: String, rng: RandomNumberGenerator) -> String:
 	return str(ids[rng.randi_range(0, ids.size() - 1)])
 
 
-func _cup_club(season: LeagueSeason) -> String:
+func _cup_club(season) -> String:
 	for row in PLDatabase.rows(
 			"SELECT f.home_club_id AS club_id FROM league_fixture f WHERE f.status <> 'played' "
 			+ "AND f.stage <> '' ORDER BY f.id LIMIT 1;"):
@@ -125,7 +125,7 @@ func test_the_clean_registry_reads_eleven_predicates() -> void:
 
 
 func test_a_cups_and_uefa_save_is_green_and_interest_holds_every_competition() -> void:
-	var season := _fresh("clean_interest")
+	var season = _fresh("clean_interest")
 	assert_true(season != null, "the save did not open")
 	var report := InterestConstraints.scan("interest")
 	assert_true(bool(report.get("ok", false)),
@@ -134,7 +134,7 @@ func test_a_cups_and_uefa_save_is_green_and_interest_holds_every_competition() -
 
 
 func test_following_a_club_holds_its_cup_and_uefa_nights() -> void:
-	var season := _fresh("cup_interest")
+	var season = _fresh("cup_interest")
 	var club := _cup_club(season)
 	assert_true(club != "", "the save holds no cup or UEFA fixture")
 	season.set_interest(club, true)
@@ -154,7 +154,7 @@ func test_following_a_club_holds_its_cup_and_uefa_nights() -> void:
 
 
 func test_a_new_round_draw_re_syncs_the_followed_club() -> void:
-	var season := _fresh("draw_interest")
+	var season = _fresh("draw_interest")
 	var competition_id := "FAC"
 	var stage := LeagueCupState.stage(competition_id)
 	assert_true(stage != "", "the FA Cup has no open stage")
@@ -179,7 +179,7 @@ func test_the_install_counter_returns_to_zero() -> void:
 
 
 func test_the_cup_hub_marks_a_followed_tie() -> void:
-	var season := _fresh("cup_surface")
+	var season = _fresh("cup_surface")
 	var competition_id := "FAC"
 	var stage := LeagueCupState.stage(competition_id)
 	assert_true(stage != "", "the FA Cup has no open stage")
@@ -203,7 +203,7 @@ func test_the_cup_hub_marks_a_followed_tie() -> void:
 
 
 func test_the_europe_bracket_marks_a_followed_tie() -> void:
-	var season := _fresh("europe_surface")
+	var season = _fresh("europe_surface")
 	var competition_id := "UCL"
 	var followed := ""
 	for row in PLDatabase.rows(
@@ -214,7 +214,7 @@ func test_the_europe_bracket_marks_a_followed_tie() -> void:
 		season.set_interest(str(row["away"]), true)
 	assert_true(followed != "", "the save holds no UEFA tie")
 	season.set_interest(followed, true)
-	var interests := season.record.interest.interests()
+	var interests = season.record.interest.interests()
 	var rounds: Array = LeagueEuropeTies.bracket(competition_id, interests)
 	if rounds.is_empty():
 		rounds = LeagueEuropeTies.qualifying(competition_id, interests)
@@ -228,7 +228,7 @@ func test_the_europe_bracket_marks_a_followed_tie() -> void:
 
 
 func test_an_invalid_watch_choice_trips_the_rule() -> void:
-	var season := _fresh("bad_choice")
+	var season = _fresh("bad_choice")
 	var row := PLDatabase.row(
 		"SELECT home_club_id AS club FROM league_fixture WHERE status <> 'played' "
 		+ "AND competition_id = 'PL' ORDER BY id LIMIT 1;")
@@ -300,7 +300,7 @@ func test_breaches_are_namespaced_capped_and_cleared() -> void:
 
 func test_rollover_dispatches_interest_and_surfaces_mark_followed() -> void:
 	assert_eq(InterestConstraints.deferred().size(), 0, "interest defers nothing")
-	var season := _fresh("oracle_surfaces")
+	var season = _fresh("oracle_surfaces")
 	var roll_assert := RolloverConstraints.assert_on_breach
 	var fix_assert := FixturesConstraints.assert_on_breach
 	var market_assert := MarketConstraints.assert_on_breach
@@ -355,14 +355,14 @@ func test_rollover_dispatches_interest_and_surfaces_mark_followed() -> void:
 		"the Europe stage dropped the shortlist")
 
 
-func _europe_stage(season: LeagueSeason) -> Dictionary:
+func _europe_stage(season) -> Dictionary:
 	var screen := _EuropeScreen.new()
 	screen.season = season
 	return LeagueEuropeView.stage(screen)
 
 
 class _EuropeScreen extends RefCounted:
-	var season: LeagueSeason = null
+	var season = null
 	var touch := false
 	var state := {"europe": {"comp": "UCL", "tab": "", "round": ""}}
 
@@ -386,7 +386,7 @@ func _probe(name: String) -> void:
 
 
 func test_following_any_club_holds_every_unplayed_fixture() -> void:
-	var season := _fresh("fuzz_follow")
+	var season = _fresh("fuzz_follow")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = FUZZ_SEED
 	for iteration in range(FUZZ_ITERATIONS):
@@ -400,7 +400,7 @@ func test_following_any_club_holds_every_unplayed_fixture() -> void:
 
 
 func test_a_manual_choice_survives_a_re_sync() -> void:
-	var season := _fresh("fuzz_manual")
+	var season = _fresh("fuzz_manual")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = FUZZ_SEED
 	for iteration in range(FUZZ_ITERATIONS):
@@ -415,7 +415,7 @@ func test_a_manual_choice_survives_a_re_sync() -> void:
 		if fixture_id != "":
 			season.set_watch(fixture_id, false)
 			season.record.interest.force_watch()
-			var auto := season.record.fixtures.one(fixture_id)
+			var auto = season.record.fixtures.one(fixture_id)
 			assert_eq(int(auto["watched"]), 0,
 				"iteration %d re-forced Watch over the manual Auto" % iteration)
 			assert_eq(str(auto["watch_choice"]), "auto",
@@ -424,7 +424,7 @@ func test_a_manual_choice_survives_a_re_sync() -> void:
 				"iteration %d marked a manual Auto as a breach" % iteration)
 			season.set_watch(fixture_id, true)
 			season.record.interest.force_watch()
-			var watch := season.record.fixtures.one(fixture_id)
+			var watch = season.record.fixtures.one(fixture_id)
 			assert_eq(int(watch["watched"]), 1,
 				"iteration %d cleared the manual Watch" % iteration)
 			assert_eq(str(watch["watch_choice"]), "watch",
@@ -435,7 +435,7 @@ func test_a_manual_choice_survives_a_re_sync() -> void:
 
 
 func test_watch_wins_and_bulk_resets_stay_green() -> void:
-	var season := _fresh("bulk_watch")
+	var season = _fresh("bulk_watch")
 	var row := PLDatabase.row(
 		"SELECT id, home_club_id AS home, away_club_id AS away FROM league_fixture "
 		+ "WHERE status <> 'played' AND competition_id = 'PL' ORDER BY id LIMIT 1;")
@@ -474,7 +474,7 @@ func test_watch_wins_and_bulk_resets_stay_green() -> void:
 
 
 func test_every_install_re_syncs_before_continue() -> void:
-	var season := _fresh("fuzz_install")
+	var season = _fresh("fuzz_install")
 	for row in PLDatabase.rows(
 			"SELECT DISTINCT competition_id FROM league_fixture WHERE stage <> '';"):
 		var competition_id := str(row["competition_id"])
@@ -511,7 +511,7 @@ func test_the_clean_registry_reads_seven_predicates() -> void:
 
 
 func test_a_cups_and_uefa_save_is_green() -> void:
-	var season := _pint_fresh("clean_pint")
+	var season = _pint_fresh("clean_pint")
 	assert_true(season != null, "the save did not open")
 	var report := PlayerInterestConstraints.scan("player_interest")
 	assert_true(bool(report.get("ok", false)),
@@ -519,7 +519,7 @@ func test_a_cups_and_uefa_save_is_green() -> void:
 
 
 func test_starring_a_player_never_writes_watch() -> void:
-	var season := _pint_fresh("no_watch")
+	var season = _pint_fresh("no_watch")
 	var before := int(PLDatabase.row(
 		"SELECT COUNT(*) AS n FROM league_fixture WHERE watched = 1;").get("n", 0))
 	var player_id := _a_player("ENG-MUN1")
@@ -532,7 +532,7 @@ func test_starring_a_player_never_writes_watch() -> void:
 
 
 func test_a_transfer_keeps_the_star() -> void:
-	var season := _pint_fresh("survive")
+	var season = _pint_fresh("survive")
 	var player_id := _a_player("ENG-MUN1")
 	season.set_player_interest(player_id, true)
 	PLDatabase.execute("UPDATE player SET club_id = 'ENG-MCI1' WHERE id = ?;", [player_id])
@@ -541,7 +541,7 @@ func test_a_transfer_keeps_the_star() -> void:
 
 
 func test_a_retirement_drops_and_logs() -> void:
-	var season := _pint_fresh("retire")
+	var season = _pint_fresh("retire")
 	var player_id := _a_player("ENG-MUN1")
 	season.set_player_interest(player_id, true)
 	SeasonAgeing.release(player_id, "ENG-MUN1", season.save.season_index(),

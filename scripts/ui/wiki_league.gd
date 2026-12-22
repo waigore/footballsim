@@ -22,7 +22,7 @@ static func page(competition_id: String = "") -> Dictionary:
 
 
 static func _page_shell(comp: Dictionary, comp_id: String, meta: Dictionary) -> Dictionary:
-	var season := str(comp.get("season_label", meta.get("season_label", "")))
+	var season := _season_label(comp, comp_id, meta)
 	var name := str(comp.get("name", meta.get("league_name", "Premier League")))
 	return {
 		"page": WikiModel.LEAGUE,
@@ -34,6 +34,14 @@ static func _page_shell(comp: Dictionary, comp_id: String, meta: Dictionary) -> 
 		"accent": Color("#f7c948"),
 		"blocks": [],
 	}
+
+
+static func _season_label(comp: Dictionary, comp_id: String, meta: Dictionary) -> String:
+	if SeasonHemisphere.of(comp_id) != SeasonHemisphere.NORWAY:
+		return str(comp.get("season_label", meta.get("season_label", "")))
+	if LeagueSave.current != null:
+		return SeasonHemisphere.label(LeagueSave.current, SeasonHemisphere.NORWAY)
+	return str(LeagueRules.read(comp_id).get("season_start", "")).left(4)
 
 
 static func _append_table(out: Dictionary, comp_id: String) -> void:

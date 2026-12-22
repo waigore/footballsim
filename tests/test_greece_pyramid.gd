@@ -10,7 +10,7 @@ const FIXTURE_COLS := [
 	"watched", "suggested", "stage", "leg", "season_index",
 ]
 
-var season: LeagueSeason = null
+var season = null
 var clubs: Array = []
 var rank: Dictionary = {}
 var pre_rows: Array = []
@@ -24,16 +24,10 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	GreeceSplitHarness.invalidate()
-	var save := LeagueSaveBoot.create("Greek Split", {}, SEED, ["GSL"])
-	assert_not_null(save, "the Greek split save was not created")
-	GreeceSplitHarness.bind_save(save)
-	season = LeagueSeason.new()
-	season.save = save
-	season.record = LeagueRecord.new(save)
-	season.rules_by = save.rules_by
-	season.rules = save.rules
-	season.rng.seed = SEED
-	LeagueSeason.active = season
+	season = TestPristineSeasons.create("Greek Split", "generated", "fixture_days", SEED, ["GSL"])
+	assert_not_null(season, "the Greek split save was not created")
+	GreeceSplitHarness.bind_save(season.save)
+	TestPristineSeasons.set_active(season)
 	_bind_gsl_clubs()
 	_seed_field()
 
@@ -75,7 +69,7 @@ func _seed_field() -> void:
 	GreekSplit.clear(season)
 	PLDatabase.execute("DELETE FROM league_fixture WHERE competition_id = 'GSL';")
 	var rounds := _double_rounds()
-	var season_index := season.save.season_index()
+	var season_index = season.save.season_index()
 	pre_rows = []
 	var upset := false
 	for r in range(rounds.size()):
@@ -210,7 +204,7 @@ func test_the_split_installs_three_bands() -> void:
 	assert_eq(GeometrySplitScopes.split_breaches().size(), 0,
 		"the locked Super League still breaches the band oracle")
 	var lock := GreekSplit.locked(season.save, "GSL")
-	var before := season.record.standings.table("GSL")
+	var before = season.record.standings.table("GSL")
 	assert_eq((lock["championship"] as Array).size(), 4, "the championship band is not four")
 	assert_eq((lock["europe"] as Array).size(), 4, "the Europe band is not four")
 	assert_eq((lock["relegation"] as Array).size(), 6, "the relegation band is not six")
@@ -231,7 +225,7 @@ func test_the_split_installs_three_bands() -> void:
 
 func test_europe_points_are_halved_and_rounded_up() -> void:
 	_prepare("played")
-	var before := season.record.standings.table("GSL")
+	var before = season.record.standings.table("GSL")
 	var odd := false
 	var even := false
 	for i in range(4, 8):

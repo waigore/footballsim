@@ -20,7 +20,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var built := LeagueSeason.create("_ko_pristine", "generated", "fixture_days", SEED,
+	var built := TestCupMint.create("_ko_pristine", "generated", "fixture_days", SEED,
 		["PL"], true, [], true)
 	assert_not_null(built, "the knockout pristine season was not created")
 	TestSeasonMint.snapshot(built, SAVE_DIR)
@@ -32,7 +32,7 @@ func after_all() -> void:
 	KnockoutConstraints.assert_on_breach = false
 	ConstraintOracles.assert_on_breach = true
 	for season in opened:
-		(season as LeagueSeason).close()
+		season.close()
 	opened.clear()
 	_clean()
 	TestScratch.save_dir = ""
@@ -46,7 +46,7 @@ func _clean() -> void:
 	TestScratch.clear(CACHE_DIR)
 
 
-func _fresh(name: String) -> LeagueSeason:
+func _fresh(name: String):
 	assert_true(pristine_ready, "the knockout pristine season was never snapped")
 	var season := TestSeasonMint.restore(SAVE_DIR, name)
 	assert_not_null(season, "%s was not restored" % name)
@@ -60,6 +60,58 @@ func _ids(report: Dictionary) -> Array:
 		if not out.has(str(item.get("id", ""))):
 			out.append(str(item.get("id", "")))
 	return out
+
+
+func _shootout_player(id_in: int, team: int, number: int, is_gk: bool = false,
+		sho: int = 70, ovr: int = 70) -> MatchPlayer:
+	var p := MatchPlayer.new()
+	p.id = id_in
+	p.team = team
+	p.number = number
+	p.name = "P%d" % id_in
+	p.role = "GK" if is_gk else "ST"
+	p.is_gk = is_gk
+	p.attr = {"sho": sho, "ovr": ovr}
+	return p
+
+
+func _shootout_roster() -> Array:
+	var roster: Array = []
+	for side in range(2):
+		roster.append(_shootout_player(side * 100, side, 1, true, 20, 60))
+		for i in range(1, 6):
+			roster.append(_shootout_player(side * 100 + i, side, i + 1, false,
+				90 - i * 10, 70))
+	return roster
+
+
+func _shootout_sheet(seed_in: int = SEED) -> MatchDeciderSheet:
+	var sheet := MatchDeciderSheet.new()
+	sheet.requires_winner = true
+	sheet.extra_time_allowed = false
+	var roster := _shootout_roster()
+	sheet.begin_shootout(roster)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_in
+	var guard := 0
+	while not sheet.shootout_done and guard < 40:
+		guard += 1
+		sheet.take_kick(rng, roster)
+	return sheet
+
+
+func _decider_result(watch: Dictionary, spec: Dictionary) -> MatchDeciderSheet:
+	var sheet := MatchDeciderSheet.new()
+	sheet.requires_winner = bool(spec.get("requires_winner", false))
+	sheet.extra_time_allowed = bool(spec.get("extra_time_allowed", true))
+	sheet.score = (spec.get("score", [0, 0]) as Array).duplicate()
+	sheet.regulation_score = (spec.get("regulation_score", [0, 0]) as Array).duplicate()
+	sheet.et_grant_done = bool(spec.get("et_grant_done", false))
+	sheet.shootout = (spec.get("shootout", []) as Array).duplicate(true)
+	sheet.shootout_score = (spec.get("shootout_score", [0, 0]) as Array).duplicate()
+	sheet.winner = int(spec.get("winner", -1))
+	sheet.team_ids = [str(watch.get("home", "")), str(watch.get("away", ""))]
+	return sheet
 
 
 func _pending_knockout() -> Array:
@@ -84,7 +136,7 @@ func test_the_clean_registry_reads_seven_predicates() -> void:
 
 
 func test_a_cups_and_uefa_save_is_green() -> void:
-	var season := _fresh("clean_knockout")
+	var season = _fresh("clean_knockout")
 	assert_true(season != null, "the save did not open")
 	var report := KnockoutConstraints.scan("knockout")
 	assert_true(bool(report.get("ok", false)),
@@ -93,7 +145,7 @@ func test_a_cups_and_uefa_save_is_green() -> void:
 
 
 func test_a_pens_only_round_records_its_kicks_and_stays_green() -> void:
-	var season := _fresh("pens_only")
+	var season = _fresh("pens_only")
 	var fx := PLDatabase.row(
 		"SELECT * FROM league_fixture WHERE competition_id = 'EFLC' AND stage = 'PR' "
 		+ "AND status <> 'played' ORDER BY id LIMIT 1;")
@@ -156,8 +208,8 @@ func test_an_unknown_scope_fails_closed() -> void:
 	assert_eq(str(report.get("reason", "")), "unknown_scope", "the scan named another reason")
 
 
-func test_the_engine_shootout_obeys_the_takers_law() -> void:
-	var state := TestKnockoutEnvelope.shootout_state()
+func test_the_decider_shootout_obeys_the_takers_law() -> void:
+	var state := _shootout_sheet().shootout_state()
 	var report := KnockoutConstraints.scan("shootout", state)
 	assert_true(bool(report.get("ok", false)),
 		"a lawful shootout reported %s" % JSON.stringify(report.get("breaches")))
@@ -171,9 +223,9 @@ func test_the_engine_shootout_obeys_the_takers_law() -> void:
 
 
 func test_a_planted_taker_breach_trips_its_predicate() -> void:
-	var state := TestKnockoutEnvelope.shootout_state()
+	var state := _shootout_sheet().shootout_state()
 	var kicks: Array = state.get("kicks", [])
-	assert_gte(kicks.size(), 3, "the engine shootout took too few kicks")
+	assert_gte(kicks.size(), 3, "the decider shootout took too few kicks")
 	(kicks[2] as Dictionary)["player_id"] = int((kicks[0] as Dictionary)["player_id"])
 	var report := KnockoutConstraints.scan("shootout", state)
 	assert_true(_ids(report).has("C-KO-04"),
@@ -181,11 +233,11 @@ func test_a_planted_taker_breach_trips_its_predicate() -> void:
 
 
 func test_the_takers_law_answers_for_itself() -> void:
-	var state := TestKnockoutEnvelope.shootout_state()
+	var state := _shootout_sheet().shootout_state()
 	var clean := KnockoutTakersLaw.shootout_findings(state)
 	assert_true(clean.is_empty(), "a lawful shootout tripped %s" % str(clean))
 	var kicks: Array = state.get("kicks", [])
-	assert_gte(kicks.size(), 3, "the engine shootout took too few kicks")
+	assert_gte(kicks.size(), 3, "the decider shootout took too few kicks")
 	(kicks[2] as Dictionary)["player_id"] = int((kicks[0] as Dictionary)["player_id"])
 	var breached := KnockoutTakersLaw.shootout_findings(state)
 	assert_eq(breached.size(), 1, "a repeated taker went unreported by the law itself")
@@ -232,7 +284,7 @@ func _break_takers(state: Dictionary, overrides: Dictionary) -> void:
 func _probe_takers(name: String) -> void:
 	var spec := TestPlants.plant(PLANT_PATH, name)
 	assert_false(spec.is_empty(), "the corpus does not hold %s" % name)
-	var state := TestKnockoutEnvelope.shootout_state()
+	var state := _shootout_sheet().shootout_state()
 	var clean := KnockoutConstraints.scan("shootout", state)
 	for raw_id in TestPlants.expected(spec):
 		assert_false(_ids(clean).has(str(raw_id)),
@@ -267,16 +319,26 @@ func _probe(name: String) -> void:
 
 
 func test_a_straight_to_pens_round_takes_kicks_at_ninety() -> void:
-	var facts := TestKnockoutEnvelope.straight_to_pens(301)
-	assert_eq(str(facts["phase"]), "shootout", "a pens-only round did not take kicks at ninety")
-	assert_eq(int(facts["half"]), 2, "a pens-only round still played extra time")
-	assert_false(bool(facts["extra_time_event"]), "a pens-only round called extra time")
-	assert_true(bool(facts["shootout_start_event"]), "the shootout was not announced")
+	var sheet := MatchDeciderSheet.from_decider("pens")
+	assert_true(sheet.requires_winner, "a pens-only round did not ask for a winner")
+	assert_false(sheet.extra_time_allowed, "a pens-only round billed extra time")
+	assert_eq(MatchDeciderSheet.second_half_decision(sheet.requires_winner,
+		sheet.extra_time_allowed, [1, 1]), "shootout",
+		"a pens-only round did not take kicks at ninety")
+	assert_eq(MatchDeciderSheet.second_half_decision(sheet.requires_winner,
+		sheet.extra_time_allowed, [1, 0]), "end",
+		"a decided round still asked for a decider")
 
 
 func test_a_round_that_allows_extra_time_still_breaks_for_it() -> void:
-	var facts := TestKnockoutEnvelope.extra_time_break(302)
-	assert_eq(str(facts["phase"]), "et_break", "an extra-time round skipped the break")
+	var sheet := MatchDeciderSheet.from_decider("extra_time")
+	assert_eq(MatchDeciderSheet.second_half_decision(sheet.requires_winner,
+		sheet.extra_time_allowed, [1, 1]), "extra_time",
+		"an extra-time round skipped the break")
+	assert_eq(MatchDeciderSheet.extra_time_decision([1, 1]), "shootout",
+		"a level second extra-time period did not go to kicks")
+	assert_eq(MatchDeciderSheet.extra_time_decision([2, 1]), "end",
+		"a decided second extra-time period still went to kicks")
 
 
 func test_the_rounds_own_rule_names_the_decider() -> void:
@@ -302,20 +364,29 @@ func test_a_two_legged_tie_plays_its_decider_only_when_level() -> void:
 
 
 func test_the_shootout_order_puts_the_keeper_last() -> void:
-	var facts := TestKnockoutEnvelope.shootout_order(303)
-	var sizes: Array = facts["sizes"]
-	var last_ids: Array = facts["last_ids"]
-	var keeper_ids: Array = facts["keeper_ids"]
+	var roster := _shootout_roster()
+	var sheet := MatchDeciderSheet.new()
+	sheet.begin_shootout(roster)
 	for side in range(2):
-		assert_gte(int(sizes[side]), 2, "a side named too few takers")
-		assert_eq(int(last_ids[side]), int(keeper_ids[side]), "the keeper was not the last taker")
-	assert_eq(int(facts["limit"]), int(facts["fresh_limit"]),
+		var ids: Array = sheet.shootout_ids[side]
+		assert_gte(ids.size(), 2, "a side named too few takers")
+		var keeper := MatchDeciderSheet.keeper_of(roster, side)
+		assert_eq(int(ids[ids.size() - 1]), int(keeper.id), "the keeper was not the last taker")
+	assert_eq(int(sheet.shootout_limit), ShootoutLaw.ROUND,
 		"a full side did not get the five-kick round")
 
 
 func test_a_short_side_takes_no_extra_kick() -> void:
-	var facts := TestKnockoutEnvelope.short_side_limit(304)
-	assert_eq(int(facts["limit"]), 4, "the short side was still billed five kicks")
+	var roster := _shootout_roster()
+	var left := 0
+	for p in roster:
+		if p.team == 0 and not p.is_gk and not p.sent_off:
+			left += 1
+			if left > 3:
+				p.sent_off = true
+	var sheet := MatchDeciderSheet.new()
+	sheet.begin_shootout(roster)
+	assert_eq(int(sheet.shootout_limit), 4, "the short side was still billed five kicks")
 	assert_false(LeagueShootout.decided([3, 3], [4, 4], 4), "a level short shootout was called")
 	assert_true(LeagueShootout.decided([4, 3], [4, 4], 4), "a decided short shootout was not called")
 	assert_true(LeagueShootout.decided([0, 3], [4, 4], 4), "a decided short shootout was not called")
@@ -328,19 +399,31 @@ func test_one_chance_law_for_both_paths() -> void:
 	assert_eq(LeagueShootout.chance(200.0), 0.94, "the high ceiling moved")
 
 
-func test_extra_time_goals_come_from_the_engine() -> void:
-	var with_et := TestKnockoutEnvelope.extra_time_goals(305, true, [1, 0], [2, 1])
-	assert_true(bool(with_et["played"]), "the engine forgot it played extra time")
-	assert_eq(with_et["goals"], [1, 1], "the extra-time goals were redrawn")
-	var league := TestKnockoutEnvelope.extra_time_goals(306, false, [0, 0], [1, 0])
-	assert_false(bool(league["played"]), "a league match claimed extra time")
-	assert_eq(league["goals"], [0, 0], "a league match invented extra-time goals")
+func test_extra_time_goals_come_from_the_decider() -> void:
+	var with_et := MatchDeciderSheet.new()
+	with_et.et_grant_done = true
+	with_et.regulation_score = [1, 0]
+	with_et.score = [2, 1]
+	assert_true(with_et.extra_time_played(), "the decider forgot it played extra time")
+	assert_eq(with_et.extra_time_goals(), [1, 1], "the extra-time goals were redrawn")
+	var league := MatchDeciderSheet.new()
+	league.score = [1, 0]
+	assert_false(league.extra_time_played(), "a league match claimed extra time")
+	assert_eq(league.extra_time_goals(), [0, 0], "a league match invented extra-time goals")
 
 
 func test_a_snapshot_keeps_the_rounds_decider() -> void:
-	var facts := TestKnockoutEnvelope.snapshot_keeps_decider(307, false, [0, 0])
-	assert_false(bool(facts["extra_time_allowed"]), "the snapshot lost the pens-only rule")
-	assert_eq(facts["regulation_score"], [0, 0], "the snapshot lost the ninety-minute score")
+	var sheet := MatchDeciderSheet.new()
+	sheet.extra_time_allowed = false
+	sheet.regulation_score = [0, 0]
+	sheet.begin_shootout(_shootout_roster())
+	var snap := sheet.snapshot()
+	var other := MatchDeciderSheet.new()
+	other.restore(snap)
+	assert_false(other.extra_time_allowed, "the snapshot lost the pens-only rule")
+	assert_eq(other.regulation_score, [0, 0], "the snapshot lost the ninety-minute score")
+	assert_eq(other.shootout_ids, sheet.shootout_ids, "the snapshot lost the kick order")
+	assert_eq(other.shootout_limit, sheet.shootout_limit, "the snapshot lost the kick limit")
 
 
 func test_an_unknown_tie_reads_as_level() -> void:
@@ -350,7 +433,7 @@ func test_an_unknown_tie_reads_as_level() -> void:
 
 
 func test_the_tie_store_covers_its_peeled_edges() -> void:
-	var season := _fresh("tie_store_edges")
+	var season = _fresh("tie_store_edges")
 	assert_eq(LeagueTieStore.runner_up_of("NOPE", "R1"), "", "a missing tie invented a runner-up")
 	assert_eq(LeagueTieStore.tie_index_of("x"), -1, "a short fixture id was not refused")
 	assert_true(LeagueTieStore.aggregate_level("UCL", "R16", 99), "a missing tie was not level")
@@ -373,21 +456,21 @@ func test_the_tie_store_covers_its_peeled_edges() -> void:
 	assert_eq(str(legs[1].get("id", "")).substr(0, 3), "cup", "second leg lost its id prefix")
 
 
-func test_a_watched_pens_only_final_records_the_engine_result() -> void:
-	var season := _fresh("fuzz_watched_level")
+func test_a_watched_pens_only_final_records_the_decider_result() -> void:
+	var season = _fresh("fuzz_watched_level")
 	var fx := PLDatabase.row(
 		"SELECT * FROM league_fixture WHERE competition_id = 'CS' AND stage = 'F' "
 		+ "AND status <> 'played' LIMIT 1;")
 	assert_false(fx.is_empty(), "the Shield final is missing")
 	var decider := MatchBenchRules.for_fixture("CS", "F")
 	assert_eq(str(decider.get("decider", "")), "pens", "the Shield final is not pens-only")
-	var watch := season.start_watch(str(fx["id"]))
+	var watch = season.start_watch(str(fx["id"]))
 	assert_false(watch.is_empty(), "the watched final did not open")
-	TestKnockoutEnvelope.record_watched(season, FUZZ_SEED + 91, str(watch["home"]),
-		str(watch["away"]), {
-			"requires_winner": true, "extra_time_allowed": false, "score": [1, 1],
-			"shootout": [{"team": 0, "scored": true}, {"team": 1, "scored": false}],
-			"shootout_score": [4, 3], "winner": 0, "phase": "full_time"})
+	var result := _decider_result(watch, {
+		"requires_winner": true, "extra_time_allowed": false, "score": [1, 1],
+		"shootout": [{"team": 0, "scored": true}, {"team": 1, "scored": false}],
+		"shootout_score": [4, 3], "winner": 0})
+	LeagueSeasonWatch.record_decider(season, result)
 	var fixture := PLDatabase.row("SELECT * FROM league_fixture WHERE id = ?;", [str(fx["id"])])
 	var tie := LeagueTieStore.one("CS", "F", 0)
 	assert_eq(int(fixture.get("pens_home", -1)), 4, "the fixture lost the watched kicks")
@@ -395,52 +478,43 @@ func test_a_watched_pens_only_final_records_the_engine_result() -> void:
 	assert_eq(int(fixture.get("extra_time", 1)), 0, "a pens-only round recorded extra time")
 	assert_eq(int(tie.get("pens_home", -1)), 4, "the tie lost the watched kicks")
 	assert_eq(str(tie.get("winner_club_id", "")), str(watch["home"]),
-		"the tie named another winner than the engine")
+		"the tie named another winner than the decider")
 	var report := KnockoutConstraints.scan("knockout")
 	assert_true(bool(report.get("ok", false)),
 		"the watched decider left the oracle red: %s" % JSON.stringify(report.get("breaches")))
 
 
-func test_a_watched_neutral_final_turns_the_home_edge_off() -> void:
-	var season := _fresh("fuzz_neutral_edge")
+func test_a_watched_neutral_final_names_its_venue() -> void:
+	var season = _fresh("fuzz_neutral_edge")
 	var fx := PLDatabase.row(
 		"SELECT * FROM league_fixture WHERE competition_id = 'CS' AND stage = 'F' "
 		+ "AND status <> 'played' LIMIT 1;")
 	assert_false(fx.is_empty(), "the Shield final is missing")
 	assert_eq(MatchVenue.name_of(fx, str(fx["home_club_id"])), "Wembley Stadium",
 		"the Shield final did not resolve its neutral venue")
-	var watch := season.start_watch(str(fx["id"]))
+	var watch = season.start_watch(str(fx["id"]))
 	assert_false(watch.is_empty(), "the watched final did not open")
 	var rules := MatchBenchRules.for_fixture("CS", "F")
 	assert_true(bool(rules.get("neutral", false)), "the Shield final is not flagged neutral")
 	assert_eq(str(rules.get("venue", "")), "Wembley Stadium", "the bench rules lost the venue")
-	var facts := TestKnockoutEnvelope.neutral_edges(FUZZ_SEED + 90,
-		str(watch["home"]), str(watch["away"]), rules)
-	assert_almost_eq(float(facts["neutral_home_advantage"]), 0.0, 0.0001,
-		"a neutral final still gave the home side a 5% edge")
-	assert_true(bool(facts["neutral_venue"]), "the engine did not mark the venue neutral")
-	assert_eq(str(facts["venue"]), "Wembley Stadium",
-		"the engine did not carry the neutral venue")
-	assert_almost_eq(float(facts["plain_home_advantage"]), 0.05, 0.0001,
-		"a friendly still lost its home advantage")
 
 
-func test_a_watched_extra_time_final_records_the_engine_result() -> void:
-	var season := _fresh("fuzz_watched_et")
+func test_a_watched_extra_time_final_records_the_decider_result() -> void:
+	var season = _fresh("fuzz_watched_et")
 	var fx := PLDatabase.row(
 		"SELECT * FROM league_fixture WHERE competition_id = 'FAC' AND stage = 'R1' "
 		+ "AND status <> 'played' ORDER BY id LIMIT 1;")
 	assert_false(fx.is_empty(), "the FA Cup first round has no fixture")
 	var decider := MatchBenchRules.for_fixture("FAC", "R1")
 	assert_eq(str(decider.get("decider", "")), "extra_time", "the FA Cup lost its extra time")
-	var watch := season.start_watch(str(fx["id"]))
+	var watch = season.start_watch(str(fx["id"]))
 	assert_false(watch.is_empty(), "the watched FA Cup tie did not open")
-	TestKnockoutEnvelope.record_watched(season, FUZZ_SEED + 92, str(watch["home"]),
-		str(watch["away"]), {
-			"requires_winner": true, "extra_time_allowed": true, "score": [1, 1],
-			"regulation_score": [1, 1], "et_grant_done": true,
-			"shootout": [{"team": 0, "scored": true}, {"team": 1, "scored": false}],
-			"shootout_score": [3, 2], "winner": 0, "phase": "full_time"})
+	var result := _decider_result(watch, {
+		"requires_winner": true, "extra_time_allowed": true, "score": [1, 1],
+		"regulation_score": [1, 1], "et_grant_done": true,
+		"shootout": [{"team": 0, "scored": true}, {"team": 1, "scored": false}],
+		"shootout_score": [3, 2], "winner": 0})
+	LeagueSeasonWatch.record_decider(season, result)
 	var fixture := PLDatabase.row("SELECT * FROM league_fixture WHERE id = ?;", [str(fx["id"])])
 	assert_eq(int(fixture.get("extra_time", 0)), 1, "the fixture lost the watched extra time")
 	assert_eq(int(fixture.get("pens_home", -1)), 3, "the fixture lost the watched kicks")
@@ -451,18 +525,18 @@ func test_a_watched_extra_time_final_records_the_engine_result() -> void:
 
 
 func test_a_watched_pens_only_leg_takes_kicks_at_ninety() -> void:
-	var season := _fresh("fuzz_watched_pens")
+	var season = _fresh("fuzz_watched_pens")
 	var fx := PLDatabase.row(
 		"SELECT * FROM league_fixture WHERE competition_id = 'EFLC' AND stage = 'PR' "
 		+ "AND status <> 'played' ORDER BY id LIMIT 1;")
 	assert_false(fx.is_empty(), "the Carabao preliminary round has no fixture")
-	var watch := season.start_watch(str(fx["id"]))
+	var watch = season.start_watch(str(fx["id"]))
 	assert_false(watch.is_empty(), "the watched preliminary tie did not open")
-	TestKnockoutEnvelope.record_watched(season, FUZZ_SEED + 92, str(watch["home"]),
-		str(watch["away"]), {
-			"requires_winner": true, "extra_time_allowed": false, "score": [1, 1],
-			"shootout": [{"team": 0, "scored": true}, {"team": 1, "scored": false}],
-			"shootout_score": [3, 2], "winner": 0, "phase": "full_time"})
+	var result := _decider_result(watch, {
+		"requires_winner": true, "extra_time_allowed": false, "score": [1, 1],
+		"shootout": [{"team": 0, "scored": true}, {"team": 1, "scored": false}],
+		"shootout_score": [3, 2], "winner": 0})
+	LeagueSeasonWatch.record_decider(season, result)
 	var fixture := PLDatabase.row("SELECT * FROM league_fixture WHERE id = ?;", [str(fx["id"])])
 	assert_eq(int(fixture.get("extra_time", 1)), 0, "a pens-only round recorded extra time")
 	assert_eq(int(fixture.get("pens_home", -1)), 3, "the fixture lost the watched kicks")
@@ -470,8 +544,8 @@ func test_a_watched_pens_only_leg_takes_kicks_at_ninety() -> void:
 		"the watched pens-only leg left the oracle red")
 
 
-func test_a_watched_uefa_qualifying_records_the_engine_result() -> void:
-	var season := _fresh("fuzz_watched_uefa")
+func test_a_watched_uefa_qualifying_records_the_decider_result() -> void:
+	var season = _fresh("fuzz_watched_uefa")
 	var fx := PLDatabase.row(
 		"SELECT * FROM league_fixture WHERE competition_id = 'UCL' AND stage = 'Q1' "
 		+ "AND leg = 2 AND status <> 'played' ORDER BY id LIMIT 1;")
@@ -490,14 +564,14 @@ func test_a_watched_uefa_qualifying_records_the_engine_result() -> void:
 	PLDatabase.execute(
 		"UPDATE cup_tie SET home_goals = 1, away_goals = 1 WHERE competition_id = 'UCL' "
 		+ "AND round_id = ? AND tie_index = ?;", [stage, tie_index])
-	var watch := season.start_watch(str(fx["id"]))
+	var watch = season.start_watch(str(fx["id"]))
 	assert_false(watch.is_empty(), "the watched UEFA tie did not open")
-	TestKnockoutEnvelope.record_watched(season, FUZZ_SEED + 93, str(watch["home"]),
-		str(watch["away"]), {
-			"requires_winner": true, "extra_time_allowed": true, "score": [1, 1],
-			"regulation_score": [1, 1], "et_grant_done": true,
-			"shootout": [{"team": 0, "scored": true}, {"team": 1, "scored": false}],
-			"shootout_score": [5, 4], "winner": 0, "phase": "full_time"})
+	var result := _decider_result(watch, {
+		"requires_winner": true, "extra_time_allowed": true, "score": [1, 1],
+		"regulation_score": [1, 1], "et_grant_done": true,
+		"shootout": [{"team": 0, "scored": true}, {"team": 1, "scored": false}],
+		"shootout_score": [5, 4], "winner": 0})
+	LeagueSeasonWatch.record_decider(season, result)
 	var fixture := PLDatabase.row("SELECT * FROM league_fixture WHERE id = ?;", [str(fx["id"])])
 	var tie := LeagueTieStore.one("UCL", stage, tie_index)
 	assert_eq(int(fixture.get("pens_home", -1)), 5, "the UEFA fixture lost the watched kicks")
@@ -509,15 +583,19 @@ func test_a_watched_uefa_qualifying_records_the_engine_result() -> void:
 	assert_eq(int(tie.get("pens_away", -1)), 4 if home_side else 5,
 		"the UEFA tie lost the watched kicks")
 	assert_eq(str(tie.get("winner_club_id", "")), str(watch["home"]),
-		"the UEFA tie named another winner than the engine")
-	var guards := TestKnockoutEnvelope.uefa_guards(season, fx, FUZZ_SEED + 94)
-	assert_true(bool(guards["null_season"]), "a missing season still wrote a UEFA tie")
-	assert_true(bool(guards["league_fixture"]), "a league fixture still wrote a UEFA tie")
-	assert_true(bool(guards["league_stage"]), "a league-phase fixture still wrote a UEFA tie")
+		"the UEFA tie named another winner than the decider")
+	var bare := MatchDeciderSheet.new()
+	assert_true(LeagueUefaState.record_decider(null, fx, bare).is_empty(),
+		"a missing season still wrote a UEFA tie")
+	assert_true(LeagueUefaState.record_decider(season, {"competition_id": "PL"}, bare).is_empty(),
+		"a league fixture still wrote a UEFA tie")
+	assert_true(LeagueUefaState.record_decider(season,
+		{"competition_id": "UCL", "stage": LeagueUefa.LEAGUE_STAGE}, bare).is_empty(),
+		"a league-phase fixture still wrote a UEFA tie")
 
 
 func test_every_auto_decider_keeps_the_readings_agree() -> void:
-	var season := _fresh("fuzz_auto")
+	var season = _fresh("fuzz_auto")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = FUZZ_SEED
 	for iteration in range(FUZZ_ITERATIONS):

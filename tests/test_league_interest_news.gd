@@ -17,7 +17,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var built := LeagueSeason.create("Interest News", "generated", "", SEED)
+	var built := LeagueSeasonInterest.create("Interest News", "generated", "", SEED)
 	assert_not_null(built, "the news pristine was not created")
 	pristine = "pristine.sqlite"
 	TestSeasonMint.snapshot(built, SAVE_DIR, pristine)
@@ -28,7 +28,7 @@ func after_all() -> void:
 	SeasonAdvanceConstraints.assert_on_breach = true
 	ConstraintOracles.assert_on_breach = true
 	for season in opened:
-		(season as LeagueSeason).close()
+		season.close()
 	opened.clear()
 	pristine = ""
 	_clean()
@@ -43,20 +43,20 @@ func _clean() -> void:
 	TestScratch.clear(CACHE_DIR)
 
 
-func _fresh(name: String) -> LeagueSeason:
+func _fresh(name: String):
 	var season := TestSeasonMint.restore(SAVE_DIR, name, pristine)
 	assert_not_null(season, "%s was not restored" % name)
 	opened.append(season)
 	return season
 
 
-func _club(season: LeagueSeason, offset: int = 0) -> String:
+func _club(season, offset: int = 0) -> String:
 	return str(PLDatabase.row(
 		"SELECT id FROM club WHERE competition_id = 'PL' ORDER BY name LIMIT 1 OFFSET ?;",
 		[offset]).get("id", ""))
 
 
-func _player(season: LeagueSeason, club: String) -> String:
+func _player(season, club: String) -> String:
 	return str(PLDatabase.row(
 		"SELECT id FROM player WHERE club_id = ? ORDER BY id LIMIT 1;", [club]).get("id", ""))
 
@@ -100,7 +100,7 @@ func _pulse_make_brink(club_id: String) -> void:
 		+ "WHERE club_id = ?;", [club_id])
 
 
-func _pulse_make_form(season: LeagueSeason, club_id: String) -> String:
+func _pulse_make_form(season, club_id: String) -> String:
 	var player_id := _pulse_player(club_id)
 	var fixtures := PLDatabase.rows(
 		"SELECT id, kickoff FROM league_fixture WHERE competition_id = 'PL' "
@@ -115,14 +115,14 @@ func _pulse_make_form(season: LeagueSeason, club_id: String) -> String:
 	return player_id
 
 
-func _pulse_make_crisis(season: LeagueSeason, club_id: String) -> void:
+func _pulse_make_crisis(season, club_id: String) -> void:
 	PLDatabase.execute(
 		"UPDATE club_finance SET in_arrears = 1, ffp_state = 'breach', updated_on = ?, "
 		+ "season_index = ? WHERE club_id = ?;",
 		[str(season.save.current_date()), str(season.save.season_index()), club_id])
 
 
-func _pulse_craft_mix(season: LeagueSeason) -> void:
+func _pulse_craft_mix(season) -> void:
 	var clubs := _pulse_clubs()
 	_pulse_make_brink(str(clubs[0]))
 	_pulse_make_brink(str(clubs[1]))
@@ -132,13 +132,13 @@ func _pulse_craft_mix(season: LeagueSeason) -> void:
 
 
 func test_injury_and_suspension_land_in_the_inbox() -> void:
-	var season := _fresh("abc")
+	var season = _fresh("abc")
 	var club := _club(season)
 	var other := _club(season, 1)
 	assert_true(season.set_interest(club, true), "the save did not take the follow")
 	var player := _player(season, club)
 	assert_true(player != "", "the club has no player")
-	LeagueSeason.active = season
+	LeagueSeasonInterest.active = season
 	assert_true(SeasonAvailability.injure(player, club, str(season.save.current_date()),
 		"muscle", 14), "the injury did not save")
 	assert_eq(LeagueInterestEvent.count(season.save), 1, "the injury was not captured")
@@ -152,7 +152,7 @@ func test_injury_and_suspension_land_in_the_inbox() -> void:
 
 
 func test_transfer_capture_respects_the_per_club_mask() -> void:
-	var season := _fresh("mask")
+	var season = _fresh("mask")
 	var club := _club(season)
 	assert_true(season.set_interest(club, true), "the save did not take the follow")
 	var date := str(season.save.current_date())
@@ -169,7 +169,7 @@ func test_transfer_capture_respects_the_per_club_mask() -> void:
 
 
 func test_job_news_writes_into_the_inbox_for_both_clubs() -> void:
-	var season := _fresh("jobs")
+	var season = _fresh("jobs")
 	var club := _club(season)
 	var other := _club(season, 1)
 	assert_true(season.set_interest(club, true), "the save did not take the first follow")
@@ -187,7 +187,7 @@ func test_job_news_writes_into_the_inbox_for_both_clubs() -> void:
 
 
 func test_a_ffp_sanction_lands_in_the_inbox() -> void:
-	var season := _fresh("ffp")
+	var season = _fresh("ffp")
 	var club := _club(season)
 	assert_true(season.set_interest(club, true), "the save did not take the follow")
 	LeagueSaveBoot.attach(season.save)
@@ -197,7 +197,7 @@ func test_a_ffp_sanction_lands_in_the_inbox() -> void:
 
 
 func test_the_view_groups_filters_and_decorates() -> void:
-	var season := _fresh("view")
+	var season = _fresh("view")
 	var club := _club(season)
 	var other := _club(season, 1)
 	assert_true(season.set_interest(club, true), "the save did not take the first follow")
@@ -236,7 +236,7 @@ func test_the_view_groups_filters_and_decorates() -> void:
 
 
 func test_the_sheet_draws_cards_and_a_primary_continue() -> void:
-	var season := _fresh("sheet")
+	var season = _fresh("sheet")
 	var club := _club(season)
 	assert_true(season.set_interest(club, true), "the save did not take the follow")
 	LeagueInterestEvent.capture_transfer(season.save, str(season.save.current_date()),
@@ -272,7 +272,7 @@ func test_the_sheet_draws_cards_and_a_primary_continue() -> void:
 
 
 func test_leaving_the_sheet_marks_the_events_viewed() -> void:
-	var season := _fresh("viewed")
+	var season = _fresh("viewed")
 	var club := _club(season)
 	assert_true(season.set_interest(club, true), "the save did not take the follow")
 	LeagueInterestEvent.capture_injury(season.save, str(season.save.current_date()), club,
@@ -299,7 +299,7 @@ class FakeNewsScreen:
 	const MODE_INTEREST_NEWS := "interest_news"
 	const MODE_REPORT := "report"
 	var state := LeagueUiState.new()
-	var season: LeagueSeason = null
+	var season = null
 	var touch := false
 	var mode := "interest_news"
 	var busy_finish := Callable()
@@ -394,7 +394,7 @@ func test_the_flat_card_keeps_clear_air_at_a_narrow_right_edge() -> void:
 
 
 func test_the_board_and_card_draw_every_event() -> void:
-	var season := _fresh("board")
+	var season = _fresh("board")
 	var club := _club(season)
 	var event := {"id": 1, "badge": "INJURY", "date": str(season.save.current_date()),
 		"club_id": club, "club_name": "Arsenal", "headline": "SAKA INJURED",
@@ -423,7 +423,7 @@ func test_the_board_and_card_draw_every_event() -> void:
 
 
 func test_the_dashboard_doors_and_leaving_refresh() -> void:
-	var season := _fresh("doors")
+	var season = _fresh("doors")
 	var club := _club(season)
 	season.set_interest(club, true)
 	var player := str(PLDatabase.row(
@@ -455,7 +455,7 @@ func test_the_dashboard_doors_and_leaving_refresh() -> void:
 
 
 func test_opening_pulse_is_browse_only_and_writes_no_row() -> void:
-	var season := _fresh("pulse_screen")
+	var season = _fresh("pulse_screen")
 	_pulse_craft_mix(season)
 	var watched_club := str(_pulse_clubs()[0])
 	season.set_interest(watched_club, true)
@@ -496,7 +496,7 @@ func test_opening_pulse_is_browse_only_and_writes_no_row() -> void:
 
 
 func test_the_view_edge_cases_are_exercised() -> void:
-	var season := _fresh("view_edges")
+	var season = _fresh("view_edges")
 	var club := _club(season)
 	var other := _club(season, 1)
 	season.set_interest(club, true)
@@ -564,7 +564,7 @@ func test_the_view_edge_cases_are_exercised() -> void:
 	assert_false(LeagueViewPageBuilders.interest_news(fake).is_empty(), "the page builder dropped the view")
 
 
-func _followed(season: LeagueSeason) -> String:
+func _followed(season) -> String:
 	var today := str(season.save.current_date())
 	var club := str(PLDatabase.row(
 		"SELECT home_club_id FROM league_fixture WHERE kickoff = ? ORDER BY id LIMIT 1;",
@@ -573,7 +573,7 @@ func _followed(season: LeagueSeason) -> String:
 	return club
 
 
-func _fake(season: LeagueSeason, mode: String) -> FakeReasonScreen:
+func _fake(season, mode: String) -> FakeReasonScreen:
 	var fake := FakeReasonScreen.new()
 	fake.season = season
 	fake.mode = mode
@@ -581,7 +581,7 @@ func _fake(season: LeagueSeason, mode: String) -> FakeReasonScreen:
 
 
 func test_the_band_hides_without_auto_advance_or_a_shortlist() -> void:
-	var season := _fresh("hidden")
+	var season = _fresh("hidden")
 	var fake := _fake(season, LeagueModes.MODE_HUB)
 	assert_false(bool(LeagueReason.build(fake).get("visible", false)),
 		"the band showed with no shortlist")
@@ -598,7 +598,7 @@ func test_the_band_hides_without_auto_advance_or_a_shortlist() -> void:
 
 
 func test_the_hub_band_names_the_followed_fixture_club() -> void:
-	var season := _fresh("hub")
+	var season = _fresh("hub")
 	var club := _followed(season)
 	var data := LeagueReason.build(_fake(season, LeagueModes.MODE_HUB))
 	assert_true(bool(data.get("visible", false)), "the hub band hid")
@@ -612,7 +612,7 @@ func test_the_hub_band_names_the_followed_fixture_club() -> void:
 
 
 func test_a_stop_notice_wins_and_is_truthful() -> void:
-	var season := _fresh("stop")
+	var season = _fresh("stop")
 	_followed(season)
 	var fake := _fake(season, LeagueModes.MODE_HUB)
 	fake.state.advance_notice = "STOPPED AT 20/AUG/2026"
@@ -625,7 +625,7 @@ func test_a_stop_notice_wins_and_is_truthful() -> void:
 
 
 func test_the_news_band_groups_events_by_club() -> void:
-	var season := _fresh("news")
+	var season = _fresh("news")
 	var club := _followed(season)
 	var date := str(season.save.current_date())
 	LeagueInterestEvent.capture_injury(season.save, date, club,
@@ -640,7 +640,7 @@ func test_the_news_band_groups_events_by_club() -> void:
 
 
 func test_the_transfers_band_falls_back_truthfully() -> void:
-	var season := _fresh("manual")
+	var season = _fresh("manual")
 	var club := _followed(season)
 	var data := LeagueReason.build(_fake(season, LeagueModes.MODE_TRANSFERS))
 	var text := " ".join(PackedStringArray(data.get("lines", [])))
@@ -653,7 +653,7 @@ func test_the_transfers_band_falls_back_truthfully() -> void:
 
 
 func test_the_layer_toggles_and_exposes_club_links() -> void:
-	var season := _fresh("layer")
+	var season = _fresh("layer")
 	var club := _followed(season)
 	var screen := LeagueScreen.new()
 	add_child(screen)
@@ -680,6 +680,6 @@ func test_the_layer_toggles_and_exposes_club_links() -> void:
 
 class FakeReasonScreen:
 	var state := LeagueUiState.new()
-	var season: LeagueSeason = null
+	var season = null
 	var mode := "hub"
 	var touch := false

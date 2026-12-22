@@ -7,7 +7,7 @@ const SEED := 5151
 const PORTUGUESE := ["LP1", "LP2"]
 const PRISTINE := "_pristine.sqlite"
 
-var season: LeagueSeason = null
+var season: LeagueSeasonCore = null
 var slug := ""
 
 
@@ -43,15 +43,15 @@ func _clean() -> void:
 			DirAccess.remove_absolute(SAVE_DIR.path_join(name))
 
 
-func _finished(name: String, seed: int, comps: Array) -> LeagueSeason:
-	var built := LeagueSeason.create(name, "generated", "fixture_days", seed, comps)
+func _finished(name: String, seed: int, comps: Array) -> LeagueSeasonCore:
+	var built := LeagueSeasonCore.create(name, "generated", "fixture_days", seed, comps)
 	if built == null:
 		return null
 	TestSeasonMint.mark_finished(built)
 	return built
 
 
-func _fresh() -> LeagueSeason:
+func _fresh() -> LeagueSeasonCore:
 	if season != null:
 		season.close()
 	season = TestSeasonMint.restore(SAVE_DIR, slug, PRISTINE)

@@ -5,7 +5,7 @@ var SAVE_DIR := TestScratch.dir("saves_test_form_guide")
 var CACHE_DIR := TestScratch.dir("cache_test_form_guide")
 const SEED := 20261212
 
-var season: LeagueSeason = null
+var season: LeagueSeasonStateDoor = null
 
 
 func before_all() -> void:
@@ -14,7 +14,7 @@ func before_all() -> void:
 	TestScratch.clear(SAVE_DIR)
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	season = LeagueSeason.create("Form Guide", "generated", "", SEED)
+	season = LeagueSeasonStateDoor.create("Form Guide", "generated", "", SEED)
 	if season != null:
 		var guard := 0
 		while season.record.fixtures.completed_matchdays() < 2 and guard < 60:

@@ -19,7 +19,7 @@ var SAVE_DIR := TestScratch.dir("saves_test_availability")
 var CACHE_DIR := TestScratch.dir("cache_test_availability")
 const SEED := 4242
 
-var season: LeagueSeason = null
+var season: LeagueSeasonReport = null
 
 func before_all() -> void:
 	PLDatabase.cache_dir = CACHE_DIR
@@ -27,7 +27,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	season = LeagueSeason.create("Availability Season", "generated", "fixture_days", SEED)
+	season = LeagueSeasonReport.create("Availability Season", "generated", "fixture_days", SEED)
 
 func after_all() -> void:
 	if season != null:
@@ -283,14 +283,14 @@ func test_the_strongest_xi_skips_the_ruled_out() -> void:
 	for p in xi:
 		assert_ne(str(p["id"]), id, "a suspended player was picked")
 
-	LeagueSeason.active = null
+	LeagueSeasonReport.active = null
 	var full := LineupPick.pick(TeamData.get_team(club))
 	var back := false
 	for p in full:
 		if str(p["id"]) == id:
 			back = true
 	assert_true(back, "single-match mode dropped a player")
-	LeagueSeason.active = season
+	LeagueSeasonReport.active = season
 
 func test_a_short_squad_fields_no_unavailable_body() -> void:
 	var club := _first_club()

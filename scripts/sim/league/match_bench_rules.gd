@@ -23,8 +23,12 @@ static func for_fixture(competition_id: String, round_id: String, leg: int = 1,
 	out["bench_blocked"] = _bench_blocked(fixture, competition_id, round_id)
 	var matchday_cap := MarketNonEu.matchday_cap(competition_id)
 	if matchday_cap >= 0:
-		out["matchday_non_eu_cap"] = matchday_cap
-		out["matchday_non_eu"] = _matchday_non_eu(fixture)
+		if MarketNonEu.on_pitch(competition_id):
+			out["on_pitch_non_eu_cap"] = matchday_cap
+			out["on_pitch_non_eu"] = _matchday_non_eu(fixture)
+		else:
+			out["matchday_non_eu_cap"] = matchday_cap
+			out["matchday_non_eu"] = _matchday_non_eu(fixture)
 	_turkey_matchday(out, competition_id, fixture)
 	var rules: Dictionary = LeagueCup.rules(competition_id)
 	var bench: Variant = rules.get("bench", {})

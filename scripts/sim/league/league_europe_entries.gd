@@ -4,7 +4,8 @@ extends RefCounted
 
 const META := "uefa_entries"
 const ASSOCIATION_LEAGUE := {"ENG": "PL", "ESP": "LL", "GER": "BL", "ITA": "SA", "NED": "ER",
-	"FRA": "FL", "POR": "LP1", "BEL": "JP", "SCO": "SPL", "GRE": "GSL", "TUR": "TSL"}
+	"FRA": "FL", "POR": "LP1", "BEL": "JP", "SCO": "SPL", "GRE": "GSL", "TUR": "TSL",
+	"CZE": "CZ1", "NOR": "ELS", "AUT": "ABL"}
 const EXCLUDED := ["RUS"]
 const REBUILT_CAPTION := "TITLE HOLDER ALREADY QUALIFIED · PATH REBUILT"
 
@@ -208,7 +209,9 @@ static func _places(played_index: int, league: String) -> Array:
 	var out: Array = []
 	if league == "":
 		return out
-	for row in SeasonArchive.table(played_index, league):
+	var rows: Array = LeagueEuropeCalendar.archived(league) \
+		if LeagueEuropeCalendar.calendar(league) else SeasonArchive.table(played_index, league)
+	for row in rows:
 		out.append(str(row["club_id"]))
 	return out
 

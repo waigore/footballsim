@@ -108,24 +108,58 @@ func test_the_heavy_pressure_exception_is_narrow() -> void:
 		"the final third lost its flat pass bar")
 
 
+func _cadence_player(id_in: int, team: int, pos: Vector2) -> MatchPlayer:
+	var p := MatchPlayer.new()
+	p.id = id_in
+	p.team = team
+	p.pos = pos
+	p.target = pos
+	return p
+
+
 func test_the_pressured_receipt_timer_fires_at_the_claim_floor() -> void:
-	var out := TestMatchEnvelope.contact_duel_state(4100, "pressure_receipt")
-	assert_gte(float(out["pressure"]), MatchPressurePlanning.RECEIPT_PRESSURE,
+	var sheet := MatchCadenceSheet.new(4100)
+	var carrier := _cadence_player(1, 0, Vector2(60.0, 34.0))
+	var opponent := _cadence_player(2, 1, Vector2(61.0, 34.0))
+	sheet.players = [carrier, opponent]
+	sheet.tempo = 0.1
+	sheet.clock = 100.0
+	var pressure := sheet.pressure(carrier)
+	sheet.hold_after_receive(carrier)
+	var capped := sheet.wait_left(carrier)
+	opponent.pos = carrier.pos + Vector2(10.0, 0.0)
+	sheet.clock = 200.0
+	sheet.hold_after_receive(carrier)
+	var open_wait := sheet.wait_left(carrier)
+	opponent.pos = carrier.pos + Vector2(1.0, 0.0)
+	sheet.clock = 200.3
+	var early: bool = sheet.due(carrier)
+	sheet.clock = 200.36
+	var late: bool = sheet.due(carrier)
+	assert_gte(float(pressure), MatchPressurePlanning.RECEIPT_PRESSURE,
 		"the fixture did not reach immediate pressure")
-	assert_lte(float(out["capped"]), MatchPressurePlanning.RECEIPT_HOLD_CAP + 0.001,
+	assert_lte(float(capped), MatchPressurePlanning.RECEIPT_HOLD_CAP + 0.001,
 		"a pressured claim waited past 0.35 s")
-	assert_gt(float(out["open"]), MatchPressurePlanning.RECEIPT_HOLD_CAP + 0.3,
+	assert_gt(float(open_wait), MatchPressurePlanning.RECEIPT_HOLD_CAP + 0.3,
 		"an unpressed claim did not keep its normal wait")
-	assert_false(bool(out["early"]),
+	assert_false(early,
 		"a carrier under pressure decided before 0.35 s since claiming")
-	assert_true(bool(out["late"]),
+	assert_true(late,
 		"a carrier coming under pressure never got the 0.35 s decision floor")
 
 
 func test_the_cadence_reads_the_live_style_tempo() -> void:
-	var out := TestMatchEnvelope.cadence_holds(4100, "ENG-MUN1", "ENG-MCI1")
-	assert_true(bool(out["found"]), "the engine fielded no carrier")
-	assert_true(float(out["fast"]) < float(out["slow"]),
+	var sheet := MatchCadenceSheet.new(4100)
+	var carrier := _cadence_player(1, 0, Vector2(52.5, 34.0))
+	sheet.players = [carrier]
+	sheet.tempo = 0.9
+	sheet.hold_after_receive(carrier)
+	var fast := sheet.wait_left(carrier)
+	sheet.clock += 10.0
+	sheet.tempo = 0.1
+	sheet.hold_after_receive(carrier)
+	var slow := sheet.wait_left(carrier)
+	assert_true(float(fast) < float(slow),
 		"the receipt hold ignored the live tempo knob")
 
 
@@ -147,11 +181,19 @@ func test_the_counter_is_monotone_and_uncapped() -> void:
 
 
 func test_the_runtime_audit_tracks_the_real_counters() -> void:
-	var out := TestMatchEnvelope.pass_volume_reports(4200, "ENG-MUN1", "ENG-MCI1")
-	var half: Dictionary = out.get("half_time", {})
+	var sheet := MatchCadenceSheet.new(4200)
+	sheet.stats[0]["passes"] = 300
+	sheet.stats[0]["passes_ok"] = 240
+	sheet.stats[1]["passes"] = 280
+	sheet.stats[1]["passes_ok"] = 220
+	var half := PassVolumeConstraints.audit(sheet, "half_time")
 	assert_true(bool(half.get("ok", false)),
 		"a clean half time reported %s" % JSON.stringify(_ids(half)))
-	var full: Dictionary = out.get("full_time", {})
+	sheet.stats[0]["passes"] = 460
+	sheet.stats[0]["passes_ok"] = 370
+	sheet.stats[1]["passes"] = 430
+	sheet.stats[1]["passes_ok"] = 340
+	var full := PassVolumeConstraints.audit(sheet, "full_time")
 	assert_true(bool(full.get("ok", false)),
 		"a clean full time reported %s" % JSON.stringify(_ids(full)))
 

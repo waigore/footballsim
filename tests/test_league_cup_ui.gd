@@ -17,7 +17,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var cups := LeagueSeason.create("_cup_ui_pristine", "generated", "fixture_days", SEED, ["PL"], true)
+	var cups = TestCupMint.create("_cup_ui_pristine", "generated", "fixture_days", SEED, ["PL"], true)
 	assert_not_null(cups, "the cups UI pristine was not created")
 	TestSeasonMint.snapshot(cups, SAVE_DIR, PRISTINE_CUPS)
 	cups.close()
@@ -41,8 +41,8 @@ func after_all() -> void:
 			game.menus.league.close()
 		game.queue_free()
 		await get_tree().process_frame
-	if LeagueSeason.active != null:
-		LeagueSeason.active.close()
+	if TestCupMint.active() != null:
+		TestCupMint.active().close()
 	LeagueSaveBoot.close()
 	open_ready = false
 	_clean()
@@ -93,7 +93,7 @@ func open_wizard() -> void:
 
 func create_season() -> void:
 	assert_true(open_ready, "the cups UI pristine was never minted")
-	var previous: LeagueSeason = LeagueSeason.active
+	var previous = TestCupMint.active()
 	var slug := LeagueSaveCatalog.slugify("Cups Hub")
 	var season := TestSeasonMint.restore(SAVE_DIR, slug, PRISTINE_CUPS, previous)
 	assert_not_null(season, "could not restore cups hub: %s" % LeagueSaveErrors.last)
@@ -102,9 +102,9 @@ func create_season() -> void:
 	assert_eq(screen().mode, "hub", "the wizard did not open a season")
 
 
-func _open_cups_off(name: String) -> LeagueSeason:
+func _open_cups_off(name: String):
 	assert_true(open_ready, "the cups-off UI pristine was never minted")
-	var previous: LeagueSeason = LeagueSeason.active
+	var previous = TestCupMint.active()
 	var slug := LeagueSaveCatalog.slugify(name)
 	var season := TestSeasonMint.restore(SAVE_DIR, slug, PRISTINE_OFF, previous)
 	assert_not_null(season, "could not restore %s: %s" % [name, LeagueSaveErrors.last])
@@ -167,7 +167,7 @@ func test_a_country_switched_off_creates_a_save_without_its_cups() -> void:
 	if screen().mode == "setup":
 		screen().click("setup:skip")
 	assert_eq(screen().mode, "hub", "the wizard did not open a season")
-	assert_eq(LeagueCup.active_ids(LeagueSeason.active.save), ["CDR", "SCE"],
+	assert_eq(LeagueCup.active_ids(TestCupMint.active().save), ["CDR", "SCE"],
 		"the save created with England's cups off still runs them")
 
 func press_floor(country: String, floor_id: String) -> void:
@@ -190,19 +190,19 @@ func test_a_cups_off_save_runs_no_cups_and_keeps_them_off_on_reopen() -> void:
 	press_id("wcups:England")
 	assert_eq(LeagueWizardActions.cups_on(screen()), [],
 		"a save with its only cups switch off would still run cups")
-	var plain := _open_cups_off("Cups Off")
+	var plain = _open_cups_off("Cups Off")
 	assert_not_null(plain, "the cups-off season was not created")
-	var slug := plain.save.slug
+	var slug = plain.save.slug
 	game.menus.league.show_season(plain)
 	assert_eq(screen().mode, "hub", "the save did not open on its hub")
-	assert_eq(LeagueCup.active_ids(LeagueSeason.active.save), [],
+	assert_eq(LeagueCup.active_ids(TestCupMint.active().save), [],
 		"a save created with its only cups switch off still runs cups")
 	assert_false(LeagueScreenPages.has_cups(screen()), "the drawer still offers a CUPS door")
 	assert_false(screen().panel.cups, "the drawer kept the CUPS row")
 	plain.close()
 	game.menus.league.open_save(slug)
 	assert_eq(screen().mode, "hub", "the save did not open on its hub")
-	assert_eq(LeagueCup.active_ids(LeagueSeason.active.save), [],
+	assert_eq(LeagueCup.active_ids(TestCupMint.active().save), [],
 		"a save written before cups ran cups on reopen")
 	assert_false(LeagueScreenPages.has_cups(screen()), "the reopened save offers a CUPS door")
 
@@ -259,7 +259,7 @@ func test_a_played_cup_tie_opens_its_report() -> void:
 	var fx := PLDatabase.row(
 		"SELECT * FROM league_fixture WHERE competition_id = 'CS' AND stage = 'F' LIMIT 1;")
 	assert_false(fx.is_empty(), "the Community Shield has no fixture")
-	LeagueSeasonSim.fixture(LeagueSeason.active, fx)
+	LeagueSeasonSim.fixture(TestCupMint.active(), fx)
 	PLDatabase.invalidate_caches()
 	open_cups()
 	press_id("cup:CS")
@@ -293,7 +293,7 @@ func test_the_draw_ceremony_reads_the_settled_draw_and_skips() -> void:
 	assert_eq(screen().mode, "cup", "BACK left the cup for another page")
 	var after := LeagueCupView.fixtures_of("EFLC", stage)
 	assert_eq(str(after), str(before), "the ceremony redrew the settled draw")
-	assert_false(LeagueCupView.pending_draw(LeagueSeason.active, "EFLC", stage),
+	assert_false(LeagueCupView.pending_draw(TestCupMint.active(), "EFLC", stage),
 		"a revealed draw still reads as pending")
 
 func test_the_podium_reads_domestic_honours() -> void:
@@ -322,9 +322,9 @@ func test_the_podium_reads_domestic_honours() -> void:
 	assert_eq(doors, 1, "the podium lost its table door")
 
 func test_a_cups_off_save_reads_no_honours() -> void:
-	var season := _open_cups_off("No Cups Podium")
+	var season = _open_cups_off("No Cups Podium")
 	assert_not_null(season, "the season was not created")
-	var summary := season.summary()
+	var summary = season.summary()
 	assert_eq(LeaguePodiumSheet.cups_of(summary), [], "a cups-off season read domestic honours")
 	assert_eq(LeaguePodiumSheet.cups_height(summary), 0.0, "the honours block took height anyway")
 	season.close()
@@ -369,7 +369,7 @@ func test_the_encyclopedia_reads_a_cup_bracket_and_honours() -> void:
 		"an undrawn cup reads a stage")
 	var fx := PLDatabase.row(
 		"SELECT * FROM league_fixture WHERE competition_id = 'FAC' AND stage = 'R1' LIMIT 1;")
-	LeagueSeasonSim.fixture(LeagueSeason.active, fx)
+	LeagueSeasonSim.fixture(TestCupMint.active(), fx)
 	PLDatabase.invalidate_caches()
 	var played := WikiCup.page("FAC")
 	assert_true(_has_section(played, "LATEST RESULTS"), "the played cup lost its results")
@@ -377,7 +377,7 @@ func test_the_encyclopedia_reads_a_cup_bracket_and_honours() -> void:
 		"a played cup still says nothing was played")
 	var shield := PLDatabase.row(
 		"SELECT * FROM league_fixture WHERE competition_id = 'CS' AND stage = 'F' LIMIT 1;")
-	LeagueSeasonSim.fixture(LeagueSeason.active, shield)
+	LeagueSeasonSim.fixture(TestCupMint.active(), shield)
 	PLDatabase.invalidate_caches()
 	var honour := WikiCup.page("CS")
 	assert_true(str(honour["subtitle"]).contains("WINNER"), "a settled cup has no winner line")

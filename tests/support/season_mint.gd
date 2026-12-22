@@ -5,7 +5,7 @@ extends RefCounted
 const PRISTINE := "_pristine.sqlite"
 
 
-static func snapshot(season: LeagueSeason, save_dir: String, name: String = PRISTINE) -> void:
+static func snapshot(season: LeagueSeasonCore, save_dir: String, name: String = PRISTINE) -> void:
 	if season == null or season.save == null:
 		return
 	season.save.ensure_open()
@@ -19,10 +19,10 @@ static func snapshot(season: LeagueSeason, save_dir: String, name: String = PRIS
 
 
 static func restore(save_dir: String, target_slug: String, name: String = PRISTINE,
-		previous: LeagueSeason = null) -> LeagueSeason:
+		previous: LeagueSeasonCore = null) -> LeagueSeasonReport:
 	if previous != null:
 		previous.close()
-	LeagueSeason.active = null
+	LeagueSeasonCore.active = null
 	PLDatabase.close()
 	var bytes := FileAccess.get_file_as_bytes(save_dir.path_join(name))
 	var dest := save_dir.path_join(target_slug + LeagueSave.EXT)
@@ -31,10 +31,10 @@ static func restore(save_dir: String, target_slug: String, name: String = PRISTI
 		return null
 	out.store_buffer(bytes)
 	out.close()
-	return LeagueSeason.open(target_slug)
+	return LeagueSeasonReport.open(target_slug)
 
 
-static func mark_finished(season: LeagueSeason) -> void:
+static func mark_finished(season: LeagueSeasonCore) -> void:
 	if season == null or season.save == null:
 		return
 	PLDatabase.transaction("BEGIN TRANSACTION;")
@@ -53,7 +53,7 @@ static func mark_finished(season: LeagueSeason) -> void:
 	season.save.reload()
 
 
-static func fast_advance(season: LeagueSeason) -> void:
+static func fast_advance(season: LeagueSeasonCore) -> void:
 	if season == null or season.save == null or season.save.status() == "complete":
 		return
 	var date := season.save.current_date()
@@ -93,7 +93,7 @@ static func fast_advance(season: LeagueSeason) -> void:
 	MarketConstraints.assert_on_breach = assert_breach
 
 
-static func _force_special(season: LeagueSeason, fx: Dictionary) -> void:
+static func _force_special(season: LeagueSeasonCore, fx: Dictionary) -> void:
 	var cid := str(fx.get("competition_id", ""))
 	var home := str(fx.get("home_club_id", ""))
 	var away := str(fx.get("away_club_id", ""))

@@ -25,7 +25,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var built := LeagueSeason.create("_geometry_pristine", "generated", "fixture_days", SEED,
+	var built := LeagueSeasonCore.create("_geometry_pristine", "generated", "fixture_days", SEED,
 		COMPS, false)
 	assert_not_null(built, "the geometry pristine season was not created")
 	TestSeasonMint.snapshot(built, SAVE_DIR)
@@ -33,7 +33,7 @@ func before_all() -> void:
 	pristine_ready = true
 	PLDatabase.cache_dir = FIX_CACHE_DIR
 	TestScratch.save_dir = FIX_SAVE_DIR
-	var fix := LeagueSeason.create("_fix_pristine", "generated", "fixture_days", FIX_SEED,
+	var fix := LeagueSeasonCore.create("_fix_pristine", "generated", "fixture_days", FIX_SEED,
 		["PL"], true, [], true)
 	assert_not_null(fix, "the fixtures pristine season was not created")
 	TestSeasonMint.snapshot(fix, FIX_SAVE_DIR)
@@ -46,7 +46,7 @@ func after_all() -> void:
 	SeasonGeometryConstraints.audit_enabled = false
 	FixturesConstraints.assert_on_breach = true
 	for season in opened:
-		(season as LeagueSeason).close()
+		(season as LeagueSeasonCore).close()
 	opened.clear()
 	_clean()
 	TestScratch.save_dir = ""
@@ -62,7 +62,7 @@ func _clean() -> void:
 	TestScratch.clear(FIX_CACHE_DIR)
 
 
-func _fresh(name: String) -> LeagueSeason:
+func _fresh(name: String) -> LeagueSeasonCore:
 	assert_true(pristine_ready, "the geometry pristine season was never snapped")
 	TestScratch.save_dir = SAVE_DIR
 	PLDatabase.cache_dir = CACHE_DIR
@@ -72,7 +72,7 @@ func _fresh(name: String) -> LeagueSeason:
 	return season
 
 
-func _fix_fresh(name: String) -> LeagueSeason:
+func _fix_fresh(name: String) -> LeagueSeasonCore:
 	assert_true(fix_pristine_ready, "the fixtures pristine season was never snapped")
 	TestScratch.save_dir = FIX_SAVE_DIR
 	PLDatabase.cache_dir = FIX_CACHE_DIR
@@ -98,10 +98,10 @@ func _pl_club() -> String:
 
 func test_the_clean_registry_reads_six_predicates_with_no_deferral() -> void:
 	var counts := SeasonGeometryConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 13, "the registry should hold thirteen predicates")
-	assert_eq(int(counts["checked"]), 13, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 14, "the registry should hold fourteen predicates")
+	assert_eq(int(counts["checked"]), 14, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(SeasonGeometryConstraints.checked_ids().size(), 13,
+	assert_eq(SeasonGeometryConstraints.checked_ids().size(), 14,
 		"every tiered predicate needs a check")
 
 
@@ -111,14 +111,14 @@ func test_every_scope_is_green_on_a_clean_season() -> void:
 		var report := SeasonGeometryConstraints.scan(str(scope))
 		assert_true(bool(report.get("ok", false)),
 			"the clean %s scan reported %s" % [str(scope), JSON.stringify(report.get("breaches"))])
-		assert_eq(int(report.get("checked", 0)), 13, "the %s scan did not run every predicate"
+		assert_eq(int(report.get("checked", 0)), 14, "the %s scan did not run every predicate"
 			% str(scope))
 
 
 func test_the_greek_pair_and_cup_field_scan_clean_and_catch_drift() -> void:
 	TestScratch.save_dir = SAVE_DIR
 	PLDatabase.cache_dir = CACHE_DIR
-	var season := LeagueSeason.create("_greece_geometry", "generated", "fixture_days", 1886,
+	var season := LeagueSeasonCore.create("_greece_geometry", "generated", "fixture_days", 1886,
 		["GSL", "GSL2"], true, ["Greece"])
 	assert_not_null(season, "the Greek geometry season was not created")
 	opened.append(season)
@@ -460,7 +460,7 @@ func test_a_lopsided_move_is_caught() -> void:
 
 
 func test_the_spanish_cascade_swaps_equal_sizes() -> void:
-	var built := LeagueSeason.create("_geometry_fuzz_spain", "generated", "fixture_days", SEED,
+	var built := LeagueSeasonCore.create("_geometry_fuzz_spain", "generated", "fixture_days", SEED,
 		["LL", "LL2", "LL3", "LL4"], false)
 	assert_not_null(built, "the Spanish cascade fuzz season was not created")
 	opened.append(built)

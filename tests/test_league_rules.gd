@@ -1,6 +1,23 @@
 extends GdToolsTest
 
 
+var CACHE_DIR := TestScratch.dir("cache_test_league_rules")
+
+
+func before_all() -> void:
+	TestScratch.clear(CACHE_DIR)
+	PLDatabase.cache_dir = CACHE_DIR
+	PLDatabase.reset()
+	PLDatabase.invalidate_caches()
+
+
+func after_all() -> void:
+	PLDatabase.reset()
+	TestScratch.release(CACHE_DIR)
+	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
+	PLDatabase.invalidate_caches()
+
+
 func test_the_v1_template_is_this_league() -> void:
 	var r := LeagueRules.defaults()
 	assert_eq(int(r["win_points"]), 3, "a win is not three points")
@@ -302,12 +319,33 @@ func test_an_exit_never_costs_the_report_a_goal() -> void:
 	assert_gt(injury_reports, 0, "the sweep never injured a body")
 
 
-func test_a_watched_match_takes_an_injured_player_out_of_play() -> void:
-	var out := TestMatchEnvelope.injury_outcome(321, "ENG-MUN1", "ENG-MCI1")
-	assert_true(bool(out["found"]), "the engine fielded no outfield player")
-	assert_true(bool(out["injured"]), "the knock did not take")
-	assert_true(bool(out["sent_off"]) or not bool(out["still_named"]),
-		"an injured player stayed available to the engine")
+func test_an_injured_player_is_replaced_or_leaves_the_pitch() -> void:
+	var club := "ENG-MUN1"
+	var team := PLRepositoryPlayers.shared().team(club)
+	var on_pitch: Array = []
+	var appeared := {}
+	var hurt := {}
+	for raw in team.get("starters", []):
+		var row: Dictionary = raw
+		var player_id := str(row.get("id", ""))
+		appeared[player_id] = true
+		on_pitch.append(player_id)
+		if hurt.is_empty() and str(row.get("role", "")) != "GK":
+			hurt = row
+	assert_false(hurt.is_empty(), "the club fielded no outfield player")
+	var off := {"id": str(hurt.get("id", "")), "role": str(hurt.get("role", "")),
+		"is_gk": false}
+	var healthy := MatchBenchSheet.injury_outcome(club, team, {},
+		{"subs_left": 5, "window_available": true}, on_pitch, appeared, off)
+	assert_true(bool(healthy["replaced"]), "an injury with a full bench found no replacement")
+	assert_false(bool(healthy["sent_off"]), "a replaced injury still sent the player off")
+	assert_false(((healthy["plan"] as Dictionary).get("player", {}) as Dictionary).is_empty(),
+		"the injury plan named no substitute")
+	var spent := MatchBenchSheet.injury_outcome(club, team, {},
+		{"subs_left": 0, "window_available": false}, on_pitch, appeared, off)
+	assert_false(bool(spent["replaced"]), "an injury replaced with no changes left")
+	assert_true(bool(spent["sent_off"]), "an injury with no replacement kept the player on")
+	assert_eq(str(spent["reason"]), "no_change", "a spent bench reported another reason")
 
 
 func test_a_red_and_an_injury_keep_one_exit_minute() -> void:
@@ -554,7 +592,8 @@ func test_the_clean_seed_regions_read_europe_first_and_in_authored_order() -> vo
 	assert_eq(str((records[0] as Dictionary)["id"]), "europe", "Europe is not the first region")
 	assert_eq(LeagueRegions.countries_in("europe"),
 		["England", "Spain", "Germany", "Italy", "Netherlands", "France", "Portugal",
-			"Belgium", "Scotland", "Turkey", "Greece", "Czechia"],
+			"Belgium", "Scotland", "Turkey", "Greece", "Czechia", "Norway",
+			"Austria"],
 		"Europe's countries are not in the authored order")
 	assert_eq(LeagueRegions.label("europe"), "Europe", "the region lost its label")
 	assert_eq(LeagueTiers.chain("Turkey"), ["TSL", "TL1"], "the Turkish chain is wrong")
@@ -566,6 +605,11 @@ func test_the_clean_seed_regions_read_europe_first_and_in_authored_order() -> vo
 	assert_eq(LeagueTiers.chain("Czechia"), ["CZ1", "CZ2"], "the Czech chain is wrong")
 	assert_eq(LeagueTiers.above("CZ2"), "CZ1", "the tier above Chance Národní Liga is wrong")
 	assert_eq(LeagueTiers.below("CZ1"), "CZ2", "the tier below Chance Liga is wrong")
+	assert_eq(LeagueTiers.chain("Norway"), ["ELS", "OBO"], "the Norwegian chain is wrong")
+	assert_eq(LeagueTiers.above("OBO"), "ELS", "the tier above OBOS-ligaen is wrong")
+	assert_eq(LeagueTiers.chain("Austria"), ["ABL", "AL2"], "the Austrian chain is wrong")
+	assert_eq(LeagueTiers.above("AL2"), "ABL", "the tier above the 2. Liga is wrong")
+	assert_eq(LeagueTiers.below("ABL"), "AL2", "the tier below the Bundesliga is wrong")
 	var continental := LeagueRegions.continental("europe")
 	assert_eq(str(continental.get("id", "")), "UEFA", "Europe carries no continental control")
 	assert_eq(str(continental.get("label", "")), "UEFA CLUB COMPETITIONS (2026/27)",
@@ -766,5 +810,5 @@ func test_the_regions_file_loads_by_authority_not_dictionary_order() -> void:
 
 
 func test_the_season_order_reads_the_tier_graph() -> void:
-	assert_eq(LeagueSeason.COMPETITION_ORDER, LeagueTiers.order(),
+	assert_eq(LeagueSeasonCore.COMPETITION_ORDER, LeagueTiers.order(),
 		"the season's fixture order and the tier graph disagree")

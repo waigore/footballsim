@@ -32,6 +32,8 @@ static func build(season: LeagueSeason) -> Dictionary:
 			"complete": season.record.fixtures.unplayed(str(cid)) == 0,
 		})
 	var primary := str(save.actives[0]) if not save.actives.is_empty() else "PL"
+	var summary: Dictionary = season.summary() if complete else {}
+	var season_label := _season_label(save, primary, summary)
 
 
 	var can_suggest := bool(MatchStorylines.day(date).get("has_suggestions", false))
@@ -55,7 +57,7 @@ static func build(season: LeagueSeason) -> Dictionary:
 		"name": save.name(),
 		"status": save.status(),
 		"season_index": save.season_index(),
-		"season_label": save.season_label(),
+		"season_label": season_label,
 		"date": date,
 		"day": FixtureCalendar.day_label(date),
 		"matchday": save.matchday(),
@@ -79,8 +81,20 @@ static func build(season: LeagueSeason) -> Dictionary:
 		"schedule_notice": schedule_notice,
 		"complete": complete,
 		"continental": LeagueEurope.honours(save),
-		"summary": season.summary() if complete else {},
+		"summary": summary,
 	}
+
+
+static func _season_label(save: LeagueSave, primary: String, summary: Dictionary) -> String:
+	var cycle := ""
+	var sections: Array = summary.get("competitions", [])
+	if not sections.is_empty():
+		cycle = SeasonHemisphere.of(str((sections[0] as Dictionary).get("id", "")))
+	if cycle == "":
+		cycle = SeasonHemisphere.of(primary)
+	if cycle == SeasonHemisphere.EUROPE:
+		return save.season_label()
+	return SeasonHemisphere.label(save, cycle)
 
 
 static func _club_name(club_id: String) -> String:

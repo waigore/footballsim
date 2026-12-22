@@ -6,7 +6,7 @@ var CACHE_DIR := TestScratch.dir("cache_test_player_form")
 const SEED := 2051
 const PRISTINE := "_pristine.sqlite"
 
-var season: LeagueSeason = null
+var season: LeagueSeasonCore = null
 var slug := ""
 
 func before_all() -> void:
@@ -16,7 +16,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	season = LeagueSeason.create("Form Season", "generated", "fixture_days", SEED)
+	season = LeagueSeasonCore.create("Form Season", "generated", "fixture_days", SEED)
 	assert_not_null(season, "the shared player form season was not created")
 	slug = season.save.slug
 	_snapshot()
@@ -57,7 +57,7 @@ func _snapshot() -> void:
 	season.save.ensure_open()
 
 
-func _fresh() -> LeagueSeason:
+func _fresh() -> LeagueSeasonCore:
 	season = TestSeasonMint.restore(SAVE_DIR, slug, PRISTINE, season)
 	assert_not_null(season, "the pristine form save did not reopen")
 	return season
@@ -134,6 +134,23 @@ func test_the_form_caps_at_five_appearances() -> void:
 		LeagueSettle.auto(season.record, "fx-%d" % i, "ENG-MUN1", "ENG-MCI1",
 			home_xi, away_xi, [], SEED, "2026-08-%02d" % (i + 1), 1, "PL")
 	assert_eq(_rows(player_id).size(), 5, "the form did not prune to five appearances")
+
+
+func test_a_watched_match_records_form_from_its_rows() -> void:
+	var player_id := str(_ids_in("ENG-MUN1", 1)[0])
+	var rows := [{
+		"player_id": player_id, "team": 0,
+		"stats": {"goals": 2, "assists": 1, "shots": 4, "passes_ok": 20, "tackles": 2},
+		"yellow": 0, "red": 0,
+	}]
+	assert_eq(PlayerForm.record_watch("", "2026-08-15", 0, "PL", [2, 1], rows), 0,
+		"a watch without a fixture recorded form")
+	assert_eq(PlayerForm.record_watch("fx-watch", "2026-08-15", 0, "PL", [2, 1], rows), 1,
+		"the watched row was not written")
+	var stored := _rows(player_id)
+	assert_eq(stored.size(), 1, "the watched appearance did not land")
+	assert_eq(str(stored[0]["result"]), "W", "a 2-1 home watch did not read as a win")
+	assert_true(float(stored[0]["rating"]) > 6.0, "a two-goal watch did not lift the rating")
 
 
 func test_unused_bench_is_not_recorded() -> void:

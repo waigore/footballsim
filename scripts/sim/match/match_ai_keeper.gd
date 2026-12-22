@@ -55,6 +55,7 @@ func _dive(gk: Variant, own: Vector2, ball: Variant, dist: float) -> bool:
 	if gk.pos.distance_to(Vector2(own.x, y_cross)) > stretch:
 		return false
 	var reach_x: float = own.x + 0.55 * float(e.attacking_dir(gk.team))
+	var was_diving: bool = gk.state == "gk_dive"
 	gk.speed_scale = 1.0
 	gk.state = "gk_dive"
 	if absf(y_cross - gk.pos.y) > 1.2:
@@ -64,6 +65,9 @@ func _dive(gk: Variant, own: Vector2, ball: Variant, dist: float) -> bool:
 	var gap: Vector2 = target - gk.pos
 	if gap.length() > stretch:
 		target = gk.pos + gap.normalized() * stretch
+	if e.trace_enabled and (not was_diving or gk.target.distance_to(target) > 0.5):
+		e._trace("gk_dive", {"player": gk.id, "team": gk.team, "pos": gk.pos, "target": target,
+			"y_cross": y_cross, "t_cross": t_cross, "ball_vel": ball.vel})
 	gk.target = target
 	return true
 

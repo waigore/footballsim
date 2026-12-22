@@ -8,7 +8,7 @@ const SEED := 7453
 const DATE := "2026-08-20"
 const CLOSED := "2026-12-20"
 
-var current: LeagueSeason = null
+var current: LeagueSeasonClock = null
 
 
 func before_all() -> void:
@@ -42,9 +42,9 @@ func _close() -> void:
 		current = null
 
 
-func _open() -> LeagueSeason:
+func _open() -> LeagueSeasonClock:
 	_close()
-	current = LeagueSeason.open(FIXTURE)
+	current = LeagueSeasonClock.open(FIXTURE)
 	assert_not_null(current, "the ui-fixture save did not open")
 	return current
 
@@ -68,7 +68,7 @@ func _terms(player_id: String, fee: int = 100_000, wage: int = -1) -> Dictionary
 		"agent_fee": 0, "signing_bonus": 0, "sell_on": 0.0}
 
 
-func _propose(season: LeagueSeason, from: String, to: String, player: String,
+func _propose(season: LeagueSeasonClock, from: String, to: String, player: String,
 		terms: Dictionary, date: String = DATE) -> String:
 	return str(MarketDeals.propose(season.save, from, to, player, terms, date).get("deal", ""))
 
@@ -183,7 +183,7 @@ class FakeScreen extends RefCounted:
 	const MODE_WAR := LeagueModes.MODE_WAR
 	const MODE_NEWS := LeagueModes.MODE_NEWS
 	const MODE_CUP_DRAW := LeagueModes.MODE_CUP_DRAW
-	var season: LeagueSeason = null
+	var season: LeagueSeasonClock = null
 	var mode := LeagueModes.MODE_TRANSFERS
 	var touch := false
 	var deal_id := ""
@@ -198,7 +198,7 @@ class FakeScreen extends RefCounted:
 	var panel := LeaguePanel.new()
 	var pages = null
 	var refreshes := 0
-	func _init(owner: LeagueSeason) -> void:
+	func _init(owner: LeagueSeasonClock) -> void:
 		season = owner
 		pages = self
 	func refresh() -> void:
@@ -211,13 +211,13 @@ class FakeScreen extends RefCounted:
 		pass
 	func show_roundup(_reports: Array) -> void:
 		pass
-	func open_season(_target: LeagueSeason, _show_podium: bool = false) -> void:
+	func open_season(_target: LeagueSeasonClock, _show_podium: bool = false) -> void:
 		pass
 	func delete_confirm_open() -> bool:
 		return false
 
 
-func _fake(season: LeagueSeason) -> FakeScreen:
+func _fake(season: LeagueSeasonClock) -> FakeScreen:
 	return FakeScreen.new(season)
 
 

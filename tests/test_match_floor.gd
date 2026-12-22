@@ -8,7 +8,7 @@ const COMP := "PL"
 const HOME := "ENG-MUN1"
 const AWAY := "ENG-MCI1"
 
-var season: LeagueSeason = null
+var season: LeagueSeasonReport = null
 
 
 func before_all() -> void:
@@ -18,7 +18,7 @@ func before_all() -> void:
 	TestScratch.clear(CACHE_DIR)
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	season = LeagueSeason.create("Floor Evidence", "generated", "fixture_days", SEED, [COMP],
+	season = LeagueSeasonReport.create("Floor Evidence", "generated", "fixture_days", SEED, [COMP],
 		true, ["England"])
 
 

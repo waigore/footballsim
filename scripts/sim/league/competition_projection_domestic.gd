@@ -17,6 +17,8 @@ const PLAYOFF_ENTRY := {
 	"argentina_apd": "ZONE TABLE",
 	"argentina_apn": "REDUCIDO",
 	"turkey_playoff": "QUARTER-FINALS",
+	"czech_barrage": "BARRAGE",
+	"norway_step_ladder": "ROUND 1",
 }
 
 const LADDER_NOTE := "POINTS GAP / PERIOD TITLES / PROMEDIO HELD AS LIVE"
@@ -25,15 +27,15 @@ const LADDER_NOTE := "POINTS GAP / PERIOD TITLES / PROMEDIO HELD AS LIVE"
 static func outcomes(season: LeagueSeason, competition_id: String, rules: Dictionary,
 		rows: Array) -> Array:
 	var plan := promotion_plan(rules, rows)
-	var automatic: Array = plan["automatic"]
-	var playoff: Array = plan["playoff"]
-	var last_alloc := int(plan["last"])
-	var size := rows.size()
-	var down := int(rules.get("relegation_places", 0))
-	var floor_places := int(rules.get("floor_places", 0))
-	var playout := int(rules.get("playout_places", 0))
-	var barrage := int(rules.get("relegation_playoff_places", 0))
-	var permanence := int(rules.get("permanence_places", 0))
+	var context := _outcome_context(season, competition_id, rules, rows.size(), plan)
+	var out: Array = []
+	for index in range(rows.size()):
+		out.append(_banded_row(rows[index], index, context))
+	return out
+
+
+static func _outcome_context(season: LeagueSeason, competition_id: String, rules: Dictionary,
+		size: int, plan: Dictionary) -> Dictionary:
 	var lower := LeagueTiers.below(competition_id)
 	var linked: bool = lower != "" and season != null and season.save != null \
 		and season.save.actives.has(lower)
@@ -42,64 +44,91 @@ static func outcomes(season: LeagueSeason, competition_id: String, rules: Dictio
 	if above != "" and season != null and season.save != null \
 			and season.save.actives.has(above):
 		above_table = CompetitionProjectionTables.table(season, above)
-	var out: Array = []
-	for index in range(size):
-		var row: Dictionary = rows[index]
-		var club_id := str(row.get("club_id", ""))
-		var at := int(row.get("position", index + 1))
-		var filial := is_filial(row)
-		var entry := {
-			"club_id": club_id,
-			"position": at,
-			"group": str(row.get("group", "")),
-			"filial": filial,
-			"band": "",
-			"label": "",
-			"reason": "",
-			"provisional": false,
-		}
-		if permanence > 0 and at > size - permanence:
-			fill(entry, "permanence", "PERMANENCE PLAY-OUT",
-				"13TH-PLACED CLUBS COMPARE ACROSS ALL GROUPS")
-		elif automatic.has(club_id):
-			fill(entry, "promotion", "PROMOTED",
-				"%d AUTOMATIC PROMOTION PLACE%s" % [automatic.size(),
-					"" if automatic.size() == 1 else "S"])
-		elif playoff.has(club_id):
-			fill(entry, "playoff", "PROMOTION PLAY-OFF · " + entry_label(rules),
-				"%d-PLACE BRACKET, PROJECTED AS ENTRY ONLY" % playoff.size())
-		elif filial and index <= last_alloc:
-			fill(entry, "filial", "FILIAL · NO PROMOTION",
-				"FILIAL SKIPPED, THE PLACE PASSES TO THE NEXT ELIGIBLE CLUB")
-		elif down > 0 and at > size - down:
-			fill(entry, "relegation",
-				"RELEGATED" if linked else "RELEGATED · LINKED TIER INACTIVE",
-				"BOTTOM %d" % down if linked else "%s INACTIVE, NO SWAP" % lower)
-			entry["provisional"] = not linked
-		elif floor_places > 0 and at > size - floor_places:
-			if linked:
-				fill(entry, "relegation", "FLOOR · RELEGATED",
-					"BOTTOM %d" % floor_places)
-			elif lower == "":
-				fill(entry, "relegation", "RELEGATED",
-					"BOTTOM %d · NO LOWER TIER IN PLAY" % floor_places)
-			else:
-				fill(entry, "relegation", "FLOOR · LINKED TIER INACTIVE",
-					"%s INACTIVE" % lower)
-			entry["provisional"] = not linked and lower != ""
-		elif playout > 0 and at > size - down - playout:
-			fill(entry, "playout", "PLAY-OUT",
-				"%d-PLACE PLAY-OUT, PROJECTED AS ENTRY ONLY" % playout)
-		elif barrage > 0 and at > size - down - barrage:
-			fill(entry, "barrage", "RELEGATION BARRAGE",
-				"%d-PLACE BARRAGE, PROJECTED AS ENTRY ONLY" % barrage)
-		var drop := cohabitation(row, above, above_table,
-			int(rules.get("relegation_places", 0)))
-		if drop != "":
-			fill(entry, "cohabitation", "COHABITATION DROP",
-				"SENIOR CLUB %s IS IN THE RELEGATION ZONE ABOVE" % drop)
-		out.append(entry)
-	return out
+	return {
+		"automatic": plan["automatic"],
+		"playoff": plan["playoff"],
+		"last": int(plan["last"]),
+		"entry_label": entry_label(rules),
+		"size": size,
+		"down": int(rules.get("relegation_places", 0)),
+		"floor_places": int(rules.get("floor_places", 0)),
+		"playout": int(rules.get("playout_places", 0)),
+		"barrage": int(rules.get("relegation_playoff_places", 0)),
+		"permanence": int(rules.get("permanence_places", 0)),
+		"lower": lower,
+		"linked": linked,
+		"above": above,
+		"above_table": above_table,
+	}
+
+
+static func _banded_row(row: Dictionary, index: int, context: Dictionary) -> Dictionary:
+	var entry := {
+		"club_id": str(row.get("club_id", "")),
+		"position": int(row.get("position", index + 1)),
+		"group": str(row.get("group", "")),
+		"filial": is_filial(row),
+		"band": "",
+		"label": "",
+		"reason": "",
+		"provisional": false,
+	}
+	_classify(entry, row, index, context)
+	return entry
+
+
+static func _classify(entry: Dictionary, row: Dictionary, index: int,
+		context: Dictionary) -> void:
+	var club_id := str(entry["club_id"])
+	var at := int(entry["position"])
+	var size := int(context["size"])
+	var down := int(context["down"])
+	var permanence := int(context["permanence"])
+	var floor_places := int(context["floor_places"])
+	var playout := int(context["playout"])
+	var barrage := int(context["barrage"])
+	var linked := bool(context["linked"])
+	var lower := str(context["lower"])
+	var automatic: Array = context["automatic"]
+	var playoff: Array = context["playoff"]
+	if permanence > 0 and at > size - permanence:
+		fill(entry, "permanence", "PERMANENCE PLAY-OUT",
+			"13TH-PLACED CLUBS COMPARE ACROSS ALL GROUPS")
+	elif automatic.has(club_id):
+		fill(entry, "promotion", "PROMOTED",
+			"%d AUTOMATIC PROMOTION PLACE%s" % [automatic.size(),
+				"" if automatic.size() == 1 else "S"])
+	elif playoff.has(club_id):
+		fill(entry, "playoff", "PROMOTION PLAY-OFF · " + str(context["entry_label"]),
+			"%d-PLACE BRACKET, PROJECTED AS ENTRY ONLY" % playoff.size())
+	elif bool(entry["filial"]) and index <= int(context["last"]):
+		fill(entry, "filial", "FILIAL · NO PROMOTION",
+			"FILIAL SKIPPED, THE PLACE PASSES TO THE NEXT ELIGIBLE CLUB")
+	elif down > 0 and at > size - down:
+		fill(entry, "relegation",
+			"RELEGATED" if linked else "RELEGATED · LINKED TIER INACTIVE",
+			"BOTTOM %d" % down if linked else "%s INACTIVE, NO SWAP" % lower)
+		entry["provisional"] = not linked
+	elif floor_places > 0 and at > size - floor_places:
+		if linked:
+			fill(entry, "relegation", "FLOOR · RELEGATED", "BOTTOM %d" % floor_places)
+		elif lower == "":
+			fill(entry, "relegation", "RELEGATED",
+				"BOTTOM %d · NO LOWER TIER IN PLAY" % floor_places)
+		else:
+			fill(entry, "relegation", "FLOOR · LINKED TIER INACTIVE",
+				"%s INACTIVE" % lower)
+		entry["provisional"] = not linked and lower != ""
+	elif playout > 0 and at > size - down - playout:
+		fill(entry, "playout", "PLAY-OUT",
+			"%d-PLACE PLAY-OUT, PROJECTED AS ENTRY ONLY" % playout)
+	elif barrage > 0 and at > size - down - barrage:
+		fill(entry, "barrage", "RELEGATION BARRAGE",
+			"%d-PLACE BARRAGE, PROJECTED AS ENTRY ONLY" % barrage)
+	var drop := cohabitation(row, str(context["above"]), context["above_table"], down)
+	if drop != "":
+		fill(entry, "cohabitation", "COHABITATION DROP",
+			"SENIOR CLUB %s IS IN THE RELEGATION ZONE ABOVE" % drop)
 
 
 static func fill(entry: Dictionary, band: String, label: String, reason: String) -> void:
@@ -200,6 +229,12 @@ static func notes(competition_id: String, rules: Dictionary) -> Array:
 		out.append("TFF ART. 9 HEAD-TO-HEAD · NO DECIDER MATCH")
 		if str(rules.get("playoff_format", "")) == "turkey_playoff":
 			out.append("1. LIG · 3RD–7TH LADDER · FINAL AT ATATÜRK OLYMPIC STADIUM")
+	if LeagueTiers.country_of(competition_id) == "Norway":
+		out.append("NFF · GOAL DIFFERENCE AND GOALS FOR BEFORE HEAD-TO-HEAD")
+		out.append("CALENDAR-YEAR SEASON · MARCH TO NOVEMBER · ROLLS IN DECEMBER")
+		if str(rules.get("playoff_format", "")) == "norway_step_ladder":
+			out.append("OBOS-LIGAEN · 3RD–6TH STEP LADDER (5V6 → 4TH → 3RD) "
+				+ "· WINNER MEETS ELITESERIEN 14TH OVER TWO LEGS")
 	if LeagueTiers.below(competition_id) != "":
 		out.append("RELEGATION HANDS THE BOTTOM PLACES TO %s"
 			% LeagueTiers.below(competition_id))

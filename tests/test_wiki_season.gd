@@ -12,7 +12,7 @@ const ACADEMY_SEED := 8418
 const ACADEMY_DATE := "2026-08-20"
 const ACADEMY_STAGE := "academy_pristine.sqlite"
 
-var season: LeagueSeason = null
+var season: LeagueSeasonReport = null
 var pristine_ready := false
 var wiki = null
 
@@ -23,7 +23,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var built := LeagueSeason.create("_wiki_pristine", "generated", "", SEED)
+	var built := LeagueSeasonReport.create("_wiki_pristine", "generated", "", SEED)
 	assert_not_null(built, "the wiki pristine season was not created")
 	FriendliesMint._clear()
 	PLRepository.shared().invalidate()
@@ -43,7 +43,7 @@ func before_all() -> void:
 	built.close()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var academy := LeagueSeason.create("_academy_pristine", "generated", "fixture_days",
+	var academy := LeagueSeasonReport.create("_academy_pristine", "generated", "fixture_days",
 		ACADEMY_SEED, ["PL"], false)
 	assert_not_null(academy, "the academy UI pristine was not created")
 	TestSeasonMint.snapshot(academy, SAVE_DIR, ACADEMY_STAGE)
@@ -70,7 +70,7 @@ func after_all() -> void:
 	PLDatabase.invalidate_caches()
 
 
-func _fresh(name: String, stage: String = TestSeasonMint.PRISTINE) -> LeagueSeason:
+func _fresh(name: String, stage: String = TestSeasonMint.PRISTINE) -> LeagueSeasonReport:
 	assert_true(pristine_ready, "the wiki pristine season was never snapped")
 	if wiki != null and wiki.is_open():
 		wiki.close()
@@ -160,7 +160,8 @@ func test_closing_the_season_returns_the_snapshot_pages() -> void:
 	assert_false(text.contains("LATEST RESULTS  ·  SEASON"), "the league page kept the closed season's ledger")
 	assert_eq(_kv_value(WikiModel.page(WikiModel.TEAM, "ENG-MUN1"), "PLAYED"), "11", "the club page did not fall back to the snapshot")
 
-	season = LeagueSeason.open(LeagueSave.current.slug if LeagueSave.current != null else current.save.slug)
+	season = LeagueSeasonReport.open(
+		LeagueSave.current.slug if LeagueSave.current != null else current.save.slug)
 	assert_not_null(season, "the save could not be reopened")
 
 
@@ -348,7 +349,8 @@ func test_without_a_season_the_page_reads_the_snapshot_ahead() -> void:
 		assert_eq((row["cells"] as Array).size(), 2, "the snapshot's fixture ahead claims a gameweek it has not got")
 		assert_false(str(row["cells"][1]).contains(" – "), "a fixture ahead carries a score")
 
-	season = LeagueSeason.open(LeagueSave.current.slug if LeagueSave.current != null else current.save.slug)
+	season = LeagueSeasonReport.open(
+		LeagueSave.current.slug if LeagueSave.current != null else current.save.slug)
 	assert_not_null(season, "the save could not be reopened")
 
 
@@ -610,11 +612,12 @@ func test_without_a_season_the_page_keeps_no_log() -> void:
 	PLDatabase.invalidate_caches()
 	var text := _flatten(WikiModel.page(WikiModel.PLAYER, str(scorer["player_id"])))
 	assert_false(text.contains("MATCH BY MATCH"), "a closed season still lists its matches")
-	season = LeagueSeason.open(LeagueSave.current.slug if LeagueSave.current != null else current.save.slug)
+	season = LeagueSeasonReport.open(
+		LeagueSave.current.slug if LeagueSave.current != null else current.save.slug)
 	assert_not_null(season, "the save could not be reopened")
 
 
-func _finish_by_hand(current: LeagueSeason) -> void:
+func _finish_by_hand(current: LeagueSeasonReport) -> void:
 	for row in PLDatabase.rows(
 			"SELECT id, home_club_id, away_club_id FROM league_fixture WHERE status != 'played';"):
 		var home := str(row["home_club_id"])

@@ -13,7 +13,7 @@ func after_all() -> void:
 	TestFriendliesFixture.close(opened)
 
 
-func _fresh(name: String) -> LeagueSeason:
+func _fresh(name: String):
 	var season := TestFriendliesFixture.fresh(name)
 	assert_not_null(season, "%s was not restored" % name)
 	opened.append(season)
@@ -48,7 +48,7 @@ func _min_friendly_date() -> String:
 
 
 func test_boot_mints_the_preseason_window_before_matchweek_one() -> void:
-	var season := _fresh("mint_window")
+	var season = _fresh("mint_window")
 	var first_league := _first_league_date()
 	var first_friendly := _min_friendly_date()
 	assert_true(first_friendly != "", "the season minted no friendly fixtures")
@@ -59,7 +59,7 @@ func test_boot_mints_the_preseason_window_before_matchweek_one() -> void:
 
 
 func test_the_cups_follow_the_borrowed_formats() -> void:
-	var season := _fresh("mint_cups")
+	var season = _fresh("mint_cups")
 	var hosted := {}
 	for cid in _friendly_ids():
 		var rules := Friendlies.rules(str(cid))
@@ -102,7 +102,7 @@ func test_the_cups_follow_the_borrowed_formats() -> void:
 
 
 func test_one_off_friendlies_prefer_cross_nation_and_neutral_venues() -> void:
-	var season := _fresh("mint_pairing")
+	var season = _fresh("mint_pairing")
 	var fixtures := _comp_fixtures(Friendlies.ONE_OFF_ID)
 	assert_gt(fixtures.size(), 0, "no one-off friendlies were minted")
 	var nation := {}
@@ -119,7 +119,7 @@ func test_one_off_friendlies_prefer_cross_nation_and_neutral_venues() -> void:
 
 
 func test_continue_settles_friendlies_without_competitive_side_effects() -> void:
-	var season := _fresh("advance_preseason")
+	var season = _fresh("advance_preseason")
 	var first_league := _first_league_date()
 	var table_before := PLDatabase.rows(
 		"SELECT * FROM league_table ORDER BY club_id, competition_id;")
@@ -179,7 +179,7 @@ func test_continue_settles_friendlies_without_competitive_side_effects() -> void
 	PLDatabase.execute(
 		"UPDATE league_fixture SET status = 'played', home_goals = 1, away_goals = 0 "
 		+ "WHERE id = ?;", [str(pl_fx["id"])])
-	var recent := season.record.fixtures.recent(pl_club, 5)
+	var recent = season.record.fixtures.recent(pl_club, 5)
 	assert_true(recent.size() >= 1, "recent form lost the played league match")
 	assert_eq(str((recent[0] as Dictionary)["competition_id"]), "PL",
 		"recent form did not return the league match first")
@@ -188,7 +188,7 @@ func test_continue_settles_friendlies_without_competitive_side_effects() -> void
 
 
 func test_injuries_carry_and_cards_are_wiped_in_friendlies() -> void:
-	var season := _fresh("injury_cards")
+	var season = _fresh("injury_cards")
 	var club := "ENG-ARS1"
 	var players := PLDatabase.rows(
 		"SELECT id FROM player WHERE club_id = ? ORDER BY id LIMIT 3;", [club])

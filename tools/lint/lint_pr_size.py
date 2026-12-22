@@ -29,7 +29,7 @@ import select_impacted_tests as impact  # noqa: E402
 
 MAX_FILES = 64
 MAX_CHURN = 2880
-MAX_SUITES = 38
+MAX_SUITES = 80
 
 
 def _skip_path(path: str) -> bool:

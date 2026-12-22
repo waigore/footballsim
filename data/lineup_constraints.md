@@ -38,6 +38,7 @@ Tiers name the proof that owns the predicate:
 | C-LINEUP-10 | The chosen shape and XI are a pure function of the profile and the day's pool: the same squad gives the same shape and the same eleven. | A, B, C |
 | C-LINEUP-11 | The shape the briefing shows, the shape the head-up display shows and the shape the engine fields are one value per fixture. | A, B |
 | C-LINEUP-12 | Turkey's matchday foreign law holds: 1. Lig league play and, in Season 1, a 1. Lig club's Türkiye Kupası tie keep at most six foreigners on the pitch at once, checked on the starting eleven and at every live substitution, relaxing only when enforcing the cap would leave fewer than seven eligible fit players and only by the smallest amount needed; the Süper Lig has no on-pitch foreign cap and the cup has none from Season 2. In Season 1 the cup keeps contracted seniors who are domestic-unlisted or over the foreign or senior-foreign cap eligible while pending and other ineligible rows and cup-tied players stay barred; from Season 2 each club reads its own tier's A-list in the cup. | A |
+| C-LINEUP-13 | The non-EU matchday laws hold: in Super League 1, Super League 2, the Greek Football Cup and the Greek Super Cup a Greek club's eleven plus named bench holds at most five non-EU players (EU and EEA nationals exempt); in the Chance Liga, the Chance Národní Liga and the MOL Cup (FAČR) a Czech club's eleven holds at most five non-EU players and every live substitution keeps at most five on the pitch; the cap relaxes only when enforcing it would leave fewer than seven eligible fit players and only by the smallest amount needed. | A |
 
 ## The defect this domain fixes
 
@@ -55,6 +56,14 @@ from the club's player rows, allows a 1. Lig eleven six foreigners beyond the
 seven-player relaxation, and recomputes the Season 1 cup exemption and the
 Season 2 tier A-list from the registration table. The engine filters live
 substitutions through the same on-pitch cap.
+
+`C-LINEUP-13` reads `LineupSheetCap` on its own: it takes the competition's
+matchday non-EU cap from the market rules, counts the eleven's non-EU players
+from their nationality, and allows five beyond the seven-player relaxation.
+Turkey stays under `C-LINEUP-12`. Greece's named bench and live substitutions
+read the same remaining allowance from the fixture bench rules; Czechia leaves
+the named bench uncapped and keeps at most five non-EU players on the pitch at
+every live substitution.
 
 ## Tier B calibration census
 

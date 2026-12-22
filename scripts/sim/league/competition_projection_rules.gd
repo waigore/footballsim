@@ -2,21 +2,9 @@ class_name CompetitionProjectionRules
 extends RefCounted
 
 
-const UEFA_COMPETITIONS := ["UCL", "UEL", "UECL"]
 const CONMEBOL_COMPETITIONS := ["LIB", "SUD", "REC"]
 const CUP_ONLY := ["LIE"]
 const EXCLUDED := ["RUS"]
-const TIEBREAKERS := ["POINTS", "GOAL DIFFERENCE", "GOALS FOR", "CLUB NAME"]
-const TIEBREAKERS_WINS := ["POINTS", "WINS", "GOAL DIFFERENCE", "GOALS FOR", "CLUB NAME"]
-const TIEBREAKERS_GREEK := ["POINTS", "HEAD-TO-HEAD POINTS", "HEAD-TO-HEAD GOAL DIFFERENCE",
-	"REGULAR-SEASON FINISH", "GOAL DIFFERENCE", "GOALS FOR", "CLUB NAME"]
-const TIEBREAKERS_GREEK_TWO := ["POINTS", "HEAD-TO-HEAD POINTS",
-	"HEAD-TO-HEAD GOAL DIFFERENCE", "GOAL DIFFERENCE", "GOALS FOR", "CLUB NAME"]
-const TIEBREAKERS_TURKEY := ["POINTS", "HEAD-TO-HEAD POINTS",
-	"HEAD-TO-HEAD GOAL DIFFERENCE", "HEAD-TO-HEAD GOALS FOR", "GOAL DIFFERENCE",
-	"GOALS FOR", "FORFEIT LOSSES", "CLUB NAME"]
-const ARTICLE_18 := ["POINTS", "GOAL DIFFERENCE", "GOALS FOR", "AWAY GOALS", "WINS",
-	"COEFFICIENT"]
 
 
 static func describe(season: LeagueSeason, target_id: String) -> Dictionary:
@@ -31,7 +19,7 @@ static func _read(season: LeagueSeason, target_id: String) -> Dictionary:
 	var target := target_id.to_upper()
 	if CompetitionProjection.DOMESTIC.has(target):
 		return domestic(season, target)
-	if UEFA_COMPETITIONS.has(target):
+	if CompetitionProjectionContext.UEFA_COMPETITIONS.has(target):
 		return continental_uefa(season, target)
 	if CONMEBOL_COMPETITIONS.has(target):
 		return continental_conmebol(season, target)
@@ -55,7 +43,7 @@ static func domestic(season: LeagueSeason, competition_id: String) -> Dictionary
 		"status": status(save, competition_id),
 		"points": {"win": int(rules.get("win_points", 3)),
 			"draw": int(rules.get("draw_points", 1))},
-		"tiebreakers": tiebreakers(competition_id, rules),
+		"tiebreakers": CompetitionProjectionTiebreakers.pick(competition_id, rules),
 		"structure": structure(rules),
 		"places": rules_summary(rules),
 		"special": CompetitionProjectionDomestic.notes(competition_id, rules),
@@ -65,46 +53,12 @@ static func domestic(season: LeagueSeason, competition_id: String) -> Dictionary
 		"lines": [],
 	}
 	if iso != "":
-		out["continental"] = uefa_context(season, iso)
+		out["continental"] = CompetitionProjectionContext.uefa(season, iso)
 	if competition_id == "BSA" or competition_id == "BSB" or competition_id == "APD" \
 			or competition_id == "APN":
-		out["conmebol"] = conmebol_context(season, competition_id)
+		out["conmebol"] = CompetitionProjectionContext.conmebol(season, competition_id)
 	out["lines"] = lines(competition_id, out)
 	return out
-
-
-static func uefa_context(season: LeagueSeason, iso: String) -> Dictionary:
-	var save: LeagueSave = season.save if season != null else null
-	if save == null:
-		return {"on": false, "slots": [], "notes": []}
-	var bound := CompetitionProjectionAccess.binding(save, save.season_index() + 1)
-	var slots: Array = []
-	for cid in UEFA_COMPETITIONS:
-		slots.append_array(CompetitionProjectionAccess.slot_text(
-			CompetitionProjectionAccess.bundle(bound, str(cid), iso), iso))
-	var on := str(save.meta.get("uefa", "off")) == "on"
-	var notes: Array = []
-	if not on:
-		notes.append("UEFA OFF IN THIS SAVE")
-	var eps := eps_leaders(save)
-	if not eps.is_empty():
-		notes.append("LIVE EPS · " + " / ".join(PackedStringArray(eps)))
-	var holders := title_holders(save, save.season_index())
-	if not holders.is_empty():
-		notes.append("TITLE HOLDERS · " + " / ".join(PackedStringArray(holders)))
-	if not on or not save.actives.has(str(LeagueEuropePicks.ASSOCIATION_LEAGUE.get(iso, ""))):
-		notes.append("CARRIED OVER ENTRANTS, NO DOMESTIC TABLE")
-	return {"on": on, "iso": iso, "effective": save.season_index() + 1,
-		"slots": slots, "notes": notes}
-
-
-static func conmebol_context(season: LeagueSeason, competition_id: String) -> Dictionary:
-	var save: LeagueSave = season.save if season != null else null
-	var on: bool = save != null and str(save.meta.get("conmebol", "off")) == "on"
-	var notes := CompetitionProjectionConmebol.notes(season, competition_id)
-	if not on and not notes.has("CONMEBOL OFF IN THIS SAVE"):
-		notes.append("CONMEBOL OFF IN THIS SAVE")
-	return {"on": on, "notes": notes}
 
 
 static func association(season: LeagueSeason, iso: String) -> Dictionary:
@@ -112,13 +66,14 @@ static func association(season: LeagueSeason, iso: String) -> Dictionary:
 	var out := {
 		"ok": true, "kind": "association", "target": iso, "title": iso,
 		"subtitle": "UEFA ASSOCIATION", "status": association_status(save, iso),
-		"points": {"win": 3, "draw": 1}, "tiebreakers": ARTICLE_18,
+		"points": {"win": 3, "draw": 1},
+		"tiebreakers": CompetitionProjectionTiebreakers.ARTICLE_18,
 		"structure": {"clubs": 0, "matchdays": 0, "groups": 0}, "places": {},
 		"special": [], "continental": {}, "conmebol": {}, "banners": [],
 		"lines": [],
 	}
-	out["continental"] = uefa_context(season, iso)
-	out["entrants"] = association_entrants(save, iso)
+	out["continental"] = CompetitionProjectionContext.uefa(season, iso)
+	out["entrants"] = CompetitionProjectionContext.association_entrants(save, iso)
 	out["lines"] = association_lines(iso, out)
 	return out
 
@@ -135,7 +90,7 @@ static func continental_uefa(season: LeagueSeason, competition_id: String) -> Di
 			"phase": "league phase" if str(round_id) == LeagueUefa.LEAGUE_STAGE else "qualifying",
 		})
 	var notes: Array = ["LEAGUE PHASE ENGINE, 36 CLUBS, EIGHT MATCHES"]
-	var eps := eps_leaders(save)
+	var eps := CompetitionProjectionContext.eps_leaders(save)
 	if not eps.is_empty():
 		notes.append("LIVE EPS · " + " / ".join(PackedStringArray(eps)))
 	notes.append("TITLE HOLDER AND EPS SHIFTS FOR SEASON + 2 STAY INFORMATIONAL")
@@ -144,7 +99,8 @@ static func continental_uefa(season: LeagueSeason, competition_id: String) -> Di
 		"title": str(labels.get(competition_id, competition_id)),
 		"subtitle": "UEFA", "status": "active" if save != null \
 			and str(save.meta.get("uefa", "off")) == "on" else "off",
-		"points": {"win": 3, "draw": 1}, "tiebreakers": ARTICLE_18,
+		"points": {"win": 3, "draw": 1},
+		"tiebreakers": CompetitionProjectionTiebreakers.ARTICLE_18,
 		"structure": {"clubs": LeagueUefa.league_clubs(competition_id),
 			"matchdays": LeagueUefa.league_matches(competition_id),
 			"groups": LeagueUefa.pots(competition_id)},
@@ -167,7 +123,8 @@ static func continental_conmebol(season: LeagueSeason, competition_id: String) -
 		"ok": true, "kind": "continental", "target": competition_id,
 		"title": str(labels.get(competition_id, competition_id)),
 		"subtitle": "CONMEBOL", "status": "active" if CompetitionProjectionConmebol.runs(season) \
-			else "off", "points": {"win": 3, "draw": 1}, "tiebreakers": TIEBREAKERS,
+			else "off", "points": {"win": 3, "draw": 1},
+		"tiebreakers": CompetitionProjectionTiebreakers.DEFAULT,
 		"structure": _conmebol_shape(competition_id),
 		"places": {}, "special": CompetitionProjectionConmebol.notes(season, competition_id),
 		"continental": {}, "conmebol": {}, "rounds": rounds, "banners": [], "lines": [],
@@ -205,19 +162,6 @@ static func _conmebol_shape(competition_id: String) -> Dictionary:
 		"groups": LeagueConmebol.group_count(competition_id)}
 
 
-static func tiebreakers(competition_id: String, rules: Dictionary) -> Array:
-	if bool(rules.get("wins_before_gd", false)):
-		return TIEBREAKERS_WINS
-	var country := LeagueTiers.country_of(competition_id)
-	if country == "Greece":
-		return TIEBREAKERS_GREEK if competition_id == "GSL" else TIEBREAKERS_GREEK_TWO
-	if country == "Turkey":
-		return TIEBREAKERS_TURKEY
-	if CompetitionProjectionTables.iso_of(competition_id) != "":
-		return TIEBREAKERS
-	return TIEBREAKERS
-
-
 static func structure(rules: Dictionary) -> Dictionary:
 	return {
 		"clubs": int(rules.get("clubs", 0)),
@@ -252,60 +196,6 @@ static func subtitle(competition_id: String) -> String:
 	if country == "":
 		return ""
 	return "%s · TIER %d" % [country.to_upper(), tier + 1]
-
-
-static func eps_leaders(save: LeagueSave) -> Array:
-	if save == null or str(save.meta.get("uefa", "off")) != "on":
-		return []
-	var single := LeagueUefaCoefficients.single_season(save, save.season_index() - 1)
-	var order: Array = []
-	for iso in single.keys():
-		order.append(str(iso))
-	order.sort_custom(func(a: String, b: String) -> bool:
-		var left := float(single[a])
-		var right := float(single[b])
-		if left != right:
-			return left > right
-		return a < b
-	)
-	var out: Array = []
-	for iso in order:
-		if out.size() >= LeagueUefaAccess.EPS_COUNT:
-			break
-		out.append(str(iso))
-	return out
-
-
-static func title_holders(save: LeagueSave, played_season: int) -> Array:
-	var out: Array = []
-	if save == null:
-		return out
-	for row in PLDatabase.rows(
-			"SELECT competition_id, winner_club_id FROM uefa_honours "
-			+ "WHERE season_index = ? AND winner_club_id <> '' ORDER BY competition_id;",
-			[played_season]):
-		out.append("%s · %s" % [str(row["competition_id"]),
-			LeagueUefa.club_name(str(row["winner_club_id"]))])
-	return out
-
-
-static func association_entrants(save: LeagueSave, iso: String) -> Array:
-	var out: Array = []
-	if save == null:
-		return out
-	for row in PLDatabase.rows(
-			"SELECT m.competition_id, m.member_id, m.role FROM competition_member m "
-			+ "JOIN club c ON c.id = m.member_id WHERE m.member_kind = 'club' "
-			+ "AND c.country = ? AND m.competition_id IN ('UCL', 'UEL', 'UECL', 'LIB', 'SUD') "
-			+ "ORDER BY m.competition_id, m.member_id;", [iso]):
-		out.append({
-			"club_id": str(row["member_id"]),
-			"name": LeagueUefa.club_name(str(row["member_id"])),
-			"competition": str(row["competition_id"]),
-			"round": str(row["role"]),
-			"round_label": LeagueEurope.badge(str(row["role"])),
-		})
-	return out
 
 
 static func lines(competition_id: String, described: Dictionary) -> Array:

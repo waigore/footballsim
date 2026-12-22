@@ -17,7 +17,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var built := LeagueSeason.create("_constraints_pristine", "generated", "fixture_days", SEED,
+	var built := TestMarketFixture.create("_constraints_pristine", "generated", "fixture_days", SEED,
 		["PL"], false)
 	assert_not_null(built, "the constraints pristine season was not created")
 	TestSeasonMint.snapshot(built, SAVE_DIR)
@@ -28,7 +28,7 @@ func before_all() -> void:
 func after_all() -> void:
 	MarketConstraints.assert_on_breach = true
 	for season in opened:
-		(season as LeagueSeason).close()
+		season.close()
 	opened.clear()
 	_clean()
 	TestScratch.save_dir = ""
@@ -42,7 +42,7 @@ func _clean() -> void:
 	TestScratch.clear(CACHE_DIR)
 
 
-func _fresh(name: String) -> LeagueSeason:
+func _fresh(name: String):
 	assert_true(pristine_ready, "the constraints pristine season was never snapped")
 	var season := TestSeasonMint.restore(SAVE_DIR, name)
 	assert_not_null(season, "%s was not restored" % name)
@@ -57,7 +57,7 @@ func _club(offset: int = 0) -> String:
 		[offset]).get("id", ""))
 
 
-func _sign(season: LeagueSeason, fee: int = 10000001, years: int = 3) -> String:
+func _sign(season, fee: int = 10000001, years: int = 3) -> String:
 	var from := _club(0)
 	var to := _club(1)
 	var player := str(PLDatabase.row(
@@ -77,7 +77,7 @@ func _sign(season: LeagueSeason, fee: int = 10000001, years: int = 3) -> String:
 	return deal_id
 
 
-func _propose(season: LeagueSeason, from: String, to: String, player: String,
+func _propose(season, from: String, to: String, player: String,
 		terms: Dictionary) -> String:
 	var out := MarketDeals.propose(season.save, from, to, player, terms, DATE)
 	return str(out.get("deal", ""))
@@ -94,7 +94,7 @@ func _ids(report: Dictionary) -> Array:
 func _probe(name: String) -> void:
 	var spec := MarketPlants.plant(name)
 	assert_true(not spec.is_empty(), "the corpus does not hold %s" % name)
-	var season := _fresh("probe_" + name)
+	var season = _fresh("probe_" + name)
 	var deal_id := _sign(season)
 	assert_true(deal_id != "", "the probe deal was not created")
 	var season_at := MarketPlants.season_index(spec)
@@ -202,7 +202,7 @@ func test_a_control_plant_is_not_mistaken_for_a_catch() -> void:
 
 
 func test_a_plant_applied_to_a_dirty_save_reports_dirty_save() -> void:
-	var season := _fresh("dirty_plant")
+	var season = _fresh("dirty_plant")
 	assert_true(_sign(season) != "", "the dirty plant deal was not signed")
 	var verb: Script = load("res://tools/market_sim/constraints.gd")
 	PLDatabase.execute("UPDATE club_finance SET cash = -1 WHERE club_id = "
@@ -216,10 +216,10 @@ func test_a_plant_applied_to_a_dirty_save_reports_dirty_save() -> void:
 
 func test_registry_matches_the_oracle() -> void:
 	var counts := MarketConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 78, "the registry should hold 78 predicates")
-	assert_eq(int(counts["checked"]), 78, "every predicate carries a live oracle tier")
+	assert_eq(int(counts["total"]), 79, "the registry should hold 79 predicates")
+	assert_eq(int(counts["checked"]), 79, "every predicate carries a live oracle tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is model-ahead")
-	assert_eq(MarketConstraints.checked_ids().size(), 78, "every live predicate needs a family")
+	assert_eq(MarketConstraints.checked_ids().size(), 79, "every live predicate needs a family")
 	var missing: Array = []
 	for raw_id in MarketConstraints.checked_ids():
 		if MarketConstraints.DEFERRED.has(raw_id):
@@ -238,7 +238,7 @@ func test_registry_matches_the_oracle() -> void:
 
 
 func test_clean_world_month_and_boot_are_green() -> void:
-	var season := _fresh("clean")
+	var season = _fresh("clean")
 	var deal_id := _sign(season)
 	assert_true(deal_id != "", "the clean deal was not signed")
 	assert_true(bool(MarketConstraints.scan("deal", deal_id).get("ok", false)),
@@ -330,7 +330,7 @@ func test_cash_bootstrap_and_wage_plants() -> void:
 
 
 func test_the_wage_plant_catches_a_missed_refusal() -> void:
-	var season := _fresh("wage_plant")
+	var season = _fresh("wage_plant")
 	assert_true(_sign(season) != "", "the wage probe deal was not signed")
 	var plant := MarketSandbox.transcript("constraints", {"plant": "wage_over_budget",
 		"seed": "7591"})
@@ -342,7 +342,7 @@ func test_the_wage_plant_catches_a_missed_refusal() -> void:
 
 
 func test_a_completed_league_pays_one_named_place_and_scans_green() -> void:
-	var season := _fresh("prize_place")
+	var season = _fresh("prize_place")
 	PLDatabase.execute("UPDATE league_fixture SET status = 'played', home_goals = 2, "
 		+ "away_goals = 1 WHERE competition_id = 'PL' AND status <> 'played';")
 	season.record.standings.recompute()
@@ -374,7 +374,7 @@ func test_the_tv_twin_plant_is_caught() -> void:
 
 
 func test_a_duplicate_prize_crown_is_reported() -> void:
-	var season := _fresh("prize_dup")
+	var season = _fresh("prize_dup")
 	PLDatabase.execute("UPDATE league_fixture SET status = 'played', home_goals = 2, "
 		+ "away_goals = 1 WHERE competition_id = 'PL' AND status <> 'played';")
 	season.record.standings.recompute()
@@ -391,7 +391,7 @@ func test_a_duplicate_prize_crown_is_reported() -> void:
 
 
 func test_a_tv_twin_line_is_reported() -> void:
-	var season := _fresh("prize_twin")
+	var season = _fresh("prize_twin")
 	PLDatabase.execute("UPDATE league_fixture SET status = 'played', home_goals = 2, "
 		+ "away_goals = 1 WHERE competition_id = 'PL' AND status <> 'played';")
 	season.record.standings.recompute()
@@ -404,11 +404,11 @@ func test_a_tv_twin_line_is_reported() -> void:
 
 
 func test_prize_shape_and_scope_guards() -> void:
-	var season := _fresh("prize_shape")
+	var season = _fresh("prize_shape")
 	assert_eq(ConstraintPrize.check({"scope": "deal"}), [], "deal scope still scanned prizes")
 	assert_true(ConstraintPrize.ids().has("C-PRIZE-01"), "C-PRIZE-01 is not registered")
 	var club := _club(0)
-	var season_index := season.save.season_index()
+	var season_index = season.save.season_index()
 	PLDatabase.execute("INSERT INTO club_ledger (season_index, date, club_id, kind, amount, "
 		+ "counterparty) VALUES (?, ?, ?, ?, 1, ?);",
 		[season_index, DATE, club, MarketFinance.KIND_PRIZE, "broken"])
@@ -431,7 +431,7 @@ func test_prize_shape_and_scope_guards() -> void:
 
 
 func test_a_gap_place_and_split_settle_day_are_reported() -> void:
-	var season := _fresh("prize_gap")
+	var season = _fresh("prize_gap")
 	PLDatabase.execute("UPDATE league_fixture SET status = 'played', home_goals = 2, "
 		+ "away_goals = 1 WHERE competition_id = 'PL' AND status <> 'played';")
 	season.record.standings.recompute()
@@ -450,7 +450,7 @@ func test_a_gap_place_and_split_settle_day_are_reported() -> void:
 
 
 func test_an_empty_league_table_is_skipped() -> void:
-	var season := _fresh("prize_empty_table")
+	var season = _fresh("prize_empty_table")
 	PLDatabase.execute("UPDATE league_fixture SET status = 'played', home_goals = 1, "
 		+ "away_goals = 0 WHERE competition_id = 'PL' AND status <> 'played';")
 	PLDatabase.execute("DELETE FROM league_table WHERE competition_id = 'PL';")
@@ -460,7 +460,7 @@ func test_an_empty_league_table_is_skipped() -> void:
 
 
 func test_a_cup_round_left_unpaid_is_reported() -> void:
-	var season := _fresh("prize_cup_unpaid")
+	var season = _fresh("prize_cup_unpaid")
 	var home := _club(0)
 	var away := _club(1)
 	PLDatabase.execute("INSERT OR REPLACE INTO cup_round (competition_id, round_id, position, "
@@ -474,10 +474,10 @@ func test_a_cup_round_left_unpaid_is_reported() -> void:
 
 
 func test_a_cup_final_with_no_champion_and_split_days_is_reported() -> void:
-	var season := _fresh("prize_cup_final")
+	var season = _fresh("prize_cup_final")
 	var home := _club(0)
 	var away := _club(1)
-	var season_index := season.save.season_index()
+	var season_index = season.save.season_index()
 	PLDatabase.execute("INSERT OR REPLACE INTO cup_round (competition_id, round_id, position, "
 		+ "status) VALUES ('FAC', 'F', 1, 'complete');")
 	PLDatabase.execute("INSERT OR REPLACE INTO cup_tie (competition_id, round_id, tie_index, "
@@ -493,7 +493,7 @@ func test_a_cup_final_with_no_champion_and_split_days_is_reported() -> void:
 
 
 func test_the_wage_month_reads_posted_lines_and_the_budget() -> void:
-	var season := _fresh("wage_month")
+	var season = _fresh("wage_month")
 	MarketFinanceFlows.month(season.save.current_date())
 	assert_true(bool(MarketConstraints.scan("month").get("ok", false)),
 		"a posted month reported a wage breach")
@@ -506,7 +506,7 @@ func test_the_wage_month_reads_posted_lines_and_the_budget() -> void:
 
 
 func test_the_arrears_flag_reads_the_cash_and_clears() -> void:
-	var season := _fresh("arrears_flag")
+	var season = _fresh("arrears_flag")
 	var club := _club(0)
 	MarketFinance.post(club, DATE, MarketFinance.KIND_FEE, -MarketFinance.cash(club) - 1,
 		"seller")
@@ -526,7 +526,7 @@ func test_the_arrears_flag_reads_the_cash_and_clears() -> void:
 
 
 func test_the_arrears_gate_refuses_and_exempts() -> void:
-	var season := _fresh("arrears_gate")
+	var season = _fresh("arrears_gate")
 	var club := _club(0)
 	MarketFinance.post(club, DATE, MarketFinance.KIND_FEE, -MarketFinance.cash(club) - 1,
 		"seller")
@@ -540,7 +540,7 @@ func test_the_arrears_gate_refuses_and_exempts() -> void:
 
 
 func test_the_arrears_stamp_reads_once_on_a_forced_signing() -> void:
-	var season := _fresh("arrears_stamp")
+	var season = _fresh("arrears_stamp")
 	var from := _club(0)
 	var to := _club(1)
 	var player := str(PLDatabase.row(
@@ -569,7 +569,7 @@ func test_the_arrears_stamp_reads_once_on_a_forced_signing() -> void:
 
 
 func test_the_wage_budget_is_recomputed_from_revenue() -> void:
-	var season := _fresh("wage_anchor")
+	var season = _fresh("wage_anchor")
 	MarketFinanceFlows.month(DATE)
 	assert_true(bool(MarketConstraints.scan("month").get("ok", false)),
 		"an anchored month reported a breach")
@@ -598,7 +598,7 @@ func test_listing_plants() -> void:
 
 
 func test_world_scan_writes_nothing() -> void:
-	var season := _fresh("readonly")
+	var season = _fresh("readonly")
 	assert_true(_sign(season) != "", "the read only deal was not signed")
 	var before := _fingerprint()
 	assert_true(bool(MarketConstraints.scan("world").get("ok", false)),
@@ -617,7 +617,7 @@ func _fingerprint() -> Dictionary:
 
 
 func test_rollback_leaves_totals_unchanged() -> void:
-	var season := _fresh("rollback")
+	var season = _fresh("rollback")
 	assert_true(_sign(season) != "", "the rollback deal was not signed")
 	MarketConstraints.arm_rollback()
 	PLDatabase.execute("UPDATE club_finance SET cash = cash + 7 WHERE club_id = "
@@ -627,7 +627,7 @@ func test_rollback_leaves_totals_unchanged() -> void:
 
 
 func test_breaches_are_capped_and_deduplicated() -> void:
-	var season := _fresh("cap")
+	var season = _fresh("cap")
 	assert_true(_sign(season) != "", "the cap deal was not signed")
 	MarketConstraints.clear()
 	for index in range(70):

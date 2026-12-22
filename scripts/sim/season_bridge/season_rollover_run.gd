@@ -16,6 +16,7 @@ var winners: Dictionary = {}
 var runners: Dictionary = {}
 var trace: Array = []
 var outcome: Dictionary = {}
+var others_before: Dictionary = {}
 
 
 func _init(owner: LeagueSeason, plan: Dictionary) -> void:
@@ -26,6 +27,7 @@ func _init(owner: LeagueSeason, plan: Dictionary) -> void:
 	index = int(plan["index"])
 	played_label = str(plan["played_label"])
 	from_date = str(plan["from_date"])
+	others_before = _other_cycles()
 
 
 func run() -> Dictionary:
@@ -102,11 +104,15 @@ func _review_squads() -> void:
 	trace.append("contracts")
 	var jobs := JobTick.rollover(season.save, played_index, start)
 	trace.append("jobs_review")
-	var academy := AcademyPromotion.run_ai_rollover(season.save, start,
-		competitions if _scoped() else [])
+	var academy: Variant = {}
+	var youth: Variant = {}
+	if not _cup_only():
+		academy = AcademyPromotion.run_ai_rollover(season.save, start,
+			competitions if _scoped() else [])
 	trace.append("academy")
-	var youth := YouthIntake.apply(season.save, index, start,
-		competitions if _scoped() else [])
+	if not _cup_only():
+		youth = YouthIntake.apply(season.save, index, start,
+			competitions if _scoped() else [])
 	trace.append("youth")
 	DevelopmentBootstrap.ensure_new(season.save)
 	MarketFinanceFlows.tick_gates(season.save, season.save.current_date())
@@ -140,9 +146,12 @@ func _bump_season() -> void:
 		season.record.report.memo.clear()
 		season.save.set_season(index, label)
 	else:
+		season.save.put_meta("%s_%s" % [SeasonSettle.LINKED_KEY, hemisphere], "")
 		SeasonHemisphereRollover.set_season(season.save, hemisphere, index, label)
 	trace.append("season_bump")
 	_reset_cup_pools()
+	if _scoped():
+		SeasonHemisphereRollover.restart_cups(season, hemisphere, label)
 	trace.append("cup_pools_reset")
 
 
@@ -198,7 +207,7 @@ func _advance_clock() -> void:
 	if not _scoped():
 		clock = season.record.fixtures.next_date("")
 	else:
-		var other_next := SeasonHemisphere.next_date(season, SeasonHemisphere.other(hemisphere))
+		var other_next := SeasonHemisphere.next_date_outside(season, hemisphere)
 		var own_next := SeasonHemisphere.next_date(season, hemisphere)
 		if own_next != "" and own_next > clock:
 			clock = own_next
@@ -207,8 +216,7 @@ func _advance_clock() -> void:
 		clock = maxi_date(clock, from_date)
 	season.save.set_date(clock)
 	season.save.set_matchday(season.matchday_of(clock))
-	if not _scoped():
-		season.save.set_status("in_progress")
+	season.save.set_status("in_progress")
 	season.save.reload()
 	season.rules_by = season.save.rules_by
 	season.rules = season.save.rules
@@ -241,7 +249,10 @@ func _seal() -> void:
 	ConstraintOracles.after("rollover", {
 		"played_index": played_index, "index": index,
 		"played_label": played_label, "label": label,
-		"expected_label": label if _scoped() else SeasonCalendar.next_label(played_label),
+		"expected_label": SeasonCalendar.next_label(played_label)
+			if not _scoped() or hemisphere == SeasonHemisphere.EUROPE
+			else str(int(played_label.left(4)) + 1),
+		"others_before": others_before, "others_after": _other_cycles(),
 		"trace": trace,
 		"uefa_access": UefaAccessConstraints.context(season.save, played_index),
 	})
@@ -269,6 +280,22 @@ func _scoped() -> bool:
 	return hemisphere != ""
 
 
+func _other_cycles() -> Dictionary:
+	var out := {}
+	if not _scoped():
+		return out
+	for cycle in SeasonHemisphere.CYCLES:
+		if str(cycle) == hemisphere:
+			continue
+		out[str(cycle)] = "%d|%s" % [SeasonHemisphereRollover.index_of(season.save, str(cycle)),
+			SeasonHemisphereRollover.label_of(season.save, str(cycle))]
+	return out
+
+
+func _cup_only() -> bool:
+	return _scoped() and competitions.is_empty()
+
+
 func _start_date() -> String:
 	if season.save.actives.is_empty():
 		return ""
@@ -289,6 +316,7 @@ func _install_fixtures() -> int:
 			for fx in built:
 				fx["kickoff"] = FixtureCalendar.add_years(str(fx["kickoff"]), index)
 		if not built.is_empty() and season.record.fixtures.install(built, cid, false):
+			FixtureScheduler.settle(season.save)
 			done += 1
 	return done
 
@@ -318,12 +346,7 @@ static func cup_winners() -> Dictionary:
 			out[competition_id] = winner
 	var active := LeagueSeason.active
 	if active != null:
-		var settled := SeasonSettle.stored_payload(active)
-		var playoff: Variant = settled.get("europe_playoff", {})
-		if playoff is Dictionary:
-			var won := str((playoff as Dictionary).get("winner_club_id", ""))
-			if won != "":
-				out["_europe_playoff_winner"] = won
+		out.merge(EuropePlayoffs.winners(SeasonSettle.stored_payload(active)), true)
 	return out
 
 

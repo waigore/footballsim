@@ -16,12 +16,12 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var built := LeagueSeason.create("_world_pulse_pristine", "generated", "fixture_days",
+	var built := LeagueSeasonInterest.create("_world_pulse_pristine", "generated", "fixture_days",
 		SEED, ["PL"], false)
 	assert_not_null(built, "the pulse pristine season was not created")
 	TestSeasonMint.snapshot(built, SAVE_DIR, PRISTINE)
 	built.close()
-	var multi := LeagueSeason.create("_world_pulse_multi", "generated", "fixture_days",
+	var multi := LeagueSeasonInterest.create("_world_pulse_multi", "generated", "fixture_days",
 		MULTI_SEED, ["PL", "LL", "BL"], false)
 	assert_not_null(multi, "the pulse multi-nation pristine season was not created")
 	TestSeasonMint.snapshot(multi, SAVE_DIR, MULTI_PRISTINE)
@@ -31,7 +31,7 @@ func before_all() -> void:
 func after_all() -> void:
 	SeasonAdvanceConstraints.assert_on_breach = true
 	for season in opened:
-		(season as LeagueSeason).close()
+		season.close()
 	opened.clear()
 	WorldPulse.clear_cache()
 	_clean()
@@ -42,7 +42,7 @@ func after_all() -> void:
 func _clean() -> void:
 	TestScratch.clear(SAVE_DIR)
 	TestScratch.clear(CACHE_DIR)
-func _fresh(name: String, file: String = PRISTINE) -> LeagueSeason:
+func _fresh(name: String, file: String = PRISTINE):
 	assert_true(pristine_ready, "the pulse pristine season was never snapped")
 	var season := TestSeasonMint.restore(SAVE_DIR, name, file)
 	assert_not_null(season, "%s was not restored" % name)
@@ -55,10 +55,10 @@ func _clubs(comp: String) -> Array:
 			"SELECT id FROM club WHERE competition_id = ? AND stub = 0 ORDER BY id;", [comp]):
 		out.append(str(row["id"]))
 	return out
-func _club(season: LeagueSeason, index: int = 0) -> String:
+func _club(season, index: int = 0) -> String:
 	return str(_clubs(str(season.save.actives[0]))[index])
 
-func _seed_results(season: LeagueSeason, club_id: String) -> void:
+func _seed_results(season, club_id: String) -> void:
 	var rows := PLDatabase.rows(
 		"SELECT id FROM league_fixture WHERE competition_id = 'PL' "
 		+ "AND (home_club_id = ? OR away_club_id = ?) "
@@ -67,7 +67,7 @@ func _seed_results(season: LeagueSeason, club_id: String) -> void:
 		PLDatabase.execute(
 			"UPDATE league_fixture SET status = 'played', home_goals = 1, away_goals = 0 "
 			+ "WHERE id = ?;", [str((raw as Dictionary)["id"])])
-func _player(season: LeagueSeason, club_id: String, index: int = 0) -> String:
+func _player(season, club_id: String, index: int = 0) -> String:
 	var rows := PLDatabase.rows(
 		"SELECT id FROM player WHERE club_id = ? ORDER BY id;", [club_id])
 	return str(rows[index].get("id", "")) if index < rows.size() else ""
@@ -106,7 +106,7 @@ func test_the_band_helper_matches_the_exit_law_cuts() -> void:
 			assert_gte(up, here, "the band fell as pressure rose at %s/%s" % [p1, b1])
 			assert_lte(down, here, "the band rose as patience rose at %s/%s" % [p1, b1])
 func test_bands_follow_live_seats_vacancy_honeymoon_and_six_games() -> void:
-	var season := _fresh("bands_live")
+	var season = _fresh("bands_live")
 	var club_id := _club(season, 0)
 	var date := str(season.save.current_date())
 	var map := WorldPulse.bands(season.save)
@@ -159,7 +159,7 @@ func test_bands_follow_live_seats_vacancy_honeymoon_and_six_games() -> void:
 	assert_true(not bool(WorldPulse.band_of(season.save, _club(season, 1)).get(
 		"seated", true)), "the vacant seat read as seated")
 func test_the_detector_is_deterministic_and_read_only() -> void:
-	var season := _fresh("determinism")
+	var season = _fresh("determinism")
 	var before_write := PLDatabase.write_stamp
 	var before_epoch := PLDatabase.db_epoch
 	var first := JSON.stringify(WorldPulse.snapshot(season.save))
@@ -171,7 +171,7 @@ func test_the_detector_is_deterministic_and_read_only() -> void:
 	assert_eq(PLDatabase.write_stamp, before_write, "the detector wrote a row")
 	assert_eq(PLDatabase.db_epoch, before_epoch, "the detector changed the schema epoch")
 func test_the_view_caps_starves_nothing_and_counts_each_lens() -> void:
-	var season := _fresh("cap_and_lens")
+	var season = _fresh("cap_and_lens")
 	var date := str(season.save.current_date())
 	var clubs := _clubs("PL")
 	for i in range(14):
@@ -251,7 +251,7 @@ func test_the_view_caps_starves_nothing_and_counts_each_lens() -> void:
 		"SHOWING TOP 12 OF 34 ARCS · FILTER BY CATEGORY TO SEE MORE",
 		"the capped footer copy drifted")
 func test_beats_cite_backing_rows_and_arcs_carry_watch_doors() -> void:
-	var season := _fresh("beats")
+	var season = _fresh("beats")
 	var date := str(season.save.current_date())
 	var club_id := _club(season, 0)
 	var player_id := _player(season, club_id)
@@ -293,7 +293,7 @@ func test_beats_cite_backing_rows_and_arcs_carry_watch_doors() -> void:
 			"the next fixture has no opponent")
 	assert_true(WorldPulseCopy.short_date(date) != "", "the date formatter returned empty")
 func test_a_played_season_produces_family_arcs_without_error() -> void:
-	var season := _fresh("played_season")
+	var season = _fresh("played_season")
 	for i in range(20):
 		TestSeasonMint.fast_advance(season)
 	WorldPulse.clear_cache()
@@ -335,10 +335,10 @@ func _date_fixtures() -> Array:
 	return out
 
 func test_every_arc_branch_emits_a_cited_arc() -> void:
-	var season := _fresh("arc_branches")
+	var season = _fresh("arc_branches")
 	var clubs := _clubs("PL")
 	var date := str(season.save.current_date())
-	var si := season.save.season_index()
+	var si = season.save.season_index()
 	var fxs := _date_fixtures()
 	assert_eq(fxs.size(), 3, "the pristine PL calendar has fewer than three dates")
 	var f0: Dictionary = fxs[0]
@@ -477,7 +477,7 @@ func test_every_arc_branch_emits_a_cited_arc() -> void:
 		"the club info fallback lost its id")
 
 func test_optional_tables_swing_and_copy_branches_are_safe() -> void:
-	var season := _fresh("guards")
+	var season = _fresh("guards")
 	var date := str(season.save.current_date())
 	assert_true(WorldPulse.bands(null).is_empty(), "bands(null) answered rows")
 	assert_true((WorldPulse.snapshot(null).get("arcs", []) as Array).is_empty(),
@@ -595,8 +595,8 @@ func test_optional_tables_swing_and_copy_branches_are_safe() -> void:
 		"a booked penalty drifted")
 
 func test_batched_queries_do_not_scale_with_nations() -> void:
-	var single := _fresh("batch_pl")
-	var multi := _fresh("batch_multi", MULTI_PRISTINE)
+	var single = _fresh("batch_pl")
+	var multi = _fresh("batch_multi", MULTI_PRISTINE)
 	WorldPulse.clear_cache()
 	var before := PLDatabase.query_count
 	WorldPulse.snapshot(single.save)

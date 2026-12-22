@@ -11,7 +11,7 @@ static var enabled := false
 static var assert_on_breach := false
 
 
-static func audit(scope: String, engine: MatchEngine, team: int = -1) -> Dictionary:
+static func audit(scope: String, engine: Object, team: int = -1) -> Dictionary:
 	if not enabled:
 		return {"ok": true, "skipped": true, "breaches": [], "count": 0, "checked": 0,
 			"deferred": 0, "total": 0, "scope": scope}
@@ -26,7 +26,7 @@ static func audit(scope: String, engine: MatchEngine, team: int = -1) -> Diction
 	return finish_log(DOMAIN, scope, found, assert_on_breach)
 
 
-static func live_formation(engine: MatchEngine, t: int) -> String:
+static func live_formation(engine: Object, t: int) -> String:
 	if engine.manager != null:
 		var live: String = str(engine.manager.tactics[t].formation)
 		if TeamData.is_catalogue(live):
@@ -34,7 +34,7 @@ static func live_formation(engine: MatchEngine, t: int) -> String:
 	return str(engine.teams[t]["data"].get("formation", TeamData.DEFAULT_FORMATION))
 
 
-static func _side(engine: MatchEngine, t: int) -> Array:
+static func _side(engine: Object, t: int) -> Array:
 	var out: Array = []
 	for q in engine.players:
 		if q.team == t and not q.sent_off:
@@ -49,7 +49,7 @@ static func _keeper_of(side: Array):
 	return null
 
 
-static func _kickoff(engine: MatchEngine) -> Array:
+static func _kickoff(engine: Object) -> Array:
 	var found: Array = []
 	for t in range(2):
 		var side: Array = _side(engine, t)
@@ -63,7 +63,7 @@ static func _kickoff(engine: MatchEngine) -> Array:
 	return found
 
 
-static func _live(engine: MatchEngine, scope: String, team: int) -> Array:
+static func _live(engine: Object, scope: String, team: int) -> Array:
 	var found: Array = []
 	for t in range(2):
 		var side: Array = _side(engine, t)

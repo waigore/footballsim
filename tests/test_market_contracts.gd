@@ -7,7 +7,7 @@ const SEED := 6120
 const REVIEW := "2027-07-02"
 
 var opened: Array = []
-var shared: LeagueSeason = null
+var shared = null
 var pristine_ready := false
 
 
@@ -17,7 +17,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var built := LeagueSeason.create("_contracts_pristine", "generated", "fixture_days", SEED,
+	var built := TestMarketFixture.create("_contracts_pristine", "generated", "fixture_days", SEED,
 		["PL"], false)
 	assert_not_null(built, "the contracts pristine season was not created")
 	TestSeasonMint.snapshot(built, SAVE_DIR)
@@ -27,7 +27,7 @@ func before_all() -> void:
 
 func after_all() -> void:
 	for season in opened:
-		(season as LeagueSeason).close()
+		season.close()
 	opened.clear()
 	shared = null
 	pristine_ready = false
@@ -43,7 +43,7 @@ func _clean() -> void:
 	TestScratch.clear(CACHE_DIR)
 
 
-func _fresh(name: String) -> LeagueSeason:
+func _fresh(name: String):
 	assert_true(pristine_ready, "the contracts pristine season was never snapped")
 	var season := TestSeasonMint.restore(SAVE_DIR, name)
 	assert_not_null(season, "%s was not restored" % name)
@@ -52,8 +52,8 @@ func _fresh(name: String) -> LeagueSeason:
 	return season
 
 
-func _shared() -> LeagueSeason:
-	if shared != null and LeagueSeason.active == shared:
+func _shared():
+	if shared != null and TestMarketFixture.active() == shared:
 		return shared
 	shared = _fresh("Contracts Read")
 	return shared
@@ -85,7 +85,7 @@ func _count(sql: String) -> int:
 
 
 func test_every_player_in_a_new_save_holds_a_contract() -> void:
-	var season := _shared()
+	var season = _shared()
 	assert_not_null(season, "the save was not created")
 	var players := _count("SELECT COUNT(*) AS n FROM player WHERE roster = 'senior';")
 	assert_eq(MarketContracts.active_count(), players,
@@ -100,7 +100,7 @@ func test_every_player_in_a_new_save_holds_a_contract() -> void:
 
 
 func test_the_bootstrap_stays_inside_its_bounds() -> void:
-	var season := _shared()
+	var season = _shared()
 	assert_eq(_count("SELECT COUNT(DISTINCT start_date) AS n FROM player_contract;"), 1,
 		"the bootstrap did not start every contract on one day")
 	var start := str(PLDatabase.row("SELECT MIN(start_date) AS d FROM player_contract;").get("d", ""))
@@ -141,7 +141,7 @@ func test_the_player_page_reads_the_contract_block() -> void:
 
 
 func test_expiry_opens_free_agency() -> void:
-	var season := _fresh("Contracts Expiry")
+	var season = _fresh("Contracts Expiry")
 	var row := _worst_player()
 	var player_id := str(row["id"])
 	_end_at(player_id, "2027-07-01")
@@ -164,7 +164,7 @@ func test_expiry_opens_free_agency() -> void:
 
 
 func test_a_top_xi_option_extends_one_year_at_ten_percent() -> void:
-	var season := _fresh("Contracts Option")
+	var season = _fresh("Contracts Option")
 	var row := _best_player()
 	var player_id := str(row["id"])
 	var before := _contract(player_id)
@@ -183,7 +183,7 @@ func test_a_top_xi_option_extends_one_year_at_ten_percent() -> void:
 
 
 func test_the_option_year_never_steps_past_the_wage_budget() -> void:
-	var season := _fresh("Contracts Wage Ceiling")
+	var season = _fresh("Contracts Wage Ceiling")
 	var row := _best_player()
 	var player_id := str(row["id"])
 	var club_id := str(row["club_id"])
@@ -199,7 +199,7 @@ func test_the_option_year_never_steps_past_the_wage_budget() -> void:
 
 
 func test_god_declining_lets_him_expire() -> void:
-	var season := _fresh("Contracts Decline")
+	var season = _fresh("Contracts Decline")
 	var row := _best_player()
 	var player_id := str(row["id"])
 	MarketContracts.exercise_option(player_id)
@@ -231,7 +231,7 @@ func test_a_mover_keeps_his_injury() -> void:
 
 
 func test_nothing_drifts_across_a_review() -> void:
-	var season := _fresh("Contracts Steady")
+	var season = _fresh("Contracts Steady")
 	var row := PLDatabase.row(
 		"SELECT c.player_id, c.wage, c.end_date, p.ovr FROM player_contract c "
 		+ "JOIN player p ON p.id = c.player_id WHERE c.status = 'active' "
@@ -247,7 +247,7 @@ func test_nothing_drifts_across_a_review() -> void:
 
 
 func test_the_rollover_keeps_every_squad_contracted() -> void:
-	var season := _fresh("Contracts Rollover")
+	var season = _fresh("Contracts Rollover")
 	PLDatabase.transaction("BEGIN TRANSACTION;")
 	for fixture in PLDatabase.rows("SELECT id FROM league_fixture;"):
 		PLDatabase.execute("UPDATE league_fixture SET status = 'played' WHERE id = ?;",
@@ -279,7 +279,7 @@ func test_the_rollover_keeps_every_squad_contracted() -> void:
 
 
 func test_the_bootstrap_is_a_one_off() -> void:
-	var season := _shared()
+	var season = _shared()
 	var before := MarketContracts.active_count()
 	var again := MarketContracts.bootstrap(season.save, "2026-08-15")
 	assert_true(bool(again.get("ok", false)), "a second bootstrap refused")
@@ -288,8 +288,8 @@ func test_the_bootstrap_is_a_one_off() -> void:
 
 
 func test_a_save_without_the_contracts_refuses_to_open() -> void:
-	var season := _fresh("Contracts Legacy")
-	var slug := season.save.slug
+	var season = _fresh("Contracts Legacy")
+	var slug = season.save.slug
 	PLDatabase.execute("UPDATE save_meta SET value = '18' WHERE key = 'db_version';")
 	season.close()
 	assert_null(LeagueSave.open(slug), "a save from before the market opened")
@@ -298,7 +298,7 @@ func test_a_save_without_the_contracts_refuses_to_open() -> void:
 
 
 func test_competition_of_delegates_reach_the_door() -> void:
-	var season := _shared()
+	var season = _shared()
 	assert_not_null(season, "the save was not created")
 	var club := str(_best_player().get("club_id", ""))
 	assert_ne(club, "", "the seed has no club to resolve")

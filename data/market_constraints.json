@@ -363,6 +363,14 @@
       "scope": "eligibility"
     },
     {
+      "id": "C-ELIG-18",
+      "text": "Norway's domestic A-lists obey NFF registration law: an Eliteserien or OBOS-ligaen list holds at most nine players who are neither Norwegian-association-trained nor trained at a Norwegian club; an over-cap signing lands unregistered with the reason non_local_cap rather than being refused, a list over the cap reads provisional rather than registered, and repair sheds only non-locally-trained players while keeping the two-keeper floor.",
+      "tiers": [
+        "A"
+      ],
+      "scope": "eligibility"
+    },
+    {
       "id": "C-REG-01",
       "text": "For every signed deal: active contract club = to_club_id = player.club_id, and a registration row exists in the buyer's domestic competition.",
       "tiers": [

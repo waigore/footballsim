@@ -7,6 +7,7 @@ static func tiers() -> Array:
 		["BSA", "BSB"],
 		["APD", "APN"],
 		["GSL", "GSL2"],
+		["ABL", "AL2"],
 	]
 
 
@@ -23,14 +24,6 @@ static func build(season: LeagueSeason) -> Dictionary:
 	if season.record.fixtures.unplayed() > 0:
 		return {}
 	return _build_links(season, null)
-
-
-static func build_hemisphere(season: LeagueSeason, comps: Array) -> Dictionary:
-	if season == null or season.save == null or season.record == null:
-		return {}
-	if not SeasonHemisphere.finished(season, SeasonHemisphere.of(str(comps[0]))):
-		return {}
-	return _build_links(season, comps)
 
 
 static func _build_links(season: LeagueSeason, only: Variant) -> Dictionary:

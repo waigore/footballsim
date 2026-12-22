@@ -22,7 +22,7 @@ static var _last: Dictionary = {}
 static var _envelope: Variant = null
 
 
-static func audit(engine: MatchEngine, scope: String) -> Dictionary:
+static func audit(engine: Object, scope: String) -> Dictionary:
 	if not enabled:
 		return _skip(scope)
 	if not SCOPES.has(scope):
@@ -35,7 +35,7 @@ static func audit(engine: MatchEngine, scope: String) -> Dictionary:
 	return finish_log(DOMAIN, scope, found, assert_on_breach)
 
 
-static func record(engine: MatchEngine, scope: String = "full_time") -> Dictionary:
+static func record(engine: Object, scope: String = "full_time") -> Dictionary:
 	var key := int(engine.get_instance_id())
 	var teams: Array = []
 	for t in range(2):
