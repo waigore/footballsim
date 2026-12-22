@@ -92,7 +92,7 @@ static func box_facts(engine: MatchEngine, team: int) -> Array:
 	for q in engine.players:
 		if q.team == team or q.sent_off:
 			continue
-		out.append({"inside": MatchRestarts.box_inside(q.pos, own_x)})
+		out.append({"inside": MatchRestartGeometry.box_inside(q.pos, own_x)})
 	return out
 
 
