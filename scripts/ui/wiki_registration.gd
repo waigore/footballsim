@@ -20,7 +20,7 @@ static func summary(club_id: String) -> Dictionary:
 	if int(counts.get("slots", 0)) == 0 and int(counts.get("u21", 0)) == 0:
 		return {}
 	var association := str(counts.get("association_code", ""))
-	var target := MarketEligibility.homegrown_min()
+	var target := MarketLists.homegrown_min(club_id)
 	if MarketEligibility.is_italy(competition_id):
 		target = MarketEligibility.italy_association_min()
 	var cap := MarketEligibility.non_eu_cap(association, competition_id)
