@@ -9,7 +9,7 @@ static func fixture(season: LeagueSeason, fx: Dictionary) -> Dictionary:
 	if Friendlies.is_friendly(cid):
 		return FriendlySim.fixture(season, fx)
 	JobCareer.stamp(fixture_id, str(fx["home_club_id"]), str(fx["away_club_id"]))
-	if LeagueUefa.is_continental(cid):
+	if LeagueUefa.is_continental(cid) or LeagueFinalsRules.is_fixture(fx):
 		return _uefa_fixture(season, fx, seed)
 	if LeagueCup.is_cup_fixture(fx):
 		return _cup_fixture(season, fx, seed)
@@ -79,6 +79,7 @@ static func _uefa_fixture(season: LeagueSeason, fx: Dictionary, seed: int) -> Di
 		_record_league(season, fx, score, seed, sim.get("extra", Vector2i.ZERO), sim,
 			home_xi, away_xi)
 	LeagueUefaState.after_played(season, fx)
+	LeagueFinalsSeries.after_played(season, fx)
 	PLRepository.shared().invalidate()
 	return season.report(fixture_id)
 

@@ -145,6 +145,8 @@ func test_a_mixed_save_rolls_australia_without_moving_europe() -> void:
 	assert_eq(SeasonHemisphere.cycles(season),
 		[SeasonHemisphere.EUROPE, SeasonHemisphere.AUSTRALIA], "the save is not two cycles")
 	_finish("ALM")
+	assert_true(LeagueFinalsSeries.maybe_apply(season), "the mixed save did not install the finals")
+	assert_eq(_play_finals(season), 7, "the mixed Finals Series is not seven matches")
 	assert_true(SeasonHemisphere.finished(season, SeasonHemisphere.AUSTRALIA),
 		"the Australian cycle is not finished")
 	var result := _roll(season)
@@ -159,8 +161,154 @@ func test_a_mixed_save_rolls_australia_without_moving_europe() -> void:
 		"the Australian label is not split-year")
 	assert_eq(season.save.season_label(), "2026-27", "Europe's label moved")
 	assert_eq(_alm_fixtures(true).size(), 156, "the scoped rollover lost the third round-robin")
+	assert_eq(_ties("FINALS_GF").size(), 0, "the scoped rollover kept last season's finals")
+	assert_eq(LeagueFinalsSeries.honours(season.save, "ALM").size(), 1,
+		"the scoped rollover lost the Champions record")
 	assert_eq(ConstraintOracles.breaches_for("rollover"), [],
 		"the scoped rollover tripped a rollover predicate")
+
+
+func _all_drawn() -> Array:
+	PLDatabase.execute("UPDATE league_fixture SET status = 'played', home_goals = 1, "
+		+ "away_goals = 1 WHERE competition_id = 'ALM';")
+	var ids: Array = []
+	for row in PLDatabase.rows("SELECT id FROM club WHERE competition_id = 'ALM' ORDER BY id;"):
+		ids.append(str(row["id"]))
+	return ids
+
+
+func _ladder(season) -> Array:
+	season.record.standings.recompute()
+	var out: Array = []
+	for row in season.record.standings.table("ALM"):
+		out.append(str((row as Dictionary)["club_id"]))
+	return out
+
+
+func test_a_dead_level_ladder_falls_to_seeded_lots_then_fair_play() -> void:
+	var season = _fresh("ladder_lots", SOLO_SNAP)
+	var ids := _all_drawn()
+	var seed := int(str(season.save.meta.get("seed", "0")))
+	var lots := ids.duplicate()
+	lots.sort_custom(func(a: String, b: String) -> bool:
+		return LadderTiebreak.lot(seed, a) > LadderTiebreak.lot(seed, b))
+	assert_eq(_ladder(season), lots, "a dead level ladder did not fall to the seeded lots")
+	assert_eq(_ladder(season), lots, "the seeded lots are not deterministic")
+	var leader := str(lots[0])
+	var fixture := str(PLDatabase.row("SELECT id FROM league_fixture WHERE competition_id = 'ALM' "
+		+ "AND home_club_id = ? LIMIT 1;", [leader]).get("id", ""))
+	PLDatabase.execute("INSERT INTO match_event (fixture_id, minute, kind, club_id) "
+		+ "VALUES (?, 30, 'yellow', ?);", [fixture, leader])
+	var booked := _ladder(season)
+	assert_eq(str(booked[booked.size() - 1]), leader, "a booking did not drop the leader on Fair Play")
+	assert_eq(int(LadderTiebreak.fair_play("ALM", [{"club_id": leader}],
+		{"fair_play": {"red": 4}}).get(leader, 0)), 1, "a yellow is not one Fair Play point")
+
+
+func test_the_ladder_tail_ranks_head_to_head_then_away_then_home() -> void:
+	var season = _fresh("ladder_tail", SOLO_SNAP)
+	var ids := _all_drawn()
+	var a := str(ids[0])
+	var b := str(ids[1])
+	PLDatabase.execute("UPDATE league_fixture SET home_goals = 2, away_goals = 0 "
+		+ "WHERE id = (SELECT id FROM league_fixture WHERE competition_id = 'ALM' "
+		+ "AND home_club_id = ? AND away_club_id = ? LIMIT 1);", [b, a])
+	var rules: Dictionary = season.save.rules_for("ALM")
+	var rows: Array = [{"club_id": a, "points": 10}, {"club_id": b, "points": 10}]
+	assert_eq(LadderTiebreak.sort_table("ALM", rows, rules).map(
+		func(row: Dictionary) -> String: return str(row["club_id"])), [b, a],
+		"head-to-head points did not split level clubs")
+	var tail := ["points", "away_gd", "away_goals_rate", "home_gd", "home_goals_rate"]
+	var x := {"club_id": "X", "club_name": "X", "points": 5, "away_gf": 4, "away_ga": 2,
+		"away_played": 4, "home_gf": 1, "home_ga": 0, "home_played": 1}
+	var y := {"club_id": "Y", "club_name": "Y", "points": 5, "away_gf": 3, "away_ga": 1,
+		"away_played": 2, "home_gf": 5, "home_ga": 0, "home_played": 2}
+	assert_eq(str((LadderTiebreak.rank([x, y], tail, {}) as Array)[0]["club_id"]), "Y",
+		"away goals per away match did not split equal away goal difference")
+	y["away_played"] = 4
+	y["away_gf"] = 4
+	y["away_ga"] = 2
+	assert_eq(str((LadderTiebreak.rank([x, y], tail, {}) as Array)[0]["club_id"]), "Y",
+		"home goal difference did not split an equal away record")
+	assert_false(LadderTiebreak.applies({"clubs": 20, "h2h_tiebreak": false}),
+		"a league without a ladder order picked up the A-League ladder tail")
+
+
+func _play_finals(season) -> int:
+	var played := 0
+	for _guard in range(12):
+		var fx := PLDatabase.row("SELECT * FROM league_fixture WHERE competition_id = 'ALM' "
+			+ "AND stage LIKE 'FINALS_%' AND status <> 'played' ORDER BY kickoff, id LIMIT 1;")
+		if fx.is_empty():
+			break
+		season.watching_fixture = str(fx["id"])
+		assert_false(LeagueSeasonWatch.settle_as_auto(season, str(fx["id"])).is_empty(),
+			"a finals match did not settle")
+		played += 1
+	return played
+
+
+func _ties(stage: String) -> Array:
+	return PLDatabase.rows("SELECT * FROM cup_tie WHERE competition_id = 'ALM' AND round_id = ? "
+		+ "ORDER BY tie_index;", [stage])
+
+
+func test_the_finals_series_crowns_champions_apart_from_the_premiers() -> void:
+	var season = _fresh("finals", SOLO_SNAP)
+	_finish("ALM")
+	season.record.standings.recompute()
+	var table: Array = season.record.standings.table("ALM")
+	var seat := {}
+	for row in table:
+		seat[str(row["club_id"])] = int(row["position"])
+	assert_true(LeagueSplits.maybe_apply_for(season, "ALM"), "the finals did not install")
+	assert_false(LeagueFinalsSeries.maybe_install(season, "ALM"), "the finals installed twice")
+	assert_eq(int(LeagueFinalsRules.round_rule("ALM", "FINALS_SF").get("legs", 0)), 2,
+		"the semi-finals are not two legs")
+	assert_false(bool(LeagueFinalsRules.round_rule("ALM", "FINALS_GF").get("away_goals", true)),
+		"the Grand Final counts away goals")
+	assert_eq(LeagueFinalsRules.round_rule("PL", "FINALS_GF"), {},
+		"the Premier League picked up a Finals Series")
+	var ef := _ties("FINALS_EF")
+	assert_eq(ef.size(), 2, "the elimination finals are not two ties")
+	assert_eq([seat[str(ef[0]["home_club_id"])], seat[str(ef[0]["away_club_id"])]], [3, 6],
+		"3rd does not host 6th")
+	assert_eq([seat[str(ef[1]["home_club_id"])], seat[str(ef[1]["away_club_id"])]], [4, 5],
+		"4th does not host 5th")
+	assert_eq(_play_finals(season), 7, "the Finals Series is not seven matches")
+	var done := _ties("FINALS_EF")
+	var winners: Array = [str(done[0]["winner_club_id"]), str(done[1]["winner_club_id"])]
+	winners.sort_custom(func(a: String, b: String) -> bool: return seat[a] < seat[b])
+	var sf := _ties("FINALS_SF")
+	assert_eq(seat[str(sf[0]["away_club_id"])], 1, "1st does not host the second leg")
+	assert_eq(str(sf[0]["home_club_id"]), str(winners[1]), "1st does not meet the lower EF winner")
+	assert_eq(seat[str(sf[1]["away_club_id"])], 2, "2nd does not host the second leg")
+	assert_eq(str(sf[1]["home_club_id"]), str(winners[0]), "2nd does not meet the higher EF winner")
+	var gf := _ties("FINALS_GF")
+	assert_eq(gf.size(), 1, "there is not one Grand Final")
+	assert_lt(seat[str(gf[0]["home_club_id"])], seat[str(gf[0]["away_club_id"])],
+		"the higher-placed finalist does not host the Grand Final")
+	var honours := LeagueFinalsSeries.honours(season.save, "ALM")
+	assert_eq(honours.size(), 1, "the Premiers and Champions were not recorded once")
+	assert_eq(str(honours[0]["premiers"]), str(table[0]["club_id"]), "the Premiers are not 1st")
+	assert_eq(str(honours[0]["champions"]), str(gf[0]["winner_club_id"]),
+		"the Champions are not the Grand Final winner")
+	assert_eq(int(PLDatabase.row("SELECT COUNT(*) AS n FROM club_ledger WHERE counterparty = "
+		+ "'ALM:champions' AND club_id = ?;", [str(gf[0]["winner_club_id"])]).get("n", 0)), 1,
+		"the Champions bonus was not paid once")
+	season.record.standings.recompute()
+	for row in season.record.standings.table("ALM"):
+		assert_eq(int(row["played"]), 26, "a finals match leaked into the ladder")
+	assert_eq(_alm_fixtures(true).size(), 0, "the A-League did not finish after the Grand Final")
+	var section := {"champion": {"club_id": str(table[0]["club_id"])}}
+	LeagueFinalsSeries.decorate(season, "ALM", section)
+	assert_eq(str(section["champions"]["club_id"]), str(gf[0]["winner_club_id"]),
+		"the podium does not name the Champions")
+	assert_eq((section["finals"] as Array).size(), 3, "the podium bracket is not three rounds")
+	TestSeasonMint.mark_finished(season)
+	assert_true(bool(_roll(season).get("ok", false)), "the rollover failed")
+	assert_eq(int(PLDatabase.row("SELECT COUNT(*) AS n FROM cup_tie WHERE competition_id = 'ALM';")
+		.get("n", 0)), 0, "the finals ties survived the rollover")
 
 
 func test_the_landing_only_pulls_the_australian_cycle_back_to_june() -> void:
