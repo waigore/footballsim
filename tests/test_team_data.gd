@@ -9,7 +9,6 @@ func before_all() -> void:
 		club_data[str(id)] = TeamData.get_team(str(id))
 
 
-
 const CLUBS := 20
 
 func test_every_club_has_a_full_squad() -> void:

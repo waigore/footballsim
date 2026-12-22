@@ -835,7 +835,6 @@ func test_the_breach_log_lives_under_the_shared_namespaced_key() -> void:
 	ConstraintOracles.clear()
 
 
-
 func test_a_watched_own_goal_survives_the_store() -> void:
 	var season := _fresh_played("watched_og")
 	var fx := _fixture()

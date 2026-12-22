@@ -883,7 +883,6 @@ func test_the_zero_cap_block_names_its_words() -> void:
 	assert_true(words, "the zero cap printed no words")
 
 
-
 class FakeDealState extends RefCounted:
 	var market_menu := ""
 	var war_pick := ""

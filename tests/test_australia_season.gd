@@ -225,8 +225,8 @@ func test_the_ladder_tail_ranks_head_to_head_then_away_then_home() -> void:
 	y["away_ga"] = 2
 	assert_eq(str((LadderTiebreak.rank([x, y], tail, {}) as Array)[0]["club_id"]), "Y",
 		"home goal difference did not split an equal away record")
-	assert_false(LadderTiebreak.applies(LeagueRulesTemplates.template("PL")),
-		"the Premier League picked up the A-League ladder tail")
+	assert_false(LadderTiebreak.applies({"clubs": 20, "h2h_tiebreak": false}),
+		"a league without a ladder order picked up the A-League ladder tail")
 
 
 func test_the_landing_only_pulls_the_australian_cycle_back_to_june() -> void:
