@@ -184,14 +184,14 @@ func test_europe_groups_its_nations_in_authored_order_with_floors_and_ticks() ->
 			nations.append(str(item["label"]))
 	assert_eq(nations, ["ENGLAND", "SPAIN", "GERMANY", "ITALY", "NETHERLANDS", "FRANCE",
 		"PORTUGAL", "BELGIUM", "SCOTLAND", "TURKEY", "GREECE", "CZECHIA", "NORWAY", "AUSTRIA",
-		"POLAND", "BRAZIL", "ARGENTINA", "AUSTRALIA"],
+		"POLAND", "BRAZIL", "ARGENTINA", "COLOMBIA", "URUGUAY", "ECUADOR", "CHILE", "AUSTRALIA"],
 		"the nations are not in the authored order")
 	var floors := _ids_of(items, "wfloor:")
 	assert_eq(floors, ["wfloor:England", "wfloor:Spain", "wfloor:Germany", "wfloor:Italy",
 		"wfloor:Netherlands", "wfloor:France", "wfloor:Portugal", "wfloor:Belgium",
 		"wfloor:Scotland", "wfloor:Turkey", "wfloor:Greece", "wfloor:Czechia", "wfloor:Norway",
 		"wfloor:Austria", "wfloor:Poland", "wfloor:Brazil", "wfloor:Argentina",
-		"wfloor:Australia"],
+		"wfloor:Colombia", "wfloor:Uruguay", "wfloor:Ecuador", "wfloor:Chile", "wfloor:Australia"],
 		"the floor selects do not follow the authored order")
 	var select := _body_item(items, "wfloor:England")
 	assert_eq(str(select.get("label", "")), "PREMIER LEAGUE · 1 LEAGUE",
@@ -1946,6 +1946,7 @@ func test_the_wizard_paints_create_season_in_the_header_without_a_bar() -> void:
 	assert_gte(labelled, 2, "the header lost its pinned doors at %s" % vp)
 	strip.queue_free()
 	body.free()
+
 
 
 func test_the_table_sheet_keeps_back_top_left_and_its_doors_on_the_bar() -> void:

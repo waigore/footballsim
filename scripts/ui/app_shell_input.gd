@@ -16,6 +16,10 @@ func button_at(p: Vector2) -> String:
 		return shell.settings.button_at(p)
 	if shell.screen == AppShell.SCREEN_CONFIRM:
 		return shell.confirm.button_at(p)
+	if shell.screen == AppShell.SCREEN_CLUBS:
+		return shell.clubs.button_at(p)
+	if shell.screen == AppShell.SCREEN_CLUB_EDIT:
+		return shell.wizard.button_at(p)
 	return ""
 
 
@@ -26,6 +30,10 @@ func click(p: Vector2) -> bool:
 		return settings_click(p)
 	if shell.screen == AppShell.SCREEN_CONFIRM:
 		return confirm_click(p)
+	if shell.screen == AppShell.SCREEN_CLUBS:
+		return shell.clubs_flow.click(p)
+	if shell.screen == AppShell.SCREEN_CLUB_EDIT:
+		return shell.wizard_flow.press(shell.wizard.button_at(p))
 	return false
 
 func menu_click(p: Vector2) -> bool:
@@ -50,6 +58,8 @@ func menu_click(p: Vector2) -> bool:
 	elif id == "load_league":
 		shell.nav.close(true)
 		shell.load_league_requested.emit()
+	elif id == "custom_clubs":
+		shell.clubs_flow.open()
 	elif id == "settings":
 		shell.nav.open_settings()
 	elif id == "quit":
@@ -85,6 +95,13 @@ func confirm_click(p: Vector2) -> bool:
 func key(code: int) -> bool:
 	if not shell.active():
 		return false
+	if shell.screen == AppShell.SCREEN_CLUBS:
+		return shell.clubs_flow.key(code)
+	if shell.screen == AppShell.SCREEN_CLUB_EDIT:
+		var event := InputEventKey.new()
+		event.keycode = code
+		event.pressed = true
+		return shell.wizard_flow.key(event)
 	if code == KEY_ESCAPE:
 		if shell.screen == AppShell.SCREEN_SETTINGS:
 			shell.nav.back_to_menu()
@@ -136,6 +153,8 @@ func menu_key(code: int) -> bool:
 	elif code == KEY_L:
 		shell.nav.close(true)
 		shell.load_league_requested.emit()
+	elif code == KEY_C:
+		shell.clubs_flow.open()
 	elif code == KEY_S:
 		shell.nav.open_settings()
 	else:
@@ -157,6 +176,13 @@ func settings_key(code: int) -> bool:
 func handle(event: InputEvent, p: Vector2) -> bool:
 	if not shell.active():
 		return false
+	if shell.screen == AppShell.SCREEN_CLUBS or shell.screen == AppShell.SCREEN_CLUB_EDIT:
+		if not shell.touch and event is InputEventMouseMotion:
+			Input.set_default_cursor_shape(
+				Input.CURSOR_POINTING_HAND if button_at(p) != "" else Input.CURSOR_ARROW)
+		if shell.screen == AppShell.SCREEN_CLUB_EDIT:
+			return shell.wizard_flow.handle(event, p)
+		return shell.clubs_flow.handle(event, p)
 	if event is InputEventMouseMotion:
 		paint_sheet_mouse(p)
 		if shell.screen == AppShell.SCREEN_SETTINGS and shell.settings.dragging:

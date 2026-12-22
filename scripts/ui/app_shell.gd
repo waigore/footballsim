@@ -20,6 +20,8 @@ signal match_mode_changed(mode: String)
 const SCREEN_MENU := "menu"
 const SCREEN_SETTINGS := "settings"
 const SCREEN_CONFIRM := "confirm"
+const SCREEN_CLUBS := "clubs"
+const SCREEN_CLUB_EDIT := "club_edit"
 const SCREEN_NONE := ""
 
 var state := ShellUiState.new()
@@ -84,6 +86,10 @@ var fonts: Dictionary = {}
 var menu: MenuScreen = null
 var settings: SettingsScreen = null
 var confirm: ConfirmSheet = null
+var clubs: CustomClubsScreen = null
+var clubs_flow: CustomClubsFlow = null
+var wizard: CustomClubWizard = null
+var wizard_flow: CustomClubWizardFlow = null
 var music: MenuMusic = null
 var stills: Array = []
 var motion := 0.0
@@ -105,6 +111,10 @@ func _ready() -> void:
 	add_child(menu)
 	settings = SettingsScreen.new()
 	add_child(settings)
+	clubs = CustomClubsScreen.new()
+	add_child(clubs)
+	wizard = CustomClubWizard.new()
+	add_child(wizard)
 	confirm = ConfirmSheet.new()
 	add_child(confirm)
 	music = MenuMusic.new()
@@ -120,6 +130,8 @@ func _ready() -> void:
 	scrim = UiChrome.make_scrim()
 	input = AppShellInput.new(self)
 	nav = AppShellNav.new(self)
+	clubs_flow = CustomClubsFlow.new(self)
+	wizard_flow = CustomClubWizardFlow.new(self)
 	confirm.confirmed.connect(nav.on_confirmed)
 	confirm.cancelled.connect(nav.cancel_confirm)
 	state.changed.connect(_on_state_changed)
