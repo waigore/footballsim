@@ -49,6 +49,11 @@ const LADDERS := {
 			"promotion_playoff_places": 4, "floor_places": 2, "relegation_places": 0},
 		"upper": {"relegation_places": 2, "relegation_playoff_places": 1},
 		"text": "%s is not the 16-club two-plus-four step ladder under a two-plus-one drop"},
+	"poland_pl1": {"id": "C-GEOM-15",
+		"lower": {"clubs": 18, "matchdays": 34, "promotion_places": 2,
+			"promotion_playoff_places": 4, "floor_places": 3, "relegation_places": 0},
+		"upper": {"relegation_places": 3},
+		"text": "%s is not the 18-club two-plus-four single-leg play-off under a three-club drop"},
 }
 
 
