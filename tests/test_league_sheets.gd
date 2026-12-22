@@ -1948,6 +1948,7 @@ func test_the_wizard_paints_create_season_in_the_header_without_a_bar() -> void:
 	body.free()
 
 
+
 func test_the_table_sheet_keeps_back_top_left_and_its_doors_on_the_bar() -> void:
 	for vp in [Vector2(1600, 900), Vector2(913, 411)]:
 		var table: Array = LeagueBook.new().table_layout(vp,
