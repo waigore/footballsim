@@ -12,6 +12,8 @@ const DOOR_W := 96.0
 const PRIMARY_W := 200.0
 const SKIP_W := 96.0
 const WIDE := 960.0
+const NARROW := 520.0
+const SWAP_W := 560.0
 
 
 var hints := DateHints.new()
@@ -42,8 +44,15 @@ static func sheet_of(screen: Object) -> LeaguePlaceSheet:
 	return sheets.get("place") as LeaguePlaceSheet
 
 
-static func create_label(count: int) -> String:
-	return "CREATE SEASON (%d)" % count if count > 0 else "CREATE SEASON"
+static func create_label(count: int, compact: bool = false) -> String:
+	var base: String = "CREATE" if compact else "CREATE SEASON"
+	return "%s (%d)" % [base, count] if count > 0 else base
+
+
+static func sub_label(count: int) -> String:
+	if count <= 0:
+		return "OPTIONAL · SKIP TO KEEP EVERY CLUB"
+	return "%d SWAP%s · OPTIONAL" % [count, "" if count == 1 else "S"]
 
 
 static func skip_rect(vp: Vector2, touch: bool) -> Rect2:
@@ -58,7 +67,7 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	items.append({"id": "place:skip", "kind": "button", "label": "SKIP", "pinned": true,
 		"rect": skip_rect(vp, touch)})
 	items.append({"id": LeagueBusy.CREATE, "kind": "button", "primary": true, "pinned": true,
-		"label": create_label(int(view.get("count", 0))),
+		"label": create_label(int(view.get("count", 0)), vp.x < NARROW),
 		"rect": LeagueExtra.primary_rect(vp, PRIMARY_W, touch)})
 	var y := _swaps(items, Rect2(24.0, HEADER + 8.0, vp.x - 48.0, 0.0), view, touch)
 	if vp.x >= WIDE:
@@ -69,12 +78,11 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	var chip_h: float = UiChrome.tap_h(CHIP_H, touch)
 	var tab_w: float = (vp.x - 48.0 - CHIP_GAP) * 0.5
 	var mine := str(view.get("tab", "customs")) == "customs"
-	items.append({"id": "place:tab:customs", "kind": "chip",
-		"label": ("• " if mine else "") + "CUSTOM CLUBS (%d)" % (view.get("customs", []) as Array).size(),
-		"rect": Rect2(24.0, y, tab_w, chip_h)})
-	items.append({"id": "place:tab:league", "kind": "chip",
-		"label": ("" if mine else "• ") + "LEAGUE CLUBS",
-		"rect": Rect2(24.0 + tab_w + CHIP_GAP, y, tab_w, chip_h)})
+	items.append(chip("place:tab:customs",
+		("• " if mine else "") + "CUSTOM CLUBS (%d)" % (view.get("customs", []) as Array).size(),
+		Rect2(24.0, y, tab_w, chip_h)))
+	items.append(chip("place:tab:league", ("" if mine else "• ") + "LEAGUE CLUBS",
+		Rect2(24.0 + tab_w + CHIP_GAP, y, tab_w, chip_h)))
 	var box := Rect2(24.0, y + chip_h + 10.0, vp.x - 48.0, vp.y)
 	if mine:
 		_left(items, box, view, touch)
@@ -101,8 +109,8 @@ func _swaps(items: Array, box: Rect2, view: Dictionary, touch: bool) -> float:
 		return y + 30.0
 	var chip_h: float = UiChrome.tap_h(CHIP_H, touch)
 	for swap in swaps:
-		items.append({"id": "place:undo:" + str(swap["slot_id"]), "kind": "chip",
-			"label": "%s  ×" % str(swap["label"]), "rect": Rect2(x, y, w, chip_h)})
+		items.append(chip("place:undo:" + str(swap["slot_id"]), "%s  ×" % str(swap["label"]),
+			Rect2(x, y, minf(w, SWAP_W), chip_h)))
 		y += chip_h + CHIP_GAP
 	return y + 8.0
 
@@ -128,9 +136,10 @@ func _right(items: Array, box: Rect2, view: Dictionary, touch: bool) -> void:
 	var x := box.position.x
 	var w := box.size.x
 	var y := box.position.y
+	var field_h: float = UiChrome.tap_h(FIELD_H, touch)
 	items.append({"id": "place:search", "kind": "field", "value": str(view.get("query", "")),
-		"placeholder": "SEARCH CLUBS", "rect": Rect2(x, y, w, FIELD_H)})
-	y += FIELD_H + 10.0
+		"placeholder": "SEARCH CLUBS", "rect": Rect2(x, y, w, field_h)})
+	y += field_h + 10.0
 	if str(view.get("query", "")) == "":
 		y = _chips(items, view.get("leagues", []), str(view.get("league", "")), x, y, w, touch)
 	items.append({"id": "", "kind": "caption", "label": "ACTIVE LEAGUE CLUBS",
@@ -147,11 +156,15 @@ func _right(items: Array, box: Rect2, view: Dictionary, touch: bool) -> void:
 		y += row_h + GAP
 
 
+static func chip(id: String, label: String, rect: Rect2) -> Dictionary:
+	return {"id": id, "kind": "chip", "label": label, "rect": rect,
+		"text_size": ChromeDensity.read_size(ChipPill.READ_SIZE)}
+
+
 func _door_chip(items: Array, label: String, row: Rect2, touch: bool) -> void:
-	var chip_h: float = UiChrome.tap_h(24.0, touch)
-	items.append({"id": "", "kind": "chip", "label": label,
-		"rect": Rect2(row.end.x - DOOR_W - 8.0, row.position.y + (row.size.y - chip_h) * 0.5,
-			DOOR_W, chip_h)})
+	var chip_h: float = UiChrome.tap_h(CHIP_H, touch)
+	items.append(chip("", label, Rect2(row.end.x - DOOR_W - 8.0,
+		row.position.y + (row.size.y - chip_h) * 0.5, DOOR_W, chip_h)))
 
 
 func _chips(items: Array, rows: Array, selected: String, x: float, y: float, w: float,
@@ -166,9 +179,8 @@ func _chips(items: Array, rows: Array, selected: String, x: float, y: float, w: 
 	for entry in rows:
 		var id := str(entry.get("id", ""))
 		var label := str(entry.get("label", id))
-		items.append({"id": "place:league:" + id, "kind": "chip",
-			"label": ("• " + label) if id == selected else label,
-			"rect": Rect2(x + float(col) * (chip_w + CHIP_GAP), top, chip_w, chip_h)})
+		items.append(chip("place:league:" + id, ("• " + label) if id == selected else label,
+			Rect2(x + float(col) * (chip_w + CHIP_GAP), top, chip_w, chip_h)))
 		col += 1
 		if col >= per_row:
 			col = 0
@@ -189,9 +201,7 @@ func draw_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary
 	var touch := bool(view.get("touch", false))
 	var right: float = LeagueExtra.primary_rect(vp, PRIMARY_W, touch).size.x \
 		+ skip_rect(vp, touch).size.x + 22.0
-	var count := int(view.get("count", 0))
 	LeagueExtra.header(c, vp, fonts, "PLACE CUSTOM CLUBS",
-		"%d SWAPS · OPTIONAL" % count if count > 0 else "OPTIONAL · SKIP TO KEEP EVERY CLUB",
-		right, true, touch)
+		sub_label(int(view.get("count", 0))), right, true, touch)
 
 # gd-tools: no cover end

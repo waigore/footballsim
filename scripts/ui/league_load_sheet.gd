@@ -4,7 +4,7 @@ extends RefCounted
 
 const LOAD_W := 620.0
 const LOAD_WIDE := 1120.0
-const BANNER_LINE := 16.0
+const BANNER_LINE := 20.0
 
 
 var hints := DateHints.new()
@@ -94,7 +94,7 @@ func load_layout(vp: Vector2, view: Dictionary) -> Array:
 		extras.append({"label": str(line), "tone": "danger", "rect": Rect2(24.0, y, w, BANNER_LINE)})
 		y += BANNER_LINE
 	if not banner.is_empty():
-		y += 12.0
+		y += 18.0
 	var row_h: float = UiChrome.tap_h(40.0, touch)
 	var del_h: float = UiChrome.tap_h(32.0, touch)
 	var del_w: float = UiChrome.tap_h(40.0, touch)

@@ -169,6 +169,7 @@ static func drift_items(notice: String, vp: Vector2, top: float, touch: bool) ->
 			"rect": Rect2(24.0, top + 6.0 + DRIFT_LINE, w, DRIFT_LINE)})
 	var chip_h: float = UiChrome.tap_h(28.0, touch)
 	out.append({"id": "drift:dismiss", "kind": "chip", "label": "DISMISS  ×",
+		"text_size": ChromeDensity.read_size(ChipPill.READ_SIZE),
 		"rect": Rect2(vp.x - 24.0 - DISMISS_W, top + 4.0, DISMISS_W, chip_h)})
 	return out
 

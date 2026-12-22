@@ -231,9 +231,15 @@ func test_layouts_split_wide_and_tab_on_phones() -> void:
 	assert_true(_labels(league).contains("No swaps yet"))
 	for raw in league:
 		var rect: Rect2 = (raw as Dictionary)["rect"]
-		if str((raw as Dictionary).get("kind", "")) in ["button", "chip"]:
+		if str((raw as Dictionary).get("kind", "")) in ["button", "chip", "field"]:
 			assert_true(rect.size.y >= 44.0, "a phone door is under 44 px: %s" % str(raw))
+		if str((raw as Dictionary).get("kind", "")) == "chip":
+			assert_true(int((raw as Dictionary)["text_size"]) > 9, "a chip kept the 9 px label")
 	assert_eq(LeaguePlaceSheet.create_label(0), "CREATE SEASON")
+	assert_eq(str(_item(phone, LeagueBusy.CREATE)["label"]), "CREATE (1)")
+	assert_eq(LeaguePlaceSheet.sub_label(1), "1 SWAP · OPTIONAL")
+	assert_eq(LeaguePlaceSheet.sub_label(2), "2 SWAPS · OPTIONAL")
+	assert_true(LeaguePlaceSheet.sub_label(0).begins_with("OPTIONAL"))
 	assert_null(LeaguePlaceSheet.sheet_of(RefCounted.new()))
 	assert_eq(LeaguePlaceView.slot_label({}), "?")
 	assert_eq(LeaguePlaceView.identity({"identity": 3}, "name"), "")

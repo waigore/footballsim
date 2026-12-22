@@ -110,7 +110,7 @@
   {
     "screen_id": "league-table",
     "rule": "overlapping_labels",
-    "locator": "@Label@99+@Label@183",
+    "locator": "@Label@99+@Label@186",
     "issue": "https://github.com/waigore/footballsim/issues/2274"
   },
   {
