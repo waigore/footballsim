@@ -60,6 +60,9 @@ static func zone(position: int, rules: Dictionary) -> String:
 	var playoff := int(rules.get("relegation_playoff_places", 0))
 	var playout := int(rules.get("playout_places", 0))
 	var size := int(rules.get("clubs", 20))
+	var finals := LeagueFinalsRules.zone(position, rules)
+	if finals != "":
+		return finals
 	if up > 0 and position <= up:
 		return "promotion"
 	if up > 0 and position <= up + up_playoff:
@@ -102,6 +105,10 @@ static func zone_label(band: String) -> String:
 		return "PLY"
 	if band == "relegation":
 		return "REL"
+	if band == LeagueFinalsRules.BYE:
+		return "SF BYE"
+	if band == LeagueFinalsRules.ZONE:
+		return "FINALS"
 	return ""
 
 

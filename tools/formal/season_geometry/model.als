@@ -1,7 +1,9 @@
 module season_geometry
 
 // The season geometry facts: league membership counts, one live European entry,
-// a kept deepest-tier membership, a balanced pyramid swap and cup pools. A Club
+// a kept deepest-tier membership, a balanced pyramid swap, cup pools, a cup
+// with no New Zealand entrant and a Finals Series that crowns at most one
+// Champion. A Club
 // carries its league membership, its live European entries and its cup rounds.
 // A League carries the size it declares and the members it actually holds.
 
@@ -37,6 +39,14 @@ sig SpainLink extends Link { perGroup: lone Int }
 
 sig SplitLeague extends League { topHalf: set Club, midBand: set Club, bottomHalf: set Club }
 
+sig NzClub extends Club {}
+
+sig AusCup extends Cup {}
+
+sig Tie { home: one Club, away: one Club, winner: lone Club }
+
+sig Finals { qualifiers: set Club, ties: set Tie, premiers: lone Club, champions: set Club }
+
 fact populated { some l: League | l.active = True }
 
 // C-GEOM-01
@@ -70,6 +80,17 @@ fact ge12 {
         and disj[s.topHalf, s.midBand, s.bottomHalf])
 }
 
+// C-GEOM-17
+fact ge17 { all cup: AusCup | no cup.entrants & NzClub }
+
+// C-GEOM-18
+fact ge18 {
+  all f: Finals |
+    #f.champions <= 1 and f.champions in f.ties.winner and f.premiers in f.qualifiers
+      and (all t: f.ties | t.home != t.away and t.home + t.away in f.qualifiers
+        and t.winner in t.home + t.away)
+}
+
 // C-GEOM-01
 assert C_GEOM_01 { all l: League | l.active = True implies l.members = l.designed }
 
@@ -99,12 +120,24 @@ assert C_GEOM_12 {
         and disj[s.topHalf, s.midBand, s.bottomHalf])
 }
 
-check C_GEOM_01 for 3 Club, 2 League, 1 Cup, 1 Continental, 1 Round, 1 Link
-check C_GEOM_02 for 3 Club, 1 League, 1 Cup, 3 Continental, 1 Round, 1 Link
-check C_GEOM_03 for 3 Club, 3 League, 1 Cup, 1 Continental, 1 Round, 1 Link
-check C_GEOM_04 for 4 Club, 2 League, 1 Cup, 1 Continental, 1 Round, 2 Link
-check C_GEOM_05 for 3 Club, 1 League, 2 Cup, 1 Continental, 2 Round, 1 Link
-check C_GEOM_09 for 4 Club, 4 League, 1 Cup, 1 Continental, 1 Round, 3 Link
-check C_GEOM_12 for 12 Club, 4 League, 1 Cup, 1 Continental, 1 Round, 1 Link
+// C-GEOM-17
+assert C_GEOM_17 { all cup: AusCup | no cup.entrants & NzClub }
 
-run sanity { } for 3 Club, 2 League, 1 Cup, 1 Continental, 1 Round, 1 Link
+// C-GEOM-18
+assert C_GEOM_18 {
+  all f: Finals |
+    #f.champions <= 1 and f.champions in f.ties.winner
+      and (all t: f.ties | t.winner in t.home + t.away)
+}
+
+check C_GEOM_01 for 3 Club, 2 League, 1 Cup, 1 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals
+check C_GEOM_02 for 3 Club, 1 League, 1 Cup, 3 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals
+check C_GEOM_03 for 3 Club, 3 League, 1 Cup, 1 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals
+check C_GEOM_04 for 4 Club, 2 League, 1 Cup, 1 Continental, 1 Round, 2 Link, 1 Tie, 1 Finals
+check C_GEOM_05 for 3 Club, 1 League, 2 Cup, 1 Continental, 2 Round, 1 Link, 1 Tie, 1 Finals
+check C_GEOM_09 for 4 Club, 4 League, 1 Cup, 1 Continental, 1 Round, 3 Link, 1 Tie, 1 Finals
+check C_GEOM_12 for 12 Club, 4 League, 1 Cup, 1 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals
+check C_GEOM_17 for 4 Club, 1 League, 2 Cup, 1 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals
+check C_GEOM_18 for 6 Club, 1 League, 1 Cup, 1 Continental, 1 Round, 1 Link, 5 Tie, 2 Finals
+
+run sanity { } for 3 Club, 2 League, 1 Cup, 1 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals
