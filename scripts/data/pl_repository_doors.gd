@@ -296,6 +296,9 @@ func clubs_by_ids(ids: Array) -> Dictionary:
 		var found := str(managers.get(mid, ""))
 		var shaped := _club_out(row, competition, table, seat, found)
 		_clubs[club_id] = shaped
+		_club_competitions[club_id] = competition_id
+		if str(row.get("country", "")) != "":
+			_club_countries[club_id] = str(row["country"])
 		out[club_id] = shaped
 	return out
 
