@@ -3,7 +3,7 @@ extends ConstraintDomain
 
 
 const DEFERRED := []
-const SCOPES := ["league_setup", "season_start", "continental"]
+const SCOPES := ["league_setup", "season_start", "continental", "custom_club"]
 const DOMAIN := "league_setup"
 
 const ID_REGION := "C-SETUP-01"
@@ -11,6 +11,7 @@ const ID_FLOOR := "C-SETUP-02"
 const ID_CUPS := "C-SETUP-03"
 const ID_START := "C-SETUP-04"
 const ID_CONTINENTAL := "C-SETUP-05"
+const ID_CUSTOM := "C-SETUP-06"
 
 static var assert_on_breach := false
 
@@ -24,7 +25,24 @@ static func scan(scope: String, ctx: Dictionary = {}) -> Dictionary:
 		ctx.get("cups", [])))
 	found.append_array(_season_start(ctx))
 	found.append_array(_continental(ctx))
+	found.append_array(_custom_clubs(ctx.get("custom_clubs", [])))
 	return _finish(scope, found)
+
+
+static func _custom_clubs(files: Array) -> Array:
+	var found: Array = []
+	var ids := {}
+	for raw in files:
+		var entry: Dictionary = raw if raw is Dictionary else {}
+		var stem := str(entry.get("file", "")).get_basename()
+		var checked := CustomClubSchema.validate(entry.get("doc"), stem)
+		for error in checked["errors"]:
+			found.append(breach(ID_CUSTOM, "%s: %s" % [stem, str(error)]))
+		var id := str((checked["club"] as Dictionary).get("id", ""))
+		if id != "" and ids.has(id):
+			found.append(breach(ID_CUSTOM, "%s: id %s is used by two files" % [stem, id]))
+		ids[id] = true
+	return found
 
 
 static func _season_start(ctx: Dictionary) -> Array:
@@ -108,7 +126,7 @@ static func registry_counts() -> Dictionary:
 
 
 static func checked_ids() -> Array:
-	return [ID_REGION, ID_FLOOR, ID_CUPS, ID_START, ID_CONTINENTAL]
+	return [ID_REGION, ID_FLOOR, ID_CUPS, ID_START, ID_CONTINENTAL, ID_CUSTOM]
 
 
 static func _finish(scope: String, found: Array) -> Dictionary:

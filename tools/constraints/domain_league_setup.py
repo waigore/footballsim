@@ -2,9 +2,10 @@
 """Thin CLI over the shared constraint registry checker, plus a data proof.
 
 ``--check``/``--plants``/``--oracle``/``--self-test`` are the shared
-``constraints_registry`` pass. ``--prove`` runs the three setup predicates over
+``constraints_registry`` pass. ``--prove`` runs the setup predicates over
 the shipped region records and every plant override, so the cascade rule is
-proved against the data rather than only declared.
+proved against the data rather than only declared. Custom club plants patch the
+shipped ``data/custom_club_example.json`` and must break C-SETUP-06.
 """
 
 from __future__ import annotations
@@ -24,6 +25,13 @@ REGIONS_PATH = ROOT / "data" / "league_regions.json"
 PLANTS_PATH = ROOT / "data" / "league_setup_plants.json"
 TIERS_PATH = ROOT / "scripts" / "data" / "league_tiers.gd"
 SEED_PATH = ROOT / "data" / "pl_seed.sqlite"
+EXAMPLE_PATH = ROOT / "data" / "custom_club_example.json"
+FORMATIONS_PATH = ROOT / "scripts" / "data" / "formations.gd"
+RATINGS_PATH = ROOT / "data" / "fc_ratings.json"
+CLUB_FORMAT = "footballsim.custom_club"
+CLUB_VERSION = 1
+UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$")
+ROLES_RE = re.compile(r"CANONICAL_ROLES\s*:=\s*\[(.*?)\]", re.DOTALL)
 
 OFF = ""
 TIERS_RE = re.compile(r'"([^"]+)"\s*:\s*\[([^\]]*)\]')
@@ -122,12 +130,90 @@ def payload_problems(floors: dict, competitions: list, cups: list) -> list[str]:
     return problems
 
 
+def canonical_roles() -> list[str]:
+    found = ROLES_RE.search(FORMATIONS_PATH.read_text(encoding="utf-8"))
+    return re.findall(r'"([A-Z]+)"', found.group(1)) if found else []
+
+
+def whole_in(value: object, low: int, high: int) -> bool:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return False
+    return float(value).is_integer() and low <= int(value) <= high
+
+
+def custom_club_problems(doc: object, stem: str) -> list[str]:
+    tag = "C-SETUP-06"
+    if not isinstance(doc, dict):
+        return [f"{tag}: {stem} is not a JSON object"]
+    if doc.get("format") != CLUB_FORMAT:
+        return [f"{tag}: {stem} has the wrong format"]
+    if not whole_in(doc.get("version"), 1, CLUB_VERSION):
+        return [f"{tag}: {stem} has an unsupported version"]
+    club_id = str(doc.get("id", ""))
+    if not UUID_RE.match(club_id) or club_id != stem:
+        return [f"{tag}: {stem} id {club_id} is not a UUID v4 matching the file name"]
+    players = doc.get("players")
+    if not isinstance(players, list):
+        return [f"{tag}: {stem} has no players"]
+    problems: list[str] = []
+    if not 18 <= len(players) <= 35:
+        problems.append(f"{tag}: {stem} has {len(players)} players")
+    roles = canonical_roles()
+    subs_keys = json.loads(RATINGS_PATH.read_text(encoding="utf-8")).get("sub_stats", [])
+    numbers: set[int] = set()
+    keepers = 0
+    for index, player in enumerate(players):
+        label = f"{stem} players[{index}]"
+        if not isinstance(player, dict):
+            problems.append(f"{tag}: {label} is not an object")
+            continue
+        number = player.get("number")
+        if not whole_in(number, 1, 99) or int(number) in numbers:
+            problems.append(f"{tag}: {label} shirt number {number} is invalid or repeated")
+        else:
+            numbers.add(int(number))
+        keepers += 1 if player.get("role") == "GK" else 0
+        if player.get("role") not in roles:
+            problems.append(f"{tag}: {label} role {player.get('role')} is not canonical")
+        if not whole_in(player.get("age"), 16, 42):
+            problems.append(f"{tag}: {label} age is out of range")
+        if not whole_in(player.get("height"), 160, 210):
+            problems.append(f"{tag}: {label} height is out of range")
+        subs = player.get("subs") or {}
+        if any(not whole_in(subs.get(key), 1, 99) for key in subs_keys):
+            problems.append(f"{tag}: {label} has a sub-stat outside 1..99")
+    if keepers < 2:
+        problems.append(f"{tag}: {stem} has {keepers} goalkeeper(s)")
+    return problems
+
+
+def patched(doc: dict, patch: list) -> dict:
+    out = json.loads(json.dumps(doc))
+    for step in patch:
+        path = list(step.get("path", []))
+        target = out
+        for key in path[:-1]:
+            target = target[key]
+        if step.get("delete"):
+            del target[path[-1]]
+        else:
+            target[path[-1]] = step.get("value")
+    return out
+
+
+def club_plant_problems(spec: dict, example: dict) -> list[str]:
+    doc = patched(example, spec.get("patch", []))
+    return custom_club_problems(doc, str(spec.get("file", example.get("id", ""))))
+
+
 def prove(path: Path = PLANTS_PATH) -> int:
     problems: list[str] = []
     seed = seeded_league_countries()
     if not seed:
         problems.append("the seed holds no league competition to group")
     problems.extend(region_problems(regions(), seed))
+    example = json.loads(EXAMPLE_PATH.read_text(encoding="utf-8"))
+    problems.extend(custom_club_problems(example, str(example.get("id", ""))))
 
     document = json.loads(path.read_text(encoding="utf-8"))
     plants = [plant for plant in document.get("plants", []) if isinstance(plant, dict)]
@@ -144,6 +230,8 @@ def prove(path: Path = PLANTS_PATH) -> int:
             found.extend(payload_problems(overrides.get("floors", {}),
                                           overrides.get("competitions", []),
                                           overrides.get("cups", [])))
+        if "custom_club" in overrides:
+            found.extend(club_plant_problems(overrides["custom_club"], example))
         caught = sorted({problem.split(":")[0] for problem in found})
         expected = sorted({str(raw) for raw in plant.get("expected", [])})
         if plant.get("miss"):

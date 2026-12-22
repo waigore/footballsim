@@ -157,6 +157,220 @@
           "England"
         ]
       }
+    },
+    {
+      "name": "a_custom_club_with_one_goalkeeper",
+      "expected": [
+        "C-SETUP-06"
+      ],
+      "scope": "custom_club",
+      "overrides": {
+        "custom_club": {
+          "file": "5d0c7a2e-3b1f-4c8a-9e6d-2f4b8a1c0e93",
+          "patch": [
+            {
+              "path": [
+                "players",
+                11,
+                "role"
+              ],
+              "value": "ST"
+            },
+            {
+              "path": [
+                "players",
+                12,
+                "role"
+              ],
+              "value": "ST"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a_custom_club_with_a_repeated_shirt_number",
+      "expected": [
+        "C-SETUP-06"
+      ],
+      "scope": "custom_club",
+      "overrides": {
+        "custom_club": {
+          "file": "5d0c7a2e-3b1f-4c8a-9e6d-2f4b8a1c0e93",
+          "patch": [
+            {
+              "path": [
+                "players",
+                5,
+                "number"
+              ],
+              "value": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a_custom_club_from_a_newer_version",
+      "expected": [
+        "C-SETUP-06"
+      ],
+      "scope": "custom_club",
+      "overrides": {
+        "custom_club": {
+          "file": "5d0c7a2e-3b1f-4c8a-9e6d-2f4b8a1c0e93",
+          "patch": [
+            {
+              "path": [
+                "version"
+              ],
+              "value": 2
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a_custom_club_whose_id_differs_from_its_file",
+      "expected": [
+        "C-SETUP-06"
+      ],
+      "scope": "custom_club",
+      "overrides": {
+        "custom_club": {
+          "file": "00000000-0000-4000-8000-000000000000",
+          "patch": []
+        }
+      }
+    },
+    {
+      "name": "a_custom_club_with_an_underage_player",
+      "expected": [
+        "C-SETUP-06"
+      ],
+      "scope": "custom_club",
+      "overrides": {
+        "custom_club": {
+          "file": "5d0c7a2e-3b1f-4c8a-9e6d-2f4b8a1c0e93",
+          "patch": [
+            {
+              "path": [
+                "players",
+                3,
+                "age"
+              ],
+              "value": 15
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a_custom_club_with_a_sub_stat_of_zero",
+      "expected": [
+        "C-SETUP-06"
+      ],
+      "scope": "custom_club",
+      "overrides": {
+        "custom_club": {
+          "file": "5d0c7a2e-3b1f-4c8a-9e6d-2f4b8a1c0e93",
+          "patch": [
+            {
+              "path": [
+                "players",
+                4,
+                "subs",
+                "stamina"
+              ],
+              "value": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a_custom_club_with_seventeen_players",
+      "expected": [
+        "C-SETUP-06"
+      ],
+      "scope": "custom_club",
+      "overrides": {
+        "custom_club": {
+          "file": "5d0c7a2e-3b1f-4c8a-9e6d-2f4b8a1c0e93",
+          "patch": [
+            {
+              "path": [
+                "players",
+                23
+              ],
+              "delete": true
+            },
+            {
+              "path": [
+                "players",
+                22
+              ],
+              "delete": true
+            },
+            {
+              "path": [
+                "players",
+                21
+              ],
+              "delete": true
+            },
+            {
+              "path": [
+                "players",
+                20
+              ],
+              "delete": true
+            },
+            {
+              "path": [
+                "players",
+                19
+              ],
+              "delete": true
+            },
+            {
+              "path": [
+                "players",
+                18
+              ],
+              "delete": true
+            },
+            {
+              "path": [
+                "players",
+                17
+              ],
+              "delete": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a_custom_club_with_an_unknown_extra_key",
+      "expected": [
+        "C-SETUP-06"
+      ],
+      "scope": "custom_club",
+      "overrides": {
+        "custom_club": {
+          "file": "5d0c7a2e-3b1f-4c8a-9e6d-2f4b8a1c0e93",
+          "patch": [
+            {
+              "path": [
+                "mod_notes"
+              ],
+              "value": "kept"
+            }
+          ]
+        }
+      },
+      "miss": true
     }
   ]
 }
