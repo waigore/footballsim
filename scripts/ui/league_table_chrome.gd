@@ -4,6 +4,7 @@ extends RefCounted
 
 const BANDS := ["ucl", "uel", "uecl", "relegation"]
 const RULES_W := 96.0
+const SEARCH_RIGHT_W := 140.0
 const SHORT_LABELS := ["UCL", "UEL", "UECL", "REL"]
 const WIDE_LABELS := ["UCL", "UEL", "UECL", "RELEGATION"]
 
@@ -101,14 +102,16 @@ static func draw(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary
 	var date := str(view.get("date", ""))
 	var label := FixtureCalendar.day_label(date)
 	var touch := bool(view.get("touch", false))
-	var right: float = LeagueExtra.primary_right(vp, RULES_W, touch)
-	LeagueExtra.header(c, vp, fonts, "LEAGUE TABLE", caption(view, label), right, true, touch)
+	var right: float = LeagueExtra.primary_right(vp, SEARCH_RIGHT_W, touch)
+	var band: Dictionary = LeagueExtra.header(c, vp, fonts, "LEAGUE TABLE", caption(view, label),
+		right, true, touch)
 	var rules_box: Rect2 = LeagueExtra.primary_rect(vp, RULES_W, touch)
 	UiChrome.panel(c, {}, rules_box, UiChrome.C_PANEL_LIGHT, 7)
 	UiChrome.text_c(c, rules_box.get_center().x, rules_box.position.y + rules_box.size.y * 0.5 + 5.0,
 		"RULES", 12, UiChrome.C_TEXT, fonts["bold"])
-	if date != "":
-		hints.add(DateHints.strip_right(fonts["bold"], label, vp.x - 24.0 - right, 34.0, 10), date)
+	var caption_box: Rect2 = band["caption_rect"]
+	if date != "" and caption_box != Rect2():
+		hints.add(DateHints.strip_right(fonts["bold"], label, caption_box.end.x, 34.0, 10), date)
 	var comps: Array = view.get("competitions", [])
 	if comps.size() > 1:
 		var current := LeagueTableLayout.current_tab(comps, str(view.get("league_tab", "")))
