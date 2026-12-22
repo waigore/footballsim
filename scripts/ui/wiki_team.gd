@@ -30,6 +30,7 @@ static func page(club_id: String, mode: String = "SIMPLIFIED") -> Dictionary:
 	out["blocks"].append_array(WikiTeamRoster.uefa_lists(club_id))
 	out["blocks"].append_array(WikiHistory.club_transfer_blocks(club_id))
 	out["blocks"].append_array(WikiTeamWars.blocks(club_id))
+	out["blocks"].append_array(WikiTeamNetwork.blocks(club_id))
 	WikiTeamFixtures.append_results(out, club_id)
 	WikiTeamFixtures.append_upcoming(out, club_id)
 	out["blocks"].append_array(WikiLedger.club_blocks(club_id))

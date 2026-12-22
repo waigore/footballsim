@@ -128,6 +128,8 @@ static func bid_note(bid: Dictionary, lead: bool, picked: String, ask: int) -> S
 	var parts := PackedStringArray()
 	if lead:
 		parts.append("LEAD")
+	if bool(bid.get("first_option", false)):
+		parts.append("FIRST OPTION")
 	if ask > 0:
 		var versus := ask_delta(int(bid.get("fee", 0)), ask)
 		if versus != "":
