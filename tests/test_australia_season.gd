@@ -163,6 +163,72 @@ func test_a_mixed_save_rolls_australia_without_moving_europe() -> void:
 		"the scoped rollover tripped a rollover predicate")
 
 
+func _all_drawn() -> Array:
+	PLDatabase.execute("UPDATE league_fixture SET status = 'played', home_goals = 1, "
+		+ "away_goals = 1 WHERE competition_id = 'ALM';")
+	var ids: Array = []
+	for row in PLDatabase.rows("SELECT id FROM club WHERE competition_id = 'ALM' ORDER BY id;"):
+		ids.append(str(row["id"]))
+	return ids
+
+
+func _ladder(season) -> Array:
+	season.record.standings.recompute()
+	var out: Array = []
+	for row in season.record.standings.table("ALM"):
+		out.append(str((row as Dictionary)["club_id"]))
+	return out
+
+
+func test_a_dead_level_ladder_falls_to_seeded_lots_then_fair_play() -> void:
+	var season = _fresh("ladder_lots", SOLO_SNAP)
+	var ids := _all_drawn()
+	var seed := int(str(season.save.meta.get("seed", "0")))
+	var lots := ids.duplicate()
+	lots.sort_custom(func(a: String, b: String) -> bool:
+		return LadderTiebreak.lot(seed, a) > LadderTiebreak.lot(seed, b))
+	assert_eq(_ladder(season), lots, "a dead level ladder did not fall to the seeded lots")
+	assert_eq(_ladder(season), lots, "the seeded lots are not deterministic")
+	var leader := str(lots[0])
+	var fixture := str(PLDatabase.row("SELECT id FROM league_fixture WHERE competition_id = 'ALM' "
+		+ "AND home_club_id = ? LIMIT 1;", [leader]).get("id", ""))
+	PLDatabase.execute("INSERT INTO match_event (fixture_id, minute, kind, club_id) "
+		+ "VALUES (?, 30, 'yellow', ?);", [fixture, leader])
+	var booked := _ladder(season)
+	assert_eq(str(booked[booked.size() - 1]), leader, "a booking did not drop the leader on Fair Play")
+	assert_eq(int(LadderTiebreak.fair_play("ALM", [{"club_id": leader}],
+		{"fair_play": {"red": 4}}).get(leader, 0)), 1, "a yellow is not one Fair Play point")
+
+
+func test_the_ladder_tail_ranks_head_to_head_then_away_then_home() -> void:
+	var season = _fresh("ladder_tail", SOLO_SNAP)
+	var ids := _all_drawn()
+	var a := str(ids[0])
+	var b := str(ids[1])
+	PLDatabase.execute("UPDATE league_fixture SET home_goals = 2, away_goals = 0 "
+		+ "WHERE id = (SELECT id FROM league_fixture WHERE competition_id = 'ALM' "
+		+ "AND home_club_id = ? AND away_club_id = ? LIMIT 1);", [b, a])
+	var rules: Dictionary = season.save.rules_for("ALM")
+	var rows: Array = [{"club_id": a, "points": 10}, {"club_id": b, "points": 10}]
+	assert_eq(LadderTiebreak.sort_table("ALM", rows, rules).map(
+		func(row: Dictionary) -> String: return str(row["club_id"])), [b, a],
+		"head-to-head points did not split level clubs")
+	var tail := ["points", "away_gd", "away_goals_rate", "home_gd", "home_goals_rate"]
+	var x := {"club_id": "X", "club_name": "X", "points": 5, "away_gf": 4, "away_ga": 2,
+		"away_played": 4, "home_gf": 1, "home_ga": 0, "home_played": 1}
+	var y := {"club_id": "Y", "club_name": "Y", "points": 5, "away_gf": 3, "away_ga": 1,
+		"away_played": 2, "home_gf": 5, "home_ga": 0, "home_played": 2}
+	assert_eq(str((LadderTiebreak.rank([x, y], tail, {}) as Array)[0]["club_id"]), "Y",
+		"away goals per away match did not split equal away goal difference")
+	y["away_played"] = 4
+	y["away_gf"] = 4
+	y["away_ga"] = 2
+	assert_eq(str((LadderTiebreak.rank([x, y], tail, {}) as Array)[0]["club_id"]), "Y",
+		"home goal difference did not split an equal away record")
+	assert_false(LadderTiebreak.applies({"clubs": 20, "h2h_tiebreak": false}),
+		"a league without a ladder order picked up the A-League ladder tail")
+
+
 func test_the_landing_only_pulls_the_australian_cycle_back_to_june() -> void:
 	var season = _fresh("landing", MIXED_SNAP)
 	assert_eq(SeasonHemisphere.landing(season, SeasonHemisphere.AUSTRALIA, "2027-10-23"),
