@@ -22,20 +22,15 @@ Tier 1 selects suites from the `class_name` + path graph ([`dep_graph.py`](../to
 
 ## E2E smoke (tier 1)
 
-Two legs, one `e2e-smoke` job (**≤4 min**), each with its own budget.
+Two legs in `e2e-smoke` (**≤4 min**):
 
-- [`tools/e2e/e2e_smoke.gd`](../tools/e2e/e2e_smoke.gd) — one **sim-only** Manchester United v Manchester City
-  match (seed **1000**) to full time — no pitch, HUD or highlights. Any scoreline passes,
-  **0-0 included**; **≤130 s**.
-- [`tools/e2e/all_leagues.gd`](../tools/e2e/all_leagues.gd) — every seed competition (seed
-  **1200**), Auto fixtures, **≥21** calendar days; due in-window matches must be played
-  (out-of-window calendars skipped). Wall **≤120 s**.
+- [`tools/e2e/e2e_smoke.gd`](../tools/e2e/e2e_smoke.gd) — sim-only MUN v MCI (seed **1000**) to full time (0-0 ok); **≤130 s**.
+- [`tools/e2e/all_leagues.gd`](../tools/e2e/all_leagues.gd) — all seed competitions (seed **1200**), **≥21** days; **≤120 s**.
 
-Each leg checks its budget while it works **and** on exit.
+## Tier-2 E2E
 
-## ToI August e2e (tier 2)
-
-[`tools/e2e/toi_august.gd`](../tools/e2e/toi_august.gd) — MUN + RMA, seed **60**, **`PL`+`LL`**, through August; **≤15 min**.
+- [`tools/e2e/toi_august.gd`](../tools/e2e/toi_august.gd) — MUN + RMA, seed **60**, **`PL`+`LL`**, through August; **≤15 min**.
+- [`tools/e2e/ui_playtest.gd`](../tools/e2e/ui_playtest.gd) — headless UI robot on desktop (`1600x900`, **1400**) and phone (`913x411` **1401**, `411x914` **1402**); fail-closed vs `screens.yaml`; **≤15 min**.
 
 ## Poisson-agreement census (tier 2)
 
@@ -59,6 +54,7 @@ gd-tools test --coverage --timeout 240 --parallel 4 $(
 gd-tools coverage diff --patch --base origin/main --patch-fail-under 80
 godot --headless --path . --script res://tools/e2e/e2e_smoke.gd
 godot --headless --path . --script res://tools/e2e/all_leagues.gd
+godot --headless --path . --script res://tools/e2e/ui_playtest.gd
 ```
 
 ## Coverage scope

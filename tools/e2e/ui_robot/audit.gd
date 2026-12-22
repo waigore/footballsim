@@ -1,0 +1,525 @@
+class_name UiRobotAudit
+extends RefCounted
+
+const TAP_H := 44.0
+const MIN_BTN_W := 28.0
+const SCROLL_DELTA_MIN := 8.0
+const OVERLAP_EPS := 1.5
+
+const LEAGUE_MODE_MAP := {
+	"hub": "league-hub",
+	"wizard": "new-league",
+	"setup": "league-setup",
+	"load": "load-league",
+	"report": "match-report",
+	"podium": "league-podium",
+	"system": "league-system",
+	"stats": "league-stats",
+	"interest": "league-interest",
+	"interest_news": "league-interest-news",
+	"player_interest": "league-player-interest",
+	"player_brief": "league-player-interest",
+	"europe": "league-europe",
+	"europe_stage": "league-europe",
+	"europe_draw": "league-europe",
+	"conmebol": "league-conmebol",
+	"conmebol_stage": "league-conmebol",
+	"cups": "league-cups",
+	"cup": "league-cups",
+	"bracket": "league-cups",
+	"cup_draw": "league-cups",
+	"transfers": "league-transfers",
+	"deal": "league-transfers",
+	"war": "league-transfers",
+	"news": "league-news",
+	"jobs": "league-jobs",
+	"job": "league-jobs",
+	"job_pick": "league-jobs-pick",
+	"pulse": "league-pulse",
+	"rules": "league-rules",
+	"table": "league-table",
+	"calendar": "league-calendar",
+}
+
+
+static func make_finding(screen_id: String, rule: String, locator: String, detail: String,
+		viewport: String = "", seed_val: int = 0) -> Dictionary:
+	return {
+		"viewport": viewport,
+		"seed": seed_val,
+		"screen_id": screen_id,
+		"rule": rule,
+		"locator": locator,
+		"detail": detail,
+	}
+
+
+static func load_screens_yaml(path: String = "res://tools/ux_vlm/screens.yaml") -> Dictionary:
+	var ids: Array = []
+	var script_to_ids: Dictionary = {}
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		return {"ids": ids, "script_to_ids": script_to_ids}
+	var in_screens := false
+	var in_scripts := false
+	var cur_id := ""
+	while not f.eof_reached():
+		var raw := f.get_line()
+		var trimmed := raw.strip_edges()
+		if trimmed.is_empty() or trimmed.begins_with("#"):
+			continue
+		if raw.begins_with("screens:"):
+			in_screens = true
+			in_scripts = false
+			continue
+		if not in_screens:
+			continue
+		if raw.begins_with("- id:"):
+			cur_id = trimmed.substr(5).strip_edges()
+			if not cur_id.is_empty():
+				ids.append(cur_id)
+			in_scripts = false
+			continue
+		if trimmed == "scripts:":
+			in_scripts = true
+			continue
+		if in_scripts:
+			if raw.begins_with("  - "):
+				var sp := raw.substr(4).strip_edges()
+				if not sp.is_empty() and not cur_id.is_empty():
+					if not script_to_ids.has(sp):
+						script_to_ids[sp] = []
+					if not script_to_ids[sp].has(cur_id):
+						script_to_ids[sp].append(cur_id)
+			else:
+				in_scripts = false
+	f.close()
+	return {"ids": ids, "script_to_ids": script_to_ids}
+
+
+static func load_coverage_yaml(path: String = "res://tools/e2e/ui_robot/coverage.yaml") -> Dictionary:
+	var out: Dictionary = {}
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		return out
+	var in_off := false
+	while not f.eof_reached():
+		var raw := f.get_line()
+		var trimmed := raw.strip_edges()
+		if trimmed.is_empty() or trimmed.begins_with("#"):
+			continue
+		if raw.begins_with("off_main_path:"):
+			in_off = true
+			continue
+		if in_off:
+			if not raw.begins_with("  "):
+				in_off = false
+				continue
+			var idx := trimmed.find(":")
+			if idx > 0:
+				var sid := trimmed.substr(0, idx).strip_edges()
+				var reason := trimmed.substr(idx + 1).strip_edges()
+				if not sid.is_empty():
+					out[sid] = reason
+	f.close()
+	return out
+
+
+static func reconcile_coverage(catalogue_ids: Array, visited: Dictionary,
+		off_main_path: Dictionary) -> Array:
+	var findings: Array = []
+	var cat_set: Dictionary = {}
+	for sid in catalogue_ids:
+		var s := str(sid)
+		cat_set[s] = true
+		if not visited.has(s) and not off_main_path.has(s):
+			findings.append(make_finding(
+				s, "coverage_unmapped", "tools/ux_vlm/screens.yaml",
+				"screen id '%s' was neither visited by the robot nor listed in coverage.yaml" % s))
+	for off_id in off_main_path.keys():
+		var s := str(off_id)
+		if not cat_set.has(s):
+			findings.append(make_finding(
+				s, "coverage_stale", "tools/e2e/ui_robot/coverage.yaml",
+				"off_main_path id '%s' no longer exists in screens.yaml" % s))
+	return findings
+
+
+static func load_known_findings(path: String = "res://tools/e2e/ui_robot/known_findings.json") -> Array:
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		return []
+	var text := f.get_as_text()
+	f.close()
+	var parsed = JSON.parse_string(text)
+	if parsed is Array:
+		return parsed
+	return []
+
+
+static func finding_key(row: Dictionary) -> String:
+	return "%s|%s|%s" % [
+		str(row.get("screen_id", "")),
+		str(row.get("rule", "")),
+		str(row.get("locator", "")),
+	]
+
+
+static func reconcile_baseline(findings: Array, baseline: Array) -> Dictionary:
+	var base_keys: Dictionary = {}
+	for b in baseline:
+		if b is Dictionary:
+			base_keys[finding_key(b)] = b
+	var seen_base: Dictionary = {}
+	var new_findings: Array = []
+	for f in findings:
+		var k := finding_key(f)
+		if base_keys.has(k):
+			seen_base[k] = true
+		else:
+			new_findings.append(f)
+	var stale: Array = []
+	for k in base_keys.keys():
+		if not seen_base.has(k):
+			var b: Dictionary = base_keys[k]
+			stale.append(make_finding(
+				str(b.get("screen_id", "")),
+				"stale_baseline",
+				str(b.get("locator", "")),
+				"known_findings.json entry (%s) no longer reproduces; remove it" % str(b.get("rule", ""))))
+	return {"new_findings": new_findings, "stale_baseline": stale}
+
+
+static func resolve_screen_id(scene: Node, script_to_ids: Dictionary = {}) -> String:
+	var where := DebugScreens.current(scene)
+	if where == "prematch":
+		return "pre-match"
+	if where == "wiki":
+		return "encyclopedia"
+	if where == "fixture_select":
+		return "fixture-picker"
+	if where == "match":
+		var hud = scene.get("hud")
+		if hud != null and not bool(hud.get("hud_visible")):
+			return "match-hud-hidden"
+		return "match-hud"
+	if where.begins_with("shell:"):
+		var s := where.substr(6)
+		if s == "menu":
+			return "main-menu"
+		if s == "settings":
+			return "settings"
+		if s == "confirm":
+			return "quit-confirm"
+		return "main-menu"
+	if where.begins_with("league:"):
+		var mode := where.substr(7)
+		if LEAGUE_MODE_MAP.has(mode):
+			return str(LEAGUE_MODE_MAP[mode])
+		return _resolve_league_fallback(scene, mode, script_to_ids)
+	return where
+
+
+static func _resolve_league_fallback(scene: Node, mode: String, script_to_ids: Dictionary) -> String:
+	var menus = scene.get("menus")
+	if menus == null or menus.league == null or menus.league.screen == null:
+		return "league-" + mode
+	var ls = menus.league.screen
+	var poses = ls.get("poses")
+	if poses == null or not poses.has_method("of"):
+		return "league-" + mode
+	var pose = poses.of(mode)
+	if pose == null:
+		return "league-" + mode
+	var candidates: Array = []
+	var sheet = pose.get("sheet") if pose is Object else null
+	if sheet != null and sheet.get_script() != null:
+		candidates.append(str(sheet.get_script().resource_path).trim_prefix("res://"))
+	if pose is Object and pose.has_method("layer_control"):
+		var lc = pose.layer_control()
+		if lc != null and lc.get_script() != null:
+			candidates.append(str(lc.get_script().resource_path).trim_prefix("res://"))
+	for sp in candidates:
+		if script_to_ids.has(sp):
+			var ids: Array = script_to_ids[sp]
+			if ids.size() == 1:
+				return str(ids[0])
+			if not ids.is_empty():
+				return str(ids[0])
+	return "league-" + mode
+
+
+static func check_occlusion(screen_id: String, doors: Array, hit_fn: Callable,
+		root_control: Control = null) -> Array:
+	var out: Array = []
+	for d in doors:
+		if not (d is Dictionary):
+			continue
+		if bool(d.get("disabled", false)) or not bool(d.get("visible", true)):
+			continue
+		var rect: Rect2 = d.get("rect", Rect2())
+		if rect.size.x <= 0.0 or rect.size.y <= 0.0:
+			continue
+		var id := str(d.get("id", ""))
+		if id.is_empty():
+			continue
+		var center := rect.get_center()
+		if hit_fn.is_valid():
+			var got := str(hit_fn.call(center))
+			if got != id:
+				var nested := false
+				if not got.is_empty():
+					for other in doors:
+						if other is Dictionary and str(other.get("id", "")) == got:
+							var orect: Rect2 = other.get("rect", Rect2())
+							if rect.encloses(orect):
+								nested = true
+								break
+				if not nested:
+					out.append(make_finding(
+						screen_id, "occluded_control", id,
+						"hit router at %s returned '%s' instead of '%s'" % [str(center), got, id]))
+					continue
+		if root_control != null:
+			var door_node: Control = d.get("node", null)
+			var blocker := _find_opaque_blocker(root_control, center, door_node)
+			if blocker != null:
+				out.append(make_finding(
+					screen_id, "occluded_control", id,
+					"opaque sibling control '%s' covers center %s" % [blocker.name, str(center)]))
+	return out
+
+
+static func _find_opaque_blocker(root: Control, pt: Vector2, target: Control) -> Control:
+	var stack: Array = []
+	_collect_controls(root, stack)
+	var target_idx := -1
+	if target != null:
+		target_idx = stack.find(target)
+	for i in range(stack.size() - 1, -1, -1):
+		if target_idx >= 0 and i <= target_idx:
+			break
+		var c: Control = stack[i]
+		if c == target or not c.is_visible_in_tree():
+			continue
+		if target != null and (c.is_ancestor_of(target) or target.is_ancestor_of(c)):
+			continue
+		if c.mouse_filter == Control.MOUSE_FILTER_IGNORE:
+			continue
+		if c.modulate.a <= 0.05:
+			continue
+		if not c.get_global_rect().has_point(pt):
+			continue
+		if _is_opaque_blocking_control(c):
+			return c
+	return null
+
+
+static func _collect_controls(node: Node, out: Array) -> void:
+	if node is Control:
+		if not node.visible:
+			return
+		out.append(node)
+	for ch in node.get_children():
+		_collect_controls(ch, out)
+
+
+static func _is_opaque_blocking_control(c: Control) -> bool:
+	if c is ColorRect:
+		return c.color.a > 0.2
+	if c is Panel or c is PanelContainer:
+		return true
+	if c.mouse_filter == Control.MOUSE_FILTER_STOP:
+		return true
+	return false
+
+
+static func check_dead_control(screen_id: String, locator: String,
+		before_state: Dictionary, after_state: Dictionary) -> Array:
+	if str(before_state.get("screen", "")) != str(after_state.get("screen", "")):
+		return []
+	if str(before_state.get("mode", "")) != str(after_state.get("mode", "")):
+		return []
+	var s0 := float(before_state.get("scroll", 0.0))
+	var s1 := float(after_state.get("scroll", 0.0))
+	if absf(s1 - s0) >= SCROLL_DELTA_MIN:
+		return []
+	var h0 := float(before_state.get("hscroll", 0.0))
+	var h1 := float(after_state.get("hscroll", 0.0))
+	if absf(h1 - h0) >= SCROLL_DELTA_MIN:
+		return []
+	if str(before_state.get("fingerprint", "")) != str(after_state.get("fingerprint", "")):
+		return []
+	return [make_finding(
+		screen_id, "dead_control", locator,
+		"exercising '%s' produced no observable screen, scroll, or state change" % locator)]
+
+
+static func check_scroll_surface(screen_id: String, locator: String, surface: Dictionary) -> Array:
+	var out: Array = []
+	var overflow_v := bool(surface.get("overflow_v", false))
+	var overflow_h := bool(surface.get("overflow_h", false))
+	if overflow_v:
+		if not bool(surface.get("can_scroll_v", false)):
+			out.append(make_finding(
+				screen_id, "unscrollable_panel", locator,
+				"vertical content exceeds window but vertical scrolling is disabled"))
+		elif float(surface.get("moved_v", 0.0)) < SCROLL_DELTA_MIN:
+			out.append(make_finding(
+				screen_id, "unscrollable_panel", locator,
+				"vertical scroll input moved offset by %.1f (< %.1f)" % [
+					float(surface.get("moved_v", 0.0)), SCROLL_DELTA_MIN]))
+		if surface.has("cue_overflow") and not bool(surface.get("cue_overflow", true)):
+			out.append(make_finding(
+				screen_id, "scroll_cue_missing", locator,
+				"scroll cue did not appear when panel overflowed vertically"))
+		if surface.has("cue_at_end") and bool(surface.get("cue_at_end", false)):
+			out.append(make_finding(
+				screen_id, "scroll_cue_stuck", locator,
+				"scroll cue remained visible at the bottom of the panel"))
+	if overflow_h:
+		if not bool(surface.get("can_scroll_h", false)):
+			out.append(make_finding(
+				screen_id, "unscrollable_panel", locator,
+				"horizontal content exceeds window but horizontal scrolling is disabled"))
+		elif float(surface.get("moved_h", 0.0)) < SCROLL_DELTA_MIN:
+			out.append(make_finding(
+				screen_id, "unscrollable_panel", locator,
+				"horizontal scroll input moved offset by %.1f (< %.1f)" % [
+					float(surface.get("moved_h", 0.0)), SCROLL_DELTA_MIN]))
+	return out
+
+
+static func check_clipped_controls(screen_id: String, doors: Array, bounds: Rect2,
+		scrollable_v: bool = false, scrollable_h: bool = false) -> Array:
+	var out: Array = []
+	for d in doors:
+		if not (d is Dictionary) or not bool(d.get("visible", true)):
+			continue
+		var id := str(d.get("id", ""))
+		var rect: Rect2 = d.get("rect", Rect2())
+		if rect.size.x <= 0.5 or rect.size.y <= 0.5:
+			out.append(make_finding(
+				screen_id, "clipped_control", id,
+				"interactive control collapsed to %s" % str(rect.size)))
+			continue
+		if not scrollable_h and (rect.position.x < bounds.position.x - 2.0
+				or rect.end.x > bounds.end.x + 2.0):
+			out.append(make_finding(
+				screen_id, "clipped_control", id,
+				"control %s overflows horizontal bounds %s" % [str(rect), str(bounds)]))
+		if not scrollable_v and (rect.position.y < bounds.position.y - 2.0
+				or rect.end.y > bounds.end.y + 2.0):
+			out.append(make_finding(
+				screen_id, "clipped_control", id,
+				"control %s overflows vertical bounds %s" % [str(rect), str(bounds)]))
+	return out
+
+
+static func check_clipped_labels(screen_id: String, root_control: Control) -> Array:
+	var out: Array = []
+	if root_control == null:
+		return out
+	var controls: Array = []
+	_collect_controls(root_control, controls)
+	for c in controls:
+		if not (c is Label):
+			continue
+		var lbl: Label = c
+		if lbl.text.strip_edges().is_empty():
+			continue
+		if lbl.autowrap_mode != TextServer.AUTOWRAP_OFF:
+			continue
+		if lbl.text_overrun_behavior != TextServer.OVERRUN_NO_TRIMMING:
+			continue
+		if lbl.size.x <= 0.0:
+			continue
+		var min_w := lbl.get_minimum_size().x
+		var font := lbl.get_theme_font("font")
+		if font != null:
+			var fsize := lbl.get_theme_font_size("font_size")
+			if fsize <= 0:
+				fsize = 16
+			min_w = maxf(min_w, font.get_string_size(lbl.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize).x)
+		if min_w > lbl.size.x + 2.0:
+			out.append(make_finding(
+				screen_id, "clipped_text", str(lbl.name),
+				"label '%s' needs %.1fpx width but box is %.1fpx" % [
+					lbl.text.left(32), min_w, lbl.size.x]))
+	return out
+
+
+static func check_overlaps(screen_id: String, doors: Array, labels: Array = []) -> Array:
+	var out: Array = []
+	var vis_doors: Array = []
+	for d in doors:
+		if d is Dictionary and bool(d.get("visible", true)):
+			var r: Rect2 = d.get("rect", Rect2())
+			if r.size.x > 0.5 and r.size.y > 0.5:
+				vis_doors.append(d)
+	for i in range(vis_doors.size()):
+		var a: Dictionary = vis_doors[i]
+		var ra: Rect2 = a["rect"]
+		for j in range(i + 1, vis_doors.size()):
+			var b: Dictionary = vis_doors[j]
+			var rb: Rect2 = b["rect"]
+			if ra.encloses(rb) or rb.encloses(ra):
+				continue
+			var inter := ra.intersection(rb)
+			if inter.size.x > OVERLAP_EPS and inter.size.y > OVERLAP_EPS:
+				out.append(make_finding(
+					screen_id, "overlapping_controls",
+					"%s+%s" % [str(a.get("id", "")), str(b.get("id", ""))],
+					"doors intersect by %s" % str(inter.size)))
+	for i in range(labels.size()):
+		var la: Dictionary = labels[i]
+		var ra: Rect2 = la.get("rect", Rect2())
+		for j in range(i + 1, labels.size()):
+			var lb: Dictionary = labels[j]
+			if la.get("parent", null) != lb.get("parent", null):
+				continue
+			var rb: Rect2 = lb.get("rect", Rect2())
+			var inter := ra.intersection(rb)
+			if inter.size.x > OVERLAP_EPS and inter.size.y > OVERLAP_EPS:
+				out.append(make_finding(
+					screen_id, "overlapping_labels",
+					"%s+%s" % [str(la.get("id", "")), str(lb.get("id", ""))],
+					"sibling labels collide by %s" % str(inter.size)))
+	return out
+
+
+static func check_touch_ergonomics(screen_id: String, doors: Array, is_touch: bool,
+		is_match_hud: bool = false) -> Array:
+	if not is_touch:
+		return []
+	var out: Array = []
+	for d in doors:
+		if not (d is Dictionary) or not bool(d.get("visible", true)) or bool(d.get("disabled", false)):
+			continue
+		var id := str(d.get("id", ""))
+		var rect: Rect2 = d.get("rect", Rect2())
+		if is_match_hud:
+			if id == "hud_toggle" or id == "hide_hud" or id == "show_hud":
+				if rect.size.y < TAP_H - 0.5:
+					out.append(make_finding(
+						screen_id, "touch_target_small", id,
+						"HUD toggle height %.1f < %.1f" % [rect.size.y, TAP_H]))
+			continue
+		if rect.size.y < TAP_H - 0.5:
+			out.append(make_finding(
+				screen_id, "touch_target_small", id,
+				"touch target height %.1f < %.1f" % [rect.size.y, TAP_H]))
+		var is_cal := bool(d.get("calendar_cell", false)) or id.begins_with("cal:")
+		if not is_cal and rect.size.x < MIN_BTN_W - 0.5:
+			out.append(make_finding(
+				screen_id, "touch_target_small", id,
+				"standalone button width %.1f < %.1f" % [rect.size.x, MIN_BTN_W]))
+	return out
+
+
+static func check_flow_health(screen_id: String, busy_stuck: bool, detail: String = "") -> Array:
+	if not busy_stuck:
+		return []
+	return [make_finding(
+		screen_id, "flow_stall", screen_id,
+		detail if not detail.is_empty() else "screen stalled in busy/loading state")]
