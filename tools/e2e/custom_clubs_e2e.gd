@@ -32,10 +32,10 @@ var screen: Control = null
 
 func _initialize() -> void:
 	started = Time.get_ticks_msec()
-	_run.call_deferred()
+	_drive.call_deferred()
 
 
-func _run() -> void:
+func _drive() -> void:
 	_scratch()
 	var club := _write_club()
 	if club.is_empty():
@@ -143,7 +143,8 @@ func _simulate(club: Dictionary) -> void:
 	var season = screen.season
 	var steps := 0
 	while steps < MAX_ADVANCES:
-		if _wall_exceeded():
+		if float(Time.get_ticks_msec() - started) / 1000.0 > WALL_BUDGET_SEC:
+			_fail("wall budget %.0fs exceeded" % WALL_BUDGET_SEC)
 			return
 		if _played("PL") >= MIN_LEAGUE_PLAYED and _played_cups() >= 1:
 			break
@@ -268,13 +269,6 @@ func _played_cups() -> int:
 	for cid in CUP_IDS:
 		n += _played(str(cid))
 	return n
-
-
-func _wall_exceeded() -> bool:
-	if float(Time.get_ticks_msec() - started) / 1000.0 <= WALL_BUDGET_SEC:
-		return false
-	_fail("wall budget %.0fs exceeded" % WALL_BUDGET_SEC)
-	return true
 
 
 func _expect(ok: bool, message: String) -> void:
