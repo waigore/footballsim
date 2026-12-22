@@ -374,7 +374,8 @@
       "id": "C-ELIG-19",
       "text": "A-League Men lists obey the visa rules: at most five visa players, of whom at most two are under 20, where an Australian club's locals are Australians and a New Zealand club's locals are Australians and New Zealanders; every player counts toward the 23-player roster with no under-21 exemption; an over-cap signing lands unregistered with the reason visa_cap or visa_u20_cap rather than being refused, a list over a visa cap reads provisional rather than registered, a list under 18 reads short, and repair sheds under-20 visa players before other visa players while keeping the two-keeper floor; between the mid-June rollover and the 24 June window a list may wait for its next in-window submission.",
       "tiers": [
-        "A"
+        "A",
+        "B"
       ],
       "scope": "eligibility"
     },
@@ -382,7 +383,8 @@
       "id": "C-ELIG-20",
       "text": "A-League Men lists obey the A$3.0m salary cap: registered players' annual wages, net of one marquee (the god-pinned registered player, else the highest-paid registered player), stay at or under £1,500,000; seeded clubs open under the cap; an over-cap signing lands unregistered with the reason salary_cap rather than being refused, a list over the cap reads provisional rather than registered, repair sheds non-marquee registered players highest wage first after both visa cures, and a club still provisional over the cap at the season settle books a six-point season_penalty with the reason salary_cap for the next season.",
       "tiers": [
-        "A"
+        "A",
+        "B"
       ],
       "scope": "eligibility"
     },

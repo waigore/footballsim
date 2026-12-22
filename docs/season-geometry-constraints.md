@@ -33,7 +33,8 @@ filial cohabitation / auto-drop (`C-GEOM-10`), the domestic projection's
 zero-mutation match (`C-GEOM-11`), the split league's locked bands and
 post-split partition (`C-GEOM-12`), the Turkish, Norwegian and Polish ladders
 (`C-GEOM-13`–`15`), the closed league with finals (`C-GEOM-16`), the Australia
-Cup pool (`C-GEOM-17`) and the live Finals Series bracket (`C-GEOM-18`).
+Cup pool (`C-GEOM-17`), the live Finals Series bracket (`C-GEOM-18`) and the
+A-League's Asian places (`C-GEOM-19`).
 
 ## Checker
 

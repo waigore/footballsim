@@ -3,6 +3,7 @@ extends GdToolsTest
 
 const SEED := 2606
 const DATE := "2026-08-20"
+const FUZZ_ITERATIONS := 12
 
 var SAVE_DIR := TestScratch.dir("saves_test_australia_visa")
 var CACHE_DIR := TestScratch.dir("cache_test_australia_visa")
@@ -300,3 +301,30 @@ func test_seeded_clubs_open_under_the_cap_and_the_ai_respects_it() -> void:
 		"SELECT id FROM club WHERE competition_id = 'PL' ORDER BY id;").get("id", ""))), {},
 		"an English club reads Australian room")
 	assert_eq(ids.size(), 21, "the list was not built")
+
+
+func test_seeded_lists_repair_inside_the_visa_and_salary_caps() -> void:
+	_open()
+	var rng := RandomNumberGenerator.new()
+	for iteration in range(FUZZ_ITERATIONS):
+		rng.seed = SEED + iteration
+		var note := "seed %d" % (SEED + iteration)
+		var club := _club("NZL" if iteration % 2 == 1 else "AUS")
+		var locals := rng.randi_range(16, 18)
+		var visas := rng.randi_range(2, 23 - locals)
+		var ids := _make_list(club, locals, visas, rng.randi_range(0, mini(visas, 4)))
+		for i in rng.randi_range(0, 3):
+			_wage(str(ids[rng.randi_range(2, ids.size() - 1)]), rng.randi_range(8, 20) * 1000)
+		assert_true(bool(MarketRepair.repair(club, "ALM", DATE).get("ok", false)),
+			"%s: the list could not be repaired" % note)
+		var after := MarketRegistration.tally(club, "ALM")
+		assert_true(int(after["visa"]) <= 5 and int(after["visa_u20"]) <= 2,
+			"%s: the repaired list holds %d visa and %d young visa players"
+			% [note, int(after["visa"]), int(after["visa_u20"])])
+		assert_gte(int(after["keepers"]), 2, "%s: repair shed a keeper below two" % note)
+		assert_gte(MarketSalaryCap.headroom(club, "ALM"), 0, "%s: the list sits over the cap" % note)
+		assert_eq(MarketRegistration.state_of(club, "ALM"), MarketRegistration.REGISTERED,
+			"%s: the repaired list did not read registered" % note)
+		for breach in ConstraintListing._national_quotas():
+			assert_false(["C-ELIG-19", "C-ELIG-20"].has(str((breach as Dictionary)["id"])),
+				"%s: %s" % [note, str((breach as Dictionary)["detail"])])

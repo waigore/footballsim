@@ -18,6 +18,7 @@ here, at `tools/formal/season_geometry/`, and runs on CI tier 2 only.
 | C-GEOM-12 | `ge12`, `C_GEOM_12` (a `SplitLeague extends League` carries the locked halves and an optional mid band) |
 | C-GEOM-17 | `ge17`, `C_GEOM_17` (an `AusCup extends Cup` admits no `NzClub extends Club`) |
 | C-GEOM-18 | `ge18`, `C_GEOM_18` (a `Finals` series over `Tie`s crowns at most one Champion, a tie winner played it) |
+| C-GEOM-19 | `ge19`, `C_GEOM_19` (an `AsianBand` has no `NzClub` holder) |
 
 Signatures: `League` (active bit, declared and actual member sets), `Cup`
 (entrants and a club-to-round relation), `Continental`, `Club` (league and
@@ -43,6 +44,7 @@ counterexample fails the job.
 | `broken/split_cross_half.als` | C-GEOM-12 |
 | `broken/nz_cup_entrant.als` | C-GEOM-17 |
 | `broken/two_champions.als` | C-GEOM-18 |
+| `broken/nz_asian_band.als` | C-GEOM-19 |
 
 ## Tier B
 
