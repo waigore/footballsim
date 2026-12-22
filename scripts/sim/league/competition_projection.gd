@@ -5,7 +5,7 @@ const DOMESTIC := ["PL", "CH", "L1", "L2", "NL", "LL", "LL2", "LL3", "LL4", "BL"
 	"SA", "SB", "ER", "ED", "FL", "FL2", "LP1", "LP2", "JP", "CPL", "SPL", "SCH",
 	"TSL", "TL1", "GSL", "GSL2", "CZ1", "CZ2", "ABL", "AL2", "ELS", "OBO",
 	"EKS", "PL1", "BSA", "BSB", "APD", "APN", "CPA", "CPB", "URU1", "URU2",
-	"ECU1", "ECU2", "CHI1", "CHI2", "ALM"]
+	"ECU1", "ECU2", "CHI1", "CHI2", "ALM", "J1L", "J2L"]
 const UEFA_COMPETITIONS := ["UCL", "UEL", "UECL"]
 const CONMEBOL_COMPETITIONS := ["LIB", "SUD", "REC"]
 const EXCLUDED := ["RUS"]

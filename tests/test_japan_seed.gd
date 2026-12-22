@@ -109,3 +109,4 @@ func test_the_japanese_market_rows_ship() -> void:
 	var associations: Dictionary = (windows as Dictionary).get("associations", {})
 	assert_eq(str((associations.get("JPN", {}) as Dictionary).get("code", "")), "JFA",
 		"the JFA has the wrong code")
+	assert_eq(LeagueRegions.region_id("Japan"), "asia_oceania", "Japan is not in Asia-Oceania")
