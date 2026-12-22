@@ -23,6 +23,7 @@ static func admit(player_id: String, club_id: String, competition_id: String,
 	var association := MarketEligibility.association_of_club(club)
 	var counts := MarketRegistration.tally(club_id, competition_id)
 	var reasons := MarketEligibility.admits(competition_id, association, counts, {
+		"player_id": player_id,
 		"nationality": str(player.get("nationality", "")),
 		"age": int(player.get("age", 0)),
 		"date_of_birth": str(player.get("date_of_birth", "")),
