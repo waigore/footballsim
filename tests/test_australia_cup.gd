@@ -105,6 +105,16 @@ func test_the_pool_seats_ten_australian_a_league_clubs_and_twenty_two_stubs() ->
 	assert_eq(GeometryCupScopes.australia_cup_breaches(), [],
 		"the Australia Cup pool breaches its geometry")
 	assert_true(GeometryCupScopes.NO_SUPER_CUP.has("Australia"), "Australia gained a super cup")
+	var corpus: Variant = JSON.parse_string(
+		FileAccess.get_file_as_string("res://data/season_geometry_plants.json"))
+	for spec in (corpus as Dictionary).get("plants", []):
+		if str((spec as Dictionary)["name"]) == "australia_cup_new_zealand_entrant":
+			for step in (spec as Dictionary)["sql"]:
+				PLDatabase.execute(str((step as Dictionary)["sql"]))
+	var caught := GeometryCupScopes.australia_cup_breaches()
+	assert_eq(caught.size(), 1, "the New Zealand plant did not trip one breach")
+	assert_eq(str((caught[0] as Dictionary)["id"]) if not caught.is_empty() else "",
+		"C-GEOM-17", "the plant tripped another predicate")
 
 
 func test_the_lower_club_hosts_and_the_final_is_neutral_at_aami_park() -> void:

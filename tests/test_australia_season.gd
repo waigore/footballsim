@@ -239,6 +239,28 @@ func test_asian_bands_skip_new_zealand_and_pass_acl_two_down_without_the_cup() -
 	assert_false(CompetitionProjectionAfc.applies("PL"), "Asian bands leaked into England")
 
 
+func test_the_ladder_rules_name_finals_places_and_twelve_steps() -> void:
+	var season = _fresh("ladder_rules", SOLO_SNAP)
+	var rules: Dictionary = season.save.rules_for("ALM")
+	assert_eq(LeagueFinalsRules.bands(rules), [LeagueFinalsRules.BYE, LeagueFinalsRules.ZONE],
+		"the A-League does not band two byes then the elimination finals")
+	var zones: Array = []
+	for position in [1, 2, 3, 6, 7, 12]:
+		zones.append(LeagueFinalsRules.zone(position, rules))
+	assert_eq(zones, ["finals_bye", "finals_bye", "finals", "finals", "", ""],
+		"the ladder does not mark two byes, four finalists and no relegation")
+	assert_eq(LeagueFinalsRules.bands({"clubs": 20}), [], "an open league grew finals bands")
+	assert_eq(LeagueFinalsRules.bands({"finals": {"qualifiers": 4, "rounds": []}}),
+		[LeagueFinalsRules.ZONE], "a series with no opening pairs grew byes")
+	assert_eq(LeagueFinalsRules.zone(0, rules), "", "position zero sat in the finals")
+	var chain := CompetitionProjectionTiebreakers.pick("ALM", rules)
+	assert_eq(chain.size(), 12, "the RULES sheet does not list the twelve ladder steps")
+	assert_eq([chain[0], chain[6], chain[11]], ["POINTS", "FEWEST FAIR PLAY POINTS",
+		"SEEDED LOTS"], "the RULES ladder misplaces points, Fair Play or the lots")
+	assert_eq(CompetitionProjectionTiebreakers.pick("ALM", {"tiebreak_order": ["odd_step"]}),
+		["ODD_STEP"], "an unnamed ladder step is not shown as written")
+
+
 func test_the_ladder_tail_ranks_head_to_head_then_away_then_home() -> void:
 	var season = _fresh("ladder_tail", SOLO_SNAP)
 	var ids := _all_drawn()
@@ -305,6 +327,8 @@ func test_the_finals_series_crowns_champions_apart_from_the_premiers() -> void:
 		"the Premier League picked up a Finals Series")
 	var ef := _ties("FINALS_EF")
 	assert_eq(ef.size(), 2, "the elimination finals are not two ties")
+	assert_eq(GeometryFinalsScopes.bracket_breaches(GeometryFinalsScopes.context(season, "ALM")),
+		[], "the freshly drawn Finals Series breaches its geometry")
 	assert_eq([seat[str(ef[0]["home_club_id"])], seat[str(ef[0]["away_club_id"])]], [3, 6],
 		"3rd does not host 6th")
 	assert_eq([seat[str(ef[1]["home_club_id"])], seat[str(ef[1]["away_club_id"])]], [4, 5],
@@ -327,6 +351,8 @@ func test_the_finals_series_crowns_champions_apart_from_the_premiers() -> void:
 	assert_eq(str(honours[0]["premiers"]), str(table[0]["club_id"]), "the Premiers are not 1st")
 	assert_eq(str(honours[0]["champions"]), str(gf[0]["winner_club_id"]),
 		"the Champions are not the Grand Final winner")
+	assert_eq(GeometryFinalsScopes.bracket_breaches(GeometryFinalsScopes.context(season, "ALM")),
+		[], "the crowned Finals Series breaches its geometry")
 	assert_eq(int(PLDatabase.row("SELECT COUNT(*) AS n FROM club_ledger WHERE counterparty = "
 		+ "'ALM:champions' AND club_id = ?;", [str(gf[0]["winner_club_id"])]).get("n", 0)), 1,
 		"the Champions bonus was not paid once")

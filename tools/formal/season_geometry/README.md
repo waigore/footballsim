@@ -16,6 +16,8 @@ here, at `tools/formal/season_geometry/`, and runs on CI tier 2 only.
 | C-GEOM-05 | `ge05`, `C_GEOM_05` |
 | C-GEOM-09 | `ge09`, `C_GEOM_09` (a `SpainLink extends Link` carries the Spanish cascade's equal-size pair) |
 | C-GEOM-12 | `ge12`, `C_GEOM_12` (a `SplitLeague extends League` carries the locked halves and an optional mid band) |
+| C-GEOM-17 | `ge17`, `C_GEOM_17` (an `AusCup extends Cup` admits no `NzClub extends Club`) |
+| C-GEOM-18 | `ge18`, `C_GEOM_18` (a `Finals` series over `Tie`s crowns at most one Champion, a tie winner played it) |
 
 Signatures: `League` (active bit, declared and actual member sets), `Cup`
 (entrants and a club-to-round relation), `Continental`, `Club` (league and
@@ -39,6 +41,8 @@ counterexample fails the job.
 | `broken/unbalanced_pyramid.als` | C-GEOM-04 |
 | `broken/cup_double_entry.als` | C-GEOM-05 |
 | `broken/split_cross_half.als` | C-GEOM-12 |
+| `broken/nz_cup_entrant.als` | C-GEOM-17 |
+| `broken/two_champions.als` | C-GEOM-18 |
 
 ## Tier B
 
@@ -47,7 +51,10 @@ Tier B claim for C-GEOM-01 and C-GEOM-03 as its fuzz tail: it draws balanced
 membership swaps from a
 fixed seed and asserts the membership count and the known-tier membership hold,
 then proves an unbalanced move is caught. It runs on CI tier 2, never the merge
-gate.
+gate. `tests/test_finals_bracket_geometry.gd` carries the C-GEOM-18 tail: it draws
+seeded ladders and results, builds the Finals Series the rules imply, asserts the
+oracle reads it clean, then flips a host, seats an outsider as a winner, adds a
+second Champion and moves the Premiers, and asserts each drift is caught.
 
 ## Run
 
