@@ -44,12 +44,12 @@ func _init() -> void:
 	visible = false
 
 
-func _door(text: String, parent: Node = self, node_name: String = "Door") -> DoorButton:
+func _door(text: String, parent: Node = null, node_name: String = "Door") -> DoorButton:
 	var door := DoorButton.new()
 	door.name = node_name
 	door.setup(text)
 	door.add_theme_font_size_override("font_size", 13)
-	parent.add_child(door)
+	(parent if parent != null else self).add_child(door)
 	return door
 
 
@@ -143,17 +143,17 @@ func _bad_row(bad: Dictionary) -> void:
 
 
 func settle(viewport: Vector2 = Vector2.ZERO) -> void:
-	var vp := viewport if viewport.x > 0.0 and viewport.y > 0.0 else get_viewport_rect().size
+	var vp: Vector2 = viewport if viewport.x > 0.0 and viewport.y > 0.0 else get_viewport_rect().size
 	size = vp
 	position = Vector2.ZERO
-	var narrow := vp.x < 560.0
-	var top_w := 116.0 if not narrow else 104.0
+	var narrow: bool = vp.x < 560.0
+	var top_w: float = 116.0 if not narrow else 104.0
 	_back.position = Vector2(EDGE, 12.0)
 	_back.size = Vector2(top_w, ROW_H)
 	_new.size = Vector2(150.0 if not narrow else 132.0, ROW_H)
 	_new.position = Vector2(vp.x - EDGE - _new.size.x, 12.0)
 	_title.add_theme_font_size_override("font_size", 22 if narrow else 30)
-	var title_x := EDGE + top_w + 8.0
+	var title_x: float = EDGE + top_w + 8.0
 	_title.position = Vector2(title_x, 12.0)
 	_title.size = Vector2(maxf(_new.position.x - 8.0 - title_x, 1.0), ROW_H)
 	var top := 12.0 + ROW_H + GAP

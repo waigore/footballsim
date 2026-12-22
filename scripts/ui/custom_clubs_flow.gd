@@ -102,7 +102,7 @@ static func delete_body(names: Array) -> String:
 		return "The club file is removed from this device."
 	var shown: Array = names.slice(0, NAMED_SAVES)
 	var more := names.size() - shown.size()
-	var tail := " and %d more" % more if more > 0 else ""
+	var tail: String = " and %d more" % more if more > 0 else ""
 	return "These saves use this club and will no longer load: %s%s." % [
 		", ".join(shown), tail]
 
