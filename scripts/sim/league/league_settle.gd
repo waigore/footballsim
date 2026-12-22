@@ -2,6 +2,42 @@ class_name LeagueSettle
 extends RefCounted
 
 
+static func player_line(player: MatchPlayer, club_id: String, minutes: int = 90) -> Dictionary:
+	var stats: Dictionary = player.stats
+	return {
+		"player_id": str(player.key),
+		"club_id": club_id,
+		"minutes": minutes,
+		"goals": int(stats.get("goals", 0)),
+		"assists": int(stats.get("assists", 0)),
+		"shots": int(stats.get("shots", 0)),
+		"passes": int(stats.get("passes", 0)),
+		"passes_ok": int(stats.get("passes_ok", 0)),
+		"tackles": int(stats.get("tackles", 0)),
+		"saves": int(stats.get("saves", 0)),
+		"yellow": int(player.yellow),
+		"red": 1 if player.red else 0,
+		"rating": PLSimStats.rating(stats),
+	}
+
+
+static func record_match(engine: MatchEngine) -> bool:
+	var lines: Array = []
+	for p in engine.appeared:
+		if str(p.key) == "":
+			continue
+		lines.append(player_line(p, str(engine.teams[p.team]["id"]), 90))
+	var ok := PLSimStats.record({
+		"home": str(engine.teams[0]["id"]),
+		"away": str(engine.teams[1]["id"]),
+		"score": [engine.score[0], engine.score[1]],
+		"players": lines,
+	})
+	if ok and LeagueSeason.active != null:
+		LeagueSeason.engine_finished(engine)
+	return ok
+
+
 static func auto(record: LeagueRecord, fixture_id: String, home: String, away: String,
 		home_xi: Array, away_xi: Array, events: Array, seed: int,
 		date: String, matchday: int, competition_id: String = "") -> void:
@@ -45,6 +81,7 @@ static func watch(record: LeagueRecord, engine, events: Array, seed: int,
 		date: String, matchday: int, competition_id: String = "",
 		fixture_id: String = "") -> void:
 	var by_club: Dictionary = {}
+	var players: Array = []
 	for p in engine.appeared:
 		var club := str(engine.teams[p.team]["id"])
 		if not by_club.has(club):
@@ -57,13 +94,17 @@ static func watch(record: LeagueRecord, engine, events: Array, seed: int,
 			"red": bool(p.red),
 			"injured": bool(p.injured),
 		})
+		players.append({
+			"player_id": str(p.key), "team": int(p.team), "stats": p.stats,
+			"yellow": int(p.yellow), "red": 1 if p.red else 0,
+		})
 	var sides: Array = []
 	for club in by_club:
 		sides.append(by_club[club])
 	watch_facts(record, sides, seed, date, matchday, competition_id)
 	if fixture_id != "":
 		PlayerForm.record_watch(fixture_id, date, record.save.season_index(), competition_id,
-			engine)
+			[int(engine.score[0]), int(engine.score[1])], players)
 
 
 static func watch_facts(record: LeagueRecord, sides: Array, seed: int,

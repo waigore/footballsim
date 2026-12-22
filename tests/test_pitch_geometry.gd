@@ -3,9 +3,14 @@ extends GdToolsTest
 
 class QueryStub:
 	var ball: MatchBall = null
+	var players: Array = []
+	var dirs: Array = [1, -1]
 
 	func _init(ball_in: MatchBall) -> void:
 		ball = ball_in
+
+	func attacking_dir(t: int) -> int:
+		return int(dirs[t])
 
 
 func _player(pos: Vector2, spd: float = 7.0, stamina: float = 0.8,
@@ -276,6 +281,20 @@ func test_the_line_follows_the_bodies_rather_than_a_stale_read() -> void:
 	assert_eq(after, back_a.pos, "the line did not follow the back four that moved")
 	assert_true(after != before,
 		"the line was answered from a stale read rather than the bodies on the pitch")
+
+
+func test_the_live_defensive_line_wrapper_delegates_to_the_sheet() -> void:
+	var players: Array = _defensive_players()
+	var pq := PitchQueries.new(QueryStub.new(MatchBall.new()))
+	pq.e.players = players
+	assert_eq(pq.defensive_line(0), MatchPitchSheet.defensive_line(players, 0, 1),
+		"the live home defensive line diverged from the sheet")
+	assert_eq(pq.defensive_line(1), MatchPitchSheet.defensive_line(players, 1, -1),
+		"the live away defensive line diverged from the sheet")
+	assert_eq(pq.defensive_line(0), Vector2(20.0, 34.0),
+		"the live home line is not its deepest back")
+	assert_eq(pq.defensive_line(1), Vector2(95.0, 34.0),
+		"the live away line is not its deepest back")
 
 
 func test_the_pitch_renderer_reads_the_shared_goal_depth() -> void:

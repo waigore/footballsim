@@ -43,6 +43,91 @@ static func post_installed(season: LeagueSeason, competition_id: String, after: 
 	return int(row.get("n", 0)) > 0
 
 
+static func next_step(season: LeagueSeason, spec: Dictionary) -> Dictionary:
+	if season == null or season.save == null or season.record == null:
+		return {}
+	var cid := str(spec["competition_id"])
+	var after := int(spec["after"])
+	if not season.save.actives.has(cid):
+		return {}
+	var lock := locked(season.save, str(spec["meta"]), cid, cid)
+	if not lock.is_empty():
+		return {} if post_installed(season, cid, after) else {"lock": lock}
+	if not pre_split_complete(season, cid, after, int(spec["pre"])):
+		return {}
+	var rows: Array = season.record.standings.table(cid)
+	return {"rows": rows} if rows.size() >= int(spec["clubs"]) else {}
+
+
+static func install(season: LeagueSeason, spec: Dictionary, bands: Array,
+		lock: Dictionary, fallback: String) -> bool:
+	var cid := str(spec["competition_id"])
+	var after := int(spec["after"])
+	var longest := 0
+	for band in bands:
+		longest = maxi(longest, (band as Array).size())
+	var rounds: Array = []
+	for r in range(longest):
+		for band in bands:
+			if r >= (band as Array).size():
+				continue
+			for pair in (band[r] as Array):
+				rounds.append([after + 1 + r, (pair as Array)[0], (pair as Array)[1]])
+	var kickoffs := dates(season, cid, after, longest, fallback)
+	if not write_fixtures(cid, str(spec["prefix"]), rounds, kickoffs,
+			season.save.season_index(), after):
+		return false
+	season.save.put_meta(str(spec["meta"]), JSON.stringify(lock))
+	season.record.standings.recompute()
+	return true
+
+
+static func orient(clubs: Array, host: Callable) -> Array:
+	var out: Array = []
+	for round in FixtureCalendar.pairings(clubs):
+		var oriented: Array = []
+		for pair in round:
+			var a := str((pair as Array)[0])
+			var b := str((pair as Array)[1])
+			var home := str(host.call(a, b))
+			oriented.append([home, b if home == a else a])
+		out.append(oriented)
+	return out
+
+
+static func next_lock(season: LeagueSeason, spec: Dictionary, bands: Dictionary) -> Dictionary:
+	var step := next_step(season, spec)
+	if step.has("rows"):
+		step["lock"] = _cut(season, step["rows"], bands)
+	var lock: Dictionary = step.get("lock", {})
+	for band in bands:
+		if (lock.get(band, []) as Array).size() != int(bands[band]):
+			return {}
+	return lock
+
+
+static func _cut(season: LeagueSeason, rows: Array, bands: Dictionary) -> Dictionary:
+	var lock := {"season": season.save.season_index(), "settled": false}
+	var at := 0
+	for band in bands:
+		var ids: Array = []
+		for row in rows.slice(at, at + int(bands[band])):
+			ids.append(str((row as Dictionary)["club_id"]))
+		lock[band] = ids
+		at += int(bands[band])
+	return lock
+
+
+static func double(first: Array) -> Array:
+	var rounds: Array = first.duplicate(true)
+	for round in first:
+		var flipped: Array = []
+		for pair in round:
+			flipped.append([str((pair as Array)[1]), str((pair as Array)[0])])
+		rounds.append(flipped)
+	return rounds
+
+
 static func settle(season: LeagueSeason, meta: String) -> bool:
 	if season == null or season.save == null or season.record == null:
 		return false

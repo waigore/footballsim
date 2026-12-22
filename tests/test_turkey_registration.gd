@@ -7,7 +7,7 @@ const DATE := "2026-08-20"
 var SAVE_DIR := TestScratch.dir("saves_test_turkey_registration")
 var CACHE_DIR := TestScratch.dir("cache_test_turkey_registration")
 var opened: Array = []
-var season: LeagueSeason = null
+var season = null
 
 
 func before_all() -> void:
@@ -27,7 +27,7 @@ func after_all() -> void:
 	LineupConstraints.assert_on_breach = true
 	SubstitutionsConstraints.assert_on_breach = true
 	for item in opened:
-		(item as LeagueSeason).close()
+		item.close()
 	opened.clear()
 	season = null
 	_clean()
@@ -43,7 +43,7 @@ func _clean() -> void:
 	TestScratch.clear(CACHE_DIR)
 
 
-func _open() -> LeagueSeason:
+func _open():
 	season = MarketSandbox.open_cached("Turkey Registration", SEED, ["TSL", "TL1"],
 		false, [], false, true)
 	assert_not_null(season, "the Turkish pair save was not created")
@@ -239,7 +239,7 @@ func test_a_turkish_signing_is_admitted_below_the_domestic_floor() -> void:
 		"a Turkish signing was refused below the Super Lig floor")
 	assert_in("domestic_min", MarketEligibility.admits("TSL", "TUR", short, foreign_in),
 		"a foreign signing was admitted below the Super Lig floor")
-	var current := _open()
+	var current = _open()
 	var club := _club_of("TSL")
 	_make_list(club, "TSL", 10, 0, 0)
 	var outside := _outsider()
@@ -255,7 +255,7 @@ func test_a_turkish_signing_is_admitted_below_the_domestic_floor() -> void:
 
 
 func test_a_legal_26_player_turkish_list_reads_under_the_ceiling() -> void:
-	var current := _open()
+	var current = _open()
 	var club := _club_of("TSL")
 	_make_list(club, "TSL", 16, 10, 0)
 	var reading := MarketLists.list_reading(club, "TSL")
@@ -301,7 +301,7 @@ func test_a_legal_26_player_turkish_list_reads_under_the_ceiling() -> void:
 
 
 func test_a_turkish_foreign_cap_signing_lands_unregistered() -> void:
-	var current := _open()
+	var current = _open()
 	var club := _club_of("TSL")
 	_make_list(club, "TSL", 14, 13, 2)
 	var counts := MarketRegistration.tally(club, "TSL")
@@ -332,7 +332,7 @@ func test_a_turkish_foreign_cap_signing_lands_unregistered() -> void:
 
 
 func test_repair_sheds_excess_senior_foreigners_and_keeps_the_turkish_floor() -> void:
-	var current := _open()
+	var current = _open()
 	var club := _club_of("TSL")
 	_make_list(club, "TSL", 16, 12, 0)
 	var before := MarketRegistration.tally(club, "TSL")
@@ -363,7 +363,7 @@ func test_repair_sheds_excess_senior_foreigners_and_keeps_the_turkish_floor() ->
 
 
 func test_the_one_lig_repair_settles_the_foreign_cap_and_guards_the_turkish_floor() -> void:
-	var current := _open()
+	var current = _open()
 	var club := _club_of("TL1")
 	_make_list(club, "TL1", 18, 7, 2)
 	var before := MarketRegistration.tally(club, "TL1")
@@ -382,16 +382,16 @@ func test_the_one_lig_repair_settles_the_foreign_cap_and_guards_the_turkish_floo
 
 
 func test_the_turkey_quota_predicate_is_green_on_a_clean_pair() -> void:
-	var current := _open()
+	var current = _open()
 	assert_in("C-ELIG-17", ConstraintListing.ids(),
 		"the Turkey quota predicate is not in the oracle family")
-	assert_eq(ConstraintListing._turkey_quotas().size(), 0,
+	assert_eq(ConstraintListing._national_quotas().size(), 0,
 		"the clean Turkish pair tripped C-ELIG-17")
 	current.close()
 
 
 func test_the_turkey_cup_honours_season_one_and_then_reads_the_tier_a_list() -> void:
-	var current := _open()
+	var current = _open()
 	var club := _club_of("TSL")
 	_make_list(club, "TSL", 14, 14, 1)
 	var rows := MarketRegistration.rows_of(club, "TSL")
@@ -493,7 +493,7 @@ func test_the_one_lig_cap_relaxes_only_to_the_seven_player_floor() -> void:
 
 
 func test_the_season_one_turkey_cup_caps_one_lig_clubs_only() -> void:
-	var current := _open()
+	var current = _open()
 	var tl1 := _club_of("TL1")
 	var tsl := _club_of("TSL")
 	var pool := _matchday_pool(4, 8)
@@ -533,7 +533,7 @@ func _sheet_xi(rows: Array, foreign_ids: Array, count: int) -> Array:
 
 
 func test_the_turkey_matchday_law_caps_one_lig_subs_and_season_one_cup() -> void:
-	var current := _open()
+	var current = _open()
 	var tl1 := _club_of("TL1")
 	var tsl := _club_of("TSL")
 	var tl1_away := str(PLDatabase.row(
@@ -631,7 +631,7 @@ func test_the_turkey_matchday_law_caps_one_lig_subs_and_season_one_cup() -> void
 
 
 func test_the_turkey_sheet_oracle_flags_too_many_foreigners_and_relaxes_to_seven() -> void:
-	var current := _open()
+	var current = _open()
 	var club := _club_of("TL1")
 	PLDatabase.execute("UPDATE player SET nationality = 'Türkiye' WHERE club_id = ?;", [club])
 	TurkeyLineupLaw.refresh()

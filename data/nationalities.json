@@ -175,6 +175,11 @@
    "GRE",
    "eu_eea",
    "swiss"
+  ],
+  "CZE": [
+   "CZE",
+   "eu_eea",
+   "swiss"
   ]
  },
  "rows": [
@@ -756,6 +761,13 @@
    "code": "LBR",
    "name": "Liberia",
    "association": "LBR",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "LBY",
+   "name": "Libya",
+   "association": "LBY",
    "eu": false,
    "home": false
   },

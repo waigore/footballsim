@@ -27,7 +27,7 @@ func setup(with_open: bool = true) -> void:
 	open_ready = false
 	if not with_open:
 		return
-	var built := LeagueSeason.create("_open_pristine", "generated", "fixture_days", SEED)
+	var built := LeagueSeasonCore.create("_open_pristine", "generated", "fixture_days", SEED)
 	if built != null:
 		TestSeasonMint.snapshot(built, save_dir, SNAP_OPEN)
 		built.close()
@@ -36,7 +36,7 @@ func setup(with_open: bool = true) -> void:
 
 func teardown() -> void:
 	for season in tracked:
-		(season as LeagueSeason).close()
+		(season as LeagueSeasonCore).close()
 	tracked.clear()
 	finished_cache.clear()
 	open_ready = false
@@ -52,17 +52,33 @@ func clean() -> void:
 	TestScratch.clear(cache_dir)
 
 
-func track(season: LeagueSeason) -> LeagueSeason:
+func track(season: LeagueSeasonCore) -> LeagueSeasonReport:
 	if season != null:
 		tracked.append(season)
-	return season
+	return season as LeagueSeasonReport
 
 
-func open(name: String) -> LeagueSeason:
+static func create(name: String, calendar_mode: String, advance_mode: String = "",
+		seed: int = 0, competitions: Array = ["PL"], cups: bool = false,
+		cup_countries: Array = [], uefa: bool = false, conmebol: bool = false,
+		season_start: String = "") -> LeagueSeasonReport:
+	return LeagueSeasonReport.create(name, calendar_mode, advance_mode, seed, competitions,
+		cups, cup_countries, uefa, conmebol, season_start)
+
+
+static func open_slug(slug: String) -> LeagueSeasonReport:
+	return LeagueSeasonReport.open(slug)
+
+
+static func clear_active() -> void:
+	LeagueSeasonCore.active = null
+
+
+func open(name: String) -> LeagueSeasonReport:
 	return track(TestSeasonMint.restore(save_dir, name, SNAP_OPEN))
 
 
-func mark_finished(season: LeagueSeason) -> void:
+func mark_finished(season: LeagueSeasonCore) -> void:
 	TestSeasonMint.mark_finished(season)
 
 
@@ -75,14 +91,14 @@ func shape_key(cups: bool, comps: Array, uefa: bool) -> String:
 
 
 func finished(name: String, cups: bool = false, comps: Array = ["PL"],
-		uefa: bool = false) -> LeagueSeason:
+		uefa: bool = false) -> LeagueSeasonReport:
 	var key := shape_key(cups, comps, uefa)
 	if not finished_cache.has(key):
-		var built: LeagueSeason = null
+		var built: LeagueSeasonCore = null
 		if open_ready and not cups and not uefa and comps.size() == 1 and str(comps[0]) == "PL":
 			built = TestSeasonMint.restore(save_dir, "_build_%s" % key, SNAP_OPEN)
 		else:
-			built = LeagueSeason.create("_build_%s" % key, "generated", "fixture_days", SEED,
+			built = LeagueSeasonCore.create("_build_%s" % key, "generated", "fixture_days", SEED,
 				comps, cups, [], uefa)
 		if built != null:
 			TestSeasonMint.mark_finished(built)
@@ -94,7 +110,7 @@ func finished(name: String, cups: bool = false, comps: Array = ["PL"],
 	return track(TestSeasonMint.restore(save_dir, name, str(finished_cache.get(key, ""))))
 
 
-static func labels(season: LeagueSeason) -> Array:
+static func labels(season: LeagueSeasonCore) -> Array:
 	var out: Array = []
 	for cid in season.save.actives:
 		out.append(str(PLRepository.shared().competition(str(cid)).get("season_label", "")))
@@ -140,7 +156,7 @@ static func pin_cup_final(competition_id: String, winner: String, loser: String)
 		[competition_id, winner, loser, winner])
 
 
-static func finish_places(season: LeagueSeason) -> Array:
+static func finish_places(season: LeagueSeasonCore) -> Array:
 	var places: Array = []
 	for row in season.record.standings.table("PL"):
 		places.append(str(row["club_id"]))

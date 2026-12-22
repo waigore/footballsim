@@ -17,13 +17,13 @@ func before_all() -> void:
 
 func after_all() -> void:
 	for season in opened:
-		(season as LeagueSeason).close()
+		season.close()
 	opened.clear()
 	pristine_ready = false
 	TestMarketFixture.close()
 
 
-func _fresh(name: String) -> LeagueSeason:
+func _fresh(name: String):
 	assert_true(pristine_ready, "the deals pristine season was never snapped")
 	var season := TestSeasonMint.restore(TestMarketFixture.save_dir(), name)
 	assert_not_null(season, "%s was not restored" % name)
@@ -83,7 +83,7 @@ func _terms(player_id: String, overrides: Dictionary = {}) -> Dictionary:
 	return terms
 
 
-func _propose(season: LeagueSeason, from: String, to: String, player: String,
+func _propose(season, from: String, to: String, player: String,
 		terms: Dictionary, date: String = DATE) -> String:
 	var out := MarketDeals.propose(season.save, from, to, player, terms, date)
 	assert_true(str(out.get("deal", "")) != "", "the deal was not proposed")
@@ -91,7 +91,7 @@ func _propose(season: LeagueSeason, from: String, to: String, player: String,
 
 
 func test_an_open_window_signs_a_domestic_deal() -> void:
-	var season := _fresh("Deal Sign")
+	var season = _fresh("Deal Sign")
 	var from := _club_in("PL", 0)
 	var to := _club_in("PL", 1)
 	var player := _player_at(from)
@@ -120,7 +120,7 @@ func test_an_open_window_signs_a_domestic_deal() -> void:
 
 
 func test_the_deal_board_names_a_mover_and_lists_free_agents() -> void:
-	var season := _fresh("Deal Board")
+	var season = _fresh("Deal Board")
 	var from := _club_in("PL", 0)
 	var to := _club_in("PL", 1)
 	var player := _player_at(from)
@@ -156,7 +156,7 @@ func test_the_deal_board_names_a_mover_and_lists_free_agents() -> void:
 
 
 func test_a_closed_window_refuses_the_deal() -> void:
-	var season := _fresh("Deal Window")
+	var season = _fresh("Deal Window")
 	var from := _club_in("PL", 0)
 	var to := _club_in("PL", 1)
 	var player := _player_at(from)
@@ -175,7 +175,7 @@ func test_a_closed_window_refuses_the_deal() -> void:
 
 
 func test_a_player_who_is_not_at_the_club_refuses() -> void:
-	var season := _fresh("Deal Club")
+	var season = _fresh("Deal Club")
 	var wrong := _club_in("PL", 1)
 	var to := _club_in("PL", 2)
 	var player := _player_at(_club_in("PL", 0))
@@ -186,7 +186,7 @@ func test_a_player_who_is_not_at_the_club_refuses() -> void:
 
 
 func test_a_live_deal_refuses_a_second() -> void:
-	var season := _fresh("Deal Live")
+	var season = _fresh("Deal Live")
 	var from := _club_in("PL", 0)
 	var player := _player_at(from)
 	var first := _propose(season, from, _club_in("PL", 1), player, _terms(player))
@@ -200,7 +200,7 @@ func test_a_live_deal_refuses_a_second() -> void:
 
 
 func test_incomplete_terms_refuse() -> void:
-	var season := _fresh("Deal Terms")
+	var season = _fresh("Deal Terms")
 	var from := _club_in("PL", 0)
 	var player := _player_at(from)
 	var agreed := MarketDeals.agree(
@@ -210,7 +210,7 @@ func test_incomplete_terms_refuse() -> void:
 
 
 func test_a_pay_cut_needs_consent_and_god_can_force_it() -> void:
-	var season := _fresh("Deal Consent")
+	var season = _fresh("Deal Consent")
 	var from := _club_in("PL", 0)
 	var to := _club_in("PL", 1)
 	var player := _player_at(from)
@@ -226,7 +226,7 @@ func test_a_pay_cut_needs_consent_and_god_can_force_it() -> void:
 
 
 func test_cash_refuses_a_deal_the_buyer_cannot_pay() -> void:
-	var season := _fresh("Deal Cash")
+	var season = _fresh("Deal Cash")
 	var from := _club_in("PL", 0)
 	var to := _club_in("PL", 1)
 	var player := _player_at(from)
@@ -240,7 +240,7 @@ func test_cash_refuses_a_deal_the_buyer_cannot_pay() -> void:
 
 
 func test_ffp_refuses_a_deal_over_the_headroom() -> void:
-	var season := _fresh("Deal FFP")
+	var season = _fresh("Deal FFP")
 	var buyer := ""
 	var fee := 0
 	var seller := _club_in("PL", 0)
@@ -263,7 +263,7 @@ func test_ffp_refuses_a_deal_over_the_headroom() -> void:
 
 
 func test_the_list_refuses_with_its_own_code() -> void:
-	var season := _fresh("Deal List")
+	var season = _fresh("Deal List")
 	var from := _club_in("PL", 0)
 	var player := _player_at(from)
 	var agreed := MarketDeals.agree(_propose(season, from, _club_in("PL", 1), player,
@@ -272,7 +272,7 @@ func test_the_list_refuses_with_its_own_code() -> void:
 
 
 func test_a_failed_clearance_moves_nothing() -> void:
-	var season := _fresh("Deal Clearance")
+	var season = _fresh("Deal Clearance")
 	var from := _club_in("LL", 0)
 	var to := _club_in("PL", 0)
 	var player := _player_at(from)
@@ -297,7 +297,7 @@ func test_a_failed_clearance_moves_nothing() -> void:
 
 
 func test_a_refused_registration_leaves_him_ineligible() -> void:
-	var season := _fresh("Deal Registration")
+	var season = _fresh("Deal Registration")
 	var from := _club_in("PL", 0)
 	var to := _club_in("PL", 1)
 	var player := _player_at(from)
@@ -317,7 +317,7 @@ func test_a_refused_registration_leaves_him_ineligible() -> void:
 
 
 func test_an_injected_fault_rolls_back_every_write() -> void:
-	var season := _fresh("Deal Fault")
+	var season = _fresh("Deal Fault")
 	var from := _club_in("PL", 0)
 	var to := _club_in("PL", 1)
 	var player := _player_at(from)
@@ -342,7 +342,7 @@ func test_an_injected_fault_rolls_back_every_write() -> void:
 
 
 func test_an_injected_pre_signed_fault_closes_the_crash_window() -> void:
-	var season := _fresh("Deal Pre Signed")
+	var season = _fresh("Deal Pre Signed")
 	var from := _club_in("PL", 0)
 	var to := _club_in("PL", 1)
 	var player := _player_at(from)
@@ -373,7 +373,7 @@ func test_an_injected_pre_signed_fault_closes_the_crash_window() -> void:
 
 
 func test_a_registration_write_failure_rolls_back_the_whole_commit() -> void:
-	var season := _fresh("Deal Registration Write")
+	var season = _fresh("Deal Registration Write")
 	var from := _club_in("PL", 0)
 	var to := _club_in("PL", 1)
 	var player := _player_at(from)
@@ -403,7 +403,7 @@ func test_a_registration_write_failure_rolls_back_the_whole_commit() -> void:
 
 
 func test_a_second_seal_is_a_duplicate_that_moves_nothing() -> void:
-	var season := _fresh("Deal Repeat Seal")
+	var season = _fresh("Deal Repeat Seal")
 	var from := _club_in("PL", 0)
 	var to := _club_in("PL", 1)
 	var player := _player_at(from)
@@ -441,7 +441,7 @@ func test_the_signed_write_sits_inside_one_transaction() -> void:
 
 
 func test_a_mid_season_move_keeps_the_old_line_and_the_history() -> void:
-	var season := _fresh("Deal History")
+	var season = _fresh("Deal History")
 	var from := _club_in("PL", 0)
 	var to := _club_in("PL", 1)
 	var player := _player_at(from)
@@ -469,7 +469,7 @@ func test_a_mid_season_move_keeps_the_old_line_and_the_history() -> void:
 
 
 func test_a_mover_keeps_his_number_when_it_is_free() -> void:
-	var season := _fresh("Deal Number")
+	var season = _fresh("Deal Number")
 	var pair := _number_pair()
 	var from := str(pair.get("from", ""))
 	var to := str(pair.get("to", ""))
@@ -492,7 +492,7 @@ func test_a_mover_keeps_his_number_when_it_is_free() -> void:
 	assert_between(after, 1, 99, "the new number is off the shirt list")
 
 
-func _seal_player(season: LeagueSeason, from: String, to: String, player: String) -> Dictionary:
+func _seal_player(season, from: String, to: String, player: String) -> Dictionary:
 	var contract := MarketDealRecords.active_contract(player)
 	var terms := _terms(player, {"wage": int(contract.get("wage", 1)), "fee": 100_000})
 	var deal := _propose(season, from, to, player, terms)
@@ -527,7 +527,7 @@ func _number_pair() -> Dictionary:
 
 
 func test_god_can_block_a_deal_and_the_engine_keeps_the_veto() -> void:
-	var season := _fresh("Deal Block")
+	var season = _fresh("Deal Block")
 	var from := _club_in("PL", 0)
 	var to := _club_in("PL", 1)
 	var player := _player_at(from)
@@ -544,7 +544,7 @@ func test_god_can_block_a_deal_and_the_engine_keeps_the_veto() -> void:
 
 
 func test_the_player_page_reads_the_transfer_block() -> void:
-	var season := _fresh("Deal Page")
+	var season = _fresh("Deal Page")
 	var from := _club_in("PL", 0)
 	var to := _club_in("PL", 1)
 	var player := _player_at(from)
@@ -569,7 +569,7 @@ func test_the_player_page_reads_the_transfer_block() -> void:
 
 
 func test_the_engine_refuses_a_deal_it_does_not_have() -> void:
-	var season := _fresh("Deal Empty")
+	var season = _fresh("Deal Empty")
 	assert_eq(str(MarketDeals.negotiate("", DATE).get("reason", "")), "no_deal",
 		"an empty deal negotiated")
 	assert_eq(str(MarketDeals.agree("", DATE).get("reason", "")), "no_deal", "an empty deal agreed")
@@ -596,7 +596,7 @@ func test_the_engine_refuses_a_deal_it_does_not_have() -> void:
 
 
 func test_negotiate_rewrite_and_the_timeline() -> void:
-	var season := _fresh("Deal Timeline")
+	var season = _fresh("Deal Timeline")
 	var from := _club_in("PL", 0)
 	var to := _club_in("PL", 1)
 	var player := _player_at(from)
@@ -623,7 +623,7 @@ func test_negotiate_rewrite_and_the_timeline() -> void:
 
 
 func test_a_free_agent_signs_outside_the_window() -> void:
-	var season := _fresh("Deal Free Agent")
+	var season = _fresh("Deal Free Agent")
 	var to := _club_in("PL", 1)
 	var seller := _club_in("PL", 0)
 	var player := str(PLDatabase.row(
@@ -664,7 +664,7 @@ func _wage_pair() -> Dictionary:
 
 
 func test_the_wage_budget_refuses_a_deal_that_would_pass_it() -> void:
-	var season := _fresh("Deal Wage Ceiling")
+	var season = _fresh("Deal Wage Ceiling")
 	var pair := _wage_pair()
 	var from := str(pair["from"])
 	var to := str(pair["to"])
@@ -688,7 +688,7 @@ func test_the_wage_budget_refuses_a_deal_that_would_pass_it() -> void:
 
 
 func test_the_wage_budget_rechecks_at_the_seal() -> void:
-	var season := _fresh("Deal Wage Seal")
+	var season = _fresh("Deal Wage Seal")
 	var pair := _wage_pair()
 	var player := str(pair["player"])
 	var deal := _propose(season, str(pair["from"]), str(pair["to"]), player, _terms(player))
@@ -705,7 +705,7 @@ func test_the_wage_budget_rechecks_at_the_seal() -> void:
 
 
 func test_force_signs_over_the_wage_budget_and_stamps_the_override() -> void:
-	var season := _fresh("Deal Wage Forced")
+	var season = _fresh("Deal Wage Forced")
 	var pair := _wage_pair()
 	var player := str(pair["player"])
 	var terms := _terms(player, {"wage": int(pair["room"]) / 52 + 1000})
@@ -729,7 +729,7 @@ func test_an_obligation_skips_the_wage_budget() -> void:
 
 
 func test_sealed_checks_read_the_signing_state_not_seller_membership() -> void:
-	var season := _fresh("Deal Sealed")
+	var season = _fresh("Deal Sealed")
 	var from := _club_in("PL", 0)
 	var to := _club_in("PL", 1)
 	var player := _player_at(from)
@@ -773,7 +773,7 @@ func test_sealed_checks_read_the_signing_state_not_seller_membership() -> void:
 
 
 func test_sealed_force_overrides_show_their_notes() -> void:
-	var season := _fresh("Deal Sealed Force")
+	var season = _fresh("Deal Sealed Force")
 	var from := _club_in("PL", 0)
 	var to := _club_in("PL", 1)
 	var player := _player_at(from)

@@ -3,6 +3,8 @@ extends RefCounted
 
 signal event_fired(e: Dictionary)
 signal ball_kicked(strength: float)
+signal trace_fired(entry: Dictionary)
+signal trace_frame(tick: int)
 
 const L := MatchPitchSheet.L
 const W := MatchPitchSheet.W
@@ -90,11 +92,24 @@ var out_state: Dictionary = {}
 var added: Array = [-1.0, -1.0, 0.0, 0.0]
 
 
-var requires_winner := false
+var decider: MatchDeciderSheet = MatchDeciderSheet.new()
+var requires_winner: bool:
+	get:
+		return decider.requires_winner
+	set(value):
+		decider.requires_winner = value
 var bench_rules: Dictionary = {}
-var et_grant_done := false
+var et_grant_done: bool:
+	get:
+		return decider.et_grant_done
+	set(value):
+		decider.et_grant_done = value
 
-var winner := -1
+var winner: int:
+	get:
+		return decider.winner
+	set(value):
+		decider.winner = value
 var kickoff_team = 0
 var possession_team = 0
 var possession_loose = true
@@ -121,6 +136,8 @@ var second_half_jitter := 0.0
 var injury_timer := 45.0
 var commentary_key = 0
 var verbose := false
+var trace_enabled := false
+var trace_seq := 0
 var record_trails := true
 var shot_buckets := {}
 var gk_debug := []
@@ -143,6 +160,11 @@ var penalty_double_pending := false
 var penalty_live := false
 var penalty_live_taker_id := -1
 var penalty_live_team := -1
+
+
+func _trace(kind: String, fields: Dictionary) -> void:
+	trace_seq += 1
+	trace_fired.emit(MatchTrace.entry(self, kind, fields))
 
 
 func _period_added() -> float:
@@ -197,38 +219,20 @@ func _note_touch(p: MatchPlayer) -> void:
 	ball.shot_branch = ""
 	(ball.last_touch_by_team as Array)[team] = p.id
 	(ball.last_touch_time_by_team as Array)[team] = clock
-	if clock < float(recovery_until.get(p.id, -1.0)) - MatchContact.LOCKOUT_EPS:
+	if MatchContactSheet.touch_breach(p, clock, recovery_until):
 		recovery_breaches += 1
 	if phase == "play" and not out_of_play:
 		_note_duel_touch(p)
 
 
 func _note_duel_touch(p: MatchPlayer) -> void:
-	if directed:
-		return
-	var a: int = int(duel_state.get("a", -1))
-	var b: int = int(duel_state.get("b", -1))
-	var team: int = int(duel_state.get("team", -1))
-	if a >= 0 and p.id != a and (b < 0 or p.id != b) \
-			and (b >= 0 or p.team == team):
-		_reset_duel()
-	duel_state = MatchContact.duel_touch(duel_state, p.id, p.team, clock)
+	duel_state = MatchContactSheet.duel_touch_update(duel_state, p, clock, directed)
 
 
 func _reset_duel(resolved: bool = false, backstop: String = "",
 		reason: String = "event", extra: Dictionary = {}) -> void:
-	var b: int = int(duel_state.get("b", -1))
-	if b >= 0 and MatchContactConstraints.enabled and not directed:
-		var record: Dictionary = {
-			"active": true, "resolved": resolved, "backstop": backstop,
-			"reason": reason,
-			"elapsed": clock - float(duel_state.get("started", clock)),
-			"transfers": int(duel_state.get("transfers", 0)),
-		}
-		for key in extra.keys():
-			record[key] = extra[key]
-		MatchContactConstraints.audit("duel", record)
-	duel_state = {}
+	duel_state = MatchContactSheet.duel_reset(duel_state, clock, resolved, backstop, reason,
+		extra, directed)
 
 
 func _arm_keeper_feet_guard(gk: MatchPlayer) -> void:
@@ -318,13 +322,6 @@ func _fill_attr_cache(p: MatchPlayer) -> void:
 	p.ctrl_radius = Attrs.control_radius(p)
 	p.drain_phy = AttrStamina.factor(p)
 	p.aerial = Attrs.aerial(p)
-
-
-func _carried_condition(key: String) -> float:
-	var carried: Variant = bench_rules.get("stamina", {})
-	if carried is Dictionary and (carried as Dictionary).has(key):
-		return clampf(float((carried as Dictionary)[key]), 0.0, 1.0)
-	return 1.0
 
 
 func _gk_of(t: int):

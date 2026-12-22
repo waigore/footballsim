@@ -44,7 +44,11 @@
    "GSL": 2.1,
    "GSL2": 1.1,
    "CZ1": 2.1,
-   "CZ2": 1.1
+   "CZ2": 1.1,
+   "ELS": 2.0,
+   "OBO": 1.05,
+   "ABL": 2.1,
+   "AL2": 1.1
   },
   "ticket_price": {
    "BL": 32,
@@ -79,7 +83,11 @@
    "GSL": 20,
    "GSL2": 10,
    "CZ1": 18,
-   "CZ2": 9
+   "CZ2": 9,
+   "ELS": 20,
+   "OBO": 10,
+   "ABL": 22,
+   "AL2": 11
   }
  },
  "wage": {
@@ -129,7 +137,11 @@
    "GSL": 19000000,
    "GSL2": 3000000,
    "CZ1": 20000000,
-   "CZ2": 3000000
+   "CZ2": 3000000,
+   "ELS": 18000000,
+   "OBO": 3000000,
+   "ABL": 20000000,
+   "AL2": 3500000
   },
   "default_pool": 4000000,
   "cup": {
@@ -149,7 +161,9 @@
    "SLC": 1500000,
    "TK": 3000000,
    "GFC": 2500000,
-   "CZC": 2500000
+   "CZC": 2500000,
+   "NMC": 2500000,
+   "OFC": 2500000
   },
   "supercup": {
    "CS": 2000000,
@@ -494,7 +508,15 @@
    "GSL": 5,
    "GSL2": 5,
    "GFC": 5,
-   "GSC": 5
+   "GSC": 5,
+   "CZ1": 5,
+   "CZ2": 5,
+   "CZC": 5
+  },
+  "on_pitch_non_eu_by_competition": {
+   "CZ1": true,
+   "CZ2": true,
+   "CZC": true
   },
   "slots_by_competition": {
    "TSL": 28,
@@ -514,6 +536,10 @@
   },
   "matchday_foreign_cap_by_competition": {
    "TL1": 6
+  },
+  "non_local_cap_by_competition": {
+   "ELS": 9,
+   "OBO": 9
   }
  },
  "ffp": {

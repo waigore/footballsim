@@ -5,7 +5,7 @@ var SAVE_DIR := TestScratch.dir("saves_uefa_ledger")
 var CACHE_DIR := TestScratch.dir("cache_uefa_ledger")
 const SEED := 909091
 
-var season: LeagueSeason = null
+var season = null
 var played := false
 
 
@@ -16,7 +16,7 @@ func before_all() -> void:
 	TestScratch.clear(CACHE_DIR)
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	season = LeagueSeason.create("_uefa_ledger", "generated", "fixture_days", SEED,
+	season = TestUefaMint.create("_uefa_ledger", "generated", "fixture_days", SEED,
 		["PL"], false, [], true)
 	assert_not_null(season, "no ledger season")
 
@@ -95,6 +95,15 @@ func test_the_pots_read_monotonic_in_the_seeding_value() -> void:
 		var current := float(values.get(str(order[index]), 0.0))
 		assert_gte(previous + 0.0001, current,
 			"the pot order climbs above a better seeding value at %d" % index)
+
+
+func test_the_table_owner_reads_the_same_club_window() -> void:
+	_play_once()
+	LeagueUefaCoefficients.settle(season.save, "UCL", 0)
+	var owned := LeagueUefaTable.club_five_year(season.save, 0)
+	var delegated := LeagueUefaCoefficients.club_five_year(season.save, 0)
+	assert_false(owned.is_empty(), "the table owner read no club window")
+	assert_eq(owned, delegated, "the table owner and coefficients read different windows")
 
 
 func test_a_reload_reproduces_the_ledger() -> void:

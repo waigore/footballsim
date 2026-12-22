@@ -48,6 +48,8 @@ func pass_ball(p: MatchPlayer, target_point: Vector2, lofted: bool = false, rece
 	p.state = "pass"
 	p.stats["passes"] += 1
 	stats[p.team]["passes"] += 1
+	if trace_enabled:
+		_trace("pass", MatchTrace.pass_fields(p, kind, lofted, aim, receiver, dist, pressure, sigma, ball))
 	possession_team = p.team
 	if mark_offside:
 		_mark_offside_at_kick(p)
@@ -251,11 +253,10 @@ func opponent_goal_angle_for(pos: Vector2, goal: Vector2) -> float:
 
 
 func clear_ball(p: MatchPlayer, point: Vector2, mark_offside: bool = true) -> void:
-	var dist: float = p.pos.distance_to(point)
-	ball.vz = sqrt(2.0 * 9.81 * clampf(dist * 0.22, 4.0, 11.0))
-	var flight = 2.0 * ball.vz / 9.81
-	ball.vel = (point - p.pos).normalized() * clampf(dist / maxf(flight, 0.2), 8.0, 28.0)
-	ball.z = 0.2
+	var kick := MatchRestartSheet.clear_ball_velocity(p.pos, point)
+	ball.vz = float(kick["vz"])
+	ball.vel = kick["vel"]
+	ball.z = float(kick["z"])
 	ball.owner_id = -1
 	_note_touch(p)
 	_note_play(p, "kick")

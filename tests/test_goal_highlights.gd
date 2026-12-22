@@ -5,7 +5,7 @@ var SAVE_DIR := TestScratch.dir("saves_test_clips_issue89")
 var CACHE_DIR := TestScratch.dir("cache_test_clips_issue89")
 const SEED := 4242
 
-var season: LeagueSeason = null
+var season: LeagueSeasonReport = null
 var home_xi: Array = []
 var away_xi: Array = []
 
@@ -25,7 +25,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	season = LeagueSeason.create("Clip Season", "generated", "fixture_days", SEED)
+	season = LeagueSeasonReport.create("Clip Season", "generated", "fixture_days", SEED)
 	home_xi = LineupPick.pick(TeamData.get_team("ENG-MUN1"))
 	away_xi = LineupPick.pick(TeamData.get_team("ENG-MCI1"))
 
@@ -1010,9 +1010,9 @@ func test_reopening_the_save_replays_the_same_clip() -> void:
 	assert_false(before.is_empty(), "no clip was stored to reopen")
 	var slug := season.save.slug
 	season.close()
-	season = LeagueSeason.open(slug)
+	season = LeagueSeasonReport.open(slug)
 	assert_not_null(season, "the save did not reopen")
-	LeagueSeason.active = season
+	LeagueSeasonReport.active = season
 	var after := GoalHighlight.pack(season.goal_clip(fixture, index))
 	assert_true(before == after, "reopening changed the stored clip")
 	var pack := season.goal_clip(fixture, index)

@@ -49,6 +49,7 @@ static func _apply_drops(season: LeagueSeason, payload: Dictionary) -> void:
 		BelgiumBTeams.META, BelgiumBTeams.DROP_REASON)
 	if not bel_drop.is_empty():
 		payload["bel_b_drop"] = bel_drop
+	ReserveFloor.resolve_all(season, payload)
 
 
 static func _apply_permanence(season: LeagueSeason, permanence: Dictionary) -> void:
@@ -65,7 +66,7 @@ static func _apply_permanence(season: LeagueSeason, permanence: Dictionary) -> v
 
 
 static func apply_hemisphere(season: LeagueSeason, comps: Array) -> Dictionary:
-	if season == null or season.save == null or season.record == null:
+	if season == null or season.save == null or season.record == null or comps.is_empty():
 		return {}
 	var key := "%s_%s" % [LINKED_KEY, SeasonHemisphere.of(str(comps[0]))]
 	var stored: Variant = season.save.meta.get(key, "")
@@ -73,17 +74,19 @@ static func apply_hemisphere(season: LeagueSeason, comps: Array) -> Dictionary:
 		var parsed: Variant = JSON.parse_string(str(stored))
 		if parsed is Dictionary:
 			return parsed
-	var payload := build_hemisphere(season, comps)
+	var payload: Dictionary = SeasonHemisphere.scoped(season, comps, func() -> Dictionary:
+		return build_hemisphere(season))
 	season.save.put_meta(key, JSON.stringify(payload))
 	return payload
 
 
-static func build_hemisphere(season: LeagueSeason, comps: Array) -> Dictionary:
-	var payload := {}
-	var direct := LeagueDirectSwap.build_hemisphere(season, comps)
-	if not direct.is_empty():
-		payload["direct_swap"] = direct
-		LeagueDirectSwap.apply(season, direct)
+static func build_hemisphere(season: LeagueSeason) -> Dictionary:
+	var payload := build(season)
+	if payload.is_empty():
+		return payload
+	write_reports(season, payload)
+	_apply_moves(season, payload)
+	_apply_drops(season, payload)
 	return payload
 
 
@@ -145,6 +148,9 @@ static func build(season: LeagueSeason) -> Dictionary:
 	var euro_playoff := _dutch_europe_playoff(season)
 	if not euro_playoff.is_empty():
 		payload["europe_playoff"] = euro_playoff
+	var austrian := AustrianEuropePlayoff.settle(season)
+	if not austrian.is_empty():
+		payload[AustrianEuropePlayoff.KEY] = austrian
 	var playouts := LeagueSerieB.playouts(season)
 	if not playouts.is_empty():
 		payload["playout"] = playouts

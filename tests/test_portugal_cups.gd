@@ -6,7 +6,7 @@ var CACHE_DIR := TestScratch.dir("cache_test_portugal_cups")
 const SEED := 6161
 const PORTUGUESE := ["LP1", "LP2"]
 
-var season: LeagueSeason = null
+var season = null
 
 
 func before_all() -> void:
@@ -16,7 +16,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	season = LeagueSeason.create("Portuguese Cups", "generated", "fixture_days", SEED, PORTUGUESE,
+	season = TestCupMint.create("Portuguese Cups", "generated", "fixture_days", SEED, PORTUGUESE,
 		true, ["Portugal"])
 	_seed_archive()
 

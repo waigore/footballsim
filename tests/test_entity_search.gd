@@ -5,7 +5,7 @@ var CACHE_DIR := TestScratch.dir("cache_test_entity_search")
 var SAVE_DIR := TestScratch.dir("saves_test_entity_search")
 const SEED := 1098
 
-var season: LeagueSeason = null
+var season: LeagueSeasonCore = null
 
 
 func before_all() -> void:
@@ -22,7 +22,7 @@ func after_all() -> void:
 	if season != null:
 		season.close()
 		season = null
-	LeagueSeason.active = null
+	LeagueSeasonCore.active = null
 	LeagueSaveBoot.close()
 	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR

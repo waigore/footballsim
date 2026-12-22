@@ -2,10 +2,17 @@ class_name GeometryCupScopes
 extends RefCounted
 
 
+const FIELDS := {"GFC": 50, "CZC": 48, "OFC": 64}
+const NO_SUPER_CUP := ["Czechia", "Austria"]
+
+
 static func cup_breaches() -> Array:
 	var found: Array = []
 	for row in PLRepository.shared().cups():
 		var cid := str(row.get("id", ""))
+		if LeagueCup.kind(cid) == "supercup" and NO_SUPER_CUP.has(str(row.get("country", ""))):
+			found.append(SeasonGeometryConstraints.breach(SeasonGeometryConstraints.ID_CUP,
+				"%s ships a super cup but %s plays none" % [cid, str(row.get("country", ""))]))
 		var rules: Variant = (row as Dictionary).get("rules", {})
 		if not (rules is Dictionary):
 			continue
@@ -37,16 +44,17 @@ static func cup_breaches() -> Array:
 			if not known.has(str(club)):
 				found.append(SeasonGeometryConstraints.breach(SeasonGeometryConstraints.ID_CUP,
 					"%s enters %s but is not a club" % [str(club), cid]))
-			if cid == "GFC" and ReserveBTeams.is_filial(str(club)):
+			if FIELDS.has(cid) and ReserveBTeams.is_filial(str(club)):
 				found.append(SeasonGeometryConstraints.breach(SeasonGeometryConstraints.ID_CUP,
 					"reserve side %s enters %s" % [str(club), cid]))
-		if cid == "GFC":
+		if FIELDS.has(cid):
 			var total := 0
 			for rnd in rounds.keys():
 				total += (rounds[rnd] as Array).size()
-			if total != 50:
+			if total != int(FIELDS[cid]):
 				found.append(SeasonGeometryConstraints.breach(SeasonGeometryConstraints.ID_CUP,
-					"%s holds %d entrants but its 50-club field says 50" % [cid, total]))
+					"%s holds %d entrants but its %d-club field says %d"
+					% [cid, total, int(FIELDS[cid]), int(FIELDS[cid])]))
 	found.append_array(_host_breaches())
 	return found
 

@@ -27,7 +27,7 @@ func _hex(color: Color) -> String:
 
 
 
-func _force_pressure(season: LeagueSeason, club_id: String, points: int,
+func _force_pressure(season: LeagueSeasonClock, club_id: String, points: int,
 		played: int = 10) -> void:
 	PLDatabase.execute(
 		"UPDATE club_finance SET reputation = (SELECT MAX(reputation) FROM club_finance "
@@ -337,7 +337,7 @@ class FakeScreen extends RefCounted:
 	const MODE_STATS := LeagueModes.MODE_STATS
 	const MODE_REPORT := LeagueModes.MODE_REPORT
 	var sheets := LeagueSheets.new()
-	var season: LeagueSeason = null
+	var season: LeagueSeasonClock = null
 	var mode := LeagueModes.MODE_JOBS
 	var touch := false
 	var ui_scale := 1.0
@@ -356,7 +356,7 @@ class FakeScreen extends RefCounted:
 	var manager_requests := FakeSignal.new()
 	var pages = null
 	var refreshes := 0
-	func _init(owner: LeagueSeason) -> void:
+	func _init(owner: LeagueSeasonClock) -> void:
 		season = owner
 		pages = self
 	func design_vp() -> Vector2:
@@ -373,7 +373,7 @@ class FakeScreen extends RefCounted:
 		pass
 	func show_roundup(_reports: Array) -> void:
 		pass
-	func open_season(_target: LeagueSeason, _show_podium: bool = false) -> void:
+	func open_season(_target: LeagueSeasonClock, _show_podium: bool = false) -> void:
 		pass
 	func delete_confirm_open() -> bool:
 		return false
@@ -390,7 +390,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var built := LeagueSeason.create("_jobs_ui_pristine", "generated", "fixture_days", SEED,
+	var built := LeagueSeasonClock.create("_jobs_ui_pristine", "generated", "fixture_days", SEED,
 		["PL"], false)
 	assert_not_null(built, "the jobs UI pristine season was not created")
 	TestSeasonMint.snapshot(built, SAVE_DIR, PRISTINE)
@@ -401,7 +401,7 @@ func before_all() -> void:
 func after_all() -> void:
 	ConstraintOracles.assert_on_breach = true
 	for season in opened:
-		(season as LeagueSeason).close()
+		(season as LeagueSeasonClock).close()
 	opened.clear()
 	_clean()
 	TestScratch.save_dir = ""
@@ -415,7 +415,7 @@ func _clean() -> void:
 	TestScratch.clear(CACHE_DIR)
 
 
-func _fresh(name: String) -> LeagueSeason:
+func _fresh(name: String) -> LeagueSeasonClock:
 	assert_true(pristine_ready, "the jobs UI pristine season was never snapped")
 	var season := TestSeasonMint.restore(SAVE_DIR, name, PRISTINE)
 	assert_not_null(season, "%s was not restored" % name)
@@ -423,11 +423,11 @@ func _fresh(name: String) -> LeagueSeason:
 	return season
 
 
-func _fake(season: LeagueSeason) -> FakeScreen:
+func _fake(season: LeagueSeasonClock) -> FakeScreen:
 	return FakeScreen.new(season)
 
 
-func _club(season: LeagueSeason, index: int) -> String:
+func _club(season: LeagueSeasonClock, index: int) -> String:
 	return str(PLRepositoryDoors.shared().club_ids(str(season.save.actives[0]))[index])
 
 

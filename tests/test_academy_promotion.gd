@@ -17,7 +17,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var built := LeagueSeason.create("_academy_pristine", "generated", "fixture_days", SEED,
+	var built := LeagueSeasonCore.create("_academy_pristine", "generated", "fixture_days", SEED,
 		["PL"], false)
 	assert_not_null(built, "the academy pristine was not created")
 	TestSeasonMint.snapshot(built, SAVE_DIR)
@@ -27,7 +27,7 @@ func before_all() -> void:
 
 func after_all() -> void:
 	for season in opened:
-		(season as LeagueSeason).close()
+		season.close()
 	opened.clear()
 	open_ready = false
 	_clean()
@@ -42,7 +42,7 @@ func _clean() -> void:
 	TestScratch.clear(CACHE_DIR)
 
 
-func _fresh(name: String) -> LeagueSeason:
+func _fresh(name: String) -> LeagueSeasonCore:
 	assert_true(open_ready, "the academy pristine was never minted")
 	var restored := TestSeasonMint.restore(SAVE_DIR, name)
 	assert_not_null(restored, "%s was not restored" % name)
@@ -87,7 +87,7 @@ func test_the_roster_column_reads_the_whole_tree() -> void:
 		"an academy player read as senior")
 
 
-func _promote_ready_id(_season: LeagueSeason) -> String:
+func _promote_ready_id(_season: LeagueSeasonCore) -> String:
 	return str(PLDatabase.row(
 		"SELECT id FROM player WHERE roster = 'senior' ORDER BY id LIMIT 1;").get("id", ""))
 

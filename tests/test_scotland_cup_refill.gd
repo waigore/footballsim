@@ -6,7 +6,7 @@ var CACHE_DIR := TestScratch.dir("cache_test_scotland_cup_refill")
 const SEED := 9393
 const SCOTTISH := ["SPL", "SCH"]
 
-var season: LeagueSeason = null
+var season = null
 
 
 func before_all() -> void:
@@ -16,7 +16,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
-	season = LeagueSeason.create("Scottish Cup Refill", "generated", "fixture_days", SEED,
+	season = TestCupMint.create("Scottish Cup Refill", "generated", "fixture_days", SEED,
 		SCOTTISH, true, ["Scotland"])
 	_seed_archive()
 

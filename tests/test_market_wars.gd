@@ -12,7 +12,7 @@ func before_all() -> void:
 func after_all() -> void:
 	TestMarketFixture.close_all(opened)
 
-func _fresh(name: String) -> LeagueSeason:
+func _fresh(name: String):
 	var season := TestMarketFixture.fresh(name)
 	assert_not_null(season, "%s was not restored" % name)
 	opened.append(season)
@@ -37,11 +37,11 @@ func _terms(player_id: String, fee: int) -> Dictionary:
 		"agent_fee": 0, "signing_bonus": 0, "sell_on": 0.0,
 		"clause_met": 1 if MarketAttribution.clause_met(player_id, fee) else 0}
 
-func _open(season: LeagueSeason, buyer: String, player: String, fee: int = 6_000_000) -> Dictionary:
+func _open(season, buyer: String, player: String, fee: int = 6_000_000) -> Dictionary:
 	return MarketWars.open(season.save, buyer, player, _terms(player, fee), DATE)
 
 func test_a_meaningful_bid_opens_and_joins_one_war() -> void:
-	var season := _fresh("War Open")
+	var season = _fresh("War Open")
 	var seller := _club(0)
 	var player := _player_at(seller)
 	var opened_war := _open(season, _club(1), player)
@@ -59,7 +59,7 @@ func test_a_meaningful_bid_opens_and_joins_one_war() -> void:
 	assert_eq(MarketWars.bids(war_id, true).size(), 3, "the third bidder did not join")
 
 func test_the_open_board_names_the_player_seller_lead_and_bid_count() -> void:
-	var season := _fresh("War Board")
+	var season = _fresh("War Board")
 	var seller := _club(0)
 	var player := _player_at(seller)
 	var opened_war := _open(season, _club(1), player)
@@ -81,7 +81,7 @@ func test_the_open_board_names_the_player_seller_lead_and_bid_count() -> void:
 
 
 func test_the_recent_board_returns_a_closed_war_by_its_close_date() -> void:
-	var season := _fresh("War Recent Board")
+	var season = _fresh("War Recent Board")
 	var seller := _club(0)
 	var player := _player_at(seller)
 	var opened_war := _open(season, _club(1), player)
@@ -100,8 +100,8 @@ func test_the_recent_board_returns_a_closed_war_by_its_close_date() -> void:
 
 
 func test_the_board_readers_stay_empty_before_the_tables_exist() -> void:
-	var season := _fresh("War Board Empty")
-	var index := season.save.season_index()
+	var season = _fresh("War Board Empty")
+	var index = season.save.season_index()
 	var save_path := PLDatabase.current_path()
 	PLDatabase.close()
 	var empty_dir := TestScratch.dir("market_board_empty_613")
@@ -126,7 +126,7 @@ func test_the_board_readers_stay_empty_before_the_tables_exist() -> void:
 
 
 func test_open_wars_persist_across_a_restore() -> void:
-	var season := _fresh("War Persist")
+	var season = _fresh("War Persist")
 	var seller := _club(0)
 	var player := _player_at(seller)
 	var opened_war := _open(season, _club(1), player)
@@ -140,7 +140,7 @@ func test_open_wars_persist_across_a_restore() -> void:
 	assert_eq(MarketWars.bids(war_id, true).size(), 1, "the persisted bid is missing")
 
 func test_raise_and_withdraw_move_a_bid() -> void:
-	var season := _fresh("War Raise")
+	var season = _fresh("War Raise")
 	var player := _player_at(_club(0))
 	var opened_war := _open(season, _club(1), player)
 	var war_id := str(opened_war.get("war", ""))
@@ -156,7 +156,7 @@ func test_raise_and_withdraw_move_a_bid() -> void:
 	assert_gte(events.size(), 4, "the timeline lost a step")
 
 func test_resolve_signs_the_winner_through_the_deal_path() -> void:
-	var season := _fresh("War Resolve")
+	var season = _fresh("War Resolve")
 	var seller := _club(0)
 	var player := _player_at(seller)
 	var opened_war := _open(season, _club(1), player)
@@ -176,7 +176,7 @@ func test_resolve_signs_the_winner_through_the_deal_path() -> void:
 			"the winner did not move the player")
 
 func test_a_club_cap_refuses_and_never_writes_a_same_day_deal() -> void:
-	var season := _fresh("War Cap")
+	var season = _fresh("War Cap")
 	var seller := _club(0)
 	var buyer := _club(1)
 	for i in range(3):
@@ -191,7 +191,7 @@ func test_a_club_cap_refuses_and_never_writes_a_same_day_deal() -> void:
 		"a cap hit fell back to a same-day seal")
 
 func test_committed_money_nets_off_the_budget() -> void:
-	var season := _fresh("War Budget")
+	var season = _fresh("War Budget")
 	var buyer := _club(1)
 	var before := MarketNeeds.budget(buyer)
 	var out := _open(season, buyer, _player_at(_club(0), 0))
@@ -200,7 +200,7 @@ func test_committed_money_nets_off_the_budget() -> void:
 	assert_lt(MarketNeeds.budget(buyer), before, "the budget ignored the committed bid")
 
 func test_a_block_carries_a_player_veto_for_every_buyer() -> void:
-	var season := _fresh("War Block")
+	var season = _fresh("War Block")
 	var seller := _club(0)
 	var player := _player_at(seller)
 	var opened_war := _open(season, _club(1), player)
@@ -234,7 +234,7 @@ func test_the_seller_matrix_excludes_wage_and_reads_the_derby() -> void:
 		"an empty buyer still reads as meaningful")
 
 func test_force_settles_a_chosen_bid() -> void:
-	var season := _fresh("War Force")
+	var season = _fresh("War Force")
 	var player := _player_at(_club(0))
 	var opened_war := _open(season, _club(1), player)
 	var war_id := str(opened_war.get("war", ""))
@@ -248,7 +248,7 @@ func test_force_settles_a_chosen_bid() -> void:
 	assert_eq(str(final.get("god", "")), "force", "force did not mark the war")
 
 func test_withdrawing_the_last_bid_collapses_the_war() -> void:
-	var season := _fresh("War Collapse")
+	var season = _fresh("War Collapse")
 	var player := _player_at(_club(0))
 	var opened_war := _open(season, _club(1), player)
 	var war_id := str(opened_war.get("war", ""))
@@ -257,7 +257,7 @@ func test_withdrawing_the_last_bid_collapses_the_war() -> void:
 	assert_true(MarketWars.bids(war_id, true).is_empty(), "a collapsed war still has active bids")
 
 func test_raise_with_no_active_bid_joins() -> void:
-	var season := _fresh("War Raise Join")
+	var season = _fresh("War Raise Join")
 	var player := _player_at(_club(0))
 	var opened_war := _open(season, _club(1), player)
 	var war_id := str(opened_war.get("war", ""))
@@ -266,7 +266,7 @@ func test_raise_with_no_active_bid_joins() -> void:
 	assert_eq(MarketWars.bids(war_id, true).size(), 2, "the raise-join lost a bid")
 
 func test_due_resolves_a_war_on_its_close_day() -> void:
-	var season := _fresh("War Due")
+	var season = _fresh("War Due")
 	var player := _player_at(_club(0))
 	var opened_war := _open(season, _club(1), player)
 	var war_id := str(opened_war.get("war", ""))
@@ -282,7 +282,7 @@ func test_due_resolves_a_war_on_its_close_day() -> void:
 	assert_true(bool(again.get("skipped", false)), "due did not skip a second pass")
 
 func test_bidder_score_ranks_an_active_bid() -> void:
-	var season := _fresh("War Score")
+	var season = _fresh("War Score")
 	var seller := _club(0)
 	var player := _player_at(seller)
 	var opened_war := _open(season, _club(1), player)
@@ -311,7 +311,7 @@ func _small_buyer() -> String:
 		[]).get("club_id", ""))
 
 func test_the_season_settle_collapses_every_open_war() -> void:
-	var season := _fresh("War Settle")
+	var season = _fresh("War Settle")
 	var seller := _club(0)
 	var player := _player_at(seller)
 	var war_id := str(_open(season, _club(1), player).get("war", ""))
@@ -335,7 +335,7 @@ func _news_count(kind: String) -> int:
 		"SELECT COUNT(*) AS n FROM market_news WHERE kind = ?;", [kind]).get("n", 0))
 
 func test_every_war_step_writes_one_feed_item() -> void:
-	var season := _fresh("War News Kinds")
+	var season = _fresh("War News Kinds")
 	var player := _player_at(_club(0))
 	var war_id := str(_open(season, _club(1), player).get("war", ""))
 	assert_eq(_news_count(MarketNews.INTEREST_OPEN), 1, "the opening bid wrote no headline")
@@ -363,7 +363,7 @@ func test_every_war_step_writes_one_feed_item() -> void:
 	assert_eq(_news_count(MarketNews.FORCED), 1, "a forced winner wrote no headline")
 
 func test_a_resolved_war_writes_one_headline_not_a_deal_line() -> void:
-	var season := _fresh("War One Headline")
+	var season = _fresh("War One Headline")
 	var player := _player_at(_club(0))
 	var war_id := str(_open(season, _club(1), player).get("war", ""))
 	MarketWars.join(war_id, _club(2), _terms(player, 8_000_000), DATE)
@@ -385,7 +385,7 @@ func test_a_resolved_war_writes_one_headline_not_a_deal_line() -> void:
 	assert_eq(after, 0, "on_state reused the winning deal as a plain signing")
 
 func test_every_war_feed_row_opens_the_war_sheet() -> void:
-	var season := _fresh("War Doors")
+	var season = _fresh("War Doors")
 	var player := _player_at(_club(0))
 	var war_id := str(_open(season, _club(1), player).get("war", ""))
 	MarketWars.join(war_id, _club(2), _terms(player, 7_500_000), DATE)
@@ -408,7 +408,7 @@ func test_every_war_feed_row_opens_the_war_sheet() -> void:
 	assert_gt(war_rows, 0, "the news sheet drew no war row")
 
 func test_the_continue_digest_lists_live_and_newly_resolved_wars() -> void:
-	var season := _fresh("War Digest")
+	var season = _fresh("War Digest")
 	var player := _player_at(_club(0))
 	var war_id := str(_open(season, _club(1), player).get("war", ""))
 	var today := MarketNews.digest(DATE)
@@ -442,7 +442,7 @@ func test_the_continue_digest_lists_live_and_newly_resolved_wars() -> void:
 
 
 func test_the_digest_caps_live_wars_and_orders_them() -> void:
-	var season := _fresh("War Digest Cap")
+	var season = _fresh("War Digest Cap")
 	var war_ids: Array = []
 	for i in range(14):
 		var seller := _club(i)
@@ -468,7 +468,7 @@ func test_the_digest_caps_live_wars_and_orders_them() -> void:
 
 
 func test_a_live_war_refuses_a_bilateral_deal() -> void:
-	var season := _fresh("War Excludes Bargain")
+	var season = _fresh("War Excludes Bargain")
 	var seller := _club(0)
 	var player := _player_at(seller)
 	var opened_war := _open(season, _club(1), player)
@@ -485,7 +485,7 @@ func test_a_live_war_refuses_a_bilateral_deal() -> void:
 	assert_false(MarketWars.live_for(player).is_empty(), "the refusal closed the war")
 
 func test_a_live_deal_refuses_a_new_war() -> void:
-	var season := _fresh("War Deal First")
+	var season = _fresh("War Deal First")
 	var seller := _club(0)
 	var player := _player_at(seller)
 	var deal := str(MarketDeals.propose(season.save, seller, _club(1), player,
@@ -500,7 +500,7 @@ func test_a_live_deal_refuses_a_new_war() -> void:
 	assert_true(MarketWars.live_for(player).is_empty(), "a refused war was stored")
 
 func test_a_war_winner_keeps_one_headline() -> void:
-	var season := _fresh("War Headline")
+	var season = _fresh("War Headline")
 	var seller := _club(0)
 	var player := _player_at(seller)
 	var opened_war := _open(season, _club(1), player)
@@ -524,7 +524,7 @@ func test_a_war_winner_keeps_one_headline() -> void:
 	assert_eq(headlines, 1, "the war wrote no single resolved headline")
 
 func test_war_guards_refuse_without_side_effects() -> void:
-	var season := _fresh("War Guards")
+	var season = _fresh("War Guards")
 	var player := _player_at(_club(0))
 	var incomplete := MarketWars.open(season.save, "", player, _terms(player, 6_000_000), DATE)
 	assert_false(bool(incomplete.get("ok", true)), "an empty buyer opened a war")

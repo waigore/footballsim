@@ -5,7 +5,7 @@ const SEED := 6449
 const DATE := "2026-08-20"
 
 var opened: Array = []
-var shared: LeagueSeason = null
+var shared = null
 var open_ready := false
 
 
@@ -17,14 +17,14 @@ func before_all() -> void:
 
 func after_all() -> void:
 	for season in opened:
-		(season as LeagueSeason).close()
+		season.close()
 	opened.clear()
 	shared = null
 	open_ready = false
 	TestMarketFixture.close()
 
 
-func _fresh(name: String) -> LeagueSeason:
+func _fresh(name: String):
 	assert_true(open_ready, "the FFP pristine was never minted")
 	var season := TestSeasonMint.restore(TestMarketFixture.save_dir(), name)
 	assert_not_null(season, "%s was not restored" % name)
@@ -33,8 +33,8 @@ func _fresh(name: String) -> LeagueSeason:
 	return season
 
 
-func _shared() -> LeagueSeason:
-	if shared != null and LeagueSeason.active == shared:
+func _shared():
+	if shared != null and TestMarketFixture.active() == shared:
 		return shared
 	shared = _fresh("FFP Read")
 	return shared
@@ -73,7 +73,7 @@ func _ledger(club_id: String, season: int, revenue: int, wages: int, amortisatio
 
 
 func test_each_term_is_measured_on_its_own() -> void:
-	var season := _fresh("FFP Terms")
+	var season = _fresh("FFP Terms")
 	var club_id := _club()
 	var index := MarketFFPMeasure.season_index()
 	PLDatabase.execute("DELETE FROM club_ledger WHERE club_id = ?;", [club_id])
@@ -93,7 +93,7 @@ func test_each_term_is_measured_on_its_own() -> void:
 
 
 func test_season_one_is_monitored_and_never_sanctioned() -> void:
-	var season := _shared()
+	var season = _shared()
 	var club_id := _club()
 	assert_eq(MarketFFPMeasure.season_index(), 0, "the save does not open in season one")
 	assert_true(MarketFFPMeasure.monitored(0), "season one is not monitored")
@@ -107,7 +107,7 @@ func test_season_one_is_monitored_and_never_sanctioned() -> void:
 
 
 func test_a_non_compliant_club_is_refused_an_incoming_registration() -> void:
-	var season := _fresh("FFP Embargo")
+	var season = _fresh("FFP Embargo")
 	var club_id := _club()
 	season.save.set_season(1, "2027-28")
 	_breach(club_id, 1)
@@ -127,7 +127,7 @@ func test_a_non_compliant_club_is_refused_an_incoming_registration() -> void:
 
 
 func test_the_booked_points_are_applied_exactly_once_at_the_next_table_start() -> void:
-	var season := _fresh("FFP Deduction")
+	var season = _fresh("FFP Deduction")
 	var club_id := _club()
 	var competition_id := _competition(club_id)
 	var next := 1
@@ -142,7 +142,7 @@ func test_the_booked_points_are_applied_exactly_once_at_the_next_table_start() -
 		"the booked points are not the rule's deduction")
 	assert_eq(MarketFFPSanctions.apply_at_table_start(competition_id, next + 1), 1,
 		"the table start did not apply the booked points")
-	var label := season.save.season_label()
+	var label = season.save.season_label()
 	season.save.set_season(next + 1, label)
 	season.record.standings.recompute()
 	var points := int(PLDatabase.row(
@@ -160,7 +160,7 @@ func test_the_booked_points_are_applied_exactly_once_at_the_next_table_start() -
 
 
 func test_the_sheet_headroom_is_the_value_the_commit_check_uses() -> void:
-	var season := _fresh("FFP Headroom")
+	var season = _fresh("FFP Headroom")
 	var club_id := _club()
 	PLDatabase.execute("DELETE FROM club_ledger WHERE club_id = ?;", [club_id])
 	var sheet := MarketFinance.ffp_headroom(club_id)
@@ -180,7 +180,7 @@ func test_the_sheet_headroom_is_the_value_the_commit_check_uses() -> void:
 
 
 func test_a_uefa_entrant_is_not_assessed_against_a_uefa_rule_set() -> void:
-	var season := _fresh("FFP Domestic")
+	var season = _fresh("FFP Domestic")
 	var club_id := _club()
 	var index := MarketFFPMeasure.season_index()
 	PLDatabase.execute("DELETE FROM club_ledger WHERE club_id = ?;", [club_id])
@@ -206,7 +206,7 @@ func test_the_ffp_verb_measures_embargoes_and_deducts_with_no_deal_engine() -> v
 
 
 func test_a_blocked_deal_names_ffp_and_the_sheet_shows_headroom() -> void:
-	var season := _fresh("FFP Deal")
+	var season = _fresh("FFP Deal")
 	var from := str(PLDatabase.row(
 		"SELECT id FROM club WHERE competition_id = 'PL' ORDER BY id LIMIT 1;").get("id", ""))
 	var to := str(PLDatabase.row(
@@ -230,7 +230,7 @@ func test_a_blocked_deal_names_ffp_and_the_sheet_shows_headroom() -> void:
 
 
 func test_the_month_tick_embargoes_but_never_books() -> void:
-	var season := _fresh("FFP Tick")
+	var season = _fresh("FFP Tick")
 	var club_id := _club()
 	var competition_id := _competition(club_id)
 	PLDatabase.execute("DELETE FROM club_ledger WHERE club_id = ?;", [club_id])
@@ -244,7 +244,7 @@ func test_the_month_tick_embargoes_but_never_books() -> void:
 
 
 func test_a_monitored_season_tick_books_nothing() -> void:
-	var season := _fresh("FFP Tick Season One")
+	var season = _fresh("FFP Tick Season One")
 	var club_id := _club()
 	PLDatabase.execute("DELETE FROM club_ledger WHERE club_id = ?;", [club_id])
 	_breach(club_id, 0)
@@ -254,7 +254,7 @@ func test_a_monitored_season_tick_books_nothing() -> void:
 
 
 func test_ffp_null_and_empty_edges() -> void:
-	var season := _fresh("FFP Edges")
+	var season = _fresh("FFP Edges")
 	var club_id := _club()
 	assert_eq(int(MarketFFPSanctions.tick(null, DATE).get("embargoed", -1)), 0,
 		"a null tick still embargoed")
@@ -386,12 +386,12 @@ func _news_kinds(club_id: String) -> Array:
 	return out
 
 
-func _settle(season: LeagueSeason, date: String) -> Dictionary:
+func _settle(season, date: String) -> Dictionary:
 	return MarketFFPSanctions.settle(season.save, date)
 
 
 func test_the_settle_books_six_points_for_the_next_season_and_announces_it() -> void:
-	var season := _fresh("FFP Settle Book")
+	var season = _fresh("FFP Settle Book")
 	var club_id := _club()
 	var competition_id := _competition(club_id)
 	season.save.set_season(1, "2027-28")
@@ -407,7 +407,7 @@ func test_the_settle_books_six_points_for_the_next_season_and_announces_it() -> 
 
 
 func test_a_club_that_recovers_before_settle_leaves_no_row() -> void:
-	var season := _fresh("FFP Settle Recover")
+	var season = _fresh("FFP Settle Recover")
 	var club_id := _club()
 	var competition_id := _competition(club_id)
 	season.save.set_season(1, "2027-28")
@@ -424,7 +424,7 @@ func test_a_club_that_recovers_before_settle_leaves_no_row() -> void:
 
 
 func test_the_settle_books_into_the_league_the_club_now_plays() -> void:
-	var season := _fresh("FFP Settle Move")
+	var season = _fresh("FFP Settle Move")
 	var club_id := _club()
 	var competition_id := _competition(club_id)
 	season.save.set_season(1, "2027-28")
@@ -448,7 +448,7 @@ func test_the_settle_books_into_the_league_the_club_now_plays() -> void:
 
 
 func test_clear_pending_voids_the_row_once_and_never_lifts_the_embargo() -> void:
-	var season := _fresh("FFP Clear")
+	var season = _fresh("FFP Clear")
 	var club_id := _club()
 	var competition_id := _competition(club_id)
 	season.save.set_season(1, "2027-28")
@@ -476,7 +476,7 @@ func test_clear_pending_voids_the_row_once_and_never_lifts_the_embargo() -> void
 
 
 func test_a_voided_row_does_not_block_the_next_seasons_booking() -> void:
-	var season := _fresh("FFP Clear Rebook")
+	var season = _fresh("FFP Clear Rebook")
 	var club_id := _club()
 	var competition_id := _competition(club_id)
 	season.save.set_season(1, "2027-28")
@@ -494,7 +494,7 @@ func test_a_voided_row_does_not_block_the_next_seasons_booking() -> void:
 
 
 func test_the_settle_writes_one_row_per_breach_and_none_for_a_compliant_club() -> void:
-	var season := _fresh("FFP Settle Idempotent")
+	var season = _fresh("FFP Settle Idempotent")
 	var club_id := _club()
 	var competition_id := _competition(club_id)
 	season.save.set_season(1, "2027-28")
@@ -515,7 +515,7 @@ func test_the_settle_writes_one_row_per_breach_and_none_for_a_compliant_club() -
 
 
 func test_the_team_page_reads_the_live_embargo_and_pending_and_offers_clear() -> void:
-	var season := _fresh("FFP Team Page")
+	var season = _fresh("FFP Team Page")
 	var club_id := _club()
 	var competition_id := _competition(club_id)
 	season.save.set_season(1, "2027-28")
@@ -543,7 +543,7 @@ func test_the_team_page_reads_the_live_embargo_and_pending_and_offers_clear() ->
 
 
 func test_the_state_change_writes_exactly_one_news_row() -> void:
-	var season := _fresh("FFP State News")
+	var season = _fresh("FFP State News")
 	var club_id := _club()
 	season.save.set_season(1, "2027-28")
 	_breach(club_id, 1)

@@ -5,7 +5,7 @@ var SAVE_DIR := TestScratch.dir("saves_uefa_live")
 var CACHE_DIR := TestScratch.dir("cache_uefa_live")
 const SEED := 777001
 
-var season: LeagueSeason = null
+var season = null
 
 
 func before_all() -> void:
@@ -16,7 +16,7 @@ func before_all() -> void:
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
 	UefaAccessConstraints.assert_on_breach = false
-	season = LeagueSeason.create("_uefa_live", "generated", "fixture_days", SEED,
+	season = TestUefaMint.create("_uefa_live", "generated", "fixture_days", SEED,
 		["PL"], false, [], true)
 	assert_not_null(season, "no live season")
 

@@ -23,15 +23,14 @@ static func winners(season: LeagueSeason, overrides: Dictionary) -> Dictionary:
 		cups[cup] = winner
 	var playoff := str(overrides.get("europe_playoff", ""))
 	if playoff == "focus":
-		cups["_europe_playoff_winner"] = focus
+		EuropePlayoffs.focus(cups, focus, LeagueUefa.association_of(focus))
 	elif playoff != "":
-		cups["_europe_playoff_winner"] = ""
+		EuropePlayoffs.focus(cups, "", "")
 	else:
+		EuropePlayoffs.focus(cups, "", "")
 		var settled: Variant = SeasonSettle.stored_payload(season)
-		var bracket: Variant = (settled as Dictionary).get("europe_playoff", {}) \
-			if settled is Dictionary else {}
-		cups["_europe_playoff_winner"] = str((bracket as Dictionary).get(
-			"winner_club_id", "")) if bracket is Dictionary else ""
+		if settled is Dictionary:
+			cups.merge(EuropePlayoffs.winners(settled), true)
 	return cups
 
 

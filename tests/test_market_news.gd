@@ -17,7 +17,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var built := LeagueSeason.create("_news_pristine", "generated", "fixture_days", SEED,
+	var built := LeagueSeasonClock.create("_news_pristine", "generated", "fixture_days", SEED,
 		["PL"], false)
 	assert_not_null(built, "the news pristine season was not created")
 	TestSeasonMint.snapshot(built, SAVE_DIR)
@@ -27,7 +27,7 @@ func before_all() -> void:
 
 func after_all() -> void:
 	for season in opened:
-		(season as LeagueSeason).close()
+		(season as LeagueSeasonClock).close()
 	opened.clear()
 	pristine_ready = false
 	_clean()
@@ -42,7 +42,7 @@ func _clean() -> void:
 	TestScratch.clear(CACHE_DIR)
 
 
-func _fresh(name: String, seed_value: int = SEED) -> LeagueSeason:
+func _fresh(name: String, seed_value: int = SEED) -> LeagueSeasonClock:
 	assert_true(pristine_ready, "the news pristine season was never snapped")
 	assert_eq(seed_value, SEED, "news tests only mint the shared seed")
 	var season := TestSeasonMint.restore(SAVE_DIR, name)
@@ -70,7 +70,7 @@ func _terms(player_id: String, fee: int = 5_000_000) -> Dictionary:
 		"years": 3, "agent_fee": 0, "signing_bonus": 0, "sell_on": 0.0}
 
 
-func _propose(season: LeagueSeason, from: String, to: String, player: String,
+func _propose(season: LeagueSeasonClock, from: String, to: String, player: String,
 		terms: Dictionary, date: String = DATE) -> String:
 	return str(MarketDeals.propose(season.save, from, to, player, terms, date).get("deal", ""))
 

@@ -8,7 +8,7 @@ const PRISTINE := "_pristine.sqlite"
 const SNAP_BARE := "_bare_cups.sqlite"
 const SNAP_WON := "_won_cups.sqlite"
 
-var season: LeagueSeason = null
+var season = null
 var seasons: Array = []
 var shared_slug := ""
 
@@ -18,7 +18,7 @@ func before_all() -> void:
 	TestScratch.clear(SAVE_DIR)
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	season = LeagueSeason.create("Cup Season", "generated", "fixture_days", SEED, ["PL"], true)
+	season = TestCupMint.create("Cup Season", "generated", "fixture_days", SEED, ["PL"], true)
 	shared_slug = season.save.slug
 	TestSeasonMint.snapshot(season, SAVE_DIR, PRISTINE)
 	TestSeasonMint.snapshot(season, SAVE_DIR, SNAP_BARE)
@@ -27,7 +27,7 @@ func before_all() -> void:
 
 func after_all() -> void:
 	for other in seasons:
-		(other as LeagueSeason).close()
+		other.close()
 	seasons.clear()
 	if season != null:
 		season.close()
@@ -51,7 +51,7 @@ func _settle_first_rounds() -> void:
 	PLDatabase.transaction("COMMIT;")
 	PLDatabase.invalidate_caches()
 
-func _restore(snap: String, name: String) -> LeagueSeason:
+func _restore(snap: String, name: String):
 	var other := TestSeasonMint.restore(SAVE_DIR, name, snap, season)
 	assert_not_null(other, "%s was not restored" % name)
 	seasons.append(other)
@@ -224,11 +224,11 @@ func _club_in(competition_id: String) -> String:
 
 func test_the_draw_is_deterministic() -> void:
 	var first := _fa_pairs(season)
-	var other := LeagueSeason.create("Cup Season Other", "generated", "fixture_days", SEED, ["PL"], true)
+	var other := TestCupMint.create("Cup Season Other", "generated", "fixture_days", SEED, ["PL"], true)
 	assert_not_null(other, "the second season was not created")
 	var second := _fa_pairs(other)
 	other.close()
-	season = LeagueSeason.open(shared_slug)
+	season = TestCupMint.open(shared_slug)
 	assert_not_null(season, "the shared cup season did not reopen")
 	PLDatabase.invalidate_caches()
 	assert_eq(second.size(), first.size(), "the same seed drew a different number of ties")
@@ -236,7 +236,7 @@ func test_the_draw_is_deterministic() -> void:
 		assert_eq(str(second[i]), str(first[i]), "the same seed drew a different first-round tie")
 
 func test_a_serie_a_save_runs_italys_cups() -> void:
-	var italian := LeagueSeason.create("Italian Cups", "generated", "fixture_days", SEED, ["SA"], true)
+	var italian := TestCupMint.create("Italian Cups", "generated", "fixture_days", SEED, ["SA"], true)
 	assert_not_null(italian, "the Serie A cup season was not created")
 	assert_eq(LeagueCup.active_ids(italian.save), ["CI", "SCI"],
 		"a Serie A save does not run Italy's cups")
@@ -251,7 +251,7 @@ func test_a_serie_a_save_runs_italys_cups() -> void:
 		+ "AND role = 'R16';")
 	assert_eq(int(seeds["n"]), 8, "the Coppa round of sixteen is not eight seeded clubs")
 	italian.close()
-	season = LeagueSeason.open(shared_slug)
+	season = TestCupMint.open(shared_slug)
 	assert_not_null(season, "the shared cup season did not reopen")
 	PLDatabase.invalidate_caches()
 
@@ -319,9 +319,9 @@ func test_cup_state_survives_a_reopen() -> void:
 	var rounds := PLDatabase.row(
 		"SELECT COUNT(*) AS n FROM cup_round WHERE competition_id = 'FAC';")
 	var before := int(rounds["n"])
-	var slug := season.save.slug
+	var slug = season.save.slug
 	season.close()
-	season = LeagueSeason.open(slug)
+	season = TestCupMint.open(slug)
 	assert_not_null(season, "the cup save did not reopen")
 	var after := PLDatabase.row(
 		"SELECT COUNT(*) AS n FROM cup_round WHERE competition_id = 'FAC';")
@@ -392,7 +392,7 @@ func test_a_watched_cup_tie_settles_through_the_engine() -> void:
 	assert_true(bool(run.report(str(league_fx["id"])).get("played", false)),
 		"a watched league fixture stayed unplayed")
 	run.close()
-	season = LeagueSeason.open(shared_slug)
+	season = TestCupMint.open(shared_slug)
 	assert_not_null(season, "the shared cup season did not reopen")
 
 func test_a_cup_result_leaves_the_league_ledger_alone() -> void:
@@ -409,15 +409,15 @@ func test_a_cup_result_leaves_the_league_ledger_alone() -> void:
 
 func test_the_hub_counts_a_played_cup_tie_on_the_ledger() -> void:
 	_back_to_pristine()
-	var state := season.state()
-	var league_only := season.record.fixtures.played("PL") + season.record.fixtures.unplayed("PL")
+	var state = season.state()
+	var league_only = season.record.fixtures.played("PL") + season.record.fixtures.unplayed("PL")
 	assert_gt(int(state["total"]), league_only, "the hub total left the cups out")
 	assert_eq(int(state["played"]), season.record.fixtures.played(),
 		"the hub played count is not the whole ledger")
 	var fx := _fixture("CS", "F", 1)
 	assert_false(fx.is_empty(), "no cup fixture is pending")
 	LeagueSeasonSim.fixture(season, fx)
-	var after := season.state()
+	var after = season.state()
 	assert_eq(int(after["played"]), int(state["played"]) + 1,
 		"a played cup tie did not move the hub count")
 	assert_eq(int(after["total"]), int(state["total"]),
@@ -452,7 +452,7 @@ func _sum_played(sql: String) -> int:
 	var total = PLDatabase.row(sql).get("n")
 	return int(total) if total != null else 0
 
-func _fa_pairs(owner: LeagueSeason) -> Array:
+func _fa_pairs(owner) -> Array:
 	var out: Array = []
 	for row in PLDatabase.rows(
 			"SELECT home_club_id, away_club_id FROM cup_tie WHERE competition_id = 'FAC' "
@@ -565,6 +565,122 @@ func test_greece_cup_map_reads_the_two_league_tiers() -> void:
 	assert_true(LeagueCup.is_cup_fixture(fixture), "a Greek Cup tie did not read as a cup fixture")
 
 
+func test_the_greek_cup_semi_finals_seed_the_second_leg_to_the_higher_finish() -> void:
+	var rows: Array = PLDatabase.rows(
+		"SELECT id FROM club WHERE competition_id = 'GSL' AND stub = 0 ORDER BY id LIMIT 4;")
+	assert_eq(rows.size(), 4, "the seed has no Super League clubs for the semi-final probe")
+	var ids: Array = []
+	for row in rows:
+		ids.append(str((row as Dictionary)["id"]))
+	var played: int = season.save.season_index() - 1
+	PLDatabase.transaction("BEGIN TRANSACTION;")
+	for i in range(ids.size()):
+		PLDatabase.execute(
+			"INSERT OR REPLACE INTO season_archive (season_index, competition_id, club_id, "
+			+ "club_name, position, points) VALUES (?, ?, ?, ?, ?, ?);",
+			[played, "GSL", str(ids[i]), str(ids[i]), i + 1, 100 - i])
+	PLDatabase.transaction("COMMIT;")
+	PLDatabase.invalidate_caches()
+	var pairs: Array = [
+		{"home": str(ids[0]), "away": str(ids[1])},
+		{"home": str(ids[2]), "away": str(ids[3])},
+	]
+	LeagueCupDraw._orient_greek_semis(season, pairs)
+	assert_eq(str((pairs[0] as Dictionary)["home"]), str(ids[1]),
+		"the first semi-final did not put the lower seed at home")
+	assert_eq(str((pairs[0] as Dictionary)["away"]), str(ids[0]),
+		"the first semi-final did not put the higher seed at home in the second leg")
+	assert_eq(str((pairs[1] as Dictionary)["home"]), str(ids[3]),
+		"the second semi-final did not put the lower seed at home")
+	assert_eq(str((pairs[1] as Dictionary)["away"]), str(ids[2]),
+		"the second semi-final did not put the higher seed at home in the second leg")
+	var ordered := pairs.duplicate(true)
+	LeagueCupDraw._orient_greek_semis(season, ordered)
+	assert_eq(ordered, pairs, "the seeded semi-finals flipped an ordered tie")
+	var drawn := LeagueCupDraw.settle(season, "GFC", "SF", ids)
+	PLDatabase.execute(
+		"DELETE FROM season_archive WHERE season_index = ? AND competition_id = 'GSL' "
+		+ "AND club_id IN (?, ?, ?, ?);", [played, ids[0], ids[1], ids[2], ids[3]])
+	PLDatabase.invalidate_caches()
+	assert_eq(drawn.size(), 2, "the Greek semi-final draw is not two ties")
+	var seen := {}
+	for pair in drawn:
+		var home := str((pair as Dictionary)["home"])
+		var away := str((pair as Dictionary)["away"])
+		seen[home] = true
+		seen[away] = true
+		assert_true(ids.find(away) < ids.find(home),
+			"the higher seed did not host the second leg")
+	assert_eq(seen.size(), 4, "the Greek semi-final draw dropped a club")
+	var live_pairs: Array = [
+		{"home": str(ids[0]), "away": str(ids[1])},
+		{"home": str(ids[2]), "away": str(ids[3])},
+	]
+	PLDatabase.transaction("BEGIN TRANSACTION;")
+	for i in range(ids.size()):
+		PLDatabase.execute(
+			"INSERT OR REPLACE INTO league_table (club_id, competition_id, played, won, "
+			+ "drawn, lost, gf, ga, points) VALUES (?, 'GSL', 1, 1, 0, 0, 2, 0, ?);",
+			[str(ids[i]), 10 - i])
+	PLDatabase.transaction("COMMIT;")
+	PLDatabase.invalidate_caches()
+	LeagueCupDraw._orient_greek_semis(season, live_pairs)
+	PLDatabase.execute(
+		"DELETE FROM league_table WHERE competition_id = 'GSL' "
+		+ "AND club_id IN (?, ?, ?, ?);", [ids[0], ids[1], ids[2], ids[3]])
+	PLDatabase.invalidate_caches()
+	assert_eq(str((live_pairs[0] as Dictionary)["away"]), str(ids[0]),
+		"the live table fallback did not seed the first semi-final second leg")
+	assert_eq(str((live_pairs[1] as Dictionary)["away"]), str(ids[2]),
+		"the live table fallback did not seed the second semi-final second leg")
+	var empty: Array = []
+	LeagueCupDraw._orient_greek_semis(null, empty)
+	assert_true(empty.is_empty(), "a null season seeded an empty draw")
+
+
+func test_the_greek_cup_seed_ranks_keep_super_league_above_super_league_2() -> void:
+	var top: Array = PLDatabase.rows(
+		"SELECT id FROM club WHERE competition_id = 'GSL' AND stub = 0 ORDER BY id LIMIT 2;")
+	var lower: Array = PLDatabase.rows(
+		"SELECT id FROM club WHERE competition_id = 'GSL2' AND stub = 0 ORDER BY id LIMIT 2;")
+	assert_eq(top.size(), 2, "the seed has no Super League clubs for the cross-tier probe")
+	assert_eq(lower.size(), 2, "the seed has no Super League 2 clubs for the cross-tier probe")
+	var top_a := str((top[0] as Dictionary)["id"])
+	var top_b := str((top[1] as Dictionary)["id"])
+	var low_a := str((lower[0] as Dictionary)["id"])
+	var low_b := str((lower[1] as Dictionary)["id"])
+	var played: int = season.save.season_index() - 1
+	var archive_rows: Array = [
+		["GSL", top_a, 12, 60], ["GSL", top_b, 13, 55],
+		["GSL2", low_a, 1, 90], ["GSL2", low_b, 2, 85],
+		["GSL2", top_a, 14, 50], ["GSL2", "", 99, 0],
+	]
+	PLDatabase.transaction("BEGIN TRANSACTION;")
+	for raw in archive_rows:
+		var row: Array = raw
+		PLDatabase.execute(
+			"INSERT OR REPLACE INTO season_archive (season_index, competition_id, club_id, "
+			+ "club_name, position, points) VALUES (?, ?, ?, ?, ?, ?);",
+			[played, str(row[0]), str(row[1]), str(row[1]), int(row[2]), int(row[3])])
+	PLDatabase.transaction("COMMIT;")
+	PLDatabase.invalidate_caches()
+	var ranks := LeagueCupDraw._greek_seed_ranks(season, [top_a, top_b, low_a, low_b])
+	var pairs: Array = [{"home": low_a, "away": top_a}]
+	LeagueCupDraw._orient_greek_semis(season, pairs)
+	PLDatabase.execute(
+		"DELETE FROM season_archive WHERE season_index = ? AND club_id IN (?, ?, ?, ?, ?);",
+		[played, top_a, top_b, low_a, low_b, ""])
+	PLDatabase.invalidate_caches()
+	assert_true(int(ranks[top_a]) < int(ranks[low_a]),
+		"a promoted Super League 2 club out-seeded a Super League 1 club")
+	assert_true(int(ranks[top_b]) < int(ranks[low_b]),
+		"a promoted Super League 2 club out-seeded a relegated Super League 1 club")
+	assert_eq(str((pairs[0] as Dictionary)["home"]), low_a,
+		"the cross-tier semi-final did not put the lower seed at home")
+	assert_eq(str((pairs[0] as Dictionary)["away"]), top_a,
+		"the cross-tier semi-final did not put the Super League 1 club at home in the second leg")
+
+
 func test_greece_cup_rows_exclude_reserve_b_teams() -> void:
 	assert_eq(LeagueCupPoolGreece._super(779, {}, {}).size(), 0,
 		"an empty archive still fields a Greek Super Cup")
@@ -641,6 +757,31 @@ func test_the_super_kupa_semi_finals_name_both_neutral_venues() -> void:
 	assert_eq(str(MatchBenchRules.for_fixture("TSK", "SF", 1, true, {}, second)
 		.get("venue", "")), "Gaziantep Stadium",
 		"the second Super Kupa semi-final match rules lost their venue")
+
+
+func test_every_country_cup_pool_reads_through_its_own_builder() -> void:
+	var index := 790
+	PLDatabase.transaction("BEGIN TRANSACTION;")
+	PLDatabase.execute("DELETE FROM season_archive WHERE season_index = ?;", [index])
+	var counts := {}
+	for row in PLDatabase.rows(
+			"SELECT id, competition_id, name FROM club WHERE stub = 0 "
+			+ "ORDER BY competition_id, id;"):
+		var cid := str(row["competition_id"])
+		var pos := int(counts.get(cid, 0))
+		if pos >= 4:
+			continue
+		counts[cid] = pos + 1
+		PLDatabase.execute(
+			"INSERT OR REPLACE INTO season_archive (season_index, competition_id, club_id, "
+			+ "club_name, position, points) VALUES (?, ?, ?, ?, ?, ?);",
+			[index, cid, str(row["id"]), str(row["name"]), pos + 1, 100 - pos])
+	PLDatabase.transaction("COMMIT;")
+	for country in ["England", "Spain", "Germany", "Italy", "Netherlands", "France",
+			"Portugal", "Belgium", "Scotland", "Turkey", "Greece"]:
+		var rows: Array = LeagueCupPoolRows.for_country(country, index, {}, {})
+		assert_gte(rows.size(), 2, "%s drew no cup pool rows" % country)
+	PLDatabase.execute("DELETE FROM season_archive WHERE season_index = ?;", [index])
 
 
 func _pair_has(pairs: Array, a: String, b: String) -> bool:

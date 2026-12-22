@@ -15,6 +15,12 @@ func after_all() -> void:
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
 
+func test_the_abandoned_kind_only_names_an_abandoned_match() -> void:
+	assert_eq(LeagueReport.abandoned_kind(true, "both"), "both",
+		"an abandoned match lost its reason")
+	assert_eq(LeagueReport.abandoned_kind(false, "both"), "",
+		"a completed match carried an abandon reason")
+
 func test_rating_uses_the_player_card_weights() -> void:
 	var plain := PLSimStats.rating({})
 	assert_almost_eq(plain, 6.0, 0.001, "an empty match line should rate six")
@@ -98,7 +104,7 @@ func _flatten(page: Dictionary) -> String:
 
 func test_the_seed_carries_every_competition() -> void:
 	var all := PLCompetitions.all()
-	assert_eq(all.size(), 33, "the shipped seed should carry the whole pyramid")
+	assert_eq(all.size(), 37, "the shipped seed should carry the whole pyramid")
 	var ids: Array = []
 	for comp in all:
 		ids.append(str(comp["id"]))
@@ -158,7 +164,7 @@ func test_a_club_and_its_players_point_at_their_competition() -> void:
 
 func test_every_competition_gets_its_own_hub() -> void:
 	var all := PLCompetitions.all()
-	assert_eq(all.size(), 33, "the competitions were not all read")
+	assert_eq(all.size(), 37, "the competitions were not all read")
 	assert_eq(PLCompetitions.default_id(), "PL", "the default competition moved")
 	assert_eq(PLCompetitions.clubs("LL"), 20, "La Liga's club count is wrong")
 

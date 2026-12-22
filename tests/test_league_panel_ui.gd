@@ -16,7 +16,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var built := LeagueSeason.create("_panel_pristine", "generated", "fixture_days", SEED)
+	var built := LeagueSeasonReport.create("_panel_pristine", "generated", "fixture_days", SEED)
 	assert_not_null(built, "the panel pristine was not created")
 	TestSeasonMint.snapshot(built, SAVE_DIR)
 	built.close()
@@ -34,8 +34,8 @@ func after_all() -> void:
 			game.menus.league.close()
 		game.queue_free()
 		await get_tree().process_frame
-	if LeagueSeason.active != null:
-		LeagueSeason.active.close()
+	if LeagueSeasonReport.active != null:
+		LeagueSeasonReport.active.close()
 	LeagueSaveBoot.close()
 	open_ready = false
 	_clean()
@@ -89,7 +89,7 @@ func press_nav(id: String) -> void:
 
 func new_season() -> void:
 	assert_true(open_ready, "the panel pristine was never minted")
-	var previous: LeagueSeason = LeagueSeason.active
+	var previous: LeagueSeasonReport = LeagueSeasonReport.active
 	var season := TestSeasonMint.restore(SAVE_DIR, "Panel Hub", TestSeasonMint.PRISTINE,
 		previous)
 	assert_not_null(season, "could not restore a panel hub: %s" % LeagueSaveErrors.last)
@@ -264,11 +264,11 @@ func test_the_interest_list_searches_adds_and_removes() -> void:
 	var results: Array = screen().current_view()["results"]
 	assert_false(results.is_empty(), "the search found no club")
 	press_id("interest:add:ENG-ARS1")
-	assert_true((LeagueSeason.active.state()["interests"] as Array).has("ENG-ARS1"),
+	assert_true((LeagueSeasonReport.active.state()["interests"] as Array).has("ENG-ARS1"),
 		"the search did not mark the club")
 	assert_eq(str(screen().state.interest_query), "", "adding a club kept the query")
 	press_id("interest:remove:ENG-ARS1")
-	assert_false((LeagueSeason.active.state()["interests"] as Array).has("ENG-ARS1"),
+	assert_false((LeagueSeasonReport.active.state()["interests"] as Array).has("ENG-ARS1"),
 		"the remove chip did not unmark")
 	press_id("back")
 	assert_eq(screen().mode, "hub", "Back did not leave the list")
@@ -278,12 +278,12 @@ func test_a_followed_club_reads_watch_on_the_planner() -> void:
 	var plan: Array = screen().current_view()["plan"]
 	var fixture: Dictionary = plan[0]
 	var club := str(fixture["home_club_id"])
-	LeagueSeason.active.set_interest(club, true)
+	LeagueSeasonReport.active.set_interest(club, true)
 	screen().refresh()
 	for item in screen().current_view()["plan"]:
 		if str(item["home_club_id"]) == club or str(item["away_club_id"]) == club:
 			assert_true(bool(item["watch"]), "a followed club's fixture reads Auto")
-	LeagueSeason.active.set_interest(club, false)
+	LeagueSeasonReport.active.set_interest(club, false)
 	screen().refresh()
 
 
@@ -296,7 +296,7 @@ func test_stats_lists_reports_and_the_podium_when_available() -> void:
 		if str(item["kind"]) == "note":
 			note = true
 	assert_true(note, "Stats with no played day has no empty state")
-	LeagueSeason.active.advance()
+	LeagueSeasonReport.active.advance()
 	screen().refresh()
 	var day := ""
 	for item in screen().buttons:
@@ -312,15 +312,15 @@ func test_stats_lists_reports_and_the_podium_when_available() -> void:
 
 
 	press_id(day)
-	var clock := str(LeagueSeason.active.state()["date"])
+	var clock := str(LeagueSeasonReport.active.state()["date"])
 	press_id("continue")
 	assert_eq(screen().mode, "stats", "CONTINUE on the Stats roundup left Stats")
-	assert_eq(str(LeagueSeason.active.state()["date"]), clock,
+	assert_eq(str(LeagueSeasonReport.active.state()["date"]), clock,
 		"CONTINUE on the Stats roundup moved the clock")
 	PLDatabase.execute("UPDATE league_fixture SET home_goals = 1, away_goals = 0, status = 'played';")
-	LeagueSeason.active.record.standings.recompute()
-	LeagueSeason.active.save.set_status("complete")
-	LeagueSeason.active.save.reload()
+	LeagueSeasonReport.active.record.standings.recompute()
+	LeagueSeasonReport.active.save.set_status("complete")
+	LeagueSeasonReport.active.save.reload()
 	press_nav("nav:stats")
 	var podium_door := false
 	for item in screen().buttons:
@@ -349,12 +349,12 @@ func test_results_continue_returns_to_todays_fixtures_without_settling() -> void
 	assert_gt(cont.position.x, back.end.x, "the two header doors sit on each other")
 	var read := _roundup_day()
 	var clock := str(screen().season.state()["date"])
-	var settled := int(LeagueSeason.active.record.fixtures.played())
+	var settled := int(LeagueSeasonReport.active.record.fixtures.played())
 	assert_true(clock > read, "the clock did not stand on the day after the settled one")
 	press_id("continue")
 	assert_eq(screen().mode, "hub", "CONTINUE on RESULTS did not return to Today's Fixtures")
 	assert_eq(str(screen().season.state()["date"]), clock, "CONTINUE on RESULTS moved the clock")
-	assert_eq(int(LeagueSeason.active.record.fixtures.played()), settled,
+	assert_eq(int(LeagueSeasonReport.active.record.fixtures.played()), settled,
 		"CONTINUE on RESULTS settled another day")
 	assert_eq(str(screen().current_view()["date"]), clock, "the hub named another day")
 	var plan: Array = screen().current_view()["plan"]

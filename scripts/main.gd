@@ -76,6 +76,8 @@ var wiki_host: WikiHost = null
 
 var profile: ProfileScenario = null
 
+var debug: DebugHost = null
+
 
 var prematch: PreMatchHost = null
 
@@ -113,6 +115,7 @@ func _ready() -> void:
 	profile.parse()
 	if profile.is_enabled():
 		add_child(profile)
+	debug = DebugHost.mount(self)
 
 func _sync_overlay_scale() -> void:
 	overlay.sync_overlays(hud_layer, dev)
@@ -167,6 +170,9 @@ func _notification(what: int) -> void:
 
 
 func back_press() -> void:
+	if debug != null and debug.is_frozen():
+		debug.back()
+		return
 	var now := Time.get_ticks_msec()
 	if not BackPress.allowed(back_stamp, now):
 		return

@@ -219,3 +219,8 @@ func test_dev_flags_cover_the_rest_of_the_table() -> void:
 
 func test_a_headless_run_cannot_read_a_frame() -> void:
 	assert_false(DisplayCaps.can_read_frame(), "the headless runner claims it can read a frame")
+
+
+func test_a_normal_launch_mounts_no_debug_host() -> void:
+	assert_null(game.debug, "no debug host without --debug")
+	assert_null(game.get_node_or_null("DebugHost"), "no debug node in the tree")

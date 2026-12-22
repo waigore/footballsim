@@ -24,7 +24,7 @@ func before_all() -> void:
 
 func after_all() -> void:
 	for season in opened:
-		(season as LeagueSeason).close()
+		season.close()
 	opened.clear()
 	_clean()
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
@@ -39,7 +39,7 @@ func _clean() -> void:
 
 
 func _mint(name: String, funded: bool, uefa: bool) -> void:
-	var built := LeagueSeason.create("Cup Tied Mint", "generated", "fixture_days", SEED,
+	var built := TestMarketFixture.create("Cup Tied Mint", "generated", "fixture_days", SEED,
 		["PL"], uefa, [], uefa)
 	assert_not_null(built, "the %s pristine season was not created: %s"
 		% [name, LeagueSave.last_error])
@@ -49,7 +49,7 @@ func _mint(name: String, funded: bool, uefa: bool) -> void:
 	built.close()
 
 
-func _fresh(name: String, _competitions: Array = ["PL"], uefa: bool = false) -> LeagueSeason:
+func _fresh(name: String, _competitions: Array = ["PL"], uefa: bool = false):
 	var snapshot := PRISTINE_UEFA if uefa else PRISTINE
 	var season := TestSeasonMint.restore(SAVE_DIR, name, snapshot)
 	assert_not_null(season, "%s was not restored: %s" % [name, LeagueSave.last_error])
@@ -101,7 +101,7 @@ func _drop_planted() -> void:
 
 
 func test_a_league_fixture_never_cup_ties() -> void:
-	var season := _fresh("Cup Tied League")
+	var season = _fresh("Cup Tied League")
 	var from := _club_in("PL", 0)
 	var to := _club_in("PL", 1)
 	var player := _player_at(from)
@@ -112,7 +112,7 @@ func test_a_league_fixture_never_cup_ties() -> void:
 
 
 func test_one_domestic_cup_club_does_not_bar_the_second() -> void:
-	var season := _fresh("Cup Tied Fa One")
+	var season = _fresh("Cup Tied Fa One")
 	var from := _club_in("PL", 0)
 	var to := _club_in("PL", 1)
 	var player := _player_at(from)
@@ -124,7 +124,7 @@ func test_one_domestic_cup_club_does_not_bar_the_second() -> void:
 
 
 func test_a_third_domestic_cup_club_is_barred() -> void:
-	var season := _fresh("Cup Tied Fa Third")
+	var season = _fresh("Cup Tied Fa Third")
 	var first := _club_in("PL", 0)
 	var second := _club_in("PL", 1)
 	var third := _club_in("PL", 2)
@@ -139,7 +139,7 @@ func test_a_third_domestic_cup_club_is_barred() -> void:
 
 
 func test_the_same_round_bars_even_inside_the_two_club_cap() -> void:
-	var season := _fresh("Cup Tied Fa Round")
+	var season = _fresh("Cup Tied Fa Round")
 	var from := _club_in("PL", 0)
 	var to := _club_in("PL", 1)
 	var player := _player_at(from)
@@ -150,7 +150,7 @@ func test_the_same_round_bars_even_inside_the_two_club_cap() -> void:
 
 
 func test_the_efl_semi_final_stage_bars_but_the_final_stays_open() -> void:
-	var season := _fresh("Cup Tied Efl")
+	var season = _fresh("Cup Tied Efl")
 	var from := _club_in("PL", 0)
 	var to := _club_in("PL", 1)
 	var player := _player_at(from)
@@ -162,7 +162,7 @@ func test_the_efl_semi_final_stage_bars_but_the_final_stays_open() -> void:
 
 
 func test_the_uefa_pool_bars_a_second_club() -> void:
-	var season := _fresh("Cup Tied Uefa", ["PL"], true)
+	var season = _fresh("Cup Tied Uefa", ["PL"], true)
 	var from := _club_in("PL", 0)
 	var to := _club_in("PL", 1)
 	var player := _player_at(from)
@@ -174,7 +174,7 @@ func test_the_uefa_pool_bars_a_second_club() -> void:
 
 
 func test_qualifying_only_fielded_players_are_free_from_the_league_phase() -> void:
-	var season := _fresh("Cup Tied Qual", ["PL"], true)
+	var season = _fresh("Cup Tied Qual", ["PL"], true)
 	var from := _club_in("PL", 0)
 	var to := _club_in("PL", 1)
 	var player := _player_at(from)
@@ -189,7 +189,7 @@ func test_qualifying_only_fielded_players_are_free_from_the_league_phase() -> vo
 
 
 func test_a_post_league_phase_list_a_signing_frees_the_knockout() -> void:
-	var season := _fresh("Cup Tied List A", ["PL"], true)
+	var season = _fresh("Cup Tied List A", ["PL"], true)
 	var from := _club_in("PL", 0)
 	var to := _club_in("PL", 1)
 	var player := _player_at(from)
@@ -219,7 +219,7 @@ func test_a_post_league_phase_list_a_signing_frees_the_knockout() -> void:
 
 
 func test_a_new_season_clears_cup_ties() -> void:
-	var season := _fresh("Cup Tied Season")
+	var season = _fresh("Cup Tied Season")
 	var from := _club_in("PL", 0)
 	var to := _club_in("PL", 1)
 	var player := _player_at(from)
@@ -231,7 +231,7 @@ func test_a_new_season_clears_cup_ties() -> void:
 
 
 func test_an_unused_substitute_never_counts() -> void:
-	var season := _fresh("Cup Tied Bench")
+	var season = _fresh("Cup Tied Bench")
 	var club := _club_in("PL", 0)
 	var starter := _player_at(club)
 	var bench := str(PLDatabase.row(
@@ -243,7 +243,7 @@ func test_an_unused_substitute_never_counts() -> void:
 
 
 func test_the_report_records_pitch_entry_and_hides_it_from_the_match_log() -> void:
-	var season := _fresh("Cup Tied Report")
+	var season = _fresh("Cup Tied Report")
 	var from := _club_in("PL", 0)
 	var player := _player_at(from)
 	var opponent := _club_in("PL", 7)
@@ -262,7 +262,7 @@ func test_the_report_records_pitch_entry_and_hides_it_from_the_match_log() -> vo
 
 
 func test_strongest_xi_skips_a_cup_tied_player() -> void:
-	var season := _fresh("Cup Tied Xi")
+	var season = _fresh("Cup Tied Xi")
 	var from := _club_in("PL", 0)
 	var to := _club_in("PL", 1)
 	var player := _player_at(from)
@@ -290,7 +290,7 @@ func _cup_tied_oracle_ids() -> Array:
 
 
 func test_the_oracle_reports_a_tie_that_survived_an_earlier_season() -> void:
-	var season := _fresh("Cup Tied Oracle Season")
+	var season = _fresh("Cup Tied Oracle Season")
 	var first := _club_in("PL", 0)
 	var second := _club_in("PL", 1)
 	var third := _club_in("PL", 2)
@@ -311,7 +311,7 @@ func test_the_oracle_reports_a_tie_that_survived_an_earlier_season() -> void:
 
 
 func test_the_oracle_keeps_a_forced_tie_and_flags_a_refusal() -> void:
-	var season := _fresh("Cup Tied Oracle Force")
+	var season = _fresh("Cup Tied Oracle Force")
 	var first := _club_in("PL", 0)
 	var second := _club_in("PL", 1)
 	var third := _club_in("PL", 2)

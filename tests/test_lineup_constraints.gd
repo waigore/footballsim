@@ -30,7 +30,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var built := LeagueSeason.create("_lineup_pristine", "generated", "fixture_days", SEED,
+	var built := LeagueSeasonCore.create("_lineup_pristine", "generated", "fixture_days", SEED,
 		[COMP], false)
 	assert_not_null(built, "the lineup pristine season was not created")
 	TestSeasonMint.snapshot(built, SAVE_DIR)
@@ -38,7 +38,7 @@ func before_all() -> void:
 	pristine_ready = true
 	PLDatabase.cache_dir = SUB_CACHE_DIR
 	TestScratch.save_dir = SUB_SAVE_DIR
-	var sub := LeagueSeason.create("_sub_pristine", "generated", "fixture_days", SUB_SEED,
+	var sub := LeagueSeasonCore.create("_sub_pristine", "generated", "fixture_days", SUB_SEED,
 		[COMP], false)
 	assert_not_null(sub, "the substitutions pristine season was not created")
 	TestSeasonMint.snapshot(sub, SUB_SAVE_DIR)
@@ -50,7 +50,7 @@ func after_all() -> void:
 	LineupConstraints.assert_on_breach = true
 	SubstitutionsConstraints.assert_on_breach = true
 	for season in opened:
-		(season as LeagueSeason).close()
+		(season as LeagueSeasonCore).close()
 	opened.clear()
 	_clean()
 	TestScratch.save_dir = ""
@@ -66,7 +66,7 @@ func _clean() -> void:
 	TestScratch.clear(SUB_CACHE_DIR)
 
 
-func _fresh(name: String) -> LeagueSeason:
+func _fresh(name: String) -> LeagueSeasonCore:
 	assert_true(pristine_ready, "the lineup pristine season was never snapped")
 	TestScratch.save_dir = SAVE_DIR
 	PLDatabase.cache_dir = CACHE_DIR
@@ -76,7 +76,7 @@ func _fresh(name: String) -> LeagueSeason:
 	return season
 
 
-func _sub_fresh(name: String) -> LeagueSeason:
+func _sub_fresh(name: String) -> LeagueSeasonCore:
 	assert_true(sub_pristine_ready, "the substitutions pristine season was never snapped")
 	TestScratch.save_dir = SUB_SAVE_DIR
 	PLDatabase.cache_dir = SUB_CACHE_DIR
@@ -135,12 +135,12 @@ func _saved(club: String) -> Array:
 	return out
 
 
-func test_the_clean_registry_reads_twelve_predicates_with_no_deferral() -> void:
+func test_the_clean_registry_reads_thirteen_predicates_with_no_deferral() -> void:
 	var counts := LineupConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 12, "the registry should hold twelve predicates")
-	assert_eq(int(counts["checked"]), 12, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 13, "the registry should hold thirteen predicates")
+	assert_eq(int(counts["checked"]), 13, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(LineupConstraints.checked_ids().size(), 12, "every tiered predicate needs a check")
+	assert_eq(LineupConstraints.checked_ids().size(), 13, "every tiered predicate needs a check")
 
 
 func test_the_clean_xi_is_green() -> void:
@@ -151,7 +151,21 @@ func test_the_clean_xi_is_green() -> void:
 	var report := LineupConstraints.scan("xi", club, COMP)
 	assert_true(bool(report.get("ok", false)),
 		"a clean XI reported %s" % JSON.stringify(report.get("breaches")))
-	assert_eq(int(report.get("checked", 0)), 12, "the clean scan did not run every predicate")
+	assert_eq(int(report.get("checked", 0)), 13, "the clean scan did not run every predicate")
+
+
+func test_every_greek_super_league_xi_holds_the_matchday_sheet() -> void:
+	var season := _fresh("greek_sheet")
+	var clubs := PLDatabase.rows("SELECT id FROM club WHERE competition_id = 'GSL' AND stub = 0;")
+	assert_eq(clubs.size(), 14, "the seed does not carry fourteen Super League clubs")
+	for row in clubs:
+		var team := PLRepositoryCatalogue.shared().team(str(row.get("id", "")))
+		var xi := LineupSelection.pick(team, "GSL")
+		var ids: Array = []
+		for item in LineupConstraints.evaluate(team, "GSL", "", xi):
+			ids.append(str(item.get("id", "")))
+		assert_false(ids.has("C-LINEUP-13"),
+			"%s fielded past the five-non-EU matchday sheet" % str(row.get("id", "")))
 
 
 func test_an_ineligible_player_is_never_fielded_when_short() -> void:
@@ -286,6 +300,38 @@ func test_an_off_catalogue_shape_is_reported_but_a_catalogue_one_is_not() -> voi
 	PLDatabase.invalidate_caches()
 	var report := LineupConstraints.scan("xi", club, COMP)
 	assert_true(_report_ids(report).has("C-LINEUP-08"), "an off-catalogue shape was not reported")
+
+
+func test_the_lineup_shape_and_keeper_scopes_own_their_breaches() -> void:
+	var season := _fresh("scope_sheets")
+	var club := _club()
+	assert_true(LineupSelection.apply(club, COMP), "the XI was not saved")
+	PLDatabase.invalidate_caches()
+	var team := PLRepositoryCatalogue.shared().team(club)
+	assert_true(LineupShapeScopes.catalogue_breaches(team).is_empty(),
+		"a catalogue shape failed the catalogue scope")
+	assert_true(LineupShapeScopes.shirt_breaches(team, COMP, "").is_empty(),
+		"a saved XI failed the shirt scope")
+	assert_true(LineupShapeScopes.selection_breaches(team, COMP, "").is_empty(),
+		"a settled shape failed the selection scope")
+	assert_true(LineupKeeperScopes.saved_names_keeper(team, COMP, ""),
+		"a saved XI failed the keeper scope")
+	var keeper := {"id": "k1", "role": "GK"}
+	var first := {"id": "p1", "role": "ST", "def": 90}
+	var second := {"id": "p2", "role": "ST", "def": 10}
+	assert_eq(LineupKeeperScopes.keepers_in([keeper, first, second]), 1,
+		"the keeper scope miscounted the keeper")
+	assert_eq(LineupKeeperScopes.keepers_fit([keeper, first, second], {}, {}), 1,
+		"the keeper scope miscounted the fit keeper")
+	assert_true(LineupKeeperScopes.nominated_first([first, second], {}),
+		"the keeper scope missed the nominated stand-in")
+	assert_false(LineupKeeperScopes.nominated_first([second, first], {}),
+		"the keeper scope accepted a later stand-in first")
+	PLDatabase.execute("UPDATE club SET formation = '9-9-9' WHERE id = ?;", [club])
+	PLDatabase.invalidate_caches()
+	var broken := PLRepositoryCatalogue.shared().team(club)
+	var ids := _report_ids({"breaches": LineupShapeScopes.catalogue_breaches(broken)})
+	assert_true(ids.has("C-LINEUP-08"), "the catalogue scope missed an off-catalogue shape")
 
 
 func _probe(name: String) -> void:
@@ -782,7 +828,7 @@ func _other_club(club_id: String) -> String:
 	return ""
 
 
-func _assert_saved_parity(season: LeagueSeason, club: String) -> void:
+func _assert_saved_parity(season: LeagueSeasonCore, club: String) -> void:
 	assert_true(LineupSelection.apply(club, COMP), "the fuzz XI was not saved")
 	PLDatabase.invalidate_caches()
 	var team := PLRepositoryCatalogue.shared().team(club)
@@ -910,11 +956,11 @@ func test_a_nine_fit_side_fields_nine_starters_and_an_empty_named_bench() -> voi
 		"a short XI before kickoff reported %s" % JSON.stringify(report.get("breaches")))
 	var rules := MatchBenchRules.for_fixture(COMP, "", 1, true, {},
 		{"id": "short-nine", "home_club_id": club, "away_club_id": other})
-	var out := TestMatchEnvelope.bench_facts(SEED, club, other, rules)
-	assert_eq(int(out["bench_named"]), 0, "a short side named a bench")
-	assert_eq((out["named_bench"] as Array).size(), 0,
-		"a short side put ruled-out bodies on the bench")
-	assert_eq(int(out["team_players"]), 9, "the engine fielded another body on the short side")
+	var named_team := PLRepositoryCatalogue.shared().team(club)
+	var bench := MatchBenchSheet.named_bench(club, named_team, rules)
+	assert_eq((bench["named"] as Array).size(), 0, "a short side named a bench")
+	var starters: Array = named_team.get("starters", [])
+	assert_eq(starters.size(), 9, "the short side fielded another body")
 
 
 func test_a_short_keeperless_xi_fills_slot_one_with_the_stand_in() -> void:
@@ -958,6 +1004,41 @@ func test_a_short_keeperless_xi_fills_slot_one_with_the_stand_in() -> void:
 		"a keeperless short XI reported %s" % JSON.stringify(report.get("breaches")))
 
 
+func test_the_turkey_bench_cap_reads_the_on_pitch_foreigners() -> void:
+	var data := {
+		"starters": [
+			{"id": "h1", "role": "CB"}, {"id": "h2", "role": "CB"},
+			{"id": "h3", "role": "CB"}, {"id": "h4", "role": "CB"},
+			{"id": "f1", "role": "ST"}, {"id": "f2", "role": "ST"},
+		],
+		"bench": [
+			{"id": "bf1", "role": "ST", "ovr": 80},
+			{"id": "bh1", "role": "CB", "ovr": 70},
+		],
+	}
+	var bench: Array = [{"id": "bf1"}, {"id": "bh1"}]
+	var foreign := {"f1": true, "f2": true, "bf1": true}
+	var rules := {
+		"turkey_matchday_cap": {"TST": 2},
+		"turkey_matchday_foreign": {"TST": foreign},
+	}
+	var keys := ["h1", "h2", "h3", "h4", "f1", "f2"]
+	var capped := MatchBenchSheet.turkey_on_pitch_bench("TST", data, bench,
+		{"id": "h1"}, rules, keys)
+	assert_eq(capped.size(), 1, "the capped bench kept a foreign body")
+	assert_eq(str((capped[0] as Dictionary).get("id", "")), "bh1",
+		"the capped bench dropped the home body")
+	var swapped := MatchBenchSheet.turkey_on_pitch_bench("TST", data, bench,
+		{"id": "f1"}, rules, keys)
+	assert_eq(swapped.size(), 2, "a foreign-for-foreign swap lost its bench options")
+	var loose := MatchBenchSheet.turkey_on_pitch_bench("TST", data, bench,
+		{"id": "h1"}, {"turkey_matchday_cap": {"TST": 2},
+			"turkey_matchday_foreign": {"TST": {}}}, keys)
+	assert_eq(loose.size(), 2, "an empty foreign map still capped the bench")
+	assert_eq(MatchBenchSheet.injury_reason(5, false, true), "no_bench",
+		"an available window with an empty bench reported another reason")
+
+
 func test_the_named_bench_excludes_ruled_out_and_ineligible_bodies() -> void:
 	var season := _fresh("bench_filter")
 	var club := _club()
@@ -974,10 +1055,12 @@ func test_the_named_bench_excludes_ruled_out_and_ineligible_bodies() -> void:
 	PLDatabase.invalidate_caches()
 	var rules := MatchBenchRules.for_fixture(COMP, "", 1, true, {},
 		{"id": "bench-filter", "home_club_id": club, "away_club_id": other})
-	var out := TestMatchEnvelope.bench_facts(SEED, club, other, rules)
+	var named_team := PLRepositoryCatalogue.shared().team(club)
+	var bench_now := MatchBenchSheet.named_bench(club, named_team, rules)
 	var named := {}
-	for id in out["named_bench"]:
-		named[str(id)] = true
+	for row in (bench_now["named"] as Array):
+		named[str((row as Dictionary).get("id", ""))] = true
+	assert_false(named.is_empty(), "the club named no bench bodies")
 	assert_false(named.has(hurt), "a suspended body sat on the named bench")
 	assert_false(named.has(ineligible), "an ineligible body sat on the named bench")
 	var unavailable := SeasonAvailability.unavailable(club, COMP)
@@ -1079,6 +1162,75 @@ func test_a_clean_kickoff_full_time_and_extra_time_are_green() -> void:
 		assert_true(bool(report.get("ok", false)),
 			"%s reported %s" % [scope, JSON.stringify(report.get("breaches"))])
 		assert_eq(int(report.get("checked", 0)), 14, "%s did not run every predicate" % scope)
+
+
+func test_the_substitution_scope_sheets_own_their_predicates() -> void:
+	var state := _base()
+	assert_true(SubstitutionUsageScopes.bench_breaches(state).is_empty(),
+		"a clean bench breached")
+	assert_true(SubstitutionUsageScopes.change_breaches(state).is_empty(),
+		"clean changes breached")
+	assert_true(SubstitutionUsageScopes.window_breaches(state).is_empty(),
+		"clean windows breached")
+	assert_true(SubstitutionUsageScopes.extra_time_breaches(state).is_empty(),
+		"clean extra time breached")
+	assert_true(SubstitutionUsageScopes.selection_breaches(state).is_empty(),
+		"a clean pick breached")
+	assert_true(SubstitutionUsageScopes.who_off_breaches(state).is_empty(),
+		"a clean who-off breached")
+	assert_true(SubstitutionUsageScopes.trigger_breaches(state).is_empty(),
+		"a clean trigger breached")
+	assert_true(SubstitutionUsageScopes.batch_breaches(state).is_empty(),
+		"a clean batch breached")
+	assert_true(SubstitutionInjuryScopes.injury_breaches(state).is_empty(),
+		"clean injuries breached")
+	assert_true(SubstitutionInjuryScopes.keeper_breaches(state).is_empty(),
+		"a clean keeper breached")
+	assert_true(SubstitutionInjuryScopes.cover_breaches(state).is_empty(),
+		"clean cover breached")
+	assert_true(SubstitutionInjuryScopes.cause_breaches(state).is_empty(),
+		"a clean cause breached")
+	assert_true(SubstitutionInjuryScopes.entry_breaches(state).is_empty(),
+		"clean entry breached")
+	assert_true(SubstitutionInjuryScopes.bench_availability_breaches(state, "kickoff").is_empty(),
+		"a clean bench availability breached")
+	var cases := [
+		[SubstitutionUsageScopes.bench_breaches, "bench_named", 99, "C-SUB-01"],
+		[SubstitutionUsageScopes.change_breaches, "subs_made", 9, "C-SUB-02"],
+		[SubstitutionUsageScopes.window_breaches, "windows_used", 9, "C-SUB-03"],
+		[SubstitutionUsageScopes.extra_time_breaches, "et_grant_changes", 1, "C-SUB-05"],
+		[SubstitutionUsageScopes.selection_breaches, "pick_reentered", true, "C-SUB-08"],
+		[SubstitutionUsageScopes.trigger_breaches, "tired_roll_over_cap", true, "C-SUB-12"],
+		[SubstitutionUsageScopes.batch_breaches, "ordinary_batch_changes", 4, "C-SUB-14"],
+		[SubstitutionInjuryScopes.keeper_breaches, "keeper_on", false, "C-SUB-06"],
+		[SubstitutionInjuryScopes.cause_breaches, "injury_cause", "moon", "C-SUB-09"],
+		[SubstitutionInjuryScopes.entry_breaches, "entry_fresh_wrong", true, "C-SUB-10"],
+	]
+	for row in cases:
+		var probe := _base()
+		probe[row[1]] = row[2]
+		var ids := _report_ids({"breaches": row[0].call(probe)})
+		assert_true(ids.has(str(row[3])), "%s missed %s" % [str(row[0]), str(row[3])])
+	var who := _base()
+	who["tired_fired"] = true
+	who["tired_off_ok"] = false
+	var who_ids := _report_ids({"breaches": SubstitutionUsageScopes.who_off_breaches(who)})
+	assert_true(who_ids.has("C-SUB-11"), "the who-off scope missed a wrong body")
+	var injured := _base()
+	injured["injury_replaced"] = true
+	injured["injury_changes"] = 2
+	var injury_ids := _report_ids({"breaches": SubstitutionInjuryScopes.injury_breaches(injured)})
+	assert_true(injury_ids.has("C-SUB-04"), "the injury scope missed an oversized replacement")
+	var cover := _base()
+	cover["cover_kind"] = "bench_keeper"
+	cover["cover_changes"] = 0
+	var cover_ids := _report_ids({"breaches": SubstitutionInjuryScopes.cover_breaches(cover)})
+	assert_true(cover_ids.has("C-SUB-07"), "the cover scope missed a free bench keeper")
+	var bench := _base()
+	bench["bench_out"] = 1
+	var bench_ids := _report_ids(
+		{"breaches": SubstitutionInjuryScopes.bench_availability_breaches(bench, "kickoff")})
+	assert_true(bench_ids.has("C-SUB-13"), "the bench scope missed an unavailable body")
 
 
 func test_the_state_of_a_real_team_matches_the_bench_rules() -> void:
@@ -1202,7 +1354,7 @@ func _sub_probe(name: String) -> void:
 
 
 func test_the_matchday_bench_keeps_the_five_non_eu_sheet_cap() -> void:
-	var current := LeagueSeason.create("_greek_bench_pristine", "generated", "fixture_days",
+	var current := LeagueSeasonCore.create("_greek_bench_pristine", "generated", "fixture_days",
 		SEED, ["GSL", "GSL2"], false)
 	assert_not_null(current, "the Greek bench season was not created")
 	opened.append(current)
@@ -1230,14 +1382,16 @@ func test_the_matchday_bench_keeps_the_five_non_eu_sheet_cap() -> void:
 	PLRepositoryCatalogue.shared().invalidate()
 	var rules := MatchBenchRules.for_fixture("GSL", "", 1, true, {},
 		{"id": "gre-bench", "home_club_id": club, "away_club_id": other})
-	var out := TestMatchEnvelope.bench_facts(SEED, club, other, rules)
-	var named: Array = out["named_bench"]
+	var named_team := PLRepositoryCatalogue.shared().team(club)
+	var bench_now := MatchBenchSheet.named_bench(club, named_team, rules)
+	var named: Array = bench_now["named"]
 	var named_non_eu := 0
 	var kept_strongest := false
-	for id in named:
-		if foreign.has(str(id)):
+	for raw in named:
+		var id := str((raw as Dictionary).get("id", ""))
+		if foreign.has(id):
 			named_non_eu += 1
-			if str(id) == strongest:
+			if id == strongest:
 				kept_strongest = true
 	assert_lte(named_non_eu, 3,
 		"the named bench carried more non-EU players than the five-player sheet allows")

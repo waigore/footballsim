@@ -32,16 +32,7 @@ func line_save_chance(gk: MatchPlayer, side: int, cross_y: float, speed: float) 
 
 
 func keeper_contact(gk: MatchPlayer, side: int, cross_y: float) -> Dictionary:
-	var stretch: float = AttrKeeper.stretch(gk)
-	var line := Vector2(own_goal_pos(side).x, cross_y)
-	var crossing := Vector2(pitch_x(side, MatchContact.PLAY_ON_INSET), cross_y)
-	var body: Vector2 = gk.pos
-	var distance: float = body.distance_to(crossing)
-	return {
-		"body": body, "line": line, "crossing": crossing, "stretch": stretch,
-		"distance": distance, "reachable": distance <= stretch,
-		"contact": MatchContact.reachable_point(body, crossing, stretch),
-	}
+	return MatchContactSheet.keeper_contact(gk, attacking_dir(side), cross_y)
 
 func to_world(t: int, norm: Vector2) -> Vector2:
 	return MatchPitchSheet.to_world(attacking_dir(t), norm)

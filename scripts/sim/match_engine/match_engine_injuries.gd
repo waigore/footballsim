@@ -2,19 +2,11 @@ extends "res://scripts/sim/match_engine/match_engine_bench.gd"
 
 
 func _most_tired_outfield(t: int):
-	var worst = null
-	var worst_stamina = 1e9
-	var worst_distance = -1.0
-	for p in players:
-		if p.team != t or p.is_gk or p.sent_off or p.celebrate > 0.0:
-			continue
-		var distance: float = p.pos.distance_to(to_world(t, p.base))
-		if p.stamina < worst_stamina - 0.0001 \
-				or (absf(p.stamina - worst_stamina) <= 0.0001 and distance > worst_distance):
-			worst_stamina = p.stamina
-			worst_distance = distance
-			worst = p
-	return worst
+	return MatchStaminaSheet.most_tired(players, t, Callable(self, "_home_distance_for"))
+
+
+func _home_distance_for(p: MatchPlayer) -> float:
+	return p.pos.distance_to(to_world(p.team, p.base))
 
 
 func _tick_injuries(dt: float) -> void:
@@ -35,11 +27,8 @@ func _tick_injuries(dt: float) -> void:
 
 
 func _injury_reason(t: int, keeper: bool, at_half_time: bool) -> String:
-	if int(teams[t]["subs_left"]) <= 0:
-		return "no_change"
-	if not keeper and not sub_window_available(t, at_half_time):
-		return "no_window"
-	return "no_bench"
+	return MatchBenchSheet.injury_reason(int(teams[t]["subs_left"]), keeper,
+		sub_window_available(t, at_half_time))
 
 
 func _injure(p: MatchPlayer, cause: String = "") -> void:
@@ -66,7 +55,12 @@ func _injure(p: MatchPlayer, cause: String = "") -> void:
 	for b in outfield_pool:
 		if SubstitutionPicker.role_family(str(b.get("role", ""))) == family:
 			same_group = true
-	var plan := _plan_substitution(t, p, keeper, at_break)
+	var data: Dictionary = teams[t].get("data", {})
+	var outcome := MatchBenchSheet.injury_outcome(str(teams[t].get("id", "")), data,
+		bench_rules, {"subs_left": int(teams[t]["subs_left"]),
+		"window_available": sub_window_available(t, at_break)}, _on_pitch_keys(t),
+		_appeared_keys(t), {"id": str(p.key), "role": str(p.role), "is_gk": keeper})
+	var plan: Dictionary = outcome.get("plan", {})
 	var replaced := false
 	var cover_kind := ""
 	if not plan.is_empty():
@@ -78,7 +72,9 @@ func _injure(p: MatchPlayer, cause: String = "") -> void:
 			replaced = true
 			cover_kind = "bench_keeper" if keeper else "outfield"
 	if not replaced:
-		var reason := _injury_reason(t, keeper, at_break)
+		var reason := str(outcome.get("reason", ""))
+		if not plan.is_empty():
+			reason = _injury_reason(t, keeper, at_break)
 		_emit("injury", _narrate("injury", {"player": p.name, "continues": false,
 			"reason": reason, "headcount": headcount}), t, p,
 			{"reason": reason, "headcount": headcount})
