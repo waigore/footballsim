@@ -1298,6 +1298,7 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		await _maybe("main-menu", _menu)
 		await _maybe("settings", _settings)
 		await _maybe("quit-confirm", _quit_confirm)
+		await _maybe("custom-clubs", _custom_clubs)
 		await _maybe("fixture-picker", _picker)
 		await _maybe("pre-match", _pre_match)
 		await _maybe("match-hud", _match_hud)
@@ -1344,6 +1345,24 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		scene.menus.open_menu()
 		scene.menus.ask_quit()
 		await _catalogue_shot("quit-confirm")
+
+	func _custom_clubs() -> void:
+		CustomClubStore.dir = "user://ux_shots_clubs"
+		for name in DirAccess.get_files_at(CustomClubStore.dir):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(CustomClubStore.dir.path_join(name)))
+		var example: Variant = JSON.parse_string(
+			FileAccess.get_file_as_string("res://data/custom_club_example.json"))
+		CustomClubStore.write(example)
+		CustomClubStore.write(CustomClubDefaults.build("Harbour Town", "modest", "SCO", SEED))
+		var bad := FileAccess.open(CustomClubStore.dir.path_join("broken_club.json"), FileAccess.WRITE)
+		bad.store_string("{\"format\": \"footballsim.custom_club\"")
+		bad.close()
+		scene.menus.close()
+		scene.menus.open_menu()
+		scene.menus.shell.clubs_flow.open()
+		await _catalogue_shot("custom-clubs")
+		scene.menus.close()
+		CustomClubStore.dir = CustomClubStore.DEFAULT_DIR
 
 	func _picker() -> void:
 		scene.menus.close()

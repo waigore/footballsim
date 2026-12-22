@@ -146,7 +146,7 @@ func test_the_menu_offers_new_and_load_league() -> void:
 		ids.append(str(b["id"]))
 	assert_true(ids.has("new_league"), "the menu has no New League door")
 	assert_true(ids.has("load_league"), "the menu has no Load League door")
-	assert_eq(ids.size(), 5, "the menu door count moved")
+	assert_eq(ids.size(), 6, "the menu door count moved")
 
 func test_new_league_opens_the_wizard_and_takes_the_setup() -> void:
 	game.menus.open_menu()
