@@ -1241,7 +1241,7 @@ def _sa_tier(espn: str, name: str, short: str, country: str, strength: tuple,
 # second tier's floor closed. Ids carry `COL-`, `URU-`, `ECU-` and `CHI-`.
 COMPETITIONS.update({
     "CPA": _sa_tier("col.1", "Categoría Primera A", "PRIMERA A", "Colombia", (76.0, 64.0),
-                    (46000, 8000), 20, 0, 2, "2026-01-24", "2026-12-06", 4),
+                    (46000, 8000), 20, 0, 2, "2026-01-25", "2026-12-06", 4),
     "CPB": _sa_tier("", "Categoría Primera B", "PRIMERA B", "Colombia", (66.0, 58.0),
                     (28000, 3000), 16, 2, 0, "2026-01-31", "2026-11-22"),
     "URU1": _sa_tier("uru.1", "Primera División (Uruguay)", "PRIMERA DIVISIÓN", "Uruguay",

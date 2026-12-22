@@ -25,7 +25,7 @@
         "adds": "ADDS LIBERTADORES · SUDAMERICANA · RECOPA",
         "default_on": true
       },
-      "countries": ["Brazil", "Argentina", "Bolivia", "Chile", "Colombia", "Ecuador", "Paraguay", "Peru", "Uruguay", "Venezuela"]
+      "countries": ["Brazil", "Argentina", "Colombia", "Uruguay", "Ecuador", "Chile"]
     }
   ]
 }

@@ -75,7 +75,7 @@ const TEMPLATES := {
 		"promotion_playoff_places": 0, "relegation_playoff_places": 0,
 		"promotion_skip_gap": 0, "playout_places": 0,
 		"ucl_places": 0, "uel_places": 0, "uecl_places": 0,
-		"season_start": "2026-01-24", "season_end": "2026-12-06",
+		"season_start": "2026-01-25", "season_end": "2026-12-06",
 		"weekend_bias": 0.85, "midweek_matchdays": 4,
 		"calendar_mode": "generated",
 		"playoff_format": "",

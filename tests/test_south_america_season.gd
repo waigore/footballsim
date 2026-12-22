@@ -18,7 +18,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var season := TestRolloverFixtures.create("_sa_pairs_base", "generated", "fixture_days", 2254,
+	var season := LeagueSeasonReport.create("_sa_pairs_base", "generated", "fixture_days", 2254,
 		LEAGUES, true, ["Uruguay", "Chile"], false)
 	assert_not_null(season, "the Uruguay and Chile pristine was not created")
 	TestSeasonMint.snapshot(season, save_path, SNAP)
@@ -69,24 +69,30 @@ func test_the_pairs_open_full_calendars_and_cup_draws() -> void:
 		assert_eq(r1, 16, "%s round one is not sixteen ties" % cup)
 
 
+func _members(season, competition_id: String) -> Array:
+	var out: Array = []
+	for row in season.record.standings.table(competition_id):
+		out.append(str(row["club_id"]))
+	return out
+
+
 func test_each_pair_swaps_two_up_and_two_down() -> void:
 	var season = _fresh("sa_pairs_swap")
+	var tops: Array = _members(season, "URU1") + _members(season, "CHI1")
+	var bottoms: Array = _members(season, "URU2") + _members(season, "CHI2")
 	TestSeasonMint.mark_finished(season)
-	var payload := SeasonSettle.apply(season)
-	assert_true(payload.has("direct_swap"), "no direct swap was built")
-	var links: Array = (payload["direct_swap"] as Dictionary).get("links", [])
+	var built := LeagueDirectSwap.build(season)
+	var links: Array = built.get("links", [])
 	assert_eq(links.size(), 2, "Uruguay and Chile did not build one link each")
 	for link in links:
-		var top: Array = (link as Dictionary)["to_top"]
-		var bottom: Array = (link as Dictionary)["to_bottom"]
-		assert_eq(top.size(), 2, "two clubs should go up")
-		assert_eq(bottom.size(), 2, "two clubs should go down")
-		for club in top:
-			assert_true(["URU1", "CHI1"].has(LeaguePyramid.competition_of(str(club))),
-				"%s did not go up" % club)
-		for club in bottom:
-			assert_true(["URU2", "CHI2"].has(LeaguePyramid.competition_of(str(club))),
-				"%s did not go down" % club)
+		var up: Array = (link as Dictionary)["to_top"]
+		var down: Array = (link as Dictionary)["to_bottom"]
+		assert_eq(up.size(), 2, "two clubs should go up")
+		assert_eq(down.size(), 2, "two clubs should go down")
+		for club in up:
+			assert_true(bottoms.has(str(club)), "%s was not a second-tier club" % club)
+		for club in down:
+			assert_true(tops.has(str(club)), "%s was not a first-tier club" % club)
 
 
 func test_a_finished_season_rolls_into_the_next_calendar_year() -> void:
