@@ -5,6 +5,7 @@ extends RefCounted
 const ASSOCIATION := "JPN"
 const ID := "C-ELIG-21"
 const GROUP := "jleague_partner"
+const SHEETS := "jleague_sheets"
 const LEAGUES := {"J1L": 5, "J2L": 4}
 const CUPS := ["EMPC", "LEVC"]
 const PARTNERS := ["THA", "VIE", "MYA", "CAM", "SIN", "IDN", "MAS", "QAT"]
@@ -29,7 +30,9 @@ static func is_partner(nationality: String) -> bool:
 static func foreign_count(players: Array) -> int:
 	var out := 0
 	for raw in players:
-		if raw is Dictionary and is_foreign(str((raw as Dictionary).get("nationality", ""))):
+		var nationality := str((raw as Dictionary).get("nationality", "")) \
+			if raw is Dictionary else str(raw)
+		if is_foreign(nationality):
 			out += 1
 	return out
 
@@ -39,8 +42,14 @@ static func allowed(competition_id: String, home: int) -> int:
 	return limit if limit < 0 else maxi(limit, MatchFloor.MIN_PLAYERS - home)
 
 
-static func breaches() -> Array:
-	return law_breaches() + sheet_breaches()
+static func breaches(ctx: Dictionary = {}) -> Array:
+	var out := law_breaches()
+	var sheets: Variant = ctx.get(SHEETS, [])
+	if sheets is Array:
+		for sheet in sheets:
+			if sheet is Dictionary:
+				out.append_array(sheet_breaches(sheet))
+	return out
 
 
 static func law_breaches() -> Array:
@@ -62,45 +71,15 @@ static func law_breaches() -> Array:
 	return out
 
 
-static func sheet_breaches() -> Array:
-	var out: Array = []
-	var exempt := exempt_keys()
-	var marks := ", ".join(PackedStringArray(exempt.map(func(_key): return "?")))
-	var bindings: Array = ["appearance"] + LEAGUES.keys() + exempt \
-		+ [mini(int(LEAGUES["J1L"]), int(LEAGUES["J2L"]))]
-	for row in PLDatabase.rows(
-			"SELECT e.fixture_id, e.club_id, f.competition_id, COUNT(DISTINCT e.player_id) AS n "
-			+ "FROM match_event e JOIN league_fixture f ON f.id = e.fixture_id "
-			+ "JOIN player p ON p.id = e.player_id WHERE e.kind = ? AND f.status = 'played' "
-			+ "AND f.competition_id IN (?, ?) AND TRIM(p.nationality) <> '' "
-			+ "AND LOWER(TRIM(p.nationality)) NOT IN (" + marks + ") "
-			+ "GROUP BY e.fixture_id, e.club_id HAVING n > ? LIMIT 400;", bindings):
-		var competition_id := str(row.get("competition_id", ""))
-		var club_id := str(row.get("club_id", ""))
-		var limit := allowed(competition_id, home_count(club_id))
-		if limit >= 0 and int(row.get("n", 0)) > limit:
-			out.append(_breach("%s fielded %d foreigners in %s fixture %s against %d allowed"
-				% [club_id, int(row.get("n", 0)), competition_id,
-					str(row.get("fixture_id", "")), limit]))
-	return out
-
-
-static func home_count(club_id: String) -> int:
-	var out := 0
-	for row in PLDatabase.rows("SELECT nationality FROM player WHERE club_id = ?;", [club_id]):
-		if not is_foreign(str(row.get("nationality", ""))):
-			out += 1
-	return out
-
-
-static func exempt_keys() -> Array:
-	var out: Array = []
-	for row in MarketNationalities.rows():
-		var name := str((row as Dictionary).get("name", ""))
-		if name != "" and not is_foreign(name):
-			out.append(name.to_lower())
-			out.append(str((row as Dictionary).get("code", "")).to_lower())
-	return out
+static func sheet_breaches(sheet: Dictionary) -> Array:
+	var competition_id := str(sheet.get("competition_id", ""))
+	var named: Array = sheet.get("named", [])
+	var limit := allowed(competition_id, int(sheet.get("home", MatchFloor.MIN_PLAYERS)))
+	var fielded := foreign_count(named)
+	if limit < 0 or fielded <= limit:
+		return []
+	return [_breach("%s names %d foreigners in %s against %d allowed" % [
+		str(sheet.get("club_id", "")), fielded, competition_id, limit])]
 
 
 static func _breach(detail: String) -> Dictionary:

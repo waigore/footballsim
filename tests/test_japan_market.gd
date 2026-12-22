@@ -54,6 +54,15 @@ func test_the_caps_follow_the_jleague_law() -> void:
 	assert_eq(MarketJapan.allowed("EMPC", 0), -1, "the Emperor's Cup reads a cap")
 	assert_eq(MarketJapan.law_breaches(), [], "the J.League law drifted from the data")
 	assert_in(MarketJapan.ID, ConstraintListing.ids(), "C-ELIG-21 is not in the listing oracle")
+	var partners := ["Japan", "Thailand", "Qatar", "Vietnam", "Japan", "Japan"]
+	assert_eq(MarketJapan.sheet_breaches(_sheet("J1L", 18, 5, partners)), [],
+		"five foreigners and six exempt players broke J1")
+	assert_eq(MarketJapan.sheet_breaches(_sheet("J2L", 18, 5, partners)).size(), 1,
+		"five foreigners passed the J2 cap")
+	assert_eq(MarketJapan.sheet_breaches(_sheet("J1L", 0, 7, [])), [],
+		"a club short of home players lost the seven-player floor")
+	assert_eq(MarketJapan.sheet_breaches(_sheet("EMPC", 18, 11, [])), [],
+		"an Emperor's Cup sheet was capped")
 
 
 func test_seeded_matchday_sheets_never_pass_the_cap() -> void:
@@ -92,9 +101,23 @@ func test_a_japanese_season_plays_clean_and_a_plant_is_caught() -> void:
 		season.advance()
 		guard += 1
 	assert_true(_played() >= 20, "the Japanese leagues did not play")
-	assert_true(int(PLDatabase.row("SELECT COUNT(*) AS n FROM match_event WHERE kind = 'appearance';"
-		).get("n", 0)) > 0, "no appearances were written")
-	assert_eq(MarketJapan.sheet_breaches(), [], "a played J.League sheet passed its cap")
+	for breach in ConstraintBreaches.breaches_for("lineup"):
+		assert_ne(str((breach as Dictionary).get("id", "")), "C-LINEUP-13",
+			"a played J.League XI passed its cap: %s" % str(breach))
+	for competition_id in JAPAN:
+		for row in PLDatabase.rows("SELECT id FROM club WHERE competition_id = ? AND stub = 0 "
+				+ "ORDER BY id LIMIT 4;", [competition_id]):
+			var team := TeamData.get_team(str(row["id"]))
+			assert_eq(MarketWindows.country_of_club(team), MarketJapan.ASSOCIATION,
+				"%s does not read as Japanese" % str(row["id"]))
+			var xi := LineupSelection.pick(team, str(competition_id))
+			var home := 0
+			for player in PLDatabase.rows("SELECT nationality FROM player WHERE club_id = ?;",
+					[str(row["id"])]):
+				if not MarketJapan.is_foreign(str(player.get("nationality", ""))):
+					home += 1
+			assert_true(MarketJapan.foreign_count(xi) <= MarketJapan.allowed(
+				str(competition_id), home), "%s picked an over-cap XI" % str(row["id"]))
 	assert_false(_ids(MarketConstraints.scan("world")).has(MarketJapan.ID),
 		"the clean Japanese world reports C-ELIG-21")
 	assert_eq(CompetitionProjectionJapan.places(season.save.rules_for("J1L")),
@@ -105,9 +128,10 @@ func test_a_japanese_season_plays_clean_and_a_plant_is_caught() -> void:
 		"the J1 leader is not headed for the ACL Elite")
 	assert_eq(str((rows[4] as Dictionary).get("continental_comp", "")), "ACL2",
 		"J1 5th does not take ACL Two with the Emperor's Cup off")
-	MarketPlants.apply_sql(MarketPlants.plant(PLANT), "")
-	assert_true(_ids(MarketConstraints.scan("world")).has(MarketJapan.ID),
-		"the planted over-cap sheet was not caught")
+	var spec := MarketPlants.plant(PLANT)
+	MarketPlants.apply_sql(spec, "")
+	assert_true(_ids(MarketConstraints.scan("world", "", MarketPlants.overrides(spec, ""))).has(
+		MarketJapan.ID), "the planted over-cap J2 sheet was not caught")
 
 
 func test_the_asian_bands_read_the_j1_table() -> void:
@@ -117,7 +141,9 @@ func test_the_asian_bands_read_the_j1_table() -> void:
 	var entries := CompetitionProjectionJapan.entries(null, rows)
 	for club in ["c1", "c2", "c3"]:
 		assert_eq(str(entries[club]["comp"]), "ACLE", "%s is not in the ACL Elite" % club)
-	assert_eq(str(entries["c4"]["comp"]), "ACLE PO", "J1 4th is not in the ACL Elite play-off")
+	assert_eq(str(entries["c4"]["comp"]), "ACLE", "J1 4th is not in the ACL Elite")
+	assert_eq(str(entries["c4"]["round"]), "PO", "J1 4th is not in the ACL Elite play-off")
+	assert_eq(str(entries["c1"]["round"]), "LS", "J1 1st is not in the league stage")
 	assert_eq(str(entries["c5"]["comp"]), "ACL2", "J1 5th does not inherit ACL Two")
 	assert_false(entries.has("c6"), "J1 6th reads an Asian place")
 	var ids: Array = rows.map(func(row: Dictionary) -> String: return str(row["club_id"]))
@@ -143,6 +169,13 @@ func _pool(rng: RandomNumberGenerator) -> Array:
 		out.append({"id": "p%d" % i, "ovr": rng.randi_range(50, 90),
 			"nationality": str(NATIONS[rng.randi_range(0, NATIONS.size() - 1)])})
 	return out
+
+
+func _sheet(competition_id: String, home: int, foreign: int, exempt: Array) -> Dictionary:
+	var named: Array = exempt.duplicate()
+	for i in range(foreign):
+		named.append("Brazil")
+	return {"club_id": "club", "competition_id": competition_id, "home": home, "named": named}
 
 
 func _foreign_ids(pool: Array) -> Dictionary:

@@ -24,7 +24,7 @@ static func check(ctx: Dictionary) -> Array:
 			return _over_reads_registered() + _override_reads(ctx) + _broken_floors() \
 				+ _unlisted_with_room() + _stale_provisional(ctx) + _signed_reason() \
 				+ _override_release(ctx) + _released() + _subsequent_cap() \
-				+ _national_quotas() + MarketJapan.breaches()
+				+ _national_quotas() + MarketJapan.breaches(ctx)
 	return []
 
 
