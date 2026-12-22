@@ -117,8 +117,15 @@ static func birth_for(age: int, old: String) -> String:
 
 
 func text_of(path: String) -> String:
-	var value: Variant = read(path)
-	return "" if value == null else str(value)
+	return shown(read(path))
+
+
+static func shown(value: Variant) -> String:
+	if value == null:
+		return ""
+	if value is float and CustomClubSchema.whole(value):
+		return str(int(value))
+	return str(value)
 
 
 func type_text(text: String) -> bool:

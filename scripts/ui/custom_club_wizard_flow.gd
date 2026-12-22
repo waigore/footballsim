@@ -36,6 +36,9 @@ func _show(next: CustomClubDraft) -> void:
 	shell.screen = AppShell.SCREEN_CLUB_EDIT
 	shell.prev_screen = AppShell.SCREEN_NONE
 	shell.clubs.close()
+	if shell.menu != null:
+		shell.menu.hide_menu()
+	shell.visible = true
 	shell.wizard.open(draft, shell.touch, shell.design_vp())
 	QueryMeter.end(surface)
 	shell.queue_redraw()

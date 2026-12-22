@@ -26,9 +26,9 @@ static func rows(draft: CustomClubDraft) -> Array:
 
 
 static func line(row: Dictionary) -> String:
-	return "#%s  %s  ·  %s  ·  %s OVR  ·  %sy" % [str(row.get("number", "")),
-		str(row.get("name", "")), str(row.get("role", "")), str(row.get("ovr", "")),
-		str(row.get("age", ""))]
+	return "#%s  %s  ·  %s  ·  %s OVR  ·  %sy" % [CustomClubDraft.shown(row.get("number")),
+		str(row.get("name", "")), str(row.get("role", "")), CustomClubDraft.shown(row.get("ovr")),
+		CustomClubDraft.shown(row.get("age"))]
 
 
 static func nationalities() -> Array:

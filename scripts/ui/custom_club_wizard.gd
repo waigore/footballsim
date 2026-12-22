@@ -24,6 +24,7 @@ var _title: Label = null
 var _status: Label = null
 var _rail_box: Control = null
 var _pane: Panel = null
+var _sheet: Panel = null
 var _crest: CustomClubCrest = null
 var _home: CustomClubKit = null
 var _keeper: CustomClubKit = null
@@ -52,15 +53,10 @@ func _init() -> void:
 		seg.name = "Step%d" % (i + 1)
 		_rail_box.add_child(seg)
 		rail.append(seg)
+	_sheet = _panel("Sheet")
 	form = CustomClubForm.new()
 	add_child(form)
-	_pane = Panel.new()
-	_pane.name = "Preview"
-	_pane.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var box := UiTheme.box(&"Panel", &"panel")
-	if box != null:
-		_pane.add_theme_stylebox_override("panel", box)
-	add_child(_pane)
+	_pane = _panel("Preview")
 	_crest = CustomClubCrest.new()
 	_crest.name = "Crest"
 	_pane.add_child(_crest)
@@ -70,6 +66,11 @@ func _init() -> void:
 	_keeper = CustomClubKit.new()
 	_keeper.name = "KeeperKit"
 	_pane.add_child(_keeper)
+	for cap in [["HomeCap", "HOME KIT"], ["KeeperCap", "GK KIT"]]:
+		var caption := _label(_pane, str(cap[0]), 11)
+		caption.text = str(cap[1])
+		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		caption.add_theme_color_override("font_color", UiTheme.color(&"dim"))
 	_status = _label(_pane, "Status", 13)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -83,6 +84,17 @@ func _door(text: String, node_name: String) -> DoorButton:
 	door.add_theme_font_size_override("font_size", 13)
 	add_child(door)
 	return door
+
+
+func _panel(node_name: String) -> Panel:
+	var panel := Panel.new()
+	panel.name = node_name
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var box := UiTheme.box(&"Panel", &"panel")
+	if box != null:
+		panel.add_theme_stylebox_override("panel", box)
+	add_child(panel)
+	return panel
 
 
 func _label(parent: Node, node_name: String, px: int) -> Label:
@@ -174,6 +186,8 @@ func settle(viewport: Vector2 = Vector2.ZERO) -> void:
 func _lay_content(vp: Vector2, top: float, bottom: float) -> void:
 	if wide_layout():
 		_pane.visible = true
+		(_pane.get_node("HomeCap") as Control).visible = true
+		(_pane.get_node("KeeperCap") as Control).visible = true
 		var pane_x := vp.x - EDGE - PANE_W
 		_place(_pane, Vector2(pane_x, top), Vector2(PANE_W, maxf(bottom - top, 1.0)))
 		var avail := pane_x - 2.0 * EDGE
@@ -183,10 +197,16 @@ func _lay_content(vp: Vector2, top: float, bottom: float) -> void:
 		_place(_crest, Vector2((PANE_W - 112.0) * 0.5, 20.0), Vector2(112.0, 128.0))
 		_place(_home, Vector2(PANE_W * 0.5 - 104.0, 168.0), Vector2(96.0, 108.0))
 		_place(_keeper, Vector2(PANE_W * 0.5 + 8.0, 168.0), Vector2(96.0, 108.0))
-		_place(_status, Vector2(12.0, 292.0), Vector2(PANE_W - 24.0, 48.0))
+		_place(_pane.get_node("HomeCap") as Control, Vector2(PANE_W * 0.5 - 104.0, 280.0),
+			Vector2(96.0, 20.0))
+		_place(_pane.get_node("KeeperCap") as Control, Vector2(PANE_W * 0.5 + 8.0, 280.0),
+			Vector2(96.0, 20.0))
+		_place(_status, Vector2(12.0, 308.0), Vector2(PANE_W - 24.0, 48.0))
 	else:
 		var strip: bool = draft != null and draft.step <= 1
 		_pane.visible = strip
+		(_pane.get_node("HomeCap") as Control).visible = false
+		(_pane.get_node("KeeperCap") as Control).visible = false
 		var form_top := top
 		if strip:
 			_place(_pane, Vector2(EDGE, top), Vector2(vp.x - 2.0 * EDGE, STRIP_H))
@@ -199,6 +219,8 @@ func _lay_content(vp: Vector2, top: float, bottom: float) -> void:
 		var form_w := minf(vp.x - 2.0 * EDGE, FORM_MAX)
 		_place(form, Vector2((vp.x - form_w) * 0.5, form_top), Vector2(form_w,
 			maxf(bottom - form_top, 1.0)))
+	var pad: float = 12.0 if wide_layout() else 6.0
+	_place(_sheet, form.position - Vector2(pad, pad), form.size + Vector2(pad, pad) * 2.0)
 	form.settle()
 
 
