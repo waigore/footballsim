@@ -1165,7 +1165,7 @@ class restart_shots extends "res://tools/shots/scenario.gd":
 			y += 3.0
 		var inside_before := 0
 		for q in eng.players:
-			if q.team == 1 and not q.sent_off and MatchRestarts.box_inside(q.pos, own.x):
+			if q.team == 1 and not q.sent_off and MatchRestartGeometry.box_inside(q.pos, own.x):
 				inside_before += 1
 		eng._start_restart("goal_kick", 0, eng.goal_kick_pos(0))
 		var inside_after := 0
@@ -1173,11 +1173,11 @@ class restart_shots extends "res://tools/shots/scenario.gd":
 		for q in eng.players:
 			if q.team != 1 or q.sent_off:
 				continue
-			if MatchRestarts.box_inside(q.pos, own.x):
+			if MatchRestartGeometry.box_inside(q.pos, own.x):
 				inside_after += 1
-			nearest = minf(nearest, q.pos.x - MatchRestarts.box_front_x(own.x))
+			nearest = minf(nearest, q.pos.x - MatchRestartGeometry.box_front_x(own.x))
 		print("GOALKICK inside_before=%d inside_after=%d front=%.1f nearest_gap=%.2f" % [
-			inside_before, inside_after, MatchRestarts.box_front_x(own.x), nearest])
+			inside_before, inside_after, MatchRestartGeometry.box_front_x(own.x), nearest])
 		scene.cam.position = Vector2(14.0, 34.0)
 		scene.cam.zoom = Vector2(24.0, 24.0)
 
@@ -1192,7 +1192,7 @@ class restart_shots extends "res://tools/shots/scenario.gd":
 			if q.team != 1 or q.sent_off:
 				continue
 			xs.append(snappedf(q.pos.x, 0.1))
-			if MatchRestarts.box_inside(q.pos, own_x):
+			if MatchRestartGeometry.box_inside(q.pos, own_x):
 				inside += 1
 		print("GOALKICK after=%s inside=%d" % [str(xs), inside])
 
@@ -1211,7 +1211,7 @@ class restart_shots extends "res://tools/shots/scenario.gd":
 				q.vel = Vector2.ZERO
 			if q.team != 1 or q.sent_off or q.is_gk:
 				continue
-			q.pos = Vector2(MatchRestarts.box_front_x(own.x) - 0.6, y)
+			q.pos = Vector2(MatchRestartGeometry.box_front_x(own.x) - 0.6, y)
 			q.target = Vector2(eng.pitch_x(0, 8.0), y)
 			q.vel = Vector2(-8.0, 0.0)
 			y += 3.0
@@ -1231,9 +1231,9 @@ class restart_shots extends "res://tools/shots/scenario.gd":
 		for q in eng.players:
 			if q.team != 1 or q.sent_off:
 				continue
-			if MatchRestarts.box_inside(q.pos, own_x):
+			if MatchRestartGeometry.box_inside(q.pos, own_x):
 				inside += 1
-			nearest_opp = minf(nearest_opp, q.pos.x - MatchRestarts.box_front_x(own_x))
+			nearest_opp = minf(nearest_opp, q.pos.x - MatchRestartGeometry.box_front_x(own_x))
 		var nearest_mate := 999.0
 		for q in eng.players:
 			if q.team != 0 or q.sent_off:
