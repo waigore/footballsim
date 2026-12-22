@@ -67,6 +67,10 @@
     "first": ["Jack", "Lachlan", "Mitchell", "Riley", "Cooper", "Hayden", "Nathan", "Jordan", "Kai", "Luka", "Noah", "Max", "Tom", "Ethan", "Jake"],
     "last": ["Smith", "Jones", "Williams", "Brown", "Wilson", "Taylor", "Nguyen", "Kelly", "Ryan", "Murphy", "Campbell", "Mitchell", "Papadopoulos", "Rossi", "Walker"]
   },
+  "Japan": {
+    "first": ["Haruto", "Sota", "Yuto", "Riku", "Kaito", "Ren", "Takumi", "Hayato", "Daiki", "Shota", "Kenta", "Yuki", "Ryota", "Kosei", "Taiga"],
+    "last": ["Sato", "Suzuki", "Takahashi", "Tanaka", "Watanabe", "Ito", "Yamamoto", "Nakamura", "Kobayashi", "Kato", "Yoshida", "Yamada", "Sasaki", "Matsumoto", "Inoue"]
+  },
   "New Zealand": {
     "first": ["Liam", "Oliver", "Jack", "Noah", "Leo", "George", "Charlie", "Tama", "Nikau", "Finn", "Hunter", "Lucas", "Mason", "Ari", "Sam"],
     "last": ["Smith", "Wilson", "Williams", "Brown", "Taylor", "Thompson", "Walker", "Anderson", "Clarke", "Ngata", "Parata", "Tuhoe", "Robinson", "Harris", "King"]
