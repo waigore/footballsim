@@ -64,6 +64,15 @@ func test_the_pairs_open_full_calendars() -> void:
 	assert_eq(season.record.standings.table("URU2").size(), 14, "the Segunda table is not 14")
 
 
+func test_the_uruguayan_and_chilean_cups_draw_round_one() -> void:
+	_fresh("sa_cups_open")
+	for cup in ["CAU", "CCH"]:
+		var r1 := int(PLDatabase.row(
+			"SELECT COUNT(*) AS n FROM league_fixture WHERE competition_id = ? AND stage = 'R1';",
+			[cup]).get("n", 0))
+		assert_eq(r1, 16, "%s round one is not sixteen ties" % cup)
+
+
 func _members(season, competition_id: String) -> Array:
 	var out: Array = []
 	for row in season.record.standings.table(competition_id):
