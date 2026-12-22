@@ -122,6 +122,8 @@ static func draw_note(competition_id: String, stage: String = "") -> String:
 			parts.append("THE LOWER CLUB HOSTS")
 		"lower_two":
 			parts.append("THE FIRST CLUB DRAWN HOSTS  ·  TWO DIVISIONS LOWER HOSTS")
+		"champion":
+			parts.append("THE LEAGUE CHAMPION HOSTS AT ITS OWN GROUND")
 		"neutral":
 			var venue := str(rule.get("venue", ""))
 			var second := str(rule.get("second_venue", ""))

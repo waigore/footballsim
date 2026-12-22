@@ -581,6 +581,12 @@
       "kind": "capture",
       "group": "league",
       "out_dir": "res://shots"
+    },
+    {
+      "id": "poland_shots",
+      "kind": "capture",
+      "group": "league",
+      "out_dir": "res://shots"
     }
   ]
 }
