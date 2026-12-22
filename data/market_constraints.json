@@ -389,14 +389,6 @@
       "scope": "eligibility"
     },
     {
-      "id": "C-ELIG-20",
-      "text": "A-League Men lists obey the A$3.0m salary cap: registered players' annual wages, net of one marquee (the god-pinned registered player, else the highest-paid registered player), stay at or under £1,500,000; seeded clubs open under the cap; an over-cap signing lands unregistered with the reason salary_cap rather than being refused, a list over the cap reads provisional rather than registered, repair sheds non-marquee registered players highest wage first after both visa cures, and a club still provisional over the cap at the season settle books a six-point season_penalty with the reason salary_cap for the next season.",
-      "tiers": [
-        "A"
-      ],
-      "scope": "eligibility"
-    },
-    {
       "id": "C-REG-01",
       "text": "For every signed deal: active contract club = to_club_id = player.club_id, and a registration row exists in the buyer's domestic competition.",
       "tiers": [
