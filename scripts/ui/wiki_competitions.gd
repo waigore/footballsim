@@ -19,7 +19,17 @@ const SHORT := {
 	"ELS": "ELITESERIEN", "OBO": "OBOS-LIGAEN", "NMC": "NM CUPEN",
 	"ABL": "BUNDESLIGA AUT", "AL2": "2. LIGA", "OFC": "ÖFB-CUP",
 	"EKS": "EKSTRAKLASA", "PL1": "I LIGA", "PP": "PUCHAR POLSKI", "SPP": "SUPERPUCHAR POLSKI",
+	"APD": "PRIMERA ARG", "APN": "PRIMERA NAC", "CPA": "PRIMERA A COL", "CPB": "PRIMERA B COL",
+	"URU1": "PRIMERA URU", "URU2": "SEGUNDA URU", "ECU1": "SERIE A ECU", "ECU2": "SERIE B ECU",
+	"CHI1": "PRIMERA CHI", "CHI2": "PRIMERA B CHI",
 	"UCL": "UCL", "UEL": "UEL", "UECL": "UECL",
+}
+
+const DISPLAY := {
+	"APD": "PRIMERA DIVISIÓN ARG", "CHI1": "PRIMERA DIVISIÓN CHI",
+	"URU1": "PRIMERA DIVISIÓN URU",
+	"CPB": "PRIMERA B COL", "CHI2": "PRIMERA B CHI",
+	"ECU1": "SERIE A ECU", "ECU2": "SERIE B ECU",
 }
 
 
@@ -28,7 +38,7 @@ static func index(active_id: String) -> Dictionary:
 	for comp in PLCompetitions.all():
 		var id := str(comp["id"])
 		var item := {
-			"text": str(comp["short_name"]).to_upper(),
+			"text": str(DISPLAY.get(id, str(comp["short_name"]).to_upper())),
 			"short": str(SHORT.get(id, str(comp["short_name"]).to_upper())),
 			"accent": ACCENT if id == active_id else "",
 		}
