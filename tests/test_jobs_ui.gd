@@ -25,6 +25,8 @@ func _hex(color: Color) -> String:
 	return color.to_html(false)
 
 
+
+
 func _force_pressure(season: LeagueSeasonClock, club_id: String, points: int,
 		played: int = 10) -> void:
 	PLDatabase.execute(
@@ -39,6 +41,8 @@ func _force_pressure(season: LeagueSeasonClock, club_id: String, points: int,
 		+ "points = ?, gf = 10, ga = 10 WHERE club_id = ?;",
 		[played, maxi(played - 4, 0), points, club_id])
 	WorldPulse.clear_cache()
+
+
 
 
 func _band_items(items: Array, caption: String) -> Array:
@@ -57,6 +61,8 @@ func _band_items(items: Array, caption: String) -> Array:
 	return out
 
 
+
+
 func _chips(page: Dictionary) -> Array:
 	var out: Array = []
 	for raw in page.get("blocks", []):
@@ -64,6 +70,8 @@ func _chips(page: Dictionary) -> Array:
 		if str(block.get("k", "")) == "chips":
 			out = block.get("items", []) as Array
 	return out
+
+
 
 
 func _block(page: Dictionary, kind: String) -> Array:
@@ -74,12 +82,16 @@ func _block(page: Dictionary, kind: String) -> Array:
 	return []
 
 
+
+
 func _value(items: Array, key: String) -> String:
 	for raw in items:
 		var item: Array = raw
 		if str(item[0]) == key:
 			return str(item[1])
 	return ""
+
+
 
 
 func _keys(items: Array) -> Array:
@@ -89,8 +101,12 @@ func _keys(items: Array) -> Array:
 	return out
 
 
+
+
 func _chip_text(chips: Array) -> String:
 	return str((chips[1] as Dictionary).get("text", "")) if chips.size() > 1 else ""
+
+
 
 
 func test_jobs_hub_under_pressure_is_band_two_capped_and_empty_safe() -> void:
@@ -186,6 +202,8 @@ func test_jobs_hub_under_pressure_is_band_two_capped_and_empty_safe() -> void:
 	assert_eq(capped.size(), 8, "the sheet did not cap the band at eight rows")
 
 
+
+
 func test_manager_page_shows_band_chip_and_seat_table_beside_board() -> void:
 	var season := _fresh("manager_band")
 	var club_id := str(_clubs()[3])
@@ -240,6 +258,8 @@ func test_manager_page_shows_band_chip_and_seat_table_beside_board() -> void:
 			"the table value drifted for %s" % str(entry[1]))
 		assert_true(_value(identity, "BOARD").ends_with("%"),
 			"the board value stopped being a percentage")
+
+
 
 
 func test_manager_page_hides_the_band_for_honeymoon_early_unseated_and_fallback() -> void:
