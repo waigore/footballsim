@@ -24,7 +24,7 @@ const ID_POLAND := "C-GEOM-15"
 const ID_CLOSED := "C-GEOM-16"
 const ID_AUSTRALIA_CUP := "C-GEOM-17"
 const ID_FINALS := "C-GEOM-18"
-const ID_ASIA := "C-GEOM-19"
+const ID_ASIA := "C-GEOM-21"
 
 const FAC_EARLY := ["R1", "R2", "R3", "R4", "R5"]
 

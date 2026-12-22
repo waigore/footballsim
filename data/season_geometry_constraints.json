@@ -180,10 +180,11 @@
    "owner": "season-geometry"
   },
   {
-   "id": "C-GEOM-19",
+   "id": "C-GEOM-21",
    "text": "The A-League Men's projected Asian places are a valid geometry: only an Australian club holds an AFC band, so a New Zealand club never does whatever its ladder place, and the league holds at most two AFC Champions League Elite places (league stage, then play-off) and one AFC Champions League Two place.",
    "tiers": [
     "A",
+    "B",
     "C"
    ],
    "scope": "asia",

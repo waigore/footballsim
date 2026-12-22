@@ -246,7 +246,7 @@ func test_asian_bands_skip_new_zealand_and_pass_acl_two_down_without_the_cup() -
 			var caught := GeometryAsiaScopes.band_breaches((spec as Dictionary)["overrides"])
 			assert_eq(caught.size(), 1, "the New Zealand band plant did not trip one breach")
 			assert_eq(str((caught[0] as Dictionary)["id"]) if not caught.is_empty() else "",
-				"C-GEOM-19", "the band plant tripped another predicate")
+				"C-GEOM-21", "the band plant tripped another predicate")
 	var doubled := {"rows": [{"club_id": "A", "country": "AUS", "continental_comp": "ACL2"},
 		{"club_id": "B", "country": "AUS", "continental_comp": "ACL2"}]}
 	assert_eq(GeometryAsiaScopes.band_breaches(doubled).size(), 1,

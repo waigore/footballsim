@@ -93,8 +93,8 @@ fact ge18 {
         and t.winner in t.home + t.away)
 }
 
-// C-GEOM-19
-fact ge19 { all b: AsianBand | no b.holders & NzClub }
+// C-GEOM-21
+fact ge21 { all b: AsianBand | no b.holders & NzClub }
 
 // C-GEOM-01
 assert C_GEOM_01 { all l: League | l.active = True implies l.members = l.designed }
@@ -134,8 +134,8 @@ assert C_GEOM_18 {
     #f.champions <= 1 and f.champions in f.ties.winner
       and (all t: f.ties | t.winner in t.home + t.away)
 }
-// C-GEOM-19
-assert C_GEOM_19 { all b: AsianBand | no b.holders & NzClub }
+// C-GEOM-21
+assert C_GEOM_21 { all b: AsianBand | no b.holders & NzClub }
 
 check C_GEOM_01 for 3 Club, 2 League, 1 Cup, 1 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals, 1 AsianBand
 check C_GEOM_02 for 3 Club, 1 League, 1 Cup, 3 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals, 1 AsianBand
@@ -146,6 +146,6 @@ check C_GEOM_09 for 4 Club, 4 League, 1 Cup, 1 Continental, 1 Round, 3 Link, 1 T
 check C_GEOM_12 for 12 Club, 4 League, 1 Cup, 1 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals, 1 AsianBand
 check C_GEOM_17 for 4 Club, 1 League, 2 Cup, 1 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals, 1 AsianBand
 check C_GEOM_18 for 6 Club, 1 League, 1 Cup, 1 Continental, 1 Round, 1 Link, 5 Tie, 2 Finals, 1 AsianBand
-check C_GEOM_19 for 4 Club, 1 League, 1 Cup, 1 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals, 2 AsianBand
+check C_GEOM_21 for 4 Club, 1 League, 1 Cup, 1 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals, 2 AsianBand
 
 run sanity { } for 3 Club, 2 League, 1 Cup, 1 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals, 1 AsianBand

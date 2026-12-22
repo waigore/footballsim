@@ -18,16 +18,17 @@ here, at `tools/formal/season_geometry/`, and runs on CI tier 2 only.
 | C-GEOM-12 | `ge12`, `C_GEOM_12` (a `SplitLeague extends League` carries the locked halves and an optional mid band) |
 | C-GEOM-17 | `ge17`, `C_GEOM_17` (an `AusCup extends Cup` admits no `NzClub extends Club`) |
 | C-GEOM-18 | `ge18`, `C_GEOM_18` (a `Finals` series over `Tie`s crowns at most one Champion, a tie winner played it) |
-| C-GEOM-19 | `ge19`, `C_GEOM_19` (an `AsianBand` has no `NzClub` holder) |
+| C-GEOM-21 | `ge21`, `C_GEOM_21` (an `AsianBand` has no `NzClub` holder) |
 
 Signatures: `League` (active bit, declared and actual member sets), `Cup`
 (entrants and a club-to-round relation), `Continental`, `Club` (league and
 European memberships), `Round`, `Link` (a pyramid pair with its promotes and
 relegates sets), `SpainLink` (a `Link` for the Spanish cascade; it inherits
 `Link`, so the C-GEOM-04 fact already covers it and `ge09` restates the
-equal-size pair for C-GEOM-09) and `SplitLeague` (a `League` with its locked top
-and bottom halves, plus an optional mid band, for C-GEOM-12). Raise a bound only when a predicate needs it,
-and record the reason here.
+equal-size pair for C-GEOM-09), `SplitLeague` (a `League` with its locked top
+and bottom halves, plus an optional mid band, for C-GEOM-12) and `AsianBand` (a
+band whose holders are never a `NzClub`, for C-GEOM-21). Raise a bound only when
+a predicate needs it, and record the reason here.
 
 ## Broken variants
 
@@ -44,7 +45,7 @@ counterexample fails the job.
 | `broken/split_cross_half.als` | C-GEOM-12 |
 | `broken/nz_cup_entrant.als` | C-GEOM-17 |
 | `broken/two_champions.als` | C-GEOM-18 |
-| `broken/nz_asian_band.als` | C-GEOM-19 |
+| `broken/nz_asian_band.als` | C-GEOM-21 |
 
 ## Tier B
 
@@ -57,6 +58,10 @@ gate. `tests/test_finals_bracket_geometry.gd` carries the C-GEOM-18 tail: it dra
 seeded ladders and results, builds the Finals Series the rules imply, asserts the
 oracle reads it clean, then flips a host, seats an outsider as a winner, adds a
 second Champion and moves the Premiers, and asserts each drift is caught.
+`tests/test_afc_band_geometry.gd` carries the C-GEOM-21 tail: it draws seeded
+ladders with Australian and New Zealand clubs, seats the Asian bands, asserts
+the oracle reads the projection clean, then seats a band on a New Zealand club
+or adds a second ACL Two place and asserts each drift is caught.
 
 ## Run
 
