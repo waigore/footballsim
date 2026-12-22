@@ -1185,3 +1185,89 @@ func test_a_neutral_rule_turns_off_the_home_edge() -> void:
 		"the engine did not carry the neutral venue")
 	assert_almost_eq(float(plain.home_advantage), 0.05, 0.0001,
 		"a friendly still lost its home advantage")
+
+
+func test_goal_sheet_prefers_the_fair_touch_and_marks_own_goals() -> void:
+	var eng := _eng(101)
+	var attacker = _outfield(eng, 0)
+	var defender = _outfield(eng, 1)
+	eng.ball.last_touch_id = defender.id
+	eng.ball.last_touch_team = 1
+	eng.ball.last_touch_fair = false
+	eng.ball.fair_touch_id = attacker.id
+	var credit := MatchGoalSheet.scorer_of(eng.ball, eng.by_id, 1)
+	assert_eq(credit["scorer"], attacker, "the fair touch did not decide the scorer")
+	assert_false(bool(credit["own_goal"]), "an attacker's fair touch was read as an own goal")
+	eng.ball.last_touch_fair = true
+	credit = MatchGoalSheet.scorer_of(eng.ball, eng.by_id, 1)
+	assert_eq(credit["scorer"], defender, "the last touch did not decide the scorer")
+	assert_true(bool(credit["own_goal"]), "a defender's touch was not read as an own goal")
+
+
+func test_goal_sheet_assister_requires_same_team_and_window() -> void:
+	var eng := _eng(102)
+	var mates := _outfielders(eng, 0)
+	var scorer = mates[0]
+	var helper = mates[1]
+	assert_eq(MatchGoalSheet.assister_for(scorer, helper, 0, 5.0), helper,
+		"a recent teammate was not read as the helper")
+	assert_eq(MatchGoalSheet.assister_for(scorer, helper, 0, MatchGoalSheet.ASSIST_WINDOW),
+		null, "a helper outside the window was still accepted")
+	assert_eq(MatchGoalSheet.assister_for(scorer, helper, 1, 1.0), null,
+		"an opponent was read as the helper")
+	assert_eq(MatchGoalSheet.assister_for(scorer, scorer, 0, 1.0), null,
+		"the scorer was read as his own helper")
+	assert_eq(MatchGoalSheet.assister_for(null, helper, 0, 1.0), null,
+		"a helper was accepted without a scorer")
+
+
+func test_goal_sheet_builds_the_record_and_event_extra() -> void:
+	var eng := _eng(103)
+	var mates := _outfielders(eng, 0)
+	var scorer = mates[0]
+	var helper = mates[1]
+	var rec := MatchGoalSheet.goal_record(0, 1, scorer.name, helper, false, true, 63)
+	assert_eq(int(rec["team"]), 0, "the scoring side was lost")
+	assert_eq(int(rec["conceded_by"]), 1, "the conceding side was lost")
+	assert_eq(str(rec["scorer"]), scorer.name, "the scorer was lost")
+	assert_eq(str(rec["assist"]), helper.name, "the helper was lost")
+	assert_eq(str(rec["assist_key"]), str(helper.key), "the helper key was lost")
+	assert_eq(int(rec["minute"]), 63, "the minute was lost")
+	assert_true(bool(rec["penalty"]), "the penalty mark was lost")
+	var without := MatchGoalSheet.goal_record(1, 0, "Unknown", null, true, false, 12)
+	assert_eq(str(without["assist"]), "", "a helperless goal invented an assist")
+	assert_eq(str(without["assist_key"]), "", "a helperless goal invented an assist key")
+	var extra := MatchGoalSheet.goal_extra(false, true, helper)
+	assert_eq(str(extra["assist_key"]), str(helper.key), "the extra lost the helper key")
+	assert_eq(str(extra["assist_name"]), str(helper.name), "the extra lost the helper name")
+	assert_almost_eq(float(extra["xg"]), 0.0, 0.001, "the extra invented xG")
+	var bare := MatchGoalSheet.goal_extra(true, false, null)
+	assert_false(bare.has("assist_key"), "a helperless extra carried an assist key")
+	assert_true(bool(bare["own_goal"]), "a helperless extra lost the own-goal mark")
+
+
+func test_goal_sheet_celebration_sends_the_scorers_to_the_hub() -> void:
+	var eng := _eng(104)
+	var mates := _outfielders(eng, 0)
+	var scorer = mates[0]
+	var mate = mates[1]
+	var opp = _outfield(eng, 1)
+	var gk = eng._gk_of(0)
+	var hub := Vector2(80.0, 34.0)
+	scorer.pos = hub
+	scorer.celebrate = 0.0
+	mate.pos = Vector2(70.0, 20.0)
+	mate.celebrate = 0.0
+	opp.pos = Vector2(60.0, 30.0)
+	opp.vel = Vector2(4.0, 0.0)
+	gk.pos = Vector2(10.0, 34.0)
+	MatchGoalSheet.celebration(eng.players, 0, scorer.id, hub)
+	assert_eq(scorer.target, hub, "the scorer did not run to the hub")
+	assert_almost_eq(scorer.celebrate, 3.0, 0.001, "the scorer lost his celebration")
+	assert_almost_eq(mate.celebrate, 2.6, 0.001, "a teammate lost his celebration")
+	assert_almost_eq(mate.speed_scale, 0.58, 0.001, "a teammate kept his sprint")
+	assert_gt(mate.target.distance_to(hub), 0.0, "a teammate did not jog toward the hub")
+	assert_eq(opp.target, opp.pos, "an opponent kept chasing during the celebration")
+	assert_almost_eq(opp.vel.x, 0.8, 0.001, "an opponent kept his running speed")
+	assert_eq(gk.target, gk.pos, "the keeper left his line to celebrate")
+	assert_almost_eq(gk.celebrate, 2.6, 0.001, "the keeper lost his celebration")
