@@ -191,6 +191,137 @@
      "PLACEHOLDER-CLUB|PROMOTED"
     ]
    }
+  },
+  {
+   "name": "australia_cup_new_zealand_entrant",
+   "expected": [
+    "C-GEOM-17"
+   ],
+   "scope": "cup",
+   "sql": [
+    {
+     "sql": "UPDATE competition_member SET member_id = (SELECT id FROM club WHERE country = 'NZL' ORDER BY id LIMIT 1) WHERE competition_id = 'AUC' AND member_kind = 'club' AND member_id = (SELECT member_id FROM competition_member WHERE competition_id = 'AUC' AND member_kind = 'club' AND role = 'R32' ORDER BY member_id LIMIT 1);"
+    }
+   ],
+   "alloy": {
+    "broken": "nz_cup_entrant"
+   }
+  },
+  {
+   "name": "finals_two_champions",
+   "expected": [
+    "C-GEOM-18"
+   ],
+   "scope": "finals",
+   "sql": [],
+   "overrides": {
+    "competition_id": "ALM",
+    "ladder": [
+     "C1",
+     "C2",
+     "C3",
+     "C4",
+     "C5",
+     "C6",
+     "C7",
+     "C8"
+    ],
+    "rounds": [
+     {
+      "stage": "FINALS_EF",
+      "legs": 1,
+      "pairs": [
+       [
+        3,
+        6
+       ],
+       [
+        4,
+        5
+       ]
+      ]
+     },
+     {
+      "stage": "FINALS_SF",
+      "legs": 2,
+      "pairs": [
+       [
+        1,
+        "EF_LOW"
+       ],
+       [
+        2,
+        "EF_HIGH"
+       ]
+      ]
+     },
+     {
+      "stage": "FINALS_GF",
+      "legs": 1,
+      "pairs": [
+       [
+        "SF_1",
+        "SF_2"
+       ]
+      ]
+     }
+    ],
+    "bracket": [
+     {
+      "id": "FINALS_EF",
+      "ties": [
+       {
+        "home": "C3",
+        "away": "C6",
+        "winner": "C3"
+       },
+       {
+        "home": "C4",
+        "away": "C5",
+        "winner": "C5"
+       }
+      ]
+     },
+     {
+      "id": "FINALS_SF",
+      "ties": [
+       {
+        "home": "C5",
+        "away": "C1",
+        "winner": "C1"
+       },
+       {
+        "home": "C3",
+        "away": "C2",
+        "winner": "C3"
+       }
+      ]
+     },
+     {
+      "id": "FINALS_GF",
+      "ties": [
+       {
+        "home": "C1",
+        "away": "C3",
+        "winner": "C3"
+       }
+      ]
+     }
+    ],
+    "honours": [
+     {
+      "premiers": "C1",
+      "champions": "C3"
+     },
+     {
+      "premiers": "C1",
+      "champions": "C1"
+     }
+    ]
+   },
+   "alloy": {
+    "broken": "two_champions"
+   }
   }
  ]
 }
