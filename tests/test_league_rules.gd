@@ -54,6 +54,16 @@ func test_table_bands_follow_the_places() -> void:
 	assert_eq(LeagueRules.zone_label(""), "", "a neutral band invented a label")
 	var places := LeagueRules.places(r)
 	assert_eq(int(places["europe"]), 6, "the v1 European cut is not six clubs")
+	assert_eq(LeagueRules.zone(12, LeagueRules.template("ALM")), "",
+		"the A-League shows a relegation band")
+	assert_true(LeagueTiers.closed("ALM"), "the A-League is not closed")
+	assert_false(LeagueTiers.closed("PL"), "the Premier League is closed")
+	assert_eq(LeagueTiers.pairs(["ALM", "PL", "CH"]), [["PL", "CH"]],
+		"a closed league joined a promotion pair")
+	assert_true(CompetitionProjectionDomestic.notes("ALM", LeagueRules.template("ALM")).has(
+		"CLOSED LEAGUE · NO PROMOTION OR RELEGATION"), "the projection does not call the A-League closed")
+	assert_false(CompetitionProjectionDomestic.notes("PL", LeagueRules.template("PL")).has(
+		"CLOSED LEAGUE · NO PROMOTION OR RELEGATION"), "the Premier League reads as closed")
 
 
 func test_a_stored_row_overlays_the_competition_template() -> void:
@@ -623,6 +633,8 @@ func test_every_seeded_country_sits_in_exactly_one_region() -> void:
 	_clean_regions()
 	assert_eq(LeagueRegions.duplicates(), [], "a country is listed twice")
 	var expected := {"Brazil": "south_america", "Argentina": "south_america",
+		"Colombia": "south_america", "Uruguay": "south_america", "Ecuador": "south_america",
+		"Chile": "south_america",
 		"Australia": "asia_oceania"}
 	for country in LeagueTiers.countries():
 		assert_eq(LeagueRegions.region_id(str(country)),

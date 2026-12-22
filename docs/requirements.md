@@ -61,4 +61,4 @@ Score with [`rubric.md`](rubric.md). **Rules SoT:** [wiki](https://github.com/wa
 
 ## Non-goals
 
-Club-manager career; licensed data beyond the sixteen shipped pyramids ([DR-20261217-03](https://github.com/waigore/footballsim/wiki/dr-20261217-03), #1886) — stubs are identity+band, Spanish 3–4, Portuguese tier 3 and Greek Gamma Ethniki synthesised/cup-only ([DR-20261128-15](https://github.com/waigore/footballsim/wiki/dr-20261128-15)); photoreal/3D; desktop-only.
+Club-manager career; licensed data beyond the twenty-one shipped pyramids ([DR-20261222-05](https://github.com/waigore/footballsim/wiki/dr-20261222-05)); four CONMEBOL nations stay stubs — stubs are identity+band, Spanish 3–4, Portuguese tier 3 and Greek Gamma Ethniki synthesised/cup-only ([DR-20261128-15](https://github.com/waigore/footballsim/wiki/dr-20261128-15)); photoreal/3D; desktop-only.
