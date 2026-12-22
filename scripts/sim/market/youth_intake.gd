@@ -140,14 +140,19 @@ static func _nationality(club: Dictionary) -> String:
 		"ENG": "England", "WAL": "England", "SCO": "Scotland", "NIR": "England",
 		"ESP": "Spain", "GER": "Germany", "ITA": "Italy", "FRA": "France",
 		"NED": "Netherlands", "POR": "Portugal", "BRA": "Brazil",
+		"ARG": "Argentina", "BOL": "Bolivia", "CHI": "Chile", "COL": "Colombia",
+		"ECU": "Ecuador", "PAR": "Paraguay", "PER": "Peru", "URU": "Uruguay",
+		"VEN": "Venezuela",
 		"BEL": "Belgium", "TUR": "Turkey", "CZE": "Czechia", "AUT": "Austria",
-		"POL": "Poland",
+		"POL": "Poland", "GRE": "Greece", "NOR": "Norway",
 	}
 	if by_code.has(code):
 		return str(by_code[code])
 	var country := str(club.get("country", ""))
 	if by_code.has(country):
 		return str(by_code[country])
+	if names().has(country):
+		return country
 	return "Default"
 
 

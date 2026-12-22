@@ -95,6 +95,17 @@
      "PLACEHOLDER-CLUB|LIB|F3"
     ]
    }
+  },
+  {
+   "name": "conmebol_duplicate_prize",
+   "expected": [
+    "C-CONM-09"
+   ],
+   "scope": "prizes",
+   "sql": [],
+   "alloy": {
+    "broken": "duplicate_prize_payout"
+   }
   }
  ]
 }

@@ -10,27 +10,28 @@ writers are `LeagueConmebolEntries` (the next season's fields), `LeagueGroupStag
 
 | ID | Statement | Tiers |
 |----|-----------|-------|
-| C-CONM-01 | Fixed 2026 association places; a title holder grants an extra Libertadores berth without a domestic place. | A, B, C |
+| C-CONM-01 | Fixed 2026 association places rebuilt dynamically from active tables and cup winners (stubs retained when inactive); a title holder grants an extra Libertadores berth without a domestic place. | A, B, C |
 | C-CONM-02 | Libertadores F1=6, F2=16, F3=8, GS=32 (8×4), R16=16; every round even. | A, B, C |
 | C-CONM-03 | Sudamericana F1=32, GS=32 (8×4), KOPO=16, R16=16. | A, B, C |
 | C-CONM-04 | Pot seeding (LIB title holder pot one seed one) and same-association protection (Pot-4 exception). | A, B |
 | C-CONM-05 | Recopa pairs the LIB and SUD champions, distinct, LIB hosting leg 2. | A, C |
 | C-CONM-06 | No association exceeds its stub reserve; no club minted at runtime. | A, C |
 | C-CONM-07 | Same seed and season reproduce identical draws and groups. | A, B |
+| C-CONM-08 | Projecting CONMEBOL with final standings and empty overrides matches `LeagueConmebolEntries.regenerate` identically across all ten associations, cup winners, title holders, and active/inactive subsets, and is strictly read-only. | A |
+| C-CONM-09 | CONMEBOL prize payouts match published rules and pay exactly once per club per round, group-stage win, and champion bonus per season. | A, B, C |
 
 ## Checker
 
 ```bash
-python tools/constraints/check.py --check --print-summary
-python tools/constraints/check.py --plants --print-summary
-python tools/constraints/check.py --alloy tools/formal/conmebol_access/model.als
-python tools/constraints/check.py --oracle scripts/sim/league/conmebol_access_constraints.gd
+python tools/constraints/check.py --domain conmebol-access --check --print-summary
+python tools/constraints/check.py --domain conmebol-access --plants --print-summary
+python tools/constraints/check.py --domain conmebol-access --alloy tools/formal/conmebol_access/model.als
+python tools/constraints/check.py --domain conmebol-access --oracle scripts/sim/league/conmebol_access_constraints.gd
 ```
 
 ## For agents
 
-- Domain id `conmebol-access`; family token `CONM`; owns `C-CONM-01..07`.
+- Domain id `conmebol-access`; family token `CONM`; owns `C-CONM-01..09`.
 - Cites `C-GEOM-02` (one live continental entry per confederation, `drop:` the
   exception).
 - Do not carry IDs in `.gd` comments; this registry is the machine view.
-| C-CONM-08 | Projecting CONMEBOL with final standings and empty overrides matches `LeagueConmebolEntries.regenerate` identically and is strictly read-only. | A |

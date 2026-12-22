@@ -144,9 +144,16 @@ static func after_played(season: LeagueSeason, fixture: Dictionary) -> void:
 	if LeagueContinental.confederation_of(competition_id) != LeagueContinental.CONMEBOL:
 		return
 	var round_id := str(fixture.get("stage", ""))
-	if round_id == "" or not LeagueConmebol.stage_complete(competition_id, round_id):
+	if round_id == "":
 		return
-	LeaguePrizeSettle.uefa_round(competition_id, round_id, season.save.current_date())
+	var date := season.save.current_date()
+	if round_id == LeagueConmebol.GROUP_STAGE:
+		LeaguePrizeSettle.conmebol_win(competition_id, str(fixture.get("id", "")),
+			str(fixture.get("home_club_id", "")), str(fixture.get("away_club_id", "")),
+			int(fixture.get("home_goals", 0)), int(fixture.get("away_goals", 0)), date)
+	if not LeagueConmebol.stage_complete(competition_id, round_id):
+		return
+	LeaguePrizeSettle.conmebol_round(competition_id, round_id, date)
 	advance(season, competition_id, round_id)
 
 

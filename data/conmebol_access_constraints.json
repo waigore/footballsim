@@ -3,7 +3,7 @@
  "predicates": [
   {
    "id": "C-CONM-01",
-   "text": "Each CONMEBOL association's base places equal the frozen 2026 statute (BRA 7 Libertadores + 6 Sudamericana, ARG 6 + 6, the other eight 4 + 4 each), and a title holder from an association grants an extra Libertadores berth without taking a domestic league place.",
+   "text": "Each CONMEBOL association's base places equal the frozen 2026 statute (BRA 7 Libertadores + 6 Sudamericana, ARG 6 + 6, the other eight 4 + 4 each), rebuilt dynamically from active domestic tables and cup winners (retaining authored stubs for inactive associations), and a title holder from an association grants an extra Libertadores berth without taking a domestic league place.",
    "tiers": [
     "A",
     "B",
@@ -79,11 +79,22 @@
   },
   {
    "id": "C-CONM-08",
-   "text": "Projecting CONMEBOL with final standings and empty overrides matches LeagueConmebolEntries.regenerate identically and is strictly read-only.",
+   "text": "Projecting CONMEBOL with final standings and empty overrides matches LeagueConmebolEntries.regenerate identically across all ten associations, cup winners, title-holder berths, and active/inactive subsets, and is strictly read-only.",
    "tiers": [
     "A"
    ],
    "scope": "projection",
+   "owner": "conmebol-access"
+  },
+  {
+   "id": "C-CONM-09",
+   "text": "CONMEBOL prize payouts for Libertadores, Sudamericana, and Recopa match published market_rules.json tables and pay exactly once per club per round, group-stage win, and champion bonus per season.",
+   "tiers": [
+    "A",
+    "B",
+    "C"
+   ],
+   "scope": "prizes",
    "owner": "conmebol-access"
   }
  ]
