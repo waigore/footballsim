@@ -103,6 +103,10 @@ from poland_seed import (  # noqa: E402
     EKS as POLAND_EKS, PL1 as POLAND_PL1, ESPN_ALIASES as POLAND_ESPN_ALIASES,
     POLISH_STUBS,
 )
+from south_america_seed import (  # noqa: E402
+    TIERS as SA_TIERS, FIRST_TIERS as SA_FIRST_TIERS, ESPN_ALIASES as SA_ESPN_ALIASES,
+    URU_CUP_STUBS, ECU_CUP_STUBS,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT / "tools") not in _sys.path:
@@ -136,7 +140,9 @@ FIFA_COUNTRY = {"England": "ENG", "Wales": "WAL", "Spain": "ESP", "Germany": "GE
                 "France": "FRA", "Brazil": "BRA", "Argentina": "ARG",
                 "Portugal": "POR", "Belgium": "BEL", "Scotland": "SCO",
                 "Turkey": "TUR", "Greece": "GRE", "Czechia": "CZE",
-                "Norway": "NOR", "Austria": "AUT", "Poland": "POL"}
+                "Norway": "NOR", "Austria": "AUT", "Poland": "POL",
+                "Colombia": "COL", "Uruguay": "URU", "Ecuador": "ECU",
+                "Chile": "CHI"}
 ## Clubs that play in the English pyramid but belong to another association.
 ## The id carries the club's own country, never its competition's.
 COUNTRY_BY_CLUB = {
@@ -1209,6 +1215,48 @@ COMPETITIONS = {
         },
     },
 }
+
+
+def _sa_tier(espn: str, name: str, short: str, country: str, strength: tuple,
+             capacity: tuple, clubs: int, up: int, down: int, start: str, end: str,
+             midweek: int = 2) -> dict:
+    """A calendar-year South American league tier: straight double round robin."""
+    return {
+        "espn": espn, "source": "south_america", "name": name, "short_name": short,
+        "country": country, "strength": strength, "capacity": capacity,
+        "rules": {
+            "win_points": 3, "draw_points": 1, "clubs": clubs,
+            "matchdays": (clubs - 1) * 2,
+            "promotion_places": up, "relegation_places": down,
+            "ucl_places": 0, "uel_places": 0, "uecl_places": 0,
+            "season_start": start, "season_end": end,
+            "weekend_bias": 0.85, "midweek_matchdays": midweek,
+        },
+    }
+
+
+# The Colombian, Uruguayan, Ecuadorian and Chilean pairs (#2254): calendar-year
+# leagues played as one straight double round robin each (the real Apertura /
+# Clausura and play-off formats are simplified), two up and two down, with the
+# second tier's floor closed. Ids carry `COL-`, `URU-`, `ECU-` and `CHI-`.
+COMPETITIONS.update({
+    "CPA": _sa_tier("col.1", "Categoría Primera A", "PRIMERA A", "Colombia", (76.0, 64.0),
+                    (46000, 8000), 20, 0, 2, "2026-01-24", "2026-12-06", 4),
+    "CPB": _sa_tier("", "Categoría Primera B", "PRIMERA B", "Colombia", (66.0, 58.0),
+                    (28000, 3000), 16, 2, 0, "2026-01-31", "2026-11-22"),
+    "URU1": _sa_tier("uru.1", "Primera División (Uruguay)", "PRIMERA DIVISIÓN", "Uruguay",
+                     (74.0, 62.0), (60000, 3000), 16, 0, 2, "2026-02-01", "2026-11-29"),
+    "URU2": _sa_tier("", "Segunda División (Uruguay)", "SEGUNDA DIVISIÓN", "Uruguay",
+                     (64.0, 56.0), (12000, 1500), 14, 2, 0, "2026-03-14", "2026-11-21"),
+    "ECU1": _sa_tier("ecu.1", "LigaPro Serie A", "SERIE A", "Ecuador", (75.0, 63.0),
+                     (59000, 8000), 16, 0, 2, "2026-02-20", "2026-12-06"),
+    "ECU2": _sa_tier("", "LigaPro Serie B", "SERIE B", "Ecuador", (64.0, 56.0),
+                     (20000, 3000), 10, 2, 0, "2026-03-28", "2026-11-21"),
+    "CHI1": _sa_tier("chi.1", "Primera División (Chile)", "PRIMERA DIVISIÓN", "Chile", (74.0, 62.0),
+                     (48000, 5000), 16, 0, 2, "2026-02-14", "2026-12-06"),
+    "CHI2": _sa_tier("", "Primera B (Chile)", "PRIMERA B", "Chile", (65.0, 57.0),
+                     (18000, 2000), 16, 2, 0, "2026-02-21", "2026-11-29"),
+})
 
 ## The club count a competition ships, used by seed/fetch/verify instead of a
 ## single 20-club assumption.
@@ -2834,6 +2882,11 @@ def seed_espn_curated(competition_id: str, season: int, snapshot: dict, rows: li
         for entry in entries:
             display = str(entry["team"].get("displayName", ""))
             by_name[slug(aliases.get(display, display))] = entry
+        in_table = set(by_name)
+        if any(slug(row[0]) not in by_name for row in rows):
+            for team in _espn_league_teams(league, season):
+                display = str(team.get("displayName", ""))
+                by_name.setdefault(slug(aliases.get(display, display)), {"team": team})
         rosters: dict[str, list] = {}
         for row in rows:
             entry = by_name.get(slug(row[0]))
@@ -2904,7 +2957,7 @@ def seed_espn_curated(competition_id: str, season: int, snapshot: dict, rows: li
     for club in seeded:
         club["reserve_of"] = reserve_senior(snapshot, competition_id, str(club["abbr"]),
                                             str(club["id"]))
-    if len(espn_ids) != size:
+    if len(espn_ids) != size or any(slug(row[0]) not in in_table for row in rows):
         _seed_lower_table_and_fixtures(competition_id, snapshot, seeded)
         return True
     rows: list[dict] = []
@@ -3123,6 +3176,46 @@ def seed_poland_lower(competition_id: str, snapshot: dict, season: int = 2026) -
         return
     rows = POLAND_EKS if competition_id == "EKS" else POLAND_PL1
     _seed_curated_rows(competition_id, snapshot, rows, "Poland")
+
+
+def _espn_league_teams(league: str, season: int) -> list[dict]:
+    """ESPN's full team list for a league, for fields its standings split."""
+    data = get_json(f"{ESPN_SITE}/soccer/{league}/teams?season={season}", missing_ok=True)
+    teams: list[dict] = []
+    for sport in data.get("sports", []):
+        for lg in sport.get("leagues", []):
+            teams += [t["team"] for t in lg.get("teams", []) if "team" in t]
+    return teams
+
+
+def seed_south_america(competition_id: str, snapshot: dict, season: int = 2026) -> None:
+    """Seed a Colombian, Uruguayan, Ecuadorian or Chilean tier.
+
+    The first tiers prefer ESPN squads, table and fixtures and fall back to the
+    curated rows `tools/seed/south_america_seed.py` carries; the second tiers
+    always ship curated with synthesised squads.
+    """
+    country, rows = SA_TIERS[competition_id]
+    _drop_conmebol_stubs(snapshot, {FIFA_COUNTRY[country]})
+    if competition_id in SA_FIRST_TIERS and seed_espn_curated(
+            competition_id, season, snapshot, rows, SA_ESPN_ALIASES.get(country, {}), country):
+        _default_nationality(snapshot, competition_id, country)
+        return
+    _seed_curated_rows(competition_id, snapshot, rows, country)
+
+
+def _default_nationality(snapshot: dict, competition_id: str, country: str) -> None:
+    """ESPN leaves most domestic players' citizenship blank in these leagues."""
+    for club in comp_clubs(snapshot, competition_id):
+        for player in club.get("players", []):
+            if str(player.get("nationality", "") or "").strip() in ("", STATELESS):
+                player["nationality"] = country
+
+
+def _drop_conmebol_stubs(snapshot: dict, regions: set[str]) -> None:
+    """Remove the continental stubs of associations that now ship real clubs."""
+    snapshot["clubs"] = [c for c in snapshot["clubs"]
+                         if not (c.get("conmebol_slot") and str(c.get("region", "")) in regions)]
 
 
 
@@ -3954,10 +4047,11 @@ def _uefa_entrant_competition(iso: str) -> str:
 
 
 def seed_conmebol(snapshot: dict) -> dict:
-    """Add the three CONMEBOL competitions, the 72 stubs and season-one fields.
+    """Add the three CONMEBOL competitions, the 36 stubs and season-one fields.
 
-    Brazil and Argentina enter from real seeded clubs (their frozen 2026 table
-    order); the other eight associations enter authored stubs. A stub is minted
+    Brazil, Argentina, Colombia, Uruguay, Ecuador and Chile enter from real
+    seeded clubs (their frozen 2026 order); the other four associations enter
+    authored stubs. A stub is minted
     once here and never at runtime (`C-CONM-06`).
     """
     for cid, spec in CONMEBOL_COMPETITIONS.items():
@@ -3981,7 +4075,8 @@ def seed_conmebol(snapshot: dict) -> dict:
 
 
 def _ensure_conmebol_stubs(snapshot: dict) -> None:
-    """Mint the 72 authored CONMEBOL stubs (9 per non-BRA/ARG association)."""
+    """Mint the 36 authored CONMEBOL stubs (9 per non-playable association)."""
+    _drop_conmebol_stubs(snapshot, set(CONMEBOL_ASSOCIATION_LEAGUE))
     by_name = {str(c.get("name", "")): c for c in snapshot["clubs"]}
     for name, abbr, city, band, iso, slot in conmebol_stubs():
         existing = by_name.get(name)
@@ -4117,6 +4212,8 @@ def seed_south_american_cups(snapshot: dict) -> dict:
         else:
             existing.update(row)
     _ensure_sa_cup_stubs(snapshot)
+    for cid in CONMEBOL_CUPS:
+        fill_lower_formations(snapshot, cid)
     kept = [m for m in snapshot.get("members", [])
             if str(m.get("competition_id", "")) not in CONMEBOL_CUPS]
     snapshot["members"] = kept + _sa_cup_members(snapshot)
@@ -4126,7 +4223,8 @@ def seed_south_american_cups(snapshot: dict) -> dict:
 def _ensure_sa_cup_stubs(snapshot: dict) -> None:
     by_name = {str(c.get("name", "")): c for c in snapshot["clubs"]}
     for country, cup_id, rows in (
-            ("Brazil", "CDB", BRA_CUP_STUBS), ("Argentina", "CAR", ARG_CUP_STUBS)):
+            ("Brazil", "CDB", BRA_CUP_STUBS), ("Argentina", "CAR", ARG_CUP_STUBS),
+            ("Uruguay", "CAU", URU_CUP_STUBS), ("Ecuador", "CEC", ECU_CUP_STUBS)):
         for name, abbr, city, band in rows:
             if name in by_name:
                 continue
@@ -4173,6 +4271,24 @@ def _sa_cup_members(snapshot: dict) -> list[dict]:
         add("CAR", club, "R1")
     for name, _abbr, _city, _band in ARG_CUP_STUBS:
         add("CAR", by_name[name], "R1")
+
+    ## Copa Colombia: the bottom eight Primera B clubs (seed order) open at R1;
+    ## Primera A and the top eight of Primera B wait at the round of 32 (R2).
+    lower = by_comp.get("CPB", [])
+    for club in by_comp.get("CPA", []) + lower[:8]:
+        add("CCO", club, "R2")
+    for club in lower[8:]:
+        add("CCO", club, "R1")
+    ## Copa AUF Uruguay, Copa Ecuador and Copa Chile: both tiers plus any
+    ## authored lower-tier stubs, all at R1.
+    for cup_id, tiers, stubs in (("CAU", ("URU1", "URU2"), URU_CUP_STUBS),
+                                 ("CEC", ("ECU1", "ECU2"), ECU_CUP_STUBS),
+                                 ("CCH", ("CHI1", "CHI2"), ())):
+        for cid in tiers:
+            for club in by_comp.get(cid, []):
+                add(cup_id, club, "R1")
+        for name, _abbr, _city, _band in stubs:
+            add(cup_id, by_name[name], "R1")
 
     ## Supercopa Rei: Série A 2026 champion v Copa do Brasil winner (priors).
     for name in ("Palmeiras", "Cruzeiro"):
@@ -4271,6 +4387,8 @@ def cmd_seed(args: argparse.Namespace) -> int:
             seed_austria_lower(cid, snapshot, args.season)
         elif spec.get("source") == "poland":
             seed_poland_lower(cid, snapshot, args.season)
+        elif spec.get("source") == "south_america":
+            seed_south_america(cid, snapshot, args.season)
         else:
             seed_competition(cid, args.season, snapshot)
         if cid not in TOP_FLIGHTS:
