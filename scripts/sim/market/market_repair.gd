@@ -63,7 +63,7 @@ static func listed_rows(club_id: String, competition_id: String) -> Array:
 	if club_id == "" or competition_id == "" or not MarketRegistration.available():
 		return []
 	return PLDatabase.rows(
-		"SELECT r.player_id, r.club_id, r.u21_exempt, r.homegrown_club_id AS reg_homegrown, "
+		"SELECT r.player_id, r.club_id, r.state, r.u21_exempt, r.homegrown_club_id AS reg_homegrown, "
 		+ "p.ovr, p.age, p.date_of_birth, p.pos, p.nationality, p.homegrown_club_id, "
 		+ "COALESCE(c.wage, 0) AS wage FROM player_registration r "
 		+ "JOIN player p ON p.id = r.player_id "
@@ -78,11 +78,13 @@ static func candidates(club_id: String, competition_id: String) -> Array:
 	var now := counts(club_id, competition_id)
 	var association := str(now.get("association_code", ""))
 	var locals: Variant = now.get(MarketAustralia.LOCALS, null)
+	var marquee := MarketSalaryCap.marquee_of(club_id, competition_id) \
+		if caps.has(MarketSalaryCap.SALARY) else ""
 	var out: Array = []
 	for row in listed_rows(club_id, competition_id):
 		var priority := _cap_priority(row, association, caps)
 		if locals is Array:
-			priority = maxi(priority, MarketAustralia.priority(row, caps, locals))
+			priority = maxi(priority, MarketAustralia.priority(row, caps, locals, marquee))
 		var exempt := (int(row.get("u21_exempt", 0)) == 1 \
 			or MarketLists.young_on(int(row.get("age", 0)),
 				str(row.get("date_of_birth", "")))) and not (locals is Array)
@@ -100,6 +102,9 @@ static func candidates(club_id: String, competition_id: String) -> Array:
 			var pb := int(b.get("cap_priority", 0))
 			if pa != pb:
 				return pa > pb
+			if caps.has(MarketSalaryCap.SALARY) and pa == MarketSalaryCap.PRIORITY \
+					and int(a.get("wage", 0)) != int(b.get("wage", 0)):
+				return int(a.get("wage", 0)) > int(b.get("wage", 0))
 		var ga := 1 if str((a as Dictionary).get("pos", "")) == "GK" else 0
 		var gb := 1 if str((b as Dictionary).get("pos", "")) == "GK" else 0
 		if ga != gb:
@@ -178,6 +183,7 @@ static func relist(club_id: String, competition_id: String, date: String = "",
 		if over(club_id, competition_id):
 			break
 		var incoming := {
+			"player_id": player_id,
 			"club_id": club_id,
 			"nationality": str(row.get("nationality", "")),
 			"age": int(row.get("age", 0)),
