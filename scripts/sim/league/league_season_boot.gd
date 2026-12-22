@@ -5,21 +5,21 @@ extends RefCounted
 static func create(name: String, calendar_mode: String, _advance_mode: String = "",
 		seed: int = 0, competitions: Array = ["PL"], cups: bool = false,
 		cup_countries: Array = [], uefa: bool = false, conmebol: bool = false,
-		season_start: String = "", placements: Array = []) -> LeagueSeasonCore:
+		season_start: String = "") -> LeagueSeasonCore:
 	var job := begin_create(name, calendar_mode, "", seed, competitions, cups,
-		cup_countries, uefa, conmebol, season_start, placements)
+		cup_countries, uefa, conmebol, season_start)
 	return job.run_to_end() as LeagueSeasonCore
 
 
 static func begin_create(name: String, calendar_mode: String, _advance_mode: String = "",
 		seed: int = 0, competitions: Array = ["PL"], cups: bool = false,
 		cup_countries: Array = [], uefa: bool = false, conmebol: bool = false,
-		season_start: String = "", placements: Array = []) -> LeagueBusyJob:
+		season_start: String = "") -> LeagueBusyJob:
 	var ctx := {
 		"name": name, "calendar_mode": calendar_mode,
 		"seed": seed, "competitions": competitions, "cups": cups,
 		"countries": cup_countries, "uefa": uefa, "conmebol": conmebol,
-		"season_start": season_start, "placements": placements,
+		"season_start": season_start,
 		"built": [], "rules_map": {}, "first": "", "slug": "", "season": null,
 	}
 	var job := LeagueBusyJob.new()
@@ -84,7 +84,7 @@ static func build_fixtures(mode: String, rules: Dictionary, seed: int,
 
 static func _open_save(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 	var save := SeasonBootstrap.create(str(ctx["name"]), ctx["rules_map"], int(ctx["seed"]),
-		ctx["wanted"], "building", ctx["placements"])
+		ctx["wanted"], "building")
 	if save == null:
 		return _fail(ctx, LeagueSave.last_error if LeagueSave.last_error != "" \
 			else "The season could not be created.")

@@ -78,20 +78,14 @@ const PROFILES := {
 		"trait": "wide overloads, brave press"},
 }
 
-const CUSTOM_SOURCE := "custom"
-const CUSTOM_TEXT := ["levers", "mentality", "trait", "press_trigger", "marking", "formation"]
-
 const REQUIRED := ["name", "reactive", "stubborn", "risk", "patience", "sub_style", "levers", "formation", "mentality", "trait"]
 
 
 static func profile(club_id: String) -> Dictionary:
 	var out: Dictionary = DEFAULT.duplicate(true)
-	var data: Dictionary = TeamData.get_team(club_id)
-	var custom := is_custom(data)
-	if PROFILES.has(club_id) and not custom:
+	if PROFILES.has(club_id):
 		out.merge(PROFILES[club_id].duplicate(true), true)
-	if custom:
-		_custom(out, data.get("formation_profile", {}))
+	var data: Dictionary = TeamData.get_team(club_id)
 	out["name"] = str(data.get("manager", "The manager"))
 	out["club"] = str(data.get("short", club_id))
 	out["levers"] = (out["levers"] as Array).duplicate()
@@ -105,21 +99,8 @@ static func profile(club_id: String) -> Dictionary:
 			out[key] = float(data["formation_profile"][key])
 	return out
 
-
-static func _custom(out: Dictionary, persona: Variant) -> void:
-	if not persona is Dictionary:
-		return
-	for key in CUSTOM_TEXT:
-		if (persona as Dictionary).has(key):
-			out[key] = persona[key]
-
-
-static func is_custom(data: Dictionary) -> bool:
-	return str(data.get("formation_source", "")) == CUSTOM_SOURCE
-
-
 static func has_persona(club_id: String) -> bool:
-	return PROFILES.has(club_id) and not is_custom(TeamData.get_team(club_id))
+	return PROFILES.has(club_id)
 
 
 static func has_full_profile(p: Dictionary) -> bool:

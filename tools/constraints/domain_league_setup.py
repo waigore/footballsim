@@ -5,8 +5,7 @@
 ``constraints_registry`` pass. ``--prove`` runs the setup predicates over
 the shipped region records and every plant override, so the cascade rule is
 proved against the data rather than only declared. Custom club plants patch the
-shipped ``data/custom_club_example.json`` and must break C-SETUP-06; placement,
-excision and load plants carry their own cases for C-SETUP-08..10.
+shipped ``data/custom_club_example.json`` and must break C-SETUP-06.
 """
 
 from __future__ import annotations
@@ -230,72 +229,6 @@ def stature_problems(levels: list, span: tuple[int, int]) -> list[str]:
     return problems
 
 
-def placement_problems(case: dict) -> list[str]:
-    tag = "C-SETUP-08"
-    clubs = {str(club.get("id", "")): club for club in case.get("clubs", [])}
-    actives = case.get("actives", [])
-    customs = case.get("customs", [])
-    problems: list[str] = []
-    slots: set[str] = set()
-    used: set[str] = set()
-    for entry in case.get("placements", []):
-        slot = str(entry.get("slot_id", ""))
-        custom = str(entry.get("custom_club_id", ""))
-        if slot in slots:
-            problems.append(f"{tag}: slot {slot} is replaced twice")
-        if custom in used:
-            problems.append(f"{tag}: custom club {custom} is placed twice")
-        slots.add(slot)
-        used.add(custom)
-        if custom not in customs:
-            problems.append(f"{tag}: custom club {custom} is not valid")
-        club = clubs.get(slot)
-        if club is None or int(club.get("stub", 0)) != 0 \
-                or club.get("competition_id") not in actives:
-            problems.append(f"{tag}: slot {slot} is not a non-stub club in an active league")
-    if "before" in case and case.get("before") != case.get("after"):
-        problems.append(f"{tag}: placement changed a competition's club count")
-    return problems
-
-
-def excision_problems(state: dict) -> list[str]:
-    tag = "C-SETUP-09"
-    present = {str(pid) for pid in state.get("present", [])}
-    problems = [f"{tag}: replaced player {pid} remains"
-                for pid in state.get("removed", []) if str(pid) in present]
-    slots = state.get("slots", {})
-    seats = state.get("seats", {})
-    for slot, manager in slots.items():
-        if seats.get(slot) != manager:
-            problems.append(f"{tag}: {slot} is not seated by its custom manager")
-    for slot, manager in state.get("ties", []):
-        if slot in slots and manager != slots[slot]:
-            problems.append(f"{tag}: {slot} still ties manager {manager}")
-    return problems
-
-
-def load_problems(cases: list) -> list[str]:
-    tag = "C-SETUP-10"
-    problems: list[str] = []
-    for case in cases:
-        entry = case.get("entry", {})
-        read = case.get("read", {})
-        club = read.get("club") if isinstance(read.get("club"), dict) else {}
-        name = str(entry.get("club_name", ""))
-        want = "clean"
-        if not read.get("ok") or club.get("id") != entry.get("custom_club_id"):
-            want = "blocked"
-        elif read.get("fingerprint") != entry.get("fingerprint"):
-            want = "drift"
-        if case.get("verdict") != want:
-            problems.append(f"{tag}: {name} loaded as {case.get('verdict')}, should be {want}")
-        if case.get("mutated"):
-            problems.append(f"{tag}: loading {name} changed the save")
-        if want == "blocked" and name not in str(case.get("message", "")):
-            problems.append(f"{tag}: the blocked load does not name {name}")
-    return problems
-
-
 def club_plant_problems(spec: dict, example: dict) -> list[str]:
     doc = patched(example, spec.get("patch", []))
     return custom_club_problems(doc, str(spec.get("file", example.get("id", ""))))
@@ -332,11 +265,6 @@ def prove(path: Path = PLANTS_PATH) -> int:
             found.extend(stature_problems(overrides["statures"], span))
         if "custom_club" in overrides:
             found.extend(club_plant_problems(overrides["custom_club"], example))
-        for case in overrides.get("placement_cases", []):
-            found.extend(placement_problems(case))
-        if "excision" in overrides:
-            found.extend(excision_problems(overrides["excision"]))
-        found.extend(load_problems(overrides.get("load_cases", [])))
         caught = sorted({problem.split(":")[0] for problem in found})
         expected = sorted({str(raw) for raw in plant.get("expected", [])})
         if plant.get("miss"):
