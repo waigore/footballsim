@@ -93,9 +93,15 @@ static func pairs(actives: Array) -> Array:
 		for i in range(chain_ids.size() - 1):
 			var top := str(chain_ids[i])
 			var bottom := str(chain_ids[i + 1])
+			if closed(top) or closed(bottom):
+				continue
 			if actives.has(top) and actives.has(bottom):
 				out.append([top, bottom])
 	return out
+
+
+static func closed(competition_id: String) -> bool:
+	return bool(LeagueRulesTemplates.template(competition_id).get("closed", false))
 
 
 static func cascading_on(chosen: Array, competition_id: String) -> Array:
