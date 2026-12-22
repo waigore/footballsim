@@ -252,9 +252,9 @@ func test_seeded_late_leads_hold_to_the_wasting_floor() -> void:
 		var kind: String = ["goal_kick", "corner", "free_kick"][seed % 3]
 		eng.restart = {"type": kind, "team": 0, "pos": Vector2(52.0, 34.0),
 			"wait": 0.0, "patience": 4.4}
-		var floor: float = MatchRestarts.deliberate_floor(eng.clock, 1,
+		var floor: float = MatchRestartPace.deliberate_floor(eng.clock, 1,
 			float(eng.live_style[0]["time_wasting"]), 4.4,
-			MatchRestarts.period_limit(2, eng.added, eng.clock), kind)
+			MatchRestartPace.period_limit(2, eng.added, eng.clock), kind)
 		eng.restart["wait"] = maxf(floor - 0.3, 0.0)
 		assert_true(MatchRestarts.should_wait(eng, eng.restart, 1.0, taker),
 			"seed %d left the wasting floor early" % seed)
@@ -262,7 +262,7 @@ func test_seeded_late_leads_hold_to_the_wasting_floor() -> void:
 		assert_false(MatchRestarts.should_wait(eng, eng.restart, 1.0, taker),
 			"seed %d held past the wasting floor once the picture was set" % seed)
 		assert_true(floor <= 4.4 + 0.001, "seed %d floor passed patience" % seed)
-		assert_true(floor <= MatchRestarts.HOLD_MAX + 0.001,
+		assert_true(floor <= MatchRestartPace.HOLD_MAX + 0.001,
 			"seed %d floor passed the 4.5 s cap" % seed)
 
 

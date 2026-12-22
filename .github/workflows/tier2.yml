@@ -781,10 +781,63 @@ jobs:
         if: steps.project.outputs.ready != 'true'
         run: echo 'toi-august-e2e skipped (no project).'
 
+  # Tier-2 only (#2239): headless UI playtesting robot across desktop,
+  # phone landscape, and phone portrait viewports with fail-closed catalogue
+  # coverage reconciliation. Never the PR merge gate.
+  ui-playtest-e2e:
+    name: ui-playtest-e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Detect project ready
+        id: project
+        run: |
+          if [ -f project.godot ] && [ -f tools/e2e/ui_playtest.gd ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "No project.godot or ui_playtest.gd — ui-playtest-e2e no-op."
+          fi
+
+      - name: Setup Godot
+        if: steps.project.outputs.ready == 'true'
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+          include-templates: false
+
+      - name: Import project
+        if: steps.project.outputs.ready == 'true'
+        run: godot --headless --path . --import --quit
+
+      - name: Run UI playtest robot
+        if: steps.project.outputs.ready == 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p .gd-tools
+          godot --headless --path . --script res://tools/e2e/ui_playtest.gd \
+            -- --fail-file=.gd-tools/ui-playtest-failures.json
+
+      - name: Upload UI playtest failure report
+        if: failure() && !cancelled()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-playtest-failures
+          path: .gd-tools/ui-playtest-failures.json
+          if-no-files-found: ignore
+
+      - name: Skip complete
+        if: steps.project.outputs.ready != 'true'
+        run: echo 'ui-playtest-e2e skipped (no project).'
+
   # Sticky issue for fix-tests / UX agents (at most one open ci-tier2).
   sticky:
     name: sticky ci-tier2 issue
-    needs: [tests-full, coverage-gate, census, movement-final, ux-vlm-catalogue, fuzz, match-clock-fuzz, added-time-fuzz, alloy, sql-loops, query-ceilings, query-ratchet, toi-august-e2e]
+    needs: [tests-full, coverage-gate, census, movement-final, ux-vlm-catalogue, fuzz, match-clock-fuzz, added-time-fuzz, alloy, sql-loops, query-ceilings, query-ratchet, toi-august-e2e, ui-playtest-e2e]
     if: failure() && !cancelled()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -811,6 +864,13 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: alloy-failure
+          path: .gd-tools
+
+      - name: Download UI playtest failure report
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: ui-playtest-failures
           path: .gd-tools
 
       - name: Open or refresh sticky ci-tier2 issue
@@ -861,16 +921,42 @@ jobs:
             alloy_block=$(printf '\n**Tier C Alloy** (failing assert):\n`%s`' "$alloy_assert")
           fi
 
+          ui_playtest_block=""
+          if [ -f .gd-tools/ui-playtest-failures.json ]; then
+            ui_playtest_block="$(python - <<'PY'
+          import json
+          from pathlib import Path
+          path = Path(".gd-tools/ui-playtest-failures.json")
+          fails = json.loads(path.read_text(encoding="utf-8"))
+          if not fails:
+              print("")
+          else:
+              lines = ["", "**UI playtest robot failures** (`ui-playtest-e2e`):", ""]
+              for fail in fails[:20]:
+                  vp = fail.get("viewport", "?")
+                  seed = fail.get("seed", "?")
+                  sid = fail.get("screen_id", "?")
+                  rule = fail.get("rule", "?")
+                  loc = fail.get("locator", "?")
+                  lines.append(f"- `{vp}` (seed `{seed}`) `{sid}` `{rule}` `{loc}`")
+              lines.append("")
+              lines.append("Replay locally: `godot --headless --path . --script res://tools/e2e/ui_playtest.gd`")
+              print("\n".join(lines))
+          PY
+          )"
+          fi
+
           open=$(gh issue list --label ci-tier2 --state open --limit 5 --json number \
             --jq '.[].number')
           body="$(cat <<EOF
           Scheduled tier-2 gate failed on \`main\`.
 
           **Run:** ${RUN_URL}
-          **Jobs:** tests-full shards 1-4 (full suite), coverage-gate (merged 90%), census, movement-final, ux-vlm-catalogue, fuzz (Tier B), match-clock-fuzz, added-time-fuzz, alloy (Tier C), sql-loops, query-ceilings, query-ratchet, toi-august-e2e
+          **Jobs:** tests-full shards 1-4 (full suite), coverage-gate (merged 90%), census, movement-final, ux-vlm-catalogue, fuzz (Tier B), match-clock-fuzz, added-time-fuzz, alloy (Tier C), sql-loops, query-ceilings, query-ratchet, toi-august-e2e, ui-playtest-e2e
           ${ux_block}
           ${fuzz_block}
           ${alloy_block}
+          ${ui_playtest_block}
 
           The **fix-tests** agent should clear suite/coverage failures; for UX
           VLM failures, fix the mapped scripts or the live capture pose.
