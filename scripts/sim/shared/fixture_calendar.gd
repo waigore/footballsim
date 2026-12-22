@@ -98,12 +98,7 @@ static func generate(clubs: Array, rules: Dictionary, seed: int,
 		rounds.append(mirrored)
 	if bool(rules.get("fill_to_matchdays", false)):
 		rounds.append_array(fill_rounds(first, int(rules.get("matchdays", 0)) - rounds.size(), rng))
-	var dates := round_dates(
-		str(rules.get("season_start", LeagueRules.DEFAULTS["season_start"])),
-		str(rules.get("season_end", LeagueRules.DEFAULTS["season_end"])),
-		rounds.size(),
-		int(rules.get("midweek_matchdays", 5)),
-	)
+	var dates := FixtureBreak.dates(rules, rounds.size(), int(rules.get("midweek_matchdays", 5)))
 	var tag := "" if competition_id == "PL" else slug_key(competition_id) + "-"
 	var out: Array = []
 	for r in range(rounds.size()):
