@@ -99,6 +99,10 @@ from austria_seed import (  # noqa: E402
     ABL as AUSTRIA_ABL, AL2 as AUSTRIA_AL2, RESERVE_OF as AUSTRIA_RESERVE_OF,
     ESPN_ALIASES as AUSTRIA_ESPN_ALIASES, AUSTRIAN_STUBS,
 )
+from poland_seed import (  # noqa: E402
+    EKS as POLAND_EKS, PL1 as POLAND_PL1, ESPN_ALIASES as POLAND_ESPN_ALIASES,
+    POLISH_STUBS,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT / "tools") not in _sys.path:
@@ -132,7 +136,7 @@ FIFA_COUNTRY = {"England": "ENG", "Wales": "WAL", "Spain": "ESP", "Germany": "GE
                 "France": "FRA", "Brazil": "BRA", "Argentina": "ARG",
                 "Portugal": "POR", "Belgium": "BEL", "Scotland": "SCO",
                 "Turkey": "TUR", "Greece": "GRE", "Czechia": "CZE",
-                "Norway": "NOR", "Austria": "AUT"}
+                "Norway": "NOR", "Austria": "AUT", "Poland": "POL"}
 ## Clubs that play in the English pyramid but belong to another association.
 ## The id carries the club's own country, never its competition's.
 COUNTRY_BY_CLUB = {
@@ -1084,6 +1088,49 @@ COMPETITIONS = {
             "weekend_bias": 0.85, "midweek_matchdays": 2,
         },
     },
+    # The Polish pair (#1902): Ekstraklasa (EKS) is 18 clubs over 34 matchdays
+    # with no split and three direct relegations; I liga (PL1) is 18 clubs over
+    # 34 matchdays with two automatic promotions, 3rd-6th single-leg promotion
+    # play-offs (higher-seed hosting) and a closed floor of three. No reserve
+    # B-teams. Both tiers use PZPN H2H tiebreakers (`h2h_tiebreak`). Polish ids
+    # carry `POL-`.
+    "EKS": {
+        "espn": "pol.1",
+        "source": "poland",
+        "name": "Ekstraklasa",
+        "short_name": "EKSTRAKLASA",
+        "country": "Poland",
+        "strength": (74.0, 62.0),
+        "capacity": (43000, 5500),
+        "rules": {
+            "win_points": 3, "draw_points": 1, "clubs": 18, "matchdays": 34,
+            "relegation_places": 3, "relegation_playoff_places": 0,
+            "promotion_places": 0, "promotion_playoff_places": 0,
+            "ucl_places": 2, "uel_places": 1, "uecl_places": 2,
+            "h2h_tiebreak": True,
+            "season_start": "2026-07-17", "season_end": "2027-05-22",
+            "weekend_bias": 0.9, "midweek_matchdays": 2,
+        },
+    },
+    "PL1": {
+        "espn": "",
+        "source": "poland",
+        "name": "I liga",
+        "short_name": "I LIGA",
+        "country": "Poland",
+        "strength": (66.0, 56.0),
+        "capacity": (54000, 2100),
+        "rules": {
+            "win_points": 3, "draw_points": 1, "clubs": 18, "matchdays": 34,
+            "promotion_places": 2, "promotion_playoff_places": 4,
+            "relegation_places": 0, "floor_places": 3,
+            "playoff_format": "poland_pl1",
+            "h2h_tiebreak": True,
+            "ucl_places": 0, "uel_places": 0, "uecl_places": 0,
+            "season_start": "2026-07-17", "season_end": "2027-05-22",
+            "weekend_bias": 0.85, "midweek_matchdays": 2,
+        },
+    },
     # The Brazilian pair (DR-20261204-01): a calendar-year league, February to
     # December, 20 clubs and 38 matchdays each. Série A drops four; Série B
     # promotes four and its bottom four read RELEGATED with nowhere further to
@@ -1312,6 +1359,7 @@ CLUB_ALIASES = {
     "LASK": "LASK Linz",
     "Rapid Wien": "SK Rapid",
     "Austria Wien": "FK Austria Wien",
+    "Legia Warsaw": "Legia Warszawa",
     "Rheindorf Altach": "SC Rheindorf Altach",
     "Grazer AK": "Grazer AK 1902",
 }
@@ -3063,6 +3111,20 @@ def seed_austria_lower(competition_id: str, snapshot: dict, season: int = 2026) 
     _seed_curated_rows(competition_id, snapshot, rows, "Austria")
 
 
+def seed_poland_lower(competition_id: str, snapshot: dict, season: int = 2026) -> None:
+    """Seed Ekstraklasa or I liga.
+
+    Ekstraklasa prefers ESPN `pol.1` squads, table and fixtures and falls back
+    to the curated rows `tools/seed/poland_seed.py` carries. I liga is curated
+    with no reserve B-teams.
+    """
+    if competition_id == "EKS" and seed_espn_curated(
+            competition_id, season, snapshot, POLAND_EKS, POLAND_ESPN_ALIASES, "Poland"):
+        return
+    rows = POLAND_EKS if competition_id == "EKS" else POLAND_PL1
+    _seed_curated_rows(competition_id, snapshot, rows, "Poland")
+
+
 
 def build_fixtures_offline(competition_id: str, by_group: dict[str, list[str]],
                            rules: dict) -> list[dict]:
@@ -3220,6 +3282,7 @@ def _stub_rows() -> list[tuple[str, str, list]]:
         ("Czechia", "CZC", CZECH_STUBS),
         ("Norway", "NMC", NORWEGIAN_STUBS),
         ("Austria", "OFC", AUSTRIAN_STUBS),
+        ("Poland", "PP", POLISH_STUBS),
     ]
 
 
@@ -3472,6 +3535,17 @@ def _entry_members(snapshot: dict) -> list[dict]:
         add("OFC", club_row, "R1")
     for club_row in by_comp.get("ABL", []):
         add("OFC", club_row, "R1")
+    ## Puchar Polski (#1902): 64 clubs all in R1 -- 28 II/III liga stubs, 18 I
+    ## liga clubs and 18 Ekstraklasa clubs. Superpuchar Polski pairs the prior
+    ## EKS champion (Lech Poznań) with the PP winner (Jagiellonia Białystok).
+    for club_row in by_comp.get("PP", []):
+        add("PP", club_row, "R1")
+    for club_row in by_comp.get("PL1", []):
+        add("PP", club_row, "R1")
+    for club_row in by_comp.get("EKS", []):
+        add("PP", club_row, "R1")
+    for name in PRIORS["SPP"]["entrants"]:
+        add("SPP", club_of("EKS", name), "F")
     return members
 
 
@@ -4195,6 +4269,8 @@ def cmd_seed(args: argparse.Namespace) -> int:
             seed_norway_lower(cid, snapshot, args.season)
         elif spec.get("source") == "austria":
             seed_austria_lower(cid, snapshot, args.season)
+        elif spec.get("source") == "poland":
+            seed_poland_lower(cid, snapshot, args.season)
         else:
             seed_competition(cid, args.season, snapshot)
         if cid not in TOP_FLIGHTS:

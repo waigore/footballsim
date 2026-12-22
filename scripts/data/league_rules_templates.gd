@@ -324,6 +324,26 @@ const TEMPLATES := {
 		"weekend_bias": 0.85, "midweek_matchdays": 2, "calendar_mode": "generated",
 		"playoff_format": "",
 	},
+	"EKS": {
+		"win_points": 3, "draw_points": 1, "clubs": 18, "matchdays": 34,
+		"relegation_places": 3, "relegation_playoff_places": 0,
+		"promotion_places": 0, "promotion_playoff_places": 0, "promotion_skip_gap": 0,
+		"playout_places": 0, "ucl_places": 2, "uel_places": 1, "uecl_places": 2,
+		"europe_playoff_places": 0, "floor_places": 0, "period_rounds": "",
+		"h2h_tiebreak": true, "season_start": "2026-07-17", "season_end": "2027-05-22",
+		"weekend_bias": 0.9, "midweek_matchdays": 2, "calendar_mode": "generated",
+		"playoff_format": "",
+	},
+	"PL1": {
+		"win_points": 3, "draw_points": 1, "clubs": 18, "matchdays": 34,
+		"relegation_places": 0, "relegation_playoff_places": 0,
+		"promotion_places": 2, "promotion_playoff_places": 4, "promotion_skip_gap": 0,
+		"playout_places": 0, "ucl_places": 0, "uel_places": 0, "uecl_places": 0,
+		"europe_playoff_places": 0, "floor_places": 3, "period_rounds": "",
+		"h2h_tiebreak": true, "season_start": "2026-07-17", "season_end": "2027-05-22",
+		"weekend_bias": 0.85, "midweek_matchdays": 2, "calendar_mode": "generated",
+		"playoff_format": "poland_pl1",
+	},
 }
 
 

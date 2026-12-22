@@ -66,8 +66,10 @@ func _body(target: String) -> String:
 	var club := WikiModel.repo().club(club_id)
 	var club_name := str(club.get("name", club_id)).to_upper()
 	var under := MarketLists.under_21(target)
-	var impact := "U21-exempt — uses 0 of 25 senior slots." if under \
-		else "Uses 1 of 25 senior slots."
+	var cap := MarketLists.slots(PLRepository.competition_of(club_id))
+	var impact := "Uses 1 of %d senior slots." % cap
+	if under:
+		impact = "U21-exempt — uses 0 of %d senior slots." % cap
 	return "%s (%d, OVR %d) moves from the Academy to %s senior squad. %s" % [
 		str(player.get("name", "")), int(player.get("age", 0)), int(player.get("ovr", 0)),
 		club_name, impact]
