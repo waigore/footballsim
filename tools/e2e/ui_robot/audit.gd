@@ -164,7 +164,8 @@ static func normalize_locator(locator: String) -> String:
 		for p in parts:
 			norm_parts.append(normalize_locator(p))
 		return "+".join(norm_parts)
-	for prefix in ["player:", "club:", "setup:follow:", "cal:", "league:", "match:", "fixture:", "transfer:window:"]:
+	for prefix in ["player:", "club:", "setup:follow:", "cal:", "league:", "match:", "fixture:", "transfer:window:",
+			"@Label@"]:
 		if locator.begins_with(prefix):
 			return prefix + "*"
 	return locator
@@ -226,6 +227,8 @@ static func resolve_screen_id(scene: Node, script_to_ids: Dictionary = {}) -> St
 			return "quit-confirm"
 		if s == AppShell.SCREEN_CLUBS:
 			return "custom-clubs"
+		if s == AppShell.SCREEN_CLUB_EDIT:
+			return "custom-club-editor"
 		return "main-menu"
 	if where.begins_with("league:"):
 		var mode := where.substr(7)

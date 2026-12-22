@@ -38,6 +38,8 @@ func before_each() -> void:
 	TestScratch.clear(saves)
 	shell.size = DESK
 	shell.touch = false
+	shell.state.confirm_action = "quit"
+	shell.confirm.close()
 	shell.nav.open_menu(false, false)
 
 
@@ -85,18 +87,21 @@ func test_the_menu_carries_a_custom_clubs_door_between_load_and_settings() -> vo
 	assert_eq(shell.screen, AppShell.SCREEN_CLUBS, "C did not open the list")
 
 
-func test_an_empty_list_invites_the_first_club_and_new_writes_a_valid_one() -> void:
+func test_an_empty_list_invites_the_first_club_and_new_opens_a_valid_draft() -> void:
 	var screen := _open()
 	assert_true(screen.doors.has("new"), "the empty state has no create door")
 	assert_true(screen.get_node("Body/EmptyLead") != null, "the empty state has no lead line")
 	_tap("new")
-	var listing := CustomClubStore.list()
-	assert_eq(listing["clubs"].size(), 1, "NEW CLUB did not write a club")
+	assert_eq(shell.screen, AppShell.SCREEN_CLUB_EDIT, "NEW CLUB did not open the wizard")
+	assert_true(bool(shell.wizard_flow.draft.check()["ok"]), "the new draft is not valid")
+	assert_true(shell.wizard_flow.save(), "the default draft did not save")
+	shell.wizard_flow.press("back")
+	assert_eq(shell.screen, AppShell.SCREEN_CLUBS, "a saved draft asked to discard")
 	assert_true(screen.doors.has("edit:%s" % _first("del:").substr(4)), "a card has no EDIT door")
 	assert_eq(screen.clubs[0]["name"], CustomClubDefaults.NAME, "the first default name drifted")
 	assert_true(shell.key(KEY_N), "N was not taken by the list")
-	assert_eq(screen.clubs.size(), 2, "N did not add a second club")
-	assert_eq(str(screen.clubs[1]["name"]), "%s 2" % CustomClubDefaults.NAME, "names collided")
+	assert_eq(str(shell.wizard_flow.draft.read("identity/name")), "%s 2" % CustomClubDefaults.NAME,
+		"names collided")
 
 
 func test_a_card_shows_stature_ovr_and_squad_count() -> void:
