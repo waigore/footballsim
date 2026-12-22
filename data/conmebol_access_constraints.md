@@ -10,7 +10,7 @@ writers are `LeagueConmebolEntries` (the next season's fields), `LeagueGroupStag
 
 | ID | Statement | Tiers |
 |----|-----------|-------|
-| C-CONM-01 | Fixed 2026 association places rebuilt dynamically from active tables and cup winners (stubs retained when inactive); a title holder grants an extra Libertadores berth without a domestic place. Brazil, Argentina, Colombia, Uruguay, Ecuador and Chile enter real seeded clubs; Bolivia, Paraguay, Peru and Venezuela enter authored stubs. | A, B, C |
+| C-CONM-01 | Fixed 2026 association places rebuilt dynamically from active tables and cup winners (inactive associations rebuild their authored order from the frozen ranking); each title holder is seated first in an extra Libertadores group-stage berth, never taking a domestic place, so the group stage keeps 28 direct entrants. Brazil, Argentina, Colombia, Uruguay, Ecuador and Chile enter real seeded clubs; Bolivia, Paraguay, Peru and Venezuela enter authored stubs. | A, B, C |
 | C-CONM-02 | Libertadores F1=6, F2=16, F3=8, GS=32 (8×4), R16=16; every round even. | A, B, C |
 | C-CONM-03 | Sudamericana F1=32, GS=32 (8×4), KOPO=16, R16=16. | A, B, C |
 | C-CONM-04 | Pot seeding (LIB title holder pot one seed one) and same-association protection (Pot-4 exception). | A, B |
