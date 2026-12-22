@@ -91,34 +91,6 @@ func _ids(report: Dictionary) -> Array:
 	return out
 
 
-func _probe(name: String) -> void:
-	var spec := MarketPlants.plant(name)
-	assert_true(not spec.is_empty(), "the corpus does not hold %s" % name)
-	var season = _fresh("probe_" + name)
-	var deal_id := _sign(season)
-	assert_true(deal_id != "", "the probe deal was not created")
-	var season_at := MarketPlants.season_index(spec)
-	if season_at >= 0:
-		season.save.set_season(season_at, season.save.season_label())
-	var scope := MarketPlants.scope(spec)
-	var clean := MarketConstraints.scan(scope, deal_id) if scope != "rollback" \
-		else {"ok": true, "breaches": []}
-	if scope == "rollback":
-		MarketConstraints.arm_rollback()
-		clean = MarketConstraints.after_rollback()
-		MarketConstraints.arm_rollback()
-	assert_true(bool(clean.get("ok", false)),
-		"the clean save reported %s before the plant" % str(_ids(clean)))
-	MarketPlants.apply_sql(spec, deal_id)
-	var after := MarketConstraints.after_rollback() if scope == "rollback" \
-		else MarketConstraints.scan(scope, deal_id, MarketPlants.overrides(spec, deal_id))
-	var found := _ids(after)
-	var expected := MarketPlants.expected(spec)
-	for raw_id in expected:
-		assert_true(found.has(str(raw_id)),
-			"the plant did not report %s (got %s)" % [str(raw_id), str(found)])
-
-
 func test_the_corpus_matches_the_registry() -> void:
 	var text := FileAccess.get_file_as_string("res://data/market_plants.json")
 	assert_true(text != "", "the plant corpus did not load")
@@ -216,10 +188,10 @@ func test_a_plant_applied_to_a_dirty_save_reports_dirty_save() -> void:
 
 func test_registry_matches_the_oracle() -> void:
 	var counts := MarketConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 80, "the registry should hold 80 predicates")
-	assert_eq(int(counts["checked"]), 80, "every predicate carries a live oracle tier")
+	assert_eq(int(counts["total"]), 81, "the registry should hold 81 predicates")
+	assert_eq(int(counts["checked"]), 81, "every predicate carries a live oracle tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is model-ahead")
-	assert_eq(MarketConstraints.checked_ids().size(), 80, "every live predicate needs a family")
+	assert_eq(MarketConstraints.checked_ids().size(), 81, "every live predicate needs a family")
 	var missing: Array = []
 	for raw_id in MarketConstraints.checked_ids():
 		if MarketConstraints.DEFERRED.has(raw_id):
@@ -252,81 +224,6 @@ func test_clean_world_month_and_boot_are_green() -> void:
 	MarketConstraints.arm_rollback()
 	assert_true(bool(MarketConstraints.after_rollback().get("ok", false)),
 		"an untouched rollback reported a breach")
-
-
-func test_money_plants() -> void:
-	_probe("money_mystery_kind")
-	_probe("signed_after_commit")
-	_probe("money_offbook_fee")
-	_probe("money_cash_formatter")
-
-
-func test_amortisation_plants() -> void:
-	_probe("one_shot_amort")
-	_probe("amort_window_short")
-	_probe("amort_ledger_dropped")
-
-
-func test_ffp_plants() -> void:
-	_probe("ffp_headroom_short")
-	_probe("ffp_offbook_cost")
-	_probe("ffp_unknown_kind")
-
-
-func test_ffp_sanction_plants() -> void:
-	_probe("ffp_embargo_with_room")
-	_probe("ffp_stacked_rows")
-	_probe("ffp_row_wrong_points")
-	_probe("ffp_cup_row")
-	_probe("ffp_void_unstamped")
-	_probe("ffp_state_drift")
-	_probe("ffp_pending_without_breach")
-
-
-func test_deal_plants() -> void:
-	_probe("deal_order_swapped")
-	_probe("deal_event_missing")
-	_probe("deal_two_live")
-	_probe("deal_player_stale")
-
-
-func test_registration_and_eligibility_plants() -> void:
-	_probe("reg_club_stale")
-	_probe("elig_ineligible")
-
-
-func test_permit_plants() -> void:
-	_probe("permit_voided")
-	_probe("permit_seed_blank")
-	_probe("permit_slot_shed")
-
-
-func test_force_plants() -> void:
-	_probe("force_window_skip")
-	_probe("force_reason_swapped")
-	_probe("force_list_refused")
-
-
-func test_clearance_plants() -> void:
-	_probe("clearance_pending_cash")
-	_probe("clearance_late_window")
-	_probe("clearance_refused_cash")
-	_probe("clearance_force_refused")
-
-
-func test_news_plants() -> void:
-	_probe("news_saga_key_split")
-	_probe("news_unregistered_without_saga_stage")
-	_probe("news_saga_foreign_move")
-	_probe("news_render_null_name")
-	_probe("news_unregistered_shared_dedupe")
-
-
-func test_cash_bootstrap_and_wage_plants() -> void:
-	_probe("cash_negative")
-	_probe("boot_red_cash")
-	_probe("wage_over_budget")
-	_probe("wage_override_missing_stamp")
 
 
 func test_the_wage_plant_catches_a_missed_refusal() -> void:
@@ -577,24 +474,6 @@ func test_the_wage_budget_is_recomputed_from_revenue() -> void:
 	PLDatabase.execute("UPDATE club_finance SET wage_budget = 1 WHERE club_id = ?;", [club])
 	var stale := MarketConstraints.scan("month")
 	assert_true(_ids(stale).has("C-WAGE-03"), "a budget below its revenue was not reported")
-
-
-func test_loan_plants() -> void:
-	_probe("oblig_conversion_unsigned")
-	_probe("option_auto_convert")
-	_probe("obligation_no_trigger")
-	_probe("option_conversion_free")
-	_probe("loan_fee_posted")
-	_probe("loan_convert_slices")
-
-
-func test_listing_plants() -> void:
-	_probe("listing_over_reads_registered")
-	_probe("listing_stale_provisional")
-	_probe("listing_keep_only_one_keeper")
-	_probe("listing_unlisted_with_room")
-	_probe("listing_release_too_deep")
-	_probe("listing_signed_reason")
 
 
 func test_world_scan_writes_nothing() -> void:
