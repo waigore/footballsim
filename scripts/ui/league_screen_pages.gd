@@ -186,7 +186,10 @@ static func _add_layer_doors(screen: LeagueScreen, layer: Control) -> void:
 	var zones: Array = layer.call("name_zones")
 	if zones.is_empty():
 		return
-	screen.body.add_doors(EntityLabel.club_doors(zones))
+	var doors: Array = EntityLabel.club_doors(zones)
+	if screen.touch:
+		doors = NameTapFit.fit(doors, screen.body.content)
+	screen.body.add_doors(doors)
 
 
 func paint(vp: Vector2, view: Dictionary) -> void:
