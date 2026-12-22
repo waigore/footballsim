@@ -23,7 +23,6 @@ var save_path := ""
 
 func before_all() -> void:
 	ConmebolAccessConstraints.assert_on_breach = false
-	SeasonGeometryConstraints.assert_on_breach = false
 	PLDatabase.cache_dir = TestScratch.dir(CACHE_DIR)
 	save_path = TestScratch.dir(SAVE_DIR)
 	TestScratch.save_dir = save_path
@@ -40,8 +39,6 @@ func before_all() -> void:
 
 func after_all() -> void:
 	ConmebolAccessConstraints.assert_on_breach = true
-	SeasonGeometryConstraints.assert_on_breach = true
-	SeasonGeometryConstraints.audit_enabled = false
 	for season in opened:
 		season.close()
 	opened.clear()
@@ -86,9 +83,9 @@ func _roster(competition_id: String) -> Array:
 	return out
 
 
-func _ids(report: Dictionary) -> Array:
+func _breach_ids(found: Array) -> Array:
 	var out: Array = []
-	for breach in report.get("breaches", []):
+	for breach in found:
 		out.append(str((breach as Dictionary).get("id", "")))
 	return out
 
@@ -112,7 +109,7 @@ func _cup_field(competition_id: String) -> Array:
 
 
 func _country(club_id: String) -> String:
-	return str(PLRepository.shared().club(club_id).get("country", ""))
+	return str(PLDatabase.row("SELECT country FROM club WHERE id = ?;", [club_id]).get("country", ""))
 
 
 func test_the_pairs_open_full_calendars() -> void:
@@ -133,7 +130,7 @@ func test_the_four_cups_draw_their_first_rounds() -> void:
 			"SELECT home_club_id, away_club_id FROM league_fixture "
 			+ "WHERE competition_id = 'CCO' AND stage = 'R1';"):
 		for side in ["home_club_id", "away_club_id"]:
-			var club := PLRepository.shared().club(str(row[side]))
+			var club := PLDatabase.row("SELECT competition_id FROM club WHERE id = ?;", [row[side]])
 			assert_eq(str(club.get("competition_id", "")), "CPB",
 				"a Copa Colombia round-one side is not a Primera B club")
 
@@ -203,7 +200,8 @@ func test_a_season_rolls_with_promotion_cups_and_continental_places() -> void:
 
 func test_a_cup_winner_takes_a_libertadores_group_place() -> void:
 	var season = _fresh("sa_cup_winner")
-	var rules: Dictionary = PLRepository.shared().competition("CAU").get("rules", {})
+	var rules: Dictionary = JSON.parse_string(str(PLDatabase.row(
+		"SELECT rules FROM competition WHERE id = 'CAU';").get("rules", "{}")))
 	var rounds: Array = rules.get("rounds", [])
 	var final_id := str((rounds[rounds.size() - 1] as Dictionary)["id"])
 	var winner := str(_members(season, "URU2")[7])
@@ -222,9 +220,9 @@ func test_a_cup_winner_takes_a_libertadores_group_place() -> void:
 
 func test_seeded_swaps_keep_each_pair_whole_and_a_lopsided_move_is_caught() -> void:
 	_fresh("sa_geom_fuzz")
-	assert_true(bool(SeasonGeometryConstraints.scan("pyramid").get("ok", false)),
+	assert_true(bool(SeasonGeometryConstraintScopes.collect("pyramid").is_empty()),
 		"the four pairs are not balanced")
-	assert_true(bool(SeasonGeometryConstraints.scan("cup").get("ok", false)),
+	assert_true(bool(SeasonGeometryConstraintScopes.collect("cup").is_empty()),
 		"the four cup pools do not read clean")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = SEED
@@ -237,18 +235,17 @@ func test_seeded_swaps_keep_each_pair_whole_and_a_lopsided_move_is_caught() -> v
 		PLDatabase.execute("UPDATE club SET competition_id = ? WHERE id = ?;", [pair[0], up])
 		PLDatabase.execute("UPDATE club SET competition_id = ? WHERE id = ?;", [pair[1], down])
 		PLDatabase.invalidate_caches()
-		var report := SeasonGeometryConstraints.scan("league")
-		assert_true(bool(report.get("ok", false)), "swap %d reported %s"
-			% [iteration, JSON.stringify(report.get("breaches"))])
+		var found := SeasonGeometryConstraintScopes.collect("league")
+		assert_true(found.is_empty(), "swap %d reported %s" % [iteration, JSON.stringify(found)])
 	var stray := str(_roster("ECU1")[0])
 	PLDatabase.execute("UPDATE club SET competition_id = 'ECU2' WHERE id = ?;", [stray])
 	PLDatabase.invalidate_caches()
-	assert_true(_ids(SeasonGeometryConstraints.scan("league")).has(
-		SeasonGeometryConstraints.ID_MEMBERSHIP), "a lopsided Ecuadorian move was not caught")
+	assert_true(_breach_ids(SeasonGeometryConstraintScopes.collect("league")).has("C-GEOM-01"),
+		"a lopsided Ecuadorian move was not caught")
 	PLDatabase.execute("UPDATE league_rules SET relegation_places = relegation_places + 1 "
 		+ "WHERE competition_id = 'CHI1';")
-	assert_true(_ids(SeasonGeometryConstraints.scan("pyramid")).has(
-		SeasonGeometryConstraints.ID_BALANCE), "an unbalanced Chilean pair was not caught")
+	assert_true(_breach_ids(SeasonGeometryConstraintScopes.collect("pyramid")).has("C-GEOM-04"),
+		"an unbalanced Chilean pair was not caught")
 
 
 func _shuffled(rows: Array, rng: RandomNumberGenerator) -> Array:
