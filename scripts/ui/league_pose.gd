@@ -6,6 +6,7 @@ const METADATA := {
 	LeagueScreen.MODE_HUB: {"reading": "hub", "primary": true, "build": "hub"},
 	LeagueScreen.MODE_WIZARD: {"primary": true, "cue": true, "build": "wizard"},
 	"setup": {"primary": true, "build": "setup"},
+	LeagueModes.MODE_PLACE: {"primary": true, "build": "place"},
 	LeagueScreen.MODE_LOAD: {"build": "load"},
 	LeagueScreen.MODE_TABLE: {"reading": "table", "primary": true, "build": "table"},
 	LeagueScreen.MODE_CALENDAR: {"reading": "calendar", "primary": true, "build": "calendar"},

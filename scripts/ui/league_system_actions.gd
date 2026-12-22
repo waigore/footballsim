@@ -59,6 +59,7 @@ static func act(screen, id: String) -> void:
 			screen.refresh()
 		"sys:load":
 			screen.state.load_from = "system"
+			screen.state.load_error = ""
 			screen.pages.push_page()
 			screen.mode = LeagueScreen.MODE_LOAD
 			screen.state.saves = LeagueSaveCatalog.list()

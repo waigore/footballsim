@@ -1,0 +1,234 @@
+class_name CustomClubSteps
+extends RefCounted
+
+const PALETTE := ["#c8102e", "#e03a3e", "#f47a20", "#fdb913", "#ffffff", "#d9d9d6",
+	"#141a1f", "#1d428a", "#6cabdd", "#00a650", "#1f7a4c", "#7a263a", "#5a2d82"]
+const LEVER_TEXT := {"mentality": "Mentality", "press": "Press", "formation": "Formation",
+	"width": "Width", "tempo": "Tempo", "line": "Line", "set_piece": "Set pieces",
+	"time_wasting": "Time wasting", "press_trigger": "Press trigger", "marking": "Marking"}
+const PREVIEW_NOTE := "Preview at Premier League scale; the real figures scale to the league you place the club in."
+
+static var _codes: Array = []
+
+
+static func rows(draft: CustomClubDraft) -> Array:
+	var out: Array = [head("%d · %s" % [draft.step + 1, str(CustomClubDraft.STEPS[draft.step]).to_upper()])]
+	if draft.step < CustomClubDraft.STEPS.size() - 1:
+		for line in draft.errors_for(draft.step):
+			out.append(note(str(line), &"danger"))
+	out.append_array(_body(draft))
+	return out
+
+
+static func _body(draft: CustomClubDraft) -> Array:
+	match draft.step:
+		0:
+			return _identity(draft)
+		1:
+			return _colours(draft)
+		2:
+			return _stadium(draft)
+		3:
+			return _stature(draft)
+		4:
+			return _style(draft)
+		5:
+			return _manager(draft)
+		6:
+			return _academy(draft)
+		7:
+			return CustomClubSquadRows.rows(draft)
+	return _review(draft)
+
+
+static func nation_codes() -> Array:
+	if not _codes.is_empty():
+		return _codes
+	for row in MarketNationalities.rows():
+		var code := str((row as Dictionary).get("code", ""))
+		if CustomClubSchema.nation_ok(code):
+			_codes.append(code)
+	_codes.sort()
+	return _codes
+
+
+static func head(text: String) -> Dictionary:
+	return {"kind": "head", "label": text}
+
+
+static func note(text: String, tone: StringName = &"dim") -> Dictionary:
+	return {"kind": "note", "label": text, "tone": tone}
+
+
+static func text(draft: CustomClubDraft, path: String, label: String) -> Dictionary:
+	return {"kind": "text", "path": path, "label": label, "value": draft.text_of(path),
+		"focused": draft.focus == path}
+
+
+static func cycle(draft: CustomClubDraft, path: String, label: String, choices: Array,
+		shown: String = "", editable: bool = true) -> Dictionary:
+	var value := draft.text_of(path)
+	return {"kind": "cycle", "path": path, "label": label, "choices": choices,
+		"value": shown if shown != "" else value, "editable": editable,
+		"focused": draft.focus == path}
+
+
+static func colour(draft: CustomClubDraft, path: String, label: String) -> Dictionary:
+	var row := cycle(draft, path, label, PALETTE)
+	row["swatch"] = draft.text_of(path)
+	return row
+
+
+static func segments(label: String, options: Array) -> Dictionary:
+	return {"kind": "segments", "label": label, "options": options}
+
+
+static func option(id: String, label: String, chosen: bool) -> Dictionary:
+	return {"id": id, "label": label, "chosen": chosen}
+
+
+static func picks(draft: CustomClubDraft, path: String, label: String, values: Array,
+		names: Dictionary = {}) -> Dictionary:
+	var options: Array = []
+	for value in values:
+		options.append(option("pick:%s=%s" % [path, value], str(names.get(value,
+			str(value).capitalize())), draft.text_of(path) == str(value)))
+	return segments(label, options)
+
+
+static func stepper(draft: CustomClubDraft, path: String, label: String, low: int, high: int,
+		step: int = 1, editable: bool = false) -> Dictionary:
+	return {"kind": "stepper", "path": path, "label": label, "value": draft.text_of(path),
+		"low": low, "high": high, "step": step, "editable": editable,
+		"focused": draft.focus == path}
+
+
+static func slider(path: String, label: String, value: float, low: float = 0.0,
+		high: float = 1.0) -> Dictionary:
+	var unit := clampf((value - low) / maxf(high - low, 0.001), 0.0, 1.0)
+	var shown: String = "%d" % roundi(value) if high > 1.0 else "%.2f" % value
+	return {"kind": "slider", "path": path, "label": label, "unit": unit, "value": shown,
+		"low": low, "high": high}
+
+
+static func toggle(id: String, label: String, on: bool) -> Dictionary:
+	return {"kind": "toggle", "id": id, "label": label, "on": on}
+
+
+static func info(label: String, value: String) -> Dictionary:
+	return {"kind": "info", "label": label, "value": value}
+
+
+static func action(id: String, label: String, danger: bool = false) -> Dictionary:
+	return {"kind": "action", "id": id, "label": label, "danger": danger}
+
+
+static func _identity(draft: CustomClubDraft) -> Array:
+	return [text(draft, "identity/name", "Name"), text(draft, "identity/short", "Short name"),
+		text(draft, "identity/abbr", "Abbreviation"), text(draft, "identity/nickname", "Nickname"),
+		text(draft, "identity/city", "City"),
+		cycle(draft, "identity/nation", "Nation", nation_codes())]
+
+
+static func _colours(draft: CustomClubDraft) -> Array:
+	var colours: Dictionary = draft.club.get("colours", {})
+	var auto: bool = not colours.has("dark")
+	var out: Array = [colour(draft, "colours/primary", "Primary"),
+		colour(draft, "colours/shorts", "Shorts"), colour(draft, "colours/gk", "Keeper"),
+		picks(draft, "colours/pattern", "Badge pattern", CustomClubSchema.PATTERNS),
+		toggle("act:auto", "Auto dark / light / text", auto)]
+	if not auto:
+		for key in CustomClubSchema.OPTIONAL_COLOUR_KEYS:
+			out.append(colour(draft, "colours/" + key, str(key).capitalize()))
+	return out
+
+
+static func _stadium(draft: CustomClubDraft) -> Array:
+	return [text(draft, "stadium/name", "Stadium name"),
+		stepper(draft, "stadium/capacity", "Capacity", CustomClubSchema.MIN_CAPACITY,
+			CustomClubSchema.MAX_CAPACITY, 1000, true)]
+
+
+static func _stature(draft: CustomClubDraft) -> Array:
+	var names := {}
+	for id in CustomClubStature.ids():
+		names[id] = CustomClubStature.label(str(id))
+	var out: Array = [picks(draft, "stature", "Stature", CustomClubStature.ids(), names),
+		note(PREVIEW_NOTE)]
+	var figures := CustomClubStature.preview(draft.club)
+	out.append(info("Revenue", MarketCurrency.format(int(figures.get("revenue_base", 0)))))
+	out.append(info("Wage budget", MarketCurrency.format(int(figures.get("wage_budget", 0)))))
+	out.append(info("Opening cash", MarketCurrency.format(int(figures.get("cash", 0)))))
+	out.append(info("Reputation", str(figures.get("reputation", 0))))
+	out.append(head("OVERRIDES · LEAVE EMPTY TO USE THE PREVIEW"))
+	for key in CustomClubSchema.FINANCE_KEYS:
+		out.append(text(draft, "finance_overrides/" + key, str(key).replace("_", " ").capitalize()))
+	var target := CustomClubStature.strength(str(draft.club.get("stature", "")))
+	out.append(note("Squad strength %d. Regenerating replaces the current squad." % target))
+	out.append(action("act:regen", "REGENERATE SQUAD"))
+	return out
+
+
+static func _style(draft: CustomClubDraft) -> Array:
+	var shapes: Array = Formations.catalogue_ids().duplicate()
+	shapes.sort()
+	var second := draft.text_of("tactics/second_formation")
+	var out: Array = [cycle(draft, "tactics/formation", "Formation", shapes, "", false),
+		cycle(draft, "tactics/second_formation", "Second formation", [""] + shapes,
+			second if second != "" else "None", false)]
+	var options: Array = []
+	for id in CustomClubPresets.ORDER:
+		options.append(option("act:style=" + str(id), CustomClubPresets.label(str(id)), false))
+	out.append(segments("Style preset", options))
+	for key in CustomClubSchema.STYLE_KEYS:
+		out.append(slider("tactics/" + key, str(key).trim_prefix("style_").capitalize(),
+			float(draft.read("tactics/" + key))))
+	return out
+
+
+static func _manager(draft: CustomClubDraft) -> Array:
+	var out: Array = [text(draft, "manager/name", "Name"),
+		cycle(draft, "manager/nation", "Nation", nation_codes()),
+		text(draft, "manager/date_of_birth", "Date of birth")]
+	var options: Array = []
+	for id in CustomClubPresets.ORDER:
+		options.append(option("act:manager=" + str(id), CustomClubPresets.label(str(id)), false))
+	out.append(segments("Personality preset", options))
+	out.append(picks(draft, "manager/mentality", "Mentality", CustomClubSchema.MENTALITIES))
+	var levers: Array = draft.read("manager/levers") if draft.read("manager/levers") is Array else []
+	var chips: Array = []
+	for lever in CustomClubSchema.LEVERS:
+		chips.append(option("act:lever=" + str(lever), str(LEVER_TEXT[lever]), levers.has(lever)))
+	out.append(segments("Levers", chips))
+	for key in CustomClubSchema.PERSONALITY_KEYS:
+		out.append(slider("manager/" + key, str(key).replace("_", " ").capitalize(),
+			float(draft.read("manager/" + key))))
+	out.append(text(draft, "manager/trait", "Trait"))
+	return out
+
+
+static func _academy(draft: CustomClubDraft) -> Array:
+	var out: Array = []
+	for key in CustomClubSchema.ACADEMY_KEYS:
+		out.append(stepper(draft, "academy/" + key, str(key).capitalize(), 1, 5))
+	return out
+
+
+static func _review(draft: CustomClubDraft) -> Array:
+	var club := draft.club
+	var out: Array = [info("Club", "%s (%s)" % [draft.text_of("identity/name"),
+			draft.text_of("identity/abbr")]),
+		info("Nation", draft.text_of("identity/nation")),
+		info("Stadium", "%s · %s seats" % [draft.text_of("stadium/name"),
+			draft.text_of("stadium/capacity")]),
+		info("Stature", CustomClubStature.label(str(club.get("stature", "")))),
+		info("Formation", draft.text_of("tactics/formation")),
+		info("Manager", draft.text_of("manager/name")),
+		info("Squad", CustomClubsFlow.detail(club)), head("CHECKLIST")]
+	for i in range(CustomClubDraft.STEPS.size() - 1):
+		var count := draft.errors_for(i).size()
+		var line: String = "%s · ready" % CustomClubDraft.STEPS[i] if count == 0 else \
+			"%s · %d to fix" % [CustomClubDraft.STEPS[i], count]
+		out.append(note(line, &"ok" if count == 0 else &"danger"))
+	out.append(action("save", "SAVE CLUB"))
+	return out

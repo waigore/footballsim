@@ -184,6 +184,7 @@ static func _finish(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 	return {"ok": true, "result": ctx["result"]}
 
 
+
 static func _news_after_day(ctx: Dictionary, date: String, played: Array) -> Dictionary:
 	if not bool(ctx.get("auto", false)) and not bool(ctx.get("force_auto", false)):
 		return {}

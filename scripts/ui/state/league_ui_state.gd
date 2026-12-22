@@ -35,6 +35,7 @@ var report: Dictionary = {}
 var roundup: Array = []
 var saves: Array = []
 var load_from := "menu"
+var load_error := ""
 var sys := {"status": "", "error": "", "naming": false, "name": ""}
 var report_back := "hub"
 var market_menu := ""

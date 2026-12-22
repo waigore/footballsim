@@ -4,6 +4,7 @@ extends RefCounted
 
 const LOAD_W := 620.0
 const LOAD_WIDE := 1120.0
+const BANNER_LINE := 20.0
 
 
 var hints := DateHints.new()
@@ -60,6 +61,22 @@ static func ago_label(modified: int, now: int) -> String:
 	return ""
 
 
+static func banner_lines(error: String) -> Array:
+	var out: Array = []
+	if error == "":
+		return out
+	var head := error.split(": ", true, 1)
+	out.append("! " + str(head[0]) + (":" if head.size() > 1 else ""))
+	if head.size() < 2:
+		return out
+	for part in str(head[1]).split("; ", false):
+		var bits := str(part).split(" (", true, 1)
+		out.append("   " + str(bits[0]))
+		if bits.size() > 1:
+			out.append("   (" + str(bits[1]))
+	return out
+
+
 func load_layout(vp: Vector2, view: Dictionary) -> Array:
 	var touch := bool(view.get("touch", false))
 	var items: Array = []
@@ -70,7 +87,14 @@ func load_layout(vp: Vector2, view: Dictionary) -> Array:
 		current = open.slug
 	var now := int(Time.get_unix_time_from_system())
 	var w := load_width(vp)
+	var banner := banner_lines(str(view.get("error", "")))
 	var y := LeagueStartSheet.HEADER + 26.0
+	var extras: Array = []
+	for line in banner:
+		extras.append({"label": str(line), "tone": "danger", "rect": Rect2(24.0, y, w, BANNER_LINE)})
+		y += BANNER_LINE
+	if not banner.is_empty():
+		y += 18.0
 	var row_h: float = UiChrome.tap_h(40.0, touch)
 	var del_h: float = UiChrome.tap_h(32.0, touch)
 	var del_w: float = UiChrome.tap_h(40.0, touch)
@@ -91,9 +115,10 @@ func load_layout(vp: Vector2, view: Dictionary) -> Array:
 	items.append(LeagueExtra.back_item(touch))
 	board.view = view
 	board.hints = hints
-	board.extras = [] if not saves.is_empty() else [{"label":
-		"No saves yet — start a New League from the menu.",
-		"rect": Rect2(24.0, LeagueStartSheet.HEADER + 26.0, w, 18.0)}]
+	if saves.is_empty():
+		extras.append({"label": "No saves yet — start a New League from the menu.",
+			"rect": Rect2(24.0, y, w, 18.0)})
+	board.extras = extras
 	board.settle(items, false)
 	return items
 
