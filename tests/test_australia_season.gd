@@ -221,6 +221,11 @@ func test_asian_bands_skip_new_zealand_and_pass_acl_two_down_without_the_cup() -
 			assert_has(notes, "%s · NZL · INELIGIBLE FOR AFC" % _club_name(club),
 				"a top-three New Zealand club is not flagged")
 	assert_false(CompetitionProjectionAfc.applies("PL"), "Asian bands leaked into England")
+	var places := CompetitionProjectionAfc.places(season, projected["rows"])
+	assert_eq(places.size(), 3, "the podium does not list three Asian places")
+	assert_eq([str(places[0]["club_id"]), str(places[0]["reason"])], [eligible[0], "ACLE LS"],
+		"the podium's first Asian place is not the top eligible club")
+	assert_eq(str(places[2]["reason"]), "ACL2 GS", "the podium lost ACL Two")
 
 
 func test_the_table_marks_the_finals_places_and_no_relegation() -> void:
@@ -346,6 +351,8 @@ func test_the_finals_series_crowns_champions_apart_from_the_premiers() -> void:
 	LeagueFinalsSeries.decorate(season, "ALM", section)
 	assert_eq(str(section["champions"]["club_id"]), str(gf[0]["winner_club_id"]),
 		"the podium does not name the Champions")
+	assert_eq(str(section["finalist"]["club_id"]),
+		LeagueTieStore.runner_up_of("ALM", "FINALS_GF"), "the podium lost the losing finalist")
 	assert_eq((section["finals"] as Array).size(), 3, "the podium bracket is not three rounds")
 	TestSeasonMint.mark_finished(season)
 	assert_true(bool(SeasonRollover.apply(season).get("ok", false)), "the rollover failed")

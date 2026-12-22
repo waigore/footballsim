@@ -30,6 +30,25 @@ static func entries(season: LeagueSeason, rows: Array) -> Dictionary:
 	return out
 
 
+static func places(season: LeagueSeason, rows: Array) -> Array:
+	var picks := entries(season, rows)
+	var out: Array = []
+	for row in rows:
+		var club := str((row as Dictionary).get("club_id", ""))
+		if picks.has(club):
+			out.append(_place(picks[club], club, int((row as Dictionary).get("position", 0)),
+				str((row as Dictionary).get("club_name", ""))))
+			picks.erase(club)
+	for club in picks:
+		out.append(_place(picks[club], str(club), 0, LeagueTie.club_name(str(club))))
+	return out
+
+
+static func _place(pick: Dictionary, club: String, position: int, name: String) -> Dictionary:
+	return {"position": position, "club": name, "club_id": club,
+		"reason": "%s %s" % [str(pick["comp"]), str(pick["round"])]}
+
+
 static func two_holder(season: LeagueSeason, eligible: Array) -> String:
 	var winner := cup_winner(season)
 	var passed := str(eligible[TOP - 1]) if eligible.size() >= TOP else ""
