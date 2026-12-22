@@ -1556,6 +1556,11 @@
       "cited_by": []
     },
     {
+      "id": "C-SETUP-07",
+      "owner": "league-setup",
+      "cited_by": []
+    },
+    {
       "id": "C-SHAPE-01",
       "owner": "match-shape",
       "cited_by": []

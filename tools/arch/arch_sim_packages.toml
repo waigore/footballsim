@@ -24,6 +24,7 @@ market = "scripts/sim/market/"
 jobs = "scripts/sim/jobs/"
 development = "scripts/sim/development/"
 season_bridge = "scripts/sim/season_bridge/"
+custom_clubs = "scripts/sim/custom_clubs/"
 
 [allowed_edges]
 attrs = []
@@ -32,11 +33,13 @@ match = ["attrs", "shared"]
 match_engine = ["attrs", "shared", "match", "jobs"]
 commentary = ["match_engine"]
 goal = ["commentary", "match_engine"]
-league = ["attrs", "shared", "goal", "market", "match_engine", "jobs", "development"]
+league = ["attrs", "shared", "goal", "market", "match_engine", "jobs", "development",
+	"custom_clubs"]
 market = ["shared"]
 jobs = ["shared", "market"]
 development = ["shared", "market"]
 season_bridge = ["league", "market", "shared", "jobs", "development"]
+custom_clubs = ["shared", "market", "development"]
 
 # Path prefixes or class names still pending a move/refactor. Shrink-only.
 # Empty today: the tree already satisfies placement and every edge.
