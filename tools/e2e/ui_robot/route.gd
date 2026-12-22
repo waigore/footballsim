@@ -346,6 +346,8 @@ func _capture_state() -> Dictionary:
 		fp_parts.append(str(ls.buttons.size()))
 		if ls.get("busy") != null:
 			fp_parts.append("busy:" + str(ls.busy))
+		if mode == LeagueModes.MODE_PLACE:
+			fp_parts.append(_place_print(ls))
 	elif where == "match" and driver.scene.get("hud") != null:
 		var h = driver.scene.hud
 		fp_parts.append("hv:" + str(h.get("hud_visible")))
@@ -424,6 +426,7 @@ func _run_season_start() -> bool:
 		await _audit_current_surface()
 		if not await _click_door_by_id("back"):
 			await driver.key_press(KEY_ESCAPE)
+	_seed_custom_club()
 	if await _click_door_by_id("new_league"):
 		await driver.wait_not_busy()
 		await _audit_current_surface()
@@ -432,6 +435,8 @@ func _run_season_start() -> bool:
 		var ok := await driver.wait_not_busy(600)
 		_record(UiRobotAudit.check_flow_health("new-league", not ok, "Create Season stalled"))
 		await driver.frames(4)
+	if UiRobotAudit.resolve_screen_id(driver.scene, script_to_ids) == "league-placement":
+		await _run_placement()
 	if UiRobotAudit.resolve_screen_id(driver.scene, script_to_ids) == "league-setup":
 		await _audit_current_surface()
 		await _click_door_by_id("", "setup:follow:")
@@ -441,6 +446,35 @@ func _run_season_start() -> bool:
 		_record(UiRobotAudit.check_flow_health("league-setup", not ok, "Start Season stalled"))
 		await driver.frames(4)
 	return true
+
+
+func _seed_custom_club() -> void:
+	# Placement only appears when a valid custom club exists; the scratch
+	# store (ui_playtest._setup_scratch) keeps this off the player's folder.
+	if CustomClubStore.dir == CustomClubStore.DEFAULT_DIR:
+		return
+	if not (CustomClubStore.list().get("clubs", []) as Array).is_empty():
+		return
+	CustomClubStore.write(CustomClubDefaults.build("Robot Rovers", "modest"))
+
+
+func _run_placement() -> void:
+	await _audit_current_surface()
+	if not await _click_door_by_id("", "place:pick:"):
+		await _click_door_by_id("place:tab:customs")
+		await _click_door_by_id("", "place:pick:")
+	await _click_door_by_id("", "place:swap:")
+	await _audit_current_surface()
+	await _click_door_by_id(LeagueBusy.CREATE)
+	var ok := await driver.wait_not_busy(600)
+	_record(UiRobotAudit.check_flow_health("league-placement", not ok, "Create Season stalled"))
+	await driver.frames(4)
+
+
+func _place_print(ls: Object) -> String:
+	var sheet := LeaguePlaceSheet.sheet_of(ls)
+	var picked := "" if sheet == null else "%s:%s" % [sheet.picked, sheet.tab]
+	return "pl:%d:%s" % [LeaguePlaceDoors.placements_of(ls).size(), picked]
 
 
 func _run_league_loop() -> bool:

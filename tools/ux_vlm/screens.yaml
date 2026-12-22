@@ -278,6 +278,19 @@ screens:
   primary_cta:
     labels:
     - CREATE SEASON
+- id: league-placement
+  title: Place custom clubs
+  kind: flow
+  scripts:
+  - scripts/ui/league_place_sheet.gd
+  - scripts/ui/league_place_view.gd
+  - scripts/ui/league_place_doors.gd
+  - scripts/ui/league_extra.gd
+  - scripts/ui/chrome_density.gd
+  primary_cta:
+    labels:
+    - CREATE SEASON
+    side: right
 - id: league-setup
   title: Set up teams of interest
   kind: flow

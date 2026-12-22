@@ -2,6 +2,7 @@ class_name ChipPill
 extends Panel
 
 const SIZE := 9
+const READ_SIZE := 13
 
 
 var label: Label = null
@@ -33,8 +34,9 @@ func _init() -> void:
 	add_child(label)
 
 
-func show_text(text: String) -> void:
+func show_text(text: String, text_size: int = SIZE) -> void:
 	label.text = text
+	label.add_theme_font_size_override("font_size", text_size)
 	settle()
 
 

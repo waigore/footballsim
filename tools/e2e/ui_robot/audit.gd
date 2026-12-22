@@ -10,6 +10,7 @@ const LEAGUE_MODE_MAP := {
 	"hub": "league-hub",
 	"wizard": "new-league",
 	"setup": "league-setup",
+	"place": "league-placement",
 	"load": "load-league",
 	"report": "match-report",
 	"podium": "league-podium",

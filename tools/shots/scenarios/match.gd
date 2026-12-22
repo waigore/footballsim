@@ -1512,6 +1512,7 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			"league-interest", "league-europe", "league-conmebol", "league-cups",
 			"league-transfers", "league-jobs", "league-jobs-pick", "league-news",
 			"league-player-interest", "league-interest-news", "league-pulse", "league-setup",
+			"league-placement",
 		]:
 			if _needed(id):
 				need_season = true
@@ -1521,6 +1522,7 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		if scene.prematch != null and scene.prematch.is_open():
 			scene.prematch.close()
 		await _maybe("new-league", _new_league)
+		await _maybe("league-placement", _league_placement)
 		var comps: Array = ["PL"]
 		var want_conmebol := _needed("league-conmebol")
 		if want_conmebol:
@@ -1702,6 +1704,37 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		await _catalogue_shot("new-league")
 		league.close()
 		await _frames(2)
+
+	func _league_placement() -> void:
+		CustomClubStore.dir = "user://ux_shots_place_clubs"
+		DirAccess.make_dir_recursive_absolute(CustomClubStore.dir)
+		for name in DirAccess.get_files_at(CustomClubStore.dir):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(CustomClubStore.dir.path_join(name)))
+		var example: Variant = JSON.parse_string(
+			FileAccess.get_file_as_string("res://data/custom_club_example.json"))
+		var placed: Dictionary = CustomClubStore.write(example).get("club", {})
+		var picked: Dictionary = CustomClubStore.write(
+			CustomClubDefaults.build("Harbour Rovers", "modest")).get("club", {})
+		scene.menus.close()
+		if scene.arena != null:
+			scene.arena.visible = false
+		league.open_wizard()
+		await _frames(2)
+		var screen: Control = league.screen
+		screen.state.wizard["floors"] = LeagueFloors.floors_from(["PL"])
+		screen.state.wizard["competitions"] = ["PL"]
+		if LeaguePlaceDoors.divert(screen):
+			LeaguePlaceDoors.pick(screen, str(placed.get("id", "")))
+			LeaguePlaceDoors.swap(screen, "ENG-ARS1")
+			LeaguePlaceDoors.pick(screen, str(picked.get("id", "")))
+			screen.refresh()
+			await _frames(4)
+			await _catalogue_shot("league-placement")
+		else:
+			print("SKIP league-placement (no divert)")
+		league.close()
+		await _frames(2)
+		CustomClubStore.dir = CustomClubStore.DEFAULT_DIR
 
 	func _load_league() -> void:
 		scene.menus.close()
