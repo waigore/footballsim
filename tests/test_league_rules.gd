@@ -624,7 +624,8 @@ func test_every_seeded_country_sits_in_exactly_one_region() -> void:
 	assert_eq(LeagueRegions.duplicates(), [], "a country is listed twice")
 	var expected := {"Brazil": "south_america", "Argentina": "south_america",
 		"Colombia": "south_america", "Uruguay": "south_america", "Ecuador": "south_america",
-		"Chile": "south_america"}
+		"Chile": "south_america",
+		"Australia": "asia_oceania"}
 	for country in LeagueTiers.countries():
 		assert_eq(LeagueRegions.region_id(str(country)),
 			str(expected.get(str(country), "europe")),

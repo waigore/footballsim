@@ -17,27 +17,22 @@ A `db_version` bump clears cache and stats.
 
 ## Competitions
 
-Forty-seven leagues, twenty-one nations (956 clubs): England's five
-(`PL`–`NL`), Spain's four (`LL`–`LL4`), and two tiers each for Germany, Italy,
-the Netherlands, France, Portugal, Belgium, Scotland, Turkey, Greece, Czechia,
-Norway, Austria, Poland, Brazil, Argentina, Colombia, Uruguay, Ecuador and
-Chile. Ids: `LeagueTiers.TIERS`. Records:
-[DR-20261217-03](https://github.com/waigore/footballsim/wiki/dr-20261217-03),
-[DR-20261221-02](https://github.com/waigore/footballsim/wiki/dr-20261221-02),
-[DR-20261222-05](https://github.com/waigore/footballsim/wiki/dr-20261222-05).
-Wiki: [DR-20261128-16](https://github.com/waigore/footballsim/wiki/dr-20261128-16) /
+| Set | Count | Source of truth |
+|-----|-------|-----------------|
+| Leagues | 48 in 22 nations (968 clubs) | `LeagueTiers.TIERS`; seed specs in `COMPETITIONS` (`tools/seed/pl_snapshot.py`) |
+| Cups + supercups | 38 | `CUPS` (`tools/seed/cup_seed_data.py`); wiki [Domestic cups](https://github.com/waigore/footballsim/wiki/domestic-cups) |
+
+South America: [DR-20261222-05](https://github.com/waigore/footballsim/wiki/dr-20261222-05).
+Cup pools need **stubs**. Wiki:
+[DR-20261128-16](https://github.com/waigore/footballsim/wiki/dr-20261128-16) /
 [DR-20261206-03](https://github.com/waigore/footballsim/wiki/dr-20261206-03).
 
-LP1 pulls from ESPN `por.1`; LP2 ships curated with Benfica B and Porto B
-via `reserve_of`. Belgium's `JP`/`CPL` ship curated with four U23
-sides via `reserve_of`. Scotland ships from ESPN `sco.1`/`sco.2`. The seed holds the 198 pre-split
-`SPL` fixtures; split rounds follow the MD 33 lock. `SCH` plays 36
-matchdays.
+Reserve sides link via `reserve_of`. The seed holds only `SPL`'s 198
+pre-split fixtures; split rounds follow the MD 33 lock.
 
-Thirty-seven cups and supercups ship (`competition` rows with a cup or
-supercup `kind`; wiki
-[Domestic cups](https://github.com/waigore/footballsim/wiki/domestic-cups)).
-Pools need **stubs**.
+Australia's `ALM` is the one closed league: ESPN `aus.1` (12 clubs, 156
+fixtures, two New Zealand clubs) plus the 32-club `AUC`
+([DR-20261222-03](https://github.com/waigore/footballsim/wiki/dr-20261222-03)).
 
 ## Tool
 

@@ -24,6 +24,7 @@ const TIERS := {
 	"Uruguay": ["URU1", "URU2"],
 	"Ecuador": ["ECU1", "ECU2"],
 	"Chile": ["CHI1", "CHI2"],
+	"Australia": ["ALM"],
 }
 
 

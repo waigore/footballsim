@@ -26,6 +26,13 @@
         "default_on": true
       },
       "countries": ["Brazil", "Argentina", "Colombia", "Uruguay", "Ecuador", "Chile"]
+    },
+    {
+      "id": "asia_oceania",
+      "label": "Asia-Oceania",
+      "order": 2,
+      "cycle": "australia",
+      "countries": ["Australia"]
     }
   ]
 }

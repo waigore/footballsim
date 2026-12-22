@@ -1135,6 +1135,13 @@
    "home": false
   },
   {
+   "code": "SSD",
+   "name": "South Sudan",
+   "association": "SSD",
+   "eu": false,
+   "home": false
+  },
+  {
    "code": "ESP",
    "name": "Spain",
    "association": "ESP",
@@ -1271,6 +1278,13 @@
    "code": "UZB",
    "name": "Uzbekistan",
    "association": "UZB",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "VAN",
+   "name": "Vanuatu",
+   "association": "VAN",
    "eu": false,
    "home": false
   },
