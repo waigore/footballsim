@@ -63,6 +63,14 @@
     "first": ["Kacper", "Michał", "Piotr", "Jakub", "Tomasz", "Adam", "Łukasz", "Dawid", "Szymon", "Rafał", "Bartosz", "Wojciech", "Filip", "Oskar", "Nikodem"],
     "last": ["Nowak", "Kowalski", "Wiśniewski", "Wójcik", "Kowalczyk", "Kamiński", "Lewandowski", "Zieliński", "Szymański", "Woźniak", "Dąbrowski", "Kozłowski", "Jankowski", "Mazur", "Wojciechowski"]
   },
+  "Australia": {
+    "first": ["Jack", "Lachlan", "Mitchell", "Riley", "Cooper", "Hayden", "Nathan", "Jordan", "Kai", "Luka", "Noah", "Max", "Tom", "Ethan", "Jake"],
+    "last": ["Smith", "Jones", "Williams", "Brown", "Wilson", "Taylor", "Nguyen", "Kelly", "Ryan", "Murphy", "Campbell", "Mitchell", "Papadopoulos", "Rossi", "Walker"]
+  },
+  "New Zealand": {
+    "first": ["Liam", "Oliver", "Jack", "Noah", "Leo", "George", "Charlie", "Tama", "Nikau", "Finn", "Hunter", "Lucas", "Mason", "Ari", "Sam"],
+    "last": ["Smith", "Wilson", "Williams", "Brown", "Taylor", "Thompson", "Walker", "Anderson", "Clarke", "Ngata", "Parata", "Tuhoe", "Robinson", "Harris", "King"]
+  },
   "Argentina": {
     "first": ["Lautaro", "Julián", "Thiago", "Enzo", "Mateo", "Valentín", "Franco", "Santiago", "Nicolás", "Tomás", "Agustín", "Facundo", "Luciano", "Benjamín", "Joaquín"],
     "last": ["Fernández", "Álvarez", "Martínez", "González", "Rodríguez", "López", "Gómez", "Díaz", "Romero", "Sosa", "Torres", "Ruiz", "Ramírez", "Flores", "Acosta"]

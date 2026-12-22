@@ -11,12 +11,16 @@ const FULL := 2
 
 static func state(floors: Dictionary, countries: Array) -> int:
 	var on := 0
+	var playable := 0
 	for country in countries:
+		if LeagueTiers.chain(str(country)).is_empty():
+			continue
+		playable += 1
 		if str(floors.get(str(country), LeagueFloors.OFF)) != LeagueFloors.OFF:
 			on += 1
 	if on == 0:
 		return EMPTY
-	return FULL if on == countries.size() else PARTIAL
+	return FULL if on == playable else PARTIAL
 
 
 static func toggle_continental(screen: Object, door: String) -> void:
