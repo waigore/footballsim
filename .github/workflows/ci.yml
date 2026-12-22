@@ -628,20 +628,25 @@ jobs:
           (github.event_name == 'workflow_dispatch' || steps.filter.outputs.code == 'true')
         run: godot --headless --path . --import --quit
 
-      - name: Run headless e2e smoke
+      # Both legs run side by side in one step so the required `e2e-smoke` check
+      # keeps its name and the 4-minute box holds even on a slow runner: the
+      # derby leg is single-threaded sim, the all-league leg is SQLite-bound,
+      # and the runner has 4 vCPUs. Output streams with a [derby]/[leagues]
+      # prefix so a cancelled job still shows where each leg stood.
+      - name: Run headless e2e smoke legs (derby + all-league, concurrent)
         if: >-
           steps.project.outputs.ready == 'true' &&
           (github.event_name == 'workflow_dispatch' || steps.filter.outputs.code == 'true')
-        run: godot --headless --path . --script res://tools/e2e/e2e_smoke.gd
-
-      # Second leg: the all-league season, auto-simmed for 21+ calendar days.
-      # Sequential, not a matrix, so the required `e2e-smoke` check keeps its
-      # name; both legs together stay far inside the 4-minute job budget.
-      - name: Run all-league 21-day season smoke
-        if: >-
-          steps.project.outputs.ready == 'true' &&
-          (github.event_name == 'workflow_dispatch' || steps.filter.outputs.code == 'true')
-        run: godot --headless --path . --script res://tools/e2e/all_leagues.gd
+        shell: bash
+        run: |
+          ( set -o pipefail; godot --headless --path . --script res://tools/e2e/e2e_smoke.gd 2>&1 | sed -u 's/^/[derby] /' ) &
+          derby=$!
+          ( set -o pipefail; godot --headless --path . --script res://tools/e2e/all_leagues.gd 2>&1 | sed -u 's/^/[leagues] /' ) &
+          leagues=$!
+          status=0
+          wait "$derby" || { echo "::error::derby smoke leg failed"; status=1; }
+          wait "$leagues" || { echo "::error::all-league smoke leg failed"; status=1; }
+          exit "$status"
 
   # UX visual VLM gate: completeness + live Godot capture + Evidence SHA-256 + VLM.
   ux-vlm:
