@@ -24,7 +24,20 @@ const ARTICLE_18 := ["POINTS", "GOAL DIFFERENCE", "GOALS FOR", "AWAY GOALS", "WI
 	"COEFFICIENT"]
 
 
+const STEPS := {
+	"points": "POINTS", "gd": "GOAL DIFFERENCE", "gf": "GOALS FOR", "wins": "WINS",
+	"h2h_points": "HEAD-TO-HEAD POINTS", "h2h_gd": "HEAD-TO-HEAD GOAL DIFFERENCE",
+	"fair_play": "FEWEST FAIR PLAY POINTS", "away_gd": "AWAY GOAL DIFFERENCE",
+	"away_goals_rate": "AWAY GOALS PER AWAY MATCH", "home_gd": "HOME GOAL DIFFERENCE",
+	"home_goals_rate": "HOME GOALS PER HOME MATCH", "lots": "SEEDED LOTS",
+}
+
+
 static func pick(competition_id: String, rules: Dictionary) -> Array:
+	var order: Variant = rules.get("tiebreak_order", [])
+	if order is Array and not (order as Array).is_empty():
+		return (order as Array).map(func(step: Variant) -> String:
+			return str(STEPS.get(str(step), str(step).to_upper())))
 	if bool(rules.get("wins_before_gd", false)):
 		return WINS
 	var country := LeagueTiers.country_of(competition_id)
