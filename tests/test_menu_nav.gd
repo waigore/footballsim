@@ -89,9 +89,7 @@ func test_the_title_block_never_crosses_the_door_column() -> void:
 			var y: float = float(title["y"])
 			assert_gte(y - float(title["size"]), MenuLayout.TITLE_AIR - 0.01,
 				"the wordmark is clipped at the top at %s" % size)
-			var foot: float = y
-			if bool(title["tagline"]):
-				foot += MenuLayout.TAGLINE_FOOT
+			var foot: float = y + float(title["foot"])
 			assert_lte(foot, top - MenuLayout.TITLE_GAP + 0.01,
 				"the title block crosses the first door at %s (6 doors: %s)" % [size, doors])
 			assert_lte(UiChrome.wordmark_width(int(title["size"]), bold),
