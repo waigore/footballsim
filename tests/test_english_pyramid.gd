@@ -119,7 +119,7 @@ func test_the_tier_graph_is_one_chain_per_country() -> void:
 	assert_eq(LeagueTiers.order(), ["PL", "CH", "L1", "L2", "NL", "LL", "LL2", "LL3", "LL4",
 		"BL", "BL2", "SA", "SB", "ER", "ED", "FL", "FL2", "LP1", "LP2", "JP", "CPL",
 		"SPL", "SCH", "TSL", "TL1", "GSL", "GSL2", "CZ1", "CZ2", "ELS", "OBO", "ABL", "AL2",
-		"EKS", "PL1", "BSA", "BSB", "APD", "APN"],
+		"EKS", "PL1", "BSA", "BSB", "APD", "APN", "ALM"],
 		"the published competition order moved")
 	assert_eq(TestPristineSeasons.competition_order(), LeagueTiers.order(),
 		"the season's fixture order and the tier graph disagree")

@@ -177,20 +177,21 @@ func test_europe_groups_its_nations_in_authored_order_with_floors_and_ticks() ->
 	for item in items:
 		if str(item.get("kind", "")) == "country":
 			countries.append(str(item["label"]))
-	assert_eq(countries, ["EUROPE", "SOUTH AMERICA"], "the wizard's region headers changed")
+	assert_eq(countries, ["EUROPE", "SOUTH AMERICA", "ASIA-OCEANIA"], "the wizard's region headers changed")
 	var nations: Array = []
 	for item in items:
 		if str(item.get("kind", "")) == "nation":
 			nations.append(str(item["label"]))
 	assert_eq(nations, ["ENGLAND", "SPAIN", "GERMANY", "ITALY", "NETHERLANDS", "FRANCE",
 		"PORTUGAL", "BELGIUM", "SCOTLAND", "TURKEY", "GREECE", "CZECHIA", "NORWAY", "AUSTRIA",
-		"POLAND", "BRAZIL", "ARGENTINA"],
+		"POLAND", "BRAZIL", "ARGENTINA", "AUSTRALIA"],
 		"the nations are not in the authored order")
 	var floors := _ids_of(items, "wfloor:")
 	assert_eq(floors, ["wfloor:England", "wfloor:Spain", "wfloor:Germany", "wfloor:Italy",
 		"wfloor:Netherlands", "wfloor:France", "wfloor:Portugal", "wfloor:Belgium",
 		"wfloor:Scotland", "wfloor:Turkey", "wfloor:Greece", "wfloor:Czechia", "wfloor:Norway",
-		"wfloor:Austria", "wfloor:Poland", "wfloor:Brazil", "wfloor:Argentina"],
+		"wfloor:Austria", "wfloor:Poland", "wfloor:Brazil", "wfloor:Argentina",
+		"wfloor:Australia"],
 		"the floor selects do not follow the authored order")
 	var select := _body_item(items, "wfloor:England")
 	assert_eq(str(select.get("label", "")), "PREMIER LEAGUE · 1 LEAGUE",

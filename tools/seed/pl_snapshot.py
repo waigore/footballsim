@@ -103,6 +103,10 @@ from poland_seed import (  # noqa: E402
     EKS as POLAND_EKS, PL1 as POLAND_PL1, ESPN_ALIASES as POLAND_ESPN_ALIASES,
     POLISH_STUBS,
 )
+from australia_seed import (  # noqa: E402
+    ALM as AUSTRALIA_ALM, ESPN_ALIASES as AUSTRALIA_ESPN_ALIASES, NEW_ZEALAND,
+    AUSTRALIAN_STUBS, verify_problems as australia_verify_problems,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT / "tools") not in _sys.path:
@@ -136,7 +140,8 @@ FIFA_COUNTRY = {"England": "ENG", "Wales": "WAL", "Spain": "ESP", "Germany": "GE
                 "France": "FRA", "Brazil": "BRA", "Argentina": "ARG",
                 "Portugal": "POR", "Belgium": "BEL", "Scotland": "SCO",
                 "Turkey": "TUR", "Greece": "GRE", "Czechia": "CZE",
-                "Norway": "NOR", "Austria": "AUT", "Poland": "POL"}
+                "Norway": "NOR", "Austria": "AUT", "Poland": "POL",
+                "Australia": "AUS", "New Zealand": "NZL"}
 ## Clubs that play in the English pyramid but belong to another association.
 ## The id carries the club's own country, never its competition's.
 COUNTRY_BY_CLUB = {
@@ -145,6 +150,8 @@ COUNTRY_BY_CLUB = {
     ("CH", "WXM"): "Wales",
     ("L2", "NEW"): "Wales",
     ("LL2", "AND"): "Andorra",
+    ("ALM", "WEL"): "New Zealand",
+    ("ALM", "AKL"): "New Zealand",
 }
 ## A reserve side ships the senior club's abbreviation: the season refuses it a
 ## promotion place, and the seed is the only thing that knows a filial by.
@@ -1131,6 +1138,51 @@ COMPETITIONS = {
             "weekend_bias": 0.85, "midweek_matchdays": 2,
         },
     },
+    # A-League Men (DR-20261222-03, #2257): a closed 12-club league on the
+    # independent July-June Australian cycle. 26 matches a club (the double
+    # round robin plus four third meetings, 156 in all) from 16 October, then a
+    # live top-six Finals Series to the early-June Grand Final: 1st is the
+    # Premiers, the Grand Final winner the Champions. No promotion, relegation,
+    # floor or play-out (`closed`). Asian places are display-only and skip the
+    # two New Zealand clubs. Prefers ESPN `aus.1`; ids carry `AUS-`/`NZL-`.
+    "ALM": {
+        "espn": "aus.1",
+        "source": "australia",
+        "name": "A-League Men",
+        "short_name": "A-LEAGUE MEN",
+        "country": "Australia",
+        "strength": (68.0, 60.0),
+        "capacity": (52500, 16500),
+        "rules": {
+            "win_points": 3, "draw_points": 1, "clubs": 12, "matchdays": 26,
+            "relegation_places": 0, "relegation_playoff_places": 0,
+            "promotion_places": 0, "promotion_playoff_places": 0,
+            "ucl_places": 0, "uel_places": 0, "uecl_places": 0,
+            "closed": True, "cycle": "australia",
+            "h2h_tiebreak": True,
+            "tiebreak_order": ["points", "gd", "gf", "wins", "h2h_points", "h2h_gd",
+                               "fair_play", "away_gd", "away_goals_rate", "home_gd",
+                               "home_goals_rate", "lots"],
+            "fair_play": {"yellow": 1, "second_yellow": 3, "red": 4},
+            "finals": {
+                "qualifiers": 6, "away_goals": False, "extra_time": True,
+                "rounds": [
+                    {"stage": "FINALS_EF", "legs": 1, "dates": ["2027-05-15"],
+                     "pairs": [[3, 6], [4, 5]]},
+                    {"stage": "FINALS_SF", "legs": 2, "dates": ["2027-05-22", "2027-05-29"],
+                     "pairs": [[1, "EF_LOW"], [2, "EF_HIGH"]]},
+                    {"stage": "FINALS_GF", "legs": 1, "dates": ["2027-06-05"],
+                     "pairs": [["SF_1", "SF_2"]]},
+                ],
+                "champions_bonus_share": 0.2,
+            },
+            "honours": {"premiers": "PREMIERS", "champions": "CHAMPIONS"},
+            "afc": {"ACLE": 1, "ACLE PO": 1, "ACL2": "AUC",
+                    "ineligible_country": "New Zealand"},
+            "season_start": "2026-10-16", "season_end": "2027-05-09",
+            "weekend_bias": 0.9, "midweek_matchdays": 2,
+        },
+    },
     # The Brazilian pair (DR-20261204-01): a calendar-year league, February to
     # December, 20 clubs and 38 matchdays each. Série A drops four; Série B
     # promotes four and its bottom four read RELEGATED with nowhere further to
@@ -1362,6 +1414,7 @@ CLUB_ALIASES = {
     "Legia Warsaw": "Legia Warszawa",
     "Rheindorf Altach": "SC Rheindorf Altach",
     "Grazer AK": "Grazer AK 1902",
+    "Melbourne City": "Melbourne City FC",
 }
 ## The line a role plays on. A keeper never matches an outfield sheet row, and
 ## a defender never takes a striker's profile, however close the birthday.
@@ -2776,10 +2829,13 @@ def _assign_fixture_rounds(fixtures: list[dict], per_round: int = 7) -> None:
     for fx in fixtures:
         key = tuple(sorted([str(fx["home"]), str(fx["away"])]))
         pairs.setdefault(key, []).append(fx)
-    halves: list[list[dict]] = [[], []]
+    ## A-League Men pairs meet a third time (DR-20261222-03), so every meeting
+    ## gets its own pass rather than only the double round robin's two.
+    legs = max((len(games) for games in pairs.values()), default=2)
+    halves: list[list[dict]] = [[] for _ in range(max(legs, 2))]
     for key in sorted(pairs):
         games = sorted(pairs[key], key=lambda f: (str(f.get("kickoff", "")), str(f.get("id", ""))))
-        for i, fx in enumerate(games[:2]):
+        for i, fx in enumerate(games):
             halves[i].append(fx)
     round_no = 0
     for half in halves:
@@ -3125,6 +3181,20 @@ def seed_poland_lower(competition_id: str, snapshot: dict, season: int = 2026) -
     _seed_curated_rows(competition_id, snapshot, rows, "Poland")
 
 
+def seed_australia(competition_id: str, snapshot: dict, season: int = 2026) -> None:
+    """Seed A-League Men.
+
+    Prefers ESPN `aus.1` squads, table and the real 156-match 2026/27 fixture
+    list (the cards map to `data/fc_sheet.csv` in the ratings pass) and falls
+    back to the curated rows in `tools/seed/australia_seed.py`. Wellington
+    Phoenix and Auckland FC keep their New Zealand ids via `COUNTRY_BY_CLUB`.
+    """
+    if seed_espn_curated(competition_id, season, snapshot, AUSTRALIA_ALM,
+                         AUSTRALIA_ESPN_ALIASES, "Australia"):
+        return
+    _seed_curated_rows(competition_id, snapshot, AUSTRALIA_ALM, "Australia")
+
+
 
 def build_fixtures_offline(competition_id: str, by_group: dict[str, list[str]],
                            rules: dict) -> list[dict]:
@@ -3283,6 +3353,7 @@ def _stub_rows() -> list[tuple[str, str, list]]:
         ("Norway", "NMC", NORWEGIAN_STUBS),
         ("Austria", "OFC", AUSTRIAN_STUBS),
         ("Poland", "PP", POLISH_STUBS),
+        ("Australia", "AUC", AUSTRALIAN_STUBS),
     ]
 
 
@@ -3546,6 +3617,14 @@ def _entry_members(snapshot: dict) -> list[dict]:
         add("PP", club_row, "R1")
     for name in PRIORS["SPP"]["entrants"]:
         add("SPP", club_of("EKS", name), "F")
+    ## Australia Cup (DR-20261222-03): 32 clubs all in the Round of 32 -- the 22
+    ## member-federation stubs and the ten Australian A-League Men clubs. The two
+    ## New Zealand clubs are not eligible. No Australian Super Cup.
+    for club_row in by_comp.get("AUC", []):
+        add("AUC", club_row, "R32")
+    for club_row in by_comp.get("ALM", []):
+        if str(club_row["name"]) not in NEW_ZEALAND:
+            add("AUC", club_row, "R32")
     return members
 
 
@@ -3701,6 +3780,9 @@ def seed_fixture_count(competition_id: str, size: int) -> int:
         return size * (size - 1) * 3 // 2
     if competition_id in ("SCH",):
         return size * (size - 1) * 2
+    matchdays = int(rules.get("matchdays", 0))
+    if matchdays > 2 * (size - 1):
+        return size * matchdays // 2
     return size * (size - 1)
 
 
@@ -4271,6 +4353,8 @@ def cmd_seed(args: argparse.Namespace) -> int:
             seed_austria_lower(cid, snapshot, args.season)
         elif spec.get("source") == "poland":
             seed_poland_lower(cid, snapshot, args.season)
+        elif spec.get("source") == "australia":
+            seed_australia(cid, snapshot, args.season)
         else:
             seed_competition(cid, args.season, snapshot)
         if cid not in TOP_FLIGHTS:
@@ -5090,6 +5174,7 @@ def cmd_verify(args: argparse.Namespace) -> int:
     problems: list[str] = []
     problems.extend(audit_nationalities(snapshot, table))
     problems.extend(audit_formation_catalogue(snapshot))
+    problems.extend(australia_verify_problems(snapshot))
     comps = [str(c["id"]) for c in snapshot["competitions"]]
     if SEED_DB.exists():
         con = sqlite3.connect(SEED_DB)

@@ -148,6 +148,24 @@
    ],
    "scope": "pyramid",
    "owner": "season-geometry"
+  },
+  {
+   "id": "C-GEOM-16",
+   "text": "A closed league is a valid geometry: where a tier carries `closed`, it declares no promotion, promotion play-off, relegation, relegation play-off, play-out or floor places, it is the only tier in its country chain, and its `finals` block takes six qualifiers through a single-leg elimination final (3rd hosts 6th, 4th hosts 5th), two-leg semi-finals and a single-leg grand final.",
+   "tiers": [
+    "A"
+   ],
+   "scope": "pyramid",
+   "owner": "season-geometry"
+  },
+  {
+   "id": "C-GEOM-17",
+   "text": "The Australia Cup pool is a valid geometry: where `AUC` is seeded, all 32 clubs enter the round of 32, no other round is pre-seeded, and no New Zealand club enters.",
+   "tiers": [
+    "A"
+   ],
+   "scope": "cup",
+   "owner": "season-geometry"
   }
  ]
 }
