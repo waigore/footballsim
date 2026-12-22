@@ -98,7 +98,7 @@ static func _record(season: LeagueSeason, result: MatchDeciderSheet,
 	var away := int(result.score[1])
 	var cid := str(fx.get("competition_id", ""))
 	var stage := str(fx.get("stage", ""))
-	var cup := LeagueCup.is_cup_fixture(fx)
+	var cup := LeagueCup.is_cup_fixture(fx) or LeagueFinalsRules.is_fixture(fx)
 	var uefa := LeagueUefa.is_continental(cid)
 	var events: Array = []
 	if engine != null:
@@ -146,6 +146,7 @@ static func _record(season: LeagueSeason, result: MatchDeciderSheet,
 	PLDatabase.transaction("COMMIT;")
 	if cup:
 		LeagueCupState.after_played(season, fx)
+		LeagueFinalsSeries.after_played(season, fx)
 	elif uefa:
 		LeagueUefaState.after_played(season, fx)
 	LeagueSplits.maybe_apply(season)

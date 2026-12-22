@@ -48,6 +48,9 @@ static func clear_fixtures(hemisphere_comps: Array) -> void:
 		binds.append([str(cid)])
 	PLDatabase.update_many("DELETE FROM league_fixture WHERE competition_id = ?;", binds)
 	PLDatabase.update_many("DELETE FROM league_table WHERE competition_id = ?;", binds)
+	for table in ["cup_tie", "cup_round"]:
+		PLDatabase.update_many("DELETE FROM %s WHERE competition_id = ? AND round_id LIKE '%s%%';"
+			% [table, LeagueFinalsRules.PREFIX], binds)
 
 
 static func install_fixtures(season: LeagueSeason, hemisphere_comps: Array, index: int) -> int:
