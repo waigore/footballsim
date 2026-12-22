@@ -185,6 +185,11 @@ func _collect_surface_doors() -> Dictionary:
 				var node: Control = entry["node"]
 				doors.append({"id": str(entry["id"]), "rect": node.get_global_rect(),
 					"visible": true, "disabled": false, "node": node})
+		elif sh.screen == AppShell.SCREEN_CLUB_EDIT and sh.wizard != null:
+			for entry in sh.wizard.all_doors():
+				var node: Control = entry["node"]
+				doors.append({"id": str(entry["id"]), "rect": node.get_global_rect(),
+					"visible": true, "disabled": false, "node": node})
 		elif sh.screen == AppShell.SCREEN_CONFIRM and sh.confirm != null:
 			doors = _collect_confirm_doors(sh.confirm)
 		return {
@@ -353,6 +358,10 @@ func _capture_state() -> Dictionary:
 			fp_parts.append("dg:" + str(h.dugout.visible()))
 	elif where == "shell:" + AppShell.SCREEN_CLUBS:
 		fp_parts.append("clubs:" + str(driver.scene.menus.shell.clubs.doors.size()))
+	elif where == "shell:" + AppShell.SCREEN_CLUB_EDIT:
+		var draft: CustomClubDraft = driver.scene.menus.shell.wizard_flow.draft
+		fp_parts.append("wiz:%d:%s:%d:%d:%s:%s" % [draft.step, draft.focus, draft.player,
+			draft.club.hash(), str(draft.show_subs), str(draft.dirty())])
 	elif where == "fixture_select" and driver.scene.get("selector") != null:
 		var sel = driver.scene.selector
 		fp_parts.append("h:" + str(sel.get("home_idx")) + ",a:" + str(sel.get("away_idx")))
@@ -390,7 +399,13 @@ func _run_shell() -> bool:
 		await _click_door_by_id("back")
 	if await _click_door_by_id("custom_clubs"):
 		await _audit_current_surface()
-		await _click_door_by_id("new")
+		if await _click_door_by_id("new"):
+			await _audit_current_surface()
+			await _click_door_by_id("step:1")
+			await _click_door_by_id("step:7")
+			await _audit_current_surface()
+			await _click_door_by_id("save")
+			await _click_door_by_id("back")
 		await _audit_current_surface()
 		if await _click_door_by_id("", "del:"):
 			await _click_door_by_id("cancel")
