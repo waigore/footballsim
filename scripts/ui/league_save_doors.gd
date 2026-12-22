@@ -2,6 +2,14 @@ class_name LeagueSaveDoors
 extends RefCounted
 
 
+static var ROUTES := {
+	"season:new": Callable(LeagueSaveDoors, "start_season"),
+	"pbrief:continue": Callable(LeagueSaveDoors, "close_brief").bind(false),
+	"pbrief:open": Callable(LeagueSaveDoors, "close_brief").bind(true),
+	"drift:dismiss": Callable(LeagueSaveDoors, "dismiss_drift"),
+}
+
+
 static func press(screen: Object, id: String) -> bool:
 	if id.begins_with("open:"):
 		open_save(screen, id.substr(5))
@@ -10,16 +18,16 @@ static func press(screen: Object, id: String) -> bool:
 		screen.delete.ask_from(screen.state.saves, id.substr(7))
 		screen.refresh()
 		return true
-	if id == "season:new":
-		start_season(screen)
-		return true
-	if id == "pbrief:continue":
-		close_brief(screen, false)
-		return true
-	if id == "pbrief:open":
-		close_brief(screen, true)
+	if ROUTES.has(id):
+		(ROUTES[id] as Callable).call(screen)
 		return true
 	return false
+
+
+static func dismiss_drift(screen: Object) -> void:
+	if screen.season != null:
+		CustomClubLoadCheck.dismiss(screen.season.save)
+	screen.refresh()
 
 
 static func start_season(screen: Object) -> void:
@@ -83,7 +91,8 @@ static func create(screen: Object) -> LeagueBusyJob:
 	var start := str(screen.state.wizard.get("season_start", "europe"))
 	var job: LeagueBusyJob = LeagueSeasonBoot.begin_create(name,
 		str(screen.state.wizard["calendar_mode"]), "", 0,
-		comps, not countries.is_empty(), countries, uefa, conmebol, start)
+		comps, not countries.is_empty(), countries, uefa, conmebol, start,
+		LeaguePlaceDoors.placements_of(screen))
 	if job == null:
 		screen.state.wizard["error"] = "The season could not be created."
 		screen.refresh()
@@ -135,11 +144,13 @@ static func open_save(screen: Object, slug: String) -> void:
 	LeagueSystemActions.unload(screen)
 	var opened: LeagueSeason = LeagueSeason.open(slug)
 	if opened == null:
-		screen.state.wizard["error"] = LeagueSave.last_error if LeagueSave.last_error != "" \
+		screen.state.load_error = LeagueSave.last_error if LeagueSave.last_error != "" \
 			else "That save could not be opened."
-		screen.mode = screen.MODE_WIZARD
+		screen.state.saves = LeagueSaveCatalog.list()
+		screen.mode = screen.MODE_LOAD
 		screen.refresh()
 		return
+	screen.state.load_error = ""
 	screen.pages.open_season(opened, str(opened.state().get("status", "")) == "complete")
 	if not LeagueInterest.setup_done(opened.save):
 		screen.sheets.setup.reset()

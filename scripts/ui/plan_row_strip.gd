@@ -8,7 +8,7 @@ var _heads: Array = []
 var _hl_heads: Array = []
 var _headlines: Array = []
 var _notes: Array = []
-var _suggest: Panel = null
+var _suggests: Array = []
 var _lead := 0.0
 var _trail := 0.0
 
@@ -18,7 +18,6 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	theme = UiTheme.theme()
 	set_anchors_preset(Control.PRESET_TOP_LEFT)
-	_suggest = _suggest_box()
 
 
 func settle(items: Array) -> void:
@@ -66,8 +65,9 @@ func settle(items: Array) -> void:
 				_attach_row_tag(row, fx, base_h)
 			"chip":
 				if not (item.get("fixture") is Dictionary):
-					_suggest_at(_suggest, rect, str(item.get("label", "")))
-					used["suggest"] = 1
+					_suggest_at(_suggest_box(used["suggest"]), rect, str(item.get("label", "")),
+						int(item.get("text_size", 0)))
+					used["suggest"] += 1
 					continue
 				var chip := _chip(used["chip"])
 				used["chip"] += 1
@@ -88,8 +88,7 @@ func settle(items: Array) -> void:
 	BoardPool.hide_tail(_hl_heads, used["hl_head"])
 	BoardPool.hide_tail(_headlines, used["headline"])
 	BoardPool.hide_tail(_notes, used["note"])
-	if int(used.get("suggest", 0)) == 0:
-		_suggest.visible = false
+	BoardPool.hide_tail(_suggests, used["suggest"])
 
 
 func _note_at(label: Label, rect: Rect2, kind: String, text: String) -> void:
@@ -118,7 +117,7 @@ func _gutter(items: Array) -> float:
 	return LeaguePlanRows.gutter(_plan_rows(items))
 
 
-func _suggest_at(panel: Panel, rect: Rect2, text: String) -> void:
+func _suggest_at(panel: Panel, rect: Rect2, text: String, text_size: int = 0) -> void:
 	panel.position = rect.position
 	panel.size = rect.size
 	panel.visible = true
@@ -128,19 +127,26 @@ func _suggest_at(panel: Panel, rect: Rect2, text: String) -> void:
 	box.border_color = UiTheme.color(&"gold")
 	box.set_border_width_all(1)
 	panel.add_theme_stylebox_override("panel", box)
-	WikiText.center(panel.get_node("Text") as Label, text, rect.size.x * 0.5,
-		rect.size.y * 0.5 + 4.0)
+	var label := panel.get_node("Text") as Label
+	if text_size <= 0:
+		WikiText.center(label, text, rect.size.x * 0.5, rect.size.y * 0.5 + 4.0)
+		return
+	label.add_theme_font_size_override("font_size", text_size)
+	WikiText.center(label, text, rect.size.x * 0.5,
+		ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), text_size))
 
 
-func _suggest_box() -> Panel:
-	var panel := Panel.new()
-	panel.name = "Suggest"
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.visible = false
-	var label := WikiText.label(panel, "Text", 10, true, UiTheme.color(&"gold"))
-	label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	add_child(panel)
-	return panel
+func _suggest_box(index: int) -> Panel:
+	while _suggests.size() <= index:
+		var panel := Panel.new()
+		panel.name = "Suggest" if _suggests.is_empty() else "Suggest%d" % _suggests.size()
+		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		panel.visible = false
+		var label := WikiText.label(panel, "Text", 10, true, UiTheme.color(&"gold"))
+		label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+		add_child(panel)
+		_suggests.append(panel)
+	return _suggests[index]
 
 
 func _note(index: int) -> Label:
