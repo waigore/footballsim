@@ -116,6 +116,11 @@ from japan_seed import (  # noqa: E402
     ESPN_FIXTURES_FROM, JAPANESE_STUBS, LEVC_BYES,
     verify_problems as japan_verify_problems,
 )
+from korea_seed import (  # noqa: E402
+    KL1 as KOREA_KL1, KL2 as KOREA_KL2, SHEET_CLUBS as KOREA_SHEET_CLUBS,
+    FOREIGN as KOREA_FOREIGN, KOREAN_STUBS, KORC_LATE,
+    verify_problems as korea_verify_problems,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT / "tools") not in _sys.path:
@@ -152,7 +157,8 @@ FIFA_COUNTRY = {"England": "ENG", "Wales": "WAL", "Spain": "ESP", "Germany": "GE
                 "Norway": "NOR", "Austria": "AUT", "Poland": "POL",
                 "Colombia": "COL", "Uruguay": "URU", "Ecuador": "ECU",
                 "Chile": "CHI",
-                "Australia": "AUS", "New Zealand": "NZL", "Japan": "JPN"}
+                "Australia": "AUS", "New Zealand": "NZL", "Japan": "JPN",
+                "South Korea": "KOR"}
 ## Clubs that play in the English pyramid but belong to another association.
 ## The id carries the club's own country, never its competition's.
 COUNTRY_BY_CLUB = {
@@ -1252,6 +1258,68 @@ COMPETITIONS = {
             "weekend_bias": 0.9, "midweek_matchdays": 2,
         },
     },
+    # K League 1 and K League 2 (DR-20261222-08, #2287): a calendar-year season
+    # on the own `korea` cycle, February to November. K League 1 is 12 clubs
+    # whose seed carries the 198 triple round-robin fixtures before the MD 33
+    # 6/6 split; K League 2 is 14 clubs over a 273-fixture triple round robin
+    # on a closed floor. 12th and 1st swap; 10th and 11th meet the K League 2
+    # ladder winner and 2nd over two legs. Both rank goals scored before goal
+    # difference. ESPN has no K League feed, so both ship curated with
+    # `tools/seed/korea_seed.py` and sheet squads. Ids carry `KOR-`.
+    "KL1": {
+        "espn": "",
+        "source": "korea",
+        "name": "K League 1",
+        "short_name": "K1 LEAGUE",
+        "country": "South Korea",
+        "strength": (70.0, 63.0),
+        "capacity": (66700, 10000),
+        "rules": {
+            "win_points": 3, "draw_points": 1, "clubs": 12, "matchdays": 38,
+            "relegation_places": 1, "relegation_playoff_places": 2,
+            "promotion_places": 0, "promotion_playoff_places": 0,
+            "ucl_places": 0, "uel_places": 0, "uecl_places": 0,
+            "cycle": "korea",
+            "h2h_tiebreak": True,
+            "tiebreak_order": ["points", "gf", "gd", "wins", "h2h_points", "h2h_gf", "h2h_gd",
+                               "lots"],
+            "split_after": 33, "split_size": 6,
+            "afc": {"ACLE": 2, "ACLE PS": 1, "ACL2": "KORC"},
+            "season_start": "2026-02-28", "season_end": "2026-11-22",
+            "weekend_bias": 0.9, "midweek_matchdays": 4,
+        },
+    },
+    "KL2": {
+        "espn": "",
+        "source": "korea",
+        "name": "K League 2",
+        "short_name": "K2 LEAGUE",
+        "country": "South Korea",
+        "strength": (64.0, 57.0),
+        "capacity": (44000, 5000),
+        "rules": {
+            "win_points": 3, "draw_points": 1, "clubs": 14, "matchdays": 39,
+            "promotion_places": 1, "promotion_playoff_places": 4,
+            "relegation_places": 0, "floor_places": 0,
+            "playoff_format": "korea_playoff",
+            "playoff": {
+                "ladder": {"pairs": [[4, 5], [3, "W1"]], "legs": 1, "host": "higher",
+                           "level_after_90": "higher", "extra_time": False,
+                           "penalties": False, "dates": ["2026-11-25", "2026-11-28"]},
+                "cross_tier": {"ties": [[11, 2], [10, "LADDER"]], "legs": 2,
+                               "first_leg_host": "lower_tier", "away_goals": False,
+                               "extra_time": True, "penalties": True, "foreign_cap": 4,
+                               "dates": ["2026-12-02", "2026-12-05"]},
+            },
+            "ucl_places": 0, "uel_places": 0, "uecl_places": 0,
+            "cycle": "korea",
+            "h2h_tiebreak": True,
+            "tiebreak_order": ["points", "gf", "gd", "wins", "h2h_points", "h2h_gf", "h2h_gd",
+                               "lots"],
+            "season_start": "2026-02-28", "season_end": "2026-11-22",
+            "weekend_bias": 0.9, "midweek_matchdays": 5,
+        },
+    },
     # The Brazilian pair (DR-20261204-01): a calendar-year league, February to
     # December, 20 clubs and 38 matchdays each. Série A drops four; Série B
     # promotes four and its bottom four read RELEGATED with nowhere further to
@@ -1527,6 +1595,7 @@ CLUB_ALIASES = {
     "Grazer AK": "Grazer AK 1902",
     "Melbourne City": "Melbourne City FC",
 }
+CLUB_ALIASES.update({name: sheet for name, sheet in KOREA_SHEET_CLUBS.items() if name != sheet})
 ## The line a role plays on. A keeper never matches an outfield sheet row, and
 ## a defender never takes a striker's profile, however close the birthday.
 ROLE_LINES = {
@@ -2889,7 +2958,8 @@ def seed_turkey_lower(competition_id: str, snapshot: dict) -> None:
     _seed_lower_table_and_fixtures(competition_id, snapshot, seeded)
 
 
-def _espn_roster_players(roster: list, club_base: int, club_id: str) -> list[dict]:
+def _espn_roster_players(roster: list, club_base: int, club_id: str,
+                         rank: dict | None = None) -> list[dict]:
     players: list[dict] = []
     role_counts: dict[str, int] = {}
     for athlete in roster:
@@ -2921,20 +2991,21 @@ def _espn_roster_players(roster: list, club_base: int, club_id: str) -> list[dic
     if not players:
         return []
     rank_role = {role: i for i, role in enumerate(ROLE_ORDER)}
+    score = {i: (rank or {}).get(str(p["name"]), p["ovr"]) for i, p in enumerate(players)}
     used: set[int] = set()
     for role in ROLE_ORDER:
         pool = [i for i, p in enumerate(players) if p["role"] == role and i not in used]
         if pool:
-            used.add(max(pool, key=lambda i: players[i]["ovr"]))
+            used.add(max(pool, key=lambda i: score[i]))
         elif len(used) < 11:
             rest = [i for i in range(len(players)) if i not in used]
             if rest:
-                used.add(max(rest, key=lambda i: players[i]["ovr"]))
+                used.add(max(rest, key=lambda i: score[i]))
     for i, player in enumerate(players):
         player["squad"] = "starter" if i in used else "bench"
     players.sort(key=lambda p: (
         0 if p["squad"] == "starter" else 1,
-        rank_role.get(p["role"], 99), -p["ovr"]))
+        rank_role.get(p["role"], 99), -(rank or {}).get(str(p["name"]), p["ovr"])))
     return players[:26]
 
 
@@ -3379,6 +3450,75 @@ def seed_japan(competition_id: str, snapshot: dict, season: int = 2026) -> None:
     _seed_curated_rows(competition_id, snapshot, rows, "Japan")
 
 
+SHEET_GROUPS = {"GK": "G", "CB": "D", "LB": "D", "RB": "D", "LWB": "D", "RWB": "D",
+                "CDM": "M", "CM": "M", "CAM": "M", "LM": "M", "RM": "M",
+                "LW": "F", "RW": "F", "CF": "F", "ST": "F"}
+
+
+def _sheet_squad(sheet: list[dict], sheet_club: str, club_base: int, club_id: str,
+                 nationality: dict, default: str, on: str) -> list[dict]:
+    """A curated club's squad read from its own rows of the ratings sheet.
+
+    Up to three keepers and the best outfielders make 26; each keeps the
+    sheet's printed name and birthday, so the ratings pass maps every card,
+    and the default eleven is the best sheet overall per role.
+    """
+    rows = [r for r in sheet if str(r.get("club_name") or "").strip() == sheet_club]
+    rows.sort(key=lambda r: -(_sheet_int(r, "overall") or 0))
+
+    def group(row: dict) -> str:
+        first = str(row.get("player_positions") or "").split(",")[0].strip().upper()
+        return SHEET_GROUPS.get(first, "M")
+
+    keepers = [r for r in rows if group(r) == "G"][:3]
+    picked = keepers + [r for r in rows if group(r) != "G"][:26 - len(keepers)]
+    athletes: list[dict] = []
+    rank: dict[str, int] = {}
+    for i, row in enumerate(picked):
+        name = str(row.get("short_name") or "").strip()
+        dob = str(row.get("dob") or "").strip()
+        rank[name] = _sheet_int(row, "overall") or 0
+        athletes.append({
+            "shortName": name, "id": "", "jersey": i + 1,
+            "position": {"abbreviation": group(row)},
+            "citizenship": nationality.get(str(row.get("long_name") or "").strip(), default),
+            "dateOfBirth": dob,
+            "age": (int(on[:4]) - int(dob[:4]) - (1 if dob[5:] > on[5:] else 0)) if dob else 0,
+        })
+    return _espn_roster_players(athletes, club_base, club_id, rank)
+
+
+def seed_korea(competition_id: str, snapshot: dict, season: int = 2026) -> None:
+    """Seed K League 1 or K League 2 from curated rows and sheet squads.
+
+    ESPN has no K League feed. Identities come from `tools/seed/korea_seed.py`;
+    a club the EA FC 26 sheet carries (`SHEET_CLUBS`) reads its real squad from
+    the sheet so the ratings pass maps every card, the rest stay synthesised.
+    Fixtures are the triple round robin (K League 1 only to the MD 33 split).
+    """
+    rows = KOREA_KL1 if competition_id == "KL1" else KOREA_KL2
+    _seed_curated_rows(competition_id, snapshot, rows, "South Korea")
+    sheet = sheet_rows()
+    on = str(spec_for(competition_id)["rules"]["season_start"])
+    taken_players = {str(p["id"]) for c in snapshot.get("clubs", []) for p in c.get("players", [])
+                     if PLAYER_ID_RE.match(str(p.get("id", "")))}
+    high, low = spec_for(competition_id).get("strength", (70.0, 58.0))
+    step = (float(high) - float(low)) / float(max(len(rows) - 1, 1))
+    place = {str(row[0]): i for i, row in enumerate(rows)}
+    for club in comp_clubs(snapshot, competition_id):
+        sheet_club = KOREA_SHEET_CLUBS.get(str(club["name"]), "")
+        if sheet_club == "":
+            continue
+        base = int(round(float(high) - step * place.get(str(club["name"]), len(rows) - 1)))
+        players = _sheet_squad(sheet, sheet_club, base, str(club["id"]), KOREA_FOREIGN,
+                               "South Korea", on)
+        for p in players:
+            p["id"] = player_id_for("", str(club["name"]), str(p["name"]), taken_players)
+            taken_players.add(str(p["id"]))
+            p["club_base"] = float(base)
+        club["players"] = players
+
+
 
 
 def build_fixtures_offline(competition_id: str, by_group: dict[str, list[str]],
@@ -3393,8 +3533,15 @@ def build_fixtures_offline(competition_id: str, by_group: dict[str, list[str]],
     end = str(rules.get("season_end", "2027-05-30"))
     fixtures: list[dict] = []
     for group, clubs in by_group.items():
-        rounds = _round_robin(clubs)
-        rounds += [[(away, home) for home, away in rnd] for rnd in rounds]
+        single = _round_robin(clubs)
+        mirror = [[(away, home) for home, away in rnd] for rnd in single]
+        target = int(rules.get("split_after", 0)) or int(rules.get("matchdays", 0))
+        legs = 2
+        if single and target > 2 * len(single) and target % len(single) == 0:
+            legs = target // len(single)
+        rounds = single + mirror
+        for _leg in range(2, legs):
+            rounds += _circulant_leg(clubs, single)
         dates = _round_dates(start, end, len(rounds), rules.get("winter_break") or {})
         letter = group.replace("Group ", "g").lower()
         for r, rnd in enumerate(rounds):
@@ -3407,6 +3554,21 @@ def build_fixtures_offline(competition_id: str, by_group: dict[str, list[str]],
                     "home_goals": 0, "away_goals": 0, "played": 0,
                 })
     return fixtures
+
+
+def _circulant_leg(clubs: list[str], single: list[list[tuple[str, str]]]) -> list[list[tuple[str, str]]]:
+    """Re-orient a single round robin so each club hosts n/2 - 1 or n/2 ties."""
+    index = {club: i for i, club in enumerate(clubs)}
+    n = len(clubs)
+    rounds: list[list[tuple[str, str]]] = []
+    for rnd in single:
+        pairs: list[tuple[str, str]] = []
+        for a, b in rnd:
+            gap = (index[b] - index[a]) % n
+            a_hosts = gap < n / 2 or (gap == n / 2 and index[a] < n / 2)
+            pairs.append((a, b) if a_hosts else (b, a))
+        rounds.append(pairs)
+    return rounds
 
 
 def _round_robin(clubs: list[str]) -> list[list[tuple[str, str]]]:
@@ -3553,6 +3715,7 @@ def _stub_rows() -> list[tuple[str, str, list]]:
         ("Poland", "PP", POLISH_STUBS),
         ("Australia", "AUC", AUSTRALIAN_STUBS),
         ("Japan", "EMPC", JAPANESE_STUBS),
+        ("South Korea", "KORC", KOREAN_STUBS),
     ]
 
 
@@ -3840,6 +4003,15 @@ def _entry_members(snapshot: dict) -> list[dict]:
         add("LEVC", club_row, "R1")
     for club_row in by_comp.get("J1L", []):
         add("LEVC", club_row, "R2" if str(club_row["name"]) in LEVC_BYES else "R1")
+    ## Korea Cup (DR-20261222-08): 62 clubs -- the 36 K3/K4/K5 stubs in round
+    ## one, K League 2 in round two, the previous K League 1 5th-12th in round
+    ## three and its 1st-4th in the round of 16.
+    for club_row in by_comp.get("KORC", []):
+        add("KORC", club_row, "R1")
+    for club_row in by_comp.get("KL2", []):
+        add("KORC", club_row, "R2")
+    for club_row in by_comp.get("KL1", []):
+        add("KORC", club_row, "R16" if str(club_row["name"]) in KORC_LATE else "R3")
     return members
 
 
@@ -4597,6 +4769,8 @@ def cmd_seed(args: argparse.Namespace) -> int:
             seed_australia(cid, snapshot, args.season)
         elif spec.get("source") == "japan":
             seed_japan(cid, snapshot, args.season)
+        elif spec.get("source") == "korea":
+            seed_korea(cid, snapshot, args.season)
         else:
             seed_competition(cid, args.season, snapshot)
         if cid not in TOP_FLIGHTS:
@@ -5418,6 +5592,7 @@ def cmd_verify(args: argparse.Namespace) -> int:
     problems.extend(audit_formation_catalogue(snapshot))
     problems.extend(australia_verify_problems(snapshot))
     problems.extend(japan_verify_problems(snapshot))
+    problems.extend(korea_verify_problems(snapshot))
     comps = [str(c["id"]) for c in snapshot["competitions"]]
     if SEED_DB.exists():
         con = sqlite3.connect(SEED_DB)
