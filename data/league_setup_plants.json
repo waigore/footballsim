@@ -141,6 +141,14 @@
               "Brazil",
               "Argentina"
             ]
+          },
+          {
+            "id": "asia_oceania",
+            "label": "Asia-Oceania",
+            "order": 2,
+            "countries": [
+              "Australia"
+            ]
           }
         ],
         "floors": {

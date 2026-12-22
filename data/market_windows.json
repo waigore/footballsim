@@ -95,6 +95,10 @@
   "POL": {
    "code": "PZPN",
    "name": "Poland"
+  },
+  "AUS": {
+   "code": "FA",
+   "name": "Australia"
   }
  },
  "defaults": [
@@ -343,6 +347,20 @@
      "close": "2027-02-27"
     }
    ]
+  },
+  "AUS": {
+   "2026-27": [
+    {
+     "id": "summer",
+     "open": "2026-06-24",
+     "close": "2026-09-15"
+    },
+    {
+     "id": "winter",
+     "open": "2027-01-12",
+     "close": "2027-02-08"
+    }
+   ]
   }
  },
  "generated": {
@@ -369,6 +387,10 @@
   "POL": [
    {"id": "summer", "open": "07-01", "close": "09-09"},
    {"id": "winter", "open": "01-18", "close": "02-27"}
+  ],
+  "AUS": [
+   {"id": "summer", "open": "06-24", "close": "09-15"},
+   {"id": "winter", "open": "01-12", "close": "02-08"}
   ],
   "BRA": [
    {"id": "summer", "open": "07-01", "close": "09-02"},
