@@ -300,3 +300,46 @@ func test_seeded_clubs_open_under_the_cap_and_the_ai_respects_it() -> void:
 		"SELECT id FROM club WHERE competition_id = 'PL' ORDER BY id;").get("id", ""))), {},
 		"an English club reads Australian room")
 	assert_eq(ids.size(), 21, "the list was not built")
+
+
+class PageStub:
+	extends RefCounted
+	signal changed(what: String)
+	var state: Object = self
+	var pages := 0
+
+
+func test_the_club_page_reads_the_cap_and_offers_a_marquee_door() -> void:
+	_open()
+	var club := _club("AUS")
+	var ids := _make_list(club, 18, 2, 0)
+	var star := str(ids[5])
+	var second := str(ids[6])
+	_wage(star, 20000)
+	var registration := WikiRegistration.summary(club)
+	assert_eq([int(registration["visa"]), int(registration["visa_cap"]),
+		int(registration["roster_min"])], [2, 5, 18], "the club page lost the visa readout")
+	var lines := WikiRegistration.australia_lines(registration)
+	var labels: Array = []
+	for line in lines:
+		labels.append(str((line as Array)[0]))
+	assert_eq(labels, ["ROSTER MIN", "VISA", "SALARY CAP", "HEADROOM", "MARQUEE"],
+		"the club page lost an Australian line")
+	assert_eq(str((lines[3] as Array)[1]), MarketCurrency.format(1500000 - 19 * 52000),
+		"the club page headroom does not match the cap")
+	assert_eq(WikiRegistration.australia_lines({"visa_cap": -1}), [],
+		"Australian lines leaked into another league")
+	var doors := WikiPlayerContract.registration_blocks(second, club)
+	assert_true(JSON.stringify(doors).contains("marquee:%s:%s" % [club, second]),
+		"a registered player has no SET MARQUEE door")
+	assert_true(JSON.stringify(WikiPlayerContract.registration_blocks(star, club))
+		.contains("OUTSIDE THE SALARY CAP"), "the marquee is not noted on his page")
+	var stub := PageStub.new()
+	stub.changed.connect(func(_what: String) -> void: stub.pages += 1)
+	WikiDoors.marquee(stub, "")
+	assert_eq(stub.pages, 0, "an empty door refreshed the page")
+	WikiDoors.marquee(stub, "%s:%s" % [club, second])
+	assert_eq(MarketSalaryCap.marquee_of(club, "ALM"), second, "the door did not pin the marquee")
+	assert_eq(stub.pages, 1, "the page did not refresh after the pin")
+	assert_eq(MarketDealCopy.reason(MarketSalaryCap.SALARY), "OVER THE SALARY CAP",
+		"the salary cap reason has no copy")
