@@ -2,8 +2,9 @@ module season_geometry
 
 // The season geometry facts: league membership counts, one live European entry,
 // a kept deepest-tier membership, a balanced pyramid swap, cup pools, a cup
-// with no New Zealand entrant and a Finals Series that crowns at most one
-// Champion. A Club
+// with no New Zealand entrant, a Finals Series that crowns at most one
+// Champion, a J2 play-off that keeps the higher seed through on a level tie and
+// a balanced J1/J2 swap, and Japanese cup pools. A Club
 // carries its league membership, its live European entries and its cup rounds.
 // A League carries the size it declares and the members it actually holds.
 
@@ -46,6 +47,16 @@ sig AusCup extends Cup {}
 sig Tie { home: one Club, away: one Club, winner: lone Club }
 
 sig Finals { qualifiers: set Club, ties: set Tie, premiers: lone Club, champions: set Club }
+
+sig StubClub extends Club {}
+
+sig J2Tie { high: one Club, low: one Club, highGoals: one Int, lowGoals: one Int, through: one Club }
+
+sig JSwap { down: set Club, up: set Club, playoffWinner: one Club, closedFloor: set Club }
+
+sig EmperorCup extends Cup { firstRound: set Club }
+
+sig LevainCup extends Cup { byes: set Club, topFlight: set Club }
 
 fact populated { some l: League | l.active = True }
 
@@ -91,6 +102,22 @@ fact ge18 {
         and t.winner in t.home + t.away)
 }
 
+// C-GEOM-19
+fact ge19 {
+  (all t: J2Tie | t.high != t.low and t.through in t.high + t.low
+    and (t.highGoals >= t.lowGoals implies t.through = t.high)
+    and (t.highGoals < t.lowGoals implies t.through = t.low))
+  and (all s: JSwap | #s.down = 3 and #s.up = 2 and s.playoffWinner not in s.up
+    and no s.closedFloor & (s.up + s.playoffWinner))
+}
+
+// C-GEOM-20
+fact ge20 {
+  (all e: EmperorCup | e.firstRound in StubClub & e.entrants)
+  and (all l: LevainCup | l.byes in l.topFlight & l.entrants and #l.byes <= 4
+    and no l.byes & StubClub)
+}
+
 // C-GEOM-01
 assert C_GEOM_01 { all l: League | l.active = True implies l.members = l.designed }
 
@@ -130,14 +157,30 @@ assert C_GEOM_18 {
       and (all t: f.ties | t.winner in t.home + t.away)
 }
 
-check C_GEOM_01 for 3 Club, 2 League, 1 Cup, 1 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals
-check C_GEOM_02 for 3 Club, 1 League, 1 Cup, 3 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals
-check C_GEOM_03 for 3 Club, 3 League, 1 Cup, 1 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals
-check C_GEOM_04 for 4 Club, 2 League, 1 Cup, 1 Continental, 1 Round, 2 Link, 1 Tie, 1 Finals
-check C_GEOM_05 for 3 Club, 1 League, 2 Cup, 1 Continental, 2 Round, 1 Link, 1 Tie, 1 Finals
-check C_GEOM_09 for 4 Club, 4 League, 1 Cup, 1 Continental, 1 Round, 3 Link, 1 Tie, 1 Finals
-check C_GEOM_12 for 12 Club, 4 League, 1 Cup, 1 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals
-check C_GEOM_17 for 4 Club, 1 League, 2 Cup, 1 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals
-check C_GEOM_18 for 6 Club, 1 League, 1 Cup, 1 Continental, 1 Round, 1 Link, 5 Tie, 2 Finals
 
-run sanity { } for 3 Club, 2 League, 1 Cup, 1 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals
+// C-GEOM-19
+assert C_GEOM_19 {
+  (all t: J2Tie | t.highGoals = t.lowGoals implies t.through = t.high)
+  and (all s: JSwap | #(s.up + s.playoffWinner) = #s.down
+    and no s.closedFloor & (s.up + s.playoffWinner))
+}
+
+// C-GEOM-20
+assert C_GEOM_20 {
+  (all e: EmperorCup | e.firstRound in StubClub)
+  and (all l: LevainCup | l.byes in l.topFlight and #l.byes <= 4)
+}
+
+check C_GEOM_01 for 3 Club, 2 League, 1 Cup, 1 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals, 0 J2Tie, 0 JSwap
+check C_GEOM_02 for 3 Club, 1 League, 1 Cup, 3 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals, 0 J2Tie, 0 JSwap
+check C_GEOM_03 for 3 Club, 3 League, 1 Cup, 1 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals, 0 J2Tie, 0 JSwap
+check C_GEOM_04 for 4 Club, 2 League, 1 Cup, 1 Continental, 1 Round, 2 Link, 1 Tie, 1 Finals, 0 J2Tie, 0 JSwap
+check C_GEOM_05 for 3 Club, 1 League, 2 Cup, 1 Continental, 2 Round, 1 Link, 1 Tie, 1 Finals, 0 J2Tie, 0 JSwap
+check C_GEOM_09 for 4 Club, 4 League, 1 Cup, 1 Continental, 1 Round, 3 Link, 1 Tie, 1 Finals, 0 J2Tie, 0 JSwap
+check C_GEOM_12 for 12 Club, 4 League, 1 Cup, 1 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals, 0 J2Tie, 0 JSwap
+check C_GEOM_17 for 4 Club, 1 League, 2 Cup, 1 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals, 0 J2Tie, 0 JSwap
+check C_GEOM_18 for 6 Club, 1 League, 1 Cup, 1 Continental, 1 Round, 1 Link, 5 Tie, 2 Finals, 0 J2Tie, 0 JSwap
+check C_GEOM_19 for 6 Club, 1 League, 1 Cup, 1 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals, 2 J2Tie, 2 JSwap, 5 Int
+check C_GEOM_20 for 6 Club, 1 League, 2 Cup, 1 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals, 0 J2Tie, 0 JSwap, 5 Int
+
+run sanity { } for 3 Club, 2 League, 1 Cup, 1 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals, 0 J2Tie, 0 JSwap

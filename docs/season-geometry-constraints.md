@@ -23,7 +23,7 @@ change.
   `data/constraint_ownership.json` (#676); an absent owner registry is
   `pending` until it lands.
 
-The domain has seventeen predicates: active-league membership counts (`C-GEOM-01`),
+The domain has twenty predicates: active-league membership counts (`C-GEOM-01`),
 at most one live European entry with the drop-down exception (`C-GEOM-02`), a
 kept deepest-tier membership (`C-GEOM-03`), an equal-size promotion and
 relegation swap (`C-GEOM-04`), cup pool integrity (`C-GEOM-05`), cup hosting
@@ -33,7 +33,8 @@ filial cohabitation / auto-drop (`C-GEOM-10`), the domestic projection's
 zero-mutation match (`C-GEOM-11`), the split league's locked bands and
 post-split partition (`C-GEOM-12`), the Turkish, Norwegian and Polish ladders
 (`C-GEOM-13`–`15`), the closed league with finals (`C-GEOM-16`), the Australia
-Cup pool (`C-GEOM-17`) and the live Finals Series bracket (`C-GEOM-18`).
+Cup pool (`C-GEOM-17`), the live Finals Series bracket (`C-GEOM-18`), the J2
+play-off (`C-GEOM-19`) and the Japanese cup pools (`C-GEOM-20`).
 
 ## Checker
 

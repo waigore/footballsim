@@ -18,6 +18,8 @@ here, at `tools/formal/season_geometry/`, and runs on CI tier 2 only.
 | C-GEOM-12 | `ge12`, `C_GEOM_12` (a `SplitLeague extends League` carries the locked halves and an optional mid band) |
 | C-GEOM-17 | `ge17`, `C_GEOM_17` (an `AusCup extends Cup` admits no `NzClub extends Club`) |
 | C-GEOM-18 | `ge18`, `C_GEOM_18` (a `Finals` series over `Tie`s crowns at most one Champion, a tie winner played it) |
+| C-GEOM-19 | `ge19`, `C_GEOM_19` (a level `J2Tie` keeps the higher seed through; a `JSwap` moves three for three and never the closed floor) |
+| C-GEOM-20 | `ge20`, `C_GEOM_20` (an `EmperorCup` first round holds only `StubClub`s; `LevainCup` byes are at most four top-flight clubs) |
 
 Signatures: `League` (active bit, declared and actual member sets), `Cup`
 (entrants and a club-to-round relation), `Continental`, `Club` (league and
@@ -43,6 +45,8 @@ counterexample fails the job.
 | `broken/split_cross_half.als` | C-GEOM-12 |
 | `broken/nz_cup_entrant.als` | C-GEOM-17 |
 | `broken/two_champions.als` | C-GEOM-18 |
+| `broken/j2_level_lower_seed.als` | C-GEOM-19 |
+| `broken/levain_outsider_bye.als` | C-GEOM-20 |
 
 ## Tier B
 
@@ -55,6 +59,9 @@ gate. `tests/test_finals_bracket_geometry.gd` carries the C-GEOM-18 tail: it dra
 seeded ladders and results, builds the Finals Series the rules imply, asserts the
 oracle reads it clean, then flips a host, seats an outsider as a winner, adds a
 second Champion and moves the Premiers, and asserts each drift is caught.
+`tests/test_japan_geometry.gd` carries the C-GEOM-19 and C-GEOM-20 tails: seeded
+J2 play-off scores build brackets the law implies, and seeded pool mutations move
+clubs across the Emperor's and Levain Cup rounds; each drift is caught.
 
 ## Run
 
