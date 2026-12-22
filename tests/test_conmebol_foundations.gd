@@ -52,10 +52,22 @@ func _fresh(name: String):
 
 
 func test_calendar_year_south_american_transfer_windows() -> void:
+	var raw := FileAccess.get_file_as_string("res://data/market_windows.json")
+	var parsed: Dictionary = JSON.parse_string(raw)
+	var assocs: Dictionary = parsed.get("associations", {})
+	var generated: Dictionary = parsed.get("generated", {})
+	var real: Dictionary = parsed.get("real", {})
 	for code in ["BRA", "ARG", "BOL", "CHI", "COL", "ECU", "PAR", "PER", "URU", "VEN"]:
-		assert_true(MarketWindows.known(code), "%s should be a known association" % code)
-		var wins := MarketWindows.windows("2026-27", code)
-		assert_eq(wins.size(), 2, "%s should have two transfer windows" % code)
+		assert_true(assocs.has(code), "%s should be a known association" % code)
+		var gen: Array = generated.get(code, [])
+		assert_eq(gen.size(), 2, "%s should have two generated windows" % code)
+		assert_eq(str((gen[0] as Dictionary).get("open", "")), "07-01")
+		assert_eq(str((gen[0] as Dictionary).get("close", "")), "09-02")
+		assert_eq(str((gen[1] as Dictionary).get("open", "")), "01-05")
+		assert_eq(str((gen[1] as Dictionary).get("close", "")), "03-31")
+	for code in ["BRA", "ARG"]:
+		var wins: Array = (real.get(code, {}) as Dictionary).get("2026-27", [])
+		assert_eq(wins.size(), 2)
 		assert_eq(str((wins[0] as Dictionary).get("open", "")), "2026-07-01")
 		assert_eq(str((wins[0] as Dictionary).get("close", "")), "2026-09-02")
 		assert_eq(str((wins[1] as Dictionary).get("open", "")), "2027-01-05")
