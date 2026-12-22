@@ -1,0 +1,286 @@
+class_name CustomClubsScreen
+extends Control
+
+const EDGE := 24.0
+const ROW_H := 44.0
+const GAP := 12.0
+const PAD := 12.0
+const CARD_MAX_W := 720.0
+const CARD_H := 150.0
+const BAD_H := 104.0
+const CREST := Vector2(56.0, 64.0)
+const ACTIONS := ["edit", "dup", "del"]
+const ACTION_TEXT := {"edit": "EDIT", "dup": "DUPLICATE", "del": "DELETE"}
+
+var touch := false
+var scroll := 0.0
+var clubs: Array = []
+var invalid: Array = []
+var doors: Dictionary = {}
+
+var _back: DoorButton = null
+var _new: DoorButton = null
+var _title: Label = null
+var _body: Control = null
+var _content_h := 0.0
+var _hover := ""
+var _closed := true
+
+
+func _init() -> void:
+	name = "CustomClubs"
+	set_anchors_preset(Control.PRESET_TOP_LEFT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	theme = UiTheme.theme()
+	_back = _door("‹  BACK", self, "Back")
+	_new = _door("+  NEW CLUB", self, "New")
+	_title = _label(self, "Title", &"Band", 30, "CUSTOM CLUBS")
+	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_body = Control.new()
+	_body.name = "Body"
+	_body.clip_contents = true
+	_body.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_body)
+	visible = false
+
+
+func _door(text: String, parent: Node = self, node_name: String = "Door") -> DoorButton:
+	var door := DoorButton.new()
+	door.name = node_name
+	door.setup(text)
+	door.add_theme_font_size_override("font_size", 13)
+	parent.add_child(door)
+	return door
+
+
+func _label(parent: Node, node_name: String, role: StringName, px: int, text: String) -> Label:
+	var label := Label.new()
+	label.name = node_name
+	label.theme_type_variation = role
+	label.text = text
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", px)
+	parent.add_child(label)
+	return label
+
+
+func open(rows: Array, bad: Array, is_touch: bool, viewport: Vector2) -> void:
+	clubs = rows
+	invalid = bad
+	touch = is_touch
+	_closed = false
+	visible = true
+	_rebuild()
+	settle(viewport)
+
+
+func close() -> void:
+	_closed = true
+	visible = false
+
+
+func is_open() -> bool:
+	return not _closed
+
+
+func _rebuild() -> void:
+	for child in _body.get_children():
+		_body.remove_child(child)
+		child.queue_free()
+	doors.clear()
+	for row in clubs:
+		_card(row as Dictionary)
+	if clubs.is_empty():
+		var lead := _label(_body, "EmptyLead", &"Body", 15, "No custom clubs yet.")
+		lead.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		doors["new"] = _door("+  CREATE YOUR FIRST CLUB", _body, "Create")
+	if not invalid.is_empty():
+		var head := _label(_body, "BadHead", &"Caption", 13, "!  UNREADABLE FILES")
+		head.add_theme_color_override("font_color", UiTheme.color(&"danger"))
+	for bad in invalid:
+		_bad_row(bad as Dictionary)
+
+
+func _card(row: Dictionary) -> void:
+	var id := str(row.get("id", ""))
+	var panel := _panel("Card_" + id)
+	var crest := CustomClubCrest.new()
+	crest.name = "Crest"
+	crest.show_club(row.get("club", {}))
+	panel.add_child(crest)
+	_label(panel, "Name", &"Band", 18, str(row.get("name", "")))
+	_label(panel, "Detail", &"Dim", 12, str(row.get("detail", "")))
+	for action in ACTIONS:
+		var door := _door(str(ACTION_TEXT[action]), panel, str(action).capitalize())
+		if action == "del":
+			door.setup(str(ACTION_TEXT[action]), DoorButton.DANGER)
+		doors["%s:%s" % [action, id]] = door
+
+
+func _panel(node_name: String) -> Panel:
+	var panel := Panel.new()
+	panel.name = node_name.validate_node_name()
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var box := UiTheme.box(&"Panel", &"panel")
+	if box != null:
+		panel.add_theme_stylebox_override("panel", box)
+	_body.add_child(panel)
+	return panel
+
+
+func _bad_row(bad: Dictionary) -> void:
+	var file := str(bad.get("file", ""))
+	var panel := _panel("Bad_" + file.get_basename())
+	_label(panel, "File", &"Band", 14, file)
+	var why := _label(panel, "Why", &"Dim", 11, str(bad.get("error", "")))
+	why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	why.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	var door := _door("DELETE", panel, "Delete")
+	door.setup("DELETE", DoorButton.DANGER)
+	doors["bad:" + file] = door
+
+
+func settle(viewport: Vector2 = Vector2.ZERO) -> void:
+	var vp := viewport if viewport.x > 0.0 and viewport.y > 0.0 else get_viewport_rect().size
+	size = vp
+	position = Vector2.ZERO
+	var narrow := vp.x < 560.0
+	var top_w := 116.0 if not narrow else 104.0
+	_back.position = Vector2(EDGE, 12.0)
+	_back.size = Vector2(top_w, ROW_H)
+	_new.size = Vector2(150.0 if not narrow else 132.0, ROW_H)
+	_new.position = Vector2(vp.x - EDGE - _new.size.x, 12.0)
+	_title.add_theme_font_size_override("font_size", 22 if narrow else 30)
+	var title_x := EDGE + top_w + 8.0
+	_title.position = Vector2(title_x, 12.0)
+	_title.size = Vector2(maxf(_new.position.x - 8.0 - title_x, 1.0), ROW_H)
+	var top := 12.0 + ROW_H + GAP
+	_body.position = Vector2(0.0, top)
+	_body.size = Vector2(vp.x, maxf(vp.y - top, 1.0))
+	_lay_body(minf(CARD_MAX_W, vp.x - 2.0 * EDGE))
+	scroll = clampf(scroll, 0.0, max_scroll())
+	_shift()
+
+
+func _lay_body(wide: float) -> void:
+	var x := (size.x - wide) * 0.5
+	var y := 0.0
+	for child in _body.get_children():
+		var node := child as Control
+		node.set_meta("rest_y", y)
+		node.position = Vector2(x, y)
+		if node.name.begins_with("Card_"):
+			node.size = Vector2(wide, CARD_H)
+			_lay_card(node, wide)
+			y += CARD_H + GAP
+		elif node.name.begins_with("Bad_"):
+			node.size = Vector2(wide, BAD_H)
+			_lay_bad(node, wide)
+			y += BAD_H + GAP
+		elif node is DoorButton:
+			node.size = Vector2(minf(wide, 300.0), ROW_H)
+			node.position.x = (size.x - node.size.x) * 0.5
+			y += ROW_H + GAP * 2.0
+		else:
+			node.size = Vector2(wide, 32.0)
+			y += 32.0 + GAP * 0.5
+	_content_h = y + GAP
+
+
+func _lay_card(card: Control, wide: float) -> void:
+	var crest := card.get_node("Crest") as Control
+	crest.position = Vector2(PAD, PAD)
+	crest.size = CREST
+	var text_x := PAD + CREST.x + PAD
+	var name_label := card.get_node("Name") as Control
+	name_label.position = Vector2(text_x, PAD + 4.0)
+	name_label.size = Vector2(wide - text_x - PAD, 26.0)
+	var detail := card.get_node("Detail") as Control
+	detail.position = Vector2(text_x, PAD + 34.0)
+	detail.size = Vector2(wide - text_x - PAD, 20.0)
+	var row_doors: Array = card.get_children().filter(func(n): return n is DoorButton)
+	var each := (wide - 2.0 * PAD - GAP * float(row_doors.size() - 1)) / float(row_doors.size())
+	for i in range(row_doors.size()):
+		var door := row_doors[i] as Control
+		door.position = Vector2(PAD + float(i) * (each + GAP), CARD_H - PAD - ROW_H)
+		door.size = Vector2(each, ROW_H)
+
+
+func _lay_bad(row: Control, wide: float) -> void:
+	var door := row.get_children().filter(func(n): return n is DoorButton)[0] as Control
+	door.size = Vector2(104.0, ROW_H)
+	door.position = Vector2(wide - PAD - door.size.x, (BAD_H - ROW_H) * 0.5)
+	var text_w := maxf(door.position.x - 2.0 * PAD, 1.0)
+	var file := row.get_node("File") as Control
+	file.position = Vector2(PAD, PAD)
+	file.size = Vector2(text_w, 22.0)
+	var why := row.get_node("Why") as Control
+	why.position = Vector2(PAD, PAD + 26.0)
+	why.size = Vector2(text_w, BAD_H - 2.0 * PAD - 26.0)
+	why.clip_contents = true
+
+
+func max_scroll() -> float:
+	return maxf(_content_h - _body.size.y, 0.0)
+
+
+func scroll_by(dy: float) -> void:
+	scroll = clampf(scroll + dy, 0.0, max_scroll())
+	_shift()
+
+
+func _shift() -> void:
+	for child in _body.get_children():
+		var node := child as Control
+		node.position.y = float(node.get_meta("rest_y", 0.0)) - scroll
+
+
+func body_rect() -> Rect2:
+	return _body.get_global_rect()
+
+
+func button_at(p: Vector2) -> String:
+	if _closed:
+		return ""
+	if _back.get_global_rect().has_point(p):
+		return "back"
+	if _new.get_global_rect().has_point(p):
+		return "new"
+	if not body_rect().has_point(p):
+		return ""
+	for id in doors.keys():
+		if (doors[id] as Control).get_global_rect().has_point(p):
+			return str(id)
+	return ""
+
+
+func rect_for(id: String) -> Rect2:
+	if id == "back":
+		return _back.get_global_rect()
+	if id == "new" and not doors.has("new"):
+		return _new.get_global_rect()
+	if doors.has(id):
+		return (doors[id] as Control).get_global_rect()
+	return Rect2()
+
+
+func all_doors() -> Array:
+	var out: Array = [{"id": "back", "node": _back}, {"id": "new", "node": _new}]
+	for id in doors.keys():
+		var node := doors[id] as Control
+		if body_rect().encloses(node.get_global_rect()):
+			out.append({"id": str(id), "node": node})
+	return out
+
+
+func set_mouse(p: Vector2) -> void:
+	var next := button_at(p)
+	if next == _hover:
+		return
+	_hover = next
+	_back.set_hover(next == "back")
+	_new.set_hover(next == "new")
+	for id in doors.keys():
+		(doors[id] as DoorButton).set_hover(str(id) == next)

@@ -1,0 +1,188 @@
+class_name CustomClubsFlow
+extends RefCounted
+
+const CONFIRM_ACTION := "custom_club"
+const NAMED_SAVES := 3
+const DRAG_SLOP := 6.0
+
+var shell = null
+var pending: Dictionary = {}
+var _press := Vector2.ZERO
+var _pressed := false
+var _dragged := false
+
+
+func _init(host: Control) -> void:
+	shell = host
+
+
+static func detail(club: Dictionary) -> String:
+	var players: Array = club.get("players", [])
+	return "%s  ·  %d OVR  ·  %d players" % [
+		CustomClubStature.label(str(club.get("stature", ""))),
+		CustomClubPlayers.average_ovr(club), players.size()]
+
+
+static func rows(listing: Dictionary) -> Array:
+	var out: Array = []
+	for entry in listing.get("clubs", []):
+		var club: Dictionary = (entry as Dictionary).get("club", {})
+		out.append({"id": str(club.get("id", "")), "club": club, "detail": detail(club),
+			"name": str((club.get("identity", {}) as Dictionary).get("name", ""))})
+	return out
+
+
+static func bad_rows(listing: Dictionary) -> Array:
+	var out: Array = []
+	for entry in listing.get("invalid", []):
+		var errors: Array = (entry as Dictionary).get("errors", [])
+		out.append({"file": str(entry.get("file", "")),
+			"error": str(errors[0]) if not errors.is_empty() else "unreadable"})
+	return out
+
+
+func open() -> void:
+	var surface := "shell:clubs"
+	QueryMeter.begin(surface)
+	shell.screen = AppShell.SCREEN_CLUBS
+	shell.prev_screen = AppShell.SCREEN_NONE
+	if shell.menu != null:
+		shell.menu.hide_menu()
+	if shell.music != null:
+		shell.music.play_menu()
+	shell.visible = true
+	refresh()
+	QueryMeter.end(surface)
+	shell.queue_redraw()
+	shell.screen_changed.emit()
+
+
+func refresh() -> void:
+	var listing := CustomClubStore.list()
+	shell.clubs.open(rows(listing), bad_rows(listing), shell.touch, shell.design_vp())
+
+
+func click(p: Vector2) -> bool:
+	return press(shell.clubs.button_at(p))
+
+
+func press(id: String) -> bool:
+	if id == "back":
+		shell.nav.back_to_menu()
+	elif id == "new":
+		create()
+	elif id.begins_with("dup:"):
+		CustomClubStore.duplicate_club(id.substr(4))
+		refresh()
+	elif id.begins_with("del:"):
+		ask_delete("club", id.substr(4))
+	elif id.begins_with("bad:"):
+		ask_delete("file", id.substr(4))
+	else:
+		return id != ""
+	return true
+
+
+func create() -> void:
+	var taken: Dictionary = {}
+	for row in rows(CustomClubStore.list()):
+		taken[str(row["name"])] = true
+	var name := CustomClubDefaults.NAME
+	var n := 2
+	while taken.has(name):
+		name = "%s %d" % [CustomClubDefaults.NAME, n]
+		n += 1
+	CustomClubStore.write(CustomClubDefaults.build(name, CustomClubStature.DEFAULT_STATURE,
+		CustomClubDefaults.NATION, randi() % 100000))
+	refresh()
+
+
+static func delete_body(names: Array) -> String:
+	if names.is_empty():
+		return "The club file is removed from this device."
+	var shown: Array = names.slice(0, NAMED_SAVES)
+	var more := names.size() - shown.size()
+	var tail := " and %d more" % more if more > 0 else ""
+	return "These saves use this club and will no longer load: %s%s." % [
+		", ".join(shown), tail]
+
+
+func ask_delete(kind: String, target: String) -> void:
+	var title := "DELETE THIS CLUB?"
+	var body := delete_body(LeagueSaveCatalog.referencing(target)) if kind == "club" \
+		else "%s cannot be read and will be removed." % target
+	if kind == "file":
+		title = "DELETE THIS FILE?"
+	pending = {"kind": kind, "target": target}
+	shell.prev_screen = AppShell.SCREEN_CLUBS
+	shell.screen = AppShell.SCREEN_CONFIRM
+	shell.state.confirm_action = CONFIRM_ACTION
+	shell.confirm.open(title, body, "DELETE", "CANCEL", shell.design_vp(), shell.touch)
+	shell.confirm.move_to_front()
+	shell.queue_redraw()
+	shell.screen_changed.emit()
+
+
+func on_confirmed() -> void:
+	if str(pending.get("kind", "")) == "club":
+		CustomClubStore.delete(str(pending["target"]))
+	elif str(pending.get("kind", "")) == "file":
+		CustomClubStore.delete_file(str(pending["target"]))
+	pending = {}
+	shell.state.confirm_action = "quit"
+	shell.confirm.close()
+	open()
+
+
+func on_cancelled() -> void:
+	pending = {}
+	shell.state.confirm_action = "quit"
+	shell.confirm.close()
+	open()
+
+
+func key(code: int) -> bool:
+	if code == KEY_ESCAPE:
+		shell.nav.back_to_menu()
+	elif code == KEY_N:
+		create()
+	elif code == KEY_DOWN or code == KEY_PAGEDOWN:
+		shell.clubs.scroll_by(120.0)
+	elif code == KEY_UP or code == KEY_PAGEUP:
+		shell.clubs.scroll_by(-120.0)
+	else:
+		return false
+	return true
+
+
+func handle(event: InputEvent, p: Vector2) -> bool:
+	if event is InputEventMouseButton:
+		return _button(event as InputEventMouseButton, p)
+	if event is InputEventMouseMotion:
+		if _pressed and (_dragged or p.distance_to(_press) > DRAG_SLOP):
+			_dragged = true
+			shell.clubs.scroll_by(_press.y - p.y)
+			_press = p
+		shell.clubs.set_mouse(p)
+		return true
+	if event is InputEventKey and event.pressed and not event.echo:
+		return key(event.keycode)
+	return false
+
+
+func _button(event: InputEventMouseButton, p: Vector2) -> bool:
+	if event.button_index == MOUSE_BUTTON_WHEEL_DOWN and event.pressed:
+		shell.clubs.scroll_by(48.0)
+	elif event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed:
+		shell.clubs.scroll_by(-48.0)
+	elif event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		_pressed = true
+		_dragged = false
+		_press = p
+	elif event.button_index == MOUSE_BUTTON_LEFT:
+		var was_drag := _dragged
+		_pressed = false
+		_dragged = false
+		if not was_drag:
+			click(p)
+	return true
