@@ -25,11 +25,12 @@ extends SceneTree
 const SEED := 1200
 const WINDOW_DAYS := 21
 ## The e2e-smoke job is a 4-minute box shared by both legs and the import step.
-## This leg's allotment is 120 s (≈12 s on CI); the derby leg's is 130 s, so a
-## blown derby still leaves this leg its room and a readable failure message.
+## The legs run concurrently, so this leg's 180 s allotment (≈57-130 s on CI,
+## depending on the runner) plus ~30 s of setup still ends inside the box with a
+## readable failure message, independent of the derby leg's 130 s.
 ## The budget is checked while the clock advances and once more on exit, so a
 ## leg that overruns while settling the final day cannot report OK.
-const WALL_BUDGET_SEC := 120.0
+const WALL_BUDGET_SEC := 180.0
 const MAX_STEPS := 400
 
 var started := 0
