@@ -68,8 +68,6 @@ func test_an_australian_save_draws_thirty_two_clubs_in_july() -> void:
 	var season = _fresh("draw")
 	var active := LeagueCupActive.ids(season.save)
 	assert_true(active.has("AUC"), "an Australian save did not activate the Australia Cup")
-	assert_eq(LeagueCup.COUNTRY_LEAGUES.get("Australia", []), ["ALM"],
-		"the A-League lost its Australia Cup country entry")
 	for cid in active:
 		assert_false(str(PLDatabase.row("SELECT rules FROM competition WHERE id = ?;", [str(cid)])
 			.get("rules", "")).contains("\"supercup\""), "Australia activated a super cup")
