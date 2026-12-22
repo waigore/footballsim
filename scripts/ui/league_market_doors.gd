@@ -5,6 +5,7 @@ extends RefCounted
 static var ROUTES := {
 	"transfer:news": func(screen: Object, _rest: String) -> bool:
 		LeagueDoors.go(screen, screen.MODE_NEWS)
+		screen.refresh()
 		return true,
 	"tpage:": func(screen: Object, rest: String) -> bool:
 		return turn_page(screen, rest),
