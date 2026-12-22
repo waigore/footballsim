@@ -154,8 +154,8 @@ func _right(items: Array, box: Rect2, view: Dictionary, touch: bool) -> void:
 	var w := box.size.x
 	var y := box.position.y
 	items.append({"id": "setup:search", "kind": "field", "value": str(view.get("query", "")),
-		"placeholder": "QUICK SEARCH", "rect": Rect2(x, y, w, FIELD_H)})
-	y += FIELD_H + 10.0
+		"placeholder": "QUICK SEARCH", "rect": Rect2(x, y, w, UiChrome.tap_h(FIELD_H, touch))})
+	y += UiChrome.tap_h(FIELD_H, touch) + 10.0
 	var query := str(view.get("query", ""))
 	if query == "":
 		y = _chips(items, "setup:nation:", view.get("nations", []),
