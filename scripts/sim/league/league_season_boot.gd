@@ -75,6 +75,8 @@ static func build_fixtures(mode: String, rules: Dictionary, seed: int,
 		competition_id: String) -> Array:
 	if ScottishSchedule.handles(competition_id):
 		return ScottishSchedule.build(mode, rules, seed, competition_id)
+	if KoreaSchedule.handles(competition_id):
+		return KoreaSchedule.build(mode, rules, seed, competition_id)
 	if ArgentinaSchedule.is_zoned(competition_id) and mode != "real":
 		return ArgentinaSchedule.build(competition_id, rules, seed)
 	if LeagueGroups.grouped(rules) and mode != "real":
@@ -166,6 +168,8 @@ static func _meta(ctx: Dictionary) -> Dictionary:
 	var start := str(ctx.get("season_start", ""))
 	if SeasonStart.valid(start):
 		save.put_meta("season_start_epoch", start)
+	if SeasonHemisphere.cycles(season) == [SeasonHemisphere.KOREA]:
+		save.set_season(0, SeasonHemisphere.year_label(save, SeasonHemisphere.KOREA))
 	return {"ok": true}
 
 

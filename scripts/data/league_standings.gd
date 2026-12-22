@@ -194,9 +194,11 @@ func _order_slice(competition_id: String, rows: Array) -> Array:
 	if not lock.is_empty():
 		rows = LeagueStandingsLocks.half_locked(competition_id, rows, lock)
 	var rules := save.rules_for(competition_id)
-	if lock.is_empty() and LadderTiebreak.applies(rules):
-		return LadderTiebreak.sort_table(competition_id, rows, rules,
-			int(str(save.meta.get("seed", "0"))))
+	if LadderTiebreak.applies(rules):
+		var seed := int(str(save.meta.get("seed", "0")))
+		if not lock.is_empty():
+			return LeagueStandingsLocks.ladder_locked(competition_id, rows, lock, rules, seed)
+		return LadderTiebreak.sort_table(competition_id, rows, rules, seed)
 	if not TffHeadToHead.applies(competition_id, rules):
 		return rows
 	if lock.is_empty():
