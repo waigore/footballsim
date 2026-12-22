@@ -200,7 +200,7 @@ func _lay_card(card: Control, wide: float) -> void:
 	var detail := card.get_node("Detail") as Control
 	detail.position = Vector2(text_x, PAD + 34.0)
 	detail.size = Vector2(wide - text_x - PAD, 20.0)
-	var row_doors: Array = card.get_children().filter(func(n): return n is DoorButton)
+	var row_doors := _doors_in(card)
 	var each := (wide - 2.0 * PAD - GAP * float(row_doors.size() - 1)) / float(row_doors.size())
 	for i in range(row_doors.size()):
 		var door := row_doors[i] as Control
@@ -209,7 +209,7 @@ func _lay_card(card: Control, wide: float) -> void:
 
 
 func _lay_bad(row: Control, wide: float) -> void:
-	var door := row.get_children().filter(func(n): return n is DoorButton)[0] as Control
+	var door := _doors_in(row)[0] as Control
 	door.size = Vector2(104.0, ROW_H)
 	door.position = Vector2(wide - PAD - door.size.x, (BAD_H - ROW_H) * 0.5)
 	var text_w := maxf(door.position.x - 2.0 * PAD, 1.0)
@@ -220,6 +220,14 @@ func _lay_bad(row: Control, wide: float) -> void:
 	why.position = Vector2(PAD, PAD + 26.0)
 	why.size = Vector2(text_w, BAD_H - 2.0 * PAD - 26.0)
 	why.clip_contents = true
+
+
+static func _doors_in(node: Node) -> Array:
+	var out: Array = []
+	for child in node.get_children():
+		if child is DoorButton:
+			out.append(child)
+	return out
 
 
 func max_scroll() -> float:
