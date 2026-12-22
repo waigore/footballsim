@@ -93,8 +93,8 @@ func test_the_seed_ships_puchar_polski_and_superpuchar() -> void:
 	var spp_final: Dictionary = spp_rounds[0]
 	assert_false(bool(spp_final.get("extra_time", true)),
 		"Superpuchar Polski must go straight to penalties after 90 minutes")
-	assert_eq(str(spp_final.get("host", "")), "draw",
-		"Superpuchar Polski must use champion-ground hosting pattern")
+	assert_eq(str(spp_final.get("host", "")), "champion",
+		"Superpuchar Polski must be played at the champion's ground")
 	var spp_members := _members("SPP", "F")
 	assert_eq(spp_members.size(), 2, "Superpuchar Polski does not have two entrants")
 	var ids: Array = []
