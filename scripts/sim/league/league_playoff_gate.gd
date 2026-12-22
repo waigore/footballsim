@@ -38,3 +38,21 @@ static func promoted_bracket(second: String, format_id: String, rounds: Array,
 	bracket["promoted_club_id"] = winner
 	bracket["playoff_winner_club_id"] = winner
 	return bracket
+
+
+static func three_six(season: LeagueSeason, second: String, format_id: String,
+		rules: Dictionary, tie: Callable) -> Dictionary:
+	var seeds := seeds(season, second, rules, 4)
+	if seeds.size() != 4:
+		return {}
+	var semis: Array = [
+		tie.call(season, "SEMI-FINAL 1", seeds[0], seeds[3]),
+		tie.call(season, "SEMI-FINAL 2", seeds[1], seeds[2]),
+	]
+	var sides := LeagueTie.higher(LeagueTie.side_of([seeds[0], seeds[3]], semis[0]),
+		LeagueTie.side_of([seeds[1], seeds[2]], semis[1]))
+	var final: Dictionary = tie.call(season, "FINAL", sides[0], sides[1])
+	return promoted_bracket(second, format_id, [
+		{"name": "SEMI-FINALS", "ties": semis},
+		{"name": "FINAL", "ties": [final]},
+	], final)

@@ -19,20 +19,7 @@ static func runs(season: LeagueSeason, competition_id: String) -> bool:
 static func build(season: LeagueSeason, competition_id: String, rules: Dictionary) -> Dictionary:
 	if not format(rules) or not runs(season, competition_id):
 		return {}
-	var seeds := LeaguePlayoffGate.seeds(season, SECOND, rules, 4)
-	if seeds.size() != 4:
-		return {}
-	var semis: Array = [
-		ninety(season, "SEMI-FINAL 1", seeds[0], seeds[3]),
-		ninety(season, "SEMI-FINAL 2", seeds[1], seeds[2]),
-	]
-	var sides := LeagueTie.higher(LeagueTie.side_of([seeds[0], seeds[3]], semis[0]),
-		LeagueTie.side_of([seeds[1], seeds[2]], semis[1]))
-	var final := ninety(season, "FINAL", sides[0], sides[1])
-	return LeaguePlayoffGate.promoted_bracket(SECOND, FORMAT, [
-		{"name": "SEMI-FINALS", "ties": semis},
-		{"name": "FINAL", "ties": [final]},
-	], final)
+	return LeaguePlayoffGate.three_six(season, SECOND, FORMAT, rules, ninety)
 
 
 static func ninety(season: LeagueSeason, label: String, high: Dictionary,
