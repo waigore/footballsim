@@ -63,12 +63,15 @@ static func plan(season: LeagueSeason, tables_by_iso: Dictionary,
 		var entry: Dictionary = tables_by_iso.get(code, {})
 		var rows: Array = entry.get("rows", []) if entry is Dictionary else []
 		var league_id := str(entry.get("league_id", "")) if entry is Dictionary else ""
+		var cups := cup_winners
+		if rows.is_empty():
+			rows = _ranked_pool(code)
+			cups = {}
 		if rows.is_empty():
 			_carry_stubs(code, "LIB", LIB_ROUNDS, lib)
 			_carry_stubs(code, "SUD", SUD_ROUNDS, sud)
 			continue
-		var taken := {}
-		_fill_active_association(code, league_id, rows, cup_winners, holders, taken, lib, sud)
+		_fill_association(code, league_id, rows, cups, holders, lib, sud)
 	return {
 		"LIB": lib,
 		"SUD": sud,
@@ -144,11 +147,32 @@ static func _title_holders(overrides: Dictionary) -> Dictionary:
 	return {"LIB": lib, "SUD": sud}
 
 
-static func _fill_active_association(iso: String, league_id: String, rows: Array,
-		cup_winners: Dictionary, holders: Dictionary, taken: Dictionary,
-		lib: Dictionary, sud: Dictionary) -> void:
+static func _ranked_pool(iso: String) -> Array:
+	var out: Array = []
+	var at := 0
+	for row in PLDatabase.rows(
+			"SELECT r.club_id FROM conmebol_club_ranking r JOIN club c ON c.id = r.club_id "
+			+ "WHERE r.association = ? ORDER BY r.score DESC, r.club_id;", [iso]):
+		at += 1
+		out.append({"club_id": str(row["club_id"]), "position": at})
+	return out
+
+
+static func _fill_association(iso: String, league_id: String, rows: Array,
+		cup_winners: Dictionary, holders: Dictionary, lib: Dictionary, sud: Dictionary) -> void:
+	var taken := {}
 	var gs_need := int((LIB_SLOTS["GS"] as Dictionary).get(iso, 0))
 	var gs_got := 0
+	for holder_comp in ["LIB", "SUD"]:
+		var club_id := str(holders.get(holder_comp, ""))
+		if club_id == "" or _club_country(club_id) != iso:
+			continue
+		gs_need += 1
+		if taken.has(club_id):
+			continue
+		taken[club_id] = true
+		(lib["GS"] as Array).append(_row("LIB", "GS", club_id, "%s HOLDER" % str(holder_comp)))
+		gs_got += 1
 	var cup_info: Variant = cup_winners.get(iso, {})
 	if cup_info is Dictionary and gs_got < gs_need:
 		var cup_club := str((cup_info as Dictionary).get("club_id", ""))
@@ -162,14 +186,6 @@ static func _fill_active_association(iso: String, league_id: String, rows: Array
 		int((LIB_SLOTS["F2"] as Dictionary).get(iso, 0)), taken, lib["F2"])
 	_take_from_table("LIB", "F1", league_id, rows,
 		int((LIB_SLOTS["F1"] as Dictionary).get(iso, 0)), taken, lib["F1"])
-	for holder_comp in ["LIB", "SUD"]:
-		var club_id := str(holders.get(holder_comp, ""))
-		if club_id == "" or taken.has(club_id):
-			continue
-		if _club_country(club_id) != iso:
-			continue
-		taken[club_id] = true
-		(lib["GS"] as Array).append(_row("LIB", "GS", club_id, "%s HOLDER" % str(holder_comp)))
 	for round_id in SUD_ROUNDS:
 		var need := int((SUD_SLOTS[round_id] as Dictionary).get(iso, 0))
 		if need > 0:
@@ -191,8 +207,9 @@ static func _take_from_table(competition_id: String, round_id: String, league_id
 			continue
 		taken[club_id] = true
 		var pos := int((row as Dictionary).get("position", at))
-		dest.append(_row(competition_id, round_id, club_id,
-			"%s %s" % [league_id, LeagueEuropePicks.ordinal(pos)]))
+		var reason := "CARRIED OVER" if league_id == "" \
+			else "%s %s" % [league_id, LeagueEuropePicks.ordinal(pos)]
+		dest.append(_row(competition_id, round_id, club_id, reason))
 		added += 1
 	return added
 

@@ -79,11 +79,15 @@ func _place_chips(vp: Vector2) -> void:
 	while view._chips.size() < count:
 		var chip: PickerDoor = view._door("chip:%d" % view._chips.size())
 		view._chips.append(chip)
-	var rects: Array = LeagueChromePicker.picker_chip_rects(vp, count, bool(view.sheet.touch))
+	var touch := bool(view.sheet.touch)
+	var page := LeagueChromePicker.picker_chip_page(vp, count)
+	var first := LeagueChromePicker.picker_chip_first(int(view.sheet.chip_first), page, count)
+	var rects: Array = LeagueChromePicker.picker_chip_rects(vp, count, touch, first)
 	var show_all: bool = rows.size() >= 2
+	_place_steps(vp, touch, show_all and page < count, first > 0, first + page < count)
 	for i in range(view._chips.size()):
 		var chip: PickerDoor = view._chips[i]
-		var on: bool = i < count and show_all
+		var on: bool = i < count and show_all and (rects[i] as Rect2).size.x > 0.0
 		chip.visible = on
 		if not on:
 			continue
@@ -95,6 +99,17 @@ func _place_chips(vp: Vector2) -> void:
 		chip.size = r.size
 		chip.setup(LeagueChromePicker.competition_chip_label(row, r.size.x),
 			PickerDoor.SELECTED if selected else PickerDoor.PLAIN, 10)
+
+
+func _place_steps(vp: Vector2, touch: bool, paged: bool, back: bool, ahead: bool) -> void:
+	var rects: Array = LeagueChromePicker.picker_step_rects(vp, touch)
+	var specs: Array = [["chips_prev", "‹", paged and back], ["chips_next", "›", paged and ahead]]
+	for i in range(specs.size()):
+		var door: PickerDoor = view._chrome[str(specs[i][0])]
+		door.visible = bool(specs[i][2])
+		door.position = (rects[i] as Rect2).position
+		door.size = (rects[i] as Rect2).size
+		door.setup(str(specs[i][1]), PickerDoor.PLAIN, 18)
 
 
 func _card_rects(vp: Vector2, head: Dictionary, finger: bool) -> Array:
