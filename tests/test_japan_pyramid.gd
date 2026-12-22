@@ -146,7 +146,7 @@ func _assert_swap(bracket: Dictionary, j1: Array, j2: Array) -> void:
 		assert_true(second.has(club_id), "%s did not go down" % club_id)
 	for club_id in _ids(j2, 17, 20):
 		assert_true(second.has(club_id), "the closed J2 floor dropped %s" % club_id)
-	assert_eq(ConstraintOracles.breaches_for("rollover"), [],
+	assert_eq(ConstraintBreaches.breaches_for("rollover"), [],
 		"the Japanese rollover tripped a rollover predicate")
 
 
