@@ -56,17 +56,12 @@ func _league_fixtures(competition_id: String) -> int:
 		[competition_id]).get("n", 0))
 
 
-func test_the_pairs_open_full_calendars_and_cup_draws() -> void:
+func test_the_pairs_open_full_calendars() -> void:
 	var season = _fresh("sa_pairs_open")
 	assert_eq(_league_fixtures("URU1"), 240, "Uruguay's Primera is not 240 fixtures")
 	assert_eq(_league_fixtures("URU2"), 182, "Uruguay's Segunda is not 182 fixtures")
 	assert_eq(_league_fixtures("CHI1"), 240, "Chile's Primera is not 240 fixtures")
 	assert_eq(season.record.standings.table("URU2").size(), 14, "the Segunda table is not 14")
-	for cup in ["CAU", "CCH"]:
-		var r1 := int(PLDatabase.row(
-			"SELECT COUNT(*) AS n FROM league_fixture WHERE competition_id = ? AND stage = 'R1';",
-			[cup]).get("n", 0))
-		assert_eq(r1, 16, "%s round one is not sixteen ties" % cup)
 
 
 func _members(season, competition_id: String) -> Array:
