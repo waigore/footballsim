@@ -65,8 +65,38 @@ func test_the_finals_block_is_the_six_club_series() -> void:
 		stages.append([str((rnd as Dictionary)["stage"]), int((rnd as Dictionary)["legs"])])
 	assert_eq(stages, [["FINALS_EF", 1], ["FINALS_SF", 2], ["FINALS_GF", 1]],
 		"the finals are not EF, two-leg SF and a grand final")
-	assert_true(bool(LeagueRulesTemplates.template("ALM").get("closed", false)),
-		"the A-League template is not closed")
+	var template := LeagueRulesTemplates.template("ALM")
+	assert_eq(GeometryPyramidScopes.closed_rule_breaches("ALM", template), [],
+		"the shipped A-League breaks the closed-league geometry")
+	assert_eq(GeometryPyramidScopes.closed_rule_breaches("ALM", _comp_rules("ALM")), [],
+		"the seeded A-League rules break the closed-league geometry")
+	var drifted := template.duplicate(true)
+	drifted["relegation_places"] = 1
+	(drifted["finals"] as Dictionary)["qualifiers"] = 4
+	var found := GeometryPyramidScopes.closed_rule_breaches("ALM", drifted)
+	assert_eq(found.size(), 2, "a drifted closed league was not caught twice")
+	assert_eq(str((found[0] as Dictionary)["id"]), SeasonGeometryConstraints.ID_CLOSED,
+		"the drift reported another predicate")
+	var reshaped := template.duplicate(true)
+	var series: Array = (reshaped["finals"] as Dictionary)["rounds"]
+	(series[0] as Dictionary)["pairs"] = [[3, 5], [4, 6]]
+	assert_eq(GeometryPyramidScopes.closed_rule_breaches("ALM", reshaped).size(), 1,
+		"a reshuffled elimination final was not caught")
+	(series[0] as Dictionary)["pairs"] = [[3]]
+	assert_eq(GeometryPyramidScopes.closed_rule_breaches("ALM", reshaped).size(), 1,
+		"a broken pair was not caught")
+	series.pop_back()
+	assert_eq(GeometryPyramidScopes.closed_rule_breaches("ALM", reshaped).size(), 1,
+		"a two-round series was not caught")
+	(reshaped["finals"] as Dictionary)["rounds"] = [{"stage": "FINALS_SF", "legs": 1},
+		{"stage": "FINALS_SF", "legs": 2}, {"stage": "FINALS_GF", "legs": 1}]
+	assert_eq(GeometryPyramidScopes.closed_rule_breaches("ALM", reshaped).size(), 1,
+		"a renamed opening round was not caught")
+	assert_eq(GeometryPyramidScopes.closed_rule_breaches("PL", {"closed": false}), [],
+		"an open league was checked as closed")
+	assert_eq(GeometryPyramidScopes.closed_rule_breaches("PL",
+		{"closed": true, "finals": template["finals"]}).size(), 1,
+		"a closed league inside a pyramid was not caught")
 
 
 func test_every_a_league_squad_is_registrable() -> void:
@@ -96,6 +126,8 @@ func test_the_australia_cup_seeds_thirty_two_without_new_zealand() -> void:
 		if str(club.get("competition_id", "")) == "ALM":
 			alm += 1
 	assert_eq(alm, 10, "the ten Australian A-League clubs do not all enter")
+	assert_eq(GeometryCupScopes.australia_cup_breaches(), [],
+		"the shipped Australia Cup breaks its pool geometry")
 
 
 func test_the_australian_market_rows_ship() -> void:
