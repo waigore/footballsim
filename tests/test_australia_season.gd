@@ -360,6 +360,17 @@ func test_the_finals_series_crowns_champions_apart_from_the_premiers() -> void:
 	assert_eq(str(section["finalist"]["club_id"]),
 		LeagueTieStore.runner_up_of("ALM", "FINALS_GF"), "the podium lost the losing finalist")
 	assert_eq((section["finals"] as Array).size(), 3, "the podium bracket is not three rounds")
+	var sheet := LeagueCupView.cup(season, "ALM", "")
+	assert_false(bool(sheet["inactive"]), "the Finals Series sheet reads inactive")
+	assert_true(str(sheet["name"]).ends_with("FINALS"), "the Finals Series sheet lost its title")
+	assert_eq([(sheet["rounds"] as Array).size(), int(sheet["clubs"])], [3, 6],
+		"the Finals Series sheet is not three rounds of six clubs")
+	assert_eq(str(sheet["winner"]), _club_name(str(gf[0]["winner_club_id"])),
+		"the Finals Series sheet does not crown the Grand Final winner")
+	assert_eq(str((sheet["rounds"] as Array)[1]["name"]), "SEMI-FINAL",
+		"the Finals Series sheet lost its round names")
+	assert_true(bool(LeagueCupView.cup(season, "PL", "")["inactive"]),
+		"a league without finals opened a Finals Series sheet")
 	TestSeasonMint.mark_finished(season)
 	assert_true(bool(SeasonRollover.apply(season).get("ok", false)), "the rollover failed")
 	assert_eq(int(PLDatabase.row("SELECT COUNT(*) AS n FROM cup_tie WHERE competition_id = 'ALM';")
