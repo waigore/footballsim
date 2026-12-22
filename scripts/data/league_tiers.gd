@@ -88,14 +88,13 @@ static func close_up(wanted: Array) -> Array:
 
 static func pairs(actives: Array) -> Array:
 	var out: Array = []
+	var open := actives.filter(func(cid): return not closed(str(cid)))
 	for country in TIERS.keys():
 		var chain_ids: Array = TIERS[country]
 		for i in range(chain_ids.size() - 1):
 			var top := str(chain_ids[i])
 			var bottom := str(chain_ids[i + 1])
-			if closed(top) or closed(bottom):
-				continue
-			if actives.has(top) and actives.has(bottom):
+			if open.has(top) and open.has(bottom):
 				out.append([top, bottom])
 	return out
 
