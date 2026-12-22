@@ -11,7 +11,7 @@ const FUZZ_ROUNDS := 64
 var SAVE_DIR := TestScratch.dir("saves_custom_club_placement")
 var CACHE_DIR := TestScratch.dir("cache_custom_club_placement")
 var folder := ""
-var save: LeagueSave = null
+var save: RefCounted = null
 var club_a: Dictionary = {}
 var club_b: Dictionary = {}
 var placed: Dictionary = {}
@@ -22,7 +22,7 @@ var after: Dictionary = {}
 
 func before_all() -> void:
 	PLDatabase.cache_dir = CACHE_DIR
-	LeagueSave.dir = SAVE_DIR
+	TestCustomClubFixture.use_dir(SAVE_DIR)
 	folder = TestScratch.new_dir("custom_clubs_placement")
 	CustomClubStore.dir = folder
 	PLDatabase.reset()
@@ -30,8 +30,7 @@ func before_all() -> void:
 	club_a = CustomClubStore.write(JSON.parse_string(
 		FileAccess.get_file_as_string(EXAMPLE)))["club"]
 	club_b = CustomClubStore.write(CustomClubDefaults.build("Harbour Rovers", "modest"))["club"]
-	save = LeagueSaveBoot.create("Placed", LeagueRules.defaults(), 7, ["PL"])
-	LeagueSave.current = save
+	save = TestCustomClubFixture.create("Placed", 7, ["PL"])
 	PLDatabase.execute("UPDATE club SET reserve_of = ? WHERE id = ?;", [SLOT_A, RESERVE])
 	before = _counts()
 	placed = CustomClubRewrite.apply(save, _placements())
@@ -40,10 +39,10 @@ func before_all() -> void:
 
 
 func after_all() -> void:
-	LeagueSave.close()
+	TestCustomClubFixture.close()
 	CustomClubStore.dir = CustomClubStore.DEFAULT_DIR
 	TestScratch.release(folder)
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestCustomClubFixture.reset_dir()
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
@@ -70,9 +69,8 @@ func _has(text: Variant, part: String) -> void:
 	assert_true(str(text).contains(part), str(text))
 
 
-func _reopen() -> LeagueSave:
-	LeagueSave.close()
-	return LeagueSaveBoot.open(save.path)
+func _reopen() -> RefCounted:
+	return TestCustomClubFixture.reopen(save.path)
 
 
 func test_the_rewrite_keeps_the_slot_and_swaps_the_identity() -> void:
@@ -105,7 +103,7 @@ func test_the_slot_carries_the_custom_manager_money_and_academy() -> void:
 	assert_eq(str(manager["name"]), "Alan Pierce")
 	assert_eq(str(manager["formation_source"]), ManagerData.CUSTOM_SOURCE)
 	var money: Dictionary = item["finances"]
-	var finance := MarketFinance.club(SLOT_A)
+	var finance := TestCustomClubFixture.finance(SLOT_A)
 	for key in CustomClubSchema.FINANCE_KEYS:
 		assert_eq(int(finance[key]), int(money[key]), key)
 	assert_eq(DevelopmentBootstrap.grades(SLOT_A), CustomClubStature.academy(club_a))
@@ -198,11 +196,11 @@ func test_the_rewrite_refuses_unsafe_placements() -> void:
 	assert_true(CustomClubStaff.settle(save, []))
 	assert_false(MarketFinanceFlows.restate("", {}))
 	assert_false(CustomClubStaff.settle(null, placed["plan"]))
-	var made := SeasonBootstrap.create("Refused", LeagueRules.defaults(), 1, ["PL"],
+	var made := SeasonBootstrap.create("Refused", TestCustomClubFixture.rules(), 1, ["PL"],
 		"in_progress", [{"slot_id": "XXX-NONE", "custom_club_id": str(club_a["id"])}])
 	assert_null(made)
-	_has(LeagueSave.last_error, "custom clubs could not be placed")
-	LeagueSave.current = save
+	_has(TestCustomClubFixture.last_error(), "custom clubs could not be placed")
+	TestCustomClubFixture.adopt(save)
 	save.ensure_open()
 
 
@@ -222,25 +220,25 @@ func test_eligible_and_prune_follow_the_active_leagues() -> void:
 
 func test_loading_checks_the_custom_club_files() -> void:
 	var opened := _reopen()
-	assert_not_null(opened, LeagueSave.last_error)
+	assert_not_null(opened, TestCustomClubFixture.last_error())
 	assert_eq(CustomClubLoadCheck.drift_for(opened), [])
 	var edited := club_b.duplicate(true)
 	(edited["identity"] as Dictionary)["nickname"] = "The Gulls"
 	assert_true(bool(CustomClubStore.write(edited)["ok"]))
 	opened = _reopen()
-	assert_not_null(opened, LeagueSave.last_error)
+	assert_not_null(opened, TestCustomClubFixture.last_error())
 	assert_eq(CustomClubLoadCheck.drift_for(opened), ["Harbour Rovers"])
 	assert_eq(str(PLDatabase.row("SELECT nickname FROM club WHERE id = ?;",
 		[SLOT_B])["nickname"]), "", "the drifted file rewrote the save")
 	_has(CustomClubLoadCheck.drift_notice(CustomClubLoadCheck.drift_for(opened)), "\"Harbour Rovers\" was edited")
 	CustomClubStore.delete(str(club_a["id"]))
 	assert_null(_reopen())
-	_has(LeagueSave.last_error, "\"Redwood Athletic\" is missing")
-	_has(LeagueSave.last_error, "Cannot open \"Placed\"")
+	_has(TestCustomClubFixture.last_error(), "\"Redwood Athletic\" is missing")
+	_has(TestCustomClubFixture.last_error(), "Cannot open \"Placed\"")
 	CustomClubStore.write(club_a)
 	CustomClubStore.write(club_b)
 	save = _reopen()
-	assert_not_null(save, LeagueSave.last_error)
+	assert_not_null(save, TestCustomClubFixture.last_error())
 
 
 func test_seeded_load_state_fuzz_keeps_c_setup_10() -> void:
@@ -290,15 +288,13 @@ func test_load_check_helpers_cover_edge_cases() -> void:
 	assert_eq(CustomClubLoadCheck.entries(null), [])
 	assert_eq(CustomClubLoadCheck.drift_for(null), [])
 	CustomClubLoadCheck.remember(null, ["X"])
-	var held := LeagueSave.new()
-	held.path = "user://nowhere.sqlite"
+	var held := TestCustomClubFixture.blank("user://nowhere.sqlite")
 	CustomClubLoadCheck.remember(held, ["X"])
 	assert_eq(CustomClubLoadCheck.drift_for(held), ["X"])
 	CustomClubLoadCheck.dismiss(held)
 	CustomClubLoadCheck.dismiss(null)
 	assert_eq(CustomClubLoadCheck.drift_for(held), [])
-	var odd := LeagueSave.new()
-	odd.meta = {CustomClubLoadCheck.META_KEY: "{not json"}
+	var odd := TestCustomClubFixture.blank("", {CustomClubLoadCheck.META_KEY: "{not json"})
 	assert_eq(CustomClubLoadCheck.entries(odd), [])
 	assert_eq(CustomClubLoadCheck.reason({"errors": []}), "its id does not match this save")
 	assert_eq(CustomClubLoadCheck.drift_notice([]), "")
