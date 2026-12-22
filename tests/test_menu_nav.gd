@@ -61,7 +61,7 @@ func test_cold_start_opens_the_main_menu() -> void:
 func test_the_menu_doors_are_tappable_and_inside_the_screen() -> void:
 	for size in [Vector2(1600, 900), Vector2(913, 411), Vector2(640, 300)]:
 		var rects := MenuLayout.door_rects(size, true)
-		assert_eq(rects.size(), 6, "the menu is missing a door at %s" % size)
+		assert_eq(rects.size(), 7, "the menu is missing a door at %s" % size)
 		for b in rects:
 			var r: Rect2 = b["rect"]
 			assert_gte(r.size.y, 44.0, "a door is too short to tap at %s" % size)
@@ -75,7 +75,7 @@ func test_the_title_block_never_crosses_the_door_column() -> void:
 	for size in HANDSETS:
 		for doors in [false, true]:
 			var sheet := MenuLayout.layout(size, doors, false, bold)
-			assert_eq(sheet["doors"].size(), 6 if doors else 5, "a door is missing at %s" % size)
+			assert_eq(sheet["doors"].size(), 7 if doors else 6, "a door is missing at %s" % size)
 			var top := 1e9
 			for b in sheet["doors"]:
 				var r: Rect2 = b["rect"]
@@ -116,9 +116,12 @@ func test_a_short_window_gives_up_the_wordmark_only_at_the_last() -> void:
 	assert_false(bool(short_phone["tagline"]), "a 360-unit handset kept a tagline it has no room for")
 	var scrunched: Dictionary = MenuLayout.layout(Vector2(640, 300), false, false, bold)["title"]
 	assert_gt(int(scrunched["size"]), 0, "a five-door 300-unit window lost its wordmark")
-	assert_lte(int(scrunched["size"]), 40, "a 300-unit window kept a wordmark too tall for it")
+	assert_lte(int(scrunched["size"]), 48, "a 300-unit window kept a wordmark too tall for it")
 	var cramped := MenuLayout.layout(Vector2(640, 300), true, false, bold)
-	assert_eq(int(cramped["title"]["size"]), 0, "six doors and a title cannot share a 300-unit window")
+	var first: Rect2 = cramped["doors"][0]["rect"]
+	var second: Rect2 = cramped["doors"][1]["rect"]
+	assert_eq(first.position.y, second.position.y, "a short window did not pair its doors")
+	assert_gt(second.position.x, first.end.x, "the paired doors overlap")
 	for b in cramped["doors"]:
 		assert_gte((b["rect"] as Rect2).size.y, 44.0, "the too-short window shrank a door instead")
 

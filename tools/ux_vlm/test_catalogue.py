@@ -79,6 +79,7 @@ NON_SEASON_SCREENS = {
     "match-hud",
     "match-hud-hidden",
     "quit-confirm",
+    "custom-clubs",
     "encyclopedia",
 }
 
