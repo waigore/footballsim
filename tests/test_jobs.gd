@@ -504,3 +504,14 @@ func test_a_greek_manager_reads_the_greece_pool() -> void:
 		if made.ends_with(str(surname)):
 			matched = true
 	assert_true(matched, "%s is not from the Greece pool" % made)
+
+
+func test_a_japanese_manager_reads_the_japan_pool() -> void:
+	var pool: Dictionary = JobMint.names().get("Japan", {})
+	assert_false(pool.is_empty(), "the name table carries no Japan pool")
+	var made := JobMint.name_for("JPN", "japan-manager")
+	var matched := false
+	for surname in (pool.get("last", []) as Array):
+		if made.ends_with(str(surname)):
+			matched = true
+	assert_true(matched, "%s is not from the Japan pool" % made)
