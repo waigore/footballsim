@@ -1,0 +1,9 @@
+# Off-main-path screen exemptions for the Tier-2 UI playtesting robot.
+# Every id in tools/ux_vlm/screens.yaml must either be visited by the robot
+# or listed here with a one-line reason. Stale ids fail closed.
+version: 1
+off_main_path:
+  league-podium: Requires a full season rollover beyond the bounded main-path advance window.
+  league-conmebol: Requires a South America season start; main-path wizard uses default Europe start.
+  league-jobs-pick: Requires an active manager vacancy to open the appointment picker.
+  league-interest-news: Only opens when a Teams of Interest event fires during the bounded advance window (audited whenever triggered).

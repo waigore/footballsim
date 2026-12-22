@@ -207,7 +207,7 @@ static func corner_plan(players: Array, taker: MatchPlayer, team: int, dir: int,
 			"counts_cross": true,
 		}
 	var used_routine: String = routine if routine != "short" else "far_post"
-	var aim: Vector2 = MatchRestarts.corner_target(used_routine, corner_pos)
+	var aim: Vector2 = MatchRestartGeometry.corner_target(used_routine, corner_pos)
 	aim.y += rng.randf_range(-1.5, 1.5)
 	return {
 		"kind": "cross",
@@ -293,4 +293,4 @@ static func clear_ball_velocity(from: Vector2, point: Vector2) -> Dictionary:
 static func corner_aim(routine: String, corner: Vector2, field_w: float) -> float:
 	if routine == "short":
 		return field_w * 0.5
-	return MatchRestarts.corner_target(routine, corner).y
+	return MatchRestartGeometry.corner_target(routine, corner).y

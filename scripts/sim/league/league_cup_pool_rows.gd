@@ -10,6 +10,7 @@ const PAIR := {
 	"TDC": {"league": "FL", "cup": "CDF", "role": "F"},
 	"SCO": {"league": "LP1", "cup": "TDP", "role": "F"},
 	"BSC": {"league": "JP", "cup": "CC", "role": "F"},
+	"SPP": {"league": "EKS", "cup": "PP", "role": "F"},
 }
 const UEFA := ["UCL", "UEL", "UECL"]
 const OPEN := {
@@ -21,6 +22,8 @@ const OPEN := {
 		["FL2", "R8", "LIGUE 2"], ["", "R8", "STUB SLOT"], ["FL", "R64", "LIGUE 1"]]},
 	"Norway": {"cup": "NMC", "super": "", "steps": [
 		["ELS", "R1", "ELITESERIEN"], ["OBO", "R1", "OBOS-LIGAEN"], ["", "R1", "STUB SLOT"]]},
+	"Poland": {"cup": "PP", "super": "SPP", "steps": [
+		["EKS", "R1", "EKSTRAKLASA"], ["PL1", "R1", "I LIGA"], ["", "R1", "STUB SLOT"]]},
 }
 
 

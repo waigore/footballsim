@@ -1020,7 +1020,7 @@ func test_a_post_board_or_extra_time_hold_earns_no_credit() -> void:
 
 func test_kickoffs_and_penalties_earn_no_significant_restart_credit() -> void:
 	for kind in ["kickoff", "penalty"]:
-		assert_false(MatchRestarts.earns_significant_restart(1, [-1.0, -1.0, 0.0, 0.0],
+		assert_false(MatchRestartPace.earns_significant_restart(1, [-1.0, -1.0, 0.0, 0.0],
 			kind, 2.7, false), "a %s hold qualified for a significant credit" % kind)
 		var eng := MatchEngine.new(950 + kind.length())
 		eng.directed = true
@@ -1489,12 +1489,12 @@ func _line_up_for_a_corner(eng, team: int, flag: Vector2, mouth_x: float) -> Dic
 
 
 func test_every_restart_kind_keeps_its_own_wait() -> void:
-	assert_almost_eq(MatchRestarts.wait_for("kickoff"), 1.6, 0.001, "kickoff wait drifted")
-	assert_almost_eq(MatchRestarts.wait_for("throw_in"), 1.5, 0.001, "throw-in wait drifted")
-	assert_almost_eq(MatchRestarts.wait_for("goal_kick"), 2.4, 0.001, "goal-kick wait drifted")
-	assert_almost_eq(MatchRestarts.wait_for("corner"), 3.2, 0.001, "corner wait drifted")
-	assert_almost_eq(MatchRestarts.wait_for("free_kick"), 2.8, 0.001, "free-kick wait drifted")
-	assert_almost_eq(MatchRestarts.wait_for("penalty"), 3.6, 0.001, "penalty wait drifted")
+	assert_almost_eq(MatchRestartPace.wait_for("kickoff"), 1.6, 0.001, "kickoff wait drifted")
+	assert_almost_eq(MatchRestartPace.wait_for("throw_in"), 1.5, 0.001, "throw-in wait drifted")
+	assert_almost_eq(MatchRestartPace.wait_for("goal_kick"), 2.4, 0.001, "goal-kick wait drifted")
+	assert_almost_eq(MatchRestartPace.wait_for("corner"), 3.2, 0.001, "corner wait drifted")
+	assert_almost_eq(MatchRestartPace.wait_for("free_kick"), 2.8, 0.001, "free-kick wait drifted")
+	assert_almost_eq(MatchRestartPace.wait_for("penalty"), 3.6, 0.001, "penalty wait drifted")
 	var eng := MatchEngine.new(309)
 	eng.phase = "play"
 	eng._start_restart("free_kick", 0, Vector2(60.0, 34.0))

@@ -2,7 +2,7 @@ class_name GeometryCupScopes
 extends RefCounted
 
 
-const FIELDS := {"GFC": 50, "CZC": 48, "OFC": 64}
+const FIELDS := {"GFC": 50, "CZC": 48, "OFC": 64, "PP": 64}
 const NO_SUPER_CUP := ["Czechia", "Austria"]
 
 
@@ -83,7 +83,7 @@ static func _host_breaches() -> Array:
 				var first := str((probe as Array)[0])
 				var second := str((probe as Array)[1])
 				var order := LeagueCup.host_order(cid, rid, first, second)
-				var want := host_home(host, first, second)
+				var want := host_home(host, first, second, cid)
 				if str(order[0]) != want:
 					found.append(SeasonGeometryConstraints.breach(
 						SeasonGeometryConstraints.ID_HOST,
@@ -91,7 +91,11 @@ static func _host_breaches() -> Array:
 	return found
 
 
-static func host_home(host: String, first: String, second: String) -> String:
+static func host_home(host: String, first: String, second: String,
+		competition_id: String = "") -> String:
+	if host == "champion":
+		return second if _pool_first(competition_id, second) \
+			and not _pool_first(competition_id, first) else first
 	if host == "lower_two":
 		return second if LeagueCup.tier_of(second) - LeagueCup.tier_of(first) >= 2 else first
 	if host != "lower":
@@ -101,6 +105,11 @@ static func host_home(host: String, first: String, second: String) -> String:
 	if tier_first == tier_second:
 		return first
 	return first if tier_first > tier_second else second
+
+
+static func _pool_first(competition_id: String, club_id: String) -> bool:
+	var row: Variant = LeagueCupPools.reading(LeagueSave.current, competition_id).get(club_id, {})
+	return row is Dictionary and str((row as Dictionary).get("source", "")).ends_with(" 1ST")
 
 
 static func _tier_pair(competition_id: String) -> Array:

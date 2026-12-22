@@ -620,6 +620,23 @@
       "austria_transfers_winter",
       "austria_podium",
       "austria_podium_playoff"
+    ],
+    "poland_shots": [
+      "poland_wizard",
+      "poland_hub",
+      "poland_table_eks",
+      "poland_table_pl1",
+      "poland_rules_h2h",
+      "poland_cups",
+      "poland_cup_round",
+      "poland_cup_bracket",
+      "poland_super_cup",
+      "poland_transfers_summer",
+      "poland_transfers_winter",
+      "poland_podium",
+      "poland_podium_playoff",
+      "poland_super_cup_field",
+      "poland_super_cup_page"
     ]
   },
   "version": 1

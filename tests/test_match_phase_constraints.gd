@@ -235,7 +235,7 @@ func test_the_goal_kick_award_walks_every_opponent_to_the_eighteen_yard_line() -
 	eng._start_restart("goal_kick", 0, eng.goal_kick_pos(0))
 	for q in eng.players:
 		if q.team == 1 and not q.sent_off:
-			assert_almost_eq(q.pos.x, MatchRestarts.box_front_x(own_x), 0.01,
+			assert_almost_eq(q.pos.x, MatchRestartGeometry.box_front_x(own_x), 0.01,
 				"an opponent was not walked to the 18-yard line")
 			assert_almost_eq(q.pos.y, eng.W * 0.5, 0.01,
 				"the walk-out changed the opponent's own width")
@@ -255,7 +255,7 @@ func test_the_goal_kick_award_reads_the_kicking_side_of_the_pitch() -> void:
 	eng._start_restart("goal_kick", 1, eng.goal_kick_pos(1))
 	for q in eng.players:
 		if q.team == 0 and not q.sent_off:
-			assert_almost_eq(q.pos.x, MatchRestarts.box_front_x(own_x), 0.01,
+			assert_almost_eq(q.pos.x, MatchRestartGeometry.box_front_x(own_x), 0.01,
 				"a goal kick at the other end kept an opponent inside the area")
 
 
@@ -268,7 +268,7 @@ func test_the_goal_kick_hold_clamps_a_target_inside_the_box() -> void:
 	opp.pos = Vector2(eng.pitch_x(0, 30.0), eng.W * 0.5)
 	opp.target = Vector2(eng.pitch_x(0, 8.0), eng.W * 0.5)
 	eng._hold_box(0)
-	assert_almost_eq(opp.target.x, MatchRestarts.box_front_x(own_x), 0.01,
+	assert_almost_eq(opp.target.x, MatchRestartGeometry.box_front_x(own_x), 0.01,
 		"an inside target was not clamped to the 18-yard line")
 	assert_almost_eq(opp.pos.x, eng.pitch_x(0, 30.0), 0.01,
 		"an opponent already outside was pulled in")
@@ -283,7 +283,7 @@ func test_the_goal_kick_target_clamp_keeps_the_opponents_own_width() -> void:
 	opp.pos = Vector2(eng.pitch_x(0, 30.0), 24.0)
 	opp.target = Vector2(eng.pitch_x(0, 8.0), 50.0)
 	eng._hold_box(0)
-	assert_almost_eq(opp.target.x, MatchRestarts.box_front_x(own_x), 0.01,
+	assert_almost_eq(opp.target.x, MatchRestartGeometry.box_front_x(own_x), 0.01,
 		"an inside target was not clamped to the 18-yard line")
 	assert_almost_eq(opp.target.y, 24.0, 0.01,
 		"the target clamp moved the opponent off his own width")
@@ -299,9 +299,9 @@ func test_the_goal_kick_restart_tick_holds_the_box() -> void:
 	opp.pos = Vector2(eng.pitch_x(0, 8.0), eng.W * 0.5)
 	opp.target = opp.pos
 	eng._update_restart(1.0 / 60.0)
-	assert_false(MatchRestarts.box_inside(opp.pos, own_x),
+	assert_false(MatchRestartGeometry.box_inside(opp.pos, own_x),
 		"the restart tick let an opponent stay inside the area")
-	assert_false(MatchRestarts.box_inside(opp.target, own_x),
+	assert_false(MatchRestartGeometry.box_inside(opp.target, own_x),
 		"the restart tick left a target inside the area")
 
 
@@ -314,7 +314,7 @@ func test_the_goal_kick_hold_survives_live_ticks() -> void:
 		eng.tick()
 		for q in eng.players:
 			if q.team == 1 and not q.sent_off:
-				assert_false(MatchRestarts.box_inside(q.pos, own_x),
+				assert_false(MatchRestartGeometry.box_inside(q.pos, own_x),
 					"tick %d let an opponent inside the area" % i)
 
 
@@ -368,9 +368,9 @@ func test_the_team_standoff_award_pushes_a_teammate_out_to_335() -> void:
 		mate.pos = spot + Vector2(1.0, 0.0)
 		mate.target = spot
 		eng._hold_team_standoff(kind, 0, spot, [])
-		assert_gte(mate.pos.distance_to(spot), MatchRestarts.TEAM_STANDOFF + 0.34,
+		assert_gte(mate.pos.distance_to(spot), MatchRestartGeometry.TEAM_STANDOFF + 0.34,
 			"the %s award did not push a teammate out to 3.35 m" % kind)
-		assert_gte(mate.target.distance_to(spot), MatchRestarts.TEAM_STANDOFF,
+		assert_gte(mate.target.distance_to(spot), MatchRestartGeometry.TEAM_STANDOFF,
 			"the %s award left a teammate target inside 3.0 m" % kind)
 
 
@@ -447,17 +447,17 @@ func test_a_mid_restart_move_reapplies_the_box_hold() -> void:
 	eng.ball.last_touch_team = 1
 	eng._start_restart("goal_kick", 0, eng.goal_kick_pos(0))
 	var opp = _outfield(eng, 1)
-	opp.pos = Vector2(MatchRestarts.box_front_x(own_x) - 0.8, eng.W * 0.5)
+	opp.pos = Vector2(MatchRestartGeometry.box_front_x(own_x) - 0.8, eng.W * 0.5)
 	opp.target = Vector2(eng.pitch_x(0, 8.0), eng.W * 0.5)
 	eng._hold_restart_after_move()
-	assert_false(MatchRestarts.box_inside(opp.pos, own_x),
+	assert_false(MatchRestartGeometry.box_inside(opp.pos, own_x),
 		"a mid-restart move left an opponent inside the box")
-	assert_false(MatchRestarts.box_inside(opp.target, own_x),
+	assert_false(MatchRestartGeometry.box_inside(opp.target, own_x),
 		"a mid-restart move left a target inside the box")
 	eng.phase = "play"
-	opp.pos = Vector2(MatchRestarts.box_front_x(own_x) - 0.8, eng.W * 0.5)
+	opp.pos = Vector2(MatchRestartGeometry.box_front_x(own_x) - 0.8, eng.W * 0.5)
 	eng._hold_restart_after_move()
-	assert_true(MatchRestarts.box_inside(opp.pos, own_x),
+	assert_true(MatchRestartGeometry.box_inside(opp.pos, own_x),
 		"the hold kept running after the restart ended")
 
 
@@ -479,7 +479,7 @@ func test_the_opponent_holds_strip_inward_velocity_and_survive_live_chase() -> v
 					opp = q
 					break
 			if kind == "goal_kick":
-				opp.pos = Vector2(MatchRestarts.box_front_x(own_x) - 0.5, eng.W * 0.5)
+				opp.pos = Vector2(MatchRestartGeometry.box_front_x(own_x) - 0.5, eng.W * 0.5)
 				opp.target = Vector2(eng.pitch_x(0, 8.0), eng.W * 0.5)
 				opp.vel = Vector2(-8.0, 0.0)
 			elif kind == "throw_in":
@@ -487,18 +487,18 @@ func test_the_opponent_holds_strip_inward_velocity_and_survive_live_chase() -> v
 				opp.target = spot
 				opp.vel = Vector2(0.0, -8.0)
 			else:
-				var radius: float = MatchRestarts.ring_radius(kind)
+				var radius: float = MatchRestartGeometry.ring_radius(kind)
 				opp.pos = spot + Vector2(-radius, 0.0)
 				opp.target = spot
 				opp.vel = Vector2(8.0, 0.0)
 			for i in range(3):
 				eng.tick()
 				if kind == "goal_kick":
-					assert_false(MatchRestarts.box_inside(opp.pos, own_x),
+					assert_false(MatchRestartGeometry.box_inside(opp.pos, own_x),
 						"%s seed %d tick %d let an opponent inside the area"
 						% [kind, seed_in, i])
 				else:
-					var need: float = MatchRestarts.ring_radius(kind)
+					var need: float = MatchRestartGeometry.ring_radius(kind)
 					assert_gte(opp.pos.distance_to(spot), need - 0.001,
 						"%s seed %d tick %d let an opponent inside the ring"
 						% [kind, seed_in, i])
@@ -519,13 +519,13 @@ func test_the_opponent_holds_keep_the_cleared_state_after_each_full_tick() -> vo
 			if q.team != 1 or q.sent_off or q.is_gk:
 				continue
 			if kind == "goal_kick":
-				q.pos = Vector2(MatchRestarts.box_front_x(own_x), eng.W * 0.5)
+				q.pos = Vector2(MatchRestartGeometry.box_front_x(own_x), eng.W * 0.5)
 				q.vel = Vector2(-6.0, 0.0)
 			elif kind == "throw_in":
 				q.pos = spot + Vector2(0.0, 2.0)
 				q.vel = Vector2(0.0, -6.0)
 			else:
-				var radius: float = MatchRestarts.ring_radius(kind)
+				var radius: float = MatchRestartGeometry.ring_radius(kind)
 				q.pos = spot + Vector2(-radius, 0.0)
 				q.vel = Vector2(6.0, 0.0)
 		eng.tick()
@@ -533,10 +533,10 @@ func test_the_opponent_holds_keep_the_cleared_state_after_each_full_tick() -> vo
 			if q.team != 1 or q.sent_off:
 				continue
 			if kind == "goal_kick":
-				assert_false(MatchRestarts.box_inside(q.pos, own_x),
+				assert_false(MatchRestartGeometry.box_inside(q.pos, own_x),
 					"a full tick let an opponent inside the area")
 			else:
-				assert_gte(q.pos.distance_to(spot), MatchRestarts.ring_radius(kind) - 0.001,
+				assert_gte(q.pos.distance_to(spot), MatchRestartGeometry.ring_radius(kind) - 0.001,
 					"a full tick let an opponent inside the ring")
 
 
@@ -557,7 +557,7 @@ func test_the_team_standoff_holds_over_live_chase_ticks() -> void:
 	mate.vel = Vector2(0.0, -7.0)
 	for i in range(5):
 		eng.tick()
-		assert_gte(mate.pos.distance_to(spot), MatchRestarts.TEAM_STANDOFF - 0.001,
+		assert_gte(mate.pos.distance_to(spot), MatchRestartGeometry.TEAM_STANDOFF - 0.001,
 			"tick %d let a teammate crowd the spot" % i)
 	assert_false(_breach_ids().has(MatchPhaseConstraints.ID_TEAM_STANDOFF),
 		"a chasing teammate standoff breach stuck after the tick")
@@ -570,11 +570,11 @@ func test_the_restart_audit_commits_the_post_move_state() -> void:
 	eng._start_restart("goal_kick", 0, eng.goal_kick_pos(0))
 	eng.restart_timer = 1.0
 	var opp = _outfield(eng, 1)
-	opp.pos = Vector2(MatchRestarts.box_front_x(own_x), eng.W * 0.5)
+	opp.pos = Vector2(MatchRestartGeometry.box_front_x(own_x), eng.W * 0.5)
 	opp.vel = Vector2(-8.0, 0.0)
 	MatchPhaseConstraints.clear()
 	eng.tick()
-	assert_false(MatchRestarts.box_inside(opp.pos, own_x),
+	assert_false(MatchRestartGeometry.box_inside(opp.pos, own_x),
 		"the post-move hold left an opponent inside the box")
 	assert_false(_breach_ids().has(MatchPhaseConstraints.ID_BOX),
 		"the post-move audit faulted the cleared state")
@@ -598,14 +598,14 @@ func test_seeded_inward_chase_never_leaks_after_a_tick() -> void:
 				continue
 			var inward: float = rng.randf_range(4.0, 10.0)
 			if kind == "goal_kick":
-				q.pos = Vector2(MatchRestarts.box_front_x(own_x) - rng.randf_range(0.0, 1.0),
+				q.pos = Vector2(MatchRestartGeometry.box_front_x(own_x) - rng.randf_range(0.0, 1.0),
 					eng.W * 0.5 + rng.randf_range(-4.0, 4.0))
 				q.vel = Vector2(-absf(inward), rng.randf_range(-2.0, 2.0))
 			elif kind == "throw_in":
 				q.pos = spot + Vector2(0.0, rng.randf_range(1.5, 2.0))
 				q.vel = Vector2(rng.randf_range(-2.0, 2.0), -absf(inward))
 			else:
-				var radius: float = MatchRestarts.ring_radius(kind)
+				var radius: float = MatchRestartGeometry.ring_radius(kind)
 				var ang: float = rng.randf_range(-0.5, 0.5)
 				q.pos = spot + Vector2(-cos(ang), sin(ang)) * radius
 				q.vel = Vector2(cos(ang), -sin(ang)) * absf(inward)
@@ -614,10 +614,10 @@ func test_seeded_inward_chase_never_leaks_after_a_tick() -> void:
 			if q.team != 1 or q.sent_off:
 				continue
 			if kind == "goal_kick":
-				assert_false(MatchRestarts.box_inside(q.pos, own_x),
+				assert_false(MatchRestartGeometry.box_inside(q.pos, own_x),
 					"seed %d leaked an opponent into the goal-kick area" % seed_in)
 			else:
-				assert_gte(q.pos.distance_to(spot), MatchRestarts.ring_radius(kind) - 0.001,
+				assert_gte(q.pos.distance_to(spot), MatchRestartGeometry.ring_radius(kind) - 0.001,
 					"seed %d leaked an opponent into the %s ring" % [seed_in, kind])
 
 
@@ -1969,8 +1969,8 @@ func _sequence(seed: int) -> Array:
 			var spot := _spot(kind, team)
 			var restart := {"type": kind, "team": team, "pos": spot,
 				"last_touch": last_touch, "fresh": true,
-				"base_delay": MatchRestarts.wait_for(kind),
-				"timer": MatchRestarts.wait_for(kind)}
+				"base_delay": MatchRestartPace.wait_for(kind),
+				"timer": MatchRestartPace.wait_for(kind)}
 			restart["taker"] = {"id": 7, "team": team, "gk": kind == "goal_kick",
 				"sent_off": false, "number": 5, "dist": 1.0}
 			restart["outfield"] = [{"id": 7, "number": 5, "dist": 1.0},

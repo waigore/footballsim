@@ -213,6 +213,25 @@ func test_turkey_squad_list_reads_the_28_slot_ceiling_and_hides_the_homegrown_fl
 	assert_eq(MarketLists.slots("PL"), 25, "the Premier League squad list ceiling moved")
 
 
+func test_turkish_promotion_prompt_names_the_28_slot_ceiling() -> void:
+	var current = _fresh()
+	var row := PLDatabase.row(
+		"SELECT p.id, p.club_id FROM player p JOIN club c ON c.id = p.club_id "
+		+ "WHERE c.competition_id = 'TSL' AND p.roster = 'academy' ORDER BY p.id LIMIT 1;")
+	assert_false(row.is_empty(), "a Super Lig club has no academy youth")
+	var youth := str(row.get("id", ""))
+	PLDatabase.execute("UPDATE player SET age = 18, date_of_birth = '' WHERE id = ?;", [youth])
+	var flow := WikiPromote.new()
+	var young := flow._body(youth)
+	assert_false(young.contains("of 25"), "an under-21 Turkish promotion named the 25-slot default")
+	assert_true(young.contains("of 28"), "an under-21 Turkish promotion hid the 28-slot ceiling")
+	PLDatabase.execute("UPDATE player SET age = 22, date_of_birth = '' WHERE id = ?;", [youth])
+	var senior := flow._body(youth)
+	assert_false(senior.contains("of 25"), "a senior Turkish promotion named the 25-slot default")
+	assert_true(senior.contains("of 28"), "a senior Turkish promotion hid the 28-slot ceiling")
+	current.close()
+
+
 func test_turkey_is_in_the_wizard_floor_and_cup_choices() -> void:
 	var ids: Array = []
 	for row in LeagueFloors.floor_choices("Turkey"):
