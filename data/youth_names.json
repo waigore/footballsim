@@ -71,6 +71,10 @@
     "first": ["Haruto", "Sota", "Yuto", "Riku", "Kaito", "Ren", "Takumi", "Hayato", "Daiki", "Shota", "Kenta", "Yuki", "Ryota", "Kosei", "Taiga"],
     "last": ["Sato", "Suzuki", "Takahashi", "Tanaka", "Watanabe", "Ito", "Yamamoto", "Nakamura", "Kobayashi", "Kato", "Yoshida", "Yamada", "Sasaki", "Matsumoto", "Inoue"]
   },
+  "South Korea": {
+    "first": ["Min-jun", "Seo-jun", "Do-yun", "Ye-jun", "Si-woo", "Ha-jun", "Ji-ho", "Jun-seo", "Jun-woo", "Hyun-woo", "Ji-hoon", "Woo-jin", "Seung-min", "Tae-yang", "Dong-hyun"],
+    "last": ["Kim", "Lee", "Park", "Choi", "Jung", "Kang", "Cho", "Yoon", "Jang", "Lim", "Han", "Oh", "Seo", "Shin", "Kwon"]
+  },
   "New Zealand": {
     "first": ["Liam", "Oliver", "Jack", "Noah", "Leo", "George", "Charlie", "Tama", "Nikau", "Finn", "Hunter", "Lucas", "Mason", "Ari", "Sam"],
     "last": ["Smith", "Wilson", "Williams", "Brown", "Taylor", "Thompson", "Walker", "Anderson", "Clarke", "Ngata", "Parata", "Tuhoe", "Robinson", "Harris", "King"]
