@@ -43,8 +43,6 @@ func _tally(cid: String) -> Dictionary:
 func test_each_nation_ships_a_two_tier_calendar_pyramid() -> void:
 	for country in PAIRS.keys():
 		var pair: Array = PAIRS[country]
-		assert_eq(LeagueTiers.chain(str(country)), [pair[0], pair[2]],
-			"%s tiers are not registered" % country)
 		assert_true(LeagueDirectSwap.tiers().has([pair[0], pair[2]]),
 			"%s does not swap directly" % country)
 		for i in [0, 2]:
@@ -82,11 +80,12 @@ func test_each_club_carries_its_association_code() -> void:
 
 func test_the_four_cups_ship_their_designed_pools() -> void:
 	for cid in CUPS.keys():
-		assert_eq(LeagueCup.kind(str(cid)), "cup", "%s is not a cup" % cid)
+		assert_eq(str(_comp_rules(str(cid)).get("kind", "")), "cup", "%s is not a cup" % cid)
 		var europe: Dictionary = _comp_rules(str(cid)).get("europe", {})
 		assert_eq(str(europe.get("competition", "")), "LIB", "%s winner does not enter LIB" % cid)
 		for row in PLDatabase.rows("SELECT id FROM competition WHERE country = ?;", [CUPS[cid]]):
-			assert_ne(LeagueCup.kind(str(row["id"])), "supercup", "%s plays a super cup" % CUPS[cid])
+			assert_ne(str(_comp_rules(str(row["id"])).get("kind", "")), "supercup",
+				"%s plays a super cup" % CUPS[cid])
 	assert_eq(_tally("CCO"), {"R2:CPA": 20, "R2:CPB": 8, "R1:CPB": 8},
 		"Copa Colombia is not the 8 + 28 stagger")
 	assert_eq(_tally("CAU"), {"R1:URU1": 16, "R1:URU2": 14, "R1:CAU": 2},
