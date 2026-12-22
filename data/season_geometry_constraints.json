@@ -162,9 +162,21 @@
    "id": "C-GEOM-17",
    "text": "The Australia Cup pool is a valid geometry: where `AUC` is seeded, all 32 clubs enter the round of 32, no other round is pre-seeded, and no New Zealand club enters.",
    "tiers": [
-    "A"
+    "A",
+    "C"
    ],
    "scope": "cup",
+   "owner": "season-geometry"
+  },
+  {
+   "id": "C-GEOM-18",
+   "text": "The live Finals Series is a well-formed bracket: each drawn round holds the ties its `finals` block names, seeded from the final ladder and the winners of the round before (the higher-placed club hosts a single-leg tie, the lower-placed club hosts the first leg of a two-leg tie), no round is drawn before the round ahead of it is won, every winner played the tie, and once the Grand Final is won the season records exactly one Premiers (1st on the ladder) and one Champions (the Grand Final winner); before then it records none.",
+   "tiers": [
+    "A",
+    "B",
+    "C"
+   ],
+   "scope": "finals",
    "owner": "season-geometry"
   }
  ]

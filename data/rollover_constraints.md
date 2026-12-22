@@ -18,7 +18,7 @@ domain owns and must not restate it:
 
 | ID | Meaning | Tiers |
 |----|---------|-------|
-| C-ROLL-01 | On a single-continent save `season_index` and `season_label` move together by exactly one; on a multi-cycle save (Europe, South America, Norwegian calendar year) the finishing cycle's pair moves by one while every other cycle's pair is unchanged, and `current_date` never moves backward. | A, C |
+| C-ROLL-01 | On a single-continent save `season_index` and `season_label` move together by exactly one; on a multi-cycle save (Europe, South America, Norwegian calendar year, Australian winter-to-autumn cycle) the finishing cycle's pair moves by one while every other cycle's pair is unchanged, and `current_date` never moves backward. | A, C |
 | C-ROLL-02 | Every declared step runs exactly once, in the declared order, and the trace holds one row per step; on a multi-cycle save each step is scoped to the finishing cycle. | A, C |
 
 ## Checker
