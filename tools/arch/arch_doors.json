@@ -89,6 +89,11 @@
       "path": "scripts/ui/wiki_doors.gd",
       "class_name": "WikiDoors",
       "router": ""
+    },
+    {
+      "path": "scripts/ui/wiki_link_doors.gd",
+      "class_name": "WikiLinkDoors",
+      "router": ""
     }
   ],
   "branch_exceptions": {}
