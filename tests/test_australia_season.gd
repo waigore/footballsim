@@ -177,6 +177,11 @@ func _all_drawn() -> Array:
 	return ids
 
 
+func _club_name(club_id: String) -> String:
+	return str(PLDatabase.row("SELECT name FROM club WHERE id = ?;", [club_id])
+		.get("name", club_id))
+
+
 func _ladder(season) -> Array:
 	season.record.standings.recompute()
 	var out: Array = []
@@ -203,6 +208,35 @@ func test_a_dead_level_ladder_falls_to_seeded_lots_then_fair_play() -> void:
 	assert_eq(str(booked[booked.size() - 1]), leader, "a booking did not drop the leader on Fair Play")
 	assert_eq(int(LadderTiebreak.fair_play("ALM", [{"club_id": leader}],
 		{"fair_play": {"red": 4}}).get(leader, 0)), 1, "a yellow is not one Fair Play point")
+
+
+func test_asian_bands_skip_new_zealand_and_pass_acl_two_down_without_the_cup() -> void:
+	var season = _fresh("afc_bands", SOLO_SNAP)
+	_all_drawn()
+	var ladder := _ladder(season)
+	var projected := CompetitionProjection.project(season, "ALM")
+	var eligible: Array = []
+	var bands := {}
+	for row in projected["rows"]:
+		var club := str((row as Dictionary)["club_id"])
+		bands[club] = str((row as Dictionary).get("continental_comp", ""))
+		if str(PLDatabase.row("SELECT country FROM club WHERE id = ?;", [club])
+				.get("country", "")) == "AUS":
+			eligible.append(club)
+		elif bands[club] != "":
+			fail("New Zealand's %s holds an Asian band" % club)
+	assert_eq([bands[eligible[0]], bands[eligible[1]], bands[eligible[2]]],
+		["ACLE", "ACLE", "ACL2"], "the Asian bands do not follow the eligible ladder")
+	assert_eq(bands[eligible[3]], "", "a fourth eligible club holds an Asian band")
+	var notes: Array = projected["notes"]
+	assert_has(notes, "AUSTRALIA CUP OFF · ACL TWO PASSES TO THE 3RD ELIGIBLE CLUB",
+		"the cup-off pass-down is not noted")
+	for i in 3:
+		var club := str(ladder[i])
+		if not eligible.has(club):
+			assert_has(notes, "%s · NZL · INELIGIBLE FOR AFC" % _club_name(club),
+				"a top-three New Zealand club is not flagged")
+	assert_false(CompetitionProjectionAfc.applies("PL"), "Asian bands leaked into England")
 
 
 func test_the_ladder_rules_name_finals_places_and_twelve_steps() -> void:
@@ -349,6 +383,18 @@ func test_the_australia_cup_crowns_one_winner_and_redraws_on_its_own_rollover() 
 	assert_ne(winner, "", "the Australia Cup crowned nobody")
 	assert_ne(str(PLDatabase.row("SELECT country FROM club WHERE id = ?;", [winner])
 		.get("country", "")), "NZL", "a New Zealand club won the Australia Cup")
+	var stub := int(PLDatabase.row("SELECT stub FROM club WHERE id = ?;", [winner])
+		.get("stub", 0)) == 1
+	assert_eq(CompetitionProjectionAfc.two_holder(season, [winner, "x", "y"]),
+		winner if stub else "y", "a qualified cup winner did not pass ACL Two down the ladder")
+	assert_eq(CompetitionProjectionAfc.two_holder(season, ["x", "y", "z", winner]), winner,
+		"the Australia Cup winner did not hold ACL Two")
+	var notes: Array = CompetitionProjection.project(season, "ALM")["notes"]
+	if stub:
+		assert_has(notes, "ACL TWO · %s · AUSTRALIA CUP WINNER" % _club_name(winner),
+			"the stub cup winner is not named on the rules")
+	assert_false(notes.has("ACL TWO · AUSTRALIA CUP WINNER TO BE DECIDED"),
+		"a crowned Australia Cup still reads undecided")
 	_finish("ALM")
 	assert_true(SeasonHemisphere.finished(season, SeasonHemisphere.AUSTRALIA),
 		"the Australian cycle is not finished")
