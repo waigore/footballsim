@@ -311,6 +311,36 @@ func test_the_finals_series_crowns_champions_apart_from_the_premiers() -> void:
 		.get("n", 0)), 0, "the finals ties survived the rollover")
 
 
+func test_the_australia_cup_crowns_one_winner_and_redraws_on_its_own_rollover() -> void:
+	var season := TestCupMint.create("_auc_mixed", "generated", "fixture_days", 2605,
+		["PL", "ALM"], true, ["Australia"])
+	assert_not_null(season, "the mixed cup save was not created")
+	opened.append(season)
+	assert_eq(SeasonHemisphere.cups(season, SeasonHemisphere.AUSTRALIA), ["AUC"],
+		"the Australia Cup does not ride the Australian cycle")
+	TestCupMint.crown_cups(season, ["AUC"])
+	var winner := LeagueCupState.winner("AUC")
+	assert_ne(winner, "", "the Australia Cup crowned nobody")
+	assert_ne(str(PLDatabase.row("SELECT country FROM club WHERE id = ?;", [winner])
+		.get("country", "")), "NZL", "a New Zealand club won the Australia Cup")
+	_finish("ALM")
+	assert_true(SeasonHemisphere.finished(season, SeasonHemisphere.AUSTRALIA),
+		"the Australian cycle is not finished")
+	var result := _roll(season)
+	assert_eq(str(result.get("hemisphere", "")), SeasonHemisphere.AUSTRALIA,
+		"the wrong cycle rolled")
+	assert_eq(int(result.get("pools", 0)), 1, "the Australian rollover did not rebuild one pool")
+	assert_eq(LeagueCupState.winner("AUC"), "", "last season's Australia Cup survived the rollover")
+	var rows := PLDatabase.rows("SELECT kickoff FROM league_fixture "
+		+ "WHERE competition_id = 'AUC' AND stage = 'R32';")
+	assert_eq(rows.size(), 16, "the scoped rollover did not redraw the Australia Cup")
+	for row in rows:
+		assert_true(str(row["kickoff"]).begins_with("2027-07"),
+			"the next Australia Cup round of 32 is not in July 2027")
+	assert_eq(GeometryCupScopes.australia_cup_breaches(), [],
+		"the rebuilt Australia Cup pool breaches its geometry")
+
+
 func test_the_landing_only_pulls_the_australian_cycle_back_to_june() -> void:
 	var season = _fresh("landing", MIXED_SNAP)
 	assert_eq(SeasonHemisphere.landing(season, SeasonHemisphere.AUSTRALIA, "2027-10-23"),

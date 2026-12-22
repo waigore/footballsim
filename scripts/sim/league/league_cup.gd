@@ -20,6 +20,7 @@ const COUNTRY_LEAGUES := {
 	"Norway": ["ELS", "OBO"],
 	"Austria": ["ABL", "AL2"],
 	"Poland": ["EKS", "PL1"],
+	"Australia": ["ALM"],
 }
 
 const LEAGUE_TIER := {

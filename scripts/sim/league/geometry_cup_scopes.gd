@@ -6,7 +6,8 @@ const FIELDS := {
 	"GFC": 50, "CZC": 48, "OFC": 64, "PP": 64, "CCO": 36, "CAU": 32, "CEC": 32, "CCH": 32,
 	"AUC": 32,
 }
-const NO_SUPER_CUP := ["Czechia", "Austria", "Colombia", "Uruguay", "Ecuador", "Chile"]
+const NO_SUPER_CUP := ["Czechia", "Austria", "Colombia", "Uruguay", "Ecuador", "Chile",
+	"Australia"]
 
 
 static func cup_breaches() -> Array:
