@@ -286,8 +286,7 @@ static func open(slug: String) -> LeagueSeasonCore:
 	season.record.standings.recompute()
 
 
-	ScottishSplit.recover(season)
-	GreekSplit.recover(season)
+	LeagueSplits.recover(season)
 
 
 	season.record.interest.force_watch()

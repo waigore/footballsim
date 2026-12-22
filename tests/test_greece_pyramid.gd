@@ -305,7 +305,7 @@ func test_reopen_installs_the_split_from_the_lock() -> void:
 	PLDatabase.execute(
 		"DELETE FROM league_fixture WHERE competition_id = 'GSL' AND matchday > 26;")
 	assert_false(GreekSplit.post_installed(season), "the post-split fixtures remained")
-	GreekSplit.recover(season)
+	LeagueSplits.recover(season)
 	assert_true(GreekSplit.post_installed(season), "reopen did not install the split")
 	assert_eq(_post_count(), 54, "reopen did not restore 54 fixtures")
 	assert_true(bool(GreekSplit.locked(season.save, "GSL").get("settled", false)),

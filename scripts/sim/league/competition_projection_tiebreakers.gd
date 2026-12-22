@@ -32,7 +32,7 @@ static func pick(competition_id: String, rules: Dictionary) -> Array:
 		return GREEK if competition_id == "GSL" else GREEK_TWO
 	if country == "Turkey":
 		return TURKEY
-	if country == "Czechia":
+	if country == "Czechia" or country == "Poland":
 		return CZECH
 	if country == "Austria":
 		return AUSTRIA

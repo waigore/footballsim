@@ -192,6 +192,14 @@ ACCESS = {
         "UEL": {"PO": [("cup", "NMC")], "Q2": [("place", 3)]},
         "UECL": {"Q2MP": [("place", 4)]},
     },
+    # Poland at frozen rank 15 (#1902): 1st to UCL Q2 champions path, 2nd to
+    # UCL Q2 league path, the Puchar Polski winner to UEL Q3 main path, and
+    # 3rd and 4th to UECL Q2 main path.
+    "POL": {
+        "UCL": {"Q2CH": [("place", 1)], "Q2LP": [("place", 2)]},
+        "UEL": {"Q3MP": [("cup", "PP")]},
+        "UECL": {"Q2MP": [("place", 3), ("place", 4)]},
+    },
 }
 
 ## The top division each shipped association enters Europe from, keyed the way
@@ -199,7 +207,7 @@ ACCESS = {
 ASSOCIATION_LEAGUE = {"ENG": "PL", "ESP": "LL", "GER": "BL", "ITA": "SA", "NED": "ER",
                       "FRA": "FL", "POR": "LP1", "BEL": "JP", "SCO": "SPL",
                       "TUR": "TSL", "GRE": "GSL", "CZE": "CZ1",
-                      "AUT": "ABL", "NOR": "ELS"}
+                      "AUT": "ABL", "NOR": "ELS", "POL": "EKS"}
 
 ## Clubs that already ship in a domestic tier, keyed by the name the UEFA entrant
 ## list uses where it differs from the seed.

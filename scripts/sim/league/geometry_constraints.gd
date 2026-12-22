@@ -20,6 +20,7 @@ const ID_PROJECTION := "C-GEOM-11"
 const ID_SPLIT := "C-GEOM-12"
 const ID_TURKEY := "C-GEOM-13"
 const ID_NORWAY := "C-GEOM-14"
+const ID_POLAND := "C-GEOM-15"
 
 const FAC_EARLY := ["R1", "R2", "R3", "R4", "R5"]
 
@@ -55,7 +56,8 @@ static func registry_counts() -> Dictionary:
 
 static func checked_ids() -> Array:
 	return [ID_MEMBERSHIP, ID_EUROPE, ID_DEEPEST, ID_BALANCE, ID_CUP, ID_HOST, ID_PERIODS,
-		ID_ACCESS, ID_SPAIN, ID_FILIAL, ID_PROJECTION, ID_SPLIT, ID_TURKEY, ID_NORWAY]
+		ID_ACCESS, ID_SPAIN, ID_FILIAL, ID_PROJECTION, ID_SPLIT, ID_TURKEY, ID_NORWAY,
+		ID_POLAND]
 
 
 static func _check_projection(ctx: Dictionary) -> Array:

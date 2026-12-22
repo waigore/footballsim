@@ -181,6 +181,8 @@ func back_press() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if debug != null and debug.blocks_scene_input(event):
+		return
 	input.handle(event)
 
 func _click(p: Vector2) -> void:

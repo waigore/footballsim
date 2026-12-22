@@ -38,7 +38,7 @@ func _start_restart(kind: String, team: int, pos: Vector2,
 	for q in players:
 		q.offside_flag = false
 	var taker = _restart_taker(kind, team, pos)
-	var d := MatchRestarts.wait_for(kind)
+	var d := MatchRestartPace.wait_for(kind)
 	match kind:
 		"corner":
 			stats[team]["corners"] += 1
@@ -132,7 +132,7 @@ func _update_restart(dt: float) -> void:
 					_narrate("restart_wait", {"restart": str(restart["type"]),
 						"team_short": teams[restart["team"]]["data"]["short"],
 						"taker": taker.name if taker != null else ""}), int(restart["team"]), taker)
-			if MatchRestarts.earns_significant_restart(half, added, str(restart["type"]),
+			if MatchRestartPace.earns_significant_restart(half, added, str(restart["type"]),
 					float(restart["wait"]), bool(restart.get("credited", false))):
 				_credit_stoppage("significant_restart", str(restart["type"]), false, {
 					"wait": float(restart["wait"]), "half": half,

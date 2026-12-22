@@ -8,6 +8,8 @@ static var on_hide: Callable = Callable()
 
 static var on_shown: Callable = Callable()
 
+static var on_height: Callable = Callable()
+
 
 static func available() -> bool:
 	return DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD)
@@ -17,6 +19,14 @@ static func shown() -> bool:
 	if on_shown.is_valid():
 		return bool(on_shown.call())
 	return available() and DisplayServer.virtual_keyboard_get_height() > 0
+
+
+static func height() -> float:
+	if on_height.is_valid():
+		return float(on_height.call())
+	if not available():
+		return 0.0
+	return float(DisplayServer.virtual_keyboard_get_height())
 
 
 static func show_field(text: String, frame: Rect2, max_length: int) -> bool:

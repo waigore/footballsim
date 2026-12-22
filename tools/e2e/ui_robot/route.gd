@@ -1,0 +1,454 @@
+class_name UiRobotRoute
+extends RefCounted
+
+const MAX_CONTINUE_STEPS := 14
+
+var driver: UiRobotDriver = null
+var script_to_ids: Dictionary = {}
+var visited: Dictionary = {}
+var findings: Array = []
+var wall_deadline_msec := 0
+
+
+func _init(driver_in: UiRobotDriver, script_map: Dictionary, deadline_msec: int) -> void:
+	driver = driver_in
+	script_to_ids = script_map
+	wall_deadline_msec = deadline_msec
+
+
+func run_full_route() -> bool:
+	if not await _run_shell():
+		return false
+	if not await _run_season_start():
+		return false
+	if not await _run_league_loop():
+		return false
+	if not await _run_encyclopedia():
+		return false
+	if not await _run_match_loop():
+		return false
+	return true
+
+
+func _wall_ok() -> bool:
+	return wall_deadline_msec <= 0 or Time.get_ticks_msec() < wall_deadline_msec
+
+
+func _record(list: Array) -> void:
+	for f in list:
+		var row: Dictionary = f.duplicate()
+		row["viewport"] = driver.viewport_name
+		row["seed"] = driver.seed_value
+		findings.append(row)
+
+
+func _audit_current_surface() -> String:
+	var sid := UiRobotAudit.resolve_screen_id(driver.scene, script_to_ids)
+	if not sid.is_empty():
+		visited[sid] = true
+	var surface := _collect_surface_doors()
+	var doors: Array = surface.get("doors", [])
+	var hit_fn: Callable = surface.get("hit_fn", Callable())
+	var root_ctrl: Control = surface.get("root", null)
+	var is_match := sid == "match-hud" or sid == "match-hud-hidden"
+	var dvp := driver.active_design_vp()
+	var bounds := Rect2(Vector2.ZERO, dvp)
+	_record(UiRobotAudit.check_occlusion(sid, doors, hit_fn, null))
+	_record(UiRobotAudit.check_clipped_controls(
+		sid, doors, bounds, bool(surface.get("scroll_v", false)), bool(surface.get("scroll_h", false))))
+	_record(UiRobotAudit.check_clipped_labels(sid, root_ctrl))
+	_record(UiRobotAudit.check_overlaps(sid, doors))
+	_record(UiRobotAudit.check_touch_ergonomics(sid, doors, driver.is_touch, is_match))
+	await _audit_scroll_if_overflowed(sid, surface)
+	return sid
+
+
+func _audit_scroll_if_overflowed(sid: String, surface: Dictionary) -> void:
+	var body = surface.get("league_body", null)
+	if body != null and body.can_scroll():
+		var before := float(body.scroll)
+		var pt := Vector2(body.position.x + body.size.x * 0.5, body.position.y + body.size.y * 0.5)
+		if driver.is_touch:
+			await driver.drag_design(pt + Vector2(0, 60), pt - Vector2(0, 60))
+		else:
+			await driver.wheel_design(pt, 4, true)
+		var after := float(body.scroll)
+		var moved := absf(after - before)
+		if moved > 0.0:
+			if driver.is_touch:
+				await driver.drag_design(pt - Vector2(0, 60), pt + Vector2(0, 60))
+			else:
+				await driver.wheel_design(pt, 4, false)
+		_record(UiRobotAudit.check_scroll_surface(sid, "LeagueBody", {
+			"overflow_v": true,
+			"can_scroll_v": body.can_scroll(),
+			"moved_v": moved,
+		}))
+	var wbody = surface.get("wiki_body", null)
+	if wbody != null and wbody.has_method("max_scroll") and float(wbody.max_scroll()) > 4.0:
+		var before := float(wbody.scroll)
+		var pt := Vector2(driver.active_design_vp().x * 0.5, driver.active_design_vp().y * 0.5)
+		if driver.is_touch:
+			await driver.drag_design(pt + Vector2(0, 60), pt - Vector2(0, 60))
+		else:
+			await driver.wheel_design(pt, 4, true)
+		var after := float(wbody.scroll)
+		var moved := absf(after - before)
+		_record(UiRobotAudit.check_scroll_surface(sid, "WikiBody", {
+			"overflow_v": true,
+			"can_scroll_v": true,
+			"moved_v": moved,
+		}))
+
+
+func _collect_surface_doors() -> Dictionary:
+	var where := DebugScreens.current(driver.scene)
+	if where.begins_with("shell:") and driver.scene.menus != null and driver.scene.menus.shell != null:
+		var sh = driver.scene.menus.shell
+		var doors: Array = []
+		if sh.screen == AppShell.SCREEN_MENU and sh.menu != null:
+			var by_id = sh.menu.get("_by_id")
+			if by_id is Dictionary:
+				for k in by_id.keys():
+					var ctrl: Control = by_id[k]
+					if ctrl != null and ctrl.visible:
+						doors.append({
+							"id": str(k),
+							"rect": Rect2(ctrl.position, ctrl.size),
+							"visible": true,
+							"disabled": false,
+							"node": ctrl,
+						})
+		elif sh.screen == AppShell.SCREEN_SETTINGS and sh.settings != null:
+			var back_btn = sh.settings.get("_back")
+			if back_btn is Control and back_btn.visible:
+				doors.append({
+					"id": "back",
+					"rect": Rect2(back_btn.position, back_btn.size),
+					"visible": true,
+					"disabled": false,
+					"node": back_btn,
+				})
+		elif sh.screen == AppShell.SCREEN_CONFIRM and sh.confirm != null:
+			doors = _collect_confirm_doors(sh.confirm)
+		return {
+			"doors": doors,
+			"hit_fn": Callable(sh, "button_at"),
+			"root": sh,
+			"scroll_v": false,
+			"scroll_h": false,
+		}
+	if where.begins_with("league:") and driver.scene.menus != null and driver.scene.menus.league != null:
+		var ls = driver.scene.menus.league.screen
+		var body = ls.body
+		var scroll_v: bool = body != null and bool(body.can_scroll())
+		var scroll_h: bool = body != null and float(body.max_hscroll()) > 0.0
+		return {
+			"doors": _visible_league_doors(ls),
+			"hit_fn": Callable(ls, "button_at") if ls.has_method("button_at") else Callable(),
+			"root": ls,
+			"scroll_v": scroll_v,
+			"scroll_h": scroll_h,
+			"league_body": body,
+		}
+	if where == "wiki" and driver.scene.wiki_host != null and driver.scene.wiki_host.screen != null:
+		var ws = driver.scene.wiki_host.screen
+		return {
+			"doors": _norm_doors(ws.buttons if ws.get("buttons") != null else []),
+			"hit_fn": Callable(),
+			"root": ws,
+			"scroll_v": true,
+			"scroll_h": false,
+			"wiki_body": ws.get("body"),
+		}
+	if where == "fixture_select" and driver.scene.selector != null:
+		var sel = driver.scene.selector
+		return {
+			"doors": _norm_doors(sel.buttons if sel.get("buttons") != null else []),
+			"hit_fn": Callable(sel, "button_at") if sel.has_method("button_at") else Callable(),
+			"root": sel,
+			"scroll_v": false,
+			"scroll_h": false,
+		}
+	if where == "prematch" and driver.scene.prematch != null and driver.scene.prematch.screen != null:
+		var pm = driver.scene.prematch.screen
+		return {
+			"doors": _norm_doors(pm.buttons if pm.get("buttons") != null else []),
+			"hit_fn": Callable(pm, "button_at") if pm.has_method("button_at") else Callable(),
+			"root": pm,
+			"scroll_v": false,
+			"scroll_h": false,
+		}
+	if where == "match" and driver.scene.hud != null:
+		var h = driver.scene.hud
+		return {
+			"doors": _norm_doors(h.buttons if h.get("buttons") != null else []),
+			"hit_fn": Callable(),
+			"root": h,
+			"scroll_v": false,
+			"scroll_h": false,
+		}
+	return {"doors": [], "hit_fn": Callable(), "root": null}
+
+
+func _collect_confirm_doors(confirm: Control) -> Array:
+	var out: Array = []
+	var stack: Array = [confirm]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		if n is DoorButton and n.visible:
+			var ctrl: Control = n
+			var r: Rect2 = ctrl.get_global_rect()
+			var txt := str(n.text).to_upper()
+			var id := "cancel" if txt.contains("CANCEL") or txt.contains("NO") else "confirm"
+			out.append({
+				"id": id,
+				"rect": r,
+				"visible": true,
+				"disabled": false,
+				"node": n,
+			})
+		for ch in n.get_children():
+			stack.append(ch)
+	return out
+
+
+func _visible_league_doors(ls) -> Array:
+	var out: Array = []
+	var dvp: Vector2 = ls.design_vp()
+	var vp_rect := Rect2(Vector2.ZERO, dvp)
+	var body_rect := Rect2(ls.body.position, ls.body.size) if ls.body != null else vp_rect
+	var raw: Array = ls.buttons if ls.get("buttons") != null else []
+	for item in raw:
+		if not (item is Dictionary):
+			continue
+		var id := str(item.get("id", ""))
+		if id.is_empty() or id == "search:field":
+			continue
+		var rect: Rect2 = item.get("rect", Rect2())
+		var is_pinned := bool(item.get("pinned", false))
+		if not is_pinned and ls.body != null:
+			if not body_rect.has_point(rect.get_center()):
+				continue
+		elif not vp_rect.has_point(rect.get_center()):
+			continue
+		out.append({
+			"id": id,
+			"rect": rect,
+			"visible": true,
+			"disabled": bool(item.get("disabled", false)),
+			"calendar_cell": id.begins_with("cal:"),
+		})
+	return out
+
+
+func _norm_doors(raw: Array) -> Array:
+	var out: Array = []
+	for item in raw:
+		if not (item is Dictionary):
+			continue
+		var id := str(item.get("id", ""))
+		if id.is_empty():
+			continue
+		out.append({
+			"id": id,
+			"rect": item.get("rect", Rect2()),
+			"visible": bool(item.get("visible", true)),
+			"disabled": bool(item.get("disabled", false)),
+		})
+	return out
+
+
+func _find_door(doors: Array, id_exact: String = "", id_prefix: String = "") -> Dictionary:
+	for d in doors:
+		var id := str(d.get("id", ""))
+		if not id_exact.is_empty() and id == id_exact:
+			return d
+		if not id_prefix.is_empty() and id.begins_with(id_prefix):
+			return d
+	return {}
+
+
+func _click_door_by_id(id_exact: String, id_prefix: String = "") -> bool:
+	var surface := _collect_surface_doors()
+	var d := _find_door(surface.get("doors", []), id_exact, id_prefix)
+	if d.is_empty():
+		return false
+	var rect: Rect2 = d["rect"]
+	await driver.click_design(rect.get_center())
+	await driver.frames(3)
+	return true
+
+
+func _run_shell() -> bool:
+	if not _wall_ok():
+		return false
+	await _audit_current_surface()
+	if await _click_door_by_id("settings"):
+		await _audit_current_surface()
+		await _click_door_by_id("back")
+	if await _click_door_by_id("quit"):
+		await _audit_current_surface()
+		await _click_door_by_id("cancel")
+		if UiRobotAudit.resolve_screen_id(driver.scene, script_to_ids) == "quit-confirm":
+			await driver.key_press(KEY_ESCAPE)
+	return true
+
+
+func _run_season_start() -> bool:
+	if not _wall_ok():
+		return false
+	if await _click_door_by_id("load_league"):
+		await driver.wait_not_busy()
+		await _audit_current_surface()
+		if not await _click_door_by_id("back"):
+			await driver.key_press(KEY_ESCAPE)
+	if await _click_door_by_id("new_league"):
+		await driver.wait_not_busy()
+		await _audit_current_surface()
+		if not await _click_door_by_id("start:create"):
+			await _click_door_by_id("", "create")
+		var ok := await driver.wait_not_busy(600)
+		_record(UiRobotAudit.check_flow_health("new-league", not ok, "Create Season stalled"))
+		await driver.frames(4)
+	if UiRobotAudit.resolve_screen_id(driver.scene, script_to_ids) == "league-setup":
+		await _audit_current_surface()
+		await _click_door_by_id("", "setup:follow:")
+		if not await _click_door_by_id("setup:start"):
+			await _click_door_by_id("setup:skip")
+		var ok := await driver.wait_not_busy(360)
+		_record(UiRobotAudit.check_flow_health("league-setup", not ok, "Start Season stalled"))
+		await driver.frames(4)
+	return true
+
+
+func _run_league_loop() -> bool:
+	if not _wall_ok():
+		return false
+	await _audit_current_surface()
+	var saw_report := false
+	for step in range(MAX_CONTINUE_STEPS):
+		if not _wall_ok():
+			return false
+		var sid := UiRobotAudit.resolve_screen_id(driver.scene, script_to_ids)
+		if sid == "match-report":
+			saw_report = true
+			await _audit_current_surface()
+			break
+		if sid == "league-interest-news":
+			await _audit_current_surface()
+		if not await _click_door_by_id("continue"):
+			if not await _click_door_by_id("", "continue"):
+				break
+		var ok := await driver.wait_not_busy(600)
+		_record(UiRobotAudit.check_flow_health(sid, not ok, "CONTINUE stalled"))
+		await driver.frames(3)
+		if UiRobotAudit.resolve_screen_id(driver.scene, script_to_ids) == "match-report":
+			saw_report = true
+			await _audit_current_surface()
+			break
+	var ls = driver._league_screen()
+	if ls != null and ls.get("panel") != null:
+		var items: Array = ls.panel.items()
+		for idx in range(items.size()):
+			if not _wall_ok():
+				return false
+			var nav_id := str(items[idx].get("id", ""))
+			if nav_id.is_empty():
+				continue
+			ls.panel.open()
+			ls.panel.settle()
+			ls.queue_redraw()
+			await driver.frames(2)
+			var prect: Rect2 = ls.panel.item_rect(ls.design_vp(), idx)
+			await driver.click_design(prect.get_center())
+			ls.panel.close()
+			ls.panel.settle()
+			await driver.frames(3)
+			await driver.wait_not_busy()
+			var cur := await _audit_current_surface()
+			if cur == "league-table":
+				if await _click_door_by_id("rules") or await _click_door_by_id("", "rules"):
+					await _audit_current_surface()
+					await _click_door_by_id("back")
+				if not visited.has("encyclopedia"):
+					await _run_encyclopedia()
+			elif cur == "league-transfers":
+				_scroll_league_door_into_view(ls, "transfer:news")
+				await driver.frames(2)
+				if await _click_door_by_id("transfer:news") or await _click_door_by_id("", "transfer:news"):
+					await _audit_current_surface()
+					await _click_door_by_id("back")
+	return true
+
+
+func _scroll_league_door_into_view(ls, target_id: String) -> void:
+	if ls == null or ls.body == null:
+		return
+	var raw: Array = ls.buttons if ls.get("buttons") != null else []
+	for item in raw:
+		if item is Dictionary and str(item.get("id", "")) == target_id:
+			var rect: Rect2 = item.get("rect", Rect2())
+			var target_y := maxf(0.0, rect.position.y - ls.body.position.y - ls.body.size.y * 0.4)
+			ls.body.scroll_to(target_y)
+			return
+
+
+func _run_encyclopedia() -> bool:
+	if not _wall_ok():
+		return false
+	if await _click_door_by_id("", "club:"):
+		await driver.frames(4)
+		await _audit_current_surface()
+		if await _click_door_by_id("", "player:"):
+			await driver.frames(4)
+			await _audit_current_surface()
+		await driver.key_press(KEY_ESCAPE)
+		await driver.frames(3)
+		if UiRobotAudit.resolve_screen_id(driver.scene, script_to_ids) == "encyclopedia":
+			await driver.key_press(KEY_ESCAPE)
+			await driver.frames(3)
+	return true
+
+
+func _run_match_loop() -> bool:
+	if not _wall_ok():
+		return false
+	if driver.scene.menus != null:
+		if driver.scene.menus.league != null and driver.scene.menus.league.has_method("close"):
+			driver.scene.menus.league.close()
+		driver.scene.menus.open_menu()
+		await driver.frames(3)
+	if not await _click_door_by_id("start"):
+		driver.scene.open_select(true)
+	await driver.frames(4)
+	await _audit_current_surface()
+	if not await _click_door_by_id("confirm"):
+		await driver.key_press(KEY_ENTER)
+	if UiRobotAudit.resolve_screen_id(driver.scene, script_to_ids) == "fixture-picker":
+		await driver.key_press(KEY_ENTER)
+	await driver.frames(4)
+	if UiRobotAudit.resolve_screen_id(driver.scene, script_to_ids) == "pre-match":
+		await _audit_current_surface()
+		if not await _click_door_by_id("kick"):
+			await driver.key_press(KEY_ENTER)
+		if UiRobotAudit.resolve_screen_id(driver.scene, script_to_ids) == "pre-match":
+			await driver.key_press(KEY_ENTER)
+		await driver.frames(5)
+	if UiRobotAudit.resolve_screen_id(driver.scene, script_to_ids) == "match-hud":
+		await _audit_current_surface()
+		if not await _click_door_by_id("hud_toggle"):
+			await driver.key_press(KEY_H)
+		await driver.frames(3)
+		await _audit_current_surface()
+		if not await _click_door_by_id("hud_toggle"):
+			await driver.key_press(KEY_H)
+		await driver.frames(3)
+		if driver.scene.get("playback") != null:
+			driver.scene.playback.skip()
+			await driver.frames(6)
+			await _audit_current_surface()
+	if driver.scene.menus != null:
+		driver.scene.menus.open_menu()
+		await driver.frames(3)
+	return true

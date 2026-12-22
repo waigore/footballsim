@@ -152,6 +152,18 @@
    ]
   },
   {
+   "name": "poland_playoff_geometry",
+   "expected": [
+    "C-GEOM-15"
+   ],
+   "scope": "pyramid",
+   "sql": [
+    {
+     "sql": "UPDATE league_rules SET playoff_format = 'poland_pl1' WHERE competition_id = 'CH';"
+    }
+   ]
+  },
+  {
    "name": "control_noop",
    "expected": [
     "C-GEOM-01"
