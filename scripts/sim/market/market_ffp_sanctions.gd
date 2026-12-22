@@ -150,6 +150,9 @@ static func settle(save: LeagueSave, date: String) -> Dictionary:
 				if book(club_id, league, points, MarketFFP.BREACH, date, target):
 					booked += 1
 				MarketNews.ffp(MarketNews.FFP_BOOK, club_id, points, date, target)
+			elif league != "" and MarketSalaryCap.persists(club_id, league):
+				if book(club_id, league, points, MarketSalaryCap.SALARY, date, target):
+					booked += 1
 			else:
 				voided += _void(club_id, target, date)
 	PLDatabase.transaction("COMMIT;")
