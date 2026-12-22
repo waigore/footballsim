@@ -5,8 +5,11 @@ extends RefCounted
 const EUROPE := "europe"
 const SOUTH_AMERICA := "south_america"
 const NORWAY := "norway"
+const AUSTRALIA := "australia"
 
-const CYCLES := [EUROPE, SOUTH_AMERICA, NORWAY]
+const CYCLES := [EUROPE, SOUTH_AMERICA, NORWAY, AUSTRALIA]
+const SPLIT_YEAR := [EUROPE, AUSTRALIA]
+const ROLLOVER_DAY := {AUSTRALIA: "06-15"}
 
 const CALENDAR_LEAGUES := ["ELS", "OBO"]
 const KEY_LABEL := "season_label_%s"
@@ -45,6 +48,21 @@ static func _cycle_for(competition_id: String) -> String:
 		if CYCLES.has(cycle):
 			return cycle
 	return EUROPE
+
+
+static func split_year(hemisphere: String) -> bool:
+	return SPLIT_YEAR.has(hemisphere)
+
+
+static func landing(season: LeagueSeason, hemisphere: String, next: String) -> String:
+	var cycle := hemisphere
+	if cycle == "":
+		var all := cycles(season)
+		cycle = str(all[0]) if all.size() == 1 else ""
+	if not ROLLOVER_DAY.has(cycle) or next.length() < 4:
+		return next
+	var anchor := "%s-%s" % [next.left(4), str(ROLLOVER_DAY[cycle])]
+	return anchor if anchor < next else next
 
 
 static func trace_key(hemisphere: String) -> String:

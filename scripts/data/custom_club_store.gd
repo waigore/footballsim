@@ -55,9 +55,10 @@ static func read_path(path: String, expected_id: String = "") -> Dictionary:
 	var text := FileAccess.get_file_as_string(path)
 	var json := JSON.new()
 	if text.strip_edges() == "" or json.parse(text) != OK:
-		var line := json.get_error_line() if text.strip_edges() != "" else 0
-		base["errors"] = ["file: not readable JSON (line %d: %s)" % [line,
-			json.get_error_message() if line > 0 else "empty file"]]
+		var blank := text.strip_edges() == ""
+		base["errors"] = ["file: not readable JSON (line %d: %s)" % [
+			maxi(json.get_error_line(), 1) if not blank else 0,
+			json.get_error_message() if not blank else "empty file"]]
 		return base
 	var checked := CustomClubSchema.validate(json.data, expected_id)
 	base["ok"] = checked["ok"]
