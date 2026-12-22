@@ -139,7 +139,11 @@
             "order": 1,
             "countries": [
               "Brazil",
-              "Argentina"
+              "Argentina",
+              "Colombia",
+              "Uruguay",
+              "Ecuador",
+              "Chile"
             ]
           },
           {
