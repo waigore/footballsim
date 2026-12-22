@@ -748,8 +748,17 @@ func test_the_overwrite_question_is_a_door_of_its_own() -> void:
 
 func test_market_and_save_doors_answer_through_the_hub() -> void:
 	_hub()
+	var hub_continue := false
+	for item in screen.body.pinned:
+		if str(item.get("id", "")) == "continue":
+			hub_continue = true
+	assert_true(hub_continue, "the hub never pinned CONTINUE")
 	screen.click("transfer:news")
 	assert_eq(screen.mode, LeagueScreen.MODE_NEWS, "transfer news did not open")
+	assert_eq(screen._last_mode, LeagueScreen.MODE_NEWS, "the news sheet was never laid out")
+	for item in screen.body.pinned:
+		assert_ne(str(item.get("id", "")), "continue",
+			"the news sheet reused the transfer hub layout")
 	assert_false(LeagueMarketDoors.press(screen, "nope"), "an unknown market id was claimed")
 	LeagueMarketDoors.god(screen, "nocolon")
 	assert_true(LeagueMarketDoors.rewrite_terms("missing").is_empty(),

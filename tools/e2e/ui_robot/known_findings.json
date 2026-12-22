@@ -54,18 +54,6 @@
     "issue": "https://github.com/waigore/footballsim/issues/2275"
   },
   {
-    "screen_id": "league-news",
-    "rule": "overlapping_controls",
-    "locator": "transfer:window:*+back",
-    "issue": "https://github.com/waigore/footballsim/issues/2273"
-  },
-  {
-    "screen_id": "league-news",
-    "rule": "unscrollable_panel",
-    "locator": "LeagueBody",
-    "issue": "https://github.com/waigore/footballsim/issues/2273"
-  },
-  {
     "screen_id": "league-player-interest",
     "rule": "touch_target_small",
     "locator": "player_interest:search",
