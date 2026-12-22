@@ -35,7 +35,71 @@ static func balance_breaches(active_leagues: Array) -> Array:
 	found.append_array(spain_breaches(active_leagues))
 	found.append_array(filial_breaches(active_leagues))
 	found.append_array(ladder_breaches(active_leagues))
+	found.append_array(closed_breaches(active_leagues))
 	return found
+
+
+const CLOSED_ZERO := ["promotion_places", "promotion_playoff_places", "relegation_places",
+	"relegation_playoff_places", "playout_places", "floor_places"]
+const CLOSED_ROUNDS := [["FINALS_EF", 1, [[3, 6], [4, 5]]], ["FINALS_SF", 2, []],
+	["FINALS_GF", 1, []]]
+
+
+static func closed_breaches(active_leagues: Array) -> Array:
+	var found: Array = []
+	for cid in active_leagues:
+		found.append_array(closed_rule_breaches(str(cid), LeagueRules.read(str(cid))))
+	for pair in LeagueTiers.pairs(active_leagues):
+		for cid in pair:
+			if bool(LeagueRules.read(str(cid)).get("closed", false)):
+				found.append(SeasonGeometryConstraints.breach(SeasonGeometryConstraints.ID_CLOSED,
+					"closed league %s joins a promotion pair" % str(cid)))
+	return found
+
+
+static func closed_rule_breaches(cid: String, rules: Dictionary) -> Array:
+	var found: Array = []
+	if not bool(rules.get("closed", false)):
+		return found
+	for key in CLOSED_ZERO:
+		if int(rules.get(str(key), 0)) != 0:
+			found.append(SeasonGeometryConstraints.breach(SeasonGeometryConstraints.ID_CLOSED,
+				"closed league %s declares %s" % [cid, str(key)]))
+	if LeagueTiers.chain(LeagueTiers.country_of(cid)).size() != 1:
+		found.append(SeasonGeometryConstraints.breach(SeasonGeometryConstraints.ID_CLOSED,
+			"closed league %s shares its country chain" % cid))
+	if not _finals_shape(rules.get("finals", {})):
+		found.append(SeasonGeometryConstraints.breach(SeasonGeometryConstraints.ID_CLOSED,
+			"%s is not the six-club single-leg, two-leg, single-leg finals" % cid))
+	return found
+
+
+static func _finals_shape(finals: Variant) -> bool:
+	if not (finals is Dictionary) or int((finals as Dictionary).get("qualifiers", 0)) != 6:
+		return false
+	var rounds: Variant = (finals as Dictionary).get("rounds", [])
+	if not (rounds is Array) or (rounds as Array).size() != CLOSED_ROUNDS.size():
+		return false
+	for i in CLOSED_ROUNDS.size():
+		var want: Array = CLOSED_ROUNDS[i]
+		var have: Dictionary = (rounds as Array)[i] if (rounds as Array)[i] is Dictionary else {}
+		if str(have.get("stage", "")) != str(want[0]) or int(have.get("legs", 0)) != int(want[1]):
+			return false
+		if not (want[2] as Array).is_empty() and not _same_pairs(have.get("pairs", []), want[2]):
+			return false
+	return true
+
+
+static func _same_pairs(have: Variant, want: Array) -> bool:
+	if not (have is Array) or (have as Array).size() != want.size():
+		return false
+	for i in want.size():
+		var cell: Variant = (have as Array)[i]
+		if not (cell is Array) or (cell as Array).size() != 2:
+			return false
+		if int((cell as Array)[0]) != int(want[i][0]) or int((cell as Array)[1]) != int(want[i][1]):
+			return false
+	return true
 
 
 const LADDERS := {
