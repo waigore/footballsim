@@ -120,7 +120,8 @@ func test_the_windows_verb_is_deterministic_and_isolated() -> void:
 	var first: Dictionary = MarketSandbox.run("windows", options)
 	var second: Dictionary = MarketSandbox.run("windows", options)
 	assert_eq(JSON.stringify(first), JSON.stringify(second), "the windows verb drifted")
-	assert_eq(int(first.get("open", -1)), 15, "August does not open every association")
+	assert_eq(int(first.get("open", -1)), (first.get("associations", []) as Array).size(),
+		"August does not open every association")
 	assert_true(MarketSandbox.isolated("windows"), "the windows verb is not isolated")
 
 

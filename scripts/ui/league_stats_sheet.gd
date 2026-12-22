@@ -28,8 +28,8 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	var items: Array = []
 	items.append(LeagueExtra.back_item(touch))
 	var lane := _filters(items, vp, view, touch)
-	_reports(items, lane, view)
-	_leaders(items, lane, view)
+	_reports(items, lane, view, touch)
+	_leaders(items, lane, view, touch)
 	strip.settle(items)
 	return items
 
@@ -70,8 +70,8 @@ func _filters(items: Array, vp: Vector2, view: Dictionary, touch: bool) -> Sheet
 		"rect": Rect2(stat_x + float(STAT_W[0]) + STAT_GAP, y, float(STAT_W[1]), step_h)})
 	y += step_h + 10.0
 	items.append({"id": "statsteam", "kind": "field", "value": str(filters.get("team", "")),
-		"rect": Rect2(24.0, y, vp.x - 48.0, FIELD_H)})
-	y += FIELD_H + 12.0
+		"rect": Rect2(24.0, y, vp.x - 48.0, UiChrome.tap_h(FIELD_H, touch))})
+	y += UiChrome.tap_h(FIELD_H, touch) + 12.0
 	items.append({"id": "stats:reports", "kind": "door", "label": "MATCHDAY REPORTS", "primary": true,
 		"rect": Rect2(24.0, y, minf(300.0, vp.x - 48.0), 44.0)})
 	if bool(view.get("complete", false)):
@@ -81,7 +81,7 @@ func _filters(items: Array, vp: Vector2, view: Dictionary, touch: bool) -> Sheet
 	return SheetLane.new(vp, y, ROW_H, GAP)
 
 
-func _reports(items: Array, lane: SheetLane, view: Dictionary) -> void:
+func _reports(items: Array, lane: SheetLane, view: Dictionary, touch: bool) -> void:
 	lane.caption(items, "PLAYED MATCHDAYS", 20.0, 6.0)
 	var reports: Array = view.get("reports", [])
 	if reports.is_empty():
@@ -93,11 +93,11 @@ func _reports(items: Array, lane: SheetLane, view: Dictionary) -> void:
 		return
 	for row in reports:
 		lane.row(items, {"id": "statsday:" + str(row["date"]), "kind": "day", "row": row},
-			ROW_H, GAP)
+			UiChrome.tap_h(ROW_H, touch), GAP)
 	lane.skip(10.0)
 
 
-func _leaders(items: Array, lane: SheetLane, view: Dictionary) -> void:
+func _leaders(items: Array, lane: SheetLane, view: Dictionary, touch: bool) -> void:
 	var leaders: Array = view.get("leaders", [])
 	if leaders.is_empty():
 		return
@@ -110,7 +110,7 @@ func _leaders(items: Array, lane: SheetLane, view: Dictionary) -> void:
 		row["starred"] = stars.has(player_id)
 		var club_id := str(row.get("club_id", ""))
 		var box := lane.row(items, {"id": EntityLabel.player_door(player_id), "kind": "leader",
-			"row": row, "rank": i + 1}, 23.0, 1.0)
+			"row": row, "rank": i + 1}, UiChrome.tap_h(StatsBoard.LEADER_H, touch), 1.0)
 		if player_id != "":
 			names.add_player(Rect2(box.position.x + 24.0, box.position.y,
 				minf(236.0, maxf(box.size.x - 24.0, 0.0)), box.size.y), player_id)

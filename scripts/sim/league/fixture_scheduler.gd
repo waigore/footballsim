@@ -181,25 +181,29 @@ static func _free_date(save: LeagueSave, index: Dictionary, fixture_id: String,
 	var home := str(row.get("home_club_id", ""))
 	var away := str(row.get("away_club_id", ""))
 	var last_matchday := str((index["final"] as Dictionary).get(competition_id, ""))
+	var gap := FixtureBreak.window(save.rules_for(competition_id))
 	for midweek_only in [true, false]:
 		for avoid_final in [true, false]:
-			var found := _search(index, lower, final, midweek_only, avoid_final,
-				last_matchday, home, away)
+			var found := _search(index, [lower, final, last_matchday], midweek_only,
+				avoid_final, gap, home, away)
 			if found != "":
 				return found
 	return ""
 
 
-static func _search(index: Dictionary, lower: String, final: String, midweek_only: bool,
-		avoid_final: bool, last_matchday: String, home: String, away: String) -> String:
-	var day := FixtureCalendar.days_from(lower)
-	var last := FixtureCalendar.days_from(final)
+static func _search(index: Dictionary, span: Array, midweek_only: bool, avoid_final: bool,
+		gap: Array, home: String, away: String) -> String:
+	var day := FixtureCalendar.days_from(str(span[0]))
+	var last := FixtureCalendar.days_from(str(span[1]))
+	var last_matchday := str(span[2])
 	var seen := 0
 	while day <= last and seen < MAX_SEARCH_DAYS:
 		seen += 1
 		var date := FixtureCalendar.date_from(day)
 		var weekday := FixtureCalendar.weekday_of(day)
 		day += 1
+		if FixtureBreak.covers(gap, date):
+			continue
 		if avoid_final and last_matchday != "" and date == last_matchday:
 			continue
 		if midweek_only and not MIDWEEK.has(weekday):
