@@ -151,9 +151,8 @@ static func append_registration(out: Dictionary, club_id: String) -> void:
 		lines.append(["NON-LOCAL", "%d / MAX %d" % [int(registration["non_local"]),
 			int(registration["non_local_cap"])], false])
 	elif int(registration.get("foreign_cap", -1)) < 0:
-		if int(registration["homegrown_min"]) > 0:
-			lines.append(["HOMEGROWN", "%d / %d" % [int(registration["homegrown"]),
-				int(registration["homegrown_min"])], false])
+		lines.append(["HOMEGROWN", "%d / %d" % [int(registration["homegrown"]),
+			int(registration["homegrown_min"])], false])
 		lines.append(["ASSOCIATION", "%d / %d" % [int(registration["association"]),
 			int(registration["association_min"])], false])
 	if int(registration["non_eu_cap"]) >= 0:

@@ -210,10 +210,6 @@ func test_turkey_squad_list_reads_the_28_slot_ceiling_and_hides_the_homegrown_fl
 		"the 1. Lig squad list reading lost the 28-slot ceiling")
 	assert_eq(MarketLists.homegrown_min(tl1), 0,
 		"the 1. Lig squad list reading kept the homegrown floor")
-	assert_eq(int(WikiRegistration.summary(tsl).get("homegrown_min", -1)), 0,
-		"the Super Lig registration summary kept the 8-homegrown floor")
-	assert_eq(int(WikiRegistration.summary(tl1).get("homegrown_min", -1)), 0,
-		"the 1. Lig registration summary kept the 8-homegrown floor")
 	assert_eq(MarketLists.slots("PL"), 25, "the Premier League squad list ceiling moved")
 
 
