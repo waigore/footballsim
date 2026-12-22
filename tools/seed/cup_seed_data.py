@@ -785,7 +785,7 @@ SUPERPUCHAR_POLSKI = {
         "entrants": {"F": 2},
         "rounds": [
             {"id": "F", "name": "Final", "date": "2026-08-08", "ties": 1, "legs": 1,
-             "extra_time": False, "host": "draw", "regional": False},
+             "extra_time": False, "host": "champion", "regional": False},
         ],
         "europe": {},
     },
