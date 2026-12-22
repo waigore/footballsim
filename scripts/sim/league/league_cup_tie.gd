@@ -10,7 +10,8 @@ static func simulate(season: LeagueSeason, fixture: Dictionary, home_lineup: Arr
 	var tie := LeagueTieStore.one(competition_id, round_id, tie_index)
 	if tie.is_empty():
 		return {}
-	var rule := LeagueCup.round_rule(competition_id, round_id)
+	var rule := LeagueFinalsRules.rule_for(LeagueCup.round_rule(competition_id, round_id),
+		competition_id, round_id)
 	var seed := LeagueSeasonSim.seed_for(season, str(fixture.get("id", "")))
 	var home := str(fixture.get("home_club_id", ""))
 	var away := str(fixture.get("away_club_id", ""))
@@ -71,7 +72,8 @@ static func record_decider(season: LeagueSeason, fixture: Dictionary,
 	var tie := LeagueTieStore.one(competition_id, round_id, tie_index)
 	if tie.is_empty():
 		return {}
-	var rule := LeagueCup.round_rule(competition_id, round_id)
+	var rule := LeagueFinalsRules.rule_for(LeagueCup.round_rule(competition_id, round_id),
+		competition_id, round_id)
 	var home := str(fixture.get("home_club_id", ""))
 	var tie_home := str(tie.get("home_club_id", ""))
 	var tie_away := str(tie.get("away_club_id", ""))
@@ -110,7 +112,8 @@ static func record_auto(season: LeagueSeason, fixture: Dictionary,
 	var tie := LeagueTieStore.one(competition_id, round_id, tie_index)
 	if tie.is_empty():
 		return {}
-	var rule := LeagueCup.round_rule(competition_id, round_id)
+	var rule := LeagueFinalsRules.rule_for(LeagueCup.round_rule(competition_id, round_id),
+		competition_id, round_id)
 	var seed := LeagueSeasonSim.seed_for(season, str(fixture.get("id", "")))
 	var home := str(fixture.get("home_club_id", ""))
 	var tie_home := str(tie.get("home_club_id", ""))

@@ -71,7 +71,7 @@ func recompute() -> void:
 		[CompetitionRules.TIE_STAGE],
 	):
 		var comp := str(fx.get("competition_id", ""))
-		if CompetitionRules.kind(comp) == "friendly":
+		if CompetitionRules.kind(comp) == "friendly" or LeagueFinalsRules.is_fixture(fx):
 			continue
 		if CompetitionRules.is_continental(comp) and str(fx.get("stage", "")) != CompetitionRules.LEAGUE_STAGE:
 			continue
