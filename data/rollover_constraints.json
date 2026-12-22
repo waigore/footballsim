@@ -3,7 +3,7 @@
   "predicates": [
     {
       "id": "C-ROLL-01",
-      "text": "On a single-continent save season_index and season_label move together by exactly one; on a multi-cycle save (Europe, South America, and the Norwegian calendar year) the finishing cycle's pair moves by exactly one while every other cycle's pair is unchanged, and current_date is strictly monotonic (never moves backward).",
+      "text": "On a single-continent save season_index and season_label move together by exactly one; on a multi-cycle save (Europe, South America, the Norwegian calendar year and the Australian winter-to-autumn cycle) the finishing cycle's pair moves by exactly one while every other cycle's pair is unchanged, and current_date is strictly monotonic (never moves backward).",
       "tiers": [
         "A",
         "C"
