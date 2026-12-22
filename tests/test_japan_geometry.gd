@@ -78,9 +78,9 @@ func test_seeded_j2_brackets_follow_the_law() -> void:
 				mutant["promoted_club_id"] = "nobody"
 		assert_eq(_caught(mutant), ["C-GEOM-19"], "trial %d: mutation %d was missed"
 			% [trial, trial % 5])
-	var spec := TestPlants.plant(PLANT_PATH, "japan_playoff_level_lower_seed")
-	assert_eq(TestPlants.scope(spec), "finals", "the play-off plant left its scope")
-	assert_eq(_ids(GeometryJapanScopes.bracket_breaches(TestPlants.overrides(spec))),
+	var spec := _plant("japan_playoff_level_lower_seed")
+	assert_eq(str(spec.get("scope", "")), "finals", "the play-off plant left its scope")
+	assert_eq(_ids(GeometryJapanScopes.bracket_breaches(spec.get("overrides", {}))),
 		["C-GEOM-19"], "the level lower-seed plant was not caught")
 	assert_eq(GeometryJapanScopes.bracket_breaches({}), [], "an empty context breached")
 
@@ -93,7 +93,7 @@ func test_the_japanese_cup_pools_hold_and_mutations_are_caught() -> void:
 	assert_true(GeometryCupScopes.NO_SUPER_CUP.has("Japan"), "Japan gained a super cup")
 	var emperor := GeometryCupScopes.cup_rounds("EMPC")
 	var levain := GeometryCupScopes.cup_rounds("LEVC")
-	var sources := LeagueCupPools.reading(LeagueSave.current, "LEVC")
+	var sources := LeagueCupPools.reading(season.save, "LEVC")
 	assert_eq((levain.get("R2", []) as Array).size(), 4, "the Levain Cup lost its four byes")
 	var j2 := _members("J2L")
 	var rng := RandomNumberGenerator.new()
@@ -118,7 +118,8 @@ func test_the_japanese_cup_pools_hold_and_mutations_are_caught() -> void:
 	(short["R2"] as Array).pop_back()
 	assert_true(_ids(GeometryJapanScopes.levain_breaches(short, sources)).has("C-GEOM-20"),
 		"three byes were missed")
-	TestPlants.apply_sql(TestPlants.plant(PLANT_PATH, "japan_levain_outsider_bye"))
+	for step in _plant("japan_levain_outsider_bye").get("sql", []):
+		PLDatabase.execute(str((step as Dictionary)["sql"]))
 	assert_true(_ids(GeometryJapanScopes.cup_breaches()).has("C-GEOM-20"),
 		"the outsider-bye plant was not caught")
 
@@ -149,6 +150,14 @@ func _tie(rng: RandomNumberGenerator, label: String, home: String, away: String,
 			"away_goals": away_goals}],
 		"extra_time": false, "pens_home": -1, "pens_away": -1,
 		"winner_club_id": home if home_goals >= away_goals else away}
+
+
+func _plant(name: String) -> Dictionary:
+	var corpus: Variant = JSON.parse_string(FileAccess.get_file_as_string(PLANT_PATH))
+	for spec in (corpus as Dictionary).get("plants", []):
+		if str((spec as Dictionary)["name"]) == name:
+			return spec
+	return {}
 
 
 func _caught(bracket: Dictionary) -> Array:
