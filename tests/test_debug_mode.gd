@@ -68,3 +68,23 @@ func test_only_debug_presets_carry_the_debug_feature() -> void:
 		assert_eq(features.contains(DebugMode.FEATURE), is_debug,
 			"%s debug_mode tag must match its debug name" % preset_name)
 	assert_gte(debug_presets, 2, "Android and iOS debug presets exist")
+
+
+func test_safe_area_margins_scale_into_the_viewport() -> void:
+	var margins := DisplayCaps.safe_margins(Vector2(2400, 1080), Rect2(96, 30, 2208, 1050),
+		Vector2(2000, 900))
+	assert_almost_eq(margins.x, 80.0, 0.001, "left cutout")
+	assert_almost_eq(margins.y, 25.0, 0.001, "top cutout")
+	assert_almost_eq(margins.z, 80.0, 0.001, "right cutout")
+	assert_almost_eq(margins.w, 0.0, 0.001, "bottom cutout")
+	var rect := DisplayCaps.insets_rect(margins, Vector2(2000, 900))
+	assert_almost_eq(rect.position.x, 80.0, 0.001, "safe rect left")
+	assert_almost_eq(rect.position.y, 25.0, 0.001, "safe rect top")
+	assert_almost_eq(rect.size.x, 1840.0, 0.001, "safe rect width")
+	assert_almost_eq(rect.size.y, 875.0, 0.001, "safe rect height")
+	assert_eq(DisplayCaps.safe_margins(Vector2.ZERO, Rect2(0, 0, 10, 10), Vector2(2000, 900)),
+		Vector4.ZERO, "no screen")
+	assert_eq(DisplayCaps.safe_margins(Vector2(2400, 1080), Rect2(), Vector2(2000, 900)),
+		Vector4.ZERO, "no area")
+	assert_eq(DisplayCaps.safe_area_margins(Vector2(2000, 900)), Vector4.ZERO,
+		"desktop ignores the display safe area")

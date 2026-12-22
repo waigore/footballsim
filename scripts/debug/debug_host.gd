@@ -41,6 +41,9 @@ func _ready() -> void:
 	badge = DebugBadge.new()
 	chrome.add_child(badge)
 	badge.show_status(port, bridge_ok)
+	badge.apply_safe(_vp_size())
+	if not get_viewport().size_changed.is_connected(_on_viewport_size):
+		get_viewport().size_changed.connect(_on_viewport_size)
 	crumbs = DebugBreadcrumbs.new()
 	feed = DebugBreadcrumbFeed.new(game, crumbs)
 	feed.bind()
@@ -55,10 +58,22 @@ func _ready() -> void:
 		add_pill()
 
 
+func _vp_size() -> Vector2:
+	return get_viewport().get_visible_rect().size
+
+
+func _on_viewport_size() -> void:
+	var vp := _vp_size()
+	if badge != null:
+		badge.apply_safe(vp)
+	if pill != null:
+		pill.place(vp)
+
+
 func add_pill() -> void:
 	pill = DebugPill.new()
 	chrome.add_child(pill)
-	pill.place(get_viewport().get_visible_rect().size)
+	pill.place(_vp_size())
 	pill.tapped.connect(flow.open)
 
 
@@ -82,7 +97,16 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		flow.open()
 		return
+	if pill != null and pill.owns(event):
+		return
 	feed.on_input(event)
+
+
+func blocks_scene_input(event: InputEvent) -> bool:
+	if flow != null and flow.is_open():
+		return event is InputEventMouse or event is InputEventKey \
+			or event is InputEventScreenTouch or event is InputEventScreenDrag
+	return pill != null and pill.owns(event)
 
 
 func is_frozen() -> bool:

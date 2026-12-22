@@ -35,3 +35,14 @@ static func text_for(port: int, bridge_ok: bool) -> String:
 
 func show_status(port: int, bridge_ok: bool) -> void:
 	label.text = text_for(port, bridge_ok)
+
+
+func apply_margins(extra: Vector4) -> void:
+	add_theme_constant_override("margin_left", INSET + int(round(extra.x)))
+	add_theme_constant_override("margin_top", INSET + int(round(extra.y)))
+	add_theme_constant_override("margin_right", INSET + int(round(extra.z)))
+	add_theme_constant_override("margin_bottom", INSET + int(round(extra.w)))
+
+
+func apply_safe(vp: Vector2) -> void:
+	apply_margins(DisplayCaps.safe_area_margins(vp))

@@ -12,6 +12,7 @@ func after_each() -> void:
 	var path := ProjectSettings.globalize_path("user://debug_test")
 	if DirAccess.dir_exists_absolute(path):
 		OS.move_to_trash(path)
+	SoftKeyboard.on_height = Callable()
 
 
 func _image(w: int, h: int) -> Image:
@@ -203,5 +204,105 @@ func test_the_pill_taps_and_drags() -> void:
 	assert_ne(DebugPill.saved, Vector2(-1, -1), "position kept for the session")
 	assert_eq(DebugPill.clamp_to(Vector2(-5, 900), Vector2(800, 600)), Vector2(0, 600 - DebugPill.SIDE),
 		"kept on screen")
+	assert_eq(DebugPill.clamp_to(Vector2(0, 0), Vector2(2000, 900), Rect2(80, 25, 1840, 875)),
+		Vector2(80, 25), "kept inside the safe area start")
+	assert_eq(DebugPill.clamp_to(Vector2(5000, 5000), Vector2(2000, 900), Rect2(80, 25, 1840, 875)),
+		Vector2(80 + 1840 - DebugPill.SIDE, 25 + 875 - DebugPill.SIDE), "kept inside the safe area end")
 	DebugPill.saved = Vector2(-1, -1)
 	pill.free()
+
+
+func test_badge_margins_clear_safe_insets() -> void:
+	var badge := DebugBadge.new()
+	add_child(badge)
+	badge.apply_margins(Vector4(80, 25, 40, 12))
+	assert_eq(badge.get_theme_constant("margin_left"), DebugBadge.INSET + 80, "left margin")
+	assert_eq(badge.get_theme_constant("margin_top"), DebugBadge.INSET + 25, "top margin")
+	assert_eq(badge.get_theme_constant("margin_right"), DebugBadge.INSET + 40, "right margin")
+	assert_eq(badge.get_theme_constant("margin_bottom"), DebugBadge.INSET + 12, "bottom margin")
+	badge.free()
+
+
+func test_pill_owns_its_pointer_and_blocks_scene_input() -> void:
+	var game := Node2D.new()
+	add_child(game)
+	var host := DebugHost.mount(game, PackedStringArray(["--debug", "--debug-port=9433"]), false)
+	host.bridge.stop()
+	host.add_pill()
+	await get_tree().process_frame
+	var pill := host.pill
+	assert_not_null(pill, "touch builds the pill")
+	pill.position = Vector2(40, 50)
+	await get_tree().process_frame
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	press.position = Vector2(50, 60)
+	var before := host.crumbs.snapshot().size()
+	host._input(press)
+	assert_eq(host.crumbs.snapshot().size(), before, "a pill press is not a breadcrumb")
+	assert_true(host.blocks_scene_input(press), "the pill press reaches no screen")
+	assert_true(pill.owns(press), "the pill claims its press")
+	var outside := InputEventMouseButton.new()
+	outside.button_index = MOUSE_BUTTON_LEFT
+	outside.pressed = true
+	outside.position = Vector2(900, 900)
+	assert_false(host.blocks_scene_input(outside), "the rest of the screen stays live")
+	host._input(outside)
+	assert_eq(host.crumbs.snapshot().size(), before + 1, "other taps stay in the trail")
+	pill._gui_input(press)
+	var release := InputEventMouseButton.new()
+	release.button_index = MOUSE_BUTTON_LEFT
+	release.pressed = false
+	release.position = Vector2(900, 900)
+	assert_true(pill.owns(release), "a drag keeps the pointer until release")
+	pill.release()
+	assert_true(host.flow.is_open(), "the tap opened capture")
+	var key := InputEventKey.new()
+	key.keycode = KEY_A
+	key.pressed = true
+	assert_true(host.blocks_scene_input(key), "capture holds scene keys")
+	assert_true(host.blocks_scene_input(press), "capture holds scene taps")
+	host.flow.close()
+	assert_false(host.blocks_scene_input(key), "keys return after capture closes")
+	game.free()
+
+
+func test_annotate_fits_controls_above_the_soft_keyboard() -> void:
+	var annotate := DebugAnnotate.new()
+	add_child(annotate)
+	await get_tree().process_frame
+	var vp := annotate.get_viewport_rect().size
+	assert_eq(DebugAnnotate.keyboard_inset(0.0, vp, Vector2(2400, 1080)), 0.0, "hidden keyboard")
+	assert_almost_eq(DebugAnnotate.keyboard_inset(686.0, Vector2(2000, 900), Vector2(2400, 1080)),
+		571.6667, 0.01, "keyboard pixels scale to the viewport")
+	assert_eq(DebugAnnotate.keyboard_inset(686.0, Vector2(2000, 900), Vector2.ZERO), 0.0,
+		"no window size")
+	assert_eq(DebugAnnotate.fit_area(vp, 0.0), Rect2(Vector2.ZERO, vp), "full screen when hidden")
+	var sample := DebugAnnotate.fit_area(Vector2(2000, 900), 571.6667)
+	assert_almost_eq(sample.position.y, DebugAnnotate.KEY_MARGIN, 0.001, "top margin above the keyboard")
+	assert_almost_eq(sample.size.y, 312.3333, 0.01, "area left above the keyboard")
+	var kb := maxf(vp.y - 300.0, 0.0)
+	SoftKeyboard.on_height = func() -> float: return kb
+	annotate.open("480×330 px")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var area := DebugAnnotate.fit_area(vp, kb)
+	var sheet := annotate.panel
+	assert_true(sheet.position.y >= area.position.y - 1.0, "sheet starts inside the free area")
+	assert_true(sheet.position.y + sheet.size.y <= area.end.y + 1.0, "sheet ends above the keyboard")
+	assert_gte(annotate.comment.custom_minimum_size.y, DebugAnnotate.MIN_COMMENT_H,
+		"the comment field stays tappable")
+	assert_lte(annotate.comment.custom_minimum_size.y, DebugAnnotate.COMMENT_H,
+		"the comment field shrinks, never grows")
+	assert_false(annotate.context.visible, "the context caption yields when space is tight")
+	SoftKeyboard.on_height = func() -> float: return 0.0
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_eq(annotate.offset_top, 0.0, "returned to the centre")
+	assert_almost_eq(annotate.comment.custom_minimum_size.y, DebugAnnotate.COMMENT_H, 0.01,
+		"the comment field restored")
+	assert_true(annotate.context.visible, "the context caption returned")
+	SoftKeyboard.on_height = Callable()
+	annotate.close()
+	annotate.free()
