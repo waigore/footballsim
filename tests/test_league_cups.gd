@@ -509,6 +509,34 @@ func test_turkey_cup_rows_fall_back_to_the_finish_order() -> void:
 		TurkeyCupRows.rows(778, {}, {}).size(), "the pool rows do not read Turkey")
 
 
+func test_turkey_supercup_cascade_skips_clubs_holding_later_slots() -> void:
+	PLDatabase.transaction("BEGIN TRANSACTION;")
+	var pos := 0
+	for row in PLDatabase.rows(
+			"SELECT id, name FROM club WHERE competition_id = 'TSL' AND stub = 0 ORDER BY id LIMIT 4;"):
+		pos += 1
+		PLDatabase.execute(
+			"INSERT OR REPLACE INTO season_archive (season_index, competition_id, club_id, "
+			+ "club_name, position, points) VALUES (?, ?, ?, ?, ?, ?);",
+			[779, "TSL", str(row["id"]), str(row["name"]), pos, 100 - pos])
+	PLDatabase.transaction("COMMIT;")
+	var table: Array = []
+	for row in SeasonArchive.table(779, "TSL"):
+		table.append(str(row["club_id"]))
+	var rows := TurkeyCupRows._supercup(779, {"TK": str(table[0])}, {"TK": str(table[2])})
+	assert_eq(rows.size(), 4, "the cascaded Super Kupa field is not four clubs")
+	assert_eq(str(rows[0]["club"]), str(table[0]), "slot 1 is not TSL 1st")
+	assert_eq(str(rows[1]["club"]), str(table[1]), "slot 2 is not TSL 2nd")
+	assert_eq(str(rows[2]["club"]), str(table[3]),
+		"cascaded slot 3 did not skip 3rd (already in slot 4) and take 4th")
+	assert_eq(str(rows[2]["source"]), "TK WINNER · TSL 4TH",
+		"cascaded slot 3 source does not record TSL 4TH")
+	assert_eq(str(rows[3]["club"]), str(table[2]),
+		"slot 4 did not keep the TK runner-up")
+	assert_eq(str(rows[3]["source"]), "TK RUNNER-UP",
+		"slot 4 source did not stay TK RUNNER-UP")
+
+
 func test_the_super_kupa_draw_falls_back_when_the_pins_do_not_apply() -> void:
 	var pool: Array = []
 	for row in PLDatabase.rows("SELECT id FROM club WHERE competition_id = 'TL1' AND stub = 0 ORDER BY id LIMIT 4;"):
