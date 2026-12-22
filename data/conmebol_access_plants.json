@@ -69,6 +69,17 @@
    }
   },
   {
+   "name": "title_holder_displaces_domestic",
+   "expected": [
+    "C-CONM-01"
+   ],
+   "scope": "access",
+   "sql": [],
+   "alloy": {
+    "broken": "holder_displaces_domestic"
+   }
+  },
+  {
    "name": "clean_control",
    "miss": true,
    "expected": [
