@@ -99,6 +99,9 @@ from austria_seed import (  # noqa: E402
     ABL as AUSTRIA_ABL, AL2 as AUSTRIA_AL2, RESERVE_OF as AUSTRIA_RESERVE_OF,
     ESPN_ALIASES as AUSTRIA_ESPN_ALIASES, AUSTRIAN_STUBS,
 )
+from poland_seed import (  # noqa: E402
+    EKS as POLAND_EKS, PL1 as POLAND_PL1, POLISH_STUBS,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT / "tools") not in _sys.path:
@@ -132,7 +135,7 @@ FIFA_COUNTRY = {"England": "ENG", "Wales": "WAL", "Spain": "ESP", "Germany": "GE
                 "France": "FRA", "Brazil": "BRA", "Argentina": "ARG",
                 "Portugal": "POR", "Belgium": "BEL", "Scotland": "SCO",
                 "Turkey": "TUR", "Greece": "GRE", "Czechia": "CZE",
-                "Norway": "NOR", "Austria": "AUT"}
+                "Norway": "NOR", "Austria": "AUT", "Poland": "POL"}
 ## Clubs that play in the English pyramid but belong to another association.
 ## The id carries the club's own country, never its competition's.
 COUNTRY_BY_CLUB = {
@@ -1084,6 +1087,51 @@ COMPETITIONS = {
             "weekend_bias": 0.85, "midweek_matchdays": 2,
         },
     },
+    # The Polish pair (#1902, DR-20261221-01): Ekstraklasa (EKS) is 18 clubs
+    # over a 34-matchday double round robin with no split and three direct
+    # relegations; I liga (PL1) is 18 clubs over 34 matchdays with two automatic
+    # promotions, a 3rd–6th single-leg play-off for the third promotion and a
+    # closed floor of three. Both carry the PZPN head-to-head tiebreak. ESPN has
+    # no usable `pol.1` standings for this window, so both tiers ship curated
+    # (`tools/seed/poland_seed.py`); Ekstraklasa squads read `data/fc_sheet.csv`
+    # where the sheet carries the club. Polish ids carry `POL-`.
+    "EKS": {
+        "espn": "",
+        "source": "poland",
+        "name": "Ekstraklasa",
+        "short_name": "EKSTRAKLASA",
+        "country": "Poland",
+        "strength": (74.0, 60.0),
+        "capacity": (34000, 4000),
+        "rules": {
+            "win_points": 3, "draw_points": 1, "clubs": 18, "matchdays": 34,
+            "relegation_places": 3, "relegation_playoff_places": 0,
+            "promotion_places": 0, "promotion_playoff_places": 0,
+            "ucl_places": 2, "uel_places": 0, "uecl_places": 2,
+            "h2h_tiebreak": True,
+            "season_start": "2026-08-14", "season_end": "2027-05-23",
+            "weekend_bias": 0.88, "midweek_matchdays": 4,
+        },
+    },
+    "PL1": {
+        "espn": "",
+        "source": "poland",
+        "name": "I liga",
+        "short_name": "I LIGA",
+        "country": "Poland",
+        "strength": (64.0, 54.0),
+        "capacity": (15000, 2000),
+        "rules": {
+            "win_points": 3, "draw_points": 1, "clubs": 18, "matchdays": 34,
+            "promotion_places": 2, "promotion_playoff_places": 4,
+            "relegation_places": 0, "floor_places": 3,
+            "playoff_format": "polish_playoff",
+            "h2h_tiebreak": True,
+            "ucl_places": 0, "uel_places": 0, "uecl_places": 0,
+            "season_start": "2026-08-14", "season_end": "2027-05-23",
+            "weekend_bias": 0.85, "midweek_matchdays": 4,
+        },
+    },
     # The Brazilian pair (DR-20261204-01): a calendar-year league, February to
     # December, 20 clubs and 38 matchdays each. Série A drops four; Série B
     # promotes four and its bottom four read RELEGATED with nowhere further to
@@ -1314,6 +1362,7 @@ CLUB_ALIASES = {
     "Austria Wien": "FK Austria Wien",
     "Rheindorf Altach": "SC Rheindorf Altach",
     "Grazer AK": "Grazer AK 1902",
+    "Legia Warsaw": "Legia Warszawa",
 }
 ## The line a role plays on. A keeper never matches an outfield sheet row, and
 ## a defender never takes a striker's profile, however close the birthday.
@@ -2958,10 +3007,11 @@ def seed_greece_lower(competition_id: str, snapshot: dict, season: int = 2026) -
 
 
 def _seed_curated_rows(competition_id: str, snapshot: dict, rows: list,
-                       country: str) -> None:
+                       country: str, sheet: dict[str, list[dict]] | None = None) -> None:
     """Seed one tier from curated (name, abbr, city, stadium, capacity) rows.
 
-    Squads are synthesised like a cup stub's, table rows start level and the
+    Squads are synthesised like a cup stub's unless `sheet` carries the club
+    (Ekstraklasa reads `data/fc_sheet.csv`), table rows start level and the
     fixtures are a full double round robin, so `verify` sees a complete field.
     """
     spec = spec_for(competition_id)
@@ -2990,7 +3040,12 @@ def _seed_curated_rows(competition_id: str, snapshot: dict, rows: list,
         style = {k: round(0.5 + _jitter(name + k, 12) / 100.0, 2) for k in STYLE_KEYS}
         base = float(high) - float(rank - 1) * ((float(high) - float(low))
                                                 / float(max(size - 1, 1)))
-        players = _stub_squad(country, name, int(round(base)))
+        players: list[dict] = []
+        if sheet is not None:
+            key = slug_name(CLUB_ALIASES.get(name, name))
+            players = _sheet_squad(sheet.get(key, []), name, country)
+        if not players:
+            players = _stub_squad(country, name, int(round(base)))
         for p in players:
             minted = player_id_for("", name, str(p["name"]), taken_players)
             p["id"] = minted
@@ -3061,6 +3116,81 @@ def seed_austria_lower(competition_id: str, snapshot: dict, season: int = 2026) 
         return
     rows = AUSTRIA_ABL if competition_id == "ABL" else AUSTRIA_AL2
     _seed_curated_rows(competition_id, snapshot, rows, "Austria")
+
+
+def seed_poland_lower(competition_id: str, snapshot: dict, season: int = 2026) -> None:
+    """Seed Ekstraklasa or I liga from curated rows.
+
+    ESPN has no usable `pol.1` standings for the 2026/27 window, so both tiers
+    ship the curated identities `tools/seed/poland_seed.py` carries (name,
+    ground, capacity). Ekstraklasa squads are read from `data/fc_sheet.csv` for
+    every club the sheet carries; the remaining Ekstraklasa clubs and every
+    I liga side get synthesised squads like a cup stub's. Table rows start
+    level and the fixtures are a full double round robin, so `verify` sees a
+    complete field. Neither tier ships a reserve side.
+    """
+    rows = POLAND_EKS if competition_id == "EKS" else POLAND_PL1
+    sheet = None
+    if competition_id == "EKS":
+        sheet = {}
+        for raw in sheet_rows():
+            entry = sheet_player(raw)
+            if entry is not None and str(entry["club"]) != "":
+                sheet.setdefault(slug_name(str(entry["club"])), []).append(entry)
+    _seed_curated_rows(competition_id, snapshot, rows, "Poland", sheet=sheet)
+
+
+def _sheet_squad(options: list[dict], club_name: str, country: str) -> list[dict]:
+    """A squad read from `data/fc_sheet.csv`: real names, birthdays and cards.
+
+    A club the published sheet carries ships those players, with the role picked
+    from each row's listed positions so every card matches its line of the
+    pitch. The eleven starters cover the formation slots in the same order a
+    sourced squad does; the rest of the sheet sits on the bench, capped at a
+    shirt list of twenty-six.
+    """
+    counts: dict[str, int] = {}
+    players: list[dict] = []
+    for row in options[:26]:
+        positions = list(row.get("positions", []))
+        name = str(row.get("short_name", "")) or str(row.get("long_name", ""))
+        if not positions or name == "":
+            continue
+        line = POSITION_LINES.get(str(positions[0]).upper(), "MID")
+        group = {"GK": "G", "DEF": "D", "MID": "M", "FWD": "F"}.get(line, "M")
+        role = _role_for(group, counts)
+        counts[role] = counts.get(role, 0) + 1
+        subs = dict(row["subs"])
+        extras = dict(row["extras"])
+        card = _card_from_subs(subs, role, int(extras.get("international_reputation", 1)))
+        dob = str(row.get("dob", ""))
+        age = max(15, 2026 - int(dob[:4])) if len(dob) >= 4 and dob[:4].isdigit() else 0
+        players.append({
+            "id": f"{club_name}-{len(players) + 1}-{name}",
+            "name": name, "number": len(players) + 1, "role": role, "pos": role,
+            "height": 172 + _jitter(club_name + name, 8),
+            "squad": "bench", "age": age, "nationality": country,
+            "date_of_birth": dob, "subs": subs, "extras": extras,
+            "ratings_matched": 1, **card,
+        })
+    if not players:
+        return []
+    rank_role = {role: i for i, role in enumerate(ROLE_ORDER)}
+    used: set[int] = set()
+    for role in ROLE_ORDER:
+        pool = [i for i, p in enumerate(players) if p["role"] == role and i not in used]
+        if pool:
+            used.add(max(pool, key=lambda i: int(players[i]["ovr"])))
+        elif len(used) < 11:
+            rest = [i for i in range(len(players)) if i not in used]
+            if rest:
+                used.add(max(rest, key=lambda i: int(players[i]["ovr"])))
+    for i, player in enumerate(players):
+        player["squad"] = "starter" if i in used else "bench"
+    players.sort(key=lambda p: (
+        0 if p["squad"] == "starter" else 1,
+        rank_role.get(p["role"], 99), -int(p["ovr"])))
+    return players[:26]
 
 
 
@@ -3220,6 +3350,7 @@ def _stub_rows() -> list[tuple[str, str, list]]:
         ("Czechia", "CZC", CZECH_STUBS),
         ("Norway", "NMC", NORWEGIAN_STUBS),
         ("Austria", "OFC", AUSTRIAN_STUBS),
+        ("Poland", "PP", POLISH_STUBS),
     ]
 
 
@@ -3472,6 +3603,18 @@ def _entry_members(snapshot: dict) -> list[dict]:
         add("OFC", club_row, "R1")
     for club_row in by_comp.get("ABL", []):
         add("OFC", club_row, "R1")
+    ## Puchar Polski: all 64 clubs enter round one (32 ties) — the 28 II/III
+    ## liga stubs, the 18 I liga clubs and the 18 Ekstraklasa clubs. No reserve
+    ## sides. The Superpuchar Polski opens with the Ekstraklasa champion v the
+    ## Puchar Polski winner (Lech Poznań v Jagiellonia Białystok in season one).
+    for club_row in by_comp.get("PP", []):
+        add("PP", club_row, "R1")
+    for club_row in by_comp.get("PL1", []):
+        add("PP", club_row, "R1")
+    for club_row in by_comp.get("EKS", []):
+        add("PP", club_row, "R1")
+    for name in PRIORS["SPP"]["entrants"]:
+        add("SPP", club_of("EKS", name), "F")
     return members
 
 
@@ -4195,6 +4338,8 @@ def cmd_seed(args: argparse.Namespace) -> int:
             seed_norway_lower(cid, snapshot, args.season)
         elif spec.get("source") == "austria":
             seed_austria_lower(cid, snapshot, args.season)
+        elif spec.get("source") == "poland":
+            seed_poland_lower(cid, snapshot, args.season)
         else:
             seed_competition(cid, args.season, snapshot)
         if cid not in TOP_FLIGHTS:

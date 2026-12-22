@@ -738,6 +738,59 @@ NM_CUPEN = {
     },
 }
 
+## The Puchar Polski of the 2026/27 house cut (#1902, DR-20261221-01): a
+## 64-club pure single-leg knockout in which every club enters round one — the
+## 28 II/III liga stubs, the 18 I liga clubs and the 18 Ekstraklasa clubs (32
+## ties). Lower-tier hosting through the semi-finals, extra time then
+## penalties throughout, and a neutral final at PGE Narodowy, Warsaw. The
+## winner takes Poland's UEL Q3 main-path place.
+POLISH_CUP = {
+    "id": "PP", "name": "Puchar Polski", "short_name": "PUCHAR POLSKI",
+    "country": "Poland", "prefix": "PP-", "kind": "cup",
+    "rules": {
+        "bench": {"named": 9, "changes": 5, "stoppages": 3,
+                  "et_extra_sub": True, "et_extra_opportunity": True},
+        "season_start": "2026-08-26", "season_end": "2027-05-02",
+        "entrants": {"R1": 64},
+        "rounds": [
+            {"id": "R1", "name": "First round", "date": "2026-08-26", "ties": 32, "legs": 1,
+             "extra_time": True, "host": "lower", "regional": False},
+            {"id": "R32", "name": "Round of 32", "date": "2026-09-30", "ties": 16, "legs": 1,
+             "extra_time": True, "host": "lower", "regional": False},
+            {"id": "R16", "name": "Round of 16", "date": "2026-11-04", "ties": 8, "legs": 1,
+             "extra_time": True, "host": "lower", "regional": False},
+            {"id": "QF", "name": "Quarter-finals", "date": "2027-03-03", "ties": 4, "legs": 1,
+             "extra_time": True, "host": "lower", "regional": False},
+            {"id": "SF", "name": "Semi-finals", "date": "2027-04-14", "ties": 2, "legs": 1,
+             "extra_time": True, "host": "lower", "regional": False},
+            {"id": "F", "name": "Final", "date": "2027-05-02", "ties": 1, "legs": 1,
+             "extra_time": True, "host": "neutral", "venue": "PGE Narodowy",
+             "regional": False},
+        ],
+        "europe": {"competition": "UEL", "round": "Q3MP"},
+    },
+}
+
+## The Superpuchar Polski of the 2026/27 house cut: one August match at the
+## Ekstraklasa champion's ground (the first prior entrant is the host), straight
+## to penalties after 90 minutes with no extra time. Season one's prior is Lech
+## Poznań (Ekstraklasa 1st) v Jagiellonia Białystok (Puchar Polski winner).
+POLISH_SUPER_CUP = {
+    "id": "SPP", "name": "Superpuchar Polski", "short_name": "SUPERPUCHAR POLSKI",
+    "country": "Poland", "prefix": "SPP-", "kind": "supercup",
+    "rules": {
+        "bench": {"named": 9, "changes": 5, "stoppages": 3,
+                  "et_extra_sub": False, "et_extra_opportunity": False},
+        "season_start": "2026-08-02", "season_end": "2026-08-02",
+        "entrants": {"F": 2},
+        "rounds": [
+            {"id": "F", "name": "Final", "date": "2026-08-02", "ties": 1, "legs": 1,
+             "extra_time": False, "host": "draw", "regional": False},
+        ],
+        "europe": {},
+    },
+}
+
 CUPS = {c["id"]: c for c in (FA_CUP, CARABAO_CUP, COMMUNITY_SHIELD, COPA_DEL_REY, SUPERCOPA,
                              DFB_POKAL, DFL_SUPERCUP, COPPA_ITALIA, SUPERCOPPA_ITALIANA,
                              KNVB_BEKER, JOHAN_CRUIJFF_SCHAAL, COUPE_DE_FRANCE,
@@ -745,7 +798,7 @@ CUPS = {c["id"]: c for c in (FA_CUP, CARABAO_CUP, COMMUNITY_SHIELD, COPA_DEL_REY
                              SUPERTACA, CROKY_CUP, BELGIAN_SUPER_CUP, SCOTTISH_CUP,
                              SCOTTISH_LEAGUE_CUP, TURKIYE_KUPASI, TURKISH_SUPER_CUP,
                              GREEK_FOOTBALL_CUP, GREEK_SUPER_CUP, MOL_CUP, OFB_CUP,
-                             NM_CUPEN)}
+                             NM_CUPEN, POLISH_CUP, POLISH_SUPER_CUP)}
 
 ## Season one's results, by club name so a refresh can rename a club without
 ## moving its prior slot. The Community Shield pairs the 2025-26 champion with
@@ -772,6 +825,7 @@ PRIORS = {
         "semi_finals": [["Galatasaray", "Beşiktaş"], ["Trabzonspor", "Fenerbahçe"]],
     },
     "GSC": {"entrants": ["AEK Athens", "OFI Crete"], "host": "AEK Athens"},
+    "SPP": {"entrants": ["Lech Poznań", "Jagiellonia Białystok"], "host": "Lech Poznań"},
 }
 
 ## Entry pools for the cups that draw on the shipped leagues. A role is the
@@ -1039,6 +1093,10 @@ NAME_POOLS = {
     "Austria": {
         "first": ["L.", "M.", "D.", "F.", "J.", "S.", "T.", "P.", "A.", "N.", "K.", "B.", "C.", "R.", "G.", "V."],
         "last": ["Gruber", "Huber", "Wagner", "Bauer", "Pichler", "Moser", "Steiner", "Mayer", "Hofer", "Leitner", "Berger", "Fuchs", "Eder", "Fischer", "Schmid", "Winkler", "Weber", "Schwarz", "Maier", "Schneider", "Reiter", "Mayr", "Schmidt", "Wimmer"],
+    },
+    "Poland": {
+        "first": ["J.", "M.", "P.", "T.", "K.", "L.", "A.", "D.", "S.", "R.", "B.", "W.", "G.", "C.", "F.", "N."],
+        "last": ["Nowak", "Kowalski", "Wiśniewski", "Wójcik", "Kowalczyk", "Kamiński", "Lewandowski", "Zieliński", "Szymański", "Woźniak", "Dąbrowski", "Kozłowski", "Jankowski", "Mazur", "Wojciechowski", "Kwiatkowski", "Krawczyk", "Kaczmarek", "Piotrowski", "Grabowski", "Nowakowski", "Pawłowski", "Michalski", "Adamczyk"],
     },
 }
 
