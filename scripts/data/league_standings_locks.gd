@@ -2,7 +2,7 @@ class_name LeagueStandingsLocks
 extends RefCounted
 
 const SPLIT_META := {"SPL": "spl_split_lock", "GSL": "slg_split_lock", "CZ1": "cz1_split_lock",
-	"ABL": "abl_split_lock"}
+	"ABL": "abl_split_lock", "KL1": "kl1_split_lock"}
 
 
 static func apply_points(save: LeagueSave, acc: Dictionary) -> void:
@@ -50,3 +50,24 @@ static func half_locked(competition_id: String, rows: Array, lock: Dictionary) -
 	for i in range(rows.size()):
 		(rows[i] as Dictionary)["position"] = i + 1
 	return rows
+
+
+static func ladder_locked(competition_id: String, rows: Array, lock: Dictionary,
+		rules: Dictionary, seed: int) -> Array:
+	var band := {}
+	var band_rows := TffHeadToHead.bands(lock)
+	for index in range(band_rows.size()):
+		for club_id in (band_rows[index] as Array):
+			band[str(club_id)] = index
+	var groups: Array = []
+	for _i in range(band_rows.size() + 1):
+		groups.append([])
+	for raw in rows:
+		var row: Dictionary = raw
+		(groups[int(band.get(str(row.get("club_id", "")), band_rows.size()))] as Array).append(row)
+	var out: Array = []
+	for group in groups:
+		out.append_array(LadderTiebreak.sort_table(competition_id, group, rules, seed))
+	for i in range(out.size()):
+		(out[i] as Dictionary)["position"] = i + 1
+	return out
