@@ -24,7 +24,8 @@ grants one extra Libertadores group-stage berth without taking a domestic place.
 """
 
 ## Every association that enters CONMEBOL, with the plain name the seed stores.
-## Brazil and Argentina ship real leagues; the other eight ship authored stubs.
+## Brazil, Argentina, Colombia, Uruguay, Ecuador and Chile ship real leagues
+## (#2254); the other four ship authored stubs.
 ASSOCIATIONS = {
     "BRA": "Brazil",
     "ARG": "Argentina",
@@ -39,7 +40,7 @@ ASSOCIATIONS = {
 }
 
 ## The associations with no playable league: their entrants are authored stubs.
-STUB_ASSOCIATIONS = ("BOL", "CHI", "COL", "ECU", "PAR", "PER", "URU", "VEN")
+STUB_ASSOCIATIONS = ("BOL", "PAR", "PER", "VEN")
 
 ## Base places per association: (Libertadores, Sudamericana). Fixed at 2026.
 ACCESS = {
@@ -56,7 +57,8 @@ ACCESS = {
 }
 
 ## Domestic league a CONMEBOL association enters from, where one is seeded.
-ASSOCIATION_LEAGUE = {"BRA": "BSA", "ARG": "APD"}
+ASSOCIATION_LEAGUE = {"BRA": "BSA", "ARG": "APD", "COL": "CPA", "URU": "URU1",
+                      "ECU": "ECU1", "CHI": "CHI1"}
 
 ## The three competitions. `rounds` is the path in order; `drops` names where a
 ## round's losers go. `group_stage` is the 8×4 double round-robin that follows
@@ -219,6 +221,93 @@ CUPS = {
             "europe": {"competition": "", "round": ""},
         },
     },
+    ## Copa Colombia (#2254): 36 clubs. The bottom eight Primera B clubs play a
+    ## single-leg preliminary round; its four winners join the other 28 league
+    ## clubs in a two-leg round of 32. Two-leg ties to the semi-finals, a
+    ## single-leg final, straight to penalties throughout.
+    "CCO": {
+        "id": "CCO", "name": "Copa Colombia", "short_name": "COPA COLOMBIA",
+        "country": "Colombia", "prefix": "CCO-", "kind": "cup",
+        "rules": {
+            "bench": {"named": 9, "changes": 5, "stoppages": 3,
+                      "et_extra_sub": True, "et_extra_opportunity": True},
+            "season_start": "2026-02-25", "season_end": "2026-11-04",
+            "entrants": {"R1": 8, "R2": 28},
+            "rounds": [
+                {"id": "R1", "name": "First round", "date": "2026-02-25", "ties": 4, "legs": 1, "extra_time": False, "host": "lower", "regional": False},
+                {"id": "R2", "name": "Round of 32", "date": "2026-03-18", "second_leg": "2026-04-15", "ties": 16, "legs": 2, "extra_time": False, "host": "draw", "regional": False},
+                {"id": "R16", "name": "Round of 16", "date": "2026-05-06", "second_leg": "2026-05-20", "ties": 8, "legs": 2, "extra_time": False, "host": "draw", "regional": False},
+                {"id": "QF", "name": "Quarter-finals", "date": "2026-08-12", "second_leg": "2026-08-26", "ties": 4, "legs": 2, "extra_time": False, "host": "draw", "regional": False},
+                {"id": "SF", "name": "Semi-finals", "date": "2026-09-16", "second_leg": "2026-09-30", "ties": 2, "legs": 2, "extra_time": False, "host": "draw", "regional": False},
+                {"id": "F", "name": "Final", "date": "2026-11-04", "ties": 1, "legs": 1, "extra_time": False, "host": "draw", "regional": False},
+            ],
+            "europe": {"competition": "LIB", "round": "GS"},
+        },
+    },
+    ## Copa AUF Uruguay (#2254): 32 clubs in round one -- 16 Primera, 14
+    ## Segunda and two interior (OFI) amateur clubs. Single-leg ties hosted by
+    ## the lower-tier club, a neutral final at the Centenario, straight to
+    ## penalties.
+    "CAU": {
+        "id": "CAU", "name": "Copa AUF Uruguay", "short_name": "COPA AUF URUGUAY",
+        "country": "Uruguay", "prefix": "CAU-", "kind": "cup",
+        "rules": {
+            "bench": {"named": 9, "changes": 5, "stoppages": 3,
+                      "et_extra_sub": True, "et_extra_opportunity": True},
+            "season_start": "2026-04-08", "season_end": "2026-11-11",
+            "entrants": {"R1": 32},
+            "rounds": [
+                {"id": "R1", "name": "First round", "date": "2026-04-08", "ties": 16, "legs": 1, "extra_time": False, "host": "lower", "regional": False},
+                {"id": "R16", "name": "Round of 16", "date": "2026-05-13", "ties": 8, "legs": 1, "extra_time": False, "host": "lower", "regional": False},
+                {"id": "QF", "name": "Quarter-finals", "date": "2026-08-19", "ties": 4, "legs": 1, "extra_time": False, "host": "lower", "regional": False},
+                {"id": "SF", "name": "Semi-finals", "date": "2026-09-23", "ties": 2, "legs": 1, "extra_time": False, "host": "neutral", "venue": "Estadio Centenario", "regional": False},
+                {"id": "F", "name": "Final", "date": "2026-11-11", "ties": 1, "legs": 1, "extra_time": False, "host": "neutral", "venue": "Estadio Centenario", "regional": False},
+            ],
+            "europe": {"competition": "LIB", "round": "GS"},
+        },
+    },
+    ## Copa Ecuador (#2254): 32 clubs in round one -- 16 Serie A, 10 Serie B and
+    ## six Segunda Categoría clubs. Single-leg ties hosted by the lower-tier
+    ## club, a neutral final, straight to penalties.
+    "CEC": {
+        "id": "CEC", "name": "Copa Ecuador", "short_name": "COPA ECUADOR",
+        "country": "Ecuador", "prefix": "CEC-", "kind": "cup",
+        "rules": {
+            "bench": {"named": 9, "changes": 5, "stoppages": 3,
+                      "et_extra_sub": True, "et_extra_opportunity": True},
+            "season_start": "2026-04-22", "season_end": "2026-11-18",
+            "entrants": {"R1": 32},
+            "rounds": [
+                {"id": "R1", "name": "First round", "date": "2026-04-22", "ties": 16, "legs": 1, "extra_time": False, "host": "lower", "regional": False},
+                {"id": "R16", "name": "Round of 16", "date": "2026-07-22", "ties": 8, "legs": 1, "extra_time": False, "host": "lower", "regional": False},
+                {"id": "QF", "name": "Quarter-finals", "date": "2026-08-26", "ties": 4, "legs": 1, "extra_time": False, "host": "lower", "regional": False},
+                {"id": "SF", "name": "Semi-finals", "date": "2026-09-30", "ties": 2, "legs": 1, "extra_time": False, "host": "lower", "regional": False},
+                {"id": "F", "name": "Final", "date": "2026-11-18", "ties": 1, "legs": 1, "extra_time": False, "host": "neutral", "venue": "Estadio Olímpico Atahualpa", "regional": False},
+            ],
+            "europe": {"competition": "LIB", "round": "GS"},
+        },
+    },
+    ## Copa Chile (#2254): 32 clubs in round one -- 16 Primera División and 16
+    ## Primera B. Single-leg ties hosted by the lower-tier club, a neutral final
+    ## at the Estadio Nacional, straight to penalties.
+    "CCH": {
+        "id": "CCH", "name": "Copa Chile", "short_name": "COPA CHILE",
+        "country": "Chile", "prefix": "CCH-", "kind": "cup",
+        "rules": {
+            "bench": {"named": 9, "changes": 5, "stoppages": 3,
+                      "et_extra_sub": True, "et_extra_opportunity": True},
+            "season_start": "2026-03-11", "season_end": "2026-11-25",
+            "entrants": {"R1": 32},
+            "rounds": [
+                {"id": "R1", "name": "First round", "date": "2026-03-11", "ties": 16, "legs": 1, "extra_time": False, "host": "lower", "regional": False},
+                {"id": "R16", "name": "Round of 16", "date": "2026-05-27", "ties": 8, "legs": 1, "extra_time": False, "host": "lower", "regional": False},
+                {"id": "QF", "name": "Quarter-finals", "date": "2026-08-05", "ties": 4, "legs": 1, "extra_time": False, "host": "lower", "regional": False},
+                {"id": "SF", "name": "Semi-finals", "date": "2026-09-09", "ties": 2, "legs": 1, "extra_time": False, "host": "lower", "regional": False},
+                {"id": "F", "name": "Final", "date": "2026-11-25", "ties": 1, "legs": 1, "extra_time": False, "host": "neutral", "venue": "Estadio Nacional", "regional": False},
+            ],
+            "europe": {"competition": "LIB", "round": "GS"},
+        },
+    },
 }
 
 ## The frozen 2026 Libertadores field, by association and entry round.
@@ -266,7 +355,7 @@ CLUB_RANKING = {
             "América de Cali", "Independiente Medellín", "Santa Fe", "Once Caldas",
             "Deportivo Pereira"],
     "ECU": ["Independiente del Valle", "LDU Quito", "Barcelona SC", "Emelec",
-            "Universidad Católica del Ecuador", "Aucas", "El Nacional", "Delfín",
+            "Universidad Católica del Ecuador", "Aucas", "Orense", "Delfín",
             "Macará"],
     "PAR": ["Olimpia", "Cerro Porteño", "Libertad", "Guaraní",
             "Nacional Asunción", "Sportivo Luqueño", "Tacuary", "General Caballero",
@@ -275,7 +364,7 @@ CLUB_RANKING = {
             "Cienciano", "Cusco FC", "Sport Boys", "UTC Cajamarca", "Alianza Atlético"],
     "URU": ["Peñarol", "Nacional", "Defensor Sporting", "Danubio",
             "Liverpool Montevideo", "Montevideo City Torque", "Boston River",
-            "Cerro Largo", "Plaza Colonia"],
+            "Cerro Largo", "Racing Montevideo"],
     "BOL": ["Bolívar", "The Strongest", "Always Ready", "Blooming",
             "Universitario de Vinto", "Nacional Potosí", "Guabirá", "Oriente Petrolero",
             "Real Santa Cruz"],
@@ -284,11 +373,11 @@ CLUB_RANKING = {
             "Universidad Central"],
 }
 
-## The 72 authored stubs: nine per non-BRA/ARG association — four Libertadores,
+## The 36 authored stubs: nine per stub association — four Libertadores,
 ## four Sudamericana and one title-holder reserve. Each is (name, abbr, city,
 ## band, slot) where `slot` is LIB, SUD or RES. The band is a playable rating.
-## The names come from CLUB_RANKING's eight nations so the reserved pool reads as
-## that country's real contenders; the reserve is the fifth-ranked club.
+## The names come from CLUB_RANKING's four stub nations so the reserved pool
+## reads as that country's real contenders; the reserve is the ninth-ranked club.
 STUB_SLOTS = ("LIB", "LIB", "LIB", "LIB", "SUD", "SUD", "SUD", "SUD", "RES")
 
 ## Synthetic squad name pools for a stub, by association.
@@ -364,15 +453,14 @@ ARG_CUP_STUBS = [
 
 
 def stubs() -> list[tuple[str, str, str, int, str, str]]:
-    """The 72 authored stubs: (name, abbr, city, band, iso, slot).
+    """The 36 authored stubs: (name, abbr, city, band, iso, slot).
 
     A stub nation's nine ranked clubs are partitioned by the same allocation
     the entrant list uses: the first four are its Libertadores clubs, the next
     four its Sudamericana clubs, and the ninth is its title-holder reserve.
     """
     out: list[tuple[str, str, str, int, str, str]] = []
-    bands = {"BOL": 62, "CHI": 66, "COL": 65, "ECU": 64,
-             "PAR": 63, "PER": 62, "URU": 64, "VEN": 60}
+    bands = {"BOL": 62, "PAR": 63, "PER": 62, "VEN": 60}
     for iso in STUB_ASSOCIATIONS:
         names = CLUB_RANKING[iso]
         city = ASSOCIATIONS[iso]
@@ -399,9 +487,9 @@ def entrants() -> dict[str, dict[str, list[tuple[str, str]]]]:
 
     Each association's ranked pool is consumed in prestige order: the
     Libertadores field takes the strongest clubs, the Sudamericana field the
-    next, so no club holds two live entries. Brazil and Argentina read their
-    real frozen 2026 table order (the seed resolves the names to seeded clubs);
-    the other eight read `CLUB_RANKING`.
+    next, so no club holds two live entries. Every association reads
+    `CLUB_RANKING`; the seed resolves the names of the six playable nations to
+    seeded clubs and the other four to stubs.
 
     LIB order is GS, F2, F1 (strongest first); SUD order is GS, F1.
     """
