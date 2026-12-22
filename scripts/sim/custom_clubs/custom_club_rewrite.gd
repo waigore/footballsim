@@ -115,9 +115,10 @@ static func _excise(slot: String) -> Array:
 	var removed: Array = []
 	for row in PLDatabase.rows("SELECT id FROM player WHERE club_id = ?;", [slot]):
 		removed.append(str(row["id"]))
-	for table in STAT_TABLES:
-		PLDatabase.execute("DELETE FROM %s WHERE player_id IN (SELECT id FROM player WHERE club_id = ?);"
-			% table, [slot])
+	var owned := "(SELECT id FROM player WHERE club_id = ?)"
+	PLDatabase.execute("DELETE FROM season_stat WHERE player_id IN %s;" % owned, [slot])
+	PLDatabase.execute("DELETE FROM career_stat WHERE player_id IN %s;" % owned, [slot])
+	PLDatabase.execute("DELETE FROM sim_player_stat WHERE player_id IN %s;" % owned, [slot])
 	PLDatabase.execute("DELETE FROM player WHERE club_id = ?;", [slot])
 	return removed
 
@@ -125,6 +126,11 @@ static func _excise(slot: String) -> Array:
 static func _player_rows(slot: String, club: Dictionary, taken: Dictionary) -> Array:
 	var rows: Array = []
 	var players: Array = club["players"]
+	var wanted: Array = []
+	for p in players:
+		wanted.append(str((p as Dictionary)["id"]))
+	for row in PLDatabase.select_in("SELECT id FROM player WHERE", "id", wanted):
+		taken[str(row["id"])] = true
 	for i in range(players.size()):
 		var p: Dictionary = players[i]
 		var id := _fresh_id(str(p["id"]), taken)
@@ -140,8 +146,7 @@ static func _player_rows(slot: String, club: Dictionary, taken: Dictionary) -> A
 
 static func _fresh_id(wanted: String, taken: Dictionary) -> String:
 	var id := wanted
-	while taken.has(id) or not PLDatabase.row("SELECT id FROM player WHERE id = ?;",
-			[id]).is_empty():
+	while taken.has(id):
 		id = CustomClubSchema.new_uuid()
 	taken[id] = true
 	return id

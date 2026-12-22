@@ -51,21 +51,34 @@ static func settle(save: LeagueSave, plan: Array) -> bool:
 	if save == null or not save.ensure_open():
 		return false
 	var clause_years := MarketRules.count("contract", "clause_years", 2)
+	var squads := _squads(plan)
 	var ok := true
+	var binds: Array = []
 	for item in plan:
 		var slot := str(item["slot_id"])
 		var money: Dictionary = item["finances"]
 		ok = MarketFinanceFlows.restate(slot, money) and ok
-		var squad := PLDatabase.rows("SELECT id, ovr FROM player WHERE club_id = ?"
-			+ PlayerRoster.senior() + " ORDER BY id;", [slot])
-		var wages := MarketWages.allocate(squad, int(money["wage_budget"]))
-		var binds: Array = []
+		var wages := MarketWages.allocate(squads.get(slot, []), int(money["wage_budget"]))
 		for id in wages:
 			binds.append([int(wages[id]), int(wages[id]) * 52 * clause_years, str(id)])
-		ok = PLDatabase.update_many("UPDATE player_contract SET wage = ?, release_clause = ? "
-			+ "WHERE player_id = ? AND status = 'active';", binds) and ok
+	ok = PLDatabase.update_many("UPDATE player_contract SET wage = ?, release_clause = ? "
+		+ "WHERE player_id = ? AND status = 'active';", binds) and ok
 	MarketFinance.invalidate()
 	return ok
+
+
+static func _squads(plan: Array) -> Dictionary:
+	var slots: Array = []
+	for item in plan:
+		slots.append(str(item["slot_id"]))
+	var out := {}
+	for row in PLDatabase.select_in("SELECT id, ovr, club_id FROM player WHERE", "club_id",
+			slots, PlayerRoster.senior() + " ORDER BY id"):
+		var slot := str(row["club_id"])
+		if not out.has(slot):
+			out[slot] = []
+		(out[slot] as Array).append(row)
+	return out
 
 
 static func seated(slot: String) -> String:
@@ -75,8 +88,7 @@ static func seated(slot: String) -> String:
 
 static func ties(slot: String) -> Array:
 	var out: Array = []
-	for table in ["manager_contract", "manager_spell"]:
-		var sql := "SELECT manager_id FROM %s WHERE club_id = ?;" % table
-		for row in PLDatabase.rows(sql, [slot]):
-			out.append([slot, str(row["manager_id"])])
+	for row in PLDatabase.rows("SELECT manager_id FROM manager_contract WHERE club_id = ? "
+			+ "UNION ALL SELECT manager_id FROM manager_spell WHERE club_id = ?;", [slot, slot]):
+		out.append([slot, str(row["manager_id"])])
 	return out
