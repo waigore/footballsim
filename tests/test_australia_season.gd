@@ -327,6 +327,8 @@ func test_the_finals_series_crowns_champions_apart_from_the_premiers() -> void:
 		"the Premier League picked up a Finals Series")
 	var ef := _ties("FINALS_EF")
 	assert_eq(ef.size(), 2, "the elimination finals are not two ties")
+	assert_eq(GeometryFinalsScopes.bracket_breaches(GeometryFinalsScopes.context(season, "ALM")),
+		[], "the freshly drawn Finals Series breaches its geometry")
 	assert_eq([seat[str(ef[0]["home_club_id"])], seat[str(ef[0]["away_club_id"])]], [3, 6],
 		"3rd does not host 6th")
 	assert_eq([seat[str(ef[1]["home_club_id"])], seat[str(ef[1]["away_club_id"])]], [4, 5],
@@ -349,6 +351,8 @@ func test_the_finals_series_crowns_champions_apart_from_the_premiers() -> void:
 	assert_eq(str(honours[0]["premiers"]), str(table[0]["club_id"]), "the Premiers are not 1st")
 	assert_eq(str(honours[0]["champions"]), str(gf[0]["winner_club_id"]),
 		"the Champions are not the Grand Final winner")
+	assert_eq(GeometryFinalsScopes.bracket_breaches(GeometryFinalsScopes.context(season, "ALM")),
+		[], "the crowned Finals Series breaches its geometry")
 	assert_eq(int(PLDatabase.row("SELECT COUNT(*) AS n FROM club_ledger WHERE counterparty = "
 		+ "'ALM:champions' AND club_id = ?;", [str(gf[0]["winner_club_id"])]).get("n", 0)), 1,
 		"the Champions bonus was not paid once")
