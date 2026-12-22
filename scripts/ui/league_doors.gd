@@ -53,6 +53,8 @@ static func text_key(screen, code: int, unicode: int) -> bool:
 
 
 static func _typed(screen, code: int, ch: String = "") -> bool:
+	if screen.mode == LeagueModes.MODE_PLACE:
+		return LeaguePlaceDoors.type(screen, code, ch)
 	if screen.mode == screen.MODE_WIZARD:
 		if _edit(screen.state.wizard, code, ch):
 			screen.refresh()
@@ -155,6 +157,8 @@ static func _slow(screen: LeagueScreen, id: String) -> void:
 		go_back(screen)
 		return
 	if id == LeagueBusy.CREATE:
+		if LeaguePlaceDoors.divert(screen):
+			return
 		var taken: Array = LeagueSaveDoors.taken(screen)
 		var asker = screen.get("overwrite")
 		if not taken.is_empty() and asker is LeagueOverwrite:
@@ -186,6 +190,9 @@ static func back(screen) -> void:
 		return
 	if screen.mode == screen.MODE_WIZARD:
 		screen.pages.close()
+		return
+	if screen.mode == LeagueModes.MODE_PLACE:
+		LeaguePlaceDoors.leave(screen)
 		return
 	if screen.mode == screen.MODE_LOAD:
 

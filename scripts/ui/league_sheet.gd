@@ -9,6 +9,8 @@ const HEADER := LeagueChrome.HEADER
 
 
 const HUB_TITLE := "Today's Fixtures"
+const DRIFT_LINE := 16.0
+const DISMISS_W := 120.0
 
 var cache := {}
 
@@ -104,11 +106,15 @@ func hub_layout(vp: Vector2, state: Dictionary) -> Array:
 	filter_band = built.get("view", Rect2()) if not chips.is_empty() else Rect2()
 	filter_max = float(built.get("max_scroll", 0.0))
 	var content_top: float = filter_top + offset
+	var drift := drift_items(str(state.get("drift_notice", "")), vp, content_top, touch)
+	if not drift.is_empty():
+		content_top += drift_height(touch)
 	var summary_h := 16.0 if filtered else 0.0
 	var lane := _plan_lane(vp, touch, can_suggest)
 	var rows_top: float = content_top + (float(lane["top"]) - HEADER) + summary_h
 	var items: Array = []
 	items.append_array(chips)
+	items.append_array(drift)
 	var headlines: Dictionary = HeadlineStrip.layout(vp, state.get("storylines", {}), rows_top,
 		touch, true, interest_view(state))
 	items.append_array(headlines.get("items", []))
@@ -144,6 +150,27 @@ func hub_layout(vp: Vector2, state: Dictionary) -> Array:
 		items.append({"id": "", "kind": "empty", "label": label,
 			"rect": Rect2(24.0, rows_top, vp.x - 48.0, 18.0)})
 	return items
+
+
+static func drift_height(touch: bool) -> float:
+	return maxf(DRIFT_LINE * 2.0, UiChrome.tap_h(28.0, touch)) + 14.0
+
+
+static func drift_items(notice: String, vp: Vector2, top: float, touch: bool) -> Array:
+	var out: Array = []
+	if notice == "":
+		return out
+	var w: float = vp.x - 48.0 - DISMISS_W - 12.0
+	var lines := notice.split(". ", true, 1)
+	out.append({"id": "", "kind": "hint", "label": "i  " + str(lines[0]) + ("." if lines.size() > 1 else ""),
+		"rect": Rect2(24.0, top + 6.0, w, DRIFT_LINE)})
+	if lines.size() > 1:
+		out.append({"id": "", "kind": "hint", "label": "   " + str(lines[1]),
+			"rect": Rect2(24.0, top + 6.0 + DRIFT_LINE, w, DRIFT_LINE)})
+	var chip_h: float = UiChrome.tap_h(28.0, touch)
+	out.append({"id": "drift:dismiss", "kind": "chip", "label": "DISMISS  ×",
+		"rect": Rect2(vp.x - 24.0 - DISMISS_W, top + 4.0, DISMISS_W, chip_h)})
+	return out
 
 
 func settle(items: Array, _vp: Vector2) -> void:
