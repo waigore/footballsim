@@ -165,7 +165,8 @@ static func normalize_locator(locator: String) -> String:
 		for p in parts:
 			norm_parts.append(normalize_locator(p))
 		return "+".join(norm_parts)
-	for prefix in ["player:", "club:", "setup:follow:", "cal:", "league:", "match:", "fixture:", "transfer:window:"]:
+	for prefix in ["player:", "club:", "setup:follow:", "cal:", "league:", "match:", "fixture:", "transfer:window:",
+			"@Label@"]:
 		if locator.begins_with(prefix):
 			return prefix + "*"
 	return locator
