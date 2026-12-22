@@ -60,22 +60,27 @@ func _sync_keyboard() -> void:
 
 
 func press(id: String) -> bool:
-	if id == "":
-		return false
 	if id == "back":
 		leave()
 		return true
 	if id == "save":
 		save()
-	elif id == "prev" or id == "next":
-		CustomClubActions.go(draft, draft.step + (1 if id == "next" else -1))
-		shell.wizard.form.scroll = 0.0
-	elif id.begins_with("step:"):
-		CustomClubActions.go(draft, int(id.substr(5)))
-		shell.wizard.form.scroll = 0.0
-	elif not CustomClubActions.apply(draft, shell.wizard.form.rows, id):
+	elif not _move(id) and not CustomClubActions.apply(draft, shell.wizard.form.rows, id):
 		return false
 	refresh()
+	return true
+
+
+func _move(id: String) -> bool:
+	var target := -1
+	if id == "prev" or id == "next":
+		target = maxi(draft.step + (1 if id == "next" else -1), 0)
+	elif id.begins_with("step:"):
+		target = int(id.substr(5))
+	if target < 0:
+		return false
+	CustomClubActions.go(draft, target)
+	shell.wizard.form.scroll = 0.0
 	return true
 
 

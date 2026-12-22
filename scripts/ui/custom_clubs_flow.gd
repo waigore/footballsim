@@ -71,15 +71,22 @@ func press(id: String) -> bool:
 		shell.nav.back_to_menu()
 	elif id == "new":
 		shell.wizard_flow.open_new()
-	elif id.begins_with("edit:"):
-		shell.wizard_flow.open_edit(id.substr(5))
+	else:
+		return _card_door(id)
+	return true
+
+
+func _card_door(id: String) -> bool:
+	var arg := id.substr(id.find(":") + 1)
+	if id.begins_with("edit:"):
+		shell.wizard_flow.open_edit(arg)
 	elif id.begins_with("dup:"):
-		CustomClubStore.duplicate_club(id.substr(4))
+		CustomClubStore.duplicate_club(arg)
 		refresh()
 	elif id.begins_with("del:"):
-		ask_delete("club", id.substr(4))
+		ask_delete("club", arg)
 	elif id.begins_with("bad:"):
-		ask_delete("file", id.substr(4))
+		ask_delete("file", arg)
 	else:
 		return id != ""
 	return true
