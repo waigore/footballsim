@@ -143,7 +143,9 @@ func test_the_asian_bands_read_the_j1_table() -> void:
 	for club in ["c1", "c2", "c3"]:
 		assert_eq(str(entries[club]["comp"]), "ACLE", "%s is not in the ACL Elite" % club)
 	assert_eq(str(entries["c4"]["comp"]), "ACLE", "J1 4th is not in the ACL Elite")
-	assert_eq(str(entries["c4"]["round"]), "PO", "J1 4th is not in the ACL Elite play-off")
+	assert_eq(str(entries["c4"]["round"]), "PS", "J1 4th is not in the ACL Elite preliminary stage")
+	assert_eq(str(entries["c4"]["reason"]), "J1 4TH · A DEFEAT DROPS TO ACL TWO",
+		"J1 4th does not read the ACL Two fall-back")
 	assert_eq(str(entries["c1"]["round"]), "LS", "J1 1st is not in the league stage")
 	assert_eq(str(entries["c5"]["comp"]), "ACL2", "J1 5th does not inherit ACL Two")
 	assert_false(entries.has("c6"), "J1 6th reads an Asian place")

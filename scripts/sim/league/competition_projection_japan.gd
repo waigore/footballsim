@@ -29,7 +29,8 @@ static func entries(season: LeagueSeason, rows: Array) -> Dictionary:
 	for i in mini(elite, ids.size()):
 		out[ids[i]] = _pick(ELITE, "LS", "LEAGUE STAGE", "J1 TOP %d" % elite)
 	for i in range(elite, mini(seeded, ids.size())):
-		out[ids[i]] = _pick(ELITE, "PO", "PLAY-OFF", "J1 %d" % (i + 1) + _suffix(i + 1))
+		out[ids[i]] = _pick(ELITE, "PS", "PRELIMINARY STAGE / ACL2",
+			"J1 %d%s · A DEFEAT DROPS TO ACL TWO" % [i + 1, _suffix(i + 1)])
 	var winner := cup_winner(season)
 	var holder := two_holder(ids, seeded, cup_on(season), winner)
 	if holder != "" and not out.has(holder):

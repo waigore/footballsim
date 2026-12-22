@@ -32,7 +32,8 @@ static func bootstrap(save: LeagueSave, start_date: String = "") -> Dictionary:
 		var squad: Array = squads.get(club_id, [])
 		if squad.is_empty():
 			continue
-		var wages := MarketWages.allocate(squad, MarketWages.wage_budget(club))
+		var wages := MarketSalaryCap.fit(str(club.get("competition_id", "")),
+			MarketWages.allocate(squad, MarketWages.wage_budget(club)))
 		count += _insert_squad(club_id, squad, wages, seed, start)
 		filled += 1
 	PLDatabase.transaction("COMMIT;")
