@@ -1,13 +1,7 @@
 extends "res://scripts/sim/match_engine/match_engine_duels.gd"
-
-
 const PARRY_WIDE := 0.85
-
-
 static func parry_away(attack_dir: int, ball_y: float, field_width: float) -> Vector2:
 	return MatchKeeperSheet.parry_away(attack_dir, ball_y, field_width)
-
-
 func _try_control(p, d: float) -> void:
 	if p.offside_flag:
 		_offside(p)
@@ -26,8 +20,6 @@ func _try_control(p, d: float) -> void:
 	_claim_ball(p)
 	if float(res["speed"]) > 11.0 and p.team == possession_team:
 		p.stats["touches"] += 1
-
-
 func _claim_ball(p) -> void:
 	if _penalty_touch_by(p):
 		return
@@ -77,8 +69,6 @@ func _claim_ball(p) -> void:
 		MatchPhaseOffside.audit(self, "claim", {"claimant": p.id, "phase_team": phase_team})
 	if p.mark_id >= 0:
 		p.mark_id = -1
-
-
 func keeper_hand_offence(gk: Variant) -> String:
 	if not in_penalty_box(ball.pos, gk.team):
 		return "outside_box"
@@ -93,8 +83,6 @@ func keeper_hand_offence(gk: Variant) -> String:
 	if last_team == gk.team and last_id == gk.id and last_kind in ["kick", "parry"]:
 		return "rehandle"
 	return ""
-
-
 func _attempt_tackle(d: MatchPlayer, carrier: MatchPlayer) -> void:
 	if _keeper_held(carrier):
 		MatchKeeperChecks.audit("hold", {"holding": true, "stripped": false})
@@ -144,8 +132,6 @@ func _attempt_tackle(d: MatchPlayer, carrier: MatchPlayer) -> void:
 			rng)
 		if bool(foul["called"]):
 			_award_foul(d, carrier)
-
-
 func _award_keeper_hand_offence(gk: Variant, offence: String) -> void:
 	var attack: int = 1 - gk.team
 	ball.shot_team = -1
@@ -163,14 +149,10 @@ func _award_keeper_hand_offence(gk: Variant, offence: String) -> void:
 		"last_team": ball.last_play_team, "keeper_team": gk.team,
 		"last_kind": ball.last_play_kind, "last_id": ball.last_play_id,
 		"keeper_id": gk.id, "offence": offence})
-
-
 func _audit_keeper_release(short: bool, possession: float, pressure: float,
 		roll: bool, mate_near: bool) -> void:
 	MatchKeeperChecks.audit("release", {"short": short, "possession": possession,
 		"pressure": pressure, "roll": roll, "mate_near": mate_near})
-
-
 func _gk_claim(gk, d: float) -> void:
 	var offence := keeper_hand_offence(gk)
 	if offence != "":

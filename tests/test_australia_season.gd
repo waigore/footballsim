@@ -68,6 +68,22 @@ func _finish(competition_id: String) -> void:
 	PLDatabase.transaction("COMMIT;")
 
 
+func _roll(season) -> Dictionary:
+	var cycle := SeasonHemisphere.finished_cycle(season) if SeasonHemisphere.multi_cycle(season) \
+		else ""
+	return SeasonRolloverRun.new(season, {
+		"hemisphere": cycle,
+		"competitions": SeasonHemisphere.competitions(season, cycle) if cycle != "" else [],
+		"played_index": SeasonHemisphereRollover.index_of(season.save, cycle) if cycle != "" \
+			else season.save.season_index(),
+		"index": (SeasonHemisphereRollover.index_of(season.save, cycle) if cycle != "" \
+			else season.save.season_index()) + 1,
+		"played_label": SeasonHemisphereRollover.label_of(season.save, cycle) if cycle != "" \
+			else season.save.season_label(),
+		"from_date": str(season.save.current_date()),
+	}).run()
+
+
 func _alm_fixtures(unplayed_only: bool) -> Array:
 	return PLDatabase.rows(
 		"SELECT home_club_id, away_club_id, kickoff, matchday FROM league_fixture "
@@ -106,7 +122,7 @@ func test_an_australia_only_save_rolls_over_in_mid_june() -> void:
 	var season = _fresh("solo_roll", SOLO_SNAP)
 	_finish("ALM")
 	TestSeasonMint.mark_finished(season)
-	var result := SeasonRollover.apply(season)
+	var result := _roll(season)
 	assert_true(bool(result.get("ok", false)), "the Australian rollover failed")
 	assert_eq(season.save.season_index(), 1, "the season index did not advance")
 	assert_eq(season.save.season_label(), "2027-28", "the next season is not 2027-28")
@@ -131,7 +147,7 @@ func test_a_mixed_save_rolls_australia_without_moving_europe() -> void:
 	_finish("ALM")
 	assert_true(SeasonHemisphere.finished(season, SeasonHemisphere.AUSTRALIA),
 		"the Australian cycle is not finished")
-	var result := SeasonRollover.apply(season)
+	var result := _roll(season)
 	assert_true(bool(result.get("ok", false)), "the Australian hemisphere rollover failed")
 	assert_eq(str(result.get("hemisphere", "")), SeasonHemisphere.AUSTRALIA,
 		"the wrong cycle rolled")

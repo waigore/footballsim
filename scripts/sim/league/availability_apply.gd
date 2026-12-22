@@ -176,7 +176,6 @@ static func _injury_rows(player_ids: Array) -> Dictionary:
 	return out
 
 
-
 static func _seed(seed: int, player_id: String) -> int:
 	var h := seed
 	for i in range(player_id.length()):

@@ -209,8 +209,6 @@ static func _rank_cmp(left: Dictionary, right: Dictionary) -> int:
 	return -1 if key_a < key_b else 1
 
 
-
-
 static func registry_counts() -> Dictionary:
 	return ConstraintRegistry.counts("pulse")
 
