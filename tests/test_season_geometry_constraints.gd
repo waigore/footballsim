@@ -98,10 +98,10 @@ func _pl_club() -> String:
 
 func test_the_clean_registry_reads_six_predicates_with_no_deferral() -> void:
 	var counts := SeasonGeometryConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 17, "the registry should hold seventeen predicates")
-	assert_eq(int(counts["checked"]), 17, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 15, "the registry should hold fifteen predicates")
+	assert_eq(int(counts["checked"]), 15, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(SeasonGeometryConstraints.checked_ids().size(), 17,
+	assert_eq(SeasonGeometryConstraints.checked_ids().size(), 15,
 		"every tiered predicate needs a check")
 
 
@@ -111,7 +111,7 @@ func test_every_scope_is_green_on_a_clean_season() -> void:
 		var report := SeasonGeometryConstraints.scan(str(scope))
 		assert_true(bool(report.get("ok", false)),
 			"the clean %s scan reported %s" % [str(scope), JSON.stringify(report.get("breaches"))])
-		assert_eq(int(report.get("checked", 0)), 17, "the %s scan did not run every predicate"
+		assert_eq(int(report.get("checked", 0)), 15, "the %s scan did not run every predicate"
 			% str(scope))
 
 
