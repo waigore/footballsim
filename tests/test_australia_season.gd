@@ -239,6 +239,28 @@ func test_asian_bands_skip_new_zealand_and_pass_acl_two_down_without_the_cup() -
 	assert_false(CompetitionProjectionAfc.applies("PL"), "Asian bands leaked into England")
 
 
+func test_the_ladder_rules_name_finals_places_and_twelve_steps() -> void:
+	var season = _fresh("ladder_rules", SOLO_SNAP)
+	var rules: Dictionary = season.save.rules_for("ALM")
+	assert_eq(LeagueFinalsRules.bands(rules), [LeagueFinalsRules.BYE, LeagueFinalsRules.ZONE],
+		"the A-League does not band two byes then the elimination finals")
+	var zones: Array = []
+	for position in [1, 2, 3, 6, 7, 12]:
+		zones.append(LeagueFinalsRules.zone(position, rules))
+	assert_eq(zones, ["finals_bye", "finals_bye", "finals", "finals", "", ""],
+		"the ladder does not mark two byes, four finalists and no relegation")
+	assert_eq(LeagueFinalsRules.bands({"clubs": 20}), [], "an open league grew finals bands")
+	assert_eq(LeagueFinalsRules.bands({"finals": {"qualifiers": 4, "rounds": []}}),
+		[LeagueFinalsRules.ZONE], "a series with no opening pairs grew byes")
+	assert_eq(LeagueFinalsRules.zone(0, rules), "", "position zero sat in the finals")
+	var chain := CompetitionProjectionTiebreakers.pick("ALM", rules)
+	assert_eq(chain.size(), 12, "the RULES sheet does not list the twelve ladder steps")
+	assert_eq([chain[0], chain[6], chain[11]], ["POINTS", "FEWEST FAIR PLAY POINTS",
+		"SEEDED LOTS"], "the RULES ladder misplaces points, Fair Play or the lots")
+	assert_eq(CompetitionProjectionTiebreakers.pick("ALM", {"tiebreak_order": ["odd_step"]}),
+		["ODD_STEP"], "an unnamed ladder step is not shown as written")
+
+
 func test_the_ladder_tail_ranks_head_to_head_then_away_then_home() -> void:
 	var season = _fresh("ladder_tail", SOLO_SNAP)
 	var ids := _all_drawn()
