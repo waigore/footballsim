@@ -79,7 +79,7 @@ func _advance_calendar() -> void:
 	start = from_date
 	if not _scoped():
 		SeasonCalendar.shift(season, 1)
-		label = SeasonCalendar.next_label(played_label)
+		label = SeasonHemisphere.next_label(season, played_label)
 		start = _start_date()
 	elif SeasonHemisphere.split_year(hemisphere):
 		label = SeasonCalendar.next_label(played_label)
@@ -258,9 +258,7 @@ func _seal() -> void:
 	ConstraintOracles.after("rollover", {
 		"played_index": played_index, "index": index,
 		"played_label": played_label, "label": label,
-		"expected_label": SeasonCalendar.next_label(played_label)
-			if not _scoped() or SeasonHemisphere.split_year(hemisphere)
-			else str(int(played_label.left(4)) + 1),
+		"expected_label": _expected_label(),
 		"others_before": others_before, "others_after": _other_cycles(),
 		"trace": trace,
 		"uefa_access": UefaAccessConstraints.context(season.save, played_index),
@@ -328,6 +326,14 @@ func _install_fixtures() -> int:
 			FixtureScheduler.settle(season.save)
 			done += 1
 	return done
+
+
+func _expected_label() -> String:
+	if not _scoped():
+		return SeasonHemisphere.next_label(season, played_label)
+	if SeasonHemisphere.split_year(hemisphere):
+		return SeasonCalendar.next_label(played_label)
+	return str(int(played_label.left(4)) + 1)
 
 
 func _reset_market() -> void:
