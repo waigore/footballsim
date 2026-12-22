@@ -147,10 +147,12 @@ static func append_registration(out: Dictionary, club_id: String) -> void:
 		["STATE", str(registration["state"]).to_upper(), true],
 		["SLOTS", "%d / %d" % [int(registration["slots"]), int(registration["slots_max"])], false],
 	]
+	lines.append_array(WikiRegistration.australia_lines(registration))
 	if int(registration.get("non_local_cap", -1)) >= 0:
 		lines.append(["NON-LOCAL", "%d / MAX %d" % [int(registration["non_local"]),
 			int(registration["non_local_cap"])], false])
-	elif int(registration.get("foreign_cap", -1)) < 0:
+	elif int(registration.get("foreign_cap", -1)) < 0 \
+			and int(registration.get("visa_cap", -1)) < 0:
 		lines.append(["HOMEGROWN", "%d / %d" % [int(registration["homegrown"]),
 			int(registration["homegrown_min"])], false])
 		lines.append(["ASSOCIATION", "%d / %d" % [int(registration["association"]),
