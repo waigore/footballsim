@@ -31,6 +31,7 @@ const NARROW_LABELS := {
 	"CZ1": "CZE", "CZ2": "CZE2", "CZC": "CZC",
 	"ELS": "NOR", "OBO": "NOR2", "NMC": "NMC",
 	"ABL": "AUT", "AL2": "AUT2", "OFC": "OFC",
+	"EKS": "POL", "PL1": "POL2", "PP": "PP", "SPP": "SPP",
 }
 
 
