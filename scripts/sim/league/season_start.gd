@@ -8,11 +8,9 @@ const SOUTH_AMERICA := "south_america"
 const EUROPE_EPOCH := "2026-07-01"
 const SOUTH_AMERICA_EPOCH := "2026-01-01"
 
-const SOUTH_LEAGUES := ["BSA", "BSB", "APD", "APN"]
-
 
 static func south_american(competition_id: String) -> bool:
-	return SOUTH_LEAGUES.has(competition_id)
+	return SeasonHemisphere.of(competition_id) == SeasonHemisphere.SOUTH_AMERICA
 
 
 static func epoch(start: String) -> String:

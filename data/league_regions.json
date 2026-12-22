@@ -5,6 +5,7 @@
       "id": "europe",
       "label": "Europe",
       "order": 0,
+      "cycle": "europe",
       "continental": {
         "id": "UEFA",
         "label": "UEFA CLUB COMPETITIONS (2026/27)",
@@ -17,13 +18,14 @@
       "id": "south_america",
       "label": "South America",
       "order": 1,
+      "cycle": "south_america",
       "continental": {
         "id": "CONMEBOL",
         "label": "CONMEBOL CLUB COMPETITIONS (2026)",
         "adds": "ADDS LIBERTADORES · SUDAMERICANA · RECOPA",
         "default_on": true
       },
-      "countries": ["Brazil", "Argentina"]
+      "countries": ["Brazil", "Argentina", "Bolivia", "Chile", "Colombia", "Ecuador", "Paraguay", "Peru", "Uruguay", "Venezuela"]
     }
   ]
 }
