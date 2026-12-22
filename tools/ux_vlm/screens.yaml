@@ -205,6 +205,7 @@ screens:
   - scripts/ui/league_watch.gd
   - scripts/ui/league_body.gd
   - scripts/ui/league_door_pool.gd
+  - scripts/ui/name_tap_fit.gd
   - scripts/ui/league_scroll_cue.gd
   - scripts/ui/league_pinned.gd
   - scripts/ui/league_view.gd
