@@ -2,8 +2,6 @@ class_name StorylineChecks
 extends RefCounted
 
 
-
-
 static func collect(scope: String, ctx: Dictionary) -> Array:
 	var date := str(ctx.get("date", ""))
 	if date == "":

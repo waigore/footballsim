@@ -74,7 +74,6 @@ func draw(c: CanvasItem, vp: Vector2, f_bold: Font, f_med: Font, engine, game) -
 		f_bold, f_med)
 
 
-
 func _subs(p: Object) -> Dictionary:
 	var key := str(p.key)
 	if key == "":

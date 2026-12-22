@@ -185,7 +185,10 @@ static func bracket(competition_id: String) -> Array:
 
 
 static func season_index(season: LeagueSeason, competition_id: String) -> int:
-	return SeasonHemisphereRollover.index_of(season.save, SeasonHemisphere.of(competition_id))
+	var key := "season_index_%s" % SeasonHemisphere.of(competition_id)
+	if season.save.meta.has(key):
+		return int(str(season.save.meta[key]))
+	return season.save.season_index()
 
 
 static func _stored(save: LeagueSave) -> Dictionary:
