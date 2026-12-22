@@ -2,8 +2,11 @@ class_name GeometryCupScopes
 extends RefCounted
 
 
-const FIELDS := {"GFC": 50, "CZC": 48, "OFC": 64, "PP": 64}
-const NO_SUPER_CUP := ["Czechia", "Austria"]
+const FIELDS := {
+	"GFC": 50, "CZC": 48, "OFC": 64, "PP": 64, "CCO": 36, "CAU": 32, "CEC": 32, "CCH": 32,
+	"AUC": 32,
+}
+const NO_SUPER_CUP := ["Czechia", "Austria", "Colombia", "Uruguay", "Ecuador", "Chile"]
 
 
 static func cup_breaches() -> Array:
@@ -56,6 +59,25 @@ static func cup_breaches() -> Array:
 					"%s holds %d entrants but its %d-club field says %d"
 					% [cid, total, int(FIELDS[cid]), int(FIELDS[cid])]))
 	found.append_array(_host_breaches())
+	found.append_array(australia_cup_breaches())
+	return found
+
+
+static func australia_cup_breaches() -> Array:
+	var found: Array = []
+	var rounds := _cup_rounds("AUC")
+	if rounds.is_empty():
+		return found
+	var field: Array = rounds.get("R32", [])
+	if field.size() != 32 or rounds.size() != 1:
+		found.append(SeasonGeometryConstraints.breach(SeasonGeometryConstraints.ID_AUSTRALIA_CUP,
+			"AUC seeds %d clubs over %d rounds, not 32 in the round of 32"
+			% [field.size(), rounds.size()]))
+	for row in PLDatabase.select_in("SELECT id, country FROM club WHERE", "id", field):
+		if str(row.get("country", "")) == "NZL":
+			found.append(SeasonGeometryConstraints.breach(
+				SeasonGeometryConstraints.ID_AUSTRALIA_CUP,
+				"New Zealand club %s enters the Australia Cup" % str(row["id"])))
 	return found
 
 
