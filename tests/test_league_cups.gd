@@ -477,7 +477,7 @@ func _sum_legs(legs: Array) -> int:
 
 
 func test_turkey_cup_rows_fall_back_to_the_finish_order() -> void:
-	assert_eq(TurkeyCupRows._supercup(778, {}, {}).size(), 0,
+	assert_eq(TurkeyCupRows.super_cup_rows(778, {}, {}).size(), 0,
 		"an empty archive still fields a Super Kupa")
 	PLDatabase.transaction("BEGIN TRANSACTION;")
 	var pos := 0
@@ -490,7 +490,7 @@ func test_turkey_cup_rows_fall_back_to_the_finish_order() -> void:
 			[778, "TSL", str(row["id"]), str(row["name"]), pos, 100 - pos])
 	PLDatabase.transaction("COMMIT;")
 	var semis: Array = []
-	for row in TurkeyCupRows._supercup(778, {}, {}):
+	for row in TurkeyCupRows.super_cup_rows(778, {}, {}):
 		semis.append(str(row["source"]))
 	assert_eq(semis, ["TSL 1ST", "TSL 2ND", "TK WINNER · TSL 3RD"],
 		"missing cup places do not cascade down the Super Lig finish")
@@ -523,7 +523,7 @@ func test_turkey_supercup_cascade_skips_clubs_holding_later_slots() -> void:
 	var table: Array = []
 	for row in SeasonArchive.table(779, "TSL"):
 		table.append(str(row["club_id"]))
-	var rows := TurkeyCupRows._supercup(779, {"TK": str(table[0])}, {"TK": str(table[2])})
+	var rows := TurkeyCupRows.super_cup_rows(779, {"TK": str(table[0])}, {"TK": str(table[2])})
 	assert_eq(rows.size(), 4, "the cascaded Super Kupa field is not four clubs")
 	assert_eq(str(rows[0]["club"]), str(table[0]), "slot 1 is not TSL 1st")
 	assert_eq(str(rows[1]["club"]), str(table[1]), "slot 2 is not TSL 2nd")
@@ -710,7 +710,7 @@ func test_the_greek_cup_seed_ranks_keep_super_league_above_super_league_2() -> v
 
 
 func test_greece_cup_rows_exclude_reserve_b_teams() -> void:
-	assert_eq(LeagueCupPoolGreece._super(779, {}, {}).size(), 0,
+	assert_eq(LeagueCupPoolGreece.super_cup_rows(779, {}, {}).size(), 0,
 		"an empty archive still fields a Greek Super Cup")
 	PLDatabase.transaction("BEGIN TRANSACTION;")
 	var pos := 0
@@ -734,7 +734,7 @@ func test_greece_cup_rows_exclude_reserve_b_teams() -> void:
 	for row in SeasonArchive.table(779, "GSL"):
 		table.append(str(row["club_id"]))
 	var filial := {}
-	for club_id in LeagueCupPoolRows._tier("GSL2", 779):
+	for club_id in LeagueCupPoolRows.tier("GSL2", 779):
 		if ReserveBTeams.is_filial(str(club_id)):
 			filial[str(club_id)] = true
 	assert_true(filial.size() >= 1, "the archive has no Super League 2 B-teams to exclude")
@@ -810,6 +810,23 @@ func test_every_country_cup_pool_reads_through_its_own_builder() -> void:
 		var rows: Array = LeagueCupPoolRows.for_country(country, index, {}, {})
 		assert_gte(rows.size(), 2, "%s drew no cup pool rows" % country)
 	PLDatabase.execute("DELETE FROM season_archive WHERE season_index = ?;", [index])
+
+
+func test_the_pool_reads_the_live_uefa_entrants_by_association() -> void:
+	var eng := LeagueCupPoolRows.uefa_entrants("ENG")
+	var seen := {}
+	for club_id in eng:
+		assert_false(seen.has(club_id), "%s enters the UEFA list twice" % str(club_id))
+		seen[club_id] = true
+		assert_eq(LeagueUefa.association_of(str(club_id)), "ENG",
+			"%s is not an English UEFA entrant" % str(club_id))
+	for cid in ["UCL", "UEL", "UECL"]:
+		for row in PLDatabase.rows(
+				"SELECT DISTINCT member_id FROM competition_member WHERE competition_id = ? "
+				+ "AND member_kind = 'club' AND role NOT LIKE 'drop:%';", [cid]):
+			var club_id := str(row["member_id"])
+			if LeagueUefa.association_of(club_id) == "ENG":
+				assert_true(seen.has(club_id), "%s is missing from the UEFA entrants" % club_id)
 
 
 func _pair_has(pairs: Array, a: String, b: String) -> bool:

@@ -5,16 +5,16 @@ extends RefCounted
 static func rows(played_index: int, winners: Dictionary, runners: Dictionary) -> Array:
 	var four := _supercopa(played_index, winners, runners)
 	var rows: Array = []
-	for club_id in LeagueCupPoolRows._tier("LL", played_index):
+	for club_id in LeagueCupPoolRows.tier("LL", played_index):
 		var late := four.has(club_id)
-		rows.append(LeagueCupPoolRows._row("CDR", club_id, "R32" if late else "R1",
+		rows.append(LeagueCupPoolRows.row("CDR", club_id, "R32" if late else "R1",
 			"SUPERCOPA" if late else "LALIGA"))
-	for club_id in LeagueCupPoolRows._stubs("CDR"):
+	for club_id in LeagueCupPoolRows.stubs("CDR"):
 		var tier := int(PLRepository.shared().club(club_id).get("tier", 4))
-		rows.append(LeagueCupPoolRows._row("CDR", club_id, "PR" if tier >= 5 else "R1",
+		rows.append(LeagueCupPoolRows.row("CDR", club_id, "PR" if tier >= 5 else "R1",
 			"STUB SLOT"))
 	for club_id in four.keys():
-		rows.append(LeagueCupPoolRows._row("SCE", str(club_id), "SF", str(four[club_id])))
+		rows.append(LeagueCupPoolRows.row("SCE", str(club_id), "SF", str(four[club_id])))
 	return rows
 
 
