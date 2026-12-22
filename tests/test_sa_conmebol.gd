@@ -165,7 +165,7 @@ func test_conmebol_entries_regenerate_from_the_archive() -> void:
 	var card: Dictionary = LeagueConmebol.card(season.save, "LIB")
 	assert_eq(str(card.get("id", "")), "LIB", "the Libertadores card lost its id")
 	assert_true(str(card.get("stage", "")) != "", "the Libertadores card lost its stage")
-	assert_eq(LeagueConmebol.badge("GS"), str(LeagueEurope.BADGE.get("GS", "GS")),
+	assert_eq(LeagueConmebol.badge("GS"), CompetitionRules.badge("GS"),
 		"the group badge drifted")
 	assert_eq(LeagueConmebol.next_night(null), "", "a null save should have no next night")
 	assert_eq(LeagueConmebol.tonight(null), [], "a null save should have no tonight list")
