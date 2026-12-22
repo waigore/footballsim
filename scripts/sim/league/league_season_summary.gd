@@ -154,4 +154,5 @@ static func _section(season: LeagueSeason, competition_id: String) -> Dictionary
 		if gre_reason != "":
 			row["reason"] = gre_reason
 	out["prize"] = _prize(str(out["champion"]["club_id"]), competition_id, "1")
+	LeagueFinalsSeries.decorate(season, competition_id, out)
 	return out

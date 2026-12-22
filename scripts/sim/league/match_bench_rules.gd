@@ -37,6 +37,7 @@ static func for_fixture(competition_id: String, round_id: String, leg: int = 1,
 	var round := LeagueCup.round_rule(competition_id, round_id)
 	if round.is_empty() and LeagueUefa.is_continental(competition_id):
 		round = LeagueUefa.round_rule(competition_id, round_id)
+	round = LeagueFinalsRules.rule_for(round, competition_id, round_id)
 	var round_bench: Variant = round.get("bench", {})
 	if round_bench is Dictionary:
 		_merge(out, round_bench)

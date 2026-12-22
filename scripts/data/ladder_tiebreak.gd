@@ -100,6 +100,7 @@ static func mini_table(competition_id: String, group: Array, rules: Dictionary) 
 	for fx in PLDatabase.rows(
 			"SELECT home_club_id, away_club_id, home_goals, away_goals FROM league_fixture "
 			+ "WHERE competition_id = ? AND status = 'played' AND stage <> ? "
+			+ "AND stage NOT LIKE 'FINALS_%' "
 			+ "AND home_club_id IN (" + marks + ") AND away_club_id IN (" + marks + ");",
 			binds):
 		var hg := int(fx.get("home_goals", 0))
@@ -125,7 +126,7 @@ static func fair_play(competition_id: String, group: Array, rules: Dictionary) -
 			+ "WHEN e.kind = 'red' AND e.second_yellow = 1 THEN ? "
 			+ "WHEN e.kind = 'red' THEN ? ELSE 0 END) AS points "
 			+ "FROM match_event e JOIN league_fixture f ON f.id = e.fixture_id "
-			+ "WHERE f.competition_id = ? AND f.stage <> ? "
+			+ "WHERE f.competition_id = ? AND f.stage <> ? AND f.stage NOT LIKE 'FINALS_%' "
 			+ "AND e.club_id IN (" + _marks(ids.size()) + ") GROUP BY e.club_id;",
 			binds):
 		out[str(row["club_id"])] = int(row.get("points", 0))
