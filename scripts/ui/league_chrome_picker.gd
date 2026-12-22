@@ -10,6 +10,9 @@ const WINNER_GAP := 14.0
 const PICKER_CHIP_H := 24.0
 const TAP_POSE_MIN_H := 340.0
 const PICKER_CHIP_GAP := 8.0
+const PICKER_CHIP_MIN_W := 44.0
+const PICKER_PAGE_MIN_W := 56.0
+const PICKER_STEP_W := 44.0
 const PICKER_KEY_CHIPS := 18
 
 const NARROW_LABELS := {
@@ -157,22 +160,53 @@ static func picker_chips_band(vp: Vector2, touch := false) -> Rect2:
 	return Rect2(24.0, float(head["chips_y"]), vp.x - 48.0, float(head["chip_h"]))
 
 
-static func picker_chip_rects(vp: Vector2, count: int, touch := false) -> Array:
+static func picker_chip_page(vp: Vector2, count: int) -> int:
+	var room := vp.x - 48.0
+	if PICKER_CHIP_MIN_W * float(count) + PICKER_CHIP_GAP * float(count - 1) <= room:
+		return count
+	var inner := room - 2.0 * (PICKER_STEP_W + PICKER_CHIP_GAP)
+	return maxi(1, int((inner + PICKER_CHIP_GAP) / (PICKER_PAGE_MIN_W + PICKER_CHIP_GAP)))
+
+
+static func picker_chip_first(first: int, page: int, count: int, index := -1) -> int:
+	var out := first
+	if index >= 0 and index < out:
+		out = index
+	elif index >= 0 and index >= out + page:
+		out = index - page + 1
+	return clampi(out, 0, maxi(0, count - page))
+
+
+static func picker_step_rects(vp: Vector2, touch := false) -> Array:
+	var band := picker_chips_band(vp, touch)
+	return [Rect2(band.position.x, band.position.y, PICKER_STEP_W, band.size.y),
+		Rect2(band.end.x - PICKER_STEP_W, band.position.y, PICKER_STEP_W, band.size.y)]
+
+
+static func picker_chip_rects(vp: Vector2, count: int, touch := false, first := 0) -> Array:
 	var out: Array = []
 	if count <= 0:
 		return out
-	var head: Dictionary = picker_header(vp, touch)
-	var y: float = float(head["chips_y"])
-	var h: float = float(head["chip_h"])
-	var room := vp.x - 48.0
-	var w: float = minf(150.0, (room - PICKER_CHIP_GAP * float(count - 1)) / float(count))
-	if w < 44.0:
-		w = 44.0
-	var total := w * float(count) + PICKER_CHIP_GAP * float(count - 1)
-	var x := 24.0 + maxf(0.0, (room - total) * 0.5)
+	var band := picker_chips_band(vp, touch)
+	var page := picker_chip_page(vp, count)
+	if page >= count:
+		var w: float = minf(150.0, (band.size.x - PICKER_CHIP_GAP * float(count - 1)) / float(count))
+		var total := w * float(count) + PICKER_CHIP_GAP * float(count - 1)
+		var x := band.position.x + maxf(0.0, (band.size.x - total) * 0.5)
+		for i in range(count):
+			out.append(Rect2(x, band.position.y, w, band.size.y))
+			x += w + PICKER_CHIP_GAP
+		return out
+	var start := picker_chip_first(first, page, count)
+	var left := band.position.x + PICKER_STEP_W + PICKER_CHIP_GAP
+	var inner := band.size.x - 2.0 * (PICKER_STEP_W + PICKER_CHIP_GAP)
+	var pw := (inner - PICKER_CHIP_GAP * float(page - 1)) / float(page)
 	for i in range(count):
-		out.append(Rect2(x, y, w, h))
-		x += w + PICKER_CHIP_GAP
+		if i < start or i >= start + page:
+			out.append(Rect2())
+			continue
+		var x := left + float(i - start) * (pw + PICKER_CHIP_GAP)
+		out.append(Rect2(x, band.position.y, pw, band.size.y))
 	return out
 
 
