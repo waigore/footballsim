@@ -19,8 +19,8 @@ A `db_version` bump clears cache and stats.
 
 | Set | Count | Source of truth |
 |-----|-------|-----------------|
-| Leagues | 50 in 23 nations (1008 clubs) | `LeagueTiers.TIERS`; seed specs in `COMPETITIONS` (`tools/seed/pl_snapshot.py`) |
-| Cups + supercups | 40 | `CUPS` (`tools/seed/cup_seed_data.py`); wiki [Domestic cups](https://github.com/waigore/footballsim/wiki/domestic-cups) |
+| Leagues | 52 in 24 nations (1034 clubs) | `LeagueTiers.TIERS`; seed specs in `COMPETITIONS` (`tools/seed/pl_snapshot.py`) |
+| Cups + supercups | 41 | `CUPS` (`tools/seed/cup_seed_data.py`); wiki [Domestic cups](https://github.com/waigore/footballsim/wiki/domestic-cups) |
 
 South America: [DR-20261222-05](https://github.com/waigore/footballsim/wiki/dr-20261222-05).
 Cup pools need **stubs**. Wiki:
@@ -37,6 +37,10 @@ fixtures, two New Zealand clubs) plus the 32-club `AUC`
 Japan: ESPN `jpn.1` J1 plus curated J2 (20 clubs each, winter break), the
 88-club `EMPC` and 60-club `LEVC` over 48 J3/JFL stubs
 ([DR-20261222-07](https://github.com/waigore/footballsim/wiki/dr-20261222-07)).
+
+South Korea: curated `KL1` (12, split after MD 33) and closed `KL2` (14,
+39 MDs) from `fc_sheet.csv` cards, plus the 62-club `KORC` over 36 stubs
+([DR-20261222-08](https://github.com/waigore/footballsim/wiki/dr-20261222-08)).
 
 ## Tool
 
