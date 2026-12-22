@@ -49,6 +49,7 @@ static func bootstrap(save: LeagueSave, start_date: String = "") -> Dictionary:
 		+ "CASE WHEN p.age > 0 AND p.age < 21 THEN 1 ELSE 0 END, p.homegrown_club_id "
 		+ "FROM player p JOIN club c ON c.id = p.club_id WHERE c.competition_id = ?"
 		+ PlayerRoster.senior() + ";", registrations)
+	MarketAustralia.comply(save.actives, start)
 	MarketFinance.invalidate()
 	return {"ok": true, "skipped": false, "contracts": count, "clubs": filled, "start": start}
 

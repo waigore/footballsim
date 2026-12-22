@@ -371,6 +371,14 @@
       "scope": "eligibility"
     },
     {
+      "id": "C-ELIG-19",
+      "text": "A-League Men lists obey the visa rules: at most five visa players, of whom at most two are under 20, where an Australian club's locals are Australians and a New Zealand club's locals are Australians and New Zealanders; every player counts toward the 23-player roster with no under-21 exemption; an over-cap signing lands unregistered with the reason visa_cap or visa_u20_cap rather than being refused, a list over a visa cap reads provisional rather than registered, a list under 18 reads short, and repair sheds under-20 visa players before other visa players while keeping the two-keeper floor; between the mid-June rollover and the 24 June window a list may wait for its next in-window submission.",
+      "tiers": [
+        "A"
+      ],
+      "scope": "eligibility"
+    },
+    {
       "id": "C-REG-01",
       "text": "For every signed deal: active contract club = to_club_id = player.club_id, and a registration row exists in the buyer's domestic competition.",
       "tiers": [
