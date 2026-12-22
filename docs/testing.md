@@ -31,6 +31,7 @@ Two concurrent legs in `e2e-smoke` (**≤4 min**):
 
 - [`tools/e2e/toi_august.gd`](../tools/e2e/toi_august.gd) — MUN + RMA, seed **60**, **`PL`+`LL`**, through August; **≤15 min**.
 - [`tools/e2e/ui_playtest.gd`](../tools/e2e/ui_playtest.gd) — headless UI robot on desktop (`1600x900`, **1400**) and phone (`913x411` **1401**, `411x914` **1402**); fail-closed vs `screens.yaml`; **≤15 min**.
+- [`tools/e2e/custom_clubs_e2e.gd`](../tools/e2e/custom_clubs_e2e.gd) — custom club over `ENG-ARS1` via placement; league + cup, search, reload, JSON edit (drift, save unchanged), JSON delete (named block); **≤15 min**.
 
 ## Poisson-agreement census (tier 2)
 
@@ -55,6 +56,7 @@ gd-tools coverage diff --patch --base origin/main --patch-fail-under 80
 godot --headless --path . --script res://tools/e2e/e2e_smoke.gd
 godot --headless --path . --script res://tools/e2e/all_leagues.gd
 godot --headless --path . --script res://tools/e2e/ui_playtest.gd
+godot --headless --path . --script res://tools/e2e/custom_clubs_e2e.gd
 ```
 
 ## Coverage scope
