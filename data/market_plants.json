@@ -852,6 +852,21 @@
       }
     },
     {
+      "name": "elig_jleague_bench_cap",
+      "expected": [
+        "C-ELIG-21"
+      ],
+      "scope": "world",
+      "sql": [
+        "INSERT INTO league_fixture (id, competition_id, matchday, kickoff, home_club_id, away_club_id, status) SELECT 'plant_jleague_cap', 'J1L', 1, '2026-08-01', a.id, b.id, 'played' FROM club a JOIN club b ON b.competition_id = a.competition_id AND b.id > a.id WHERE a.stub = 0 AND a.competition_id <> '' ORDER BY a.id, b.id LIMIT 1;",
+        "UPDATE player SET nationality = 'Brazil' WHERE id IN (SELECT p.id FROM player p JOIN league_fixture f ON p.club_id = f.home_club_id WHERE f.id = 'plant_jleague_cap' ORDER BY p.id LIMIT 12);",
+        "INSERT INTO match_event (fixture_id, minute, kind, player_id, club_id, detail) SELECT f.id, 0, 'appearance', p.id, f.home_club_id, '' FROM league_fixture f JOIN player p ON p.club_id = f.home_club_id WHERE f.id = 'plant_jleague_cap' AND p.nationality = 'Brazil' ORDER BY p.id LIMIT 12;"
+      ],
+      "alloy": {
+        "broken": "elig_jleague_bench_cap"
+      }
+    },
+    {
       "name": "control_noop",
       "expected": [
         "C-MONEY-02"
