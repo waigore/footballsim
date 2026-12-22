@@ -180,6 +180,11 @@ func _collect_surface_doors() -> Dictionary:
 					"disabled": false,
 					"node": back_btn,
 				})
+		elif sh.screen == AppShell.SCREEN_CLUBS and sh.clubs != null:
+			for entry in sh.clubs.all_doors():
+				var node: Control = entry["node"]
+				doors.append({"id": str(entry["id"]), "rect": node.get_global_rect(),
+					"visible": true, "disabled": false, "node": node})
 		elif sh.screen == AppShell.SCREEN_CONFIRM and sh.confirm != null:
 			doors = _collect_confirm_doors(sh.confirm)
 		return {
@@ -344,6 +349,8 @@ func _capture_state() -> Dictionary:
 		fp_parts.append("m:" + str(driver.scene.get("mode")))
 		if h.get("dugout") != null:
 			fp_parts.append("dg:" + str(h.dugout.visible()))
+	elif where == "shell:" + AppShell.SCREEN_CLUBS:
+		fp_parts.append("clubs:" + str(driver.scene.menus.shell.clubs.doors.size()))
 	elif where == "fixture_select" and driver.scene.get("selector") != null:
 		var sel = driver.scene.selector
 		fp_parts.append("h:" + str(sel.get("home_idx")) + ",a:" + str(sel.get("away_idx")))
@@ -378,6 +385,13 @@ func _run_shell() -> bool:
 	await _audit_current_surface()
 	if await _click_door_by_id("settings"):
 		await _audit_current_surface()
+		await _click_door_by_id("back")
+	if await _click_door_by_id("custom_clubs"):
+		await _audit_current_surface()
+		await _click_door_by_id("new")
+		await _audit_current_surface()
+		if await _click_door_by_id("", "del:"):
+			await _click_door_by_id("cancel")
 		await _click_door_by_id("back")
 	if await _click_door_by_id("quit"):
 		await _audit_current_surface()

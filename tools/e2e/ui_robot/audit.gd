@@ -224,6 +224,8 @@ static func resolve_screen_id(scene: Node, script_to_ids: Dictionary = {}) -> St
 			return "settings"
 		if s == "confirm":
 			return "quit-confirm"
+		if s == AppShell.SCREEN_CLUBS:
+			return "custom-clubs"
 		return "main-menu"
 	if where.begins_with("league:"):
 		var mode := where.substr(7)
