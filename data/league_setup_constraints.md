@@ -23,6 +23,8 @@ even while its old choice is remembered.
 | C-SETUP-03 | Cups run only for a nation whose floor is set, and a create payload carries at least one competition. | A |
 | C-SETUP-04 | The Season Start default equals south_america if and only if active South American domestic tiers strictly outnumber active European tiers; europe on a tie or when Europe has more; an explicit override is always honoured. | A, B |
 | C-SETUP-05 | Every region's continental toggle is live if and only if at least one nation in that region has a floor set, and it adds only that region's continental competitions. | A, B |
+| C-SETUP-06 | Every valid custom club file has a unique UUID v4 id matching its file name, the custom club format and a supported version, 18 to 35 players with at least 2 goalkeepers, unique shirt numbers 1 to 99, canonical roles, ages 16 to 42, heights 160 to 210 cm and sub-stats 1 to 99. | A, B |
+| C-SETUP-07 | Stature default finances sit inside the target competition's revenue formula at the smallest and largest seeded capacity, academy defaults are 1 to 5 and never drop as stature rises, and finance overrides are applied last, verbatim. | A, B |
 
 ## Checker
 
@@ -41,9 +43,15 @@ the editor and the wizard; the wizard suites prove the payload rule.
 ## For agents
 
 - Registry: `data/league_setup_constraints.json`; mirror: this page.
-- Tier A: `LeagueSetupConstraints.scan("league_setup", payload)`.
-- Tier B: `tests/test_league_floors.gd` (round-trip every chain) and the wizard
-  suites.
+- Tier A: `LeagueSetupConstraints.scan("league_setup", payload)`; custom club
+  files use `scan("custom_club", {"custom_clubs": [{file, doc}]})`.
+- Tier B: `tests/test_league_floors.gd` (round-trip every chain), the wizard
+  suites, and the seeded file mutations in `tests/test_custom_club_store.gd`.
+- `--prove` also patches `data/custom_club_example.json` with each custom club
+  plant; every patch must break C-SETUP-06 and the unknown-key control must not.
+- C-SETUP-07: `scan("custom_club", {"stature_cases": [...]})`; `--prove` checks
+  `data/custom_club_statures.json` against the seeded capacity range, and
+  `tests/test_custom_club_stature.gd` fuzzes stature, capacity and overrides.
 - Tier C: none. An Alloy partition model may be added later with a plant
   carrying `alloy.broken` in the same change.
 - Do not carry IDs in `.gd` comments; the registry is the machine view.

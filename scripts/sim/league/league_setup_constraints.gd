@@ -3,7 +3,7 @@ extends ConstraintDomain
 
 
 const DEFERRED := []
-const SCOPES := ["league_setup", "season_start", "continental"]
+const SCOPES := ["league_setup", "season_start", "continental", "custom_club"]
 const DOMAIN := "league_setup"
 
 const ID_REGION := "C-SETUP-01"
@@ -11,6 +11,8 @@ const ID_FLOOR := "C-SETUP-02"
 const ID_CUPS := "C-SETUP-03"
 const ID_START := "C-SETUP-04"
 const ID_CONTINENTAL := "C-SETUP-05"
+const ID_CUSTOM := "C-SETUP-06"
+const ID_STATURE := "C-SETUP-07"
 
 static var assert_on_breach := false
 
@@ -24,7 +26,79 @@ static func scan(scope: String, ctx: Dictionary = {}) -> Dictionary:
 		ctx.get("cups", [])))
 	found.append_array(_season_start(ctx))
 	found.append_array(_continental(ctx))
+	found.append_array(_custom_clubs(ctx.get("custom_clubs", [])))
+	found.append_array(_statures(ctx))
 	return _finish(scope, found)
+
+
+static func _statures(ctx: Dictionary) -> Array:
+	var found: Array = []
+	if not ctx.has("stature_cases"):
+		return found
+	var span: Array = ctx.get("capacity_range", _seeded_capacity())
+	var last_grade := 0
+	for level in CustomClubStature.ids():
+		var grade := int(CustomClubStature.academy_defaults(str(level))["facilities"])
+		if grade < last_grade:
+			found.append(breach(ID_STATURE, "%s academy default drops below the level before it"
+				% str(level)))
+		last_grade = grade
+	for raw in ctx["stature_cases"]:
+		found.append_array(_stature_case(raw if raw is Dictionary else {}, span))
+	return found
+
+
+static func _stature_case(case: Dictionary, span: Array) -> Array:
+	var found: Array = []
+	var club: Dictionary = case.get("club", {})
+	var stature := str(club.get("stature", ""))
+	var cid := str(case.get("competition_id", "PL"))
+	var clubs := int(case.get("clubs", 20))
+	var defaults := CustomClubStature.computed(stature, CustomClubStature.capacity(stature), cid, clubs)
+	var env := CustomClubStature.envelope(cid, clubs, int(span[0]), int(span[1]))
+	var expected := CustomClubStature.finances(club, cid, clubs)
+	var overrides: Dictionary = club.get("finance_overrides", {}) \
+		if club.get("finance_overrides") is Dictionary else {}
+	var result: Dictionary = case.get("result", {})
+	for key in CustomClubSchema.FINANCE_KEYS:
+		var bounds: Array = env[key]
+		if int(defaults[key]) < int(bounds[0]) or int(defaults[key]) > int(bounds[1]):
+			found.append(breach(ID_STATURE, "%s default %s %d sits outside %s for %s"
+				% [stature, key, int(defaults[key]), str(bounds), cid]))
+		if overrides.get(key) != null and int(result.get(key, -1)) != int(overrides[key]):
+			found.append(breach(ID_STATURE, "%s override %s was not honoured" % [stature, key]))
+		elif int(result.get(key, -1)) != int(expected[key]):
+			found.append(breach(ID_STATURE, "%s %s %d should be %d" % [stature, key,
+				int(result.get(key, -1)), int(expected[key])]))
+	var grades: Dictionary = case.get("academy", {})
+	var want := CustomClubStature.academy(club)
+	for key in want:
+		if int(grades.get(key, 0)) != int(want[key]):
+			found.append(breach(ID_STATURE, "%s academy %s %d should be %d" % [stature, key,
+				int(grades.get(key, 0)), int(want[key])]))
+	return found
+
+
+static func _seeded_capacity() -> Array:
+	var row := PLDatabase.row("SELECT MIN(capacity) AS lo, MAX(capacity) AS hi FROM club "
+		+ "WHERE stub = 0;")
+	return [int(row.get("lo", 400)), int(row.get("hi", 100000))]
+
+
+static func _custom_clubs(files: Array) -> Array:
+	var found: Array = []
+	var ids := {}
+	for raw in files:
+		var entry: Dictionary = raw if raw is Dictionary else {}
+		var stem := str(entry.get("file", "")).get_basename()
+		var checked := CustomClubSchema.validate(entry.get("doc"), stem)
+		for error in checked["errors"]:
+			found.append(breach(ID_CUSTOM, "%s: %s" % [stem, str(error)]))
+		var id := str((checked["club"] as Dictionary).get("id", ""))
+		if id != "" and ids.has(id):
+			found.append(breach(ID_CUSTOM, "%s: id %s is used by two files" % [stem, id]))
+		ids[id] = true
+	return found
 
 
 static func _season_start(ctx: Dictionary) -> Array:
@@ -108,7 +182,8 @@ static func registry_counts() -> Dictionary:
 
 
 static func checked_ids() -> Array:
-	return [ID_REGION, ID_FLOOR, ID_CUPS, ID_START, ID_CONTINENTAL]
+	return [ID_REGION, ID_FLOOR, ID_CUPS, ID_START, ID_CONTINENTAL, ID_CUSTOM,
+		ID_STATURE]
 
 
 static func _finish(scope: String, found: Array) -> Dictionary:

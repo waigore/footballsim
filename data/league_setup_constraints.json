@@ -50,6 +50,26 @@
       ],
       "scope": "continental",
       "owner": "league-setup"
+    },
+    {
+      "id": "C-SETUP-06",
+      "text": "Every valid custom club file has a unique lowercase UUID v4 id matching its file name, format footballsim.custom_club and a supported version, 18 to 35 senior players with at least 2 goalkeepers, unique shirt numbers 1 to 99, canonical roles, ages 16 to 42, heights 160 to 210 cm and sub-stats 1 to 99, and passes schema validation.",
+      "tiers": [
+        "A",
+        "B"
+      ],
+      "scope": "custom_club",
+      "owner": "league-setup"
+    },
+    {
+      "id": "C-SETUP-07",
+      "text": "Stature defaults for revenue, wage budget, opening cash and reputation lie within the seeded clubs' envelope for the target competition (its revenue formula at the smallest and largest seeded non-stub capacity), academy defaults are 1 to 5 and never drop as stature rises, and explicit finance overrides are applied last and honoured verbatim.",
+      "tiers": [
+        "A",
+        "B"
+      ],
+      "scope": "custom_club",
+      "owner": "league-setup"
     }
   ]
 }

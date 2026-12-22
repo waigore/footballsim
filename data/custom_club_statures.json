@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "preview": {
+    "competition_id": "PL",
+    "clubs": 20
+  },
+  "levels": [
+    {
+      "id": "minnow",
+      "label": "Minnow",
+      "capacity": 6000,
+      "strength": 62,
+      "academy": 1,
+      "revenue_scale": 0.65
+    },
+    {
+      "id": "modest",
+      "label": "Modest",
+      "capacity": 15000,
+      "strength": 68,
+      "academy": 2,
+      "revenue_scale": 0.85
+    },
+    {
+      "id": "established",
+      "label": "Established",
+      "capacity": 28000,
+      "strength": 74,
+      "academy": 3,
+      "revenue_scale": 1.0
+    },
+    {
+      "id": "contender",
+      "label": "Contender",
+      "capacity": 45000,
+      "strength": 80,
+      "academy": 4,
+      "revenue_scale": 1.15
+    },
+    {
+      "id": "giant",
+      "label": "Giant",
+      "capacity": 65000,
+      "strength": 85,
+      "academy": 5,
+      "revenue_scale": 1.35
+    }
+  ]
+}
