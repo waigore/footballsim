@@ -34,7 +34,7 @@ func after_all() -> void:
 	for raw in screens:
 		if not is_instance_valid(raw):
 			continue
-		var screen: LeagueScreen = raw
+		var screen: Control = raw
 		if screen.season != null:
 			screen.season.close()
 		screen.queue_free()
@@ -51,18 +51,24 @@ func after_all() -> void:
 	PLDatabase.invalidate_caches()
 
 
-func _wizard(name: String = "") -> LeagueScreen:
-	var screen := LeagueScreen.new()
-	add_child(screen)
+func _wizard(name: String = "") -> Control:
+	var screen := TestCustomClubFixture.league_screen(self)
 	screens.append(screen)
 	screen.pages.open_wizard()
 	screen.state.wizard["floors"] = LeagueFloors.floors_from(["PL"])
 	screen.state.wizard["competitions"] = ["PL"]
 	screen.state.wizard["uefa"] = false
 	screen.state.wizard["conmebol"] = false
-	screen.state.wizard["cups_off"] = LeagueCup.countries()
+	screen.state.wizard["cups_off"] = _cup_ids(screen)
 	screen.state.wizard["name"] = name
 	return screen
+
+
+func _cup_ids(screen: Control) -> Array:
+	var out: Array = []
+	for raw in LeagueWizardActions.cup_countries(screen):
+		out.append(str((raw as Dictionary)["id"]))
+	return out
 
 
 func _item(items: Array, id: String) -> Dictionary:
@@ -86,15 +92,15 @@ func _labels(items: Array) -> String:
 	return " | ".join(out)
 
 
-func _placed(screen: LeagueScreen) -> Array:
+func _placed(screen: Control) -> Array:
 	return screen.state.wizard.get("placements", [])
 
 
 func test_create_opens_placement_when_custom_clubs_exist() -> void:
-	var screen := _wizard()
+	var screen: Control = _wizard()
 	screen.click(LeagueBusy.CREATE)
 	LeagueBusy.run_to_end(screen)
-	assert_eq(screen.mode, LeagueModes.MODE_PLACE, "CREATE skipped the placement step")
+	assert_eq(screen.mode, "place", "CREATE skipped the placement step")
 	assert_eq(str(_item(screen.buttons, LeagueBusy.CREATE).get("label", "")), "CREATE SEASON")
 	assert_false(_item(screen.buttons, "place:skip").is_empty(), "placement lost SKIP")
 	var view: Dictionary = screen.current_view()
@@ -103,26 +109,26 @@ func test_create_opens_placement_when_custom_clubs_exist() -> void:
 	assert_eq((view["picks"] as Array).size(), 20, "the PL slots were not listed")
 	screen.click("back")
 	LeagueBusy.run_to_end(screen)
-	assert_eq(screen.mode, LeagueModes.MODE_WIZARD, "BACK did not return to league selection")
+	assert_eq(screen.mode, screen.MODE_WIZARD, "BACK did not return to league selection")
 
 
 func test_no_custom_clubs_goes_straight_to_create() -> void:
-	var screen := _wizard()
+	var screen: Control = _wizard()
 	screen.state.wizard["placements"] = [{"slot_id": SLOT, "custom_club_id": "x"}]
 	CustomClubStore.dir = empty_folder
 	assert_false(LeaguePlaceDoors.divert(screen), "placement showed with no custom clubs")
 	CustomClubStore.dir = folder
 	assert_eq(_placed(screen), [], "stale placements survived with no custom clubs")
-	screen.mode = LeagueModes.MODE_PLACE
+	screen.mode = "place"
 	assert_false(LeaguePlaceDoors.divert(screen), "placement re-entered itself")
-	screen.mode = LeagueModes.MODE_WIZARD
+	screen.mode = screen.MODE_WIZARD
 	screen.state.wizard["floors"] = {}
 	screen.state.wizard["competitions"] = []
 	assert_false(LeaguePlaceDoors.divert(screen), "placement opened with no leagues")
 
 
 func test_one_tap_swap_and_undo() -> void:
-	var screen := _wizard()
+	var screen: Control = _wizard()
 	assert_true(LeaguePlaceDoors.divert(screen))
 	var a := str(club_a["id"])
 	var b := str(club_b["id"])
@@ -160,7 +166,7 @@ func test_one_tap_swap_and_undo() -> void:
 
 
 func test_tabs_leagues_search_and_typing() -> void:
-	var screen := _wizard()
+	var screen: Control = _wizard()
 	assert_true(LeaguePlaceDoors.divert(screen))
 	screen.click("place:tab:league")
 	assert_eq(screen.sheets.place.tab, "league")
@@ -184,11 +190,11 @@ func test_tabs_leagues_search_and_typing() -> void:
 	assert_false(LeaguePlaceDoors.press(screen, "wizard:other"))
 	LeagueDoors.key(screen, KEY_ESCAPE)
 	LeagueBusy.run_to_end(screen)
-	assert_eq(screen.mode, LeagueModes.MODE_WIZARD, "ESC did not leave placement")
+	assert_eq(screen.mode, screen.MODE_WIZARD, "ESC did not leave placement")
 
 
 func test_dropped_leagues_prune_with_a_notice() -> void:
-	var screen := _wizard()
+	var screen: Control = _wizard()
 	screen.state.wizard["placements"] = [
 		{"slot_id": SLOT, "custom_club_id": str(club_a["id"])},
 		{"slot_id": "ENG-BUR1", "custom_club_id": str(club_b["id"])},
@@ -201,7 +207,7 @@ func test_dropped_leagues_prune_with_a_notice() -> void:
 
 
 func test_layouts_split_wide_and_tab_on_phones() -> void:
-	var screen := _wizard()
+	var screen: Control = _wizard()
 	assert_true(LeaguePlaceDoors.divert(screen))
 	screen.click("place:pick:" + str(club_a["id"]))
 	screen.click("place:swap:" + SLOT)
@@ -231,11 +237,11 @@ func test_layouts_split_wide_and_tab_on_phones() -> void:
 	assert_null(LeaguePlaceSheet.sheet_of(RefCounted.new()))
 	assert_eq(LeaguePlaceView.slot_label({}), "?")
 	assert_eq(LeaguePlaceView.identity({"identity": 3}, "name"), "")
-	assert_eq(LeaguePlaceView.colour({"colours": {"primary": "zz"}}), UiChrome.C_GOLD)
+	assert_eq(LeaguePlaceView.colour({"colours": {"primary": "zz"}}), LeaguePlaceView.colour({}))
 
 
 func test_placed_save_blocks_and_drifts_on_load() -> void:
-	var screen := _wizard("Placed League")
+	var screen: Control = _wizard("Placed League")
 	assert_true(LeaguePlaceDoors.divert(screen))
 	screen.click("place:pick:" + str(club_a["id"]))
 	screen.click("place:swap:" + SLOT)
@@ -251,32 +257,32 @@ func test_placed_save_blocks_and_drifts_on_load() -> void:
 	screen.pages.open_load()
 	CustomClubStore.delete(str(club_a["id"]))
 	screen.click("open:" + slug)
-	assert_eq(screen.mode, LeagueModes.MODE_LOAD, "a blocked load left Load League")
+	assert_eq(screen.mode, screen.MODE_LOAD, "a blocked load left Load League")
 	var error := str(screen.state.load_error)
 	assert_true(error.contains("\"Redwood Athletic\" is missing"), error)
-	var lines := LeagueLoadSheet.banner_lines(error)
+	var lines: Array = screen.sheets.load_sheet.banner_lines(error)
 	assert_true(str(lines[0]).begins_with("! Cannot open"), str(lines))
 	assert_true(str(lines[1]).contains("Redwood Athletic"), str(lines))
 	assert_eq(str(screen.current_view()["error"]), error)
-	var board: StartBoard = screen.sheets.load_sheet.board
+	var board = screen.sheets.load_sheet.board
 	assert_eq(str((board.extras[0] as Dictionary)["tone"]), "danger")
-	assert_eq(LeagueLoadSheet.banner_lines(""), [])
-	assert_eq(LeagueLoadSheet.banner_lines("plain"), ["! plain"])
+	assert_eq(screen.sheets.load_sheet.banner_lines(""), [])
+	assert_eq(screen.sheets.load_sheet.banner_lines("plain"), ["! plain"])
 	var edited := club_a.duplicate(true)
 	(edited["identity"] as Dictionary)["nickname"] = "The Firs"
 	CustomClubStore.write(edited)
 	screen.click("open:" + slug)
 	assert_eq(str(screen.state.load_error), "", "a clean load kept the banner")
 	assert_not_null(screen.season)
-	screen.mode = LeagueModes.MODE_HUB
+	screen.mode = screen.MODE_HUB
 	var notice := str(screen.current_view().get("drift_notice", ""))
 	assert_true(notice.contains("\"Redwood Athletic\" was edited"), notice)
-	var drift := LeagueSheet.drift_items(notice, DESKTOP, 100.0, false)
+	var drift: Array = screen.sheets.hub.drift_items(notice, DESKTOP, 100.0, false)
 	assert_eq(str((drift[1] as Dictionary)["label"]).strip_edges(), "This save keeps its copy.")
 	assert_false(_item(screen.sheets.hub.hub_layout(DESKTOP, screen.current_view()),
 		"drift:dismiss").is_empty(), "the hub lost the dismiss door")
 	screen.click("drift:dismiss")
 	assert_eq(str(screen.current_view().get("drift_notice", "")), "", "DISMISS kept the notice")
-	assert_eq(LeagueSheet.drift_items("", DESKTOP, 0.0, false), [])
-	assert_eq(LeagueSheet.drift_items("One line", PHONE, 0.0, true).size(), 2)
+	assert_eq(screen.sheets.hub.drift_items("", DESKTOP, 0.0, false), [])
+	assert_eq(screen.sheets.hub.drift_items("One line", PHONE, 0.0, true).size(), 2)
 	CustomClubStore.write(club_a)
