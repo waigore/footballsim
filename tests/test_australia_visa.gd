@@ -46,7 +46,7 @@ func _club(country: String) -> String:
 		+ "AND country = ? ORDER BY id;", [country]).get("id", ""))
 
 
-func _make_list(club_id: String, locals: int, visas: int, young_visas: int) -> void:
+func _make_list(club_id: String, locals: int, visas: int, young_visas: int) -> Array:
 	PLDatabase.execute(
 		"DELETE FROM player_registration WHERE club_id = ? AND competition_id = 'ALM';", [club_id])
 	var total := locals + visas
@@ -73,6 +73,20 @@ func _make_list(club_id: String, locals: int, visas: int, young_visas: int) -> v
 		["player_id", "competition_id", "club_id", "kind", "state", "reason", "deal_id",
 		"season_index", "u21_exempt", "homegrown_club_id", "association", "permit_state",
 		"permit_reason"], rows, "REPLACE")
+	for pid in ids:
+		_wage(str(pid), 1000)
+	return ids
+
+
+func _wage(player_id: String, weekly: int) -> void:
+	PLDatabase.execute("UPDATE player_contract SET wage = ? WHERE player_id = ? AND status = 'active';",
+		[weekly, player_id])
+	if MarketContracts.active_of_player(player_id).is_empty():
+		PLDatabase.execute(
+			"INSERT INTO player_contract (player_id, club_id, season_index, start_date, end_date, "
+			+ "wage, signing_bonus, agent_fee, release_clause, option_years, status, deal_id, "
+			+ "declined) VALUES (?, '', 0, '2026-07-01', '2028-06-30', ?, 0, 0, 0, 0, 'active', "
+			+ "'', 0);", [player_id, weekly])
 
 
 func _visa_unlisted(club_id: String, young: bool) -> int:
@@ -154,3 +168,125 @@ func test_a_list_under_eighteen_reads_short() -> void:
 	assert_eq(MarketRegistration.state_of(club, "ALM"), MarketRegistration.SHORT,
 		"a seventeen-man list did not read short")
 	assert_in("C-ELIG-19", ConstraintListing.ids(), "the visa predicate is not in the oracle")
+
+
+func test_the_salary_cap_nets_one_marquee_and_honours_a_god_pin() -> void:
+	_open()
+	var club := _club("AUS")
+	var ids := _make_list(club, 18, 2, 0)
+	var star := str(ids[5])
+	var second := str(ids[6])
+	_wage(star, 20000)
+	assert_eq([MarketSalaryCap.cap("ALM"), MarketSalaryCap.marquees("ALM")], [1500000, 1],
+		"the A-League cap is not £1.5m with one marquee")
+	assert_eq(MarketSalaryCap.marquee_of(club, "ALM"), star, "the top earner is not the marquee")
+	assert_eq(MarketSalaryCap.headroom(club, "ALM"), 1500000 - 19 * 52000,
+		"the cap counts the marquee or misses a registered wage")
+	assert_eq(MarketRegistration.state_of(club, "ALM"), MarketRegistration.REGISTERED,
+		"a list under the cap did not read registered")
+	_wage(second, 15000)
+	assert_in(MarketSalaryCap.SALARY, MarketEligibility.breaches("ALM", "AUS",
+		MarketRegistration.tally(club, "ALM")), "a list over the cap did not breach")
+	assert_eq(MarketRegistration.state_of(club, "ALM"), MarketRegistration.PROVISIONAL,
+		"an over-cap list did not read provisional")
+	assert_true(MarketSalaryCap.pin(club, second), "the god could not pin the marquee")
+	assert_eq(MarketSalaryCap.marquee_of(club, "ALM"), second, "the pinned marquee did not hold")
+	assert_eq(MarketSalaryCap.headroom(club, "ALM"), 1500000 - 18 * 52000 - 1040000,
+		"the pinned marquee did not leave the top earner inside the cap")
+	assert_false(MarketSalaryCap.pin(club, "nobody"), "an unregistered player took the marquee")
+	assert_true(MarketSalaryCap.pin(club, ""), "the pin did not clear")
+	assert_eq(MarketSalaryCap.marquee_of(club, "ALM"), star, "the marquee did not revert to auto")
+	assert_false(MarketSalaryCap.applies("PL"), "the salary cap leaked into England")
+	assert_eq(MarketSalaryCap.headroom(club, "PL"), 0, "England reads cap headroom")
+
+
+func test_an_over_cap_signing_is_refused_registration_not_the_deal() -> void:
+	_open()
+	var club := _club("AUS")
+	var ids := _make_list(club, 17, 0, 0)
+	_wage(str(ids[5]), 20000)
+	var outsider := str(PLDatabase.row(
+		"SELECT id FROM player WHERE club_id <> ? AND id NOT IN (SELECT player_id FROM "
+		+ "player_registration WHERE competition_id = 'ALM') ORDER BY id LIMIT 1;",
+		[club]).get("id", ""))
+	PLDatabase.execute("UPDATE player SET nationality = 'Australia', age = 26 WHERE id = ?;",
+		[outsider])
+	_wage(outsider, 18000)
+	var verdict := MarketRegistrationGate.admit(outsider, club, "ALM")
+	assert_eq(str(verdict.get("code", "")), MarketSalaryCap.SALARY,
+		"an over-cap signing was not held at the salary cap")
+	_wage(outsider, 1000)
+	assert_true(bool(MarketRegistrationGate.admit(outsider, club, "ALM").get("ok", false)),
+		"a cheap local could not register under the cap")
+
+
+func test_repair_sheds_the_highest_non_marquee_wage_after_the_visa_cures() -> void:
+	_open()
+	var club := _club("NZL")
+	var ids := _make_list(club, 18, 2, 0)
+	_wage(str(ids[5]), 20000)
+	_wage(str(ids[6]), 15000)
+	_wage(str(ids[7]), 12000)
+	var repaired := MarketRepair.repair(club, "ALM", DATE)
+	assert_true(bool(repaired.get("ok", false)), "the over-cap list could not be repaired")
+	assert_eq(int(repaired.get("shed", 0)), 2, "repair did not shed exactly two earners")
+	var unlisted: Array = []
+	for row in PLDatabase.rows("SELECT player_id FROM player_registration WHERE club_id = ? "
+			+ "AND competition_id = 'ALM' AND state = 'unlisted' ORDER BY player_id;", [club]):
+		unlisted.append(str(row["player_id"]))
+	var expected := [str(ids[6]), str(ids[7])]
+	expected.sort()
+	assert_eq(unlisted, expected, "repair did not shed the two top non-marquee earners")
+	assert_eq(MarketRegistration.state_of(club, "ALM"), MarketRegistration.REGISTERED,
+		"the repaired list did not read registered")
+	assert_eq(MarketAustralia.priority({"nationality": "Brazil", "age": 18},
+		[MarketAustralia.VISA_U20, MarketAustralia.VISA, MarketSalaryCap.SALARY], ["AUS"]), 3,
+		"a young visa player is not shed before the salary cure")
+	for breach in ConstraintListing._national_quotas():
+		assert_ne(str((breach as Dictionary)["id"]), "C-ELIG-20",
+			"an A-League list breaches C-ELIG-20: %s" % str((breach as Dictionary)["detail"]))
+
+
+func test_a_persistent_cap_breach_books_six_points_at_settle() -> void:
+	_open()
+	var season: LeagueSeason = opened[opened.size() - 1]
+	var club := _club("AUS")
+	var ids := _make_list(club, 18, 2, 0)
+	_wage(str(ids[5]), 20000)
+	_wage(str(ids[6]), 15000)
+	assert_true(MarketSalaryCap.persists(club, "ALM"), "the over-cap list did not persist")
+	var booked := MarketFFPSanctions.settle(season.save, DATE)
+	assert_gt(int(booked.get("booked", 0)), 0, "the settle booked no salary-cap penalty")
+	var pending := MarketFFPSanctions.pending(club, "ALM", season.save.season_index() + 1)
+	assert_eq([int(pending.get("points", 0)), str(pending.get("reason", ""))],
+		[6, MarketSalaryCap.SALARY], "the breach did not book a six-point salary_cap row")
+	for breach in ConstraintFfp._rows():
+		assert_false(str((breach as Dictionary)["detail"]).begins_with(club),
+			"the salary-cap row breaks an FFP predicate: %s" % str((breach as Dictionary)["detail"]))
+
+
+func test_seeded_clubs_open_under_the_cap_and_the_ai_respects_it() -> void:
+	_open()
+	for row in PLDatabase.rows("SELECT id FROM club WHERE competition_id = 'ALM' AND stub = 0;"):
+		assert_true(MarketSalaryCap.headroom(str(row["id"]), "ALM") >= 0,
+			"%s opens over the salary cap" % str(row["id"]))
+	var fitted := MarketSalaryCap.fit("ALM", {"a": 40000, "b": 30000, "c": 20000})
+	assert_eq(int(fitted["a"]), 40000, "the bootstrap marquee wage was scaled")
+	assert_true((int(fitted["b"]) + int(fitted["c"])) * 52 <= 1500000,
+		"the bootstrap left the non-marquee wages over the cap")
+	assert_eq(MarketSalaryCap.fit("PL", {"a": 40000}), {"a": 40000}, "England wages were capped")
+	var club := _club("AUS")
+	var ids := _make_list(club, 16, 5, 0)
+	var room := MarketAustralia.room_of(club)
+	assert_false(MarketAustralia.admissible(room, "x1", {"nationality": "Brazil", "age": 25,
+		"ovr": 90}, 1000), "the AI chased a sixth visa player")
+	assert_true(MarketAustralia.admissible(room, "x2", {"nationality": "Australia", "age": 25,
+		"ovr": 50}, 1000), "the AI skipped a cheap local")
+	assert_false(MarketAustralia.admissible(room, "x3", {"nationality": "Australia", "age": 25,
+		"ovr": 50}, 40000), "the AI paid marquee money for a squad player")
+	assert_true(MarketAustralia.admissible(room, "x4", {"nationality": "Australia", "age": 25,
+		"ovr": 99}, 40000), "the AI passed on a marquee-grade upgrade")
+	assert_eq(MarketAustralia.room_of(str(PLDatabase.row(
+		"SELECT id FROM club WHERE competition_id = 'PL' ORDER BY id;").get("id", ""))), {},
+		"an English club reads Australian room")
+	assert_eq(ids.size(), 21, "the list was not built")

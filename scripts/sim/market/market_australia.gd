@@ -6,7 +6,7 @@ const ASSOCIATION := "AUS"
 const VISA := "visa_cap"
 const VISA_U20 := "visa_u20_cap"
 const ROSTER_MIN := "roster_min"
-const HARD := [VISA, VISA_U20]
+const HARD := [VISA, VISA_U20, "salary_cap"]
 const LOCALS := "visa_locals"
 const SENIOR_FLOOR := 15
 
@@ -58,10 +58,12 @@ static func prime(out: Dictionary, club_id: String, competition_id: String) -> b
 	out["visa"] = int(out.get("visa", 0))
 	out["visa_u20"] = int(out.get("visa_u20", 0))
 	out[LOCALS] = locals_of(club_id)
+	MarketSalaryCap.prime(out, club_id, competition_id)
 	return true
 
 
 static func add(out: Dictionary, row: Dictionary, sign: int) -> void:
+	MarketSalaryCap.add(out, row, sign)
 	var locals: Variant = out.get(LOCALS, null)
 	if not (locals is Array) or not is_visa(str(row.get("nationality", "")), locals):
 		return
@@ -79,6 +81,7 @@ static func reasons(competition_id: String, counts: Dictionary) -> Array:
 	var young := visa_u20_cap(competition_id)
 	if young >= 0 and int(counts.get("visa_u20", 0)) > young:
 		out.append(VISA_U20)
+	out.append_array(MarketSalaryCap.reasons(competition_id, counts))
 	return out
 
 
@@ -89,12 +92,44 @@ static func floor_reasons(competition_id: String, counts: Dictionary) -> Array:
 	return [ROSTER_MIN]
 
 
-static func priority(row: Dictionary, caps: Array, locals: Array) -> int:
+static func priority(row: Dictionary, caps: Array, locals: Array, marquee: String = "") -> int:
+	var salary := MarketSalaryCap.priority(row, caps, marquee)
 	if not is_visa(str(row.get("nationality", "")), locals):
-		return 0
+		return salary
 	if caps.has(VISA_U20) and is_u20(row):
-		return 2
-	return 1 if caps.has(VISA) else 0
+		return 3
+	return 2 if caps.has(VISA) else salary
+
+
+static func room_of(club_id: String) -> Dictionary:
+	var competition_id := PLRepository.competition_of(club_id)
+	if not applies(competition_id):
+		return {}
+	var out := MarketRegistration.tally(club_id, competition_id)
+	out["competition_id"] = competition_id
+	out["marquee_ovr"] = int(PLDatabase.row(
+		"SELECT ovr FROM player WHERE club_id = ? ORDER BY ovr DESC LIMIT 1 OFFSET 1;",
+		[club_id]).get("ovr", 0))
+	return out
+
+
+static func admissible(room: Dictionary, player_id: String, player: Dictionary,
+		weekly: int) -> bool:
+	if room.is_empty():
+		return true
+	var incoming := player.duplicate()
+	incoming["player_id"] = player_id
+	incoming["wage"] = weekly
+	var wages: Dictionary = room.get(MarketSalaryCap.WAGES, {})
+	var top := 0
+	for wage in wages.values():
+		top = maxi(top, int(wage))
+	if weekly * MarketSalaryCap.WEEKS > top \
+			and int(player.get("ovr", 0)) < int(room.get("marquee_ovr", 0)):
+		return false
+	var after := room.duplicate()
+	add(after, incoming, 1)
+	return reasons(str(room["competition_id"]), after).is_empty()
 
 
 static func comply(actives: Array, date: String) -> int:
