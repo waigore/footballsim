@@ -9,7 +9,7 @@ const WIDE_LABELS := ["UCL", "UEL", "UECL", "RELEGATION"]
 
 
 static func bands_for(rules: Dictionary) -> Array:
-	var out: Array = []
+	var out: Array = LeagueFinalsRules.bands(rules)
 	if int(rules.get("promotion_places", 0)) > 0:
 		out.append("promotion")
 		if int(rules.get("promotion_playoff_places", 0)) > 0:
@@ -24,7 +24,8 @@ static func bands_for(rules: Dictionary) -> Array:
 			out.append("barrage")
 	if int(rules.get("playout_places", 0)) > 0:
 		out.append("playout")
-	out.append("relegation")
+	if not bool(rules.get("closed", false)):
+		out.append("relegation")
 	return out
 
 
@@ -140,7 +141,7 @@ static func _legend(c: CanvasItem, strip: Rect2, fonts: Dictionary, bands: Array
 		var label := str(labels[i])
 		UiChrome.text(c, Vector2(x, strip.position.y), label, size,
 			LeagueChrome.zone_color(str(bands[i])), bold)
-		x += bold.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + GAP
+		x += UiChrome.text_width(bold, label, size) + GAP
 
 # gd-tools: no cover end
 
@@ -148,5 +149,5 @@ static func _legend(c: CanvasItem, strip: Rect2, fonts: Dictionary, bands: Array
 static func legend_width(bold: Font, labels: Array, size: int) -> float:
 	var total := -GAP
 	for label in labels:
-		total += bold.get_string_size(str(label), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + GAP
+		total += UiChrome.text_width(bold, str(label), size) + GAP
 	return total
