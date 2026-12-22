@@ -75,7 +75,15 @@ const TABLES := [
 	"CREATE TABLE IF NOT EXISTS subsequent_submission (player_id TEXT NOT NULL, "
 	+ "competition_id TEXT NOT NULL, club_id TEXT NOT NULL DEFAULT '', "
 	+ "season_index INTEGER NOT NULL DEFAULT 0, date TEXT NOT NULL DEFAULT '', "
-	+ "PRIMARY KEY (player_id, competition_id));",
+		+ "PRIMARY KEY (player_id, competition_id));",
+	"CREATE TABLE IF NOT EXISTS club_link (id TEXT PRIMARY KEY, "
+	+ "parent_club_id TEXT NOT NULL, feeder_club_id TEXT NOT NULL, "
+	+ "kind TEXT NOT NULL DEFAULT 'affiliation', group_name TEXT NOT NULL DEFAULT '', "
+	+ "annual_fee INTEGER NOT NULL DEFAULT 0, sell_on_rate REAL NOT NULL DEFAULT 0, "
+	+ "first_option INTEGER NOT NULL DEFAULT 0, loan_wage_parent INTEGER NOT NULL DEFAULT 0, "
+	+ "max_pair_loans INTEGER NOT NULL DEFAULT 0, origin TEXT NOT NULL DEFAULT 'seed', "
+	+ "status TEXT NOT NULL DEFAULT 'active', created_on TEXT NOT NULL DEFAULT '', "
+	+ "ended_on TEXT NOT NULL DEFAULT '');",
 ]
 
 const INDEXES := [
@@ -93,4 +101,6 @@ const INDEXES := [
 	"CREATE INDEX IF NOT EXISTS market_bid_buyer_idx ON market_bid (buyer_id, state);",
 	"CREATE INDEX IF NOT EXISTS market_war_event_war_idx ON market_war_event (war_id);",
 	"CREATE INDEX IF NOT EXISTS market_war_block_player_idx ON market_war_block (player_id);",
+	"CREATE INDEX IF NOT EXISTS club_link_parent_idx ON club_link (parent_club_id, status);",
+	"CREATE INDEX IF NOT EXISTS club_link_feeder_idx ON club_link (feeder_club_id, status);",
 ]

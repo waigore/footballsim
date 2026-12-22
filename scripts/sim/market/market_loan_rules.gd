@@ -28,7 +28,8 @@ static func validate(save: LeagueSave, parent_id: String, loanee_id: String, pla
 		return fail(CAP_IN, "the loanee already holds the loan-in cap")
 	if int(MarketLoanRecords.count_out(parent_id, index, exclude)) >= cap("cap_out", 6):
 		return fail(CAP_OUT, "the parent already lends out the cap")
-	if int(MarketLoanRecords.count_pair(parent_id, loanee_id, index, exclude)) >= cap("cap_pair", 2):
+	if int(MarketLoanRecords.count_pair(parent_id, loanee_id, index, exclude)) \
+			>= ClubLinks.pair_cap(parent_id, loanee_id, cap("cap_pair", 2)):
 		return fail(CAP_PAIR, "the pair already holds the cap between them")
 	var player := PLDatabase.row("SELECT id, club_id, roster FROM player WHERE id = ?;", [player_id])
 	if player.is_empty() or str(player.get("club_id", "x")) != parent_id:

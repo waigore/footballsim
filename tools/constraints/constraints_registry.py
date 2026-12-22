@@ -108,6 +108,8 @@ DOMAINS = {
                         "oracle": "scripts/sim/commentary/commentary_constraints.gd"},
     "match-trace": {"slug": "match_trace", "family": "TRACE",
                     "oracle": "scripts/sim/match_engine/match_trace_constraints.gd"},
+    "feeder-network": {"slug": "feeder_network", "family": "FEED",
+                       "oracle": "scripts/sim/market/feeder_network_constraints.gd"},
 }
 
 OWNERSHIP_PATH = ROOT / "data" / "constraint_ownership.json"

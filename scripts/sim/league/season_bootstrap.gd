@@ -47,6 +47,7 @@ static func seed_save(save: LeagueSave) -> Dictionary:
 		# gd-tools: no cover end
 	MarketConstraints.after_bootstrap()
 	JobBootstrap.ensure(save)
+	ClubLinkSeed.ensure(save)
 	return {"ok": true}
 
 
@@ -55,3 +56,4 @@ static func resume(save: LeagueSave) -> void:
 	MarketTick.invalidate()
 	MarketShortlist.reset()
 	JobBootstrap.ensure(save)
+	ClubLinkSeed.ensure(save)
