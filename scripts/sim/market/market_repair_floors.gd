@@ -79,7 +79,7 @@ static func floors_hold(club_id: String, competition_id: String, before: Diction
 	var reasons_after := MarketEligibility.breaches(competition_id,
 		str(after.get("association_code", "")), after)
 	for code in reasons_after:
-		if str(code) == "list_full":
+		if str(code) == "list_full" or MarketAustralia.cures_hard(str(code), reasons_before):
 			continue
 		if not reasons_before.has(code):
 			return false
@@ -90,8 +90,9 @@ static func after_counts(before: Dictionary, row: Dictionary) -> Dictionary:
 	var after := before.duplicate()
 	var exempt := int(row.get("u21_exempt", 0)) == 1 \
 		or MarketLists.young_on(int(row.get("age", 0)), str(row.get("date_of_birth", "")))
-	if not exempt:
+	if not exempt or after.has(MarketAustralia.LOCALS):
 		after["slots"] = maxi(int(after.get("slots", 0)) - 1, 0)
+	MarketAustralia.add(after, row, -1)
 	if str(row.get("pos", "")) == "GK":
 		after["keepers"] = maxi(int(after.get("keepers", 0)) - 1, 0)
 	var association := str(after.get("association_code", ""))

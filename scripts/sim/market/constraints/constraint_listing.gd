@@ -5,12 +5,13 @@ extends RefCounted
 const NATIONAL_QUOTAS := [
 	{"id": "C-ELIG-17", "association": "TUR", "leagues": ["TSL", "TL1"]},
 	{"id": "C-ELIG-18", "association": "NOR", "leagues": ["ELS", "OBO"]},
+	{"id": "C-ELIG-19", "association": "AUS", "leagues": ["ALM"]},
 ]
 
 
 static func ids() -> Array:
 	return ["C-ELIG-10", "C-ELIG-11", "C-ELIG-12", "C-ELIG-13", "C-ELIG-14", "C-ELIG-15",
-		"C-ELIG-16", "C-ELIG-17", "C-ELIG-18"]
+		"C-ELIG-16", "C-ELIG-17", "C-ELIG-18", "C-ELIG-19"]
 
 
 static func check(ctx: Dictionary) -> Array:
@@ -117,7 +118,8 @@ static func _broken_floors() -> Array:
 				"%s lists %d keepers at %s while a keeper sits unlisted" % [
 					club_id, keepers, competition_id]))
 		for code in short:
-			if str(code) == "list_full":
+			if str(code) == "list_full" or str(code) == MarketAustralia.ROSTER_MIN \
+					or MarketAustralia.HARD.has(str(code)):
 				continue
 			out.append(ConstraintCommon.breach("C-ELIG-11",
 				"%s is short of %s at %s while players sit unlisted" % [
@@ -135,7 +137,7 @@ static func _unlisted_with_room() -> Array:
 			+ "ORDER BY r.club_id, p.ovr DESC LIMIT 400;"):
 		var club_id := str(row.get("club_id", ""))
 		var competition_id := str(row.get("competition_id", ""))
-		if MarketRepair.over(club_id, competition_id):
+		if MarketRepair.over(club_id, competition_id) or _window_shut(club_id):
 			continue
 		var counts_now := MarketRegistration.tally(club_id, competition_id)
 		if int(counts_now.get("slots", 0)) \
@@ -169,7 +171,7 @@ static func _stale_provisional(ctx: Dictionary) -> Array:
 		var competition_id := str(row.get("competition_id", ""))
 		if MarketRegistration.state_of(club_id, competition_id) != MarketRegistration.PROVISIONAL:
 			continue
-		if MarketRepair.next_candidate(club_id, competition_id) != "":
+		if MarketRepair.next_candidate(club_id, competition_id) != "" and not _window_shut(club_id):
 			out.append(ConstraintCommon.breach("C-ELIG-13",
 				"%s stays provisional at %s after a submission with a legal shed free" % [
 					club_id, competition_id]))
@@ -181,7 +183,8 @@ static func _signed_reason() -> Array:
 	var sql := "SELECT id, reason FROM deal WHERE state = 'signed' AND god <> 'force' "
 	sql += "AND reason IN ('homegrown_min', 'association_trained_min', 'italy_club_min', "
 	sql += "'italy_association_min', 'non_eu_cap', 'list_full', 'foreign_cap', "
-	sql += "'senior_foreign_cap', 'domestic_min', 'non_local_cap') ORDER BY id LIMIT 200;"
+	sql += "'senior_foreign_cap', 'domestic_min', 'non_local_cap', 'visa_cap', "
+	sql += "'visa_u20_cap') ORDER BY id LIMIT 200;"
 	for row in PLDatabase.rows(sql):
 		out.append(ConstraintCommon.breach("C-ELIG-14",
 			"a signed deal carries %s as its reason" % str(row.get("reason", "")),
@@ -231,6 +234,16 @@ static func _released() -> Array:
 			out.append(ConstraintCommon.breach("C-ELIG-15",
 				"a released player is still at a club", player_id))
 	return out
+
+
+static func _window_shut(club_id: String) -> bool:
+	if LeagueSave.current == null or not MarketAustralia.applies(
+			PLRepository.competition_of(club_id)):
+		return false
+	var club := PLDatabase.row("SELECT id, competition_id, country FROM club WHERE id = ?;",
+		[club_id])
+	var day := LeagueSave.current.current_date()
+	return day != "" and MarketWindows.open_window(day, MarketWindows.country_of_club(club)).is_empty()
 
 
 static func _clubs() -> Array:
