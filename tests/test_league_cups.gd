@@ -582,6 +582,11 @@ func test_the_super_kupa_draw_prefers_the_live_field_over_the_season_one_pins() 
 		"the live Super Kupa draw replayed a Season 1 pinned semi-final")
 
 
+func test_australia_stays_in_the_cup_activation_map() -> void:
+	assert_eq(LeagueCup.COUNTRY_LEAGUES.get("Australia", []), ["ALM"],
+		"Australia left the domestic cup activation map")
+
+
 func test_greece_cup_map_reads_the_two_league_tiers() -> void:
 	assert_true(LeagueCup.COUNTRY_LEAGUES.get("Greece", []).has("GSL"),
 		"the cup map omits Super League 1")
