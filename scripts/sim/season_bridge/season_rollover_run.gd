@@ -81,7 +81,7 @@ func _advance_calendar() -> void:
 		SeasonCalendar.shift(season, 1)
 		label = SeasonCalendar.next_label(played_label)
 		start = _start_date()
-	elif hemisphere == SeasonHemisphere.EUROPE:
+	elif SeasonHemisphere.split_year(hemisphere):
 		label = SeasonCalendar.next_label(played_label)
 	else:
 		label = str(int(played_label.left(4)) + 1)
@@ -205,10 +205,12 @@ func _apply_market() -> void:
 func _advance_clock() -> void:
 	clock = from_date
 	if not _scoped():
-		clock = season.record.fixtures.next_date("")
+		clock = maxi_date(SeasonHemisphere.landing(season, "",
+			season.record.fixtures.next_date("")), from_date)
 	else:
 		var other_next := SeasonHemisphere.next_date_outside(season, hemisphere)
-		var own_next := SeasonHemisphere.next_date(season, hemisphere)
+		var own_next := SeasonHemisphere.landing(season, hemisphere,
+			SeasonHemisphere.next_date(season, hemisphere))
 		if own_next != "" and own_next > clock:
 			clock = own_next
 		if other_next != "" and other_next < clock:
@@ -229,7 +231,7 @@ func _advance_clock() -> void:
 		FriendliesMint.run(season)
 		var refreshed := season.record.fixtures.next_date("")
 		if refreshed != "":
-			clock = refreshed
+			clock = maxi_date(SeasonHemisphere.landing(season, "", refreshed), from_date)
 		season.save.set_date(clock)
 		season.save.set_matchday(season.matchday_of(clock))
 		SeasonAvailability.day_tick(from_date, clock)
@@ -250,7 +252,7 @@ func _seal() -> void:
 		"played_index": played_index, "index": index,
 		"played_label": played_label, "label": label,
 		"expected_label": SeasonCalendar.next_label(played_label)
-			if not _scoped() or hemisphere == SeasonHemisphere.EUROPE
+			if not _scoped() or SeasonHemisphere.split_year(hemisphere)
 			else str(int(played_label.left(4)) + 1),
 		"others_before": others_before, "others_after": _other_cycles(),
 		"trace": trace,

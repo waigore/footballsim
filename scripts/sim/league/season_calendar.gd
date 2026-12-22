@@ -22,6 +22,7 @@ static func shift(season: LeagueSeason, years: int) -> int:
 		rules["season_end"] = FixtureCalendar.add_years(str(rules.get("season_end", "")), years)
 		if LeagueRules.write(str(cid), rules):
 			touched += 1
+		rules["competition_id"] = str(cid)
 		season.save.rules_by[str(cid)] = LeagueRules.normalize(rules)
 		label_binds.append([label, str(cid)])
 	PLDatabase.update_many("UPDATE competition SET season_label = ? WHERE id = ?;", label_binds)
