@@ -1,0 +1,235 @@
+class_name CustomClubDraft
+extends RefCounted
+
+const STEPS := ["Identity", "Colours", "Stadium", "Stature", "Style", "Manager", "Academy",
+	"Squad", "Review"]
+const SECTIONS := [["identity"], ["colours"], ["stadium"], ["stature", "finance_overrides"],
+	["tactics"], ["manager"], ["academy"], ["players", "squad_seed"], []]
+const MAX_TEXT := 32
+
+var club: Dictionary = {}
+var is_new := true
+var step := 0
+var focus := ""
+var player := -1
+var show_subs := false
+var strength := 70
+var _saved := ""
+var _checked: Dictionary = {}
+var _checked_key := 0
+
+
+func _init(doc: Dictionary = {}, fresh: bool = true) -> void:
+	club = doc.duplicate(true)
+	is_new = fresh
+	strength = CustomClubStature.strength(str(club.get("stature", "")))
+	_saved = "" if fresh else CustomClubSchema.fingerprint(club)
+
+
+func title() -> String:
+	var name := str(read("identity/name"))
+	return ("NEW CLUB: %s" if is_new else "EDIT CLUB: %s") % name
+
+
+func dirty() -> bool:
+	return _saved != CustomClubSchema.fingerprint(club)
+
+
+func mark_saved() -> void:
+	is_new = false
+	_saved = CustomClubSchema.fingerprint(club)
+
+
+func check() -> Dictionary:
+	var key := club.hash()
+	if key != _checked_key or _checked.is_empty():
+		_checked = CustomClubSchema.validate(club, str(club.get("id", "")))
+		_checked_key = key
+	return _checked
+
+
+func errors_for(index: int) -> Array:
+	var all: Array = check()["errors"]
+	if index < 0 or index >= SECTIONS.size() or (SECTIONS[index] as Array).is_empty():
+		return all
+	var out: Array = []
+	for line in all:
+		for prefix in SECTIONS[index]:
+			if str(line).begins_with(str(prefix)):
+				out.append(line)
+				break
+	return out
+
+
+func read(path: String) -> Variant:
+	var node: Variant = club
+	for part in path.split("/"):
+		if node is Dictionary:
+			node = (node as Dictionary).get(part)
+		elif node is Array and part.is_valid_int() and int(part) < (node as Array).size():
+			node = node[int(part)]
+		else:
+			return null
+	return node
+
+
+func write(path: String, value: Variant) -> void:
+	var parts := path.split("/")
+	var node: Variant = club
+	for i in range(parts.size() - 1):
+		node = node[int(parts[i])] if node is Array else node.get(parts[i])
+		if node == null:
+			return
+	var last := parts[parts.size() - 1]
+	if node is Array:
+		node[int(last)] = value
+	else:
+		node[last] = value
+	if path.begins_with("players/"):
+		_player_changed(parts)
+
+
+func _player_changed(parts: PackedStringArray) -> void:
+	var index := int(parts[1])
+	var row: Dictionary = club["players"][index]
+	var key := parts[2]
+	var role := str(row.get("role", "GK"))
+	if key == "age":
+		row["date_of_birth"] = birth_for(int(row["age"]), str(row.get("date_of_birth", "")))
+	elif key == "role":
+		row["pos"] = FCRatings.position_for(role)
+		CustomClubPlayers.derive(row, row.get("subs", {}), role)
+	elif key == "ovr":
+		CustomClubPlayers.derive(row, FCRatings.synthesize_for(int(row["ovr"]), role), role)
+	elif key == "subs":
+		CustomClubPlayers.derive(row, row.get("subs", {}), role)
+
+
+static func birth_for(age: int, old: String) -> String:
+	var ref := CustomClubSquad.REFERENCE_DATE.split("-")
+	var parts := old.split("-")
+	var month: int = int(parts[1]) if parts.size() == 3 else 1
+	var day: int = int(parts[2]) if parts.size() == 3 else 1
+	var year := int(ref[0]) - age
+	if month > int(ref[1]) or (month == int(ref[1]) and day > int(ref[2])):
+		year -= 1
+	return "%04d-%02d-%02d" % [year, month, day]
+
+
+func text_of(path: String) -> String:
+	var value: Variant = read(path)
+	return "" if value == null else str(value)
+
+
+func type_text(text: String) -> bool:
+	if focus == "":
+		return false
+	var now := text_of(focus)
+	if now.length() + text.length() > MAX_TEXT:
+		return false
+	if numeric(focus) and not text.is_valid_int():
+		return false
+	_store_text(now + text)
+	return true
+
+
+func backspace() -> bool:
+	if focus == "":
+		return false
+	var now := text_of(focus)
+	_store_text(now.substr(0, maxi(now.length() - 1, 0)))
+	return true
+
+
+func numeric(path: String) -> bool:
+	var current: Variant = read(path)
+	return path.begins_with("finance_overrides/") or current is int or current is float
+
+
+func _store_text(text: String) -> void:
+	if focus.begins_with("finance_overrides/"):
+		write(focus, int(text) if text.is_valid_int() else null)
+		return
+	if numeric(focus):
+		write(focus, int(text) if text.is_valid_int() else 0)
+		return
+	var value := text
+	if focus.ends_with("abbr") or focus.ends_with("nation"):
+		value = text.to_upper()
+	write(focus, value)
+
+
+func set_stature(level: String) -> void:
+	club["stature"] = level
+	strength = CustomClubStature.strength(level)
+
+
+func regenerate() -> void:
+	club = CustomClubDefaults.regenerate(club, strength)
+	player = -1
+
+
+func shuffle(seed: int) -> void:
+	club["squad_seed"] = seed
+	regenerate()
+
+
+func apply_style(id: String) -> void:
+	var tactics: Dictionary = club["tactics"]
+	tactics.merge(CustomClubPresets.style(id), true)
+	tactics["formation"] = str(CustomClubPresets.preset(id).get("formation",
+		tactics.get("formation", Formations.DEFAULT_FORMATION)))
+
+
+func apply_manager(id: String) -> void:
+	club["manager"] = CustomClubPresets.manager(id, club["manager"])
+
+
+func flip_lever(lever: String) -> void:
+	var levers: Array = club["manager"].get("levers", [])
+	if levers.has(lever):
+		levers.erase(lever)
+	else:
+		levers.append(lever)
+	club["manager"]["levers"] = levers
+
+
+func set_auto_colours(auto: bool) -> void:
+	var colours: Dictionary = club["colours"]
+	for key in CustomClubSchema.OPTIONAL_COLOUR_KEYS:
+		colours.erase(key)
+	if auto:
+		return
+	var base := Color.from_string(str(colours.get("primary", "")), Color("#c8102e"))
+	colours["dark"] = "#" + base.darkened(0.45).to_html(false)
+	colours["light"] = "#" + base.lightened(0.45).to_html(false)
+	colours["text"] = "#" + Kits.ink(base).to_html(false)
+
+
+func add_player() -> void:
+	var players: Array = club["players"]
+	if players.size() >= CustomClubPlayers.MAX_PLAYERS:
+		return
+	var taken := {}
+	for row in players:
+		taken[int((row as Dictionary).get("number", 0))] = true
+	var number := 1
+	while taken.has(number):
+		number += 1
+	var role := "CB"
+	var row := {"id": "new-%s" % CustomClubSchema.new_uuid().substr(0, 8), "name": "New Player",
+		"number": number, "role": role, "pos": FCRatings.position_for(role), "age": 21,
+		"date_of_birth": birth_for(21, ""), "height": 182,
+		"nationality": MarketNationalities.display(str(read("identity/nation"))),
+		"extras": {"international_reputation": 1}}
+	CustomClubPlayers.derive(row, FCRatings.synthesize_for(strength, role), role)
+	players.append(row)
+	player = players.size() - 1
+
+
+func remove_player(index: int) -> void:
+	var players: Array = club["players"]
+	if index < 0 or index >= players.size() or players.size() <= CustomClubPlayers.MIN_PLAYERS:
+		return
+	players.remove_at(index)
+	player = -1

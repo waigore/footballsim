@@ -70,7 +70,9 @@ func press(id: String) -> bool:
 	if id == "back":
 		shell.nav.back_to_menu()
 	elif id == "new":
-		create()
+		shell.wizard_flow.open_new()
+	elif id.begins_with("edit:"):
+		shell.wizard_flow.open_edit(id.substr(5))
 	elif id.begins_with("dup:"):
 		CustomClubStore.duplicate_club(id.substr(4))
 		refresh()
@@ -83,7 +85,7 @@ func press(id: String) -> bool:
 	return true
 
 
-func create() -> void:
+func next_name() -> String:
 	var taken: Dictionary = {}
 	for row in rows(CustomClubStore.list()):
 		taken[str(row["name"])] = true
@@ -92,9 +94,7 @@ func create() -> void:
 	while taken.has(name):
 		name = "%s %d" % [CustomClubDefaults.NAME, n]
 		n += 1
-	CustomClubStore.write(CustomClubDefaults.build(name, CustomClubStature.DEFAULT_STATURE,
-		CustomClubDefaults.NATION, randi() % 100000))
-	refresh()
+	return name
 
 
 static func delete_body(names: Array) -> String:
@@ -113,39 +113,59 @@ func ask_delete(kind: String, target: String) -> void:
 		else "%s cannot be read and will be removed." % target
 	if kind == "file":
 		title = "DELETE THIS FILE?"
-	pending = {"kind": kind, "target": target}
-	shell.prev_screen = AppShell.SCREEN_CLUBS
+	_raise({"kind": kind, "target": target}, title, body, "DELETE")
+
+
+func ask_discard() -> void:
+	_raise({"kind": "discard"}, "DISCARD CHANGES?",
+		"Your unsaved edits to this club will be lost.", "DISCARD")
+
+
+func _raise(next: Dictionary, title: String, body: String, ok: String) -> void:
+	pending = next
+	shell.prev_screen = shell.screen
 	shell.screen = AppShell.SCREEN_CONFIRM
 	shell.state.confirm_action = CONFIRM_ACTION
-	shell.confirm.open(title, body, "DELETE", "CANCEL", shell.design_vp(), shell.touch)
+	shell.confirm.open(title, body, ok, "CANCEL", shell.design_vp(), shell.touch)
 	shell.confirm.move_to_front()
 	shell.queue_redraw()
 	shell.screen_changed.emit()
 
 
 func on_confirmed() -> void:
-	if str(pending.get("kind", "")) == "club":
+	var kind := str(pending.get("kind", ""))
+	if kind == "discard":
+		_settle_confirm()
+		shell.wizard_flow.discard()
+		return
+	if kind == "club":
 		CustomClubStore.delete(str(pending["target"]))
-	elif str(pending.get("kind", "")) == "file":
+	elif kind == "file":
 		CustomClubStore.delete_file(str(pending["target"]))
-	pending = {}
-	shell.state.confirm_action = "quit"
-	shell.confirm.close()
+	_settle_confirm()
 	open()
 
 
 func on_cancelled() -> void:
+	var kind := str(pending.get("kind", ""))
+	_settle_confirm()
+	if kind == "discard":
+		shell.wizard_flow.resume()
+		return
+	open()
+
+
+func _settle_confirm() -> void:
 	pending = {}
 	shell.state.confirm_action = "quit"
 	shell.confirm.close()
-	open()
 
 
 func key(code: int) -> bool:
 	if code == KEY_ESCAPE:
 		shell.nav.back_to_menu()
 	elif code == KEY_N:
-		create()
+		shell.wizard_flow.open_new()
 	elif code == KEY_DOWN or code == KEY_PAGEDOWN:
 		shell.clubs.scroll_by(120.0)
 	elif code == KEY_UP or code == KEY_PAGEUP:
