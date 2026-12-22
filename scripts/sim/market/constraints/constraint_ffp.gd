@@ -66,13 +66,14 @@ static func _rows() -> Array:
 		var row_season := int(row.get("season_index", 0))
 		var applied := int(row.get("applied", 0)) != 0
 		var voided := int(row.get("voided", 0)) != 0
+		var capped := str(row.get("reason", "")) == MarketSalaryCap.SALARY
 		if int(row.get("points", 0)) != points:
 			out.append(ConstraintCommon.breach("C-FFP-05",
 				"%s's row is worth %d, not %d" % [club_id, int(row.get("points", 0)), points]))
 		if not MarketEligibility.is_domestic(competition_id):
 			out.append(ConstraintCommon.breach("C-FFP-09",
 				"%s's row lands in %s, not a domestic league" % [club_id, competition_id]))
-		if not voided and not MarketFFPMeasure.sanctioned(club_id, row_season - 1):
+		if not voided and not capped and not MarketFFPMeasure.sanctioned(club_id, row_season - 1):
 			out.append(ConstraintCommon.breach("C-FFP-10",
 				"%s's season %d row has no settle breach behind it" % [club_id, row_season]))
 		if voided or applied:
@@ -80,7 +81,7 @@ static func _rows() -> Array:
 		if row_season < 1:
 			out.append(ConstraintCommon.breach("C-FFP-06",
 				"%s has a pending row for season %d" % [club_id, row_season]))
-		if str(row.get("reason", "")) != MarketFFP.BREACH:
+		if str(row.get("reason", "")) != MarketFFP.BREACH and not capped:
 			out.append(ConstraintCommon.breach("C-FFP-06",
 				"%s's pending row is not a breach" % club_id))
 		if row_season <= index:

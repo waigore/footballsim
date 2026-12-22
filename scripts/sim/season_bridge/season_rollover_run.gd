@@ -170,11 +170,14 @@ func _rebuild_competitions() -> void:
 		pools = LeagueCupPools.rebuild(season, played_index, winners, runners)
 		TurkeyCupPools.rebuild(season, played_index, winners, runners)
 		CountryCupPools.rebuild(season, "Australia", played_index, winners, runners)
+		CountryCupPools.rebuild(season, "Japan", played_index, winners, runners)
 	elif hemisphere == SeasonHemisphere.EUROPE:
 		pools = int(LeagueCupPools.rebuild(season, played_index, winners, runners)
 			.get("written", 0))
 		pools = int(pools) + int(TurkeyCupPools.rebuild(
 			season, played_index, winners, runners).get("written", 0))
+		pools = int(pools) + int(CountryCupPools.rebuild(
+			season, "Japan", played_index, winners, runners).get("written", 0))
 	elif hemisphere == SeasonHemisphere.AUSTRALIA:
 		pools = int(CountryCupPools.rebuild(season, "Australia", played_index, winners, runners)
 			.get("ok", false))

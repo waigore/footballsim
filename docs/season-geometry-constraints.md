@@ -23,7 +23,7 @@ change.
   `data/constraint_ownership.json` (#676); an absent owner registry is
   `pending` until it lands.
 
-The domain has seventeen predicates: active-league membership counts (`C-GEOM-01`),
+The domain has eighteen predicates: active-league membership counts (`C-GEOM-01`),
 at most one live European entry with the drop-down exception (`C-GEOM-02`), a
 kept deepest-tier membership (`C-GEOM-03`), an equal-size promotion and
 relegation swap (`C-GEOM-04`), cup pool integrity (`C-GEOM-05`), cup hosting
