@@ -99,6 +99,10 @@
   "AUS": {
    "code": "FA",
    "name": "Australia"
+  },
+  "JPN": {
+   "code": "JFA",
+   "name": "Japan"
   }
  },
  "defaults": [
@@ -361,6 +365,20 @@
      "close": "2027-02-08"
     }
    ]
+  },
+  "JPN": {
+   "2026-27": [
+    {
+     "id": "summer",
+     "open": "2026-06-29",
+     "close": "2026-09-16"
+    },
+    {
+     "id": "winter",
+     "open": "2027-02-01",
+     "close": "2027-03-03"
+    }
+   ]
   }
  },
  "generated": {
@@ -391,6 +409,10 @@
   "AUS": [
    {"id": "summer", "open": "06-24", "close": "09-15"},
    {"id": "winter", "open": "01-12", "close": "02-08"}
+  ],
+  "JPN": [
+   {"id": "summer", "open": "06-29", "close": "09-16"},
+   {"id": "winter", "open": "02-01", "close": "03-03"}
   ],
   "BRA": [
    {"id": "summer", "open": "07-01", "close": "09-02"},

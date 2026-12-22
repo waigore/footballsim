@@ -111,6 +111,11 @@ from australia_seed import (  # noqa: E402
     ALM as AUSTRALIA_ALM, ESPN_ALIASES as AUSTRALIA_ESPN_ALIASES, NEW_ZEALAND,
     AUSTRALIAN_STUBS, verify_problems as australia_verify_problems,
 )
+from japan_seed import (  # noqa: E402
+    J1L as JAPAN_J1L, J2L as JAPAN_J2L, ESPN_ALIASES as JAPAN_ESPN_ALIASES,
+    ESPN_FIXTURES_FROM, JAPANESE_STUBS, LEVC_BYES,
+    verify_problems as japan_verify_problems,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT / "tools") not in _sys.path:
@@ -147,7 +152,7 @@ FIFA_COUNTRY = {"England": "ENG", "Wales": "WAL", "Spain": "ESP", "Germany": "GE
                 "Norway": "NOR", "Austria": "AUT", "Poland": "POL",
                 "Colombia": "COL", "Uruguay": "URU", "Ecuador": "ECU",
                 "Chile": "CHI",
-                "Australia": "AUS", "New Zealand": "NZL"}
+                "Australia": "AUS", "New Zealand": "NZL", "Japan": "JPN"}
 ## Clubs that play in the English pyramid but belong to another association.
 ## The id carries the club's own country, never its competition's.
 COUNTRY_BY_CLUB = {
@@ -1189,6 +1194,64 @@ COMPETITIONS = {
             "weekend_bias": 0.9, "midweek_matchdays": 2,
         },
     },
+    # J1 League and J2 League (DR-20261222-07, #2282): an August-June season
+    # with a winter break, 20 clubs a tier and 38 matchdays. J1 drops three;
+    # J2 promotes two plus a 3rd-6th single-leg play-off winner and its bottom
+    # three read RELEGATED onto a closed floor. Standings break ties on head to
+    # head, then disciplinary points, then lots. Ids carry `JPN-`.
+    "J1L": {
+        "espn": "jpn.1",
+        "source": "japan",
+        "name": "J1 League",
+        "short_name": "J1 LEAGUE",
+        "country": "Japan",
+        "strength": (73.0, 65.0),
+        "capacity": (72300, 10600),
+        "rules": {
+            "win_points": 3, "draw_points": 1, "clubs": 20, "matchdays": 38,
+            "relegation_places": 3, "relegation_playoff_places": 0,
+            "promotion_places": 0, "promotion_playoff_places": 0,
+            "ucl_places": 0, "uel_places": 0, "uecl_places": 0,
+            "cycle": "europe",
+            "h2h_tiebreak": True,
+            "tiebreak_order": ["points", "gd", "gf", "h2h_points", "h2h_gd", "h2h_gf",
+                               "fair_play", "lots"],
+            "fair_play": {"yellow": 1, "second_yellow": 3, "red": 3},
+            "afc": {"ACLE": 3, "ACLE PO": 1, "ACL2": "EMPC"},
+            "winter_break": {"from": "2026-12-20", "to": "2027-02-12"},
+            "season_start": "2026-08-07", "season_end": "2027-06-06",
+            "weekend_bias": 0.9, "midweek_matchdays": 2,
+        },
+    },
+    "J2L": {
+        "espn": "",
+        "source": "japan",
+        "name": "J2 League",
+        "short_name": "J2 LEAGUE",
+        "country": "Japan",
+        "strength": (65.0, 58.0),
+        "capacity": (50000, 5000),
+        "rules": {
+            "win_points": 3, "draw_points": 1, "clubs": 20, "matchdays": 38,
+            "promotion_places": 2, "promotion_playoff_places": 4,
+            "relegation_places": 0, "floor_places": 3,
+            "playoff_format": "japan_playoff",
+            "playoff": {
+                "pairs": [[3, 6], [4, 5]], "legs": 1, "host": "higher",
+                "level_after_90": "higher", "extra_time": False, "penalties": False,
+                "dates": ["2027-05-30", "2027-06-05"],
+            },
+            "ucl_places": 0, "uel_places": 0, "uecl_places": 0,
+            "cycle": "europe",
+            "h2h_tiebreak": True,
+            "tiebreak_order": ["points", "gd", "gf", "h2h_points", "h2h_gd", "h2h_gf",
+                               "fair_play", "lots"],
+            "fair_play": {"yellow": 1, "second_yellow": 3, "red": 3},
+            "winter_break": {"from": "2026-12-14", "to": "2027-02-19"},
+            "season_start": "2026-08-08", "season_end": "2027-05-23",
+            "weekend_bias": 0.9, "midweek_matchdays": 2,
+        },
+    },
     # The Brazilian pair (DR-20261204-01): a calendar-year league, February to
     # December, 20 clubs and 38 matchdays each. Série A drops four; Série B
     # promotes four and its bottom four read RELEGATED with nowhere further to
@@ -2044,10 +2107,13 @@ def fetch_fixtures(competition_id: str, season: int, espn_ids: dict[str, str]) -
     league = spec_for(competition_id)["espn"]
     prefix = slug(competition_id)
     events: dict[str, dict] = {}
+    floor = ESPN_FIXTURES_FROM.get(competition_id, "")
     for year in (season, season + 1):
         data = get_json(f"{ESPN_SITE}/soccer/{league}/scoreboard?dates={year}&limit=1000")
         for event in data.get("events", []):
             if int(event.get("season", {}).get("year", 0)) != season:
+                continue
+            if floor and str(event.get("date", ""))[:10] < floor:
                 continue
             events[event["id"]] = event
     fixtures: list[dict] = []
@@ -3288,6 +3354,32 @@ def seed_australia(competition_id: str, snapshot: dict, season: int = 2026) -> N
     _seed_curated_rows(competition_id, snapshot, AUSTRALIA_ALM, "Australia")
 
 
+def seed_japan(competition_id: str, snapshot: dict, season: int = 2026) -> None:
+    """Seed J1 League or J2 League.
+
+    J1 prefers ESPN `jpn.1` squads, table and the 380 fixtures from August
+    (`ESPN_FIXTURES_FROM` drops the spring bridge season ESPN files under the
+    same year) and falls back to the curated rows in `tools/seed/japan_seed.py`.
+    The FC sheet carries no J.League cards, so every ESPN player keeps the
+    league's own band as `club_base`. J2 is curated: ESPN has no `jpn.2`.
+    """
+    rows = JAPAN_J1L if competition_id == "J1L" else JAPAN_J2L
+    if competition_id == "J1L" and seed_espn_curated(
+            competition_id, season, snapshot, rows, JAPAN_ESPN_ALIASES, "Japan"):
+        _default_nationality(snapshot, competition_id, "Japan")
+        high, low = spec_for(competition_id).get("strength", (73.0, 65.0))
+        rank = {str(row[0]): i for i, row in enumerate(rows)}
+        step = (float(high) - float(low)) / float(max(len(rows) - 1, 1))
+        for club in comp_clubs(snapshot, competition_id):
+            base = float(round(float(high) - step * rank.get(str(club["name"]), len(rows) - 1)))
+            for player in club.get("players", []):
+                if not player.get("club_base"):
+                    player["club_base"] = base
+        return
+    _seed_curated_rows(competition_id, snapshot, rows, "Japan")
+
+
+
 
 def build_fixtures_offline(competition_id: str, by_group: dict[str, list[str]],
                            rules: dict) -> list[dict]:
@@ -3303,7 +3395,7 @@ def build_fixtures_offline(competition_id: str, by_group: dict[str, list[str]],
     for group, clubs in by_group.items():
         rounds = _round_robin(clubs)
         rounds += [[(away, home) for home, away in rnd] for rnd in rounds]
-        dates = _round_dates(start, end, len(rounds))
+        dates = _round_dates(start, end, len(rounds), rules.get("winter_break") or {})
         letter = group.replace("Group ", "g").lower()
         for r, rnd in enumerate(rounds):
             date = dates[min(r, len(dates) - 1)]
@@ -3336,12 +3428,25 @@ def _round_robin(clubs: list[str]) -> list[list[tuple[str, str]]]:
     return rounds
 
 
-def _round_dates(start: str, end: str, count: int) -> list[str]:
+def _round_dates(start: str, end: str, count: int, gap: dict | None = None) -> list[str]:
     from datetime import date, timedelta
     first = date.fromisoformat(start)
     last = date.fromisoformat(end)
     span = max((last - first).days, 1)
-    return [str(first + timedelta(days=round(span * i / max(count - 1, 1)))) for i in range(count)]
+    if not gap:
+        return [str(first + timedelta(days=round(span * i / max(count - 1, 1))))
+                for i in range(count)]
+    off = date.fromisoformat(str(gap["from"]))
+    back = date.fromisoformat(str(gap["to"]))
+    pause = (back - off).days + 1
+    play = max(span - pause, 1)
+    dates: list[str] = []
+    for i in range(count):
+        day = first + timedelta(days=round(play * i / max(count - 1, 1)))
+        if day >= off:
+            day += timedelta(days=pause)
+        dates.append(str(day))
+    return dates
 
 
 STUB_ROLES = [
@@ -3447,6 +3552,7 @@ def _stub_rows() -> list[tuple[str, str, list]]:
         ("Austria", "OFC", AUSTRIAN_STUBS),
         ("Poland", "PP", POLISH_STUBS),
         ("Australia", "AUC", AUSTRALIAN_STUBS),
+        ("Japan", "EMPC", JAPANESE_STUBS),
     ]
 
 
@@ -3718,6 +3824,22 @@ def _entry_members(snapshot: dict) -> list[dict]:
     for club_row in by_comp.get("ALM", []):
         if str(club_row["name"]) not in NEW_ZEALAND:
             add("AUC", club_row, "R32")
+    ## Emperor's Cup (DR-20261222-07): 88 clubs -- the 48 J3, JFL, regional and
+    ## university stubs in round one, the 40 J1 and J2 clubs in round two.
+    for club_row in by_comp.get("EMPC", []):
+        add("EMPC", club_row, "R1")
+    for cid in ("J1L", "J2L"):
+        for club_row in by_comp.get(cid, []):
+            add("EMPC", club_row, "R2")
+    ## Levain Cup: 60 clubs -- the 20 J3 stubs, the J2 and the J1 clubs in the
+    ## first round; the prior season's J1 top four take byes into the second.
+    for club_row in by_comp.get("EMPC", []):
+        if int(club_row.get("tier", 0)) == 3:
+            add("LEVC", club_row, "R1")
+    for club_row in by_comp.get("J2L", []):
+        add("LEVC", club_row, "R1")
+    for club_row in by_comp.get("J1L", []):
+        add("LEVC", club_row, "R2" if str(club_row["name"]) in LEVC_BYES else "R1")
     return members
 
 
@@ -4473,6 +4595,8 @@ def cmd_seed(args: argparse.Namespace) -> int:
             seed_south_america(cid, snapshot, args.season)
         elif spec.get("source") == "australia":
             seed_australia(cid, snapshot, args.season)
+        elif spec.get("source") == "japan":
+            seed_japan(cid, snapshot, args.season)
         else:
             seed_competition(cid, args.season, snapshot)
         if cid not in TOP_FLIGHTS:
@@ -5293,6 +5417,7 @@ def cmd_verify(args: argparse.Namespace) -> int:
     problems.extend(audit_nationalities(snapshot, table))
     problems.extend(audit_formation_catalogue(snapshot))
     problems.extend(australia_verify_problems(snapshot))
+    problems.extend(japan_verify_problems(snapshot))
     comps = [str(c["id"]) for c in snapshot["competitions"]]
     if SEED_DB.exists():
         con = sqlite3.connect(SEED_DB)
