@@ -86,7 +86,7 @@ static func _side(competition_id: String, table: Array, token: Variant,
 
 static func _dates(season: LeagueSeason, competition_id: String, raw: Array) -> Array:
 	var shift := int(str(season.save.rules_for(competition_id).get("season_end", "0")).left(4)) \
-		- int(str(LeagueRulesTemplatesCalendar.TEMPLATES[competition_id]["season_end"]).left(4))
+		- int(str(LeagueRulesTemplates.template(competition_id).get("season_end", "0")).left(4))
 	var floor := FixtureCalendar.add_days(str(season.save.current_date()), 3)
 	var first := FixtureCalendar.add_years(str(raw[0]), shift) if raw.size() > 0 else floor
 	first = first if first >= floor else floor

@@ -19,6 +19,7 @@ signal quit_requested
 const MODE_HUB := LeagueModes.MODE_HUB
 const MODE_WIZARD := LeagueModes.MODE_WIZARD
 const MODE_LOAD := LeagueModes.MODE_LOAD
+const MODE_PLACE := LeagueModes.MODE_PLACE
 const MODE_TABLE := LeagueModes.MODE_TABLE
 const MODE_CALENDAR := LeagueModes.MODE_CALENDAR
 const MODE_REPORT := LeagueModes.MODE_REPORT

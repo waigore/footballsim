@@ -53,6 +53,7 @@ static func list() -> Array:
 			"uefa": str(info.get("uefa", "off")),
 			"modified": FileAccess.get_modified_time(file),
 			"saved_at": str(info.get("saved_at", "")),
+			"custom_clubs": custom_club_ids(str(info.get("custom_clubs", ""))),
 		})
 	out.sort_custom(func(a, b): return int(a["modified"]) > int(b["modified"]))
 	return out
@@ -66,6 +67,25 @@ static func find_by_name(name: String) -> Array:
 	for row in list():
 		if str(row.get("name", "")).strip_edges() == wanted:
 			out.append(str(row["slug"]))
+	return out
+
+
+static func custom_club_ids(raw: String) -> Array:
+	var json := JSON.new()
+	if raw.strip_edges() == "" or json.parse(raw) != OK or not json.data is Array:
+		return []
+	var out: Array = []
+	for entry in json.data:
+		if entry is Dictionary and str(entry.get("custom_club_id", "")) != "":
+			out.append(str(entry["custom_club_id"]))
+	return out
+
+
+static func referencing(club_id: String) -> Array:
+	var out: Array = []
+	for row in list():
+		if (row["custom_clubs"] as Array).has(club_id):
+			out.append(str(row["name"]))
 	return out
 
 

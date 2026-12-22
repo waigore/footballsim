@@ -724,6 +724,7 @@ func test_auto_sim_skips_paint_trails() -> void:
 		assert_eq(p.trail.size(), 0, "run_to_full_time still wrote trails for %s" % p.key)
 
 
+
 func _gk(eng, t: int):
 	for p in eng.players:
 		if p.team == t and p.is_gk:

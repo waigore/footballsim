@@ -10,6 +10,10 @@ const DOOR_MIN := 44.0
 const DOOR_FLOOR := 36.0
 const DOOR_MAX := 56.0
 const DOOR_GAP_MAX := 12.0
+const COL_GAP := 12.0
+const COL_MIN := 200.0
+const COL_MAX := 300.0
+const TITLE_ROOM := 120.0
 
 const TAGLINE_DROP := 25.0
 const TAGLINE_SIZE := 13
@@ -30,6 +34,7 @@ static func door_ids(has_match_now: bool, has_season_now: bool = false) -> Array
 	ids.append("start")
 	ids.append("new_league")
 	ids.append("load_league")
+	ids.append("custom_clubs")
 	ids.append("settings")
 	ids.append("quit")
 	return ids
@@ -44,13 +49,18 @@ static func primary_id(has_match_now: bool, has_season_now: bool = false) -> Str
 
 
 static func door_hints(has_match_now: bool, has_season_now: bool = false) -> Dictionary:
-	if has_match_now and has_season_now:
-		return {"resume": "ENTER", "resume_season": "R", "start": "T", "new_league": "N", "load_league": "L", "settings": "S", "quit": "ESC"}
+	var hints := {"start": "T", "new_league": "N", "load_league": "L", "custom_clubs": "C",
+		"settings": "S", "quit": "ESC"}
 	if has_match_now:
-		return {"resume": "ENTER", "start": "T", "new_league": "N", "load_league": "L", "settings": "S", "quit": "ESC"}
-	if has_season_now:
-		return {"resume_season": "ENTER", "start": "T", "new_league": "N", "load_league": "L", "settings": "S", "quit": "ESC"}
-	return {"start": "ENTER", "resume": "", "new_league": "N", "load_league": "L", "settings": "S", "quit": "ESC"}
+		hints["resume"] = "ENTER"
+		if has_season_now:
+			hints["resume_season"] = "R"
+	elif has_season_now:
+		hints["resume_season"] = "ENTER"
+	else:
+		hints["start"] = "ENTER"
+		hints["resume"] = ""
+	return hints
 
 
 static func door_label(id: String) -> String:
@@ -62,6 +72,8 @@ static func door_label(id: String) -> String:
 		return "NEW LEAGUE"
 	if id == "load_league":
 		return "LOAD LEAGUE"
+	if id == "custom_clubs":
+		return "CUSTOM CLUBS"
 	if id == "settings":
 		return "SETTINGS"
 	if id == "quit":
@@ -80,9 +92,11 @@ static func layout(vp: Vector2, has_match_now: bool, has_season_now: bool = fals
 	var compact: bool = vp.y < 620.0
 	var mx: float = clampf(vp.x * 0.07, 24.0, 96.0)
 	var ids := door_ids(has_match_now, has_season_now)
-	var n: float = float(ids.size())
-	var w: float = minf(340.0, vp.x - 2.0 * mx)
 	var bottom_pad: float = 18.0 if compact else 60.0
+	var cols := columns(vp, ids.size(), bottom_pad, mx)
+	var n: float = ceilf(float(ids.size()) / float(cols))
+	var w: float = minf(340.0, vp.x - 2.0 * mx) if cols == 1 \
+		else minf(COL_MAX, (vp.x - 2.0 * mx - COL_GAP) * 0.5)
 
 	var top: float = clampf(minf(vp.y * (0.40 if compact else 0.50),
 		vp.y - bottom_pad - DOOR_MIN * n), 8.0, vp.y)
@@ -96,8 +110,19 @@ static func layout(vp: Vector2, has_match_now: bool, has_season_now: bool = fals
 		top = maxf(vp.y - bottom_pad - h * n, 0.0)
 	var doors: Array = []
 	for i in range(ids.size()):
-		doors.append({"id": ids[i], "rect": Rect2(mx, top + float(i) * (h + gap), w, h)})
+		var col := float(i % cols)
+		var row := floorf(float(i) / float(cols))
+		doors.append({"id": ids[i],
+			"rect": Rect2(mx + col * (w + COL_GAP), top + row * (h + gap), w, h)})
 	return {"doors": doors, "title": title_pose(vp, top, compact, font)}
+
+
+static func columns(vp: Vector2, count: int, bottom_pad: float, mx: float) -> int:
+	if vp.y - bottom_pad - DOOR_MIN * float(count) >= TITLE_ROOM:
+		return 1
+	if vp.x - 2.0 * mx < 2.0 * COL_MIN + COL_GAP:
+		return 1
+	return 2
 
 
 static func title_pose(vp: Vector2, doors_top: float, compact: bool,
