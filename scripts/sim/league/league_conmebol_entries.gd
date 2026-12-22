@@ -4,6 +4,29 @@ extends RefCounted
 
 const META := "conmebol_entries"
 
+const ASSOCIATIONS := ["BRA", "ARG", "BOL", "CHI", "COL", "ECU", "PAR", "PER", "URU", "VEN"]
+const ASSOCIATION_NAMES := {
+	"BRA": "Brazil", "ARG": "Argentina", "BOL": "Bolivia", "CHI": "Chile",
+	"COL": "Colombia", "ECU": "Ecuador", "PAR": "Paraguay", "PER": "Peru",
+	"URU": "Uruguay", "VEN": "Venezuela",
+}
+
+const LIB_ROUNDS := ["GS", "F2", "F1"]
+const SUD_ROUNDS := ["GS", "F1"]
+
+const LIB_SLOTS := {
+	"GS": {"BRA": 5, "ARG": 5, "BOL": 2, "CHI": 2, "COL": 2, "ECU": 2,
+		"PAR": 2, "PER": 2, "URU": 2, "VEN": 2},
+	"F2": {"BRA": 2, "ARG": 1, "CHI": 2, "COL": 2, "BOL": 1, "ECU": 1,
+		"PAR": 1, "PER": 1, "URU": 1, "VEN": 1},
+	"F1": {"BOL": 1, "ECU": 1, "PAR": 1, "PER": 1, "URU": 1, "VEN": 1},
+}
+
+const SUD_SLOTS := {
+	"GS": {"BRA": 6, "ARG": 6},
+	"F1": {"BOL": 4, "CHI": 4, "COL": 4, "ECU": 4, "PAR": 4, "PER": 4, "URU": 4, "VEN": 4},
+}
+
 
 static func regenerate(season: LeagueSeason, played_index: int) -> Dictionary:
 	if season == null or season.save == null:
@@ -12,72 +35,223 @@ static func regenerate(season: LeagueSeason, played_index: int) -> Dictionary:
 		return {"written": 0}
 	if PLRepository.shared().competition("LIB").is_empty():
 		return {"written": 0}
+	var tables := _archived_tables(season, played_index)
+	var planned := plan(season, tables)
 	var written := 0
 	for cid in LeagueConmebol.IDS:
 		var competition_id := str(cid)
 		if not _has_rounds(competition_id):
 			continue
-		written += _write(competition_id, _field(season, competition_id, played_index))
+		var by_round: Dictionary = planned.get(competition_id, {})
+		for round_id in by_round.keys():
+			var clubs: Array = []
+			for row in (by_round[round_id] as Array):
+				clubs.append(str((row as Dictionary).get("club_id", "")))
+			written += _write(competition_id, str(round_id), clubs)
 	season.save.put_meta(META, str(played_index + 1))
 	return {"written": written}
+
+
+static func plan(season: LeagueSeason, tables_by_iso: Dictionary,
+		overrides: Dictionary = {}) -> Dictionary:
+	var cup_winners := _cup_winners(overrides)
+	var holders := _title_holders(overrides)
+	var lib := {"GS": [], "F2": [], "F1": []}
+	var sud := {"GS": [], "F1": []}
+	for iso in ASSOCIATIONS:
+		var code := str(iso)
+		var entry: Dictionary = tables_by_iso.get(code, {})
+		var rows: Array = entry.get("rows", []) if entry is Dictionary else []
+		var league_id := str(entry.get("league_id", "")) if entry is Dictionary else ""
+		if rows.is_empty():
+			_carry_stubs(code, "LIB", LIB_ROUNDS, lib)
+			_carry_stubs(code, "SUD", SUD_ROUNDS, sud)
+			continue
+		var taken := {}
+		_fill_active_association(code, league_id, rows, cup_winners, holders, taken, lib, sud)
+	return {
+		"LIB": lib,
+		"SUD": sud,
+		"REC": {"F": _recopa_rows(holders)},
+	}
+
+
+static func top_flight_for(save: LeagueSave, iso: String) -> String:
+	if save == null:
+		return ""
+	var country := str(ASSOCIATION_NAMES.get(iso, ""))
+	if country == "":
+		return ""
+	var best_id := ""
+	var best_tier := 999
+	for cid in save.actives:
+		var league_id := str(cid)
+		if LeagueTiers.country_of(league_id) != country:
+			continue
+		var tier := LeagueTiers.tier_of(league_id)
+		if tier <= 0:
+			tier = 1
+		if tier < best_tier:
+			best_tier = tier
+			best_id = league_id
+	return best_id
+
+
+static func _archived_tables(season: LeagueSeason, played_index: int) -> Dictionary:
+	var out := {}
+	for iso in ASSOCIATIONS:
+		var code := str(iso)
+		var league_id := top_flight_for(season.save, code)
+		if league_id == "":
+			continue
+		var rows := SeasonArchive.table(played_index, league_id)
+		if not rows.is_empty():
+			out[code] = {"league_id": league_id, "rows": rows}
+	return out
+
+
+static func _cup_winners(overrides: Dictionary) -> Dictionary:
+	var out := {}
+	var custom: Variant = overrides.get("cup_winners", {})
+	for iso in ASSOCIATIONS:
+		var code := str(iso)
+		if custom is Dictionary and (custom as Dictionary).has(code):
+			out[code] = (custom as Dictionary)[code]
+			continue
+		var country := str(ASSOCIATION_NAMES.get(code, ""))
+		for row in PLDatabase.rows(
+				"SELECT id FROM competition WHERE country = ? ORDER BY id;",
+				[country]):
+			var cid := str(row.get("id", ""))
+			if PLRepository.shared().competition_kind(cid) != "cup":
+				continue
+			var rules: Variant = PLRepository.shared().competition(cid).get("rules", {})
+			if not (rules is Dictionary):
+				continue
+			var continental: Variant = (rules as Dictionary).get("europe", {})
+			if not (continental is Dictionary) or str((continental as Dictionary).get("competition", "")) != "LIB":
+				continue
+			var winner := str(LeagueCupState.winner(cid))
+			if winner != "":
+				out[code] = {"club_id": winner, "cup_id": cid}
+				break
+	return out
+
+
+static func _title_holders(overrides: Dictionary) -> Dictionary:
+	var lib := str(overrides.get("LIB_holder", LeagueCupState.winner("LIB")))
+	var sud := str(overrides.get("SUD_holder", LeagueCupState.winner("SUD")))
+	return {"LIB": lib, "SUD": sud}
+
+
+static func _fill_active_association(iso: String, league_id: String, rows: Array,
+		cup_winners: Dictionary, holders: Dictionary, taken: Dictionary,
+		lib: Dictionary, sud: Dictionary) -> void:
+	var gs_need := int((LIB_SLOTS["GS"] as Dictionary).get(iso, 0))
+	var gs_got := 0
+	var cup_info: Variant = cup_winners.get(iso, {})
+	if cup_info is Dictionary and gs_got < gs_need:
+		var cup_club := str((cup_info as Dictionary).get("club_id", ""))
+		var cup_id := str((cup_info as Dictionary).get("cup_id", ""))
+		if cup_club != "" and not taken.has(cup_club):
+			taken[cup_club] = true
+			(lib["GS"] as Array).append(_row("LIB", "GS", cup_club, "%s WINNER" % cup_id))
+			gs_got += 1
+	gs_got += _take_from_table("LIB", "GS", league_id, rows, gs_need - gs_got, taken, lib["GS"])
+	_take_from_table("LIB", "F2", league_id, rows,
+		int((LIB_SLOTS["F2"] as Dictionary).get(iso, 0)), taken, lib["F2"])
+	_take_from_table("LIB", "F1", league_id, rows,
+		int((LIB_SLOTS["F1"] as Dictionary).get(iso, 0)), taken, lib["F1"])
+	for holder_comp in ["LIB", "SUD"]:
+		var club_id := str(holders.get(holder_comp, ""))
+		if club_id == "" or taken.has(club_id):
+			continue
+		if _club_country(club_id) != iso:
+			continue
+		taken[club_id] = true
+		(lib["GS"] as Array).append(_row("LIB", "GS", club_id, "%s HOLDER" % str(holder_comp)))
+	for round_id in SUD_ROUNDS:
+		var need := int((SUD_SLOTS[round_id] as Dictionary).get(iso, 0))
+		if need > 0:
+			_take_from_table("SUD", str(round_id), league_id, rows, need, taken, sud[round_id])
+
+
+static func _take_from_table(competition_id: String, round_id: String, league_id: String,
+		rows: Array, need: int, taken: Dictionary, dest: Array) -> int:
+	if need <= 0:
+		return 0
+	var added := 0
+	var at := 0
+	for row in rows:
+		at += 1
+		if added >= need:
+			break
+		var club_id := str((row as Dictionary).get("club_id", ""))
+		if club_id == "" or taken.has(club_id):
+			continue
+		taken[club_id] = true
+		var pos := int((row as Dictionary).get("position", at))
+		dest.append(_row(competition_id, round_id, club_id,
+			"%s %s" % [league_id, LeagueEuropePicks.ordinal(pos)]))
+		added += 1
+	return added
+
+
+static func _carry_stubs(iso: String, competition_id: String, rounds: Array,
+		dest_by_round: Dictionary) -> void:
+	for round_id in rounds:
+		var rid := str(round_id)
+		var rows := PLDatabase.rows(
+			"SELECT m.member_id FROM competition_member m JOIN club c ON c.id = m.member_id "
+			+ "WHERE m.competition_id = ? AND m.member_kind = 'club' AND m.role = ? "
+			+ "AND c.country = ? ORDER BY m.member_id;",
+			[competition_id, rid, iso])
+		for row in rows:
+			(dest_by_round[rid] as Array).append(
+				_row(competition_id, rid, str(row["member_id"]), "CARRIED OVER"))
+
+
+static func _recopa_rows(holders: Dictionary) -> Array:
+	var out: Array = []
+	var lib := str(holders.get("LIB", ""))
+	var sud := str(holders.get("SUD", ""))
+	if lib != "":
+		out.append(_row("REC", "F", lib, "LIB WINNER"))
+	if sud != "" and sud != lib:
+		out.append(_row("REC", "F", sud, "SUD WINNER"))
+	return out
+
+
+static func _club_country(club_id: String) -> String:
+	var club := PLRepository.shared().club(club_id)
+	return str(club.get("country", ""))
+
+
+static func _row(competition_id: String, round_id: String, club_id: String,
+		reason: String) -> Dictionary:
+	return {
+		"club_id": club_id,
+		"competition": competition_id,
+		"round": round_id,
+		"round_label": LeagueEurope.badge(round_id),
+		"reason": reason,
+		"provisional": false,
+	}
 
 
 static func _has_rounds(competition_id: String) -> bool:
 	return not LeagueConmebol.round_ids(competition_id).is_empty()
 
 
-static func _field(season: LeagueSeason, competition_id: String, played_index: int) -> Array:
-	if competition_id == "REC":
-		return _recopa(season)
-	var first := LeagueConmebol.first_round(competition_id)
-	if first == "":
-		return []
-	var need := LeagueCup.entrants(competition_id, first).size()
-	if need == 0:
-		return []
-	var taken: Array = []
-	var out: Array = []
-	for row in SeasonArchive.table(played_index, "BSA") + SeasonArchive.table(played_index, "APD"):
-		if out.size() >= need:
-			break
-		var club := str((row as Dictionary)["club_id"])
-		if taken.has(club):
-			continue
-		taken.append(club)
-		out.append(club)
-	for row in PLDatabase.rows(
-			"SELECT member_id FROM competition_member WHERE competition_id = ? "
-			+ "AND member_kind = 'club' AND role = ? ORDER BY member_id;",
-			[competition_id, first]):
-		if out.size() >= need:
-			break
-		var club := str(row["member_id"])
-		if taken.has(club):
-			continue
-		taken.append(club)
-		out.append(club)
-	return out
-
-
-static func _recopa(season: LeagueSeason) -> Array:
-	var lib := str(LeagueCupState.winner("LIB"))
-	var sud := str(LeagueCupState.winner("SUD"))
-	var out: Array = []
-	if lib != "":
-		out.append(lib)
-	if sud != "" and sud != lib:
-		out.append(sud)
-	return out
-
-
-static func _write(competition_id: String, clubs: Array) -> int:
-	var first := LeagueConmebol.first_round(competition_id)
+static func _write(competition_id: String, round_id: String, clubs: Array) -> int:
 	PLDatabase.execute(
 		"DELETE FROM competition_member WHERE competition_id = ? AND member_kind = 'club' "
-		+ "AND role = ?;", [competition_id, first])
+		+ "AND role = ?;", [competition_id, round_id])
+	if clubs.is_empty():
+		return 0
 	var rows: Array = []
 	for club in clubs:
-		rows.append([competition_id, "club", str(club), first])
+		rows.append([competition_id, "club", str(club), round_id])
 	var ok := PLDatabase.insert_many(
 		"competition_member", ["competition_id", "member_kind", "member_id", "role"],
 		rows, "REPLACE")

@@ -12,6 +12,18 @@ const KEEPER_LOW := 25.0
 const KEEPER_HIGH := 35.0
 const SALT_PEAK := 101
 const SALT_CURVE := 103
+const NATION_YOUTH_PROFILES := {
+	"Brazil": [80, 92],
+	"Argentina": [80, 92],
+	"Uruguay": [78, 90],
+	"Colombia": [78, 90],
+	"Ecuador": [78, 90],
+	"Chile": [78, 90],
+	"Paraguay": [76, 88],
+	"Peru": [76, 88],
+	"Bolivia": [76, 88],
+	"Venezuela": [76, 88],
+}
 
 
 static func peak_age(player_id: String, role: String, seed: int) -> float:
@@ -33,13 +45,21 @@ static func potential(ovr: int, peak_age: float, age: float, seed: int,
 
 
 static func youth_potential(ovr: int, facilities: int, coaching: int, seed: int,
-		player_id: String) -> int:
+		player_id: String, nationality: String = "") -> int:
 	var room := clampf(float(facilities + coaching - 2) / 8.0, 0.0, 1.0)
 	var base := 8.0 + room * 14.0
 	var gap := int(round(base + MarketSeed.unit(seed, "youth_potential|" + player_id, 117) * 4.0))
 	if MarketSeed.mix(seed, "wonderkid|" + player_id, 119) % 25 == 0:
 		gap += 6
-	return clampi(ovr + gap, ovr, FCRatings.MAX)
+	var out := clampi(ovr + gap, ovr, FCRatings.MAX)
+	if nationality != "" and NATION_YOUTH_PROFILES.has(nationality):
+		var band: Array = NATION_YOUTH_PROFILES[nationality]
+		var low := int(band[0])
+		var high := int(band[1])
+		var u := MarketSeed.unit(seed, "nation_potential|" + player_id, 121)
+		var target := low + int(round(u * float(high - low)))
+		out = maxi(out, clampi(target, ovr, FCRatings.MAX))
+	return out
 
 
 static func fallback_dob(player_id: String, age: int, seed: int, anchor: String,

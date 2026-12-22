@@ -8,22 +8,43 @@ const NORWAY := "norway"
 
 const CYCLES := [EUROPE, SOUTH_AMERICA, NORWAY]
 
-const SOUTH_LEAGUES := ["BSA", "BSB", "APD", "APN"]
 const CALENDAR_LEAGUES := ["ELS", "OBO"]
-const SOUTH_CUPS := ["CDB", "SCB", "CAR", "SCA", "LIB", "SUD", "REC"]
 const KEY_LABEL := "season_label_%s"
 
 
 static func of(competition_id: String) -> String:
-	if SOUTH_LEAGUES.has(competition_id):
-		return SOUTH_AMERICA
-	if CALENDAR_LEAGUES.has(competition_id):
-		return NORWAY
-	return EUROPE
+	return _cycle_for(competition_id)
 
 
 static func cup_cycle(competition_id: String) -> String:
-	return SOUTH_AMERICA if SOUTH_CUPS.has(competition_id) else EUROPE
+	return _cycle_for(competition_id)
+
+
+static func _cycle_for(competition_id: String) -> String:
+	var comp := PLRepository.shared().competition(competition_id)
+	var rules: Variant = comp.get("rules", {})
+	if rules is Dictionary:
+		var explicit := str((rules as Dictionary).get("cycle", ""))
+		if CYCLES.has(explicit):
+			return explicit
+		if str((rules as Dictionary).get("confederation", "")) == LeagueContinental.CONMEBOL:
+			return SOUTH_AMERICA
+	if str(comp.get("confederation", "")) == LeagueContinental.CONMEBOL:
+		return SOUTH_AMERICA
+	var country := str(comp.get("country", ""))
+	if country == "":
+		country = LeagueTiers.country_of(competition_id)
+	if country == "South America":
+		return SOUTH_AMERICA
+	if country == "Norway":
+		return NORWAY if PLRepository.shared().competition_kind(competition_id) == "league" \
+			or CALENDAR_LEAGUES.has(competition_id) else EUROPE
+	if country != "":
+		var region := LeagueRegions.region_of(country)
+		var cycle := str(region.get("cycle", region.get("id", "")))
+		if CYCLES.has(cycle):
+			return cycle
+	return EUROPE
 
 
 static func trace_key(hemisphere: String) -> String:

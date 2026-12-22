@@ -126,7 +126,7 @@ static func _seed_players(save: LeagueSave, seed: int, academy: Dictionary) -> i
 	var history: Array = []
 	for row in PLDatabase.rows(
 			"SELECT p.id, p.role, p.ovr, p.age, p.subs, p.date_of_birth, p.roster, p.club_id, "
-			+ "c.competition_id FROM player p JOIN club c ON c.id = p.club_id "
+			+ "p.nationality, c.competition_id FROM player p JOIN club c ON c.id = p.club_id "
 			+ "LEFT JOIN player_development d ON d.player_id = p.id WHERE d.player_id IS NULL;"):
 		if not save.actives.has(str(row.get("competition_id", ""))):
 			continue
@@ -143,7 +143,8 @@ static func _seed_players(save: LeagueSave, seed: int, academy: Dictionary) -> i
 			var grades: Dictionary = academy.get(str(row.get("club_id", "")),
 				{"facilities": 3, "coaching": 3, "mentoring": 3})
 			potential = DevelopmentSeed.youth_potential(ovr, int(grades["facilities"]),
-				int(grades["coaching"]), seed, str(row.get("id", "")))
+				int(grades["coaching"]), seed, str(row.get("id", "")),
+				str(row.get("nationality", "")))
 		development.append(_development_row(save, seed, row, subs, potential, month_key, anchor))
 		history.append([str(row.get("id", "")), month_key, float(age), ovr])
 	PLDatabase.transaction("BEGIN TRANSACTION;")

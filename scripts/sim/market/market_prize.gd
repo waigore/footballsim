@@ -6,6 +6,7 @@ const LEAGUE := "league"
 const CUP := "cup"
 const SUPERCUP := "supercup"
 const UEFA := "uefa"
+const CONMEBOL := "conmebol"
 
 
 static func rules() -> Dictionary:
@@ -74,6 +75,31 @@ static func uefa_win(competition_id: String) -> int:
 static func uefa_round_pot(competition_id: String, round_id: String) -> int:
 	var table: Dictionary = uefa_rule(competition_id).get("knockout", {})
 	return int(table.get(round_id, 0))
+
+
+static func conmebol_rule(competition_id: String) -> Dictionary:
+	var data: Variant = rules().get(CONMEBOL, {})
+	if not data is Dictionary:
+		return {}
+	var row: Variant = (data as Dictionary).get(competition_id, {})
+	return row if row is Dictionary else {}
+
+
+static func conmebol_group_participation(competition_id: String) -> int:
+	return int(conmebol_rule(competition_id).get("group_participation", 0))
+
+
+static func conmebol_win(competition_id: String) -> int:
+	return int(conmebol_rule(competition_id).get("win_bonus", 0))
+
+
+static func conmebol_round_pot(competition_id: String, round_id: String) -> int:
+	var table: Dictionary = conmebol_rule(competition_id).get("knockout", {})
+	return int(table.get(round_id, 0))
+
+
+static func conmebol_champion(competition_id: String) -> int:
+	return int(conmebol_rule(competition_id).get("champion", 0))
 
 
 static func share(pot: int, participants: int) -> int:

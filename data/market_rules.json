@@ -225,6 +225,43 @@
      "F": 2500000
     }
    }
+  },
+  "conmebol": {
+   "LIB": {
+    "group_participation": 2400000,
+    "win_bonus": 260000,
+    "champion": 18000000,
+    "knockout": {
+     "F1": 1900000,
+     "F2": 6400000,
+     "F3": 3800000,
+     "R16": 16000000,
+     "QF": 10800000,
+     "SF": 7400000,
+     "F": 11000000
+    }
+   },
+   "SUD": {
+    "group_participation": 720000,
+    "win_bonus": 90000,
+    "champion": 4800000,
+    "knockout": {
+     "F1": 6400000,
+     "KOPO": 6400000,
+     "R16": 7600000,
+     "QF": 4400000,
+     "SF": 2600000,
+     "F": 3200000
+    }
+   },
+   "REC": {
+    "group_participation": 0,
+    "win_bonus": 0,
+    "champion": 1400000,
+    "knockout": {
+     "F": 1400000
+    }
+   }
   }
  },
  "currency": {

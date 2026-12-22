@@ -290,18 +290,18 @@ func test_the_group_stage_lays_out_eight_groups_of_four() -> void:
 	assert_gte(played_total, 1, "played group fixtures should tally onto the table")
 
 
-func test_the_registry_counts_the_eight_predicates() -> void:
+func test_the_registry_counts_the_nine_predicates() -> void:
 	var counts := ConstraintRegistry.counts("conmebol_access")
-	assert_eq(int(counts["total"]), 8, "the conmebol-access registry should hold eight predicates")
-	assert_eq(int(counts["checked"]), 8, "every tiered conmebol-access predicate is checked")
+	assert_eq(int(counts["total"]), 9, "the conmebol-access registry should hold nine predicates")
+	assert_eq(int(counts["checked"]), 9, "every tiered conmebol-access predicate is checked")
 	assert_eq(int(counts["deferred"]), 0, "no conmebol-access predicate is deferred")
 
 
 func test_the_oracle_names_its_scopes_and_ids() -> void:
 	for scope in ["access", "composition", "pots", "recopa", "reserve", "determinism",
-			"projection"]:
+			"projection", "prizes"]:
 		assert_true(ConmebolAccessConstraints.SCOPES.has(scope), "%s is not an oracle scope" % scope)
-	assert_eq(ConmebolAccessConstraints.checked_ids().size(), 7, "the oracle names seven scopes")
+	assert_eq(ConmebolAccessConstraints.checked_ids().size(), 8, "the oracle names eight scopes")
 
 
 func test_the_seeded_field_satisfies_every_scope() -> void:
