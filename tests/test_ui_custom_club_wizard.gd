@@ -1,0 +1,332 @@
+extends GdToolsTest
+
+
+const EXAMPLE := "res://data/custom_club_example.json"
+const DESK := Vector2(1600, 900)
+const PHONES := [Vector2(913, 411), Vector2(411, 914)]
+
+var folder := ""
+var shell: AppShell = null
+var example: Dictionary = {}
+
+
+func before_all() -> void:
+	example = JSON.parse_string(FileAccess.get_file_as_string(EXAMPLE))
+	folder = TestScratch.new_dir("ui_club_wizard")
+	CustomClubStore.dir = folder
+	shell = AppShell.new()
+	shell.prefs_path = TestScratch.file("ui_club_wizard.cfg")
+	add_child(shell)
+	shell.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	shell.size = DESK
+
+
+func after_all() -> void:
+	CustomClubStore.dir = CustomClubStore.DEFAULT_DIR
+	TestScratch.release(folder)
+	if is_instance_valid(shell):
+		shell.queue_free()
+
+
+func before_each() -> void:
+	TestScratch.clear(folder)
+	shell.size = DESK
+	shell.touch = false
+	shell.state.confirm_action = "quit"
+	shell.confirm.close()
+	shell.nav.open_menu(false, false)
+	CustomClubStore.write(example)
+
+
+func _edit() -> CustomClubDraft:
+	shell.clubs_flow.open()
+	shell.clubs_flow.press("edit:" + str(example["id"]))
+	return shell.wizard_flow.draft
+
+
+func _tap(id: String) -> void:
+	var node: Control = _door(id)
+	assert_true(node != null, "no door %s on step %d" % [id, shell.wizard_flow.draft.step + 1])
+	if node != null:
+		shell.click(node.get_global_rect().get_center())
+
+
+func _door(id: String) -> Control:
+	for entry in shell.wizard.all_doors():
+		if str(entry["id"]) == id:
+			return entry["node"]
+	shell.wizard.form.scroll = 0.0
+	var node: Control = shell.wizard.form.doors.get(id, null)
+	while node != null and not shell.wizard.form.get_global_rect().encloses(node.get_global_rect()) \
+			and shell.wizard.form.scroll < shell.wizard.form.max_scroll():
+		shell.wizard.form.scroll_by(40.0)
+	return node
+
+
+func _type(text: String) -> void:
+	for ch in text:
+		var event := InputEventKey.new()
+		event.pressed = true
+		event.unicode = ch.unicode_at(0)
+		shell.handle_input(event, Vector2.ZERO)
+
+
+func _key(code: int) -> void:
+	var event := InputEventKey.new()
+	event.pressed = true
+	event.keycode = code
+	shell.handle_input(event, Vector2.ZERO)
+
+
+func test_edit_opens_the_club_and_the_rail_reaches_every_step() -> void:
+	var draft := _edit()
+	assert_eq(shell.screen, AppShell.SCREEN_CLUB_EDIT, "EDIT did not open the wizard")
+	assert_true(draft.title().begins_with("EDIT CLUB: Redwood Athletic"), draft.title())
+	assert_false(draft.dirty(), "an untouched club reads as dirty")
+	assert_eq(shell.wizard.rail.size(), 9, "the rail lost a step")
+	_tap("next")
+	assert_eq(draft.step, 1, "NEXT STEP did not advance")
+	_tap("step:7")
+	assert_eq(draft.step, 7, "the rail did not jump to Squad")
+	_key(KEY_RIGHT)
+	assert_eq(draft.step, 8, "Right did not advance")
+	assert_true(shell.wizard.button_at(Vector2.ZERO) == "", "a corner hit a door")
+	_tap("prev")
+	assert_eq(draft.step, 7, "PREV STEP did not go back")
+	assert_true(shell.wizard.wide_layout(), "the desk did not use two panes")
+
+
+func test_typing_edits_fields_and_errors_block_save() -> void:
+	var draft := _edit()
+	_tap("edit:identity/abbr")
+	assert_eq(draft.focus, "identity/abbr", "the field did not take focus")
+	for i in range(3):
+		_key(KEY_BACKSPACE)
+	_type("x")
+	assert_eq(draft.read("identity/abbr"), "X", "abbr did not upper-case")
+	_key(KEY_ENTER)
+	assert_eq(draft.focus, "", "Enter did not blur")
+	assert_false(draft.errors_for(0).is_empty(), "a one-letter abbr passed")
+	assert_true(shell.wizard.form.rows[1]["kind"] == "note", "no inline error on the step")
+	assert_true(str(shell.wizard.rail[0].text).ends_with("!"), "the rail did not flag the step")
+	assert_eq(shell.wizard.button_at(_door("back").get_global_rect().get_center()), "back", "")
+	assert_false(shell.wizard_flow.save(), "an invalid club saved")
+	_tap("edit:identity/abbr")
+	_type("Y")
+	_tap("edit:identity/abbr")
+	assert_eq(draft.focus, "", "a second tap did not blur")
+	assert_true(bool(draft.check()["ok"]), str(draft.check()["errors"]))
+	_tap("next:identity/nation")
+	assert_ne(draft.read("identity/nation"), example["identity"]["nation"], "nation did not cycle")
+
+
+func test_colours_stadium_and_academy_controls_write_the_draft() -> void:
+	var draft := _edit()
+	_tap("step:1")
+	_tap("next:colours/primary")
+	assert_ne(draft.read("colours/primary"), example["colours"]["primary"], "colour did not cycle")
+	_tap("pick:colours/pattern=hoops")
+	assert_eq(draft.read("colours/pattern"), "hoops", "the pattern pick missed")
+	assert_eq(shell.wizard._crest.pattern, "hoops", "the crest preview did not follow")
+	_tap("act:auto")
+	assert_true(draft.club["colours"].has("dark"), "manual colours did not appear")
+	assert_true(shell.wizard.form.doors.has("edit:colours/text"), "no text colour row")
+	_tap("act:auto")
+	assert_false(draft.club["colours"].has("dark"), "auto did not clear the extras")
+	_tap("step:2")
+	draft.write("stadium/capacity", CustomClubSchema.MAX_CAPACITY - 10)
+	shell.wizard_flow.refresh()
+	_tap("inc:stadium/capacity")
+	assert_eq(int(draft.read("stadium/capacity")), CustomClubSchema.MAX_CAPACITY, "capacity overran")
+	_tap("edit:stadium/capacity")
+	_type("z")
+	assert_eq(int(draft.read("stadium/capacity")), CustomClubSchema.MAX_CAPACITY, "a letter entered")
+	_tap("step:6")
+	for i in range(6):
+		_tap("dec:academy/facilities")
+	assert_eq(int(draft.read("academy/facilities")), 1, "the academy fell below 1")
+
+
+func test_stature_preview_overrides_and_regenerate() -> void:
+	var draft := _edit()
+	_tap("step:3")
+	var before := CustomClubStature.preview(draft.club)
+	_tap("pick:stature=giant")
+	assert_eq(draft.club["stature"], "giant", "the stature pick missed")
+	assert_gt(int(CustomClubStature.preview(draft.club)["revenue_base"]),
+		int(before["revenue_base"]), "the preview did not rise with stature")
+	_tap("edit:finance_overrides/reputation")
+	_type("7x0")
+	assert_eq(draft.read("finance_overrides/reputation"), 70, "digits did not enter")
+	_key(KEY_BACKSPACE)
+	_key(KEY_BACKSPACE)
+	assert_eq(draft.read("finance_overrides/reputation"), null, "an empty override is not null")
+	_key(KEY_ESCAPE)
+	var squad: Array = draft.club["players"].duplicate(true)
+	_tap("act:regen")
+	assert_eq(draft.strength, CustomClubStature.strength("giant"), "regen used the old strength")
+	assert_ne(draft.club["players"], squad, "regen kept the old squad")
+
+
+func test_style_and_manager_presets_sliders_and_levers() -> void:
+	var draft := _edit()
+	_tap("step:4")
+	_tap("act:style=high_press")
+	assert_eq(draft.read("tactics/style_press"), 0.85, "the style preset missed")
+	_tap("next:tactics/formation")
+	assert_true(Formations.is_catalogue(str(draft.read("tactics/formation"))), "bad formation")
+	var bar: VolumeSlider = shell.wizard.form.sliders["tactics/style_width"]
+	var rect := bar.bar_rect()
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	shell.handle_input(press, rect.position + Vector2(rect.size.x * 0.25, rect.size.y * 0.5))
+	shell.handle_input(InputEventMouseMotion.new(), rect.position + Vector2(rect.size.x, 2.0))
+	var release := InputEventMouseButton.new()
+	release.button_index = MOUSE_BUTTON_LEFT
+	shell.handle_input(release, rect.end)
+	assert_eq(draft.read("tactics/style_width"), 1.0, "the slider drag did not land")
+	_tap("step:5")
+	_tap("act:manager=low_block")
+	assert_eq(draft.read("manager/mentality"), "cautious", "the manager preset missed")
+	_tap("pick:manager/mentality=positive")
+	assert_eq(draft.read("manager/mentality"), "positive", "the mentality pick missed")
+	var had: bool = draft.read("manager/levers").has("width")
+	_tap("act:lever=width")
+	assert_ne(draft.read("manager/levers").has("width"), had, "the lever did not flip")
+	assert_true(bool(draft.check()["ok"]), str(draft.check()["errors"]))
+
+
+func test_squad_step_generates_adds_edits_and_removes_players() -> void:
+	var draft := _edit()
+	_tap("step:7")
+	var count: int = draft.club["players"].size()
+	_tap("act:add")
+	assert_eq(draft.club["players"].size(), count + 1, "ADD PLAYER did not add")
+	assert_eq(draft.player, count, "the new player is not selected")
+	var base := "players/%d/" % count
+	_tap("prev:%srole" % base)
+	_tap("next:%srole" % base)
+	_tap("next:%srole" % base)
+	assert_eq(draft.read(base + "pos"), FCRatings.position_for(str(draft.read(base + "role"))),
+		"pos did not follow role")
+	var ovr := int(draft.read(base + "ovr"))
+	_tap("inc:%sovr" % base)
+	assert_ne(int(draft.read(base + "ovr")), 0, "ovr was wiped")
+	assert_true(absi(int(draft.read(base + "ovr")) - ovr) <= 3, "target OVR jumped")
+	_tap("dec:%sage" % base)
+	assert_eq(int(draft.read(base + "age")), 20, "age did not step")
+	assert_true(str(draft.read(base + "date_of_birth")).begins_with("2005") or
+		str(draft.read(base + "date_of_birth")).begins_with("2006"), "dob did not follow age")
+	_tap("act:subs")
+	assert_true(shell.wizard.form.doors.has("inc:%ssubs/finishing" % base), "no sub-stat rows")
+	_tap("act:remove")
+	assert_eq(draft.club["players"].size(), count, "REMOVE did not remove")
+	_tap("player:0")
+	assert_eq(draft.player, 0, "a player row did not open the editor")
+	_tap("act:done")
+	assert_eq(draft.player, -1, "DONE did not close the editor")
+	draft.strength = 60
+	_tap("act:generate")
+	assert_eq(draft.club["players"].size(), CustomClubSquad.SIZE, "GENERATE did not make 24")
+	assert_true(CustomClubPlayers.average_ovr(draft.club) < 66, "the strength was ignored")
+	_tap("act:shuffle")
+	assert_true(bool(draft.check()["ok"]), str(draft.check()["errors"]))
+
+
+func test_review_saves_and_leaving_dirty_asks_to_discard() -> void:
+	var draft := _edit()
+	_tap("step:8")
+	assert_true(shell.wizard.form.doors.has("save"), "the review has no SAVE CLUB")
+	draft.write("identity/nickname", "The Woods")
+	_key(KEY_ESCAPE)
+	assert_eq(shell.screen, AppShell.SCREEN_CONFIRM, "a dirty leave did not ask")
+	assert_eq(shell.confirm.title, "DISCARD CHANGES?", "wrong confirm")
+	shell.confirm.press("cancel")
+	assert_eq(shell.screen, AppShell.SCREEN_CLUB_EDIT, "cancel left the wizard")
+	assert_eq(draft.read("identity/nickname"), "The Woods", "cancel lost the edit")
+	_tap("save")
+	assert_false(draft.dirty(), "save left the draft dirty")
+	var stored := CustomClubStore.read(str(example["id"]))
+	assert_eq(stored["club"]["identity"]["nickname"], "The Woods", "save did not write")
+	draft.write("identity/city", "Elsewhere")
+	_tap("back")
+	shell.confirm.press("confirm")
+	assert_eq(shell.screen, AppShell.SCREEN_CLUBS, "discard did not return to the list")
+	stored = CustomClubStore.read(str(example["id"]))
+	assert_eq(stored["club"]["identity"]["city"], example["identity"]["city"], "discard wrote")
+
+
+func test_every_step_keeps_doors_tappable_on_phones() -> void:
+	shell.touch = true
+	for vp in PHONES:
+		shell.size = vp
+		var draft := _edit()
+		assert_false(shell.wizard.wide_layout(), "a phone used two panes")
+		for step in range(9):
+			CustomClubActions.go(draft, step)
+			if step == 7:
+				draft.player = 0
+			shell.wizard_flow.refresh()
+			assert_eq(shell.wizard._pane.visible, step <= 1, "preview strip at step %d" % step)
+			for entry in shell.wizard.all_doors():
+				var r: Rect2 = (entry["node"] as Control).get_global_rect()
+				var where := "%s step %d at %s" % [entry["id"], step + 1, vp]
+				assert_gte(r.size.y, SegmentButton.HEIGHT - 0.5, "%s is under the tap floor" % where)
+				assert_gte(r.position.x, -0.5, "%s starts off-screen" % where)
+				assert_lte(r.end.x, vp.x + 0.5, "%s runs off the right" % where)
+		CustomClubActions.go(draft, 7)
+		draft.player = 0
+		shell.wizard_flow.refresh()
+		_tap("edit:players/0/name")
+		assert_eq(draft.focus, "players/0/name", "a phone tap did not focus")
+		draft.focus = ""
+		shell.wizard_flow.refresh()
+		var mid := shell.wizard.form.get_global_rect().get_center()
+		var wheel := InputEventMouseButton.new()
+		wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
+		wheel.pressed = true
+		shell.handle_input(wheel, mid)
+		assert_gt(shell.wizard.form.scroll, 0.0, "the wheel did not scroll the squad")
+		shell.wizard_flow.press("back")
+
+
+func test_draft_helpers_guard_bad_paths_and_squad_bounds() -> void:
+	var draft := CustomClubDraft.new(example, false)
+	assert_eq(draft.read("identity/missing/deeper"), null, "a bad path read a value")
+	assert_eq(draft.text_of("finance_overrides/cash"), "", "null did not read as empty")
+	draft.write("nope/deeper", 1)
+	assert_false(draft.club.has("nope"), "a bad path wrote")
+	assert_eq(CustomClubDraft.birth_for(20, "2001-12-31"), "2005-12-31", "birthday after reference")
+	assert_eq(CustomClubDraft.birth_for(20, ""), "2006-01-01", "blank dob default")
+	while draft.club["players"].size() > CustomClubPlayers.MIN_PLAYERS:
+		draft.remove_player(0)
+	draft.remove_player(0)
+	assert_eq(draft.club["players"].size(), CustomClubPlayers.MIN_PLAYERS, "removed below the floor")
+	while draft.club["players"].size() < CustomClubPlayers.MAX_PLAYERS:
+		draft.add_player()
+	draft.add_player()
+	assert_eq(draft.club["players"].size(), CustomClubPlayers.MAX_PLAYERS, "added past the cap")
+	assert_false(draft.type_text("a"), "typing without focus was taken")
+	assert_false(draft.backspace(), "backspace without focus was taken")
+	draft.focus = "identity/name"
+	assert_false(draft.type_text("x".repeat(CustomClubDraft.MAX_TEXT)), "the text cap was ignored")
+	assert_false(CustomClubActions.apply(draft, [], "nonsense"), "a bad id applied")
+	assert_false(CustomClubActions.apply(draft, [], "act:nonsense"), "a bad act applied")
+	CustomClubActions.pick(draft, "no-equals")
+	CustomClubActions.bump(draft, {}, 1)
+	CustomClubActions.track(draft, {}, 0.5)
+	CustomClubActions.cycle(draft, {"path": "identity/nation", "choices": []}, 1)
+	assert_eq(draft.read("identity/nation"), example["identity"]["nation"], "a no-op changed data")
+
+
+func test_kit_preview_shapes_and_trim() -> void:
+	var box := Vector2(60, 70)
+	assert_eq(CustomClubKit.top(box).size(), 10, "the shirt outline drifted")
+	assert_eq(CustomClubKit.bottom(box).size(), 7, "the shorts outline drifted")
+	var kit := CustomClubKit.new()
+	kit.size = box
+	kit.show_kit(Color("#c8102e"), Color("#c8102e"), "stripes")
+	assert_ne(kit.trim, kit.shirt, "a clashing trim was kept")
+	assert_gt(kit.get_child_count(), 3, "the kit drew no pieces")
+	kit.free()

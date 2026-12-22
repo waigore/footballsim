@@ -219,6 +219,7 @@ static func do_sub(m: MatchManager, t: int, off: Variant, at_half_time: bool,
 	return ok
 
 
+
 static func replace_injured(m: MatchManager, p: Variant) -> bool:
 	if m == null or m.e == null or p == null or p.sent_off:
 		return false

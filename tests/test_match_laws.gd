@@ -492,6 +492,7 @@ func test_the_second_half_board_uses_only_its_own_credits() -> void:
 		"a busy second half put the board at %.2f" % float(busy.added[1]))
 
 
+
 func test_a_watched_penalty_goal_reaches_the_report_with_its_mark() -> void:
 	var eng := _offside_engine(6030)
 	_park_keepers_off_the_line(eng)
@@ -1528,6 +1529,7 @@ func test_a_lead_lengthens_the_hold_with_time_wasting_from_the_70th() -> void:
 	assert_gt(plain, early, "the 70th-minute window did not change a level-margin hold")
 	assert_eq(MatchRestarts.patience(eng, taker, "kickoff", 0), 0.0,
 		"a kickoff carried a hold")
+
 
 
 const SEAT_SEED := 2094

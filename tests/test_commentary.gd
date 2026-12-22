@@ -281,6 +281,7 @@ func test_pick_stands_in_for_a_seeded_rng() -> void:
 	assert_eq(pick.randi_range(0, 0), 0, "a single-line list should pick index zero")
 
 
+
 func test_abandoned_lines_name_the_reason() -> void:
 	var rng := _rng()
 	var forfeit := CommentaryExtraTime.abandoned(rng, "MUN", "MCI", 3, 0, "forfeit")

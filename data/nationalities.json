@@ -133,6 +133,13 @@
    "KAZ",
    "MDA",
    "BLR"
+  ],
+  "mercosur": [
+   "ARG",
+   "BRA",
+   "PAR",
+   "URU",
+   "BOL"
   ]
  },
  "exempt": {
@@ -180,6 +187,19 @@
    "CZE",
    "eu_eea",
    "swiss"
+  ],
+  "COL": [
+   "COL"
+  ],
+  "URU": [
+   "URU",
+   "mercosur"
+  ],
+  "ECU": [
+   "ECU"
+  ],
+  "CHI": [
+   "CHI"
   ]
  },
  "rows": [

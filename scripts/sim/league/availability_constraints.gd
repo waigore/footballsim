@@ -130,6 +130,7 @@ static func _injury_row(state: Dictionary) -> Array:
 	return found
 
 
+
 static func breach(id: String, detail: String) -> Dictionary:
 	return {"id": id, "detail": detail}
 
@@ -142,6 +143,7 @@ static func checked_ids() -> Array:
 	return [ID_SCOPED_BAN, ID_BODY_INJURY, ID_OUT_LIST, ID_SETTLE, ID_BOUNDARY,
 		ID_LEAGUE_ONLY, ID_LEAGUE_LENGTH, ID_NO_STRANDED, ID_SERVED_ONCE, ID_PRINT_PITCH,
 		ID_ASSOCIATION, ID_HEAL, ID_RETURN_DATE, ID_INJURY_ROW]
+
 
 
 static func breaches() -> Array:
