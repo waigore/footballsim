@@ -59,6 +59,10 @@
   "AUT": {
    "code": "ÖFB",
    "name": "Austria"
+  },
+  "POL": {
+   "code": "PZPN",
+   "name": "Poland"
   }
  },
  "defaults": [
@@ -269,6 +273,20 @@
      "close": "2027-02-08"
     }
    ]
+  },
+  "POL": {
+   "2026-27": [
+    {
+     "id": "summer",
+     "open": "2026-07-01",
+     "close": "2026-09-09"
+    },
+    {
+     "id": "winter",
+     "open": "2027-01-18",
+     "close": "2027-02-27"
+    }
+   ]
   }
  },
  "generated": {
@@ -291,6 +309,10 @@
   "AUT": [
    {"id": "summer", "open": "06-23", "close": "09-03"},
    {"id": "winter", "open": "01-03", "close": "02-08"}
+  ],
+  "POL": [
+   {"id": "summer", "open": "07-01", "close": "09-09"},
+   {"id": "winter", "open": "01-18", "close": "02-27"}
   ]
  }
 }
