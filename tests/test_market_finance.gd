@@ -238,8 +238,8 @@ func test_the_club_page_offers_the_currency_setting_as_a_door() -> void:
 			ids.append(id)
 			if bool((door as Dictionary).get("on", false)):
 				on.append(id)
-	assert_eq(ids.size(), 3, "the club page does not offer three currencies")
-	for code in ["GBP", "EUR", "USD"]:
+	assert_eq(ids.size(), 4, "the club page does not offer four currencies")
+	for code in ["GBP", "EUR", "USD", "AUD"]:
 		assert_true(ids.has("currency:" + code), "the club page has no %s door" % code)
 	assert_eq(on, ["currency:GBP"], "GBP is not the default door, or two doors are on")
 	assert_true(Prefs.save_currency("GBP"), "the real currency setting did not reset")
