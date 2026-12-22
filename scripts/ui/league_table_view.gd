@@ -99,7 +99,7 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	items.append({"id": "back", "kind": "button", "label": "BACK", "pinned": true,
 		"rect": LeagueExtra.back_rect(touch)})
 	items.append({"id": "rules:open", "kind": "button", "label": "RULES", "pinned": true,
-		"rect": LeagueExtra.primary_rect(vp, LeagueTableChrome.RULES_W, touch)})
+		"rect": LeagueExtra.primary_rect(vp, 96.0, touch)})
 	items.append_array(LeagueTableLayout.mode_bar(reading, vp, touch))
 	board.settle(items, reading)
 	return items
