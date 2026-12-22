@@ -37,7 +37,8 @@ static func _cycle_for(competition_id: String) -> String:
 	if country == "South America":
 		return SOUTH_AMERICA
 	if country == "Norway":
-		return NORWAY
+		return NORWAY if PLRepository.shared().competition_kind(competition_id) == "league" \
+			or CALENDAR_LEAGUES.has(competition_id) else EUROPE
 	if country != "":
 		var region := LeagueRegions.region_of(country)
 		var cycle := str(region.get("cycle", region.get("id", "")))
