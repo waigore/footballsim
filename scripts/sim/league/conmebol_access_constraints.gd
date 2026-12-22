@@ -62,15 +62,25 @@ static func _enabled(ctx: Dictionary) -> bool:
 static func _check_places(ctx: Dictionary) -> Array:
 	var found: Array = []
 	var field: Dictionary = ctx["field"] if ctx.has("field") else _association_places()
-	var holders: Dictionary = ctx.get("title_holder", {})
+	var holders: Dictionary = ctx["title_holder"] if ctx.has("title_holder") else _recopa_holders()
 	for iso in BASE_ACCESS:
 		var expected := int((BASE_ACCESS[iso] as Array)[0])
 		var bound := int(field.get(iso, 0))
-		var bonus := 1 if bool(holders.get(iso, false)) else 0
+		var bonus := int(holders.get(iso, 0))
 		if bound != expected and bound != expected + bonus and bound != expected + 1:
 			found.append(breach(ID_PLACES, "%s holds %d Libertadores places, the statute names %d%s"
 				% [iso, bound, expected, " (+1 title holder)" if bonus else ""]))
 	return found
+
+
+static func _recopa_holders() -> Dictionary:
+	var out := {}
+	for row in PLDatabase.rows(
+			"SELECT c.country AS iso, COUNT(*) AS n FROM competition_member m "
+			+ "JOIN club c ON c.id = m.member_id WHERE m.competition_id = 'REC' "
+			+ "AND m.member_kind = 'club' AND m.role = 'F' GROUP BY c.country;"):
+		out[str(row["iso"])] = int(row["n"])
+	return out
 
 
 static func _association_places() -> Dictionary:
