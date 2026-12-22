@@ -107,17 +107,18 @@ func test_a_japanese_season_plays_clean_and_a_plant_is_caught() -> void:
 	for competition_id in JAPAN:
 		for row in PLDatabase.rows("SELECT id FROM club WHERE competition_id = ? AND stub = 0 "
 				+ "ORDER BY id LIMIT 4;", [competition_id]):
-			var team := TeamData.get_team(str(row["id"]))
-			assert_eq(MarketWindows.country_of_club(team), MarketJapan.ASSOCIATION,
-				"%s does not read as Japanese" % str(row["id"]))
-			var xi := LineupSelection.pick(team, str(competition_id))
-			var home := 0
-			for player in PLDatabase.rows("SELECT nationality FROM player WHERE club_id = ?;",
-					[str(row["id"])]):
-				if not MarketJapan.is_foreign(str(player.get("nationality", ""))):
-					home += 1
-			assert_true(MarketJapan.foreign_count(xi) <= MarketJapan.allowed(
-				str(competition_id), home), "%s picked an over-cap XI" % str(row["id"]))
+			var club := str(row["id"])
+			PLDatabase.execute("UPDATE player SET nationality = 'Brazil' WHERE id IN (SELECT id "
+				+ "FROM player WHERE club_id = ? ORDER BY ovr DESC LIMIT 8);", [club])
+			PLDatabase.invalidate_caches()
+			assert_true(LineupSelection.apply(club, str(competition_id)),
+				"%s could not pick a %s XI" % [club, competition_id])
+			var xi := PLDatabase.rows("SELECT nationality FROM player WHERE club_id = ? "
+				+ "AND squad = 'starters';", [club])
+			assert_eq(xi.size(), 11, "%s saved a short XI" % club)
+			assert_true(MarketJapan.foreign_count(xi) <= MarketJapan.cap(str(competition_id)),
+				"%s fielded %d foreigners past its %s cap" % [club,
+					MarketJapan.foreign_count(xi), competition_id])
 	assert_false(_ids(MarketConstraints.scan("world")).has(MarketJapan.ID),
 		"the clean Japanese world reports C-ELIG-21")
 	assert_eq(CompetitionProjectionJapan.places(season.save.rules_for("J1L")),
