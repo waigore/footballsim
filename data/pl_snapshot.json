@@ -1,6 +1,6 @@
 {
  "schema_version": 3,
- "db_version": 68,
+ "db_version": 69,
  "season_label": "2026-27",
  "snapshot_date": "2026-12-10",
  "source": "ESPN",
@@ -3033152,7 +3033152,7 @@
       "ties": 1,
       "legs": 1,
       "extra_time": false,
-      "host": "draw",
+      "host": "champion",
       "regional": false
      }
     ],
