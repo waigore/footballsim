@@ -141,6 +141,7 @@ static func _nationality(club: Dictionary) -> String:
 		"ESP": "Spain", "GER": "Germany", "ITA": "Italy", "FRA": "France",
 		"NED": "Netherlands", "POR": "Portugal", "BRA": "Brazil",
 		"BEL": "Belgium", "TUR": "Turkey", "CZE": "Czechia", "AUT": "Austria",
+		"POL": "Poland",
 	}
 	if by_code.has(code):
 		return str(by_code[code])

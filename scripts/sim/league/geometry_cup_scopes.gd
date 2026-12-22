@@ -2,7 +2,7 @@ class_name GeometryCupScopes
 extends RefCounted
 
 
-const FIELDS := {"GFC": 50, "CZC": 48, "OFC": 64}
+const FIELDS := {"GFC": 50, "CZC": 48, "OFC": 64, "PP": 64}
 const NO_SUPER_CUP := ["Czechia", "Austria"]
 
 
