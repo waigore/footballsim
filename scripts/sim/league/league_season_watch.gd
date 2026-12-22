@@ -148,10 +148,8 @@ static func _record(season: LeagueSeason, result: MatchDeciderSheet,
 		LeagueCupState.after_played(season, fx)
 	elif uefa:
 		LeagueUefaState.after_played(season, fx)
-	ScottishSplit.maybe_apply(season)
-	ScottishSplit.settle(season)
-	GreekSplit.maybe_apply(season)
-	GreekSplit.settle(season)
+	LeagueSplits.maybe_apply(season)
+	LeagueSplits.settle(season)
 
 	PLRepository.shared().invalidate()
 

@@ -16,9 +16,6 @@ static func locked(save: LeagueSave, competition_id: String) -> Dictionary:
 
 static func clear(season: LeagueSeason) -> void:
 	SplitLock.clear(season, META)
-	GreekSplit.clear(season)
-	CzechSplit.clear(season)
-	AustrianSplit.clear(season)
 
 
 static func pre_split_complete(season: LeagueSeason) -> bool:
@@ -30,14 +27,6 @@ static func post_installed(season: LeagueSeason) -> bool:
 
 
 static func maybe_apply(season: LeagueSeason) -> bool:
-	var spl := _maybe_apply_spl(season)
-	var gsl := GreekSplit.maybe_apply(season)
-	var cz1 := CzechSplit.maybe_apply(season)
-	var abl := AustrianSplit.maybe_apply(season)
-	return spl or gsl or cz1 or abl
-
-
-static func _maybe_apply_spl(season: LeagueSeason) -> bool:
 	if season == null or season.save == null or season.record == null:
 		return false
 	if not season.save.actives.has(SPL):
@@ -66,16 +55,7 @@ static func _maybe_apply_spl(season: LeagueSeason) -> bool:
 
 
 static func settle(season: LeagueSeason) -> bool:
-	var spl := SplitLock.settle(season, META)
-	var gsl := GreekSplit.settle(season)
-	var cz1 := CzechSplit.settle(season)
-	var abl := AustrianSplit.settle(season)
-	return spl or gsl or cz1 or abl
-
-
-static func recover(season: LeagueSeason) -> void:
-	if maybe_apply(season):
-		settle(season)
+	return SplitLock.settle(season, META)
 
 
 static func _install(season: LeagueSeason, lock: Dictionary) -> bool:
