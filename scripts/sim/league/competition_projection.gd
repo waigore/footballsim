@@ -68,6 +68,10 @@ static func _project_domestic(season: LeagueSeason, competition_id: String,
 		notes.append(CompetitionProjectionDomestic.LADDER_NOTE)
 		banners.append("WHAT-IF ACTIVE")
 	var projected: Array = []
+	var club_ids: Array = []
+	for entry in outcomes:
+		club_ids.append(str((entry as Dictionary)["club_id"]))
+	PLRepository.shared().clubs_by_ids(club_ids)
 	for entry in outcomes:
 		var row: Dictionary = entry
 		var club := str(row["club_id"])

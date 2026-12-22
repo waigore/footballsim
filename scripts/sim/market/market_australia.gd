@@ -134,11 +134,16 @@ static func admissible(room: Dictionary, player_id: String, player: Dictionary,
 
 static func comply(actives: Array, date: String) -> int:
 	var shed := 0
+	var leagues: Array = []
 	for cid in actives:
-		if not applies(str(cid)):
-			continue
-		for row in PLDatabase.rows(
-				"SELECT id FROM club WHERE competition_id = ? AND stub = 0 ORDER BY id;", [cid]):
+		if applies(str(cid)):
+			leagues.append(str(cid))
+	var rows := PLDatabase.select_in("SELECT id, competition_id FROM club WHERE stub = 0 AND",
+		"competition_id", leagues, " ORDER BY id;")
+	for cid in leagues:
+		for row in rows:
+			if str((row as Dictionary).get("competition_id", "")) != cid:
+				continue
 			shed += int(MarketRepair.repair(str(row["id"]), str(cid), date).get("shed", 0))
 	return shed
 
