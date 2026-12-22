@@ -140,6 +140,16 @@
    "PAR",
    "URU",
    "BOL"
+  ],
+  "jleague_partner": [
+   "THA",
+   "VIE",
+   "MYA",
+   "CAM",
+   "SIN",
+   "IDN",
+   "MAS",
+   "QAT"
   ]
  },
  "exempt": {
@@ -200,6 +210,10 @@
   ],
   "CHI": [
    "CHI"
+  ],
+  "JPN": [
+   "JPN",
+   "jleague_partner"
   ]
  },
  "rows": [
@@ -361,6 +375,13 @@
    "code": "BDI",
    "name": "Burundi",
    "association": "BDI",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "CAM",
+   "name": "Cambodia",
+   "association": "CAM",
    "eu": false,
    "home": false
   },
@@ -904,6 +925,13 @@
    "home": false
   },
   {
+   "code": "MYA",
+   "name": "Myanmar",
+   "association": "MYA",
+   "eu": false,
+   "home": false
+  },
+  {
    "code": "NAM",
    "name": "Namibia",
    "association": "NAM",
@@ -1100,6 +1128,13 @@
    "home": false
   },
   {
+   "code": "SIN",
+   "name": "Singapore",
+   "association": "SIN",
+   "eu": false,
+   "home": false
+  },
+  {
    "code": "SXM",
    "name": "Sint Maarten",
    "association": "SXM",
@@ -1292,6 +1327,13 @@
    "code": "VEN",
    "name": "Venezuela",
    "association": "VEN",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "VIE",
+   "name": "Vietnam",
+   "association": "VIE",
    "eu": false,
    "home": false
   },
