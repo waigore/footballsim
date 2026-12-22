@@ -55,6 +55,8 @@ func _setup_scratch() -> void:
 	DirAccess.make_dir_recursive_absolute(save_dir)
 	DirAccess.make_dir_recursive_absolute(cache_dir)
 	save_dirs.append(save_dir)
+	CustomClubStore.dir = "user://ui_playtest_clubs_%d" % pid
+	save_dirs.append(CustomClubStore.dir)
 	LeagueSave.dir = save_dir
 	PLDatabase.cache_dir = cache_dir
 	PLDatabase.reset()
@@ -164,6 +166,7 @@ func _cleanup_scratch() -> void:
 	LeagueSave.close()
 	PLDatabase.reset()
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	CustomClubStore.dir = CustomClubStore.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	var folders: Array = save_dirs.duplicate()
 	folders.append(cache_dir)

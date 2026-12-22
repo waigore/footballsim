@@ -70,6 +70,36 @@
       ],
       "scope": "custom_club",
       "owner": "league-setup"
+    },
+    {
+      "id": "C-SETUP-08",
+      "text": "Custom club placement keeps every competition's club count, places each custom club and replaces each slot at most once, and only replaces non-stub clubs in the save's active domestic leagues.",
+      "tiers": [
+        "A",
+        "B"
+      ],
+      "scope": "custom_club",
+      "owner": "league-setup"
+    },
+    {
+      "id": "C-SETUP-09",
+      "text": "After the placement rewrite no player of a replaced club, nor any of their season, career or sim stats, remains in the save, and each replaced slot is seated and contracted only to its custom manager.",
+      "tiers": [
+        "A",
+        "B"
+      ],
+      "scope": "custom_club",
+      "owner": "league-setup"
+    },
+    {
+      "id": "C-SETUP-10",
+      "text": "Every save_meta custom_clubs entry resolves to a readable, schema-valid file with a matching id and supported version before load succeeds; a missing or invalid file blocks the load with an error naming the club, and fingerprint drift only raises a notice without changing the save.",
+      "tiers": [
+        "A",
+        "B"
+      ],
+      "scope": "custom_club",
+      "owner": "league-setup"
     }
   ]
 }

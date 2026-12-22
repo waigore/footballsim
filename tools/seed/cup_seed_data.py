@@ -1132,6 +1132,22 @@ NAME_POOLS = {
         "first": ["K.", "M.", "P.", "J.", "T.", "A.", "Ł.", "D.", "S.", "R.", "B.", "W.", "F.", "O.", "N.", "H."],
         "last": ["Nowak", "Kowalski", "Wiśniewski", "Wójcik", "Kowalczyk", "Kamiński", "Lewandowski", "Zieliński", "Szymański", "Woźniak", "Dąbrowski", "Kozłowski", "Jankowski", "Mazur", "Wojciechowski", "Kwiatkowski", "Krawczyk", "Kaczmarek", "Piotrowski", "Grabowski", "Zając", "Pawłowski", "Michalski", "Król"],
     },
+    "Colombia": {
+        "first": ["J.", "A.", "C.", "D.", "S.", "L.", "M.", "F.", "R.", "E.", "Y.", "K.", "B.", "W.", "H.", "N."],
+        "last": ["Rodríguez", "Gómez", "González", "Martínez", "García", "López", "Hernández", "Sánchez", "Ramírez", "Pérez", "Díaz", "Muñoz", "Rojas", "Moreno", "Jiménez", "Vargas", "Castro", "Mosquera", "Valencia", "Cuadrado", "Palacios", "Arias", "Zapata", "Cardona"],
+    },
+    "Uruguay": {
+        "first": ["F.", "M.", "N.", "S.", "G.", "D.", "R.", "A.", "J.", "L.", "B.", "C.", "E.", "P.", "T.", "V."],
+        "last": ["Rodríguez", "González", "Fernández", "Pérez", "López", "Martínez", "Silva", "Suárez", "Sosa", "Méndez", "Pereira", "Álvarez", "Cabrera", "Núñez", "Olivera", "Píriz", "Correa", "Acosta", "Benítez", "Viera", "Vecino", "Torres", "De León", "Araújo"],
+    },
+    "Ecuador": {
+        "first": ["J.", "C.", "A.", "B.", "K.", "E.", "M.", "D.", "L.", "F.", "P.", "R.", "S.", "W.", "G.", "Y."],
+        "last": ["Caicedo", "Estupiñán", "Hincapié", "Plata", "Valencia", "Preciado", "Mena", "Arboleda", "Quiñónez", "Cortez", "Castillo", "Mendoza", "Angulo", "Ortiz", "Chalá", "Rodríguez", "Vera", "Montaño", "Sornoza", "Ibarra", "Méndez", "Palacios", "Torres", "Gruezo"],
+    },
+    "Chile": {
+        "first": ["A.", "C.", "D.", "F.", "G.", "J.", "M.", "B.", "P.", "R.", "S.", "T.", "V.", "E.", "L.", "N."],
+        "last": ["González", "Muñoz", "Rojas", "Díaz", "Pérez", "Soto", "Contreras", "Silva", "Martínez", "Sepúlveda", "Morales", "Rodríguez", "López", "Fuentes", "Hernández", "Torres", "Araya", "Flores", "Espinoza", "Valenzuela", "Castillo", "Tapia", "Reyes", "Vidal"],
+    },
     "Australia": {
         "first": ["J.", "M.", "L.", "T.", "B.", "D.", "C.", "N.", "A.", "R.", "S.", "K.", "H.", "E.", "O.", "W."],
         "last": ["Smith", "Jones", "Williams", "Brown", "Wilson", "Taylor", "Nguyen", "Johnson", "Martin", "White", "Anderson", "Walker", "Thompson", "Thomas", "Kelly", "Ryan", "Papadopoulos", "Rossi", "Kennedy", "Murphy", "Campbell", "Mitchell", "Lee", "Harris"],

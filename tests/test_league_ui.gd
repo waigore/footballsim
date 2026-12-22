@@ -146,7 +146,7 @@ func test_the_menu_offers_new_and_load_league() -> void:
 		ids.append(str(b["id"]))
 	assert_true(ids.has("new_league"), "the menu has no New League door")
 	assert_true(ids.has("load_league"), "the menu has no Load League door")
-	assert_eq(ids.size(), 5, "the menu door count moved")
+	assert_eq(ids.size(), 6, "the menu door count moved")
 
 func test_new_league_opens_the_wizard_and_takes_the_setup() -> void:
 	game.menus.open_menu()
@@ -650,12 +650,12 @@ func test_the_hub_table_calendar_and_podium_draw() -> void:
 	assert_false(game.menus.league_active(), "the draw walk did not leave the league")
 
 
-func test_the_wizard_reports_a_save_it_cannot_open() -> void:
+func test_load_league_reports_a_save_it_cannot_open() -> void:
 	game.menus.open_menu()
 	open_new_league()
 	screen().pages.open_save("no-such-save")
-	assert_eq(screen().mode, LeagueModes.MODE_WIZARD, "a broken save did not return to the wizard")
-	assert_true(str(screen().state.wizard["error"]) != "", "the wizard hid the error")
+	assert_eq(screen().mode, LeagueModes.MODE_LOAD, "a broken save left Load League")
+	assert_true(str(screen().state.load_error) != "", "Load League hid the error")
 	await get_tree().process_frame
 	screen().queue_redraw()
 	await get_tree().process_frame
