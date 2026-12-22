@@ -154,3 +154,126 @@ func test_dynamic_entry_plan_includes_cup_winner_and_title_holder_bonus() -> voi
 	})
 	assert_true(CompetitionProjectionConmebol.has_club(proj, cup_club))
 	assert_true(CompetitionProjectionConmebol.has_club(proj, holder_club))
+
+
+func _plan_rows(planned: Dictionary, competition_id: String, round_id: String) -> Array:
+	var by_round: Dictionary = planned.get(competition_id, {})
+	return by_round.get(round_id, []) as Array
+
+
+func _count_iso(rows: Array, iso: String) -> int:
+	var ids := {}
+	for row in PLDatabase.rows("SELECT id FROM club WHERE country = ?;", [iso]):
+		ids[str(row["id"])] = true
+	var n := 0
+	for row in rows:
+		if ids.has(str((row as Dictionary)["club_id"])):
+			n += 1
+	return n
+
+
+func _reason_of(rows: Array, club: String) -> String:
+	for row in rows:
+		if str((row as Dictionary)["club_id"]) == club:
+			return str((row as Dictionary)["reason"])
+	return ""
+
+
+func _assert_distinct_entrants(planned: Dictionary) -> void:
+	var seen := {}
+	for competition_id in ["LIB", "SUD"]:
+		var by_round: Dictionary = planned[competition_id]
+		for round_id in by_round.keys():
+			for row in (by_round[round_id] as Array):
+				var club := str((row as Dictionary)["club_id"])
+				assert_false(seen.has(club), "%s entered twice" % club)
+				seen[club] = true
+
+
+func test_a_top_finishing_holder_keeps_its_bonus_berth() -> void:
+	var season = _fresh("conmebol_holder_top")
+	var tables := CompetitionProjectionConmebol.tables(season)
+	var bra_rows: Array = (tables["BRA"] as Dictionary)["rows"]
+	var arg_rows: Array = (tables["ARG"] as Dictionary)["rows"]
+	var lib_holder := str((bra_rows[0] as Dictionary)["club_id"])
+	var sud_holder := str((arg_rows[0] as Dictionary)["club_id"])
+	var planned := LeagueConmebolEntries.plan(season, tables, {
+		"cup_winners": {}, "LIB_holder": lib_holder, "SUD_holder": sud_holder})
+	var gs := _plan_rows(planned, "LIB", "GS")
+	assert_eq(gs.size(), 28, "the Libertadores group stage should hold 28 direct entrants")
+	assert_eq(_reason_of(gs, lib_holder), "LIB HOLDER")
+	assert_eq(_reason_of(gs, sud_holder), "SUD HOLDER")
+	assert_eq(_count_iso(gs, "BRA"), 6, "Brazil should hold five domestic places plus the holder")
+	assert_eq(_count_iso(gs, "ARG"), 6, "Argentina should hold five domestic places plus the holder")
+	assert_eq(_count_iso(_plan_rows(planned, "LIB", "F2"), "BRA"), 2)
+	assert_eq(_plan_rows(planned, "LIB", "F2").size(), 13)
+	assert_eq(_plan_rows(planned, "LIB", "F1").size(), 6)
+	assert_eq(_plan_rows(planned, "SUD", "GS").size(), 12)
+	assert_eq(_plan_rows(planned, "SUD", "F1").size(), 32)
+	_assert_distinct_entrants(planned)
+
+
+func test_one_association_holding_both_titles_gets_two_berths() -> void:
+	var season = _fresh("conmebol_holder_double")
+	var tables := CompetitionProjectionConmebol.tables(season)
+	var bra_rows: Array = (tables["BRA"] as Dictionary)["rows"]
+	var lib_holder := str((bra_rows[3] as Dictionary)["club_id"])
+	var sud_holder := str((bra_rows[9] as Dictionary)["club_id"])
+	var planned := LeagueConmebolEntries.plan(season, tables, {
+		"cup_winners": {}, "LIB_holder": lib_holder, "SUD_holder": sud_holder})
+	var gs := _plan_rows(planned, "LIB", "GS")
+	assert_eq(gs.size(), 28)
+	assert_eq(_count_iso(gs, "BRA"), 7, "Brazil should gain one berth per title")
+	assert_eq(_reason_of(gs, sud_holder), "SUD HOLDER")
+	_assert_distinct_entrants(planned)
+	var same := LeagueConmebolEntries.plan(season, tables, {
+		"cup_winners": {}, "LIB_holder": lib_holder, "SUD_holder": lib_holder})
+	assert_eq(_plan_rows(same, "LIB", "GS").size(), 28,
+		"a club holding both titles still grants two berths")
+	_assert_distinct_entrants(same)
+
+
+func test_a_stub_nation_holder_and_drifted_roles_rebuild_from_the_ranking() -> void:
+	var season = _fresh("conmebol_holder_stub")
+	var tables := CompetitionProjectionConmebol.tables(season)
+	var bol := PLDatabase.rows(
+		"SELECT club_id FROM conmebol_club_ranking WHERE association = 'BOL' "
+		+ "ORDER BY score DESC, club_id;")
+	assert_eq(bol.size(), 9, "Bolivia should ship nine ranked stubs")
+	var f1_club := str((bol[3] as Dictionary)["club_id"])
+	PLDatabase.execute(
+		"UPDATE competition_member SET role = 'GS' WHERE competition_id = 'LIB' "
+		+ "AND member_id = ?;", [f1_club])
+	var steady := LeagueConmebolEntries.plan(season, tables, {
+		"cup_winners": {}, "LIB_holder": "", "SUD_holder": ""})
+	assert_eq(_count_iso(_plan_rows(steady, "LIB", "GS"), "BOL"), 2)
+	assert_eq(_count_iso(_plan_rows(steady, "LIB", "F1"), "BOL"), 1,
+		"a stub nation should rebuild its frozen rounds, not last season's roles")
+	assert_eq(_reason_of(_plan_rows(steady, "LIB", "F1"), f1_club), "CARRIED OVER")
+	var holder := str((bol[5] as Dictionary)["club_id"])
+	var planned := LeagueConmebolEntries.plan(season, tables, {
+		"cup_winners": {}, "LIB_holder": holder, "SUD_holder": ""})
+	var gs := _plan_rows(planned, "LIB", "GS")
+	assert_eq(_reason_of(gs, holder), "LIB HOLDER")
+	assert_eq(_count_iso(gs, "BOL"), 3)
+	assert_eq(_count_iso(_plan_rows(planned, "SUD", "F1"), "BOL"), 4,
+		"the reserve stub should backfill the holder's Sudamericana place")
+	assert_false(CompetitionProjectionConmebol.has_club(_plan_rows(planned, "SUD", "F1"), holder))
+	_assert_distinct_entrants(planned)
+
+
+func test_the_places_check_allows_one_berth_per_recopa_champion() -> void:
+	var base := {"BRA": 7, "ARG": 6, "BOL": 4, "CHI": 4, "COL": 4, "ECU": 4,
+		"PAR": 4, "PER": 4, "URU": 4, "VEN": 4}
+	var double := base.duplicate()
+	double["BRA"] = 9
+	var ok := ConmebolAccessConstraints.scan("access", {"enabled": true, "field": double,
+		"title_holder": {"BRA": 2}})
+	assert_true(bool(ok.get("ok", false)), "two Brazilian champions should grant two berths")
+	var bad := ConmebolAccessConstraints.scan("access", {"enabled": true, "field": double,
+		"title_holder": {"BRA": 1}})
+	assert_false(bool(bad.get("ok", true)), "one champion cannot grant two berths")
+	_fresh("conmebol_recopa_bonus")
+	var live := ConmebolAccessConstraints.scan("access", {"enabled": true})
+	assert_true(bool(live.get("ok", false)), "the seeded field should read green: %s"
+		% JSON.stringify(live.get("breaches", [])))
