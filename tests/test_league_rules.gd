@@ -738,10 +738,10 @@ func test_zero_nations_is_a_breach_not_a_default() -> void:
 
 func test_the_clean_registry_reads_three_predicates() -> void:
 	var counts := LeagueSetupConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 6, "the registry should hold six predicates")
-	assert_eq(int(counts["checked"]), 6, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 7, "the registry should hold seven predicates")
+	assert_eq(int(counts["checked"]), 7, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(LeagueSetupConstraints.checked_ids().size(), 6,
+	assert_eq(LeagueSetupConstraints.checked_ids().size(), 7,
 		"every tiered predicate needs a check")
 
 
@@ -784,6 +784,8 @@ func test_each_plant_override_raises_its_named_predicates() -> void:
 					"cups": overrides.get("cups", [])})))
 		if overrides.has("custom_club"):
 			found.append_array(_club_plant_ids(overrides["custom_club"]))
+		if overrides.has("statures"):
+			found.append_array(_stature_plant_ids(overrides["statures"]))
 		found = Array(found).duplicate()
 		var unique: Array = []
 		for raw_id in found:
@@ -799,6 +801,20 @@ func test_each_plant_override_raises_its_named_predicates() -> void:
 	_clean_regions()
 	assert_gte(controls, 1, "the corpus holds no must-miss control plant")
 	assert_gte(seed_countries.size(), 4, "the seed lost a country")
+
+
+func _stature_plant_ids(levels: Array) -> Array:
+	CustomClubStature.install({"levels": levels})
+	var cases: Array = []
+	for level in levels:
+		var club := {"stature": str(level["id"]),
+			"stadium": {"capacity": int(level["capacity"])}}
+		cases.append({"club": club, "competition_id": "PL", "clubs": 20,
+			"result": CustomClubStature.finances(club, "PL", 20),
+			"academy": CustomClubStature.academy(club)})
+	var ids := _ids(LeagueSetupConstraints.scan("custom_club", {"stature_cases": cases}))
+	CustomClubStature.install()
+	return ids
 
 
 func _club_plant_ids(spec: Dictionary) -> Array:

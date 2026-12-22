@@ -28,6 +28,7 @@ SEED_PATH = ROOT / "data" / "pl_seed.sqlite"
 EXAMPLE_PATH = ROOT / "data" / "custom_club_example.json"
 FORMATIONS_PATH = ROOT / "scripts" / "data" / "formations.gd"
 RATINGS_PATH = ROOT / "data" / "fc_ratings.json"
+STATURES_PATH = ROOT / "data" / "custom_club_statures.json"
 CLUB_FORMAT = "footballsim.custom_club"
 CLUB_VERSION = 1
 UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$")
@@ -201,6 +202,33 @@ def patched(doc: dict, patch: list) -> dict:
     return out
 
 
+def seeded_capacity(path: Path = SEED_PATH) -> tuple[int, int]:
+    if not path.is_file():
+        return (0, 0)
+    with sqlite3.connect(f"file:{path}?mode=ro", uri=True) as db:
+        low, high = db.execute("SELECT MIN(capacity), MAX(capacity) FROM club WHERE stub = 0;").fetchone()
+    return (int(low or 0), int(high or 0))
+
+
+def stature_problems(levels: list, span: tuple[int, int]) -> list[str]:
+    tag = "C-SETUP-07"
+    problems: list[str] = []
+    last_grade = 0
+    for level in levels:
+        name = str(level.get("id", ""))
+        seats = float(level.get("capacity", 0)) * float(level.get("revenue_scale", 1.0))
+        if not span[0] <= seats <= span[1]:
+            problems.append(f"{tag}: {name} earns like {seats:.0f} seats, outside {span}")
+        grade = level.get("academy")
+        if not whole_in(grade, 1, 5) or int(grade) < last_grade:
+            problems.append(f"{tag}: {name} academy default {grade} is invalid or drops")
+        else:
+            last_grade = int(grade)
+        if not whole_in(level.get("strength"), 45, 92):
+            problems.append(f"{tag}: {name} strength is outside 45..92")
+    return problems
+
+
 def club_plant_problems(spec: dict, example: dict) -> list[str]:
     doc = patched(example, spec.get("patch", []))
     return custom_club_problems(doc, str(spec.get("file", example.get("id", ""))))
@@ -214,6 +242,9 @@ def prove(path: Path = PLANTS_PATH) -> int:
     problems.extend(region_problems(regions(), seed))
     example = json.loads(EXAMPLE_PATH.read_text(encoding="utf-8"))
     problems.extend(custom_club_problems(example, str(example.get("id", ""))))
+    span = seeded_capacity()
+    shipped_levels = json.loads(STATURES_PATH.read_text(encoding="utf-8")).get("levels", [])
+    problems.extend(stature_problems(shipped_levels, span))
 
     document = json.loads(path.read_text(encoding="utf-8"))
     plants = [plant for plant in document.get("plants", []) if isinstance(plant, dict)]
@@ -230,6 +261,8 @@ def prove(path: Path = PLANTS_PATH) -> int:
             found.extend(payload_problems(overrides.get("floors", {}),
                                           overrides.get("competitions", []),
                                           overrides.get("cups", [])))
+        if "statures" in overrides:
+            found.extend(stature_problems(overrides["statures"], span))
         if "custom_club" in overrides:
             found.extend(club_plant_problems(overrides["custom_club"], example))
         caught = sorted({problem.split(":")[0] for problem in found})
