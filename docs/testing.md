@@ -22,10 +22,10 @@ Tier 1 selects suites from the `class_name` + path graph ([`dep_graph.py`](../to
 
 ## E2E smoke (tier 1)
 
-Two legs in `e2e-smoke` (**≤4 min**):
+Two concurrent legs in `e2e-smoke` (**≤4 min**):
 
 - [`tools/e2e/e2e_smoke.gd`](../tools/e2e/e2e_smoke.gd) — sim-only MUN v MCI (seed **1000**) to full time (0-0 ok); **≤130 s**.
-- [`tools/e2e/all_leagues.gd`](../tools/e2e/all_leagues.gd) — all seed competitions (seed **1200**), **≥21** days; **≤120 s**.
+- [`tools/e2e/all_leagues.gd`](../tools/e2e/all_leagues.gd) — all seed competitions (seed **1200**), **≥21** days; **≤180 s**.
 
 ## Tier-2 E2E
 
