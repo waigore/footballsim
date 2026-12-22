@@ -91,6 +91,6 @@ const TEMPLATES := {
 		"afc": {"ACLE": 1, "ACLE PO": 1, "ACL2": "AUC", "ineligible_country": "New Zealand"},
 		"season_start": "2026-10-16", "season_end": "2027-05-09",
 		"weekend_bias": 0.9, "midweek_matchdays": 2, "calendar_mode": "generated",
-		"playoff_format": "",
+		"playoff_format": "", "fill_to_matchdays": true,
 	},
 }
