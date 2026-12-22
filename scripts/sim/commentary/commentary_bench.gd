@@ -82,7 +82,6 @@ static func substitution(rng: Variant, team_short: String, on_name: String,
 	])
 
 
-
 static func tactics(rng: Variant, manager: String, _team_short: String,
 		changes: Array, reason: String = "") -> String:
 	var what := _brief(changes)

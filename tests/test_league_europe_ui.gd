@@ -670,7 +670,6 @@ func test_wizard_uefa_toggle_and_europe_press_route() -> void:
 	fake.season.close()
 
 
-
 func test_every_europe_mode_builds_through_the_mode_table() -> void:
 	var fake := _screen(false, "Europe Builders")
 	for mode in [LeagueModes.MODE_EUROPE, LeagueModes.MODE_EUROPE_STAGE,

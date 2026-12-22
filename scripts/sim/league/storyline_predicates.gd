@@ -2,7 +2,6 @@ class_name StorylinePredicates
 extends RefCounted
 
 
-
 static func raw_pre(fx: Dictionary, date: String, ctx: Dictionary) -> String:
 	if not MatchStorylinesScore.competitive(fx):
 		return ""
