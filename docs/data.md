@@ -17,14 +17,14 @@ A `db_version` bump clears cache and stats.
 
 ## Competitions
 
-Thirty-seven leagues, sixteen nations: England's five (`PL`, `CH`, `L1`, `L2`, `NL`), Spain's four
-(`LL`/`LL2`/`LL3`/`LL4`), Germany's `BL`/`BL2`, Italy's `SA`/`SB`, the
-Netherlands' `ER`/`ED`, France's `FL`/`FL2`, Portugal's `LP1`/`LP2`, Belgium's
-`JP`/`CPL`, Scotland's `SPL`/`SCH`, Turkey's `TSL`/`TL1`, Greece's `GSL`/`GSL2`
-([DR-20261217-03](https://github.com/waigore/footballsim/wiki/dr-20261217-03)), Czechia's `CZ1`/`CZ2`,
-Norway's `ELS`/`OBO`, Austria's `ABL`/`AL2`
-([DR-20261221-02](https://github.com/waigore/footballsim/wiki/dr-20261221-02)),
-Brazil's `BSA`/`BSB`, Argentina's `APD`/`APN` (796 clubs).
+Forty-seven leagues, twenty-one nations (956 clubs): England's five
+(`PL`–`NL`), Spain's four (`LL`–`LL4`), and two tiers each for Germany, Italy,
+the Netherlands, France, Portugal, Belgium, Scotland, Turkey, Greece, Czechia,
+Norway, Austria, Poland, Brazil, Argentina, Colombia, Uruguay, Ecuador and
+Chile. Ids: `LeagueTiers.TIERS`. Records:
+[DR-20261217-03](https://github.com/waigore/footballsim/wiki/dr-20261217-03),
+[DR-20261221-02](https://github.com/waigore/footballsim/wiki/dr-20261221-02),
+[DR-20261222-05](https://github.com/waigore/footballsim/wiki/dr-20261222-05).
 Wiki: [DR-20261128-16](https://github.com/waigore/footballsim/wiki/dr-20261128-16) /
 [DR-20261206-03](https://github.com/waigore/footballsim/wiki/dr-20261206-03).
 
@@ -34,10 +34,8 @@ sides via `reserve_of`. Scotland ships from ESPN `sco.1`/`sco.2`. The seed holds
 `SPL` fixtures; split rounds follow the MD 33 lock. `SCH` plays 36
 matchdays.
 
-Thirty-one cups and supercups ship in the seed (`FAC`, `EFLC`, `CS`, `CDR`,
-`SCE`, `DFBP`, `DFLS`, `CI`, `SCI`, `KNVB`, `JCS`, `CDF`, `TDC`, `TDP`, `TDL`,
-`SCO`, `CC`, `BSC`, `SCUP`, `SLC`, `CDB`, `SCB`, `CAR`, `SCA`, `TK`, `TSK`,
-`GFC`, `GSC`, `CZC`, `NMC`, `OFC`; wiki
+Thirty-seven cups and supercups ship (`competition` rows with a cup or
+supercup `kind`; wiki
 [Domestic cups](https://github.com/waigore/footballsim/wiki/domestic-cups)).
 Pools need **stubs**.
 
