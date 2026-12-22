@@ -650,12 +650,12 @@ func test_the_hub_table_calendar_and_podium_draw() -> void:
 	assert_false(game.menus.league_active(), "the draw walk did not leave the league")
 
 
-func test_the_wizard_reports_a_save_it_cannot_open() -> void:
+func test_load_league_reports_a_save_it_cannot_open() -> void:
 	game.menus.open_menu()
 	open_new_league()
 	screen().pages.open_save("no-such-save")
-	assert_eq(screen().mode, LeagueModes.MODE_WIZARD, "a broken save did not return to the wizard")
-	assert_true(str(screen().state.wizard["error"]) != "", "the wizard hid the error")
+	assert_eq(screen().mode, LeagueModes.MODE_LOAD, "a broken save left Load League")
+	assert_true(str(screen().state.load_error) != "", "Load League hid the error")
 	await get_tree().process_frame
 	screen().queue_redraw()
 	await get_tree().process_frame

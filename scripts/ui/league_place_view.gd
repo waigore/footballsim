@@ -1,0 +1,122 @@
+class_name LeaguePlaceView
+extends RefCounted
+
+
+static func build(screen: Object) -> Dictionary:
+	var view := {"touch": bool(screen.touch), "customs": [], "swaps": [], "picks": [],
+		"leagues": [], "league": "", "query": "", "tab": "customs", "count": 0,
+		"notice": str(screen.state.wizard.get("place_notice", ""))}
+	var sheet := LeaguePlaceSheet.sheet_of(screen)
+	if sheet == null:
+		return view
+	var placements: Array = screen.state.wizard.get("placements", [])
+	var slot_of := {}
+	var custom_in := {}
+	for raw in placements:
+		var entry: Dictionary = raw
+		slot_of[str(entry["custom_club_id"])] = str(entry["slot_id"])
+		custom_in[str(entry["slot_id"])] = str(entry["custom_club_id"])
+	var by_slot := {}
+	for raw in sheet.clubs:
+		by_slot[str((raw as Dictionary)["id"])] = raw
+	var by_custom := {}
+	for raw in sheet.customs:
+		var club: Dictionary = (raw as Dictionary)["club"]
+		by_custom[str(club["id"])] = club
+	view["query"] = sheet.query
+	view["tab"] = sheet.tab
+	view["count"] = placements.size()
+	view["customs"] = _customs(sheet, slot_of, by_slot)
+	view["swaps"] = _swaps(placements, by_slot, by_custom)
+	var leagues := _leagues(sheet.clubs)
+	view["leagues"] = leagues
+	var league := sheet.league
+	if not _has(leagues, league) and not leagues.is_empty():
+		league = str((leagues[0] as Dictionary)["id"])
+	view["league"] = league
+	view["picks"] = _picks(sheet.clubs, sheet.query, league, custom_in, by_custom)
+	return view
+
+
+static func _customs(sheet: LeaguePlaceSheet, slot_of: Dictionary, by_slot: Dictionary) -> Array:
+	var out: Array = []
+	for raw in sheet.customs:
+		var club: Dictionary = (raw as Dictionary)["club"]
+		var id := str(club["id"])
+		var status := "TAP TO SELECT"
+		if sheet.picked == id:
+			status = "SELECTED · TAP A LEAGUE CLUB"
+		elif slot_of.has(id):
+			status = "PLACED → %s" % slot_label(by_slot.get(str(slot_of[id]), {}))
+		out.append({"id": id, "name": identity(club, "name"), "abbr": status,
+			"color": colour(club), "picked": sheet.picked == id})
+	return out
+
+
+static func _swaps(placements: Array, by_slot: Dictionary, by_custom: Dictionary) -> Array:
+	var out: Array = []
+	for raw in placements:
+		var entry: Dictionary = raw
+		var slot := str(entry["slot_id"])
+		var custom: Dictionary = by_custom.get(str(entry["custom_club_id"]), {})
+		out.append({"slot_id": slot, "label": "%s → REPLACES %s" % [
+			identity(custom, "name").to_upper(), slot_label(by_slot.get(slot, {}))]})
+	return out
+
+
+static func _picks(clubs: Array, query: String, league: String, custom_in: Dictionary,
+		by_custom: Dictionary) -> Array:
+	var out: Array = []
+	var needle := query.to_lower()
+	for raw in clubs:
+		var club: Dictionary = raw
+		var slot := str(club["id"])
+		var custom: Dictionary = by_custom.get(str(custom_in.get(slot, "")), {})
+		var shown: String = identity(custom, "name") if not custom.is_empty() else str(club["name"])
+		if needle != "" and not shown.to_lower().contains(needle) \
+				and not str(club["name"]).to_lower().contains(needle):
+			continue
+		if needle == "" and str(club["competition_id"]) != league:
+			continue
+		var swapped: bool = not custom.is_empty()
+		var sub: String = "WAS %s" % str(club["name"]).to_upper() if swapped \
+			else str(club["competition_id"])
+		out.append({"id": slot, "slot_id": slot, "name": shown, "abbr": sub,
+			"swapped": swapped, "color": colour(custom) if swapped else UiChrome.C_GOLD})
+	return out
+
+
+static func _leagues(clubs: Array) -> Array:
+	var out: Array = []
+	var seen := {}
+	for raw in clubs:
+		var cid := str((raw as Dictionary)["competition_id"])
+		if seen.has(cid):
+			continue
+		seen[cid] = true
+		out.append({"id": cid, "label": cid})
+	return out
+
+
+static func _has(leagues: Array, competition_id: String) -> bool:
+	for entry in leagues:
+		if str((entry as Dictionary)["id"]) == competition_id:
+			return true
+	return false
+
+
+static func slot_label(club: Dictionary) -> String:
+	if club.is_empty():
+		return "?"
+	return "%s (%s)" % [str(club["name"]).to_upper(), str(club["competition_id"])]
+
+
+static func identity(club: Dictionary, key: String) -> String:
+	var block: Variant = club.get("identity", {})
+	return str((block as Dictionary).get(key, "")) if block is Dictionary else ""
+
+
+static func colour(club: Dictionary) -> Color:
+	var block: Variant = club.get("colours", {})
+	var hex: String = str((block as Dictionary).get("primary", "")) if block is Dictionary else ""
+	return Color.html(hex) if Color.html_is_valid(hex) else UiChrome.C_GOLD

@@ -88,7 +88,7 @@ func settle(items: Array, live: bool) -> void:
 				chip.visible = true
 				chip.position = rect.position
 				chip.size = rect.size
-				chip.show_text(str(item.get("label", "")))
+				chip.show_text(str(item.get("label", "")), int(item.get("text_size", ChipPill.SIZE)))
 			"tick":
 				var tick := _tick(ticks)
 				ticks += 1

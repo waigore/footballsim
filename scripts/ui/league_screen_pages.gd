@@ -22,6 +22,7 @@ func open_load() -> void:
 	screen.delete.clear()
 	screen.nav.clear()
 	screen.state.load_from = "menu"
+	screen.state.load_error = ""
 	screen.state.saves = LeagueSaveCatalog.list()
 	screen.visible = true
 	screen.refresh()
