@@ -145,6 +145,16 @@ func test_repair_sheds_the_young_visa_excess_first_and_keeps_eighteen() -> void:
 			"an A-League list breaches C-ELIG-19: %s" % str((breach as Dictionary)["detail"]))
 
 
+func test_comply_repairs_an_over_cap_a_league_list() -> void:
+	_open()
+	var club := _club("NZL")
+	_make_list(club, 13, 7, 3)
+	assert_true(MarketAustralia.comply(["PL", "ALM"], DATE) >= 2,
+		"the A-League sweep did not shed the over-cap visa players")
+	assert_eq(MarketRegistration.state_of(club, "ALM"), MarketRegistration.REGISTERED,
+		"the swept list did not read registered")
+
+
 func test_a_list_under_eighteen_reads_short() -> void:
 	_open()
 	var club := _club("AUS")
