@@ -3,7 +3,7 @@ extends RefCounted
 
 
 const FIELDS := {"GFC": 50, "CZC": 48, "OFC": 64, "PP": 64, "AUC": 32}
-const NO_SUPER_CUP := ["Czechia", "Austria"]
+const NO_SUPER_CUP := ["Czechia", "Austria", "Australia"]
 
 
 static func cup_breaches() -> Array:

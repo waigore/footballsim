@@ -6,12 +6,12 @@ const META := "cup_pools"
 const TOP := {"England": "PL", "Spain": "LL", "Germany": "BL", "Italy": "SA",
 	"Netherlands": "ER", "France": "FL", "Portugal": "LP1", "Belgium": "JP",
 	"Scotland": "SPL", "Greece": "GSL", "Czechia": "CZ1", "Norway": "ELS",
-	"Austria": "ABL", "Poland": "EKS"}
+	"Austria": "ABL", "Poland": "EKS", "Australia": "ALM"}
 const CALENDAR_YEAR := ["Norway"]
 
 
 static func rebuild(season: LeagueSeason, played_index: int, winners: Dictionary,
-		runners: Dictionary) -> Dictionary:
+		runners: Dictionary, hemisphere := "") -> Dictionary:
 	var out := {"ok": false, "countries": [], "entries": {}}
 	if season == null or season.save == null or not season.save.ensure_open():
 		return out
@@ -21,7 +21,7 @@ static func rebuild(season: LeagueSeason, played_index: int, winners: Dictionary
 	var countries: Array = []
 	for country in _active_countries(season.save):
 		var top := str(TOP.get(country, ""))
-		if top == "":
+		if top == "" or not _in_scope(top, hemisphere):
 			continue
 		if not CALENDAR_YEAR.has(country) and LeagueCupPoolRows.places(played_index, top).is_empty():
 			continue
@@ -81,6 +81,13 @@ static func _field_order(save: LeagueSave, competition_id: String, rows: Diction
 		if not out.has(str(club_id)):
 			out.append(str(club_id))
 	return out
+
+
+static func _in_scope(top: String, hemisphere: String) -> bool:
+	if hemisphere == "":
+		return true
+	return (SeasonHemisphere.of(top) == SeasonHemisphere.AUSTRALIA) \
+		== (hemisphere == SeasonHemisphere.AUSTRALIA)
 
 
 static func _active_countries(save: LeagueSave) -> Array:
