@@ -791,6 +791,40 @@ SUPERPUCHAR_POLSKI = {
     },
 }
 
+## The Australia Cup (DR-20261222-03, #2257): a 32-club open-draw single-leg
+## knockout from the Round of 32 -- the ten Australian A-League Men clubs, the
+## Australian Championship winner (South Melbourne) and 21 member-federation
+## qualifiers. New Zealand's two A-League clubs are not eligible. A lower-league
+## club hosts an A-League club through the semi-finals (same tier: first drawn
+## hosts), extra time then penalties throughout, and a neutral final at AAMI
+## Park, Melbourne. No Australian Super Cup; the AFC place is display-only.
+AUSTRALIA_CUP = {
+    "id": "AUC", "name": "Australia Cup", "short_name": "AUSTRALIA CUP",
+    "country": "Australia", "prefix": "AUC-", "kind": "cup",
+    "rules": {
+        "bench": {"named": 9, "changes": 5, "stoppages": 3,
+                  "et_extra_sub": True, "et_extra_opportunity": True},
+        "season_start": "2026-07-22", "season_end": "2026-10-10",
+        "cycle": "australia",
+        "entrants": {"R32": 32},
+        "rounds": [
+            {"id": "R32", "name": "Round of 32", "date": "2026-07-22", "ties": 16, "legs": 1,
+             "extra_time": True, "host": "lower", "regional": False},
+            {"id": "R16", "name": "Round of 16", "date": "2026-08-11", "ties": 8, "legs": 1,
+             "extra_time": True, "host": "lower", "regional": False},
+            {"id": "QF", "name": "Quarter-finals", "date": "2026-08-20", "ties": 4, "legs": 1,
+             "extra_time": True, "host": "lower", "regional": False},
+            {"id": "SF", "name": "Semi-finals", "date": "2026-09-15", "ties": 2, "legs": 1,
+             "extra_time": True, "host": "lower", "regional": False},
+            {"id": "F", "name": "Final", "date": "2026-10-10", "ties": 1, "legs": 1,
+             "extra_time": True, "host": "neutral", "venue": "AAMI Park, Melbourne",
+             "regional": False},
+        ],
+        "europe": {},
+        "afc": {"competition": "ACL2", "round": "GS"},
+    },
+}
+
 CUPS = {c["id"]: c for c in (FA_CUP, CARABAO_CUP, COMMUNITY_SHIELD, COPA_DEL_REY, SUPERCOPA,
                              DFB_POKAL, DFL_SUPERCUP, COPPA_ITALIA, SUPERCOPPA_ITALIANA,
                              KNVB_BEKER, JOHAN_CRUIJFF_SCHAAL, COUPE_DE_FRANCE,
@@ -798,7 +832,7 @@ CUPS = {c["id"]: c for c in (FA_CUP, CARABAO_CUP, COMMUNITY_SHIELD, COPA_DEL_REY
                              SUPERTACA, CROKY_CUP, BELGIAN_SUPER_CUP, SCOTTISH_CUP,
                              SCOTTISH_LEAGUE_CUP, TURKIYE_KUPASI, TURKISH_SUPER_CUP,
                              GREEK_FOOTBALL_CUP, GREEK_SUPER_CUP, MOL_CUP, OFB_CUP,
-                             NM_CUPEN, PUCHAR_POLSKI, SUPERPUCHAR_POLSKI)}
+                             NM_CUPEN, PUCHAR_POLSKI, SUPERPUCHAR_POLSKI, AUSTRALIA_CUP)}
 
 ## Season one's results, by club name so a refresh can rename a club without
 ## moving its prior slot. The Community Shield pairs the 2025-26 champion with
@@ -1097,6 +1131,10 @@ NAME_POOLS = {
     "Poland": {
         "first": ["K.", "M.", "P.", "J.", "T.", "A.", "Ł.", "D.", "S.", "R.", "B.", "W.", "F.", "O.", "N.", "H."],
         "last": ["Nowak", "Kowalski", "Wiśniewski", "Wójcik", "Kowalczyk", "Kamiński", "Lewandowski", "Zieliński", "Szymański", "Woźniak", "Dąbrowski", "Kozłowski", "Jankowski", "Mazur", "Wojciechowski", "Kwiatkowski", "Krawczyk", "Kaczmarek", "Piotrowski", "Grabowski", "Zając", "Pawłowski", "Michalski", "Król"],
+    },
+    "Australia": {
+        "first": ["J.", "M.", "L.", "T.", "B.", "D.", "C.", "N.", "A.", "R.", "S.", "K.", "H.", "E.", "O.", "W."],
+        "last": ["Smith", "Jones", "Williams", "Brown", "Wilson", "Taylor", "Nguyen", "Johnson", "Martin", "White", "Anderson", "Walker", "Thompson", "Thomas", "Kelly", "Ryan", "Papadopoulos", "Rossi", "Kennedy", "Murphy", "Campbell", "Mitchell", "Lee", "Harris"],
     },
 }
 
