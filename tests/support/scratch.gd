@@ -97,9 +97,7 @@ static func _stale_cache(now: int) -> void:
 		var path := "user://" + name
 		if not _stale(path, now):
 			continue
-		for file_name in DirAccess.get_files_at(path):
-			DirAccess.remove_absolute(ProjectSettings.globalize_path(path.path_join(file_name)))
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+		_drop(path)
 
 
 static func _reap(path: String, now: int) -> void:
@@ -123,13 +121,26 @@ static func _stale(path: String, now: int) -> bool:
 
 
 static func _drop(path: String) -> void:
-	if not DirAccess.dir_exists_absolute(path):
+	var absolute := ProjectSettings.globalize_path(path)
+	if not DirAccess.dir_exists_absolute(absolute):
 		return
-	for name in DirAccess.get_directories_at(path):
-		_drop(path.path_join(name))
-	for name in DirAccess.get_files_at(path):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(path.path_join(name)))
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	var trash := absolute.get_base_dir().path_join(
+		"_trash_%d_%d" % [OS.get_process_id(), Time.get_ticks_usec()])
+	if DirAccess.rename_absolute(absolute, trash) != OK:
+		return
+	_remove_tree(trash)
+
+
+static func _remove_tree(absolute: String) -> void:
+	var dir := DirAccess.open(absolute)
+	if dir == null:
+		return
+	for name in dir.get_directories():
+		_remove_tree(absolute.path_join(name))
+	for name in dir.get_files():
+		DirAccess.remove_absolute(absolute.path_join(name))
+	dir = null
+	DirAccess.remove_absolute(absolute)
 
 
 static func _touch(path: String) -> void:
