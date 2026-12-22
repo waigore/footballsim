@@ -60,8 +60,21 @@ static func registration_blocks(player_id: String, club_id: String) -> Array:
 			lists.append(str(extra))
 	for competition_id in lists:
 		out.append_array(_list_blocks(player_id, club_id, str(competition_id)))
+	out.append_array(_marquee_blocks(player_id, club_id, domestic))
 	out.append_array(_release_blocks(player_id, club_id, domestic))
 	return out
+
+
+static func _marquee_blocks(player_id: String, club_id: String, competition_id: String) -> Array:
+	if not MarketSalaryCap.applies(competition_id):
+		return []
+	if MarketSalaryCap.marquee_of(club_id, competition_id) == player_id:
+		return [{"k": "note", "text": "MARQUEE  ·  HIS WAGE SITS OUTSIDE THE SALARY CAP"}]
+	var found := MarketRegistration.row(player_id, competition_id)
+	if str(found.get("state", "")) != MarketRegistration.REGISTERED:
+		return []
+	return [{"k": "door", "items": [{"text": "SET MARQUEE", "id": "marquee:%s:%s" % [club_id, player_id],
+		"accent": "", "on": false}]}]
 
 
 static func _list_blocks(player_id: String, club_id: String, competition_id: String) -> Array:

@@ -40,6 +40,7 @@ const REASONS := {
 	"visa_cap": "OVER THE VISA CAP",
 	"visa_u20_cap": "OVER THE UNDER-20 VISA CAP",
 	"roster_min": "BELOW THE 18-PLAYER ROSTER",
+	"salary_cap": "OVER THE SALARY CAP",
 	"domestic_min": "TOO FEW TURKISH PLAYERS",
 	"no_non_eu_place": "NO NON-EU PLACE",
 	"permit": "NO PERMIT",
