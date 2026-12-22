@@ -154,6 +154,7 @@ static func rows(rows_in: Array, places: Dictionary, interest: Dictionary, view:
 		items.append({
 			"id": "club:" + str(rows_in[i]["club_id"]), "kind": "table_row", "row": rows_in[i],
 			"zebra": full and i % 2 == 1,
+			"touch": bool(view.get("touch", false)),
 			"flag": EntityLabel.club_flag(str(rows_in[i]["club_id"])),
 			"zone": LeagueTableChrome.zone_for(rows_in[i], view.get("rules", {})),
 			"rect": Rect2(24.0, top + shift + float(i) * row_h, row_w, row_h - 1.0),

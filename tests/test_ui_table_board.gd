@@ -494,6 +494,19 @@ func test_every_row_publishes_a_name_zone_for_the_long_press() -> void:
 		assert_gt(rect.size.y, 0.0, "a name zone has no height")
 
 
+func test_a_phone_name_zone_meets_the_tap_floor() -> void:
+	for mode in [LeagueTableView.COMPACT, LeagueTableView.FULL]:
+		_open(PHONE, mode, {"touch": true})
+		var zones := view.board.name_zones()
+		assert_gt(zones.size(), 0, "the phone table published no name zones")
+		for zone in zones:
+			var rect: Rect2 = zone["rect"]
+			assert_gte(rect.size.y, UiChrome.TAP_H,
+				"a phone club name zone is under a finger in %s" % mode)
+			assert_gte(rect.size.x, UiTokens.TAP_MIN_W,
+				"a phone club name zone is too narrow in %s" % mode)
+
+
 func test_the_instances_persist_a_second_layout() -> void:
 	_open(DESKTOP)
 	var nodes: int = view.board.get_child_count()

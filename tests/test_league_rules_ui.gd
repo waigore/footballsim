@@ -176,6 +176,19 @@ func test_the_board_paints_a_zone_for_every_club_name() -> void:
 		assert_true(str((zone as Dictionary).get("club_id", "")) != "", "a zone lost its club")
 
 
+func test_a_phone_rules_name_zone_meets_the_tap_floor() -> void:
+	var sheet := LeagueRulesSheet.new()
+	var vp := Vector2(913, 411)
+	var items: Array = sheet.layout(vp, _view(true))
+	sheet.settle(items, vp)
+	var zones: Array = sheet.rules_layer().name_zones()
+	assert_eq(zones.size(), 20, "the phone board lost a club name zone")
+	for zone in zones:
+		var rect: Rect2 = zone["rect"]
+		assert_gte(rect.size.y, UiChrome.TAP_H, "a phone rules name zone is under a finger")
+		assert_gte(rect.size.x, UiTokens.TAP_MIN_W, "a phone rules name zone is too narrow")
+
+
 func test_the_column_band_paints_and_stays_while_the_rows_move() -> void:
 	var sheet := LeagueRulesSheet.new()
 	var vp := Vector2(1280, 760)

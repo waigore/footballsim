@@ -58,6 +58,15 @@ func _shown(pool: Array) -> Array:
 	return out
 
 
+func test_a_phone_draw_chip_meets_the_tap_floor_inside_its_card() -> void:
+	var content := _open(PHONE, [_cup("FAC")], true)
+	var card_rect: Rect2 = (_of_kind(content, "cup_card")[0] as Dictionary)["rect"]
+	var draw_rect: Rect2 = (_of_kind(content, "chip")[0] as Dictionary)["rect"]
+	assert_gte(draw_rect.size.y, UiChrome.TAP_H, "the phone draw chip is under a finger")
+	assert_gte(draw_rect.size.x, UiTokens.TAP_MIN_W, "the phone draw chip is too narrow")
+	assert_true(card_rect.encloses(draw_rect), "the phone draw chip left its cup card")
+
+
 func test_a_card_per_cup_lands_on_its_layout_rect() -> void:
 	for vp in VIEWPORTS:
 		var content := _open(vp, [_cup("FAC"), _cup("EFLC")])

@@ -186,7 +186,7 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 			row_top = y
 		items.append({"id": "match:" + str(fx["id"]), "kind": "fixture",
 			"fixture": fx, "played": str(fx.get("status", "")) == "played",
-			"rect": Rect2(float(xs[col]), y, col_w, h)})
+			"touch": touch, "rect": Rect2(float(xs[col]), y, col_w, h)})
 		tallest = maxf(tallest, h)
 		col += 1
 		if col >= cols:

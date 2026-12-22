@@ -24,3 +24,5 @@ const RISE := 5.0
 const HINT_DROP := 14.0
 
 const TAP_H := 44.0
+
+const TAP_MIN_W := 28.0

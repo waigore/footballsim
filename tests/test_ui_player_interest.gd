@@ -67,6 +67,15 @@ func test_the_row_carries_the_player_door_and_a_remove_door_inside_it() -> void:
 	assert_true(row_rect.encloses(remove_rect), "the remove door escaped its row")
 
 
+func test_a_phone_player_search_field_meets_the_tap_floor() -> void:
+	var items := _open(PHONE, _view({"touch": true}))
+	var field_rect: Rect2 = (_of_kind(items, "field")[0] as Dictionary)["rect"]
+	assert_gte(field_rect.size.y, UiChrome.TAP_H,
+		"the phone player search field is under a finger")
+	var player_rect: Rect2 = (_of_kind(items, "player")[0] as Dictionary)["rect"]
+	assert_gte(player_rect.position.y, field_rect.end.y, "the player row sits on the search field")
+
+
 func test_an_empty_shortlist_shows_the_empty_note() -> void:
 	for vp in VIEWPORTS:
 		var touch: bool = vp == PHONE

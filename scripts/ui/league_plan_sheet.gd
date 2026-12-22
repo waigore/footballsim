@@ -57,6 +57,7 @@ static func layout(plan: Array, interest: Dictionary, left: float, right: float,
 		var cell := Rect2(float(xs[col]), y, w, h)
 		items.append({"id": "fixture:" + str(fx["id"]), "kind": "row", "rect": cell,
 			"fixture": fx, "compact": compact and played, "base_h": base_h,
+			"touch": touch,
 			"home_ink": LeagueInterestMark.ink(interest, str(fx.get("home_club_id", ""))),
 			"away_ink": LeagueInterestMark.ink(interest, str(fx.get("away_club_id", "")))})
 		tallest = maxf(tallest, h)

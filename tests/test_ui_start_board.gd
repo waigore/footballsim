@@ -62,6 +62,15 @@ func test_the_name_field_shows_its_value_and_only_carets_when_live() -> void:
 	assert_true((field.get_node("Caret") as ColorRect).visible, "a focused field drew no caret")
 
 
+func test_a_phone_name_field_meets_the_tap_floor() -> void:
+	var items: Array = sheet.wizard_layout(PHONE, _wizard_view({"touch": true}))
+	var field := Rect2()
+	for item in items:
+		if str(item.get("id", "")) == "name":
+			field = item["rect"]
+	assert_gte(field.size.y, UiChrome.TAP_H, "the phone name field is under a finger")
+
+
 func test_every_cups_tick_lands_as_a_control() -> void:
 	sheet.wizard_layout(DESKTOP, _wizard_view())
 	var ticks := _shown(sheet.wizard_board.controls("tick"))

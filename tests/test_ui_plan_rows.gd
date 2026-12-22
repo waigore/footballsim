@@ -217,6 +217,31 @@ func test_a_phone_row_and_toggle_meet_the_tap_floor() -> void:
 			"a phone %s is under a finger" % kind)
 
 
+func test_phone_name_zones_meet_the_tap_floor_and_clear_the_toggle() -> void:
+	for plan in [[_fixture(1)], [_fixture(1, true)]]:
+		var items := _open(PHONE, plan, true)
+		var zones := strip.name_zones()
+		assert_eq(zones.size(), 2, "a phone row lost its club name zones")
+		var chip := Rect2()
+		for item in items:
+			if str(item.get("kind")) == "chip":
+				chip = item["rect"]
+		for zone in zones:
+			var rect: Rect2 = zone["rect"]
+			assert_gte(rect.size.y, UiChrome.TAP_H, "a phone club name zone is under a finger")
+			assert_gte(rect.size.x, UiTokens.TAP_MIN_W, "a phone club name zone is too narrow")
+			if chip.size.x > 0.0:
+				assert_false(rect.intersects(chip), "a phone club name zone sits on the toggle")
+	strip.position = Vector2.ZERO
+	strip.size = PHONE
+	strip.settle(_grid_items([_fixture(1, true)], PHONE, true))
+	for zone in strip.name_zones():
+		var rect: Rect2 = zone["rect"]
+		assert_gte(rect.size.y, UiChrome.TAP_H,
+			"a phone compact name zone is under a finger")
+		assert_gte(rect.size.x, UiTokens.TAP_MIN_W, "a phone compact name zone is too narrow")
+
+
 func test_the_league_heading_names_its_competition_and_round() -> void:
 	var plan: Array = [_fixture(1)]
 	plan[0]["competition_id"] = "PL"

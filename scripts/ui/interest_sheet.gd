@@ -29,9 +29,10 @@ func row_lane(vp: Vector2, view: Dictionary, field_id: String, placeholder: Stri
 	var touch := bool(view.get("touch", false))
 	var items: Array = [LeagueExtra.back_item(touch)]
 	var row_h: float = 48.0 if touch else ROW_H
+	var field_h: float = UiChrome.tap_h(FIELD_H, touch)
 	var lane := SheetLane.new(vp, HEADER + 10.0, row_h, GAP)
 	lane.row(items, {"id": field_id, "kind": "field",
-		"value": str(view.get("query", "")), "placeholder": placeholder}, FIELD_H, 8.0)
+		"value": str(view.get("query", "")), "placeholder": placeholder}, field_h, 8.0)
 	return items
 
 

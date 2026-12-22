@@ -240,7 +240,7 @@ func _outcomes(items: Array, projected: Dictionary, width: float, y: float,
 		var entry: Dictionary = row
 		entry["club_name"] = str(entry.get("name", ""))
 		items.append({"id": "rules:focus:" + str(entry.get("club_id", "")),
-			"kind": "rules_row", "row": entry,
+			"kind": "rules_row", "row": entry, "touch": touch,
 			"flag": EntityLabel.club_flag(str(entry.get("club_id", ""))),
 			"focused": str(entry.get("club_id", "")) == focus,
 			"rect": Rect2(24.0, y, width, row_h - 2.0)})

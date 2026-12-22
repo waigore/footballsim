@@ -20,7 +20,7 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	var items: Array = row_lane(vp, view, "player_interest:search", "SEARCH PLAYERS")
 	var row_h: float = 48.0 if touch else ROW_H
 	var lane := SheetLane.new(vp, HEADER + 10.0, row_h, GAP)
-	lane.skip(FIELD_H + 8.0)
+	lane.skip(UiChrome.tap_h(FIELD_H, touch) + 8.0)
 	var results: Array = view.get("results", [])
 	for player in results:
 		lane.row(items, {"id": "pint:add:" + str(player["id"]), "kind": "player_result",

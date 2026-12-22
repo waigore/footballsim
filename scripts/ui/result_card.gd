@@ -15,6 +15,8 @@ var home_club := ""
 var away_club := ""
 var _lead := 0.0
 var _trail := 0.0
+var _touch := false
+var _box_h := 0.0
 
 var _kick: Label = null
 var _score: Label = null
@@ -177,12 +179,20 @@ func set_ink(side: String, ink: Color) -> void:
 		(node as Label).add_theme_color_override("font_color", ink)
 
 
+func set_touch(touch: bool, box_h: float) -> void:
+	_touch = touch
+	_box_h = maxf(box_h, 0.0)
+
+
 func name_zones() -> Array:
 	var out: Array = []
+	var box_h: float = _box_h if _box_h > 0.0 else size.y
 	var labels: Array = [_home, _away] if kind == "fixture" else _heads
-	for pair in [[home_club, _shown("home", labels)], [away_club, _shown("away", labels)]]:
+	for pair in [[home_club, _shown("home", labels), false],
+			[away_club, _shown("away", labels), true]]:
 		for node in pair[1]:
-			var zone := ResultLabels.name_zone(str(pair[0]), node as Label)
+			var zone := ResultLabels.name_zone(str(pair[0]), node as Label, _touch, box_h,
+				bool(pair[2]))
 			if not zone.is_empty():
 				out.append(zone)
 	return out

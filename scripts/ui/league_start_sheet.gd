@@ -89,9 +89,10 @@ func wizard_layout(vp: Vector2, view: Dictionary) -> Array:
 	var w := form_width(vp)
 	var toggle_h: float = LeagueWizardNations.nation_row_h(touch)
 	var y := HEADER + 30.0
+	var field_h: float = UiChrome.tap_h(38.0, touch)
 	items.append({"id": "name", "kind": "field", "label": "NAME",
-		"rect": Rect2(24.0, y, w, 38.0), "value": str(view.get("name", ""))})
-	y += 66.0
+		"rect": Rect2(24.0, y, w, field_h), "value": str(view.get("name", ""))})
+	y += field_h + 28.0
 
 	items.append(head_item("COMPETITIONS", 24.0, y, w, "caption"))
 	y += head_h() + SEC_GAP

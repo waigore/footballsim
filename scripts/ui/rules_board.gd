@@ -185,9 +185,12 @@ func _row_at(row: Dictionary, rect: Rect2, item: Dictionary) -> void:
 	WikiText.fill(row["club"] as Label, shown, Vector2(club_x, top_base), club_w)
 	WikiText.fill_color(row["club"] as Label,
 		UiTheme.color(&"gold") if focused else UiTheme.color(&"text"))
+	var zone := Rect2(club_x, 8.0,
+		maxf(InterestNames.width(bold, shown, CLUB_SIZE), 12.0), 18.0)
+	zone = ResultLabels.touch_zone(zone, rect.size.y, bool(item.get("touch", false)))
 	_zones.append({"club_id": str(entry.get("club_id", "")),
-		"rect": Rect2(rect.position.x + club_x, rect.position.y + 8.0,
-			maxf(InterestNames.width(bold, shown, CLUB_SIZE), 12.0), 18.0)})
+		"rect": Rect2(rect.position.x + zone.position.x, rect.position.y + zone.position.y,
+			zone.size.x, zone.size.y)})
 	WikiText.right(row["dest"] as Label, str(entry.get("destination", "")),
 		rect.size.x - INSET, top_base)
 	WikiText.fill_color(row["dest"] as Label, colour)

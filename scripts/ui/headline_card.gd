@@ -18,6 +18,7 @@ var _score: Label = null
 var _hook: Label = null
 var _home_club := ""
 var _away_club := ""
+var _touch := false
 var _home_flag: Texture2D = null
 var _away_flag: Texture2D = null
 
@@ -57,6 +58,7 @@ func _init() -> void:
 
 func show_entry(entry: Dictionary, hub: bool, home_ink: Color, away_ink: Color,
 		touch := false) -> void:
+	_touch = touch
 	var fx: Dictionary = entry.get("fixture", {})
 	_home_club = str(fx.get("home_club_id", ""))
 	_away_club = str(fx.get("away_club_id", ""))
@@ -127,8 +129,9 @@ func show_entry(entry: Dictionary, hub: bool, home_ink: Color, away_ink: Color,
 
 func name_zones() -> Array:
 	var out: Array = []
-	for pair in [[_home_club, _home], [_away_club, _away]]:
-		var zone := ResultLabels.name_zone(str(pair[0]), pair[1] as Label)
+	for pair in [[_home_club, _home, false], [_away_club, _away, true]]:
+		var zone := ResultLabels.name_zone(str(pair[0]), pair[1] as Label, _touch, size.y,
+			bool(pair[2]))
 		if not zone.is_empty():
 			out.append(zone)
 	return out

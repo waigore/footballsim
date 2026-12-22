@@ -18,6 +18,7 @@ var _nums: Array = []
 var _pips: Array = []
 var _club_id := ""
 var _zone := Rect2()
+var _touch := false
 
 
 func _init() -> void:
@@ -51,6 +52,7 @@ func show_row(item: Dictionary, reading: String) -> void:
 	var rect: Rect2 = item["rect"]
 	var origin := rect.position
 	var row: Dictionary = item["row"]
+	_touch = bool(item.get("touch", false))
 	_club_id = str(row.get("club_id", ""))
 	_zebra.visible = bool(item.get("zebra", false))
 	if _zebra.visible:
@@ -94,7 +96,8 @@ func show_row(item: Dictionary, reading: String) -> void:
 func name_zone() -> Dictionary:
 	if _club_id == "" or _zone.size.x <= 0.0:
 		return {}
-	return {"club_id": _club_id, "rect": Rect2(position + _zone.position, _zone.size)}
+	var zone: Rect2 = ResultLabels.touch_zone(_zone, size.y, _touch)
+	return {"club_id": _club_id, "rect": Rect2(position + zone.position, zone.size)}
 
 
 func _place_nums(row: Dictionary, places: Dictionary, base: float, origin: Vector2,

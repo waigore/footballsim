@@ -222,6 +222,14 @@ func test_the_empty_shortlist_speaks_the_verb_its_pointer_owns() -> void:
 		LeagueInterestSheet.empty_note(true), "the phone note did not use the long-press copy")
 
 
+func test_a_phone_search_field_meets_the_tap_floor() -> void:
+	var items := _open(PHONE, _view({"touch": true}))
+	var field_rect: Rect2 = (_of_kind(items, "field")[0] as Dictionary)["rect"]
+	assert_gte(field_rect.size.y, UiChrome.TAP_H, "the phone search field is under a finger")
+	var club_rect: Rect2 = (_of_kind(items, "club")[0] as Dictionary)["rect"]
+	assert_gte(club_rect.position.y, field_rect.end.y, "the club row sits on the search field")
+
+
 func test_the_overlays_paint_nothing_by_hand() -> void:
 	for path in ["res://scripts/ui/interest_layer.gd", "res://scripts/ui/interest_menu.gd",
 			"res://scripts/ui/date_overlay.gd", "res://scripts/ui/date_hints.gd",

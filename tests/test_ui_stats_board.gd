@@ -54,6 +54,23 @@ func _chip_fill(panel: Panel) -> Color:
 	return (panel.get_theme_stylebox("panel") as StyleBoxFlat).bg_color
 
 
+func test_a_phone_stats_field_and_rows_meet_the_tap_floor() -> void:
+	var view := _view({"touch": true})
+	view["leaders"] = [{"name": "Ada Striker", "player_id": "P-1", "club_id": "ARS",
+		"club_name": "Arsenal", "competition_id": "PL", "stat_value": 7}]
+	for vp in [PHONE, Vector2(411, 914)]:
+		var items := _open(vp, view)
+		var counted := 0
+		for item in items:
+			var id := str(item.get("id", ""))
+			if id.begins_with("statsday:") or id.begins_with("player:") \
+					or id.begins_with("club:") or id == "statsteam":
+				assert_gte((item["rect"] as Rect2).size.y, UiChrome.TAP_H,
+					"%s is under a finger at %s" % [id, vp])
+				counted += 1
+		assert_gte(counted, 4, "the phone stats sheet lost its touch rows")
+
+
 func test_every_kind_lands_on_its_layout_rect() -> void:
 	for vp in VIEWPORTS:
 		var items := _open(vp, _view())

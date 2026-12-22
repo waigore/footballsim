@@ -62,6 +62,7 @@ func settle(items: Array, fixture: Dictionary = {}, rooms: Array = []) -> void:
 				card.visible = true
 				card.set_lead(lead)
 				card.set_trail(trail)
+				card.set_touch(bool(item.get("touch", false)), rect.size.y)
 				var fx: Dictionary = item["fixture"]
 				if bool(item.get("played", false)):
 					card.show_result(fx, fx.get("events", []), rooms)

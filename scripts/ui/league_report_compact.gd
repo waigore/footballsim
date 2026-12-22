@@ -124,7 +124,8 @@ static func append_rows(items: Array, rows: Array, flags: Dictionary, vp: Vector
 		var h := line_h + extra
 		var row := Rect2(float((place["x"] as Array)[col]), y, float(place["w"]), h)
 		items.append({"id": "match:" + str(fx.get("id", "")), "kind": "result",
-			"compact": true, "report": report, "rect": row, "base_h": line_h})
+			"compact": true, "report": report, "rect": row, "base_h": line_h,
+			"touch": touch})
 		tallest = maxf(tallest, h)
 		col += 1
 		if col >= cols:

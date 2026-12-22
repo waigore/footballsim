@@ -440,6 +440,16 @@ func test_the_sheet_keeps_the_fixture_clubs_for_the_interest_zones() -> void:
 			"the sheet forgot a fixture name")
 
 
+func test_phone_name_zones_meet_the_tap_floor() -> void:
+	_open(PHONE, _view({"touch": true, "day_fixtures": [_fixture(true)]}))
+	var zones: Array = sheet.strip.name_zones()
+	assert_eq(zones.size(), 2, "a phone result lost its club name zones")
+	for zone in zones:
+		var rect: Rect2 = zone["rect"]
+		assert_gte(rect.size.y, UiChrome.TAP_H, "a phone club name zone is under a finger")
+		assert_gte(rect.size.x, UiTokens.TAP_MIN_W, "a phone club name zone is too narrow")
+
+
 func test_the_sheet_layer_is_the_board_and_it_paints_no_body() -> void:
 	assert_false(sheet.has_method("draw_body"), "the calendar still paints a body")
 	assert_true(sheet.calendar_layer() is LeagueCalendarBoard,

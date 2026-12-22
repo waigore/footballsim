@@ -11,6 +11,7 @@ var _notes: Array = []
 var _suggests: Array = []
 var _lead := 0.0
 var _trail := 0.0
+var _rows_touch := false
 
 
 func _init() -> void:
@@ -46,6 +47,7 @@ func settle(items: Array) -> void:
 					card.position = rect.position
 					card.size = rect.size
 					card.visible = true
+					card.set_touch(bool(item.get("touch", false)))
 					card.set_ink("home", item.get("home_ink", UiTheme.color(&"text")) as Color)
 					card.set_ink("away", item.get("away_ink", UiTheme.color(&"text")) as Color)
 					card.show_result(item["fixture"], _lead, _trail,
@@ -57,6 +59,7 @@ func settle(items: Array) -> void:
 				var base_h := float(item.get("base_h", -1.0))
 				row.size = Vector2(rect.size.x, base_h if base_h > 0.0 else rect.size.y)
 				row.visible = true
+				_rows_touch = bool(item.get("touch", false))
 				var fx: Dictionary = item["fixture"]
 				row.set_ink("home", item.get("home_ink", UiTheme.color(&"text")) as Color)
 				row.set_ink("away", item.get("away_ink", UiTheme.color(&"text")) as Color)
@@ -296,8 +299,11 @@ func name_zones() -> Array:
 		var node := row as PlanRow
 		if not node.visible:
 			continue
-		for zone in node.name_zones():
+		var zones := node.name_zones()
+		for i in range(zones.size()):
+			var zone: Dictionary = zones[i]
 			var rect: Rect2 = zone["rect"]
+			rect = ResultLabels.touch_zone(rect, node.size.y, _rows_touch, i % 2 == 1)
 			out.append({"club_id": zone["club_id"],
 				"rect": Rect2(rect.position + node.position, rect.size)})
 	for row in _cards:

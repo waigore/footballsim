@@ -63,9 +63,10 @@ func cups_layout(vp: Vector2, view: Dictionary) -> Array:
 			"club": EntityLabel.club(winner_id, str(row.get("winner", ""))), "rect": rect})
 		if bool(row.get("pending_draw", false)):
 			var chip_w: float = minf(DRAW_W, w * 0.34)
+			var chip_h: float = UiChrome.tap_h(24.0, touch)
 			items.append({"id": "cupdraw:" + str(row["id"]), "kind": "chip", "label": "REVEAL DRAW",
-				"rect": Rect2(rect.end.x - chip_w - 10.0, rect.position.y + card_h - 30.0,
-					chip_w, 24.0)})
+				"rect": Rect2(rect.end.x - chip_w - 10.0,
+					rect.position.y + card_h - chip_h - 6.0, chip_w, chip_h)})
 		y += card_h + CARD_GAP
 	items.append(LeagueExtra.back_item(touch))
 	items.append({"id": "continue", "kind": "button", "label": "CONTINUE", "primary": true,

@@ -33,11 +33,28 @@ static func fitted(name: String, font: Font, px: int, room: float) -> String:
 	return LeagueColumns.fit_name(name, font, px, maxf(room, 40.0))
 
 
-static func name_zone(club: String, label: Label) -> Dictionary:
+static func touch_zone(rect: Rect2, box_h: float, touch: bool,
+		right_aligned: bool = false) -> Rect2:
+	if not touch:
+		return rect
+	var h: float = UiChrome.TAP_H
+	if box_h > 0.0:
+		h = minf(UiChrome.TAP_H, box_h)
+	h = maxf(rect.size.y, h)
+	var y: float = rect.position.y
+	if box_h > 0.0:
+		y = clampf(y, 0.0, maxf(box_h - h, 0.0))
+	var w: float = maxf(rect.size.x, UiTokens.TAP_MIN_W)
+	var x: float = rect.position.x - (w - rect.size.x) if right_aligned else rect.position.x
+	return Rect2(maxf(x, 0.0), y, w, h)
+
+
+static func name_zone(club: String, label: Label, touch: bool = false,
+		box_h: float = 0.0, right_aligned: bool = false) -> Dictionary:
 	if club == "" or label.text == "":
 		return {}
 	var px := label.get_theme_font_size("font_size")
 	var font: Font = label.get_theme_font("font")
 	var w: float = font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-	return {"club_id": club, "rect": Rect2(label.position.x, label.position.y, maxf(w, 12.0),
-		float(px) + 4.0)}
+	var rect := Rect2(label.position.x, label.position.y, maxf(w, 12.0), float(px) + 4.0)
+	return {"club_id": club, "rect": touch_zone(rect, box_h, touch, right_aligned)}

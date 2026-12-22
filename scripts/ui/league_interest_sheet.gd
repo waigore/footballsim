@@ -33,7 +33,7 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	var items: Array = row_lane(vp, view, "interest:search", "SEARCH CLUBS")
 	var row_h: float = 48.0 if touch else ROW_H
 	var lane := SheetLane.new(vp, HEADER + 10.0, row_h, GAP)
-	lane.skip(FIELD_H + 8.0)
+	lane.skip(UiChrome.tap_h(FIELD_H, touch) + 8.0)
 	var results: Array = view.get("results", [])
 	for club in results:
 		lane.row(items, {"id": "interest:add:" + str(club["id"]), "kind": "result",
