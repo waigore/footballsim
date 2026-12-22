@@ -262,6 +262,25 @@ func test_a_stub_nation_holder_and_drifted_roles_rebuild_from_the_ranking() -> v
 	_assert_distinct_entrants(planned)
 
 
+func test_an_unranked_stub_nation_carries_its_seeded_members() -> void:
+	var season = _fresh("conmebol_unranked_stub")
+	var tables := CompetitionProjectionConmebol.tables(season)
+	var seeded := PLDatabase.rows(
+		"SELECT m.member_id, m.role FROM competition_member m JOIN club c ON c.id = m.member_id "
+		+ "WHERE m.competition_id = 'LIB' AND m.member_kind = 'club' AND c.country = 'VEN' "
+		+ "AND m.role IN ('GS', 'F2', 'F1') ORDER BY m.member_id;")
+	assert_false(seeded.is_empty(), "Venezuela should seed Libertadores members")
+	PLDatabase.execute("DELETE FROM conmebol_club_ranking WHERE association = 'VEN';")
+	var planned := LeagueConmebolEntries.plan(season, tables, {
+		"cup_winners": {}, "LIB_holder": "", "SUD_holder": ""})
+	for row in seeded:
+		var club := str((row as Dictionary)["member_id"])
+		assert_eq(_reason_of(_plan_rows(planned, "LIB", str((row as Dictionary)["role"])), club),
+			"CARRIED OVER", "an unranked stub nation dropped its seeded member %s" % club)
+	assert_eq(CompetitionProjectionConmebol.entries(null), {},
+		"a missing season projected CONMEBOL entries")
+
+
 func test_the_places_check_allows_one_berth_per_recopa_champion() -> void:
 	var base := {"BRA": 7, "ARG": 6, "BOL": 4, "CHI": 4, "COL": 4, "ECU": 4,
 		"PAR": 4, "PER": 4, "URU": 4, "VEN": 4}
