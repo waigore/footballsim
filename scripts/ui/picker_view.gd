@@ -1,6 +1,8 @@
 class_name PickerView
 extends Control
 
+const CHROME: Array = ["back", "league", "confirm", "random", "chips_prev", "chips_next"]
+
 var sheet = null
 var layout: PickerViewLayout = null
 
@@ -66,7 +68,7 @@ func _build() -> void:
 		add_child(card)
 		_cards.append(card)
 
-	for id in ["back", "league", "confirm", "random"]:
+	for id in CHROME:
 		_chrome[id] = _door(id)
 	for id in ["home_prev", "home_next", "away_prev", "away_next"]:
 		_arrows[id] = _door(id)
@@ -100,7 +102,7 @@ func all_buttons() -> Array:
 		for door in _win:
 			if door.visible:
 				out.append({"id": _win_id(door), "rect": _rect_of(door)})
-	for sign in ["back", "league", "confirm", "random"]:
+	for sign in CHROME:
 		var door: PickerDoor = _chrome[sign]
 		if door.visible:
 			out.append({"id": sign, "rect": _rect_of(door)})

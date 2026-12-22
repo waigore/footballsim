@@ -12,12 +12,6 @@
     "issue": "https://github.com/waigore/footballsim/issues/2274"
   },
   {
-    "screen_id": "fixture-picker",
-    "rule": "clipped_control",
-    "locator": "league:*",
-    "issue": "https://github.com/waigore/footballsim/issues/2272"
-  },
-  {
     "screen_id": "league-calendar",
     "rule": "touch_target_small",
     "locator": "club:*",
@@ -52,18 +46,6 @@
     "rule": "touch_target_small",
     "locator": "interest:search",
     "issue": "https://github.com/waigore/footballsim/issues/2275"
-  },
-  {
-    "screen_id": "league-news",
-    "rule": "overlapping_controls",
-    "locator": "transfer:window:*+back",
-    "issue": "https://github.com/waigore/footballsim/issues/2273"
-  },
-  {
-    "screen_id": "league-news",
-    "rule": "unscrollable_panel",
-    "locator": "LeagueBody",
-    "issue": "https://github.com/waigore/footballsim/issues/2273"
   },
   {
     "screen_id": "league-player-interest",
