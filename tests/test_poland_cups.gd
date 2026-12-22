@@ -98,7 +98,7 @@ func test_the_superpuchar_goes_straight_to_penalties() -> void:
 	var final: Dictionary = rounds[0]
 	assert_false(bool(final.get("extra_time", true)), "the Superpuchar plays extra time")
 	assert_eq(int(final.get("legs", 0)), 1, "the Superpuchar is not one leg")
-	assert_eq(str(final.get("host", "")), "draw", "the Superpuchar left the champion's ground")
+	assert_eq(str(final.get("host", "")), "champion", "the Superpuchar left the champion's ground")
 
 
 func test_the_polish_pool_puts_all_sixty_four_in_round_one() -> void:
@@ -129,6 +129,19 @@ func test_the_superpuchar_pairs_the_champion_with_the_cup_winner() -> void:
 	assert_eq(str((pair[0] as Dictionary)["club"]), _champion(), "the champion is not seated first")
 	assert_eq(str((pair[1] as Dictionary)["club"]), winner, "the cup winner is missing")
 	assert_eq(str((pair[1] as Dictionary)["source"]), "PP WINNER", "the cup winner is unlabelled")
+
+
+func test_the_champion_hosts_the_superpuchar_whichever_club_is_drawn_first() -> void:
+	var winner := str(LeagueCupPoolRows.places(PLAYED, "EKS")[5])
+	assert_true(bool(LeagueCupPools.rebuild(season, PLAYED, {"PP": winner}, {}).get("ok", false)),
+		"the Polish pools did not rebuild")
+	for probe in [[winner, _champion()], [_champion(), winner]]:
+		var order := CupHosting.host_order("SPP", "F", str(probe[0]), str(probe[1]))
+		assert_eq(str(order[0]), _champion(), "the cup winner hosted the Superpuchar")
+		assert_eq(GeometryCupScopes.host_home("champion", str(probe[0]), str(probe[1]), "SPP"),
+			_champion(), "the host oracle disagrees with the champion rule")
+	var other := CupHosting.host_order("PP", "R1", winner, _champion())
+	assert_eq(str(other[0]), winner, "the champion rule leaked into Puchar Polski")
 
 
 func test_a_double_hands_the_superpuchar_place_to_the_runner_up() -> void:

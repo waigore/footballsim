@@ -69,9 +69,10 @@ func _position(current, club_id: String) -> int:
 
 
 func test_the_tier_graph_chains_poland() -> void:
-	assert_eq(LeagueTiers.chain("Poland"), ["EKS", "PL1"], "the Polish chain is wrong")
-	assert_eq(LeagueTiers.above("PL1"), "EKS", "the tier above I liga is wrong")
-	assert_eq(LeagueTiers.pairs(POLISH), [["EKS", "PL1"]], "the Polish pair is not one link")
+	var current = _fresh()
+	assert_true(PolishPlayoff.runs(current, "PL1"), "I liga does not sit under Ekstraklasa")
+	assert_false(PolishPlayoff.runs(current, "EKS"), "Ekstraklasa claims the I liga play-off")
+	current.close()
 
 
 func test_the_pair_builds_two_full_calendars() -> void:
@@ -189,7 +190,7 @@ func test_the_polish_geometry_oracle_reads_the_playoff_rules() -> void:
 
 func test_polish_tables_read_the_pzpn_head_to_head_chain() -> void:
 	var current = _fresh()
-	var chain := CompetitionProjectionTiebreakers.pick("EKS", LeagueRules.read("EKS"))
+	var chain := CompetitionProjectionTiebreakers.pick("EKS", current.save.rules_for("EKS"))
 	assert_eq(chain, CompetitionProjectionTiebreakers.CZECH, "Ekstraklasa lost the PZPN chain")
 	assert_eq(str(chain[1]), "HEAD-TO-HEAD POINTS", "head-to-head no longer follows points")
 	assert_true(TffHeadToHead.applies("EKS"), "Ekstraklasa does not sort by head-to-head")
@@ -198,11 +199,11 @@ func test_polish_tables_read_the_pzpn_head_to_head_chain() -> void:
 		{"club_id": "A", "club_name": "Alpha", "points": 10, "gf": 20, "ga": 5},
 		{"club_id": "B", "club_name": "Bravo", "points": 10, "gf": 10, "ga": 9},
 	]
-	var sorted := TffHeadToHead.sort_table("EKS", rows.duplicate(true), LeagueRules.read("EKS"))
+	var sorted := TffHeadToHead.sort_table("EKS", rows.duplicate(true), current.save.rules_for("EKS"))
 	assert_eq(str((sorted[0] as Dictionary)["club_id"]), "A",
 		"a mid-season tie did not fall back to goal difference")
-	var notes := CompetitionProjectionDomestic.notes("PL1", LeagueRules.read("PL1"))
+	var notes := CompetitionProjectionDomestic.notes("PL1", current.save.rules_for("PL1"))
 	assert_true(notes.has("PZPN HEAD-TO-HEAD · NO DECIDER MATCH"), "the PZPN caption is missing")
-	assert_eq(CompetitionProjectionDomestic.entry_label(LeagueRules.read("PL1")), "SEMI-FINALS",
+	assert_eq(CompetitionProjectionDomestic.entry_label(current.save.rules_for("PL1")), "SEMI-FINALS",
 		"the play-off band does not enter at the semi-finals")
 	current.close()
