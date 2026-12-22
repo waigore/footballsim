@@ -4,7 +4,7 @@ extends RefCounted
 
 const FIELDS := {
 	"GFC": 50, "CZC": 48, "OFC": 64, "PP": 64, "CCO": 36, "CAU": 32, "CEC": 32, "CCH": 32,
-	"AUC": 32, "EMPC": 88, "LEVC": 60,
+	"AUC": 32, "LEVC": 60,
 }
 const NO_SUPER_CUP := ["Czechia", "Austria", "Colombia", "Uruguay", "Ecuador", "Chile",
 	"Australia", "Japan"]

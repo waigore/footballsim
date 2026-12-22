@@ -192,7 +192,7 @@
   },
   {
    "id": "C-GEOM-20",
-   "text": "Japan's cup pools are a valid geometry: where `EMPC` is seeded, its 88-club field enters only the first round (prefectural stub slots) and the second round (every J1 and J2 club); where `LEVC` is seeded, its 60-club field puts exactly four J1 clubs in the second round, each an AFC entrant or a previous J1 top-four finisher, and every other entrant is a J1 or J2 club or a stub slot; Japan ships no super cup.",
+   "text": "Japan's cup pools are a valid geometry: where `EMPC` is seeded, every J1 and J2 club enters together in its league-entry round (the last round its rules seed: round one for the 64-club field where all clubs enter at once), any earlier seeded round holds only stub slots and no later round is pre-seeded; where `LEVC` is seeded, its 60-club field puts exactly four J1 clubs in the second round, each an AFC entrant or a previous J1 top-four finisher, and every other entrant is a J1 or J2 club or a stub slot; Japan ships no super cup.",
    "tiers": [
     "A",
     "B",

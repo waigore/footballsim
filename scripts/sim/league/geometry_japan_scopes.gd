@@ -115,14 +115,19 @@ static func emperor_breaches(rounds: Dictionary) -> Array:
 		return []
 	var found: Array = []
 	var clubs := _clubs(rounds)
-	for club in rounds.get("R1", []):
-		if not bool((clubs.get(str(club), {}) as Dictionary).get("stub", false)):
-			found.append(_breach(ID_CUPS, "%s enters the Emperor's Cup first round but is not a "
-				% str(club) + "prefectural stub"))
-	found.append_array(_league_round(EMPEROR, "R2", rounds.get("R2", []), clubs, [TOP, SECOND]))
+	var entry := LeagueCupPoolJapan.entry_rounds()
+	var league := str(entry.back())
 	for key in rounds.keys():
-		if not ["R1", "R2"].has(str(key)):
+		if not entry.has(str(key)):
 			found.append(_breach(ID_CUPS, "the Emperor's Cup pre-seeds %s" % str(key)))
+			continue
+		for club in rounds[key]:
+			var row: Dictionary = clubs.get(str(club), {})
+			if bool(row.get("stub", false)):
+				continue
+			if str(key) != league or not [TOP, SECOND].has(str(row.get("league", ""))):
+				found.append(_breach(ID_CUPS, "%s enters the Emperor's Cup %s, not with the J1 "
+					% [str(club), str(key)] + "and J2 clubs in %s" % league))
 	return found
 
 

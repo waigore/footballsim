@@ -19,7 +19,7 @@ here, at `tools/formal/season_geometry/`, and runs on CI tier 2 only.
 | C-GEOM-17 | `ge17`, `C_GEOM_17` (an `AusCup extends Cup` admits no `NzClub extends Club`) |
 | C-GEOM-18 | `ge18`, `C_GEOM_18` (a `Finals` series over `Tie`s crowns at most one Champion, a tie winner played it) |
 | C-GEOM-19 | `ge19`, `C_GEOM_19` (a level `J2Tie` keeps the higher seed through; a `JSwap` moves three for three and never the closed floor) |
-| C-GEOM-20 | `ge20`, `C_GEOM_20` (an `EmperorCup` first round holds only `StubClub`s; `LevainCup` byes are at most four top-flight clubs) |
+| C-GEOM-20 | `ge20`, `C_GEOM_20` (an `EmperorCup` round before its league-entry round holds only `StubClub`s; `LevainCup` byes are at most four top-flight clubs) |
 
 Signatures: `League` (active bit, declared and actual member sets), `Cup`
 (entrants and a club-to-round relation), `Continental`, `Club` (league and

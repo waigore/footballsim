@@ -8,18 +8,18 @@ sig Club {}
 
 sig StubClub extends Club {}
 
-sig EmperorCup { entrants: set Club, firstRound: set Club }
+sig EmperorCup { entrants: set Club, preEntry: set Club }
 
 sig LevainCup { entrants: set Club, byes: set Club, topFlight: set Club }
 
 fact bad {
-  (all e: EmperorCup | e.firstRound in StubClub & e.entrants)
+  (all e: EmperorCup | e.preEntry in StubClub & e.entrants)
   and (all l: LevainCup | l.byes in l.entrants and #l.byes <= 4 and no l.byes & StubClub)
 }
 
 // C-GEOM-20
 assert C_GEOM_20 {
-  (all e: EmperorCup | e.firstRound in StubClub)
+  (all e: EmperorCup | e.preEntry in StubClub)
   and (all l: LevainCup | l.byes in l.topFlight and #l.byes <= 4)
 }
 

@@ -54,7 +54,7 @@ sig J2Tie { high: one Club, low: one Club, highGoals: one Int, lowGoals: one Int
 
 sig JSwap { down: set Club, up: set Club, playoffWinner: one Club, closedFloor: set Club }
 
-sig EmperorCup extends Cup { firstRound: set Club }
+sig EmperorCup extends Cup { preEntry: set Club }
 
 sig LevainCup extends Cup { byes: set Club, topFlight: set Club }
 
@@ -113,7 +113,7 @@ fact ge19 {
 
 // C-GEOM-20
 fact ge20 {
-  (all e: EmperorCup | e.firstRound in StubClub & e.entrants)
+  (all e: EmperorCup | e.preEntry in StubClub & e.entrants)
   and (all l: LevainCup | l.byes in l.topFlight & l.entrants and #l.byes <= 4
     and no l.byes & StubClub)
 }
@@ -167,7 +167,7 @@ assert C_GEOM_19 {
 
 // C-GEOM-20
 assert C_GEOM_20 {
-  (all e: EmperorCup | e.firstRound in StubClub)
+  (all e: EmperorCup | e.preEntry in StubClub)
   and (all l: LevainCup | l.byes in l.topFlight and #l.byes <= 4)
 }
 

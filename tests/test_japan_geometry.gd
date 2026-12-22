@@ -88,10 +88,12 @@ func test_seeded_j2_brackets_follow_the_law() -> void:
 func test_the_japanese_cup_pools_hold_and_mutations_are_caught() -> void:
 	assert_eq(GeometryJapanScopes.cup_breaches(), [], "the Japanese cup pools breach")
 	assert_eq(GeometryCupScopes.cup_breaches(), [], "a Japanese cup breaks the cup geometry")
-	assert_eq(int(GeometryCupScopes.FIELDS["EMPC"]), 88, "the Emperor's Cup field drifted")
+	assert_false(GeometryCupScopes.FIELDS.has("EMPC"), "the Emperor's Cup field is hard-coded")
 	assert_eq(int(GeometryCupScopes.FIELDS["LEVC"]), 60, "the Levain Cup field drifted")
 	assert_true(GeometryCupScopes.NO_SUPER_CUP.has("Japan"), "Japan gained a super cup")
 	var emperor := GeometryCupScopes.cup_rounds("EMPC")
+	var entry := LeagueCupPoolJapan.league_round()
+	assert_eq(LeagueCupPoolJapan.entry_rounds().back(), entry, "the league-entry round drifted")
 	var levain := GeometryCupScopes.cup_rounds("LEVC")
 	var sources := LeagueCupPools.reading(season.save, "LEVC")
 	assert_eq((levain.get("R2", []) as Array).size(), 4, "the Levain Cup lost its four byes")
@@ -105,10 +107,14 @@ func test_the_japanese_cup_pools_hold_and_mutations_are_caught() -> void:
 		assert_eq(_ids(GeometryJapanScopes.levain_breaches(bent_levain, sources)),
 			["C-GEOM-20"], "trial %d: a J2 bye was missed" % trial)
 		var bent_emperor: Dictionary = emperor.duplicate(true)
-		var seeded: Array = bent_emperor["R2"]
-		(bent_emperor["R1"] as Array).append(seeded[rng.randi_range(0, seeded.size() - 1)])
+		var seeded: Array = (bent_emperor[entry] as Array).filter(
+			func(club: Variant) -> bool: return j2.has(club))
+		var early := "R1" if entry != "R1" else "QF"
+		if not bent_emperor.has(early):
+			bent_emperor[early] = []
+		(bent_emperor[early] as Array).append(seeded[rng.randi_range(0, seeded.size() - 1)])
 		assert_eq(_ids(GeometryJapanScopes.emperor_breaches(bent_emperor)), ["C-GEOM-20"],
-			"trial %d: a league club in the Emperor's Cup first round was missed" % trial)
+			"trial %d: a J2 club outside the league-entry round was missed" % trial)
 	var bye := str((levain["R2"] as Array)[0])
 	var drifted: Dictionary = sources.duplicate(true)
 	drifted[bye] = {"round": "R2", "source": "J1 7TH"}
