@@ -240,6 +240,8 @@ static func notes(competition_id: String, rules: Dictionary) -> Array:
 		out.append("PZPN HEAD-TO-HEAD · NO DECIDER MATCH")
 		if str(rules.get("playoff_format", "")) == PolishPlayoff.FORMAT:
 			out.append("I LIGA · 3RD–6TH SINGLE-LEG PLAY-OFFS · HIGHER SEED HOSTS")
+	if bool(rules.get("closed", false)):
+		out.append("CLOSED LEAGUE · NO PROMOTION OR RELEGATION")
 	if LeagueTiers.below(competition_id) != "":
 		out.append("RELEGATION HANDS THE BOTTOM PLACES TO %s"
 			% LeagueTiers.below(competition_id))
