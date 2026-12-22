@@ -53,39 +53,90 @@ func _audit_current_surface() -> String:
 	var is_match := sid == "match-hud" or sid == "match-hud-hidden"
 	var dvp := driver.active_design_vp()
 	var bounds := Rect2(Vector2.ZERO, dvp)
-	_record(UiRobotAudit.check_occlusion(sid, doors, hit_fn, null))
+	_record(UiRobotAudit.check_occlusion(sid, doors, hit_fn, root_ctrl, driver.active_scale()))
 	_record(UiRobotAudit.check_clipped_controls(
 		sid, doors, bounds, bool(surface.get("scroll_v", false)), bool(surface.get("scroll_h", false))))
 	_record(UiRobotAudit.check_clipped_labels(sid, root_ctrl))
-	_record(UiRobotAudit.check_overlaps(sid, doors))
+	_record(UiRobotAudit.check_overlaps(sid, doors, UiRobotAudit.collect_sibling_labels(root_ctrl)))
 	_record(UiRobotAudit.check_touch_ergonomics(sid, doors, driver.is_touch, is_match))
 	await _audit_scroll_if_overflowed(sid, surface)
 	return sid
 
 
 func _audit_scroll_if_overflowed(sid: String, surface: Dictionary) -> void:
+	var ls = surface.get("league_screen", null)
 	var body = surface.get("league_body", null)
-	if body != null and body.can_scroll():
+	if body != null and body.can_scroll() and float(body.max_scroll()) > 8.0:
 		var before := float(body.scroll)
 		var pt := Vector2(body.position.x + body.size.x * 0.5, body.position.y + body.size.y * 0.5)
+		var cue_node = body.get("_cue")
+		var wants_cue := ls != null and LeagueView.scroll_cue(str(ls.mode)) and cue_node is Control
+		var cue_overflow := bool(cue_node.visible) if wants_cue else true
 		if driver.is_touch:
 			await driver.drag_design(pt + Vector2(0, 60), pt - Vector2(0, 60))
 		else:
 			await driver.wheel_design(pt, 4, true)
 		var after := float(body.scroll)
 		var moved := absf(after - before)
-		if moved > 0.0:
-			if driver.is_touch:
-				await driver.drag_design(pt - Vector2(0, 60), pt + Vector2(0, 60))
-			else:
-				await driver.wheel_design(pt, 4, false)
-		_record(UiRobotAudit.check_scroll_surface(sid, "LeagueBody", {
+		var cue_at_end := false
+		if wants_cue:
+			body.scroll_to(body.max_scroll())
+			await driver.frames(1)
+			cue_at_end = bool(cue_node.visible)
+		body.scroll_to(before)
+		await driver.frames(1)
+		var spec := {
 			"overflow_v": true,
 			"can_scroll_v": body.can_scroll(),
 			"moved_v": moved,
+		}
+		if wants_cue:
+			spec["cue_overflow"] = cue_overflow
+			spec["cue_at_end"] = cue_at_end
+		_record(UiRobotAudit.check_scroll_surface(sid, "LeagueBody", spec))
+	if body != null and float(body.max_hscroll()) > 8.0:
+		var hbefore := float(body.hscroll)
+		var hpt := Vector2(body.position.x + body.size.x * 0.5, body.position.y + body.size.y * 0.5)
+		await driver.drag_design(hpt + Vector2(80, 0), hpt - Vector2(80, 0))
+		var hafter := float(body.hscroll)
+		var hmoved := absf(hafter - hbefore)
+		body.hscroll_to(hbefore)
+		await driver.frames(1)
+		_record(UiRobotAudit.check_scroll_surface(sid, "LeagueBody:H", {
+			"overflow_h": true,
+			"can_scroll_h": true,
+			"moved_h": hmoved,
 		}))
+	if ls != null and ls.get("sheets") != null:
+		var sheets = ls.sheets
+		if sid == "league-hub" and sheets.get("hub") != null and sheets.hub.get("filter_band") is Rect2:
+			var fb: Rect2 = sheets.hub.filter_band
+			var fmax = sheets.hub.get("filter_max_scroll")
+			if fb.size.x > 0.0 and fb.size.y > 0.0 and fmax != null and float(fmax) > 8.0:
+				var f0 := float(sheets.hub.get("filter_scroll"))
+				var fpt := fb.get_center()
+				await driver.drag_design(fpt + Vector2(60, 0), fpt - Vector2(60, 0))
+				var f1 := float(sheets.hub.get("filter_scroll"))
+				_record(UiRobotAudit.check_scroll_surface(sid, "LeagueSheet.filter_band", {
+					"overflow_h": true,
+					"can_scroll_h": true,
+					"moved_h": absf(f1 - f0),
+				}))
+		if sid == "league-table" and sheets.get("table") != null and sheets.table.get("tab_band") is Rect2:
+			var tb: Rect2 = sheets.table.tab_band
+			var tmax = sheets.table.get("tab_max_scroll")
+			if tb.size.x > 0.0 and tb.size.y > 0.0 and tmax != null and float(tmax) > 8.0:
+				var t0 := float(sheets.table.get("tab_scroll"))
+				var tpt := tb.get_center()
+				await driver.drag_design(tpt + Vector2(60, 0), tpt - Vector2(60, 0))
+				var t1 := float(sheets.table.get("tab_scroll"))
+				_record(UiRobotAudit.check_scroll_surface(sid, "LeagueTableView.tab_band", {
+					"overflow_h": true,
+					"can_scroll_h": true,
+					"moved_h": absf(t1 - t0),
+				}))
 	var wbody = surface.get("wiki_body", null)
-	if wbody != null and wbody.has_method("max_scroll") and float(wbody.max_scroll()) > 4.0:
+	if wbody != null and wbody.has_method("max_scroll") and float(wbody.max_scroll()) > 8.0:
 		var before := float(wbody.scroll)
 		var pt := Vector2(driver.active_design_vp().x * 0.5, driver.active_design_vp().y * 0.5)
 		if driver.is_touch:
@@ -150,6 +201,7 @@ func _collect_surface_doors() -> Dictionary:
 			"scroll_v": scroll_v,
 			"scroll_h": scroll_h,
 			"league_body": body,
+			"league_screen": ls,
 		}
 	if where == "wiki" and driver.scene.wiki_host != null and driver.scene.wiki_host.screen != null:
 		var ws = driver.scene.wiki_host.screen
@@ -269,14 +321,54 @@ func _find_door(doors: Array, id_exact: String = "", id_prefix: String = "") -> 
 	return {}
 
 
-func _click_door_by_id(id_exact: String, id_prefix: String = "") -> bool:
+func _capture_state() -> Dictionary:
+	var where := DebugScreens.current(driver.scene)
+	var mode := ""
+	var scroll := 0.0
+	var hscroll := 0.0
+	var fp_parts: Array = [where]
+	var ls = driver._league_screen()
+	if where.begins_with("league:") and ls != null:
+		mode = str(ls.mode)
+		if ls.body != null:
+			scroll = float(ls.body.scroll)
+			hscroll = float(ls.body.hscroll)
+		fp_parts.append(str(ls.buttons.size()))
+		if ls.get("busy") != null:
+			fp_parts.append("busy:" + str(ls.busy))
+	elif where == "match" and driver.scene.get("hud") != null:
+		var h = driver.scene.hud
+		fp_parts.append("hv:" + str(h.get("hud_visible")))
+		fp_parts.append("p:" + str(driver.scene.get("paused")))
+		fp_parts.append("sp:" + str(driver.scene.get("speed")))
+		fp_parts.append("m:" + str(driver.scene.get("mode")))
+		if h.get("dugout") != null:
+			fp_parts.append("dg:" + str(h.dugout.visible()))
+	elif where == "fixture_select" and driver.scene.get("selector") != null:
+		var sel = driver.scene.selector
+		fp_parts.append("h:" + str(sel.get("home_idx")) + ",a:" + str(sel.get("away_idx")))
+	return {
+		"screen": where,
+		"mode": mode,
+		"scroll": scroll,
+		"hscroll": hscroll,
+		"fingerprint": "|".join(fp_parts),
+	}
+
+
+func _click_door_by_id(id_exact: String, id_prefix: String = "", check_dead: bool = true) -> bool:
 	var surface := _collect_surface_doors()
 	var d := _find_door(surface.get("doors", []), id_exact, id_prefix)
 	if d.is_empty():
 		return false
+	var sid := UiRobotAudit.resolve_screen_id(driver.scene, script_to_ids)
+	var before := _capture_state()
 	var rect: Rect2 = d["rect"]
 	await driver.click_design(rect.get_center())
 	await driver.frames(3)
+	if check_dead:
+		var after := _capture_state()
+		_record(UiRobotAudit.check_dead_control(sid, str(d.get("id", id_exact)), before, after))
 	return true
 
 
@@ -437,11 +529,22 @@ func _run_match_loop() -> bool:
 		await driver.frames(5)
 	if UiRobotAudit.resolve_screen_id(driver.scene, script_to_ids) == "match-hud":
 		await _audit_current_surface()
-		if not await _click_door_by_id("hud_toggle"):
+		if driver.scene.hud != null and driver.scene.hud.get("dugout") != null:
+			var dg = driver.scene.hud.dugout
+			dg.show()
+			await driver.frames(2)
+			var dg_rect := HudDugout.rect(driver.active_design_vp(), driver.is_touch)
+			if driver.is_touch:
+				await driver.drag_design(dg_rect.get_center() + Vector2(0, 40), dg_rect.get_center() - Vector2(0, 40))
+			else:
+				await driver.wheel_design(dg_rect.get_center(), 3, true)
+			dg.dismiss()
+			await driver.frames(2)
+		if not await _click_door_by_id("hud"):
 			await driver.key_press(KEY_H)
 		await driver.frames(3)
 		await _audit_current_surface()
-		if not await _click_door_by_id("hud_toggle"):
+		if not await _click_door_by_id("hud"):
 			await driver.key_press(KEY_H)
 		await driver.frames(3)
 		if driver.scene.get("playback") != null:

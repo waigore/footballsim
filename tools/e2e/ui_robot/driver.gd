@@ -24,6 +24,7 @@ func set_viewport(name_in: String, width: int, height: int, touch_in: bool, seed
 	viewport_name = name_in
 	is_touch = touch_in
 	seed_value = seed_in
+	seed(seed_in)
 	tree.root.size = Vector2i(width, height)
 	scene.touch = touch_in
 	if scene.get("dev") != null:
@@ -42,6 +43,20 @@ func set_viewport(name_in: String, width: int, height: int, touch_in: bool, seed
 
 
 func active_scale() -> float:
+	var where := DebugScreens.current(scene)
+	if where == "prematch" and scene.get("prematch") != null and scene.prematch.screen != null:
+		return maxf(float(scene.prematch.screen.get("ui_scale")), 0.001)
+	if where == "wiki" and scene.get("wiki_host") != null and scene.wiki_host.screen != null:
+		return maxf(float(scene.wiki_host.screen.get("ui_scale")), 0.001)
+	if where == "fixture_select" and scene.get("selector") != null:
+		return maxf(float(scene.selector.get("ui_scale")), 0.001)
+	if where.begins_with("league:") and scene.get("menus") != null and scene.menus.league != null \
+			and scene.menus.league.screen != null:
+		return maxf(float(scene.menus.league.screen.get("ui_scale")), 0.001)
+	if where.begins_with("shell:") and scene.get("menus") != null and scene.menus.shell != null:
+		return maxf(float(scene.menus.shell.get("ui_scale")), 0.001)
+	if where == "match" and scene.get("hud") != null:
+		return maxf(float(scene.hud.get("ui_scale")), 0.001)
 	if scene.get("overlay") != null:
 		return maxf(float(scene.overlay.visible_scale()), 0.001)
 	return maxf(float(scene.get("chrome_scale")), 0.001)
