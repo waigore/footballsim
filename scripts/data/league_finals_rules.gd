@@ -3,6 +3,8 @@ extends RefCounted
 
 
 const PREFIX := "FINALS_"
+const BYE := "finals_bye"
+const ZONE := "finals"
 const NAMES := {
 	"FINALS_EF": "ELIMINATION FINAL", "FINALS_SF": "SEMI-FINAL", "FINALS_GF": "GRAND FINAL",
 }
@@ -18,6 +20,30 @@ static func config(competition_id: String) -> Dictionary:
 
 static func has_finals(competition_id: String) -> bool:
 	return not config(competition_id).is_empty()
+
+
+static func zone(position: int, rules: Dictionary) -> String:
+	var finals: Variant = rules.get("finals", {})
+	if not finals is Dictionary or position < 1 \
+			or position > int((finals as Dictionary).get("qualifiers", 0)):
+		return ""
+	return BYE if position <= byes(finals) else ZONE
+
+
+static func byes(finals: Dictionary) -> int:
+	var list: Variant = finals.get("rounds", [])
+	if not list is Array or (list as Array).is_empty():
+		return 0
+	var pairs: Variant = ((list as Array)[0] as Dictionary).get("pairs", [])
+	var played := (pairs as Array).size() * 2 if pairs is Array else 0
+	return maxi(int(finals.get("qualifiers", 0)) - played, 0)
+
+
+static func bands(rules: Dictionary) -> Array:
+	var finals: Variant = rules.get("finals", {})
+	if not finals is Dictionary or (finals as Dictionary).is_empty():
+		return []
+	return [BYE, ZONE] if byes(finals) > 0 else [ZONE]
 
 
 static func is_stage(stage: String) -> bool:

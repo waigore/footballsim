@@ -223,6 +223,30 @@ func test_asian_bands_skip_new_zealand_and_pass_acl_two_down_without_the_cup() -
 	assert_false(CompetitionProjectionAfc.applies("PL"), "Asian bands leaked into England")
 
 
+func test_the_table_marks_the_finals_places_and_no_relegation() -> void:
+	var season = _fresh("table_bands", SOLO_SNAP)
+	var rules: Dictionary = season.save.rules_for("ALM")
+	var bands := LeagueTableChrome.bands_for(rules)
+	assert_eq(bands, ["finals_bye", "finals"], "the legend is not SF BYE then FINALS")
+	assert_eq(LeagueTableChrome.labels_for(bands, false), ["SF BYE", "FINALS"],
+		"the finals legend labels are wrong")
+	var zones: Array = []
+	for position in [1, 2, 3, 6, 7, 12]:
+		zones.append(LeagueTableChrome.zone_for({"position": position}, rules))
+	assert_eq(zones, ["finals_bye", "finals_bye", "finals", "finals", "", ""],
+		"the table stripes do not mark two byes, four finalists and no relegation")
+	assert_ne(LeagueChrome.zone_color("finals"), LeagueChrome.zone_color(""),
+		"the finals stripe has no colour")
+	assert_ne(LeagueChrome.zone_color("finals_bye"), LeagueChrome.zone_color("finals"),
+		"a semi-final bye looks like an elimination final")
+	var chain := CompetitionProjectionTiebreakers.pick("ALM", rules)
+	assert_eq(chain.size(), 12, "the RULES sheet does not list the twelve ladder steps")
+	assert_eq([chain[6], chain[11]], ["FEWEST FAIR PLAY POINTS", "SEEDED LOTS"],
+		"the RULES ladder misplaces Fair Play or the lots")
+	assert_has(LeagueTableChrome.bands_for({"relegation_places": 3, "ucl_places": 4}),
+		"relegation", "an open league lost its relegation band")
+
+
 func test_the_ladder_tail_ranks_head_to_head_then_away_then_home() -> void:
 	var season = _fresh("ladder_tail", SOLO_SNAP)
 	var ids := _all_drawn()

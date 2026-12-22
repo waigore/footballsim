@@ -8,7 +8,7 @@ const WIDE_LABELS := ["UCL", "UEL", "UECL", "RELEGATION"]
 
 
 static func bands_for(rules: Dictionary) -> Array:
-	var out: Array = []
+	var out: Array = LeagueFinalsRules.bands(rules)
 	if int(rules.get("promotion_places", 0)) > 0:
 		out.append("promotion")
 		if int(rules.get("promotion_playoff_places", 0)) > 0:
@@ -23,7 +23,8 @@ static func bands_for(rules: Dictionary) -> Array:
 			out.append("barrage")
 	if int(rules.get("playout_places", 0)) > 0:
 		out.append("playout")
-	out.append("relegation")
+	if not bool(rules.get("closed", false)):
+		out.append("relegation")
 	return out
 
 
