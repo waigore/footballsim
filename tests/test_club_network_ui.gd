@@ -29,6 +29,8 @@ func test_first_option_badges_the_bid_and_the_news() -> void:
 	var note := MarketWarView.bid_note({"fee": 10, "first_option": true}, true, "", 0)
 	assert_eq(note, "LEAD · FIRST OPTION", "the war view lost the FIRST OPTION badge")
 	assert_eq(MarketWarView.bid_note({"fee": 10}, true, "", 0), "LEAD", "a plain bid grew a badge")
+	var line: Dictionary = MarketWarView.timeline([{"kind": "first_option", "bidder_id": ""}])[0]
+	assert_eq(str(line["label"]), "FIRST OPTION", "the war timeline printed a raw event kind")
 	assert_eq(LeagueInterestNewsCopy.stage_line("bid_raised", "first_option", {}, "Benfica", ""),
 		"FIRST OPTION — Benfica matched the lead", "the news stage lost FIRST OPTION")
 	assert_eq(LeagueInterestNewsCopy.outcome_line("bid_raised", "first_option", {}),

@@ -342,6 +342,9 @@ func test_networks_corridors_and_pipeline_flow() -> void:
 	assert_eq(city.size(), 1, "City Football Group is not one network")
 	assert_gte(int((city[0] as Dictionary)["clubs"]), 3, "the City network lost clubs")
 	assert_true(str((city[0] as Dictionary)["partners"]).contains("GIR"), "Girona left City")
+	var bulls: Array = networks.filter(func(n) -> bool:
+		return str((n as Dictionary).get("id", "")) == "Red Bull")
+	assert_eq(str((bulls[0] as Dictionary)["hub_id"]), "GER-RBL1", "Red Bull is not hubbed on Leipzig")
 	var index: int = season.save.season_index()
 	_deal("deal:flow:1", "ESP-GIR1", "ENG-MCI1", 30000000, index)
 	_deal("deal:flow:2", "ENG-MCI1", "ESP-GIR1", 0, index, "loan")

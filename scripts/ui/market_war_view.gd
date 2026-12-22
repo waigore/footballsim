@@ -173,6 +173,9 @@ static func timeline(events: Array) -> Array:
 				right = reason_label(detail)
 			"block":
 				label = "BLOCKED"
+			"first_option":
+				label = "FIRST OPTION"
+				right = club_name(bidder)
 			_:
 				right = reason_label(detail)
 		out.append({"date": str(event.get("date", "")), "kind": kind, "label": label,

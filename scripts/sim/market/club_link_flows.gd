@@ -31,7 +31,7 @@ static func networks() -> Array:
 		key = key if key != "" else parent
 		if not groups.has(key):
 			groups[key] = {"id": key, "group": str(row.get("group_name", "")), "hub_id": parent,
-				"members": [parent], "kinds": [], "links": 0}
+				"members": [parent], "kinds": [], "links": 0, "parents": {}}
 			order.append(key)
 		var group: Dictionary = groups[key]
 		var feeder := str(row.get("feeder_club_id", ""))
@@ -42,6 +42,10 @@ static func networks() -> Array:
 		if not (group["kinds"] as Array).has(kind):
 			(group["kinds"] as Array).append(kind)
 		group["links"] = int(group["links"]) + 1
+		var counts: Dictionary = group["parents"]
+		counts[parent] = int(counts.get(parent, 0)) + 1
+		if int(counts[parent]) > int(counts.get(str(group["hub_id"]), 0)):
+			group["hub_id"] = parent
 		ids.append_array([parent, feeder])
 	var names := clubs(ids)
 	var out: Array = []
