@@ -738,10 +738,10 @@ func test_zero_nations_is_a_breach_not_a_default() -> void:
 
 func test_the_clean_registry_reads_three_predicates() -> void:
 	var counts := LeagueSetupConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 5, "the registry should hold five predicates")
-	assert_eq(int(counts["checked"]), 5, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 6, "the registry should hold six predicates")
+	assert_eq(int(counts["checked"]), 6, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(LeagueSetupConstraints.checked_ids().size(), 5,
+	assert_eq(LeagueSetupConstraints.checked_ids().size(), 6,
 		"every tiered predicate needs a check")
 
 
@@ -782,6 +782,8 @@ func test_each_plant_override_raises_its_named_predicates() -> void:
 				{"floors": overrides.get("floors", {}),
 					"competitions": overrides.get("competitions", []),
 					"cups": overrides.get("cups", [])})))
+		if overrides.has("custom_club"):
+			found.append_array(_club_plant_ids(overrides["custom_club"]))
 		found = Array(found).duplicate()
 		var unique: Array = []
 		for raw_id in found:
@@ -797,6 +799,29 @@ func test_each_plant_override_raises_its_named_predicates() -> void:
 	_clean_regions()
 	assert_gte(controls, 1, "the corpus holds no must-miss control plant")
 	assert_gte(seed_countries.size(), 4, "the seed lost a country")
+
+
+func _club_plant_ids(spec: Dictionary) -> Array:
+	var doc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(
+		"res://data/custom_club_example.json"))
+	for step in spec.get("patch", []):
+		var path: Array = (step as Dictionary).get("path", [])
+		var target: Variant = doc
+		for key in path.slice(0, path.size() - 1):
+			target = target[int(key) if target is Array else key]
+		var last: Variant = path[path.size() - 1]
+		if target is Array:
+			if bool(step.get("delete", false)):
+				(target as Array).remove_at(int(last))
+			else:
+				target[int(last)] = step.get("value")
+		elif bool(step.get("delete", false)):
+			(target as Dictionary).erase(last)
+		else:
+			target[last] = step.get("value")
+	var file := str(spec.get("file", doc.get("id", ""))) + ".json"
+	return _ids(LeagueSetupConstraints.scan("custom_club",
+		{"custom_clubs": [{"file": file, "doc": doc}]}))
 
 
 func test_the_regions_file_loads_by_authority_not_dictionary_order() -> void:
