@@ -68,6 +68,22 @@ func _finish(competition_id: String) -> void:
 	PLDatabase.transaction("COMMIT;")
 
 
+func _roll(season) -> Dictionary:
+	var cycle := SeasonHemisphere.finished_cycle(season) if SeasonHemisphere.multi_cycle(season) \
+		else ""
+	return SeasonRolloverRun.new(season, {
+		"hemisphere": cycle,
+		"competitions": SeasonHemisphere.competitions(season, cycle) if cycle != "" else [],
+		"played_index": SeasonHemisphereRollover.index_of(season.save, cycle) if cycle != "" \
+			else season.save.season_index(),
+		"index": (SeasonHemisphereRollover.index_of(season.save, cycle) if cycle != "" \
+			else season.save.season_index()) + 1,
+		"played_label": SeasonHemisphereRollover.label_of(season.save, cycle) if cycle != "" \
+			else season.save.season_label(),
+		"from_date": str(season.save.current_date()),
+	}).run()
+
+
 func _alm_fixtures(unplayed_only: bool) -> Array:
 	return PLDatabase.rows(
 		"SELECT home_club_id, away_club_id, kickoff, matchday FROM league_fixture "
@@ -106,7 +122,7 @@ func test_an_australia_only_save_rolls_over_in_mid_june() -> void:
 	var season = _fresh("solo_roll", SOLO_SNAP)
 	_finish("ALM")
 	TestSeasonMint.mark_finished(season)
-	var result := SeasonRollover.apply(season)
+	var result := _roll(season)
 	assert_true(bool(result.get("ok", false)), "the Australian rollover failed")
 	assert_eq(season.save.season_index(), 1, "the season index did not advance")
 	assert_eq(season.save.season_label(), "2027-28", "the next season is not 2027-28")
@@ -133,7 +149,7 @@ func test_a_mixed_save_rolls_australia_without_moving_europe() -> void:
 	assert_eq(_play_finals(season), 7, "the mixed Finals Series is not seven matches")
 	assert_true(SeasonHemisphere.finished(season, SeasonHemisphere.AUSTRALIA),
 		"the Australian cycle is not finished")
-	var result := SeasonRollover.apply(season)
+	var result := _roll(season)
 	assert_true(bool(result.get("ok", false)), "the Australian hemisphere rollover failed")
 	assert_eq(str(result.get("hemisphere", "")), SeasonHemisphere.AUSTRALIA,
 		"the wrong cycle rolled")
@@ -248,8 +264,8 @@ func test_the_ladder_tail_ranks_head_to_head_then_away_then_home() -> void:
 	y["away_ga"] = 2
 	assert_eq(str((LadderTiebreak.rank([x, y], tail, {}) as Array)[0]["club_id"]), "Y",
 		"home goal difference did not split an equal away record")
-	assert_false(LadderTiebreak.applies(LeagueRulesTemplates.template("PL")),
-		"the Premier League picked up the A-League ladder tail")
+	assert_false(LadderTiebreak.applies({"clubs": 20, "h2h_tiebreak": false}),
+		"a league without a ladder order picked up the A-League ladder tail")
 
 
 func _play_finals(season) -> int:
@@ -324,7 +340,7 @@ func test_the_finals_series_crowns_champions_apart_from_the_premiers() -> void:
 		"the podium does not name the Champions")
 	assert_eq((section["finals"] as Array).size(), 3, "the podium bracket is not three rounds")
 	TestSeasonMint.mark_finished(season)
-	assert_true(bool(SeasonRollover.apply(season).get("ok", false)), "the rollover failed")
+	assert_true(bool(_roll(season).get("ok", false)), "the rollover failed")
 	assert_eq(int(PLDatabase.row("SELECT COUNT(*) AS n FROM cup_tie WHERE competition_id = 'ALM';")
 		.get("n", 0)), 0, "the finals ties survived the rollover")
 
@@ -356,7 +372,7 @@ func test_the_australia_cup_crowns_one_winner_and_redraws_on_its_own_rollover() 
 	_finish("ALM")
 	assert_true(SeasonHemisphere.finished(season, SeasonHemisphere.AUSTRALIA),
 		"the Australian cycle is not finished")
-	var result := SeasonRollover.apply(season)
+	var result := _roll(season)
 	assert_eq(str(result.get("hemisphere", "")), SeasonHemisphere.AUSTRALIA,
 		"the wrong cycle rolled")
 	assert_eq(int(result.get("pools", 0)), 1, "the Australian rollover did not rebuild one pool")

@@ -12,7 +12,7 @@ const HOME := "ENG-MUN1"
 const AWAY := "ENG-MCI1"
 const SEED := 1000
 ## CI gives the e2e-smoke job 4 minutes for the import and both legs; this leg
-## gets 130 s of it (≈76 s on CI) and the all-league leg 120 s, so a blown
+## gets 130 s of it (≈65-106 s on CI) and the concurrent all-league leg 180 s, so a blown
 ## derby fails here with a printed reason well before the job timeout cuts it.
 ## A local M-series desktop finishes the match in ~100 s.
 const WALL_BUDGET_SEC := 130.0

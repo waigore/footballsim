@@ -9,10 +9,7 @@ const NAMES := {
 
 
 static func config(competition_id: String) -> Dictionary:
-	var row: Variant = LeagueRulesTemplatesCalendar.TEMPLATES.get(competition_id, {})
-	if not row is Dictionary:
-		return {}
-	var finals: Variant = (row as Dictionary).get("finals", {})
+	var finals: Variant = LeagueRulesTemplates.template(competition_id).get("finals", {})
 	return finals if finals is Dictionary else {}
 
 

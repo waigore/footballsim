@@ -98,6 +98,7 @@ func _inline_at(parent: Node, index: int, rect: Rect2, item: Dictionary) -> void
 	var label := BoardPool.leaf(_inline, parent, index, "Inline",
 		ChromeDensity.read_size(CAPTION_SIZE), true, &"dim")
 	label.text = str(item.get("label", ""))
+	WikiText.fill_color(label, UiTheme.color(StringName(str(item.get("tone", "dim")))))
 	label.position = rect.position
 	label.size = Vector2(maxf(rect.size.x, 0.0),
 		float(label.get_theme_font_size("font_size")) * 1.4)
