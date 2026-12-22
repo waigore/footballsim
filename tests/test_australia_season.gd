@@ -250,6 +250,12 @@ func test_the_table_marks_the_finals_places_and_no_relegation() -> void:
 		"the RULES ladder misplaces Fair Play or the lots")
 	assert_has(LeagueTableChrome.bands_for({"relegation_places": 3, "ucl_places": 4}),
 		"relegation", "an open league lost its relegation band")
+	var bold := UiTheme.bold()
+	var drawn := ChromeDensity.read_size(9)
+	assert_almost_eq(LeagueTableChrome.legend_width(bold, ["SF BYE", "FINALS"], 9),
+		bold.get_string_size("SF BYE", HORIZONTAL_ALIGNMENT_LEFT, -1, drawn).x
+		+ bold.get_string_size("FINALS", HORIZONTAL_ALIGNMENT_LEFT, -1, drawn).x
+		+ LeagueTableChrome.GAP, 0.01, "the legend measures labels at a size it does not draw")
 
 
 func test_the_ladder_tail_ranks_head_to_head_then_away_then_home() -> void:
