@@ -20,9 +20,6 @@ static func _supercup(played_index: int, winners: Dictionary, runners: Dictionar
 		table.append(str(row["club_id"]))
 	if table.is_empty():
 		return []
-	var rows: Array = []
-	var used := {}
-	var cursor := 0
 	var sources: Array = ["TSL 1ST", "TSL 2ND", "TK WINNER", "TK RUNNER-UP"]
 	var clubs: Array = [
 		str(table[0]) if table.size() > 0 else "",
@@ -30,12 +27,16 @@ static func _supercup(played_index: int, winners: Dictionary, runners: Dictionar
 		str(winners.get("TK", "")),
 		str(runners.get("TK", "")),
 	]
+	var slots: Array = [null, null, null, null]
+	var used := {}
 	for i in range(sources.size()):
 		var club_id := str(clubs[i])
-		var source := str(sources[i])
 		if club_id != "" and not used.has(club_id):
 			used[club_id] = true
-			rows.append(_row("TSK", club_id, "SF", source))
+			slots[i] = _row("TSK", club_id, "SF", str(sources[i]))
+	var cursor := 0
+	for i in range(sources.size()):
+		if slots[i] != null:
 			continue
 		while cursor < table.size() and used.has(str(table[cursor])):
 			cursor += 1
@@ -45,7 +46,11 @@ static func _supercup(played_index: int, winners: Dictionary, runners: Dictionar
 		cursor += 1
 		used[fallback] = true
 		var label := "TSL %s" % LeagueEuropeEntries.ordinal(cursor)
-		rows.append(_row("TSK", fallback, "SF", source + " · " + label))
+		slots[i] = _row("TSK", fallback, "SF", str(sources[i]) + " · " + label)
+	var rows: Array = []
+	for slot in slots:
+		if slot != null:
+			rows.append(slot)
 	return rows
 
 
