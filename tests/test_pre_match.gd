@@ -453,6 +453,58 @@ func test_every_painted_chip_answers_a_press() -> void:
 			if i > 0:
 				assert_gte(r.position.x, (rects[i - 1] as Rect2).end.x,
 					"two chips overlap, so one press answers two doors at %s" % vp)
+func test_a_crowded_chip_strip_pages_inside_the_sheet() -> void:
+	var rows := 70
+	for spec in [[Vector2(1600, 900), false], [Vector2(914, 411), true], [Vector2(411, 914), true],
+			[Vector2(640, 360), false]]:
+		var vp: Vector2 = spec[0]
+		var touch: bool = spec[1]
+		var page := LeagueChromePicker.picker_chip_page(vp, rows)
+		assert_lt(page, rows, "seventy chips fit one row at %s" % vp)
+		assert_gte(page, 1, "the strip shows no chip at %s" % vp)
+		var steps: Array = LeagueChromePicker.picker_step_rects(vp, touch)
+		var band: Rect2 = LeagueChromePicker.picker_chips_band(vp, touch)
+		for step in steps:
+			assert_true(band.encloses(step as Rect2), "a step door left the strip at %s" % vp)
+			if touch:
+				assert_gte((step as Rect2).size.y, UiTokens.TAP_H, "a step door is under a finger at %s" % vp)
+		var seen := {}
+		var first := 0
+		while true:
+			var rects: Array = LeagueChromePicker.picker_chip_rects(vp, rows, touch, first)
+			assert_eq(rects.size(), rows, "the strip lost a competition at %s" % vp)
+			var shown: Array = []
+			for i in range(rects.size()):
+				var r: Rect2 = rects[i]
+				if r.size.x <= 0.0:
+					continue
+				seen[i] = true
+				shown.append(r)
+				assert_gte(r.size.x, LeagueChromePicker.PICKER_PAGE_MIN_W - 0.5,
+					"a paged chip is too narrow to read at %s" % vp)
+				assert_gte(r.position.x, (steps[0] as Rect2).end.x, "a chip slid under ‹ at %s" % vp)
+				assert_lte(r.end.x, (steps[1] as Rect2).position.x, "a chip slid under › at %s" % vp)
+				assert_lte(r.end.x, vp.x - 24.0 + 0.5, "a chip ran off the sheet at %s" % vp)
+			assert_eq(shown.size(), mini(page, rows - first), "a page lost a chip at %s" % vp)
+			for i in range(1, shown.size()):
+				assert_gte((shown[i] as Rect2).position.x, (shown[i - 1] as Rect2).end.x,
+					"two paged chips overlap at %s" % vp)
+			var next := LeagueChromePicker.picker_chip_first(first + page, page, rows)
+			if next == first:
+				break
+			first = next
+		assert_eq(seen.size(), rows, "paging never reached every competition at %s" % vp)
+
+
+func test_the_chip_window_follows_the_picked_competition() -> void:
+	assert_eq(LeagueChromePicker.picker_chip_first(0, 10, 70, 25), 16, "a later pick stayed off the page")
+	assert_eq(LeagueChromePicker.picker_chip_first(40, 10, 70, 3), 3, "an earlier pick stayed off the page")
+	assert_eq(LeagueChromePicker.picker_chip_first(12, 10, 70, 15), 12, "a visible pick moved the page")
+	assert_eq(LeagueChromePicker.picker_chip_first(90, 10, 70), 60, "the page ran past the last chip")
+	assert_eq(LeagueChromePicker.picker_chip_first(-5, 10, 70), 0, "the page ran before the first chip")
+	assert_eq(LeagueChromePicker.picker_chip_first(3, 10, 4), 0, "a short strip kept an offset")
+
+
 func test_the_picker_hands_a_decided_match_to_the_engine() -> void:
 	var game := StubGame.new()
 	game.selector = StubSelector.new()

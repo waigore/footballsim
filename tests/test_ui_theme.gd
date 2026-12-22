@@ -517,6 +517,43 @@ func test_the_league_chips_switch_the_filter() -> void:
 	assert_eq(str(sheet.league_filter), chip_id.substr(7), "the chip did not set the filter")
 
 
+func _chips_in_sheet(vp: Vector2) -> void:
+	for item in sheet.buttons:
+		var id := str(item["id"])
+		if not (id.begins_with("league:") or id.begins_with("chips_")):
+			continue
+		var r: Rect2 = item["rect"]
+		assert_gte(r.position.x, -0.01, "%s starts off the left at %s" % [id, vp])
+		assert_lte(r.end.x, vp.x + 0.01, "%s runs off the right at %s" % [id, vp])
+
+
+func test_the_competition_strip_pages_inside_the_sheet() -> void:
+	sheet.set_league("")
+	sheet.chip_first = 0
+	for spec in [[DESKTOP, false], [PHONE, true], [PORTRAIT, true]]:
+		_open(spec[0], spec[1])
+		_chips_in_sheet(spec[0])
+		assert_false(_ids().has("chips_prev"), "the first page offered a back step at %s" % spec[0])
+	_open(DESKTOP)
+	var rows: Array = LeagueChromePicker.competition_rows()
+	var paged: bool = LeagueChromePicker.picker_chip_page(DESKTOP, rows.size()) < rows.size()
+	assert_eq(_ids().has("chips_next"), paged, "the forward step does not match the strip's fit")
+	sheet.click("chips_next")
+	_open(DESKTOP)
+	_chips_in_sheet(DESKTOP)
+	assert_eq(int(sheet.chip_first) > 0, paged, "the forward step did not page the strip")
+	assert_eq(_ids().has("chips_prev"), paged, "a later page lost its back step")
+	sheet.click("chips_prev")
+	assert_eq(int(sheet.chip_first), 0, "the back step did not return to the first page")
+	if rows.size() > 17:
+		sheet.key(KEY_9, true)
+		_open(DESKTOP)
+		assert_true(_ids().has("league:" + str(rows[17]["id"])), "a keyed competition stayed off the page")
+	sheet.set_league("")
+	sheet.chip_first = 0
+	_open(DESKTOP)
+
+
 func test_the_picker_back_door_keeps_the_shared_top_left_lane() -> void:
 	for vp in [DESKTOP, PHONE]:
 		assert_almost_eq(sheet.back_rect(vp).position.x, 24.0, 0.5,
