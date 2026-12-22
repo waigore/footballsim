@@ -30,12 +30,25 @@ func _init() -> void:
 
 
 func place(vp: Vector2) -> void:
-	var want: Vector2 = saved if saved.x >= 0.0 else Vector2(INSET, vp.y * 0.5 - SIDE * 0.5)
-	position = clamp_to(want, vp)
+	var area := DisplayCaps.safe_rect(vp)
+	var start := area.position + Vector2(INSET, area.size.y * 0.5 - SIDE * 0.5)
+	var want: Vector2 = saved if saved.x >= 0.0 else start
+	position = clamp_to(want, vp, area)
 
 
-static func clamp_to(p: Vector2, vp: Vector2) -> Vector2:
-	return Vector2(clampf(p.x, 0.0, maxf(vp.x - SIDE, 0.0)), clampf(p.y, 0.0, maxf(vp.y - SIDE, 0.0)))
+static func clamp_to(p: Vector2, vp: Vector2, area: Rect2 = Rect2()) -> Vector2:
+	var usable: Rect2 = area if area.size.x > 0.0 and area.size.y > 0.0 else Rect2(Vector2.ZERO, vp)
+	var lo: Vector2 = usable.position
+	var hi: Vector2 = Vector2(maxf(usable.end.x - SIDE, lo.x), maxf(usable.end.y - SIDE, lo.y))
+	return Vector2(clampf(p.x, lo.x, hi.x), clampf(p.y, lo.y, hi.y))
+
+
+func owns(event: InputEvent) -> bool:
+	if down:
+		return true
+	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
+		return get_global_rect().has_point((event as InputEventMouseButton).position)
+	return false
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -57,7 +70,8 @@ func move_by(delta: Vector2) -> void:
 	if delta.length() > SLOP:
 		dragged = true
 	if dragged:
-		position = clamp_to(origin + delta, get_viewport_rect().size)
+		var vp := get_viewport_rect().size
+		position = clamp_to(origin + delta, vp, DisplayCaps.safe_rect(vp))
 
 
 func release() -> void:
