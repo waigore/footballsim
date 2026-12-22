@@ -75,7 +75,7 @@
   },
   {
    "id": "C-GEOM-08",
-   "text": "Each association's entrants fill its access shape once each, the `playoff` slot kind is filled from the play-off winner only for the Netherlands and Austria (so a Portuguese rank-6, Belgian rank-8, Scottish live-rank or Greek rank-12 fill reads the league table), each association reads its own cup, the UEL cup slot is unique per association (so every shipped nation's cup winner holds one slot), the Dutch cup fallback names the 5th (citing C-GEOM-02 for no double entry), and the Austrian play-off field never holds the ÖFB-Cup winner: the bye is the best Championship Group club from 4th down, the semi-final is the next Championship Group club away at the best Qualification Group club over one leg, and the bye club hosts the first leg of the two-leg final.",
+   "text": "Each association's entrants fill its access shape once each, the `playoff` slot kind is filled from the play-off winner only for the Netherlands and Austria (so a Portuguese rank-6, Belgian rank-8, Scottish live-rank, Greek rank-12 or Polish rank-15 fill reads the league table), each association reads its own cup, the UEL cup slot is unique per association (so every shipped nation's cup winner holds one slot), the Dutch cup fallback names the 5th (citing C-GEOM-02 for no double entry), and the Austrian play-off field never holds the ÖFB-Cup winner: the bye is the best Championship Group club from 4th down, the semi-final is the next Championship Group club away at the best Qualification Group club over one leg, and the bye club hosts the first leg of the two-leg final.",
    "tiers": [
     "A"
    ],
@@ -134,6 +134,15 @@
   {
    "id": "C-GEOM-14",
    "text": "Norway's OBOS-ligaen step ladder is a valid geometry: where a tier carries `norway_step_ladder`, the league declares 16 clubs over 30 matchdays with two automatic promotions, four play-off places, a closed floor of two and no direct relegation, and the tier above relegates two with one relegation play-off place so the ladder winner meets Eliteserien's 14th.",
+   "tiers": [
+    "A"
+   ],
+   "scope": "pyramid",
+   "owner": "season-geometry"
+  },
+  {
+   "id": "C-GEOM-15",
+   "text": "Poland's I liga play-off is a valid geometry: where a tier carries `poland_pl1`, the league declares 18 clubs over 34 matchdays with two automatic promotions, four play-off places (3rd hosts 6th and 4th hosts 5th in single-leg semi-finals, the higher regular-season seed hosts the single-leg final), a closed floor of three and no direct relegation, and the tier above relegates three so the play-off winner fills the third promotion; the play-off is skipped on an Ekstraklasa-only save.",
    "tiers": [
     "A"
    ],
