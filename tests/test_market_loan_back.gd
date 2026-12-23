@@ -82,7 +82,7 @@ func test_young_upward_prospects_ask_for_a_loan_back() -> void:
 	var prospect := str(PLDatabase.row("SELECT id FROM player WHERE club_id = ? LIMIT 1;",
 		[brazil]).get("id", ""))
 	PLDatabase.execute("UPDATE player SET age = 18, ovr = ? WHERE id = ?;", [median - 5, prospect])
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 	var won := MarketWarSettle.terms_of({"id": "war:x", "player_id": prospect,
 		"from_club_id": brazil, "kind": "permanent"}, {"buyer_id": england, "fee": 1})
 	assert_true(bool(won.get("loan_back", false)), "a won war dropped the loan-back term")
