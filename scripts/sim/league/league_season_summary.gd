@@ -155,12 +155,6 @@ static func _section(season: LeagueSeason, competition_id: String) -> Dictionary
 			row["reason"] = gre_reason
 	out["prize"] = _prize(str(out["champion"]["club_id"]), competition_id, "1")
 	LeagueFinalsSeries.decorate(season, competition_id, out)
-	if CompetitionProjectionAfc.applies(competition_id):
-		out["asia"] = CompetitionProjectionAfc.places(season, rows)
-	elif CompetitionProjectionJapan.applies(competition_id):
-		out["asia"] = CompetitionProjectionAsia.listed(
-			CompetitionProjectionJapan.entries(season, rows), rows)
-	elif CompetitionProjectionKorea.applies(competition_id):
-		out["asia"] = CompetitionProjectionAsia.listed(
-			CompetitionProjectionKorea.entries(season, rows), rows)
+	if CompetitionProjectionAsia.applies(competition_id):
+		out["asia"] = CompetitionProjectionAsia.places(season, competition_id, rows)
 	return out
