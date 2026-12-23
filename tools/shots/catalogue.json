@@ -587,6 +587,12 @@
       "kind": "capture",
       "group": "league",
       "out_dir": "res://shots"
+    },
+    {
+      "id": "australia_shots",
+      "kind": "capture",
+      "group": "australia",
+      "out_dir": "res://shots"
     }
   ]
 }

@@ -9,9 +9,11 @@ static func collect(scope: String) -> Array:
 		"europe":
 			return GeometryEuropeScopes.europe_breaches()
 		"pyramid":
-			return GeometryPyramidScopes.balance_breaches(LeagueGeometryScopes.active_leagues())
+			var active := LeagueGeometryScopes.active_leagues()
+			return GeometryPyramidScopes.balance_breaches(active) \
+				+ GeometryJapanScopes.playoff_breaches(active)
 		"cup":
-			return GeometryCupScopes.cup_breaches()
+			return GeometryCupScopes.cup_breaches() + GeometryJapanScopes.cup_breaches()
 		"split":
 			return GeometrySplitScopes.split_breaches()
 	return []

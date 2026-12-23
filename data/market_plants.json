@@ -852,6 +852,42 @@
       }
     },
     {
+      "name": "elig_jleague_bench_cap",
+      "expected": [
+        "C-ELIG-21"
+      ],
+      "scope": "world",
+      "sql": [],
+      "overrides": {
+        "jleague_sheets": [
+          {
+            "club_id": "plant_j2_club",
+            "competition_id": "J2L",
+            "home": 18,
+            "named": [
+              "Brazil",
+              "Brazil",
+              "Brazil",
+              "Brazil",
+              "Japan",
+              "Japan",
+              "Japan",
+              "Japan",
+              "Japan",
+              "Thailand",
+              "Qatar",
+              "Brazil",
+              "Japan",
+              "Vietnam"
+            ]
+          }
+        ]
+      },
+      "alloy": {
+        "broken": "elig_jleague_bench_cap"
+      }
+    },
+    {
       "name": "control_noop",
       "expected": [
         "C-MONEY-02"

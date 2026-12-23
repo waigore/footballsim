@@ -180,6 +180,28 @@
    "owner": "season-geometry"
   },
   {
+   "id": "C-GEOM-19",
+   "text": "Japan's J2 play-off is a valid geometry: where a tier carries `japan_playoff`, the league declares 20 clubs over 38 matchdays with two automatic promotions, four play-off places, a closed floor of three and no direct relegation, and the tier above relegates three; its play-off law is single-leg semi-finals (3rd hosts 6th, 4th hosts 5th) and a single-leg final hosted by the higher seed, with no extra time or penalties and the higher seed through when level after 90 minutes; a built bracket holds exactly those ties, every tie is hosted by the higher seed and won by the side ahead (the higher seed when level), and the final's winner is the promoted club.",
+   "tiers": [
+    "A",
+    "B",
+    "C"
+   ],
+   "scope": "pyramid",
+   "owner": "season-geometry"
+  },
+  {
+   "id": "C-GEOM-20",
+   "text": "Japan's cup pools are a valid geometry: where `EMPC` is seeded, every J1 and J2 club enters together in its league-entry round (the last round its rules seed: round one for the 64-club field where all clubs enter at once), any earlier seeded round holds only stub slots and no later round is pre-seeded; where `LEVC` is seeded, its 60-club field puts exactly four J1 clubs in the second round, each an AFC entrant or a previous J1 top-four finisher, and every other entrant is a J1 or J2 club or a stub slot; Japan ships no super cup.",
+   "tiers": [
+    "A",
+    "B",
+    "C"
+   ],
+   "scope": "cup",
+   "owner": "season-geometry"
+  },
+  {
    "id": "C-GEOM-21",
    "text": "The A-League Men's projected Asian places are a valid geometry: only an Australian club holds an AFC band, so a New Zealand club never does whatever its ladder place, and the league holds at most two AFC Champions League Elite places (league stage, then play-off) and one AFC Champions League Two place.",
    "tiers": [
