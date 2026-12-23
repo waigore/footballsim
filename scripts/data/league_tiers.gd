@@ -18,6 +18,7 @@ const TIERS := {
 	"Norway": ["ELS", "OBO"],
 	"Austria": ["ABL", "AL2"],
 	"Poland": ["EKS", "PL1"],
+	"Sweden": ["ASV", "SUP"],
 	"Brazil": ["BSA", "BSB"],
 	"Argentina": ["APD", "APN"],
 	"Colombia": ["CPA", "CPB"],
@@ -88,10 +89,6 @@ static func close_up(wanted: Array) -> Array:
 	var out: Array = []
 	for cid in order():
 		if keep.has(cid):
-			out.append(cid)
-	for entry in wanted:
-		var cid := str(entry)
-		if keep.has(cid) and not out.has(cid):
 			out.append(cid)
 	return out
 
