@@ -21,7 +21,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	season = LeagueSeason.create("_kor_podium", "generated", "", 2289, KOREA, true,
+	season = TestCupMint.create("_kor_podium", "generated", "", 2289, KOREA, true,
 		["South Korea"])
 
 
