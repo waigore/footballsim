@@ -52,7 +52,7 @@ func test_the_projection_matches_the_rollover_and_never_writes() -> void:
 	assert_eq(after, before, "the projection wrote to the save")
 	SeasonSettle.apply(season)
 	SeasonArchive.write(season, 0)
-	LeagueEuropeEntries.regenerate(season, 0, SeasonRolloverRun.cup_winners())
+	LeagueEuropeEntries.regenerate(season, 0, SeasonRolloverCups.winners())
 	LeagueConmebolEntries.regenerate(season, 0)
 	var applied := _applied_moves(domestic["relegated"], domestic["promoted"])
 	var rolled := _rolled_uefa_map()
