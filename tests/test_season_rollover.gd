@@ -208,6 +208,17 @@ func test_both_advance_paths_route_through_the_clock() -> void:
 	assert_true(season.market_date > before_tick, "the tick did not follow the clock")
 
 
+func test_the_clock_helper_returns_the_date_and_trace() -> void:
+	var season = _open("Clock Helper")
+	assert_not_null(season, "the clock helper save was not created")
+	var result := SeasonRolloverClock.advance(season, "", "2027-07-01")
+	assert_true(str(result.get("clock", "")) >= "2027-07-01",
+		"the clock helper moved the date backward")
+	assert_eq(JSON.stringify(result.get("trace", [])),
+		JSON.stringify(["clock", "cup_state", "uefa_state", "interest", "market_scan"]),
+		"the clock helper dropped or reordered a rollover step")
+
+
 func test_the_podium_offers_new_season_on_desktop_and_phone() -> void:
 	var sheet := LeaguePodiumSheet.new()
 	for vp in [Vector2(1600.0, 900.0), Vector2(913.0, 411.0)]:
