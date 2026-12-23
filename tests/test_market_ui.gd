@@ -253,7 +253,7 @@ func test_the_inspector_names_the_state_the_reason_and_the_god_doors() -> void:
 	var signed := _signed_deal(0)
 	assert_false(signed.is_empty(), "the fixture holds no signed deal")
 	fake.deal_id = str(signed["id"])
-	var view := LeagueMarketView.deal(fake)
+	var view := LeagueMarketDealView.deal(fake)
 	assert_eq(str(view.get("state", "")), MarketDealRecords.SIGNED, "the inspector lost the state")
 	assert_false(bool(view.get("can_act", true)), "a signed deal still offers god doors")
 	var vp := Vector2(1600, 900)
@@ -295,7 +295,7 @@ func test_the_inspector_names_the_state_the_reason_and_the_god_doors() -> void:
 		"SELECT * FROM deal WHERE state = 'signed' AND god = 'force' ORDER BY id LIMIT 1;")
 	if not forced.is_empty():
 		fake.deal_id = str(forced["id"])
-		var forced_view := LeagueMarketView.deal(fake)
+		var forced_view := LeagueMarketDealView.deal(fake)
 		var notes := {}
 		for check in forced_view.get("checks", []):
 			var row: Dictionary = check
@@ -313,7 +313,7 @@ func test_the_inspector_names_the_state_the_reason_and_the_god_doors() -> void:
 		"SELECT * FROM deal WHERE state = 'failed' ORDER BY id LIMIT 1;")
 	if not failed.is_empty():
 		fake.deal_id = str(failed["id"])
-		var fail_view := LeagueMarketView.deal(fake)
+		var fail_view := LeagueMarketDealView.deal(fake)
 		assert_eq(str(fail_view.get("state", "")), MarketDealRecords.FAILED,
 			"the inspector lost a failed state")
 		assert_true(str(fail_view.get("reason", "")) != "",
@@ -325,7 +325,7 @@ func test_a_signed_deal_view_reads_the_recorded_seal_verdict() -> void:
 	var fake := _fake(season)
 	var signed := _signed_deal(0)
 	fake.deal_id = str(signed["id"])
-	var view := LeagueMarketView.deal(fake)
+	var view := LeagueMarketDealView.deal(fake)
 	var list_note := "arrears_override" if str(signed.get("god", "")) == "force" else "at signing"
 	for check in view.get("checks", []):
 		var row: Dictionary = check
@@ -447,24 +447,24 @@ func test_the_deal_panel_toggles_are_independent_and_session_only() -> void:
 	var fake := _fake(season)
 	var signed := _signed_deal(0)
 	fake.deal_id = str(signed["id"])
-	var view := LeagueMarketView.deal(fake)
+	var view := LeagueMarketDealView.deal(fake)
 	assert_false(bool(view.get("details", true)), "passes opened by default")
 	assert_true(bool(view.get("trail", false)), "a signed deal collapsed its paper trail")
 	assert_true(LeagueMarketDoors.press(fake, "deal:details"), "DETAILS was refused")
-	assert_true(bool(LeagueMarketView.deal(fake).get("details", false)), "DETAILS did not open")
-	assert_true(bool(LeagueMarketView.deal(fake).get("trail", true)),
+	assert_true(bool(LeagueMarketDealView.deal(fake).get("details", false)), "DETAILS did not open")
+	assert_true(bool(LeagueMarketDealView.deal(fake).get("trail", true)),
 		"DETAILS toggled the paper trail")
 	assert_true(LeagueMarketDoors.press(fake, "deal:trail"), "PAPER TRAIL was refused")
-	assert_false(bool(LeagueMarketView.deal(fake).get("trail", true)),
+	assert_false(bool(LeagueMarketDealView.deal(fake).get("trail", true)),
 		"PAPER TRAIL did not close")
-	assert_true(bool(LeagueMarketView.deal(fake).get("details", false)),
+	assert_true(bool(LeagueMarketDealView.deal(fake).get("details", false)),
 		"PAPER TRAIL toggled Details")
 	var blocked := PLDatabase.row(
 		"SELECT * FROM deal WHERE state = 'blocked' ORDER BY id LIMIT 1;")
 	if not blocked.is_empty():
 		fake.deal_id = str(blocked["id"])
 		MarketDealCopy.clear_panels(fake)
-		assert_false(bool(LeagueMarketView.deal(fake).get("trail", true)),
+		assert_false(bool(LeagueMarketDealView.deal(fake).get("trail", true)),
 			"a blocked deal expanded its paper trail")
 
 
@@ -534,7 +534,7 @@ func test_a_phone_market_sheet_keeps_every_door_finger_sized_and_scrolls() -> vo
 	assert_gt(bottom, vp.y, "a full phone market sheet does not scroll")
 	var deal := _signed_deal(0)
 	fake.deal_id = str(deal["id"])
-	for item in LeagueDealSheet.new().layout(vp, LeagueMarketView.deal(fake)):
+	for item in LeagueDealSheet.new().layout(vp, LeagueMarketDealView.deal(fake)):
 		var id := str(item["id"])
 		if id.begins_with("god:") or id == "deal:details" or id == "deal:trail":
 			assert_gte((item["rect"] as Rect2).size.y, UiChrome.TAP_H,
@@ -546,7 +546,7 @@ func test_the_market_panel_exposes_no_club_context_inbox_or_tasks() -> void:
 	var fake := _fake(season)
 	fake.deal_id = str(_signed_deal(0)["id"])
 	var hub := LeagueMarketView.hub(fake)
-	var deal := LeagueMarketView.deal(fake)
+	var deal := LeagueMarketDealView.deal(fake)
 	for view in [hub, deal]:
 		for banned in ["my_club", "inbox", "tasks", "manager", "career"]:
 			assert_false((view as Dictionary).has(banned), "the market exposes %s" % banned)
@@ -605,7 +605,7 @@ func test_a_loan_back_deal_and_a_residency_strip_read_on_their_sheets() -> void:
 	var player := _player_at(from)
 	fake.deal_id = _propose(season, from, str(clubs[9]), player, _terms(player))
 	LeagueMarketDoors.god(fake, "forceback:" + str(fake.deal_id))
-	var view := LeagueMarketView.deal(fake)
+	var view := LeagueMarketDealView.deal(fake)
 	assert_eq(str(view.get("state", "")), MarketDealRecords.SIGNED, "the loan-back did not sign")
 	var line := str(view.get("loan_back_text", ""))
 	assert_true(line.begins_with("LOANED BACK TO "), "the deal lost its loan-back line: %s" % line)
@@ -890,7 +890,7 @@ func test_the_war_view_copies_status_delta_and_timeline() -> void:
 	assert_eq(MarketWarView.outcome_note("blocked", []),
 		"THIS PLAYER IS VETOED FOR EVERY BUYER THIS WINDOW",
 		"the blocked headline lost its locked copy")
-	var sized := LeagueMarketView.bid_row({"id": "bid:size", "fee": 5_000_000,
+	var sized := LeagueMarketWarView.bid_row({"id": "bid:size", "fee": 5_000_000,
 		"seller_score": 1.0}, 0, false, true, 10_000_000)
 	assert_eq(float(sized.get("weight", -1.0)), 0.5,
 		"the bubble weight is not the fee share")
