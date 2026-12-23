@@ -63,25 +63,26 @@ static func geometry(vp: Vector2, touch: bool, offers_skip := true,
 		subplot_h := 0.0) -> Dictionary:
 	var compact := vp.y < 620.0 or vp.x < 860.0
 	var top := HEADER + 8.0
+	var lead := head_lead(vp, touch, top)
 	var col_w := (vp.x - 72.0) * 0.5
 	var news_y := vp.y - 12.0 - NEWS_H
 	var rows := 3 if compact else 4
 	var sub_h := maxf(subplot_h, 0.0)
 	var reserve := 4.0 if sub_h <= 0.0 else sub_h + 16.0
-	var room: float = news_y - top - 26.0 - 16.0 - float(rows) * ROW - 10.0 \
+	var room: float = news_y - top - lead - 16.0 - float(rows) * ROW - 10.0 \
 		- QUOTE_H - reserve
 	if sub_h > 0.0 and room < 76.0:
 		if compact and rows > 2:
 			rows = 2
-			room = news_y - top - 26.0 - 16.0 - float(rows) * ROW - 10.0 \
+			room = news_y - top - lead - 16.0 - float(rows) * ROW - 10.0 \
 				- QUOTE_H - reserve
 		if room < 76.0:
 			sub_h = 0.0
 			rows = 3 if compact else 4
 			reserve = 4.0
-			room = news_y - top - 26.0 - 16.0 - float(rows) * ROW - 10.0 \
+			room = news_y - top - lead - 16.0 - float(rows) * ROW - 10.0 \
 				- QUOTE_H - reserve
-	var pitch_y := top + 26.0
+	var pitch_y := top + lead
 	var pitch_h := clampf(minf(col_w * 0.56, room), 76.0, 268.0)
 	var out_y := pitch_y + pitch_h + 16.0
 	var quote_y: float = out_y + float(rows) * ROW + 10.0
@@ -106,6 +107,15 @@ static func geometry(vp: Vector2, touch: bool, offers_skip := true,
 		"rows": rows,
 		"buttons": buttons,
 	}
+
+
+static func head_lead(vp: Vector2, touch: bool, top: float) -> float:
+	var doors_end: float = maxf(kick_rect(vp, touch).end.y, LeagueExtra.back_rect(touch).end.y)
+	return maxf(26.0, doors_end + 1.0 + club_door_h(touch) - top)
+
+
+static func club_door_h(touch: bool) -> float:
+	return UiChrome.tap_h(26.0, touch)
 
 
 static func wrap_text(text: String, width: float, max_lines: int, px: int) -> Array:
@@ -197,6 +207,7 @@ func layout(vp: Vector2) -> Dictionary:
 	var rows := int(_geo.get("rows", ROWS_MAX))
 	for side in _sides:
 		(side as PreMatchSide).data = sheet.view
+		(side as PreMatchSide).touch = bool(sheet.touch)
 	(_sides[0] as PreMatchSide).settle(
 		_geo["home_pitch"], _geo["home_out"], _geo["home_quote"], rows
 	)
@@ -219,7 +230,7 @@ func _entity_doors() -> void:
 		var pitch: Rect2 = _geo.get(key + "_pitch", Rect2())
 		var club := str(team.get("id", ""))
 		if club != "":
-			var door_h: float = UiChrome.tap_h(26.0, bool(sheet.touch))
+			var door_h: float = club_door_h(bool(sheet.touch))
 			doors.append({"id": EntityLabel.club_door(club),
 				"rect": Rect2(pitch.position.x + 4.0, pitch.position.y - door_h,
 					maxf(pitch.size.x - 8.0, 40.0), door_h)})

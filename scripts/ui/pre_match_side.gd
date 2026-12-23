@@ -9,6 +9,7 @@ const QUOTE_LINES := 2
 var sheet = null
 var side := 0
 var data: Dictionary = {}
+var touch := false
 
 var out_zones: Array = []
 
@@ -150,6 +151,7 @@ func settle(pitch_rect: Rect2, out_rect: Rect2, quote_rect: Rect2, rows: int) ->
 	var shaped: Dictionary = team.duplicate()
 	shaped["formation"] = str(data.get(key + "_formation", team.get("formation", "")))
 	_pitch.followed = sheet.starred() if sheet != null and sheet.has_method("starred") else {}
+	_pitch.touch = touch
 	_pitch.set_side(shaped, data.get(key + "_xi", []), str(data.get(key + "_captain", "")), side == 1)
 	_settle_out(key, out_rect, rows)
 	_settle_quote(key, quote_rect)
