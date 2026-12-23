@@ -5016,9 +5016,12 @@ def remap_ratings(snapshot: dict, sheet: list[dict]) -> dict:
     xi_matched: dict[str, int] = {}
     xi_totals: dict[str, int] = {}
     squad_rows: list[tuple[dict, list[dict]]] = []
+    sheet_competition: dict[str, str] = {}
     for club in snapshot["clubs"]:
         competition_id = str(club.get("competition_id", "PL"))
         key = match_club(club, by_club)
+        if key:
+            sheet_competition.setdefault(key, competition_id)
         options = by_club.get(key, []) if key else []
         if int(club.get("stub", 0)):
             options = []
@@ -5037,10 +5040,12 @@ def remap_ratings(snapshot: dict, sheet: list[dict]) -> dict:
     for club, options in squad_rows:
         if int(club.get("stub", 0)):
             continue
+        competition_id = str(club.get("competition_id", "PL"))
         for player in club["players"]:
             if str(player["id"]) in assigned:
                 continue
-            row = _lookup_anywhere(player, by_dob, by_name, taken, by_surname)
+            row = _lookup_anywhere(player, by_dob, by_name, taken, by_surname,
+                                   sheet_competition, competition_id)
             if row is not None:
                 taken.add(row["player_id"])
                 assigned[str(player["id"])] = row
@@ -5159,6 +5164,8 @@ def _lookup_anywhere(
     by_name: dict[str, list[dict]],
     taken: set[str],
     by_surname: dict[str, list[tuple[str, dict]]] | None = None,
+    sheet_competition: dict[str, str] | None = None,
+    competition: str = "",
 ) -> dict | None:
     """A sheet row for a player this club does not carry — a transfer, usually.
 
@@ -5174,7 +5181,15 @@ def _lookup_anywhere(
     if named:
         same_dob = [row for row in named if dob and row["dob"] == dob]
         if same_dob:
-            return same_dob[0]
+            found = _free(same_dob, taken)
+            if found is not None:
+                return found
+            shared = [
+                row for row in same_dob
+                if competition == ""
+                or (sheet_competition or {}).get(slug_name(row["club"]), "") != competition
+            ]
+            return shared[0] if shared else None
         return _free(named, taken)
     if dob:
         born = [row for row in by_dob.get(dob, []) if _same_line(player, row)]
