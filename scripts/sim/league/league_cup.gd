@@ -20,7 +20,6 @@ const COUNTRY_LEAGUES := {
 	"Norway": ["ELS", "OBO"],
 	"Austria": ["ABL", "AL2"],
 	"Poland": ["EKS", "PL1"],
-	"Sweden": ["ASV", "SUP"],
 	"Australia": ["ALM"],
 	"Colombia": ["CPA", "CPB"],
 	"Uruguay": ["URU1", "URU2"],
@@ -36,7 +35,7 @@ const LEAGUE_TIER := {
 	"APN": 2, "LP1": 1, "LP2": 2, "JP": 1, "CPL": 2, "SPL": 1, "SCH": 2,
 	"TSL": 1, "TL1": 2, "GSL": 1, "GSL2": 2, "CZ1": 1, "CZ2": 2,
 	"ELS": 1, "OBO": 2,
-	"ABL": 1, "AL2": 2, "EKS": 1, "PL1": 2, "ASV": 1, "SUP": 2, "ALM": 1,
+	"ABL": 1, "AL2": 2, "EKS": 1, "PL1": 2, "ALM": 1,
 	"CPA": 1, "CPB": 2, "URU1": 1, "URU2": 2, "ECU1": 1, "ECU2": 2, "CHI1": 1, "CHI2": 2,
 	"J1L": 1, "J2L": 2, "KL1": 1, "KL2": 2,
 }

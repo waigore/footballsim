@@ -184,14 +184,14 @@ func test_europe_groups_its_nations_in_authored_order_with_floors_and_ticks() ->
 			nations.append(str(item["label"]))
 	assert_eq(nations, ["ENGLAND", "SPAIN", "GERMANY", "ITALY", "NETHERLANDS", "FRANCE",
 		"PORTUGAL", "BELGIUM", "SCOTLAND", "TURKEY", "GREECE", "CZECHIA", "NORWAY", "AUSTRIA",
-		"POLAND", "SWEDEN", "BRAZIL", "ARGENTINA", "COLOMBIA", "URUGUAY", "ECUADOR", "CHILE",
-		"AUSTRALIA", "JAPAN", "SOUTH KOREA"],
+		"POLAND", "BRAZIL", "ARGENTINA", "COLOMBIA", "URUGUAY", "ECUADOR", "CHILE", "AUSTRALIA",
+		"JAPAN", "SOUTH KOREA"],
 		"the nations are not in the authored order")
 	var floors := _ids_of(items, "wfloor:")
 	assert_eq(floors, ["wfloor:England", "wfloor:Spain", "wfloor:Germany", "wfloor:Italy",
 		"wfloor:Netherlands", "wfloor:France", "wfloor:Portugal", "wfloor:Belgium",
 		"wfloor:Scotland", "wfloor:Turkey", "wfloor:Greece", "wfloor:Czechia", "wfloor:Norway",
-		"wfloor:Austria", "wfloor:Poland", "wfloor:Sweden", "wfloor:Brazil", "wfloor:Argentina",
+		"wfloor:Austria", "wfloor:Poland", "wfloor:Brazil", "wfloor:Argentina",
 		"wfloor:Colombia", "wfloor:Uruguay", "wfloor:Ecuador", "wfloor:Chile", "wfloor:Australia",
 		"wfloor:Japan", "wfloor:South Korea"],
 		"the floor selects do not follow the authored order")
@@ -233,6 +233,8 @@ func test_each_region_header_carries_a_tri_state_select_all_control() -> void:
 		var full := LeagueFloors.default_floors()
 		for country in LeagueRegions.countries_in("europe"):
 			var chain := LeagueTiers.chain(str(country))
+			if chain.is_empty():
+				continue
 			full[country] = str(chain[chain.size() - 1])
 		var filled: Array = sheet.wizard_layout(vp, _wizard_view({
 			"touch": touch, "floors": full, "competitions": LeagueFloors.floor_set(full)}))

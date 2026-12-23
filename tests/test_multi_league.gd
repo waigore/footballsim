@@ -800,6 +800,8 @@ func test_a_region_fill_buys_the_deepest_floors_and_turns_its_cups_on() -> void:
 	var floors: Dictionary = screen.state.wizard["floors"]
 	for country in LeagueRegions.countries_in("europe"):
 		var chain := LeagueTiers.chain(str(country))
+		if chain.is_empty():
+			continue
 		assert_eq(str(floors.get(country, "")), str(chain[chain.size() - 1]),
 			"%s did not reach its deepest floor" % country)
 	assert_eq(LeagueWizardActions.competitions_of(screen), LeagueFloors.floor_set(floors),
@@ -810,6 +812,8 @@ func test_a_region_fill_buys_the_deepest_floors_and_turns_its_cups_on() -> void:
 	assert_true((screen.state.wizard["cups_off"] as Array).has("Brazil"),
 		"the fill wiped another region's cups-off entry")
 	for country in LeagueRegions.countries_in("europe"):
+		if LeagueTiers.chain(str(country)).is_empty():
+			continue
 		assert_true(LeagueWizardActions.cups_on(screen).has(country),
 			"%s cups did not turn on with the fill" % country)
 	assert_true(LeagueWizardActions.continental_live(screen, "europe"),
