@@ -40,7 +40,8 @@ static func term(kind: String) -> String:
 			MarketFinance.KIND_MANAGEMENT].has(kind):
 		return MarketFFP.TERM_COST
 	if [MarketFinance.KIND_FEE, MarketFinance.KIND_SELL_ON, MarketFinance.KIND_SOLIDARITY,
-			MarketFinance.KIND_TRAINING, MarketFinance.KIND_FFP].has(kind):
+			MarketFinance.KIND_TRAINING, MarketFinance.KIND_FFP,
+			MarketFinance.KIND_AFFILIATION].has(kind):
 		return MarketFFP.TERM_CAPITAL
 	return ""
 

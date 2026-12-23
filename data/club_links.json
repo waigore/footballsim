@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "links": [
+    {"parent": "ENG-MCI1", "feeder": "ESP-GIR1", "kind": "multi_club", "group": "City Football Group"},
+    {"parent": "ENG-MCI1", "feeder": "ITA-PAL1", "kind": "multi_club", "group": "City Football Group"},
+    {"parent": "ENG-MCI1", "feeder": "BRA-BAH1", "kind": "multi_club", "group": "City Football Group"},
+    {"parent": "ENG-MCI1", "feeder": "URU-MCT1", "kind": "multi_club", "group": "City Football Group"},
+    {"parent": "ENG-MCI1", "feeder": "BEL-LOM1", "kind": "multi_club", "group": "City Football Group"},
+    {"parent": "ENG-MCI1", "feeder": "FRA-TRY1", "kind": "multi_club", "group": "City Football Group"},
+    {"parent": "GER-RBL1", "feeder": "AUT-RBS2", "kind": "multi_club", "group": "Red Bull"},
+    {"parent": "GER-RBL1", "feeder": "BRA-BRA1", "kind": "multi_club", "group": "Red Bull"},
+    {"parent": "AUT-RBS2", "feeder": "AUT-LIE1", "kind": "multi_club", "group": "Red Bull"},
+    {"parent": "FRA-LYON1", "feeder": "BRA-BOT1", "kind": "multi_club", "group": "Eagle Football"},
+    {"parent": "ENG-CHE1", "feeder": "FRA-STR1", "kind": "multi_club", "group": "BlueCo"},
+    {"parent": "ESP-RMA1", "feeder": "BRA-PAL1", "kind": "affiliation"},
+    {"parent": "POR-SLB1", "feeder": "BRA-FLA1", "kind": "affiliation", "annual_fee": 900000},
+    {"parent": "POR-SLB1", "feeder": "ARG-RIV2", "kind": "affiliation", "annual_fee": 900000},
+    {"parent": "POR-FCP1", "feeder": "COL-NAL1", "kind": "affiliation", "annual_fee": 600000},
+    {"parent": "ENG-BHA1", "feeder": "ECU-IDV1", "kind": "affiliation", "annual_fee": 750000},
+    {"parent": "POR-SCP1", "feeder": "BRA-PAL1", "kind": "scouting_pact"},
+    {"parent": "ENG-BHA1", "feeder": "ARG-CABJ1", "kind": "scouting_pact"},
+    {"parent": "NED-AJA2", "feeder": "URU-NAC1", "kind": "scouting_pact"}
+  ]
+}

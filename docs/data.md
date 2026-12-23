@@ -1,7 +1,5 @@
 # Data — multi-competition snapshot
 
-One SQLite database feeds it.
-
 ## Files
 
 | Path | Role |
@@ -19,16 +17,16 @@ A `db_version` bump clears cache and stats.
 
 | Set | Count | Source of truth |
 |-----|-------|-----------------|
-| Leagues | 52 in 24 nations (1034 clubs) | `LeagueTiers.TIERS`; seed specs in `COMPETITIONS` (`tools/seed/pl_snapshot.py`) |
-| Cups + supercups | 41 | `CUPS` (`tools/seed/cup_seed_data.py`); wiki [Domestic cups](https://github.com/waigore/footballsim/wiki/domestic-cups) |
+| Leagues | 54 in 25 nations (1066 clubs) | `LeagueTiers.TIERS`; seed specs in `COMPETITIONS` (`tools/seed/pl_snapshot.py`) |
+| Cups + supercups | 42 | `CUPS` (`tools/seed/cup_seed_data.py`); wiki [Domestic cups](https://github.com/waigore/footballsim/wiki/domestic-cups) |
 
 South America: [DR-20261222-05](https://github.com/waigore/footballsim/wiki/dr-20261222-05).
-Cup pools need **stubs**. Wiki:
+Cup pools need **stubs**:
 [DR-20261128-16](https://github.com/waigore/footballsim/wiki/dr-20261128-16) /
 [DR-20261206-03](https://github.com/waigore/footballsim/wiki/dr-20261206-03).
 
-Reserve sides link via `reserve_of`. The seed holds only `SPL`'s 198
-pre-split fixtures; split rounds follow the MD 33 lock.
+Reserve sides link via `reserve_of`. `SPL` holds 198 pre-split fixtures; split
+rounds follow the MD 33 lock.
 
 Australia's `ALM` is the one closed league: ESPN `aus.1` (12 clubs, 156
 fixtures, two New Zealand clubs) plus the 32-club `AUC`
@@ -39,8 +37,12 @@ Japan: ESPN `jpn.1` J1 plus curated J2 (20 clubs each, winter break), the
 ([DR-20261222-07](https://github.com/waigore/footballsim/wiki/dr-20261222-07)).
 
 South Korea: curated `KL1` (12, split after MD 33) and closed `KL2` (14,
-39 MDs) from `fc_sheet.csv` cards, plus the 62-club `KORC` over 36 stubs
+39 MDs) from `fc_sheet.csv`; the 62-club `KORC` over 36 stubs
 ([DR-20261222-08](https://github.com/waigore/footballsim/wiki/dr-20261222-08)).
+
+Sweden: curated `ASV`/`SUP` (16 each, 30 MDs) from `fc_sheet.csv`; 64-club
+`SVC` over 32 stubs
+([#2364](https://github.com/waigore/footballsim/issues/2364)).
 
 ## Tool
 

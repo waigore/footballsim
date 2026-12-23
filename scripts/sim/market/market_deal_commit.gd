@@ -42,6 +42,9 @@ static func run(deal: Dictionary, date: String, mode: Dictionary = {}) -> Dictio
 		return _rolled_back(deal_id, date, "state", false)
 	if not MarketDealRecords.event(deal_id, date, MarketDealRecords.SIGNED, reason):
 		return _rolled_back(deal_id, date, "event", false)
+	if MarketLoanBack.requested(deal) \
+			and not bool(MarketLoanBack.attach(deal, date).get("ok", false)):
+		return _rolled_back(deal_id, date, MarketLoanBack.REASON, false)
 	PLDatabase.transaction("COMMIT;")
 	MarketNews.on_state(deal_id, MarketDealRecords.SIGNED, date)
 	if cleared_war:

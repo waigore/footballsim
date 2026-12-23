@@ -2,6 +2,10 @@ class_name ConstraintCommon
 extends RefCounted
 
 
+const HOME_CLUB := "COALESCE((SELECT hl.parent_club_id FROM player_loan hl WHERE hl.player_id = p.id " \
+	+ "AND hl.status = 'active' AND COALESCE(hl.deal_id, '') = '' LIMIT 1), p.club_id, '')"
+
+
 static func breach(id: String, detail: String, deal_id: String = "") -> Dictionary:
 	return {"id": id, "detail": detail, "deal_id": deal_id}
 

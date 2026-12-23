@@ -33,7 +33,13 @@ static func blocks(player_id: String, club_name: String, registered: String) -> 
 				registration)
 			if permit_line != "":
 				items.append(["PERMIT", permit_line, false])
+	var strip := MarketResidency.progress(player_id, _today())
+	for row in strip:
+		items.append(["EU RESIDENCY", MarketDealCopy.residency(row), false])
 	out.append({"k": "kv", "items": items})
+	for row in strip:
+		if str((row as Dictionary).get("granted_on", "")) == "":
+			out.append({"k": "note", "text": MarketDealCopy.residency_bar(row)})
 	return out
 
 

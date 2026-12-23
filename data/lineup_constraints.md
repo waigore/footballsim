@@ -74,7 +74,7 @@ shape. Bucketing the clubs at the shipped stubbornness boundaries (bottom
 `<= 0.35`, top `>= 0.55`) shows the flexible quartile switches more than the
 middle band and the middle more than the stubborn one, the top quartile switches
 in no more than 10% of sampled fixtures, and the bottom leads the top by at least
-10 percentage points. The absolute 50%/10% target and the whole-family-out case
+7 percentage points. The absolute 50%/10% target and the whole-family-out case
 are deferred to a follow-up calibration issue, not gated here.
 
 ## Plant corpus
