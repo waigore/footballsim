@@ -167,7 +167,9 @@ static func append_registration(out: Dictionary, club_id: String) -> void:
 		lines.append(["NON-EU", non_eu_label, false])
 		if int(registration["non_eu_cap"]) == 0:
 			lines.append(["NON-EU", "NO NON-EU PLACE · A CAP OF ZERO", false])
-	if int(registration.get("matchday_non_eu_cap", -1)) >= 0:
+	var japan := WikiRegistration.japan_lines(registration, club_id)
+	lines.append_array(japan)
+	if int(registration.get("matchday_non_eu_cap", -1)) >= 0 and japan.is_empty():
 		lines.append(["MATCHDAY", "MAX %d NON-EU" % int(registration["matchday_non_eu_cap"]),
 			false])
 	if int(registration.get("foreign_cap", -1)) >= 0:
@@ -215,6 +217,7 @@ static func append_squad_list(out: Dictionary, club_id: String) -> void:
 	if int(projection.get("lapses", 0)) > 0:
 		out["blocks"].append({"k": "note", "text": projection_line(reading)})
 	var rows: Array = []
+	var nations := WikiRegistration.nation_flags(club_id, competition_id)
 	for row in MarketRegistration.roster(club_id, competition_id):
 		var state_value: Variant = row.get("state", "")
 		var state := "" if state_value == null else str(state_value)
@@ -227,6 +230,8 @@ static func append_squad_list(out: Dictionary, club_id: String) -> void:
 			flag = str(reason_value)
 		if str(row.get("permit_state", "")) == MarketRegistration.INELIGIBLE:
 			flag = _permit_label(club_id, str(row.get("id", "")))
+		if flag == "":
+			flag = str(nations.get(str(row.get("id", "")), ""))
 		rows.append({"cells": [str(row.get("pos", "")), str(row.get("name", "")),
 			state.to_upper(), flag],
 			"target": {"page": WikiModel.PLAYER, "id": str(row.get("id", ""))}})
