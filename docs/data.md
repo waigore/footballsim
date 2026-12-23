@@ -35,7 +35,7 @@ fixtures, two New Zealand clubs) plus the 32-club `AUC`
 ([DR-20261222-03](https://github.com/waigore/footballsim/wiki/dr-20261222-03)).
 
 Japan: ESPN `jpn.1` J1 plus curated J2 (20 clubs each, winter break), the
-88-club `EMPC` and 60-club `LEVC` over 48 J3/JFL stubs
+64-club `EMPC` and 60-club `LEVC` over 24 J3/prefectural stubs
 ([DR-20261222-07](https://github.com/waigore/footballsim/wiki/dr-20261222-07)).
 
 South Korea: curated `KL1` (12, split after MD 33) and closed `KL2` (14,
