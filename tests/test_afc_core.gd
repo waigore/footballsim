@@ -161,6 +161,86 @@ func test_registration_skips_afc_when_it_is_off() -> void:
 		"AFC entrants were declared on an AFC-off save")
 
 
+func test_the_relaxed_swiss_fallback_still_pairs_everyone() -> void:
+	var pots: Array = []
+	var assoc := {}
+	for p in range(3):
+		var pot: Array = []
+		for i in range(4):
+			var club := "C%d%d" % [p, i]
+			pot.append(club)
+			assoc[club] = "N%d" % i
+		pots.append(pot)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var days := LeagueAfcSwiss.schedule(pots, assoc, rng)
+	assert_eq(days.size(), 6, "an odd pot count should fall back to six relaxed days")
+	var met := {}
+	for day in days:
+		assert_eq((day as Array).size(), 6, "a relaxed day did not pair all twelve clubs")
+		for match in day:
+			var key := "%s|%s" % [match["home"], match["away"]]
+			assert_false(met.has(key), "%s met twice" % key)
+			met[key] = true
+	var loose := LeagueAfcSwiss.relaxed(["A", "B", "C", "D"], {"A": "X", "B": "X", "C": "X",
+		"D": "X"}, rng, 3, false)
+	assert_eq(loose.size(), 3, "the non-strict fallback did not fill three days")
+	assert_eq(LeagueAfcSwiss.structured([["A", "B"]], {}, rng), [], "one pot cannot be structured")
+
+
+func test_group_ties_fall_through_head_to_head_and_lots() -> void:
+	_fresh("afc_tiebreaks")
+	var clubs := ["T1", "T2", "T3", "T4"]
+	var rows: Array = []
+	var day := 0
+	for i in range(clubs.size()):
+		for j in range(i + 1, clubs.size()):
+			day += 1
+			var goals := [1, 1] if j < 3 else [i + 2, 0]
+			rows.append(["tb-%d" % day, day, clubs[i], clubs[j], goals[0], goals[1]])
+	for row in rows:
+		PLDatabase.execute("INSERT INTO league_fixture (id, competition_id, matchday, kickoff, "
+			+ "home_club_id, away_club_id, home_goals, away_goals, status, stage) "
+			+ "VALUES (?, 'ACL2', ?, '2026-09-15', ?, ?, ?, ?, 'played', 'TB');", row)
+	var table := LeagueAfcTable.group("ACL2", "TB", clubs)
+	assert_eq(table.size(), 4, "the tie-break table lost a club")
+	assert_eq(str((table[3] as Dictionary)["club_id"]), "T4", "the pointless club is not last")
+	assert_eq(str((table[0] as Dictionary)["club_id"]), "T3", "goal difference did not break the h2h tie")
+	var level := LeagueAfcTable.league("ACL2", "NONE", ["T1", "T2"])
+	assert_eq(level.size(), 2, "an unplayed league table lost a club")
+	assert_eq(LeagueAfcTable.fair_play("ACL2", "TB", []), {}, "no clubs should have no fair play")
+
+
+func test_guards_and_the_facade_answer_for_afc() -> void:
+	var season = _fresh("afc_guards")
+	LeagueAfcState.start(null)
+	assert_eq(LeagueAfcState.pump(null), 0, "a null season pumped")
+	LeagueAfcState.after_played(null, {})
+	LeagueAfcState.after_played(season, {"competition_id": "UCL", "stage": "QF"})
+	var table_fx := {"id": "x", "competition_id": "ACLE", "stage": "LS"}
+	assert_eq(LeagueAfcState.simulate_table(null, table_fx, [], []), {}, "a null season simulated")
+	assert_eq(LeagueAfcState.record_auto(season, table_fx, 1, 0), {}, "a table match became a tie")
+	assert_eq(LeagueUefaState.record_decider(season, table_fx, MatchDeciderSheet.new()), {},
+		"a table match took a decider")
+	assert_eq(LeagueContinental.ids_of("AFC"), ["ACLE", "ACL2"], "the AFC ids drifted")
+	assert_eq(LeagueContinental.ids_of("CONMEBOL").size(), 3, "the CONMEBOL ids drifted")
+	assert_eq(LeagueContinental.night_label("UCL"), "UEFA NIGHT", "the UEFA night label drifted")
+	assert_eq(LeagueContinental.stage_label("ACLE"), LeagueAfc.stage_label("ACLE"),
+		"the facade lost the AFC stage label")
+	assert_true(LeagueContinental.table_fixture(table_fx), "an ACLE LS match is not a table match")
+	assert_true(LeagueContinental.table_fixture({"competition_id": "UCL", "stage": "LP"}),
+		"a UCL league phase match is not a table match")
+	assert_true(LeagueContinental.tie_fixture({"competition_id": "ACLE", "stage": "PS"}),
+		"an ACLE preliminary is not a tie")
+	var card := LeagueAfc.card(season.save, "ACLE")
+	assert_eq(str(card.get("stage", "")), "PRELIMINARY", "the ACLE card lost its stage")
+	assert_gt(int(card.get("alive", 0)), 0, "the ACLE card lost its alive count")
+	assert_true(LeagueAfc.tonight(season.save) is Array, "tonight should return an array")
+	assert_eq(LeagueAfc.holder(season.save, "ACL2"), "JPN-GAM1", "the ACL2 holder drifted")
+	season.save.put_meta(LeagueAfc.HOLDER_META % "ACL2", "KOR-ULS1")
+	assert_eq(LeagueAfc.holder(season.save, "ACL2"), "KOR-ULS1", "the holder seam was ignored")
+
+
 func _pull_forward(season, stage: String) -> void:
 	PLDatabase.execute("UPDATE league_fixture SET kickoff = ? WHERE competition_id IN "
 		+ "('ACLE', 'ACL2') AND stage = ?;", [season.save.current_date(), stage])
