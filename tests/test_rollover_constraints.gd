@@ -185,6 +185,11 @@ func test_the_trace_key_belongs_to_the_seam() -> void:
 		"the domain kept its own trace key")
 
 
+func test_the_rollover_runs_the_feeder_oracle() -> void:
+	assert_true((ConstraintOracles.REGISTRY.get("rollover", []) as Array).has("feeder-network"),
+		"the rollover does not run the feeder-network oracle")
+
+
 func test_a_real_rollover_writes_one_row_per_declared_step() -> void:
 	var season = _fresh("clean_rollover")
 	var result := SeasonRollover.apply(season)
