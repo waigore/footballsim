@@ -548,7 +548,7 @@
   "prospect_max_age": 21,
   "prospect_potential_gap": 3,
   "prospect_weights": {"multi_club": 3.0, "affiliation": 3.0, "scouting_pact": 2.0, "corridor": 1.5, "base": 1.0},
-  "bridge_tiers": {"AUT": [1], "BEL": [1], "ESP": [2], "NED": [1], "POR": [1]},
+  "bridge_leagues": ["ABL", "ER", "JP", "LL2", "LP1"],
   "corridors": {
    "ARG": ["ESP", "ITA", "POR", "BEL", "NED", "ENG", "AUT"],
    "BRA": ["POR", "ESP", "ENG", "FRA", "ITA", "NED", "BEL"],

@@ -25,21 +25,11 @@ static func eligible_buyer(club_id: String) -> bool:
 	var country := str(row.get("country", ""))
 	if int(row.get("stub", 1)) != 0 or not MarketPipeline.european(country):
 		return false
-	var tier := LeagueTiers.tier_of(str(row.get("competition_id", ""))) + 1
-	if tier <= 0:
-		return false
-	if tier == 1:
+	var competition_id := str(row.get("competition_id", ""))
+	if LeagueTiers.tier_of(competition_id) == 0:
 		return true
-	var bridge: Variant = MarketRules.section("pipeline").get("bridge_tiers", {})
-	if not bridge is Dictionary:
-		return false
-	var tiers: Variant = (bridge as Dictionary).get(country, [])
-	if not tiers is Array:
-		return false
-	for allowed in tiers:
-		if int(allowed) == tier:
-			return true
-	return false
+	var bridge: Variant = MarketRules.section("pipeline").get("bridge_leagues", [])
+	return bridge is Array and (bridge as Array).has(competition_id)
 
 
 static func candidates(day: String, club_id: String, median: int, seed_value: int) -> Array:
