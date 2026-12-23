@@ -20,6 +20,7 @@ const PLAYOFF_ENTRY := {
 	"czech_barrage": "BARRAGE",
 	"norway_step_ladder": "ROUND 1",
 	"poland_pl1": "SEMI-FINALS",
+	"japan_playoff": "SEMI-FINALS",
 }
 
 const LADDER_NOTE := "POINTS GAP / PERIOD TITLES / PROMEDIO HELD AS LIVE"
@@ -240,6 +241,11 @@ static func notes(competition_id: String, rules: Dictionary) -> Array:
 		out.append("PZPN HEAD-TO-HEAD · NO DECIDER MATCH")
 		if str(rules.get("playoff_format", "")) == PolishPlayoff.FORMAT:
 			out.append("I LIGA · 3RD–6TH SINGLE-LEG PLAY-OFFS · HIGHER SEED HOSTS")
+	if LeagueTiers.country_of(competition_id) == "Japan":
+		out.append("J.LEAGUE HEAD-TO-HEAD · ONLY ONCE BOTH MEETINGS ARE PLAYED")
+		if str(rules.get("playoff_format", "")) == JapanPlayoff.FORMAT:
+			out.append("J2 · 3RD–6TH SINGLE-LEG PLAY-OFFS · HIGHER SEED HOSTS "
+				+ "· LEVEL AFTER 90 → HIGHER SEED")
 	if bool(rules.get("closed", false)):
 		out.append("CLOSED LEAGUE · NO PROMOTION OR RELEGATION")
 	if LeagueTiers.below(competition_id) != "":
