@@ -9,7 +9,7 @@
 | `data/fc_sheet.csv` | Sofifa EA FC 26 sub-stats and card extras |
 | `data/fc_ratings.json` | Face/positional weights and synthesis |
 | `data/pl_scoring_envelope.json` | PL scoring bands and the frozen 1X2 Poisson baseline |
-| `user://cache/pl_seed_v<N>.sqlite` | Per-version working copy; in-sim stats land here |
+| `user://cache/pl_seed_v<N>.sqlite` | Per-version working copy with in-sim stats |
 
 A `db_version` bump clears cache and stats.
 
@@ -44,6 +44,9 @@ Sweden: curated `ASV`/`SUP` (16 each, 30 MDs) from `fc_sheet.csv`; 64-club
 `SVC` over 32 stubs
 ([#2364](https://github.com/waigore/footballsim/issues/2364)).
 
+AFC: `ACLE`/`ACL2` (67 entrants, 53 stubs; `afc_club_order`)
+([#2292](https://github.com/waigore/footballsim/issues/2292)).
+
 ## Tool
 
 ```bash
@@ -53,17 +56,17 @@ python tools/seed/seed.py pl-snapshot remap
 python tools/seed/seed.py pl-snapshot systems --competition all --bump-version
 python tools/seed/seed.py pl-snapshot cups --bump-version
 python tools/seed/seed.py pl-snapshot ratings --bump-version
+python tools/seed/seed.py pl-snapshot afc --bump-version
 python tools/seed/seed.py pl-snapshot build
 python tools/seed/seed.py pl-snapshot verify
 ```
 
-- **One source per run.** `seed` builds clubs and squads from ESPN; ratings
-  survive a refresh.
+- **One source per run.** `seed` builds ESPN clubs and squads; ratings survive.
 - `fetch` rewrites table, fixtures, identity and season figures; `systems` infers
   each manager's shape; `cups` adds the catalogue, stubs and pools.
 - `ratings` remaps `data/fc_sheet.csv` and derives every card.
-- `build` writes the seed; `verify` checks counts, ids, starters, pools, cards
-  and versions.
+- `build` writes the seed; `verify` checks counts, ids, starters, pools, cards,
+  versions.
 
 ## Manager systems
 
@@ -100,6 +103,6 @@ godot --headless --path . --script res://tools/sim/poisson_calibrate.gd
 | `season_stat`, `career_stat` | Real figures (`-1` = absent) |
 | `sim_player_stat`, `sim_club_stat` | The sim's own record, written after full time |
 
-`PLRepository` reads it. Cards re-derive from `subs`; wiki
+`PLRepository` reads it. Cards derive from `subs`; wiki
 [player-attributes](https://github.com/waigore/footballsim/wiki/player-attributes)
 is the SoT.
