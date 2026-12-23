@@ -88,10 +88,12 @@ static func cup(season: LeagueSeason, competition_id: String, round_id: String) 
 		"pending_draw": false, "inactive": true, "draw": {}, "field": "",
 	}
 	var active := LeagueCupActive.ids(season.save) if season != null and season.save != null else []
-	if not active.has(competition_id):
+	var finals := not active.has(competition_id) and LeagueFinalsRules.has_finals(competition_id)
+	if not active.has(competition_id) and not finals:
 		return base
-	var rounds := LeagueCupState.bracket(competition_id)
-	var stage := LeagueCupState.stage(competition_id)
+	var rounds := LeagueFinalsSeries.bracket(competition_id) if finals \
+		else LeagueCupState.bracket(competition_id)
+	var stage := "" if finals else LeagueCupState.stage(competition_id)
 	var interest := LeagueInterestMark.set_of(
 		season.record.interest.interests() if season != null and season.record != null else [])
 	var chosen := round_id
@@ -117,7 +119,8 @@ static func cup(season: LeagueSeason, competition_id: String, round_id: String) 
 				or interest.has(str(tie.get("away", "")))
 			decorated.append(copy)
 		rail.append({
-			"id": rid, "name": stage_name(competition_id, rid), "date": str(row.get("date", "")),
+			"id": rid, "name": str(row.get("name", "")) if finals else stage_name(competition_id, rid),
+			"date": str(row.get("date", "")), "venue": CupHosting.venue_for(competition_id, rid),
 			"count": decorated.size(), "complete": bool(row.get("complete", false)),
 			"selected": rid == chosen, "legs": int(row.get("legs", 1)),
 			"drawn": LeagueCup.has_round(competition_id, rid), "ties": decorated,
@@ -127,6 +130,8 @@ static func cup(season: LeagueSeason, competition_id: String, round_id: String) 
 	base["rounds"] = rail
 	base["ties"] = ties
 	base["chosen"] = chosen
+	if finals:
+		return finals_view(season, competition_id, base)
 	base["stage"] = stage
 	base["stage_name"] = stage_name(competition_id, chosen)
 	base["next_date"] = next_date(competition_id)
@@ -138,6 +143,23 @@ static func cup(season: LeagueSeason, competition_id: String, round_id: String) 
 	base["draw"] = draw(season, competition_id, chosen)
 	base["interests"] = season.record.interest.interests() if season != null \
 		and season.record != null else []
+	return base
+
+
+static func finals_view(season: LeagueSeason, competition_id: String, base: Dictionary) -> Dictionary:
+	base["name"] = "%s FINALS" % str(base["name"]).to_upper()
+	base["inactive"] = false
+	var index := LeagueFinalsSeries.season_index(season, competition_id)
+	for row in LeagueFinalsSeries.honours(season.save, competition_id):
+		if int((row as Dictionary)["season_index"]) == index:
+			base["winner"] = LeagueTie.club_name(str((row as Dictionary)["champions"]))
+	var clubs := {}
+	for row in base["rounds"]:
+		for tie in (row as Dictionary)["ties"]:
+			clubs[str(tie["home"])] = true
+			clubs[str(tie["away"])] = true
+	base["clubs"] = clubs.size()
+	base["interests"] = season.record.interest.interests() if season.record != null else []
 	return base
 
 
