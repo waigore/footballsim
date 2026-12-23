@@ -10,17 +10,16 @@ const GREEK_LEAGUES := ["GSL", "GSL2"]
 
 static func ids(save: LeagueSave) -> Array:
 	var out := LeagueCup.active_ids(save)
-	if save == null or str(save.meta.get("cups", "off")) != "on":
+	if not LeagueCup.cups_enabled(save):
 		return out
-	var off := str(save.meta.get("cups_off", ""))
-	_attach(out, save, off, "Scotland", SCOTTISH_LEAGUES, SCOTTISH)
-	_attach(out, save, off, "Greece", GREEK_LEAGUES, GREEK)
+	_attach(out, save, "Scotland", SCOTTISH_LEAGUES, SCOTTISH)
+	_attach(out, save, "Greece", GREEK_LEAGUES, GREEK)
 	return out
 
 
-static func _attach(out: Array, save: LeagueSave, off: String, country: String,
+static func _attach(out: Array, save: LeagueSave, country: String,
 		leagues: Array, cups: Array) -> void:
-	if ("," + off + ",").find("," + country + ",") >= 0:
+	if not LeagueCup.country_cups_enabled(save, country):
 		return
 	var active := false
 	for league_id in leagues:

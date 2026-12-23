@@ -168,17 +168,14 @@ func _rebuild_competitions() -> void:
 	var pools: Variant = 0
 	if not _scoped():
 		pools = LeagueCupPools.rebuild(season, played_index, winners, runners)
-		TurkeyCupPools.rebuild(season, played_index, winners, runners)
-		CountryCupPools.rebuild(season, "Australia", played_index, winners, runners)
-		CountryCupPools.rebuild(season, "Japan", played_index, winners, runners)
-		CountryCupPools.rebuild(season, "South Korea", played_index, winners, runners)
+		for country in ["Turkey", "Australia", "Japan", "South Korea"]:
+			CountryCupPools.rebuild(season, country, played_index, winners, runners)
 	elif hemisphere == SeasonHemisphere.EUROPE:
 		pools = int(LeagueCupPools.rebuild(season, played_index, winners, runners)
 			.get("written", 0))
-		pools = int(pools) + int(TurkeyCupPools.rebuild(
-			season, played_index, winners, runners).get("written", 0))
-		pools = int(pools) + int(CountryCupPools.rebuild(
-			season, "Japan", played_index, winners, runners).get("written", 0))
+		for country in ["Turkey", "Japan"]:
+			pools = int(pools) + int(CountryCupPools.rebuild(
+				season, country, played_index, winners, runners).get("written", 0))
 	elif hemisphere == SeasonHemisphere.AUSTRALIA:
 		pools = int(CountryCupPools.rebuild(season, "Australia", played_index, winners, runners)
 			.get("ok", false))
@@ -355,14 +352,7 @@ func _reset_market() -> void:
 
 
 static func cup_winners() -> Dictionary:
-	var out := {}
-	for row in PLDatabase.rows("SELECT DISTINCT competition_id FROM cup_tie;"):
-		var competition_id := str(row["competition_id"])
-		if not LeagueCup.is_cup(competition_id):
-			continue
-		var winner := LeagueCupState.winner(competition_id)
-		if winner != "":
-			out[competition_id] = winner
+	var out := _cup_places(true)
 	var active := LeagueSeason.active
 	if active != null:
 		out.merge(EuropePlayoffs.winners(SeasonSettle.stored_payload(active)), true)
@@ -370,14 +360,19 @@ static func cup_winners() -> Dictionary:
 
 
 static func cup_runners() -> Dictionary:
+	return _cup_places(false)
+
+
+static func _cup_places(winner: bool) -> Dictionary:
 	var out := {}
 	for row in PLDatabase.rows("SELECT DISTINCT competition_id FROM cup_tie;"):
 		var competition_id := str(row["competition_id"])
 		if not LeagueCup.is_cup(competition_id):
 			continue
-		var runner := LeagueCupState.runner_up(competition_id)
-		if runner != "":
-			out[competition_id] = runner
+		var club := LeagueCupState.winner(competition_id) if winner \
+			else LeagueCupState.runner_up(competition_id)
+		if club != "":
+			out[competition_id] = club
 	return out
 
 

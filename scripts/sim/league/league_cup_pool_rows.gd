@@ -115,6 +115,50 @@ static func _pair(competition_id: String, played_index: int, winners: Dictionary
 	]
 
 
+static func supercup_rows(competition_id: String, league_id: String, league_label: String,
+		cup_id: String, cup_label: String, played_index: int, winners: Dictionary,
+		runners: Dictionary, label_empty_slot: bool = false) -> Array:
+	var table := places(played_index, league_id)
+	if table.is_empty():
+		return []
+	var sources: Array = ["%s 1ST" % league_label, "%s 2ND" % league_label,
+		"%s WINNER" % cup_label, "%s RUNNER-UP" % cup_label]
+	var clubs: Array = [
+		str(table[0]) if table.size() > 0 else "",
+		str(table[1]) if table.size() > 1 else "",
+		str(winners.get(cup_id, "")),
+		str(runners.get(cup_id, "")),
+	]
+	var slots: Array = [null, null, null, null]
+	var used := {}
+	for i in range(sources.size()):
+		var club_id := str(clubs[i])
+		if club_id != "" and not used.has(club_id):
+			used[club_id] = true
+			slots[i] = _row(competition_id, club_id, "SF", str(sources[i]))
+	var cursor := 0
+	for i in range(sources.size()):
+		if slots[i] != null:
+			continue
+		while cursor < table.size() and used.has(str(table[cursor])):
+			cursor += 1
+		if cursor >= table.size():
+			break
+		var fallback := str(table[cursor])
+		cursor += 1
+		used[fallback] = true
+		var source := str(sources[i])
+		if label_empty_slot or str(clubs[i]) != "":
+			var label := "%s %s" % [league_label, LeagueEuropeEntries.ordinal(cursor)]
+			source = "%s · %s" % [source, label]
+		slots[i] = _row(competition_id, fallback, "SF", source)
+	var rows: Array = []
+	for slot in slots:
+		if slot != null:
+			rows.append(slot)
+	return rows
+
+
 static func _tier(league_id: String, played_index: int, exclude := "") -> Array:
 	var present := {}
 	for row in PLDatabase.rows(
