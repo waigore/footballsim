@@ -143,11 +143,4 @@ static func _fallback_source(cup_winner: String, fifth: String) -> String:
 
 
 static func ordinal(place: int) -> String:
-	match place:
-		1:
-			return "1ST"
-		2:
-			return "2ND"
-		3:
-			return "3RD"
-	return "%dTH" % place
+	return LeagueEuropePicks.ordinal(place)

@@ -204,11 +204,7 @@ static func carried(iso: String, taken: Dictionary) -> String:
 
 
 static func ordinal(place: int) -> String:
-	match place:
-		1:
-			return "1ST"
-		2:
-			return "2ND"
-		3:
-			return "3RD"
-	return "%dTH" % place
+	var tail := "TH"
+	if place % 100 < 11 or place % 100 > 13:
+		tail = {1: "ST", 2: "ND", 3: "RD"}.get(place % 10, "TH")
+	return "%d%s" % [place, tail]

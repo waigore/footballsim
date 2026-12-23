@@ -7,6 +7,7 @@ const PROVISIONAL_TAG := "PROVISIONAL"
 const UNLISTED_TAG := "UNLISTED"
 const PARTNER_TAG := "PN EXEMPT"
 const FOREIGN_TAG := "FOREIGN"
+const CAP_CURRENCY := "AUD"
 
 
 static func summary(club_id: String) -> Dictionary:
@@ -80,7 +81,8 @@ static func australia_lines(registration: Dictionary) -> Array:
 	if int(registration.get("visa_cap", -1)) < 0:
 		return []
 	var lines: Array = [
-		["ROSTER MIN", "%d · ONE GOALKEEPER" % int(registration["roster_min"]), false],
+		["ROSTER MIN", "%d · AT LEAST %d GOALKEEPERS" % [int(registration["roster_min"]),
+			MarketRepair.KEEPER_MIN], false],
 		["VISA", "%d / %d · U20 %d / %d" % [int(registration["visa"]),
 			int(registration["visa_cap"]), int(registration["visa_u20"]),
 			int(registration["visa_u20_cap"])], false],
@@ -89,9 +91,9 @@ static func australia_lines(registration: Dictionary) -> Array:
 	if cap < 0:
 		return lines
 	var used := int(registration["cap_used"])
-	lines.append(["SALARY CAP", "%s / %s" % [MarketCurrency.format(used),
-		MarketCurrency.format(cap)], used > cap])
-	lines.append(["HEADROOM", MarketCurrency.format(cap - used), false])
+	lines.append(["SALARY CAP", "%s / %s" % [MarketCurrency.format(used, CAP_CURRENCY),
+		MarketCurrency.format(cap, CAP_CURRENCY)], used > cap])
+	lines.append(["HEADROOM", MarketCurrency.format(cap - used, CAP_CURRENCY), false])
 	var marquee := str(registration.get("marquee", ""))
 	var name := WikiModel.repo().player_name(marquee) if marquee != "" else ""
 	lines.append(["MARQUEE", name.to_upper() if name != "" else "NONE", false])

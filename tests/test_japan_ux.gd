@@ -60,6 +60,10 @@ func test_the_rules_notes_name_the_winter_break_and_no_extra_time() -> void:
 		season.save.rules_for("J2L"))))
 	assert_true(j2.contains("NO EXTRA TIME OR PENALTIES"), "the J2 play-off lost its rule")
 	assert_true(j2.contains("WINTER BREAK"), "the J2 winter break is missing")
+	var notes := CompetitionProjectionJapan.rule_notes("J2L", season.save.rules_for("J2L"))
+	assert_eq(notes.size(), 2, "the J2 rule notes did not keep both Japan lines")
+	assert_eq(CompetitionProjectionJapan.rule_notes("PL", {}), [],
+		"the Japan tiebreak leaked into England")
 
 
 func test_the_j1_podium_section_lists_asian_places() -> void:

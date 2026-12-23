@@ -9,6 +9,9 @@ const DOMAIN := "feeder-network"
 const ID_SHAPE := "C-FEED-01"
 const ID_RETAINER := "C-FEED-02"
 const ID_LOANS := "C-FEED-04"
+const ID_SELL_ON := FeederPipelineChecks.ID_SELL_ON
+const ID_RESIDENCY := FeederPipelineChecks.ID_RESIDENCY
+const ID_LOAN_BACK := FeederPipelineChecks.ID_LOAN_BACK
 
 static var assert_on_breach := false
 
@@ -22,11 +25,14 @@ static func scan(scope: String, _ctx: Dictionary = {}) -> Dictionary:
 	found.append_array(_shape())
 	found.append_array(_retainers())
 	found.append_array(_loans())
+	found.append_array(FeederPipelineChecks.sell_on())
+	found.append_array(FeederPipelineChecks.residency())
+	found.append_array(FeederPipelineChecks.loan_back())
 	return _finish(scope, found)
 
 
 static func checked_ids() -> Array:
-	return [ID_SHAPE, ID_RETAINER, ID_LOANS]
+	return [ID_SHAPE, ID_RETAINER, ID_LOAN_BACK, ID_LOANS, ID_SELL_ON, ID_RESIDENCY]
 
 
 static func registry_counts() -> Dictionary:

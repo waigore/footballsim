@@ -19,14 +19,14 @@ static func starred(screen: Object) -> Dictionary:
 
 
 static func band(screen: Object, key: String, rows: Array, page_size: int,
-		id_key: String = "player_id") -> Dictionary:
-	var marks := starred(screen)
-	var pinned: Array = MarketPin.partition(rows, marks, id_key)
+		id_key: String = "player_id", marks: Variant = null) -> Dictionary:
+	var pinned_marks: Dictionary = starred(screen) if marks == null else marks
+	var pinned: Array = MarketPin.partition(rows, pinned_marks, id_key)
 	var page_map: Dictionary = screen.state.market_pages
 	var index := int(page_map.get(key, 0))
 	var out := MarketPin.page(pinned, index, page_size)
 	out["key"] = key
-	out["starred"] = marks
+	out["starred"] = pinned_marks
 	out["page_size"] = page_size
 	return out
 
@@ -63,13 +63,16 @@ static func hub(screen: Object) -> Dictionary:
 	for window in windows:
 		if bool((window as Dictionary).get("open", false)):
 			open_one = true
-	var news := band(screen, "news", MarketNews.feed(index, WIDE), NEWS_HUB_PAGE)
-	var loans := band(screen, "loans", all_loans(), LOAN_PAGE)
-	var agents := band(screen, "free", free_agents(WIDE), FREE_PAGE, "id")
-	var movers_page := band(screen, "movers", movers(index, WIDE), MOVER_PAGE, "player_id")
-	var war_page := band(screen, "wars", wars(index, WIDE), WAR_PAGE)
-	var recent_page := band(screen, "recent_wars", recent_wars(index, day, 7), WAR_PAGE)
-	var links_page := band(screen, "links", ClubLinkFlows.networks(), LINK_PAGE, "hub_id")
+	var marks := starred(screen)
+	var news := band(screen, "news", MarketNews.feed(index, WIDE), NEWS_HUB_PAGE,
+		"player_id", marks)
+	var loans := band(screen, "loans", all_loans(), LOAN_PAGE, "player_id", marks)
+	var agents := band(screen, "free", free_agents(WIDE), FREE_PAGE, "id", marks)
+	var movers_page := band(screen, "movers", movers(index, WIDE), MOVER_PAGE, "player_id", marks)
+	var war_page := band(screen, "wars", wars(index, WIDE), WAR_PAGE, "player_id", marks)
+	var recent_page := band(screen, "recent_wars", recent_wars(index, day, 7), WAR_PAGE,
+		"player_id", marks)
+	var links_page := band(screen, "links", ClubLinkFlows.networks(), LINK_PAGE, "hub_id", marks)
 	return {
 		"date": day, "season_index": index, "windows": windows, "any_open": open_one,
 		"news": news["rows"], "news_page": news,
@@ -291,6 +294,7 @@ static func deal(screen: Object) -> Dictionary:
 		"agent_text": MarketCurrency.format(int(deal.get("agent_fee", 0))),
 		"bonus_text": MarketCurrency.format(int(deal.get("signing_bonus", 0))),
 		"sell_on_text": "%d%%" % int(round(float(deal.get("sell_on", 0.0)) * 100.0)),
+		"loan_back_text": MarketDealCopy.loan_back(MarketLoanBack.of_deal(deal_id), club_name(from_id)),
 		"years": int(deal.get("years", 1)),
 		"clears_on": str(deal.get("clears_on", "")),
 		"details": bool(panels.get("details", false)),

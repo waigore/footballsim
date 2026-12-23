@@ -25,7 +25,7 @@ static func blocks(club_id: String) -> Array:
 	out.append({"k": "door", "items": forge_doors(club_id, names)})
 	if WikiLinkDoors.notice != "":
 		out.append({"k": "kv", "items": [["FORGE", WikiLinkDoors.notice, true]]})
-	out.append_array(_flow_blocks(club_id))
+	out.append_array(_flow_blocks(club_id, links))
 	return out
 
 
@@ -95,11 +95,11 @@ static func _links_table(links: Array, club_id: String, names: Dictionary) -> Di
 		"widths": [0.13, 0.27, 0.18, 0.42], "text_cols": [0, 1, 2, 3], "rows": rows}
 
 
-static func _flow_blocks(club_id: String) -> Array:
+static func _flow_blocks(club_id: String, links: Array) -> Array:
 	var since := 0
 	if LeagueSave.current != null:
 		since = maxi(LeagueSave.current.season_index() - FLOW_SEASONS + 1, 0)
-	var moves := ClubLinkFlows.club_moves(club_id, since)
+	var moves := ClubLinkFlows.club_moves_for(club_id, links, since)
 	if moves.is_empty():
 		return []
 	var rows: Array = []
