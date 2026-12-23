@@ -20,6 +20,7 @@ const PLAYOFF_ENTRY := {
 	"czech_barrage": "BARRAGE",
 	"norway_step_ladder": "ROUND 1",
 	"poland_pl1": "SEMI-FINALS",
+	"korea_playoff": "PLAY-OFFS",
 	"japan_playoff": "SEMI-FINALS",
 }
 
