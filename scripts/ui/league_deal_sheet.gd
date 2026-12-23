@@ -25,6 +25,8 @@ func _layout(items: Array, vp: Vector2, view: Dictionary, start: float, row_h: f
 		"label": player}, 24.0)
 	name_lead(title, player, pid, 16)
 	_verdict(items, lane, view)
+	if str(view.get("loan_back_text", "")) != "":
+		lane.note(items, str(view["loan_back_text"]), 22.0, 4.0)
 	_briefing(items, lane, view)
 	_route_package(items, lane, view, vp, touch)
 	_compliance(items, lane, view, touch)
@@ -174,6 +176,7 @@ func _verbs(view: Dictionary) -> Array:
 	var act := bool(view.get("can_act", false))
 	return [
 		{"verb": "force", "label": "FORCE THE DEAL", "disabled": not act},
+		{"verb": "forceback", "label": "FORCE BUY + LOAN BACK", "disabled": not act},
 		{"verb": "block", "label": "BLOCK THE DEAL", "disabled": not act},
 		{"verb": "rewrite", "label": "REWRITE TERMS", "disabled": not act},
 	]

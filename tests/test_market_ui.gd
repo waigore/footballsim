@@ -279,7 +279,7 @@ func test_the_inspector_names_the_state_the_reason_and_the_god_doors() -> void:
 			package = item
 		if item.get("seller_flag") != null and item.get("buyer_flag") != null:
 			flagged += 1
-	assert_eq(doors, 3, "the inspector lost FORCE, BLOCK or REWRITE")
+	assert_eq(doors, 4, "the inspector lost FORCE, FORCE + LOAN BACK, BLOCK or REWRITE")
 	assert_eq(terms, 0, "the inspector still paints kv term rows")
 	assert_true(verdict, "the inspector lost its verdict strip")
 	assert_false(route.is_empty(), "the inspector lost its route card")
@@ -595,6 +595,48 @@ func test_the_club_and_player_pages_read_the_list_and_contract() -> void:
 			if str((pair as Array)[0]) == "REGISTRATION":
 				has_registration = true
 	assert_true(has_registration, "the player page carries no registration state")
+
+
+func test_a_loan_back_deal_and_a_residency_strip_read_on_their_sheets() -> void:
+	var season := _open()
+	var fake := _fake(season)
+	var clubs := _clubs()
+	var from := str(clubs[8])
+	var player := _player_at(from)
+	fake.deal_id = _propose(season, from, str(clubs[9]), player, _terms(player))
+	LeagueMarketDoors.god(fake, "forceback:" + str(fake.deal_id))
+	var view := LeagueMarketView.deal(fake)
+	assert_eq(str(view.get("state", "")), MarketDealRecords.SIGNED, "the loan-back did not sign")
+	var line := str(view.get("loan_back_text", ""))
+	assert_true(line.begins_with("LOANED BACK TO "), "the deal lost its loan-back line: %s" % line)
+	var painted := false
+	for item in LeagueDealSheet.new().layout(Vector2(913, 411), view):
+		if str((item as Dictionary).get("label", "")) == line:
+			painted = true
+	assert_true(painted, "the deal sheet did not paint the loan-back line")
+	assert_true(MarketDealCopy.loan_back({"status": "returned"}, "Club").ends_with("THE BUYER"),
+		"an ended loan-back still reads as live")
+	assert_eq(MarketDealCopy.loan_back({}, "Club"), "", "a plain deal grew a loan-back line")
+	PLDatabase.execute("INSERT OR REPLACE INTO player_residency (player_id, association, days, "
+		+ "threshold_days, checked_on, granted_on, nationality) VALUES (?, 'ESP', 365, 730, ?, "
+		+ "'', '');", [player, DATE])
+	var page := WikiPlayer.page(player)
+	var strip := ""
+	var bar := ""
+	for block in page.get("blocks", []):
+		var row: Dictionary = block
+		if str(row.get("k", "")) == "note" and str(row.get("text", "")).begins_with("["):
+			bar = str(row.get("text", ""))
+		for pair in row.get("items", []) if str(row.get("k", "")) == "kv" else []:
+			if str((pair as Array)[0]) == "EU RESIDENCY":
+				strip = str((pair as Array)[1])
+	assert_eq(strip, "1.0 / 2.0 YRS · ESP", "the player page lost the residency clock")
+	assert_true(bar.contains("NEXT MILESTONE: EU-EXEMPT"), "the residency bar lost its milestone")
+	var granted := {"days": 800, "threshold_days": 730, "granted_on": DATE, "nationality": "Spain"}
+	assert_true(MarketDealCopy.residency(granted).begins_with("EU-EXEMPT · SPAIN"),
+		"a granted passport does not read as exempt")
+	assert_eq(MarketDealCopy.residency_bar({"days": 0, "threshold_days": 730}, 4), "[....]",
+		"an empty clock drew a filled bar")
 
 
 func test_the_market_views_and_their_edge_states() -> void:
@@ -1398,6 +1440,10 @@ func test_every_god_verb_names_its_target_and_asks_first() -> void:
 	assert_eq(str(force.get("ok", "")), "FORCE", "the deal force lost its verb label")
 	assert_true(str(force.get("body", "")).contains("signs for"),
 		"the deal force does not state the move")
+	var back := LeagueMarketDoors.ask_copy(fake, "forceback")
+	assert_eq(str(back.get("ok", "")), "FORCE", "the loan-back force lost its verb label")
+	assert_true(str(back.get("body", "")).contains("on loan"),
+		"the loan-back force does not state the return loan")
 	var block := LeagueMarketDoors.ask_copy(fake, "block")
 	assert_eq(str(block.get("ok", "")), "BLOCK", "the deal block lost its verb label")
 	var rewrite := LeagueMarketDoors.ask_copy(fake, "rewrite")

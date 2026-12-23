@@ -188,6 +188,33 @@ static func check_result(check: Dictionary) -> String:
 	return detail.to_upper() if detail != "" else "OK"
 
 
+static func loan_back(row: Dictionary, seller_name: String) -> String:
+	if row.is_empty():
+		return ""
+	if str(row.get("status", "")) == MarketLoanRecords.ACTIVE:
+		return "LOANED BACK TO %s UNTIL %s" % [seller_name.to_upper(), str(row.get("until", ""))]
+	return "LOAN-BACK TO %s ENDED · NOW WITH THE BUYER" % seller_name.to_upper()
+
+
+static func residency(row: Dictionary) -> String:
+	var years := float(row.get("threshold_days", 0)) / 365.0
+	var held := minf(float(row.get("days", 0)) / 365.0, years)
+	if str(row.get("granted_on", "")) != "":
+		return "EU-EXEMPT · %s PASSPORT SINCE %s" % [str(row.get("nationality", "")).to_upper(),
+			str(row.get("granted_on", ""))]
+	return "%.1f / %.1f YRS · %s" % [held, years, str(row.get("association", ""))]
+
+
+static func residency_bar(row: Dictionary, width: int = 14) -> String:
+	var threshold := maxi(int(row.get("threshold_days", 0)), 1)
+	var filled := clampi(int(float(row.get("days", 0)) * float(width) / float(threshold)), 0, width)
+	var bar := "[%s%s%s]" % ["=".repeat(maxi(filled - 1, 0)), ">" if filled > 0 else "",
+		".".repeat(width - filled)]
+	if str(row.get("eta", "")) == "":
+		return bar
+	return "%s  NEXT MILESTONE: EU-EXEMPT (~%s)" % [bar, str(row.get("eta", ""))]
+
+
 static func permit(ovr: int, floor: int) -> String:
 	return "PERMIT · %d / %d" % [ovr, floor]
 
