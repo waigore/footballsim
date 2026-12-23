@@ -114,6 +114,19 @@ static func japan_lines(registration: Dictionary, club_id: String) -> Array:
 	]
 
 
+static func korea_lines(registration: Dictionary) -> Array:
+	var competition_id := str(registration.get("competition_id", ""))
+	if not MarketKorea.CAPS.has(competition_id):
+		return []
+	return [
+		["MATCHDAY", "MAX %d FOREIGN · FOREIGN GOALKEEPERS ALLOWED · CUP UNCAPPED"
+			% MarketKorea.league_cap(competition_id), false],
+		["FOREIGN", "%d · NO REGISTRATION LIMIT" % int(registration.get("non_eu", 0)), false],
+		["PLAY-OFFS", "PROMOTION-RELEGATION · MAX %d FOREIGN BOTH SIDES"
+			% MarketKorea.cross_cap(), false],
+	]
+
+
 static func nation_flags(club_id: String, competition_id: String) -> Dictionary:
 	var out := {}
 	if not MarketJapan.applies(competition_id):
