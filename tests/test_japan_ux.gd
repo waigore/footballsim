@@ -81,7 +81,9 @@ func test_the_levain_cup_lists_its_byes_and_the_emperors_cup_does_not() -> void:
 	assert_eq(LeagueCupView.byes_line(season.save, "EMPC"), "",
 		"the Emperor's Cup listed a crowd of late entrants")
 	assert_eq(LeagueCupView.byes_line(season.save, "NOPE"), "")
-	var seeded := str(LeagueCup.entrants("LEVC", "R2")[0])
+	var seeded := str(PLDatabase.row("SELECT member_id FROM competition_member WHERE "
+		+ "competition_id = 'LEVC' AND member_kind = 'club' AND role = 'R2' "
+		+ "ORDER BY member_id LIMIT 1;").get("member_id", ""))
 	season.save.put_meta(LeagueCupPools.META, JSON.stringify({"season": 0,
 		"entries": {"LEVC": {seeded: {"source": "J1 1ST"}}}}))
 	season.save.reload()
