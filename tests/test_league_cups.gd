@@ -448,6 +448,43 @@ func test_the_continental_facade_reads_the_cup_round_spine() -> void:
 			"%s continental completion left the cup spine" % competition_id)
 
 
+func test_every_competition_rule_reader_agrees_with_its_owner() -> void:
+	for row in PLDatabase.rows("SELECT id FROM competition ORDER BY rowid;"):
+		var cid := str((row as Dictionary).get("id", ""))
+		assert_eq(LeagueCup.rules(cid), CompetitionRules.rules(cid), "%s rules drifted" % cid)
+		assert_eq(LeagueCup.kind(cid), CompetitionRules.kind(cid), "%s kind drifted" % cid)
+		assert_eq(LeagueCup.is_cup(cid), CompetitionRules.is_cup(cid),
+			"%s cup flag drifted" % cid)
+		assert_eq(LeagueCup.rounds(cid), CompetitionRules.rounds(cid),
+			"%s rounds drifted" % cid)
+		assert_eq(LeagueUefa.rounds(cid), CompetitionRules.rounds(cid),
+			"%s continental rounds drifted" % cid)
+		assert_eq(LeagueUefa.round_ids(cid), CompetitionRules.round_ids(cid),
+			"%s round ids drifted" % cid)
+		assert_eq(LeagueConmebol.round_ids(cid), CompetitionRules.round_ids(cid),
+			"%s Conmebol round ids drifted" % cid)
+		assert_eq(LeagueUefa.league_phase(cid), CompetitionRules.league_phase(cid),
+			"%s league phase drifted" % cid)
+		assert_eq(LeagueUefa.league_clubs(cid), CompetitionRules.league_clubs(cid),
+			"%s league clubs drifted" % cid)
+		assert_eq(LeagueUefa.league_matches(cid), CompetitionRules.league_matches(cid),
+			"%s league matches drifted" % cid)
+		assert_eq(LeagueUefa.pots(cid), CompetitionRules.pots(cid), "%s pots drifted" % cid)
+		assert_eq(LeagueUefa.tier(cid), CompetitionRules.tier(cid), "%s tier drifted" % cid)
+		for round in CompetitionRules.rounds(cid):
+			var rid := str((round as Dictionary).get("id", ""))
+			assert_eq(LeagueCup.round_rule(cid, rid), CompetitionRules.round_rule(cid, rid),
+				"%s %s round rule drifted" % [cid, rid])
+			assert_eq(LeagueCup.round_index(cid, rid),
+				CompetitionRules.round_index(cid, rid), "%s %s index drifted" % [cid, rid])
+			assert_eq(LeagueCup.next_round(cid, rid), CompetitionRules.next_round(cid, rid),
+				"%s %s next round drifted" % [cid, rid])
+			assert_eq(LeagueConmebol.badge(rid), CompetitionRules.badge(rid),
+				"%s badge drifted" % rid)
+	assert_eq(LeagueCup.countries(), CompetitionRules.countries(),
+		"the cup country list drifted")
+
+
 func _sum_played(sql: String) -> int:
 	var total = PLDatabase.row(sql).get("n")
 	return int(total) if total != null else 0
@@ -476,8 +513,13 @@ func _sum_legs(legs: Array) -> int:
 	return total
 
 
+func _turkey_supercup(played_index: int, winners: Dictionary, runners: Dictionary) -> Array:
+	return LeagueCupPoolRows.supercup_rows("TSK", "TSL", "TSL", "TK", "TK",
+		played_index, winners, runners, true)
+
+
 func test_turkey_cup_rows_fall_back_to_the_finish_order() -> void:
-	assert_eq(TurkeyCupRows.super_cup_rows(778, {}, {}).size(), 0,
+	assert_eq(_turkey_supercup(778, {}, {}).size(), 0,
 		"an empty archive still fields a Super Kupa")
 	PLDatabase.transaction("BEGIN TRANSACTION;")
 	var pos := 0
@@ -490,7 +532,7 @@ func test_turkey_cup_rows_fall_back_to_the_finish_order() -> void:
 			[778, "TSL", str(row["id"]), str(row["name"]), pos, 100 - pos])
 	PLDatabase.transaction("COMMIT;")
 	var semis: Array = []
-	for row in TurkeyCupRows.super_cup_rows(778, {}, {}):
+	for row in _turkey_supercup(778, {}, {}):
 		semis.append(str(row["source"]))
 	assert_eq(semis, ["TSL 1ST", "TSL 2ND", "TK WINNER · TSL 3RD"],
 		"missing cup places do not cascade down the Super Lig finish")
@@ -523,7 +565,7 @@ func test_turkey_supercup_cascade_skips_clubs_holding_later_slots() -> void:
 	var table: Array = []
 	for row in SeasonArchive.table(779, "TSL"):
 		table.append(str(row["club_id"]))
-	var rows := TurkeyCupRows.super_cup_rows(779, {"TK": str(table[0])}, {"TK": str(table[2])})
+	var rows := _turkey_supercup(779, {"TK": str(table[0])}, {"TK": str(table[2])})
 	assert_eq(rows.size(), 4, "the cascaded Super Kupa field is not four clubs")
 	assert_eq(str(rows[0]["club"]), str(table[0]), "slot 1 is not TSL 1st")
 	assert_eq(str(rows[1]["club"]), str(table[1]), "slot 2 is not TSL 2nd")
@@ -535,6 +577,40 @@ func test_turkey_supercup_cascade_skips_clubs_holding_later_slots() -> void:
 		"slot 4 did not keep the TK runner-up")
 	assert_eq(str(rows[3]["source"]), "TK RUNNER-UP",
 		"slot 4 source did not stay TK RUNNER-UP")
+
+
+func test_the_spanish_supercopa_cascade_labels_its_fallbacks() -> void:
+	PLDatabase.transaction("BEGIN TRANSACTION;")
+	PLDatabase.execute("DELETE FROM season_archive WHERE season_index = ?;", [780])
+	var rows: Array = PLDatabase.rows(
+		"SELECT id, name FROM club WHERE competition_id = 'LL' AND stub = 0 ORDER BY id LIMIT 3;")
+	assert_eq(rows.size(), 3, "the seed has too few La Liga clubs")
+	for i in range(rows.size()):
+		var row: Dictionary = rows[i]
+		PLDatabase.execute(
+			"INSERT OR REPLACE INTO season_archive (season_index, competition_id, club_id, "
+			+ "club_name, position, points) VALUES (?, ?, ?, ?, ?, ?);",
+			[780, "LL", str(row["id"]), str(row["name"]), i + 1, 90 - i])
+	PLDatabase.transaction("COMMIT;")
+	var table: Array = []
+	for row in SeasonArchive.table(780, "LL"):
+		table.append(str(row["club_id"]))
+	var open_rows := LeagueCupPoolRows.supercup_rows("SCE", "LL", "LALIGA", "CDR", "COPA",
+		780, {}, {})
+	assert_eq(open_rows.size(), 3, "an open cup slot did not fall back to the league table")
+	assert_eq(str((open_rows[2] as Dictionary)["source"]), "COPA WINNER",
+		"an empty cup slot gathered a league label")
+	var overlap := LeagueCupPoolRows.supercup_rows("SCE", "LL", "LALIGA", "CDR", "COPA",
+		780, {"CDR": str(table[0])}, {"CDR": str(table[1])})
+	assert_eq(overlap.size(), 3, "a duplicated cup place did not cascade to third")
+	assert_eq(str((overlap[2] as Dictionary)["source"]), "COPA WINNER · LALIGA 3RD",
+		"a duplicated cup place did not record the league fallback")
+	var mixed := LeagueCupPoolRows.supercup_rows("SCE", "LL", "LALIGA", "CDR", "COPA",
+		780, {"CDR": str(table[0])}, {"CDR": str(table[2])})
+	assert_eq(mixed.size(), 3, "a mixed overlap and runner-up pair lost a club")
+	assert_eq(str((mixed[2] as Dictionary)["source"]), "COPA RUNNER-UP",
+		"a later direct qualifier did not keep its slot")
+	PLDatabase.execute("DELETE FROM season_archive WHERE season_index = ?;", [780])
 
 
 func test_the_super_kupa_draw_falls_back_when_the_pins_do_not_apply() -> void:
