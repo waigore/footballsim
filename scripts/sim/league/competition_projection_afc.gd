@@ -31,7 +31,11 @@ static func entries(season: LeagueSeason, rows: Array) -> Dictionary:
 
 
 static func places(season: LeagueSeason, rows: Array) -> Array:
-	var picks := entries(season, rows)
+	return listed(entries(season, rows), rows)
+
+
+static func listed(chosen: Dictionary, rows: Array) -> Array:
+	var picks := chosen.duplicate()
 	var out: Array = []
 	for row in rows:
 		var club := str((row as Dictionary).get("club_id", ""))
