@@ -98,8 +98,14 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 		-1, 0.0, "", false, reading == FULL, splits))
 	items.append({"id": "back", "kind": "button", "label": "BACK", "pinned": true,
 		"rect": LeagueExtra.back_rect(touch)})
+	var rules_rect := LeagueExtra.primary_rect(vp, 96.0, touch)
 	items.append({"id": "rules:open", "kind": "button", "label": "RULES", "pinned": true,
-		"rect": LeagueExtra.primary_rect(vp, 96.0, touch)})
+		"rect": rules_rect})
+	if (view.get("rules", {}) as Dictionary).has("finals"):
+		items.append({"id": "cupbracket:%s" % str(view.get("league_tab", "")), "kind": "button",
+			"label": "FINALS", "pinned": true,
+			"rect": Rect2(rules_rect.position.x - rules_rect.size.x - 8.0, rules_rect.position.y,
+				rules_rect.size.x, rules_rect.size.y)})
 	items.append_array(LeagueTableLayout.mode_bar(reading, vp, touch))
 	board.settle(items, reading)
 	return items
