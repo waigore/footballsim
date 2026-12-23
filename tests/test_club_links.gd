@@ -10,7 +10,6 @@ func before_all() -> void:
 
 
 func after_all() -> void:
-	WikiLinkDoors.reset()
 	TestClubLinksFixture.close_all(opened)
 
 
@@ -227,10 +226,10 @@ func test_linked_clubs_are_preferred_as_friendly_opponents() -> void:
 			linked = true
 	assert_true(linked, "the linked clubs never met in a friendly")
 
+
 func _network(name: String):
 	var season = _fresh(name)
 	ClubLinkSeed.ensure(season.save)
-	WikiLinkDoors.reset()
 	return season
 
 
@@ -242,96 +241,6 @@ func _deal(id: String, from_club: String, to_club: String, fee: int, season_inde
 		"INSERT INTO deal (id, kind, season_index, state, from_club_id, to_club_id, player_id, "
 		+ "fee, sell_on, signed_on) VALUES (?, ?, ?, 'signed', ?, ?, ?, ?, 0.2, ?);",
 		[id, kind, season_index, from_club, to_club, player, fee, DATE])
-
-
-func _door_ids(blocks: Array) -> Array:
-	var out: Array = []
-	for block in blocks:
-		if str((block as Dictionary).get("k", "")) == "door":
-			for item in (block as Dictionary).get("items", []):
-				out.append(str((item as Dictionary).get("id", "")))
-	return out
-
-
-func _texts(blocks: Array) -> Array:
-	var out: Array = []
-	for block in blocks:
-		var row: Dictionary = block
-		if row.has("text"):
-			out.append(str(row["text"]))
-		for item in row.get("items", []):
-			if item is Dictionary:
-				out.append(str((item as Dictionary).get("text", "")))
-			elif item is Array:
-				out.append("%s %s" % [str((item as Array)[0]), str((item as Array)[1])])
-		for line in row.get("rows", []):
-			out.append(" | ".join(PackedStringArray((line as Dictionary).get("cells", []))))
-	return out
-
-
-func test_the_club_page_lists_the_network_with_doors() -> void:
-	_network("page")
-	var link := ClubLinks.between("ENG-MCI1", "ESP-GIR1")
-	var page := WikiTeam.page("ESP-GIR1")
-	var blocks: Array = page["blocks"]
-	var texts := _texts(blocks)
-	var section := texts.filter(func(t) -> bool: return str(t).begins_with("NETWORK"))
-	assert_eq(section.size(), 1, "the club page lost its NETWORK section")
-	assert_true(texts.any(func(t) -> bool:
-		return str(t).begins_with("SISTER | MANCHESTER CITY | MULTI-CLUB")),
-		"Girona's sister link to City is missing")
-	var doors := _door_ids(blocks)
-	assert_true(doors.has("link:end:" + str(link["id"])), "the END door is missing")
-	assert_true(doors.has("link:fo:" + str(link["id"])), "the FIRST OPTION door is missing")
-	assert_true(doors.has("link:pick:ESP-GIR1"), "the PICK AS PARENT door is missing")
-
-
-func test_doors_forge_toggle_cycle_and_end_a_link() -> void:
-	_network("doors")
-	var parent := "POR-SLB1"
-	var feeder := str(PLDatabase.row(
-		"SELECT id FROM club WHERE competition_id = 'CPA' ORDER BY id LIMIT 1;").get("id", ""))
-	if feeder == "":
-		feeder = str(PLDatabase.row(
-			"SELECT id FROM club WHERE competition_id = 'APD' ORDER BY id DESC LIMIT 1;").get("id", ""))
-	PLDatabase.execute("DELETE FROM club_link WHERE parent_club_id = ? OR feeder_club_id = ?;",
-		[feeder, feeder])
-	assert_true(WikiLinkDoors.act("pick", parent, DATE), "picking a parent failed")
-	var doors := _door_ids(WikiTeamNetwork.blocks(feeder))
-	assert_true(doors.has("link:forge:affiliation:" + feeder), "the forge doors did not appear")
-	assert_true(WikiLinkDoors.act("forge", "affiliation:" + feeder, DATE), "the forge door failed")
-	var link := ClubLinks.between(parent, feeder)
-	assert_eq(str(link.get("kind", "")), ClubLinks.AFFILIATION, "the forged link is missing")
-	assert_eq(str(link.get("origin", "")), "god", "the forged link is not a god action")
-	assert_eq(WikiLinkDoors.picked, "", "the pick survived a forge")
-	var link_id := str(link["id"])
-	var option := int(link.get("first_option", 0))
-	WikiLinkDoors.act("fo", link_id, DATE)
-	assert_ne(int(ClubLinks.read(link_id).get("first_option", 0)), option,
-		"FIRST OPTION did not toggle")
-	var seen: Array = []
-	for step in range(ClubLinks.ceiling() + 1):
-		WikiLinkDoors.act("loans", link_id, DATE)
-		seen.append(int(ClubLinks.read(link_id).get("max_pair_loans", -1)))
-		if seen.back() == 0:
-			break
-	assert_eq(int(seen.back()), 0, "the loan door does not cycle back to the default: %s" % [seen])
-	assert_lte(int(seen.max()), ClubLinks.ceiling(), "the loan door passed the ceiling")
-	WikiLinkDoors.act("loans", link_id, DATE)
-	assert_eq(int(ClubLinks.read(link_id).get("max_pair_loans", 0)), 1, "the loan door did not step")
-	WikiLinkDoors.act("end", link_id, DATE)
-	assert_eq(str(ClubLinks.read(link_id).get("status", "")), ClubLinks.ENDED, "END did not end it")
-
-
-func test_a_refused_forge_prints_the_reason() -> void:
-	_network("refuse")
-	WikiLinkDoors.act("pick", "ENG-MCI1", DATE)
-	WikiLinkDoors.act("forge", "affiliation:ESP-GIR1", DATE)
-	assert_eq(WikiLinkDoors.notice, "THE TWO CLUBS ALREADY SHARE AN ACTIVE LINK",
-		"a duplicate forge did not explain itself")
-	assert_true(_texts(WikiTeamNetwork.blocks("ESP-GIR1")).has(
-		"FORGE THE TWO CLUBS ALREADY SHARE AN ACTIVE LINK"), "the refusal is not on the page")
-	assert_false(WikiLinkDoors.press(null, "nope"), "a malformed door was accepted")
 
 
 func test_networks_corridors_and_pipeline_flow() -> void:
@@ -352,8 +261,7 @@ func test_networks_corridors_and_pipeline_flow() -> void:
 	assert_eq(moves.size(), 2, "the pipeline flow missed a linked move")
 	var sale: Dictionary = moves.filter(func(m) -> bool:
 		return str((m as Dictionary)["id"]) == "deal:flow:1")[0]
-	assert_eq(WikiTeamNetwork.flow_line(sale, "ESP-GIR1"), "→ MANCHESTER CITY", "the arrow is wrong")
-	assert_true(WikiTeamNetwork.flow_fee(sale).ends_with("+ 20%"), "the sell-on fell off the fee")
+	assert_eq(int(sale.get("fee", 0)), 30000000, "the pipeline sale lost its fee")
 	var corridors := ClubLinkFlows.corridors(index, 4)
 	var lanes: Array = corridors.map(func(c) -> String:
 		return "%s>%s" % [str((c as Dictionary)["from_country"]), str((c as Dictionary)["to_country"])])

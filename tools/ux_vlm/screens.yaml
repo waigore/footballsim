@@ -637,8 +637,6 @@ screens:
   - scripts/ui/wiki_team_roster.gd
   - scripts/ui/wiki_team_academy.gd
   - scripts/ui/wiki_team_wars.gd
-  - scripts/ui/wiki_team_network.gd
-  - scripts/ui/wiki_link_doors.gd
   - scripts/ui/wiki_history.gd
   - scripts/ui/wiki_player.gd
   - scripts/ui/wiki_player_contract.gd

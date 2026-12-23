@@ -47,8 +47,6 @@ static var ROUTES := {
 		return true,
 	"page:": func(screen: Object, rest: String) -> bool:
 		return push_page(screen, rest),
-	"link:": func(screen: Object, rest: String) -> bool:
-		return WikiLinkDoors.press(screen, rest),
 }
 
 
