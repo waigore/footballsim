@@ -127,3 +127,24 @@ func test_the_row_views_share_the_theme_ink() -> void:
 	assert_true(WikiRowPaint.accent({"accent": "#ff0000"}, Color.WHITE).is_equal_approx(
 		Color("#ff0000")), "the row ignored its own accent")
 	row.queue_free()
+
+
+func test_a_key_value_pair_stacks_without_touching_inside_its_row() -> void:
+	var row := WikiRow.new()
+	add_child(row)
+	row.size = Vector2(320.0, WikiBodyLayout.KV_H)
+	row.row = {"k": "kv", "items": [["POSITION", "1", true], ["CASH", "£119.2M", false]],
+		"cols": 2}
+	row.show_row(row.row, false)
+	var bold := UiTheme.bold()
+	for i in range(2):
+		var key: Label = row.get_node("Key%d" % i)
+		var val: Label = row.get_node("Val%d" % i)
+		var key_px: int = key.get_theme_font_size("font_size")
+		var val_px: int = val.get_theme_font_size("font_size")
+		assert_gte(key.position.y, 0.0, "key %d starts above its row" % i)
+		assert_lte(key.position.y + bold.get_height(key_px), val.position.y,
+			"key %d runs into its value" % i)
+		assert_lte(val.position.y + bold.get_height(val_px), WikiBodyLayout.KV_H + 0.01,
+			"value %d runs out of its row" % i)
+	row.queue_free()
