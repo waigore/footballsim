@@ -544,6 +544,19 @@
   "sell_on_unlinked_min": 0.10,
   "sell_on_unlinked_max": 0.20,
   "sell_on_step": 0.05,
+  "prospect_share": 0.25,
+  "prospect_max_age": 21,
+  "prospect_potential_gap": 3,
+  "prospect_weights": {"multi_club": 3.0, "affiliation": 3.0, "scouting_pact": 2.0, "corridor": 1.5, "base": 1.0},
+  "bridge_leagues": ["ABL", "ER", "JP", "LL2", "LP1"],
+  "corridors": {
+   "ARG": ["ESP", "ITA", "POR", "BEL", "NED", "ENG", "AUT"],
+   "BRA": ["POR", "ESP", "ENG", "FRA", "ITA", "NED", "BEL"],
+   "CHI": ["ESP", "ITA", "POR", "BEL", "NED", "ENG", "AUT"],
+   "COL": ["ESP", "ITA", "POR", "BEL", "NED", "ENG", "AUT"],
+   "ECU": ["ESP", "ITA", "POR", "BEL", "NED", "ENG", "AUT"],
+   "URU": ["ESP", "ITA", "POR", "BEL", "NED", "ENG", "AUT"]
+  },
   "residency": {
    "ESP": {"years": 2, "nationalities": ["AND", "ARG", "BOL", "BRA", "CHI", "COL", "CRC", "DOM", "ECU", "EQG", "GUA", "HON", "MEX", "PAN", "PAR", "PER", "PHI", "PUR", "SLV", "URU", "VEN"]},
    "POR": {"years": 5},
