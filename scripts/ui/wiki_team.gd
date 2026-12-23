@@ -29,12 +29,17 @@ static func page(club_id: String, mode: String = "SIMPLIFIED") -> Dictionary:
 	WikiTeamAcademy.append_academy(out, club_id, club)
 	WikiTeamRoster.append_registration(out, club_id)
 	out["blocks"].append_array(WikiTeamRoster.uefa_lists(club_id))
+	_append_tail_blocks(out, club_id)
+	return out
+
+
+static func _append_tail_blocks(out: Dictionary, club_id: String) -> void:
 	out["blocks"].append_array(WikiHistory.club_transfer_blocks(club_id))
 	out["blocks"].append_array(WikiTeamWars.blocks(club_id))
+	out["blocks"].append_array(WikiTeamNetwork.blocks(club_id))
 	WikiTeamFixtures.append_results(out, club_id)
 	WikiTeamFixtures.append_upcoming(out, club_id)
 	out["blocks"].append_array(WikiLedger.club_blocks(club_id))
-	return out
 
 
 static func _page_shell(club: Dictionary, club_id: String) -> Dictionary:

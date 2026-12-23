@@ -8,6 +8,7 @@ const LOAN_PAGE := 12
 const FREE_PAGE := 8
 const MOVER_PAGE := 6
 const WAR_PAGE := 8
+const LINK_PAGE := 6
 const WIDE := 500
 
 
@@ -68,6 +69,7 @@ static func hub(screen: Object) -> Dictionary:
 	var movers_page := band(screen, "movers", movers(index, WIDE), MOVER_PAGE, "player_id")
 	var war_page := band(screen, "wars", wars(index, WIDE), WAR_PAGE)
 	var recent_page := band(screen, "recent_wars", recent_wars(index, day, 7), WAR_PAGE)
+	var links_page := band(screen, "links", ClubLinkFlows.networks(), LINK_PAGE, "hub_id")
 	return {
 		"date": day, "season_index": index, "windows": windows, "any_open": open_one,
 		"news": news["rows"], "news_page": news,
@@ -76,6 +78,8 @@ static func hub(screen: Object) -> Dictionary:
 		"wars": war_page["rows"], "wars_page": war_page,
 		"recent_wars": recent_page["rows"], "recent_page": recent_page,
 		"loans": loans["rows"], "loans_page": loans,
+		"pipelines": links_page["rows"], "pipelines_page": links_page,
+		"corridors": ClubLinkFlows.corridors(index, 4),
 		"touch": bool(screen.touch), "deal": "",
 		"menu": str(screen.state.market_menu), "loan_pick": str(screen.state.loan_pick),
 	}
@@ -162,9 +166,11 @@ static func war(screen: Object) -> Dictionary:
 	var live := 0
 	var picked := str(screen.state.war_pick)
 	var ask := int(war.get("ask", 0))
+	var holder := ClubLinkWars.holder(war)
 	for i in range(rows.size()):
 		var row: Dictionary = rows[i]
 		row["lead"] = bool(row.get("live", false)) and live == 0
+		row["first_option"] = holder != "" and str(row.get("buyer_id", "")) == holder
 		row["note"] = MarketWarView.bid_note(row, bool(row.get("lead", false)), picked, ask)
 		if bool(row.get("live", false)):
 			live += 1

@@ -16,6 +16,7 @@ func _layout(items: Array, vp: Vector2, view: Dictionary, start: float, row_h: f
 	lane.skip(6.0)
 	_free_agents(items, lane, view)
 	_movers(items, lane, view)
+	_pipelines(items, lane, view)
 	items.append_array(_menu(view, vp, touch, view.get("loans", [])))
 
 
@@ -141,6 +142,30 @@ func _movers(items: Array, lane: SheetLane, view: Dictionary) -> void:
 		name_trail(box, tail, str(row.get("player_id", "")))
 	LeagueMarketPager.band(items, lane, view.get("movers_page", {}), "tpage:movers",
 		bool(view.get("touch", false)))
+
+
+func _pipelines(items: Array, lane: SheetLane, view: Dictionary) -> void:
+	var networks: Array = view.get("pipelines", [])
+	var corridors: Array = view.get("corridors", [])
+	if networks.is_empty() and corridors.is_empty():
+		return
+	lane.skip(6.0)
+	lane.caption(items, "PIPELINES  ·  NETWORKS & CORRIDORS")
+	for item in networks:
+		var row: Dictionary = item
+		lane.row(items, {"id": "club:" + str(row.get("hub_id", "")), "kind": "market_row",
+			"row": {"headline": "%s · %d CLUBS" % [str(row.get("label", "")),
+				int(row.get("clubs", 0))]},
+			"right": "%s ↔ %s" % [str(row.get("hub_abbr", "")), str(row.get("partners", ""))]})
+	LeagueMarketPager.band(items, lane, view.get("pipelines_page", {}), "tpage:links",
+		bool(view.get("touch", false)))
+	for item in corridors:
+		var row: Dictionary = item
+		lane.row(items, {"id": "", "kind": "market_row",
+			"row": {"headline": "%s → %s" % [str(row.get("from_country", "")),
+				str(row.get("to_country", ""))]},
+			"right": "%d DEALS · %s" % [int(row.get("deals", 0)),
+				MarketCurrency.format(int(row.get("fee", 0)))]})
 
 
 func _menu(view: Dictionary, vp: Vector2, touch: bool, loans: Array) -> Array:
