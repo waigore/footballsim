@@ -58,6 +58,7 @@ static func plan(season: LeagueSeason, tables_by_iso: Dictionary,
 	var holders := _title_holders(overrides)
 	var lib := {"GS": [], "F2": [], "F1": []}
 	var sud := {"GS": [], "F1": []}
+	var stubs := _stub_rows()
 	for iso in ASSOCIATIONS:
 		var code := str(iso)
 		var entry: Dictionary = tables_by_iso.get(code, {})
@@ -68,8 +69,8 @@ static func plan(season: LeagueSeason, tables_by_iso: Dictionary,
 			rows = _ranked_pool(code)
 			cups = {}
 		if rows.is_empty():
-			_carry_stubs(code, "LIB", LIB_ROUNDS, lib)
-			_carry_stubs(code, "SUD", SUD_ROUNDS, sud)
+			_carry_stubs(code, "LIB", LIB_ROUNDS, lib, stubs)
+			_carry_stubs(code, "SUD", SUD_ROUNDS, sud, stubs)
 			continue
 		_fill_association(code, league_id, rows, cups, holders, lib, sud)
 	return {
@@ -116,16 +117,15 @@ static func _archived_tables(season: LeagueSeason, played_index: int) -> Diction
 static func _cup_winners(overrides: Dictionary) -> Dictionary:
 	var out := {}
 	var custom: Variant = overrides.get("cup_winners", {})
+	var by_country := _competitions_by_country()
 	for iso in ASSOCIATIONS:
 		var code := str(iso)
 		if custom is Dictionary and (custom as Dictionary).has(code):
 			out[code] = (custom as Dictionary)[code]
 			continue
 		var country := str(ASSOCIATION_NAMES.get(code, ""))
-		for row in PLDatabase.rows(
-				"SELECT id FROM competition WHERE country = ? ORDER BY id;",
-				[country]):
-			var cid := str(row.get("id", ""))
+		for cid_value in (by_country.get(country, []) as Array):
+			var cid := str(cid_value)
 			if PLRepository.shared().competition_kind(cid) != "cup":
 				continue
 			var rules: Variant = PLRepository.shared().competition(cid).get("rules", {})
@@ -138,6 +138,18 @@ static func _cup_winners(overrides: Dictionary) -> Dictionary:
 			if winner != "":
 				out[code] = {"club_id": winner, "cup_id": cid}
 				break
+	return out
+
+
+static func _competitions_by_country() -> Dictionary:
+	var out := {}
+	var rows := PLDatabase.select_in("SELECT id, country FROM competition WHERE", "country",
+		ASSOCIATION_NAMES.values(), " ORDER BY id;")
+	for row in rows:
+		var country := str((row as Dictionary).get("country", ""))
+		if not out.has(country):
+			out[country] = []
+		(out[country] as Array).append(str((row as Dictionary).get("id", "")))
 	return out
 
 
@@ -214,16 +226,22 @@ static func _take_from_table(competition_id: String, round_id: String, league_id
 	return added
 
 
+static func _stub_rows() -> Array:
+	return PLDatabase.rows(
+		"SELECT m.competition_id, m.role, m.member_id, c.country FROM competition_member m "
+		+ "JOIN club c ON c.id = m.member_id WHERE m.competition_id IN ('LIB', 'SUD') "
+		+ "AND m.member_kind = 'club' ORDER BY m.member_id;", [])
+
+
 static func _carry_stubs(iso: String, competition_id: String, rounds: Array,
-		dest_by_round: Dictionary) -> void:
+		dest_by_round: Dictionary, stubs: Array) -> void:
 	for round_id in rounds:
 		var rid := str(round_id)
-		var rows := PLDatabase.rows(
-			"SELECT m.member_id FROM competition_member m JOIN club c ON c.id = m.member_id "
-			+ "WHERE m.competition_id = ? AND m.member_kind = 'club' AND m.role = ? "
-			+ "AND c.country = ? ORDER BY m.member_id;",
-			[competition_id, rid, iso])
-		for row in rows:
+		for row in stubs:
+			var stub := row as Dictionary
+			if str(stub.get("competition_id", "")) != competition_id \
+					or str(stub.get("role", "")) != rid or str(stub.get("country", "")) != iso:
+				continue
 			(dest_by_round[rid] as Array).append(
 				_row(competition_id, rid, str(row["member_id"]), "CARRIED OVER"))
 

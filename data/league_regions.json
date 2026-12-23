@@ -32,7 +32,7 @@
       "label": "Asia-Oceania",
       "order": 2,
       "cycle": "australia",
-      "countries": ["Australia"]
+      "countries": ["Australia", "Japan", "South Korea"]
     }
   ]
 }

@@ -143,7 +143,8 @@ func _field_at(index: int, rect: Rect2, item: Dictionary, live: bool) -> void:
 	var value := field.get_node("Value") as Label
 	WikiText.fill_color(value, UiTheme.color(&"text") if str(item.get("value", "")) != ""
 		else UiTheme.color(&"dim"))
-	WikiText.fill(value, typed, Vector2(FIELD_INSET, FIELD_BASELINE),
+	var lift := maxf(rect.size.y - LeagueExtra.FIELD_H, 0.0) * 0.5
+	WikiText.fill(value, typed, Vector2(FIELD_INSET, FIELD_BASELINE + lift),
 		maxf(rect.size.x - FIELD_INSET * 2.0, 0.0))
 	var caret := field.get_node("Caret") as ColorRect
 	caret.visible = live

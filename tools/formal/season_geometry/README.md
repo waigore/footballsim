@@ -16,15 +16,25 @@ here, at `tools/formal/season_geometry/`, and runs on CI tier 2 only.
 | C-GEOM-05 | `ge05`, `C_GEOM_05` |
 | C-GEOM-09 | `ge09`, `C_GEOM_09` (a `SpainLink extends Link` carries the Spanish cascade's equal-size pair) |
 | C-GEOM-12 | `ge12`, `C_GEOM_12` (a `SplitLeague extends League` carries the locked halves and an optional mid band) |
+| C-GEOM-17 | `ge17`, `C_GEOM_17` (an `AusCup extends Cup` admits no `NzClub extends Club`) |
+| C-GEOM-18 | `ge18`, `C_GEOM_18` (a `Finals` series over `Tie`s crowns at most one Champion, a tie winner played it) |
+| C-GEOM-19 | `ge19`, `C_GEOM_19` (a level `J2Tie` keeps the higher seed through; a `JSwap` moves three for three and never the closed floor) |
+| C-GEOM-20 | `ge20`, `C_GEOM_20` (an `EmperorCup` round before its league-entry round holds only `StubClub`s; `LevainCup` byes are at most four top-flight clubs) |
+| C-GEOM-21 | `ge21`, `C_GEOM_21` (an `AsianBand` has no `NzClub` holder) |
+| C-GEOM-22 | `ge22`, `C_GEOM_22` (a `KTie extends Tie` opens at the lower-tier club and a level aggregate goes to the shoot-out, never away goals) |
+| C-GEOM-23 | `ge23`, `C_GEOM_23` (a `KorCup extends Cup` seeds stubs, then every K League 2 club, then every K League 1 club once with at most four late) |
 
 Signatures: `League` (active bit, declared and actual member sets), `Cup`
 (entrants and a club-to-round relation), `Continental`, `Club` (league and
 European memberships), `Round`, `Link` (a pyramid pair with its promotes and
 relegates sets), `SpainLink` (a `Link` for the Spanish cascade; it inherits
 `Link`, so the C-GEOM-04 fact already covers it and `ge09` restates the
-equal-size pair for C-GEOM-09) and `SplitLeague` (a `League` with its locked top
-and bottom halves, plus an optional mid band, for C-GEOM-12). Raise a bound only when a predicate needs it,
-and record the reason here.
+equal-size pair for C-GEOM-09), `SplitLeague` (a `League` with its locked top
+and bottom halves, plus an optional mid band, for C-GEOM-12) and `AsianBand` (a
+band whose holders are never a `NzClub`, for C-GEOM-21). Raise a bound only when
+a predicate needs it, and record the reason here. `KTie` and `KorCup` are
+subsignatures, so they fit inside the `Tie` and `Cup` bounds every check already
+names.
 
 ## Broken variants
 
@@ -39,6 +49,13 @@ counterexample fails the job.
 | `broken/unbalanced_pyramid.als` | C-GEOM-04 |
 | `broken/cup_double_entry.als` | C-GEOM-05 |
 | `broken/split_cross_half.als` | C-GEOM-12 |
+| `broken/nz_cup_entrant.als` | C-GEOM-17 |
+| `broken/two_champions.als` | C-GEOM-18 |
+| `broken/j2_level_lower_seed.als` | C-GEOM-19 |
+| `broken/levain_outsider_bye.als` | C-GEOM-20 |
+| `broken/nz_asian_band.als` | C-GEOM-21 |
+| `broken/kleague_away_goals.als` | C-GEOM-22 |
+| `broken/korea_cup_outsider.als` | C-GEOM-23 |
 
 ## Tier B
 
@@ -47,7 +64,21 @@ Tier B claim for C-GEOM-01 and C-GEOM-03 as its fuzz tail: it draws balanced
 membership swaps from a
 fixed seed and asserts the membership count and the known-tier membership hold,
 then proves an unbalanced move is caught. It runs on CI tier 2, never the merge
-gate.
+gate. `tests/test_finals_bracket_geometry.gd` carries the C-GEOM-18 tail: it draws
+seeded ladders and results, builds the Finals Series the rules imply, asserts the
+oracle reads it clean, then flips a host, seats an outsider as a winner, adds a
+second Champion and moves the Premiers, and asserts each drift is caught.
+`tests/test_japan_geometry.gd` carries the C-GEOM-19 and C-GEOM-20 tails: seeded
+J2 play-off scores build brackets the law implies, and seeded pool mutations move
+clubs across the Emperor's and Levain Cup rounds; each drift is caught.
+
+`tests/test_afc_band_geometry.gd` carries the C-GEOM-21 tail: it draws seeded
+ladders with Australian and New Zealand clubs, seats the Asian bands, asserts
+the oracle reads the projection clean, then seats a band on a New Zealand club
+or adds a second ACL Two place and asserts each drift is caught.
+`tests/test_korea_geometry.gd` carries the C-GEOM-22 and C-GEOM-23 tail: seeded
+scorelines build K League play-off brackets the oracle must read clean before a
+flipped host, an away-goals winner and a moved club are caught.
 
 ## Run
 

@@ -159,6 +159,8 @@ static func decorate(season: LeagueSeason, competition_id: String, section: Dict
 		if int((value as Dictionary)["season_index"]) == index:
 			var club := str((value as Dictionary)["champions"])
 			section["champions"] = {"club_id": club, "club": LeagueTie.club_name(club)}
+			var second := str((value as Dictionary).get("runner_up", ""))
+			section["finalist"] = {"club_id": second, "club": LeagueTie.club_name(second)}
 
 
 static func bracket(competition_id: String) -> Array:

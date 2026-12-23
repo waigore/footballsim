@@ -151,7 +151,9 @@
             "label": "Asia-Oceania",
             "order": 2,
             "countries": [
-              "Australia"
+              "Australia",
+              "Japan",
+              "South Korea"
             ]
           }
         ],

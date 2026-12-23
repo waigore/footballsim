@@ -63,6 +63,9 @@ func settle(items: Array) -> void:
 				var count := int(round_row.get("count", 0))
 				if count > 0:
 					line += "  ·  %d TIES" % count
+				var venue := str(round_row.get("venue", ""))
+				if venue != "":
+					line += "  ·  NEUTRAL %s" % venue.get_slice(",", 0).to_upper()
 				_head_subs[heads - 1].text = line
 				_head_at(heads - 1, rect)
 			"tie":

@@ -79,7 +79,7 @@ func _advance_calendar() -> void:
 	start = from_date
 	if not _scoped():
 		SeasonCalendar.shift(season, 1)
-		label = SeasonCalendar.next_label(played_label)
+		label = SeasonHemisphere.next_label(season, played_label)
 		start = _start_date()
 	elif SeasonHemisphere.split_year(hemisphere):
 		label = SeasonCalendar.next_label(played_label)
@@ -170,13 +170,20 @@ func _rebuild_competitions() -> void:
 		pools = LeagueCupPools.rebuild(season, played_index, winners, runners)
 		TurkeyCupPools.rebuild(season, played_index, winners, runners)
 		CountryCupPools.rebuild(season, "Australia", played_index, winners, runners)
+		CountryCupPools.rebuild(season, "Japan", played_index, winners, runners)
+		CountryCupPools.rebuild(season, "South Korea", played_index, winners, runners)
 	elif hemisphere == SeasonHemisphere.EUROPE:
 		pools = int(LeagueCupPools.rebuild(season, played_index, winners, runners)
 			.get("written", 0))
 		pools = int(pools) + int(TurkeyCupPools.rebuild(
 			season, played_index, winners, runners).get("written", 0))
+		pools = int(pools) + int(CountryCupPools.rebuild(
+			season, "Japan", played_index, winners, runners).get("written", 0))
 	elif hemisphere == SeasonHemisphere.AUSTRALIA:
 		pools = int(CountryCupPools.rebuild(season, "Australia", played_index, winners, runners)
+			.get("ok", false))
+	elif hemisphere == SeasonHemisphere.KOREA:
+		pools = int(CountryCupPools.rebuild(season, "South Korea", played_index, winners, runners)
 			.get("ok", false))
 	trace.append("cup_pools")
 	var installed := 0
@@ -255,9 +262,7 @@ func _seal() -> void:
 	ConstraintOracles.after("rollover", {
 		"played_index": played_index, "index": index,
 		"played_label": played_label, "label": label,
-		"expected_label": SeasonCalendar.next_label(played_label)
-			if not _scoped() or SeasonHemisphere.split_year(hemisphere)
-			else str(int(played_label.left(4)) + 1),
+		"expected_label": _expected_label(),
 		"others_before": others_before, "others_after": _other_cycles(),
 		"trace": trace,
 		"uefa_access": UefaAccessConstraints.context(season.save, played_index),
@@ -325,6 +330,14 @@ func _install_fixtures() -> int:
 			FixtureScheduler.settle(season.save)
 			done += 1
 	return done
+
+
+func _expected_label() -> String:
+	if not _scoped():
+		return SeasonHemisphere.next_label(season, played_label)
+	if SeasonHemisphere.split_year(hemisphere):
+		return SeasonCalendar.next_label(played_label)
+	return str(int(played_label.left(4)) + 1)
 
 
 func _reset_market() -> void:
