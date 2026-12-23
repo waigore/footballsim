@@ -525,3 +525,24 @@ func test_the_table_pose_settles_its_board_as_the_layer() -> void:
 	assert_eq(book.table_layer(), book.table.board, "the table pose does not mount its board")
 	assert_eq(_of_kind(items, "table_row").size(), 20, "the table lost its rows")
 	assert_false(book.names.zones.is_empty(), "the table layout published no long-press zones")
+
+
+func test_a_finals_league_offers_a_finals_door_beside_rules() -> void:
+	for vp in VIEWPORTS:
+		var rules: Dictionary = LeagueRulesTemplates.defaults()
+		rules["finals"] = {"qualifiers": 6}
+		var items := _open(vp, LeagueTableView.FULL, {"rules": rules, "league_tab": "ALM"})
+		var finals := {}
+		var rules_door := {}
+		for item in items:
+			if str(item.get("id", "")) == "cupbracket:ALM":
+				finals = item
+			elif str(item.get("id", "")) == "rules:open":
+				rules_door = item
+		assert_false(finals.is_empty(), "the finals league has no FINALS door at %s" % vp)
+		assert_lt((finals["rect"] as Rect2).end.x, (rules_door["rect"] as Rect2).position.x,
+			"the FINALS door overlaps RULES at %s" % vp)
+		assert_gte((finals["rect"] as Rect2).position.x, 0.0, "the FINALS door left the window")
+	for item in _open(DESKTOP):
+		assert_false(str(item.get("id", "")).begins_with("cupbracket:"),
+			"an open league drew a FINALS door")
