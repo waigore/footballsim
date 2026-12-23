@@ -167,9 +167,10 @@ static func append_registration(out: Dictionary, club_id: String) -> void:
 		lines.append(["NON-EU", non_eu_label, false])
 		if int(registration["non_eu_cap"]) == 0:
 			lines.append(["NON-EU", "NO NON-EU PLACE · A CAP OF ZERO", false])
-	var japan := WikiRegistration.japan_lines(registration, club_id)
-	lines.append_array(japan)
-	if int(registration.get("matchday_non_eu_cap", -1)) >= 0 and japan.is_empty():
+	var asia := WikiRegistration.japan_lines(registration, club_id)
+	asia.append_array(WikiRegistration.korea_lines(registration))
+	lines.append_array(asia)
+	if int(registration.get("matchday_non_eu_cap", -1)) >= 0 and asia.is_empty():
 		lines.append(["MATCHDAY", "MAX %d NON-EU" % int(registration["matchday_non_eu_cap"]),
 			false])
 	if int(registration.get("foreign_cap", -1)) >= 0:

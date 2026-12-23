@@ -56,7 +56,7 @@ static func build(home_id: String, away_id: String, fixture: Dictionary,
 		"home_short_label": _short_label(home_xi),
 		"away_short_label": _short_label(away_xi),
 		"floor_notice": _joined([_floor_notice(home, away, home_xi.size(), away_xi.size()),
-			cap_notice(competition_id, home, away, home_xi, away_xi)]),
+			cap_notice(competition_id, home, away, home_xi, away_xi, stage)]),
 		"home_absences": home_absences,
 		"away_absences": away_absences,
 		"home_tired": home_tired,
@@ -173,13 +173,24 @@ static func _joined(lines: Array) -> String:
 
 
 static func cap_notice(competition_id: String, home: Dictionary, away: Dictionary,
-		home_xi: Array, away_xi: Array) -> String:
+		home_xi: Array, away_xi: Array, stage := "") -> String:
+	if MarketKorea.CAPS.has(competition_id):
+		return korea_notice(competition_id, stage, "%s start %d, %s start %d." % [
+			str(home.get("name", "")), MarketKorea.foreigners(home_xi),
+			str(away.get("name", "")), MarketKorea.foreigners(away_xi)])
 	if not MarketJapan.applies(competition_id):
 		return ""
 	return "Foreign cap %d per matchday squad, Partner Nations exempt — %s start %d, %s start %d." % [
 		MarketJapan.cap(competition_id), str(home.get("name", "")),
 		MarketJapan.foreign_count(home_xi), str(away.get("name", "")),
 		MarketJapan.foreign_count(away_xi)]
+
+
+static func korea_notice(competition_id: String, stage: String, counts: String) -> String:
+	var cap := MarketKorea.sheet_cap(competition_id, stage)
+	if stage == MarketKorea.CROSS_STAGE:
+		return "Promotion-relegation foreign cap %d for both sides — %s" % [cap, counts]
+	return "Foreign cap %d per matchday squad, foreign goalkeepers count — %s" % [cap, counts]
 
 
 static func _floor_notice(home: Dictionary, away: Dictionary, home_size: int,
