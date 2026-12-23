@@ -109,7 +109,7 @@ func test_the_pool_staggers_sixty_two_clubs_over_four_rounds() -> void:
 	var late: Array = rows.filter(func(r): return str(r["role"]) == "R16")
 	assert_eq(late.map(func(r): return str(r["club"])), table.slice(0, 4),
 		"the round of 16 entrants are not last season's top four")
-	var top := LeagueCupPoolRows._tier("KL1", PLAYED)
+	var top := LeagueCupPoolRows.tier("KL1", PLAYED)
 	var promoted := str(top[top.size() - 1])
 	assert_eq(LeagueCupPoolKorea.late_entrants(PLAYED, [promoted, table[5]]),
 		[table[5], promoted], "the late entrants did not follow last season's order")

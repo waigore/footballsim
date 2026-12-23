@@ -63,7 +63,9 @@
    "J1L": 1.8,
    "J2L": 1.0,
    "KL1": 1.2,
-   "KL2": 0.8
+   "KL2": 0.8,
+   "ASV": 1.8,
+   "SUP": 0.95
   },
   "ticket_price": {
    "BL": 32,
@@ -117,7 +119,9 @@
    "J1L": 18,
    "J2L": 10,
    "KL1": 12,
-   "KL2": 7
+   "KL2": 7,
+   "ASV": 18,
+   "SUP": 9
   }
  },
  "wage": {
@@ -186,7 +190,9 @@
    "J1L": 20000000,
    "J2L": 4000000,
    "KL1": 8000000,
-   "KL2": 1500000
+   "KL2": 1500000,
+   "ASV": 16000000,
+   "SUP": 2500000
   },
   "default_pool": 4000000,
   "cup": {
@@ -217,7 +223,8 @@
    "AUC": 600000,
    "EMPC": 2000000,
    "LEVC": 1500000,
-   "KORC": 800000
+   "KORC": 800000,
+   "SVC": 2000000
   },
   "supercup": {
    "CS": 2000000,
@@ -519,6 +526,17 @@
   "days_min": 28,
   "days_max": 330
  },
+ "feeder": {
+  "max_pair_loans": 4,
+  "ai_new_per_season": 2,
+  "ai_min_reputation": 60,
+  "pact_sell_on": 0.15,
+  "kinds": {
+   "multi_club": {"annual_fee": 0, "sell_on_rate": 0.0, "first_option": 0, "loan_wage_parent": 0, "max_pair_loans": 4},
+   "affiliation": {"annual_fee": 1200000, "sell_on_rate": 0.2, "first_option": 1, "loan_wage_parent": 90, "max_pair_loans": 3},
+   "scouting_pact": {"annual_fee": 0, "sell_on_rate": 0.15, "first_option": 0, "loan_wage_parent": 0, "max_pair_loans": 0}
+  }
+ },
  "clause": {
   "ask_multiple": 1.5
  },
@@ -651,6 +669,16 @@
   "non_local_cap_by_competition": {
    "ELS": 9,
    "OBO": 9
+  },
+  "matchday_homegrown_min_pct_by_competition": {
+   "ASV": 50,
+   "SUP": 50,
+   "SVC": 50
+  },
+  "matchday_non_homegrown_cap_by_competition": {
+   "ASV": 9,
+   "SUP": 9,
+   "SVC": 9
   },
   "roster_min_by_competition": {
    "ALM": 18

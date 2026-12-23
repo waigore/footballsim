@@ -4,21 +4,21 @@ extends RefCounted
 
 static func rows(played_index: int, winners: Dictionary, runners: Dictionary) -> Array:
 	var rows: Array = []
-	for club_id in LeagueCupPoolRows._stubs("CC"):
-		rows.append(LeagueCupPoolRows._row("CC", club_id, "R1", "STUB SLOT"))
-	for club_id in LeagueCupPoolRows._tier("CPL", played_index):
+	for club_id in LeagueCupPoolRows.stubs("CC"):
+		rows.append(LeagueCupPoolRows.row("CC", club_id, "R1", "STUB SLOT"))
+	for club_id in LeagueCupPoolRows.tier("CPL", played_index):
 		if ReserveBTeams.is_filial(club_id):
 			continue
-		rows.append(LeagueCupPoolRows._row("CC", club_id, "R1", "CHALLENGER PRO LEAGUE"))
-	var jp := LeagueCupPoolRows._tier("JP", played_index)
+		rows.append(LeagueCupPoolRows.row("CC", club_id, "R1", "CHALLENGER PRO LEAGUE"))
+	var jp := LeagueCupPoolRows.tier("JP", played_index)
 	var early := _belgium_early(jp, played_index)
 	for club_id in early:
-		rows.append(LeagueCupPoolRows._row("CC", club_id, "R1", "PRO LEAGUE"))
+		rows.append(LeagueCupPoolRows.row("CC", club_id, "R1", "PRO LEAGUE"))
 	for club_id in jp:
 		if early.has(club_id):
 			continue
-		rows.append(LeagueCupPoolRows._row("CC", club_id, "R2", "PRO LEAGUE"))
-	rows.append_array(LeagueCupPoolRows._pair("BSC", played_index, winners, runners))
+		rows.append(LeagueCupPoolRows.row("CC", club_id, "R2", "PRO LEAGUE"))
+	rows.append_array(LeagueCupPoolRows.pair("BSC", played_index, winners, runners))
 	return rows
 
 

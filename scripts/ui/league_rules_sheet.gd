@@ -111,18 +111,21 @@ func _rules_block(items: Array, described: Dictionary, x: float, width: float,
 
 
 static func chain_lines(chain: Array, width: float) -> Array:
-	var font := UiTheme.medium()
+	var font: Font = UiTheme.medium()
 	var out: Array = []
-	var line := "TIEBREAK ·"
-	var fresh := true
-	for step in chain:
-		var probe := line + (" " if fresh else " › ") + str(step)
-		if not fresh and font.get_string_size(probe + " ›", HORIZONTAL_ALIGNMENT_LEFT, -1,
-				RulesBoard.NOTE_SIZE).x > width:
+	var line := "TIEBREAK · "
+	for index in range(chain.size()):
+		var step := str(chain[index])
+		if index == 0:
+			line += step
+			continue
+		var joined := line + " › " + step
+		if font != null and font.get_string_size(joined + " ›", HORIZONTAL_ALIGNMENT_LEFT, -1,
+				RulesBoard.NOTE_SIZE).x > width - 4.0:
 			out.append(line + " ›")
-			probe = "    " + str(step)
-		line = probe
-		fresh = false
+			line = step
+		else:
+			line = joined
 	out.append(line)
 	return out
 

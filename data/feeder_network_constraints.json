@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "predicates": [
+    {
+      "id": "C-FEED-01",
+      "text": "Club links are well formed: no active link joins a club to itself, no two active links join the same pair of clubs in either direction, and the active affiliation links form no cycle, so no retainer loop exists.",
+      "tiers": [
+        "A",
+        "B",
+        "C"
+      ],
+      "scope": "network",
+      "owner": "feeder-network"
+    },
+    {
+      "id": "C-FEED-02",
+      "text": "Affiliation retainers conserve cash: within one season each affiliated pair posts at most one affiliation retainer, as exactly one debit on the parent and one equal credit on the feeder, so the affiliation rows of every pair and season sum to zero.",
+      "tiers": [
+        "A",
+        "B",
+        "C"
+      ],
+      "scope": "network",
+      "owner": "feeder-network",
+      "cites": [
+        "C-MONEY-04"
+      ]
+    },
+    {
+      "id": "C-FEED-04",
+      "text": "Linked loans stay inside their ceilings: the active loans between a linked pair in a season never exceed the link's max_pair_loans (or the default pair cap when the link sets none), the link ceiling never exceeds four, and no club in a linked pair holds more active loans in or out than the global cap_in and cap_out.",
+      "tiers": [
+        "A",
+        "B"
+      ],
+      "scope": "network",
+      "owner": "feeder-network"
+    }
+  ]
+}
