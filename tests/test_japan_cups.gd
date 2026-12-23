@@ -114,7 +114,7 @@ func test_the_pools_seat_sixty_four_and_sixty_clubs() -> void:
 
 func test_afc_entrants_take_the_byes_best_finish_first() -> void:
 	var table := LeagueCupPoolRows.places(PLAYED, "J1L")
-	var top := LeagueCupPoolRows._tier("J1L", PLAYED)
+	var top := LeagueCupPoolRows.tier("J1L", PLAYED)
 	assert_eq(LeagueCupPoolJapan.byes(PLAYED, top, [table[9], table[2]]),
 		[table[2], table[9], table[0], table[1]], "AFC entrants were not seated first")
 	var rows := LeagueCupPoolJapan.rows(PLAYED, [table[9]])

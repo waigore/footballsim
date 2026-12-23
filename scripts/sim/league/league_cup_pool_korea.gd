@@ -10,17 +10,17 @@ const LATE := 4
 
 static func rows(played_index: int) -> Array:
 	var out: Array = []
-	for club_id in LeagueCupPoolRows._stubs(CUP):
-		out.append(LeagueCupPoolRows._row(CUP, str(club_id), "R1", "STUB SLOT"))
-	for club_id in LeagueCupPoolRows._tier(SECOND, played_index):
-		out.append(LeagueCupPoolRows._row(CUP, str(club_id), "R2", "K LEAGUE 2"))
-	var top := LeagueCupPoolRows._tier(TOP, played_index)
+	for club_id in LeagueCupPoolRows.stubs(CUP):
+		out.append(LeagueCupPoolRows.row(CUP, str(club_id), "R1", "STUB SLOT"))
+	for club_id in LeagueCupPoolRows.tier(SECOND, played_index):
+		out.append(LeagueCupPoolRows.row(CUP, str(club_id), "R2", "K LEAGUE 2"))
+	var top := LeagueCupPoolRows.tier(TOP, played_index)
 	var late := late_entrants(played_index, top)
 	for club_id in top:
 		if not late.has(club_id):
-			out.append(LeagueCupPoolRows._row(CUP, str(club_id), "R3", "K LEAGUE 1"))
+			out.append(LeagueCupPoolRows.row(CUP, str(club_id), "R3", "K LEAGUE 1"))
 	for i in range(late.size()):
-		out.append(LeagueCupPoolRows._row(CUP, str(late[i]), "R16", "K LEAGUE 1 TOP %d" % LATE))
+		out.append(LeagueCupPoolRows.row(CUP, str(late[i]), "R16", "K LEAGUE 1 TOP %d" % LATE))
 	return out
 
 
