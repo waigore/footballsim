@@ -54,8 +54,7 @@ static func domestic(season: LeagueSeason, competition_id: String) -> Dictionary
 	}
 	if iso != "":
 		out["continental"] = CompetitionProjectionContext.uefa(season, iso)
-	if competition_id == "BSA" or competition_id == "BSB" or competition_id == "APD" \
-			or competition_id == "APN":
+	if LeagueConmebolEntries.ASSOCIATION_NAMES.values().has(LeagueTiers.country_of(competition_id)):
 		out["conmebol"] = CompetitionProjectionContext.conmebol(season, competition_id)
 	out["lines"] = lines(competition_id, out)
 	return out

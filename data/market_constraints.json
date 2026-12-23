@@ -121,7 +121,7 @@
     },
     {
       "id": "C-FFP-06",
-      "text": "A pending row books only at the season settle when the club is still in breach; a club that recovers before settle leaves no row.",
+      "text": "A pending row books only at the season settle when the club is still in breach; a club that recovers before settle leaves no row; a capped league's salary_cap row follows C-ELIG-20 instead.",
       "tiers": [
         "A",
         "B",
@@ -160,7 +160,7 @@
     },
     {
       "id": "C-FFP-10",
-      "text": "A pending, unvoided row for season s+1 exists exactly when the club was in breach at the settle of s.",
+      "text": "A pending, unvoided row for season s+1 exists exactly when the club was in breach at the settle of s; a salary_cap row follows C-ELIG-20 instead.",
       "tiers": [
         "A",
         "B",
@@ -365,6 +365,22 @@
     {
       "id": "C-ELIG-18",
       "text": "Norway's domestic A-lists obey NFF registration law: an Eliteserien or OBOS-ligaen list holds at most nine players who are neither Norwegian-association-trained nor trained at a Norwegian club; an over-cap signing lands unregistered with the reason non_local_cap rather than being refused, a list over the cap reads provisional rather than registered, and repair sheds only non-locally-trained players while keeping the two-keeper floor.",
+      "tiers": [
+        "A"
+      ],
+      "scope": "eligibility"
+    },
+    {
+      "id": "C-ELIG-19",
+      "text": "A-League Men lists obey the visa rules: at most five visa players, of whom at most two are under 20, where an Australian club's locals are Australians and a New Zealand club's locals are Australians and New Zealanders; every player counts toward the 23-player roster with no under-21 exemption; an over-cap signing lands unregistered with the reason visa_cap or visa_u20_cap rather than being refused, a list over a visa cap reads provisional rather than registered, a list under 18 reads short, and repair sheds under-20 visa players before other visa players while keeping the two-keeper floor; between the mid-June rollover and the 24 June window a list may wait for its next in-window submission.",
+      "tiers": [
+        "A"
+      ],
+      "scope": "eligibility"
+    },
+    {
+      "id": "C-ELIG-20",
+      "text": "A-League Men lists obey the A$3.0m salary cap: registered players' annual wages, net of one marquee (the god-pinned registered player, else the highest-paid registered player), stay at or under £1,500,000; seeded clubs open under the cap; an over-cap signing lands unregistered with the reason salary_cap rather than being refused, a list over the cap reads provisional rather than registered, repair sheds non-marquee registered players highest wage first after both visa cures, and a club still provisional over the cap at the season settle books a six-point season_penalty with the reason salary_cap for the next season.",
       "tiers": [
         "A"
       ],

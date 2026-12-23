@@ -121,9 +121,11 @@ func _conmebol_map() -> Dictionary:
 func _rolled_conmebol_map() -> Dictionary:
 	var out: Dictionary = {}
 	for competition_id in ["LIB", "SUD"]:
-		var first := LeagueConmebol.first_round(str(competition_id))
-		for club in LeagueCup.entrants(str(competition_id), first):
-			out[str(club)] = "%s|%s" % [str(competition_id), first]
+		var rounds := LeagueConmebolEntries.LIB_ROUNDS if competition_id == "LIB" \
+			else LeagueConmebolEntries.SUD_ROUNDS
+		for round_id in rounds:
+			for club in LeagueCup.entrants(str(competition_id), str(round_id)):
+				out[str(club)] = "%s|%s" % [str(competition_id), str(round_id)]
 	return out
 
 

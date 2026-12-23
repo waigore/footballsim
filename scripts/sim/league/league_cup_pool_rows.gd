@@ -24,6 +24,8 @@ const OPEN := {
 		["ELS", "R1", "ELITESERIEN"], ["OBO", "R1", "OBOS-LIGAEN"], ["", "R1", "STUB SLOT"]]},
 	"Poland": {"cup": "PP", "super": "SPP", "steps": [
 		["EKS", "R1", "EKSTRAKLASA"], ["PL1", "R1", "I LIGA"], ["", "R1", "STUB SLOT"]]},
+	"Australia": {"cup": "AUC", "super": "", "exclude": "NZL", "steps": [
+		["ALM", "R32", "A-LEAGUE MEN"], ["", "R32", "STUB SLOT"]]},
 }
 
 
@@ -52,6 +54,8 @@ static func for_country(country: String, played_index: int, winners: Dictionary,
 			return LeagueCupPoolGreece.stagger(LeagueCupPoolGreece.CZECHIA, played_index)
 		"Austria":
 			return LeagueCupPoolGreece.stagger(LeagueCupPoolGreece.AUSTRIA, played_index)
+		"Japan":
+			return LeagueCupPoolJapan.rows(played_index)
 	return []
 
 
@@ -61,7 +65,8 @@ static func _open(spec: Dictionary, played_index: int, winners: Dictionary,
 	var rows: Array = []
 	for step in spec["steps"]:
 		var league_id := str(step[0])
-		var clubs: Array = _stubs(cup) if league_id == "" else _tier(league_id, played_index)
+		var clubs: Array = _stubs(cup) if league_id == "" \
+			else _tier(league_id, played_index, str(spec.get("exclude", "")))
 		for club_id in clubs:
 			rows.append(_row(cup, club_id, str(step[1]), str(step[2])))
 	rows.append_array(_pair(str(spec["super"]), played_index, winners, runners))
@@ -108,10 +113,13 @@ static func _pair(competition_id: String, played_index: int, winners: Dictionary
 	]
 
 
-static func _tier(league_id: String, played_index: int) -> Array:
+static func _tier(league_id: String, played_index: int, exclude := "") -> Array:
 	var present := {}
 	for row in PLDatabase.rows(
-			"SELECT id, name FROM club WHERE competition_id = ? AND stub = 0;", [league_id]):
+			"SELECT id, name, country FROM club WHERE competition_id = ? AND stub = 0;",
+			[league_id]):
+		if exclude != "" and str(row.get("country", "")) == exclude:
+			continue
 		present[str(row["id"])] = str(row["name"])
 	var out: Array = []
 	for club_id in places(played_index, league_id):

@@ -355,6 +355,11 @@
       "cited_by": []
     },
     {
+      "id": "C-CONM-09",
+      "owner": "conmebol-access",
+      "cited_by": []
+    },
+    {
       "id": "C-DEAL-01",
       "owner": "market",
       "cited_by": []
@@ -540,6 +545,16 @@
       "cited_by": []
     },
     {
+      "id": "C-ELIG-19",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
+      "id": "C-ELIG-20",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
       "id": "C-FFP-01",
       "owner": "market",
       "cited_by": []
@@ -721,6 +736,21 @@
     },
     {
       "id": "C-GEOM-15",
+      "owner": "season-geometry",
+      "cited_by": []
+    },
+    {
+      "id": "C-GEOM-16",
+      "owner": "season-geometry",
+      "cited_by": []
+    },
+    {
+      "id": "C-GEOM-17",
+      "owner": "season-geometry",
+      "cited_by": []
+    },
+    {
+      "id": "C-GEOM-18",
       "owner": "season-geometry",
       "cited_by": []
     },
@@ -1542,6 +1572,31 @@
     },
     {
       "id": "C-SETUP-05",
+      "owner": "league-setup",
+      "cited_by": []
+    },
+    {
+      "id": "C-SETUP-06",
+      "owner": "league-setup",
+      "cited_by": []
+    },
+    {
+      "id": "C-SETUP-07",
+      "owner": "league-setup",
+      "cited_by": []
+    },
+    {
+      "id": "C-SETUP-08",
+      "owner": "league-setup",
+      "cited_by": []
+    },
+    {
+      "id": "C-SETUP-09",
+      "owner": "league-setup",
+      "cited_by": []
+    },
+    {
+      "id": "C-SETUP-10",
       "owner": "league-setup",
       "cited_by": []
     },

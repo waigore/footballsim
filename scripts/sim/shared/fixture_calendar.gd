@@ -96,12 +96,9 @@ static func generate(clubs: Array, rules: Dictionary, seed: int,
 		for pair in round:
 			mirrored.append([str(pair[1]), str(pair[0])])
 		rounds.append(mirrored)
-	var dates := round_dates(
-		str(rules.get("season_start", LeagueRules.DEFAULTS["season_start"])),
-		str(rules.get("season_end", LeagueRules.DEFAULTS["season_end"])),
-		rounds.size(),
-		int(rules.get("midweek_matchdays", 5)),
-	)
+	if bool(rules.get("fill_to_matchdays", false)):
+		rounds.append_array(fill_rounds(first, int(rules.get("matchdays", 0)) - rounds.size(), rng))
+	var dates := FixtureBreak.dates(rules, rounds.size(), int(rules.get("midweek_matchdays", 5)))
 	var tag := "" if competition_id == "PL" else slug_key(competition_id) + "-"
 	var out: Array = []
 	for r in range(rounds.size()):
@@ -117,6 +114,18 @@ static func generate(clubs: Array, rules: Dictionary, seed: int,
 				"home": str(pair[0]),
 				"away": str(pair[1]),
 			})
+	return out
+
+
+static func fill_rounds(first: Array, extra: int, rng: RandomNumberGenerator) -> Array:
+	var out: Array = []
+	for i in range(maxi(extra, 0)):
+		var flip := rng.randi_range(0, 1)
+		var round: Array = []
+		for k in range((first[i % first.size()] as Array).size()):
+			var pair: Array = (first[i % first.size()] as Array)[k]
+			round.append([str(pair[(k + flip) % 2]), str(pair[(k + flip + 1) % 2])])
+		out.append(round)
 	return out
 
 

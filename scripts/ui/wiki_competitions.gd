@@ -19,7 +19,17 @@ const SHORT := {
 	"ELS": "ELITESERIEN", "OBO": "OBOS-LIGAEN", "NMC": "NM CUPEN",
 	"ABL": "BUNDESLIGA AUT", "AL2": "2. LIGA", "OFC": "ÖFB-CUP",
 	"EKS": "EKSTRAKLASA", "PL1": "I LIGA", "PP": "PUCHAR POLSKI", "SPP": "SUPERPUCHAR POLSKI",
+	"APD": "PRIMERA ARG", "APN": "PRIMERA NAC", "CPA": "PRIMERA A COL", "CPB": "PRIMERA B COL",
+	"URU1": "PRIMERA URU", "URU2": "SEGUNDA URU", "ECU1": "SERIE A ECU", "ECU2": "SERIE B ECU",
+	"CHI1": "PRIMERA CHI", "CHI2": "PRIMERA B CHI",
 	"UCL": "UCL", "UEL": "UEL", "UECL": "UECL",
+}
+
+const DISPLAY := {
+	"APD": "PRIMERA DIVISIÓN ARG", "CHI1": "PRIMERA DIVISIÓN CHI",
+	"URU1": "PRIMERA DIVISIÓN URU",
+	"CPB": "PRIMERA B COL", "CHI2": "PRIMERA B CHI",
+	"ECU1": "SERIE A ECU", "ECU2": "SERIE B ECU",
 }
 
 
@@ -28,9 +38,10 @@ static func index(active_id: String) -> Dictionary:
 	for comp in PLCompetitions.all():
 		var id := str(comp["id"])
 		var item := {
-			"text": str(comp["short_name"]).to_upper(),
+			"text": str(DISPLAY.get(id, str(comp["short_name"]).to_upper())),
 			"short": str(SHORT.get(id, str(comp["short_name"]).to_upper())),
 			"accent": ACCENT if id == active_id else "",
+			"country": LeagueTiers.country_of(id),
 		}
 		if id != active_id:
 			item["target"] = {"page": WikiModel.LEAGUE, "id": id}
@@ -59,7 +70,21 @@ static func index(active_id: String) -> Dictionary:
 		if cid != active_id:
 			cup_item["target"] = {"page": WikiModel.CUP, "id": cid}
 		items.append(cup_item)
+	for key in ["text", "short"]:
+		_distinct(items, key)
 	return {"k": "chips", "strip": true, "items": items}
+
+
+static func _distinct(items: Array, key: String) -> void:
+	var seen := {}
+	for item in items:
+		var label := str((item as Dictionary).get(key, ""))
+		seen[label] = int(seen.get(label, 0)) + 1
+	for item in items:
+		var country := str((item as Dictionary).get("country", ""))
+		if country == "" or int(seen.get(str(item[key]), 0)) < 2:
+			continue
+		item[key] = "%s · %s" % [str(item[key]), country.to_upper()]
 
 
 static func link(competition_id: String) -> Dictionary:

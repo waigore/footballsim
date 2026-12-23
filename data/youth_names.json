@@ -63,6 +63,58 @@
     "first": ["Kacper", "Michał", "Piotr", "Jakub", "Tomasz", "Adam", "Łukasz", "Dawid", "Szymon", "Rafał", "Bartosz", "Wojciech", "Filip", "Oskar", "Nikodem"],
     "last": ["Nowak", "Kowalski", "Wiśniewski", "Wójcik", "Kowalczyk", "Kamiński", "Lewandowski", "Zieliński", "Szymański", "Woźniak", "Dąbrowski", "Kozłowski", "Jankowski", "Mazur", "Wojciechowski"]
   },
+  "Australia": {
+    "first": ["Jack", "Lachlan", "Mitchell", "Riley", "Cooper", "Hayden", "Nathan", "Jordan", "Kai", "Luka", "Noah", "Max", "Tom", "Ethan", "Jake"],
+    "last": ["Smith", "Jones", "Williams", "Brown", "Wilson", "Taylor", "Nguyen", "Kelly", "Ryan", "Murphy", "Campbell", "Mitchell", "Papadopoulos", "Rossi", "Walker"]
+  },
+  "Japan": {
+    "first": ["Haruto", "Sota", "Yuto", "Riku", "Kaito", "Ren", "Takumi", "Hayato", "Daiki", "Shota", "Kenta", "Yuki", "Ryota", "Kosei", "Taiga"],
+    "last": ["Sato", "Suzuki", "Takahashi", "Tanaka", "Watanabe", "Ito", "Yamamoto", "Nakamura", "Kobayashi", "Kato", "Yoshida", "Yamada", "Sasaki", "Matsumoto", "Inoue"]
+  },
+  "South Korea": {
+    "first": ["Min-jun", "Seo-jun", "Do-yun", "Ye-jun", "Si-woo", "Ha-jun", "Ji-ho", "Jun-seo", "Jun-woo", "Hyun-woo", "Ji-hoon", "Woo-jin", "Seung-min", "Tae-yang", "Dong-hyun"],
+    "last": ["Kim", "Lee", "Park", "Choi", "Jung", "Kang", "Cho", "Yoon", "Jang", "Lim", "Han", "Oh", "Seo", "Shin", "Kwon"]
+  },
+  "New Zealand": {
+    "first": ["Liam", "Oliver", "Jack", "Noah", "Leo", "George", "Charlie", "Tama", "Nikau", "Finn", "Hunter", "Lucas", "Mason", "Ari", "Sam"],
+    "last": ["Smith", "Wilson", "Williams", "Brown", "Taylor", "Thompson", "Walker", "Anderson", "Clarke", "Ngata", "Parata", "Tuhoe", "Robinson", "Harris", "King"]
+  },
+  "Argentina": {
+    "first": ["Lautaro", "Julián", "Thiago", "Enzo", "Mateo", "Valentín", "Franco", "Santiago", "Nicolás", "Tomás", "Agustín", "Facundo", "Luciano", "Benjamín", "Joaquín"],
+    "last": ["Fernández", "Álvarez", "Martínez", "González", "Rodríguez", "López", "Gómez", "Díaz", "Romero", "Sosa", "Torres", "Ruiz", "Ramírez", "Flores", "Acosta"]
+  },
+  "Uruguay": {
+    "first": ["Federico", "Darwin", "Rodrigo", "Manuel", "Facundo", "Matías", "Nahitan", "Sebastián", "Agustín", "Lucas", "Ignacio", "Bruno", "Nicolás", "Diego", "Maximiliano"],
+    "last": ["Valverde", "Núñez", "Bentancur", "Ugarte", "Giménez", "Araújo", "Olivera", "Suárez", "Pereira", "Silva", "Rodríguez", "Cabrera", "Méndez", "Sánchez", "Varela"]
+  },
+  "Colombia": {
+    "first": ["Luis", "James", "Jhon", "Daniel", "Rafael", "Camilo", "Yaser", "Richard", "Mateus", "Juan", "Kevin", "Andrés", "Carlos", "Santiago", "Miguel"],
+    "last": ["Díaz", "Rodríguez", "Arias", "Muñoz", "Lucumí", "Cuesta", "Ríos", "Durán", "Borré", "Córdoba", "Sánchez", "Gómez", "Vargas", "Moreno", "Quintero"]
+  },
+  "Ecuador": {
+    "first": ["Moisés", "Piero", "Kendry", "Gonzalo", "Pervis", "Jeremy", "Enner", "Alan", "Kevin", "Ángelo", "Félix", "Willian", "Jordy", "Pedro", "Carlos"],
+    "last": ["Caicedo", "Hincapié", "Páez", "Plata", "Estupiñán", "Sarmiento", "Valencia", "Franco", "Rodríguez", "Preciado", "Torres", "Pacho", "Méndez", "Vite", "Gruezo"]
+  },
+  "Chile": {
+    "first": ["Alexis", "Arturo", "Ben", "Darío", "Gabriel", "Marcelino", "Vicente", "Lucas", "Rodrigo", "Paulo", "Guillermo", "Erick", "Felipe", "Matías", "Cristián"],
+    "last": ["Sánchez", "Vidal", "Osorio", "Suazo", "Núñez", "Pizarro", "Assadi", "Echeverría", "Díaz", "Maripán", "Pulgar", "Loyola", "Catalán", "Vargas", "Rojas"]
+  },
+  "Paraguay": {
+    "first": ["Miguel", "Julio", "Gustavo", "Omar", "Ramón", "Diego", "Mathías", "Andrés", "Damián", "Fabián", "Antonio", "Álex", "Junior", "Gabriel", "Matías"],
+    "last": ["Almirón", "Enciso", "Gómez", "Alderete", "Sosa", "Villasanti", "Cubas", "Bobadilla", "Balbuena", "Sanabria", "Arce", "Alonso", "Ávalos", "Galarza", "Cáceres"]
+  },
+  "Peru": {
+    "first": ["Gianluca", "Pedro", "Renato", "Luis", "Piero", "Marcos", "Bryan", "Oliver", "Alexander", "Miguel", "Sergio", "Wilder", "Joao", "Edison", "Jesús"],
+    "last": ["Lapadula", "Gallese", "Tapia", "Advíncula", "Quispe", "López", "Reyna", "Sonne", "Callens", "Araujo", "Peña", "Cartagena", "Grimaldo", "Flores", "Castillo"]
+  },
+  "Bolivia": {
+    "first": ["Miguel", "Ramiro", "Roberto", "Luis", "Carmelo", "Gabriel", "Héctor", "Robson", "Boris", "Marcelo", "Ervin", "Lucas", "Diego", "José", "Henry"],
+    "last": ["Terceros", "Vaca", "Fernández", "Haquín", "Algarañaz", "Villamíl", "Cuéllar", "Matheus", "Céspedes", "Suárez", "Chávez", "Medina", "Sagredo", "Justiniano", "Viscarra"]
+  },
+  "Venezuela": {
+    "first": ["Salomón", "Yeferson", "Yangel", "José", "Darwin", "Telasco", "Jon", "Nahuel", "Rafael", "Cristian", "Eduard", "Jefferson", "Wilker", "Miguel", "Kervin"],
+    "last": ["Rondón", "Soteldo", "Herrera", "Martínez", "Machís", "Segovia", "Aramburu", "Ferraresi", "Romo", "Cásseres", "Bello", "Savarino", "Ángel", "Navarro", "Andrade"]
+  },
   "Default": {
     "first": ["Alex", "Daniel", "Marco", "Nico", "Sam", "Leo", "Erik", "Jonas", "Rafael", "Milan", "Tomas", "Ivan", "Andre", "Luka", "Adam"],
     "last": ["Novak", "Petrov", "Kovac", "Horvat", "Nielsen", "Larsen", "Andersen", "Berg", "Lind", "Holm", "Jansen", "Meyer", "Keller", "Rossi", "Silva"]

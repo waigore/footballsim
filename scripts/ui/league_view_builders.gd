@@ -6,6 +6,7 @@ static var BUILDERS := {
 	"hub": Callable(LeagueViewBuilders, "hub"),
 	"wizard": Callable(LeagueViewBuilders, "wizard"),
 	"setup": Callable(LeagueViewPageBuilders, "setup"),
+	"place": Callable(LeaguePlaceView, "build"),
 	"load": Callable(LeagueViewBuilders, "load"),
 	"table": Callable(LeagueViewPageBuilders, "table"),
 	"calendar": Callable(LeagueViewPageBuilders, "calendar"),
@@ -64,6 +65,8 @@ static func hub(screen: Object) -> Dictionary:
 		view["storylines"] = stories
 		view["can_suggest"] = bool(stories.get("has_suggestions", false))
 		view["settling"] = season.finishing
+		view["drift_notice"] = CustomClubLoadCheck.drift_notice(
+			CustomClubLoadCheck.drift_for(season.save))
 		if str(screen.get_meta("suggest_date", "")) != date:
 			screen.set_meta("suggest_notice", "")
 			screen.set_meta("suggest_date", date)
@@ -87,7 +90,8 @@ static func wizard(screen: Object) -> Dictionary:
 
 
 static func load(screen: Object) -> Dictionary:
-	return {"saves": screen.state.saves, "touch": bool(screen.touch)}
+	return {"saves": screen.state.saves, "touch": bool(screen.touch),
+		"error": str(screen.state.load_error)}
 
 
 static func rules(screen: Object) -> Dictionary:

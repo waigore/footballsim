@@ -22,6 +22,7 @@ func open_load() -> void:
 	screen.delete.clear()
 	screen.nav.clear()
 	screen.state.load_from = "menu"
+	screen.state.load_error = ""
 	screen.state.saves = LeagueSaveCatalog.list()
 	screen.visible = true
 	screen.refresh()
@@ -185,7 +186,10 @@ static func _add_layer_doors(screen: LeagueScreen, layer: Control) -> void:
 	var zones: Array = layer.call("name_zones")
 	if zones.is_empty():
 		return
-	screen.body.add_doors(EntityLabel.club_doors(zones))
+	var doors: Array = EntityLabel.club_doors(zones)
+	if screen.touch:
+		doors = NameTapFit.fit(doors, screen.body.content)
+	screen.body.add_doors(doors)
 
 
 func paint(vp: Vector2, view: Dictionary) -> void:

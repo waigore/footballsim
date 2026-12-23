@@ -21,8 +21,9 @@ static func slots_used(club_id: String, competition_id: String = "") -> int:
 	if club_id == "":
 		return 0
 	var sql := ("SELECT COUNT(*) AS n FROM player_registration "
-		+ "WHERE club_id = ? AND state <> 'closed' AND state <> 'unlisted' "
-		+ "AND u21_exempt = 0")
+		+ "WHERE club_id = ? AND state <> 'closed' AND state <> 'unlisted'")
+	if not MarketAustralia.applies(competition_id):
+		sql += " AND u21_exempt = 0"
 	var bindings: Array = [club_id]
 	if competition_id != "":
 		sql += " AND competition_id = ?"
@@ -91,7 +92,8 @@ static func young_on(age: int, date_of_birth: String, date: String = "") -> bool
 static func registrable(player_id: String, club_id: String, competition_id: String) -> Dictionary:
 	if player_id == "" or club_id == "":
 		return {"ok": false, "code": "list_full", "detail": "no player or club"}
-	if exempt(player_id, competition_id) or under_21(player_id):
+	if (exempt(player_id, competition_id) or under_21(player_id)) \
+			and not MarketAustralia.applies(competition_id):
 		return {"ok": true, "code": "ok", "detail": "u21_exempt"}
 	var used := slots_used(club_id, competition_id)
 	var cap := slots(competition_id)
@@ -131,7 +133,8 @@ static func projection(club_id: String, competition_id: String = "") -> Dictiona
 			+ "AND r.state <> 'closed' AND r.state <> 'unlisted' AND r.u21_exempt = 1"
 			+ ("" if competition_id == "" else " AND r.competition_id = ?") + ";",
 			[club_id] if competition_id == "" else [club_id, competition_id]):
-		if not young_on(int(row.get("age", 0)), str(row.get("date_of_birth", "")), next):
+		if not young_on(int(row.get("age", 0)), str(row.get("date_of_birth", "")), next) \
+				and not MarketAustralia.applies(competition_id):
 			seen += 1
 	var used := slots_used(club_id, competition_id)
 	var next_used := used + seen

@@ -95,5 +95,21 @@ static func synthesize(club_base: float, role: String, wobble: int = 0) -> Dicti
 	return clamped(out)
 
 
+static func synthesize_for(target: int, role: String, wobble: int = 0) -> Dictionary:
+	var base := float(target)
+	var best := synthesize(base, role, wobble)
+	var best_gap := absi(overall(best, role) - target)
+	for _step in range(6):
+		if best_gap == 0:
+			break
+		base += float(target - overall(synthesize(base, role, wobble), role))
+		var trial := synthesize(base, role, wobble)
+		var gap := absi(overall(trial, role) - target)
+		if gap < best_gap:
+			best = trial
+			best_gap = gap
+	return best
+
+
 static func height_ok(value: int) -> bool:
 	return value >= 160 and value <= 210

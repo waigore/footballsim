@@ -3,7 +3,7 @@
  "predicates": [
   {
    "id": "C-CONM-01",
-   "text": "Each CONMEBOL association's base places equal the frozen 2026 statute (BRA 7 Libertadores + 6 Sudamericana, ARG 6 + 6, the other eight 4 + 4 each), and a title holder from an association grants an extra Libertadores berth without taking a domestic league place.",
+   "text": "Each CONMEBOL association's base places equal the frozen 2026 statute (BRA 7 Libertadores + 6 Sudamericana, ARG 6 + 6, the other eight 4 + 4 each), rebuilt dynamically from active domestic tables and cup winners (inactive associations rebuild their authored order from the frozen CONMEBOL ranking), and each Libertadores or Sudamericana title holder is seated first in an extra Libertadores group-stage berth for its association, so it never takes a domestic place and the group stage keeps 28 direct entrants. Brazil, Argentina, Colombia, Uruguay, Ecuador and Chile enter real seeded clubs; Bolivia, Paraguay, Peru and Venezuela enter authored stubs.",
    "tiers": [
     "A",
     "B",
@@ -59,7 +59,7 @@
   },
   {
    "id": "C-CONM-06",
-   "text": "No active CONMEBOL association exceeds its seeded stub reserve and no club is minted at runtime.",
+   "text": "No active CONMEBOL association exceeds its seeded stub reserve and no club is minted at runtime. The four non-playable associations (BOL, PAR, PER, VEN) carry nine seeded stubs each, 36 in all.",
    "tiers": [
     "A",
     "C"
@@ -79,11 +79,22 @@
   },
   {
    "id": "C-CONM-08",
-   "text": "Projecting CONMEBOL with final standings and empty overrides matches LeagueConmebolEntries.regenerate identically and is strictly read-only.",
+   "text": "Projecting CONMEBOL with final standings and empty overrides matches LeagueConmebolEntries.regenerate identically across all ten associations, cup winners, title-holder berths, and active/inactive subsets, and is strictly read-only. Six associations are playable (BRA, ARG, COL, URU, ECU, CHI).",
    "tiers": [
     "A"
    ],
    "scope": "projection",
+   "owner": "conmebol-access"
+  },
+  {
+   "id": "C-CONM-09",
+   "text": "CONMEBOL prize payouts for Libertadores, Sudamericana, and Recopa match published market_rules.json tables and pay exactly once per club per round, group-stage win, and champion bonus per season.",
+   "tiers": [
+    "A",
+    "B",
+    "C"
+   ],
+   "scope": "prizes",
    "owner": "conmebol-access"
   }
  ]

@@ -13,7 +13,7 @@ const COMP := "PL"
 const LOW_MAX := 0.35
 const HIGH_MIN := 0.55
 const TOP_CAP := 0.10
-const MARGIN := 0.10
+const MARGIN := 0.09
 const MIN_CLUBS := 100
 const FUZZ_ITERATIONS := 40
 

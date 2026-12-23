@@ -82,6 +82,20 @@ static func install(season: LeagueSeason, spec: Dictionary, bands: Array,
 	return true
 
 
+static func apply_bands(season: LeagueSeason, spec: Dictionary, sizes: Dictionary,
+		legs: int, fallback: String) -> bool:
+	var lock := next_lock(season, spec, sizes)
+	if lock.is_empty():
+		return false
+	var home_of := pair_home_counts(str(spec["competition_id"]), int(spec["after"]))
+	var host := func(a: String, b: String) -> String: return post_home(a, b, home_of)
+	var bands: Array = []
+	for band in sizes:
+		var first := orient(lock[band], host)
+		bands.append(double(first) if legs > 1 else first)
+	return install(season, spec, bands, lock, fallback)
+
+
 static func orient(clubs: Array, host: Callable) -> Array:
 	var out: Array = []
 	for round in FixtureCalendar.pairings(clubs):
