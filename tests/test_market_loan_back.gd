@@ -73,6 +73,19 @@ func test_young_upward_prospects_ask_for_a_loan_back() -> void:
 		"a senior signing was loaned back")
 	assert_false(MarketLoanBack.wants({"age": 19, "ovr": 30}, england, brazil),
 		"a downward sale was loaned back")
+	var median := MarketLoanBack.squad_median(england)
+	assert_true(median > 0, "the buyer squad had no median")
+	assert_true(MarketLoanBack.wants({"age": 19, "ovr": median - 1}, brazil, england),
+		"a teenager below the buyer squad median was not loaned back")
+	assert_false(MarketLoanBack.wants({"age": 19, "ovr": median}, brazil, england),
+		"a teenager at the buyer squad median was loaned back")
+	var prospect := str(PLDatabase.row("SELECT id FROM player WHERE club_id = ? LIMIT 1;",
+		[brazil]).get("id", ""))
+	PLDatabase.execute("UPDATE player SET age = 18, ovr = ? WHERE id = ?;", [median - 5, prospect])
+	PLRepository.shared().invalidate()
+	var won := MarketWarSettle.terms_of({"id": "war:x", "player_id": prospect,
+		"from_club_id": brazil, "kind": "permanent"}, {"buyer_id": england, "fee": 1})
+	assert_true(bool(won.get("loan_back", false)), "a won war dropped the loan-back term")
 	assert_false(MarketLoanBack.requested({"deal_terms": "{}"}), "empty terms asked for one")
 	assert_true(MarketLoanBack.requested({"deal_terms": "{\"loan_back\":true}"}),
 		"flagged terms were not read")

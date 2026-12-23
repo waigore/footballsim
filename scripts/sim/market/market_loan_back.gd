@@ -17,7 +17,15 @@ static func wants(player: Dictionary, seller: String, buyer: String) -> bool:
 		return false
 	if not MarketPipeline.upward(_country(seller), _country(buyer)):
 		return false
-	return age < 18 or int(player.get("ovr", 0)) < int(MarketNeeds.profile(buyer).get("median", 0))
+	return age < 18 or int(player.get("ovr", 0)) < squad_median(buyer)
+
+
+static func squad_median(club_id: String) -> int:
+	var rows := PLDatabase.rows("SELECT p.ovr FROM player p WHERE p.club_id = ?"
+		+ PlayerRoster.senior() + " ORDER BY p.ovr;", [club_id])
+	if rows.is_empty():
+		return 0
+	return int((rows[int(rows.size() / 2)] as Dictionary).get("ovr", 0))
 
 
 static func requested(deal: Dictionary) -> bool:
