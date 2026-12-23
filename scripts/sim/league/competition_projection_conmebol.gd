@@ -6,8 +6,15 @@ const IDS := ["LIB", "SUD", "REC"]
 const STATUTE := {
 	"BRA": {"LIB": 7, "SUD": 6},
 	"ARG": {"LIB": 6, "SUD": 6},
+	"BOL": {"LIB": 4, "SUD": 4},
+	"CHI": {"LIB": 4, "SUD": 4},
+	"COL": {"LIB": 4, "SUD": 4},
+	"ECU": {"LIB": 4, "SUD": 4},
+	"PAR": {"LIB": 4, "SUD": 4},
+	"PER": {"LIB": 4, "SUD": 4},
+	"URU": {"LIB": 4, "SUD": 4},
+	"VEN": {"LIB": 4, "SUD": 4},
 }
-const SOURCES := ["BSA", "APD"]
 
 
 static func runs(season: LeagueSeason) -> bool:
@@ -17,79 +24,37 @@ static func runs(season: LeagueSeason) -> bool:
 
 static func tables(season: LeagueSeason) -> Dictionary:
 	var out: Dictionary = {}
-	for cid in SOURCES:
-		var rows: Array = []
-		if season != null and season.save != null and season.save.actives.has(str(cid)):
-			rows = CompetitionProjectionTables.table(season, str(cid))
-		out[str(cid)] = rows
+	if season == null or season.save == null:
+		return out
+	for iso in LeagueConmebolEntries.ASSOCIATIONS:
+		var code := str(iso)
+		var league_id := LeagueConmebolEntries.top_flight_for(season.save, code)
+		if league_id == "":
+			continue
+		var rows := CompetitionProjectionTables.table(season, league_id)
+		if not rows.is_empty():
+			out[code] = {"league_id": league_id, "rows": rows}
 	return out
 
 
 static func field(season: LeagueSeason, competition_id: String, overrides: Dictionary = {}) -> Array:
 	if not runs(season):
 		return []
-	if competition_id == "REC":
-		return _recopa(season)
-	var first := LeagueConmebol.first_round(competition_id)
-	if first == "":
+	return _field_of(LeagueConmebolEntries.plan(season, tables(season), overrides), competition_id)
+
+
+static func _field_of(planned: Dictionary, competition_id: String) -> Array:
+	var by_round: Variant = planned.get(competition_id, {})
+	if not (by_round is Dictionary):
 		return []
-	var need := LeagueCup.entrants(competition_id, first).size()
-	if need == 0:
-		return []
-	var by_comp := tables(season)
-	overrides.erase("club_id")
-	var taken: Array = []
+	var rounds := LeagueConmebolEntries.LIB_ROUNDS if competition_id == "LIB" \
+		else (LeagueConmebolEntries.SUD_ROUNDS if competition_id == "SUD" else ["F"])
 	var out: Array = []
-	for cid in SOURCES:
-		var rows: Variant = by_comp.get(str(cid), [])
-		if not (rows is Array):
-			continue
-		var at := 0
-		for row in rows:
-			at += 1
-			if out.size() >= need:
-				break
-			var source_club := str((row as Dictionary).get("club_id", ""))
-			if taken.has(source_club):
-				continue
-			taken.append(source_club)
-			out.append(_row(competition_id, first, source_club, "%s %s" % [
-				str(cid), ordinal(int((row as Dictionary).get("position", at)))]))
-	for carried in PLDatabase.rows(
-			"SELECT member_id FROM competition_member WHERE competition_id = ? "
-			+ "AND member_kind = 'club' AND role = ? ORDER BY member_id;",
-			[competition_id, first]):
-		if out.size() >= need:
-			break
-		var carried_club := str(carried["member_id"])
-		if taken.has(carried_club):
-			continue
-		taken.append(carried_club)
-		out.append(_row(competition_id, first, carried_club, "CARRIED OVER"))
+	for round_id in rounds:
+		var rows: Variant = (by_round as Dictionary).get(str(round_id), [])
+		if rows is Array:
+			out.append_array(rows as Array)
 	return out
-
-
-static func _recopa(season: LeagueSeason) -> Array:
-	var out: Array = []
-	for cid in ["LIB", "SUD"]:
-		var winner := LeagueCupState.winner(str(cid))
-		if winner == "" or has_club(out, winner):
-			continue
-		var first := LeagueConmebol.first_round("REC")
-		out.append(_row("REC", first, winner, "%s WINNER" % str(cid)))
-	return out
-
-
-static func _row(competition_id: String, round_id: String, club: String,
-		reason: String) -> Dictionary:
-	return {
-		"club_id": club,
-		"competition": competition_id,
-		"round": round_id,
-		"round_label": LeagueEurope.badge(round_id),
-		"reason": reason,
-		"provisional": false,
-	}
 
 
 static func has_club(rows: Array, club: String) -> bool:
@@ -101,8 +66,11 @@ static func has_club(rows: Array, club: String) -> bool:
 
 static func entries(season: LeagueSeason, overrides: Dictionary = {}) -> Dictionary:
 	var out: Dictionary = {}
+	if not runs(season):
+		return out
+	var planned := LeagueConmebolEntries.plan(season, tables(season), overrides)
 	for cid in IDS:
-		var rows := field(season, str(cid), overrides)
+		var rows := _field_of(planned, str(cid))
 		if rows.is_empty():
 			continue
 		var by_club: Dictionary = {}
@@ -124,18 +92,25 @@ static func statute_text(iso: String, competition_id: String) -> String:
 
 static func notes(season: LeagueSeason, competition_id: String) -> Array:
 	var out: Array = []
-	var iso := "BSA" if competition_id == "BSA" or competition_id == "BSB" else "APD"
-	var other := "APD" if iso == "BSA" else "BSA"
-	out.append(statute_text(iso, "LIB"))
-	out.append(statute_text(iso, "SUD"))
-	out.append("THE %s STARTS FROM THE %s AND %s TABLES" % ["CONTINENTAL FIELD", "BSA", "APD"])
+	var iso := _iso_for_competition(competition_id)
+	if iso != "":
+		out.append(statute_text(iso, "LIB"))
+		out.append(statute_text(iso, "SUD"))
+	out.append("THE CONTINENTAL FIELD REBUILDS FROM ACTIVE SOUTH AMERICAN TABLES AND CUPS")
 	if not runs(season):
 		out.append("CONMEBOL OFF IN THIS SAVE")
-	if competition_id == "BSA" or competition_id == other:
-		out.append("RECOPA IS THE LIB WINNER VERSUS THE SUD WINNER")
+	out.append("RECOPA IS THE LIB WINNER VERSUS THE SUD WINNER")
 	return out.filter(func(text: String) -> bool:
 		return text != ""
 	)
+
+
+static func _iso_for_competition(competition_id: String) -> String:
+	var country := LeagueTiers.country_of(competition_id)
+	for iso in LeagueConmebolEntries.ASSOCIATION_NAMES.keys():
+		if str(LeagueConmebolEntries.ASSOCIATION_NAMES[iso]) == country:
+			return str(iso)
+	return ""
 
 
 static func ordinal(place: int) -> String:

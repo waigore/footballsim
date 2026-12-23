@@ -16,6 +16,7 @@ const C_GOLD := UiChrome.C_GOLD
 var ids: Array = []
 
 var league_filter := ""
+var chip_first := 0
 var home_idx := 0
 var away_idx := 1
 
@@ -78,6 +79,7 @@ func set_league(competition_id: String) -> void:
 	var home := home_id()
 	var away := away_id()
 	league_filter = competition_id
+	_follow_chip()
 	ids = TeamData.team_ids(league_filter)
 	ids.sort()
 	if ids.is_empty():
@@ -87,6 +89,27 @@ func set_league(competition_id: String) -> void:
 	if away_idx == home_idx:
 		away_idx = (home_idx + 1) % ids.size()
 	_dirty = true
+
+
+func step_chips(dir: int) -> void:
+	if not is_inside_tree():
+		return
+	var count: int = LeagueChromePicker.competition_rows().size()
+	var page := LeagueChromePicker.picker_chip_page(design_vp(), count)
+	chip_first = LeagueChromePicker.picker_chip_first(chip_first + dir * page, page, count)
+	_dirty = true
+
+
+func _follow_chip() -> void:
+	if not is_inside_tree():
+		return
+	var rows: Array = LeagueChromePicker.competition_rows()
+	var index := -1
+	for i in range(rows.size()):
+		if str(rows[i]["id"]) == league_filter:
+			index = i
+	var page := LeagueChromePicker.picker_chip_page(design_vp(), rows.size())
+	chip_first = LeagueChromePicker.picker_chip_first(chip_first, page, rows.size(), index)
 
 
 func home_id() -> String:
@@ -147,6 +170,8 @@ func click(id: String) -> void:
 		browse.emit(WikiModel.LEAGUE, "")
 	elif id.begins_with("league:"):
 		set_league(id.substr(7))
+	elif id == "chips_prev" or id == "chips_next":
+		step_chips(-1 if id == "chips_prev" else 1)
 	elif id.begins_with("win:"):
 		winner_mode = id.substr(4)
 		_dirty = true

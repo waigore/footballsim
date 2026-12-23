@@ -5,21 +5,21 @@ extends RefCounted
 static func create(name: String, calendar_mode: String, _advance_mode: String = "",
 		seed: int = 0, competitions: Array = ["PL"], cups: bool = false,
 		cup_countries: Array = [], uefa: bool = false, conmebol: bool = false,
-		season_start: String = "") -> LeagueSeasonCore:
+		season_start: String = "", placements: Array = []) -> LeagueSeasonCore:
 	var job := begin_create(name, calendar_mode, "", seed, competitions, cups,
-		cup_countries, uefa, conmebol, season_start)
+		cup_countries, uefa, conmebol, season_start, placements)
 	return job.run_to_end() as LeagueSeasonCore
 
 
 static func begin_create(name: String, calendar_mode: String, _advance_mode: String = "",
 		seed: int = 0, competitions: Array = ["PL"], cups: bool = false,
 		cup_countries: Array = [], uefa: bool = false, conmebol: bool = false,
-		season_start: String = "") -> LeagueBusyJob:
+		season_start: String = "", placements: Array = []) -> LeagueBusyJob:
 	var ctx := {
 		"name": name, "calendar_mode": calendar_mode,
 		"seed": seed, "competitions": competitions, "cups": cups,
 		"countries": cup_countries, "uefa": uefa, "conmebol": conmebol,
-		"season_start": season_start,
+		"season_start": season_start, "placements": placements,
 		"built": [], "rules_map": {}, "first": "", "slug": "", "season": null,
 	}
 	var job := LeagueBusyJob.new()
@@ -75,6 +75,8 @@ static func build_fixtures(mode: String, rules: Dictionary, seed: int,
 		competition_id: String) -> Array:
 	if ScottishSchedule.handles(competition_id):
 		return ScottishSchedule.build(mode, rules, seed, competition_id)
+	if KoreaSchedule.handles(competition_id):
+		return KoreaSchedule.build(mode, rules, seed, competition_id)
 	if ArgentinaSchedule.is_zoned(competition_id) and mode != "real":
 		return ArgentinaSchedule.build(competition_id, rules, seed)
 	if LeagueGroups.grouped(rules) and mode != "real":
@@ -84,7 +86,7 @@ static func build_fixtures(mode: String, rules: Dictionary, seed: int,
 
 static func _open_save(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 	var save := SeasonBootstrap.create(str(ctx["name"]), ctx["rules_map"], int(ctx["seed"]),
-		ctx["wanted"], "building")
+		ctx["wanted"], "building", ctx["placements"])
 	if save == null:
 		return _fail(ctx, LeagueSave.last_error if LeagueSave.last_error != "" \
 			else "The season could not be created.")
@@ -166,6 +168,8 @@ static func _meta(ctx: Dictionary) -> Dictionary:
 	var start := str(ctx.get("season_start", ""))
 	if SeasonStart.valid(start):
 		save.put_meta("season_start_epoch", start)
+	if SeasonHemisphere.cycles(season) == [SeasonHemisphere.KOREA]:
+		save.set_season(0, SeasonHemisphere.year_label(save, SeasonHemisphere.KOREA))
 	return {"ok": true}
 
 

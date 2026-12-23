@@ -50,7 +50,20 @@
    "ABL": 2.1,
    "AL2": 1.1,
    "EKS": 2.0,
-   "PL1": 1.05
+   "PL1": 1.05,
+   "CPA": 1.6,
+   "CPB": 1.0,
+   "URU1": 1.4,
+   "URU2": 1.0,
+   "ECU1": 1.5,
+   "ECU2": 1.0,
+   "CHI1": 1.5,
+   "CHI2": 1.0,
+   "ALM": 1.4,
+   "J1L": 1.8,
+   "J2L": 1.0,
+   "KL1": 1.2,
+   "KL2": 0.8
   },
   "ticket_price": {
    "BL": 32,
@@ -91,7 +104,20 @@
    "ABL": 22,
    "AL2": 11,
    "EKS": 18,
-   "PL1": 9
+   "PL1": 9,
+   "CPA": 12,
+   "CPB": 6,
+   "URU1": 10,
+   "URU2": 5,
+   "ECU1": 10,
+   "ECU2": 5,
+   "CHI1": 12,
+   "CHI2": 6,
+   "ALM": 16,
+   "J1L": 18,
+   "J2L": 10,
+   "KL1": 12,
+   "KL2": 7
   }
  },
  "wage": {
@@ -147,7 +173,20 @@
    "ABL": 20000000,
    "AL2": 3500000,
    "EKS": 19000000,
-   "PL1": 3000000
+   "PL1": 3000000,
+   "CPA": 9000000,
+   "CPB": 2000000,
+   "URU1": 6000000,
+   "URU2": 1500000,
+   "ECU1": 7000000,
+   "ECU2": 1500000,
+   "CHI1": 8000000,
+   "CHI2": 2000000,
+   "ALM": 5000000,
+   "J1L": 20000000,
+   "J2L": 4000000,
+   "KL1": 8000000,
+   "KL2": 1500000
   },
   "default_pool": 4000000,
   "cup": {
@@ -170,7 +209,15 @@
    "CZC": 2500000,
    "NMC": 2500000,
    "OFC": 2500000,
-   "PP": 2500000
+   "PP": 2500000,
+   "CCO": 1500000,
+   "CAU": 1000000,
+   "CEC": 1200000,
+   "CCH": 1200000,
+   "AUC": 600000,
+   "EMPC": 2000000,
+   "LEVC": 1500000,
+   "KORC": 800000
   },
   "supercup": {
    "CS": 2000000,
@@ -225,6 +272,43 @@
      "F": 2500000
     }
    }
+  },
+  "conmebol": {
+   "LIB": {
+    "group_participation": 2400000,
+    "win_bonus": 260000,
+    "champion": 18000000,
+    "knockout": {
+     "F1": 1900000,
+     "F2": 6400000,
+     "F3": 3800000,
+     "R16": 16000000,
+     "QF": 10800000,
+     "SF": 7400000,
+     "F": 11000000
+    }
+   },
+   "SUD": {
+    "group_participation": 720000,
+    "win_bonus": 90000,
+    "champion": 4800000,
+    "knockout": {
+     "F1": 6400000,
+     "KOPO": 6400000,
+     "R16": 7600000,
+     "QF": 4400000,
+     "SF": 2600000,
+     "F": 3200000
+    }
+   },
+   "REC": {
+    "group_participation": 0,
+    "win_bonus": 0,
+    "champion": 1400000,
+    "knockout": {
+     "F": 1400000
+    }
+   }
   }
  },
  "currency": {
@@ -233,12 +317,14 @@
   "symbols": {
    "GBP": "£",
    "EUR": "€",
-   "USD": "$"
+   "USD": "$",
+   "AUD": "A$"
   },
   "rates": {
    "GBP": 1.0,
    "EUR": 1.17,
-   "USD": 1.27
+   "USD": 1.27,
+   "AUD": 2.0
   }
  },
  "deal": {
@@ -519,7 +605,23 @@
    "GSC": 5,
    "CZ1": 5,
    "CZ2": 5,
-   "CZC": 5
+   "CZC": 5,
+   "CPA": 4,
+   "CPB": 4,
+   "URU1": 6,
+   "URU2": 6,
+   "ECU1": 6,
+   "ECU2": 6,
+   "CHI1": 6,
+   "CHI2": 6,
+   "CCO": 4,
+   "CAU": 6,
+   "CEC": 6,
+   "CCH": 6,
+   "J1L": 5,
+   "J2L": 4,
+   "KL1": 5,
+   "KL2": 4
   },
   "on_pitch_non_eu_by_competition": {
    "CZ1": true,
@@ -528,7 +630,8 @@
   },
   "slots_by_competition": {
    "TSL": 28,
-   "TL1": 28
+   "TL1": 28,
+   "ALM": 23
   },
   "foreign_cap_by_competition": {
    "TSL": 14,
@@ -548,6 +651,34 @@
   "non_local_cap_by_competition": {
    "ELS": 9,
    "OBO": 9
+  },
+  "roster_min_by_competition": {
+   "ALM": 18
+  },
+  "keeper_min_by_competition": {
+   "ALM": 2
+  },
+  "visa_cap_by_competition": {
+   "ALM": 5
+  },
+  "visa_u20_cap_by_competition": {
+   "ALM": 2
+  },
+  "visa_u20_age": 20,
+  "visa_local_by_country": {
+   "AUS": [
+    "AUS"
+   ],
+   "NZL": [
+    "AUS",
+    "NZL"
+   ]
+  },
+  "salary_cap_by_competition": {
+   "ALM": 1500000
+  },
+  "marquee_by_competition": {
+   "ALM": 1
   }
  },
  "ffp": {

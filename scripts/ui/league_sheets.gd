@@ -12,6 +12,7 @@ var interest := LeagueInterestSheet.new()
 var interest_news := LeagueInterestNewsSheet.new()
 var pulse := LeaguePulseSheet.new()
 var setup := LeagueSetupSheet.new()
+var place := LeaguePlaceSheet.new()
 var player_interest := LeaguePlayerInterestSheet.new()
 var player_brief := LeaguePlayerBrief.new()
 var europe := LeagueEuropeSheet.new()
@@ -46,6 +47,7 @@ func _init() -> void:
 		"interest_news": interest_news,
 		"pulse": pulse,
 		"setup": setup,
+		"place": place,
 		"player_interest": player_interest,
 		"player_brief": player_brief,
 		"europe": europe,

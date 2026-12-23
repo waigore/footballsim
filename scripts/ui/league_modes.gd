@@ -5,6 +5,7 @@ extends RefCounted
 const MODE_HUB := "hub"
 const MODE_WIZARD := "wizard"
 const MODE_LOAD := "load"
+const MODE_PLACE := "place"
 const MODE_TABLE := "table"
 const MODE_CALENDAR := "calendar"
 const MODE_REPORT := "report"

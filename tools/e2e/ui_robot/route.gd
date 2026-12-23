@@ -53,39 +53,90 @@ func _audit_current_surface() -> String:
 	var is_match := sid == "match-hud" or sid == "match-hud-hidden"
 	var dvp := driver.active_design_vp()
 	var bounds := Rect2(Vector2.ZERO, dvp)
-	_record(UiRobotAudit.check_occlusion(sid, doors, hit_fn, null))
+	_record(UiRobotAudit.check_occlusion(sid, doors, hit_fn, root_ctrl, driver.active_scale()))
 	_record(UiRobotAudit.check_clipped_controls(
 		sid, doors, bounds, bool(surface.get("scroll_v", false)), bool(surface.get("scroll_h", false))))
 	_record(UiRobotAudit.check_clipped_labels(sid, root_ctrl))
-	_record(UiRobotAudit.check_overlaps(sid, doors))
+	_record(UiRobotAudit.check_overlaps(sid, doors, UiRobotAudit.collect_sibling_labels(root_ctrl)))
 	_record(UiRobotAudit.check_touch_ergonomics(sid, doors, driver.is_touch, is_match))
 	await _audit_scroll_if_overflowed(sid, surface)
 	return sid
 
 
 func _audit_scroll_if_overflowed(sid: String, surface: Dictionary) -> void:
+	var ls = surface.get("league_screen", null)
 	var body = surface.get("league_body", null)
-	if body != null and body.can_scroll():
+	if body != null and body.can_scroll() and float(body.max_scroll()) > 8.0:
 		var before := float(body.scroll)
 		var pt := Vector2(body.position.x + body.size.x * 0.5, body.position.y + body.size.y * 0.5)
+		var cue_node = body.get("_cue")
+		var wants_cue := ls != null and LeagueView.scroll_cue(str(ls.mode)) and cue_node is Control
+		var cue_overflow := bool(cue_node.visible) if wants_cue else true
 		if driver.is_touch:
 			await driver.drag_design(pt + Vector2(0, 60), pt - Vector2(0, 60))
 		else:
 			await driver.wheel_design(pt, 4, true)
 		var after := float(body.scroll)
 		var moved := absf(after - before)
-		if moved > 0.0:
-			if driver.is_touch:
-				await driver.drag_design(pt - Vector2(0, 60), pt + Vector2(0, 60))
-			else:
-				await driver.wheel_design(pt, 4, false)
-		_record(UiRobotAudit.check_scroll_surface(sid, "LeagueBody", {
+		var cue_at_end := false
+		if wants_cue:
+			body.scroll_to(body.max_scroll())
+			await driver.frames(1)
+			cue_at_end = bool(cue_node.visible)
+		body.scroll_to(before)
+		await driver.frames(1)
+		var spec := {
 			"overflow_v": true,
 			"can_scroll_v": body.can_scroll(),
 			"moved_v": moved,
+		}
+		if wants_cue:
+			spec["cue_overflow"] = cue_overflow
+			spec["cue_at_end"] = cue_at_end
+		_record(UiRobotAudit.check_scroll_surface(sid, "LeagueBody", spec))
+	if body != null and float(body.max_hscroll()) > 8.0:
+		var hbefore := float(body.hscroll)
+		var hpt := Vector2(body.position.x + body.size.x * 0.5, body.position.y + body.size.y * 0.5)
+		await driver.drag_design(hpt + Vector2(80, 0), hpt - Vector2(80, 0))
+		var hafter := float(body.hscroll)
+		var hmoved := absf(hafter - hbefore)
+		body.hscroll_to(hbefore)
+		await driver.frames(1)
+		_record(UiRobotAudit.check_scroll_surface(sid, "LeagueBody:H", {
+			"overflow_h": true,
+			"can_scroll_h": true,
+			"moved_h": hmoved,
 		}))
+	if ls != null and ls.get("sheets") != null:
+		var sheets = ls.sheets
+		if sid == "league-hub" and sheets.get("hub") != null and sheets.hub.get("filter_band") is Rect2:
+			var fb: Rect2 = sheets.hub.filter_band
+			var fmax = sheets.hub.get("filter_max_scroll")
+			if fb.size.x > 0.0 and fb.size.y > 0.0 and fmax != null and float(fmax) > 8.0:
+				var f0 := float(sheets.hub.get("filter_scroll"))
+				var fpt := fb.get_center()
+				await driver.drag_design(fpt + Vector2(60, 0), fpt - Vector2(60, 0))
+				var f1 := float(sheets.hub.get("filter_scroll"))
+				_record(UiRobotAudit.check_scroll_surface(sid, "LeagueSheet.filter_band", {
+					"overflow_h": true,
+					"can_scroll_h": true,
+					"moved_h": absf(f1 - f0),
+				}))
+		if sid == "league-table" and sheets.get("table") != null and sheets.table.get("tab_band") is Rect2:
+			var tb: Rect2 = sheets.table.tab_band
+			var tmax = sheets.table.get("tab_max_scroll")
+			if tb.size.x > 0.0 and tb.size.y > 0.0 and tmax != null and float(tmax) > 8.0:
+				var t0 := float(sheets.table.get("tab_scroll"))
+				var tpt := tb.get_center()
+				await driver.drag_design(tpt + Vector2(60, 0), tpt - Vector2(60, 0))
+				var t1 := float(sheets.table.get("tab_scroll"))
+				_record(UiRobotAudit.check_scroll_surface(sid, "LeagueTableView.tab_band", {
+					"overflow_h": true,
+					"can_scroll_h": true,
+					"moved_h": absf(t1 - t0),
+				}))
 	var wbody = surface.get("wiki_body", null)
-	if wbody != null and wbody.has_method("max_scroll") and float(wbody.max_scroll()) > 4.0:
+	if wbody != null and wbody.has_method("max_scroll") and float(wbody.max_scroll()) > 8.0:
 		var before := float(wbody.scroll)
 		var pt := Vector2(driver.active_design_vp().x * 0.5, driver.active_design_vp().y * 0.5)
 		if driver.is_touch:
@@ -129,6 +180,16 @@ func _collect_surface_doors() -> Dictionary:
 					"disabled": false,
 					"node": back_btn,
 				})
+		elif sh.screen == AppShell.SCREEN_CLUBS and sh.clubs != null:
+			for entry in sh.clubs.all_doors():
+				var node: Control = entry["node"]
+				doors.append({"id": str(entry["id"]), "rect": node.get_global_rect(),
+					"visible": true, "disabled": false, "node": node})
+		elif sh.screen == AppShell.SCREEN_CLUB_EDIT and sh.wizard != null:
+			for entry in sh.wizard.all_doors():
+				var node: Control = entry["node"]
+				doors.append({"id": str(entry["id"]), "rect": node.get_global_rect(),
+					"visible": true, "disabled": false, "node": node})
 		elif sh.screen == AppShell.SCREEN_CONFIRM and sh.confirm != null:
 			doors = _collect_confirm_doors(sh.confirm)
 		return {
@@ -150,6 +211,7 @@ func _collect_surface_doors() -> Dictionary:
 			"scroll_v": scroll_v,
 			"scroll_h": scroll_h,
 			"league_body": body,
+			"league_screen": ls,
 		}
 	if where == "wiki" and driver.scene.wiki_host != null and driver.scene.wiki_host.screen != null:
 		var ws = driver.scene.wiki_host.screen
@@ -269,14 +331,62 @@ func _find_door(doors: Array, id_exact: String = "", id_prefix: String = "") -> 
 	return {}
 
 
-func _click_door_by_id(id_exact: String, id_prefix: String = "") -> bool:
+func _capture_state() -> Dictionary:
+	var where := DebugScreens.current(driver.scene)
+	var mode := ""
+	var scroll := 0.0
+	var hscroll := 0.0
+	var fp_parts: Array = [where]
+	var ls = driver._league_screen()
+	if where.begins_with("league:") and ls != null:
+		mode = str(ls.mode)
+		if ls.body != null:
+			scroll = float(ls.body.scroll)
+			hscroll = float(ls.body.hscroll)
+		fp_parts.append(str(ls.buttons.size()))
+		if ls.get("busy") != null:
+			fp_parts.append("busy:" + str(ls.busy))
+		if mode == LeagueModes.MODE_PLACE:
+			fp_parts.append(_place_print(ls))
+	elif where == "match" and driver.scene.get("hud") != null:
+		var h = driver.scene.hud
+		fp_parts.append("hv:" + str(h.get("hud_visible")))
+		fp_parts.append("p:" + str(driver.scene.get("paused")))
+		fp_parts.append("sp:" + str(driver.scene.get("speed")))
+		fp_parts.append("m:" + str(driver.scene.get("mode")))
+		if h.get("dugout") != null:
+			fp_parts.append("dg:" + str(h.dugout.visible()))
+	elif where == "shell:" + AppShell.SCREEN_CLUBS:
+		fp_parts.append("clubs:" + str(driver.scene.menus.shell.clubs.doors.size()))
+	elif where == "shell:" + AppShell.SCREEN_CLUB_EDIT:
+		var draft: CustomClubDraft = driver.scene.menus.shell.wizard_flow.draft
+		fp_parts.append("wiz:%d:%s:%d:%d:%s:%s" % [draft.step, draft.focus, draft.player,
+			draft.club.hash(), str(draft.show_subs), str(draft.dirty())])
+	elif where == "fixture_select" and driver.scene.get("selector") != null:
+		var sel = driver.scene.selector
+		fp_parts.append("h:" + str(sel.get("home_idx")) + ",a:" + str(sel.get("away_idx")))
+	return {
+		"screen": where,
+		"mode": mode,
+		"scroll": scroll,
+		"hscroll": hscroll,
+		"fingerprint": "|".join(fp_parts),
+	}
+
+
+func _click_door_by_id(id_exact: String, id_prefix: String = "", check_dead: bool = true) -> bool:
 	var surface := _collect_surface_doors()
 	var d := _find_door(surface.get("doors", []), id_exact, id_prefix)
 	if d.is_empty():
 		return false
+	var sid := UiRobotAudit.resolve_screen_id(driver.scene, script_to_ids)
+	var before := _capture_state()
 	var rect: Rect2 = d["rect"]
 	await driver.click_design(rect.get_center())
 	await driver.frames(3)
+	if check_dead:
+		var after := _capture_state()
+		_record(UiRobotAudit.check_dead_control(sid, str(d.get("id", id_exact)), before, after))
 	return true
 
 
@@ -286,6 +396,19 @@ func _run_shell() -> bool:
 	await _audit_current_surface()
 	if await _click_door_by_id("settings"):
 		await _audit_current_surface()
+		await _click_door_by_id("back")
+	if await _click_door_by_id("custom_clubs"):
+		await _audit_current_surface()
+		if await _click_door_by_id("new"):
+			await _audit_current_surface()
+			await _click_door_by_id("step:1")
+			await _click_door_by_id("step:7")
+			await _audit_current_surface()
+			await _click_door_by_id("save")
+			await _click_door_by_id("back")
+		await _audit_current_surface()
+		if await _click_door_by_id("", "del:"):
+			await _click_door_by_id("cancel")
 		await _click_door_by_id("back")
 	if await _click_door_by_id("quit"):
 		await _audit_current_surface()
@@ -303,6 +426,7 @@ func _run_season_start() -> bool:
 		await _audit_current_surface()
 		if not await _click_door_by_id("back"):
 			await driver.key_press(KEY_ESCAPE)
+	_seed_custom_club()
 	if await _click_door_by_id("new_league"):
 		await driver.wait_not_busy()
 		await _audit_current_surface()
@@ -311,6 +435,8 @@ func _run_season_start() -> bool:
 		var ok := await driver.wait_not_busy(600)
 		_record(UiRobotAudit.check_flow_health("new-league", not ok, "Create Season stalled"))
 		await driver.frames(4)
+	if UiRobotAudit.resolve_screen_id(driver.scene, script_to_ids) == "league-placement":
+		await _run_placement()
 	if UiRobotAudit.resolve_screen_id(driver.scene, script_to_ids) == "league-setup":
 		await _audit_current_surface()
 		await _click_door_by_id("", "setup:follow:")
@@ -320,6 +446,35 @@ func _run_season_start() -> bool:
 		_record(UiRobotAudit.check_flow_health("league-setup", not ok, "Start Season stalled"))
 		await driver.frames(4)
 	return true
+
+
+func _seed_custom_club() -> void:
+	# Placement only appears when a valid custom club exists; the scratch
+	# store (ui_playtest._setup_scratch) keeps this off the player's folder.
+	if CustomClubStore.dir == CustomClubStore.DEFAULT_DIR:
+		return
+	if not (CustomClubStore.list().get("clubs", []) as Array).is_empty():
+		return
+	CustomClubStore.write(CustomClubDefaults.build("Robot Rovers", "modest"))
+
+
+func _run_placement() -> void:
+	await _audit_current_surface()
+	if not await _click_door_by_id("", "place:pick:"):
+		await _click_door_by_id("place:tab:customs")
+		await _click_door_by_id("", "place:pick:")
+	await _click_door_by_id("", "place:swap:")
+	await _audit_current_surface()
+	await _click_door_by_id(LeagueBusy.CREATE)
+	var ok := await driver.wait_not_busy(600)
+	_record(UiRobotAudit.check_flow_health("league-placement", not ok, "Create Season stalled"))
+	await driver.frames(4)
+
+
+func _place_print(ls: Object) -> String:
+	var sheet := LeaguePlaceSheet.sheet_of(ls)
+	var picked := "" if sheet == null else "%s:%s" % [sheet.picked, sheet.tab]
+	return "pl:%d:%s" % [LeaguePlaceDoors.placements_of(ls).size(), picked]
 
 
 func _run_league_loop() -> bool:
@@ -437,11 +592,22 @@ func _run_match_loop() -> bool:
 		await driver.frames(5)
 	if UiRobotAudit.resolve_screen_id(driver.scene, script_to_ids) == "match-hud":
 		await _audit_current_surface()
-		if not await _click_door_by_id("hud_toggle"):
+		if driver.scene.hud != null and driver.scene.hud.get("dugout") != null:
+			var dg = driver.scene.hud.dugout
+			dg.show()
+			await driver.frames(2)
+			var dg_rect := HudDugout.rect(driver.active_design_vp(), driver.is_touch)
+			if driver.is_touch:
+				await driver.drag_design(dg_rect.get_center() + Vector2(0, 40), dg_rect.get_center() - Vector2(0, 40))
+			else:
+				await driver.wheel_design(dg_rect.get_center(), 3, true)
+			dg.dismiss()
+			await driver.frames(2)
+		if not await _click_door_by_id("hud"):
 			await driver.key_press(KEY_H)
 		await driver.frames(3)
 		await _audit_current_surface()
-		if not await _click_door_by_id("hud_toggle"):
+		if not await _click_door_by_id("hud"):
 			await driver.key_press(KEY_H)
 		await driver.frames(3)
 		if driver.scene.get("playback") != null:

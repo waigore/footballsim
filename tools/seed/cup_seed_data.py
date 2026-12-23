@@ -791,6 +791,148 @@ SUPERPUCHAR_POLSKI = {
     },
 }
 
+## The Australia Cup (DR-20261222-03, #2257): a 32-club open-draw single-leg
+## knockout from the Round of 32 -- the ten Australian A-League Men clubs, the
+## Australian Championship winner (South Melbourne) and 21 member-federation
+## qualifiers. New Zealand's two A-League clubs are not eligible. A lower-league
+## club hosts an A-League club through the semi-finals (same tier: first drawn
+## hosts), extra time then penalties throughout, and a neutral final at AAMI
+## Park, Melbourne. No Australian Super Cup; the AFC place is display-only.
+AUSTRALIA_CUP = {
+    "id": "AUC", "name": "Australia Cup", "short_name": "AUSTRALIA CUP",
+    "country": "Australia", "prefix": "AUC-", "kind": "cup",
+    "rules": {
+        "bench": {"named": 9, "changes": 5, "stoppages": 3,
+                  "et_extra_sub": True, "et_extra_opportunity": True},
+        "season_start": "2026-07-22", "season_end": "2026-10-10",
+        "cycle": "australia",
+        "entrants": {"R32": 32},
+        "rounds": [
+            {"id": "R32", "name": "Round of 32", "date": "2026-07-22", "ties": 16, "legs": 1,
+             "extra_time": True, "host": "lower", "regional": False},
+            {"id": "R16", "name": "Round of 16", "date": "2026-08-11", "ties": 8, "legs": 1,
+             "extra_time": True, "host": "lower", "regional": False},
+            {"id": "QF", "name": "Quarter-finals", "date": "2026-08-20", "ties": 4, "legs": 1,
+             "extra_time": True, "host": "lower", "regional": False},
+            {"id": "SF", "name": "Semi-finals", "date": "2026-09-15", "ties": 2, "legs": 1,
+             "extra_time": True, "host": "lower", "regional": False},
+            {"id": "F", "name": "Final", "date": "2026-10-10", "ties": 1, "legs": 1,
+             "extra_time": True, "host": "neutral", "venue": "AAMI Park, Melbourne",
+             "regional": False},
+        ],
+        "europe": {},
+        "afc": {"competition": "ACL2", "round": "GS"},
+    },
+}
+
+## The Emperor's Cup (DR-20261222-07, #2279): 88 clubs on the European cycle.
+## The 48 `JPN-*` stubs (J3, the prefectural qualifiers and the amateur seed)
+## play round 1; the 20 J1 and 20 J2 clubs join in round 2. Single matches,
+## extra time then penalties, the lower-tier club hosts through the semi-finals
+## and the final is on New Year's Day at MUFG Stadium. The winner's ACL Two
+## place is display-only.
+EMPERORS_CUP = {
+    "id": "EMPC", "name": "Emperor's Cup", "short_name": "EMPEROR'S CUP",
+    "country": "Japan", "prefix": "EMPC-", "kind": "cup",
+    "rules": {
+        "bench": {"named": 9, "changes": 5, "stoppages": 3,
+                  "et_extra_sub": True, "et_extra_opportunity": True},
+        "season_start": "2026-08-19", "season_end": "2027-01-01",
+        "cycle": "europe",
+        "entrants": {"R1": 48, "R2": 40},
+        "rounds": [
+            {"id": "R1", "name": "First round", "date": "2026-08-19", "ties": 24, "legs": 1,
+             "extra_time": True, "host": "lower", "regional": False},
+            {"id": "R2", "name": "Second round", "date": "2026-08-26", "ties": 32, "legs": 1,
+             "extra_time": True, "host": "lower", "regional": False},
+            {"id": "R32", "name": "Third round", "date": "2026-09-23", "ties": 16, "legs": 1,
+             "extra_time": True, "host": "lower", "regional": False},
+            {"id": "R16", "name": "Round of 16", "date": "2026-12-09", "ties": 8, "legs": 1,
+             "extra_time": True, "host": "lower", "regional": False},
+            {"id": "QF", "name": "Quarter-finals", "date": "2026-12-23", "ties": 4, "legs": 1,
+             "extra_time": True, "host": "lower", "regional": False},
+            {"id": "SF", "name": "Semi-finals", "date": "2026-12-27", "ties": 2, "legs": 1,
+             "extra_time": True, "host": "lower", "regional": False},
+            {"id": "F", "name": "Final", "date": "2027-01-01", "ties": 1, "legs": 1,
+             "extra_time": True, "host": "neutral", "venue": "MUFG Stadium, Tokyo",
+             "regional": False},
+        ],
+        "europe": {},
+        "afc": {"competition": "ACL2", "round": "GS"},
+    },
+}
+
+## The J.League YBC Levain Cup (DR-20261222-07): all 20 J1, 20 J2 and the 20
+## J3 stubs. A three-round 1st Round takes 60 clubs down to 8; the four byes
+## (the previous J1 1st-4th while no Asian club competition runs) join in its
+## second round. The Prime Round has two-leg quarter- and semi-finals and a
+## single-match final at MUFG Stadium.
+LEVAIN_CUP = {
+    "id": "LEVC", "name": "J.League YBC Levain Cup", "short_name": "LEVAIN CUP",
+    "country": "Japan", "prefix": "LEVC-", "kind": "cup",
+    "rules": {
+        "bench": {"named": 9, "changes": 5, "stoppages": 3,
+                  "et_extra_sub": True, "et_extra_opportunity": True},
+        "season_start": "2026-09-02", "season_end": "2027-05-08",
+        "cycle": "europe",
+        "entrants": {"R1": 56, "R2": 4},
+        "byes": {"round": "R2", "count": 4, "from": "J1L", "places": [1, 2, 3, 4]},
+        "rounds": [
+            {"id": "R1", "name": "1st Round - first round", "date": "2026-09-02", "ties": 28,
+             "legs": 1, "extra_time": True, "host": "lower", "regional": False},
+            {"id": "R2", "name": "1st Round - second round", "date": "2026-09-29", "ties": 16,
+             "legs": 1, "extra_time": True, "host": "lower", "regional": False},
+            {"id": "R3", "name": "1st Round - third round", "date": "2026-10-14", "ties": 8,
+             "legs": 1, "extra_time": True, "host": "lower", "regional": False},
+            {"id": "QF", "name": "Quarter-finals", "date": "2026-11-11", "second_leg": "2026-11-15",
+             "ties": 4, "legs": 2, "extra_time": True, "host": "lower", "regional": False},
+            {"id": "SF", "name": "Semi-finals", "date": "2027-03-24", "second_leg": "2027-03-28",
+             "ties": 2, "legs": 2, "extra_time": True, "host": "lower", "regional": False},
+            {"id": "F", "name": "Final", "date": "2027-05-08", "ties": 1, "legs": 1,
+             "extra_time": True, "host": "neutral", "venue": "MUFG Stadium, Tokyo",
+             "regional": False},
+        ],
+        "europe": {},
+    },
+}
+
+## The Korea Cup (DR-20261222-08, #2285): 62 clubs inside South Korea's own
+## calendar year. The 36 `KOR-*` stubs play round 1, the 14 K League 2 clubs
+## join in round 2, the previous K League 1 5th-12th in round 3 and its 1st-4th
+## in the round of 16. Single matches, extra time then penalties, the
+## lower-tier club hosts through the semi-finals and the November final is at
+## Seoul World Cup Stadium. The winner's ACL Two place is display-only.
+KOREA_CUP = {
+    "id": "KORC", "name": "Korea Cup", "short_name": "KOREA CUP",
+    "country": "South Korea", "prefix": "KORC-", "kind": "cup",
+    "rules": {
+        "bench": {"named": 9, "changes": 5, "stoppages": 3,
+                  "et_extra_sub": True, "et_extra_opportunity": True},
+        "season_start": "2026-03-07", "season_end": "2026-11-21",
+        "cycle": "korea",
+        "entrants": {"R1": 36, "R2": 14, "R3": 8, "R16": 4},
+        "rounds": [
+            {"id": "R1", "name": "First round", "date": "2026-03-07", "ties": 18, "legs": 1,
+             "extra_time": True, "host": "lower", "regional": False},
+            {"id": "R2", "name": "Second round", "date": "2026-03-25", "ties": 16, "legs": 1,
+             "extra_time": True, "host": "lower", "regional": False},
+            {"id": "R3", "name": "Third round", "date": "2026-04-15", "ties": 12, "legs": 1,
+             "extra_time": True, "host": "lower", "regional": False},
+            {"id": "R16", "name": "Round of 16", "date": "2026-05-13", "ties": 8, "legs": 1,
+             "extra_time": True, "host": "lower", "regional": False},
+            {"id": "QF", "name": "Quarter-finals", "date": "2026-07-01", "ties": 4, "legs": 1,
+             "extra_time": True, "host": "lower", "regional": False},
+            {"id": "SF", "name": "Semi-finals", "date": "2026-08-19", "ties": 2, "legs": 1,
+             "extra_time": True, "host": "lower", "regional": False},
+            {"id": "F", "name": "Final", "date": "2026-11-21", "ties": 1, "legs": 1,
+             "extra_time": True, "host": "neutral", "venue": "Seoul World Cup Stadium, Seoul",
+             "regional": False},
+        ],
+        "europe": {},
+        "afc": {"competition": "ACL2", "round": "GS"},
+    },
+}
+
 CUPS = {c["id"]: c for c in (FA_CUP, CARABAO_CUP, COMMUNITY_SHIELD, COPA_DEL_REY, SUPERCOPA,
                              DFB_POKAL, DFL_SUPERCUP, COPPA_ITALIA, SUPERCOPPA_ITALIANA,
                              KNVB_BEKER, JOHAN_CRUIJFF_SCHAAL, COUPE_DE_FRANCE,
@@ -798,7 +940,8 @@ CUPS = {c["id"]: c for c in (FA_CUP, CARABAO_CUP, COMMUNITY_SHIELD, COPA_DEL_REY
                              SUPERTACA, CROKY_CUP, BELGIAN_SUPER_CUP, SCOTTISH_CUP,
                              SCOTTISH_LEAGUE_CUP, TURKIYE_KUPASI, TURKISH_SUPER_CUP,
                              GREEK_FOOTBALL_CUP, GREEK_SUPER_CUP, MOL_CUP, OFB_CUP,
-                             NM_CUPEN, PUCHAR_POLSKI, SUPERPUCHAR_POLSKI)}
+                             NM_CUPEN, PUCHAR_POLSKI, SUPERPUCHAR_POLSKI, AUSTRALIA_CUP,
+                             EMPERORS_CUP, LEVAIN_CUP, KOREA_CUP)}
 
 ## Season one's results, by club name so a refresh can rename a club without
 ## moving its prior slot. The Community Shield pairs the 2025-26 champion with
@@ -1097,6 +1240,34 @@ NAME_POOLS = {
     "Poland": {
         "first": ["K.", "M.", "P.", "J.", "T.", "A.", "Ł.", "D.", "S.", "R.", "B.", "W.", "F.", "O.", "N.", "H."],
         "last": ["Nowak", "Kowalski", "Wiśniewski", "Wójcik", "Kowalczyk", "Kamiński", "Lewandowski", "Zieliński", "Szymański", "Woźniak", "Dąbrowski", "Kozłowski", "Jankowski", "Mazur", "Wojciechowski", "Kwiatkowski", "Krawczyk", "Kaczmarek", "Piotrowski", "Grabowski", "Zając", "Pawłowski", "Michalski", "Król"],
+    },
+    "Colombia": {
+        "first": ["J.", "A.", "C.", "D.", "S.", "L.", "M.", "F.", "R.", "E.", "Y.", "K.", "B.", "W.", "H.", "N."],
+        "last": ["Rodríguez", "Gómez", "González", "Martínez", "García", "López", "Hernández", "Sánchez", "Ramírez", "Pérez", "Díaz", "Muñoz", "Rojas", "Moreno", "Jiménez", "Vargas", "Castro", "Mosquera", "Valencia", "Cuadrado", "Palacios", "Arias", "Zapata", "Cardona"],
+    },
+    "Uruguay": {
+        "first": ["F.", "M.", "N.", "S.", "G.", "D.", "R.", "A.", "J.", "L.", "B.", "C.", "E.", "P.", "T.", "V."],
+        "last": ["Rodríguez", "González", "Fernández", "Pérez", "López", "Martínez", "Silva", "Suárez", "Sosa", "Méndez", "Pereira", "Álvarez", "Cabrera", "Núñez", "Olivera", "Píriz", "Correa", "Acosta", "Benítez", "Viera", "Vecino", "Torres", "De León", "Araújo"],
+    },
+    "Ecuador": {
+        "first": ["J.", "C.", "A.", "B.", "K.", "E.", "M.", "D.", "L.", "F.", "P.", "R.", "S.", "W.", "G.", "Y."],
+        "last": ["Caicedo", "Estupiñán", "Hincapié", "Plata", "Valencia", "Preciado", "Mena", "Arboleda", "Quiñónez", "Cortez", "Castillo", "Mendoza", "Angulo", "Ortiz", "Chalá", "Rodríguez", "Vera", "Montaño", "Sornoza", "Ibarra", "Méndez", "Palacios", "Torres", "Gruezo"],
+    },
+    "Chile": {
+        "first": ["A.", "C.", "D.", "F.", "G.", "J.", "M.", "B.", "P.", "R.", "S.", "T.", "V.", "E.", "L.", "N."],
+        "last": ["González", "Muñoz", "Rojas", "Díaz", "Pérez", "Soto", "Contreras", "Silva", "Martínez", "Sepúlveda", "Morales", "Rodríguez", "López", "Fuentes", "Hernández", "Torres", "Araya", "Flores", "Espinoza", "Valenzuela", "Castillo", "Tapia", "Reyes", "Vidal"],
+    },
+    "Australia": {
+        "first": ["J.", "M.", "L.", "T.", "B.", "D.", "C.", "N.", "A.", "R.", "S.", "K.", "H.", "E.", "O.", "W."],
+        "last": ["Smith", "Jones", "Williams", "Brown", "Wilson", "Taylor", "Nguyen", "Johnson", "Martin", "White", "Anderson", "Walker", "Thompson", "Thomas", "Kelly", "Ryan", "Papadopoulos", "Rossi", "Kennedy", "Murphy", "Campbell", "Mitchell", "Lee", "Harris"],
+    },
+    "Japan": {
+        "first": ["H.", "K.", "Y.", "T.", "S.", "R.", "D.", "S.", "M.", "N.", "J.", "A.", "Ko.", "Ta.", "Yu.", "Ka."],
+        "last": ["Sato", "Suzuki", "Takahashi", "Tanaka", "Watanabe", "Ito", "Yamamoto", "Nakamura", "Kobayashi", "Kato", "Yoshida", "Yamada", "Sasaki", "Yamaguchi", "Matsumoto", "Inoue", "Kimura", "Hayashi", "Shimizu", "Yamazaki", "Mori", "Ikeda", "Hashimoto", "Ishikawa"],
+    },
+    "South Korea": {
+        "first": ["M.", "S.", "D.", "Y.", "J.", "H.", "T.", "W.", "K.", "C.", "B.", "G.", "I.", "Ji.", "Ha.", "Se."],
+        "last": ["Kim", "Lee", "Park", "Choi", "Jung", "Kang", "Cho", "Yoon", "Jang", "Lim", "Han", "Oh", "Seo", "Shin", "Kwon", "Hwang", "Ahn", "Song", "Jeon", "Hong", "Yoo", "Ko", "Moon", "Yang"],
     },
 }
 

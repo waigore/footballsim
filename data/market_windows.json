@@ -32,6 +32,38 @@
    "code": "AFA",
    "name": "Argentina"
   },
+  "BOL": {
+   "code": "FBF",
+   "name": "Bolivia"
+  },
+  "CHI": {
+   "code": "FFCh",
+   "name": "Chile"
+  },
+  "COL": {
+   "code": "FCF",
+   "name": "Colombia"
+  },
+  "ECU": {
+   "code": "FEF",
+   "name": "Ecuador"
+  },
+  "PAR": {
+   "code": "APF",
+   "name": "Paraguay"
+  },
+  "PER": {
+   "code": "FPF",
+   "name": "Peru"
+  },
+  "URU": {
+   "code": "AUF",
+   "name": "Uruguay"
+  },
+  "VEN": {
+   "code": "FVF",
+   "name": "Venezuela"
+  },
   "POR": {
    "code": "FPF",
    "name": "Portugal"
@@ -63,6 +95,18 @@
   "POL": {
    "code": "PZPN",
    "name": "Poland"
+  },
+  "AUS": {
+   "code": "FA",
+   "name": "Australia"
+  },
+  "JPN": {
+   "code": "JFA",
+   "name": "Japan"
+  },
+  "KOR": {
+   "code": "KFA",
+   "name": "South Korea"
   }
  },
  "defaults": [
@@ -135,30 +179,54 @@
    ]
   },
   "BRA": {
+   "2025-26": [
+    {
+     "id": "summer",
+     "open": "2025-07-01",
+     "close": "2025-09-02"
+    },
+    {
+     "id": "winter",
+     "open": "2026-01-05",
+     "close": "2026-03-31"
+    }
+   ],
    "2026-27": [
     {
      "id": "summer",
      "open": "2026-07-01",
-     "close": "2026-09-01"
+     "close": "2026-09-02"
     },
     {
      "id": "winter",
-     "open": "2027-01-01",
-     "close": "2027-02-02"
+     "open": "2027-01-05",
+     "close": "2027-03-31"
     }
    ]
   },
   "ARG": {
+   "2025-26": [
+    {
+     "id": "summer",
+     "open": "2025-07-01",
+     "close": "2025-09-02"
+    },
+    {
+     "id": "winter",
+     "open": "2026-01-05",
+     "close": "2026-03-31"
+    }
+   ],
    "2026-27": [
     {
      "id": "summer",
      "open": "2026-07-01",
-     "close": "2026-09-01"
+     "close": "2026-09-02"
     },
     {
      "id": "winter",
-     "open": "2027-01-02",
-     "close": "2027-02-02"
+     "open": "2027-01-05",
+     "close": "2027-03-31"
     }
    ]
   },
@@ -287,6 +355,48 @@
      "close": "2027-02-27"
     }
    ]
+  },
+  "AUS": {
+   "2026-27": [
+    {
+     "id": "summer",
+     "open": "2026-06-24",
+     "close": "2026-09-15"
+    },
+    {
+     "id": "winter",
+     "open": "2027-01-12",
+     "close": "2027-02-08"
+    }
+   ]
+  },
+  "JPN": {
+   "2026-27": [
+    {
+     "id": "summer",
+     "open": "2026-06-29",
+     "close": "2026-09-16"
+    },
+    {
+     "id": "winter",
+     "open": "2027-02-01",
+     "close": "2027-03-03"
+    }
+   ]
+  },
+  "KOR": {
+   "2026-27": [
+    {
+     "id": "summer",
+     "open": "2026-06-20",
+     "close": "2026-07-20"
+    },
+    {
+     "id": "winter",
+     "open": "2027-01-01",
+     "close": "2027-03-26"
+    }
+   ]
   }
  },
  "generated": {
@@ -313,6 +423,58 @@
   "POL": [
    {"id": "summer", "open": "07-01", "close": "09-09"},
    {"id": "winter", "open": "01-18", "close": "02-27"}
+  ],
+  "AUS": [
+   {"id": "summer", "open": "06-24", "close": "09-15"},
+   {"id": "winter", "open": "01-12", "close": "02-08"}
+  ],
+  "JPN": [
+   {"id": "summer", "open": "06-29", "close": "09-16"},
+   {"id": "winter", "open": "02-01", "close": "03-03"}
+  ],
+  "KOR": [
+   {"id": "summer", "open": "06-20", "close": "07-20"},
+   {"id": "winter", "open": "01-01", "close": "03-26"}
+  ],
+  "BRA": [
+   {"id": "summer", "open": "07-01", "close": "09-02"},
+   {"id": "winter", "open": "01-05", "close": "03-31"}
+  ],
+  "ARG": [
+   {"id": "summer", "open": "07-01", "close": "09-02"},
+   {"id": "winter", "open": "01-05", "close": "03-31"}
+  ],
+  "BOL": [
+   {"id": "summer", "open": "07-01", "close": "09-02"},
+   {"id": "winter", "open": "01-05", "close": "03-31"}
+  ],
+  "CHI": [
+   {"id": "summer", "open": "07-01", "close": "09-02"},
+   {"id": "winter", "open": "01-05", "close": "03-31"}
+  ],
+  "COL": [
+   {"id": "summer", "open": "07-01", "close": "09-02"},
+   {"id": "winter", "open": "01-05", "close": "03-31"}
+  ],
+  "ECU": [
+   {"id": "summer", "open": "07-01", "close": "09-02"},
+   {"id": "winter", "open": "01-05", "close": "03-31"}
+  ],
+  "PAR": [
+   {"id": "summer", "open": "07-01", "close": "09-02"},
+   {"id": "winter", "open": "01-05", "close": "03-31"}
+  ],
+  "PER": [
+   {"id": "summer", "open": "07-01", "close": "09-02"},
+   {"id": "winter", "open": "01-05", "close": "03-31"}
+  ],
+  "URU": [
+   {"id": "summer", "open": "07-01", "close": "09-02"},
+   {"id": "winter", "open": "01-05", "close": "03-31"}
+  ],
+  "VEN": [
+   {"id": "summer", "open": "07-01", "close": "09-02"},
+   {"id": "winter", "open": "01-05", "close": "03-31"}
   ]
  }
 }

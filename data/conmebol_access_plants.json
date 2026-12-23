@@ -69,6 +69,17 @@
    }
   },
   {
+   "name": "title_holder_displaces_domestic",
+   "expected": [
+    "C-CONM-01"
+   ],
+   "scope": "access",
+   "sql": [],
+   "alloy": {
+    "broken": "holder_displaces_domestic"
+   }
+  },
+  {
    "name": "clean_control",
    "miss": true,
    "expected": [
@@ -94,6 +105,17 @@
     "rollover": [
      "PLACEHOLDER-CLUB|LIB|F3"
     ]
+   }
+  },
+  {
+   "name": "conmebol_duplicate_prize",
+   "expected": [
+    "C-CONM-09"
+   ],
+   "scope": "prizes",
+   "sql": [],
+   "alloy": {
+    "broken": "duplicate_prize_payout"
    }
   }
  ]

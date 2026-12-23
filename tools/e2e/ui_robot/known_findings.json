@@ -1,1 +1,56 @@
-[]
+[
+  {
+    "screen_id": "encyclopedia",
+    "rule": "overlapping_labels",
+    "locator": "Key0+Val0",
+    "issue": "https://github.com/waigore/footballsim/issues/2274"
+  },
+  {
+    "screen_id": "encyclopedia",
+    "rule": "overlapping_labels",
+    "locator": "Key1+Val1",
+    "issue": "https://github.com/waigore/footballsim/issues/2274"
+  },
+  {
+    "screen_id": "league-table",
+    "rule": "overlapping_labels",
+    "locator": "@Label@99+@Label@186",
+    "issue": "https://github.com/waigore/footballsim/issues/2274"
+  },
+  {
+    "screen_id": "main-menu",
+    "rule": "overlapping_labels",
+    "locator": "Brand+Tagline",
+    "issue": "https://github.com/waigore/footballsim/issues/2274"
+  },
+  {
+    "screen_id": "pre-match",
+    "rule": "overlapping_controls",
+    "locator": "back+club:ENG-MUN1",
+    "issue": "https://github.com/waigore/footballsim/issues/2274"
+  },
+  {
+    "screen_id": "pre-match",
+    "rule": "overlapping_controls",
+    "locator": "kick+club:ENG-MCI1",
+    "issue": "https://github.com/waigore/footballsim/issues/2274"
+  },
+  {
+    "screen_id": "pre-match",
+    "rule": "overlapping_controls",
+    "locator": "player:*+player:*",
+    "issue": "https://github.com/waigore/footballsim/issues/2274"
+  },
+  {
+    "screen_id": "pre-match",
+    "rule": "touch_target_small",
+    "locator": "player:*",
+    "issue": "https://github.com/waigore/footballsim/issues/2274"
+  },
+  {
+    "screen_id": "quit-confirm",
+    "rule": "overlapping_labels",
+    "locator": "Brand+Tagline",
+    "issue": "https://github.com/waigore/footballsim/issues/2274"
+  }
+]

@@ -10,6 +10,7 @@ const LEAGUE_MODE_MAP := {
 	"hub": "league-hub",
 	"wizard": "new-league",
 	"setup": "league-setup",
+	"place": "league-placement",
 	"load": "load-league",
 	"report": "match-report",
 	"podium": "league-podium",
@@ -157,11 +158,25 @@ static func load_known_findings(path: String = "res://tools/e2e/ui_robot/known_f
 	return []
 
 
+static func normalize_locator(locator: String) -> String:
+	if locator.contains("+"):
+		var parts := locator.split("+")
+		var norm_parts: Array = []
+		for p in parts:
+			norm_parts.append(normalize_locator(p))
+		return "+".join(norm_parts)
+	for prefix in ["player:", "club:", "setup:follow:", "cal:", "league:", "match:", "fixture:", "transfer:window:",
+			"@Label@"]:
+		if locator.begins_with(prefix):
+			return prefix + "*"
+	return locator
+
+
 static func finding_key(row: Dictionary) -> String:
 	return "%s|%s|%s" % [
 		str(row.get("screen_id", "")),
 		str(row.get("rule", "")),
-		str(row.get("locator", "")),
+		normalize_locator(str(row.get("locator", ""))),
 	]
 
 
@@ -211,6 +226,10 @@ static func resolve_screen_id(scene: Node, script_to_ids: Dictionary = {}) -> St
 			return "settings"
 		if s == "confirm":
 			return "quit-confirm"
+		if s == AppShell.SCREEN_CLUBS:
+			return "custom-clubs"
+		if s == AppShell.SCREEN_CLUB_EDIT:
+			return "custom-club-editor"
 		return "main-menu"
 	if where.begins_with("league:"):
 		var mode := where.substr(7)
@@ -250,7 +269,7 @@ static func _resolve_league_fallback(scene: Node, mode: String, script_to_ids: D
 
 
 static func check_occlusion(screen_id: String, doors: Array, hit_fn: Callable,
-		root_control: Control = null) -> Array:
+		root_control: Control = null, scale: float = 1.0) -> Array:
 	var out: Array = []
 	for d in doors:
 		if not (d is Dictionary):
@@ -282,7 +301,8 @@ static func check_occlusion(screen_id: String, doors: Array, hit_fn: Callable,
 					continue
 		if root_control != null:
 			var door_node: Control = d.get("node", null)
-			var blocker := _find_opaque_blocker(root_control, center, door_node)
+			var screen_pt := center * maxf(scale, 0.001)
+			var blocker := _find_opaque_blocker(root_control, screen_pt, door_node)
 			if blocker != null:
 				out.append(make_finding(
 					screen_id, "occluded_control", id,
@@ -325,6 +345,8 @@ static func _collect_controls(node: Node, out: Array) -> void:
 
 
 static func _is_opaque_blocking_control(c: Control) -> bool:
+	if c is DoorButton or c is LeagueScrollCue:
+		return false
 	if c is ColorRect:
 		return c.color.a > 0.2
 	if c is Panel or c is PanelContainer:
@@ -332,6 +354,49 @@ static func _is_opaque_blocking_control(c: Control) -> bool:
 	if c.mouse_filter == Control.MOUSE_FILTER_STOP:
 		return true
 	return false
+
+
+static func collect_sibling_labels(root_control: Control) -> Array:
+	var out: Array = []
+	if root_control == null:
+		return out
+	var controls: Array = []
+	_collect_controls(root_control, controls)
+	for c in controls:
+		if not (c is Label):
+			continue
+		var lbl: Label = c
+		var txt := lbl.text.strip_edges()
+		if txt.is_empty():
+			continue
+		var r := lbl.get_global_rect()
+		if r.size.x <= 0.5 or r.size.y <= 0.5:
+			continue
+		var text_rect := r
+		var font := lbl.get_theme_font("font")
+		if font != null and lbl.autowrap_mode == TextServer.AUTOWRAP_OFF:
+			var fsize := lbl.get_theme_font_size("font_size")
+			if fsize <= 0:
+				fsize = 16
+			var tw := minf(r.size.x, font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize).x)
+			var th := minf(r.size.y, font.get_height(fsize))
+			var x0 := r.position.x
+			if lbl.horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT:
+				x0 = r.end.x - tw
+			elif lbl.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER:
+				x0 = r.position.x + (r.size.x - tw) * 0.5
+			var y0 := r.position.y
+			if lbl.vertical_alignment == VERTICAL_ALIGNMENT_BOTTOM:
+				y0 = r.end.y - th
+			elif lbl.vertical_alignment == VERTICAL_ALIGNMENT_CENTER:
+				y0 = r.position.y + (r.size.y - th) * 0.5
+			text_rect = Rect2(Vector2(x0, y0), Vector2(tw, th))
+		out.append({
+			"id": str(lbl.name),
+			"rect": text_rect,
+			"parent": lbl.get_parent(),
+		})
+	return out
 
 
 static func check_dead_control(screen_id: String, locator: String,

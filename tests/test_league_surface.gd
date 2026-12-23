@@ -748,8 +748,15 @@ func test_the_overwrite_question_is_a_door_of_its_own() -> void:
 
 func test_market_and_save_doors_answer_through_the_hub() -> void:
 	_hub()
+	LeagueDoors.go(screen, LeagueScreen.MODE_TRANSFERS)
+	screen.refresh()
+	screen.body.scroll_to(screen.body.max_scroll())
 	screen.click("transfer:news")
 	assert_eq(screen.mode, LeagueScreen.MODE_NEWS, "transfer news did not open")
+	assert_eq(screen.body.scroll, 0.0, "the feed kept the transfer hub's scroll")
+	for door in screen.body.doors():
+		assert_false(str((door as Dictionary).get("id", "")).begins_with("transfer:"),
+			"the feed kept a transfer hub door")
 	assert_false(LeagueMarketDoors.press(screen, "nope"), "an unknown market id was claimed")
 	LeagueMarketDoors.god(screen, "nocolon")
 	assert_true(LeagueMarketDoors.rewrite_terms("missing").is_empty(),

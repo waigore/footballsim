@@ -97,6 +97,13 @@ static func open(slug_or_path: String) -> LeagueSave:
 		LeagueSave.last_error = LeagueSave.NEW_SAVE_MESSAGE
 		PLDatabase.reset()
 		return null
+	var checked := CustomClubLoadCheck.run(save)
+	if not (checked["blocked"] as Array).is_empty():
+		LeagueSave.last_error = "Cannot open \"%s\": %s" % [LeagueSaveMeta.display_name(save),
+			CustomClubLoadCheck.message(checked["blocked"])]
+		PLDatabase.reset()
+		return null
+	CustomClubLoadCheck.remember(save, checked["drift"])
 	PLRepository.shared().invalidate()
 	if version != LeagueSave.SCHEMA_VERSION:
 		LeagueSaveSchema.migrate()

@@ -21,6 +21,7 @@ var fail_file := DEFAULT_FAIL_FILE
 var only_viewport := ""
 var seed_override := -1
 var save_dir := ""
+var save_dirs: Array = []
 var cache_dir := ""
 var prefs_path := ""
 var scene: Node = null
@@ -53,10 +54,23 @@ func _setup_scratch() -> void:
 	prefs_path = "user://ui_playtest_prefs_%d.cfg" % pid
 	DirAccess.make_dir_recursive_absolute(save_dir)
 	DirAccess.make_dir_recursive_absolute(cache_dir)
+	save_dirs.append(save_dir)
+	CustomClubStore.dir = "user://ui_playtest_clubs_%d" % pid
+	save_dirs.append(CustomClubStore.dir)
 	LeagueSave.dir = save_dir
 	PLDatabase.cache_dir = cache_dir
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
+
+
+func _use_viewport_save_dir(vp_name: String) -> void:
+	LeagueSave.close()
+	var pid := OS.get_process_id()
+	var vp_dir := "user://ui_playtest_saves_%d_%s" % [pid, vp_name]
+	DirAccess.make_dir_recursive_absolute(vp_dir)
+	if not save_dirs.has(vp_dir):
+		save_dirs.append(vp_dir)
+	LeagueSave.dir = vp_dir
 
 
 func _run() -> void:
@@ -86,6 +100,7 @@ func _run() -> void:
 				str(vp["name"]), int(vp["seed"])))
 			break
 		var s: int = seed_override if seed_override >= 0 else int(vp["seed"])
+		_use_viewport_save_dir(str(vp["name"]))
 		var vp_res := await driver.set_viewport(str(vp["name"]), int(vp["w"]), int(vp["h"]),
 			bool(vp["touch"]), s)
 		if not bool(vp_res.get("ok", false)):
@@ -151,8 +166,11 @@ func _cleanup_scratch() -> void:
 	LeagueSave.close()
 	PLDatabase.reset()
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	CustomClubStore.dir = CustomClubStore.DEFAULT_DIR
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
-	for folder in [save_dir, cache_dir]:
+	var folders: Array = save_dirs.duplicate()
+	folders.append(cache_dir)
+	for folder in folders:
 		if not DirAccess.dir_exists_absolute(folder):
 			continue
 		for name in DirAccess.get_files_at(folder):

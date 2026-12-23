@@ -4,7 +4,7 @@ extends ConstraintDomain
 
 const DEFERRED := []
 const SCOPES := ["access", "composition", "pots", "recopa", "reserve", "determinism",
-	"projection"]
+	"projection", "prizes"]
 const DOMAIN := "conmebol-access"
 
 const ID_PLACES := "C-CONM-01"
@@ -15,6 +15,7 @@ const ID_RECOPA := "C-CONM-05"
 const ID_RESERVE := "C-CONM-06"
 const ID_DETERMINISM := "C-CONM-07"
 const ID_PROJECTION := "C-CONM-08"
+const ID_PRIZES := "C-CONM-09"
 
 const BASE_ACCESS := {"BRA": [7, 6], "ARG": [6, 6],
 	"BOL": [4, 4], "CHI": [4, 4], "COL": [4, 4], "ECU": [4, 4],
@@ -46,6 +47,8 @@ static func scan(scope: String, ctx: Dictionary = {}) -> Dictionary:
 			found.append_array(_check_determinism(ctx))
 		"projection":
 			found.append_array(_check_projection(ctx))
+		"prizes":
+			found.append_array(_check_prizes(ctx))
 	return _finish(scope, found)
 
 
@@ -59,15 +62,25 @@ static func _enabled(ctx: Dictionary) -> bool:
 static func _check_places(ctx: Dictionary) -> Array:
 	var found: Array = []
 	var field: Dictionary = ctx["field"] if ctx.has("field") else _association_places()
-	var holders: Dictionary = ctx.get("title_holder", {})
+	var holders: Dictionary = ctx["title_holder"] if ctx.has("title_holder") else _recopa_holders()
 	for iso in BASE_ACCESS:
 		var expected := int((BASE_ACCESS[iso] as Array)[0])
 		var bound := int(field.get(iso, 0))
-		var bonus := 1 if bool(holders.get(iso, false)) else 0
+		var bonus := int(holders.get(iso, 0))
 		if bound != expected and bound != expected + bonus and bound != expected + 1:
 			found.append(breach(ID_PLACES, "%s holds %d Libertadores places, the statute names %d%s"
 				% [iso, bound, expected, " (+1 title holder)" if bonus else ""]))
 	return found
+
+
+static func _recopa_holders() -> Dictionary:
+	var out := {}
+	for row in PLDatabase.rows(
+			"SELECT c.country AS iso, COUNT(*) AS n FROM competition_member m "
+			+ "JOIN club c ON c.id = m.member_id WHERE m.competition_id = 'REC' "
+			+ "AND m.member_kind = 'club' AND m.role = 'F' GROUP BY c.country;"):
+		out[str(row["iso"])] = int(row["n"])
+	return out
 
 
 static func _association_places() -> Dictionary:
@@ -216,6 +229,27 @@ static func _check_projection(ctx: Dictionary) -> Array:
 	return found
 
 
+static func _check_prizes(_ctx: Dictionary) -> Array:
+	var found: Array = []
+	for cid in LeagueConmebol.IDS:
+		var rule := MarketPrize.conmebol_rule(str(cid))
+		if rule.is_empty():
+			found.append(breach(ID_PRIZES, "%s has no CONMEBOL prize table" % str(cid)))
+	for row in PLDatabase.rows(
+			"SELECT club_id, counterparty, season_index, COUNT(*) AS n, MIN(amount) AS lo "
+			+ "FROM club_ledger WHERE kind = ? AND (counterparty LIKE 'LIB:%' "
+			+ "OR counterparty LIKE 'SUD:%' OR counterparty LIKE 'REC:%') "
+			+ "GROUP BY club_id, counterparty, season_index;",
+			[MarketFinance.KIND_PRIZE]):
+		if int(row.get("n", 0)) > 1:
+			found.append(breach(ID_PRIZES, "%s paid %d times for %s"
+				% [str(row["club_id"]), int(row["n"]), str(row["counterparty"])]))
+		if int(row.get("lo", 0)) <= 0:
+			found.append(breach(ID_PRIZES, "%s received non-positive prize for %s"
+				% [str(row["club_id"]), str(row["counterparty"])]))
+	return found
+
+
 static func checked_ids() -> Array:
 	return SCOPES.map(func(scope: String) -> String:
 		match scope:
@@ -231,6 +265,8 @@ static func checked_ids() -> Array:
 				return ID_DETERMINISM
 			"projection":
 				return ID_PROJECTION
+			"prizes":
+				return ID_PRIZES
 		return ID_LIB)
 
 
