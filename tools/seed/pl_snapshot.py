@@ -4067,13 +4067,13 @@ def _entry_members(snapshot: dict) -> list[dict]:
     for club_row in by_comp.get("ALM", []):
         if str(club_row["name"]) not in NEW_ZEALAND:
             add("AUC", club_row, "R32")
-    ## Emperor's Cup (DR-20261222-07): 88 clubs -- the 48 J3, JFL, regional and
-    ## university stubs in round one, the 40 J1 and J2 clubs in round two.
+    ## Emperor's Cup (DR-20261222-07): 64 clubs, all in round one -- the 24 J3
+    ## and prefectural stubs and the 40 J1 and J2 clubs.
     for club_row in by_comp.get("EMPC", []):
         add("EMPC", club_row, "R1")
     for cid in ("J1L", "J2L"):
         for club_row in by_comp.get(cid, []):
-            add("EMPC", club_row, "R2")
+            add("EMPC", club_row, "R1")
     ## Levain Cup: 60 clubs -- the 20 J3 stubs, the J2 and the J1 clubs in the
     ## first round; the prior season's J1 top four take byes into the second.
     for club_row in by_comp.get("EMPC", []):

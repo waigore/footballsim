@@ -825,35 +825,33 @@ AUSTRALIA_CUP = {
     },
 }
 
-## The Emperor's Cup (DR-20261222-07, #2279): 88 clubs on the European cycle.
-## The 48 `JPN-*` stubs (J3, the prefectural qualifiers and the amateur seed)
-## play round 1; the 20 J1 and 20 J2 clubs join in round 2. Single matches,
-## extra time then penalties, the lower-tier club hosts through the semi-finals
-## and the final is on New Year's Day at MUFG Stadium. The winner's ACL Two
-## place is display-only.
+## The Emperor's Cup (DR-20261222-07, #2279): 64 clubs on the European cycle.
+## The 20 J1 and 20 J2 clubs, the 20 J3 `JPN-*` stubs and the 4 prefectural
+## `JPN-*` stubs all enter round 1. Six single-match rounds, extra time then
+## penalties, the lower-tier club hosts through the semi-finals and the final is
+## in early December at MUFG Stadium, before J1's winter break. The winner's
+## ACL Two place is display-only.
 EMPERORS_CUP = {
     "id": "EMPC", "name": "Emperor's Cup", "short_name": "EMPEROR'S CUP",
     "country": "Japan", "prefix": "EMPC-", "kind": "cup",
     "rules": {
         "bench": {"named": 9, "changes": 5, "stoppages": 3,
                   "et_extra_sub": True, "et_extra_opportunity": True},
-        "season_start": "2026-08-19", "season_end": "2027-01-01",
+        "season_start": "2026-08-19", "season_end": "2026-12-09",
         "cycle": "europe",
-        "entrants": {"R1": 48, "R2": 40},
+        "entrants": {"R1": 64},
         "rounds": [
-            {"id": "R1", "name": "First round", "date": "2026-08-19", "ties": 24, "legs": 1,
+            {"id": "R1", "name": "First round", "date": "2026-08-19", "ties": 32, "legs": 1,
              "extra_time": True, "host": "lower", "regional": False},
-            {"id": "R2", "name": "Second round", "date": "2026-08-26", "ties": 32, "legs": 1,
+            {"id": "R2", "name": "Second round", "date": "2026-08-26", "ties": 16, "legs": 1,
              "extra_time": True, "host": "lower", "regional": False},
-            {"id": "R32", "name": "Third round", "date": "2026-09-23", "ties": 16, "legs": 1,
+            {"id": "R16", "name": "Round of 16", "date": "2026-10-07", "ties": 8, "legs": 1,
              "extra_time": True, "host": "lower", "regional": False},
-            {"id": "R16", "name": "Round of 16", "date": "2026-12-09", "ties": 8, "legs": 1,
+            {"id": "QF", "name": "Quarter-finals", "date": "2026-10-21", "ties": 4, "legs": 1,
              "extra_time": True, "host": "lower", "regional": False},
-            {"id": "QF", "name": "Quarter-finals", "date": "2026-12-23", "ties": 4, "legs": 1,
+            {"id": "SF", "name": "Semi-finals", "date": "2026-11-18", "ties": 2, "legs": 1,
              "extra_time": True, "host": "lower", "regional": False},
-            {"id": "SF", "name": "Semi-finals", "date": "2026-12-27", "ties": 2, "legs": 1,
-             "extra_time": True, "host": "lower", "regional": False},
-            {"id": "F", "name": "Final", "date": "2027-01-01", "ties": 1, "legs": 1,
+            {"id": "F", "name": "Final", "date": "2026-12-09", "ties": 1, "legs": 1,
              "extra_time": True, "host": "neutral", "venue": "MUFG Stadium, Tokyo",
              "regional": False},
         ],
@@ -865,7 +863,7 @@ EMPERORS_CUP = {
 ## The J.League YBC Levain Cup (DR-20261222-07): all 20 J1, 20 J2 and the 20
 ## J3 stubs. A three-round 1st Round takes 60 clubs down to 8; the four byes
 ## (the previous J1 1st-4th while no Asian club competition runs) join in its
-## second round. The Prime Round has two-leg quarter- and semi-finals and a
+## second round. The Prime Round has single-leg quarter- and semi-finals and a
 ## single-match final at MUFG Stadium.
 LEVAIN_CUP = {
     "id": "LEVC", "name": "J.League YBC Levain Cup", "short_name": "LEVAIN CUP",
@@ -882,12 +880,12 @@ LEVAIN_CUP = {
              "legs": 1, "extra_time": True, "host": "lower", "regional": False},
             {"id": "R2", "name": "1st Round - second round", "date": "2026-09-29", "ties": 16,
              "legs": 1, "extra_time": True, "host": "lower", "regional": False},
-            {"id": "R3", "name": "1st Round - third round", "date": "2026-10-14", "ties": 8,
+            {"id": "R3", "name": "1st Round - third round", "date": "2026-10-28", "ties": 8,
              "legs": 1, "extra_time": True, "host": "lower", "regional": False},
-            {"id": "QF", "name": "Quarter-finals", "date": "2026-11-11", "second_leg": "2026-11-15",
-             "ties": 4, "legs": 2, "extra_time": True, "host": "lower", "regional": False},
-            {"id": "SF", "name": "Semi-finals", "date": "2027-03-24", "second_leg": "2027-03-28",
-             "ties": 2, "legs": 2, "extra_time": True, "host": "lower", "regional": False},
+            {"id": "QF", "name": "Quarter-finals", "date": "2026-11-11",
+             "ties": 4, "legs": 1, "extra_time": True, "host": "lower", "regional": False},
+            {"id": "SF", "name": "Semi-finals", "date": "2027-03-24",
+             "ties": 2, "legs": 1, "extra_time": True, "host": "lower", "regional": False},
             {"id": "F", "name": "Final", "date": "2027-05-08", "ties": 1, "legs": 1,
              "extra_time": True, "host": "neutral", "venue": "MUFG Stadium, Tokyo",
              "regional": False},

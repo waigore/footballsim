@@ -593,6 +593,12 @@
       "kind": "capture",
       "group": "australia",
       "out_dir": "res://shots"
+    },
+    {
+      "id": "japan_shots",
+      "kind": "capture",
+      "group": "japan",
+      "out_dir": "res://shots"
     }
   ]
 }

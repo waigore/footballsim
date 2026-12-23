@@ -171,6 +171,7 @@ func _rebuild_competitions() -> void:
 		TurkeyCupPools.rebuild(season, played_index, winners, runners)
 		CountryCupPools.rebuild(season, "Australia", played_index, winners, runners)
 		CountryCupPools.rebuild(season, "Japan", played_index, winners, runners)
+		CountryCupPools.rebuild(season, "South Korea", played_index, winners, runners)
 	elif hemisphere == SeasonHemisphere.EUROPE:
 		pools = int(LeagueCupPools.rebuild(season, played_index, winners, runners)
 			.get("written", 0))
@@ -180,6 +181,9 @@ func _rebuild_competitions() -> void:
 			season, "Japan", played_index, winners, runners).get("written", 0))
 	elif hemisphere == SeasonHemisphere.AUSTRALIA:
 		pools = int(CountryCupPools.rebuild(season, "Australia", played_index, winners, runners)
+			.get("ok", false))
+	elif hemisphere == SeasonHemisphere.KOREA:
+		pools = int(CountryCupPools.rebuild(season, "South Korea", played_index, winners, runners)
 			.get("ok", false))
 	trace.append("cup_pools")
 	var installed := 0

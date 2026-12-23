@@ -4,8 +4,9 @@ module season_geometry
 // a kept deepest-tier membership, a balanced pyramid swap, cup pools, a cup
 // with no New Zealand entrant, a Finals Series that crowns at most one
 // Champion, Asian bands no New Zealand club holds, a J2 play-off that keeps
-// the higher seed through on a level tie and a balanced J1/J2 swap, and
-// Japanese cup pools. A Club
+// the higher seed through on a level tie and a balanced J1/J2 swap, Japanese
+// cup pools, K League promotion-relegation ties settled without away goals and
+// a staggered Korea Cup pool. A Club
 // carries its league membership, its live European entries and its cup rounds.
 // A League carries the size it declares and the members it actually holds.
 
@@ -60,6 +61,15 @@ sig EmperorCup extends Cup { preEntry: set Club }
 sig LevainCup extends Cup { byes: set Club, topFlight: set Club }
 
 sig AsianBand { holders: set Club }
+
+sig KTie extends Tie {
+  topSide: one Club, opener: one Club, level: one Bool, aggregate: lone Club, shootout: lone Club
+}
+
+sig KorCup extends Cup {
+  stubs: set Club, kl1: set Club, kl2: set Club,
+  r1: set Club, r2: set Club, r3: set Club, r16: set Club
+}
 
 fact populated { some l: League | l.active = True }
 
@@ -124,6 +134,22 @@ fact ge20 {
 // C-GEOM-21
 fact ge21 { all b: AsianBand | no b.holders & NzClub }
 
+// C-GEOM-22
+fact ge22 {
+  all t: KTie | t.home != t.away and t.topSide in t.home + t.away
+    and t.opener = (t.home + t.away) - t.topSide
+    and t.aggregate + t.shootout in t.home + t.away
+    and (t.level = False implies (one t.aggregate and t.winner = t.aggregate))
+    and (t.level = True implies (no t.aggregate and one t.shootout and t.winner = t.shootout))
+}
+
+// C-GEOM-23
+fact ge23 {
+  all k: KorCup | disj[k.stubs, k.kl1, k.kl2] and k.r1 in k.stubs and k.r2 = k.kl2
+    and k.r3 + k.r16 = k.kl1 and no k.r3 & k.r16 and #k.r16 <= 4
+    and k.entrants = k.r1 + k.r2 + k.r3 + k.r16
+}
+
 // C-GEOM-01
 assert C_GEOM_01 { all l: League | l.active = True implies l.members = l.designed }
 
@@ -165,6 +191,18 @@ assert C_GEOM_18 {
 // C-GEOM-21
 assert C_GEOM_21 { all b: AsianBand | no b.holders & NzClub }
 
+// C-GEOM-22
+assert C_GEOM_22 {
+  all t: KTie | t.opener != t.topSide and t.winner in t.home + t.away
+    and (t.level = True implies t.winner = t.shootout)
+}
+
+// C-GEOM-23
+assert C_GEOM_23 {
+  all k: KorCup | k.entrants - k.stubs in k.kl1 + k.kl2 and no k.r1 & (k.kl1 + k.kl2)
+    and (all c: k.kl1 | one c & (k.r3 + k.r16)) and #k.r16 <= 4
+}
+
 
 // C-GEOM-19
 assert C_GEOM_19 {
@@ -191,5 +229,7 @@ check C_GEOM_18 for 6 Club, 1 League, 1 Cup, 1 Continental, 1 Round, 1 Link, 5 T
 check C_GEOM_19 for 6 Club, 1 League, 1 Cup, 1 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals, 2 J2Tie, 2 JSwap, 5 Int, 0 AsianBand
 check C_GEOM_20 for 6 Club, 1 League, 2 Cup, 1 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals, 0 J2Tie, 0 JSwap, 5 Int, 0 AsianBand
 check C_GEOM_21 for 4 Club, 1 League, 1 Cup, 1 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals, 2 AsianBand, 0 J2Tie, 0 JSwap
+check C_GEOM_22 for 4 Club, 1 League, 1 Cup, 1 Continental, 1 Round, 1 Link, 2 Tie, 1 Finals, 0 AsianBand, 0 J2Tie, 0 JSwap
+check C_GEOM_23 for 8 Club, 1 League, 2 Cup, 1 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals, 0 AsianBand, 0 J2Tie, 0 JSwap
 
 run sanity { } for 3 Club, 2 League, 1 Cup, 1 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals, 1 AsianBand, 0 J2Tie, 0 JSwap
