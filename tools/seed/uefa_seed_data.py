@@ -200,14 +200,21 @@ ACCESS = {
         "UEL": {"Q3MP": [("cup", "PP")]},
         "UECL": {"Q2MP": [("place", 3), ("place", 4)]},
     },
+    # Sweden at frozen rank 20 (#2364): 1st to UCL Q2 champions path,
+    # the Svenska Cupen winner to UEL Q2 and 2nd plus 3rd to UECL Q2 main path.
+    "SWE": {
+        "UCL": {"Q2CH": [("place", 1)]},
+        "UEL": {"Q2": [("cup", "SVC")]},
+        "UECL": {"Q2MP": [("place", 2), ("place", 3)]},
+    },
 }
 
 ## The top division each shipped association enters Europe from, keyed the way
-## the seed keys its leagues.
+## the seed stores the club's country.
 ASSOCIATION_LEAGUE = {"ENG": "PL", "ESP": "LL", "GER": "BL", "ITA": "SA", "NED": "ER",
                       "FRA": "FL", "POR": "LP1", "BEL": "JP", "SCO": "SPL",
                       "TUR": "TSL", "GRE": "GSL", "CZE": "CZ1",
-                      "AUT": "ABL", "NOR": "ELS", "POL": "EKS"}
+                      "AUT": "ABL", "NOR": "ELS", "POL": "EKS", "SWE": "ASV"}
 
 ## Clubs that already ship in a domestic tier, keyed by the name the UEFA entrant
 ## list uses where it differs from the seed.
@@ -248,7 +255,6 @@ STUBS = [
     ("Thun", "THU", "Thun", 67, "SUI"),
     ("Hapoel Be'er Sheva", "HBE", "Hapoel Be'er Sheva", 67, "ISR"),
     ("Omonia", "OMO", "Omonia", 67, "CYP"),
-    ("Mjällby AIF", "MA", "Mjällby AIF", 67, "SWE"),
     ("Dinamo Zagreb", "DZ", "Dinamo Zagreb", 65, "CRO"),
     ("Red Star Belgrade", "RSB", "Red Star Belgrade", 65, "SRB"),
     ("Slovan Bratislava", "SB", "Slovan Bratislava", 65, "SVK"),
@@ -299,7 +305,6 @@ STUBS = [
     ("St. Gallen", "SG", "St. Gallen", 67, "SUI"),
     ("Maccabi Tel Aviv", "MTA", "Maccabi Tel Aviv", 67, "ISR"),
     ("Pafos", "PAF", "Pafos", 67, "CYP"),
-    ("Hammarby IF", "HI", "Hammarby IF", 67, "SWE"),
     ("Hajduk Split", "HS", "Hajduk Split", 65, "CRO"),
     ("Vojvodina", "VOJ", "Vojvodina", 65, "SRB"),
     ("Dynamo Kyiv", "DK", "Dynamo Kyiv", 65, "UKR"),
@@ -329,8 +334,6 @@ STUBS = [
     ("Hapoel Tel Aviv", "HTA", "Hapoel Tel Aviv", 67, "ISR"),
     ("AEK Larnaca", "AL", "AEK Larnaca", 67, "CYP"),
     ("Apollon Limassol", "AL2", "Apollon Limassol", 67, "CYP"),
-    ("GAIS", "GAI", "GAIS", 67, "SWE"),
-    ("IFK Göteborg", "IG", "IFK Göteborg", 67, "SWE"),
     ("Varaždin", "VD", "Varaždin", 65, "CRO"),
     ("Rijeka", "RIJ", "Rijeka", 65, "CRO"),
     ("Partizan", "PAR", "Partizan", 65, "SRB"),
