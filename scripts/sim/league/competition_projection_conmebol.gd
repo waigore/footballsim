@@ -40,7 +40,10 @@ static func tables(season: LeagueSeason) -> Dictionary:
 static func field(season: LeagueSeason, competition_id: String, overrides: Dictionary = {}) -> Array:
 	if not runs(season):
 		return []
-	var planned := LeagueConmebolEntries.plan(season, tables(season), overrides)
+	return _field_of(LeagueConmebolEntries.plan(season, tables(season), overrides), competition_id)
+
+
+static func _field_of(planned: Dictionary, competition_id: String) -> Array:
 	var by_round: Variant = planned.get(competition_id, {})
 	if not (by_round is Dictionary):
 		return []
@@ -63,8 +66,11 @@ static func has_club(rows: Array, club: String) -> bool:
 
 static func entries(season: LeagueSeason, overrides: Dictionary = {}) -> Dictionary:
 	var out: Dictionary = {}
+	if not runs(season):
+		return out
+	var planned := LeagueConmebolEntries.plan(season, tables(season), overrides)
 	for cid in IDS:
-		var rows := field(season, str(cid), overrides)
+		var rows := _field_of(planned, str(cid))
 		if rows.is_empty():
 			continue
 		var by_club: Dictionary = {}

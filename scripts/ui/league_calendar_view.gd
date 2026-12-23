@@ -99,6 +99,8 @@ var board := LeagueCalendarBoard.new()
 
 var strip := board.results
 
+var touch_mode := false
+
 
 static func legend_rect(vp: Vector2, view: Dictionary, fonts: Dictionary) -> Dictionary:
 	if not _month_has_fixtures(view):
@@ -130,7 +132,8 @@ static func _month_has_fixtures(view: Dictionary) -> bool:
 	return false
 
 func layout(vp: Vector2, view: Dictionary) -> Array:
-	var touch := bool(view.get("touch", false))
+	touch_mode = bool(view.get("touch", false))
+	var touch := touch_mode
 	var items: Array = []
 	var month := str(view.get("month", ""))
 
@@ -224,7 +227,8 @@ func settle(items: Array, _vp: Vector2 = Vector2.ZERO) -> void:
 	var zones := strip.name_zones()
 	for zone in zones:
 		names.add(zone["rect"] as Rect2, str(zone["club_id"]))
-	items.append_array(EntityLabel.club_doors(zones))
+	var doors: Array = EntityLabel.club_doors(zones)
+	items.append_array(NameTapFit.fit(doors, items) if touch_mode else doors)
 
 
 func calendar_layer() -> Control:

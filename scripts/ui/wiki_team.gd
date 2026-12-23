@@ -19,6 +19,7 @@ static func page(club_id: String, mode: String = "SIMPLIFIED") -> Dictionary:
 	out["blocks"].append({"k": "chips", "items": [_manager_chip(club, club_id)]})
 	out["blocks"].append({"k": "section", "text": WikiLedger.record_label(str(meta["season_label"]))})
 	out["blocks"].append({"k": "kv", "items": _summary_items(club)})
+	out["blocks"].append_array(WikiFinalsHonours.club_blocks(club_id, str(club.get("competition", ""))))
 	WikiTeamFinance.append_blocks(out, club_id)
 	_append_coefficient(out, club_id, club)
 	WikiTeamRoster.append_squad_list(out, club_id)

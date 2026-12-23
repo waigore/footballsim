@@ -3,14 +3,20 @@ extends RefCounted
 
 
 static func create(name: String, rules: Dictionary, seed: int = 0,
-		competitions: Array = ["PL"], status: String = "in_progress") -> LeagueSave:
+		competitions: Array = ["PL"], status: String = "in_progress",
+		placements: Array = []) -> LeagueSave:
 	var save := LeagueSaveBoot.create(name, rules, seed, competitions, status)
 	if save == null:
 		# gd-tools: no cover start
 		return null
 		# gd-tools: no cover end
 	LeagueSave.current = save
-	var seeded := seed_save(save)
+	var placed := CustomClubRewrite.apply(save, placements)
+	if not bool(placed.get("ok", false)):
+		LeagueSave.last_error = "custom clubs could not be placed: %s" % str(placed.get("error", ""))
+		LeagueSaveBoot.discard(save.path)
+		return null
+	var seeded := seed_save(save, placed.get("plan", []))
 	if not bool(seeded.get("ok", false)):
 		# gd-tools: no cover start
 		LeagueSave.last_error = str(seeded.get("error", "the market could not be seeded"))
@@ -20,7 +26,7 @@ static func create(name: String, rules: Dictionary, seed: int = 0,
 	return save
 
 
-static func seed_save(save: LeagueSave) -> Dictionary:
+static func seed_save(save: LeagueSave, plan: Array = []) -> Dictionary:
 	var start := str(save.rules.get("season_start", ""))
 	var contracts := MarketContracts.bootstrap(save, start)
 	if not bool(contracts.get("ok", false)):
@@ -31,6 +37,10 @@ static func seed_save(save: LeagueSave) -> Dictionary:
 	if not bool(money.get("ok", false)):
 		# gd-tools: no cover start
 		return {"ok": false, "error": "the club finances could not be written"}
+		# gd-tools: no cover end
+	if not CustomClubStaff.settle(save, plan):
+		# gd-tools: no cover start
+		return {"ok": false, "error": "the custom club finances could not be written"}
 		# gd-tools: no cover end
 	save.put_meta(MarketTick.AI_KEY, "on")
 	save.put_meta(JobTick.ENABLED_KEY, "on")

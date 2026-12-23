@@ -5,7 +5,7 @@
 | Tier | When | Command / gate | Budget |
 |------|------|----------------|--------|
 | **1 (PR)** | Code/test path PRs | Impacted + **80% patch**; PR size caps; e2e smoke; UX VLM | tests **≤8 min**; smoke **≤4 min**; ux-vlm **≤12 min** |
-| **2 (trunk)** | Every **8h** on `main` (+ manual) | Full suite, `--shard K/4`; **90%**; census; live catalogue UX VLM | shard **≤20 min**; gate **≤10 min**; UX **≤15 min** |
+| **2 (trunk)** | Every **8h** on `main` (+ manual) | Full suite, `--shard K/6`; **90%**; census; live catalogue UX VLM | shard **≤20 min**; gate **≤10 min**; UX **≤15 min** |
 
 Tier 1 gate: `tests` / `e2e-smoke` / `ux-vlm`. Tier 2: sticky `ci-tier2`+`todo`.
 
@@ -22,15 +22,16 @@ Tier 1 selects suites from the `class_name` + path graph ([`dep_graph.py`](../to
 
 ## E2E smoke (tier 1)
 
-Two legs in `e2e-smoke` (**≤4 min**):
+Two concurrent legs in `e2e-smoke` (**≤4 min**):
 
 - [`tools/e2e/e2e_smoke.gd`](../tools/e2e/e2e_smoke.gd) — sim-only MUN v MCI (seed **1000**) to full time (0-0 ok); **≤130 s**.
-- [`tools/e2e/all_leagues.gd`](../tools/e2e/all_leagues.gd) — all seed competitions (seed **1200**), **≥21** days; **≤120 s**.
+- [`tools/e2e/all_leagues.gd`](../tools/e2e/all_leagues.gd) — all seed competitions (seed **1200**), **≥21** days; **≤180 s**.
 
 ## Tier-2 E2E
 
 - [`tools/e2e/toi_august.gd`](../tools/e2e/toi_august.gd) — MUN + RMA, seed **60**, **`PL`+`LL`**, through August; **≤15 min**.
 - [`tools/e2e/ui_playtest.gd`](../tools/e2e/ui_playtest.gd) — headless UI robot on desktop (`1600x900`, **1400**) and phone (`913x411` **1401**, `411x914` **1402**); fail-closed vs `screens.yaml`; **≤15 min**.
+- [`tools/e2e/custom_clubs_e2e.gd`](../tools/e2e/custom_clubs_e2e.gd) — custom club over `ENG-ARS1` via placement; league + cup, search, reload, JSON edit (drift, save unchanged), JSON delete (named block); **≤15 min**.
 
 ## Poisson-agreement census (tier 2)
 
@@ -55,6 +56,7 @@ gd-tools coverage diff --patch --base origin/main --patch-fail-under 80
 godot --headless --path . --script res://tools/e2e/e2e_smoke.gd
 godot --headless --path . --script res://tools/e2e/all_leagues.gd
 godot --headless --path . --script res://tools/e2e/ui_playtest.gd
+godot --headless --path . --script res://tools/e2e/custom_clubs_e2e.gd
 ```
 
 ## Coverage scope

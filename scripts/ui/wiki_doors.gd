@@ -42,6 +42,9 @@ static var ROUTES := {
 	"release:": func(screen: Object, rest: String) -> bool:
 		release(screen, rest)
 		return true,
+	"marquee:": func(screen: Object, rest: String) -> bool:
+		marquee(screen, rest)
+		return true,
 	"page:": func(screen: Object, rest: String) -> bool:
 		return push_page(screen, rest),
 	"link:": func(screen: Object, rest: String) -> bool:
@@ -158,6 +161,14 @@ static func release(screen: Object, player_id: String) -> void:
 	var competition_id := PLRepository.competition_of(club_id)
 	var out := MarketRepairRelease.release(club_id, player_id, competition_id, today())
 	if bool(out.get("ok", false)):
+		screen.state.changed.emit("page")
+
+
+static func marquee(screen: Object, tail: String) -> void:
+	var parts := tail.split(":", true, 1)
+	if parts.size() < 2 or str(parts[1]) == "":
+		return
+	if MarketSalaryCap.pin(str(parts[0]), str(parts[1])):
 		screen.state.changed.emit("page")
 
 

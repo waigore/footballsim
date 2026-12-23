@@ -852,6 +852,83 @@
       }
     },
     {
+      "name": "elig_jleague_bench_cap",
+      "expected": [
+        "C-ELIG-21"
+      ],
+      "scope": "world",
+      "sql": [],
+      "overrides": {
+        "jleague_sheets": [
+          {
+            "club_id": "plant_j2_club",
+            "competition_id": "J2L",
+            "home": 18,
+            "named": [
+              "Brazil",
+              "Brazil",
+              "Brazil",
+              "Brazil",
+              "Japan",
+              "Japan",
+              "Japan",
+              "Japan",
+              "Japan",
+              "Thailand",
+              "Qatar",
+              "Brazil",
+              "Japan",
+              "Vietnam"
+            ]
+          }
+        ]
+      },
+      "alloy": {
+        "broken": "elig_jleague_bench_cap"
+      }
+    },
+    {
+      "name": "elig_kleague_cross_cap",
+      "expected": [
+        "C-ELIG-22"
+      ],
+      "scope": "world",
+      "sql": [],
+      "overrides": {
+        "kleague_sheets": [
+          {
+            "club_id": "plant_kl1_club",
+            "competition_id": "KL2",
+            "stage": "PROMOTION-RELEGATION",
+            "home": 13,
+            "named": [
+              "Brazil",
+              "Brazil",
+              "Brazil",
+              "Brazil",
+              "Brazil",
+              "South Korea",
+              "South Korea",
+              "South Korea",
+              "South Korea",
+              "South Korea",
+              "South Korea",
+              "South Korea",
+              "South Korea",
+              "South Korea",
+              "South Korea",
+              "South Korea",
+              "South Korea",
+              "South Korea"
+            ]
+          }
+        ]
+      },
+      "alloy": {
+        "broken": "elig_kleague_cross_cap"
+      }
+    },
+    {
       "name": "control_noop",
       "expected": [
         "C-MONEY-02"

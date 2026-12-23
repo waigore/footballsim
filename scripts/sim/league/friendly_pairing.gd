@@ -87,21 +87,9 @@ static func fill_oneoffs(clubs: Array, ties_in: Dictionary, seed: int,
 	var seen := {}
 	var pairs: Array = []
 	while true:
-		var needs: Array = []
-		for raw in clubs:
-			var cid := str((raw as Dictionary).get("id", ""))
-			if Friendlies.TARGET_TIES - int(ties.get(cid, 0)) > 0:
-				needs.append(cid)
-		if needs.is_empty():
+		var home := _neediest(clubs, ties, rank)
+		if home == "":
 			break
-		needs.sort_custom(func(a: String, b: String) -> bool:
-			var da := Friendlies.TARGET_TIES - int(ties.get(a, 0))
-			var db := Friendlies.TARGET_TIES - int(ties.get(b, 0))
-			if da != db:
-				return da > db
-			return int(rank.get(a, 0)) < int(rank.get(b, 0))
-		)
-		var home := str(needs[0])
 		var opponent := _pick_opponent(home, clubs, ties, by_id, seen, rank, links)
 		if opponent == "":
 			break
@@ -123,6 +111,8 @@ static func _pick_opponent(home: String, clubs: Array, ties: Dictionary, by_id: 
 	var home_league := league_of(a)
 	var best := ""
 	var best_key: Array = []
+	var any_needs := _has_needs(clubs, ties)
+	var others_filled := _all_need_filled(clubs, ties, home)
 	for raw in clubs:
 		var club: Dictionary = raw
 		var cid := str(club.get("id", ""))
@@ -132,9 +122,9 @@ static func _pick_opponent(home: String, clubs: Array, ties: Dictionary, by_id: 
 		if here >= Friendlies.MAX_TIES:
 			continue
 		var needs := Friendlies.TARGET_TIES - here > 0
-		if not needs and not _has_needs(clubs, ties):
+		if not needs and not any_needs:
 			needs = true
-		if not needs and not _all_need_filled(clubs, ties, home):
+		if not needs and not others_filled:
 			continue
 		var nation := nation_of(club)
 		var league := league_of(club)
@@ -153,6 +143,23 @@ static func _pick_opponent(home: String, clubs: Array, ties: Dictionary, by_id: 
 		if best == "" or _key_less(key, best_key):
 			best = cid
 			best_key = key
+	return best
+
+
+static func _neediest(clubs: Array, ties: Dictionary, rank: Dictionary) -> String:
+	var best := ""
+	var best_gap := 0
+	var best_rank := 0
+	for raw in clubs:
+		var cid := str((raw as Dictionary).get("id", ""))
+		var gap := Friendlies.TARGET_TIES - int(ties.get(cid, 0))
+		if gap <= 0:
+			continue
+		var order := int(rank.get(cid, 0))
+		if best == "" or gap > best_gap or (gap == best_gap and order < best_rank):
+			best = cid
+			best_gap = gap
+			best_rank = order
 	return best
 
 

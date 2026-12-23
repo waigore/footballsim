@@ -139,7 +139,11 @@
             "order": 1,
             "countries": [
               "Brazil",
-              "Argentina"
+              "Argentina",
+              "Colombia",
+              "Uruguay",
+              "Ecuador",
+              "Chile"
             ]
           },
           {
@@ -147,7 +151,9 @@
             "label": "Asia-Oceania",
             "order": 2,
             "countries": [
-              "Australia"
+              "Australia",
+              "Japan",
+              "South Korea"
             ]
           }
         ],
@@ -581,6 +587,497 @@
             "strength": 85,
             "academy": 5,
             "revenue_scale": 1.35
+          }
+        ]
+      }
+    },
+    {
+      "name": "a_slot_replaced_by_two_custom_clubs",
+      "expected": [
+        "C-SETUP-08"
+      ],
+      "scope": "custom_club",
+      "overrides": {
+        "placement_cases": [
+          {
+            "placements": [
+              {
+                "slot_id": "ENG-BUR1",
+                "custom_club_id": "5d0c7a2e-3b1f-4c8a-9e6d-2f4b8a1c0e93"
+              },
+              {
+                "slot_id": "ENG-BUR1",
+                "custom_club_id": "8f2a1c3e-7b4d-4e9a-b1c2-3d4e5f6a7b8c"
+              }
+            ],
+            "clubs": [
+              {
+                "id": "ENG-BUR1",
+                "competition_id": "PL",
+                "stub": 0
+              },
+              {
+                "id": "ENG-ARS1",
+                "competition_id": "PL",
+                "stub": 0
+              },
+              {
+                "id": "ENG-LEE1",
+                "competition_id": "CH",
+                "stub": 0
+              },
+              {
+                "id": "UCL-STUB",
+                "competition_id": "UCL",
+                "stub": 1
+              }
+            ],
+            "actives": [
+              "PL"
+            ],
+            "customs": [
+              "5d0c7a2e-3b1f-4c8a-9e6d-2f4b8a1c0e93",
+              "8f2a1c3e-7b4d-4e9a-b1c2-3d4e5f6a7b8c"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a_custom_club_placed_into_a_continental_stub",
+      "expected": [
+        "C-SETUP-08"
+      ],
+      "scope": "custom_club",
+      "overrides": {
+        "placement_cases": [
+          {
+            "placements": [
+              {
+                "slot_id": "UCL-STUB",
+                "custom_club_id": "5d0c7a2e-3b1f-4c8a-9e6d-2f4b8a1c0e93"
+              }
+            ],
+            "clubs": [
+              {
+                "id": "ENG-BUR1",
+                "competition_id": "PL",
+                "stub": 0
+              },
+              {
+                "id": "ENG-ARS1",
+                "competition_id": "PL",
+                "stub": 0
+              },
+              {
+                "id": "ENG-LEE1",
+                "competition_id": "CH",
+                "stub": 0
+              },
+              {
+                "id": "UCL-STUB",
+                "competition_id": "UCL",
+                "stub": 1
+              }
+            ],
+            "actives": [
+              "PL"
+            ],
+            "customs": [
+              "5d0c7a2e-3b1f-4c8a-9e6d-2f4b8a1c0e93",
+              "8f2a1c3e-7b4d-4e9a-b1c2-3d4e5f6a7b8c"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a_custom_club_placed_into_an_inactive_league",
+      "expected": [
+        "C-SETUP-08"
+      ],
+      "scope": "custom_club",
+      "overrides": {
+        "placement_cases": [
+          {
+            "placements": [
+              {
+                "slot_id": "ENG-LEE1",
+                "custom_club_id": "5d0c7a2e-3b1f-4c8a-9e6d-2f4b8a1c0e93"
+              }
+            ],
+            "clubs": [
+              {
+                "id": "ENG-BUR1",
+                "competition_id": "PL",
+                "stub": 0
+              },
+              {
+                "id": "ENG-ARS1",
+                "competition_id": "PL",
+                "stub": 0
+              },
+              {
+                "id": "ENG-LEE1",
+                "competition_id": "CH",
+                "stub": 0
+              },
+              {
+                "id": "UCL-STUB",
+                "competition_id": "UCL",
+                "stub": 1
+              }
+            ],
+            "actives": [
+              "PL"
+            ],
+            "customs": [
+              "5d0c7a2e-3b1f-4c8a-9e6d-2f4b8a1c0e93",
+              "8f2a1c3e-7b4d-4e9a-b1c2-3d4e5f6a7b8c"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a_placement_that_grows_the_league",
+      "expected": [
+        "C-SETUP-08"
+      ],
+      "scope": "custom_club",
+      "overrides": {
+        "placement_cases": [
+          {
+            "placements": [
+              {
+                "slot_id": "ENG-BUR1",
+                "custom_club_id": "5d0c7a2e-3b1f-4c8a-9e6d-2f4b8a1c0e93"
+              }
+            ],
+            "clubs": [
+              {
+                "id": "ENG-BUR1",
+                "competition_id": "PL",
+                "stub": 0
+              },
+              {
+                "id": "ENG-ARS1",
+                "competition_id": "PL",
+                "stub": 0
+              },
+              {
+                "id": "ENG-LEE1",
+                "competition_id": "CH",
+                "stub": 0
+              },
+              {
+                "id": "UCL-STUB",
+                "competition_id": "UCL",
+                "stub": 1
+              }
+            ],
+            "actives": [
+              "PL"
+            ],
+            "customs": [
+              "5d0c7a2e-3b1f-4c8a-9e6d-2f4b8a1c0e93",
+              "8f2a1c3e-7b4d-4e9a-b1c2-3d4e5f6a7b8c"
+            ],
+            "before": {
+              "PL": 20
+            },
+            "after": {
+              "PL": 21
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "a_clean_two_club_placement",
+      "expected": [
+        "C-SETUP-08"
+      ],
+      "scope": "custom_club",
+      "miss": true,
+      "overrides": {
+        "placement_cases": [
+          {
+            "placements": [
+              {
+                "slot_id": "ENG-BUR1",
+                "custom_club_id": "5d0c7a2e-3b1f-4c8a-9e6d-2f4b8a1c0e93"
+              },
+              {
+                "slot_id": "ENG-ARS1",
+                "custom_club_id": "8f2a1c3e-7b4d-4e9a-b1c2-3d4e5f6a7b8c"
+              }
+            ],
+            "clubs": [
+              {
+                "id": "ENG-BUR1",
+                "competition_id": "PL",
+                "stub": 0
+              },
+              {
+                "id": "ENG-ARS1",
+                "competition_id": "PL",
+                "stub": 0
+              },
+              {
+                "id": "ENG-LEE1",
+                "competition_id": "CH",
+                "stub": 0
+              },
+              {
+                "id": "UCL-STUB",
+                "competition_id": "UCL",
+                "stub": 1
+              }
+            ],
+            "actives": [
+              "PL"
+            ],
+            "customs": [
+              "5d0c7a2e-3b1f-4c8a-9e6d-2f4b8a1c0e93",
+              "8f2a1c3e-7b4d-4e9a-b1c2-3d4e5f6a7b8c"
+            ],
+            "before": {
+              "PL": 20
+            },
+            "after": {
+              "PL": 20
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "a_replaced_player_left_in_the_save",
+      "expected": [
+        "C-SETUP-09"
+      ],
+      "scope": "custom_club",
+      "overrides": {
+        "excision": {
+          "removed": [
+            "p1",
+            "p2"
+          ],
+          "present": [
+            "p2"
+          ],
+          "slots": {
+            "ENG-BUR1": "MGR-000001"
+          },
+          "seats": {
+            "ENG-BUR1": "MGR-000001"
+          },
+          "ties": [
+            [
+              "ENG-BUR1",
+              "MGR-000001"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "a_replaced_manager_still_seated",
+      "expected": [
+        "C-SETUP-09"
+      ],
+      "scope": "custom_club",
+      "overrides": {
+        "excision": {
+          "removed": [
+            "p1"
+          ],
+          "present": [],
+          "slots": {
+            "ENG-BUR1": "MGR-000001"
+          },
+          "seats": {
+            "ENG-BUR1": "MGR-000007"
+          },
+          "ties": [
+            [
+              "ENG-BUR1",
+              "MGR-000007"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "a_clean_excision",
+      "expected": [
+        "C-SETUP-09"
+      ],
+      "scope": "custom_club",
+      "miss": true,
+      "overrides": {
+        "excision": {
+          "removed": [
+            "p1"
+          ],
+          "present": [],
+          "slots": {
+            "ENG-BUR1": "MGR-000001"
+          },
+          "seats": {
+            "ENG-BUR1": "MGR-000001"
+          },
+          "ties": [
+            [
+              "ENG-BUR1",
+              "MGR-000001"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "a_missing_custom_club_file_that_still_loads",
+      "expected": [
+        "C-SETUP-10"
+      ],
+      "scope": "custom_club",
+      "overrides": {
+        "load_cases": [
+          {
+            "entry": {
+              "slot_id": "ENG-BUR1",
+              "custom_club_id": "5d0c7a2e-3b1f-4c8a-9e6d-2f4b8a1c0e93",
+              "club_name": "Redwood Athletic",
+              "fingerprint": "aa",
+              "version": 1
+            },
+            "read": {
+              "ok": false,
+              "club": {},
+              "fingerprint": "",
+              "errors": [
+                "file: x.json is missing"
+              ]
+            },
+            "verdict": "clean",
+            "mutated": false,
+            "message": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "a_blocked_load_that_does_not_name_the_club",
+      "expected": [
+        "C-SETUP-10"
+      ],
+      "scope": "custom_club",
+      "overrides": {
+        "load_cases": [
+          {
+            "entry": {
+              "slot_id": "ENG-BUR1",
+              "custom_club_id": "5d0c7a2e-3b1f-4c8a-9e6d-2f4b8a1c0e93",
+              "club_name": "Redwood Athletic",
+              "fingerprint": "aa",
+              "version": 1
+            },
+            "read": {
+              "ok": false,
+              "club": {},
+              "fingerprint": "",
+              "errors": [
+                "file: x.json is missing"
+              ]
+            },
+            "verdict": "blocked",
+            "mutated": false,
+            "message": "a custom club is missing"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a_drifted_file_that_rewrites_the_save",
+      "expected": [
+        "C-SETUP-10"
+      ],
+      "scope": "custom_club",
+      "overrides": {
+        "load_cases": [
+          {
+            "entry": {
+              "slot_id": "ENG-BUR1",
+              "custom_club_id": "5d0c7a2e-3b1f-4c8a-9e6d-2f4b8a1c0e93",
+              "club_name": "Redwood Athletic",
+              "fingerprint": "aa",
+              "version": 1
+            },
+            "read": {
+              "ok": true,
+              "club": {
+                "id": "5d0c7a2e-3b1f-4c8a-9e6d-2f4b8a1c0e93"
+              },
+              "fingerprint": "bb",
+              "errors": []
+            },
+            "verdict": "drift",
+            "mutated": true,
+            "message": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "a_drifted_file_kept_as_a_notice",
+      "expected": [
+        "C-SETUP-10"
+      ],
+      "scope": "custom_club",
+      "miss": true,
+      "overrides": {
+        "load_cases": [
+          {
+            "entry": {
+              "slot_id": "ENG-BUR1",
+              "custom_club_id": "5d0c7a2e-3b1f-4c8a-9e6d-2f4b8a1c0e93",
+              "club_name": "Redwood Athletic",
+              "fingerprint": "aa",
+              "version": 1
+            },
+            "read": {
+              "ok": true,
+              "club": {
+                "id": "5d0c7a2e-3b1f-4c8a-9e6d-2f4b8a1c0e93"
+              },
+              "fingerprint": "bb",
+              "errors": []
+            },
+            "verdict": "drift",
+            "mutated": false,
+            "message": ""
+          },
+          {
+            "entry": {
+              "slot_id": "ENG-BUR1",
+              "custom_club_id": "5d0c7a2e-3b1f-4c8a-9e6d-2f4b8a1c0e93",
+              "club_name": "Redwood Athletic",
+              "fingerprint": "aa",
+              "version": 1
+            },
+            "read": {
+              "ok": false,
+              "club": {},
+              "fingerprint": "",
+              "errors": [
+                "file: x.json is missing"
+              ]
+            },
+            "verdict": "blocked",
+            "mutated": false,
+            "message": "Cannot open: custom club \"Redwood Athletic\" is missing"
           }
         ]
       }

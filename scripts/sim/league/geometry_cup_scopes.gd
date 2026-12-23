@@ -2,8 +2,12 @@ class_name GeometryCupScopes
 extends RefCounted
 
 
-const FIELDS := {"GFC": 50, "CZC": 48, "OFC": 64, "PP": 64}
-const NO_SUPER_CUP := ["Czechia", "Austria"]
+const FIELDS := {
+	"GFC": 50, "CZC": 48, "OFC": 64, "PP": 64, "CCO": 36, "CAU": 32, "CEC": 32, "CCH": 32,
+	"AUC": 32, "LEVC": 60, "KORC": 62,
+}
+const NO_SUPER_CUP := ["Czechia", "Austria", "Colombia", "Uruguay", "Ecuador", "Chile",
+	"Australia", "Japan", "South Korea"]
 
 
 static func cup_breaches() -> Array:
@@ -17,7 +21,7 @@ static func cup_breaches() -> Array:
 		if not (rules is Dictionary):
 			continue
 		var entrants: Dictionary = (rules as Dictionary).get("entrants", {})
-		var rounds := _cup_rounds(cid)
+		var rounds := cup_rounds(cid)
 		if rounds.is_empty():
 			continue
 		var seen := {}
@@ -56,6 +60,25 @@ static func cup_breaches() -> Array:
 					"%s holds %d entrants but its %d-club field says %d"
 					% [cid, total, int(FIELDS[cid]), int(FIELDS[cid])]))
 	found.append_array(_host_breaches())
+	found.append_array(australia_cup_breaches())
+	return found
+
+
+static func australia_cup_breaches() -> Array:
+	var found: Array = []
+	var rounds := cup_rounds("AUC")
+	if rounds.is_empty():
+		return found
+	var field: Array = rounds.get("R32", [])
+	if field.size() != 32 or rounds.size() != 1:
+		found.append(SeasonGeometryConstraints.breach(SeasonGeometryConstraints.ID_AUSTRALIA_CUP,
+			"AUC seeds %d clubs over %d rounds, not 32 in the round of 32"
+			% [field.size(), rounds.size()]))
+	for row in PLDatabase.select_in("SELECT id, country FROM club WHERE", "id", field):
+		if str(row.get("country", "")) == "NZL":
+			found.append(SeasonGeometryConstraints.breach(
+				SeasonGeometryConstraints.ID_AUSTRALIA_CUP,
+				"New Zealand club %s enters the Australia Cup" % str(row["id"])))
 	return found
 
 
@@ -128,7 +151,7 @@ static func _tier_pair(competition_id: String) -> Array:
 	return []
 
 
-static func _cup_rounds(competition_id: String) -> Dictionary:
+static func cup_rounds(competition_id: String) -> Dictionary:
 	var out := {}
 	for row in PLDatabase.rows(
 			"SELECT role, member_id FROM competition_member "

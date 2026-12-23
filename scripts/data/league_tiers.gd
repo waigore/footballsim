@@ -20,7 +20,13 @@ const TIERS := {
 	"Poland": ["EKS", "PL1"],
 	"Brazil": ["BSA", "BSB"],
 	"Argentina": ["APD", "APN"],
+	"Colombia": ["CPA", "CPB"],
+	"Uruguay": ["URU1", "URU2"],
+	"Ecuador": ["ECU1", "ECU2"],
+	"Chile": ["CHI1", "CHI2"],
 	"Australia": ["ALM"],
+	"Japan": ["J1L", "J2L"],
+	"South Korea": ["KL1", "KL2"],
 }
 
 
@@ -88,14 +94,19 @@ static func close_up(wanted: Array) -> Array:
 
 static func pairs(actives: Array) -> Array:
 	var out: Array = []
+	var open := actives.filter(func(cid): return not closed(str(cid)))
 	for country in TIERS.keys():
 		var chain_ids: Array = TIERS[country]
 		for i in range(chain_ids.size() - 1):
 			var top := str(chain_ids[i])
 			var bottom := str(chain_ids[i + 1])
-			if actives.has(top) and actives.has(bottom):
+			if open.has(top) and open.has(bottom):
 				out.append([top, bottom])
 	return out
+
+
+static func closed(competition_id: String) -> bool:
+	return bool(LeagueRulesTemplates.template(competition_id).get("closed", false))
 
 
 static func cascading_on(chosen: Array, competition_id: String) -> Array:

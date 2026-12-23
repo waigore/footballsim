@@ -1,6 +1,6 @@
 name: CI tier 2
 
-# Full unit suite (four --shard K/4 runners) + merged 90% coverage +
+# Full unit suite (six --shard K/6 runners) + merged 90% coverage +
 # full-catalogue UX VLM. Does not block PR merge. Sticky GitHub issue
 # (labels ci-tier2 + todo) for agents.
 # Until project.godot exists, the suite job no-ops successfully.
@@ -21,13 +21,13 @@ permissions:
 
 jobs:
   tests-full:
-    name: tests-full shard ${{ matrix.shard }}/4
+    name: tests-full shard ${{ matrix.shard }}/6
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -73,7 +73,7 @@ jobs:
         run: |
           set -euo pipefail
           gd-tools test --coverage --parallel 4 --timeout 600 \
-            --shard ${{ matrix.shard }}/4 \
+            --shard ${{ matrix.shard }}/6 --durations 20 \
             --junit-xml ".gd-tools/results-${{ matrix.shard }}.xml"
 
       - name: Upload shard coverage
@@ -782,6 +782,47 @@ jobs:
         if: steps.project.outputs.ready != 'true'
         run: echo 'toi-august-e2e skipped (no project).'
 
+  # Tier-2 only (#2271): custom club placement end to end on the real
+  # LeagueScreen door path — place over ENG-ARS1, simulate league + cup, reload,
+  # edit the JSON (drift notice, save unchanged), delete it (named block).
+  custom-clubs-e2e:
+    name: custom-clubs-e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Detect project ready
+        id: project
+        run: |
+          if [ -f project.godot ] && [ -f tools/e2e/custom_clubs_e2e.gd ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "No project.godot or custom_clubs_e2e.gd — custom-clubs-e2e no-op."
+          fi
+
+      - name: Setup Godot
+        if: steps.project.outputs.ready == 'true'
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+          include-templates: false
+
+      - name: Import project
+        if: steps.project.outputs.ready == 'true'
+        run: godot --headless --path . --import --quit
+
+      - name: Run custom clubs e2e
+        if: steps.project.outputs.ready == 'true'
+        run: godot --headless --path . --script res://tools/e2e/custom_clubs_e2e.gd
+
+      - name: Skip complete
+        if: steps.project.outputs.ready != 'true'
+        run: echo 'custom-clubs-e2e skipped (no project).'
+
   # Tier-2 only (#2239): headless UI playtesting robot across desktop,
   # phone landscape, and phone portrait viewports with fail-closed catalogue
   # coverage reconciliation. Never the PR merge gate.
@@ -838,7 +879,7 @@ jobs:
   # Sticky issue for fix-tests / UX agents (at most one open ci-tier2).
   sticky:
     name: sticky ci-tier2 issue
-    needs: [tests-full, coverage-gate, census, movement-final, ux-vlm-catalogue, fuzz, match-clock-fuzz, added-time-fuzz, alloy, sql-loops, query-ceilings, query-ratchet, toi-august-e2e, ui-playtest-e2e]
+    needs: [tests-full, coverage-gate, census, movement-final, ux-vlm-catalogue, fuzz, match-clock-fuzz, added-time-fuzz, alloy, sql-loops, query-ceilings, query-ratchet, toi-august-e2e, custom-clubs-e2e, ui-playtest-e2e]
     if: failure() && !cancelled()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -953,7 +994,7 @@ jobs:
           Scheduled tier-2 gate failed on \`main\`.
 
           **Run:** ${RUN_URL}
-          **Jobs:** tests-full shards 1-4 (full suite), coverage-gate (merged 90%), census, movement-final, ux-vlm-catalogue, fuzz (Tier B), match-clock-fuzz, added-time-fuzz, alloy (Tier C), sql-loops, query-ceilings, query-ratchet, toi-august-e2e, ui-playtest-e2e
+          **Jobs:** tests-full shards 1-6 (full suite), coverage-gate (merged 90%), census, movement-final, ux-vlm-catalogue, fuzz (Tier B), match-clock-fuzz, added-time-fuzz, alloy (Tier C), sql-loops, query-ceilings, query-ratchet, toi-august-e2e, ui-playtest-e2e
           ${ux_block}
           ${fuzz_block}
           ${alloy_block}

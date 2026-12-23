@@ -94,13 +94,15 @@ static func tally(players: Array, club_id: String, competition_id: String,
 		"foreign": 0, "senior_foreign": 0, "domestic": 0, "u21": 0, "club_trained": 0,
 		"keepers": 0, "non_local": 0}
 	var capped := MarketNorway.non_local_cap(competition_id) >= 0
+	var roster_all := MarketAustralia.prime(out, club_id, competition_id)
 	for raw in players:
 		var row: Dictionary = raw
 		var nationality := str(row.get("nationality", ""))
 		var owned := is_homegrown(row, club_id)
+		MarketAustralia.add(out, row, 1)
 		if str(row.get("pos", "")) == "GK":
 			out["keepers"] = int(out["keepers"]) + 1
-		if bool(row.get("exempt", false)) or is_u21(row):
+		if (bool(row.get("exempt", false)) or is_u21(row)) and not roster_all:
 			out["u21"] = int(out["u21"]) + 1
 		else:
 			out["slots"] = int(out["slots"]) + 1
@@ -147,6 +149,7 @@ static func breaches(competition_id: String, association: String, counts: Dictio
 	if floor_min >= 0 and int(counts.get("domestic", 0)) < floor_min:
 		reasons.append("domestic_min")
 	reasons.append_array(_cap_reasons(competition_id, association, counts))
+	reasons.append_array(MarketAustralia.floor_reasons(competition_id, counts))
 	return reasons
 
 
@@ -158,7 +161,9 @@ static func admits(competition_id: String, association: String, counts: Dictiona
 		incoming: Dictionary) -> Array:
 	var after: Dictionary = counts.duplicate()
 	var nationality := str(incoming.get("nationality", ""))
-	if not is_u21(incoming) and not bool(incoming.get("exempt", false)):
+	MarketAustralia.add(after, incoming, 1)
+	if (not is_u21(incoming) and not bool(incoming.get("exempt", false))) \
+			or after.has(MarketAustralia.LOCALS):
 		after["slots"] = int(after.get("slots", 0)) + 1
 	if is_homegrown(incoming, str(incoming.get("club_id", ""))):
 		after["homegrown"] = int(after.get("homegrown", 0)) + 1
@@ -216,11 +221,11 @@ static func bands(competition_id: String, association: String, counts: Dictionar
 
 static func homegrown_applies(association: String) -> bool:
 	return association != "GRE" and association != MarketTurkey.ASSOCIATION \
-		and association != MarketNorway.ASSOCIATION
+		and association != MarketNorway.ASSOCIATION and association != MarketAustralia.ASSOCIATION
 
 
 static func _cap_reasons(competition_id: String, association: String, counts: Dictionary) -> Array:
-	var reasons: Array = []
+	var reasons: Array = MarketAustralia.reasons(competition_id, counts)
 	if association == MarketTurkey.ASSOCIATION:
 		var foreign := MarketTurkey.foreign_cap(competition_id)
 		if foreign >= 0 and int(counts.get("foreign", 0)) > foreign:

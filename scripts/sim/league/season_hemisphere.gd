@@ -5,10 +5,15 @@ extends RefCounted
 const EUROPE := "europe"
 const SOUTH_AMERICA := "south_america"
 const NORWAY := "norway"
+const AUSTRALIA := "australia"
+const KOREA := "korea"
 
-const CYCLES := [EUROPE, SOUTH_AMERICA, NORWAY]
+const CYCLES := [EUROPE, SOUTH_AMERICA, NORWAY, AUSTRALIA, KOREA]
+const SPLIT_YEAR := [EUROPE, AUSTRALIA]
+const ROLLOVER_DAY := {AUSTRALIA: "06-15"}
 
 const CALENDAR_LEAGUES := ["ELS", "OBO"]
+const YEAR_LEAGUES := {NORWAY: CALENDAR_LEAGUES, KOREA: ["KL1", "KL2"]}
 const KEY_LABEL := "season_label_%s"
 
 
@@ -45,6 +50,37 @@ static func _cycle_for(competition_id: String) -> String:
 		if CYCLES.has(cycle):
 			return cycle
 	return EUROPE
+
+
+static func split_year(hemisphere: String) -> bool:
+	return SPLIT_YEAR.has(hemisphere)
+
+
+static func next_label(season: LeagueSeason, played: String) -> String:
+	if cycles(season) == [KOREA] and played.length() >= 4:
+		return str(int(played.left(4)) + 1)
+	return SeasonCalendar.next_label(played)
+
+
+static func year_label(save: LeagueSave, hemisphere: String) -> String:
+	for cid in YEAR_LEAGUES.get(hemisphere, []):
+		if not save.actives.has(cid):
+			continue
+		var start := str(save.rules_for(cid).get("season_start", ""))
+		if start.length() >= 4:
+			return start.left(4)
+	return ""
+
+
+static func landing(season: LeagueSeason, hemisphere: String, next: String) -> String:
+	var cycle := hemisphere
+	if cycle == "":
+		var all := cycles(season)
+		cycle = str(all[0]) if all.size() == 1 else ""
+	if not ROLLOVER_DAY.has(cycle) or next.length() < 4:
+		return next
+	var anchor := "%s-%s" % [next.left(4), str(ROLLOVER_DAY[cycle])]
+	return anchor if anchor < next else next
 
 
 static func trace_key(hemisphere: String) -> String:
@@ -177,11 +213,5 @@ static func label(save: LeagueSave, hemisphere: String) -> String:
 	var key := KEY_LABEL % hemisphere
 	if save.meta.has(key):
 		return str(save.meta[key])
-	if hemisphere == NORWAY:
-		for cid in CALENDAR_LEAGUES:
-			if not save.actives.has(cid):
-				continue
-			var start := str(save.rules_for(cid).get("season_start", ""))
-			if start.length() >= 4:
-				return start.left(4)
-	return save.season_label()
+	var year := year_label(save, hemisphere)
+	return year if year != "" else save.season_label()

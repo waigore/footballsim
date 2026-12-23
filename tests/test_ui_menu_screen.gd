@@ -123,6 +123,20 @@ func test_the_title_block_never_crosses_the_door_column() -> void:
 				"the tagline rule crosses the first door at %s" % vp)
 
 
+func test_the_wordmark_descent_clears_the_tagline() -> void:
+	var bold := UiTheme.bold()
+	for vp in VIEWPORTS:
+		_open(vp, false)
+		if not sheet._tagline.visible:
+			continue
+		var px: int = sheet._brand.get_theme_font_size("font_size")
+		var brand_foot: float = sheet._brand.position.y + bold.get_height(px)
+		assert_lte(brand_foot, sheet._tagline.position.y,
+			"the wordmark runs into the tagline at %s" % vp)
+		assert_lte(sheet._tagline.position.y + bold.get_height(MenuLayout.TAGLINE_SIZE),
+			sheet._rule.position.y, "the tagline runs into its rule at %s" % vp)
+
+
 func test_only_the_primary_door_is_gold() -> void:
 	_open(DESKTOP, true)
 	assert_eq((sheet._by_id["resume"] as MenuDoor).role, MenuDoor.PRIMARY,
@@ -419,8 +433,8 @@ func load_season() -> void:
 	game.menus.open_menu()
 
 
-func test_a_cold_start_keeps_the_five_door_menu() -> void:
-	assert_eq(MenuLayout.door_ids(false, false).size(), 5, "a cold start changed its door count")
+func test_a_cold_start_keeps_the_six_door_menu() -> void:
+	assert_eq(MenuLayout.door_ids(false, false).size(), 6, "a cold start changed its door count")
 	assert_eq(MenuLayout.primary_id(false, false), "start", "a cold start lost Start Sim's gold")
 	assert_eq(door("resume_season").size.x, 0.0, "a cold-start menu offered a resume door")
 	assert_gt(door("start").size.x, 0.0, "the start door is missing")
@@ -432,7 +446,7 @@ func test_a_loaded_season_adds_the_resume_door() -> void:
 	assert_true(game.menus.shell.has_season, "the shell does not know a season waits")
 	var ids := MenuLayout.door_ids(false, true)
 	assert_eq(str(ids[0]), "resume_season", "Resume Season is not the leading door")
-	assert_eq(ids.size(), 6, "a season-waiting menu lost a door")
+	assert_eq(ids.size(), 7, "a season-waiting menu lost a door")
 	var r := door("resume_season")
 	assert_gt(r.size.x, 0.0, "the season-waiting menu has no Resume Season door")
 	assert_gte(r.size.y, MenuLayout.DOOR_MIN, "the Resume Season door is under the tap floor")
@@ -460,7 +474,7 @@ func test_a_waiting_match_keeps_gold_and_the_season_sits_one_row_under() -> void
 	game.match_started = true
 	game.menus.open_menu()
 	var ids := MenuLayout.door_ids(true, true)
-	assert_eq(ids.size(), 7, "a match and a season lost a door")
+	assert_eq(ids.size(), 8, "a match and a season lost a door")
 	assert_eq(str(ids[0]), "resume", "a waiting match lost its gold door")
 	assert_eq(str(ids[1]), "resume_season", "Resume Season is not one row under Resume Match")
 	assert_eq(MenuLayout.primary_id(true, true), "resume", "the match lost the gold door to the season")
@@ -478,14 +492,14 @@ func test_a_waiting_match_keeps_gold_and_the_season_sits_one_row_under() -> void
 	game.match_started = false
 
 
-func test_seven_doors_stay_on_every_handset() -> void:
+func test_eight_doors_stay_on_every_handset() -> void:
 	var bold: Font = UiChrome.fonts()["bold"]
 	for size in [Vector2(1600, 900), Vector2(1280, 800), Vector2(1024, 600),
 			Vector2(913, 411), Vector2(800, 480), Vector2(640, 360), Vector2(640, 300),
 			Vector2(411, 914), Vector2(375, 812)]:
 		var sheet := MenuLayout.layout(size, true, true, bold)
 		var doors: Array = sheet["doors"]
-		assert_eq(doors.size(), 7, "a door went missing at %s" % size)
+		assert_eq(doors.size(), 8, "a door went missing at %s" % size)
 		var top := 1e9
 		for i in range(doors.size()):
 			var r: Rect2 = doors[i]["rect"]
@@ -504,7 +518,7 @@ func test_seven_doors_stay_on_every_handset() -> void:
 					"a handset lost the tap floor at %s" % size)
 		var title: Dictionary = sheet["title"]
 		if int(title["size"]) > 0:
-			var foot: float = MenuLayout.TAGLINE_FOOT if bool(title["tagline"]) else 0.0
+			var foot: float = float(title["foot"])
 			assert_lte(float(title["y"]) + foot, top - MenuLayout.TITLE_GAP + 0.01,
 				"the title block crosses the column at %s" % size)
 

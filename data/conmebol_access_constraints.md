@@ -10,14 +10,14 @@ writers are `LeagueConmebolEntries` (the next season's fields), `LeagueGroupStag
 
 | ID | Statement | Tiers |
 |----|-----------|-------|
-| C-CONM-01 | Fixed 2026 association places rebuilt dynamically from active tables and cup winners (stubs retained when inactive); a title holder grants an extra Libertadores berth without a domestic place. | A, B, C |
+| C-CONM-01 | Fixed 2026 association places rebuilt dynamically from active tables and cup winners (inactive associations rebuild their authored order from the frozen ranking); each title holder is seated first in an extra Libertadores group-stage berth, never taking a domestic place, so the group stage keeps 28 direct entrants. Brazil, Argentina, Colombia, Uruguay, Ecuador and Chile enter real seeded clubs; Bolivia, Paraguay, Peru and Venezuela enter authored stubs. | A, B, C |
 | C-CONM-02 | Libertadores F1=6, F2=16, F3=8, GS=32 (8×4), R16=16; every round even. | A, B, C |
 | C-CONM-03 | Sudamericana F1=32, GS=32 (8×4), KOPO=16, R16=16. | A, B, C |
 | C-CONM-04 | Pot seeding (LIB title holder pot one seed one) and same-association protection (Pot-4 exception). | A, B |
 | C-CONM-05 | Recopa pairs the LIB and SUD champions, distinct, LIB hosting leg 2. | A, C |
-| C-CONM-06 | No association exceeds its stub reserve; no club minted at runtime. | A, C |
+| C-CONM-06 | No association exceeds its stub reserve; no club minted at runtime. The four non-playable associations (BOL, PAR, PER, VEN) carry nine seeded stubs each, 36 in all. | A, C |
 | C-CONM-07 | Same seed and season reproduce identical draws and groups. | A, B |
-| C-CONM-08 | Projecting CONMEBOL with final standings and empty overrides matches `LeagueConmebolEntries.regenerate` identically across all ten associations, cup winners, title holders, and active/inactive subsets, and is strictly read-only. | A |
+| C-CONM-08 | Projecting CONMEBOL with final standings and empty overrides matches `LeagueConmebolEntries.regenerate` identically across all ten associations, cup winners, title holders, and active/inactive subsets, and is strictly read-only. Six associations are playable (BRA, ARG, COL, URU, ECU, CHI). | A |
 | C-CONM-09 | CONMEBOL prize payouts match published rules and pay exactly once per club per round, group-stage win, and champion bonus per season. | A, B, C |
 
 ## Checker

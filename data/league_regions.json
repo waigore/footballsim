@@ -25,14 +25,14 @@
         "adds": "ADDS LIBERTADORES · SUDAMERICANA · RECOPA",
         "default_on": true
       },
-      "countries": ["Brazil", "Argentina", "Bolivia", "Chile", "Colombia", "Ecuador", "Paraguay", "Peru", "Uruguay", "Venezuela"]
+      "countries": ["Brazil", "Argentina", "Colombia", "Uruguay", "Ecuador", "Chile"]
     },
     {
       "id": "asia_oceania",
       "label": "Asia-Oceania",
       "order": 2,
       "cycle": "australia",
-      "countries": ["Australia"]
+      "countries": ["Australia", "Japan", "South Korea"]
     }
   ]
 }
