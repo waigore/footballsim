@@ -39,6 +39,7 @@ const NARROW_LABELS := {
 	"ECU1": "ECU", "ECU2": "ECU2", "CEC": "CEC", "CHI1": "CHI", "CHI2": "CHI2", "CCH": "CCH",
 	"ALM": "AUS", "AUC": "AUC",
 	"J1L": "JPN", "J2L": "JPN2", "EMPC": "EMPC", "LEVC": "LEVC",
+	"KL1": "KOR", "KL2": "KOR2", "KORC": "KORC",
 }
 
 

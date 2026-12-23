@@ -216,7 +216,7 @@ static func cohabitation(row: Dictionary, above: String, table: Array, down: int
 
 
 static func notes(competition_id: String, rules: Dictionary) -> Array:
-	var out: Array = []
+	var out: Array = CompetitionProjectionKorea.rule_notes(competition_id, rules)
 	if int(rules.get("promotion_skip_gap", 0)) > 0:
 		out.append("SERIE B · A %d-POINT GAP SKIPS THE PLAY-OFFS"
 			% int(rules["promotion_skip_gap"]))

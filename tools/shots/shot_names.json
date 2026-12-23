@@ -674,6 +674,26 @@
       "japan_podium",
       "japan_podium_playoff",
       "japan_phone_podium"
+    ],
+    "korea_shots": [
+      "korea_hub",
+      "korea_table_kl1",
+      "korea_rules_kl1",
+      "korea_table_kl2",
+      "korea_rules_kl2",
+      "korea_phone_table_kl1",
+      "korea_cups",
+      "korea_cup",
+      "korea_bracket",
+      "korea_phone_cups",
+      "korea_wiki_team",
+      "korea_prematch",
+      "korea_table_kl1_split",
+      "korea_phone_table_kl1_split",
+      "korea_podium",
+      "korea_podium_playoff",
+      "korea_phone_podium",
+      "korea_wizard"
     ]
   },
   "version": 1
