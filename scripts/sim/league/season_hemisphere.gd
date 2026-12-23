@@ -111,6 +111,7 @@ static func _cup_ids(season: LeagueSeason) -> Array:
 	var ids: Array = LeagueCupActive.ids(season.save)
 	ids.append_array(LeagueUefa.active_ids(season.save))
 	ids.append_array(LeagueConmebol.active_ids(season.save))
+	ids.append_array(LeagueAfc.active_ids(season.save))
 	return ids
 
 

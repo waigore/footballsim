@@ -2,13 +2,10 @@ class_name TestAfcMint
 extends RefCounted
 
 
-static func create(name: String, seed: int) -> LeagueSeasonCore:
-	var season := TestUefaMint.create(name, "generated", "fixture_days", seed, ["J1L"])
-	if season == null:
-		return null
-	season.save.put_meta("afc", "on")
-	LeagueAfcState.start(season)
-	return season
+static func create(name: String, seed: int, competitions: Array = ["J1L"],
+		afc: bool = true) -> LeagueSeasonCore:
+	return LeagueSeasonBoot.create(name, "generated", "", seed, competitions, false, [], false,
+		false, "", [], afc)
 
 
 static func goals(fixture_id: String, home: bool) -> int:

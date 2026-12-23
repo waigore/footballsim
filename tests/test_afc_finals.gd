@@ -99,6 +99,9 @@ func test_elite_quarter_finals_are_east_against_west() -> void:
 	var final := PLDatabase.rows("SELECT * FROM league_fixture WHERE competition_id = 'ACLE' "
 		+ "AND stage IN ('QF', 'SF', 'F');")
 	assert_eq(final.size(), 7, "the ACLE Finals are not seven single matches")
+	for fx in final:
+		assert_true(str(fx["id"]).begins_with(LeagueAfcKnockout.PREFIX + "-ACLE-"),
+			"%s is not an AFC tie fixture" % fx["id"])
 
 
 func test_two_final_is_west_against_east() -> void:
