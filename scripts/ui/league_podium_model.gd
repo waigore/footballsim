@@ -43,6 +43,31 @@ static func promotion_rows(section: Dictionary) -> Dictionary:
 	return {"automatic": rows.slice(0, auto), "playoff": rows.slice(auto, auto + more)}
 
 
+static func playoff_lines(note: Dictionary, rules: Dictionary) -> Array:
+	var raw: Variant = rules.get("playoff", {})
+	var playoff: Dictionary = raw if raw is Dictionary else {}
+	if playoff.has("ladder"):
+		return KoreaPodiumLines.lines(note, playoff)
+	if str(playoff.get("level_after_90", "")) != "higher":
+		return []
+	var out: Array = ["ONE LEG · THE HIGHER SEED HOSTS · LEVEL AFTER 90' → HIGHER SEED GOES UP "
+		+ "· NO EXTRA TIME OR PENALTIES"]
+	for round in note.get("rounds", []):
+		for raw_tie in (round as Dictionary).get("ties", []):
+			out.append(tie_line(raw_tie))
+	return out
+
+
+static func tie_line(tie: Dictionary) -> String:
+	var line := "%s  %s (%d) %d – %d %s (%d)" % [str(tie.get("label", "")),
+		str(tie.get("home_name", "")), int(tie.get("home_position", 0)),
+		int(tie.get("home_goals", 0)), int(tie.get("away_goals", 0)),
+		str(tie.get("away_name", "")), int(tie.get("away_position", 0))]
+	if str(tie.get("decided_by", "")) == JapanPlayoff.LEVEL:
+		line += "  · LEVEL → HIGHER SEED %s THROUGH" % str(tie.get("winner_club", ""))
+	return line
+
+
 static func cups_lines(summary: Dictionary) -> Array:
 	var out: Array = []
 	for cup in cups_of(summary):

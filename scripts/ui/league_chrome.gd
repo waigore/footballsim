@@ -27,8 +27,10 @@ static func plan_row_gap(touch: bool) -> float:
 
 
 static func zone_color(band: String) -> Color:
-	if band == "ucl" or band == "r16":
+	if band == "ucl" or band == "r16" or band == "acle":
 		return UiChrome.C_GOLD
+	if band == "acle_ps":
+		return Color(0.42, 0.78, 0.72)
 	if band == "uel" or band == "kopo":
 		return UiChrome.C_LIVE
 	if band == "uecl":

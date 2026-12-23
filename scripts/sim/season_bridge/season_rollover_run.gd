@@ -70,8 +70,8 @@ func _close_books() -> void:
 	trace.append("amortise")
 	outcome["coefficients"] = coefficients
 	outcome["amortised"] = amortised
-	winners = cup_winners()
-	runners = cup_runners()
+	winners = SeasonRolloverCups.winners()
+	runners = SeasonRolloverCups.runners()
 
 
 func _advance_calendar() -> void:
@@ -89,55 +89,11 @@ func _advance_calendar() -> void:
 
 
 func _review_squads() -> void:
-	var ageing := SeasonAgeing.apply_hemisphere(season, index, competitions) if _scoped() \
-		else SeasonAgeing.apply(season, index, start)
-	trace.append("age")
-	if not _scoped():
-		SeasonCondition.reset_all()
-	else:
-		SeasonCondition.reset_all_for(competitions)
-	MarketAmortisation.dispose_orphaned(start, index)
-	trace.append("dispose")
-	var loans := MarketLoans.review(season.save, start)
-	trace.append("loans")
-	var contracts := MarketContracts.review(season.save, index, start)
-	trace.append("contracts")
-	var jobs := JobTick.rollover(season.save, played_index, start)
-	trace.append("jobs_review")
-	var academy: Variant = {}
-	var youth: Variant = {}
-	if not _cup_only():
-		academy = AcademyPromotion.run_ai_rollover(season.save, start,
-			competitions if _scoped() else [])
-	trace.append("academy")
-	if not _cup_only():
-		youth = YouthIntake.apply(season.save, index, start,
-			competitions if _scoped() else [])
-	trace.append("youth")
-	DevelopmentBootstrap.ensure_new(season.save)
-	MarketFinanceFlows.tick_gates(season.save, season.save.current_date())
-	MarketFinanceFlows.season_end(season.save, played_index)
-	trace.append("finance_tick")
-	if not _scoped():
-		season.save.put_meta("gates_through", "")
-		SeasonArchive.clear_live(season)
-	else:
-		SeasonHemisphereRollover.clear_fixtures(competitions)
-	trace.append("clear_live")
-	season.record.player_interest.sweep_orphans()
-	if not _scoped():
-		PlayerForm.clear_all()
-	else:
-		PlayerForm.clear_for(competitions)
-	trace.append("player_form")
-	_reset_wars()
-	trace.append("reset_wars")
-	outcome["aged"] = ageing
-	outcome["loans"] = loans
-	outcome["contracts"] = contracts
-	outcome["jobs"] = jobs
-	outcome["youth"] = youth
-	outcome["academy"] = academy
+	var reviewed: Dictionary = SeasonRolloverSquads.review(
+		season, hemisphere, competitions, index, played_index, start)
+	for step in (reviewed["trace"] as Array):
+		trace.append(str(step))
+	outcome.merge(reviewed["outcome"] as Dictionary, true)
 
 
 func _bump_season() -> void:
@@ -149,9 +105,7 @@ func _bump_season() -> void:
 		season.save.put_meta("%s_%s" % [SeasonSettle.LINKED_KEY, hemisphere], "")
 		SeasonHemisphereRollover.set_season(season.save, hemisphere, index, label)
 	trace.append("season_bump")
-	_reset_cup_pools()
-	if _scoped():
-		SeasonHemisphereRollover.restart_cups(season, hemisphere, label)
+	SeasonRolloverCups.prepare(season, hemisphere, label)
 	trace.append("cup_pools_reset")
 
 
@@ -165,23 +119,8 @@ func _rebuild_competitions() -> void:
 	trace.append("europe_entries")
 	LeagueConmebolEntries.regenerate(season, played_index)
 	trace.append("conmebol_entries")
-	var pools: Variant = 0
-	if not _scoped():
-		pools = LeagueCupPools.rebuild(season, played_index, winners, runners)
-		for country in ["Turkey", "Australia", "Japan", "South Korea"]:
-			CountryCupPools.rebuild(season, country, played_index, winners, runners)
-	elif hemisphere == SeasonHemisphere.EUROPE:
-		pools = int(LeagueCupPools.rebuild(season, played_index, winners, runners)
-			.get("written", 0))
-		for country in ["Turkey", "Japan"]:
-			pools = int(pools) + int(CountryCupPools.rebuild(
-				season, country, played_index, winners, runners).get("written", 0))
-	elif hemisphere == SeasonHemisphere.AUSTRALIA:
-		pools = int(CountryCupPools.rebuild(season, "Australia", played_index, winners, runners)
-			.get("ok", false))
-	elif hemisphere == SeasonHemisphere.KOREA:
-		pools = int(CountryCupPools.rebuild(season, "South Korea", played_index, winners, runners)
-			.get("ok", false))
+	var pools: Variant = SeasonRolloverCups.rebuild_pools(
+		season, hemisphere, played_index, winners, runners)
 	trace.append("cup_pools")
 	var installed := 0
 	if not _scoped():
@@ -211,45 +150,10 @@ func _apply_market() -> void:
 
 
 func _advance_clock() -> void:
-	clock = from_date
-	if not _scoped():
-		clock = maxi_date(SeasonHemisphere.landing(season, "",
-			season.record.fixtures.next_date("")), from_date)
-	else:
-		var other_next := SeasonHemisphere.next_date_outside(season, hemisphere)
-		var own_next := SeasonHemisphere.landing(season, hemisphere,
-			SeasonHemisphere.next_date(season, hemisphere))
-		if own_next != "" and own_next > clock:
-			clock = own_next
-		if other_next != "" and other_next < clock:
-			clock = other_next
-		clock = maxi_date(clock, from_date)
-	season.save.set_date(clock)
-	season.save.set_matchday(season.matchday_of(clock))
-	season.save.set_status("in_progress")
-	season.save.reload()
-	season.rules_by = season.save.rules_by
-	season.rules = season.save.rules
-	trace.append("clock")
-	LeagueCupState.start(season)
-	trace.append("cup_state")
-	LeagueUefaState.start(season)
-	trace.append("uefa_state")
-	if not _scoped():
-		FriendliesMint.run(season)
-		var refreshed := season.record.fixtures.next_date("")
-		if refreshed != "":
-			clock = maxi_date(SeasonHemisphere.landing(season, "", refreshed), from_date)
-		season.save.set_date(clock)
-		season.save.set_matchday(season.matchday_of(clock))
-		SeasonAvailability.day_tick(from_date, clock)
-		season.save.reload()
-		season.rules_by = season.save.rules_by
-		season.rules = season.save.rules
-	season.record.interest.force_watch()
-	trace.append("interest")
-	_reset_market()
-	trace.append("market_scan")
+	var advanced: Dictionary = SeasonRolloverClock.advance(season, hemisphere, from_date)
+	clock = str(advanced["clock"])
+	for step in (advanced["trace"] as Array):
+		trace.append(str(step))
 
 
 func _seal() -> void:
@@ -300,10 +204,6 @@ func _other_cycles() -> Dictionary:
 	return out
 
 
-func _cup_only() -> bool:
-	return _scoped() and competitions.is_empty()
-
-
 func _start_date() -> String:
 	if season.save.actives.is_empty():
 		return ""
@@ -335,57 +235,3 @@ func _expected_label() -> String:
 	if SeasonHemisphere.split_year(hemisphere):
 		return SeasonCalendar.next_label(played_label)
 	return str(int(played_label.left(4)) + 1)
-
-
-func _reset_market() -> void:
-	if not _scoped():
-		season.save.reload()
-		season.rules_by = season.save.rules_by
-		season.rules = season.save.rules
-		MarketTick.invalidate()
-		MarketShortlist.reset()
-		PLRepository.shared().invalidate()
-	else:
-		PLRepository.shared().invalidate()
-		MarketTick.invalidate()
-		MarketShortlist.reset()
-
-
-static func cup_winners() -> Dictionary:
-	var out := _cup_places(true)
-	var active := LeagueSeason.active
-	if active != null:
-		out.merge(EuropePlayoffs.winners(SeasonSettle.stored_payload(active)), true)
-	return out
-
-
-static func cup_runners() -> Dictionary:
-	return _cup_places(false)
-
-
-static func _cup_places(winner: bool) -> Dictionary:
-	var out := {}
-	for row in PLDatabase.rows("SELECT DISTINCT competition_id FROM cup_tie;"):
-		var competition_id := str(row["competition_id"])
-		if not LeagueCup.is_cup(competition_id):
-			continue
-		var club := LeagueCupState.winner(competition_id) if winner \
-			else LeagueCupState.runner_up(competition_id)
-		if club != "":
-			out[competition_id] = club
-	return out
-
-
-static func maxi_date(a: String, b: String) -> String:
-	return a if a >= b else b
-
-
-func _reset_wars() -> void:
-	PLDatabase.execute("DELETE FROM market_war_event;")
-	PLDatabase.execute("DELETE FROM market_bid;")
-	PLDatabase.execute("DELETE FROM market_war;")
-	PLDatabase.execute("DELETE FROM market_war_block;")
-
-
-func _reset_cup_pools() -> void:
-	PLDatabase.execute("DELETE FROM competition_member WHERE role LIKE 'drop:%';")

@@ -113,7 +113,7 @@
   },
   {
    "id": "C-GEOM-12",
-   "text": "A split league partitions its locked table into disjoint bands. Band size, legs per pair and rounds per band are that league's own: every pre-split fixture has played, the bands are disjoint and exhaustive, each band's rounds stay inside the band, and no fixture crosses a band. A locked band plays no extra round. Scotland's two halves of six (five rounds, one meeting per pair), Greece's bands of four, four and six after matchday 26 (six, six and ten extra matchdays, two meetings per pair, middle band on half points rounded up), and Czechia's Chance Liga bands of six, four and six after matchday 30 (five extra matchdays in the top and bottom bands, one meeting per pair, top three seeds hosting three, the middle four locked), and Austria's Bundesliga groups of six and six after matchday 22 (ten extra matchdays, two meetings per pair, every point carried, 1–6 always above 7–12) are the proved cases.",
+   "text": "A split league partitions its locked table into disjoint bands. Band size, legs per pair and rounds per band are that league's own: every pre-split fixture has played, the bands are disjoint and exhaustive, each band's rounds stay inside the band, and no fixture crosses a band. A locked band plays no extra round. Scotland's two halves of six (five rounds, one meeting per pair), Greece's bands of four, four and six after matchday 26 (six, six and ten extra matchdays, two meetings per pair, middle band on half points rounded up), and Czechia's Chance Liga bands of six, four and six after matchday 30 (five extra matchdays in the top and bottom bands, one meeting per pair, top three seeds hosting three, the middle four locked), and Austria's Bundesliga groups of six and six after matchday 22 (ten extra matchdays, two meetings per pair, every point carried, 1–6 always above 7–12), and K League 1's Final A and Final B of six and six after matchday 33 (five extra matchdays, one meeting per pair, ties inside a band on goals scored before goal difference) are the proved cases.",
    "tiers": [
     "A",
     "B",
@@ -210,6 +210,28 @@
     "C"
    ],
    "scope": "asia",
+   "owner": "season-geometry"
+  },
+  {
+   "id": "C-GEOM-22",
+   "text": "The K League promotion-relegation play-off is a valid geometry: where a tier carries `korea_playoff`, it declares 14 clubs with one automatic promotion, four play-off places and no relegation, and K League 1 declares 12 clubs with one direct relegation and two relegation play-off places; its ladder law is single-leg ties (4th hosts 5th, then 3rd hosts that winner) with no extra time or penalties and the higher place through when level; its cross-tier law is two-leg ties (K League 1 11th v K League 2 2nd, K League 1 10th v the ladder winner) opened at the K League 2 club, with no away goals, extra time on the second leg, then penalties, and a foreign cap of four; a built bracket holds exactly those ties, the aggregate is the sum of its legs, every tie is won by the side ahead or by the shoot-out, and the clubs it promotes and relegates are the cross-tier winners and the K League 1 clubs they beat.",
+   "tiers": [
+    "A",
+    "B",
+    "C"
+   ],
+   "scope": "pyramid",
+   "owner": "season-geometry"
+  },
+  {
+   "id": "C-GEOM-23",
+   "text": "The Korea Cup pool is a valid geometry: where `KORC` is seeded, round one holds only stub slots, round two every K League 2 club, round three every K League 1 club bar the four late entrants, and the round of 16 exactly four K League 1 clubs, each entered as a previous K League 1 top-four finisher; every K League 1 club enters once, no other round is pre-seeded, the field is 62 clubs, and South Korea ships no super cup.",
+   "tiers": [
+    "A",
+    "B",
+    "C"
+   ],
+   "scope": "cup",
    "owner": "season-geometry"
   }
  ]
