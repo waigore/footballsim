@@ -295,6 +295,13 @@
    "home": false
   },
   {
+   "code": "BHR",
+   "name": "Bahrain",
+   "association": "BHR",
+   "eu": false,
+   "home": false
+  },
+  {
    "code": "BAN",
    "name": "Bangladesh",
    "association": "BAN",
@@ -424,6 +431,13 @@
    "code": "CHI",
    "name": "Chile",
    "association": "CHI",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "CHN",
+   "name": "China PR",
+   "association": "CHN",
    "eu": false,
    "home": false
   },
@@ -680,6 +694,13 @@
    "home": false
   },
   {
+   "code": "HKG",
+   "name": "Hong Kong",
+   "association": "HKG",
+   "eu": false,
+   "home": false
+  },
+  {
    "code": "HUN",
    "name": "Hungary",
    "association": "HUN",
@@ -781,6 +802,13 @@
    "code": "KOS",
    "name": "Kosovo",
    "association": "KOS",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "KUW",
+   "name": "Kuwait",
+   "association": "KUW",
    "eu": false,
    "home": false
   },
@@ -992,6 +1020,13 @@
    "name": "Norway",
    "association": "NOR",
    "eu": true,
+   "home": false
+  },
+  {
+   "code": "OMA",
+   "name": "Oman",
+   "association": "OMA",
+   "eu": false,
    "home": false
   },
   {
@@ -1275,6 +1310,13 @@
    "home": false
   },
   {
+   "code": "TKM",
+   "name": "Turkmenistan",
+   "association": "TKM",
+   "eu": false,
+   "home": false
+  },
+  {
    "code": "TUR",
    "name": "Türkiye",
    "association": "TUR",
@@ -1292,6 +1334,13 @@
    "code": "UKR",
    "name": "Ukraine",
    "association": "UKR",
+   "eu": false,
+   "home": false
+  },
+  {
+   "code": "UAE",
+   "name": "United Arab Emirates",
+   "association": "UAE",
    "eu": false,
    "home": false
   },
