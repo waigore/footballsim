@@ -7,16 +7,16 @@ var opened: Array = []
 
 
 func before_all() -> void:
-	TestMarketFixture.open("feeder_network_2255")
+	TestClubLinksFixture.open("feeder_network_2255")
 
 
 func after_all() -> void:
 	FeederNetworkConstraints.clear()
-	TestMarketFixture.close_all(opened)
+	TestClubLinksFixture.close_all(opened)
 
 
 func _fresh(name: String):
-	var season := TestMarketFixture.fresh(name)
+	var season := TestClubLinksFixture.fresh(name)
 	assert_not_null(season, "%s was not restored" % name)
 	opened.append(season)
 	return season
