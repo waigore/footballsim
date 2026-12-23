@@ -933,6 +933,40 @@ KOREA_CUP = {
     },
 }
 
+## The Svenska Cupen (#2364): all 64 Swedish clubs open in
+## round 1 -- the 16 Allsvenskan clubs, the 16 Superettan clubs and the 32
+## Ettan stubs. Single-leg ties throughout, the lower-tier club hosts through
+## the semi-finals, extra time then penalties, and the neutral final is at
+## Strawberry Arena in Solna on the European August-May calendar. The winner
+## enters UEL Q2. No Swedish Super Cup; Svenska Supercupen ended after 2015.
+SWEDEN_CUP = {
+    "id": "SVC", "name": "Svenska Cupen", "short_name": "SVENSKA CUPEN",
+    "country": "Sweden", "prefix": "SVC-", "kind": "cup",
+    "rules": {
+        "bench": {"named": 9, "changes": 5, "stoppages": 3,
+                  "et_extra_sub": True, "et_extra_opportunity": True},
+        "season_start": "2026-08-12", "season_end": "2027-05-13",
+        "cycle": "europe",
+        "entrants": {"R1": 64},
+        "rounds": [
+            {"id": "R1", "name": "First round", "date": "2026-08-12", "ties": 32, "legs": 1,
+             "extra_time": True, "host": "lower", "regional": False},
+            {"id": "R32", "name": "Round of 32", "date": "2026-09-16", "ties": 16, "legs": 1,
+             "extra_time": True, "host": "lower", "regional": False},
+            {"id": "R16", "name": "Round of 16", "date": "2026-10-21", "ties": 8, "legs": 1,
+             "extra_time": True, "host": "lower", "regional": False},
+            {"id": "QF", "name": "Quarter-finals", "date": "2027-03-10", "ties": 4, "legs": 1,
+             "extra_time": True, "host": "lower", "regional": False},
+            {"id": "SF", "name": "Semi-finals", "date": "2027-04-14", "ties": 2, "legs": 1,
+             "extra_time": True, "host": "lower", "regional": False},
+            {"id": "F", "name": "Final", "date": "2027-05-13", "ties": 1, "legs": 1,
+             "extra_time": True, "host": "neutral", "venue": "Strawberry Arena, Solna",
+             "regional": False},
+        ],
+        "europe": {"competition": "UEL", "round": "Q2"},
+    },
+}
+
 CUPS = {c["id"]: c for c in (FA_CUP, CARABAO_CUP, COMMUNITY_SHIELD, COPA_DEL_REY, SUPERCOPA,
                              DFB_POKAL, DFL_SUPERCUP, COPPA_ITALIA, SUPERCOPPA_ITALIANA,
                              KNVB_BEKER, JOHAN_CRUIJFF_SCHAAL, COUPE_DE_FRANCE,
@@ -941,7 +975,7 @@ CUPS = {c["id"]: c for c in (FA_CUP, CARABAO_CUP, COMMUNITY_SHIELD, COPA_DEL_REY
                              SCOTTISH_LEAGUE_CUP, TURKIYE_KUPASI, TURKISH_SUPER_CUP,
                              GREEK_FOOTBALL_CUP, GREEK_SUPER_CUP, MOL_CUP, OFB_CUP,
                              NM_CUPEN, PUCHAR_POLSKI, SUPERPUCHAR_POLSKI, AUSTRALIA_CUP,
-                             EMPERORS_CUP, LEVAIN_CUP, KOREA_CUP)}
+                             EMPERORS_CUP, LEVAIN_CUP, KOREA_CUP, SWEDEN_CUP)}
 
 ## Season one's results, by club name so a refresh can rename a club without
 ## moving its prior slot. The Community Shield pairs the 2025-26 champion with
@@ -1240,6 +1274,10 @@ NAME_POOLS = {
     "Poland": {
         "first": ["K.", "M.", "P.", "J.", "T.", "A.", "Ł.", "D.", "S.", "R.", "B.", "W.", "F.", "O.", "N.", "H."],
         "last": ["Nowak", "Kowalski", "Wiśniewski", "Wójcik", "Kowalczyk", "Kamiński", "Lewandowski", "Zieliński", "Szymański", "Woźniak", "Dąbrowski", "Kozłowski", "Jankowski", "Mazur", "Wojciechowski", "Kwiatkowski", "Krawczyk", "Kaczmarek", "Piotrowski", "Grabowski", "Zając", "Pawłowski", "Michalski", "Król"],
+    },
+    "Sweden": {
+        "first": ["A.", "E.", "O.", "L.", "M.", "K.", "S.", "J.", "H.", "F.", "N.", "G.", "T.", "V.", "D.", "P."],
+        "last": ["Andersson", "Johansson", "Karlsson", "Nilsson", "Eriksson", "Larsson", "Olsson", "Persson", "Svensson", "Gustafsson", "Pettersson", "Jonsson", "Jansson", "Hansson", "Bengtsson", "Jönsson", "Lindberg", "Jakobsson", "Magnusson", "Olofsson", "Lindström", "Lindqvist", "Bergström", "Holm"],
     },
     "Colombia": {
         "first": ["J.", "A.", "C.", "D.", "S.", "L.", "M.", "F.", "R.", "E.", "Y.", "K.", "B.", "W.", "H.", "N."],

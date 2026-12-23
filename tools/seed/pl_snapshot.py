@@ -121,6 +121,10 @@ from korea_seed import (  # noqa: E402
     FOREIGN as KOREA_FOREIGN, KOREAN_STUBS, KORC_LATE,
     verify_problems as korea_verify_problems,
 )
+from sweden_seed import (  # noqa: E402
+    ASV as SWEDEN_ASV, SUP as SWEDEN_SUP, SHEET_CLUBS as SWEDEN_SHEET_CLUBS,
+    SWEDISH_STUBS, verify_problems as sweden_verify_problems,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT / "tools") not in _sys.path:
@@ -158,7 +162,7 @@ FIFA_COUNTRY = {"England": "ENG", "Wales": "WAL", "Spain": "ESP", "Germany": "GE
                 "Colombia": "COL", "Uruguay": "URU", "Ecuador": "ECU",
                 "Chile": "CHI",
                 "Australia": "AUS", "New Zealand": "NZL", "Japan": "JPN",
-                "South Korea": "KOR"}
+                "South Korea": "KOR", "Sweden": "SWE"}
 ## Clubs that play in the English pyramid but belong to another association.
 ## The id carries the club's own country, never its competition's.
 COUNTRY_BY_CLUB = {
@@ -1066,6 +1070,50 @@ COMPETITIONS = {
             "weekend_bias": 0.85, "midweek_matchdays": 4,
         },
     },
+    # The Swedish pair (#2364): Allsvenskan (ASV) and
+    # Superettan (SUP) are 16 clubs over 30 matchdays on the April-November
+    # calendar year. ASV drops 15th-16th and sends 14th into the two-stage
+    # Sweden play-off; SUP promotes 1st-2nd and reads a closed floor of two.
+    # Both rank overall GD and GF before head-to-head. ESPN has no Swedish feed
+    # the seed reads, so both ship curated with `tools/seed/sweden_seed.py` and
+    # sheet squads. Ids carry `SWE-`.
+    "ASV": {
+        "espn": "",
+        "source": "sweden",
+        "name": "Allsvenskan",
+        "short_name": "ALLSVENSKAN",
+        "country": "Sweden",
+        "strength": (73.0, 61.0),
+        "capacity": (50000, 6500),
+        "rules": {
+            "win_points": 3, "draw_points": 1, "clubs": 16, "matchdays": 30,
+            "relegation_places": 2, "relegation_playoff_places": 1,
+            "promotion_places": 0, "promotion_playoff_places": 0,
+            "ucl_places": 1, "uel_places": 0, "uecl_places": 2,
+            "h2h_tiebreak": True, "gd_gf_before_h2h": True,
+            "season_start": "2026-04-04", "season_end": "2026-11-08",
+            "weekend_bias": 0.85, "midweek_matchdays": 4,
+        },
+    },
+    "SUP": {
+        "espn": "",
+        "source": "sweden",
+        "name": "Superettan",
+        "short_name": "SUPERETTAN",
+        "country": "Sweden",
+        "strength": (65.0, 54.0),
+        "capacity": (16500, 4000),
+        "rules": {
+            "win_points": 3, "draw_points": 1, "clubs": 16, "matchdays": 30,
+            "promotion_places": 2, "promotion_playoff_places": 2,
+            "relegation_places": 0, "floor_places": 2,
+            "playoff_format": "sweden_playoff",
+            "h2h_tiebreak": True, "gd_gf_before_h2h": True,
+            "ucl_places": 0, "uel_places": 0, "uecl_places": 0,
+            "season_start": "2026-04-03", "season_end": "2026-11-07",
+            "weekend_bias": 0.85, "midweek_matchdays": 4,
+        },
+    },
     # The Austrian pair (#1897): the Bundesliga (ABL) is 12 clubs over a
     # 22-matchday regular season before the MD 22 6/6 split (Championship 1–6
     # and Qualification 7–12, each a double round robin over 10 more
@@ -1596,6 +1644,7 @@ CLUB_ALIASES = {
     "Melbourne City": "Melbourne City FC",
 }
 CLUB_ALIASES.update({name: sheet for name, sheet in KOREA_SHEET_CLUBS.items() if name != sheet})
+CLUB_ALIASES.update({name: sheet for name, sheet in SWEDEN_SHEET_CLUBS.items() if name != sheet})
 ## The line a role plays on. A keeper never matches an outfield sheet row, and
 ## a defender never takes a striker's profile, however close the birthday.
 ROLE_LINES = {
@@ -3519,6 +3568,36 @@ def seed_korea(competition_id: str, snapshot: dict, season: int = 2026) -> None:
         club["players"] = players
 
 
+def seed_sweden(competition_id: str, snapshot: dict, season: int = 2026) -> None:
+    """Seed Allsvenskan or Superettan from curated rows and sheet squads.
+
+    ESPN has no Swedish feed in the agreed window, so both tiers ship curated:
+    identities come from `tools/seed/sweden_seed.py` and a club the EA FC 26
+    sheet carries (`SHEET_CLUBS`) reads its real squad from the sheet so the
+    ratings pass maps every card; the rest stay synthesised. Fixtures are the
+    30-matchday double round robin on the April-November calendar year.
+    """
+    rows = SWEDEN_ASV if competition_id == "ASV" else SWEDEN_SUP
+    _seed_curated_rows(competition_id, snapshot, rows, "Sweden")
+    sheet = sheet_rows()
+    on = str(spec_for(competition_id)["rules"]["season_start"])
+    taken_players = {str(p["id"]) for c in snapshot.get("clubs", []) for p in c.get("players", [])
+                     if PLAYER_ID_RE.match(str(p.get("id", "")))}
+    high, low = spec_for(competition_id).get("strength", (73.0, 58.0))
+    step = (float(high) - float(low)) / float(max(len(rows) - 1, 1))
+    place = {str(row[0]): i for i, row in enumerate(rows)}
+    for club in comp_clubs(snapshot, competition_id):
+        sheet_club = SWEDEN_SHEET_CLUBS.get(str(club["name"]), "")
+        if sheet_club == "":
+            continue
+        base = int(round(float(high) - step * place.get(str(club["name"]), len(rows) - 1)))
+        players = _sheet_squad(sheet, sheet_club, base, str(club["id"]), {},
+                               "Sweden", on)
+        for p in players:
+            p["id"] = player_id_for("", str(club["name"]), str(p["name"]), taken_players)
+            taken_players.add(str(p["id"]))
+            p["club_base"] = float(base)
+        club["players"] = players
 
 
 def build_fixtures_offline(competition_id: str, by_group: dict[str, list[str]],
@@ -3716,6 +3795,7 @@ def _stub_rows() -> list[tuple[str, str, list]]:
         ("Australia", "AUC", AUSTRALIAN_STUBS),
         ("Japan", "EMPC", JAPANESE_STUBS),
         ("South Korea", "KORC", KOREAN_STUBS),
+        ("Sweden", "SVC", SWEDISH_STUBS),
     ]
 
 
@@ -4012,6 +4092,11 @@ def _entry_members(snapshot: dict) -> list[dict]:
         add("KORC", club_row, "R2")
     for club_row in by_comp.get("KL1", []):
         add("KORC", club_row, "R16" if str(club_row["name"]) in KORC_LATE else "R3")
+    ## Svenska Cupen (#2364): all 64 Swedish clubs enter round one --
+    ## the 16 Allsvenskan clubs, the 16 Superettan clubs and the 32 Ettan stubs.
+    for cid in ("ASV", "SUP", "SVC"):
+        for club_row in by_comp.get(cid, []):
+            add("SVC", club_row, "R1")
     return members
 
 
@@ -4771,6 +4856,8 @@ def cmd_seed(args: argparse.Namespace) -> int:
             seed_japan(cid, snapshot, args.season)
         elif spec.get("source") == "korea":
             seed_korea(cid, snapshot, args.season)
+        elif spec.get("source") == "sweden":
+            seed_sweden(cid, snapshot, args.season)
         else:
             seed_competition(cid, args.season, snapshot)
         if cid not in TOP_FLIGHTS:
@@ -5086,7 +5173,9 @@ def _lookup_anywhere(
              if _same_line(player, row)]
     if named:
         same_dob = [row for row in named if dob and row["dob"] == dob]
-        return _free(same_dob, taken) if same_dob else _free(named, taken)
+        if same_dob:
+            return same_dob[0]
+        return _free(named, taken)
     if dob:
         born = [row for row in by_dob.get(dob, []) if _same_line(player, row)]
         named_born = [row for row in born if _surname_open(player, row)]
@@ -5593,6 +5682,7 @@ def cmd_verify(args: argparse.Namespace) -> int:
     problems.extend(australia_verify_problems(snapshot))
     problems.extend(japan_verify_problems(snapshot))
     problems.extend(korea_verify_problems(snapshot))
+    problems.extend(sweden_verify_problems(snapshot))
     comps = [str(c["id"]) for c in snapshot["competitions"]]
     if SEED_DB.exists():
         con = sqlite3.connect(SEED_DB)
