@@ -237,6 +237,20 @@ func test_asian_bands_skip_new_zealand_and_pass_acl_two_down_without_the_cup() -
 			assert_has(notes, "%s · NZL · INELIGIBLE FOR AFC" % _club_name(club),
 				"a top-three New Zealand club is not flagged")
 	assert_false(CompetitionProjectionAfc.applies("PL"), "Asian bands leaked into England")
+	assert_eq(GeometryAsiaScopes.band_breaches(GeometryAsiaScopes.context(projected["rows"])), [],
+		"the projected Asian places breach their geometry")
+	var corpus: Variant = JSON.parse_string(
+		FileAccess.get_file_as_string("res://data/season_geometry_plants.json"))
+	for spec in (corpus as Dictionary).get("plants", []):
+		if str((spec as Dictionary)["name"]) == "new_zealand_asian_band":
+			var caught := GeometryAsiaScopes.band_breaches((spec as Dictionary)["overrides"])
+			assert_eq(caught.size(), 1, "the New Zealand band plant did not trip one breach")
+			assert_eq(str((caught[0] as Dictionary)["id"]) if not caught.is_empty() else "",
+				"C-GEOM-21", "the band plant tripped another predicate")
+	var doubled := {"rows": [{"club_id": "A", "country": "AUS", "continental_comp": "ACL2"},
+		{"club_id": "B", "country": "AUS", "continental_comp": "ACL2"}]}
+	assert_eq(GeometryAsiaScopes.band_breaches(doubled).size(), 1,
+		"a second ACL Two place was not caught")
 
 
 func test_the_ladder_rules_name_finals_places_and_twelve_steps() -> void:
