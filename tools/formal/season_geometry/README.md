@@ -22,7 +22,7 @@ here, at `tools/formal/season_geometry/`, and runs on CI tier 2 only.
 | C-GEOM-20 | `ge20`, `C_GEOM_20` (an `EmperorCup` round before its league-entry round holds only `StubClub`s; `LevainCup` byes are at most four top-flight clubs) |
 | C-GEOM-21 | `ge21`, `C_GEOM_21` (an `AsianBand` has no `NzClub` holder) |
 | C-GEOM-22 | `ge22`, `C_GEOM_22` (a `KTie extends Tie` opens at the lower-tier club and a level aggregate goes to the shoot-out, never away goals) |
-| C-GEOM-23 | `ge23`, `C_GEOM_23` (a `KorCup extends Cup` seeds stubs, then every K League 2 club, then every K League 1 club once with at most four late) |
+| C-GEOM-23 | `ge23`, `C_GEOM_23` (a `KorCup extends Cup` seeds every K League 1 and K League 2 club and its stub slots once in the round of 32) |
 
 Signatures: `League` (active bit, declared and actual member sets), `Cup`
 (entrants and a club-to-round relation), `Continental`, `Club` (league and
