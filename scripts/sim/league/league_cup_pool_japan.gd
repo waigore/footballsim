@@ -14,12 +14,13 @@ static func rows(played_index: int, afc: Array = []) -> Array:
 	var top := LeagueCupPoolRows._tier(TOP, played_index)
 	var second := LeagueCupPoolRows._tier(SECOND, played_index)
 	var out: Array = []
+	var entry := league_round()
 	for club_id in LeagueCupPoolRows._stubs(EMPEROR):
 		out.append(LeagueCupPoolRows._row(EMPEROR, str(club_id), "R1", "STUB SLOT"))
 	for club_id in top:
-		out.append(LeagueCupPoolRows._row(EMPEROR, str(club_id), "R2", "J1 LEAGUE"))
+		out.append(LeagueCupPoolRows._row(EMPEROR, str(club_id), entry, "J1 LEAGUE"))
 	for club_id in second:
-		out.append(LeagueCupPoolRows._row(EMPEROR, str(club_id), "R2", "J2 LEAGUE"))
+		out.append(LeagueCupPoolRows._row(EMPEROR, str(club_id), entry, "J2 LEAGUE"))
 	var seeded := byes(played_index, top, afc)
 	var order := LeagueCupPoolRows.places(played_index, TOP)
 	for club_id in seeded:
@@ -33,6 +34,23 @@ static func rows(played_index: int, afc: Array = []) -> Array:
 	for club_id in stubs(STUB_TIER):
 		out.append(LeagueCupPoolRows._row(LEVAIN, str(club_id), "R1", "J3 STUB SLOT"))
 	return out
+
+
+static func entry_rounds() -> Array:
+	var rules := LeagueCup.rules(EMPEROR)
+	var raw: Variant = rules.get("entrants", {})
+	var entrants: Dictionary = raw if raw is Dictionary else {}
+	var rounds: Variant = rules.get("rounds", [])
+	var out: Array = []
+	for spec in (rounds if rounds is Array else []):
+		var round_id := str((spec as Dictionary).get("id", "")) if spec is Dictionary else ""
+		if int(entrants.get(round_id, 0)) > 0:
+			out.append(round_id)
+	return out if not out.is_empty() else ["R1"]
+
+
+static func league_round() -> String:
+	return str(entry_rounds().back())
 
 
 static func byes(played_index: int, top: Array, afc: Array = []) -> Array:
