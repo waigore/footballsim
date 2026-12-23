@@ -134,7 +134,9 @@ func test_the_ladder_and_cross_tier_ties_follow_the_k_league_plan() -> void:
 		var legs: Array = (tie as Dictionary)["legs"]
 		assert_eq(legs.size(), 2, "a promotion-relegation tie is not two legs")
 		assert_eq(str(legs[0]["home"]), str(tie["away"]), "the K League 1 club hosted the first leg")
-		assert_false(bool(tie["away_goals"]), "away goals count in a cross-tier tie")
+		assert_false(bool(tie["away_goals_rule"]), "away goals count in a cross-tier tie")
+		assert_eq(int(tie["away_goals"]), _leg_goals(tie, str(tie["away"])),
+			"the cross-tier aggregate lost the K League 2 goals")
 		assert_eq(int(tie["foreign_cap"]), KoreaPlayoff.CROSS_CAP, "the cross-tier cap is not four")
 		assert_ne(str(tie["decided_by"]), KoreaPlayoff.LEVEL, "a cross-tier tie fell to place")
 		var up := str(tie["winner_club_id"]) == str(tie["away"])
@@ -215,3 +217,11 @@ func test_a_mixed_save_moves_korean_clubs_without_touching_england() -> void:
 	assert_true(bool(result.get("ok", false)), "the Korean hemisphere rollover failed")
 	assert_eq(_members("PL"), england, "England's clubs moved with Korea")
 	_assert_swap(bracket, k1, k2)
+
+
+func _leg_goals(tie: Dictionary, club_id: String) -> int:
+	var total := 0
+	for raw in tie["legs"]:
+		var leg: Dictionary = raw
+		total += int(leg["home_goals"]) if str(leg["home"]) == club_id else int(leg["away_goals"])
+	return total

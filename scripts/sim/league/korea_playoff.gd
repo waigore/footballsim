@@ -77,7 +77,7 @@ static func cross_tie(season: LeagueSeason, label: String, high: Dictionary, low
 	var tie := LeagueTie.two_legs(season, SECOND, label, high, low, {
 		"legs": int(cross.get("legs", 2)), "penalties": bool(cross.get("penalties", true)),
 		"high_hosts_first": str(cross.get("first_leg_host", "lower_tier")) != "lower_tier"})
-	tie["away_goals"] = bool(cross.get("away_goals", false))
+	tie["away_goals_rule"] = bool(cross.get("away_goals", false))
 	tie["foreign_cap"] = int(cross.get("foreign_cap", CROSS_CAP))
 	tie["top_club_id"] = str(high["club_id"])
 	return tie
