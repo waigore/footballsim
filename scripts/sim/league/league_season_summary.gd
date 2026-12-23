@@ -160,4 +160,7 @@ static func _section(season: LeagueSeason, competition_id: String) -> Dictionary
 	elif CompetitionProjectionJapan.applies(competition_id):
 		out["asia"] = CompetitionProjectionAfc.listed(
 			CompetitionProjectionJapan.entries(season, rows), rows)
+	elif CompetitionProjectionKorea.applies(competition_id):
+		out["asia"] = CompetitionProjectionAfc.listed(
+			CompetitionProjectionKorea.entries(season, rows), rows)
 	return out
