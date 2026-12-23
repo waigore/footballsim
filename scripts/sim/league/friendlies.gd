@@ -29,17 +29,11 @@ static func is_friendly(competition_id: String) -> bool:
 static func kind(competition_id: String) -> String:
 	if competition_id == "":
 		return ""
-	var comp := PLRepository.shared().competition(competition_id)
-	var rules: Variant = comp.get("rules", {})
-	if not rules is Dictionary:
-		return "league"
-	return str((rules as Dictionary).get("kind", "league"))
+	return CompetitionRules.kind(competition_id)
 
 
 static func rules(competition_id: String) -> Dictionary:
-	var comp := PLRepository.shared().competition(competition_id)
-	var data: Variant = comp.get("rules", {})
-	return data if data is Dictionary else {}
+	return CompetitionRules.rules(competition_id)
 
 
 static func fixture_is_friendly(fixture: Dictionary) -> bool:

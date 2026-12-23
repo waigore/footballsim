@@ -4,25 +4,23 @@ extends RefCounted
 
 static func rows(played_index: int, winners: Dictionary, runners: Dictionary) -> Array:
 	var rows: Array = []
-	for club_id in LeagueCupPoolRows._stubs("TDP"):
-		rows.append(LeagueCupPoolRows._row("TDP", club_id, "R1", "STUB SLOT"))
-	for club_id in LeagueCupPoolRows._tier("LP2", played_index):
+	for club_id in LeagueCupPoolRows.stubs("TDP"):
+		rows.append(LeagueCupPoolRows.row("TDP", club_id, "R1", "STUB SLOT"))
+	for club_id in LeagueCupPoolRows.tier("LP2", played_index):
 		if PortugalBTeams.is_filial(club_id):
 			continue
-		rows.append(LeagueCupPoolRows._row("TDP", club_id, "R2", "LIGA PORTUGAL 2"))
-	for club_id in LeagueCupPoolRows._tier("LP1", played_index):
-		rows.append(LeagueCupPoolRows._row("TDP", club_id, "R3", "LIGA PORTUGAL"))
+		rows.append(LeagueCupPoolRows.row("TDP", club_id, "R2", "LIGA PORTUGAL 2"))
+	for club_id in LeagueCupPoolRows.tier("LP1", played_index):
+		rows.append(LeagueCupPoolRows.row("TDP", club_id, "R3", "LIGA PORTUGAL"))
 	rows.append_array(_taca_da_liga(played_index))
-	rows.append_array(LeagueCupPoolRows._pair("SCO", played_index, winners, runners))
+	rows.append_array(LeagueCupPoolRows.pair("SCO", played_index, winners, runners))
 	return rows
 
 
 static func _taca_da_liga(played_index: int) -> Array:
-	var lp1 := LeagueCupPoolRows._tier("LP1", played_index)
-	var lp2 := LeagueCupPoolRows._tier("LP2", played_index)
-	var field: Array = []
-	for i in range(mini(6, lp1.size())):
-		field.append(str(lp1[i]))
+	var lp1 := LeagueCupPoolRows.tier("LP1", played_index)
+	var lp2 := LeagueCupPoolRows.tier("LP2", played_index)
+	var field: Array = LeagueCupPoolRows.head(lp1, 6).keys()
 	var eligible_lp2: Array = []
 	for club_id in lp2:
 		if PortugalBTeams.is_filial(club_id):
@@ -36,5 +34,5 @@ static func _taca_da_liga(played_index: int) -> Array:
 		cursor += 1
 	var rows: Array = []
 	for club_id in field:
-		rows.append(LeagueCupPoolRows._row("TDL", str(club_id), "QF", "PRIOR PLACE"))
+		rows.append(LeagueCupPoolRows.row("TDL", str(club_id), "QF", "PRIOR PLACE"))
 	return rows
