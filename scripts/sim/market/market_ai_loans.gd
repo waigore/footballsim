@@ -55,7 +55,8 @@ static func candidate(club_id: String, competition_id: String) -> Dictionary:
 	var squad := PLDatabase.rows(
 		"SELECT p.id, p.ovr, p.age, p.nationality FROM player p WHERE p.club_id = ?"
 		+ PlayerRoster.senior() + " AND NOT EXISTS (SELECT 1 FROM player_loan l WHERE "
-		+ "l.player_id = p.id AND l.status = 'active') ORDER BY p.ovr, p.id;", [club_id])
+		+ "l.player_id = p.id AND l.status = 'active') ORDER BY p.ovr, p.id;",
+		[club_id])
 	if squad.is_empty():
 		return {}
 	var median := int((squad[int(squad.size() / 2)] as Dictionary).get("ovr", 0))
