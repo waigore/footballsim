@@ -322,11 +322,11 @@ func test_rolling_europe_leaves_south_america_live() -> void:
 
 
 func test_the_date_helper_keeps_the_later_day() -> void:
-	assert_eq(SeasonRolloverRun.maxi_date("2026-08-01", "2027-01-15"), "2027-01-15",
+	assert_eq(SeasonRolloverClock.maxi_date("2026-08-01", "2027-01-15"), "2027-01-15",
 		"the later day lost")
-	assert_eq(SeasonRolloverRun.maxi_date("2027-06-01", "2026-12-01"), "2027-06-01",
+	assert_eq(SeasonRolloverClock.maxi_date("2027-06-01", "2026-12-01"), "2027-06-01",
 		"the earlier day won")
-	assert_eq(SeasonRolloverRun.maxi_date("2027-01-01", "2027-01-01"), "2027-01-01",
+	assert_eq(SeasonRolloverClock.maxi_date("2027-01-01", "2027-01-01"), "2027-01-01",
 		"equal days drifted")
 
 
