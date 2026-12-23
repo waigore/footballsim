@@ -107,6 +107,10 @@
   "KOR": {
    "code": "KFA",
    "name": "South Korea"
+  },
+  "DEN": {
+   "code": "DBU",
+   "name": "Denmark"
   }
  },
  "defaults": [
@@ -397,6 +401,20 @@
      "close": "2027-03-26"
     }
    ]
+  },
+  "DEN": {
+   "2026-27": [
+    {
+     "id": "summer",
+     "open": "2026-06-15",
+     "close": "2026-09-02"
+    },
+    {
+     "id": "winter",
+     "open": "2027-01-02",
+     "close": "2027-02-02"
+    }
+   ]
   }
  },
  "generated": {
@@ -435,6 +453,10 @@
   "KOR": [
    {"id": "summer", "open": "06-20", "close": "07-20"},
    {"id": "winter", "open": "01-01", "close": "03-26"}
+  ],
+  "DEN": [
+   {"id": "summer", "open": "06-15", "close": "09-02"},
+   {"id": "winter", "open": "01-02", "close": "02-02"}
   ],
   "BRA": [
    {"id": "summer", "open": "07-01", "close": "09-02"},

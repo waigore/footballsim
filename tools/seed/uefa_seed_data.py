@@ -200,6 +200,15 @@ ACCESS = {
         "UEL": {"Q3MP": [("cup", "PP")]},
         "UECL": {"Q2MP": [("place", 3), ("place", 4)]},
     },
+    # Denmark at frozen rank 16 (DR-20261223-01): 1st to UCL Q2 champions path,
+    # the DBU Pokalen winner to UEL Q2 and 2nd plus the Superliga European
+    # play-off winner to UECL Q2 main path -- the `playoff` slot kind, as in the
+    # Netherlands and Austria.
+    "DEN": {
+        "UCL": {"Q2CH": [("place", 1)]},
+        "UEL": {"Q2": [("cup", "DBP")]},
+        "UECL": {"Q2MP": [("place", 2), ("playoff", "UECL")]},
+    },
 }
 
 ## The top division each shipped association enters Europe from, keyed the way
@@ -207,7 +216,7 @@ ACCESS = {
 ASSOCIATION_LEAGUE = {"ENG": "PL", "ESP": "LL", "GER": "BL", "ITA": "SA", "NED": "ER",
                       "FRA": "FL", "POR": "LP1", "BEL": "JP", "SCO": "SPL",
                       "TUR": "TSL", "GRE": "GSL", "CZE": "CZ1",
-                      "AUT": "ABL", "NOR": "ELS", "POL": "EKS"}
+                      "AUT": "ABL", "NOR": "ELS", "POL": "EKS", "DEN": "DSL"}
 
 ## Clubs that already ship in a domestic tier, keyed by the name the UEFA entrant
 ## list uses where it differs from the seed.
@@ -244,7 +253,6 @@ STUBS = [
     ("Bodø/Glimt", "BG", "Bodø/Glimt", 69, "NOR"),
     ("Olympiacos", "OLY", "Olympiacos", 69, "GRE"),
     ("Lech Poznań", "LP", "Lech Poznań", 69, "POL"),
-    ("AGF", "AGF", "AGF", 67, "DEN"),
     ("Thun", "THU", "Thun", 67, "SUI"),
     ("Hapoel Be'er Sheva", "HBE", "Hapoel Be'er Sheva", 67, "ISR"),
     ("Omonia", "OMO", "Omonia", 67, "CYP"),
@@ -295,7 +303,6 @@ STUBS = [
     ("Hradec Králové", "HK", "Hradec Králové", 71, "CZE"),
     ("Tromsø", "TRO", "Tromsø", 69, "NOR"),
     ("PAOK", "PAO", "PAOK", 69, "GRE"),
-    ("Midtjylland", "MID", "Midtjylland", 67, "DEN"),
     ("St. Gallen", "SG", "St. Gallen", 67, "SUI"),
     ("Maccabi Tel Aviv", "MTA", "Maccabi Tel Aviv", 67, "ISR"),
     ("Pafos", "PAF", "Pafos", 67, "CYP"),
@@ -321,8 +328,6 @@ STUBS = [
     ("Rapid Wien", "RW", "Rapid Wien", 69, "AUT"),
     ("Raków Częstochowa", "RCS", "Raków Częstochowa", 69, "POL"),
     ("GKS Katowice", "GK", "GKS Katowice", 69, "POL"),
-    ("Nordsjælland", "NOR", "Nordsjælland", 67, "DEN"),
-    ("Copenhagen", "COP", "Copenhagen", 67, "DEN"),
     ("Lugano", "LUG", "Lugano", 67, "SUI"),
     ("Sion", "SIO", "Sion", 67, "SUI"),
     ("Beitar Jerusalem", "BJ", "Beitar Jerusalem", 67, "ISR"),

@@ -1,7 +1,5 @@
 # Data — multi-competition snapshot
 
-One SQLite database feeds it.
-
 ## Files
 
 | Path | Role |
@@ -19,16 +17,16 @@ A `db_version` bump clears cache and stats.
 
 | Set | Count | Source of truth |
 |-----|-------|-----------------|
-| Leagues | 52 in 24 nations (1034 clubs) | `LeagueTiers.TIERS`; seed specs in `COMPETITIONS` (`tools/seed/pl_snapshot.py`) |
-| Cups + supercups | 41 | `CUPS` (`tools/seed/cup_seed_data.py`); wiki [Domestic cups](https://github.com/waigore/footballsim/wiki/domestic-cups) |
+| Leagues | 54 in 25 nations (1058 clubs) | `LeagueTiers.TIERS`; seed specs in `COMPETITIONS` (`tools/seed/pl_snapshot.py`) |
+| Cups + supercups | 42 | `CUPS` (`tools/seed/cup_seed_data.py`); wiki [Domestic cups](https://github.com/waigore/footballsim/wiki/domestic-cups) |
 
 South America: [DR-20261222-05](https://github.com/waigore/footballsim/wiki/dr-20261222-05).
 Cup pools need **stubs**. Wiki:
 [DR-20261128-16](https://github.com/waigore/footballsim/wiki/dr-20261128-16) /
 [DR-20261206-03](https://github.com/waigore/footballsim/wiki/dr-20261206-03).
 
-Reserve sides link via `reserve_of`. The seed holds only `SPL`'s 198
-pre-split fixtures; split rounds follow the MD 33 lock.
+Reserve sides link via `reserve_of`. `SPL`'s 198 pre-split fixtures only;
+split rounds follow the MD 33 lock.
 
 Australia's `ALM` is the one closed league: ESPN `aus.1` (12 clubs, 156
 fixtures, two New Zealand clubs) plus the 32-club `AUC`
@@ -41,6 +39,10 @@ Japan: ESPN `jpn.1` J1 plus curated J2 (20 clubs each, winter break), the
 South Korea: curated `KL1` (12, split after MD 33) and closed `KL2` (14,
 39 MDs) from `fc_sheet.csv` cards, plus the 62-club `KORC` over 36 stubs
 ([DR-20261222-08](https://github.com/waigore/footballsim/wiki/dr-20261222-08)).
+
+Denmark: curated `DSL` and `DSL2` (12 each, MD 22 6/6 split) plus
+58-club `DBP` over 34 stubs
+([DR-20261223-01](https://github.com/waigore/footballsim/wiki/dr-20261223-01)).
 
 ## Tool
 
@@ -80,7 +82,7 @@ source policy: wiki
 ## Poisson scoring envelope
 
 `data/pl_scoring_envelope.json` carries the scoring bands and frozen
-win/draw/loss mix: the SoT for the Poisson λ. The report audits λ.
+win/draw/loss mix: the SoT for the Poisson λ.
 
 ```bash
 godot --headless --path . --script res://tools/sim/poisson_calibrate.gd

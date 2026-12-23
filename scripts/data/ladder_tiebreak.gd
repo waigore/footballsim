@@ -64,6 +64,8 @@ static func value(key: String, row: Dictionary, ctx: Dictionary) -> float:
 			return float(int(row.get("gf", 0)) - int(row.get("ga", 0)))
 		"gf":
 			return float(row.get("gf", 0))
+		"away_gf":
+			return float(row.get("away_gf", 0))
 		"wins":
 			return float(row.get("won", 0))
 		"h2h_points", "h2h_gd":
