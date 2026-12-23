@@ -376,7 +376,7 @@ func _count(sql: String, bindings: Array = []) -> int:
 
 func test_the_seed_ships_the_three_continental_competitions() -> void:
 	var comps := PLRepository.shared().continentals()
-	assert_eq(comps.size(), 6, "the seed should ship UCL, UEL, UECL and LIB, SUD, REC")
+	assert_eq(comps.size(), 8, "the seed should ship UCL, UEL, UECL, LIB, SUD, REC, ACLE and ACL2")
 	var ids: Array = []
 	for row in comps:
 		ids.append(str(row["id"]))
