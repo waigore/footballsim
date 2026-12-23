@@ -59,19 +59,29 @@ static func is_cup_fixture(fixture: Dictionary) -> bool:
 
 static func active_ids(save: LeagueSave) -> Array:
 	var out: Array = []
-	if save == null or str(save.meta.get("cups", "off")) != "on":
+	if not cups_enabled(save):
 		return out
-	var off := str(save.meta.get("cups_off", ""))
 	for row in PLRepository.shared().cups():
 		var cid := str(row.get("id", ""))
 		var country := str(row.get("country", ""))
-		if off != "" and ("," + off + ",").find("," + country + ",") >= 0:
+		if not country_cups_enabled(save, country):
 			continue
 		for league_id in COUNTRY_LEAGUES.get(country, []):
 			if save.actives.has(league_id):
 				out.append(cid)
 				break
 	return out
+
+
+static func cups_enabled(save: LeagueSave) -> bool:
+	return save != null and str(save.meta.get("cups", "off")) == "on"
+
+
+static func country_cups_enabled(save: LeagueSave, country: String) -> bool:
+	if not cups_enabled(save):
+		return false
+	var off := str(save.meta.get("cups_off", ""))
+	return ("," + off + ",").find("," + country + ",") < 0
 
 
 static func countries() -> Array:
