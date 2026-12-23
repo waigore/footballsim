@@ -62,6 +62,9 @@ static func _project_domestic(season: LeagueSeason, competition_id: String,
 	if CompetitionProjectionAfc.applies(competition_id):
 		entries.merge(CompetitionProjectionAfc.entries(season, rows), true)
 		notes.append_array(CompetitionProjectionAfc.notes(season, rows))
+	if CompetitionProjectionJapan.applies(competition_id):
+		entries.merge(CompetitionProjectionJapan.entries(season, rows), true)
+		notes.append_array(CompetitionProjectionJapan.notes(season, rows))
 	if CompetitionProjectionTables.association_league(competition_id):
 		notes.append_array(CompetitionProjectionCups.notes(season, overrides, cups, provisional))
 	if overrides.has("club_id"):
