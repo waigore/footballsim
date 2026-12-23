@@ -101,13 +101,30 @@ func _rules_block(items: Array, described: Dictionary, x: float, width: float,
 	var points: Dictionary = described.get("points", {})
 	y = _note(items, "WIN %d · DRAW %d · %s" % [int(points.get("win", 3)),
 		int(points.get("draw", 1)), _structure(described)], x, width, y)
-	var chain: Array = described.get("tiebreakers", [])
-	y = _note(items, "TIEBREAK · " + " › ".join(PackedStringArray(chain)), x, width, y)
+	for line in chain_lines(described.get("tiebreakers", []), width):
+		y = _note(items, str(line), x, width, y)
 	for line in described.get("special", []):
 		y = _note(items, str(line), x, width, y)
 	for banner in described.get("banners", []):
 		y = _note(items, "BANNER · " + str(banner), x, width, y)
 	return y
+
+
+static func chain_lines(chain: Array, width: float) -> Array:
+	var font := UiTheme.medium()
+	var out: Array = []
+	var line := "TIEBREAK ·"
+	var fresh := true
+	for step in chain:
+		var probe := line + (" " if fresh else " › ") + str(step)
+		if not fresh and font.get_string_size(probe + " ›", HORIZONTAL_ALIGNMENT_LEFT, -1,
+				RulesBoard.NOTE_SIZE).x > width:
+			out.append(line + " ›")
+			probe = "    " + str(step)
+		line = probe
+		fresh = false
+	out.append(line)
+	return out
 
 
 func _structure(described: Dictionary) -> String:

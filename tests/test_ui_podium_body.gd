@@ -88,6 +88,33 @@ func test_the_podium_body_builds_one_section_per_league() -> void:
 	assert_true(stack.get_child_count() > 6, "the podium dropped its section lines")
 
 
+class PodiumScreen extends Control:
+	var mode := LeagueScreen.MODE_PODIUM
+
+
+func test_the_podium_opens_below_the_header_and_above_its_footer() -> void:
+	var vp := Vector2(1024, 576)
+	var items: Array = sheet.layout(vp, _view())
+	var stack := sheet.body.get_child(0) as Control
+	assert_eq(stack.position.y, LeagueChrome.HEADER + LeaguePodiumBody.TOP_PAD,
+		"the podium stack starts under the header")
+	for zone in sheet.body.club_zones:
+		assert_gte((zone["rect"] as Rect2).position.y + LeagueChrome.HEADER,
+			stack.position.y, "a club door sits above the painted stack")
+	var screen := PodiumScreen.new()
+	var bar: float = LeagueScreenPages.new(screen).bottom_bar(items)
+	assert_eq(bar, LeagueChrome.BAR_H, "the podium let its rows run under the footer")
+	var body := LeagueBody.new()
+	body.set_sheet(items, vp, true, bar)
+	assert_lte(body.position.y + body.size.y, vp.y - LeagueChrome.BAR_H + 6.0,
+		"the podium window reaches the footer buttons")
+	body.free()
+	screen.mode = LeagueScreen.MODE_HUB
+	assert_eq(LeagueScreenPages.new(screen).bottom_bar(items), 0.0,
+		"the hub reserved a footer bar")
+	screen.free()
+
+
 func test_the_frame_height_reads_the_same_tree_as_the_layout() -> void:
 	var view := _view()
 	var items: Array = sheet.layout(DESKTOP, view)

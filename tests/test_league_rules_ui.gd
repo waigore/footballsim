@@ -317,6 +317,27 @@ func test_the_board_paints_every_kind_of_row() -> void:
 	assert_true(sheet.rules_layer().head_labels().has("CLUB"), "the band lost its columns")
 
 
+func test_a_long_tiebreak_chain_wraps_without_losing_a_step() -> void:
+	var chain := ["POINTS", "GOAL DIFFERENCE", "GOALS FOR", "HEAD-TO-HEAD POINTS",
+		"HEAD-TO-HEAD GOAL DIFFERENCE", "HEAD-TO-HEAD GOALS FOR", "FEWEST FAIR PLAY POINTS",
+		"SEEDED LOTS"]
+	var font := UiTheme.medium()
+	for width in [360.0, 480.0, 600.0]:
+		var lines: Array = LeagueRulesSheet.chain_lines(chain, width)
+		assert_gt(lines.size(), 1, "the chain stayed on one line at %d" % int(width))
+		for line in lines:
+			assert_lte(font.get_string_size(str(line), HORIZONTAL_ALIGNMENT_LEFT, -1,
+				RulesBoard.NOTE_SIZE).x, width, "a chain line overflows at %d" % int(width))
+		var joined := " ".join(PackedStringArray(lines))
+		assert_true(str(lines[0]).begins_with("TIEBREAK · POINTS"), "the chain lost its lead")
+		assert_true(str(lines[lines.size() - 1]).ends_with("SEEDED LOTS"),
+			"the chain lost its last step at %d" % int(width))
+		for step in chain:
+			assert_true(joined.contains(str(step)), "the chain dropped %s" % str(step))
+	assert_eq(LeagueRulesSheet.chain_lines(["POINTS", "GOAL DIFFERENCE"], 600.0),
+		["TIEBREAK · POINTS › GOAL DIFFERENCE"], "a short chain wrapped")
+
+
 func test_an_unknown_door_is_left_to_the_other_owners() -> void:
 	var screen := StubScreen.new()
 	assert_false(LeagueRulesDoors.press(screen, "tbl:mode:full"),
