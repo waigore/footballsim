@@ -182,6 +182,7 @@ static func _deal(save: LeagueSave, day: String, club_id: String, pick: Dictiona
 		"agent_fee": int(round(float(fee) * 0.05)), "signing_bonus": 0,
 		"sell_on": MarketPipeline.sell_on(seller, club_id, player, seed_value, day),
 		"clause_met": 1 if MarketAttribution.clause_met(player_id, fee) else 0,
+		"loan_back": MarketLoanBack.wants(player, seller, club_id),
 	}
 	if not _consents(day, club_id, player, current_wage, wage, seed_value):
 		return {}
