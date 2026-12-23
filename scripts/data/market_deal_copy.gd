@@ -191,7 +191,7 @@ static func check_result(check: Dictionary) -> String:
 static func loan_back(row: Dictionary, seller_name: String) -> String:
 	if row.is_empty():
 		return ""
-	if str(row.get("status", "")) == MarketLoanRecords.ACTIVE:
+	if str(row.get("status", "")) == "active":
 		return "LOANED BACK TO %s UNTIL %s" % [seller_name.to_upper(), str(row.get("until", ""))]
 	return "LOAN-BACK TO %s ENDED · NOW WITH THE BUYER" % seller_name.to_upper()
 
