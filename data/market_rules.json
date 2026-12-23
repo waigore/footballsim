@@ -316,6 +316,32 @@
      "F": 1400000
     }
    }
+  },
+  "afc": {
+   "ACLE": {
+    "prelim_travel": 39370,
+    "participation": 629921,
+    "win_bonus": 78740,
+    "knockout": {
+     "R16": 157480,
+     "QF": 314961,
+     "SF": 472441
+    },
+    "runner_up": 3149606,
+    "champion": 7874016
+   },
+   "ACL2": {
+    "prelim_travel": 39370,
+    "participation": 236220,
+    "win_bonus": 39370,
+    "knockout": {
+     "R16": 62992,
+     "QF": 125984,
+     "SF": 188976
+    },
+    "runner_up": 787402,
+    "champion": 1968504
+   }
   }
  },
  "currency": {
