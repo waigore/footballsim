@@ -114,21 +114,12 @@ static func apply(season: LeagueSeason, movers: Dictionary) -> bool:
 		return true
 	PLDatabase.transaction("BEGIN TRANSACTION;")
 	for move in needed:
-		_move_keeping_cups(str(move[0]), str(move[1]))
+		LeagueMembership.move_club(str(move[0]), str(move[1]), true)
 	PLDatabase.transaction("COMMIT;")
 	PLRepository.shared().invalidate()
 	movers["applied"] = true
 	_settle_greek_drop(season, links, movers)
 	return true
-
-
-static func _move_keeping_cups(club_id: String, competition_id: String) -> void:
-	PLDatabase.execute("DELETE FROM competition_member WHERE member_kind = 'club' AND member_id = ? "
-		+ "AND competition_id NOT IN (SELECT id FROM competition "
-		+ "WHERE json_extract(rules, '$.kind') IN ('cup', 'supercup'));", [club_id])
-	PLDatabase.execute("INSERT OR REPLACE INTO competition_member (competition_id, member_kind, "
-		+ "member_id, role) VALUES (?, 'club', ?, 'member');", [competition_id, club_id])
-	PLDatabase.execute("UPDATE club SET competition_id = ? WHERE id = ?;", [competition_id, club_id])
 
 
 static func _settle_greek_drop(season: LeagueSeason, links: Array, movers: Dictionary) -> void:

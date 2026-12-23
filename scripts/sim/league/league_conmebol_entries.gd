@@ -279,15 +279,6 @@ static func _has_rounds(competition_id: String) -> bool:
 
 
 static func _write(competition_id: String, round_id: String, clubs: Array) -> int:
-	PLDatabase.execute(
-		"DELETE FROM competition_member WHERE competition_id = ? AND member_kind = 'club' "
-		+ "AND role = ?;", [competition_id, round_id])
-	if clubs.is_empty():
+	if not LeagueMembership.replace_role(competition_id, round_id, clubs):
 		return 0
-	var rows: Array = []
-	for club in clubs:
-		rows.append([competition_id, "club", str(club), round_id])
-	var ok := PLDatabase.insert_many(
-		"competition_member", ["competition_id", "member_kind", "member_id", "role"],
-		rows, "REPLACE")
-	return clubs.size() if ok else 0
+	return clubs.size()

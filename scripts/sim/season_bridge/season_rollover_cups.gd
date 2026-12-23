@@ -51,6 +51,6 @@ static func rebuild_pools(season: LeagueSeason, hemisphere: String, played_index
 
 
 static func prepare(season: LeagueSeason, hemisphere: String, label: String) -> void:
-	PLDatabase.execute("DELETE FROM competition_member WHERE role LIKE 'drop:%';")
+	LeagueMembership.clear_drops()
 	if hemisphere != "":
 		SeasonHemisphereRollover.restart_cups(season, hemisphere, label)
