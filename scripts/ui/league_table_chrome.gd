@@ -129,6 +129,8 @@ static func draw(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary
 	var label := FixtureCalendar.day_label(date)
 	var touch := bool(view.get("touch", false))
 	var right: float = LeagueExtra.primary_right(vp, SEARCH_RIGHT_W, touch)
+	if (view.get("rules", {}) as Dictionary).has("finals"):
+		right += LeagueExtra.primary_right(vp, RULES_W, touch)
 	var band: Dictionary = LeagueExtra.header(c, vp, fonts, "LEAGUE TABLE", caption(view, label),
 		right, true, touch)
 	var rules_box: Rect2 = LeagueExtra.primary_rect(vp, RULES_W, touch)
