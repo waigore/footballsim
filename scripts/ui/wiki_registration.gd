@@ -120,9 +120,10 @@ static func korea_lines(registration: Dictionary) -> Array:
 	var competition_id := str(registration.get("competition_id", ""))
 	if not MarketKorea.CAPS.has(competition_id):
 		return []
+	var cap := MarketKorea.league_cap(competition_id)
 	return [
-		["MATCHDAY", "MAX %d FOREIGN · FOREIGN GOALKEEPERS ALLOWED · CUP UNCAPPED"
-			% MarketKorea.league_cap(competition_id), false],
+		["MATCHDAY", "MAX %d FOREIGN · FOREIGN GOALKEEPERS ALLOWED · CUP MAX %d" % [cap, cap],
+			false],
 		["FOREIGN", "%d · NO REGISTRATION LIMIT" % int(registration.get("non_eu", 0)), false],
 		["PLAY-OFFS", "PROMOTION-RELEGATION · MAX %d FOREIGN BOTH SIDES"
 			% MarketKorea.cross_cap(), false],
