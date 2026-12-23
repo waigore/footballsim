@@ -638,6 +638,23 @@
       "poland_podium_playoff",
       "poland_super_cup_field",
       "poland_super_cup_page"
+    ],
+    "australia_shots": [
+      "australia_wizard",
+      "australia_hub",
+      "australia_table",
+      "australia_rules",
+      "australia_cups",
+      "australia_cup_final",
+      "australia_transfers",
+      "australia_table_finals_door",
+      "australia_finals_sheet",
+      "australia_phone_table",
+      "australia_podium",
+      "australia_phone_podium",
+      "australia_wiki_league",
+      "australia_wiki_team",
+      "australia_wiki_player"
     ]
   },
   "version": 1
