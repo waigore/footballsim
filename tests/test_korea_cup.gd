@@ -128,3 +128,38 @@ func test_the_pool_rebuilds_cleanly_and_passes_the_cup_geometry() -> void:
 		assert_false(str((breach as Dictionary).get("detail", "")).contains("KORC"),
 			str((breach as Dictionary).get("detail", "")))
 
+
+func test_the_korea_cup_crowns_one_winner_and_redraws_on_its_own_rollover() -> void:
+	var season = _fresh("crown")
+	TestCupMint.crown_cups(season, ["KORC"])
+	var winner := LeagueCupState.winner("KORC")
+	assert_ne(winner, "", "the Korea Cup crowned nobody")
+	assert_eq(int(PLDatabase.row("SELECT COUNT(*) AS n FROM cup_tie WHERE competition_id = "
+		+ "'KORC' AND round_id = 'F' AND winner_club_id <> '';").get("n", 0)), 1,
+		"the Korea Cup did not crown exactly one final")
+	PLDatabase.execute("UPDATE league_fixture SET status = 'played', home_goals = 1, "
+		+ "away_goals = 0 WHERE competition_id IN ('KL1', 'KL2');")
+	season.record.standings.recompute()
+	LeagueSplits.maybe_apply_for(season, "KL1")
+	PLDatabase.execute("UPDATE league_fixture SET status = 'played', home_goals = 1, "
+		+ "away_goals = 0 WHERE competition_id = 'KL1' AND status <> 'played';")
+	season.record.standings.recompute()
+	assert_true(SeasonHemisphere.finished(season, SeasonHemisphere.KOREA),
+		"the Korean cycle is not finished")
+	var played: int = SeasonHemisphereRollover.index_of(season.save, SeasonHemisphere.KOREA)
+	var result := SeasonRolloverRun.new(season, {
+		"hemisphere": SeasonHemisphere.KOREA,
+		"competitions": SeasonHemisphere.competitions(season, SeasonHemisphere.KOREA),
+		"played_index": played, "index": played + 1,
+		"played_label": SeasonHemisphereRollover.label_of(season.save, SeasonHemisphere.KOREA),
+		"from_date": str(season.save.current_date()),
+	}).run()
+	assert_true(bool(result.get("ok", false)), "the Korean rollover failed")
+	assert_eq(int(result.get("pools", 0)), 1, "the Korean rollover did not rebuild one pool")
+	assert_eq(LeagueCupState.winner("KORC"), "", "last season's Korea Cup survived the rollover")
+	var first := _ties("R1")
+	assert_eq(first.size(), 18, "the scoped rollover did not redraw the Korea Cup")
+	for row in first:
+		assert_true(str(row["kickoff"]).begins_with("2027-03"),
+			"the next Korea Cup first round is not in March 2027")
+	assert_eq(_entrants("R16"), 4, "the redraw lost the round of 16 entrants")
