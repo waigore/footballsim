@@ -123,6 +123,20 @@ func test_the_title_block_never_crosses_the_door_column() -> void:
 				"the tagline rule crosses the first door at %s" % vp)
 
 
+func test_the_wordmark_descent_clears_the_tagline() -> void:
+	var bold := UiTheme.bold()
+	for vp in VIEWPORTS:
+		_open(vp, false)
+		if not sheet._tagline.visible:
+			continue
+		var px: int = sheet._brand.get_theme_font_size("font_size")
+		var brand_foot: float = sheet._brand.position.y + bold.get_height(px)
+		assert_lte(brand_foot, sheet._tagline.position.y,
+			"the wordmark runs into the tagline at %s" % vp)
+		assert_lte(sheet._tagline.position.y + bold.get_height(MenuLayout.TAGLINE_SIZE),
+			sheet._rule.position.y, "the tagline runs into its rule at %s" % vp)
+
+
 func test_only_the_primary_door_is_gold() -> void:
 	_open(DESKTOP, true)
 	assert_eq((sheet._by_id["resume"] as MenuDoor).role, MenuDoor.PRIMARY,
@@ -504,7 +518,7 @@ func test_eight_doors_stay_on_every_handset() -> void:
 					"a handset lost the tap floor at %s" % size)
 		var title: Dictionary = sheet["title"]
 		if int(title["size"]) > 0:
-			var foot: float = MenuLayout.TAGLINE_FOOT if bool(title["tagline"]) else 0.0
+			var foot: float = float(title["foot"])
 			assert_lte(float(title["y"]) + foot, top - MenuLayout.TITLE_GAP + 0.01,
 				"the title block crosses the column at %s" % size)
 
