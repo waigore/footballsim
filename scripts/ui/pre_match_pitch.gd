@@ -13,6 +13,7 @@ class Pitch extends Control:
 	var captain := ""
 	var mirror := false
 	var followed: Dictionary = {}
+	var touch := false
 
 	var zones: Array = []
 
@@ -25,19 +26,19 @@ class Pitch extends Control:
 		xi = next_xi
 		captain = next_captain
 		mirror = next_mirror
-		zones = PreMatchPitch.zone_list(Rect2(Vector2.ZERO, size), team, xi, mirror)
+		zones = PreMatchPitch.zone_list(Rect2(Vector2.ZERO, size), team, xi, mirror, touch)
 		queue_redraw()
 
 	func _draw() -> void:
 		zones.clear()
 		PreMatchPitch.draw(self, Rect2(Vector2.ZERO, size), team, xi, captain, fonts, mirror,
-			zones, followed)
+			zones, followed, touch)
 
 
 # gd-tools: no cover start
 static func draw(c: CanvasItem, rect: Rect2, team: Dictionary, xi: Array,
 		captain_id: String, fonts: Dictionary, mirror: bool, zones: Array = [],
-		followed: Dictionary = {}) -> void:
+		followed: Dictionary = {}, touch := false) -> void:
 	if rect.size.x < 8.0 or rect.size.y < 8.0:
 		return
 	c.draw_rect(rect, GRASS)
@@ -50,7 +51,7 @@ static func draw(c: CanvasItem, rect: Rect2, team: Dictionary, xi: Array,
 	var box_h := rect.size.y * 0.52
 	c.draw_rect(Rect2(rect.position.x, mid_y - box_h * 0.5, box_w, box_h), LINE, false, 1.0)
 	c.draw_rect(Rect2(rect.end.x - box_w, mid_y - box_h * 0.5, box_w, box_h), LINE, false, 1.0)
-	var named := rect.size.x >= 300.0
+	var named := named_at(rect, touch)
 	var shirt: Color = team.get("color", UiChrome.C_GOLD)
 	var ink := Kits.ink(shirt)
 	var bold: Font = fonts["bold"]
@@ -64,11 +65,9 @@ static func draw(c: CanvasItem, rect: Rect2, team: Dictionary, xi: Array,
 		c.draw_arc(at, planted, 0.0, TAU, 20, Color(0, 0, 0, 0.45), 1.0)
 		UiChrome.text_c(c, at.x, at.y + 3.5, str(int(p.get("number", 0))), 10, ink, bold)
 		if named:
-			var label := short_name(str(p.get("name", "")))
 			var ink_name: Color = UiChrome.C_GOLD if followed.has(str(p.get("id", ""))) \
 				else UiChrome.C_TEXT
-			UiChrome.text_c(c, at.x, at.y + planted + 11.0,
-				LeagueColumns.fit_name(label, bold, 10, float(entry["room"])), 10, ink_name, bold)
+			UiChrome.text_c(c, at.x, at.y + planted + 11.0, str(entry["label"]), 10, ink_name, bold)
 			if str(p.get("id", "")) != "":
 				zones.append({"player_id": str(p.get("id", "")),
 					"rect": entry["zone"] as Rect2})
@@ -76,9 +75,14 @@ static func draw(c: CanvasItem, rect: Rect2, team: Dictionary, xi: Array,
 # gd-tools: no cover end
 
 
-static func zone_list(rect: Rect2, team: Dictionary, xi: Array, mirror: bool) -> Array:
+static func named_at(rect: Rect2, touch: bool) -> bool:
+	return rect.size.x >= 300.0 and not touch
+
+
+static func zone_list(rect: Rect2, team: Dictionary, xi: Array, mirror: bool,
+		touch := false) -> Array:
 	var out: Array = []
-	if rect.size.x < 300.0:
+	if not named_at(rect, touch):
 		return out
 	for entry in _slots(rect, team, xi, mirror):
 		var p: Dictionary = entry["player"]
@@ -93,6 +97,7 @@ static func _slots(rect: Rect2, team: Dictionary, xi: Array, mirror: bool) -> Ar
 	var radius := clampf(rect.size.y * 0.034, 4.0, 9.0)
 	var formation := str(team.get("formation", TeamData.DEFAULT_FORMATION))
 	var row := 0
+	var bold := UiTheme.bold()
 	for p in xi:
 		var index := int(p.get("shirt", 0))
 		if index <= 0:
@@ -104,10 +109,12 @@ static func _slots(rect: Rect2, team: Dictionary, xi: Array, mirror: bool) -> Ar
 		at.x = clampf(at.x, rect.position.x + radius, rect.end.x - radius)
 		at.y = clampf(at.y, rect.position.y + radius, rect.end.y - radius)
 		var room := rect.size.x * 0.21
-		var zx := clampf(at.x - room * 0.5, rect.position.x,
-			maxf(rect.end.x - room, rect.position.x))
-		out.append({"player": p, "at": at, "radius": radius, "room": room,
-			"zone": Rect2(zx, at.y + radius, room, 14.0)})
+		var label := LeagueColumns.fit_name(short_name(str(p.get("name", ""))), bold, 10, room)
+		var wide := minf(room, bold.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x + 8.0)
+		var zx := clampf(at.x - wide * 0.5, rect.position.x,
+			maxf(rect.end.x - wide, rect.position.x))
+		out.append({"player": p, "at": at, "radius": radius, "room": room, "label": label,
+			"zone": Rect2(zx, at.y + radius, wide, 14.0)})
 	return out
 
 
