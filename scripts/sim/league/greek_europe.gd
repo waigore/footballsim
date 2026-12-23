@@ -10,15 +10,10 @@ static func cup_slot(places: Array, cup_winner: String, taken: Dictionary) -> Di
 		var club := str(places[i])
 		if club == "" or taken.has(club):
 			continue
-		return {"club": club, "source": "GREEK CUP WINNER IN · GSL %s" % _ordinal(i + 1)}
+		return {"club": club, "source": "GREEK CUP WINNER IN · GSL %s"
+			% LeagueEuropePicks.ordinal(i + 1)}
 	return {}
 
 
 static func _ordinal(place: int) -> String:
-	if place == 1:
-		return "1ST"
-	if place == 2:
-		return "2ND"
-	if place == 3:
-		return "3RD"
-	return "%dTH" % place
+	return LeagueEuropePicks.ordinal(place)
