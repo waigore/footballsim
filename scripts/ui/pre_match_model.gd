@@ -178,6 +178,8 @@ static func cap_notice(competition_id: String, home: Dictionary, away: Dictionar
 		return korea_notice(competition_id, stage, "%s start %d, %s start %d." % [
 			str(home.get("name", "")), MarketKorea.foreigners(home_xi),
 			str(away.get("name", "")), MarketKorea.foreigners(away_xi)])
+	if competition_id == MarketKorea.CUP:
+		return _korea_cup_notice(home, away, home_xi, away_xi)
 	if not MarketJapan.applies(competition_id):
 		return ""
 	return "Foreign cap %d per matchday squad, Partner Nations exempt — %s start %d, %s start %d." % [
@@ -191,6 +193,22 @@ static func korea_notice(competition_id: String, stage: String, counts: String) 
 	if stage == MarketKorea.CROSS_STAGE:
 		return "Promotion-relegation foreign cap %d for both sides — %s" % [cap, counts]
 	return "Foreign cap %d per matchday squad, foreign goalkeepers count — %s" % [cap, counts]
+
+
+static func _korea_cup_notice(home: Dictionary, away: Dictionary, home_xi: Array,
+		away_xi: Array) -> String:
+	var home_cap := MarketKorea.cup_cap(str(home.get("id", "")))
+	var away_cap := MarketKorea.cup_cap(str(away.get("id", "")))
+	if home_cap < 0 and away_cap < 0:
+		return ""
+	return "Korea Cup foreign cap follows each club's league — %s, %s." % [
+		_korea_cup_side(home, home_cap, home_xi), _korea_cup_side(away, away_cap, away_xi)]
+
+
+static func _korea_cup_side(team: Dictionary, cap: int, xi: Array) -> String:
+	var label := "max %d" % cap if cap >= 0 else "no cap"
+	return "%s %s · %d start" % [str(team.get("name", "")), label,
+		MarketKorea.foreigners(xi)]
 
 
 static func _floor_notice(home: Dictionary, away: Dictionary, home_size: int,

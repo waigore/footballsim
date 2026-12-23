@@ -118,7 +118,7 @@ from japan_seed import (  # noqa: E402
 )
 from korea_seed import (  # noqa: E402
     KL1 as KOREA_KL1, KL2 as KOREA_KL2, SHEET_CLUBS as KOREA_SHEET_CLUBS,
-    FOREIGN as KOREA_FOREIGN, KOREAN_STUBS, KORC_LATE,
+    FOREIGN as KOREA_FOREIGN, KOREAN_STUBS,
     verify_problems as korea_verify_problems,
 )
 from sweden_seed import (  # noqa: E402
@@ -1328,9 +1328,9 @@ COMPETITIONS = {
             "promotion_places": 0, "promotion_playoff_places": 0,
             "ucl_places": 0, "uel_places": 0, "uecl_places": 0,
             "cycle": "korea",
-            "h2h_tiebreak": True,
+            "h2h_tiebreak": True, "h2h_both_legs": True,
             "tiebreak_order": ["points", "gf", "gd", "wins", "h2h_points", "h2h_gf", "h2h_gd",
-                               "lots"],
+                               "club_name"],
             "split_after": 33, "split_size": 6,
             "afc": {"ACLE": 2, "ACLE PS": 1, "ACL2": "KORC"},
             "season_start": "2026-02-28", "season_end": "2026-11-22",
@@ -1361,9 +1361,9 @@ COMPETITIONS = {
             },
             "ucl_places": 0, "uel_places": 0, "uecl_places": 0,
             "cycle": "korea",
-            "h2h_tiebreak": True,
+            "h2h_tiebreak": True, "h2h_both_legs": True,
             "tiebreak_order": ["points", "gf", "gd", "wins", "h2h_points", "h2h_gf", "h2h_gd",
-                               "lots"],
+                               "club_name"],
             "season_start": "2026-02-28", "season_end": "2026-11-22",
             "weekend_bias": 0.9, "midweek_matchdays": 5,
         },
@@ -4083,15 +4083,11 @@ def _entry_members(snapshot: dict) -> list[dict]:
         add("LEVC", club_row, "R1")
     for club_row in by_comp.get("J1L", []):
         add("LEVC", club_row, "R2" if str(club_row["name"]) in LEVC_BYES else "R1")
-    ## Korea Cup (DR-20261222-08): 62 clubs -- the 36 K3/K4/K5 stubs in round
-    ## one, K League 2 in round two, the previous K League 1 5th-12th in round
-    ## three and its 1st-4th in the round of 16.
-    for club_row in by_comp.get("KORC", []):
-        add("KORC", club_row, "R1")
-    for club_row in by_comp.get("KL2", []):
-        add("KORC", club_row, "R2")
-    for club_row in by_comp.get("KL1", []):
-        add("KORC", club_row, "R16" if str(club_row["name"]) in KORC_LATE else "R3")
+    ## Korea Cup (DR-20261222-08): 32 clubs all in the round of 32 -- the six
+    ## K3/K4 stubs, the 14 K League 2 clubs and the 12 K League 1 clubs.
+    for cid in ("KORC", "KL2", "KL1"):
+        for club_row in by_comp.get(cid, []):
+            add("KORC", club_row, "R32")
     ## Svenska Cupen (#2364): all 64 Swedish clubs enter round one --
     ## the 16 Allsvenskan clubs, the 16 Superettan clubs and the 32 Ettan stubs.
     for cid in ("ASV", "SUP", "SVC"):

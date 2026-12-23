@@ -30,6 +30,7 @@ const STEPS := {
 	"h2h_gf": "HEAD-TO-HEAD GOALS FOR", "fair_play": "FEWEST FAIR PLAY POINTS", "away_gd": "AWAY GOAL DIFFERENCE",
 	"away_goals_rate": "AWAY GOALS PER AWAY MATCH", "home_gd": "HOME GOAL DIFFERENCE",
 	"home_goals_rate": "HOME GOALS PER HOME MATCH", "lots": "SEEDED LOTS",
+	"club_name": "CLUB NAME",
 }
 
 
