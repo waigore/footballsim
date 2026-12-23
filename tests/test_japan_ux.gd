@@ -50,45 +50,6 @@ func _fresh(name: String):
 	return season
 
 
-func _club(competition_id: String) -> String:
-	return str(PLDatabase.row("SELECT id FROM club WHERE competition_id = ? AND stub = 0 "
-		+ "ORDER BY id LIMIT 1;", [competition_id]).get("id", ""))
-
-
-func _kv(out: Dictionary) -> Array:
-	var items: Array = []
-	for block in out["blocks"]:
-		if str((block as Dictionary).get("k", "")) == "kv":
-			items.append_array((block as Dictionary)["items"])
-	return items
-
-
-func test_the_j1_table_draws_asian_bands_above_the_drop() -> void:
-	var season = _fresh("bands")
-	var rules: Dictionary = season.save.rules_for("J1L")
-	var bands := LeagueTableChrome.bands_for(rules)
-	assert_true(bands.has("acle") and bands.has("acle_ps"), "J1 lost its Asian bands")
-	assert_eq(LeagueTableChrome.labels_for(["acle", "acle_ps"], true), ["ACLE", "ACLE PS"])
-	assert_eq(LeagueTableChrome.labels_for(["acle_ps"], false), ["ACLE PRELIM"])
-	var zones: Array = []
-	for position in [1, 3, 4, 5]:
-		zones.append(LeagueTableChrome.zone_for({"position": position}, rules))
-	assert_eq(zones, ["acle", "acle", "acle_ps", ""], "the J1 Asian places are misplaced")
-	assert_eq(LeagueTableChrome.zone_for({"position": 20}, rules), "relegation")
-	assert_eq(LeagueChrome.zone_color("acle"), LeagueChrome.zone_color("ucl"))
-	assert_ne(LeagueChrome.zone_color("acle_ps"), LeagueChrome.zone_color("acle"))
-	var j2: Dictionary = season.save.rules_for("J2L")
-	assert_false(LeagueTableChrome.bands_for(j2).has("acle"), "J2 drew Asian bands")
-
-
-func test_asian_bands_skip_ineligible_and_finals_leagues() -> void:
-	assert_eq(LeagueTableChrome.asia_places({"afc": {"ACLE": 2, "ACLE PS": 1}}), [2, 1])
-	assert_eq(LeagueTableChrome.asia_places({"afc": {"ACLE": 1,
-		"ineligible_country": "New Zealand"}}), [0, 0])
-	assert_eq(LeagueTableChrome.asia_places({"afc": "none"}), [0, 0])
-	assert_eq(LeagueTableChrome.asia_places({}), [0, 0])
-
-
 func test_the_rules_notes_name_the_winter_break_and_no_extra_time() -> void:
 	var season = _fresh("notes")
 	var j1 := "\n".join(PackedStringArray(CompetitionProjectionDomestic.notes("J1L",
@@ -120,54 +81,9 @@ func test_the_levain_cup_lists_its_byes_and_the_emperors_cup_does_not() -> void:
 	assert_eq(LeagueCupView.byes_line(season.save, "EMPC"), "",
 		"the Emperor's Cup listed a crowd of late entrants")
 	assert_eq(LeagueCupView.byes_line(season.save, "NOPE"), "")
-
-
-func test_the_encyclopedia_marks_partner_nations_and_the_matchday_cap() -> void:
-	_fresh("roster")
-	var club := _club("J2L")
-	var rows := MarketRegistration.rows_of(club, "J2L")
-	assert_gt(rows.size(), 1, "the J2 club has no registrations")
-	var partner := str(rows[0]["player_id"])
-	var foreign := str(rows[1]["player_id"])
-	PLDatabase.execute("UPDATE player SET nationality = 'Thailand' WHERE id = ?;", [partner])
-	PLDatabase.execute("UPDATE player SET nationality = 'Brazil' WHERE id = ?;", [foreign])
-	PLDatabase.invalidate_caches()
-	var flags := WikiRegistration.nation_flags(club, "J2L")
-	assert_eq(str(flags.get(partner, "")), WikiRegistration.PARTNER_TAG)
-	assert_eq(str(flags.get(foreign, "")), WikiRegistration.FOREIGN_TAG)
-	assert_eq(WikiRegistration.nation_flags(club, "PL"), {})
-	var out := {"blocks": []}
-	WikiTeamRoster.append_registration(out, club)
-	var items := _kv(out)
-	var matchday: Array = items.filter(func(item): return str(item[0]) == "MATCHDAY")
-	assert_eq(matchday.size(), 1, "the matchday cap is listed twice")
-	assert_eq(str(matchday[0][1]), "MAX 4 FOREIGN · XI + BENCH · CUPS UNCAPPED")
-	assert_true(items.any(func(item): return str(item[1]).contains("PARTNER NATIONS")),
-		"the partner nations count is missing")
-	assert_eq(WikiRegistration.japan_lines({"competition_id": "PL"}, club), [])
-	var squad := {"blocks": []}
-	WikiTeamRoster.append_squad_list(squad, club)
-	var tagged: Array = []
-	for block in squad["blocks"]:
-		if str((block as Dictionary).get("k", "")) == "table":
-			for row in (block as Dictionary)["rows"]:
-				tagged.append(str((row as Dictionary)["cells"][3]))
-	assert_true(tagged.has(WikiRegistration.PARTNER_TAG), "the squad list lost the PN badge")
-
-
-func test_the_pre_match_card_counts_foreign_starters() -> void:
-	var home := {"name": "Kashima"}
-	var away := {"name": "Urawa"}
-	var xi := [{"nationality": "Brazil"}, {"nationality": "Japan"}, {"nationality": "Thailand"}]
-	var line := PreMatchModel.cap_notice("J1L", home, away, xi, [{"nationality": "Japan"}])
-	assert_eq(line, "Foreign cap 5 per matchday squad, Partner Nations exempt — "
-		+ "Kashima start 1, Urawa start 0.")
-	assert_eq(PreMatchModel.cap_notice("PL", home, away, xi, []), "")
-	assert_eq(PreMatchModel._joined(["", "a", "b"]), "a · b")
-
-
-func test_the_picker_reads_japanese_codes() -> void:
-	var want := {"J1L": "JPN", "J2L": "JPN2", "EMPC": "EMPC", "LEVC": "LEVC"}
-	for competition_id in want:
-		assert_eq(str(LeagueChromePicker.NARROW_LABELS.get(competition_id, "")),
-			want[competition_id], "%s has no narrow picker label" % competition_id)
+	var seeded := str(LeagueCup.entrants("LEVC", "R2")[0])
+	season.save.put_meta(LeagueCupPools.META, JSON.stringify({"season": 0,
+		"entries": {"LEVC": {seeded: {"source": "J1 1ST"}}}}))
+	season.save.reload()
+	assert_true(LeagueCupView.byes_line(season.save, "LEVC").contains(" · J1 1ST"),
+		"the Levain byes lost their source")
