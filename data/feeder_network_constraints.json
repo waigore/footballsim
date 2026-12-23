@@ -35,6 +35,29 @@
       ],
       "scope": "network",
       "owner": "feeder-network"
+    },
+    {
+      "id": "C-FEED-05",
+      "text": "Sell-on cascades pay the original feeder: every sell-on payout on a resale is paid by the selling club to the club that sold the player to it under the most recent sell-on clause, the debit and credit of each payout sum to zero, and the payee is never the seller or the buyer of the resale, so no club pays itself.",
+      "tiers": [
+        "A",
+        "B"
+      ],
+      "scope": "network",
+      "owner": "feeder-network",
+      "cites": [
+        "C-MONEY-04"
+      ]
+    },
+    {
+      "id": "C-FEED-06",
+      "text": "Residency exemptions flip only on the clock: a player's residency record is granted if and only if its counted days at the check date reach the published threshold for that association and nationality, a grant is dated on the check that crossed it and names the granted nationality, and the same history replayed gives the same record.",
+      "tiers": [
+        "A",
+        "B"
+      ],
+      "scope": "network",
+      "owner": "feeder-network"
     }
   ]
 }

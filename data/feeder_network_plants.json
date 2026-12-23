@@ -73,6 +73,72 @@
       "sql": [
         "INSERT INTO club_link (id, parent_club_id, feeder_club_id, kind, status) VALUES ('plant-ended', 'ENG-ARS1', 'ENG-ARS1', 'scouting_pact', 'ended');"
       ]
+    },
+    {
+      "name": "sell_on_unbalanced",
+      "expected": ["C-FEED-05"],
+      "scope": "network",
+      "sql": [
+        "INSERT INTO deal (id, kind, state, from_club_id, to_club_id, player_id, fee, sell_on, signed_on) VALUES ('plant-so-1', 'permanent', 'signed', 'ENG-EVE1', 'ENG-ARS1', 'plant-p', 1000, 0.2, '2026-07-01');",
+        "INSERT INTO deal (id, kind, state, from_club_id, to_club_id, player_id, fee, sell_on, signed_on) VALUES ('plant-so-2', 'permanent', 'signed', 'ENG-ARS1', 'ENG-LIV1', 'plant-p', 500, 0, '2026-08-01');",
+        "INSERT INTO club_ledger (season_index, date, club_id, kind, amount, counterparty, player_id, deal_id) VALUES (0, '2026-08-01', 'ENG-ARS1', 'sell_on', -100, 'ENG-EVE1', 'plant-p', 'plant-so-2'), (0, '2026-08-01', 'ENG-EVE1', 'sell_on', 90, 'ENG-ARS1', 'plant-p', 'plant-so-2');"
+      ]
+    },
+    {
+      "name": "sell_on_wrong_payee",
+      "expected": ["C-FEED-05"],
+      "scope": "network",
+      "sql": [
+        "INSERT INTO deal (id, kind, state, from_club_id, to_club_id, player_id, fee, sell_on, signed_on) VALUES ('plant-so-1', 'permanent', 'signed', 'ENG-EVE1', 'ENG-ARS1', 'plant-p', 1000, 0.2, '2026-07-01');",
+        "INSERT INTO deal (id, kind, state, from_club_id, to_club_id, player_id, fee, sell_on, signed_on) VALUES ('plant-so-2', 'permanent', 'signed', 'ENG-ARS1', 'ENG-LIV1', 'plant-p', 500, 0, '2026-08-01');",
+        "INSERT INTO club_ledger (season_index, date, club_id, kind, amount, counterparty, player_id, deal_id) VALUES (0, '2026-08-01', 'ENG-ARS1', 'sell_on', -100, 'ENG-CHE1', 'plant-p', 'plant-so-2'), (0, '2026-08-01', 'ENG-CHE1', 'sell_on', 100, 'ENG-ARS1', 'plant-p', 'plant-so-2');"
+      ]
+    },
+    {
+      "name": "sell_on_self_payout",
+      "expected": ["C-FEED-05"],
+      "scope": "network",
+      "sql": [
+        "INSERT INTO deal (id, kind, state, from_club_id, to_club_id, player_id, fee, sell_on, signed_on) VALUES ('plant-so-1', 'permanent', 'signed', 'ENG-LIV1', 'ENG-ARS1', 'plant-p', 1000, 0.2, '2026-07-01');",
+        "INSERT INTO deal (id, kind, state, from_club_id, to_club_id, player_id, fee, sell_on, signed_on) VALUES ('plant-so-2', 'permanent', 'signed', 'ENG-ARS1', 'ENG-LIV1', 'plant-p', 500, 0, '2026-08-01');",
+        "INSERT INTO club_ledger (season_index, date, club_id, kind, amount, counterparty, player_id, deal_id) VALUES (0, '2026-08-01', 'ENG-ARS1', 'sell_on', -100, 'ENG-LIV1', 'plant-p', 'plant-so-2'), (0, '2026-08-01', 'ENG-LIV1', 'sell_on', 100, 'ENG-ARS1', 'plant-p', 'plant-so-2');"
+      ]
+    },
+    {
+      "name": "residency_early_grant",
+      "expected": ["C-FEED-06"],
+      "scope": "network",
+      "sql": [
+        "INSERT INTO player_residency (player_id, association, days, threshold_days, checked_on, granted_on, nationality) VALUES ('plant-p', 'ESP', 100, 730, '2026-08-01', '2026-08-01', 'Spain');"
+      ]
+    },
+    {
+      "name": "residency_withheld",
+      "expected": ["C-FEED-06"],
+      "scope": "network",
+      "sql": [
+        "INSERT INTO player_residency (player_id, association, days, threshold_days, checked_on, granted_on, nationality) VALUES ('plant-p', 'ESP', 800, 730, '2026-08-01', '', '');"
+      ]
+    },
+    {
+      "name": "control_sell_on_cascade",
+      "expected": ["C-FEED-05"],
+      "scope": "network",
+      "miss": true,
+      "sql": [
+        "INSERT INTO deal (id, kind, state, from_club_id, to_club_id, player_id, fee, sell_on, signed_on) VALUES ('plant-so-1', 'permanent', 'signed', 'ENG-EVE1', 'ENG-ARS1', 'plant-p', 1000, 0.2, '2026-07-01');",
+        "INSERT INTO deal (id, kind, state, from_club_id, to_club_id, player_id, fee, sell_on, signed_on) VALUES ('plant-so-2', 'permanent', 'signed', 'ENG-ARS1', 'ENG-LIV1', 'plant-p', 500, 0, '2026-08-01');",
+        "INSERT INTO club_ledger (season_index, date, club_id, kind, amount, counterparty, player_id, deal_id) VALUES (0, '2026-08-01', 'ENG-ARS1', 'sell_on', -100, 'ENG-EVE1', 'plant-p', 'plant-so-2'), (0, '2026-08-01', 'ENG-EVE1', 'sell_on', 100, 'ENG-ARS1', 'plant-p', 'plant-so-2');"
+      ]
+    },
+    {
+      "name": "control_residency_on_clock",
+      "expected": ["C-FEED-06"],
+      "scope": "network",
+      "miss": true,
+      "sql": [
+        "INSERT INTO player_residency (player_id, association, days, threshold_days, checked_on, granted_on, nationality) VALUES ('plant-p', 'ESP', 800, 730, '2026-08-01', '2026-08-01', 'Spain');"
+      ]
     }
   ]
 }

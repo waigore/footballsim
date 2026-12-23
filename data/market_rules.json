@@ -530,6 +530,22 @@
    "scouting_pact": {"annual_fee": 0, "sell_on_rate": 0.15, "first_option": 0, "loan_wage_parent": 0, "max_pair_loans": 0}
   }
  },
+ "pipeline": {
+  "south_america": ["ARG", "BOL", "BRA", "CHI", "COL", "ECU", "PAR", "PER", "URU", "VEN"],
+  "europe": ["ALB", "AND", "ARM", "AUT", "AZE", "BEL", "BIH", "BLR", "BUL", "CRO", "CYP", "CZE", "DEN", "ENG", "ESP", "EST", "FIN", "FRA", "FRO", "GEO", "GER", "GIB", "GRE", "HUN", "IRL", "ISL", "ISR", "ITA", "KAZ", "KOS", "LIE", "LTU", "LUX", "LVA", "MDA", "MKD", "MLT", "MNE", "NED", "NIR", "NOR", "POL", "POR", "ROU", "SCO", "SMR", "SRB", "SUI", "SVK", "SVN", "SWE", "TUR", "UKR", "WAL"],
+  "sell_on_max_age": 22,
+  "sell_on_unlinked_min": 0.10,
+  "sell_on_unlinked_max": 0.20,
+  "sell_on_step": 0.05,
+  "residency": {
+   "ESP": {"years": 2, "nationalities": ["AND", "ARG", "BOL", "BRA", "CHI", "COL", "CRC", "DOM", "ECU", "EQG", "GUA", "HON", "MEX", "PAN", "PAR", "PER", "PHI", "PUR", "SLV", "URU", "VEN"]},
+   "POR": {"years": 5},
+   "BEL": {"years": 5},
+   "NED": {"years": 5},
+   "ITA": {"years": 5},
+   "FRA": {"years": 5}
+  }
+ },
  "clause": {
   "ask_multiple": 1.5
  },

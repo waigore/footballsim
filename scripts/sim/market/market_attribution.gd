@@ -22,7 +22,7 @@ static func extras(deal: Dictionary) -> Dictionary:
 	var seller := str(deal.get("from_club_id", ""))
 	var buyer := str(deal.get("to_club_id", ""))
 	return {
-		"sell_on": sell_on_share(player_id, seller, fee, str(deal.get("id", ""))),
+		"sell_on": sell_on_share(player_id, seller, fee, str(deal.get("id", "")), buyer),
 		"solidarity": solidarity_shares(player_id, fee),
 		"training": training_due(player_id, buyer, fee),
 	}
@@ -38,7 +38,8 @@ static func buyer_cost(deal: Dictionary) -> int:
 	return total
 
 
-static func sell_on_share(player_id: String, seller: String, fee: int, exclude: String) -> Dictionary:
+static func sell_on_share(player_id: String, seller: String, fee: int, exclude: String,
+		buyer: String = "") -> Dictionary:
 	if player_id == "" or seller == "" or fee <= 0:
 		return {}
 	var row := PLDatabase.row(
@@ -50,7 +51,7 @@ static func sell_on_share(player_id: String, seller: String, fee: int, exclude: 
 		return {}
 	var former := str(row.get("from_club_id", ""))
 	var rate := float(row.get("sell_on", 0.0))
-	if former == "" or former == seller or rate <= 0.0:
+	if former == "" or former == seller or former == buyer or rate <= 0.0:
 		return {}
 	return {"club_id": former, "rate": rate, "amount": int(round(float(fee) * rate))}
 

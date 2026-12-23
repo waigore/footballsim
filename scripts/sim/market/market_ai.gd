@@ -162,7 +162,8 @@ static func _deal(save: LeagueSave, day: String, club_id: String, pick: Dictiona
 	var terms := {
 		"kind": MarketDeals.PERMANENT, "fee": fee, "wage": wage,
 		"years": _years(seed_value, day, player_id),
-		"agent_fee": int(round(float(fee) * 0.05)), "signing_bonus": 0, "sell_on": 0.0,
+		"agent_fee": int(round(float(fee) * 0.05)), "signing_bonus": 0,
+		"sell_on": MarketPipeline.sell_on(seller, club_id, player, seed_value, day),
 		"clause_met": 1 if MarketAttribution.clause_met(player_id, fee) else 0,
 	}
 	if not _consents(day, club_id, player, current_wage, wage, seed_value):

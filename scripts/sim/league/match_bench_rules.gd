@@ -123,7 +123,7 @@ static func _matchday_non_eu(fixture: Dictionary) -> Dictionary:
 			for row in (team.get("starters", []) as Array) + (team.get("bench", []) as Array):
 				if row is Dictionary:
 					var pid := str((row as Dictionary).get("id", ""))
-					if MarketEligibility.is_non_eu(str(nations.get(pid, "")), association):
+					if MarketEligibility.is_non_eu(str(nations.get(pid, "")), association, pid):
 						ids[pid] = true
 		out[club] = ids
 	return out

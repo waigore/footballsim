@@ -33,6 +33,7 @@ static func step(save: LeagueSave, day: String) -> void:
 		MarketConstraints.after_month()
 		MarketFinanceFlows.tick_gates(save, day)
 		MarketFFPSanctions.tick(save, day)
+		MarketResidency.month(day)
 	MarketLoans.review(save, day)
 	MarketWars.due(save, day)
 	if not enabled(save):

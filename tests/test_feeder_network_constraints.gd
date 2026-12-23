@@ -67,9 +67,9 @@ func test_every_plant_is_caught_and_the_control_is_missed() -> void:
 
 func test_registry_matches_the_oracle() -> void:
 	var counts := FeederNetworkConstraints.registry_counts()
-	assert_eq(int(counts.get("total", 0)), 3, "the registry should hold three predicates")
+	assert_eq(int(counts.get("total", 0)), 5, "the registry should hold five predicates")
 	assert_eq(int(counts.get("deferred", -1)), 0, "no feeder predicate is model-ahead")
-	assert_eq(FeederNetworkConstraints.checked_ids().size(), 3, "every predicate needs a check")
+	assert_eq(FeederNetworkConstraints.checked_ids().size(), 5, "every predicate needs a check")
 	var scope := FeederNetworkConstraints.scan("ghost")
 	assert_eq(str(scope.get("reason", "")), "unknown_scope", "an unknown scope was scanned")
 
