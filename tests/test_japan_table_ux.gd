@@ -2,9 +2,10 @@ extends GdToolsTest
 
 
 const J1 := {"clubs": 20, "relegation_places": 3, "promotion_places": 0,
+	"ucl_places": 0, "uel_places": 0, "uecl_places": 0,
 	"afc": {"ACLE": 3, "ACLE PO": 1, "ACL2": "EMPC"}}
 const J2 := {"clubs": 20, "relegation_places": 3, "promotion_places": 2,
-	"promotion_playoff_places": 4}
+	"promotion_playoff_places": 4, "ucl_places": 0, "uel_places": 0, "uecl_places": 0}
 
 
 func test_the_j1_table_draws_asian_bands_above_the_drop() -> void:
