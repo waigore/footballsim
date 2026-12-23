@@ -111,3 +111,8 @@ func test_seeded_god_action_fuzz_keeps_the_network_green() -> void:
 		var report := FeederNetworkConstraints.scan("network")
 		assert_true(bool(report.get("ok", false)), "step %d breached %s" % [step,
 			JSON.stringify(report.get("breaches"))])
+
+
+func test_the_rollover_runs_the_feeder_oracle() -> void:
+	assert_true((ConstraintOracles.REGISTRY.get("rollover", []) as Array).has(
+		FeederNetworkConstraints.DOMAIN), "the rollover does not run the feeder-network oracle")
