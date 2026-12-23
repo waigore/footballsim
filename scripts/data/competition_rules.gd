@@ -43,6 +43,13 @@ static func rounds(competition_id: String) -> Array:
 	return list if list is Array else []
 
 
+static func round_ids(competition_id: String) -> Array:
+	var out: Array = []
+	for row in rounds(competition_id):
+		out.append(str((row as Dictionary).get("id", "")))
+	return out
+
+
 static func round_rule(competition_id: String, round_id: String) -> Dictionary:
 	for row in rounds(competition_id):
 		if str((row as Dictionary).get("id", "")) == round_id:

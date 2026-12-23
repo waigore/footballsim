@@ -13,11 +13,11 @@ static func is_continental(competition_id: String) -> bool:
 
 
 static func kind(competition_id: String) -> String:
-	return LeagueCup.kind(competition_id)
+	return CompetitionRules.kind(competition_id)
 
 
 static func rules(competition_id: String) -> Dictionary:
-	return LeagueCup.rules(competition_id)
+	return CompetitionRules.rules(competition_id)
 
 
 static func active_ids(save: LeagueSave) -> Array:
@@ -31,18 +31,15 @@ static func active_ids(save: LeagueSave) -> Array:
 
 
 static func rounds(competition_id: String) -> Array:
-	return LeagueCup.rounds(competition_id)
+	return CompetitionRules.rounds(competition_id)
 
 
 static func round_rule(competition_id: String, round_id: String) -> Dictionary:
-	return LeagueCup.round_rule(competition_id, round_id)
+	return CompetitionRules.round_rule(competition_id, round_id)
 
 
 static func round_ids(competition_id: String) -> Array:
-	var out: Array = []
-	for row in rounds(competition_id):
-		out.append(str((row as Dictionary).get("id", "")))
-	return out
+	return CompetitionRules.round_ids(competition_id)
 
 
 static func first_round(competition_id: String) -> String:
@@ -51,37 +48,31 @@ static func first_round(competition_id: String) -> String:
 
 
 static func after(competition_id: String, round_id: String) -> String:
-	return LeagueCup.next_round(competition_id, round_id)
+	return CompetitionRules.next_round(competition_id, round_id)
 
 
 static func league_phase(competition_id: String) -> Dictionary:
-	var data: Variant = rules(competition_id).get("league_phase", {})
-	return data if data is Dictionary else {}
+	return CompetitionRules.league_phase(competition_id)
 
 
 static func league_clubs(competition_id: String) -> int:
-	return int(league_phase(competition_id).get("clubs", 36))
+	return CompetitionRules.league_clubs(competition_id)
 
 
 static func league_matches(competition_id: String) -> int:
-	return int(league_phase(competition_id).get("matches", 8))
+	return CompetitionRules.league_matches(competition_id)
 
 
 static func pots(competition_id: String) -> int:
-	return int(league_phase(competition_id).get("pots", 4))
+	return CompetitionRules.pots(competition_id)
 
 
 static func drops(competition_id: String, round_id: String) -> Array:
-	var table: Variant = rules(competition_id).get("drops", {})
-	if not (table is Dictionary):
-		return []
-	var list: Variant = (table as Dictionary).get(round_id, [])
-	return list if list is Array else []
+	return CompetitionRules.drops(competition_id, round_id)
 
 
 static func tier(competition_id: String) -> String:
-	var table: Variant = rules(competition_id).get("tier", "")
-	return str(table) if table is String else ""
+	return CompetitionRules.tier(competition_id)
 
 
 static func name_of(competition_id: String) -> String:
