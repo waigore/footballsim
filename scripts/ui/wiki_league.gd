@@ -10,6 +10,7 @@ static func page(competition_id: String = "") -> Dictionary:
 	var out := _page_shell(comp, comp_id, meta)
 	out["blocks"].append(WikiCompetitions.index(comp_id))
 	_append_table(out, comp_id)
+	out["blocks"].append_array(WikiFinalsHonours.league_blocks(comp_id))
 	_append_leaders(out, comp_id)
 	out["blocks"].append({"k": "section", "text": "CLUB INDEX"})
 	out["blocks"].append({"k": "chips", "items": club_chips(comp_id)})
