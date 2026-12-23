@@ -5,8 +5,6 @@ extends RefCounted
 const INELIGIBLE_TAG := "INELIGIBLE"
 const PROVISIONAL_TAG := "PROVISIONAL"
 const UNLISTED_TAG := "UNLISTED"
-const PARTNER_TAG := "PN EXEMPT"
-const FOREIGN_TAG := "FOREIGN"
 
 
 static func summary(club_id: String) -> Dictionary:
@@ -96,35 +94,6 @@ static func australia_lines(registration: Dictionary) -> Array:
 	var name := WikiModel.repo().player_name(marquee) if marquee != "" else ""
 	lines.append(["MARQUEE", name.to_upper() if name != "" else "NONE", false])
 	return lines
-
-
-static func japan_lines(registration: Dictionary, club_id: String) -> Array:
-	var competition_id := str(registration.get("competition_id", ""))
-	if not MarketJapan.applies(competition_id):
-		return []
-	var partners := 0
-	for tag in nation_flags(club_id, competition_id).values():
-		if str(tag) == PARTNER_TAG:
-			partners += 1
-	return [
-		["MATCHDAY", "MAX %d FOREIGN · XI + BENCH · CUPS UNCAPPED"
-			% MarketJapan.cap(competition_id), false],
-		["FOREIGN", "%d · PARTNER NATIONS %d EXEMPT" % [int(registration.get("non_eu", 0)),
-			partners], false],
-	]
-
-
-static func nation_flags(club_id: String, competition_id: String) -> Dictionary:
-	var out := {}
-	if not MarketJapan.applies(competition_id):
-		return out
-	for row in MarketRegistration.rows_of(club_id, competition_id):
-		var nationality := str(row.get("nationality", ""))
-		if MarketJapan.is_partner(nationality):
-			out[str(row.get("player_id", ""))] = PARTNER_TAG
-		elif MarketJapan.is_foreign(nationality):
-			out[str(row.get("player_id", ""))] = FOREIGN_TAG
-	return out
 
 
 static func _cap(section: Dictionary, key: String, competition_id: String) -> int:
