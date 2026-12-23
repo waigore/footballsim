@@ -96,13 +96,13 @@ func test_a_japanese_save_draws_both_cups_in_round_one() -> void:
 	var active := LeagueCupActive.ids(season.save)
 	assert_true(active.has("EMPC"), "the Emperor's Cup is not active")
 	assert_true(active.has("LEVC"), "the Levain Cup is not active")
-	assert_eq(_ties("EMPC", "R1"), 24, "the Emperor's Cup first round is not 24 ties")
+	assert_eq(_ties("EMPC", "R1"), 32, "the Emperor's Cup first round is not 32 ties")
 	assert_eq(_ties("LEVC", "R1"), 28, "the Levain Cup first round is not 28 ties")
 
 
-func test_the_pools_seat_eighty_eight_and_sixty_clubs() -> void:
+func test_the_pools_seat_sixty_four_and_sixty_clubs() -> void:
 	var rows := LeagueCupPoolRows.for_country("Japan", PLAYED, {}, {})
-	assert_eq(_count(rows, "EMPC"), {"R1 STUB SLOT": 48, "R2 J1 LEAGUE": 20, "R2 J2 LEAGUE": 20})
+	assert_eq(_count(rows, "EMPC"), {"R1 STUB SLOT": 24, "R1 J1 LEAGUE": 20, "R1 J2 LEAGUE": 20})
 	var table := LeagueCupPoolRows.places(PLAYED, "J1L")
 	assert_eq(_count(rows, "LEVC"), {"R2 J1 1ST": 1, "R2 J1 2ND": 1, "R2 J1 3RD": 1,
 		"R2 J1 4TH": 1, "R1 J1 LEAGUE": 16, "R1 J2 LEAGUE": 20, "R1 J3 STUB SLOT": 20})
@@ -129,12 +129,12 @@ func test_the_lower_side_hosts_and_the_pools_rebuild_cleanly() -> void:
 	var season = _fresh("rebuild")
 	var j1 := str(LeagueCupPoolRows.places(PLAYED, "J1L")[0])
 	var j2 := str(LeagueCupPoolRows.places(PLAYED, "J2L")[0])
-	assert_eq(str(CupHosting.host_order("EMPC", "R2", j1, j2)[0]), j2, "J1 hosted J2")
+	assert_eq(str(CupHosting.host_order("EMPC", "R1", j1, j2)[0]), j2, "J1 hosted J2")
 	var out := CountryCupPools.rebuild(season, "Japan", PLAYED, {}, {})
 	assert_true(bool(out.get("ok", false)), "Japan did not rebuild")
-	assert_eq(int(out.get("written", 0)), 148, "the two Japanese fields are not 88 + 60")
+	assert_eq(int(out.get("written", 0)), 124, "the two Japanese fields are not 64 + 60")
 	assert_eq(_entrants("LEVC", "R2"), 4)
-	assert_eq(_entrants("EMPC", "R1"), 48)
+	assert_eq(_entrants("EMPC", "R1"), 64)
 	for breach in GeometryCupScopes.cup_breaches():
 		var detail := str((breach as Dictionary).get("detail", ""))
 		assert_false(detail.contains("EMPC") or detail.contains("LEVC"), detail)
@@ -158,6 +158,6 @@ func test_both_cups_play_down_to_one_winner() -> void:
 		assert_ne(LeagueCupState.winner(cup), "", "%s never crowned a winner" % cup)
 		assert_eq(int(PLDatabase.row("SELECT COUNT(*) AS n FROM cup_tie WHERE competition_id = ? "
 			+ "AND round_id = 'F' AND winner_club_id <> '';", [cup]).get("n", 0)), 1)
-	assert_eq(_ties("LEVC", "QF"), 8, "the Levain quarter-finals are not two legs")
-	assert_eq(_ties("LEVC", "SF"), 4, "the Levain semi-finals are not two legs")
+	assert_eq(_ties("LEVC", "QF"), 4, "the Levain quarter-finals are not single legs")
+	assert_eq(_ties("LEVC", "SF"), 2, "the Levain semi-finals are not single legs")
 
