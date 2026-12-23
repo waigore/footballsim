@@ -72,7 +72,7 @@ static func _sort_key(club: Dictionary, ties: Dictionary, games: int,
 
 
 static func fill_oneoffs(clubs: Array, ties_in: Dictionary, seed: int,
-		season_index: int) -> Dictionary:
+		season_index: int, links: Dictionary = {}) -> Dictionary:
 	var ties: Dictionary = {}
 	for raw in clubs:
 		var cid := str((raw as Dictionary).get("id", ""))
@@ -90,7 +90,7 @@ static func fill_oneoffs(clubs: Array, ties_in: Dictionary, seed: int,
 		var home := _neediest(clubs, ties, rank)
 		if home == "":
 			break
-		var opponent := _pick_opponent(home, clubs, ties, by_id, seen, rank)
+		var opponent := _pick_opponent(home, clubs, ties, by_id, seen, rank, links)
 		if opponent == "":
 			break
 		var key := _pair_key(home, opponent)
@@ -105,7 +105,7 @@ static func fill_oneoffs(clubs: Array, ties_in: Dictionary, seed: int,
 
 
 static func _pick_opponent(home: String, clubs: Array, ties: Dictionary, by_id: Dictionary,
-		seen: Dictionary, rank: Dictionary) -> String:
+		seen: Dictionary, rank: Dictionary, links: Dictionary = {}) -> String:
 	var a: Dictionary = by_id[home]
 	var home_nation := nation_of(a)
 	var home_league := league_of(a)
@@ -134,6 +134,7 @@ static func _pick_opponent(home: String, clubs: Array, ties: Dictionary, by_id: 
 		var key := [
 			0 if needs else 1,
 			klass,
+			0 if links.has(_pair_key(home, cid)) else 1,
 			0 if not seen.has(_pair_key(home, cid)) else 1,
 			-(Friendlies.TARGET_TIES - here),
 			int(rank.get(cid, 0)),

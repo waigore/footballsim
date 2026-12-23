@@ -318,7 +318,7 @@ func test_every_ledger_kind_has_exactly_one_ffp_term() -> void:
 		seen[str(kind)] = name
 	assert_eq(MarketFFPMeasure.kinds_of(MarketFFP.TERM_REVENUE).size(), 3, "the revenue kinds moved")
 	assert_eq(MarketFFPMeasure.kinds_of(MarketFFP.TERM_COST).size(), 5, "the cost kinds moved")
-	assert_eq(MarketFFPMeasure.kinds_of(MarketFFP.TERM_CAPITAL).size(), 5, "the capital kinds moved")
+	assert_eq(MarketFFPMeasure.kinds_of(MarketFFP.TERM_CAPITAL).size(), 6, "the capital kinds moved")
 	assert_eq(str(MarketFFPMeasure.term("mystery")), "", "an unknown kind was given a term")
 
 

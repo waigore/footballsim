@@ -36,7 +36,8 @@
     "storyline",
     "pulse",
     "match-narrative",
-    "match-trace"
+    "match-trace",
+    "feeder-network"
   ],
   "facts": [
     {
@@ -1221,7 +1222,9 @@
     {
       "id": "C-MONEY-04",
       "owner": "market",
-      "cited_by": []
+      "cited_by": [
+        "feeder-network"
+      ]
     },
     {
       "id": "C-MONEY-05",
@@ -2099,6 +2102,21 @@
     {
       "id": "C-TRACE-03",
       "owner": "match-trace",
+      "cited_by": []
+    },
+    {
+      "id": "C-FEED-01",
+      "owner": "feeder-network",
+      "cited_by": []
+    },
+    {
+      "id": "C-FEED-02",
+      "owner": "feeder-network",
+      "cited_by": []
+    },
+    {
+      "id": "C-FEED-04",
+      "owner": "feeder-network",
       "cited_by": []
     }
   ]

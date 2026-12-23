@@ -25,6 +25,7 @@ static func resolve(war_id: String, date: String) -> Dictionary:
 		return MarketWarRecords.answer(war_id)
 	if MarketWars.blocked(str(war.get("player_id", "")), str(war.get("window_id", ""))):
 		return MarketWars.block(war_id, date)
+	ClubLinkWars.meet(war, date)
 	for bid in MarketWarMatrix.rank(war, MarketWars.bids(war_id, true)):
 		var out := settle(war, bid, date, false)
 		if bool(out.get("ok", false)):

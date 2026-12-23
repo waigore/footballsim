@@ -57,6 +57,7 @@ static func open(save: LeagueSave, buyer_id: String, player_id: String, terms: D
 		MarketWarRecords.set_war(war_id, {"state": MarketWars.EXPIRED})
 		return {"ok": false, "reason": "could_not_write"}
 	MarketNews.war(MarketNews.INTEREST_OPEN, MarketWarRecords.load(war_id), date, buyer_id, "")
+	ClubLinkWars.invoke(war_id, buyer_id, date)
 	var out := MarketWarRecords.answer(war_id)
 	out["action"] = "opened"
 	return out
@@ -84,6 +85,7 @@ static func join(war_id: String, buyer_id: String, terms: Dictionary, date: Stri
 		return {"ok": false, "reason": "could_not_write"}
 	MarketWarRecords.event(war_id, date, "join", buyer_id, "")
 	MarketNews.war(MarketNews.BID_RAISED, war, date, buyer_id, "join")
+	ClubLinkWars.invoke(war_id, buyer_id, date)
 	var out := MarketWarRecords.answer(war_id)
 	out["action"] = "joined"
 	return out

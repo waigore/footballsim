@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "plants": [
+    {
+      "name": "self_link",
+      "expected": ["C-FEED-01"],
+      "scope": "network",
+      "sql": [
+        "INSERT INTO club_link (id, parent_club_id, feeder_club_id, kind, status) VALUES ('plant-self', 'ENG-ARS1', 'ENG-ARS1', 'scouting_pact', 'active');"
+      ],
+      "alloy": {"broken": "self_link"}
+    },
+    {
+      "name": "duplicate_pair",
+      "expected": ["C-FEED-01"],
+      "scope": "network",
+      "sql": [
+        "INSERT INTO club_link (id, parent_club_id, feeder_club_id, kind, status) VALUES ('plant-dup-a', 'ENG-ARS1', 'ENG-CHE1', 'scouting_pact', 'active');",
+        "INSERT INTO club_link (id, parent_club_id, feeder_club_id, kind, status) VALUES ('plant-dup-b', 'ENG-CHE1', 'ENG-ARS1', 'scouting_pact', 'active');"
+      ]
+    },
+    {
+      "name": "retainer_loop",
+      "expected": ["C-FEED-01"],
+      "scope": "network",
+      "sql": [
+        "INSERT INTO club_link (id, parent_club_id, feeder_club_id, kind, status) VALUES ('plant-loop-a', 'ENG-ARS1', 'ENG-LIV1', 'affiliation', 'active');",
+        "INSERT INTO club_link (id, parent_club_id, feeder_club_id, kind, status) VALUES ('plant-loop-b', 'ENG-LIV1', 'ENG-EVE1', 'affiliation', 'active');",
+        "INSERT INTO club_link (id, parent_club_id, feeder_club_id, kind, status) VALUES ('plant-loop-c', 'ENG-EVE1', 'ENG-ARS1', 'affiliation', 'active');"
+      ],
+      "alloy": {"broken": "retainer_loop"}
+    },
+    {
+      "name": "retainer_twice",
+      "expected": ["C-FEED-02"],
+      "scope": "network",
+      "sql": [
+        "INSERT INTO club_ledger (season_index, date, club_id, kind, amount, counterparty, player_id, deal_id) VALUES (0, '2026-08-01', 'ENG-ARS1', 'affiliation', -100, 'ENG-LIV1', '', ''), (0, '2026-08-01', 'ENG-LIV1', 'affiliation', 100, 'ENG-ARS1', '', ''), (0, '2026-08-02', 'ENG-ARS1', 'affiliation', -100, 'ENG-LIV1', '', ''), (0, '2026-08-02', 'ENG-LIV1', 'affiliation', 100, 'ENG-ARS1', '', '');"
+      ],
+      "alloy": {"broken": "retainer_twice"}
+    },
+    {
+      "name": "retainer_unbalanced",
+      "expected": ["C-FEED-02"],
+      "scope": "network",
+      "sql": [
+        "INSERT INTO club_ledger (season_index, date, club_id, kind, amount, counterparty, player_id, deal_id) VALUES (0, '2026-08-01', 'ENG-ARS1', 'affiliation', -100, 'ENG-LIV1', '', ''), (0, '2026-08-01', 'ENG-LIV1', 'affiliation', 90, 'ENG-ARS1', '', '');"
+      ],
+      "alloy": {"broken": "retainer_unbalanced"}
+    },
+    {
+      "name": "pair_loans_over_ceiling",
+      "expected": ["C-FEED-04"],
+      "scope": "network",
+      "sql": [
+        "INSERT INTO club_link (id, parent_club_id, feeder_club_id, kind, max_pair_loans, status) VALUES ('plant-cap', 'ENG-ARS1', 'ENG-LIV1', 'multi_club', 1, 'active');",
+        "INSERT INTO player_loan (id, player_id, parent_club_id, loanee_club_id, season_index, status) VALUES ('plant-loan-a', 'plant-p1', 'ENG-ARS1', 'ENG-LIV1', 0, 'active'), ('plant-loan-b', 'plant-p2', 'ENG-ARS1', 'ENG-LIV1', 0, 'active');"
+      ]
+    },
+    {
+      "name": "link_ceiling_over_four",
+      "expected": ["C-FEED-04"],
+      "scope": "network",
+      "sql": [
+        "INSERT INTO club_link (id, parent_club_id, feeder_club_id, kind, max_pair_loans, status) VALUES ('plant-ceiling', 'ENG-ARS1', 'ENG-LIV1', 'multi_club', 9, 'active');"
+      ]
+    },
+    {
+      "name": "control_ended_self_link",
+      "expected": ["C-FEED-01"],
+      "scope": "network",
+      "miss": true,
+      "sql": [
+        "INSERT INTO club_link (id, parent_club_id, feeder_club_id, kind, status) VALUES ('plant-ended', 'ENG-ARS1', 'ENG-ARS1', 'scouting_pact', 'ended');"
+      ]
+    }
+  ]
+}
