@@ -51,6 +51,8 @@ func _fresh(name: String):
 func test_afc_ids_join_the_continental_facade() -> void:
 	var season = _fresh("afc_facade")
 	assert_eq(LeagueAfc.active_ids(season.save), ["ACLE", "ACL2"], "AFC is not live on the save")
+	assert_true(SeasonHemisphere.cycles(season).has(SeasonHemisphere.EUROPE),
+		"AFC did not join the August–May cycle")
 	for cid in LeagueAfc.IDS:
 		assert_eq(LeagueContinental.confederation_of(str(cid)), "AFC", "%s is not AFC" % cid)
 		assert_true(LeagueContinental.active_ids(season.save).has(cid),
@@ -61,8 +63,17 @@ func test_afc_ids_join_the_continental_facade() -> void:
 	assert_false(LeagueContinental.active_ids(season.save).has("ACLE"), "off AFC leaked")
 
 
+func test_afc_stays_off_without_an_asian_league() -> void:
+	var stray := TestAfcMint.create("afc_europe_only", 2294, ["SPL"])
+	opened.append(stray)
+	assert_eq(str(stray.save.meta.get("afc", "")), "off", "a Europe-only save switched AFC on")
+	var rows := PLDatabase.row("SELECT COUNT(*) AS n FROM league_fixture "
+		+ "WHERE competition_id IN ('ACLE', 'ACL2');")
+	assert_eq(int(rows.get("n", -1)), 0, "a Europe-only save drew AFC fixtures")
+
+
 func test_preliminary_ties_stay_inside_each_zone() -> void:
-	_fresh("afc_prelim")
+	var season = _fresh("afc_prelim")
 	var elite := TestAfcMint.ties("ACLE", "PS")
 	var two := TestAfcMint.ties("ACL2", "PS")
 	assert_eq(elite.size(), 4, "ACLE PS is not four ties")
@@ -72,6 +83,8 @@ func test_preliminary_ties_stay_inside_each_zone() -> void:
 	var legs := PLDatabase.row("SELECT COUNT(*) AS n FROM league_fixture "
 		+ "WHERE competition_id IN ('ACLE', 'ACL2') AND stage = 'PS';")
 	assert_eq(int(legs.get("n", 0)), 7, "a preliminary tie is not one leg")
+	assert_eq(LeagueAfcState.pump(season), 0, "pumping again redrew a round")
+	assert_false(LeagueAfcState.ready("ACLE", "LS"), "the league stage is ready before the PS")
 
 
 func test_league_stage_is_two_zone_swiss_tables() -> void:
