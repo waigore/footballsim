@@ -2,6 +2,15 @@ class_name CompetitionProjectionCups
 extends RefCounted
 
 
+static func cup_active(season: LeagueSeason, cup_id: String) -> bool:
+	return season != null and season.save != null \
+		and LeagueCupActive.ids(season.save).has(cup_id)
+
+
+static func cup_winner(season: LeagueSeason, cup_id: String) -> String:
+	return LeagueCupState.winner(cup_id) if cup_active(season, cup_id) else ""
+
+
 static func winners(season: LeagueSeason, overrides: Dictionary) -> Dictionary:
 	var cups := {}
 	var modes: Variant = overrides.get("cups", {})

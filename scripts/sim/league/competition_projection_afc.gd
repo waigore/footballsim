@@ -8,6 +8,7 @@ const ELIGIBLE := "AUS"
 const ELITE := "ACLE"
 const TWO := "ACL2"
 const TOP := 3
+const DISPLAY := "ASIAN PLACES ARE DISPLAY ONLY · NO AFC COMPETITION IS PLAYED"
 
 
 static func applies(competition_id: String) -> bool:
@@ -19,14 +20,14 @@ static func entries(season: LeagueSeason, rows: Array) -> Dictionary:
 	var out: Dictionary = {}
 	var eligible := _eligible(rows)
 	if eligible.size() > 0:
-		out[eligible[0]] = _pick(ELITE, "LS", "LEAGUE STAGE", "HIGHEST ELIGIBLE AUSTRALIAN CLUB")
+		out[eligible[0]] = pick(ELITE, "LS", "LEAGUE STAGE", "HIGHEST ELIGIBLE AUSTRALIAN CLUB")
 	if eligible.size() > 1:
-		out[eligible[1]] = _pick(ELITE, "PO", "PLAY-OFF", "NEXT ELIGIBLE AUSTRALIAN CLUB")
+		out[eligible[1]] = pick(ELITE, "PO", "PLAY-OFF", "NEXT ELIGIBLE AUSTRALIAN CLUB")
 	var holder := two_holder(season, eligible)
 	if holder != "" and not out.has(holder):
 		var why := "AUSTRALIA CUP WINNER" if holder == cup_winner(season) \
 			else "PASSED DOWN THE LADDER"
-		out[holder] = _pick(TWO, "GS", "GROUP STAGE", why)
+		out[holder] = pick(TWO, "GS", "GROUP STAGE", why)
 	return out
 
 
@@ -68,15 +69,24 @@ static func two_holder(season: LeagueSeason, eligible: Array) -> String:
 
 
 static func cup_on(season: LeagueSeason) -> bool:
-	return season != null and LeagueCupActive.ids(season.save).has(CUP)
+	return CompetitionProjectionCups.cup_active(season, CUP)
 
 
 static func cup_winner(season: LeagueSeason) -> String:
-	return LeagueCupState.winner(CUP) if cup_on(season) else ""
+	return CompetitionProjectionCups.cup_winner(season, CUP)
+
+
+static func acl_two_holder(order: Array, seeded: int, cups: bool, winner: String) -> String:
+	var passed := str(order[seeded]) if order.size() > seeded else ""
+	if not cups:
+		return passed
+	if winner == "":
+		return ""
+	return passed if order.slice(0, seeded).has(winner) else winner
 
 
 static func notes(season: LeagueSeason, rows: Array) -> Array:
-	var out: Array = ["ASIAN PLACES ARE DISPLAY ONLY · NO AFC COMPETITION IS PLAYED"]
+	var out: Array = [DISPLAY]
 	for i in mini(TOP, rows.size()):
 		var club := str((rows[i] as Dictionary).get("club_id", ""))
 		if not _is_eligible(club):
@@ -111,6 +121,6 @@ static func _is_stub(club_id: String) -> bool:
 		.get("stub", 0)) == 1
 
 
-static func _pick(comp: String, round_id: String, label: String, reason: String) -> Dictionary:
+static func pick(comp: String, round_id: String, label: String, reason: String) -> Dictionary:
 	return {"comp": comp, "round": round_id, "round_label": label, "reason": reason,
 		"kind": "afc", "provisional": false}
