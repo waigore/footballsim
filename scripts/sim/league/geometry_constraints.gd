@@ -3,7 +3,7 @@ extends ConstraintDomain
 
 
 const DEFERRED := []
-const SCOPES := ["league", "europe", "pyramid", "cup", "projection", "split", "finals"]
+const SCOPES := ["league", "europe", "pyramid", "cup", "projection", "split", "finals", "asia"]
 const DOMAIN := "season-geometry"
 
 const ID_MEMBERSHIP := "C-GEOM-01"
@@ -26,6 +26,7 @@ const ID_AUSTRALIA_CUP := "C-GEOM-17"
 const ID_FINALS := "C-GEOM-18"
 const ID_JAPAN_PLAYOFF := "C-GEOM-19"
 const ID_JAPAN_CUPS := "C-GEOM-20"
+const ID_ASIA := "C-GEOM-21"
 
 const FAC_EARLY := ["R1", "R2", "R3", "R4", "R5"]
 
@@ -41,6 +42,8 @@ static func scan(scope: String, ctx: Dictionary = {}) -> Dictionary:
 	if scope == "finals":
 		return _finish(scope, GeometryFinalsScopes.bracket_breaches(ctx)
 			+ GeometryJapanScopes.bracket_breaches(ctx))
+	if scope == "asia":
+		return _finish(scope, GeometryAsiaScopes.band_breaches(ctx))
 	return _finish(scope, _collect(scope))
 
 
@@ -65,7 +68,8 @@ static func registry_counts() -> Dictionary:
 static func checked_ids() -> Array:
 	return [ID_MEMBERSHIP, ID_EUROPE, ID_DEEPEST, ID_BALANCE, ID_CUP, ID_HOST, ID_PERIODS,
 		ID_ACCESS, ID_SPAIN, ID_FILIAL, ID_PROJECTION, ID_SPLIT, ID_TURKEY, ID_NORWAY,
-		ID_POLAND, ID_CLOSED, ID_AUSTRALIA_CUP, ID_FINALS, ID_JAPAN_PLAYOFF, ID_JAPAN_CUPS]
+		ID_POLAND, ID_CLOSED, ID_AUSTRALIA_CUP, ID_FINALS, ID_JAPAN_PLAYOFF, ID_JAPAN_CUPS,
+		ID_ASIA]
 
 
 static func _check_projection(ctx: Dictionary) -> Array:

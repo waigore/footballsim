@@ -434,6 +434,36 @@
    "alloy": {
     "broken": "levain_outsider_bye"
    }
+  },
+  {
+   "name": "new_zealand_asian_band",
+   "expected": [
+    "C-GEOM-21"
+   ],
+   "scope": "asia",
+   "sql": [],
+   "overrides": {
+    "rows": [
+     {
+      "club_id": "AUS-A",
+      "country": "AUS",
+      "continental_comp": "ACLE"
+     },
+     {
+      "club_id": "NZL-A",
+      "country": "NZL",
+      "continental_comp": "ACLE"
+     },
+     {
+      "club_id": "AUS-B",
+      "country": "AUS",
+      "continental_comp": "ACL2"
+     }
+    ]
+   },
+   "alloy": {
+    "broken": "nz_asian_band"
+   }
   }
  ]
 }
