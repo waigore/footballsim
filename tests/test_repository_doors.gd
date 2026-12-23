@@ -194,9 +194,36 @@ func test_batch_doors_accept_empty_input() -> void:
 
 func test_narrow_types_share_one_instance() -> void:
 	assert_eq(PLRepositorySeason.shared(), PLRepositorySeason.shared(), "season shared changed")
+	assert_eq(PLRepositoryNames.shared(), PLRepositoryNames.shared(), "names shared changed")
+	assert_eq(PLRepositoryClubs.shared(), PLRepositoryClubs.shared(), "clubs shared changed")
 	assert_eq(PLRepositoryDoors.shared(), PLRepositoryDoors.shared(), "doors shared changed")
 	assert_eq(PLRepositoryPlayers.shared(), PLRepositoryPlayers.shared(), "players shared changed")
 	assert_eq(PLRepositoryCatalogue.shared(), PLRepositoryCatalogue.shared(), "catalogue shared changed")
+
+
+func test_narrow_names_cache_hits_and_clears() -> void:
+	var club_id := str(_pl_clubs()[0])
+	var name := PLRepositoryNames.shared().club_name(club_id)
+	PLDatabase.query_count = 0
+	assert_eq(PLRepositoryNames.shared().club_name(club_id), name,
+		"a warm narrow club name changed")
+	assert_eq(PLDatabase.query_count, 0, "a warm narrow club name re-queried")
+	PLRepositoryNames.shared().invalidate()
+	PLDatabase.query_count = 0
+	PLRepositoryNames.shared().club_name(club_id)
+	assert_gt(PLDatabase.query_count, 0, "narrow invalidate left the club name cache warm")
+
+
+func test_narrow_clubs_invalidate_clears_inherited_names() -> void:
+	var club_id := str(_pl_clubs()[0])
+	PLRepositoryClubs.shared().club_name(club_id)
+	PLDatabase.query_count = 0
+	PLRepositoryClubs.shared().club_name(club_id)
+	assert_eq(PLDatabase.query_count, 0, "a warm inherited club name re-queried")
+	PLRepositoryClubs.shared().invalidate()
+	PLDatabase.query_count = 0
+	PLRepositoryClubs.shared().club_name(club_id)
+	assert_gt(PLDatabase.query_count, 0, "a narrow clubs invalidate left the name cache warm")
 
 
 func test_invalidate_caches_bumps_the_epoch_without_closing() -> void:

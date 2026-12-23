@@ -1,0 +1,145 @@
+class_name PLRepositoryNames
+extends "res://scripts/data/pl_repository_season.gd"
+
+static var _names_shared: PLRepositoryNames = null
+
+var _player_names := {}
+var _club_names := {}
+var _manager_names := {}
+var _club_competitions := {}
+var _club_countries := {}
+var _epoch := -1
+
+
+static func shared() -> PLRepositoryNames:
+	if _names_shared == null:
+		_names_shared = PLRepositoryNames.new()
+	return _names_shared
+
+
+func _sync_epoch() -> void:
+	if _epoch != PLDatabase.db_epoch:
+		invalidate()
+		_epoch = PLDatabase.db_epoch
+
+
+func invalidate() -> void:
+	_player_names.clear()
+	_club_names.clear()
+	_manager_names.clear()
+	_club_competitions.clear()
+	_club_countries.clear()
+
+
+func player_name(player_id: String) -> String:
+	if player_id == "":
+		return ""
+	_sync_epoch()
+	if _player_names.has(player_id):
+		return str(_player_names[player_id])
+	var found := str(PLDatabase.row(
+		"SELECT name FROM player WHERE id = ?;", [player_id]).get("name", ""))
+	if found != "":
+		_player_names[player_id] = found
+	return found
+
+
+func club_name(club_id: String) -> String:
+	if club_id == "":
+		return ""
+	_sync_epoch()
+	if _club_names.has(club_id):
+		return str(_club_names[club_id])
+	var found := str(PLDatabase.row(
+		"SELECT name FROM club WHERE id = ?;", [club_id]).get("name", ""))
+	if found != "":
+		_club_names[club_id] = found
+	return found
+
+
+func manager_name(manager_id: String) -> String:
+	if manager_id == "":
+		return ""
+	_sync_epoch()
+	if _manager_names.has(manager_id):
+		return str(_manager_names[manager_id])
+	var found := str(PLDatabase.row(
+		"SELECT name FROM manager WHERE manager_id = ?;",
+		[manager_id]).get("name", ""))
+	if found != "":
+		_manager_names[manager_id] = found
+	return found
+
+
+func club_country(club_id: String) -> String:
+	if club_id == "":
+		return ""
+	_sync_epoch()
+	if _club_countries.has(club_id):
+		return str(_club_countries[club_id])
+	var row := PLDatabase.row("SELECT country FROM club WHERE id = ?;", [club_id])
+	var found := str(row.get("country", ""))
+	if not row.is_empty() and found != "":
+		_club_countries[club_id] = found
+	return found
+
+
+func club_names_by_ids(ids: Array) -> Dictionary:
+	_sync_epoch()
+	var out := {}
+	for row in PLDatabase.select_in(
+			"SELECT id, name FROM club WHERE", "id", _unique_ids(ids)):
+		var id := str(row["id"])
+		var name := str(row["name"])
+		_club_names[id] = name
+		out[id] = name
+	return out
+
+
+func club_countries_by_ids(ids: Array) -> Dictionary:
+	_sync_epoch()
+	var out := {}
+	for row in PLDatabase.select_in(
+			"SELECT id, country FROM club WHERE", "id", _unique_ids(ids)):
+		var id := str(row["id"])
+		var country := str(row.get("country", ""))
+		if country != "":
+			_club_countries[id] = country
+		out[id] = country
+	return out
+
+
+func player_names_by_ids(ids: Array) -> Dictionary:
+	_sync_epoch()
+	var out := {}
+	for row in PLDatabase.select_in(
+			"SELECT id, name FROM player WHERE", "id", _unique_ids(ids)):
+		var id := str(row["id"])
+		var name := str(row["name"])
+		_player_names[id] = name
+		out[id] = name
+	return out
+
+
+func manager_names_by_ids(ids: Array) -> Dictionary:
+	_sync_epoch()
+	var out := {}
+	for row in PLDatabase.select_in(
+			"SELECT manager_id, name FROM manager WHERE", "manager_id", _unique_ids(ids)):
+		var id := str(row["manager_id"])
+		var name := str(row["name"])
+		_manager_names[id] = name
+		out[id] = name
+	return out
+
+
+static func _unique_ids(ids: Array) -> Array:
+	var unique: Array = []
+	var seen := {}
+	for raw in ids:
+		var id := str(raw)
+		if id == "" or seen.has(id):
+			continue
+		seen[id] = true
+		unique.append(id)
+	return unique
