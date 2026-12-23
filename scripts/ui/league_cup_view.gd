@@ -3,6 +3,7 @@ extends RefCounted
 
 
 const SEEN_KEY := "cup_draw_seen"
+const BYES_LISTED := 8
 
 
 static func stage_name(competition_id: String, round_id: String) -> String:
@@ -139,11 +140,35 @@ static func cup(season: LeagueSeason, competition_id: String, round_id: String) 
 	base["winner"] = str(LeagueCupState.honours(competition_id).get("winner_name", ""))
 	base["pending_draw"] = pending_draw(season, competition_id, chosen)
 	base["field"] = LeagueCupPools.field_line(season.save, competition_id)
+	if str(base["field"]) == "":
+		base["field"] = byes_line(season.save, competition_id)
 	base["inactive"] = false
 	base["draw"] = draw(season, competition_id, chosen)
 	base["interests"] = season.record.interest.interests() if season != null \
 		and season.record != null else []
 	return base
+
+
+static func byes_line(save: LeagueSave, competition_id: String) -> String:
+	var rounds := LeagueCup.rounds(competition_id)
+	var sources := LeagueCupPools.reading(save, competition_id)
+	for i in range(1, rounds.size()):
+		var round_id := str((rounds[i] as Dictionary).get("id", ""))
+		var late := LeagueCup.entrants(competition_id, round_id)
+		if late.is_empty():
+			continue
+		if late.size() > BYES_LISTED:
+			return ""
+		var round_name := stage_name(competition_id, round_id)
+		var parts: Array = []
+		for club_id in late:
+			var cell: Variant = sources.get(str(club_id), {})
+			var source := str((cell as Dictionary).get("source", "")) if cell is Dictionary else ""
+			var name := LeagueCup.name_of(str(club_id)).to_upper()
+			parts.append(name if source == "" else "%s · %s" % [name, source])
+		return "%d BYES TO %s  %s" % [late.size(), round_name,
+			"  /  ".join(PackedStringArray(parts))]
+	return ""
 
 
 static func finals_view(season: LeagueSeason, competition_id: String, base: Dictionary) -> Dictionary:
