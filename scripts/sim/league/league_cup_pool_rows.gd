@@ -12,7 +12,7 @@ const PAIR := {
 	"BSC": {"league": "JP", "cup": "CC", "role": "F"},
 	"SPP": {"league": "EKS", "cup": "PP", "role": "F"},
 }
-const UEFA := ["UCL", "UEL", "UECL"]
+const _UEFA := ["UCL", "UEL", "UECL"]
 const OPEN := {
 	"Germany": {"cup": "DFBP", "super": "DFLS", "steps": [
 		["BL", "R1", "TIER"], ["BL2", "R1", "TIER"], ["", "R1", "STUB SLOT"]]},
@@ -67,11 +67,11 @@ static func _open(spec: Dictionary, played_index: int, winners: Dictionary,
 	var rows: Array = []
 	for step in spec["steps"]:
 		var league_id := str(step[0])
-		var clubs: Array = _stubs(cup) if league_id == "" \
-			else _tier(league_id, played_index, str(spec.get("exclude", "")))
+		var clubs: Array = stubs(cup) if league_id == "" \
+			else tier(league_id, played_index, str(spec.get("exclude", "")))
 		for club_id in clubs:
-			rows.append(_row(cup, club_id, str(step[1]), str(step[2])))
-	rows.append_array(_pair(str(spec["super"]), played_index, winners, runners))
+			rows.append(row(cup, club_id, str(step[1]), str(step[2])))
+	rows.append_array(pair(str(spec["super"]), played_index, winners, runners))
 	return rows
 
 
@@ -82,7 +82,7 @@ static func places(played_index: int, league_id: String) -> Array:
 	return out
 
 
-static func _pair(competition_id: String, played_index: int, winners: Dictionary,
+static func pair(competition_id: String, played_index: int, winners: Dictionary,
 		runners: Dictionary) -> Array:
 	var spec: Dictionary = PAIR.get(competition_id, {})
 	if spec.is_empty():
@@ -110,8 +110,8 @@ static func _pair(competition_id: String, played_index: int, winners: Dictionary
 		return []
 	var role := str(spec["role"])
 	return [
-		_row(competition_id, champion, role, "%s 1ST" % str(spec["league"])),
-		_row(competition_id, other, role, source),
+		row(competition_id, champion, role, "%s 1ST" % str(spec["league"])),
+		row(competition_id, other, role, source),
 	]
 
 
@@ -135,7 +135,7 @@ static func supercup_rows(competition_id: String, league_id: String, league_labe
 		var club_id := str(clubs[i])
 		if club_id != "" and not used.has(club_id):
 			used[club_id] = true
-			slots[i] = _row(competition_id, club_id, "SF", str(sources[i]))
+			slots[i] = row(competition_id, club_id, "SF", str(sources[i]))
 	var cursor := 0
 	for i in range(sources.size()):
 		if slots[i] != null:
@@ -151,7 +151,7 @@ static func supercup_rows(competition_id: String, league_id: String, league_labe
 		if label_empty_slot or str(clubs[i]) != "":
 			var label := "%s %s" % [league_label, LeagueEuropeEntries.ordinal(cursor)]
 			source = "%s · %s" % [source, label]
-		slots[i] = _row(competition_id, fallback, "SF", source)
+		slots[i] = row(competition_id, fallback, "SF", source)
 	var rows: Array = []
 	for slot in slots:
 		if slot != null:
@@ -159,14 +159,14 @@ static func supercup_rows(competition_id: String, league_id: String, league_labe
 	return rows
 
 
-static func _tier(league_id: String, played_index: int, exclude := "") -> Array:
+static func tier(league_id: String, played_index: int, exclude := "") -> Array:
 	var present := {}
-	for row in PLDatabase.rows(
+	for entry in PLDatabase.rows(
 			"SELECT id, name, country FROM club WHERE competition_id = ? AND stub = 0;",
 			[league_id]):
-		if exclude != "" and str(row.get("country", "")) == exclude:
+		if exclude != "" and str(entry.get("country", "")) == exclude:
 			continue
-		present[str(row["id"])] = str(row["name"])
+		present[str(entry["id"])] = str(entry["name"])
 	var out: Array = []
 	for club_id in places(played_index, league_id):
 		if present.has(club_id):
@@ -178,15 +178,22 @@ static func _tier(league_id: String, played_index: int, exclude := "") -> Array:
 	return out
 
 
-static func _stubs(cup_id: String) -> Array:
+static func stubs(cup_id: String) -> Array:
 	var out: Array = []
-	for row in PLDatabase.rows(
+	for entry in PLDatabase.rows(
 			"SELECT id FROM club WHERE competition_id = ? AND stub = 1 ORDER BY id;", [cup_id]):
-		out.append(str(row["id"]))
+		out.append(str(entry["id"]))
 	return out
 
 
-static func _tail(clubs: Array, count: int) -> Dictionary:
+static func head(clubs: Array, count: int) -> Dictionary:
+	var out := {}
+	for i in range(mini(count, clubs.size())):
+		out[str(clubs[i])] = true
+	return out
+
+
+static func tail(clubs: Array, count: int) -> Dictionary:
 	var out := {}
 	var start := maxi(0, clubs.size() - count)
 	for i in range(start, clubs.size()):
@@ -194,5 +201,29 @@ static func _tail(clubs: Array, count: int) -> Dictionary:
 	return out
 
 
-static func _row(comp: String, club: String, role: String, source: String) -> Dictionary:
+static func filled_to(seed: Array, clubs: Array, need: int) -> Dictionary:
+	var out := {}
+	for club_id in seed:
+		out[str(club_id)] = true
+	for club_id in clubs:
+		if out.size() >= need:
+			break
+		out[str(club_id)] = true
+	return out
+
+
+static func uefa_entrants(association: String) -> Array:
+	var out: Array = []
+	for entry in PLDatabase.select_in(
+			"SELECT member_id FROM competition_member WHERE", "competition_id", _UEFA,
+			" AND member_kind = 'club' AND role NOT LIKE 'drop:%';"):
+		var club_id := str(entry.get("member_id", ""))
+		if LeagueUefa.association_of(club_id) != association:
+			continue
+		if not out.has(club_id):
+			out.append(club_id)
+	return out
+
+
+static func row(comp: String, club: String, role: String, source: String) -> Dictionary:
 	return {"comp": comp, "club": club, "role": role, "source": source}
