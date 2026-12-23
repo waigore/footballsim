@@ -15,13 +15,15 @@ const TRIGGER_KINDS := ["", "appearances_n", "club_promoted", "league_position",
 
 
 static func validate(save: LeagueSave, parent_id: String, loanee_id: String, player_id: String,
-		terms: Dictionary, date: String, exclude: String = "") -> Dictionary:
+		terms: Dictionary, date: String, exclude: String = "", windowed: bool = true) -> Dictionary:
 	if parent_id == "" or loanee_id == "" or player_id == "" or parent_id == loanee_id:
 		return fail(TERMS, "no move")
 	var index := _season_index(save)
-	var window := MarketWindows.allows(
-		MarketWindows.FEE, date, MarketWindows.country_of_club(_club(loanee_id)),
-		MarketWindows.country_of_club(_club(parent_id)))
+	var window := {"ok": true, "window_id": ""}
+	if windowed:
+		window = MarketWindows.allows(
+			MarketWindows.FEE, date, MarketWindows.country_of_club(_club(loanee_id)),
+			MarketWindows.country_of_club(_club(parent_id)))
 	if not bool(window.get("ok", false)):
 		return fail("window_closed", str(window.get("reason", "window_closed")))
 	if int(MarketLoanRecords.count_in(loanee_id, index, exclude)) >= cap("cap_in", 6):

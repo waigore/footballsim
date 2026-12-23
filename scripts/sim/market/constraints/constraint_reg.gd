@@ -38,7 +38,7 @@ static func _from_bundle(bundle: Dictionary) -> Array:
 
 static func _registered() -> Array:
 	var out: Array = []
-	var sql := "SELECT d.id, d.to_club_id, COALESCE(p.club_id, '') AS at_club, "
+	var sql := "SELECT d.id, d.to_club_id, " + ConstraintCommon.HOME_CLUB + " AS at_club, "
 	sql += "COALESCE(c.club_id, '') AS contract_club, COALESCE(r.club_id, '') AS reg_club, "
 	sql += "COALESCE(b.competition_id, '') AS domestic FROM deal d "
 	sql += "LEFT JOIN player p ON p.id = d.player_id "

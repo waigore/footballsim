@@ -27,6 +27,17 @@
       ]
     },
     {
+      "id": "C-FEED-03",
+      "text": "Buy-and-loan-back is atomic: every loan-back record sits on a signed permanent sale and a return loan for the same player from the buyer back to the seller; while that loan is active the player is at the seller and holds exactly one active contract, with the buyer; and no signed sale that asked for a loan-back is left without its record, so a rolled-back commit leaves neither half behind.",
+      "tiers": [
+        "A",
+        "B",
+        "C"
+      ],
+      "scope": "network",
+      "owner": "feeder-network"
+    },
+    {
       "id": "C-FEED-04",
       "text": "Linked loans stay inside their ceilings: the active loans between a linked pair in a season never exceed the link's max_pair_loans (or the default pair cap when the link sets none), the link ceiling never exceeds four, and no club in a linked pair holds more active loans in or out than the global cap_in and cap_out.",
       "tiers": [

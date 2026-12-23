@@ -4,6 +4,33 @@ extends RefCounted
 
 const ID_SELL_ON := "C-FEED-05"
 const ID_RESIDENCY := "C-FEED-06"
+const ID_LOAN_BACK := "C-FEED-03"
+
+
+static func loan_back() -> Array:
+	var out: Array = []
+	if not MarketLoanBack.available():
+		return out
+	var contracts := {}
+	for row in PLDatabase.rows(
+			"SELECT player_id, club_id FROM player_contract WHERE status = 'active' "
+			+ "AND player_id IN (SELECT player_id FROM deal_loan_back);"):
+		var list: Array = contracts.get(str(row.get("player_id", "")), [])
+		list.append(str(row.get("club_id", "")))
+		contracts[str(row.get("player_id", ""))] = list
+	for row in PLDatabase.rows(
+			"SELECT b.deal_id, b.player_id, b.buyer_club_id, b.seller_club_id, d.state, d.kind, "
+			+ "d.from_club_id, d.to_club_id, d.player_id AS deal_player, l.parent_club_id, "
+			+ "l.loanee_club_id, l.player_id AS loan_player, l.status, p.club_id AS at_club "
+			+ "FROM deal_loan_back b LEFT JOIN deal d ON d.id = b.deal_id "
+			+ "LEFT JOIN player_loan l ON l.id = b.loan_id LEFT JOIN player p ON p.id = b.player_id;"):
+		out.append_array(_loan_back_row(row, contracts.get(str(row.get("player_id", "")), [])))
+	for row in PLDatabase.rows(
+			"SELECT id FROM deal WHERE state = 'signed' AND deal_terms LIKE '%\"loan_back\":true%' "
+			+ "AND id NOT IN (SELECT deal_id FROM deal_loan_back);"):
+		out.append(ConstraintDomain.breach(ID_LOAN_BACK,
+			"%s signed with a loan-back but holds no return loan" % str(row.get("id", ""))))
+	return out
 
 
 static func sell_on() -> Array:
@@ -63,6 +90,34 @@ static func residency() -> Array:
 		if nations.has(player_id) and rule != threshold:
 			out.append(ConstraintDomain.breach(ID_RESIDENCY,
 				"%s uses %d days but the rule says %d" % [key, threshold, rule]))
+	return out
+
+
+static func _loan_back_row(row: Dictionary, holders: Array) -> Array:
+	var out: Array = []
+	var deal_id := str(row.get("deal_id", ""))
+	var player_id := str(row.get("player_id", ""))
+	var buyer := str(row.get("buyer_club_id", ""))
+	var seller := str(row.get("seller_club_id", ""))
+	if str(row.get("state", "")) != MarketDealRecords.SIGNED \
+			or str(row.get("kind", "")) != MarketDeals.PERMANENT \
+			or str(row.get("from_club_id", "")) != seller or str(row.get("to_club_id", "")) != buyer \
+			or str(row.get("deal_player", "")) != player_id:
+		out.append(ConstraintDomain.breach(ID_LOAN_BACK,
+			"%s loan-back does not sit on a signed permanent sale" % deal_id))
+	if str(row.get("parent_club_id", "")) != buyer or str(row.get("loanee_club_id", "")) != seller \
+			or str(row.get("loan_player", "")) != player_id:
+		out.append(ConstraintDomain.breach(ID_LOAN_BACK,
+			"%s return loan does not run from buyer %s to seller %s" % [deal_id, buyer, seller]))
+	if str(row.get("status", "")) != MarketLoanRecords.ACTIVE:
+		return out
+	if str(row.get("at_club", "")) != seller:
+		out.append(ConstraintDomain.breach(ID_LOAN_BACK,
+			"%s is at %s during the loan-back, not %s" % [player_id,
+				str(row.get("at_club", "")), seller]))
+	if holders.size() != 1 or str(holders[0]) != buyer:
+		out.append(ConstraintDomain.breach(ID_LOAN_BACK,
+			"%s holds contracts %s, not one with %s" % [player_id, str(holders), buyer]))
 	return out
 
 

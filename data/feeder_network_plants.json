@@ -139,6 +139,36 @@
       "sql": [
         "INSERT INTO player_residency (player_id, association, days, threshold_days, checked_on, granted_on, nationality) VALUES ('plant-p', 'ESP', 800, 730, '2026-08-01', '2026-08-01', 'Spain');"
       ]
+    },
+    {
+      "name": "loan_back_orphan",
+      "expected": ["C-FEED-03"],
+      "scope": "network",
+      "sql": [
+        "INSERT INTO deal (id, kind, state, from_club_id, to_club_id, player_id, fee, sell_on, signed_on, deal_terms) VALUES ('plant-lb-1', 'permanent', 'signed', 'ENG-EVE1', 'ENG-ARS1', 'plant-p', 1000, 0, '2026-08-01', '{\"loan_back\":true}');"
+      ],
+      "alloy": {"broken": "loan_back_orphan"}
+    },
+    {
+      "name": "loan_back_wrong_parent",
+      "expected": ["C-FEED-03"],
+      "scope": "network",
+      "sql": [
+        "INSERT INTO deal (id, kind, state, from_club_id, to_club_id, player_id, fee, sell_on, signed_on, deal_terms) VALUES ('plant-lb-1', 'permanent', 'signed', 'ENG-EVE1', 'ENG-ARS1', 'plant-p', 1000, 0, '2026-08-01', '{\"loan_back\":true}');",
+        "INSERT INTO player_loan (id, player_id, parent_club_id, loanee_club_id, season_index, status) VALUES ('plant-lb-loan', 'plant-p', 'ENG-EVE1', 'ENG-ARS1', 0, 'returned');",
+        "INSERT INTO deal_loan_back (deal_id, loan_id, player_id, buyer_club_id, seller_club_id, until, created_on) VALUES ('plant-lb-1', 'plant-lb-loan', 'plant-p', 'ENG-ARS1', 'ENG-EVE1', '2027-05-30', '2026-08-01');"
+      ]
+    },
+    {
+      "name": "control_loan_back_returned",
+      "expected": ["C-FEED-03"],
+      "scope": "network",
+      "miss": true,
+      "sql": [
+        "INSERT INTO deal (id, kind, state, from_club_id, to_club_id, player_id, fee, sell_on, signed_on, deal_terms) VALUES ('plant-lb-1', 'permanent', 'signed', 'ENG-EVE1', 'ENG-ARS1', 'plant-p', 1000, 0, '2026-08-01', '{\"loan_back\":true}');",
+        "INSERT INTO player_loan (id, player_id, parent_club_id, loanee_club_id, season_index, status) VALUES ('plant-lb-loan', 'plant-p', 'ENG-ARS1', 'ENG-EVE1', 0, 'returned');",
+        "INSERT INTO deal_loan_back (deal_id, loan_id, player_id, buyer_club_id, seller_club_id, until, created_on) VALUES ('plant-lb-1', 'plant-lb-loan', 'plant-p', 'ENG-ARS1', 'ENG-EVE1', '2027-05-30', '2026-08-01');"
+      ]
     }
   ]
 }

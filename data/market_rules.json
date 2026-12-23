@@ -554,6 +554,8 @@
   "dev_loan_gap": 4,
   "dev_loan_max_age": 21,
   "dev_loan_parent_pct": 50,
+  "loan_back_min_age": 17,
+  "loan_back_max_age": 20,
   "corridors": {
    "ARG": ["ESP", "ITA", "POR", "BEL", "NED", "ENG", "AUT"],
    "BRA": ["POR", "ESP", "ENG", "FRA", "ITA", "NED", "BEL"],
