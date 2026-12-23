@@ -144,6 +144,8 @@ func _apply_market() -> void:
 	LineupSelection.apply_all()
 	trace.append("xi")
 	MarketFinanceFlows.roll(season.save, start)
+	if not _scoped() or hemisphere == SeasonHemisphere.EUROPE:
+		outcome["links"] = ClubLinkSeason.rollover(season.save, index, start)
 	trace.append("finance_roll")
 	outcome["applied"] = applied
 	outcome["lists"] = lists
