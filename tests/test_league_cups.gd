@@ -449,7 +449,7 @@ func test_the_continental_facade_reads_the_cup_round_spine() -> void:
 
 
 func test_every_competition_rule_reader_agrees_with_its_owner() -> void:
-	for row in PLRepository.shared().competitions():
+	for row in PLDatabase.rows("SELECT id FROM competition ORDER BY rowid;"):
 		var cid := str((row as Dictionary).get("id", ""))
 		assert_eq(LeagueCup.rules(cid), CompetitionRules.rules(cid), "%s rules drifted" % cid)
 		assert_eq(LeagueCup.kind(cid), CompetitionRules.kind(cid), "%s kind drifted" % cid)
