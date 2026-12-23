@@ -128,6 +128,8 @@ static func bid_note(bid: Dictionary, lead: bool, picked: String, ask: int) -> S
 	var parts := PackedStringArray()
 	if lead:
 		parts.append("LEAD")
+	if bool(bid.get("first_option", false)):
+		parts.append("FIRST OPTION")
 	if ask > 0:
 		var versus := ask_delta(int(bid.get("fee", 0)), ask)
 		if versus != "":
@@ -171,6 +173,9 @@ static func timeline(events: Array) -> Array:
 				right = reason_label(detail)
 			"block":
 				label = "BLOCKED"
+			"first_option":
+				label = "FIRST OPTION"
+				right = club_name(bidder)
 			_:
 				right = reason_label(detail)
 		out.append({"date": str(event.get("date", "")), "kind": kind, "label": label,
