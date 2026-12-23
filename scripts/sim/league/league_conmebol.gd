@@ -60,6 +60,10 @@ static func entrants(competition_id: String, round_id: String) -> Array:
 	return LeagueCup.entrants(competition_id, round_id)
 
 
+static func drops(competition_id: String, round_id: String) -> Array:
+	return CompetitionRules.drops(competition_id, round_id)
+
+
 static func has_stage(competition_id: String, round_id: String) -> bool:
 	if LeagueCup.has_round(competition_id, round_id):
 		return true
