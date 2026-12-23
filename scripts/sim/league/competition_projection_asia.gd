@@ -66,7 +66,4 @@ static func _place(pick_row: Dictionary, club: String, position: int, name: Stri
 
 
 static func ordinal(place: int) -> String:
-	var tail := "TH"
-	if place % 100 < 11 or place % 100 > 13:
-		tail = {1: "ST", 2: "ND", 3: "RD"}.get(place % 10, "TH")
-	return "%d%s" % [place, tail]
+	return LeagueEuropePicks.ordinal(place)

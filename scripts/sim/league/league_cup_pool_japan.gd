@@ -68,10 +68,7 @@ static func byes(played_index: int, top: Array, afc: Array = []) -> Array:
 static func place(position: int) -> String:
 	if position <= 0:
 		return "J1 LEAGUE"
-	var suffix := "TH"
-	if position <= 3:
-		suffix = ["ST", "ND", "RD"][position - 1]
-	return "J1 %d%s" % [position, suffix]
+	return "J1 %s" % LeagueEuropePicks.ordinal(position)
 
 
 static func stubs(tier: int) -> Array:
