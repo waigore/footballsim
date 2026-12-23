@@ -84,6 +84,15 @@ const TABLES := [
 	+ "max_pair_loans INTEGER NOT NULL DEFAULT 0, origin TEXT NOT NULL DEFAULT 'seed', "
 	+ "status TEXT NOT NULL DEFAULT 'active', created_on TEXT NOT NULL DEFAULT '', "
 	+ "ended_on TEXT NOT NULL DEFAULT '');",
+	"CREATE TABLE IF NOT EXISTS player_residency (player_id TEXT NOT NULL, "
+	+ "association TEXT NOT NULL, days INTEGER NOT NULL DEFAULT 0, "
+	+ "threshold_days INTEGER NOT NULL DEFAULT 0, checked_on TEXT NOT NULL DEFAULT '', "
+	+ "granted_on TEXT NOT NULL DEFAULT '', nationality TEXT NOT NULL DEFAULT '', "
+	+ "PRIMARY KEY (player_id, association));",
+	"CREATE TABLE IF NOT EXISTS deal_loan_back (deal_id TEXT PRIMARY KEY, "
+	+ "loan_id TEXT NOT NULL, player_id TEXT NOT NULL, buyer_club_id TEXT NOT NULL, "
+	+ "seller_club_id TEXT NOT NULL, until TEXT NOT NULL DEFAULT '', "
+	+ "created_on TEXT NOT NULL DEFAULT '');",
 ]
 
 const INDEXES := [

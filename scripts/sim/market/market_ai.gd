@@ -2,6 +2,9 @@ class_name MarketAi
 extends RefCounted
 
 
+const PROSPECT_SEVERITY := 0.5
+
+
 static func run_day(save: LeagueSave, day: String) -> Dictionary:
 	var out := {"signed": 0, "failed": 0, "cleared": 0, "wars_opened": 0, "joins": 0,
 		"skipped": 0}
@@ -52,6 +55,10 @@ static func _attempt(save: LeagueSave, day: String, club_id: String, seed_value:
 	if country == "" or not bool(MarketWindows.state(day, country).get("open", false)):
 		return {}
 	var profile := MarketNeeds.profile(club_id)
+	if MarketProspects.wants(club_id, seed_value, day):
+		var prospect := _prospect(save, day, club_id, int(profile.get("median", 0)), seed_value)
+		if not prospect.is_empty():
+			return prospect
 	var wants := MarketNeeds.wants(profile)
 	if wants.is_empty():
 		return {}
@@ -65,8 +72,8 @@ static func _attempt(save: LeagueSave, day: String, club_id: String, seed_value:
 	if budget <= 0:
 		return {}
 	var ceiling_ovr := _ceiling_ovr(profile, group)
-	var pick := _pick_candidate(save, day, club_id, group, ceiling_ovr, budget,
-		int(profile.get("median", 0)), seed_value)
+	var pick := _pick_from(MarketShortlist.candidates(save, day, club_id, group, ceiling_ovr),
+		day, club_id, budget)
 	if pick.is_empty():
 		return {}
 	return _deal(save, day, club_id, pick, severity_value, budget, seed_value)
@@ -84,9 +91,19 @@ static func _accept_shed_offer(club_id: String, _day: String) -> void:
 			MarketRepairMarks.unmark_available(str(player_id))
 
 
-static func _pick_candidate(save: LeagueSave, day: String, club_id: String, group: String,
-		ceiling_ovr: int, budget: int, median: int, seed_value: int) -> Dictionary:
-	var wanted := MarketShortlist.candidates(save, day, club_id, group, ceiling_ovr)
+static func _prospect(save: LeagueSave, day: String, club_id: String, median: int,
+		seed_value: int) -> Dictionary:
+	var budget := MarketNeeds.budget(club_id)
+	if budget <= 0:
+		return {}
+	var pick := _pick_from(MarketProspects.candidates(day, club_id, median, seed_value), day,
+		club_id, budget)
+	if pick.is_empty():
+		return {}
+	return _deal(save, day, club_id, pick, PROSPECT_SEVERITY, budget, seed_value)
+
+
+static func _pick_from(wanted: Array, day: String, club_id: String, budget: int) -> Dictionary:
 	var marks := _marked_everywhere()
 	wanted.sort_custom(func(a, b):
 		var mark_a := 0 if marks.has(str(a)) else 1
@@ -162,8 +179,10 @@ static func _deal(save: LeagueSave, day: String, club_id: String, pick: Dictiona
 	var terms := {
 		"kind": MarketDeals.PERMANENT, "fee": fee, "wage": wage,
 		"years": _years(seed_value, day, player_id),
-		"agent_fee": int(round(float(fee) * 0.05)), "signing_bonus": 0, "sell_on": 0.0,
+		"agent_fee": int(round(float(fee) * 0.05)), "signing_bonus": 0,
+		"sell_on": MarketPipeline.sell_on(seller, club_id, player, seed_value, day),
 		"clause_met": 1 if MarketAttribution.clause_met(player_id, fee) else 0,
+		"loan_back": MarketLoanBack.wants(player, seller, club_id),
 	}
 	if not _consents(day, club_id, player, current_wage, wage, seed_value):
 		return {}

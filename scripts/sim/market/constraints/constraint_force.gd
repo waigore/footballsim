@@ -64,7 +64,7 @@ static func _matrix(deal: Dictionary, deal_id: String) -> Array:
 
 static func _list(deal: Dictionary, deal_id: String) -> Array:
 	var out: Array = []
-	if str(deal.get("reg_state", "")) != "ineligible":
+	if not ["ineligible", "closed"].has(str(deal.get("reg_state", ""))):
 		out.append(ConstraintCommon.breach("C-FORCE-03",
 			"a forced deal past a full list registered the player (%s)" % str(
 				deal.get("reg_state", "")), deal_id))

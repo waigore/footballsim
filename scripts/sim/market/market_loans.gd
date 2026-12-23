@@ -16,7 +16,7 @@ static func propose(save_in: Variant, parent_id: String, loanee_id: String, play
 	elif save_in != null:
 		save = save_in.save as LeagueSave
 	var day := str(terms.get("start_date", date))
-	var index := 0
+	var index := int(terms.get("season_index", 0))
 	if save != null:
 		index = save.season_index()
 		if day == "":
@@ -44,7 +44,7 @@ static func propose(save_in: Variant, parent_id: String, loanee_id: String, play
 	return answer(id)
 
 
-static func seal(loan_id: String, date: String) -> Dictionary:
+static func seal(loan_id: String, date: String, windowed: bool = true) -> Dictionary:
 	var loan := MarketLoanRecords.load(loan_id)
 	if loan.is_empty():
 		return {"ok": false, "reason": "no_loan"}
@@ -52,7 +52,7 @@ static func seal(loan_id: String, date: String) -> Dictionary:
 		return answer(loan_id)
 	var verdict := MarketLoanRules.validate(null, str(loan.get("parent_club_id", "")),
 		str(loan.get("loanee_club_id", "")), str(loan.get("player_id", "")),
-		terms_of(loan), date, loan_id)
+		terms_of(loan), date, loan_id, windowed)
 	if not bool(verdict.get("ok", false)):
 		PLDatabase.execute("DELETE FROM player_loan WHERE id = ?;", [loan_id])
 		return {"ok": false, "loan": loan_id, "state": "failed",

@@ -537,6 +537,42 @@
    "scouting_pact": {"annual_fee": 0, "sell_on_rate": 0.15, "first_option": 0, "loan_wage_parent": 0, "max_pair_loans": 0}
   }
  },
+ "pipeline": {
+  "south_america": ["ARG", "BOL", "BRA", "CHI", "COL", "ECU", "PAR", "PER", "URU", "VEN"],
+  "europe": ["ALB", "AND", "ARM", "AUT", "AZE", "BEL", "BIH", "BLR", "BUL", "CRO", "CYP", "CZE", "DEN", "ENG", "ESP", "EST", "FIN", "FRA", "FRO", "GEO", "GER", "GIB", "GRE", "HUN", "IRL", "ISL", "ISR", "ITA", "KAZ", "KOS", "LIE", "LTU", "LUX", "LVA", "MDA", "MKD", "MLT", "MNE", "NED", "NIR", "NOR", "POL", "POR", "ROU", "SCO", "SMR", "SRB", "SUI", "SVK", "SVN", "SWE", "TUR", "UKR", "WAL"],
+  "sell_on_max_age": 22,
+  "sell_on_unlinked_min": 0.10,
+  "sell_on_unlinked_max": 0.20,
+  "sell_on_step": 0.05,
+  "prospect_share": 0.25,
+  "prospect_max_age": 21,
+  "prospect_potential_gap": 3,
+  "prospect_weights": {"multi_club": 3.0, "affiliation": 3.0, "scouting_pact": 2.0, "corridor": 1.5, "base": 1.0},
+  "bridge_leagues": ["ABL", "ER", "JP", "LL2", "LP1"],
+  "dev_loan_rate": 0.01,
+  "dev_loan_days": 300,
+  "dev_loan_gap": 4,
+  "dev_loan_max_age": 21,
+  "dev_loan_parent_pct": 50,
+  "loan_back_min_age": 17,
+  "loan_back_max_age": 20,
+  "corridors": {
+   "ARG": ["ESP", "ITA", "POR", "BEL", "NED", "ENG", "AUT"],
+   "BRA": ["POR", "ESP", "ENG", "FRA", "ITA", "NED", "BEL"],
+   "CHI": ["ESP", "ITA", "POR", "BEL", "NED", "ENG", "AUT"],
+   "COL": ["ESP", "ITA", "POR", "BEL", "NED", "ENG", "AUT"],
+   "ECU": ["ESP", "ITA", "POR", "BEL", "NED", "ENG", "AUT"],
+   "URU": ["ESP", "ITA", "POR", "BEL", "NED", "ENG", "AUT"]
+  },
+  "residency": {
+   "ESP": {"years": 2, "nationalities": ["AND", "ARG", "BOL", "BRA", "CHI", "COL", "CRC", "DOM", "ECU", "EQG", "GUA", "HON", "MEX", "PAN", "PAR", "PER", "PHI", "PUR", "SLV", "URU", "VEN"]},
+   "POR": {"years": 5},
+   "BEL": {"years": 5},
+   "NED": {"years": 5},
+   "ITA": {"years": 5},
+   "FRA": {"years": 5}
+  }
+ },
  "clause": {
   "ask_multiple": 1.5
  },

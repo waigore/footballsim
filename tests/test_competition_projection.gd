@@ -373,36 +373,36 @@ func test_the_context_sheet_matches_the_describe_reads() -> void:
 
 func test_the_shared_acl_two_pass_down_follows_the_cup_state() -> void:
 	var order: Array = ["c1", "c2", "c3", "c4", "c5"]
-	assert_eq(CompetitionProjectionAfc.acl_two_holder(order, 3, false, "c9"), "c4",
+	assert_eq(CompetitionProjectionAsia.pass_down(order, 3, false, "c9"), "c4",
 		"cups off did not pass ACL Two down")
-	assert_eq(CompetitionProjectionAfc.acl_two_holder(order, 3, true, ""), "",
+	assert_eq(CompetitionProjectionAsia.pass_down(order, 3, true, ""), "",
 		"an undecided cup handed out ACL Two")
-	assert_eq(CompetitionProjectionAfc.acl_two_holder(order, 3, true, "c9"), "c9",
+	assert_eq(CompetitionProjectionAsia.pass_down(order, 3, true, "c9"), "c9",
 		"a qualified cup winner lost ACL Two")
-	assert_eq(CompetitionProjectionAfc.acl_two_holder(order, 3, true, "c2"), "c4",
+	assert_eq(CompetitionProjectionAsia.pass_down(order, 3, true, "c2"), "c4",
 		"a top-three winner did not pass ACL Two down")
-	assert_eq(CompetitionProjectionAfc.acl_two_holder(order.slice(0, 3), 3, false, ""), "",
+	assert_eq(CompetitionProjectionAsia.pass_down(order.slice(0, 3), 3, false, ""), "",
 		"a short table invented an ACL Two club")
 	assert_eq(CompetitionProjectionJapan.two_holder(order, 3, true, "c9"),
-		CompetitionProjectionAfc.acl_two_holder(order, 3, true, "c9"),
+		CompetitionProjectionAsia.pass_down(order, 3, true, "c9"),
 		"Japan does not read the shared pass-down")
 	assert_eq(CompetitionProjectionKorea.acl_two_club(order, 3, true, "c9"),
-		CompetitionProjectionAfc.acl_two_holder(order, 3, true, "c9"),
+		CompetitionProjectionAsia.pass_down(order, 3, true, "c9"),
 		"Korea does not read the shared pass-down")
 
 
 func test_the_projection_cup_helpers_guard_a_missing_season() -> void:
-	assert_false(CompetitionProjectionCups.cup_active(null, "EMPC"),
+	assert_false(CompetitionProjectionAsia.cup_on(null, "EMPC"),
 		"a null season reports an active cup")
-	assert_eq(CompetitionProjectionCups.cup_winner(null, "EMPC"), "",
+	assert_eq(CompetitionProjectionAsia.cup_winner(null, "EMPC"), "",
 		"a null season reports a cup winner")
-	assert_eq(CompetitionProjectionCups.cup_active(season, "EMPC"),
+	assert_eq(CompetitionProjectionAsia.cup_on(season, "EMPC"),
 		LeagueCupActive.ids(season.save).has("EMPC"),
 		"the active-cup helper disagrees with the cup list")
 
 
 func test_the_shared_afc_pick_has_one_shape() -> void:
-	var pick := CompetitionProjectionAfc.pick("ACLE", "PS", "PRELIMINARY STAGE / ACL2",
+	var pick := CompetitionProjectionAsia.pick("ACLE", "PS", "PRELIMINARY STAGE / ACL2",
 		"J1 4TH")
 	assert_eq(pick, {"comp": "ACLE", "round": "PS",
 		"round_label": "PRELIMINARY STAGE / ACL2", "reason": "J1 4TH",

@@ -59,8 +59,14 @@ static func networks() -> Array:
 static func club_moves(club_id: String, since_season: int) -> Array:
 	if club_id == "" or not PLDatabase.table_exists("deal"):
 		return []
+	return club_moves_for(club_id, ClubLinks.for_club(club_id), since_season)
+
+
+static func club_moves_for(club_id: String, links: Array, since_season: int) -> Array:
+	if club_id == "" or not PLDatabase.table_exists("deal") or links.is_empty():
+		return []
 	var partners: Array = []
-	for row in ClubLinks.for_club(club_id):
+	for row in links:
 		var other := str(row.get("feeder_club_id", ""))
 		if other == club_id:
 			other = str(row.get("parent_club_id", ""))

@@ -5,7 +5,7 @@ extends RefCounted
 const LEAGUE := "KL1"
 const SECOND := "KL2"
 const KOREA_CUP := "KORC"
-const BANNER := CompetitionProjectionAfc.DISPLAY
+const BANNER := CompetitionProjectionAsia.DISPLAY
 const TIEBREAK := [
 	"K LEAGUE · GOALS SCORED BEFORE GOAL DIFFERENCE, THEN WINS",
 	"HEAD-TO-HEAD ONLY ONCE EVERY TIED PAIR HAS MET EQUALLY HOME AND AWAY",
@@ -82,49 +82,42 @@ static func slots(rules: Dictionary) -> Vector2i:
 
 static func entries(season: LeagueSeason, rows: Array) -> Dictionary:
 	var band := slots(season.save.rules_for(LEAGUE) if season != null else {})
-	var order: Array = rows.map(func(row: Dictionary) -> String: return str(row.get("club_id", "")))
-	var out: Dictionary = {}
-	for place in range(mini(band.x + band.y, order.size())):
-		var stage := "LS" if place < band.x else "PS"
-		var label := "LEAGUE STAGE" if place < band.x else "PRELIMINARY STAGE / ACL2"
-		var reason := "K LEAGUE 1 TOP %d" % band.x if place < band.x \
-			else "K LEAGUE 1 %s · A DEFEAT DROPS TO ACL TWO" % ordinal(place + 1)
-		out[order[place]] = CompetitionProjectionAfc.pick("ACLE", stage, label, reason)
-	var holder := cup_holder(season)
-	var acl_two := acl_two_club(order, band.x + band.y, cup_running(season), holder)
+	var order := CompetitionProjectionAsia.ids(rows)
+	var out := CompetitionProjectionAsia.seeded_entries(order, band.x, band.y,
+		"K LEAGUE 1 TOP %d" % band.x, "K LEAGUE 1")
+	var acl_two := acl_two_club(order, band.x + band.y, cup_running(season), cup_holder(season))
 	if acl_two != "" and not out.has(acl_two):
-		var why := "KOREA CUP WINNER" if acl_two == holder else "PASSED DOWN THE TABLE"
-		out[acl_two] = CompetitionProjectionAfc.pick("ACL2", "GS", "GROUP STAGE", why)
+		out[acl_two] = CompetitionProjectionAsia.pick("ACL2", "GS", "GROUP STAGE",
+			"KOREA CUP WINNER" if acl_two == cup_holder(season)
+				else "PASSED DOWN THE TABLE")
 	return out
 
 
 static func acl_two_club(order: Array, seeded: int, running: bool, holder: String) -> String:
-	return CompetitionProjectionAfc.acl_two_holder(order, seeded, running, holder)
+	return CompetitionProjectionAsia.pass_down(order, seeded, running, holder)
 
 
 static func cup_running(season: LeagueSeason) -> bool:
-	return CompetitionProjectionCups.cup_active(season, KOREA_CUP)
+	return CompetitionProjectionAsia.cup_on(season, KOREA_CUP)
 
 
 static func cup_holder(season: LeagueSeason) -> String:
-	return CompetitionProjectionCups.cup_winner(season, KOREA_CUP)
+	return CompetitionProjectionAsia.cup_winner(season, KOREA_CUP)
 
 
 static func notes(season: LeagueSeason, rows: Array) -> Array:
 	var band := slots(season.save.rules_for(LEAGUE) if season != null else {})
 	var out: Array = [BANNER]
-	var running := cup_running(season)
-	var holder := cup_holder(season)
-	if not running:
+	if not cup_running(season):
 		out.append("KOREA CUP OFF · ACL TWO PASSES TO K LEAGUE 1 %s"
 			% ordinal(band.x + band.y + 1))
-	elif holder == "":
+	elif cup_holder(season) == "":
 		out.append("ACL TWO · KOREA CUP WINNER TO BE DECIDED")
 	elif rows.filter(func(row: Dictionary) -> bool:
-			return str(row.get("club_id", "")) == holder).is_empty():
-		out.append("ACL TWO · %s · KOREA CUP WINNER" % LeagueUefa.club_name(holder))
+			return str(row.get("club_id", "")) == cup_holder(season)).is_empty():
+		out.append("ACL TWO · %s · KOREA CUP WINNER" % LeagueUefa.club_name(cup_holder(season)))
 	return out
 
 
 static func ordinal(place: int) -> String:
-	return LeagueEuropePicks.ordinal(place)
+	return CompetitionProjectionAsia.ordinal(place)

@@ -8,7 +8,6 @@ const ELIGIBLE := "AUS"
 const ELITE := "ACLE"
 const TWO := "ACL2"
 const TOP := 3
-const DISPLAY := "ASIAN PLACES ARE DISPLAY ONLY · NO AFC COMPETITION IS PLAYED"
 
 
 static func applies(competition_id: String) -> bool:
@@ -20,38 +19,21 @@ static func entries(season: LeagueSeason, rows: Array) -> Dictionary:
 	var out: Dictionary = {}
 	var eligible := _eligible(rows)
 	if eligible.size() > 0:
-		out[eligible[0]] = pick(ELITE, "LS", "LEAGUE STAGE", "HIGHEST ELIGIBLE AUSTRALIAN CLUB")
+		out[eligible[0]] = CompetitionProjectionAsia.pick(ELITE, "LS", "LEAGUE STAGE",
+			"HIGHEST ELIGIBLE AUSTRALIAN CLUB")
 	if eligible.size() > 1:
-		out[eligible[1]] = pick(ELITE, "PO", "PLAY-OFF", "NEXT ELIGIBLE AUSTRALIAN CLUB")
+		out[eligible[1]] = CompetitionProjectionAsia.pick(ELITE, "PO", "PLAY-OFF",
+			"NEXT ELIGIBLE AUSTRALIAN CLUB")
 	var holder := two_holder(season, eligible)
 	if holder != "" and not out.has(holder):
 		var why := "AUSTRALIA CUP WINNER" if holder == cup_winner(season) \
 			else "PASSED DOWN THE LADDER"
-		out[holder] = pick(TWO, "GS", "GROUP STAGE", why)
+		out[holder] = CompetitionProjectionAsia.pick(TWO, "GS", "GROUP STAGE", why)
 	return out
 
 
 static func places(season: LeagueSeason, rows: Array) -> Array:
-	return listed(entries(season, rows), rows)
-
-
-static func listed(chosen: Dictionary, rows: Array) -> Array:
-	var picks := chosen.duplicate()
-	var out: Array = []
-	for row in rows:
-		var club := str((row as Dictionary).get("club_id", ""))
-		if picks.has(club):
-			out.append(_place(picks[club], club, int((row as Dictionary).get("position", 0)),
-				str((row as Dictionary).get("club_name", ""))))
-			picks.erase(club)
-	for club in picks:
-		out.append(_place(picks[club], str(club), 0, LeagueTie.club_name(str(club))))
-	return out
-
-
-static func _place(pick: Dictionary, club: String, position: int, name: String) -> Dictionary:
-	return {"position": position, "club": name, "club_id": club,
-		"reason": "%s %s" % [str(pick["comp"]), str(pick["round"])]}
+	return CompetitionProjectionAsia.listed(entries(season, rows), rows)
 
 
 static func two_holder(season: LeagueSeason, eligible: Array) -> String:
@@ -69,24 +51,15 @@ static func two_holder(season: LeagueSeason, eligible: Array) -> String:
 
 
 static func cup_on(season: LeagueSeason) -> bool:
-	return CompetitionProjectionCups.cup_active(season, CUP)
+	return CompetitionProjectionAsia.cup_on(season, CUP)
 
 
 static func cup_winner(season: LeagueSeason) -> String:
-	return CompetitionProjectionCups.cup_winner(season, CUP)
-
-
-static func acl_two_holder(order: Array, seeded: int, cups: bool, winner: String) -> String:
-	var passed := str(order[seeded]) if order.size() > seeded else ""
-	if not cups:
-		return passed
-	if winner == "":
-		return ""
-	return passed if order.slice(0, seeded).has(winner) else winner
+	return CompetitionProjectionAsia.cup_winner(season, CUP)
 
 
 static func notes(season: LeagueSeason, rows: Array) -> Array:
-	var out: Array = [DISPLAY]
+	var out: Array = [CompetitionProjectionAsia.DISPLAY]
 	for i in mini(TOP, rows.size()):
 		var club := str((rows[i] as Dictionary).get("club_id", ""))
 		if not _is_eligible(club):
@@ -104,10 +77,9 @@ static func notes(season: LeagueSeason, rows: Array) -> Array:
 
 static func _eligible(rows: Array) -> Array:
 	var out: Array = []
-	for row in rows:
-		var club := str((row as Dictionary).get("club_id", ""))
-		if _is_eligible(club):
-			out.append(club)
+	for club in CompetitionProjectionAsia.ids(rows):
+		if _is_eligible(str(club)):
+			out.append(str(club))
 	return out
 
 
@@ -119,8 +91,3 @@ static func _is_eligible(club_id: String) -> bool:
 static func _is_stub(club_id: String) -> bool:
 	return int(PLDatabase.row("SELECT stub FROM club WHERE id = ?;", [club_id])
 		.get("stub", 0)) == 1
-
-
-static func pick(comp: String, round_id: String, label: String, reason: String) -> Dictionary:
-	return {"comp": comp, "round": round_id, "round_label": label, "reason": reason,
-		"kind": "afc", "provisional": false}

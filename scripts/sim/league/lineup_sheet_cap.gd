@@ -15,7 +15,7 @@ static func limited(pool: Array, competition_id: String, association: String,
 	var foreign: Array = []
 	for raw in pool:
 		var player: Dictionary = raw
-		if _foreign(str(player.get("nationality", "")), association):
+		if _foreign(str(player.get("nationality", "")), association, str(player.get("id", ""))):
 			foreign.append(player)
 		else:
 			home.append(player)
@@ -47,13 +47,13 @@ static func sheet_breaches(competition_id: String, association: String, xi: Arra
 		var id := str(row.get("id", ""))
 		if id == "" or blocked.has(id):
 			continue
-		if not _foreign(str(row.get("nationality", "")), association):
+		if not _foreign(str(row.get("nationality", "")), association, id):
 			home += 1
 	var allowed := maxi(cap, MatchFloor.MIN_PLAYERS - home)
 	var fielded := 0
 	for raw in xi:
 		var row: Dictionary = raw
-		if _foreign(str(row.get("nationality", "")), association):
+		if _foreign(str(row.get("nationality", "")), association, str(row.get("id", ""))):
 			fielded += 1
 	if fielded <= allowed:
 		return []
@@ -68,7 +68,7 @@ static func _cap_for(competition_id: String, association: String, club_id: Strin
 	return cap_of(competition_id)
 
 
-static func _foreign(nationality: String, association: String) -> bool:
+static func _foreign(nationality: String, association: String, player_id: String = "") -> bool:
 	if association == MarketTurkey.ASSOCIATION:
 		return MarketTurkey.is_foreign(nationality, association)
-	return MarketEligibility.is_non_eu(nationality, association)
+	return MarketEligibility.is_non_eu(nationality, association, player_id)
