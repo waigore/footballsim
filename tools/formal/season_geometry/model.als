@@ -6,7 +6,7 @@ module season_geometry
 // Champion, Asian bands no New Zealand club holds, a J2 play-off that keeps
 // the higher seed through on a level tie and a balanced J1/J2 swap, Japanese
 // cup pools, K League promotion-relegation ties settled without away goals and
-// a staggered Korea Cup pool. A Club
+// a single-round Korea Cup pool. A Club
 // carries its league membership, its live European entries and its cup rounds.
 // A League carries the size it declares and the members it actually holds.
 
@@ -67,8 +67,7 @@ sig KTie extends Tie {
 }
 
 sig KorCup extends Cup {
-  stubs: set Club, kl1: set Club, kl2: set Club,
-  r1: set Club, r2: set Club, r3: set Club, r16: set Club
+  stubs: set Club, kl1: set Club, kl2: set Club, r32: set Club
 }
 
 fact populated { some l: League | l.active = True }
@@ -145,9 +144,8 @@ fact ge22 {
 
 // C-GEOM-23
 fact ge23 {
-  all k: KorCup | disj[k.stubs, k.kl1, k.kl2] and k.r1 in k.stubs and k.r2 = k.kl2
-    and k.r3 + k.r16 = k.kl1 and no k.r3 & k.r16 and #k.r16 <= 4
-    and k.entrants = k.r1 + k.r2 + k.r3 + k.r16
+  all k: KorCup | disj[k.stubs, k.kl1, k.kl2] and k.r32 = k.stubs + k.kl1 + k.kl2
+    and k.entrants = k.r32
 }
 
 // C-GEOM-01
@@ -199,8 +197,10 @@ assert C_GEOM_22 {
 
 // C-GEOM-23
 assert C_GEOM_23 {
-  all k: KorCup | k.entrants - k.stubs in k.kl1 + k.kl2 and no k.r1 & (k.kl1 + k.kl2)
-    and (all c: k.kl1 | one c & (k.r3 + k.r16)) and #k.r16 <= 4
+  all k: KorCup | k.entrants = k.stubs + k.kl1 + k.kl2
+    and disj[k.stubs, k.kl1, k.kl2]
+    and (all c: k.kl1 + k.kl2 | one c & k.r32)
+    and no k.stubs & (k.kl1 + k.kl2)
 }
 
 

@@ -129,24 +129,34 @@ func test_the_korea_cup_pool_and_the_split_read_clean_and_catch_drift() -> void:
 
 func test_a_synthetic_pool_reads_every_round_rule() -> void:
 	_fresh("synthetic")
-	var rounds := {"R1": [], "R2": [], "R3": [], "R16": []}
-	for row in PLDatabase.rows("SELECT id, competition_id FROM club WHERE competition_id IN "
-			+ "('KL1', 'KL2') AND stub = 0 ORDER BY competition_id, id;"):
-		var cid := str(row["competition_id"])
-		var key := "R2" if cid == "KL2" else ("R16" if rounds["R16"].size() < 4 else "R3")
-		rounds[key].append(str(row["id"]))
+	var field: Array = []
+	for row in PLDatabase.rows("SELECT id FROM club WHERE competition_id = 'KORC' "
+			+ "AND stub = 1 ORDER BY id;"):
+		field.append(str(row["id"]))
+	for row in PLDatabase.rows("SELECT id FROM club WHERE competition_id IN ('KL1', 'KL2') "
+			+ "AND stub = 0 ORDER BY competition_id, id;"):
+		field.append(str(row["id"]))
+	var rounds := {"R32": field}
 	assert_eq(GeometryKoreaScopes.pool_breaches(rounds, {}), [], "a clean pool was rejected")
 	assert_eq(GeometryKoreaScopes.pool_breaches({}, {}), [], "an unseeded cup was read")
-	var late: Dictionary = {}
-	for club in rounds["R16"]:
-		late[str(club)] = {"source": "K LEAGUE 1 3RD"}
-	assert_eq(_ids(GeometryKoreaScopes.pool_breaches(rounds, late)).size(), 4,
-		"late entrants from the wrong source were not caught")
+	var sources: Dictionary = {}
+	for row in PLDatabase.rows("SELECT id, stub, competition_id FROM club WHERE "
+			+ "competition_id IN ('KORC', 'KL1', 'KL2') AND (stub = 1 "
+			+ "OR competition_id IN ('KL1', 'KL2'));"):
+		var label := "STUB SLOT"
+		if int(row.get("stub", 0)) != 1:
+			label = "K LEAGUE 1" if str(row["competition_id"]) == "KL1" else "K LEAGUE 2"
+		sources[str(row["id"])] = {"source": label}
+	assert_eq(GeometryKoreaScopes.pool_breaches(rounds, sources), [], "a sourced pool was rejected")
+	var wrong: Dictionary = sources.duplicate(true)
+	wrong[str(field[0])] = {"source": "K LEAGUE 1"}
+	assert_eq(_ids(GeometryKoreaScopes.pool_breaches(rounds, wrong)).size(), 1,
+		"a stub from the wrong source was not caught")
 	var drift: Dictionary = rounds.duplicate(true)
-	drift["QF"] = [rounds["R3"][0]]
-	drift["R16"].pop_back()
+	drift["QF"] = [str(field[0])]
+	drift["R32"].pop_back()
 	assert_eq(_ids(GeometryKoreaScopes.pool_breaches(drift, {})), [CUP_ID, CUP_ID, CUP_ID],
-		"a pre-seeded quarter-final, a missing club and a short late round were not all caught")
+		"a pre-seeded quarter-final, a missing club and a short field were not all caught")
 
 
 func _bracket(rng: RandomNumberGenerator) -> Dictionary:

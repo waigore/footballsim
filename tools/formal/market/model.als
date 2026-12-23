@@ -614,11 +614,12 @@ assert C_ELIG_21 {
 check C_ELIG_21 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 0 Permit, 0 Clearance, 1 Sanction, 3 JNation, 2 PartnerNation, 1 OtherNation, 4 JComp, 2 JCup, 8 JPlayer, 3 JSheet, 5 Int
 
 // ---- K League matchday foreign cap (issue #2288) ----
-// A KSheet is one club's matchday squad: its competition, whether it is a
-// cross-tier promotion-relegation leg, and how many foreign and home players it
-// names. A cross-tier leg runs under K League 2, so both clubs read the cap of
-// four; the Korea Cup carries no cap; a club short of seven home players takes
-// the floor exception instead.
+// A KSheet is one club's matchday squad: its competition, its club's league
+// tier, whether it is a cross-tier promotion-relegation leg, and how many
+// foreign and home players it names. A cross-tier leg runs under K League 2,
+// so both clubs read the cap of four; in the Korea Cup each club keeps its
+// own league's cap and a stub has no tier; a club short of seven home players
+// takes the floor exception instead.
 
 abstract sig KComp {}
 one sig K1, K2, KCup extends KComp {}
@@ -626,7 +627,10 @@ one sig K1, K2, KCup extends KComp {}
 abstract sig KStage {}
 one sig KLeagueDay, KCross extends KStage {}
 
-abstract sig KSheet { kcomp: one KComp, kstage: one KStage, kforeign: one Int, khome: one Int }
+abstract sig KSheet {
+  kcomp: one KComp, ktier: lone KComp, kstage: one KStage,
+  kforeign: one Int, khome: one Int
+}
 lone sig KSheetA, KSheetB, KSheetC extends KSheet {}
 
 fun kcap[c: KComp]: set Int { c = K1 => 5 else (c = K2 => 4 else none) }
@@ -639,6 +643,8 @@ fact ksheets { all s: KSheet | s.kforeign >= 0 and s.khome >= 0 and s.khome <= 2
 fact kleague22 {
   all s: KSheet | s.kstage = KCross implies s.kcomp = K2
   all s: KSheet | some kcap[s.kcomp] implies s.kforeign <= kceil[kcap[s.kcomp], s.khome]
+  all s: KSheet | s.kcomp = KCup and some s.ktier and some kcap[s.ktier] implies
+    s.kforeign <= kceil[kcap[s.ktier], s.khome]
 }
 
 // C-ELIG-22
@@ -647,6 +653,10 @@ assert C_ELIG_22 {
   all s: KSheet | (s.kcomp = K1 and s.kstage = KLeagueDay) implies
     s.kforeign <= kceil[5, s.khome]
   all s: KSheet | s.kcomp = K2 implies s.kforeign <= kceil[4, s.khome]
+  all s: KSheet | (s.kcomp = KCup and s.ktier = K1) implies
+    s.kforeign <= kceil[5, s.khome]
+  all s: KSheet | (s.kcomp = KCup and s.ktier = K2) implies
+    s.kforeign <= kceil[4, s.khome]
 }
 
 check C_ELIG_22 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration, 2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 8 Int, 0 Permit, 0 Clearance, 1 Sanction, 0 JPlayer, 0 JSheet, 0 JCup, 0 PartnerNation, 0 OtherNation

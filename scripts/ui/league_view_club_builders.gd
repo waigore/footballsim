@@ -7,11 +7,11 @@ static func market_hub(screen: Object) -> Dictionary:
 
 
 static func market_deal(screen: Object) -> Dictionary:
-	return LeagueMarketView.deal(screen)
+	return LeagueMarketDealView.deal(screen)
 
 
 static func market_war(screen: Object) -> Dictionary:
-	return LeagueMarketView.war(screen)
+	return LeagueMarketWarView.war(screen)
 
 
 static func market_news(screen: Object) -> Dictionary:
