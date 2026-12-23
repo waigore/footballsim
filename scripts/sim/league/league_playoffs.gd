@@ -34,6 +34,8 @@ static func bracket_for(format: String) -> String:
 		return "czech"
 	if format == PolishPlayoff.FORMAT:
 		return "poland"
+	if format == KoreaPlayoff.FORMAT:
+		return "korea"
 	if format == JapanPlayoff.FORMAT:
 		return "japan"
 	return ""
@@ -64,6 +66,8 @@ static func build_for(bracket: String, season: LeagueSeason, competition_id: Str
 			return CzechBarrage.build(season, competition_id, rules)
 		"poland":
 			return PolishPlayoff.build(season, competition_id, rules)
+		"korea":
+			return KoreaPlayoff.build(season, competition_id, rules)
 		"japan":
 			return JapanPlayoff.build(season, competition_id, rules)
 	return build(season, competition_id)

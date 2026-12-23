@@ -244,6 +244,14 @@ func test_the_bracket_heads_and_ties_land_on_their_rects() -> void:
 	var first_tie: Dictionary = _of_kind(content, "tie")[0]
 	assert_eq((cards[0] as Control).position, (first_tie["rect"] as Rect2).position,
 		"a bracket tie left its rect")
+	assert_false((_shown(bracket.strip._head_subs)[0] as Label).text.contains("NEUTRAL"),
+		"a drawn round reads as neutral")
+	var neutral := _round(true, [_tie(0)])
+	neutral["venue"] = "AAMI Park, Melbourne"
+	bracket.bracket_layout(DESKTOP, {"name": "AUSTRALIA CUP", "rounds": [neutral], "ties": [],
+		"clubs": 2, "touch": false, "winner": ""})
+	assert_true((_shown(bracket.strip._head_subs)[0] as Label).text
+		.ends_with("NEUTRAL AAMI PARK"), "the neutral final lost its venue")
 
 
 func test_the_pools_shrink_back_when_a_round_closes() -> void:
