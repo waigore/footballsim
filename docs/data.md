@@ -37,7 +37,7 @@ Japan: ESPN `jpn.1` J1 plus curated J2 (20 clubs each, winter break), the
 ([DR-20261222-07](https://github.com/waigore/footballsim/wiki/dr-20261222-07)).
 
 South Korea: curated `KL1` (12, split after MD 33) and closed `KL2` (14,
-39 MDs) from `fc_sheet.csv`; the 62-club `KORC` over 36 stubs
+39 MDs) from `fc_sheet.csv`; the 32-club `KORC` over 6 stubs
 ([DR-20261222-08](https://github.com/waigore/footballsim/wiki/dr-20261222-08)).
 
 Sweden: curated `ASV`/`SUP` (16 each, 30 MDs) from `fc_sheet.csv`; 64-club
