@@ -103,6 +103,15 @@ static func force(deal_id: String, date: String) -> Dictionary:
 	return out
 
 
+static func loan_ids() -> Dictionary:
+	var out := {}
+	if not available():
+		return out
+	for row in PLDatabase.rows("SELECT loan_id FROM deal_loan_back;"):
+		out[str(row.get("loan_id", ""))] = true
+	return out
+
+
 static func of_deal(deal_id: String) -> Dictionary:
 	if deal_id == "" or not available():
 		return {}

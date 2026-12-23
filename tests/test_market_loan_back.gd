@@ -112,6 +112,11 @@ func test_force_buy_and_loan_back_commits_both_halves() -> void:
 	assert_eq(str(loan.get("parent_club_id", "")), england, "the loan parent is not the buyer")
 	assert_eq(str(loan.get("loanee_club_id", "")), brazil, "the loanee is not the seller")
 	assert_eq(int(loan.get("wage_loanee", -1)), 0, "the seller pays part of a loan-back wage")
+	var stop := MarketLoanObligations.season_end(season.save)
+	PLDatabase.execute("UPDATE player_loan SET end_date = ? WHERE id = ?;",
+		[FixtureCalendar.add_days(stop, 60), str(back.get("loan_id", ""))])
+	assert_false(MarketLoans.due(season.save, FixtureCalendar.add_days(stop, 1)).has(
+		str(back.get("loan_id", ""))), "the season end cut a loan-back short")
 	assert_eq(FeederPipelineChecks.loan_back(), [], "the loan-back breached C-FEED-03")
 	assert_eq(str(MarketLoanBack.force(deal_id, DATE).get("state", "")), "signed",
 		"a repeat force broke the signed deal")
