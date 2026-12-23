@@ -226,6 +226,31 @@ func test_a_finals_league_names_champions_premiers_and_asian_places() -> void:
 	assert_false(joined.contains("EUROPEAN PLACES"), "a closed league drew European places")
 
 
+func test_the_podium_heading_starts_below_the_header_bar() -> void:
+	var view := _view()
+	((view["summary"]["competitions"] as Array)[0] as Dictionary)["champion"] = {
+		"club": "Arsenal", "club_id": "ENG-ARS1", "points": 88}
+	var items: Array = sheet.layout(DESKTOP, view)
+	var stack := sheet.body.get_child(0) as VBoxContainer
+	var top: float = LeagueChrome.HEADER + LeaguePodiumBody.TOP_PAD
+	assert_almost_eq(stack.position.y, top, 0.01, "the podium heading sits under the header bar")
+	assert_gte(sheet.body.size.y, top + stack.size.y, "the podium body is shorter than its stack")
+	var y := top
+	var hero_y := -1.0
+	for child in stack.get_children():
+		if (child as Control).custom_minimum_size.y == LeaguePodiumBody.HERO_H:
+			hero_y = y
+			break
+		y += (child as Control).custom_minimum_size.y
+	assert_gt(hero_y, LeagueChrome.HEADER + 20.0, "the champion strip has no room for its heading")
+	var door_y := -1.0
+	for item in items:
+		if str((item as Dictionary).get("id", "")).ends_with("ENG-ARS1"):
+			door_y = ((item as Dictionary)["rect"] as Rect2).position.y
+			break
+	assert_almost_eq(door_y, hero_y, 0.01, "the champion door is off its drawn row")
+
+
 func test_a_j2_podium_lists_each_play_off_tie_and_the_level_rule() -> void:
 	var tie := {"label": "SEMI-FINAL 1", "home_name": "Shonan", "home_position": 3,
 		"home_goals": 1, "away_goals": 1, "away_name": "Albirex", "away_position": 6,

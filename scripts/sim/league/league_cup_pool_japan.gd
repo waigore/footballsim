@@ -11,28 +11,28 @@ const STUB_TIER := 3
 
 
 static func rows(played_index: int, afc: Array = []) -> Array:
-	var top := LeagueCupPoolRows._tier(TOP, played_index)
-	var second := LeagueCupPoolRows._tier(SECOND, played_index)
+	var top := LeagueCupPoolRows.tier(TOP, played_index)
+	var second := LeagueCupPoolRows.tier(SECOND, played_index)
 	var out: Array = []
 	var entry := league_round()
-	for club_id in LeagueCupPoolRows._stubs(EMPEROR):
-		out.append(LeagueCupPoolRows._row(EMPEROR, str(club_id), "R1", "STUB SLOT"))
+	for club_id in LeagueCupPoolRows.stubs(EMPEROR):
+		out.append(LeagueCupPoolRows.row(EMPEROR, str(club_id), "R1", "STUB SLOT"))
 	for club_id in top:
-		out.append(LeagueCupPoolRows._row(EMPEROR, str(club_id), entry, "J1 LEAGUE"))
+		out.append(LeagueCupPoolRows.row(EMPEROR, str(club_id), entry, "J1 LEAGUE"))
 	for club_id in second:
-		out.append(LeagueCupPoolRows._row(EMPEROR, str(club_id), entry, "J2 LEAGUE"))
+		out.append(LeagueCupPoolRows.row(EMPEROR, str(club_id), entry, "J2 LEAGUE"))
 	var seeded := byes(played_index, top, afc)
 	var order := LeagueCupPoolRows.places(played_index, TOP)
 	for club_id in seeded:
 		var source := "AFC ENTRANT" if afc.has(club_id) else place(order.find(club_id) + 1)
-		out.append(LeagueCupPoolRows._row(LEVAIN, str(club_id), "R2", source))
+		out.append(LeagueCupPoolRows.row(LEVAIN, str(club_id), "R2", source))
 	for club_id in top:
 		if not seeded.has(club_id):
-			out.append(LeagueCupPoolRows._row(LEVAIN, str(club_id), "R1", "J1 LEAGUE"))
+			out.append(LeagueCupPoolRows.row(LEVAIN, str(club_id), "R1", "J1 LEAGUE"))
 	for club_id in second:
-		out.append(LeagueCupPoolRows._row(LEVAIN, str(club_id), "R1", "J2 LEAGUE"))
+		out.append(LeagueCupPoolRows.row(LEVAIN, str(club_id), "R1", "J2 LEAGUE"))
 	for club_id in stubs(STUB_TIER):
-		out.append(LeagueCupPoolRows._row(LEVAIN, str(club_id), "R1", "J3 STUB SLOT"))
+		out.append(LeagueCupPoolRows.row(LEVAIN, str(club_id), "R1", "J3 STUB SLOT"))
 	return out
 
 
