@@ -136,6 +136,8 @@ static func stage_line(kind: String, detail: String, payload: Dictionary,
 		"interest_open":
 			return "Bid opened — %s entered the race" % buyer if buyer != "" else "Bid opened"
 		"bid_raised":
+			if code == "first_option":
+				return "FIRST OPTION — %s matched the lead" % buyer if buyer != "" else "FIRST OPTION"
 			return "Bid raised — %s improved their offer" % buyer if buyer != "" else "Bid raised"
 		"bid_withdrawn":
 			return "Bid withdrawn — %s left the race" % buyer if buyer != "" else "Bid withdrawn"
@@ -193,7 +195,7 @@ static func outcome_line(kind: String, detail: String, payload: Dictionary,
 		"interest_open":
 			return "Bidding open"
 		"bid_raised":
-			return "Bid raised"
+			return "FIRST OPTION · matched" if code == "first_option" else "Bid raised"
 		"bid_withdrawn":
 			return "Bid withdrawn"
 		"rumour":
