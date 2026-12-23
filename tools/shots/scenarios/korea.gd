@@ -87,6 +87,11 @@ class korea_shots extends "res://tools/shots/scenarios/japan.gd".japan_shots:
 			screen.click("nav:transfers")
 			await _frames(4)
 			print("WINDOWS day=%s KOR=%s" % [day, str(MarketWindows.state(day, "KOR"))])
+			for item in screen.body.content:
+				if str((item as Dictionary).get("id", "")) == "transfer:window:KOR":
+					var rect: Rect2 = (item as Dictionary)["rect"]
+					screen.body.scroll_to(maxf(rect.position.y - 300.0, 0.0))
+			await _frames(3)
 			await _shot("korea_transfers_" + day.substr(5, 2), 4)
 			await _back(screen, 1)
 		season.save.set_date(today)
