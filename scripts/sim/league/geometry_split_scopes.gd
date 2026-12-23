@@ -14,6 +14,7 @@ static func split_breaches() -> Array:
 	found.append_array(_greece())
 	found.append_array(_czech())
 	found.append_array(_austria())
+	found.append_array(_korea())
 	return found
 
 
@@ -221,39 +222,59 @@ static func _czech() -> Array:
 
 
 static func _austria() -> Array:
+	return _two_bands({"cid": AustrianSplit.ABL, "after": AustrianSplit.AFTER,
+		"pre": AustrianSplit.PRE, "band": AustrianSplit.BAND, "rounds": AustrianSplit.ROUNDS,
+		"legs": 2, "name": "Bundesliga", "labels": ["Championship Group", "Qualification Group"],
+		"lock": AustrianSplit.locked})
+
+
+static func _korea() -> Array:
+	return _two_bands({"cid": KoreanSplit.KL1, "after": int(KoreanSplit.SPEC["after"]),
+		"pre": int(KoreanSplit.SPEC["pre"]), "band": int(KoreanSplit.HALVES["top"]),
+		"rounds": int(KoreanSplit.HALVES["top"]) - 1, "legs": 1, "name": "K League 1",
+		"labels": ["Final A", "Final B"], "lock": KoreanSplit.locked})
+
+
+static func _two_bands(spec: Dictionary) -> Array:
 	var save := LeagueSave.current
-	if save == null or not save.ensure_open() or not save.actives.has(AustrianSplit.ABL):
+	var cid := str(spec["cid"])
+	var name := str(spec["name"])
+	if save == null or not save.ensure_open() or not save.actives.has(cid):
 		return []
 	var row := PLDatabase.row(
 		"SELECT COUNT(*) AS total, SUM(CASE WHEN status = 'played' THEN 1 ELSE 0 END) AS done "
 		+ "FROM league_fixture WHERE competition_id = ? AND matchday <= ?;",
-		[AustrianSplit.ABL, AustrianSplit.AFTER])
-	var lock := AustrianSplit.locked(save, AustrianSplit.ABL)
-	if int(row.get("total", 0)) == AustrianSplit.PRE \
-			and int(row.get("done", 0)) == AustrianSplit.PRE and lock.is_empty():
-		return [_split_breach("the Bundesliga field is complete but no group lock was written")]
+		[cid, int(spec["after"])])
+	var lock: Dictionary = (spec["lock"] as Callable).call(save, cid)
+	if int(row.get("total", 0)) == int(spec["pre"]) \
+			and int(row.get("done", 0)) == int(spec["pre"]) and lock.is_empty():
+		return [_split_breach("the %s field is complete but no group lock was written" % name)]
 	if lock.is_empty():
 		return []
 	var top: Array = lock.get("top", [])
 	var bottom: Array = lock.get("bottom", [])
-	if top.size() != AustrianSplit.BAND or bottom.size() != AustrianSplit.BAND:
-		return [_split_breach("the Bundesliga groups are not six and six")]
+	var band := int(spec["band"])
+	if top.size() != band or bottom.size() != band:
+		return [_split_breach("the %s groups are not %d and %d" % [name, band, band])]
 	var found: Array = []
 	for club_id in top:
 		if bottom.has(club_id):
-			found.append(_split_breach("%s sits in both Bundesliga groups" % str(club_id)))
+			found.append(_split_breach("%s sits in both %s groups" % [str(club_id), name]))
 	var post := PLDatabase.rows(
 		"SELECT home_club_id, away_club_id, matchday FROM league_fixture "
-		+ "WHERE competition_id = ? AND matchday > ?;", [AustrianSplit.ABL, AustrianSplit.AFTER])
+		+ "WHERE competition_id = ? AND matchday > ?;", [cid, int(spec["after"])])
 	if post.is_empty():
-		found.append(_split_breach("the Bundesliga split is locked but not installed"))
+		found.append(_split_breach("the %s split is locked but not installed" % name))
 		return found
 	for fx in post:
 		if top.has(str(fx["home_club_id"])) != top.has(str(fx["away_club_id"])):
-			found.append(_split_breach("%s and %s meet across the Bundesliga groups"
-				% [str(fx["home_club_id"]), str(fx["away_club_id"])]))
-	found.append_array(_band_faults("Championship Group", top, post, AustrianSplit.ROUNDS, 2))
-	found.append_array(_band_faults("Qualification Group", bottom, post, AustrianSplit.ROUNDS, 2))
+			found.append(_split_breach("%s and %s meet across the %s groups"
+				% [str(fx["home_club_id"]), str(fx["away_club_id"]), name]))
+	var labels: Array = spec["labels"]
+	found.append_array(_band_faults(str(labels[0]), top, post, int(spec["rounds"]),
+		int(spec["legs"])))
+	found.append_array(_band_faults(str(labels[1]), bottom, post, int(spec["rounds"]),
+		int(spec["legs"])))
 	return found
 
 
