@@ -389,6 +389,16 @@
       "scope": "eligibility"
     },
     {
+      "id": "C-ELIG-21",
+      "text": "J1 League and J2 League matchday squads obey the J.League foreign cap: J1 names at most five and J2 at most four foreign players, where Japanese players and the Partner Nations (Thailand, Vietnam, Myanmar, Cambodia, Singapore, Indonesia, Malaysia and Qatar) are not foreign; the Emperor's Cup and the Levain Cup carry no cap; a club with fewer than seven home players may add foreigners only up to the seven-player floor.",
+      "tiers": [
+        "A",
+        "B",
+        "C"
+      ],
+      "scope": "eligibility"
+    },
+    {
       "id": "C-REG-01",
       "text": "For every signed deal: active contract club = to_club_id = player.club_id, and a registration row exists in the buyer's domestic competition.",
       "tiers": [

@@ -11,7 +11,8 @@ const NATIONAL_QUOTAS := [
 
 static func ids() -> Array:
 	return ["C-ELIG-10", "C-ELIG-11", "C-ELIG-12", "C-ELIG-13", "C-ELIG-14", "C-ELIG-15",
-		"C-ELIG-16", "C-ELIG-17", "C-ELIG-18", "C-ELIG-19", "C-ELIG-20"]
+		"C-ELIG-16", "C-ELIG-17", "C-ELIG-18", "C-ELIG-19", "C-ELIG-20",
+		MarketJapan.ID]
 
 
 static func check(ctx: Dictionary) -> Array:
@@ -24,7 +25,7 @@ static func check(ctx: Dictionary) -> Array:
 			return _over_reads_registered() + _override_reads(ctx) + _broken_floors() \
 				+ _unlisted_with_room() + _stale_provisional(ctx) + _signed_reason() \
 				+ _override_release(ctx) + _released() + _subsequent_cap() \
-				+ _national_quotas()
+				+ _national_quotas() + MarketJapan.breaches(ctx)
 	return []
 
 
