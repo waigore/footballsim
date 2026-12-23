@@ -23,7 +23,8 @@ static func named_bench(club_id: String, data: Dictionary,
 
 static func _matchday_capped(club_id: String, data: Dictionary, available: Array,
 		bench_rules: Dictionary) -> Array:
-	var cap := int(bench_rules.get("matchday_non_eu_cap", -1))
+	var caps: Dictionary = bench_rules.get("matchday_non_eu_caps", {})
+	var cap := int(caps.get(club_id, bench_rules.get("matchday_non_eu_cap", -1)))
 	if cap < 0:
 		return available
 	var non_eu: Dictionary = (bench_rules.get("matchday_non_eu", {}) as Dictionary).get(club_id, {})

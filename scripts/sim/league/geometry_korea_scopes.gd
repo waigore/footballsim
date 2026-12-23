@@ -4,9 +4,10 @@ extends RefCounted
 
 const CTX := "korea_bracket"
 const KOREA_CUP := "KORC"
-const ENTRY := {"R1": "", "R2": "KL2", "R3": "KL1", "R16": "KL1"}
-const LATE_ROUND := "R16"
-const LATE_SOURCE := "K LEAGUE 1 TOP 4"
+const ENTRY_ROUND := "R32"
+const FIELD := 32
+const STUB_COUNT := 6
+const SOURCES := {"": "STUB SLOT", "KL2": "K LEAGUE 2", "KL1": "K LEAGUE 1"}
 const DIVISION := {"clubs": 14, "promotion_places": 1, "promotion_playoff_places": 4,
 	"relegation_places": 0}
 const ABOVE := {"clubs": 12, "relegation_places": 1, "relegation_playoff_places": 2}
@@ -124,39 +125,52 @@ static func cup_breaches() -> Array:
 static func pool_breaches(rounds: Dictionary, sources: Dictionary) -> Array:
 	if rounds.is_empty():
 		return []
-	var ids: Array = []
-	for key in rounds:
-		ids.append_array(rounds[key])
-	var league_of := {}
-	for row in PLDatabase.select_in("SELECT id, stub, competition_id FROM club WHERE", "id", ids):
-		league_of[str(row["id"])] = "" if int(row.get("stub", 0)) == 1 \
-			else str(row.get("competition_id", ""))
+	var field: Array = rounds.get(ENTRY_ROUND, [])
+	var info := {}
+	for row in PLDatabase.select_in("SELECT id, stub, competition_id FROM club WHERE", "id",
+			field):
+		info[str(row["id"])] = row
 	var found: Array = []
 	for key in rounds:
-		if not ENTRY.has(str(key)):
+		if str(key) != ENTRY_ROUND:
 			found.append(_cup("the Korea Cup pre-seeds %s" % str(key)))
-			continue
-		for club in rounds[key]:
-			if str(league_of.get(str(club), "?")) != str(ENTRY[key]):
-				found.append(_cup("%s enters the Korea Cup %s from %s" % [str(club), str(key),
-					str(league_of.get(str(club), "?"))]))
+	if field.size() != FIELD:
+		found.append(_cup("the Korea Cup seeds %d clubs, not %d" % [field.size(), FIELD]))
 	var entries := {}
-	for key in ["R2", "R3", LATE_ROUND]:
-		for club in rounds.get(key, []):
-			entries[str(club)] = int(entries.get(str(club), 0)) + 1
+	var stubs := 0
+	for club in field:
+		var key := str(club)
+		entries[key] = int(entries.get(key, 0)) + 1
+		if int(entries[key]) > 1:
+			found.append(_cup("%s enters the Korea Cup twice" % key))
+			continue
+		var row: Variant = info.get(key, {})
+		if not (row is Dictionary) or (row as Dictionary).is_empty():
+			found.append(_cup("%s enters the Korea Cup but is not a club" % key))
+			continue
+		var competition_id := str((row as Dictionary).get("competition_id", ""))
+		var league := ""
+		if int((row as Dictionary).get("stub", 0)) == 1:
+			stubs += 1
+			if competition_id != KOREA_CUP:
+				found.append(_cup("%s is not a Korea Cup stub" % key))
+		else:
+			league = competition_id
+			if league != "KL1" and league != "KL2":
+				found.append(_cup("%s enters the Korea Cup from %s" % [key, league]))
+		if not sources.is_empty():
+			var source_row: Variant = sources.get(key, {})
+			var source := str((source_row as Dictionary).get("source", "")) \
+				if source_row is Dictionary else ""
+			if source != str(SOURCES.get(league, "")):
+				found.append(_cup("%s enters the Korea Cup as %s" % [key, source]))
+	if stubs != STUB_COUNT:
+		found.append(_cup("the Korea Cup seeds %d stubs, not %d" % [stubs, STUB_COUNT]))
 	for row in PLDatabase.rows("SELECT id FROM club WHERE competition_id IN ('KL1', 'KL2') "
 			+ "AND stub = 0 ORDER BY id;"):
 		if int(entries.get(str(row["id"]), 0)) != 1:
 			found.append(_cup("%s enters the Korea Cup %d times" % [str(row["id"]),
 				int(entries.get(str(row["id"]), 0))]))
-	var late: Array = rounds.get(LATE_ROUND, [])
-	if late.size() != 4:
-		found.append(_cup("the Korea Cup seeds %d K League 1 clubs late, not four" % late.size()))
-	for club in late:
-		var row: Variant = sources.get(str(club), {})
-		var source := str((row as Dictionary).get("source", "")) if row is Dictionary else ""
-		if not sources.is_empty() and source != LATE_SOURCE:
-			found.append(_cup("%s enters the round of 16 as %s" % [str(club), source]))
 	return found
 
 

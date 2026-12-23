@@ -225,7 +225,7 @@
   },
   {
    "id": "C-GEOM-23",
-   "text": "The Korea Cup pool is a valid geometry: where `KORC` is seeded, round one holds only stub slots, round two every K League 2 club, round three every K League 1 club bar the four late entrants, and the round of 16 exactly four K League 1 clubs, each entered as a previous K League 1 top-four finisher; every K League 1 club enters once, no other round is pre-seeded, the field is 62 clubs, and South Korea ships no super cup.",
+   "text": "The Korea Cup pool is a valid geometry: where `KORC` is seeded, the round of 32 holds every K League 1 club and every K League 2 club once plus six K3/K4 stub slots; no other round is pre-seeded, the field is 32 clubs, and South Korea ships no super cup.",
    "tiers": [
     "A",
     "B",

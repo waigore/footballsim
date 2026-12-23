@@ -48,7 +48,9 @@ func test_the_seed_ships_k_league_1_and_2() -> void:
 		assert_eq(str(rules.get("cycle", "")), "korea", "%s lost its Korean cycle" % cid)
 		var order: Array = rules.get("tiebreak_order", [])
 		assert_eq(order.slice(0, 3), ["points", "gf", "gd"], "%s ranks goals in the wrong order" % cid)
-		assert_eq(order.back(), "lots", "%s does not end its ladder on lots" % cid)
+		assert_eq(order.back(), "club_name", "%s does not end its ladder on club name" % cid)
+		assert_true(bool(rules.get("h2h_both_legs", false)),
+			"%s lost its equal home-and-away head-to-head gate" % cid)
 		var fixtures := PLDatabase.row(
 			"SELECT COUNT(*) AS n FROM fixture WHERE competition_id = ?;", [cid])
 		assert_eq(int(fixtures["n"]), int(shape[1]), "%s seeded the wrong fixture count" % cid)
@@ -72,20 +74,24 @@ func test_every_k_league_club_hosts_a_fair_share() -> void:
 				"%s hosts %d %s games" % [str(row["home"]), int(row["n"]), cid])
 
 
-func test_the_korea_cup_seeds_sixty_two() -> void:
+func test_the_korea_cup_seeds_thirty_two() -> void:
 	var rules := _comp_rules("KORC")
 	assert_eq(str(rules.get("kind", "")), "cup", "the Korea Cup is not a cup")
-	assert_eq((rules.get("rounds", []) as Array).size(), 7, "the Korea Cup is not seven rounds")
-	assert_eq(_members("KORC", "R1").size(), 36, "round one is not the 36 stubs")
-	var second := _members("KORC", "R2")
-	assert_eq(second.size(), 14, "round two is not the K League 2 clubs")
-	for club_id in second:
-		assert_eq(_competition_of(club_id), "KL2", "%s is not a K League 2 club" % club_id)
-	var late: Array = _members("KORC", "R3") + _members("KORC", "R16")
-	assert_eq(_members("KORC", "R16").size(), 4, "the Korea Cup does not hold four clubs back")
-	assert_eq(late.size(), 12, "the K League 1 entry is not twelve clubs")
-	for club_id in late:
-		assert_eq(_competition_of(club_id), "KL1", "%s is not a K League 1 club" % club_id)
+	assert_eq((rules.get("rounds", []) as Array).size(), 5, "the Korea Cup is not five rounds")
+	var field := _members("KORC", "R32")
+	assert_eq(field.size(), 32, "the round of 32 is not thirty-two clubs")
+	var stubs := 0
+	for club_id in field:
+		var cid := _competition_of(club_id)
+		if cid == "KORC":
+			stubs += 1
+		else:
+			assert_true(cid == "KL1" or cid == "KL2",
+				"%s is not a Korean league club" % club_id)
+	assert_eq(stubs, 6, "the Korea Cup does not seed six stubs")
+	for cid in ["KL1", "KL2"]:
+		for club_id in _club_ids(cid):
+			assert_true(field.has(club_id), "%s missed the Korea Cup" % club_id)
 
 
 func test_the_korean_market_rows_ship() -> void:
