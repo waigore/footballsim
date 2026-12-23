@@ -16,9 +16,29 @@ static func league_cap(competition_id: String) -> int:
 	return MarketNonEu.matchday_cap(competition_id)
 
 
-static func sheet_cap(competition_id: String, stage: String) -> int:
+static func cup_cap_for_league(competition_id: String) -> int:
+	return int(CAPS.get(competition_id, -1))
+
+
+static func cup_cap(club_id: String) -> int:
+	if club_id == "":
+		return -1
+	return cup_cap_for_league(PLRepository.competition_of(club_id))
+
+
+static func cap_for(competition_id: String, club_id: String = "", stage: String = "") -> int:
 	if stage == CROSS_STAGE:
 		return cross_cap()
+	if competition_id == CUP:
+		return cup_cap(club_id)
+	return league_cap(competition_id)
+
+
+static func sheet_cap(competition_id: String, stage: String, club_id: String = "") -> int:
+	if stage == CROSS_STAGE:
+		return cross_cap()
+	if competition_id == CUP:
+		return cup_cap(club_id)
 	return league_cap(competition_id)
 
 
@@ -63,7 +83,10 @@ static func rule_breaches() -> Array:
 			out.append(ConstraintCommon.breach(ID, "%s reads a foreign cap of %d against %d"
 				% [competition_id, league_cap(competition_id), expected]))
 	if league_cap(CUP) >= 0:
-		out.append(ConstraintCommon.breach(ID, "the Korea Cup reads a foreign cap"))
+		out.append(ConstraintCommon.breach(ID, "the Korea Cup reads one foreign cap"))
+	if cup_cap_for_league(CUP) >= 0 or cup_cap_for_league("KL1") != int(CAPS["KL1"]) \
+			or cup_cap_for_league("KL2") != int(CAPS["KL2"]):
+		out.append(ConstraintCommon.breach(ID, "the Korea Cup clubs do not keep their league caps"))
 	if cross_cap() != CROSS_CAP or league_cap(TIE_TIER) != CROSS_CAP:
 		out.append(ConstraintCommon.breach(ID, "the promotion-relegation ties read cap %d under %s"
 			% [cross_cap(), TIE_TIER]))
@@ -74,7 +97,8 @@ static func rule_breaches() -> Array:
 
 static func squad_breaches(sheet: Dictionary) -> Array:
 	var named: Array = sheet.get("named", [])
-	var cap := sheet_cap(str(sheet.get("competition_id", "")), str(sheet.get("stage", "")))
+	var cap := sheet_cap(str(sheet.get("competition_id", "")), str(sheet.get("stage", "")),
+		str(sheet.get("club_id", "")))
 	if cap < 0:
 		return []
 	var home := int(sheet.get("home", named.size() - foreigners(named)))

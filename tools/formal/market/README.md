@@ -103,6 +103,7 @@ counterexample fails the job.
 | `broken/elig_uefa_season.als` | C-ELIG-09 |
 | `broken/elig_jleague_bench_cap.als` | C-ELIG-21 |
 | `broken/elig_kleague_cross_cap.als` | C-ELIG-22 |
+| `broken/elig_kleague_cup_cap.als` | C-ELIG-22 |
 
 ## Run
 
