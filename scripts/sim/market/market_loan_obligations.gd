@@ -7,11 +7,12 @@ static func due(save: LeagueSave, date: String) -> Array:
 	if not MarketLoans.available() or date == "":
 		return out
 	var stop := season_end(save)
+	var kept := MarketLoanBack.loan_ids()
 	for loan in MarketLoanRecords.all_active():
 		var end := str(loan.get("end_date", ""))
 		if end == "":
 			continue
-		if stop != "" and stop < end:
+		if stop != "" and stop < end and not kept.has(str(loan.get("id", ""))):
 			end = stop
 		if date >= end:
 			out.append(str(loan.get("id", "")))

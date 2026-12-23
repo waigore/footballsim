@@ -135,6 +135,9 @@ static func terms_of(war: Dictionary, bid: Dictionary) -> Dictionary:
 		"signing_bonus": int(bid.get("signing_bonus", 0)),
 		"sell_on": float(bid.get("sell_on", 0.0)),
 		"war_id": str(war.get("id", "")),
+		"loan_back": MarketLoanBack.wants(
+			PLRepository.shared().player(str(war.get("player_id", ""))),
+			str(war.get("from_club_id", "")), str(bid.get("buyer_id", ""))),
 	}
 
 

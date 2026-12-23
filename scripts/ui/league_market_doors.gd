@@ -145,6 +145,14 @@ static func ask_copy(screen: Object, verb: String) -> Dictionary:
 				"body": "%s signs for %s." % [
 					LeagueMarketView.player_name(player_of(deal)),
 					LeagueMarketView.club_name(club_of(deal))], "ok": "FORCE"}
+		"forceback":
+			var sale := LeagueMarketView.deal(screen)
+			return {"rest": str(screen.deal_id), "title": "FORCE BUY + LOAN BACK?",
+				"body": "%s signs for %s and goes straight back to %s on loan." % [
+					LeagueMarketView.player_name(player_of(sale)),
+					LeagueMarketView.club_name(club_of(sale)),
+					LeagueMarketView.club_name(str((sale.get("deal", {}) as Dictionary).get(
+						"from_club_id", "")))], "ok": "FORCE"}
 		"block":
 			return {"rest": str(screen.deal_id), "title": "BLOCK THE DEAL?",
 				"body": "The deal is refused and the player stays where he is.", "ok": "BLOCK"}
@@ -231,6 +239,8 @@ static func god(screen: Object, rest: String) -> void:
 	match verb:
 		"force":
 			out = MarketDeals.force(deal_id, date)
+		"forceback":
+			out = MarketLoanBack.force(deal_id, date)
 		"block":
 			out = MarketDeals.block(deal_id, date)
 		"recall":
