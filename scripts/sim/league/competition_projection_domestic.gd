@@ -242,11 +242,7 @@ static func notes(competition_id: String, rules: Dictionary) -> Array:
 		out.append("PZPN HEAD-TO-HEAD · NO DECIDER MATCH")
 		if str(rules.get("playoff_format", "")) == PolishPlayoff.FORMAT:
 			out.append("I LIGA · 3RD–6TH SINGLE-LEG PLAY-OFFS · HIGHER SEED HOSTS")
-	if LeagueTiers.country_of(competition_id) == "Japan":
-		out.append("J.LEAGUE HEAD-TO-HEAD · ONLY ONCE BOTH MEETINGS ARE PLAYED")
-		if str(rules.get("playoff_format", "")) == JapanPlayoff.FORMAT:
-			out.append("J2 · 3RD–6TH SINGLE-LEG PLAY-OFFS · HIGHER SEED HOSTS "
-				+ "· LEVEL AFTER 90 → HIGHER SEED · NO EXTRA TIME OR PENALTIES")
+	out.append_array(CompetitionProjectionJapan.rule_notes(competition_id, rules))
 	var gap := FixtureBreak.span(rules)
 	if not gap.is_empty():
 		out.append("WINTER BREAK · %s – %s · NO LEAGUE FIXTURES" % [
