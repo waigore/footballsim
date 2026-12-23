@@ -79,10 +79,31 @@ static func read(competition_id: String = "") -> Dictionary:
 		row = PLDatabase.row("SELECT * FROM league_rules ORDER BY rowid LIMIT 1;")
 	else:
 		row = PLDatabase.row("SELECT * FROM league_rules WHERE competition_id = ?;", [competition_id])
+	if row.is_empty() and competition_id != "" \
+			and not shipped(competition_id):
+		var custom := declared(competition_id)
+		custom["competition_id"] = competition_id
+		custom["calendar_mode"] = "generated"
+		return normalize(custom)
 	if row.is_empty():
 		return LeagueRulesTemplates.defaults(
 			"generated", "", competition_id if competition_id != "" else "PL")
 	return normalize(row)
+
+
+static func shipped(competition_id: String) -> bool:
+	return LeagueRulesTemplates.TEMPLATES.has(competition_id) \
+		or LeagueRulesTemplatesCalendar.TEMPLATES.has(competition_id)
+
+
+static func declared(competition_id: String) -> Dictionary:
+	if competition_id == "" or shipped(competition_id):
+		return LeagueRulesTemplates.template(competition_id)
+	var out: Dictionary = LeagueRulesTemplates.DEFAULTS.duplicate(true)
+	var stored := CompetitionRules.rules(competition_id)
+	for key in stored.keys():
+		out[key] = stored[key]
+	return out
 
 
 static func read_all() -> Dictionary:
@@ -97,7 +118,7 @@ static func normalize(raw: Dictionary) -> Dictionary:
 	var out: Dictionary = LeagueRulesTemplates.DEFAULTS.duplicate(true)
 	var competition_id := str(raw.get("competition_id", ""))
 	if competition_id != "":
-		var template := LeagueRulesTemplates.template(competition_id)
+		var template := declared(competition_id)
 		for key in template.keys():
 			if not out.has(key):
 				out[key] = template[key]
