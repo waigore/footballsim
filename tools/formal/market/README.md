@@ -39,6 +39,7 @@ The Tier C proof for the market constraint registry. The model lives here, at
 | C-FFP-09 | `C_FFP_09` |
 | C-FFP-10 | `C_FFP_10` |
 | C-FFP-11 | `ffp11`, `C_FFP_11` |
+| C-ELIG-21 | `jleague21`, `C_ELIG_21` |
 
 Signatures: `Deal`, `Club`, `Season`, `Player`, `ForceStamp`, `Slice`, `Row`,
 `Event`, `Registration`, `Rollback`, plus the wage, arrears, prize, permit and clearance
@@ -48,7 +49,9 @@ signatures `WageBook`, `Wallet`, `OverrideStamp`, `PrizeBook`, `Permit` and `Cle
 `3 WageBook` / `3 Wallet` / `3 OverrideStamp, 4 Int`, the prize checks at
 `3 Club, 3 PrizeBook, 3 Int`, and the clearance checks at `3 Clearance, 4 Int` so the
 shared universe does not grow. Every other explicit check carries `0 Clearance` so the
-new signature never widens it. Raise a bound
+new signature never widens it. The J.League cap check runs alone at `3 JNation, 4 JComp, 8 JPlayer,
+3 JSheet, 5 Int` with one `Sanction` so the FFP population fact stays satisfiable;
+every other check carries `0 JPlayer, 0 JSheet, 0 JCup, 0 PartnerNation, 0 OtherNation`. Raise a bound
 only when a predicate needs it, and record the reason here.
 
 ## Broken variants
@@ -96,6 +99,7 @@ counterexample fails the job.
 | `broken/elig_pool_two_clubs.als` | C-ELIG-06 |
 | `broken/elig_pool_after_group.als` | C-ELIG-08 |
 | `broken/elig_uefa_season.als` | C-ELIG-09 |
+| `broken/elig_jleague_bench_cap.als` | C-ELIG-21 |
 
 ## Run
 
