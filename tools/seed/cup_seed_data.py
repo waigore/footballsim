@@ -894,12 +894,12 @@ LEVAIN_CUP = {
     },
 }
 
-## The Korea Cup (DR-20261222-08, #2285): 62 clubs inside South Korea's own
-## calendar year. The 36 `KOR-*` stubs play round 1, the 14 K League 2 clubs
-## join in round 2, the previous K League 1 5th-12th in round 3 and its 1st-4th
-## in the round of 16. Single matches, extra time then penalties, the
-## lower-tier club hosts through the semi-finals and the November final is at
-## Seoul World Cup Stadium. The winner's ACL Two place is display-only.
+## The Korea Cup (DR-20261222-08, #2285): 32 clubs inside South Korea's own
+## calendar year. The six `KOR-*` stubs, the 14 K League 2 clubs and the 12
+## K League 1 clubs all enter the round of 32; five single-leg rounds run from
+## March to the November final. Extra time then penalties, the lower-tier club
+## hosts through the semi-finals and the final is at Seoul World Cup Stadium.
+## The winner's ACL Two place is display-only.
 KOREA_CUP = {
     "id": "KORC", "name": "Korea Cup", "short_name": "KOREA CUP",
     "country": "South Korea", "prefix": "KORC-", "kind": "cup",
@@ -908,13 +908,9 @@ KOREA_CUP = {
                   "et_extra_sub": True, "et_extra_opportunity": True},
         "season_start": "2026-03-07", "season_end": "2026-11-21",
         "cycle": "korea",
-        "entrants": {"R1": 36, "R2": 14, "R3": 8, "R16": 4},
+        "entrants": {"R32": 32},
         "rounds": [
-            {"id": "R1", "name": "First round", "date": "2026-03-07", "ties": 18, "legs": 1,
-             "extra_time": True, "host": "lower", "regional": False},
-            {"id": "R2", "name": "Second round", "date": "2026-03-25", "ties": 16, "legs": 1,
-             "extra_time": True, "host": "lower", "regional": False},
-            {"id": "R3", "name": "Third round", "date": "2026-04-15", "ties": 12, "legs": 1,
+            {"id": "R32", "name": "Round of 32", "date": "2026-03-07", "ties": 16, "legs": 1,
              "extra_time": True, "host": "lower", "regional": False},
             {"id": "R16", "name": "Round of 16", "date": "2026-05-13", "ties": 8, "legs": 1,
              "extra_time": True, "host": "lower", "regional": False},
