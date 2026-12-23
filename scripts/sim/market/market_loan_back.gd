@@ -103,6 +103,14 @@ static func force(deal_id: String, date: String) -> Dictionary:
 	return out
 
 
+static func of_deal(deal_id: String) -> Dictionary:
+	if deal_id == "" or not available():
+		return {}
+	return PLDatabase.row(
+		"SELECT b.*, l.status FROM deal_loan_back b JOIN player_loan l ON l.id = b.loan_id "
+		+ "WHERE b.deal_id = ?;", [deal_id])
+
+
 static func of_player(player_id: String) -> Dictionary:
 	if player_id == "" or not available():
 		return {}

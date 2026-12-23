@@ -74,6 +74,21 @@ static func rows() -> Dictionary:
 	return out
 
 
+static func progress(player_id: String, today: String) -> Array:
+	var out: Array = []
+	if player_id == "" or not available():
+		return out
+	for row in PLDatabase.rows(
+			"SELECT * FROM player_residency WHERE player_id = ? ORDER BY association;", [player_id]):
+		var item: Dictionary = row
+		var left := int(item.get("threshold_days", 0)) - int(item.get("days", 0))
+		item["eta"] = ""
+		if str(item.get("granted_on", "")) == "" and today != "" and left > 0:
+			item["eta"] = FixtureCalendar.add_days(today, left).substr(0, 7)
+		out.append(item)
+	return out
+
+
 static func world() -> Dictionary:
 	var codes: Array = rules().keys()
 	codes.sort()

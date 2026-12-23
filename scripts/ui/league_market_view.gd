@@ -291,6 +291,7 @@ static func deal(screen: Object) -> Dictionary:
 		"agent_text": MarketCurrency.format(int(deal.get("agent_fee", 0))),
 		"bonus_text": MarketCurrency.format(int(deal.get("signing_bonus", 0))),
 		"sell_on_text": "%d%%" % int(round(float(deal.get("sell_on", 0.0)) * 100.0)),
+		"loan_back_text": MarketDealCopy.loan_back(MarketLoanBack.of_deal(deal_id), club_name(from_id)),
 		"years": int(deal.get("years", 1)),
 		"clears_on": str(deal.get("clears_on", "")),
 		"details": bool(panels.get("details", false)),
