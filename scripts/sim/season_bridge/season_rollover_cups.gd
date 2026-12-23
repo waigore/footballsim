@@ -36,6 +36,7 @@ static func rebuild_pools(season: LeagueSeason, hemisphere: String, played_index
 		TurkeyCupPools.rebuild(season, played_index, winners, runners)
 		CountryCupPools.rebuild(season, "Australia", played_index, winners, runners)
 		CountryCupPools.rebuild(season, "Japan", played_index, winners, runners)
+		CountryCupPools.rebuild(season, "South Korea", played_index, winners, runners)
 		return pools
 	if hemisphere == SeasonHemisphere.EUROPE:
 		var written := int(LeagueCupPools.rebuild(season, played_index, winners, runners)
@@ -47,6 +48,9 @@ static func rebuild_pools(season: LeagueSeason, hemisphere: String, played_index
 		return written
 	if hemisphere == SeasonHemisphere.AUSTRALIA:
 		return int(CountryCupPools.rebuild(season, "Australia", played_index, winners,
+			runners).get("ok", false))
+	if hemisphere == SeasonHemisphere.KOREA:
+		return int(CountryCupPools.rebuild(season, "South Korea", played_index, winners,
 			runners).get("ok", false))
 	return 0
 

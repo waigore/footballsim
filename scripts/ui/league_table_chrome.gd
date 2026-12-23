@@ -3,6 +3,7 @@ extends RefCounted
 
 
 const BANDS := ["ucl", "uel", "uecl", "relegation"]
+const ASIA_BANDS := ["acle", "acle_ps"]
 const RULES_W := 96.0
 const SEARCH_RIGHT_W := 140.0
 const SHORT_LABELS := ["UCL", "UEL", "UECL", "REL"]
@@ -19,6 +20,10 @@ static func bands_for(rules: Dictionary) -> Array:
 		for band in BANDS.slice(0, BANDS.size() - 1):
 			if int(rules.get(band + "_places", 0)) > 0:
 				out.append(str(band))
+		var asia := asia_places(rules)
+		for i in ASIA_BANDS.size():
+			if int(asia[i]) > 0:
+				out.append(str(ASIA_BANDS[i]))
 		if int(rules.get("europe_playoff_places", 0)) > 0:
 			out.append("europe_playoff")
 		if int(rules.get("relegation_playoff_places", 0)) > 0:
@@ -34,7 +39,24 @@ static func zone_for(row: Dictionary, rules: Dictionary) -> String:
 	var band := LeagueRules.zone(int(row.get("position", 0)), rules)
 	if bool(row.get("filial", false)) and (band == "promotion" or band == "playoff"):
 		return ""
+	if band != "" or int(rules.get("promotion_places", 0)) > 0:
+		return band
+	var asia := asia_places(rules)
+	var position := int(row.get("position", 0))
+	if position >= 1 and position <= int(asia[0]):
+		return str(ASIA_BANDS[0])
+	if position >= 1 and position <= int(asia[0]) + int(asia[1]):
+		return str(ASIA_BANDS[1])
 	return band
+
+
+static func asia_places(rules: Dictionary) -> Array:
+	var raw: Variant = rules.get("afc", {})
+	if not raw is Dictionary or (raw as Dictionary).has("ineligible_country") \
+			or not LeagueFinalsRules.bands(rules).is_empty():
+		return [0, 0]
+	var afc: Dictionary = raw
+	return [int(afc.get("ACLE", 0)), int(afc.get("ACLE PO", afc.get("ACLE PS", 0)))]
 
 
 static func labels_for(bands: Array, short: bool) -> Array:
@@ -51,6 +73,10 @@ static func labels_for(bands: Array, short: bool) -> Array:
 			label = "BARR" if short else "BARRAGE"
 		elif str(band) == "relegation":
 			label = "REL" if short else "RELEGATION"
+		elif str(band) == ASIA_BANDS[0]:
+			label = "ACLE"
+		elif str(band) == ASIA_BANDS[1]:
+			label = "ACLE PS" if short else "ACLE PRELIM"
 		out.append(label)
 	return out
 
@@ -103,6 +129,8 @@ static func draw(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary
 	var label := FixtureCalendar.day_label(date)
 	var touch := bool(view.get("touch", false))
 	var right: float = LeagueExtra.primary_right(vp, SEARCH_RIGHT_W, touch)
+	if (view.get("rules", {}) as Dictionary).has("finals"):
+		right += LeagueExtra.primary_right(vp, RULES_W, touch)
 	var band: Dictionary = LeagueExtra.header(c, vp, fonts, "LEAGUE TABLE", caption(view, label),
 		right, true, touch)
 	var rules_box: Rect2 = LeagueExtra.primary_rect(vp, RULES_W, touch)

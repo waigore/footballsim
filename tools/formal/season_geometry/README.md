@@ -21,6 +21,8 @@ here, at `tools/formal/season_geometry/`, and runs on CI tier 2 only.
 | C-GEOM-19 | `ge19`, `C_GEOM_19` (a level `J2Tie` keeps the higher seed through; a `JSwap` moves three for three and never the closed floor) |
 | C-GEOM-20 | `ge20`, `C_GEOM_20` (an `EmperorCup` round before its league-entry round holds only `StubClub`s; `LevainCup` byes are at most four top-flight clubs) |
 | C-GEOM-21 | `ge21`, `C_GEOM_21` (an `AsianBand` has no `NzClub` holder) |
+| C-GEOM-22 | `ge22`, `C_GEOM_22` (a `KTie extends Tie` opens at the lower-tier club and a level aggregate goes to the shoot-out, never away goals) |
+| C-GEOM-23 | `ge23`, `C_GEOM_23` (a `KorCup extends Cup` seeds stubs, then every K League 2 club, then every K League 1 club once with at most four late) |
 
 Signatures: `League` (active bit, declared and actual member sets), `Cup`
 (entrants and a club-to-round relation), `Continental`, `Club` (league and
@@ -30,7 +32,9 @@ relegates sets), `SpainLink` (a `Link` for the Spanish cascade; it inherits
 equal-size pair for C-GEOM-09), `SplitLeague` (a `League` with its locked top
 and bottom halves, plus an optional mid band, for C-GEOM-12) and `AsianBand` (a
 band whose holders are never a `NzClub`, for C-GEOM-21). Raise a bound only when
-a predicate needs it, and record the reason here.
+a predicate needs it, and record the reason here. `KTie` and `KorCup` are
+subsignatures, so they fit inside the `Tie` and `Cup` bounds every check already
+names.
 
 ## Broken variants
 
@@ -50,6 +54,8 @@ counterexample fails the job.
 | `broken/j2_level_lower_seed.als` | C-GEOM-19 |
 | `broken/levain_outsider_bye.als` | C-GEOM-20 |
 | `broken/nz_asian_band.als` | C-GEOM-21 |
+| `broken/kleague_away_goals.als` | C-GEOM-22 |
+| `broken/korea_cup_outsider.als` | C-GEOM-23 |
 
 ## Tier B
 
@@ -70,6 +76,9 @@ clubs across the Emperor's and Levain Cup rounds; each drift is caught.
 ladders with Australian and New Zealand clubs, seats the Asian bands, asserts
 the oracle reads the projection clean, then seats a band on a New Zealand club
 or adds a second ACL Two place and asserts each drift is caught.
+`tests/test_korea_geometry.gd` carries the C-GEOM-22 and C-GEOM-23 tail: seeded
+scorelines build K League play-off brackets the oracle must read clean before a
+flipped host, an away-goals winner and a moved club are caught.
 
 ## Run
 
