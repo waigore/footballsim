@@ -139,7 +139,7 @@ func test_a_champion_double_sends_the_cup_runner_up_to_the_super_cup() -> void:
 	var table := LeagueCupPoolRows.places(0, "JP")
 	var champion := str(table[0])
 	var runner_up := str(table[1])
-	var rows := LeagueCupPoolRows._pair("BSC", 0, {"CC": champion}, {"CC": runner_up})
+	var rows := LeagueCupPoolRows.pair("BSC", 0, {"CC": champion}, {"CC": runner_up})
 	var clubs: Array = []
 	for row in rows:
 		clubs.append(str(row["club"]))
