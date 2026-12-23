@@ -185,7 +185,12 @@ class japan_shots extends "res://tools/shots/scenario.gd":
 		await _frames(3)
 		await _shot("japan_podium_playoff", 6)
 		await _touch(true)
+		screen.body.scroll_to(0.0)
+		await _frames(3)
 		await _shot("japan_phone_podium", 6)
+		screen.body.scroll_to(screen.body.max_scroll())
+		await _frames(3)
+		await _shot("japan_phone_podium_end", 6)
 		await _touch(false)
 
 	func _crown(season: LeagueSeason, cup: String) -> void:
