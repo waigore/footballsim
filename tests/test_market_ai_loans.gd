@@ -116,7 +116,7 @@ func test_a_development_loan_goes_through_the_loan_engine() -> void:
 	assert_eq(str(loan.get("parent_club_id", "")), club, "the loan lost its parent")
 	assert_ne(str(loan.get("loanee_club_id", "")), "", "the loan has no loanee")
 	assert_eq(int(loan.get("wage_parent", 0)) + int(loan.get("wage_loanee", 0)),
-		int(MarketDealRecords.active_contract(player_id).get("wage", 0)), "the wage leaked")
+		int(MarketContracts.active_of_player(player_id).get("wage", 0)), "the wage leaked")
 	assert_true(MarketAiLoans.candidate(club, "PL").is_empty(), "the loaned player was lent twice")
 
 

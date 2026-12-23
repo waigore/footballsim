@@ -33,7 +33,7 @@ static func lend(save: LeagueSave, day: String, club_id: String, seed_value: int
 	var loanee := destination(club_id, int(pick["ovr"]), seed_value, day)
 	if loanee == "":
 		return {}
-	var contract := MarketDealRecords.active_contract(player_id)
+	var contract := MarketContracts.active_of_player(player_id)
 	var wage := int(contract.get("wage", 0))
 	if wage < MarketRules.count("deal", "wage_min", 1):
 		return {}
