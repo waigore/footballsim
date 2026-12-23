@@ -1,8 +1,14 @@
 extends GdToolsTest
 
 
+const J1 := {"clubs": 20, "relegation_places": 3, "promotion_places": 0,
+	"afc": {"ACLE": 3, "ACLE PO": 1, "ACL2": "EMPC"}}
+const J2 := {"clubs": 20, "relegation_places": 3, "promotion_places": 2,
+	"promotion_playoff_places": 4}
+
+
 func test_the_j1_table_draws_asian_bands_above_the_drop() -> void:
-	var rules := LeagueRules.template("J1L")
+	var rules: Dictionary = J1
 	var bands := LeagueTableChrome.bands_for(rules)
 	assert_true(bands.has("acle") and bands.has("acle_ps"), "J1 lost its Asian bands")
 	assert_eq(LeagueTableChrome.labels_for(["acle", "acle_ps"], true), ["ACLE", "ACLE PS"])
@@ -14,7 +20,7 @@ func test_the_j1_table_draws_asian_bands_above_the_drop() -> void:
 	assert_eq(LeagueTableChrome.zone_for({"position": 20}, rules), "relegation")
 	assert_eq(LeagueChrome.zone_color("acle"), LeagueChrome.zone_color("ucl"))
 	assert_ne(LeagueChrome.zone_color("acle_ps"), LeagueChrome.zone_color("acle"))
-	var j2 := LeagueRules.template("J2L")
+	var j2: Dictionary = J2
 	assert_false(LeagueTableChrome.bands_for(j2).has("acle"), "J2 drew Asian bands")
 	assert_eq(LeagueTableChrome.zone_for({"position": 1}, j2), "promotion")
 
