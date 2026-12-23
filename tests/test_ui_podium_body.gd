@@ -191,3 +191,36 @@ func test_the_podium_names_the_dutch_periods_and_european_playoff() -> void:
 	assert_true(joined.contains("EUROPEAN PLAY-OFF"), "the podium lost the European play-off line")
 	assert_true(joined.contains("AZ won the European play-off"),
 		"the podium lost the European play-off result")
+
+
+func test_a_finals_league_names_champions_premiers_and_asian_places() -> void:
+	var view := {"summary": {"competitions": [{
+		"id": "ALM", "name": "A-League Men", "short": "ALM",
+		"champion": {"club": "Auckland", "points": 52},
+		"premiers": {"club": "Auckland", "points": 52},
+		"champions": {"club": "Sydney FC"},
+		"finalist": {"club": "Melbourne Victory"},
+		"runner_up": {"club": "Wellington", "points": 49},
+		"finals": [{"id": "FINALS_GF", "name": "GRAND FINAL", "legs": 1, "ties": [{
+			"home_name": "Melbourne Victory", "away_name": "Sydney FC", "home_goals": 1,
+			"away_goals": 1, "pens_home": 3, "pens_away": 4, "extra_time": true,
+			"played": true}]}, {"id": "FINALS_SF", "name": "SEMI-FINAL", "legs": 2,
+			"ties": []}],
+		"asia": [{"position": 2, "club": "Sydney FC", "club_id": "", "reason": "ACLE LS"}],
+		"europe": [], "relegated": [], "table": [],
+		"rules": {"closed": true, "clubs": 13},
+	}]}, "name": "Australia", "season": "2026/27", "continental": [], "touch": false}
+	sheet.layout(DESKTOP, view)
+	var joined := "\n".join(PackedStringArray(_texts(sheet.body)))
+	assert_true(joined.contains("CHAMPIONS · GRAND FINAL"), "the Champions lost their Grand Final tag")
+	assert_true(joined.contains("PREMIERS · LADDER 1ST  Auckland · 52 PTS"),
+		"the Premiers are missing")
+	assert_true(joined.contains("RUNNER-UP · GRAND FINAL  Melbourne Victory"),
+		"the runner-up is not the losing finalist")
+	assert_true(joined.contains("GRAND FINAL  Melbourne Victory 1-1 Sydney FC · 3-4 PENS"),
+		"the Grand Final result is missing")
+	assert_true(joined.contains("SEMI-FINAL  TO BE DECIDED"), "an open round is not marked")
+	assert_true(joined.contains("ASIAN PLACES · DISPLAY ONLY"), "the Asian places are missing")
+	assert_true(joined.contains("ACLE LS"), "the Asian place lost its round")
+	assert_false(joined.contains("RELEGATED"), "a closed league drew a relegation block")
+	assert_false(joined.contains("EUROPEAN PLACES"), "a closed league drew European places")
