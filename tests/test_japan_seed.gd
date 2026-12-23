@@ -65,17 +65,19 @@ func test_no_league_fixture_falls_inside_the_winter_break() -> void:
 		assert_eq(int(inside["n"]), 0, "%s plays inside its winter break" % cid)
 
 
-func test_the_emperors_cup_seeds_eighty_eight() -> void:
+func test_the_emperors_cup_seeds_sixty_four_in_round_one() -> void:
 	var rules := _comp_rules("EMPC")
 	assert_eq(str(rules.get("kind", "")), "cup", "the Emperor's Cup is not a cup")
-	assert_eq((rules.get("rounds", []) as Array).size(), 7, "the Emperor's Cup is not seven rounds")
-	assert_eq(_members("EMPC", "R1").size(), 48, "round one is not the 48 stubs")
-	var second := _members("EMPC", "R2")
-	assert_eq(second.size(), 40, "round two is not the 40 J.League clubs")
-	for club_id in second:
+	assert_eq((rules.get("rounds", []) as Array).size(), 6, "the Emperor's Cup is not six rounds")
+	var first := _members("EMPC", "R1")
+	assert_eq(first.size(), 64, "round one is not all 64 clubs")
+	assert_eq(_members("EMPC", "R2").size(), 0, "a club still enters in round two")
+	var leagues := {}
+	for club_id in first:
 		var club := PLDatabase.row("SELECT competition_id FROM club WHERE id = ?;", [club_id])
-		assert_true(["J1L", "J2L"].has(str(club.get("competition_id", ""))),
-			"%s is not a J1 or J2 club" % club_id)
+		var cid := str(club.get("competition_id", ""))
+		leagues[cid] = int(leagues.get(cid, 0)) + 1
+	assert_eq(leagues, {"EMPC": 24, "J1L": 20, "J2L": 20}, "the field is not 24 stubs + J1 + J2")
 
 
 func test_the_levain_cup_byes_are_j1_clubs() -> void:
