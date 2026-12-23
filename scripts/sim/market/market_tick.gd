@@ -39,6 +39,7 @@ static func step(save: LeagueSave, day: String) -> void:
 	if not enabled(save):
 		return
 	MarketAi.run_day(save, day)
+	MarketAiLoans.run_day(save, day)
 	MarketCompleteness.ensure_day(save, day)
 
 

@@ -549,6 +549,11 @@
   "prospect_potential_gap": 3,
   "prospect_weights": {"multi_club": 3.0, "affiliation": 3.0, "scouting_pact": 2.0, "corridor": 1.5, "base": 1.0},
   "bridge_leagues": ["ABL", "ER", "JP", "LL2", "LP1"],
+  "dev_loan_rate": 0.01,
+  "dev_loan_days": 300,
+  "dev_loan_gap": 4,
+  "dev_loan_max_age": 21,
+  "dev_loan_parent_pct": 50,
   "corridors": {
    "ARG": ["ESP", "ITA", "POR", "BEL", "NED", "ENG", "AUT"],
    "BRA": ["POR", "ESP", "ENG", "FRA", "ITA", "NED", "BEL"],
