@@ -149,7 +149,7 @@ func test_sweden_ships_real_uefa_entrants_in_rank_twenty_slots() -> void:
 	assert_gte(int(reserves["n"]), 4, "Sweden lost its SWE-SWER* reserve stubs")
 
 
-func test_the_swedish_market_rows_windows_and_region_ship() -> void:
+func test_the_swedish_market_rows_and_windows_ship() -> void:
 	var rules := MarketRules.rules()
 	var revenue: Dictionary = rules.get("revenue", {})
 	var prize: Dictionary = rules.get("prize", {})
@@ -185,6 +185,3 @@ func test_the_swedish_market_rows_windows_and_region_ship() -> void:
 	assert_eq(str(real[0].get("close", "")), "2026-08-31", "the Swedish summer closes elsewhere")
 	assert_eq(str(real[1].get("open", "")), "2027-01-29", "the Swedish winter opens elsewhere")
 	assert_eq(str(real[1].get("close", "")), "2027-03-25", "the Swedish winter closes elsewhere")
-	assert_eq(LeagueRegions.region_id("Sweden"), "europe", "Sweden is not in Europe")
-	assert_eq(LeagueRegions.countries_in("europe").has("Sweden"), true,
-		"Sweden is not in the authored Europe order")

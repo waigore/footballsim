@@ -17,7 +17,7 @@ A `db_version` bump clears cache and stats.
 
 | Set | Count | Source of truth |
 |-----|-------|-----------------|
-| Leagues | 54 in 25 nations (1066 clubs) | `LeagueTiers.TIERS`; seed specs in `COMPETITIONS` (`tools/seed/pl_snapshot.py`) |
+| Leagues | 54 in 25 nations (1066 clubs) | seed specs in `COMPETITIONS` (`tools/seed/pl_snapshot.py`) |
 | Cups + supercups | 42 | `CUPS` (`tools/seed/cup_seed_data.py`); wiki [Domestic cups](https://github.com/waigore/footballsim/wiki/domestic-cups) |
 
 South America: [DR-20261222-05](https://github.com/waigore/footballsim/wiki/dr-20261222-05).

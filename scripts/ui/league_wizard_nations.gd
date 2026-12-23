@@ -17,7 +17,7 @@ const SELECT_LABEL := "ALL"
 const ROW_PAD := 8.0
 const HEAD_GAP := 6.0
 const ROW_GAP := 4.0
-const BLOCK_GAP := 4.0
+const BLOCK_GAP := 10.0
 
 
 static func row_cols(room: float) -> int:
