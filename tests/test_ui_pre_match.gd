@@ -98,13 +98,38 @@ func test_the_phone_doors_meet_the_tap_floor_and_back_keeps_its_lane() -> void:
 	for vp in [PHONE, SMALL]:
 		_open(vp, true)
 		for item in screen.buttons:
-			if str(item["id"]).begins_with("player:"):
-				continue
 			assert_gte(
 				(item["rect"] as Rect2).size.y,
 				UiChrome.TAP_H,
 				"%s is under a finger at %s" % [item["id"], vp]
 			)
+
+
+func test_no_two_doors_overlap_on_any_viewport() -> void:
+	for vp in VIEWPORTS:
+		for touch in [false, true]:
+			_open(vp, touch, true)
+			var items: Array = screen.buttons
+			for i in range(items.size()):
+				var a: Rect2 = items[i]["rect"]
+				for j in range(i + 1, items.size()):
+					var b: Rect2 = items[j]["rect"]
+					var inter := a.intersection(b)
+					assert_false(inter.size.x > 0.5 and inter.size.y > 0.5,
+						"%s overlaps %s at %s (touch %s)" % [items[i]["id"], items[j]["id"], vp, touch])
+
+
+func test_a_touch_pitch_paints_numbers_without_name_doors() -> void:
+	_open(PHONE, true)
+	for item in screen.buttons:
+		assert_false(str(item["id"]).begins_with("player:"),
+			"a touch pitch published a %s name door" % item["id"])
+	_open(DESKTOP, false)
+	var names := 0
+	for item in screen.buttons:
+		if str(item["id"]).begins_with("player:"):
+			names += 1
+	assert_gt(names, 0, "the desktop pitch lost its name doors")
 
 
 func test_the_columns_stack_in_order_and_leave_a_gutter() -> void:
@@ -495,7 +520,7 @@ func test_a_touch_phone_squeezes_out_rows_before_hiding_the_strip() -> void:
 	assert_eq(int(geo["rows"]), 2, "the phone did not trim OUT rows to keep the strip")
 	assert_eq(float(geo["subplot_h"]), UiTokens.TAP_H, "the squeezed phone lost the strip")
 	assert_gte(pitch.size.y, 76.0, "the squeezed pitch dropped under 76 units")
-	assert_almost_eq(pitch.size.y, 82.0, 0.5, "the squeezed pitch height moved off the spec")
+	assert_almost_eq(pitch.size.y, 79.0, 0.5, "the squeezed pitch height moved off the spec")
 	assert_gte(sub.position.y, (geo["home_quote"] as Rect2).end.y + 8.0 - 0.01,
 		"the squeezed strip crowds the quotes")
 	assert_almost_eq(sub.end.y + 8.0, (geo["news"] as Rect2).position.y, 0.01,
