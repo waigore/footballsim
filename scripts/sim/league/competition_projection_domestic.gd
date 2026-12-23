@@ -245,7 +245,11 @@ static func notes(competition_id: String, rules: Dictionary) -> Array:
 		out.append("J.LEAGUE HEAD-TO-HEAD · ONLY ONCE BOTH MEETINGS ARE PLAYED")
 		if str(rules.get("playoff_format", "")) == JapanPlayoff.FORMAT:
 			out.append("J2 · 3RD–6TH SINGLE-LEG PLAY-OFFS · HIGHER SEED HOSTS "
-				+ "· LEVEL AFTER 90 → HIGHER SEED")
+				+ "· LEVEL AFTER 90 → HIGHER SEED · NO EXTRA TIME OR PENALTIES")
+	var gap := FixtureBreak.span(rules)
+	if not gap.is_empty():
+		out.append("WINTER BREAK · %s – %s · NO LEAGUE FIXTURES" % [
+			FixtureCalendar.day_label(str(gap[0])), FixtureCalendar.day_label(str(gap[1]))])
 	if bool(rules.get("closed", false)):
 		out.append("CLOSED LEAGUE · NO PROMOTION OR RELEGATION")
 	if LeagueTiers.below(competition_id) != "":
