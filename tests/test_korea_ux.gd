@@ -50,6 +50,20 @@ func test_the_k_league_2_rules_read_both_play_off_rounds() -> void:
 	assert_eq(CompetitionProjectionKorea.ladder_notes({}), [])
 
 
+func test_the_k_league_1_table_marks_its_asian_places() -> void:
+	var rules := {"clubs": 12, "relegation_places": 1, "relegation_playoff_places": 2,
+		"promotion_places": 0, "ucl_places": 0, "uel_places": 0, "uecl_places": 0,
+		"afc": {"ACLE": 2, "ACLE PS": 1, "ACL2": "KORC"}}
+	var bands := LeagueTableChrome.bands_for(rules)
+	assert_true(bands.has("acle") and bands.has("acle_ps"), "K League 1 lost its Asian bands")
+	var zones: Array = []
+	for position in [1, 2, 3, 4, 11, 12]:
+		zones.append(LeagueTableChrome.zone_for({"position": position, "club_id": "K"}, rules))
+	assert_eq(zones.slice(0, 4), ["acle", "acle", "acle_ps", ""],
+		"the Asian places are misplaced: %s" % str(zones))
+	assert_ne(str(zones[4]), "acle", "the barrage place drew an Asian band")
+
+
 func test_the_picker_reads_korean_codes() -> void:
 	var want := {"KL1": "KOR", "KL2": "KOR2", "KORC": "KORC"}
 	for competition_id in want:
