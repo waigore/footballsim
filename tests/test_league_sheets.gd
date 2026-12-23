@@ -184,14 +184,14 @@ func test_europe_groups_its_nations_in_authored_order_with_floors_and_ticks() ->
 			nations.append(str(item["label"]))
 	assert_eq(nations, ["ENGLAND", "SPAIN", "GERMANY", "ITALY", "NETHERLANDS", "FRANCE",
 		"PORTUGAL", "BELGIUM", "SCOTLAND", "TURKEY", "GREECE", "CZECHIA", "NORWAY", "AUSTRIA",
-		"POLAND", "BRAZIL", "ARGENTINA", "COLOMBIA", "URUGUAY", "ECUADOR", "CHILE", "AUSTRALIA",
-		"JAPAN", "SOUTH KOREA"],
+		"POLAND", "SWEDEN", "BRAZIL", "ARGENTINA", "COLOMBIA", "URUGUAY", "ECUADOR", "CHILE",
+		"AUSTRALIA", "JAPAN", "SOUTH KOREA"],
 		"the nations are not in the authored order")
 	var floors := _ids_of(items, "wfloor:")
 	assert_eq(floors, ["wfloor:England", "wfloor:Spain", "wfloor:Germany", "wfloor:Italy",
 		"wfloor:Netherlands", "wfloor:France", "wfloor:Portugal", "wfloor:Belgium",
 		"wfloor:Scotland", "wfloor:Turkey", "wfloor:Greece", "wfloor:Czechia", "wfloor:Norway",
-		"wfloor:Austria", "wfloor:Poland", "wfloor:Brazil", "wfloor:Argentina",
+		"wfloor:Austria", "wfloor:Poland", "wfloor:Sweden", "wfloor:Brazil", "wfloor:Argentina",
 		"wfloor:Colombia", "wfloor:Uruguay", "wfloor:Ecuador", "wfloor:Chile", "wfloor:Australia",
 		"wfloor:Japan", "wfloor:South Korea"],
 		"the floor selects do not follow the authored order")
