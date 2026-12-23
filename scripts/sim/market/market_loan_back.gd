@@ -56,7 +56,7 @@ static func attach(deal: Dictionary, date: String) -> Dictionary:
 	var wage := int(deal.get("wage", 0))
 	var terms := {
 		"start_date": date, "end_date": until(seller, player, date), "wage": wage,
-		"wage_loanee": MarketAiLoans.loanee_share(buyer, seller, wage), "option_kind": "none",
+		"wage_loanee": 0, "option_kind": "none",
 		"season_index": int(deal.get("season_index", 0)), "windowed": false,
 	}
 	var loan_id := str(MarketLoans.propose(null, buyer, seller, player_id, terms, date).get(

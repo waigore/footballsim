@@ -111,6 +111,7 @@ func test_force_buy_and_loan_back_commits_both_halves() -> void:
 		[str(back.get("loan_id", ""))])
 	assert_eq(str(loan.get("parent_club_id", "")), england, "the loan parent is not the buyer")
 	assert_eq(str(loan.get("loanee_club_id", "")), brazil, "the loanee is not the seller")
+	assert_eq(int(loan.get("wage_loanee", -1)), 0, "the seller pays part of a loan-back wage")
 	assert_eq(FeederPipelineChecks.loan_back(), [], "the loan-back breached C-FEED-03")
 	assert_eq(str(MarketLoanBack.force(deal_id, DATE).get("state", "")), "signed",
 		"a repeat force broke the signed deal")
