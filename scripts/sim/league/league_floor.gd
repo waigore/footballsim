@@ -76,8 +76,7 @@ static func resolve(season: LeagueSeason, fx: Dictionary, sizes: Array) -> Dicti
 		score = MatchFloor.award([0, 0], offender)
 	var knockout := LeagueCup.is_cup(competition_id) \
 		or Friendlies.is_knockout_fixture(fx) \
-		or (LeagueUefa.is_continental(competition_id) and str(fx.get("stage", ""))
-			!= LeagueUefa.LEAGUE_STAGE)
+		or LeagueContinental.tie_fixture(fx)
 	var winner := ""
 	if knockout:
 		if reason_kind == MatchFloor.REASON_SIDE:

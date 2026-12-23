@@ -4,9 +4,11 @@ extends RefCounted
 
 const UEFA := "UEFA"
 const CONMEBOL := "CONMEBOL"
+const AFC := "AFC"
 
 const EUROPE_IDS := ["UCL", "UEL", "UECL"]
 const CONMEBOL_IDS := ["LIB", "SUD", "REC"]
+const AFC_IDS := ["ACLE", "ACL2"]
 
 
 static func confederation_of(competition_id: String) -> String:
@@ -14,6 +16,8 @@ static func confederation_of(competition_id: String) -> String:
 		return UEFA
 	if CONMEBOL_IDS.has(competition_id):
 		return CONMEBOL
+	if AFC_IDS.has(competition_id):
+		return AFC
 	var rules := LeagueCup.rules(competition_id)
 	return str(rules.get("confederation", ""))
 
@@ -23,13 +27,17 @@ static func is_continental(competition_id: String) -> bool:
 
 
 static func night_label(competition_id: String) -> String:
-	return CONMEBOL + " NIGHT" if confederation_of(competition_id) == CONMEBOL \
-		else UEFA + " NIGHT"
+	var confederation := confederation_of(competition_id)
+	if confederation == CONMEBOL or confederation == AFC:
+		return confederation + " NIGHT"
+	return UEFA + " NIGHT"
 
 
 static func ids_of(confederation: String) -> Array:
 	if confederation == CONMEBOL:
 		return CONMEBOL_IDS.duplicate()
+	if confederation == AFC:
+		return AFC_IDS.duplicate()
 	return EUROPE_IDS.duplicate()
 
 
@@ -41,6 +49,7 @@ static func active_ids(save: LeagueSave) -> Array:
 	for cid in LeagueConmebol.active_ids(save):
 		if confederation_of(str(cid)) == CONMEBOL:
 			out.append(str(cid))
+	out.append_array(LeagueAfc.active_ids(save))
 	return out
 
 
@@ -55,19 +64,34 @@ static func active_ids_of(save: LeagueSave, confederation: String) -> Array:
 static func honours(save: LeagueSave) -> Array:
 	var out: Array = LeagueEurope.honours(save)
 	out.append_array(LeagueConmebol.honours(save))
+	out.append_array(LeagueAfc.honours(save))
 	return out
 
 
 static func tonight(save: LeagueSave) -> Array:
 	var out: Array = LeagueEurope.tonight(save)
 	out.append_array(LeagueConmebol.tonight(save))
+	out.append_array(LeagueAfc.tonight(save))
 	return out
 
 
 static func stage_label(competition_id: String) -> String:
 	if confederation_of(competition_id) == CONMEBOL:
 		return LeagueConmebol.stage_label(competition_id)
+	if confederation_of(competition_id) == AFC:
+		return LeagueAfc.stage_label(competition_id)
 	return LeagueEurope.stage_label(competition_id)
+
+
+static func table_fixture(fixture: Dictionary) -> bool:
+	if LeagueAfc.is_table_fixture(fixture):
+		return true
+	return is_continental(str(fixture.get("competition_id", ""))) \
+		and str(fixture.get("stage", "")) == CompetitionRules.LEAGUE_STAGE
+
+
+static func tie_fixture(fixture: Dictionary) -> bool:
+	return is_continental(str(fixture.get("competition_id", ""))) and not table_fixture(fixture)
 
 
 static func next_night(save: LeagueSave, competition_id: String = "") -> String:
