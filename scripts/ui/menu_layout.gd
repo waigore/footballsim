@@ -17,6 +17,7 @@ const TITLE_ROOM := 120.0
 
 const TAGLINE_DROP := 25.0
 const TAGLINE_SIZE := 13
+const TAGLINE_AIR := 2.0
 const RULE_DROP := 36.0
 const RULE_W := 88.0
 const TAGLINE := "PREMIER LEAGUE MATCH SIMULATOR"
@@ -138,12 +139,20 @@ static func title_pose(vp: Vector2, doors_top: float, compact: bool,
 		if size > ideal or UiChrome.wordmark_width(size, bold) > room:
 			continue
 		var wants: Array = [false] if short else [true, false]
+		var drop := tagline_drop(size, bold)
 		for tagline in wants:
-			var foot: float = TAGLINE_FOOT if bool(tagline) else 0.0
+			var foot: float = drop + TAGLINE_FOOT - TAGLINE_DROP if bool(tagline) else 0.0
 			var y: float = minf(natural_y, doors_top - TITLE_GAP - foot)
 			if y - float(size) >= TITLE_AIR:
-				return {"size": size, "y": y, "tagline": bool(tagline)}
-	return {"size": 0, "y": natural_y, "tagline": false}
+				return {"size": size, "y": y, "tagline": bool(tagline), "drop": drop,
+					"rule": drop + RULE_DROP - TAGLINE_DROP, "foot": foot}
+	return {"size": 0, "y": natural_y, "tagline": false, "drop": TAGLINE_DROP,
+		"rule": RULE_DROP, "foot": 0.0}
+
+
+static func tagline_drop(size: int, font: Font) -> float:
+	return maxf(TAGLINE_DROP,
+		font.get_descent(size) + TAGLINE_AIR + font.get_ascent(TAGLINE_SIZE))
 
 
 static func door_rects(vp: Vector2, has_match_now: bool, has_season_now: bool = false) -> Array:
