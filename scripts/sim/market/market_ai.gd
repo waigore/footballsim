@@ -92,6 +92,7 @@ static func _pick_candidate(save: LeagueSave, day: String, club_id: String, grou
 		var mark_a := 0 if marks.has(str(a)) else 1
 		var mark_b := 0 if marks.has(str(b)) else 1
 		return mark_a < mark_b)
+	var room := MarketAustralia.room_of(club_id)
 	for player_id in wanted:
 		var player := PLRepository.shared().player(str(player_id))
 		if player.is_empty():
@@ -102,6 +103,9 @@ static func _pick_candidate(save: LeagueSave, day: String, club_id: String, grou
 		var contract := MarketDealRecords.active_contract(str(player_id))
 		var worth := MarketValuation.value(player, contract, day)
 		if worth <= 0 or worth > int(float(budget) * 1.2):
+			continue
+		if not MarketAustralia.admissible(room, str(player_id), player,
+				int(contract.get("wage", 0))):
 			continue
 		return {
 			"player": player, "player_id": str(player_id), "seller": seller,

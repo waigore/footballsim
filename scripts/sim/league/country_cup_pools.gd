@@ -5,6 +5,8 @@ extends RefCounted
 const SOLO := {
 	"Turkey": {"league": "TSL", "cups": ["TK", "TSK"]},
 	"Australia": {"league": "ALM", "cups": ["AUC"]},
+	"Japan": {"league": "J1L", "cups": ["EMPC", "LEVC"]},
+	"South Korea": {"league": "KL1", "cups": ["KORC"]},
 }
 
 

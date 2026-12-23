@@ -147,6 +147,35 @@ func test_the_sheet_lays_out_every_club_on_desktop_and_phone() -> void:
 		assert_true(chips.has("rules:reset"), "the reset chip is missing")
 
 
+func test_a_long_tiebreak_chain_wraps_and_keeps_every_step() -> void:
+	var chain := ["POINTS", "GOAL DIFFERENCE", "GOALS FOR", "WINS", "HEAD-TO-HEAD POINTS",
+		"HEAD-TO-HEAD GOAL DIFFERENCE", "FEWEST FAIR PLAY POINTS", "AWAY GOAL DIFFERENCE",
+		"AWAY GOALS FOR", "AWAY WINS", "FEWEST RED CARDS", "DRAWING OF LOTS"]
+	assert_eq(LeagueRulesSheet.chain_lines(["POINTS", "GOALS FOR"], 600.0),
+		["TIEBREAK · POINTS › GOALS FOR"], "a short chain broke onto a second line")
+	var sheet := LeagueRulesSheet.new()
+	var font: Font = UiTheme.medium()
+	for vp in [Vector2(1600, 900), Vector2(1280, 760), Vector2(360, 640)]:
+		var view := _view(vp.x < 500.0)
+		(view["described"] as Dictionary)["tiebreakers"] = chain
+		var lines: Array = []
+		for item in sheet.layout(vp, view):
+			var entry: Dictionary = item
+			if str(entry.get("kind", "")) != "note":
+				continue
+			var label := str(entry.get("label", ""))
+			assert_lte(font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1,
+				RulesBoard.NOTE_SIZE).x, (entry["rect"] as Rect2).size.x,
+				"a note runs past its column at %s: %s" % [vp, label])
+			if label.begins_with("TIEBREAK") or not lines.is_empty() \
+					and str(lines[-1]).ends_with("›"):
+				lines.append(label)
+		assert_gt(lines.size(), 1, "the long chain stayed on one line at %s" % vp)
+		var joined := " ".join(PackedStringArray(lines))
+		for step in chain:
+			assert_true(joined.contains(step), "%s fell off the chain at %s" % [step, vp])
+
+
 func test_the_sheet_names_the_focused_club_and_its_cup_toggle() -> void:
 	var sheet := LeagueRulesSheet.new()
 	var items: Array = sheet.layout(Vector2(1280, 760), _view(false, {"FAC": "outside"}))
