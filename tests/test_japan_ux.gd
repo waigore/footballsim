@@ -18,7 +18,7 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var base = LeagueSeasonBoot.create("_jpn_ux_base", "generated", "", 2284, JAPAN, true,
+	var base = LeagueSeason.create("_jpn_ux_base", "generated", "", 2284, JAPAN, true,
 		["Japan"])
 	assert_not_null(base, "the Japanese UX save was not created")
 	TestSeasonMint.snapshot(base, save_path, SNAP)
