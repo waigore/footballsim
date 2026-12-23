@@ -42,23 +42,19 @@ const LEAGUE_TIER := {
 
 
 static func rules(competition_id: String) -> Dictionary:
-	var row := PLRepository.shared().competition(competition_id)
-	var data: Variant = row.get("rules", {})
-	return data if data is Dictionary else {}
+	return CompetitionRules.rules(competition_id)
 
 
 static func kind(competition_id: String) -> String:
-	return str(rules(competition_id).get("kind", "league"))
+	return CompetitionRules.kind(competition_id)
 
 
 static func is_cup(competition_id: String) -> bool:
-	var cup_kind := kind(competition_id)
-	return cup_kind == "cup" or cup_kind == "supercup"
+	return CompetitionRules.is_cup(competition_id)
 
 
 static func is_cup_fixture(fixture: Dictionary) -> bool:
-	return is_cup(str(fixture.get("competition_id", ""))) \
-		and str(fixture.get("stage", "")) != ""
+	return CompetitionRules.is_cup_fixture(fixture)
 
 
 static func active_ids(save: LeagueSave) -> Array:
@@ -79,43 +75,23 @@ static func active_ids(save: LeagueSave) -> Array:
 
 
 static func countries() -> Array:
-	var out: Array = []
-	for row in PLRepository.shared().cups():
-		var country := str(row.get("country", ""))
-		if country == "" or out.has(country):
-			continue
-		if not LeagueTiers.countries().has(country):
-			continue
-		out.append(country)
-	return out
+	return CompetitionRules.countries()
 
 
 static func rounds(competition_id: String) -> Array:
-	var list: Variant = rules(competition_id).get("rounds", [])
-	return list if list is Array else []
+	return CompetitionRules.rounds(competition_id)
 
 
 static func round_rule(competition_id: String, round_id: String) -> Dictionary:
-	for row in rounds(competition_id):
-		if str((row as Dictionary).get("id", "")) == round_id:
-			return row
-	return {}
+	return CompetitionRules.round_rule(competition_id, round_id)
 
 
 static func round_index(competition_id: String, round_id: String) -> int:
-	var all := rounds(competition_id)
-	for i in range(all.size()):
-		if str((all[i] as Dictionary).get("id", "")) == round_id:
-			return i
-	return -1
+	return CompetitionRules.round_index(competition_id, round_id)
 
 
 static func next_round(competition_id: String, round_id: String) -> String:
-	var index := round_index(competition_id, round_id)
-	var all := rounds(competition_id)
-	if index < 0 or index + 1 >= all.size():
-		return ""
-	return str((all[index + 1] as Dictionary).get("id", ""))
+	return CompetitionRules.next_round(competition_id, round_id)
 
 
 static func entrants(competition_id: String, round_id: String) -> Array:
