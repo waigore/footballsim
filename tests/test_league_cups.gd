@@ -448,6 +448,43 @@ func test_the_continental_facade_reads_the_cup_round_spine() -> void:
 			"%s continental completion left the cup spine" % competition_id)
 
 
+func test_every_competition_rule_reader_agrees_with_its_owner() -> void:
+	for row in PLDatabase.rows("SELECT id FROM competition ORDER BY rowid;"):
+		var cid := str((row as Dictionary).get("id", ""))
+		assert_eq(LeagueCup.rules(cid), CompetitionRules.rules(cid), "%s rules drifted" % cid)
+		assert_eq(LeagueCup.kind(cid), CompetitionRules.kind(cid), "%s kind drifted" % cid)
+		assert_eq(LeagueCup.is_cup(cid), CompetitionRules.is_cup(cid),
+			"%s cup flag drifted" % cid)
+		assert_eq(LeagueCup.rounds(cid), CompetitionRules.rounds(cid),
+			"%s rounds drifted" % cid)
+		assert_eq(LeagueUefa.rounds(cid), CompetitionRules.rounds(cid),
+			"%s continental rounds drifted" % cid)
+		assert_eq(LeagueUefa.round_ids(cid), CompetitionRules.round_ids(cid),
+			"%s round ids drifted" % cid)
+		assert_eq(LeagueConmebol.round_ids(cid), CompetitionRules.round_ids(cid),
+			"%s Conmebol round ids drifted" % cid)
+		assert_eq(LeagueUefa.league_phase(cid), CompetitionRules.league_phase(cid),
+			"%s league phase drifted" % cid)
+		assert_eq(LeagueUefa.league_clubs(cid), CompetitionRules.league_clubs(cid),
+			"%s league clubs drifted" % cid)
+		assert_eq(LeagueUefa.league_matches(cid), CompetitionRules.league_matches(cid),
+			"%s league matches drifted" % cid)
+		assert_eq(LeagueUefa.pots(cid), CompetitionRules.pots(cid), "%s pots drifted" % cid)
+		assert_eq(LeagueUefa.tier(cid), CompetitionRules.tier(cid), "%s tier drifted" % cid)
+		for round in CompetitionRules.rounds(cid):
+			var rid := str((round as Dictionary).get("id", ""))
+			assert_eq(LeagueCup.round_rule(cid, rid), CompetitionRules.round_rule(cid, rid),
+				"%s %s round rule drifted" % [cid, rid])
+			assert_eq(LeagueCup.round_index(cid, rid),
+				CompetitionRules.round_index(cid, rid), "%s %s index drifted" % [cid, rid])
+			assert_eq(LeagueCup.next_round(cid, rid), CompetitionRules.next_round(cid, rid),
+				"%s %s next round drifted" % [cid, rid])
+			assert_eq(LeagueConmebol.badge(rid), CompetitionRules.badge(rid),
+				"%s badge drifted" % rid)
+	assert_eq(LeagueCup.countries(), CompetitionRules.countries(),
+		"the cup country list drifted")
+
+
 func _sum_played(sql: String) -> int:
 	var total = PLDatabase.row(sql).get("n")
 	return int(total) if total != null else 0
