@@ -39,7 +39,12 @@ func _clean() -> void:
 func test_the_caps_follow_the_k_league_law() -> void:
 	assert_eq(MarketKorea.league_cap("KL1"), 5, "K League 1 does not cap five foreigners")
 	assert_eq(MarketKorea.league_cap("KL2"), 4, "K League 2 does not cap four foreigners")
-	assert_eq(MarketKorea.league_cap("KORC"), -1, "the Korea Cup carries a cap")
+	assert_eq(MarketKorea.league_cap("KORC"), -1, "the Korea Cup reads a single foreign cap")
+	assert_eq(MarketKorea.cup_cap("KOR-ULS1"), 5,
+		"a K League 1 club does not keep its cap in the Korea Cup")
+	assert_eq(MarketKorea.cup_cap("KOR-SFC1"), 4,
+		"a K League 2 club does not keep its cap in the Korea Cup")
+	assert_eq(MarketKorea.cup_cap("KOR-GHE1"), -1, "a Korea Cup stub carries a cap")
 	assert_eq(MarketKorea.cross_cap(), 4, "the promotion-relegation ties lost their cap of four")
 	assert_eq(MarketKorea.sheet_cap("KL1", MarketKorea.CROSS_STAGE), 4,
 		"a K League 1 club kept five foreigners in a promotion-relegation tie")
@@ -53,8 +58,16 @@ func test_the_caps_follow_the_k_league_law() -> void:
 	assert_eq(MarketKorea.squad_breaches(five).size(), 1, "five foreigners passed the tie cap")
 	assert_eq(MarketKorea.squad_breaches(_sheet("KL2", "", 5, false)).size(), 1,
 		"five foreigners passed the K League 2 cap")
-	assert_eq(MarketKorea.squad_breaches(_sheet("KORC", "", 11, true)), [],
-		"a Korea Cup sheet was capped")
+	assert_eq(MarketKorea.squad_breaches(_sheet("KORC", "", 5, true, "KOR-ULS1")), [],
+		"five foreigners passed a K League 1 club's Korea Cup cap")
+	assert_eq(MarketKorea.squad_breaches(_sheet("KORC", "", 6, true, "KOR-ULS1")).size(), 1,
+		"six foreigners passed a K League 1 club's Korea Cup cap")
+	assert_eq(MarketKorea.squad_breaches(_sheet("KORC", "", 4, true, "KOR-SFC1")), [],
+		"four foreigners passed a K League 2 club's Korea Cup cap")
+	assert_eq(MarketKorea.squad_breaches(_sheet("KORC", "", 5, true, "KOR-SFC1")).size(), 1,
+		"five foreigners passed a K League 2 club's Korea Cup cap")
+	assert_eq(MarketKorea.squad_breaches(_sheet("KORC", "", 11, true, "KOR-GHE1")), [],
+		"a Korea Cup stub sheet was capped")
 	var short := {"club_id": "club", "competition_id": "KL2", "home": 0,
 		"named": ["Brazil", "Brazil", "Brazil", "Brazil", "Brazil", "Brazil", "Brazil"]}
 	assert_eq(MarketKorea.squad_breaches(short), [], "the seven-player floor was not honoured")
@@ -88,8 +101,47 @@ func test_seeded_matchday_sheets_never_pass_the_cap() -> void:
 		for row in ranked.slice(0, ceiling):
 			assert_true(kept.has(row), "trial %d barred a top-rated foreign %s" % [trial,
 				str((row as Dictionary)["position"])])
-		assert_eq(LineupSheetCap.limited(pool, "KORC", MarketKorea.ASSOCIATION).size(),
-			pool.size(), "trial %d capped a Korea Cup sheet" % trial)
+		var cup_club := "KOR-ULS1" if trial % 2 == 0 else "KOR-SFC1"
+		var cup_kept := LineupSheetCap.limited(pool, "KORC", MarketKorea.ASSOCIATION, cup_club,
+			"R32")
+		var cup_sheet := {"club_id": cup_club, "competition_id": "KORC", "stage": "R32",
+			"home": home, "named": cup_kept}
+		assert_eq(MarketKorea.squad_breaches(cup_sheet), [],
+			"trial %d named past its club's Korea Cup cap" % trial)
+		assert_eq(LineupSheetCap.limited(pool, "KORC", MarketKorea.ASSOCIATION, "KOR-GHE1",
+			"R32").size(), pool.size(), "trial %d capped a Korea Cup stub sheet" % trial)
+
+
+func test_the_korea_cup_caps_the_matchday_sheet_by_club_league() -> void:
+	var rules := MatchBenchRules.for_fixture("KORC", "R32", 1, true, {},
+		{"id": "kor-cup", "home_club_id": "KOR-ULS1", "away_club_id": "KOR-SFC1"})
+	var caps: Dictionary = rules.get("matchday_non_eu_caps", {})
+	assert_eq(int(caps.get("KOR-ULS1", -1)), 5, "the cup sheet lost the K League 1 club cap")
+	assert_eq(int(caps.get("KOR-SFC1", -1)), 4, "the cup sheet lost the K League 2 club cap")
+	var stub_rules := MatchBenchRules.for_fixture("KORC", "R32", 1, true, {},
+		{"id": "kor-cup-stub", "home_club_id": "KOR-GHE1", "away_club_id": "KOR-YON1"})
+	assert_false(stub_rules.has("matchday_non_eu_caps"), "a Korea Cup stub tie drew a foreign cap")
+	var foreign := {}
+	var starters: Array = []
+	for i in range(5):
+		var sid := "sheet-s%d" % i
+		starters.append({"id": sid})
+		foreign[sid] = true
+	var bench: Array = []
+	for i in range(2):
+		var bid := "sheet-b%d" % i
+		bench.append({"id": bid, "ovr": 50 + i})
+		foreign[bid] = true
+	var sheet_rules := {"named": 9, "matchday_non_eu_caps": {"club": 5},
+		"matchday_non_eu": {"club": foreign}}
+	var named := MatchBenchSheet.named_bench("club",
+		{"starters": starters, "bench": bench}, sheet_rules)
+	assert_eq((named["named"] as Array).size(), 0,
+		"five foreign starters still named a foreign cup substitute")
+	sheet_rules["matchday_non_eu_caps"] = {"club": 8}
+	named = MatchBenchSheet.named_bench("club", {"starters": starters, "bench": bench}, sheet_rules)
+	assert_eq((named["named"] as Array).size(), 2,
+		"the Korea Cup cap dropped a legal foreign substitute")
 
 
 func test_a_korean_season_plays_clean_and_a_plant_is_caught() -> void:
@@ -115,6 +167,9 @@ func test_a_korean_season_plays_clean_and_a_plant_is_caught() -> void:
 	MarketPlants.apply_sql(spec, "")
 	assert_true(_ids(MarketKorea.breaches(MarketPlants.overrides(spec, ""))).has(
 		MarketKorea.ID), "the planted over-cap promotion-relegation sheet was not caught")
+	var cup_spec := MarketPlants.plant("elig_kleague_cup_cap")
+	assert_true(_ids(MarketKorea.breaches(MarketPlants.overrides(cup_spec, ""))).has(
+		MarketKorea.ID), "the planted over-cap Korea Cup sheet was not caught")
 
 
 func test_the_asian_bands_read_the_k_league_1_table() -> void:
@@ -160,13 +215,14 @@ func _pool(rng: RandomNumberGenerator) -> Array:
 	return out
 
 
-func _sheet(competition_id: String, stage: String, foreign: int, keeper: bool) -> Dictionary:
+func _sheet(competition_id: String, stage: String, foreign: int, keeper: bool,
+		club_id: String = "club") -> Dictionary:
 	var named: Array = []
 	for i in range(18 - foreign):
 		named.append({"nationality": "South Korea", "position": "CM"})
 	for i in range(foreign):
 		named.append({"nationality": "Brazil", "position": "GK" if keeper and i == 0 else "ST"})
-	return {"club_id": "club", "competition_id": competition_id, "stage": stage,
+	return {"club_id": club_id, "competition_id": competition_id, "stage": stage,
 		"home": 18 - foreign, "named": named}
 
 
