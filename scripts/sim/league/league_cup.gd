@@ -105,13 +105,7 @@ static func next_round(competition_id: String, round_id: String) -> String:
 
 
 static func entrants(competition_id: String, round_id: String) -> Array:
-	var out: Array = []
-	for row in PLDatabase.rows(
-			"SELECT member_id FROM competition_member WHERE competition_id = ? "
-			+ "AND member_kind = 'club' AND role = ? ORDER BY member_id;",
-			[competition_id, round_id]):
-		out.append(str(row["member_id"]))
-	return out
+	return LeagueMembership.members(competition_id, round_id)
 
 
 static func tier_of(club_id: String) -> int:

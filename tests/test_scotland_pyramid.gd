@@ -60,13 +60,15 @@ func test_the_boot_builds_the_scottish_schedules() -> void:
 
 
 func test_the_seed_ships_the_scottish_pair() -> void:
-	for cid in SCOTTISH:
+	for cid in ["SPL", "SCH", "SL1", "SL2"]:
 		var row := PLDatabase.row(
 			"SELECT 1 AS n FROM competition WHERE id = ?;", [cid])
 		assert_false(row.is_empty(), "the seed carries no %s" % cid)
 	assert_eq(PLRepository.shared().club_ids("SPL").size(), 12, "the Premiership is not twelve clubs")
 	assert_eq(PLRepository.shared().club_ids("SCH").size(), 10, "the Championship is not ten clubs")
-	for cid in SCOTTISH:
+	assert_eq(PLRepository.shared().club_ids("SL1").size(), 10, "League One is not ten clubs")
+	assert_eq(PLRepository.shared().club_ids("SL2").size(), 10, "League Two is not ten clubs")
+	for cid in ["SPL", "SCH", "SL1", "SL2"]:
 		for club_id in PLRepository.shared().club_ids(cid):
 			var team := PLRepository.shared().team(str(club_id))
 			assert_eq((team["starters"] as Array).size(), 11, "%s has no XI" % club_id)
@@ -74,11 +76,17 @@ func test_the_seed_ships_the_scottish_pair() -> void:
 
 
 func test_the_tier_graph_chains_scotland() -> void:
-	assert_eq(LeagueTiers.chain("Scotland"), ["SPL", "SCH"], "the Scottish chain is wrong")
+	assert_eq(LeagueTiers.chain("Scotland"), ["SPL", "SCH", "SL1", "SL2"],
+		"the Scottish chain is wrong")
 	assert_eq(LeagueTiers.country_of("SCH"), "Scotland", "the Championship does not read Scotland")
 	assert_eq(LeagueTiers.above("SCH"), "SPL", "the Championship's tier above is wrong")
 	assert_eq(LeagueTiers.below("SPL"), "SCH", "the Premiership's tier below is wrong")
+	assert_eq(LeagueTiers.above("SL1"), "SCH", "League One's tier above is wrong")
+	assert_eq(LeagueTiers.below("SL1"), "SL2", "League One's tier below is wrong")
+	assert_eq(LeagueTiers.below("SCH"), "SL1", "the Championship's tier below is wrong")
 	assert_eq(LeagueTiers.pairs(SCOTTISH), [["SPL", "SCH"]], "the Scottish pair is not one link")
+	assert_eq(LeagueTiers.pairs(["SPL", "SCH", "SL1", "SL2"]).size(), 3,
+		"the four-tier Scottish pyramid is not three links")
 
 
 func test_every_scottish_tier_has_its_own_rules_row() -> void:
@@ -95,8 +103,26 @@ func test_every_scottish_tier_has_its_own_rules_row() -> void:
 	assert_eq(int(sch["matchdays"]), 36, "the Championship changed matchdays")
 	assert_eq(int(sch["promotion_places"]), 1, "the Championship promotes one directly")
 	assert_eq(int(sch["promotion_playoff_places"]), 3, "the Championship ladder is not three")
-	assert_eq(int(sch["floor_places"]), 2, "the Championship floor band is not two")
+	assert_eq(int(sch["relegation_places"]), 1, "the Championship drops one directly")
+	assert_eq(int(sch["relegation_playoff_places"]), 1, "the Championship play-off band is not one")
+	assert_eq(int(sch["floor_places"]), 0, "the Championship floor is still closed")
 	assert_eq(str(sch["playoff_format"]), "scottish_playoff", "the Championship bracket changed")
+	for cid in ["SL1", "SL2"]:
+		var lower := LeagueRules.template(cid)
+		assert_eq(int(lower["clubs"]), 10, "%s is not ten clubs" % cid)
+		assert_eq(int(lower["matchdays"]), 36, "%s changed matchdays" % cid)
+		assert_eq(int(lower["promotion_places"]), 1, "%s promotes one directly" % cid)
+		assert_eq(int(lower["promotion_playoff_places"]), 3, "%s lost its three play-off places" % cid)
+		assert_eq(str(lower["playoff_format"]), "scottish_lower_playoff",
+			"%s lost the lower play-off bracket" % cid)
+	assert_eq(int(LeagueRules.template("SL1")["relegation_places"]), 1,
+		"League One drops one directly")
+	assert_eq(int(LeagueRules.template("SL1")["floor_places"]), 0,
+		"League One should not have a closed floor")
+	assert_eq(int(LeagueRules.template("SL2")["floor_places"]), 1,
+		"League Two's closed floor is not one")
+	assert_eq(int(LeagueRules.template("SL2")["relegation_places"]), 0,
+		"League Two drops a club out of the pyramid")
 
 
 func test_the_bands_read_each_scottish_tier() -> void:
@@ -111,8 +137,16 @@ func test_the_bands_read_each_scottish_tier() -> void:
 	assert_eq(LeagueRules.zone(1, sch), "promotion", "the Championship winner does not go up")
 	assert_eq(LeagueRules.zone(2, sch), "playoff", "the runner-up is not in the ladder")
 	assert_eq(LeagueRules.zone(4, sch), "playoff", "the fourth is not in the ladder")
-	assert_eq(LeagueRules.zone(9, sch), "relegation", "the ninth is not on the floor")
-	assert_eq(LeagueRules.zone(10, sch), "relegation", "the tenth is not on the floor")
+	assert_eq(LeagueRules.zone(9, sch), "barrage", "the ninth is not in the lower play-off")
+	assert_eq(LeagueRules.zone(10, sch), "relegation", "the tenth does not go down")
+	for cid in ["SL1", "SL2"]:
+		var lower := LeagueRules.template(cid)
+		assert_eq(LeagueRules.zone(1, lower), "promotion", "%s winner does not go up" % cid)
+		assert_eq(LeagueRules.zone(2, lower), "playoff", "%s runner-up is not in the ladder" % cid)
+		assert_eq(LeagueRules.zone(4, lower), "playoff", "%s fourth is not in the ladder" % cid)
+		assert_eq(LeagueRules.zone(10, lower), "relegation", "%s tenth is not going down" % cid)
+	var sl1 := LeagueRules.template("SL1")
+	assert_eq(LeagueRules.zone(9, sl1), "barrage", "League One ninth is not in its play-off")
 
 
 func test_the_premiership_seed_is_a_triple_round_robin() -> void:

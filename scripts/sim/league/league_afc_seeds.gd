@@ -47,8 +47,8 @@ static func in_zone(clubs: Array, zone: String) -> Array:
 
 
 static func slots() -> Dictionary:
-	var out := {}
-	if not PLDatabase.table_exists("afc_club_order"):
+	var out := LeagueAfcEntries.slots(LeagueSave.current)
+	if not out.is_empty() or not PLDatabase.table_exists("afc_club_order"):
 		return out
 	for row in PLDatabase.rows("SELECT club_id, slot FROM afc_club_order;"):
 		out[str(row["club_id"])] = int(row.get("slot", 0))
