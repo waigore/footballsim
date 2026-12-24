@@ -8,6 +8,7 @@ const ELIGIBLE := "AUS"
 const ELITE := "ACLE"
 const TWO := "ACL2"
 const TOP := 3
+const LEAGUE := "ALM"
 
 
 static func applies(competition_id: String) -> bool:
@@ -16,6 +17,8 @@ static func applies(competition_id: String) -> bool:
 
 
 static func entries(season: LeagueSeason, rows: Array) -> Dictionary:
+	if CompetitionProjectionAfcLive.runs(season):
+		return CompetitionProjectionAfcLive.entries(season, ELIGIBLE, rows)
 	var out: Dictionary = {}
 	var eligible := _eligible(rows)
 	if eligible.size() > 0:
@@ -59,11 +62,17 @@ static func cup_winner(season: LeagueSeason) -> String:
 
 
 static func notes(season: LeagueSeason, rows: Array) -> Array:
+	var live := CompetitionProjectionAfcLive.runs(season)
 	var out: Array = [CompetitionProjectionAsia.DISPLAY]
+	if live:
+		out = [CompetitionProjectionAfcLive.feeds(season, LEAGUE)]
 	for i in mini(TOP, rows.size()):
 		var club := str((rows[i] as Dictionary).get("club_id", ""))
 		if not _is_eligible(club):
 			out.append("%s · NZL · INELIGIBLE FOR AFC" % LeagueUefa.club_name(club))
+	if live:
+		out.append_array(CompetitionProjectionAfcLive.notes(season, ELIGIBLE, LEAGUE).slice(1))
+		return out
 	if not cup_on(season):
 		out.append("AUSTRALIA CUP OFF · ACL TWO PASSES TO THE 3RD ELIGIBLE CLUB")
 		return out

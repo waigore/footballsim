@@ -16,7 +16,7 @@ fields), the AFC draws (`LeagueAfcKnockout`, `LeagueAfcLeaguePhase`,
 | C-AFC-03 | Zones stay apart through the ACL Elite Round of 16 and the ACL Two semi-finals; groups A-D are West, E-H East. | A, B, C |
 | C-AFC-04 | Every ACL Elite quarter-final is East v West; the ACL Two final is West v East. | A, B, C |
 | C-AFC-05 | No New Zealand club ever enters or plays; Australia fills exactly its own places with Australian clubs. | A, B, C |
-| C-AFC-06 | Regeneration seats no duplicate entrant (`drop:` from the ACL Elite preliminary stage excepted), only seeded AFC clubs, each association's access total save the holder borrow, both holders, and every inactive association's authored clubs. Tier B drives regeneration once `LeagueAfcEntries` lands (#2293). | A, B, C |
+| C-AFC-06 | Regeneration seats no duplicate entrant (`drop:` from the ACL Elite preliminary stage excepted), only seeded AFC clubs, each association's access total save the holder borrow, both holders, and every inactive association's authored clubs. Tier B fuzzes `LeagueAfcEntries.plan` across seeded ladders, cups and holders. | A, B, C |
 | C-AFC-07 | Asian prizes come from the published tables and pay once per club, per payment, per season. | A, B, C |
 
 ## Checker
@@ -30,7 +30,8 @@ python tools/formal/alloy_check.py --jar .gd-tools/alloy.jar --model tools/forma
 ```
 
 Tier A runs `AfcAccessConstraints.audit()` after every AFC draw
-(`LeagueAfcState.draw_stage`). Tier B is `tests/test_afc_access_constraints.gd`.
+(`LeagueAfcState.draw_stage`), including the draws after the 1 August
+regeneration. Tier B is `tests/test_afc_access_constraints.gd`.
 Tier C runs in the tier-2 `alloy` job.
 
 ## For agents
