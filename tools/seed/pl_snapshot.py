@@ -130,6 +130,11 @@ from korea_seed import (  # noqa: E402
     FOREIGN as KOREA_FOREIGN, KOREAN_STUBS,
     verify_problems as korea_verify_problems,
 )
+from denmark_seed import (  # noqa: E402
+    DSL as DENMARK_DSL, DSL2 as DENMARK_DSL2, SHEET_CLUBS as DENMARK_SHEET_CLUBS,
+    FOREIGN as DENMARK_FOREIGN, DBU_R2, DANISH_STUBS,
+    verify_problems as denmark_verify_problems,
+)
 from sweden_seed import (  # noqa: E402
     ASV as SWEDEN_ASV, SUP as SWEDEN_SUP, SHEET_CLUBS as SWEDEN_SHEET_CLUBS,
     SWEDISH_STUBS, verify_problems as sweden_verify_problems,
@@ -171,7 +176,7 @@ FIFA_COUNTRY = {"England": "ENG", "Wales": "WAL", "Spain": "ESP", "Germany": "GE
                 "Colombia": "COL", "Uruguay": "URU", "Ecuador": "ECU",
                 "Chile": "CHI",
                 "Australia": "AUS", "New Zealand": "NZL", "Japan": "JPN",
-                "South Korea": "KOR", "Sweden": "SWE"}
+                "South Korea": "KOR", "Denmark": "DEN", "Sweden": "SWE"}
 ## Clubs that play in the English pyramid but belong to another association.
 ## The id carries the club's own country, never its competition's.
 COUNTRY_BY_CLUB = {
@@ -1211,6 +1216,56 @@ COMPETITIONS = {
             "weekend_bias": 0.85, "midweek_matchdays": 2,
         },
     },
+    # The Danish pair (DR-20261223-01, #2358): 12-club 3F Superliga (DSL) and
+    # Betinia Liga (DSL2) over 22 matchdays before the MD 22 6/6 split, each
+    # half playing a 10-matchday double round robin with every point, goal
+    # difference, goals scored and away goal carried over in full. The tiebreak
+    # chain is points, GD, GF, total away goals, club name. DSL drops two
+    # directly and DSL2 promotes two with a closed floor of two. Both ship
+    # curated with `tools/seed/denmark_seed.py` and sheet squads. Ids carry
+    # `DEN-`.
+    "DSL": {
+        "espn": "",
+        "source": "denmark",
+        "name": "3F Superliga",
+        "short_name": "3F SUPERLIGA",
+        "country": "Denmark",
+        "strength": (74.0, 62.0),
+        "capacity": (38065, 6000),
+        "rules": {
+            "win_points": 3, "draw_points": 1, "clubs": 12, "matchdays": 32,
+            "relegation_places": 2, "relegation_playoff_places": 0,
+            "promotion_places": 0, "promotion_playoff_places": 0,
+            "ucl_places": 1, "uel_places": 0, "uecl_places": 1,
+            "h2h_tiebreak": False,
+            "tiebreak_order": ["points", "gd", "gf", "away_gf", "name"],
+            "split_after": 22, "split_bands": [6, 6],
+            "cycle": "europe",
+            "season_start": "2026-07-24", "season_end": "2027-05-30",
+            "weekend_bias": 0.9, "midweek_matchdays": 2,
+        },
+    },
+    "DSL2": {
+        "espn": "",
+        "source": "denmark",
+        "name": "Betinia Liga",
+        "short_name": "BETINIA LIGA",
+        "country": "Denmark",
+        "strength": (67.0, 55.0),
+        "capacity": (18100, 3000),
+        "rules": {
+            "win_points": 3, "draw_points": 1, "clubs": 12, "matchdays": 32,
+            "promotion_places": 2, "promotion_playoff_places": 0,
+            "relegation_places": 0, "floor_places": 2,
+            "ucl_places": 0, "uel_places": 0, "uecl_places": 0,
+            "h2h_tiebreak": False,
+            "tiebreak_order": ["points", "gd", "gf", "away_gf", "name"],
+            "split_after": 22, "split_bands": [6, 6],
+            "cycle": "europe",
+            "season_start": "2026-07-24", "season_end": "2027-05-30",
+            "weekend_bias": 0.85, "midweek_matchdays": 2,
+        },
+    },
     # The Polish pair (#1902): Ekstraklasa (EKS) is 18 clubs over 34 matchdays
     # with no split and three direct relegations; I liga (PL1) is 18 clubs over
     # 34 matchdays with two automatic promotions, 3rd-6th single-leg promotion
@@ -1695,6 +1750,7 @@ CLUB_ALIASES = {
     "Melbourne City": "Melbourne City FC",
 }
 CLUB_ALIASES.update({name: sheet for name, sheet in KOREA_SHEET_CLUBS.items() if name != sheet})
+CLUB_ALIASES.update({name: sheet for name, sheet in DENMARK_SHEET_CLUBS.items() if name != sheet})
 CLUB_ALIASES.update({name: sheet for name, sheet in SWEDEN_SHEET_CLUBS.items() if name != sheet})
 ## The line a role plays on. A keeper never matches an outfield sheet row, and
 ## a defender never takes a striker's profile, however close the birthday.
@@ -3627,6 +3683,38 @@ def seed_korea(competition_id: str, snapshot: dict, season: int = 2026) -> None:
         club["players"] = players
 
 
+def seed_denmark(competition_id: str, snapshot: dict, season: int = 2026) -> None:
+    """Seed 3F Superliga or Betinia Liga from curated rows and sheet squads.
+
+    ESPN's Danish feeds are not the agreed 2026/27 fields, so both tiers ship
+    curated: identities come from `tools/seed/denmark_seed.py` and a club the EA
+    FC 26 sheet carries (`SHEET_CLUBS`) reads its real squad from the sheet so
+    the ratings pass maps every card; the rest stay synthesised. Fixtures are
+    the 22-matchday double round robin before the MD 22 split.
+    """
+    rows = DENMARK_DSL if competition_id == "DSL" else DENMARK_DSL2
+    _seed_curated_rows(competition_id, snapshot, rows, "Denmark")
+    sheet = sheet_rows()
+    on = str(spec_for(competition_id)["rules"]["season_start"])
+    taken_players = {str(p["id"]) for c in snapshot.get("clubs", []) for p in c.get("players", [])
+                     if PLAYER_ID_RE.match(str(p.get("id", "")))}
+    high, low = spec_for(competition_id).get("strength", (74.0, 55.0))
+    step = (float(high) - float(low)) / float(max(len(rows) - 1, 1))
+    place = {str(row[0]): i for i, row in enumerate(rows)}
+    for club in comp_clubs(snapshot, competition_id):
+        sheet_club = DENMARK_SHEET_CLUBS.get(str(club["name"]), "")
+        if sheet_club == "":
+            continue
+        base = int(round(float(high) - step * place.get(str(club["name"]), len(rows) - 1)))
+        players = _sheet_squad(sheet, sheet_club, base, str(club["id"]), DENMARK_FOREIGN,
+                               "Denmark", on)
+        for p in players:
+            p["id"] = player_id_for("", str(club["name"]), str(p["name"]), taken_players)
+            taken_players.add(str(p["id"]))
+            p["club_base"] = float(base)
+        club["players"] = players
+
+
 def seed_sweden(competition_id: str, snapshot: dict, season: int = 2026) -> None:
     """Seed Allsvenskan or Superettan from curated rows and sheet squads.
 
@@ -3676,7 +3764,6 @@ def seed_scotland(competition_id: str, snapshot: dict, season: int = 2026) -> No
                 and (str(c.get("abbr", "")), str(c.get("name", ""))) in names)
     ]
     _seed_curated_rows(competition_id, snapshot, rows, "Scotland")
-
 
 def build_fixtures_offline(competition_id: str, by_group: dict[str, list[str]],
                            rules: dict) -> list[dict]:
@@ -3879,6 +3966,7 @@ def _stub_rows() -> list[tuple[str, str, list]]:
         ("Australia", "AUC", AUSTRALIAN_STUBS),
         ("Japan", "EMPC", JAPANESE_STUBS),
         ("South Korea", "KORC", KOREAN_STUBS),
+        ("Denmark", "DBP", DANISH_STUBS),
         ("Sweden", "SVC", SWEDISH_STUBS),
     ]
 
@@ -4174,6 +4262,15 @@ def _entry_members(snapshot: dict) -> list[dict]:
     for cid in ("KORC", "KL2", "KL1"):
         for club_row in by_comp.get(cid, []):
             add("KORC", club_row, "R32")
+    ## DBU Pokalen (DR-20261223-01): 58 clubs -- the 34 lower-league stubs, the
+    ## 12 Betinia Liga clubs and the bottom six Superliga clubs in round one
+    ## (52), the top six Superliga clubs in round two (6).
+    for club_row in by_comp.get("DBP", []):
+        add("DBP", club_row, "R1")
+    for club_row in by_comp.get("DSL2", []):
+        add("DBP", club_row, "R1")
+    for club_row in by_comp.get("DSL", []):
+        add("DBP", club_row, "R2" if str(club_row["name"]) in DBU_R2 else "R1")
     ## Svenska Cupen (#2364): all 64 Swedish clubs enter round one --
     ## the 16 Allsvenskan clubs, the 16 Superettan clubs and the 32 Ettan stubs.
     for cid in ("ASV", "SUP", "SVC"):
@@ -5094,6 +5191,8 @@ def cmd_seed(args: argparse.Namespace) -> int:
             seed_japan(cid, snapshot, args.season)
         elif spec.get("source") == "korea":
             seed_korea(cid, snapshot, args.season)
+        elif spec.get("source") == "denmark":
+            seed_denmark(cid, snapshot, args.season)
         elif spec.get("source") == "sweden":
             seed_sweden(cid, snapshot, args.season)
         elif spec.get("source") == "scotland":
@@ -5928,6 +6027,7 @@ def cmd_verify(args: argparse.Namespace) -> int:
     problems.extend(australia_verify_problems(snapshot))
     problems.extend(japan_verify_problems(snapshot))
     problems.extend(korea_verify_problems(snapshot))
+    problems.extend(denmark_verify_problems(snapshot))
     problems.extend(sweden_verify_problems(snapshot))
     problems.extend(scotland_verify_problems(snapshot))
     problems.extend(afc_problems(snapshot))

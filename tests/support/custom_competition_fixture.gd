@@ -372,8 +372,8 @@ static func dynamic_fuzz() -> Array:
 		}
 		var clean := LeagueSetupConstraints.scan("custom_competition",
 			{"custom_install_cases": [case]})
-		if _ids(clean).has("C-SETUP-12"):
-			failures.append("round %d clean raised C-SETUP-12" % i)
+		if _ids(clean).has("C-SETUP-13"):
+			failures.append("round %d clean raised C-SETUP-13" % i)
 		var broken := case.duplicate(true)
 		match rng.randi_range(0, 4):
 			0:
@@ -391,7 +391,7 @@ static func dynamic_fuzz() -> Array:
 				(broken["rollover"]["after"] as Dictionary)["custom:F%d" % i] = places + 1
 		var found := LeagueSetupConstraints.scan("custom_competition",
 			{"custom_install_cases": [broken]})
-		if not _ids(found).has("C-SETUP-12"):
+		if not _ids(found).has("C-SETUP-13"):
 			failures.append("round %d broken read green" % i)
 	return failures
 
@@ -421,15 +421,15 @@ static func load_fuzz() -> Array:
 			"mutated": mutated, "message": message}
 		var clean := LeagueSetupConstraints.scan("custom_competition",
 			{"load_cases": [case]})
-		if _ids(clean).has("C-SETUP-13"):
-			failures.append("load %d clean raised C-SETUP-13" % i)
+		if _ids(clean).has("C-SETUP-14"):
+			failures.append("load %d clean raised C-SETUP-14" % i)
 		var broken := case.duplicate(true)
 		broken["mutated"] = true
 		if kind == 1:
 			broken["message"] = "Cannot open"
 		var found := LeagueSetupConstraints.scan("custom_competition",
 			{"load_cases": [broken]})
-		if not _ids(found).has("C-SETUP-13"):
+		if not _ids(found).has("C-SETUP-14"):
 			failures.append("load %d broken read green" % i)
 	return failures
 

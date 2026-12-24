@@ -961,6 +961,42 @@ SWEDEN_CUP = {
     },
 }
 
+## The DBU Pokalen (DR-20261223-01, #2358): 58 clubs in a staggered bracket.
+## The 34 `DEN-*` stubs, the 12 Betinia Liga clubs and the bottom six Superliga
+## clubs open in round 1 (52 clubs); the top six Superliga clubs join in round
+## 2 (32 clubs). Rounds 1, 2 and the round of 16 are single leg with lower-tier
+## hosting; the quarter-finals and semi-finals are two-legged with draw
+## hosting; the final is neutral at Parken on Ascension Day. Extra time then
+## penalties. No Danish Super Cup.
+DBU_POKALEN = {
+    "id": "DBP", "name": "DBU Pokalen", "short_name": "DBU POKALEN",
+    "country": "Denmark", "prefix": "DBP-", "kind": "cup",
+    "rules": {
+        "bench": {"named": 9, "changes": 5, "stoppages": 3,
+                  "et_extra_sub": True, "et_extra_opportunity": True},
+        "season_start": "2026-08-05", "season_end": "2027-05-06",
+        "cycle": "europe",
+        "entrants": {"R1": 52, "R2": 6},
+        "rounds": [
+            {"id": "R1", "name": "First round", "date": "2026-08-05", "ties": 26,
+             "legs": 1, "extra_time": True, "host": "lower", "regional": False},
+            {"id": "R2", "name": "Second round", "date": "2026-09-02", "ties": 16,
+             "legs": 1, "extra_time": True, "host": "lower", "regional": False},
+            {"id": "R16", "name": "Round of 16", "date": "2026-10-07", "ties": 8,
+             "legs": 1, "extra_time": True, "host": "lower", "regional": False},
+            {"id": "QF", "name": "Quarter-finals", "date": "2027-02-10",
+             "second_leg": "2027-02-17", "ties": 4, "legs": 2, "extra_time": True,
+             "host": "draw", "regional": False},
+            {"id": "SF", "name": "Semi-finals", "date": "2027-04-14",
+             "second_leg": "2027-04-21", "ties": 2, "legs": 2, "extra_time": True,
+             "host": "draw", "regional": False},
+            {"id": "F", "name": "Final", "date": "2027-05-06", "ties": 1, "legs": 1,
+             "extra_time": True, "host": "neutral", "venue": "Parken", "regional": False},
+        ],
+        "europe": {"competition": "UEL", "round": "Q2"},
+    },
+}
+
 CUPS = {c["id"]: c for c in (FA_CUP, CARABAO_CUP, COMMUNITY_SHIELD, COPA_DEL_REY, SUPERCOPA,
                              DFB_POKAL, DFL_SUPERCUP, COPPA_ITALIA, SUPERCOPPA_ITALIANA,
                              KNVB_BEKER, JOHAN_CRUIJFF_SCHAAL, COUPE_DE_FRANCE,
@@ -969,7 +1005,7 @@ CUPS = {c["id"]: c for c in (FA_CUP, CARABAO_CUP, COMMUNITY_SHIELD, COPA_DEL_REY
                              SCOTTISH_LEAGUE_CUP, TURKIYE_KUPASI, TURKISH_SUPER_CUP,
                              GREEK_FOOTBALL_CUP, GREEK_SUPER_CUP, MOL_CUP, OFB_CUP,
                              NM_CUPEN, PUCHAR_POLSKI, SUPERPUCHAR_POLSKI, AUSTRALIA_CUP,
-                             EMPERORS_CUP, LEVAIN_CUP, KOREA_CUP, SWEDEN_CUP)}
+                             EMPERORS_CUP, LEVAIN_CUP, KOREA_CUP, DBU_POKALEN, SWEDEN_CUP)}
 
 ## Season one's results, by club name so a refresh can rename a club without
 ## moving its prior slot. The Community Shield pairs the 2025-26 champion with
@@ -1272,6 +1308,10 @@ NAME_POOLS = {
     "Sweden": {
         "first": ["A.", "E.", "O.", "L.", "M.", "K.", "S.", "J.", "H.", "F.", "N.", "G.", "T.", "V.", "D.", "P."],
         "last": ["Andersson", "Johansson", "Karlsson", "Nilsson", "Eriksson", "Larsson", "Olsson", "Persson", "Svensson", "Gustafsson", "Pettersson", "Jonsson", "Jansson", "Hansson", "Bengtsson", "Jönsson", "Lindberg", "Jakobsson", "Magnusson", "Olofsson", "Lindström", "Lindqvist", "Bergström", "Holm"],
+    },
+    "Denmark": {
+        "first": ["A.", "M.", "L.", "E.", "J.", "C.", "N.", "S.", "P.", "F.", "R.", "T.", "K.", "H.", "V.", "O."],
+        "last": ["Nielsen", "Jensen", "Hansen", "Pedersen", "Andersen", "Christensen", "Larsen", "Sørensen", "Rasmussen", "Jørgensen", "Petersen", "Madsen", "Kristensen", "Olsen", "Thomsen", "Poulsen", "Johansen", "Møller", "Mortensen", "Knudsen", "Jakobsen", "Simonsen", "Svendsen", "Lund"],
     },
     "Colombia": {
         "first": ["J.", "A.", "C.", "D.", "S.", "L.", "M.", "F.", "R.", "E.", "Y.", "K.", "B.", "W.", "H.", "N."],

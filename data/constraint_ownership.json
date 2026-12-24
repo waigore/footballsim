@@ -457,6 +457,11 @@
       "cited_by": []
     },
     {
+      "id": "C-DEV-08",
+      "owner": "development",
+      "cited_by": []
+    },
+    {
       "id": "C-DUG-01",
       "owner": "dugout",
       "cited_by": []
@@ -846,6 +851,11 @@
     },
     {
       "id": "C-GEOM-26",
+      "owner": "season-geometry",
+      "cited_by": []
+    },
+    {
+      "id": "C-GEOM-27",
       "owner": "season-geometry",
       "cited_by": []
     },
@@ -1709,6 +1719,11 @@
     },
     {
       "id": "C-SETUP-13",
+      "owner": "league-setup",
+      "cited_by": []
+    },
+    {
+      "id": "C-SETUP-14",
       "owner": "league-setup",
       "cited_by": []
     },

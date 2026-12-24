@@ -7,7 +7,7 @@ const ID := "C-GEOM-24"
 const SEED := 2416
 const FUZZ_ITERATIONS := 60
 const LEGACY_SWAPS := [["BSA", "BSB"], ["APD", "APN"], ["GSL", "GSL2"], ["ABL", "AL2"],
-	["CPA", "CPB"], ["URU1", "URU2"], ["ECU1", "ECU2"], ["CHI1", "CHI2"]]
+	["DSL", "DSL2"], ["CPA", "CPB"], ["URU1", "URU2"], ["ECU1", "ECU2"], ["CHI1", "CHI2"]]
 const CUSTOM := {
 	"CUA": {"kind": "league", "clubs": 18, "split_after": 22,
 		"link": {"mode": "attach_below", "parent": "NL"}},

@@ -155,4 +155,4 @@ func test_seeded_load_fuzz_keeps_c_setup_13() -> void:
 
 func test_the_runtime_audit_keeps_c_setup_12_clean() -> void:
 	var ids: Array = TestCustomCompetitionFixture.runtime_audit()
-	assert_false(ids.has("C-SETUP-12"), str(ids))
+	assert_false(ids.has("C-SETUP-13"), str(ids))

@@ -277,8 +277,43 @@ def excision_problems(state: dict) -> list[str]:
     return problems
 
 
+BANNED_TABLES = (
+    "season_stat",
+    "career_stat",
+    "table_row",
+    "fixture",
+    "sim_player_stat",
+    "sim_club_stat",
+)
+BANNED_META = ("snapshot_date", "source", "ratings_source")
+
+
+def save_isolation_problems(state: dict) -> list[str]:
+    tag = "C-SETUP-12"
+    problems: list[str] = []
+    for table in state.get("tables", []):
+        if str(table) in BANNED_TABLES:
+            problems.append(f"{tag}: the save still holds {table}")
+    for key in state.get("meta", []):
+        if str(key) in BANNED_META:
+            problems.append(f"{tag}: the save still keeps metadata key {key}")
+    return problems
+
+
+def valuation_case_problems(case: dict) -> list[str]:
+    tag = "C-SETUP-12"
+    stats = case.get("stats") if isinstance(case.get("stats"), dict) else {}
+    matches = int(stats.get("matches", stats.get("apps", 0)))
+    problems: list[str] = []
+    if case.get("bound", True) and "sim_apps" in case and matches != int(case["sim_apps"]):
+        problems.append(
+            f"{tag}: valuation form reads {matches} matches for {case['sim_apps']} "
+            "simulated appearances")
+    return problems
+
+
 def load_problems(cases: list) -> list[str]:
-    """C-SETUP-10 club loads and C-SETUP-13 custom competition loads."""
+    """C-SETUP-10 club loads and C-SETUP-14 custom competition loads."""
     tag = "C-SETUP-10"
     problems: list[str] = []
     for case in cases:
@@ -304,7 +339,7 @@ def load_problems(cases: list) -> list[str]:
 
 
 def competition_load_problems(cases: list) -> list[str]:
-    tag = "C-SETUP-13"
+    tag = "C-SETUP-14"
     problems: list[str] = []
     for case in cases:
         entry = case.get("entry", {})
@@ -371,7 +406,7 @@ def _resolved_chains(links: list) -> dict[str, list[str]]:
 
 
 def dynamic_install_problems(case: dict) -> list[str]:
-    tag = "C-SETUP-12"
+    tag = "C-SETUP-13"
     problems: list[str] = []
     links = case.get("links") if isinstance(case.get("links"), list) else []
     attach: dict[str, str] = {}
@@ -520,6 +555,11 @@ def prove(path: Path = PLANTS_PATH) -> int:
             overrides.get("competition_load_cases", [])))
         if "custom_install" in overrides:
             found.extend(dynamic_install_problems(overrides["custom_install"]))
+        if "save_isolation" in overrides:
+            found.extend(save_isolation_problems(overrides["save_isolation"]))
+        for case in overrides.get("valuation_cases", []):
+            found.extend(valuation_case_problems(case))
+
         if "custom_competition" in overrides:
             found.extend(custom_competition_proof.plant_problems(
                 overrides["custom_competition"], competition, table, patched))
