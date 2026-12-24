@@ -77,5 +77,20 @@
       "scope": "world",
       "owner": "development"
     }
+,
+    {
+      "id": "C-DEV-08",
+      "text": "For every archetype key, the deterministic archetype example generator returns identical curves across repeated calls, uses valid peak-age (23..33 outfield) and club-grade (1..5) inputs, keeps every point's 34 sub-stats integers in 1..99 with outfield gloves frozen and no sub-stat above its archetype ceiling, and matches FCRatings.card for every plotted OVR.",
+      "tiers": [
+        "A",
+        "B"
+      ],
+      "scope": "archetypes",
+      "owner": "development",
+      "deferred": {
+        "reason": "Tier C Alloy for the archetype generator is deferred; numeric card and curve checks stay on Tiers A and B",
+        "unblocked_by": 2474
+      }
+    }
   ]
 }

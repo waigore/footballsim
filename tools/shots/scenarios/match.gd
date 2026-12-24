@@ -1281,6 +1281,9 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 
 	var league: LeagueHost = null
 	var want: Dictionary = {}
+	var audit_geometry := false
+	var _geom_checked := 0
+	var _geom_findings: Array = []
 
 	func _initialize() -> void:
 		_parse_want()
@@ -1311,21 +1314,41 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		await _maybe("encyclopedia", _wiki)
 		print("EXIT density=%s window=%s want=%d" % [
 			str(root.oversampling_override), str(DisplayServer.window_get_size()), want.size()])
+		if audit_geometry:
+			if _geom_checked == 0:
+				printerr("GEOMETRY_AUDIT FAIL checked=0 (no screens audited)")
+				quit(1)
+				return
+			if not _geom_findings.is_empty():
+				printerr("GEOMETRY_AUDIT FAIL count=%d screens=%d" % [_geom_findings.size(), _geom_checked])
+				for f in _geom_findings:
+					printerr("  [%s] %s (%s) %s: %s" % [
+						str(f.get("density", "")), str(f.get("screen_id", "")),
+						str(f.get("rule", "")), str(f.get("locator", "")),
+						str(f.get("detail", ""))])
+				quit(1)
+				return
+			print("GEOMETRY_AUDIT OK screens=%d findings=0" % _geom_checked)
 		quit()
 
 	func _parse_want() -> void:
 		want.clear()
+		audit_geometry = false
 		for arg in OS.get_cmdline_user_args():
-			if not str(arg).begins_with("--screens="):
+			var text := str(arg)
+			if text == "--audit-geometry":
+				audit_geometry = true
 				continue
-			var raw := str(arg).substr(10).strip_edges()
+			if not text.begins_with("--screens="):
+				continue
+			var raw := text.substr(10).strip_edges()
 			if raw == "" or raw == "*":
-				return
+				want.clear()
+				continue
 			for token in raw.split(","):
 				var id := str(token).strip_edges()
 				if id != "":
 					want[id] = true
-			return
 
 	func _needed(screen_id: String) -> bool:
 		return want.is_empty() or want.has(screen_id)
@@ -1856,15 +1879,62 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		var tex: ViewportTexture = scene.get_viewport().get_texture()
 		if tex == null:
 			print("SHOT %s skipped (no renderer)" % screen_id)
+		else:
+			var img: Image = tex.get_image()
+			if img == null:
+				print("SHOT %s skipped (no image)" % screen_id)
+			else:
+				var path := "%s/%s.png" % [OUT_DIR, screen_id]
+				img.save_png(path)
+				print("SHOT %-18s %s density=%.2f path=%s" % [
+					screen_id, str(img.get_size()), root.oversampling_override, path])
+		if audit_geometry:
+			await _audit_screen_geometry(screen_id)
+
+	func _active_ui_root() -> Control:
+		if scene.menus != null:
+			if scene.menus.league_active() or scene.menus.league_holding():
+				return scene.menus.league.screen
+			if scene.menus.shell != null and scene.menus.shell.active():
+				return scene.menus.shell
+		if scene.wiki_host != null and scene.wiki_host.is_open():
+			return scene.wiki_host.screen
+		if scene.prematch != null and scene.prematch.is_open():
+			return scene.prematch.screen
+		if scene.select_open and scene.selector is Control:
+			return scene.selector
+		return scene.hud as Control if scene.hud is Control else null
+
+	func _refresh_active_ui() -> void:
+		var ctrl := _active_ui_root()
+		if ctrl != null and ctrl.has_method("refresh"):
+			ctrl.refresh()
+
+	func _append_geom_findings(list: Array, density_tag: String) -> void:
+		for f in list:
+			var row: Dictionary = f.duplicate()
+			row["density"] = density_tag
+			_geom_findings.append(row)
+
+	func _audit_screen_geometry(screen_id: String) -> void:
+		var ctrl := _active_ui_root()
+		if ctrl == null:
 			return
-		var img: Image = tex.get_image()
-		if img == null:
-			print("SHOT %s skipped (no image)" % screen_id)
+		_geom_checked += 1
+		_append_geom_findings(UiRobotAudit.check_label_containment(screen_id, ctrl), "1x")
+		_append_geom_findings(UiRobotAudit.check_clipped_labels(screen_id, ctrl), "1x")
+		if screen_id == "match-hud" or screen_id == "match-hud-hidden":
 			return
-		var path := "%s/%s.png" % [OUT_DIR, screen_id]
-		img.save_png(path)
-		print("SHOT %-18s %s density=%.2f path=%s" % [
-			screen_id, str(img.get_size()), root.oversampling_override, path])
+		ChromeDensity.sync(1.0, null, 2.0)
+		_refresh_active_ui()
+		await _frames(2)
+		ctrl = _active_ui_root()
+		if ctrl != null:
+			_append_geom_findings(UiRobotAudit.check_label_containment(screen_id, ctrl), "2x_retina")
+			_append_geom_findings(UiRobotAudit.check_clipped_labels(screen_id, ctrl), "2x_retina")
+		scene._sync_overlay_scale()
+		_refresh_active_ui()
+		await _frames(1)
 
 	func _await_pitch() -> void:
 		var pitch: Node = scene.get("pitch")

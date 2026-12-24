@@ -170,6 +170,8 @@ func _process(delta: float) -> void:
 		overlay.queue_redraw()
 	if visible and pages != null:
 		LeagueCupDoors.tick(self, delta)
+	if visible and input != null and input.watch_confirm_open():
+		input.watch_confirm.set_mouse(mouse)
 	overwrite.sync()
 
 func design_vp() -> Vector2:

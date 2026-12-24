@@ -23,11 +23,13 @@ static func playoff_breaches(active_leagues: Array) -> Array:
 	var found: Array = []
 	for cid in active_leagues:
 		var rules := LeagueRules.read(str(cid))
-		if str(rules.get("playoff_format", "")) == FORMAT:
+		if LeagueRulesStore.shipped(str(cid)) \
+				and str(rules.get("playoff_format", "")) == FORMAT:
 			found.append_array(law_breaches(str(cid), rules))
 	for pair in LeagueTiers.pairs(active_leagues):
 		var bottom := str((pair as Array)[1])
-		if str(LeagueRules.read(bottom).get("playoff_format", "")) != FORMAT:
+		if not LeagueRulesStore.shipped(bottom) \
+				or str(LeagueRules.read(bottom).get("playoff_format", "")) != FORMAT:
 			continue
 		var top := str((pair as Array)[0])
 		if int(LeagueRules.read(top).get("relegation_places", 0)) != int(UPPER["relegation_places"]):

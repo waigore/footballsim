@@ -89,6 +89,30 @@
       "alloy": {"broken": "intake_wrong_home"}
     },
     {
+      "name": "archetype_peak_out_of_band",
+      "expected": ["C-DEV-08"],
+      "scope": "archetypes",
+      "overrides": {"archetype": "wonderkid", "peak_age": 40.0}
+    },
+    {
+      "name": "archetype_sub_over_ceiling",
+      "expected": ["C-DEV-08"],
+      "scope": "archetypes",
+      "overrides": {"archetype": "average_starter", "over_ceiling": true}
+    },
+    {
+      "name": "archetype_glove_moved",
+      "expected": ["C-DEV-08"],
+      "scope": "archetypes",
+      "overrides": {"archetype": "late_bloomer", "move_glove": 50}
+    },
+    {
+      "name": "archetype_ovr_disagrees",
+      "expected": ["C-DEV-08"],
+      "scope": "archetypes",
+      "overrides": {"archetype": "declining_veteran", "ovr_offset": 1}
+    },
+    {
       "name": "control_noop",
       "expected": ["C-DEV-01"],
       "scope": "tick",

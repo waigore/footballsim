@@ -49,38 +49,50 @@ static func blocks(player_id: String, club_id: String, view: String,
 			"accent": accent, "on": false,
 		}]})
 		out.append({"k": "note", "text": "PROMOTION CALLS HIM INTO THE SENIOR SQUAD."})
+	if view == "OVERVIEW":
+		out.append_array(_examples(accent))
 	return out
 
 
 static func _curve(row: Dictionary, role: String, ovr: int, potential: int, peak: float,
 		age: float, club_id: String, accent: String) -> Array:
 	var history := _history(row)
-	var history_ovr: Array = []
+	var values: Array = [ovr, potential]
 	for point in history:
-		history_ovr.append(int((point as Dictionary).get("ovr", ovr)))
+		values.append(int((point as Dictionary).get("ovr", ovr)))
 	var first_age := age
 	if not history.is_empty():
 		first_age = float((history[0] as Dictionary).get("age", age))
 	var age_min := maxf(16.0, floorf(minf(first_age, age - 1.0)))
 	var age_max := maxf(ceilf(peak + 6.0), ceilf(age) + 5.0)
 	age_max = minf(age_max, 38.0)
-	var low_ovr := ovr
-	for value in history_ovr:
-		low_ovr = mini(low_ovr, int(value))
-	var high_ovr := maxi(potential, ovr)
-	for value in history_ovr:
-		high_ovr = maxi(high_ovr, int(value))
 	var projection := _projection(row, role, club_id, age, age_max)
-	var out: Array = []
-	var label := ""
-	if club_id == "":
-		label = "NO CLUB ENVIRONMENT — PROJECTION ASSUMES NO GROWTH"
-	out.append({
+	for point in projection:
+		values.append(int((point as Dictionary).get("ovr", ovr)))
+	var bounds := DevelopmentCurve.bounds(values)
+	var out: Array = [{
 		"k": "curve", "history": history, "projection": projection,
 		"current": [age, ovr], "peak": peak,
-		"y_min": maxi(1, low_ovr - 3), "y_max": mini(99, high_ovr + 3),
-		"age_min": age_min, "age_max": age_max, "accent": accent, "label": label,
-	})
+		"y_min": int(bounds["y_min"]), "y_max": int(bounds["y_max"]),
+		"age_min": age_min, "age_max": age_max, "accent": accent,
+	}]
+	if club_id == "":
+		out.append({"k": "note", "text": "NO CLUB ENVIRONMENT — PROJECTION ASSUMES NO GROWTH"})
+	return out
+
+
+static func _examples(accent: String) -> Array:
+	var items := DevelopmentArchetypes.curves()
+	var out: Array = [{"k": "section", "text": "EXAMPLE CURVES"},
+		{"k": "note", "text": "HOW FOUR TYPICAL PLAYERS DEVELOP UNDER THE SAME MODEL"}]
+	for raw in items:
+		var item: Dictionary = (raw as Dictionary).duplicate(true)
+		item["k"] = "curve"
+		item["mini"] = true
+		item["title"] = str(item.get("title", ""))
+		item["accent"] = accent
+		item["label"] = ""
+		out.append(item)
 	return out
 
 
