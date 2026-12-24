@@ -2,11 +2,11 @@ class_name ReserveFloor
 extends RefCounted
 
 
-const CZECH := {"second": "CZ2", "cup": "CZC", "meta": "cze_dropped",
-	"label": "SENIOR ENTERED THE TIER", "country": "CZE", "cup_tier": 3,
+const CZECH := {"second": "CZ2", "cup": "CZC", "meta": ReserveBTeams.CZE_META,
+	"label": ReserveBTeams.CZE_LABEL, "country": "CZE", "cup_tier": 3,
 	"payload": "cze_b_drop"}
-const AUSTRIA := {"second": "AL2", "cup": "OFC", "meta": "aut_dropped",
-	"label": "SENIOR ENTERED THE TIER", "country": "AUT", "cup_tier": 3,
+const AUSTRIA := {"second": "AL2", "cup": "OFC", "meta": ReserveBTeams.AUT_META,
+	"label": ReserveBTeams.AUT_LABEL, "country": "AUT", "cup_tier": 3,
 	"payload": "aut_b_drop"}
 const FLOORS := [CZECH, AUSTRIA]
 
@@ -16,11 +16,7 @@ static func reason(save: LeagueSave, club_id: String, spec: Dictionary) -> Strin
 
 
 static func reason_any(save: LeagueSave, club_id: String) -> String:
-	for spec in FLOORS:
-		var found := reason(save, club_id, spec)
-		if found != "":
-			return found
-	return ""
+	return ReserveBTeams.reason_any(save, club_id)
 
 
 static func resolve_all(season: LeagueSeason, payload: Dictionary) -> void:
