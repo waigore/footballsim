@@ -5,6 +5,7 @@ extends RefCounted
 static func start(season: LeagueSeason) -> void:
 	if season == null or season.save == null or not LeagueAfc.runs(season.save):
 		return
+	CompetitionProjectionAfcLive.sync_bands(season.save)
 	pump(season)
 
 
