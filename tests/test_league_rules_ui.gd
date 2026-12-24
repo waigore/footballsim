@@ -61,6 +61,8 @@ class StubScreen extends Node:
 	const MODE_EUROPE_STAGE := "europe_stage"
 	const MODE_CONMEBOL := "conmebol"
 	const MODE_CONMEBOL_STAGE := "conmebol_stage"
+	const MODE_AFC := "afc"
+	const MODE_AFC_STAGE := "afc_stage"
 
 	var season: LeagueSeasonClock = null
 	var mode := "rules"
