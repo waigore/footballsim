@@ -457,11 +457,6 @@
       "cited_by": []
     },
     {
-      "id": "C-DEV-08",
-      "owner": "development",
-      "cited_by": []
-    },
-    {
       "id": "C-DUG-01",
       "owner": "dugout",
       "cited_by": []
@@ -1704,6 +1699,11 @@
     },
     {
       "id": "C-SETUP-11",
+      "owner": "league-setup",
+      "cited_by": []
+    },
+    {
+      "id": "C-SETUP-12",
       "owner": "league-setup",
       "cited_by": []
     },
