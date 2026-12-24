@@ -26,19 +26,11 @@ static func _paint(panel: Panel, rect: Rect2, item: Dictionary, fill: Color,
 	label.add_theme_color_override("font_color", UiTheme.color(ink))
 	if px > 0:
 		label.add_theme_font_size_override("font_size", ChromeDensity.read_size(px))
-	var base := _baseline(label, rect)
+	var fsize := label.get_theme_font_size("font_size")
+	var font := label.get_theme_font("font")
+	var asc: float = font.get_ascent(fsize) if font != null else float(fsize)
+	var desc: float = font.get_descent(fsize) if font != null else float(fsize) * 0.2
+	var high := maxf(rect.size.y - desc, asc)
+	var base := clampf(rect.size.y * 0.5 + EuropeChromeParts.RISE, asc, high)
 	WikiText.center(label, str(item.get("label", "")), rect.size.x * 0.5, base)
 	panel.visible = true
-
-
-static func _baseline(label: Label, rect: Rect2) -> float:
-	var base: float = rect.size.y * 0.5 + EuropeChromeParts.RISE
-	var font := label.get_theme_font("font")
-	if font == null:
-		return base
-	var px := label.get_theme_font_size("font_size")
-	var asc := font.get_ascent(px)
-	var desc := font.get_descent(px)
-	if asc + desc >= rect.size.y:
-		return rect.size.y * 0.5 + (asc - desc) * 0.5
-	return clampf(base, asc, rect.size.y - desc)

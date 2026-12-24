@@ -51,12 +51,10 @@ static func pitch(design_h: float, font: Font, size: int, pad: float = ROW_PAD) 
 static func row_baseline(row_h: float, font: Font, size: int) -> float:
 	var asc := ascent(font, size)
 	var desc := descent(font, size)
-	var centred := row_h * 0.5 + (asc - desc) * 0.5
-	if row_h < asc + desc + INSET_Y * 2.0:
-		return clampf(centred, asc, maxf(row_h - desc, asc))
-	var low := asc + INSET_Y
-	var high := maxf(row_h - desc - INSET_Y, low)
-	return clampf(centred, low, high)
+	var ceiling := row_h - desc
+	var low := minf(asc + INSET_Y, ceiling)
+	var high := maxf(ceiling - INSET_Y, low)
+	return clampf(row_h * 0.5 + (asc - desc) * 0.5, low, high)
 
 
 static func stack_baselines(row_h: float, inset: float, font: Font, top_size: int,
