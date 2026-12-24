@@ -11,10 +11,12 @@ const SECTION_COMPACT_H := 18.0
 const NOTE_H := 24.0
 const KV_H := 34.0
 const BAR_H := 24.0
-const SPARK_H := 96.0
-const SPARK_COMPACT_H := 78.0
-const CURVE_H := 128.0
-const CURVE_COMPACT_H := 104.0
+const SPARK_H := 116.0
+const SPARK_COMPACT_H := 96.0
+const CURVE_H := 156.0
+const CURVE_COMPACT_H := 136.0
+const MINI_CURVE_H := 116.0
+const MINI_CURVE_COMPACT_H := 112.0
 const CHIP_H := 34.0
 const HEADER_ROW := 22.0
 const GRID_HEAD := 20.0
@@ -31,12 +33,27 @@ static func build(blocks: Array, width: float, compact: bool = false,
 	var row_h := 24.0 if compact else 22.0
 	if touch:
 		row_h = TAP_ROW_H
-	for block in blocks:
+	var index := 0
+	while index < blocks.size():
+		var block: Dictionary = blocks[index]
 		var kind := str(block.get("k", ""))
 		if kind == "chips" and bool(block.get("strip", false)) and compact:
+			index += 1
+			continue
+		if kind == "curve" and bool(block.get("mini", false)):
+			var group: Array = []
+			while index < blocks.size():
+				var next: Dictionary = blocks[index]
+				if str(next.get("k", "")) != "curve" or not bool(next.get("mini", false)):
+					break
+				group.append(next)
+				index += 1
+			y = _append_curve_group(rows, group, width, compact, y)
+			y += COMPACT_GAP if compact else GAP
 			continue
 		y = _append_block(rows, block, width, compact, row_h, y)
 		y += COMPACT_GAP if compact else GAP
+		index += 1
 	return {"rows": rows, "height": y + (COMPACT_MARGIN if compact else MARGIN)}
 
 
@@ -157,6 +174,27 @@ static func _append_curve(rows: Array, block: Dictionary, width: float,
 		"accent": str(block.get("accent", "")),
 	})
 	return y + h
+
+
+static func _append_curve_group(rows: Array, blocks: Array, width: float,
+		compact: bool, y: float) -> float:
+	var cols := 1 if compact else 2
+	var gap := 6.0
+	var cell_h: float = MINI_CURVE_COMPACT_H if compact else MINI_CURVE_H
+	var cell_w: float = maxf((width - gap * float(cols - 1)) / float(cols), 20.0)
+	for i in range(blocks.size()):
+		var col := i % cols
+		var line := int(i / cols)
+		var block: Dictionary = (blocks[i] as Dictionary).duplicate(true)
+		block["k"] = "curve"
+		block["mini"] = true
+		block["rect"] = Rect2(float(col) * (cell_w + gap),
+			y + float(line) * (cell_h + gap), cell_w, cell_h)
+		rows.append(block)
+	if blocks.is_empty():
+		return y
+	var lines := int(ceil(float(blocks.size()) / float(cols)))
+	return y + float(lines) * cell_h + float(lines - 1) * gap
 
 
 static func _append_chips(rows: Array, block: Dictionary, width: float,

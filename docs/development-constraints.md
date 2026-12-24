@@ -13,6 +13,7 @@ the wiki page of the same name.
 | C-DEV-05 | No academy player touches a senior XI, squad, registration, 25 slot, contract or shortlist. | A, B, C |
 | C-DEV-06 | Promotion flips membership atomically once, with a contract and registration, and refuses a re-promotion. | A, B, C |
 | C-DEV-07 | Youth intake writes academy staging, homegrown provenance and a development row, with no senior paperwork. | A, B, C |
+| C-DEV-08 | Four deterministic example curves stay identical across calls, use valid peak ages and club grades, keep 34 integer sub-stats in 1..99 with gloves frozen and under the archetype ceiling, and match `FCRatings.card` for every plotted overall. | A, B |
 
 ## Checker
 
@@ -27,9 +28,10 @@ python tools/constraints/check.py --domain development --oracle scripts/sim/deve
 `data/development_plants.json`; it holds a must-miss control.
 
 Tier C is `tools/formal/development/model.als` with one broken variant per
-modelled predicate under `tools/formal/development/broken/`. C-DEV-03 stays on
-Tiers A + B: it is a numeric identity over `FCRatings.card`, not a structural
-fact. Run `python tools/formal/alloy_check.py --model
+modelled predicate under `tools/formal/development/broken/`. C-DEV-03 and
+C-DEV-08 stay on Tiers A + B: both are numeric identities over `FCRatings.card`,
+not structural facts. C-DEV-08's Alloy unblocker is an `ArchetypeExample`
+signature in the model. Run `python tools/formal/alloy_check.py --model
 tools/formal/development/model.als --broken-from data/development_plants.json`.
 
 Do not carry predicate IDs in `.gd` comments; the registry is the machine view.

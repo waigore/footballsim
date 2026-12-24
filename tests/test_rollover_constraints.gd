@@ -415,12 +415,12 @@ func test_the_rollover_commit_scans_development() -> void:
 	assert_eq(str(report.get("scope", "")), "world", "the scan did not run the world scope")
 
 
-func test_the_registry_reads_seven_predicates() -> void:
+func test_the_registry_reads_eight_predicates() -> void:
 	var counts := DevelopmentConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 7, "the registry should hold seven predicates")
-	assert_eq(int(counts["checked"]), 7, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 8, "the registry should hold eight predicates")
+	assert_eq(int(counts["checked"]), 8, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(DevelopmentConstraints.checked_ids().size(), 7,
+	assert_eq(DevelopmentConstraints.checked_ids().size(), 8,
 		"every tiered predicate needs a check")
 
 
@@ -515,6 +515,21 @@ func test_the_control_plant_is_never_mistaken_for_a_catch() -> void:
 	var report := DevelopmentConstraints.scan("tick", {})
 	assert_true(bool(report.get("ok", false)),
 		"the control plant tripped %s" % JSON.stringify(_dev_ids(report)))
+
+
+func test_the_archetype_plants_trip_the_archetype_predicate() -> void:
+	var clean := DevelopmentConstraints.scan("archetypes", {})
+	assert_true(bool(clean.get("ok", false)),
+		"the clean archetypes scope reported %s" % JSON.stringify(_dev_ids(clean)))
+	for name in ["archetype_peak_out_of_band", "archetype_sub_over_ceiling",
+			"archetype_glove_moved", "archetype_ovr_disagrees"]:
+		var spec := TestPlants.plant(DEV_PLANT_PATH, name)
+		assert_false(spec.is_empty(), "the corpus does not hold %s" % name)
+		var report := DevelopmentConstraints.scan("archetypes",
+			TestPlants.overrides(spec).duplicate(true))
+		for raw_id in TestPlants.expected(spec):
+			assert_true(_dev_ids(report).has(str(raw_id)),
+				"%s did not report %s (got %s)" % [name, str(raw_id), str(_dev_ids(report))])
 
 
 func test_the_month_tick_is_deterministic_and_idempotent() -> void:

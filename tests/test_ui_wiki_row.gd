@@ -57,7 +57,7 @@ func test_the_chart_rows_paint_their_axes_lines_and_notes() -> void:
 	curve.size = Vector2(640.0, 120.0)
 	curve.show_row(curve.row, false)
 	assert_gt(curve.get_child_count(), 8, "the curve painted too few children")
-	assert_not_null(_label_in(curve, "RISING"), "the curve lost its note")
+	assert_null(_label_in(curve, "RISING"), "the curve painted its note over the plot")
 	curve.queue_free()
 	var spark := _row({
 		"k": "spark", "points": [{"position": 1}, {"position": 5}, {"position": 3}],
@@ -67,6 +67,9 @@ func test_the_chart_rows_paint_their_axes_lines_and_notes() -> void:
 	spark.show_row(spark.row, false)
 	assert_gt(spark.get_child_count(), 8, "the position chart painted too few children")
 	assert_not_null(_label_in(spark, "1"), "the position chart lost its top label")
+	assert_not_null(_label_in(spark, "POS"), "the position chart lost its POS caption")
+	assert_not_null(_label_in(spark, "DAY 1"), "the position chart lost its day caption")
+	assert_not_null(_label_in(spark, "FIXTURE DAYS"), "the position chart lost its axis caption")
 	spark.queue_free()
 	var lone := _row({"k": "spark", "points": [{"position": 1}], "clubs": 20})
 	assert_eq(lone.get_child_count(), 0, "a one-point chart painted a line")
@@ -148,3 +151,124 @@ func test_a_key_value_pair_stacks_without_touching_inside_its_row() -> void:
 		assert_lte(val.position.y + bold.get_height(val_px), WikiBodyLayout.KV_H + 0.01,
 			"value %d runs out of its row" % i)
 	row.queue_free()
+
+
+func _curve_row(data: Dictionary) -> WikiRow:
+	var row := _row(data)
+	row.size = Vector2(640.0, 156.0)
+	row.show_row(row.row, false)
+	return row
+
+
+func test_the_curve_paints_a_legend_captions_and_connected_dashes() -> void:
+	var row := _curve_row({
+		"k": "curve",
+		"history": [{"age": 16.0, "ovr": 60}, {"age": 17.0, "ovr": 63}, {"age": 18.0, "ovr": 66}],
+		"projection": [{"age": 18.0, "ovr": 66}, {"age": 19.0, "ovr": 68}, {"age": 20.0, "ovr": 70},
+			{"age": 21.0, "ovr": 71}, {"age": 22.0, "ovr": 72}],
+		"current": [18.0, 66], "peak": 24.0, "y_min": 60, "y_max": 75,
+		"age_min": 16.0, "age_max": 26.0, "accent": "#4a90d9",
+	})
+	for text in ["HISTORY", "PROJECTION", "NOW", "PEAK", "OVR", "AGE", "75", "60", "16", "26"]:
+		var label := _label_in(row, text)
+		assert_not_null(label, "the curve lost its %s label" % text)
+		assert_gte(label.get_theme_font_size("font_size"), 10, "%s is under the reading floor" % text)
+	var dashes := 0
+	for child in row.get_children():
+		if str(child.name).begins_with("Projection"):
+			dashes += 1
+	assert_gt(dashes, 2, "the projection did not paint as a dashed line")
+	var history := false
+	for child in row.get_children():
+		if str(child.name).begins_with("History"):
+			history = true
+	assert_true(history, "the history solid line vanished")
+	row.queue_free()
+
+
+func test_a_short_curve_span_still_paints_a_dash_and_bends_stay_connected() -> void:
+	var host := Control.new()
+	add_child(host)
+	host.size = Vector2(300.0, 200.0)
+	WikiRowChart._dash(host, "Short", Color.WHITE, [Vector2(10.0, 10.0), Vector2(13.0, 10.0)])
+	assert_eq(host.get_child_count(), 1, "a short span painted no visible dash")
+	host.queue_free()
+	var bend := Control.new()
+	add_child(bend)
+	bend.size = Vector2(300.0, 200.0)
+	WikiRowChart._dash(bend, "Bend", Color.WHITE,
+		[Vector2(0.0, 0.0), Vector2(100.0, 0.0), Vector2(100.0, 100.0)])
+	var drawn := 0.0
+	for child in bend.get_children():
+		drawn += (child as Control).size.x
+	assert_between(drawn, 100.0, 140.0, "the dash walker lost its 6-on 4-off stride")
+	bend.queue_free()
+
+
+func test_the_curve_anchors_history_and_projection_at_now() -> void:
+	var day_one := _curve_row({
+		"k": "curve", "history": [{"age": 18.0, "ovr": 64}],
+		"projection": [{"age": 18.0, "ovr": 64}, {"age": 19.0, "ovr": 67}, {"age": 20.0, "ovr": 70}],
+		"current": [18.0, 64], "peak": 25.0, "y_min": 55, "y_max": 78,
+		"age_min": 16.0, "age_max": 28.0, "accent": "#4a90d9",
+	})
+	var history_nodes := 0
+	var projection_nodes := 0
+	for child in day_one.get_children():
+		if str(child.name).begins_with("History"):
+			history_nodes += 1
+		if str(child.name).begins_with("Projection"):
+			projection_nodes += 1
+	assert_eq(history_nodes, 0, "day one drew a solid history line")
+	assert_gt(projection_nodes, 1, "day one lost its dashed projection")
+	day_one.queue_free()
+	var later := _curve_row({
+		"k": "curve", "history": [{"age": 17.0, "ovr": 60}, {"age": 18.0, "ovr": 64}],
+		"projection": [{"age": 18.0, "ovr": 64}, {"age": 19.0, "ovr": 67}, {"age": 20.0, "ovr": 70}],
+		"current": [18.0, 64], "peak": 25.0, "y_min": 55, "y_max": 78,
+		"age_min": 16.0, "age_max": 28.0, "accent": "#4a90d9",
+	})
+	var solid := 0
+	for child in later.get_children():
+		if str(child.name).begins_with("History"):
+			solid += 1
+	assert_gt(solid, 0, "an older snapshot lost its solid history line")
+	later.queue_free()
+
+
+func test_the_now_label_flips_left_and_the_legend_wraps_on_a_phone() -> void:
+	var row := _curve_row({
+		"k": "curve", "history": [{"age": 16.0, "ovr": 60}, {"age": 29.6, "ovr": 80}],
+		"projection": [{"age": 29.6, "ovr": 80}, {"age": 30.0, "ovr": 80}],
+		"current": [29.6, 80], "peak": 30.0, "y_min": 60, "y_max": 85,
+		"age_min": 16.0, "age_max": 30.0, "accent": "#4a90d9",
+	})
+	var label := _label_in(row, "80")
+	assert_not_null(label, "the NOW value vanished")
+	var dot := row.get_node_or_null("Now") as Control
+	assert_not_null(dot, "the NOW dot vanished")
+	assert_lte(label.position.x + label.size.x, dot.position.x + dot.size.x + 2.0,
+		"the NOW value stayed right of its dot near the edge")
+	row.queue_free()
+	var phone := WikiRow.new()
+	add_child(phone)
+	phone.size = Vector2(180.0, 136.0)
+	phone.show_row({"k": "curve", "history": [], "projection": [], "current": [],
+		"y_min": 60, "y_max": 80, "age_min": 16.0, "age_max": 30.0}, false)
+	var peak := _label_in(phone, "PEAK")
+	var now := _label_in(phone, "NOW")
+	var history := _label_in(phone, "HISTORY")
+	assert_not_null(peak, "the wrapped legend lost PEAK")
+	assert_not_null(now, "the wrapped legend lost NOW")
+	assert_not_null(history, "the wrapped legend lost HISTORY")
+	assert_almost_eq(now.position.y, peak.position.y, 0.01,
+		"the narrow legend wrapped NOW away from PEAK")
+	assert_gt(now.position.y, history.position.y, "the narrow legend did not wrap to two rows")
+	phone.size = Vector2(640.0, 156.0)
+	phone.show_row({"k": "curve", "history": [], "projection": [], "current": [],
+		"y_min": 60, "y_max": 80, "age_min": 16.0, "age_max": 30.0}, false)
+	peak = _label_in(phone, "PEAK")
+	now = _label_in(phone, "NOW")
+	assert_almost_eq(peak.position.y, now.position.y, 0.01,
+		"the wide legend did not stay on one row")
+	phone.queue_free()

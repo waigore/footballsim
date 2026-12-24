@@ -245,6 +245,29 @@ func test_a_tick_never_clips_the_reason_it_paints() -> void:
 	tick.queue_free()
 
 
+func test_the_tick_relays_out_when_its_container_resizes_it() -> void:
+	var tick := TickButton.new()
+	add_child(tick)
+	tick.setup("THIS MATCH ONLY", true)
+	tick.size = Vector2(0.0, 44.0)
+	var text := tick.get_node("Text") as Label
+	assert_lt(text.size.x, 10.0, "a zero-width tick claimed label room")
+	tick.size = Vector2(260.0, 44.0)
+	assert_gt(text.size.x, 100.0, "the tick label collapsed after resize")
+	assert_lte(text.position.x + text.size.x, tick.size.x + 0.01,
+		"the label runs past the resized tick")
+	var holder := VBoxContainer.new()
+	add_child(holder)
+	tick.get_parent().remove_child(tick)
+	holder.add_child(tick)
+	holder.size = Vector2(240.0, 44.0)
+	tick.size = Vector2(240.0, 44.0)
+	assert_gt(text.size.x, 0.0, "a container-parented tick lost its label width")
+	assert_lte(text.position.x + text.size.x, tick.size.x + 0.01,
+		"a container-parented label runs past its row")
+	holder.queue_free()
+
+
 func test_the_tick_toggles_only_when_live() -> void:
 	var tick := TickButton.new()
 	add_child(tick)
