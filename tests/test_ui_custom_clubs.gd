@@ -75,7 +75,7 @@ func _save_with(name: String, clubs: Array) -> void:
 func test_the_menu_carries_a_custom_clubs_door_between_load_and_settings() -> void:
 	var ids := MenuLayout.door_ids(false, false)
 	assert_eq(ids.find("custom_clubs"), ids.find("load_league") + 1, "the door is not after Load League")
-	assert_eq(ids.find("settings"), ids.find("custom_clubs") + 1, "the door is not before Settings")
+	assert_eq(ids.find("custom_competitions"), ids.find("custom_clubs") + 1, "competitions do not follow")
 	assert_eq(str(MenuLayout.door_hints(false, false)["custom_clubs"]), "C", "the door has no C key")
 	assert_eq(MenuLayout.door_label("custom_clubs"), "CUSTOM CLUBS", "the door label drifted")
 	var door := shell.menu.rect_for("custom_clubs")
