@@ -15,6 +15,7 @@ var save: RefCounted = null
 var club_a: Dictionary = {}
 var club_b: Dictionary = {}
 var placed: Dictionary = {}
+var removed_player := ""
 var seeded: Dictionary = {}
 var before: Dictionary = {}
 var after: Dictionary = {}
@@ -32,6 +33,22 @@ func before_all() -> void:
 	club_b = CustomClubStore.write(CustomClubDefaults.build("Harbour Rovers", "modest"))["club"]
 	save = TestCustomClubFixture.create("Placed", 7, ["PL"])
 	PLDatabase.execute("UPDATE club SET reserve_of = ? WHERE id = ?;", [SLOT_A, RESERVE])
+	removed_player = str(PLDatabase.row(
+		"SELECT id FROM player WHERE club_id = ? ORDER BY ord LIMIT 1;", [SLOT_A]).get("id", ""))
+	PLDatabase.execute(
+		"INSERT INTO league_player_stat (player_id, competition_id, club_id, season_index, apps) "
+		+ "VALUES (?, 'PL', ?, 0, 1);", [removed_player, SLOT_A])
+	PLDatabase.execute(
+		"INSERT INTO player_season_archive (season_index, player_id, player_name, competition_id, "
+		+ "club_id, apps) SELECT 0, id, name, 'PL', club_id, 1 FROM player WHERE id = ?;",
+		[removed_player])
+	PLDatabase.execute(
+		"INSERT INTO player_history (player_id, season_index, club_id, competition_id, kind, "
+		+ "from_date, to_date) VALUES (?, 0, ?, 'PL', 'test', '', '');",
+		[removed_player, SLOT_A])
+	PLDatabase.execute(
+		"INSERT INTO player_form (player_id, fixture_id, kickoff, season_index, rating) "
+		+ "VALUES (?, 'seed-fx', '2026-08-15', 0, 7.0);", [removed_player])
 	before = _counts()
 	placed = CustomClubRewrite.apply(save, _placements())
 	after = _counts()
@@ -90,8 +107,13 @@ func test_the_rewrite_keeps_the_slot_and_swaps_the_identity() -> void:
 	assert_eq(squad.size(), (club_a["players"] as Array).size())
 	for player in squad:
 		assert_eq(str(player["homegrown_club_id"]), SLOT_A)
-	assert_false(PLDatabase.row("SELECT id FROM fixture WHERE home_club_id = ? LIMIT 1;",
-		[SLOT_A]).is_empty(), "the slot lost its fixtures")
+	assert_false(PLDatabase.table_exists("fixture"), "the save kept the seed fixture table")
+	for table in CustomClubRewrite.STAT_TABLES:
+		assert_true(PLDatabase.table_exists(table), "the save lost %s" % table)
+		var left := int(PLDatabase.row(
+			"SELECT COUNT(*) AS n FROM %s WHERE player_id = ?;" % table,
+			[removed_player]).get("n", 0))
+		assert_eq(left, 0, "%s kept the replaced player's row" % table)
 	assert_eq(before, after, "a competition changed size")
 
 

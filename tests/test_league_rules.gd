@@ -752,11 +752,35 @@ func test_zero_nations_is_a_breach_not_a_default() -> void:
 
 func test_the_clean_registry_reads_three_predicates() -> void:
 	var counts := LeagueSetupConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 11, "the registry should hold eleven predicates")
-	assert_eq(int(counts["checked"]), 11, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 12, "the registry should hold twelve predicates")
+	assert_eq(int(counts["checked"]), 12, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(LeagueSetupConstraints.checked_ids().size(), 11,
+	assert_eq(LeagueSetupConstraints.checked_ids().size(), 12,
 		"every tiered predicate needs a check")
+
+
+func test_save_isolation_proves_table_meta_and_form_leaks() -> void:
+	var clean := LeagueSetupConstraints.scan("save_isolation", {
+		"save_isolation": {"tables": ["player", "club"], "meta": ["season_label"]},
+		"valuation_cases": [
+			{"bound": true, "sim_apps": 0, "pos": "ST", "stats": {}, "expected_mult": 1.0},
+			{"bound": true, "sim_apps": 2, "pos": "ST",
+				"stats": {"matches": 2, "apps": 2, "goals": 1, "assists": 1}},
+			{"bound": false, "pos": "ST", "stats": {"matches": 11}},
+		],
+	})
+	assert_true(bool(clean.get("ok", false)), str(clean))
+	var table_leak := LeagueSetupConstraints.scan("save_isolation",
+		{"save_isolation": {"tables": ["fixture"], "meta": []}})
+	assert_has(_ids(table_leak), "C-SETUP-12", "a snapshot table leak was not caught")
+	var meta_leak := LeagueSetupConstraints.scan("save_isolation",
+		{"save_isolation": {"tables": [], "meta": ["snapshot_date"]}})
+	assert_has(_ids(meta_leak), "C-SETUP-12", "a snapshot metadata leak was not caught")
+	var form_leak := LeagueSetupConstraints.scan("save_isolation", {
+		"valuation_cases": [{"bound": true, "sim_apps": 0, "pos": "ST",
+			"stats": {"matches": 11, "apps": 11, "goals": 5, "assists": 2}}],
+	})
+	assert_has(_ids(form_leak), "C-SETUP-12", "a real-world form leak was not caught")
 
 
 func test_the_corpus_matches_the_registry() -> void:
@@ -808,6 +832,13 @@ func test_each_plant_override_raises_its_named_predicates() -> void:
 				cases[key] = overrides[key]
 		if not cases.is_empty():
 			found.append_array(_ids(LeagueSetupConstraints.scan("custom_club", cases)))
+		if overrides.has("save_isolation") or overrides.has("valuation_cases"):
+			var iso := {}
+			if overrides.has("save_isolation"):
+				iso["save_isolation"] = overrides["save_isolation"]
+			if overrides.has("valuation_cases"):
+				iso["valuation_cases"] = overrides["valuation_cases"]
+			found.append_array(_ids(LeagueSetupConstraints.scan("save_isolation", iso)))
 		found = Array(found).duplicate()
 		var unique: Array = []
 		for raw_id in found:

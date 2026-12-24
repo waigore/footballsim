@@ -150,8 +150,50 @@ static func form_band(rating: float) -> String:
 static func _stats(out: Dictionary, p: Dictionary) -> void:
 	var season: Dictionary = p.get("season", {})
 	var career: Dictionary = p.get("career", {})
+	if LeagueLedger.bound():
+		_save_season_stats(out, season)
+		_save_career_stats(out, career)
+		return
 	_season_stats(out, season)
 	_career_stats(out, career)
+
+
+static func _save_season_stats(out: Dictionary, season: Dictionary) -> void:
+	var head := "SEASON"
+	var label := str(season.get("season_label", ""))
+	if label != "":
+		head += "  ·  " + label
+	out["blocks"].append({"k": "section", "text": head})
+	if int(season.get("matches", 0)) <= 0:
+		out["blocks"].append({"k": "note",
+			"text": "NO APPEARANCES YET  ·  HE HAS NOT PLAYED IN THIS SAVE"})
+		return
+	out["blocks"].append({
+		"k": "kv",
+		"items": [
+			["APPS", str(int(season.get("matches", 0))), true],
+			["GOALS", count(season, "goals"), true],
+			["ASSISTS", count(season, "assists"), false],
+			["CARDS", "%d / %d" % [int(season.get("yellow", 0)), int(season.get("red", 0))], false],
+		],
+	})
+
+
+static func _save_career_stats(out: Dictionary, career: Dictionary) -> void:
+	out["blocks"].append({"k": "section", "text": "CAREER"})
+	if int(career.get("matches", 0)) <= 0:
+		out["blocks"].append({"k": "note",
+			"text": "NO CAREER TOTALS YET  ·  HE HAS NOT PLAYED IN THIS SAVE"})
+		return
+	out["blocks"].append({
+		"k": "kv",
+		"items": [
+			["APPS", str(int(career.get("matches", 0))), true],
+			["GOALS", count(career, "goals"), true],
+			["ASSISTS", count(career, "assists"), false],
+			["CARDS", "%d / %d" % [int(career.get("yellow", 0)), int(career.get("red", 0))], false],
+		],
+	})
 
 
 static func _season_stats(out: Dictionary, season: Dictionary) -> void:
@@ -196,9 +238,13 @@ static func _ledger(out: Dictionary, p: Dictionary, player_id: String,
 	var sim: Dictionary = p.get("sim", {})
 	var club_id := str(p.get("club_id", ""))
 	out["blocks"].append_array(WikiHistory.player_blocks(player_id))
-	out["blocks"].append({"k": "section", "text": WikiLedger.heading("IN FOOTBALLSIM")})
-	out["blocks"].append(WikiLedger.player_line(sim, WikiModel.repo().season_active()))
-	out["blocks"].append_array(WikiPlayerLog.blocks(player_id, club_id))
+	if not LeagueLedger.bound():
+		out["blocks"].append({"k": "section", "text": WikiLedger.heading("IN FOOTBALLSIM")})
+		out["blocks"].append(WikiLedger.player_line(sim, false))
+	var log := WikiPlayerLog.blocks(player_id, club_id)
+	if not log.is_empty():
+		log[0]["text"] = "MATCH BY MATCH"
+	out["blocks"].append_array(log)
 	if club_id != "":
 		out["blocks"].append({"k": "chips", "items": [_club_chip(club, club_id)]})
 	out["blocks"].append(WikiCompetitions.link(str(club.get("competition", ""))))

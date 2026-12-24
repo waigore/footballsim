@@ -12,8 +12,6 @@ static func shared() -> PLRepositorySeason:
 
 func table(competition_id: String = "") -> Array:
 	if LeagueLedger.bound():
-
-
 		if competition_id == "" or PLCompetitions.season_owns(competition_id):
 			return _live_table(competition_id)
 		return []
@@ -65,6 +63,13 @@ func _placed(rows: Array) -> Array:
 
 
 func leaders(limit: int = 6, stat: String = "goals", competition_id: String = "") -> Array:
+	if LeagueLedger.bound():
+		var out: Array = []
+		for row in LeagueLedger.leaders(limit, competition_id, stat):
+			var line: Dictionary = row.duplicate()
+			line["matches"] = int(row.get("apps", 0))
+			out.append(line)
+		return out
 	var column := "assists" if stat == "assists" else "goals"
 	var sql := (
 		"SELECT s.player_id, s.matches, s.goals, s.assists, p.name, p.pos, c.abbr, "
@@ -82,9 +87,10 @@ func leaders(limit: int = 6, stat: String = "goals", competition_id: String = ""
 
 
 func fixtures(club_id: String = "", limit: int = 8, competition_id: String = "") -> Array:
-	if LeagueLedger.bound() \
-			and (competition_id == "" or PLCompetitions.season_owns(competition_id)):
-		return LeagueLedger.fixtures(club_id, limit, competition_id)
+	if LeagueLedger.bound():
+		if competition_id == "" or PLCompetitions.season_owns(competition_id):
+			return LeagueLedger.fixtures(club_id, limit, competition_id)
+		return []
 	var sql := (
 		"SELECT f.*, h.abbr AS home_abbr, a.abbr AS away_abbr, h.name AS home_name, "
 		+ "a.name AS away_name FROM fixture f JOIN club h ON h.id = f.home_club_id "
@@ -103,9 +109,10 @@ func fixtures(club_id: String = "", limit: int = 8, competition_id: String = "")
 
 
 func upcoming(club_id: String = "", limit: int = 6, competition_id: String = "") -> Array:
-	if LeagueLedger.bound() \
-			and (competition_id == "" or PLCompetitions.season_owns(competition_id)):
-		return LeagueLedger.upcoming(club_id, limit, competition_id)
+	if LeagueLedger.bound():
+		if competition_id == "" or PLCompetitions.season_owns(competition_id):
+			return LeagueLedger.upcoming(club_id, limit, competition_id)
+		return []
 	var sql := (
 		"SELECT f.*, h.abbr AS home_abbr, a.abbr AS away_abbr, h.name AS home_name, "
 		+ "a.name AS away_name FROM fixture f JOIN club h ON h.id = f.home_club_id "
@@ -136,6 +143,63 @@ func sim_club(club_id: String) -> Dictionary:
 	if LeagueLedger.bound():
 		return LeagueLedger.club_record(club_id)
 	return PLDatabase.row("SELECT * FROM sim_club_stat WHERE club_id = ?;", [club_id])
+
+
+static func save_season_index() -> int:
+	if not PLDatabase.table_exists("save_meta"):
+		return 0
+	var row := PLDatabase.row("SELECT value FROM save_meta WHERE key = 'season_index';")
+	return int(str(row.get("value", "0")))
+
+
+static func _save_meta_value(key: String) -> String:
+	if not PLDatabase.table_exists("save_meta"):
+		return ""
+	var row := PLDatabase.row("SELECT value FROM save_meta WHERE key = ?;", [key])
+	return str(row.get("value", ""))
+
+
+static func save_season_line(player_id: String) -> Dictionary:
+	if player_id == "" or not PLDatabase.table_exists("league_player_stat"):
+		return {}
+	var row := PLDatabase.row(
+		"SELECT COALESCE(SUM(apps), 0) AS apps, COALESCE(SUM(goals), 0) AS goals, "
+		+ "COALESCE(SUM(assists), 0) AS assists, COALESCE(SUM(yellow), 0) AS yellow, "
+		+ "COALESCE(SUM(red), 0) AS red FROM league_player_stat "
+		+ "WHERE player_id = ? AND season_index = ?;", [player_id, save_season_index()])
+	var apps := int(row.get("apps", 0))
+	if apps <= 0:
+		return {}
+	return {
+		"matches": apps, "apps": apps, "goals": int(row.get("goals", 0)),
+		"assists": int(row.get("assists", 0)), "yellow": int(row.get("yellow", 0)),
+		"red": int(row.get("red", 0)), "season_label": _save_meta_value("season_label"),
+	}
+
+
+static func save_career_line(player_id: String) -> Dictionary:
+	if player_id == "":
+		return {}
+	var parts: Array = []
+	var bindings: Array = []
+	for table in ["league_player_stat", "player_season_archive"]:
+		if PLDatabase.table_exists(table):
+			parts.append("SELECT apps, goals, assists, yellow, red FROM %s WHERE player_id = ?" % table)
+			bindings.append(player_id)
+	if parts.is_empty():
+		return {}
+	var row := PLDatabase.row(
+		"SELECT COALESCE(SUM(apps), 0) AS apps, COALESCE(SUM(goals), 0) AS goals, "
+		+ "COALESCE(SUM(assists), 0) AS assists, COALESCE(SUM(yellow), 0) AS yellow, "
+		+ "COALESCE(SUM(red), 0) AS red FROM (" + " UNION ALL ".join(parts) + ");", bindings)
+	var apps := int(row.get("apps", 0))
+	if apps <= 0:
+		return {}
+	return {
+		"matches": apps, "apps": apps, "goals": int(row.get("goals", 0)),
+		"assists": int(row.get("assists", 0)), "yellow": int(row.get("yellow", 0)),
+		"red": int(row.get("red", 0)),
+	}
 
 
 func sim_scorers(club_id: String, limit: int = 5) -> Array:

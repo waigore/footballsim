@@ -3,7 +3,13 @@ extends RefCounted
 
 
 static func append_results(out: Dictionary, club_id: String) -> void:
-	out["blocks"].append({"k": "section", "text": "RESULTS  ·  %s" % WikiLedger.ledger_label()})
+	var bound := LeagueLedger.bound()
+	var active := bound and PLCompetitions.season_owns(PLRepository.competition_of(club_id))
+	out["blocks"].append({"k": "section", "text": "RESULTS" if bound \
+		else "RESULTS  ·  SNAPSHOT"})
+	if bound and not active:
+		out["blocks"].append({"k": "note", "text": "NOT SIMULATED IN THIS SAVE"})
+		return
 	var results: Array = []
 	for fx in WikiModel.repo().fixtures(club_id, 8):
 		results.append({
@@ -25,7 +31,13 @@ static func append_results(out: Dictionary, club_id: String) -> void:
 
 
 static func append_upcoming(out: Dictionary, club_id: String) -> void:
-	out["blocks"].append({"k": "section", "text": "NEXT FIXTURES  ·  %s" % WikiLedger.ledger_label()})
+	var bound := LeagueLedger.bound()
+	var active := bound and PLCompetitions.season_owns(PLRepository.competition_of(club_id))
+	out["blocks"].append({"k": "section", "text": "NEXT FIXTURES" if bound \
+		else "NEXT FIXTURES  ·  SNAPSHOT"})
+	if bound and not active:
+		out["blocks"].append({"k": "note", "text": "NOT SIMULATED IN THIS SAVE"})
+		return
 	var with_gw := WikiModel.repo().season_active()
 	var next: Array = []
 	for fx in WikiModel.repo().upcoming(club_id, 6):
@@ -40,7 +52,7 @@ static func append_upcoming(out: Dictionary, club_id: String) -> void:
 			"dates": {0: str(fx["kickoff"])},
 		})
 	if next.is_empty():
-		var done := "NO FIXTURES LEFT  ·  THE SEASON IS COMPLETE" if WikiModel.repo().season_active() \
+		var done := "NO FIXTURES LEFT  ·  THE SEASON IS COMPLETE" if bound \
 			else "NO FIXTURES LEFT  ·  THE SNAPSHOT ENDS HERE"
 		out["blocks"].append({"k": "note", "text": done})
 	elif with_gw:

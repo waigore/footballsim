@@ -221,12 +221,8 @@ func _install_fixtures() -> int:
 	for i in range(season.save.actives.size()):
 		var cid := str(season.save.actives[i])
 		var rules := season.save.rules_for(cid)
-		var mode := str(rules.get("calendar_mode", "generated"))
-		var built := LeagueSeasonBoot.build_fixtures(mode, rules,
+		var built := LeagueSeasonBoot.build_fixtures("generated", rules,
 			seed + index * 7919 + i * 97, cid)
-		if mode == "real":
-			for fx in built:
-				fx["kickoff"] = FixtureCalendar.add_years(str(fx["kickoff"]), index)
 		if not built.is_empty() and season.record.fixtures.install(built, cid, false):
 			FixtureScheduler.settle(season.save)
 			done += 1
