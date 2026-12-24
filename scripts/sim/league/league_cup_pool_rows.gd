@@ -75,20 +75,9 @@ static func _open(spec: Dictionary, played_index: int, winners: Dictionary,
 	return rows
 
 
-static func resolve_league(league_id: String) -> String:
-	if CustomCompetitionSchema.custom_id(league_id) != "":
-		return league_id
-	for raw in LeaguePyramidLinks.links():
-		var link: Dictionary = raw if raw is Dictionary else {}
-		if str(link.get("mode", "")) == "replace_tier" \
-				and str(link.get("replaces", "")) == league_id:
-			return str(link.get("competition_id", league_id))
-	return league_id
-
-
 static func places(played_index: int, league_id: String) -> Array:
 	var out: Array = []
-	for row in SeasonArchive.table(played_index, resolve_league(league_id)):
+	for row in SeasonArchive.table(played_index, league_id):
 		out.append(str(row["club_id"]))
 	return out
 
@@ -172,13 +161,9 @@ static func supercup_rows(competition_id: String, league_id: String, league_labe
 
 static func tier(league_id: String, played_index: int, exclude := "") -> Array:
 	var present := {}
-	var resolved := resolve_league(league_id)
 	for entry in PLDatabase.rows(
-			"SELECT DISTINCT c.id, c.name, c.country FROM club c WHERE c.stub = 0 "
-			+ "AND (c.competition_id = ? OR EXISTS (SELECT 1 FROM competition_member m "
-			+ "WHERE m.competition_id = ? AND m.member_kind = 'club' "
-			+ "AND m.role = 'member' AND m.member_id = c.id));",
-			[resolved, resolved]):
+			"SELECT id, name, country FROM club WHERE competition_id = ? AND stub = 0;",
+			[league_id]):
 		if exclude != "" and str(entry.get("country", "")) == exclude:
 			continue
 		present[str(entry["id"])] = str(entry["name"])

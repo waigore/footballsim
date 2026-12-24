@@ -23,7 +23,9 @@ static func refill(save: LeagueSave, cups: Array) -> Dictionary:
 		else:
 			var row := PLRepository.shared().competition(cup_id)
 			var country := str(row.get("country", ""))
-			for candidate in LeagueCupPoolRows.for_country(country, -1, {}, {}):
+			var pool := fill_replacements(save, country, -1,
+				LeagueCupPoolRows.for_country(country, -1, {}, {}))
+			for candidate in pool:
 				if str((candidate as Dictionary).get("comp", "")) == cup_id:
 					rows.append(candidate)
 		if rows.is_empty():
@@ -33,6 +35,91 @@ static func refill(save: LeagueSave, cups: Array) -> Dictionary:
 		out["refilled"].append(cup_id)
 	_put_entries(save, entries)
 	return out
+
+
+static func refill_after_rollover(save: LeagueSave, played_index: int, winners: Dictionary,
+		runners: Dictionary) -> void:
+	var countries := {}
+	for raw in LeaguePyramidLinks.links():
+		var link: Dictionary = raw if raw is Dictionary else {}
+		if str(link.get("mode", "")) != "replace_tier":
+			continue
+		for country in LeaguePyramidLinks.chains():
+			if (LeaguePyramidLinks.chains()[country] as Array).has(str(link.get("replaces", ""))):
+				countries[str(country)] = true
+	if countries.is_empty():
+		return
+	var entries := _entries(save)
+	for country in countries:
+		var rows := fill_replacements(save, str(country), played_index,
+			LeagueCupPoolRows.for_country(str(country), played_index, winners, runners))
+		if rows.is_empty():
+			continue
+		var cups := {}
+		for row in rows:
+			cups[str((row as Dictionary).get("comp", ""))] = true
+		LeagueCupPools.write_members(cups.keys(), rows)
+		entries = LeagueCupPools.merge_entries(entries, rows)
+	_put_entries(save, entries)
+	save.reload()
+
+
+static func fill_replacements(_save: LeagueSave, country: String, played_index: int,
+		rows_in: Array) -> Array:
+	var rows: Array = rows_in.duplicate()
+	var chain: Array = LeaguePyramidLinks.chains().get(country, [])
+	var custom_tiers: Array = []
+	for raw in chain:
+		if CustomCompetitionSchema.custom_id(str(raw)) != "":
+			custom_tiers.append(str(raw))
+	if custom_tiers.is_empty():
+		return rows
+	var ordered: Array = []
+	for tier_id in custom_tiers:
+		for club_id in CupEntrantSources._tier(str(tier_id), played_index):
+			if not ordered.has(club_id):
+				ordered.append(club_id)
+	if ordered.is_empty():
+		return rows
+	for raw in PLRepository.shared().cups():
+		var cup_id := str((raw as Dictionary).get("id", ""))
+		if cup_id == "" or str((raw as Dictionary).get("country", "")) != country:
+			continue
+		var rules := CompetitionRules.rules(cup_id)
+		var raw_entrants: Variant = rules.get("entrants", {})
+		var entrants: Dictionary = raw_entrants if raw_entrants is Dictionary else {}
+		if entrants.is_empty():
+			continue
+		var taken := {}
+		var counts := {}
+		for row in rows:
+			if str((row as Dictionary).get("comp", "")) == cup_id:
+				taken[str((row as Dictionary).get("club", ""))] = true
+				var role := str((row as Dictionary).get("role", ""))
+				counts[role] = int(counts.get(role, 0)) + 1
+		for round_id in entrants:
+			var missing := int(entrants[round_id]) - int(counts.get(round_id, 0))
+			for club_id in ordered:
+				if missing <= 0:
+					break
+				if taken.has(club_id):
+					continue
+				taken[club_id] = true
+				rows.append(LeagueCupPoolRows.row(cup_id, str(club_id), str(round_id), "TIER"))
+				missing -= 1
+			if missing <= 0:
+				continue
+			for stub in PLDatabase.rows("SELECT id FROM club WHERE competition_id = ? "
+					+ "AND stub = 1 ORDER BY rowid;", [cup_id]):
+				if missing <= 0:
+					break
+				var stub_id := str(stub["id"])
+				if taken.has(stub_id):
+					continue
+				taken[stub_id] = true
+				rows.append(LeagueCupPoolRows.row(cup_id, stub_id, str(round_id), "STUB SLOT"))
+				missing -= 1
+	return rows
 
 
 static func _entries(save: LeagueSave) -> Dictionary:
