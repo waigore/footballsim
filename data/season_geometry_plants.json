@@ -636,6 +636,21 @@
    }
   },
   {
+   "name": "spain_pyramid_unbalanced",
+   "expected": [
+    "C-GEOM-09"
+   ],
+   "scope": "pyramid",
+   "sql": [
+    {
+     "sql": "UPDATE league_rules SET relegation_places = relegation_places + 1 WHERE competition_id = 'LL2';"
+    }
+   ],
+   "alloy": {
+    "broken": "spain_unbalanced"
+   }
+  },
+  {
    "name": "rules_split_cross_band",
    "expected": [
     "C-GEOM-25"

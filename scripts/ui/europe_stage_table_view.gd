@@ -5,6 +5,7 @@ extends RefCounted
 static func paint(panel: Panel, rect: Rect2, item: Dictionary) -> void:
 	panel.position = rect.position
 	panel.size = rect.size
+	panel.visible = true
 	var kind := str(item.get("kind", ""))
 	panel.get_node("Accent").visible = kind == "eu_row"
 	if kind == "eu_row":
@@ -20,7 +21,8 @@ static func _row(panel: Panel, rect: Rect2, item: Dictionary) -> void:
 	accent.position = Vector2(0.0, 2.0)
 	accent.size = Vector2(3.0, maxf(rect.size.y - 4.0, 0.0))
 	accent.color = LeagueChrome.zone_color(str(item.get("zone", "")))
-	var rig := LeagueColumns.of(rect, LeagueColumns.COMPACT_COLS, LeagueEuropeTable.MIN_CLUB_W)
+	var rig := LeagueColumns.of(Rect2(Vector2.ZERO, rect.size), LeagueColumns.COMPACT_COLS,
+		LeagueEuropeTable.MIN_CLUB_W)
 	var y := rect.size.y * 0.5 + 4.0
 	var pos := panel.get_node("Pos") as Label
 	WikiText.fill(pos, "%d" % int(row.get("position", 0)), Vector2(float(rig["pos_x"]), y), 40.0)
@@ -52,7 +54,8 @@ static func _row(panel: Panel, rect: Rect2, item: Dictionary) -> void:
 
 
 static func _head(panel: Panel, rect: Rect2) -> void:
-	var rig := LeagueColumns.of(rect, LeagueColumns.COMPACT_COLS, LeagueEuropeTable.MIN_CLUB_W)
+	var rig := LeagueColumns.of(Rect2(Vector2.ZERO, rect.size), LeagueColumns.COMPACT_COLS,
+		LeagueEuropeTable.MIN_CLUB_W)
 	var y := rect.size.y * 0.5 + 4.0
 	WikiText.fill(panel.get_node("Pos") as Label, "#", Vector2(float(rig["pos_x"]), y), 40.0)
 	WikiText.fill(panel.get_node("Club") as Label, "CLUB",
