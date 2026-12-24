@@ -113,8 +113,7 @@ static func tier_of(club_id: String) -> int:
 	var own := str(club.get("competition_id", ""))
 	if LEAGUE_TIER.has(own):
 		return int(LEAGUE_TIER[own])
-	var seat := LeagueTiers.tier_of(own)
-	return seat + 1 if seat >= 0 else int(club.get("tier", 9))
+	return int(club.get("tier", 9))
 
 
 static func region_of(club_id: String) -> String:

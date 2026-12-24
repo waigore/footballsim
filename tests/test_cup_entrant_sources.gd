@@ -43,10 +43,9 @@ func _rules(extra: Array = []) -> Dictionary:
 
 
 func test_shipped_cups_keep_their_built_in_pools() -> void:
-	for row in PLRepository.shared().cups():
-		assert_false(CupEntrantSources.owns(str(row.get("id", ""))),
-			"%s grew entrant sources" % str(row.get("id", "")))
-	assert_eq(LeagueTiers.tier_of("SL1"), 2, "League One left the third tier of the registry")
+	for row in PLDatabase.rows("SELECT id FROM competition WHERE json_extract(rules, '$.kind') "
+			+ "IN ('cup', 'supercup');"):
+		assert_false(CupEntrantSources.owns(str(row["id"])), "%s grew entrant sources" % str(row["id"]))
 
 
 func test_sources_resolve_rounds_without_double_entry() -> void:
