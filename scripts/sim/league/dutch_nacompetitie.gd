@@ -11,23 +11,20 @@ static func format(rules: Dictionary) -> bool:
 
 
 static func runs(season: LeagueSeason, competition_id: String) -> bool:
-	if season == null or season.save == null or season.record == null:
-		return false
-	if not season.save.actives.has("ER") or not season.save.actives.has("ED"):
-		return false
-	if competition_id != "ED":
-		return false
-	return season.record.fixtures.unplayed() == 0
+	return LeaguePlayoffGate.above_runs(season, competition_id)
 
 
 static func build(season: LeagueSeason, competition_id: String, rules: Dictionary) -> Dictionary:
 	if not format(rules) or not runs(season, competition_id):
 		return {}
-	var ed_table: Array = season.record.standings.table("ED")
-	var er_table: Array = season.record.standings.table("ER")
+	var second := competition_id
+	var top := LeagueTiers.above(second)
+	var ed_table: Array = season.record.standings.table(second)
+	var er_table: Array = season.record.standings.table(top)
 	if ed_table.size() < 8 or er_table.size() < 16:
 		return {}
-	var six := DutchEurope.seven_club_entrants("ED", int(rules.get("promotion_places", 2)))
+	var six := DutchEurope.seven_club_entrants(second,
+		int(rules.get("promotion_places", 2)))
 	if six.size() < ENTRANTS:
 		return {}
 	var seeds: Array = []
@@ -46,7 +43,7 @@ static func build(season: LeagueSeason, competition_id: String, rules: Dictionar
 	var promoted := "" if winner == er_club else winner
 	var relegated := er_club if winner != er_club else ""
 	return {
-		"id": "nacompetitie:ED",
+		"id": "nacompetitie:" + second,
 		"competition": competition_id,
 		"format": FORMAT,
 		"name": "NACOMPETITIE",
@@ -80,11 +77,19 @@ static func _cross_tie(season: LeagueSeason, label: String, left: Dictionary,
 		if int(right.get("position", 99)) < int(left.get("position", 99)):
 			high = right
 			low = left
-	var tie := LeagueTie.aggregate(season, "ED", label, high, low, 2)
+	var tie := LeagueTie.aggregate(season, _tie_competition(left, right), label, high, low, 2)
 	var high_won := str(tie["winner_club_id"]) == str(high["club_id"])
 	tie["winner_tier"] = high.get("tier", "") if high_won else low.get("tier", "")
 	tie["winner_position"] = int(high["position"]) if high_won else int(low["position"])
 	return tie
+
+
+static func _tie_competition(left: Dictionary, right: Dictionary) -> String:
+	var a := PLRepository.competition_of(str(left.get("club_id", "")))
+	var b := PLRepository.competition_of(str(right.get("club_id", "")))
+	if a == "" or b == "":
+		return a if a != "" else b
+	return a if LeagueTiers.tier_of(a) >= LeagueTiers.tier_of(b) else b
 
 
 static func _side(seeds: Array, tie: Dictionary) -> Dictionary:

@@ -3,8 +3,6 @@ extends RefCounted
 
 
 const FORMAT := "korea_playoff"
-const TOP := "KL1"
-const SECOND := "KL2"
 const LEVEL := "higher place"
 const LADDER := "LADDER"
 const CROSS_CAP := 4
@@ -20,15 +18,17 @@ static func crossings(rules: Dictionary) -> int:
 
 
 static func runs(season: LeagueSeason, competition_id: String) -> bool:
-	return LeaguePlayoffGate.pair_runs(season, competition_id, SECOND, TOP)
+	return LeaguePlayoffGate.above_runs(season, competition_id)
 
 
 static func build(season: LeagueSeason, competition_id: String, rules: Dictionary) -> Dictionary:
 	if not format(rules) or not runs(season, competition_id):
 		return {}
+	var second := competition_id
+	var top := LeagueTiers.above(second)
 	var plan: Dictionary = rules.get("playoff", {})
-	var table: Array = season.record.standings.table(SECOND)
-	var top_table: Array = season.record.standings.table(TOP)
+	var table: Array = season.record.standings.table(second)
+	var top_table: Array = season.record.standings.table(top)
 	var pairs: Array = (plan.get("ladder", {}) as Dictionary).get("pairs", [])
 	var cross: Dictionary = plan.get("cross_tier", {})
 	if pairs.is_empty() or crossings(rules) == 0 or table.size() < 5 or top_table.size() < 12:
@@ -41,8 +41,8 @@ static func build(season: LeagueSeason, competition_id: String, rules: Dictionar
 		var low := LeagueTie.seed_by_club_id(table, climber) if str(pair[1]) == LADDER \
 			else LeagueTie.seed_at(table, int(pair[1]) - 1)
 		ties.append(cross_tie(season, "PROMOTION-RELEGATION %d" % (ties.size() + 1), high, low,
-			cross))
-	return bracket(ladder, ties)
+			cross, second))
+	return bracket(second, ladder, ties)
 
 
 static func ladder_ties(season: LeagueSeason, table: Array, pairs: Array) -> Array:
@@ -64,7 +64,7 @@ static func pick(table: Array, ref: Variant, ties: Array) -> Dictionary:
 
 static func ninety(season: LeagueSeason, label: String, high: Dictionary,
 		low: Dictionary) -> Dictionary:
-	var tie := LeagueTie.knockout_legs(season, SECOND, label, high, low, 1, false)
+	var tie := LeagueTie.knockout_legs(season, _league_of(high), label, high, low, 1, false)
 	if int(tie["home_goals"]) != int(tie["away_goals"]):
 		return tie
 	return LeagueTie.tie_dict(season, label, str(tie["conditions_key"]), high, low,
@@ -73,8 +73,9 @@ static func ninety(season: LeagueSeason, label: String, high: Dictionary,
 
 
 static func cross_tie(season: LeagueSeason, label: String, high: Dictionary, low: Dictionary,
-		cross: Dictionary) -> Dictionary:
-	var tie := LeagueTie.two_legs(season, SECOND, label, high, low, {
+		cross: Dictionary, second: String = "") -> Dictionary:
+	var league := second if second != "" else _league_of(low)
+	var tie := LeagueTie.two_legs(season, league, label, high, low, {
 		"legs": int(cross.get("legs", 2)), "penalties": bool(cross.get("penalties", true)),
 		"high_hosts_first": str(cross.get("first_leg_host", "lower_tier")) != "lower_tier"})
 	tie["away_goals_rule"] = bool(cross.get("away_goals", false))
@@ -83,7 +84,7 @@ static func cross_tie(season: LeagueSeason, label: String, high: Dictionary, low
 	return tie
 
 
-static func bracket(ladder: Array, ties: Array) -> Dictionary:
+static func bracket(second: String, ladder: Array, ties: Array) -> Dictionary:
 	var promoted: Array = []
 	var relegated: Array = []
 	for raw in ties:
@@ -94,11 +95,11 @@ static func bracket(ladder: Array, ties: Array) -> Dictionary:
 		relegated.append(str(tie["top_club_id"]))
 	var climber := str((ladder[ladder.size() - 1] as Dictionary)["winner_club_id"])
 	var winner := str(promoted[0]) if not promoted.is_empty() else climber
-	var out := LeagueTie.bracket(SECOND, FORMAT, [
+	var out := LeagueTie.bracket(second, FORMAT, [
 		{"name": "PLAY-OFFS", "ties": ladder},
 		{"name": "PROMOTION-RELEGATION", "ties": ties},
 	], winner)
-	out["name"] = "%s — PROMOTION-RELEGATION" % LeagueTie.competition_name(SECOND)
+	out["name"] = "%s — PROMOTION-RELEGATION" % LeagueTie.competition_name(second)
 	out["text"] = "%d of 2 K League 2 clubs won promotion" % promoted.size()
 	out["promoted_club_ids"] = promoted
 	out["relegated_club_ids"] = relegated
@@ -106,3 +107,8 @@ static func bracket(ladder: Array, ties: Array) -> Dictionary:
 	out["relegated_club_id"] = str(relegated[0]) if not relegated.is_empty() else ""
 	out["playoff_winner_club_id"] = climber
 	return out
+
+
+static func _league_of(row: Dictionary) -> String:
+	var league := PLRepository.competition_of(str(row.get("club_id", "")))
+	return league if league != "" else "KL2"
