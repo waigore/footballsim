@@ -1861,6 +1861,55 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			shell.backdrop.settle(shell.screen, shell.prev_screen, shell.stills, 0.0,
 				shell.scrim, shell.design_vp())
 
+class competition_editor_shots extends "res://tools/shots/scenario.gd":
+
+	## The custom competition builder (#2419) on the desktop window, then on a
+	## 411x914 portrait phone with touch: the example Border League on Basics, Link, Format,
+	## Pro/Rel, Clubs and Review, then a fresh cup on its round builder.
+	##
+	##   godot --path . --resolution 1600x900 --script res://tools/shots/run.gd -- --theme=competition_editor_shots
+
+
+	const STEPS := ["Basics", "Link", "Format", "Pro/Rel", "Clubs", "Review"]
+
+	func _initialize() -> void:
+		boot()
+		await _frames(3)
+		CustomCompetitionStore.dir = "user://shots_comp_editor"
+		CustomClubStore.dir = "user://shots_comp_editor_clubs"
+		CustomClubStore.write(JSON.parse_string(
+			FileAccess.get_file_as_string("res://data/custom_club_example.json")))
+		var example: Variant = JSON.parse_string(
+			FileAccess.get_file_as_string("res://data/custom_competition_example.json"))
+		CustomCompetitionStore.write(example)
+		scene.menus.close()
+		scene.menus.open_menu()
+		var flow: CustomCompetitionWizardFlow = scene.menus.shell.comps_flow.editor
+		for tag in ["desktop", "phone"]:
+			if tag == "phone":
+				root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+				root.size = Vector2i(411, 914)
+				DisplayServer.window_set_size(Vector2i(411, 914))
+				scene.touch = true
+				scene.dev.ui_scale = 1.0
+				scene._sync_overlay_scale()
+				await _frames(5)
+			flow.open_edit(str(example["id"]))
+			for name in STEPS:
+				flow.press("step:%d" % flow.draft.steps().find(name))
+				await _shot("issue2419_%s_%s" % [str(name).to_lower().replace("/", ""), tag], 3)
+			flow.discard()
+			flow.open_new()
+			flow.press("act:kind=cup")
+			flow.press("step:2")
+			await _shot("issue2419_cup_format_%s" % tag, 3)
+			flow.discard()
+		scene.menus.close()
+		CustomCompetitionStore.dir = CustomCompetitionStore.DEFAULT_DIR
+		CustomClubStore.dir = CustomClubStore.DEFAULT_DIR
+		quit()
+
+
 class ux_desktop_shots extends "res://tools/shots/scenario.gd":
 
 	## The desktop poses the ux-vlm gate asks for on this PR: one 1600x900 frame per

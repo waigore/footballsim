@@ -66,7 +66,8 @@ static func bracket(rules: Dictionary) -> Array:
 				int(block.get("advance", 0))])
 			alive = int(block.get("groups", 0)) * int(block.get("advance", 0))
 			continue
-		out.append("%s · %d clubs · %d ties%s" % [id, arrive, arrive / 2, joined])
+		var ties := arrive / 2
+		out.append("%s · %d clubs · %d %s%s" % [id, arrive, ties, "tie" if ties == 1 else "ties", joined])
 		alive = arrive / 2
 	return out
 
