@@ -552,44 +552,58 @@ func test_a_competition_head_keeps_its_rule_clear_of_its_text() -> void:
 
 func test_a_system_row_stacks_its_label_and_hint_inside_the_row() -> void:
 	var sheet := LeagueSystemSheet.new()
+	add_child(sheet.board)
 	var bold := _bold()
 	var view := {"naming": false, "save_name": "",
 		"name": "My League", "date": "2026-09-05", "touch": false, "focus": ""}
-	for vp in VIEWPORTS:
-		var items: Array = sheet.layout(vp, view)
-		var rows: Array = []
-		for item in items:
-			if str(item.get("kind", "")) == "row":
-				rows.append(item["rect"])
-		assert_gte(rows.size(), 5, "the System sheet lost an action at %s" % vp)
-		var shown := 0
-		for i in range(sheet.board._rows.size()):
-			var panel := sheet.board._rows[i] as Panel
-			if not panel.visible:
-				continue
-			shown += 1
-			var label := panel.get_node("Label") as Label
-			var hint := panel.get_node("Hint") as Label
-			var label_top: float = ChromeRhythm.top(bold, SystemBoard.ROW_LABEL_SIZE,
-				label.position.y + ChromeRhythm.ascent(bold, SystemBoard.ROW_LABEL_SIZE))
-			var label_bottom: float = label_top + ChromeRhythm.box_h(bold,
-				SystemBoard.ROW_LABEL_SIZE)
-			var hint_top: float = ChromeRhythm.top(bold, SystemBoard.ROW_HINT_SIZE,
-				hint.position.y + ChromeRhythm.ascent(bold, SystemBoard.ROW_HINT_SIZE))
-			assert_gte(hint_top - label_bottom, ChromeRhythm.CLEAR,
-				"an action's hint sits on its own label at %s: %.1f (need %.1f)" % [
-					vp, hint_top - label_bottom, ChromeRhythm.CLEAR])
-			assert_gte(label_top, ChromeRhythm.INSET_Y - 0.01,
-				"an action's label lost its top inset at %s" % vp)
-			assert_lte(hint_top + ChromeRhythm.box_h(bold, SystemBoard.ROW_HINT_SIZE),
-				panel.size.y - ChromeRhythm.INSET_Y + 0.01,
-				"an action's hint runs out of its row at %s" % vp)
-			assert_gte(label.position.x, ChromeRhythm.INSET_X,
-				"an action's label lost its left inset at %s" % vp)
-			assert_lte(label.position.x + _style(label.text, bold, SystemBoard.ROW_LABEL_SIZE),
-				panel.size.x - ChromeRhythm.INSET_X,
-				"an action's label runs out of its right inset at %s" % vp)
-		assert_eq(shown, rows.size(), "an action row lost its Control at %s" % vp)
+	var densities := [[ChromeDensity.BASE, 1.0], [1.0, 2.0], [2.19, 2.625]]
+	for d in densities:
+		ChromeDensity.sync(float(d[0]), null, float(d[1]))
+		for vp in VIEWPORTS:
+			var items: Array = sheet.layout(vp, view)
+			var rows: Array = []
+			for item in items:
+				if str(item.get("kind", "")) == "row":
+					rows.append(item["rect"])
+			assert_gte(rows.size(), 5, "the System sheet lost an action at %s" % vp)
+			var shown := 0
+			for i in range(sheet.board._rows.size()):
+				var panel := sheet.board._rows[i] as Panel
+				if not panel.visible:
+					continue
+				shown += 1
+				var label := panel.get_node("Label") as Label
+				var hint := panel.get_node("Hint") as Label
+				assert_eq(label.get_theme_font_size("font_size"),
+					ChromeDensity.read_size(SystemBoard.ROW_LABEL_SIZE),
+					"an action's label font drifted at %s density=%s" % [vp, d[1]])
+				assert_eq(hint.get_theme_font_size("font_size"),
+					ChromeDensity.read_size(SystemBoard.ROW_HINT_SIZE),
+					"an action's hint font drifted at %s density=%s" % [vp, d[1]])
+				var label_top: float = ChromeRhythm.top(bold, SystemBoard.ROW_LABEL_SIZE,
+					label.position.y + ChromeRhythm.ascent(bold, SystemBoard.ROW_LABEL_SIZE))
+				var label_bottom: float = label_top + ChromeRhythm.box_h(bold,
+					SystemBoard.ROW_LABEL_SIZE)
+				var hint_top: float = ChromeRhythm.top(bold, SystemBoard.ROW_HINT_SIZE,
+					hint.position.y + ChromeRhythm.ascent(bold, SystemBoard.ROW_HINT_SIZE))
+				assert_gte(hint_top - label_bottom, ChromeRhythm.CLEAR,
+					"an action's hint sits on its own label at %s: %.1f (need %.1f)" % [
+						vp, hint_top - label_bottom, ChromeRhythm.CLEAR])
+				assert_gte(label_top, ChromeRhythm.INSET_Y - 0.01,
+					"an action's label lost its top inset at %s" % vp)
+				assert_lte(hint_top + ChromeRhythm.box_h(bold, SystemBoard.ROW_HINT_SIZE),
+					panel.size.y - ChromeRhythm.INSET_Y + 0.01,
+					"an action's hint runs out of its row at %s" % vp)
+				assert_gte(label.position.x, ChromeRhythm.INSET_X,
+					"an action's label lost its left inset at %s" % vp)
+				assert_lte(label.position.x + _style(label.text, bold, SystemBoard.ROW_LABEL_SIZE),
+					panel.size.x - ChromeRhythm.INSET_X,
+					"an action's label runs out of its right inset at %s" % vp)
+			assert_eq(shown, rows.size(), "an action row lost its Control at %s" % vp)
+			assert_eq(UiRobotAudit.check_label_containment("league-system", sheet.board).size(), 0,
+				"a system label overflowed its panel at %s density=%s" % [vp, d[1]])
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+	sheet.board.queue_free()
 
 
 func test_a_table_chip_fits_inside_its_plate() -> void:

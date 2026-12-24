@@ -10,6 +10,8 @@ static func settle(season: LeagueSeason, competition_id: String, round_id: Strin
 		var fixed := _tsk_semis(season, round_id, ids)
 		if not fixed.is_empty():
 			return fixed
+	if competition_id == "DBP" and round_id == "R2":
+		return _danish_separation(season, competition_id, round_id, ids)
 	if bool(rule.get("seeded", false)):
 		return _seeded(season, competition_id, round_id, ids)
 	var rng := RandomNumberGenerator.new()
@@ -31,6 +33,33 @@ static func settle(season: LeagueSeason, competition_id: String, round_id: Strin
 		pairs = _pair(competition_id, round_id, ids)
 	if competition_id == "GFC" and round_id == "SF":
 		_orient_greek_semis(season, pairs)
+	return pairs
+
+
+static func _danish_separation(season: LeagueSeason, competition_id: String,
+		round_id: String, ids: Array) -> Array:
+	var dsl := {}
+	for row in PLDatabase.rows(
+			"SELECT id FROM club WHERE competition_id = ?;", ["DSL"]):
+		dsl[str(row["id"])] = true
+	var top: Array = []
+	var other: Array = []
+	for club_id in ids:
+		if dsl.has(str(club_id)):
+			top.append(str(club_id))
+		else:
+			other.append(str(club_id))
+	if top.size() > other.size():
+		return []
+	var rng := RandomNumberGenerator.new()
+	rng.seed = _seed(season, competition_id, round_id)
+	_shuffle(top, rng)
+	_shuffle(other, rng)
+	var pairs: Array = []
+	for i in range(top.size()):
+		pairs.append(_host_pair(competition_id, round_id, str(top[i]), str(other[i])))
+	var tail: Array = other.slice(top.size())
+	pairs.append_array(_pair(competition_id, round_id, tail))
 	return pairs
 
 

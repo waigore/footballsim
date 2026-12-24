@@ -15,7 +15,8 @@ static func collect(scope: String) -> Array:
 				+ GeometryKoreaScopes.playoff_breaches(active) \
 				+ GeometryLinkScopes.link_breaches(active)
 		"cup":
-			return (GeometryCupScopes.cup_breaches() + GeometryJapanScopes.cup_breaches()
+			return (GeometryCupScopes.cup_breaches() + GeometryDanishCup.breaches()
+				+ GeometryJapanScopes.cup_breaches()
 				+ GeometryKoreaScopes.cup_breaches() + GeometrySourcedCupScopes.cup_breaches())
 		"split":
 			return GeometrySplitScopes.split_breaches() + GeometryRulesSplitScopes.split_breaches()

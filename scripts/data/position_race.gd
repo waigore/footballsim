@@ -62,6 +62,8 @@ static func _clubs(competition: String) -> Dictionary:
 
 static func _played(competition: String) -> Array:
 	if LeagueLedger.bound():
+		if not PLCompetitions.season_owns(competition):
+			return []
 		return PLDatabase.rows(
 			"SELECT home_club_id, away_club_id, home_goals, away_goals, kickoff, kickoff_time "
 			+ "FROM league_fixture WHERE competition_id = ? AND status = 'played' "

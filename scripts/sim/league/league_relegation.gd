@@ -2,25 +2,51 @@ class_name LeagueRelegation
 extends RefCounted
 
 
-const TOP := "BL"
-const SECOND := "BL2"
+const KEY := "relegation"
+
+
+static func settles(top: String, second: String) -> bool:
+	var top_rules := LeagueRulesStore.declared(top)
+	var second_rules := LeagueRulesStore.declared(second)
+	return str(second_rules.get("playoff_format", "")) == "" \
+		and int(top_rules.get("relegation_playoff_places", 0)) > 0
+
+
+static func pairs(actives: Array) -> Array:
+	var out: Array = []
+	for pair in LeagueTiers.pairs(actives):
+		var top := str((pair as Array)[0])
+		var second := str((pair as Array)[1])
+		if settles(top, second):
+			out.append({"top": top, "second": second})
+	return out
 
 
 static func runs(actives: Array) -> bool:
-	return actives.has(TOP) and actives.has(SECOND)
+	return not pairs(actives).is_empty()
+
+
+static func pair_for(season: LeagueSeason) -> Dictionary:
+	if season == null or season.save == null:
+		return {}
+	var all := pairs(season.save.actives)
+	return all[0] if not all.is_empty() else {}
 
 
 static func build(season: LeagueSeason) -> Dictionary:
 	if season == null or season.save == null or season.record == null:
 		return {}
-	if not runs(season.save.actives):
-		return {}
 	if season.record.fixtures.unplayed() > 0:
 		return {}
-	var top_rules := season.save.rules_for(TOP)
-	var second_rules := season.save.rules_for(SECOND)
-	var top_table: Array = season.record.standings.table(TOP)
-	var second_table: Array = season.record.standings.table(SECOND)
+	var pair := pair_for(season)
+	if pair.is_empty():
+		return {}
+	var top := str(pair["top"])
+	var second := str(pair["second"])
+	var top_rules := season.save.rules_for(top)
+	var second_rules := season.save.rules_for(second)
+	var top_table: Array = season.record.standings.table(top)
+	var second_table: Array = season.record.standings.table(second)
 	var top_place := int(top_rules.get("clubs", 18)) - int(top_rules.get("relegation_places", 2))
 	var second_place := int(second_rules.get("promotion_places", 2)) + 1
 	if top_table.size() < top_place or second_table.size() < second_place:
@@ -40,11 +66,12 @@ static func build(season: LeagueSeason) -> Dictionary:
 		winner = top_club if int(pens[0]) > int(pens[1]) else second_club
 	else:
 		winner = top_club if int(aggregate["top"]) > int(aggregate["second"]) else second_club
-	var comp := PLRepository.shared().competition(TOP)
 	return {
-		"id": "relegation",
-		"competition": TOP,
-		"name": "%s — RELEGATION" % str(comp.get("short_name", "BUNDESLIGA")),
+		"id": KEY,
+		"competition": top,
+		"top_competition": top,
+		"second_competition": second,
+		"name": "%s — RELEGATION" % LeagueTie.competition_name(top),
 		"top_club_id": top_club,
 		"top_club": _club_name(top_club),
 		"top_position": top_place,
@@ -66,7 +93,7 @@ static func build(season: LeagueSeason) -> Dictionary:
 
 static func _legs(season: LeagueSeason, seed: int, top_club: String, second_club: String) -> Array:
 	var out: Array = []
-	var conditions := FixtureConditions.of(int(season.rng.seed), "relegation",
+	var conditions := FixtureConditions.of(int(season.rng.seed), KEY,
 		str(season.save.current_date()))
 	var pairings := [[top_club, second_club], [second_club, top_club]]
 	for i in range(pairings.size()):
@@ -81,6 +108,7 @@ static func _legs(season: LeagueSeason, seed: int, top_club: String, second_club
 			"home_goals": int(score.x), "away_goals": int(score.y),
 		})
 	return out
+
 
 static func _aggregate(legs: Array, top_club: String) -> Dictionary:
 	var top := 0
@@ -98,9 +126,11 @@ static func _aggregate(legs: Array, top_club: String) -> Dictionary:
 static func _shootout(seed: int, top_club: String, second_club: String) -> Vector2i:
 	return LeagueShootout.settle(seed, top_club, second_club)
 
+
 static func _club_name(club_id: String) -> String:
 	var club := PLRepository.shared().club(club_id)
 	return str(club.get("name", club_id))
+
 
 static func _text(aggregate: Dictionary, decided_by: String, winner: String,
 		top_club: String, second_club: String) -> String:

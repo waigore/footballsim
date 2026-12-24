@@ -216,3 +216,134 @@ func test_a_stub_club_shows_no_academy_hub() -> void:
 		if str(block.get("k", "")) == "section":
 			assert_false(str(block.get("text", "")).begins_with("ACADEMY"),
 				"a stub club shows an academy hub")
+
+
+func _section_index(blocks: Array, title: String) -> int:
+	for i in range(blocks.size()):
+		var block: Dictionary = blocks[i]
+		if str(block.get("k", "")) == "section" and str(block.get("text", "")) == title:
+			return i
+	return -1
+
+
+func test_the_overview_shows_four_archetype_examples_after_promote() -> void:
+	var season := _fresh("Dev Archetypes")
+	Prefs.save_dev_view("OVERVIEW")
+	var youth := _academy_player()
+	var page := WikiModel.page(WikiModel.PLAYER, str(youth["id"]), "SIMPLIFIED")
+	var blocks: Array = page["blocks"]
+	var example_at := _section_index(blocks, "EXAMPLE CURVES")
+	assert_gte(example_at, 0, "the OVERVIEW lost its EXAMPLE CURVES section")
+	var promote_at := -1
+	for i in range(blocks.size()):
+		var block: Dictionary = blocks[i]
+		if str(block.get("k", "")) != "door":
+			continue
+		for door in block.get("items", []):
+			if str((door as Dictionary).get("id", "")).begins_with("promote:"):
+				promote_at = i
+	assert_gte(promote_at, 0, "the academy player lost the PROMOTE door")
+	assert_lt(promote_at, example_at, "EXAMPLE CURVES buried the PROMOTE door")
+	var intro := ""
+	for raw in blocks.slice(example_at + 1):
+		var block: Dictionary = raw
+		if str(block.get("k", "")) == "note":
+			intro = str(block.get("text", ""))
+			break
+	assert_eq(intro, "HOW FOUR TYPICAL PLAYERS DEVELOP UNDER THE SAME MODEL",
+		"the example intro drifted")
+	var titles: Array = []
+	for raw in blocks.slice(example_at + 1):
+		var block: Dictionary = raw
+		if str(block.get("k", "")) == "curve" and bool(block.get("mini", false)):
+			titles.append(str(block.get("title", "")))
+	assert_eq(titles, ["WONDERKID · EARLY RISE", "AVERAGE STARTER · PRIME",
+		"LATE BLOOMER · LATE PEAK", "DECLINING VETERAN · PAST PEAK"],
+		"the four example cards drifted")
+	var desktop := WikiBodyLayout.build(blocks, 1112.0, false)
+	var mini: Array = []
+	for row in desktop["rows"]:
+		if str(row.get("k", "")) == "curve" and bool(row.get("mini", false)):
+			mini.append(row)
+	assert_eq(mini.size(), 4, "the desktop laid out the wrong number of examples")
+	var xs := {}
+	var ys := {}
+	for row in mini:
+		var rect: Rect2 = row["rect"]
+		xs[snappedf(rect.position.x, 0.1)] = true
+		ys[snappedf(rect.position.y, 0.1)] = true
+	assert_eq(xs.size(), 2, "the desktop examples are not two columns")
+	assert_eq(ys.size(), 2, "the desktop examples are not two rows")
+	var compact := WikiBodyLayout.build(blocks, 400.0, true)
+	mini.clear()
+	ys.clear()
+	for row in compact["rows"]:
+		if str(row.get("k", "")) == "curve" and bool(row.get("mini", false)):
+			mini.append(row)
+			ys[snappedf((row["rect"] as Rect2).position.y, 0.1)] = true
+	assert_eq(mini.size(), 4, "the phone laid out the wrong number of examples")
+	assert_eq(ys.size(), 4, "the phone examples did not stack 1x4")
+	for row in mini:
+		assert_almost_eq((row["rect"] as Rect2).position.x, 0.0, 0.01,
+			"a stacked phone example kept a grid column")
+	Prefs.save_dev_view("OVERVIEW")
+
+
+func test_the_family_view_omits_the_archetype_examples() -> void:
+	var season := _fresh("Dev No Archetypes")
+	Prefs.save_dev_view("FAMILY")
+	var youth := _academy_player()
+	var page := WikiModel.page(WikiModel.PLAYER, str(youth["id"]), "SIMPLIFIED")
+	assert_eq(_section_index(page["blocks"], "EXAMPLE CURVES"), -1,
+		"the FAMILY view kept the example curves")
+	Prefs.save_dev_view("OVERVIEW")
+
+
+func test_the_player_curve_bounds_cover_its_history_and_projection() -> void:
+	var season := _fresh("Dev Curve Bounds")
+	var youth := _academy_player()
+	var page := WikiModel.page(WikiModel.PLAYER, str(youth["id"]), "SIMPLIFIED")
+	var curve := {}
+	for block in page["blocks"]:
+		if str(block.get("k", "")) == "curve" and not bool(block.get("mini", false)):
+			curve = block
+			break
+	assert_false(curve.is_empty(), "the overview lost its curve")
+	var values: Array = [int((curve["current"] as Array)[1])]
+	for raw in curve.get("history", []):
+		values.append(int((raw as Dictionary).get("ovr", 0)))
+	for raw in curve.get("projection", []):
+		values.append(int((raw as Dictionary).get("ovr", 0)))
+	for raw in page["blocks"]:
+		var block: Dictionary = raw
+		if str(block.get("k", "")) != "kv":
+			continue
+		for item in block.get("items", []):
+			if str((item as Array)[0]) == "POTENTIAL":
+				values.append(int(str((item as Array)[1])))
+	assert_gte(int(curve["y_min"]), 0, "the curve has a negative floor")
+	assert_gte(int(curve["y_max"]) - int(curve["y_min"]), 6, "the curve span is under six OVR")
+	for raw_value in values:
+		assert_lte(int(curve["y_min"]), int(raw_value), "a plotted value fell under the axis")
+		assert_gte(int(curve["y_max"]), int(raw_value), "a plotted value rose over the axis")
+
+
+func test_a_free_agent_notice_is_a_note_row_below_the_curve() -> void:
+	var season := _fresh("Dev Free Agent Note")
+	var youth := _academy_player()
+	PLDatabase.execute("UPDATE player SET club_id = '' WHERE id = ?;", [str(youth["id"])])
+	var page := WikiModel.page(WikiModel.PLAYER, str(youth["id"]), "SIMPLIFIED")
+	var blocks: Array = page["blocks"]
+	var curve_at := -1
+	for i in range(blocks.size()):
+		var block: Dictionary = blocks[i]
+		if str(block.get("k", "")) == "curve" and not bool(block.get("mini", false)):
+			curve_at = i
+			assert_eq(str(block.get("label", "")), "", "the note stayed inside the curve row")
+			break
+	assert_gte(curve_at, 0, "the free agent lost his curve")
+	assert_eq(str((blocks[curve_at + 1] as Dictionary).get("k", "")), "note",
+		"the free agent notice is not a note row below the curve")
+	assert_eq(str((blocks[curve_at + 1] as Dictionary).get("text", "")),
+		"NO CLUB ENVIRONMENT — PROJECTION ASSUMES NO GROWTH",
+		"the free agent notice drifted")

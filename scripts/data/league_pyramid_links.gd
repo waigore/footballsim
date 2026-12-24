@@ -19,6 +19,7 @@ const BUILT_IN := {
 	"Austria": ["ABL", "AL2"],
 	"Poland": ["EKS", "PL1"],
 	"Sweden": ["ASV", "SUP"],
+	"Denmark": ["DSL", "DSL2"],
 	"Brazil": ["BSA", "BSB"],
 	"Argentina": ["APD", "APN"],
 	"Colombia": ["CPA", "CPB"],

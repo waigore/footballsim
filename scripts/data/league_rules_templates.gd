@@ -346,6 +346,10 @@ const TEMPLATES := {
 		"weekend_bias": 0.85, "midweek_matchdays": 2, "calendar_mode": "generated",
 		"playoff_format": "",
 	},
+	"DSL": {
+		"win_points": 3, "draw_points": 1, "clubs": 12, "matchdays": 32, "relegation_places": 2, "relegation_playoff_places": 0, "promotion_places": 0, "promotion_playoff_places": 0, "promotion_skip_gap": 0, "playout_places": 0, "ucl_places": 1, "uel_places": 0, "uecl_places": 1, "europe_playoff_places": 0, "floor_places": 0, "period_rounds": "", "h2h_tiebreak": false, "tiebreak_order": ["points", "gd", "gf", "away_gf", "name"], "split_after": 22, "split_bands": [6, 6], "season_start": "2026-07-24", "season_end": "2027-05-30", "weekend_bias": 0.9, "midweek_matchdays": 2, "calendar_mode": "generated", "playoff_format": ""},
+	"DSL2": {
+		"win_points": 3, "draw_points": 1, "clubs": 12, "matchdays": 32, "relegation_places": 0, "relegation_playoff_places": 0, "promotion_places": 2, "promotion_playoff_places": 0, "promotion_skip_gap": 0, "playout_places": 0, "ucl_places": 0, "uel_places": 0, "uecl_places": 0, "europe_playoff_places": 0, "floor_places": 2, "period_rounds": "", "h2h_tiebreak": false, "tiebreak_order": ["points", "gd", "gf", "away_gf", "name"], "split_after": 22, "split_bands": [6, 6], "season_start": "2026-07-24", "season_end": "2027-05-30", "weekend_bias": 0.85, "midweek_matchdays": 2, "calendar_mode": "generated", "playoff_format": ""},
 	"EKS": {
 		"win_points": 3, "draw_points": 1, "clubs": 18, "matchdays": 34,
 		"relegation_places": 3, "relegation_playoff_places": 0,

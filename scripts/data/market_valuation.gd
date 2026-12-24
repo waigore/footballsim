@@ -44,7 +44,7 @@ static func position_mult(pos: String) -> float:
 
 static func form_mult(stats: Dictionary, pos: String) -> float:
 	var spec: Dictionary = MarketRules.section("valuation").get("form", {})
-	var matches := int(stats.get("matches", 0))
+	var matches := int(stats.get("matches", stats.get("apps", 0)))
 	if matches <= 0:
 		return 1.0
 	var contributions := float(int(stats.get("goals", 0)) + int(stats.get("assists", 0)))

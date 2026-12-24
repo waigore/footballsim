@@ -16,13 +16,24 @@ static func _spark(parent: Control, row: Dictionary) -> void:
 	if points.size() < 2:
 		return
 	var dim := UiTheme.color(&"dim")
+	var gold := UiTheme.color(&"gold")
 	var room: Vector2 = parent.size
-	WikiRowPaint.text(parent, "Best", 9, true, dim,
+	var header_y := 12.0
+	WikiRowPaint.text(parent, "Best", 10, true, dim,
 		"BEST " + PreMatchCopy.place(int(row.get("best", 0))),
-		Vector2(0.0, 12.0), room.x * 0.5)
-	WikiRowPaint.text_right(parent, "Worst", 9, true, dim,
-		"WORST " + PreMatchCopy.place(int(row.get("worst", 0))), room.x, 12.0)
-	var plot := Rect2(22.0, 24.0, maxf(room.x - 22.0 - 48.0, 20.0), maxf(room.y - 36.0, 12.0))
+		Vector2(0.0, header_y), room.x * 0.44)
+	WikiRowPaint.text_right(parent, "Worst", 10, true, dim,
+		"WORST " + PreMatchCopy.place(int(row.get("worst", 0))), room.x, header_y)
+	var now_text := "NOW"
+	var now_w: float = WikiText.width(UiTheme.bold(), now_text, 10)
+	var now_group := 7.0 + 4.0 + now_w
+	var now_x: float = maxf((room.x - now_group) * 0.5, 0.0)
+	WikiText.dot(parent, "NowKey", gold, Vector2(now_x + 3.5, header_y - 3.0), 3.5)
+	WikiRowPaint.text(parent, "NowKeyLabel", 10, true, gold, now_text,
+		Vector2(now_x + 11.0, header_y), now_w + 4.0)
+	WikiRowPaint.text(parent, "Pos", 10, true, dim, "POS", Vector2(0.0, 26.0), 24.0)
+	var plot := Rect2(22.0, 30.0, maxf(room.x - 22.0 - 48.0, 20.0),
+		maxf(room.y - 30.0 - 22.0, 12.0))
 	WikiRowPaint.text(parent, "Top", 10, true, dim, "1",
 		Vector2(0.0, plot.position.y + 8.0), 20.0)
 	WikiRowPaint.text(parent, "Bottom", 10, true, dim, str(clubs),
@@ -43,74 +54,219 @@ static func _spark(parent: Control, row: Dictionary) -> void:
 	for i in range(laid.size() - 1):
 		WikiText.dot(parent, "Pt%d" % i, accent, laid[i], 2.0)
 	var end: Vector2 = laid[laid.size() - 1]
-	WikiText.dot(parent, "End", UiTheme.color(&"gold"), end, 4.0)
+	WikiText.dot(parent, "End", gold, end, 4.0)
 	WikiText.dot(parent, "EndInk", Color(0.02, 0.03, 0.04), end, 1.8)
-	WikiRowPaint.text(parent, "Place", 12, true, UiTheme.color(&"gold"),
+	WikiRowPaint.text(parent, "Place", 12, true, gold,
 		PreMatchCopy.place(int(row.get("place", 0))),
 		Vector2(plot.end.x + 10.0, clampf(end.y + 4.0, plot.position.y + 10.0, plot.end.y)),
 		40.0)
+	var bottom_y: float = room.y - 5.0
+	WikiRowPaint.text(parent, "DayOne", 10, true, dim, "DAY 1",
+		Vector2(plot.position.x, bottom_y), 70.0)
+	var mid := "FIXTURE DAYS"
+	var mid_w: float = WikiText.width(UiTheme.bold(), mid, 10)
+	WikiRowPaint.text(parent, "FixtureDays", 10, true, dim, mid,
+		Vector2(plot.position.x + (plot.size.x - mid_w) * 0.5, bottom_y), mid_w + 4.0)
+	WikiRowPaint.text_right(parent, "Now", 10, true, dim, "NOW", plot.end.x, bottom_y)
 
 
 static func _curve(parent: Control, row: Dictionary) -> void:
 	var dim := UiTheme.color(&"dim")
+	var ink := UiTheme.color(&"text")
+	var gold := UiTheme.color(&"gold")
 	var accent := WikiRowPaint.accent(row, WikiRowPaint.fill())
 	var room: Vector2 = parent.size
+	var mini := bool(row.get("mini", false))
 	var y_min := int(row.get("y_min", 0))
 	var y_max := maxi(int(row.get("y_max", 100)), y_min + 1)
 	var age_min := float(row.get("age_min", 16.0))
 	var age_max := maxf(float(row.get("age_max", 38.0)), age_min + 1.0)
-	var plot := Rect2(30.0, 22.0, maxf(room.x - 30.0 - 14.0, 20.0),
-		maxf(room.y - 22.0 - 22.0, 12.0))
+	var legend_bottom := 16.0
+	if mini:
+		var title := str(row.get("title", ""))
+		if title != "":
+			WikiRowPaint.text(parent, "Title", 10, true, ink, title,
+				Vector2(0.0, 12.0), room.x)
+	else:
+		legend_bottom = _legend(parent, room.x, accent)
+	WikiRowPaint.text(parent, "OvrCaption", 10, true, dim, "OVR",
+		Vector2(0.0, legend_bottom + 11.0), 26.0)
+	var plot_top := legend_bottom + 20.0
+	var plot_bottom := maxf(room.y - 22.0, plot_top + 12.0)
+	var plot := Rect2(30.0, plot_top, maxf(room.x - 30.0 - 14.0, 20.0),
+		maxf(plot_bottom - plot_top, 12.0))
 	WikiRowPaint.text(parent, "Top", 10, true, dim, str(y_max),
-		Vector2(0.0, plot.position.y + 8.0), 26.0)
+		Vector2(0.0, plot.position.y + 9.0), 26.0)
 	WikiRowPaint.text(parent, "Bottom", 10, true, dim, str(y_min),
 		Vector2(0.0, plot.end.y), 26.0)
 	WikiText.segment(parent, "T1", Color(1, 1, 1, 0.05),
 		plot.position, Vector2(plot.end.x, plot.position.y), 1.0)
 	WikiText.segment(parent, "T2", Color(1, 1, 1, 0.05),
 		Vector2(plot.position.x, plot.end.y), plot.end, 1.0)
-	WikiRowPaint.text(parent, "AgeLo", 9, true, dim, "%d" % int(age_min),
-		Vector2(plot.position.x, room.y - 14.0), 30.0)
-	WikiRowPaint.text_right(parent, "AgeHi", 9, true, dim, "%d" % int(age_max),
-		plot.end.x, room.y - 14.0)
+	var axis_y: float = room.y - 5.0
+	WikiRowPaint.text(parent, "AgeLo", 10, true, dim, "%d" % int(age_min),
+		Vector2(plot.position.x, axis_y), 30.0)
+	WikiRowPaint.text_right(parent, "AgeHi", 10, true, dim, "%d" % int(age_max),
+		plot.end.x, axis_y)
+	var age_label := "AGE"
+	var age_w: float = WikiText.width(UiTheme.bold(), age_label, 10)
+	WikiRowPaint.text(parent, "AgeCaption", 10, true, dim, age_label,
+		Vector2(plot.position.x + (plot.size.x - age_w) * 0.5, axis_y), age_w + 4.0)
 	if float(row.get("peak", 0.0)) > 0.0:
-		var peak_x: float = plot.position.x + plot.size.x \
-			* clampf((float(row["peak"]) - age_min) / (age_max - age_min), 0.0, 1.0)
+		var peak_x: float = plot.position.x + plot.size.x * clampf(
+			(float(row["peak"]) - age_min) / (age_max - age_min), 0.0, 1.0)
 		WikiText.segment(parent, "PeakTick", Color(1, 1, 1, 0.10),
 			Vector2(peak_x, plot.position.y), Vector2(peak_x, plot.end.y), 1.0)
-		WikiRowPaint.text(parent, "Peak", 9, true, dim, "PEAK",
-			Vector2(peak_x + 3.0, plot.position.y + 9.0), 40.0)
-	for series in [["history", false], ["projection", true]]:
-		var points: Array = row.get(series[0], [])
-		var dashed := bool(series[1])
-		if points.size() < 2:
-			continue
-		var ink: Color = accent if not dashed else Color(accent.r, accent.g, accent.b, 0.55)
-		var laid: Array = []
-		for point in points:
-			var pd: Dictionary = point
-			var px: float = plot.position.x + plot.size.x * clampf(
-				(float(pd.get("age", age_min)) - age_min) / (age_max - age_min), 0.0, 1.0)
-			var py: float = plot.position.y + plot.size.y * (1.0 - clampf(
-				float(int(pd.get("ovr", 0)) - y_min) / float(y_max - y_min), 0.0, 1.0))
-			laid.append(Vector2(px, py))
-		for i in range(1, laid.size()):
-			if dashed and i % 2 == 0:
-				continue
-			WikiText.segment(parent, "%s%d" % [str(series[0]), i], ink,
-				laid[i - 1], laid[i], 2.0)
+		if peak_x >= plot.end.x - 44.0:
+			WikiRowPaint.text_right(parent, "Peak", 10, true, dim, "PEAK",
+				peak_x - 3.0, plot.position.y + 9.0)
+		else:
+			WikiRowPaint.text(parent, "Peak", 10, true, dim, "PEAK",
+				Vector2(peak_x + 3.0, plot.position.y + 9.0), 44.0)
 	var current: Array = row.get("current", [])
+	_paint_series(parent, row, plot, age_min, age_max, y_min, y_max, accent, current)
 	if current.size() == 2:
 		var cx: float = plot.position.x + plot.size.x * clampf(
 			(float(current[0]) - age_min) / (age_max - age_min), 0.0, 1.0)
 		var cy: float = plot.position.y + plot.size.y * (1.0 - clampf(
 			float(int(current[1]) - y_min) / float(y_max - y_min), 0.0, 1.0))
 		var centre := Vector2(cx, cy)
-		WikiText.dot(parent, "Now", UiTheme.color(&"gold"), centre, 4.0)
+		WikiText.dot(parent, "Now", gold, centre, 4.0)
 		WikiText.dot(parent, "NowInk", Color(0.02, 0.03, 0.04), centre, 1.8)
-		WikiRowPaint.text(parent, "NowLabel", 11, true, UiTheme.color(&"gold"),
-			str(int(current[1])), Vector2(cx + 7.0, cy + 4.0), 34.0)
-	var label := str(row.get("label", ""))
-	if label != "":
-		WikiRowPaint.text(parent, "CurveNote", 9, true, dim, label,
-			Vector2(plot.position.x, plot.position.y + 10.0), plot.size.x)
+		if cx >= plot.end.x - 40.0:
+			WikiRowPaint.text_right(parent, "NowLabel", 11, true, gold,
+				str(int(current[1])), cx - 7.0, cy + 4.0)
+		else:
+			WikiRowPaint.text(parent, "NowLabel", 11, true, gold,
+				str(int(current[1])), Vector2(cx + 7.0, cy + 4.0), 34.0)
+
+
+static func _legend(parent: Control, width: float, accent: Color) -> float:
+	var items := [
+		{"kind": "solid", "text": "HISTORY"},
+		{"kind": "dash", "text": "PROJECTION"},
+		{"kind": "dot", "text": "NOW"},
+		{"kind": "tick", "text": "PEAK"},
+	]
+	var font: Font = UiTheme.bold()
+	var dim := UiTheme.color(&"dim")
+	var gold := UiTheme.color(&"gold")
+	var tick_ink := Color(1, 1, 1, 0.35)
+	var swatch := 14.0
+	var x := 0.0
+	var line := 0
+	for i in range(items.size()):
+		var item: Dictionary = items[i]
+		var text := str(item.get("text", ""))
+		var text_w: float = WikiText.width(font, text, 10)
+		var item_w := swatch + 4.0 + text_w
+		if (width < 420.0 and i == 2) or (x > 0.0 and x + item_w > width):
+			x = 0.0
+			line += 1
+		var baseline := 2.0 + float(line) * 15.0 + 11.0
+		var key := "Key%d" % i
+		match str(item.get("kind", "")):
+			"solid":
+				WikiText.block(parent, key, accent,
+					Vector2(x, baseline - 4.0), Vector2(swatch, 2.0))
+			"dash":
+				var dash_ink := Color(accent.r, accent.g, accent.b, 0.72)
+				WikiText.block(parent, key + "A", dash_ink,
+					Vector2(x, baseline - 4.0), Vector2(5.0, 2.0))
+				WikiText.block(parent, key + "B", dash_ink,
+					Vector2(x + 9.0, baseline - 4.0), Vector2(5.0, 2.0))
+			"dot":
+				WikiText.dot(parent, key, gold, Vector2(x + 7.0, baseline - 3.0), 3.5)
+			"tick":
+				WikiText.block(parent, key, tick_ink,
+					Vector2(x + 6.5, baseline - 11.0), Vector2(1.0, 11.0))
+		WikiRowPaint.text(parent, "Legend%d" % i, 10, true, dim, text,
+			Vector2(x + swatch + 4.0, baseline), text_w + 4.0)
+		x += item_w + 12.0
+	return float(line + 1) * 15.0
+
+
+static func _paint_series(parent: Control, row: Dictionary, plot: Rect2,
+		age_min: float, age_max: float, y_min: int, y_max: int, accent: Color,
+		current: Array) -> void:
+	var current_age := -1.0
+	if current.size() == 2:
+		current_age = float(current[0])
+	var older: Array = []
+	for raw in row.get("history", []):
+		var point: Dictionary = raw
+		var age := float(point.get("age", age_min))
+		if current_age >= 0.0 and age >= current_age - 0.0001:
+			continue
+		older.append(Vector2(age, float(point.get("ovr", 0))))
+	if not older.is_empty():
+		if current_age >= 0.0:
+			older.append(Vector2(current_age, float(current[1])))
+		var laid: Array = []
+		for point in older:
+			laid.append(_screen_point(point, plot, age_min, age_max, y_min, y_max))
+		_solid(parent, "History", accent, laid)
+	var projected: Array = []
+	if current_age >= 0.0:
+		projected.append(Vector2(current_age, float(current[1])))
+	for raw in row.get("projection", []):
+		var point: Dictionary = raw
+		var age := float(point.get("age", age_min))
+		if current_age >= 0.0 and age <= current_age + 0.0001:
+			continue
+		projected.append(Vector2(age, float(point.get("ovr", 0))))
+	if projected.size() < 2:
+		return
+	var laid_proj: Array = []
+	for point in projected:
+		laid_proj.append(_screen_point(point, plot, age_min, age_max, y_min, y_max))
+	_dash(parent, "Projection", Color(accent.r, accent.g, accent.b, 0.72), laid_proj)
+
+
+static func _screen_point(point: Vector2, plot: Rect2, age_min: float, age_max: float,
+		y_min: int, y_max: int) -> Vector2:
+	var px: float = plot.position.x + plot.size.x * clampf(
+		(point.x - age_min) / (age_max - age_min), 0.0, 1.0)
+	var py: float = plot.position.y + plot.size.y * (1.0 - clampf(
+		(point.y - float(y_min)) / float(y_max - y_min), 0.0, 1.0))
+	return Vector2(px, py)
+
+
+static func _solid(parent: Control, prefix: String, colour: Color, points: Array) -> void:
+	if points.size() < 2:
+		return
+	for i in range(1, points.size()):
+		WikiText.segment(parent, "%s%d" % [prefix, i], colour,
+			points[i - 1], points[i], 2.0)
+
+
+static func _dash(parent: Control, prefix: String, colour: Color, points: Array) -> void:
+	if points.size() < 2:
+		return
+	var phase := 0.0
+	var index := 0
+	for i in range(1, points.size()):
+		var a: Vector2 = points[i - 1]
+		var b: Vector2 = points[i]
+		var span := b - a
+		var length := span.length()
+		if length <= 0.0001:
+			continue
+		var dir := span / length
+		var pos := 0.0
+		while pos < length - 0.0001:
+			var cycle := fmod(phase + pos, 10.0)
+			if cycle < 6.0:
+				var step := minf(6.0 - cycle, length - pos)
+				var start := a + dir * pos
+				var finish := a + dir * (pos + step)
+				if start.distance_to(finish) > 0.01:
+					WikiText.segment(parent, "%s%d" % [prefix, index], colour,
+						start, finish, 2.0)
+					index += 1
+				pos += step
+			else:
+				pos += minf(10.0 - cycle, length - pos)
+		phase = fmod(phase + length, 10.0)
+	if index == 0:
+		WikiText.segment(parent, "%s0" % prefix, colour, points[0], points[1], 2.0)
