@@ -48,6 +48,7 @@ counterexample fails the job.
 | `broken/double_european_entry.als` | C-GEOM-02 |
 | `broken/two_league_membership.als` | C-GEOM-03 |
 | `broken/unbalanced_pyramid.als` | C-GEOM-04 |
+| `broken/spain_unbalanced.als` | C-GEOM-09 |
 | `broken/cup_double_entry.als` | C-GEOM-05 |
 | `broken/split_cross_half.als` | C-GEOM-12 |
 | `broken/nz_cup_entrant.als` | C-GEOM-17 |
