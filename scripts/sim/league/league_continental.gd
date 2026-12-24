@@ -84,10 +84,10 @@ static func stage_label(competition_id: String) -> String:
 
 
 static func table_fixture(fixture: Dictionary) -> bool:
-	if LeagueAfc.is_table_fixture(fixture):
-		return true
-	return is_continental(str(fixture.get("competition_id", ""))) \
-		and str(fixture.get("stage", "")) == CompetitionRules.LEAGUE_STAGE
+	return LeagueAfc.is_table_fixture(fixture) \
+		or LeagueConmebol.is_table_fixture(fixture) \
+		or (is_continental(str(fixture.get("competition_id", ""))) \
+			and str(fixture.get("stage", "")) == CompetitionRules.LEAGUE_STAGE)
 
 
 static func tie_fixture(fixture: Dictionary) -> bool:

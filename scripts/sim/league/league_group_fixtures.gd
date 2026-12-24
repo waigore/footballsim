@@ -54,9 +54,17 @@ static func table(competition_id: String, group_id: String) -> Array:
 		"SELECT home_club_id, away_club_id, home_goals, away_goals FROM league_fixture "
 		+ "WHERE competition_id = ? AND stage = ? AND status = 'played';",
 		[competition_id, STAGE])
+	var away_gf := {}
+	for row in fixtures:
+		var away := str(row["away_club_id"])
+		away_gf[away] = int(away_gf.get(away, 0)) + int(row["away_goals"])
 	return LeagueStandings.table_from_fixtures(clubs(competition_id, group_id), fixtures,
 		rules, false,
 		func(a: Dictionary, b: Dictionary) -> bool:
+			var ao := int(away_gf.get(str(a["club_id"]), 0))
+			var bo := int(away_gf.get(str(b["club_id"]), 0))
+			if ao != bo:
+				return ao > bo
 			var ra := float(rankings.get(str(a["club_id"]), 0.0))
 			var rb := float(rankings.get(str(b["club_id"]), 0.0))
 			if not is_equal_approx(ra, rb):
