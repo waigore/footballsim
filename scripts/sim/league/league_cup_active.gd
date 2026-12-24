@@ -3,7 +3,7 @@ extends RefCounted
 
 
 const SCOTTISH := ["SCUP", "SLC"]
-const SCOTTISH_LEAGUES := ["SPL", "SCH"]
+const SCOTTISH_LEAGUES := ["SPL", "SCH", "SL1", "SL2"]
 const GREEK := ["GFC", "GSC"]
 const GREEK_LEAGUES := ["GSL", "GSL2"]
 
