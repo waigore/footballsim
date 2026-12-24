@@ -9,6 +9,7 @@ const PANE_W := 300.0
 const RAIL_MIN := 104.0
 const STRIP_H := 88.0
 const FORM_MAX := 680.0
+const NARROW_H := 560.0
 
 var save_text := "SAVE CLUB"
 var strip_h := STRIP_H
@@ -18,10 +19,10 @@ var rail_scroll := 0.0
 var form: CustomClubForm = null
 var rail: Array = []
 
-var _back: DoorButton = null
-var _save: DoorButton = null
-var _prev: DoorButton = null
-var _next: DoorButton = null
+var _back: CompactDoorButton = null
+var _save: CompactDoorButton = null
+var _prev: CompactDoorButton = null
+var _next: CompactDoorButton = null
 var _title: Label = null
 var _status: Label = null
 var _rail_box: Control = null
@@ -92,8 +93,8 @@ func _build_rail(count: int) -> void:
 		rail.append(seg)
 
 
-func _door(text: String, node_name: String) -> DoorButton:
-	var door := DoorButton.new()
+func _door(text: String, node_name: String) -> CompactDoorButton:
+	var door := CompactDoorButton.new()
 	door.name = node_name
 	door.setup(text)
 	door.add_theme_font_size_override("font_size", 13)
@@ -147,7 +148,6 @@ func refresh(viewport: Vector2 = Vector2.ZERO) -> void:
 	var names := draft.steps()
 	_build_rail(names.size())
 	var count: int = draft.check()["errors"].size()
-	_title.text = "%s  ·  STEP %d/%d" % [draft.title(), draft.step + 1, names.size()]
 	_save.disabled = count > 0
 	_save.modulate.a = 1.0 if count == 0 else 0.45
 	_prev.disabled = draft.step == 0
@@ -168,6 +168,10 @@ func _rows() -> Array:
 	return CustomClubSteps.rows(draft)
 
 
+func _title_text(names: Array) -> String:
+	return "%s  ·  STEP %d/%d" % [draft.title(), draft.step + 1, names.size()]
+
+
 func _paint_pane() -> void:
 	_crest.show_club(draft.club)
 	var colours: Dictionary = draft.club.get("colours", {})
@@ -186,19 +190,24 @@ func settle(viewport: Vector2 = Vector2.ZERO) -> void:
 	var vp: Vector2 = viewport if viewport.x > 0.0 and viewport.y > 0.0 else get_viewport_rect().size
 	size = vp
 	position = Vector2.ZERO
-	var narrow: bool = vp.x < 560.0
-	var top_w: float = 104.0 if narrow else 116.0
-	var save_w: float = 132.0 if narrow else 150.0
+	var narrow: bool = vp.x < NARROW_H
+	_back.set_compact(narrow)
+	_save.set_compact(narrow)
+	_back.add_theme_font_size_override("font_size", 12 if narrow else 13)
+	_save.add_theme_font_size_override("font_size", 12 if narrow else 13)
+	var top_w: float = maxf(44.0 if narrow else 116.0, _back.get_combined_minimum_size().x)
+	var save_w: float = maxf(44.0 if narrow else 150.0, _save.get_combined_minimum_size().x)
 	_place(_back, Vector2(EDGE, 12.0), Vector2(top_w, ROW_H))
 	_place(_save, Vector2(vp.x - EDGE - save_w, 12.0), Vector2(save_w, ROW_H))
-	_title.add_theme_font_size_override("font_size", 14 if narrow else 20)
+	_title.add_theme_font_size_override("font_size", 12 if narrow else 20)
+	_title.text = _title_text(draft.steps())
 	_place(_title, Vector2(EDGE + top_w + GAP, 12.0), Vector2(maxf(vp.x - 2.0 * EDGE - top_w
 		- save_w - 2.0 * GAP, 1.0), ROW_H))
 	var rail_y := 12.0 + ROW_H + GAP
 	_place(_rail_box, Vector2(EDGE, rail_y), Vector2(vp.x - 2.0 * EDGE, ROW_H))
 	_lay_rail()
 	var foot_y := vp.y - 12.0 - ROW_H
-	var nav_w: float = 140.0 if narrow else 170.0
+	var nav_w: float = minf(140.0 if narrow else 170.0, maxf((vp.x - 2.0 * EDGE - GAP) * 0.5, 1.0))
 	_place(_prev, Vector2(EDGE, foot_y), Vector2(nav_w, ROW_H))
 	_place(_next, Vector2(vp.x - EDGE - nav_w, foot_y), Vector2(nav_w, ROW_H))
 	var top := rail_y + ROW_H + 12.0
