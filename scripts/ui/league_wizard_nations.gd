@@ -18,6 +18,8 @@ const ROW_PAD := 8.0
 const HEAD_GAP := 6.0
 const ROW_GAP := 4.0
 const BLOCK_GAP := 4.0
+const REASONS := {"uefa": "NEEDS A EUROPEAN NATION", "conmebol": "NEEDS A SOUTH AMERICAN NATION",
+	"afc": "NEEDS AN ASIA-OCEANIA NATION"}
 
 
 static func row_cols(room: float) -> int:
@@ -101,6 +103,8 @@ static func uefa_ready(floors: Dictionary) -> bool:
 
 static func region_continental_ready(floors: Dictionary, region_id: String) -> bool:
 	if region_id == "europe" and not LeagueEurope.available():
+		return false
+	if region_id == "asia_oceania" and not LeagueAfc.available():
 		return false
 	return LeagueFloors.region_live(floors, region_id)
 
@@ -234,11 +238,11 @@ static func _row(view: Dictionary, nation: String, floors: Dictionary, x: float,
 static func _continental(view: Dictionary, floors: Dictionary, continental: Dictionary,
 		region_id: String, x: float, y: float, room: float, toggle_h: float) -> Dictionary:
 	var live := region_continental_ready(floors, region_id)
-	var key := "conmebol" if region_id == "south_america" else "uefa"
-	var id := "wconmebol" if region_id == "south_america" else "wuefa"
-	var reason := "NEEDS A SOUTH AMERICAN NATION" if key == "conmebol" \
-		else "NEEDS A EUROPEAN NATION"
-	return {"id": id, "kind": "continental", "region": region_id,
+	var key := LeagueWizardRegions.continental_key(region_id)
+	if key == "":
+		key = "uefa"
+	var reason := str(REASONS.get(key, REASONS["uefa"]))
+	return {"id": "w" + key, "kind": "continental", "region": region_id,
 		"label": str(continental.get("label", "")), "sub": str(continental.get("adds", "")),
 		"rect": Rect2(x, y, room, toggle_h),
 		"selected": live and bool(view.get(key, false)), "disabled": not live,
