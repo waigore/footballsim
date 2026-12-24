@@ -1,6 +1,18 @@
 extends GdToolsTest
 
 
+func before_all() -> void:
+	PLDatabase.cache_dir = TestScratch.dir("cache_league_sheets")
+	PLDatabase.reset()
+	PLDatabase.invalidate_caches()
+
+
+func after_all() -> void:
+	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
+	PLDatabase.reset()
+	PLDatabase.invalidate_caches()
+
+
 func _fixture(i: int, watched: int = 0, suggested: int = 0) -> Dictionary:
 	return {
 		"id": "gw01-A%d-B%d" % [i, i], "matchday": 1, "kickoff": "2026-08-15",
