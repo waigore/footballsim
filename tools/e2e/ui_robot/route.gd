@@ -57,6 +57,7 @@ func _audit_current_surface() -> String:
 	_record(UiRobotAudit.check_clipped_controls(
 		sid, doors, bounds, bool(surface.get("scroll_v", false)), bool(surface.get("scroll_h", false))))
 	_record(UiRobotAudit.check_clipped_labels(sid, root_ctrl))
+	_record(UiRobotAudit.check_label_containment(sid, root_ctrl))
 	_record(UiRobotAudit.check_overlaps(sid, doors, UiRobotAudit.collect_sibling_labels(root_ctrl)))
 	_record(UiRobotAudit.check_touch_ergonomics(sid, doors, driver.is_touch, is_match))
 	await _audit_scroll_if_overflowed(sid, surface)
