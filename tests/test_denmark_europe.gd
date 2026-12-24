@@ -5,14 +5,13 @@ const SEED := 1916
 const PLACES := ["P1", "P2", "P3", "P4", "P5", "P6",
 	"P7", "P8", "P9", "P10", "P11", "P12"]
 
-var season: LeagueSeasonCore = null
+var season = null
 
 
 func before_all() -> void:
 	PLDatabase.cache_dir = TestScratch.dir("cache_test_denmark_europe")
 	TestScratch.save_dir = TestScratch.dir("saves_test_denmark_europe")
-	season = LeagueSeasonCore.create("Danish Europe", "generated", "fixture_days", SEED,
-		["DSL"], true, ["Denmark"], true)
+	season = TestDenmarkMint.create("Danish Europe", SEED, ["DSL"], true, ["Denmark"], true)
 	assert_not_null(season, "the Danish European season was not created")
 	TestSeasonMint.mark_finished(season)
 

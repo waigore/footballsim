@@ -6,16 +6,14 @@ const PLAYED := 0
 const LEAGUES := ["DSL", "DSL2"]
 const DANISH_CUP_ID := "C-GEOM-27"
 
-var season: LeagueSeasonCore = null
+var season = null
 
 
 func before_all() -> void:
 	PLDatabase.cache_dir = TestScratch.dir("cache_test_denmark_cups")
 	TestScratch.save_dir = TestScratch.dir("saves_test_denmark_cups")
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
-	season = LeagueSeasonCore.create("Danish Cups", "generated", "fixture_days", SEED,
-		LEAGUES, true, ["Denmark"])
+	season = TestDenmarkMint.create("Danish Cups", SEED, LEAGUES, true, ["Denmark"])
 	assert_not_null(season, "the Danish cup save was not created")
 	_seed_archive()
 
@@ -27,7 +25,6 @@ func after_all() -> void:
 	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
 
 
 func _seed_archive() -> void:
@@ -85,7 +82,8 @@ func test_a_danish_save_activates_only_dbu_pokalen() -> void:
 	assert_true(active.has("DBP"), "a Danish save did not activate the DBU Pokalen")
 	var danish: Array = []
 	for cid in active:
-		var country := str(PLRepository.shared().competition(str(cid)).get("country", ""))
+		var crow := PLDatabase.row("SELECT country FROM competition WHERE id = ?;", [str(cid)])
+		var country := str(crow.get("country", ""))
 		if country == "Denmark":
 			danish.append(str(cid))
 	assert_eq(danish, ["DBP"], "Denmark activated a cup other than the DBU Pokalen")
@@ -297,11 +295,11 @@ func test_the_cup_pool_skips_a_filial_side() -> void:
 	var club := str(_clubs("DSL2")[0])
 	var senior := str(_clubs("DSL")[0])
 	PLDatabase.execute("UPDATE club SET reserve_of = ? WHERE id = ?;", [senior, club])
-	PLRepository.shared().invalidate()
+	GreeceSplitHarness.invalidate()
 	var rows := LeagueCupPoolDenmark.rows(PLAYED, {}, {})
 	assert_eq(rows.size(), 57, "a filial side was not skipped from the pool")
 	PLDatabase.execute("UPDATE club SET reserve_of = '' WHERE id = ?;", [club])
-	PLRepository.shared().invalidate()
+	GreeceSplitHarness.invalidate()
 
 
 func test_the_checker_names_broken_two_legged_ties() -> void:

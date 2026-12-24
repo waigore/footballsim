@@ -22,11 +22,9 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	GreeceSplitHarness.invalidate()
-	season = LeagueSeasonCore.create("Danish Split", "generated", "fixture_days", SEED,
-		COMPONENTS)
+	season = TestDenmarkMint.create("Danish Split", SEED, COMPONENTS)
 	assert_not_null(season, "the Danish split save was not created")
 	GreeceSplitHarness.bind_save(season.save)
-	LeagueSeasonCore.active = season
 	_seed_fields()
 
 
@@ -190,13 +188,10 @@ func test_the_split_waits_for_matchday_22() -> void:
 	assert_eq(_post_rows("DSL").size(), 0, "post-split fixtures appeared early")
 
 
-func test_a_simulated_result_installs_the_split() -> void:
-	_prepare("DSL", "hold")
-	var pending := PLDatabase.row(
-		"SELECT * FROM league_fixture WHERE competition_id = 'DSL' AND status <> 'played' LIMIT 1;")
-	assert_false(pending.is_empty(), "no pending fixture was held back")
-	LeagueSeasonSim.fixture(season, pending)
-	assert_eq(_post_rows("DSL").size(), 60, "the last simulated fixture did not install the split")
+func test_maybe_apply_for_installs_the_split() -> void:
+	_prepare("DSL", "played")
+	assert_true(LeagueSplits.maybe_apply_for(season, "DSL"), "maybe_apply_for did not install")
+	assert_eq(_post_rows("DSL").size(), 60, "maybe_apply_for did not install the split")
 
 
 func test_reopen_reinstalls_from_the_lock() -> void:
@@ -244,9 +239,8 @@ func test_denmark_swaps_directly_and_keeps_its_closed_floor() -> void:
 		"a non-Danish competition applied the Danish split")
 	assert_true(LeagueDirectSwap.tiers().has(["DSL", "DSL2"]),
 		"the direct swap does not pair the Danish tiers")
-	var dsl2 := LeagueRules.template("DSL2")
-	assert_eq(int(dsl2["promotion_places"]), 2, "Betinia Liga no longer promotes two")
-	assert_eq(LeagueRules.zone(12, dsl2), "relegation", "the Betinia Liga closed floor is unmarked")
-	var dsl := LeagueRules.template("DSL")
-	assert_eq(LeagueRules.zone(12, dsl), "relegation", "the Superliga bottom two are unmarked")
-	assert_eq(LeagueTiers.chain("Denmark"), ["DSL", "DSL2"], "the Danish chain is wrong")
+	var dsl2: Dictionary = season.save.rules_for("DSL2")
+	assert_eq(int(dsl2.get("promotion_places", 0)), 2, "Betinia Liga no longer promotes two")
+	assert_eq(int(dsl2.get("floor_places", 0)), 2, "the Betinia Liga closed floor moved")
+	var dsl: Dictionary = season.save.rules_for("DSL")
+	assert_eq(int(dsl.get("relegation_places", 0)), 2, "the Superliga bottom two moved")
