@@ -185,6 +185,37 @@ func test_a_custom_split_locks_bands_and_halves_points() -> void:
 	assert_false(LeagueSplits.settle(season), "the split settled twice")
 
 
+func test_the_halved_carry_math_is_checked() -> void:
+	_prepare()
+	assert_true(RulesSplit.apply(season, CID), "the custom split did not install")
+	var regular := GeometryRulesSplitScopes.regular_points(CID, AFTER, CUSTOM)
+	assert_eq(regular.size(), 12, "the pre-split field has no club points")
+	var lock := LeagueStandingsLocks.lock_of(season.save, CID)
+	var post := PLDatabase.rows("SELECT home_club_id, away_club_id FROM league_fixture "
+		+ "WHERE competition_id = ? AND matchday > ?;", [CID, AFTER])
+	assert_true(GeometryRulesSplitScopes.lock_breaches(CID, CUSTOM, lock, post, regular)
+		.is_empty(), "the clean halved carry reported a breach")
+	var first := str((lock["band1"] as Array)[0])
+	var broken: Dictionary = lock.duplicate(true)
+	var deltas: Dictionary = (broken["pts_delta"] as Dictionary).duplicate(true)
+	deltas[first] = int(deltas[first]) + 1
+	broken["pts_delta"] = deltas
+	assert_false(GeometryRulesSplitScopes.lock_breaches(CID, CUSTOM, broken, post, regular)
+		.is_empty(), "a wrong halved carry was not caught")
+	var extra: Dictionary = lock.duplicate(true)
+	extra["pts_delta"] = {"ghost": -4}
+	assert_false(GeometryRulesSplitScopes.lock_breaches(CID, CUSTOM, extra, post, regular)
+		.is_empty(), "a phantom carry was not caught")
+	var full: Dictionary = CUSTOM.duplicate()
+	full["split_points"] = "full"
+	var clean_full: Dictionary = lock.duplicate(true)
+	clean_full.erase("pts_delta")
+	assert_true(GeometryRulesSplitScopes.lock_breaches(CID, full, clean_full, post, regular)
+		.is_empty(), "a full-points split reported a carry breach")
+	assert_false(GeometryRulesSplitScopes.lock_breaches(CID, full, lock, post, regular)
+		.is_empty(), "a full-points split kept a halved carry")
+
+
 func test_the_split_plant_trips_its_predicate() -> void:
 	_prepare()
 	assert_true(RulesSplit.apply(season, CID), "the custom split did not install")
@@ -207,18 +238,43 @@ func test_the_split_plant_trips_its_predicate() -> void:
 		ID), "a finished field without a lock was not caught")
 
 
+func test_the_carry_plant_trips_its_predicate() -> void:
+	_prepare()
+	assert_true(RulesSplit.apply(season, CID), "the custom split did not install")
+	assert_false(_ids(_report()).has(ID), "the clean split scan reported C-GEOM-25")
+	var corpus: Variant = JSON.parse_string(FileAccess.get_file_as_string(PLANT_PATH))
+	var spec := {}
+	for raw in (corpus as Dictionary).get("plants", []):
+		if str((raw as Dictionary).get("name", "")) == "rules_split_bad_carry":
+			spec = raw
+	assert_false(spec.is_empty(), "the corpus lost its carry plant")
+	for step in spec["sql"]:
+		PLDatabase.execute(str((step as Dictionary)["sql"]))
+	PLDatabase.invalidate_caches()
+	season.save.reload()
+	assert_true(_ids(_report()).has(ID), "the planted wrong carry was not caught")
+
+
 func test_seeded_fuzz_agrees_with_the_oracle() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = SEED
 	for i in range(80):
 		var size: int = [2, 3, 4, 6][rng.randi_range(0, 3)]
 		var count := rng.randi_range(2, 4)
+		var halved := rng.randi_range(0, 1) == 1
 		var rules := {"clubs": size * count, "split_after": 10, "split_size": size,
-			"matchdays": 10 + rng.randi_range(1, 2 * size)}
+			"matchdays": 10 + rng.randi_range(1, 2 * size),
+			"split_points": "halved" if halved else "full"}
 		var ids: Array = []
+		var regular := {}
+		var deltas := {}
 		for k in range(size * count):
 			ids.append("c%02d" % k)
-		var lock := {}
+			regular["c%02d" % k] = rng.randi_range(0, 12)
+		for club_id in regular:
+			var reg := int(regular[club_id])
+			deltas[club_id] = int((reg + 1) / 2) - reg if halved else 0
+		var lock := {"pts_delta": deltas}
 		var post: Array = []
 		var legs := RulesSplit.legs(rules, RulesSplit.sizes(rules))
 		for b in range(count):
@@ -228,15 +284,21 @@ func test_seeded_fuzz_agrees_with_the_oracle() -> void:
 				for pair in round:
 					for leg in range(legs):
 						post.append({"home_club_id": pair[leg], "away_club_id": pair[1 - leg]})
-		var clean := GeometryRulesSplitScopes.lock_breaches("F%d" % i, rules, lock, post)
+		var clean := GeometryRulesSplitScopes.lock_breaches("F%d" % i, rules, lock, post,
+			regular)
 		assert_true(clean.is_empty(), "fuzz %d: a clean split reported %s" % [i, str(clean)])
 		var broken := post.duplicate()
-		match rng.randi_range(0, 2):
+		match rng.randi_range(0, 3):
 			0:
 				broken.append({"home_club_id": ids[0], "away_club_id": ids[ids.size() - 1]})
 			1:
 				broken.pop_back()
 			2:
 				(lock["band2"] as Array).append(ids[0])
-		assert_false(GeometryRulesSplitScopes.lock_breaches("F%d" % i, rules, lock, broken)
-			.is_empty(), "fuzz %d: a broken split read green" % i)
+			3:
+				var wrong: Dictionary = deltas.duplicate(true)
+				var pick := str(ids[rng.randi_range(0, ids.size() - 1)])
+				wrong[pick] = int(wrong[pick]) + 1
+				lock["pts_delta"] = wrong
+		assert_false(GeometryRulesSplitScopes.lock_breaches("F%d" % i, rules, lock, broken,
+			regular).is_empty(), "fuzz %d: a broken split read green" % i)
