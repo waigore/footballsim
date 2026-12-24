@@ -445,6 +445,7 @@ jobs:
           - domain: stamina
           - domain: uefa_access
           - domain: conmebol_access
+          - domain: afc_access
           - domain: season_advance
           - domain: development
           - domain: feeder_network
