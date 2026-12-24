@@ -18,6 +18,7 @@ const ROW_PAD := 8.0
 const HEAD_GAP := 6.0
 const ROW_GAP := 4.0
 const BLOCK_GAP := 4.0
+const INLINE_MIN := 360.0
 const REASONS := {"uefa": "NEEDS A EUROPEAN NATION", "conmebol": "NEEDS A SOUTH AMERICAN NATION",
 	"afc": "NEEDS AN ASIA-OCEANIA NATION"}
 
@@ -133,15 +134,27 @@ static func layout(view: Dictionary, x: float, y: float, room: float, touch: boo
 			items.append_array(_row(view, nation, floors, x + float(line % cols) * (cell_w + GUTTER),
 				y, name_w, cell_w, toggle_h))
 			line += 1
+		var continental: Dictionary = group.get("continental", {})
+		var inline := inline_x(line, cols, cell_w, room) if not continental.is_empty() else -1.0
+		if inline >= 0.0:
+			items.append(_continental(view, floors, continental, str(group.get("id", "")),
+				x + inline, y, room - inline, toggle_h))
 		if line > 0:
 			y += pitch
-		var continental: Dictionary = group.get("continental", {})
-		if not continental.is_empty():
+		if not continental.is_empty() and inline < 0.0:
 			items.append(_continental(view, floors, continental, str(group.get("id", "")),
 				x, y, room, toggle_h))
 			y += pitch
 		y += BLOCK_GAP
 	return {"items": items, "y": y}
+
+
+static func inline_x(line: int, cols: int, cell_w: float, room: float) -> float:
+	var used := line % cols
+	if line == 0 or used == 0:
+		return -1.0
+	var at := float(used) * (cell_w + GUTTER)
+	return at if room - at >= INLINE_MIN else -1.0
 
 
 static func open_list(items: Array, view: Dictionary, touch: bool, vp: Vector2) -> Dictionary:
