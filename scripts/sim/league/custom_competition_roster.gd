@@ -125,17 +125,32 @@ static func _existing_club(_save: LeagueSave, doc: Dictionary, slot: Dictionary,
 
 static func excise(_save: LeagueSave, original: Array, retained: Dictionary) -> Dictionary:
 	var out := {"removed": [], "clubs": [], "cups": []}
+	var ids: Array = []
+	for raw in original:
+		ids.append(str(raw))
+	var existing := {}
+	for row in PLDatabase.select_in("SELECT id FROM club WHERE", "id", ids):
+		existing[str(row["id"])] = true
+	var cups_by := {}
+	if not existing.is_empty():
+		for row in PLDatabase.select_in(
+				"SELECT DISTINCT competition_id, member_id FROM competition_member "
+				+ "WHERE member_kind = 'club' AND", "member_id", existing.keys(),
+				" AND competition_id IN (SELECT id FROM competition WHERE "
+				+ "json_extract(rules, '$.kind') IN ('cup', 'supercup'));"):
+			var member_id := str(row["member_id"])
+			var list: Array = cups_by.get(member_id, [])
+			var cup_id := str(row["competition_id"])
+			if not list.has(cup_id):
+				list.append(cup_id)
+			cups_by[member_id] = list
 	for raw in original:
 		var club_id := str(raw)
 		if retained.has(club_id):
 			continue
-		if PLDatabase.row("SELECT id FROM club WHERE id = ?;", [club_id]).is_empty():
+		if not existing.has(club_id):
 			continue
-		for row in PLDatabase.rows(
-				"SELECT DISTINCT competition_id FROM competition_member WHERE member_kind = 'club' "
-				+ "AND member_id = ? AND competition_id IN (SELECT id FROM competition WHERE "
-				+ "json_extract(rules, '$.kind') IN ('cup', 'supercup'));", [club_id]):
-			var cup_id := str(row["competition_id"])
+		for cup_id in cups_by.get(club_id, []):
 			if not out["cups"].has(cup_id):
 				out["cups"].append(cup_id)
 		out["removed"].append_array(CustomClubRewrite.forget_club(club_id))

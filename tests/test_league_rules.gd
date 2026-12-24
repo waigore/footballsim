@@ -999,6 +999,17 @@ func test_a_custom_cup_and_supercup_draw_their_rounds() -> void:
 	assert_eq((r.get("unseated", []) as Array).size(), 0, "a cup club has no seated manager")
 
 
+func test_a_zoned_custom_league_writes_its_groups() -> void:
+	TestCustomCompetitionFixture.setup()
+	var r: Dictionary = TestCustomCompetitionFixture.zones_case()
+	assert_true(bool(r.get("created", false)), str(r.get("error", "")))
+	if not bool(r.get("created", false)):
+		return
+	assert_eq(int(r.get("total", 0)), 6, "the zoned league did not write six clubs")
+	assert_eq(int(r.get("group_a", 0)), 3, "Group A is not three clubs")
+	assert_eq(int(r.get("group_b", 0)), 3, "Group B is not three clubs")
+
+
 func test_a_tier_replacement_excises_clubs_refills_cups_and_clamps() -> void:
 	TestCustomCompetitionFixture.setup()
 	var r: Dictionary = TestCustomCompetitionFixture.replacement_case()

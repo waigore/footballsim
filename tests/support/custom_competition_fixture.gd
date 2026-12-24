@@ -176,6 +176,37 @@ static func cups_case() -> Dictionary:
 	return out
 
 
+static func zones_case() -> Dictionary:
+	var out := {"created": false, "error": ""}
+	var doc: Dictionary = example.duplicate(true)
+	doc["id"] = CustomClubSchema.new_uuid()
+	doc["identity"]["name"] = "Border Groups"
+	doc["identity"]["short"] = "Border Groups"
+	doc["identity"]["code"] = "BGR"
+	doc["rules"]["zones"] = 2
+	doc["rules"]["zone_size"] = 3
+	var id := _write_doc(doc)
+	if id == "":
+		out["error"] = "the zones file did not write"
+		return out
+	var cid := CustomCompetitionInstall.internal_id(id)
+	var season = _create("Custom Zones", ["NL"], false, [], [], [id])
+	if season == null:
+		out["error"] = LeagueSave.last_error
+		return out
+	out["created"] = true
+	out["group_a"] = PLDatabase.rows(
+		"SELECT club_id FROM club_zone WHERE competition_id = ? AND zone = ?;",
+		[cid, "Group A"]).size()
+	out["group_b"] = PLDatabase.rows(
+		"SELECT club_id FROM club_zone WHERE competition_id = ? AND zone = ?;",
+		[cid, "Group B"]).size()
+	out["total"] = int(PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM club_zone WHERE competition_id = ?;", [cid]).get("n", 0))
+	season.close()
+	return out
+
+
 static func replacement_case() -> Dictionary:
 	var out := {"created": false, "error": ""}
 	var rep := CustomCompetitionTemplates.from_competition("SB",

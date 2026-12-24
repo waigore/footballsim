@@ -81,6 +81,7 @@ static func fill_replacements(_save: LeagueSave, country: String, played_index: 
 				ordered.append(club_id)
 	if ordered.is_empty():
 		return rows
+	var cups_here: Array = []
 	for raw in PLRepository.shared().cups():
 		var cup_id := str((raw as Dictionary).get("id", ""))
 		if cup_id == "" or str((raw as Dictionary).get("country", "")) != country:
@@ -90,6 +91,21 @@ static func fill_replacements(_save: LeagueSave, country: String, played_index: 
 		var entrants: Dictionary = raw_entrants if raw_entrants is Dictionary else {}
 		if entrants.is_empty():
 			continue
+		cups_here.append({"id": cup_id, "entrants": entrants})
+	var cup_ids: Array = []
+	for held in cups_here:
+		cup_ids.append(str((held as Dictionary)["id"]))
+	var stubs_by := {}
+	if not cup_ids.is_empty():
+		for stub in PLDatabase.select_in("SELECT id, competition_id FROM club WHERE",
+				"competition_id", cup_ids, " AND stub = 1 ORDER BY rowid;"):
+			var key := str(stub["competition_id"])
+			var list: Array = stubs_by.get(key, [])
+			list.append(str(stub["id"]))
+			stubs_by[key] = list
+	for held in cups_here:
+		var cup_id := str((held as Dictionary)["id"])
+		var entrants: Dictionary = (held as Dictionary)["entrants"]
 		var taken := {}
 		var counts := {}
 		for row in rows:
@@ -109,11 +125,9 @@ static func fill_replacements(_save: LeagueSave, country: String, played_index: 
 				missing -= 1
 			if missing <= 0:
 				continue
-			for stub in PLDatabase.rows("SELECT id FROM club WHERE competition_id = ? "
-					+ "AND stub = 1 ORDER BY rowid;", [cup_id]):
+			for stub_id in stubs_by.get(cup_id, []):
 				if missing <= 0:
 					break
-				var stub_id := str(stub["id"])
 				if taken.has(stub_id):
 					continue
 				taken[stub_id] = true
