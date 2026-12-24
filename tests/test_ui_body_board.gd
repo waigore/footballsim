@@ -354,3 +354,27 @@ func test_a_sheet_row_places_its_two_leaves() -> void:
 	row.show_row(Rect2(24.0, 40.0, 400.0, 34.0), "Buyer A", "", {"body": false})
 	assert_false((row.get_node("Right") as Label).visible, "an empty right leaf stayed visible")
 	row.queue_free()
+
+
+func test_a_scrolling_body_leaves_bottom_padding_below_its_last_item() -> void:
+	var vp := Vector2(913, 411)
+	var items: Array = LeagueStartSheet.new().wizard_layout(vp,
+		{"name": "S", "competitions": ["PL"], "calendar_mode": "generated",
+			"advance_mode": "fixture_days", "touch": true})
+	var body := _wizard_body(items, vp)
+	var last_bottom := LeagueBody.TOP
+	for item in items:
+		if LeagueBody.pins(item):
+			continue
+		var rect: Rect2 = item["rect"]
+		last_bottom = maxf(last_bottom, rect.end.y)
+	body.scroll_to(body.max_scroll())
+	assert_lte(last_bottom - body.scroll,
+		body.position.y + body.size.y - LeagueBody.BOTTOM_PAD + 0.5,
+		"the scrolled last item lacks bottom padding")
+	body.free()
+	var short_body := LeagueBody.new()
+	var short_items := [{"id": "only", "rect": Rect2(24.0, LeagueBody.TOP + 10.0, 200.0, 40.0)}]
+	short_body.set_sheet(short_items, Vector2(1280, 720), true, 0.0)
+	assert_eq(short_body.max_scroll(), 0.0, "a short sheet started scrolling")
+	short_body.free()

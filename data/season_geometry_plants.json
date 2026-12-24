@@ -666,6 +666,21 @@
    }
   },
   {
+   "name": "rules_split_bad_carry",
+   "expected": [
+    "C-GEOM-25"
+   ],
+   "scope": "split",
+   "sql": [
+    {
+     "sql": "UPDATE save_meta SET value = json_set(value, '$.pts_delta', json('{\"ghost\": -5}')) WHERE key = 'split_lock_csp';"
+    }
+   ],
+   "alloy": {
+    "broken": "rules_split_bad_carry"
+   }
+  },
+  {
    "name": "sourced_cup_outsider",
    "expected": [
     "C-GEOM-26"
