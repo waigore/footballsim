@@ -60,6 +60,11 @@ func _build() -> void:
 	add_child(_hint)
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_RESIZED and _box != null and _text != null and _hint != null:
+		_layout()
+
+
 func setup(next_label: String, is_checked: bool, is_disabled: bool = false,
 		next_reason: String = "") -> void:
 	label = next_label
@@ -180,7 +185,9 @@ func _paint() -> void:
 		(bar as ColorRect).color = tick_ink
 		(bar as ColorRect).visible = checked
 	_text.text = label
+	_text.add_theme_font_size_override("font_size", ChromeDensity.read_size(LABEL_SIZE))
 	_text.add_theme_color_override("font_color", ink)
 	_paint_sub()
+	_hint.add_theme_font_size_override("font_size", ChromeDensity.read_size(REASON_SIZE))
 	_hint.add_theme_color_override("font_color", Color(UiTheme.color(&"dim"), 0.85))
 	_layout()
