@@ -224,3 +224,55 @@ func test_a_finals_league_names_champions_premiers_and_asian_places() -> void:
 	assert_true(joined.contains("ACLE LS"), "the Asian place lost its round")
 	assert_false(joined.contains("RELEGATED"), "a closed league drew a relegation block")
 	assert_false(joined.contains("EUROPEAN PLACES"), "a closed league drew European places")
+
+
+func test_the_podium_heading_starts_below_the_header_bar() -> void:
+	var view := _view()
+	((view["summary"]["competitions"] as Array)[0] as Dictionary)["champion"] = {
+		"club": "Arsenal", "club_id": "ENG-ARS1", "points": 88}
+	var items: Array = sheet.layout(DESKTOP, view)
+	var stack := sheet.body.get_child(0) as VBoxContainer
+	var top: float = LeagueChrome.HEADER + LeaguePodiumBody.TOP_PAD
+	assert_almost_eq(stack.position.y, top, 0.01, "the podium heading sits under the header bar")
+	assert_gte(sheet.body.size.y, top + stack.size.y, "the podium body is shorter than its stack")
+	var y := top
+	var hero_y := -1.0
+	for child in stack.get_children():
+		if (child as Control).custom_minimum_size.y == LeaguePodiumBody.HERO_H:
+			hero_y = y
+			break
+		y += (child as Control).custom_minimum_size.y
+	assert_gt(hero_y, LeagueChrome.HEADER + 20.0, "the champion strip has no room for its heading")
+	var door_y := -1.0
+	for item in items:
+		if str((item as Dictionary).get("id", "")).ends_with("ENG-ARS1"):
+			door_y = ((item as Dictionary)["rect"] as Rect2).position.y
+			break
+	assert_almost_eq(door_y, hero_y, 0.01, "the champion door is off its drawn row")
+
+
+func test_a_j2_podium_lists_each_play_off_tie_and_the_level_rule() -> void:
+	var tie := {"label": "SEMI-FINAL 1", "home_name": "Shonan", "home_position": 3,
+		"home_goals": 1, "away_goals": 1, "away_name": "Albirex", "away_position": 6,
+		"decided_by": JapanPlayoff.LEVEL, "winner_club": "Shonan"}
+	var view := {"summary": {"competitions": [{
+		"id": "J2L", "name": "J2 League", "short": "J2L",
+		"champion": {"club": "Sendai", "points": 80},
+		"runner_up": {"club": "Kofu", "points": 76},
+		"europe": [], "relegated": [], "table": [],
+		"rules": {"promotion_places": 2, "promotion_playoff_places": 4,
+			"playoff": {"level_after_90": "higher"}},
+	}], "playoffs": {"J2L": {"text": "Shonan promoted",
+		"rounds": [{"name": "SEMI-FINALS", "ties": [tie]}]}}},
+		"name": "Japan", "season": "2026", "continental": [], "touch": false}
+	var items: Array = sheet.layout(DESKTOP, view)
+	var joined := "\n".join(PackedStringArray(_texts(sheet.body)))
+	assert_true(joined.contains("NO EXTRA TIME OR PENALTIES"), "the J2 play-off rule is missing")
+	assert_true(joined.contains("SEMI-FINAL 1  Shonan (3) 1 – 1 Albirex (6)"),
+		"the J2 play-off tie is missing")
+	assert_true(joined.contains("LEVEL → HIGHER SEED Shonan THROUGH"),
+		"the level tie does not name the higher seed")
+	assert_almost_eq(sheet.frame_height(view), (items[0]["rect"] as Rect2).size.y, 0.01,
+		"the play-off lines broke the frame height")
+	assert_eq(LeaguePodiumModel.playoff_lines({"rounds": [{"ties": [tie]}]}, {}), [],
+		"a league without the level rule listed ties")

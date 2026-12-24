@@ -4,7 +4,7 @@ The market's named invariants: what the ledger, the deal engine, the wage bill,
 prizes and arrears must always hold true. This page is the prose view. The
 machine view is `data/market_constraints.json`, and this file is that wiki
 page's mirror, so both move in the same change. The checker
-`python tools/constraints/domain_market.py --check --print-summary` fails when an
+`python tools/constraints/check.py --domain market --check --print-summary` fails when an
 ID is on one side and not the other, when an ID repeats, when an entry has
 neither tiers nor a deferral, or when a tier is not A, B or C.
 
@@ -66,6 +66,7 @@ deferred table may only name them.
 | C-ELIG-19 | A-League Men lists obey the visa rules: at most five visa players, of whom at most two are under 20, where an Australian club's locals are Australians and a New Zealand club's locals are Australians and New Zealanders; every player counts toward the 23-player roster with no under-21 exemption; an over-cap signing lands unregistered with the reason `visa_cap` or `visa_u20_cap` rather than being refused, a list over a visa cap reads provisional rather than registered, a list under 18 reads short, and repair sheds under-20 visa players before other visa players while keeping the two-keeper floor; between the mid-June rollover and the 24 June window a list may wait for its next in-window submission. | A, B |
 | C-ELIG-20 | A-League Men lists obey the A$3.0m salary cap: registered players' annual wages, net of one marquee (the god-pinned registered player, else the highest-paid registered player), stay at or under £1,500,000; seeded clubs open under the cap; an over-cap signing lands unregistered with the reason `salary_cap` rather than being refused, a list over the cap reads provisional rather than registered, repair sheds non-marquee registered players highest wage first after both visa cures, and a club still provisional over the cap at the season settle books a six-point `season_penalty` with the reason `salary_cap` for the next season. | A, B |
 | C-ELIG-21 | J1 League and J2 League matchday squads obey the J.League foreign cap: J1 names at most five and J2 at most four foreign players, where Japanese players and the Partner Nations (Thailand, Vietnam, Myanmar, Cambodia, Singapore, Indonesia, Malaysia and Qatar) are not foreign; the Emperor's Cup and the Levain Cup carry no cap; a club with fewer than seven home players may add foreigners only up to the seven-player floor. | A, B, C |
+| C-ELIG-22 | K League 1 and K League 2 matchday squads obey the K League foreign cap: K League 1 names at most five and K League 2 at most four foreign players, where South Korean players are not foreign and a foreign goalkeeper is allowed and counts like any other foreigner; both clubs in a cross-tier promotion-relegation tie name at most four, the tie running under K League 2's cap; in the Korea Cup each club keeps its own league's cap (five for a K League 1 club, four for a K League 2 club) and stub clubs carry no cap; a club with fewer than seven home players may add foreigners only up to the seven-player floor. | A, B, C |
 | C-REG-01 | For every `signed` deal: active contract club = `to_club_id` = `player.club_id`, and a registration row exists in the buyer's domestic competition. | A |
 | C-FORCE-01 | Force does not skip the window. | A, C |
 | C-FORCE-02 | The force matrix holds row for row, including the arrears row: normal refuse, obligation refuse, force skip plus an `arrears_override` stamp. | A, B, C |
@@ -123,7 +124,7 @@ never inside it, so it can never change an outcome.
 | `news` | the interest-news write and plant checks | `interest_event` rows, `deal`/`market_war` context and the saga copy render |
 
 The oracle's `DEFERRED` table must equal the registry's deferred set:
-`python tools/constraints/domain_market.py --check --oracle
+`python tools/constraints/check.py --domain market --check --oracle
 scripts/sim/market/market_constraints.gd` fails in either direction.
 
 **Severity.** Tests and the sandbox hard fail (non-zero exit, failed assert).
@@ -174,7 +175,7 @@ map-only — no stub generation from SQL — and
 `tools/formal/alloy_check.py --broken-from data/market_plants.json` turns the maps into
 the tier-2 variant list, so no workflow keeps a second one.
 
-`python tools/constraints/domain_market.py --check` and `--plants` fail when a
+`python tools/constraints/check.py --domain market --check` and `--plants` fail when a
 plant id is not in the registry or is deferred, when a scope is not one the
 oracle declares, when a mapped broken variant is missing, when a broken variant
 has no plant, when the corpus holds no `miss` control, or when a consumer
@@ -232,7 +233,7 @@ also be satisfiable, so a `sanity` run must find an instance.
 
 `tools/formal/alloy_check.py` runs the proof against a pinned Alloy 6.2.0 jar whose
 SHA-256 the tier-2 workflow verifies, inside a 10-minute job. The drift gate
-`python tools/constraints/domain_market.py --check --alloy
+`python tools/constraints/check.py --domain market --check --alloy
 tools/formal/market/model.als` fails when a tier-C ID is missing, when the
 model declares an unknown ID, or when an assert carries no ID. Alloy never
 runs during gameplay or on the PR merge gate.
@@ -247,7 +248,7 @@ runs during gameplay or on the PR merge gate.
 ## For agents
 
 - Registry: `data/market_constraints.json`; mirror: this page.
-- Checker: `python tools/constraints/domain_market.py --check --print-summary`,
+- Checker: `python tools/constraints/check.py --domain market --check --print-summary`,
   `--plants`, `--alloy tools/formal/market/model.als`, `--oracle <file>`.
 - Do not carry IDs in `.gd` comments; the comment ban forbids it. The registry is
   the machine view.

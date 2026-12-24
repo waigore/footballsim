@@ -165,7 +165,7 @@ func test_conmebol_entries_regenerate_from_the_archive() -> void:
 	var card: Dictionary = LeagueConmebol.card(season.save, "LIB")
 	assert_eq(str(card.get("id", "")), "LIB", "the Libertadores card lost its id")
 	assert_true(str(card.get("stage", "")) != "", "the Libertadores card lost its stage")
-	assert_eq(LeagueConmebol.badge("GS"), str(LeagueEurope.BADGE.get("GS", "GS")),
+	assert_eq(LeagueConmebol.badge("GS"), CompetitionRules.badge("GS"),
 		"the group badge drifted")
 	assert_eq(LeagueConmebol.next_night(null), "", "a null save should have no next night")
 	assert_eq(LeagueConmebol.tonight(null), [], "a null save should have no tonight list")
@@ -290,18 +290,18 @@ func test_the_group_stage_lays_out_eight_groups_of_four() -> void:
 	assert_gte(played_total, 1, "played group fixtures should tally onto the table")
 
 
-func test_the_registry_counts_the_nine_predicates() -> void:
+func test_the_registry_counts_the_ten_predicates() -> void:
 	var counts := ConstraintRegistry.counts("conmebol_access")
-	assert_eq(int(counts["total"]), 9, "the conmebol-access registry should hold nine predicates")
-	assert_eq(int(counts["checked"]), 9, "every tiered conmebol-access predicate is checked")
+	assert_eq(int(counts["total"]), 10, "the conmebol-access registry should hold ten predicates")
+	assert_eq(int(counts["checked"]), 10, "every tiered conmebol-access predicate is checked")
 	assert_eq(int(counts["deferred"]), 0, "no conmebol-access predicate is deferred")
 
 
 func test_the_oracle_names_its_scopes_and_ids() -> void:
 	for scope in ["access", "composition", "pots", "recopa", "reserve", "determinism",
-			"projection", "prizes"]:
+			"projection", "prizes", "live"]:
 		assert_true(ConmebolAccessConstraints.SCOPES.has(scope), "%s is not an oracle scope" % scope)
-	assert_eq(ConmebolAccessConstraints.checked_ids().size(), 8, "the oracle names eight scopes")
+	assert_eq(ConmebolAccessConstraints.checked_ids().size(), 9, "the oracle names nine scopes")
 
 
 func test_the_seeded_field_satisfies_every_scope() -> void:
@@ -312,6 +312,9 @@ func test_the_seeded_field_satisfies_every_scope() -> void:
 	var reserve := ConmebolAccessConstraints.scan("reserve", {"enabled": true})
 	assert_true(bool(reserve.get("ok", false)), "reserve breached: %s"
 		% JSON.stringify(reserve.get("breaches", [])))
+	var live := ConmebolAccessConstraints.scan("live", {"enabled": true})
+	assert_true(bool(live.get("ok", false)), "live breached: %s"
+		% JSON.stringify(live.get("breaches", [])))
 
 
 func test_a_short_group_stage_is_caught() -> void:
@@ -484,3 +487,225 @@ func test_every_conmebol_mode_builds_through_the_mode_table() -> void:
 		var view: Dictionary = LeagueView.build(fake)
 		assert_false(view.is_empty(), "%s built no view" % mode)
 		assert_eq(str(view.get("screen", "")), mode, "%s view named another mode" % mode)
+
+
+func test_a_group_stage_fixture_is_simulated_without_a_tie() -> void:
+	var season = _fresh("conmebol_live_group")
+	_play_rounds(season, "LIB", "F1")
+	_play_rounds(season, "LIB", "F2")
+	_play_rounds(season, "LIB", "F3")
+	assert_true(LeagueConmebol.has_stage("LIB", "GS"), "the group stage was not drawn")
+	assert_eq(LeagueConmebol.alive("LIB"), 32, "the group stage lost its alive count")
+	var fx := PLDatabase.row(
+		"SELECT * FROM league_fixture WHERE competition_id = 'LIB' AND stage = 'GS' "
+		+ "AND status = 'pending' ORDER BY kickoff, id LIMIT 1;")
+	assert_false(fx.is_empty(), "the group stage has no pending fixture")
+	assert_true(LeagueConmebol.is_table_fixture(fx), "a group fixture is not a table fixture")
+	assert_true(LeagueContinental.table_fixture(fx), "the facade lost the CONMEBOL table fixture")
+	assert_false(LeagueContinental.tie_fixture(fx), "a CONMEBOL group fixture read as a tie")
+	assert_true(LeagueContinental.table_fixture({"competition_id": "ACLE", "stage": "LS"}),
+		"the facade lost an AFC table fixture")
+	assert_true(LeagueContinental.table_fixture({"competition_id": "UCL", "stage": "LP"}),
+		"the facade lost a UEFA league phase fixture")
+	assert_eq(LeagueUefaState.record_auto(season, fx, 2, 1), {},
+		"a group-stage fixture recorded like a tie")
+	assert_eq(LeagueConmebolState.record_engine(season, fx, null), {},
+		"a group-stage fixture recorded an engine decider")
+	assert_eq(LeagueUefaState.record_decider(season, fx, MatchDeciderSheet.new()), {},
+		"a group-stage fixture took a decider")
+	LeagueConmebolState.after_played(null, {})
+	LeagueConmebolState.after_played(season, {"competition_id": "PL", "stage": "R1"})
+	var report := _play_fixture(season, fx)
+	assert_false(report.is_empty(), "live play skipped the group stage fixture")
+	var played := PLDatabase.row(
+		"SELECT status, home_goals, away_goals FROM league_fixture WHERE id = ?;",
+		[str(fx["id"])])
+	assert_eq(str(played.get("status", "")), "played", "the group fixture never played")
+	var group := str(LeagueGroups.group_of("LIB", str(fx["home_club_id"])))
+	var tally := 0
+	for row in LeagueGroupFixtures.table("LIB", group):
+		tally += int((row as Dictionary).get("played", 0))
+	assert_eq(tally, 2, "the group table did not take the played fixture")
+	var domestic := PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM league_table WHERE competition_id = 'LIB';")
+	assert_eq(int(domestic.get("n", -1)), 0, "a CONMEBOL group fixture wrote the league table")
+	var next := PLDatabase.row(
+		"SELECT * FROM league_fixture WHERE competition_id = 'LIB' AND stage = 'GS' "
+		+ "AND status = 'pending' ORDER BY kickoff, id LIMIT 1;")
+	assert_false(next.is_empty(), "the group stage has no second fixture")
+	season.save.set_date(str(next["kickoff"]))
+	var watch := season.start_watch(str(next["id"]))
+	assert_false(watch.is_empty(), "a watched CONMEBOL group fixture did not open")
+	var result := _decider_result(watch, {
+		"score": [0, 1], "regulation_score": [0, 1], "winner": 1})
+	LeagueSeasonWatch.record_decider(season, result)
+	var watched_row := PLDatabase.row(
+		"SELECT status FROM league_fixture WHERE id = ?;", [str(next["id"])])
+	assert_eq(str(watched_row.get("status", "")), "played",
+		"the watched group fixture never played")
+	tally = 0
+	for row in LeagueGroupFixtures.table("LIB", group):
+		tally += int((row as Dictionary).get("played", 0))
+	assert_eq(tally, 4, "the watched group fixture did not tally onto the table")
+
+
+func test_a_watched_conmebol_return_leg_records_the_winner_and_draws_the_next_round() -> void:
+	var season = _fresh("conmebol_live_watch")
+	var legs := PLDatabase.rows(
+		"SELECT * FROM league_fixture WHERE competition_id = 'LIB' AND stage = 'F1' "
+		+ "ORDER BY id;")
+	assert_eq(legs.size(), 6, "the Libertadores F1 is not six legs")
+	var watched: Dictionary = {}
+	for fx in legs:
+		if LeagueTieStore.tie_index_of(str(fx["id"])) == 0 and int(fx["leg"]) == 2:
+			watched = fx
+			continue
+		_play_fixture(season, fx)
+	assert_false(watched.is_empty(), "the first F1 second leg is missing")
+	var tie := LeagueTieStore.one("LIB", "F1", 0)
+	var th := int(tie.get("home_goals", 0))
+	var ta := int(tie.get("away_goals", 0))
+	var watch := season.start_watch(str(watched["id"]))
+	assert_false(watch.is_empty(), "the watched CONMEBOL return leg did not open")
+	var result := _decider_result(watch, {
+		"requires_winner": true, "extra_time_allowed": false, "score": [th, ta],
+		"regulation_score": [th, ta],
+		"shootout": [{"team": 0, "scored": true}, {"team": 1, "scored": false}],
+		"shootout_score": [4, 3], "winner": 0})
+	LeagueSeasonWatch.record_decider(season, result)
+	var stored := LeagueTieStore.one("LIB", "F1", 0)
+	assert_eq(str(stored.get("winner_club_id", "")), str(watch["home"]),
+		"the watched CONMEBOL return leg named another winner")
+	for raw in PLDatabase.rows(
+			"SELECT * FROM cup_tie WHERE competition_id = 'LIB' AND round_id = 'F1';"):
+		assert_ne(str((raw as Dictionary).get("winner_club_id", "")), "",
+			"a Libertadores F1 tie lost its winner")
+	assert_true(LeagueConmebol.has_stage("LIB", "F2"),
+		"the watched completion did not draw the Libertadores second stage")
+
+
+func test_live_play_advances_every_round_to_a_champion() -> void:
+	var season = _fresh("conmebol_live_full")
+	_live_play(season)
+	var expected := {
+		"LIB": {"F1": 3, "F2": 8, "F3": 4, "R16": 8, "QF": 4, "SF": 2, "F": 1},
+		"SUD": {"F1": 16, "KOPO": 8, "R16": 8, "QF": 4, "SF": 2, "F": 1},
+		"REC": {"F": 1},
+	}
+	for cid in expected.keys():
+		var competition_id := str(cid)
+		for rid in LeagueConmebol.round_ids(competition_id):
+			var round_id := str(rid)
+			assert_true(LeagueConmebol.has_stage(competition_id, round_id),
+				"%s %s was never drawn" % [competition_id, round_id])
+			assert_true(LeagueConmebol.stage_complete(competition_id, round_id),
+				"%s %s did not finish" % [competition_id, round_id])
+			if round_id == LeagueConmebol.GROUP_STAGE:
+				var fixtures := PLDatabase.row(
+					"SELECT COUNT(*) AS n FROM league_fixture WHERE competition_id = ? "
+					+ "AND stage = ? AND status = 'played';", [competition_id, round_id])
+				assert_eq(int(fixtures.get("n", 0)), 96,
+					"%s group stage did not play 96 fixtures" % competition_id)
+				for group_id in LeagueGroupFixtures.groups(competition_id):
+					var rows := LeagueGroupFixtures.table(competition_id, str(group_id))
+					assert_eq(rows.size(), 4, "a group lost a club")
+					for row in rows:
+						assert_eq(int((row as Dictionary).get("played", 0)), 6,
+							"a group club played the wrong number of matches")
+				continue
+			var ties := PLDatabase.rows(
+				"SELECT * FROM cup_tie WHERE competition_id = ? AND round_id = ?;",
+				[competition_id, round_id])
+			assert_eq(ties.size(), int((expected[competition_id] as Dictionary)[round_id]),
+				"%s %s drew the wrong number of ties" % [competition_id, round_id])
+			for raw in ties:
+				assert_ne(str((raw as Dictionary).get("winner_club_id", "")), "",
+					"%s %s left a tie without a winner" % [competition_id, round_id])
+	for cid in ["LIB", "SUD", "REC"]:
+		assert_ne(LeagueTieStore.winner_of(str(cid), "F"), "",
+			"%s finished without a champion" % str(cid))
+	assert_eq(LeagueConmebol.honours(season.save).size(), 3,
+		"the three CONMEBOL honours did not surface")
+	assert_eq(LeagueConmebolState.pump(season), 0, "a champion left an undrawn round")
+	assert_true(LeagueConmebol.alive("LIB") > 0, "the finished Libertadores lost its alive count")
+	var live := ConmebolAccessConstraints.scan("live", {"enabled": true})
+	assert_true(bool(live.get("ok", false)), "the live-play oracle is red: %s"
+		% JSON.stringify(live.get("breaches", [])))
+
+
+func test_the_live_oracle_catches_a_skipped_round() -> void:
+	var season = _fresh("conmebol_live_skip")
+	_play_rounds(season, "LIB", "F1")
+	PLDatabase.execute(
+		"DELETE FROM cup_tie WHERE competition_id = 'LIB' AND round_id = 'F2';")
+	PLDatabase.execute(
+		"DELETE FROM cup_round WHERE competition_id = 'LIB' AND round_id = 'F2';")
+	PLDatabase.execute(
+		"DELETE FROM league_fixture WHERE competition_id = 'LIB' AND stage = 'F2';")
+	var report := ConmebolAccessConstraints.scan("live", {"enabled": true})
+	var ids: Array = []
+	for breach in (report.get("breaches", []) as Array):
+		ids.append(str((breach as Dictionary).get("id", "")))
+	assert_true(ids.has("C-CONM-10"), "a skipped Libertadores round was not caught")
+	assert_true(bool(ConmebolAccessConstraints.scan("live", {"enabled": false}).get("ok", false)),
+		"an off save ran the live-play oracle")
+
+
+func _play_fixture(season, fx: Dictionary) -> Dictionary:
+	season.save.set_date(str(fx["kickoff"]))
+	var fixture_id := str(fx["id"])
+	var watch: Dictionary = season.start_watch(fixture_id)
+	if watch.is_empty():
+		return {}
+	return LeagueSeasonWatch.settle_as_auto(season, fixture_id)
+
+
+func _live_play(season) -> void:
+	var guard := 0
+	while guard < 120:
+		guard += 1
+		var pending := PLDatabase.rows(
+			"SELECT * FROM league_fixture WHERE competition_id IN ('LIB', 'SUD', 'REC') "
+			+ "AND status = 'pending' ORDER BY kickoff, leg, id;")
+		if pending.is_empty():
+			if LeagueConmebolState.pump(season) == 0:
+				return
+			continue
+		for fx in pending:
+			_fast_fixture(season, fx)
+	assert_true(false, "the CONMEBOL live play did not finish within the guard")
+
+
+func _fast_fixture(season, fx: Dictionary) -> void:
+	season.save.set_date(str(fx["kickoff"]))
+	var cid := str(fx["competition_id"])
+	var fid := str(fx["id"])
+	var home := str(fx["home_club_id"])
+	var away := str(fx["away_club_id"])
+	var hg := 2 if home < away else 1
+	var ag := 1 if home < away else 2
+	PLDatabase.transaction("BEGIN TRANSACTION;")
+	if LeagueConmebol.is_table_fixture(fx):
+		season.record.report.save_result(fid, hg, ag, home, away, null, cid)
+	else:
+		var tie := LeagueUefaState.record_auto(season, fx, hg, ag)
+		var pens: Variant = tie.get("pens", Vector2i(-1, -1))
+		var p: Vector2i = pens as Vector2i if pens is Vector2i else Vector2i(-1, -1)
+		season.record.report.save_result(fid, hg, ag, home, away, null, cid,
+			p.x, p.y, bool(tie.get("extra_time", false)), str(tie.get("winner", "")))
+	PLDatabase.transaction("COMMIT;")
+	LeagueUefaState.after_played(season, fx)
+
+
+func _decider_result(watch: Dictionary, spec: Dictionary) -> MatchDeciderSheet:
+	var sheet := MatchDeciderSheet.new()
+	sheet.requires_winner = bool(spec.get("requires_winner", false))
+	sheet.extra_time_allowed = bool(spec.get("extra_time_allowed", true))
+	sheet.score = (spec.get("score", [0, 0]) as Array).duplicate()
+	sheet.regulation_score = (spec.get("regulation_score", [0, 0]) as Array).duplicate()
+	sheet.et_grant_done = bool(spec.get("et_grant_done", false))
+	sheet.shootout = (spec.get("shootout", []) as Array).duplicate(true)
+	sheet.shootout_score = (spec.get("shootout_score", [0, 0]) as Array).duplicate()
+	sheet.winner = int(spec.get("winner", -1))
+	sheet.team_ids = [str(watch.get("home", "")), str(watch.get("away", ""))]
+	return sheet

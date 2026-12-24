@@ -39,6 +39,8 @@
    "CPL": 1.2,
    "SPL": 2.0,
    "SCH": 1.1,
+   "SL1": 0.95,
+   "SL2": 0.85,
    "TSL": 2.3,
    "TL1": 1.1,
    "GSL": 2.1,
@@ -65,7 +67,9 @@
    "KL1": 1.2,
    "KL2": 0.8,
    "DSL": 1.8,
-   "DSL2": 0.9
+   "DSL2": 0.9,
+   "ASV": 1.8,
+   "SUP": 0.95
   },
   "ticket_price": {
    "BL": 32,
@@ -95,6 +99,8 @@
    "CPL": 12,
    "SPL": 22,
    "SCH": 13,
+   "SL1": 10,
+   "SL2": 8,
    "TSL": 20,
    "TL1": 10,
    "GSL": 20,
@@ -121,7 +127,9 @@
    "KL1": 12,
    "KL2": 7,
    "DSL": 17,
-   "DSL2": 8
+   "DSL2": 8,
+   "ASV": 18,
+   "SUP": 9
   }
  },
  "wage": {
@@ -166,6 +174,8 @@
    "CPL": 4000000,
    "SPL": 18000000,
    "SCH": 3000000,
+   "SL1": 1500000,
+   "SL2": 1000000,
    "TSL": 24000000,
    "TL1": 4000000,
    "GSL": 19000000,
@@ -192,7 +202,9 @@
    "KL1": 8000000,
    "KL2": 1500000,
    "DSL": 16000000,
-   "DSL2": 2000000
+   "DSL2": 2000000,
+   "ASV": 16000000,
+   "SUP": 2500000
   },
   "default_pool": 4000000,
   "cup": {
@@ -224,7 +236,8 @@
    "EMPC": 2000000,
    "LEVC": 1500000,
    "KORC": 800000,
-   "DBP": 1500000
+   "DBP": 1500000,
+   "SVC": 2000000
   },
   "supercup": {
    "CS": 2000000,
@@ -315,6 +328,32 @@
     "knockout": {
      "F": 1400000
     }
+   }
+  },
+  "afc": {
+   "ACLE": {
+    "prelim_travel": 39370,
+    "participation": 629921,
+    "win_bonus": 78740,
+    "knockout": {
+     "R16": 157480,
+     "QF": 314961,
+     "SF": 472441
+    },
+    "runner_up": 3149606,
+    "champion": 7874016
+   },
+   "ACL2": {
+    "prelim_travel": 39370,
+    "participation": 236220,
+    "win_bonus": 39370,
+    "knockout": {
+     "R16": 62992,
+     "QF": 125984,
+     "SF": 188976
+    },
+    "runner_up": 787402,
+    "champion": 1968504
    }
   }
  },
@@ -526,6 +565,53 @@
   "days_min": 28,
   "days_max": 330
  },
+ "feeder": {
+  "max_pair_loans": 4,
+  "ai_new_per_season": 2,
+  "ai_min_reputation": 60,
+  "pact_sell_on": 0.15,
+  "kinds": {
+   "multi_club": {"annual_fee": 0, "sell_on_rate": 0.0, "first_option": 0, "loan_wage_parent": 0, "max_pair_loans": 4},
+   "affiliation": {"annual_fee": 1200000, "sell_on_rate": 0.2, "first_option": 1, "loan_wage_parent": 90, "max_pair_loans": 3},
+   "scouting_pact": {"annual_fee": 0, "sell_on_rate": 0.15, "first_option": 0, "loan_wage_parent": 0, "max_pair_loans": 0}
+  }
+ },
+ "pipeline": {
+  "south_america": ["ARG", "BOL", "BRA", "CHI", "COL", "ECU", "PAR", "PER", "URU", "VEN"],
+  "europe": ["ALB", "AND", "ARM", "AUT", "AZE", "BEL", "BIH", "BLR", "BUL", "CRO", "CYP", "CZE", "DEN", "ENG", "ESP", "EST", "FIN", "FRA", "FRO", "GEO", "GER", "GIB", "GRE", "HUN", "IRL", "ISL", "ISR", "ITA", "KAZ", "KOS", "LIE", "LTU", "LUX", "LVA", "MDA", "MKD", "MLT", "MNE", "NED", "NIR", "NOR", "POL", "POR", "ROU", "SCO", "SMR", "SRB", "SUI", "SVK", "SVN", "SWE", "TUR", "UKR", "WAL"],
+  "sell_on_max_age": 22,
+  "sell_on_unlinked_min": 0.10,
+  "sell_on_unlinked_max": 0.20,
+  "sell_on_step": 0.05,
+  "prospect_share": 0.25,
+  "prospect_max_age": 21,
+  "prospect_potential_gap": 3,
+  "prospect_weights": {"multi_club": 3.0, "affiliation": 3.0, "scouting_pact": 2.0, "corridor": 1.5, "base": 1.0},
+  "bridge_leagues": ["ABL", "ER", "JP", "LL2", "LP1"],
+  "dev_loan_rate": 0.01,
+  "dev_loan_days": 300,
+  "dev_loan_gap": 4,
+  "dev_loan_max_age": 21,
+  "dev_loan_parent_pct": 50,
+  "loan_back_min_age": 17,
+  "loan_back_max_age": 20,
+  "corridors": {
+   "ARG": ["ESP", "ITA", "POR", "BEL", "NED", "ENG", "AUT"],
+   "BRA": ["POR", "ESP", "ENG", "FRA", "ITA", "NED", "BEL"],
+   "CHI": ["ESP", "ITA", "POR", "BEL", "NED", "ENG", "AUT"],
+   "COL": ["ESP", "ITA", "POR", "BEL", "NED", "ENG", "AUT"],
+   "ECU": ["ESP", "ITA", "POR", "BEL", "NED", "ENG", "AUT"],
+   "URU": ["ESP", "ITA", "POR", "BEL", "NED", "ENG", "AUT"]
+  },
+  "residency": {
+   "ESP": {"years": 2, "nationalities": ["AND", "ARG", "BOL", "BRA", "CHI", "COL", "CRC", "DOM", "ECU", "EQG", "GUA", "HON", "MEX", "PAN", "PAR", "PER", "PHI", "PUR", "SLV", "URU", "VEN"]},
+   "POR": {"years": 5},
+   "BEL": {"years": 5},
+   "NED": {"years": 5},
+   "ITA": {"years": 5},
+   "FRA": {"years": 5}
+  }
+ },
  "clause": {
   "ask_multiple": 1.5
  },
@@ -658,6 +744,16 @@
   "non_local_cap_by_competition": {
    "ELS": 9,
    "OBO": 9
+  },
+  "matchday_homegrown_min_pct_by_competition": {
+   "ASV": 50,
+   "SUP": 50,
+   "SVC": 50
+  },
+  "matchday_non_homegrown_cap_by_competition": {
+   "ASV": 9,
+   "SUP": 9,
+   "SVC": 9
   },
   "roster_min_by_competition": {
    "ALM": 18

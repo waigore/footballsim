@@ -215,7 +215,7 @@ static func cohabitation(row: Dictionary, above: String, table: Array, down: int
 
 
 static func notes(competition_id: String, rules: Dictionary) -> Array:
-	var out: Array = []
+	var out: Array = CompetitionProjectionKorea.rule_notes(competition_id, rules)
 	if int(rules.get("promotion_skip_gap", 0)) > 0:
 		out.append("SERIE B · A %d-POINT GAP SKIPS THE PLAY-OFFS"
 			% int(rules["promotion_skip_gap"]))
@@ -242,11 +242,11 @@ static func notes(competition_id: String, rules: Dictionary) -> Array:
 		out.append("PZPN HEAD-TO-HEAD · NO DECIDER MATCH")
 		if str(rules.get("playoff_format", "")) == PolishPlayoff.FORMAT:
 			out.append("I LIGA · 3RD–6TH SINGLE-LEG PLAY-OFFS · HIGHER SEED HOSTS")
-	if LeagueTiers.country_of(competition_id) == "Japan":
-		out.append("J.LEAGUE HEAD-TO-HEAD · ONLY ONCE BOTH MEETINGS ARE PLAYED")
-		if str(rules.get("playoff_format", "")) == JapanPlayoff.FORMAT:
-			out.append("J2 · 3RD–6TH SINGLE-LEG PLAY-OFFS · HIGHER SEED HOSTS "
-				+ "· LEVEL AFTER 90 → HIGHER SEED")
+	out.append_array(CompetitionProjectionJapan.rule_notes(competition_id, rules))
+	var gap := FixtureBreak.span(rules)
+	if not gap.is_empty():
+		out.append("WINTER BREAK · %s – %s · NO LEAGUE FIXTURES" % [
+			FixtureCalendar.day_label(str(gap[0])), FixtureCalendar.day_label(str(gap[1]))])
 	if bool(rules.get("closed", false)):
 		out.append("CLOSED LEAGUE · NO PROMOTION OR RELEGATION")
 	if LeagueTiers.below(competition_id) != "":

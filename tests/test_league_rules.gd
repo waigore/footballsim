@@ -603,7 +603,7 @@ func test_the_clean_seed_regions_read_europe_first_and_in_authored_order() -> vo
 	assert_eq(LeagueRegions.countries_in("europe"),
 		["England", "Spain", "Germany", "Italy", "Netherlands", "France", "Portugal",
 			"Belgium", "Scotland", "Turkey", "Greece", "Czechia", "Norway",
-			"Austria", "Poland", "Denmark"],
+			"Austria", "Poland", "Sweden", "Denmark"],
 		"Europe's countries are not in the authored order")
 	assert_eq(LeagueRegions.label("europe"), "Europe", "the region lost its label")
 	assert_eq(LeagueTiers.chain("Turkey"), ["TSL", "TL1"], "the Turkish chain is wrong")
@@ -762,10 +762,10 @@ func test_zero_nations_is_a_breach_not_a_default() -> void:
 
 func test_the_clean_registry_reads_three_predicates() -> void:
 	var counts := LeagueSetupConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 10, "the registry should hold ten predicates")
-	assert_eq(int(counts["checked"]), 10, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 11, "the registry should hold eleven predicates")
+	assert_eq(int(counts["checked"]), 11, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(LeagueSetupConstraints.checked_ids().size(), 10,
+	assert_eq(LeagueSetupConstraints.checked_ids().size(), 11,
 		"every tiered predicate needs a check")
 
 
@@ -808,6 +808,8 @@ func test_each_plant_override_raises_its_named_predicates() -> void:
 					"cups": overrides.get("cups", [])})))
 		if overrides.has("custom_club"):
 			found.append_array(_club_plant_ids(overrides["custom_club"]))
+		if overrides.has("custom_competition"):
+			found.append_array(_competition_plant_ids(overrides["custom_competition"]))
 		if overrides.has("statures"):
 			found.append_array(_stature_plant_ids(overrides["statures"]))
 		var cases := {}
@@ -848,9 +850,28 @@ func _stature_plant_ids(levels: Array) -> Array:
 
 
 func _club_plant_ids(spec: Dictionary) -> Array:
-	var doc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(
+	var doc := _patched("res://data/custom_club_example.json", spec.get("patch", []))
+	var file := str(spec.get("file", doc.get("id", ""))) + ".json"
+	return _ids(LeagueSetupConstraints.scan("custom_club",
+		{"custom_clubs": [{"file": file, "doc": doc}]}))
+
+
+func _competition_plant_ids(spec: Dictionary) -> Array:
+	var example := "res://data/custom_competition_example.json"
+	var files: Array = [{"file": str(spec.get("file", "")) + ".json",
+		"doc": _patched(example, spec.get("patch", []))}]
+	for other in spec.get("others", []):
+		files.append({"file": str((other as Dictionary).get("file", "")) + ".json",
+			"doc": _patched(example, (other as Dictionary).get("patch", []))})
+	var club: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(
 		"res://data/custom_club_example.json"))
-	for step in spec.get("patch", []):
+	return _ids(LeagueSetupConstraints.scan("custom_competition",
+		{"custom_competitions": files, "custom_club_ids": {str(club["id"]): true}}))
+
+
+func _patched(path_name: String, patch: Array) -> Dictionary:
+	var doc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path_name))
+	for step in patch:
 		var path: Array = (step as Dictionary).get("path", [])
 		var target: Variant = doc
 		for key in path.slice(0, path.size() - 1):
@@ -865,9 +886,7 @@ func _club_plant_ids(spec: Dictionary) -> Array:
 			(target as Dictionary).erase(last)
 		else:
 			target[last] = step.get("value")
-	var file := str(spec.get("file", doc.get("id", ""))) + ".json"
-	return _ids(LeagueSetupConstraints.scan("custom_club",
-		{"custom_clubs": [{"file": file, "doc": doc}]}))
+	return doc
 
 
 func test_the_regions_file_loads_by_authority_not_dictionary_order() -> void:

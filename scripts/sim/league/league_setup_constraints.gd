@@ -3,7 +3,8 @@ extends ConstraintDomain
 
 
 const DEFERRED := []
-const SCOPES := ["league_setup", "season_start", "continental", "custom_club"]
+const SCOPES := ["league_setup", "season_start", "continental", "custom_club",
+	"custom_competition"]
 const DOMAIN := "league_setup"
 
 const ID_REGION := "C-SETUP-01"
@@ -16,6 +17,7 @@ const ID_STATURE := "C-SETUP-07"
 const ID_PLACEMENT := "C-SETUP-08"
 const ID_EXCISION := "C-SETUP-09"
 const ID_LOAD := "C-SETUP-10"
+const ID_COMPETITION := "C-SETUP-11"
 
 static var assert_on_breach := false
 
@@ -34,6 +36,8 @@ static func scan(scope: String, ctx: Dictionary = {}) -> Dictionary:
 	found.append_array(_placements(ctx.get("placement_cases", [])))
 	found.append_array(_excision(ctx.get("excision", {})))
 	found.append_array(_load_cases(ctx.get("load_cases", [])))
+	found.append_array(_custom_competitions(ctx.get("custom_competitions", []),
+		ctx.get("custom_club_ids", {})))
 	return _finish(scope, found)
 
 
@@ -149,18 +153,36 @@ static func _seeded_capacity() -> Array:
 
 
 static func _custom_clubs(files: Array) -> Array:
+	return _documents(files, ID_CUSTOM, "club",
+		func(doc, stem): return CustomClubSchema.validate(doc, stem))
+
+
+static func _custom_competitions(files: Array, clubs: Variant) -> Array:
+	var library := {}
+	for raw in files:
+		var entry: Dictionary = raw if raw is Dictionary else {}
+		var doc: Variant = entry.get("doc")
+		var stem := str(entry.get("file", "")).get_basename()
+		if doc is Dictionary and str((doc as Dictionary).get("id", "")) == stem:
+			library[stem] = doc
+	var ctx := {"library": library, "custom_clubs": clubs if clubs is Dictionary else {}}
+	return _documents(files, ID_COMPETITION, "competition",
+		func(doc, stem): return CustomCompetitionSchema.validate(doc, stem, ctx))
+
+
+static func _documents(files: Array, id: String, key: String, check: Callable) -> Array:
 	var found: Array = []
 	var ids := {}
 	for raw in files:
 		var entry: Dictionary = raw if raw is Dictionary else {}
 		var stem := str(entry.get("file", "")).get_basename()
-		var checked := CustomClubSchema.validate(entry.get("doc"), stem)
+		var checked: Dictionary = check.call(entry.get("doc"), stem)
 		for error in checked["errors"]:
-			found.append(breach(ID_CUSTOM, "%s: %s" % [stem, str(error)]))
-		var id := str((checked["club"] as Dictionary).get("id", ""))
-		if id != "" and ids.has(id):
-			found.append(breach(ID_CUSTOM, "%s: id %s is used by two files" % [stem, id]))
-		ids[id] = true
+			found.append(breach(id, "%s: %s" % [stem, str(error)]))
+		var own := str((checked[key] as Dictionary).get("id", ""))
+		if own != "" and ids.has(own):
+			found.append(breach(id, "%s: id %s is used by two files" % [stem, own]))
+		ids[own] = true
 	return found
 
 
@@ -246,7 +268,7 @@ static func registry_counts() -> Dictionary:
 
 static func checked_ids() -> Array:
 	return [ID_REGION, ID_FLOOR, ID_CUPS, ID_START, ID_CONTINENTAL, ID_CUSTOM,
-		ID_STATURE, ID_PLACEMENT, ID_EXCISION, ID_LOAD]
+		ID_STATURE, ID_PLACEMENT, ID_EXCISION, ID_LOAD, ID_COMPETITION]
 
 
 static func _finish(scope: String, found: Array) -> Dictionary:

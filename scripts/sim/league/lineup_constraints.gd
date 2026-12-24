@@ -60,7 +60,8 @@ static func evaluate(team: Dictionary, competition_id: String, stage: String,
 	found.append_array(LineupShapeScopes.selection_breaches(team, competition_id, stage))
 	found.append_array(_turkey_limits(team, competition_id, stage, xi, pool, ineligible,
 		unavailable))
-	found.append_array(_sheet_limits(team, competition_id, xi, pool, ineligible, unavailable))
+	found.append_array(_sheet_limits(team, competition_id, stage, xi, pool, ineligible,
+		unavailable))
 	for p in xi:
 		var id := str(p.get("id", ""))
 		if id != "" and ineligible.has(id):
@@ -109,15 +110,18 @@ static func _turkey_limits(team: Dictionary, competition_id: String, stage: Stri
 	return found
 
 
-static func _sheet_limits(team: Dictionary, competition_id: String, xi: Array, pool: Array,
-		ineligible: Dictionary, unavailable: Dictionary) -> Array:
-	if xi.is_empty() or LineupSheetCap.cap_of(competition_id) < 0:
+static func _sheet_limits(team: Dictionary, competition_id: String, stage: String, xi: Array,
+		pool: Array, ineligible: Dictionary, unavailable: Dictionary) -> Array:
+	var association := MarketWindows.country_of_club(team)
+	var club_id := str(team.get("id", ""))
+	if xi.is_empty() or LineupSheetCap.cap_for(competition_id, association, club_id,
+			stage) < 0:
 		return []
 	var blocked := ineligible.duplicate()
 	blocked.merge(unavailable)
 	var found: Array = []
-	for detail in LineupSheetCap.sheet_breaches(competition_id,
-			MarketWindows.country_of_club(team), xi, pool, blocked):
+	for detail in LineupSheetCap.sheet_breaches(competition_id, association, xi, pool,
+			blocked, club_id, stage):
 		found.append(breach(ID_SHEET, str(detail)))
 	return found
 

@@ -523,6 +523,12 @@
       "out_dir": "res://shots/ux_vlm"
     },
     {
+      "id": "competition_editor_shots",
+      "kind": "capture",
+      "group": "match",
+      "out_dir": "res://shots"
+    },
+    {
       "id": "ux_desktop_shots",
       "kind": "capture",
       "group": "match",
@@ -592,6 +598,18 @@
       "id": "australia_shots",
       "kind": "capture",
       "group": "australia",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "japan_shots",
+      "kind": "capture",
+      "group": "japan",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "korea_shots",
+      "kind": "capture",
+      "group": "korea",
       "out_dir": "res://shots"
     }
   ]

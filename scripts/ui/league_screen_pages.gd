@@ -81,7 +81,7 @@ func open_save(slug: String) -> void:
 
 
 func bottom_bar(items: Array) -> float:
-	if screen.mode == LeagueScreen.MODE_TABLE:
+	if screen.mode == LeagueScreen.MODE_TABLE or screen.mode == LeagueScreen.MODE_PODIUM:
 		return LeagueChrome.BAR_H
 	return 0.0
 
@@ -149,6 +149,7 @@ func refresh() -> void:
 	var save: LeagueSave = screen.season.save if screen.season != null else null
 	screen.panel.europe_on = LeagueEurope.runs(save)
 	screen.panel.conmebol_on = LeagueConmebol.runs(save)
+	screen.panel.afc_on = LeagueAfc.runs(save)
 
 
 	if screen.panel.active == "":

@@ -12,7 +12,7 @@
         "adds": "ADDS UCL · UEL · UECL",
         "default_on": true
       },
-      "countries": ["England", "Spain", "Germany", "Italy", "Netherlands", "France", "Portugal", "Belgium", "Scotland", "Turkey", "Greece", "Czechia", "Norway", "Austria", "Poland", "Denmark"]
+      "countries": ["England", "Spain", "Germany", "Italy", "Netherlands", "France", "Portugal", "Belgium", "Scotland", "Turkey", "Greece", "Czechia", "Norway", "Austria", "Poland", "Sweden", "Denmark"]
     },
     {
       "id": "south_america",
@@ -32,6 +32,12 @@
       "label": "Asia-Oceania",
       "order": 2,
       "cycle": "australia",
+      "continental": {
+        "id": "AFC",
+        "label": "AFC CLUB COMPETITIONS (2026/27)",
+        "adds": "ADDS ACLE · ACL2",
+        "default_on": true
+      },
       "countries": ["Australia", "Japan", "South Korea"]
     }
   ]

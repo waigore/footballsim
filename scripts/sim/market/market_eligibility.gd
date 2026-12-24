@@ -40,10 +40,12 @@ static func association_of_nationality(nationality: String) -> String:
 	return MarketNationalities.association_of(nationality)
 
 
-static func is_non_eu(nationality: String, association: String) -> bool:
+static func is_non_eu(nationality: String, association: String, player_id: String = "") -> bool:
 	if nationality.strip_edges() == "":
 		return false
-	return not MarketNationalities.exempt(nationality, association)
+	if MarketNationalities.exempt(nationality, association):
+		return false
+	return not MarketResidency.exempt(player_id, association)
 
 
 static func is_association_trained(nationality: String, association: String) -> bool:
@@ -80,6 +82,11 @@ static func is_uefa(competition_id: String) -> bool:
 	return PLRepository.shared().competition_kind(competition_id) == "continental"
 
 
+static func is_afc(competition_id: String) -> bool:
+	return is_uefa(competition_id) \
+		and str(CompetitionRules.rules(competition_id).get("confederation", "")) == "AFC"
+
+
 static func is_italy(competition_id: String) -> bool:
 	return ITALY.has(competition_id)
 
@@ -111,7 +118,7 @@ static func tally(players: Array, club_id: String, competition_id: String,
 			out["club_trained"] = int(out["club_trained"]) + 1
 		if owned or is_association_trained(nationality, association):
 			out["association"] = int(out["association"]) + 1
-		if is_non_eu(nationality, association):
+		if is_non_eu(nationality, association, str(row.get("player_id", row.get("id", "")))):
 			out["non_eu"] = int(out["non_eu"]) + 1
 			if MarketNonEu.is_senior(row):
 				out["senior_non_eu"] = int(out["senior_non_eu"]) + 1
@@ -132,6 +139,8 @@ static func breaches(competition_id: String, association: String, counts: Dictio
 	var cap := slots(competition_id)
 	if size > cap:
 		reasons.append("list_full")
+	if is_afc(competition_id):
+		return reasons
 	if is_italy(competition_id):
 		if int(counts.get("club_trained", 0)) < italy_club_min():
 			reasons.append("italy_club_min")
@@ -171,7 +180,8 @@ static func admits(competition_id: String, association: String, counts: Dictiona
 	if is_association_trained(nationality, association) \
 			or is_homegrown(incoming, str(incoming.get("club_id", ""))):
 		after["association"] = int(after.get("association", 0)) + 1
-	if is_non_eu(nationality, association):
+	if is_non_eu(nationality, association,
+			str(incoming.get("player_id", incoming.get("id", "")))):
 		after["non_eu"] = int(after.get("non_eu", 0)) + 1
 		if MarketNonEu.is_senior(incoming):
 			after["senior_non_eu"] = int(after.get("senior_non_eu", 0)) + 1
@@ -199,6 +209,8 @@ static func bands(competition_id: String, association: String, counts: Dictionar
 	var cap := slots(competition_id)
 	if size > cap:
 		reasons.append("list_full")
+	if is_afc(competition_id):
+		return reasons
 	if is_italy(competition_id):
 		if size - int(counts.get("club_trained", 0)) > cap - italy_club_min():
 			reasons.append("italy_club_min")

@@ -13,7 +13,7 @@ const COUNTRY_LEAGUES := {
 	"Argentina": ["APD", "APN"],
 	"Portugal": ["LP1", "LP2"],
 	"Belgium": ["JP", "CPL"],
-	"Scotland": ["SPL", "SCH"],
+	"Scotland": ["SPL", "SCH", "SL1", "SL2"],
 	"Turkey": ["TSL", "TL1"],
 	"Greece": ["GSL", "GSL2"],
 	"Czechia": ["CZ1", "CZ2"],
@@ -33,6 +33,7 @@ const LEAGUE_TIER := {
 	"PL": 1, "CH": 2, "L1": 3, "L2": 4, "NL": 5, "LL": 1, "LL2": 2, "BL": 1, "BL2": 2,
 	"SA": 1, "SB": 2, "ER": 1, "ED": 2, "FL": 1, "FL2": 2, "BSA": 1, "BSB": 2, "APD": 1,
 	"APN": 2, "LP1": 1, "LP2": 2, "JP": 1, "CPL": 2, "SPL": 1, "SCH": 2,
+	"SL1": 3, "SL2": 4,
 	"TSL": 1, "TL1": 2, "GSL": 1, "GSL2": 2, "CZ1": 1, "CZ2": 2,
 	"ELS": 1, "OBO": 2,
 	"ABL": 1, "AL2": 2, "EKS": 1, "PL1": 2, "ALM": 1,
@@ -42,34 +43,29 @@ const LEAGUE_TIER := {
 
 
 static func rules(competition_id: String) -> Dictionary:
-	var row := PLRepository.shared().competition(competition_id)
-	var data: Variant = row.get("rules", {})
-	return data if data is Dictionary else {}
+	return CompetitionRules.rules(competition_id)
 
 
 static func kind(competition_id: String) -> String:
-	return str(rules(competition_id).get("kind", "league"))
+	return CompetitionRules.kind(competition_id)
 
 
 static func is_cup(competition_id: String) -> bool:
-	var cup_kind := kind(competition_id)
-	return cup_kind == "cup" or cup_kind == "supercup"
+	return CompetitionRules.is_cup(competition_id)
 
 
 static func is_cup_fixture(fixture: Dictionary) -> bool:
-	return is_cup(str(fixture.get("competition_id", ""))) \
-		and str(fixture.get("stage", "")) != ""
+	return CompetitionRules.is_cup_fixture(fixture)
 
 
 static func active_ids(save: LeagueSave) -> Array:
 	var out: Array = []
-	if save == null or str(save.meta.get("cups", "off")) != "on":
+	if not cups_enabled(save):
 		return out
-	var off := str(save.meta.get("cups_off", ""))
 	for row in PLRepository.shared().cups():
 		var cid := str(row.get("id", ""))
 		var country := str(row.get("country", ""))
-		if off != "" and ("," + off + ",").find("," + country + ",") >= 0:
+		if not country_cups_enabled(save, country):
 			continue
 		for league_id in COUNTRY_LEAGUES.get(country, []):
 			if save.actives.has(league_id):
@@ -78,54 +74,39 @@ static func active_ids(save: LeagueSave) -> Array:
 	return out
 
 
+static func cups_enabled(save: LeagueSave) -> bool:
+	return save != null and str(save.meta.get("cups", "off")) == "on"
+
+
+static func country_cups_enabled(save: LeagueSave, country: String) -> bool:
+	if not cups_enabled(save):
+		return false
+	var off := str(save.meta.get("cups_off", ""))
+	return ("," + off + ",").find("," + country + ",") < 0
+
+
 static func countries() -> Array:
-	var out: Array = []
-	for row in PLRepository.shared().cups():
-		var country := str(row.get("country", ""))
-		if country == "" or out.has(country):
-			continue
-		if not LeagueTiers.countries().has(country):
-			continue
-		out.append(country)
-	return out
+	return CompetitionRules.countries()
 
 
 static func rounds(competition_id: String) -> Array:
-	var list: Variant = rules(competition_id).get("rounds", [])
-	return list if list is Array else []
+	return CompetitionRules.rounds(competition_id)
 
 
 static func round_rule(competition_id: String, round_id: String) -> Dictionary:
-	for row in rounds(competition_id):
-		if str((row as Dictionary).get("id", "")) == round_id:
-			return row
-	return {}
+	return CompetitionRules.round_rule(competition_id, round_id)
 
 
 static func round_index(competition_id: String, round_id: String) -> int:
-	var all := rounds(competition_id)
-	for i in range(all.size()):
-		if str((all[i] as Dictionary).get("id", "")) == round_id:
-			return i
-	return -1
+	return CompetitionRules.round_index(competition_id, round_id)
 
 
 static func next_round(competition_id: String, round_id: String) -> String:
-	var index := round_index(competition_id, round_id)
-	var all := rounds(competition_id)
-	if index < 0 or index + 1 >= all.size():
-		return ""
-	return str((all[index + 1] as Dictionary).get("id", ""))
+	return CompetitionRules.next_round(competition_id, round_id)
 
 
 static func entrants(competition_id: String, round_id: String) -> Array:
-	var out: Array = []
-	for row in PLDatabase.rows(
-			"SELECT member_id FROM competition_member WHERE competition_id = ? "
-			+ "AND member_kind = 'club' AND role = ? ORDER BY member_id;",
-			[competition_id, round_id]):
-		out.append(str(row["member_id"]))
-	return out
+	return LeagueMembership.members(competition_id, round_id)
 
 
 static func tier_of(club_id: String) -> int:

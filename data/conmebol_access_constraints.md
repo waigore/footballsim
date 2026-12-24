@@ -19,6 +19,7 @@ writers are `LeagueConmebolEntries` (the next season's fields), `LeagueGroupStag
 | C-CONM-07 | Same seed and season reproduce identical draws and groups. | A, B |
 | C-CONM-08 | Projecting CONMEBOL with final standings and empty overrides matches `LeagueConmebolEntries.regenerate` identically across all ten associations, cup winners, title holders, and active/inactive subsets, and is strictly read-only. Six associations are playable (BRA, ARG, COL, URU, ECU, CHI). | A |
 | C-CONM-09 | CONMEBOL prize payouts match published rules and pay exactly once per club per round, group-stage win, and champion bonus per season. | A, B, C |
+| C-CONM-10 | Live play advances every drawn CONMEBOL round: a drawn round follows a complete predecessor, every completed round decides all its ties, and the next round is drawn (or the final names a champion). | A |
 
 ## Checker
 
@@ -31,7 +32,7 @@ python tools/constraints/check.py --domain conmebol-access --oracle scripts/sim/
 
 ## For agents
 
-- Domain id `conmebol-access`; family token `CONM`; owns `C-CONM-01..09`.
+- Domain id `conmebol-access`; family token `CONM`; owns `C-CONM-01..10`.
 - Cites `C-GEOM-02` (one live continental entry per confederation, `drop:` the
   exception).
 - Do not carry IDs in `.gd` comments; this registry is the machine view.

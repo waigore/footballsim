@@ -111,6 +111,10 @@
   "DEN": {
    "code": "DBU",
    "name": "Denmark"
+  },
+  "SWE": {
+   "code": "SvFF",
+   "name": "Sweden"
   }
  },
  "defaults": [
@@ -415,6 +419,20 @@
      "close": "2027-02-02"
     }
    ]
+  },
+  "SWE": {
+   "2026-27": [
+    {
+     "id": "summer",
+     "open": "2026-07-07",
+     "close": "2026-08-31"
+    },
+    {
+     "id": "winter",
+     "open": "2027-01-29",
+     "close": "2027-03-25"
+    }
+   ]
   }
  },
  "generated": {
@@ -457,6 +475,10 @@
   "DEN": [
    {"id": "summer", "open": "06-15", "close": "09-02"},
    {"id": "winter", "open": "01-02", "close": "02-02"}
+  ],
+  "SWE": [
+   {"id": "summer", "open": "07-07", "close": "08-31"},
+   {"id": "winter", "open": "01-29", "close": "03-25"}
   ],
   "BRA": [
    {"id": "summer", "open": "07-01", "close": "09-02"},

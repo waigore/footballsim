@@ -24,6 +24,8 @@ static func rank(group: Array, keys: Array, ctx: Dictionary) -> Array:
 		group.sort_custom(LeagueStandingsRank.by_name)
 		return group
 	var key := str(keys[0])
+	if key == "club_name" or key == "name":
+		return _rank_by_name(group, keys.slice(1), ctx)
 	var scope := ctx
 	if key == "h2h_points":
 		scope = ctx.duplicate()
@@ -96,7 +98,7 @@ static func mini_table(competition_id: String, group: Array, rules: Dictionary) 
 	for raw in group:
 		var club := str((raw as Dictionary).get("club_id", ""))
 		ids.append(club)
-		out[club] = {"points": 0, "gd": 0, "gf": 0, "met": {}}
+		out[club] = {"points": 0, "gd": 0, "gf": 0, "met": {}, "met_home": {}, "met_away": {}}
 	var marks := _marks(ids.size())
 	var binds: Array = [competition_id, CompetitionRules.TIE_STAGE]
 	binds.append_array(ids)
@@ -111,18 +113,26 @@ static func mini_table(competition_id: String, group: Array, rules: Dictionary) 
 		var ag := int(fx.get("away_goals", 0))
 		var home := str(fx["home_club_id"])
 		var away := str(fx["away_club_id"])
-		_add(out[home], LeagueRules.points(hg, ag, rules), hg, ag, away)
-		_add(out[away], LeagueRules.points(ag, hg, rules), ag, hg, home)
+		_add(out[home], LeagueRules.points(hg, ag, rules), hg, ag, away, true)
+		_add(out[away], LeagueRules.points(ag, hg, rules), ag, hg, home, false)
 	return out
 
 
 static func both_legs(mini: Dictionary, group: Array) -> bool:
 	for raw in group:
 		var club := str((raw as Dictionary).get("club_id", ""))
-		var met: Dictionary = (mini.get(club, {}) as Dictionary).get("met", {})
+		var cell: Dictionary = mini.get(club, {})
+		var met: Dictionary = cell.get("met", {})
+		var homes: Dictionary = cell.get("met_home", {})
+		var aways: Dictionary = cell.get("met_away", {})
 		for other in group:
 			var rival := str((other as Dictionary).get("club_id", ""))
-			if rival != club and int(met.get(rival, 0)) < 2:
+			if rival == club:
+				continue
+			var home_meetings := int(homes.get(rival, 0))
+			var away_meetings := int(aways.get(rival, 0))
+			if int(met.get(rival, 0)) < 2 or home_meetings == 0 \
+					or home_meetings != away_meetings:
 				return false
 	return true
 
@@ -150,13 +160,43 @@ static func fair_play(competition_id: String, group: Array, rules: Dictionary) -
 	return out
 
 
+static func _rank_by_name(group: Array, rest: Array, ctx: Dictionary) -> Array:
+	var sorted := group.duplicate()
+	sorted.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var left := name_of(a)
+		var right := name_of(b)
+		if left != right:
+			return left < right
+		return str(a.get("club_id", "")) < str(b.get("club_id", ""))
+	)
+	var out: Array = []
+	var run: Array = []
+	var level := ""
+	for raw in sorted:
+		var name := name_of(raw)
+		if not run.is_empty() and name != level:
+			out.append_array(rank(run, rest, ctx))
+			run = []
+		run.append(raw)
+		level = name
+	out.append_array(rank(run, rest, ctx))
+	return out
+
+
+static func name_of(row: Dictionary) -> String:
+	var name := str(row.get("club_name", row.get("name", "")))
+	return name if name != "" else str(row.get("club_id", ""))
+
+
 static func _add(cell: Dictionary, points: int, scored: int, conceded: int,
-		rival: String) -> void:
+		rival: String, at_home: bool) -> void:
 	cell["points"] = int(cell["points"]) + points
 	cell["gd"] = int(cell["gd"]) + scored - conceded
 	cell["gf"] = int(cell["gf"]) + scored
 	var met: Dictionary = cell["met"]
 	met[rival] = int(met.get(rival, 0)) + 1
+	var side: Dictionary = cell["met_home"] if at_home else cell["met_away"]
+	side[rival] = int(side.get(rival, 0)) + 1
 
 
 static func _marks(count: int) -> String:

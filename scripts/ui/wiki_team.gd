@@ -19,6 +19,7 @@ static func page(club_id: String, mode: String = "SIMPLIFIED") -> Dictionary:
 	out["blocks"].append({"k": "chips", "items": [_manager_chip(club, club_id)]})
 	out["blocks"].append({"k": "section", "text": WikiLedger.record_label(str(meta["season_label"]))})
 	out["blocks"].append({"k": "kv", "items": _summary_items(club)})
+	out["blocks"].append_array(WikiFinalsHonours.club_blocks(club_id, str(club.get("competition", ""))))
 	WikiTeamFinance.append_blocks(out, club_id)
 	_append_coefficient(out, club_id, club)
 	WikiTeamRoster.append_squad_list(out, club_id)
@@ -28,12 +29,17 @@ static func page(club_id: String, mode: String = "SIMPLIFIED") -> Dictionary:
 	WikiTeamAcademy.append_academy(out, club_id, club)
 	WikiTeamRoster.append_registration(out, club_id)
 	out["blocks"].append_array(WikiTeamRoster.uefa_lists(club_id))
+	_append_tail_blocks(out, club_id)
+	return out
+
+
+static func _append_tail_blocks(out: Dictionary, club_id: String) -> void:
 	out["blocks"].append_array(WikiHistory.club_transfer_blocks(club_id))
 	out["blocks"].append_array(WikiTeamWars.blocks(club_id))
+	out["blocks"].append_array(WikiTeamNetwork.blocks(club_id))
 	WikiTeamFixtures.append_results(out, club_id)
 	WikiTeamFixtures.append_upcoming(out, club_id)
 	out["blocks"].append_array(WikiLedger.club_blocks(club_id))
-	return out
 
 
 static func _page_shell(club: Dictionary, club_id: String) -> Dictionary:

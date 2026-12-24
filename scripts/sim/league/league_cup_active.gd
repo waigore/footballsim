@@ -3,24 +3,39 @@ extends RefCounted
 
 
 const SCOTTISH := ["SCUP", "SLC"]
-const SCOTTISH_LEAGUES := ["SPL", "SCH"]
+const SCOTTISH_LEAGUES := ["SPL", "SCH", "SL1", "SL2"]
 const GREEK := ["GFC", "GSC"]
 const GREEK_LEAGUES := ["GSL", "GSL2"]
 
 
 static func ids(save: LeagueSave) -> Array:
 	var out := LeagueCup.active_ids(save)
-	if save == null or str(save.meta.get("cups", "off")) != "on":
+	if not LeagueCup.cups_enabled(save):
 		return out
-	var off := str(save.meta.get("cups_off", ""))
-	_attach(out, save, off, "Scotland", SCOTTISH_LEAGUES, SCOTTISH)
-	_attach(out, save, off, "Greece", GREEK_LEAGUES, GREEK)
+	_attach(out, save, "Scotland", SCOTTISH_LEAGUES, SCOTTISH)
+	_attach(out, save, "Greece", GREEK_LEAGUES, GREEK)
+	for cid in sourced(save):
+		if not out.has(cid):
+			out.append(cid)
 	return out
 
 
-static func _attach(out: Array, save: LeagueSave, off: String, country: String,
+static func sourced(save: LeagueSave) -> Array:
+	var out: Array = []
+	if not LeagueCup.cups_enabled(save):
+		return out
+	for row in PLRepository.shared().cups():
+		var cid := str(row.get("id", ""))
+		if not LeagueCup.country_cups_enabled(save, str(row.get("country", ""))):
+			continue
+		if CupEntrantSources.active(save.actives, cid):
+			out.append(cid)
+	return out
+
+
+static func _attach(out: Array, save: LeagueSave, country: String,
 		leagues: Array, cups: Array) -> void:
-	if ("," + off + ",").find("," + country + ",") >= 0:
+	if not LeagueCup.country_cups_enabled(save, country):
 		return
 	var active := false
 	for league_id in leagues:

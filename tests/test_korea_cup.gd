@@ -95,36 +95,62 @@ func test_a_korean_save_draws_the_korea_cup_on_the_korean_cycle() -> void:
 	assert_true(LeagueCupActive.ids(season.save).has("KORC"), "the Korea Cup is not active")
 	assert_eq(SeasonHemisphere.cups(season, SeasonHemisphere.KOREA), ["KORC"],
 		"the Korea Cup does not ride the Korean cycle")
-	var first := _ties("R1")
-	assert_eq(first.size(), 18, "the Korea Cup first round is not eighteen ties")
+	var first := _ties("R32")
+	assert_eq(first.size(), 16, "the Korea Cup round of 32 is not sixteen ties")
 	for row in first:
-		assert_true(str(row["kickoff"]).begins_with("2026-03"), "round one is not in March")
+		assert_true(str(row["kickoff"]).begins_with("2026-03"), "the round of 32 is not in March")
 
 
-func test_the_pool_staggers_sixty_two_clubs_over_four_rounds() -> void:
+func test_the_pool_seeds_all_thirty_two_clubs_in_the_round_of_32() -> void:
 	var rows := LeagueCupPoolRows.for_country("South Korea", PLAYED, {}, {})
-	assert_eq(_count(rows), {"R1 STUB SLOT": 36, "R2 K LEAGUE 2": 14, "R3 K LEAGUE 1": 8,
-		"R16 K LEAGUE 1 TOP 4": 4}, "the Korea Cup field is not staggered 36/14/8/4")
-	var table := LeagueCupPoolRows.places(PLAYED, "KL1")
-	var late: Array = rows.filter(func(r): return str(r["role"]) == "R16")
-	assert_eq(late.map(func(r): return str(r["club"])), table.slice(0, 4),
-		"the round of 16 entrants are not last season's top four")
-	var top := LeagueCupPoolRows._tier("KL1", PLAYED)
-	var promoted := str(top[top.size() - 1])
-	assert_eq(LeagueCupPoolKorea.late_entrants(PLAYED, [promoted, table[5]]),
-		[table[5], promoted], "the late entrants did not follow last season's order")
-	assert_eq(LeagueCupPoolKorea.late_entrants(PLAYED, ["KOR-NEW"]), ["KOR-NEW"],
-		"a club missing from last season's table was not seated")
+	assert_eq(_count(rows), {"R32 STUB SLOT": 6, "R32 K LEAGUE 2": 14, "R32 K LEAGUE 1": 12},
+		"the Korea Cup field is not 6/14/12 in the round of 32")
+	for row in rows:
+		assert_eq(str((row as Dictionary)["role"]), "R32", "a Korea Cup club enters the wrong round")
 
 
 func test_the_pool_rebuilds_cleanly_and_passes_the_cup_geometry() -> void:
 	var season = _fresh("rebuild")
 	var out := CountryCupPools.rebuild(season, "South Korea", PLAYED, {}, {})
 	assert_true(bool(out.get("ok", false)), "South Korea did not rebuild")
-	assert_eq(int(out.get("written", 0)), 62, "the Korea Cup field is not sixty-two")
-	assert_eq([_entrants("R1"), _entrants("R2"), _entrants("R3"), _entrants("R16")],
-		[36, 14, 8, 4], "the rebuilt rounds lost entrants")
+	assert_eq(int(out.get("written", 0)), 32, "the Korea Cup field is not thirty-two")
+	assert_eq(_entrants("R32"), 32, "the rebuilt round of 32 lost entrants")
 	for breach in GeometryCupScopes.cup_breaches():
 		assert_false(str((breach as Dictionary).get("detail", "")).contains("KORC"),
 			str((breach as Dictionary).get("detail", "")))
 
+
+func test_the_korea_cup_crowns_one_winner_and_redraws_on_its_own_rollover() -> void:
+	var season = _fresh("crown")
+	TestCupMint.crown_cups(season, ["KORC"])
+	var winner := LeagueCupState.winner("KORC")
+	assert_ne(winner, "", "the Korea Cup crowned nobody")
+	assert_eq(int(PLDatabase.row("SELECT COUNT(*) AS n FROM cup_tie WHERE competition_id = "
+		+ "'KORC' AND round_id = 'F' AND winner_club_id <> '';").get("n", 0)), 1,
+		"the Korea Cup did not crown exactly one final")
+	PLDatabase.execute("UPDATE league_fixture SET status = 'played', home_goals = 1, "
+		+ "away_goals = 0 WHERE competition_id IN ('KL1', 'KL2');")
+	season.record.standings.recompute()
+	LeagueSplits.maybe_apply_for(season, "KL1")
+	PLDatabase.execute("UPDATE league_fixture SET status = 'played', home_goals = 1, "
+		+ "away_goals = 0 WHERE competition_id = 'KL1' AND status <> 'played';")
+	season.record.standings.recompute()
+	assert_true(SeasonHemisphere.finished(season, SeasonHemisphere.KOREA),
+		"the Korean cycle is not finished")
+	var played: int = SeasonHemisphereRollover.index_of(season.save, SeasonHemisphere.KOREA)
+	var result := SeasonRolloverRun.new(season, {
+		"hemisphere": SeasonHemisphere.KOREA,
+		"competitions": SeasonHemisphere.competitions(season, SeasonHemisphere.KOREA),
+		"played_index": played, "index": played + 1,
+		"played_label": SeasonHemisphereRollover.label_of(season.save, SeasonHemisphere.KOREA),
+		"from_date": str(season.save.current_date()),
+	}).run()
+	assert_true(bool(result.get("ok", false)), "the Korean rollover failed")
+	assert_eq(int(result.get("pools", 0)), 1, "the Korean rollover did not rebuild one pool")
+	assert_eq(LeagueCupState.winner("KORC"), "", "last season's Korea Cup survived the rollover")
+	var first := _ties("R32")
+	assert_eq(first.size(), 16, "the scoped rollover did not redraw the Korea Cup")
+	for row in first:
+		assert_true(str(row["kickoff"]).begins_with("2027-03"),
+			"the next Korea Cup round of 32 is not in March 2027")
+	assert_eq(_entrants("R32"), 32, "the redraw lost the round of 32 entrants")

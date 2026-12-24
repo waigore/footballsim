@@ -401,6 +401,20 @@ func test_the_finals_series_crowns_champions_apart_from_the_premiers() -> void:
 	assert_eq(int(PLDatabase.row("SELECT COUNT(*) AS n FROM club_ledger WHERE counterparty = "
 		+ "'ALM:champions' AND club_id = ?;", [str(gf[0]["winner_club_id"])]).get("n", 0)), 1,
 		"the Champions bonus was not paid once")
+	var page := WikiFinalsHonours.league_blocks("ALM")
+	assert_eq(page.size(), 2, "the league page has no Premiers and Champions table")
+	if page.size() == 2:
+		assert_eq(((page[1]["rows"] as Array)[0] as Dictionary)["cells"],
+			["SEASON %d" % (int(honours[0]["season_index"]) + 1), _club_name(str(table[0]["club_id"])),
+			_club_name(str(gf[0]["winner_club_id"]))], "the league page misnames the Premiers or Champions")
+	var titles := WikiFinalsHonours.club_blocks(str(gf[0]["winner_club_id"]), "ALM")
+	assert_eq(titles.size(), 2, "the Champions' club page has no honours")
+	if titles.size() == 2:
+		assert_eq(((titles[1]["items"] as Array)[1] as Array).slice(0, 2), ["CHAMPIONS", "1"],
+			"the club page does not count the Champions title")
+	assert_eq(WikiFinalsHonours.league_blocks("PL"), [], "a league without finals grew an honours table")
+	assert_eq(WikiFinalsHonours.club_blocks(str(table[11]["club_id"]), "ALM"), [],
+		"a club with no title grew an honours section")
 	season.record.standings.recompute()
 	for row in season.record.standings.table("ALM"):
 		assert_eq(int(row["played"]), 26, "a finals match leaked into the ladder")

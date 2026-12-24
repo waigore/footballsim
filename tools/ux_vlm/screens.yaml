@@ -87,6 +87,18 @@ screens:
   - scripts/ui/app_shell.gd
   - scripts/ui/app_shell_input.gd
   - scripts/ui/app_shell_nav.gd
+- id: custom-competitions
+  title: Custom competitions
+  kind: browse
+  scripts:
+  - scripts/ui/custom_competitions_screen.gd
+  - scripts/ui/custom_competitions_flow.gd
+  - scripts/ui/custom_clubs_screen.gd
+  - scripts/ui/custom_clubs_flow.gd
+  - scripts/ui/app_shell.gd
+  - scripts/ui/app_shell_input.gd
+  - scripts/ui/app_shell_nav.gd
+  - scripts/ui/app_shell_backdrop.gd
 - id: custom-club-editor
   title: Custom club editor
   kind: flow
@@ -98,12 +110,45 @@ screens:
   - scripts/ui/custom_club_wizard.gd
   - scripts/ui/custom_club_wizard_flow.gd
   - scripts/ui/custom_club_form.gd
+  - scripts/ui/compact_door_button.gd
   - scripts/ui/custom_club_steps.gd
   - scripts/ui/custom_club_squad_rows.gd
   - scripts/ui/custom_club_actions.gd
   - scripts/ui/custom_club_draft.gd
   - scripts/ui/custom_club_kit.gd
   - scripts/ui/custom_club_crest.gd
+  - scripts/ui/app_shell.gd
+  - scripts/ui/app_shell_input.gd
+  - scripts/ui/app_shell_nav.gd
+- id: custom-competition-editor
+  title: Custom competition editor
+  kind: flow
+  primary_cta:
+    labels:
+    - SAVE COMPETITION
+    side: right
+  scripts:
+  - scripts/ui/custom_competition_wizard.gd
+  - scripts/ui/custom_competition_wizard_flow.gd
+  - scripts/ui/custom_competition_draft.gd
+  - scripts/ui/custom_competition_steps.gd
+  - scripts/ui/custom_competition_format_rows.gd
+  - scripts/ui/custom_competition_round_rows.gd
+  - scripts/ui/custom_competition_pro_rel_rows.gd
+  - scripts/ui/custom_competition_club_rows.gd
+  - scripts/ui/custom_competition_preview.gd
+  - scripts/ui/custom_competition_actions.gd
+  - scripts/ui/custom_competition_slots.gd
+  - scripts/ui/custom_competition_edits.gd
+  - scripts/ui/custom_competition_cup_edits.gd
+  - scripts/ui/custom_competition_formats.gd
+  - scripts/ui/custom_club_wizard.gd
+  - scripts/ui/custom_club_wizard_flow.gd
+  - scripts/ui/custom_club_form.gd
+  - scripts/ui/compact_door_button.gd
+  - scripts/ui/custom_club_steps.gd
+  - scripts/ui/custom_club_actions.gd
+  - scripts/ui/custom_club_draft.gd
   - scripts/ui/app_shell.gd
   - scripts/ui/app_shell_input.gd
   - scripts/ui/app_shell_nav.gd
@@ -362,6 +407,7 @@ screens:
   - scripts/ui/league_podium_honours.gd
   - scripts/ui/league_podium_view.gd
   - scripts/ui/league_podium_model.gd
+  - scripts/ui/korea_podium_lines.gd
   - scripts/ui/chrome_density.gd
   - scripts/ui/leaf_text.gd
   baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261126-l-hub-1600.jpg
@@ -481,6 +527,24 @@ screens:
   - scripts/ui/board_pool.gd
   - scripts/ui/chrome_density.gd
   baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261126-l-hub-1600.jpg
+- id: league-afc
+  title: AFC club competitions
+  kind: browse
+  scripts:
+  - scripts/ui/league_afc_sheet.gd
+  - scripts/ui/league_afc_view.gd
+  - scripts/ui/league_afc_actions.gd
+  - scripts/ui/league_continental_hub.gd
+  - scripts/ui/league_continental_doors.gd
+  baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261126-l-hub-1600.jpg
+- id: league-afc-stage
+  title: AFC competition stage
+  kind: browse
+  scripts:
+  - scripts/ui/league_afc_stage.gd
+  - scripts/ui/league_afc_sheet.gd
+  - scripts/ui/league_afc_view.gd
+  baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261126-l-hub-1600.jpg
 - id: league-cups
   title: Domestic cups
   kind: browse
@@ -507,6 +571,8 @@ screens:
   - scripts/ui/league_transfer_sheet.gd
   - scripts/ui/league_board_sheet.gd
   - scripts/ui/league_market_view.gd
+  - scripts/ui/league_market_deal_view.gd
+  - scripts/ui/league_market_war_view.gd
   - scripts/ui/market_war_view.gd
   - scripts/ui/league_market_doors.gd
   - scripts/ui/league_market_pager.gd
@@ -636,6 +702,8 @@ screens:
   - scripts/ui/wiki_team_roster.gd
   - scripts/ui/wiki_team_academy.gd
   - scripts/ui/wiki_team_wars.gd
+  - scripts/ui/wiki_team_network.gd
+  - scripts/ui/wiki_link_doors.gd
   - scripts/ui/wiki_history.gd
   - scripts/ui/wiki_player.gd
   - scripts/ui/wiki_player_contract.gd
@@ -659,6 +727,7 @@ screens:
   - scripts/ui/wiki_node_pool.gd
   - scripts/ui/wiki_page_strip.gd
   - scripts/ui/wiki_registration.gd
+  - scripts/ui/wiki_finals_honours.gd
   - scripts/ui/wiki_strip_row.gd
   - scripts/ui/state/wiki_ui_state.gd
   - scripts/ui/search_band.gd

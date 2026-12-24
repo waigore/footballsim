@@ -9,8 +9,8 @@ const NAVIGATION := ["menu", "table", "calendar", "podium", "system"]
 
 static func owners() -> Array:
 	return [
-		LeagueStatsActions, LeagueEuropeActions, LeagueConmebolActions, LeagueReportActions,
-		LeagueInterestDoors, LeaguePulseDoors,
+		LeagueStatsActions, LeagueEuropeActions, LeagueConmebolActions, LeagueAfcActions,
+		LeagueReportActions, LeagueInterestDoors, LeaguePulseDoors,
 		LeagueCupDoors, LeagueMarketDoors, LeagueJobDoors, LeagueGoalDoors, LeagueSeasonDoors,
 		LeagueSaveDoors, LeagueWizardActions, LeagueSystemActions, LeaguePanelDoors,
 		LeagueRulesDoors, LeaguePlaceDoors,

@@ -98,10 +98,10 @@ func _pl_club() -> String:
 
 func test_the_clean_registry_reads_six_predicates_with_no_deferral() -> void:
 	var counts := SeasonGeometryConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 21, "the registry should hold twenty-one predicates")
-	assert_eq(int(counts["checked"]), 21, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 26, "the registry should hold twenty-six predicates")
+	assert_eq(int(counts["checked"]), 26, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(SeasonGeometryConstraints.checked_ids().size(), 21,
+	assert_eq(SeasonGeometryConstraints.checked_ids().size(), 26,
 		"every tiered predicate needs a check")
 
 
@@ -111,7 +111,7 @@ func test_every_scope_is_green_on_a_clean_season() -> void:
 		var report := SeasonGeometryConstraints.scan(str(scope))
 		assert_true(bool(report.get("ok", false)),
 			"the clean %s scan reported %s" % [str(scope), JSON.stringify(report.get("breaches"))])
-		assert_eq(int(report.get("checked", 0)), 21, "the %s scan did not run every predicate"
+		assert_eq(int(report.get("checked", 0)), 26, "the %s scan did not run every predicate"
 			% str(scope))
 
 
@@ -467,6 +467,13 @@ func test_the_spanish_cascade_swaps_equal_sizes() -> void:
 	var report := SeasonGeometryConstraints.scan("pyramid")
 	assert_false(_ids(report).has(SeasonGeometryConstraints.ID_SPAIN),
 		"a fresh Spanish cascade breached C-GEOM-09: %s" % JSON.stringify(report.get("breaches")))
+	var spec := TestPlants.plant(PLANT_PATH, "spain_pyramid_unbalanced")
+	assert_true(not spec.is_empty(), "the corpus lost its Spain plant")
+	TestPlants.apply_sql(spec)
+	PLDatabase.invalidate_caches()
+	var drifted := SeasonGeometryConstraints.scan("pyramid")
+	assert_true(_ids(drifted).has(SeasonGeometryConstraints.ID_SPAIN),
+		"the Spain plant did not report C-GEOM-09")
 
 
 func test_the_clean_registry_reads_two_predicates() -> void:

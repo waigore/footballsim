@@ -15,7 +15,7 @@ static func rebuild(season: LeagueSeason, played_index: int, winners: Dictionary
 	var out := {"ok": false, "countries": [], "entries": {}}
 	if season == null or season.save == null or not season.save.ensure_open():
 		return out
-	if str(season.save.meta.get("cups", "off")) != "on":
+	if not LeagueCup.cups_enabled(season.save):
 		return out
 	var entries: Dictionary = {}
 	var countries: Array = []
@@ -28,18 +28,20 @@ static func rebuild(season: LeagueSeason, played_index: int, winners: Dictionary
 		var rows := LeagueCupPoolRows.for_country(country, played_index, winners, runners)
 		if rows.is_empty():
 			continue
-		_write(rows)
-		countries.append(country)
+		var cups := {}
 		for row in rows:
-			var cid := str(row["comp"])
-			var cell: Dictionary = entries.get(cid, {})
-			cell[str(row["club"])] = {"round": str(row["role"]), "source": str(row["source"])}
-			entries[cid] = cell
+			cups[str(row["comp"])] = true
+		write_members(cups.keys(), rows)
+		countries.append(country)
+		entries = merge_entries(entries, rows)
+	for cid in LeagueCupActive.sourced(season.save):
+		var sourced := CupEntrantSources.rows(str(cid), played_index, winners)
+		write_members([cid], sourced)
+		entries = merge_entries(entries, sourced)
 	out["ok"] = true
 	out["countries"] = countries
 	out["entries"] = entries
-	season.save.put_meta(META, JSON.stringify({"season": played_index, "entries": entries}))
-	season.save.reload()
+	store(season.save, played_index, entries)
 	return out
 
 
@@ -92,18 +94,25 @@ static func _active_countries(save: LeagueSave) -> Array:
 	return out
 
 
-static func _write(rows: Array) -> void:
-	var cups := {}
+static func write_members(cups: Array, rows: Array) -> void:
+	LeagueMembership.clear_competitions(cups)
+	var entries: Array = []
 	for row in rows:
-		cups[str(row["comp"])] = true
-	var drops: Array = []
-	for cid in cups.keys():
-		drops.append([str(cid)])
-	PLDatabase.update_many(
-		"DELETE FROM competition_member WHERE competition_id = ? AND member_kind = 'club';",
-		drops)
-	var inserts: Array = []
+		entries.append([str(row["comp"]), str(row["club"]), str(row["role"])])
+	LeagueMembership.add_roles(entries, false)
+
+
+static func merge_entries(entries: Dictionary, rows: Array) -> Dictionary:
+	var out := entries.duplicate(true)
 	for row in rows:
-		inserts.append([str(row["comp"]), "club", str(row["club"]), str(row["role"])])
-	PLDatabase.insert_many("competition_member",
-		["competition_id", "member_kind", "member_id", "role"], inserts, "IGNORE")
+		var cid := str(row["comp"])
+		var held: Variant = out.get(cid, {})
+		var cell: Dictionary = (held as Dictionary).duplicate(true) if held is Dictionary else {}
+		cell[str(row["club"])] = {"round": str(row["role"]), "source": str(row["source"])}
+		out[cid] = cell
+	return out
+
+
+static func store(save: LeagueSave, played_index: int, entries: Dictionary) -> void:
+	save.put_meta(META, JSON.stringify({"season": played_index, "entries": entries}))
+	save.reload()

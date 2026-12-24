@@ -1,0 +1,75 @@
+{
+  "entrant_sources": [],
+  "format": "footballsim.custom_competition",
+  "id": "8b1d3c4e-6f2a-4b7c-9d1e-3a5f7c9b2d40",
+  "identity": {
+    "accent": "#2a6f97",
+    "code": "BDL",
+    "country": "England",
+    "name": "Border League",
+    "region": "europe",
+    "short": "Border League"
+  },
+  "kind": "league",
+  "link": {
+    "mode": "attach_below",
+    "parent": "NL"
+  },
+  "participants": [
+    {
+      "custom_club_id": "5d0c7a2e-3b1f-4c8a-9e6d-2f4b8a1c0e93",
+      "kind": "custom_club"
+    },
+    {
+      "claim": true,
+      "club_id": "SCO-STE1",
+      "kind": "existing_club"
+    },
+    {
+      "claim": true,
+      "club_id": "SCO-ARB1",
+      "kind": "existing_club"
+    },
+    {
+      "claim": true,
+      "club_id": "SCO-AYR1",
+      "kind": "existing_club"
+    },
+    {
+      "claim": true,
+      "club_id": "SCO-MORT1",
+      "kind": "existing_club"
+    },
+    {
+      "claim": true,
+      "club_id": "SCO-QUE1",
+      "kind": "existing_club"
+    }
+  ],
+  "rules": {
+    "bench": {
+      "changes": 5,
+      "et_extra_opportunity": false,
+      "et_extra_sub": false,
+      "named": 9,
+      "stoppages": 3
+    },
+    "clubs": 6,
+    "draw_points": 1,
+    "matchdays": 10,
+    "midweek_matchdays": 0,
+    "promotion_places": 4,
+    "relegation_places": 0,
+    "season_end": "2027-05-02",
+    "season_start": "2026-08-08",
+    "tiebreak_order": [
+      "points",
+      "gd",
+      "gf",
+      "h2h_points"
+    ],
+    "weekend_bias": 0.85,
+    "win_points": 3
+  },
+  "version": 1
+}

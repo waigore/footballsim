@@ -30,6 +30,7 @@ static func for_fixture(competition_id: String, round_id: String, leg: int = 1,
 			out["matchday_non_eu_cap"] = matchday_cap
 			out["matchday_non_eu"] = _matchday_non_eu(fixture)
 	_turkey_matchday(out, competition_id, fixture)
+	_korea_matchday(out, competition_id, fixture)
 	var rules: Dictionary = LeagueCup.rules(competition_id)
 	var bench: Variant = rules.get("bench", {})
 	if bench is Dictionary:
@@ -88,6 +89,24 @@ static func _turkey_matchday(out: Dictionary, competition_id: String,
 	out["turkey_matchday_foreign"] = foreign
 
 
+static func _korea_matchday(out: Dictionary, competition_id: String,
+		fixture: Dictionary) -> void:
+	if competition_id != MarketKorea.CUP or fixture.is_empty():
+		return
+	var caps := {}
+	for key in ["home_club_id", "away_club_id"]:
+		var club := str(fixture.get(key, ""))
+		if club == "" or caps.has(club):
+			continue
+		var cap := MarketKorea.cup_cap(club)
+		if cap >= 0:
+			caps[club] = cap
+	if caps.is_empty():
+		return
+	out["matchday_non_eu_caps"] = caps
+	out["matchday_non_eu"] = _matchday_non_eu(fixture)
+
+
 static func _matchday_non_eu(fixture: Dictionary) -> Dictionary:
 	var out := {}
 	var clubs: Array[String] = []
@@ -123,7 +142,7 @@ static func _matchday_non_eu(fixture: Dictionary) -> Dictionary:
 			for row in (team.get("starters", []) as Array) + (team.get("bench", []) as Array):
 				if row is Dictionary:
 					var pid := str((row as Dictionary).get("id", ""))
-					if MarketEligibility.is_non_eu(str(nations.get(pid, "")), association):
+					if MarketEligibility.is_non_eu(str(nations.get(pid, "")), association, pid):
 						ids[pid] = true
 		out[club] = ids
 	return out

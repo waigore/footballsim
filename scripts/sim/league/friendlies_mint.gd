@@ -32,7 +32,8 @@ static func run(season: LeagueSeason) -> Dictionary:
 	FriendlyCups._write_competition(Friendlies.ONE_OFF_ID, "Friendlies", "FRIENDLY", "",
 		rules)
 	FriendlyCups.install(ctx)
-	var filled := FriendlyPairing.fill_oneoffs(clubs, ctx["ties"], seed, season_index)
+	var filled := FriendlyPairing.fill_oneoffs(clubs, ctx["ties"], seed, season_index,
+		ClubLinks.partner_set())
 	_write_oneoffs(ctx, filled["pairs"])
 	PLDatabase.transaction("COMMIT;")
 	PLRepository.shared().invalidate()
@@ -195,8 +196,7 @@ static func _clear() -> void:
 		binds)
 	PLDatabase.execute("DELETE FROM cup_tie WHERE competition_id IN (" + marks + ");",
 		binds)
-	PLDatabase.execute("DELETE FROM competition_member WHERE competition_id IN ("
-		+ marks + ");", binds)
+	LeagueMembership.clear_competitions(ids, false)
 	PLDatabase.execute("DELETE FROM save_competition WHERE competition_id IN ("
 		+ marks + ");", binds)
 	PLDatabase.execute("DELETE FROM competition WHERE id IN (" + marks + ");", binds)

@@ -18,13 +18,7 @@ static func pots(competition_id: String) -> int:
 
 
 static func field(competition_id: String) -> Array:
-	var out: Array = []
-	for row in PLDatabase.rows(
-			"SELECT member_id FROM competition_member WHERE competition_id = ? "
-			+ "AND member_kind = 'club' AND role = ? ORDER BY member_id;",
-			[competition_id, STAGE]):
-		out.append(str(row["member_id"]))
-	return out
+	return LeagueMembership.members(competition_id, STAGE)
 
 
 static func draw(season: LeagueSeason, competition_id: String) -> bool:

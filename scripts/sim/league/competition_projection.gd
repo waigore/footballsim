@@ -3,9 +3,10 @@ extends RefCounted
 
 const DOMESTIC := ["PL", "CH", "L1", "L2", "NL", "LL", "LL2", "LL3", "LL4", "BL", "BL2",
 	"SA", "SB", "ER", "ED", "FL", "FL2", "LP1", "LP2", "JP", "CPL", "SPL", "SCH",
+	"SL1", "SL2",
 	"TSL", "TL1", "GSL", "GSL2", "CZ1", "CZ2", "ABL", "AL2", "ELS", "OBO",
-	"EKS", "PL1", "BSA", "BSB", "APD", "APN", "CPA", "CPB", "URU1", "URU2",
-	"ECU1", "ECU2", "CHI1", "CHI2", "ALM", "J1L", "J2L", "KL1", "KL2", "DSL", "DSL2"]
+	"EKS", "PL1", "ASV", "SUP", "DSL", "DSL2", "BSA", "BSB", "APD", "APN", "CPA", "CPB", "URU1", "URU2",
+	"ECU1", "ECU2", "CHI1", "CHI2", "ALM", "J1L", "J2L", "KL1", "KL2"]
 const UEFA_COMPETITIONS := ["UCL", "UEL", "UECL"]
 const CONMEBOL_COMPETITIONS := ["LIB", "SUD", "REC"]
 const EXCLUDED := ["RUS"]
@@ -65,6 +66,9 @@ static func _project_domestic(season: LeagueSeason, competition_id: String,
 	if CompetitionProjectionJapan.applies(competition_id):
 		entries.merge(CompetitionProjectionJapan.entries(season, rows), true)
 		notes.append_array(CompetitionProjectionJapan.notes(season, rows))
+	if CompetitionProjectionKorea.applies(competition_id):
+		entries.merge(CompetitionProjectionKorea.entries(season, rows), true)
+		notes.append_array(CompetitionProjectionKorea.notes(season, rows))
 	if CompetitionProjectionTables.association_league(competition_id):
 		notes.append_array(CompetitionProjectionCups.notes(season, overrides, cups, provisional))
 	if overrides.has("club_id"):

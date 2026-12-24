@@ -2,8 +2,8 @@
 """The one constraints CLI: every landed domain, the cross-domain pass, the fuzz gate.
 
 A domain is config, not a script. `--domain <slug>` dispatches that domain's
-checker (bespoke modules for the four custom domains, the shared
-`constraints_registry` pass otherwise). `--all` is the cross-domain pass and
+checker (the shared `constraints_registry` pass, plus the bespoke `league-setup`
+data proof). `--all` is the cross-domain pass and
 `--fuzz` is the Tier B determinism/replay gate. The per-domain flags
 (`--check`, `--plants`, `--alloy`, `--oracle`, `--page`, `--print-summary`,
 `--prove`, `--self-test`) flow straight through to the domain checker.

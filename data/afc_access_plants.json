@@ -1,0 +1,140 @@
+{
+ "version": 1,
+ "plants": [
+  {
+   "name": "elite_league_stage_short",
+   "expected": [
+    "C-AFC-01"
+   ],
+   "scope": "entrants",
+   "sql": [
+    {
+     "sql": "DELETE FROM competition_member WHERE competition_id = 'ACLE' AND role = 'LS' AND member_id = (SELECT m.member_id FROM competition_member m JOIN club c ON c.id = m.member_id WHERE m.competition_id = 'ACLE' AND m.role = 'LS' AND c.country = 'KOR' ORDER BY m.member_id LIMIT 1);"
+    }
+   ],
+   "alloy": {
+    "broken": "elite_field_short"
+   }
+  },
+  {
+   "name": "two_drop_left_out",
+   "expected": [
+    "C-AFC-02"
+   ],
+   "scope": "entrants",
+   "sql": [
+    {
+     "sql": "DELETE FROM competition_member WHERE competition_id = 'ACL2' AND role = 'drop:GS' AND member_id = (SELECT member_id FROM competition_member WHERE competition_id = 'ACL2' AND role = 'drop:GS' ORDER BY member_id LIMIT 1);"
+    }
+   ],
+   "alloy": {
+    "broken": "drop_left_out"
+   }
+  },
+  {
+   "name": "west_club_in_east_group",
+   "expected": [
+    "C-AFC-03"
+   ],
+   "scope": "zones",
+   "sql": [
+    {
+     "sql": "UPDATE group_member SET group_id = 'E' WHERE competition_id = 'ACL2' AND club_id = (SELECT club_id FROM group_member WHERE competition_id = 'ACL2' AND group_id = 'A' ORDER BY club_id LIMIT 1);"
+    }
+   ],
+   "alloy": {
+    "broken": "zone_leak"
+   }
+  },
+  {
+   "name": "two_final_one_zone",
+   "expected": [
+    "C-AFC-04"
+   ],
+   "scope": "finals",
+   "sql": [
+    {
+     "sql": "UPDATE league_fixture SET away_club_id = home_club_id WHERE competition_id = 'ACL2' AND stage = 'F';"
+    }
+   ],
+   "alloy": {
+    "broken": "same_zone_final"
+   }
+  },
+  {
+   "name": "new_zealand_takes_australian_place",
+   "expected": [
+    "C-AFC-05"
+   ],
+   "scope": "new_zealand",
+   "sql": [
+    {
+     "sql": "UPDATE competition_member SET member_id = 'NZL-WEL1' WHERE competition_id = 'ACLE' AND role = 'LS' AND member_id = (SELECT m.member_id FROM competition_member m JOIN club c ON c.id = m.member_id WHERE m.competition_id = 'ACLE' AND m.role = 'LS' AND c.country = 'AUS' ORDER BY m.member_id LIMIT 1);"
+    }
+   ],
+   "alloy": {
+    "broken": "nz_takes_place"
+   }
+  },
+  {
+   "name": "duplicate_entrant",
+   "expected": [
+    "C-AFC-06"
+   ],
+   "scope": "regeneration",
+   "sql": [
+    {
+     "sql": "INSERT INTO competition_member (competition_id, member_kind, member_id, role) VALUES ('ACL2', 'club', (SELECT m.member_id FROM competition_member m JOIN club c ON c.id = m.member_id WHERE m.competition_id = 'ACLE' AND m.role = 'LS' AND c.country = 'KOR' ORDER BY m.member_id LIMIT 1), 'GS');"
+    }
+   ],
+   "alloy": {
+    "broken": "duplicate_entrant"
+   }
+  },
+  {
+   "name": "inactive_association_reshuffled",
+   "expected": [
+    "C-AFC-06"
+   ],
+   "scope": "regeneration",
+   "sql": [
+    {
+     "sql": "UPDATE competition_member SET member_id = (SELECT id FROM club WHERE country = 'AUS' AND id NOT IN (SELECT club_id FROM afc_club_order) AND id NOT IN (SELECT member_id FROM competition_member WHERE competition_id IN ('ACLE', 'ACL2')) ORDER BY id LIMIT 1) WHERE competition_id = 'ACL2' AND role = 'GS' AND member_id IN (SELECT club_id FROM afc_club_order WHERE association = 'AUS');"
+    }
+   ],
+   "alloy": {
+    "broken": "inactive_reshuffled"
+   }
+  },
+  {
+   "name": "prize_paid_twice",
+   "expected": [
+    "C-AFC-07"
+   ],
+   "scope": "prizes",
+   "sql": [
+    {
+     "sql": "INSERT INTO club_ledger (season_index, date, club_id, kind, amount, counterparty, player_id, deal_id, amortisation) SELECT season_index, date, club_id, kind, amount, counterparty, player_id, deal_id, amortisation FROM club_ledger WHERE kind = 'prize' AND counterparty LIKE 'ACLE:%' ORDER BY id LIMIT 1;"
+    }
+   ],
+   "alloy": {
+    "broken": "double_settle"
+   }
+  },
+  {
+   "name": "clean_control",
+   "miss": true,
+   "expected": [
+    "C-AFC-01",
+    "C-AFC-02",
+    "C-AFC-03",
+    "C-AFC-04",
+    "C-AFC-05",
+    "C-AFC-06",
+    "C-AFC-07"
+   ],
+   "scope": "entrants",
+   "sql": []
+  }
+ ]
+}

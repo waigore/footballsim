@@ -394,11 +394,12 @@ BELGIAN_SUPER_CUP = {
     },
 }
 
-## The Scottish Cup of the 2026/27 house cut: the 30 lower-tier stubs and the 10
-## Championship clubs enter round one; the 12 Premiership clubs join at the round
-## of 32. Six single-leg rounds, an open draw through the quarter-finals, neutral
-## Hampden Park semi-finals and final, extra time then penalties throughout. The
-## winner takes the UEL Q3 main-path place.
+## The Scottish Cup of the 2026/27 house cut: the ten tier-5 Highland/Lowland
+## stubs plus the 10 Championship, 10 League One and 10 League Two clubs enter
+## round one; the 12 Premiership clubs join at the round of 32. Six single-leg
+## rounds, an open draw through the quarter-finals, neutral Hampden Park
+## semi-finals and final, extra time then penalties throughout. The winner takes
+## the UEL Q3 main-path place.
 SCOTTISH_CUP = {
     "id": "SCUP", "name": "Scottish Cup", "short_name": "SCOTTISH CUP",
     "country": "Scotland", "prefix": "SCUP-", "kind": "cup",
@@ -419,13 +420,12 @@ SCOTTISH_CUP = {
     },
 }
 
-## The Scottish League Cup of the 2026/27 house cut: the five tier-3 stubs the
-## Scottish Cup pool already carries, the 10 Championship clubs and the seven
-## non-UEFA Premiership clubs enter round one; the five UEFA-qualified
-## Premiership clubs join at the round of 16. Five single-leg rounds, an open
-## draw through the quarter-finals, neutral Hampden Park semi-finals and final,
-## extra time then penalties throughout. No European slot; the group stage is
-## deferred.
+## The Scottish League Cup of the 2026/27 house cut: five League One clubs, the
+## 10 Championship clubs and the seven non-UEFA Premiership clubs enter round
+## one; the five UEFA-qualified Premiership clubs join at the round of 16.
+## Five single-leg rounds, an open draw through the quarter-finals, neutral
+## Hampden Park semi-finals and final, extra time then penalties throughout. No
+## European slot; the group stage is deferred.
 SCOTTISH_LEAGUE_CUP = {
     "id": "SLC", "name": "Scottish League Cup", "short_name": "SCOTTISH LEAGUE CUP",
     "country": "Scotland", "prefix": "SLC-", "kind": "cup",
@@ -825,35 +825,33 @@ AUSTRALIA_CUP = {
     },
 }
 
-## The Emperor's Cup (DR-20261222-07, #2279): 88 clubs on the European cycle.
-## The 48 `JPN-*` stubs (J3, the prefectural qualifiers and the amateur seed)
-## play round 1; the 20 J1 and 20 J2 clubs join in round 2. Single matches,
-## extra time then penalties, the lower-tier club hosts through the semi-finals
-## and the final is on New Year's Day at MUFG Stadium. The winner's ACL Two
-## place is display-only.
+## The Emperor's Cup (DR-20261222-07, #2279): 64 clubs on the European cycle.
+## The 20 J1 and 20 J2 clubs, the 20 J3 `JPN-*` stubs and the 4 prefectural
+## `JPN-*` stubs all enter round 1. Six single-match rounds, extra time then
+## penalties, the lower-tier club hosts through the semi-finals and the final is
+## in early December at MUFG Stadium, before J1's winter break. The winner's
+## ACL Two place is display-only.
 EMPERORS_CUP = {
     "id": "EMPC", "name": "Emperor's Cup", "short_name": "EMPEROR'S CUP",
     "country": "Japan", "prefix": "EMPC-", "kind": "cup",
     "rules": {
         "bench": {"named": 9, "changes": 5, "stoppages": 3,
                   "et_extra_sub": True, "et_extra_opportunity": True},
-        "season_start": "2026-08-19", "season_end": "2027-01-01",
+        "season_start": "2026-08-19", "season_end": "2026-12-09",
         "cycle": "europe",
-        "entrants": {"R1": 48, "R2": 40},
+        "entrants": {"R1": 64},
         "rounds": [
-            {"id": "R1", "name": "First round", "date": "2026-08-19", "ties": 24, "legs": 1,
+            {"id": "R1", "name": "First round", "date": "2026-08-19", "ties": 32, "legs": 1,
              "extra_time": True, "host": "lower", "regional": False},
-            {"id": "R2", "name": "Second round", "date": "2026-08-26", "ties": 32, "legs": 1,
+            {"id": "R2", "name": "Second round", "date": "2026-08-26", "ties": 16, "legs": 1,
              "extra_time": True, "host": "lower", "regional": False},
-            {"id": "R32", "name": "Third round", "date": "2026-09-23", "ties": 16, "legs": 1,
+            {"id": "R16", "name": "Round of 16", "date": "2026-10-07", "ties": 8, "legs": 1,
              "extra_time": True, "host": "lower", "regional": False},
-            {"id": "R16", "name": "Round of 16", "date": "2026-12-09", "ties": 8, "legs": 1,
+            {"id": "QF", "name": "Quarter-finals", "date": "2026-10-21", "ties": 4, "legs": 1,
              "extra_time": True, "host": "lower", "regional": False},
-            {"id": "QF", "name": "Quarter-finals", "date": "2026-12-23", "ties": 4, "legs": 1,
+            {"id": "SF", "name": "Semi-finals", "date": "2026-11-18", "ties": 2, "legs": 1,
              "extra_time": True, "host": "lower", "regional": False},
-            {"id": "SF", "name": "Semi-finals", "date": "2026-12-27", "ties": 2, "legs": 1,
-             "extra_time": True, "host": "lower", "regional": False},
-            {"id": "F", "name": "Final", "date": "2027-01-01", "ties": 1, "legs": 1,
+            {"id": "F", "name": "Final", "date": "2026-12-09", "ties": 1, "legs": 1,
              "extra_time": True, "host": "neutral", "venue": "MUFG Stadium, Tokyo",
              "regional": False},
         ],
@@ -865,7 +863,7 @@ EMPERORS_CUP = {
 ## The J.League YBC Levain Cup (DR-20261222-07): all 20 J1, 20 J2 and the 20
 ## J3 stubs. A three-round 1st Round takes 60 clubs down to 8; the four byes
 ## (the previous J1 1st-4th while no Asian club competition runs) join in its
-## second round. The Prime Round has two-leg quarter- and semi-finals and a
+## second round. The Prime Round has single-leg quarter- and semi-finals and a
 ## single-match final at MUFG Stadium.
 LEVAIN_CUP = {
     "id": "LEVC", "name": "J.League YBC Levain Cup", "short_name": "LEVAIN CUP",
@@ -882,12 +880,12 @@ LEVAIN_CUP = {
              "legs": 1, "extra_time": True, "host": "lower", "regional": False},
             {"id": "R2", "name": "1st Round - second round", "date": "2026-09-29", "ties": 16,
              "legs": 1, "extra_time": True, "host": "lower", "regional": False},
-            {"id": "R3", "name": "1st Round - third round", "date": "2026-10-14", "ties": 8,
+            {"id": "R3", "name": "1st Round - third round", "date": "2026-10-28", "ties": 8,
              "legs": 1, "extra_time": True, "host": "lower", "regional": False},
-            {"id": "QF", "name": "Quarter-finals", "date": "2026-11-11", "second_leg": "2026-11-15",
-             "ties": 4, "legs": 2, "extra_time": True, "host": "lower", "regional": False},
-            {"id": "SF", "name": "Semi-finals", "date": "2027-03-24", "second_leg": "2027-03-28",
-             "ties": 2, "legs": 2, "extra_time": True, "host": "lower", "regional": False},
+            {"id": "QF", "name": "Quarter-finals", "date": "2026-11-11",
+             "ties": 4, "legs": 1, "extra_time": True, "host": "lower", "regional": False},
+            {"id": "SF", "name": "Semi-finals", "date": "2027-03-24",
+             "ties": 2, "legs": 1, "extra_time": True, "host": "lower", "regional": False},
             {"id": "F", "name": "Final", "date": "2027-05-08", "ties": 1, "legs": 1,
              "extra_time": True, "host": "neutral", "venue": "MUFG Stadium, Tokyo",
              "regional": False},
@@ -896,12 +894,12 @@ LEVAIN_CUP = {
     },
 }
 
-## The Korea Cup (DR-20261222-08, #2285): 62 clubs inside South Korea's own
-## calendar year. The 36 `KOR-*` stubs play round 1, the 14 K League 2 clubs
-## join in round 2, the previous K League 1 5th-12th in round 3 and its 1st-4th
-## in the round of 16. Single matches, extra time then penalties, the
-## lower-tier club hosts through the semi-finals and the November final is at
-## Seoul World Cup Stadium. The winner's ACL Two place is display-only.
+## The Korea Cup (DR-20261222-08, #2285): 32 clubs inside South Korea's own
+## calendar year. The six `KOR-*` stubs, the 14 K League 2 clubs and the 12
+## K League 1 clubs all enter the round of 32; five single-leg rounds run from
+## March to the November final. Extra time then penalties, the lower-tier club
+## hosts through the semi-finals and the final is at Seoul World Cup Stadium.
+## The winner's ACL Two place is display-only.
 KOREA_CUP = {
     "id": "KORC", "name": "Korea Cup", "short_name": "KOREA CUP",
     "country": "South Korea", "prefix": "KORC-", "kind": "cup",
@@ -910,13 +908,9 @@ KOREA_CUP = {
                   "et_extra_sub": True, "et_extra_opportunity": True},
         "season_start": "2026-03-07", "season_end": "2026-11-21",
         "cycle": "korea",
-        "entrants": {"R1": 36, "R2": 14, "R3": 8, "R16": 4},
+        "entrants": {"R32": 32},
         "rounds": [
-            {"id": "R1", "name": "First round", "date": "2026-03-07", "ties": 18, "legs": 1,
-             "extra_time": True, "host": "lower", "regional": False},
-            {"id": "R2", "name": "Second round", "date": "2026-03-25", "ties": 16, "legs": 1,
-             "extra_time": True, "host": "lower", "regional": False},
-            {"id": "R3", "name": "Third round", "date": "2026-04-15", "ties": 12, "legs": 1,
+            {"id": "R32", "name": "Round of 32", "date": "2026-03-07", "ties": 16, "legs": 1,
              "extra_time": True, "host": "lower", "regional": False},
             {"id": "R16", "name": "Round of 16", "date": "2026-05-13", "ties": 8, "legs": 1,
              "extra_time": True, "host": "lower", "regional": False},
@@ -930,6 +924,40 @@ KOREA_CUP = {
         ],
         "europe": {},
         "afc": {"competition": "ACL2", "round": "GS"},
+    },
+}
+
+## The Svenska Cupen (#2364): all 64 Swedish clubs open in
+## round 1 -- the 16 Allsvenskan clubs, the 16 Superettan clubs and the 32
+## Ettan stubs. Single-leg ties throughout, the lower-tier club hosts through
+## the semi-finals, extra time then penalties, and the neutral final is at
+## Strawberry Arena in Solna on the European August-May calendar. The winner
+## enters UEL Q2. No Swedish Super Cup; Svenska Supercupen ended after 2015.
+SWEDEN_CUP = {
+    "id": "SVC", "name": "Svenska Cupen", "short_name": "SVENSKA CUPEN",
+    "country": "Sweden", "prefix": "SVC-", "kind": "cup",
+    "rules": {
+        "bench": {"named": 9, "changes": 5, "stoppages": 3,
+                  "et_extra_sub": True, "et_extra_opportunity": True},
+        "season_start": "2026-08-12", "season_end": "2027-05-13",
+        "cycle": "europe",
+        "entrants": {"R1": 64},
+        "rounds": [
+            {"id": "R1", "name": "First round", "date": "2026-08-12", "ties": 32, "legs": 1,
+             "extra_time": True, "host": "lower", "regional": False},
+            {"id": "R32", "name": "Round of 32", "date": "2026-09-16", "ties": 16, "legs": 1,
+             "extra_time": True, "host": "lower", "regional": False},
+            {"id": "R16", "name": "Round of 16", "date": "2026-10-21", "ties": 8, "legs": 1,
+             "extra_time": True, "host": "lower", "regional": False},
+            {"id": "QF", "name": "Quarter-finals", "date": "2027-03-10", "ties": 4, "legs": 1,
+             "extra_time": True, "host": "lower", "regional": False},
+            {"id": "SF", "name": "Semi-finals", "date": "2027-04-14", "ties": 2, "legs": 1,
+             "extra_time": True, "host": "lower", "regional": False},
+            {"id": "F", "name": "Final", "date": "2027-05-13", "ties": 1, "legs": 1,
+             "extra_time": True, "host": "neutral", "venue": "Strawberry Arena, Solna",
+             "regional": False},
+        ],
+        "europe": {"competition": "UEL", "round": "Q2"},
     },
 }
 
@@ -977,7 +1005,7 @@ CUPS = {c["id"]: c for c in (FA_CUP, CARABAO_CUP, COMMUNITY_SHIELD, COPA_DEL_REY
                              SCOTTISH_LEAGUE_CUP, TURKIYE_KUPASI, TURKISH_SUPER_CUP,
                              GREEK_FOOTBALL_CUP, GREEK_SUPER_CUP, MOL_CUP, OFB_CUP,
                              NM_CUPEN, PUCHAR_POLSKI, SUPERPUCHAR_POLSKI, AUSTRALIA_CUP,
-                             EMPERORS_CUP, LEVAIN_CUP, KOREA_CUP, DBU_POKALEN)}
+                             EMPERORS_CUP, LEVAIN_CUP, KOREA_CUP, DBU_POKALEN, SWEDEN_CUP)}
 
 ## Season one's results, by club name so a refresh can rename a club without
 ## moving its prior slot. The Community Shield pairs the 2025-26 champion with
@@ -1277,6 +1305,14 @@ NAME_POOLS = {
         "first": ["K.", "M.", "P.", "J.", "T.", "A.", "Ł.", "D.", "S.", "R.", "B.", "W.", "F.", "O.", "N.", "H."],
         "last": ["Nowak", "Kowalski", "Wiśniewski", "Wójcik", "Kowalczyk", "Kamiński", "Lewandowski", "Zieliński", "Szymański", "Woźniak", "Dąbrowski", "Kozłowski", "Jankowski", "Mazur", "Wojciechowski", "Kwiatkowski", "Krawczyk", "Kaczmarek", "Piotrowski", "Grabowski", "Zając", "Pawłowski", "Michalski", "Król"],
     },
+    "Sweden": {
+        "first": ["A.", "E.", "O.", "L.", "M.", "K.", "S.", "J.", "H.", "F.", "N.", "G.", "T.", "V.", "D.", "P."],
+        "last": ["Andersson", "Johansson", "Karlsson", "Nilsson", "Eriksson", "Larsson", "Olsson", "Persson", "Svensson", "Gustafsson", "Pettersson", "Jonsson", "Jansson", "Hansson", "Bengtsson", "Jönsson", "Lindberg", "Jakobsson", "Magnusson", "Olofsson", "Lindström", "Lindqvist", "Bergström", "Holm"],
+    },
+    "Denmark": {
+        "first": ["A.", "M.", "L.", "E.", "J.", "C.", "N.", "S.", "P.", "F.", "R.", "T.", "K.", "H.", "V.", "O."],
+        "last": ["Nielsen", "Jensen", "Hansen", "Pedersen", "Andersen", "Christensen", "Larsen", "Sørensen", "Rasmussen", "Jørgensen", "Petersen", "Madsen", "Kristensen", "Olsen", "Thomsen", "Poulsen", "Johansen", "Møller", "Mortensen", "Knudsen", "Jakobsen", "Simonsen", "Svendsen", "Lund"],
+    },
     "Colombia": {
         "first": ["J.", "A.", "C.", "D.", "S.", "L.", "M.", "F.", "R.", "E.", "Y.", "K.", "B.", "W.", "H.", "N."],
         "last": ["Rodríguez", "Gómez", "González", "Martínez", "García", "López", "Hernández", "Sánchez", "Ramírez", "Pérez", "Díaz", "Muñoz", "Rojas", "Moreno", "Jiménez", "Vargas", "Castro", "Mosquera", "Valencia", "Cuadrado", "Palacios", "Arias", "Zapata", "Cardona"],
@@ -1304,10 +1340,6 @@ NAME_POOLS = {
     "South Korea": {
         "first": ["M.", "S.", "D.", "Y.", "J.", "H.", "T.", "W.", "K.", "C.", "B.", "G.", "I.", "Ji.", "Ha.", "Se."],
         "last": ["Kim", "Lee", "Park", "Choi", "Jung", "Kang", "Cho", "Yoon", "Jang", "Lim", "Han", "Oh", "Seo", "Shin", "Kwon", "Hwang", "Ahn", "Song", "Jeon", "Hong", "Yoo", "Ko", "Moon", "Yang"],
-    },
-    "Denmark": {
-        "first": ["A.", "M.", "L.", "E.", "J.", "C.", "N.", "S.", "P.", "F.", "R.", "T.", "K.", "H.", "V.", "O."],
-        "last": ["Nielsen", "Jensen", "Hansen", "Pedersen", "Andersen", "Christensen", "Larsen", "Sørensen", "Rasmussen", "Jørgensen", "Petersen", "Madsen", "Kristensen", "Olsen", "Thomsen", "Poulsen", "Johansen", "Møller", "Mortensen", "Knudsen", "Jakobsen", "Simonsen", "Svendsen", "Lund"],
     },
 }
 

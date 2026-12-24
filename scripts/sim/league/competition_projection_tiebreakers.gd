@@ -31,7 +31,7 @@ const STEPS := {
 	"away_gf": "TOTAL AWAY GOALS", "away_gd": "AWAY GOAL DIFFERENCE",
 	"away_goals_rate": "AWAY GOALS PER AWAY MATCH", "home_gd": "HOME GOAL DIFFERENCE",
 	"home_goals_rate": "HOME GOALS PER HOME MATCH", "lots": "SEEDED LOTS",
-	"name": "CLUB NAME",
+	"name": "CLUB NAME", "club_name": "CLUB NAME",
 }
 
 

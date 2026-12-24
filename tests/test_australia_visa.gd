@@ -353,7 +353,11 @@ func test_the_club_page_reads_the_cap_and_offers_a_marquee_door() -> void:
 		labels.append(str((line as Array)[0]))
 	assert_eq(labels, ["ROSTER MIN", "VISA", "SALARY CAP", "HEADROOM", "MARQUEE"],
 		"the club page lost an Australian line")
-	assert_eq(str((lines[3] as Array)[1]), MarketCurrency.format(1500000 - 19 * 52000),
+	assert_eq(str((lines[0] as Array)[1]), "18 · AT LEAST 2 GOALKEEPERS",
+		"the club page misstates the goalkeeper floor")
+	assert_true(str((lines[2] as Array)[1]).ends_with(" / A$3.0M"),
+		"the club page cap is not in Australian dollars")
+	assert_eq(str((lines[3] as Array)[1]), MarketCurrency.format(1500000 - 19 * 52000, "AUD"),
 		"the club page headroom does not match the cap")
 	assert_eq(WikiRegistration.australia_lines({"visa_cap": -1}), [],
 		"Australian lines leaked into another league")

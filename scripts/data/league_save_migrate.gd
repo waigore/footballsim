@@ -97,6 +97,8 @@ static func ensure(save: LeagueSave) -> void:
 	LeagueSaveSchema.add_column("player", "roster", "TEXT NOT NULL DEFAULT 'senior'")
 	LeagueSaveSchema.add_column("uefa_access_binding", "slot_kind", "TEXT NOT NULL DEFAULT 'place'")
 	LeagueSaveSchema.add_column("player_loan", "return_reason", "TEXT NOT NULL DEFAULT ''")
+	if PLDatabase.table_exists("league_rules"):
+		LeagueSaveSchema.add_column("league_rules", "afc", "TEXT NOT NULL DEFAULT ''")
 	for cid in save.actives:
 		PLDatabase.execute(
 			"INSERT INTO save_competition (competition_id, active, position) VALUES (?, 1, ?) "

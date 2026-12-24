@@ -181,6 +181,8 @@ func test_the_b_teams_module_detects_a_cohabitation_clash() -> void:
 		"the U23 was not recorded")
 	assert_eq(ReserveBTeams.reason(current.save, filial, BelgiumBTeams.META,
 		BelgiumBTeams.DROP_REASON), "SENIOR ARRIVES", "the drop reason is not named")
+	assert_eq(ReserveBTeams.reason_any(current.save, filial), "SENIOR ARRIVES",
+		"the shared reason scan missed the Belgian U23")
 	var stored := PLDatabase.row("SELECT stub FROM club WHERE id = ?;", [filial])
 	assert_eq(int(stored.get("stub", -1)), 1, "the U23 stub flag did not persist")
 	assert_false(TeamData.team_ids("CPL").has(filial), "the U23 is still playable in CPL")
@@ -205,6 +207,8 @@ func test_the_reserve_helpers_refuse_null_and_foreign_inputs() -> void:
 		"a senior read dropped")
 	assert_eq(ReserveBTeams.reason(null, "BEL-CLN1", BelgiumBTeams.META,
 		BelgiumBTeams.DROP_REASON), "", "a null save carried a reason")
+	assert_eq(ReserveBTeams.reason_any(null, "BEL-CLN1"), "",
+		"a null save carried a shared reason")
 	assert_eq(ReserveBTeams.clashes([], BelgiumBTeams.SECOND,
 		BelgiumBTeams.DROP_REASON).size(), 0, "no active CPL still clashed")
 	assert_eq(ReserveBTeams.resolve(null, BelgiumBTeams.SECOND, BelgiumBTeams.META,
