@@ -22,6 +22,7 @@ const SCREEN_SETTINGS := "settings"
 const SCREEN_CONFIRM := "confirm"
 const SCREEN_CLUBS := "clubs"
 const SCREEN_CLUB_EDIT := "club_edit"
+const SCREEN_COMPETITIONS := "competitions"
 const SCREEN_NONE := ""
 
 var state := ShellUiState.new()
@@ -89,6 +90,8 @@ var confirm: ConfirmSheet = null
 var clubs: CustomClubsScreen = null
 var clubs_flow: CustomClubsFlow = null
 var wizard: CustomClubWizard = null
+var comps: CustomCompetitionsScreen = null
+var comps_flow: CustomCompetitionsFlow = null
 var wizard_flow: CustomClubWizardFlow = null
 var music: MenuMusic = null
 var stills: Array = []
@@ -115,6 +118,8 @@ func _ready() -> void:
 	add_child(clubs)
 	wizard = CustomClubWizard.new()
 	add_child(wizard)
+	comps = CustomCompetitionsScreen.new()
+	add_child(comps)
 	confirm = ConfirmSheet.new()
 	add_child(confirm)
 	music = MenuMusic.new()
@@ -132,6 +137,7 @@ func _ready() -> void:
 	nav = AppShellNav.new(self)
 	clubs_flow = CustomClubsFlow.new(self)
 	wizard_flow = CustomClubWizardFlow.new(self)
+	comps_flow = CustomCompetitionsFlow.new(self)
 	confirm.confirmed.connect(nav.on_confirmed)
 	confirm.cancelled.connect(nav.cancel_confirm)
 	state.changed.connect(_on_state_changed)

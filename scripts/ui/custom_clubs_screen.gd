@@ -17,6 +17,15 @@ var scroll := 0.0
 var clubs: Array = []
 var invalid: Array = []
 var doors: Dictionary = {}
+var actions: Array = ACTIONS
+var title_text := "CUSTOM CLUBS"
+var title_short := "CUSTOM CLUBS"
+var new_text := "+  NEW CLUB"
+var new_short := "+  NEW CLUB"
+var new_w := 150.0
+var new_narrow_w := 132.0
+var empty_lead := "No custom clubs yet."
+var empty_cta := "+  CREATE YOUR FIRST CLUB"
 
 var _back: DoorButton = null
 var _new: DoorButton = null
@@ -33,8 +42,8 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	theme = UiTheme.theme()
 	_back = _door("‹  BACK", self, "Back")
-	_new = _door("+  NEW CLUB", self, "New")
-	_title = _label(self, "Title", &"Band", 30, "CUSTOM CLUBS")
+	_new = _door(new_text, self, "New")
+	_title = _label(self, "Title", &"Band", 30, title_text)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_body = Control.new()
 	_body.name = "Body"
@@ -93,9 +102,9 @@ func _rebuild() -> void:
 	for row in clubs:
 		_card(row as Dictionary)
 	if clubs.is_empty():
-		var lead := _label(_body, "EmptyLead", &"Body", 15, "No custom clubs yet.")
+		var lead := _label(_body, "EmptyLead", &"Body", 15, empty_lead)
 		lead.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		doors["new"] = _door("+  CREATE YOUR FIRST CLUB", _body, "Create")
+		doors["new"] = _door(empty_cta, _body, "Create")
 	if not invalid.is_empty():
 		var head := _label(_body, "BadHead", &"Caption", 13, "!  UNREADABLE FILES")
 		head.add_theme_color_override("font_color", UiTheme.color(&"danger"))
@@ -104,15 +113,19 @@ func _rebuild() -> void:
 
 
 func _card(row: Dictionary) -> void:
-	var id := str(row.get("id", ""))
-	var panel := _panel("Card_" + id)
+	var panel := _panel("Card_" + str(row.get("id", "")))
 	var crest := CustomClubCrest.new()
 	crest.name = "Crest"
 	crest.show_club(row.get("club", {}))
 	panel.add_child(crest)
+	_card_text(panel, row)
+
+
+func _card_text(panel: Panel, row: Dictionary) -> void:
+	var id := str(row.get("id", ""))
 	_label(panel, "Name", &"Band", 18, str(row.get("name", "")))
 	_label(panel, "Detail", &"Dim", 12, str(row.get("detail", "")))
-	for action in ACTIONS:
+	for action in actions:
 		var door := _door(str(ACTION_TEXT[action]), panel, str(action).capitalize())
 		if action == "del":
 			door.setup(str(ACTION_TEXT[action]), DoorButton.DANGER)
@@ -150,18 +163,39 @@ func settle(viewport: Vector2 = Vector2.ZERO) -> void:
 	var top_w: float = 116.0 if not narrow else 104.0
 	_back.position = Vector2(EDGE, 12.0)
 	_back.size = Vector2(top_w, ROW_H)
-	_new.size = Vector2(150.0 if not narrow else 132.0, ROW_H)
+	_new.text = new_short if narrow else new_text
+	_new.size = Vector2(new_w if not narrow else new_narrow_w, ROW_H)
 	_new.position = Vector2(vp.x - EDGE - _new.size.x, 12.0)
-	_title.add_theme_font_size_override("font_size", 22 if narrow else 30)
 	var title_x: float = EDGE + top_w + 8.0
 	_title.position = Vector2(title_x, 12.0)
 	_title.size = Vector2(maxf(_new.position.x - 8.0 - title_x, 1.0), ROW_H)
 	var top := 12.0 + ROW_H + GAP
+	if not _fit_title(22 if narrow else 30):
+		_title.position = Vector2(EDGE, top - 4.0)
+		_title.size = Vector2(maxf(vp.x - 2.0 * EDGE, 1.0), 32.0)
+		_fit_title(22)
+		top += 32.0 + GAP * 0.5
 	_body.position = Vector2(0.0, top)
 	_body.size = Vector2(vp.x, maxf(vp.y - top, 1.0))
 	_lay_body(minf(CARD_MAX_W, vp.x - 2.0 * EDGE))
 	scroll = clampf(scroll, 0.0, max_scroll())
 	_shift()
+
+
+func _fit_title(px: int) -> bool:
+	var font := _title.get_theme_font("font")
+	_title.text = title_text
+	_title.add_theme_font_size_override("font_size", px)
+	var fits := func() -> bool:
+		return font == null or font.get_string_size(_title.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+			_title.get_theme_font_size("font_size")).x <= _title.size.x
+	while not fits.call() and px > 16:
+		if _title.text != title_short:
+			_title.text = title_short
+		else:
+			px -= 2
+			_title.add_theme_font_size_override("font_size", px)
+	return fits.call()
 
 
 func _lay_body(wide: float) -> void:
@@ -190,7 +224,7 @@ func _lay_body(wide: float) -> void:
 
 
 func _lay_card(card: Control, wide: float) -> void:
-	var crest := card.get_node("Crest") as Control
+	var crest := card.get_child(0) as Control
 	crest.position = Vector2(PAD, PAD)
 	crest.size = CREST
 	var text_x := PAD + CREST.x + PAD

@@ -6,6 +6,10 @@ const NAMED_SAVES := 3
 const DRAG_SLOP := 6.0
 
 var shell = null
+var view = null
+var screen_id := AppShell.SCREEN_CLUBS
+var confirm_tag := CONFIRM_ACTION
+var surface := "shell:clubs"
 var pending: Dictionary = {}
 var _press := Vector2.ZERO
 var _pressed := false
@@ -14,6 +18,7 @@ var _dragged := false
 
 func _init(host: Control) -> void:
 	shell = host
+	view = host.get("clubs")
 
 
 static func detail(club: Dictionary) -> String:
@@ -42,9 +47,8 @@ static func bad_rows(listing: Dictionary) -> Array:
 
 
 func open() -> void:
-	var surface := "shell:clubs"
 	QueryMeter.begin(surface)
-	shell.screen = AppShell.SCREEN_CLUBS
+	shell.screen = screen_id
 	shell.prev_screen = AppShell.SCREEN_NONE
 	if shell.menu != null:
 		shell.menu.hide_menu()
@@ -59,18 +63,18 @@ func open() -> void:
 
 func refresh() -> void:
 	var listing := CustomClubStore.list()
-	shell.clubs.open(rows(listing), bad_rows(listing), shell.touch, shell.design_vp())
+	view.open(rows(listing), bad_rows(listing), shell.touch, shell.design_vp())
 
 
 func click(p: Vector2) -> bool:
-	return press(shell.clubs.button_at(p))
+	return press(view.button_at(p))
 
 
 func press(id: String) -> bool:
 	if id == "back":
 		shell.nav.back_to_menu()
 	elif id == "new":
-		shell.wizard_flow.open_new()
+		create()
 	else:
 		return _card_door(id)
 	return true
@@ -81,7 +85,7 @@ func _card_door(id: String) -> bool:
 	if id.begins_with("edit:"):
 		shell.wizard_flow.open_edit(arg)
 	elif id.begins_with("dup:"):
-		CustomClubStore.duplicate_club(arg)
+		_duplicate(arg)
 		refresh()
 	elif id.begins_with("del:"):
 		ask_delete("club", arg)
@@ -92,26 +96,45 @@ func _card_door(id: String) -> bool:
 	return true
 
 
+func create() -> void:
+	shell.wizard_flow.open_new()
+
+
+func _duplicate(id: String) -> void:
+	CustomClubStore.duplicate_club(id)
+
+
+func _remove(kind: String, target: String) -> void:
+	if kind == "club":
+		CustomClubStore.delete(target)
+	elif kind == "file":
+		CustomClubStore.delete_file(target)
+
+
 func next_name() -> String:
+	return unique_name(CustomClubDefaults.NAME, rows(CustomClubStore.list()))
+
+
+static func unique_name(base: String, taken_rows: Array) -> String:
 	var taken: Dictionary = {}
-	for row in rows(CustomClubStore.list()):
-		taken[str(row["name"])] = true
-	var name := CustomClubDefaults.NAME
+	for row in taken_rows:
+		taken[str((row as Dictionary).get("name", ""))] = true
+	var name := base
 	var n := 2
 	while taken.has(name):
-		name = "%s %d" % [CustomClubDefaults.NAME, n]
+		name = "%s %d" % [base, n]
 		n += 1
 	return name
 
 
-static func delete_body(names: Array) -> String:
+static func delete_body(names: Array, noun: String = "club") -> String:
 	if names.is_empty():
-		return "The club file is removed from this device."
+		return "The %s file is removed from this device." % noun
 	var shown: Array = names.slice(0, NAMED_SAVES)
 	var more := names.size() - shown.size()
 	var tail: String = " and %d more" % more if more > 0 else ""
-	return "These saves use this club and will no longer load: %s%s." % [
-		", ".join(shown), tail]
+	return "These saves use this %s and will no longer load: %s%s." % [
+		noun, ", ".join(shown), tail]
 
 
 func ask_delete(kind: String, target: String) -> void:
@@ -132,7 +155,7 @@ func _raise(next: Dictionary, title: String, body: String, ok: String) -> void:
 	pending = next
 	shell.prev_screen = shell.screen
 	shell.screen = AppShell.SCREEN_CONFIRM
-	shell.state.confirm_action = CONFIRM_ACTION
+	shell.state.confirm_action = confirm_tag
 	shell.confirm.open(title, body, ok, "CANCEL", shell.design_vp(), shell.touch)
 	shell.confirm.move_to_front()
 	shell.queue_redraw()
@@ -145,10 +168,7 @@ func on_confirmed() -> void:
 		_settle_confirm()
 		shell.wizard_flow.discard()
 		return
-	if kind == "club":
-		CustomClubStore.delete(str(pending["target"]))
-	elif kind == "file":
-		CustomClubStore.delete_file(str(pending["target"]))
+	_remove(kind, str(pending.get("target", "")))
 	_settle_confirm()
 	open()
 
@@ -172,11 +192,11 @@ func key(code: int) -> bool:
 	if code == KEY_ESCAPE:
 		shell.nav.back_to_menu()
 	elif code == KEY_N:
-		shell.wizard_flow.open_new()
+		create()
 	elif code == KEY_DOWN or code == KEY_PAGEDOWN:
-		shell.clubs.scroll_by(120.0)
+		view.scroll_by(120.0)
 	elif code == KEY_UP or code == KEY_PAGEUP:
-		shell.clubs.scroll_by(-120.0)
+		view.scroll_by(-120.0)
 	else:
 		return false
 	return true
@@ -188,9 +208,9 @@ func handle(event: InputEvent, p: Vector2) -> bool:
 	if event is InputEventMouseMotion:
 		if _pressed and (_dragged or p.distance_to(_press) > DRAG_SLOP):
 			_dragged = true
-			shell.clubs.scroll_by(_press.y - p.y)
+			view.scroll_by(_press.y - p.y)
 			_press = p
-		shell.clubs.set_mouse(p)
+		view.set_mouse(p)
 		return true
 	if event is InputEventKey and event.pressed and not event.echo:
 		return key(event.keycode)
@@ -199,9 +219,9 @@ func handle(event: InputEvent, p: Vector2) -> bool:
 
 func _button(event: InputEventMouseButton, p: Vector2) -> bool:
 	if event.button_index == MOUSE_BUTTON_WHEEL_DOWN and event.pressed:
-		shell.clubs.scroll_by(48.0)
+		view.scroll_by(48.0)
 	elif event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed:
-		shell.clubs.scroll_by(-48.0)
+		view.scroll_by(-48.0)
 	elif event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		_pressed = true
 		_dragged = false
