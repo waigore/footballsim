@@ -172,21 +172,17 @@ static func order(lists: Dictionary) -> Dictionary:
 
 
 static func write(save: LeagueSave, planned: Dictionary) -> int:
-	PLDatabase.execute(
-		"DELETE FROM competition_member WHERE competition_id IN (?, ?) AND member_kind = 'club';",
-		[LeagueAfc.ELITE, LeagueAfc.TWO])
-	var rows: Array = []
+	LeagueMembership.clear_competitions(LeagueAfc.IDS)
+	var entries: Array = []
 	var by_cid: Dictionary = planned.get("roles", {})
 	for cid in by_cid.keys():
 		for role in (by_cid[cid] as Dictionary).keys():
 			for club in ((by_cid[cid] as Dictionary)[role] as Array):
-				rows.append([str(cid), "club", str(club), str(role)])
-	if not rows.is_empty():
-		PLDatabase.insert_many("competition_member",
-			["competition_id", "member_kind", "member_id", "role"], rows, "REPLACE")
+				entries.append([str(cid), str(club), str(role)])
+	LeagueMembership.add_roles(entries)
 	if save != null:
 		save.put_meta(ORDER_META, JSON.stringify(planned.get("order", {})))
-	return rows.size()
+	return entries.size()
 
 
 static func slots(save: LeagueSave) -> Dictionary:

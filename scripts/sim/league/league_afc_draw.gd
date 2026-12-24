@@ -47,8 +47,7 @@ static func close(season: LeagueSeason, hemisphere: String, label: String,
 	var binds: Array = [[LeagueAfc.ELITE], [LeagueAfc.TWO]]
 	for table in ["cup_tie", "cup_round", "league_fixture", "league_table"]:
 		PLDatabase.update_many("DELETE FROM %s WHERE competition_id = ?;" % table, binds)
-	PLDatabase.update_many(
-		"DELETE FROM competition_member WHERE competition_id = ? AND member_kind = 'club';", binds)
+	LeagueMembership.clear_competitions(LeagueAfc.IDS)
 	PLDatabase.execute(
 		"INSERT OR REPLACE INTO cup_round (competition_id, round_id, position, status, "
 		+ "season_index) VALUES (?, ?, 0, ?, ?);",

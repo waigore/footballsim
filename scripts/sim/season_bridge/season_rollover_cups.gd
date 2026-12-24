@@ -52,7 +52,7 @@ static func rebuild_pools(season: LeagueSeason, hemisphere: String, played_index
 
 static func prepare(season: LeagueSeason, hemisphere: String, label: String) -> void:
 	if LeagueAfcDraw.CLOSING.has(hemisphere):
-		PLDatabase.execute("DELETE FROM competition_member WHERE role LIKE 'drop:%';")
+		LeagueMembership.clear_drops()
 	else:
 		PLDatabase.execute("DELETE FROM competition_member WHERE role LIKE 'drop:%' "
 			+ "AND competition_id NOT IN (?, ?);", [LeagueAfc.ELITE, LeagueAfc.TWO])

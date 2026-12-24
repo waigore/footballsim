@@ -78,6 +78,8 @@ DOMAINS = {
                     "oracle": "scripts/sim/league/uefa_access_constraints.gd"},
     "conmebol-access": {"slug": "conmebol_access", "family": "CONM",
                         "oracle": "scripts/sim/league/conmebol_access_constraints.gd"},
+    "afc-access": {"slug": "afc_access", "family": "AFC",
+                   "oracle": "scripts/sim/league/afc_access_constraints.gd"},
     "league-setup": {"slug": "league_setup", "family": "SETUP",
                      "oracle": "scripts/sim/league/league_setup_constraints.gd"},
     "jobs": {"slug": "jobs", "family": "JOB",
