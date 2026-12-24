@@ -286,11 +286,8 @@ static func _write(iso: String, picks: Array) -> void:
 			continue
 		if LeagueUefa.association_of(str(row["member_id"])) == iso:
 			drop.append([cid, str(row["member_id"])])
-	PLDatabase.update_many(
-		"DELETE FROM competition_member WHERE competition_id = ? AND member_kind = 'club' "
-		+ "AND member_id = ?;", drop)
-	var inserts: Array = []
+	LeagueMembership.clear_members(drop)
+	var entries: Array = []
 	for pick in picks:
-		inserts.append([str(pick["comp"]), "club", str(pick["club"]), str(pick["round"])])
-	PLDatabase.insert_many("competition_member",
-		["competition_id", "member_kind", "member_id", "role"], inserts, "IGNORE")
+		entries.append([str(pick["comp"]), str(pick["club"]), str(pick["round"])])
+	LeagueMembership.add_roles(entries, false)

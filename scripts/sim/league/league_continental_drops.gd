@@ -15,19 +15,11 @@ static func losers(competition_id: String, round_id: String) -> Array:
 
 
 static func dropped_into(competition_id: String, round_id: String) -> Array:
-	var out: Array = []
-	for row in PLDatabase.rows(
-			"SELECT member_id FROM competition_member WHERE competition_id = ? "
-			+ "AND member_kind = 'club' AND role = ? ORDER BY member_id;",
-			[competition_id, "drop:" + round_id]):
-		out.append(str(row["member_id"]))
-	return out
+	return LeagueMembership.members(competition_id, "drop:" + round_id)
 
 
 static func add_drop(competition_id: String, round_id: String, club_id: String) -> void:
-	PLDatabase.execute(
-		"INSERT OR IGNORE INTO competition_member (competition_id, member_kind, member_id, role) "
-		+ "VALUES (?, 'club', ?, ?);", [competition_id, club_id, "drop:" + round_id])
+	LeagueMembership.add_roles([[competition_id, club_id, "drop:" + round_id]], false)
 
 
 static func route(competition_id: String, round_id: String, rules: Array) -> void:

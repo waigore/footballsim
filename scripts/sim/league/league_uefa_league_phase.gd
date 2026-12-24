@@ -13,12 +13,8 @@ static func composition(competition_id: String) -> Dictionary:
 	var winners: Array = []
 	for feeder in _feeder_rounds(competition_id):
 		winners.append_array(LeagueTieStore.winners(competition_id, str(feeder)))
-	var drops: Array = []
-	for row in PLDatabase.rows(
-			"SELECT member_id FROM competition_member WHERE competition_id = ? "
-			+ "AND member_kind = 'club' AND role = ? ORDER BY member_id;",
-			[competition_id, "drop:" + LeagueUefa.LEAGUE_STAGE]):
-		drops.append(str(row["member_id"]))
+	var drops: Array = LeagueMembership.members(competition_id,
+		"drop:" + LeagueUefa.LEAGUE_STAGE)
 	var clubs := LeagueCupDraw.unique(direct + winners + drops)
 	return {"clubs": clubs, "direct": direct, "winners": winners, "drops": drops,
 		"need": LeagueUefa.league_clubs(competition_id)}
