@@ -151,6 +151,9 @@ static func build(season: LeagueSeason) -> Dictionary:
 	var austrian := AustrianEuropePlayoff.settle(season)
 	if not austrian.is_empty():
 		payload[AustrianEuropePlayoff.KEY] = austrian
+	var danish := DanishEuropePlayoff.settle(season)
+	if not danish.is_empty():
+		payload[DanishEuropePlayoff.KEY] = danish
 	var playouts := LeagueSerieB.playouts(season)
 	if not playouts.is_empty():
 		payload["playout"] = playouts
