@@ -1,25 +1,30 @@
 class_name LeagueWatchConfirm
 extends Control
 
-const WIDE := 520.0
-const EDGE := 24.0
-const PAD_TOP := 18.0
-const PAD_BOTTOM := 14.0
-const ACCENT_H := 3.0
-const GAP := 10
-const ROW_H := 42.0
-const ROW_GAP := 8.0
-const DOOR_H := 44.0
-const TITLE_H := 30.0
-const BODY_H := 16.0
-const HINT_H := 14.0
-const TITLE_SIZE := 24
-const BODY_SIZE := 11
-const HINT_SIZE := 10
-const TITLE_ROLE := &"Band"
-const BODY_ROLE := &"Dim"
-const HINT_ROLE := &"Caption"
-const OPTION_MAX := 3
+const WIDE := LeagueWatchConfirmView.WIDE
+const EDGE := LeagueWatchConfirmView.EDGE
+const PAD_TOP := LeagueWatchConfirmView.PAD_TOP
+const PAD_BOTTOM := LeagueWatchConfirmView.PAD_BOTTOM
+const ACCENT_H := LeagueWatchConfirmView.ACCENT_H
+const GAP := LeagueWatchConfirmView.GAP
+const ROW_H := LeagueWatchConfirmView.ROW_H
+const ROW_GAP := LeagueWatchConfirmView.ROW_GAP
+const DOOR_H := LeagueWatchConfirmView.DOOR_H
+const TITLE_H := LeagueWatchConfirmView.TITLE_H
+const BODY_H := LeagueWatchConfirmView.BODY_H
+const HINT_H := LeagueWatchConfirmView.HINT_H
+const TITLE_SIZE := LeagueWatchConfirmView.TITLE_SIZE
+const BODY_SIZE := LeagueWatchConfirmView.BODY_SIZE
+const HINT_SIZE := LeagueWatchConfirmView.HINT_SIZE
+const TITLE_ROLE := LeagueWatchConfirmView.TITLE_ROLE
+const BODY_ROLE := LeagueWatchConfirmView.BODY_ROLE
+const HINT_ROLE := LeagueWatchConfirmView.HINT_ROLE
+const OPTION_MAX := LeagueWatchConfirmView.OPTION_MAX
+const TITLE_TEXT := LeagueWatchConfirmView.TITLE_TEXT
+const CONFIRM_TEXT := LeagueWatchConfirmView.CONFIRM_TEXT
+const CANCEL_TEXT := LeagueWatchConfirmView.CANCEL_TEXT
+const HINT_DESKTOP := LeagueWatchConfirmView.HINT_DESKTOP
+const HINT_TOUCH := LeagueWatchConfirmView.HINT_TOUCH
 
 var open := false
 var fixture_id := ""
@@ -27,6 +32,7 @@ var fixture_label := ""
 var match_only := true
 var chosen := {}
 var focus := 0
+var _hover := ""
 
 var _screen = null
 var _sides: Array = []
@@ -48,116 +54,23 @@ func _init() -> void:
 	set_anchors_preset(Control.PRESET_TOP_LEFT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	theme = UiTheme.theme()
-	_build()
+	var view := LeagueWatchConfirmView.build(self)
+	_scrim = view["scrim"]
+	_center = view["center"]
+	_panel = view["panel"]
+	_title_label = view["title"]
+	_body_label = view["body"]
+	_option_box = view["option_box"]
+	_options = view["options"]
+	_ok = view["ok"]
+	_no = view["no"]
+	_hint_label = view["hint"]
 	visible = false
 
 
 func _process(_delta: float) -> void:
 	if open:
 		sync()
-
-
-func _build() -> void:
-	_scrim = ColorRect.new()
-	_scrim.name = "Scrim"
-	_scrim.color = UiTheme.color(&"scrim")
-	_scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_scrim)
-	_scrim.set_anchors_preset(Control.PRESET_TOP_LEFT)
-
-	_center = CenterContainer.new()
-	_center.name = "Center"
-	_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_center)
-	_center.set_anchors_preset(Control.PRESET_TOP_LEFT)
-
-	_panel = PanelContainer.new()
-	_panel.name = "Sheet"
-	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_center.add_child(_panel)
-	var sheet_box := UiTheme.box(&"Panel", &"sheet")
-	if sheet_box != null:
-		sheet_box.content_margin_left = 0.0
-		sheet_box.content_margin_top = 0.0
-		sheet_box.content_margin_right = 0.0
-		sheet_box.content_margin_bottom = 0.0
-		_panel.add_theme_stylebox_override("panel", sheet_box)
-
-	var stack := VBoxContainer.new()
-	stack.name = "Stack"
-	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stack.add_theme_constant_override("separation", 0)
-	_panel.add_child(stack)
-
-	var accent := ColorRect.new()
-	accent.name = "Accent"
-	accent.color = UiTheme.color(&"gold")
-	accent.custom_minimum_size = Vector2(0.0, ACCENT_H)
-	accent.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stack.add_child(accent)
-
-	var pad := MarginContainer.new()
-	pad.name = "Pad"
-	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pad.add_theme_constant_override("margin_left", int(EDGE))
-	pad.add_theme_constant_override("margin_right", int(EDGE))
-	pad.add_theme_constant_override("margin_top", int(PAD_TOP))
-	pad.add_theme_constant_override("margin_bottom", int(PAD_BOTTOM))
-	stack.add_child(pad)
-
-	var rows := VBoxContainer.new()
-	rows.name = "Rows"
-	rows.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	rows.add_theme_constant_override("separation", GAP)
-	pad.add_child(rows)
-
-	_title_label = _label("Title", TITLE_ROLE, TITLE_SIZE, TITLE_H)
-	rows.add_child(_title_label)
-	_body_label = _label("Body", BODY_ROLE, BODY_SIZE, BODY_H)
-	rows.add_child(_body_label)
-
-	_option_box = VBoxContainer.new()
-	_option_box.name = "Options"
-	_option_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_option_box.add_theme_constant_override("separation", int(ROW_GAP))
-	rows.add_child(_option_box)
-	for i in range(OPTION_MAX):
-		var option := TickButton.new()
-		option.custom_minimum_size = Vector2(0.0, ROW_H)
-		option.visible = false
-		_option_box.add_child(option)
-		_options.append(option)
-
-	var doors := HBoxContainer.new()
-	doors.name = "Doors"
-	doors.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	doors.add_theme_constant_override("separation", GAP)
-	rows.add_child(doors)
-	_ok = _door()
-	_no = _door()
-	doors.add_child(_ok)
-	doors.add_child(_no)
-
-	_hint_label = _label("Hint", HINT_ROLE, HINT_SIZE, HINT_H)
-	rows.add_child(_hint_label)
-
-
-func _label(node_name: String, role: StringName, px: int, height: float) -> Label:
-	var label := Label.new()
-	label.name = node_name
-	label.theme_type_variation = role
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.clip_text = true
-	label.custom_minimum_size = Vector2(0.0, height)
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.add_theme_font_size_override("font_size", px)
-	return label
-
-func _door() -> DoorButton:
-	var door := DoorButton.new()
-	door.custom_minimum_size = Vector2(0.0, DOOR_H)
-	return door
 
 
 func is_open() -> bool:
@@ -173,6 +86,7 @@ func ask(screen: Object, fixture: Dictionary, sides: Array) -> void:
 	match_only = true
 	chosen.clear()
 	focus = 0
+	_hover = ""
 	open = true
 	visible = true
 	_paint()
@@ -189,6 +103,7 @@ func clear() -> void:
 	chosen.clear()
 	_sides.clear()
 	focus = 0
+	_hover = ""
 	_vp = Vector2.ZERO
 
 
@@ -278,6 +193,12 @@ func key(code: int) -> bool:
 		KEY_DOWN, KEY_S, KEY_TAB:
 			_move_focus(1)
 			return true
+		KEY_LEFT, KEY_A:
+			_move_door(-1)
+			return true
+		KEY_RIGHT, KEY_D:
+			_move_door(1)
+			return true
 		KEY_SPACE, KEY_ENTER, KEY_KP_ENTER:
 			_activate_focus()
 			return true
@@ -285,6 +206,19 @@ func key(code: int) -> bool:
 			cancel(_screen)
 			return true
 	return false
+
+
+func set_mouse(p: Vector2) -> void:
+	if not open or (_screen != null and bool(_screen.touch)):
+		if _hover != "":
+			_hover = ""
+			_sync_focus()
+		return
+	var next := hit(p)
+	if next == _hover:
+		return
+	_hover = next
+	_sync_focus()
 
 
 func sync() -> void:
@@ -328,22 +262,47 @@ func _paint() -> void:
 			option.setup("THIS MATCH ONLY", match_only)
 			continue
 		var cid := str(ids[i])
-		var side := {}
+		var abbr := cid
 		for entry in _sides:
 			if str((entry as Dictionary).get("id", "")) == cid:
-				side = entry
+				abbr = str((entry as Dictionary).get("abbr", cid))
 				break
-		var abbr := str(side.get("abbr", cid))
 		option.setup("ALL FOR %s" % abbr, bool(chosen.get(cid, false)))
-	_body_label.text = "%s — choose how far this goes." % fixture_label
-	_hint_label.text = "TAP A CHOICE, THEN CONFIRM" \
-		if _screen != null and bool(_screen.touch) else "ENTER CHOOSES · ESC CANCELS"
+	_title_label.text = TITLE_TEXT
+	_title_label.add_theme_font_size_override("font_size",
+		ChromeDensity.read_size(TITLE_SIZE))
+	_body_label.text = LeagueWatchConfirmView.body(fixture_label, _sides, chosen)
+	_body_label.add_theme_font_size_override("font_size",
+		ChromeDensity.read_size(BODY_SIZE))
+	_hint_label.text = LeagueWatchConfirmView.hint(_screen != null and bool(_screen.touch))
+	_hint_label.add_theme_font_size_override("font_size",
+		ChromeDensity.read_size(HINT_SIZE))
 	_sync_focus()
+	if _vp.x > 0.0:
+		_fit(minf(WIDE, maxf(_vp.x - 2.0 * EDGE, 1.0)))
+		_sort(self)
 
 
 func _move_focus(step: int) -> void:
 	var count := _option_ids().size() + 2
 	focus = posmod(focus + step, count)
+	_hover = ""
+	_sync_focus()
+
+
+func _move_door(step: int) -> void:
+	var count := _option_ids().size()
+	if focus < count:
+		return
+	var next := focus + step
+	if next < count:
+		next = count
+	if next > count + 1:
+		next = count + 1
+	if next == focus:
+		return
+	_hover = ""
+	focus = next
 	_sync_focus()
 
 
@@ -358,32 +317,61 @@ func _activate_focus() -> void:
 
 
 func _sync_focus() -> void:
-	var total := _option_ids().size()
+	var ids := _option_ids()
+	var total := ids.size()
 	focus = clampi(focus, 0, total + 1)
 	for i in range(_options.size()):
-		(_options[i] as TickButton).set_hover(i < total and focus == i)
+		var hovered := false
+		if i < total:
+			var hover_id := "watch:match" if ids[i] == "match" \
+				else "watch:club:" + str(ids[i])
+			hovered = _hover == hover_id
+		(_options[i] as TickButton).set_hover(i < total and (focus == i or hovered))
 	_ok.set_focused(focus == total)
 	_no.set_focused(focus == total + 1)
+	_ok.set_hover(_hover == "watch:confirm")
+	_no.set_hover(_hover == "watch:cancel")
 
 
 func _settle() -> void:
 	if _screen == null:
 		return
 	_vp = _screen.design_vp()
+	_ok.custom_minimum_size = Vector2(0.0, DOOR_H)
+	_no.custom_minimum_size = Vector2(0.0, DOOR_H)
+	_fit(minf(WIDE, maxf(_vp.x - 2.0 * EDGE, 1.0)))
 	size = _vp
 	position = Vector2.ZERO
 	_scrim.position = Vector2.ZERO
 	_scrim.size = _vp
 	_center.position = Vector2.ZERO
 	_center.size = _vp
-	var wide: float = minf(WIDE, maxf(_vp.x - 2.0 * EDGE, 1.0))
+	_sort(self)
+
+
+func _fit(wide: float) -> void:
+	var inner: float = maxf(wide - 2.0 * EDGE, 1.0)
+	var title_h: float = maxf(TITLE_H,
+		LeagueWatchConfirmView.text_height(_title_label.text, TITLE_ROLE, TITLE_SIZE, inner))
+	var body_h: float = maxf(BODY_H,
+		LeagueWatchConfirmView.text_height(_body_label.text, BODY_ROLE, BODY_SIZE, inner))
+	var hint_h: float = maxf(HINT_H,
+		LeagueWatchConfirmView.text_height(_hint_label.text, HINT_ROLE, HINT_SIZE, inner))
+	_title_label.custom_minimum_size = Vector2(inner, title_h)
+	_body_label.custom_minimum_size = Vector2(inner, body_h)
+	_hint_label.custom_minimum_size = Vector2(inner, hint_h)
+	_title_label.size.x = inner
+	_body_label.size.x = inner
+	_hint_label.size.x = inner
 	var count := _option_ids().size()
-	var height := ACCENT_H + PAD_TOP + PAD_BOTTOM + TITLE_H + BODY_H + HINT_H + DOOR_H \
+	var height: float = ACCENT_H + PAD_TOP + PAD_BOTTOM + title_h + body_h + hint_h + DOOR_H \
 		+ float(count) * ROW_H + float(maxi(count - 1, 0)) * ROW_GAP + float(4 * GAP)
 	_panel.custom_minimum_size = Vector2(wide, height)
-	_ok.custom_minimum_size = Vector2(0.0, DOOR_H)
-	_no.custom_minimum_size = Vector2(0.0, DOOR_H)
-	_sort(self)
+	_title_label.update_minimum_size()
+	_body_label.update_minimum_size()
+	_hint_label.update_minimum_size()
+	_panel.update_minimum_size()
+	_center.update_minimum_size()
 
 
 func _sort(node: Node) -> void:

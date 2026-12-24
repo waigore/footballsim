@@ -402,6 +402,32 @@ func test_two_followed_sides_offer_both_club_choices_and_both_can_be_picked() ->
 	assert_eq(str(row["watch_choice"]), "unset", "the bulk left a marker")
 
 
+func test_desktop_hover_lights_the_watch_confirm_row_on_the_hub() -> void:
+	_hub()
+	var fx := _plan_pending()
+	var fixture_id := str(fx["id"])
+	var home := str(fx["home_club_id"])
+	var away := str(fx["away_club_id"])
+	assert_true(season.set_interest(home, true), "the home club was not followed")
+	assert_true(season.set_interest(away, true), "the away club was not followed")
+	screen.refresh()
+	screen.click("toggle:" + fixture_id)
+	var confirm: LeagueWatchConfirm = screen.input.watch_confirm
+	assert_true(confirm.is_open(), "two followed sides skipped the confirm")
+	screen.touch = false
+	screen.mouse = confirm.rect_for("club:" + away).get_center()
+	screen._process(0.0)
+	assert_true((confirm._options[2] as TickButton).hover,
+		"hovering the away row on the hub did not light it")
+	assert_eq(confirm.focus, 0, "hovering the away row moved keyboard focus")
+	screen.click("watch:club:" + home)
+	assert_eq(confirm._body_label.text,
+		"%s v %s — %s still prefers Watch, so this match stays Watch." % [
+			str(fx["home_abbr"]), str(fx["away_abbr"]), str(fx["away_abbr"])],
+		"the real watch confirm gave no watch-wins warning")
+	screen.click("watch:cancel")
+
+
 func test_watch_on_for_a_followed_fixture_skips_the_confirm_and_keeps_auto_preference() -> void:
 	_hub()
 	var fx := _plan_pending()
