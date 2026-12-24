@@ -82,6 +82,11 @@ static func is_uefa(competition_id: String) -> bool:
 	return PLRepository.shared().competition_kind(competition_id) == "continental"
 
 
+static func is_afc(competition_id: String) -> bool:
+	return is_uefa(competition_id) \
+		and str(CompetitionRules.rules(competition_id).get("confederation", "")) == "AFC"
+
+
 static func is_italy(competition_id: String) -> bool:
 	return ITALY.has(competition_id)
 
@@ -134,6 +139,8 @@ static func breaches(competition_id: String, association: String, counts: Dictio
 	var cap := slots(competition_id)
 	if size > cap:
 		reasons.append("list_full")
+	if is_afc(competition_id):
+		return reasons
 	if is_italy(competition_id):
 		if int(counts.get("club_trained", 0)) < italy_club_min():
 			reasons.append("italy_club_min")
@@ -202,6 +209,8 @@ static func bands(competition_id: String, association: String, counts: Dictionar
 	var cap := slots(competition_id)
 	if size > cap:
 		reasons.append("list_full")
+	if is_afc(competition_id):
+		return reasons
 	if is_italy(competition_id):
 		if size - int(counts.get("club_trained", 0)) > cap - italy_club_min():
 			reasons.append("italy_club_min")
