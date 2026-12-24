@@ -125,6 +125,20 @@ func test_a_real_calendar_keeps_one_gameweek_per_date() -> void:
 		var days := CalendarArithmetic.days_from(str(span["last"])) - CalendarArithmetic.days_from(str(span["first"]))
 		assert_lte(days, 4, "gameweek %d spreads over %d days" % [md, days])
 
+func test_real_rows_refuses_a_bound_save_and_a_missing_table() -> void:
+	assert_eq(FixtureCalendar.real_rows("PL").size(), 380, "the seed lost its real fixtures")
+	PLDatabase.execute("CREATE TABLE league_fixture (id TEXT);")
+	assert_eq(FixtureCalendar.real_rows("PL"), [],
+		"a bound save read the snapshot fixture loader")
+	PLDatabase.execute("DROP TABLE league_fixture;")
+	assert_eq(FixtureCalendar.real_rows("PL").size(), 380,
+		"the loader stayed blocked after the save table went")
+	PLDatabase.execute("ALTER TABLE fixture RENAME TO fixture_off;")
+	assert_eq(FixtureCalendar.real_rows("PL"), [],
+		"the loader read a missing fixture table")
+	PLDatabase.execute("ALTER TABLE fixture_off RENAME TO fixture;")
+
+
 func test_real_gameweeks_follow_the_calendar() -> void:
 
 
