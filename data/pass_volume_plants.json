@@ -3,7 +3,9 @@
   "plants": [
     {
       "name": "counter_below_completions",
-      "expected": ["C-PASS-03"],
+      "expected": [
+        "C-PASS-03"
+      ],
       "scope": "full_time",
       "overrides": {
         "passes_0": 9,
@@ -14,10 +16,15 @@
     },
     {
       "name": "counter_falls_mid_match",
-      "expected": ["C-PASS-03"],
+      "expected": [
+        "C-PASS-03"
+      ],
       "scope": "full_time",
       "overrides": {
-        "previous": [420, 380],
+        "previous": [
+          420,
+          380
+        ],
         "passes_0": 400,
         "passes_ok_0": 320,
         "passes_1": 380,
@@ -25,8 +32,149 @@
       }
     },
     {
+      "name": "u_shaped_pass_spread",
+      "expected": [
+        "C-PASS-01"
+      ],
+      "scope": "full_time",
+      "overrides": {
+        "sample": [
+          1450,
+          1450,
+          1450,
+          1450,
+          1450,
+          1450,
+          1450,
+          1450,
+          1450,
+          1450,
+          1450,
+          1450,
+          1450,
+          1450,
+          1450,
+          1450,
+          1450,
+          1450,
+          1450,
+          1450,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850
+        ]
+      }
+    },
+    {
+      "name": "high_tail_burst",
+      "expected": [
+        "C-PASS-02"
+      ],
+      "scope": "full_time",
+      "overrides": {
+        "sample": [
+          1650,
+          1650,
+          1650,
+          1650,
+          1150,
+          1150,
+          1150,
+          1150,
+          1150,
+          1150,
+          1150,
+          1150,
+          1150,
+          1150,
+          1150,
+          1150,
+          1150,
+          1150,
+          1150,
+          1150,
+          1150,
+          1150,
+          1150,
+          1150,
+          1150,
+          1150,
+          1150,
+          1150,
+          1150,
+          1150,
+          1150,
+          1150,
+          1150,
+          1150,
+          1150,
+          1150,
+          1150,
+          1150,
+          1150,
+          1150
+        ]
+      }
+    },
+    {
+      "name": "cadence_upper_dally",
+      "expected": [
+        "C-PASS-05"
+      ],
+      "scope": "full_time",
+      "overrides": {
+        "probe": {
+          "cadence_max": 8.16
+        }
+      }
+    },
+    {
+      "name": "pressure_release_dead_zone",
+      "expected": [
+        "C-PASS-06"
+      ],
+      "scope": "full_time",
+      "overrides": {
+        "probe": {
+          "wake_pressure": 0.7,
+          "relief_pressure": 0.8
+        }
+      }
+    },
+    {
+      "name": "sustained_pressure_uncapped",
+      "expected": [
+        "C-PASS-06"
+      ],
+      "scope": "full_time",
+      "overrides": {
+        "probe": {
+          "pressure_wait": 6.0
+        }
+      }
+    },
+    {
       "name": "control_clean_match",
-      "expected": ["C-PASS-03"],
+      "expected": [
+        "C-PASS-03"
+      ],
       "scope": "full_time",
       "miss": true,
       "overrides": {

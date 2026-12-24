@@ -89,20 +89,42 @@ func test_the_pass_bar_is_steep_in_midfield_and_flat_in_the_final_third() -> voi
 		"the final-third pass bar drifted from the pre-tuning value")
 
 
+func test_the_pressure_release_threshold_has_no_dead_zone() -> void:
+	assert_almost_eq(MatchPressurePlanning.RECEIPT_PRESSURE,
+		MatchPressurePlanning.PASS_RELIEF_PRESSURE, 0.0001,
+		"pressure wake-up and pass relief use different thresholds")
+	assert_almost_eq(MatchPressurePlanning.RECEIPT_PRESSURE,
+		MatchPressurePlanning.PRESSURE_RELEASE, 0.0001,
+		"the pressure release threshold is not the single shared value")
+	var free := _cadence_player(3, 1, Vector2(20.0, 0.0))
+	var near := _cadence_player(4, 1, Vector2(4.0, 0.0))
+	var closer := _cadence_player(5, 1, Vector2(3.0, 0.0))
+	var at_four := MatchCadenceSheet.pressure_on(Vector2.ZERO, 0, [free, near])
+	var at_three := MatchCadenceSheet.pressure_on(Vector2.ZERO, 0, [closer])
+	assert_lt(at_four, MatchPressurePlanning.PRESSURE_RELEASE,
+		"one defender four metres away already triggered pressure release")
+	assert_gte(at_three, MatchPressurePlanning.PRESSURE_RELEASE,
+		"one defender three metres away did not trigger pressure release")
+
+
 func test_the_heavy_pressure_exception_is_narrow() -> void:
-	assert_almost_eq(MatchPressurePlanning.receipt_wait(1.2, 0.69), 1.2, 0.0001,
-		"an unpressed receipt changed its wait")
-	assert_almost_eq(MatchPressurePlanning.receipt_wait(1.2, 0.70),
+	var release := MatchPressurePlanning.PRESSURE_RELEASE
+	assert_almost_eq(MatchPressurePlanning.receipt_wait(1.2, release - 0.01), 1.2,
+		0.0001, "an unpressed receipt changed its wait")
+	assert_almost_eq(MatchPressurePlanning.receipt_wait(1.2, release),
 		MatchPressurePlanning.RECEIPT_HOLD_CAP, 0.0001,
-		"a pressured receipt was not capped at 0.35 s")
-	assert_almost_eq(MatchPressurePlanning.receipt_wait(0.2, 0.95), 0.2, 0.0001,
-		"the pressure cap lengthened a short receipt wait")
-	assert_almost_eq(MatchPressurePlanning.pass_margin_for(0.79, false, "pass"),
+		"a pressured receipt was not capped at the control floor")
+	assert_almost_eq(MatchPressurePlanning.receipt_wait(0.2, release + 0.2), 0.2,
+		0.0001, "the pressure cap lengthened a short receipt wait")
+	assert_almost_eq(MatchPressurePlanning.pass_margin_for(release - 0.01, false, "pass"),
 		MatchAIPlanning.PASS_DRIBBLE_MARGIN, 0.0001,
 		"unpressed midfield play lost its pass bar")
-	assert_almost_eq(MatchPressurePlanning.pass_margin_for(0.80, false, "pass"),
-		MatchAIPlanning.PASS_FINAL_THIRD_MARGIN, 0.0001,
-		"heavy pressure in midfield kept the steep pass bar")
+	assert_almost_eq(MatchPressurePlanning.pass_margin_for(release, false, "pass"),
+		MatchPressurePlanning.PASS_RELIEF_MARGIN, 0.0001,
+		"pressure in midfield did not lower the pass bar to the relief margin")
+	assert_lt(MatchPressurePlanning.PASS_RELIEF_MARGIN,
+		MatchAIPlanning.PASS_DRIBBLE_MARGIN,
+		"pressure relief no longer lowers the midfield pass bar")
 	assert_almost_eq(MatchPressurePlanning.pass_margin_for(0.0, true, "pass"),
 		MatchAIPlanning.PASS_FINAL_THIRD_MARGIN, 0.0001,
 		"the final third lost its flat pass bar")
@@ -134,7 +156,9 @@ func test_the_pressured_receipt_timer_fires_at_the_claim_floor() -> void:
 	opponent.pos = carrier.pos + Vector2(1.0, 0.0)
 	sheet.clock = 200.3
 	var early: bool = sheet.due(carrier)
-	sheet.clock = 200.36
+	sheet.clock = 200.4
+	var unconfirmed: bool = sheet.due(carrier)
+	sheet.clock = 200.3 + MatchPressurePlanning.PRESSURE_CONFIRM + 0.01
 	var late: bool = sheet.due(carrier)
 	assert_gte(float(pressure), MatchPressurePlanning.RECEIPT_PRESSURE,
 		"the fixture did not reach immediate pressure")
@@ -144,8 +168,57 @@ func test_the_pressured_receipt_timer_fires_at_the_claim_floor() -> void:
 		"an unpressed claim did not keep its normal wait")
 	assert_false(early,
 		"a carrier under pressure decided before 0.35 s since claiming")
+	assert_false(unconfirmed,
+		"brief pressure interrupted a carry before it was confirmed")
 	assert_true(late,
-		"a carrier coming under pressure never got the 0.35 s decision floor")
+		"a carrier coming under sustained pressure never got its early release")
+
+
+func test_new_pressure_interrupts_an_active_carry_after_the_control_floor() -> void:
+	var sheet := MatchCadenceSheet.new(4101)
+	var carrier := _cadence_player(1, 0, Vector2(60.0, 34.0))
+	var opponent := _cadence_player(2, 1, Vector2(90.0, 34.0))
+	sheet.players = [carrier, opponent]
+	sheet.tempo = 0.5
+	sheet.clock = 100.0
+	sheet.hold_after_receive(carrier)
+	assert_gt(sheet.wait_left(carrier), 1.0,
+		"an unpressed carrier did not get a normal open-play wait")
+	opponent.pos = carrier.pos + Vector2(2.5, 0.0)
+	sheet.clock = 100.2
+	assert_false(sheet.due(carrier),
+		"pressure interrupted a carry before the short control floor")
+	sheet.clock = 100.2 + MatchPressurePlanning.PRESSURE_CONFIRM - 0.01
+	assert_false(sheet.due(carrier),
+		"brief pressure interrupted a carry before it was confirmed")
+	sheet.clock = 100.2 + MatchPressurePlanning.PRESSURE_CONFIRM + 0.01
+	assert_true(sheet.due(carrier),
+		"confirmed pressure never interrupted the active carry cooldown")
+
+
+func test_sustained_pressure_caps_the_wait_across_a_carry() -> void:
+	var sheet := MatchCadenceSheet.new(4102)
+	var carrier := _cadence_player(1, 0, Vector2(60.0, 34.0))
+	var opponent := _cadence_player(2, 1, Vector2(62.5, 34.0))
+	sheet.players = [carrier, opponent]
+	sheet.tempo = 0.0
+	sheet.clock = 100.0
+	sheet.hold_after_receive(carrier)
+	sheet.clock += MatchPressurePlanning.RECEIPT_HOLD_CAP + 0.001
+	assert_true(sheet.due(carrier),
+		"a pressured receipt did not use the control floor")
+	var first_wait := sheet.wait_left(carrier)
+	assert_lte(first_wait, MatchPressurePlanning.PRESSURE_HOLD_CAP + 0.001,
+		"sustained pressure left a %0.2fs wait after the first decision" % first_wait)
+	sheet.clock += first_wait + 0.001
+	assert_true(sheet.due(carrier),
+		"sustained pressure never freed the next decision")
+	var second_wait := sheet.wait_left(carrier)
+	assert_lte(second_wait, MatchPressurePlanning.PRESSURE_HOLD_CAP + 0.001,
+		"sustained pressure stopped capping the wait after one decision")
+	assert_gte(MatchAIPlanning.decide_cadence(0.0, 0.0, false),
+		MatchPressurePlanning.PRESSURE_HOLD_CAP,
+		"the fixture cadence was not long enough to exercise the pressure cap")
 
 
 func test_the_cadence_reads_the_live_style_tempo() -> void:
@@ -228,32 +301,54 @@ func test_percentiles_read_the_sample() -> void:
 
 func test_the_gate_reads_bands_and_the_tail() -> void:
 	var envelope := PassVolumeCalibration.load_envelope()
+	var tail_min: int = int(envelope.get("gate", {}).get("tail_min", 1600))
 	var rows: Array = []
 	for i in range(40):
-		var combined := 800
+		var combined := 1150
 		if i < 5:
-			combined = 760
-		elif i >= 34:
-			combined = 999
+			combined = 980
 		rows.append({"combined": combined, "finished": true, "shots": 24, "goals": 3})
-	var clean := PassVolumeCalibration.metrics(rows, 1000)
+	var clean := PassVolumeCalibration.metrics(rows, tail_min)
 	assert_true(PassVolumeCalibration.passes(clean, envelope),
 		"a centred sample failed the envelope: %s"
 		% JSON.stringify(PassVolumeCalibration.checks(clean, envelope)))
 	var tailed: Array = rows.duplicate(true)
 	for i in range(4):
-		tailed[i]["combined"] = 1100
-	var burst := PassVolumeCalibration.metrics(tailed, 1000)
+		tailed[i]["combined"] = 1650
+	var burst := PassVolumeCalibration.metrics(tailed, tail_min)
 	assert_false(PassVolumeCalibration.passes(burst, envelope),
 		"four high-tail matches passed the 3-of-40 cap")
 	var flat: Array = []
 	for i in range(40):
-		flat.append({"combined": 1100 if i < 20 else 500, "finished": true})
-	var u_shape := PassVolumeCalibration.metrics(flat, 1000)
+		flat.append({"combined": 1450 if i < 20 else 850, "finished": true})
+	var u_shape := PassVolumeCalibration.metrics(flat, tail_min)
 	assert_false(PassVolumeCalibration.passes(u_shape, envelope),
 		"a U-shaped sample passed on its centred median")
 	var unfinished: Array = rows.duplicate(true)
 	unfinished[0]["finished"] = false
 	assert_false(PassVolumeCalibration.passes(
-		PassVolumeCalibration.metrics(unfinished, 1000), envelope),
+		PassVolumeCalibration.metrics(unfinished, tail_min), envelope),
 		"an unfinished match passed the sample gate")
+
+
+func test_dribble_targets_stay_inside_the_pitch() -> void:
+	var eng := MatchEngine.new(4310, "ENG-MUN1", "ENG-MCI1")
+	eng.phase = "play"
+	var plan = eng.brain.on_ball
+	var p = eng.outfield_of(0)[0]
+	for q in eng.players:
+		if q.team == 1:
+			q.sent_off = true
+	p.spd_max = 8.0
+	plan.decide_cd[p.id] = eng.clock + 2.0
+	var inset: float = MatchMovementParams.DRIBBLE_PITCH_INSET
+	p.pos = Vector2(10.0, 10.0)
+	plan._dribble(p, Vector2(-100.0, -100.0), 0.0)
+	assert_between(p.target.x, inset, eng.L - inset, "a dribble target crossed the goal line")
+	assert_between(p.target.y, inset, eng.W - inset, "a dribble target crossed the touchline")
+	p.pos = Vector2(eng.L - 10.0, eng.W - 10.0)
+	plan._dribble(p, Vector2(eng.L + 100.0, eng.W + 100.0), 0.0)
+	assert_between(p.target.x, inset, eng.L - inset,
+		"a dribble target crossed the far goal line")
+	assert_between(p.target.y, inset, eng.W - inset,
+		"a dribble target crossed the far touchline")
