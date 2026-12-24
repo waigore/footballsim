@@ -96,6 +96,15 @@
    ],
    "scope": "prizes",
    "owner": "conmebol-access"
+  },
+  {
+   "id": "C-CONM-10",
+   "text": "Live play advances every CONMEBOL competition: once all legs of a drawn round are played, every tie in it records a winner (the group stage completes on played fixtures), and a complete round's successor round is drawn, so Libertadores, Sudamericana and Recopa each end the season with a champion.",
+   "tiers": [
+    "A"
+   ],
+   "scope": "live",
+   "owner": "conmebol-access"
   }
  ]
 }

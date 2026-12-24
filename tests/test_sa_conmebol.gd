@@ -290,18 +290,18 @@ func test_the_group_stage_lays_out_eight_groups_of_four() -> void:
 	assert_gte(played_total, 1, "played group fixtures should tally onto the table")
 
 
-func test_the_registry_counts_the_nine_predicates() -> void:
+func test_the_registry_counts_the_ten_predicates() -> void:
 	var counts := ConstraintRegistry.counts("conmebol_access")
-	assert_eq(int(counts["total"]), 9, "the conmebol-access registry should hold nine predicates")
-	assert_eq(int(counts["checked"]), 9, "every tiered conmebol-access predicate is checked")
+	assert_eq(int(counts["total"]), 10, "the conmebol-access registry should hold ten predicates")
+	assert_eq(int(counts["checked"]), 10, "every tiered conmebol-access predicate is checked")
 	assert_eq(int(counts["deferred"]), 0, "no conmebol-access predicate is deferred")
 
 
 func test_the_oracle_names_its_scopes_and_ids() -> void:
 	for scope in ["access", "composition", "pots", "recopa", "reserve", "determinism",
-			"projection", "prizes"]:
+			"projection", "prizes", "live"]:
 		assert_true(ConmebolAccessConstraints.SCOPES.has(scope), "%s is not an oracle scope" % scope)
-	assert_eq(ConmebolAccessConstraints.checked_ids().size(), 8, "the oracle names eight scopes")
+	assert_eq(ConmebolAccessConstraints.checked_ids().size(), 9, "the oracle names nine scopes")
 
 
 func test_the_seeded_field_satisfies_every_scope() -> void:
@@ -484,3 +484,128 @@ func test_every_conmebol_mode_builds_through_the_mode_table() -> void:
 		var view: Dictionary = LeagueView.build(fake)
 		assert_false(view.is_empty(), "%s built no view" % mode)
 		assert_eq(str(view.get("screen", "")), mode, "%s view named another mode" % mode)
+
+
+func test_live_play_records_winners_and_draws_through_the_groups() -> void:
+	var season = _fresh("live_play")
+	_advance_live(season, "F1")
+	var legs := PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM league_fixture WHERE stage = 'F1' AND status <> 'played';")
+	assert_eq(int(legs.get("n", -1)), 0, "live play left an F1 leg unplayed")
+	for tie in TestConmebolMint.ties("LIB", "F1"):
+		assert_ne(str(tie["winner_club_id"]), "", "a live F1 tie has no winner")
+	assert_true(LeagueConmebol.has_stage("LIB", "F2"), "live play did not draw F2")
+	assert_eq(TestConmebolMint.ties("LIB", "F2").size(), 8, "F2 is not eight ties")
+	_advance_live(season, "F2")
+	_advance_live(season, "F3")
+	for round_id in ["F2", "F3"]:
+		var open := PLDatabase.row(
+			"SELECT COUNT(*) AS n FROM league_fixture WHERE stage = ? AND status <> 'played';",
+			[round_id])
+		assert_eq(int(open.get("n", 0)), 0, "%s legs were left unplayed" % round_id)
+	assert_true(LeagueConmebol.has_stage("LIB", "GS"), "the group stage was not drawn")
+	var gs := PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM league_fixture WHERE stage = 'GS' AND status <> 'played';")
+	assert_gt(int(gs.get("n", 0)), 0, "the group stage laid out no fixtures")
+
+
+func _advance_live(season, stage: String) -> void:
+	for _i in range(80):
+		var open := PLDatabase.row(
+			"SELECT COUNT(*) AS n FROM league_fixture WHERE stage = ? AND status <> 'played';",
+			[stage])
+		if int(open.get("n", 0)) == 0:
+			return
+		season.advance()
+
+
+func test_live_group_fixtures_simulate_as_table_matches() -> void:
+	var season = _fresh("live_groups")
+	var boot := ConmebolAccessConstraints.scan("live", {"enabled": true})
+	assert_true(bool(boot.get("ok", false)), "an untouched save breached the live oracle")
+	var leg := PLDatabase.row(
+		"SELECT * FROM league_fixture WHERE competition_id = 'LIB' AND stage = 'F1' "
+		+ "AND leg = 1 ORDER BY id LIMIT 1;")
+	assert_eq(LeagueUefaState.record_auto(season, leg, 2, 1).get("winner", ""), "",
+		"an unplayed F1 leg recorded a winner")
+	TestConmebolMint.until(season, "LIB", "GS")
+	assert_true(LeagueConmebol.has_stage("LIB", "GS"), "the group stage was not drawn")
+	assert_eq(LeagueConmebolKnockout._group_places("LIB", 5), [],
+		"a place beyond the group table should give nothing")
+	assert_eq(LeagueConmebol.table_stage("REC"), "", "the Recopa should have no table stage")
+	var rec := PLDatabase.row(
+		"SELECT * FROM league_fixture WHERE competition_id = 'REC' ORDER BY id LIMIT 1;")
+	assert_false(LeagueConmebol.is_table_fixture(rec), "a Recopa leg read as a table fixture")
+	var gs := PLDatabase.row(
+		"SELECT * FROM league_fixture WHERE competition_id = 'LIB' AND stage = 'GS' "
+		+ "ORDER BY id LIMIT 1;")
+	assert_true(LeagueConmebol.is_table_fixture(gs), "a group fixture did not read as a table")
+	assert_eq(LeagueUefaState.record_auto(season, gs, 2, 1), {},
+		"a group fixture recorded a tie result")
+	var sheet := MatchDeciderSheet.new()
+	sheet.score = [2, 1]
+	sheet.team_ids = [str(gs["home_club_id"]), str(gs["away_club_id"])]
+	assert_eq(LeagueUefaState.record_decider(season, gs, sheet), {},
+		"a group fixture recorded a decider result")
+	PLDatabase.execute("UPDATE league_fixture SET kickoff = ? WHERE competition_id = 'LIB' "
+		+ "AND stage = 'GS';", [season.save.current_date()])
+	season.advance()
+	var played := PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM league_fixture WHERE competition_id = 'LIB' "
+		+ "AND stage = 'GS' AND status = 'played';")
+	assert_gt(int(played.get("n", 0)), 0, "no live group fixture was played")
+	var row := PLDatabase.row(
+		"SELECT tie_winner FROM league_fixture WHERE competition_id = 'LIB' "
+		+ "AND stage = 'GS' AND status = 'played' ORDER BY id LIMIT 1;")
+	assert_eq(str(row.get("tie_winner", "")), "", "a group match was decided like a tie")
+	assert_gt(LeagueConmebol.alive("LIB"), 0, "the group stage lost its alive clubs")
+	var live := ConmebolAccessConstraints.scan("live", {"enabled": true})
+	assert_true(bool(live.get("ok", false)), "a live group stage breached the oracle: %s"
+		% JSON.stringify(live.get("breaches", [])))
+	PLDatabase.execute("DELETE FROM cup_round WHERE competition_id = 'LIB' AND round_id = 'F2';")
+	live = ConmebolAccessConstraints.scan("live", {"enabled": true})
+	var ids: Array = []
+	for breach in (live.get("breaches", []) as Array):
+		ids.append(str((breach as Dictionary).get("id", "")))
+	assert_true(ids.has("C-CONM-10"), "an undrawn successor round was not caught")
+
+
+func test_a_minted_season_runs_to_three_champions() -> void:
+	var season = _fresh("mint_champions")
+	TestConmebolMint.finish(season)
+	for cid in ["LIB", "SUD", "REC"]:
+		assert_ne(TestConmebolMint.champion(cid), "", "%s never crowned a champion" % cid)
+	assert_eq(TestConmebolMint.ties("SUD", "KOPO").size(), 8, "KOPO is not eight ties")
+	assert_eq(TestConmebolMint.ties("SUD", "R16").size(), 8, "SUD R16 is not eight ties")
+	var thirds := {}
+	var winners := {}
+	var runners := {}
+	for group_id in LeagueGroupFixtures.groups("LIB"):
+		var rows := LeagueGroupFixtures.table("LIB", str(group_id))
+		thirds[str(rows[2]["club_id"])] = true
+		winners[str(rows[0]["club_id"])] = true
+		runners[str(rows[1]["club_id"])] = true
+	for tie in TestConmebolMint.ties("SUD", "KOPO"):
+		assert_true(thirds.has(str(tie["home_club_id"])), "a KOPO home club is not a LIB third")
+	for tie in TestConmebolMint.ties("LIB", "R16"):
+		assert_true(runners.has(str(tie["home_club_id"])), "an R16 home club is not a runner-up")
+		assert_true(winners.has(str(tie["away_club_id"])), "an R16 away club is not a winner")
+		var leg2 := PLDatabase.row(
+			"SELECT home_club_id FROM league_fixture WHERE competition_id = 'LIB' "
+			+ "AND stage = 'R16' AND leg = 2 AND ((home_club_id = ? AND away_club_id = ?) "
+			+ "OR (home_club_id = ? AND away_club_id = ?));",
+			[str(tie["home_club_id"]), str(tie["away_club_id"]),
+				str(tie["away_club_id"]), str(tie["home_club_id"])])
+		assert_eq(str(leg2["home_club_id"]), str(tie["away_club_id"]),
+			"the group winner does not host leg 2")
+	var live := ConmebolAccessConstraints.scan("live", {"enabled": true})
+	assert_true(bool(live.get("ok", false)), "the live oracle breached: %s"
+		% JSON.stringify(live.get("breaches", [])))
+	PLDatabase.execute(
+		"UPDATE cup_tie SET winner_club_id = '' WHERE competition_id = 'LIB' "
+		+ "AND round_id = 'F1' AND tie_index = 0;")
+	live = ConmebolAccessConstraints.scan("live", {"enabled": true})
+	var ids: Array = []
+	for breach in (live.get("breaches", []) as Array):
+		ids.append(str((breach as Dictionary).get("id", "")))
+	assert_true(ids.has("C-CONM-10"), "a missing winner was not caught")

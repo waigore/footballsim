@@ -4,7 +4,7 @@ extends ConstraintDomain
 
 const DEFERRED := []
 const SCOPES := ["access", "composition", "pots", "recopa", "reserve", "determinism",
-	"projection", "prizes"]
+	"projection", "prizes", "live"]
 const DOMAIN := "conmebol-access"
 
 const ID_PLACES := "C-CONM-01"
@@ -16,6 +16,7 @@ const ID_RESERVE := "C-CONM-06"
 const ID_DETERMINISM := "C-CONM-07"
 const ID_PROJECTION := "C-CONM-08"
 const ID_PRIZES := "C-CONM-09"
+const ID_LIVE := "C-CONM-10"
 
 const BASE_ACCESS := {"BRA": [7, 6], "ARG": [6, 6],
 	"BOL": [4, 4], "CHI": [4, 4], "COL": [4, 4], "ECU": [4, 4],
@@ -49,6 +50,8 @@ static func scan(scope: String, ctx: Dictionary = {}) -> Dictionary:
 			found.append_array(_check_projection(ctx))
 		"prizes":
 			found.append_array(_check_prizes(ctx))
+		"live":
+			found.append_array(_check_live(ctx))
 	return _finish(scope, found)
 
 
@@ -250,6 +253,47 @@ static func _check_prizes(_ctx: Dictionary) -> Array:
 	return found
 
 
+static func _check_live(_ctx: Dictionary) -> Array:
+	var found: Array = []
+	for cid in LeagueConmebol.IDS:
+		var competition_id := str(cid)
+		var ids := LeagueConmebol.round_ids(competition_id)
+		for i in range(ids.size()):
+			var round_id := str(ids[i])
+			if not LeagueConmebol.has_stage(competition_id, round_id):
+				continue
+			if not _round_legs_played(competition_id, round_id):
+				continue
+			for tie in PLDatabase.rows(
+					"SELECT tie_index, winner_club_id FROM cup_tie "
+					+ "WHERE competition_id = ? AND round_id = ?;", [competition_id, round_id]):
+				if str(tie["winner_club_id"]) == "":
+					found.append(breach(ID_LIVE, "%s %s tie %s never recorded a winner"
+						% [competition_id, round_id, str(tie["tie_index"])]))
+			if i + 1 >= ids.size() or LeagueConmebol.has_stage(competition_id, str(ids[i + 1])):
+				continue
+			if not _successor_unblocked(competition_id, str(ids[i + 1])):
+				continue
+			found.append(breach(ID_LIVE, "%s %s is complete but %s was never drawn"
+				% [competition_id, round_id, str(ids[i + 1])]))
+	return found
+
+
+static func _round_legs_played(competition_id: String, round_id: String) -> bool:
+	var open := PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM league_fixture WHERE competition_id = ? AND stage = ? "
+		+ "AND status <> 'played';", [competition_id, round_id])
+	return int(open.get("n", 0)) == 0 and int(PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM league_fixture WHERE competition_id = ? AND stage = ?;",
+		[competition_id, round_id]).get("n", 0)) > 0
+
+
+static func _successor_unblocked(competition_id: String, next_round: String) -> bool:
+	if competition_id != "SUD" or next_round != "KOPO":
+		return true
+	return LeagueConmebol.stage_complete("LIB", LeagueConmebol.GROUP_STAGE)
+
+
 static func checked_ids() -> Array:
 	return SCOPES.map(func(scope: String) -> String:
 		match scope:
@@ -267,6 +311,8 @@ static func checked_ids() -> Array:
 				return ID_PROJECTION
 			"prizes":
 				return ID_PRIZES
+			"live":
+				return ID_LIVE
 		return ID_LIB)
 
 

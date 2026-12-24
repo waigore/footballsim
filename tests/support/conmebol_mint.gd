@@ -1,0 +1,68 @@
+class_name TestConmebolMint
+extends RefCounted
+
+
+static func goals(fixture_id: String, home: bool) -> int:
+	var h := absi(fixture_id.hash())
+	return (h % 4) if home else ((h / 4) % 3)
+
+
+static func force(season: LeagueSeason, fx: Dictionary) -> void:
+	var cid := str(fx.get("competition_id", ""))
+	var fixture_id := str(fx.get("id", ""))
+	var home := str(fx.get("home_club_id", ""))
+	var away := str(fx.get("away_club_id", ""))
+	var hg := goals(fixture_id, true)
+	var ag := goals(fixture_id, false)
+	if LeagueConmebol.is_table_fixture(fx):
+		season.record.report.save_result(fixture_id, hg, ag, home, away, null, cid)
+	else:
+		var tie := LeagueUefaState.record_auto(season, fx, hg, ag)
+		var pens: Variant = tie.get("pens", Vector2i(-1, -1))
+		var p := pens as Vector2i if pens is Vector2i else Vector2i(-1, -1)
+		season.record.report.save_result(fixture_id, hg, ag, home, away, null, cid,
+			p.x, p.y, bool(tie.get("extra_time", false)), str(tie.get("winner", "")))
+	LeagueUefaState.after_played(season, fx)
+
+
+static func play_open(season: LeagueSeason, stage: String = "") -> int:
+	var sql := "SELECT * FROM league_fixture WHERE status = 'pending' " \
+		+ "AND competition_id IN ('LIB', 'SUD', 'REC')"
+	var args: Array = []
+	if stage != "":
+		sql += " AND stage = ?"
+		args.append(stage)
+	var pending: Array = PLDatabase.rows(sql + " ORDER BY kickoff, leg, id;", args)
+	for fx in pending:
+		force(season, fx)
+	PLRepository.shared().invalidate()
+	return pending.size()
+
+
+static func until(season: LeagueSeason, competition_id: String, round_id: String) -> void:
+	var guard := 0
+	while guard < 80 and not LeagueConmebol.has_stage(competition_id, round_id):
+		guard += 1
+		if play_open(season) == 0 and LeagueConmebolState.pump(season) == 0:
+			break
+
+
+static func finish(season: LeagueSeason) -> void:
+	var guard := 0
+	while guard < 120:
+		guard += 1
+		if play_open(season) == 0 and LeagueConmebolState.pump(season) == 0:
+			break
+
+
+static func ties(competition_id: String, round_id: String) -> Array:
+	return PLDatabase.rows(
+		"SELECT * FROM cup_tie WHERE competition_id = ? AND round_id = ? ORDER BY tie_index;",
+		[competition_id, round_id])
+
+
+static func champion(competition_id: String) -> String:
+	var row := PLDatabase.row(
+		"SELECT winner_club_id FROM cup_tie WHERE competition_id = ? AND round_id = 'F' "
+		+ "AND winner_club_id <> '' LIMIT 1;", [competition_id])
+	return str(row.get("winner_club_id", ""))

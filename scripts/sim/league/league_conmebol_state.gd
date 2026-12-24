@@ -36,6 +36,12 @@ static func pump(season: LeagueSeason) -> int:
 					continue
 				if not _ready(competition_id, rid):
 					continue
+				if _knockout_round(competition_id, rid):
+					if draw_stage(season, competition_id, rid,
+							_pool_for(competition_id, rid)):
+						drawn += 1
+						moved = true
+					continue
 				var pool := _pool_for(competition_id, rid)
 				if pool.size() < 2:
 					continue
@@ -43,6 +49,10 @@ static func pump(season: LeagueSeason) -> int:
 					drawn += 1
 					moved = true
 	return drawn
+
+
+static func _knockout_round(competition_id: String, round_id: String) -> bool:
+	return LeagueConmebol.KNOCKOUT.has(round_id)
 
 
 static func _ready(competition_id: String, round_id: String) -> bool:
@@ -82,6 +92,10 @@ static func draw_stage(season: LeagueSeason, competition_id: String, round_id: S
 			+ "VALUES (?, 'club', ?, ?) ON CONFLICT(competition_id, member_kind, member_id) "
 			+ "DO UPDATE SET role = excluded.role;", binds)
 		return LeagueGroupStage.draw(season, competition_id)
+	if _knockout_round(competition_id, round_id):
+		var pairs := LeagueConmebolKnockout.pairs_for(season, competition_id, round_id)
+		if not pairs.is_empty():
+			return LeagueConmebolKnockout.install(season, competition_id, round_id, pairs)
 	return LeagueEuropeDraws.draw_stage(season, competition_id, round_id, pool)
 
 
@@ -109,6 +123,21 @@ static func after_played(season: LeagueSeason, fixture: Dictionary) -> void:
 	advance(season, competition_id, round_id)
 
 
+static func simulate_table(season: LeagueSeason, fixture: Dictionary, home_xi: Array,
+		away_xi: Array) -> Dictionary:
+	if season == null or not LeagueConmebol.is_table_fixture(fixture):
+		return {}
+	var home := str(fixture.get("home_club_id", ""))
+	var away := str(fixture.get("away_club_id", ""))
+	var conditions := LeagueCupTie.conditions_for(season, fixture)
+	conditions = PoissonModel.with_short_handicap(conditions, home_xi.size(), away_xi.size())
+	var seed := LeagueSeasonSim.seed_for(season, str(fixture.get("id", "")))
+	var score := PoissonModel.new(seed, home, away, str(conditions.get("weather", "clear")),
+		conditions, {}, home_xi, away_xi).sample()
+	return {"score": score, "extra": Vector2i.ZERO, "pens": Vector2i(-1, -1),
+		"extra_time": false, "winner": ""}
+
+
 static func record_auto(season: LeagueSeason, fixture: Dictionary,
 		home_goals: int, away_goals: int) -> Dictionary:
 	if LeagueContinental.confederation_of(str(fixture.get("competition_id", ""))) \
@@ -125,3 +154,10 @@ static func record_engine(season: LeagueSeason, fixture: Dictionary,
 	if LeagueContinental.confederation_of(competition_id) != LeagueContinental.CONMEBOL:
 		return {}
 	return LeagueCupTie.record_engine(season, fixture, engine)
+
+
+static func record_decider(season: LeagueSeason, fixture: Dictionary,
+		result: MatchDeciderSheet) -> Dictionary:
+	if season == null or LeagueConmebol.is_table_fixture(fixture):
+		return {}
+	return LeagueCupTie.record_decider(season, fixture, result)
