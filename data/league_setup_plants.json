@@ -1082,6 +1082,400 @@
           }
         ]
       }
+    },
+    {
+      "name": "a_custom_league_that_promotes_with_nothing_above",
+      "expected": [
+        "C-SETUP-11"
+      ],
+      "scope": "custom_competition",
+      "overrides": {
+        "custom_competition": {
+          "file": "8b1d3c4e-6f2a-4b7c-9d1e-3a5f7c9b2d40",
+          "patch": [
+            {
+              "path": [
+                "link"
+              ],
+              "value": {
+                "mode": "standalone"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a_custom_league_that_relegates_with_nothing_below",
+      "expected": [
+        "C-SETUP-11"
+      ],
+      "scope": "custom_competition",
+      "overrides": {
+        "custom_competition": {
+          "file": "8b1d3c4e-6f2a-4b7c-9d1e-3a5f7c9b2d40",
+          "patch": [
+            {
+              "path": [
+                "rules",
+                "relegation_places"
+              ],
+              "value": 2
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a_custom_league_short_of_participants",
+      "expected": [
+        "C-SETUP-11"
+      ],
+      "scope": "custom_competition",
+      "overrides": {
+        "custom_competition": {
+          "file": "8b1d3c4e-6f2a-4b7c-9d1e-3a5f7c9b2d40",
+          "patch": [
+            {
+              "path": [
+                "rules",
+                "clubs"
+              ],
+              "value": 8
+            },
+            {
+              "path": [
+                "rules",
+                "matchdays"
+              ],
+              "value": 14
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a_custom_league_listing_a_club_twice",
+      "expected": [
+        "C-SETUP-11"
+      ],
+      "scope": "custom_competition",
+      "overrides": {
+        "custom_competition": {
+          "file": "8b1d3c4e-6f2a-4b7c-9d1e-3a5f7c9b2d40",
+          "patch": [
+            {
+              "path": [
+                "participants",
+                2,
+                "club_id"
+              ],
+              "value": "SCO-STE1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a_custom_league_attached_above_the_bottom_tier",
+      "expected": [
+        "C-SETUP-11"
+      ],
+      "scope": "custom_competition",
+      "overrides": {
+        "custom_competition": {
+          "file": "8b1d3c4e-6f2a-4b7c-9d1e-3a5f7c9b2d40",
+          "patch": [
+            {
+              "path": [
+                "link",
+                "parent"
+              ],
+              "value": "L2"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a_custom_pyramid_that_loops",
+      "expected": [
+        "C-SETUP-11"
+      ],
+      "scope": "custom_competition",
+      "overrides": {
+        "custom_competition": {
+          "file": "8b1d3c4e-6f2a-4b7c-9d1e-3a5f7c9b2d40",
+          "patch": [
+            {
+              "path": [
+                "link",
+                "parent"
+              ],
+              "value": "custom:3c5e7a9b-1d2f-4a6c-8e0b-2d4f6a8c0e12"
+            }
+          ],
+          "others": [
+            {
+              "file": "3c5e7a9b-1d2f-4a6c-8e0b-2d4f6a8c0e12",
+              "patch": [
+                {
+                  "path": [
+                    "id"
+                  ],
+                  "value": "3c5e7a9b-1d2f-4a6c-8e0b-2d4f6a8c0e12"
+                },
+                {
+                  "path": [
+                    "link",
+                    "parent"
+                  ],
+                  "value": "custom:8b1d3c4e-6f2a-4b7c-9d1e-3a5f7c9b2d40"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a_custom_cup_whose_rounds_do_not_pair",
+      "expected": [
+        "C-SETUP-11"
+      ],
+      "scope": "custom_competition",
+      "overrides": {
+        "custom_competition": {
+          "file": "8b1d3c4e-6f2a-4b7c-9d1e-3a5f7c9b2d40",
+          "patch": [
+            {
+              "path": [
+                "kind"
+              ],
+              "value": "cup"
+            },
+            {
+              "path": [
+                "link"
+              ],
+              "value": {
+                "mode": "standalone"
+              }
+            },
+            {
+              "path": [
+                "rules"
+              ],
+              "value": {
+                "season_start": "2026-08-08",
+                "season_end": "2027-05-02",
+                "europe": {},
+                "entrants": {
+                  "SF": 3
+                },
+                "rounds": [
+                  {
+                    "id": "SF",
+                    "name": "Semi-finals",
+                    "legs": 1,
+                    "date": "2027-03-06",
+                    "ties": 2
+                  },
+                  {
+                    "id": "F",
+                    "name": "Final",
+                    "legs": 1,
+                    "date": "2027-04-24",
+                    "ties": 1
+                  }
+                ]
+              }
+            },
+            {
+              "path": [
+                "participants"
+              ],
+              "value": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a_custom_competition_from_a_newer_version",
+      "expected": [
+        "C-SETUP-11"
+      ],
+      "scope": "custom_competition",
+      "overrides": {
+        "custom_competition": {
+          "file": "8b1d3c4e-6f2a-4b7c-9d1e-3a5f7c9b2d40",
+          "patch": [
+            {
+              "path": [
+                "version"
+              ],
+              "value": 2
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a_custom_league_below_the_pyramid_keeping_continental_places",
+      "expected": [
+        "C-SETUP-11"
+      ],
+      "scope": "custom_competition",
+      "overrides": {
+        "custom_competition": {
+          "file": "8b1d3c4e-6f2a-4b7c-9d1e-3a5f7c9b2d40",
+          "patch": [
+            {
+              "path": [
+                "rules",
+                "ucl_places"
+              ],
+              "value": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a_custom_competition_file_whose_id_disagrees",
+      "expected": [
+        "C-SETUP-11"
+      ],
+      "scope": "custom_competition",
+      "overrides": {
+        "custom_competition": {
+          "file": "8b1d3c4e-6f2a-4b7c-9d1e-3a5f7c9b2d40",
+          "patch": [],
+          "others": [
+            {
+              "file": "0f0e0d0c-0b0a-4908-8706-050403020100",
+              "patch": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a_renamed_recoloured_custom_league",
+      "expected": [
+        "C-SETUP-11"
+      ],
+      "scope": "custom_competition",
+      "overrides": {
+        "custom_competition": {
+          "file": "8b1d3c4e-6f2a-4b7c-9d1e-3a5f7c9b2d40",
+          "patch": [
+            {
+              "path": [
+                "identity",
+                "name"
+              ],
+              "value": "Borders Premier"
+            },
+            {
+              "path": [
+                "identity",
+                "accent"
+              ],
+              "value": "#7a1f4c"
+            }
+          ]
+        }
+      },
+      "miss": true
+    },
+    {
+      "name": "a_custom_league_with_a_custom_league_below",
+      "expected": [
+        "C-SETUP-11"
+      ],
+      "scope": "custom_competition",
+      "overrides": {
+        "custom_competition": {
+          "file": "8b1d3c4e-6f2a-4b7c-9d1e-3a5f7c9b2d40",
+          "patch": [],
+          "others": [
+            {
+              "file": "6e8a0c2d-4f6b-4d8e-9a1c-3e5a7c9e1b24",
+              "patch": [
+                {
+                  "path": [
+                    "id"
+                  ],
+                  "value": "6e8a0c2d-4f6b-4d8e-9a1c-3e5a7c9e1b24"
+                },
+                {
+                  "path": [
+                    "identity",
+                    "code"
+                  ],
+                  "value": "BDL2"
+                },
+                {
+                  "path": [
+                    "link",
+                    "parent"
+                  ],
+                  "value": "custom:8b1d3c4e-6f2a-4b7c-9d1e-3a5f7c9b2d40"
+                },
+                {
+                  "path": [
+                    "rules",
+                    "clubs"
+                  ],
+                  "value": 5
+                },
+                {
+                  "path": [
+                    "rules",
+                    "promotion_places"
+                  ],
+                  "value": 0
+                },
+                {
+                  "path": [
+                    "participants"
+                  ],
+                  "value": [
+                    {
+                      "kind": "existing_club",
+                      "club_id": "SCO-PAR1",
+                      "claim": true
+                    },
+                    {
+                      "kind": "existing_club",
+                      "club_id": "SCO-LIV1",
+                      "claim": true
+                    },
+                    {
+                      "kind": "existing_club",
+                      "club_id": "SCO-DFA1",
+                      "claim": true
+                    },
+                    {
+                      "kind": "existing_club",
+                      "club_id": "SCO-RRFC1",
+                      "claim": true
+                    },
+                    {
+                      "kind": "existing_club",
+                      "club_id": "SCO-ICT1",
+                      "claim": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "miss": true
     }
   ]
 }
