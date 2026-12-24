@@ -34,6 +34,8 @@ static func rating(stats: Dictionary) -> float:
 
 
 static func record(summary: Dictionary) -> bool:
+	if LeagueLedger.bound():
+		return true
 	var players: Array = summary.get("players", [])
 	if players.is_empty():
 		return false
@@ -68,6 +70,8 @@ static func record(summary: Dictionary) -> bool:
 
 
 static func clear() -> void:
+	if LeagueLedger.bound():
+		return
 	PLDatabase.execute("DELETE FROM sim_player_stat;")
 	PLDatabase.execute("DELETE FROM sim_club_stat;")
 	PLRepository.shared().invalidate()

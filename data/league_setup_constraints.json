@@ -83,7 +83,7 @@
     },
     {
       "id": "C-SETUP-09",
-      "text": "After the placement rewrite no player of a replaced club, nor any of their season, career or sim stats, remains in the save, and each replaced slot is seated and contracted only to its custom manager.",
+      "text": "After the placement rewrite no player of a replaced club, nor any of their live simulated stat, archive, history or form rows, remains in the save, and each replaced slot is seated and contracted only to its custom manager.",
       "tiers": [
         "A",
         "B"
@@ -109,6 +109,16 @@
         "B"
       ],
       "scope": "custom_competition",
+      "owner": "league-setup"
+    },
+    {
+      "id": "C-SETUP-12",
+      "text": "Every created or migrated league save contains none of the real-world snapshot or unbound sandbox tables (season_stat, career_stat, table_row, fixture, sim_player_stat, sim_club_stat) and none of the snapshot provenance metadata keys (snapshot_date, source, ratings_source); in a bound save, market valuation's form multiplier reads only the save's simulated season stats and returns 1.0 when simulated appearances are zero.",
+      "tiers": [
+        "A",
+        "B"
+      ],
+      "scope": "save_isolation",
       "owner": "league-setup"
     }
   ]
