@@ -47,6 +47,14 @@ func after_all() -> void:
 	PLDatabase.reset()
 
 
+func _row(rows: Array, position: int) -> Dictionary:
+	for raw in rows:
+		var row: Dictionary = raw
+		if int(row.get("position", 0)) == position:
+			return row
+	return {}
+
+
 func test_danish_competition_labels_ship() -> void:
 	var short := {"DSL": "3F SUPERLIGA", "DSL2": "BETINIA LIGA", "DBP": "DBU POKALEN"}
 	for cid in short.keys():
@@ -56,6 +64,83 @@ func test_danish_competition_labels_ship() -> void:
 	for cid in narrow.keys():
 		assert_eq(str(LeagueChromePicker.NARROW_LABELS.get(cid, "")), str(narrow[cid]),
 			"%s has no narrow picker label" % cid)
+
+
+func test_the_table_bands_shift_with_the_danish_cup_winner() -> void:
+	var table: Array = season.record.standings.table("DSL")
+	assert_eq(DanishEuropePlayoff.band_positions(season), [3, 7],
+		"the default bands are not 3rd and 7th")
+	assert_eq(DanishEuropePlayoff.band_positions(season, str(table[0]["club_id"])), [4, 7],
+		"a top-three cup winner did not move the host to 4th")
+	assert_eq(DanishEuropePlayoff.band_positions(season, str(table[3]["club_id"])), [3, 7],
+		"a fourth-placed cup winner moved the host")
+	assert_eq(DanishEuropePlayoff.band_positions(season, str(table[6]["club_id"])), [3, 8],
+		"a 7th-placed cup winner did not move the guest to 8th")
+	var saved := str(season.save.meta.get("cups", ""))
+	season.save.put_meta("cups", "off")
+	assert_eq(DanishEuropePlayoff.band_positions(season), [4, 7],
+		"the cup-off bands did not move the host to 4th")
+	season.save.put_meta("cups", saved)
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO cup_tie (competition_id, round_id, tie_index, home_club_id, "
+		+ "away_club_id, winner_club_id, home_goals, away_goals, pens_home, pens_away, "
+		+ "extra_time, season_index) VALUES ('DBP', 'F', 0, ?, ?, ?, 1, 0, -1, -1, 0, 0);",
+		[str(table[6]["club_id"]), str(table[8]["club_id"]), str(table[6]["club_id"])])
+	assert_eq(DanishEuropePlayoff.band_positions(season), [3, 8],
+		"the live 7th-placed cup winner did not move the guest band")
+	PLDatabase.execute(
+		"DELETE FROM cup_tie WHERE competition_id = 'DBP' AND round_id = 'F';")
+
+
+func test_the_rules_projection_shows_the_danish_playoff_pair() -> void:
+	var projected := CompetitionProjection.project(season, "DSL")
+	assert_true(bool(projected.get("ok", false)), "the Superliga did not project")
+	var rows: Array = projected.get("rows", [])
+	assert_eq(rows.size(), 12, "the projection is not twelve clubs")
+	var first := _row(rows, 1)
+	var second := _row(rows, 2)
+	var third := _row(rows, 3)
+	var fourth := _row(rows, 4)
+	var seventh := _row(rows, 7)
+	assert_true(str(first.get("destination", "")).begins_with("UCL · Q2"),
+		"the champion is not in the Champions League: %s" % str(first.get("destination", "")))
+	assert_true(str(second.get("destination", "")).begins_with("UECL · Q2"),
+		"2nd is not in the Conference League: %s" % str(second.get("destination", "")))
+	assert_eq(str(third.get("destination", "")), "ECL PLAY-OFF (HOST)",
+		"3rd is not projected as the play-off host")
+	assert_eq(str(third.get("reason", "")), "HIGHEST FREE TOP-6",
+		"the host reason is not the highest free top-six")
+	assert_eq(str(fourth.get("destination", "")), "—",
+		"4th carries a destination in the default shape")
+	assert_eq(str(seventh.get("destination", "")), "ECL PLAY-OFF (GUEST)",
+		"7th is not projected as the play-off guest")
+	assert_eq(str(seventh.get("reason", "")), "QUALIFICATION WINNER",
+		"the guest reason is not the qualification winner")
+	var rows_by_id := {}
+	for raw in rows:
+		var row: Dictionary = raw
+		rows_by_id[str(row["club_id"])] = str(row.get("destination", ""))
+	var table: Array = season.record.standings.table("DSL")
+	var top_id := str(table[0]["club_id"])
+	var seventh_id := str(table[6]["club_id"])
+	var cup_top := CompetitionProjection.project(season, "DSL",
+		{"club_id": top_id, "rank": 1, "cups": {"DBP": "focus"}})
+	assert_eq(str(_row(cup_top.get("rows", []), 4).get("destination", "")),
+		"ECL PLAY-OFF (HOST)", "a 1st-placed cup winner did not move the host to 4th")
+	assert_eq(rows_by_id.size(), 12, "the projection lost a club")
+	var cup_seventh := CompetitionProjection.project(season, "DSL",
+		{"club_id": seventh_id, "rank": 7, "cups": {"DBP": "focus"}})
+	var seventh_row := _row(cup_seventh.get("rows", []), 7)
+	assert_true(str(seventh_row.get("destination", "")).begins_with("UEL · Q2"),
+		"the 7th-placed cup winner did not take the Europa League berth")
+	assert_eq(str(_row(cup_seventh.get("rows", []), 8).get("destination", "")),
+		"ECL PLAY-OFF (GUEST)", "a 7th-placed cup winner did not move the guest to 8th")
+	var off := CompetitionProjection.project(season, "DSL",
+		{"cups": {"DBP": "cascade"}})
+	assert_eq(str(_row(off.get("rows", []), 4).get("destination", "")),
+		"ECL PLAY-OFF (HOST)", "a cup off did not move the host to 4th")
+	assert_true(str(_row(off.get("rows", []), 2).get("destination", "")).begins_with("UEL · Q2"),
+		"a cup off did not hand the Europa League berth to 2nd")
 
 
 func test_the_rules_sheet_offers_the_danish_playoff_and_cup_chips() -> void:

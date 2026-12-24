@@ -87,6 +87,39 @@ static func pairing(places: Array, taken: Dictionary) -> Dictionary:
 	return {"host": host, "guest": guest, "walkover": host == ""}
 
 
+static func bands_for(order: Array, cup_winner: String, cups_on: bool = true) -> Dictionary:
+	var cup_pos := 0
+	for i in range(order.size()):
+		if str(order[i]) == cup_winner:
+			cup_pos = i + 1
+			break
+	var host := 4 if not cups_on or (cup_pos >= 1 and cup_pos <= 3) else 3
+	var guest := 8 if cup_pos == 7 else 7
+	return {"host": host, "guest": guest}
+
+
+static func band_positions(season: LeagueSeason = null, cup_winner: String = "") -> Array:
+	var active := season
+	if active == null:
+		active = LeagueSeason.active
+	if active == null or active.save == null or active.record == null:
+		return [] if season != null else [3, 7]
+	if not active.save.actives.has(LEAGUE):
+		return []
+	var table: Array = active.record.standings.table(LEAGUE)
+	if table.size() < CLUBS:
+		return []
+	var order: Array = []
+	for row in table:
+		order.append(str((row as Dictionary)["club_id"]))
+	var winner := cup_winner
+	if winner == "":
+		winner = LeagueCupState.winner(CUP)
+	var cups_on := LeagueCup.country_cups_enabled(active.save, "Denmark")
+	var marks := bands_for(order, winner, cups_on)
+	return [int(marks["host"]), int(marks["guest"])]
+
+
 static func build(season: LeagueSeason, cup_winner: String) -> Dictionary:
 	if not runs(season):
 		return {}
