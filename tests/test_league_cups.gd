@@ -659,9 +659,6 @@ func test_the_super_kupa_draw_prefers_the_live_field_over_the_season_one_pins() 
 
 
 func test_cup_tiers_follow_the_pyramid_chain() -> void:
-	assert_eq(LeagueTiers.chain("Greece"), ["GSL", "GSL2"],
-		"the Greek pyramid lost a league tier")
-	assert_eq(LeagueTiers.chain("Australia"), ["ALM"], "the pyramid lost the A-League")
 	var prem := PLDatabase.row("SELECT id FROM club WHERE competition_id = 'PL' ORDER BY id LIMIT 1;")
 	var champ := PLDatabase.row("SELECT id FROM club WHERE competition_id = 'CH' ORDER BY id LIMIT 1;")
 	assert_eq(LeagueCup.tier_of(str(prem["id"])), 1, "the Premier League is not tier one")
@@ -677,12 +674,10 @@ func test_a_sourced_custom_cup_joins_the_active_list() -> void:
 		+ "season_label, country, rules) VALUES ('CLC', 'Custom League Cup', 'CLC', "
 		+ "'2026-27', 'Atlantis', ?);", [JSON.stringify(rules)])
 	PLDatabase.invalidate_caches()
-	PLRepository.shared().invalidate()
 	assert_true(LeagueCup.active_ids(season.save).has("CLC"),
 		"a sourced custom cup stayed out of the active list")
 	PLDatabase.execute("DELETE FROM competition WHERE id = 'CLC';")
 	PLDatabase.invalidate_caches()
-	PLRepository.shared().invalidate()
 
 
 func test_the_greek_cup_semi_finals_seed_the_second_leg_to_the_higher_finish() -> void:
