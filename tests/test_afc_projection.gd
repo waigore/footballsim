@@ -103,6 +103,23 @@ func test_korea_and_australia_project_live_places() -> void:
 		"the New Zealand note was lost")
 
 
+func test_live_bands_survive_a_reload() -> void:
+	var season = _fresh("afc_proj_reload")
+	var stored: Variant = JSON.parse_string(str(PLDatabase.row(
+		"SELECT afc FROM league_rules WHERE competition_id = 'J1L';").get("afc", "")))
+	assert_true(stored is Dictionary and int((stored as Dictionary).get("ACLE", 0)) == 4,
+		"the live bands were not saved with the rules")
+	season.save.reload()
+	var afc: Dictionary = season.save.rules_for("J1L").get("afc", {})
+	assert_eq(int(afc.get("ACLE", 0)), 4, "a reload dropped the live ACLE places")
+	assert_eq(int(afc.get("ACLE PS", 0)), 1, "a reload dropped the live ACLE PS place")
+	assert_false(afc.has("ACLE PO"), "a reload restored the display-only play-off band")
+	var state := LeagueSeasonState.build(season).get("rules_by", {})
+	var rebuilt: Dictionary = (state.get("J1L", {}) as Dictionary).get("afc", {})
+	assert_eq(int(rebuilt.get("ACLE", 0)), 4, "the table state rebuilt stale J1 bands")
+	assert_false(rebuilt.has("ACLE PO"), "the table state rebuilt the old J1 band key")
+
+
 func test_afc_off_keeps_the_display_only_bands() -> void:
 	var season = _fresh("afc_proj_off")
 	season.save.put_meta("afc", "off")
