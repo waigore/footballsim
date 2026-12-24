@@ -90,8 +90,8 @@ func test_short_pools_are_topped_up_with_generated_clubs() -> void:
 	var lonely: Dictionary = catalogue.duplicate()
 	lonely["chains"] = {}
 	thin["catalogue"] = lonely
-	var super := CustomCompetitionTemplates.from_competition("CS",
+	var final_cup := CustomCompetitionTemplates.from_competition("CS",
 		CustomCompetitionTemplates.STANDALONE, 2, thin)
-	checked = CustomCompetitionSchema.validate(super, "", thin)
+	checked = CustomCompetitionSchema.validate(final_cup, "", thin)
 	assert_true(checked["ok"], str(checked["errors"]))
-	assert_eq(str(super["entrant_sources"][0]["kind"]), "explicit_clubs")
+	assert_eq(str(final_cup["entrant_sources"][0]["kind"]), "explicit_clubs")
