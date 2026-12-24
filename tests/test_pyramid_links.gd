@@ -6,11 +6,11 @@ const SEED := 2416
 const FUZZ_ITERATIONS := 60
 const CUSTOM := {
 	"CUA": {"kind": "league", "clubs": 18, "split_after": 22,
-		"pyramid": {"mode": "attach_below", "parent": "NL"}},
-	"CUB": {"kind": "league", "clubs": 10, "pyramid": {"mode": "standalone", "chain": "Atlantis"}},
-	"CUC": {"kind": "league", "clubs": 12, "pyramid": {"mode": "attach_below", "parent": "CUB"}},
-	"CUD": {"kind": "league", "clubs": 20, "pyramid": {"mode": "replace_tier", "replaces": "SB"}},
-	"CUE": {"kind": "league", "pyramid": {"mode": "attach_below", "parent": "PL"}},
+		"link": {"mode": "attach_below", "parent": "NL"}},
+	"CUB": {"kind": "league", "clubs": 10, "link": {"mode": "standalone", "chain": "Atlantis"}},
+	"CUC": {"kind": "league", "clubs": 12, "link": {"mode": "attach_below", "parent": "CUB"}},
+	"CUD": {"kind": "league", "clubs": 20, "link": {"mode": "replace_tier", "replaces": "SB"}},
+	"CUE": {"kind": "league", "link": {"mode": "attach_below", "parent": "PL"}},
 }
 
 var db_dir := ""
@@ -100,8 +100,10 @@ func test_the_overlay_previews_links_before_a_save_holds_them() -> void:
 	assert_eq(int((LeaguePyramidLinks.index()["NEW2"] as Dictionary)["tier"]), 1)
 	LeaguePyramidLinks.set_overlay([])
 	assert_false(LeaguePyramidLinks.chains().has("NEW1"), "the cleared overlay stuck")
-	assert_eq(LeaguePyramidLinks.link_of("X", {"pyramid": "standalone"}), {},
+	assert_eq(LeaguePyramidLinks.link_of("X", {"link": "standalone"}), {},
 		"a malformed link was accepted")
+	assert_eq(LeaguePyramidLinks.link_of("X", {"kind": "cup", "link": {"mode": "standalone"}}),
+		{}, "a cup joined a pyramid")
 
 
 func _base(rng: RandomNumberGenerator) -> Dictionary:

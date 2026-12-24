@@ -30,7 +30,7 @@ const BUILT_IN := {
 	"South Korea": ["KL1", "KL2"],
 }
 
-const KEY := "pyramid"
+const KEY := "link"
 const STANDALONE := "standalone"
 const ATTACH_BELOW := "attach_below"
 const REPLACE_TIER := "replace_tier"
@@ -82,7 +82,7 @@ static func stored_links() -> Array:
 	if PLDatabase.current_path() == "":
 		return out
 	for row in PLDatabase.rows(
-			"SELECT id, rules FROM competition WHERE rules LIKE ? ORDER BY id;", ["%\"pyramid\"%"]):
+			"SELECT id, rules FROM competition WHERE rules LIKE ? ORDER BY id;", ["%\"link\"%"]):
 		var parsed: Variant = JSON.parse_string(str(row.get("rules", "")))
 		if parsed is Dictionary:
 			var link := link_of(str(row["id"]), parsed)
@@ -93,7 +93,7 @@ static func stored_links() -> Array:
 
 static func link_of(competition_id: String, rules: Dictionary) -> Dictionary:
 	var raw: Variant = rules.get(KEY, null)
-	if not (raw is Dictionary):
+	if not (raw is Dictionary) or str(rules.get("kind", "league")) != "league":
 		return {}
 	var cell: Dictionary = raw
 	return {
