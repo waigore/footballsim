@@ -153,7 +153,10 @@ func test_no_club_is_duplicated_across_the_scottish_tiers_and_cup() -> void:
 
 
 func test_the_scottish_market_rows_match_the_agreed_values() -> void:
-	var rules := MarketRules.rules()
+	var parsed: Variant = JSON.parse_string(
+		FileAccess.get_file_as_string("res://data/market_rules.json"))
+	assert_true(parsed is Dictionary, "the market rules did not parse")
+	var rules: Dictionary = parsed
 	var revenue: Dictionary = rules.get("revenue", {})
 	var prize: Dictionary = rules.get("prize", {})
 	var multipliers: Dictionary = revenue.get("multiplier", {})
