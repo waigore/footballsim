@@ -56,6 +56,9 @@ func test_the_shipped_registry_resolves_to_the_built_in_chains() -> void:
 
 
 func test_shipped_rules_read_their_templates() -> void:
+	for cid in LeaguePyramidLinks.index().keys():
+		assert_true(LeagueRulesStore.shipped(str(cid)), "%s lost its template" % str(cid))
+	assert_false(LeagueRulesStore.shipped("NOPE"), "an unknown ID found a template")
 	assert_true(bool(LeagueRulesStore.declared("ALM").get("closed", false)),
 		"the A-League lost its closed flag")
 	assert_eq(int(LeagueRulesStore.declared("APD").get("promedio_years", 0)), 3)

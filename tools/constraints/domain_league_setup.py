@@ -24,7 +24,7 @@ from constraints_registry import ROOT, main_for  # noqa: E402
 
 REGIONS_PATH = ROOT / "data" / "league_regions.json"
 PLANTS_PATH = ROOT / "data" / "league_setup_plants.json"
-TIERS_PATH = ROOT / "scripts" / "data" / "league_tiers.gd"
+TIERS_PATH = ROOT / "scripts" / "data" / "league_pyramid_links.gd"
 SEED_PATH = ROOT / "data" / "pl_seed.sqlite"
 EXAMPLE_PATH = ROOT / "data" / "custom_club_example.json"
 FORMATIONS_PATH = ROOT / "scripts" / "data" / "formations.gd"
@@ -41,7 +41,7 @@ TIERS_RE = re.compile(r'"([^"]+)"\s*:\s*\[([^\]]*)\]')
 
 def chains() -> dict[str, list[str]]:
     source = TIERS_PATH.read_text(encoding="utf-8")
-    start = source.index("const TIERS")
+    start = source.index("const BUILT_IN")
     block = source[start:source.index("}", start)]
     out: dict[str, list[str]] = {}
     for country, body in TIERS_RE.findall(block):

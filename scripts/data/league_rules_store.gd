@@ -93,7 +93,7 @@ static func read(competition_id: String = "") -> Dictionary:
 
 static func shipped(competition_id: String) -> bool:
 	return LeagueRulesTemplates.TEMPLATES.has(competition_id) \
-		or LeagueRulesTemplatesCalendar.TEMPLATES.has(competition_id)
+		or LeagueRulesTemplates.template(competition_id) != LeagueRulesTemplates.DEFAULTS
 
 
 static func declared(competition_id: String) -> Dictionary:
