@@ -95,9 +95,13 @@ func player(player_id: String) -> Dictionary:
 	if row.is_empty():
 		return {}
 	var out := _player_row(row)
-	var season := PLDatabase.row("SELECT * FROM season_stat WHERE player_id = ?;", [player_id])
-	out["season"] = season
-	out["career"] = PLDatabase.row("SELECT * FROM career_stat WHERE player_id = ?;", [player_id])
+	if LeagueLedger.bound():
+		out["season"] = save_season_line(player_id)
+		out["career"] = save_career_line(player_id)
+	else:
+		var season := PLDatabase.row("SELECT * FROM season_stat WHERE player_id = ?;", [player_id])
+		out["season"] = season
+		out["career"] = PLDatabase.row("SELECT * FROM career_stat WHERE player_id = ?;", [player_id])
 	out["sim"] = sim_player(player_id)
 	_players[player_id] = out
 	return out
