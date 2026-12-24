@@ -4,10 +4,10 @@ extends RefCounted
 
 const FIELDS := {
 	"GFC": 50, "CZC": 48, "OFC": 64, "PP": 64, "CCO": 36, "CAU": 32, "CEC": 32, "CCH": 32,
-	"AUC": 32, "LEVC": 60, "KORC": 32, "SCUP": 52, "SLC": 27,
+	"AUC": 32, "LEVC": 60, "KORC": 32, "SCUP": 52, "SLC": 27, "DBP": 58,
 }
 const NO_SUPER_CUP := ["Czechia", "Austria", "Colombia", "Uruguay", "Ecuador", "Chile",
-	"Australia", "Japan", "South Korea"]
+	"Australia", "Japan", "South Korea", "Denmark"]
 
 
 static func cup_breaches() -> Array:
@@ -61,6 +61,59 @@ static func cup_breaches() -> Array:
 					% [cid, total, int(FIELDS[cid]), int(FIELDS[cid])]))
 	found.append_array(_host_breaches())
 	found.append_array(australia_cup_breaches())
+	found.append_array(danish_cup_breaches())
+	return found
+
+
+static func danish_cup_breaches() -> Array:
+	var found: Array = []
+	var dsl := {}
+	for row in PLDatabase.rows(
+			"SELECT id FROM club WHERE competition_id = ?;", ["DSL"]):
+		dsl[str(row["id"])] = true
+	for tie in PLDatabase.rows(
+			"SELECT home_club_id, away_club_id FROM cup_tie WHERE competition_id = 'DBP' "
+			+ "AND round_id = 'R2';"):
+		var home := str(tie["home_club_id"])
+		var away := str(tie["away_club_id"])
+		if dsl.has(home) and dsl.has(away):
+			found.append(SeasonGeometryConstraints.breach(
+				SeasonGeometryConstraints.ID_DANISH_CUP,
+				"DBP round 2 draws %s against %s" % [home, away]))
+	for round_id in ["QF", "SF"]:
+		for raw in PLDatabase.rows(
+				"SELECT * FROM cup_tie WHERE competition_id = 'DBP' AND round_id = ? "
+				+ "AND winner_club_id <> '';", [round_id]):
+			var tie: Dictionary = raw
+			var legs := PLDatabase.row(
+				"SELECT COUNT(*) AS n FROM league_fixture WHERE competition_id = 'DBP' "
+				+ "AND stage = ? AND id LIKE ?;",
+				[round_id, "cup-DBP-%s-%02d-%%" % [round_id, int(tie["tie_index"])]])
+			if int(legs.get("n", 0)) != 2:
+				found.append(SeasonGeometryConstraints.breach(
+					SeasonGeometryConstraints.ID_DANISH_CUP,
+					"DBP %s tie %d is not two legs" % [round_id, int(tie["tie_index"])]))
+			var home_goals := int(tie.get("home_goals", 0))
+			var away_goals := int(tie.get("away_goals", 0))
+			var pens := int(tie.get("pens_home", -1)) >= 0
+			if home_goals != away_goals:
+				if pens:
+					found.append(SeasonGeometryConstraints.breach(
+						SeasonGeometryConstraints.ID_DANISH_CUP,
+						"DBP %s tie %d went to penalties off a decided aggregate"
+						% [round_id, int(tie["tie_index"])]))
+				var want := str(tie["home_club_id"]) if home_goals > away_goals \
+					else str(tie["away_club_id"])
+				if str(tie["winner_club_id"]) != want:
+					found.append(SeasonGeometryConstraints.breach(
+						SeasonGeometryConstraints.ID_DANISH_CUP,
+						"DBP %s tie %d did not resolve on aggregate"
+						% [round_id, int(tie["tie_index"])]))
+			elif not pens:
+				found.append(SeasonGeometryConstraints.breach(
+					SeasonGeometryConstraints.ID_DANISH_CUP,
+					"DBP %s tie %d is level on aggregate with no shootout"
+					% [round_id, int(tie["tie_index"])]))
 	return found
 
 

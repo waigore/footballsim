@@ -18,6 +18,10 @@ static func active() -> LeagueSeasonCore:
 	return LeagueSeasonCore.active
 
 
+static func settle_payload(season: LeagueSeasonCore) -> Dictionary:
+	return SeasonSettle.build(season)
+
+
 static func crown_cups(season: LeagueSeasonCore, competition_ids: Array) -> void:
 	if season == null or season.save == null:
 		return

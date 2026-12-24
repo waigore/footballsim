@@ -893,7 +893,7 @@ func test_every_country_cup_pool_reads_through_its_own_builder() -> void:
 			[index, cid, str(row["id"]), str(row["name"]), pos + 1, 100 - pos])
 	PLDatabase.transaction("COMMIT;")
 	for country in ["England", "Spain", "Germany", "Italy", "Netherlands", "France",
-			"Portugal", "Belgium", "Scotland", "Turkey", "Greece"]:
+			"Portugal", "Belgium", "Scotland", "Turkey", "Greece", "Denmark"]:
 		var rows: Array = LeagueCupPoolRows.for_country(country, index, {}, {})
 		assert_gte(rows.size(), 2, "%s drew no cup pool rows" % country)
 	PLDatabase.execute("DELETE FROM season_archive WHERE season_index = ?;", [index])

@@ -1,8 +1,8 @@
 # Season geometry constraints
 
-The season's membership and access invariants live in one machine-readable
-registry, `data/season_geometry_constraints.json`, and one prose page that
-mirrors the wiki: `data/season_geometry_constraints.md`. Both change together.
+The season's membership and access invariants live in a registry,
+`data/season_geometry_constraints.json`, mirroring the wiki prose page
+`data/season_geometry_constraints.md`. Both change together.
 
 ## Shape
 
@@ -22,7 +22,7 @@ mirrors the wiki: `data/season_geometry_constraints.md`. Both change together.
   `data/constraint_ownership.json` (#676); an absent owner registry is
   `pending` until it lands.
 
-The domain has twenty-six predicates: league membership counts (`C-GEOM-01`),
+The domain has twenty-seven predicates: league membership counts (`C-GEOM-01`),
 one live European entry bar the drop-down (`C-GEOM-02`), a kept deepest-tier
 membership (`C-GEOM-03`), an equal-size promotion and relegation swap
 (`C-GEOM-04`), cup pool integrity (`C-GEOM-05`), cup hosting order
@@ -35,7 +35,8 @@ Norwegian and Polish ladders (`C-GEOM-13`–`15`), the closed league with finals
 (`C-GEOM-18`), the J2 play-off (`C-GEOM-19`), the Japanese cup pools
 (`C-GEOM-20`), the A-League's Asian places (`C-GEOM-21`), the K League play-off
 (`C-GEOM-22`), the Korea Cup pool (`C-GEOM-23`), the pyramid link registry
-(`C-GEOM-24`), rule-driven splits (`C-GEOM-25`) and sourced cups (`C-GEOM-26`).
+(`C-GEOM-24`), rule-driven splits (`C-GEOM-25`), sourced cups (`C-GEOM-26`) and Danish
+cup rounds (`C-GEOM-27`).
 
 ## Checker
 
