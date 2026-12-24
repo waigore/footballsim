@@ -2,9 +2,9 @@ class_name PortugalBTeams
 extends RefCounted
 
 
-const DROP_REASON := "SENIOR ENTERED THE TIER"
+const DROP_REASON := ReserveBTeams.POR_LABEL
 const SECOND := "LP2"
-const META := "por_dropped"
+const META := ReserveBTeams.POR_META
 const LOWER := "TDP"
 const LOWER_TIER := 3
 const SENIOR_LEAGUE := "LP1"
