@@ -9,7 +9,7 @@ const COUNTRY_KEYS := {
 	"FRA": "France", "NED": "Netherlands", "POR": "Portugal", "BRA": "Brazil",
 	"BEL": "Belgium", "SCO": "Scotland", "TUR": "Turkey", "GRE": "Greece",
 	"CZE": "Czechia", "NOR": "Norway", "AUT": "Austria",
-	"POL": "Poland", "COL": "Colombia", "URU": "Uruguay", "ECU": "Ecuador",
+	"POL": "Poland", "DEN": "Denmark", "COL": "Colombia", "URU": "Uruguay", "ECU": "Ecuador",
 	"CHI": "Chile", "JPN": "Japan", "KOR": "South Korea",
 }
 

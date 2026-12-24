@@ -253,3 +253,10 @@ func test_season_two_danish_entrants_come_from_live_results() -> void:
 		"the play-off winner is not a play-off entry")
 	assert_eq(str((uecl[playoff] as Dictionary).get("source", "")), "ECL PLAY-OFF WINNER",
 		"the play-off winner source is wrong")
+
+
+func test_danish_jobs_and_youth_read_denmark() -> void:
+	assert_eq(str(JobMint.COUNTRY_KEYS.get("DEN", "")), "Denmark",
+		"the job mint has no Danish name pool")
+	assert_eq(YouthIntake._nationality({"competition_id": "DSL", "country": "DEN"}), "Denmark",
+		"a Danish academy intake is not Danish")
