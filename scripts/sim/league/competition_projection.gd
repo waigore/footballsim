@@ -9,6 +9,7 @@ const DOMESTIC := ["PL", "CH", "L1", "L2", "NL", "LL", "LL2", "LL3", "LL4", "BL"
 	"ECU1", "ECU2", "CHI1", "CHI2", "ALM", "J1L", "J2L", "KL1", "KL2"]
 const UEFA_COMPETITIONS := ["UCL", "UEL", "UECL"]
 const CONMEBOL_COMPETITIONS := ["LIB", "SUD", "REC"]
+const AFC_COMPETITIONS := ["ACLE", "ACL2"]
 const EXCLUDED := ["RUS"]
 
 static func project(season: LeagueSeason, competition_id: String,
@@ -31,7 +32,8 @@ static func _read(season: LeagueSeason, competition_id: String,
 	}
 	if season == null or season.save == null:
 		return out
-	if UEFA_COMPETITIONS.has(competition_id) or CONMEBOL_COMPETITIONS.has(competition_id):
+	if UEFA_COMPETITIONS.has(competition_id) or CONMEBOL_COMPETITIONS.has(competition_id) \
+			or AFC_COMPETITIONS.has(competition_id):
 		return _project_continental(season, competition_id, overrides)
 	if not DOMESTIC.has(competition_id):
 		return out
@@ -112,6 +114,8 @@ static func _project_continental(season: LeagueSeason, competition_id: String,
 		out["notes"] = CompetitionProjectionConmebol.notes(season, competition_id)
 		out["ok"] = true
 		return out
+	if AFC_COMPETITIONS.has(competition_id):
+		return _project_afc_continental(season, competition_id, out)
 	if not LeagueEurope.runs(season.save):
 		out["banners"] = ["UEFA OFF IN THIS SAVE"]
 		out["ok"] = true
@@ -140,5 +144,20 @@ static func _project_continental(season: LeagueSeason, competition_id: String,
 	out["rows"] = rows
 	out["provisional"] = provisional
 	out["notes"] = ["ENTRY ROUNDS COME FROM THE LIVE SEASON + 1 ACCESS BINDING"]
+	out["ok"] = true
+	return out
+
+
+static func _project_afc_continental(season: LeagueSeason, competition_id: String,
+		out: Dictionary) -> Dictionary:
+	var rows: Array = []
+	for source in CompetitionProjectionAfcContinental.field(season, competition_id):
+		var entry: Dictionary = source
+		entry["name"] = LeagueUefa.club_name(str(entry["club_id"]))
+		entry["destination"] = "%s · %s" % [competition_id, str(entry["round_label"])]
+		entry["position"] = rows.size() + 1
+		rows.append(entry)
+	out["rows"] = rows
+	out["notes"] = CompetitionProjectionAfcContinental.notes(season, competition_id)
 	out["ok"] = true
 	return out

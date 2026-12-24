@@ -15,9 +15,19 @@ var save_path := ""
 
 class FakeState extends RefCounted:
 	var europe := {}
+	var rules := {"target": "", "club_id": "", "rank": 0, "cups": {}, "playoff": ""}
 
 
 class Fake extends RefCounted:
+	const MODE_TABLE := "table"
+	const MODE_RULES := "rules"
+	const MODE_EUROPE := "europe"
+	const MODE_EUROPE_STAGE := "europe_stage"
+	const MODE_CONMEBOL := "conmebol"
+	const MODE_CONMEBOL_STAGE := "conmebol_stage"
+	const MODE_AFC := "afc"
+	const MODE_AFC_STAGE := "afc_stage"
+
 	var season = null
 	var touch := false
 	var mode := "hub"
@@ -272,3 +282,97 @@ func test_the_actions_route_the_hub_stage_and_tabs() -> void:
 	assert_true(_ids(panel.items()).has("nav:afc"), "the drawer lost the AFC door")
 	assert_true(ResourceLoader.exists("res://assets/icons/league/afc.png"),
 		"the AFC drawer icon is missing")
+
+
+func _texts(node: Node) -> Array:
+	var out: Array = []
+	for child in node.get_children():
+		if child is Label:
+			out.append((child as Label).text)
+		out.append_array(_texts(child))
+	return out
+
+
+func test_the_qualification_door_opens_the_afc_rules() -> void:
+	var fake := _fake("afc_hub_rules", FRESH_SNAP)
+	fake.mode = fake.MODE_AFC
+	assert_true(LeagueRulesDoors.press(fake, "rules:qualification"),
+		"the hub QUALIFICATION chip did not answer")
+	assert_eq(fake.mode, fake.MODE_RULES, "QUALIFICATION did not open the rules screen")
+	assert_eq(str(fake.state.rules.get("target", "")), "ACLE",
+		"the AFC hub QUALIFICATION door opened another competition")
+	assert_ne(str(fake.state.rules.get("club_id", "")), "",
+		"the rules screen lost its focused club")
+	fake.mode = fake.MODE_AFC_STAGE
+	fake.state.europe["comp"] = "ACL2"
+	assert_true(LeagueRulesDoors.press(fake, "rules:competition:ACL2"),
+		"the stage QUALIFICATION chip did not answer")
+	assert_eq(str(fake.state.rules.get("target", "")), "ACL2",
+		"the ACL Two stage QUALIFICATION door opened another competition")
+	fake.mode = fake.MODE_AFC
+	fake.state.europe["comp"] = "ACL2"
+	assert_true(LeagueRulesDoors.press(fake, "rules:qualification"),
+		"the hub QUALIFICATION chip did not answer after the stage")
+	assert_eq(str(fake.state.rules.get("target", "")), "ACLE",
+		"the hub QUALIFICATION door followed a stale stage competition")
+
+
+func test_the_afc_rules_screen_builds_its_rounds_and_field() -> void:
+	var fake := _fake("afc_rules_screen", FRESH_SNAP)
+	fake.mode = fake.MODE_AFC
+	LeagueRulesDoors.press(fake, "rules:qualification")
+	var view: Dictionary = LeagueRulesSheet.new().view(fake)
+	var described: Dictionary = view.get("described", {})
+	assert_true(bool(described.get("ok", false)), "the AFC rules did not describe")
+	assert_true(str(described.get("title", "")).contains("AFC"),
+		"the rules screen named another competition: %s" % str(described.get("title", "")))
+	assert_eq(str(described.get("subtitle", "")), "AFC", "the rules lost the AFC subtitle")
+	assert_true((described.get("special", []) as Array).has(
+		"WEST AND EAST MEET ONLY IN THE CENTRALISED FINALS"),
+		"the ACL Elite rules lost the zone note")
+	var projected: Dictionary = view.get("projected", {})
+	assert_true(bool(projected.get("ok", false)), "the AFC rules did not project")
+	assert_eq((projected.get("rows", []) as Array).size(), 36,
+		"the ACLE rules screen lost its field")
+	for vp in [DESK, PHONE]:
+		fake.touch = vp == PHONE
+		view["touch"] = fake.touch
+		var items: Array = LeagueRulesSheet.new().layout(vp, view)
+		assert_eq(_of_kind(items, "rules_row").size(), 36,
+			"the ACLE rules screen lost a club row at %s" % vp)
+		assert_eq(_of_kind(items, "empty").size(), 0,
+			"the ACLE rules screen said it had no table at %s" % vp)
+		_assert_fits(items, vp, "AFC rules screen")
+	var acl2: Dictionary = CompetitionProjectionRules.describe(fake.season, "ACL2")
+	assert_true(bool(acl2.get("ok", false)), "ACL Two did not describe")
+	assert_eq(int((acl2.get("structure", {}) as Dictionary).get("groups", 0)), 8,
+		"ACL Two lost its eight groups")
+	var two: Dictionary = CompetitionProjection.project(fake.season, "ACL2")
+	assert_eq((two.get("rows", []) as Array).size(), 31,
+		"ACL Two lost its field")
+
+
+func test_the_continental_honours_podium_lists_both_afc_winners() -> void:
+	var fake := _fake("afc_hub_honours", DONE_SNAP)
+	var state: Dictionary = LeagueSeasonState.build(fake.season)
+	var continental: Array = state.get("continental", [])
+	var named := {}
+	for source in continental:
+		var row: Dictionary = source
+		named[str(row.get("id", ""))] = str(row.get("winner_name", ""))
+	for cid in LeagueAfc.IDS:
+		var champion := TestAfcMint.champion(str(cid))
+		assert_ne(champion, "", "%s crowned nobody" % cid)
+		assert_eq(str(named.get(str(cid), "")), LeagueUefa.club_name(champion),
+			"%s winner is not in the podium honours" % cid)
+	var view: Dictionary = LeaguePodiumView.build(fake, state, {})
+	assert_eq((view.get("continental", []) as Array).size(), continental.size(),
+		"the podium view dropped the continental honours")
+	var sheet := LeaguePodiumSheet.new()
+	sheet.layout(DESK, view)
+	var joined := "\n".join(PackedStringArray(_texts(sheet.body)))
+	assert_true(joined.contains("CONTINENTAL HONOURS"), "the podium lost its honours block")
+	for cid in LeagueAfc.IDS:
+		var champion := TestAfcMint.champion(str(cid))
+		assert_true(joined.contains(LeagueUefa.club_name(champion)),
+			"the podium lost the %s winner" % cid)
