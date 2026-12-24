@@ -41,7 +41,10 @@ static func seed_save(save: LeagueSave, plan: Array = []) -> Dictionary:
 		# gd-tools: no cover start
 		return {"ok": false, "error": "the contracts could not be written"}
 		# gd-tools: no cover end
+	var actives: Array = save.actives.duplicate()
+	save.actives.append_array(CustomCompetitionInstall.installed_cup_ids(save))
 	var money := MarketFinance.bootstrap(save)
+	save.actives = actives
 	if not bool(money.get("ok", false)):
 		# gd-tools: no cover start
 		return {"ok": false, "error": "the club finances could not be written"}

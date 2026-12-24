@@ -25,6 +25,23 @@ static func participant_custom_clubs(save: LeagueSave) -> Array:
 	return out
 
 
+static func installed_cup_ids(save: LeagueSave) -> Array:
+	var out: Array = []
+	if save == null:
+		return out
+	var parsed: Variant = JSON.parse_string(str(save.meta.get(
+		CustomCompetitionLoadCheck.META_KEY, "[]")))
+	if not parsed is Array:
+		return out
+	for raw in parsed:
+		if not raw is Dictionary:
+			continue
+		var entry: Dictionary = raw
+		if str(entry.get("kind", "")) != "league":
+			out.append(str(entry.get("competition_id", "")))
+	return out
+
+
 static func build_league_rules(doc: Dictionary, calendar_mode: String = "generated",
 		competition_id: String = "") -> Dictionary:
 	var cid := internal_id(competition_id if competition_id != "" \

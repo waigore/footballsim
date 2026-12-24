@@ -9,12 +9,10 @@ static var _bills := {}
 static func restate(club_id: String, money: Dictionary) -> bool:
 	if club_id == "" or not MarketFinance.available():
 		return false
-	return PLDatabase.execute("INSERT INTO club_finance (club_id, cash, reputation, "
-		+ "revenue_base, wage_budget) VALUES (?, ?, ?, ?, ?) ON CONFLICT(club_id) DO UPDATE SET "
-		+ "cash = excluded.cash, reputation = excluded.reputation, "
-		+ "revenue_base = excluded.revenue_base, wage_budget = excluded.wage_budget;",
-		[club_id, int(money["cash"]), int(money["reputation"]), int(money["revenue_base"]),
-			int(money["wage_budget"])])
+	return PLDatabase.execute("UPDATE club_finance SET cash = ?, reputation = ?, "
+		+ "revenue_base = ?, wage_budget = ? WHERE club_id = ?;",
+		[int(money["cash"]), int(money["reputation"]), int(money["revenue_base"]),
+			int(money["wage_budget"]), club_id])
 
 
 static func gate(club_id: String, form: float = 0.0) -> int:
