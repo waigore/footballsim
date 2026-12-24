@@ -61,7 +61,6 @@ static func run() -> void:
 	LeagueSaveSchema.add_column("season_penalty", "god", "TEXT NOT NULL DEFAULT ''")
 	LeagueSaveSchema.add_column("market_news", "points")
 	PLDatabase.transaction("COMMIT;")
-	LeagueSaveIsolation.strip()
 
 
 static func ensure(save: LeagueSave) -> void:

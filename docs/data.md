@@ -73,12 +73,16 @@ python tools/seed/seed.py pl-snapshot verify
 
 ## Manager systems
 
-`PL`, `LL`, `BL`, `SA` carry `preferred_formation` and `second_formation`;
-`systems` picks the mode of completed fixtures' ESPN `rosters[].formation`
-(≥20% runner-up over ≥5 samples), else the league label and `4-2-3-1`.
-`FORMATION_OVERRIDES` keeps authored shapes; lower leagues use the club id.
-Refresh is the [`update-pl-data-snapshot`](../.agents/skills/update-pl-data-snapshot/SKILL.md)
-agent task ([DR-20261123-01](https://github.com/waigore/footballsim/wiki/dr-20261123-01)).
+Top-flight (`PL`, `LL`, `BL`, `SA`) rows carry `preferred_formation` and
+`second_formation`. `systems` takes the mode of completed fixtures' ESPN
+`rosters[].formation` as preferred, with a ≥20% runner-up over ≥5 samples as
+second, else the league label and `4-2-3-1`. `FORMATION_OVERRIDES` keeps authored
+identities; lower leagues draw a stable system from the club id.
+
+Refresh is an agent task
+([`update-pl-data-snapshot`](../.agents/skills/update-pl-data-snapshot/SKILL.md));
+source policy: wiki
+[DR-20261123-01](https://github.com/waigore/footballsim/wiki/dr-20261123-01).
 
 ## Poisson scoring envelope
 
@@ -91,20 +95,16 @@ godot --headless --path . --script res://tools/sim/poisson_calibrate.gd
 
 ## Schema
 
-The seed ships 19 tables; saves keep identity and rules:
+| Table | Holds |
+|-------|-------|
+| `metadata` | `db_version`, `schema_version`, `season_label`, `snapshot_date`, `source`, `ratings_source`, `competition_ids` |
+| `competition`, `club` | Rules JSON; club identity, kit, chosen + preferred/second shape, style, `stub`/`tier`/`region`/`reserve_of` |
+| `competition_member` | Club/player ↔ competition membership: squads and cup pools |
+| `player` | Identity, role, ratings, keeper stats, `subs`, `extras`, `squad`, `ord` |
+| `table_row`, `fixture` | The 2026-27 table and every fixture, each with `competition_id` |
+| `season_stat`, `career_stat` | Real figures (`-1` = absent) |
+| `sim_player_stat`, `sim_club_stat` | The sim's own record, written after full time |
 
-| Kept in saves | Role |
-|---------------|------|
-| `metadata` (non-snapshot keys) | `db_version`, `schema_version`, `season_label`, `league_name`, `competition_ids`, `referee` |
-| `competition`, `club`, `competition_member`, `player` | Identity and starting world |
-| `club_zone`, `uefa_access_rank`, `conmebol_club_ranking`, `afc_club_order`, `uefa_club_prior`, `uefa_association_prior`, `uefa_rank_prior`, `promedio_prior` | Classification rules and starting priors |
-
-`LeagueSaveIsolation` drops six tables (`table_row`, `fixture`, `season_stat`,
-`career_stat`, `sim_player_stat`, `sim_club_stat`) and three metadata keys
-(`snapshot_date`, `source`, `ratings_source`) on create and v26→v27 migration,
-then `VACUUM`s. Unbound pages read the seed snapshot; saves show simulated
-records. `REAL FIXTURES` reads Season 1 pairs from the seed before writing
-the save; seasons 2+ generate. `PLRepository` hides snapshot doors while bound.
-Cards derive from `subs`; wiki
+`PLRepository` reads it. Cards derive from `subs`; wiki
 [player-attributes](https://github.com/waigore/footballsim/wiki/player-attributes)
 is the SoT.

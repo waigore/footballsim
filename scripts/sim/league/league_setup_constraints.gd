@@ -4,7 +4,7 @@ extends ConstraintDomain
 
 const DEFERRED := []
 const SCOPES := ["league_setup", "season_start", "continental", "custom_club",
-	"custom_competition", "save_isolation"]
+	"custom_competition"]
 const DOMAIN := "league_setup"
 
 const ID_REGION := "C-SETUP-01"
@@ -18,7 +18,6 @@ const ID_PLACEMENT := "C-SETUP-08"
 const ID_EXCISION := "C-SETUP-09"
 const ID_LOAD := "C-SETUP-10"
 const ID_COMPETITION := "C-SETUP-11"
-const ID_ISOLATION := "C-SETUP-12"
 
 static var assert_on_breach := false
 
@@ -39,46 +38,7 @@ static func scan(scope: String, ctx: Dictionary = {}) -> Dictionary:
 	found.append_array(_load_cases(ctx.get("load_cases", [])))
 	found.append_array(_custom_competitions(ctx.get("custom_competitions", []),
 		ctx.get("custom_club_ids", {})))
-	found.append_array(_save_isolation(ctx))
 	return _finish(scope, found)
-
-
-static func _save_isolation(ctx: Dictionary) -> Array:
-	var found: Array = []
-	var state: Dictionary = ctx.get("save_isolation", {}) \
-		if ctx.get("save_isolation") is Dictionary else {}
-	for raw in state.get("tables", []):
-		var table := str(raw)
-		if LeagueSaveIsolation.BANNED_TABLES.has(table):
-			found.append(breach(ID_ISOLATION, "the save still holds %s" % table))
-	for raw in state.get("meta", []):
-		var key := str(raw)
-		if LeagueSaveIsolation.BANNED_META.has(key):
-			found.append(breach(ID_ISOLATION, "the save still keeps metadata key %s" % key))
-	for raw in ctx.get("valuation_cases", []):
-		var case: Dictionary = raw if raw is Dictionary else {}
-		found.append_array(_valuation_case(case))
-	return found
-
-
-static func _valuation_case(case: Dictionary) -> Array:
-	var found: Array = []
-	var stats: Dictionary = case.get("stats", {}) if case.get("stats") is Dictionary else {}
-	var pos := str(case.get("pos", ""))
-	var mult := MarketValuation.form_mult(stats, pos)
-	var matches := int(stats.get("matches", stats.get("apps", 0)))
-	if bool(case.get("bound", true)):
-		if case.has("sim_apps") and matches != int(case["sim_apps"]):
-			found.append(breach(ID_ISOLATION,
-				"valuation form reads %d matches for %d simulated appearances"
-				% [matches, int(case["sim_apps"])]))
-		if matches <= 0 and absf(mult - 1.0) > 0.0001:
-			found.append(breach(ID_ISOLATION, "valuation form moved without simulated appearances"))
-		if case.has("expected_mult") \
-				and absf(mult - float(case["expected_mult"])) > 0.0001:
-			found.append(breach(ID_ISOLATION, "valuation form %.3f should be %.3f"
-				% [mult, float(case["expected_mult"])]))
-	return found
 
 
 static func _placements(cases: Array) -> Array:
@@ -308,7 +268,7 @@ static func registry_counts() -> Dictionary:
 
 static func checked_ids() -> Array:
 	return [ID_REGION, ID_FLOOR, ID_CUPS, ID_START, ID_CONTINENTAL, ID_CUSTOM,
-		ID_STATURE, ID_PLACEMENT, ID_EXCISION, ID_LOAD, ID_COMPETITION, ID_ISOLATION]
+		ID_STATURE, ID_PLACEMENT, ID_EXCISION, ID_LOAD, ID_COMPETITION]
 
 
 static func _finish(scope: String, found: Array) -> Dictionary:

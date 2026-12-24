@@ -4,8 +4,7 @@ extends RefCounted
 
 const DEFAULT_DIR := "user://saves"
 const EXT := ".sqlite"
-const SCHEMA_VERSION := 27
-const MIN_MIGRATE_VERSION := 26
+const SCHEMA_VERSION := 26
 const NEW_SAVE_MESSAGE := "This save predates the day-by-day clock. Start a new league."
 
 
@@ -34,51 +33,7 @@ static func create(name: String, rules: Dictionary, seed: int = 0,
 
 
 static func open(slug_or_path: String) -> LeagueSave:
-	LeagueSave.last_error = ""
-	var file := slug_or_path
-	if not file.ends_with(EXT):
-		file = dir.path_join(slug_or_path + EXT)
-	if not FileAccess.file_exists(file):
-		return null
-	if not PLDatabase.open_path(file):
-		return null
-	var save := LeagueSave.new()
-	save.path = file
-	save.slug = file.get_file().trim_suffix(EXT)
-	save.meta = save.read_meta()
-	if save.meta.is_empty():
-		PLDatabase.reset()
-		return null
-	if not save.theme_ready():
-		LeagueSave.last_error = NEW_SAVE_MESSAGE
-		PLDatabase.reset()
-		return null
-	var version := int(str(save.meta.get("db_version", "0")))
-	if version < MIN_MIGRATE_VERSION:
-		LeagueSave.last_error = NEW_SAVE_MESSAGE
-		PLDatabase.reset()
-		return null
-	var checked := CustomClubLoadCheck.run(save)
-	if not (checked["blocked"] as Array).is_empty():
-		LeagueSave.last_error = "Cannot open \"%s\": %s" % [LeagueSaveMeta.display_name(save),
-			CustomClubLoadCheck.message(checked["blocked"])]
-		PLDatabase.reset()
-		return null
-	CustomClubLoadCheck.remember(save, checked["drift"])
-	PLRepository.shared().invalidate()
-	if version != SCHEMA_VERSION:
-		LeagueSaveSchema.migrate()
-		if version < SCHEMA_VERSION:
-			save.put_meta("db_version", str(SCHEMA_VERSION))
-	save.actives = LeagueSaveSchema.valid(LeagueSaveSchema.active_from_disk())
-	save.rules_by = LeagueRules.read_all()
-	save.rules = save.rules_by.get(str(save.actives[0]),
-		LeagueRules.read(str(save.actives[0])))
-	LeagueSaveSchema.ensure_schema(save)
-	PLDatabase.execute(LeagueSaveDdlDevelopment.ROSTER_INDEX)
-	PlayerForm.scrub_retired()
-	LeagueSave.current = save
-	return save
+	return LeagueSaveBoot.open(slug_or_path)
 
 
 static func close() -> void:

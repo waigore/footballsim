@@ -2,8 +2,7 @@ class_name CustomClubRewrite
 extends RefCounted
 
 
-const STAT_TABLES := ["league_player_stat", "player_season_archive", "player_history",
-	"player_form"]
+const STAT_TABLES := ["season_stat", "career_stat", "sim_player_stat"]
 const PLAYER_COLUMNS := ["id", "club_id", "name", "number", "role", "pos", "ovr", "pac", "sho",
 	"pas", "dri", "def", "phy", "height", "gk_div", "gk_han", "gk_kic", "gk_ref", "gk_spd",
 	"squad", "ord", "age", "nationality", "date_of_birth", "subs", "extras", "ratings_matched",
@@ -117,17 +116,9 @@ static func _excise(slot: String) -> Array:
 	for row in PLDatabase.rows("SELECT id FROM player WHERE club_id = ?;", [slot]):
 		removed.append(str(row["id"]))
 	var owned := "(SELECT id FROM player WHERE club_id = ?)"
-	if PLDatabase.table_exists("league_player_stat"):
-		PLDatabase.execute("DELETE FROM league_player_stat WHERE player_id IN %s;" % owned,
-			[slot])
-	if PLDatabase.table_exists("player_season_archive"):
-		PLDatabase.execute("DELETE FROM player_season_archive WHERE player_id IN %s;" % owned,
-			[slot])
-	if PLDatabase.table_exists("player_history"):
-		PLDatabase.execute("DELETE FROM player_history WHERE player_id IN %s;" % owned,
-			[slot])
-	if PLDatabase.table_exists("player_form"):
-		PLDatabase.execute("DELETE FROM player_form WHERE player_id IN %s;" % owned, [slot])
+	PLDatabase.execute("DELETE FROM season_stat WHERE player_id IN %s;" % owned, [slot])
+	PLDatabase.execute("DELETE FROM career_stat WHERE player_id IN %s;" % owned, [slot])
+	PLDatabase.execute("DELETE FROM sim_player_stat WHERE player_id IN %s;" % owned, [slot])
 	PLDatabase.execute("DELETE FROM player WHERE club_id = ?;", [slot])
 	return removed
 

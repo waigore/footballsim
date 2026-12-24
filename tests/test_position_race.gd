@@ -7,7 +7,6 @@ const SEED := 2027
 
 var season: LeagueSeasonStateDoor = null
 var snapshot := {}
-var snapshot_position := 0
 
 
 func before_all() -> void:
@@ -17,8 +16,6 @@ func before_all() -> void:
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
 	snapshot = PositionRace.series("ENG-MUN1")
-	snapshot_position = int(PLDatabase.row(
-		"SELECT position FROM table_row WHERE club_id = 'ENG-MUN1';").get("position", 0))
 	season = LeagueSeasonStateDoor.create("Position Race", "generated", "fixture_days", SEED)
 
 func after_all() -> void:
@@ -34,7 +31,8 @@ func after_all() -> void:
 func test_the_snapshot_race_lands_on_the_shipped_table() -> void:
 	assert_false(snapshot.is_empty(), "the shipped season drew no race")
 	assert_eq(int(snapshot["clubs"]), 20, "the race lists the wrong club count")
-	assert_eq(int(snapshot["place"]), snapshot_position,
+	assert_eq(int(snapshot["place"]), int(PLDatabase.row(
+		"SELECT position FROM table_row WHERE club_id = 'ENG-MUN1';").get("position", 0)),
 		"the race's last day disagrees with the shipped table")
 	var dates := []
 	for day in snapshot["days"]:
