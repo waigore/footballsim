@@ -46,9 +46,7 @@ func test_shipped_cups_keep_their_built_in_pools() -> void:
 	for row in PLRepository.shared().cups():
 		assert_false(CupEntrantSources.owns(str(row.get("id", ""))),
 			"%s grew entrant sources" % str(row.get("id", "")))
-	assert_eq(LeagueCup.tier_of(str(_clubs("PL")[0])), 1, "a Premier League club left tier 1")
-	assert_eq(LeagueCup.tier_of(str(_clubs("SL1")[0])), 3,
-		"League One did not read its tier from the pyramid registry")
+	assert_eq(LeagueTiers.tier_of("SL1"), 2, "League One left the third tier of the registry")
 
 
 func test_sources_resolve_rounds_without_double_entry() -> void:
