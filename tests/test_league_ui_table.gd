@@ -1,101 +1,109 @@
-extends TestLeagueUiCase
+extends GdToolsTest
 
 
-func scratch_tag() -> String:
-	return "table"
+var rig: TestLeagueUiRig
+
+
+func before_all() -> void:
+	rig = TestLeagueUiRig.new(self, "table")
+	rig.setup()
+
+
+func after_all() -> void:
+	await rig.teardown()
 
 
 func test_the_hub_table_calendar_and_podium_draw() -> void:
-	game.menus.open_menu()
-	open_new_league()
+	rig.game.menus.open_menu()
+	rig.open_new_league()
 	await get_tree().process_frame
-	screen().queue_redraw()
+	rig.screen().queue_redraw()
 	await get_tree().process_frame
-	create_season_now()
-	assert_eq(screen().mode, MODE_HUB, "the draw walk could not create a season")
+	rig.create_season_now()
+	assert_eq(rig.screen().mode, rig.MODE_HUB, "the draw walk could not create a season")
 	await get_tree().process_frame
-	screen().queue_redraw()
+	rig.screen().queue_redraw()
 	await get_tree().process_frame
-	press_id("table")
+	rig.press_id("table")
 	await get_tree().process_frame
-	screen().queue_redraw()
+	rig.screen().queue_redraw()
 	await get_tree().process_frame
-	press_id("back")
-	press_id("calendar")
+	rig.press_id("back")
+	rig.press_id("calendar")
 	await get_tree().process_frame
-	screen().queue_redraw()
+	rig.screen().queue_redraw()
 	await get_tree().process_frame
-	for item in screen().buttons:
+	for item in rig.screen().buttons:
 		if str(item["kind"]) == "cell":
-			press_id(str(item["id"]))
+			rig.press_id(str(item["id"]))
 			break
 	await get_tree().process_frame
-	screen().queue_redraw()
+	rig.screen().queue_redraw()
 	await get_tree().process_frame
-	press_id("back")
-	var active := season()
+	rig.press_id("back")
+	var active := rig.season()
 	TestSeasonMint.mark_finished(active)
-	screen().pages.open_season(active)
+	rig.screen().pages.open_season(active)
 	await get_tree().process_frame
-	screen().queue_redraw()
+	rig.screen().queue_redraw()
 	await get_tree().process_frame
-	assert_eq(screen().mode, MODE_PODIUM, "the podium did not draw")
-	_leave_season()
-	assert_false(game.menus.league_active(), "the draw walk did not leave the league")
+	assert_eq(rig.screen().mode, rig.MODE_PODIUM, "the podium did not draw")
+	rig.leave_season()
+	assert_false(rig.game.menus.league_active(), "the draw walk did not leave the league")
 
 
 func test_keyboard_walks_the_league_and_respects_its_limits() -> void:
-	_open_hub()
-	var before := int(season().record.fixtures.played())
-	assert_true(screen().key(KEY_ENTER), "Enter did not press Continue")
-	LeagueBusy.tick(screen())
-	LeagueBusy.run_to_end(screen())
-	assert_gte(int(season().record.fixtures.played()), before, "Enter lost matches")
+	rig.open_hub()
+	var before := int(rig.season().record.fixtures.played())
+	assert_true(rig.screen().key(KEY_ENTER), "Enter did not press Continue")
+	LeagueBusy.tick(rig.screen())
+	LeagueBusy.run_to_end(rig.screen())
+	assert_gte(int(rig.season().record.fixtures.played()), before, "Enter lost matches")
 
 
-	assert_true(screen().key(KEY_ESCAPE), "Esc was not taken by the season")
-	LeagueBusy.tick(screen())
-	assert_true(screen().key(KEY_ESCAPE), "Esc was not taken at the root")
-	LeagueBusy.tick(screen())
-	assert_true(game.menus.league_active(), "Esc opened the main menu from the league")
-	assert_eq(screen().mode, MODE_HUB, "Esc did not land on the hub")
-	press_id("system")
-	press_id("sys:menu")
-	assert_false(game.menus.league_active(), "MAIN MENU left the league open")
-	assert_true(game.menus.active(), "MAIN MENU did not return to the main menu")
-	game.menus.open_menu()
-	open_new_league()
+	assert_true(rig.screen().key(KEY_ESCAPE), "Esc was not taken by the season")
+	LeagueBusy.tick(rig.screen())
+	assert_true(rig.screen().key(KEY_ESCAPE), "Esc was not taken at the root")
+	LeagueBusy.tick(rig.screen())
+	assert_true(rig.game.menus.league_active(), "Esc opened the main menu from the league")
+	assert_eq(rig.screen().mode, rig.MODE_HUB, "Esc did not land on the hub")
+	rig.press_id("system")
+	rig.press_id("sys:menu")
+	assert_false(rig.game.menus.league_active(), "MAIN MENU left the league open")
+	assert_true(rig.game.menus.active(), "MAIN MENU did not return to the main menu")
+	rig.game.menus.open_menu()
+	rig.open_new_league()
 	for i in range(30):
-		screen().key(KEY_A)
-	assert_lte(str(screen().state.wizard["name"]).length(), 24, "the name grew past its limit")
-	screen().key(KEY_BACKSPACE)
-	assert_true(str(screen().state.wizard["name"]).length() <= 24, "backspace broke the name")
-	assert_false(screen().key(KEY_TAB), "an unrelated key was taken")
+		rig.screen().key(KEY_A)
+	assert_lte(str(rig.screen().state.wizard["name"]).length(), 24, "the name grew past its limit")
+	rig.screen().key(KEY_BACKSPACE)
+	assert_true(str(rig.screen().state.wizard["name"]).length() <= 24, "backspace broke the name")
+	assert_false(rig.screen().key(KEY_TAB), "an unrelated key was taken")
 
 func test_the_month_doors_and_an_empty_day_draw() -> void:
-	_open_hub()
-	press_id("calendar")
-	var month := str(screen().current_view()["month"])
-	press_id("month:-1")
-	assert_ne(str(screen().current_view()["month"]), month, "the previous month door did nothing")
-	press_id("month:1")
-	assert_eq(str(screen().current_view()["month"]), month, "the next month door did not come back")
+	rig.open_hub()
+	rig.press_id("calendar")
+	var month := str(rig.screen().current_view()["month"])
+	rig.press_id("month:-1")
+	assert_ne(str(rig.screen().current_view()["month"]), month, "the previous month door did nothing")
+	rig.press_id("month:1")
+	assert_eq(str(rig.screen().current_view()["month"]), month, "the next month door did not come back")
 	var empty_day := ""
-	for item in screen().buttons:
+	for item in rig.screen().buttons:
 		if str(item["kind"]) == "cell" and int((item["info"] as Dictionary).get("n", 0)) == 0:
 			empty_day = str(item["id"])
 			break
 	if empty_day != "":
-		press_id(empty_day)
-		assert_eq(screen().state.day_fixtures.size(), 0, "an empty day listed fixtures")
+		rig.press_id(empty_day)
+		assert_eq(rig.screen().state.day_fixtures.size(), 0, "an empty day listed fixtures")
 	await get_tree().process_frame
-	screen().queue_redraw()
+	rig.screen().queue_redraw()
 	await get_tree().process_frame
-	press_id("back")
+	rig.press_id("back")
 
 func test_a_report_with_every_event_kind_draws() -> void:
-	_open_hub()
-	var season := season()
+	rig.open_hub()
+	var season := rig.season()
 	var fx: Dictionary = season.plan()[0]
 	var fixture_id := str(fx["id"])
 	season.record.report.save_result(fixture_id, 2, 1, "", "", season.record.standings)
@@ -107,169 +115,169 @@ func test_a_report_with_every_event_kind_draws() -> void:
 		{"fixture_id": fixture_id, "minute": 3, "kind": "yellow", "player_id": "", "club_id": str(fx["away_club_id"]), "detail": "C. Player"},
 		{"fixture_id": fixture_id, "minute": 4, "kind": "red", "player_id": "", "club_id": str(fx["away_club_id"]), "detail": "D. Player"},
 	])
-	screen().pages.open_season(season)
-	screen().pages.show_report(fixture_id)
-	assert_eq(screen().mode, MODE_REPORT, "the report did not open")
+	rig.screen().pages.open_season(season)
+	rig.screen().pages.show_report(fixture_id)
+	assert_eq(rig.screen().mode, rig.MODE_REPORT, "the report did not open")
 	await get_tree().process_frame
-	screen().queue_redraw()
+	rig.screen().queue_redraw()
 	await get_tree().process_frame
 	var kinds := {}
-	for item in screen().buttons:
+	for item in rig.screen().buttons:
 		if str(item["kind"]) == "event":
 			kinds[str((item["event"] as Dictionary).get("kind", ""))] = true
 	assert_true(kinds.has("red"), "the report lost the red card")
-	press_id("back")
-	_leave_season()
+	rig.press_id("back")
+	rig.leave_season()
 
 func test_table_rows_and_the_podium_door() -> void:
-	_open_hub()
-	press_id("table")
+	rig.open_hub()
+	rig.press_id("table")
 	var club_id := ""
-	for item in screen().buttons:
+	for item in rig.screen().buttons:
 		if str(item["kind"]) == "table_row":
 			club_id = str(item["id"])
 			break
 	assert_true(club_id != "", "the table laid out no club rows")
-	press_id(club_id)
-	assert_true(game.wiki_host.is_open(), "a club row did not open the team page")
-	game.wiki_host.screen.click("back")
-	assert_eq(screen().mode, MODE_TABLE, "the club row left the table")
-	press_id("back")
-	assert_eq(screen().mode, MODE_HUB, "Back did not leave the table")
-	TestSeasonMint.mark_finished(season())
-	screen().pages.open_season(season())
-	assert_eq(screen().mode, MODE_PODIUM, "a finished season did not land on the podium")
+	rig.press_id(club_id)
+	assert_true(rig.game.wiki_host.is_open(), "a club row did not open the team page")
+	rig.game.wiki_host.screen.click("back")
+	assert_eq(rig.screen().mode, rig.MODE_TABLE, "the club row left the table")
+	rig.press_id("back")
+	assert_eq(rig.screen().mode, rig.MODE_HUB, "Back did not leave the table")
+	TestSeasonMint.mark_finished(rig.season())
+	rig.screen().pages.open_season(rig.season())
+	assert_eq(rig.screen().mode, rig.MODE_PODIUM, "a finished season did not land on the podium")
 
 
-	press_id("stats")
-	press_id("stats:podium")
-	assert_eq(screen().mode, MODE_PODIUM, "the Stats podium door did not open")
-	assert_false(season().summary().is_empty(), "a complete season lost its summary")
-	press_id("table")
-	assert_eq(screen().mode, MODE_TABLE, "the podium table door did not open")
-	press_id("back")
-	season().save.set_status("in_progress")
-	screen().pages.open_season(season())
-	_leave_season()
+	rig.press_id("stats")
+	rig.press_id("stats:podium")
+	assert_eq(rig.screen().mode, rig.MODE_PODIUM, "the Stats podium door did not open")
+	assert_false(rig.season().summary().is_empty(), "a complete season lost its summary")
+	rig.press_id("table")
+	assert_eq(rig.screen().mode, rig.MODE_TABLE, "the podium table door did not open")
+	rig.press_id("back")
+	rig.season().save.set_status("in_progress")
+	rig.screen().pages.open_season(rig.season())
+	rig.leave_season()
 
 
 func test_the_table_row_opens_the_club_page_and_back_returns() -> void:
-	_open_hub()
-	press_id("table")
+	rig.open_hub()
+	rig.press_id("table")
 	var club_id := ""
-	for item in screen().buttons:
+	for item in rig.screen().buttons:
 		if str(item["kind"]) == "table_row":
 			club_id = str(item["id"])
 			break
 	assert_true(club_id != "", "the table laid out no club rows")
-	press_id(club_id)
-	assert_true(game.wiki_host.is_open(), "a table club row did not open the team page")
-	var landed: Dictionary = game.wiki_host.screen.current()
-	assert_eq(str(landed["page"]), TEAM, "the table row opened another page")
+	rig.press_id(club_id)
+	assert_true(rig.game.wiki_host.is_open(), "a table club row did not open the team page")
+	var landed: Dictionary = rig.game.wiki_host.screen.current()
+	assert_eq(str(landed["page"]), rig.TEAM, "the table row opened another page")
 	assert_eq(str(landed["id"]), club_id.substr(5), "the table row opened another club")
-	assert_false(game.menus.league_active(), "the season stayed painted under the page")
-	game.wiki_host.screen.click("back")
-	assert_true(game.menus.league_active(), "Back from the page did not give the season back")
-	assert_eq(screen().mode, MODE_TABLE, "Back from the page lost the table")
-	assert_true(game.paused, "the season resumed the match under it")
-	_leave_season()
-	assert_false(game.menus.league_active(), "MENU did not leave the season")
+	assert_false(rig.game.menus.league_active(), "the season stayed painted under the page")
+	rig.game.wiki_host.screen.click("back")
+	assert_true(rig.game.menus.league_active(), "Back from the page did not give the season back")
+	assert_eq(rig.screen().mode, rig.MODE_TABLE, "Back from the page lost the table")
+	assert_true(rig.game.paused, "the season resumed the match under it")
+	rig.leave_season()
+	assert_false(rig.game.menus.league_active(), "MENU did not leave the season")
 
 func test_a_phone_table_scrolls_by_drag_wheel_pan_and_keys() -> void:
-	_open_scroll_hub()
-	var saved: float = screen().ui_scale
-	_phone_scale()
-	press_id("table")
-	assert_true(screen().body.clip_contents, "the season body does not clip its content")
-	assert_gt(screen().body.max_scroll(), 0.0, "the table should overflow a phone viewport")
-	_drag(Vector2(400.0, 300.0), Vector2(400.0, 180.0))
-	assert_gt(screen().body.scroll, 0.0, "a finger drag did not scroll the table")
-	assert_eq(screen().mode, MODE_TABLE, "the drag clicked through a row")
-	screen().body.scroll_to(0.0)
-	var host = game.menus.league
+	rig.open_scroll_hub()
+	var saved: float = rig.screen().ui_scale
+	rig.phone_scale()
+	rig.press_id("table")
+	assert_true(rig.screen().body.clip_contents, "the season body does not clip its content")
+	assert_gt(rig.screen().body.max_scroll(), 0.0, "the table should overflow a phone viewport")
+	rig.drag(Vector2(400.0, 300.0), Vector2(400.0, 180.0))
+	assert_gt(rig.screen().body.scroll, 0.0, "a finger drag did not scroll the table")
+	assert_eq(rig.screen().mode, rig.MODE_TABLE, "the drag clicked through a row")
+	rig.screen().body.scroll_to(0.0)
+	var host = rig.game.menus.league
 	var wheel := InputEventMouseButton.new()
 	wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
 	wheel.pressed = true
 	host.handle_input(wheel, Vector2(400.0, 200.0))
-	assert_gt(screen().body.scroll, 0.0, "a wheel notch did not scroll the table")
-	screen().body.scroll_to(0.0)
+	assert_gt(rig.screen().body.scroll, 0.0, "a wheel notch did not scroll the table")
+	rig.screen().body.scroll_to(0.0)
 	var pan := InputEventPanGesture.new()
 	pan.delta = Vector2(0.0, 2.0)
 	host.handle_input(pan, Vector2.ZERO)
-	assert_gt(screen().body.scroll, 0.0, "a trackpad pan did not scroll the table")
-	assert_true(screen().key(KEY_END), "END was ignored")
-	assert_almost_eq(screen().body.scroll, screen().body.max_scroll(), 0.5, "END did not reach the last row")
-	assert_true(screen().key(KEY_HOME), "HOME was ignored")
-	assert_eq(screen().body.scroll, 0.0, "HOME did not return to the top")
-	assert_true(screen().key(KEY_PAGEDOWN), "PAGE DOWN was ignored")
-	assert_gt(screen().body.scroll, 0.0, "PAGE DOWN did not scroll")
-	press_id("back")
-	assert_eq(screen().mode, MODE_HUB, "BACK left the table")
-	assert_eq(screen().body.scroll, 0.0, "a new pose should start at the top")
-	screen().ui_scale = saved
-	screen().refresh()
+	assert_gt(rig.screen().body.scroll, 0.0, "a trackpad pan did not scroll the table")
+	assert_true(rig.screen().key(KEY_END), "END was ignored")
+	assert_almost_eq(rig.screen().body.scroll, rig.screen().body.max_scroll(), 0.5, "END did not reach the last row")
+	assert_true(rig.screen().key(KEY_HOME), "HOME was ignored")
+	assert_eq(rig.screen().body.scroll, 0.0, "HOME did not return to the top")
+	assert_true(rig.screen().key(KEY_PAGEDOWN), "PAGE DOWN was ignored")
+	assert_gt(rig.screen().body.scroll, 0.0, "PAGE DOWN did not scroll")
+	rig.press_id("back")
+	assert_eq(rig.screen().mode, rig.MODE_HUB, "BACK left the table")
+	assert_eq(rig.screen().body.scroll, 0.0, "a new pose should start at the top")
+	rig.screen().ui_scale = saved
+	rig.screen().refresh()
 
 func test_a_phone_table_keeps_its_head_and_names_the_rows_below() -> void:
-	_open_scroll_hub()
-	var saved: float = screen().ui_scale
-	_phone_scale()
-	press_id("table")
-	assert_true(screen().body.has_heads, "the scrollable table lost its sticky heads")
-	assert_true(screen().body.more_below(), "the phone table hid MORE BELOW")
+	rig.open_scroll_hub()
+	var saved: float = rig.screen().ui_scale
+	rig.phone_scale()
+	rig.press_id("table")
+	assert_true(rig.screen().body.has_heads, "the scrollable table lost its sticky heads")
+	assert_true(rig.screen().body.more_below(), "the phone table hid MORE BELOW")
 	var head := Rect2()
-	for item in screen().buttons:
+	for item in rig.screen().buttons:
 		if str(item["id"]) == "tbl:sort:points":
 			head = item["rect"]
 	assert_false(head == Rect2(), "the phone table laid out no points head")
-	var board: TableBoard = screen().sheets.book.table.board
+	var board: TableBoard = rig.screen().sheets.book.table.board
 	var at_rest: Array = board.sticky_rects()
-	screen().body.scroll_to(screen().body.max_scroll())
-	assert_false(screen().body.more_below(), "the cue outlived the last row")
+	rig.screen().body.scroll_to(rig.screen().body.max_scroll())
+	assert_false(rig.screen().body.more_below(), "the cue outlived the last row")
 	var scrolled: Array = board.sticky_rects()
 	for i in range(at_rest.size()):
-		assert_almost_eq((scrolled[i] as Rect2).position.y - screen().body.scroll,
+		assert_almost_eq((scrolled[i] as Rect2).position.y - rig.screen().body.scroll,
 			(at_rest[i] as Rect2).position.y, 0.5, "a head scrolled away")
-	press(head.get_center())
-	assert_eq(screen().sheets.book.table.order.key, "points", "a pinned head press did not sort")
-	screen().ui_scale = saved
-	screen().refresh()
-	_leave_season()
+	rig.press(head.get_center())
+	assert_eq(rig.screen().sheets.book.table.order.key, "points", "a pinned head press did not sort")
+	rig.screen().ui_scale = saved
+	rig.screen().refresh()
+	rig.leave_season()
 
 
 func test_a_row_scrolled_into_view_is_the_one_that_opens() -> void:
-	_open_scroll_hub()
-	var saved: float = screen().ui_scale
-	_phone_scale()
-	press_id("table")
+	rig.open_scroll_hub()
+	var saved: float = rig.screen().ui_scale
+	rig.phone_scale()
+	rig.press_id("table")
 	var last_id := ""
 	var last_bottom := 0.0
-	for item in screen().buttons:
+	for item in rig.screen().buttons:
 		if str(item["id"]).begins_with("club:"):
 			last_id = str(item["id"])
 			last_bottom = (item["rect"] as Rect2).end.y
 	assert_true(last_id != "", "the table laid out no clubs")
-	assert_gt(last_bottom, screen().body.position.y + screen().body.size.y,
+	assert_gt(last_bottom, rig.screen().body.position.y + rig.screen().body.size.y,
 		"the last club should start below the fold")
-	screen().body.scroll_to(screen().body.max_scroll())
+	rig.screen().body.scroll_to(rig.screen().body.max_scroll())
 	var target: Dictionary = {}
-	for item in screen().buttons:
+	for item in rig.screen().buttons:
 		if str(item["id"]) == last_id:
 			target = item
 	assert_false(target.is_empty(), "the last club vanished after the scroll")
 	if target.is_empty():
-		screen().ui_scale = saved
+		rig.screen().ui_scale = saved
 		return
 	assert_lte((target["rect"] as Rect2).end.y,
-		screen().body.position.y + screen().body.size.y + 0.5, "the last club is still under the footer")
-	press((target["rect"] as Rect2).get_center())
-	assert_true(game.wiki_host.is_open(), "the scrolled club row did not open its page")
-	var landed: Dictionary = game.wiki_host.screen.current()
-	assert_eq(str(landed["page"]), TEAM, "the scrolled row opened another page")
+		rig.screen().body.position.y + rig.screen().body.size.y + 0.5, "the last club is still under the footer")
+	rig.press((target["rect"] as Rect2).get_center())
+	assert_true(rig.game.wiki_host.is_open(), "the scrolled club row did not open its page")
+	var landed: Dictionary = rig.game.wiki_host.screen.current()
+	assert_eq(str(landed["page"]), rig.TEAM, "the scrolled row opened another page")
 	assert_eq(str(landed["id"]), last_id.substr(5), "the scrolled row opened another club")
-	game.wiki_host.screen.click("close")
-	assert_eq(screen().mode, MODE_TABLE, "closing the page left the table")
-	screen().ui_scale = saved
-	screen().refresh()
+	rig.game.wiki_host.screen.click("close")
+	assert_eq(rig.screen().mode, rig.MODE_TABLE, "closing the page left the table")
+	rig.screen().ui_scale = saved
+	rig.screen().refresh()
 
 func test_the_body_clamps_its_scroll_to_the_content() -> void:
 	var body := LeagueBody.new()
@@ -283,106 +291,106 @@ func test_the_body_clamps_its_scroll_to_the_content() -> void:
 
 
 func test_the_table_remembers_its_mode_in_the_save() -> void:
-	_open_scroll_hub()
-	var slug := str(season().save.slug)
-	press_id("table")
-	var view = screen().sheets.book.table
+	rig.open_scroll_hub()
+	var slug := str(rig.season().save.slug)
+	rig.press_id("table")
+	var view = rig.screen().sheets.book.table
 	assert_eq(view.mode, LeagueTableView.FULL, "a desktop sheet did not open the full table")
 	var heads := 0
-	for item in screen().buttons:
+	for item in rig.screen().buttons:
 		if str(item["kind"]) == "head":
 			heads += 1
 	assert_eq(heads, 22, "the full header lost a column")
-	press_id("tbl:mode:compact")
+	rig.press_id("tbl:mode:compact")
 	assert_eq(view.mode, LeagueTableView.COMPACT, "the mode door did not switch to compact")
-	var stored: Dictionary = season().save.read_meta()
+	var stored: Dictionary = rig.season().save.read_meta()
 	assert_eq(str(stored.get("table_mode", "")), "compact", "the mode was not written to the save")
-	press_id("back")
-	season().close()
-	var reopened := reopen(slug)
+	rig.press_id("back")
+	rig.season().close()
+	var reopened := rig.reopen(slug)
 	assert_not_null(reopened, "the save did not reopen")
-	screen().pages.open_season(reopened)
-	press_id("table")
+	rig.screen().pages.open_season(reopened)
+	rig.press_id("table")
 	assert_eq(view.mode, LeagueTableView.COMPACT, "the reopened season forgot its table reading")
 	heads = 0
-	for item in screen().buttons:
+	for item in rig.screen().buttons:
 		if str(item["kind"]) == "head":
 			heads += 1
 	assert_eq(heads, 10, "the compact header should be #, club and the whole overall record")
-	press_id("back")
-	_leave_season()
+	rig.press_id("back")
+	rig.leave_season()
 
 
 func test_a_table_header_sorts_and_keeps_the_official_place() -> void:
-	_open_scroll_hub()
-	press_id("continue")
-	if screen().mode == MODE_REPORT:
-		press_id("back")
-	press_id("table")
-	press_id("tbl:sort:club")
+	rig.open_scroll_hub()
+	rig.press_id("continue")
+	if rig.screen().mode == rig.MODE_REPORT:
+		rig.press_id("back")
+	rig.press_id("table")
+	rig.press_id("tbl:sort:club")
 	var names: Array = []
-	for item in screen().buttons:
+	for item in rig.screen().buttons:
 		if str(item["kind"]) == "table_row":
 			var row: Dictionary = item["row"]
 			names.append(str(row["club_name"]))
-			assert_eq(str(item["zone"]), default_zone(int(row["position"])),
+			assert_eq(str(item["zone"]), rig.default_zone(int(row["position"])),
 				"a zone band left its official place")
 	assert_eq(names.size(), 20, "the sorted table lost rows")
 	var expected := names.duplicate()
 	expected.sort()
 	assert_eq(names, expected, "the rows are not in club order")
-	press_id("tbl:sort:club")
+	rig.press_id("tbl:sort:club")
 	var reversed: Array = []
-	for item in screen().buttons:
+	for item in rig.screen().buttons:
 		if str(item["kind"]) == "table_row":
 			reversed.append(str((item["row"] as Dictionary)["club_name"]))
 	expected.reverse()
 	assert_eq(reversed, expected, "the second tap did not reverse the sort")
-	var stored: Dictionary = season().save.read_meta()
+	var stored: Dictionary = rig.season().save.read_meta()
 	assert_eq(str(stored.get("table_sort", "")), "club", "the sort was not written to the save")
 	assert_eq(str(stored.get("table_dir", "")), "desc", "the direction was not written to the save")
-	press_id("back")
-	press_id("table")
-	assert_eq(screen().sheets.book.table.order.key, "club", "the table forgot its sort")
-	assert_eq(screen().sheets.book.table.order.dir, -1, "the table forgot its direction")
-	press_id("back")
-	_leave_season()
+	rig.press_id("back")
+	rig.press_id("table")
+	assert_eq(rig.screen().sheets.book.table.order.key, "club", "the table forgot its sort")
+	assert_eq(rig.screen().sheets.book.table.order.dir, -1, "the table forgot its direction")
+	rig.press_id("back")
+	rig.leave_season()
 
 
 func test_the_full_table_pans_sideways_on_a_phone() -> void:
-	_open_scroll_hub()
-	var saved: float = screen().ui_scale
-	_phone_scale()
-	press_id("table")
-	var view = screen().sheets.book.table
+	rig.open_scroll_hub()
+	var saved: float = rig.screen().ui_scale
+	rig.phone_scale()
+	rig.press_id("table")
+	var view = rig.screen().sheets.book.table
 	assert_eq(view.mode, LeagueTableView.COMPACT, "a phone did not open the compact table")
-	press_id("tbl:mode:full")
+	rig.press_id("tbl:mode:full")
 	assert_eq(view.mode, LeagueTableView.FULL, "the mode door did not switch to full")
-	assert_gt(screen().body.max_hscroll(), 0.0, "the full table should be wider than the phone")
-	_drag(Vector2(500.0, 250.0), Vector2(300.0, 250.0))
-	assert_gt(screen().body.hscroll, 0.0, "a sideways drag did not pan the table")
-	assert_eq(screen().mode, MODE_TABLE, "the sideways drag clicked through a row")
-	press_id("tbl:mode:compact")
+	assert_gt(rig.screen().body.max_hscroll(), 0.0, "the full table should be wider than the phone")
+	rig.drag(Vector2(500.0, 250.0), Vector2(300.0, 250.0))
+	assert_gt(rig.screen().body.hscroll, 0.0, "a sideways drag did not pan the table")
+	assert_eq(rig.screen().mode, rig.MODE_TABLE, "the sideways drag clicked through a row")
+	rig.press_id("tbl:mode:compact")
 	assert_eq(view.mode, LeagueTableView.COMPACT, "the mode door did not come back to compact")
-	assert_eq(screen().body.max_hscroll(), 0.0, "the compact table should fit the phone")
-	press_id("back")
-	screen().ui_scale = saved
-	screen().refresh()
-	_leave_season()
+	assert_eq(rig.screen().body.max_hscroll(), 0.0, "the compact table should fit the phone")
+	rig.press_id("back")
+	rig.screen().ui_scale = saved
+	rig.screen().refresh()
+	rig.leave_season()
 
 
 func test_the_hub_date_reveals_its_weekday_on_hover() -> void:
-	_open_scroll_hub()
-	screen().queue_redraw()
+	rig.open_scroll_hub()
+	rig.screen().queue_redraw()
 	await get_tree().process_frame
 	var zone: Dictionary = {}
-	for z in screen().hints.zones:
+	for z in rig.screen().hints.zones:
 		zone = z
 	assert_false(zone.is_empty(), "the hub painted no date")
 	var date := str(zone["date"])
-	screen().mouse = (zone["rect"] as Rect2).get_center()
-	assert_eq(str(screen().tooltip.zone_at().get("date", "")), date,
+	rig.screen().mouse = (zone["rect"] as Rect2).get_center()
+	assert_eq(str(rig.screen().tooltip.zone_at().get("date", "")), date,
 		"a hovered hub date did not reach the overlay")
-	assert_eq(FixtureCalendar.day_label(date), str(season().state()["day"]),
+	assert_eq(FixtureCalendar.day_label(date), str(rig.season().state()["day"]),
 		"the hub date and the season clock disagree")
-	_leave_season()
+	rig.leave_season()

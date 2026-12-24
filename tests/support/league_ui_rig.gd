@@ -1,7 +1,9 @@
-class_name TestLeagueUiCase
-extends GdToolsTest
+class_name TestLeagueUiRig
+extends RefCounted
 
 
+var t: GdToolsTest
+var tag := ""
 var SAVE_DIR := ""
 var CACHE_DIR := ""
 var PREFS := ""
@@ -16,8 +18,11 @@ const MODE_REPORT := LeagueModes.MODE_REPORT
 var game = null
 var open_ready := false
 
-func scratch_tag() -> String:
-	return "issue58"
+
+func _init(test: GdToolsTest, scratch: String = "issue58") -> void:
+	t = test
+	tag = scratch
+
 
 
 func season() -> LeagueSeason:
@@ -32,40 +37,40 @@ func default_zone(position: int) -> String:
 	return LeagueRules.zone(position, LeagueRules.defaults())
 
 
-func before_all() -> void:
-	SAVE_DIR = TestScratch.dir("saves_test_ui_" + scratch_tag())
-	CACHE_DIR = TestScratch.dir("cache_test_ui_" + scratch_tag())
-	PREFS = TestScratch.file("test_league_ui_%s.cfg" % scratch_tag())
+func setup() -> void:
+	SAVE_DIR = TestScratch.dir("saves_test_ui_" + tag)
+	CACHE_DIR = TestScratch.dir("cache_test_ui_" + tag)
+	PREFS = TestScratch.file("test_league_ui_%s.cfg" % tag)
 	PLDatabase.cache_dir = CACHE_DIR
 	TestScratch.save_dir = SAVE_DIR
-	_clean()
+	clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
 	var built := LeagueSeason.create("_ui_pristine", "generated", "", SEED)
-	assert_not_null(built, "the league UI pristine was not created")
+	t.assert_not_null(built, "the league UI pristine was not created")
 	TestSeasonMint.snapshot(built, SAVE_DIR)
 	built.close()
 	var hub := TestSeasonMint.restore(SAVE_DIR, HUB_SLUG, TestSeasonMint.PRISTINE)
-	assert_not_null(hub, "the league UI hub save was not minted")
+	t.assert_not_null(hub, "the league UI hub save was not minted")
 	hub.close()
 	open_ready = true
 	game = Node2D.new()
 	game.set_script(load("res://scripts/main.gd"))
-	add_child(game)
+	t.add_child(game)
 	game.menus.shell.prefs_path = PREFS
 	game.menus.open_menu()
 
-func after_all() -> void:
+func teardown() -> void:
 	if game != null:
 		if game.menus.league != null:
 			game.menus.league.close()
 			game.menus.league.detach_season()
 		game.queue_free()
-		await get_tree().process_frame
+		await t.get_tree().process_frame
 	LeagueSeason.active = null
 	LeagueSaveBoot.close()
 	open_ready = false
-	_clean()
+	clean()
 	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
@@ -121,12 +126,12 @@ func press_id(id: String) -> void:
 		if str(item["id"]) == id:
 			press((item["rect"] as Rect2).get_center())
 			if TestBriefing.is_open(game):
-				assert_true(TestBriefing.kick(game), "the briefing's CONTINUE did not start the match")
+				t.assert_true(TestBriefing.kick(game), "the briefing's CONTINUE did not start the match")
 			return
 	if PANEL_DOORS.has(id):
-		_press_panel_row(str(PANEL_DOORS[id]))
+		press_panel_row(str(PANEL_DOORS[id]))
 		return
-	assert_true(false, "no button %s on screen %s" % [id, screen().mode])
+	t.assert_true(false, "no button %s on screen %s" % [id, screen().mode])
 
 
 const PANEL_DOORS := {
@@ -134,7 +139,7 @@ const PANEL_DOORS := {
 	"stats": "nav:stats", "interest": "nav:interest", "podium": "stats:podium",
 }
 
-func _press_panel_row(id: String) -> void:
+func press_panel_row(id: String) -> void:
 	var panel: LeaguePanel = screen().panel
 	panel.open()
 	panel.settle()
@@ -152,10 +157,10 @@ func _press_panel_row(id: String) -> void:
 			press((item["rect"] as Rect2).get_center())
 			panel.settle()
 			return
-	assert_true(false, "no panel door %s" % id)
+	t.assert_true(false, "no panel door %s" % id)
 
 
-func _leave_season() -> void:
+func leave_season() -> void:
 	for item in screen().buttons:
 		if str(item["id"]) == "menu":
 			press((item["rect"] as Rect2).get_center())
@@ -170,7 +175,7 @@ func open_new_league() -> void:
 		press(game.menus.shell.confirm.rect_for("confirm").get_center())
 
 
-func _league_plan() -> Array:
+func league_plan() -> Array:
 	var out: Array = []
 	for fx in screen().current_view().get("plan", []):
 		var row: Dictionary = fx
@@ -180,25 +185,25 @@ func _league_plan() -> Array:
 	return out
 
 
-func _watched(fixture_id: String) -> int:
+func watched(fixture_id: String) -> int:
 	for fx in screen().current_view().get("plan", []):
 		if str((fx as Dictionary).get("id", "")) == fixture_id:
 			return int((fx as Dictionary).get("watched", 0))
 	return -1
 
 
-func _open_scroll_hub() -> void:
-	_attach_hub("Scroll Hub")
+func open_scroll_hub() -> void:
+	attach_hub("Scroll Hub")
 
-func _phone_scale() -> void:
+func phone_scale() -> void:
 
 
 	var height: float = screen().size.y
 	screen().ui_scale = maxf(height / 411.0, 1.0)
 	screen().refresh()
-	assert_almost_eq(screen().design_vp().y, minf(height, 411.0), 1.0, "the design space did not shrink")
+	t.assert_almost_eq(screen().design_vp().y, minf(height, 411.0), 1.0, "the design space did not shrink")
 
-func _drag(from: Vector2, to: Vector2, steps: int = 4) -> void:
+func drag(from: Vector2, to: Vector2, steps: int = 4) -> void:
 	var host = game.menus.league
 	var down := InputEventMouseButton.new()
 	down.button_index = MOUSE_BUTTON_LEFT
@@ -215,35 +220,35 @@ func _drag(from: Vector2, to: Vector2, steps: int = 4) -> void:
 	up.pressed = false
 	host.handle_input(up, p)
 
-func _open_hub() -> void:
-	_attach_hub("Load Hub")
+func open_hub() -> void:
+	attach_hub("Load Hub")
 
 
-func _attach_hub(name: String) -> void:
-	assert_true(open_ready, "the league UI pristine was never minted")
+func attach_hub(name: String) -> void:
+	t.assert_true(open_ready, "the league UI pristine was never minted")
 	var previous: LeagueSeason = LeagueSeason.active
 	var slug := LeagueSaveCatalog.slugify(name)
 	var season := TestSeasonMint.restore(SAVE_DIR, slug, TestSeasonMint.PRISTINE, previous)
-	assert_not_null(season, "could not restore %s: %s" % [name, LeagueSaveErrors.last])
+	t.assert_not_null(season, "could not restore %s: %s" % [name, LeagueSaveErrors.last])
 	season.save.put_meta("name", name.strip_edges())
 	game.menus.league.show_season(season)
-	assert_eq(screen().mode, LeagueModes.MODE_HUB, "could not open a season to scroll")
+	t.assert_eq(screen().mode, LeagueModes.MODE_HUB, "could not open a season to scroll")
 
 
-func _matchday_hub() -> Array:
-	_attach_hub("Matchday Hub")
-	var plan: Array = _league_plan()
+func matchday_hub() -> Array:
+	attach_hub("Matchday Hub")
+	var plan: Array = league_plan()
 	var guard := 0
 	while plan.is_empty() and guard < 30:
 		if screen().mode != LeagueModes.MODE_HUB:
 			press_id("back")
 		press_id("continue")
-		plan = _league_plan()
+		plan = league_plan()
 		guard += 1
-	assert_gte(plan.size(), 1, "the hub never reached a matchday")
+	t.assert_gte(plan.size(), 1, "the hub never reached a matchday")
 	return plan
 
-func _clean() -> void:
+func clean() -> void:
 	for folder in [SAVE_DIR, CACHE_DIR]:
 		TestScratch.clear(folder)
 	if FileAccess.file_exists(PREFS):
