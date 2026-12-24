@@ -78,7 +78,7 @@ static func build_fixtures(mode: String, rules: Dictionary, seed: int,
 		return ScottishSchedule.build(mode, rules, seed, competition_id)
 	if KoreaSchedule.handles(competition_id):
 		return KoreaSchedule.build(mode, rules, seed, competition_id)
-	if ArgentinaSchedule.is_zoned(competition_id) and mode != "real":
+	if ArgentinaSchedule.is_zoned(competition_id, rules) and mode != "real":
 		return ArgentinaSchedule.build(competition_id, rules, seed)
 	if LeagueGroups.grouped(rules) and mode != "real":
 		return LeagueGroups.build(competition_id, rules, seed)["fixtures"]
