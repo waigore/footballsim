@@ -28,10 +28,14 @@ static func list() -> Dictionary:
 
 
 static func _files() -> Array:
-	if not DirAccess.dir_exists_absolute(ProjectSettings.globalize_path(dir)):
+	return files_in(dir)
+
+
+static func files_in(folder: String) -> Array:
+	if not DirAccess.dir_exists_absolute(ProjectSettings.globalize_path(folder)):
 		return []
 	var out: Array = []
-	for name in DirAccess.get_files_at(dir):
+	for name in DirAccess.get_files_at(folder):
 		if name.begins_with(TMP_PREFIX) or name.get_extension() != EXTENSION:
 			continue
 		out.append(name)
@@ -84,8 +88,12 @@ static func write(club: Dictionary) -> Dictionary:
 
 
 static func _atomic(path: String, text: String) -> String:
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir))
-	var tmp := dir.path_join("%s%s.tmp" % [TMP_PREFIX, path.get_file()])
+	return atomic_write(dir, path, text)
+
+
+static func atomic_write(folder: String, path: String, text: String) -> String:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(folder))
+	var tmp := folder.path_join("%s%s.tmp" % [TMP_PREFIX, path.get_file()])
 	var out := FileAccess.open(tmp, FileAccess.WRITE)
 	if out == null:
 		return "file: cannot write %s" % tmp.get_file()
@@ -121,9 +129,13 @@ static func delete(id: String) -> bool:
 
 
 static func delete_file(file_name: String) -> bool:
+	return delete_in(dir, file_name)
+
+
+static func delete_in(folder: String, file_name: String) -> bool:
 	if file_name.get_file() != file_name or file_name.get_extension() != EXTENSION:
 		return false
-	var path := ProjectSettings.globalize_path(dir.path_join(file_name))
+	var path := ProjectSettings.globalize_path(folder.path_join(file_name))
 	if not FileAccess.file_exists(path):
 		return false
 	return DirAccess.remove_absolute(path) == OK
