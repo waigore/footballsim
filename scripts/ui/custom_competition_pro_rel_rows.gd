@@ -38,6 +38,9 @@ static func rows(draft: CustomCompetitionDraft) -> Array:
 		str(FORMAT_NAMES.get(now, now.capitalize()))))
 	if int(rules.get("promotion_playoff_places", 0)) > 0:
 		out.append(CustomClubSteps.stepper(draft, "rules/promotion_skip_gap", "Skip gap (points)", 0, 30))
+	for row in out:
+		if str(row["kind"]) == "stepper" and str(row["value"]).is_empty():
+			row["value"] = "0"
 	return out
 
 
