@@ -43,6 +43,15 @@ static func first_round(competition_id: String) -> String:
 	return str(ids[0]) if not ids.is_empty() else ""
 
 
+static func table_stage(competition_id: String) -> String:
+	return GROUP_STAGE if IDS.has(competition_id) and competition_id != "REC" else ""
+
+
+static func is_table_fixture(fixture: Dictionary) -> bool:
+	var cid := str(fixture.get("competition_id", ""))
+	return table_stage(cid) != "" and str(fixture.get("stage", "")) == table_stage(cid)
+
+
 static func group_stage(competition_id: String) -> Dictionary:
 	var data: Variant = LeagueCup.rules(competition_id).get("group_stage", {})
 	return data if data is Dictionary else {}
@@ -75,6 +84,15 @@ static func has_stage(competition_id: String, round_id: String) -> bool:
 
 
 static func stage_complete(competition_id: String, round_id: String) -> bool:
+	if round_id == GROUP_STAGE:
+		var row := PLDatabase.row(
+			"SELECT COUNT(*) AS total, "
+			+ "SUM(CASE WHEN status <> 'played' THEN 1 ELSE 0 END) AS open "
+			+ "FROM league_fixture WHERE competition_id = ? AND stage = ?;",
+			[competition_id, GROUP_STAGE])
+		var total := int(row.get("total", 0))
+		var open := int(row.get("open", 0)) if row.get("open", null) != null else 0
+		return total > 0 and open == 0
 	return LeagueCup.round_complete(competition_id, round_id)
 
 
@@ -107,6 +125,13 @@ static func alive(competition_id: String) -> int:
 	var stage := stage_of(competition_id)
 	if stage == "":
 		return 0
+	if stage == table_stage(competition_id):
+		var row := PLDatabase.row(
+			"SELECT COUNT(*) AS n FROM (SELECT home_club_id AS c FROM league_fixture "
+			+ "WHERE competition_id = ? AND stage = ? UNION SELECT away_club_id "
+			+ "FROM league_fixture WHERE competition_id = ? AND stage = ?);",
+			[competition_id, stage, competition_id, stage])
+		return int(row.get("n", 0))
 	return LeagueContinental.alive_from_ties(competition_id, stage)
 
 

@@ -9,6 +9,9 @@ static func simulate(season: LeagueSeason, fixture: Dictionary, home_lineup: Arr
 	var tie_index := LeagueTieStore.tie_index_of(str(fixture.get("id", "")))
 	var tie := LeagueTieStore.one(competition_id, round_id, tie_index)
 	if tie.is_empty():
+		if LeagueConmebol.is_table_fixture(fixture):
+			return LeagueConmebolState.simulate_table(season, fixture, home_lineup,
+				away_lineup)
 		return LeagueAfcState.simulate_table(season, fixture, home_lineup, away_lineup)
 	var rule := LeagueFinalsRules.rule_for(LeagueCup.round_rule(competition_id, round_id),
 		competition_id, round_id)
