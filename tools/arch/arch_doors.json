@@ -11,6 +11,11 @@
       "router": "LeagueDoorRegistry"
     },
     {
+      "path": "scripts/ui/league_continental_doors.gd",
+      "class_name": "LeagueContinentalDoors",
+      "router": ""
+    },
+    {
       "path": "scripts/ui/league_cup_doors.gd",
       "class_name": "LeagueCupDoors",
       "router": "LeagueDoorRegistry"
