@@ -5,6 +5,7 @@ extends RefCounted
 const KIND_LEAGUE := "league"
 const KIND_CUP := "cup"
 const KIND_UEFA := "uefa"
+const KIND_AFC := "afc"
 const KIND_NONE := ""
 
 

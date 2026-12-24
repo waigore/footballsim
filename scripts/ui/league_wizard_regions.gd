@@ -27,6 +27,9 @@ static func toggle_continental(screen: Object, door: String) -> void:
 	if door == "wconmebol":
 		LeagueWizardActions.toggle_conmebol(screen)
 		return
+	if door == "wafc":
+		LeagueWizardActions._toggle_continental(screen, "afc", "asia_oceania")
+		return
 	LeagueWizardActions.toggle_uefa(screen)
 
 
@@ -70,12 +73,13 @@ static func _forget_cups(screen: Object, countries: Array) -> void:
 
 
 static func continental_key(region_id: String) -> String:
-	if region_id == "europe":
-		return "uefa"
-	return "conmebol" if region_id == "south_america" else ""
+	return str(LeagueWizardActions.CONTINENTALS.find_key(region_id)) \
+		if LeagueWizardActions.CONTINENTALS.values().has(region_id) else ""
 
 
 static func continental_available(region_id: String) -> bool:
 	if region_id == "europe":
 		return LeagueEurope.available()
+	if region_id == "asia_oceania":
+		return LeagueAfc.available()
 	return LeagueConmebol.available() if region_id == "south_america" else false

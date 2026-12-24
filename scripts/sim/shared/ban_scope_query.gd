@@ -9,7 +9,8 @@ static func kind_of(competition_id: String) -> String:
 		return BanScope.KIND_NONE
 	var kind := str(PLRepository.shared().competition_kind(competition_id))
 	if kind == "continental":
-		return BanScope.KIND_UEFA
+		var confederation := str(CompetitionRules.rules(competition_id).get("confederation", ""))
+		return BanScope.KIND_AFC if confederation == "AFC" else BanScope.KIND_UEFA
 	if kind == "cup" or kind == "supercup":
 		return BanScope.KIND_CUP
 	return BanScope.KIND_LEAGUE

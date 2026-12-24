@@ -47,14 +47,21 @@ static func table(season: LeagueSeason, competition_id: String, half: String = "
 		false, LeagueStandings.by_club_id)
 
 
-static func promedio(season: LeagueSeason) -> Array:
+static func annual(season: LeagueSeason, competition_id: String) -> Array:
+	var zoned := table(season, competition_id, "")
+	if not zoned.is_empty() or season == null or season.record == null:
+		return zoned
+	return season.record.standings.table(competition_id)
+
+
+static func promedio(season: LeagueSeason, competition_id: String = APD) -> Array:
 	if season == null or season.save == null:
 		return []
 	var current := {}
-	for row in table(season, APD):
+	for row in annual(season, competition_id):
 		current[str(row["club_id"])] = row
 	var out: Array = []
-	for club_id in PLRepository.shared().club_ids(APD):
+	for club_id in PLRepository.shared().club_ids(competition_id):
 		var now: Dictionary = current.get(str(club_id), {})
 		var prior := _prior(str(club_id))
 		var points := int(now.get("points", 0)) + int(prior.get("points", 0))

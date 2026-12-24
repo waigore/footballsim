@@ -28,6 +28,7 @@ even while its old choice is remembered.
 | C-SETUP-08 | Custom club placement keeps every competition's club count, places each custom club and replaces each slot at most once, and only replaces non-stub clubs in the save's active domestic leagues. | A, B |
 | C-SETUP-09 | After the placement rewrite no player of a replaced club, nor any of their season, career or sim stats, remains in the save, and each replaced slot is seated and contracted only to its custom manager. | A, B |
 | C-SETUP-10 | Every save_meta custom_clubs entry resolves to a readable, schema-valid file with a matching id and supported version before load succeeds; a missing or invalid file blocks the load with an error naming the club, and fingerprint drift only raises a notice without changing the save. | A, B |
+| C-SETUP-11 | Every custom competition file has a unique UUID v4 id matching its file name, the custom competition format and a supported version, a known kind, identity, link mode and parent (a bottom shipped tier or an acyclic saved custom league), zero promotion places with no league above and zero relegation, playoff and playout places with no league below, continental places only when it replaces a shipped tier, a participant list matching the league size with each club listed once and only shipped clubs claimed, and cup rounds that pair every club down to a single final. | A, B |
 
 ## Checker
 
@@ -58,6 +59,10 @@ the editor and the wizard; the wizard suites prove the payload rule.
 - C-SETUP-08..10: `scan("custom_club", {"placement_cases": [...], "excision":
   {...}, "load_cases": [...]})`; `tests/test_custom_club_placement.gd` fuzzes
   placements and load states over a real created save.
+- C-SETUP-11: `scan("custom_competition", {"custom_competitions": [{file, doc}],
+  "custom_club_ids": {...}})`; `--prove` patches `data/custom_competition_example.json`
+  with each `custom_competition` plant (plus any `others` files), and
+  `tests/test_custom_competition_schema.gd` fuzzes the example file.
 - Tier C: none. An Alloy partition model may be added later with a plant
   carrying `alloy.broken` in the same change.
 - Do not carry IDs in `.gd` comments; the registry is the machine view.

@@ -36,6 +36,7 @@ static func door_ids(has_match_now: bool, has_season_now: bool = false) -> Array
 	ids.append("new_league")
 	ids.append("load_league")
 	ids.append("custom_clubs")
+	ids.append("custom_competitions")
 	ids.append("settings")
 	ids.append("quit")
 	return ids
@@ -51,7 +52,7 @@ static func primary_id(has_match_now: bool, has_season_now: bool = false) -> Str
 
 static func door_hints(has_match_now: bool, has_season_now: bool = false) -> Dictionary:
 	var hints := {"start": "T", "new_league": "N", "load_league": "L", "custom_clubs": "C",
-		"settings": "S", "quit": "ESC"}
+		"custom_competitions": "K", "settings": "S", "quit": "ESC"}
 	if has_match_now:
 		hints["resume"] = "ENTER"
 		if has_season_now:
@@ -75,6 +76,8 @@ static func door_label(id: String) -> String:
 		return "LOAD LEAGUE"
 	if id == "custom_clubs":
 		return "CUSTOM CLUBS"
+	if id == "custom_competitions":
+		return "CUSTOM COMPETITIONS"
 	if id == "settings":
 		return "SETTINGS"
 	if id == "quit":
