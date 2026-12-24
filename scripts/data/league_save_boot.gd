@@ -23,7 +23,6 @@ static func create(name: String, rules: Dictionary, seed: int = 0,
 		LeagueSave.last_error = "cannot open %s" % save.path
 		discard(save.path)
 		return null
-	LeagueSaveIsolation.strip()
 	LeagueSaveSchema.migrate()
 	save.meta = {}
 	save.put_meta("name", name.strip_edges() if name.strip_edges() != "" else "New League")
@@ -94,7 +93,7 @@ static func open(slug_or_path: String) -> LeagueSave:
 		PLDatabase.reset()
 		return null
 	var version := int(str(save.meta.get("db_version", "0")))
-	if version < LeagueSave.MIN_MIGRATE_VERSION:
+	if version < LeagueSave.SCHEMA_VERSION:
 		LeagueSave.last_error = LeagueSave.NEW_SAVE_MESSAGE
 		PLDatabase.reset()
 		return null
@@ -108,8 +107,6 @@ static func open(slug_or_path: String) -> LeagueSave:
 	PLRepository.shared().invalidate()
 	if version != LeagueSave.SCHEMA_VERSION:
 		LeagueSaveSchema.migrate()
-		if version < LeagueSave.SCHEMA_VERSION:
-			save.put_meta("db_version", str(LeagueSave.SCHEMA_VERSION))
 	save.actives = LeagueSaveSchema.valid(LeagueSaveSchema.active_from_disk())
 	save.rules_by = LeagueRules.read_all()
 	save.rules = save.rules_by.get(str(save.actives[0]),
