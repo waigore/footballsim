@@ -24,6 +24,8 @@ here, at `tools/formal/season_geometry/`, and runs on CI tier 2 only.
 | C-GEOM-22 | `ge22`, `C_GEOM_22` (a `KTie extends Tie` opens at the lower-tier club and a level aggregate goes to the shoot-out, never away goals) |
 | C-GEOM-23 | `ge23`, `C_GEOM_23` (a `KorCup extends Cup` seeds every K League 1 and K League 2 club and its stub slots once in the round of 32) |
 | C-GEOM-24 | `ge24`, `C_GEOM_24` (a `Chain` seats each `League` at most once and is never empty; every `Link` sits in one chain with exactly one `SettlePath`) |
+| C-GEOM-25 | `ge25`, `C_GEOM_25` (the `SplitBand`s of one `League` are disjoint and cover its members; every `SplitMatch` pairs two clubs of its band) |
+| C-GEOM-26 | `ge26`, `C_GEOM_26` (a `SourcedCup extends Cup` seats every member of its named leagues and no entrant beyond them, its invited clubs and one winner slot) |
 
 Signatures: `League` (active bit, declared and actual member sets), `Cup`
 (entrants and a club-to-round relation), `Continental`, `Club` (league and
@@ -35,7 +37,8 @@ and bottom halves, plus an optional mid band, for C-GEOM-12) and `AsianBand` (a
 band whose holders are never a `NzClub`, for C-GEOM-21). Raise a bound only when
 a predicate needs it, and record the reason here. `KTie` and `KorCup` are
 subsignatures, so they fit inside the `Tie` and `Cup` bounds every check already
-names. `Chain` is new with C-GEOM-24, so every check names a `Chain` bound.
+names. `Chain` is new with C-GEOM-24 and `SplitBand`/`SplitMatch` with C-GEOM-25,
+so every check names their bounds.
 
 ## Broken variants
 
@@ -59,6 +62,8 @@ counterexample fails the job.
 | `broken/kleague_away_goals.als` | C-GEOM-22 |
 | `broken/korea_cup_outsider.als` | C-GEOM-23 |
 | `broken/pyramid_link_double_seat.als` | C-GEOM-24 |
+| `broken/rules_split_cross_band.als` | C-GEOM-25 |
+| `broken/sourced_cup_outsider.als` | C-GEOM-26 |
 
 ## Tier B
 
@@ -85,6 +90,12 @@ flipped host, an away-goals winner and a moved club are caught.
 `tests/test_pyramid_links.gd` carries the C-GEOM-24 tail: seeded random link
 sets resolve onto random chains, the oracle reads every resolved registry clean,
 then a doubled seat, an empty chain and a refused link are each caught.
+`tests/test_rules_split.gd` carries the C-GEOM-25 tail: seeded band sizes and
+legs build clean post-split fields the oracle reads clean, then a cross-band
+fixture, a missing fixture and a doubled seat are each caught.
+`tests/test_sourced_cup_geometry.gd` carries the C-GEOM-26 tail: seeded source
+lists resolve into pools the oracle reads clean, then a dropped league club and
+an unexplained outsider are each caught.
 
 ## Run
 

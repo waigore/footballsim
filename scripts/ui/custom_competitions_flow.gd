@@ -14,6 +14,7 @@ func _init(host: Control) -> void:
 	screen_id = AppShell.SCREEN_COMPETITIONS
 	confirm_tag = COMPETITION_ACTION
 	surface = "shell:competitions"
+	noun = "competition"
 
 
 static func cards(listing: Dictionary) -> Array:
@@ -100,9 +101,10 @@ func refresh() -> void:
 func create() -> void:
 	if editor != null:
 		editor.call("open_new")
-		return
-	_raise({"kind": "blank"}, "BUILDER COMING SOON", "The competition builder is not ready "
-		+ "yet. Add a blank 8-club league you can duplicate or delete for now?", "ADD BLANK")
+
+
+func editor_flow() -> CustomClubWizardFlow:
+	return editor as CustomClubWizardFlow
 
 
 func _card_door(id: String) -> bool:
@@ -121,11 +123,6 @@ func _remove(kind: String, target: String) -> void:
 		CustomCompetitionStore.delete(target)
 	elif kind == "file":
 		CustomCompetitionStore.delete_file(target)
-	elif kind == "blank":
-		var name := next_name()
-		var comp := CustomCompetitionDefaults.blank("league", name.hash())
-		(comp["identity"] as Dictionary)["name"] = name
-		CustomCompetitionStore.write(comp)
 
 
 func next_name() -> String:

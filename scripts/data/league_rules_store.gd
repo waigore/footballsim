@@ -21,7 +21,8 @@ const CREATE_SQL := (
 	+ "wins_before_gd INTEGER NOT NULL DEFAULT 0, "
 	+ "groups INTEGER NOT NULL DEFAULT 1, "
 	+ "permanence_places INTEGER NOT NULL DEFAULT 0, "
-	+ "playoff_format TEXT NOT NULL DEFAULT '');"
+	+ "playoff_format TEXT NOT NULL DEFAULT '', "
+	+ "afc TEXT NOT NULL DEFAULT '');"
 )
 
 const UPSERT_SQL := (
@@ -30,8 +31,8 @@ const UPSERT_SQL := (
 	+ "midweek_matchdays, calendar_mode, clubs, promotion_places, "
 	+ "promotion_playoff_places, relegation_playoff_places, promotion_skip_gap, playout_places, "
 	+ "europe_playoff_places, floor_places, period_rounds, playoff_format, wins_before_gd, "
-	+ "groups, permanence_places) "
-	+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
+	+ "groups, permanence_places, afc) "
+	+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
 	+ "ON CONFLICT(competition_id) DO UPDATE SET win_points = excluded.win_points, "
 	+ "draw_points = excluded.draw_points, relegation_places = excluded.relegation_places, "
 	+ "ucl_places = excluded.ucl_places, uel_places = excluded.uel_places, "
@@ -50,7 +51,8 @@ const UPSERT_SQL := (
 	+ "wins_before_gd = excluded.wins_before_gd, "
 	+ "groups = excluded.groups, "
 	+ "permanence_places = excluded.permanence_places, "
-	+ "playoff_format = excluded.playoff_format;"
+	+ "playoff_format = excluded.playoff_format, "
+	+ "afc = excluded.afc;"
 )
 
 
@@ -61,7 +63,7 @@ const LINK_COLUMNS := [
 ]
 
 
-const TEXT_COLUMNS := ["playoff_format", "period_rounds"]
+const TEXT_COLUMNS := ["playoff_format", "period_rounds", "afc"]
 
 const COLUMNS := [
 	"win_points", "draw_points", "relegation_places", "ucl_places", "uel_places",
@@ -122,6 +124,13 @@ static func normalize(raw: Dictionary) -> Dictionary:
 		for key in template.keys():
 			if not out.has(key):
 				out[key] = template[key]
+	var raw_afc: Variant = raw.get("afc", null)
+	if raw_afc is Dictionary:
+		out["afc"] = (raw_afc as Dictionary).duplicate(true)
+	elif raw_afc is String and str(raw_afc) != "":
+		var parsed: Variant = JSON.parse_string(str(raw_afc))
+		if parsed is Dictionary:
+			out["afc"] = parsed
 	out["period_rounds"] = str(out.get("period_rounds", ""))
 	out["europe_playoff_places"] = int(out.get("europe_playoff_places", 0))
 	out["floor_places"] = int(out.get("floor_places", 0))
@@ -147,6 +156,8 @@ static func write(competition_id: String, rules: Dictionary) -> bool:
 	var bindings: Array = [competition_id]
 	for key in COLUMNS:
 		bindings.append(r[key])
+	var afc: Variant = r.get("afc", null)
+	bindings.append(JSON.stringify(afc) if afc is Dictionary else "")
 	return PLDatabase.execute(UPSERT_SQL, bindings)
 
 

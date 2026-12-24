@@ -112,7 +112,7 @@ func _league_breakers() -> Array:
 		[func(c): c["link"]["mode"] = "orbit", "link.mode"],
 		[func(c): c["link"]["replaces"] = "NL", "link.replaces"],
 		[func(c): c["link"]["parent"] = "L2", "not the bottom tier"],
-		[func(c): c["link"]["parent"] = "SCH", "belongs to Scotland"],
+		[func(c): c["link"]["parent"] = "SL2", "belongs to Scotland"],
 		[func(c): c["link"] = {"mode": "replace_tier", "replaces": "XX"}, "not a shipped league"],
 		[func(c): c["link"] = {"mode": "standalone", "parent": "NL"}, "only an attach_below"],
 		[func(c): c["link"]["parent"] = "custom:" + str(c["id"]), "below itself"],

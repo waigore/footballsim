@@ -10,6 +10,7 @@ var view = null
 var screen_id := AppShell.SCREEN_CLUBS
 var confirm_tag := CONFIRM_ACTION
 var surface := "shell:clubs"
+var noun := "club"
 var pending: Dictionary = {}
 var _press := Vector2.ZERO
 var _pressed := false
@@ -148,7 +149,11 @@ func ask_delete(kind: String, target: String) -> void:
 
 func ask_discard() -> void:
 	_raise({"kind": "discard"}, "DISCARD CHANGES?",
-		"Your unsaved edits to this club will be lost.", "DISCARD")
+		"Your unsaved edits to this %s will be lost." % noun, "DISCARD")
+
+
+func editor_flow() -> CustomClubWizardFlow:
+	return shell.wizard_flow
 
 
 func _raise(next: Dictionary, title: String, body: String, ok: String) -> void:
@@ -166,7 +171,7 @@ func on_confirmed() -> void:
 	var kind := str(pending.get("kind", ""))
 	if kind == "discard":
 		_settle_confirm()
-		shell.wizard_flow.discard()
+		editor_flow().discard()
 		return
 	_remove(kind, str(pending.get("target", "")))
 	_settle_confirm()
@@ -177,7 +182,7 @@ func on_cancelled() -> void:
 	var kind := str(pending.get("kind", ""))
 	_settle_confirm()
 	if kind == "discard":
-		shell.wizard_flow.resume()
+		editor_flow().resume()
 		return
 	open()
 

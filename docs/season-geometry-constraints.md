@@ -22,7 +22,7 @@ mirrors the wiki: `data/season_geometry_constraints.md`. Both change together.
   `data/constraint_ownership.json` (#676); an absent owner registry is
   `pending` until it lands.
 
-The domain has twenty-four predicates: league membership counts (`C-GEOM-01`),
+The domain has twenty-six predicates: league membership counts (`C-GEOM-01`),
 one live European entry bar the drop-down (`C-GEOM-02`), a kept deepest-tier
 membership (`C-GEOM-03`), an equal-size promotion and relegation swap
 (`C-GEOM-04`), cup pool integrity (`C-GEOM-05`), cup hosting order
@@ -34,8 +34,8 @@ Norwegian and Polish ladders (`C-GEOM-13`–`15`), the closed league with finals
 (`C-GEOM-16`), the Australia Cup pool (`C-GEOM-17`), the Finals Series bracket
 (`C-GEOM-18`), the J2 play-off (`C-GEOM-19`), the Japanese cup pools
 (`C-GEOM-20`), the A-League's Asian places (`C-GEOM-21`), the K League play-off
-(`C-GEOM-22`), the Korea Cup pool (`C-GEOM-23`) and the pyramid link registry
-(`C-GEOM-24`).
+(`C-GEOM-22`), the Korea Cup pool (`C-GEOM-23`), the pyramid link registry
+(`C-GEOM-24`), rule-driven splits (`C-GEOM-25`) and sourced cups (`C-GEOM-26`).
 
 ## Checker
 
@@ -54,8 +54,7 @@ self-referential. `--alloy` requires every tier-C ID the model declares to exist
 in the registry and every tier-C predicate to be declared. `--oracle` reads the
 oracle's `DEFERRED` table and fails closed when it disagrees with the registry.
 
-CI runs `--self-test`, `--check`, `--plants`, `--oracle` and `--alloy` as
-`season-geometry-constraints-lint` (tier 1, ≤5 s).
+CI runs all five as `season-geometry-constraints-lint` (tier 1, ≤5 s).
 
 ## Plants
 

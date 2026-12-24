@@ -37,7 +37,7 @@ static func apply(draft: CustomClubDraft, rows: Array, id: String) -> bool:
 
 
 static func go(draft: CustomClubDraft, index: int) -> void:
-	draft.step = clampi(index, 0, CustomClubDraft.STEPS.size() - 1)
+	draft.step = clampi(index, 0, draft.steps().size() - 1)
 	draft.focus = ""
 	draft.player = -1
 
@@ -67,7 +67,8 @@ static func pick(draft: CustomClubDraft, arg: String) -> void:
 	var path := arg.substr(0, eq)
 	var value := arg.substr(eq + 1)
 	if path == "stature":
-		draft.set_stature(value)
+		draft.club["stature"] = value
+		draft.strength = CustomClubStature.strength(value)
 	else:
 		draft.write(path, value)
 

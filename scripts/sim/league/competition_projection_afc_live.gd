@@ -93,6 +93,7 @@ static func sync_bands(save: LeagueSave) -> int:
 		if not save.actives.has(league):
 			continue
 		var rules: Dictionary = save.rules_for(league).duplicate(true)
+		rules["competition_id"] = league
 		var raw: Variant = rules.get("afc", {})
 		var afc: Dictionary = (raw as Dictionary).duplicate() if raw is Dictionary else {}
 		var counts := LeagueAfcEntries.counts(str(iso))
@@ -104,6 +105,9 @@ static func sync_bands(save: LeagueSave) -> int:
 		afc["ACLE PS"] = int(counts["PS"])
 		afc["ACL2"] = str(nation["cup"])
 		rules["afc"] = afc
-		save.rules_by[league] = rules
+		LeagueRules.write(league, rules)
+		save.rules_by[league] = LeagueRules.normalize(rules)
+		if not save.actives.is_empty() and str(save.actives[0]) == league:
+			save.rules = save.rules_by[league]
 		done += 1
 	return done
