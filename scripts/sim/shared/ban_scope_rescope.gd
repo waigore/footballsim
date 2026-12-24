@@ -67,8 +67,8 @@ static func boundary() -> Dictionary:
 			delete(player_id, competition_id)
 			out["lapsed"] = int(out["lapsed"]) + 1
 			continue
-		if kind == BanScope.KIND_UEFA:
-			var next := BanScopeQuery.replacement(club_id, BanScope.KIND_UEFA)
+		if continental(kind):
+			var next := BanScopeQuery.replacement(club_id, kind)
 			if next == "":
 				delete(player_id, competition_id)
 				out["lapsed"] = int(out["lapsed"]) + 1
@@ -115,8 +115,8 @@ static func rescope_row(row: Dictionary, club_id: String, at_boundary: bool) -> 
 		if at_boundary:
 			delete(player_id, competition_id)
 		return
-	if kind == BanScope.KIND_UEFA:
-		var next := BanScopeQuery.replacement(club_id, BanScope.KIND_UEFA)
+	if continental(kind):
+		var next := BanScopeQuery.replacement(club_id, kind)
 		if next == "":
 			if at_boundary:
 				delete(player_id, competition_id)
@@ -135,6 +135,10 @@ static func rescope_row(row: Dictionary, club_id: String, at_boundary: bool) -> 
 		return
 	if target != competition_id:
 		move(player_id, competition_id, target)
+
+
+static func continental(kind: String) -> bool:
+	return kind == BanScope.KIND_UEFA or kind == BanScope.KIND_AFC
 
 
 static func voided(row: Dictionary, club_id: String) -> bool:

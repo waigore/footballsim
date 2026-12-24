@@ -61,7 +61,7 @@ func test_cold_start_opens_the_main_menu() -> void:
 func test_the_menu_doors_are_tappable_and_inside_the_screen() -> void:
 	for size in [Vector2(1600, 900), Vector2(913, 411), Vector2(640, 300)]:
 		var rects := MenuLayout.door_rects(size, true)
-		assert_eq(rects.size(), 7, "the menu is missing a door at %s" % size)
+		assert_eq(rects.size(), 8, "the menu is missing a door at %s" % size)
 		for b in rects:
 			var r: Rect2 = b["rect"]
 			assert_gte(r.size.y, 44.0, "a door is too short to tap at %s" % size)
@@ -75,7 +75,7 @@ func test_the_title_block_never_crosses_the_door_column() -> void:
 	for size in HANDSETS:
 		for doors in [false, true]:
 			var sheet := MenuLayout.layout(size, doors, false, bold)
-			assert_eq(sheet["doors"].size(), 7 if doors else 6, "a door is missing at %s" % size)
+			assert_eq(sheet["doors"].size(), 8 if doors else 7, "a door is missing at %s" % size)
 			var top := 1e9
 			for b in sheet["doors"]:
 				var r: Rect2 = b["rect"]

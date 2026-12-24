@@ -17,6 +17,8 @@ func relayout() -> void:
 		shell.settings.settle(vp)
 	if shell.clubs != null and shell.clubs.is_open():
 		shell.clubs.settle(vp)
+	if shell.comps != null and shell.comps.is_open():
+		shell.comps.settle(vp)
 	if shell.wizard != null and shell.wizard.is_open():
 		shell.wizard.settle(vp)
 	if shell.confirm != null and shell.screen == AppShell.SCREEN_CONFIRM:
@@ -40,6 +42,8 @@ func _open_menu(has_match_now: bool, has_season_now: bool) -> void:
 		shell.settings.close()
 	if shell.clubs != null:
 		shell.clubs.close()
+	if shell.comps != null:
+		shell.comps.close()
 	if shell.wizard != null:
 		shell.wizard.close()
 	if shell.menu != null:
@@ -156,6 +160,9 @@ func on_confirmed() -> void:
 	if shell.state.confirm_action == CustomClubsFlow.CONFIRM_ACTION:
 		shell.clubs_flow.on_confirmed()
 		return
+	if shell.state.confirm_action == CustomCompetitionsFlow.COMPETITION_ACTION:
+		shell.comps_flow.on_confirmed()
+		return
 	if shell.state.confirm_action == "new_league":
 		shell.state.confirm_action = "quit"
 		close(true)
@@ -184,6 +191,8 @@ func close(keep_music: bool = false) -> void:
 		shell.settings.close()
 	if shell.clubs != null:
 		shell.clubs.close()
+	if shell.comps != null:
+		shell.comps.close()
 	if shell.wizard != null:
 		shell.wizard.close()
 	if shell.confirm != null:
@@ -198,6 +207,9 @@ func cancel_confirm() -> void:
 		return
 	if shell.state.confirm_action == CustomClubsFlow.CONFIRM_ACTION:
 		shell.clubs_flow.on_cancelled()
+		return
+	if shell.state.confirm_action == CustomCompetitionsFlow.COMPETITION_ACTION:
+		shell.comps_flow.on_cancelled()
 		return
 	shell.prev_screen = (
 		AppShell.SCREEN_NONE if shell.prev_screen == AppShell.SCREEN_CONFIRM else shell.prev_screen
