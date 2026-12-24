@@ -5,6 +5,9 @@ extends RefCounted
 const INELIGIBLE_TAG := "INELIGIBLE"
 const PROVISIONAL_TAG := "PROVISIONAL"
 const UNLISTED_TAG := "UNLISTED"
+const PARTNER_TAG := "PN EXEMPT"
+const FOREIGN_TAG := "FOREIGN"
+const CAP_CURRENCY := "AUD"
 
 
 static func summary(club_id: String) -> Dictionary:
@@ -78,7 +81,8 @@ static func australia_lines(registration: Dictionary) -> Array:
 	if int(registration.get("visa_cap", -1)) < 0:
 		return []
 	var lines: Array = [
-		["ROSTER MIN", "%d · ONE GOALKEEPER" % int(registration["roster_min"]), false],
+		["ROSTER MIN", "%d · AT LEAST %d GOALKEEPERS" % [int(registration["roster_min"]),
+			MarketRepair.KEEPER_MIN], false],
 		["VISA", "%d / %d · U20 %d / %d" % [int(registration["visa"]),
 			int(registration["visa_cap"]), int(registration["visa_u20"]),
 			int(registration["visa_u20_cap"])], false],
@@ -87,13 +91,56 @@ static func australia_lines(registration: Dictionary) -> Array:
 	if cap < 0:
 		return lines
 	var used := int(registration["cap_used"])
-	lines.append(["SALARY CAP", "%s / %s" % [MarketCurrency.format(used),
-		MarketCurrency.format(cap)], used > cap])
-	lines.append(["HEADROOM", MarketCurrency.format(cap - used), false])
+	lines.append(["SALARY CAP", "%s / %s" % [MarketCurrency.format(used, CAP_CURRENCY),
+		MarketCurrency.format(cap, CAP_CURRENCY)], used > cap])
+	lines.append(["HEADROOM", MarketCurrency.format(cap - used, CAP_CURRENCY), false])
 	var marquee := str(registration.get("marquee", ""))
 	var name := WikiModel.repo().player_name(marquee) if marquee != "" else ""
 	lines.append(["MARQUEE", name.to_upper() if name != "" else "NONE", false])
 	return lines
+
+
+static func japan_lines(registration: Dictionary, club_id: String) -> Array:
+	var competition_id := str(registration.get("competition_id", ""))
+	if not MarketJapan.applies(competition_id):
+		return []
+	var partners := 0
+	for tag in nation_flags(club_id, competition_id).values():
+		if str(tag) == PARTNER_TAG:
+			partners += 1
+	return [
+		["MATCHDAY", "MAX %d FOREIGN · XI + BENCH · CUPS UNCAPPED"
+			% MarketJapan.cap(competition_id), false],
+		["FOREIGN", "%d · PARTNER NATIONS %d EXEMPT" % [int(registration.get("non_eu", 0)),
+			partners], false],
+	]
+
+
+static func korea_lines(registration: Dictionary) -> Array:
+	var competition_id := str(registration.get("competition_id", ""))
+	if not MarketKorea.CAPS.has(competition_id):
+		return []
+	var cap := MarketKorea.league_cap(competition_id)
+	return [
+		["MATCHDAY", "MAX %d FOREIGN · FOREIGN GOALKEEPERS ALLOWED · CUP MAX %d" % [cap, cap],
+			false],
+		["FOREIGN", "%d · NO REGISTRATION LIMIT" % int(registration.get("non_eu", 0)), false],
+		["PLAY-OFFS", "PROMOTION-RELEGATION · MAX %d FOREIGN BOTH SIDES"
+			% MarketKorea.cross_cap(), false],
+	]
+
+
+static func nation_flags(club_id: String, competition_id: String) -> Dictionary:
+	var out := {}
+	if not MarketJapan.applies(competition_id):
+		return out
+	for row in MarketRegistration.rows_of(club_id, competition_id):
+		var nationality := str(row.get("nationality", ""))
+		if MarketJapan.is_partner(nationality):
+			out[str(row.get("player_id", ""))] = PARTNER_TAG
+		elif MarketJapan.is_foreign(nationality):
+			out[str(row.get("player_id", ""))] = FOREIGN_TAG
+	return out
 
 
 static func _cap(section: Dictionary, key: String, competition_id: String) -> int:

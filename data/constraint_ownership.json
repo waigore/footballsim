@@ -36,7 +36,8 @@
     "storyline",
     "pulse",
     "match-narrative",
-    "match-trace"
+    "match-trace",
+    "feeder-network"
   ],
   "facts": [
     {
@@ -555,6 +556,16 @@
       "cited_by": []
     },
     {
+      "id": "C-ELIG-21",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
+      "id": "C-ELIG-22",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
       "id": "C-FFP-01",
       "owner": "market",
       "cited_by": []
@@ -751,6 +762,31 @@
     },
     {
       "id": "C-GEOM-18",
+      "owner": "season-geometry",
+      "cited_by": []
+    },
+    {
+      "id": "C-GEOM-19",
+      "owner": "season-geometry",
+      "cited_by": []
+    },
+    {
+      "id": "C-GEOM-20",
+      "owner": "season-geometry",
+      "cited_by": []
+    },
+    {
+      "id": "C-GEOM-21",
+      "owner": "season-geometry",
+      "cited_by": []
+    },
+    {
+      "id": "C-GEOM-22",
+      "owner": "season-geometry",
+      "cited_by": []
+    },
+    {
+      "id": "C-GEOM-23",
       "owner": "season-geometry",
       "cited_by": []
     },
@@ -1186,7 +1222,9 @@
     {
       "id": "C-MONEY-04",
       "owner": "market",
-      "cited_by": []
+      "cited_by": [
+        "feeder-network"
+      ]
     },
     {
       "id": "C-MONEY-05",
@@ -2064,6 +2102,36 @@
     {
       "id": "C-TRACE-03",
       "owner": "match-trace",
+      "cited_by": []
+    },
+    {
+      "id": "C-FEED-01",
+      "owner": "feeder-network",
+      "cited_by": []
+    },
+    {
+      "id": "C-FEED-02",
+      "owner": "feeder-network",
+      "cited_by": []
+    },
+    {
+      "id": "C-FEED-03",
+      "owner": "feeder-network",
+      "cited_by": []
+    },
+    {
+      "id": "C-FEED-04",
+      "owner": "feeder-network",
+      "cited_by": []
+    },
+    {
+      "id": "C-FEED-05",
+      "owner": "feeder-network",
+      "cited_by": []
+    },
+    {
+      "id": "C-FEED-06",
+      "owner": "feeder-network",
       "cited_by": []
     }
   ]

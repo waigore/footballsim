@@ -83,7 +83,7 @@ func test_every_shipped_league_describes_its_rules() -> void:
 		var points: Dictionary = described.get("points", {})
 		assert_eq(int(points.get("win", 0)), 3, "%s does not pay three" % str(competition_id))
 		seen += 1
-	assert_eq(seen, 52, "the shipped league set changed shape")
+	assert_eq(seen, 54, "the shipped league set changed shape")
 
 
 func test_the_domestic_table_names_a_destination_for_every_club() -> void:
@@ -369,3 +369,48 @@ func test_the_context_sheet_matches_the_describe_reads() -> void:
 	var brazil := CompetitionProjectionRules.describe(season, "BSA")
 	assert_eq(brazil.get("conmebol"), CompetitionProjectionContext.conmebol(season, "BSA"),
 		"the CONMEBOL context sheet disagrees with describe")
+
+
+func test_the_shared_acl_two_pass_down_follows_the_cup_state() -> void:
+	var order: Array = ["c1", "c2", "c3", "c4", "c5"]
+	assert_eq(CompetitionProjectionAsia.pass_down(order, 3, false, "c9"), "c4",
+		"cups off did not pass ACL Two down")
+	assert_eq(CompetitionProjectionAsia.pass_down(order, 3, true, ""), "",
+		"an undecided cup handed out ACL Two")
+	assert_eq(CompetitionProjectionAsia.pass_down(order, 3, true, "c9"), "c9",
+		"a qualified cup winner lost ACL Two")
+	assert_eq(CompetitionProjectionAsia.pass_down(order, 3, true, "c2"), "c4",
+		"a top-three winner did not pass ACL Two down")
+	assert_eq(CompetitionProjectionAsia.pass_down(order.slice(0, 3), 3, false, ""), "",
+		"a short table invented an ACL Two club")
+	assert_eq(CompetitionProjectionJapan.two_holder(order, 3, true, "c9"),
+		CompetitionProjectionAsia.pass_down(order, 3, true, "c9"),
+		"Japan does not read the shared pass-down")
+	assert_eq(CompetitionProjectionKorea.acl_two_club(order, 3, true, "c9"),
+		CompetitionProjectionAsia.pass_down(order, 3, true, "c9"),
+		"Korea does not read the shared pass-down")
+
+
+func test_the_projection_cup_helpers_guard_a_missing_season() -> void:
+	assert_false(CompetitionProjectionAsia.cup_on(null, "EMPC"),
+		"a null season reports an active cup")
+	assert_eq(CompetitionProjectionAsia.cup_winner(null, "EMPC"), "",
+		"a null season reports a cup winner")
+	assert_eq(CompetitionProjectionAsia.cup_on(season, "EMPC"),
+		LeagueCupActive.ids(season.save).has("EMPC"),
+		"the active-cup helper disagrees with the cup list")
+
+
+func test_the_shared_afc_pick_has_one_shape() -> void:
+	var pick := CompetitionProjectionAsia.pick("ACLE", "PS", "PRELIMINARY STAGE / ACL2",
+		"J1 4TH")
+	assert_eq(pick, {"comp": "ACLE", "round": "PS",
+		"round_label": "PRELIMINARY STAGE / ACL2", "reason": "J1 4TH",
+		"kind": "afc", "provisional": false}, "the AFC pick shape drifted")
+
+
+func test_the_shared_ordinal_handles_the_teens_and_the_twenty_tail() -> void:
+	assert_eq(LeagueEuropePicks.ordinal(1), "1ST", "1st drifted")
+	assert_eq(LeagueEuropePicks.ordinal(12), "12TH", "12th drifted")
+	assert_eq(LeagueEuropePicks.ordinal(22), "22ND", "22nd drifted")
+	assert_eq(LeagueEuropePicks.ordinal(111), "111TH", "111th drifted")

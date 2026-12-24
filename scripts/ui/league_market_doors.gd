@@ -126,7 +126,7 @@ static func ask_copy(screen: Object, verb: String) -> Dictionary:
 			var bid := str(screen.state.war_pick)
 			if bid == "":
 				return {}
-			var war := LeagueMarketView.war(screen)
+			var war := LeagueMarketWarView.war(screen)
 			var row := bid_of(war, bid)
 			return {"rest": "%s:%s" % [str(screen.war_id), bid], "title": "FORCE THE TRANSFER?",
 				"body": "%s joins %s for %s. The seller accepts and the war closes." % [
@@ -134,17 +134,25 @@ static func ask_copy(screen: Object, verb: String) -> Dictionary:
 					MarketCurrency.format(int(row.get("fee", 0)))],
 				"ok": "FORCE"}
 		"blockwar":
-			var war_view := LeagueMarketView.war(screen)
+			var war_view := LeagueMarketWarView.war(screen)
 			return {"rest": str(screen.war_id), "title": "BLOCK THE WINDOW?",
 				"body": "No club may sign %s this window. The war collapses and the player is vetoed for every buyer." \
 					% str(war_view.get("player_name", "the player")),
 				"ok": "BLOCK"}
 		"force":
-			var deal := LeagueMarketView.deal(screen)
+			var deal := LeagueMarketDealView.deal(screen)
 			return {"rest": str(screen.deal_id), "title": "FORCE THE DEAL?",
 				"body": "%s signs for %s." % [
 					LeagueMarketView.player_name(player_of(deal)),
 					LeagueMarketView.club_name(club_of(deal))], "ok": "FORCE"}
+		"forceback":
+			var sale := LeagueMarketDealView.deal(screen)
+			return {"rest": str(screen.deal_id), "title": "FORCE BUY + LOAN BACK?",
+				"body": "%s signs for %s and goes straight back to %s on loan." % [
+					LeagueMarketView.player_name(player_of(sale)),
+					LeagueMarketView.club_name(club_of(sale)),
+					LeagueMarketView.club_name(str((sale.get("deal", {}) as Dictionary).get(
+						"from_club_id", "")))], "ok": "FORCE"}
 		"block":
 			return {"rest": str(screen.deal_id), "title": "BLOCK THE DEAL?",
 				"body": "The deal is refused and the player stays where he is.", "ok": "BLOCK"}
@@ -231,6 +239,8 @@ static func god(screen: Object, rest: String) -> void:
 	match verb:
 		"force":
 			out = MarketDeals.force(deal_id, date)
+		"forceback":
+			out = MarketLoanBack.force(deal_id, date)
 		"block":
 			out = MarketDeals.block(deal_id, date)
 		"recall":

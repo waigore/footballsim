@@ -68,6 +68,12 @@ from conmebol_seed_data import (  # noqa: E402
     STUB_NAMES as CONMEBOL_STUB_NAMES,
     entrants as conmebol_entrants, stubs as conmebol_stubs,
 )
+from afc_seed_data import (  # noqa: E402
+    COMPETITIONS as AFC_COMPETITIONS, FOREIGN as AFC_FOREIGN, HOLDERS as AFC_HOLDERS,
+    NAME_POOLS as AFC_NAME_POOLS, NATIONALITY as AFC_NATIONALITY,
+    SHEET_CLUBS as AFC_SHEET_CLUBS, SLOT_ENTRY as AFC_SLOT_ENTRY,
+    afc_problems, afc_slots, afc_stub_rows, zone_of as afc_zone_of,
+)
 from spain_lower_seed import (  # noqa: E402
     PRIMERA_FEDERACION, SEGUNDA_FEDERACION, RESERVE_OF as SPAIN_LOWER_RESERVE_OF,
 )
@@ -118,8 +124,12 @@ from japan_seed import (  # noqa: E402
 )
 from korea_seed import (  # noqa: E402
     KL1 as KOREA_KL1, KL2 as KOREA_KL2, SHEET_CLUBS as KOREA_SHEET_CLUBS,
-    FOREIGN as KOREA_FOREIGN, KOREAN_STUBS, KORC_LATE,
+    FOREIGN as KOREA_FOREIGN, KOREAN_STUBS,
     verify_problems as korea_verify_problems,
+)
+from sweden_seed import (  # noqa: E402
+    ASV as SWEDEN_ASV, SUP as SWEDEN_SUP, SHEET_CLUBS as SWEDEN_SHEET_CLUBS,
+    SWEDISH_STUBS, verify_problems as sweden_verify_problems,
 )
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -158,7 +168,7 @@ FIFA_COUNTRY = {"England": "ENG", "Wales": "WAL", "Spain": "ESP", "Germany": "GE
                 "Colombia": "COL", "Uruguay": "URU", "Ecuador": "ECU",
                 "Chile": "CHI",
                 "Australia": "AUS", "New Zealand": "NZL", "Japan": "JPN",
-                "South Korea": "KOR"}
+                "South Korea": "KOR", "Sweden": "SWE"}
 ## Clubs that play in the English pyramid but belong to another association.
 ## The id carries the club's own country, never its competition's.
 COUNTRY_BY_CLUB = {
@@ -1066,6 +1076,50 @@ COMPETITIONS = {
             "weekend_bias": 0.85, "midweek_matchdays": 4,
         },
     },
+    # The Swedish pair (#2364): Allsvenskan (ASV) and
+    # Superettan (SUP) are 16 clubs over 30 matchdays on the April-November
+    # calendar year. ASV drops 15th-16th and sends 14th into the two-stage
+    # Sweden play-off; SUP promotes 1st-2nd and reads a closed floor of two.
+    # Both rank overall GD and GF before head-to-head. ESPN has no Swedish feed
+    # the seed reads, so both ship curated with `tools/seed/sweden_seed.py` and
+    # sheet squads. Ids carry `SWE-`.
+    "ASV": {
+        "espn": "",
+        "source": "sweden",
+        "name": "Allsvenskan",
+        "short_name": "ALLSVENSKAN",
+        "country": "Sweden",
+        "strength": (73.0, 61.0),
+        "capacity": (50000, 6500),
+        "rules": {
+            "win_points": 3, "draw_points": 1, "clubs": 16, "matchdays": 30,
+            "relegation_places": 2, "relegation_playoff_places": 1,
+            "promotion_places": 0, "promotion_playoff_places": 0,
+            "ucl_places": 1, "uel_places": 0, "uecl_places": 2,
+            "h2h_tiebreak": True, "gd_gf_before_h2h": True,
+            "season_start": "2026-04-04", "season_end": "2026-11-08",
+            "weekend_bias": 0.85, "midweek_matchdays": 4,
+        },
+    },
+    "SUP": {
+        "espn": "",
+        "source": "sweden",
+        "name": "Superettan",
+        "short_name": "SUPERETTAN",
+        "country": "Sweden",
+        "strength": (65.0, 54.0),
+        "capacity": (16500, 4000),
+        "rules": {
+            "win_points": 3, "draw_points": 1, "clubs": 16, "matchdays": 30,
+            "promotion_places": 2, "promotion_playoff_places": 2,
+            "relegation_places": 0, "floor_places": 2,
+            "playoff_format": "sweden_playoff",
+            "h2h_tiebreak": True, "gd_gf_before_h2h": True,
+            "ucl_places": 0, "uel_places": 0, "uecl_places": 0,
+            "season_start": "2026-04-03", "season_end": "2026-11-07",
+            "weekend_bias": 0.85, "midweek_matchdays": 4,
+        },
+    },
     # The Austrian pair (#1897): the Bundesliga (ABL) is 12 clubs over a
     # 22-matchday regular season before the MD 22 6/6 split (Championship 1–6
     # and Qualification 7–12, each a double round robin over 10 more
@@ -1280,9 +1334,9 @@ COMPETITIONS = {
             "promotion_places": 0, "promotion_playoff_places": 0,
             "ucl_places": 0, "uel_places": 0, "uecl_places": 0,
             "cycle": "korea",
-            "h2h_tiebreak": True,
+            "h2h_tiebreak": True, "h2h_both_legs": True,
             "tiebreak_order": ["points", "gf", "gd", "wins", "h2h_points", "h2h_gf", "h2h_gd",
-                               "lots"],
+                               "club_name"],
             "split_after": 33, "split_size": 6,
             "afc": {"ACLE": 2, "ACLE PS": 1, "ACL2": "KORC"},
             "season_start": "2026-02-28", "season_end": "2026-11-22",
@@ -1313,9 +1367,9 @@ COMPETITIONS = {
             },
             "ucl_places": 0, "uel_places": 0, "uecl_places": 0,
             "cycle": "korea",
-            "h2h_tiebreak": True,
+            "h2h_tiebreak": True, "h2h_both_legs": True,
             "tiebreak_order": ["points", "gf", "gd", "wins", "h2h_points", "h2h_gf", "h2h_gd",
-                               "lots"],
+                               "club_name"],
             "season_start": "2026-02-28", "season_end": "2026-11-22",
             "weekend_bias": 0.9, "midweek_matchdays": 5,
         },
@@ -1596,6 +1650,7 @@ CLUB_ALIASES = {
     "Melbourne City": "Melbourne City FC",
 }
 CLUB_ALIASES.update({name: sheet for name, sheet in KOREA_SHEET_CLUBS.items() if name != sheet})
+CLUB_ALIASES.update({name: sheet for name, sheet in SWEDEN_SHEET_CLUBS.items() if name != sheet})
 ## The line a role plays on. A keeper never matches an outfield sheet row, and
 ## a defender never takes a striker's profile, however close the birthday.
 ROLE_LINES = {
@@ -1961,6 +2016,10 @@ CREATE TABLE promedio_prior (
     club_id TEXT PRIMARY KEY, points INTEGER NOT NULL DEFAULT 0,
     played INTEGER NOT NULL DEFAULT 0
 );
+CREATE TABLE afc_club_order (
+    club_id TEXT PRIMARY KEY, association TEXT NOT NULL, zone TEXT NOT NULL,
+    slot INTEGER NOT NULL
+);
 """
 
 # ------------------------------------------------------------------ helpers --
@@ -2033,12 +2092,15 @@ def spec_for(competition_id: str) -> dict:
         return UEFA_COMPETITIONS[competition_id]
     if competition_id in CONMEBOL_COMPETITIONS:
         return CONMEBOL_COMPETITIONS[competition_id]
+    if competition_id in AFC_COMPETITIONS:
+        return AFC_COMPETITIONS[competition_id]
     if competition_id not in COMPETITIONS:
         raise SystemExit(f"unknown competition {competition_id}; known: "
                          + ", ".join(list(COMPETITIONS) + list(CUPS)
                                      + list(UEFA_COMPETITIONS)
                                      + list(CONMEBOL_COMPETITIONS)
-                                     + list(CONMEBOL_CUPS)))
+                                     + list(CONMEBOL_CUPS)
+                                     + list(AFC_COMPETITIONS)))
     return COMPETITIONS[competition_id]
 
 
@@ -2059,7 +2121,8 @@ def club_id_for(competition_id: str, abbr: str, taken: set[str],
 
 
 def club_country(competition_id: str, abbr: str, declared: str = "") -> str:
-    if competition_id in UEFA_COMPETITIONS or competition_id in CONMEBOL_COMPETITIONS:
+    if competition_id in UEFA_COMPETITIONS or competition_id in CONMEBOL_COMPETITIONS \
+            or competition_id in AFC_COMPETITIONS:
         if len(declared) == 3 and declared.isupper():
             return declared
         return FIFA_COUNTRY.get(declared, "ENG")
@@ -3519,6 +3582,36 @@ def seed_korea(competition_id: str, snapshot: dict, season: int = 2026) -> None:
         club["players"] = players
 
 
+def seed_sweden(competition_id: str, snapshot: dict, season: int = 2026) -> None:
+    """Seed Allsvenskan or Superettan from curated rows and sheet squads.
+
+    ESPN has no Swedish feed in the agreed window, so both tiers ship curated:
+    identities come from `tools/seed/sweden_seed.py` and a club the EA FC 26
+    sheet carries (`SHEET_CLUBS`) reads its real squad from the sheet so the
+    ratings pass maps every card; the rest stay synthesised. Fixtures are the
+    30-matchday double round robin on the April-November calendar year.
+    """
+    rows = SWEDEN_ASV if competition_id == "ASV" else SWEDEN_SUP
+    _seed_curated_rows(competition_id, snapshot, rows, "Sweden")
+    sheet = sheet_rows()
+    on = str(spec_for(competition_id)["rules"]["season_start"])
+    taken_players = {str(p["id"]) for c in snapshot.get("clubs", []) for p in c.get("players", [])
+                     if PLAYER_ID_RE.match(str(p.get("id", "")))}
+    high, low = spec_for(competition_id).get("strength", (73.0, 58.0))
+    step = (float(high) - float(low)) / float(max(len(rows) - 1, 1))
+    place = {str(row[0]): i for i, row in enumerate(rows)}
+    for club in comp_clubs(snapshot, competition_id):
+        sheet_club = SWEDEN_SHEET_CLUBS.get(str(club["name"]), "")
+        if sheet_club == "":
+            continue
+        base = int(round(float(high) - step * place.get(str(club["name"]), len(rows) - 1)))
+        players = _sheet_squad(sheet, sheet_club, base, str(club["id"]), {},
+                               "Sweden", on)
+        for p in players:
+            p["id"] = player_id_for("", str(club["name"]), str(p["name"]), taken_players)
+            taken_players.add(str(p["id"]))
+            p["club_base"] = float(base)
+        club["players"] = players
 
 
 def build_fixtures_offline(competition_id: str, by_group: dict[str, list[str]],
@@ -3716,6 +3809,7 @@ def _stub_rows() -> list[tuple[str, str, list]]:
         ("Australia", "AUC", AUSTRALIAN_STUBS),
         ("Japan", "EMPC", JAPANESE_STUBS),
         ("South Korea", "KORC", KOREAN_STUBS),
+        ("Sweden", "SVC", SWEDISH_STUBS),
     ]
 
 
@@ -3987,13 +4081,13 @@ def _entry_members(snapshot: dict) -> list[dict]:
     for club_row in by_comp.get("ALM", []):
         if str(club_row["name"]) not in NEW_ZEALAND:
             add("AUC", club_row, "R32")
-    ## Emperor's Cup (DR-20261222-07): 88 clubs -- the 48 J3, JFL, regional and
-    ## university stubs in round one, the 40 J1 and J2 clubs in round two.
+    ## Emperor's Cup (DR-20261222-07): 64 clubs, all in round one -- the 24 J3
+    ## and prefectural stubs and the 40 J1 and J2 clubs.
     for club_row in by_comp.get("EMPC", []):
         add("EMPC", club_row, "R1")
     for cid in ("J1L", "J2L"):
         for club_row in by_comp.get(cid, []):
-            add("EMPC", club_row, "R2")
+            add("EMPC", club_row, "R1")
     ## Levain Cup: 60 clubs -- the 20 J3 stubs, the J2 and the J1 clubs in the
     ## first round; the prior season's J1 top four take byes into the second.
     for club_row in by_comp.get("EMPC", []):
@@ -4003,15 +4097,16 @@ def _entry_members(snapshot: dict) -> list[dict]:
         add("LEVC", club_row, "R1")
     for club_row in by_comp.get("J1L", []):
         add("LEVC", club_row, "R2" if str(club_row["name"]) in LEVC_BYES else "R1")
-    ## Korea Cup (DR-20261222-08): 62 clubs -- the 36 K3/K4/K5 stubs in round
-    ## one, K League 2 in round two, the previous K League 1 5th-12th in round
-    ## three and its 1st-4th in the round of 16.
-    for club_row in by_comp.get("KORC", []):
-        add("KORC", club_row, "R1")
-    for club_row in by_comp.get("KL2", []):
-        add("KORC", club_row, "R2")
-    for club_row in by_comp.get("KL1", []):
-        add("KORC", club_row, "R16" if str(club_row["name"]) in KORC_LATE else "R3")
+    ## Korea Cup (DR-20261222-08): 32 clubs all in the round of 32 -- the six
+    ## K3/K4 stubs, the 14 K League 2 clubs and the 12 K League 1 clubs.
+    for cid in ("KORC", "KL2", "KL1"):
+        for club_row in by_comp.get(cid, []):
+            add("KORC", club_row, "R32")
+    ## Svenska Cupen (#2364): all 64 Swedish clubs enter round one --
+    ## the 16 Allsvenskan clubs, the 16 Superettan clubs and the 32 Ettan stubs.
+    for cid in ("ASV", "SUP", "SVC"):
+        for club_row in by_comp.get(cid, []):
+            add("SVC", club_row, "R1")
     return members
 
 
@@ -4273,10 +4368,10 @@ def UEFA_prior_rows(snapshot: dict) -> dict:
 
 
 def _uefa_stub_club(competition_id: str, iso: str, name: str, abbr: str, city: str,
-                    band: int) -> dict:
+                    band: int, pool: dict | None = None) -> dict:
     """A continental entrant's identity: no licensed squad, a playable band."""
     club = _stub_club(competition_id, "England", name, abbr, city, 1, "", band,
-                      pool=STUB_NAMES)
+                      pool=pool or STUB_NAMES)
     club["id"] = f"STUB-{name}"
     club["competition_id"] = competition_id
     club["country"] = iso
@@ -4566,6 +4661,152 @@ def cmd_seed_conmebol(args: argparse.Namespace) -> int:
     return 0
 
 
+def seed_afc(snapshot: dict) -> dict:
+    """Add ACL Elite and ACL Two, the 53 authored clubs and the frozen 2026/27 field.
+
+    Japan, South Korea and Australia enter seeded league clubs; the other 21
+    associations enter authored stubs, twelve of them with their real EA FC
+    sheet squads. Every club is minted here, never at runtime. Ships the
+    season-one `competition_member` rows (role = entry round), each entrant's
+    authored association order (`afc_order`) and the 2025/26 title holders.
+    """
+    for cid, spec in AFC_COMPETITIONS.items():
+        row = {
+            "id": cid, "name": spec["name"], "short_name": spec["short_name"],
+            "country": spec["country"], "espn": "",
+            "rules": dict(json.loads(json.dumps(spec["rules"])), kind=spec["kind"],
+                          confederation=spec["confederation"]),
+        }
+        existing = next((c for c in snapshot["competitions"] if str(c["id"]) == cid), None)
+        if existing is None:
+            snapshot["competitions"].append(row)
+        else:
+            existing.update(row)
+    _ensure_afc_clubs(snapshot)
+    remap_ids(snapshot)
+    for name, abbr, _city, _colour, _band, iso, _cid in afc_stub_rows():
+        club = next(c for c in snapshot["clubs"] if str(c["name"]) == name
+                    and str(c.get("competition_id", "")) in AFC_COMPETITIONS)
+        if str(club["id"]) != f"{iso}-{abbr}1":
+            raise SystemExit(f"AFC club {name} minted {club['id']}, not {iso}-{abbr}1")
+    members: list[dict] = []
+    order: list[dict] = []
+    for iso, name, slot, kind in afc_slots():
+        club = _afc_club(snapshot, iso, name)
+        competition_id, role = AFC_SLOT_ENTRY[kind]
+        members.append({"competition_id": competition_id, "member_id": str(club["id"]),
+                        "role": role})
+        order.append({"club_id": str(club["id"]), "association": iso,
+                      "zone": afc_zone_of(iso), "slot": slot})
+    kept = [m for m in snapshot.get("members", [])
+            if str(m.get("competition_id", "")) not in AFC_COMPETITIONS]
+    snapshot["members"] = kept + members
+    snapshot["afc_order"] = order
+    holders = {cid: str(_afc_club(snapshot, iso, name)["id"])
+               for cid, (iso, name) in (("ACLE", ("KSA", AFC_HOLDERS["ACLE"])),
+                                        ("ACL2", ("JPN", AFC_HOLDERS["ACL2"])))}
+    acle = next(c for c in snapshot["competitions"] if str(c["id"]) == "ACLE")
+    acle["rules"]["holders_2026"] = holders
+    return snapshot
+
+
+def _afc_club(snapshot: dict, iso: str, name: str) -> dict:
+    found = [c for c in snapshot["clubs"]
+             if str(c.get("name", "")) == name and str(c.get("country", "")) == iso
+             and not str(c.get("reserve_of", ""))]
+    if len(found) != 1:
+        raise SystemExit(f"AFC entrant {name} ({iso}) resolves to {len(found)} seeded clubs")
+    return found[0]
+
+
+def _ensure_afc_clubs(snapshot: dict) -> None:
+    """Mint the 53 authored AFC clubs; the sheet's twelve read real squads."""
+    rows = afc_stub_rows()
+    names = {row[0] for row in rows}
+    ids = {f"{row[5]}-{row[1]}1" for row in rows}
+    snapshot["clubs"] = [c for c in snapshot["clubs"]
+                         if str(c.get("competition_id", "")) not in AFC_COMPETITIONS]
+    for club in snapshot["clubs"]:
+        if str(club.get("name", "")) in names or str(club["id"]) in ids:
+            raise SystemExit(f"AFC authored club collides with seeded {club['id']} "
+                             f"({club.get('name', '')})")
+    seeded = {(str(p.get("date_of_birth", "")), _surname_initial(str(p["name"]))[0])
+              for c in snapshot["clubs"] for p in c.get("players", [])
+              if str(p.get("date_of_birth", ""))}
+    sheet = [r for r in sheet_rows()
+             if (str(r.get("dob") or "").strip(),
+                 _surname_initial(str(r.get("short_name") or ""))[0]) not in seeded]
+    on = str(AFC_COMPETITIONS["ACLE"]["rules"]["season_start"])
+    taken = {str(p["id"]) for c in snapshot["clubs"] for p in c.get("players", [])}
+    for name, abbr, city, colour, band, iso, cid in rows:
+        club = _uefa_stub_club(cid, iso, name, abbr, city, band, pool=AFC_NAME_POOLS[iso])
+        club["region"] = iso
+        club["color"] = colour
+        club["color_dark"] = _shade(colour, 0.62)
+        club["color_light"] = _shade(colour, 1.35)
+        club["text"] = _ink(colour)
+        for player in club["players"]:
+            player["nationality"] = AFC_NATIONALITY[iso]
+        sheet_club = AFC_SHEET_CLUBS.get(name, "")
+        if sheet_club != "":
+            club["sheet_club"] = sheet_club
+            club["players"] = _afc_sheet_squad(sheet, club, sheet_club, band, iso, on, taken)
+        snapshot["clubs"].append(club)
+
+
+def _afc_sheet_squad(sheet: list[dict], club: dict, sheet_club: str, band: int, iso: str,
+                     on: str, taken: set[str]) -> list[dict]:
+    """A sheet club's real squad, every card derived from its own sheet row."""
+    entries = {}
+    for row in sheet:
+        if str(row.get("club_name") or "").strip() != sheet_club:
+            continue
+        entry = sheet_player(row)
+        if entry is not None:
+            entries[(entry["short_name"], entry["dob"])] = entry
+    players = _sheet_squad(sheet, sheet_club, band, str(club["id"]), AFC_FOREIGN,
+                           AFC_NATIONALITY[iso], on)
+    if len(players) < 18:
+        raise SystemExit(f"AFC sheet club {sheet_club} ships only {len(players)} players")
+    for p in players:
+        p["id"] = player_id_for("", str(club["name"]), str(p["name"]), taken)
+        taken.add(str(p["id"]))
+        p["club_base"] = float(band)
+        entry = entries.get((str(p["name"]), str(p.get("date_of_birth", ""))))
+        if entry is not None:
+            p["subs"], p["extras"], p["ratings_matched"] = entry["subs"], entry["extras"], 1
+        else:
+            p["subs"] = fc_ratings.synthesize(float(band), str(p["role"]), _wobble(str(p["name"])))
+            p["extras"] = {"potential": 0, "weak_foot": 0, "skill_moves": 0, "work_rate": "",
+                           "play_styles": "", "traits": "", "international_reputation": 1}
+        card = _card_from_subs(p["subs"], str(p["role"]),
+                               int(p["extras"]["international_reputation"]))
+        for attr in PLAYER_ATTRS:
+            p[attr] = int(card[attr])
+        p["gk"] = card["gk"]
+    return players
+
+
+def cmd_seed_afc(args: argparse.Namespace) -> int:
+    snapshot = load(args.snapshot)
+    snapshot = upgrade(snapshot)
+    seed_afc(snapshot)
+    snapshot["db_version"] = int(snapshot.get("db_version", 1)) + (1 if args.bump_version else 0)
+    snapshot["schema_version"] = SCHEMA_VERSION
+    save(args.snapshot, snapshot)
+    for cid in AFC_COMPETITIONS:
+        roles: dict[str, int] = {}
+        for row in snapshot["members"]:
+            if row["competition_id"] == cid:
+                roles[row["role"]] = roles.get(row["role"], 0) + 1
+        print(f"{cid}: {sum(roles.values())} entrants {roles}")
+    problems = afc_problems(snapshot)
+    if problems:
+        print("\n".join(f"FAIL {p}" for p in problems), file=sys.stderr)
+        return 1
+    return 0
+
+
 def seed_south_american_cups(snapshot: dict) -> dict:
     """Add the four South American cups, their lower-tier stubs and entry pools.
 
@@ -4771,6 +5012,8 @@ def cmd_seed(args: argparse.Namespace) -> int:
             seed_japan(cid, snapshot, args.season)
         elif spec.get("source") == "korea":
             seed_korea(cid, snapshot, args.season)
+        elif spec.get("source") == "sweden":
+            seed_sweden(cid, snapshot, args.season)
         else:
             seed_competition(cid, args.season, snapshot)
         if cid not in TOP_FLIGHTS:
@@ -4935,6 +5178,8 @@ def remap_ratings(snapshot: dict, sheet: list[dict]) -> dict:
         options = by_club.get(key, []) if key else []
         if int(club.get("stub", 0)):
             options = []
+        if club.get("sheet_club"):
+            continue
         squad_rows.append((club, options))
         for player in club["players"]:
             starter = str(player.get("squad")) != "bench"
@@ -5086,7 +5331,9 @@ def _lookup_anywhere(
              if _same_line(player, row)]
     if named:
         same_dob = [row for row in named if dob and row["dob"] == dob]
-        return _free(same_dob, taken) if same_dob else _free(named, taken)
+        if same_dob:
+            return same_dob[0]
+        return _free(named, taken)
     if dob:
         born = [row for row in by_dob.get(dob, []) if _same_line(player, row)]
         named_born = [row for row in born if _surname_open(player, row)]
@@ -5367,6 +5614,10 @@ def build_db(snapshot: dict) -> dict:
         )
     _insert_uefa_ranking(con, snapshot)
     _insert_conmebol_extras(con, snapshot)
+    con.executemany(
+        "INSERT OR REPLACE INTO afc_club_order VALUES (?,?,?,?)",
+        [(str(r["club_id"]), str(r["association"]), str(r["zone"]), int(r["slot"]))
+         for r in snapshot.get("afc_order", [])])
     con.commit()
     clubs = con.execute("SELECT COUNT(*) FROM club").fetchone()[0]
     players = con.execute("SELECT COUNT(*) FROM player").fetchone()[0]
@@ -5395,7 +5646,7 @@ def remap_ids(snapshot: dict) -> dict:
     suffixes.
     """
     order = {cid: i for i, cid in enumerate(COMPETITIONS)}
-    for cid in list(CONMEBOL_COMPETITIONS) + list(CONMEBOL_CUPS):
+    for cid in list(CONMEBOL_COMPETITIONS) + list(CONMEBOL_CUPS) + list(AFC_COMPETITIONS):
         order.setdefault(cid, len(order))
     clubs = snapshot["clubs"]
 
@@ -5593,6 +5844,8 @@ def cmd_verify(args: argparse.Namespace) -> int:
     problems.extend(australia_verify_problems(snapshot))
     problems.extend(japan_verify_problems(snapshot))
     problems.extend(korea_verify_problems(snapshot))
+    problems.extend(sweden_verify_problems(snapshot))
+    problems.extend(afc_problems(snapshot))
     comps = [str(c["id"]) for c in snapshot["competitions"]]
     if SEED_DB.exists():
         con = sqlite3.connect(SEED_DB)
@@ -5632,7 +5885,7 @@ def cmd_verify(args: argparse.Namespace) -> int:
         problems.append(f"missing {SEED_DB.relative_to(ROOT)}; run build")
     known_clubs = {str(c["id"]) for c in snapshot["clubs"]}
     for cid in comps:
-        if cid in UEFA_COMPETITIONS or cid in CONMEBOL_COMPETITIONS:
+        if cid in UEFA_COMPETITIONS or cid in CONMEBOL_COMPETITIONS or cid in AFC_COMPETITIONS:
             for row in snapshot.get("members", []):
                 if str(row.get("competition_id", "")) != cid:
                     continue
@@ -5762,6 +6015,10 @@ def main(argv: list[str] | None = None) -> int:
     conmebol.add_argument("--season", type=int, default=2026)
     conmebol.add_argument("--bump-version", action="store_true")
     conmebol.set_defaults(func=cmd_seed_conmebol)
+    afc = sub.add_parser(
+        "afc", help="add ACL Elite/ACL Two, their 2026/27 field, authored clubs and order")
+    afc.add_argument("--bump-version", action="store_true")
+    afc.set_defaults(func=cmd_seed_afc)
     sa_cups = sub.add_parser(
         "sa-cups", help="add the Copa do Brasil, Supercopa Rei, Copa Argentina and Supercopa Argentina")
     sa_cups.add_argument("--season", type=int, default=2026)

@@ -200,8 +200,11 @@ func test_the_pose_doors_move_the_surface_between_its_sheets() -> void:
 	assert_eq(screen.mode, LeagueScreen.MODE_TABLE, "the table door did not open the table")
 	screen.click("calendar")
 	assert_eq(screen.mode, LeagueScreen.MODE_CALENDAR, "the calendar door did not open the calendar")
+	assert_eq(screen.body.bottom_bar, 0.0, "the calendar reserved a footer bar")
 	screen.click("podium")
 	assert_eq(screen.mode, LeagueScreen.MODE_PODIUM, "the podium door did not open the podium")
+	assert_eq(screen.body.bottom_bar, LeagueChrome.BAR_H,
+		"the podium let its rows run under the footer buttons")
 	screen.click("back")
 	LeagueBusy.tick(screen)
 	assert_eq(screen.mode, LeagueScreen.MODE_CALENDAR, "BACK did not return to the calendar")

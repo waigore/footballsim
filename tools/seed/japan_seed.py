@@ -7,9 +7,8 @@ curated with synthesised squads. A row is (display name, abbr, city, stadium,
 capacity), strongest first. The EA FC sheet carries no Japanese club, so every
 J1 and J2 card is synthesised from the league's strength band. Ids carry `JPN-`.
 
-The 48 `JPN-*` cup stubs stand in for J3 and regional football: 20 J3 clubs
-(tier 3, also the Levain Cup's J3 third), 27 prefectural qualifiers (tiers 4-5)
-and the amateur seed, the University of Tsukuba (tier 5).
+The 24 `JPN-*` cup stubs stand in for J3 and regional football: 20 J3 clubs
+(tier 3, also the Levain Cup's J3 third) and 4 prefectural qualifiers (tier 4).
 """
 
 J1L = [
@@ -70,9 +69,9 @@ ESPN_ALIASES = {
 ## season year; only fixtures from this date belong to the 2026/27 J1 League.
 ESPN_FIXTURES_FROM = {'J1L': '2026-08-01'}
 
-## The 48 Emperor's Cup stubs: (name, abbr, city, tier, region, band). Tier 3 is
-## J3 (20 clubs, also in the Levain Cup); tiers 4-5 are the prefectural
-## qualifiers and the amateur seed. Every stub opens in round 1.
+## The 24 Emperor's Cup stubs: (name, abbr, city, tier, region, band). Tier 3 is
+## J3 (20 clubs, also in the Levain Cup); tier 4 is the 4 prefectural
+## qualifiers. Every club opens in round 1.
 JAPANESE_STUBS = [
     ('Matsumoto Yamaga', 'MTY', 'Matsumoto', 3, 'east', 58),
     ('Roasso Kumamoto', 'ROA', 'Kumamoto', 3, 'west', 58),
@@ -98,35 +97,11 @@ JAPANESE_STUBS = [
     ('Sony Sendai', 'SON', 'Sendai', 4, 'east', 53),
     ('Reilac Shiga', 'REI', 'Kusatsu', 4, 'west', 53),
     ('Veertien Mie', 'VEE', 'Kuwana', 4, 'west', 53),
-    ('Criacao Shinjuku', 'CRI', 'Tokyo', 4, 'east', 53),
-    ('Tiamo Hirakata', 'TIA', 'Hirakata', 4, 'west', 52),
-    ('Briobecca Urayasu', 'BRI', 'Urayasu', 4, 'east', 52),
-    ('Atletico Suzuka', 'ATS', 'Suzuka', 4, 'west', 52),
-    ('Minebea Mitsumi', 'MIN', 'Miyota', 4, 'east', 52),
-    ('Okinawa SV', 'OSV', 'Okinawa', 4, 'west', 52),
-    ('ReinMeer Aomori', 'RMA', 'Aomori', 4, 'east', 52),
-    ('Yokogawa Musashino', 'YOK', 'Musashino', 4, 'east', 52),
-    ('Maruyasu Okazaki', 'MRY', 'Okazaki', 4, 'west', 52),
-    ('Verspah Oita', 'VOI', 'Yufu', 4, 'west', 52),
-    ('Iwate Grulla Morioka', 'GRU', 'Morioka', 4, 'east', 53),
-    ('YSCC Yokohama', 'YSC', 'Yokohama', 4, 'east', 53),
-    ('Vonds Ichihara', 'VON', 'Ichihara', 5, 'east', 50),
-    ('Tokyo United', 'TKU', 'Tokyo', 5, 'east', 50),
-    ('Fukui United', 'FUI', 'Fukui', 5, 'west', 50),
-    ('Hokkaido Tokachi Sky Earth', 'TOC', 'Obihiro', 5, 'east', 49),
-    ('FC Kariya', 'KAR', 'Kariya', 5, 'west', 50),
-    ('Arterivo Wakayama', 'ART', 'Wakayama', 5, 'west', 50),
-    ('Fukuyama City', 'FKY', 'Fukuyama', 5, 'west', 50),
-    ('Nankatsu SC', 'NAN', 'Tokyo', 5, 'east', 49),
-    ('Ococias Kyoto', 'OCO', 'Kyoto', 5, 'west', 49),
-    ('Matsue City', 'MAT', 'Matsue', 5, 'west', 49),
-    ('Baleine Shimonoseki', 'BAL', 'Shimonoseki', 5, 'west', 49),
-    ('University of Tsukuba', 'TSU', 'Tsukuba', 5, 'east', 51),
 ]
 
-## The previous season's J1 1st-4th (2025 J1 League), who hold the four Levain
-## Cup byes past round 1 while the game has no Asian club competitions.
-LEVC_BYES = ('Kashima Antlers', 'Kashiwa Reysol', 'Kyoto Sanga', 'Sanfrecce Hiroshima')
+## The four Levain Cup byes past round 1 in season one, the four highest-ranked
+## real 2026/27 Asian entrants, while the game has no Asian club competitions.
+LEVC_BYES = ('Kashima Antlers', 'Vissel Kobe', 'Machida Zelvia', 'Kashiwa Reysol')
 
 
 def verify_problems(snapshot: dict) -> list[str]:
@@ -147,7 +122,7 @@ def verify_problems(snapshot: dict) -> list[str]:
                 problems.append(f"{cid}: fixture {fx['id']} falls in the winter break")
     country = {str(c["id"]): c for c in snapshot["clubs"]}
     members = snapshot.get("members", [])
-    for cup_id, total in (("EMPC", 88), ("LEVC", 60)):
+    for cup_id, total in (("EMPC", 64), ("LEVC", 60)):
         field = [str(r["member_id"]) for r in members if r.get("competition_id") == cup_id]
         if len(field) != total or len(set(field)) != total:
             problems.append(f"{cup_id}: {len(field)} entrants ({len(set(field))} distinct), "

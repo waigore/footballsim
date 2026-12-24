@@ -27,9 +27,10 @@ const ARTICLE_18 := ["POINTS", "GOAL DIFFERENCE", "GOALS FOR", "AWAY GOALS", "WI
 const STEPS := {
 	"points": "POINTS", "gd": "GOAL DIFFERENCE", "gf": "GOALS FOR", "wins": "WINS",
 	"h2h_points": "HEAD-TO-HEAD POINTS", "h2h_gd": "HEAD-TO-HEAD GOAL DIFFERENCE",
-	"fair_play": "FEWEST FAIR PLAY POINTS", "away_gd": "AWAY GOAL DIFFERENCE",
+	"h2h_gf": "HEAD-TO-HEAD GOALS FOR", "fair_play": "FEWEST FAIR PLAY POINTS", "away_gd": "AWAY GOAL DIFFERENCE",
 	"away_goals_rate": "AWAY GOALS PER AWAY MATCH", "home_gd": "HOME GOAL DIFFERENCE",
 	"home_goals_rate": "HOME GOALS PER HOME MATCH", "lots": "SEEDED LOTS",
+	"club_name": "CLUB NAME",
 }
 
 

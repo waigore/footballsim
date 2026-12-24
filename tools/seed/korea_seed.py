@@ -13,8 +13,8 @@ and every card maps in the ratings pass. Incheon United, Bucheon FC 1995 and
 the other twelve K League 2 clubs ship synthesised squads. The sheet prints no
 nationality: a player is Korean unless `FOREIGN` names him by `long_name`.
 
-The 36 `KOR-*` Korea Cup stubs are the real 2026-27 K3, K4 and K5 entrants plus
-the three 2026 K League 2 newcomers left out of the 14-club field.
+The six `KOR-*` Korea Cup stubs are the three 2026 K League 2 newcomers left
+out of the 14-club field plus three K3/K4 cup entrants.
 """
 
 KL1 = [
@@ -123,52 +123,17 @@ FOREIGN = {
     'Gbato Seloh Samuel': 'Ivory Coast',
 }
 
-## The 36 Korea Cup stubs: (name, abbr, city, tier, region, band). Tier 3 is
-## K3 and the three K League 2 newcomers, tier 4 is K4, tier 5 the K5
-## qualifiers. Every stub opens in round 1.
+## The six Korea Cup stubs: (name, abbr, city, tier, region, band). Tier 3 is
+## K3 and the three K League 2 newcomers, tier 4 is K4. Every stub opens in the
+## round of 32.
 KOREAN_STUBS = [
     ('Gimhae FC 2008', 'GHE', 'Gimhae', 3, 'south', 60),
     ('Yongin FC', 'YON', 'Yongin', 3, 'north', 59),
     ('Paju Frontier', 'PAJ', 'Paju', 3, 'north', 59),
     ('Siheung Citizen', 'SIH', 'Siheung', 3, 'north', 58),
-    ('Gyeongju KHNP', 'GKH', 'Gyeongju', 3, 'south', 58),
-    ('Pocheon Citizen', 'POC', 'Pocheon', 3, 'north', 57),
-    ('Daejeon Korail', 'DKR', 'Daejeon', 3, 'south', 57),
-    ('Busan Transportation Corporation', 'BTC', 'Busan', 3, 'south', 57),
-    ('Changwon FC', 'CWN', 'Changwon', 3, 'south', 57),
-    ('Yangpyeong FC', 'YPG', 'Yangpyeong', 3, 'north', 57),
-    ('Yeoju FC', 'YJU', 'Yeoju', 3, 'north', 57),
-    ('FC Gangneung', 'GNG', 'Gangneung', 3, 'north', 57),
-    ('FC Mokpo', 'MOK', 'Mokpo', 3, 'south', 57),
-    ('Dangjin Citizen', 'DGJ', 'Dangjin', 3, 'north', 57),
-    ('Ulsan Citizen', 'ULC', 'Ulsan', 3, 'south', 57),
-    ('Chuncheon Citizen', 'CHC', 'Chuncheon', 3, 'north', 56),
     ('Jinju Citizen', 'JNJ', 'Jinju', 4, 'south', 54),
     ('Namyangju Citizen', 'NYJ', 'Namyangju', 4, 'north', 54),
-    ('Pyeongchang United', 'PYC', 'Pyeongchang', 4, 'north', 54),
-    ('Geoje Citizen', 'GEO', 'Geoje', 4, 'south', 54),
-    ('Jincheon HR', 'JIN', 'Jincheon', 4, 'north', 53),
-    ('Pyeongtaek Citizen', 'PYT', 'Pyeongtaek', 4, 'north', 53),
-    ('Sejong SA', 'SEJ', 'Sejong', 4, 'north', 53),
-    ('Seoul Jungnang', 'JNG', 'Seoul', 4, 'north', 53),
-    ('Geumsan Insam', 'GSI', 'Geumsan', 4, 'south', 53),
-    ('Jecheon Citizen', 'JEC', 'Jecheon', 4, 'north', 53),
-    ('Haman FC', 'HAM', 'Haman', 4, 'south', 53),
-    ('Seosan FC', 'SSN', 'Seosan', 4, 'north', 53),
-    ('Gijang United', 'GIJ', 'Gijang', 4, 'south', 53),
-    ('Yangju Citizen', 'YAN', 'Yangju', 4, 'north', 53),
-    ('Goyang KH', 'GOY', 'Goyang', 4, 'north', 53),
-    ('Seoul Nowon United', 'NOW', 'Seoul', 4, 'north', 52),
-    ('Anseong Citizen', 'ANC', 'Anseong', 5, 'north', 50),
-    ('Ulsan FC', 'UFC', 'Ulsan', 5, 'south', 49),
-    ('Seoul Yangcheon TNT', 'TNT', 'Seoul', 5, 'north', 49),
-    ('Incheon Seogot SM', 'ISG', 'Incheon', 5, 'north', 49),
 ]
-
-## The previous season's K League 1 1st-4th (2025), who join the Korea Cup in
-## the round of 16; the other eight K League 1 clubs enter in round 3.
-KORC_LATE = ('Jeonbuk Hyundai Motors', 'Daejeon Hana Citizen', 'Gimcheon Sangmu',
-             'Pohang Steelers')
 
 
 def verify_problems(snapshot: dict) -> list[str]:
@@ -199,10 +164,10 @@ def verify_problems(snapshot: dict) -> list[str]:
             continue
         field.append(str(row["member_id"]))
         roles[str(row.get("role", ""))] = roles.get(str(row.get("role", "")), 0) + 1
-    if len(field) != 62 or len(set(field)) != 62:
-        problems.append(f"KORC: {len(field)} entrants ({len(set(field))} distinct), expected 62")
-    if roles != {"R1": 36, "R2": 14, "R3": 8, "R16": 4}:
-        problems.append(f"KORC: entry rounds {roles} are not R1 36, R2 14, R3 8, R16 4")
+    if len(field) != 32 or len(set(field)) != 32:
+        problems.append(f"KORC: {len(field)} entrants ({len(set(field))} distinct), expected 32")
+    if roles != {"R32": 32}:
+        problems.append(f"KORC: entry rounds {roles} are not R32 32")
     problems.extend(f"KORC: {cid} is not a Korean club" for cid in field
                     if str(country.get(cid, {}).get("country", "")) not in ("South Korea", "KOR"))
     return problems

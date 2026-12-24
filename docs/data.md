@@ -1,7 +1,5 @@
 # Data — multi-competition snapshot
 
-One SQLite database feeds it.
-
 ## Files
 
 | Path | Role |
@@ -11,7 +9,7 @@ One SQLite database feeds it.
 | `data/fc_sheet.csv` | Sofifa EA FC 26 sub-stats and card extras |
 | `data/fc_ratings.json` | Face/positional weights and synthesis |
 | `data/pl_scoring_envelope.json` | PL scoring bands and the frozen 1X2 Poisson baseline |
-| `user://cache/pl_seed_v<N>.sqlite` | Per-version working copy; in-sim stats land here |
+| `user://cache/pl_seed_v<N>.sqlite` | Per-version working copy with in-sim stats |
 
 A `db_version` bump clears cache and stats.
 
@@ -19,28 +17,35 @@ A `db_version` bump clears cache and stats.
 
 | Set | Count | Source of truth |
 |-----|-------|-----------------|
-| Leagues | 52 in 24 nations (1034 clubs) | `LeagueTiers.TIERS`; seed specs in `COMPETITIONS` (`tools/seed/pl_snapshot.py`) |
-| Cups + supercups | 41 | `CUPS` (`tools/seed/cup_seed_data.py`); wiki [Domestic cups](https://github.com/waigore/footballsim/wiki/domestic-cups) |
+| Leagues | 54 in 25 nations (1066 clubs) | `LeagueTiers.TIERS`; seed specs in `COMPETITIONS` (`tools/seed/pl_snapshot.py`) |
+| Cups + supercups | 42 | `CUPS` (`tools/seed/cup_seed_data.py`); wiki [Domestic cups](https://github.com/waigore/footballsim/wiki/domestic-cups) |
 
 South America: [DR-20261222-05](https://github.com/waigore/footballsim/wiki/dr-20261222-05).
-Cup pools need **stubs**. Wiki:
+Cup pools need **stubs**:
 [DR-20261128-16](https://github.com/waigore/footballsim/wiki/dr-20261128-16) /
 [DR-20261206-03](https://github.com/waigore/footballsim/wiki/dr-20261206-03).
 
-Reserve sides link via `reserve_of`. The seed holds only `SPL`'s 198
-pre-split fixtures; split rounds follow the MD 33 lock.
+Reserve sides link via `reserve_of`. `SPL` holds 198 pre-split fixtures; split
+rounds follow the MD 33 lock.
 
 Australia's `ALM` is the one closed league: ESPN `aus.1` (12 clubs, 156
 fixtures, two New Zealand clubs) plus the 32-club `AUC`
 ([DR-20261222-03](https://github.com/waigore/footballsim/wiki/dr-20261222-03)).
 
 Japan: ESPN `jpn.1` J1 plus curated J2 (20 clubs each, winter break), the
-88-club `EMPC` and 60-club `LEVC` over 48 J3/JFL stubs
+64-club `EMPC` and 60-club `LEVC` over 24 J3/prefectural stubs
 ([DR-20261222-07](https://github.com/waigore/footballsim/wiki/dr-20261222-07)).
 
 South Korea: curated `KL1` (12, split after MD 33) and closed `KL2` (14,
-39 MDs) from `fc_sheet.csv` cards, plus the 62-club `KORC` over 36 stubs
+39 MDs) from `fc_sheet.csv`; the 32-club `KORC` over 6 stubs
 ([DR-20261222-08](https://github.com/waigore/footballsim/wiki/dr-20261222-08)).
+
+Sweden: curated `ASV`/`SUP` (16 each, 30 MDs) from `fc_sheet.csv`; 64-club
+`SVC` over 32 stubs
+([#2364](https://github.com/waigore/footballsim/issues/2364)).
+
+AFC: `ACLE`/`ACL2` (67 entrants, 53 stubs; `afc_club_order`)
+([#2292](https://github.com/waigore/footballsim/issues/2292)).
 
 ## Tool
 
@@ -51,17 +56,17 @@ python tools/seed/seed.py pl-snapshot remap
 python tools/seed/seed.py pl-snapshot systems --competition all --bump-version
 python tools/seed/seed.py pl-snapshot cups --bump-version
 python tools/seed/seed.py pl-snapshot ratings --bump-version
+python tools/seed/seed.py pl-snapshot afc --bump-version
 python tools/seed/seed.py pl-snapshot build
 python tools/seed/seed.py pl-snapshot verify
 ```
 
-- **One source per run.** `seed` builds clubs and squads from ESPN; ratings
-  survive a refresh.
+- **One source per run.** `seed` builds ESPN clubs and squads; ratings survive.
 - `fetch` rewrites table, fixtures, identity and season figures; `systems` infers
   each manager's shape; `cups` adds the catalogue, stubs and pools.
 - `ratings` remaps `data/fc_sheet.csv` and derives every card.
-- `build` writes the seed; `verify` checks counts, ids, starters, pools, cards
-  and versions.
+- `build` writes the seed; `verify` checks counts, ids, starters, pools, cards,
+  versions.
 
 ## Manager systems
 
@@ -98,6 +103,6 @@ godot --headless --path . --script res://tools/sim/poisson_calibrate.gd
 | `season_stat`, `career_stat` | Real figures (`-1` = absent) |
 | `sim_player_stat`, `sim_club_stat` | The sim's own record, written after full time |
 
-`PLRepository` reads it. Cards re-derive from `subs`; wiki
+`PLRepository` reads it. Cards derive from `subs`; wiki
 [player-attributes](https://github.com/waigore/footballsim/wiki/player-attributes)
 is the SoT.

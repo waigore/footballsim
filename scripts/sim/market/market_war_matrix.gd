@@ -88,7 +88,7 @@ static func rank(war: Dictionary, bids: Array) -> Array:
 		if str(a.get("opened_on", "")) != str(b.get("opened_on", "")):
 			return str(a.get("opened_on", "")) < str(b.get("opened_on", ""))
 		return str(a.get("id", "")) < str(b.get("id", "")))
-	return rows
+	return ClubLinkWars.prioritise(war, rows)
 
 
 static func _need(buyer_id: String, group: String) -> float:

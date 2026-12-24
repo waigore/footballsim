@@ -57,6 +57,9 @@ venv/
 .orc/config.local.yaml
 .orc/worktrees/
 .orc/logs/
+.orc/agent-logs/
+.orc/agent-orc.pid
+.orc/tmp/
 
 # Command Code local state
 .commandcode/

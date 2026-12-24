@@ -3,6 +3,7 @@ extends RefCounted
 
 
 const SEEN_KEY := "cup_draw_seen"
+const BYES_LISTED := 8
 
 
 static func stage_name(competition_id: String, round_id: String) -> String:
@@ -88,10 +89,12 @@ static func cup(season: LeagueSeason, competition_id: String, round_id: String) 
 		"pending_draw": false, "inactive": true, "draw": {}, "field": "",
 	}
 	var active := LeagueCupActive.ids(season.save) if season != null and season.save != null else []
-	if not active.has(competition_id):
+	var finals := not active.has(competition_id) and LeagueFinalsRules.has_finals(competition_id)
+	if not active.has(competition_id) and not finals:
 		return base
-	var rounds := LeagueCupState.bracket(competition_id)
-	var stage := LeagueCupState.stage(competition_id)
+	var rounds := LeagueFinalsSeries.bracket(competition_id) if finals \
+		else LeagueCupState.bracket(competition_id)
+	var stage := "" if finals else LeagueCupState.stage(competition_id)
 	var interest := LeagueInterestMark.set_of(
 		season.record.interest.interests() if season != null and season.record != null else [])
 	var chosen := round_id
@@ -117,7 +120,8 @@ static func cup(season: LeagueSeason, competition_id: String, round_id: String) 
 				or interest.has(str(tie.get("away", "")))
 			decorated.append(copy)
 		rail.append({
-			"id": rid, "name": stage_name(competition_id, rid), "date": str(row.get("date", "")),
+			"id": rid, "name": str(row.get("name", "")) if finals else stage_name(competition_id, rid),
+			"date": str(row.get("date", "")), "venue": CupHosting.venue_for(competition_id, rid),
 			"count": decorated.size(), "complete": bool(row.get("complete", false)),
 			"selected": rid == chosen, "legs": int(row.get("legs", 1)),
 			"drawn": LeagueCup.has_round(competition_id, rid), "ties": decorated,
@@ -127,6 +131,8 @@ static func cup(season: LeagueSeason, competition_id: String, round_id: String) 
 	base["rounds"] = rail
 	base["ties"] = ties
 	base["chosen"] = chosen
+	if finals:
+		return finals_view(season, competition_id, base)
 	base["stage"] = stage
 	base["stage_name"] = stage_name(competition_id, chosen)
 	base["next_date"] = next_date(competition_id)
@@ -134,10 +140,51 @@ static func cup(season: LeagueSeason, competition_id: String, round_id: String) 
 	base["winner"] = str(LeagueCupState.honours(competition_id).get("winner_name", ""))
 	base["pending_draw"] = pending_draw(season, competition_id, chosen)
 	base["field"] = LeagueCupPools.field_line(season.save, competition_id)
+	if str(base["field"]) == "":
+		base["field"] = byes_line(season.save, competition_id)
 	base["inactive"] = false
 	base["draw"] = draw(season, competition_id, chosen)
 	base["interests"] = season.record.interest.interests() if season != null \
 		and season.record != null else []
+	return base
+
+
+static func byes_line(save: LeagueSave, competition_id: String) -> String:
+	var rounds := LeagueCup.rounds(competition_id)
+	var sources := LeagueCupPools.reading(save, competition_id)
+	for i in range(1, rounds.size()):
+		var round_id := str((rounds[i] as Dictionary).get("id", ""))
+		var late := LeagueCup.entrants(competition_id, round_id)
+		if late.is_empty():
+			continue
+		if late.size() > BYES_LISTED:
+			return ""
+		var round_name := stage_name(competition_id, round_id)
+		var parts: Array = []
+		for club_id in late:
+			var cell: Variant = sources.get(str(club_id), {})
+			var source := str((cell as Dictionary).get("source", "")) if cell is Dictionary else ""
+			var name := LeagueCup.name_of(str(club_id)).to_upper()
+			parts.append(name if source == "" else "%s · %s" % [name, source])
+		return "%d BYES TO %s  %s" % [late.size(), round_name,
+			"  /  ".join(PackedStringArray(parts))]
+	return ""
+
+
+static func finals_view(season: LeagueSeason, competition_id: String, base: Dictionary) -> Dictionary:
+	base["name"] = "%s FINALS" % str(base["name"]).to_upper()
+	base["inactive"] = false
+	var index := LeagueFinalsSeries.season_index(season, competition_id)
+	for row in LeagueFinalsSeries.honours(season.save, competition_id):
+		if int((row as Dictionary)["season_index"]) == index:
+			base["winner"] = LeagueTie.club_name(str((row as Dictionary)["champions"]))
+	var clubs := {}
+	for row in base["rounds"]:
+		for tie in (row as Dictionary)["ties"]:
+			clubs[str(tie["home"])] = true
+			clubs[str(tie["away"])] = true
+	base["clubs"] = clubs.size()
+	base["interests"] = season.record.interest.interests() if season.record != null else []
 	return base
 
 

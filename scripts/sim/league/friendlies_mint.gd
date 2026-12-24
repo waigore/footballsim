@@ -32,7 +32,8 @@ static func run(season: LeagueSeason) -> Dictionary:
 	FriendlyCups._write_competition(Friendlies.ONE_OFF_ID, "Friendlies", "FRIENDLY", "",
 		rules)
 	FriendlyCups.install(ctx)
-	var filled := FriendlyPairing.fill_oneoffs(clubs, ctx["ties"], seed, season_index)
+	var filled := FriendlyPairing.fill_oneoffs(clubs, ctx["ties"], seed, season_index,
+		ClubLinks.partner_set())
 	_write_oneoffs(ctx, filled["pairs"])
 	PLDatabase.transaction("COMMIT;")
 	PLRepository.shared().invalidate()

@@ -132,22 +132,10 @@ static func watched(legs_in: Array) -> int:
 	return 0
 
 
-static func losers(competition_id: String, round_id: String) -> Array:
-	var out: Array = []
-	for row in PLDatabase.rows(
-			"SELECT home_club_id, away_club_id, winner_club_id FROM cup_tie "
-			+ "WHERE competition_id = ? AND round_id = ? AND winner_club_id <> '' ORDER BY tie_index;",
-			[competition_id, round_id]):
-		var winner := str(row["winner_club_id"])
-		out.append(str(row["away_club_id"]) if winner == str(row["home_club_id"])
-			else str(row["home_club_id"]))
-	return out
-
-
 static func drop_map(competition_id: String, round_id: String) -> Dictionary:
 	var out := {}
 	var rules := LeagueUefa.drops(competition_id, round_id)
-	var out_goers := losers(competition_id, round_id)
+	var out_goers := LeagueContinentalDrops.losers(competition_id, round_id)
 	var at := 0
 	for rule in rules:
 		for i in range(int((rule as Dictionary).get("count", 0))):

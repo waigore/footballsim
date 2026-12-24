@@ -42,7 +42,7 @@ func build(summary: Dictionary, sections: Array, cups: Array, continental: Array
 	stack.name = "Stack"
 	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stack.add_theme_constant_override("separation", 0)
-	stack.position = Vector2(EDGE, TOP_PAD)
+	stack.position = Vector2(EDGE, LeagueChrome.HEADER + TOP_PAD)
 	add_child(stack)
 	var page := LeaguePodiumSection.new(self)
 	for section in sections:
@@ -54,7 +54,7 @@ func build(summary: Dictionary, sections: Array, cups: Array, continental: Array
 	for child in stack.get_children():
 		height += (child as Control).custom_minimum_size.y
 	stack.size = Vector2(width, height)
-	size = Vector2(width + EDGE * 2.0, height + TOP_PAD)
+	size = Vector2(width + EDGE * 2.0, LeagueChrome.HEADER + height + TOP_PAD)
 	_resolve(stack)
 	return height
 
