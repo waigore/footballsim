@@ -37,7 +37,7 @@ static func active(actives: Array, cup_id: String, rules: Dictionary = {}) -> bo
 	for source in sources(cup_id, rules):
 		for league_id in leagues_of(source):
 			named = true
-			if actives.has(str(league_id)):
+			if actives.has(_resolve(str(league_id))):
 				return true
 	return not named and not sources(cup_id, rules).is_empty()
 
@@ -66,9 +66,9 @@ static func clubs_of(source: Dictionary, played_index: int, winners: Dictionary)
 	match str(source.get("kind", "")):
 		"all_of_league", "tier_range":
 			for league_id in leagues_of(source):
-				out.append_array(LeagueCupPoolRows.tier(str(league_id), played_index))
+				out.append_array(_tier(str(league_id), played_index))
 		"top_n_of_league":
-			out = LeagueCupPoolRows.tier(str(source.get("competition", "")), played_index) \
+			out = _tier(str(source.get("competition", "")), played_index) \
 				.slice(0, int(source.get("n", 0)))
 		"explicit_clubs":
 			var raw: Variant = source.get("clubs", [])
@@ -104,7 +104,43 @@ static func _winners(source: Dictionary, played_index: int, winners: Dictionary)
 	var fallback: Variant = source.get("fallback", {})
 	if not fallback is Dictionary:
 		return out
-	var table := LeagueCupPoolRows.tier(str((fallback as Dictionary).get("competition", "")),
-		played_index)
+	var table := _tier(str((fallback as Dictionary).get("competition", "")), played_index)
 	out.append_array(table.slice(maxi(int((fallback as Dictionary).get("rank", 1)) - 1, 0)))
+	return out
+
+
+static func _resolve(league_id: String) -> String:
+	if CustomCompetitionSchema.custom_id(league_id) != "":
+		return league_id
+	for raw in LeaguePyramidLinks.links():
+		var link: Dictionary = raw if raw is Dictionary else {}
+		if str(link.get("mode", "")) == "replace_tier" \
+				and str(link.get("replaces", "")) == league_id:
+			return str(link.get("competition_id", league_id))
+	return league_id
+
+
+static func _tier(league_id: String, played_index: int) -> Array:
+	var resolved := _resolve(league_id)
+	if CustomCompetitionSchema.custom_id(resolved) == "":
+		return LeagueCupPoolRows.tier(resolved, played_index)
+	var present := {}
+	var names := {}
+	for row in PLDatabase.rows("SELECT DISTINCT c.id, c.name FROM club c WHERE c.stub = 0 "
+			+ "AND (c.competition_id = ? OR EXISTS (SELECT 1 FROM competition_member m "
+			+ "WHERE m.competition_id = ? AND m.member_kind = 'club' AND m.role = 'member' "
+			+ "AND m.member_id = c.id));", [resolved, resolved]):
+		present[str(row["id"])] = true
+		names[str(row["id"])] = str(row["name"])
+	var out: Array = []
+	for row in SeasonArchive.table(played_index, resolved):
+		var club_id := str(row["club_id"])
+		if present.has(club_id) and not out.has(club_id):
+			out.append(club_id)
+	var rest: Array = []
+	for club_id in present:
+		if not out.has(club_id):
+			rest.append(club_id)
+	rest.sort_custom(func(a, b): return str(names[a]) < str(names[b]))
+	out.append_array(rest)
 	return out

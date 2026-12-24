@@ -694,7 +694,7 @@
     },
     {
       "id": "C-DATA-01",
-      "text": "Every seeded domestic competition resolves an explicit market row: a league carries a revenue multiplier, a ticket price and a prize pool; a cup carries a cup prize pool; a supercup carries a supercup prize pool. Continental and friendly competitions are out of scope. None falls silently to a default.",
+      "text": "Every seeded domestic competition resolves an explicit market row: a league carries a revenue multiplier, a ticket price and a prize pool; a cup carries a cup prize pool; a supercup carries a supercup prize pool. Continental and friendly competitions and installed custom competitions are out of scope; custom competitions use the default market rows. None of the seeded competitions falls silently to a default.",
       "tiers": [
         "A"
       ],

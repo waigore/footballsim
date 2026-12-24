@@ -73,7 +73,8 @@ func recompute() -> void:
 		var comp := str(fx.get("competition_id", ""))
 		if CompetitionRules.kind(comp) == "friendly" or LeagueFinalsRules.is_fixture(fx):
 			continue
-		if CompetitionRules.is_continental(comp) and str(fx.get("stage", "")) != CompetitionRules.LEAGUE_STAGE:
+		if CompetitionRules.is_continental(comp) \
+				and str(fx.get("stage", "")) != CompetitionRules.LEAGUE_STAGE:
 			continue
 		var cid_key := str(fx["competition_id"])
 		var rules: Dictionary = rules_by.get(cid_key, save.rules)
@@ -137,11 +138,14 @@ func _table_clubs(competition_id: String) -> Array:
 				+ "UNION SELECT DISTINCT away_club_id AS id FROM league_fixture "
 				+ "WHERE competition_id = ? AND stage = ? ORDER BY id;",
 				[competition_id, CompetitionRules.LEAGUE_STAGE,
-				 competition_id, CompetitionRules.LEAGUE_STAGE]):
+				competition_id, CompetitionRules.LEAGUE_STAGE]):
 			out.append(str(row["id"]))
 		return out
 	for row in PLDatabase.rows(
-			"SELECT id FROM club WHERE competition_id = ? ORDER BY id;", [competition_id]):
+			"SELECT DISTINCT id FROM (SELECT id FROM club WHERE competition_id = ? "
+			+ "UNION SELECT member_id AS id FROM competition_member WHERE competition_id = ? "
+			+ "AND member_kind = 'club' AND role = 'member') ORDER BY id;",
+			[competition_id, competition_id]):
 		out.append(str(row["id"]))
 	return out
 
