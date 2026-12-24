@@ -39,15 +39,12 @@ static func _has(table: String) -> bool:
 
 
 static func banned_present() -> Dictionary:
-	var seen := {}
-	for row in PLDatabase.rows("SELECT name FROM sqlite_master WHERE type = 'table';"):
-		seen[str(row.get("name", ""))] = true
 	var tables: Array = []
 	for table in BANNED_TABLES:
-		if seen.has(table):
+		if PLDatabase.table_exists(table):
 			tables.append(table)
 	var keys := {}
-	if seen.has("metadata"):
+	if PLDatabase.table_exists("metadata"):
 		for row in PLDatabase.rows("SELECT key FROM metadata;"):
 			keys[str(row.get("key", ""))] = true
 	var meta: Array = []
