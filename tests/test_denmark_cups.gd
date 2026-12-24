@@ -356,3 +356,9 @@ func test_the_oracle_names_a_superliga_pair_and_no_super_cup() -> void:
 		"a Superliga-vs-Superliga round-two tie was not named")
 	PLDatabase.execute(
 		"DELETE FROM cup_tie WHERE competition_id = 'DBP' AND round_id = 'R2' AND tie_index = 99;")
+
+
+func test_the_danish_cup_keeps_its_seeded_round_one_ties() -> void:
+	var row := PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM cup_tie WHERE competition_id = 'DBP' AND round_id = 'R1';")
+	assert_eq(int(row.get("n", 0)), 26, "the DBU Pokalen round one is not 26 ties")

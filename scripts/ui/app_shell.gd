@@ -75,6 +75,12 @@ var match_mode: String:
 	set(value):
 		state.set_mode(value)
 
+var currency: String:
+	get:
+		return state.currency
+	set(value):
+		state.set_currency(value)
+
 var prefs_path: String:
 	get:
 		return state.prefs_path
@@ -131,6 +137,7 @@ func _ready() -> void:
 	volume = Prefs.load_bgm(prefs_path)
 	hud_visible = Prefs.load_hud(prefs_path)
 	match_mode = Prefs.load_mode(prefs_path)
+	currency = Prefs.load_currency(prefs_path)
 	music.set_volume(volume)
 	for path in MenuStills.PATHS:
 		var tex = load(path)

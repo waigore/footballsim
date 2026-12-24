@@ -416,7 +416,11 @@ func _run_shell() -> bool:
 	if await _click_door_by_id("custom_competitions"):
 		await _audit_current_surface()
 		if await _click_door_by_id("new"):
-			await _click_door_by_id("cancel")
+			await _audit_current_surface()
+			if not await _click_door_by_id("cancel"):
+				await _click_door_by_id("back")
+				if UiRobotAudit.resolve_screen_id(driver.scene, script_to_ids) == "quit-confirm":
+					await _click_door_by_id("confirm")
 		await _click_door_by_id("back")
 	if await _click_door_by_id("quit"):
 		await _audit_current_surface()

@@ -456,17 +456,13 @@ func test_the_peeled_sync_keeps_page_doors_and_interest() -> void:
 	wiki.bind_season(lonely)
 	assert_eq(wiki.season, lonely, "binding a season did not stick")
 	wiki.bind_season(lonely)
+	assert_false(wiki.sync.has_method("set_currency"),
+		"the peeled sync still exposes a currency setter")
+	assert_false(WikiDoors.ROUTES.has("currency:"), "the currency door route is still registered")
 	wiki.state.changed.emit("season")
 	wiki.state.changed.emit("data")
 	wiki.open(WikiModel.TEAM, "ENG-MUN1")
 	await get_tree().process_frame
-	Prefs._currency_cache = ""
-	Prefs.save_currency("GBP")
-	assert_true(wiki.sync.set_currency("EUR"), "a real currency did not save")
-	assert_eq(Prefs.load_currency(), "EUR", "the currency door did not flip the setting")
-	wiki.click("currency:GBP")
-	assert_eq(Prefs.load_currency(), "GBP", "the click path did not reset the currency")
-	assert_false(wiki.sync.set_currency("ZZZ"), "a fake currency was accepted")
 	Prefs.save_attrs("SIMPLIFIED")
 	wiki.open(WikiModel.PLAYER, TestSquad.id_of("ENG-MUN1", "B. Fernandes"))
 	await get_tree().process_frame

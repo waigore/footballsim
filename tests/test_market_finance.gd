@@ -171,6 +171,11 @@ func test_money_is_one_pound_shown_in_three_currencies() -> void:
 	assert_eq(MarketCurrency.format_units(12345678), "£12,345,678", "units read wrong")
 	assert_eq(MarketCurrency.format(12345678, "EUR"), "€14.4M", "euros read wrong")
 	assert_eq(MarketCurrency.format(12345678, "USD"), "$15.7M", "dollars read wrong")
+	assert_eq(MarketCurrency.format(12345678, "AUD"), "A$24.7M", "australian dollars read wrong")
+	assert_eq(MarketCurrency.format_units(12345678, "AUD"), "A$24,691,356",
+		"australian dollar units read wrong")
+	assert_eq(MarketCurrency.ordered_codes(), ["GBP", "EUR", "USD", "AUD"],
+		"the configured currency order drifted")
 	assert_eq(MarketCurrency.to_base(11700000, "EUR"), 10000000,
 		"an entered euro fee converted wrong")
 	assert_eq(MarketCurrency.to_base(12700000, "USD"), 10000000,
@@ -219,30 +224,22 @@ func test_the_club_page_reads_cash_wages_ffp_and_the_ledger_tail() -> void:
 	assert_gte(tables, 1, "the club page shows no ledger tail")
 
 
-func test_the_club_page_offers_the_currency_setting_as_a_door() -> void:
+func test_the_club_page_offers_no_currency_setting_door() -> void:
 	Prefs._currency_cache = ""
 	Prefs.save_currency("GBP")
 	var season = _fresh("Finance Currency Doors")
 	var club_id := _club()
 	var page := WikiModel.page(WikiModel.TEAM, club_id)
-	var doors: Array = []
+	var ids: Array = []
 	for block in page.get("blocks", []):
 		if str((block as Dictionary).get("k", "")) != "door":
 			continue
 		for item in (block as Dictionary).get("items", []):
-			doors.append(item)
-	var ids: Array = []
-	var on: Array = []
-	for door in doors:
-		var id := str((door as Dictionary).get("id", ""))
-		if id.begins_with("currency:"):
-			ids.append(id)
-			if bool((door as Dictionary).get("on", false)):
-				on.append(id)
-	assert_eq(ids.size(), 4, "the club page does not offer four currencies")
-	for code in ["GBP", "EUR", "USD", "AUD"]:
-		assert_true(ids.has("currency:" + code), "the club page has no %s door" % code)
-	assert_eq(on, ["currency:GBP"], "GBP is not the default door, or two doors are on")
+			ids.append(str((item as Dictionary).get("id", "")))
+	for id in ids:
+		assert_false(id.begins_with("currency:"), "the club page still offers %s" % id)
+	assert_false(WikiDoors.ROUTES.has("currency:"), "the currency door route is still registered")
+	assert_false(MarketCurrency.currencies().is_empty(), "no currency is configured")
 	assert_true(Prefs.save_currency("GBP"), "the real currency setting did not reset")
 
 

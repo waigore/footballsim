@@ -103,6 +103,8 @@ func settings_click(p: Vector2) -> bool:
 		shell.queue_redraw()
 	elif id.begins_with("mode:"):
 		shell.nav.set_match_mode(id.substr(5))
+	elif id.begins_with("currency:"):
+		shell.nav.set_currency(id.substr(9))
 	return true
 
 func confirm_click(p: Vector2) -> bool:

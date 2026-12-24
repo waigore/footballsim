@@ -12,6 +12,7 @@ var confirm_action := "quit"
 var volume: float = Prefs.DEFAULT_BGM
 var hud_visible: bool = Prefs.DEFAULT_HUD
 var match_mode: String = Prefs.DEFAULT_MODE
+var currency: String = Prefs.DEFAULT_CURRENCY
 var prefs_path: String = Prefs.PATH
 
 
@@ -58,3 +59,11 @@ func set_mode(value: String) -> void:
 		return
 	match_mode = next
 	changed.emit("mode")
+
+
+func set_currency(value: String) -> void:
+	var next := Prefs.normalize_currency(value)
+	if currency == next:
+		return
+	currency = next
+	changed.emit("currency")

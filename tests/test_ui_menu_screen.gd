@@ -272,7 +272,7 @@ func _assert_not_weaker(desktop: Array, handheld: Array, label: String) -> void:
 func _settings_ids(vp: Vector2) -> Array:
 	var sheet := SettingsScreen.new()
 	add_child(sheet)
-	sheet.open(0.7, true, Prefs.DEFAULT_MODE, vp != DESKTOP, vp)
+	sheet.open(0.7, true, Prefs.DEFAULT_MODE, Prefs.DEFAULT_CURRENCY, vp != DESKTOP, vp)
 	var ids: Array = []
 	for id in ["minus", "plus", "track", "hud", "back"]:
 		assert_gt(sheet.button_at(sheet.rect_for(id).get_center()).length(), 0,
@@ -284,6 +284,12 @@ func _settings_ids(vp: Vector2) -> Array:
 		assert_true(sid.begins_with("mode:"), "settings mode segment empty at %s" % vp)
 		if not ids.has(sid):
 			ids.append(sid)
+	for code in MarketCurrency.ordered_codes():
+		var cid: String = "currency:%s" % str(code)
+		var hit: String = sheet.button_at(sheet.rect_for(cid).get_center())
+		assert_eq(hit, cid, "settings currency door %s missed at %s" % [code, vp])
+		if not ids.has(hit):
+			ids.append(hit)
 	sheet.queue_free()
 	return ids
 
@@ -337,6 +343,9 @@ func test_settings_intents_match_across_viewports() -> void:
 	assert_eq(Prefs.MODES.size(), 3, "match-view modes drifted")
 	for mode in Prefs.MODES:
 		assert_true(desk.has("mode:%s" % mode), "desktop settings lost mode %s" % mode)
+	for code in MarketCurrency.ordered_codes():
+		assert_true(desk.has("currency:%s" % str(code)),
+			"desktop settings lost currency %s" % str(code))
 	for vp in [PHONE, PORTRAIT, TABLET]:
 		_assert_not_weaker(desk, _settings_ids(vp), "settings@%s" % vp)
 

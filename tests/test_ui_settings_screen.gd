@@ -26,8 +26,15 @@ func after_each() -> void:
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 
-func _open(vp: Vector2, touch: bool = false) -> void:
-	sheet.open(0.7, true, Prefs.DEFAULT_MODE, touch, vp)
+func _open(vp: Vector2, touch: bool = false, currency: String = Prefs.DEFAULT_CURRENCY) -> void:
+	sheet.open(0.7, true, Prefs.DEFAULT_MODE, currency, touch, vp)
+
+
+func _currency_ids() -> Array:
+	var ids: Array = []
+	for code in sheet.card.prefs.currency_codes:
+		ids.append("currency:%s" % str(code))
+	return ids
 
 
 func test_the_sheet_is_hidden_until_it_is_opened() -> void:
@@ -46,6 +53,11 @@ func test_every_door_is_hittable_and_meets_the_tap_floor() -> void:
 				"the %s door did not hit at %s" % [id, vp])
 		assert_gte(sheet.rect_for("back").size.y, 44.0, "BACK is under the tap floor at %s" % vp)
 		assert_gte(sheet.rect_for("hud").size.y, 44.0, "the HUD switch is too short at %s" % vp)
+		for id in _currency_ids():
+			var rect: Rect2 = sheet.rect_for(str(id))
+			assert_gte(rect.size.y, 44.0, "the %s door is under the tap floor at %s" % [id, vp])
+			assert_eq(sheet.button_at(rect.get_center()), id,
+				"the %s door did not hit at %s" % [id, vp])
 
 
 func test_the_mode_segments_are_hittable_on_every_viewport() -> void:
@@ -61,8 +73,10 @@ func test_the_card_holds_its_doors_on_every_viewport() -> void:
 	for vp in VIEWPORTS:
 		_open(vp, vp.y < 620.0)
 		var card: Rect2 = sheet.rect_for("card")
-		for id in ["minus", "plus", "hud", "mode:highlights", "mode:goals", "mode:full"]:
-			assert_true(card.encloses(sheet.rect_for(id)),
+		var ids: Array = ["minus", "plus", "hud", "mode:highlights", "mode:goals", "mode:full"]
+		ids.append_array(_currency_ids())
+		for id in ids:
+			assert_true(card.encloses(sheet.rect_for(str(id))),
 				"%s left the card at %s" % [id, vp])
 		assert_true(card.encloses(sheet.rect_for("track")), "the track left the card at %s" % vp)
 
@@ -71,8 +85,10 @@ func test_the_doors_do_not_overlap() -> void:
 	for vp in VIEWPORTS:
 		_open(vp, vp.y < 620.0)
 		var doors: Array = []
-		for id in ["minus", "plus", "hud", "back", "mode:highlights", "mode:goals", "mode:full"]:
-			doors.append([id, sheet.rect_for(id)])
+		var ids: Array = ["minus", "plus", "hud", "back", "mode:highlights", "mode:goals", "mode:full"]
+		ids.append_array(_currency_ids())
+		for id in ids:
+			doors.append([id, sheet.rect_for(str(id))])
 		for i in range(doors.size()):
 			for j in range(i + 1, doors.size()):
 				var a: Rect2 = doors[i][1]
@@ -120,6 +136,110 @@ func test_the_chosen_segment_is_the_only_one_lit() -> void:
 		var seg: SegmentButton = sheet.card.prefs.segments[i]
 		assert_eq(seg.chosen, Prefs.MODES[i] == "goals",
 			"segment %s lit wrongly" % Prefs.MODES[i])
+
+
+func test_the_currency_row_lists_the_configured_codes_in_order() -> void:
+	_open(DESKTOP)
+	var prefs: SettingsPrefsCard = sheet.card.prefs
+	var expected_codes: Array = ["GBP", "EUR", "USD", "AUD"]
+	var expected_labels: Array = ["£ GBP", "€ EUR", "$ USD", "A$ AUD"]
+	assert_eq(prefs.currency_codes, MarketCurrency.ordered_codes(),
+		"the currency row did not use the shared order")
+	assert_eq(prefs.currency_codes, expected_codes, "the currency order is not default-first")
+	assert_eq(prefs.currency_segments.size(), expected_codes.size(),
+		"the settings do not list every configured currency")
+	for i in range(expected_labels.size()):
+		var seg: SegmentButton = prefs.currency_segments[i]
+		assert_eq(seg.text, expected_labels[i], "currency button %d reads wrong" % i)
+
+
+func test_only_the_chosen_currency_is_lit() -> void:
+	_open(DESKTOP, false, "EUR")
+	var prefs: SettingsPrefsCard = sheet.card.prefs
+	for i in range(prefs.currency_segments.size()):
+		var seg: SegmentButton = prefs.currency_segments[i]
+		assert_eq(seg.chosen, str(prefs.currency_codes[i]) == "EUR",
+			"currency %s lit wrongly" % str(prefs.currency_codes[i]))
+	sheet.currency = "AUD"
+	sheet.show_values()
+	for i in range(prefs.currency_segments.size()):
+		var seg: SegmentButton = prefs.currency_segments[i]
+		assert_eq(seg.chosen, str(prefs.currency_codes[i]) == "AUD",
+			"currency %s did not follow the setting" % str(prefs.currency_codes[i]))
+
+
+func test_the_card_fits_below_the_title_on_every_viewport() -> void:
+	for vp in VIEWPORTS:
+		_open(vp, vp.y < 620.0)
+		var card: Rect2 = sheet.rect_for("card")
+		var title: Rect2 = sheet._title.get_global_rect()
+		assert_gte(card.position.y, title.end.y + 8.0 - 0.01,
+			"the card crowded the SETTINGS title at %s" % vp)
+		assert_lte(card.end.y, vp.y - 12.0 + 0.01,
+			"the card ran past the bottom margin at %s" % vp)
+		assert_gte(card.position.x, 0.0, "the card left the screen at %s" % vp)
+		assert_lte(card.end.x, vp.x + 0.01, "the card ran off the right at %s" % vp)
+		var prefs: SettingsPrefsCard = sheet.card.prefs
+		var rows: Array = [prefs._music_head_row, prefs._music_row, prefs._hud_row,
+			prefs._mode_row, prefs._currency_row]
+		for row in rows:
+			var row_ctrl: Control = row
+			assert_true(row_ctrl.visible, "a settings row hid at %s" % vp)
+			assert_true(card.encloses(row_ctrl.get_global_rect()),
+				"%s left the card at %s" % [row_ctrl.name, vp])
+		var ids: Array = ["minus", "plus", "hud"]
+		for mode in Prefs.MODES:
+			ids.append("mode:" + str(mode))
+		ids.append_array(_currency_ids())
+		for id in ids:
+			var r: Rect2 = sheet.rect_for(str(id))
+			assert_gte(r.size.y, 44.0, "%s is under the tap floor at %s" % [id, vp])
+			assert_true(card.encloses(r), "%s left the card at %s" % [id, vp])
+		var track: Rect2 = sheet.rect_for("track")
+		assert_true(card.encloses(track), "the track left the card at %s" % vp)
+		var ctitle: Rect2 = prefs.currency_title.get_global_rect()
+		assert_true(card.encloses(ctitle), "the CURRENCY title left the card at %s" % vp)
+		var first: Rect2 = sheet.rect_for(str(_currency_ids()[0]))
+		if vp == PORTRAIT:
+			assert_gte(first.position.y, ctitle.end.y - 0.01,
+				"the narrow card did not stack the CURRENCY title at %s" % vp)
+		else:
+			assert_gte(first.position.x, ctitle.end.x - 0.01,
+				"the first currency button overlapped the CURRENCY title at %s" % vp)
+			assert_lt(first.position.y, ctitle.end.y,
+				"the wide card stacked the CURRENCY title at %s" % vp)
+		for lbl in [prefs.music_title, prefs.hud_title, prefs.mode_title, prefs.currency_title]:
+			var label: Label = lbl
+			if not label.visible or label.text == "":
+				continue
+			var font := label.get_theme_font("font")
+			var px := label.get_theme_font_size("font_size")
+			assert_lte(font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x,
+				label.size.x + 0.5, "%s clipped at %s" % [label.name, vp])
+
+
+func test_saving_a_currency_changes_only_the_currency_pref() -> void:
+	Prefs._currency_cache = ""
+	assert_true(Prefs.save_bgm(0.33, P), "could not write the volume")
+	assert_true(Prefs.save_hud(false, P), "could not write the HUD choice")
+	assert_true(Prefs.save_mode("goals", P), "could not write the match view")
+	assert_true(Prefs.save_currency("EUR", P), "could not write the currency")
+	assert_eq(Prefs.load_currency(P), "EUR", "the currency did not survive a reload")
+	assert_almost_eq(Prefs.load_bgm(P), 0.33, 0.001, "switching currency moved the volume")
+	assert_false(Prefs.load_hud(P), "switching currency moved the HUD choice")
+	assert_eq(Prefs.load_mode(P), "goals", "switching currency moved the match view")
+	assert_true(Prefs.save_currency("ZZZ", P), "an unknown currency was refused a save")
+	assert_eq(Prefs.load_currency(P), "GBP", "an unknown currency did not fall back to GBP")
+	if FileAccess.file_exists(P):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(P))
+	Prefs._currency_cache = ""
+	assert_eq(Prefs.load_currency(P), "GBP", "a missing currency did not fall back to GBP")
+	var f := FileAccess.open(P, FileAccess.WRITE)
+	assert_not_null(f, "could not write the corrupt prefs probe")
+	f.store_string("this is not a config file\n")
+	f.close()
+	Prefs._currency_cache = ""
+	assert_eq(Prefs.load_currency(P), "GBP", "a corrupt currency did not fall back to GBP")
 
 
 func test_the_compact_pose_drops_the_dense_captions() -> void:
