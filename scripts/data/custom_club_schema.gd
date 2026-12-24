@@ -258,7 +258,11 @@ static func fingerprint(club: Dictionary) -> String:
 
 
 static func new_uuid() -> String:
-	var bytes := Crypto.new().generate_random_bytes(16)
+	return uuid_of(Crypto.new().generate_random_bytes(16))
+
+
+static func uuid_of(source: PackedByteArray) -> String:
+	var bytes := source.slice(0, 16)
 	bytes[6] = (bytes[6] & 0x0f) | 0x40
 	bytes[8] = (bytes[8] & 0x3f) | 0x80
 	var hex := bytes.hex_encode()
