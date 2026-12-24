@@ -394,11 +394,12 @@ BELGIAN_SUPER_CUP = {
     },
 }
 
-## The Scottish Cup of the 2026/27 house cut: the 30 lower-tier stubs and the 10
-## Championship clubs enter round one; the 12 Premiership clubs join at the round
-## of 32. Six single-leg rounds, an open draw through the quarter-finals, neutral
-## Hampden Park semi-finals and final, extra time then penalties throughout. The
-## winner takes the UEL Q3 main-path place.
+## The Scottish Cup of the 2026/27 house cut: the ten tier-5 Highland/Lowland
+## stubs plus the 10 Championship, 10 League One and 10 League Two clubs enter
+## round one; the 12 Premiership clubs join at the round of 32. Six single-leg
+## rounds, an open draw through the quarter-finals, neutral Hampden Park
+## semi-finals and final, extra time then penalties throughout. The winner takes
+## the UEL Q3 main-path place.
 SCOTTISH_CUP = {
     "id": "SCUP", "name": "Scottish Cup", "short_name": "SCOTTISH CUP",
     "country": "Scotland", "prefix": "SCUP-", "kind": "cup",
@@ -419,13 +420,12 @@ SCOTTISH_CUP = {
     },
 }
 
-## The Scottish League Cup of the 2026/27 house cut: the five tier-3 stubs the
-## Scottish Cup pool already carries, the 10 Championship clubs and the seven
-## non-UEFA Premiership clubs enter round one; the five UEFA-qualified
-## Premiership clubs join at the round of 16. Five single-leg rounds, an open
-## draw through the quarter-finals, neutral Hampden Park semi-finals and final,
-## extra time then penalties throughout. No European slot; the group stage is
-## deferred.
+## The Scottish League Cup of the 2026/27 house cut: five League One clubs, the
+## 10 Championship clubs and the seven non-UEFA Premiership clubs enter round
+## one; the five UEFA-qualified Premiership clubs join at the round of 16.
+## Five single-leg rounds, an open draw through the quarter-finals, neutral
+## Hampden Park semi-finals and final, extra time then penalties throughout. No
+## European slot; the group stage is deferred.
 SCOTTISH_LEAGUE_CUP = {
     "id": "SLC", "name": "Scottish League Cup", "short_name": "SCOTTISH LEAGUE CUP",
     "country": "Scotland", "prefix": "SLC-", "kind": "cup",

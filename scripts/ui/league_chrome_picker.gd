@@ -28,7 +28,7 @@ const NARROW_LABELS := {
 	"CDB": "CDB", "SCB": "SCB", "CAR": "CAR", "SCA": "SCA",
 	"LP1": "POR", "LP2": "POR2", "TDP": "TDP", "TDL": "TDL", "SCO": "SCO",
 	"JP": "BEL", "CPL": "BEL2", "CC": "CC", "BSC": "BSC",
-	"SPL": "SPL", "SCH": "SCH", "SCUP": "SCUP", "SLC": "SLC",
+	"SPL": "SPL", "SCH": "SCH", "SL1": "SL1", "SL2": "SL2", "SCUP": "SCUP", "SLC": "SLC",
 	"TSL": "TUR", "TL1": "TUR2", "TK": "TK", "TSK": "TSK",
 	"GSL": "GR", "GSL2": "GR2", "GFC": "GRC", "GSC": "GRS",
 	"CZ1": "CZE", "CZ2": "CZE2", "CZC": "CZC",

@@ -1,0 +1,92 @@
+{
+ "version": 1,
+ "predicates": [
+  {
+   "id": "C-AFC-01",
+   "text": "AFC Champions League Elite seats exactly 36 entrants from the frozen 2026/27 access list: 28 direct league-stage places (14 West + 14 East) and 8 preliminary-stage places (4 West + 4 East), so each zone's league stage holds exactly 16 clubs and every club plays its eight league-stage games.",
+   "tiers": [
+    "A",
+    "B",
+    "C"
+   ],
+   "scope": "entrants",
+   "owner": "afc-access"
+  },
+  {
+   "id": "C-AFC-02",
+   "text": "AFC Champions League Two seats exactly 35 entrants: 25 direct group-stage places (12 West + 13 East), 6 preliminary-stage places (4 West + 2 East) and the 4 ACL Elite preliminary losers (2 per zone) once that stage is complete, so the group stage draws exactly 32 clubs, 16 per zone, in 8 groups of 4.",
+   "tiers": [
+    "A",
+    "B",
+    "C"
+   ],
+   "scope": "entrants",
+   "owner": "afc-access"
+  },
+  {
+   "id": "C-AFC-03",
+   "text": "East and West stay apart until the Finals: every ACL Elite preliminary, league-stage and Round of 16 fixture, and every ACL Two preliminary, group-stage, Round of 16, quarter-final and semi-final fixture pairs two clubs of the same zone, and every ACL Two group holds only clubs of its letter's zone (A-D West, E-H East).",
+   "tiers": [
+    "A",
+    "B",
+    "C"
+   ],
+   "scope": "zones",
+   "owner": "afc-access"
+  },
+  {
+   "id": "C-AFC-04",
+   "text": "The Finals cross the zones: every ACL Elite quarter-final is East against West, and the ACL Two final is West against East.",
+   "tiers": [
+    "A",
+    "B",
+    "C"
+   ],
+   "scope": "finals",
+   "owner": "afc-access"
+  },
+  {
+   "id": "C-AFC-05",
+   "text": "No New Zealand club ever enters, is drawn into or plays an AFC club competition; each Australian place passes down to the next eligible Australian club, so Australia always fills exactly its one ACL Elite league-stage, one ACL Elite preliminary and one ACL Two group-stage place unless an Australian title holder moves them.",
+   "tiers": [
+    "A",
+    "B",
+    "C"
+   ],
+   "scope": "new_zealand",
+   "owner": "afc-access",
+   "cites": [
+    "C-GEOM-21"
+   ]
+  },
+  {
+   "id": "C-AFC-06",
+   "text": "Regeneration fills every association's places without duplicates: no club holds two entries across ACL Elite and ACL Two (a `drop:` row from the ACL Elite preliminary stage is the only exception), every entrant is a seeded club of an AFC association, each association enters exactly its access-list total save the title-holder borrow (the holder's association may gain one place, the lowest-ranked lender in its zone may lose one), the ACL Elite holder holds a league-stage seat and the ACL Two holder an ACL Elite seat, and every inactive association re-enters exactly its authored clubs.",
+   "tiers": [
+    "A",
+    "B",
+    "C"
+   ],
+   "scope": "regeneration",
+   "owner": "afc-access",
+   "cites": [
+    "C-GEOM-02"
+   ],
+   "deferred": {
+    "reason": "Tier B drives the live state and drawn fields today; driving LeagueAfcEntries.plan/regenerate across seeds lands with the entries sub-issue.",
+    "unblocked_by": 2293
+   }
+  },
+  {
+   "id": "C-AFC-07",
+   "text": "Asian prize payouts for ACL Elite and ACL Two come from the published market_rules.json afc tables and settle idempotently: every ledger prize row is positive and pays once per club, per payment, per season, however often a round is settled.",
+   "tiers": [
+    "A",
+    "B",
+    "C"
+   ],
+   "scope": "prizes",
+   "owner": "afc-access"
+  }
+ ]
+}
