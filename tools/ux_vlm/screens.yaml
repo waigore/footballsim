@@ -87,6 +87,18 @@ screens:
   - scripts/ui/app_shell.gd
   - scripts/ui/app_shell_input.gd
   - scripts/ui/app_shell_nav.gd
+- id: custom-competitions
+  title: Custom competitions
+  kind: browse
+  scripts:
+  - scripts/ui/custom_competitions_screen.gd
+  - scripts/ui/custom_competitions_flow.gd
+  - scripts/ui/custom_clubs_screen.gd
+  - scripts/ui/custom_clubs_flow.gd
+  - scripts/ui/app_shell.gd
+  - scripts/ui/app_shell_input.gd
+  - scripts/ui/app_shell_nav.gd
+  - scripts/ui/app_shell_backdrop.gd
 - id: custom-club-editor
   title: Custom club editor
   kind: flow

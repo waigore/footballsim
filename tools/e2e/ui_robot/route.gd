@@ -180,8 +180,8 @@ func _collect_surface_doors() -> Dictionary:
 					"disabled": false,
 					"node": back_btn,
 				})
-		elif sh.screen == AppShell.SCREEN_CLUBS and sh.clubs != null:
-			for entry in sh.clubs.all_doors():
+		elif sh.input.shelf() != null:
+			for entry in sh.input.shelf().view.all_doors():
 				var node: Control = entry["node"]
 				doors.append({"id": str(entry["id"]), "rect": node.get_global_rect(),
 					"visible": true, "disabled": false, "node": node})
@@ -358,6 +358,8 @@ func _capture_state() -> Dictionary:
 			fp_parts.append("dg:" + str(h.dugout.visible()))
 	elif where == "shell:" + AppShell.SCREEN_CLUBS:
 		fp_parts.append("clubs:" + str(driver.scene.menus.shell.clubs.doors.size()))
+	elif where == "shell:" + AppShell.SCREEN_COMPETITIONS:
+		fp_parts.append("comps:" + str(driver.scene.menus.shell.comps.doors.size()))
 	elif where == "shell:" + AppShell.SCREEN_CLUB_EDIT:
 		var draft: CustomClubDraft = driver.scene.menus.shell.wizard_flow.draft
 		fp_parts.append("wiz:%d:%s:%d:%d:%s:%s" % [draft.step, draft.focus, draft.player,
@@ -408,6 +410,11 @@ func _run_shell() -> bool:
 			await _click_door_by_id("back")
 		await _audit_current_surface()
 		if await _click_door_by_id("", "del:"):
+			await _click_door_by_id("cancel")
+		await _click_door_by_id("back")
+	if await _click_door_by_id("custom_competitions"):
+		await _audit_current_surface()
+		if await _click_door_by_id("new"):
 			await _click_door_by_id("cancel")
 		await _click_door_by_id("back")
 	if await _click_door_by_id("quit"):

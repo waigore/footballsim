@@ -1300,6 +1300,7 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		await _maybe("quit-confirm", _quit_confirm)
 		await _maybe("custom-clubs", _custom_clubs)
 		await _maybe("custom-club-editor", _club_editor)
+		await _maybe("custom-competitions", _custom_competitions)
 		await _maybe("fixture-picker", _picker)
 		await _maybe("pre-match", _pre_match)
 		await _maybe("match-hud", _match_hud)
@@ -1364,6 +1365,33 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		scene.menus.shell.clubs_flow.open()
 		await _catalogue_shot("custom-clubs")
 		scene.menus.close()
+		CustomClubStore.dir = CustomClubStore.DEFAULT_DIR
+
+	func _custom_competitions() -> void:
+		CustomClubStore.dir = "user://ux_shots_clubs"
+		CustomCompetitionStore.dir = "user://ux_shots_comps"
+		DirAccess.make_dir_recursive_absolute(CustomCompetitionStore.dir)
+		for name in DirAccess.get_files_at(CustomCompetitionStore.dir):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(
+				CustomCompetitionStore.dir.path_join(name)))
+		CustomClubStore.write(JSON.parse_string(
+			FileAccess.get_file_as_string("res://data/custom_club_example.json")))
+		CustomCompetitionStore.write(JSON.parse_string(
+			FileAccess.get_file_as_string("res://data/custom_competition_example.json")))
+		var cup := CustomCompetitionDefaults.blank("cup", SEED)
+		cup["identity"].merge({"name": "Harbour Shield", "short": "Harbour Shield", "code": "HBS",
+			"accent": "#c8a23a"}, true)
+		CustomCompetitionStore.write(cup)
+		var bad := FileAccess.open(CustomCompetitionStore.dir.path_join("broken_league.json"),
+			FileAccess.WRITE)
+		bad.store_string("{\"format\": \"footballsim.custom_competition\"")
+		bad.close()
+		scene.menus.close()
+		scene.menus.open_menu()
+		scene.menus.shell.comps_flow.open()
+		await _catalogue_shot("custom-competitions")
+		scene.menus.close()
+		CustomCompetitionStore.dir = CustomCompetitionStore.DEFAULT_DIR
 		CustomClubStore.dir = CustomClubStore.DEFAULT_DIR
 
 	func _club_editor() -> void:
