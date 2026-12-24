@@ -147,6 +147,12 @@ static func _seed_knockout(season: LeagueSeason, competition_id: String) -> void
 
 static func after_played(season: LeagueSeason, fixture: Dictionary) -> void:
 	var competition_id := str(fixture.get("competition_id", ""))
+	if LeagueAfc.is_afc(competition_id):
+		LeagueAfcState.after_played(season, fixture)
+		return
+	if LeagueContinental.confederation_of(competition_id) == LeagueContinental.CONMEBOL:
+		LeagueConmebolState.after_played(season, fixture)
+		return
 	if not LeagueUefa.is_continental(competition_id):
 		return
 	var round_id := str(fixture.get("stage", ""))
@@ -164,7 +170,12 @@ static func after_played(season: LeagueSeason, fixture: Dictionary) -> void:
 
 static func record_auto(season: LeagueSeason, fixture: Dictionary,
 		home_goals: int, away_goals: int) -> Dictionary:
-	if not LeagueUefa.is_continental(str(fixture.get("competition_id", ""))):
+	var competition_id := str(fixture.get("competition_id", ""))
+	if LeagueAfc.is_afc(competition_id):
+		return LeagueAfcState.record_auto(season, fixture, home_goals, away_goals)
+	if LeagueContinental.confederation_of(competition_id) == LeagueContinental.CONMEBOL:
+		return LeagueConmebolState.record_auto(season, fixture, home_goals, away_goals)
+	if not LeagueUefa.is_continental(competition_id):
 		return {}
 	return LeagueCupTie.record_auto(season, fixture, home_goals, away_goals)
 
@@ -180,6 +191,10 @@ static func record_decider(season: LeagueSeason, fixture: Dictionary,
 		return {}
 	var competition_id := str(fixture.get("competition_id", ""))
 	var round_id := str(fixture.get("stage", ""))
+	if LeagueAfc.is_afc(competition_id):
+		return LeagueAfcState.record_decider(season, fixture, result)
+	if LeagueContinental.confederation_of(competition_id) == LeagueContinental.CONMEBOL:
+		return LeagueConmebolState.record_decider(season, fixture, result)
 	if not LeagueUefa.is_continental(competition_id) or round_id == LeagueUefa.LEAGUE_STAGE:
 		return {}
 	return LeagueCupTie.record_decider(season, fixture, result)

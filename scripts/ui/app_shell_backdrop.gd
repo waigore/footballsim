@@ -35,7 +35,8 @@ func settle(screen: String, previous: String, stills: Array, motion: float,
 		under = previous
 	var dimmed := screen == AppShell.SCREEN_CONFIRM
 	var shows_backdrop := under in [AppShell.SCREEN_MENU, AppShell.SCREEN_SETTINGS,
-		AppShell.SCREEN_CLUBS, AppShell.SCREEN_CLUB_EDIT]
+		AppShell.SCREEN_CLUBS, AppShell.SCREEN_CLUB_EDIT, AppShell.SCREEN_COMPETITIONS,
+		AppShell.SCREEN_COMP_EDIT]
 	_render_stills(shows_backdrop, stills, motion, vp)
 	_tint.visible = shows_backdrop and not stills.is_empty()
 	_scrim.visible = shows_backdrop and scrim != null

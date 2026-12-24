@@ -23,6 +23,7 @@
     "league-setup",
     "uefa-access",
     "conmebol-access",
+    "afc-access",
     "match-shape",
     "marking",
     "match-movement",
@@ -108,6 +109,41 @@
     {
       "id": "C-ADV-07",
       "owner": "season-advance",
+      "cited_by": []
+    },
+    {
+      "id": "C-AFC-01",
+      "owner": "afc-access",
+      "cited_by": []
+    },
+    {
+      "id": "C-AFC-02",
+      "owner": "afc-access",
+      "cited_by": []
+    },
+    {
+      "id": "C-AFC-03",
+      "owner": "afc-access",
+      "cited_by": []
+    },
+    {
+      "id": "C-AFC-04",
+      "owner": "afc-access",
+      "cited_by": []
+    },
+    {
+      "id": "C-AFC-05",
+      "owner": "afc-access",
+      "cited_by": []
+    },
+    {
+      "id": "C-AFC-06",
+      "owner": "afc-access",
+      "cited_by": []
+    },
+    {
+      "id": "C-AFC-07",
+      "owner": "afc-access",
       "cited_by": []
     },
     {
@@ -357,6 +393,11 @@
     },
     {
       "id": "C-CONM-09",
+      "owner": "conmebol-access",
+      "cited_by": []
+    },
+    {
+      "id": "C-CONM-10",
       "owner": "conmebol-access",
       "cited_by": []
     },
@@ -680,7 +721,8 @@
       "owner": "season-geometry",
       "cited_by": [
         "rollover",
-        "conmebol-access"
+        "conmebol-access",
+        "afc-access"
       ]
     },
     {
@@ -778,7 +820,9 @@
     {
       "id": "C-GEOM-21",
       "owner": "season-geometry",
-      "cited_by": []
+      "cited_by": [
+        "afc-access"
+      ]
     },
     {
       "id": "C-GEOM-22",
@@ -787,6 +831,21 @@
     },
     {
       "id": "C-GEOM-23",
+      "owner": "season-geometry",
+      "cited_by": []
+    },
+    {
+      "id": "C-GEOM-24",
+      "owner": "season-geometry",
+      "cited_by": []
+    },
+    {
+      "id": "C-GEOM-25",
+      "owner": "season-geometry",
+      "cited_by": []
+    },
+    {
+      "id": "C-GEOM-26",
       "owner": "season-geometry",
       "cited_by": []
     },
@@ -1635,6 +1694,11 @@
     },
     {
       "id": "C-SETUP-10",
+      "owner": "league-setup",
+      "cited_by": []
+    },
+    {
+      "id": "C-SETUP-11",
       "owner": "league-setup",
       "cited_by": []
     },

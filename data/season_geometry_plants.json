@@ -619,6 +619,51 @@
    "alloy": {
     "broken": "korea_cup_outsider"
    }
+  },
+  {
+   "name": "pyramid_link_refused",
+   "expected": [
+    "C-GEOM-24"
+   ],
+   "scope": "pyramid",
+   "sql": [
+    {
+     "sql": "UPDATE competition SET rules = json_set(rules, '$.link', json('{\"mode\": \"attach_below\", \"parent\": \"PL\"}')) WHERE id = 'CH';"
+    }
+   ],
+   "alloy": {
+    "broken": "pyramid_link_double_seat"
+   }
+  },
+  {
+   "name": "rules_split_cross_band",
+   "expected": [
+    "C-GEOM-25"
+   ],
+   "scope": "split",
+   "sql": [
+    {
+     "sql": "INSERT OR REPLACE INTO league_fixture (id, competition_id, matchday, kickoff, kickoff_time, home_club_id, away_club_id, status, watched, suggested, stage, leg, season_index) SELECT 'csp-plant-cross', 'CSP', 23, '2027-01-09', '', json_extract(value, '$.band1[0]'), json_extract(value, '$.band3[0]'), 'pending', 0, 0, '', 0, 0 FROM save_meta WHERE key = 'split_lock_csp';"
+    }
+   ],
+   "alloy": {
+    "broken": "rules_split_cross_band"
+   }
+  },
+  {
+   "name": "sourced_cup_outsider",
+   "expected": [
+    "C-GEOM-26"
+   ],
+   "scope": "cup",
+   "sql": [
+    {
+     "sql": "INSERT OR REPLACE INTO competition_member (competition_id, member_kind, member_id, role) SELECT 'CSC', 'club', id, 'R1' FROM club WHERE competition_id = 'PL' AND stub = 0 ORDER BY id LIMIT 1;"
+    }
+   ],
+   "alloy": {
+    "broken": "sourced_cup_outsider"
+   }
   }
  ]
 }

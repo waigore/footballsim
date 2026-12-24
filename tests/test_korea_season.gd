@@ -197,6 +197,58 @@ func test_goals_scored_rank_before_goal_difference() -> void:
 		"the club with the most goals did not top a level table")
 
 
+func test_exact_ties_fall_back_to_club_name() -> void:
+	var season = _fresh("name_tail", SOLO_SNAP)
+	var rules: Dictionary = season.save.rules_for("KL1")
+	var rows := [
+		{"club_id": "A", "club_name": "Zeta", "points": 20, "gf": 10, "ga": 10, "won": 5},
+		{"club_id": "B", "club_name": "Alpha", "points": 20, "gf": 10, "ga": 10, "won": 5},
+	]
+	var out := LadderTiebreak.sort_table("KL1", rows, rules)
+	assert_eq([str(out[0]["club_id"]), str(out[1]["club_id"])], ["B", "A"],
+		"club name did not break the exact tie")
+	assert_eq(CompetitionProjectionTiebreakers.pick("KL1", rules).back(), "CLUB NAME",
+		"the Rules screen does not end on club name")
+
+
+func test_head_to_head_gate_waits_for_equal_home_and_away() -> void:
+	var season = _fresh("h2h_gate", SOLO_SNAP)
+	var rules: Dictionary = season.save.rules_for("KL1")
+	var seed := PLDatabase.row("SELECT home_club_id, away_club_id FROM league_fixture "
+		+ "WHERE competition_id = 'KL1' ORDER BY id LIMIT 1;")
+	var a := str(seed["home_club_id"])
+	var b := str(seed["away_club_id"])
+	var pair := PLDatabase.rows("SELECT id, home_club_id FROM league_fixture "
+		+ "WHERE competition_id = 'KL1' AND ((home_club_id = ? AND away_club_id = ?) "
+		+ "OR (home_club_id = ? AND away_club_id = ?)) ORDER BY id;", [a, b, b, a])
+	var at_a: Array = []
+	var at_b: Array = []
+	for row in pair:
+		if str(row["home_club_id"]) == a:
+			at_a.append(str(row["id"]))
+		else:
+			at_b.append(str(row["id"]))
+	assert_eq(pair.size(), 3, "the pair did not meet three times")
+	assert_true(not at_a.is_empty() and not at_b.is_empty(),
+		"the triple round robin did not give each club a home meeting")
+	var group: Array = [{"club_id": a}, {"club_id": b}]
+	PLDatabase.execute("UPDATE league_fixture SET status = 'played', home_goals = 1, "
+		+ "away_goals = 0 WHERE id = ?;", [str(at_a[0])])
+	assert_false(LadderTiebreak.both_legs(LadderTiebreak.mini_table("KL1", group, rules), group),
+		"one meeting opened head-to-head")
+	PLDatabase.execute("UPDATE league_fixture SET status = 'played', home_goals = 0, "
+		+ "away_goals = 1 WHERE id = ?;", [str(at_b[0])])
+	assert_true(LadderTiebreak.both_legs(LadderTiebreak.mini_table("KL1", group, rules), group),
+		"one meeting at each ground did not open head-to-head")
+	var third_a_home := at_a.size() > 1
+	var third_id := str(at_a[1]) if third_a_home else str(at_b[1])
+	PLDatabase.execute("UPDATE league_fixture SET status = 'played', home_goals = ?, "
+		+ "away_goals = ? WHERE id = ?;", [1 if third_a_home else 0,
+			0 if third_a_home else 1, third_id])
+	assert_false(LadderTiebreak.both_legs(LadderTiebreak.mini_table("KL1", group, rules), group),
+		"three uneven meetings kept head-to-head open")
+
+
 func test_a_korea_only_save_rolls_over_in_december_to_a_new_year() -> void:
 	var season = _fresh("solo_roll", SOLO_SNAP)
 	_finish_kl1(season)

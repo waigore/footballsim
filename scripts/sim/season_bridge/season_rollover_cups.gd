@@ -51,6 +51,9 @@ static func rebuild_pools(season: LeagueSeason, hemisphere: String, played_index
 
 
 static func prepare(season: LeagueSeason, hemisphere: String, label: String) -> void:
-	LeagueMembership.clear_drops()
+	if LeagueAfcDraw.CLOSING.has(hemisphere):
+		LeagueMembership.clear_drops()
+	else:
+		LeagueMembership.clear_drops([LeagueAfc.ELITE, LeagueAfc.TWO])
 	if hemisphere != "":
 		SeasonHemisphereRollover.restart_cups(season, hemisphere, label)

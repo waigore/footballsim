@@ -34,12 +34,21 @@ ALLOY_ASSERT_RE = re.compile(r"^\s*assert\s+([A-Za-z0-9_]+)\s*\{")
 DEFERRED_TABLE_RE = re.compile(r"DEFERRED\s*:?=\s*\[(.*?)\]", re.DOTALL)
 SCOPES_RE = re.compile(r"const\s+SCOPES\s*:=\s*\[(.*?)\]", re.DOTALL)
 PLANT_NAME_RE = re.compile(r"^[a-z][a-z0-9_]*$")
-PLANT_FLAGS = ("miss", "fuzz")
+PLANT_FLAGS = ("miss", "fuzz", "month", "red", "silent", "gate", "prize")
+PROBE_RE = re.compile(r"_probe\(\s*\"([a-z0-9_]+)\"")
+PLANTS_TABLE_RE = re.compile(r"const\s+PLANTS\s*:=")
 
 DOMAINS = {
-    "market": {"slug": "market", "family": None, "oracle": "scripts/sim/market/market_constraints.gd"},
+    "market": {"slug": "market", "family": None,
+               "oracle": "scripts/sim/market/market_constraints.gd",
+               "consumers": ("tools/market_sim/constraints.gd",
+                             "tools/market_sim/fuzz.gd",
+                             "tests/test_market_constraints.gd"),
+               "corpus": "MarketPlants",
+               "plants_on_check": True},
     "availability": {"slug": "availability", "family": "AVAIL",
-                     "oracle": "scripts/sim/league/availability_constraints.gd"},
+                     "oracle": "scripts/sim/league/availability_constraints.gd",
+                     "require_model": True},
     "lineup": {"slug": "lineup", "family": "LINEUP",
                "oracle": "scripts/sim/league/lineup_constraints.gd"},
     "season-geometry": {"slug": "season_geometry", "family": "GEOM",
@@ -78,6 +87,8 @@ DOMAINS = {
                     "oracle": "scripts/sim/league/uefa_access_constraints.gd"},
     "conmebol-access": {"slug": "conmebol_access", "family": "CONM",
                         "oracle": "scripts/sim/league/conmebol_access_constraints.gd"},
+    "afc-access": {"slug": "afc_access", "family": "AFC",
+                   "oracle": "scripts/sim/league/afc_access_constraints.gd"},
     "league-setup": {"slug": "league_setup", "family": "SETUP",
                      "oracle": "scripts/sim/league/league_setup_constraints.gd"},
     "jobs": {"slug": "jobs", "family": "JOB",
@@ -115,8 +126,6 @@ DOMAINS = {
 OWNERSHIP_PATH = ROOT / "data" / "constraint_ownership.json"
 
 CUSTOM_MODULES = {
-    "market": "domain_market",
-    "availability": "domain_availability",
     "season-geometry": "domain_season_geometry",
     "league-setup": "domain_league_setup",
 }
@@ -534,6 +543,29 @@ def check_plants(plants: dict, registry: dict, scopes: list[str],
     return problems, {"plants": len(seen), "alloy": len(mapped), "controls": controls}
 
 
+def check_consumers(plants: dict, sources: dict[Path, str], corpus: str) -> list[str]:
+    names = {
+        str(plant.get("name", ""))
+        for plant in plants.get("plants", [])
+        if isinstance(plant, dict)
+    }
+    problems: list[str] = []
+    for path, source in sources.items():
+        try:
+            label = path.relative_to(ROOT).as_posix()
+        except ValueError:
+            label = path.name
+        if corpus not in source:
+            problems.append(f"{label}: the consumer does not load the plant corpus")
+            continue
+        if PLANTS_TABLE_RE.search(source):
+            problems.append(f"{label}: the consumer keeps a second plant table")
+        for probe in PROBE_RE.findall(source):
+            if probe not in names:
+                problems.append(f"{label}: _probe({probe}) is not a corpus plant")
+    return problems
+
+
 def normalized(text: str) -> str:
     return re.sub(r"[^a-z0-9 ]", "", str(text).lower()).replace(" ", "")
 
@@ -715,11 +747,19 @@ def main_for(domain: str, argv: list[str] | None = None, root: Path = ROOT) -> i
             page = page_ids(args.page or paths["page"])
             found, counts, pending = check(domain, ownership, page, root)
             problems.extend(found)
-        if args.plants:
+        if args.plants or (args.check and DOMAINS[domain].get("plants_on_check")):
             plants = load_plants(domain, root)
             scopes = oracle_scopes(paths["oracle"])
             plant_problems, plant_counts = check_plants(plants, registry, scopes, paths["broken"])
             problems.extend(plant_problems)
+            consumers = DOMAINS[domain].get("consumers")
+            if consumers:
+                symbol = str(DOMAINS[domain].get("corpus", ""))
+                sources = {
+                    path: path.read_text(encoding="utf-8")
+                    for path in (root / rel for rel in consumers) if path.is_file()
+                }
+                problems.extend(check_consumers(plants, sources, symbol))
         for raw_id in pending:
             print(f"PENDING {raw_id}: the owner registry has not landed")
         for problem in problems:
@@ -729,7 +769,8 @@ def main_for(domain: str, argv: list[str] | None = None, root: Path = ROOT) -> i
         if args.print_summary or not problems:
             print(_fmt(counts, plant_counts))
     if args.alloy:
-        problems = check_alloy(args.alloy, registry)
+        require = bool(DOMAINS[domain].get("require_model", False))
+        problems = check_alloy(args.alloy, registry, require=require)
         for problem in problems:
             print(f"FAIL {problem}", file=sys.stderr)
         if problems:
@@ -749,11 +790,13 @@ def main_for(domain: str, argv: list[str] | None = None, root: Path = ROOT) -> i
 def self_test(domain: str, root: Path = ROOT) -> int:
     problems: list[str] = []
     family = DOMAINS[domain]["family"]
+    other = "availability" if domain != "availability" else "market"
     first = f"C-{family}-01" if family else "C-MONEY-01"
     second = f"C-{family}-02" if family else "C-WAGE-01"
+    pending_id = "C-MONEY-99" if other == "market" else "C-AVAIL-99"
     sample_ownership = {
         "version": 1,
-        "domains": [domain, "market"],
+        "domains": [domain, other],
         "facts": [
             {"id": first, "owner": domain, "cited_by": []},
             {"id": second, "owner": domain, "cited_by": []},
@@ -807,10 +850,12 @@ def self_test(domain: str, root: Path = ROOT) -> int:
         bad_tier = {"id": first, "text": "x", "tiers": ["D"]}
         if not validate_entry(bad_tier, set(), domain, sample_ownership, scratch_root)[0]:
             problems.append("self-test: tier D was not caught")
-        wrong_family = {"id": "C-ZZZ-01", "text": "x", "tiers": ["A"]}
-        if not validate_entry(wrong_family, set(), domain, sample_ownership, scratch_root)[0]:
-            problems.append("self-test: a wrong family token was not caught")
-        wrong_owner = {"id": first, "text": "x", "tiers": ["A"], "owner": "market"}
+        if family is not None:
+            wrong_family = {"id": "C-ZZZ-01", "text": "x", "tiers": ["A"]}
+            if not validate_entry(wrong_family, set(), domain, sample_ownership,
+                                  scratch_root)[0]:
+                problems.append("self-test: a wrong family token was not caught")
+        wrong_owner = {"id": first, "text": "x", "tiers": ["A"], "owner": other}
         if not validate_entry(wrong_owner, set(), domain, sample_ownership, scratch_root)[0]:
             problems.append("self-test: a wrong owner was not caught")
         self_cite = {"id": first, "text": "x", "tiers": ["A"], "cites": [second]}
@@ -822,13 +867,13 @@ def self_test(domain: str, root: Path = ROOT) -> int:
         absent_cite = {"id": first, "text": "x", "tiers": ["A"], "cites": ["C-GHOST-01"]}
         if not validate_entry(absent_cite, set(), domain, sample_ownership, scratch_root)[0]:
             problems.append("self-test: a citation absent from the map was not caught")
-        pending_ownership = {"version": 1, "domains": ["availability", domain],
-                             "facts": [{"id": "C-AVAIL-99", "owner": "availability",
+        pending_ownership = {"version": 1, "domains": [domain, other],
+                             "facts": [{"id": pending_id, "owner": other,
                                         "cited_by": [domain]}]}
-        pending_entry = {"id": first, "text": "x", "tiers": ["A"], "cites": ["C-AVAIL-99"]}
+        pending_entry = {"id": first, "text": "x", "tiers": ["A"], "cites": [pending_id]}
         _, pending = validate_entry(pending_entry, set(), domain, pending_ownership,
                                     scratch_root)
-        if pending != ["C-AVAIL-99"]:
+        if pending != [pending_id]:
             problems.append(f"self-test: a pending citation was not reported ({pending})")
 
         oracle_paths = domain_paths(domain, scratch_root)
@@ -889,6 +934,33 @@ def self_test(domain: str, root: Path = ROOT) -> int:
         if not any("alloy.broken" in p for p in check_plants(
                 no_witness, tier_c_registry, ["sample"], broken_dir)[0]):
             problems.append("self-test: a tier-C id without alloy.broken was not caught")
+        bad_flag = {"plants": [
+            {"name": "bad_miss", "expected": [first], "scope": "sample", "miss": "yes"},
+            sample_plants["plants"][1]]}
+        if not check_plants(bad_flag, registry, ["sample"], broken_dir)[0]:
+            problems.append("self-test: a non-boolean plant flag was not caught")
+
+        consumers = DOMAINS[domain].get("consumers")
+        if consumers:
+            symbol = str(DOMAINS[domain].get("corpus", ""))
+            sample = {"plants": [{"name": "clean_plant", "expected": [first],
+                                  "scope": "sample"}]}
+            consumer = scratch_root / "consumer.gd"
+            consumer.write_text("extends RefCounted\nstatic func _probe() -> void:\n\tpass\n",
+                                encoding="utf-8")
+            if not check_consumers(sample, {consumer: consumer.read_text(encoding="utf-8")},
+                                   symbol):
+                problems.append("self-test: a consumer that skips the corpus was not caught")
+            consumer.write_text(f"var corpus = {symbol}.all()\nconst PLANTS := {{}}\n",
+                                encoding="utf-8")
+            if not check_consumers(sample, {consumer: consumer.read_text(encoding="utf-8")},
+                                   symbol):
+                problems.append("self-test: a reappeared PLANTS table was not caught")
+            consumer.write_text(f"var corpus = {symbol}.all()\nstatic func _probe() -> void:\n"
+                                "\t_probe(\"ghost_plant\")\n", encoding="utf-8")
+            if not check_consumers(sample, {consumer: consumer.read_text(encoding="utf-8")},
+                                   symbol):
+                problems.append("self-test: a probe of an unknown plant was not caught")
 
     if problems:
         print("\n".join(problems), file=sys.stderr)

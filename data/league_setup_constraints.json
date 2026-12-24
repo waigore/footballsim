@@ -100,6 +100,16 @@
       ],
       "scope": "custom_club",
       "owner": "league-setup"
+    },
+    {
+      "id": "C-SETUP-11",
+      "text": "Every custom competition file has a unique UUID v4 id matching its file name, the custom competition format and a supported version, a known kind, identity, link mode and parent (a bottom shipped tier or an acyclic saved custom league), zero promotion places with no league above and zero relegation, playoff and playout places with no league below, continental places only when it replaces a shipped tier, a participant list matching the league size with each club listed once and only shipped clubs claimed, and cup rounds that pair every club down to a single final.",
+      "tiers": [
+        "A",
+        "B"
+      ],
+      "scope": "custom_competition",
+      "owner": "league-setup"
     }
   ]
 }

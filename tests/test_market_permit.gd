@@ -559,7 +559,7 @@ func test_the_deal_inspector_previews_the_permit() -> void:
 	var deal := str(MarketDeals.propose(season.save, from, to, player, terms, DATE).get("deal", ""))
 	assert_true(deal != "", "the deal was not proposed")
 	var fake := _fake(season, deal)
-	var view := LeagueMarketView.deal(fake)
+	var view := LeagueMarketDealView.deal(fake)
 	var has_permit := false
 	for check in view.get("checks", []):
 		if str((check as Dictionary).get("name", "")) == "permit":

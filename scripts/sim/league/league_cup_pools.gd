@@ -34,6 +34,10 @@ static func rebuild(season: LeagueSeason, played_index: int, winners: Dictionary
 		write_members(cups.keys(), rows)
 		countries.append(country)
 		entries = merge_entries(entries, rows)
+	for cid in LeagueCupActive.sourced(season.save):
+		var sourced := CupEntrantSources.rows(str(cid), played_index, winners)
+		write_members([cid], sourced)
+		entries = merge_entries(entries, sourced)
 	out["ok"] = true
 	out["countries"] = countries
 	out["entries"] = entries

@@ -85,7 +85,10 @@ from belgium_seed import (  # noqa: E402
     JP as BELGIUM_JP, CPL as BELGIUM_CPL, RESERVE_OF as BELGIUM_RESERVE_OF,
     BELGIAN_STUBS,
 )
-from scotland_seed import SCOTTISH_STUBS  # noqa: E402
+from scotland_seed import (  # noqa: E402
+    SL1 as SCOTLAND_SL1, SL2 as SCOTLAND_SL2, SCOTTISH_STUBS,
+    verify_problems as scotland_verify_problems,
+)
 from turkey_seed import (  # noqa: E402
     TSL as TURKEY_TSL, TL1 as TURKEY_TL1, TURKISH_STUBS,
 )
@@ -124,7 +127,7 @@ from japan_seed import (  # noqa: E402
 )
 from korea_seed import (  # noqa: E402
     KL1 as KOREA_KL1, KL2 as KOREA_KL2, SHEET_CLUBS as KOREA_SHEET_CLUBS,
-    FOREIGN as KOREA_FOREIGN, KOREAN_STUBS, KORC_LATE,
+    FOREIGN as KOREA_FOREIGN, KOREAN_STUBS,
     verify_problems as korea_verify_problems,
 )
 from sweden_seed import (  # noqa: E402
@@ -888,8 +891,50 @@ COMPETITIONS = {
         "rules": {
             "win_points": 3, "draw_points": 1, "clubs": 10, "matchdays": 36,
             "promotion_places": 1, "promotion_playoff_places": 3,
+            "relegation_places": 1, "relegation_playoff_places": 1,
+            "floor_places": 0, "playoff_format": "scottish_playoff",
+            "ucl_places": 0, "uel_places": 0, "uecl_places": 0,
+            "season_start": "2026-08-01", "season_end": "2027-05-02",
+            "weekend_bias": 0.9, "midweek_matchdays": 2,
+        },
+    },
+    # The SPFL lower pair (#2424): League One (SL1) and League Two (SL2) are
+    # 10 clubs over a 36-matchday quadruple round robin. ESPN has no 2026/27
+    # `sco.3` or `sco.4` field, so both tiers ship curated from
+    # `tools/seed/scotland_seed.py` with synthesised squads. Each tier promotes
+    # one directly and sends 2nd-4th into the 4-club SPFL lower play-off, with
+    # SL2 on a closed floor of one. Ids carry `SCO-`.
+    "SL1": {
+        "espn": "",
+        "source": "scotland",
+        "name": "Scottish League One",
+        "short_name": "SCOTTISH LEAGUE ONE",
+        "country": "Scotland",
+        "strength": (63.0, 54.0),
+        "capacity": (9000, 1000),
+        "rules": {
+            "win_points": 3, "draw_points": 1, "clubs": 10, "matchdays": 36,
+            "promotion_places": 1, "promotion_playoff_places": 3,
+            "relegation_places": 1, "relegation_playoff_places": 1,
+            "floor_places": 0, "playoff_format": "scottish_lower_playoff",
+            "ucl_places": 0, "uel_places": 0, "uecl_places": 0,
+            "season_start": "2026-08-01", "season_end": "2027-05-02",
+            "weekend_bias": 0.9, "midweek_matchdays": 2,
+        },
+    },
+    "SL2": {
+        "espn": "",
+        "source": "scotland",
+        "name": "Scottish League Two",
+        "short_name": "SCOTTISH LEAGUE TWO",
+        "country": "Scotland",
+        "strength": (55.0, 46.0),
+        "capacity": (9000, 1000),
+        "rules": {
+            "win_points": 3, "draw_points": 1, "clubs": 10, "matchdays": 36,
+            "promotion_places": 1, "promotion_playoff_places": 3,
             "relegation_places": 0, "relegation_playoff_places": 0,
-            "floor_places": 2, "playoff_format": "scottish_playoff",
+            "floor_places": 1, "playoff_format": "scottish_lower_playoff",
             "ucl_places": 0, "uel_places": 0, "uecl_places": 0,
             "season_start": "2026-08-01", "season_end": "2027-05-02",
             "weekend_bias": 0.9, "midweek_matchdays": 2,
@@ -1334,9 +1379,9 @@ COMPETITIONS = {
             "promotion_places": 0, "promotion_playoff_places": 0,
             "ucl_places": 0, "uel_places": 0, "uecl_places": 0,
             "cycle": "korea",
-            "h2h_tiebreak": True,
+            "h2h_tiebreak": True, "h2h_both_legs": True,
             "tiebreak_order": ["points", "gf", "gd", "wins", "h2h_points", "h2h_gf", "h2h_gd",
-                               "lots"],
+                               "club_name"],
             "split_after": 33, "split_size": 6,
             "afc": {"ACLE": 2, "ACLE PS": 1, "ACL2": "KORC"},
             "season_start": "2026-02-28", "season_end": "2026-11-22",
@@ -1367,9 +1412,9 @@ COMPETITIONS = {
             },
             "ucl_places": 0, "uel_places": 0, "uecl_places": 0,
             "cycle": "korea",
-            "h2h_tiebreak": True,
+            "h2h_tiebreak": True, "h2h_both_legs": True,
             "tiebreak_order": ["points", "gf", "gd", "wins", "h2h_points", "h2h_gf", "h2h_gd",
-                               "lots"],
+                               "club_name"],
             "season_start": "2026-02-28", "season_end": "2026-11-22",
             "weekend_bias": 0.9, "midweek_matchdays": 5,
         },
@@ -3614,6 +3659,25 @@ def seed_sweden(competition_id: str, snapshot: dict, season: int = 2026) -> None
         club["players"] = players
 
 
+def seed_scotland(competition_id: str, snapshot: dict, season: int = 2026) -> None:
+    """Seed SPFL League One or League Two from curated rows.
+
+    ESPN publishes no usable 2026/27 `sco.3` / `sco.4` field for this window,
+    so both tiers ship the curated identities from `tools/seed/scotland_seed.py`
+    with synthesised squads, like the Belgian, Portuguese and Spanish lower
+    tiers. Fixtures are the 36-matchday quadruple round robin.
+    """
+    rows = SCOTLAND_SL1 if competition_id == "SL1" else SCOTLAND_SL2
+    names = {(str(abbr), str(name)) for name, abbr, *_rest in rows}
+    snapshot["clubs"] = [
+        c for c in snapshot.get("clubs", [])
+        if not (int(c.get("stub", 0)) == 1
+                and str(c.get("competition_id", "")) in ("SCUP", "SLC")
+                and (str(c.get("abbr", "")), str(c.get("name", ""))) in names)
+    ]
+    _seed_curated_rows(competition_id, snapshot, rows, "Scotland")
+
+
 def build_fixtures_offline(competition_id: str, by_group: dict[str, list[str]],
                            rules: dict) -> list[dict]:
     """A full double round robin per group, unplayed, dated like the calendar.
@@ -3633,8 +3697,14 @@ def build_fixtures_offline(competition_id: str, by_group: dict[str, list[str]],
         if single and target > 2 * len(single) and target % len(single) == 0:
             legs = target // len(single)
         rounds = single + mirror
-        for _leg in range(2, legs):
-            rounds += _circulant_leg(clubs, single)
+        remaining = legs - 2
+        while remaining > 0:
+            extra = _circulant_leg(clubs, single)
+            rounds += extra
+            remaining -= 1
+            if remaining > 0:
+                rounds += [[(b, a) for a, b in rnd] for rnd in extra]
+                remaining -= 1
         dates = _round_dates(start, end, len(rounds), rules.get("winter_break") or {})
         letter = group.replace("Group ", "g").lower()
         for r, rnd in enumerate(rounds):
@@ -3970,22 +4040,24 @@ def _entry_members(snapshot: dict) -> list[dict]:
     for name in PRIORS["BSC"]["entrants"]:
         add("BSC", club_of("JP", name), "F")
 
-    ## Scottish Cup: the 30 lower-tier stubs and the 10 Championship clubs enter
-    ## round one (20 ties); the 12 Premiership clubs join at the round of 32.
+    ## Scottish Cup: the ten tier-5 Highland / Lowland stubs, the 10
+    ## Championship, 10 League One and 10 League Two clubs enter round one
+    ## (20 ties); the 12 Premiership clubs join at the round of 32.
     for club_row in by_comp.get("SCUP", []):
         add("SCUP", club_row, "R1")
-    for club_row in by_comp.get("SCH", []):
-        add("SCUP", club_row, "R1")
+    for cid in ("SCH", "SL1", "SL2"):
+        for club_row in by_comp.get(cid, []):
+            add("SCUP", club_row, "R1")
     for club_row in by_comp.get("SPL", []):
         add("SCUP", club_row, "R32")
 
-    ## Scottish League Cup: the five tier-3 stubs the Scottish Cup pool already
-    ## carries, the 10 Championship clubs and the seven non-UEFA Premiership
-    ## clubs enter round one; the five UEFA-qualified Premiership clubs wait for
-    ## the round of 16. The five byes are the season's real Scottish continental
-    ## entrants, topped up by table place if that field is short.
-    slc_stubs = [row for row in by_comp.get("SCUP", []) if int(row.get("tier", 0)) == 3][:5]
-    for club_row in slc_stubs:
+    ## Scottish League Cup: the first five League One clubs by name, the 10
+    ## Championship clubs and the seven non-UEFA Premiership clubs enter round
+    ## one; the five UEFA-qualified Premiership clubs wait for the round of 16.
+    ## The five byes are the season's real Scottish continental entrants,
+    ## topped up by table place if that field is short.
+    slc_sl1 = sorted(by_comp.get("SL1", []), key=lambda c: str(c.get("name", "")))[:5]
+    for club_row in slc_sl1:
         add("SLC", club_row, "R1")
     for club_row in by_comp.get("SCH", []):
         add("SLC", club_row, "R1")
@@ -4097,15 +4169,11 @@ def _entry_members(snapshot: dict) -> list[dict]:
         add("LEVC", club_row, "R1")
     for club_row in by_comp.get("J1L", []):
         add("LEVC", club_row, "R2" if str(club_row["name"]) in LEVC_BYES else "R1")
-    ## Korea Cup (DR-20261222-08): 62 clubs -- the 36 K3/K4/K5 stubs in round
-    ## one, K League 2 in round two, the previous K League 1 5th-12th in round
-    ## three and its 1st-4th in the round of 16.
-    for club_row in by_comp.get("KORC", []):
-        add("KORC", club_row, "R1")
-    for club_row in by_comp.get("KL2", []):
-        add("KORC", club_row, "R2")
-    for club_row in by_comp.get("KL1", []):
-        add("KORC", club_row, "R16" if str(club_row["name"]) in KORC_LATE else "R3")
+    ## Korea Cup (DR-20261222-08): 32 clubs all in the round of 32 -- the six
+    ## K3/K4 stubs, the 14 K League 2 clubs and the 12 K League 1 clubs.
+    for cid in ("KORC", "KL2", "KL1"):
+        for club_row in by_comp.get(cid, []):
+            add("KORC", club_row, "R32")
     ## Svenska Cupen (#2364): all 64 Swedish clubs enter round one --
     ## the 16 Allsvenskan clubs, the 16 Superettan clubs and the 32 Ettan stubs.
     for cid in ("ASV", "SUP", "SVC"):
@@ -4985,11 +5053,21 @@ def cmd_seed(args: argparse.Namespace) -> int:
     for cid in targets:
         spec = spec_for(cid)
         snapshot = upgrade(snapshot)
-        if not any(str(c.get("id")) == cid for c in snapshot["competitions"]):
+        existing = next((c for c in snapshot["competitions"]
+                         if str(c.get("id")) == cid), None)
+        if existing is None:
             snapshot["competitions"].append({
                 "id": cid, "name": spec["name"], "short_name": spec["short_name"],
                 "country": spec["country"], "espn": spec["espn"], "rules": spec["rules"],
             })
+        else:
+            existing["name"] = spec["name"]
+            existing["short_name"] = spec["short_name"]
+            existing["country"] = spec["country"]
+            existing["espn"] = spec["espn"]
+            merged = dict(existing.get("rules", {}))
+            merged.update(spec["rules"])
+            existing["rules"] = merged
         if spec.get("source") == "wikipedia":
             seed_spanish_lower(cid, snapshot)
         elif spec.get("source") == "portugal":
@@ -5018,6 +5096,8 @@ def cmd_seed(args: argparse.Namespace) -> int:
             seed_korea(cid, snapshot, args.season)
         elif spec.get("source") == "sweden":
             seed_sweden(cid, snapshot, args.season)
+        elif spec.get("source") == "scotland":
+            seed_scotland(cid, snapshot, args.season)
         else:
             seed_competition(cid, args.season, snapshot)
         if cid not in TOP_FLIGHTS:
@@ -5849,6 +5929,7 @@ def cmd_verify(args: argparse.Namespace) -> int:
     problems.extend(japan_verify_problems(snapshot))
     problems.extend(korea_verify_problems(snapshot))
     problems.extend(sweden_verify_problems(snapshot))
+    problems.extend(scotland_verify_problems(snapshot))
     problems.extend(afc_problems(snapshot))
     comps = [str(c["id"]) for c in snapshot["competitions"]]
     if SEED_DB.exists():

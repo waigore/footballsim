@@ -3,7 +3,7 @@
  "predicates": [
   {
    "id": "C-GEOM-01",
-   "text": "Every active league competition holds exactly the club count its rules declare. Colombia (Primera A 20, Primera B 16), Uruguay (16, 14), Ecuador (16, 10) and Chile (16, 16) are calendar-year tiers held to the same count.",
+   "text": "Every active league competition holds exactly the club count its rules declare. Colombia (Primera A 20, Primera B 16), Uruguay (16, 14), Ecuador (16, 10) and Chile (16, 16) are calendar-year tiers held to the same count. Scotland's SPFL League One (`SL1`) and League Two (`SL2`) are 10-club tiers held to the same count.",
    "tiers": [
     "A",
     "B",
@@ -24,7 +24,7 @@
   },
   {
    "id": "C-GEOM-03",
-   "text": "A club relegated out of the deepest active tier keeps its membership: no club sits outside a known league tier. The Portuguese reserve side sent out of the closed LP2 floor is the named exception: it reads RELEGATED and lives in the lower-tier cup pool.",
+   "text": "A club relegated out of the deepest active tier keeps its membership: no club sits outside a known league tier. The Portuguese reserve side sent out of the closed LP2 floor is the named exception: it reads RELEGATED and lives in the lower-tier cup pool. Scotland's `SL2` sits on a closed floor of one: the tenth club reads RELEGATED and stays in the tier.",
    "tiers": [
     "A",
     "B",
@@ -45,7 +45,7 @@
   },
   {
    "id": "C-GEOM-05",
-   "text": "Cup pool membership matches the designed seeding rules: per-round counts, no double entry, real clubs (the Coupe de France's staggered Round 8 of 92 and Round of 64 of 18, the Taça de Portugal's 24/16/18 stagger, the Croky Cup's 32/16 stagger with the U23 exclusion, the Scottish Cup's 40/12 stagger and the Scottish League Cup's 22/5 UEFA-bye fields, the Greek Football Cup's 50-club stagger (14 Super League 1 clubs at the round of 32 and 36 round-one entrants including 13 eligible Super League 2 clubs, with no reserve B side), the MOL Cup's 48-club stagger (16 Chance Liga clubs at the round of 32 and 32 round-one entrants: the 14 eligible Chance Národní Liga clubs and 18 stub slots, with neither reserve B side; Czechia plays no super cup), the ÖFB-Cup's 64-club round one (12 Austrian Bundesliga clubs, the 12 eligible 2. Liga clubs and 40 Regionalliga stub slots, with none of the four reserve sides; Austria plays no super cup), the Puchar Polski's 64-club round one (18 Ekstraklasa clubs, 18 I liga clubs and 28 II/III liga stub slots), the Copa Colombia's 36-club stagger (the bottom 8 Primera B clubs at round one; 20 Primera A and 8 Primera B clubs at the round of 32), the Copa AUF Uruguay's 32-club round one (16 Primera, 14 Segunda and 2 interior stub slots), the Copa Ecuador's 32-club round one (16 Serie A, 10 Serie B and 6 Segunda Categoría stub slots), the Copa Chile's 32-club round one (16 Primera División and 16 Primera B clubs; Colombia, Uruguay, Ecuador and Chile play no super cup), and the Trophée des Champions, Supertaça, Taça da Liga, Belgian Super Cup and Superpuchar Polski two-club fields are such pools).",
+   "text": "Cup pool membership matches the designed seeding rules: per-round counts, no double entry, real clubs (the Coupe de France's staggered Round 8 of 92 and Round of 64 of 18, the Taça de Portugal's 24/16/18 stagger, the Croky Cup's 32/16 stagger with the U23 exclusion, the Scottish Cup's 40/12 stagger (10 Championship, 10 League One, 10 League Two and 10 tier-5 stubs in round one, 12 Premiership at the round of 32) and the Scottish League Cup's 22/5 UEFA-bye fields (5 real League One, 10 Championship and 7 non-UEFA Premiership in round one, 5 UEFA Premiership byes), the Greek Football Cup's 50-club stagger (14 Super League 1 clubs at the round of 32 and 36 round-one entrants including 13 eligible Super League 2 clubs, with no reserve B side), the MOL Cup's 48-club stagger (16 Chance Liga clubs at the round of 32 and 32 round-one entrants: the 14 eligible Chance Národní Liga clubs and 18 stub slots, with neither reserve B side; Czechia plays no super cup), the ÖFB-Cup's 64-club round one (12 Austrian Bundesliga clubs, the 12 eligible 2. Liga clubs and 40 Regionalliga stub slots, with none of the four reserve sides; Austria plays no super cup), the Puchar Polski's 64-club round one (18 Ekstraklasa clubs, 18 I liga clubs and 28 II/III liga stub slots), the Copa Colombia's 36-club stagger (the bottom 8 Primera B clubs at round one; 20 Primera A and 8 Primera B clubs at the round of 32), the Copa AUF Uruguay's 32-club round one (16 Primera, 14 Segunda and 2 interior stub slots), the Copa Ecuador's 32-club round one (16 Serie A, 10 Serie B and 6 Segunda Categoría stub slots), the Copa Chile's 32-club round one (16 Primera División and 16 Primera B clubs; Colombia, Uruguay, Ecuador and Chile play no super cup), and the Trophée des Champions, Supertaça, Taça da Liga, Belgian Super Cup and Superpuchar Polski two-club fields are such pools).",
    "tiers": [
     "A",
     "C"
@@ -225,7 +225,40 @@
   },
   {
    "id": "C-GEOM-23",
-   "text": "The Korea Cup pool is a valid geometry: where `KORC` is seeded, round one holds only stub slots, round two every K League 2 club, round three every K League 1 club bar the four late entrants, and the round of 16 exactly four K League 1 clubs, each entered as a previous K League 1 top-four finisher; every K League 1 club enters once, no other round is pre-seeded, the field is 62 clubs, and South Korea ships no super cup.",
+   "text": "The Korea Cup pool is a valid geometry: where `KORC` is seeded, the round of 32 holds every K League 1 club and every K League 2 club once plus six K3/K4 stub slots; no other round is pre-seeded, the field is 32 clubs, and South Korea ships no super cup.",
+   "tiers": [
+    "A",
+    "B",
+    "C"
+   ],
+   "scope": "cup",
+   "owner": "season-geometry"
+  },
+  {
+   "id": "C-GEOM-24",
+   "text": "Pyramid links are a valid geometry: the pyramid registry (the shipped chains plus each league competition's `link` rules object) seats every competition in at most one chain and never leaves a chain empty; every declared link resolves (a `standalone` link opens a fresh chain, an `attach_below` link hangs under its parent's bottom tier, a `replace_tier` link takes a shipped tier's slot, and no link sits in a cycle); and every adjacent active pair has exactly one settle path: a direct swap (the lower tier has no play-off format or `argentina_apn` and the upper tier has no relegation play-off), a play-off ladder, or the Bundesliga relegation tie.",
+   "tiers": [
+    "A",
+    "B",
+    "C"
+   ],
+   "scope": "pyramid",
+   "owner": "season-geometry"
+  },
+  {
+   "id": "C-GEOM-25",
+   "text": "Rule-driven splits are a valid geometry: every active league whose rules declare `split_after` and that no shipped split module owns locks its table into the bands its rules declare (`split_bands`, or equal `split_size` bands) once the pre-split rounds are complete; the bands partition the league with each club in exactly one band at its declared size; every post-split fixture pairs two clubs of the same band; and the post-split field holds each band's round-robin once, or twice when the rules leave room for a home-and-away round.",
+   "tiers": [
+    "A",
+    "B",
+    "C"
+   ],
+   "scope": "split",
+   "owner": "season-geometry"
+  },
+  {
+   "id": "C-GEOM-26",
+   "text": "Sourced cups are a valid geometry: every active cup whose rules carry `entrant_sources` seats, in each source's round, every club of each league an `all_of_league` or `tier_range` source names; and every entrant of the cup is explained by a source in its round (a club of a named league, a `top_n_of_league` club of its league, an `explicit_clubs` club, a stub of the `stub_pool` nation), save at most one unexplained club per `cup_winner` slot.",
    "tiers": [
     "A",
     "B",

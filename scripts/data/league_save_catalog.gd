@@ -54,6 +54,7 @@ static func list() -> Array:
 			"modified": FileAccess.get_modified_time(file),
 			"saved_at": str(info.get("saved_at", "")),
 			"custom_clubs": custom_club_ids(str(info.get("custom_clubs", ""))),
+			"custom_competitions": custom_competition_ids(str(info.get("custom_competitions", ""))),
 		})
 	out.sort_custom(func(a, b): return int(a["modified"]) > int(b["modified"]))
 	return out
@@ -71,20 +72,36 @@ static func find_by_name(name: String) -> Array:
 
 
 static func custom_club_ids(raw: String) -> Array:
+	return _ids(raw, "custom_club_id")
+
+
+static func custom_competition_ids(raw: String) -> Array:
+	return _ids(raw, "custom_competition_id")
+
+
+static func _ids(raw: String, key: String) -> Array:
 	var json := JSON.new()
 	if raw.strip_edges() == "" or json.parse(raw) != OK or not json.data is Array:
 		return []
 	var out: Array = []
 	for entry in json.data:
-		if entry is Dictionary and str(entry.get("custom_club_id", "")) != "":
-			out.append(str(entry["custom_club_id"]))
+		if entry is Dictionary and str(entry.get(key, "")) != "":
+			out.append(str(entry[key]))
 	return out
 
 
 static func referencing(club_id: String) -> Array:
+	return _using("custom_clubs", club_id)
+
+
+static func referencing_competition(competition_id: String) -> Array:
+	return _using("custom_competitions", competition_id)
+
+
+static func _using(field: String, id: String) -> Array:
 	var out: Array = []
 	for row in list():
-		if (row["custom_clubs"] as Array).has(club_id):
+		if (row[field] as Array).has(id):
 			out.append(str(row["name"]))
 	return out
 
