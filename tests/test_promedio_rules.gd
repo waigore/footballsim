@@ -72,14 +72,14 @@ func _zone() -> void:
 func _play() -> void:
 	PLDatabase.execute("DELETE FROM league_fixture WHERE competition_id = ?;", [CID])
 	var rows: Array = []
-	var rounds: Array = SplitLock.double(FixtureCalendar.pairings(clubs))
-	for r in range(rounds.size()):
-		for pair in (rounds[r] as Array):
-			var home := str((pair as Array)[0])
-			var away := str((pair as Array)[1])
+	for home in clubs:
+		for away in clubs:
+			if home == away:
+				continue
+			var r := int(rows.size() / 6)
 			var home_wins := clubs.find(home) < clubs.find(away)
 			rows.append(["cpr-%02d-%s-%s" % [r + 1, home, away], CID, r + 1,
-				FixtureCalendar.add_days("2026-02-07", r * 7), "15:00", home, away,
+				"2026-%02d-%02d" % [2 + int(r / 4), 1 + (r % 4) * 7], "15:00", home, away,
 				1 if home_wins else 0, 0 if home_wins else 1, "played", 0, 0, "", 0,
 				season.save.season_index()])
 	assert_true(PLDatabase.insert_many("league_fixture", FIXTURE_COLS, rows, "REPLACE"),

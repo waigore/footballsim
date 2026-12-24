@@ -256,6 +256,11 @@ static func _away_before(a: Dictionary, b: Dictionary, away: Dictionary) -> bool
 
 
 static func bands(lock: Dictionary) -> Array:
+	if lock.has("band1"):
+		var out: Array = []
+		while lock.has("band%d" % (out.size() + 1)):
+			out.append(lock["band%d" % (out.size() + 1)])
+		return out
 	if lock.has("championship"):
 		return [lock.get("championship", []), lock.get("europe", lock.get("middle", [])),
 			lock.get("relegation", [])]
