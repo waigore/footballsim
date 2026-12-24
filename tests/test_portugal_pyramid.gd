@@ -432,6 +432,51 @@ func test_the_filial_drop_refills_the_second_tier() -> void:
 	current.close()
 
 
+func _relabel_custom(old: String, new: String, overrides: Dictionary) -> void:
+	var rules := LeagueRulesStore.declared(old).duplicate(true)
+	for key in overrides.keys():
+		rules[key] = overrides[key]
+	rules["kind"] = "league"
+	var row := PLDatabase.row("SELECT name, short_name, season_label FROM competition WHERE id = ?;",
+		[old])
+	PLDatabase.execute("INSERT OR REPLACE INTO competition (id, name, short_name, season_label, "
+		+ "country, rules) VALUES (?, ?, ?, ?, 'Atlantis', ?);",
+		[new, str(row.get("name", new)), str(row.get("short_name", new)),
+			str(row.get("season_label", "")), JSON.stringify(rules)])
+	for table in ["club", "league_fixture", "save_competition"]:
+		PLDatabase.execute("UPDATE %s SET competition_id = ? WHERE competition_id = ?;" % table,
+			[new, old])
+	LeagueRulesStore.write(new, rules)
+
+
+func test_a_custom_league_runs_the_portugal_playoff() -> void:
+	var current = _fresh()
+	_relabel_custom("LP1", "CTOP", {"link": {"mode": "standalone", "chain": "CustomLand"}})
+	_relabel_custom("LP2", "CBOT", {
+		"playoff_format": "portugal_playoff",
+		"link": {"mode": "attach_below", "parent": "CTOP"},
+	})
+	PLDatabase.invalidate_caches()
+	current.save.reload()
+	current.record.standings.recompute()
+	assert_eq(LeagueTiers.above("CBOT"), "CTOP", "the custom league has no parent")
+	assert_true(PortugalPlayoff.runs(current, "CBOT"), "the custom pair skipped the play-off")
+	assert_false(PortugalPlayoff.runs(current, "CTOP"), "the custom top tier claimed the play-off")
+	var bracket := LeaguePlayoffs.build(current, "CBOT")
+	assert_false(bracket.is_empty(), "the custom pair built no bracket")
+	assert_eq(str(bracket.get("format", "")), PortugalPlayoff.FORMAT, "the bracket changed shape")
+	assert_true(str(bracket.get("winner_club_id", "")) != "", "the bracket named no winner")
+	var movers := LeaguePyramid.movers(current, {"CBOT": bracket})
+	var links: Array = movers.get("links", [])
+	assert_eq(links.size(), 1, "the custom pair did not settle one link")
+	var link: Dictionary = links[0]
+	assert_eq(str(link.get("top", "")), "CTOP", "the custom link lost its top tier")
+	assert_eq(str(link.get("bottom", "")), "CBOT", "the custom link lost its lower tier")
+	assert_eq((link.get("to_top") as Array).size(), (link.get("to_bottom") as Array).size(),
+		"the custom link is unbalanced")
+	_fresh()
+
+
 func test_the_playoff_settles_extra_time_and_penalties_paths() -> void:
 	var current = _fresh()
 	var table: Array = current.record.standings.table("LP2")
