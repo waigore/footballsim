@@ -48,3 +48,11 @@ static func conmebol_hub(screen: Object) -> Dictionary:
 
 static func conmebol_stage(screen: Object) -> Dictionary:
 	return LeagueConmebolView.stage(screen)
+
+
+static func afc_hub(screen: Object) -> Dictionary:
+	return LeagueAfcView.hub(screen)
+
+
+static func afc_stage(screen: Object) -> Dictionary:
+	return LeagueAfcView.stage(screen)

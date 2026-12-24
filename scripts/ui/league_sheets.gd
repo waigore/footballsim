@@ -19,6 +19,7 @@ var europe := LeagueEuropeSheet.new()
 var europe_stage := LeagueEuropeStage.new()
 var europe_draw := LeagueEuropeDraw.new()
 var conmebol := LeagueConmebolSheet.new()
+var afc := LeagueAfcSheet.new()
 var cups := LeagueCupsSheet.new()
 var cup := LeagueCupSheet.new()
 var bracket := LeagueCupBracket.new()
@@ -54,6 +55,7 @@ func _init() -> void:
 		"europe_stage": europe_stage,
 		"europe_draw": europe_draw,
 		"conmebol": conmebol,
+		"afc": afc,
 		"cups": cups,
 		"cup": cup,
 		"bracket": bracket,

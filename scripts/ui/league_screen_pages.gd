@@ -149,6 +149,7 @@ func refresh() -> void:
 	var save: LeagueSave = screen.season.save if screen.season != null else null
 	screen.panel.europe_on = LeagueEurope.runs(save)
 	screen.panel.conmebol_on = LeagueConmebol.runs(save)
+	screen.panel.afc_on = LeagueAfc.runs(save)
 
 
 	if screen.panel.active == "":
