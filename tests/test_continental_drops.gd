@@ -87,3 +87,18 @@ func test_add_drop_and_pool_keep_feeds_then_entrants_then_drops() -> void:
 	var pool := LeagueContinentalDrops.pool(COMP, "R6", {"feeds": ["R1"]}, [str(clubs[3])])
 	assert_eq(pool, [str(clubs[0]), str(clubs[3]), str(clubs[3]), str(clubs[2])],
 		"the pool lost its feeds, entrant or drop order")
+
+
+func test_drops_read_through_membership_in_club_order() -> void:
+	_clean()
+	var clubs := _clubs(3)
+	LeagueContinentalDrops.add_drop(DEST, "R5", str(clubs[2]))
+	LeagueContinentalDrops.add_drop(DEST, "R5", str(clubs[0]))
+	var expected := [str(clubs[0]), str(clubs[2])]
+	expected.sort()
+	assert_eq(LeagueContinentalDrops.dropped_into(DEST, "R5"), expected,
+		"drops were not returned in club id order")
+	assert_eq(LeagueMembership.members(DEST, "drop:R5"), expected,
+		"drops did not land under the membership drop role")
+	assert_eq(LeagueContinentalDrops.dropped_into(DEST, "R6"), [],
+		"a drop leaked into another round")
