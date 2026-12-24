@@ -4,6 +4,8 @@ extends GdToolsTest
 var SAVE_DIR := TestScratch.dir("saves_test_rules_split")
 var CACHE_DIR := TestScratch.dir("cache_test_rules_split")
 const SEED := 2416
+const ID := "C-GEOM-25"
+const PLANT_PATH := "res://data/season_geometry_plants.json"
 const CID := "CSP"
 const AFTER := 22
 const FIXTURE_COLS := [
@@ -98,6 +100,17 @@ func _prepare() -> void:
 	season.record.standings.recompute()
 
 
+func _report() -> Array:
+	return GeometryRulesSplitScopes.split_breaches()
+
+
+func _ids(found: Array) -> Array:
+	var out: Array = []
+	for item in found:
+		out.append(str((item as Dictionary).get("id", "")))
+	return out
+
+
 func test_the_rules_describe_every_shipped_split() -> void:
 	for cid in SHIPPED:
 		var want: Dictionary = SHIPPED[cid]
@@ -164,9 +177,66 @@ func test_a_custom_split_locks_bands_and_halves_points() -> void:
 	var post := PLDatabase.rows("SELECT home_club_id, away_club_id FROM league_fixture "
 		+ "WHERE competition_id = ? AND matchday > ?;", [CID, AFTER])
 	assert_eq(post.size(), 36, "three double round-robins of four are not 36 fixtures")
-	for fx in post:
-		var home := order.find(str((fx as Dictionary)["home_club_id"]))
-		var away := order.find(str((fx as Dictionary)["away_club_id"]))
-		assert_eq(int(home / 4), int(away / 4), "a post-split fixture crossed the bands")
+	assert_true(GeometryRulesSplitScopes.lock_breaches(CID, season.save.rules_for(CID), lock,
+		post).is_empty(), "the installed split broke C-GEOM-25")
+	assert_false(_ids(_report()).has(
+		ID), "the clean split scan reported C-GEOM-25")
 	assert_true(LeagueSplits.settle(season), "the split did not settle")
 	assert_false(LeagueSplits.settle(season), "the split settled twice")
+
+
+func test_the_split_plant_trips_its_predicate() -> void:
+	_prepare()
+	assert_true(RulesSplit.apply(season, CID), "the custom split did not install")
+	var corpus: Variant = JSON.parse_string(FileAccess.get_file_as_string(PLANT_PATH))
+	var spec := {}
+	for raw in (corpus as Dictionary).get("plants", []):
+		if str((raw as Dictionary).get("name", "")) == "rules_split_cross_band":
+			spec = raw
+	assert_false(spec.is_empty(), "the corpus lost its rules split plant")
+	for step in spec["sql"]:
+		PLDatabase.execute(str((step as Dictionary)["sql"]))
+	PLDatabase.invalidate_caches()
+	assert_true(_ids(_report()).has(
+		ID), "the planted cross-band fixture was not caught")
+	_prepare()
+	PLDatabase.execute("UPDATE save_meta SET value = '' WHERE key = ?;",
+		[LeagueStandingsLocks.meta_of(CID)])
+	season.save.reload()
+	assert_true(_ids(_report()).has(
+		ID), "a finished field without a lock was not caught")
+
+
+func test_seeded_fuzz_agrees_with_the_oracle() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = SEED
+	for i in range(80):
+		var size: int = [2, 3, 4, 6][rng.randi_range(0, 3)]
+		var count := rng.randi_range(2, 4)
+		var rules := {"clubs": size * count, "split_after": 10, "split_size": size,
+			"matchdays": 10 + rng.randi_range(1, 2 * size)}
+		var ids: Array = []
+		for k in range(size * count):
+			ids.append("c%02d" % k)
+		var lock := {}
+		var post: Array = []
+		var legs := RulesSplit.legs(rules, RulesSplit.sizes(rules))
+		for b in range(count):
+			var members: Array = ids.slice(b * size, (b + 1) * size)
+			lock["band%d" % (b + 1)] = members
+			for round in FixtureCalendar.pairings(members):
+				for pair in round:
+					for leg in range(legs):
+						post.append({"home_club_id": pair[leg], "away_club_id": pair[1 - leg]})
+		var clean := GeometryRulesSplitScopes.lock_breaches("F%d" % i, rules, lock, post)
+		assert_true(clean.is_empty(), "fuzz %d: a clean split reported %s" % [i, str(clean)])
+		var broken := post.duplicate()
+		match rng.randi_range(0, 2):
+			0:
+				broken.append({"home_club_id": ids[0], "away_club_id": ids[ids.size() - 1]})
+			1:
+				broken.pop_back()
+			2:
+				(lock["band2"] as Array).append(ids[0])
+		assert_false(GeometryRulesSplitScopes.lock_breaches("F%d" % i, rules, lock, broken)
+			.is_empty(), "fuzz %d: a broken split read green" % i)
