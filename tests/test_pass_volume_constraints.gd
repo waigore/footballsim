@@ -80,6 +80,13 @@ func test_the_cadence_shortens_with_tempo_and_pressure() -> void:
 	assert_lte(deep, open, "deep attack waited longer than open play")
 	assert_true(slow >= PassVolumeConstraints.CADENCE_MIN
 		and slow <= PassVolumeConstraints.CADENCE_MAX, "the cadence left its bounds")
+	assert_between(free, 1.0, PassVolumeConstraints.CADENCE_MAX,
+		"unpressed open play left the natural 1 to 2.5 s rhythm")
+	assert_true(MatchAIPlanning.decide_cadence(0.0, 0.0, false)
+		<= PassVolumeConstraints.CADENCE_MAX,
+		"the slowest open cadence regressed past the upper bound")
+	assert_almost_eq(MatchAIPlanning.CADENCE_CLIP_OPEN_SCALE, 2.08, 0.0001,
+		"the goal-clip playback cadence drifted")
 
 
 func test_the_pass_bar_is_steep_in_midfield_and_flat_in_the_final_third() -> void:
@@ -90,22 +97,27 @@ func test_the_pass_bar_is_steep_in_midfield_and_flat_in_the_final_third() -> voi
 
 
 func test_the_heavy_pressure_exception_is_narrow() -> void:
-	assert_almost_eq(MatchPressurePlanning.receipt_wait(1.2, 0.69), 1.2, 0.0001,
+	var release: float = MatchPressurePlanning.PRESSURE_RELEASE
+	assert_almost_eq(MatchPressurePlanning.receipt_wait(1.2, release - 0.01), 1.2, 0.0001,
 		"an unpressed receipt changed its wait")
-	assert_almost_eq(MatchPressurePlanning.receipt_wait(1.2, 0.70),
+	assert_almost_eq(MatchPressurePlanning.receipt_wait(1.2, release),
 		MatchPressurePlanning.RECEIPT_HOLD_CAP, 0.0001,
 		"a pressured receipt was not capped at 0.35 s")
-	assert_almost_eq(MatchPressurePlanning.receipt_wait(0.2, 0.95), 0.2, 0.0001,
+	assert_almost_eq(MatchPressurePlanning.receipt_wait(0.2, release + 0.5), 0.2, 0.0001,
 		"the pressure cap lengthened a short receipt wait")
-	assert_almost_eq(MatchPressurePlanning.pass_margin_for(0.79, false, "pass"),
+	assert_almost_eq(MatchPressurePlanning.pass_margin_for(release - 0.01, false, "pass"),
 		MatchAIPlanning.PASS_DRIBBLE_MARGIN, 0.0001,
 		"unpressed midfield play lost its pass bar")
-	assert_almost_eq(MatchPressurePlanning.pass_margin_for(0.80, false, "pass"),
-		MatchAIPlanning.PASS_FINAL_THIRD_MARGIN, 0.0001,
-		"heavy pressure in midfield kept the steep pass bar")
+	assert_almost_eq(MatchPressurePlanning.pass_margin_for(release, false, "pass"),
+		MatchAIPlanning.PASS_PRESSURE_MARGIN, 0.0001,
+		"pressure relief kept the steep pass bar")
+	assert_lt(MatchAIPlanning.PASS_PRESSURE_MARGIN, MatchAIPlanning.PASS_DRIBBLE_MARGIN,
+		"pressure relief did not lower the free-play pass bar")
 	assert_almost_eq(MatchPressurePlanning.pass_margin_for(0.0, true, "pass"),
 		MatchAIPlanning.PASS_FINAL_THIRD_MARGIN, 0.0001,
 		"the final third lost its flat pass bar")
+	assert_between(release, 0.90, 1.30,
+		"the pressure release threshold left the calibrated summed-pressure band")
 
 
 func _cadence_player(id_in: int, team: int, pos: Vector2) -> MatchPlayer:
@@ -121,31 +133,35 @@ func test_the_pressured_receipt_timer_fires_at_the_claim_floor() -> void:
 	var sheet := MatchCadenceSheet.new(4100)
 	var carrier := _cadence_player(1, 0, Vector2(60.0, 34.0))
 	var opponent := _cadence_player(2, 1, Vector2(61.0, 34.0))
-	sheet.players = [carrier, opponent]
+	var helper := _cadence_player(3, 1, Vector2(61.0, 35.0))
+	sheet.players = [carrier, opponent, helper]
 	sheet.tempo = 0.1
 	sheet.clock = 100.0
 	var pressure := sheet.pressure(carrier)
 	sheet.hold_after_receive(carrier)
 	var capped := sheet.wait_left(carrier)
 	opponent.pos = carrier.pos + Vector2(10.0, 0.0)
+	helper.pos = carrier.pos + Vector2(10.0, 2.0)
 	sheet.clock = 200.0
 	sheet.hold_after_receive(carrier)
 	var open_wait := sheet.wait_left(carrier)
 	opponent.pos = carrier.pos + Vector2(1.0, 0.0)
-	sheet.clock = 200.3
+	helper.pos = carrier.pos + Vector2(1.0, 0.5)
+	var cap: float = MatchPressurePlanning.RECEIPT_HOLD_CAP
+	sheet.clock = 200.0 + cap - 0.05
 	var early: bool = sheet.due(carrier)
-	sheet.clock = 200.36
+	sheet.clock = 200.0 + cap + 0.01
 	var late: bool = sheet.due(carrier)
-	assert_gte(float(pressure), MatchPressurePlanning.RECEIPT_PRESSURE,
+	assert_gte(float(pressure), MatchPressurePlanning.PRESSURE_RELEASE,
 		"the fixture did not reach immediate pressure")
-	assert_lte(float(capped), MatchPressurePlanning.RECEIPT_HOLD_CAP + 0.001,
-		"a pressured claim waited past 0.35 s")
-	assert_gt(float(open_wait), MatchPressurePlanning.RECEIPT_HOLD_CAP + 0.3,
+	assert_lte(float(capped), cap + 0.001,
+		"a pressured claim waited past the control floor")
+	assert_gt(float(open_wait), cap + 0.3,
 		"an unpressed claim did not keep its normal wait")
 	assert_false(early,
-		"a carrier under pressure decided before 0.35 s since claiming")
+		"a carrier under pressure decided before the control floor since claiming")
 	assert_true(late,
-		"a carrier coming under pressure never got the 0.35 s decision floor")
+		"a carrier coming under pressure never got the decision floor")
 
 
 func test_the_cadence_reads_the_live_style_tempo() -> void:
@@ -230,30 +246,64 @@ func test_the_gate_reads_bands_and_the_tail() -> void:
 	var envelope := PassVolumeCalibration.load_envelope()
 	var rows: Array = []
 	for i in range(40):
-		var combined := 800
+		var combined := 1200
 		if i < 5:
-			combined = 760
+			combined = 920
 		elif i >= 34:
-			combined = 999
+			combined = 1580
 		rows.append({"combined": combined, "finished": true, "shots": 24, "goals": 3})
-	var clean := PassVolumeCalibration.metrics(rows, 1000)
+	var clean := PassVolumeCalibration.metrics(rows, 1600)
 	assert_true(PassVolumeCalibration.passes(clean, envelope),
 		"a centred sample failed the envelope: %s"
 		% JSON.stringify(PassVolumeCalibration.checks(clean, envelope)))
 	var tailed: Array = rows.duplicate(true)
 	for i in range(4):
-		tailed[i]["combined"] = 1100
-	var burst := PassVolumeCalibration.metrics(tailed, 1000)
+		tailed[i]["combined"] = 1700
+	var burst := PassVolumeCalibration.metrics(tailed, 1600)
 	assert_false(PassVolumeCalibration.passes(burst, envelope),
 		"four high-tail matches passed the 3-of-40 cap")
 	var flat: Array = []
 	for i in range(40):
-		flat.append({"combined": 1100 if i < 20 else 500, "finished": true})
-	var u_shape := PassVolumeCalibration.metrics(flat, 1000)
+		flat.append({"combined": 1500 if i < 20 else 600, "finished": true})
+	var u_shape := PassVolumeCalibration.metrics(flat, 1600)
 	assert_false(PassVolumeCalibration.passes(u_shape, envelope),
 		"a U-shaped sample passed on its centred median")
 	var unfinished: Array = rows.duplicate(true)
 	unfinished[0]["finished"] = false
 	assert_false(PassVolumeCalibration.passes(
-		PassVolumeCalibration.metrics(unfinished, 1000), envelope),
+		PassVolumeCalibration.metrics(unfinished, 1600), envelope),
 		"an unfinished match passed the sample gate")
+
+
+func test_pressure_release_has_no_dead_zone_and_caps_a_carry() -> void:
+	var sample := PassVolumeConstraints.pressure_sample()
+	assert_almost_eq(float(sample["margin_at_wakeup"]),
+		MatchAIPlanning.PASS_PRESSURE_MARGIN, 0.0001,
+		"waking up under pressure kept the free-play pass bar")
+	assert_lt(float(sample["margin_at_wakeup"]), float(sample["free_margin"]),
+		"waking up under pressure did not lower the pass bar")
+	assert_lte(float(sample["claim_wait"]), MatchCadenceSheet.RECEIPT_HOLD_CAP + 0.0001,
+		"a pressured claim waited past the control floor")
+	assert_lte(float(sample["sustained_wait"]),
+		MatchCadenceSheet.RECEIPT_HOLD_CAP + PassVolumeConstraints.PRESSURE_WAIT_TOL,
+		"sustained pressure did not cap the wait across a carry")
+	var dead := PassVolumeConstraints.audit_record(
+		PassVolumeConstraints.from_overrides({"pressure": {"margin_at_wakeup": 4.0}}))
+	assert_true(_ids(dead).has(PassVolumeConstraints.ID_PRESSURE),
+		"a pressure dead-zone passed the oracle")
+	var one_shot := PassVolumeConstraints.audit_record(
+		PassVolumeConstraints.from_overrides({"pressure": {"sustained_wait": 1.36}}))
+	assert_true(_ids(one_shot).has(PassVolumeConstraints.ID_PRESSURE),
+		"a one-shot receipt wake-up passed the oracle")
+
+
+func test_the_cadence_facts_catch_a_loosened_upper_bound() -> void:
+	var slow_open := PassVolumeConstraints.audit_record(
+		PassVolumeConstraints.from_overrides({
+			"cadence": {"points": [5.0, 1.4, 0.4, 0.9, 2.0]}}))
+	assert_true(_ids(slow_open).has(PassVolumeConstraints.ID_CADENCE),
+		"an open hold past the upper bound passed the oracle")
+	var flat := PassVolumeConstraints.audit_record(
+		PassVolumeConstraints.from_overrides({"cadence": {"slow": 1.4, "fast": 1.4}}))
+	assert_true(_ids(flat).has(PassVolumeConstraints.ID_CADENCE),
+		"a flat tempo knob passed the oracle")
