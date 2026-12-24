@@ -4,7 +4,7 @@ extends ConstraintDomain
 
 const DEFERRED := []
 const SCOPES := ["access", "composition", "pots", "recopa", "reserve", "determinism",
-	"projection", "prizes"]
+	"projection", "prizes", "live"]
 const DOMAIN := "conmebol-access"
 
 const ID_PLACES := "C-CONM-01"
@@ -16,6 +16,7 @@ const ID_RESERVE := "C-CONM-06"
 const ID_DETERMINISM := "C-CONM-07"
 const ID_PROJECTION := "C-CONM-08"
 const ID_PRIZES := "C-CONM-09"
+const ID_LIVE := "C-CONM-10"
 
 const BASE_ACCESS := {"BRA": [7, 6], "ARG": [6, 6],
 	"BOL": [4, 4], "CHI": [4, 4], "COL": [4, 4], "ECU": [4, 4],
@@ -49,6 +50,8 @@ static func scan(scope: String, ctx: Dictionary = {}) -> Dictionary:
 			found.append_array(_check_projection(ctx))
 		"prizes":
 			found.append_array(_check_prizes(ctx))
+		"live":
+			found.append_array(_check_live(ctx))
 	return _finish(scope, found)
 
 
@@ -243,10 +246,40 @@ static func _check_prizes(_ctx: Dictionary) -> Array:
 			[MarketFinance.KIND_PRIZE]):
 		if int(row.get("n", 0)) > 1:
 			found.append(breach(ID_PRIZES, "%s paid %d times for %s"
-				% [str(row["club_id"]), int(row["n"]), str(row["counterparty"])]))
+				% [str(row["club_id"]), int(row.get("n", 0)), str(row["counterparty"])]))
 		if int(row.get("lo", 0)) <= 0:
 			found.append(breach(ID_PRIZES, "%s received non-positive prize for %s"
 				% [str(row["club_id"]), str(row["counterparty"])]))
+	return found
+
+
+static func _check_live(ctx: Dictionary) -> Array:
+	var found: Array = []
+	if not _enabled(ctx):
+		return found
+	for cid in LeagueConmebol.IDS:
+		var competition_id := str(cid)
+		var rounds := LeagueConmebol.round_ids(competition_id)
+		for i in range(rounds.size()):
+			var round_id := str(rounds[i])
+			if not LeagueConmebol.has_stage(competition_id, round_id):
+				continue
+			if i > 0:
+				var previous := str(rounds[i - 1])
+				if not LeagueConmebol.stage_complete(competition_id, previous):
+					found.append(breach(ID_LIVE, "%s %s is drawn before %s is complete"
+						% [competition_id, round_id, previous]))
+			if not LeagueConmebol.stage_complete(competition_id, round_id):
+				continue
+			var next := CompetitionRules.next_round(competition_id, round_id)
+			if next != "":
+				if not LeagueConmebol.has_stage(competition_id, next):
+					found.append(breach(ID_LIVE, "%s %s is complete but %s is not drawn"
+						% [competition_id, round_id, next]))
+				continue
+			if LeagueTieStore.winner_of(competition_id, round_id) == "":
+				found.append(breach(ID_LIVE, "%s %s is complete without a champion"
+					% [competition_id, round_id]))
 	return found
 
 
@@ -267,6 +300,8 @@ static func checked_ids() -> Array:
 				return ID_PROJECTION
 			"prizes":
 				return ID_PRIZES
+			"live":
+				return ID_LIVE
 		return ID_LIB)
 
 

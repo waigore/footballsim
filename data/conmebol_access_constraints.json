@@ -96,6 +96,15 @@
    ],
    "scope": "prizes",
    "owner": "conmebol-access"
+  },
+  {
+   "id": "C-CONM-10",
+   "text": "Live play advances every drawn CONMEBOL round: no round is drawn before its predecessor is complete, every completed round decides all its ties, and the following round is drawn (or the final names a champion).",
+   "tiers": [
+    "A"
+   ],
+   "scope": "live",
+   "owner": "conmebol-access"
   }
  ]
 }

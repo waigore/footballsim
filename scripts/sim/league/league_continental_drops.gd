@@ -31,7 +31,10 @@ static func add_drop(competition_id: String, round_id: String, club_id: String) 
 
 
 static func route(competition_id: String, round_id: String, rules: Array) -> void:
-	var out_goers := losers(competition_id, round_id)
+	route_clubs(rules, losers(competition_id, round_id))
+
+
+static func route_clubs(rules: Array, out_goers: Array) -> void:
 	var at := 0
 	for row in rules:
 		var target := str((row as Dictionary).get("to", ""))
