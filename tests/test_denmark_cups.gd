@@ -4,6 +4,7 @@ extends GdToolsTest
 const SEED := 1914
 const PLAYED := 0
 const LEAGUES := ["DSL", "DSL2"]
+const DANISH_CUP_ID := "C-GEOM-27"
 
 var season = null
 
@@ -276,6 +277,18 @@ func test_the_two_legged_rounds_resolve_on_aggregate() -> void:
 	assert_true(int(level_tie["home_goals"]) != int(level_tie["away_goals"])
 		or int(level_tie["pens_home"]) >= 0,
 		"a level two-leg tie did not go past aggregate")
+	var faults := GeometryDanishCup.breaches()
+	assert_true(faults.is_empty(), "a clean two-legged round breached C-GEOM-27: %s"
+		% JSON.stringify(faults))
+	PLDatabase.execute(
+		"UPDATE cup_tie SET winner_club_id = ? WHERE competition_id = 'DBP' AND round_id = 'QF' "
+		+ "AND tie_index = 0;", [str(pairs[0]["away"])])
+	var broken := GeometryDanishCup.breaches()
+	assert_true(_ids(broken).has(DANISH_CUP_ID),
+		"a wrong aggregate winner was not named")
+	PLDatabase.execute(
+		"UPDATE cup_tie SET winner_club_id = ? WHERE competition_id = 'DBP' AND round_id = 'QF' "
+		+ "AND tie_index = 0;", [str(pairs[0]["home"])])
 
 
 func test_the_cup_pool_skips_a_filial_side() -> void:
@@ -287,3 +300,59 @@ func test_the_cup_pool_skips_a_filial_side() -> void:
 	assert_eq(rows.size(), 57, "a filial side was not skipped from the pool")
 	PLDatabase.execute("UPDATE club SET reserve_of = '' WHERE id = ?;", [club])
 	GreeceSplitHarness.invalidate()
+
+
+func test_the_checker_names_broken_two_legged_ties() -> void:
+	var clubs := _clubs("DSL2")
+	var pair := {"home": clubs[0], "away": clubs[1]}
+	var rule := CompetitionRules.round_rule("DBP", "SF")
+	LeagueTieStore.install_round("DBP", "SF", 5, [pair], rule, "cup",
+		season.save.season_index())
+	PLDatabase.execute(
+		"UPDATE cup_tie SET home_goals = 1, away_goals = 1, winner_club_id = ?, "
+		+ "pens_home = -1, pens_away = -1 WHERE competition_id = 'DBP' AND round_id = 'SF' "
+		+ "AND tie_index = 0;", [str(pair["home"])])
+	var faults := GeometryDanishCup.breaches()
+	assert_true(_ids(faults).has(DANISH_CUP_ID),
+		"a level aggregate without a shootout was not named")
+	PLDatabase.execute(
+		"UPDATE cup_tie SET home_goals = 3, away_goals = 1, pens_home = 4, pens_away = 2 "
+		+ "WHERE competition_id = 'DBP' AND round_id = 'SF' AND tie_index = 0;")
+	faults = GeometryDanishCup.breaches()
+	assert_true(_ids(faults).has(DANISH_CUP_ID),
+		"penalties off a decided aggregate were not named")
+	PLDatabase.execute("DELETE FROM league_fixture WHERE id = 'cup-DBP-SF-00-2';")
+	PLDatabase.execute(
+		"UPDATE cup_tie SET home_goals = 3, away_goals = 1, pens_home = -1, pens_away = -1 "
+		+ "WHERE competition_id = 'DBP' AND round_id = 'SF' AND tie_index = 0;")
+	faults = GeometryDanishCup.breaches()
+	assert_true(_ids(faults).has(DANISH_CUP_ID), "a single-leg semi-final was not named")
+	PLDatabase.execute(
+		"DELETE FROM cup_tie WHERE competition_id = 'DBP' AND round_id = 'SF';")
+	PLDatabase.execute(
+		"DELETE FROM league_fixture WHERE competition_id = 'DBP' AND stage = 'SF';")
+
+
+func _ids(found: Array) -> Array:
+	var out: Array = []
+	for item in found:
+		out.append(str((item as Dictionary).get("id", "")))
+	return out
+
+
+func test_the_oracle_names_a_superliga_pair_and_no_super_cup() -> void:
+	assert_true(GeometryDanishCup.no_super_cup(),
+		"Denmark is not listed as playing no super cup")
+	assert_eq(GeometryDanishCup.FIELD, 58,
+		"the DBU Pokalen field size is not fifty-eight")
+	var dsl := _clubs("DSL")
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO cup_tie (competition_id, round_id, tie_index, home_club_id, "
+		+ "away_club_id, winner_club_id, home_goals, away_goals, pens_home, pens_away, "
+		+ "extra_time, season_index) VALUES ('DBP', 'R2', 99, ?, ?, '', 0, 0, -1, -1, 0, 0);",
+		[dsl[0], dsl[1]])
+	var faults := GeometryDanishCup.breaches()
+	assert_true(_ids(faults).has(DANISH_CUP_ID),
+		"a Superliga-vs-Superliga round-two tie was not named")
+	PLDatabase.execute(
+		"DELETE FROM cup_tie WHERE competition_id = 'DBP' AND round_id = 'R2' AND tie_index = 99;")
