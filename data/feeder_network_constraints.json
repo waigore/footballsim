@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "predicates": [
+    {
+      "id": "C-FEED-01",
+      "text": "Club links are well formed: no active link joins a club to itself, no two active links join the same pair of clubs in either direction, and the active affiliation links form no cycle, so no retainer loop exists.",
+      "tiers": [
+        "A",
+        "B",
+        "C"
+      ],
+      "scope": "network",
+      "owner": "feeder-network"
+    },
+    {
+      "id": "C-FEED-02",
+      "text": "Affiliation retainers conserve cash: within one season each affiliated pair posts at most one affiliation retainer, as exactly one debit on the parent and one equal credit on the feeder, so the affiliation rows of every pair and season sum to zero.",
+      "tiers": [
+        "A",
+        "B",
+        "C"
+      ],
+      "scope": "network",
+      "owner": "feeder-network",
+      "cites": [
+        "C-MONEY-04"
+      ]
+    },
+    {
+      "id": "C-FEED-03",
+      "text": "Buy-and-loan-back is atomic: every loan-back record sits on a signed permanent sale and a return loan for the same player from the buyer back to the seller; while that loan is active the player is at the seller and holds exactly one active contract, with the buyer; and no signed sale that asked for a loan-back is left without its record, so a rolled-back commit leaves neither half behind.",
+      "tiers": [
+        "A",
+        "B",
+        "C"
+      ],
+      "scope": "network",
+      "owner": "feeder-network"
+    },
+    {
+      "id": "C-FEED-04",
+      "text": "Linked loans stay inside their ceilings: the active loans between a linked pair in a season never exceed the link's max_pair_loans (or the default pair cap when the link sets none), the link ceiling never exceeds four, and no club in a linked pair holds more active loans in or out than the global cap_in and cap_out.",
+      "tiers": [
+        "A",
+        "B"
+      ],
+      "scope": "network",
+      "owner": "feeder-network"
+    },
+    {
+      "id": "C-FEED-05",
+      "text": "Sell-on cascades pay the original feeder: every sell-on payout on a resale is paid by the selling club to the club that sold the player to it under the most recent sell-on clause, the debit and credit of each payout sum to zero, and the payee is never the seller or the buyer of the resale, so no club pays itself.",
+      "tiers": [
+        "A",
+        "B"
+      ],
+      "scope": "network",
+      "owner": "feeder-network",
+      "cites": [
+        "C-MONEY-04"
+      ]
+    },
+    {
+      "id": "C-FEED-06",
+      "text": "Residency exemptions flip only on the clock: a player's residency record is granted if and only if its counted days at the check date reach the published threshold for that association and nationality, a grant is dated on the check that crossed it and names the granted nationality, and the same history replayed gives the same record.",
+      "tiers": [
+        "A",
+        "B"
+      ],
+      "scope": "network",
+      "owner": "feeder-network"
+    }
+  ]
+}

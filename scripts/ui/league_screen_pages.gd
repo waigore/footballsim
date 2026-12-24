@@ -81,7 +81,7 @@ func open_save(slug: String) -> void:
 
 
 func bottom_bar(items: Array) -> float:
-	if screen.mode == LeagueScreen.MODE_TABLE:
+	if screen.mode == LeagueScreen.MODE_TABLE or screen.mode == LeagueScreen.MODE_PODIUM:
 		return LeagueChrome.BAR_H
 	return 0.0
 

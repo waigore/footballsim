@@ -25,6 +25,7 @@ static func resolve(war_id: String, date: String) -> Dictionary:
 		return MarketWarRecords.answer(war_id)
 	if MarketWars.blocked(str(war.get("player_id", "")), str(war.get("window_id", ""))):
 		return MarketWars.block(war_id, date)
+	ClubLinkWars.meet(war, date)
 	for bid in MarketWarMatrix.rank(war, MarketWars.bids(war_id, true)):
 		var out := settle(war, bid, date, false)
 		if bool(out.get("ok", false)):
@@ -134,6 +135,9 @@ static func terms_of(war: Dictionary, bid: Dictionary) -> Dictionary:
 		"signing_bonus": int(bid.get("signing_bonus", 0)),
 		"sell_on": float(bid.get("sell_on", 0.0)),
 		"war_id": str(war.get("id", "")),
+		"loan_back": MarketLoanBack.wants(
+			PLRepository.shared().player(str(war.get("player_id", ""))),
+			str(war.get("from_club_id", "")), str(bid.get("buyer_id", ""))),
 	}
 
 

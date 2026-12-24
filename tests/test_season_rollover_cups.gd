@@ -78,3 +78,30 @@ func test_a_double_or_missing_cup_sends_the_league_runner_up() -> void:
 	reading = LeagueCupPools.reading(season.save, "CS")
 	assert_true(str((reading[runner] as Dictionary).get("source", "")).contains("OFF"),
 		"the missing-cup reading is silent")
+
+
+func test_the_cup_readings_name_the_pinned_finalists() -> void:
+	var season = _finished("Cup Readings", true)
+	var places := _finish_places(season)
+	var winner := str(places[3])
+	var runner := str(places[4])
+	_pin_cup_final("FAC", winner, runner)
+	var winners := SeasonRolloverCups.winners()
+	var runners := SeasonRolloverCups.runners()
+	assert_eq(str(winners.get("FAC", "")), winner, "the cup winner reading lost the final")
+	assert_eq(str(runners.get("FAC", "")), runner, "the cup runner-up reading lost the final")
+
+
+func test_the_domestic_pool_helper_rebuilds_the_country_pools() -> void:
+	var season = _finished("Cup Pool Helper", true)
+	var places := _finish_places(season)
+	var winner := str(places[4])
+	var runner := str(places[5])
+	_pin_cup_final("FAC", winner, runner)
+	SeasonArchive.write(season, 0)
+	var pools: Variant = SeasonRolloverCups.rebuild_pools(season, "", 0,
+		{"FAC": winner}, {"FAC": runner})
+	assert_true(pools is Dictionary, "the domestic pool helper did not return the pool report")
+	assert_true(bool((pools as Dictionary).get("ok", false)), "the domestic pool helper failed")
+	assert_eq(_sorted(_cup_members("CS", "F")), _sorted([str(places[0]), winner]),
+		"the shield pool missed last season's champion and cup winner")

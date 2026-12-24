@@ -322,6 +322,303 @@
    "alloy": {
     "broken": "two_champions"
    }
+  },
+  {
+   "name": "japan_playoff_level_lower_seed",
+   "expected": [
+    "C-GEOM-19"
+   ],
+   "scope": "finals",
+   "sql": [],
+   "overrides": {
+    "japan_bracket": {
+     "competition": "J2L",
+     "format": "japan_playoff",
+     "rounds": [
+      {
+       "name": "SEMI-FINALS",
+       "ties": [
+        {
+         "label": "SEMI-FINAL 1",
+         "home": "C3",
+         "away": "C6",
+         "home_position": 3,
+         "away_position": 6,
+         "legs": [
+          {
+           "leg": 1,
+           "home": "C3",
+           "away": "C6",
+           "home_goals": 1,
+           "away_goals": 1
+          }
+         ],
+         "home_goals": 1,
+         "away_goals": 1,
+         "pens_home": -1,
+         "pens_away": -1,
+         "extra_time": false,
+         "winner_club_id": "C6"
+        },
+        {
+         "label": "SEMI-FINAL 2",
+         "home": "C4",
+         "away": "C5",
+         "home_position": 4,
+         "away_position": 5,
+         "legs": [
+          {
+           "leg": 1,
+           "home": "C4",
+           "away": "C5",
+           "home_goals": 2,
+           "away_goals": 0
+          }
+         ],
+         "home_goals": 2,
+         "away_goals": 0,
+         "pens_home": -1,
+         "pens_away": -1,
+         "extra_time": false,
+         "winner_club_id": "C4"
+        }
+       ]
+      },
+      {
+       "name": "FINAL",
+       "ties": [
+        {
+         "label": "FINAL",
+         "home": "C4",
+         "away": "C6",
+         "home_position": 4,
+         "away_position": 6,
+         "legs": [
+          {
+           "leg": 1,
+           "home": "C4",
+           "away": "C6",
+           "home_goals": 1,
+           "away_goals": 0
+          }
+         ],
+         "home_goals": 1,
+         "away_goals": 0,
+         "pens_home": -1,
+         "pens_away": -1,
+         "extra_time": false,
+         "winner_club_id": "C4"
+        }
+       ]
+      }
+     ],
+     "promoted_club_id": "C4",
+     "playoff_winner_club_id": "C4"
+    }
+   },
+   "alloy": {
+    "broken": "j2_level_lower_seed"
+   }
+  },
+  {
+   "name": "japan_levain_outsider_bye",
+   "expected": [
+    "C-GEOM-20"
+   ],
+   "scope": "cup",
+   "sql": [
+    {
+     "sql": "UPDATE competition_member SET role = 'R2' WHERE competition_id = 'LEVC' AND member_kind = 'club' AND member_id = (SELECT id FROM club WHERE competition_id = 'J2L' AND stub = 0 ORDER BY id LIMIT 1);"
+    }
+   ],
+   "alloy": {
+    "broken": "levain_outsider_bye"
+   }
+  },
+  {
+   "name": "new_zealand_asian_band",
+   "expected": [
+    "C-GEOM-21"
+   ],
+   "scope": "asia",
+   "sql": [],
+   "overrides": {
+    "rows": [
+     {
+      "club_id": "AUS-A",
+      "country": "AUS",
+      "continental_comp": "ACLE"
+     },
+     {
+      "club_id": "NZL-A",
+      "country": "NZL",
+      "continental_comp": "ACLE"
+     },
+     {
+      "club_id": "AUS-B",
+      "country": "AUS",
+      "continental_comp": "ACL2"
+     }
+    ]
+   },
+   "alloy": {
+    "broken": "nz_asian_band"
+   }
+  },
+  {
+   "name": "korea_playoff_away_goals",
+   "expected": [
+    "C-GEOM-22"
+   ],
+   "scope": "finals",
+   "sql": [],
+   "overrides": {
+    "korea_bracket": {
+     "competition": "KL2",
+     "format": "korea_playoff",
+     "rounds": [
+      {
+       "name": "PLAY-OFFS",
+       "ties": [
+        {
+         "label": "PLAY-OFF 1",
+         "home": "B4",
+         "away": "B5",
+         "home_position": 4,
+         "away_position": 5,
+         "legs": [
+          {
+           "leg": 1,
+           "home": "B4",
+           "away": "B5",
+           "home_goals": 1,
+           "away_goals": 1
+          }
+         ],
+         "home_goals": 1,
+         "away_goals": 1,
+         "pens_home": -1,
+         "pens_away": -1,
+         "extra_time": false,
+         "winner_club_id": "B4"
+        },
+        {
+         "label": "PLAY-OFF 2",
+         "home": "B3",
+         "away": "B4",
+         "home_position": 3,
+         "away_position": 4,
+         "legs": [
+          {
+           "leg": 1,
+           "home": "B3",
+           "away": "B4",
+           "home_goals": 0,
+           "away_goals": 2
+          }
+         ],
+         "home_goals": 0,
+         "away_goals": 2,
+         "pens_home": -1,
+         "pens_away": -1,
+         "extra_time": false,
+         "winner_club_id": "B4"
+        }
+       ]
+      },
+      {
+       "name": "PROMOTION-RELEGATION",
+       "ties": [
+        {
+         "label": "PROMOTION-RELEGATION 1",
+         "home": "A11",
+         "away": "B2",
+         "home_position": 11,
+         "away_position": 2,
+         "legs": [
+          {
+           "leg": 1,
+           "home": "B2",
+           "away": "A11",
+           "home_goals": 1,
+           "away_goals": 0
+          },
+          {
+           "leg": 2,
+           "home": "A11",
+           "away": "B2",
+           "home_goals": 2,
+           "away_goals": 0
+          }
+         ],
+         "home_goals": 2,
+         "away_goals": 1,
+         "pens_home": -1,
+         "pens_away": -1,
+         "extra_time": false,
+         "winner_club_id": "A11"
+        },
+        {
+         "label": "PROMOTION-RELEGATION 2",
+         "home": "A10",
+         "away": "B4",
+         "home_position": 10,
+         "away_position": 4,
+         "legs": [
+          {
+           "leg": 1,
+           "home": "B4",
+           "away": "A10",
+           "home_goals": 1,
+           "away_goals": 0
+          },
+          {
+           "leg": 2,
+           "home": "A10",
+           "away": "B4",
+           "home_goals": 2,
+           "away_goals": 1
+          }
+         ],
+         "home_goals": 2,
+         "away_goals": 2,
+         "pens_home": -1,
+         "pens_away": -1,
+         "extra_time": true,
+         "winner_club_id": "B4"
+        }
+       ]
+      }
+     ],
+     "promoted_club_ids": [
+      "B4"
+     ],
+     "relegated_club_ids": [
+      "A10"
+     ],
+     "promoted_club_id": "B4",
+     "relegated_club_id": "A10",
+     "playoff_winner_club_id": "B4"
+    }
+   },
+   "alloy": {
+    "broken": "kleague_away_goals"
+   }
+  },
+  {
+   "name": "korea_cup_outsider",
+   "expected": [
+    "C-GEOM-23"
+   ],
+   "scope": "cup",
+   "sql": [
+    {
+     "sql": "UPDATE competition_member SET role = 'R16' WHERE competition_id = 'KORC' AND member_kind = 'club' AND member_id = (SELECT id FROM club WHERE competition_id = 'KL2' AND stub = 0 ORDER BY id LIMIT 1);"
+    }
+   ],
+   "alloy": {
+    "broken": "korea_cup_outsider"
+   }
   }
  ]
 }

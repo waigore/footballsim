@@ -185,6 +185,11 @@ func test_the_trace_key_belongs_to_the_seam() -> void:
 		"the domain kept its own trace key")
 
 
+func test_the_rollover_runs_the_feeder_oracle() -> void:
+	assert_true((ConstraintOracles.REGISTRY.get("rollover", []) as Array).has("feeder-network"),
+		"the rollover does not run the feeder-network oracle")
+
+
 func test_a_real_rollover_writes_one_row_per_declared_step() -> void:
 	var season = _fresh("clean_rollover")
 	var result := SeasonRollover.apply(season)
@@ -322,11 +327,11 @@ func test_rolling_europe_leaves_south_america_live() -> void:
 
 
 func test_the_date_helper_keeps_the_later_day() -> void:
-	assert_eq(SeasonRolloverRun.maxi_date("2026-08-01", "2027-01-15"), "2027-01-15",
+	assert_eq(SeasonRolloverClock.maxi_date("2026-08-01", "2027-01-15"), "2027-01-15",
 		"the later day lost")
-	assert_eq(SeasonRolloverRun.maxi_date("2027-06-01", "2026-12-01"), "2027-06-01",
+	assert_eq(SeasonRolloverClock.maxi_date("2027-06-01", "2026-12-01"), "2027-06-01",
 		"the earlier day won")
-	assert_eq(SeasonRolloverRun.maxi_date("2027-01-01", "2027-01-01"), "2027-01-01",
+	assert_eq(SeasonRolloverClock.maxi_date("2027-01-01", "2027-01-01"), "2027-01-01",
 		"equal days drifted")
 
 

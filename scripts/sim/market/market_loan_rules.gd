@@ -15,20 +15,23 @@ const TRIGGER_KINDS := ["", "appearances_n", "club_promoted", "league_position",
 
 
 static func validate(save: LeagueSave, parent_id: String, loanee_id: String, player_id: String,
-		terms: Dictionary, date: String, exclude: String = "") -> Dictionary:
+		terms: Dictionary, date: String, exclude: String = "", windowed: bool = true) -> Dictionary:
 	if parent_id == "" or loanee_id == "" or player_id == "" or parent_id == loanee_id:
 		return fail(TERMS, "no move")
 	var index := _season_index(save)
-	var window := MarketWindows.allows(
-		MarketWindows.FEE, date, MarketWindows.country_of_club(_club(loanee_id)),
-		MarketWindows.country_of_club(_club(parent_id)))
+	var window := {"ok": true, "window_id": ""}
+	if windowed:
+		window = MarketWindows.allows(
+			MarketWindows.FEE, date, MarketWindows.country_of_club(_club(loanee_id)),
+			MarketWindows.country_of_club(_club(parent_id)))
 	if not bool(window.get("ok", false)):
 		return fail("window_closed", str(window.get("reason", "window_closed")))
 	if int(MarketLoanRecords.count_in(loanee_id, index, exclude)) >= cap("cap_in", 6):
 		return fail(CAP_IN, "the loanee already holds the loan-in cap")
 	if int(MarketLoanRecords.count_out(parent_id, index, exclude)) >= cap("cap_out", 6):
 		return fail(CAP_OUT, "the parent already lends out the cap")
-	if int(MarketLoanRecords.count_pair(parent_id, loanee_id, index, exclude)) >= cap("cap_pair", 2):
+	if int(MarketLoanRecords.count_pair(parent_id, loanee_id, index, exclude)) \
+			>= ClubLinks.pair_cap(parent_id, loanee_id, cap("cap_pair", 2)):
 		return fail(CAP_PAIR, "the pair already holds the cap between them")
 	var player := PLDatabase.row("SELECT id, club_id, roster FROM player WHERE id = ?;", [player_id])
 	if player.is_empty() or str(player.get("club_id", "x")) != parent_id:

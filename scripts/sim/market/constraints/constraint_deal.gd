@@ -41,7 +41,7 @@ static func _location_bundle(bundle: Dictionary) -> Array:
 
 static func _location() -> Array:
 	var out: Array = []
-	var sql := "SELECT d.id, d.to_club_id, COALESCE(p.club_id, '') AS at_club FROM deal d "
+	var sql := "SELECT d.id, d.to_club_id, " + ConstraintCommon.HOME_CLUB + " AS at_club FROM deal d "
 	sql += "LEFT JOIN player p ON p.id = d.player_id WHERE d.state = 'signed' "
 	sql += "ORDER BY d.id LIMIT 400;"
 	for row in PLDatabase.rows(sql):

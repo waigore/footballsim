@@ -65,22 +65,8 @@ static func _ready(competition_id: String, round_id: String) -> bool:
 
 static func _pool_for(competition_id: String, round_id: String) -> Array:
 	var rule := LeagueConmebol.round_rule(competition_id, round_id)
-	var pool: Array = []
-	for feeder in (rule.get("feeds", []) as Array):
-		pool.append_array(LeagueTieStore.winners(competition_id, str(feeder)))
-	pool.append_array(LeagueConmebol.entrants(competition_id, round_id))
-	pool.append_array(_dropped_into(competition_id, round_id))
-	return pool
-
-
-static func _dropped_into(competition_id: String, round_id: String) -> Array:
-	var out: Array = []
-	for row in PLDatabase.rows(
-			"SELECT member_id FROM competition_member WHERE competition_id = ? "
-			+ "AND member_kind = 'club' AND role = ? ORDER BY member_id;",
-			[competition_id, "drop:" + round_id]):
-		out.append(str(row["member_id"]))
-	return out
+	return LeagueContinentalDrops.pool(competition_id, round_id, rule,
+		LeagueConmebol.entrants(competition_id, round_id))
 
 
 static func draw_stage(season: LeagueSeason, competition_id: String, round_id: String,
@@ -100,43 +86,9 @@ static func draw_stage(season: LeagueSeason, competition_id: String, round_id: S
 
 
 static func advance(season: LeagueSeason, competition_id: String, round_id: String) -> void:
-	_route_drops(competition_id, round_id)
+	LeagueContinentalDrops.route(competition_id, round_id,
+		LeagueConmebol.drops(competition_id, round_id))
 	pump(season)
-
-
-static func _losers(competition_id: String, round_id: String) -> Array:
-	var out: Array = []
-	for row in PLDatabase.rows(
-			"SELECT home_club_id, away_club_id, winner_club_id FROM cup_tie "
-			+ "WHERE competition_id = ? AND round_id = ? AND winner_club_id <> '' "
-			+ "ORDER BY tie_index;", [competition_id, round_id]):
-		var winner := str(row["winner_club_id"])
-		out.append(str(row["away_club_id"]) if winner == str(row["home_club_id"])
-			else str(row["home_club_id"]))
-	return out
-
-
-static func _route_drops(competition_id: String, round_id: String) -> void:
-	var rules := LeagueCup.rules(competition_id).get("drops", {})
-	if not (rules is Dictionary) or not (rules as Dictionary).has(round_id):
-		return
-	var losers := _losers(competition_id, round_id)
-	var at := 0
-	for row in ((rules as Dictionary)[round_id] as Array):
-		var target := str((row as Dictionary).get("to", ""))
-		var target_round := str((row as Dictionary).get("round", ""))
-		var count := int((row as Dictionary).get("count", 0))
-		for i in range(count):
-			if at >= losers.size():
-				break
-			add_drop(target, target_round, str(losers[at]))
-			at += 1
-
-
-static func add_drop(competition_id: String, round_id: String, club_id: String) -> void:
-	PLDatabase.execute(
-		"INSERT OR IGNORE INTO competition_member (competition_id, member_kind, member_id, role) "
-		+ "VALUES (?, 'club', ?, ?);", [competition_id, club_id, "drop:" + round_id])
 
 
 static func after_played(season: LeagueSeason, fixture: Dictionary) -> void:

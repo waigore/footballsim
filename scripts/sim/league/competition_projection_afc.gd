@@ -19,15 +19,21 @@ static func entries(season: LeagueSeason, rows: Array) -> Dictionary:
 	var out: Dictionary = {}
 	var eligible := _eligible(rows)
 	if eligible.size() > 0:
-		out[eligible[0]] = _pick(ELITE, "LS", "LEAGUE STAGE", "HIGHEST ELIGIBLE AUSTRALIAN CLUB")
+		out[eligible[0]] = CompetitionProjectionAsia.pick(ELITE, "LS", "LEAGUE STAGE",
+			"HIGHEST ELIGIBLE AUSTRALIAN CLUB")
 	if eligible.size() > 1:
-		out[eligible[1]] = _pick(ELITE, "PO", "PLAY-OFF", "NEXT ELIGIBLE AUSTRALIAN CLUB")
+		out[eligible[1]] = CompetitionProjectionAsia.pick(ELITE, "PO", "PLAY-OFF",
+			"NEXT ELIGIBLE AUSTRALIAN CLUB")
 	var holder := two_holder(season, eligible)
 	if holder != "" and not out.has(holder):
 		var why := "AUSTRALIA CUP WINNER" if holder == cup_winner(season) \
 			else "PASSED DOWN THE LADDER"
-		out[holder] = _pick(TWO, "GS", "GROUP STAGE", why)
+		out[holder] = CompetitionProjectionAsia.pick(TWO, "GS", "GROUP STAGE", why)
 	return out
+
+
+static func places(season: LeagueSeason, rows: Array) -> Array:
+	return CompetitionProjectionAsia.listed(entries(season, rows), rows)
 
 
 static func two_holder(season: LeagueSeason, eligible: Array) -> String:
@@ -45,15 +51,15 @@ static func two_holder(season: LeagueSeason, eligible: Array) -> String:
 
 
 static func cup_on(season: LeagueSeason) -> bool:
-	return season != null and LeagueCupActive.ids(season.save).has(CUP)
+	return CompetitionProjectionAsia.cup_on(season, CUP)
 
 
 static func cup_winner(season: LeagueSeason) -> String:
-	return LeagueCupState.winner(CUP) if cup_on(season) else ""
+	return CompetitionProjectionAsia.cup_winner(season, CUP)
 
 
 static func notes(season: LeagueSeason, rows: Array) -> Array:
-	var out: Array = ["ASIAN PLACES ARE DISPLAY ONLY · NO AFC COMPETITION IS PLAYED"]
+	var out: Array = [CompetitionProjectionAsia.DISPLAY]
 	for i in mini(TOP, rows.size()):
 		var club := str((rows[i] as Dictionary).get("club_id", ""))
 		if not _is_eligible(club):
@@ -71,10 +77,9 @@ static func notes(season: LeagueSeason, rows: Array) -> Array:
 
 static func _eligible(rows: Array) -> Array:
 	var out: Array = []
-	for row in rows:
-		var club := str((row as Dictionary).get("club_id", ""))
-		if _is_eligible(club):
-			out.append(club)
+	for club in CompetitionProjectionAsia.ids(rows):
+		if _is_eligible(str(club)):
+			out.append(str(club))
 	return out
 
 
@@ -86,8 +91,3 @@ static func _is_eligible(club_id: String) -> bool:
 static func _is_stub(club_id: String) -> bool:
 	return int(PLDatabase.row("SELECT stub FROM club WHERE id = ?;", [club_id])
 		.get("stub", 0)) == 1
-
-
-static func _pick(comp: String, round_id: String, label: String, reason: String) -> Dictionary:
-	return {"comp": comp, "round": round_id, "round_label": label, "reason": reason,
-		"kind": "afc", "provisional": false}

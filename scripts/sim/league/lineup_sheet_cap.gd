@@ -6,6 +6,11 @@ static func cap_of(competition_id: String) -> int:
 	return MarketNonEu.matchday_cap(competition_id)
 
 
+static func cap_for(competition_id: String, association: String, club_id: String = "",
+		stage: String = "") -> int:
+	return _cap_for(competition_id, association, club_id, stage)
+
+
 static func limited(pool: Array, competition_id: String, association: String,
 		club_id: String = "", stage: String = "") -> Array:
 	var cap := _cap_for(competition_id, association, club_id, stage)
@@ -15,7 +20,7 @@ static func limited(pool: Array, competition_id: String, association: String,
 	var foreign: Array = []
 	for raw in pool:
 		var player: Dictionary = raw
-		if _foreign(str(player.get("nationality", "")), association):
+		if _foreign(str(player.get("nationality", "")), association, str(player.get("id", ""))):
 			foreign.append(player)
 		else:
 			home.append(player)
@@ -35,10 +40,10 @@ static func limited(pool: Array, competition_id: String, association: String,
 
 
 static func sheet_breaches(competition_id: String, association: String, xi: Array,
-		pool: Array, blocked: Dictionary) -> Array:
+		pool: Array, blocked: Dictionary, club_id: String = "", stage: String = "") -> Array:
 	if association == "" or association == MarketTurkey.ASSOCIATION:
 		return []
-	var cap := cap_of(competition_id)
+	var cap := _cap_for(competition_id, association, club_id, stage)
 	if cap < 0:
 		return []
 	var home := 0
@@ -47,13 +52,13 @@ static func sheet_breaches(competition_id: String, association: String, xi: Arra
 		var id := str(row.get("id", ""))
 		if id == "" or blocked.has(id):
 			continue
-		if not _foreign(str(row.get("nationality", "")), association):
+		if not _foreign(str(row.get("nationality", "")), association, id):
 			home += 1
 	var allowed := maxi(cap, MatchFloor.MIN_PLAYERS - home)
 	var fielded := 0
 	for raw in xi:
 		var row: Dictionary = raw
-		if _foreign(str(row.get("nationality", "")), association):
+		if _foreign(str(row.get("nationality", "")), association, str(row.get("id", ""))):
 			fielded += 1
 	if fielded <= allowed:
 		return []
@@ -62,13 +67,15 @@ static func sheet_breaches(competition_id: String, association: String, xi: Arra
 
 
 static func _cap_for(competition_id: String, association: String, club_id: String,
-		_stage: String) -> int:
+		stage: String) -> int:
 	if association == MarketTurkey.ASSOCIATION:
 		return TurkeyLineupLaw.cap_for(competition_id, club_id)
+	if association == MarketKorea.ASSOCIATION:
+		return MarketKorea.cap_for(competition_id, club_id, stage)
 	return cap_of(competition_id)
 
 
-static func _foreign(nationality: String, association: String) -> bool:
+static func _foreign(nationality: String, association: String, player_id: String = "") -> bool:
 	if association == MarketTurkey.ASSOCIATION:
 		return MarketTurkey.is_foreign(nationality, association)
-	return MarketEligibility.is_non_eu(nationality, association)
+	return MarketEligibility.is_non_eu(nationality, association, player_id)

@@ -164,7 +164,8 @@ static func _disposal(_ctx: Dictionary) -> Array:
 
 static func _player_clubs(ids_in: Array) -> Dictionary:
 	var out := {}
-	for row in PLDatabase.select_in("SELECT id, club_id FROM player WHERE", "id", ids_in):
+	for row in PLDatabase.select_in("SELECT p.id, " + ConstraintCommon.HOME_CLUB
+			+ " AS club_id FROM player p WHERE", "p.id", ids_in):
 		out[str(row.get("id", ""))] = str(row.get("club_id", ""))
 	return out
 

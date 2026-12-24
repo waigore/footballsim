@@ -316,27 +316,27 @@ assert C_LOAN_02 {
   all d: Deal | d.kind = LoanConverted implies (d.amortised = d.fee and #d.slices = d.years)
 }
 
-check C_MONEY_01 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration, 2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 8 Int, 0 Permit, 0 Clearance, 0 Sanction
-check C_MONEY_02 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration, 2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 8 Int, 0 Permit, 0 Clearance, 0 Sanction
-check C_MONEY_03 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration, 2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 8 Int, 0 Permit, 0 Clearance, 0 Sanction
-check C_AMORT_01 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration, 2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 8 Int, 0 Permit, 0 Clearance, 0 Sanction
-check C_AMORT_03 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration, 2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 8 Int, 0 Permit, 0 Clearance, 0 Sanction
-check C_DEAL_02 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration, 2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 8 Int, 0 Permit, 0 Clearance, 0 Sanction
-check C_FORCE_01 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration, 2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 8 Int, 0 Permit, 0 Clearance, 0 Sanction
-check C_FORCE_02 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration, 2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 8 Int, 0 Permit, 0 Clearance, 0 Sanction
-check C_FORCE_03 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration, 2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 8 Int, 0 Permit, 0 Clearance, 0 Sanction
-check C_OBLIG_01 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration, 2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 8 Int, 0 Permit, 0 Clearance, 0 Sanction
-check C_LOAN_02 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration, 2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 8 Int, 0 Permit, 0 Clearance, 0 Sanction
+check C_MONEY_01 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration, 2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 8 Int, 0 Permit, 0 Clearance, 0 Sanction, 0 JPlayer, 0 JSheet, 0 JCup, 0 PartnerNation, 0 OtherNation
+check C_MONEY_02 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration, 2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 8 Int, 0 Permit, 0 Clearance, 0 Sanction, 0 JPlayer, 0 JSheet, 0 JCup, 0 PartnerNation, 0 OtherNation
+check C_MONEY_03 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration, 2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 8 Int, 0 Permit, 0 Clearance, 0 Sanction, 0 JPlayer, 0 JSheet, 0 JCup, 0 PartnerNation, 0 OtherNation
+check C_AMORT_01 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration, 2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 8 Int, 0 Permit, 0 Clearance, 0 Sanction, 0 JPlayer, 0 JSheet, 0 JCup, 0 PartnerNation, 0 OtherNation
+check C_AMORT_03 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration, 2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 8 Int, 0 Permit, 0 Clearance, 0 Sanction, 0 JPlayer, 0 JSheet, 0 JCup, 0 PartnerNation, 0 OtherNation
+check C_DEAL_02 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration, 2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 8 Int, 0 Permit, 0 Clearance, 0 Sanction, 0 JPlayer, 0 JSheet, 0 JCup, 0 PartnerNation, 0 OtherNation
+check C_FORCE_01 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration, 2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 8 Int, 0 Permit, 0 Clearance, 0 Sanction, 0 JPlayer, 0 JSheet, 0 JCup, 0 PartnerNation, 0 OtherNation
+check C_FORCE_02 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration, 2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 8 Int, 0 Permit, 0 Clearance, 0 Sanction, 0 JPlayer, 0 JSheet, 0 JCup, 0 PartnerNation, 0 OtherNation
+check C_FORCE_03 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration, 2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 8 Int, 0 Permit, 0 Clearance, 0 Sanction, 0 JPlayer, 0 JSheet, 0 JCup, 0 PartnerNation, 0 OtherNation
+check C_OBLIG_01 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration, 2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 8 Int, 0 Permit, 0 Clearance, 0 Sanction, 0 JPlayer, 0 JSheet, 0 JCup, 0 PartnerNation, 0 OtherNation
+check C_LOAN_02 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration, 2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 8 Int, 0 Permit, 0 Clearance, 0 Sanction, 0 JPlayer, 0 JSheet, 0 JCup, 0 PartnerNation, 0 OtherNation
 
-check C_WAGE_01 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 3 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 4 Int, 0 Permit, 0 Clearance, 0 Sanction
-check C_WAGE_02 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 3 WageBook, 0 Wallet, 3 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 4 Int, 0 Permit, 0 Clearance, 0 Sanction
-check C_WAGE_03 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 3 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 4 Int, 0 Permit, 0 Clearance, 0 Sanction
-check C_ARREARS_01 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 0 WageBook, 3 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 4 Int, 0 Permit, 0 Clearance, 0 Sanction
-check C_ARREARS_02 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 0 WageBook, 3 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 4 Int, 0 Permit, 0 Clearance, 0 Sanction
-check C_PRIZE_01 for 0 Deal, 3 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 3 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 3 Int, 0 Permit, 0 Clearance, 0 Sanction
-check C_PRIZE_02 for 0 Deal, 3 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 3 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 3 Int, 0 Permit, 0 Clearance, 0 Sanction
+check C_WAGE_01 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 3 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 4 Int, 0 Permit, 0 Clearance, 0 Sanction, 0 JPlayer, 0 JSheet, 0 JCup, 0 PartnerNation, 0 OtherNation
+check C_WAGE_02 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 3 WageBook, 0 Wallet, 3 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 4 Int, 0 Permit, 0 Clearance, 0 Sanction, 0 JPlayer, 0 JSheet, 0 JCup, 0 PartnerNation, 0 OtherNation
+check C_WAGE_03 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 3 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 4 Int, 0 Permit, 0 Clearance, 0 Sanction, 0 JPlayer, 0 JSheet, 0 JCup, 0 PartnerNation, 0 OtherNation
+check C_ARREARS_01 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 0 WageBook, 3 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 4 Int, 0 Permit, 0 Clearance, 0 Sanction, 0 JPlayer, 0 JSheet, 0 JCup, 0 PartnerNation, 0 OtherNation
+check C_ARREARS_02 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 0 WageBook, 3 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 4 Int, 0 Permit, 0 Clearance, 0 Sanction, 0 JPlayer, 0 JSheet, 0 JCup, 0 PartnerNation, 0 OtherNation
+check C_PRIZE_01 for 0 Deal, 3 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 3 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 3 Int, 0 Permit, 0 Clearance, 0 Sanction, 0 JPlayer, 0 JSheet, 0 JCup, 0 PartnerNation, 0 OtherNation
+check C_PRIZE_02 for 0 Deal, 3 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 3 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 3 Int, 0 Permit, 0 Clearance, 0 Sanction, 0 JPlayer, 0 JSheet, 0 JCup, 0 PartnerNation, 0 OtherNation
 
-run sanity { } for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration, 2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 8 Int, 0 Permit, 0 Clearance, 3 Sanction
+run sanity { } for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration, 2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 8 Int, 0 Permit, 0 Clearance, 3 Sanction, 0 JPlayer, 0 JSheet, 0 JCup, 0 PartnerNation, 0 OtherNation
 
 // C-PERMIT-01
 assert C_PERMIT_01 {
@@ -361,12 +361,12 @@ assert C_CLEAR_03 { all c: Clearance | c.phase = ClearRefused implies
 assert C_CLEAR_04 { all c: Clearance | c.forced = Yes implies
   (c.randomRefused = No and (c.enteredOpen = Yes implies c.reRefused = No)) }
 
-check C_PERMIT_01 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 3 Permit, 4 Int, 0 Clearance, 0 Sanction
+check C_PERMIT_01 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 3 Permit, 4 Int, 0 Clearance, 0 Sanction, 0 JPlayer, 0 JSheet, 0 JCup, 0 PartnerNation, 0 OtherNation
 
-check C_CLEAR_01 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 0 Permit, 3 Clearance, 4 Int, 0 Sanction
-check C_CLEAR_02 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 0 Permit, 3 Clearance, 4 Int, 0 Sanction
-check C_CLEAR_03 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 0 Permit, 3 Clearance, 4 Int, 0 Sanction
-check C_CLEAR_04 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 0 Permit, 3 Clearance, 4 Int, 0 Sanction
+check C_CLEAR_01 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 0 Permit, 3 Clearance, 4 Int, 0 Sanction, 0 JPlayer, 0 JSheet, 0 JCup, 0 PartnerNation, 0 OtherNation
+check C_CLEAR_02 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 0 Permit, 3 Clearance, 4 Int, 0 Sanction, 0 JPlayer, 0 JSheet, 0 JCup, 0 PartnerNation, 0 OtherNation
+check C_CLEAR_03 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 0 Permit, 3 Clearance, 4 Int, 0 Sanction, 0 JPlayer, 0 JSheet, 0 JCup, 0 PartnerNation, 0 OtherNation
+check C_CLEAR_04 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 0 Permit, 3 Clearance, 4 Int, 0 Sanction, 0 JPlayer, 0 JSheet, 0 JCup, 0 PartnerNation, 0 OtherNation
 
 // ---- Cup-tied eligibility (issue #622) ----
 
@@ -480,13 +480,13 @@ assert C_ELIG_09 {
     #({ a: TieAppearance | a.tie_player = p and a.tie_competition in UefaTie and a.tie_season = s }.tie_club) <= 1
 }
 
-check C_ELIG_02 for 4 but 0 Sanction
-check C_ELIG_03 for 4 but 0 Sanction
-check C_ELIG_04 for 4 but 0 Sanction
-check C_ELIG_05 for 4 but 0 Sanction
-check C_ELIG_06 for 4 but 0 Sanction
-check C_ELIG_08 for 4 but 0 Sanction
-check C_ELIG_09 for 4 but 0 Sanction
+check C_ELIG_02 for 4 but 0 Sanction, 0 JPlayer, 0 JSheet, 0 JCup, 0 PartnerNation, 0 OtherNation
+check C_ELIG_03 for 4 but 0 Sanction, 0 JPlayer, 0 JSheet, 0 JCup, 0 PartnerNation, 0 OtherNation
+check C_ELIG_04 for 4 but 0 Sanction, 0 JPlayer, 0 JSheet, 0 JCup, 0 PartnerNation, 0 OtherNation
+check C_ELIG_05 for 4 but 0 Sanction, 0 JPlayer, 0 JSheet, 0 JCup, 0 PartnerNation, 0 OtherNation
+check C_ELIG_06 for 4 but 0 Sanction, 0 JPlayer, 0 JSheet, 0 JCup, 0 PartnerNation, 0 OtherNation
+check C_ELIG_08 for 4 but 0 Sanction, 0 JPlayer, 0 JSheet, 0 JCup, 0 PartnerNation, 0 OtherNation
+check C_ELIG_09 for 4 but 0 Sanction, 0 JPlayer, 0 JSheet, 0 JCup, 0 PartnerNation, 0 OtherNation
 
 // ---- FFP sanctions (issue #775) ----
 // One Sanction is one club's FFP standing for a season: its headroom sign, the
@@ -558,11 +558,105 @@ assert C_FFP_10 { all s: Sanction | some s.pendingSeason implies
 assert C_FFP_11 { all s: Sanction |
   ((s.storedState = FfpBreach) iff (s.room < 0)) }
 
-check C_FFP_04 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 0 Permit, 0 Clearance, 3 Sanction, 4 Int
-check C_FFP_05 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 0 Permit, 0 Clearance, 3 Sanction, 4 Int
-check C_FFP_06 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 0 Permit, 0 Clearance, 3 Sanction, 4 Int
-check C_FFP_07 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 0 Permit, 0 Clearance, 3 Sanction, 4 Int
-check C_FFP_08 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 0 Permit, 0 Clearance, 3 Sanction, 4 Int
-check C_FFP_09 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 0 Permit, 0 Clearance, 3 Sanction, 4 Int
-check C_FFP_10 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 0 Permit, 0 Clearance, 3 Sanction, 4 Int
-check C_FFP_11 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 0 Permit, 0 Clearance, 3 Sanction, 4 Int
+check C_FFP_04 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 0 Permit, 0 Clearance, 3 Sanction, 4 Int, 0 JPlayer, 0 JSheet, 0 JCup, 0 PartnerNation, 0 OtherNation
+check C_FFP_05 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 0 Permit, 0 Clearance, 3 Sanction, 4 Int, 0 JPlayer, 0 JSheet, 0 JCup, 0 PartnerNation, 0 OtherNation
+check C_FFP_06 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 0 Permit, 0 Clearance, 3 Sanction, 4 Int, 0 JPlayer, 0 JSheet, 0 JCup, 0 PartnerNation, 0 OtherNation
+check C_FFP_07 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 0 Permit, 0 Clearance, 3 Sanction, 4 Int, 0 JPlayer, 0 JSheet, 0 JCup, 0 PartnerNation, 0 OtherNation
+check C_FFP_08 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 0 Permit, 0 Clearance, 3 Sanction, 4 Int, 0 JPlayer, 0 JSheet, 0 JCup, 0 PartnerNation, 0 OtherNation
+check C_FFP_09 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 0 Permit, 0 Clearance, 3 Sanction, 4 Int, 0 JPlayer, 0 JSheet, 0 JCup, 0 PartnerNation, 0 OtherNation
+check C_FFP_10 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 0 Permit, 0 Clearance, 3 Sanction, 4 Int, 0 JPlayer, 0 JSheet, 0 JCup, 0 PartnerNation, 0 OtherNation
+check C_FFP_11 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 0 Permit, 0 Clearance, 3 Sanction, 4 Int, 0 JPlayer, 0 JSheet, 0 JCup, 0 PartnerNation, 0 OtherNation
+
+// ---- J.League matchday foreign cap (issue #2283) ----
+// A JSheet is one club's matchday squad: the XI is capped first, then the bench
+// may name only the foreigners the XI left under the cap. Japan and the Partner
+// Nations never count; cups carry no cap; a club short of seven home players
+// takes the floor exception instead.
+
+abstract sig JNation {}
+one sig Japan extends JNation {}
+sig PartnerNation extends JNation {}
+sig OtherNation extends JNation {}
+
+abstract sig JComp { jcap: lone Int }
+one sig J1, J2 extends JComp {}
+sig JCup extends JComp {}
+
+sig JPlayer { jnat: one JNation }
+
+sig JSheet {
+  jcomp: one JComp,
+  starters: set JPlayer,
+  bench: set JPlayer,
+  short: one YesNo
+}
+
+fun jforeign[ps: set JPlayer]: set JPlayer { ps & jnat.OtherNation }
+
+fact jcaps { J1.jcap = 5 and J2.jcap = 4 and no JCup.jcap }
+
+fact jsheets { all s: JSheet | no (s.starters & s.bench) }
+
+// C-ELIG-21
+fact jleague21 {
+  all s: JSheet | (some s.jcomp.jcap and s.short = No) implies
+    (#jforeign[s.starters] <= s.jcomp.jcap and
+     #jforeign[s.bench] <= minus[s.jcomp.jcap, #jforeign[s.starters]])
+}
+
+// C-ELIG-21
+assert C_ELIG_21 {
+  J1.jcap = 5 and J2.jcap = 4 and no JCup.jcap and
+  (all s: JSheet | (some s.jcomp.jcap and s.short = No) implies
+    #jforeign[s.starters + s.bench] <= s.jcomp.jcap)
+}
+
+check C_ELIG_21 for 0 Deal, 0 Club, 0 Player, 0 Season, 0 Row, 0 Slice, 0 Event, 0 Registration, 0 Rollback, 0 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 0 Permit, 0 Clearance, 1 Sanction, 3 JNation, 2 PartnerNation, 1 OtherNation, 4 JComp, 2 JCup, 8 JPlayer, 3 JSheet, 5 Int
+
+// ---- K League matchday foreign cap (issue #2288) ----
+// A KSheet is one club's matchday squad: its competition, its club's league
+// tier, whether it is a cross-tier promotion-relegation leg, and how many
+// foreign and home players it names. A cross-tier leg runs under K League 2,
+// so both clubs read the cap of four; in the Korea Cup each club keeps its
+// own league's cap and a stub has no tier; a club short of seven home players
+// takes the floor exception instead.
+
+abstract sig KComp {}
+one sig K1, K2, KCup extends KComp {}
+
+abstract sig KStage {}
+one sig KLeagueDay, KCross extends KStage {}
+
+abstract sig KSheet {
+  kcomp: one KComp, ktier: lone KComp, kstage: one KStage,
+  kforeign: one Int, khome: one Int
+}
+lone sig KSheetA, KSheetB, KSheetC extends KSheet {}
+
+fun kcap[c: KComp]: set Int { c = K1 => 5 else (c = K2 => 4 else none) }
+
+fun kceil[cap: Int, home: Int]: Int { minus[7, home] > cap => minus[7, home] else cap }
+
+fact ksheets { all s: KSheet | s.kforeign >= 0 and s.khome >= 0 and s.khome <= 20 }
+
+// C-ELIG-22
+fact kleague22 {
+  all s: KSheet | s.kstage = KCross implies s.kcomp = K2
+  all s: KSheet | some kcap[s.kcomp] implies s.kforeign <= kceil[kcap[s.kcomp], s.khome]
+  all s: KSheet | s.kcomp = KCup and some s.ktier and some kcap[s.ktier] implies
+    s.kforeign <= kceil[kcap[s.ktier], s.khome]
+}
+
+// C-ELIG-22
+assert C_ELIG_22 {
+  all s: KSheet | s.kstage = KCross implies s.kforeign <= kceil[4, s.khome]
+  all s: KSheet | (s.kcomp = K1 and s.kstage = KLeagueDay) implies
+    s.kforeign <= kceil[5, s.khome]
+  all s: KSheet | s.kcomp = K2 implies s.kforeign <= kceil[4, s.khome]
+  all s: KSheet | (s.kcomp = KCup and s.ktier = K1) implies
+    s.kforeign <= kceil[5, s.khome]
+  all s: KSheet | (s.kcomp = KCup and s.ktier = K2) implies
+    s.kforeign <= kceil[4, s.khome]
+}
+
+check C_ELIG_22 for 4 Deal, 3 Club, 3 Player, 4 Season, 6 Row, 8 Slice, 4 Event, 3 Registration, 2 Rollback, 3 ForceStamp, 0 WageBook, 0 Wallet, 0 OverrideStamp, 0 PrizeBook, 0 TieCompetition, 0 TieStage, 0 TieSeason, 0 TieAppearance, 8 Int, 0 Permit, 0 Clearance, 1 Sanction, 0 JPlayer, 0 JSheet, 0 JCup, 0 PartnerNation, 0 OtherNation

@@ -27,18 +27,15 @@ static func available() -> bool:
 
 
 static func rounds(competition_id: String) -> Array:
-	return LeagueCup.rounds(competition_id)
+	return CompetitionRules.rounds(competition_id)
 
 
 static func round_rule(competition_id: String, round_id: String) -> Dictionary:
-	return LeagueCup.round_rule(competition_id, round_id)
+	return CompetitionRules.round_rule(competition_id, round_id)
 
 
 static func round_ids(competition_id: String) -> Array:
-	var out: Array = []
-	for row in rounds(competition_id):
-		out.append(str((row as Dictionary).get("id", "")))
-	return out
+	return CompetitionRules.round_ids(competition_id)
 
 
 static func first_round(competition_id: String) -> String:
@@ -61,6 +58,10 @@ static func group_size(competition_id: String) -> int:
 
 static func entrants(competition_id: String, round_id: String) -> Array:
 	return LeagueCup.entrants(competition_id, round_id)
+
+
+static func drops(competition_id: String, round_id: String) -> Array:
+	return CompetitionRules.drops(competition_id, round_id)
 
 
 static func has_stage(competition_id: String, round_id: String) -> bool:
@@ -90,7 +91,7 @@ static func stage_of(competition_id: String) -> String:
 
 
 static func badge(round_id: String) -> String:
-	return str(LeagueEurope.BADGE.get(round_id, round_id))
+	return CompetitionRules.badge(round_id)
 
 
 static func stage_label(competition_id: String) -> String:
