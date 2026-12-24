@@ -80,7 +80,9 @@ func test_custom_rows_link_into_the_registry_and_merge_their_rules() -> void:
 	assert_eq(int(rules["split_after"]), 22, "the custom split was dropped")
 	assert_eq(str(rules["calendar_mode"]), "generated")
 	assert_eq(int(LeagueRulesStore.normalize({"competition_id": "CUA"})["split_after"]), 22)
-	assert_false(bool(LeagueRulesStore.declared("CUA").get("closed", true)),
+	assert_eq(int(LeagueRulesStore.declared("CUA").get("split_after", 0)), 22,
+		"the declared custom rules dropped the split")
+	assert_false(bool(LeagueRulesStore.declared("CUA").get("closed", false)),
 		"a custom tier read closed")
 	_drop_custom()
 	assert_eq(LeaguePyramidLinks.chains(), LeaguePyramidLinks.BUILT_IN,
