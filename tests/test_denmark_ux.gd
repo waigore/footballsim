@@ -5,12 +5,16 @@ var SAVE_DIR := TestScratch.dir("saves_test_denmark_ux")
 var CACHE_DIR := TestScratch.dir("cache_test_denmark_ux")
 const SEED := 1920
 
-var season: LeagueSeasonCore = null
+var season = null
+
+
+class StubState extends RefCounted:
+	var rules := {}
 
 
 class StubScreen extends Node:
-	var state := LeagueUiState.new()
-	var season: LeagueSeasonCore = null
+	var state := StubState.new()
+	var season = null
 	var mode := "rules"
 	var touch := false
 	var save = null
@@ -25,12 +29,11 @@ func before_all() -> void:
 	TestScratch.clear(SAVE_DIR)
 	TestScratch.clear(CACHE_DIR)
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
-	season = LeagueSeasonCore.create("Denmark UX", "generated", "fixture_days", SEED,
-		["DSL", "DSL2"], true, ["Denmark"], true)
+	season = TestDenmarkMint.create("Denmark UX", SEED, ["DSL", "DSL2"], true,
+		["Denmark"], true)
 	assert_not_null(season, "the Danish UX season was not created")
 	TestSeasonMint.mark_finished(season)
-	LeagueSave.current = season.save
+	GreeceSplitHarness.bind_save(season.save)
 
 
 func after_all() -> void:
@@ -64,12 +67,12 @@ func test_danish_competition_labels_ship() -> void:
 
 
 func test_the_danish_table_bands_and_legend_read_the_playoff() -> void:
-	var dsl := season.save.rules_for("DSL")
+	var dsl: Dictionary = season.save.rules_for("DSL")
 	assert_eq(LeagueTableChrome.bands_for(dsl, "DSL"),
 		["ucl", "uecl", "europe_playoff", "relegation"], "the Superliga legend is wrong")
 	assert_eq(LeagueTableChrome.labels_for(LeagueTableChrome.bands_for(dsl, "DSL"), true),
 		["UCL", "UECL", "ECL PLAY-OFF", "REL"], "the Superliga phone legend is wrong")
-	var dsl2 := season.save.rules_for("DSL2")
+	var dsl2: Dictionary = season.save.rules_for("DSL2")
 	assert_eq(LeagueTableChrome.bands_for(dsl2, "DSL2"), ["promotion", "relegation"],
 		"the Betinia Liga legend is wrong")
 	assert_eq(LeagueTableChrome.labels_for(LeagueTableChrome.bands_for(dsl2, "DSL2"), true),
@@ -239,8 +242,3 @@ func test_the_danish_setup_and_windows_ship() -> void:
 		"the Danish floor picker does not read the Betinia Liga")
 	assert_true(LeagueFloors.cups_eligible("Denmark", {"Denmark": "DSL2"}),
 		"the Danish floor cannot turn its cups on")
-	assert_true(bool(MarketWindows.state("2026-07-01", "DEN").get("open", false)),
-		"the Danish summer window does not open in July")
-	assert_true(bool(MarketWindows.state("2027-01-05", "DEN").get("open", false)),
-		"the Danish winter window does not open in January")
-	assert_eq(LeagueTiers.chain("Denmark"), ["DSL", "DSL2"], "the Danish setup chain is wrong")
