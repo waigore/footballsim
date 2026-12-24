@@ -2,17 +2,25 @@ class_name LeagueDirectSwap
 extends RefCounted
 
 
+const DIRECT_FORMATS := ["", "argentina_apn"]
+
+
 static func tiers() -> Array:
-	return [
-		["BSA", "BSB"],
-		["APD", "APN"],
-		["GSL", "GSL2"],
-		["ABL", "AL2"],
-		["CPA", "CPB"],
-		["URU1", "URU2"],
-		["ECU1", "ECU2"],
-		["CHI1", "CHI2"],
-	]
+	var out: Array = []
+	var all := LeaguePyramidLinks.chains()
+	for key in all.keys():
+		var chain_ids: Array = all[key]
+		for i in range(chain_ids.size() - 1):
+			var top := str(chain_ids[i])
+			var bottom := str(chain_ids[i + 1])
+			if swaps(LeagueRulesStore.declared(top), LeagueRulesStore.declared(bottom)):
+				out.append([top, bottom])
+	return out
+
+
+static func swaps(top_rules: Dictionary, bottom_rules: Dictionary) -> bool:
+	return DIRECT_FORMATS.has(str(bottom_rules.get("playoff_format", ""))) \
+		and int(top_rules.get("relegation_playoff_places", 0)) == 0
 
 
 static func runs(actives: Array) -> bool:
