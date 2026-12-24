@@ -98,27 +98,22 @@ static func _section(season: LeagueSeason, competition_id: String) -> Dictionary
 	for i in range(rows.size() - drop_band, rows.size()):
 		relegated.append({"position": i + 1, "club": str(rows[i]["club_name"]),
 			"club_id": str(rows[i]["club_id"])})
+	var slots := {}
+	for entry in relegated:
+		slots[str((entry as Dictionary).get("club_id", ""))] = entry
 	for row in rows:
 		var dropped := str(row.get("club_id", ""))
-		var drop_reason := PortugalBTeams.reason(season.save, dropped)
-		if drop_reason == "":
-			drop_reason = ReserveBTeams.reason(season.save, dropped, BelgiumBTeams.META,
-				BelgiumBTeams.DROP_REASON)
-		if drop_reason == "":
-			drop_reason = GreeceBTeams.reason(season.save, dropped)
-		if drop_reason == "":
-			drop_reason = ReserveFloor.reason_any(season.save, dropped)
+		var drop_reason := ReserveBTeams.reason_any(season.save, dropped)
 		if drop_reason == "":
 			continue
-		var present := false
-		for entry in relegated:
-			if str((entry as Dictionary).get("club_id", "")) == dropped:
-				present = true
-				break
-		if not present:
-			relegated.append({"position": int(row.get("position", 0)),
-				"club": str(row.get("club_name", "")), "club_id": dropped,
-				"reason": drop_reason})
+		if slots.has(dropped):
+			(slots[dropped] as Dictionary)["reason"] = drop_reason
+			continue
+		var entry := {"position": int(row.get("position", 0)),
+			"club": str(row.get("club_name", "")), "club_id": dropped,
+			"reason": drop_reason}
+		relegated.append(entry)
+		slots[dropped] = entry
 	relegated.sort_custom(func(a, b): return int(a["position"]) < int(b["position"]))
 	var comp := PLRepository.shared().competition(competition_id)
 	var out := {
@@ -140,19 +135,6 @@ static func _section(season: LeagueSeason, competition_id: String) -> Dictionary
 		out["promotion"] = LeagueSegunda.ladder(season, competition_id, comp_rules)
 	if str(comp_rules.get("period_rounds", "")) != "":
 		out["periods"] = DutchPeriods.honours(competition_id)
-	for row in relegated:
-		var reason := PortugalBTeams.reason(season.save, str(row.get("club_id", "")))
-		if reason != "":
-			row["reason"] = reason
-		var bel_reason := ReserveBTeams.reason(season.save, str(row.get("club_id", "")),
-			BelgiumBTeams.META, BelgiumBTeams.DROP_REASON)
-		if bel_reason != "":
-			row["reason"] = bel_reason
-		var gre_reason := GreeceBTeams.reason(season.save, str(row.get("club_id", "")))
-		if gre_reason == "":
-			gre_reason = ReserveFloor.reason_any(season.save, str(row.get("club_id", "")))
-		if gre_reason != "":
-			row["reason"] = gre_reason
 	out["prize"] = _prize(str(out["champion"]["club_id"]), competition_id, "1")
 	LeagueFinalsSeries.decorate(season, competition_id, out)
 	if CompetitionProjectionAsia.applies(competition_id):

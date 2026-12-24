@@ -5,8 +5,8 @@ extends RefCounted
 const FIRST := "GSL"
 const SECOND := "GSL2"
 const CUP := "GFC"
-const META := "gre_dropped"
-const DROP_REASON := "SENIOR ENTERED THE TIER"
+const META := ReserveBTeams.GRE_META
+const DROP_REASON := ReserveBTeams.GRE_LABEL
 const CUP_TIER := 3
 const SPEC := {"second": SECOND, "cup": CUP, "meta": META, "label": DROP_REASON,
 	"country": "GRE", "cup_tier": CUP_TIER}
