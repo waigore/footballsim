@@ -32,6 +32,12 @@
       "label": "Asia-Oceania",
       "order": 2,
       "cycle": "australia",
+      "continental": {
+        "id": "AFC",
+        "label": "AFC CLUB COMPETITIONS (2026/27)",
+        "adds": "ADDS ACLE · ACL2",
+        "default_on": true
+      },
       "countries": ["Australia", "Japan", "South Korea"]
     }
   ]

@@ -196,8 +196,7 @@ static func _clear() -> void:
 		binds)
 	PLDatabase.execute("DELETE FROM cup_tie WHERE competition_id IN (" + marks + ");",
 		binds)
-	PLDatabase.execute("DELETE FROM competition_member WHERE competition_id IN ("
-		+ marks + ");", binds)
+	LeagueMembership.clear_competitions(ids, false)
 	PLDatabase.execute("DELETE FROM save_competition WHERE competition_id IN ("
 		+ marks + ");", binds)
 	PLDatabase.execute("DELETE FROM competition WHERE id IN (" + marks + ");", binds)

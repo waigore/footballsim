@@ -5,11 +5,12 @@ extends RefCounted
 static func start(season: LeagueSeason) -> void:
 	if season == null or season.save == null or not LeagueAfc.runs(season.save):
 		return
+	CompetitionProjectionAfcLive.sync_bands(season.save)
 	pump(season)
 
 
 static func pump(season: LeagueSeason) -> int:
-	if season == null or season.save == null:
+	if season == null or season.save == null or LeagueAfcDraw.awaiting():
 		return 0
 	var active := LeagueAfc.active_ids(season.save)
 	var drawn := 0
@@ -66,6 +67,7 @@ static func draw_stage(season: LeagueSeason, competition_id: String, round_id: S
 			LeagueAfcKnockout.pairs_for(season, competition_id, round_id))
 	if drawn:
 		LeagueAfcPrize.round_paid(competition_id, round_id, season.save.current_date())
+		AfcAccessConstraints.audit()
 	return drawn
 
 
@@ -85,6 +87,10 @@ static func after_played(season: LeagueSeason, fixture: Dictionary) -> void:
 	LeagueAfcPrize.round_paid(competition_id, round_id, date)
 	LeagueContinentalDrops.route(competition_id, round_id,
 		LeagueAfc.drops(competition_id, round_id))
+	if round_id == LeagueAfc.FINAL:
+		var winner := LeagueTieStore.winner_of(competition_id, round_id)
+		if winner != "":
+			season.save.put_meta(LeagueAfcDraw.WINNER_META % competition_id, winner)
 	pump(season)
 
 

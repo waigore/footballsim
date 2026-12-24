@@ -91,17 +91,11 @@ static func _active_countries(save: LeagueSave) -> Array:
 
 
 static func write_members(cups: Array, rows: Array) -> void:
-	var drops: Array = []
-	for cid in cups:
-		drops.append([str(cid)])
-	PLDatabase.update_many(
-		"DELETE FROM competition_member WHERE competition_id = ? AND member_kind = 'club';",
-		drops)
-	var inserts: Array = []
+	LeagueMembership.clear_competitions(cups)
+	var entries: Array = []
 	for row in rows:
-		inserts.append([str(row["comp"]), "club", str(row["club"]), str(row["role"])])
-	PLDatabase.insert_many("competition_member",
-		["competition_id", "member_kind", "member_id", "role"], inserts, "IGNORE")
+		entries.append([str(row["comp"]), str(row["club"]), str(row["role"])])
+	LeagueMembership.add_roles(entries, false)
 
 
 static func merge_entries(entries: Dictionary, rows: Array) -> Dictionary:
