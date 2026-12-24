@@ -183,3 +183,14 @@ func test_the_danish_market_rows_windows_and_region_ship() -> void:
 	assert_eq(str(real[1].get("open", "")), "2027-01-02", "the Danish winter opens elsewhere")
 	assert_eq(str(real[1].get("close", "")), "2027-02-02", "the Danish winter closes elsewhere")
 	assert_eq(LeagueRegions.region_id("Denmark"), "europe", "Denmark is not in Europe")
+
+
+func test_the_danish_tiebreak_reads_total_away_goals() -> void:
+	var rules := _comp_rules("DSL")
+	var rows: Array = [
+		{"club_id": "B", "club_name": "B", "points": 10, "gf": 12, "ga": 7, "away_gf": 5},
+		{"club_id": "A", "club_name": "A", "points": 10, "gf": 12, "ga": 7, "away_gf": 4},
+	]
+	var order := LadderTiebreak.sort_table("DSL", rows, rules).map(
+		func(row: Dictionary) -> String: return str(row["club_id"]))
+	assert_eq(order, ["B", "A"], "total away goals did not split level Danish clubs")
