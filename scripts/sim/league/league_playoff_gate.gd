@@ -8,13 +8,13 @@ static func format(rules: Dictionary, expected: String) -> bool:
 	return str(rules.get("playoff_format", "")) == expected
 
 
-static func pair_runs(season: LeagueSeason, competition_id: String, second: String,
-		top: String) -> bool:
+static func above_runs(season: LeagueSeason, competition_id: String) -> bool:
 	if season == null or season.save == null or season.record == null:
 		return false
-	if competition_id != second or not season.save.actives.has(second):
+	if not season.save.actives.has(competition_id):
 		return false
-	if not season.save.actives.has(top) or LeagueTiers.above(second) != top:
+	var top := LeagueTiers.above(competition_id)
+	if top == "" or not season.save.actives.has(top):
 		return false
 	return season.record.fixtures.unplayed() == 0
 

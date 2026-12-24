@@ -3,8 +3,6 @@ extends RefCounted
 
 
 const FORMAT := "czech_barrage"
-const TOP := "CZ1"
-const SECOND := "CZ2"
 
 
 static func format(rules: Dictionary) -> bool:
@@ -12,7 +10,7 @@ static func format(rules: Dictionary) -> bool:
 
 
 static func runs(season: LeagueSeason, competition_id: String) -> bool:
-	return LeaguePlayoffGate.pair_runs(season, competition_id, SECOND, TOP)
+	return LeaguePlayoffGate.above_runs(season, competition_id)
 
 
 static func eligible_order(table: Array) -> Array:
@@ -26,10 +24,12 @@ static func eligible_order(table: Array) -> Array:
 static func build(season: LeagueSeason, competition_id: String, rules: Dictionary) -> Dictionary:
 	if not format(rules) or not runs(season, competition_id):
 		return {}
-	var eligible := eligible_order(season.record.standings.table(SECOND))
-	var top_table: Array = season.record.standings.table(TOP)
+	var second_id := competition_id
+	var top := LeagueTiers.above(second_id)
+	var eligible := eligible_order(season.record.standings.table(second_id))
+	var top_table: Array = season.record.standings.table(top)
 	var auto := int(rules.get("promotion_places", 1))
-	var top_rules := season.save.rules_for(TOP)
+	var top_rules := season.save.rules_for(top)
 	var down := int(top_rules.get("relegation_places", 1))
 	if eligible.size() < auto + 2 or top_table.size() < down + 2:
 		return {}
@@ -38,8 +38,10 @@ static func build(season: LeagueSeason, competition_id: String, rules: Dictionar
 	var fifteenth := LeagueTie.seed_at(top_table, top_table.size() - down - 1)
 	var fourteenth := LeagueTie.seed_at(top_table, top_table.size() - down - 2)
 	var ties: Array = [
-		LeagueTie.two_legs(season, SECOND, "BARRAGE A", fifteenth, second, {"penalties": true}),
-		LeagueTie.two_legs(season, SECOND, "BARRAGE B", fourteenth, third, {"penalties": true}),
+		LeagueTie.two_legs(season, second_id, "BARRAGE A", fifteenth, second,
+			{"penalties": true}),
+		LeagueTie.two_legs(season, second_id, "BARRAGE B", fourteenth, third,
+			{"penalties": true}),
 	]
 	var promoted: Array = []
 	var relegated: Array = []
@@ -52,9 +54,10 @@ static func build(season: LeagueSeason, competition_id: String, rules: Dictionar
 		relegated.append(str(tie.get("loser_club_id", "")))
 	var winner := str(promoted[0]) if not promoted.is_empty() \
 		else str((ties[0] as Dictionary).get("winner_club_id", ""))
-	var bracket := LeagueTie.bracket(SECOND, FORMAT, [{"name": "BARRAGES", "ties": ties}], winner)
-	bracket["name"] = "%s — BARRAGES" % LeagueTie.competition_name(SECOND)
-	bracket["text"] = "%d of 2 Chance Národní Liga clubs won promotion" % promoted.size()
+	var bracket := LeagueTie.bracket(second_id, FORMAT, [{"name": "BARRAGES", "ties": ties}], winner)
+	bracket["name"] = "%s — BARRAGES" % LeagueTie.competition_name(second_id)
+	bracket["text"] = "%d of 2 %s clubs won promotion" % [promoted.size(),
+		LeagueTie.competition_name(second_id)]
 	bracket["promoted_club_ids"] = promoted
 	bracket["relegated_club_ids"] = relegated
 	bracket["promoted_club_id"] = str(promoted[0]) if not promoted.is_empty() else ""

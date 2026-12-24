@@ -3,8 +3,6 @@ extends RefCounted
 
 
 const FORMAT := "french_ligue2_ladder"
-const TOP := "FL"
-const SECOND := "FL2"
 
 
 static func format(rules: Dictionary) -> bool:
@@ -12,20 +10,16 @@ static func format(rules: Dictionary) -> bool:
 
 
 static func runs(season: LeagueSeason, competition_id: String) -> bool:
-	if season == null or season.save == null or season.record == null:
-		return false
-	if competition_id != SECOND:
-		return false
-	if not season.save.actives.has(TOP) or not season.save.actives.has(SECOND):
-		return false
-	return season.record.fixtures.unplayed() == 0
+	return LeaguePlayoffGate.above_runs(season, competition_id)
 
 
 static func build(season: LeagueSeason, competition_id: String, rules: Dictionary) -> Dictionary:
 	if not format(rules) or not runs(season, competition_id):
 		return {}
-	var second_table: Array = season.record.standings.table(SECOND)
-	var top_table: Array = season.record.standings.table(TOP)
+	var second := competition_id
+	var top := LeagueTiers.above(second)
+	var second_table: Array = season.record.standings.table(second)
+	var top_table: Array = season.record.standings.table(top)
 	var auto := int(rules.get("promotion_places", 2))
 	var places := int(rules.get("promotion_playoff_places", 3))
 	if second_table.size() < auto + places:
@@ -36,7 +30,7 @@ static func build(season: LeagueSeason, competition_id: String, rules: Dictionar
 	var first_playoff := _single(season, "PLAY-OFF 1", fourth, fifth)
 	var winner := LeagueTie.side_of([fourth, fifth], first_playoff)
 	var second_playoff := _single(season, "PLAY-OFF 2", third, winner)
-	var top_rules := season.save.rules_for(TOP)
+	var top_rules := season.save.rules_for(top)
 	var barrage_place := int(top_rules.get("clubs", 18)) - int(top_rules.get("relegation_places", 2))
 	if top_table.size() < barrage_place:
 		return {}
@@ -51,7 +45,7 @@ static func build(season: LeagueSeason, competition_id: String, rules: Dictionar
 	var winner_id := str(barrage["winner_club_id"])
 	var top_id := str(top_club["club_id"])
 	var second_id := str(ladder_winner["club_id"])
-	var bracket := LeagueTie.bracket(SECOND, FORMAT, rounds, winner_id)
+	var bracket := LeagueTie.bracket(second, FORMAT, rounds, winner_id)
 	var ladder_wins := winner_id == second_id
 	bracket["promoted_club_id"] = second_id if ladder_wins else ""
 	bracket["relegated_club_id"] = top_id if ladder_wins else ""
@@ -61,8 +55,14 @@ static func build(season: LeagueSeason, competition_id: String, rules: Dictionar
 
 static func _single(season: LeagueSeason, label: String, high: Dictionary,
 		low: Dictionary) -> Dictionary:
-	return LeagueTie.knockout_legs(season, SECOND, label, high, low, 1, false)
+	return LeagueTie.knockout_legs(season, _league_of(high), label, high, low, 1, false)
 
 
 static func _barrage(season: LeagueSeason, second: Dictionary, top: Dictionary) -> Dictionary:
-	return LeagueTie.two_legs(season, SECOND, "BARRAGE", top, second, {"penalties": true})
+	return LeagueTie.two_legs(season, _league_of(second), "BARRAGE", top, second,
+		{"penalties": true})
+
+
+static func _league_of(row: Dictionary) -> String:
+	var league := PLRepository.competition_of(str(row.get("club_id", "")))
+	return league if league != "" else "FL2"

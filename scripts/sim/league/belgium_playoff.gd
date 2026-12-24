@@ -3,8 +3,6 @@ extends RefCounted
 
 
 const FORMAT := "belgium_playoff"
-const TOP := "JP"
-const SECOND := "CPL"
 
 
 static func format(rules: Dictionary) -> bool:
@@ -12,13 +10,7 @@ static func format(rules: Dictionary) -> bool:
 
 
 static func runs(season: LeagueSeason, competition_id: String) -> bool:
-	if season == null or season.save == null or season.record == null:
-		return false
-	if competition_id != SECOND:
-		return false
-	if not season.save.actives.has(TOP) or not season.save.actives.has(SECOND):
-		return false
-	return season.record.fixtures.unplayed() == 0
+	return LeaguePlayoffGate.above_runs(season, competition_id)
 
 
 static func _eligible(club_id: String) -> bool:
@@ -36,7 +28,8 @@ static func _eligible_order(table: Array) -> Array:
 static func build(season: LeagueSeason, competition_id: String, rules: Dictionary) -> Dictionary:
 	if not format(rules) or not runs(season, competition_id):
 		return {}
-	var table: Array = season.record.standings.table(SECOND)
+	var second := competition_id
+	var table: Array = season.record.standings.table(second)
 	if table.size() < 5:
 		return {}
 	var eligible := _eligible_order(table)
@@ -48,18 +41,18 @@ static func build(season: LeagueSeason, competition_id: String, rules: Dictionar
 	for i in range(auto, auto + want):
 		seeds.append(_seed(eligible[i]))
 	var semis: Array = [
-		_legs(season, "SEMI-FINAL 1", seeds[0], seeds[3]),
-		_legs(season, "SEMI-FINAL 2", seeds[1], seeds[2]),
+		_legs(season, second, "SEMI-FINAL 1", seeds[0], seeds[3]),
+		_legs(season, second, "SEMI-FINAL 2", seeds[1], seeds[2]),
 	]
 	var finalists := LeagueTie.higher(LeagueTie.side_of(seeds, semis[0]),
 		LeagueTie.side_of(seeds, semis[1]))
-	var final := _legs(season, "FINAL", finalists[0], finalists[1])
+	var final := _legs(season, second, "FINAL", finalists[0], finalists[1])
 	var promoted := str(final["winner_club_id"])
 	var rounds: Array = [
 		{"name": "SEMI-FINALS", "ties": semis},
 		{"name": "FINAL", "ties": [final]},
 	]
-	var bracket := LeagueTie.bracket(SECOND, FORMAT, rounds, promoted)
+	var bracket := LeagueTie.bracket(second, FORMAT, rounds, promoted)
 	bracket["promoted_club_id"] = promoted
 	bracket["relegated_club_id"] = ""
 	bracket["playoff_winner_club_id"] = promoted
@@ -71,6 +64,6 @@ static func _seed(row: Dictionary) -> Dictionary:
 		"position": int(row.get("position", 0)), "points": int(row.get("points", 0))}
 
 
-static func _legs(season: LeagueSeason, label: String, high: Dictionary,
+static func _legs(season: LeagueSeason, second: String, label: String, high: Dictionary,
 		low: Dictionary) -> Dictionary:
-	return LeagueTie.two_legs(season, SECOND, label, high, low, {"penalties": true})
+	return LeagueTie.two_legs(season, second, label, high, low, {"penalties": true})
