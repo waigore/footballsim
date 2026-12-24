@@ -134,6 +134,8 @@ static func badge(round_id: String) -> String:
 
 
 static func stage_label(competition_id: String) -> String:
+	if LeagueAfcDraw.awaiting():
+		return "DRAW " + FixtureCalendar.day_label(LeagueAfcDraw.draw_date())
 	var stage := stage_of(competition_id)
 	if stage == "":
 		return "NOT DRAWN"
