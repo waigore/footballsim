@@ -4,6 +4,7 @@ extends GdToolsTest
 var SAVE_DIR := TestScratch.dir("saves_test_rules_split")
 var CACHE_DIR := TestScratch.dir("cache_test_rules_split")
 const SEED := 2416
+const PLANT_PATH := "res://data/season_geometry_plants.json"
 const CID := "CSP"
 const AFTER := 22
 const FIXTURE_COLS := [
@@ -33,9 +34,8 @@ func before_all() -> void:
 	TestScratch.save_dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
-	season = LeagueSeasonCore.create("Rules Split", "generated", "fixture_days", SEED, ["ABL"])
+	season = TestAfcMint.create("Rules Split", SEED, ["ABL"], false)
 	assert_not_null(season, "the split save was not created")
-	LeagueSeasonCore.active = season
 	_relabel()
 	_seed_field()
 
@@ -185,11 +185,16 @@ func test_a_custom_split_locks_bands_and_halves_points() -> void:
 func test_the_split_plant_trips_its_predicate() -> void:
 	_prepare()
 	assert_true(RulesSplit.apply(season, CID), "the custom split did not install")
-	var spec := TestPlants.plant("res://data/season_geometry_plants.json", "rules_split_cross_band")
+	var corpus: Variant = JSON.parse_string(FileAccess.get_file_as_string(PLANT_PATH))
+	var spec := {}
+	for raw in (corpus as Dictionary).get("plants", []):
+		if str((raw as Dictionary).get("name", "")) == "rules_split_cross_band":
+			spec = raw
 	assert_false(spec.is_empty(), "the corpus lost its rules split plant")
-	TestPlants.apply_sql(spec)
+	for step in spec["sql"]:
+		PLDatabase.execute(str((step as Dictionary)["sql"]))
 	PLDatabase.invalidate_caches()
-	assert_true(_ids(SeasonGeometryConstraints.scan(TestPlants.scope(spec))).has(
+	assert_true(_ids(SeasonGeometryConstraints.scan(str(spec["scope"]))).has(
 		SeasonGeometryConstraints.ID_RULES_SPLIT), "the planted cross-band fixture was not caught")
 	_prepare()
 	PLDatabase.execute("UPDATE save_meta SET value = '' WHERE key = ?;",
