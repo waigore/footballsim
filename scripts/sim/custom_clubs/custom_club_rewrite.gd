@@ -15,6 +15,9 @@ static func apply(save: LeagueSave, placements: Array) -> Dictionary:
 		return {"ok": true, "plan": [], "removed": []}
 	if save == null or not save.ensure_open():
 		return {"ok": false, "error": "no save is open"}
+	var double_use := _placed_twice(save, placements)
+	if double_use != "":
+		return {"ok": false, "error": double_use}
 	var loaded := _load(save, placements)
 	if loaded.has("error"):
 		return {"ok": false, "error": str(loaded["error"])}
@@ -28,9 +31,73 @@ static func apply(save: LeagueSave, placements: Array) -> Dictionary:
 	for item in loaded["items"]:
 		removed.append_array(_rewrite(save, item, taken))
 	PLDatabase.transaction("COMMIT;")
-	save.put_meta(CustomClubLoadCheck.META_KEY, JSON.stringify(entries(loaded["items"])))
+	add_entries(save, entries(loaded["items"]))
 	refresh()
 	return {"ok": true, "plan": loaded["items"], "removed": removed}
+
+
+static func _placed_twice(save: LeagueSave, placements: Array) -> String:
+	var taken_customs := _competition_customs(save)
+	for raw in placements:
+		var entry: Dictionary = raw if raw is Dictionary else {}
+		var custom := str(entry.get("custom_club_id", ""))
+		if taken_customs.has(custom):
+			return "custom club %s already plays in a custom competition in this save" % custom
+	return ""
+
+
+static func _competition_customs(save: LeagueSave) -> Dictionary:
+	var out := {}
+	var json := JSON.new()
+	if json.parse(str(save.meta.get("custom_competition_clubs", "[]"))) != OK \
+			or not json.data is Array:
+		return out
+	for raw in (json.data as Array):
+		if raw is Dictionary:
+			out[str((raw as Dictionary).get("custom_club_id", ""))] = true
+		else:
+			out[str(raw)] = true
+	return out
+
+
+static func add_entries(save: LeagueSave, entries_in: Array) -> void:
+	if save == null:
+		return
+	var by_id := {}
+	for raw in _meta_entries(save):
+		if raw is Dictionary:
+			by_id[str((raw as Dictionary).get("custom_club_id", ""))] = raw
+	for raw in entries_in:
+		if raw is Dictionary:
+			by_id[str((raw as Dictionary).get("custom_club_id", ""))] = raw
+	save.put_meta(CustomClubLoadCheck.META_KEY, JSON.stringify(by_id.values()))
+
+
+static func _meta_entries(save: LeagueSave) -> Array:
+	var json := JSON.new()
+	if json.parse(str(save.meta.get(CustomClubLoadCheck.META_KEY, "[]"))) != OK \
+			or not json.data is Array:
+		return []
+	return json.data
+
+
+static func insert_club(club: Dictionary, competition_id: String, country: String,
+		taken: Dictionary, region: String = "") -> void:
+	var slot := str(club["id"])
+	PLDatabase.execute("INSERT OR REPLACE INTO club (id, competition_id, country, name, short, "
+		+ "abbr, nickname, manager, stadium, city, capacity, formation, color, color_dark, "
+		+ "color_light, shorts, gk_color, text_color, style_possession, style_tempo, style_press, "
+		+ "style_line, style_width, style_directness, style_crossing, style_aggression, stub, "
+		+ "tier, region, reserve_of, preferred_formation, second_formation, formation_source, "
+		+ "formation_note, formation_profile) VALUES (?, ?, ?, '', '', '', '', '', '', '', 0, '', "
+		+ "'', '', '', '', '', '', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ?, '', '', '', '', '', '{}');",
+		[slot, competition_id, country, region])
+	_club_row(slot, club)
+	PLDatabase.insert_many("player", PLAYER_COLUMNS, _player_rows(slot, club, taken))
+
+
+static func forget_club(club_id: String) -> Array:
+	return _excise(club_id)
 
 
 static func _load(save: LeagueSave, placements: Array) -> Dictionary:

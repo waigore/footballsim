@@ -1703,6 +1703,16 @@
       "cited_by": []
     },
     {
+      "id": "C-SETUP-12",
+      "owner": "league-setup",
+      "cited_by": []
+    },
+    {
+      "id": "C-SETUP-13",
+      "owner": "league-setup",
+      "cited_by": []
+    },
+    {
       "id": "C-SHAPE-01",
       "owner": "match-shape",
       "cited_by": []

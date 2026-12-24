@@ -752,10 +752,10 @@ func test_zero_nations_is_a_breach_not_a_default() -> void:
 
 func test_the_clean_registry_reads_three_predicates() -> void:
 	var counts := LeagueSetupConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 11, "the registry should hold eleven predicates")
-	assert_eq(int(counts["checked"]), 11, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 13, "the registry should hold thirteen predicates")
+	assert_eq(int(counts["checked"]), 13, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(LeagueSetupConstraints.checked_ids().size(), 11,
+	assert_eq(LeagueSetupConstraints.checked_ids().size(), 13,
 		"every tiered predicate needs a check")
 
 
@@ -800,6 +800,9 @@ func test_each_plant_override_raises_its_named_predicates() -> void:
 			found.append_array(_club_plant_ids(overrides["custom_club"]))
 		if overrides.has("custom_competition"):
 			found.append_array(_competition_plant_ids(overrides["custom_competition"]))
+		if overrides.has("custom_install"):
+			found.append_array(_ids(LeagueSetupConstraints.scan("custom_competition",
+				{"custom_install_cases": [overrides["custom_install"]]})))
 		if overrides.has("statures"):
 			found.append_array(_stature_plant_ids(overrides["statures"]))
 		var cases := {}

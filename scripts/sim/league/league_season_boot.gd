@@ -5,21 +5,28 @@ extends RefCounted
 static func create(name: String, calendar_mode: String, _advance_mode: String = "",
 		seed: int = 0, competitions: Array = ["PL"], cups: bool = false,
 		cup_countries: Array = [], uefa: bool = false, conmebol: bool = false,
-		season_start: String = "", placements: Array = [], afc: bool = false) -> LeagueSeasonCore:
+		season_start: String = "", placements: Array = [], afc: bool = false,
+		custom_competitions: Array = []) -> LeagueSeasonCore:
 	var job := begin_create(name, calendar_mode, "", seed, competitions, cups,
-		cup_countries, uefa, conmebol, season_start, placements, afc)
-	return job.run_to_end() as LeagueSeasonCore
+		cup_countries, uefa, conmebol, season_start, placements, afc, custom_competitions)
+	var out: Variant = job.run_to_end()
+	if job.failed:
+		LeagueSave.last_error = job.error
+		return null
+	return out as LeagueSeasonCore
 
 
 static func begin_create(name: String, calendar_mode: String, _advance_mode: String = "",
 		seed: int = 0, competitions: Array = ["PL"], cups: bool = false,
 		cup_countries: Array = [], uefa: bool = false, conmebol: bool = false,
-		season_start: String = "", placements: Array = [], afc: bool = false) -> LeagueBusyJob:
+		season_start: String = "", placements: Array = [], afc: bool = false,
+		custom_competitions: Array = []) -> LeagueBusyJob:
 	var ctx := {
 		"name": name, "calendar_mode": calendar_mode,
 		"seed": seed, "competitions": competitions, "cups": cups,
 		"countries": cup_countries, "uefa": uefa, "conmebol": conmebol,
 		"season_start": season_start, "placements": placements, "afc": afc,
+		"custom_competitions": custom_competitions,
 		"built": [], "rules_map": {}, "first": "", "slug": "", "season": null,
 	}
 	var job := LeagueBusyJob.new()
@@ -40,7 +47,20 @@ static func _begin(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 		LeagueSeasonCore.active.close()
 	PLDatabase.reset()
 	PLRepository.shared().invalidate()
-	var wanted: Array = known_competitions(ctx["competitions"])
+	var raw_comps: Array = (ctx["competitions"] as Array).duplicate()
+	var selections: Array = (ctx.get("custom_competitions", []) as Array).duplicate()
+	for entry in raw_comps.duplicate():
+		if _is_custom_ref(entry):
+			if not selections.has(entry):
+				selections.append(entry)
+			raw_comps.erase(entry)
+	ctx["custom_competitions"] = selections
+	var prepared := CustomCompetitionSelection.prepare(selections, raw_comps)
+	if not bool(prepared.get("ok", false)):
+		return {"ok": false, "error": str(prepared.get("error", ""))}
+	ctx["custom_docs"] = prepared["docs"]
+	ctx["custom_leagues"] = prepared["leagues"]
+	var wanted: Array = known_competitions(prepared["shipped"])
 	ctx["wanted"] = wanted
 	var regions := regions_of(wanted)
 	ctx["uefa"] = bool(ctx["uefa"]) and regions.has("europe")
@@ -54,8 +74,28 @@ static func _begin(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 	return {"ok": true}
 
 
+static func _is_custom_ref(raw: Variant) -> bool:
+	if raw is Dictionary:
+		var row: Dictionary = raw
+		return row.has("format") or row.has("doc") or row.has("competition") \
+			or str(row.get("id", "")).begins_with("custom:")
+	var text := str(raw)
+	if text.begins_with("custom:"):
+		return true
+	if PLDatabase.row("SELECT 1 AS n FROM competition WHERE id = ?;", [text]).is_empty() \
+			and FileAccess.file_exists(CustomCompetitionStore.path_for(text)):
+		return true
+	return false
+
+
 static func _build(ctx: Dictionary, cid: String, index: int) -> Dictionary:
 	var comp_rules := LeagueRules.defaults(str(ctx["saved_mode"]), "", cid)
+	if CustomCompetitionSchema.custom_id(cid) != "":
+		for raw in ctx.get("custom_docs", []):
+			if str((raw as Dictionary).get("id", "")) == CustomCompetitionSchema.custom_id(cid):
+				comp_rules = CustomCompetitionInstall.build_league_rules(
+					(raw as Dictionary)["doc"], str(ctx["saved_mode"]), cid)
+				break
 	SeasonStart.apply_epoch(comp_rules, cid, str(ctx.get("season_start", "")))
 	var fixtures := build_fixtures(str(ctx["saved_mode"]), comp_rules,
 		int(ctx["seed"]) + index * 97, cid)
@@ -89,12 +129,15 @@ static func build_fixtures(mode: String, rules: Dictionary, seed: int,
 
 static func _open_save(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 	var save := SeasonBootstrap.create(str(ctx["name"]), ctx["rules_map"], int(ctx["seed"]),
-		ctx["wanted"], "building", ctx["placements"])
+		ctx["wanted"], "building", ctx["placements"], ctx["custom_competitions"])
 	if save == null:
 		return _fail(ctx, LeagueSave.last_error if LeagueSave.last_error != "" \
 			else "The season could not be created.")
 	ctx["slug"] = save.slug
 	PLDatabase.defer_schedule = true
+	var built_custom := _custom_fixtures(ctx, save)
+	if not bool(built_custom.get("ok", true)):
+		return _fail(ctx, str(built_custom.get("error", "the custom fixtures could not be built")))
 	var season := LeagueSeason.new()
 	season.save = save
 	season.record = LeagueRecord.new(save)
@@ -113,6 +156,36 @@ static func _open_save(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 	job.push(func() -> Dictionary: return _friendlies(ctx))
 	job.push(func() -> Dictionary: return _squads(ctx))
 	job.push(func() -> Dictionary: return _finish(ctx))
+	return {"ok": true}
+
+
+static func _custom_fixtures(ctx: Dictionary, save: LeagueSave) -> Dictionary:
+	var leagues: Array = ctx.get("custom_leagues", [])
+	var base_index := (ctx["wanted"] as Array).size()
+	for j in range(leagues.size()):
+		var id := str(leagues[j])
+		var cid := CustomCompetitionInstall.internal_id(id)
+		var rules: Dictionary = save.rules_for(cid)
+		if rules.is_empty():
+			var doc: Dictionary = {}
+			for raw in ctx.get("custom_docs", []):
+				if str((raw as Dictionary).get("id", "")) == id:
+					doc = (raw as Dictionary)["doc"]
+			rules = CustomCompetitionInstall.build_league_rules(doc,
+				str(ctx["saved_mode"]), cid)
+		var fixtures := build_fixtures(str(ctx["saved_mode"]), rules,
+			int(ctx["seed"]) + (base_index + j) * 97, cid)
+		if fixtures.is_empty():
+			return {"ok": false, "error": "the fixtures could not be built for %s" % cid}
+		rules["season_start"] = str(fixtures[0]["kickoff"])
+		rules["season_end"] = str(fixtures[fixtures.size() - 1]["kickoff"])
+		CustomCompetitionInstall.write_rules(cid, rules)
+		var first := str(ctx["first"])
+		if first == "" or str(fixtures[0]["kickoff"]) < first:
+			first = str(fixtures[0]["kickoff"])
+		ctx["first"] = first
+		(ctx["built"] as Array).append({"competition_id": cid, "fixtures": fixtures})
+		(ctx["rules_map"] as Dictionary)[cid] = rules
 	return {"ok": true}
 
 
