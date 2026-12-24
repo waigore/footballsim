@@ -313,3 +313,159 @@ func _youngest() -> String:
 		+ "JOIN club c ON c.id = p.club_id JOIN save_competition s ON s.competition_id = c.competition_id "
 		+ "WHERE s.active = 1 AND p.age BETWEEN 16 AND 21 ORDER BY p.age ASC, d.player_id ASC LIMIT 1;")
 	return str(row.get("player_id", ""))
+
+
+func test_the_archetype_examples_are_deterministic_and_cached() -> void:
+	var first := DevelopmentArchetypes.fresh()
+	var second := DevelopmentArchetypes.fresh()
+	assert_eq(JSON.stringify(first), JSON.stringify(second),
+		"two fresh archetype runs diverged")
+	assert_eq(JSON.stringify(DevelopmentArchetypes.curves()), JSON.stringify(first),
+		"the cached archetypes diverged from a fresh run")
+	assert_eq(DevelopmentArchetypes.curves(), DevelopmentArchetypes.curves(),
+		"the cached archetype list was rebuilt")
+	assert_eq(DevelopmentArchetypes.keys(), ["wonderkid", "average_starter",
+		"late_bloomer", "declining_veteran"], "the archetype keys drifted")
+	assert_eq(first.size(), 4, "the gallery does not hold four archetypes")
+	assert_false(DevelopmentArchetypes.example("wonderkid").is_empty(),
+		"the wonderkid example is missing")
+	assert_true(DevelopmentArchetypes.example("nobody").is_empty(),
+		"an unknown archetype produced an example")
+	DevelopmentArchetypes.clear_cache()
+	assert_eq(JSON.stringify(DevelopmentArchetypes.curves()), JSON.stringify(first),
+		"rebuilding the cache changed the examples")
+
+
+func test_the_archetype_inputs_stay_inside_the_agreed_bounds() -> void:
+	var expected := {
+		"wonderkid": [17.0, 18.0, 35.0, 26.0, 5, true],
+		"average_starter": [18.0, 25.0, 36.0, 27.0, 3, false],
+		"late_bloomer": [18.0, 24.0, 37.0, 31.5, 4, true],
+		"declining_veteran": [20.0, 32.0, 37.0, 27.0, 3, false],
+	}
+	for key in DevelopmentArchetypes.keys():
+		var preset := DevelopmentArchetypes.preset(str(key))
+		assert_eq(str(preset.get("role", "")), "CM", "%s is not an outfield example" % str(key))
+		assert_eq(float(preset["start_age"]), float(expected[key][0]), "%s start age" % str(key))
+		assert_eq(float(preset["now_age"]), float(expected[key][1]), "%s now age" % str(key))
+		assert_eq(float(preset["end_age"]), float(expected[key][2]), "%s end age" % str(key))
+		assert_eq(float(preset["peak_age"]), float(expected[key][3]), "%s peak age" % str(key))
+		assert_between(float(preset["peak_age"]), 23.0, 33.0, "%s peak left the outfield band" % str(key))
+		var grade := int(preset.get("grade", 0))
+		assert_eq(grade, int(expected[key][4]), "%s grade" % str(key))
+		assert_between(grade, 1, 5, "%s grade left 1..5" % str(key))
+		assert_eq(bool(preset.get("has_mentor", false)), bool(expected[key][5]),
+			"%s mentor flag" % str(key))
+		var subs: Dictionary = preset["subs"]
+		var ceiling: Dictionary = preset["ceiling"]
+		var floor_map: Dictionary = preset["floor_map"]
+		assert_eq(subs.size(), 34, "%s preset lost sub-stats" % str(key))
+		assert_eq(ceiling.size(), 34, "%s ceiling lost sub-stats" % str(key))
+		for stat in DevelopmentConstraints.SUB_KEYS:
+			assert_true(subs.has(stat) and ceiling.has(stat) and floor_map.has(stat),
+				"%s preset misses %s" % [str(key), str(stat)])
+			assert_between(int(subs[stat]), 1, 99, "%s start %s" % [str(key), str(stat)])
+			assert_between(int(ceiling[stat]), 1, 99, "%s ceiling %s" % [str(key), str(stat)])
+			assert_gte(int(ceiling[stat]), int(subs[stat]), "%s ceiling below start %s" % [str(key), str(stat)])
+			assert_almost_eq(float(floor_map[stat]),
+				clampf(0.55 * float(subs[stat]), 20.0, 55.0), 0.0001,
+				"%s floor %s" % [str(key), str(stat)])
+			if DevelopmentFamilies.frozen(str(stat), "CM"):
+				assert_eq(int(subs[stat]), DevelopmentArchetypes.GLOVE_VALUE,
+					"%s glove preset moved" % str(key))
+				assert_eq(int(ceiling[stat]), int(subs[stat]),
+					"%s glove ceiling is not frozen" % str(key))
+
+
+func test_the_archetype_points_match_the_card_and_stay_bounded() -> void:
+	for raw_curve in DevelopmentArchetypes.curves():
+		var curve: Dictionary = raw_curve
+		var key := str(curve["key"])
+		var subs: Dictionary = curve["subs"]
+		var ceiling: Dictionary = curve["ceiling"]
+		var points: Array = curve["points"]
+		assert_gte(points.size(), 17, "%s lost points" % key)
+		for raw_point in points:
+			var point: Dictionary = raw_point
+			var point_subs: Dictionary = point["subs"]
+			assert_eq(point_subs.size(), 34, "%s point is not 34 sub-stats" % key)
+			for stat in DevelopmentConstraints.SUB_KEYS:
+				var value: Variant = point_subs[stat]
+				assert_true(typeof(value) == TYPE_INT, "%s %s is not an integer" % [key, str(stat)])
+				assert_between(int(value), 1, 99, "%s %s left 1..99" % [key, str(stat)])
+				assert_lte(int(value), int(ceiling[stat]), "%s %s passed its ceiling" % [key, str(stat)])
+				if DevelopmentFamilies.frozen(str(stat), "CM"):
+					assert_eq(int(value), int(subs[stat]), "%s moved a frozen glove" % key)
+			var card := FCRatings.card(point_subs, "CM", 1)
+			assert_eq(int(point["ovr"]), int(card["ovr"]),
+				"%s plotted OVR disagrees with the card" % key)
+		var history: Array = curve["history"]
+		var projection: Array = curve["projection"]
+		var current: Array = curve["current"]
+		assert_eq(float(current[0]), float(curve["now_age"]), "%s NOW age" % key)
+		assert_eq(float((history[history.size() - 1] as Dictionary)["age"]),
+			float(curve["now_age"]), "%s history does not reach NOW" % key)
+		assert_eq(float((projection[0] as Dictionary)["age"]),
+			float(curve["now_age"]), "%s projection does not start at NOW" % key)
+		var values: Array = []
+		for raw_point in points:
+			values.append(int((raw_point as Dictionary)["ovr"]))
+		var bounds := DevelopmentCurve.bounds(values)
+		assert_eq(int(curve["y_min"]), int(bounds["y_min"]), "%s y_min" % key)
+		assert_eq(int(curve["y_max"]), int(bounds["y_max"]), "%s y_max" % key)
+		assert_gte(int(curve["y_max"]) - int(curve["y_min"]), 6, "%s chart span" % key)
+		assert_gte(int(curve["y_min"]), 1, "%s y_min left the card" % key)
+		assert_lte(int(curve["y_max"]), 99, "%s y_max left the card" % key)
+
+
+func test_the_archetype_curves_read_as_four_different_career_stages() -> void:
+	var curves := {}
+	for raw_curve in DevelopmentArchetypes.curves():
+		curves[str((raw_curve as Dictionary)["key"])] = raw_curve
+	var wonder: Dictionary = curves["wonderkid"]
+	var starter: Dictionary = curves["average_starter"]
+	var late: Dictionary = curves["late_bloomer"]
+	var vet: Dictionary = curves["declining_veteran"]
+	assert_between(int(wonder["points"][0]["ovr"]), 70, 74, "the wonderkid is not a low-70s teen")
+	assert_between(int(wonder["potential"]), 88, 92, "the wonderkid ceiling drifted")
+	assert_lt(int(wonder["points"][0]["ovr"]), int((wonder["current"] as Array)[1]),
+		"the wonderkid cannot climb from his first year")
+	var wonder_peak := _peak_ovr(wonder)
+	assert_gt(wonder_peak, int((wonder["current"] as Array)[1]), "the wonderkid never climbs")
+	assert_between(int(starter["points"][0]["ovr"]), 64, 66, "the average starter is not mid-60s")
+	assert_between(int(starter["potential"]), 73, 78, "the average starter ceiling is not mid-70s")
+	assert_gte(_peak_ovr(starter), int(starter["points"][0]["ovr"]) + 2,
+		"the average starter never climbs")
+	assert_lt(int(starter["points"][starter["points"].size() - 1]["ovr"]), _peak_ovr(starter),
+		"the average starter does not fade")
+	assert_between(int(late["points"][0]["ovr"]), 64, 67, "the late bloomer start drifted")
+	assert_lt(int((late["current"] as Array)[1]), _peak_ovr(late),
+		"the late bloomer already peaked before NOW")
+	var late_peak_age := _peak_age(late)
+	assert_gte(late_peak_age, 25, "the late bloomer peaked too early")
+	assert_lt(int(late["points"][late["points"].size() - 1]["ovr"]), _peak_ovr(late),
+		"the late bloomer never declines")
+	assert_lt(float(vet["peak_age"]), float(vet["now_age"]),
+		"the declining veteran is not past his peak age")
+	assert_lte(int((vet["current"] as Array)[1]), _peak_ovr(vet),
+		"the declining veteran climbed after his peak")
+	assert_lt(int(vet["points"][vet["points"].size() - 1]["ovr"]),
+		int((vet["current"] as Array)[1]), "the declining veteran does not slope down")
+
+
+func _peak_ovr(curve: Dictionary) -> int:
+	var high := 0
+	for raw_point in curve["points"]:
+		high = maxi(high, int((raw_point as Dictionary)["ovr"]))
+	return high
+
+
+func _peak_age(curve: Dictionary) -> int:
+	var high := 0
+	var at := 0
+	for raw_point in curve["points"]:
+		var point: Dictionary = raw_point
+		if int(point["ovr"]) > high:
+			high = int(point["ovr"])
+			at = int(point["age"])
+	return at
