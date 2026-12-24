@@ -78,7 +78,9 @@ static func build_fixtures(mode: String, rules: Dictionary, seed: int,
 		return ScottishSchedule.build(mode, rules, seed, competition_id)
 	if KoreaSchedule.handles(competition_id):
 		return KoreaSchedule.build(mode, rules, seed, competition_id)
-	if ArgentinaSchedule.is_zoned(competition_id) and mode != "real":
+	if RulesSplit.handles(competition_id, rules):
+		return RulesSplit.pre_split(mode, rules, seed, competition_id)
+	if ArgentinaSchedule.is_zoned(competition_id, rules) and mode != "real":
 		return ArgentinaSchedule.build(competition_id, rules, seed)
 	if LeagueGroups.grouped(rules) and mode != "real":
 		return LeagueGroups.build(competition_id, rules, seed)["fixtures"]
@@ -302,6 +304,8 @@ static func open(slug: String) -> LeagueSeasonCore:
 	LeagueCupState.start(season)
 	LeagueUefaState.start(season)
 	LeagueAfcState.start(season)
+	season.rules_by = save.rules_by
+	season.rules = save.rules
 	if save.status() != "complete" and season.record.fixtures.unplayed() == 0:
 		save.set_status("complete")
 		SeasonSettle.apply(season)

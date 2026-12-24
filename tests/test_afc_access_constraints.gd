@@ -259,6 +259,63 @@ func _stranger(iso: String, rng: RandomNumberGenerator) -> String:
 	return str(rows[rng.randi_range(0, rows.size() - 1)]["id"])
 
 
+func test_seeded_plans_keep_regeneration_laws() -> void:
+	var season = _fresh("afc_access_plans")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = FUZZ_SEED
+	var pool: Array = AfcAccessReads.authored().keys()
+	var tables := {}
+	for iso in LeagueAfcEntries.NATIONS.keys():
+		var league := str((LeagueAfcEntries.NATIONS[iso] as Dictionary)["league"])
+		tables[iso] = PLDatabase.rows("SELECT id FROM club WHERE competition_id = ? ORDER BY id;",
+			[league]).map(func(row: Dictionary) -> String: return str(row["id"]))
+		pool.append_array((tables[iso] as Array).filter(func(club: String) -> bool:
+			return not NEW_ZEALAND.has(club)))
+	for iteration in range(FUZZ_ITERATIONS):
+		var over := {"tables": {}, "cups": {}, "holders": {}}
+		for iso in tables.keys():
+			var ladder: Array = (tables[iso] as Array).duplicate()
+			LeagueAfcSeeds.shuffle(ladder, rng)
+			over["tables"][iso] = ladder
+			over["cups"][iso] = "" if rng.randf() < 0.25 else str(ladder[rng.randi_range(0,
+				ladder.size() - 1)])
+		for cid in LeagueAfc.IDS:
+			if rng.randf() < 0.85:
+				over["holders"][cid] = str(pool[rng.randi_range(0, pool.size() - 1)])
+		var ctx := {"members": _planned(LeagueAfcEntries.plan(season.save, over)),
+			"holders": over["holders"], "active": tables.keys(), "prelim_done": false,
+			"fixtures": [], "groups": []}
+		for scope in ["entrants", "new_zealand", "regeneration"]:
+			var report := AfcAccessConstraints.scan(str(scope), ctx)
+			assert_true(bool(report.get("ok", false)), "plan %d (%s) broke %s: %s"
+				% [iteration, JSON.stringify(over["holders"]), scope,
+				JSON.stringify(report.get("breaches"))])
+
+
+func _planned(planned: Dictionary) -> Array:
+	var rows: Array = []
+	var roles: Dictionary = planned.get("roles", {})
+	for cid in roles.keys():
+		for role in (roles[cid] as Dictionary).keys():
+			for club in ((roles[cid] as Dictionary)[role] as Array):
+				rows.append({"competition_id": str(cid), "member_id": str(club),
+					"role": str(role), "country": LeagueAfcSeeds.association_of(str(club))})
+	return rows
+
+
+func test_regenerated_season_audits_clean() -> void:
+	var season = _fresh("afc_access_regenerated")
+	assert_true(LeagueAfcDraw.close(season, "", "2027-28", {}), "the AFC season did not close")
+	season.save.set_date(LeagueAfcDraw.draw_date())
+	assert_true(LeagueAfcDraw.tick(season), "the 1 August draw did not regenerate AFC")
+	var audit := AfcAccessConstraints.audit()
+	assert_true(bool(audit.get("ok", false)), "the regenerated field breached %s"
+		% JSON.stringify(audit.get("breached")))
+	var champion := LeagueAfc.holder(season.save, LeagueAfc.ELITE)
+	assert_true(LeagueAfc.entrants(LeagueAfc.ELITE, LeagueAfc.LEAGUE_STAGE).has(champion),
+		"the ACLE holder %s lost its league-stage seat" % champion)
+
+
 func test_holder_borrow_moves_one_place() -> void:
 	_fresh("afc_access_borrow")
 	var rows := AfcAccessReads.members().filter(func(row: Dictionary) -> bool:

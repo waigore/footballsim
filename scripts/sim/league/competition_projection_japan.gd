@@ -21,6 +21,8 @@ static func places(rules: Dictionary) -> Dictionary:
 
 
 static func entries(season: LeagueSeason, rows: Array) -> Dictionary:
+	if CompetitionProjectionAfcLive.runs(season):
+		return CompetitionProjectionAfcLive.entries(season, "JPN", rows)
 	var spec := places(season.save.rules_for(TOP) if season != null else {})
 	var ids := CompetitionProjectionAsia.ids(rows)
 	var elite := int(spec["elite"])
@@ -37,6 +39,8 @@ static func entries(season: LeagueSeason, rows: Array) -> Dictionary:
 
 
 static func notes(season: LeagueSeason, rows: Array) -> Array:
+	if CompetitionProjectionAfcLive.runs(season):
+		return CompetitionProjectionAfcLive.notes(season, "JPN", TOP)
 	var out: Array = [DISPLAY]
 	if not CompetitionProjectionAsia.cup_on(season, CUP):
 		out.append("EMPEROR'S CUP OFF · ACL TWO PASSES TO J1 5TH")

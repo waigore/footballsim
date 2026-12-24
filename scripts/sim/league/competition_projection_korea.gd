@@ -81,6 +81,8 @@ static func slots(rules: Dictionary) -> Vector2i:
 
 
 static func entries(season: LeagueSeason, rows: Array) -> Dictionary:
+	if CompetitionProjectionAfcLive.runs(season):
+		return CompetitionProjectionAfcLive.entries(season, "KOR", rows)
 	var band := slots(season.save.rules_for(LEAGUE) if season != null else {})
 	var order := CompetitionProjectionAsia.ids(rows)
 	var out := CompetitionProjectionAsia.seeded_entries(order, band.x, band.y,
@@ -95,6 +97,8 @@ static func entries(season: LeagueSeason, rows: Array) -> Dictionary:
 
 
 static func notes(season: LeagueSeason, rows: Array) -> Array:
+	if CompetitionProjectionAfcLive.runs(season):
+		return CompetitionProjectionAfcLive.notes(season, "KOR", LEAGUE)
 	var band := slots(season.save.rules_for(LEAGUE) if season != null else {})
 	var out: Array = [BANNER]
 	if not CompetitionProjectionAsia.cup_on(season, KOREA_CUP):

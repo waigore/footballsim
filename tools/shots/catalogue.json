@@ -523,6 +523,12 @@
       "out_dir": "res://shots/ux_vlm"
     },
     {
+      "id": "competition_editor_shots",
+      "kind": "capture",
+      "group": "match",
+      "out_dir": "res://shots"
+    },
+    {
       "id": "ux_desktop_shots",
       "kind": "capture",
       "group": "match",

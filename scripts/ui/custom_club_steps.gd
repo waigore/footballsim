@@ -12,11 +12,17 @@ static var _codes: Array = []
 
 
 static func rows(draft: CustomClubDraft) -> Array:
-	var out: Array = [head("%d · %s" % [draft.step + 1, str(CustomClubDraft.STEPS[draft.step]).to_upper()])]
-	if draft.step < CustomClubDraft.STEPS.size() - 1:
+	var out := frame(draft)
+	out.append_array(_body(draft))
+	return out
+
+
+static func frame(draft: CustomClubDraft) -> Array:
+	var names := draft.steps()
+	var out: Array = [head("%d · %s" % [draft.step + 1, str(names[draft.step]).to_upper()])]
+	if draft.step < names.size() - 1:
 		for line in draft.errors_for(draft.step):
 			out.append(note(str(line), &"danger"))
-	out.append_array(_body(draft))
 	return out
 
 
