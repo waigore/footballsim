@@ -14,12 +14,10 @@ static func page(club_id: String, mode: String = "SIMPLIFIED") -> Dictionary:
 	if club.is_empty():
 		return WikiLeague.page()
 	var meta := WikiModel.repo().meta()
-	var bound := LeagueLedger.bound()
-	var active := bound and PLCompetitions.season_owns(str(club.get("competition", "")))
 	var out := _page_shell(club, club_id)
 	out["blocks"].append(WikiCompetitions.link(str(club.get("competition", ""))))
 	out["blocks"].append({"k": "chips", "items": [_manager_chip(club, club_id)]})
-	out["blocks"].append({"k": "section", "text": _record_heading(meta, bound, active)})
+	out["blocks"].append({"k": "section", "text": WikiLedger.record_label(str(meta["season_label"]))})
 	out["blocks"].append({"k": "kv", "items": _summary_items(club)})
 	out["blocks"].append_array(WikiFinalsHonours.club_blocks(club_id, str(club.get("competition", ""))))
 	WikiTeamFinance.append_blocks(out, club_id)
@@ -55,14 +53,6 @@ static func _page_shell(club: Dictionary, club_id: String) -> Dictionary:
 		"flag": EntityLabel.club_flag(club_id),
 		"blocks": [],
 	}
-
-
-static func _record_heading(meta: Dictionary, bound: bool, active: bool) -> String:
-	if not bound:
-		return WikiLedger.record_label(str(meta.get("season_label", "")))
-	if active:
-		return "SEASON  ·  IN PLAY"
-	return "SEASON  ·  NOT IN THIS SAVE"
 
 
 static func _summary_items(club: Dictionary) -> Array:

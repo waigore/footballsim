@@ -322,6 +322,83 @@ func test_cups_off_leave_the_seeded_pools_alone() -> void:
 		"a null season rebuilt the pools")
 
 
+func test_simulated_valuation_form_moves_only_after_sim_appearances() -> void:
+	var season = _open("Valuation")
+	assert_not_null(season, "the valuation save was not created")
+	var club_id := "ENG-MUN1"
+	var player_id := str(PLRepository.shared().squad(club_id)[0]["id"])
+	var before_player := PLRepository.shared().player(player_id)
+	assert_true((before_player["season"] as Dictionary).is_empty(),
+		"a pre-season player shows a real-world season line")
+	assert_true((before_player["career"] as Dictionary).is_empty(),
+		"a pre-season player shows a real-world career line")
+	var pos := str(before_player["pos"])
+	assert_eq(MarketValuation.form_mult(before_player["season"], pos), 1.0,
+		"a player with no simulated appearances has a moved form multiplier")
+	assert_ne(MarketValuation.form_mult({"apps": 4, "goals": 8, "assists": 4}, pos), 1.0,
+		"the form multiplier ignored the apps key")
+	var contract := {"end_date": "2027-06-30"}
+	var day := "2026-08-15"
+	var worth_before := MarketValuation.value(before_player, contract, day)
+	PLDatabase.execute(
+		"INSERT INTO league_player_stat (player_id, competition_id, club_id, season_index, "
+		+ "apps, goals, assists, yellow, red) VALUES (?, 'PL', ?, 0, 4, 8, 4, 1, 0);",
+		[player_id, club_id])
+	PLRepository.shared().invalidate()
+	var after_player := PLRepository.shared().player(player_id)
+	var line: Dictionary = after_player["season"]
+	assert_eq(int(line.get("matches", -1)), 4, "the season line lost its matches")
+	assert_eq(int(line.get("apps", -1)), 4, "the season line lost its apps")
+	assert_eq(int(line.get("goals", -1)), 8, "the season line lost its goals")
+	assert_eq(int(line.get("yellow", -1)), 1, "the season line lost its cards")
+	assert_eq(str(line.get("season_label", "")), season.save.season_label(),
+		"the season line lost its label")
+	assert_eq(int((after_player["career"] as Dictionary).get("matches", -1)), 4,
+		"the career line lost the live season")
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO player_season_archive (season_index, player_id, player_name, "
+		+ "competition_id, club_id, apps, goals, assists, yellow, red) "
+		+ "VALUES (0, ?, 'Archived', 'PL', ?, 2, 1, 0, 0, 0);", [player_id, club_id])
+	PLRepository.shared().invalidate()
+	var archived := PLRepository.shared().player(player_id)
+	assert_eq(int((archived["career"] as Dictionary).get("matches", -1)), 6,
+		"the career line did not add the archived season")
+	assert_eq(int((archived["season"] as Dictionary).get("matches", -1)), 4,
+		"the season line picked up an archived row")
+	var worth_after := MarketValuation.value(archived, contract, day)
+	assert_gt(worth_after, worth_before, "simulated form did not move the player's value")
+	assert_ne(MarketValuation.form_mult(archived["season"], pos), 1.0,
+		"simulated form left the multiplier neutral")
+
+
+func test_bound_repository_doors_never_read_the_snapshot() -> void:
+	var season = _open("Bound Doors")
+	assert_not_null(season, "the bound save was not created")
+	var meta := PLRepository.shared().meta()
+	for key in ["season_label", "current_date", "season_index", "name", "seed", "created_at"]:
+		assert_true(meta.has(key), "the bound meta door lost %s" % key)
+	for key in ["snapshot_date", "source", "ratings_source"]:
+		assert_false(meta.has(key), "the bound meta door exposed %s" % key)
+	assert_eq(PLRepository.shared().table("PL").size(), 20,
+		"the bound table door lost the live league")
+	assert_eq(PLRepository.shared().table("LL"), [],
+		"the bound table door fell back to table_row")
+	assert_eq(PLRepository.shared().leaders(6, "goals", "LL"), [],
+		"the bound leaders door fell back to season_stat")
+	assert_eq(PLRepository.shared().fixtures("", 8, "LL"), [],
+		"the bound fixtures door fell back to fixture")
+	assert_eq(PLRepository.shared().upcoming("", 6, "LL"), [],
+		"the bound upcoming door fell back to fixture")
+	var ll_club := str(PLRepository.shared().club_ids("LL")[0])
+	assert_true((PLRepository.shared().club(ll_club)["table"] as Dictionary).is_empty(),
+		"the bound club door fell back to table_row")
+	var bulk := PLRepository.shared().clubs_by_ids([ll_club])
+	assert_true(((bulk[ll_club] as Dictionary)["table"] as Dictionary).is_empty(),
+		"the bound bulk club door fell back to table_row")
+	assert_true(PositionRace.series(ll_club).is_empty(),
+		"the bound position race fell back to fixture")
+
+
 class FakeScreen extends RefCounted:
 	const MODE_HUB := LeagueModes.MODE_HUB
 	var season = null

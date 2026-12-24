@@ -199,8 +199,6 @@ static func _title_block(screen: WikiScreen, view: WikiChromeView, x: float, m: 
 static func _subtitle(screen: WikiScreen, view: WikiChromeView, sub_x: float, y: float) -> void:
 	var sub := str(screen.page_data.get("subtitle", ""))
 	view.label(Vector2(sub_x, y), sub, 10, false, WikiChrome.DIM)
-	if LeagueLedger.bound():
-		return
 	var snap := str(screen.page_data.get("snapshot", ""))
 	if snap == "":
 		return
@@ -245,16 +243,6 @@ static func _furniture(screen: WikiScreen, view: WikiChromeView, vp: Vector2, br
 	var hint := WikiChrome.footer_hint(screen.touch, can_open, can_scroll, strip_more)
 	if hint != "":
 		view.label(Vector2(br.position.x, vp.y - 14.0), hint, 10, false, WikiChrome.DIM)
-	if LeagueLedger.bound():
-		var today := str(WikiModel.repo().meta().get("current_date", ""))
-		if today == "":
-			return
-		var today_label := FixtureCalendar.day_label(today)
-		view.text_right(br.end.x, vp.y - 14.0, "SAVE  ·  %s" % today_label, 10, false,
-			Color(0.96, 0.78, 0.30, 0.55))
-		screen.hints.add(DateHints.strip_right(screen.f_med, today_label, br.end.x,
-			vp.y - 14.0, 10), today)
-		return
 	var snap := str(WikiModel.repo().meta().get("snapshot_date", ""))
 	var label := FixtureCalendar.day_label(snap)
 	view.text_right(br.end.x, vp.y - 14.0, "DATA  ·  %s" % label, 10, false,

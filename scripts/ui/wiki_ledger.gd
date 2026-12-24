@@ -92,6 +92,6 @@ static func club_blocks(club_id: String) -> Array:
 		})
 	if not scorers.is_empty():
 		if season_open:
-			blocks.append({"k": "section", "text": "SEASON SCORERS"})
+			blocks.append({"k": "section", "text": "IN FOOTBALLSIM  ·  SEASON SCORERS"})
 		blocks.append({"k": "table", "cols": ["SCORER", "APPS", "GOALS", "ASSISTS"], "widths": [0.46, 0.16, 0.19, 0.19], "text_cols": [0], "rows": scorers})
 	return blocks

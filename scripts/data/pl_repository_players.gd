@@ -160,7 +160,8 @@ static func _save_season_line(player_id: String) -> Dictionary:
 	if apps <= 0:
 		return {}
 	return {
-		"matches": apps, "apps": apps, "goals": int(row.get("goals", 0)),
+		"matches": apps, "apps": apps, "starts": 0, "minutes": 0,
+		"goals": int(row.get("goals", 0)),
 		"assists": int(row.get("assists", 0)), "yellow": int(row.get("yellow", 0)),
 		"red": int(row.get("red", 0)), "season_label": _save_meta_value("season_label"),
 	}
