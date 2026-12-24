@@ -116,3 +116,21 @@ func test_seeded_fuzz_agrees_with_the_oracle() -> void:
 			(broken["by_round"]["R1"] as Array).append("stranger")
 		assert_false(GeometrySourcedCupScopes.source_breaches(CUP, sources, broken["by_round"],
 			broken["clubs"]).is_empty(), "fuzz %d: a broken pool read green" % i)
+
+
+func test_a_sourced_cup_rebuilds_its_pool() -> void:
+	assert_true(LeagueCupActive.sourced(season.save).has(CUP), "the sourced cup stayed dark")
+	assert_true(LeagueCupActive.ids(season.save).has(CUP), "the active cups lost the sourced cup")
+	var out := LeagueCupPools.rebuild(season, -1, {"SCUP": "outsider"}, {})
+	assert_true(bool(out.get("ok", false)), "the pool rebuild failed")
+	assert_false((out["entries"] as Dictionary).is_empty(), "the rebuild recorded no entries")
+	assert_eq(LeagueMembership.members(CUP, "R1").size(), 14, "the pool is not fourteen")
+
+
+func test_switched_off_cups_keep_the_sourced_cup_dark() -> void:
+	season.save.put_meta("cups_off", "Atlantis")
+	assert_false(LeagueCupActive.sourced(season.save).has(CUP), "a switched-off country stayed live")
+	season.save.put_meta("cups_off", "")
+	season.save.put_meta("cups", "off")
+	assert_true(LeagueCupActive.sourced(season.save).is_empty(), "cups off still sourced a cup")
+	season.save.put_meta("cups", "on")

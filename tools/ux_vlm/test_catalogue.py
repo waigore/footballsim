@@ -81,6 +81,7 @@ NON_SEASON_SCREENS = {
     "quit-confirm",
     "custom-clubs",
     "custom-club-editor",
+    "custom-competitions",
     "encyclopedia",
 }
 
