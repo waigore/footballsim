@@ -52,7 +52,7 @@ func _clean() -> void:
 
 
 func _seed_pool() -> void:
-	LeagueCupPools.write_members([CUP], CupEntrantSources.rows(CUP, -1, {"SCUP": "outsider"}))
+	LeagueCupPools.rebuild(season, -1, {"SCUP": "outsider"}, {})
 
 
 func _ids(found: Array) -> Array:
@@ -90,9 +90,9 @@ func test_the_outsider_plant_trips_its_predicate() -> void:
 	assert_true(_ids(GeometrySourcedCupScopes.cup_breaches()).has(ID),
 		"the planted outsider was not caught")
 	_seed_pool()
-	var spl: Array = LeagueCupPoolRows.tier("SPL", -1)
+	var spl := PLDatabase.rows("SELECT id FROM club WHERE competition_id = 'SPL' ORDER BY id LIMIT 1;")
 	PLDatabase.execute("DELETE FROM competition_member WHERE competition_id = ? AND member_id = ?;",
-		[CUP, str(spl[0])])
+		[CUP, str((spl[0] as Dictionary)["id"])])
 	assert_true(_ids(GeometrySourcedCupScopes.cup_breaches()).has(ID),
 		"a dropped league club was not caught")
 
