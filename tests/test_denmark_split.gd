@@ -244,3 +244,10 @@ func test_denmark_swaps_directly_and_keeps_its_closed_floor() -> void:
 	assert_eq(int(dsl2.get("floor_places", 0)), 2, "the Betinia Liga closed floor moved")
 	var dsl: Dictionary = season.save.rules_for("DSL")
 	assert_eq(int(dsl.get("relegation_places", 0)), 2, "the Superliga bottom two moved")
+
+
+func test_the_danish_tiers_keep_their_split_settings() -> void:
+	var dsl: Dictionary = season.save.rules_for("DSL")
+	var dsl2: Dictionary = season.save.rules_for("DSL2")
+	assert_eq(int(dsl.get("split_after", 0)), 22, "the Superliga split moved off matchday 22")
+	assert_eq(int(dsl2.get("split_after", 0)), 22, "the Betinia Liga split moved off matchday 22")

@@ -201,3 +201,8 @@ func test_the_danish_tiebreak_reads_total_away_goals() -> void:
 func test_the_danish_europe_entries_read_the_superliga() -> void:
 	assert_eq(str(LeagueEuropeEntries.ASSOCIATION_LEAGUE.get("DEN", "")), "DSL",
 		"the UEFA entry builder does not read the Superliga for Denmark")
+
+
+func test_the_danish_play_off_is_registered_for_entries() -> void:
+	assert_eq(str(DanishEuropePlayoff.KEY), "europe_playoff_den",
+		"the Danish play-off payload key changed")

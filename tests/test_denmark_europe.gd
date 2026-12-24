@@ -103,6 +103,39 @@ func test_the_walkover_guest_fills_a_full_top_six_taken_set() -> void:
 		"a free field did not start at 1st")
 
 
+func test_the_finished_season_settles_the_agreed_bracket() -> void:
+	season.save.put_meta("uefa", "on")
+	var table: Array = season.record.standings.table("DSL")
+	assert_eq(table.size(), 12, "the Superliga table is not twelve clubs")
+	var bracket := DanishEuropePlayoff.build(season, "")
+	assert_false(bool(bracket.get("skipped", true)), "the play-off did not play with UEFA on")
+	var field: Array = bracket["field"]
+	assert_eq(field.size(), 2, "the play-off field is not two clubs")
+	assert_eq(int(field[0]["position"]), 4, "the host is not the highest free top-six club")
+	assert_eq(int(field[1]["position"]), 7, "the guest is not 7th")
+	assert_eq(str(field[0]["club_id"]), str(table[3]["club_id"]), "4th is not the host")
+	assert_eq(str(field[1]["club_id"]), str(table[6]["club_id"]), "7th is not the guest")
+	var tie: Dictionary = (bracket["rounds"][0]["ties"] as Array)[0]
+	assert_eq((tie["legs"] as Array).size(), 1, "the play-off is not one leg")
+	assert_eq(str(tie["legs"][0]["home"]), str(table[3]["club_id"]),
+		"the host did not host the single leg")
+	assert_eq(tie.get("winner_club_id"), bracket.get("winner_club_id"),
+		"the tie winner is not the bracket winner")
+	var again := DanishEuropePlayoff.build(season, "")
+	assert_eq(str(again["winner_club_id"]), str(bracket["winner_club_id"]),
+		"the play-off is not deterministic")
+	assert_eq(GeometryEuropeScopes.danish_faults({DanishEuropePlayoff.KEY: bracket}, ""), [],
+		"the played bracket breaches C-GEOM-08")
+	var payload := TestDenmarkMint.settle_payload(season)
+	var settled: Variant = payload.get(DanishEuropePlayoff.KEY, {})
+	assert_true(settled is Dictionary and not (settled as Dictionary).is_empty(),
+		"the season did not settle the Danish play-off")
+	assert_eq(str(EuropePlayoffs.winners(payload).get("_europe_playoff_winner_den", "")),
+		str(bracket["winner_club_id"]), "the winner is not keyed for the entries")
+	assert_eq(str(EuropePlayoffs.for_league(payload, "DSL").get("name", "")),
+		"CONFERENCE LEAGUE PLAY-OFF", "the Superliga podium misses its play-off")
+
+
 func test_the_checker_names_a_broken_danish_bracket() -> void:
 	season.save.put_meta("uefa", "on")
 	var bracket := DanishEuropePlayoff.build(season, "")
