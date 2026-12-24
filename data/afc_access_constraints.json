@@ -71,11 +71,7 @@
    "owner": "afc-access",
    "cites": [
     "C-GEOM-02"
-   ],
-   "deferred": {
-    "reason": "Tier B drives the live state and drawn fields today; driving LeagueAfcEntries.plan/regenerate across seeds lands with the entries sub-issue.",
-    "unblocked_by": 2293
-   }
+   ]
   },
   {
    "id": "C-AFC-07",
