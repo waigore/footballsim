@@ -46,12 +46,9 @@ func before_all() -> void:
 	var fresh := TestAfcMint.create("_afc_hub_fresh", 2294)
 	assert_not_null(fresh, "the fresh AFC pristine was not created")
 	TestSeasonMint.snapshot(fresh, save_path, FRESH_SNAP)
+	TestAfcMint.finish(fresh)
+	TestSeasonMint.snapshot(fresh, save_path, DONE_SNAP)
 	fresh.close()
-	var done := TestAfcMint.create("_afc_hub_done", 2294)
-	assert_not_null(done, "the finished AFC pristine was not created")
-	TestAfcMint.finish(done)
-	TestSeasonMint.snapshot(done, save_path, DONE_SNAP)
-	done.close()
 	pristine_ready = true
 
 
