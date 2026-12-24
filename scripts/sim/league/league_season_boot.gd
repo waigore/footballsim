@@ -5,21 +5,21 @@ extends RefCounted
 static func create(name: String, calendar_mode: String, _advance_mode: String = "",
 		seed: int = 0, competitions: Array = ["PL"], cups: bool = false,
 		cup_countries: Array = [], uefa: bool = false, conmebol: bool = false,
-		season_start: String = "", placements: Array = []) -> LeagueSeasonCore:
+		season_start: String = "", placements: Array = [], afc: bool = false) -> LeagueSeasonCore:
 	var job := begin_create(name, calendar_mode, "", seed, competitions, cups,
-		cup_countries, uefa, conmebol, season_start, placements)
+		cup_countries, uefa, conmebol, season_start, placements, afc)
 	return job.run_to_end() as LeagueSeasonCore
 
 
 static func begin_create(name: String, calendar_mode: String, _advance_mode: String = "",
 		seed: int = 0, competitions: Array = ["PL"], cups: bool = false,
 		cup_countries: Array = [], uefa: bool = false, conmebol: bool = false,
-		season_start: String = "", placements: Array = []) -> LeagueBusyJob:
+		season_start: String = "", placements: Array = [], afc: bool = false) -> LeagueBusyJob:
 	var ctx := {
 		"name": name, "calendar_mode": calendar_mode,
 		"seed": seed, "competitions": competitions, "cups": cups,
 		"countries": cup_countries, "uefa": uefa, "conmebol": conmebol,
-		"season_start": season_start, "placements": placements,
+		"season_start": season_start, "placements": placements, "afc": afc,
 		"built": [], "rules_map": {}, "first": "", "slug": "", "season": null,
 	}
 	var job := LeagueBusyJob.new()
@@ -45,6 +45,7 @@ static func _begin(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 	var regions := regions_of(wanted)
 	ctx["uefa"] = bool(ctx["uefa"]) and regions.has("europe")
 	ctx["conmebol"] = bool(ctx["conmebol"]) and regions.has("south_america")
+	ctx["afc"] = bool(ctx["afc"]) and regions.has("asia_oceania")
 	for i in range(wanted.size()):
 		var index := i
 		var cid := str(wanted[i])
@@ -106,6 +107,7 @@ static func _open_save(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 	job.push(func() -> Dictionary: return _restart_state(ctx, "cups"))
 	job.push(func() -> Dictionary: return _restart_state(ctx, "uefa"))
 	job.push(func() -> Dictionary: return _restart_state(ctx, "conmebol"))
+	job.push(func() -> Dictionary: return _restart_state(ctx, "afc"))
 	job.push(func() -> Dictionary: return _friendlies(ctx))
 	job.push(func() -> Dictionary: return _squads(ctx))
 	job.push(func() -> Dictionary: return _finish(ctx))
@@ -165,6 +167,7 @@ static func _meta(ctx: Dictionary) -> Dictionary:
 	save.put_meta("cups_off", ",".join(PackedStringArray(_off_countries(ctx["countries"]))))
 	save.put_meta("uefa", "on" if bool(ctx["uefa"]) else "off")
 	save.put_meta("conmebol", "on" if bool(ctx.get("conmebol", false)) else "off")
+	save.put_meta("afc", "on" if bool(ctx.get("afc", false)) else "off")
 	var start := str(ctx.get("season_start", ""))
 	if SeasonStart.valid(start):
 		save.put_meta("season_start_epoch", start)
@@ -179,6 +182,8 @@ static func _restart_state(ctx: Dictionary, kind: String) -> Dictionary:
 		LeagueCupState.start(season)
 	elif kind == "conmebol":
 		LeagueConmebolState.start(season)
+	elif kind == "afc":
+		LeagueAfcState.start(season)
 	else:
 		LeagueUefaState.start(season)
 	season.save.reload()
@@ -215,7 +220,7 @@ static func _finish(ctx: Dictionary) -> Dictionary:
 	InterestConstraints.scan("interest")
 	if not (fixed.get("conflicts", []) as Array).is_empty():
 		ctx["schedule_conflict"] = fixed.get("conflicts", [])
-	if bool(ctx["uefa"]):
+	if bool(ctx["uefa"]) or bool(ctx.get("afc", false)):
 		var earliest := PLDatabase.row(
 			"SELECT MIN(kickoff) AS d FROM league_fixture WHERE status <> 'played';")
 		if earliest.get("d", null) != null and str(earliest["d"]) < save.current_date():
@@ -296,6 +301,7 @@ static func open(slug: String) -> LeagueSeasonCore:
 	season.record.interest.force_watch()
 	LeagueCupState.start(season)
 	LeagueUefaState.start(season)
+	LeagueAfcState.start(season)
 	if save.status() != "complete" and season.record.fixtures.unplayed() == 0:
 		save.set_status("complete")
 		SeasonSettle.apply(season)
