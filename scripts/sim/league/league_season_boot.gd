@@ -304,6 +304,8 @@ static func open(slug: String) -> LeagueSeasonCore:
 	LeagueCupState.start(season)
 	LeagueUefaState.start(season)
 	LeagueAfcState.start(season)
+	season.rules_by = save.rules_by
+	season.rules = save.rules
 	if save.status() != "complete" and season.record.fixtures.unplayed() == 0:
 		save.set_status("complete")
 		SeasonSettle.apply(season)
