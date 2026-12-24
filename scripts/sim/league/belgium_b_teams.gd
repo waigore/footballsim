@@ -2,6 +2,6 @@ class_name BelgiumBTeams
 extends RefCounted
 
 
-const DROP_REASON := "SENIOR ARRIVES"
+const DROP_REASON := ReserveBTeams.BEL_LABEL
 const SECOND := "CPL"
-const META := "bel_dropped"
+const META := ReserveBTeams.BEL_META
