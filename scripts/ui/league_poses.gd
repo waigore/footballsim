@@ -38,8 +38,8 @@ func _init(screen: LeagueScreen) -> void:
 		"conmebol_layer")
 	_bind(screen.sheets.conmebol, LeagueScreen.MODE_CONMEBOL_STAGE, "stage_layout",
 		"draw_stage_chrome", "conmebol_layer")
-	_bind(screen.sheets.afc, LeagueModes.MODE_AFC, "hub_layout", "draw_hub_chrome", "afc_layer")
-	_bind(screen.sheets.afc, LeagueModes.MODE_AFC_STAGE, "stage_layout", "draw_stage_chrome",
+	_bind(screen.sheets.afc, LeagueScreen.MODE_AFC, "hub_layout", "draw_hub_chrome", "afc_layer")
+	_bind(screen.sheets.afc, LeagueScreen.MODE_AFC_STAGE, "stage_layout", "draw_stage_chrome",
 		"afc_layer")
 	_bind(screen.sheets.cups, LeagueScreen.MODE_CUPS, "cups_layout", "draw_cups_chrome", "")
 	_bind(screen.sheets.cup, LeagueScreen.MODE_CUP, "cup_layout", "draw_cup_chrome", "")

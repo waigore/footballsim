@@ -24,8 +24,6 @@ const MODE_EUROPE_DRAW := "europe_draw"
 
 const MODE_CONMEBOL := "conmebol"
 const MODE_CONMEBOL_STAGE := "conmebol_stage"
-const MODE_AFC := "afc"
-const MODE_AFC_STAGE := "afc_stage"
 
 const MODE_CUPS := "cups"
 const MODE_CUP := "cup"
