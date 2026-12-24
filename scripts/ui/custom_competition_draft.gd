@@ -68,6 +68,10 @@ func title() -> String:
 	return ("NEW COMPETITION: %s" if is_new else "EDIT COMPETITION: %s") % name
 
 
+func short_title() -> String:
+	return str(read("identity/name")).to_upper()
+
+
 func check() -> Dictionary:
 	var key := club.hash()
 	if key != _checked_key or _checked.is_empty():
