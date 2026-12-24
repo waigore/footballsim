@@ -8,15 +8,15 @@ static func rows(played_index: int, _winners: Dictionary, _runners: Dictionary) 
 		rows.append(LeagueCupPoolRows.row("SCUP", club_id, "R1", "STUB SLOT"))
 	for club_id in LeagueCupPoolRows.tier("SCH", played_index):
 		rows.append(LeagueCupPoolRows.row("SCUP", club_id, "R1", "CHAMPIONSHIP"))
-	for club_id in LeagueCupPoolRows.tier("SL1", played_index):
-		rows.append(LeagueCupPoolRows.row("SCUP", club_id, "R1", "LEAGUE ONE"))
-	for club_id in LeagueCupPoolRows.tier("SL2", played_index):
-		rows.append(LeagueCupPoolRows.row("SCUP", club_id, "R1", "LEAGUE TWO"))
 	for club_id in LeagueCupPoolRows.tier("SPL", played_index):
 		rows.append(LeagueCupPoolRows.row("SCUP", club_id, "R32", "PREMIERSHIP"))
-	var sl1 := LeagueCupPoolRows.tier("SL1", played_index)
-	for club_id in sl1.slice(0, mini(5, sl1.size())):
-		rows.append(LeagueCupPoolRows.row("SLC", club_id, "R1", "LEAGUE ONE"))
+	var tier3: Array = []
+	for row in PLDatabase.rows(
+			"SELECT id FROM club WHERE competition_id = 'SCUP' AND stub = 1 AND tier = 3 "
+			+ "ORDER BY id LIMIT 5;"):
+		tier3.append(str(row["id"]))
+	for i in range(mini(5, tier3.size())):
+		rows.append(LeagueCupPoolRows.row("SLC", str(tier3[i]), "R1", "STUB SLOT"))
 	for club_id in LeagueCupPoolRows.tier("SCH", played_index):
 		rows.append(LeagueCupPoolRows.row("SLC", club_id, "R1", "CHAMPIONSHIP"))
 	var spl := LeagueCupPoolRows.tier("SPL", played_index)
