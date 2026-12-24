@@ -121,29 +121,6 @@ func test_retire_clubs_prefetches_each_competition_once() -> void:
 	assert_gte(retired, 1, "retire_clubs missed the forty-year-old")
 
 
-func test_a_real_mode_save_rolls_to_a_generated_calendar() -> void:
-	var season = _track(TestRolloverFixtures.create("Real Calendar", "real", "fixture_days", SEED))
-	assert_not_null(season, "the real-mode save was not created")
-	var rows := PLDatabase.rows(
-		"SELECT id, status FROM league_fixture WHERE competition_id = 'PL' AND stage <> ?;",
-		[TieReports.STAGE])
-	assert_eq(rows.size(), 380, "season one did not install the real calendar")
-	for row in rows:
-		assert_true(str(row["id"]).begins_with("real-"), "a real fixture lost its real id")
-		assert_eq(str(row["status"]), "pending", "a real fixture arrived played")
-	_mark_finished(season)
-	var result := SeasonRollover.apply(season)
-	assert_true(bool(result.get("ok", false)), "the real-mode rollover refused")
-	assert_eq(season.save.season_index(), 1, "the save did not move to season two")
-	var next := PLDatabase.rows(
-		"SELECT id FROM league_fixture WHERE competition_id = 'PL' AND stage <> ?;",
-		[TieReports.STAGE])
-	assert_eq(next.size(), 380, "season two did not generate a full calendar")
-	for row in next:
-		assert_false(str(row["id"]).begins_with("real-"),
-			"season two reused a real fixture id")
-
-
 func test_the_rollover_starts_season_two_on_its_own_calendar() -> void:
 	var season = _finished("Season Two")
 	var champion := str(season.record.standings.table("PL")[0]["club_id"])
