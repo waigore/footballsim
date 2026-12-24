@@ -150,15 +150,15 @@ func test_the_asian_bands_read_the_j1_table() -> void:
 	assert_eq(str(entries["c5"]["comp"]), "ACL2", "J1 5th does not inherit ACL Two")
 	assert_false(entries.has("c6"), "J1 6th reads an Asian place")
 	var ids: Array = rows.map(func(row: Dictionary) -> String: return str(row["club_id"]))
-	assert_eq(CompetitionProjectionJapan.two_holder(ids, 4, true, "c9"), "c9",
+	assert_eq(CompetitionProjectionAsia.pass_down(ids, 4, true, "c9"), "c9",
 		"the Emperor's Cup winner lost ACL Two")
-	assert_eq(CompetitionProjectionJapan.two_holder(ids, 4, true, "c2"), "c5",
+	assert_eq(CompetitionProjectionAsia.pass_down(ids, 4, true, "c2"), "c5",
 		"a top-four winner did not pass ACL Two to J1 5th")
-	assert_eq(CompetitionProjectionJapan.two_holder(ids, 4, true, "stub"), "stub",
+	assert_eq(CompetitionProjectionAsia.pass_down(ids, 4, true, "stub"), "stub",
 		"a stub winner lost ACL Two")
-	assert_eq(CompetitionProjectionJapan.two_holder(ids, 4, true, ""), "",
+	assert_eq(CompetitionProjectionAsia.pass_down(ids, 4, true, ""), "",
 		"an undecided cup handed out ACL Two")
-	assert_eq(CompetitionProjectionJapan.two_holder(ids, 4, false, "c9"), "c5",
+	assert_eq(CompetitionProjectionAsia.pass_down(ids, 4, false, "c9"), "c5",
 		"cups off did not pass ACL Two to J1 5th")
 	var notes := CompetitionProjectionJapan.notes(null, rows)
 	assert_in(CompetitionProjectionJapan.DISPLAY, notes, "the display-only note is missing")

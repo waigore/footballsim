@@ -101,18 +101,14 @@ static func resolve(season: LeagueSeason, second: String, meta_key: String,
 
 static func _to_lower_tier(club_id: String, second: String, lower_cup: String,
 		lower_tier: int) -> void:
-	PLDatabase.execute(
-		"DELETE FROM competition_member WHERE member_kind = 'club' AND member_id = ?;",
-		[club_id])
+	LeagueMembership.clear_club(club_id)
 	if lower_cup == "":
 		PLDatabase.execute("UPDATE club SET stub = 1 WHERE id = ?;", [club_id])
 		return
 	PLDatabase.execute(
 		"UPDATE club SET competition_id = ?, stub = 1, tier = ? WHERE id = ?;",
 		[lower_cup, lower_tier, club_id])
-	PLDatabase.execute(
-		"INSERT OR REPLACE INTO competition_member (competition_id, member_kind, member_id, role) "
-		+ "VALUES (?, 'club', ?, 'R1');", [lower_cup, club_id])
+	LeagueMembership.add_roles([[lower_cup, club_id, "R1"]])
 
 
 static func _refill(season: LeagueSeason, second: String, lower_cup: String,
@@ -183,9 +179,7 @@ static func _fold(text: String) -> String:
 
 
 static func _promote(club_id: String, senior: String, second: String) -> void:
-	PLDatabase.execute(
-		"DELETE FROM competition_member WHERE member_kind = 'club' AND member_id = ?;",
-		[club_id])
+	LeagueMembership.clear_club(club_id)
 	if senior != "":
 		PLDatabase.execute(
 			"UPDATE club SET competition_id = ?, stub = 0, tier = 0, reserve_of = ? WHERE id = ?;",
