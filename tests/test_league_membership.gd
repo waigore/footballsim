@@ -139,3 +139,12 @@ func test_clear_competitions_and_drops_use_the_scoped_filters() -> void:
 	LeagueMembership.clear_competitions([DEST], false)
 	assert_eq(LeagueMembership.members(DEST, "member"), [],
 		"clear_competitions missed the all-kinds mode")
+
+
+func test_clear_drops_keeps_the_named_competitions() -> void:
+	LeagueMembership.add_roles([[COMP, "A2", "drop:R1"], [DEST, "B2", "drop:R1"]])
+	LeagueMembership.clear_drops([DEST])
+	assert_eq(LeagueMembership.members(DEST, "drop:R1"), ["B2"],
+		"clear_drops cleared a kept competition's drop")
+	assert_eq(LeagueMembership.members(COMP, "drop:R1"), [],
+		"clear_drops kept a drop outside the keep list")
