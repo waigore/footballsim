@@ -223,6 +223,38 @@ func test_pairing_edges_and_taken_guards() -> void:
 		1, "a play-off field outside its bands was not named")
 
 
+func test_season_two_danish_entrants_come_from_live_results() -> void:
+	season.save.put_meta("uefa", "on")
+	SeasonArchive.write(season, 0)
+	var table: Array = season.record.standings.table("DSL")
+	var cup := str(table[8]["club_id"])
+	var playoff := str(table[9]["club_id"])
+	var first := str(table[0]["club_id"])
+	var second := str(table[1]["club_id"])
+	var out := LeagueEuropeEntries.regenerate(season, 0,
+		{"DBP": cup, "_europe_playoff_winner_den": playoff})
+	assert_true(bool(out.get("ok", false)), "the Danish UEFA entries did not regenerate")
+	var ucl := LeagueEuropeEntries.reading(season.save, "UCL")
+	assert_true(ucl.has(first), "the Superliga champion is not in the Champions League")
+	assert_eq(str((ucl[first] as Dictionary).get("round", "")), "Q2CH",
+		"the champion entered the wrong Champions League round")
+	assert_eq(str((ucl[first] as Dictionary).get("source", "")), "DSL 1ST",
+		"the champion does not carry the league-place label")
+	var uel := LeagueEuropeEntries.reading(season.save, "UEL")
+	assert_true(uel.has(cup), "the DBU Pokalen winner is not in the Europa League")
+	assert_eq(str((uel[cup] as Dictionary).get("source", "")), "DBU POKALEN WINNER",
+		"the cup winner does not carry the cup label")
+	var uecl := LeagueEuropeEntries.reading(season.save, "UECL")
+	assert_true(uecl.has(second), "the Superliga runner-up is not in the Conference League")
+	assert_eq(str((uecl[second] as Dictionary).get("source", "")), "DSL 2ND",
+		"the runner-up does not carry the league-place label")
+	assert_true(uecl.has(playoff), "the play-off winner is not in the Conference League")
+	assert_eq(str((uecl[playoff] as Dictionary).get("kind", "")), "playoff",
+		"the play-off winner is not a play-off entry")
+	assert_eq(str((uecl[playoff] as Dictionary).get("source", "")), "ECL PLAY-OFF WINNER",
+		"the play-off winner source is wrong")
+
+
 func test_danish_jobs_and_youth_read_denmark() -> void:
 	assert_eq(str(JobMint.COUNTRY_KEYS.get("DEN", "")), "Denmark",
 		"the job mint has no Danish name pool")
