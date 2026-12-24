@@ -649,6 +649,21 @@
    "alloy": {
     "broken": "rules_split_cross_band"
    }
+  },
+  {
+   "name": "sourced_cup_outsider",
+   "expected": [
+    "C-GEOM-26"
+   ],
+   "scope": "cup",
+   "sql": [
+    {
+     "sql": "INSERT OR REPLACE INTO competition_member (competition_id, member_kind, member_id, role) SELECT 'CSC', 'club', id, 'R1' FROM club WHERE competition_id = 'PL' AND stub = 0 ORDER BY id LIMIT 1;"
+    }
+   ],
+   "alloy": {
+    "broken": "sourced_cup_outsider"
+   }
   }
  ]
 }

@@ -255,6 +255,17 @@
    ],
    "scope": "split",
    "owner": "season-geometry"
+  },
+  {
+   "id": "C-GEOM-26",
+   "text": "Sourced cups are a valid geometry: every active cup whose rules carry `entrant_sources` seats, in each source's round, every club of each league an `all_of_league` or `tier_range` source names; and every entrant of the cup is explained by a source in its round (a club of a named league, a `top_n_of_league` club of its league, an `explicit_clubs` club, a stub of the `stub_pool` nation), save at most one unexplained club per `cup_winner` slot.",
+   "tiers": [
+    "A",
+    "B",
+    "C"
+   ],
+   "scope": "cup",
+   "owner": "season-geometry"
   }
  ]
 }
