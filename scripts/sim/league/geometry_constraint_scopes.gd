@@ -12,7 +12,8 @@ static func collect(scope: String) -> Array:
 			var active := LeagueGeometryScopes.active_leagues()
 			return GeometryPyramidScopes.balance_breaches(active) \
 				+ GeometryJapanScopes.playoff_breaches(active) \
-				+ GeometryKoreaScopes.playoff_breaches(active)
+				+ GeometryKoreaScopes.playoff_breaches(active) \
+				+ GeometryLinkScopes.link_breaches(active)
 		"cup":
 			return (GeometryCupScopes.cup_breaches() + GeometryJapanScopes.cup_breaches()
 				+ GeometryKoreaScopes.cup_breaches())

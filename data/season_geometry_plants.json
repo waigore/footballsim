@@ -619,6 +619,21 @@
    "alloy": {
     "broken": "korea_cup_outsider"
    }
+  },
+  {
+   "name": "pyramid_link_refused",
+   "expected": [
+    "C-GEOM-24"
+   ],
+   "scope": "pyramid",
+   "sql": [
+    {
+     "sql": "UPDATE competition SET rules = json_set(rules, '$.link', json('{\"mode\": \"attach_below\", \"parent\": \"PL\"}')) WHERE id = 'CH';"
+    }
+   ],
+   "alloy": {
+    "broken": "pyramid_link_double_seat"
+   }
   }
  ]
 }
