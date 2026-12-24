@@ -128,6 +128,15 @@ static func _split_dividers(view: Dictionary, order: LeagueTableSort, rows: Arra
 	if rows.size() != 12:
 		return []
 	var after := int(rules.get("split_after", 0))
+	var cid := str(view.get("league_tab", ""))
+	if DanishSplit.META.has(cid):
+		var locked := not DanishSplit.locked(LeagueSave.current, cid).is_empty()
+		var upper := "CHAMPIONSHIP" if cid == "DSL" else "PROMOTION"
+		var lower := "QUALIFICATION" if cid == "DSL" else "RELEGATION"
+		var label := "%s / %s SPLIT AFTER MD %d" % [upper, lower, after]
+		if locked:
+			label = "%s (1–6) / %s (7–12)" % [upper, lower]
+		return [{"after": 6, "height": 18.0, "locked": locked, "label": label}]
 	var korea := str(rules.get("cycle", "")) == SeasonHemisphere.KOREA
 	var locked := not _split_lock(after, korea).is_empty()
 	var label := "TOP SIX / BOTTOM SIX" if locked else "TOP 6 / BOTTOM 6 SPLIT AFTER MD %d" % after

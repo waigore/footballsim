@@ -66,6 +66,40 @@ func test_danish_competition_labels_ship() -> void:
 			"%s has no narrow picker label" % cid)
 
 
+func test_the_danish_table_bands_and_legend_read_the_playoff() -> void:
+	var dsl: Dictionary = season.save.rules_for("DSL")
+	assert_eq(LeagueTableChrome.bands_for(dsl, "DSL"),
+		["ucl", "uecl", "europe_playoff", "relegation"], "the Superliga legend is wrong")
+	assert_eq(LeagueTableChrome.labels_for(LeagueTableChrome.bands_for(dsl, "DSL"), true),
+		["UCL", "UECL", "ECL PLAY-OFF", "REL"], "the Superliga phone legend is wrong")
+	var dsl2: Dictionary = season.save.rules_for("DSL2")
+	assert_eq(LeagueTableChrome.bands_for(dsl2, "DSL2"), ["promotion", "relegation"],
+		"the Betinia Liga legend is wrong")
+	assert_eq(LeagueTableChrome.labels_for(LeagueTableChrome.bands_for(dsl2, "DSL2"), true),
+		["UP", "REL"], "the Betinia Liga phone legend is wrong")
+	var zone := func(position: int) -> String:
+		return LeagueTableChrome.zone_for(
+			{"competition_id": "DSL", "position": position, "club_id": "X"}, dsl)
+	assert_eq(zone.call(1), "ucl", "1st is not in the Champions League band")
+	assert_eq(zone.call(2), "uecl", "2nd is not in the Conference League band")
+	assert_eq(zone.call(3), "europe_playoff", "3rd is not the play-off host band")
+	assert_eq(zone.call(4), "", "4th wears a European band")
+	assert_eq(zone.call(5), "", "5th wears a European band")
+	assert_eq(zone.call(6), "", "6th wears a European band")
+	assert_eq(zone.call(7), "europe_playoff", "7th is not the play-off guest band")
+	assert_eq(zone.call(8), "", "8th wears a European band")
+	assert_eq(zone.call(11), "relegation", "11th is not relegated")
+	assert_eq(zone.call(12), "relegation", "12th is not relegated")
+	var zone2 := func(position: int) -> String:
+		return LeagueTableChrome.zone_for(
+			{"competition_id": "DSL2", "position": position, "club_id": "X"}, dsl2)
+	assert_eq(zone2.call(1), "promotion", "Betinia Liga 1st is not promoted")
+	assert_eq(zone2.call(2), "promotion", "Betinia Liga 2nd is not promoted")
+	assert_eq(zone2.call(3), "", "Betinia Liga 3rd wears a promotion band")
+	assert_eq(zone2.call(11), "relegation", "Betinia Liga 11th is not in the closed floor")
+	assert_eq(zone2.call(12), "relegation", "Betinia Liga 12th is not in the closed floor")
+
+
 func test_the_table_bands_shift_with_the_danish_cup_winner() -> void:
 	var table: Array = season.record.standings.table("DSL")
 	assert_eq(DanishEuropePlayoff.band_positions(season), [3, 7],
@@ -90,6 +124,35 @@ func test_the_table_bands_shift_with_the_danish_cup_winner() -> void:
 		"the live 7th-placed cup winner did not move the guest band")
 	PLDatabase.execute(
 		"DELETE FROM cup_tie WHERE competition_id = 'DBP' AND round_id = 'F';")
+
+
+func test_the_danish_split_divider_names_each_band() -> void:
+	var rows: Array = []
+	for i in range(12):
+		rows.append({"club_id": "D%d" % i, "position": i + 1, "club_name": "D%d" % i})
+	var dsl := {"rules": LeagueRulesStore.normalize({"competition_id": "DSL"}), "league_tab": "DSL"}
+	var marks := LeagueTableView._split_dividers(dsl, LeagueTableSort.new(), rows)
+	assert_eq(marks.size(), 1, "the Superliga table lost its divider")
+	assert_eq(int((marks[0] as Dictionary).get("after", -1)), 6, "the divider is not after six")
+	assert_eq(str((marks[0] as Dictionary).get("label", "")),
+		"CHAMPIONSHIP / QUALIFICATION SPLIT AFTER MD 22", "the Superliga divider label moved")
+	var dsl2 := {"rules": LeagueRulesStore.normalize({"competition_id": "DSL2"}),
+		"league_tab": "DSL2"}
+	marks = LeagueTableView._split_dividers(dsl2, LeagueTableSort.new(), rows)
+	assert_eq(str((marks[0] as Dictionary).get("label", "")),
+		"PROMOTION / RELEGATION SPLIT AFTER MD 22", "the Betinia Liga divider label moved")
+	season.save.put_meta("split_lock_dsl", "{\"settled\":true}")
+	season.save.put_meta("split_lock_dsl2", "{\"settled\":true}")
+	marks = LeagueTableView._split_dividers(dsl, LeagueTableSort.new(), rows)
+	assert_true(bool((marks[0] as Dictionary).get("locked", false)),
+		"the Superliga divider did not read its lock")
+	assert_eq(str((marks[0] as Dictionary).get("label", "")),
+		"CHAMPIONSHIP (1–6) / QUALIFICATION (7–12)", "the locked Superliga divider label moved")
+	marks = LeagueTableView._split_dividers(dsl2, LeagueTableSort.new(), rows)
+	assert_eq(str((marks[0] as Dictionary).get("label", "")),
+		"PROMOTION (1–6) / RELEGATION (7–12)", "the locked Betinia Liga divider label moved")
+	season.save.put_meta("split_lock_dsl", "{}")
+	season.save.put_meta("split_lock_dsl2", "{}")
 
 
 func test_the_rules_projection_shows_the_danish_playoff_pair() -> void:
@@ -179,4 +242,3 @@ func test_the_danish_setup_and_windows_ship() -> void:
 		"the Danish floor picker does not read the Betinia Liga")
 	assert_true(LeagueFloors.cups_eligible("Denmark", {"Denmark": "DSL2"}),
 		"the Danish floor cannot turn its cups on")
-
