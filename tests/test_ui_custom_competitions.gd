@@ -13,6 +13,7 @@ var saves := ""
 var shell: AppShell = null
 var example: Dictionary = {}
 var club: Dictionary = {}
+var builder: Object = null
 
 
 class FakeEditor:
@@ -40,6 +41,7 @@ func before_all() -> void:
 	add_child(shell)
 	shell.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	shell.size = DESK
+	builder = shell.comps_flow.editor
 
 
 func after_all() -> void:
@@ -58,7 +60,7 @@ func before_each() -> void:
 	TestScratch.clear(clubs_folder)
 	TestScratch.clear(saves)
 	CustomClubStore.write(club)
-	shell.comps_flow.editor = null
+	shell.comps_flow.editor = builder
 	shell.size = DESK
 	shell.touch = false
 	shell.state.confirm_action = "quit"
@@ -115,27 +117,31 @@ func test_the_menu_carries_a_competitions_door_below_custom_clubs() -> void:
 	assert_false(shell.clubs.is_open(), "the clubs list opened too")
 
 
-func test_an_empty_list_invites_the_first_competition_and_adds_a_blank_league() -> void:
+func test_an_empty_list_invites_the_first_competition_into_the_builder() -> void:
 	var screen := _open()
 	assert_true(screen.doors.has("new"), "the empty state has no create door")
 	assert_eq((screen.doors["new"] as DoorButton).text, "+  CREATE YOUR FIRST COMPETITION", "the invite drifted")
 	_tap("new")
-	assert_eq(shell.screen, AppShell.SCREEN_CONFIRM, "create without a builder did not explain itself")
+	assert_eq(shell.screen, AppShell.SCREEN_COMP_EDIT, "create did not open the builder")
+	assert_true(shell.comp_wizard.is_open(), "the builder is hidden")
+	assert_eq(str(builder.draft.club["identity"]["name"]), CustomCompetitionDefaults.NAME, "the default name drifted")
 	shell.key(KEY_ESCAPE)
-	assert_eq(shell.screen, AppShell.SCREEN_COMPETITIONS, "cancel did not return to the list")
-	assert_eq(screen.competitions.size(), 0, "cancel still added a competition")
-	_tap("new")
+	assert_eq(shell.screen, AppShell.SCREEN_CONFIRM, "leaving a new draft did not ask first")
+	shell.key(KEY_ESCAPE)
+	assert_eq(shell.screen, AppShell.SCREEN_COMP_EDIT, "cancel did not resume the builder")
+	shell.key(KEY_ESCAPE)
 	shell.confirm.press("confirm")
-	assert_eq(screen.competitions.size(), 1, "the blank league was not added")
-	assert_eq(str(screen.competitions[0]["name"]), CustomCompetitionDefaults.NAME, "the default name drifted")
-	assert_false(screen.doors.has(_first("del:").replace("del:", "edit:")), "EDIT showed with no builder")
-	assert_true(shell.key(KEY_N), "N was not taken by the list")
-	shell.confirm.press("confirm")
-	assert_eq(str(screen.competitions[1]["name"]), "%s 2" % CustomCompetitionDefaults.NAME, "names collided")
+	assert_eq(shell.screen, AppShell.SCREEN_COMPETITIONS, "discard did not return to the list")
+	assert_false(shell.comp_wizard.is_open(), "the builder stayed open")
+	assert_eq(screen.competitions.size(), 0, "discarding still saved a competition")
 
 
 func test_the_editor_hook_takes_create_and_edit() -> void:
 	_write(example)
+	shell.comps_flow.editor = null
+	assert_false(_open().doors.has("edit:" + str(example["id"])), "EDIT showed with no builder")
+	_tap("new")
+	assert_eq(shell.screen, AppShell.SCREEN_COMPETITIONS, "create left the list with no builder")
 	var editor := FakeEditor.new()
 	shell.comps_flow.editor = editor
 	var screen := _open()

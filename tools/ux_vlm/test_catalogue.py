@@ -82,6 +82,7 @@ NON_SEASON_SCREENS = {
     "custom-clubs",
     "custom-club-editor",
     "custom-competitions",
+    "custom-competition-editor",
     "encyclopedia",
 }
 
