@@ -126,7 +126,6 @@ DOMAINS = {
 OWNERSHIP_PATH = ROOT / "data" / "constraint_ownership.json"
 
 CUSTOM_MODULES = {
-    "season-geometry": "domain_season_geometry",
     "league-setup": "domain_league_setup",
 }
 
