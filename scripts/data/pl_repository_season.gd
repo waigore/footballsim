@@ -10,6 +10,19 @@ static func shared() -> PLRepositorySeason:
 	return _season_shared
 
 
+func meta() -> Dictionary:
+	var out := {}
+	if LeagueLedger.bound():
+		for row in PLDatabase.rows(
+				"SELECT key, value FROM save_meta WHERE key IN "
+				+ "('season_label', 'current_date', 'season_index', 'name', 'seed', 'created_at');"):
+			out[str(row["key"])] = str(row["value"])
+		return out
+	for row in PLDatabase.rows("SELECT key, value FROM metadata;"):
+		out[str(row["key"])] = str(row["value"])
+	return out
+
+
 func table(competition_id: String = "") -> Array:
 	if LeagueLedger.bound():
 		if competition_id == "" or PLCompetitions.season_owns(competition_id):

@@ -12,30 +12,25 @@ static func page(competition_id: String) -> Dictionary:
 	var bound := LeagueLedger.bound()
 	var stage := LeagueCupState.stage(competition_id) if bound else ""
 	var honour := LeagueCupState.honours(competition_id) if bound else {}
-	var shell := {"page": WikiModel.CUP, "id": competition_id, "title": name.to_upper(),
+	var out := {
+		"page": WikiModel.CUP, "id": competition_id, "title": name.to_upper(),
 		"eyebrow": "%s  ·  %s" % [str(comp.get("short_name", name)).to_upper(), season],
-		"subtitle": subtitle(competition_id, stage, honour),
-		"accent": Color(ACCENT), "blocks": []}
-	var out := shell
-	if not bound:
-		out["snapshot"] = str(PLRepository.shared().meta().get("snapshot_date", ""))
-	_append_body(out, competition_id, stage, honour, bound)
-	return out
-
-
-static func _append_body(out: Dictionary, competition_id: String, stage: String,
-		honour: Dictionary, bound: bool) -> void:
+		"subtitle": subtitle(competition_id, stage, honour, bound),
+		"snapshot": str(PLRepository.shared().meta().get("snapshot_date", "")),
+		"accent": Color(ACCENT), "blocks": [],
+	}
 	out["blocks"].append(WikiCompetitions.index(competition_id))
 	out["blocks"].append({"k": "kv", "items": facts(competition_id, stage, honour, bound)})
 	out["blocks"].append({"k": "section", "text": "THE DRAW"})
 	out["blocks"].append({"k": "note", "text": draw_note(competition_id, stage)})
 	if not bound:
 		_append_unbound_notes(out)
-		return
+		return out
 	_append_bracket(out, competition_id)
 	_append_fixtures_ahead(out, competition_id)
 	_append_results(out, competition_id)
 	out["blocks"].append({"k": "note", "text": "A CUP HAS NO TABLE  ·  ITS STANDING IS ITS BRACKET"})
+	return out
 
 
 static func _append_unbound_notes(out: Dictionary) -> void:

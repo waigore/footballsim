@@ -11,19 +11,16 @@ static func strip() -> bool:
 	var changed := false
 	PLDatabase.transaction("BEGIN TRANSACTION;")
 	for table in BANNED_TABLES:
-		if PLDatabase.table_exists(table):
-			PLDatabase.execute("DROP TABLE IF EXISTS %s;" % table)
+		if _drop_table(table):
 			changed = true
-	if PLDatabase.table_exists("metadata"):
-		var marks := PackedStringArray()
-		for _i in range(BANNED_META.size()):
-			marks.append("?")
-		var where := ",".join(marks)
-		var present := int(PLDatabase.row(
-			"SELECT COUNT(*) AS n FROM metadata WHERE key IN (%s);" % where,
-			BANNED_META).get("n", 0))
-		if present > 0:
-			PLDatabase.execute("DELETE FROM metadata WHERE key IN (%s);" % where, BANNED_META)
+	if _has("metadata"):
+		var before := int(PLDatabase.row(
+			"SELECT COUNT(*) AS n FROM metadata WHERE key IN "
+			+ "('snapshot_date', 'source', 'ratings_source');").get("n", 0))
+		if before > 0:
+			PLDatabase.execute(
+				"DELETE FROM metadata WHERE key IN "
+				+ "('snapshot_date', 'source', 'ratings_source');")
 			changed = true
 	PLDatabase.transaction("COMMIT;")
 	if changed:
@@ -31,14 +28,30 @@ static func strip() -> bool:
 	return changed
 
 
+static func _drop_table(table: String) -> bool:
+	if not PLDatabase.table_exists(table):
+		return false
+	return PLDatabase.execute("DROP TABLE IF EXISTS %s;" % table)
+
+
+static func _has(table: String) -> bool:
+	return PLDatabase.table_exists(table)
+
+
 static func banned_present() -> Dictionary:
+	var seen := {}
+	for row in PLDatabase.rows("SELECT name FROM sqlite_master WHERE type = 'table';"):
+		seen[str(row.get("name", ""))] = true
 	var tables: Array = []
 	for table in BANNED_TABLES:
-		if PLDatabase.table_exists(table):
+		if seen.has(table):
 			tables.append(table)
+	var keys := {}
+	if seen.has("metadata"):
+		for row in PLDatabase.rows("SELECT key FROM metadata;"):
+			keys[str(row.get("key", ""))] = true
 	var meta: Array = []
-	if PLDatabase.table_exists("metadata"):
-		for key in BANNED_META:
-			if not PLDatabase.row("SELECT key FROM metadata WHERE key = ?;", [key]).is_empty():
-				meta.append(key)
+	for key in BANNED_META:
+		if keys.has(key):
+			meta.append(key)
 	return {"tables": tables, "meta": meta}

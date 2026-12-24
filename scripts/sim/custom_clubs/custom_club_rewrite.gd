@@ -117,9 +117,17 @@ static func _excise(slot: String) -> Array:
 	for row in PLDatabase.rows("SELECT id FROM player WHERE club_id = ?;", [slot]):
 		removed.append(str(row["id"]))
 	var owned := "(SELECT id FROM player WHERE club_id = ?)"
-	for table in STAT_TABLES:
-		if PLDatabase.table_exists(table):
-			PLDatabase.execute("DELETE FROM %s WHERE player_id IN %s;" % [table, owned], [slot])
+	if PLDatabase.table_exists("league_player_stat"):
+		PLDatabase.execute("DELETE FROM league_player_stat WHERE player_id IN %s;" % owned,
+			[slot])
+	if PLDatabase.table_exists("player_season_archive"):
+		PLDatabase.execute("DELETE FROM player_season_archive WHERE player_id IN %s;" % owned,
+			[slot])
+	if PLDatabase.table_exists("player_history"):
+		PLDatabase.execute("DELETE FROM player_history WHERE player_id IN %s;" % owned,
+			[slot])
+	if PLDatabase.table_exists("player_form"):
+		PLDatabase.execute("DELETE FROM player_form WHERE player_id IN %s;" % owned, [slot])
 	PLDatabase.execute("DELETE FROM player WHERE club_id = ?;", [slot])
 	return removed
 
