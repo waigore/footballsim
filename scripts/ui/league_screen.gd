@@ -39,6 +39,8 @@ const MODE_EUROPE_DRAW := LeagueModes.MODE_EUROPE_DRAW
 
 const MODE_CONMEBOL := LeagueModes.MODE_CONMEBOL
 const MODE_CONMEBOL_STAGE := LeagueModes.MODE_CONMEBOL_STAGE
+const MODE_AFC := LeagueModes.MODE_AFC
+const MODE_AFC_STAGE := LeagueModes.MODE_AFC_STAGE
 
 const MODE_CUPS := LeagueModes.MODE_CUPS
 const MODE_CUP := LeagueModes.MODE_CUP
