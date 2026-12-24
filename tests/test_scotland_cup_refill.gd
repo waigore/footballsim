@@ -57,11 +57,17 @@ func _clean() -> void:
 func test_the_second_season_pool_refills() -> void:
 	var rows := LeagueCupPoolRows.for_country("Scotland", 0, {}, {})
 	var roles := {}
+	var mixes := {}
 	var seen := {}
 	for row in rows:
 		var key := "%s:%s" % [str(row["comp"]), str(row["role"])]
 		roles[key] = int(roles.get(key, 0)) + 1
 		var club := str(row["club"])
+		var own := str(PLDatabase.row(
+			"SELECT competition_id FROM club WHERE id = ?;", [club]).get("competition_id", ""))
+		var mix: Dictionary = mixes.get(key, {})
+		mix[own] = int(mix.get(own, 0)) + 1
+		mixes[key] = mix
 		var unique := "%s:%s" % [str(row["comp"]), club]
 		assert_false(seen.has(unique), "%s enters %s twice" % [club, str(row["comp"])])
 		seen[unique] = true
@@ -69,3 +75,11 @@ func test_the_second_season_pool_refills() -> void:
 	assert_eq(int(roles.get("SCUP:R32", 0)), 12, "the refill's round of 32 is not twelve")
 	assert_eq(int(roles.get("SLC:R1", 0)), 22, "the refill's League Cup is not twenty-two")
 	assert_eq(int(roles.get("SLC:R16", 0)), 5, "the refill's byes are not five")
+	assert_eq(mixes.get("SCUP:R1", {}), {"SCUP": 10, "SCH": 10, "SL1": 10, "SL2": 10},
+		"the refill's opening round is not the four agreed tiers")
+	assert_eq(mixes.get("SCUP:R32", {}), {"SPL": 12},
+		"the refill's round of 32 is not the twelve Premiership clubs")
+	assert_eq(mixes.get("SLC:R1", {}), {"SL1": 5, "SCH": 10, "SPL": 7},
+		"the refill's League Cup is not the agreed real-club mix")
+	assert_eq(mixes.get("SLC:R16", {}), {"SPL": 5},
+		"the refill's byes are not five Premiership clubs")
