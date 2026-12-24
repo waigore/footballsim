@@ -54,6 +54,8 @@ static func for_country(country: String, played_index: int, winners: Dictionary,
 			return LeagueCupPoolGreece.stagger(LeagueCupPoolGreece.CZECHIA, played_index)
 		"Austria":
 			return LeagueCupPoolGreece.stagger(LeagueCupPoolGreece.AUSTRIA, played_index)
+		"Denmark":
+			return LeagueCupPoolDenmark.rows(played_index, winners, runners)
 		"Japan":
 			return LeagueCupPoolJapan.rows(played_index)
 		"South Korea":
