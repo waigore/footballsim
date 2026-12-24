@@ -6,13 +6,13 @@ const SCOTTISH := "scottish_playoff"
 const NORWAY := "norway_step_ladder"
 const PLANS := {
 	SCOTTISH: {
-		"second": "SCH", "top": "SPL", "ladder": [3, 2, 1],
-		"names": ["QUARTER-FINAL", "SEMI-FINAL"], "sizes": [4, 12], "top_index": 10,
+		"ladder": [3, 2, 1],
+		"names": ["QUARTER-FINAL", "SEMI-FINAL"],
 		"rung": {"penalties": true},
 	},
 	NORWAY: {
-		"second": "OBO", "top": "ELS", "ladder": [5, 4, 3, 2],
-		"names": ["ROUND 1", "ROUND 2", "ROUND 3"], "sizes": [6, 14], "top_index": 13,
+		"ladder": [5, 4, 3, 2],
+		"names": ["ROUND 1", "ROUND 2", "ROUND 3"],
 		"rung": {"legs": 1, "penalties": true},
 	},
 }
@@ -25,9 +25,7 @@ static func format(rules: Dictionary) -> bool:
 static func runs(season: LeagueSeason, competition_id: String, playoff_format: String) -> bool:
 	if not PLANS.has(playoff_format):
 		return false
-	var plan: Dictionary = PLANS[playoff_format]
-	return LeaguePlayoffGate.pair_runs(season, competition_id, str(plan["second"]),
-		str(plan["top"]))
+	return LeaguePlayoffGate.above_runs(season, competition_id)
 
 
 static func build(season: LeagueSeason, competition_id: String, rules: Dictionary) -> Dictionary:
@@ -36,18 +34,26 @@ static func build(season: LeagueSeason, competition_id: String, rules: Dictionar
 	var playoff_format := str(rules["playoff_format"])
 	if not runs(season, competition_id, playoff_format):
 		return {}
-	return _ladder(season, playoff_format, PLANS[playoff_format])
+	return _ladder(season, competition_id, playoff_format, PLANS[playoff_format])
 
 
-static func _ladder(season: LeagueSeason, playoff_format: String, plan: Dictionary) -> Dictionary:
-	var second := str(plan["second"])
-	var top := str(plan["top"])
+static func _ladder(season: LeagueSeason, competition_id: String, playoff_format: String,
+		plan: Dictionary) -> Dictionary:
+	var second := competition_id
+	var top := LeagueTiers.above(second)
 	var ladder: Array = plan["ladder"]
 	var names: Array = plan["names"]
-	var sizes: Array = plan["sizes"]
 	var table: Array = season.record.standings.table(second)
 	var top_table: Array = season.record.standings.table(top)
-	if table.size() < int(sizes[0]) or top_table.size() < int(sizes[1]):
+	var lowest := 0
+	for seat in ladder:
+		lowest = maxi(lowest, int(seat))
+	if table.size() <= lowest or top_table.is_empty():
+		return {}
+	var top_rules := season.save.rules_for(top)
+	var top_index := int(top_rules.get("clubs", top_table.size())) \
+		- int(top_rules.get("relegation_places", 1)) - 1
+	if top_index < 0 or top_index >= top_table.size():
 		return {}
 	var climber := LeagueTie.seed_at(table, int(ladder[0]))
 	var rounds: Array = []
@@ -57,7 +63,7 @@ static func _ladder(season: LeagueSeason, playoff_format: String, plan: Dictiona
 			plan["rung"])
 		climber = LeagueTie.side_of([higher, climber], tie)
 		rounds.append({"name": str(names[i - 1]), "ties": [tie]})
-	var defender := LeagueTie.seed_at(top_table, int(plan["top_index"]))
+	var defender := LeagueTie.seed_at(top_table, top_index)
 	var final := LeagueTie.two_legs(season, top, "FINAL", defender, climber, {"penalties": true})
 	rounds.append({"name": "FINAL", "ties": [final]})
 	var winner := str(final["winner_club_id"])
