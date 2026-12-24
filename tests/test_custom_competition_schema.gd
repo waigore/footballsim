@@ -16,6 +16,11 @@ func before_all() -> void:
 	example = JSON.parse_string(FileAccess.get_file_as_string(EXAMPLE))
 	club_id = str((JSON.parse_string(FileAccess.get_file_as_string(CLUB)) as Dictionary)["id"])
 	ctx = CustomCompetitionSchema.context({"custom_clubs": {club_id: true}})
+	TestCustomCompetitionFixture.setup()
+
+
+func after_all() -> void:
+	TestCustomCompetitionFixture.teardown()
 
 
 func _comp() -> Dictionary:
@@ -464,3 +469,170 @@ func test_the_catalogue_can_be_swapped_and_rebuilt() -> void:
 	assert_eq(CustomCompetitionCatalogue.tier_index(shipped, "UCL"), -1)
 	assert_false(CustomCompetitionCatalogue.is_bottom(shipped, "UCL"))
 	assert_true(CustomCompetitionCatalogue.is_bottom(shipped, "NL"))
+
+
+func test_invalid_custom_configurations_are_rejected() -> void:
+	TestCustomCompetitionFixture.setup()
+	var r: Dictionary = TestCustomCompetitionFixture.invalid_cases()
+	assert_true(bool(r.get("twin_failed", false)), "two attaches to NL were accepted")
+	assert_true(str(r.get("twin_error", "")).contains("both attach below"),
+		str(r.get("twin_error", "")))
+	assert_true(bool(r.get("claim_failed", false)),
+		"a claim on an active shipped league was accepted")
+	assert_true(str(r.get("claim_error", "")).contains("still active"),
+		str(r.get("claim_error", "")))
+
+
+func test_a_custom_club_cannot_also_be_placed() -> void:
+	TestCustomCompetitionFixture.setup()
+	var r: Dictionary = TestCustomCompetitionFixture.exclusivity_case()
+	assert_true(bool(r.get("failed", false)), "the double-used custom club was accepted")
+	assert_true(str(r.get("error", "")).contains("already plays in a custom competition"),
+		str(r.get("error", "")))
+
+
+func test_load_check_blocks_missing_and_notices_edited_competitions() -> void:
+	TestCustomCompetitionFixture.setup()
+	assert_eq(CustomCompetitionLoadCheck.drift_notice([]), "", "an empty notice was not empty")
+	assert_true(CustomCompetitionLoadCheck.drift_notice(["Border League"]).contains(
+		"Border League"), "the drift notice dropped the name")
+	var r: Dictionary = TestCustomCompetitionFixture.load_case()
+	assert_true(bool(r.get("created", false)), str(r.get("error", "")))
+	if not bool(r.get("created", false)):
+		return
+	assert_eq(r.get("drift", []), ["Border League"], "the drift notice lost the name")
+	assert_eq(str(r.get("row_name", "")), "Border League", "the drifted file rewrote the save")
+	assert_true(bool(r.get("dismissed", false)), "the notice did not dismiss")
+	assert_true(bool(r.get("missing_rejected", false)), "a missing competition file still opened")
+	assert_true(str(r.get("missing_error", "")).contains("Border League"),
+		str(r.get("missing_error", "")))
+	assert_true(str(r.get("missing_error", "")).contains("is missing"),
+		str(r.get("missing_error", "")))
+
+
+func test_seeded_dynamic_fuzz_keeps_c_setup_13() -> void:
+	assert_true(CustomCompetitionAudit.dynamic_problems({"links": []}).is_empty(),
+		"an empty dynamic case raised a breach")
+	assert_true(bool(CustomCompetitionSelection.prepare([], []).get("ok", false)),
+		"an empty selection was not accepted")
+	var failures: Array = TestCustomCompetitionFixture.dynamic_fuzz()
+	assert_eq(failures.size(), 0, str(failures))
+
+
+func test_seeded_load_fuzz_keeps_c_setup_14() -> void:
+	var failures: Array = TestCustomCompetitionFixture.load_fuzz()
+	assert_eq(failures.size(), 0, str(failures))
+
+
+func test_the_runtime_audit_keeps_c_setup_13_clean() -> void:
+	TestCustomCompetitionFixture.setup()
+	var ids: Array = TestCustomCompetitionFixture.runtime_audit()
+	assert_false(ids.has("C-SETUP-13"), str(ids))
+
+
+func test_catalog_and_load_helpers_cover_their_branches() -> void:
+	TestCustomCompetitionFixture.setup()
+	assert_eq(CustomCompetitionFixtures.group_split("", {"groups": 2}).size(), 2,
+		"an empty group split lost a group")
+	var group_fixtures := CustomCompetitionFixtures._group_fixtures("custom:g", {
+		"groups": 2, "season_start": "2026-08-08", "season_end": "2027-05-22",
+		"matchdays": 4}, 7, [["ENG-ARS1", "ENG-AVL1"], ["ENG-BHA1", "ENG-BOU1"]])
+	assert_true(group_fixtures.size() >= 4, "the group fixture builder lost its rounds")
+	assert_eq(CustomCompetitionCatalog.custom_id("custom:abc"), "abc", "custom id drifted")
+	assert_eq(CustomCompetitionCatalog.internal_id("abc"), "custom:abc", "internal id drifted")
+	assert_true(CustomCompetitionCatalog.is_custom("custom:abc"), "a custom prefix was missed")
+	assert_false(CustomCompetitionCatalog.is_custom("PL"), "a shipped id looked custom")
+	assert_true(CustomCompetitionCatalog.installed_entries(null).is_empty(),
+		"a null save has installed entries")
+	assert_true(CustomCompetitionCatalog.installed_ids(null).is_empty(),
+		"a null save has installed ids")
+	assert_true(CustomCompetitionCatalog.installed_club_ids(null).is_empty(),
+		"a null save has installed clubs")
+	assert_true(CustomCompetitionCatalog.referencing("").is_empty(), "a blank id has saves")
+	assert_eq(CustomCompetitionLoadCheck.judge({}, {"ok": false}), "blocked",
+		"an unreadable file was not blocked")
+	assert_eq(CustomCompetitionLoadCheck.reason({"errors": ["missing file is missing"]}),
+		"is missing", "the reason dropped the missing hint")
+	assert_eq(CustomCompetitionLoadCheck.reason({"errors": []}), "its id does not match this save",
+		"a blank error list did not explain the id mismatch")
+	assert_true(CustomCompetitionLoadCheck.message([{"kind": "competition",
+		"competition_name": "X", "path": "p", "reason": "is missing"}]).contains(
+		"custom competition"), "the message dropped its noun")
+	assert_true(CustomCompetitionLoadCheck.drift_notice(["A"]).contains("was edited"),
+		"a one-file drift notice used the wrong verb")
+	assert_true(CustomCompetitionLoadCheck.entries(null).is_empty(), "a null save has entries")
+
+
+func test_selection_helpers_cover_error_and_conflict_paths() -> void:
+	TestCustomCompetitionFixture.setup()
+	var bad_kind := CustomCompetitionSelection.prepare([123], ["PL"])
+	assert_false(bool(bad_kind.get("ok", false)), "a numeric selection was accepted")
+	var missing := {"id": "11111111-1111-4111-8111-111111111111", "format": "custom-competition",
+		"version": 1, "kind": "league", "identity": {"name": "M", "short": "M", "code": "M",
+			"country": "Italy"}, "link": {"mode": "attach_below",
+			"parent": "custom:22222222-2222-4222-8222-222222222222"}}
+	var cascaded := CustomCompetitionSelection.prepare([{"doc": missing}], ["SB"])
+	assert_false(bool(cascaded.get("ok", false)), "a missing custom parent was accepted")
+	var bad_doc: Dictionary = TestCustomCompetitionFixture.example.duplicate(true)
+	bad_doc["identity"]["code"] = "x"
+	var invalid := CustomCompetitionSelection.prepare([{"doc": bad_doc}], ["NL"])
+	assert_false(bool(invalid.get("ok", false)), "an invalid document was accepted")
+	var provided := CustomCompetitionSelection.prepare(
+		[{"doc": TestCustomCompetitionFixture.example.duplicate(true)}], ["NL"])
+	assert_true(bool(provided.get("ok", false)), str(provided.get("error", "")))
+	var first := CustomCompetitionTemplates.from_competition("SB",
+		{"mode": "replace_tier", "replaces": "SB"}, 1)
+	first["id"] = "33333333-3333-4333-8333-333333333333"
+	var second := CustomCompetitionTemplates.from_competition("SB",
+		{"mode": "replace_tier", "replaces": "SB"}, 2)
+	second["id"] = "44444444-4444-4444-8444-444444444444"
+	var replaced := CustomCompetitionSelection.prepare(
+		[{"doc": first}, {"doc": second}], ["SA"])
+	assert_false(bool(replaced.get("ok", false)), "two replacements were accepted")
+	assert_true(str(replaced.get("error", "")).contains("both replace"),
+		str(replaced.get("error", "")))
+	var attached := CustomCompetitionTemplates.from_competition("SB",
+		{"mode": "attach_below", "parent": "SB"}, 3)
+	attached["id"] = "55555555-5555-4555-8555-555555555555"
+	var clash := CustomCompetitionSelection.prepare(
+		[{"doc": first}, {"doc": attached}], ["SA"])
+	assert_false(bool(clash.get("ok", false)), "an attach to a replaced tier was accepted")
+
+
+func test_dynamic_audit_covers_every_rule_branch() -> void:
+	var base := {"shipped": ["PL", "NL"], "links": [{"competition_id": "custom:A",
+		"mode": "attach_below", "parent": "NL"}], "rules": {"NL": {"relegation_places": 2},
+		"custom:A": {"promotion_places": 2}},
+		"clubs": [{"club_id": "C1", "competition_id": "custom:A"},
+			{"club_id": "C2", "competition_id": "custom:A", "mode": "dual"}],
+		"custom_clubs": [{"custom_club_id": "U1", "competition_id": "custom:A"}],
+		"rollover": {"before": {"NL": 20}, "after": {"NL": 20}}}
+	assert_true(CustomCompetitionAudit.dynamic_problems(base).is_empty(), "a clean case failed")
+	var unknown := base.duplicate(true)
+	(unknown["links"] as Array).append({"competition_id": "custom:B", "mode": "sideways"})
+	assert_false(CustomCompetitionAudit.dynamic_problems(unknown).is_empty(),
+		"an unknown link mode was accepted")
+	var loop := base.duplicate(true)
+	loop["links"] = [{"competition_id": "custom:A", "mode": "attach_below",
+		"parent": "custom:B"}, {"competition_id": "custom:B", "mode": "attach_below",
+		"parent": "custom:A"}]
+	assert_true(str(CustomCompetitionAudit.dynamic_problems(loop)).contains("loops"),
+		"a pyramid cycle was accepted")
+	var clash := base.duplicate(true)
+	clash["links"] = [{"competition_id": "custom:A", "mode": "replace_tier",
+		"replaces": "NL"}, {"competition_id": "custom:B", "mode": "attach_below",
+		"parent": "NL"}]
+	assert_true(str(CustomCompetitionAudit.dynamic_problems(clash)).contains("attaches below"),
+		"an attach to a replaced tier was accepted")
+	var tilted := base.duplicate(true)
+	(tilted["rules"]["NL"] as Dictionary)["relegation_places"] = 4
+	assert_true(str(CustomCompetitionAudit.dynamic_problems(tilted)).contains("promotes"),
+		"an unbalanced boundary was accepted")
+	var doubled := base.duplicate(true)
+	doubled["placements"] = [{"custom_club_id": "U1", "slot_id": "ENG-ARS1"}]
+	assert_true(str(CustomCompetitionAudit.dynamic_problems(doubled)).contains("placement"),
+		"a custom club used twice was accepted")
+	var lost := base.duplicate(true)
+	lost["rollover"] = {"before": {"NL": 20}, "after": {}}
+	assert_false(CustomCompetitionAudit.dynamic_problems(lost).is_empty(),
+		"a league lost at rollover was accepted")

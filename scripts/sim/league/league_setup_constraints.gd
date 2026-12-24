@@ -19,6 +19,8 @@ const ID_EXCISION := "C-SETUP-09"
 const ID_LOAD := "C-SETUP-10"
 const ID_COMPETITION := "C-SETUP-11"
 const ID_ISOLATION := "C-SETUP-12"
+const ID_DYNAMIC := "C-SETUP-13"
+const ID_COMPETITION_LOAD := "C-SETUP-14"
 
 static var assert_on_breach := false
 
@@ -36,11 +38,54 @@ static func scan(scope: String, ctx: Dictionary = {}) -> Dictionary:
 	found.append_array(_statures(ctx))
 	found.append_array(_placements(ctx.get("placement_cases", [])))
 	found.append_array(_excision(ctx.get("excision", {})))
-	found.append_array(_load_cases(ctx.get("load_cases", [])))
+	var loads: Array = (ctx.get("load_cases", []) as Array).duplicate()
+	if ctx.get("competition_load_cases") is Array:
+		loads.append_array(ctx["competition_load_cases"])
+	found.append_array(_load_cases(loads))
 	found.append_array(_custom_competitions(ctx.get("custom_competitions", []),
 		ctx.get("custom_club_ids", {})))
+	found.append_array(_dynamic_cases(ctx))
 	found.append_array(_save_isolation(ctx))
 	return _finish(scope, found)
+
+
+static func _dynamic_cases(ctx: Dictionary) -> Array:
+	var found: Array = []
+	var cases: Array = []
+	for key in ["custom_install_cases", "install_cases", "pyramid_cases",
+			"dynamic_pyramid_cases", "custom_competition_cases"]:
+		if ctx.get(key) is Array:
+			cases.append_array(ctx[key])
+	for raw in cases:
+		if not raw is Dictionary:
+			continue
+		for problem in CustomCompetitionAudit.dynamic_problems(raw):
+			found.append(breach(ID_DYNAMIC, str(problem)))
+	return found
+
+
+static func _competition_load_case(case: Dictionary) -> Array:
+	var found: Array = []
+	var entry: Dictionary = case.get("entry", {})
+	var read: Dictionary = case.get("read", {})
+	var comp: Dictionary = read.get("competition", {}) if read.get("competition") is Dictionary \
+		else {}
+	var want := CustomCompetitionLoadCheck.CLEAN
+	var same := str(comp.get("id", "")) == str(entry.get("custom_competition_id", ""))
+	if not bool(read.get("ok", false)) or not same:
+		want = CustomCompetitionLoadCheck.BLOCKED
+	elif str(read.get("fingerprint", "")) != str(entry.get("fingerprint", "")):
+		want = CustomCompetitionLoadCheck.DRIFT
+	var name := str(entry.get("competition_name", ""))
+	if str(case.get("verdict", "")) != want:
+		found.append(breach(ID_COMPETITION_LOAD, "%s loaded as %s, should be %s" % [name,
+			str(case.get("verdict", "")), want]))
+	if bool(case.get("mutated", false)):
+		found.append(breach(ID_COMPETITION_LOAD, "loading %s changed the save" % name))
+	if want == CustomCompetitionLoadCheck.BLOCKED \
+			and not str(case.get("message", "")).contains(name):
+		found.append(breach(ID_COMPETITION_LOAD, "the blocked load does not name %s" % name))
+	return found
 
 
 static func _save_isolation(ctx: Dictionary) -> Array:
@@ -119,6 +164,9 @@ static func _load_cases(cases: Array) -> Array:
 	for raw in cases:
 		var case: Dictionary = raw if raw is Dictionary else {}
 		var entry: Dictionary = case.get("entry", {})
+		if entry.has("custom_competition_id") or case.get("kind") == "competition":
+			found.append_array(_competition_load_case(case))
+			continue
 		var read: Dictionary = case.get("read", {})
 		var club: Dictionary = read.get("club", {}) if read.get("club") is Dictionary else {}
 		var want := CustomClubLoadCheck.CLEAN
@@ -161,7 +209,8 @@ static func _stature_case(case: Dictionary, span: Array) -> Array:
 	var stature := str(club.get("stature", ""))
 	var cid := str(case.get("competition_id", "PL"))
 	var clubs := int(case.get("clubs", 20))
-	var defaults := CustomClubStature.computed(stature, CustomClubStature.capacity(stature), cid, clubs)
+	var defaults := CustomClubStature.computed(stature,
+		CustomClubStature.capacity(stature), cid, clubs)
 	var env := CustomClubStature.envelope(cid, clubs, int(span[0]), int(span[1]))
 	var expected := CustomClubStature.finances(club, cid, clubs)
 	var overrides: Dictionary = club.get("finance_overrides", {}) \
@@ -308,7 +357,8 @@ static func registry_counts() -> Dictionary:
 
 static func checked_ids() -> Array:
 	return [ID_REGION, ID_FLOOR, ID_CUPS, ID_START, ID_CONTINENTAL, ID_CUSTOM,
-		ID_STATURE, ID_PLACEMENT, ID_EXCISION, ID_LOAD, ID_COMPETITION, ID_ISOLATION]
+		ID_STATURE, ID_PLACEMENT, ID_EXCISION, ID_LOAD, ID_COMPETITION, ID_ISOLATION, ID_DYNAMIC,
+		ID_COMPETITION_LOAD]
 
 
 static func _finish(scope: String, found: Array) -> Dictionary:

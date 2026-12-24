@@ -35,7 +35,7 @@ match_engine = ["attrs", "shared", "match", "jobs"]
 commentary = ["match_engine"]
 goal = ["commentary", "match_engine"]
 league = ["attrs", "shared", "goal", "market", "match_engine", "jobs", "development",
-	"custom_clubs"]
+	"custom_clubs", "custom_competitions"]
 market = ["shared"]
 jobs = ["shared", "market"]
 development = ["shared", "market"]
