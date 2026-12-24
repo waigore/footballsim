@@ -7,6 +7,7 @@ static func move(season: LeagueSeason, from_date: String, to_date: String) -> bo
 		return false
 	season.save.set_date(to_date)
 	season.save.set_matchday(season.matchday_of(to_date))
+	LeagueAfcDraw.tick(season)
 	SeasonAvailability.day_tick(from_date, to_date)
 	SeasonCondition.day_tick(from_date, to_date)
 	AvailabilityConstraints.after_move()

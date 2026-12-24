@@ -1300,6 +1300,8 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		await _maybe("quit-confirm", _quit_confirm)
 		await _maybe("custom-clubs", _custom_clubs)
 		await _maybe("custom-club-editor", _club_editor)
+		await _maybe("custom-competitions", _custom_competitions)
+		await _maybe("custom-competition-editor", _competition_editor)
 		await _maybe("fixture-picker", _picker)
 		await _maybe("pre-match", _pre_match)
 		await _maybe("match-hud", _match_hud)
@@ -1365,6 +1367,33 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		scene.menus.close()
 		CustomClubStore.dir = CustomClubStore.DEFAULT_DIR
 
+	func _custom_competitions() -> void:
+		CustomClubStore.dir = "user://ux_shots_clubs"
+		CustomCompetitionStore.dir = "user://ux_shots_comps"
+		DirAccess.make_dir_recursive_absolute(CustomCompetitionStore.dir)
+		for name in DirAccess.get_files_at(CustomCompetitionStore.dir):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(
+				CustomCompetitionStore.dir.path_join(name)))
+		CustomClubStore.write(JSON.parse_string(
+			FileAccess.get_file_as_string("res://data/custom_club_example.json")))
+		CustomCompetitionStore.write(JSON.parse_string(
+			FileAccess.get_file_as_string("res://data/custom_competition_example.json")))
+		var cup := CustomCompetitionDefaults.blank("cup", SEED)
+		cup["identity"].merge({"name": "Harbour Shield", "short": "Harbour Shield", "code": "HBS",
+			"accent": "#c8a23a"}, true)
+		CustomCompetitionStore.write(cup)
+		var bad := FileAccess.open(CustomCompetitionStore.dir.path_join("broken_league.json"),
+			FileAccess.WRITE)
+		bad.store_string("{\"format\": \"footballsim.custom_competition\"")
+		bad.close()
+		scene.menus.close()
+		scene.menus.open_menu()
+		scene.menus.shell.comps_flow.open()
+		await _catalogue_shot("custom-competitions")
+		scene.menus.close()
+		CustomCompetitionStore.dir = CustomCompetitionStore.DEFAULT_DIR
+		CustomClubStore.dir = CustomClubStore.DEFAULT_DIR
+
 	func _club_editor() -> void:
 		CustomClubStore.dir = "user://ux_shots_clubs"
 		var example: Variant = JSON.parse_string(
@@ -1376,6 +1405,23 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		scene.menus.shell.wizard_flow.press("step:1")
 		await _catalogue_shot("custom-club-editor")
 		scene.menus.close()
+		CustomClubStore.dir = CustomClubStore.DEFAULT_DIR
+
+	func _competition_editor() -> void:
+		CustomCompetitionStore.dir = "user://ux_shots_comps"
+		CustomClubStore.dir = "user://ux_shots_clubs"
+		var example: Variant = JSON.parse_string(
+			FileAccess.get_file_as_string("res://data/custom_competition_example.json"))
+		CustomClubStore.write(JSON.parse_string(
+			FileAccess.get_file_as_string("res://data/custom_club_example.json")))
+		CustomCompetitionStore.write(example)
+		scene.menus.close()
+		scene.menus.open_menu()
+		scene.menus.shell.comps_flow.editor.open_edit(str(example["id"]))
+		scene.menus.shell.comps_flow.editor.press("step:2")
+		await _catalogue_shot("custom-competition-editor")
+		scene.menus.close()
+		CustomCompetitionStore.dir = CustomCompetitionStore.DEFAULT_DIR
 		CustomClubStore.dir = CustomClubStore.DEFAULT_DIR
 
 	func _picker() -> void:
@@ -1814,6 +1860,55 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		if shell.backdrop != null:
 			shell.backdrop.settle(shell.screen, shell.prev_screen, shell.stills, 0.0,
 				shell.scrim, shell.design_vp())
+
+class competition_editor_shots extends "res://tools/shots/scenario.gd":
+
+	## The custom competition builder (#2419) on the desktop window, then on a
+	## 411x914 portrait phone with touch: the example Border League on Basics, Link, Format,
+	## Pro/Rel, Clubs and Review, then a fresh cup on its round builder.
+	##
+	##   godot --path . --resolution 1600x900 --script res://tools/shots/run.gd -- --theme=competition_editor_shots
+
+
+	const STEPS := ["Basics", "Link", "Format", "Pro/Rel", "Clubs", "Review"]
+
+	func _initialize() -> void:
+		boot()
+		await _frames(3)
+		CustomCompetitionStore.dir = "user://shots_comp_editor"
+		CustomClubStore.dir = "user://shots_comp_editor_clubs"
+		CustomClubStore.write(JSON.parse_string(
+			FileAccess.get_file_as_string("res://data/custom_club_example.json")))
+		var example: Variant = JSON.parse_string(
+			FileAccess.get_file_as_string("res://data/custom_competition_example.json"))
+		CustomCompetitionStore.write(example)
+		scene.menus.close()
+		scene.menus.open_menu()
+		var flow: CustomCompetitionWizardFlow = scene.menus.shell.comps_flow.editor
+		for tag in ["desktop", "phone"]:
+			if tag == "phone":
+				root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+				root.size = Vector2i(411, 914)
+				DisplayServer.window_set_size(Vector2i(411, 914))
+				scene.touch = true
+				scene.dev.ui_scale = 1.0
+				scene._sync_overlay_scale()
+				await _frames(5)
+			flow.open_edit(str(example["id"]))
+			for name in STEPS:
+				flow.press("step:%d" % flow.draft.steps().find(name))
+				await _shot("issue2419_%s_%s" % [str(name).to_lower().replace("/", ""), tag], 3)
+			flow.discard()
+			flow.open_new()
+			flow.press("act:kind=cup")
+			flow.press("step:2")
+			await _shot("issue2419_cup_format_%s" % tag, 3)
+			flow.discard()
+		scene.menus.close()
+		CustomCompetitionStore.dir = CustomCompetitionStore.DEFAULT_DIR
+		CustomClubStore.dir = CustomClubStore.DEFAULT_DIR
+		quit()
+
 
 class ux_desktop_shots extends "res://tools/shots/scenario.gd":
 

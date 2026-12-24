@@ -5,11 +5,12 @@ extends RefCounted
 static func start(season: LeagueSeason) -> void:
 	if season == null or season.save == null or not LeagueAfc.runs(season.save):
 		return
+	CompetitionProjectionAfcLive.sync_bands(season.save)
 	pump(season)
 
 
 static func pump(season: LeagueSeason) -> int:
-	if season == null or season.save == null:
+	if season == null or season.save == null or LeagueAfcDraw.awaiting():
 		return 0
 	var active := LeagueAfc.active_ids(season.save)
 	var drawn := 0
@@ -86,7 +87,31 @@ static func after_played(season: LeagueSeason, fixture: Dictionary) -> void:
 	LeagueAfcPrize.round_paid(competition_id, round_id, date)
 	LeagueContinentalDrops.route(competition_id, round_id,
 		LeagueAfc.drops(competition_id, round_id))
+	if round_id == LeagueAfc.FINAL:
+		var winner := LeagueTieStore.winner_of(competition_id, round_id)
+		if winner != "":
+			season.save.put_meta(LeagueAfcDraw.WINNER_META % competition_id, winner)
 	pump(season)
+	rescope_bans()
+
+
+static func rescope_bans() -> int:
+	if not BanScope.available():
+		return 0
+	var moved := 0
+	for row in PLDatabase.rows(
+			"SELECT * FROM league_absence WHERE kind = 'suspension' "
+			+ "AND competition_id IN (?, ?);", LeagueAfc.IDS):
+		var club_id := str(row.get("club_id", ""))
+		var competition_id := str(row.get("competition_id", ""))
+		if BanScopeQuery.remaining(club_id, competition_id) > 0:
+			continue
+		var target := BanScopeQuery.replacement(club_id, BanScope.KIND_AFC)
+		if target == "" or target == competition_id:
+			continue
+		BanScopeRescope.move(str(row.get("player_id", "")), competition_id, target)
+		moved += 1
+	return moved
 
 
 static func simulate_table(season: LeagueSeason, fixture: Dictionary, home_xi: Array,

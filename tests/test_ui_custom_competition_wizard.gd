@@ -1,0 +1,422 @@
+extends GdToolsTest
+
+
+const EXAMPLE := "res://data/custom_competition_example.json"
+const CLUB := "res://data/custom_club_example.json"
+const DESK := Vector2(1600, 900)
+const PHONES := [Vector2(913, 411), Vector2(411, 914)]
+
+var folder := ""
+var clubs_folder := ""
+var shell: AppShell = null
+var example: Dictionary = {}
+var club: Dictionary = {}
+
+
+func before_all() -> void:
+	example = JSON.parse_string(FileAccess.get_file_as_string(EXAMPLE))
+	club = JSON.parse_string(FileAccess.get_file_as_string(CLUB))
+	folder = TestScratch.new_dir("ui_comp_wizard")
+	clubs_folder = TestScratch.new_dir("ui_comp_wizard_clubs")
+	CustomCompetitionStore.dir = folder
+	CustomClubStore.dir = clubs_folder
+	shell = AppShell.new()
+	shell.prefs_path = TestScratch.file("ui_comp_wizard.cfg")
+	add_child(shell)
+	shell.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	shell.size = DESK
+
+
+func after_all() -> void:
+	CustomCompetitionStore.dir = CustomCompetitionStore.DEFAULT_DIR
+	CustomClubStore.dir = CustomClubStore.DEFAULT_DIR
+	TestScratch.release(folder)
+	TestScratch.release(clubs_folder)
+	if is_instance_valid(shell):
+		shell.queue_free()
+
+
+func before_each() -> void:
+	TestScratch.clear(folder)
+	TestScratch.clear(clubs_folder)
+	CustomClubStore.write(club)
+	shell.size = DESK
+	shell.touch = false
+	shell.state.confirm_action = "quit"
+	shell.confirm.close()
+	shell.nav.open_menu(false, false)
+
+
+func _flow() -> CustomCompetitionWizardFlow:
+	return shell.comps_flow.editor
+
+
+func _new() -> CustomCompetitionDraft:
+	shell.comps_flow.open()
+	shell.comps_flow.press("new")
+	return _flow().draft
+
+
+func _edit() -> CustomCompetitionDraft:
+	assert_true(CustomCompetitionStore.write(example)["ok"], "the example did not save")
+	shell.comps_flow.open()
+	shell.comps_flow.press("edit:" + str(example["id"]))
+	return _flow().draft
+
+
+func _go(name: String) -> void:
+	var draft := _flow().draft as CustomCompetitionDraft
+	_tap("step:%d" % draft.steps().find(name))
+
+
+func _tap(id: String) -> void:
+	var node: Control = _door(id)
+	assert_true(node != null, "no door %s on %s" % [id, _flow().draft.step_name()])
+	if node != null:
+		shell.click(node.get_global_rect().get_center())
+
+
+func _door(id: String) -> Control:
+	var wizard := shell.comp_wizard
+	for entry in wizard.all_doors():
+		if str(entry["id"]) == id:
+			return entry["node"]
+	var node: Control = wizard.form.doors.get(id, null)
+	if node != null:
+		wizard.form.scroll = 0.0
+		wizard.form.scroll_by(float(node.get_parent().get_meta("rest_y", 0.0)) - 8.0)
+	return node
+
+
+func _labels() -> String:
+	var out: Array = []
+	for row in shell.comp_wizard.form.rows:
+		out.append("%s %s" % [(row as Dictionary).get("label", ""), (row as Dictionary).get("value", "")])
+	return "\n".join(out)
+
+
+func _type(text: String) -> void:
+	for ch in text:
+		var event := InputEventKey.new()
+		event.pressed = true
+		event.unicode = ch.unicode_at(0)
+		shell.handle_input(event, Vector2.ZERO)
+
+
+func _key(code: int) -> void:
+	var event := InputEventKey.new()
+	event.pressed = true
+	event.keycode = code
+	shell.handle_input(event, Vector2.ZERO)
+
+
+func test_new_opens_a_valid_blank_league_with_seven_steps() -> void:
+	var draft := _new()
+	assert_eq(shell.screen, AppShell.SCREEN_COMP_EDIT, "NEW did not open the builder")
+	assert_true(draft.title().begins_with("NEW COMPETITION: NEW COMPETITION"), draft.title())
+	assert_eq(shell.comp_wizard.rail.size(), 7, "the league rail is not seven steps")
+	assert_true(shell.comp_wizard.wide_layout(), "the desk did not use two panes")
+	assert_true(bool(draft.check()["ok"]), str(draft.check()["errors"]))
+	assert_false(shell.comp_wizard._save.disabled, "a valid blank could not save")
+	assert_true(shell.comp_wizard._lines.text.contains("STRUCTURE"), "no live structure preview")
+	_tap("edit:identity/code")
+	for i in range(5):
+		_key(KEY_BACKSPACE)
+	_type("bx9")
+	_key(KEY_ENTER)
+	assert_eq(draft.read("identity/code"), "BX9", "the code did not upper-case")
+	_key(KEY_RIGHT)
+	assert_eq(draft.step_name(), "Link", "Right did not advance")
+	_tap("step:6")
+	assert_true(shell.comp_wizard.form.doors.has("save"), "the review has no SAVE COMPETITION")
+	assert_true(_labels().contains("CHECKLIST"), "the review has no checklist")
+	_tap("save")
+	assert_false(draft.dirty(), "save left the draft dirty")
+	assert_eq(CustomCompetitionStore.list()["competitions"].size(), 1, "save did not write")
+
+
+func test_kind_and_closed_shape_skip_irrelevant_steps() -> void:
+	var draft := _new()
+	_tap("act:kind=cup")
+	assert_eq(draft.steps(), CustomCompetitionDraft.CUP_STEPS, "a cup kept league steps")
+	assert_eq(shell.comp_wizard.rail.size(), 5, "the cup rail is not five steps")
+	assert_true(bool(draft.check()["ok"]), str(draft.check()["errors"]))
+	_tap("act:kind=supercup")
+	assert_true(bool(draft.check()["ok"]), str(draft.check()["errors"]))
+	_tap("act:kind=league")
+	_go("Format")
+	_tap("act:shape=closed")
+	assert_false(draft.steps().has("Pro/Rel"), "a closed league kept Pro/Rel")
+	assert_eq(shell.comp_wizard.rail.size(), 6, "the rail did not drop Pro/Rel")
+	_tap("act:shape=round_robin")
+	assert_true(draft.steps().has("Pro/Rel"), "Pro/Rel did not come back")
+
+
+func test_templates_clone_shipped_competitions_and_save() -> void:
+	var draft := _new()
+	var name := draft.text_of("identity/name")
+	_tap("next:ui/template")
+	assert_ne(str(draft.ui["template"]), "", "the template picker did not move")
+	_tap("act:template")
+	assert_eq(draft.text_of("identity/name"), name, "the template overwrote the name")
+	assert_eq(str(draft.club["id"]), str(_flow().draft.club["id"]), "the id changed")
+	_go("Clubs")
+	_tap("act:generate")
+	assert_true(bool(draft.check()["ok"]), str(draft.check()["errors"]))
+	for kind in ["cup", "supercup"]:
+		var fresh := _new()
+		_tap("act:kind=" + kind)
+		fresh.ui["template"] = str(CustomCompetitionEdits.templates(fresh)[1])
+		assert_true(CustomCompetitionActions.apply(fresh, [], "act:template"), "%s template" % kind)
+		CustomCompetitionActions.apply(fresh, [], "act:autofill")
+		assert_true(bool(fresh.check()["ok"]), "%s: %s" % [kind, str(fresh.check()["errors"])])
+		_flow().discard()
+
+
+func test_every_league_archetype_validates_once_slots_are_filled() -> void:
+	var draft := _new()
+	_go("Format")
+	for id in CustomCompetitionFormats.PRESETS:
+		draft.write("ui/preset", id)
+		var slots: Array = draft.club["participants"]
+		slots.resize(mini(slots.size(), CustomCompetitionLeagueRules.total(draft.rules())))
+		CustomCompetitionActions.apply(draft, [], "act:generate")
+		var errors: Array = draft.check()["errors"]
+		assert_true(errors.is_empty(), "%s: %s" % [id, str(errors)])
+	assert_eq(CustomCompetitionFormats.shape(draft.rules()), "closed", "the last preset drifted")
+
+
+func test_format_controls_and_advanced_options() -> void:
+	var draft := _new()
+	_go("Format")
+	_tap("inc:rules/clubs")
+	assert_eq(int(draft.rules()["clubs"]), 9, "clubs did not step")
+	assert_eq(int(draft.rules()["matchdays"]), 18, "matchdays did not follow the clubs")
+	_tap("act:shape=groups")
+	assert_true(shell.comp_wizard.form.doors.has("inc:rules/groups"), "no group stepper")
+	_tap("act:shape=zoned_ac")
+	assert_true(shell.comp_wizard.form.doors.has("inc:rules/zones"), "no zone stepper")
+	_tap("act:shape=round_robin")
+	_tap("dec:rules/clubs")
+	_tap("inc:ui/meetings")
+	assert_eq(int(draft.rules()["matchdays"]), 21, "meetings did not reshape the season")
+	_tap("act:more")
+	_tap("act:split=2")
+	assert_eq(int(draft.rules()["split_size"]), 4, "split did not band")
+	_tap("act:split=3")
+	assert_eq((draft.rules()["split_bands"] as Array).size(), 3, "split 3 did not band")
+	_tap("act:split=0")
+	_tap("act:finals")
+	assert_true(draft.rules().get("finals") is Dictionary, "finals did not switch on")
+	_tap("inc:rules/finals/qualifiers")
+	_tap("act:tiebreak=h2h")
+	assert_eq(CustomCompetitionFormats.tiebreak(draft.rules()), "h2h", "tiebreak did not change")
+	_tap("act:winter")
+	assert_true(draft.rules().get("winter_break") is Dictionary, "no winter break")
+	_tap("next:rules/cycle")
+	_tap("inc:rules/bench/named")
+	assert_true(bool(draft.check()["ok"]), str(draft.check()["errors"]))
+	_tap("edit:rules/period_rounds")
+	_type("1-3")
+	_key(KEY_ENTER)
+	assert_false(draft.errors_for(draft.step).is_empty(), "bad period rounds passed")
+	assert_true(str(shell.comp_wizard.rail[draft.step].text).ends_with("!"), "rail not flagged")
+	assert_true(shell.comp_wizard._save.disabled, "SAVE stayed live with errors")
+	assert_false(_flow().save(), "an invalid competition saved")
+
+
+func test_link_modes_preview_the_pyramid_and_couple_pro_rel() -> void:
+	var draft := _new()
+	_go("Link")
+	_tap("act:link=attach_below")
+	assert_eq(str(draft.read("link/parent")), "NL", "attach did not pick England's bottom tier")
+	assert_true(_labels().contains("◆"), "the pyramid preview lacks this league")
+	_go("Pro/Rel")
+	var down := int(CustomCompetitionLinks.parent_rules(draft.club, draft.ctx).get(
+		"relegation_places", 0))
+	assert_true(_labels().contains("Mismatch"), "a 0-up link did not flag the mismatch")
+	for i in range(down):
+		_tap("inc:rules/promotion_places")
+	assert_true(_labels().contains("Linked"), "matching counts did not read as linked")
+	_tap("inc:rules/relegation_places")
+	assert_false(draft.errors_for(draft.step).is_empty(), "relegation below the bottom passed")
+	assert_true(str(shell.comp_wizard.rail[draft.step].text).ends_with("!"), "rail not flagged")
+	_tap("dec:rules/relegation_places")
+	_tap("inc:rules/promotion_playoff_places")
+	assert_true(shell.comp_wizard.form.doors.has("inc:rules/promotion_skip_gap"), "no skip gap")
+	_tap("next:rules/playoff_format")
+	_go("Link")
+	_tap("act:link=replace_tier")
+	assert_ne(str(draft.read("link/replaces")), "", "replace did not pick a tier")
+	_tap("next:link/replaces")
+	_go("Carryover")
+	assert_true(shell.comp_wizard.form.doors.has("inc:rules/ucl_places"), "no continental places")
+	_go("Pro/Rel")
+	assert_true(_labels().contains("sends"), "replace tier showed no coupling")
+	_go("Link")
+	_tap("act:link=standalone")
+	_go("Carryover")
+	assert_false(shell.comp_wizard.form.doors.has("inc:rules/ucl_places"), "standalone kept Europe")
+
+
+func test_custom_to_custom_attach_and_carryover() -> void:
+	var draft := _edit()
+	assert_false(draft.dirty(), "an untouched competition reads as dirty")
+	assert_true(draft.title().begins_with("EDIT COMPETITION: BORDER LEAGUE"), draft.title())
+	var child := _new()
+	_go("Link")
+	_tap("act:link=attach_below")
+	child.write("link/parent", CustomCompetitionSchema.ref_for(str(example["id"])))
+	_flow().refresh()
+	assert_true(_labels().contains("Border League (custom)"), "custom parent missing from preview")
+	_go("Format")
+	_tap("act:more")
+	_tap("act:split=2")
+	_go("Carryover")
+	_tap("pick:rules/split_points=halved")
+	assert_eq(str(child.rules()["split_points"]), "halved", "split points did not pick")
+	_tap("inc:rules/promedio_years")
+	assert_eq(int(child.rules()["promedio_years"]), 1, "promedio did not step")
+
+
+func test_cup_round_builder_and_entrant_sources() -> void:
+	var draft := _new()
+	_tap("act:kind=cup")
+	_go("Format")
+	var rounds := (draft.rules()["rounds"] as Array).size()
+	_tap("act:add_round")
+	assert_eq((draft.rules()["rounds"] as Array).size(), rounds + 1, "no earlier round")
+	_tap("act:drop_round")
+	assert_eq((draft.rules()["rounds"] as Array).size(), rounds, "the round did not drop")
+	_tap("act:groups")
+	assert_true(draft.rules().has("group_stage"), "no group stage")
+	_tap("inc:rules/group_stage/groups")
+	_tap("act:groups")
+	assert_false(draft.rules().has("group_stage"), "the group stage stayed")
+	_tap("inc:rules/rounds/0/legs")
+	_tap("act:flag=0/away_goals")
+	assert_true(bool(draft.rules()["rounds"][0]["away_goals"]), "away goals did not flip")
+	_tap("act:flag=0/extra_time")
+	_tap("next:rules/rounds/0/host")
+	var first := str(draft.rules()["rounds"][0]["id"])
+	for kind in CustomCompetitionCupEdits.SOURCE_KINDS:
+		CustomCompetitionActions.apply(draft, [], "act:source=%s/%s" % [first, kind])
+	_flow().refresh()
+	for kind in ["top_n_of_league", "tier_range", "cup_winner", "stub_pool"]:
+		assert_true(_labels().contains(str(CustomCompetitionCupEdits.SOURCE_NAMES[kind])), kind)
+	assert_true(_labels().contains("Season 1 field"), "no live Season 1 field")
+	_tap("act:unsource=1")
+	_go("Link")
+	_tap("act:autofill")
+	assert_true(bool(draft.check()["ok"]), str(draft.check()["errors"]))
+	assert_gt(CustomCompetitionPreview.field(draft), 0, "auto-fill left no field")
+
+
+func test_supercup_switches_between_two_and_four_clubs() -> void:
+	var draft := _new()
+	_tap("act:kind=supercup")
+	_go("Format")
+	_tap("act:super=4")
+	assert_eq((draft.rules()["rounds"] as Array).size(), 2, "no four-club bracket")
+	_go("Clubs")
+	_tap("act:autofill")
+	assert_true(bool(draft.check()["ok"]), str(draft.check()["errors"]))
+	_go("Format")
+	_tap("act:super=2")
+	_go("Clubs")
+	_tap("act:autofill")
+	assert_true(bool(draft.check()["ok"]), str(draft.check()["errors"]))
+
+
+func test_participants_mix_saved_existing_and_generated_clubs() -> void:
+	var draft := _new()
+	_go("Clubs")
+	_tap("act:slot=0")
+	_tap("act:drop")
+	assert_eq(draft.club["participants"].size(), 7, "remove did not drop the slot")
+	_tap("next:ui/saved")
+	_tap("act:add_saved")
+	_tap("act:add_saved")
+	assert_eq(draft.club["participants"].size(), 8, "a saved club was added twice or not at all")
+	_tap("next:ui/league")
+	_tap("next:ui/club")
+	_tap("act:add_existing")
+	assert_eq(draft.club["participants"].size(), 9, "the existing club was not added")
+	draft.write("rules/clubs", 10)
+	_flow().refresh()
+	_tap("act:generate")
+	assert_eq(draft.club["participants"].size(), 10, "generate did not fill the slots")
+	_tap("act:slot=1")
+	_tap("edit:participants/1/club/identity/name")
+	_type("X")
+	_key(KEY_ENTER)
+	_tap("act:export")
+	assert_eq(str(draft.club["participants"][1]["kind"]), "custom_club", "export did not convert")
+	assert_eq(CustomClubStore.list()["clubs"].size(), 2, "export did not save the club")
+	_go("Link")
+	_tap("act:link=attach_below")
+	_go("Clubs")
+	_tap("act:slot=8")
+	_tap("act:claim")
+	assert_true(bool(draft.club["participants"][8]["claim"]), "claim did not flip")
+	_tap("act:claim")
+	assert_true(bool(draft.check()["ok"]), str(draft.check()["errors"]))
+	_tap("save")
+	assert_false(draft.dirty(), "save left the draft dirty")
+
+
+func test_cup_participants_join_and_leave_explicit_sources() -> void:
+	var draft := _new()
+	_tap("act:kind=cup")
+	_go("Clubs")
+	_tap("next:ui/saved")
+	_tap("act:add_saved")
+	var sources: Array = draft.club["entrant_sources"]
+	assert_true(str(sources[0]["clubs"]).contains(str(club["id"])), "the club was not entered")
+	_tap("act:slot=%d" % (draft.club["participants"].size() - 1))
+	_tap("act:drop")
+	assert_false(str(sources[0]["clubs"]).contains(str(club["id"])), "the entry stayed")
+	assert_false(CustomCompetitionSlots.act(draft, "nope", ""), "an unknown verb was taken")
+	assert_false(CustomCompetitionSlots.save_club(draft, -1), "a bad slot exported")
+
+
+func test_leaving_a_dirty_edit_asks_to_discard() -> void:
+	var draft := _edit()
+	draft.write("identity/name", "Border Cup League")
+	_key(KEY_ESCAPE)
+	assert_eq(shell.screen, AppShell.SCREEN_CONFIRM, "a dirty leave did not ask")
+	assert_eq(shell.confirm.title, "DISCARD CHANGES?", "wrong confirm")
+	shell.confirm.press("cancel")
+	assert_eq(shell.screen, AppShell.SCREEN_COMP_EDIT, "cancel left the builder")
+	_tap("back")
+	shell.confirm.press("confirm")
+	assert_eq(shell.screen, AppShell.SCREEN_COMPETITIONS, "discard did not return to the list")
+	var stored := CustomCompetitionStore.read(str(example["id"]))
+	assert_eq(stored["competition"]["identity"]["name"], "Border League", "discard wrote")
+
+
+func test_every_step_keeps_doors_tappable_on_phones() -> void:
+	shell.touch = true
+	for vp in PHONES:
+		shell.size = vp
+		for kind in ["league", "cup"]:
+			var draft := _new()
+			_tap("act:kind=" + kind)
+			assert_false(shell.comp_wizard.wide_layout(), "a phone used two panes")
+			for step in range(draft.steps().size()):
+				CustomClubActions.go(draft, step)
+				draft.slot = 0
+				_flow().refresh()
+				assert_true(shell.comp_wizard._pane.visible, "no summary strip at step %d" % step)
+				for entry in shell.comp_wizard.all_doors():
+					var r: Rect2 = (entry["node"] as Control).get_global_rect()
+					var where := "%s %s step %d at %s" % [entry["id"], kind, step + 1, vp]
+					assert_gte(r.size.y, SegmentButton.HEIGHT - 0.5, "%s is under the tap floor" % where)
+					assert_gte(r.position.x, -0.5, "%s starts off-screen" % where)
+					assert_lte(r.end.x, vp.x + 0.5, "%s runs off the right" % where)
+			CustomClubActions.go(draft, 0)
+			_flow().refresh()
+			_tap("edit:identity/name")
+			assert_eq(draft.focus, "identity/name", "a phone tap did not focus")
+			_flow().press("back")
+			shell.confirm.press("confirm")
