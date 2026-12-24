@@ -154,6 +154,12 @@ func test_write_replaces_club_roles_and_keeps_player_rows() -> void:
 	assert_eq(LeagueAfcSeeds.slots().get(str(_clubs("J1L")[0]), 0), 1,
 		"the seeding order did not read the live slots")
 	assert_eq(LeagueAfcEntries.regenerate(null), {"written": 0}, "a null season regenerated")
+	var holders := {"ACLE": "JOR-FAI1", "ACL2": "THA-BGP1"}
+	over["holders"] = holders
+	LeagueAfcEntries.write(season.save, LeagueAfcEntries.plan(season.save, over))
+	var report := AfcAccessConstraints.scan("regeneration", {"holders": holders})
+	assert_true(bool(report.get("ok", false)), "the borrowed field breached C-AFC-06: %s"
+		% JSON.stringify(report.get("breaches")))
 
 
 func test_finals_close_and_the_august_draw_restart_afc() -> void:
@@ -161,7 +167,8 @@ func test_finals_close_and_the_august_draw_restart_afc() -> void:
 	TestAfcMint.finish(season)
 	var champion := TestAfcMint.champion("ACLE")
 	assert_ne(champion, "", "the ACLE final was not played")
-	assert_eq(LeagueAfc.holder(season.save, "ACLE"), champion, "the ACLE holder was not recorded")
+	assert_eq(str(season.save.meta.get("afc_winner:ACLE", "")), champion,
+		"the ACLE winner was not recorded")
 	assert_false(LeagueAfcDraw.close(season, "korea", "2027", {"KORC": "KOR-SEO1"}),
 		"a Korean rollover closed AFC")
 	assert_eq(_members("ACLE", "LS").size(), 28, "a Korean rollover removed AFC entries")
@@ -169,6 +176,7 @@ func test_finals_close_and_the_august_draw_restart_afc() -> void:
 		"the KORC winner was not remembered")
 	assert_true(LeagueAfcDraw.close(season, "", "2027-28", {}), "the August–May close failed")
 	assert_true(LeagueAfcDraw.awaiting(), "the closed AFC season is not awaiting a draw")
+	assert_eq(LeagueAfc.holder(season.save, "ACLE"), champion, "the close did not crown the holder")
 	assert_eq(str(LeagueAfc.rules("ACLE").get("season_start", "")), "2027-08-11",
 		"ACLE did not move to 2027/28")
 	assert_eq(str(LeagueAfc.round_rule("ACL2", "PS").get("zone_dates", {}).get("east", "")),

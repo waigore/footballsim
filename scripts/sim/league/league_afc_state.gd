@@ -89,7 +89,7 @@ static func after_played(season: LeagueSeason, fixture: Dictionary) -> void:
 	if round_id == LeagueAfc.FINAL:
 		var winner := LeagueTieStore.winner_of(competition_id, round_id)
 		if winner != "":
-			season.save.put_meta(LeagueAfc.HOLDER_META % competition_id, winner)
+			season.save.put_meta(LeagueAfcDraw.WINNER_META % competition_id, winner)
 	pump(season)
 
 

@@ -5,6 +5,7 @@ extends RefCounted
 const PENDING := "draw"
 const DRAW_DAY := "-08-01"
 const CLOSING := ["", SeasonHemisphere.EUROPE]
+const WINNER_META := "afc_winner:%s"
 
 
 static func awaiting() -> bool:
@@ -39,6 +40,10 @@ static func close(season: LeagueSeason, hemisphere: String, label: String,
 	if not LeagueAfc.runs(season.save) or not CLOSING.has(hemisphere):
 		return false
 	for cid in LeagueAfc.active_ids(season.save):
+		var winner := str(season.save.meta.get(WINNER_META % cid, ""))
+		if winner != "":
+			season.save.put_meta(LeagueAfc.HOLDER_META % cid, winner)
+			season.save.put_meta(WINNER_META % cid, "")
 		if hemisphere == "":
 			SeasonCalendar.shift_competition(str(cid), 1, label)
 		PLRepository.shared().invalidate()
