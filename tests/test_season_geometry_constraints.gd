@@ -467,6 +467,13 @@ func test_the_spanish_cascade_swaps_equal_sizes() -> void:
 	var report := SeasonGeometryConstraints.scan("pyramid")
 	assert_false(_ids(report).has(SeasonGeometryConstraints.ID_SPAIN),
 		"a fresh Spanish cascade breached C-GEOM-09: %s" % JSON.stringify(report.get("breaches")))
+	var spec := TestPlants.plant(PLANT_PATH, "spain_pyramid_unbalanced")
+	assert_true(not spec.is_empty(), "the corpus lost its Spain plant")
+	TestPlants.apply_sql(spec)
+	PLDatabase.invalidate_caches()
+	var drifted := SeasonGeometryConstraints.scan("pyramid")
+	assert_true(_ids(drifted).has(SeasonGeometryConstraints.ID_SPAIN),
+		"the Spain plant did not report C-GEOM-09")
 
 
 func test_the_clean_registry_reads_two_predicates() -> void:
