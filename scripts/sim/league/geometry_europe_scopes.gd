@@ -34,6 +34,9 @@ static func access_breaches() -> Array:
 	for fault in austrian_faults(_settled(save), LeagueCupState.winner(AustrianEuropePlayoff.CUP)):
 		found.append(SeasonGeometryConstraints.breach(SeasonGeometryConstraints.ID_ACCESS,
 			str(fault)))
+	for fault in danish_faults(_settled(save), LeagueCupState.winner(DanishEuropePlayoff.CUP)):
+		found.append(SeasonGeometryConstraints.breach(SeasonGeometryConstraints.ID_ACCESS,
+			str(fault)))
 	var entries := LeagueEuropeEntries.reading(save, "UEL")
 	var by_association := {}
 	for club_id in entries.keys():
@@ -84,4 +87,40 @@ static func austrian_faults(settled: Dictionary, cup_winner: String) -> Array:
 		found.append("the Austrian semi-final is not one leg at the Qualification Group club")
 	if final_legs.size() != 2 or str((final_legs[0] as Dictionary).get("home", "")) != bye_id:
 		found.append("the bye club does not host the first leg of the Austrian final")
+	return found
+
+
+static func danish_faults(settled: Dictionary, cup_winner: String) -> Array:
+	var bracket: Variant = settled.get(DanishEuropePlayoff.KEY, {})
+	if not (bracket is Dictionary) or bool((bracket as Dictionary).get("skipped", true)):
+		return []
+	var row: Dictionary = bracket
+	var field: Array = row.get("field", [])
+	var rounds: Array = row.get("rounds", [])
+	var walkover := bool(row.get("walkover", false))
+	if walkover:
+		if field.size() != 1 or not rounds.is_empty():
+			return ["the Danish walkover is not one guest and no tie"]
+		if str(row.get("winner_club_id", "")) != str((field[0] as Dictionary).get("club_id", "")):
+			return ["the Danish walkover winner is not its guest"]
+		return []
+	if field.size() != 2 or rounds.size() != 1:
+		return ["the Danish play-off is not a host, a guest and one tie"]
+	var found: Array = []
+	var host: Dictionary = field[0]
+	var guest: Dictionary = field[1]
+	var host_pos := int(host.get("position", 0))
+	var guest_pos := int(guest.get("position", 0))
+	if host_pos < 1 or host_pos > DanishEuropePlayoff.CHAMP_END \
+			or guest_pos <= DanishEuropePlayoff.CHAMP_END \
+			or guest_pos > DanishEuropePlayoff.CLUBS:
+		found.append("the Danish play-off field reads %d and %d" % [host_pos, guest_pos])
+	for seed in field:
+		if cup_winner != "" and str((seed as Dictionary).get("club_id", "")) == cup_winner:
+			found.append("the DBU Pokalen winner %s plays the Danish play-off" % cup_winner)
+	var tie: Dictionary = (rounds[0] as Dictionary).get("ties", [{}])[0]
+	var legs: Array = tie.get("legs", [])
+	if legs.size() != 1 or str((legs[0] as Dictionary).get("home", "")) \
+			!= str(host.get("club_id", "")):
+		found.append("the Danish play-off is not one leg at the host")
 	return found
