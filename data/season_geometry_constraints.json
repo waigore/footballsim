@@ -233,6 +233,17 @@
    ],
    "scope": "cup",
    "owner": "season-geometry"
+  },
+  {
+   "id": "C-GEOM-24",
+   "text": "Pyramid links are a valid geometry: the pyramid registry (the shipped chains plus each league competition's `link` rules object) seats every competition in at most one chain and never leaves a chain empty; every declared link resolves (a `standalone` link opens a fresh chain, an `attach_below` link hangs under its parent's bottom tier, a `replace_tier` link takes a shipped tier's slot, and no link sits in a cycle); and every adjacent active pair has exactly one settle path: a direct swap (the lower tier has no play-off format or `argentina_apn` and the upper tier has no relegation play-off), a play-off ladder, or the Bundesliga relegation tie.",
+   "tiers": [
+    "A",
+    "B",
+    "C"
+   ],
+   "scope": "pyramid",
+   "owner": "season-geometry"
   }
  ]
 }

@@ -35,7 +35,8 @@ Norwegian and Polish ladders (`C-GEOM-13`–`15`), the closed league with finals
 (`C-GEOM-16`), the Australia Cup pool (`C-GEOM-17`), the Finals Series bracket
 (`C-GEOM-18`), the J2 play-off (`C-GEOM-19`), the Japanese cup pools
 (`C-GEOM-20`), the A-League's Asian places (`C-GEOM-21`), the K League play-off
-(`C-GEOM-22`) and the Korea Cup pool (`C-GEOM-23`).
+(`C-GEOM-22`), the Korea Cup pool (`C-GEOM-23`) and the pyramid link registry
+(`C-GEOM-24`).
 
 ## Checker
 
