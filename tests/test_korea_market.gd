@@ -186,15 +186,15 @@ func test_the_asian_bands_read_the_k_league_1_table() -> void:
 	assert_eq(str(entries["k4"]["comp"]), "ACL2", "cups off did not pass ACL Two to K1 4th")
 	assert_false(entries.has("k5"), "K1 5th reads an Asian place")
 	var order: Array = rows.map(func(row: Dictionary) -> String: return str(row["club_id"]))
-	assert_eq(CompetitionProjectionKorea.acl_two_club(order, 3, true, "k9"), "k9",
+	assert_eq(CompetitionProjectionAsia.pass_down(order, 3, true, "k9"), "k9",
 		"the Korea Cup winner lost ACL Two")
-	assert_eq(CompetitionProjectionKorea.acl_two_club(order, 3, true, "k2"), "k4",
+	assert_eq(CompetitionProjectionAsia.pass_down(order, 3, true, "k2"), "k4",
 		"a top-three winner did not pass ACL Two to K1 4th")
-	assert_eq(CompetitionProjectionKorea.acl_two_club(order, 3, true, "stub"), "stub",
+	assert_eq(CompetitionProjectionAsia.pass_down(order, 3, true, "stub"), "stub",
 		"a stub winner lost ACL Two")
-	assert_eq(CompetitionProjectionKorea.acl_two_club(order, 3, true, ""), "",
+	assert_eq(CompetitionProjectionAsia.pass_down(order, 3, true, ""), "",
 		"an undecided cup handed out ACL Two")
-	assert_eq(CompetitionProjectionKorea.acl_two_club(order.slice(0, 3), 3, false, ""), "",
+	assert_eq(CompetitionProjectionAsia.pass_down(order.slice(0, 3), 3, false, ""), "",
 		"a short table invented an ACL Two club")
 	var notes := CompetitionProjectionKorea.notes(null, rows)
 	assert_in(CompetitionProjectionKorea.BANNER, notes, "the display-only note is missing")
@@ -202,8 +202,8 @@ func test_the_asian_bands_read_the_k_league_1_table() -> void:
 		"the cup-off note is missing")
 	assert_true(CompetitionProjectionKorea.applies("KL1"), "K1 does not read Asian bands")
 	assert_false(CompetitionProjectionKorea.applies("KL2"), "K2 reads Asian bands")
-	assert_eq(CompetitionProjectionKorea.ordinal(12), "12TH", "12th reads a wrong suffix")
-	assert_eq(CompetitionProjectionKorea.ordinal(22), "22ND", "22nd reads a wrong suffix")
+	assert_eq(LeagueEuropePicks.ordinal(12), "12TH", "12th reads a wrong suffix")
+	assert_eq(LeagueEuropePicks.ordinal(22), "22ND", "22nd reads a wrong suffix")
 
 
 func _pool(rng: RandomNumberGenerator) -> Array:
