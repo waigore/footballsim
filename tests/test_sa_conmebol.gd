@@ -653,10 +653,11 @@ func test_the_live_oracle_catches_a_skipped_round() -> void:
 
 func _play_fixture(season, fx: Dictionary) -> Dictionary:
 	season.save.set_date(str(fx["kickoff"]))
-	PLDatabase.transaction("BEGIN TRANSACTION;")
-	var report := LeagueSeasonSim.fixture(season, fx)
-	PLDatabase.transaction("COMMIT;")
-	return report
+	var fixture_id := str(fx["id"])
+	var watch: Dictionary = season.start_watch(fixture_id)
+	if watch.is_empty():
+		return {}
+	return LeagueSeasonWatch.settle_as_auto(season, fixture_id)
 
 
 func _live_play(season) -> void:
