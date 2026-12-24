@@ -54,7 +54,6 @@ static func prepare(season: LeagueSeason, hemisphere: String, label: String) -> 
 	if LeagueAfcDraw.CLOSING.has(hemisphere):
 		LeagueMembership.clear_drops()
 	else:
-		PLDatabase.execute("DELETE FROM competition_member WHERE role LIKE 'drop:%' "
-			+ "AND competition_id NOT IN (?, ?);", [LeagueAfc.ELITE, LeagueAfc.TWO])
+		LeagueMembership.clear_drops([LeagueAfc.ELITE, LeagueAfc.TWO])
 	if hemisphere != "":
 		SeasonHemisphereRollover.restart_cups(season, hemisphere, label)
