@@ -87,24 +87,13 @@ static func entries(season: LeagueSeason, rows: Array) -> Dictionary:
 	var order := CompetitionProjectionAsia.ids(rows)
 	var out := CompetitionProjectionAsia.seeded_entries(order, band.x, band.y,
 		"K LEAGUE 1 TOP %d" % band.x, "K LEAGUE 1")
-	var acl_two := acl_two_club(order, band.x + band.y, cup_running(season), cup_holder(season))
+	var winner := CompetitionProjectionAsia.cup_winner(season, KOREA_CUP)
+	var acl_two := CompetitionProjectionAsia.pass_down(order, band.x + band.y,
+		CompetitionProjectionAsia.cup_on(season, KOREA_CUP), winner)
 	if acl_two != "" and not out.has(acl_two):
 		out[acl_two] = CompetitionProjectionAsia.pick("ACL2", "GS", "GROUP STAGE",
-			"KOREA CUP WINNER" if acl_two == cup_holder(season)
-				else "PASSED DOWN THE TABLE")
+			"KOREA CUP WINNER" if acl_two == winner else "PASSED DOWN THE TABLE")
 	return out
-
-
-static func acl_two_club(order: Array, seeded: int, running: bool, holder: String) -> String:
-	return CompetitionProjectionAsia.pass_down(order, seeded, running, holder)
-
-
-static func cup_running(season: LeagueSeason) -> bool:
-	return CompetitionProjectionAsia.cup_on(season, KOREA_CUP)
-
-
-static func cup_holder(season: LeagueSeason) -> String:
-	return CompetitionProjectionAsia.cup_winner(season, KOREA_CUP)
 
 
 static func notes(season: LeagueSeason, rows: Array) -> Array:
@@ -112,14 +101,16 @@ static func notes(season: LeagueSeason, rows: Array) -> Array:
 		return CompetitionProjectionAfcLive.notes(season, "KOR", LEAGUE)
 	var band := slots(season.save.rules_for(LEAGUE) if season != null else {})
 	var out: Array = [BANNER]
-	if not cup_running(season):
+	if not CompetitionProjectionAsia.cup_on(season, KOREA_CUP):
 		out.append("KOREA CUP OFF · ACL TWO PASSES TO K LEAGUE 1 %s"
-			% ordinal(band.x + band.y + 1))
-	elif cup_holder(season) == "":
+			% CompetitionProjectionAsia.ordinal(band.x + band.y + 1))
+		return out
+	var holder := CompetitionProjectionAsia.cup_winner(season, KOREA_CUP)
+	if holder == "":
 		out.append("ACL TWO · KOREA CUP WINNER TO BE DECIDED")
 	elif rows.filter(func(row: Dictionary) -> bool:
-			return str(row.get("club_id", "")) == cup_holder(season)).is_empty():
-		out.append("ACL TWO · %s · KOREA CUP WINNER" % LeagueUefa.club_name(cup_holder(season)))
+			return str(row.get("club_id", "")) == holder).is_empty():
+		out.append("ACL TWO · %s · KOREA CUP WINNER" % LeagueUefa.club_name(holder))
 	return out
 
 

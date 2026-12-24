@@ -147,8 +147,4 @@ static func competition_of(club_id: String) -> String:
 
 
 static func move_club(club_id: String, competition_id: String) -> void:
-	PLDatabase.execute("DELETE FROM competition_member WHERE member_kind = 'club' AND member_id = ?;",
-		[club_id])
-	PLDatabase.execute("INSERT OR REPLACE INTO competition_member (competition_id, member_kind, "
-		+ "member_id, role) VALUES (?, 'club', ?, 'member');", [competition_id, club_id])
-	PLDatabase.execute("UPDATE club SET competition_id = ? WHERE id = ?;", [competition_id, club_id])
+	LeagueMembership.move_club(club_id, competition_id)
