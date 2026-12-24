@@ -20,6 +20,8 @@ static func apply_points(save: LeagueSave, acc: Dictionary) -> void:
 
 
 static func _add_points(acc: Dictionary, raw: Variant, competition_id: String) -> void:
+	if str(raw) == "":
+		return
 	var parsed: Variant = JSON.parse_string(str(raw))
 	if not (parsed is Dictionary):
 		return
