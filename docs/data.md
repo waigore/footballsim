@@ -17,7 +17,7 @@
 
 | Set | Count | Source of truth |
 |-----|-------|-----------------|
-| Leagues | 56 in 25 nations (1086 clubs) | `LeagueTiers.TIERS`; seed specs in `COMPETITIONS` (`tools/seed/pl_snapshot.py`) |
+| Leagues | 56 in 25 nations (1086 clubs) | `LeaguePyramidLinks.BUILT_IN`; seed specs in `COMPETITIONS` (`tools/seed/pl_snapshot.py`) |
 | Cups + supercups | 42 | `CUPS` (`tools/seed/cup_seed_data.py`); wiki [Domestic cups](https://github.com/waigore/footballsim/wiki/domestic-cups) |
 
 South America: [DR-20261222-05](https://github.com/waigore/footballsim/wiki/dr-20261222-05).

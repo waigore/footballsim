@@ -2,78 +2,45 @@ class_name LeagueTiers
 extends RefCounted
 
 
-const TIERS := {
-	"England": ["PL", "CH", "L1", "L2", "NL"],
-	"Spain": ["LL", "LL2", "LL3", "LL4"],
-	"Germany": ["BL", "BL2"],
-	"Italy": ["SA", "SB"],
-	"Netherlands": ["ER", "ED"],
-	"France": ["FL", "FL2"],
-	"Portugal": ["LP1", "LP2"],
-	"Belgium": ["JP", "CPL"],
-	"Scotland": ["SPL", "SCH", "SL1", "SL2"],
-	"Turkey": ["TSL", "TL1"],
-	"Greece": ["GSL", "GSL2"],
-	"Czechia": ["CZ1", "CZ2"],
-	"Norway": ["ELS", "OBO"],
-	"Austria": ["ABL", "AL2"],
-	"Poland": ["EKS", "PL1"],
-	"Sweden": ["ASV", "SUP"],
-	"Brazil": ["BSA", "BSB"],
-	"Argentina": ["APD", "APN"],
-	"Colombia": ["CPA", "CPB"],
-	"Uruguay": ["URU1", "URU2"],
-	"Ecuador": ["ECU1", "ECU2"],
-	"Chile": ["CHI1", "CHI2"],
-	"Australia": ["ALM"],
-	"Japan": ["J1L", "J2L"],
-	"South Korea": ["KL1", "KL2"],
-}
-
-
 static func order() -> Array:
 	var out: Array = []
-	for country in TIERS.keys():
-		out.append_array(TIERS[country])
+	var all := LeaguePyramidLinks.chains()
+	for country in all.keys():
+		out.append_array(all[country])
 	return out
 
 
 static func countries() -> Array:
-	return TIERS.keys()
+	return LeaguePyramidLinks.chains().keys()
 
 
 static func chain(country: String) -> Array:
-	return (TIERS.get(country, []) as Array).duplicate()
+	return (LeaguePyramidLinks.chains().get(country, []) as Array).duplicate()
 
 
 static func country_of(competition_id: String) -> String:
-	for country in TIERS.keys():
-		if (TIERS[country] as Array).has(competition_id):
-			return str(country)
-	return ""
+	var cell: Variant = LeaguePyramidLinks.index().get(competition_id, null)
+	return str((cell as Dictionary)["chain"]) if cell is Dictionary else ""
 
 
 static func tier_of(competition_id: String) -> int:
-	var country := country_of(competition_id)
-	if country == "":
-		return -1
-	return (TIERS[country] as Array).find(competition_id)
+	var cell: Variant = LeaguePyramidLinks.index().get(competition_id, null)
+	return int((cell as Dictionary)["tier"]) if cell is Dictionary else -1
 
 
 static func above(competition_id: String) -> String:
-	var country := country_of(competition_id)
 	var tier := tier_of(competition_id)
-	if country == "" or tier <= 0:
+	if tier <= 0:
 		return ""
-	return str((TIERS[country] as Array)[tier - 1])
+	return str(chain(country_of(competition_id))[tier - 1])
 
 
 static func below(competition_id: String) -> String:
-	var country := country_of(competition_id)
 	var tier := tier_of(competition_id)
-	if country == "" or tier < 0 or tier + 1 >= (TIERS[country] as Array).size():
+	var ids := chain(country_of(competition_id))
+	if tier < 0 or tier + 1 >= ids.size():
 		return ""
-	return str((TIERS[country] as Array)[tier + 1])
+	return str(ids[tier + 1])
 
 
 static func close_up(wanted: Array) -> Array:
@@ -96,8 +63,9 @@ static func close_up(wanted: Array) -> Array:
 static func pairs(actives: Array) -> Array:
 	var out: Array = []
 	var open := actives.filter(func(cid): return not closed(str(cid)))
-	for country in TIERS.keys():
-		var chain_ids: Array = TIERS[country]
+	var all := LeaguePyramidLinks.chains()
+	for country in all.keys():
+		var chain_ids: Array = all[country]
 		for i in range(chain_ids.size() - 1):
 			var top := str(chain_ids[i])
 			var bottom := str(chain_ids[i + 1])
@@ -107,7 +75,7 @@ static func pairs(actives: Array) -> Array:
 
 
 static func closed(competition_id: String) -> bool:
-	return bool(LeagueRulesTemplates.template(competition_id).get("closed", false))
+	return bool(LeagueRulesStore.declared(competition_id).get("closed", false))
 
 
 static func cascading_on(chosen: Array, competition_id: String) -> Array:
@@ -129,8 +97,9 @@ static func cascading_off(chosen: Array, competition_id: String) -> Array:
 	var country := country_of(competition_id)
 	var doomed := {competition_id: true}
 	if country != "":
-		for i in range(tier_of(competition_id), chain(country).size()):
-			doomed[str(chain(country)[i])] = true
+		var chain_ids := chain(country)
+		for i in range(tier_of(competition_id), chain_ids.size()):
+			doomed[str(chain_ids[i])] = true
 	var out: Array = []
 	for entry in chosen:
 		if not doomed.has(str(entry)):
