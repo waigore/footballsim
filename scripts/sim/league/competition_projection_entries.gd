@@ -14,11 +14,24 @@ static func uefa(season: LeagueSeason, overrides: Dictionary, cups: Dictionary,
 			continue
 		var places := CompetitionProjectionTables.association_places(season, str(iso), overrides)
 		var taken := {}
+		var danish_playoff := str(cups.get(EuropePlayoffs.cup_key("DEN"), ""))
+		var danish_cup := str(cups.get("DBP", ""))
+		var danish_cups := LeagueCup.country_cups_enabled(save, "Denmark") \
+			and CompetitionProjectionCups.mode_of(overrides.get("cups", {}), "DBP") != "cascade"
 		for cid in CompetitionProjection.UEFA_COMPETITIONS:
 			var rows: Variant = (bound.get(cid, {}) as Dictionary).get(iso, {})
 			if not (rows is Dictionary) or (rows as Dictionary).is_empty():
 				continue
-			var picks := LeagueEuropePicks.fill(str(iso), str(cid), rows, places, cups, taken)
+			var shaped: Dictionary = (rows as Dictionary).duplicate()
+			if str(iso) == "DEN" and save.actives.has("DSL"):
+				for key in (rows as Dictionary).keys():
+					var slot: Dictionary = (rows as Dictionary)[key]
+					var kind := str(slot.get("slot_kind", ""))
+					if kind == "playoff" and danish_playoff == "":
+						shaped.erase(key)
+					elif kind == "cup" and danish_cup == "" and danish_cups:
+						shaped.erase(key)
+			var picks := LeagueEuropePicks.fill(str(iso), str(cid), shaped, places, cups, taken)
 			for pick in picks:
 				var comp := str((pick as Dictionary).get("comp", ""))
 				var by_club: Dictionary = out.get(comp, {})

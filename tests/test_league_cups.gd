@@ -922,3 +922,8 @@ func _pair_has(pairs: Array, a: String, b: String) -> bool:
 		if ends.has(a) and ends.has(b):
 			return true
 	return false
+
+
+func test_the_danish_cup_pool_reads_the_superliga() -> void:
+	assert_eq(str(LeagueCupPools.TOP.get("Denmark", "")), "DSL",
+		"the DBU Pokalen pool does not read the Superliga as its top tier")

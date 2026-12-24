@@ -697,6 +697,26 @@
       "korea_podium_playoff",
       "korea_phone_podium",
       "korea_wizard"
+    ],
+    "denmark_shots": [
+      "denmark_wizard",
+      "denmark_hub",
+      "denmark_table_dsl",
+      "denmark_table_dsl2",
+      "denmark_rules",
+      "denmark_rules_playoff",
+      "denmark_cups",
+      "denmark_cup_round",
+      "denmark_cup_bracket",
+      "denmark_europe",
+      "denmark_transfers_summer",
+      "denmark_transfers_winter",
+      "denmark_podium",
+      "denmark_podium_playoff",
+      "denmark_phone_table",
+      "denmark_phone_rules",
+      "denmark_phone_podium",
+      "denmark_wiki_league"
     ]
   },
   "version": 1
