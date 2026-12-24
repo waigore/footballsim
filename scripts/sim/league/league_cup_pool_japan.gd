@@ -21,10 +21,12 @@ static func rows(played_index: int, afc: Array = []) -> Array:
 		out.append(LeagueCupPoolRows.row(EMPEROR, str(club_id), entry, "J1 LEAGUE"))
 	for club_id in second:
 		out.append(LeagueCupPoolRows.row(EMPEROR, str(club_id), entry, "J2 LEAGUE"))
-	var seeded := byes(played_index, top, afc)
+	var entered := afc if not afc.is_empty() else afc_entrants()
+	var seeded := byes(played_index, top, entered)
 	var order := LeagueCupPoolRows.places(played_index, TOP)
 	for club_id in seeded:
-		var source := "AFC ENTRANT" if afc.has(club_id) else place(order.find(club_id) + 1)
+		var source := "AFC ENTRANT" if entered.has(club_id) \
+			else place(order.find(club_id) + 1)
 		out.append(LeagueCupPoolRows.row(LEVAIN, str(club_id), "R2", source))
 	for club_id in top:
 		if not seeded.has(club_id):
@@ -63,6 +65,13 @@ static func byes(played_index: int, top: Array, afc: Array = []) -> Array:
 		if top.has(club_id) and not ranked.has(club_id):
 			ranked.append(club_id)
 	return ranked.slice(0, BYES)
+
+
+static func afc_entrants() -> Array:
+	var save := LeagueSave.current
+	if save == null or not LeagueAfc.runs(save):
+		return []
+	return (LeagueAfcEntries.plan(save)["lists"] as Dictionary).get("JPN", [])
 
 
 static func place(position: int) -> String:
