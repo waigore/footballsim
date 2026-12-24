@@ -568,6 +568,7 @@
       "quit-confirm",
       "settings"
     ],
+    "competition_editor_shots": [],
     "ux_desktop_shots": [
       "ux265_match_hud_desktop",
       "ux266_fixture_picker_desktop",

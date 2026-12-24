@@ -119,6 +119,37 @@ screens:
   - scripts/ui/app_shell.gd
   - scripts/ui/app_shell_input.gd
   - scripts/ui/app_shell_nav.gd
+- id: custom-competition-editor
+  title: Custom competition editor
+  kind: flow
+  primary_cta:
+    labels:
+    - SAVE COMPETITION
+    side: right
+  scripts:
+  - scripts/ui/custom_competition_wizard.gd
+  - scripts/ui/custom_competition_wizard_flow.gd
+  - scripts/ui/custom_competition_draft.gd
+  - scripts/ui/custom_competition_steps.gd
+  - scripts/ui/custom_competition_format_rows.gd
+  - scripts/ui/custom_competition_round_rows.gd
+  - scripts/ui/custom_competition_pro_rel_rows.gd
+  - scripts/ui/custom_competition_club_rows.gd
+  - scripts/ui/custom_competition_preview.gd
+  - scripts/ui/custom_competition_actions.gd
+  - scripts/ui/custom_competition_slots.gd
+  - scripts/ui/custom_competition_edits.gd
+  - scripts/ui/custom_competition_cup_edits.gd
+  - scripts/ui/custom_competition_formats.gd
+  - scripts/ui/custom_club_wizard.gd
+  - scripts/ui/custom_club_wizard_flow.gd
+  - scripts/ui/custom_club_form.gd
+  - scripts/ui/custom_club_steps.gd
+  - scripts/ui/custom_club_actions.gd
+  - scripts/ui/custom_club_draft.gd
+  - scripts/ui/app_shell.gd
+  - scripts/ui/app_shell_input.gd
+  - scripts/ui/app_shell_nav.gd
 - id: fixture-picker
   title: Fixture picker
   kind: flow

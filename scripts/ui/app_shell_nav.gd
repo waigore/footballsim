@@ -19,8 +19,9 @@ func relayout() -> void:
 		shell.clubs.settle(vp)
 	if shell.comps != null and shell.comps.is_open():
 		shell.comps.settle(vp)
-	if shell.wizard != null and shell.wizard.is_open():
-		shell.wizard.settle(vp)
+	for editor in [shell.wizard, shell.comp_wizard]:
+		if editor != null and editor.is_open():
+			editor.settle(vp)
 	if shell.confirm != null and shell.screen == AppShell.SCREEN_CONFIRM:
 		shell.confirm.settle(vp)
 
@@ -44,8 +45,9 @@ func _open_menu(has_match_now: bool, has_season_now: bool) -> void:
 		shell.clubs.close()
 	if shell.comps != null:
 		shell.comps.close()
-	if shell.wizard != null:
-		shell.wizard.close()
+	for editor in [shell.wizard, shell.comp_wizard]:
+		if editor != null:
+			editor.close()
 	if shell.menu != null:
 		shell.menu.show_menu(has_match_now, shell.volume, shell.touch, shell.design_vp(), has_season_now)
 	if shell.music != null:
@@ -193,8 +195,9 @@ func close(keep_music: bool = false) -> void:
 		shell.clubs.close()
 	if shell.comps != null:
 		shell.comps.close()
-	if shell.wizard != null:
-		shell.wizard.close()
+	for editor in [shell.wizard, shell.comp_wizard]:
+		if editor != null:
+			editor.close()
 	if shell.confirm != null:
 		shell.confirm.close()
 	if shell.music != null and not keep_music:
