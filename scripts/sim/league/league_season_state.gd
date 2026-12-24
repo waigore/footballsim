@@ -80,7 +80,7 @@ static func build(season: LeagueSeason) -> Dictionary:
 		"schedule_errors": calendar_errors,
 		"schedule_notice": schedule_notice,
 		"complete": complete,
-		"continental": LeagueEurope.honours(save),
+		"continental": LeagueContinental.honours(save),
 		"summary": summary,
 	}
 

@@ -5,6 +5,38 @@ extends RefCounted
 const DISPLAY := "ASIAN PLACES ARE DISPLAY ONLY · NO AFC COMPETITION IS PLAYED"
 
 
+static func applies(competition_id: String) -> bool:
+	return CompetitionProjectionAfc.applies(competition_id) \
+		or CompetitionProjectionJapan.applies(competition_id) \
+		or CompetitionProjectionKorea.applies(competition_id)
+
+
+static func entries(season: LeagueSeason, competition_id: String, rows: Array) -> Dictionary:
+	if CompetitionProjectionAfc.applies(competition_id):
+		return CompetitionProjectionAfc.entries(season, rows)
+	if CompetitionProjectionJapan.applies(competition_id):
+		return CompetitionProjectionJapan.entries(season, rows)
+	if CompetitionProjectionKorea.applies(competition_id):
+		return CompetitionProjectionKorea.entries(season, rows)
+	return {}
+
+
+static func notes(season: LeagueSeason, competition_id: String, rows: Array) -> Array:
+	if CompetitionProjectionAfc.applies(competition_id):
+		return CompetitionProjectionAfc.notes(season, rows)
+	if CompetitionProjectionJapan.applies(competition_id):
+		return CompetitionProjectionJapan.notes(season, rows)
+	if CompetitionProjectionKorea.applies(competition_id):
+		return CompetitionProjectionKorea.notes(season, rows)
+	return []
+
+
+static func places(season: LeagueSeason, competition_id: String, rows: Array) -> Array:
+	if not applies(competition_id):
+		return []
+	return listed(entries(season, competition_id, rows), rows)
+
+
 static func pick(comp: String, round_id: String, label: String, reason: String) -> Dictionary:
 	return {"comp": comp, "round": round_id, "round_label": label, "reason": reason,
 		"kind": "afc", "provisional": false}
