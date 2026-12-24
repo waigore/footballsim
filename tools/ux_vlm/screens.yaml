@@ -489,6 +489,8 @@ screens:
   - scripts/ui/league_afc_sheet.gd
   - scripts/ui/league_afc_view.gd
   - scripts/ui/league_afc_actions.gd
+  - scripts/ui/league_continental_hub.gd
+  - scripts/ui/league_continental_doors.gd
   baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261126-l-hub-1600.jpg
 - id: league-afc-stage
   title: AFC competition stage
