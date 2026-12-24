@@ -23,6 +23,7 @@ static func draw_date() -> String:
 static func tick(season: LeagueSeason) -> bool:
 	if season == null or season.save == null or not LeagueAfc.runs(season.save):
 		return false
+	CompetitionProjectionAfcLive.sync_bands(season.save)
 	if not awaiting() or season.save.current_date() < draw_date():
 		return false
 	PLDatabase.execute("DELETE FROM cup_round WHERE competition_id = ? AND status = ?;",
