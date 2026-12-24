@@ -508,6 +508,8 @@ screens:
   - scripts/ui/league_transfer_sheet.gd
   - scripts/ui/league_board_sheet.gd
   - scripts/ui/league_market_view.gd
+  - scripts/ui/league_market_deal_view.gd
+  - scripts/ui/league_market_war_view.gd
   - scripts/ui/market_war_view.gd
   - scripts/ui/league_market_doors.gd
   - scripts/ui/league_market_pager.gd
