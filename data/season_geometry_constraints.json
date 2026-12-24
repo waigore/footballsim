@@ -247,7 +247,7 @@
   },
   {
    "id": "C-GEOM-25",
-   "text": "Rule-driven splits are a valid geometry: every active league whose rules declare `split_after` and that no shipped split module owns locks its table into the bands its rules declare (`split_bands`, or equal `split_size` bands) once the pre-split rounds are complete; the bands partition the league with each club in exactly one band at its declared size; every post-split fixture pairs two clubs of the same band; and the post-split field holds each band's round-robin once, or twice when the rules leave room for a home-and-away round.",
+   "text": "Rule-driven splits are a valid geometry: every active league whose rules declare `split_after` and that no shipped split module owns locks its table into the bands its rules declare (`split_bands`, or equal `split_size` bands) once the pre-split rounds are complete; the bands partition the league with each club in exactly one band at its declared size; every post-split fixture pairs two clubs of the same band; the post-split field holds each band's round-robin once, or twice when the rules leave room for a home-and-away round; and when the rules halve points at the split, each pre-split club's points delta is the rounded-up half of its pre-split points minus those points, while a full-points split carries no delta.",
    "tiers": [
     "A",
     "B",
