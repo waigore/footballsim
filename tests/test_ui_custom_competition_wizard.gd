@@ -4,7 +4,7 @@ extends GdToolsTest
 const EXAMPLE := "res://data/custom_competition_example.json"
 const CLUB := "res://data/custom_club_example.json"
 const DESK := Vector2(1600, 900)
-const PHONES := [Vector2(913, 411), Vector2(411, 914)]
+const PHONES := [Vector2(913, 411), Vector2(411, 914), Vector2(400, 820)]
 
 var folder := ""
 var clubs_folder := ""
@@ -41,6 +41,7 @@ func before_each() -> void:
 	TestScratch.clear(clubs_folder)
 	CustomClubStore.write(club)
 	shell.size = DESK
+	shell.ui_scale = 1.0
 	shell.touch = false
 	shell.state.confirm_action = "quit"
 	shell.confirm.close()
@@ -399,6 +400,8 @@ func test_every_step_keeps_doors_tappable_on_phones() -> void:
 	shell.touch = true
 	for vp in PHONES:
 		shell.size = vp
+		shell.ui_scale = ChromeDensity.scale_for(vp)
+		var design: Vector2 = shell.design_vp()
 		for kind in ["league", "cup"]:
 			var draft := _new()
 			_tap("act:kind=" + kind)
@@ -408,15 +411,43 @@ func test_every_step_keeps_doors_tappable_on_phones() -> void:
 				draft.slot = 0
 				_flow().refresh()
 				assert_true(shell.comp_wizard._pane.visible, "no summary strip at step %d" % step)
+				var where := "%s step %d at %s" % [kind, step + 1, vp]
+				_assert_chrome(design, where)
+				_assert_form_doors(where)
 				for entry in shell.comp_wizard.all_doors():
 					var r: Rect2 = (entry["node"] as Control).get_global_rect()
-					var where := "%s %s step %d at %s" % [entry["id"], kind, step + 1, vp]
-					assert_gte(r.size.y, SegmentButton.HEIGHT - 0.5, "%s is under the tap floor" % where)
-					assert_gte(r.position.x, -0.5, "%s starts off-screen" % where)
-					assert_lte(r.end.x, vp.x + 0.5, "%s runs off the right" % where)
+					var tag := "%s %s" % [entry["id"], where]
+					assert_gte(r.size.y, SegmentButton.HEIGHT - 0.5, "%s is under the tap floor" % tag)
+					assert_gte(r.position.x, -0.5, "%s starts off-screen" % tag)
+					assert_lte(r.end.x, design.x + 0.5, "%s runs off the right" % tag)
 			CustomClubActions.go(draft, 0)
 			_flow().refresh()
 			_tap("edit:identity/name")
 			assert_eq(draft.focus, "identity/name", "a phone tap did not focus")
 			_flow().press("back")
 			shell.confirm.press("confirm")
+
+
+func _assert_chrome(design: Vector2, where: String) -> void:
+	var wizard := shell.comp_wizard
+	var back: Rect2 = wizard._back.get_global_rect()
+	var save: Rect2 = wizard._save.get_global_rect()
+	var title: Rect2 = wizard._title.get_global_rect()
+	var prev: Rect2 = wizard._prev.get_global_rect()
+	var next: Rect2 = wizard._next.get_global_rect()
+	assert_gte(back.position.x, -0.5, "back starts off-screen on %s" % where)
+	assert_lte(save.end.x, design.x + 0.5, "save runs off the right on %s" % where)
+	assert_gte(title.position.x, back.end.x - 0.5, "title overlaps back on %s" % where)
+	assert_lte(title.end.x, save.position.x + 0.5, "title overlaps save on %s" % where)
+	assert_gte(title.size.x, 80.0, "title is crushed on %s" % where)
+	assert_true(wizard._title.text != "", "title is blank on %s" % where)
+	assert_lte(prev.end.x, next.position.x + 0.5, "footer buttons overlap on %s" % where)
+
+
+func _assert_form_doors(where: String) -> void:
+	var form := shell.comp_wizard.form
+	var bounds: Rect2 = form.get_global_rect()
+	for id in form.doors.keys():
+		var r: Rect2 = (form.doors[id] as Control).get_global_rect()
+		assert_gte(r.position.x, bounds.position.x - 0.5, "%s clips left on %s" % [id, where])
+		assert_lte(r.end.x, bounds.end.x + 0.5, "%s clips right on %s" % [id, where])
