@@ -603,7 +603,7 @@ func test_the_clean_seed_regions_read_europe_first_and_in_authored_order() -> vo
 	assert_eq(LeagueRegions.countries_in("europe"),
 		["England", "Spain", "Germany", "Italy", "Netherlands", "France", "Portugal",
 			"Belgium", "Scotland", "Turkey", "Greece", "Czechia", "Norway",
-			"Austria", "Poland", "Sweden"],
+			"Austria", "Poland", "Sweden", "Denmark"],
 		"Europe's countries are not in the authored order")
 	assert_eq(LeagueRegions.label("europe"), "Europe", "the region lost its label")
 	assert_eq(LeagueTiers.chain("Turkey"), ["TSL", "TL1"], "the Turkish chain is wrong")
@@ -620,6 +620,16 @@ func test_the_clean_seed_regions_read_europe_first_and_in_authored_order() -> vo
 	assert_eq(LeagueTiers.chain("Austria"), ["ABL", "AL2"], "the Austrian chain is wrong")
 	assert_eq(LeagueTiers.above("AL2"), "ABL", "the tier above the 2. Liga is wrong")
 	assert_eq(LeagueTiers.below("ABL"), "AL2", "the tier below the Bundesliga is wrong")
+	assert_eq(LeagueTiers.chain("Denmark"), ["DSL", "DSL2"], "the Danish chain is wrong")
+	assert_eq(LeagueTiers.above("DSL2"), "DSL", "the tier above Betinia Liga is wrong")
+	var dsl := LeagueRules.template("DSL")
+	assert_eq(int(dsl["split_after"]), 22, "the Superliga template lost its MD 22 split")
+	assert_eq(dsl["split_bands"], [6, 6], "the Superliga template is not two bands of six")
+	assert_eq(dsl["tiebreak_order"], ["points", "gd", "gf", "away_gf", "name"],
+		"the Superliga template tiebreak chain moved")
+	var dsl2 := LeagueRules.template("DSL2")
+	assert_eq(int(dsl2["promotion_places"]), 2, "the Betinia Liga template promotes two")
+	assert_eq(int(dsl2["floor_places"]), 2, "the Betinia Liga template lost its closed floor")
 	var continental := LeagueRegions.continental("europe")
 	assert_eq(str(continental.get("id", "")), "UEFA", "Europe carries no continental control")
 	assert_eq(str(continental.get("label", "")), "UEFA CLUB COMPETITIONS (2026/27)",
