@@ -8,7 +8,7 @@ const CUP_NAMES := {
 	"CDF": "COUPE DE FRANCE", "TDP": "TACA DE PORTUGAL",
 	"CC": "CROKY CUP", "SCUP": "SCOTTISH CUP", "GFC": "GREEK CUP", "CZC": "MOL CUP",
 	"TK": "TURKIYE KUPASI", "NMC": "NM CUPEN", "OFC": "ÖFB-CUP",
-	"PP": "PUCHAR POLSKI",
+	"PP": "PUCHAR POLSKI", "DBP": "DBU POKALEN",
 }
 const CUP_BY_ASSOCIATION := {
 	"ENG": {"UEL": "FAC", "UECL": "EFLC"},
@@ -26,10 +26,11 @@ const CUP_BY_ASSOCIATION := {
 	"NOR": {"UEL": "NMC"},
 	"AUT": {"UEL": "OFC"},
 	"POL": {"UEL": "PP"},
+	"DEN": {"UEL": "DBP"},
 }
 const ASSOCIATION_LEAGUE := {"ENG": "PL", "ESP": "LL", "GER": "BL", "ITA": "SA", "NED": "ER",
 	"FRA": "FL", "POR": "LP1", "BEL": "JP", "SCO": "SPL", "GRE": "GSL", "TUR": "TSL",
-	"CZE": "CZ1", "NOR": "ELS", "AUT": "ABL", "POL": "EKS"}
+	"CZE": "CZ1", "NOR": "ELS", "AUT": "ABL", "POL": "EKS", "DEN": "DSL"}
 
 
 static func fill(iso: String, competition_id: String, rounds: Dictionary, places: Array,
