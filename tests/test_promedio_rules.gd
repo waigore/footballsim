@@ -53,6 +53,8 @@ func _relabel() -> void:
 	for table in ["club", "league_fixture", "league_rules", "save_competition"]:
 		PLDatabase.execute("UPDATE %s SET competition_id = ? WHERE competition_id = 'ABL';" % table,
 			[CID])
+	PLDatabase.execute("UPDATE league_rules SET relegation_places = 3 WHERE competition_id = ?;",
+		[CID])
 	PLDatabase.invalidate_caches()
 	season.save.reload()
 	for row in PLDatabase.rows("SELECT id FROM club WHERE competition_id = ? ORDER BY id;", [CID]):
