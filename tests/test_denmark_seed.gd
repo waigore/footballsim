@@ -196,3 +196,8 @@ func test_the_danish_tiebreak_reads_total_away_goals() -> void:
 	var order := LadderTiebreak.sort_table("DSL", rows, rules).map(
 		func(row: Dictionary) -> String: return str(row["club_id"]))
 	assert_eq(order, ["B", "A"], "total away goals did not split level Danish clubs")
+
+
+func test_the_danish_europe_entries_read_the_superliga() -> void:
+	assert_eq(str(LeagueEuropeEntries.ASSOCIATION_LEAGUE.get("DEN", "")), "DSL",
+		"the UEFA entry builder does not read the Superliga for Denmark")
