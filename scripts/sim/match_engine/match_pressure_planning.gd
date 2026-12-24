@@ -3,25 +3,16 @@ extends MatchAIPlanning
 
 
 const PRESSURE_RELEASE := MatchCadenceSheet.PRESSURE_RELEASE
-const PASS_RELIEF_PRESSURE := MatchCadenceSheet.PASS_RELIEF_PRESSURE
-const PASS_RELIEF_MARGIN := MatchCadenceSheet.PASS_RELIEF_MARGIN
-const RECEIPT_PRESSURE := MatchCadenceSheet.RECEIPT_PRESSURE
 const RECEIPT_HOLD_CAP := MatchCadenceSheet.RECEIPT_HOLD_CAP
-const PRESSURE_CONFIRM := MatchCadenceSheet.PRESSURE_CONFIRM
-const PRESSURE_HOLD_CAP := MatchCadenceSheet.PRESSURE_HOLD_CAP
 
-var control_at = {}
-var calm = {}
-var pressed_at = {}
+var receipt_at = {}
 
 
 func reset_state() -> void:
 	passes.reset()
 	shots.reset()
 	decide_cd.clear()
-	control_at.clear()
-	calm.clear()
-	pressed_at.clear()
+	receipt_at.clear()
 
 
 func decide(p: MatchPlayer) -> void:
@@ -73,8 +64,8 @@ func decide(p: MatchPlayer) -> void:
 func _due(p: Variant) -> bool:
 	var pressure: float = e.pressure_on(p)
 	var cadence: float = _cadence(p, pressure)
-	return MatchCadenceSheet.due_check(decide_cd, control_at, calm, pressed_at, e.clock,
-		int(p.id), float(p.action_t), pressure, cadence, e.rng)
+	return MatchCadenceSheet.due_check(decide_cd, receipt_at, e.clock, int(p.id),
+		float(p.action_t), pressure, cadence, e.rng)
 
 
 static func receipt_wait(cadence: float, pressure: float) -> float:
@@ -87,15 +78,13 @@ static func pass_margin_for(pressure: float, final_third: bool, kind: String) ->
 
 func decision_eta(p: Variant) -> float:
 	var cd: float = super.decision_eta(p)
-	if e.pressure_on(p) >= PRESSURE_RELEASE and calm.has(p.id):
-		var floor_at: float = float(control_at.get(int(p.id), -1.0e9)) + RECEIPT_HOLD_CAP
-		var confirm_at: float = float(pressed_at.get(int(p.id), e.clock)) + PRESSURE_CONFIRM
-		cd = minf(cd, maxf(0.0, maxf(floor_at, confirm_at) - e.clock))
+	if receipt_at.has(p.id) and e.pressure_on(p) >= PRESSURE_RELEASE:
+		cd = minf(cd, float(receipt_at[p.id]) + RECEIPT_HOLD_CAP - e.clock)
 	return cd
 
 
 func hold_after_receive(p: Variant) -> void:
 	var pressure: float = e.pressure_on(p)
 	var cadence: float = _cadence(p, pressure)
-	MatchCadenceSheet.hold_into(decide_cd, control_at, calm, pressed_at, e.clock,
-		int(p.id), cadence, pressure)
+	MatchCadenceSheet.hold_into(decide_cd, receipt_at, e.clock, int(p.id), cadence,
+		pressure)

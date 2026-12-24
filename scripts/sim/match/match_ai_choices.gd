@@ -5,7 +5,7 @@ extends RefCounted
 const CADENCE_DEEP := 0.15
 const CADENCE_OPEN := 0.68
 const CADENCE_DEEP_SCALE := 2.08
-const CADENCE_OPEN_SCALE := 3.65
+const CADENCE_OPEN_SCALE := 2.4
 const CADENCE_CLIP_OPEN_SCALE := 2.08
 const CADENCE_FLOOR := 0.15
 const CADENCE_TEMPO_SPAN := 0.90
@@ -15,6 +15,7 @@ const CADENCE_PRESSURE := 0.18
 const CADENCE_JITTER := 0.12
 const PASS_MIN_SCORE := 0.40
 const PASS_DRIBBLE_MARGIN := 1.60
+const PASS_PRESSURE_MARGIN := 0.00
 const PASS_FINAL_THIRD_MARGIN := 0.00
 
 
@@ -201,10 +202,10 @@ func _dribble(p, goal: Vector2, pressure: float) -> void:
 	var rem: float = maxf(0.25, float(decide_cd.get(p.id, e.clock)) - e.clock)
 	var dlen: float = maxf(MatchMovementParams.DRIBBLE_RUN_MIN,
 		p.spd_max * rem * MatchMovementParams.DRIBBLE_RUN_SCALE)
-	p.target = p.pos + dirv * dlen
-	var inset: float = MatchMovementParams.DRIBBLE_PITCH_INSET
-	p.target.x = clampf(p.target.x, inset, e.L - inset)
-	p.target.y = clampf(p.target.y, inset, e.W - inset)
+	var inset: float = MatchMovementParams.DRIBBLE_TARGET_INSET
+	var run_target: Vector2 = p.pos + dirv * dlen
+	p.target = Vector2(clampf(run_target.x, inset, e.L - inset),
+		clampf(run_target.y, inset, e.W - inset))
 	p.speed_scale = 1.0
 	p.state = "dribble"
 

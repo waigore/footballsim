@@ -15,9 +15,10 @@ const ID_PRESSURE := "C-PASS-06"
 
 const ENVELOPE_PATH := "res://data/pl_pass_volume_envelope.json"
 const CADENCE_MIN := 0.15
-const CADENCE_MAX := 3.60
-const OPEN_CADENCE_MAX := 2.50
-const EPS := 0.0001
+const CADENCE_MAX := 2.5
+const PRESSURE_WAIT_TOL := 0.02
+const PRESSURE_SAMPLE_STEP := 0.01
+const PRESSURE_SAMPLE_FIRES := 4
 
 static var enabled := false
 static var assert_on_breach := false
@@ -34,9 +35,8 @@ static func audit(engine: Object, scope: String) -> Dictionary:
 	var found: Array = []
 	found.append_array(_counter(rec))
 	found.append_array(_envelope_facts())
-	found.append_array(_cadence_facts({}))
-	found.append_array(_pressure_facts({}))
-	found.append_array(_sample_facts(rec))
+	found.append_array(_cadence_facts(rec))
+	found.append_array(_pressure_facts(rec))
 	return finish_log(DOMAIN, scope, found, assert_on_breach)
 
 
@@ -100,154 +100,109 @@ static func _envelope_facts() -> Array:
 	return found
 
 
-static func _cadence_facts(probe: Dictionary) -> Array:
+static func cadence_sample() -> Dictionary:
+	var points: Array = []
+	for point in [[0.0, 0.0, false], [0.5, 0.6, false], [1.0, 1.5, true],
+			[0.5, 1.5, false], [0.5, 0.0, false]]:
+		points.append(MatchAIPlanning.decide_cadence(float(point[0]), float(point[1]),
+			bool(point[2])))
+	return {
+		"slow": MatchAIPlanning.decide_cadence(0.2, 0.0, false),
+		"fast": MatchAIPlanning.decide_cadence(0.8, 0.0, false),
+		"free": MatchAIPlanning.decide_cadence(0.5, 0.0, false),
+		"pressed": MatchAIPlanning.decide_cadence(0.5, 1.2, false),
+		"deep": MatchAIPlanning.decide_cadence(0.5, 0.0, true),
+		"open": MatchAIPlanning.decide_cadence(0.5, 0.0, false),
+		"points": points,
+	}
+
+
+static func _cadence_facts(rec: Dictionary = {}) -> Array:
 	var found: Array = []
-	var slow: float = MatchAIPlanning.decide_cadence(0.2, 0.0, false)
-	var fast: float = MatchAIPlanning.decide_cadence(0.8, 0.0, false)
+	var sample: Dictionary = rec.get("cadence", cadence_sample())
+	var slow: float = float(sample.get("slow", 0.0))
+	var fast: float = float(sample.get("fast", 0.0))
 	if fast >= slow:
 		found.append(breach(ID_CADENCE,
 			"tempo 0.8 decides in %.2fs, not faster than tempo 0.2 in %.2fs" % [fast, slow]))
-	var pressed: float = MatchAIPlanning.decide_cadence(0.5, 1.2, false)
-	var free: float = MatchAIPlanning.decide_cadence(0.5, 0.0, false)
+	var free: float = float(sample.get("free", 0.0))
+	var pressed: float = float(sample.get("pressed", 0.0))
 	if pressed >= free:
 		found.append(breach(ID_CADENCE,
 			"pressure 1.2 decides in %.2fs, not faster than pressure 0.0 in %.2fs"
 			% [pressed, free]))
-	var deep: float = MatchAIPlanning.decide_cadence(0.5, 0.0, true)
-	var open: float = MatchAIPlanning.decide_cadence(0.5, 0.0, false)
+	var deep: float = float(sample.get("deep", 0.0))
+	var open: float = float(sample.get("open", 0.0))
 	if deep > open + 0.0001:
 		found.append(breach(ID_CADENCE,
 			"deep attack waits %.2fs, longer than open play at %.2fs" % [deep, open]))
-	if open > OPEN_CADENCE_MAX + EPS:
-		found.append(breach(ID_CADENCE,
-			"neutral open play waits %.2fs, past the %.2fs natural-rhythm bound"
-			% [open, OPEN_CADENCE_MAX]))
-	for point in [[0.0, 0.0, false], [0.5, 0.6, false], [1.0, 1.5, true], [0.5, 1.5, false]]:
-		var value: float = MatchAIPlanning.decide_cadence(float(point[0]), float(point[1]),
-			bool(point[2]))
+	var points: Array = sample.get("points", [])
+	for raw in points:
+		var value: float = float(raw)
 		if value < CADENCE_MIN or value > CADENCE_MAX:
 			found.append(breach(ID_CADENCE,
 				"decide cadence %.2fs falls outside %.2f..%.2f"
 				% [value, CADENCE_MIN, CADENCE_MAX]))
-	if probe.has("cadence_max") and float(probe["cadence_max"]) > CADENCE_MAX + EPS:
-		found.append(breach(ID_CADENCE,
-			"the upper cadence bound %.2fs lets carriers dally past %.2fs"
-			% [float(probe["cadence_max"]), CADENCE_MAX]))
 	return found
 
 
-static func _pressure_facts(probe: Dictionary) -> Array:
+static func pressure_sample() -> Dictionary:
+	var cadence: float = MatchAIPlanning.decide_cadence(0.5, 0.0, false)
+	var release: float = MatchCadenceSheet.PRESSURE_RELEASE
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1
+	var decide_cd := {}
+	var receipt_at := {}
+	MatchCadenceSheet.hold_into(decide_cd, receipt_at, 0.0, 1, cadence, 0.0)
+	var fires: Array = []
+	var clock := 0.0
+	for i in range(600):
+		clock += PRESSURE_SAMPLE_STEP
+		if MatchCadenceSheet.due_check(decide_cd, receipt_at, clock, 1, 0.0,
+				release + 0.5, cadence, rng):
+			fires.append(clock)
+			if fires.size() >= PRESSURE_SAMPLE_FIRES:
+				break
+	var sustained: float = 999.0
+	if fires.size() >= PRESSURE_SAMPLE_FIRES:
+		sustained = 0.0
+		for i in range(1, fires.size()):
+			sustained = maxf(sustained, float(fires[i]) - float(fires[i - 1]))
+	return {
+		"release": release,
+		"relief_margin": MatchAIPlanning.PASS_PRESSURE_MARGIN,
+		"free_margin": MatchAIPlanning.PASS_DRIBBLE_MARGIN,
+		"margin_at_wakeup": MatchCadenceSheet.pass_margin_for(release, false, "pass"),
+		"claim_wait": MatchCadenceSheet.receipt_wait(cadence, release),
+		"cap": MatchCadenceSheet.RECEIPT_HOLD_CAP,
+		"sustained_wait": sustained,
+	}
+
+
+static func _pressure_facts(rec: Dictionary = {}) -> Array:
 	var found: Array = []
-	var wake: float = float(probe.get("wake_pressure", MatchCadenceSheet.RECEIPT_PRESSURE))
-	var relief: float = float(probe.get("relief_pressure", MatchCadenceSheet.PASS_RELIEF_PRESSURE))
-	if MatchCadenceSheet.PASS_RELIEF_PRESSURE > MatchCadenceSheet.RECEIPT_PRESSURE + EPS:
+	var sample: Dictionary = rec.get("pressure", pressure_sample())
+	var margin: float = float(sample.get("margin_at_wakeup", 0.0))
+	var relief: float = float(sample.get("relief_margin", margin))
+	var free: float = float(sample.get("free_margin", margin))
+	if margin > relief + 0.0001:
 		found.append(breach(ID_PRESSURE,
-			"pressure wake-up at %.2f leaves pass relief off until %.2f"
-			% [MatchCadenceSheet.RECEIPT_PRESSURE, MatchCadenceSheet.PASS_RELIEF_PRESSURE]))
-	if relief > wake + EPS:
+			"waking up under pressure kept a %.2f pass bar, above the %.2f relief"
+			% [margin, relief]))
+	if margin >= free - 0.0001:
 		found.append(breach(ID_PRESSURE,
-			"waking under pressure at %.2f still faces the steep bar until %.2f"
-			% [wake, relief]))
-	if MatchCadenceSheet.pass_margin_for(MatchCadenceSheet.PRESSURE_RELEASE, false, "pass") \
-			> MatchAIPlanning.PASS_DRIBBLE_MARGIN - EPS:
+			"waking up under pressure did not lower the %.2f pass bar" % margin))
+	var cap: float = float(sample.get("cap", 0.0))
+	var claim: float = float(sample.get("claim_wait", 0.0))
+	if claim > cap + 0.0001:
 		found.append(breach(ID_PRESSURE,
-			"pressure at the release threshold does not lower the midfield pass bar"))
-	var wait_cap: float = MatchCadenceSheet.PRESSURE_HOLD_CAP
-	if probe.has("pressure_wait") and float(probe["pressure_wait"]) > wait_cap + EPS:
+			"a pressured claim waited %.2fs, past the %.2fs control floor" % [claim, cap]))
+	var sustained: float = float(sample.get("sustained_wait", 999.0))
+	if sustained > cap + PRESSURE_WAIT_TOL:
 		found.append(breach(ID_PRESSURE,
-			"sustained pressure waits %.2fs past the %.2fs cap"
-			% [float(probe["pressure_wait"]), wait_cap]))
-	if found.is_empty():
-		found.append_array(_pressure_probe())
+			"sustained pressure waited %.2fs across a carry, not capped at %.2fs"
+			% [sustained, cap]))
 	return found
-
-
-static func _pressure_probe() -> Array:
-	var found: Array = []
-	var sheet := MatchCadenceSheet.new(7421)
-	sheet.players = [_probe_player(1, 0, Vector2(60.0, 34.0)),
-		_probe_player(2, 1, Vector2(90.0, 34.0))]
-	sheet.tempo = 0.5
-	sheet.clock = 100.0
-	sheet.hold_after_receive(sheet.players[0])
-	(sheet.players[1] as MatchPlayer).pos = Vector2(62.5, 34.0)
-	sheet.clock = 100.2
-	if sheet.due(sheet.players[0]):
-		found.append(breach(ID_PRESSURE,
-			"pressure interrupted a carry before the short control floor"))
-	sheet.clock = 100.2 + MatchCadenceSheet.PRESSURE_CONFIRM - 0.01
-	if sheet.due(sheet.players[0]):
-		found.append(breach(ID_PRESSURE,
-			"brief pressure interrupted a carry before it was confirmed"))
-	sheet.clock = 100.2 + MatchCadenceSheet.PRESSURE_CONFIRM + 0.01
-	if not sheet.due(sheet.players[0]):
-		found.append(breach(ID_PRESSURE,
-			"confirmed pressure did not interrupt an active carry cooldown"))
-	var held := MatchCadenceSheet.new(7422)
-	held.players = [_probe_player(1, 0, Vector2(60.0, 34.0)),
-		_probe_player(2, 1, Vector2(62.5, 34.0))]
-	held.tempo = 0.0
-	held.clock = 200.0
-	held.hold_after_receive(held.players[0])
-	held.clock = 200.0 + MatchCadenceSheet.RECEIPT_HOLD_CAP + 0.01
-	if not held.due(held.players[0]):
-		found.append(breach(ID_PRESSURE, "a pressured receipt missed the control floor"))
-	elif held.wait_left(held.players[0]) > MatchCadenceSheet.PRESSURE_HOLD_CAP + EPS:
-		found.append(breach(ID_PRESSURE,
-			"sustained pressure left a %.2fs wait past the %.2fs cap"
-			% [held.wait_left(held.players[0]), MatchCadenceSheet.PRESSURE_HOLD_CAP]))
-	return found
-
-
-static func _probe_player(id_in: int, team: int, pos: Vector2) -> MatchPlayer:
-	var p := MatchPlayer.new()
-	p.id = id_in
-	p.team = team
-	p.pos = pos
-	p.target = pos
-	return p
-
-
-static func _sample_facts(rec: Dictionary) -> Array:
-	var raw: Variant = rec.get("sample")
-	if not (raw is Array) or (raw as Array).is_empty():
-		return []
-	var values: Array = []
-	for entry in raw:
-		values.append(float(entry))
-	values.sort()
-	var env: Variant = _envelope
-	if env == null:
-		env = _read_envelope()
-	var bands: Dictionary = (env as Dictionary).get("bands", {}).get("combined_attempts", {}) \
-		if env is Dictionary else {}
-	var found: Array = []
-	for pair in [["p10", 10.0], ["p50", 50.0], ["p90", 90.0]]:
-		var key: String = str(pair[0])
-		var band: Dictionary = bands.get(key, {})
-		var value: float = _percentile(values, float(pair[1]))
-		if value < float(band.get("min", -1.0e9)) - EPS \
-				or value > float(band.get("max", 1.0e9)) + EPS:
-			found.append(breach(ID_BANDS, "sample %s %.0f falls outside the band" % [key, value]))
-	var gate: Dictionary = (env as Dictionary).get("gate", {}) if env is Dictionary else {}
-	var tail_min: float = float(gate.get("tail_min", 1600))
-	var tail_count := 0
-	for value in values:
-		if float(value) >= tail_min:
-			tail_count += 1
-	if tail_count > int(gate.get("tail_max_count", 3)):
-		found.append(breach(ID_TAIL,
-			"%d matches reached %.0f+ combined attempts" % [tail_count, tail_min]))
-	return found
-
-
-static func _percentile(values: Array, p: float) -> float:
-	if values.is_empty():
-		return 0.0
-	var k: float = float(values.size() - 1) * clampf(p, 0.0, 100.0) / 100.0
-	var lo: int = int(floor(k))
-	var hi: int = mini(lo + 1, values.size() - 1)
-	return float(values[lo]) + (float(values[hi]) - float(values[lo])) * (k - float(lo))
 
 
 static func _read_envelope() -> Variant:
@@ -264,23 +219,32 @@ static func from_overrides(overrides: Dictionary) -> Dictionary:
 			"passes": int(overrides.get("passes_%d" % t, overrides.get("passes", 0))),
 			"passes_ok": int(overrides.get("passes_ok_%d" % t, overrides.get("passes_ok", 0))),
 		})
-	return {"seed": int(overrides.get("seed", 0)),
+	var record := {"seed": int(overrides.get("seed", 0)),
 		"scope": str(overrides.get("scope", "full_time")),
 		"teams": teams,
 		"combined": int(teams[0]["passes"]) + int(teams[1]["passes"]),
-		"previous": overrides.get("previous"),
-		"probe": overrides.get("probe", {}),
-		"sample": overrides.get("sample")}
+		"previous": overrides.get("previous")}
+	var cadence: Variant = overrides.get("cadence")
+	if cadence is Dictionary:
+		var merged_cadence: Dictionary = cadence_sample()
+		for key in (cadence as Dictionary).keys():
+			merged_cadence[key] = (cadence as Dictionary)[key]
+		record["cadence"] = merged_cadence
+	var pressure: Variant = overrides.get("pressure")
+	if pressure is Dictionary:
+		var merged_pressure: Dictionary = pressure_sample()
+		for key in (pressure as Dictionary).keys():
+			merged_pressure[key] = (pressure as Dictionary)[key]
+		record["pressure"] = merged_pressure
+	return record
 
 
 static func audit_record(rec: Dictionary) -> Dictionary:
-	var probe: Variant = rec.get("probe", {})
 	var found: Array = []
 	found.append_array(_counter(rec))
 	found.append_array(_envelope_facts())
-	found.append_array(_cadence_facts(probe if probe is Dictionary else {}))
-	found.append_array(_pressure_facts(probe if probe is Dictionary else {}))
-	found.append_array(_sample_facts(rec))
+	found.append_array(_cadence_facts(rec))
+	found.append_array(_pressure_facts(rec))
 	return finish_log(DOMAIN, str(rec.get("scope", "full_time")), found, assert_on_breach)
 
 

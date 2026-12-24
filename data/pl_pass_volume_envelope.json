@@ -7,7 +7,7 @@
     "teams": 20,
     "matches": 380,
     "collected": "2026-12-15",
-    "notes": "Every club's season Pass-Att and Pass totals; the per-match pair distribution is the 380 ordered pairings of the twenty club rates (season total / 38). The attempt counters in the sim map to the Pass-Att series; the completed series is carried for reference. Pooled figures over the 380 derived pairings: attempts p10 760.9, p50 940.1, p90 1131.0 (32.1% at 1000+), completed p10 592.6, p50 782.5, p90 986.0 (8.9% at 1000+). The revised owner envelope moves the central target to 1000-1400 combined attempts so open-play decisions can keep a natural 1-2.5 second rhythm while the soft p10 and p90 bands still require a shaped spread and a rare 1600+ tail."
+    "notes": "Every club's season Pass-Att and Pass totals; the per-match pair distribution is the 380 ordered pairings of the twenty club rates (season total / 38). The attempt counters in the sim map to the Pass-Att series; the completed series is carried for reference. Pooled figures over the 380 derived pairings: attempts p10 760.9, p50 940.1, p90 1131.0 (32.1% at 1000+), completed p10 592.6, p50 782.5, p90 986.0 (8.9% at 1000+). The calibrated 1000-1400 central band leaves build-up rhythm headroom; the soft bands widen the attempted source spread and the 1600+ tail stays rare."
   },
   "sample": {
     "definition": "Regulation 90 minutes plus added time, one league match per seed; extra time is excluded because the league engine never plays it.",
