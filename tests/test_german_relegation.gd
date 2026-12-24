@@ -216,6 +216,55 @@ func test_a_tie_between_the_tiers_is_only_for_a_german_pair() -> void:
 	assert_false(LeagueRelegation.runs(["PL"]), "England plays a German Relegation")
 	assert_true(LeagueRelegation.runs(["BL", "BL2"]), "a German pair skipped the Relegation")
 
+func _relabel_custom(old: String, new: String, overrides: Dictionary) -> void:
+	var rules := LeagueRulesStore.declared(old).duplicate(true)
+	for key in overrides.keys():
+		rules[key] = overrides[key]
+	rules["kind"] = "league"
+	var row := PLDatabase.row("SELECT name, short_name, season_label FROM competition WHERE id = ?;",
+		[old])
+	PLDatabase.execute("INSERT OR REPLACE INTO competition (id, name, short_name, season_label, "
+		+ "country, rules) VALUES (?, ?, ?, ?, 'Atlantis', ?);",
+		[new, str(row.get("name", new)), str(row.get("short_name", new)),
+			str(row.get("season_label", "")), JSON.stringify(rules)])
+	for table in ["club", "league_fixture", "save_competition"]:
+		PLDatabase.execute("UPDATE %s SET competition_id = ? WHERE competition_id = ?;" % table,
+			[new, old])
+	LeagueRulesStore.write(new, rules)
+
+
+func test_a_custom_league_runs_the_relegation_tie() -> void:
+	var current = _fresh()
+	_relabel_custom("BL", "GTOP", {"link": {"mode": "standalone", "chain": "GermanyCustom"}})
+	_relabel_custom("BL2", "GBOT", {
+		"playoff_format": "",
+		"link": {"mode": "attach_below", "parent": "GTOP"},
+	})
+	PLDatabase.invalidate_caches()
+	current.save.reload()
+	current.record.standings.recompute()
+	assert_true(LeagueRelegation.runs(current.save.actives), "the custom pair skipped the tie")
+	var pair := LeagueRelegation.pair_for(current)
+	assert_eq(str(pair.get("top", "")), "GTOP", "the tie picked the wrong top tier")
+	assert_eq(str(pair.get("second", "")), "GBOT", "the tie picked the wrong lower tier")
+	var tie := LeagueRelegation.build(current)
+	assert_false(tie.is_empty(), "the custom pair built no relegation tie")
+	assert_eq(str(tie.get("top_competition", "")), "GTOP", "the tie lost its top competition")
+	assert_eq(str(tie.get("second_competition", "")), "GBOT",
+		"the tie lost its lower competition")
+	var movers := LeaguePromotion.movers(current, tie)
+	assert_false(movers.is_empty(), "the custom pair built no movers")
+	assert_eq(str(movers.get("top", "")), "GTOP", "the movers lost their top tier")
+	assert_true(LeaguePromotion.apply(current, movers), "the custom swap did not apply")
+	for club_id in movers["to_top"]:
+		assert_eq(LeagueLedger.competition_of(str(club_id)), "GTOP",
+			"%s did not move up into the custom top tier" % club_id)
+	for club_id in movers["to_second"]:
+		assert_eq(LeagueLedger.competition_of(str(club_id)), "GBOT",
+			"%s did not move down into the custom lower tier" % club_id)
+	_fresh()
+
+
 func test_the_tie_is_applied_only_once() -> void:
 	var current = _fresh()
 	var tie := LeagueRelegation.build(current)
