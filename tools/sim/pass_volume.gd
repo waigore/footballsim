@@ -70,13 +70,13 @@ func _init() -> void:
 		print("  projected combined over 95 minutes  %.0f" % (projected / float(maxi(wanted, 1))))
 		quit(0)
 		return
-	var m := PassVolumeCalibration.metrics(rows, int(gate.get("tail_min", 1000)))
+	var m := PassVolumeCalibration.metrics(rows, int(gate.get("tail_min", 1600)))
 	print("\nSample — %d matches in %.1fs" % [int(m["matches"]), float(elapsed) / 1000.0])
 	print("  combined attempts  min %.0f  p10 %.0f  p50 %.0f  p90 %.0f  max %.0f  mean %.0f"
 		% [float(m["min"]), float(m["p10"]), float(m["p50"]), float(m["p90"]),
 			float(m["max"]), float(m["mean"])])
 	print("  tail %d+          %d of %d (%.1f%%, cap %d)"
-		% [int(gate.get("tail_min", 1000)), int(m["tail_count"]), int(m["matches"]),
+		% [int(gate.get("tail_min", 1600)), int(m["tail_count"]), int(m["matches"]),
 			100.0 * float(m["tail_share"]), int(gate.get("tail_max_count", 3))])
 	print("  support           %.2f shots, %.2f goals a match"
 		% [float(m["shots_per_match"]), float(m["goals_per_match"])])
