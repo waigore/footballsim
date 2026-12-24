@@ -74,6 +74,14 @@ static func _project_domestic(season: LeagueSeason, competition_id: String,
 	var club_ids: Array = []
 	for entry in outcomes:
 		club_ids.append(str((entry as Dictionary)["club_id"]))
+	var danish := {}
+	if competition_id == "DSL":
+		var order: Array = []
+		for entry in outcomes:
+			order.append(str((entry as Dictionary)["club_id"]))
+		var cup_mode := CompetitionProjectionCups.mode_of(overrides.get("cups", {}), "DBP")
+		var cups_on := LeagueCup.country_cups_enabled(save, "Denmark") and cup_mode != "cascade"
+		danish = DanishEuropePlayoff.bands_for(order, str(cups.get("DBP", "")), cups_on)
 	PLRepository.shared().clubs_by_ids(club_ids)
 	for entry in outcomes:
 		var row: Dictionary = entry
@@ -90,6 +98,16 @@ static func _project_domestic(season: LeagueSeason, competition_id: String,
 			row["continental_round"] = str(pick["round"])
 			row["kind"] = str(pick["kind"])
 			row["provisional"] = bool(pick.get("provisional", false))
+		elif not danish.is_empty():
+			var at := int(row.get("position", 0))
+			if at == int(danish.get("host", 0)):
+				row["destination"] = "ECL PLAY-OFF (HOST)"
+				row["reason"] = "HIGHEST FREE TOP-6"
+				row["kind"] = "europe_playoff"
+			elif at == int(danish.get("guest", 0)):
+				row["destination"] = "ECL PLAY-OFF (GUEST)"
+				row["reason"] = "QUALIFICATION WINNER"
+				row["kind"] = "europe_playoff"
 		projected.append(row)
 	out["ok"] = true
 	out["rows"] = projected
