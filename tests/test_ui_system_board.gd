@@ -216,3 +216,33 @@ func test_a_repaint_reuses_the_same_pooled_nodes() -> void:
 	var before := _visible().size()
 	_paint({"name": "Alpha", "date": "2026-08-15", "touch": false})
 	assert_eq(_visible().size(), before, "a repeat repaint grew the control pool")
+
+
+func test_rows_and_naming_controls_stay_contained_across_densities() -> void:
+	var profiles := [
+		{"name": "desktop_1x", "scale": ChromeDensity.BASE, "density": 1.0, "vp": Vector2(1600, 900)},
+		{"name": "retina_2x", "scale": 1.0, "density": 2.0, "vp": Vector2(1651, 900)},
+		{"name": "phone_dense", "scale": 2.19, "density": 2.625, "vp": Vector2(913, 411)},
+	]
+	for profile in profiles:
+		ChromeDensity.sync(float(profile["scale"]), null, float(profile["density"]))
+		var vp: Vector2 = profile["vp"]
+		for naming in [false, true]:
+			_open(vp, _view({"naming": naming, "save_name": "My copy",
+				"focus": LeagueFieldFocus.SYSTEM if naming else ""}))
+			var label := (sheet.board._rows[0] as Panel).get_node("Label") as Label
+			var hint := (sheet.board._rows[0] as Panel).get_node("Hint") as Label
+			assert_eq(label.get_theme_font_size("font_size"),
+				ChromeDensity.read_size(SystemBoard.ROW_LABEL_SIZE),
+				"row label size drifted at %s" % profile["name"])
+			assert_eq(hint.get_theme_font_size("font_size"),
+				ChromeDensity.read_size(SystemBoard.ROW_HINT_SIZE),
+				"row hint size drifted at %s" % profile["name"])
+			assert_eq(UiRobotAudit.check_label_containment("league-system", sheet.board).size(), 0,
+				"label escaped its panel at %s naming=%s" % [profile["name"], naming])
+			assert_eq(UiRobotAudit.check_clipped_labels("league-system", sheet.board).size(), 0,
+				"label clipped at %s naming=%s" % [profile["name"], naming])
+			assert_eq(UiRobotAudit.check_overlaps("league-system", [],
+				UiRobotAudit.collect_sibling_labels(sheet.board)).size(), 0,
+				"sibling labels overlapped at %s naming=%s" % [profile["name"], naming])
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
