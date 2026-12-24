@@ -184,18 +184,17 @@ func settle(viewport: Vector2 = Vector2.ZERO) -> void:
 
 func _fit_title(px: int) -> bool:
 	var font := _title.get_theme_font("font")
-	_title.text = title_text
-	_title.add_theme_font_size_override("font_size", px)
-	var fits := func() -> bool:
-		return font == null or font.get_string_size(_title.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
-			_title.get_theme_font_size("font_size")).x <= _title.size.x
-	while not fits.call() and px > 16:
-		if _title.text != title_short:
-			_title.text = title_short
+	var text := title_text
+	while font != null and px > 16 and font.get_string_size(
+			text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > _title.size.x:
+		if text != title_short:
+			text = title_short
 		else:
 			px -= 2
-			_title.add_theme_font_size_override("font_size", px)
-	return fits.call()
+	_title.text = text
+	_title.add_theme_font_size_override("font_size", px)
+	return font == null or font.get_string_size(
+		text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x <= _title.size.x
 
 
 func _lay_body(wide: float) -> void:
