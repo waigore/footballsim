@@ -13,6 +13,7 @@ var touch := false
 var volume := 0.0
 var hud_on := true
 var match_mode := Prefs.DEFAULT_MODE
+var currency := Prefs.DEFAULT_CURRENCY
 
 var card: SettingsCard = null
 var _back: DoorButton = null
@@ -65,11 +66,12 @@ func _build() -> void:
 	add_child(_card_accent)
 
 
-func open(next_volume: float, next_hud: bool, next_mode: String, is_touch: bool,
-		viewport: Vector2) -> void:
+func open(next_volume: float, next_hud: bool, next_mode: String, next_currency: String,
+		is_touch: bool, viewport: Vector2) -> void:
 	volume = next_volume
 	hud_on = next_hud
 	match_mode = Prefs.normalize_mode(next_mode)
+	currency = Prefs.normalize_currency(next_currency)
 	touch = is_touch
 	dragging = false
 	_hover = ""
@@ -90,7 +92,7 @@ func is_open() -> bool:
 
 
 func show_values() -> void:
-	card.show_values(volume, hud_on, match_mode, touch)
+	card.show_values(volume, hud_on, match_mode, currency, touch)
 
 
 func settle(viewport: Vector2 = Vector2.ZERO) -> void:
@@ -113,8 +115,10 @@ func settle(viewport: Vector2 = Vector2.ZERO) -> void:
 	_title.position = Vector2(vp.x * 0.5 - _title.size.x * 0.5, vp.y * (0.195 if compact else 0.235) - 30.0)
 	var wide: float = minf(CARD_MAX_W, maxf(vp.x - 2.0 * EDGE, 1.0))
 	card.settle(vp.y, wide)
-	card.position = Vector2(vp.x * 0.5 - wide * 0.5,
-		clampf(vp.y * (0.33 if compact else 0.30), 12.0, maxf(12.0, vp.y - 12.0 - card.size.y)))
+	var top_limit := _title.position.y + _title.size.y + 8.0
+	var bottom_limit := maxf(top_limit, vp.y - 12.0 - card.size.y)
+	var card_y := clampf(vp.y * (0.33 if compact else 0.30), top_limit, bottom_limit)
+	card.position = Vector2(vp.x * 0.5 - wide * 0.5, card_y)
 	_card_accent.position = card.position + Vector2(1.0, 12.0)
 	_card_accent.size = Vector2(3.0, 34.0)
 	card.prefs.slider.settle()

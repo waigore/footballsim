@@ -1,6 +1,18 @@
 extends GdToolsTest
 
 
+func before_all() -> void:
+	PLDatabase.cache_dir = TestScratch.dir("cache_league_sheets")
+	PLDatabase.reset()
+	PLDatabase.invalidate_caches()
+
+
+func after_all() -> void:
+	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
+	PLDatabase.reset()
+	PLDatabase.invalidate_caches()
+
+
 func _fixture(i: int, watched: int = 0, suggested: int = 0) -> Dictionary:
 	return {
 		"id": "gw01-A%d-B%d" % [i, i], "matchday": 1, "kickoff": "2026-08-15",
@@ -803,7 +815,7 @@ func test_the_sheet_chrome_keeps_back_top_left_and_the_primary_top_right() -> vo
 		assert_almost_eq(kick.end.y, vp.y - 8.0, 0.5, "FULL left the bottom bar")
 		var settings_sheet := SettingsScreen.new()
 		add_child(settings_sheet)
-		settings_sheet.open(0.7, true, Prefs.DEFAULT_MODE, false, vp)
+		settings_sheet.open(0.7, true, Prefs.DEFAULT_MODE, Prefs.DEFAULT_CURRENCY, false, vp)
 		assert_eq(settings_sheet.rect_for("back"), Rect2(24.0, 12.0, 116.0, 44.0),
 			"settings BACK is not top-left")
 		settings_sheet.queue_free()

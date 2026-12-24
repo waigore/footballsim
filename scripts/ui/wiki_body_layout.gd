@@ -178,12 +178,12 @@ static func _append_curve(rows: Array, block: Dictionary, width: float,
 
 static func _append_curve_group(rows: Array, blocks: Array, width: float,
 		compact: bool, y: float) -> float:
-	var cols := 1 if compact else 2
+	var cols: int = 1 if compact else 2
 	var gap := 6.0
 	var cell_h: float = MINI_CURVE_COMPACT_H if compact else MINI_CURVE_H
 	var cell_w: float = maxf((width - gap * float(cols - 1)) / float(cols), 20.0)
 	for i in range(blocks.size()):
-		var col := i % cols
+		var col: int = i % cols
 		var line := int(i / cols)
 		var block: Dictionary = (blocks[i] as Dictionary).duplicate(true)
 		block["k"] = "curve"

@@ -233,6 +233,42 @@ func test_zero_volume_is_silent_music_but_a_real_setting() -> void:
 	game.menus.shell.nav.set_volume(0.7)
 
 
+func test_settings_currency_click_saves_only_the_currency() -> void:
+	var bgm: float = Prefs.load_bgm(PREFS)
+	var hud: bool = Prefs.load_hud(PREFS)
+	var mode: String = Prefs.load_mode(PREFS)
+	Prefs.save_bgm(0.42, PREFS)
+	Prefs.save_hud(false, PREFS)
+	Prefs.save_mode("goals", PREFS)
+	Prefs.save_currency("GBP", PREFS)
+	game.menus.open_menu()
+	game.menus.open_settings()
+	var shell = game.menus.shell
+	var sheet = shell.settings
+	assert_eq(shell.currency, "GBP", "settings did not read the saved currency")
+	shell.click(sheet.rect_for("currency:EUR").get_center())
+	assert_eq(shell.currency, "EUR", "the euro segment did not take")
+	assert_eq(Prefs.load_currency(PREFS), "EUR", "the euro segment did not save")
+	var prefs: SettingsPrefsCard = sheet.card.prefs
+	for i in range(prefs.currency_segments.size()):
+		var seg: SegmentButton = prefs.currency_segments[i]
+		assert_eq(seg.chosen, str(prefs.currency_codes[i]) == "EUR",
+			"the highlight did not move to EUR")
+	assert_almost_eq(Prefs.load_bgm(PREFS), 0.42, 0.001, "switching currency moved the volume")
+	assert_false(Prefs.load_hud(PREFS), "switching currency moved the HUD choice")
+	assert_eq(Prefs.load_mode(PREFS), "goals", "switching currency moved the match view")
+	shell.nav.set_currency("ZZZ")
+	assert_eq(shell.currency, "EUR", "an unknown currency was accepted")
+	game.menus.open_menu()
+	game.menus.open_settings()
+	assert_eq(shell.currency, "EUR", "the saved currency did not survive reopening")
+	assert_eq(Prefs.load_currency(PREFS), "EUR", "the saved currency did not survive a reload")
+	Prefs.save_currency("GBP", PREFS)
+	Prefs.save_bgm(bgm, PREFS)
+	Prefs.save_hud(hud, PREFS)
+	Prefs.save_mode(mode, PREFS)
+
+
 func test_the_hud_menu_door_returns_to_the_menu() -> void:
 	game.menus.close()
 	game.hud_layer.visible = true
