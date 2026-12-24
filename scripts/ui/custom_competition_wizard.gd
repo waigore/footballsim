@@ -3,6 +3,7 @@ extends CustomClubWizard
 
 const PHONE_STRIP := 64.0
 const STATUS_H := 48.0
+const TIGHT_W := 340.0
 
 var _lines: Label = null
 
@@ -31,6 +32,15 @@ func _paint_pane() -> void:
 
 func _rows() -> Array:
 	return CustomCompetitionSteps.rows(draft as CustomCompetitionDraft)
+
+
+func _title_text(names: Array) -> String:
+	if size.x < NARROW_H:
+		var comp := draft as CustomCompetitionDraft
+		if size.x < TIGHT_W:
+			return comp.short_title()
+		return "%s · %d/%d" % [comp.short_title(), comp.step + 1, names.size()]
+	return super._title_text(names)
 
 
 func _strip_shown() -> bool:
