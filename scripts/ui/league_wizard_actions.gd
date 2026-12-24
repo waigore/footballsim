@@ -2,6 +2,8 @@ class_name LeagueWizardActions
 extends RefCounted
 
 
+const CONTINENTALS := {"uefa": "europe", "conmebol": "south_america", "afc": "asia_oceania"}
+
 static var ROUTES := {
 	"wfloor:": func(screen: Object, rest: String) -> bool:
 		open_floor(screen, rest)
@@ -19,6 +21,9 @@ static var ROUTES := {
 		return true,
 	"wconmebol": func(screen: Object, _rest: String) -> bool:
 		LeagueWizardRegions.toggle_continental(screen, "wconmebol")
+		return true,
+	"wafc": func(screen: Object, _rest: String) -> bool:
+		LeagueWizardRegions.toggle_continental(screen, "wafc")
 		return true,
 	"wregion:": func(screen: Object, rest: String) -> bool:
 		LeagueWizardRegions.press(screen, rest)
@@ -127,6 +132,8 @@ static func conmebol_live(screen: Object) -> bool:
 static func continental_live(screen: Object, region_id: String) -> bool:
 	if region_id == "europe" and not LeagueEurope.available():
 		return false
+	if region_id == "asia_oceania" and not LeagueAfc.available():
+		return false
 	return LeagueFloors.region_live(floors_of(screen), region_id)
 
 
@@ -153,19 +160,18 @@ static func competitions_of(screen: Object) -> Array:
 
 
 static func _apply(screen: Object, floors: Dictionary) -> void:
-	var was_uefa := uefa_live(screen)
-	var was_conmebol := conmebol_live(screen)
+	var was := {}
+	for key in CONTINENTALS:
+		was[key] = continental_live(screen, str(CONTINENTALS[key]))
 	screen.state.wizard["floors"] = floors
 	screen.state.wizard["competitions"] = LeagueFloors.floor_set(floors)
 	screen.state.wizard["floor_open"] = ""
-	if not uefa_live(screen):
-		screen.state.wizard["uefa"] = false
-	elif not was_uefa:
-		screen.state.wizard["uefa"] = continental_default("europe")
-	if not conmebol_live(screen):
-		screen.state.wizard["conmebol"] = false
-	elif not was_conmebol:
-		screen.state.wizard["conmebol"] = continental_default("south_america")
+	for key in CONTINENTALS:
+		var region_id := str(CONTINENTALS[key])
+		if not continental_live(screen, region_id):
+			screen.state.wizard[key] = false
+		elif not bool(was[key]):
+			screen.state.wizard[key] = continental_default(region_id)
 	if not bool(screen.state.wizard.get("season_start_override", false)):
 		screen.state.wizard["season_start"] = default_start(floors)
 	screen.refresh()

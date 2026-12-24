@@ -88,11 +88,12 @@ static func create(screen: Object) -> LeagueBusyJob:
 	var countries: Array = LeagueWizardActions.cups_on(screen)
 	var uefa := bool(screen.state.wizard.get("uefa", false)) and LeagueEurope.available()
 	var conmebol := bool(screen.state.wizard.get("conmebol", false)) and LeagueConmebol.available()
+	var afc := bool(screen.state.wizard.get("afc", false)) and LeagueAfc.available()
 	var start := str(screen.state.wizard.get("season_start", "europe"))
 	var job: LeagueBusyJob = LeagueSeasonBoot.begin_create(name,
 		str(screen.state.wizard["calendar_mode"]), "", 0,
 		comps, not countries.is_empty(), countries, uefa, conmebol, start,
-		LeaguePlaceDoors.placements_of(screen))
+		LeaguePlaceDoors.placements_of(screen), afc)
 	if job == null:
 		screen.state.wizard["error"] = "The season could not be created."
 		screen.refresh()
