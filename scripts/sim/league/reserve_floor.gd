@@ -106,14 +106,10 @@ static func _refill(season: LeagueSeason, spec: Dictionary, exclude: Array) -> A
 
 static func _to_cup_stub(club_id: String, spec: Dictionary) -> void:
 	var cup := str(spec["cup"])
-	PLDatabase.execute(
-		"DELETE FROM competition_member WHERE member_kind = 'club' AND member_id = ?;",
-		[club_id])
+	LeagueMembership.clear_club(club_id)
 	PLDatabase.execute(
 		"UPDATE club SET competition_id = ?, stub = 1, tier = ? WHERE id = ?;",
 		[cup, int(spec["cup_tier"]), club_id])
 	if ReserveBTeams.is_filial(club_id):
 		return
-	PLDatabase.execute(
-		"INSERT OR REPLACE INTO competition_member (competition_id, member_kind, member_id, role) "
-		+ "VALUES (?, 'club', ?, 'R1');", [cup, club_id])
+	LeagueMembership.add_roles([[cup, club_id, "R1"]])

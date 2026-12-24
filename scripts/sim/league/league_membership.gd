@@ -65,8 +65,15 @@ static func clear_members(pairs: Array) -> void:
 		+ "AND member_id = ?;", pairs)
 
 
-static func clear_drops() -> void:
-	PLDatabase.execute("DELETE FROM competition_member WHERE role LIKE 'drop:%';")
+static func clear_drops(keep_competition_ids: Array = []) -> void:
+	if keep_competition_ids.is_empty():
+		PLDatabase.execute("DELETE FROM competition_member WHERE role LIKE 'drop:%';")
+		return
+	var filters: Array = []
+	for _competition_id in keep_competition_ids:
+		filters.append("competition_id != ?")
+	PLDatabase.execute("DELETE FROM competition_member WHERE role LIKE 'drop:%' "
+		+ "AND (%s);" % " AND ".join(filters), keep_competition_ids)
 
 
 static func move_club(club_id: String, competition_id: String, keep_cups: bool = false) -> void:
