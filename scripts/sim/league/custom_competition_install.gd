@@ -37,6 +37,28 @@ static func build_league_rules(doc: Dictionary, calendar_mode: String = "generat
 	return rules
 
 
+static func custom_fixtures(_mode: String, rules: Dictionary, seed: int,
+		competition_id: String) -> Array:
+	var clubs := LeagueMembership.members(competition_id, "member")
+	if clubs.is_empty():
+		return []
+	if ArgentinaSchedule.is_zoned(competition_id, rules):
+		return ArgentinaSchedule.build(competition_id, rules, seed)
+	if LeagueGroups.grouped(rules):
+		return LeagueGroups.build(competition_id, rules, seed, clubs)["fixtures"]
+	if RulesSplit.handles(competition_id, rules):
+		var after := int(rules.get("split_after", 0))
+		var capped := rules.duplicate(true)
+		capped["fill_to_matchdays"] = true
+		capped["matchdays"] = after
+		var out: Array = []
+		for row in FixtureCalendar.generate(clubs, capped, seed, competition_id):
+			if int((row as Dictionary).get("matchday", 0)) <= after:
+				out.append(row)
+		return out
+	return FixtureCalendar.generate(clubs, rules, seed, competition_id)
+
+
 static func write_rules(cid: String, rules: Dictionary) -> void:
 	PLDatabase.execute("UPDATE competition SET rules = ? WHERE id = ?;",
 		[JSON.stringify(rules), cid])
@@ -77,6 +99,7 @@ static func _run_install(save: LeagueSave, prepared: Dictionary,
 		if str((eff_by[cid] as Dictionary).get("kind", "")) == "league":
 			LeagueRulesStore.write(str(cid), eff_by[cid])
 	_update_actives(save, docs)
+	_register_market(docs)
 	var taken := {}
 	for row in PLDatabase.rows("SELECT id FROM club;"):
 		taken[str(row["id"])] = true
@@ -97,6 +120,7 @@ static func _run_install(save: LeagueSave, prepared: Dictionary,
 		custom_club_ids.append_array(made["custom_club_ids"])
 		warnings.append_array(made["warnings"])
 		club_ids_by[cid] = made["club_ids"]
+		_write_zones(doc, cid, eff_by[cid])
 	var excised := _excise_docs(save, docs, replaced_original)
 	var removed: Array = excised["removed"]
 	var cups_out := _write_cups(save, docs, excised["cups"])
@@ -176,6 +200,49 @@ static func _effective_rules(docs: Array, rules_map: Dictionary, save: LeagueSav
 			cup["entrant_sources"] = doc.get("entrant_sources", [])
 			out[cid] = cup
 	return out
+
+
+static func _write_zones(doc: Dictionary, cid: String, rules: Dictionary) -> void:
+	var zones := int(rules.get("zones", 0))
+	if zones < 2:
+		return
+	var size := int(rules.get("zone_size", 0))
+	var slots: Array = doc.get("participants", []) if doc.get("participants") is Array else []
+	if size <= 0:
+		size = maxi(1, int(slots.size() / zones))
+	for i in range(slots.size()):
+		var club_id := CustomCompetitionParticipants.ref_of(slots[i])
+		if club_id == "":
+			continue
+		var zone := "Group %s" % char(65 + mini(int(i / size), zones - 1))
+		PLDatabase.execute("INSERT OR REPLACE INTO club_zone (club_id, competition_id, zone) "
+			+ "VALUES (?, ?, ?);", [club_id, cid, zone])
+
+
+static func _register_market(docs: Array) -> void:
+	var rules := MarketRules.rules()
+	if rules.is_empty():
+		return
+	var revenue: Dictionary = rules.get("revenue", {})
+	var multipliers: Dictionary = revenue.get("multiplier", {})
+	var prices: Dictionary = revenue.get("ticket_price", {})
+	var prize: Dictionary = rules.get("prize", {})
+	var pools: Dictionary = prize.get("pool", {})
+	var cups: Dictionary = prize.get("cup", {})
+	var supers: Dictionary = prize.get("supercup", {})
+	for raw in docs:
+		var held: Dictionary = raw
+		var doc: Dictionary = held["doc"]
+		var cid := internal_id(str(held["id"]))
+		var kind := str(doc.get("kind", "league"))
+		multipliers[cid] = revenue.get("default_multiplier", 1.0)
+		prices[cid] = revenue.get("default_ticket_price", 14)
+		if kind == "league":
+			pools[cid] = prize.get("default_pool", 0)
+		elif kind == "cup":
+			cups[cid] = prize.get("cup_default", 0)
+		else:
+			supers[cid] = prize.get("supercup_default", 0)
 
 
 static func _insert_competitions(save: LeagueSave, docs: Array, eff_by: Dictionary) -> void:

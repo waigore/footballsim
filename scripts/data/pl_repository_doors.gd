@@ -54,10 +54,7 @@ func club_ids(competition_id: String = "") -> Array:
 		ids.sort()
 		return ids
 	for row in PLDatabase.rows(
-		"SELECT c.id FROM club c WHERE c.stub = 0 AND (c.competition_id = ? "
-		+ "OR EXISTS (SELECT 1 FROM competition_member m WHERE m.competition_id = ? "
-		+ "AND m.member_kind = 'club' AND m.role = 'member' AND m.member_id = c.id)) "
-		+ "ORDER BY c.name;", [competition_id, competition_id]):
+		"SELECT id FROM club WHERE competition_id = ? AND stub = 0 ORDER BY name;", [competition_id]):
 		ids.append(str(row["id"]))
 	return ids
 

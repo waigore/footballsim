@@ -44,8 +44,6 @@ static func _market_rows() -> Array:
 	var supers: Dictionary = prize.get("supercup", {})
 	for row in PLDatabase.rows("SELECT id, rules FROM competition ORDER BY id LIMIT 400;"):
 		var cid := str(row.get("id", ""))
-		if CustomCompetitionSchema.custom_id(cid) != "":
-			continue
 		var parsed: Variant = JSON.parse_string(str(row.get("rules", "{}")))
 		var rules: Dictionary = parsed if parsed is Dictionary else {}
 		var kind := str(rules.get("kind", ""))
