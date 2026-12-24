@@ -163,12 +163,18 @@ static func _zone_dates(competition_id: String, round_id: String, pairs: Array,
 	if not rule.get("zone_dates", null) is Dictionary:
 		return
 	var binds: Array = []
+	var base := str(rule.get("date", ""))
+	var second := str(rule.get("second_leg", ""))
 	for i in range(pairs.size()):
 		var zone := str((pairs[i] as Dictionary).get("zone", ""))
 		var date := LeagueAfc.zone_date(rule, zone)
-		if zone == "" or date == "" or date == str(rule.get("date", "")):
+		if zone == "" or date == "" or date == base:
 			continue
-		binds.append([date, "%s-%s-%s-%02d-1" % [PREFIX, competition_id, round_id, i]])
+		var id := "%s-%s-%s-%02d-" % [PREFIX, competition_id, round_id, i]
+		binds.append([date, id + "1"])
+		if int(rule.get("legs", 1)) >= 2 and second != "":
+			var shift := FixtureCalendar.days_from(date) - FixtureCalendar.days_from(base)
+			binds.append([FixtureCalendar.add_days(second, shift), id + "2"])
 	if binds.is_empty():
 		return
 	PLDatabase.update_many("UPDATE league_fixture SET kickoff = ? WHERE id = ?;", binds)
