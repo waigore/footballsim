@@ -43,7 +43,7 @@ static func settle_path(top: String, bottom: String, top_rules: Dictionary,
 		return DIRECT
 	if not LeagueDirectSwap.DIRECT_FORMATS.has(str(bottom_rules.get("playoff_format", ""))):
 		return LADDER
-	if top == LeagueRelegation.TOP and bottom == LeagueRelegation.SECOND:
+	if LeagueRelegation.settles(top, bottom):
 		return TIE
 	return ""
 

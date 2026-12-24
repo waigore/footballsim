@@ -123,6 +123,65 @@ func test_korea_and_australia_project_live_places() -> void:
 		"the New Zealand note was lost")
 
 
+func test_the_afc_rules_describe_and_project_the_field() -> void:
+	var season = _fresh("afc_proj_rules")
+	for cid in LeagueAfc.IDS:
+		var competition_id := str(cid)
+		var described: Dictionary = CompetitionProjectionRules.describe(season, competition_id)
+		assert_true(bool(described.get("ok", false)), "%s did not describe" % competition_id)
+		assert_eq(str(described.get("subtitle", "")), "AFC",
+			"%s lost its confederation" % competition_id)
+		assert_eq(str(described.get("status", "")), "active",
+			"%s is not active" % competition_id)
+		var structure: Dictionary = described.get("structure", {})
+		assert_eq(int(structure.get("clubs", 0)), 32,
+			"%s is not a 32-club competition" % competition_id)
+		var elite := competition_id == LeagueAfc.ELITE
+		assert_eq(int(structure.get("matchdays", 0)), 8 if elite else 6,
+			"%s lost its matchdays" % competition_id)
+		assert_eq(int(structure.get("groups", 0)), 1 if elite else 8,
+			"%s lost its groups" % competition_id)
+		assert_gte((described.get("rounds", []) as Array).size(), 6,
+			"%s lost its rounds" % competition_id)
+		assert_false((described.get("special", []) as Array).is_empty(),
+			"%s has no rules notes" % competition_id)
+		var projected: Dictionary = CompetitionProjection.project(season, competition_id)
+		assert_true(bool(projected.get("ok", false)), "%s did not project" % competition_id)
+		var rows: Array = projected.get("rows", [])
+		assert_eq(rows.size(), 36 if elite else 31,
+			"%s lost its field" % competition_id)
+		var west := 0
+		var east := 0
+		for source in rows:
+			var row: Dictionary = source
+			assert_ne(str(row.get("name", "")), "", "%s lost a club name" % competition_id)
+			assert_true(str(row.get("destination", "")).begins_with(competition_id + " · "),
+				"%s lost a destination" % competition_id)
+			if LeagueAfcSeeds.zone_of(str(row.get("club_id", ""))) == LeagueAfc.WEST:
+				west += 1
+			else:
+				east += 1
+		assert_eq([west, east], [18, 18] if elite else [16, 15],
+			"%s split its zones wrong" % competition_id)
+
+
+func test_the_afc_rules_stay_valid_when_the_competitions_are_off() -> void:
+	var season = _fresh("afc_proj_rules_off")
+	season.save.put_meta("afc", "off")
+	for cid in LeagueAfc.IDS:
+		var competition_id := str(cid)
+		var described: Dictionary = CompetitionProjectionRules.describe(season, competition_id)
+		assert_eq(str(described.get("status", "")), "off",
+			"%s claimed active when off" % competition_id)
+		assert_true((described.get("special", []) as Array).has("AFC OFF IN THIS SAVE"),
+			"%s did not say AFC is off" % competition_id)
+		var projected: Dictionary = CompetitionProjection.project(season, competition_id)
+		assert_true(bool(projected.get("ok", false)),
+			"%s did not project when off" % competition_id)
+		assert_eq((projected.get("rows", []) as Array).size(), 0,
+			"%s found a field when off" % competition_id)
+
+
 func test_live_bands_survive_a_reload() -> void:
 	var season = _fresh("afc_proj_reload")
 	var stored: Variant = JSON.parse_string(str(PLDatabase.row(

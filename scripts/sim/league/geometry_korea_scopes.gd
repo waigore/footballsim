@@ -22,17 +22,19 @@ static func playoff_breaches(active_leagues: Array) -> Array:
 	var found: Array = []
 	for cid in active_leagues:
 		var rules := LeagueRules.read(str(cid))
-		if KoreaPlayoff.format(rules):
-			found.append_array(rule_breaches(str(cid), rules,
-				LeagueRules.read(KoreaPlayoff.TOP)))
+		if LeagueRulesStore.shipped(str(cid)) and KoreaPlayoff.format(rules):
+			var top := LeagueTiers.above(str(cid))
+			found.append_array(rule_breaches(str(cid), rules, LeagueRules.read(top), top))
 	return found
 
 
-static func rule_breaches(competition_id: String, rules: Dictionary, above: Dictionary) -> Array:
+static func rule_breaches(competition_id: String, rules: Dictionary, above: Dictionary,
+		top: String = "") -> Array:
 	var plan: Variant = rules.get("playoff", {})
 	var block: Dictionary = plan if plan is Dictionary else {}
+	var upper := top if top != "" else LeagueTiers.above(competition_id)
 	return _differs(competition_id, rules, DIVISION) \
-		+ _differs(KoreaPlayoff.TOP, above, ABOVE) \
+		+ _differs(upper, above, ABOVE) \
 		+ _differs(competition_id + " ladder", block.get("ladder", {}), LADDER_LAW) \
 		+ _differs(competition_id + " cross-tier", block.get("cross_tier", {}), CROSS_LAW)
 

@@ -59,6 +59,8 @@ func settle(items: Array, live: bool) -> void:
 				fielded = true
 				_field_at(rect, item, live)
 				_caption.visible = true
+				_caption.add_theme_font_size_override("font_size",
+					ChromeDensity.read_size(FIELD_CAPTION_SIZE))
 				_caption.text = str(item.get("label", ""))
 				WikiText.place(_caption, Vector2(rect.position.x, rect.position.y
 					- FIELD_CAPTION_DROP), maxf(rect.size.x, 0.0))
@@ -78,12 +80,16 @@ func _row_at(panel: Panel, rect: Rect2, item: Dictionary) -> void:
 	panel.add_theme_stylebox_override("panel",
 		BoardPool.plate(UiTheme.color(&"panel"), ROW_RADIUS, UiTheme.color(&"border")))
 	var bold := UiTheme.bold()
+	var label := panel.get_node("Label") as Label
+	var hint := panel.get_node("Hint") as Label
+	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(ROW_LABEL_SIZE))
+	hint.add_theme_font_size_override("font_size", ChromeDensity.read_size(ROW_HINT_SIZE))
 	var bases: Array = ChromeRhythm.stack_baselines(rect.size.y, ChromeRhythm.INSET_Y, bold,
 		ROW_LABEL_SIZE, ROW_HINT_SIZE)
 	var inset: float = ChromeRhythm.INSET_X
-	WikiText.fill(panel.get_node("Label") as Label, str(item.get("label", "")),
+	WikiText.fill(label, str(item.get("label", "")),
 		Vector2(inset, float(bases[0])), maxf(rect.size.x - inset * 2.0, 0.0))
-	WikiText.fill(panel.get_node("Hint") as Label, str(item.get("hint", "")),
+	WikiText.fill(hint, str(item.get("hint", "")),
 		Vector2(inset, float(bases[1])), maxf(rect.size.x - inset * 2.0, 0.0))
 
 
@@ -96,6 +102,7 @@ func _door_at(panel: Panel, rect: Rect2, item: Dictionary) -> void:
 		UiTheme.color(&"gold") if primary else UiTheme.color(&"panel_light"), DOOR_RADIUS,
 		UiTheme.color(&"gold") if primary else UiTheme.color(&"border")))
 	var label := panel.get_node("Text") as Label
+	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(DOOR_SIZE))
 	WikiText.fill_color(label, UiTheme.color(&"ink") if primary else UiTheme.color(&"text"))
 	label.text = str(item.get("label", ""))
 	label.position = Vector2.ZERO
@@ -108,11 +115,13 @@ func _field_at(rect: Rect2, item: Dictionary, live: bool) -> void:
 	_field.add_theme_stylebox_override("panel",
 		BoardPool.plate(UiTheme.color(&"panel"), FIELD_RADIUS, UiTheme.color(&"gold")))
 	var typed := str(item.get("value", ""))
-	WikiText.fill(_value, typed, Vector2(FIELD_INSET, FIELD_BASELINE),
+	var px: int = ChromeDensity.read_size(FIELD_SIZE)
+	_value.add_theme_font_size_override("font_size", px)
+	var base: float = ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), FIELD_SIZE)
+	WikiText.fill(_value, typed, Vector2(FIELD_INSET, base),
 		maxf(rect.size.x - FIELD_INSET * 2.0, 0.0))
 	_caret.visible = live
 	if live:
-		var px: int = ChromeDensity.read_size(FIELD_SIZE)
 		var typed_w: float = UiTheme.bold().get_string_size(typed, HORIZONTAL_ALIGNMENT_LEFT,
 			-1, px).x
 		_caret.position = Vector2(minf(CARET_INSET + typed_w, maxf(rect.size.x - 8.0, 0.0)),
