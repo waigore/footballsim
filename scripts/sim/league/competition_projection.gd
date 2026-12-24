@@ -62,15 +62,9 @@ static func _project_domestic(season: LeagueSeason, competition_id: String,
 		entries = CompetitionProjectionEntries.merge_conmebol(entries,
 			CompetitionProjectionConmebol.entries(season, overrides))
 		notes.append_array(CompetitionProjectionConmebol.notes(season, competition_id))
-	if CompetitionProjectionAfc.applies(competition_id):
-		entries.merge(CompetitionProjectionAfc.entries(season, rows), true)
-		notes.append_array(CompetitionProjectionAfc.notes(season, rows))
-	if CompetitionProjectionJapan.applies(competition_id):
-		entries.merge(CompetitionProjectionJapan.entries(season, rows), true)
-		notes.append_array(CompetitionProjectionJapan.notes(season, rows))
-	if CompetitionProjectionKorea.applies(competition_id):
-		entries.merge(CompetitionProjectionKorea.entries(season, rows), true)
-		notes.append_array(CompetitionProjectionKorea.notes(season, rows))
+	if CompetitionProjectionAsia.applies(competition_id):
+		entries.merge(CompetitionProjectionAsia.entries(season, competition_id, rows), true)
+		notes.append_array(CompetitionProjectionAsia.notes(season, competition_id, rows))
 	if CompetitionProjectionTables.association_league(competition_id):
 		notes.append_array(CompetitionProjectionCups.notes(season, overrides, cups, provisional))
 	if overrides.has("club_id"):

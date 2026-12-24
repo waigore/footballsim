@@ -352,6 +352,16 @@ SAMPLES: dict[str, dict[str, list[str]]] = {
             "func _record_form(player_id: String) -> void:",
         ],
     },
+    "competition_member_writes": {
+        "hits": [
+            'PLDatabase.insert_many("competition_member", cols, rows, "IGNORE")',
+            'db.execute("DELETE FROM competition_member WHERE member_id = ?;", [id])',
+        ],
+        "misses": [
+            'db.rows("SELECT member_id FROM competition_member WHERE competition_id = ?;")',
+            "db.execute(\"INSERT INTO club_ledger (kind) VALUES ('prize');\")",
+        ],
+    },
 }
 
 
