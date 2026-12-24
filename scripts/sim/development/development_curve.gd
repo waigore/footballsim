@@ -22,6 +22,27 @@ const NOISE_HIGH := 1.15
 const FREE_AGENT_DOWN := 1.15
 const MIN_SUB := 1.0
 const MAX_SUB := 99.0
+const BOUNDS_PAD := 3
+const BOUNDS_MIN_SPAN := 6
+
+
+static func bounds(values: Array) -> Dictionary:
+	var low := 999
+	var high := -999
+	for raw in values:
+		var value := int(raw)
+		low = mini(low, value)
+		high = maxi(high, value)
+	if low > high:
+		low = 0
+		high = 100
+	var y_min := maxi(1, low - BOUNDS_PAD)
+	var y_max := mini(99, high + BOUNDS_PAD)
+	if y_max - y_min < BOUNDS_MIN_SPAN:
+		y_max = mini(99, y_min + BOUNDS_MIN_SPAN)
+		if y_max - y_min < BOUNDS_MIN_SPAN:
+			y_min = maxi(1, y_max - BOUNDS_MIN_SPAN)
+	return {"y_min": y_min, "y_max": y_max}
 
 
 static func family_peak(peak_age: float, family: String) -> float:
