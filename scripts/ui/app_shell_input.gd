@@ -8,6 +8,14 @@ func _init(host: Control) -> void:
 	shell = host
 
 
+func shelf() -> CustomClubsFlow:
+	if shell.screen == AppShell.SCREEN_CLUBS:
+		return shell.clubs_flow
+	if shell.screen == AppShell.SCREEN_COMPETITIONS:
+		return shell.comps_flow
+	return null
+
+
 func button_at(p: Vector2) -> String:
 	var vp: Vector2 = shell.design_vp()
 	if shell.screen == AppShell.SCREEN_MENU:
@@ -16,8 +24,8 @@ func button_at(p: Vector2) -> String:
 		return shell.settings.button_at(p)
 	if shell.screen == AppShell.SCREEN_CONFIRM:
 		return shell.confirm.button_at(p)
-	if shell.screen == AppShell.SCREEN_CLUBS:
-		return shell.clubs.button_at(p)
+	if shelf() != null:
+		return shelf().view.button_at(p)
 	if shell.screen == AppShell.SCREEN_CLUB_EDIT:
 		return shell.wizard.button_at(p)
 	return ""
@@ -30,8 +38,8 @@ func click(p: Vector2) -> bool:
 		return settings_click(p)
 	if shell.screen == AppShell.SCREEN_CONFIRM:
 		return confirm_click(p)
-	if shell.screen == AppShell.SCREEN_CLUBS:
-		return shell.clubs_flow.click(p)
+	if shelf() != null:
+		return shelf().click(p)
 	if shell.screen == AppShell.SCREEN_CLUB_EDIT:
 		return shell.wizard_flow.press(shell.wizard.button_at(p))
 	return false
@@ -60,6 +68,8 @@ func menu_click(p: Vector2) -> bool:
 		shell.load_league_requested.emit()
 	elif id == "custom_clubs":
 		shell.clubs_flow.open()
+	elif id == "custom_competitions":
+		shell.comps_flow.open()
 	elif id == "settings":
 		shell.nav.open_settings()
 	elif id == "quit":
@@ -95,8 +105,8 @@ func confirm_click(p: Vector2) -> bool:
 func key(code: int) -> bool:
 	if not shell.active():
 		return false
-	if shell.screen == AppShell.SCREEN_CLUBS:
-		return shell.clubs_flow.key(code)
+	if shelf() != null:
+		return shelf().key(code)
 	if shell.screen == AppShell.SCREEN_CLUB_EDIT:
 		var event := InputEventKey.new()
 		event.keycode = code
@@ -155,6 +165,8 @@ func menu_key(code: int) -> bool:
 		shell.load_league_requested.emit()
 	elif code == KEY_C:
 		shell.clubs_flow.open()
+	elif code == KEY_K:
+		shell.comps_flow.open()
 	elif code == KEY_S:
 		shell.nav.open_settings()
 	else:
@@ -176,13 +188,13 @@ func settings_key(code: int) -> bool:
 func handle(event: InputEvent, p: Vector2) -> bool:
 	if not shell.active():
 		return false
-	if shell.screen == AppShell.SCREEN_CLUBS or shell.screen == AppShell.SCREEN_CLUB_EDIT:
+	if shelf() != null or shell.screen == AppShell.SCREEN_CLUB_EDIT:
 		if not shell.touch and event is InputEventMouseMotion:
 			Input.set_default_cursor_shape(
 				Input.CURSOR_POINTING_HAND if button_at(p) != "" else Input.CURSOR_ARROW)
 		if shell.screen == AppShell.SCREEN_CLUB_EDIT:
 			return shell.wizard_flow.handle(event, p)
-		return shell.clubs_flow.handle(event, p)
+		return shelf().handle(event, p)
 	if event is InputEventMouseMotion:
 		paint_sheet_mouse(p)
 		if shell.screen == AppShell.SCREEN_SETTINGS and shell.settings.dragging:

@@ -43,14 +43,13 @@ static func _first_player(club_id: String) -> String:
 static func declare_entrants(save: LeagueSave) -> Dictionary:
 	if save == null or not save.ensure_open() or not MarketRegistration.available():
 		return {"ok": false, "reason": "no_save"}
-	if str(save.meta.get("uefa", "off")) != "on":
-		return {"ok": true, "declared": 0, "provisional": 0}
+	var uefa_on := str(save.meta.get("uefa", "off")) == "on"
+	var afc_on := str(save.meta.get("afc", "off")) == "on"
 	var declared := 0
 	var provisional := 0
 	for competition in PLRepository.shared().continentals():
 		var competition_id := str(competition.get("id", ""))
-		if str(CompetitionRules.rules(competition_id).get("confederation", "")) == "AFC" \
-				and str(save.meta.get("afc", "off")) != "on":
+		if not (afc_on if MarketEligibility.is_afc(competition_id) else uefa_on):
 			continue
 		for found in PLDatabase.rows(
 				"SELECT m.member_id AS id FROM competition_member m JOIN club c ON c.id = m.member_id "
