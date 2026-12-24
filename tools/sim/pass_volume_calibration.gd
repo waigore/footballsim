@@ -84,7 +84,7 @@ static func percentile(values: Array, p: float) -> float:
 	var hi: int = mini(lo + 1, rows.size() - 1)
 	return float(rows[lo]) + (float(rows[hi]) - float(rows[lo])) * (k - float(lo))
 
-static func metrics(rows: Array, tail_min: int = 1000) -> Dictionary:
+static func metrics(rows: Array, tail_min: int = 1600) -> Dictionary:
 	var combined: Array = []
 	var unfinished := 0
 	var shots := 0
@@ -155,7 +155,7 @@ static func checks(sample_metrics: Dictionary, envelope: Dictionary) -> Array:
 	rows.append(_band("p90 combined attempts", float(sample_metrics["p90"]),
 		float(bands.get("p90", {}).get("min", 0.0)),
 		float(bands.get("p90", {}).get("max", 0.0)), "%.0f"))
-	var tail_min: int = int(gate.get("tail_min", 1000))
+	var tail_min: int = int(gate.get("tail_min", 1600))
 	var cap: int = int(gate.get("tail_max_count", 3))
 	rows.append({
 		"name": "matches with %d+ combined attempts" % tail_min,

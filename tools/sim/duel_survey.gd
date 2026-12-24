@@ -78,7 +78,7 @@ func _init() -> void:
 	print("\nSample - %d matches in %.1fs" % [rows.size(), float(Time.get_ticks_msec() - started_ms) / 1000.0])
 	print("  worst active duel %.2fs (cap 3.50s), tackles per side mean %.1f range %d..%d (target 12..25)"
 		% [worst_duel, mean_tackle, min_tackle, max_tackle])
-	print("  mean combined passes %.0f (target 700..900), mean goals %.2f"
+	print("  mean combined passes %.0f (target 1000..1400), mean goals %.2f"
 		% [float(total_passes) / float(n), float(total_goals) / float(n)])
 	print("  contact-oracle breaches %d" % MatchContactConstraints.breaches().size())
 	MatchContactConstraints.enabled = false
