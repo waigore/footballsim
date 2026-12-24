@@ -6,7 +6,8 @@
 the shipped region records and every plant override, so the cascade rule is
 proved against the data rather than only declared. Custom club plants patch the
 shipped ``data/custom_club_example.json`` and must break C-SETUP-06; placement,
-excision and load plants carry their own cases for C-SETUP-08..10.
+excision and load plants carry their own cases for C-SETUP-08..10. Custom
+competition plants patch ``data/custom_competition_example.json`` for C-SETUP-11.
 """
 
 from __future__ import annotations
@@ -20,6 +21,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import custom_competition_proof  # noqa: E402
 from constraints_registry import ROOT, main_for  # noqa: E402
 
 REGIONS_PATH = ROOT / "data" / "league_regions.json"
@@ -27,6 +29,7 @@ PLANTS_PATH = ROOT / "data" / "league_setup_plants.json"
 TIERS_PATH = ROOT / "scripts" / "data" / "league_pyramid_links.gd"
 SEED_PATH = ROOT / "data" / "pl_seed.sqlite"
 EXAMPLE_PATH = ROOT / "data" / "custom_club_example.json"
+COMPETITION_PATH = ROOT / "data" / "custom_competition_example.json"
 FORMATIONS_PATH = ROOT / "scripts" / "data" / "formations.gd"
 RATINGS_PATH = ROOT / "data" / "fc_ratings.json"
 STATURES_PATH = ROOT / "data" / "custom_club_statures.json"
@@ -309,6 +312,9 @@ def prove(path: Path = PLANTS_PATH) -> int:
     problems.extend(region_problems(regions(), seed))
     example = json.loads(EXAMPLE_PATH.read_text(encoding="utf-8"))
     problems.extend(custom_club_problems(example, str(example.get("id", ""))))
+    competition = custom_competition_proof.load_example(COMPETITION_PATH)
+    table = chains()
+    problems.extend(custom_competition_proof.plant_problems({}, competition, table, patched))
     span = seeded_capacity()
     shipped_levels = json.loads(STATURES_PATH.read_text(encoding="utf-8")).get("levels", [])
     problems.extend(stature_problems(shipped_levels, span))
@@ -337,6 +343,9 @@ def prove(path: Path = PLANTS_PATH) -> int:
         if "excision" in overrides:
             found.extend(excision_problems(overrides["excision"]))
         found.extend(load_problems(overrides.get("load_cases", [])))
+        if "custom_competition" in overrides:
+            found.extend(custom_competition_proof.plant_problems(
+                overrides["custom_competition"], competition, table, patched))
         caught = sorted({problem.split(":")[0] for problem in found})
         expected = sorted({str(raw) for raw in plant.get("expected", [])})
         if plant.get("miss"):
