@@ -37,28 +37,6 @@ static func build_league_rules(doc: Dictionary, calendar_mode: String = "generat
 	return rules
 
 
-static func custom_fixtures(_mode: String, rules: Dictionary, seed: int,
-		competition_id: String) -> Array:
-	var clubs := LeagueMembership.members(competition_id, "member")
-	if clubs.is_empty():
-		return []
-	if ArgentinaSchedule.is_zoned(competition_id, rules):
-		return ArgentinaSchedule.build(competition_id, rules, seed)
-	if LeagueGroups.grouped(rules):
-		return LeagueGroups.build(competition_id, rules, seed, clubs)["fixtures"]
-	if RulesSplit.handles(competition_id, rules):
-		var after := int(rules.get("split_after", 0))
-		var capped := rules.duplicate(true)
-		capped["fill_to_matchdays"] = true
-		capped["matchdays"] = after
-		var out: Array = []
-		for row in FixtureCalendar.generate(clubs, capped, seed, competition_id):
-			if int((row as Dictionary).get("matchday", 0)) <= after:
-				out.append(row)
-		return out
-	return FixtureCalendar.generate(clubs, rules, seed, competition_id)
-
-
 static func write_rules(cid: String, rules: Dictionary) -> void:
 	PLDatabase.execute("UPDATE competition SET rules = ? WHERE id = ?;",
 		[JSON.stringify(rules), cid])

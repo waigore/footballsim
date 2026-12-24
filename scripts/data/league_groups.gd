@@ -59,9 +59,8 @@ static func installed(competition_id: String) -> bool:
 	return not groups_of(competition_id).is_empty()
 
 
-static func build(competition_id: String, rules: Dictionary, seed: int,
-		clubs_input: Array = []) -> Dictionary:
-	var clubs := clubs_input if not clubs_input.is_empty() else TeamData.team_ids(competition_id)
+static func build(competition_id: String, rules: Dictionary, seed: int) -> Dictionary:
+	var clubs := TeamData.team_ids(competition_id)
 	var count := maxi(int(rules.get("groups", 1)), 1)
 	var split := split(clubs, count)
 	var letter_of := letters(count)

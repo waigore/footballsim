@@ -173,7 +173,7 @@ static func _custom_fixtures(ctx: Dictionary, save: LeagueSave) -> Dictionary:
 					doc = (raw as Dictionary)["doc"]
 			rules = CustomCompetitionInstall.build_league_rules(doc,
 				str(ctx["saved_mode"]), cid)
-		var fixtures := CustomCompetitionInstall.custom_fixtures(str(ctx["saved_mode"]), rules,
+		var fixtures := CustomCompetitionFixtures.custom_fixtures(str(ctx["saved_mode"]), rules,
 			int(ctx["seed"]) + (base_index + j) * 97, cid)
 		if fixtures.is_empty():
 			return {"ok": false, "error": "the fixtures could not be built for %s" % cid}
@@ -197,11 +197,12 @@ static func _install(ctx: Dictionary, index: int) -> Dictionary:
 		return _fail(ctx, "the fixtures could not be installed")
 	var rules: Dictionary = (ctx["rules_map"] as Dictionary).get(competition_id, {})
 	if LeagueGroups.grouped(rules):
-		var clubs: Array = []
+		var groups: Array
 		if CustomCompetitionSchema.custom_id(competition_id) != "":
-			clubs = LeagueMembership.members(competition_id, "member")
-		var groups: Array = LeagueGroups.build(competition_id, rules,
-			int(ctx["seed"]) + index * 97, clubs)["groups"]
+			groups = CustomCompetitionFixtures.group_split(competition_id, rules)
+		else:
+			groups = LeagueGroups.build(competition_id, rules,
+				int(ctx["seed"]) + index * 97)["groups"]
 		_write_groups(competition_id, groups)
 	return {"ok": true}
 
