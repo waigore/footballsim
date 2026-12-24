@@ -113,6 +113,9 @@ static func tier_of(club_id: String) -> int:
 	var own := str(club.get("competition_id", ""))
 	if LEAGUE_TIER.has(own):
 		return int(LEAGUE_TIER[own])
+	var seat: Dictionary = LeaguePyramidLinks.index().get(own, {})
+	if not seat.is_empty():
+		return int(seat.get("tier", 0)) + 1
 	return int(club.get("tier", 9))
 
 
