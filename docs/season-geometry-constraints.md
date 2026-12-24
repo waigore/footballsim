@@ -2,8 +2,7 @@
 
 The season's membership and access invariants live in one machine-readable
 registry, `data/season_geometry_constraints.json`, and one prose page that
-mirrors the wiki: `data/season_geometry_constraints.md`. Both move in the same
-change.
+mirrors the wiki: `data/season_geometry_constraints.md`. Both change together.
 
 ## Shape
 
@@ -23,7 +22,7 @@ change.
   `data/constraint_ownership.json` (#676); an absent owner registry is
   `pending` until it lands.
 
-The domain has twenty-three predicates: league membership counts (`C-GEOM-01`),
+The domain has twenty-four predicates: league membership counts (`C-GEOM-01`),
 one live European entry bar the drop-down (`C-GEOM-02`), a kept deepest-tier
 membership (`C-GEOM-03`), an equal-size promotion and relegation swap
 (`C-GEOM-04`), cup pool integrity (`C-GEOM-05`), cup hosting order
