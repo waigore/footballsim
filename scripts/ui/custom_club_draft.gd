@@ -26,6 +26,10 @@ func _init(doc: Dictionary = {}, fresh: bool = true) -> void:
 	_saved = "" if fresh else CustomClubSchema.fingerprint(club)
 
 
+func steps() -> Array:
+	return STEPS
+
+
 func title() -> String:
 	var name := str(read("identity/name"))
 	return ("NEW CLUB: %s" if is_new else "EDIT CLUB: %s") % name
@@ -164,11 +168,6 @@ func _store_text(text: String) -> void:
 	if focus.ends_with("abbr") or focus.ends_with("nation"):
 		value = text.to_upper()
 	write(focus, value)
-
-
-func set_stature(level: String) -> void:
-	club["stature"] = level
-	strength = CustomClubStature.strength(level)
 
 
 func regenerate() -> void:

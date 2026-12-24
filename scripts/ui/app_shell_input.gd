@@ -16,6 +16,14 @@ func shelf() -> CustomClubsFlow:
 	return null
 
 
+func editor() -> CustomClubWizardFlow:
+	if shell.screen == AppShell.SCREEN_CLUB_EDIT:
+		return shell.wizard_flow
+	if shell.screen == AppShell.SCREEN_COMP_EDIT:
+		return shell.comps_flow.editor
+	return null
+
+
 func button_at(p: Vector2) -> String:
 	var vp: Vector2 = shell.design_vp()
 	if shell.screen == AppShell.SCREEN_MENU:
@@ -26,8 +34,8 @@ func button_at(p: Vector2) -> String:
 		return shell.confirm.button_at(p)
 	if shelf() != null:
 		return shelf().view.button_at(p)
-	if shell.screen == AppShell.SCREEN_CLUB_EDIT:
-		return shell.wizard.button_at(p)
+	if editor() != null:
+		return editor().wizard.button_at(p)
 	return ""
 
 
@@ -40,8 +48,8 @@ func click(p: Vector2) -> bool:
 		return confirm_click(p)
 	if shelf() != null:
 		return shelf().click(p)
-	if shell.screen == AppShell.SCREEN_CLUB_EDIT:
-		return shell.wizard_flow.press(shell.wizard.button_at(p))
+	if editor() != null:
+		return editor().press(editor().wizard.button_at(p))
 	return false
 
 func menu_click(p: Vector2) -> bool:
@@ -107,11 +115,11 @@ func key(code: int) -> bool:
 		return false
 	if shelf() != null:
 		return shelf().key(code)
-	if shell.screen == AppShell.SCREEN_CLUB_EDIT:
+	if editor() != null:
 		var event := InputEventKey.new()
 		event.keycode = code
 		event.pressed = true
-		return shell.wizard_flow.key(event)
+		return editor().key(event)
 	if code == KEY_ESCAPE:
 		if shell.screen == AppShell.SCREEN_SETTINGS:
 			shell.nav.back_to_menu()
@@ -188,12 +196,12 @@ func settings_key(code: int) -> bool:
 func handle(event: InputEvent, p: Vector2) -> bool:
 	if not shell.active():
 		return false
-	if shelf() != null or shell.screen == AppShell.SCREEN_CLUB_EDIT:
+	if shelf() != null or editor() != null:
 		if not shell.touch and event is InputEventMouseMotion:
 			Input.set_default_cursor_shape(
 				Input.CURSOR_POINTING_HAND if button_at(p) != "" else Input.CURSOR_ARROW)
-		if shell.screen == AppShell.SCREEN_CLUB_EDIT:
-			return shell.wizard_flow.handle(event, p)
+		if editor() != null:
+			return editor().handle(event, p)
 		return shelf().handle(event, p)
 	if event is InputEventMouseMotion:
 		paint_sheet_mouse(p)

@@ -185,8 +185,8 @@ func _collect_surface_doors() -> Dictionary:
 				var node: Control = entry["node"]
 				doors.append({"id": str(entry["id"]), "rect": node.get_global_rect(),
 					"visible": true, "disabled": false, "node": node})
-		elif sh.screen == AppShell.SCREEN_CLUB_EDIT and sh.wizard != null:
-			for entry in sh.wizard.all_doors():
+		elif sh.input.editor() != null:
+			for entry in sh.input.editor().wizard.all_doors():
 				var node: Control = entry["node"]
 				doors.append({"id": str(entry["id"]), "rect": node.get_global_rect(),
 					"visible": true, "disabled": false, "node": node})
@@ -360,8 +360,8 @@ func _capture_state() -> Dictionary:
 		fp_parts.append("clubs:" + str(driver.scene.menus.shell.clubs.doors.size()))
 	elif where == "shell:" + AppShell.SCREEN_COMPETITIONS:
 		fp_parts.append("comps:" + str(driver.scene.menus.shell.comps.doors.size()))
-	elif where == "shell:" + AppShell.SCREEN_CLUB_EDIT:
-		var draft: CustomClubDraft = driver.scene.menus.shell.wizard_flow.draft
+	elif where == "shell:" + AppShell.SCREEN_CLUB_EDIT or where == "shell:" + AppShell.SCREEN_COMP_EDIT:
+		var draft: CustomClubDraft = driver.scene.menus.shell.input.editor().draft
 		fp_parts.append("wiz:%d:%s:%d:%d:%s:%s" % [draft.step, draft.focus, draft.player,
 			draft.club.hash(), str(draft.show_subs), str(draft.dirty())])
 	elif where == "fixture_select" and driver.scene.get("selector") != null:

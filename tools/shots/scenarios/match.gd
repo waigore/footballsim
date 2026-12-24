@@ -1301,6 +1301,7 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		await _maybe("custom-clubs", _custom_clubs)
 		await _maybe("custom-club-editor", _club_editor)
 		await _maybe("custom-competitions", _custom_competitions)
+		await _maybe("custom-competition-editor", _competition_editor)
 		await _maybe("fixture-picker", _picker)
 		await _maybe("pre-match", _pre_match)
 		await _maybe("match-hud", _match_hud)
@@ -1404,6 +1405,23 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		scene.menus.shell.wizard_flow.press("step:1")
 		await _catalogue_shot("custom-club-editor")
 		scene.menus.close()
+		CustomClubStore.dir = CustomClubStore.DEFAULT_DIR
+
+	func _competition_editor() -> void:
+		CustomCompetitionStore.dir = "user://ux_shots_comps"
+		CustomClubStore.dir = "user://ux_shots_clubs"
+		var example: Variant = JSON.parse_string(
+			FileAccess.get_file_as_string("res://data/custom_competition_example.json"))
+		CustomClubStore.write(JSON.parse_string(
+			FileAccess.get_file_as_string("res://data/custom_club_example.json")))
+		CustomCompetitionStore.write(example)
+		scene.menus.close()
+		scene.menus.open_menu()
+		scene.menus.shell.comps_flow.editor.open_edit(str(example["id"]))
+		scene.menus.shell.comps_flow.editor.press("step:2")
+		await _catalogue_shot("custom-competition-editor")
+		scene.menus.close()
+		CustomCompetitionStore.dir = CustomCompetitionStore.DEFAULT_DIR
 		CustomClubStore.dir = CustomClubStore.DEFAULT_DIR
 
 	func _picker() -> void:
