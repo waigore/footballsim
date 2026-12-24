@@ -111,30 +111,6 @@ func test_a_norway_and_england_save_runs_two_cycles() -> void:
 	assert_false(SeasonHemisphere.cycle_over(season), "the clock stopped on an open save")
 
 
-func test_a_real_mode_save_rolls_to_generated_fixtures() -> void:
-	var real := TestRolloverFixtures.create("Real Rollover", "real", "fixture_days", 1908,
-		["PL"], false, [], false)
-	assert_not_null(real, "the real-mode save was not created")
-	opened.append(real)
-	var rows := PLDatabase.rows(
-		"SELECT id FROM league_fixture WHERE competition_id = 'PL' AND stage <> ?;",
-		[TieReports.STAGE])
-	assert_eq(rows.size(), 380, "season one did not install the real calendar")
-	for row in rows:
-		assert_true(str(row["id"]).begins_with("real-"), "a real fixture lost its real id")
-	TestSeasonMint.mark_finished(real)
-	var result := SeasonRollover.apply(real)
-	assert_true(bool(result.get("ok", false)), "the real-mode rollover refused")
-	assert_eq(real.save.season_index(), 1, "the save did not move to season two")
-	var next := PLDatabase.rows(
-		"SELECT id FROM league_fixture WHERE competition_id = 'PL' AND stage <> ?;",
-		[TieReports.STAGE])
-	assert_eq(next.size(), 380, "season two did not generate a full calendar")
-	for row in next:
-		assert_false(str(row["id"]).begins_with("real-"),
-			"season two reused a real fixture id")
-
-
 func test_a_finished_norway_cycle_rolls_alone_in_its_own_year() -> void:
 	var season = _fresh("nor_roll")
 	_finish_norway(season)

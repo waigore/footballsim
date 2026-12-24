@@ -62,8 +62,11 @@ static func install_fixtures(season: LeagueSeason, hemisphere_comps: Array, inde
 		rules["season_end"] = FixtureCalendar.add_years(str(rules.get("season_end", "")), 1)
 		LeagueRules.write(str(cid), rules)
 		season.save.rules_by[str(cid)] = LeagueRules.normalize(rules)
-		var built := LeagueSeasonBoot.build_fixtures("generated", rules, seed + index * 7919,
-			str(cid))
+		var mode := str(rules.get("calendar_mode", "generated"))
+		var built := LeagueSeasonBoot.build_fixtures(mode, rules, seed + index * 7919, str(cid))
+		if mode == "real":
+			for fx in built:
+				fx["kickoff"] = FixtureCalendar.add_years(str(fx["kickoff"]), index)
 		if not built.is_empty() and season.record.fixtures.install(built, str(cid), false):
 			FixtureScheduler.settle(season.save)
 			done += 1
