@@ -34,6 +34,8 @@ static var BUILDERS := {
 	"europe_draw": Callable(LeagueViewClubBuilders, "europe_draw"),
 	"conmebol_hub": Callable(LeagueViewClubBuilders, "conmebol_hub"),
 	"conmebol_stage": Callable(LeagueViewClubBuilders, "conmebol_stage"),
+	"afc_hub": Callable(LeagueViewClubBuilders, "afc_hub"),
+	"afc_stage": Callable(LeagueViewClubBuilders, "afc_stage"),
 	"rules": Callable(LeagueViewBuilders, "rules"),
 }
 

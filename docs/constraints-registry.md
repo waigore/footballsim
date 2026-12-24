@@ -17,7 +17,7 @@ watched sub-stat blends.
 | `data/constraint_ownership.json` | One owner and its citing domains per fact |
 | `tools/constraints/constraints_registry.py` | The validation rules |
 | `tools/constraints/check.py` | The one family CLI |
-| `tools/constraints/domain_*.py` | Bespoke modules: `market`, `availability`, `season-geometry`, `league-setup` |
+| `tools/constraints/domain_*.py` | Bespoke module: `league-setup` |
 | `tools/constraints/run_constraints_lint.py` | Parallel tier-1 runner (one PR check) |
 | `tools/formal/alloy_check.py` | The Alloy model prover (tier 2) |
 | `scripts/sim/constraint_oracles.gd` | The one dispatch hook |
@@ -77,9 +77,8 @@ python tools/constraints/run_constraints_lint.py
 
 `--domain` accepts the domain key or its slug and passes the rest of the flags
 through to that domain's checker: the shared `constraints_registry.main_for` for
-most domains, a bespoke `domain_*.py` module for `market` (consumer check),
-`availability` (citation pass), `season-geometry` (standalone oracle) and
-`league-setup` (`--prove` data proof). `--all` is the cross-domain pass and
+every domain except `league-setup` (`--prove` data proof). `--all` is the
+cross-domain pass and
 `--fuzz` the Tier B determinism/replay gate (keeping `--fail-file`).
 
 CI tier 1: one `constraints-lint` job runs every landed domain through

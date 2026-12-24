@@ -27,38 +27,9 @@ static func row_h(touch: bool) -> float:
 
 func hub_layout(vp: Vector2, view: Dictionary) -> Array:
 	stage_open = false
-	var touch := bool(view.get("touch", false))
-	var items: Array = []
-	var width := vp.x - 48.0
-	var y := HEADER + 12.0
-	var cards: Array = view.get("cards", [])
-	for card in cards:
-		items.append({"id": "conmebol:comp:" + str(card.get("id", "")),
-			"kind": "europe_card", "card": card,
-			"rect": Rect2(24.0, y, width, card_h(touch))})
-		y += card_h(touch) + CARD_GAP
-	if cards.is_empty():
-		items.append({"id": "", "kind": "note",
-			"label": "THIS SAVE DOES NOT RUN THE CONMEBOL COMPETITIONS",
-			"rect": Rect2(24.0, y, width, 20.0)})
-		y += 28.0
-	items.append({"id": "", "kind": "caption", "label": "TONIGHT",
-		"rect": Rect2(24.0, y, width, 16.0)})
-	y += CAPTION_H
-	items.append({"id": "rules:qualification", "kind": "chip", "label": "QUALIFICATION",
-		"rect": Rect2(24.0, y, minf(width, 320.0), UiChrome.tap_h(28.0, touch))})
-	y += UiChrome.tap_h(28.0, touch) + 8.0
-	var interest := LeagueInterestMark.set_of(view.get("interests", []))
-	var tonight: Array = view.get("tonight", [])
-	items.append_array(LeaguePlanSheet.layout(tonight, interest, 24.0, vp.x - 24.0, y, touch, vp))
-	if tonight.is_empty() and not cards.is_empty():
-		items.append({"id": "", "kind": "note",
-			"label": "No CONMEBOL fixture is due today — CONTINUE moves the clock.",
-			"rect": Rect2(24.0, y, width, 18.0)})
-	items.append(LeagueExtra.back_item(touch))
-	items.append({"id": "continue", "kind": "button", "label": "CONTINUE", "primary": true,
-		"pinned": true, "rect": LeagueExtra.primary_rect(vp, 140.0, touch)})
-	return items
+	return LeagueContinentalHub.layout(vp, view, "conmebol:comp:",
+		"THIS SAVE DOES NOT RUN THE CONMEBOL COMPETITIONS",
+		"No CONMEBOL fixture is due today — CONTINUE moves the clock.")
 
 
 func stage_layout(vp: Vector2, view: Dictionary) -> Array:
