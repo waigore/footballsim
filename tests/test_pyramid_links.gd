@@ -2,8 +2,12 @@ extends GdToolsTest
 
 
 const CACHE_DIR := "cache_pyramid_links"
+const PLANT_PATH := "res://data/season_geometry_plants.json"
+const ID := "C-GEOM-24"
 const SEED := 2416
 const FUZZ_ITERATIONS := 60
+const LEGACY_SWAPS := [["BSA", "BSB"], ["APD", "APN"], ["GSL", "GSL2"], ["ABL", "AL2"],
+	["CPA", "CPB"], ["URU1", "URU2"], ["ECU1", "ECU2"], ["CHI1", "CHI2"]]
 const CUSTOM := {
 	"CUA": {"kind": "league", "clubs": 18, "split_after": 22,
 		"link": {"mode": "attach_below", "parent": "NL"}},
@@ -47,12 +51,46 @@ func _drop_custom() -> void:
 	PLDatabase.invalidate_caches()
 
 
+func _ids(found: Array) -> Array:
+	var out: Array = []
+	for raw in found:
+		out.append(str((raw as Dictionary).get("id", "")))
+	return out
+
+
 func test_the_shipped_registry_resolves_to_the_built_in_chains() -> void:
 	var state := LeaguePyramidLinks.resolve(LeaguePyramidLinks.BUILT_IN, [])
 	assert_eq(state["chains"], LeaguePyramidLinks.BUILT_IN, "the shipped chains drifted")
 	assert_eq(state["unresolved"], [], "a shipped chain refused itself")
+	assert_eq(GeometryLinkScopes.chain_breaches(state["chains"], []), [],
+		"the shipped chains read dirty")
 	assert_eq(LeaguePyramidLinks.chains(), LeaguePyramidLinks.BUILT_IN,
 		"the live registry is not the shipped one on a clean seed")
+
+
+func test_the_derived_direct_swaps_match_the_legacy_list() -> void:
+	var derived := LeagueDirectSwap.tiers()
+	assert_eq(derived.size(), LEGACY_SWAPS.size(), "derived swaps: %s" % str(derived))
+	for pair in LEGACY_SWAPS:
+		assert_true(derived.has(pair), "%s lost its direct swap" % str(pair))
+	assert_false(derived.has(["BL", "BL2"]), "the Bundesliga tie turned into a direct swap")
+
+
+func test_every_shipped_pair_has_one_settle_path() -> void:
+	for key in LeaguePyramidLinks.BUILT_IN.keys():
+		var chain: Array = LeaguePyramidLinks.BUILT_IN[key]
+		for i in range(chain.size() - 1):
+			var top := str(chain[i])
+			var bottom := str(chain[i + 1])
+			var path := GeometryLinkScopes.settle_path(top, bottom,
+				LeagueRulesStore.declared(top), LeagueRulesStore.declared(bottom))
+			assert_ne(path, "", "%s/%s has no settle path" % [top, bottom])
+	assert_eq(GeometryLinkScopes.settle_path("BL", "BL2", LeagueRulesStore.declared("BL"),
+		LeagueRulesStore.declared("BL2")), GeometryLinkScopes.TIE)
+	assert_eq(GeometryLinkScopes.settle_path("X", "Y", {"relegation_playoff_places": 1},
+		{"playoff_format": ""}), "", "an unhandled pair found a path")
+	assert_eq(_ids(GeometryLinkScopes.path_breaches("X", "Y", {"relegation_playoff_places": 1},
+		{"playoff_format": ""})), [ID], "an unhandled pair was not caught")
 
 
 func test_shipped_rules_read_their_templates() -> void:
@@ -87,6 +125,11 @@ func test_custom_rows_link_into_the_registry_and_merge_their_rules() -> void:
 		"the declared custom rules dropped the split")
 	assert_false(bool(LeagueRulesStore.declared("CUA").get("closed", false)),
 		"a custom tier read closed")
+	assert_eq(LeagueDirectSwap.tiers().has(["NL", "CUA"]), LeagueDirectSwap.swaps(
+		LeagueRulesStore.declared("NL"), LeagueRulesStore.declared("CUA")))
+	assert_true(LeagueDirectSwap.tiers().has(["CUB", "CUC"]), "the custom chain does not swap")
+	assert_true(_ids(GeometryLinkScopes.link_breaches(["PL", "CH"])).has(ID),
+		"the refused link was not reported")
 	_drop_custom()
 	assert_eq(LeaguePyramidLinks.chains(), LeaguePyramidLinks.BUILT_IN,
 		"the registry kept the dropped custom rows")
@@ -104,6 +147,25 @@ func test_the_overlay_previews_links_before_a_save_holds_them() -> void:
 		"a malformed link was accepted")
 	assert_eq(LeaguePyramidLinks.link_of("X", {"kind": "cup", "link": {"mode": "standalone"}}),
 		{}, "a cup joined a pyramid")
+
+
+func test_the_link_plant_trips_its_predicate() -> void:
+	var corpus: Variant = JSON.parse_string(FileAccess.get_file_as_string(PLANT_PATH))
+	var spec := {}
+	for raw in (corpus as Dictionary).get("plants", []):
+		if str((raw as Dictionary).get("name", "")) == "pyramid_link_refused":
+			spec = raw
+	assert_false(spec.is_empty(), "the corpus lost its link plant")
+	assert_false(_ids(GeometryLinkScopes.link_breaches(["PL", "CH"])).has(ID),
+		"the clean seed already reported a refused link")
+	for step in spec["sql"]:
+		PLDatabase.execute(str((step as Dictionary)["sql"]))
+	PLDatabase.invalidate_caches()
+	assert_true(_ids(GeometryLinkScopes.link_breaches(["PL", "CH"])).has(ID),
+		"the planted link was not caught")
+	PLDatabase.execute("UPDATE competition SET rules = json_remove(rules, '$.link') "
+		+ "WHERE id = 'CH';")
+	PLDatabase.invalidate_caches()
 
 
 func _base(rng: RandomNumberGenerator) -> Dictionary:
@@ -157,7 +219,7 @@ func _check_applied(state: Dictionary, base: Dictionary, seed_value: int) -> voi
 				assert_eq(int(at.get("tier", -1)), 0, "seed %d standalone is not a head" % seed_value)
 
 
-func test_seeded_random_links_resolve_cleanly() -> void:
+func test_seeded_random_links_resolve_cleanly_and_drift_is_caught() -> void:
 	for iteration in range(FUZZ_ITERATIONS):
 		var seed_value := SEED + iteration
 		var rng := RandomNumberGenerator.new()
@@ -168,10 +230,24 @@ func test_seeded_random_links_resolve_cleanly() -> void:
 		assert_eq((state["applied"] as Array).size() + (state["unresolved"] as Array).size(),
 			links.size(), "seed %d dropped a link" % seed_value)
 		assert_true(_seated_once(state["chains"]), "seed %d seated a tier twice" % seed_value)
+		assert_eq(GeometryLinkScopes.chain_breaches(state["chains"], []), [],
+			"seed %d resolved a dirty registry" % seed_value)
 		_check_applied(state, base, seed_value)
 		for raw in state["unresolved"]:
 			assert_ne(str((raw as Dictionary).get("reason", "")), "",
 				"seed %d refused a link without a reason" % seed_value)
+		var chains: Dictionary = (state["chains"] as Dictionary).duplicate(true)
+		var first := str(chains.keys()[0])
+		var doubled: Array = chains[first]
+		doubled.append(str(doubled[0]))
+		assert_true(_ids(GeometryLinkScopes.chain_breaches(chains, [])).has(ID),
+			"seed %d missed a doubled seat" % seed_value)
+		chains[first] = []
+		assert_true(_ids(GeometryLinkScopes.chain_breaches(chains, [])).has(ID),
+			"seed %d missed an empty chain" % seed_value)
+		var refused := GeometryLinkScopes.chain_breaches(state["chains"], state["unresolved"])
+		assert_eq(refused.size(), (state["unresolved"] as Array).size(),
+			"seed %d did not report every refused link" % seed_value)
 
 
 func _seated_once(chains: Dictionary) -> bool:
