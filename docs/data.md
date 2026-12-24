@@ -18,38 +18,34 @@
 | Set | Count | Source of truth |
 |-----|-------|-----------------|
 | Leagues | 58 in 26 nations (1110 clubs) | `LeaguePyramidLinks.BUILT_IN`; seed specs in `COMPETITIONS` (`tools/seed/pl_snapshot.py`) |
-| Cups + supercups | 42 | `CUPS` (`tools/seed/cup_seed_data.py`); wiki [Domestic cups](https://github.com/waigore/footballsim/wiki/domestic-cups) |
+| Cups + supercups | 43 | `CUPS` (`tools/seed/cup_seed_data.py`); wiki [Domestic cups](https://github.com/waigore/footballsim/wiki/domestic-cups) |
 
 South America: [DR-20261222-05](https://github.com/waigore/footballsim/wiki/dr-20261222-05).
 Cup pools need **stubs**:
 [DR-20261128-16](https://github.com/waigore/footballsim/wiki/dr-20261128-16) /
 [DR-20261206-03](https://github.com/waigore/footballsim/wiki/dr-20261206-03).
 
-Reserve sides link via `reserve_of`; `SPL` keeps 198 pre-split fixtures
-(split after MD 33).
+Reserve sides link via `reserve_of`; `SPL` ships 198 pre-split fixtures.
 
-Australia's one closed league is `ALM`: ESPN `aus.1` (12 clubs, 156
-fixtures, two NZ clubs) and 32-club `AUC`
-([DR-20261222-03](https://github.com/waigore/footballsim/wiki/dr-20261222-03)).
+Australia: closed `ALM` (ESPN `aus.1`, 12 clubs, 156 fixtures, two NZ clubs) and
+32-club `AUC` ([DR-20261222-03](https://github.com/waigore/footballsim/wiki/dr-20261222-03)).
 
-Japan: ESPN `jpn.1` J1 plus curated J2 (20 clubs each, winter break), the
-64-club `EMPC` and 60-club `LEVC` over 24 J3/prefectural stubs
+Japan: ESPN `jpn.1` J1 plus curated J2 (20 each, winter break); 64-club `EMPC`,
+60-club `LEVC` over 24 J3/prefectural stubs
 ([DR-20261222-07](https://github.com/waigore/footballsim/wiki/dr-20261222-07)).
 
-South Korea: curated `KL1` (12, split after MD 33) and closed `KL2` (14,
-39 MDs) from `fc_sheet.csv`; the 32-club `KORC` over 6 stubs
+South Korea: `KL1` (12, MD 33 split) and closed `KL2` (14, 39 MDs) from
+`fc_sheet.csv`; 32-club `KORC` over 6 stubs
 ([DR-20261222-08](https://github.com/waigore/footballsim/wiki/dr-20261222-08)).
 
-Denmark: curated `DSL` and `DSL2` (12 each, MD 22 6/6 split) plus
-58-club `DBP` over 34 stubs
+Denmark: `DSL`/`DSL2` (12 each, MD 22 6/6 split) plus 58-club `DBP` over 34 stubs
 ([DR-20261223-01](https://github.com/waigore/footballsim/wiki/dr-20261223-01)).
 
-Sweden: curated `ASV`/`SUP` (16 each, 30 MDs) from `fc_sheet.csv`; 64-club
-`SVC` over 32 stubs
-([#2364](https://github.com/waigore/footballsim/issues/2364)).
+Sweden: `ASV`/`SUP` (16 each, 30 MDs) from `fc_sheet.csv`; 64-club `SVC` over 32
+stubs ([#2364](https://github.com/waigore/footballsim/issues/2364)).
 
-Scotland: `SPL`/`SCH` plus curated `SL1`/`SL2` (10 each, 36 MDs); `SCUP` 52,
-`SLC` 27 ([#2422](https://github.com/waigore/footballsim/issues/2422)).
+Scotland: `SPL`/`SCH`, curated `SL1`/`SL2` (10 each, 36 MDs); `SCUP` 52, `SLC` 27
+([#2422](https://github.com/waigore/footballsim/issues/2422)).
 
 AFC: `ACLE`/`ACL2` (67 entrants, 53 stubs; `afc_club_order`)
 ([#2292](https://github.com/waigore/footballsim/issues/2292)).

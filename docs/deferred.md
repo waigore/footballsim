@@ -35,8 +35,8 @@
 
 Footnotes: `C-MOVE-05..10` stay registry-deferred after #1149/#1152.
 France, Portugal, Belgium and Scotland keep house tiebreak and yellow table.
-Jobs Alloy and lineup 50%/family stay unfiled. Cup draw reveal is live
-(`LeagueCupDrawSheet`); wiki “Ahead” there is stale — tree and per-tie
+Jobs Alloy and lineup 50%/family unfiled. Cup draw reveal is live
+(`LeagueCupDrawSheet`); wiki “Ahead” is stale — tree and per-tie
 `WATCH` remain.
 
 ## Next pick
@@ -47,12 +47,12 @@ Jobs Alloy and lineup 50%/family stay unfiled. Cup draw reveal is live
 
 - Club-manager career, tactics, VAR, referee bias, photoreal/3D: Match Out.
 - Training, live data, seed refresh, amateur drops: Season Out.
-- Licensed data: twenty-six nations ship. Portuguese tier 3, Belgian national
-  division, Scottish lower tiers, Gamma Ethniki, ČFL/MSFL and
+- Licensed data: twenty-six nations ship. Portuguese tier 3, Belgian national,
+  Scottish lower, Gamma Ethniki, ČFL/MSFL and
   Regionalliga are cup stubs; Scotland, Czechia, Austria, Sweden and Denmark
   lack a Super Cup. Norway (`#1907`), Poland (`#1902`), Sweden (`#2364`) and
   Denmark (`#2356`). Club World Cup: Out.
 - UEFA FFP, Super Cup, live FX: Finances/Transfers/UEFA Out.
 - Cup replays, qualifying, away goals, geography: Cups Out.
 - Concussion subs, injury stoppage, retakes; HUD: Out.
-- Serious foul play, violent conduct: Fouls Out.
+- Serious foul play, violent conduct: Out.

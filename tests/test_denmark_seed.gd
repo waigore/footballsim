@@ -153,9 +153,11 @@ func test_denmark_ships_real_uefa_entrants_and_keeps_reserve_stubs() -> void:
 
 
 func test_the_danish_market_rows_windows_and_region_ship() -> void:
-	var rules := MarketRules.rules()
-	var revenue: Dictionary = rules.get("revenue", {})
-	var prize: Dictionary = rules.get("prize", {})
+	var parsed: Variant = JSON.parse_string(
+		FileAccess.get_file_as_string("res://data/market_rules.json"))
+	assert_true(parsed is Dictionary, "the market rules file is not an object")
+	var revenue: Dictionary = (parsed as Dictionary).get("revenue", {})
+	var prize: Dictionary = (parsed as Dictionary).get("prize", {})
 	assert_almost_eq(float((revenue.get("multiplier", {}) as Dictionary).get("DSL", 0.0)),
 		1.8, 0.0001, "the Superliga revenue multiplier moved")
 	assert_almost_eq(float((revenue.get("multiplier", {}) as Dictionary).get("DSL2", 0.0)),
