@@ -25,6 +25,8 @@ const METADATA := {
 	LeagueScreen.MODE_EUROPE_DRAW: {"reading": "europe", "build": "europe_draw"},
 	LeagueScreen.MODE_CONMEBOL: {"reading": "conmebol", "build": "conmebol_hub"},
 	LeagueScreen.MODE_CONMEBOL_STAGE: {"reading": "conmebol", "build": "conmebol_stage"},
+	LeagueModes.MODE_AFC: {"reading": "afc", "build": "afc_hub"},
+	LeagueModes.MODE_AFC_STAGE: {"reading": "afc", "build": "afc_stage"},
 	LeagueScreen.MODE_CUPS: {"reading": "cups", "build": "cups"},
 	LeagueScreen.MODE_CUP: {"reading": "cups", "build": "cup"},
 	LeagueScreen.MODE_BRACKET: {"reading": "cups", "build": "cup"},

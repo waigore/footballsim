@@ -21,7 +21,7 @@ OUT = Path("assets/ui/league")
 EXTRA_OUT = Path("assets/icons/league")
 ICONS = ("fixtures", "table", "europe", "calendar", "interest", "stats", "system",
          "player_interest", "star")
-EXTRA_ICONS = ("conmebol", "pulse")
+EXTRA_ICONS = ("conmebol", "pulse", "afc")
 WHITE = (255, 255, 255, 255)
 CLEAR = (0, 0, 0, 0)
 
@@ -169,6 +169,18 @@ def _draw_pulse(d: ImageDraw.ImageDraw) -> None:
     pts = [(14, 52), (30, 52), (38, 30), (48, 74), (58, 44), (66, 52), (82, 52)]
     d.line([(x * s, y * s) for x, y in pts], fill=WHITE, width=7 * s, joint="curve")
     d.rectangle([12 * s, 68 * s, 84 * s, 72 * s], fill=WHITE)
+
+
+def _draw_afc(d: ImageDraw.ImageDraw) -> None:
+    """A sun rising over a horizon: the Asian club competitions mark."""
+    s = SS
+    cx, cy = 48 * s, 60 * s
+    d.pieslice([cx - 24 * s, cy - 24 * s, cx + 24 * s, cy + 24 * s], 180, 360, fill=WHITE)
+    d.rectangle([12 * s, 64 * s, 84 * s, 71 * s], fill=WHITE)
+    d.rectangle([24 * s, 77 * s, 72 * s, 82 * s], fill=WHITE)
+    for x1, y1, x2, y2 in ((48, 14, 48, 28), (20, 26, 29, 36), (76, 26, 67, 36),
+                           (10, 48, 20, 50), (86, 48, 76, 50)):
+        d.line([x1 * s, y1 * s, x2 * s, y2 * s], fill=WHITE, width=6 * s)
 
 
 def build(name: str) -> Image.Image:

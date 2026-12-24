@@ -1305,6 +1305,7 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		await _maybe("match-hud", _match_hud)
 		await _maybe("match-hud-hidden", _match_hud_hidden)
 		await _season_block()
+		await _afc_block()
 		await _maybe("encyclopedia", _wiki)
 		print("EXIT density=%s window=%s want=%d" % [
 			str(root.oversampling_override), str(DisplayServer.window_get_size()), want.size()])
@@ -1512,7 +1513,7 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			"league-interest", "league-europe", "league-conmebol", "league-cups",
 			"league-transfers", "league-jobs", "league-jobs-pick", "league-news",
 			"league-player-interest", "league-interest-news", "league-pulse", "league-setup",
-			"league-placement",
+			"league-placement", "league-afc", "league-afc-stage",
 		]:
 			if _needed(id):
 				need_season = true
@@ -1680,6 +1681,33 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			if reason != null:
 				reason._process(0.3)
 			await _catalogue_shot("league-interest-news"))
+		league.close()
+		await _frames(2)
+
+	func _afc_block() -> void:
+		if not _needed("league-afc") and not _needed("league-afc-stage"):
+			return
+		if scene.prematch != null and scene.prematch.is_open():
+			scene.prematch.close()
+		var season := TestAfcMint.create("Catalogue AFC", SEED) as LeagueSeason
+		if season == null:
+			print("SKIP afc sheets (no season)")
+			return
+		if scene.arena != null:
+			scene.arena.visible = false
+		league.show_season(season)
+		await _frames(3)
+		await _maybe("league-afc", func() -> void:
+			LeaguePanelDoors.nav(league.screen, "afc")
+			await _frames(3)
+			await _catalogue_shot("league-afc"))
+		await _maybe("league-afc-stage", func() -> void:
+			TestAfcMint.until(season, LeagueAfc.ELITE, LeagueAfc.LEAGUE_STAGE)
+			TestAfcMint.play_open(season, LeagueAfc.LEAGUE_STAGE)
+			LeagueAfcActions.open(league.screen)
+			LeagueAfcActions.open_stage(league.screen, LeagueAfc.ELITE)
+			await _frames(3)
+			await _catalogue_shot("league-afc-stage"))
 		league.close()
 		await _frames(2)
 

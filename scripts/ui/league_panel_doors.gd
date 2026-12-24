@@ -87,6 +87,9 @@ static func nav(screen, pose: String) -> void:
 	elif pose == "conmebol":
 		LeagueConmebolActions.open(screen)
 		return
+	elif pose == "afc":
+		LeagueAfcActions.open(screen)
+		return
 	elif pose == "table":
 		LeagueDoors.go(screen, LeagueScreen.MODE_TABLE)
 		attach_table(screen)

@@ -1,6 +1,11 @@
 {
   "doors": [
     {
+      "path": "scripts/ui/league_afc_actions.gd",
+      "class_name": "LeagueAfcActions",
+      "router": "LeagueDoorRegistry"
+    },
+    {
       "path": "scripts/ui/league_conmebol_actions.gd",
       "class_name": "LeagueConmebolActions",
       "router": "LeagueDoorRegistry"
