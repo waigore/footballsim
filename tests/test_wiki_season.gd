@@ -84,20 +84,22 @@ func test_the_league_page_results_are_the_season_s_own_day() -> void:
 	var current := _fresh("season_day", DAY1)
 	var first: Dictionary = current.record.fixtures.all(1, "PL")[0]
 	var page := WikiModel.page(WikiModel.LEAGUE, "")
-	assert_true(_flatten(page).contains("LATEST RESULTS  ·  SEASON"), "the results block is not labelled for the season")
-	var rows := _rows_below(page, "LATEST RESULTS  ·  SEASON")
+	assert_true(_flatten(page).contains("LATEST RESULTS"), "the results block is not labelled for the season")
+	var rows := _rows_below(page, "LATEST RESULTS")
 	assert_eq(rows.size(), 10, "the day's ten results are not the whole table")
 	var want := FixtureCalendar.day_label(str(first["kickoff"]))
 	for row in rows:
 		assert_eq(str(row["cells"][0]), want, "a result row is not from the season's own day")
-	assert_true(_flatten(page).contains("TOP SCORERS  ·  SNAPSHOT"), "the real-world scorer chart lost its label")
+	var text := _flatten(page)
+	assert_false(text.contains("SNAPSHOT"), "the season league page still shows snapshot copy")
+	assert_eq(text.count("TOP SCORERS"), 1, "the season league page shows two scorer blocks")
 
 
 func test_the_league_page_scorer_chart_is_the_season_s() -> void:
 	var current := _fresh("season_scorers", DAY1)
 	var scorers: Array = current.record.report.top_scorers(5)
 	var page := WikiModel.page(WikiModel.LEAGUE, "")
-	var rows := _rows_below(page, "FOOTBALLSIM  ·  IN-SIM SCORERS")
+	var rows := _rows_below(page, "TOP SCORERS")
 	assert_gte(rows.size(), 1, "the season scored no goals at all")
 	assert_eq(str(rows[0]["cells"][0]), str(scorers[0]["name"]), "the chart does not lead with the season's top scorer")
 	assert_eq(str(rows[0]["cells"][1]), str(scorers[0]["club_name"]), "the chart names the wrong club")
@@ -119,11 +121,12 @@ func test_the_club_page_reads_the_live_row() -> void:
 	var row: Dictionary = current.record.standings.table()[_place_of(club_id)]
 	assert_eq(_kv_value(page, "POINTS"), str(int(row["points"])), "the club page disagrees with the season table")
 	assert_eq(_kv_value(page, "POSITION"), str(int(row["position"])), "the club page shows the wrong league place")
-	var results := _rows_below(page, "RESULTS  ·  SEASON")
+	var results := _rows_below(page, "RESULTS")
 	assert_eq(results.size(), 1, "a club one game into the season lists the wrong number of results")
-	var scorers_on_page := _rows_below(page, "IN FOOTBALLSIM  ·  SEASON SCORERS")
+	var scorers_on_page := _rows_below(page, "SEASON SCORERS")
 	assert_gte(scorers_on_page.size(), 1, "the club page has no season scorer chart")
 	assert_false(text.contains("IN FOOTBALLSIM  ·  RECORD"), "the club page repeats the record the header already shows")
+	assert_false(text.contains("IN FOOTBALLSIM"), "the club page still shows the single-match prefix")
 
 
 func test_the_player_page_reads_the_season_line() -> void:
@@ -132,9 +135,10 @@ func test_the_player_page_reads_the_season_line() -> void:
 	var scorer := str(scorers[0]["player_id"])
 	var page := WikiModel.page(WikiModel.PLAYER, scorer)
 	var text := _flatten(page)
-	assert_true(text.contains("IN FOOTBALLSIM  ·  SEASON"), "the ledger block is not labelled for the season")
-	assert_true(text.contains("SEASON  ·  %s" % PLRepository.shared().meta().get("season_label", "")), "the real-world season block lost its label")
+	assert_false(text.contains("IN FOOTBALLSIM"), "the save player page keeps the single-match block")
+	assert_true(text.contains("SEASON  ·  %s" % PLRepository.shared().meta().get("season_label", "")), "the season block lost its label")
 	assert_false(text.contains("SNAPSHOT"), "the player page still talks about a snapshot")
+	assert_true(text.contains("MATCH BY MATCH"), "the player page lost the match log")
 	assert_eq(_kv_value(page, "APPS", true), "1", "the season line lost the appearance")
 	assert_eq(_kv_value(page, "GOALS", true), str(int(scorers[0]["goals"])), "the season line lost his goals")
 	assert_ne(_kv_value(page, "CARDS", true), "", "the season line has no cards")
@@ -148,7 +152,9 @@ func test_a_player_who_has_not_played_says_so() -> void:
 	var squad := PLRepository.shared().squad(club_id)
 	var unused := str(squad[squad.size() - 1]["id"])
 	var page := WikiModel.page(WikiModel.PLAYER, unused)
-	assert_true(_flatten(page).contains("NO APPEARANCES YET"), "an unused bench player reads as if he had played")
+	var text := _flatten(page)
+	assert_true(text.contains("NO APPEARANCES YET  ·  HE HAS NOT PLAYED IN THIS SAVE"), "an unused bench player reads as if he had played")
+	assert_true(text.contains("NO CAREER TOTALS YET  ·  HE HAS NOT PLAYED IN THIS SAVE"), "an unused bench player has a career total")
 
 
 func test_closing_the_season_returns_the_snapshot_pages() -> void:
@@ -289,10 +295,10 @@ func test_the_club_page_shows_the_season_s_results_and_what_is_next() -> void:
 	var club_id := str(day_one[0]["home_club_id"])
 	var page := WikiModel.page(WikiModel.TEAM, club_id)
 	var text := _flatten(page)
-	assert_true(text.contains("NEXT FIXTURES  ·  SEASON"), "the club page is missing what comes next")
-	var results := _rows_below(page, "RESULTS  ·  SEASON")
+	assert_true(text.contains("NEXT FIXTURES"), "the club page is missing what comes next")
+	var results := _rows_below(page, "RESULTS")
 	assert_eq(results.size(), 1, "the club one game in lists the wrong number of results")
-	var next := _rows_below(page, "NEXT FIXTURES  ·  SEASON")
+	var next := _rows_below(page, "NEXT FIXTURES")
 	assert_gte(next.size(), 1, "the season ahead is empty after one round")
 	assert_lte(next.size(), 6, "the page lists more fixtures than it asked for")
 
@@ -321,7 +327,7 @@ func test_each_fixture_ahead_opens_the_opponent() -> void:
 	var current := _fresh("upcoming_doors", DAY4)
 	var club_id := str(current.record.fixtures.all(1, "PL")[0]["home_club_id"])
 	var page := WikiModel.page(WikiModel.TEAM, club_id)
-	var rows := _rows_below(page, "NEXT FIXTURES  ·  SEASON")
+	var rows := _rows_below(page, "NEXT FIXTURES")
 	assert_gte(rows.size(), 1, "no row to check")
 	for row in rows:
 		var target: Dictionary = row["target"]
@@ -523,8 +529,7 @@ func test_a_player_with_no_events_says_so() -> void:
 	if quiet == "":
 		return
 	var text := _flatten(WikiModel.page(WikiModel.PLAYER, quiet))
-	assert_true(text.contains("IN FOOTBALLSIM  ·  MATCH BY MATCH"),
-		"a quiet player lost the log's heading")
+	assert_true(text.contains("MATCH BY MATCH"), "a quiet player lost the log's heading")
 	assert_true(text.contains("NO GOALS OR CARDS YET"), "a quiet player has no empty state")
 
 
@@ -617,6 +622,146 @@ func test_without_a_season_the_page_keeps_no_log() -> void:
 	assert_not_null(season, "the save could not be reopened")
 
 
+func test_inactive_competitions_read_not_simulated_in_this_save() -> void:
+	_fresh("save_context_inactive")
+	var league := WikiModel.page(WikiModel.LEAGUE, "LL")
+	var text := _flatten(league)
+	assert_true(str(league["subtitle"]).contains("NOT IN THIS SAVE"),
+		"an inactive league lost its inactive subtitle")
+	assert_eq(text.count("NOT SIMULATED IN THIS SAVE"), 3,
+		"an inactive league must mark its table, scorers and results")
+	assert_false(text.contains("SNAPSHOT"), "an inactive league page still shows snapshot copy")
+	var club_id := str(PLRepository.shared().club_ids("LL")[0])
+	var team := WikiModel.page(WikiModel.TEAM, club_id)
+	var team_text := _flatten(team)
+	assert_true(team_text.contains("SEASON  ·  NOT IN THIS SAVE"),
+		"an inactive club lost its inactive heading")
+	assert_false(team_text.contains("SNAPSHOT"), "an inactive club page still shows snapshot copy")
+	assert_false(team_text.contains("THE SNAPSHOT ENDS HERE"),
+		"an inactive club page still shows the snapshot footer note")
+	assert_eq(_kv_value(team, "POSITION"), "—", "an inactive club still shows a table position")
+	assert_eq(team_text.count("NOT SIMULATED IN THIS SAVE"), 2,
+		"an inactive club must mark its results and fixtures")
+	var cup := WikiModel.page(WikiModel.CUP, "FAC")
+	assert_eq(str(cup.get("snapshot", "")), "", "a bound cup page kept a snapshot date")
+
+
+func test_bound_repository_doors_never_read_the_snapshot() -> void:
+	_fresh("save_doors")
+	var meta := PLRepository.shared().meta()
+	for key in ["season_label", "current_date", "season_index", "name", "seed", "created_at"]:
+		assert_true(meta.has(key), "the bound meta door lost %s" % key)
+	for key in ["snapshot_date", "source", "ratings_source"]:
+		assert_false(meta.has(key), "the bound meta door exposed %s" % key)
+	assert_eq(PLRepository.shared().table("PL").size(), 20,
+		"the bound table door lost the live league")
+	assert_eq(PLRepository.shared().table("LL"), [],
+		"the bound table door fell back to table_row")
+	assert_eq(PLRepository.shared().leaders(6, "goals", "LL"), [],
+		"the bound leaders door fell back to season_stat")
+	assert_eq(PLRepository.shared().fixtures("", 8, "LL"), [],
+		"the bound fixtures door fell back to fixture")
+	assert_eq(PLRepository.shared().upcoming("", 6, "LL"), [],
+		"the bound upcoming door fell back to fixture")
+	var ll_club := str(PLRepository.shared().club_ids("LL")[0])
+	assert_true((PLRepository.shared().club(ll_club)["table"] as Dictionary).is_empty(),
+		"the bound club door fell back to table_row")
+	var bulk := PLRepository.shared().clubs_by_ids([ll_club])
+	assert_true(((bulk[ll_club] as Dictionary)["table"] as Dictionary).is_empty(),
+		"the bound bulk club door fell back to table_row")
+	assert_true(PositionRace.series(ll_club).is_empty(),
+		"the bound position race fell back to fixture")
+
+
+func test_simulated_valuation_form_moves_only_after_sim_appearances() -> void:
+	var current := _fresh("save_valuation")
+	var club_id := "ENG-MUN1"
+	var player_id := str(PLRepository.shared().squad(club_id)[0]["id"])
+	var before_player := PLRepository.shared().player(player_id)
+	assert_true((before_player["season"] as Dictionary).is_empty(),
+		"a pre-season player shows a real-world season line")
+	assert_true((before_player["career"] as Dictionary).is_empty(),
+		"a pre-season player shows a real-world career line")
+	var pos := str(before_player["pos"])
+	assert_eq(MarketValuation.form_mult(before_player["season"], pos), 1.0,
+		"a player with no simulated appearances has a moved form multiplier")
+	assert_ne(MarketValuation.form_mult({"apps": 4, "goals": 8, "assists": 4}, pos), 1.0,
+		"the form multiplier ignored the apps key")
+	var contract := {"end_date": "2027-06-30"}
+	var day := "2026-08-15"
+	var worth_before := MarketValuation.value(before_player, contract, day)
+	PLDatabase.execute(
+		"INSERT INTO league_player_stat (player_id, competition_id, club_id, season_index, "
+		+ "apps, goals, assists, yellow, red) VALUES (?, 'PL', ?, 0, 4, 8, 4, 1, 0);",
+		[player_id, club_id])
+	PLRepository.shared().invalidate()
+	var after_player := PLRepository.shared().player(player_id)
+	var line: Dictionary = after_player["season"]
+	assert_eq(int(line.get("matches", -1)), 4, "the season line lost its matches")
+	assert_eq(int(line.get("apps", -1)), 4, "the season line lost its apps")
+	assert_eq(int(line.get("goals", -1)), 8, "the season line lost its goals")
+	assert_eq(int(line.get("yellow", -1)), 1, "the season line lost its cards")
+	assert_eq(str(line.get("season_label", "")), current.save.season_label(),
+		"the season line lost its label")
+	assert_eq(int((after_player["career"] as Dictionary).get("matches", -1)), 4,
+		"the career line lost the live season")
+	PLDatabase.execute(
+		"INSERT OR REPLACE INTO player_season_archive (season_index, player_id, player_name, "
+		+ "competition_id, club_id, apps, goals, assists, yellow, red) "
+		+ "VALUES (0, ?, 'Archived', 'PL', ?, 2, 1, 0, 0, 0);", [player_id, club_id])
+	PLRepository.shared().invalidate()
+	var archived := PLRepository.shared().player(player_id)
+	assert_eq(int((archived["career"] as Dictionary).get("matches", -1)), 6,
+		"the career line did not add the archived season")
+	assert_eq(int((archived["season"] as Dictionary).get("matches", -1)), 4,
+		"the season line picked up an archived row")
+	var worth_after := MarketValuation.value(archived, contract, day)
+	assert_gt(worth_after, worth_before, "simulated form did not move the player's value")
+	assert_ne(MarketValuation.form_mult(archived["season"], pos), 1.0,
+		"simulated form left the multiplier neutral")
+
+
+func test_the_unbound_encyclopedia_keeps_the_real_world_snapshot() -> void:
+	var current := _fresh("unbound_snapshot")
+	assert_not_null(current, "the snapshot save was not restored")
+	current.close()
+	PLDatabase.invalidate_caches()
+	var meta := PLRepository.shared().meta()
+	assert_ne(str(meta.get("snapshot_date", "")), "", "the unbound meta lost its snapshot date")
+	assert_eq(str(meta.get("source", "")), "ESPN", "the unbound meta lost its source")
+	var league := WikiModel.page(WikiModel.LEAGUE, "")
+	var text := _flatten(league)
+	assert_true(text.contains("TOP SCORERS  ·  SNAPSHOT"), "the unbound league lost its snapshot scorers")
+	assert_true(text.contains("LATEST RESULTS  ·  SNAPSHOT"), "the unbound league lost its snapshot results")
+	assert_true(text.contains("REAL DATA: ESPN"), "the unbound league lost its data credit")
+	var player_id := TestSquad.id_of("ENG-MUN1", "B. Fernandes")
+	var player := WikiModel.page(WikiModel.PLAYER, player_id)
+	var player_text := _flatten(player)
+	assert_true(player_text.contains("IN FOOTBALLSIM"), "the unbound player lost its single-match block")
+	assert_true(player_text.contains("SEASON  ·  "), "the unbound player lost its real season block")
+	var snapshot := PLRepository.shared().player(player_id)
+	assert_gte(int((snapshot["season"] as Dictionary).get("matches", 0)), 1,
+		"the unbound player lost the real-world season figures")
+	season = LeagueSeasonReport.open(current.save.slug)
+	assert_not_null(season, "the save could not be reopened")
+
+
+func test_the_save_footer_names_the_clock_date_and_no_snapshot_date() -> void:
+	var current := _fresh("save_footer", DAY1)
+	wiki.open(WikiModel.LEAGUE, "")
+	await get_tree().process_frame
+	var labels: Array = []
+	for node in wiki.chrome._labels.items:
+		var label := node as Label
+		if label.visible:
+			labels.append(label.text)
+	var joined := " ".join(PackedStringArray(labels))
+	var want := "SAVE  ·  %s" % FixtureCalendar.day_label(current.save.current_date())
+	assert_true(joined.contains(want), "the save footer did not show %s: %s" % [want, joined])
+	assert_false(joined.contains("DATA  ·"), "the save footer still shows the snapshot date")
+	assert_false(joined.contains("SNAPSHOT"), "the save chrome still shows snapshot copy")
+
+
 func _finish_by_hand(current: LeagueSeasonReport) -> void:
 	for row in PLDatabase.rows(
 			"SELECT id, home_club_id, away_club_id FROM league_fixture WHERE status != 'played';"):
@@ -705,7 +850,7 @@ func _log_rows(page: Dictionary) -> Array:
 		if kind == "section":
 			if seen:
 				return []
-			seen = str(block["text"]) == "IN FOOTBALLSIM  ·  MATCH BY MATCH"
+			seen = str(block["text"]) == "MATCH BY MATCH"
 			continue
 		if seen and kind == "table":
 			return block["rows"]
