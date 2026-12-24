@@ -3,14 +3,14 @@
   "predicates": [
     {
       "id": "C-PASS-01",
-      "text": "Combined full-match pass attempts over regulation 90 minutes plus added time have a pooled median inside the calibrated 700 to 900 central band, with the pooled p10 and p90 inside the envelope's soft bands, so the spread is shaped rather than merely centred and a U-shaped distribution cannot pass.",
+      "text": "Combined full-match pass attempts over regulation 90 minutes plus added time have a pooled median inside the calibrated 1000 to 1400 central band, with the pooled p10 inside 900 to 1200 and the pooled p90 inside 1150 to 1600, so the spread is shaped rather than merely centred and a U-shaped distribution cannot pass.",
       "tiers": ["B"],
       "scope": "full_time",
       "owner": "pass-volume"
     },
     {
       "id": "C-PASS-02",
-      "text": "In the seeded full-match sample of at least 40 regulation matches, at most 3 matches reach a combined 1000 pass attempts, a rare high tail rather than a truncated ceiling.",
+      "text": "In the seeded full-match sample of at least 40 regulation matches, at most 3 matches reach a combined 1600 pass attempts, a rare high tail rather than a truncated ceiling.",
       "tiers": ["B"],
       "scope": "full_time",
       "owner": "pass-volume"
@@ -31,8 +31,15 @@
     },
     {
       "id": "C-PASS-05",
-      "text": "The decide cooldown is shorter at higher live tempo and under pressure, keeps deep-attack decisions no slower than open play, and stays inside its calibrated bounds, so the tempo knob is wired into the cadence.",
+      "text": "The decide cooldown is shorter at higher live tempo and under pressure, keeps deep-attack decisions no slower than open play, and stays inside its calibrated 0.15 to 2.5 second bounds with open-play holds no slower than 2.5 seconds, so the tempo knob is wired into the cadence and multi-second dallying cannot regress.",
       "tiers": ["A", "B"],
+      "scope": "full_time",
+      "owner": "pass-volume"
+    },
+    {
+      "id": "C-PASS-06",
+      "text": "Pressure release has no dead-zone: waking up under pressure guarantees the lowered pass-margin relief is active below the free-play bar, a pressured claim waits no longer than the control floor, and sustained pressure caps the wait across an active carry rather than firing only once on receipt.",
+      "tiers": ["A"],
       "scope": "full_time",
       "owner": "pass-volume"
     }

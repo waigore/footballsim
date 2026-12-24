@@ -261,6 +261,37 @@ func test_the_dribble_run_keeps_the_dispersion_scale() -> void:
 		"the dribble target ran %.2f m, not the coupled %.2f m" % [dlen, expected])
 
 
+func test_dribble_targets_stay_inside_the_playable_pitch() -> void:
+	var eng := _scene(9411)
+	_clear_opponents(eng, 0)
+	var p = _outfield(eng, 0)
+	var goal: Vector2 = eng.target_goal_pos(0)
+	var inset: float = MatchMovementParams.DRIBBLE_TARGET_INSET
+	var plan = eng.brain.on_ball
+	plan.intent = null
+	var spots: Array = [
+		Vector2(eng.L - 0.4, 1.0),
+		Vector2(eng.L * 0.5, 0.5),
+		Vector2(eng.L * 0.5, eng.W - 0.5),
+		Vector2(1.0, eng.W * 0.5),
+		Vector2(eng.L - 2.0, eng.W - 2.0),
+		Vector2(2.0, 2.0),
+		Vector2(eng.L - 1.0, 2.0),
+		Vector2(eng.L * 0.5, 0.35),
+	]
+	for spot in spots:
+		p.pos = spot
+		p.target = spot
+		eng.ball.pos = spot
+		eng.ball.owner_id = p.id
+		plan.decide_cd[p.id] = eng.clock + 2.0
+		plan._dribble(p, goal, 0.0)
+		assert_between(p.target.x, inset, eng.L - inset,
+			"a dribble target from %s left the pitch in x: %s" % [spot, p.target])
+		assert_between(p.target.y, inset, eng.W - inset,
+			"a dribble target from %s left the pitch in y: %s" % [spot, p.target])
+
+
 func _shape_scene(seed_in: int) -> MatchEngine:
 	var eng := MatchEngine.new(seed_in, "ENG-MUN1", "ENG-MCI1")
 	eng.phase = "play"
