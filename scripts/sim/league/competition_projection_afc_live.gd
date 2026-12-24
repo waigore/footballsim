@@ -104,6 +104,9 @@ static func sync_bands(save: LeagueSave) -> int:
 		afc["ACLE PS"] = int(counts["PS"])
 		afc["ACL2"] = str(nation["cup"])
 		rules["afc"] = afc
-		save.rules_by[league] = rules
+		LeagueRules.write(league, rules)
+		save.rules_by[league] = LeagueRules.normalize(rules)
+		if not save.actives.is_empty() and str(save.actives[0]) == league:
+			save.rules = save.rules_by[league]
 		done += 1
 	return done

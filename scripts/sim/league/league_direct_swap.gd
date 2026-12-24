@@ -98,8 +98,8 @@ static func _is_filial(row: Variant) -> bool:
 
 
 static func _top_table(season: LeagueSeason, competition_id: String) -> Array:
-	if competition_id == ArgentinaTables.APD:
-		return ArgentinaRelegation.rows(season)
+	if int(season.save.rules_for(competition_id).get("promedio_years", 0)) > 0:
+		return ArgentinaRelegation.rows(season, competition_id)
 	return season.record.standings.table(competition_id)
 
 
