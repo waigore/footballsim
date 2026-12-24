@@ -24,7 +24,6 @@ static func append_blocks(out: Dictionary, club_id: String) -> void:
 	if pending > 0:
 		items.append(["PENDING −%d" % pending, "NEXT SEASON", true])
 	out["blocks"].append({"k": "kv", "items": items})
-	out["blocks"].append({"k": "door", "items": currency_doors()})
 	if pending > 0:
 		out["blocks"].append({"k": "door", "items": [{
 			"text": "CLEAR PENDING −%d" % pending, "id": "ffp_clear:" + club_id,
@@ -38,19 +37,6 @@ static func append_blocks(out: Dictionary, club_id: String) -> void:
 			MarketCurrency.format_units(int(line.get("amount", 0)))]})
 	out["blocks"].append({"k": "table", "cols": ["DATE", "KIND", "AMOUNT"],
 		"widths": [0.34, 0.30, 0.36], "text_cols": [0, 1, 2], "rows": rows})
-
-
-static func currency_doors() -> Array:
-	var active := MarketCurrency.code_of()
-	var order: Array = [MarketCurrency.default_code()]
-	for code in MarketCurrency.currencies():
-		if not order.has(code):
-			order.append(code)
-	var doors: Array = []
-	for code in order:
-		doors.append({"text": str(code), "id": "currency:" + str(code),
-			"on": str(code) == active})
-	return doors
 
 
 static func thousands(n: int) -> String:

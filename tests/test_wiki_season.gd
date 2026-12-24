@@ -1071,9 +1071,6 @@ class _DevSync:
 	func set_attr_view(_mode: String) -> bool:
 		return false
 
-	func set_currency(_code: String) -> bool:
-		return false
-
 
 class _State:
 	extends RefCounted
