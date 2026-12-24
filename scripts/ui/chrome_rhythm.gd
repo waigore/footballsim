@@ -62,6 +62,12 @@ static func stack_baselines(row_h: float, inset: float, font: Font, top_size: in
 	return [first, top + box_h(font, top_size) + maxf(air, 0.0) + ascent(font, bottom_size)]
 
 
+static func stack_pitch(design_h: float, inset: float, font: Font, top_size: int,
+		bottom_size: int, air: float = CLEAR) -> float:
+	var span := box_h(font, top_size) + maxf(air, 0.0) + box_h(font, bottom_size)
+	return maxf(design_h, span + inset * 2.0)
+
+
 static func inset(rect: Rect2) -> Rect2:
 	return Rect2(rect.position + Vector2(INSET_X, INSET_Y),
 		Vector2(maxf(rect.size.x - INSET_X * 2.0, 0.0),
