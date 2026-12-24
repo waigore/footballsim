@@ -110,6 +110,7 @@ screens:
   - scripts/ui/custom_club_wizard.gd
   - scripts/ui/custom_club_wizard_flow.gd
   - scripts/ui/custom_club_form.gd
+  - scripts/ui/compact_door_button.gd
   - scripts/ui/custom_club_steps.gd
   - scripts/ui/custom_club_squad_rows.gd
   - scripts/ui/custom_club_actions.gd
@@ -144,6 +145,7 @@ screens:
   - scripts/ui/custom_club_wizard.gd
   - scripts/ui/custom_club_wizard_flow.gd
   - scripts/ui/custom_club_form.gd
+  - scripts/ui/compact_door_button.gd
   - scripts/ui/custom_club_steps.gd
   - scripts/ui/custom_club_actions.gd
   - scripts/ui/custom_club_draft.gd

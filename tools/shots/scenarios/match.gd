@@ -1864,8 +1864,8 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 class competition_editor_shots extends "res://tools/shots/scenario.gd":
 
 	## The custom competition builder (#2419) on the desktop window, then on a
-	## 411x914 portrait phone with touch: the example Border League on Basics, Link, Format,
-	## Pro/Rel, Clubs and Review, then a fresh cup on its round builder.
+	## 411x914 and a 400x820 portrait phone with touch: the example Border League on Basics,
+	## Link, Format, Pro/Rel, Clubs and Review, then a fresh cup on its round builder.
 	##
 	##   godot --path . --resolution 1600x900 --script res://tools/shots/run.gd -- --theme=competition_editor_shots
 
@@ -1885,11 +1885,12 @@ class competition_editor_shots extends "res://tools/shots/scenario.gd":
 		scene.menus.close()
 		scene.menus.open_menu()
 		var flow: CustomCompetitionWizardFlow = scene.menus.shell.comps_flow.editor
-		for tag in ["desktop", "phone"]:
-			if tag == "phone":
+		for tag in ["desktop", "phone", "phone400"]:
+			if tag != "desktop":
+				var size := Vector2i(411, 914) if tag == "phone" else Vector2i(400, 820)
 				root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
-				root.size = Vector2i(411, 914)
-				DisplayServer.window_set_size(Vector2i(411, 914))
+				root.size = size
+				DisplayServer.window_set_size(size)
 				scene.touch = true
 				scene.dev.ui_scale = 1.0
 				scene._sync_overlay_scale()

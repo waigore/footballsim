@@ -124,9 +124,10 @@ func _caption(holder: Control, node_name: String, text: String, tone: StringName
 
 
 func _nudge(holder: Control, node_name: String, text: String, id: String) -> void:
-	var door := DoorButton.new()
+	var door := CompactDoorButton.new()
 	door.name = node_name
 	door.setup(text)
+	door.set_compact(true)
 	holder.add_child(door)
 	doors[id] = door
 
@@ -196,11 +197,20 @@ func settle() -> void:
 	_shift()
 
 
+func _nudge_width(holder: Control, node_name: String) -> float:
+	var node := holder.get_node_or_null(node_name) as Control
+	if node == null:
+		return NUDGE_W
+	return maxf(NUDGE_W, node.get_combined_minimum_size().x)
+
+
 func _lay_row(holder: Control, row: Dictionary, wide: float, tall: float) -> void:
 	var kind := str(row.get("kind", ""))
 	var x0: float = 0.0 if narrow() else wide * LABEL_SHARE
 	var y0: float = CAPTION_H if narrow() and LABELLED.has(kind) else 0.0
 	var cw := wide - x0
+	var less_w := _nudge_width(holder, "Less")
+	var more_w := _nudge_width(holder, "More")
 	for child in holder.get_children():
 		var node := child as Control
 		if node.name == "Label":
@@ -211,13 +221,13 @@ func _lay_row(holder: Control, row: Dictionary, wide: float, tall: float) -> voi
 			node.position = Vector2.ZERO
 			node.size = Vector2(minf(wide, 360.0) if node.name == "Action" else wide, tall)
 		elif node.name == "Less":
-			_place(node, Vector2(x0, y0), Vector2(NUDGE_W, ROW_H))
+			_place(node, Vector2(x0, y0), Vector2(less_w, ROW_H))
 		elif node.name == "More":
-			_place(node, Vector2(wide - NUDGE_W, y0), Vector2(NUDGE_W, ROW_H))
+			_place(node, Vector2(wide - more_w, y0), Vector2(more_w, ROW_H))
 		elif node.name == "Field":
 			var nudged: bool = kind == "cycle" or kind == "stepper"
-			var fx: float = x0 + (NUDGE_W + GAP if nudged else 0.0)
-			_place(node, Vector2(fx, y0), Vector2(maxf(wide - fx - (NUDGE_W + GAP if nudged
+			var fx: float = x0 + (less_w + GAP if nudged else 0.0)
+			_place(node, Vector2(fx, y0), Vector2(maxf(wide - fx - (more_w + GAP if nudged
 				else 0.0), 1.0), ROW_H))
 			_lay_field(node)
 		elif node.name == "Bar":
