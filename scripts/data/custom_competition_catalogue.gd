@@ -31,8 +31,9 @@ static func build() -> Dictionary:
 			"short": str(row.get("short_name", "")), "country": str(row.get("country", "")),
 			"kind": str(rules.get("kind", "league")), "rules": rules, "clubs": []}
 	var clubs := {}
+	var names := {}
 	var stubs := {}
-	for row in PLDatabase.rows("SELECT id, competition_id, country, stub FROM club "
+	for row in PLDatabase.rows("SELECT id, name, competition_id, country, stub FROM club "
 			+ "ORDER BY rowid;"):
 		var cid := str(row.get("competition_id", ""))
 		if int(row.get("stub", 0)) != 0:
@@ -40,12 +41,14 @@ static func build() -> Dictionary:
 			stubs[tag] = int(stubs.get(tag, 0)) + 1
 			continue
 		clubs[str(row["id"])] = cid
+		names[str(row["id"])] = str(row.get("name", ""))
 		if competitions.has(cid):
 			((competitions[cid] as Dictionary)["clubs"] as Array).append(str(row["id"]))
 	var chains := {}
 	for country in LeagueTiers.countries():
 		chains[str(country)] = LeagueTiers.chain(str(country))
-	return {"competitions": competitions, "clubs": clubs, "stubs": stubs, "chains": chains}
+	return {"competitions": competitions, "clubs": clubs, "names": names, "stubs": stubs,
+		"chains": chains}
 
 
 static func playable(catalogue: Dictionary = {}) -> Array:
