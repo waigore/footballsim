@@ -4,6 +4,7 @@ extends GdToolsTest
 var SAVE_DIR := TestScratch.dir("saves_test_rules_split")
 var CACHE_DIR := TestScratch.dir("cache_test_rules_split")
 const SEED := 2416
+const ID := "C-GEOM-25"
 const PLANT_PATH := "res://data/season_geometry_plants.json"
 const CID := "CSP"
 const AFTER := 22
@@ -28,7 +29,6 @@ var pre_rows: Array = []
 
 
 func before_all() -> void:
-	SeasonGeometryConstraints.assert_on_breach = false
 	DirAccess.make_dir_recursive_absolute(SAVE_DIR)
 	PLDatabase.cache_dir = CACHE_DIR
 	TestScratch.save_dir = SAVE_DIR
@@ -41,7 +41,6 @@ func before_all() -> void:
 
 
 func after_all() -> void:
-	SeasonGeometryConstraints.assert_on_breach = true
 	if season != null:
 		season.close()
 		season = null
@@ -101,9 +100,13 @@ func _prepare() -> void:
 	season.record.standings.recompute()
 
 
-func _ids(report: Dictionary) -> Array:
+func _report() -> Array:
+	return GeometryRulesSplitScopes.split_breaches()
+
+
+func _ids(found: Array) -> Array:
 	var out: Array = []
-	for item in report.get("breaches", []):
+	for item in found:
 		out.append(str((item as Dictionary).get("id", "")))
 	return out
 
@@ -176,8 +179,8 @@ func test_a_custom_split_locks_bands_and_halves_points() -> void:
 	assert_eq(post.size(), 36, "three double round-robins of four are not 36 fixtures")
 	assert_true(GeometryRulesSplitScopes.lock_breaches(CID, season.save.rules_for(CID), lock,
 		post).is_empty(), "the installed split broke C-GEOM-25")
-	assert_false(_ids(SeasonGeometryConstraints.scan("split")).has(
-		SeasonGeometryConstraints.ID_RULES_SPLIT), "the clean split scan reported C-GEOM-25")
+	assert_false(_ids(_report()).has(
+		ID), "the clean split scan reported C-GEOM-25")
 	assert_true(LeagueSplits.settle(season), "the split did not settle")
 	assert_false(LeagueSplits.settle(season), "the split settled twice")
 
@@ -194,14 +197,14 @@ func test_the_split_plant_trips_its_predicate() -> void:
 	for step in spec["sql"]:
 		PLDatabase.execute(str((step as Dictionary)["sql"]))
 	PLDatabase.invalidate_caches()
-	assert_true(_ids(SeasonGeometryConstraints.scan(str(spec["scope"]))).has(
-		SeasonGeometryConstraints.ID_RULES_SPLIT), "the planted cross-band fixture was not caught")
+	assert_true(_ids(_report()).has(
+		ID), "the planted cross-band fixture was not caught")
 	_prepare()
 	PLDatabase.execute("UPDATE save_meta SET value = '' WHERE key = ?;",
 		[LeagueStandingsLocks.meta_of(CID)])
 	season.save.reload()
-	assert_true(_ids(SeasonGeometryConstraints.scan("split")).has(
-		SeasonGeometryConstraints.ID_RULES_SPLIT), "a finished field without a lock was not caught")
+	assert_true(_ids(_report()).has(
+		ID), "a finished field without a lock was not caught")
 
 
 func test_seeded_fuzz_agrees_with_the_oracle() -> void:
