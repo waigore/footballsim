@@ -22,13 +22,14 @@ func _init() -> void:
 	prefs.build()
 
 
-func show_values(volume: float, hud_on: bool, match_mode: String, touch: bool) -> void:
-	prefs.show_values(volume, hud_on, match_mode, touch)
+func show_values(volume: float, hud_on: bool, match_mode: String, currency: String,
+		touch: bool) -> void:
+	prefs.show_values(volume, hud_on, match_mode, currency, touch)
 
 
 func settle(viewport_h: float, wide: float) -> void:
 	custom_minimum_size = Vector2(wide, 0.0)
-	size = Vector2(wide, prefs.body_height(viewport_h))
+	size = Vector2(wide, prefs.body_height(viewport_h, wide))
 	prefs.lay_body(viewport_h, wide)
 	prefs.slider.settle()
 

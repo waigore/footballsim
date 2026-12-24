@@ -5,5 +5,7 @@ version: 1
 off_main_path:
   league-podium: Requires a full season rollover beyond the bounded main-path advance window.
   league-conmebol: Requires a South America season start; main-path wizard uses default Europe start.
+  league-afc: Requires an Asia-Oceania season start; main-path wizard uses default Europe start.
+  league-afc-stage: Requires an Asia-Oceania season start; main-path wizard uses default Europe start.
   league-jobs-pick: Requires an active manager vacancy to open the appointment picker.
   league-interest-news: Only opens when a Teams of Interest event fires during the bounded advance window (audited whenever triggered).
