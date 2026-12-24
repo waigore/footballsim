@@ -1477,6 +1477,97 @@
         }
       },
       "miss": true
+    },
+    {
+      "name": "a_save_that_keeps_a_snapshot_table",
+      "expected": [
+        "C-SETUP-12"
+      ],
+      "scope": "save_isolation",
+      "overrides": {
+        "save_isolation": {
+          "tables": [
+            "season_stat"
+          ],
+          "meta": []
+        }
+      }
+    },
+    {
+      "name": "a_save_that_keeps_snapshot_metadata",
+      "expected": [
+        "C-SETUP-12"
+      ],
+      "scope": "save_isolation",
+      "overrides": {
+        "save_isolation": {
+          "tables": [],
+          "meta": [
+            "snapshot_date"
+          ]
+        }
+      }
+    },
+    {
+      "name": "a_bound_valuation_that_reads_real_world_form",
+      "expected": [
+        "C-SETUP-12"
+      ],
+      "scope": "save_isolation",
+      "overrides": {
+        "valuation_cases": [
+          {
+            "bound": true,
+            "sim_apps": 0,
+            "pos": "ST",
+            "stats": {
+              "matches": 11,
+              "apps": 11,
+              "goals": 5,
+              "assists": 2
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "a_clean_bound_save_and_valuation",
+      "expected": [
+        "C-SETUP-12"
+      ],
+      "scope": "save_isolation",
+      "miss": true,
+      "overrides": {
+        "save_isolation": {
+          "tables": [
+            "player",
+            "club",
+            "league_player_stat"
+          ],
+          "meta": [
+            "season_label"
+          ]
+        },
+        "valuation_cases": [
+          {
+            "bound": true,
+            "sim_apps": 0,
+            "pos": "ST",
+            "stats": {}
+          },
+          {
+            "bound": true,
+            "sim_apps": 2,
+            "pos": "ST",
+            "stats": {
+              "matches": 2,
+              "apps": 2,
+              "goals": 1,
+              "assists": 1
+            }
+          }
+        ]
+      }
     }
   ]
 }
