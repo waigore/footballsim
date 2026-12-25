@@ -28,7 +28,7 @@ static func build(season: LeagueSeason, competition_id: String, touch: bool = fa
 		else _table_rounds(cid, rules, fixtures, interest)
 	var rows := FriendlyCupTable.table(cid) if shape == TABLE else []
 	var won := _winner(cid, shape, fixtures, rows, rounds)
-	var clubs := _clubs(fixtures, rules)
+	var clubs := LeaguePreseasonCards.clubs(fixtures, rules)
 	var format_label := "KNOCKOUT" if shape == KNOCKOUT else "MINI-TABLE"
 	var next_date := ""
 	var next_stage := ""
@@ -59,55 +59,15 @@ static func build(season: LeagueSeason, competition_id: String, touch: bool = fa
 
 static func tournament_ids() -> Array:
 	var out: Array = []
-	for raw in Friendlies.competition_ids():
-		var cid := str(raw)
-		if not FriendliesQuery.is_tournament(cid) or not _has_fixture(cid):
-			continue
-		out.append(cid)
+	for cid in FriendliesQuery.tournaments_with_fixtures():
+		out.append(str(cid))
 	out.sort_custom(func(a: String, b: String) -> bool:
-		return _sort_key(a) < _sort_key(b))
+		return LeaguePreseasonCards.sort_key(a) < LeaguePreseasonCards.sort_key(b))
 	return out
 
 
 static func preseason(season: LeagueSeason) -> Array:
-	var out: Array = []
-	if season == null or season.save == null:
-		return out
-	for cid in tournament_ids():
-		var view := build(season, str(cid), false)
-		if bool(view.get("inactive", true)):
-			continue
-		out.append(_card(view))
-	return out
-
-
-static func _card(view: Dictionary) -> Dictionary:
-	var cid := str(view.get("id", ""))
-	var hint := "TAP TO READ THE BRACKET" if str(view.get("shape", "")) == KNOCKOUT \
-		else "TAP TO READ THE STANDINGS"
-	return {
-		"id": cid, "name": str(view.get("name", "")), "full": "Pre-season friendly",
-		"complete": bool(view.get("complete", false)), "pending_draw": false,
-		"stage_name": _card_stage(view), "next_date": str(view.get("next_date", "")),
-		"clubs": int(view.get("clubs", 0)), "winner": str(view.get("winner", "")),
-		"winner_id": str(view.get("winner_id", "")), "hint": hint,
-	}
-
-
-static func _card_stage(view: Dictionary) -> String:
-	var cid := str(view.get("id", ""))
-	if bool(view.get("complete", false)):
-		return "COMPLETE"
-	if str(view.get("shape", "")) == KNOCKOUT:
-		var label := LeagueCupView.stage_name(cid, LeagueCupState.stage(cid))
-		if label != "":
-			return label
-	var stage := str(view.get("next_stage", ""))
-	if stage != "":
-		var name := Friendlies.round_name(cid, stage)
-		if name != "":
-			return name.to_upper()
-	return "PRE-SEASON"
+	return LeaguePreseasonCards.preseason(season)
 
 
 static func _winner(cid: String, shape: String, fixtures: Array, rows: Array,
@@ -296,32 +256,6 @@ static func _scoring_note(rules: Dictionary, shape: String) -> String:
 	return "SCORING  WIN %d · DRAW %d · +1 POINT PER GOAL" % [
 		int((scoring as Dictionary).get("win", 3)),
 		int((scoring as Dictionary).get("draw", 1))]
-
-
-static func _clubs(fixtures: Array, rules: Dictionary) -> int:
-	var seen := {}
-	for raw in fixtures:
-		var fx: Dictionary = raw
-		seen[str(fx.get("home_club_id", ""))] = true
-		seen[str(fx.get("away_club_id", ""))] = true
-	seen.erase("")
-	if not seen.is_empty():
-		return seen.size()
-	return int(rules.get("teams", 0))
-
-
-static func _sort_key(cid: String) -> String:
-	if cid == Friendlies.TOUR_AUDI:
-		return "0"
-	if cid == Friendlies.TOUR_EMIRATES:
-		return "1"
-	if cid == Friendlies.TOUR_ICC:
-		return "2"
-	return "3" + _long(cid).to_lower()
-
-
-static func _has_fixture(cid: String) -> bool:
-	return FriendliesQuery.has_fixture(cid)
 
 
 static func _short(cid: String) -> String:

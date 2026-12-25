@@ -187,7 +187,8 @@ func summary(hard_ok: bool) -> Dictionary:
 		"width_oop_avg": _width_sum / oop,
 		"block_len_avg": _len_sum / oop,
 		"coupling_ok": float(_couple_ok) / maxf(1.0, float(_couple_total)),
-		"rest_defence_share": float(_rest_ok) / maxf(1.0, float(_rest_total)),
+		"rest_defence_share": 1.0 if _rest_total == 0 \
+			else float(_rest_ok) / float(_rest_total),
 		"active_runner_share": float(_runner_ticks) / maxf(1.0, float(_ticks)),
 		"runs_per_10min": float(_run_commits) / maxf(0.001, minutes) * 10.0,
 		"run_to_pass": float(_run_passes) / maxf(1.0, float(_run_commits)),
