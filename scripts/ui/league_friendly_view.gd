@@ -15,7 +15,7 @@ static func build(season: LeagueSeason, competition_id: String, touch: bool = fa
 		"next_date": "", "next_stage": "", "rounds": [], "table": [],
 		"interests": [], "inactive": true, "touch": touch,
 	}
-	if season == null or season.save == null or not Friendlies.is_tournament(cid):
+	if season == null or season.save == null or not FriendliesQuery.is_tournament(cid):
 		return out
 	var comp := PLRepository.shared().competition(cid)
 	if comp.is_empty():
@@ -61,7 +61,7 @@ static func tournament_ids() -> Array:
 	var out: Array = []
 	for raw in Friendlies.competition_ids():
 		var cid := str(raw)
-		if not Friendlies.is_tournament(cid) or not _has_fixture(cid):
+		if not FriendliesQuery.is_tournament(cid) or not _has_fixture(cid):
 			continue
 		out.append(cid)
 	out.sort_custom(func(a: String, b: String) -> bool:
@@ -126,7 +126,7 @@ static func _winner(cid: String, shape: String, fixtures: Array, rows: Array) ->
 
 
 static func _fixtures(cid: String) -> Array:
-	return Friendlies.tournament_fixtures(cid)
+	return FriendliesQuery.tournament_fixtures(cid)
 
 
 static func _pending(fixtures: Array) -> Array:
@@ -308,7 +308,7 @@ static func _sort_key(cid: String) -> String:
 
 
 static func _has_fixture(cid: String) -> bool:
-	return Friendlies.has_fixture(cid)
+	return FriendliesQuery.has_fixture(cid)
 
 
 static func _short(cid: String) -> String:

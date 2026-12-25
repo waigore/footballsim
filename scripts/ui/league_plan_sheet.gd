@@ -40,7 +40,7 @@ static func layout(plan: Array, interest: Dictionary, left: float, right: float,
 				col = 0
 				tallest = 0.0
 			last_comp = comp
-			var door := str(doors.get(comp, ""))
+			var door := str(fx.get("comp_door", doors.get(comp, "")))
 			var head_h := HEAD_H
 			if door != "" and touch:
 				head_h = maxf(head_h, UiChrome.TAP_H)

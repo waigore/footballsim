@@ -85,7 +85,7 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 		items.append_array(heads.get("items", []))
 		y = float(heads.get("next_y", y))
 	var rows := LeagueReportFilters.shown(roundup, flags)
-	y = LeagueReportCompact.append_rows(items, rows, flags, vp, touch, y, view)
+	y = LeagueReportCompact.append_rows(items, rows, flags, vp, touch, y)
 	if rows.is_empty() and not roundup.is_empty():
 		items.append({"id": "", "kind": "note", "label": "No results match these filters.",
 			"rect": Rect2(24.0, y, vp.x - 48.0, 24.0)})

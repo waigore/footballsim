@@ -25,7 +25,7 @@ static func doors(screen: Object) -> Dictionary:
 		_add(out, str(cid), save)
 	for cid in Friendlies.competition_ids():
 		var key := str(cid)
-		if Friendlies.is_tournament(key) and _has_fixture(key):
+		if FriendliesQuery.is_tournament(key) and _has_fixture(key):
 			out[key] = PREFIX + key
 	return out
 
@@ -75,7 +75,7 @@ static func _clickable(competition_id: String, save: LeagueSave) -> bool:
 	if competition_id == "" or save == null:
 		return false
 	if Friendlies.is_friendly(competition_id):
-		return Friendlies.is_tournament(competition_id) \
+		return FriendliesQuery.is_tournament(competition_id) \
 			and _has_competition(competition_id) and _has_fixture(competition_id)
 	if CompetitionRules.kind(competition_id) == "league":
 		return save.actives.has(competition_id)
@@ -107,4 +107,4 @@ static func _has_competition(competition_id: String) -> bool:
 
 
 static func _has_fixture(competition_id: String) -> bool:
-	return Friendlies.has_fixture(competition_id)
+	return FriendliesQuery.has_fixture(competition_id)

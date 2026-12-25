@@ -1713,9 +1713,12 @@ func test_a_corrupt_search_pref_falls_back() -> void:
 	assert_false(Prefs.load_search(true, PREFS), "a corrupt phone pref did not fall back")
 
 func _friendlies_hub_state(plan: Array, touch: bool = false) -> Dictionary:
+	var doors := {"FRE": "comp:FRE", "PL": "comp:PL"}
+	for raw in plan:
+		var fx: Dictionary = raw
+		fx["comp_door"] = str(doors.get(str(fx.get("competition_id", "")), ""))
 	return {"date": "2026-07-28", "played": 0, "total": plan.size(), "plan": plan,
-		"touch": touch, "filters": {}, "interests": [],
-		"comp_doors": {"FRE": "comp:FRE", "PL": "comp:PL"}}
+		"touch": touch, "filters": {}, "interests": []}
 
 func _friendly_row(comp: String, id: String, status: String = "pending",
 		stage: String = "") -> Dictionary:
@@ -1827,11 +1830,11 @@ func test_the_calendar_and_results_headers_are_clickable_too() -> void:
 	var roundup: Array = []
 	for fx in [_friendly_row(Friendlies.TOUR_EMIRATES, "fre-1", "played"),
 			_friendly_row(Friendlies.ONE_OFF_ID, "fr-1", "played")]:
+		fx["comp_door"] = "comp:FRE" if str(fx["competition_id"]) == Friendlies.TOUR_EMIRATES else ""
 		roundup.append({"fixture": fx, "events": []})
 	var report_sheet := LeagueReportSheet.new()
 	var report_view := {"roundup": roundup, "day": "2026-07-28", "touch": false,
-		"filters": {}, "interests": [], "storylines": {},
-		"comp_doors": {"FRE": "comp:FRE"}}
+		"filters": {}, "interests": [], "storylines": {}}
 	var report_items := report_sheet.layout(Vector2(1600, 900), report_view)
 	var r_heads: Array = []
 	for item in report_items:

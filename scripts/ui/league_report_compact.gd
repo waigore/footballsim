@@ -86,9 +86,8 @@ static func block_fixture(report: Dictionary) -> Dictionary:
 
 
 static func append_rows(items: Array, rows: Array, flags: Dictionary, vp: Vector2,
-		touch: bool, start_y: float, view: Dictionary = {}) -> float:
+		touch: bool, start_y: float) -> float:
 	var y := start_y
-	var doors: Dictionary = view.get("comp_doors", {}) as Dictionary
 	var last_comp := ""
 	var last_day := ""
 	var place := grid(vp, touch)
@@ -112,7 +111,7 @@ static func append_rows(items: Array, rows: Array, flags: Dictionary, vp: Vector
 				tallest = 0.0
 			last_comp = comp
 			last_day = day
-			var door := str(doors.get(comp, ""))
+			var door := str(fx.get("comp_door", ""))
 			var head_h: float = ReportBoard.head_band_h()
 			if door != "" and touch:
 				head_h = maxf(head_h, UiChrome.TAP_H)

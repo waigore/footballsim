@@ -22,21 +22,21 @@ func _fresh(name: String):
 
 func test_tournament_ids_separate_cups_from_one_off_friendlies() -> void:
 	var season = _fresh("tournament_ids")
-	assert_false(Friendlies.is_tournament(Friendlies.ONE_OFF_ID),
+	assert_false(FriendliesQuery.is_tournament(Friendlies.ONE_OFF_ID),
 		"the one-off friendly id was treated as a tournament")
-	assert_false(Friendlies.is_tournament("PL"), "a league was treated as a friendly tournament")
+	assert_false(FriendliesQuery.is_tournament("PL"), "a league was treated as a friendly tournament")
 	for cid in [Friendlies.TOUR_AUDI, Friendlies.TOUR_EMIRATES, Friendlies.TOUR_ICC,
 			Friendlies.HOSTED_PREFIX + "PL"]:
-		assert_true(Friendlies.is_tournament(str(cid)),
+		assert_true(FriendliesQuery.is_tournament(str(cid)),
 			"%s was not treated as a friendly tournament" % cid)
-		assert_true(Friendlies.has_fixture(str(cid)),
+		assert_true(FriendliesQuery.has_fixture(str(cid)),
 			"%s lost its fixtures" % cid)
-		assert_gt(Friendlies.tournament_fixtures(str(cid)).size(), 0,
+		assert_gt(FriendliesQuery.tournament_fixtures(str(cid)).size(), 0,
 			"%s returned an empty fixture list" % cid)
-	assert_false(Friendlies.has_fixture(""), "an empty competition id had fixtures")
-	assert_true(Friendlies.tournament_fixtures("").is_empty(),
+	assert_false(FriendliesQuery.has_fixture(""), "an empty competition id had fixtures")
+	assert_true(FriendliesQuery.tournament_fixtures("").is_empty(),
 		"an empty competition id returned fixtures")
-	var audi := Friendlies.tournament_fixtures(Friendlies.TOUR_AUDI)
+	var audi := FriendliesQuery.tournament_fixtures(Friendlies.TOUR_AUDI)
 	assert_eq(audi.size(), 2, "the Audi Cup lost its semi-final fixtures")
 	assert_eq(str((audi[0] as Dictionary).get("competition_id", "")),
 		Friendlies.TOUR_AUDI, "the Audi fixture list named another competition")

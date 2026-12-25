@@ -120,8 +120,7 @@ func hub_layout(vp: Vector2, state: Dictionary) -> Array:
 	items.append_array(headlines.get("items", []))
 	rows_top = float(headlines.get("next_y", rows_top))
 	items.append_array(LeaguePlanSheet.layout(shown, interest_view(state),
-		float(lane["left"]), float(lane["right"]), rows_top, touch, vp,
-		state.get("comp_doors", {}) as Dictionary))
+		float(lane["left"]), float(lane["right"]), rows_top, touch, vp))
 	if can_suggest:
 		var left_w: float = float(lane["right"]) - 24.0
 		var suggest_y: float = content_top + (float(lane["chrome_top"]) - HEADER) + 2.0
