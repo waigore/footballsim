@@ -105,8 +105,9 @@ static func picks(draft: CustomClubDraft, path: String, label: String, values: A
 
 
 static func stepper(draft: CustomClubDraft, path: String, label: String, low: int, high: int,
-		step: int = 1, editable: bool = false) -> Dictionary:
-	return {"kind": "stepper", "path": path, "label": label, "value": draft.text_of(path),
+		step: int = 1, editable: bool = false, shown: String = "") -> Dictionary:
+	return {"kind": "stepper", "path": path, "label": label,
+		"value": shown if shown != "" else draft.text_of(path),
 		"low": low, "high": high, "step": step, "editable": editable,
 		"focused": draft.focus == path}
 
@@ -279,9 +280,20 @@ static func _manager(draft: CustomClubDraft) -> Array:
 
 
 static func _academy(draft: CustomClubDraft) -> Array:
+	var grades: Dictionary = draft.club.get("academy", {})
+	var players: Array = draft.club.get("players", []) if draft.club.get("players") is Array else []
 	var out: Array = []
 	for key in CustomClubSchema.ACADEMY_KEYS:
-		out.append(stepper(draft, "academy/" + key, str(key).capitalize(), 1, 5))
+		out.append(stepper(draft, "academy/" + key, str(key).capitalize(), 1, 5, 1, false,
+			AcademyGradeEffects.wizard_value(grades, key)))
+		out.append(note(AcademyGradeEffects.description(key)))
+	out.append(head("EFFECT AT THESE GRADES"))
+	for row in AcademyGradeEffects.effect_rows(grades, players, true):
+		var effect: Dictionary = row
+		out.append(info(str(effect["label"]), str(effect["value"])))
+	out.append(note(AcademyGradeEffects.mentor_note(true)))
+	out.append(head("WHAT THESE DON'T CHANGE"))
+	out.append(note(AcademyGradeEffects.WHAT_CHANGES))
 	return out
 
 
