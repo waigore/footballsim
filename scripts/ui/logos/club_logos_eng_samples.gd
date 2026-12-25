@@ -104,12 +104,12 @@ static func _man_utd() -> Dictionary:
 		{"t": "poly", "pts": top_banner, "fill": gold, "stroke": dark_red, "stroke_w": 0.012},
 		{"t": "poly", "pts": bot_banner, "fill": gold, "stroke": dark_red, "stroke_w": 0.012},
 		{
-			"t": "text", "text": "MANCHESTER", "cx": 0.50, "cy": 0.145, "w": 0.64, "h": 0.11,
-			"size": 0.072, "color": red, "bold": true,
+			"t": "text", "text": "MANCHESTER", "cx": 0.50, "cy": 0.168, "w": 0.64, "h": 0.11,
+			"size": 0.068, "color": red, "bold": true,
 		},
 		{
-			"t": "text", "text": "UNITED", "cx": 0.50, "cy": 0.855, "w": 0.54, "h": 0.11,
-			"size": 0.082, "color": red, "bold": true,
+			"t": "text", "text": "UNITED", "cx": 0.50, "cy": 0.835, "w": 0.54, "h": 0.11,
+			"size": 0.078, "color": red, "bold": true,
 		},
 	]
 	_append_football(layers, 0.145, 0.50, 0.062)

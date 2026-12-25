@@ -109,6 +109,7 @@ static func _spawn_node(host: Control, item: Dictionary) -> void:
 		poly.name = "Poly%d" % idx
 		poly.polygon = item["pts"]
 		poly.color = item["color"]
+		poly.antialiased = true
 		host.add_child(poly)
 	elif kind == "line":
 		var line := Line2D.new()
@@ -117,6 +118,7 @@ static func _spawn_node(host: Control, item: Dictionary) -> void:
 		line.closed = bool(item["closed"])
 		line.width = float(item["width"])
 		line.default_color = item["color"]
+		line.antialiased = true
 		line.joint_mode = Line2D.LINE_JOINT_ROUND
 		line.begin_cap_mode = Line2D.LINE_CAP_ROUND
 		line.end_cap_mode = Line2D.LINE_CAP_ROUND

@@ -77,41 +77,43 @@ func test_vector_logo_component_modes_and_caching() -> void:
 
 	logo.show_club("ENG-ARS1")
 	assert_true(bool(logo.current_spec().get("bespoke", false)))
-	assert_gt(logo.get_child_count(), 15)
+	assert_gt(logo.stage().get_child_count(), 15)
 	assert_eq(LogoRenderer.cache_size(), 1)
+	var ss := logo.supersample_size(Vector2(96.0, 96.0))
+	assert_true(ss.x >= 384 and ss.x <= 512)
 
 	logo.show_club("ENG-MUN1")
 	assert_true(bool(logo.current_spec().get("bespoke", false)))
-	assert_gt(logo.get_child_count(), 20)
+	assert_gt(logo.stage().get_child_count(), 20)
 	assert_eq(LogoRenderer.cache_size(), 2)
 
 	logo.show_club("ENG-ARS1")
 	assert_eq(LogoRenderer.cache_size(), 2)
 
-	logo.size = Vector2(64.0, 64.0)
+	logo.size = Vector2(200.0, 200.0)
 	logo.notification(Control.NOTIFICATION_RESIZED)
 	assert_eq(LogoRenderer.cache_size(), 3)
 
 	logo.show_competition("PL")
-	assert_gt(logo.get_child_count(), 4)
+	assert_gt(logo.stage().get_child_count(), 4)
 
 	logo.show_custom_competition({"id": "CUST-CUP", "name": "Super Cup", "short_name": "SUPER CUP"})
-	assert_gt(logo.get_child_count(), 5)
+	assert_gt(logo.stage().get_child_count(), 5)
 
 	logo.show_custom_club({
 		"identity": {"abbr": "MYC"},
 		"colours": {"primary": "#1d4ed8", "shorts": "#ffffff", "pattern": "stripes"},
 	})
-	assert_eq(logo.get_child_count(), 1)
-	assert_true(logo.get_child(0) is CustomClubCrest)
+	assert_eq(logo.stage().get_child_count(), 1)
+	assert_true(logo.stage().get_child(0) is CustomClubCrest)
 
 	logo.show_spec({"id": "DIRECT", "kind": "club", "layers": [
 		{"t": "poly", "pts": LogoGeometry.circle(0.5, 0.5, 0.4, 12), "fill": "#22c55e"},
 	]})
-	assert_eq(logo.get_child_count(), 1)
+	assert_eq(logo.stage().get_child_count(), 1)
 
 	logo.clear()
-	assert_eq(logo.get_child_count(), 0)
+	assert_eq(logo.stage().get_child_count(), 0)
 	assert_true(logo.current_spec().is_empty())
 
 	host.queue_free()
