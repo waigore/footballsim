@@ -1,6 +1,11 @@
 extends GdToolsTest
 
 
+class _ScrollBody:
+	extends Control
+	var scroll_metrics: Dictionary = {}
+
+
 func test_occlusion_detector_catches_wrong_hit_and_opaque_blocker() -> void:
 	var doors := [{"id": "play", "rect": Rect2(10, 10, 120, 48), "visible": true, "disabled": false}]
 	var bad_hit := func(_p: Vector2) -> String:
@@ -68,6 +73,88 @@ func test_scroll_surface_detector() -> void:
 		"cue_at_end": false,
 	})
 	assert_eq(good.size(), 0)
+
+
+func test_scroll_surface_detector_checks_the_padded_end_clearance() -> void:
+	var bad := UiRobotAudit.check_scroll_surface("league-hub", "LeagueBody", {
+		"overflow_v": true,
+		"can_scroll_v": true,
+		"moved_v": 48.0,
+		"end_clear_v": 0.0,
+	})
+	assert_eq(bad.size(), 1, "a missing end clearance was not caught")
+	assert_eq(str(bad[0]["rule"]), "scroll_end_gap")
+	var good := UiRobotAudit.check_scroll_surface("league-hub", "LeagueBody", {
+		"overflow_v": true,
+		"can_scroll_v": true,
+		"moved_v": 48.0,
+		"end_clear_v": 24.0,
+	})
+	assert_eq(good.size(), 0, "the exact end clearance raised a finding")
+
+
+func test_scroll_end_gap_detector_accepts_overflow_and_fit_metrics() -> void:
+	var root := Control.new()
+	root.size = Vector2(400.0, 300.0)
+	var body := _ScrollBody.new()
+	body.size = Vector2(400.0, 300.0)
+	body.scroll_metrics = {"name": "FakeBody", "axes": {
+		"v": {"raw": 500.0, "view": 300.0, "extent": 524.0, "max": 224.0},
+		"h": {"raw": 300.0, "view": 300.0, "extent": 300.0, "max": 0.0},
+	}}
+	root.add_child(body)
+	add_child(root)
+	assert_eq(UiRobotAudit.check_scroll_end_gap("league-hub", root).size(), 0,
+		"a clean overflowing body raised a false scroll-end finding")
+	body.scroll_metrics = {"name": "FakeBody", "axes": {
+		"v": {"raw": 500.0, "view": 300.0, "extent": 500.0, "max": 200.0},
+	}}
+	var missing := UiRobotAudit.check_scroll_end_gap("league-hub", root)
+	assert_eq(missing.size(), 1, "a missing trailing gap was not caught")
+	assert_eq(str(missing[0]["rule"]), "scroll_end_gap")
+	body.scroll_metrics = {"name": "FakeBody", "axes": {
+		"v": {"raw": 500.0, "view": 300.0, "extent": 548.0, "max": 248.0},
+	}}
+	var stacked := UiRobotAudit.check_scroll_end_gap("league-hub", root)
+	assert_eq(stacked.size(), 1, "a double-stacked trailing gap was not caught")
+	assert_eq(str(stacked[0]["rule"]), "scroll_end_gap")
+	body.scroll_metrics = {"name": "FakeBody", "axes": {
+		"v": {"raw": 200.0, "view": 300.0, "extent": 224.0, "max": 0.0},
+	}}
+	var extra := UiRobotAudit.check_scroll_end_gap("league-hub", root)
+	assert_eq(extra.size(), 1, "a fitting body that added trailing extent was not caught")
+	assert_eq(str(extra[0]["rule"]), "scroll_end_extra")
+	body.scroll_metrics = {"name": "FakeBody", "axes": {
+		"v": {"raw": 200.0, "view": 300.0, "extent": 200.0, "max": 40.0},
+	}}
+	var overflow := UiRobotAudit.check_scroll_end_gap("league-hub", root)
+	assert_eq(overflow.size(), 1, "a fitting body that still scrolled was not caught")
+	assert_eq(str(overflow[0]["rule"]), "scroll_end_overflow")
+	body.visible = false
+	body.scroll_metrics = {"name": "FakeBody", "axes": {
+		"v": {"raw": 500.0, "view": 300.0, "extent": 500.0, "max": 200.0},
+	}}
+	assert_eq(UiRobotAudit.check_scroll_end_gap("league-hub", root).size(), 0,
+		"a hidden body raised a scroll-end finding")
+	root.queue_free()
+
+
+func test_scroll_end_gap_detector_reads_real_league_body_metrics() -> void:
+	var root := Control.new()
+	root.size = Vector2(400.0, 300.0)
+	var body := LeagueBody.new()
+	root.add_child(body)
+	add_child(root)
+	body.set_sheet([{"id": "", "rect": Rect2(0.0, LeagueBody.TOP, 200.0, 300.0)}],
+		Vector2(400.0, 300.0), true, 0.0)
+	assert_eq(UiRobotAudit.check_scroll_end_gap("league-hub", root).size(), 0,
+		"an overflowing league body raised a scroll-end finding")
+	body._raw_height = body.content_height - 12.0
+	assert_gt(body._raw_height, body.size.y, "the probe body did not overflow")
+	var bad := UiRobotAudit.check_scroll_end_gap("league-hub", root)
+	assert_eq(bad.size(), 1, "the detector missed a real league body's broken metrics")
+	assert_eq(str(bad[0]["rule"]), "scroll_end_gap")
+	root.queue_free()
 
 
 func test_clipped_controls_and_labels_detector() -> void:

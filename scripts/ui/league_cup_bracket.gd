@@ -65,18 +65,22 @@ func bracket_layout(vp: Vector2, view: Dictionary) -> Array:
 func _column_items(items: Array, rounds: Array, row_h: float, interest: Dictionary) -> void:
 	var x := 24.0
 	var tallest := 0.0
+	var right := 0.0
 	for row in rounds:
 		var round_row: Dictionary = row
 		items.append({"id": "", "kind": "col_head", "round": round_row,
 			"rect": Rect2(x, HEADER + 14.0, COL_W, COL_HEAD)})
 		var y := HEADER + 14.0 + COL_HEAD
-		for tie in round_row.get("ties", []):
+		var ties: Array = round_row.get("ties", [])
+		for tie in ties:
 			items.append(_tie_item(tie, Rect2(x, y, COL_W, row_h), interest))
 			y += row_h + TIE_GAP
-		tallest = maxf(tallest, y)
+		var bottom: float = y - (TIE_GAP if not ties.is_empty() else 0.0)
+		tallest = maxf(tallest, bottom)
+		right = maxf(right, x + COL_W)
 		x += COL_W + COL_GAP
 	items.append({"id": "", "kind": "extent",
-		"rect": Rect2(24.0, tallest, maxf(x - 24.0, COL_W), 1.0)})
+		"rect": Rect2(24.0, tallest, maxf(right - 24.0, COL_W), 0.0)})
 
 
 func _stack_items(items: Array, rounds: Array, row_h: float, vp: Vector2,

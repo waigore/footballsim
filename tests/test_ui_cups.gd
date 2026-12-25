@@ -262,3 +262,26 @@ func test_the_pools_shrink_back_when_a_round_closes() -> void:
 	_round_open(DESKTOP, closed)
 	assert_eq(round_sheet.strip._ties.size(), pooled, "the tie pool was rebuilt instead of reused")
 	assert_eq(_shown(round_sheet.strip._ties).size(), 0, "a closed round kept its ties on screen")
+
+
+func test_the_column_bracket_extent_ends_at_the_last_tie_without_trailing_gaps() -> void:
+	var view := {"name": "FA CUP", "rounds": [_round(true, [_tie(0), _tie(1)]),
+		_round(true, [_tie(0)])], "ties": [], "clubs": 80, "touch": false, "winner": ""}
+	var items: Array = bracket.bracket_layout(DESKTOP, view)
+	var extent := {}
+	var right := 0.0
+	var bottom := 0.0
+	for item in items:
+		var rect: Rect2 = item["rect"]
+		var kind := str(item.get("kind", ""))
+		if kind == "extent":
+			extent = item
+		elif kind == "col_head" or kind == "tie":
+			right = maxf(right, rect.end.x)
+			bottom = maxf(bottom, rect.end.y)
+	assert_false(extent.is_empty(), "the column bracket lost its extent marker")
+	var box: Rect2 = extent["rect"]
+	assert_almost_eq(box.end.x, right, 0.01,
+		"the column extent kept a trailing column gap")
+	assert_almost_eq(box.end.y, bottom, 0.01,
+		"the column extent kept a trailing tie gap")
