@@ -5,6 +5,7 @@ const CLEAR := 8.0
 const ROW_PAD := 4.0
 const INSET_X := 8.0
 const INSET_Y := 4.0
+const SCROLL_END_PAD := 24.0
 
 const PLAY := "›"
 const PENDING := "…"
@@ -37,6 +38,12 @@ static func bottom(font: Font, size: int, baseline_y: float) -> float:
 
 static func clear(font: Font, top_size: int, bottom_size: int) -> float:
 	return descent(font, top_size) + ascent(font, bottom_size)
+
+
+static func scroll_extent(raw: float, view: float) -> float:
+	if raw > view:
+		return raw + SCROLL_END_PAD
+	return raw
 
 
 static func stack_y(top_baseline: float, font: Font, top_size: int, bottom_size: int,

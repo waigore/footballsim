@@ -6,8 +6,6 @@ const TOP := LeagueChrome.HEADER
 
 const BAR := LeagueChrome.BAR_H
 
-const BOTTOM_PAD := 24.0
-
 const STICKY_KINDS := ["head", "eu_head", "rules_head"]
 
 var scroll := 0.0
@@ -19,6 +17,10 @@ var bottom_bar := BAR
 var content_height := 0.0
 
 var content_width := 0.0
+
+var _raw_height := 0.0
+
+var _raw_width := 0.0
 
 var content_layer: Control = null
 
@@ -41,6 +43,19 @@ var host: LeagueHost = null
 var cue := false
 
 var has_heads := false
+
+
+var scroll_metrics: Dictionary:
+	get:
+		return {
+			"name": "LeagueBody",
+			"axes": {
+				"v": {"raw": _raw_height, "view": size.y, "extent": content_height,
+					"max": max_scroll()},
+				"h": {"raw": _raw_width, "view": size.x, "extent": content_width,
+					"max": max_hscroll()},
+			},
+		}
 
 
 func _init() -> void:
@@ -121,8 +136,10 @@ func set_sheet(items: Array, vp: Vector2, reset: bool, bar: float = -1.0) -> Arr
 		bottom = maxf(bottom, rect.end.y)
 		right = maxf(right, rect.end.x)
 	var raw := bottom - TOP
-	content_height = raw + (BOTTOM_PAD if raw > size.y else 0.0)
-	content_width = right + 24.0
+	_raw_height = raw
+	_raw_width = right
+	content_height = ChromeRhythm.scroll_extent(raw, size.y)
+	content_width = ChromeRhythm.scroll_extent(right, size.x)
 	scroll_to(scroll)
 	hscroll_to(hscroll)
 	_pool.settle(content, pinned, position)

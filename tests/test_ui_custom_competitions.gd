@@ -300,3 +300,25 @@ func test_a_long_list_scrolls_by_wheel_drag_and_keys() -> void:
 	up.button_index = MOUSE_BUTTON_LEFT
 	shell.handle_input(up, mid - Vector2(0, 90))
 	assert_eq(shell.screen, AppShell.SCREEN_COMPETITIONS, "a drag fired a door")
+
+
+func test_an_overflowing_competitions_list_leaves_one_exact_gap() -> void:
+	for i in range(8):
+		var comp := CustomCompetitionDefaults.blank("league", i)
+		comp["identity"]["name"] = "League %d" % i
+		_write(comp)
+	shell.size = Vector2(913, 411)
+	var screen := _open()
+	var last_bottom := 0.0
+	for child in screen._body.get_children():
+		var ctrl := child as Control
+		last_bottom = maxf(last_bottom, float(ctrl.get_meta("rest_y", 0.0)) + ctrl.size.y)
+	assert_gt(screen.max_scroll(), 0.0, "eight competition cards did not overflow a phone")
+	assert_almost_eq(screen._content_h, last_bottom, 0.01,
+		"the competitions content height is not the bottom of its last card")
+	assert_almost_eq(screen.content_height - screen._content_h, 24.0, 0.01,
+		"the competitions list did not add one exact 24-unit trailing gap")
+	screen.scroll_by(1.0e7)
+	assert_almost_eq(last_bottom - screen.scroll,
+		screen._body.size.y - 24.0, 0.01,
+		"the scrolled competitions list did not end 24 units past its last card")
