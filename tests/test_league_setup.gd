@@ -4,12 +4,9 @@ extends GdToolsTest
 var SAVE_DIR := TestScratch.dir("saves_league_setup")
 var CACHE_DIR := TestScratch.dir("cache_league_setup")
 const SEED := 1637
-const SOLO_PRISTINE := "solo.sqlite"
-const WIDE := ["PL", "CH", "L1", "L2", "NL", "LL", "LL2", "LL3", "LL4", "BL", "BL2",
-	"SA", "SB"]
+const WIDE := ["PL", "CH", "L1", "LL", "LL2", "BL", "SA"]
 
 var pristine := ""
-var solo := ""
 var opened: Array = []
 
 
@@ -20,18 +17,12 @@ func before_all() -> void:
 	_clean()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	var built := LeagueSeason.create("Setup", "generated", "", SEED, WIDE)
+	var built := LeagueSeason.create("Setup", "generated", "", SEED)
 	assert_not_null(built, "the setup pristine was not created")
 	LeagueInterest.set_setup_done(built.save, false)
 	pristine = "pristine.sqlite"
 	TestSeasonMint.snapshot(built, SAVE_DIR, pristine)
 	built.close()
-	var built_solo := LeagueSeason.create("Setup Solo", "generated", "", SEED + 1, ["PL"])
-	assert_not_null(built_solo, "the solo setup pristine was not created")
-	LeagueInterest.set_setup_done(built_solo.save, false)
-	solo = SOLO_PRISTINE
-	TestSeasonMint.snapshot(built_solo, SAVE_DIR, solo)
-	built_solo.close()
 
 
 func after_all() -> void:
@@ -40,7 +31,6 @@ func after_all() -> void:
 		(season as LeagueSeason).close()
 	opened.clear()
 	pristine = ""
-	solo = ""
 	_clean()
 	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
@@ -53,9 +43,8 @@ func _clean() -> void:
 	TestScratch.clear(CACHE_DIR)
 
 
-func _fresh(name: String, source: String = "") -> LeagueSeason:
-	var pick := source if source != "" else pristine
-	var season := TestSeasonMint.restore(SAVE_DIR, name, pick)
+func _fresh(name: String) -> LeagueSeason:
+	var season := TestSeasonMint.restore(SAVE_DIR, name, pristine)
 	assert_not_null(season, "%s was not restored" % name)
 	opened.append(season)
 	return season
@@ -121,8 +110,8 @@ func test_a_new_save_opens_setup_and_start_marks_it_done() -> void:
 
 
 func test_setup_browser_filters_by_nation_league_and_search() -> void:
-	var season := _fresh("browse")
-	var screen := _screen(season)
+	var screen := _wide_screen("browse")
+	var season: LeagueSeason = screen.season
 	var view: Dictionary = screen.current_view()
 	var nations: Array = view.get("nations", [])
 	assert_false(nations.is_empty(), "the browser drew no nations")
@@ -300,8 +289,8 @@ func test_typing_escape_and_enter_walk_the_setup_sheet() -> void:
 
 
 func test_setup_browser_switches_nation_and_league_and_removes() -> void:
-	var season := _fresh("switching")
-	var screen := _screen(season)
+	var screen := _wide_screen("switching")
+	var season: LeagueSeason = screen.season
 	var view: Dictionary = screen.current_view()
 	var leagues: Array = view.get("leagues", [])
 	assert_true(leagues.size() > 1, "the setup browser listed no leagues")
@@ -330,7 +319,14 @@ func test_setup_browser_switches_nation_and_league_and_removes() -> void:
 
 
 func _wide_screen(name: String) -> LeagueScreen:
-	return _screen(_fresh(name))
+	var season := _fresh(name)
+	PLDatabase.execute("DELETE FROM save_competition;")
+	for i in range(WIDE.size()):
+		PLDatabase.execute(
+			"INSERT INTO save_competition (competition_id, active, position) VALUES (?, 1, ?);",
+			[str(WIDE[i]), i])
+	season.save.reload()
+	return _screen(season)
 
 
 func test_picker_groups_leagues_under_non_selectable_headings() -> void:
@@ -391,7 +387,7 @@ func test_picker_keyboard_moves_selects_and_closes() -> void:
 	screen.key(KEY_END)
 	list = screen.sheets.setup.strip.pick_list()
 	var last_id := list.option_at(list.mark)
-	assert_eq(last_id, "SB", "End did not jump to the last league")
+	assert_eq(last_id, "SA", "End did not jump to the last league")
 	screen.key(KEY_SPACE)
 	assert_false(screen.sheets.setup.picker_open, "Space kept the picker open")
 	assert_eq(str(screen.current_view().get("league", "")), last_id,
@@ -477,7 +473,7 @@ func test_picker_picks_a_league_and_refreshes_clubs() -> void:
 
 
 func test_picker_dims_for_a_single_league_save() -> void:
-	var season := _fresh("single_league", solo)
+	var season := _fresh("single_league")
 	var screen := _screen(season)
 	var view: Dictionary = screen.current_view()
 	var items: Array = screen.sheets.setup.layout(Vector2(1651, 900), view)
@@ -531,7 +527,7 @@ func test_picker_scrolls_its_list_and_shows_an_indicator() -> void:
 	var before := list.scroll
 	screen.scroll_by(80.0)
 	assert_gt(list.scroll, before, "scrolling the open picker did not move its list")
-	screen.click("setup:league:SB")
+	screen.click("setup:league:SA")
 	screen.click("setup:picker")
 	list = screen.sheets.setup.strip.pick_list()
 	var labels: Array = []
@@ -539,7 +535,7 @@ func test_picker_scrolls_its_list_and_shows_an_indicator() -> void:
 		labels.append(str((raw as Dictionary)["label"]))
 	assert_true(labels.has("Italy"),
 		"opening the picker did not scroll the selected nation heading into view")
-	assert_true(labels.has("Serie B"),
+	assert_true(labels.has("Serie A"),
 		"opening the picker did not scroll the selected league into view")
 	screen.queue_free()
 
