@@ -154,15 +154,38 @@ func test_colours_stadium_and_academy_controls_write_the_draft() -> void:
 	assert_eq(int(draft.read("academy/facilities")), 1, "the academy fell below 1")
 
 
-func test_stature_preview_overrides_and_squad_sync() -> void:
+func _rows_text() -> String:
+	var out: Array = []
+	for raw in shell.wizard.form.rows:
+		var row: Dictionary = raw
+		out.append("%s %s" % [str(row.get("label", "")), str(row.get("value", ""))])
+	return "\n".join(out)
+
+
+func test_stature_shows_league_neutral_descriptors_and_syncs_squad() -> void:
 	var draft := _new()
 	_tap("step:3")
-	var before := CustomClubStature.preview(draft.club)
+	var descriptors := _rows_text()
+	assert_true(descriptors.contains("using its 28,000-seat stadium"), descriptors)
+	assert_true(descriptors.contains("Set overrides when placing the club."), descriptors)
+	assert_true(descriptors.contains("1.00×"), descriptors)
+	assert_true(descriptors.contains("55% of revenue"), descriptors)
+	assert_true(descriptors.contains("15% of revenue + league prize"), descriptors)
+	assert_true(descriptors.contains("74 OVR"), descriptors)
+	assert_true(descriptors.contains("3 / 3 / 3"), descriptors)
+	assert_false(descriptors.contains("£"), "Step 4 still showed pound figures: %s" % descriptors)
+	assert_false(descriptors.contains("Preview at Premier League scale"),
+		"Step 4 kept the league preview note")
+	assert_false(shell.wizard.form.doors.has("edit:finance_overrides/reputation"),
+		"Step 4 still had finance override inputs")
+	assert_false(shell.wizard.form.doors.has("act:regen"), "Step 4 still has REGENERATE")
 	var squad: Array = draft.club["players"].duplicate(true)
 	_tap("pick:stature=giant")
 	assert_eq(draft.club["stature"], "giant", "the stature pick missed")
-	assert_gt(int(CustomClubStature.preview(draft.club)["revenue_base"]),
-		int(before["revenue_base"]), "the preview did not rise with stature")
+	descriptors = _rows_text()
+	assert_true(descriptors.contains("1.35×"), descriptors)
+	assert_true(descriptors.contains("85 OVR"), descriptors)
+	assert_true(descriptors.contains("5 / 5 / 5"), descriptors)
 	assert_false(draft.squad_customized, "a fresh squad started customised")
 	assert_ne(draft.club["players"], squad, "an untouched squad did not auto-regenerate")
 	assert_eq(draft.club["players"], CustomClubSquad.generate(CustomClubStature.strength("giant"),
@@ -193,13 +216,27 @@ func test_stature_preview_overrides_and_squad_sync() -> void:
 		int(draft.read("squad_seed"))), "REGENERATE ignored the stature strength")
 	_tap("step:3")
 	assert_false(draft.squad_kept_notice, "REGENERATE left the kept-squad notice")
-	_tap("edit:finance_overrides/reputation")
-	_type("7x0")
-	assert_eq(draft.read("finance_overrides/reputation"), 70, "digits did not enter")
-	_key(KEY_BACKSPACE)
-	_key(KEY_BACKSPACE)
-	assert_eq(draft.read("finance_overrides/reputation"), null, "an empty override is not null")
-	_key(KEY_ESCAPE)
+
+
+func test_opening_a_legacy_v1_club_shows_the_cleared_overrides_notice() -> void:
+	var legacy := example.duplicate(true)
+	legacy["version"] = 1
+	legacy["finance_overrides"] = {"cash": 1234567, "revenue_base": null,
+		"wage_budget": null, "reputation": null}
+	var path := CustomClubStore.path_for(str(legacy["id"]))
+	var out := FileAccess.open(path, FileAccess.WRITE)
+	out.store_string(JSON.stringify(legacy))
+	out.close()
+	var draft := _edit()
+	assert_false(draft.dirty(), "stripping legacy overrides marked the draft dirty")
+	assert_true(draft.legacy_overrides_cleared, "the legacy override flag was lost")
+	_tap("step:3")
+	assert_true(_rows_text().contains("Saved finance overrides were cleared — set overrides "
+		+ "when placing this club in a league or custom competition."), _rows_text())
+	_tap("save")
+	var stored: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	assert_eq(int(stored["version"]), 2)
+	assert_false(stored.has("finance_overrides"), "saving kept legacy finance overrides")
 
 
 func test_reopened_squad_customisation_detection_ignores_json_number_types() -> void:
@@ -373,7 +410,8 @@ func test_every_step_keeps_doors_tappable_on_phones() -> void:
 func test_draft_helpers_guard_bad_paths_and_squad_bounds() -> void:
 	var draft := CustomClubDraft.new(example, false)
 	assert_eq(draft.read("identity/missing/deeper"), null, "a bad path read a value")
-	assert_eq(draft.text_of("finance_overrides/cash"), "", "null did not read as empty")
+	assert_eq(draft.read("finance_overrides/cash"), null, "the example kept finance overrides")
+	assert_eq(draft.text_of("identity/nickname"), "The Pines", "text_of missed a value")
 	draft.write("nope/deeper", 1)
 	assert_false(draft.club.has("nope"), "a bad path wrote")
 	assert_eq(CustomClubDraft.birth_for(20, "2001-12-31"), "2005-12-31", "birthday after reference")
@@ -435,6 +473,193 @@ func test_sheet_clears_bands_and_insets_on_wide_and_narrow_layouts() -> void:
 			CustomClubActions.go(draft, step)
 			shell.wizard_flow.refresh()
 			_assert_wizard_layout(shell.wizard, shell.design_vp(), false)
+		shell.wizard_flow.discard()
+
+
+func _note_need(text: String, width: float) -> float:
+	var font := UiTheme.font(&"Body")
+	if font == null:
+		font = ThemeDB.fallback_font
+	var measured := font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, width, 12,
+		-1, TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND)
+	var line_h := maxf(font.get_height(12), 1.0)
+	var lines := maxf(1.0, roundf(measured.y / line_h))
+	var spacing := 3.0
+	var loaded := UiTheme.theme()
+	if loaded != null and loaded.has_constant(&"line_spacing", &"Label"):
+		spacing = float(loaded.get_constant(&"line_spacing", &"Label"))
+	return measured.y + (lines - 1.0) * spacing
+
+
+func test_manager_copy_tables_cover_every_lever_and_personality_control() -> void:
+	for lever in CustomClubSchema.LEVERS:
+		var key := str(lever)
+		assert_true(ManagerProfileCopy.lever_effect(key) != "", "no lever effect for %s" % key)
+		assert_true(ManagerProfileCopy.lever_line(key, true).begins_with("✓ "),
+			"active lever lacks the tick mark")
+		assert_true(ManagerProfileCopy.lever_line(key, false).begins_with("· "),
+			"idle lever lacks the dot mark")
+	for key in CustomClubSchema.PERSONALITY_KEYS:
+		var copy_key := str(key)
+		assert_true(ManagerProfileCopy.slider_note(copy_key, {}) != "", "no note for %s" % copy_key)
+		var ends: Array = ManagerProfileCopy.slider_ends(copy_key)
+		assert_eq(ends.size(), 2, "slider ends for %s" % copy_key)
+		assert_true(str(ends[0]) != "" and str(ends[1]) != "",
+			"empty slider end for %s" % copy_key)
+	for key in ["personality", "mentality", "levers", "trait"]:
+		assert_true(ManagerProfileCopy.explain(key) != "", "no explanation for %s" % key)
+	var guide := ManagerProfileCopy.lever_guide(["mentality", "marking"])
+	assert_eq(guide.size(), CustomClubSchema.LEVERS.size(), "lever guide lost a line")
+	assert_true(str(guide[0]["text"]).begins_with("✓ Mentality — "), "first guide line")
+	assert_eq(guide[0]["tone"], &"text", "active lever tone")
+	assert_true(str(guide[1]["text"]).begins_with("· Press — "), "second guide line")
+	assert_eq(guide[1]["tone"], &"dim", "idle lever tone")
+
+
+func test_patience_copy_follows_match_cadence() -> void:
+	assert_eq(ManagerProfileCopy.low_minutes(), 7, "neutral patience minutes")
+	assert_eq(ManagerProfileCopy.high_minutes(), 17, "maximum patience minutes")
+	assert_eq(ManagerProfileCopy.low_minutes(),
+		roundi(MatchCadence.tactics_gap({"patience": MatchCadence.NEUTRAL_PATIENCE}) / 60.0),
+		"low minutes drifted from MatchCadence")
+	assert_eq(ManagerProfileCopy.high_minutes(),
+		roundi(MatchCadence.tactics_gap({"patience": 1.0}) / 60.0),
+		"high minutes drifted from MatchCadence")
+	for patience in [0.40, 0.52, 0.66, 0.85, 1.0]:
+		var profile := {"patience": patience}
+		var live := roundi(MatchCadence.tactics_gap(profile) / 60.0)
+		var note := ManagerProfileCopy.patience_note(profile)
+		assert_true(note.contains("7 min at 0.52 or below"), note)
+		assert_true(note.contains("rising to 17 min at 1.00"), note)
+		assert_true(note.contains("(now %d min)" % live), note)
+		assert_eq(ManagerProfileCopy.slider_note("patience", profile), note,
+			"patience slider note drifted")
+	assert_eq(ManagerProfileCopy.slider_ends("patience")[0],
+		"%d min" % ManagerProfileCopy.low_minutes(), "patience low end label")
+
+
+func test_preset_matching_tolerates_sets_and_floats_and_clears_on_edit() -> void:
+	var draft := CustomClubDraft.new(example, false)
+	draft.apply_manager("steady_hand")
+	assert_eq(ManagerProfileCopy.preset_match(draft.club["manager"]), "steady_hand",
+		"default preset did not match")
+	var status := ManagerProfileCopy.preset_status(draft.club["manager"])
+	assert_eq(str(status["text"]), "Active preset: Steady Hand — steady hand.", status["text"])
+	assert_eq(status["tone"], &"text", "active status tone")
+	var manager: Dictionary = draft.club["manager"]
+	(manager["levers"] as Array).reverse()
+	assert_eq(ManagerProfileCopy.preset_match(manager), "steady_hand",
+		"reordered levers broke the match")
+	(manager["levers"] as Array).append("width")
+	assert_eq(ManagerProfileCopy.preset_match(manager), "", "an extra lever still matched")
+	manager["levers"] = (ManagerData.DEFAULT["levers"] as Array).duplicate()
+	manager["press_trigger"] = ""
+	assert_eq(ManagerProfileCopy.preset_match(manager), "steady_hand",
+		"empty optional read as set")
+	manager["press_trigger"] = "high"
+	assert_eq(ManagerProfileCopy.preset_match(manager), "",
+		"unexpected optional still matched")
+	draft.apply_manager("high_press")
+	manager = draft.club["manager"]
+	assert_eq(ManagerProfileCopy.preset_match(manager), "high_press", "High Press did not match")
+	var high_status := str(ManagerProfileCopy.preset_status(manager)["text"])
+	assert_eq(high_status, "Active preset: High Press — relentless presser (starts matches with high press trigger and man marking).",
+		high_status)
+	var base_reactive := float(manager["reactive"])
+	manager["reactive"] = base_reactive + 0.005
+	assert_eq(ManagerProfileCopy.preset_match(manager), "high_press",
+		"0.005 tolerance was not allowed")
+	manager["reactive"] = base_reactive + 0.006
+	assert_eq(ManagerProfileCopy.preset_match(manager), "", "0.006 drift still matched")
+	manager["reactive"] = base_reactive
+	manager["press_trigger"] = ""
+	assert_eq(ManagerProfileCopy.preset_match(manager), "",
+		"clearing kickoff press still matched High Press")
+	manager["press_trigger"] = "high"
+	manager["marking"] = ""
+	assert_eq(ManagerProfileCopy.preset_match(manager), "",
+		"clearing kickoff marking still matched High Press")
+	draft.apply_manager("steady_hand")
+	manager = draft.club["manager"]
+	manager["trait"] = "something else"
+	var mix := ManagerProfileCopy.preset_status(manager)
+	assert_eq(str(mix["text"]), "Custom mix — edited from presets.", mix["text"])
+	assert_eq(mix["tone"], &"dim", "custom mix tone")
+	manager["trait"] = "steady hand"
+	manager["risk"] = float(manager["risk"]) - 0.006
+	assert_eq(ManagerProfileCopy.preset_match(manager), "", "a risk edit kept the highlight")
+	manager["risk"] = ManagerData.DEFAULT["risk"]
+	manager["mentality"] = "positive"
+	assert_eq(ManagerProfileCopy.preset_match(manager), "", "a mentality edit kept the highlight")
+
+
+func test_manager_step_shows_copy_ends_lever_guide_and_highlight() -> void:
+	var cases := [[Vector2(1600, 900), false], [Vector2(913, 411), true], [Vector2(411, 914), true]]
+	for item in cases:
+		shell.touch = bool(item[1])
+		shell.size = item[0]
+		var draft := _edit()
+		shell.wizard_flow.press("step:6")
+		assert_eq(draft.step, 6, "Manager step did not open")
+		var form := shell.wizard.form
+		var notes: Array = []
+		var slider_rows: Array = []
+		for row_v in form.rows:
+			var row: Dictionary = row_v
+			if str(row.get("kind", "")) == "note":
+				notes.append(str(row.get("label", "")))
+			elif str(row.get("kind", "")) == "slider":
+				slider_rows.append(row)
+		assert_true(notes.has(ManagerProfileCopy.explain("personality")), "preset copy missing")
+		assert_true(notes.has("Active preset: Steady Hand — steady hand."), "status note missing")
+		assert_true(notes.has(ManagerProfileCopy.explain("mentality")), "mentality copy missing")
+		assert_true(notes.has(ManagerProfileCopy.explain("levers")), "levers copy missing")
+		assert_true(notes.has(ManagerProfileCopy.explain("trait")), "trait copy missing")
+		for line in ManagerProfileCopy.lever_guide(draft.club["manager"]["levers"]):
+			assert_true(notes.has(str(line["text"])), "lever guide line missing: %s" % line["text"])
+		assert_eq(slider_rows.size(), 5, "personality slider count")
+		for row_v in slider_rows:
+			var row: Dictionary = row_v
+			assert_true(str(row.get("low_text", "")) != "" and str(row.get("high_text", "")) != "",
+				"slider %s lost an end label" % row.get("path"))
+		assert_true((form.doors["act:manager=steady_hand"] as SegmentButton).chosen,
+			"active preset not highlighted at %s" % item[0])
+		var form_w := form.size.x
+		for holder_v in form._holders:
+			var holder := holder_v as Control
+			for child in holder.get_children():
+				var node := child as Control
+				assert_gte(node.position.x, -0.5, "%s starts left of form" % node.name)
+				assert_lte(node.position.x + node.size.x, form_w + 0.5,
+					"%s runs off form at %s" % [node.name, item[0]])
+				if node.name == "Note":
+					var label := node as Label
+					assert_eq(label.autowrap_mode, TextServer.AUTOWRAP_WORD_SMART, "note not wrapped")
+					assert_eq(label.text_overrun_behavior, TextServer.OVERRUN_NO_TRIMMING,
+						"note still trims with an ellipsis")
+					assert_gte(label.size.y, _note_need(label.text, label.size.x) - 0.5,
+						"note clipped on %s: %s" % [item[0], label.text])
+				if node.name == "LowEnd" or node.name == "HighEnd":
+					var bar := holder.get_node("Bar") as Control
+					assert_almost_eq(node.position.x, bar.position.x, 0.5, "end x off bar")
+					assert_almost_eq(node.size.x, bar.size.x, 0.5, "end span off bar")
+					assert_gte(node.position.y, bar.position.y + bar.size.y - 0.5,
+						"end label not under the bar")
+					assert_almost_eq(node.size.y, 18.0, 0.5, "end strip height")
+		for i in range(form._holders.size() - 1):
+			var first := form._holders[i] as Control
+			var second := form._holders[i + 1] as Control
+			assert_gte(second.position.y - (first.position.y + first.size.y), 7.5,
+				"stacked rows closer than 8 units at %s" % item[0])
+		if item[0] == Vector2(1600, 900):
+			_tap("act:manager=high_press")
+			assert_true((form.doors["act:manager=high_press"] as SegmentButton).chosen,
+				"High Press did not highlight")
+			assert_false((form.doors["act:manager=steady_hand"] as SegmentButton).chosen,
+				"old preset stayed highlighted")
+			_tap("act:lever=width")
+			assert_false((form.doors["act:manager=high_press"] as SegmentButton).chosen,
+				"editing a lever did not clear the highlight")
 		shell.wizard_flow.discard()
 
 
@@ -505,3 +730,428 @@ func test_the_editor_form_leaves_one_exact_gap_below_its_last_row() -> void:
 		"a fitting editor form added trailing pad")
 	assert_eq(form.max_scroll(), 0.0, "a fitting editor form started scrolling")
 	form.free()
+
+
+func _row(path: String) -> Dictionary:
+	for raw in shell.wizard.form.rows:
+		var row: Dictionary = raw
+		if str(row.get("path", "")) == path:
+			return row
+	return {}
+
+
+func _info(label: String) -> String:
+	for raw in shell.wizard.form.rows:
+		var row: Dictionary = raw
+		if str(row.get("kind", "")) == "info" and str(row.get("label", "")) == label:
+			return str(row.get("value", ""))
+	return ""
+
+
+func _field_text(path: String) -> String:
+	var panel: Control = shell.wizard.form.doors.get("edit:" + path, null)
+	if panel == null:
+		return ""
+	var value := panel.get_node_or_null("Value") as Label
+	return value.text if value != null else ""
+
+
+func _assert_cycle(draft: CustomClubDraft, path: String, start: String, forward: String,
+		at_forward: String, backward: String) -> void:
+	draft.write(path, start)
+	shell.wizard_flow.refresh()
+	_tap("next:" + path)
+	assert_eq(str(draft.read(path)), forward, "%s did not cycle forward from %s" % [path, start])
+	draft.write(path, at_forward)
+	shell.wizard_flow.refresh()
+	_tap("prev:" + path)
+	assert_eq(str(draft.read(path)), backward,
+		"%s did not cycle back from %s" % [path, at_forward])
+
+
+func test_nation_fields_show_full_name_and_code_with_fallbacks() -> void:
+	var draft := _edit()
+	assert_eq(str(_row("identity/nation").get("value", "")), "England (ENG)", "step 1 label")
+	draft.write("identity/nation", "BIH")
+	shell.wizard_flow.refresh()
+	assert_eq(str(_row("identity/nation").get("value", "")), "Bosnia and Herzegovina (BIH)",
+		"step 1 BIH label")
+	_tap("step:6")
+	draft.write("manager/nation", "BIH")
+	shell.wizard_flow.refresh()
+	assert_eq(str(_row("manager/nation").get("value", "")), "Bosnia and Herzegovina (BIH)",
+		"step 6 BIH label")
+	_tap("step:4")
+	_tap("player:0")
+	assert_eq(str(_row("players/0/nationality").get("value", "")), "England (ENG)",
+		"step 8 England label")
+	draft.write("players/0/nationality", "england")
+	shell.wizard_flow.refresh()
+	assert_eq(str(_row("players/0/nationality").get("value", "")), "England (ENG)",
+		"step 8 lowercase label")
+	_tap("step:8")
+	assert_eq(_info("Nation"), "Bosnia and Herzegovina (BIH)", "step 9 label")
+	assert_eq(MarketNationalities.label("Germany"), "Germany (GER)", "known name label")
+	assert_eq(MarketNationalities.label("ger"), "Germany (GER)", "lowercase code label")
+	assert_eq(MarketNationalities.label(""), "Stateless", "blank label")
+	assert_eq(MarketNationalities.label("   "), "Stateless", "spaces label")
+	assert_eq(MarketNationalities.label("Stateless"), "Stateless", "Stateless label")
+	assert_eq(MarketNationalities.label("Atlantis"), "Atlantis", "unknown label")
+	assert_eq(MarketNationalities.label(" BI "), "BI", "partial code label")
+	for text in ["", "Disputed", "Atlantis"]:
+		assert_false(MarketNationalities.label(text).ends_with(" ()"),
+			"empty brackets for %s" % text)
+	_tap("step:0")
+	draft.write("identity/nation", "")
+	shell.wizard_flow.refresh()
+	assert_eq(str(_row("identity/nation").get("value", "")), "Stateless", "blank nation row")
+	draft.write("identity/nation", "Atlantis")
+	shell.wizard_flow.refresh()
+	assert_eq(str(_row("identity/nation").get("value", "")), "Atlantis", "unknown nation row")
+	draft.write("identity/nation", "BI")
+	shell.wizard_flow.refresh()
+	assert_eq(str(_row("identity/nation").get("value", "")), "BI", "partial nation row")
+
+
+func test_nation_pickers_list_and_cycle_in_full_name_order() -> void:
+	var codes: Array = CustomClubSteps.nation_codes()
+	assert_eq(str(codes[0]), "AFG", "club nation list did not start at Afghanistan")
+	assert_eq(str(codes[codes.size() - 1]), "ZIM", "club nation list did not end at Zimbabwe")
+	assert_eq(codes.find("GHA"), codes.find("GER") + 1, "Germany did not precede Ghana")
+	assert_false(codes.has(""), "Stateless was offered for club nation")
+	var names: Array = CustomClubSquadRows.nationalities()
+	assert_eq(str(names[0]), "Afghanistan", "player list did not start at Afghanistan")
+	assert_eq(str(names[names.size() - 1]), "Zimbabwe", "player list did not end at Zimbabwe")
+	assert_eq(names.find("Ghana"), names.find("Germany") + 1, "Germany did not precede Ghana")
+	assert_eq(names.find("Stateless"), names.find("St Lucia") + 1, "Stateless left its place")
+	assert_eq(names.find("Sudan"), names.find("Stateless") + 1, "Stateless left its place")
+	var draft := _edit()
+	_assert_cycle(draft, "identity/nation", "GER", "GHA", "GHA", "GER")
+	_assert_cycle(draft, "identity/nation", "ZIM", "AFG", "AFG", "ZIM")
+	_assert_cycle(draft, "identity/nation", "BI", "AFG", "AFG", "ZIM")
+	_tap("step:6")
+	_assert_cycle(draft, "manager/nation", "GER", "GHA", "GHA", "GER")
+	_tap("step:4")
+	_tap("player:0")
+	_assert_cycle(draft, "players/0/nationality", "Germany", "Ghana", "Ghana", "Germany")
+	_assert_cycle(draft, "players/0/nationality", "Zimbabwe", "Afghanistan", "Afghanistan",
+		"Zimbabwe")
+
+
+func test_nation_focus_shows_the_raw_value_until_blur() -> void:
+	var draft := _edit()
+	_tap("edit:identity/nation")
+	assert_eq(draft.focus, "identity/nation", "nation field did not focus")
+	assert_eq(str(_row("identity/nation").get("value", "")), "ENG", "focused row showed label")
+	assert_eq(_field_text("identity/nation"), "ENG▏",
+		"focused field missed the raw value or cursor")
+	_type("x")
+	assert_eq(str(draft.read("identity/nation")), "ENGX", "typing did not edit the raw value")
+	assert_eq(_field_text("identity/nation"), "ENGX▏", "typing did not show the raw value")
+	_key(KEY_BACKSPACE)
+	assert_eq(str(draft.read("identity/nation")), "ENG", "backspace did not edit the raw value")
+	_key(KEY_ENTER)
+	assert_eq(draft.focus, "", "Enter did not blur")
+	assert_eq(str(_row("identity/nation").get("value", "")), "England (ENG)",
+		"Enter did not restore the label")
+	assert_eq(_field_text("identity/nation"), "England (ENG)", "field did not restore the label")
+	for blur in [KEY_ESCAPE, KEY_TAB]:
+		_tap("edit:identity/nation")
+		_key(blur)
+		assert_eq(draft.focus, "", "key %d did not blur" % blur)
+		assert_eq(str(_row("identity/nation").get("value", "")), "England (ENG)",
+			"key %d did not restore the label" % blur)
+	_tap("edit:identity/nation")
+	_tap("edit:identity/nation")
+	assert_eq(draft.focus, "", "a second tap did not blur")
+	assert_eq(str(_row("identity/nation").get("value", "")), "England (ENG)",
+		"second tap did not restore the label")
+	_tap("edit:identity/nation")
+	_tap("step:1")
+	assert_eq(draft.focus, "", "stepping away did not blur")
+	_tap("step:0")
+	_tap("edit:identity/nation")
+	_tap("next:identity/nation")
+	assert_eq(draft.focus, "", "next did not blur")
+	assert_eq(str(draft.read("identity/nation")), "EQG", "next did not cycle from England")
+	assert_eq(str(_row("identity/nation").get("value", "")), "Equatorial Guinea (EQG)",
+		"next did not show the label")
+	_tap("edit:identity/nation")
+	_tap("prev:identity/nation")
+	assert_eq(draft.focus, "", "prev did not blur")
+	assert_eq(str(draft.read("identity/nation")), "ENG", "prev did not cycle back to England")
+	assert_eq(str(_row("identity/nation").get("value", "")), "England (ENG)",
+		"prev did not show the label")
+	_tap("step:6")
+	_tap("edit:manager/nation")
+	assert_eq(str(_row("manager/nation").get("value", "")), "ENG", "manager focus showed label")
+	_type("x")
+	assert_eq(str(draft.read("manager/nation")), "ENGX", "manager typing did not edit raw value")
+	_key(KEY_BACKSPACE)
+	_key(KEY_ENTER)
+	assert_eq(str(_row("manager/nation").get("value", "")), "England (ENG)",
+		"manager blur did not restore the label")
+	_tap("step:4")
+	_tap("player:0")
+	_tap("edit:players/0/nationality")
+	assert_eq(str(_row("players/0/nationality").get("value", "")), "England",
+		"player focus showed label")
+	assert_eq(_field_text("players/0/nationality"), "England▏",
+		"player focus missed the raw value or cursor")
+	_type("x")
+	assert_eq(str(draft.read("players/0/nationality")), "Englandx",
+		"player typing changed case or value")
+	_key(KEY_BACKSPACE)
+	_key(KEY_ENTER)
+	assert_eq(str(_row("players/0/nationality").get("value", "")), "England (ENG)",
+		"player blur did not restore the label")
+
+
+func test_nation_edits_keep_saved_json_codes_and_names() -> void:
+	var draft := _edit()
+	draft.write("identity/nation", "BIH")
+	draft.write("manager/nation", "GER")
+	draft.write("players/0/nationality", "England")
+	shell.wizard_flow.refresh()
+	assert_true(bool(draft.check()["ok"]), str(draft.check()["errors"]))
+	_tap("save")
+	var stored := CustomClubStore.read(str(example["id"]))
+	assert_true(bool(stored.get("ok", false)), "the club did not save")
+	var club: Dictionary = stored["club"]
+	assert_eq(str(club["identity"]["nation"]), "BIH", "identity nation was not a raw code")
+	assert_eq(str(club["manager"]["nation"]), "GER", "manager nation was not a raw code")
+	assert_eq(str(club["players"][0]["nationality"]), "England", "player nationality changed")
+	draft.write("identity/nation", "GER")
+	shell.wizard_flow.refresh()
+	_tap("edit:identity/nation")
+	_tap("next:identity/nation")
+	_tap("save")
+	stored = CustomClubStore.read(str(example["id"]))
+	club = stored["club"]
+	assert_eq(str(club["identity"]["nation"]), "GHA", "the cycle wrote a display string")
+	for value in [club["identity"]["nation"], club["manager"]["nation"],
+			club["players"][0]["nationality"]]:
+		assert_false(str(value).contains("("), "a display suffix was stored")
+
+
+func _assert_nation_row(path: String, expected: String) -> void:
+	var form: CustomClubForm = shell.wizard.form
+	assert_eq(str(_row(path).get("value", "")), expected, "wrong nation label for %s" % path)
+	var field: Control = form.doors.get("edit:" + path, null)
+	var less: Control = form.doors.get("prev:" + path, null)
+	var more: Control = form.doors.get("next:" + path, null)
+	assert_true(field != null and less != null and more != null,
+		"missing nation controls for %s" % path)
+	if field == null or less == null or more == null:
+		return
+	assert_gte(less.size.y, 44.0, "%s left button is under 44 tall" % path)
+	assert_gte(less.size.x, 44.0, "%s left button is under 44 wide" % path)
+	assert_gte(more.size.y, 44.0, "%s right button is under 44 tall" % path)
+	assert_gte(more.size.x, 44.0, "%s right button is under 44 wide" % path)
+	assert_gte(field.position.x, less.position.x + less.size.x - 0.5,
+		"%s field overlaps the left button" % path)
+	assert_lte(field.position.x + field.size.x, more.position.x + 0.5,
+		"%s field overlaps the right button" % path)
+	assert_lte(field.position.x + field.size.x, form.size.x + 0.5,
+		"%s field runs past the form" % path)
+	var value := field.get_node_or_null("Value") as Label
+	assert_true(value != null, "no value label for %s" % path)
+	if value != null:
+		assert_eq(value.text, expected, "%s value label lost the full name" % path)
+		assert_true(value.text_overrun_behavior == TextServer.OVERRUN_TRIM_ELLIPSIS,
+			"the nation value does not trim with an ellipsis")
+		assert_lte(value.size.x, field.size.x + 0.5, "the value label overflows its field")
+
+
+func test_nation_rows_fit_and_keep_44_unit_controls() -> void:
+	shell.ui_scale = 1.0
+	shell.touch = false
+	shell.size = DESK
+	var draft := _edit()
+	draft.write("identity/nation", "BIH")
+	shell.wizard_flow.refresh()
+	_assert_nation_row("identity/nation", "Bosnia and Herzegovina (BIH)")
+	shell.wizard_flow.discard()
+	shell.touch = true
+	for vp in PHONES:
+		shell.size = vp
+		draft = _edit()
+		draft.write("identity/nation", "BIH")
+		shell.wizard_flow.refresh()
+		_assert_nation_row("identity/nation", "Bosnia and Herzegovina (BIH)")
+		CustomClubActions.go(draft, 6)
+		shell.wizard_flow.refresh()
+		draft.write("manager/nation", "BIH")
+		shell.wizard_flow.refresh()
+		_assert_nation_row("manager/nation", "Bosnia and Herzegovina (BIH)")
+		CustomClubActions.go(draft, 4)
+		draft.player = 0
+		shell.wizard_flow.refresh()
+		_assert_nation_row("players/0/nationality", "England (ENG)")
+		shell.wizard_flow.discard()
+	shell.touch = false
+	shell.size = DESK
+
+
+func _date_picker() -> CustomClubDatePicker:
+	var form := shell.wizard.form
+	for i in range(form.rows.size()):
+		if str((form.rows[i] as Dictionary).get("kind", "")) == "date":
+			var holder := form._holders[i] as Control
+			return holder.get_node("DatePicker") as CustomClubDatePicker
+	return null
+
+
+func _set_dob(text: String) -> void:
+	shell.wizard_flow.draft.write("manager/date_of_birth", text)
+	shell.wizard_flow.refresh()
+
+
+func test_manager_date_picker_collapsed_readouts_and_no_mutation_on_open() -> void:
+	var draft := _edit()
+	_tap("step:6")
+	var picker := _date_picker()
+	assert_eq(picker._trigger_text.text, "12 Apr 1975  ·  Age 51")
+	assert_eq(picker._trigger_arrow.text, "▾")
+	_tap("date:toggle")
+	assert_true(draft.date_open)
+	assert_eq(draft.read("manager/date_of_birth"), "1975-04-12")
+	picker = _date_picker()
+	assert_eq(picker._trigger_arrow.text, "▴")
+	assert_eq([picker.view_year, picker.view_month, picker.view_day], [1975, 4, 12])
+	_tap("date:toggle")
+	assert_false(draft.date_open)
+	_set_dob("")
+	picker = _date_picker()
+	assert_eq(picker._trigger_text.text, "Not set")
+	_tap("date:toggle")
+	assert_eq(draft.read("manager/date_of_birth"), "", "opening mutated an empty date")
+	picker = _date_picker()
+	assert_eq([picker.view_year, picker.view_month, picker.view_day], [1978, 1, 1])
+	_tap("date:done")
+	_set_dob("1975-02-30")
+	picker = _date_picker()
+	assert_eq(picker._trigger_text.text, "1975-02-30")
+	_tap("date:toggle")
+	assert_eq(draft.read("manager/date_of_birth"), "1975-02-30",
+		"opening mutated an invalid date")
+	picker = _date_picker()
+	assert_eq([picker.view_year, picker.view_month, picker.view_day], [1978, 1, 1])
+	_tap("date:done")
+	_set_dob("2012-03-10")
+	_tap("date:toggle")
+	assert_eq(draft.read("manager/date_of_birth"), "2012-03-10",
+		"opening mutated an out-of-range date")
+	picker = _date_picker()
+	assert_eq([picker.view_year, picker.view_month, picker.view_day], [2012, 3, 10])
+
+
+func test_manager_date_picker_selects_year_month_and_day_with_clamping() -> void:
+	var draft := _edit()
+	_tap("step:6")
+	_tap("date:toggle")
+	_tap("date:yminus10")
+	assert_eq(draft.read("manager/date_of_birth"), "1965-04-12")
+	_tap("date:yplus10")
+	assert_eq(draft.read("manager/date_of_birth"), "1975-04-12")
+	_tap("date:yprev")
+	assert_eq(draft.read("manager/date_of_birth"), "1974-04-12")
+	_tap("date:ynext")
+	assert_eq(draft.read("manager/date_of_birth"), "1975-04-12")
+	_set_dob("1978-01-31")
+	_tap("date:mprev")
+	assert_eq(draft.read("manager/date_of_birth"), "1978-12-31")
+	_set_dob("1978-01-31")
+	_tap("date:mnext")
+	assert_eq(draft.read("manager/date_of_birth"), "1978-02-28")
+	_set_dob("1976-01-31")
+	_tap("date:mnext")
+	assert_eq(draft.read("manager/date_of_birth"), "1976-02-29")
+	_set_dob("1976-02-29")
+	_tap("date:ynext")
+	assert_eq(draft.read("manager/date_of_birth"), "1977-02-28")
+	_set_dob("1978-02-10")
+	_tap("date:day=20")
+	assert_eq(draft.read("manager/date_of_birth"), "1978-02-20")
+	assert_false((shell.wizard.form.doors as Dictionary).has("date:day=30"),
+		"February offered a day 30 cell")
+
+
+func test_manager_date_picker_year_typing_and_keyboard_navigation() -> void:
+	var draft := _edit()
+	_tap("step:6")
+	_tap("date:toggle")
+	_tap("date:year_focus")
+	assert_true(draft.date_year_focus)
+	assert_eq(draft.date_year_text, "1975")
+	_type("1980")
+	_key(KEY_ENTER)
+	assert_eq(draft.read("manager/date_of_birth"), "1980-04-12")
+	assert_false(draft.date_year_focus, "Enter kept the year box focused")
+	assert_true(draft.date_open, "committing the year closed the picker")
+	_tap("date:year_focus")
+	_type("19")
+	_key(KEY_ENTER)
+	assert_eq(draft.read("manager/date_of_birth"), "1980-04-12",
+		"an incomplete year committed")
+	_tap("date:year_focus")
+	_type("2100")
+	_key(KEY_ENTER)
+	assert_eq(draft.read("manager/date_of_birth"), "2008-04-12",
+		"year typing did not clamp to the picker bounds")
+	_tap("date:year_focus")
+	_type("1999")
+	_key(KEY_ESCAPE)
+	assert_eq(draft.read("manager/date_of_birth"), "2008-04-12",
+		"Esc committed the year edit")
+	assert_false(draft.date_year_focus, "Esc did not blur the year box")
+	assert_true(draft.date_open, "Esc in the year box closed the picker")
+	_tap("date:done")
+	_set_dob("1975-04-12")
+	_tap("date:toggle")
+	_key(KEY_RIGHT)
+	assert_eq(draft.read("manager/date_of_birth"), "1975-04-13")
+	assert_eq(draft.step, 6, "Right left Step 6 instead of stepping the day")
+	_key(KEY_LEFT)
+	assert_eq(draft.read("manager/date_of_birth"), "1975-04-12")
+	_key(KEY_ESCAPE)
+	assert_false(draft.date_open, "Esc did not close the open date picker")
+	assert_eq(draft.step, 6)
+	_tap("date:toggle")
+	_key(KEY_ENTER)
+	assert_false(draft.date_open, "Enter did not close the open date picker")
+
+
+func test_manager_date_picker_saves_iso_and_fits_phone_viewports() -> void:
+	var draft := _edit()
+	_tap("step:6")
+	_tap("date:toggle")
+	_tap("date:day=20")
+	_tap("date:done")
+	_tap("save")
+	var stored: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(
+		CustomClubStore.path_for(str(example["id"]))))
+	assert_eq(str(stored["manager"]["date_of_birth"]), "1975-04-20")
+	shell.touch = true
+	for vp in PHONES:
+		shell.size = vp
+		var phone_draft := _edit()
+		CustomClubActions.go(phone_draft, 6)
+		shell.wizard_flow.refresh()
+		_tap("date:toggle")
+		var form := shell.wizard.form
+		var design: Vector2 = shell.design_vp()
+		for id in form.doors.keys():
+			if not str(id).begins_with("date:"):
+				continue
+			var r: Rect2 = (form.doors[id] as Control).get_global_rect()
+			assert_gte(r.size.y, 43.5, "%s is under the tap floor at %s" % [str(id), vp])
+			assert_gte(r.position.x, -0.5, "%s starts off-screen at %s" % [str(id), vp])
+			assert_lte(r.end.x, design.x + 0.5, "%s runs off the right at %s" % [str(id), vp])
+			if vp.x == 411.0 and str(id).begins_with("date:day="):
+				assert_gte(r.size.x, 44.0, "a day cell is too narrow at %s: %.1f" % [vp, r.size.x])
+		if form.max_scroll() > 0.0:
+			form.scroll_by(-1.0e7)
+			_key(KEY_DOWN)
+			assert_gt(form.scroll, 0.0, "the open picker could not scroll at %s" % vp)
+		shell.wizard_flow.discard()

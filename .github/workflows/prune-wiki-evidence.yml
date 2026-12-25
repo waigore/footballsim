@@ -1,0 +1,94 @@
+name: Prune wiki evidence
+
+on:
+  schedule:
+    - cron: "0 4 * * *"
+  workflow_dispatch:
+    inputs:
+      keep_prs:
+        description: Number of recent merged PRs to keep
+        type: number
+        default: 40
+      keep_playtests:
+        description: Number of recent UX playtests to keep
+        type: number
+        default: 10
+      dry_run:
+        description: Preview without pushing changes
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pull-requests: read
+  issues: read
+
+concurrency:
+  group: prune-wiki-evidence
+  cancel-in-progress: false
+
+jobs:
+  prune:
+    name: Prune wiki evidence
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Clone wiki
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git clone --depth 1 \
+            "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.wiki.git" \
+            "$RUNNER_TEMP/wiki"
+
+      - name: Prune, commit and push (retry on concurrent wiki pushes)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEEP_PRS: ${{ inputs.keep_prs || 40 }}
+          KEEP_PLAYTESTS: ${{ inputs.keep_playtests || 10 }}
+          DRY_RUN: ${{ inputs.dry_run || false }}
+        run: |
+          WIKI="$RUNNER_TEMP/wiki"
+          BRANCH="$(git -C "$WIKI" rev-parse --abbrev-ref HEAD)"
+          git -C "$WIKI" config user.name "github-actions[bot]"
+          git -C "$WIKI" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          DRY_RUN_FLAG=""
+          if [ "$DRY_RUN" = "true" ]; then
+            DRY_RUN_FLAG="--dry-run"
+          fi
+          for attempt in 1 2 3 4 5; do
+            git -C "$WIKI" fetch --depth 1 origin "$BRANCH"
+            git -C "$WIKI" reset --hard FETCH_HEAD
+            git -C "$WIKI" clean -fd
+            python3 tools/ci/prune_wiki_evidence.py \
+              --wiki-dir "$WIKI" \
+              --repo "$GITHUB_REPOSITORY" \
+              --keep-prs "$KEEP_PRS" \
+              --keep-playtests "$KEEP_PLAYTESTS" \
+              $DRY_RUN_FLAG
+            if [ -n "$DRY_RUN_FLAG" ]; then
+              exit 0
+            fi
+            if [ -z "$(git -C "$WIKI" status --porcelain)" ]; then
+              echo "No wiki changes to push."
+              exit 0
+            fi
+            git -C "$WIKI" add -A
+            git -C "$WIKI" commit -q -m "Prune wiki evidence to last $KEEP_PRS PRs and $KEEP_PLAYTESTS playtests"
+            if git -C "$WIKI" push origin "HEAD:$BRANCH"; then
+              echo "Pushed on attempt $attempt."
+              exit 0
+            fi
+            echo "Push rejected (attempt $attempt); re-syncing and re-pruning."
+            sleep $((attempt * 10))
+          done
+          echo "::error::Wiki push rejected 5 times"
+          exit 1
