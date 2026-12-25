@@ -5,7 +5,7 @@ extends RefCounted
 const PRESSURE_RELEASE := 0.33
 const HARD_PRESSURE_RELEASE := 1.10
 const RECEIPT_HOLD_CAP := 0.35
-const SINGLE_HOLD_CAP := 1.35
+const SINGLE_HOLD_CAP := 1.10
 const CADENCE_JITTER := MatchAIPlanning.CADENCE_JITTER
 
 var clock := 0.0
