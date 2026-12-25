@@ -37,12 +37,32 @@ static func divert(screen: Object) -> bool:
 	var sheet := LeaguePlaceSheet.sheet_of(screen)
 	if comps.is_empty() or sheet == null:
 		return false
-	var customs: Array = CustomClubStore.list()["clubs"]
-	if customs.is_empty():
+	var all_customs: Array = CustomClubStore.list()["clubs"]
+	if all_customs.is_empty():
 		screen.state.wizard["placements"] = []
 		return false
+	var hidden := LeagueWizardCustom.participant_custom_clubs(screen.state.wizard)
+	var customs: Array = []
+	for raw in all_customs:
+		var club: Dictionary = (raw as Dictionary)["club"]
+		if not hidden.has(str(club.get("id", ""))):
+			customs.append(raw)
 	sheet.customs = customs
-	sheet.clubs = CustomClubPlacement.eligible(comps)
+	sheet.hidden_count = hidden.size()
+	var clubs: Array = CustomClubPlacement.eligible(comps)
+	var by_id := {}
+	for raw in clubs:
+		by_id[str((raw as Dictionary).get("id", ""))] = raw
+	for raw in LeagueWizardCustomUi.place_slots(LeagueWizardCustom.docs(), LeagueWizardCustom.selected_ids(screen.state.wizard)):
+		var row: Dictionary = raw
+		var id := str(row.get("id", ""))
+		if by_id.has(id):
+			(by_id[id] as Dictionary)["competition_id"] = str(row.get("competition_id", ""))
+			(by_id[id] as Dictionary)["custom_competition"] = str(row.get("custom_competition", ""))
+		else:
+			clubs.append(row)
+			by_id[id] = row
+	sheet.clubs = clubs
 	sheet.picked = ""
 	prune(screen, sheet, comps)
 	screen.mode = LeagueModes.MODE_PLACE

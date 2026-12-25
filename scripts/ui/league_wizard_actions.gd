@@ -38,6 +38,12 @@ static var ROUTES := {
 		screen.state.wizard["calendar_mode"] = rest
 		screen.refresh()
 		return true,
+	"wcustom:": func(screen: Object, rest: String) -> bool:
+		LeagueWizardCustom.toggle_custom(screen, rest)
+		return true,
+	"wcustom_replace:": func(screen: Object, rest: String) -> bool:
+		LeagueWizardCustom.toggle_custom(screen, rest)
+		return true,
 }
 
 
@@ -52,10 +58,7 @@ static func press(screen: Object, id: String) -> bool:
 
 
 static func floor_at(screen: Object, index: int) -> String:
-	var options: Array = LeagueFloors.floor_choices(floor_open(screen))
-	if index < 0 or index >= options.size():
-		return ""
-	return str((options[index] as Dictionary).get("id", ""))
+	return LeagueWizardCustom.floor_at(screen, index)
 
 
 static func floors_of(screen: Object) -> Dictionary:
@@ -156,7 +159,7 @@ static func cups_on(screen: Object) -> Array:
 
 
 static func competitions_of(screen: Object) -> Array:
-	return LeagueFloors.floor_set(floors_of(screen))
+	return LeagueWizardCustom.competitions_for(screen.state.wizard, floors_of(screen))
 
 
 static func _apply(screen: Object, floors: Dictionary) -> void:
@@ -164,7 +167,8 @@ static func _apply(screen: Object, floors: Dictionary) -> void:
 	for key in CONTINENTALS:
 		was[key] = continental_live(screen, str(CONTINENTALS[key]))
 	screen.state.wizard["floors"] = floors
-	screen.state.wizard["competitions"] = LeagueFloors.floor_set(floors)
+	screen.state.wizard["competitions"] = LeagueWizardCustom.competitions_for(
+		screen.state.wizard, floors)
 	screen.state.wizard["floor_open"] = ""
 	for key in CONTINENTALS:
 		var region_id := str(CONTINENTALS[key])
