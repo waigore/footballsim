@@ -31,6 +31,8 @@ var _sheet: Panel = null
 var _crest: CustomClubCrest = null
 var _home: CustomClubKit = null
 var _keeper: CustomClubKit = null
+var _aways: Array = []
+var _away_caps: Array = []
 var _closed := true
 var _hover := ""
 
@@ -77,6 +79,18 @@ func _build_pane() -> void:
 		caption.text = str(cap[1])
 		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		caption.add_theme_color_override("font_color", UiTheme.color(&"dim"))
+	for i in range(CustomClubAwayKits.MAX):
+		var away := CustomClubKit.new()
+		away.name = "AwayKit%d" % (i + 1)
+		away.visible = false
+		_pane.add_child(away)
+		_aways.append(away)
+		var cap := _label(_pane, "AwayCap%d" % (i + 1), 11)
+		cap.text = "AWAY %d" % (i + 1)
+		cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cap.add_theme_color_override("font_color", UiTheme.color(&"dim"))
+		cap.visible = false
+		_away_caps.append(cap)
 
 
 func _build_rail(count: int) -> void:
@@ -180,6 +194,17 @@ func _paint_pane() -> void:
 	var keeper := Color.from_string(str(colours.get("gk", "")), Color("#1f7a4c"))
 	_home.show_kit(primary, shorts, str(colours.get("pattern", "solid")))
 	_keeper.show_kit(keeper, Kits.ink(keeper))
+	var kits := CustomClubAwayKits.list(colours)
+	for i in range(_aways.size()):
+		var node := _aways[i] as CustomClubKit
+		var cap := _away_caps[i] as Label
+		node.visible = i < kits.size()
+		cap.visible = node.visible
+		if not node.visible:
+			continue
+		var kit: Dictionary = kits[i]
+		node.show_kit(Color.from_string(str(kit["shirt"]), primary),
+			Color.from_string(str(kit["shorts"]), shorts), str(kit["pattern"]))
 
 
 func wide_layout() -> bool:
@@ -212,6 +237,7 @@ func settle(viewport: Vector2 = Vector2.ZERO) -> void:
 	_place(_next, Vector2(vp.x - EDGE - nav_w, foot_y), Vector2(nav_w, ROW_H))
 	var top := rail_y + ROW_H + 12.0
 	var bottom := foot_y - 12.0
+	strip_h = _strip_height(vp.x - 2.0 * EDGE)
 	_lay_content(vp, top, bottom)
 
 
@@ -246,23 +272,73 @@ func _strip_shown() -> bool:
 	return draft != null and draft.step <= 1
 
 
+func _strip_height(width: float) -> float:
+	if width >= 540.0 or draft == null:
+		return STRIP_H
+	return 104.0 if not CustomClubAwayKits.list(draft.club.get("colours", {})).is_empty() else STRIP_H
+
+
 func _lay_pane(wide: bool) -> void:
-	(_pane.get_node("HomeCap") as Control).visible = wide
-	(_pane.get_node("KeeperCap") as Control).visible = wide
 	if not wide:
-		_place(_crest, Vector2(12.0, 12.0), Vector2(56.0, 64.0))
-		_place(_home, Vector2(80.0, 12.0), Vector2(56.0, 64.0))
-		_place(_keeper, Vector2(144.0, 12.0), Vector2(56.0, 64.0))
-		_place(_status, Vector2(212.0, 12.0), Vector2(maxf(_pane.size.x - 224.0, 1.0), 64.0))
+		_lay_strip()
 		return
-	_place(_crest, Vector2((PANE_W - 112.0) * 0.5, 20.0), Vector2(112.0, 128.0))
-	_place(_home, Vector2(PANE_W * 0.5 - 104.0, 168.0), Vector2(96.0, 108.0))
-	_place(_keeper, Vector2(PANE_W * 0.5 + 8.0, 168.0), Vector2(96.0, 108.0))
-	_place(_pane.get_node("HomeCap") as Control, Vector2(PANE_W * 0.5 - 104.0, 280.0),
-		Vector2(96.0, 20.0))
-	_place(_pane.get_node("KeeperCap") as Control, Vector2(PANE_W * 0.5 + 8.0, 280.0),
-		Vector2(96.0, 20.0))
-	_place(_status, Vector2(12.0, 308.0), Vector2(PANE_W - 24.0, 48.0))
+	(_pane.get_node("HomeCap") as Control).visible = true
+	(_pane.get_node("KeeperCap") as Control).visible = true
+	_place(_crest, Vector2((PANE_W - 96.0) * 0.5, 12.0), Vector2(96.0, 108.0))
+	_place(_home, Vector2(50.0, 132.0), Vector2(88.0, 88.0))
+	_place(_keeper, Vector2(162.0, 132.0), Vector2(88.0, 88.0))
+	_place(_pane.get_node("HomeCap") as Control, Vector2(50.0, 220.0), Vector2(88.0, 18.0))
+	_place(_pane.get_node("KeeperCap") as Control, Vector2(162.0, 220.0), Vector2(88.0, 18.0))
+	var kits := CustomClubAwayKits.list(draft.club.get("colours", {}))
+	var total := 76.0 * kits.size() + 8.0 * maxf(kits.size() - 1, 0)
+	var start_x := (PANE_W - total) * 0.5
+	for i in range(CustomClubAwayKits.MAX):
+		var kit := _aways[i] as CustomClubKit
+		var cap := _away_caps[i] as Label
+		kit.visible = i < kits.size()
+		cap.visible = i < kits.size()
+		if i >= kits.size():
+			continue
+		var x := start_x + float(i) * 84.0
+		_place(kit, Vector2(x, 250.0), Vector2(76.0, 76.0))
+		_place(cap, Vector2(x, 326.0), Vector2(76.0, 16.0))
+	_place(_status, Vector2(12.0, 354.0 if kits.size() > 0 else 250.0), Vector2(PANE_W - 24.0, 48.0))
+
+
+func _lay_strip() -> void:
+	(_pane.get_node("HomeCap") as Control).visible = false
+	(_pane.get_node("KeeperCap") as Control).visible = false
+	var w := _pane.size.x
+	var h := _pane.size.y
+	var kits := CustomClubAwayKits.list(draft.club.get("colours", {}))
+	var items: Array = [_crest, _home, _keeper]
+	for i in range(CustomClubAwayKits.MAX):
+		var kit := _aways[i] as CustomClubKit
+		var cap := _away_caps[i] as Label
+		kit.visible = i < kits.size()
+		cap.visible = false
+		if kit.visible:
+			items.append(kit)
+	if w >= 540.0 or kits.is_empty():
+		var status_w := minf(maxf(w * 0.3, 104.0), 176.0)
+		var left_w := maxf(w - 36.0 - status_w, 1.0)
+		var gap := 6.0 if items.size() > 3 else 8.0
+		var item_w := minf(56.0, (left_w - gap * float(items.size() - 1)) / float(items.size()))
+		var x := 12.0
+		for raw in items:
+			_place(raw as Control, Vector2(x, (h - 64.0) * 0.5), Vector2(item_w, 64.0))
+			x += item_w + gap
+		_place(_status, Vector2(w - 12.0 - status_w, 12.0), Vector2(status_w, maxf(h - 24.0, 1.0)))
+		return
+	var gap := 4.0
+	var item_w := minf(56.0, (w - 16.0 - gap * float(items.size() - 1))
+		/ float(items.size()))
+	var total := item_w * float(items.size()) + gap * float(items.size() - 1)
+	var x := (w - total) * 0.5
+	for raw in items:
+		_place(raw as Control, Vector2(x, 8.0), Vector2(item_w, 58.0))
+		x += item_w + gap
+	_place(_status, Vector2(12.0, 72.0), Vector2(w - 24.0, 24.0))
 
 
 func _lay_rail() -> void:
