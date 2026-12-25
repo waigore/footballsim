@@ -14,6 +14,9 @@ const SKIP_W := 96.0
 const WIDE := 960.0
 const NARROW := 520.0
 const SWAP_W := 560.0
+const FINANCE_W := 720.0
+const FINANCE_LABELS := {"cash": "Opening cash (£)", "revenue_base": "Revenue base (£)",
+	"wage_budget": "Wage budget (£)", "reputation": "Reputation (1-99)"}
 
 
 var hints := DateHints.new()
@@ -28,6 +31,8 @@ var query := ""
 var league := ""
 var picked := ""
 var tab := "customs"
+var expanded := ""
+var focus_override := ""
 
 
 func reset() -> void:
@@ -35,6 +40,8 @@ func reset() -> void:
 	league = ""
 	picked = ""
 	tab = "customs"
+	expanded = ""
+	focus_override = ""
 
 
 static func sheet_of(screen: Object) -> LeaguePlaceSheet:
@@ -67,6 +74,7 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	items.append({"id": "place:skip", "kind": "button", "label": "SKIP", "pinned": true,
 		"rect": skip_rect(vp, touch)})
 	items.append({"id": LeagueBusy.CREATE, "kind": "button", "primary": true, "pinned": true,
+		"disabled": not bool(view.get("valid", true)),
 		"label": create_label(int(view.get("count", 0)), vp.x < NARROW),
 		"rect": LeagueExtra.primary_rect(vp, PRIMARY_W, touch)})
 	var y := _swaps(items, Rect2(24.0, HEADER + 8.0, vp.x - 48.0, 0.0), view, touch)
@@ -108,11 +116,65 @@ func _swaps(items: Array, box: Rect2, view: Dictionary, touch: bool) -> float:
 			"rect": Rect2(x, y, w, 22.0)})
 		return y + 30.0
 	var chip_h: float = UiChrome.tap_h(CHIP_H, touch)
-	for swap in swaps:
-		items.append(chip("place:undo:" + str(swap["slot_id"]), "%s  ×" % str(swap["label"]),
-			Rect2(x, y, minf(w, SWAP_W), chip_h)))
+	for raw in swaps:
+		var swap: Dictionary = raw
+		var slot := str(swap["slot_id"])
+		var row_w := minf(w, SWAP_W)
+		items.append({"id": "", "kind": "note",
+			"label": "%s · %s" % [str(swap["label"]), str(swap["status"])],
+			"rect": Rect2(x, y, w, 22.0)})
+		y += 26.0
+		var fin_w := 116.0
+		var undo_w := 104.0
+		items.append(chip("place:fin:" + slot,
+			"FINANCES ▴" if bool(swap["expanded"]) else "FINANCES ▾",
+			Rect2(x, y, minf(fin_w, row_w), chip_h)))
+		items.append(chip("place:undo:" + slot, "UNDO  ×",
+			Rect2(x + minf(fin_w, row_w) + CHIP_GAP, y, minf(undo_w, row_w), chip_h)))
 		y += chip_h + CHIP_GAP
+		if bool(swap["expanded"]):
+			y = _finances(items, swap, x, y, w, touch)
 	return y + 8.0
+
+
+func _finances(items: Array, swap: Dictionary, x: float, y: float, w: float,
+		touch: bool) -> float:
+	var inner_w := minf(w, FINANCE_W)
+	var slot := str(swap["slot_id"])
+	var cid := str(swap["competition_id"])
+	items.append({"id": "", "kind": "caption",
+		"label": "FINANCES IN %s (%d CLUBS) · LEAVE BLANK FOR LEAGUE DEFAULT" % [cid,
+			int(swap["clubs"])], "rect": Rect2(x, y, inner_w, 20.0)})
+	y += 24.0
+	var defaults: Dictionary = swap["defaults"]
+	items.append({"id": "", "kind": "note",
+		"label": "Defaults: Opening cash %s · Revenue %s · Wage %s · Rep %s" % [
+			str(defaults["cash"]), str(defaults["revenue_base"]),
+			str(defaults["wage_budget"]), str(defaults["reputation"])],
+		"rect": Rect2(x, y, inner_w, 22.0)})
+	y += 28.0
+	var field_h: float = UiChrome.tap_h(FIELD_H, touch)
+	var over: Dictionary = swap["overrides"]
+	var focus := str(swap.get("focus", ""))
+	for key in CustomClubSchema.FINANCE_KEYS:
+		var raw: Variant = over.get(key)
+		var value := "" if raw == null else str(int(raw))
+		items.append({"id": "place:ov:%s:%s" % [slot, str(key)], "kind": "field",
+			"value": value, "placeholder": "%s · Default: %s" % [
+				str(FINANCE_LABELS[key]), str(defaults[key])],
+			"live": focus == str(key), "focused": focus == str(key),
+			"rect": Rect2(x, y, inner_w, field_h)})
+		y += field_h + GAP
+	for line in swap.get("errors", []):
+		items.append({"id": "", "kind": "note", "tone": &"danger",
+			"label": str(line), "rect": Rect2(x, y, inner_w, 22.0)})
+		y += 26.0
+	var chip_h: float = UiChrome.tap_h(CHIP_H, touch)
+	items.append(chip("place:reset:" + slot, "RESET TO DEFAULTS",
+		Rect2(x, y, minf(200.0, inner_w), chip_h)))
+	items.append(chip("place:done:" + slot, "DONE",
+		Rect2(x + minf(206.0, inner_w), y, minf(96.0, inner_w), chip_h)))
+	return y + chip_h + CHIP_GAP + 8.0
 
 
 func _left(items: Array, box: Rect2, view: Dictionary, touch: bool) -> void:
