@@ -284,13 +284,16 @@ static func _manager(draft: CustomClubDraft) -> Array:
 static func _academy(draft: CustomClubDraft) -> Array:
 	var grades: Dictionary = draft.club.get("academy", {})
 	var players: Array = draft.club.get("players", []) if draft.club.get("players") is Array else []
+	var club_id := str(draft.club.get("id", ""))
+	if club_id == "":
+		club_id = "draft"
 	var out: Array = []
 	for key in CustomClubSchema.ACADEMY_KEYS:
 		out.append(stepper(draft, "academy/" + key, str(key).capitalize(), 1, 5, 1, false,
 			AcademyGradeEffects.wizard_value(grades, key)))
 		out.append(note(AcademyGradeEffects.description(key)))
 	out.append(head("EFFECT AT THESE GRADES"))
-	for row in AcademyGradeEffects.effect_rows(grades, players, true):
+	for row in AcademyGradeEffects.effect_rows(grades, players, true, "", club_id):
 		var effect: Dictionary = row
 		out.append(info(str(effect["label"]), str(effect["value"])))
 	out.append(note(AcademyGradeEffects.mentor_note(true)))
