@@ -44,12 +44,7 @@ jobs:
       - name: Scoring smoke
         run: |
           godot --headless --path . --script res://tools/sim/scoring_smoke.gd -- --out /tmp/smoke.json || true
-          python3 - <<'PY'
-import json
-r=json.load(open('/tmp/smoke.json'))
-keys=['poisson_goals_ok','goals_xg_ok','pooled_goals_gap','pooled_goals_tol','mci_ips_ok','mci_mci_ok']
-print('SMOKE_KEYS', {k:r.get(k) for k in r if k.endswith('_ok') or k.endswith('_gap') or k.endswith('_tol') or k.startswith('poisson_')})
-PY
+          cat /tmp/smoke.json
       - name: Quick pass
         run: |
           set -u
