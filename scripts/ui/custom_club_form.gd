@@ -9,16 +9,14 @@ const CAPTION_H := 22.0
 const SEG_MIN := 116.0
 const NUDGE_W := 44.0
 const VALUE_W := 56.0
-const CHAR_W := 6.6
-const LINE_H := 18.0
+const END_H := 18.0
 const PIN_MIN_H := 360.0
-const TONES := {&"danger": &"danger", &"ok": &"live", &"dim": &"dim"}
+const TONES := {&"danger": &"danger", &"ok": &"live", &"dim": &"dim", &"text": &"text"}
 const LABELLED := ["text", "cycle", "stepper", "slider", "toggle", "info", "colour"]
 
 var rows: Array = []
 var doors: Dictionary = {}
 var sliders: Dictionary = {}
-var pickers: Array = []
 var scroll := 0.0
 var _content_h := 0.0
 var _hover := ""
@@ -73,7 +71,6 @@ func show_rows(next: Array) -> void:
 	_holders.clear()
 	doors.clear()
 	sliders.clear()
-	pickers.clear()
 	_hover = ""
 	for i in range(rows.size()):
 		var holder := Control.new()
@@ -95,6 +92,8 @@ func _fill(holder: Control, row: Dictionary) -> void:
 		var line := CustomClubFormParts.caption(holder, "Note", str(row["label"]),
 			TONES.get(row.get("tone"), &"dim"), 12)
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		line.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+		line.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 		return
 	if CustomClubFormParts.fill_special(holder, self, row):
 		return
@@ -118,6 +117,7 @@ func _fill(holder: Control, row: Dictionary) -> void:
 		holder.add_child(bar)
 		sliders[path] = bar
 		CustomClubFormParts.caption(holder, "Value", str(row["value"]), &"text", 13)
+		CustomClubFormParts.slider_ends(holder, row)
 	elif kind == "toggle":
 		var switch := SwitchButton.new()
 		switch.name = "Switch"
@@ -160,21 +160,21 @@ func row_height(row: Dictionary, wide: float) -> float:
 	if kind == "head":
 		return 30.0
 	if kind == "note":
-		var per_line := maxf(floorf(wide / CHAR_W), 10.0)
-		return ceilf(float(str(row["label"]).length()) / per_line) * LINE_H + 6.0
+		return CustomClubFormParts.note_height(str(row["label"]), wide, theme)
 	if kind == "segments":
 		var count: int = row["options"].size()
 		var lines := ceili(float(count) / float(per_line_segments(wide)))
 		return CAPTION_H + float(lines) * (ROW_H + GAP) - GAP
 	if kind == "summary" or kind == "seed_row" or kind == "actions_row":
 		return ROW_H
-	if kind == "colour":
-		return (CAPTION_H if narrow() else 0.0) + ColourPickerPanel.row_height(row, narrow())
+	if kind == "colour": return (CAPTION_H if narrow() else 0.0) + ColourPickerPanel.row_height(row, narrow())
 	if kind == "date":
 		return CustomClubDatePicker.row_height(row, wide)
+	var extra: float = END_H if kind == "slider" and (str(row.get("low_text", "")) != ""
+		or str(row.get("high_text", "")) != "") else 0.0
 	if LABELLED.has(kind) and narrow():
-		return CAPTION_H + ROW_H
-	return ROW_H
+		return CAPTION_H + ROW_H + extra
+	return ROW_H + extra
 
 
 static func per_line_segments(wide: float) -> int:
@@ -247,9 +247,6 @@ func _lay_row(holder: Control, row: Dictionary, wide: float, tall: float) -> voi
 		var picker := holder.get_node("ColourPicker") as ColourPickerPanel
 		_place(picker, Vector2(x0, y0), Vector2(maxf(wide - x0, 1.0), tall - y0))
 		picker.settle(maxf(wide - x0, 1.0))
-		_place(holder.get_node("Label") as Control, Vector2.ZERO,
-			Vector2(x0 - GAP if x0 > 0.0 else wide, CAPTION_H if y0 > 0.0 else ROW_H))
-		return
 	var cw := wide - x0
 	var less_w := _nudge_width(holder, "Less")
 	var more_w := _nudge_width(holder, "More")
@@ -278,6 +275,10 @@ func _lay_row(holder: Control, row: Dictionary, wide: float, tall: float) -> voi
 		elif node.name == "Value":
 			var vx: float = wide - VALUE_W if kind == "slider" else x0
 			_place(node, Vector2(vx, y0), Vector2(VALUE_W if kind == "slider" else cw, ROW_H))
+		elif node.name == "LowEnd" or node.name == "HighEnd":
+			var bar := holder.get_node_or_null("Bar") as Control
+			_place(node, Vector2(x0, y0 + ROW_H),
+				Vector2(bar.size.x if bar != null else maxf(cw - VALUE_W - GAP, 1.0), END_H))
 		elif node.name == "Switch":
 			_place(node, Vector2(x0, y0), Vector2(SwitchButton.WIDTH, ROW_H))
 		elif node.name.begins_with("Seg"):

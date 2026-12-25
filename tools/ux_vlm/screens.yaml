@@ -122,6 +122,7 @@ screens:
   - scripts/ui/custom_club_date_picker.gd
   - scripts/ui/compact_door_button.gd
   - scripts/ui/custom_club_steps.gd
+  - scripts/ui/manager_profile_copy.gd
   - scripts/ui/custom_club_squad_rows.gd
   - scripts/ui/custom_club_actions.gd
   - scripts/ui/custom_club_draft.gd

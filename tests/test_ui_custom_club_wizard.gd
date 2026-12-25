@@ -160,8 +160,8 @@ func test_colours_stadium_and_academy_controls_write_the_draft() -> void:
 
 
 func _picker_for(path: String) -> ColourPickerPanel:
-	for raw in shell.wizard.form.pickers:
-		var picker := raw as ColourPickerPanel
+	for raw in shell.wizard.form._holders:
+		var picker := (raw as Control).get_node_or_null("ColourPicker") as ColourPickerPanel
 		if picker != null and picker.path == path:
 			return picker
 	return null
@@ -769,6 +769,193 @@ func test_sheet_clears_bands_and_insets_on_wide_and_narrow_layouts() -> void:
 			CustomClubActions.go(draft, step)
 			shell.wizard_flow.refresh()
 			_assert_wizard_layout(shell.wizard, shell.design_vp(), false)
+		shell.wizard_flow.discard()
+
+
+func _note_need(text: String, width: float) -> float:
+	var font := UiTheme.font(&"Body")
+	if font == null:
+		font = ThemeDB.fallback_font
+	var measured := font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, width, 12,
+		-1, TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND)
+	var line_h := maxf(font.get_height(12), 1.0)
+	var lines := maxf(1.0, roundf(measured.y / line_h))
+	var spacing := 3.0
+	var loaded := UiTheme.theme()
+	if loaded != null and loaded.has_constant(&"line_spacing", &"Label"):
+		spacing = float(loaded.get_constant(&"line_spacing", &"Label"))
+	return measured.y + (lines - 1.0) * spacing
+
+
+func test_manager_copy_tables_cover_every_lever_and_personality_control() -> void:
+	for lever in CustomClubSchema.LEVERS:
+		var key := str(lever)
+		assert_true(ManagerProfileCopy.lever_effect(key) != "", "no lever effect for %s" % key)
+		assert_true(ManagerProfileCopy.lever_line(key, true).begins_with("✓ "),
+			"active lever lacks the tick mark")
+		assert_true(ManagerProfileCopy.lever_line(key, false).begins_with("· "),
+			"idle lever lacks the dot mark")
+	for key in CustomClubSchema.PERSONALITY_KEYS:
+		var copy_key := str(key)
+		assert_true(ManagerProfileCopy.slider_note(copy_key, {}) != "", "no note for %s" % copy_key)
+		var ends: Array = ManagerProfileCopy.slider_ends(copy_key)
+		assert_eq(ends.size(), 2, "slider ends for %s" % copy_key)
+		assert_true(str(ends[0]) != "" and str(ends[1]) != "",
+			"empty slider end for %s" % copy_key)
+	for key in ["personality", "mentality", "levers", "trait"]:
+		assert_true(ManagerProfileCopy.explain(key) != "", "no explanation for %s" % key)
+	var guide := ManagerProfileCopy.lever_guide(["mentality", "marking"])
+	assert_eq(guide.size(), CustomClubSchema.LEVERS.size(), "lever guide lost a line")
+	assert_true(str(guide[0]["text"]).begins_with("✓ Mentality — "), "first guide line")
+	assert_eq(guide[0]["tone"], &"text", "active lever tone")
+	assert_true(str(guide[1]["text"]).begins_with("· Press — "), "second guide line")
+	assert_eq(guide[1]["tone"], &"dim", "idle lever tone")
+
+
+func test_patience_copy_follows_match_cadence() -> void:
+	assert_eq(ManagerProfileCopy.low_minutes(), 7, "neutral patience minutes")
+	assert_eq(ManagerProfileCopy.high_minutes(), 17, "maximum patience minutes")
+	assert_eq(ManagerProfileCopy.low_minutes(),
+		roundi(MatchCadence.tactics_gap({"patience": MatchCadence.NEUTRAL_PATIENCE}) / 60.0),
+		"low minutes drifted from MatchCadence")
+	assert_eq(ManagerProfileCopy.high_minutes(),
+		roundi(MatchCadence.tactics_gap({"patience": 1.0}) / 60.0),
+		"high minutes drifted from MatchCadence")
+	for patience in [0.40, 0.52, 0.66, 0.85, 1.0]:
+		var profile := {"patience": patience}
+		var live := roundi(MatchCadence.tactics_gap(profile) / 60.0)
+		var note := ManagerProfileCopy.patience_note(profile)
+		assert_true(note.contains("7 min at 0.52 or below"), note)
+		assert_true(note.contains("rising to 17 min at 1.00"), note)
+		assert_true(note.contains("(now %d min)" % live), note)
+		assert_eq(ManagerProfileCopy.slider_note("patience", profile), note,
+			"patience slider note drifted")
+	assert_eq(ManagerProfileCopy.slider_ends("patience")[0],
+		"%d min" % ManagerProfileCopy.low_minutes(), "patience low end label")
+
+
+func test_preset_matching_tolerates_sets_and_floats_and_clears_on_edit() -> void:
+	var draft := CustomClubDraft.new(example, false)
+	draft.apply_manager("steady_hand")
+	assert_eq(ManagerProfileCopy.preset_match(draft.club["manager"]), "steady_hand",
+		"default preset did not match")
+	var status := ManagerProfileCopy.preset_status(draft.club["manager"])
+	assert_eq(str(status["text"]), "Active preset: Steady Hand — steady hand.", status["text"])
+	assert_eq(status["tone"], &"text", "active status tone")
+	var manager: Dictionary = draft.club["manager"]
+	(manager["levers"] as Array).reverse()
+	assert_eq(ManagerProfileCopy.preset_match(manager), "steady_hand",
+		"reordered levers broke the match")
+	(manager["levers"] as Array).append("width")
+	assert_eq(ManagerProfileCopy.preset_match(manager), "", "an extra lever still matched")
+	manager["levers"] = (ManagerData.DEFAULT["levers"] as Array).duplicate()
+	manager["press_trigger"] = ""
+	assert_eq(ManagerProfileCopy.preset_match(manager), "steady_hand",
+		"empty optional read as set")
+	manager["press_trigger"] = "high"
+	assert_eq(ManagerProfileCopy.preset_match(manager), "",
+		"unexpected optional still matched")
+	draft.apply_manager("high_press")
+	manager = draft.club["manager"]
+	assert_eq(ManagerProfileCopy.preset_match(manager), "high_press", "High Press did not match")
+	var high_status := str(ManagerProfileCopy.preset_status(manager)["text"])
+	assert_eq(high_status, "Active preset: High Press — relentless presser (starts matches with high press trigger and man marking).",
+		high_status)
+	var base_reactive := float(manager["reactive"])
+	manager["reactive"] = base_reactive + 0.005
+	assert_eq(ManagerProfileCopy.preset_match(manager), "high_press",
+		"0.005 tolerance was not allowed")
+	manager["reactive"] = base_reactive + 0.006
+	assert_eq(ManagerProfileCopy.preset_match(manager), "", "0.006 drift still matched")
+	manager["reactive"] = base_reactive
+	manager["press_trigger"] = ""
+	assert_eq(ManagerProfileCopy.preset_match(manager), "",
+		"clearing kickoff press still matched High Press")
+	manager["press_trigger"] = "high"
+	manager["marking"] = ""
+	assert_eq(ManagerProfileCopy.preset_match(manager), "",
+		"clearing kickoff marking still matched High Press")
+	draft.apply_manager("steady_hand")
+	manager = draft.club["manager"]
+	manager["trait"] = "something else"
+	var mix := ManagerProfileCopy.preset_status(manager)
+	assert_eq(str(mix["text"]), "Custom mix — edited from presets.", mix["text"])
+	assert_eq(mix["tone"], &"dim", "custom mix tone")
+	manager["trait"] = "steady hand"
+	manager["risk"] = float(manager["risk"]) - 0.006
+	assert_eq(ManagerProfileCopy.preset_match(manager), "", "a risk edit kept the highlight")
+	manager["risk"] = ManagerData.DEFAULT["risk"]
+	manager["mentality"] = "positive"
+	assert_eq(ManagerProfileCopy.preset_match(manager), "", "a mentality edit kept the highlight")
+
+
+func test_manager_step_shows_copy_ends_lever_guide_and_highlight() -> void:
+	var cases := [[Vector2(1600, 900), false], [Vector2(913, 411), true], [Vector2(411, 914), true]]
+	for item in cases:
+		shell.touch = bool(item[1])
+		shell.size = item[0]
+		var draft := _edit()
+		shell.wizard_flow.press("step:6")
+		assert_eq(draft.step, 6, "Manager step did not open")
+		var form := shell.wizard.form
+		var notes: Array = []
+		var slider_rows: Array = []
+		for row_v in form.rows:
+			var row: Dictionary = row_v
+			if str(row.get("kind", "")) == "note":
+				notes.append(str(row.get("label", "")))
+			elif str(row.get("kind", "")) == "slider":
+				slider_rows.append(row)
+		assert_true(notes.has(ManagerProfileCopy.explain("personality")), "preset copy missing")
+		assert_true(notes.has("Active preset: Steady Hand — steady hand."), "status note missing")
+		assert_true(notes.has(ManagerProfileCopy.explain("mentality")), "mentality copy missing")
+		assert_true(notes.has(ManagerProfileCopy.explain("levers")), "levers copy missing")
+		assert_true(notes.has(ManagerProfileCopy.explain("trait")), "trait copy missing")
+		for line in ManagerProfileCopy.lever_guide(draft.club["manager"]["levers"]):
+			assert_true(notes.has(str(line["text"])), "lever guide line missing: %s" % line["text"])
+		assert_eq(slider_rows.size(), 5, "personality slider count")
+		for row_v in slider_rows:
+			var row: Dictionary = row_v
+			assert_true(str(row.get("low_text", "")) != "" and str(row.get("high_text", "")) != "",
+				"slider %s lost an end label" % row.get("path"))
+		assert_true((form.doors["act:manager=steady_hand"] as SegmentButton).chosen,
+			"active preset not highlighted at %s" % item[0])
+		var form_w := form.size.x
+		for holder_v in form._holders:
+			var holder := holder_v as Control
+			for child in holder.get_children():
+				var node := child as Control
+				assert_gte(node.position.x, -0.5, "%s starts left of form" % node.name)
+				assert_lte(node.position.x + node.size.x, form_w + 0.5,
+					"%s runs off form at %s" % [node.name, item[0]])
+				if node.name == "Note":
+					var label := node as Label
+					assert_eq(label.autowrap_mode, TextServer.AUTOWRAP_WORD_SMART, "note not wrapped")
+					assert_eq(label.text_overrun_behavior, TextServer.OVERRUN_NO_TRIMMING,
+						"note still trims with an ellipsis")
+					assert_gte(label.size.y, _note_need(label.text, label.size.x) - 0.5,
+						"note clipped on %s: %s" % [item[0], label.text])
+				if node.name == "LowEnd" or node.name == "HighEnd":
+					var bar := holder.get_node("Bar") as Control
+					assert_almost_eq(node.position.x, bar.position.x, 0.5, "end x off bar")
+					assert_almost_eq(node.size.x, bar.size.x, 0.5, "end span off bar")
+					assert_gte(node.position.y, bar.position.y + bar.size.y - 0.5,
+						"end label not under the bar")
+					assert_almost_eq(node.size.y, 18.0, 0.5, "end strip height")
+		for i in range(form._holders.size() - 1):
+			var first := form._holders[i] as Control
+			var second := form._holders[i + 1] as Control
+			assert_gte(second.position.y - (first.position.y + first.size.y), 7.5,
+				"stacked rows closer than 8 units at %s" % item[0])
+		if item[0] == Vector2(1600, 900):
+			_tap("act:manager=high_press")
+			assert_true((form.doors["act:manager=high_press"] as SegmentButton).chosen,
+				"High Press did not highlight")
+			assert_false((form.doors["act:manager=steady_hand"] as SegmentButton).chosen,
+				"old preset stayed highlighted")
+			_tap("act:lever=width")
+			assert_false((form.doors["act:manager=high_press"] as SegmentButton).chosen,
+				"editing a lever did not clear the highlight")
 		shell.wizard_flow.discard()
 
 

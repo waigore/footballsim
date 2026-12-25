@@ -236,9 +236,10 @@ func test_accent_uses_the_shared_inline_colour_picker() -> void:
 	_tap("colour:swatch:identity/accent:3")
 	assert_eq(str(draft.read("identity/accent")), "#fdb913", "the accent swatch missed")
 	var picker: ColourPickerPanel = null
-	for raw in shell.comp_wizard.form.pickers:
-		if (raw as ColourPickerPanel).path == "identity/accent":
-			picker = raw
+	for raw in shell.comp_wizard.form._holders:
+		var candidate := (raw as Control).get_node_or_null("ColourPicker") as ColourPickerPanel
+		if candidate != null and candidate.path == "identity/accent":
+			picker = candidate
 	assert_not_null(picker)
 	var sv := picker.get_node("Picker/SV") as Control
 	var sv_rect := sv.get_global_rect()
