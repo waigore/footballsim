@@ -3,7 +3,7 @@ extends RefCounted
 
 
 const SHOOT_XG_WEIGHT := 7.5
-const SHOOT_THRESHOLD := 1.00
+const SHOOT_THRESHOLD := 1.03
 const CLOSE_SHOT_M := 16.0
 
 
