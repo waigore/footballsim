@@ -327,7 +327,7 @@ func _edited_json_drifts(sunday: Dictionary, city: Dictionary) -> void:
 	var slug := str(screen.season.save.slug)
 	var sunday_id := CustomCompetitionInstall.internal_id(str(sunday["id"]))
 	var city_id := CustomCompetitionInstall.internal_id(str(city["id"]))
-	var before := _snapshot(sunday_id, city_id)
+	var before := _competition_rows(sunday_id, city_id)
 	var edited: Dictionary = sunday.duplicate(true)
 	(edited["identity"] as Dictionary)["name"] = "Sunday Premier Edited"
 	CustomCompetitionStore.write(edited)
@@ -339,7 +339,7 @@ func _edited_json_drifts(sunday: Dictionary, city: Dictionary) -> void:
 	var notice := _drift_notice()
 	_expect(notice.contains("Sunday Premier") and notice.contains("edited"),
 		"no competition drift notice: %s" % notice)
-	_expect(_snapshot(sunday_id, city_id) == before,
+	_expect(_competition_rows(sunday_id, city_id) == before,
 		"the edited JSON changed the save's competition data")
 	screen.click("drift:dismiss")
 	_expect(_drift_notice() == "", "DISMISS kept the competition drift notice")
@@ -370,7 +370,7 @@ func _drift_notice() -> String:
 	return str(screen.current_view().get("drift_notice", ""))
 
 
-func _snapshot(sunday_id: String, city_id: String) -> String:
+func _competition_rows(sunday_id: String, city_id: String) -> String:
 	var comps := PLDatabase.rows(
 		"SELECT * FROM competition WHERE id IN (?, ?) ORDER BY id;", [sunday_id, city_id])
 	var clubs := PLDatabase.rows(
