@@ -5,6 +5,9 @@ const TAP_H := 44.0
 const MIN_BTN_W := 28.0
 const SCROLL_DELTA_MIN := 8.0
 const OVERLAP_EPS := 1.5
+const BAND_CLEARANCE_FLOOR := 8.0
+const INNER_INSET_SIDE := 8.0
+const INNER_INSET_VERTICAL := 4.0
 
 const LEAGUE_MODE_MAP := {
 	"hub": "league-hub",
@@ -463,6 +466,64 @@ static func check_scroll_surface(screen_id: String, locator: String, surface: Di
 				screen_id, "unscrollable_panel", locator,
 				"horizontal scroll input moved offset by %.1f (< %.1f)" % [
 					float(surface.get("moved_h", 0.0)), SCROLL_DELTA_MIN]))
+	return out
+
+
+static func check_wizard_band_clearance(screen_id: String, wizard: Control) -> Array:
+	var out: Array = []
+	if wizard == null or not wizard.is_visible_in_tree():
+		return out
+	var sheet := wizard.get("_sheet") as Control
+	var pane := wizard.get("_pane") as Control
+	var form := wizard.get("form") as Control
+	var rail := wizard.get("_rail_box") as Control
+	var prev := wizard.get("_prev") as Control
+	var next := wizard.get("_next") as Control
+	if sheet == null or form == null or rail == null or prev == null or next == null:
+		return out
+	var s := sheet.get_global_rect()
+	var r := rail.get_global_rect()
+	var f := form.get_global_rect()
+	var foot_top := minf(prev.get_global_rect().position.y, next.get_global_rect().position.y)
+	var rail_gap := s.position.y - r.end.y
+	if rail_gap < BAND_CLEARANCE_FLOOR - 0.5:
+		out.append(make_finding(screen_id, "band_clearance", "sheet_rail",
+			"form sheet sits %.1f below the step rail, floor %.1f" % [
+				rail_gap, BAND_CLEARANCE_FLOOR]))
+	var foot_gap := foot_top - s.end.y
+	if foot_gap < BAND_CLEARANCE_FLOOR - 0.5:
+		out.append(make_finding(screen_id, "band_clearance", "sheet_footer",
+			"form sheet ends %.1f above the footer doors, floor %.1f" % [
+				foot_gap, BAND_CLEARANCE_FLOOR]))
+	var wide := bool(wizard.call("wide_layout"))
+	if pane != null and pane.visible:
+		var p := pane.get_global_rect()
+		if not wide and s.position.y - p.end.y < BAND_CLEARANCE_FLOOR - 0.5:
+			out.append(make_finding(screen_id, "band_clearance", "sheet_preview",
+				"form sheet sits %.1f below the preview strip, floor %.1f" % [
+					s.position.y - p.end.y, BAND_CLEARANCE_FLOOR]))
+		if wide and absf(s.position.y - p.position.y) > 1.0:
+			out.append(make_finding(screen_id, "band_clearance", "pane_top",
+				"form sheet top %.1f does not align with preview pane top %.1f" % [
+					s.position.y, p.position.y]))
+		if wide and absf(s.end.y - p.end.y) > 1.0:
+			out.append(make_finding(screen_id, "band_clearance", "pane_bottom",
+				"form sheet bottom %.1f does not align with preview pane bottom %.1f" % [
+					s.end.y, p.end.y]))
+	if s.position.x < 24.0 - 0.5 or s.end.x > wizard.size.x - 24.0 + 0.5:
+		out.append(make_finding(screen_id, "band_clearance", "sheet_margin",
+			"form sheet %.1f..%.1f escapes the 24-unit outer margin on %.1f" % [
+				s.position.x, s.end.x, wizard.size.x]))
+	var side_gap := minf(f.position.x - s.position.x, s.end.x - f.end.x)
+	if side_gap < INNER_INSET_SIDE - 0.5:
+		out.append(make_finding(screen_id, "band_clearance", "form_inset_side",
+			"form sits %.1f inside the sheet left/right, floor %.1f" % [
+				side_gap, INNER_INSET_SIDE]))
+	var vert_gap := minf(f.position.y - s.position.y, s.end.y - f.end.y)
+	if vert_gap < INNER_INSET_VERTICAL - 0.5:
+		out.append(make_finding(screen_id, "band_clearance", "form_inset_vertical",
+			"form sits %.1f inside the sheet top/bottom, floor %.1f" % [
+				vert_gap, INNER_INSET_VERTICAL]))
 	return out
 
 
