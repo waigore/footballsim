@@ -306,11 +306,14 @@ func settle(wide: float) -> void:
 	if _card == null:
 		return
 	var card_y := ROW_H + GAP
+	var narrow_form := bool(form.call("narrow"))
+	_cols = 4 if narrow_form else 8
+	_rows = 4 if _cols == 4 else 2
 	var inner_x := PAD
 	var inner_w := maxf(wide - 2.0 * PAD, 1.0)
-	var y := card_y + PAD
+	var y := PAD
 	_card.position = Vector2(0.0, card_y)
-	_card.size = Vector2(wide, panel_height(_cols == 4))
+	_card.size = Vector2(wide, panel_height(narrow_form))
 	_put(_sv, Vector2(inner_x, y), Vector2(inner_w, SV_H))
 	y += SV_H + 6.0
 	_hue_tex_rect = Rect2(inner_x, y, inner_w, HUE_H)
