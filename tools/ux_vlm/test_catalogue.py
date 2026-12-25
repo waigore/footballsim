@@ -565,7 +565,11 @@ def _check_spacing_floors(rubrics: list[dict]) -> None:
         _assert(floor in spacing, f"the spacing rubric lost the {floor!r} floor: {spacing}")
     for failure in ("sitting on the scoreline", "hint touching",
                     "shorter than the text it paints", "collide",
-                    "vertically centered", "high or low in its plate"):
+                    "vertically centered", "high or low in its plate",
+                    "text input value", "placeholder", "caret",
+                    "search dropdown result row", "empty-state note",
+                    "single-line non-match row/cell label",
+                    "desktop, touch, and scaled display sizes"):
         _assert(failure in spacing, f"the spacing rubric lost the {failure!r} failure")
     _assert(
         "match overlay" in spacing and "out of the floors" in spacing,
