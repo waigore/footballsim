@@ -34,6 +34,12 @@ func test_geometry_primitives() -> void:
 	assert_eq(scaled.size(), 2)
 	assert_eq(scaled[0], Vector2(20.0, 0.0))
 	assert_eq(scaled[1], Vector2(100.0, 80.0))
+	var mirrored := LogoGeometry.mirror_x([Vector2(0.2, 0.3), Vector2(0.4, 0.5)])
+	assert_eq(mirrored.size(), 2)
+	assert_almost_eq((mirrored[0] as Vector2).x, 0.8, 0.001)
+	var sym := LogoGeometry.symmetric_poly([Vector2(0.2, 0.2), Vector2(0.5, 0.1)])
+	assert_eq(sym.size(), 3)
+	assert_almost_eq((sym[2] as Vector2).x, 0.8, 0.001)
 
 
 func test_arsenal_and_man_utd_bespoke_samples() -> void:

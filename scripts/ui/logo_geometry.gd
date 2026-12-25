@@ -162,6 +162,26 @@ static func band_polys(pattern: String) -> Array:
 	return out
 
 
+static func mirror_x(pts: Array, axis: float = 0.5) -> Array:
+	var out: Array = []
+	for p in pts:
+		var v := _vec(p)
+		out.append(Vector2(2.0 * axis - v.x, v.y))
+	return out
+
+
+static func symmetric_poly(left_half: Array, axis: float = 0.5) -> Array:
+	var out: Array = []
+	for p in left_half:
+		out.append(_vec(p))
+	for i in range(left_half.size() - 1, -1, -1):
+		var v := _vec(left_half[i])
+		var mirrored := Vector2(2.0 * axis - v.x, v.y)
+		if (out[out.size() - 1] as Vector2).distance_to(mirrored) > 0.0001:
+			out.append(mirrored)
+	return out
+
+
 static func _vec(v: Variant) -> Vector2:
 	if v is Vector2:
 		return v

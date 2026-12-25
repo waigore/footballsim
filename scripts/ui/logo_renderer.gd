@@ -73,7 +73,45 @@ static func _compile_layers(layers: Array, box: Vector2, side: float, ox: float,
 					"bold": bool(layer.get("bold", true)),
 					"rot": deg_to_rad(float(layer.get("rot", 0.0))),
 				})
+		elif t == "arc_text":
+			_compile_arc_text(compiled, layer, side, ox, oy)
 	return compiled
+
+
+static func _compile_arc_text(
+	compiled: Array, layer: Dictionary, side: float, ox: float, oy: float
+) -> void:
+	var text := str(layer.get("text", ""))
+	var count := text.length()
+	if count == 0:
+		return
+	var cx := ox + float(layer.get("cx", 0.5)) * side
+	var cy := oy + float(layer.get("cy", 0.5)) * side
+	var r := float(layer.get("r", 0.36)) * side
+	var start_deg := float(layer.get("start_deg", -140.0))
+	var end_deg := float(layer.get("end_deg", -40.0))
+	var inward := bool(layer.get("inward", false))
+	var px := maxi(6, int(round(float(layer.get("size", 0.09)) * side)))
+	var color := _color(layer.get("color", "#ffffff"), float(layer.get("alpha", 1.0)))
+	var bold := bool(layer.get("bold", true))
+	var glyph_box := Vector2(float(px) * 1.15, float(px) * 1.35)
+	for i in range(count):
+		var frac := 0.5 if count == 1 else float(i) / float(count - 1)
+		var deg := lerpf(start_deg, end_deg, frac)
+		var rad := deg_to_rad(deg)
+		var gx := cx + cos(rad) * r
+		var gy := cy + sin(rad) * r
+		var rot := rad + (PI * 0.5 if not inward else -PI * 0.5)
+		compiled.append({
+			"node": "text",
+			"text": text.substr(i, 1),
+			"pos": Vector2(gx - glyph_box.x * 0.5, gy - glyph_box.y * 0.5),
+			"size": glyph_box,
+			"px": px,
+			"color": color,
+			"bold": bold,
+			"rot": rot,
+		})
 
 
 static func _compile_poly(compiled: Array, layer: Dictionary, box: Vector2, side: float) -> void:

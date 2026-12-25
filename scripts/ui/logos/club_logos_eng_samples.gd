@@ -103,40 +103,43 @@ static func _man_utd() -> Dictionary:
 	var red := "#da291c"
 	var gold := "#fbe122"
 	var ink := "#161616"
-	var top_curl := LogoGeometry.bezier_path([
-		[Vector2(0.37, 0.17), Vector2(0.43, 0.08), Vector2(0.57, 0.08), Vector2(0.63, 0.17)],
-		[Vector2(0.63, 0.17), Vector2(0.37, 0.17)],
-	], 10)
-	var bot_curl := LogoGeometry.bezier_path([
-		[Vector2(0.38, 0.85), Vector2(0.44, 0.93), Vector2(0.56, 0.93), Vector2(0.62, 0.85)],
-		[Vector2(0.62, 0.85), Vector2(0.38, 0.85)],
-	], 10)
-	var top_banner := LogoGeometry.bezier_path([
-		[Vector2(0.08, 0.34), Vector2(0.18, 0.09), Vector2(0.82, 0.09), Vector2(0.92, 0.34)],
-		[Vector2(0.92, 0.34), Vector2(0.86, 0.45), Vector2(0.80, 0.43)],
-		[Vector2(0.80, 0.43), Vector2(0.70, 0.24), Vector2(0.30, 0.24), Vector2(0.20, 0.43)],
-		[Vector2(0.20, 0.43), Vector2(0.14, 0.45), Vector2(0.08, 0.34)],
-	], 12)
-	var bot_banner := LogoGeometry.bezier_path([
-		[Vector2(0.16, 0.61), Vector2(0.28, 0.76), Vector2(0.72, 0.76), Vector2(0.84, 0.61)],
-		[Vector2(0.84, 0.61), Vector2(0.90, 0.67), Vector2(0.88, 0.75)],
-		[Vector2(0.88, 0.75), Vector2(0.74, 0.92), Vector2(0.26, 0.92), Vector2(0.12, 0.75)],
-		[Vector2(0.12, 0.75), Vector2(0.10, 0.67), Vector2(0.16, 0.61)],
-	], 12)
+	var top_curl := LogoGeometry.symmetric_poly(LogoGeometry.bezier_path([
+		[Vector2(0.36, 0.14), Vector2(0.39, 0.06), Vector2(0.46, 0.04), Vector2(0.50, 0.04)],
+	], 8))
+	var bot_curl := LogoGeometry.symmetric_poly(LogoGeometry.bezier_path([
+		[Vector2(0.38, 0.87), Vector2(0.41, 0.94), Vector2(0.46, 0.96), Vector2(0.50, 0.96)],
+	], 8))
+	var scroll_left := [
+		Vector2(0.06, 0.28), Vector2(0.14, 0.21), Vector2(0.18, 0.26), Vector2(0.10, 0.33),
+	]
+	var scroll_right := LogoGeometry.mirror_x(scroll_left)
+	var top_outer := LogoGeometry.arc(0.50, 0.52, 0.435, -155.0, -25.0, 28)
+	var top_inner := LogoGeometry.arc(0.50, 0.52, 0.285, -25.0, -155.0, 28)
+	var top_banner: Array = []
+	top_banner.append_array(top_outer)
+	top_banner.append_array(top_inner)
+	var bot_outer := LogoGeometry.arc(0.50, 0.49, 0.435, 30.0, 150.0, 28)
+	var bot_inner := LogoGeometry.arc(0.50, 0.49, 0.285, 150.0, 30.0, 28)
+	var bot_banner: Array = []
+	bot_banner.append_array(bot_outer)
+	bot_banner.append_array(bot_inner)
 	var layers: Array = [
-		{"t": "poly", "pts": top_curl, "fill": gold, "stroke": ink, "stroke_w": 0.012},
-		{"t": "poly", "pts": bot_curl, "fill": gold, "stroke": ink, "stroke_w": 0.012},
-		{"t": "poly", "pts": top_banner, "fill": gold, "stroke": ink, "stroke_w": 0.016},
+		{"t": "poly", "pts": top_curl, "fill": gold, "stroke": ink, "stroke_w": 0.014},
+		{"t": "poly", "pts": bot_curl, "fill": gold, "stroke": ink, "stroke_w": 0.014},
+		{"t": "poly", "pts": scroll_left, "fill": gold, "stroke": ink, "stroke_w": 0.012},
+		{"t": "poly", "pts": scroll_right, "fill": gold, "stroke": ink, "stroke_w": 0.012},
+		{"t": "poly", "pts": top_banner, "fill": gold, "stroke": ink, "stroke_w": 0.018},
 		{"t": "poly", "pts": top_banner, "fill": red, "stroke": gold, "stroke_w": 0.014},
-		{"t": "poly", "pts": bot_banner, "fill": gold, "stroke": ink, "stroke_w": 0.016},
+		{"t": "poly", "pts": bot_banner, "fill": gold, "stroke": ink, "stroke_w": 0.018},
 		{"t": "poly", "pts": bot_banner, "fill": red, "stroke": gold, "stroke_w": 0.014},
 		{
-			"t": "text", "text": "MANCHESTER", "cx": 0.50, "cy": 0.215, "w": 0.62, "h": 0.12,
-			"size": 0.072, "color": gold, "bold": true,
+			"t": "arc_text", "text": "MANCHESTER", "cx": 0.50, "cy": 0.52, "r": 0.362,
+			"start_deg": -142.0, "end_deg": -38.0, "size": 0.095, "color": gold, "bold": true,
 		},
 		{
-			"t": "text", "text": "UNITED", "cx": 0.50, "cy": 0.815, "w": 0.48, "h": 0.13,
-			"size": 0.095, "color": gold, "bold": true,
+			"t": "arc_text", "text": "UNITED", "cx": 0.50, "cy": 0.49, "r": 0.362,
+			"start_deg": 124.0, "end_deg": 56.0, "size": 0.105, "color": gold,
+			"bold": true, "inward": true,
 		},
 	]
 	_append_football(layers, 0.12, 0.535, 0.075)
