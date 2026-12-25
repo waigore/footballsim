@@ -1,0 +1,123 @@
+class_name CustomClubFormParts
+extends RefCounted
+
+
+static func caption(holder: Control, node_name: String, text: String, tone: StringName,
+		px: int) -> Label:
+	var label := Label.new()
+	label.name = node_name
+	label.text = text
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	label.add_theme_font_size_override("font_size", px)
+	label.add_theme_color_override("font_color", UiTheme.color(tone))
+	if tone == &"gold":
+		label.add_theme_font_override("font", UiTheme.bold())
+	holder.add_child(label)
+	return label
+
+
+static func nudge(holder: Control, doors: Dictionary, node_name: String, text: String,
+		id: String) -> void:
+	var door := CompactDoorButton.new()
+	door.name = node_name
+	door.setup(text)
+	door.set_compact(true)
+	holder.add_child(door)
+	doors[id] = door
+
+
+static func field(holder: Control, doors: Dictionary, row: Dictionary, id: String) -> void:
+	var focused := bool(row.get("focused", false))
+	var panel := Panel.new()
+	panel.name = "Field"
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var base := UiTheme.box(&"Panel", &"panel")
+	if base != null:
+		var box := base.duplicate() as StyleBoxFlat
+		box.set_border_width_all(2 if focused else 1)
+		box.border_color = UiTheme.color(&"gold") if focused else UiTheme.color(&"border")
+		panel.add_theme_stylebox_override("panel", box)
+	holder.add_child(panel)
+	if row.has("swatch"):
+		var chip := ColorRect.new()
+		chip.name = "Swatch"
+		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		chip.color = Color.from_string(str(row["swatch"]), UiTheme.color(&"dim"))
+		panel.add_child(chip)
+	var shown: String = str(row.get("value", "")) + ("▏" if focused else "")
+	var value := caption(panel, "Value", shown, &"text", 14)
+	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if id != "":
+		doors[id] = panel
+
+
+static func lay_field(panel: Control) -> void:
+	var inset := 0.0
+	if panel.has_node("Swatch"):
+		var chip := panel.get_node("Swatch") as Control
+		place(chip, Vector2(8.0, 8.0), Vector2(28.0, panel.size.y - 16.0))
+		inset = 40.0
+	place(panel.get_node("Value") as Control, Vector2(inset, 0.0),
+		Vector2(maxf(panel.size.x - inset, 1.0), panel.size.y))
+
+
+static func fill_special(holder: Control, form: Control, row: Dictionary) -> bool:
+	var kind := str(row.get("kind", ""))
+	if kind == "summary":
+		caption(holder, "Value", str(row.get("value", "")), &"text", 13)
+		return true
+	if kind == "seed_row":
+		caption(holder, "InlineLabel", str(row.get("label", "Seed")), &"soft", 13)
+		field(holder, form.doors, row, "edit:" + str(row["path"]))
+		var shuffle := DoorButton.new()
+		shuffle.name = "Shuffle"
+		shuffle.setup("SHUFFLE", DoorButton.PLAIN)
+		shuffle.add_theme_font_size_override("font_size", 12)
+		holder.add_child(shuffle)
+		form.doors["act:shuffle"] = shuffle
+		return true
+	if kind == "actions_row":
+		var options: Array = row.get("options", [])
+		for i in range(options.size()):
+			var spec: Dictionary = options[i]
+			var door := DoorButton.new()
+			door.name = "Act%d" % i
+			door.setup(str(spec["label"]), DoorButton.DANGER if bool(spec.get("danger", false)) \
+				else DoorButton.PLAIN)
+			door.add_theme_font_size_override("font_size", 13)
+			holder.add_child(door)
+			form.doors[str(spec["id"])] = door
+		return true
+	return false
+
+
+static func lay_special(holder: Control, kind: String, wide: float, y0: float) -> bool:
+	if kind == "summary":
+		place(holder.get_node("Value") as Control, Vector2(0.0, y0), Vector2(wide, 44.0))
+		return true
+	if kind == "seed_row":
+		place(holder.get_node("InlineLabel") as Control, Vector2(0.0, y0), Vector2(46.0, 44.0))
+		var shuffle := holder.get_node("Shuffle") as Control
+		var shuffle_w := maxf(96.0, shuffle.get_combined_minimum_size().x)
+		place(shuffle, Vector2(wide - shuffle_w, y0), Vector2(shuffle_w, 44.0))
+		var panel := holder.get_node("Field") as Control
+		place(panel, Vector2(54.0, y0), Vector2(maxf(wide - 54.0 - 8.0 - shuffle_w, 1.0), 44.0))
+		lay_field(panel)
+		return true
+	if kind == "actions_row":
+		var count := holder.get_child_count()
+		if count <= 0:
+			return true
+		var each := (wide - 8.0 * float(count - 1)) / float(count)
+		for i in range(count):
+			place(holder.get_child(i) as Control, Vector2(float(i) * (each + 8.0), y0),
+				Vector2(each, 44.0))
+		return true
+	return false
+
+
+static func place(node: Control, at: Vector2, extent: Vector2) -> void:
+	node.position = at
+	node.size = extent

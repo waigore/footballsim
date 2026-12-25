@@ -11,6 +11,7 @@ const NUDGE_W := 44.0
 const VALUE_W := 56.0
 const CHAR_W := 6.6
 const LINE_H := 18.0
+const PIN_MIN_H := 360.0
 const TONES := {&"danger": &"danger", &"ok": &"live", &"dim": &"dim"}
 const LABELLED := ["text", "cycle", "stepper", "slider", "toggle", "info"]
 
@@ -20,6 +21,10 @@ var sliders: Dictionary = {}
 var scroll := 0.0
 var _content_h := 0.0
 var _hover := ""
+var _holders: Array = []
+var _pin_h := 0.0
+var _scroll_clip: Control = null
+var _thumb: ColorRect = null
 
 var content_height: float:
 	get:
@@ -41,13 +46,30 @@ func _init() -> void:
 	clip_contents = true
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	theme = UiTheme.theme()
+	_scroll_clip = Control.new()
+	_scroll_clip.name = "ScrollArea"
+	_scroll_clip.clip_contents = true
+	_scroll_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_scroll_clip)
+	_thumb = ColorRect.new()
+	_thumb.name = "ScrollThumb"
+	_thumb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var tint := UiTheme.color(&"soft")
+	tint.a = 0.65
+	_thumb.color = tint
+	_thumb.z_index = 30
+	_thumb.visible = false
+	add_child(_thumb)
 
 
 func show_rows(next: Array) -> void:
 	rows = next
-	for child in get_children():
-		remove_child(child)
-		child.queue_free()
+	for holder in _holders:
+		if is_instance_valid(holder):
+			var node := holder as Node
+			node.get_parent().remove_child(node)
+			node.queue_free()
+	_holders.clear()
 	doors.clear()
 	sliders.clear()
 	_hover = ""
@@ -55,7 +77,8 @@ func show_rows(next: Array) -> void:
 		var holder := Control.new()
 		holder.name = "Row%d" % i
 		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(holder)
+		_scroll_clip.add_child(holder)
+		_holders.append(holder)
 		_fill(holder, rows[i] as Dictionary)
 	settle()
 
@@ -64,30 +87,35 @@ func _fill(holder: Control, row: Dictionary) -> void:
 	var kind := str(row.get("kind", ""))
 	var path := str(row.get("path", ""))
 	if kind == "head":
-		_caption(holder, "Head", str(row["label"]), &"gold", 15)
+		CustomClubFormParts.caption(holder, "Head", str(row["label"]), &"gold", 15)
 		return
 	if kind == "note":
-		var line := _caption(holder, "Note", str(row["label"]), TONES.get(row.get("tone"), &"dim"), 12)
+		var line := CustomClubFormParts.caption(holder, "Note", str(row["label"]),
+			TONES.get(row.get("tone"), &"dim"), 12)
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		return
+	if CustomClubFormParts.fill_special(holder, self, row):
+		return
 	if LABELLED.has(kind) or kind == "segments":
-		_caption(holder, "Label", str(row.get("label", "")), &"soft", 13)
+		CustomClubFormParts.caption(holder, "Label", str(row.get("label", "")), &"soft", 13)
 	if kind == "text":
-		_field(holder, row, "edit:" + path)
+		CustomClubFormParts.field(holder, doors, row, "edit:" + path)
 	elif kind == "cycle" or kind == "stepper":
 		var verbs: Array = ["prev", "next"] if kind == "cycle" else ["dec", "inc"]
-		_nudge(holder, "Less", "‹" if kind == "cycle" else "−", "%s:%s" % [verbs[0], path])
+		CustomClubFormParts.nudge(holder, doors, "Less", "‹" if kind == "cycle" else "−",
+			"%s:%s" % [verbs[0], path])
 		var tap: String = "edit:" + path if bool(row.get("editable", false)) else \
 			("%s:%s" % [verbs[1], path] if kind == "cycle" else "")
-		_field(holder, row, tap)
-		_nudge(holder, "More", "›" if kind == "cycle" else "+", "%s:%s" % [verbs[1], path])
+		CustomClubFormParts.field(holder, doors, row, tap)
+		CustomClubFormParts.nudge(holder, doors, "More", "›" if kind == "cycle" else "+",
+			"%s:%s" % [verbs[1], path])
 	elif kind == "slider":
 		var bar := VolumeSlider.new()
 		bar.name = "Bar"
 		bar.set_value(float(row["unit"]))
 		holder.add_child(bar)
 		sliders[path] = bar
-		_caption(holder, "Value", str(row["value"]), &"text", 13)
+		CustomClubFormParts.caption(holder, "Value", str(row["value"]), &"text", 13)
 	elif kind == "toggle":
 		var switch := SwitchButton.new()
 		switch.name = "Switch"
@@ -95,7 +123,7 @@ func _fill(holder: Control, row: Dictionary) -> void:
 		holder.add_child(switch)
 		doors[str(row["id"])] = switch
 	elif kind == "info":
-		_caption(holder, "Value", str(row["value"]), &"text", 13)
+		CustomClubFormParts.caption(holder, "Value", str(row["value"]), &"text", 13)
 	elif kind == "segments":
 		for i in range(row["options"].size()):
 			var spec: Dictionary = row["options"][i]
@@ -121,56 +149,6 @@ func _fill(holder: Control, row: Dictionary) -> void:
 		doors[str(row["id"])] = door
 
 
-func _caption(holder: Control, node_name: String, text: String, tone: StringName,
-		px: int) -> Label:
-	var label := Label.new()
-	label.name = node_name
-	label.text = text
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	label.add_theme_font_size_override("font_size", px)
-	label.add_theme_color_override("font_color", UiTheme.color(tone))
-	if tone == &"gold":
-		label.add_theme_font_override("font", UiTheme.bold())
-	holder.add_child(label)
-	return label
-
-
-func _nudge(holder: Control, node_name: String, text: String, id: String) -> void:
-	var door := CompactDoorButton.new()
-	door.name = node_name
-	door.setup(text)
-	door.set_compact(true)
-	holder.add_child(door)
-	doors[id] = door
-
-
-func _field(holder: Control, row: Dictionary, id: String) -> void:
-	var focused := bool(row.get("focused", false))
-	var panel := Panel.new()
-	panel.name = "Field"
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var base := UiTheme.box(&"Panel", &"panel")
-	if base != null:
-		var box := base.duplicate() as StyleBoxFlat
-		box.set_border_width_all(2 if focused else 1)
-		box.border_color = UiTheme.color(&"gold") if focused else UiTheme.color(&"border")
-		panel.add_theme_stylebox_override("panel", box)
-	holder.add_child(panel)
-	if row.has("swatch"):
-		var chip := ColorRect.new()
-		chip.name = "Swatch"
-		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		chip.color = Color.from_string(str(row["swatch"]), UiTheme.color(&"dim"))
-		panel.add_child(chip)
-	var shown: String = str(row.get("value", "")) + ("▏" if focused else "")
-	var value := _caption(panel, "Value", shown, &"text", 14)
-	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	if id != "":
-		doors[id] = panel
-
-
 func narrow() -> bool:
 	return size.x < NARROW
 
@@ -186,6 +164,8 @@ func row_height(row: Dictionary, wide: float) -> float:
 		var count: int = row["options"].size()
 		var lines := ceili(float(count) / float(per_line_segments(wide)))
 		return CAPTION_H + float(lines) * (ROW_H + GAP) - GAP
+	if kind == "summary" or kind == "seed_row" or kind == "actions_row":
+		return ROW_H
 	if LABELLED.has(kind) and narrow():
 		return CAPTION_H + ROW_H
 	return ROW_H
@@ -197,18 +177,38 @@ static func per_line_segments(wide: float) -> int:
 
 func settle() -> void:
 	var wide := size.x
-	var y := 0.0
-	var bottom := 0.0
+	var pin_mode := size.y >= PIN_MIN_H \
+		and rows.any(func(row): return bool((row as Dictionary).get("pin", false)))
+	var pin_y := 0.0
+	var scroll_y := 0.0
+	var scroll_bottom := 0.0
 	for i in range(rows.size()):
-		var holder := get_child(i) as Control
-		var tall := row_height(rows[i] as Dictionary, wide)
-		holder.set_meta("rest_y", y)
-		holder.position = Vector2(0.0, y)
+		var row: Dictionary = rows[i]
+		var holder := _holders[i] as Control
+		var tall := row_height(row, wide)
+		var pin := pin_mode and bool(row.get("pin", false))
+		var target: Node = self if pin else _scroll_clip
+		if holder.get_parent() != target:
+			holder.get_parent().remove_child(holder)
+			target.add_child(holder)
+		holder.z_index = 10 if pin else 0
+		var rest := 0.0
+		if pin:
+			rest = pin_y
+			pin_y += tall + GAP
+		else:
+			rest = scroll_y
+			scroll_y += tall + GAP
+			scroll_bottom = maxf(scroll_bottom, rest + tall)
+		holder.set_meta("rest_y", rest)
+		holder.set_meta("pinned", pin)
+		holder.position = Vector2(0.0, rest)
 		holder.size = Vector2(wide, tall)
-		_lay_row(holder, rows[i] as Dictionary, wide, tall)
-		bottom = maxf(bottom, y + tall)
-		y += tall + GAP
-	_content_h = bottom
+		_lay_row(holder, row, wide, tall)
+	_pin_h = pin_y if pin_mode else 0.0
+	_scroll_clip.position = Vector2(0.0, _pin_h)
+	_scroll_clip.size = Vector2(wide, maxf(size.y - _pin_h, 1.0))
+	_content_h = _pin_h + scroll_bottom
 	scroll = clampf(scroll, 0.0, max_scroll())
 	_shift()
 
@@ -222,7 +222,14 @@ func _nudge_width(holder: Control, node_name: String) -> float:
 
 func _lay_row(holder: Control, row: Dictionary, wide: float, tall: float) -> void:
 	var kind := str(row.get("kind", ""))
-	var x0: float = 0.0 if narrow() else wide * LABEL_SHARE
+	if kind == "summary":
+		var value := holder.get_node("Value") as Label
+		value.text = str(row.get("compact", row.get("value", ""))) if narrow() \
+			else str(row.get("value", ""))
+	if CustomClubFormParts.lay_special(holder, kind, wide, 0.0):
+		return
+	var x0: float = 0.0 if narrow() or not (LABELLED.has(kind) or kind == "segments") \
+		else wide * LABEL_SHARE
 	var y0: float = CAPTION_H if narrow() and LABELLED.has(kind) else 0.0
 	var cw := wide - x0
 	var less_w := _nudge_width(holder, "Less")
@@ -245,7 +252,7 @@ func _lay_row(holder: Control, row: Dictionary, wide: float, tall: float) -> voi
 			var fx: float = x0 + (less_w + GAP if nudged else 0.0)
 			_place(node, Vector2(fx, y0), Vector2(maxf(wide - fx - (more_w + GAP if nudged
 				else 0.0), 1.0), ROW_H))
-			_lay_field(node)
+			CustomClubFormParts.lay_field(node)
 		elif node.name == "Bar":
 			_place(node, Vector2(x0, y0), Vector2(maxf(cw - VALUE_W - GAP, 1.0), ROW_H))
 			(node as VolumeSlider).settle()
@@ -268,16 +275,6 @@ static func _place(node: Control, at: Vector2, extent: Vector2) -> void:
 	node.size = extent
 
 
-static func _lay_field(panel: Control) -> void:
-	var inset := 0.0
-	if panel.has_node("Swatch"):
-		var chip := panel.get_node("Swatch") as Control
-		_place(chip, Vector2(8.0, 8.0), Vector2(28.0, panel.size.y - 16.0))
-		inset = 40.0
-	_place(panel.get_node("Value") as Control, Vector2(inset, 0.0),
-		Vector2(maxf(panel.size.x - inset, 1.0), panel.size.y))
-
-
 func max_scroll() -> float:
 	return maxf(content_height - size.y, 0.0)
 
@@ -288,17 +285,64 @@ func scroll_by(dy: float) -> void:
 
 
 func _shift() -> void:
-	for child in get_children():
-		var node := child as Control
-		node.position.y = float(node.get_meta("rest_y", 0.0)) - scroll
+	for i in range(_holders.size()):
+		var node := _holders[i] as Control
+		var pinned := bool(node.get_meta("pinned", false))
+		node.position.y = float(node.get_meta("rest_y", 0.0)) - (0.0 if pinned else scroll)
+	_update_thumb()
+
+
+func _update_thumb() -> void:
+	if _thumb == null:
+		return
+	var m := max_scroll()
+	if m <= 0.0:
+		_thumb.visible = false
+		return
+	var view_h := maxf(size.y - _pin_h, 1.0)
+	var raw := maxf(_content_h - _pin_h, view_h)
+	var track_y := _pin_h + 4.0
+	var track_h := maxf(size.y - _pin_h - 8.0, 1.0)
+	var thumb_h := clampf(track_h * view_h / raw, 18.0, track_h)
+	_thumb.visible = true
+	_thumb.position = Vector2(maxf(size.x - 5.0, 0.0),
+		track_y + (track_h - thumb_h) * (scroll / m))
+	_thumb.size = Vector2(3.0, thumb_h)
+
+
+func reveal_door(id: String) -> void:
+	var node := doors.get(id, null) as Control
+	if node == null:
+		return
+	var holder: Node = node
+	while holder != null and holder.get_parent() != _scroll_clip:
+		holder = holder.get_parent()
+	if holder == null:
+		return
+	var row_holder := holder as Control
+	var top := float(row_holder.get_meta("rest_y", 0.0))
+	var bottom := top + row_holder.size.y
+	var view_h := maxf(size.y - _pin_h, 1.0)
+	var want := scroll
+	if bottom > scroll + view_h:
+		want = bottom - view_h + 8.0
+	elif top < scroll:
+		want = top
+	scroll = clampf(want, 0.0, max_scroll())
+	_shift()
 
 
 func button_at(p: Vector2) -> String:
 	if not get_global_rect().has_point(p):
 		return ""
 	for id in doors.keys():
-		if (doors[id] as Control).get_global_rect().has_point(p):
-			return str(id)
+		var node := doors[id] as Control
+		if not node.visible or not node.get_global_rect().has_point(p):
+			continue
+		if _scroll_clip.is_ancestor_of(node) \
+				and not _scroll_clip.get_global_rect().has_point(p):
+			continue
+		return str(id)
 	return ""
 
 
@@ -316,7 +360,10 @@ func visible_doors() -> Array:
 	var out: Array = []
 	for id in doors.keys():
 		var node := doors[id] as Control
-		if get_global_rect().encloses(node.get_global_rect()):
+		var visible := get_global_rect().encloses(node.get_global_rect())
+		if _scroll_clip.is_ancestor_of(node):
+			visible = _scroll_clip.get_global_rect().encloses(node.get_global_rect())
+		if visible:
 			out.append({"id": str(id), "node": node})
 	return out
 
