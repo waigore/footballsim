@@ -58,6 +58,8 @@ var _story_text: Label = null
 var _captions: Array = []
 var _headline_heads: Array = []
 var _headlines: Array = []
+var _head_hovers: Array = []
+var _head_hits: Array = []
 var _pools := {"head_label": [], "head_rule": [], "note": [], "result": [], "play": []}
 
 
@@ -112,6 +114,7 @@ func settle(items: Array, vp: Vector2) -> void:
 	BoardPool.hide_tail(_captions, 0)
 	var used := {"head": 0, "result": 0, "play": 0, "note": 0, "story": 0,
 		"hl_head": 0, "headline": 0}
+	_head_hits.clear()
 	_settle_header()
 	var places := LeagueReportSheet.columns(vp)
 	var strip_items: Array = []
@@ -123,8 +126,11 @@ func settle(items: Array, vp: Vector2) -> void:
 		var rect: Rect2 = item["rect"]
 		match str(item.get("kind", "")):
 			"league_head":
-				ReportRows.league_head(_leaf("head_label", used["head"], "Head", HEAD_LABEL_SIZE,
-					&"gold"), _rule(used["head"]), rect, item)
+				var head_index := int(used["head"])
+				ReportRows.league_head(_leaf("head_label", head_index, "Head", HEAD_LABEL_SIZE,
+					&"gold"), _rule(head_index), rect, item)
+				LeagueHeadHover.place(self, _head_hovers, head_index, rect,
+					bool(item.get("clickable", false)), _head_hits)
 				used["head"] += 1
 			"result":
 				ReportRows.result(_panel("result", used["result"]), rect, item, _interest(), names)
@@ -153,6 +159,8 @@ func settle(items: Array, vp: Vector2) -> void:
 		_story_pill.visible = false
 	BoardPool.hide_tail(_pool("head_label"), used["head"])
 	BoardPool.hide_tail(_pool("head_rule"), used["head"])
+	for i in range(int(used["head"]), _head_hovers.size()):
+		(_head_hovers[i] as Control).visible = false
 	BoardPool.hide_tail(_pool("note"), used["note"])
 	BoardPool.hide_tail(_pool("result"), used["result"])
 	BoardPool.hide_tail(_pool("play"), used["play"])
@@ -242,6 +250,10 @@ func _event_room(rect: Rect2, doors: Array) -> float:
 			continue
 		return maxf(chip.position.x - rect.position.x - 8.0, 0.0)
 	return maxf(rect.size.x - 8.0, 0.0)
+
+
+func set_mouse(p: Vector2) -> void:
+	LeagueHeadHover.move(_head_hits, p)
 
 
 func _leaf(kind: String, index: int, node_name: String, px: int, ink: StringName) -> Label:

@@ -10,6 +10,7 @@ static func build(screen: Object, state: Dictionary) -> Dictionary:
 
 static func _roundup(screen: Object, state: Dictionary) -> Dictionary:
 	var stories := MatchStorylines.roundup(screen.state.roundup)
+	var doors := LeagueCompDoors.doors(screen)
 	var reports: Array = []
 	var first: Dictionary = screen.state.roundup[0]
 	var day := str(first["fixture"]["kickoff"]) if first.has("fixture") else ""
@@ -17,6 +18,7 @@ static func _roundup(screen: Object, state: Dictionary) -> Dictionary:
 	for raw in screen.state.roundup:
 		var report: Dictionary = (raw as Dictionary).duplicate(true)
 		var fx: Dictionary = report.get("fixture", {})
+		fx["comp_door"] = str(doors.get(str(fx.get("competition_id", "")), ""))
 		var kick := str(fx.get("kickoff", ""))
 		if kick > last:
 			last = kick

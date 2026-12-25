@@ -8,6 +8,8 @@ static func league_head(label: Label, rule: Panel, rect: Rect2, item: Dictionary
 	var day := str(item.get("day", ""))
 	if day != "":
 		text = "%s  ·  %s" % [text, FixtureCalendar.day_label(day)]
+	if bool(item.get("clickable", false)):
+		text += "  ›"
 	var bold := UiTheme.bold()
 	label.add_theme_color_override("font_color", UiTheme.color(&"gold"))
 	var base: float = rect.position.y + ChromeRhythm.ascent(bold, ReportChrome.HEAD_LABEL_SIZE) + 2.0

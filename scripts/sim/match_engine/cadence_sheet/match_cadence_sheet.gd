@@ -2,7 +2,7 @@ class_name MatchCadenceSheet
 extends RefCounted
 
 
-const PRESSURE_RELEASE := 1.10
+const PRESSURE_RELEASE := 0.33
 const RECEIPT_HOLD_CAP := 0.35
 const CADENCE_JITTER := MatchAIPlanning.CADENCE_JITTER
 
