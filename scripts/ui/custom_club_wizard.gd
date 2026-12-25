@@ -49,7 +49,6 @@ func _init() -> void:
 	_title = _label(self, "Title", 20)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_rail_box = Control.new()
-	_rail_box.name = "Rail"
 	_rail_box.clip_contents = true
 	_rail_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_rail_box)
@@ -66,13 +65,10 @@ func _init() -> void:
 
 func _build_pane() -> void:
 	_crest = CustomClubCrest.new()
-	_crest.name = "Crest"
 	_pane.add_child(_crest)
 	_home = CustomClubKit.new()
-	_home.name = "HomeKit"
 	_pane.add_child(_home)
 	_keeper = CustomClubKit.new()
-	_keeper.name = "KeeperKit"
 	_pane.add_child(_keeper)
 	for cap in [["HomeCap", "HOME KIT"], ["KeeperCap", "GK KIT"]]:
 		var caption := _label(_pane, str(cap[0]), 11)
@@ -81,7 +77,6 @@ func _build_pane() -> void:
 		caption.add_theme_color_override("font_color", UiTheme.color(&"dim"))
 	for i in range(CustomClubAwayKits.MAX):
 		var away := CustomClubKit.new()
-		away.name = "AwayKit%d" % (i + 1)
 		away.visible = false
 		_pane.add_child(away)
 		_aways.append(away)
@@ -162,17 +157,21 @@ func refresh(viewport: Vector2 = Vector2.ZERO) -> void:
 	var names := draft.steps()
 	_build_rail(names.size())
 	var count: int = draft.check()["errors"].size()
+	var last: bool = draft.step == names.size() - 1
 	_save.disabled = count > 0
 	_save.modulate.a = 1.0 if count == 0 else 0.45
 	_prev.disabled = draft.step == 0
-	_next.disabled = draft.step == names.size() - 1
+	_next.setup(save_text if last else "NEXT STEP  ›")
+	_next.disabled = count > 0 if last else false
+	_next.modulate.a = (1.0 if count == 0 else 0.45) if last else 1.0
 	for i in range(rail.size()):
 		var issues: int = draft.errors_for(i).size() if i < rail.size() - 1 else 0
 		(rail[i] as SegmentButton).setup("%d %s%s" % [i + 1, names[i],
 			" !" if issues > 0 else ""], i == draft.step)
-	_status.text = "OK — ready to save" if count == 0 else "%d to fix before saving" % count
-	_status.add_theme_color_override("font_color", UiTheme.color(&"live" if count == 0
-		else &"danger"))
+	_status.text = draft.save_error if draft.save_error != "" else \
+		("OK — ready to save" if count == 0 else "%d to fix before saving" % count)
+	_status.add_theme_color_override("font_color", UiTheme.color(
+		&"danger" if draft.save_error != "" or count > 0 else &"live"))
 	_paint_pane()
 	form.show_rows(_rows())
 	settle(viewport)
@@ -309,7 +308,6 @@ func _lay_strip() -> void:
 	(_pane.get_node("HomeCap") as Control).visible = false
 	(_pane.get_node("KeeperCap") as Control).visible = false
 	var w := _pane.size.x
-	var h := _pane.size.y
 	var kits := CustomClubAwayKits.list(draft.club.get("colours", {}))
 	var items: Array = [_crest, _home, _keeper]
 	for i in range(CustomClubAwayKits.MAX):
@@ -326,9 +324,9 @@ func _lay_strip() -> void:
 		var item_w := minf(56.0, (left_w - gap * float(items.size() - 1)) / float(items.size()))
 		var x := 12.0
 		for raw in items:
-			_place(raw as Control, Vector2(x, (h - 64.0) * 0.5), Vector2(item_w, 64.0))
+			_place(raw as Control, Vector2(x, (_pane.size.y - 64.0) * 0.5), Vector2(item_w, 64.0))
 			x += item_w + gap
-		_place(_status, Vector2(w - 12.0 - status_w, 12.0), Vector2(status_w, maxf(h - 24.0, 1.0)))
+		_place(_status, Vector2(w - 12.0 - status_w, 12.0), Vector2(status_w, maxf(_pane.size.y - 24.0, 1.0)))
 		return
 	var gap := 4.0
 	var item_w := minf(56.0, (w - 16.0 - gap * float(items.size() - 1))
@@ -362,7 +360,8 @@ static func _place(node: Control, at: Vector2, extent: Vector2) -> void:
 func button_at(p: Vector2) -> String:
 	if _closed:
 		return ""
-	for pair in [[_back, "back"], [_save, "save"], [_prev, "prev"], [_next, "next"]]:
+	for pair in [[_back, "back"], [_save, "save"], [_prev, "prev"],
+			[_next, "save_foot" if _next.text == save_text else "next"]]:
 		var door := pair[0] as DoorButton
 		if not door.disabled and door.get_global_rect().has_point(p):
 			return str(pair[1])
@@ -376,7 +375,8 @@ func button_at(p: Vector2) -> String:
 
 func all_doors() -> Array:
 	var out: Array = []
-	for pair in [[_back, "back"], [_save, "save"], [_prev, "prev"], [_next, "next"]]:
+	for pair in [[_back, "back"], [_save, "save"], [_prev, "prev"],
+			[_next, "save_foot" if _next.text == save_text else "next"]]:
 		if not (pair[0] as DoorButton).disabled:
 			out.append({"id": str(pair[1]), "node": pair[0]})
 	for i in range(rail.size()):
@@ -394,7 +394,7 @@ func set_mouse(p: Vector2) -> void:
 	_back.set_hover(next == "back")
 	_save.set_hover(next == "save")
 	_prev.set_hover(next == "prev")
-	_next.set_hover(next == "next")
+	_next.set_hover(next == "next" or next == "save_foot")
 	for i in range(rail.size()):
 		(rail[i] as SegmentButton).set_hover(next == "step:%d" % i)
 	form.set_mouse(p)

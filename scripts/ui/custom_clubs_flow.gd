@@ -11,6 +11,7 @@ var screen_id := AppShell.SCREEN_CLUBS
 var confirm_tag := CONFIRM_ACTION
 var surface := "shell:clubs"
 var noun := "club"
+var banner := ""
 var pending: Dictionary = {}
 var _press := Vector2.ZERO
 var _pressed := false
@@ -47,7 +48,8 @@ static func bad_rows(listing: Dictionary) -> Array:
 	return out
 
 
-func open() -> void:
+func open(saved: String = "") -> void:
+	banner = "" if saved == "" else "✓ Saved \"%s\"" % saved
 	QueryMeter.begin(surface)
 	shell.screen = screen_id
 	shell.prev_screen = AppShell.SCREEN_NONE
@@ -64,7 +66,7 @@ func open() -> void:
 
 func refresh() -> void:
 	var listing := CustomClubStore.list()
-	view.open(rows(listing), bad_rows(listing), shell.touch, shell.design_vp())
+	view.open(rows(listing), bad_rows(listing), shell.touch, shell.design_vp(), banner)
 
 
 func click(p: Vector2) -> bool:
@@ -72,6 +74,11 @@ func click(p: Vector2) -> bool:
 
 
 func press(id: String) -> bool:
+	if id == "banner:dismiss":
+		banner = ""
+		refresh()
+		return true
+	banner = ""
 	if id == "back":
 		shell.nav.back_to_menu()
 	elif id == "new":
@@ -195,8 +202,10 @@ func _settle_confirm() -> void:
 
 func key(code: int) -> bool:
 	if code == KEY_ESCAPE:
+		banner = ""
 		shell.nav.back_to_menu()
 	elif code == KEY_N:
+		banner = ""
 		create()
 	elif code == KEY_DOWN or code == KEY_PAGEDOWN:
 		view.scroll_by(120.0)

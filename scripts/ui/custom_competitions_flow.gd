@@ -95,7 +95,7 @@ static func _label(ref: String, ctx: Dictionary) -> String:
 func refresh() -> void:
 	var listing := CustomCompetitionStore.list()
 	view.actions = EDIT_ACTIONS if editor != null else BARE_ACTIONS
-	view.open(cards(listing), bad_rows(listing), shell.touch, shell.design_vp())
+	view.open(cards(listing), bad_rows(listing), shell.touch, shell.design_vp(), banner)
 
 
 func create() -> void:

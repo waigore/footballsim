@@ -371,9 +371,11 @@ func _capture_state() -> Dictionary:
 		if h.get("dugout") != null:
 			fp_parts.append("dg:" + str(h.dugout.visible()))
 	elif where == "shell:" + AppShell.SCREEN_CLUBS:
-		fp_parts.append("clubs:" + str(driver.scene.menus.shell.clubs.doors.size()))
+		fp_parts.append("clubs:%d:%s" % [driver.scene.menus.shell.clubs.doors.size(),
+			driver.scene.menus.shell.clubs.banner_text])
 	elif where == "shell:" + AppShell.SCREEN_COMPETITIONS:
-		fp_parts.append("comps:" + str(driver.scene.menus.shell.comps.doors.size()))
+		fp_parts.append("comps:%d:%s" % [driver.scene.menus.shell.comps.doors.size(),
+			driver.scene.menus.shell.comps.banner_text])
 	elif where == "shell:" + AppShell.SCREEN_CLUB_EDIT or where == "shell:" + AppShell.SCREEN_COMP_EDIT:
 		var draft: CustomClubDraft = driver.scene.menus.shell.input.editor().draft
 		fp_parts.append("wiz:%d:%s:%d:%d:%s:%s" % [draft.step, draft.focus, draft.player,
@@ -421,8 +423,9 @@ func _run_shell() -> bool:
 			await _click_door_by_id("step:4")
 			await _audit_current_surface()
 			await _click_door_by_id("save")
-			await _click_door_by_id("back")
 		await _audit_current_surface()
+		if await _click_door_by_id("banner:dismiss"):
+			await _audit_current_surface()
 		if await _click_door_by_id("", "del:"):
 			await _click_door_by_id("cancel")
 		await _click_door_by_id("back")

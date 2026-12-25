@@ -57,6 +57,11 @@ func _tap(id: String) -> void:
 		shell.click(node.get_global_rect().get_center())
 
 
+func _goto(step: int) -> void:
+	shell.wizard_flow.press("step:%d" % step)
+	assert_eq(shell.wizard_flow.draft.step, step, "could not move to step %d" % (step + 1))
+
+
 func _door(id: String) -> Control:
 	for entry in shell.wizard.all_doors():
 		if str(entry["id"]) == id:
@@ -389,17 +394,19 @@ func test_away_kits_add_edit_move_remove_preview_and_review() -> void:
 	assert_eq(draft.away_open, 0, "the away-kit summary did not expand")
 	_tap("away:toggle:0")
 	assert_eq(draft.away_open, -1, "the away-kit summary did not collapse")
-	_tap("step:8")
-	assert_true(_rows_text().contains("Away kits 2 configured"), _rows_text())
-	_tap("save")
-	var stored := CustomClubStore.read(str(example["id"]))
-	assert_true(stored["ok"], str(stored["errors"]))
-	assert_eq((stored["club"]["colours"]["away_kits"] as Array).size(), 2)
-	assert_eq(str(stored["club"]["colours"]["away_kits"][1]["pattern"]), "hoops")
 	_tap("step:1")
 	draft.write("colours/away_kits/0/pattern", "stripes")
 	shell.wizard_flow.refresh()
 	assert_true(_has_note("AWAY 1 · Stripes"), "the summary did not follow pattern edits")
+	_tap("step:8")
+	assert_true(_rows_text().contains("Away kits 2 configured"), _rows_text())
+	_tap("save")
+	assert_eq(shell.screen, AppShell.SCREEN_CLUBS, "save did not return to the list")
+	assert_eq(shell.clubs.banner_text, "✓ Saved \"Redwood Athletic\"", "no saved banner")
+	var stored := CustomClubStore.read(str(example["id"]))
+	assert_true(stored["ok"], str(stored["errors"]))
+	assert_eq((stored["club"]["colours"]["away_kits"] as Array).size(), 2)
+	assert_eq(str(stored["club"]["colours"]["away_kits"][1]["pattern"]), "hoops")
 
 
 func test_away_kits_preview_strip_and_wide_pane_fit() -> void:
@@ -649,7 +656,10 @@ func test_squad_step_pins_header_shows_scroll_thumb_and_takes_pan() -> void:
 func test_review_saves_and_leaving_dirty_asks_to_discard() -> void:
 	var draft := _edit()
 	_tap("step:8")
-	assert_true(shell.wizard.form.doors.has("save"), "the review has no SAVE CLUB")
+	assert_false(shell.wizard.form.doors.has("save"), "the review kept the duplicate SAVE CLUB")
+	assert_eq(shell.wizard._next.text, "SAVE CLUB", "the review footer is not SAVE CLUB")
+	assert_true(shell.wizard.button_at(shell.wizard._next.get_global_rect().get_center())
+		== "save_foot", "the review footer is not the save action")
 	draft.write("identity/nickname", "The Woods")
 	_key(KEY_ESCAPE)
 	assert_eq(shell.screen, AppShell.SCREEN_CONFIRM, "a dirty leave did not ask")
@@ -657,10 +667,12 @@ func test_review_saves_and_leaving_dirty_asks_to_discard() -> void:
 	shell.confirm.press("cancel")
 	assert_eq(shell.screen, AppShell.SCREEN_CLUB_EDIT, "cancel left the wizard")
 	assert_eq(draft.read("identity/nickname"), "The Woods", "cancel lost the edit")
-	_tap("save")
+	_tap("save_foot")
 	assert_false(draft.dirty(), "save left the draft dirty")
+	assert_eq(shell.screen, AppShell.SCREEN_CLUBS, "save did not return to the list")
 	var stored := CustomClubStore.read(str(example["id"]))
 	assert_eq(stored["club"]["identity"]["nickname"], "The Woods", "save did not write")
+	draft = _edit()
 	draft.write("identity/city", "Elsewhere")
 	_tap("back")
 	shell.confirm.press("confirm")
@@ -1211,12 +1223,14 @@ func test_nation_edits_keep_saved_json_codes_and_names() -> void:
 	shell.wizard_flow.refresh()
 	assert_true(bool(draft.check()["ok"]), str(draft.check()["errors"]))
 	_tap("save")
+	assert_eq(shell.screen, AppShell.SCREEN_CLUBS, "save did not return to the list")
 	var stored := CustomClubStore.read(str(example["id"]))
 	assert_true(bool(stored.get("ok", false)), "the club did not save")
 	var club: Dictionary = stored["club"]
 	assert_eq(str(club["identity"]["nation"]), "BIH", "identity nation was not a raw code")
 	assert_eq(str(club["manager"]["nation"]), "GER", "manager nation was not a raw code")
 	assert_eq(str(club["players"][0]["nationality"]), "England", "player nationality changed")
+	draft = _edit()
 	draft.write("identity/nation", "GER")
 	shell.wizard_flow.refresh()
 	_tap("edit:identity/nation")
@@ -1451,3 +1465,177 @@ func test_manager_date_picker_saves_iso_and_fits_phone_viewports() -> void:
 			_key(KEY_DOWN)
 			assert_gt(form.scroll, 0.0, "the open picker could not scroll at %s" % vp)
 		shell.wizard_flow.discard()
+
+
+func test_save_returns_to_list_with_confirmation_banner_that_dismisses() -> void:
+	for item in [[DESK, false], [Vector2(411, 914), true]]:
+		shell.ui_scale = 1.0
+		shell.touch = bool(item[1])
+		shell.size = item[0]
+		TestScratch.clear(folder)
+		CustomClubStore.write(example)
+		_edit()
+		_goto(8)
+		_tap("save_foot")
+		assert_eq(shell.screen, AppShell.SCREEN_CLUBS,
+			"save did not return to the list at %s" % item[0])
+		var screen := shell.clubs
+		var expected := "✓ Saved \"Redwood Athletic\""
+		assert_eq(screen.banner_text, expected, "banner text at %s" % item[0])
+		assert_true(screen._banner.visible, "banner hidden at %s" % item[0])
+		assert_eq(screen._banner_text.text, expected, "banner label at %s" % item[0])
+		assert_gte(screen._banner.size.y, 44.0, "banner under 44 tall at %s" % item[0])
+		var close_rect := screen._banner_close.get_global_rect()
+		assert_gte(close_rect.size.y, 43.5, "banner close under 44 tall at %s" % item[0])
+		assert_gte(close_rect.size.x, 43.5, "banner close under 44 wide at %s" % item[0])
+		assert_true(screen._banner.get_global_rect().encloses(close_rect),
+			"banner close escaped the banner at %s" % item[0])
+		assert_gte(screen.body_rect().position.y, screen._banner.get_global_rect().end.y,
+			"the banner overlaps the list body at %s" % item[0])
+		assert_eq(screen.button_at(close_rect.get_center()), "banner:dismiss",
+			"banner close hit missed at %s" % item[0])
+		var card := ""
+		for id in screen.doors.keys():
+			if str(id).begins_with("edit:"):
+				card = str(id)
+		assert_true(card != "", "no club card after save at %s" % item[0])
+		assert_eq(screen.button_at(screen.rect_for(card).get_center()), card,
+			"the banner blocked the list at %s" % item[0])
+		var body_y := screen.body_rect().position.y
+		shell.click(close_rect.get_center())
+		assert_eq(screen.banner_text, "", "dismiss kept the banner text at %s" % item[0])
+		assert_false(screen._banner.visible, "dismiss kept the banner visible at %s" % item[0])
+		assert_lt(screen.body_rect().position.y, body_y,
+			"dismiss did not move the list up at %s" % item[0])
+		assert_eq(shell.screen, AppShell.SCREEN_CLUBS, "dismiss left the list at %s" % item[0])
+
+
+func test_header_save_returns_to_list_and_actions_clear_the_banner() -> void:
+	TestScratch.clear(folder)
+	CustomClubStore.write(example)
+	_edit()
+	_tap("step:3")
+	_tap("save")
+	assert_eq(shell.screen, AppShell.SCREEN_CLUBS, "header save did not return to the list")
+	var screen := shell.clubs
+	assert_true(screen._banner.visible, "header save showed no banner")
+	var dup := ""
+	for id in screen.doors.keys():
+		if str(id).begins_with("dup:"):
+			dup = str(id)
+	assert_true(dup != "", "no duplicate action")
+	shell.click(screen.rect_for(dup).get_center())
+	assert_eq(shell.screen, AppShell.SCREEN_CLUBS, "duplicate left the list")
+	assert_eq(screen.banner_text, "", "an action kept the banner")
+	assert_false(screen._banner.visible, "an action kept the banner visible")
+	assert_eq(CustomClubStore.list()["clubs"].size(), 2, "duplicate did not add a copy")
+
+
+func test_save_write_failure_keeps_editor_and_shows_error_until_edit_or_step_change() -> void:
+	var blocked := TestScratch.file("blocked_club_write.txt")
+	var out := FileAccess.open(blocked, FileAccess.WRITE)
+	out.store_string("x")
+	out.close()
+	for item in [[DESK, false], [Vector2(411, 914), true]]:
+		shell.ui_scale = 1.0
+		shell.touch = bool(item[1])
+		shell.size = item[0]
+		TestScratch.clear(folder)
+		CustomClubStore.write(example)
+		var draft := _edit()
+		draft.write("identity/nickname", "Kept Edits")
+		CustomClubStore.dir = blocked
+		_tap("save")
+		CustomClubStore.dir = folder
+		assert_eq(shell.screen, AppShell.SCREEN_CLUB_EDIT,
+			"write failure closed the editor at %s" % item[0])
+		assert_eq(shell.wizard_flow.draft, draft, "write failure lost the draft at %s" % item[0])
+		assert_eq(draft.read("identity/nickname"), "Kept Edits",
+			"write failure lost edits at %s" % item[0])
+		assert_true(draft.save_error.begins_with("Could not save: "),
+			"save error missing at %s: %s" % [item[0], draft.save_error])
+		assert_eq(shell.wizard._status.text, draft.save_error,
+			"pane status did not mirror error at %s" % item[0])
+		assert_eq(shell.wizard.form.scroll, 0.0,
+			"the error form is not scrolled to the top at %s" % item[0])
+		var rows := shell.wizard.form.rows
+		assert_eq(str((rows[1] as Dictionary).get("kind", "")), "note",
+			"no error row after the step head at %s" % item[0])
+		assert_eq(str((rows[1] as Dictionary).get("label", "")), draft.save_error,
+			"error row text wrong at %s" % item[0])
+		assert_eq(str((rows[1] as Dictionary).get("tone", "")), "danger",
+			"error row is not red at %s" % item[0])
+		var error_rect := (shell.wizard.form._holders[1] as Control).get_global_rect()
+		assert_true(shell.wizard.form.get_global_rect().encloses(error_rect),
+			"the error is clipped at %s" % item[0])
+		_tap("edit:identity/nickname")
+		_type("X")
+		assert_eq(draft.save_error, "", "editing kept the save error at %s" % item[0])
+		assert_false(_has_note("Could not save"), "editing kept the error row at %s" % item[0])
+		_key(KEY_ENTER)
+		CustomClubStore.dir = blocked
+		_tap("save")
+		CustomClubStore.dir = folder
+		assert_true(draft.save_error != "", "second failure left no error at %s" % item[0])
+		_goto(1)
+		assert_eq(draft.save_error, "", "switching steps kept the save error at %s" % item[0])
+		assert_false(_has_note("Could not save"), "the stale error row stayed at %s" % item[0])
+		_goto(8)
+		if bool(item[1]):
+			assert_false(shell.wizard._pane.visible,
+				"club preview pane should hide on narrow Review")
+		CustomClubStore.dir = blocked
+		_tap("save_foot")
+		CustomClubStore.dir = folder
+		assert_true(draft.save_error.begins_with("Could not save: "),
+			"review write failure left no error at %s" % item[0])
+		assert_eq(shell.wizard.form.scroll, 0.0,
+			"the Review error form is not scrolled to the top at %s" % item[0])
+		assert_true(shell.wizard.form.get_global_rect().encloses(
+			(shell.wizard.form._holders[1] as Control).get_global_rect()),
+			"the Review error is clipped at %s" % item[0])
+		_goto(7)
+		assert_eq(draft.save_error, "", "leaving Review kept the save error at %s" % item[0])
+		_tap("back")
+		shell.confirm.press("confirm")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(blocked))
+
+
+func test_review_footer_is_the_primary_save_and_disables_on_errors() -> void:
+	for item in [[DESK, false], [Vector2(913, 411), true], [Vector2(411, 914), true]]:
+		shell.ui_scale = 1.0
+		shell.touch = bool(item[1])
+		shell.size = item[0]
+		TestScratch.clear(folder)
+		CustomClubStore.write(example)
+		var draft := _edit()
+		assert_eq(shell.wizard._next.text, "NEXT STEP  ›", "step 1 footer at %s" % item[0])
+		assert_eq(shell.wizard.button_at(shell.wizard._next.get_global_rect().get_center()),
+			"next", "step 1 footer hit at %s" % item[0])
+		_goto(8)
+		assert_eq(shell.wizard._next.text, "SAVE CLUB", "review footer at %s" % item[0])
+		assert_false(shell.wizard._next.disabled, "review footer disabled on a valid draft")
+		assert_eq(shell.wizard.button_at(shell.wizard._next.get_global_rect().get_center()),
+			"save_foot", "review footer is not the save action at %s" % item[0])
+		var row_save := false
+		for raw in shell.wizard.form.rows:
+			if str((raw as Dictionary).get("id", "")) == "save":
+				row_save = true
+		assert_false(row_save, "the review still has an in-form save row")
+		draft.write("identity/abbr", "X")
+		shell.wizard_flow.refresh()
+		assert_true(shell.wizard._next.disabled, "review footer stayed live with errors")
+		assert_true(shell.wizard._save.disabled, "header save stayed live with errors")
+		assert_eq(shell.wizard.button_at(shell.wizard._next.get_global_rect().get_center()), "",
+			"a disabled review footer still hit at %s" % item[0])
+		for entry in shell.wizard.all_doors():
+			assert_ne(str(entry["id"]), "save_foot", "disabled review footer stayed a door")
+		draft.write("identity/abbr", str(example["identity"]["abbr"]))
+		shell.wizard_flow.refresh()
+		assert_false(shell.wizard._next.disabled,
+			"review footer stayed disabled after fixing errors")
+		_tap("save_foot")
+		assert_eq(shell.screen, AppShell.SCREEN_CLUBS,
+			"review footer did not save at %s" % item[0])
+		assert_true(shell.clubs._banner.visible,
+			"review footer save showed no banner at %s" % item[0])

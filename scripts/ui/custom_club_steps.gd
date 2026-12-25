@@ -15,6 +15,8 @@ static func rows(draft: CustomClubDraft) -> Array:
 static func frame(draft: CustomClubDraft) -> Array:
 	var names := draft.steps()
 	var out: Array = [head("%d · %s" % [draft.step + 1, str(names[draft.step]).to_upper()])]
+	if draft.save_error != "":
+		out.append(note(draft.save_error, &"danger"))
 	if draft.step < names.size() - 1:
 		for line in draft.errors_for(draft.step):
 			out.append(note(str(line), &"danger"))
@@ -302,5 +304,4 @@ static func _review(draft: CustomClubDraft) -> Array:
 		var line: String = "%s · ready" % CustomClubDraft.STEPS[i] if count == 0 else \
 			"%s · %d to fix" % [CustomClubDraft.STEPS[i], count]
 		out.append(note(line, &"ok" if count == 0 else &"danger"))
-	out.append(action("save", "SAVE CLUB"))
 	return out

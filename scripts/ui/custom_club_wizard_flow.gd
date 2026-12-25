@@ -12,6 +12,7 @@ var _pressed := false
 var _dragged := false
 var _slider := ""
 var _colour_pad: Dictionary = {}
+var _error_fp := ""
 
 
 func _init(host: Control) -> void:
@@ -56,6 +57,10 @@ func _show(next: CustomClubDraft) -> void:
 
 
 func refresh() -> void:
+	if draft != null and draft.save_error != "" \
+			and _error_fp != CustomClubSchema.fingerprint(draft.club):
+		draft.save_error = ""
+		_error_fp = ""
 	wizard.refresh(shell.design_vp())
 	_sync_keyboard()
 
@@ -88,9 +93,9 @@ func press(id: String) -> bool:
 	if id == "back":
 		leave()
 		return true
-	if id == "save":
-		save()
-	elif not _move(id) and not _apply(id):
+	if id == "save" or id == "save_foot":
+		return save()
+	if not _move(id) and not _apply(id):
 		return false
 	refresh()
 	if id == "act:add" and draft.player >= 0:
@@ -106,7 +111,11 @@ func _move(id: String) -> bool:
 		target = int(id.substr(5))
 	if target < 0:
 		return false
+	var was := draft.step
 	CustomClubActions.go(draft, target)
+	if draft.step != was:
+		draft.save_error = ""
+		_error_fp = ""
 	wizard.form.scroll = 0.0
 	return true
 
@@ -129,8 +138,18 @@ func save() -> bool:
 		return false
 	var wrote := _write()
 	if not bool(wrote.get("ok", false)):
+		var errors: Array = wrote.get("errors", [])
+		draft.save_error = "Could not save: " + (str(errors[0]) if not errors.is_empty() \
+			else "unknown error")
+		_error_fp = CustomClubSchema.fingerprint(draft.club)
+		wizard.form.scroll = 0.0
+		refresh()
 		return false
+	var name := str(draft.read("identity/name"))
 	draft.mark_saved()
+	wizard.close()
+	draft = null
+	shelf().open(name)
 	return true
 
 
