@@ -1,10 +1,10 @@
 class_name CustomClubDraft
 extends RefCounted
 
-const STEPS := ["Identity", "Colours", "Stadium", "Stature", "Style", "Manager", "Academy",
-	"Squad", "Review"]
+const STEPS := ["Identity", "Colours", "Stadium", "Stature", "Squad", "Style", "Manager",
+	"Academy", "Review"]
 const SECTIONS := [["identity"], ["colours"], ["stadium"], ["stature", "finance_overrides"],
-	["tactics"], ["manager"], ["academy"], ["players", "squad_seed"], []]
+	["players", "squad_seed"], ["tactics"], ["manager"], ["academy"], []]
 const MAX_TEXT := 32
 
 var club: Dictionary = {}
@@ -13,7 +13,8 @@ var step := 0
 var focus := ""
 var player := -1
 var show_subs := false
-var strength := 70
+var squad_customized := false
+var squad_kept_notice := false
 var _saved := ""
 var _checked: Dictionary = {}
 var _checked_key := 0
@@ -22,7 +23,15 @@ var _checked_key := 0
 func _init(doc: Dictionary = {}, fresh: bool = true) -> void:
 	club = doc.duplicate(true)
 	is_new = fresh
-	strength = CustomClubStature.strength(str(club.get("stature", "")))
+	squad_customized = false
+	if not fresh and club.get("players") is Array:
+		var seed_value: Variant = read("squad_seed")
+		var generated := CustomClubSquad.generate(
+			CustomClubStature.strength(str(club.get("stature", ""))),
+			str(read("identity/nation")), str(read("tactics/formation")),
+			int(seed_value) if seed_value != null else 0)
+		squad_customized = CustomClubSchema.canonical_text({"players": club.get("players", [])}) \
+			!= CustomClubSchema.canonical_text({"players": generated})
 	_saved = "" if fresh else CustomClubSchema.fingerprint(club)
 
 
@@ -90,6 +99,7 @@ func write(path: String, value: Variant) -> void:
 	else:
 		node[last] = value
 	if path.begins_with("players/"):
+		squad_customized = true
 		_player_changed(parts)
 
 
@@ -171,8 +181,11 @@ func _store_text(text: String) -> void:
 
 
 func regenerate() -> void:
-	club = CustomClubDefaults.regenerate(club, strength)
+	club = CustomClubDefaults.regenerate(club,
+		CustomClubStature.strength(str(club.get("stature", ""))))
 	player = -1
+	squad_customized = false
+	squad_kept_notice = false
 
 
 func shuffle(seed: int) -> void:
@@ -228,9 +241,11 @@ func add_player() -> void:
 		"date_of_birth": birth_for(21, ""), "height": 182,
 		"nationality": MarketNationalities.display(str(read("identity/nation"))),
 		"extras": {"international_reputation": 1}}
-	CustomClubPlayers.derive(row, FCRatings.synthesize_for(strength, role), role)
+	CustomClubPlayers.derive(row, FCRatings.synthesize_for(
+		CustomClubStature.strength(str(club.get("stature", ""))), role), role)
 	players.append(row)
 	player = players.size() - 1
+	squad_customized = true
 
 
 func remove_player(index: int) -> void:
@@ -239,3 +254,4 @@ func remove_player(index: int) -> void:
 		return
 	players.remove_at(index)
 	player = -1
+	squad_customized = true
