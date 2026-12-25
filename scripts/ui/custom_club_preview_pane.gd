@@ -4,7 +4,6 @@ extends Panel
 const STRIP_H := 88.0
 const STRIP_TALL_H := 104.0
 const STRIP_WIDE := 540.0
-const STATUS_H := 48.0
 
 var crest: CustomClubCrest = null
 var home: CustomClubKit = null
@@ -132,10 +131,7 @@ func lay(wide: bool, squad: bool, kits: Array) -> void:
 		var x := start_x + float(i) * 84.0
 		_place(kit, Vector2(x, 250.0), Vector2(76.0, 76.0))
 		_place(cap, Vector2(x, 326.0), Vector2(76.0, 16.0))
-	var status_y := 354.0 if kits.size() > 0 else 250.0
-	status.visible = size.y >= status_y + STATUS_H
-	if status.visible:
-		_place(status, Vector2(12.0, status_y), Vector2(w - 24.0, STATUS_H))
+	_place(status, Vector2(12.0, 354.0 if kits.size() > 0 else 250.0), Vector2(w - 24.0, 48.0))
 
 
 func _lay_strip(kits: Array) -> void:

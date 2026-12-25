@@ -11,6 +11,7 @@ const FORM_MAX := 680.0
 const NARROW_H := 560.0
 const PANE_MIN_H := 312.0
 const PANE_KITS_MIN_H := 354.0
+const PANE_STATUS_H := 48.0
 const SHEET_MIN_H := 82.0
 
 var save_text := "SAVE CLUB"
@@ -278,7 +279,10 @@ func _paint_pane() -> void:
 
 
 func _lay_pane(wide: bool) -> void:
-	_pane.lay(wide, _is_squad_step(), CustomClubAwayKits.list(draft.club.get("colours", {})))
+	var kits := CustomClubAwayKits.list(draft.club.get("colours", {}))
+	_pane.lay(wide, _is_squad_step(), kits)
+	if wide and not _is_squad_step():
+		_pane.status.visible = _pane.size.y >= (354.0 if kits.size() > 0 else 250.0) + PANE_STATUS_H
 
 
 func _lay_rail() -> void:
