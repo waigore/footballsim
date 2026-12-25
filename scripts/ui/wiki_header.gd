@@ -93,11 +93,19 @@ static func paint(screen: WikiScreen) -> void:
 	if screen.body != null:
 		screen.body.mouse = screen.mouse
 	var view: WikiChromeView = screen.chrome
+	var palette: Dictionary = screen.page_data.get("palette", WikiClubPalette.neutral())
+	var themed := bool(palette.get("themed", false))
+	var bar: Color = palette.get("bar", UiTokens.C_GOLD)
+	var wash: Color = palette.get("wash", UiTokens.C_BG)
+	var br := body_rect(vp, is_phone, screen.touch, not chips.is_empty())
 	view.begin()
 	view.fill(Rect2(Vector2.ZERO, vp), _backdrop())
-	view.fill(Rect2(0, 0, vp.x, 3), _edge())
+	if themed:
+		view.fill(Rect2(0, 0, vp.x, 4), bar)
+		view.fill(Rect2(0, 4, vp.x, maxf(br.position.y - 10.0, 0.0)), wash)
+	else:
+		view.fill(Rect2(0, 0, vp.x, 3), _edge())
 	view.fill(Rect2(0, vp.y - 3, vp.x, 3), _edge())
-	var accent: Color = screen.page_data.get("accent", WikiChrome.GOLD)
 	var back_rect := Rect2(24.0, float(m["door_y"]), DOOR_W, float(m["door_h"]))
 	var close_rect := Rect2(vp.x - 68.0, back_rect.position.y, CLOSE_W, back_rect.size.y)
 	var band := Rect2()
@@ -105,7 +113,7 @@ static func paint(screen: WikiScreen) -> void:
 		band = strip_band(vp, screen.touch)
 		view.strip(band.position, strip.rects, chips, strip.short, strip.scroll, band.size.x,
 			followed, screen.mouse)
-		_cover_band(view, vp, band)
+		_cover_band(view, vp, band, wash if themed else _backdrop())
 	view.button(back_rect, "‹  BACK", 13, back_rect.has_point(screen.mouse), false)
 	_door(screen, "back", back_rect)
 	view.button(close_rect, "✕", 13, close_rect.has_point(screen.mouse), false)
@@ -119,7 +127,7 @@ static func paint(screen: WikiScreen) -> void:
 	var reading_right: float = (follow["rect"] as Rect2).position.x - 12.0 if not follow.is_empty() \
 		else close_rect.position.x - 12.0
 	if not is_phone:
-		_title_block(screen, view, 24.0, m, accent)
+		_title_block(screen, view, 24.0, m, palette)
 		_crumbs(screen, view, trail, float(m["title_y"]) + 16.0)
 	elif not chips.is_empty():
 		for door in WikiPageStrip.doors(band.position, strip.rects, chips, strip.scroll,
@@ -127,25 +135,26 @@ static func paint(screen: WikiScreen) -> void:
 			_door(screen, str(door["id"]), door["rect"])
 	else:
 		_reading(screen, view, reading_left(vp, back_rect), reading_right,
-			(back_rect.position.y + back_rect.size.y * 0.5) + 4.0, trail)
-	var br := body_rect(vp, is_phone, screen.touch, not chips.is_empty())
+			(back_rect.position.y + back_rect.size.y * 0.5) + 4.0, trail, palette)
+	var divider := Color(bar, 0.32) if themed else Color(1, 1, 1, 0.07)
 	view.line(Vector2(br.position.x, br.position.y - 6.0),
-		Vector2(br.position.x + br.size.x, br.position.y - 6.0), Color(1, 1, 1, 0.07), 1)
-	_furniture(screen, view, vp, br)
+		Vector2(br.position.x + br.size.x, br.position.y - 6.0), divider, 1)
+	_furniture(screen, view, vp, br, palette)
 	view.end()
 	if screen.search_layer != null:
 		screen.search.settle()
 
 
-static func _cover_band(view: WikiChromeView, vp: Vector2, band: Rect2) -> void:
+static func _cover_band(view: WikiChromeView, vp: Vector2, band: Rect2,
+		cover: Color) -> void:
 	if band.position.x > 0.0:
-		view.fill(Rect2(0.0, band.position.y, band.position.x, band.size.y), _backdrop())
+		view.fill(Rect2(0.0, band.position.y, band.position.x, band.size.y), cover)
 	if band.end.x < vp.x:
-		view.fill(Rect2(band.end.x, band.position.y, vp.x - band.end.x, band.size.y), _backdrop())
+		view.fill(Rect2(band.end.x, band.position.y, vp.x - band.end.x, band.size.y), cover)
 
 
 static func _reading(screen: WikiScreen, view: WikiChromeView, left: float, right: float,
-		baseline: float, trail: Array) -> void:
+		baseline: float, trail: Array, palette: Dictionary) -> void:
 	var x := left
 	for i in range(trail.size()):
 		var entry: Dictionary = trail[i]
@@ -165,35 +174,51 @@ static func _reading(screen: WikiScreen, view: WikiChromeView, left: float, righ
 	var room: float = right - x - 2.0
 	if room <= 40.0:
 		return
+	var title_x := x + 2.0
+	if bool(palette.get("themed", false)) and room - 12.0 >= 40.0:
+		view.fill(Rect2(x + 2.0, baseline - 14.0, 4.0, 18.0), palette.get("bar", UiTokens.C_GOLD))
+		view.fill(Rect2(x + 6.0, baseline - 14.0, 4.0, 18.0),
+			palette.get("secondary", UiTokens.C_PANEL_LIGHT))
+		title_x += 12.0
+		room -= 12.0
 	var title := str(screen.page_data.get("title", ""))
 	var size := 11 if not trail.is_empty() else TITLE_SIZE
 	var ink: Color = WikiChrome.GOLD if not trail.is_empty() else WikiChrome.TEXT
-	view.label(Vector2(x + 2.0, baseline), WikiChrome.fit(screen.f_bold, title, size, room),
+	view.label(Vector2(title_x, baseline), WikiChrome.fit(screen.f_bold, title, size, room),
 		size, true, ink)
 
 
 static func _title_block(screen: WikiScreen, view: WikiChromeView, x: float, m: Dictionary,
-		accent: Color) -> void:
+		palette: Dictionary) -> void:
 	var title_y: float = m["title_y"]
+	var themed := bool(palette.get("themed", false))
+	var ink: Color = palette.get("ink", UiTokens.C_GOLD)
 	view.label(Vector2(x, title_y - float(m["eyebrow_gap"])),
-		str(screen.page_data.get("eyebrow", "")), 10, true, accent.lightened(0.35))
+		str(screen.page_data.get("eyebrow", "")), 10, true, ink)
 	var tex: Texture2D = screen.page_data.get("flag", null) as Texture2D
 	var lead := 0.0
 	if tex != null:
 		var box := EntityLabel.flag_box(26.0)
 		view.flag(Rect2(x, title_y - box.y, box.x, box.y), tex)
 		lead = box.x + 8.0
-	view.fill(Rect2(x + lead, title_y - 28.0, 3, 28), accent)
+	var title_offset := 12.0
+	if themed:
+		view.fill(Rect2(x + lead, title_y - 30.0, 5.0, 34.0), palette.get("bar", UiTokens.C_GOLD))
+		view.fill(Rect2(x + lead + 5.0, title_y - 30.0, 5.0, 34.0),
+			palette.get("secondary", UiTokens.C_PANEL_LIGHT))
+		title_offset = 16.0
+	else:
+		view.fill(Rect2(x + lead, title_y - 28.0, 3, 28), ink)
 	var title := str(screen.page_data.get("title", ""))
-	view.label(Vector2(x + lead + 12.0, title_y), title, 34, true, WikiChrome.TEXT)
+	view.label(Vector2(x + lead + title_offset, title_y), title, 34, true, WikiChrome.TEXT)
 	if str(screen.current().get("page", "")) == WikiModel.TEAM:
-		screen.names.add(InterestNames.strip(screen.f_bold, title, x + lead + 12.0, title_y, 34),
-			str(screen.current().get("id", "")))
+		screen.names.add(InterestNames.strip(screen.f_bold, title,
+			x + lead + title_offset, title_y, 34), str(screen.current().get("id", "")))
 	elif str(screen.current().get("page", "")) == WikiModel.PLAYER:
 		screen.names.add_player(
-			InterestNames.strip(screen.f_bold, title, x + lead + 12.0, title_y, 34),
+			InterestNames.strip(screen.f_bold, title, x + lead + title_offset, title_y, 34),
 			str(screen.current().get("id", "")))
-	_subtitle(screen, view, x + lead + 12.0, title_y + float(m["sub_gap"]))
+	_subtitle(screen, view, x + lead + title_offset, title_y + float(m["sub_gap"]))
 
 
 static func _subtitle(screen: WikiScreen, view: WikiChromeView, sub_x: float, y: float) -> void:
@@ -229,7 +254,8 @@ static func _crumbs(screen: WikiScreen, view: WikiChromeView, trail: Array, y: f
 			WikiChrome.GOLD)
 
 
-static func _furniture(screen: WikiScreen, view: WikiChromeView, vp: Vector2, br: Rect2) -> void:
+static func _furniture(screen: WikiScreen, view: WikiChromeView, vp: Vector2, br: Rect2,
+		palette: Dictionary = {}) -> void:
 	var body = screen.body
 	var can_scroll := body != null and body.max_scroll() > 0.0
 	if can_scroll:
@@ -237,9 +263,11 @@ static func _furniture(screen: WikiScreen, view: WikiChromeView, vp: Vector2, br
 		var frac: float = clampf(body.size.y / maxf(body.content_height(), 1.0), 0.06, 1.0)
 		var offset: float = clampf(body.scroll / maxf(body.max_scroll(), 0.001), 0.0, 1.0)
 		var h: float = track.size.y * frac
+		var thumb := Color(palette.get("bar", UiTokens.C_GOLD), 0.55) \
+			if bool(palette.get("themed", false)) else Color(1, 1, 1, 0.22)
 		view.fill(track, Color(1, 1, 1, 0.05))
 		view.fill(Rect2(track.position.x, track.position.y + (track.size.y - h) * offset, 3.0, h),
-			Color(1, 1, 1, 0.22))
+			thumb)
 	var can_open := body != null and body.has_open_row_in_view()
 	var strip_more: bool = compact(screen) and screen.strip.overflows()
 	var hint := WikiChrome.footer_hint(screen.touch, can_open, can_scroll, strip_more)

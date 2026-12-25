@@ -70,6 +70,8 @@ var _epoch := 0
 
 var _followed_hash := 0
 
+var _palette: Dictionary = WikiClubPalette.neutral()
+
 func _ready() -> void:
 	f_bold = UiTheme.bold()
 	f_med = UiTheme.medium()
@@ -87,6 +89,7 @@ func set_page(page: Dictionary, compact: bool = false) -> void:
 	var built := layout(page.get("blocks", []), size.x, compact, touch)
 	_rows = built["rows"]
 	_raw_height = float(built["height"])
+	_palette = page.get("palette", WikiClubPalette.neutral())
 	scroll = 0.0
 	_focus = -1
 	_epoch += 1
@@ -266,7 +269,8 @@ func _sync() -> void:
 		var node := _sticky_pool.take(head_used) as WikiRow
 		_place(node, row, head, false)
 		var bg := _sticky_bg.take(head_used) as ColorRect
-		bg.color = UiChrome.C_BG
+		bg.color = _palette.get("wash", UiChrome.C_BG) \
+			if bool(_palette.get("themed", false)) else UiChrome.C_BG
 		var pinned: bool = head.position.y > float(row["rect"].position.y) - scroll
 		bg.visible = pinned
 		bg.position = head.position
@@ -279,7 +283,8 @@ func _sync() -> void:
 func _place(node: WikiRow, row: Dictionary, rect: Rect2, hovered: bool) -> void:
 	node.followed = followed
 	var same: bool = is_same(node.row, row) and node.content_epoch == _epoch \
-		and node.hovered == hovered and node.size == rect.size
+		and node.hovered == hovered and node.size == rect.size \
+		and node.palette == _palette
 	node.position = rect.position
 	node.visible = true
 	if same:
@@ -288,7 +293,8 @@ func _place(node: WikiRow, row: Dictionary, rect: Rect2, hovered: bool) -> void:
 	node.size = rect.size
 	node.content_epoch = _epoch
 	node.hovered = hovered
-	node.show_row(row, hovered)
+	node.palette = _palette
+	node.show_row(row, hovered, _palette)
 
 
 func _process(_d: float) -> void:

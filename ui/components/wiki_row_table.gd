@@ -3,22 +3,27 @@ extends RefCounted
 
 
 static func paint(parent: Control, kind: String, row: Dictionary, hovered: bool,
-		followed: Dictionary) -> void:
+		followed: Dictionary, palette: Dictionary = {}) -> void:
+	var pal := palette if not palette.is_empty() else WikiClubPalette.neutral()
 	match kind:
 		"thead":
-			_head(parent, row)
+			_head(parent, row, pal)
 		"trow":
 			_row(parent, row, hovered, followed)
 		"gridrow":
-			_grid(parent, row)
+			_grid(parent, row, pal)
 
 
-static func _head(parent: Control, row: Dictionary) -> void:
+static func _head(parent: Control, row: Dictionary, palette: Dictionary) -> void:
 	var cols: Array = row["cols"]
 	var widths: Array = row["widths"]
 	var text_cols: Array = row["text_cols"]
 	var x := 0.0
-	var ink := Color(0.62, 0.72, 0.78)
+	var themed := bool(palette.get("themed", false))
+	var ink: Color = palette.get("ink", Color(0.62, 0.72, 0.78)) if themed \
+		else Color(0.62, 0.72, 0.78)
+	var rule: Color = Color(palette.get("bar", UiTokens.C_GOLD), 0.30) if themed \
+		else Color(1, 1, 1, 0.10)
 	for i in range(cols.size()):
 		var cw: float = parent.size.x * float(widths[i])
 		if text_cols.has(i) or i == 0:
@@ -28,7 +33,7 @@ static func _head(parent: Control, row: Dictionary) -> void:
 			WikiRowPaint.text_right(parent, "Col%d" % i, 10, true, ink, str(cols[i]),
 				x + cw - 8.0, 15.0)
 		x += cw
-	WikiText.block(parent, "Rule", Color(1, 1, 1, 0.10), Vector2(0.0, parent.size.y),
+	WikiText.block(parent, "Rule", rule, Vector2(0.0, parent.size.y),
 		Vector2(parent.size.x, 1.0))
 
 
@@ -97,16 +102,18 @@ static func _badge(parent: Control, action: Dictionary) -> void:
 		Vector2(box.position.x + pad, box.position.y + h * 0.5 + 4.0), w)
 
 
-static func _grid(parent: Control, row: Dictionary) -> void:
+static func _grid(parent: Control, row: Dictionary, palette: Dictionary) -> void:
 	var groups: Array = row.get("groups", [])
 	var cols: int = maxi(int(row.get("cols", 3)), 1)
 	var row_h: float = float(row.get("row_h", WikiBody.GRID_ROW))
 	var cell_w: float = parent.size.x / float(cols)
+	var title_ink: Color = palette.get("ink", WikiChrome.GOLD) \
+		if bool(palette.get("themed", false)) else WikiChrome.GOLD
 	for i in range(groups.size()):
 		var group: Dictionary = groups[i]
 		var x: float = cell_w * float(i)
 		var right: float = x + cell_w - 10.0
-		WikiRowPaint.text(parent, "Group%d" % i, 9, true, WikiChrome.GOLD,
+		WikiRowPaint.text(parent, "Group%d" % i, 9, true, title_ink,
 			str(group.get("title", "")), Vector2(x, 14.0), cell_w - 10.0)
 		WikiText.segment(parent, "Rule%d" % i, Color(1, 1, 1, 0.08),
 			Vector2(x, 18.0), Vector2(right, 18.0), 1.0)
