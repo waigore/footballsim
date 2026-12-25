@@ -41,24 +41,45 @@ rubrics:
       NON-MATCH CHROME ONLY (a menu, a sheet, a table, a report). Fail if two
       stacked bands sit on each other, or if the gaps are wildly uneven for a
       finished layout. The published floors are: at least 8 design units clear
-      between two stacked glyph boxes, a row pitch of at least its label box
-      plus 4, and a control's inner inset of at least 8 units left/right and 4
-      units top/bottom. Concrete failures: a date or caption sitting on the
-      scoreline above it, a hint touching the label it explains, a row shorter
-      than the text it paints, a cramped header under a tall stack, columns
-      and rows that collide, or a chip, switch, or door label that sits clearly
-      high or low in its plate — visibly more empty pad above than below, or
-      the reverse — so the text does not read as vertically centered. Pass when
-      every band clears the one above it, labels sit optically centered in their
-      plates, and the gaps read as one deliberate rhythm. A decorative edge handle
-      (a drawer tab's hamburger or grip glyph, a scrollbar thumb) is not a door
+      between two stacked glyph boxes, at least 8 design units between stacked
+      chrome bands and panels (measured outer edge to outer edge), a row pitch
+      of at least its label box plus 4, and a control's inner inset of at least
+      8 units left/right and 4 units top/bottom. Concrete failures: a panel or
+      form sheet whose top or bottom border sits flush against (or almost
+      touches) a header, step rail, tab bar, preview strip, or footer button
+      bar above or below it — inspect the outer border of every large panel or
+      form sheet and fail when its top or bottom border touches or sits with
+      practically no visible gap against the band above or below it, even if
+      the rest of the layout looks tidy — for example, on an editor screen the
+      large dark form sheet sits directly below the row of step tabs, and its
+      top border meeting or nearly meeting the tab row with no visible
+      background strip between them is a spacing failure. Zoom in on the
+      horizontal seams at the top and bottom of the large content sheet: if
+      its border line touches the header, step rail, or footer row above or
+      below with no clear strip of backdrop between them, treat it as a clear
+      defect and fail spacing; a passing screen shows clear backdrop separates
+      the tab rail from the sheet top and the sheet bottom from the footer
+      buttons; a panel that outsets
+      past its content band or screen margin; a date or caption sitting on the scoreline above it, a
+      hint touching the label it explains, a row shorter than the text it
+      paints, a cramped header under a tall stack, columns and rows that
+      collide, or a chip, switch, or door label that sits clearly high or low
+      in its plate — visibly more empty pad above than below, or the reverse —
+      so the text does not read as vertically centered. Pass when every band
+      clears the one above it, labels sit optically centered in their plates,
+      and the gaps read as one deliberate rhythm. A decorative edge handle (a
+      drawer tab's hamburger or grip glyph, a scrollbar thumb) is not a door
       label or chip: skip it under spacing entirely — do not fail it for
       vertical centering in the rail, and do not call a thumb flush with its
-      track or the sheet or viewport edge a spacing failure. Overflow and
-      clipping already cover real cut-off chrome. Judge a section caption's gap
-      to the band below it against the 8-unit floor. On a live match overlay
-      (the broadcast HUD) this rubric judges only that the chrome does not collide
-      — the overlay keeps its own sizing and is out of the floors.
+      track or the sheet or viewport edge a spacing failure; sticky column or
+      table headers designed to sit flush above the rows they title, modal dim
+      backdrops covering the screen behind a dialog, and the live match
+      broadcast HUD are also exempt from the panel band-clearance floor.
+      Overflow and clipping already cover real cut-off chrome. Judge a section
+      caption's gap to the band below it against the 8-unit floor. On a live
+      match overlay (the broadcast HUD) this rubric judges only that the chrome
+      does not collide — the overlay keeps its own sizing and is out of the
+      floors.
   - id: density
     title: Type density
     prompt: >-

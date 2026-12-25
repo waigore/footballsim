@@ -411,6 +411,71 @@ func test_kit_preview_shapes_and_trim() -> void:
 	kit.free()
 
 
+func test_sheet_clears_bands_and_insets_on_wide_and_narrow_layouts() -> void:
+	shell.ui_scale = 1.0
+	shell.touch = false
+	for vp in [Vector2(1600, 900), Vector2(960, 900)]:
+		shell.size = vp
+		_edit()
+		_assert_wizard_layout(shell.wizard, shell.design_vp(), true)
+		if vp.x >= 1600.0:
+			assert_almost_eq(shell.wizard._sheet.size.x, 704.0, 0.5, "1600 sheet width")
+			assert_almost_eq(shell.wizard.form.size.x, 680.0, 0.5, "1600 form width")
+			var sheet_y: float = shell.wizard._sheet.position.y
+			shell.wizard._sheet.position.y = shell.wizard._rail_box.get_global_rect().end.y
+			assert_gt(UiRobotAudit.check_wizard_band_clearance(
+				"custom-club-editor", shell.wizard).size(), 0, "audit missed a flush sheet")
+			shell.wizard._sheet.position.y = sheet_y
+		shell.wizard_flow.discard()
+	shell.touch = true
+	for vp in PHONES + [Vector2(800, 900)]:
+		shell.size = vp
+		var draft := _edit()
+		for step in [0, 1, 2, 8]:
+			CustomClubActions.go(draft, step)
+			shell.wizard_flow.refresh()
+			_assert_wizard_layout(shell.wizard, shell.design_vp(), false)
+		shell.wizard_flow.discard()
+
+
+func _assert_wizard_layout(wizard: CustomClubWizard, design: Vector2, wide: bool) -> void:
+	var rail := wizard._rail_box.get_global_rect()
+	var sheet := wizard._sheet.get_global_rect()
+	var pane := wizard._pane.get_global_rect()
+	var form := wizard.form.get_global_rect()
+	var foot_top := minf(wizard._prev.get_global_rect().position.y,
+		wizard._next.get_global_rect().position.y)
+	assert_eq(UiRobotAudit.check_wizard_band_clearance("custom-club-editor", wizard).size(), 0,
+		"the audit caught a band-clearance finding")
+	assert_gte(sheet.position.x, 24.0 - 0.5, "sheet outsets the left margin")
+	assert_lte(sheet.end.x, design.x - 24.0 + 0.5, "sheet outsets the right margin")
+	if wide:
+		assert_almost_eq(sheet.position.y, pane.position.y, 0.5, "sheet/pane top misalign")
+		assert_almost_eq(sheet.end.y, pane.end.y, 0.5, "sheet/pane bottom misalign")
+		assert_almost_eq(sheet.position.y - rail.end.y, 12.0, 0.5, "rail to sheet gap")
+		assert_almost_eq(foot_top - sheet.end.y, 12.0, 0.5, "sheet to footer gap")
+		assert_almost_eq(form.position.x - sheet.position.x, 12.0, 0.5, "form left inset")
+		assert_almost_eq(sheet.end.x - form.end.x, 12.0, 0.5, "form right inset")
+		assert_almost_eq(form.position.y - sheet.position.y, 12.0, 0.5, "form top inset")
+		assert_almost_eq(sheet.end.y - form.end.y, 12.0, 0.5, "form bottom inset")
+		var avail := pane.position.x - 24.0 - 24.0
+		assert_almost_eq(sheet.size.x, minf(avail, CustomClubWizard.FORM_MAX + 24.0), 0.5,
+			"wide sheet width")
+	else:
+		assert_almost_eq(sheet.size.x, minf(design.x - 48.0, CustomClubWizard.FORM_MAX + 16.0),
+			0.5, "narrow sheet width")
+		assert_almost_eq(form.position.x - sheet.position.x, 8.0, 0.5, "narrow form left inset")
+		assert_almost_eq(sheet.end.x - form.end.x, 8.0, 0.5, "narrow form right inset")
+		assert_almost_eq(form.position.y - sheet.position.y, 8.0, 0.5, "narrow form top inset")
+		assert_almost_eq(sheet.end.y - form.end.y, 8.0, 0.5, "narrow form bottom inset")
+		if wizard._pane.visible:
+			assert_almost_eq(pane.position.y - rail.end.y, 12.0, 0.5, "rail to strip gap")
+			assert_almost_eq(sheet.position.y - pane.end.y, 12.0, 0.5, "strip to sheet gap")
+		else:
+			assert_almost_eq(sheet.position.y - rail.end.y, 12.0, 0.5, "rail to sheet gap")
+		assert_almost_eq(foot_top - sheet.end.y, 12.0, 0.5, "sheet to footer gap")
+
+
 func test_the_editor_form_leaves_one_exact_gap_below_its_last_row() -> void:
 	var form := CustomClubForm.new()
 	form.size = Vector2(520.0, 180.0)
