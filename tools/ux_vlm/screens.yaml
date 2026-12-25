@@ -43,6 +43,12 @@ support_paths:
 - scripts/ui/state/shell_ui_state.gd
 - scripts/ui/state/host_port.gd
 - scripts/ui/state/menu_port.gd
+- scripts/ui/vector_logo.gd
+- scripts/ui/logo_geometry.gd
+- scripts/ui/logo_renderer.gd
+- scripts/ui/logos/club_logos_eng_samples.gd
+- scripts/ui/logos/logo_fallback.gd
+- scripts/ui/logos/logo_registry.gd
 screens:
 - id: main-menu
   title: Main menu

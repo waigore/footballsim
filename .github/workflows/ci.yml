@@ -114,6 +114,12 @@ jobs:
       - name: Lint UI architecture (Controls, palette, hit-rects, reactive views)
         run: python tools/lint/lint_ui.py
 
+      - name: Prove the no-SVG logo asset guard catches its samples
+        run: python tools/lint/lint_no_logo_assets.py --self-test
+
+      - name: Ban SVG and raw logo image assets (code-drawn logos only)
+        run: python tools/lint/lint_no_logo_assets.py
+
       - name: Prove the identity rules catch their samples
         run: python tools/lint/lint_data_ids.py --self-test
 
