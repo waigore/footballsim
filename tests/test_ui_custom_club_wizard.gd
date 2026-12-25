@@ -74,7 +74,7 @@ func _door(id: String) -> Control:
 	return null
 
 
-func _row(rows: Array, label: String) -> Dictionary:
+func _row_label(rows: Array, label: String) -> Dictionary:
 	for raw in rows:
 		if str((raw as Dictionary).get("label", "")) == label:
 			return raw
@@ -540,7 +540,7 @@ func test_squad_add_clears_hiding_filter_reveals_player_and_hides_at_cap() -> vo
 	var third_index: int = draft.club["players"].size() - 1
 	assert_eq(draft.squad_filter, "DEF", "a visible filter was cleared")
 	assert_eq(draft.player, third_index, "third new player was not selected")
-	var notice := _row(form.rows, "Custom edits active — REGENERATE replaces all 24 players at Established strength (74).")
+	var notice := _row_label(form.rows, "Custom edits active — REGENERATE replaces all 24 players at Established strength (74).")
 	assert_false(notice.is_empty(), "the updated custom-edits notice is missing")
 	while draft.club["players"].size() < CustomClubPlayers.MAX_PLAYERS:
 		draft.add_player()
@@ -588,18 +588,18 @@ func test_desktop_squad_master_detail_layout_and_overview() -> void:
 	assert_almost_eq(pane.end.y - insp.end.y, 12.0, 0.5, "inspector bottom inset")
 	assert_eq(UiRobotAudit.check_wizard_band_clearance("custom-club-editor", wizard).size(), 0,
 		"band clearance audit failed")
-	assert_eq(str(_row(wizard.inspector_form.rows, "Status").get("value", "")),
+	assert_eq(str(_row_label(wizard.inspector_form.rows, "Status").get("value", "")),
 		"OK — ready to save", "overview status wrong")
-	assert_eq(str(_row(wizard.inspector_form.rows, "Squad").get("value", "")),
+	assert_eq(str(_row_label(wizard.inspector_form.rows, "Squad").get("value", "")),
 		"24 players (18–35)", "overview squad size wrong")
-	assert_eq(str(_row(wizard.inspector_form.rows, "Strength").get("value", "")),
+	assert_eq(str(_row_label(wizard.inspector_form.rows, "Strength").get("value", "")),
 		"Avg %d / Target 74" % CustomClubPlayers.average_ovr(draft.club), "overview strength wrong")
-	assert_eq(str(_row(wizard.inspector_form.rows, "GK").get("value", "")), "3 (min 2)",
+	assert_eq(str(_row_label(wizard.inspector_form.rows, "GK").get("value", "")), "3 (min 2)",
 		"overview GK wrong")
-	assert_eq(str(_row(wizard.inspector_form.rows, "DEF").get("value", "")), "9", "overview DEF wrong")
-	assert_eq(str(_row(wizard.inspector_form.rows, "MID").get("value", "")), "6", "overview MID wrong")
-	assert_eq(str(_row(wizard.inspector_form.rows, "FWD").get("value", "")), "6", "overview FWD wrong")
-	assert_false(_row(wizard.inspector_form.rows, "Select a player to inspect or edit.").is_empty(),
+	assert_eq(str(_row_label(wizard.inspector_form.rows, "DEF").get("value", "")), "9", "overview DEF wrong")
+	assert_eq(str(_row_label(wizard.inspector_form.rows, "MID").get("value", "")), "6", "overview MID wrong")
+	assert_eq(str(_row_label(wizard.inspector_form.rows, "FWD").get("value", "")), "6", "overview FWD wrong")
+	assert_false(_row_label(wizard.inspector_form.rows, "Select a player to inspect or edit.").is_empty(),
 		"overview prompt missing")
 	var row_door := wizard.form.doors["player:0"] as CustomClubSquadRow
 	shell.handle_input(InputEventMouseMotion.new(), row_door.get_global_rect().get_center())
@@ -612,15 +612,15 @@ func test_desktop_squad_master_detail_layout_and_overview() -> void:
 	assert_eq(str(head.get("kind", "")), "inspector_bar", "no pinned inspector head")
 	assert_eq(str(head.get("title", "")), "#1 D. Brooks", "inspector head title wrong")
 	assert_eq((wizard.inspector_form.doors["act:close"] as Button).text, "CLOSE", "close label wrong")
-	assert_eq(str(_row(wizard.inspector_form.rows, "Name").get("value", "")), "D. Brooks", "name row wrong")
-	assert_eq(str(_row(wizard.inspector_form.rows, "Role").get("value", "")), "GK", "role row wrong")
-	assert_eq(str(_row(wizard.inspector_form.rows, "Nation").get("value", "")),
+	assert_eq(str(_row_label(wizard.inspector_form.rows, "Name").get("value", "")), "D. Brooks", "name row wrong")
+	assert_eq(str(_row_label(wizard.inspector_form.rows, "Role").get("value", "")), "GK", "role row wrong")
+	assert_eq(str(_row_label(wizard.inspector_form.rows, "Nation").get("value", "")),
 		MarketNationalities.label(str(draft.text_of("players/0/nationality"))), "nation row wrong")
 	assert_false((wizard.inspector_form.doors["act:remove"] as Button).disabled,
 		"remove disabled at 24 players")
 	_tap("player:0")
 	assert_eq(draft.player, -1, "clicking the selected row did not close the inspector")
-	assert_true(_row(wizard.inspector_form.rows, "Squad").get("value", "") != "",
+	assert_true(_row_label(wizard.inspector_form.rows, "Squad").get("value", "") != "",
 		"overview did not return")
 	_tap("player:0")
 	_tap("next:players/0/role")
@@ -643,7 +643,7 @@ func test_desktop_squad_master_detail_layout_and_overview() -> void:
 	shell.wizard_flow.refresh()
 	var error_count: int = draft.check()["errors"].size()
 	assert_gt(error_count, 0, "invalid shirt number passed")
-	assert_eq(str(_row(wizard.inspector_form.rows, "Status").get("value", "")),
+	assert_eq(str(_row_label(wizard.inspector_form.rows, "Status").get("value", "")),
 		"%d to fix before saving" % error_count, "overview status missed errors")
 
 
@@ -811,7 +811,7 @@ func test_squad_inspector_nation_picker_shows_full_name_and_code() -> void:
 	var insp := shell.wizard.inspector_form
 	var path := "players/0/nationality"
 	var raw := str(draft.text_of(path))
-	var row := _row(insp.rows, "Nation")
+	var row := _row_label(insp.rows, "Nation")
 	assert_eq(str(row.get("kind", "")), "cycle", "Nation row is not a cycle")
 	assert_eq(str(row.get("value", "")), MarketNationalities.label(raw), "Nation lost its label")
 	var choices: Array = row.get("choices", [])
@@ -823,18 +823,18 @@ func test_squad_inspector_nation_picker_shows_full_name_and_code() -> void:
 	_tap("edit:" + path)
 	assert_eq(draft.focus, path, "Nation field did not focus")
 	shell.wizard_flow.refresh()
-	row = _row(insp.rows, "Nation")
+	row = _row_label(insp.rows, "Nation")
 	assert_eq(str(row.get("value", "")), raw, "focused Nation showed its label")
 	var panel := insp.doors["edit:" + path] as Control
 	assert_eq((panel.get_node("Value") as Label).text, raw + "▏", "focused Nation lost raw cursor")
 	_key(KEY_ESCAPE)
 	assert_eq(draft.focus, "", "Esc did not blur Nation")
-	assert_eq(str(_row(insp.rows, "Nation").get("value", "")), MarketNationalities.label(raw),
+	assert_eq(str(_row_label(insp.rows, "Nation").get("value", "")), MarketNationalities.label(raw),
 		"blur did not restore the label")
 	_tap("next:" + path)
 	var next_raw := str(draft.text_of(path))
 	assert_ne(next_raw, raw, "Nation picker did not cycle")
-	assert_eq(str(_row(insp.rows, "Nation").get("value", "")),
+	assert_eq(str(_row_label(insp.rows, "Nation").get("value", "")),
 		MarketNationalities.label(next_raw), "cycled Nation label wrong")
 
 
@@ -855,7 +855,7 @@ func test_squad_remove_disabled_at_min_players() -> void:
 	_tap("player:0")
 	remove_door = insp.doors["act:remove"] as Button
 	assert_true(remove_door.disabled, "REMOVE stayed enabled at 18")
-	assert_false(_row(insp.rows, "Minimum 18 players").is_empty(), "no minimum note at 18")
+	assert_false(_row_label(insp.rows, "Minimum 18 players").is_empty(), "no minimum note at 18")
 	shell.click(remove_door.get_global_rect().get_center())
 	assert_eq(draft.club["players"].size(), CustomClubPlayers.MIN_PLAYERS,
 		"disabled REMOVE removed a player")
@@ -1089,3 +1089,264 @@ func test_the_editor_form_leaves_one_exact_gap_below_its_last_row() -> void:
 		"a fitting editor form added trailing pad")
 	assert_eq(form.max_scroll(), 0.0, "a fitting editor form started scrolling")
 	form.free()
+
+
+func _row(path: String) -> Dictionary:
+	for raw in shell.wizard.form.rows:
+		var row: Dictionary = raw
+		if str(row.get("path", "")) == path:
+			return row
+	return {}
+
+
+func _info(label: String) -> String:
+	for raw in shell.wizard.form.rows:
+		var row: Dictionary = raw
+		if str(row.get("kind", "")) == "info" and str(row.get("label", "")) == label:
+			return str(row.get("value", ""))
+	return ""
+
+
+func _field_text(path: String) -> String:
+	var panel: Control = shell.wizard.form.doors.get("edit:" + path, null)
+	if panel == null:
+		return ""
+	var value := panel.get_node_or_null("Value") as Label
+	return value.text if value != null else ""
+
+
+func _assert_cycle(draft: CustomClubDraft, path: String, start: String, forward: String,
+		at_forward: String, backward: String) -> void:
+	draft.write(path, start)
+	shell.wizard_flow.refresh()
+	_tap("next:" + path)
+	assert_eq(str(draft.read(path)), forward, "%s did not cycle forward from %s" % [path, start])
+	draft.write(path, at_forward)
+	shell.wizard_flow.refresh()
+	_tap("prev:" + path)
+	assert_eq(str(draft.read(path)), backward,
+		"%s did not cycle back from %s" % [path, at_forward])
+
+
+func test_nation_fields_show_full_name_and_code_with_fallbacks() -> void:
+	var draft := _edit()
+	assert_eq(str(_row("identity/nation").get("value", "")), "England (ENG)", "step 1 label")
+	draft.write("identity/nation", "BIH")
+	shell.wizard_flow.refresh()
+	assert_eq(str(_row("identity/nation").get("value", "")), "Bosnia and Herzegovina (BIH)",
+		"step 1 BIH label")
+	_tap("step:6")
+	draft.write("manager/nation", "BIH")
+	shell.wizard_flow.refresh()
+	assert_eq(str(_row("manager/nation").get("value", "")), "Bosnia and Herzegovina (BIH)",
+		"step 6 BIH label")
+	_tap("step:4")
+	_tap("player:0")
+	assert_eq(str(_row("players/0/nationality").get("value", "")), "England (ENG)",
+		"step 8 England label")
+	draft.write("players/0/nationality", "england")
+	shell.wizard_flow.refresh()
+	assert_eq(str(_row("players/0/nationality").get("value", "")), "England (ENG)",
+		"step 8 lowercase label")
+	_tap("step:8")
+	assert_eq(_info("Nation"), "Bosnia and Herzegovina (BIH)", "step 9 label")
+	assert_eq(MarketNationalities.label("Germany"), "Germany (GER)", "known name label")
+	assert_eq(MarketNationalities.label("ger"), "Germany (GER)", "lowercase code label")
+	assert_eq(MarketNationalities.label(""), "Stateless", "blank label")
+	assert_eq(MarketNationalities.label("   "), "Stateless", "spaces label")
+	assert_eq(MarketNationalities.label("Stateless"), "Stateless", "Stateless label")
+	assert_eq(MarketNationalities.label("Atlantis"), "Atlantis", "unknown label")
+	assert_eq(MarketNationalities.label(" BI "), "BI", "partial code label")
+	for text in ["", "Disputed", "Atlantis"]:
+		assert_false(MarketNationalities.label(text).ends_with(" ()"),
+			"empty brackets for %s" % text)
+	_tap("step:0")
+	draft.write("identity/nation", "")
+	shell.wizard_flow.refresh()
+	assert_eq(str(_row("identity/nation").get("value", "")), "Stateless", "blank nation row")
+	draft.write("identity/nation", "Atlantis")
+	shell.wizard_flow.refresh()
+	assert_eq(str(_row("identity/nation").get("value", "")), "Atlantis", "unknown nation row")
+	draft.write("identity/nation", "BI")
+	shell.wizard_flow.refresh()
+	assert_eq(str(_row("identity/nation").get("value", "")), "BI", "partial nation row")
+
+
+func test_nation_pickers_list_and_cycle_in_full_name_order() -> void:
+	var codes: Array = CustomClubSteps.nation_codes()
+	assert_eq(str(codes[0]), "AFG", "club nation list did not start at Afghanistan")
+	assert_eq(str(codes[codes.size() - 1]), "ZIM", "club nation list did not end at Zimbabwe")
+	assert_eq(codes.find("GHA"), codes.find("GER") + 1, "Germany did not precede Ghana")
+	assert_false(codes.has(""), "Stateless was offered for club nation")
+	var names: Array = CustomClubSquadRows.nationalities()
+	assert_eq(str(names[0]), "Afghanistan", "player list did not start at Afghanistan")
+	assert_eq(str(names[names.size() - 1]), "Zimbabwe", "player list did not end at Zimbabwe")
+	assert_eq(names.find("Ghana"), names.find("Germany") + 1, "Germany did not precede Ghana")
+	assert_eq(names.find("Stateless"), names.find("St Lucia") + 1, "Stateless left its place")
+	assert_eq(names.find("Sudan"), names.find("Stateless") + 1, "Stateless left its place")
+	var draft := _edit()
+	_assert_cycle(draft, "identity/nation", "GER", "GHA", "GHA", "GER")
+	_assert_cycle(draft, "identity/nation", "ZIM", "AFG", "AFG", "ZIM")
+	_assert_cycle(draft, "identity/nation", "BI", "AFG", "AFG", "ZIM")
+	_tap("step:6")
+	_assert_cycle(draft, "manager/nation", "GER", "GHA", "GHA", "GER")
+	_tap("step:4")
+	_tap("player:0")
+	_assert_cycle(draft, "players/0/nationality", "Germany", "Ghana", "Ghana", "Germany")
+	_assert_cycle(draft, "players/0/nationality", "Zimbabwe", "Afghanistan", "Afghanistan",
+		"Zimbabwe")
+
+
+func test_nation_focus_shows_the_raw_value_until_blur() -> void:
+	var draft := _edit()
+	_tap("edit:identity/nation")
+	assert_eq(draft.focus, "identity/nation", "nation field did not focus")
+	assert_eq(str(_row("identity/nation").get("value", "")), "ENG", "focused row showed label")
+	assert_eq(_field_text("identity/nation"), "ENG▏",
+		"focused field missed the raw value or cursor")
+	_type("x")
+	assert_eq(str(draft.read("identity/nation")), "ENGX", "typing did not edit the raw value")
+	assert_eq(_field_text("identity/nation"), "ENGX▏", "typing did not show the raw value")
+	_key(KEY_BACKSPACE)
+	assert_eq(str(draft.read("identity/nation")), "ENG", "backspace did not edit the raw value")
+	_key(KEY_ENTER)
+	assert_eq(draft.focus, "", "Enter did not blur")
+	assert_eq(str(_row("identity/nation").get("value", "")), "England (ENG)",
+		"Enter did not restore the label")
+	assert_eq(_field_text("identity/nation"), "England (ENG)", "field did not restore the label")
+	for blur in [KEY_ESCAPE, KEY_TAB]:
+		_tap("edit:identity/nation")
+		_key(blur)
+		assert_eq(draft.focus, "", "key %d did not blur" % blur)
+		assert_eq(str(_row("identity/nation").get("value", "")), "England (ENG)",
+			"key %d did not restore the label" % blur)
+	_tap("edit:identity/nation")
+	_tap("edit:identity/nation")
+	assert_eq(draft.focus, "", "a second tap did not blur")
+	assert_eq(str(_row("identity/nation").get("value", "")), "England (ENG)",
+		"second tap did not restore the label")
+	_tap("edit:identity/nation")
+	_tap("step:1")
+	assert_eq(draft.focus, "", "stepping away did not blur")
+	_tap("step:0")
+	_tap("edit:identity/nation")
+	_tap("next:identity/nation")
+	assert_eq(draft.focus, "", "next did not blur")
+	assert_eq(str(draft.read("identity/nation")), "EQG", "next did not cycle from England")
+	assert_eq(str(_row("identity/nation").get("value", "")), "Equatorial Guinea (EQG)",
+		"next did not show the label")
+	_tap("edit:identity/nation")
+	_tap("prev:identity/nation")
+	assert_eq(draft.focus, "", "prev did not blur")
+	assert_eq(str(draft.read("identity/nation")), "ENG", "prev did not cycle back to England")
+	assert_eq(str(_row("identity/nation").get("value", "")), "England (ENG)",
+		"prev did not show the label")
+	_tap("step:6")
+	_tap("edit:manager/nation")
+	assert_eq(str(_row("manager/nation").get("value", "")), "ENG", "manager focus showed label")
+	_type("x")
+	assert_eq(str(draft.read("manager/nation")), "ENGX", "manager typing did not edit raw value")
+	_key(KEY_BACKSPACE)
+	_key(KEY_ENTER)
+	assert_eq(str(_row("manager/nation").get("value", "")), "England (ENG)",
+		"manager blur did not restore the label")
+	_tap("step:4")
+	_tap("player:0")
+	_tap("edit:players/0/nationality")
+	assert_eq(str(_row("players/0/nationality").get("value", "")), "England",
+		"player focus showed label")
+	assert_eq(_field_text("players/0/nationality"), "England▏",
+		"player focus missed the raw value or cursor")
+	_type("x")
+	assert_eq(str(draft.read("players/0/nationality")), "Englandx",
+		"player typing changed case or value")
+	_key(KEY_BACKSPACE)
+	_key(KEY_ENTER)
+	assert_eq(str(_row("players/0/nationality").get("value", "")), "England (ENG)",
+		"player blur did not restore the label")
+
+
+func test_nation_edits_keep_saved_json_codes_and_names() -> void:
+	var draft := _edit()
+	draft.write("identity/nation", "BIH")
+	draft.write("manager/nation", "GER")
+	draft.write("players/0/nationality", "England")
+	shell.wizard_flow.refresh()
+	assert_true(bool(draft.check()["ok"]), str(draft.check()["errors"]))
+	_tap("save")
+	var stored := CustomClubStore.read(str(example["id"]))
+	assert_true(bool(stored.get("ok", false)), "the club did not save")
+	var club: Dictionary = stored["club"]
+	assert_eq(str(club["identity"]["nation"]), "BIH", "identity nation was not a raw code")
+	assert_eq(str(club["manager"]["nation"]), "GER", "manager nation was not a raw code")
+	assert_eq(str(club["players"][0]["nationality"]), "England", "player nationality changed")
+	draft.write("identity/nation", "GER")
+	shell.wizard_flow.refresh()
+	_tap("edit:identity/nation")
+	_tap("next:identity/nation")
+	_tap("save")
+	stored = CustomClubStore.read(str(example["id"]))
+	club = stored["club"]
+	assert_eq(str(club["identity"]["nation"]), "GHA", "the cycle wrote a display string")
+	for value in [club["identity"]["nation"], club["manager"]["nation"],
+			club["players"][0]["nationality"]]:
+		assert_false(str(value).contains("("), "a display suffix was stored")
+
+
+func _assert_nation_row(path: String, expected: String) -> void:
+	var form: CustomClubForm = shell.wizard.form
+	assert_eq(str(_row(path).get("value", "")), expected, "wrong nation label for %s" % path)
+	var field: Control = form.doors.get("edit:" + path, null)
+	var less: Control = form.doors.get("prev:" + path, null)
+	var more: Control = form.doors.get("next:" + path, null)
+	assert_true(field != null and less != null and more != null,
+		"missing nation controls for %s" % path)
+	if field == null or less == null or more == null:
+		return
+	assert_gte(less.size.y, 44.0, "%s left button is under 44 tall" % path)
+	assert_gte(less.size.x, 44.0, "%s left button is under 44 wide" % path)
+	assert_gte(more.size.y, 44.0, "%s right button is under 44 tall" % path)
+	assert_gte(more.size.x, 44.0, "%s right button is under 44 wide" % path)
+	assert_gte(field.position.x, less.position.x + less.size.x - 0.5,
+		"%s field overlaps the left button" % path)
+	assert_lte(field.position.x + field.size.x, more.position.x + 0.5,
+		"%s field overlaps the right button" % path)
+	assert_lte(field.position.x + field.size.x, form.size.x + 0.5,
+		"%s field runs past the form" % path)
+	var value := field.get_node_or_null("Value") as Label
+	assert_true(value != null, "no value label for %s" % path)
+	if value != null:
+		assert_eq(value.text, expected, "%s value label lost the full name" % path)
+		assert_true(value.text_overrun_behavior == TextServer.OVERRUN_TRIM_ELLIPSIS,
+			"the nation value does not trim with an ellipsis")
+		assert_lte(value.size.x, field.size.x + 0.5, "the value label overflows its field")
+
+
+func test_nation_rows_fit_and_keep_44_unit_controls() -> void:
+	shell.ui_scale = 1.0
+	shell.touch = false
+	shell.size = DESK
+	var draft := _edit()
+	draft.write("identity/nation", "BIH")
+	shell.wizard_flow.refresh()
+	_assert_nation_row("identity/nation", "Bosnia and Herzegovina (BIH)")
+	shell.wizard_flow.discard()
+	shell.touch = true
+	for vp in PHONES:
+		shell.size = vp
+		draft = _edit()
+		draft.write("identity/nation", "BIH")
+		shell.wizard_flow.refresh()
+		_assert_nation_row("identity/nation", "Bosnia and Herzegovina (BIH)")
+		CustomClubActions.go(draft, 6)
+		shell.wizard_flow.refresh()
+		draft.write("manager/nation", "BIH")
+		shell.wizard_flow.refresh()
+		_assert_nation_row("manager/nation", "Bosnia and Herzegovina (BIH)")
+		CustomClubActions.go(draft, 4)
+		draft.player = 0
+		shell.wizard_flow.refresh()
+		_assert_nation_row("players/0/nationality", "England (ENG)")
+		shell.wizard_flow.discard()
+	shell.touch = false
+	shell.size = DESK
