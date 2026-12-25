@@ -23,6 +23,7 @@ var date_open := false
 var date_year_focus := false
 var date_year_fresh := false
 var date_year_text := ""
+var save_error := ""
 var colour_open := ""
 var colour_hex_path := ""
 var colour_hex_text := ""

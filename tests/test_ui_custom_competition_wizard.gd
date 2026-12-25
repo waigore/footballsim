@@ -67,7 +67,7 @@ func _edit() -> CustomCompetitionDraft:
 
 func _go(name: String) -> void:
 	var draft := _flow().draft as CustomCompetitionDraft
-	_tap("step:%d" % draft.steps().find(name))
+	_flow().press("step:%d" % draft.steps().find(name))
 
 
 func _tap(id: String) -> void:
@@ -129,10 +129,15 @@ func test_new_opens_a_valid_blank_league_with_seven_steps() -> void:
 	_key(KEY_RIGHT)
 	assert_eq(draft.step_name(), "Link", "Right did not advance")
 	_tap("step:6")
-	assert_true(shell.comp_wizard.form.doors.has("save"), "the review has no SAVE COMPETITION")
+	assert_false(shell.comp_wizard.form.doors.has("save"), "the review kept the duplicate SAVE COMPETITION")
+	assert_eq(shell.comp_wizard._next.text, "SAVE COMPETITION",
+		"the review footer is not SAVE COMPETITION")
+	assert_false(shell.comp_wizard._next.disabled, "the review footer save is disabled")
 	assert_true(_labels().contains("CHECKLIST"), "the review has no checklist")
-	_tap("save")
+	_tap("save_foot")
 	assert_false(draft.dirty(), "save left the draft dirty")
+	assert_eq(shell.screen, AppShell.SCREEN_COMPETITIONS, "save did not return to the list")
+	assert_eq(shell.comps.banner_text, "✓ Saved \"New Competition\"", "no saved banner")
 	assert_eq(CustomCompetitionStore.list()["competitions"].size(), 1, "save did not write")
 
 
@@ -399,6 +404,7 @@ func test_participants_mix_saved_existing_and_generated_clubs() -> void:
 	assert_true(bool(draft.check()["ok"]), str(draft.check()["errors"]))
 	_tap("save")
 	assert_false(draft.dirty(), "save left the draft dirty")
+	assert_eq(shell.screen, AppShell.SCREEN_COMPETITIONS, "save did not return to the list")
 
 
 func test_competition_slot_finance_overrides_apply_reset_and_export() -> void:
@@ -572,3 +578,195 @@ func _assert_form_doors(where: String) -> void:
 		var r: Rect2 = (form.doors[id] as Control).get_global_rect()
 		assert_gte(r.position.x, bounds.position.x - 0.5, "%s clips left on %s" % [id, where])
 		assert_lte(r.end.x, bounds.end.x + 0.5, "%s clips right on %s" % [id, where])
+
+
+func test_save_returns_to_list_with_confirmation_banner_that_dismisses() -> void:
+	for item in [[DESK, false], [Vector2(411, 914), true]]:
+		shell.ui_scale = 1.0
+		shell.touch = bool(item[1])
+		shell.size = item[0]
+		TestScratch.clear(folder)
+		TestScratch.clear(clubs_folder)
+		CustomClubStore.write(club)
+		_edit()
+		_go("Review")
+		_tap("save_foot")
+		assert_eq(shell.screen, AppShell.SCREEN_COMPETITIONS,
+			"save did not return to the list at %s" % item[0])
+		var screen := shell.comps
+		var expected := "✓ Saved \"Border League\""
+		assert_eq(screen.banner_text, expected, "banner text at %s" % item[0])
+		assert_true(screen._banner.visible, "banner hidden at %s" % item[0])
+		assert_eq(screen._banner_text.text, expected, "banner label at %s" % item[0])
+		assert_gte(screen._banner.size.y, 44.0, "banner under 44 tall at %s" % item[0])
+		var close_rect := screen._banner_close.get_global_rect()
+		assert_gte(close_rect.size.y, 43.5, "banner close under 44 tall at %s" % item[0])
+		assert_gte(close_rect.size.x, 43.5, "banner close under 44 wide at %s" % item[0])
+		assert_true(screen._banner.get_global_rect().encloses(close_rect),
+			"banner close escaped the banner at %s" % item[0])
+		assert_gte(screen.body_rect().position.y, screen._banner.get_global_rect().end.y,
+			"the banner overlaps the list body at %s" % item[0])
+		assert_eq(screen.button_at(close_rect.get_center()), "banner:dismiss",
+			"banner close hit missed at %s" % item[0])
+		var card := ""
+		for id in screen.doors.keys():
+			if str(id).begins_with("edit:"):
+				card = str(id)
+		assert_true(card != "", "no competition card after save at %s" % item[0])
+		assert_eq(screen.button_at(screen.rect_for(card).get_center()), card,
+			"the banner blocked the list at %s" % item[0])
+		var body_y := screen.body_rect().position.y
+		shell.click(close_rect.get_center())
+		assert_eq(screen.banner_text, "", "dismiss kept the banner text at %s" % item[0])
+		assert_false(screen._banner.visible, "dismiss kept the banner visible at %s" % item[0])
+		assert_lt(screen.body_rect().position.y, body_y,
+			"dismiss did not move the list up at %s" % item[0])
+		assert_eq(shell.screen, AppShell.SCREEN_COMPETITIONS,
+			"dismiss left the list at %s" % item[0])
+
+
+func test_header_save_returns_to_list_and_actions_clear_the_banner() -> void:
+	TestScratch.clear(folder)
+	TestScratch.clear(clubs_folder)
+	CustomClubStore.write(club)
+	_edit()
+	_tap("save")
+	assert_eq(shell.screen, AppShell.SCREEN_COMPETITIONS,
+		"header save did not return to the list")
+	var screen := shell.comps
+	assert_true(screen._banner.visible, "header save showed no banner")
+	var dup := ""
+	for id in screen.doors.keys():
+		if str(id).begins_with("dup:"):
+			dup = str(id)
+	assert_true(dup != "", "no duplicate action")
+	shell.click(screen.rect_for(dup).get_center())
+	assert_eq(shell.screen, AppShell.SCREEN_COMPETITIONS, "duplicate left the list")
+	assert_eq(screen.banner_text, "", "an action kept the banner")
+	assert_false(screen._banner.visible, "an action kept the banner visible")
+	assert_eq(CustomCompetitionStore.list()["competitions"].size(), 2,
+		"duplicate did not add a copy")
+
+
+func test_save_write_failure_keeps_editor_and_shows_error_until_edit_or_step_change() -> void:
+	var blocked := TestScratch.file("blocked_comp_write.txt")
+	var out := FileAccess.open(blocked, FileAccess.WRITE)
+	out.store_string("x")
+	out.close()
+	for item in [[DESK, false], [Vector2(411, 914), true]]:
+		shell.ui_scale = 1.0
+		shell.touch = bool(item[1])
+		shell.size = item[0]
+		TestScratch.clear(folder)
+		TestScratch.clear(clubs_folder)
+		CustomClubStore.write(club)
+		var draft := _edit()
+		draft.write("identity/name", "Kept Competition")
+		CustomCompetitionStore.dir = blocked
+		_tap("save")
+		CustomCompetitionStore.dir = folder
+		assert_eq(shell.screen, AppShell.SCREEN_COMP_EDIT,
+			"write failure closed the editor at %s" % item[0])
+		assert_eq(_flow().draft, draft, "write failure lost the draft at %s" % item[0])
+		assert_eq(draft.read("identity/name"), "Kept Competition",
+			"write failure lost edits at %s" % item[0])
+		assert_true(draft.save_error.begins_with("Could not save: "),
+			"save error missing at %s: %s" % [item[0], draft.save_error])
+		assert_true(shell.comp_wizard._pane.visible,
+			"preview strip should stay visible at %s" % item[0])
+		assert_eq(shell.comp_wizard._status.text, draft.save_error,
+			"pane status did not mirror error at %s" % item[0])
+		assert_eq(shell.comp_wizard.form.scroll, 0.0,
+			"the error form is not scrolled to the top at %s" % item[0])
+		var rows := shell.comp_wizard.form.rows
+		assert_eq(str((rows[1] as Dictionary).get("kind", "")), "note",
+			"no error row after the step head at %s" % item[0])
+		assert_eq(str((rows[1] as Dictionary).get("label", "")), draft.save_error,
+			"error row text wrong at %s" % item[0])
+		assert_eq(str((rows[1] as Dictionary).get("tone", "")), "danger",
+			"error row is not red at %s" % item[0])
+		var error_rect := (shell.comp_wizard.form._holders[1] as Control).get_global_rect()
+		assert_true(shell.comp_wizard.form.get_global_rect().encloses(error_rect),
+			"the error is clipped at %s" % item[0])
+		_tap("edit:identity/name")
+		_type("X")
+		assert_eq(draft.save_error, "", "editing kept the save error at %s" % item[0])
+		assert_false(_labels().contains("Could not save"),
+			"editing kept the error row at %s" % item[0])
+		_key(KEY_ENTER)
+		CustomCompetitionStore.dir = blocked
+		_tap("save")
+		CustomCompetitionStore.dir = folder
+		assert_true(draft.save_error != "", "second failure left no error at %s" % item[0])
+		_go("Clubs")
+		assert_eq(draft.save_error, "", "switching steps kept the save error at %s" % item[0])
+		assert_false(_labels().contains("Could not save"),
+			"the stale error row stayed at %s" % item[0])
+		_go("Review")
+		CustomCompetitionStore.dir = blocked
+		_tap("save_foot")
+		CustomCompetitionStore.dir = folder
+		assert_true(draft.save_error.begins_with("Could not save: "),
+			"review write failure left no error at %s" % item[0])
+		assert_eq(shell.comp_wizard._status.text, draft.save_error,
+			"review pane status did not mirror error at %s" % item[0])
+		assert_eq(shell.comp_wizard.form.scroll, 0.0,
+			"the Review error form is not scrolled to the top at %s" % item[0])
+		assert_true(shell.comp_wizard.form.get_global_rect().encloses(
+			(shell.comp_wizard.form._holders[1] as Control).get_global_rect()),
+			"the Review error is clipped at %s" % item[0])
+		_go("Basics")
+		assert_eq(draft.save_error, "", "leaving Review kept the save error at %s" % item[0])
+		_flow().press("back")
+		shell.confirm.press("confirm")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(blocked))
+
+
+func test_review_footer_is_the_primary_save_and_disables_on_errors() -> void:
+	for item in [[DESK, false], [Vector2(913, 411), true], [Vector2(411, 914), true],
+			[Vector2(400, 820), true]]:
+		shell.touch = bool(item[1])
+		shell.size = item[0]
+		shell.ui_scale = ChromeDensity.scale_for(item[0]) if bool(item[1]) else 1.0
+		TestScratch.clear(folder)
+		TestScratch.clear(clubs_folder)
+		CustomClubStore.write(club)
+		var draft := _edit()
+		assert_eq(shell.comp_wizard._next.text, "NEXT STEP  ›",
+			"first step footer at %s" % item[0])
+		_go("Review")
+		assert_eq(shell.comp_wizard._next.text, "SAVE COMPETITION",
+			"review footer text at %s" % item[0])
+		assert_false(shell.comp_wizard._next.disabled,
+			"review footer disabled at %s" % item[0])
+		assert_eq(shell.comp_wizard.button_at(shell.comp_wizard._next.get_global_rect().get_center()),
+			"save_foot", "review footer is not the save action at %s" % item[0])
+		var row_save := false
+		for raw in shell.comp_wizard.form.rows:
+			if str((raw as Dictionary).get("id", "")) == "save":
+				row_save = true
+		assert_false(row_save, "the review still has an in-form save row")
+		draft.write("identity/code", "")
+		_flow().refresh()
+		assert_true(shell.comp_wizard._next.disabled,
+			"review footer stayed live with errors at %s" % item[0])
+		assert_true(shell.comp_wizard._save.disabled,
+			"header save stayed live with errors at %s" % item[0])
+		assert_eq(shell.comp_wizard.button_at(shell.comp_wizard._next.get_global_rect().get_center()),
+			"", "a disabled review footer still hit at %s" % item[0])
+		for entry in shell.comp_wizard.all_doors():
+			assert_ne(str(entry["id"]), "save_foot", "disabled review footer stayed a door")
+		draft.write("identity/code", str(example["identity"]["code"]))
+		_flow().refresh()
+		assert_false(shell.comp_wizard._next.disabled,
+			"review footer stayed disabled after fixing at %s" % item[0])
+		var design: Vector2 = shell.design_vp()
+		var next_rect: Rect2 = shell.comp_wizard._next.get_global_rect()
+		assert_lte(next_rect.end.x, design.x + 0.5,
+			"review footer runs off the right at %s" % item[0])
+		var prev_rect: Rect2 = shell.comp_wizard._prev.get_global_rect()
+		assert_lte(prev_rect.end.x, next_rect.position.x + 0.5,
+			"footer doors overlap at %s" % item[0])
+		_tap("save_foot")
+		assert_eq(shell.screen, AppShell.SCREEN_COMPETITIONS,
+			"review footer did not save at %s" % item[0])
