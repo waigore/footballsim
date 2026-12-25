@@ -100,6 +100,15 @@ static func fill_special(holder: Control, form: Control, row: Dictionary) -> boo
 		holder.add_child(picker)
 		picker.configure(form, row)
 		return true
+	if kind == "colour":
+		caption(holder, "Label", str(row.get("label", "")), &"soft", 13)
+		var colour_picker := ColourPickerPanel.new()
+		holder.add_child(colour_picker)
+		colour_picker.configure(form, row)
+		return true
+	if kind == "away_kit":
+		_kit_row(holder, form, row)
+		return true
 	if kind == "summary":
 		caption(holder, "Value", str(row.get("value", "")), &"text", 13)
 		return true
@@ -129,24 +138,7 @@ static func fill_special(holder: Control, form: Control, row: Dictionary) -> boo
 		var columns: Array = row.get("columns", [])
 		for i in range(columns.size()):
 			var col: Dictionary = columns[i]
-			var door := DoorButton.new()
-			door.name = "Col%d" % i
-			door.setup(str(col["label"]), DoorButton.PLAIN)
-			door.add_theme_font_size_override("font_size", 12)
-			door.clip_text = true
-			for state in ["normal", "hover", "pressed", "focus", "disabled"]:
-				var box := door.get_theme_stylebox(state)
-				if box == null:
-					continue
-				var snug := box.duplicate() as StyleBoxFlat
-				if snug == null:
-					continue
-				snug.content_margin_left = 4.0
-				snug.content_margin_right = 4.0
-				door.add_theme_stylebox_override(state, snug)
-			if bool(col.get("active", false)):
-				door.add_theme_color_override("font_color", UiTheme.color(&"gold"))
-				door.add_theme_font_override("font", UiTheme.bold())
+			var door := _column_door(col, i)
 			holder.add_child(door)
 			form.doors[str(col["id"])] = door
 		return true
@@ -172,7 +164,66 @@ static func fill_special(holder: Control, form: Control, row: Dictionary) -> boo
 	return false
 
 
+static func _column_door(col: Dictionary, i: int) -> DoorButton:
+	var door := DoorButton.new()
+	door.name = "Col%d" % i
+	door.setup(str(col["label"]), DoorButton.PLAIN)
+	door.add_theme_font_size_override("font_size", 12)
+	door.clip_text = true
+	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
+		var box := door.get_theme_stylebox(state)
+		if box == null:
+			continue
+		var snug := box.duplicate() as StyleBoxFlat
+		if snug == null:
+			continue
+		snug.content_margin_left = 4.0
+		snug.content_margin_right = 4.0
+		door.add_theme_stylebox_override(state, snug)
+	if bool(col.get("active", false)):
+		door.add_theme_color_override("font_color", UiTheme.color(&"gold"))
+		door.add_theme_font_override("font", UiTheme.bold())
+	return door
+
+
+static func _kit_row(holder: Control, form: Control, row: Dictionary) -> void:
+	var panel := Panel.new()
+	panel.name = "KitRow"
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var base := UiTheme.box(&"Panel", &"panel")
+	if base != null:
+		var box := base.duplicate() as StyleBoxFlat
+		box.border_color = UiTheme.color(&"border")
+		panel.add_theme_stylebox_override("panel", box)
+	holder.add_child(panel)
+	var expanded := bool(row.get("expanded", false))
+	for pair in [["ShirtSwatch", str(row.get("shirt", "#c8102e"))],
+			["ShortsSwatch", str(row.get("shorts", "#ffffff"))]]:
+		var chip := ColorRect.new()
+		chip.name = str(pair[0])
+		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		chip.color = Color.from_string(str(pair[1]), UiTheme.color(&"dim"))
+		panel.add_child(chip)
+	var label := caption(panel, "KitLabel", str(row.get("label", "")), &"text", 13)
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var arrow := caption(panel, "Arrow", "▾" if expanded else "▸", &"dim", 13)
+	arrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	form.doors["away:toggle:%d" % int(row.get("index", 0))] = panel
+
+
 static func lay_special(holder: Control, kind: String, wide: float, y0: float) -> bool:
+	if kind == "away_kit":
+		var panel := holder.get_node("KitRow") as Control
+		place(panel, Vector2(0.0, y0), Vector2(wide, 44.0))
+		place(panel.get_node("ShirtSwatch") as Control, Vector2(10.0, 10.0),
+			Vector2(24.0, 24.0))
+		place(panel.get_node("ShortsSwatch") as Control, Vector2(38.0, 10.0),
+			Vector2(24.0, 24.0))
+		place(panel.get_node("KitLabel") as Control, Vector2(72.0, 0.0),
+			Vector2(maxf(wide - 104.0, 1.0), 44.0))
+		place(panel.get_node("Arrow") as Control, Vector2(maxf(wide - 28.0, 0.0), 0.0),
+			Vector2(20.0, 44.0))
+		return true
 	if kind == "summary":
 		place(holder.get_node("Value") as Control, Vector2(0.0, y0), Vector2(wide, 44.0))
 		return true
@@ -247,3 +298,20 @@ static func update_thumb(thumb: ColorRect, size: Vector2, pin_h: float, content_
 	thumb.position = Vector2(maxf(size.x - 5.0, 0.0),
 		track_y + (track_h - thumb_h) * (scroll / max_scroll))
 	thumb.size = Vector2(3.0, thumb_h)
+
+
+static func picker_at(form: Control, p: Vector2) -> Dictionary:
+	if form == null or not form.get_global_rect().has_point(p):
+		return {}
+	var clip := form.get("_scroll_clip") as Control
+	for raw in form.get("_holders"):
+		var picker := (raw as Control).get_node_or_null("ColourPicker") as ColourPickerPanel
+		if picker == null or not is_instance_valid(picker):
+			continue
+		if clip != null and clip.is_ancestor_of(picker) \
+				and not clip.get_global_rect().has_point(p):
+			continue
+		var hit := picker.pad_at(p)
+		if not hit.is_empty():
+			return hit
+	return {}

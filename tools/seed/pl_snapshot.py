@@ -2028,7 +2028,8 @@ CREATE TABLE club (
     region TEXT NOT NULL DEFAULT '', reserve_of TEXT NOT NULL DEFAULT '',
     preferred_formation TEXT NOT NULL DEFAULT '', second_formation TEXT NOT NULL DEFAULT '',
     formation_source TEXT NOT NULL DEFAULT '', formation_note TEXT NOT NULL DEFAULT '',
-    formation_profile TEXT NOT NULL DEFAULT '{}'
+    formation_profile TEXT NOT NULL DEFAULT '{}',
+    away_kits TEXT NOT NULL DEFAULT '[]'
 );
 CREATE TABLE competition_member (
     competition_id TEXT NOT NULL, member_kind TEXT NOT NULL,
@@ -5724,7 +5725,7 @@ def build_db(snapshot: dict) -> dict:
         comp_id = str(club.get("competition_id", primary["id"]))
         style = club.get("style", {})
         con.execute(
-            "INSERT INTO club VALUES (" + ",".join("?" * 35) + ")",
+            "INSERT INTO club VALUES (" + ",".join("?" * 36) + ")",
             (
                 club["id"], comp_id, str(club.get("country", "")),
                 club["name"], club["short"], club["abbr"],
@@ -5740,6 +5741,7 @@ def build_db(snapshot: dict) -> dict:
                 str(club.get("formation_source", "")),
                 str(club.get("formation_note", "")),
                 json.dumps(club.get("formation_profile", {}) or {}, sort_keys=True),
+                json.dumps(club.get("away_kits", []) or [], sort_keys=True),
             ),
         )
         if not int(club.get("stub", 0)):

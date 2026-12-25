@@ -115,9 +115,11 @@ screens:
     side: right
   scripts:
   - scripts/ui/custom_club_wizard.gd
+  - scripts/ui/custom_club_preview_pane.gd
   - scripts/ui/custom_club_wizard_flow.gd
   - scripts/ui/custom_club_form.gd
   - scripts/ui/custom_club_form_parts.gd
+  - scripts/ui/colour_picker_panel.gd
   - scripts/ui/custom_club_date_picker.gd
   - scripts/ui/compact_door_button.gd
   - scripts/ui/custom_club_steps.gd
@@ -159,6 +161,7 @@ screens:
   - scripts/ui/custom_club_wizard_flow.gd
   - scripts/ui/custom_club_form.gd
   - scripts/ui/custom_club_form_parts.gd
+  - scripts/ui/colour_picker_panel.gd
   - scripts/ui/compact_door_button.gd
   - scripts/ui/custom_club_steps.gd
   - scripts/ui/custom_club_actions.gd

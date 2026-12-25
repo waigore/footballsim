@@ -281,6 +281,21 @@
       "scope": "woodwork"
     },
     {
+      "name": "out_placement_missing_end",
+      "expected": ["C-PHASE-40"],
+      "scope": "out"
+    },
+    {
+      "name": "out_placement_clock_drift",
+      "expected": ["C-PHASE-40"],
+      "scope": "out"
+    },
+    {
+      "name": "out_placement_rng_drawn",
+      "expected": ["C-PHASE-40"],
+      "scope": "out"
+    },
+    {
       "name": "control_noop",
       "expected": ["C-PHASE-01"],
       "scope": "tick",

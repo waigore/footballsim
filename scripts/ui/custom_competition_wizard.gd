@@ -51,6 +51,10 @@ func _strip_shown() -> bool:
 	return draft != null
 
 
+func _strip_height(_width: float) -> float:
+	return PHONE_STRIP
+
+
 func _lay_pane(wide: bool) -> void:
 	var comp := draft as CustomCompetitionDraft
 	var inner := _pane.size - Vector2(24.0, 24.0)
