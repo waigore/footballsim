@@ -11,7 +11,9 @@ const STRIP_H := 88.0
 const FORM_MAX := 680.0
 const NARROW_H := 560.0
 const PANE_MIN_H := 312.0
-const PANE_STATUS_H := 356.0
+const PANE_KITS_MIN_H := 354.0
+const PANE_STATUS_H := 48.0
+const SHEET_MIN_H := 82.0
 
 var save_text := "SAVE CLUB"
 var strip_h := STRIP_H
@@ -248,7 +250,7 @@ func _lay_content(vp: Vector2, top: float, bottom: float) -> void:
 	var pad := 12.0 if wide else 8.0
 	var avail := vp.x - 2.0 * EDGE
 	var sheet_top := top
-	if wide and bottom - top >= PANE_MIN_H:
+	if wide and bottom - top >= _pane_min_h():
 		_pane.visible = true
 		var pane_x := vp.x - EDGE - PANE_W
 		_place(_pane, Vector2(pane_x, top), Vector2(PANE_W, maxf(bottom - top, 1.0)))
@@ -257,11 +259,11 @@ func _lay_content(vp: Vector2, top: float, bottom: float) -> void:
 	else:
 		_pane.visible = false
 		if not wide:
-			var strip := _strip_shown()
+			var strip := _strip_shown() and bottom - top - strip_h - 12.0 >= SHEET_MIN_H
 			_pane.visible = strip
+			_place(_pane, Vector2(EDGE, top), Vector2(vp.x - 2.0 * EDGE, strip_h))
+			_lay_pane(false)
 			if strip:
-				_place(_pane, Vector2(EDGE, top), Vector2(vp.x - 2.0 * EDGE, strip_h))
-				_lay_pane(false)
 				sheet_top = top + strip_h + 12.0
 	var sheet_w := minf(avail, FORM_MAX + 2.0 * pad)
 	var sheet_x := EDGE + (avail - sheet_w) * 0.5
@@ -274,6 +276,13 @@ func _lay_content(vp: Vector2, top: float, bottom: float) -> void:
 
 func _strip_shown() -> bool:
 	return draft != null and draft.step <= 1
+
+
+func _pane_min_h() -> float:
+	if draft == null:
+		return PANE_MIN_H
+	var kits := CustomClubAwayKits.list(draft.club.get("colours", {}))
+	return PANE_KITS_MIN_H if not kits.is_empty() else PANE_MIN_H
 
 
 func _strip_height(width: float) -> float:
@@ -306,16 +315,16 @@ func _lay_pane(wide: bool) -> void:
 		var x := start_x + float(i) * 84.0
 		_place(kit, Vector2(x, 250.0), Vector2(76.0, 76.0))
 		_place(cap, Vector2(x, 326.0), Vector2(76.0, 16.0))
-	_status.visible = _pane.size.y >= PANE_STATUS_H
+	var status_y := 354.0 if kits.size() > 0 else 250.0
+	_status.visible = _pane.size.y >= status_y + PANE_STATUS_H
 	if _status.visible:
-		_place(_status, Vector2(12.0, 354.0 if kits.size() > 0 else 250.0),
-			Vector2(PANE_W - 24.0, 48.0))
+		_place(_status, Vector2(12.0, status_y), Vector2(PANE_W - 24.0, PANE_STATUS_H))
 
 
 func _lay_strip() -> void:
-	_status.visible = true
 	(_pane.get_node("HomeCap") as Control).visible = false
 	(_pane.get_node("KeeperCap") as Control).visible = false
+	_status.visible = true
 	var w := _pane.size.x
 	var h := _pane.size.y
 	var kits := CustomClubAwayKits.list(draft.club.get("colours", {}))

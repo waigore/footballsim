@@ -18,7 +18,7 @@ Tier 1 selects suites from the `class_name` + path graph ([`dep_graph.py`](../to
 - A hub ([`arch_test_hubs.toml`](../tools/arch/arch_test_hubs.toml)) pins ≤15 suites; hub internals inherit them. A 0-suite orphan without a hub, or >15 suites, fails closed.
 - `--check-complete` fails any new 16th consumer.
 - Hub pins are shrink-only; arch-lint enforces ≤400/25 and non-growing public methods. Target: fewer than five hubs.
-- ≤15 suites/file, ≤80 suites/PR (1–5 shards), 8 min wall are gates; [`test_impact_map.gd`](../tests/test_impact_map.gd) pins invariants.
+- ≤15 suites/file, ≤80 suites/PR (1–6 shards), 8 min wall are gates; [`test_impact_map.gd`](../tests/test_impact_map.gd) pins invariants.
 - Bottom band: `tools/lint/lint_bottom_band.py` (`--self-test` + run) in `static-lints`; geometry in `tests/test_bottom_band.gd`.
 
 ## E2E smoke (tier 1)
