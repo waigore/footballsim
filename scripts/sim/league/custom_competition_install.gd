@@ -205,13 +205,16 @@ static func _write_zones(doc: Dictionary, cid: String, rules: Dictionary) -> voi
 	var slots: Array = doc.get("participants", []) if doc.get("participants") is Array else []
 	if size <= 0:
 		size = maxi(1, int(slots.size() / zones))
+	var rows: Array = []
 	for i in range(slots.size()):
 		var club_id := CustomCompetitionParticipants.ref_of(slots[i])
 		if club_id == "":
 			continue
 		var zone := "Group %s" % char(65 + mini(int(i / size), zones - 1))
-		PLDatabase.execute("INSERT OR REPLACE INTO club_zone (club_id, competition_id, zone) "
-			+ "VALUES (?, ?, ?);", [club_id, cid, zone])
+		rows.append([club_id, cid, zone])
+	if not rows.is_empty():
+		PLDatabase.insert_many("club_zone", ["club_id", "competition_id", "zone"], rows,
+			"REPLACE")
 
 
 static func _register_market(docs: Array) -> void:
@@ -242,6 +245,7 @@ static func _register_market(docs: Array) -> void:
 
 static func _insert_competitions(save: LeagueSave, docs: Array, eff_by: Dictionary) -> void:
 	var label := save.season_label()
+	var rows: Array = []
 	for raw in docs:
 		var held: Dictionary = raw
 		var doc: Dictionary = held["doc"]
@@ -249,10 +253,10 @@ static func _insert_competitions(save: LeagueSave, docs: Array, eff_by: Dictiona
 		var identity: Dictionary = doc.get("identity", {}) if doc.get("identity") is Dictionary \
 			else {}
 		var code := str(identity.get("code", cid))
-		PLDatabase.execute("INSERT OR REPLACE INTO competition (id, name, short_name, "
-			+ "season_label, country, rules) VALUES (?, ?, ?, ?, ?, ?);",
-			[cid, str(identity.get("name", cid)), code, label, str(identity.get("country", "")),
-				JSON.stringify(eff_by[cid])])
+		rows.append([cid, str(identity.get("name", cid)), code, label,
+			str(identity.get("country", "")), JSON.stringify(eff_by[cid])])
+	PLDatabase.insert_many("competition", ["id", "name", "short_name", "season_label",
+		"country", "rules"], rows, "REPLACE")
 
 
 static func _update_actives(save: LeagueSave, docs: Array) -> void:
@@ -260,6 +264,8 @@ static func _update_actives(save: LeagueSave, docs: Array) -> void:
 	var top := -1
 	for row in PLDatabase.rows("SELECT position FROM save_competition;"):
 		top = maxi(top, int(row.get("position", 0)))
+	var deletes: Array = []
+	var upserts: Array = []
 	for raw in docs:
 		var held: Dictionary = raw
 		var doc: Dictionary = held["doc"]
@@ -271,15 +277,17 @@ static func _update_actives(save: LeagueSave, docs: Array) -> void:
 		if str(link.get("mode", "")) == "replace_tier" and active.has(replaces):
 			var at := active.find(replaces)
 			active[at] = cid
-			PLDatabase.execute("DELETE FROM save_competition WHERE competition_id = ?;",
-				[replaces])
-			PLDatabase.execute("INSERT OR REPLACE INTO save_competition (competition_id, active, "
-				+ "position) VALUES (?, 1, ?);", [cid, at])
+			deletes.append([replaces])
+			upserts.append([cid, at])
 		elif not active.has(cid):
 			active.append(cid)
 			top += 1
-			PLDatabase.execute("INSERT OR REPLACE INTO save_competition (competition_id, active, "
-				+ "position) VALUES (?, 1, ?);", [cid, top])
+			upserts.append([cid, top])
+	if not deletes.is_empty():
+		PLDatabase.update_many("DELETE FROM save_competition WHERE competition_id = ?;", deletes)
+	if not upserts.is_empty():
+		PLDatabase.update_many("INSERT OR REPLACE INTO save_competition (competition_id, active, "
+			+ "position) VALUES (?, 1, ?);", upserts)
 	save.actives = active
 	save.put_meta("competitions", ",".join(PackedStringArray(active)))
 

@@ -330,3 +330,34 @@ func test_kit_preview_shapes_and_trim() -> void:
 	assert_ne(kit.trim, kit.shirt, "a clashing trim was kept")
 	assert_gt(kit.get_child_count(), 3, "the kit drew no pieces")
 	kit.free()
+
+
+func test_the_editor_form_leaves_one_exact_gap_below_its_last_row() -> void:
+	var form := CustomClubForm.new()
+	form.size = Vector2(520.0, 180.0)
+	add_child(form)
+	form.show_rows([
+		{"kind": "head", "label": "Identity"},
+		{"kind": "text", "label": "Name", "path": "identity/name", "value": "Redwood Athletic"},
+		{"kind": "text", "label": "Short name", "path": "identity/short", "value": "Redwood"},
+		{"kind": "text", "label": "Abbreviation", "path": "identity/abbr", "value": "RWA"},
+	])
+	var last_bottom := 0.0
+	for holder in form.get_children():
+		var ctrl := holder as Control
+		last_bottom = maxf(last_bottom, ctrl.position.y + ctrl.size.y)
+	assert_gt(form.max_scroll(), 0.0, "the short form window did not overflow")
+	assert_almost_eq(form._content_h, last_bottom, 0.01,
+		"the editor form content height is not the bottom of its last row")
+	assert_almost_eq(form.content_height - form._content_h, 24.0, 0.01,
+		"the editor form did not add one exact 24-unit trailing gap")
+	form.scroll_by(1.0e7)
+	assert_almost_eq(last_bottom - form.scroll,
+		form.size.y - 24.0, 0.01,
+		"the scrolled editor form did not end 24 units past its last row")
+	form.size = Vector2(520.0, 400.0)
+	form.settle()
+	assert_almost_eq(form.content_height, form._content_h, 0.01,
+		"a fitting editor form added trailing pad")
+	assert_eq(form.max_scroll(), 0.0, "a fitting editor form started scrolling")
+	form.free()

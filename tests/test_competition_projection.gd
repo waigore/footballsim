@@ -243,12 +243,23 @@ func test_the_association_doors_name_their_league() -> void:
 	assert_eq(CompetitionProjectionTables.iso_of("PL"), "ENG", "England lost its league")
 	assert_eq(CompetitionProjectionTables.iso_of("LP1"), "POR", "Portugal lost its league")
 	assert_eq(CompetitionProjectionTables.iso_of("UCL"), "", "a continental league took an ISO")
-	assert_true(CompetitionProjectionTables.association_league("LL"),
+	assert_true(LeagueEuropePicks.association_league("LL"),
 		"La Liga is not an association league")
-	assert_true(CompetitionProjectionTables.association_league("LP1"),
+	assert_true(LeagueEuropePicks.association_league("LP1"),
 		"the Primeira Liga is not an association league")
-	assert_false(CompetitionProjectionTables.association_league("UCL"),
+	assert_false(LeagueEuropePicks.association_league("UCL"),
 		"the Champions League claims an association")
+
+
+func test_the_projection_registries_come_from_shipped_tiers() -> void:
+	var shipped := LeaguePyramidLinks.shipped()
+	assert_eq(shipped.size(), 58, "the shipped tier registry changed shape")
+	assert_true(LeaguePyramidLinks.is_shipped("CZ1"), "Chance Liga is not a shipped tier")
+	assert_true(LeaguePyramidLinks.is_shipped("DSL2"), "Betinia Liga is not a shipped tier")
+	assert_false(LeaguePyramidLinks.is_shipped("UCL"),
+		"a continental competition claimed a domestic tier")
+	assert_false(LeaguePyramidLinks.is_shipped("RUS"),
+		"an excluded association claimed a domestic tier")
 
 
 func test_a_what_if_move_renumbers_the_band() -> void:
