@@ -49,7 +49,7 @@ func _init() -> void:
 
 
 static func row_height(row: Dictionary, _wide: float, narrow_form: bool = false) -> float:
-	var base := ROW_H + (CAPTION_H if narrow_form else 0.0)
+	var base: float = ROW_H + (CAPTION_H if narrow_form else 0.0)
 	return base + GAP + CARD_H if bool(row.get("expanded", false)) else base
 
 
