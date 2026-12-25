@@ -36,7 +36,7 @@ CODE_LOGO_ROOTS = (
     "scripts/ui/logos/",
     "scripts/ui/logo_renderer.gd",
     "scripts/ui/logo_geometry.gd",
-    "ui/components/vector_logo.gd",
+    "scripts/ui/vector_logo.gd",
 )
 
 RAW_SVG_PATTERNS = (
