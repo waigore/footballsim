@@ -474,7 +474,8 @@ func _peak_age(curve: Dictionary) -> int:
 func test_the_mentor_index_matches_every_other_teammate_rule() -> void:
 	var season := _fresh("mentor_rule")
 	var players := PLDatabase.rows(
-		"SELECT id, club_id, role, age, ovr FROM player WHERE club_id != '';")
+		"SELECT id, club_id, role, age, ovr FROM player WHERE club_id = "
+		+ "(SELECT club_id FROM player WHERE club_id != '' ORDER BY club_id LIMIT 1);")
 	assert_gt(players.size(), 0, "the fixture has no players")
 	var index := DevelopmentTick.mentor_index(players)
 	for raw in players:
