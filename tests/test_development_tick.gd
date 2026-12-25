@@ -469,3 +469,346 @@ func _peak_age(curve: Dictionary) -> int:
 			high = int(point["ovr"])
 			at = int(point["age"])
 	return at
+
+
+func test_the_mentor_index_matches_every_other_teammate_rule() -> void:
+	var season := _fresh("mentor_rule")
+	var players := PLDatabase.rows(
+		"SELECT id, club_id, role, age, ovr FROM player WHERE club_id = "
+		+ "(SELECT club_id FROM player WHERE club_id != '' ORDER BY club_id LIMIT 1);")
+	assert_gt(players.size(), 0, "the fixture has no players")
+	var index := DevelopmentTick.mentor_index(players)
+	for raw in players:
+		var row: Dictionary = raw
+		var club := str(row.get("club_id", ""))
+		var family := str(MarketValuation.FAMILY.get(str(row.get("role", "")), ""))
+		var expected := false
+		for other_raw in players:
+			var other: Dictionary = other_raw
+			if str(other.get("club_id", "")) != club:
+				continue
+			if str(other.get("id", "")) == str(row.get("id", "")):
+				continue
+			if int(other.get("age", 0)) < DevelopmentTick.MENTOR_MIN_AGE:
+				continue
+			if str(MarketValuation.FAMILY.get(str(other.get("role", "")), "")) != family:
+				continue
+			var other_ovr := int(other.get("ovr", 0))
+			if other_ovr >= DevelopmentTick.MENTOR_MIN_OVR \
+					or other_ovr >= int(row.get("ovr", 0)) + DevelopmentTick.MENTOR_OVR_GAP:
+				expected = true
+				break
+		assert_eq(bool(index.get(str(row.get("id", "")), false)), expected,
+			"mentor flag drifted for %s" % str(row.get("id", "")))
+	var solo := DevelopmentTick.mentor_index([
+		{"id": "S1", "club_id": "A", "role": "ST", "age": 27, "ovr": 80}])
+	assert_false(bool(solo.get("S1", true)), "a sole senior mentored himself")
+
+
+func _p(id: String, club: String, role: String, age: int, ovr: int,
+		peak: float = 27.0) -> Dictionary:
+	return {"id": id, "club_id": club, "role": role, "age": age, "ovr": ovr,
+		"date_of_birth": "", "peak_age": peak}
+
+
+func _naive_mentors(players: Array) -> Dictionary:
+	var out := {}
+	for raw in players:
+		var row: Dictionary = raw
+		var club := str(row.get("club_id", ""))
+		var family := str(MarketValuation.FAMILY.get(str(row.get("role", "")), ""))
+		var found := false
+		if club != "":
+			for other_raw in players:
+				var other: Dictionary = other_raw
+				if str(other.get("club_id", "")) != club:
+					continue
+				if str(other.get("id", "")) == str(row.get("id", "")):
+					continue
+				if int(other.get("age", 0)) < 26:
+					continue
+				if str(MarketValuation.FAMILY.get(str(other.get("role", "")), "")) != family:
+					continue
+				var other_ovr := int(other.get("ovr", 0))
+				if other_ovr >= 75 or other_ovr >= int(row.get("ovr", 0)) + 3:
+					found = true
+					break
+		out[str(row.get("id", ""))] = found
+	return out
+
+
+func test_grade_words_clamp_and_default() -> void:
+	var expected := {1: "Poor", 2: "Basic", 3: "Average", 4: "Good", 5: "Elite"}
+	for value in expected:
+		assert_eq(AcademyGradeEffects.word(int(value)), str(expected[value]),
+			"grade %d word drifted" % int(value))
+	assert_eq(AcademyGradeEffects.grade({}, "facilities"), 3, "a missing grade defaulted wrong")
+	assert_eq(AcademyGradeEffects.grade({"coaching": 0}, "coaching"), 1, "a low grade clamped wrong")
+	assert_eq(AcademyGradeEffects.grade({"mentoring": 99}, "mentoring"), 5, "a high grade clamped wrong")
+	assert_eq(AcademyGradeEffects.wizard_value({"facilities": 3}, "facilities"), "3 · Average",
+		"wizard stepper display drifted")
+	assert_eq(AcademyGradeEffects.dashboard_value({"coaching": 4}, "coaching"),
+		"4 / 5 · GOOD", "dashboard grade display drifted")
+	assert_eq(AcademyGradeEffects.description("facilities"),
+		"Training ground quality. Adds to Coaching to set how fast every player improves and how slowly they decline.",
+		"facilities description drifted")
+	assert_eq(AcademyGradeEffects.description("coaching"),
+		"Coaching staff quality. Counts equally with Facilities; the two grades are added together.",
+		"coaching description drifted")
+	assert_eq(AcademyGradeEffects.description("mentoring"),
+		"How much a senior mentor speeds up a developing teammate. Only helps players who have a mentor.",
+		"mentoring description drifted")
+
+
+func test_percent_keeps_up_to_two_decimals_without_trailing_zeros() -> void:
+	assert_eq(AcademyGradeEffects.percent(3.75), "3.75", "3.75 drifted")
+	assert_eq(AcademyGradeEffects.percent(7.5), "7.5", "7.5 drifted")
+	assert_eq(AcademyGradeEffects.percent(11.25), "11.25", "11.25 drifted")
+	assert_eq(AcademyGradeEffects.percent(15.0), "15", "15 drifted")
+	assert_eq(AcademyGradeEffects.percent(22.5), "22.5", "22.5 drifted")
+	assert_eq(AcademyGradeEffects.percent(4.0), "4", "4 drifted")
+	assert_eq(AcademyGradeEffects.percent(0.0), "0", "zero drifted")
+	assert_eq(AcademyGradeEffects.percent(-0.0001), "0", "negative zero leaked")
+
+
+func test_every_facilities_and_coaching_pair_matches_the_curve() -> void:
+	for facilities in range(1, 6):
+		for coaching in range(1, 6):
+			var grades := {"facilities": facilities, "coaching": coaching, "mentoring": 3}
+			var total := facilities + coaching
+			var up := DevelopmentCurve.env_up(facilities, coaching) \
+				- DevelopmentCurve.env_up(3, 3)
+			var growth := AcademyGradeEffects.growth_speed(grades)
+			if total == 6:
+				assert_eq(growth, "Average", "3+3 should read Average")
+			else:
+				var growth_expected := "%s%% %s than average" % [
+					AcademyGradeEffects.percent(absf(up * 100.0)),
+					"faster" if up > 0.0 else "slower"]
+				assert_eq(growth, growth_expected, "growth at %d+%d drifted" % [
+					facilities, coaching])
+			var down := DevelopmentCurve.env_down(facilities, coaching) \
+				- DevelopmentCurve.env_down(3, 3)
+			var decline := AcademyGradeEffects.decline_after_peak(grades)
+			if total == 6:
+				assert_eq(decline, "Average", "3+3 decline should read Average")
+			else:
+				var decline_expected := "%s%% %s than average" % [
+					AcademyGradeEffects.percent(absf(down * 100.0)),
+					"slower" if down < 0.0 else "faster"]
+				assert_eq(decline, decline_expected, "decline at %d+%d drifted" % [
+					facilities, coaching])
+			var room := clampf(float(total - 2) / 8.0, 0.0, 1.0)
+			var low := int(round(8.0 + 14.0 * room))
+			var potential := AcademyGradeEffects.new_youth_potential(grades)
+			assert_eq(potential, "+%d to +%d above starting rating (cap 99); 1 in 25 gets +6 more"
+				% [low, low + 4], "youth potential at %d+%d drifted" % [facilities, coaching])
+			var span := DevelopmentSeed.youth_gap_range(facilities, coaching)
+			assert_eq(int(span["low"]), low, "youth gap low at %d+%d drifted" % [
+				facilities, coaching])
+			assert_eq(int(span["high"]), low + 4, "youth gap high at %d+%d drifted" % [
+				facilities, coaching])
+
+
+func test_known_effect_figures_match_the_issue() -> void:
+	assert_eq(AcademyGradeEffects.growth_speed({"facilities": 3, "coaching": 3}),
+		"Average", "3+3 growth")
+	assert_eq(AcademyGradeEffects.growth_speed({"facilities": 4, "coaching": 3}),
+		"7.5% faster than average", "4+3 growth")
+	assert_eq(AcademyGradeEffects.growth_speed({"facilities": 1, "coaching": 1}),
+		"30% slower than average", "1+1 growth")
+	assert_eq(AcademyGradeEffects.growth_speed({"facilities": 5, "coaching": 5}),
+		"30% faster than average", "5+5 growth")
+	assert_eq(AcademyGradeEffects.decline_after_peak({"facilities": 4, "coaching": 3}),
+		"3.75% slower than average", "4+3 decline")
+	assert_eq(AcademyGradeEffects.decline_after_peak({"facilities": 1, "coaching": 1}),
+		"15% faster than average", "1+1 decline")
+	assert_eq(AcademyGradeEffects.decline_after_peak({"facilities": 5, "coaching": 5}),
+		"15% slower than average", "5+5 decline")
+	assert_eq(AcademyGradeEffects.new_youth_potential({"facilities": 1, "coaching": 1}),
+		"+8 to +12 above starting rating (cap 99); 1 in 25 gets +6 more", "1+1 potential")
+	assert_eq(AcademyGradeEffects.new_youth_potential({"facilities": 3, "coaching": 3}),
+		"+15 to +19 above starting rating (cap 99); 1 in 25 gets +6 more", "3+3 potential")
+	assert_eq(AcademyGradeEffects.new_youth_potential({"facilities": 5, "coaching": 5}),
+		"+22 to +26 above starting rating (cap 99); 1 in 25 gets +6 more", "5+5 potential")
+	assert_eq(AcademyGradeEffects.mentor_boost({"mentoring": 3}),
+		"Mentored players improve 12% faster", "mentoring 3")
+	assert_eq(AcademyGradeEffects.mentor_boost({"mentoring": 1}),
+		"Mentored players improve 4% faster", "mentoring 1")
+	assert_eq(AcademyGradeEffects.mentor_boost({"mentoring": 5}),
+		"Mentored players improve 20% faster", "mentoring 5")
+
+
+func test_every_mentoring_grade_matches_the_curve() -> void:
+	for mentoring in range(1, 6):
+		var grades := {"facilities": 3, "coaching": 3, "mentoring": mentoring}
+		var gain := DevelopmentCurve.mentor(mentoring, true) - DevelopmentCurve.MENTOR_BASE
+		assert_almost_eq(gain, 0.04 * float(mentoring), 0.000001,
+			"mentor curve at %d drifted" % mentoring)
+		assert_eq(AcademyGradeEffects.mentor_boost(grades),
+			"Mentored players improve %s%% faster" % AcademyGradeEffects.percent(gain * 100.0),
+			"mentor boost at %d drifted" % mentoring)
+		assert_eq(AcademyGradeEffects.mentor_boost(grades),
+			"Mentored players improve %d%% faster" % (4 * mentoring),
+			"mentor boost figure at %d drifted" % mentoring)
+
+
+func test_the_named_youth_constants_drive_youth_potential() -> void:
+	assert_eq(DevelopmentSeed.YOUTH_GAP_BASE, 8.0, "YOUTH_GAP_BASE")
+	assert_eq(DevelopmentSeed.YOUTH_GAP_SPAN, 14.0, "YOUTH_GAP_SPAN")
+	assert_eq(DevelopmentSeed.YOUTH_GAP_JITTER, 4.0, "YOUTH_GAP_JITTER")
+	assert_eq(DevelopmentSeed.WONDERKID_ODDS, 25, "WONDERKID_ODDS")
+	assert_eq(DevelopmentSeed.WONDERKID_BONUS, 6, "WONDERKID_BONUS")
+	for seed_value in range(40):
+		var player_id := "P-%03d" % seed_value
+		var room := clampf(float(3 + 3 - 2) / 8.0, 0.0, 1.0)
+		var base := DevelopmentSeed.YOUTH_GAP_BASE + room * DevelopmentSeed.YOUTH_GAP_SPAN
+		var gap := int(round(base
+			+ MarketSeed.unit(seed_value, "youth_potential|" + player_id, 117)
+			* DevelopmentSeed.YOUTH_GAP_JITTER))
+		if MarketSeed.mix(seed_value, "wonderkid|" + player_id, 119) \
+				% DevelopmentSeed.WONDERKID_ODDS == 0:
+			gap += DevelopmentSeed.WONDERKID_BONUS
+		assert_eq(DevelopmentSeed.youth_potential(50, 3, 3, seed_value, player_id),
+			clampi(50 + gap, 50, FCRatings.MAX), "youth potential at seed %d drifted" % seed_value)
+
+
+func test_mentor_eligibility_excludes_self_and_uses_the_seven_groups() -> void:
+	var solo := [_p("S1", "A", "ST", 26, 80)]
+	assert_false(bool(DevelopmentTick.mentor_index(solo).get("S1", true)),
+		"a sole senior mentored himself")
+	var pair := [_p("S1", "A", "ST", 26, 80), _p("Y1", "A", "ST", 20, 70)]
+	var index := DevelopmentTick.mentor_index(pair)
+	assert_false(bool(index.get("S1", true)), "the senior still counted himself")
+	assert_true(bool(index.get("Y1", false)), "the sole senior did not mentor his teammate")
+	var weak_pair := [_p("S2", "A", "ST", 26, 74), _p("Y2", "A", "ST", 20, 70)]
+	index = DevelopmentTick.mentor_index(weak_pair)
+	assert_false(bool(index.get("S2", true)), "a 74-rated senior mentored himself")
+	assert_true(bool(index.get("Y2", false)), "a senior 3 above did not mentor")
+	var too_weak := [_p("S3", "A", "ST", 26, 73), _p("Y3", "A", "ST", 20, 71)]
+	assert_false(bool(DevelopmentTick.mentor_index(too_weak).get("Y3", true)),
+		"a 73-rated senior mentored a 71-rated teammate")
+	var cross := [_p("G1", "A", "GK", 30, 90), _p("Y4", "A", "ST", 20, 65)]
+	index = DevelopmentTick.mentor_index(cross)
+	assert_false(bool(index.get("Y4", false)), "a keeper mentored an outfield player")
+	assert_false(bool(index.get("G1", true)), "a sole keeper mentored himself")
+	var groups := {
+		"GK": ["GK"], "FB": ["RB", "LB"], "CB": ["RCB", "CB", "LCB"],
+		"PIVOT": ["RDM", "LDM", "CDM", "CM"], "WING": ["RW", "LW", "RM", "LM"],
+		"CAM": ["CAM"], "ST": ["ST"],
+	}
+	assert_eq(groups.size(), 7, "the issue names seven mentor groups")
+	for family in groups:
+		var roles: Array = groups[family]
+		var senior := _p("S-" + str(family), "A", str(roles[0]), 27, 80)
+		var mate := _p("Y-" + str(family), "A", str(roles[roles.size() - 1]), 19, 65)
+		var other_family := "GK" if str(family) != "GK" else "ST"
+		var outsider := _p("O-" + str(family), "A", other_family, 19, 65)
+		index = DevelopmentTick.mentor_index([senior, mate, outsider])
+		assert_true(bool(index.get(str(mate["id"]), false)),
+			"%s teammates did not share a mentor group" % str(family))
+		assert_false(bool(index.get(str(outsider["id"]), false)),
+			"%s mentored a player outside the group" % str(family))
+	var free := [_p("F1", "", "ST", 30, 90), _p("F2", "", "ST", 19, 60)]
+	index = DevelopmentTick.mentor_index(free)
+	assert_false(bool(index.get("F1", true)), "a free agent mentored himself")
+	assert_false(bool(index.get("F2", true)), "a free agent was mentored")
+
+
+func test_mentor_index_matches_the_rule_on_mixed_squads() -> void:
+	var players := [
+		_p("A1", "A", "ST", 30, 80), _p("A2", "A", "ST", 27, 76),
+		_p("A3", "A", "ST", 20, 73), _p("A4", "A", "CM", 30, 88),
+		_p("A5", "A", "CM", 18, 60), _p("A6", "A", "GK", 29, 79),
+		_p("B1", "B", "CB", 26, 75), _p("B2", "B", "CB", 25, 74),
+		_p("B3", "B", "CB", 19, 72), _p("B4", "B", "CAM", 24, 74),
+		_p("F1", "", "ST", 31, 90),
+	]
+	var index := DevelopmentTick.mentor_index(players)
+	var expected := _naive_mentors(players)
+	assert_eq(index, expected, "the indexed mentor rule drifted from a full scan")
+
+
+func _fresh_player(id: String, club: String, role: String, age: int, ovr: int,
+		peak: float) -> Dictionary:
+	var row := _p(id, club, role, age, ovr, peak)
+	row["date_of_birth"] = ""
+	return row
+
+
+func test_players_with_mentor_counts_only_growing_players() -> void:
+	var players := [
+		_fresh_player("Y1", "A", "ST", 20, 70, 27.0),
+		_fresh_player("S1", "A", "ST", 27, 80, 30.0),
+		_fresh_player("P1", "A", "CB", 26, 70, 27.0),
+	]
+	var live := AcademyGradeEffects.players_with_mentor(players, false, "")
+	assert_eq(int(live["developing"]), 2, "the live developing count drifted")
+	assert_eq(int(live["mentored"]), 1, "the live mentored count drifted")
+	assert_eq(str(live["text"]), "1 of 2 developing players", "the live count text drifted")
+	var estimated := AcademyGradeEffects.players_with_mentor(players, true, "")
+	assert_eq(int(estimated["developing"]), 1,
+		"the estimated count used seeded peaks instead of mean peaks")
+	assert_eq(str(estimated["text"]), "1 of 1 developing players (est.)",
+		"the estimated count text drifted")
+
+
+func test_zero_developing_players_reads_zero_developing_players() -> void:
+	var old_rows := [
+		_fresh_player("O1", "A", "ST", 35, 70, 27.0),
+		_fresh_player("O2", "A", "GK", 36, 70, 29.5),
+	]
+	for estimated in [false, true]:
+		var counts := AcademyGradeEffects.players_with_mentor(old_rows, estimated, "")
+		assert_eq(int(counts["developing"]), 0, "an old squad has developing players")
+		assert_eq(int(counts["mentored"]), 0, "an old squad has mentored players")
+		assert_eq(str(counts["text"]), "0 developing players",
+			"zero developing players must not read 0 of 0")
+	var keeper := [_fresh_player("G1", "A", "GK", 28, 70, 0.0)]
+	assert_eq(int(AcademyGradeEffects.players_with_mentor(keeper, true, "")["developing"]), 1,
+		"a 28-year-old keeper should still be growing on the mean peak")
+	keeper = [_fresh_player("G2", "A", "GK", 29, 70, 0.0)]
+	assert_eq(int(AcademyGradeEffects.players_with_mentor(keeper, true, "")["developing"]), 0,
+		"a 29-year-old keeper should be at the mean peak")
+
+
+func test_player_age_uses_the_date_of_birth_when_a_day_is_given() -> void:
+	var row := {"age": 99, "date_of_birth": "2006-08-20"}
+	assert_almost_eq(AcademyGradeEffects.player_age(row, "2026-08-20"), 20.0, 0.01,
+		"the current-date age ignored the date of birth")
+	assert_almost_eq(AcademyGradeEffects.player_age(row, ""), 99.0, 0.01,
+		"without a day the stored age should be used")
+	var unknown := {"age": 21, "date_of_birth": ""}
+	assert_almost_eq(AcademyGradeEffects.player_age(unknown, "2026-08-20"), 21.0, 0.01,
+		"a blank date of birth should fall back to the stored age")
+
+
+func test_effect_rows_and_notes_are_shared() -> void:
+	var grades := {"facilities": 4, "coaching": 3, "mentoring": 2}
+	var players := [_fresh_player("Y1", "A", "ST", 20, 70, 27.0),
+		_fresh_player("S1", "A", "ST", 27, 80, 30.0)]
+	var rows := AcademyGradeEffects.effect_rows(grades, players, false, "")
+	assert_eq(rows.size(), 5, "the effect block lost a row")
+	assert_eq(str((rows[0] as Dictionary)["label"]), "Growth speed", "first effect label drifted")
+	assert_eq(str((rows[0] as Dictionary)["value"]), "7.5% faster than average",
+		"first effect value drifted")
+	assert_eq(str((rows[1] as Dictionary)["value"]), "3.75% slower than average",
+		"second effect value drifted")
+	assert_eq(str((rows[2] as Dictionary)["value"]),
+		"+17 to +21 above starting rating (cap 99); 1 in 25 gets +6 more",
+		"third effect value drifted")
+	assert_eq(str((rows[3] as Dictionary)["value"]), "Mentored players improve 8% faster",
+		"fourth effect value drifted")
+	assert_eq(str((rows[4] as Dictionary)["value"]), "1 of 2 developing players",
+		"fifth effect value drifted")
+	assert_eq(AcademyGradeEffects.mentor_note(false),
+		"A mentor is another teammate aged 26+ in the same position group (GK, FB, CB, CM/DM, Wing, CAM or ST) rated 75+, or 3+ above him.",
+		"the dashboard mentor note drifted")
+	assert_true(AcademyGradeEffects.mentor_note(true).ends_with(
+		"Developing count uses average peak ages until a save starts."),
+		"the wizard mentor note lost its estimate sentence")
+	assert_gt(AcademyGradeEffects.WHAT_CHANGES.length(), 130,
+		"the what-changes note should exercise wrapping")
+	assert_eq(AcademyGradeEffects.WHAT_CHANGES,
+		"Facilities and Coaching affect the whole squad, not only youth. How many youth arrive each season and how good they start depend on club reputation, not these grades.",
+		"the what-changes note drifted")
