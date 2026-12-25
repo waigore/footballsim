@@ -51,6 +51,17 @@ func cups_layout(vp: Vector2, view: Dictionary) -> Array:
 	var y := HEADER + NOTE_TOP
 	var w := vp.x - 48.0
 	var card_h: float = UiChrome.tap_h(CARD_H, touch)
+	var winners: Array = []
+	for cup in view.get("cups", []):
+		var wid := str((cup as Dictionary).get("winner_id", ""))
+		if wid != "":
+			winners.append(wid)
+	for raw in view.get("preseason", []):
+		var wid := str((raw as Dictionary).get("winner_id", ""))
+		if wid != "":
+			winners.append(wid)
+	if not winners.is_empty():
+		PLRepository.shared().club_countries_by_ids(winners)
 	var note := empty_note(view)
 	if note != "":
 		items.append({"id": "", "kind": "note", "label": note,
