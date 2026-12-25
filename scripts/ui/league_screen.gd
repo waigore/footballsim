@@ -263,7 +263,11 @@ func search_right() -> float:
 	var pose: LeaguePose = poses.of(mode)
 	if pose == null or not pose.primary():
 		return 0.0
-	return LeagueExtra.primary_right(design_vp(), 140.0, touch)
+	var vp: Vector2 = design_vp()
+	if mode == MODE_WIZARD:
+		var view := {"custom_club_count": int(state.wizard.get("custom_club_count", 0))}
+		return LeagueExtra.primary_right(vp, LeagueStartSheet.create_width(view, vp), touch)
+	return LeagueExtra.primary_right(vp, 140.0, touch)
 
 
 func search_fold() -> float:

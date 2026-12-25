@@ -44,6 +44,9 @@ static var ROUTES := {
 	"wcustom_replace:": func(screen: Object, rest: String) -> bool:
 		LeagueWizardCustom.toggle_custom(screen, rest)
 		return true,
+	"wplace": func(screen: Object, _rest: String) -> bool:
+		LeaguePlaceDoors.divert(screen)
+		return true,
 }
 
 
