@@ -44,6 +44,12 @@ func _edit() -> CustomClubDraft:
 	return shell.wizard_flow.draft
 
 
+func _new() -> CustomClubDraft:
+	shell.clubs_flow.open()
+	shell.clubs_flow.press("new")
+	return shell.wizard_flow.draft
+
+
 func _tap(id: String) -> void:
 	var node: Control = _door(id)
 	assert_true(node != null, "no door %s on step %d" % [id, shell.wizard_flow.draft.step + 1])
@@ -55,11 +61,12 @@ func _door(id: String) -> Control:
 	for entry in shell.wizard.all_doors():
 		if str(entry["id"]) == id:
 			return entry["node"]
-	shell.wizard.form.scroll = 0.0
-	var node: Control = shell.wizard.form.doors.get(id, null)
-	while node != null and not shell.wizard.form.get_global_rect().encloses(node.get_global_rect()) \
-			and shell.wizard.form.scroll < shell.wizard.form.max_scroll():
-		shell.wizard.form.scroll_by(40.0)
+	var form := shell.wizard.form
+	form.scroll_by(-1.0e7)
+	var node: Control = form.doors.get(id, null)
+	while node != null and not form._scroll_clip.get_global_rect().encloses(
+			node.get_global_rect()) and form.scroll < form.max_scroll():
+		form.scroll_by(40.0)
 	return node
 
 
@@ -86,13 +93,13 @@ func test_edit_opens_the_club_and_the_rail_reaches_every_step() -> void:
 	assert_eq(shell.wizard.rail.size(), 9, "the rail lost a step")
 	_tap("next")
 	assert_eq(draft.step, 1, "NEXT STEP did not advance")
-	_tap("step:7")
-	assert_eq(draft.step, 7, "the rail did not jump to Squad")
+	_tap("step:4")
+	assert_eq(draft.step, 4, "the rail did not jump to Squad")
 	_key(KEY_RIGHT)
-	assert_eq(draft.step, 8, "Right did not advance")
+	assert_eq(draft.step, 5, "Right did not advance")
 	assert_true(shell.wizard.button_at(Vector2.ZERO) == "", "a corner hit a door")
 	_tap("prev")
-	assert_eq(draft.step, 7, "PREV STEP did not go back")
+	assert_eq(draft.step, 4, "PREV STEP did not go back")
 	assert_true(shell.wizard.wide_layout(), "the desk did not use two panes")
 
 
@@ -141,20 +148,51 @@ func test_colours_stadium_and_academy_controls_write_the_draft() -> void:
 	_tap("edit:stadium/capacity")
 	_type("z")
 	assert_eq(int(draft.read("stadium/capacity")), CustomClubSchema.MAX_CAPACITY, "a letter entered")
-	_tap("step:6")
+	_tap("step:7")
 	for i in range(6):
 		_tap("dec:academy/facilities")
 	assert_eq(int(draft.read("academy/facilities")), 1, "the academy fell below 1")
 
 
-func test_stature_preview_overrides_and_regenerate() -> void:
-	var draft := _edit()
+func test_stature_preview_overrides_and_squad_sync() -> void:
+	var draft := _new()
 	_tap("step:3")
 	var before := CustomClubStature.preview(draft.club)
+	var squad: Array = draft.club["players"].duplicate(true)
 	_tap("pick:stature=giant")
 	assert_eq(draft.club["stature"], "giant", "the stature pick missed")
 	assert_gt(int(CustomClubStature.preview(draft.club)["revenue_base"]),
 		int(before["revenue_base"]), "the preview did not rise with stature")
+	assert_false(draft.squad_customized, "a fresh squad started customised")
+	assert_ne(draft.club["players"], squad, "an untouched squad did not auto-regenerate")
+	assert_eq(draft.club["players"], CustomClubSquad.generate(CustomClubStature.strength("giant"),
+		"ENG", str(draft.read("tactics/formation")), int(draft.read("squad_seed"))),
+		"the auto-regenerated squad did not use the stature strength")
+	assert_false(shell.wizard.form.doors.has("act:regen"), "Step 4 still has REGENERATE")
+	var kept: Array = draft.club["players"].duplicate(true)
+	_tap("pick:stature=giant")
+	assert_eq(draft.club["players"], kept, "tapping the same stature changed the squad")
+	_tap("step:4")
+	_tap("player:0")
+	_tap("edit:players/0/name")
+	_type("X")
+	assert_true(draft.squad_customized, "a player edit did not mark the squad customised")
+	kept = draft.club["players"].duplicate(true)
+	_tap("step:3")
+	_tap("pick:stature=minnow")
+	assert_eq(draft.club["players"], kept, "a customised squad was overwritten")
+	assert_true(draft.squad_kept_notice, "the kept-squad notice did not raise")
+	assert_true(shell.wizard.form.rows.any(func(row): return str((row as Dictionary).get(
+		"label", "")).contains("Custom squad kept")), "no kept-squad notice row")
+	_tap("step:4")
+	_tap("act:regen")
+	assert_false(draft.squad_customized, "REGENERATE did not reset the custom flag")
+	assert_eq(draft.club["players"].size(), CustomClubSquad.SIZE, "REGENERATE lost players")
+	assert_eq(draft.club["players"], CustomClubSquad.generate(
+		CustomClubStature.strength("minnow"), "ENG", str(draft.read("tactics/formation")),
+		int(draft.read("squad_seed"))), "REGENERATE ignored the stature strength")
+	_tap("step:3")
+	assert_false(draft.squad_kept_notice, "REGENERATE left the kept-squad notice")
 	_tap("edit:finance_overrides/reputation")
 	_type("7x0")
 	assert_eq(draft.read("finance_overrides/reputation"), 70, "digits did not enter")
@@ -162,19 +200,29 @@ func test_stature_preview_overrides_and_regenerate() -> void:
 	_key(KEY_BACKSPACE)
 	assert_eq(draft.read("finance_overrides/reputation"), null, "an empty override is not null")
 	_key(KEY_ESCAPE)
-	var squad: Array = draft.club["players"].duplicate(true)
-	_tap("act:regen")
-	assert_eq(draft.strength, CustomClubStature.strength("giant"), "regen used the old strength")
-	assert_ne(draft.club["players"], squad, "regen kept the old squad")
+
+
+func test_reopened_squad_customisation_detection_ignores_json_number_types() -> void:
+	var club := CustomClubDefaults.build("Generated", "established", "ENG", 5)
+	var parsed: Dictionary = JSON.parse_string(JSON.stringify(club))
+	var draft := CustomClubDraft.new(parsed, false)
+	assert_false(draft.squad_customized, "a generated saved squad read as customised")
+	(parsed["players"][0] as Dictionary)["name"] = "Hand Edited"
+	assert_true(CustomClubDraft.new(parsed, false).squad_customized,
+		"a hand-edited saved squad read as untouched")
+	draft.write("players/0/name", "Changed")
+	assert_true(draft.squad_customized, "writing a player field did not mark customised")
 
 
 func test_style_and_manager_presets_sliders_and_levers() -> void:
 	var draft := _edit()
-	_tap("step:4")
+	_tap("step:5")
+	var squad: Array = draft.club["players"].duplicate(true)
 	_tap("act:style=high_press")
 	assert_eq(draft.read("tactics/style_press"), 0.85, "the style preset missed")
 	_tap("next:tactics/formation")
 	assert_true(Formations.is_catalogue(str(draft.read("tactics/formation"))), "bad formation")
+	assert_eq(draft.club["players"], squad, "a formation change overwrote the squad")
 	var bar: VolumeSlider = shell.wizard.form.sliders["tactics/style_width"]
 	var rect := bar.bar_rect()
 	var press := InputEventMouseButton.new()
@@ -186,7 +234,7 @@ func test_style_and_manager_presets_sliders_and_levers() -> void:
 	release.button_index = MOUSE_BUTTON_LEFT
 	shell.handle_input(release, rect.end)
 	assert_eq(draft.read("tactics/style_width"), 1.0, "the slider drag did not land")
-	_tap("step:5")
+	_tap("step:6")
 	_tap("act:manager=low_block")
 	assert_eq(draft.read("manager/mentality"), "cautious", "the manager preset missed")
 	_tap("pick:manager/mentality=positive")
@@ -199,7 +247,10 @@ func test_style_and_manager_presets_sliders_and_levers() -> void:
 
 func test_squad_step_generates_adds_edits_and_removes_players() -> void:
 	var draft := _edit()
-	_tap("step:7")
+	_tap("step:4")
+	assert_false(shell.wizard.form.doors.has("edit:strength"), "the free strength row stayed")
+	assert_false(shell.wizard.form.sliders.has("strength"), "the strength slider stayed")
+	assert_false(shell.wizard.form.doors.has("act:generate"), "the old GENERATE door stayed")
 	var count: int = draft.club["players"].size()
 	_tap("act:add")
 	assert_eq(draft.club["players"].size(), count + 1, "ADD PLAYER did not add")
@@ -226,12 +277,40 @@ func test_squad_step_generates_adds_edits_and_removes_players() -> void:
 	assert_eq(draft.player, 0, "a player row did not open the editor")
 	_tap("act:done")
 	assert_eq(draft.player, -1, "DONE did not close the editor")
-	draft.strength = 60
-	_tap("act:generate")
-	assert_eq(draft.club["players"].size(), CustomClubSquad.SIZE, "GENERATE did not make 24")
-	assert_true(CustomClubPlayers.average_ovr(draft.club) < 66, "the strength was ignored")
+	assert_true(draft.squad_customized, "squad edits did not mark customised")
+	_tap("act:regen")
+	assert_eq(draft.club["players"].size(), CustomClubSquad.SIZE, "REGENERATE did not make 24")
+	assert_false(draft.squad_customized, "REGENERATE kept the custom flag")
 	_tap("act:shuffle")
 	assert_true(bool(draft.check()["ok"]), str(draft.check()["errors"]))
+
+
+func test_squad_step_pins_header_shows_scroll_thumb_and_takes_pan() -> void:
+	var draft := _new()
+	_tap("step:4")
+	var form := shell.wizard.form
+	assert_gt(form._pin_h, 0.0, "the squad header did not pin")
+	assert_true(form._thumb.visible, "an overflowing squad list has no scrollbar thumb")
+	var regen_y: float = (form.doors["act:regen"] as Control).get_global_rect().position.y
+	var player_y: float = (form.doors["player:0"] as Control).get_global_rect().position.y
+	form.scroll_by(90.0)
+	assert_almost_eq((form.doors["act:regen"] as Control).get_global_rect().position.y, regen_y,
+		0.5, "the pinned header moved while scrolling")
+	assert_lt((form.doors["player:0"] as Control).get_global_rect().position.y, player_y,
+		"the player list did not scroll under the header")
+	form.scroll = 0.0
+	form.scroll_by(1.0)
+	var pan := InputEventPanGesture.new()
+	pan.delta = Vector2(0.0, 2.0)
+	shell.handle_input(pan, form.get_global_rect().get_center())
+	assert_gt(form.scroll, 60.0, "the trackpad pan did not scroll the form")
+	form.size.y = 300.0
+	form.settle()
+	assert_almost_eq(form._pin_h, 0.0, 0.01, "a short viewport kept the pinned header")
+	form.scroll_by(1.0e7)
+	assert_almost_eq(form.content_height - form._content_h,
+		ChromeRhythm.SCROLL_END_PAD if form._content_h > form.size.y else 0.0, 0.01,
+		"the squad scroll extent lost its exact trailing gap")
 
 
 func test_review_saves_and_leaving_dirty_asks_to_discard() -> void:
@@ -265,7 +344,7 @@ func test_every_step_keeps_doors_tappable_on_phones() -> void:
 		assert_false(shell.wizard.wide_layout(), "a phone used two panes")
 		for step in range(9):
 			CustomClubActions.go(draft, step)
-			if step == 7:
+			if step == 4:
 				draft.player = 0
 			shell.wizard_flow.refresh()
 			assert_eq(shell.wizard._pane.visible, step <= 1, "preview strip at step %d" % step)
@@ -275,7 +354,7 @@ func test_every_step_keeps_doors_tappable_on_phones() -> void:
 				assert_gte(r.size.y, SegmentButton.HEIGHT - 0.5, "%s is under the tap floor" % where)
 				assert_gte(r.position.x, -0.5, "%s starts off-screen" % where)
 				assert_lte(r.end.x, vp.x + 0.5, "%s runs off the right" % where)
-		CustomClubActions.go(draft, 7)
+		CustomClubActions.go(draft, 4)
 		draft.player = 0
 		shell.wizard_flow.refresh()
 		_tap("edit:players/0/name")
@@ -482,8 +561,8 @@ func test_manager_step_shows_copy_ends_lever_guide_and_highlight() -> void:
 		shell.touch = bool(item[1])
 		shell.size = item[0]
 		var draft := _edit()
-		shell.wizard_flow.press("step:5")
-		assert_eq(draft.step, 5, "Manager step did not open")
+		shell.wizard_flow.press("step:6")
+		assert_eq(draft.step, 6, "Manager step did not open")
 		var form := shell.wizard.form
 		var notes: Array = []
 		var slider_rows: Array = []
@@ -508,7 +587,7 @@ func test_manager_step_shows_copy_ends_lever_guide_and_highlight() -> void:
 		assert_true((form.doors["act:manager=steady_hand"] as SegmentButton).chosen,
 			"active preset not highlighted at %s" % item[0])
 		var form_w := form.size.x
-		for holder_v in form.get_children():
+		for holder_v in form._holders:
 			var holder := holder_v as Control
 			for child in holder.get_children():
 				var node := child as Control
@@ -529,9 +608,9 @@ func test_manager_step_shows_copy_ends_lever_guide_and_highlight() -> void:
 					assert_gte(node.position.y, bar.position.y + bar.size.y - 0.5,
 						"end label not under the bar")
 					assert_almost_eq(node.size.y, 18.0, 0.5, "end strip height")
-		for i in range(form.get_child_count() - 1):
-			var first := form.get_child(i) as Control
-			var second := form.get_child(i + 1) as Control
+		for i in range(form._holders.size() - 1):
+			var first := form._holders[i] as Control
+			var second := form._holders[i + 1] as Control
 			assert_gte(second.position.y - (first.position.y + first.size.y), 7.5,
 				"stacked rows closer than 8 units at %s" % item[0])
 		if item[0] == Vector2(1600, 900):
@@ -595,7 +674,7 @@ func test_the_editor_form_leaves_one_exact_gap_below_its_last_row() -> void:
 		{"kind": "text", "label": "Abbreviation", "path": "identity/abbr", "value": "RWA"},
 	])
 	var last_bottom := 0.0
-	for holder in form.get_children():
+	for holder in form._holders:
 		var ctrl := holder as Control
 		last_bottom = maxf(last_bottom, ctrl.position.y + ctrl.size.y)
 	assert_gt(form.max_scroll(), 0.0, "the short form window did not overflow")
