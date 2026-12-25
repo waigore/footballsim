@@ -175,7 +175,7 @@ func row_height(row: Dictionary, wide: float) -> float:
 		return ROW_H
 	if kind == "info":
 		return CustomClubFormParts.info_height(str(row["value"]), wide, narrow(),
-			LABEL_SHARE, CHAR_W, LINE_H, ROW_H, CAPTION_H)
+			LABEL_SHARE, ROW_H, CAPTION_H)
 	if kind == "date":
 		return CustomClubDatePicker.row_height(row, wide)
 	var extra: float = END_H if kind == "slider" and (str(row.get("low_text", "")) != ""
