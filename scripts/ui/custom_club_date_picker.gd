@@ -179,8 +179,7 @@ static func year_key(draft: CustomClubDraft, event: InputEventKey) -> void:
 		commit_year(draft)
 	elif code == KEY_BACKSPACE:
 		draft.date_year_fresh = false
-		draft.date_year_text = draft.date_year_text.substr(0,
-			maxi(draft.date_year_text.length() - 1, 0))
+		draft.date_year_text = draft.date_year_text.left(-1)
 	elif event.unicode >= 48 and event.unicode <= 57:
 		_year_digit(draft, char(event.unicode))
 	elif code >= KEY_0 and code <= KEY_9:
