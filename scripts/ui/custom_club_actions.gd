@@ -47,7 +47,8 @@ static func cycle(draft: CustomClubDraft, row: Dictionary, delta: int) -> void:
 	if choices.is_empty():
 		return
 	var at := choices.find(draft.text_of(str(row["path"])))
-	var next: int = posmod(at + delta, choices.size()) if at >= 0 else 0
+	var next: int = posmod(at + delta, choices.size()) if at >= 0 else \
+		(0 if delta > 0 else choices.size() - 1)
 	draft.write(str(row["path"]), choices[next])
 
 

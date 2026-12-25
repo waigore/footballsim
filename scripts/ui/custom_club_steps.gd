@@ -54,7 +54,6 @@ static func nation_codes() -> Array:
 		var code := str((row as Dictionary).get("code", ""))
 		if CustomClubSchema.nation_ok(code):
 			_codes.append(code)
-	_codes.sort()
 	return _codes
 
 
@@ -130,10 +129,12 @@ static func action(id: String, label: String, danger: bool = false) -> Dictionar
 
 
 static func _identity(draft: CustomClubDraft) -> Array:
+	var raw := draft.text_of("identity/nation")
+	var shown := raw if draft.focus == "identity/nation" else MarketNationalities.label(raw)
 	return [text(draft, "identity/name", "Name"), text(draft, "identity/short", "Short name"),
 		text(draft, "identity/abbr", "Abbreviation"), text(draft, "identity/nickname", "Nickname"),
 		text(draft, "identity/city", "City"),
-		cycle(draft, "identity/nation", "Nation", nation_codes())]
+		cycle(draft, "identity/nation", "Nation", nation_codes(), shown)]
 
 
 static func _colours(draft: CustomClubDraft) -> Array:
@@ -193,8 +194,10 @@ static func _style(draft: CustomClubDraft) -> Array:
 
 
 static func _manager(draft: CustomClubDraft) -> Array:
+	var raw := draft.text_of("manager/nation")
+	var shown := raw if draft.focus == "manager/nation" else MarketNationalities.label(raw)
 	var out: Array = [text(draft, "manager/name", "Name"),
-		cycle(draft, "manager/nation", "Nation", nation_codes()),
+		cycle(draft, "manager/nation", "Nation", nation_codes(), shown),
 		text(draft, "manager/date_of_birth", "Date of birth")]
 	var options: Array = []
 	for id in CustomClubPresets.ORDER:
@@ -224,7 +227,7 @@ static func _review(draft: CustomClubDraft) -> Array:
 	var club := draft.club
 	var out: Array = [info("Club", "%s (%s)" % [draft.text_of("identity/name"),
 			draft.text_of("identity/abbr")]),
-		info("Nation", draft.text_of("identity/nation")),
+		info("Nation", MarketNationalities.label(draft.text_of("identity/nation"))),
 		info("Stadium", "%s · %s seats" % [draft.text_of("stadium/name"),
 			draft.text_of("stadium/capacity")]),
 		info("Stature", CustomClubStature.label(str(club.get("stature", "")))),

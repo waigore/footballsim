@@ -43,13 +43,15 @@ static func nationalities() -> Array:
 
 static func editor(draft: CustomClubDraft, index: int) -> Array:
 	var base := "players/%d/" % index
+	var raw := draft.text_of(base + "nationality")
+	var shown := raw if draft.focus == base + "nationality" else MarketNationalities.label(raw)
 	var out: Array = [CustomClubSteps.text(draft, base + "name", "Name"),
 		CustomClubSteps.stepper(draft, base + "number", "Shirt", 1, 99),
 		CustomClubSteps.cycle(draft, base + "role", "Role", Formations.CANONICAL_ROLES, "",
 			false),
 		CustomClubSteps.stepper(draft, base + "age", "Age", CustomClubPlayers.MIN_AGE,
 			CustomClubPlayers.MAX_AGE),
-		CustomClubSteps.cycle(draft, base + "nationality", "Nation", nationalities()),
+		CustomClubSteps.cycle(draft, base + "nationality", "Nation", nationalities(), shown),
 		CustomClubSteps.stepper(draft, base + "height", "Height (cm)", 160, 210),
 		CustomClubSteps.stepper(draft, base + "ovr", "Target OVR", 1, 99),
 		CustomClubSteps.toggle("act:subs", "Edit sub-stats", draft.show_subs)]
