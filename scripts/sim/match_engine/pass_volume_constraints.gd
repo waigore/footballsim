@@ -146,6 +146,13 @@ static func _cadence_facts(rec: Dictionary = {}) -> Array:
 	return found
 
 
+static func single_defender_pressure(dist: float) -> float:
+	var defender := MatchPlayer.new()
+	defender.team = 1
+	defender.pos = Vector2(dist, 0.0)
+	return MatchCadenceSheet.pressure_on(Vector2.ZERO, 0, [defender])
+
+
 static func pressure_sample() -> Dictionary:
 	var cadence: float = MatchAIPlanning.decide_cadence(0.5, 0.0, false)
 	var release: float = MatchCadenceSheet.PRESSURE_RELEASE
@@ -176,6 +183,9 @@ static func pressure_sample() -> Dictionary:
 		"claim_wait": MatchCadenceSheet.receipt_wait(cadence, release),
 		"cap": MatchCadenceSheet.RECEIPT_HOLD_CAP,
 		"sustained_wait": sustained,
+		"one_defender_3m": single_defender_pressure(3.0),
+		"one_defender_4m": single_defender_pressure(4.0),
+		"one_defender_5m": single_defender_pressure(5.0),
 	}
 
 
@@ -202,6 +212,18 @@ static func _pressure_facts(rec: Dictionary = {}) -> Array:
 		found.append(breach(ID_PRESSURE,
 			"sustained pressure waited %.2fs across a carry, not capped at %.2fs"
 			% [sustained, cap]))
+	var release: float = float(sample.get("release", 0.0))
+	var near3: float = float(sample.get("one_defender_3m", 0.0))
+	var near4: float = float(sample.get("one_defender_4m", 0.0))
+	if near3 < release or near4 < release:
+		found.append(breach(ID_PRESSURE,
+			"a single defender at 3 to 4 m adds %.2f / %.2f, below the %.2f release"
+			% [near3, near4, release]))
+	var far5: float = float(sample.get("one_defender_5m", release))
+	if far5 >= release:
+		found.append(breach(ID_PRESSURE,
+			"a single defender 5 m away already adds %.2f, reaching the %.2f release"
+			% [far5, release]))
 	return found
 
 
