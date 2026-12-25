@@ -164,6 +164,7 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	var cols := int(place["cols"])
 	var xs: Array = place["x"]
 	var col_w := float(place["w"])
+	var comp_doors: Dictionary = view.get("comp_doors", {}) as Dictionary
 	var col := 0
 	var row_top := y
 	var tallest := 0.0
@@ -179,10 +180,9 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 			last_comp = comp
 			var stage := str(fx.get("stage", ""))
 			if _has_many_comps(view) or stage != "" or Friendlies.is_friendly(comp):
-				items.append({"id": "", "kind": "league_head", "competition": comp,
-					"matchday": int(fx.get("matchday", 1)), "stage": stage,
-					"rect": Rect2(24.0, y, vp.x - 48.0, 16.0)})
-				y += 18.0
+				var head := _day_head(comp, fx, touch, comp_doors, y, vp.x - 48.0)
+				items.append(head)
+				y += (head["rect"] as Rect2).size.y + 2.0
 				row_top = y
 		var h: float = maxf(UiChrome.tap_h(22.0, touch), LeagueBlock.height(fx, true))
 		if col == 0:
@@ -212,6 +212,17 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	items.append(LeagueExtra.back_item(touch))
 	settle(items)
 	return items
+
+
+static func _day_head(comp: String, fx: Dictionary, touch: bool, comp_doors: Dictionary,
+		y: float, width: float) -> Dictionary:
+	var door := str(comp_doors.get(comp, ""))
+	var head_h := 16.0
+	if door != "" and touch:
+		head_h = maxf(head_h, UiChrome.TAP_H)
+	return {"id": door, "kind": "league_head", "competition": comp,
+		"clickable": door != "", "matchday": int(fx.get("matchday", 1)),
+		"stage": str(fx.get("stage", "")), "rect": Rect2(24.0, y, width, head_h)}
 
 
 static func _has_many_comps(view: Dictionary) -> bool:

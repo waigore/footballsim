@@ -8,6 +8,7 @@ const CHIP_SIZE := 9
 var _note: Label = null
 var _cards: Array = []
 var _chips: Array = []
+var _captions: Array = []
 
 
 func _init() -> void:
@@ -21,6 +22,7 @@ func _init() -> void:
 func settle(items: Array) -> void:
 	var cards := 0
 	var chips := 0
+	var captions := 0
 	var noted := false
 	for item in items:
 		var rect: Rect2 = item["rect"]
@@ -31,6 +33,14 @@ func settle(items: Array) -> void:
 				var note_y: float = rect.position.y + 14.0 - WikiText.ascent(_note, NOTE_SIZE)
 				_note.position = Vector2(rect.position.x, note_y)
 				_note.size = Vector2(maxf(rect.size.x, 0.0), float(NOTE_SIZE) * 1.4)
+			"caption":
+				var caption := _caption(captions)
+				captions += 1
+				caption.visible = true
+				caption.text = str(item.get("label", ""))
+				caption.position = Vector2(rect.position.x,
+					rect.position.y + 12.0 - WikiText.ascent(caption, 10))
+				caption.size = Vector2(maxf(rect.size.x, 0.0), 16.0)
 			"cup_card":
 				var card := _card(cards)
 				cards += 1
@@ -49,6 +59,15 @@ func settle(items: Array) -> void:
 	_note.visible = noted
 	BoardPool.hide_tail(_cards, cards)
 	BoardPool.hide_tail(_chips, chips)
+	BoardPool.hide_tail(_captions, captions)
+
+
+func _caption(index: int) -> Label:
+	while _captions.size() <= index:
+		var label := WikiText.label(self, "Caption%d" % _captions.size(), 10, true,
+			UiTheme.color(&"gold"))
+		_captions.append(label)
+	return _captions[index] as Label
 
 
 func _card(index: int) -> CupCard:

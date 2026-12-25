@@ -31,6 +31,7 @@ const METADATA := {
 	LeagueScreen.MODE_CUP: {"reading": "cups", "build": "cup"},
 	LeagueScreen.MODE_BRACKET: {"reading": "cups", "build": "cup"},
 	LeagueScreen.MODE_CUP_DRAW: {"reading": "cups", "build": "cup_draw"},
+	LeagueScreen.MODE_FRIENDLY: {"reading": "cups", "build": "friendly"},
 	LeagueScreen.MODE_TRANSFERS: {"reading": "transfers", "build": "market_hub"},
 	LeagueScreen.MODE_DEAL: {"reading": "transfers", "build": "market_deal"},
 	LeagueScreen.MODE_WAR: {"reading": "transfers", "build": "market_war"},

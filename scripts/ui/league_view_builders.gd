@@ -20,6 +20,7 @@ static var BUILDERS := {
 	"player_interest": Callable(LeagueViewPageBuilders, "player_interest"),
 	"player_brief": Callable(LeagueViewPageBuilders, "player_brief"),
 	"cups": Callable(LeagueViewPageBuilders, "cups"),
+	"friendly": Callable(LeagueViewPageBuilders, "friendly"),
 	"cup": Callable(LeagueViewPageBuilders, "cup"),
 	"cup_draw": Callable(LeagueViewPageBuilders, "cup_draw"),
 	"market_hub": Callable(LeagueViewClubBuilders, "market_hub"),
@@ -79,6 +80,10 @@ static func hub(screen: Object) -> Dictionary:
 	LeagueHubFilters.sync(screen.state, str(state.get("date", "")))
 	view["filters"] = screen.state.hub_filter
 	view["hub_scroll"] = float(screen.state.hub_scroll)
+	var doors := LeagueCompDoors.doors(screen)
+	for raw in view.get("plan", []):
+		var fx: Dictionary = raw
+		fx["comp_door"] = str(doors.get(str(fx.get("competition_id", "")), ""))
 	return view
 
 
