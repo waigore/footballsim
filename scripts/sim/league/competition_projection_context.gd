@@ -2,22 +2,19 @@ class_name CompetitionProjectionContext
 extends RefCounted
 
 
-const UEFA_COMPETITIONS := ["UCL", "UEL", "UECL"]
-
-
 static func uefa(season: LeagueSeason, iso: String) -> Dictionary:
 	var save: LeagueSave = season.save if season != null else null
 	if save == null:
 		return {"on": false, "slots": [], "notes": []}
 	var bound := CompetitionProjectionAccess.binding(save, save.season_index() + 1)
 	var slots: Array = []
-	for cid in UEFA_COMPETITIONS:
+	for cid in LeagueUefa.IDS:
 		slots.append_array(CompetitionProjectionAccess.slot_text(
 			CompetitionProjectionAccess.bundle(bound, str(cid), iso), iso))
 	var on := str(save.meta.get("uefa", "off")) == "on"
 	var notes: Array = []
 	if not on:
-		notes.append("UEFA OFF IN THIS SAVE")
+		notes.append(CompetitionProjection.UEFA_OFF)
 	var eps := eps_leaders(save)
 	if not eps.is_empty():
 		notes.append("LIVE EPS · " + " / ".join(PackedStringArray(eps)))
@@ -37,8 +34,8 @@ static func conmebol(season: LeagueSeason, competition_id: String) -> Dictionary
 	var save: LeagueSave = season.save if season != null else null
 	var on: bool = save != null and str(save.meta.get("conmebol", "off")) == "on"
 	var notes := CompetitionProjectionConmebol.notes(season, competition_id)
-	if not on and not notes.has("CONMEBOL OFF IN THIS SAVE"):
-		notes.append("CONMEBOL OFF IN THIS SAVE")
+	if not on and not notes.has(CompetitionProjection.CONMEBOL_OFF):
+		notes.append(CompetitionProjection.CONMEBOL_OFF)
 	return {"on": on, "notes": notes}
 
 
