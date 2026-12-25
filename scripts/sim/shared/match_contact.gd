@@ -7,7 +7,7 @@ const NEUTRAL := 0.535
 
 const TACKLE_SPAN := 0.16
 const FOUL_SPAN := 1.20
-const TACKLE_CHANCE_SCALE := 0.075
+const TACKLE_CHANCE_SCALE := 0.085
 const FOUL_CHANCE_SCALE := 0.65
 
 const PLAY_ON_INSET := 0.35
