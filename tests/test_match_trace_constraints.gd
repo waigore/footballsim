@@ -62,7 +62,7 @@ func test_tracing_off_emits_nothing() -> void:
 
 
 func test_entries_carry_the_clock_and_a_rounded_payload() -> void:
-	var eng: Object = MatchTraceConstraints.build(41011, "ENG-MUN1", "ENG-MCI1")
+	var eng: Object = MatchTraceConstraints.build(41015, "ENG-MUN1", "ENG-MCI1")
 	var entries: Array = []
 	eng.trace_enabled = true
 	eng.trace_fired.connect(func(entry: Dictionary) -> void: entries.append(entry))

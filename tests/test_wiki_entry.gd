@@ -10,7 +10,7 @@ func before_all() -> void:
 	game = Node2D.new()
 	game.set_script(load("res://scripts/main.gd"))
 	add_child(game)
-	game.dev.ui_scale = game.get_viewport_rect().size.y / 411.0
+	game.dev.ui_scale = game.get_viewport_rect().size.y / 600.0
 	game._sync_overlay_scale()
 	game._on_fixture_confirmed("ENG-MUN1", "ENG-MCI1")
 	TestBriefing.kick(game)
