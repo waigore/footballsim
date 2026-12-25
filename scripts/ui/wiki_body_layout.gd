@@ -122,6 +122,7 @@ static func _append_kv(rows: Array, block: Dictionary, width: float,
 	var wrap := bool(block.get("wrap", false))
 	var items: Array = block.get("items", [])
 	var lines := int(ceil(float(items.size()) / float(cols)))
+	var card := bool(block.get("card", false))
 	for line in range(lines):
 		var slice: Array = items.slice(line * cols, mini((line + 1) * cols, items.size()))
 		var h := KV_H
@@ -130,7 +131,8 @@ static func _append_kv(rows: Array, block: Dictionary, width: float,
 			for raw in slice:
 				h = maxf(h, _kv_item_height(raw, col_w, stack))
 		rows.append({"k": "kv", "rect": Rect2(0.0, y, width, h), "items": slice,
-			"cols": cols, "wrap": wrap, "stack": stack})
+			"cols": cols, "wrap": wrap, "stack": stack, "card": card,
+			"card_first": card and line == 0, "card_last": card and line == lines - 1})
 		y += h
 	return y
 
