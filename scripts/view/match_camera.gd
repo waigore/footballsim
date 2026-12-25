@@ -17,6 +17,8 @@ func update_target() -> void:
 		target = Vector2(L * 0.5, W * 0.5 + game.pitch_shift)
 		return
 	var ball: Vector2 = game.engine.ball.pos
+	if str(game.engine.phase) == "restart" and not game.engine.restart.is_empty():
+		ball = MatchOutSheet.camera_pos(game.engine.restart)
 	var half_w: float = (game.get_viewport_rect().size.x / (game.base_zoom * game.zoom_scale)) * 0.5
 	var half_h: float = (game.get_viewport_rect().size.y / (game.base_zoom * game.zoom_scale)) * 0.5
 	target = Vector2(
