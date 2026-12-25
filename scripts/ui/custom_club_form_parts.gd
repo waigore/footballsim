@@ -16,6 +16,17 @@ static func note_height(text: String, wide: float, loaded: Theme) -> float:
 	return measured.y + (lines - 1.0) * spacing + 6.0
 
 
+static func slider_ends(holder: Control, row: Dictionary) -> void:
+	if str(row.get("low_text", "")) == "" and str(row.get("high_text", "")) == "":
+		return
+	var low := caption(holder, "LowEnd", str(row.get("low_text", "")), &"dim", 12)
+	low.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	low.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+	var high := caption(holder, "HighEnd", str(row.get("high_text", "")), &"dim", 12)
+	high.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	high.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+
+
 static func caption(holder: Control, node_name: String, text: String, tone: StringName,
 		px: int) -> Label:
 	var label := Label.new()
@@ -84,6 +95,11 @@ static func lay_field(panel: Control) -> void:
 
 static func fill_special(holder: Control, form: Control, row: Dictionary) -> bool:
 	var kind := str(row.get("kind", ""))
+	if kind == "date":
+		var picker := CustomClubDatePicker.new()
+		holder.add_child(picker)
+		picker.configure(form, row)
+		return true
 	if kind == "summary":
 		caption(holder, "Value", str(row.get("value", "")), &"text", 13)
 		return true
