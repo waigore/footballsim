@@ -51,11 +51,16 @@ static func strip_band(vp: Vector2, touch: bool) -> Rect2:
 	return Rect2(left, COMPACT_DOOR_Y, maxf(right - left, 40.0), door_h)
 
 
+static func footer_baseline(vp: Vector2) -> float:
+	return ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp)) - 14.0
+
+
 static func body_rect(vp: Vector2, compact: bool, touch := false, has_strip := false) -> Rect2:
 	var m := metrics(vp, compact, touch, has_strip)
 	var w: float = m["width"]
 	var head: float = m["head"]
-	return Rect2((vp.x - w) * 0.5, head, w, maxf(vp.y - head - 34.0, 40.0))
+	var floor_y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
+	return Rect2((vp.x - w) * 0.5, head, w, maxf(floor_y - head - 34.0, 40.0))
 
 
 static func compact(screen: WikiScreen) -> bool:
@@ -271,21 +276,22 @@ static func _furniture(screen: WikiScreen, view: WikiChromeView, vp: Vector2, br
 	var can_open := body != null and body.has_open_row_in_view()
 	var strip_more: bool = compact(screen) and screen.strip.overflows()
 	var hint := WikiChrome.footer_hint(screen.touch, can_open, can_scroll, strip_more)
+	var foot_y: float = footer_baseline(vp)
 	if hint != "":
-		view.label(Vector2(br.position.x, vp.y - 14.0), hint, 10, false, WikiChrome.DIM)
+		view.label(Vector2(br.position.x, foot_y), hint, 10, false, WikiChrome.DIM)
 	if LeagueLedger.bound():
 		var today := str(WikiModel.repo().meta().get("current_date", ""))
 		if today == "":
 			return
 		var today_label := FixtureCalendar.day_label(today)
-		view.text_right(br.end.x, vp.y - 14.0, "SAVE  ·  %s" % today_label, 10, false,
+		view.text_right(br.end.x, foot_y, "SAVE  ·  %s" % today_label, 10, false,
 			Color(0.96, 0.78, 0.30, 0.55))
 		screen.hints.add(DateHints.strip_right(screen.f_med, today_label, br.end.x,
-			vp.y - 14.0, 10), today)
+			foot_y, 10), today)
 		return
 	var snap := str(WikiModel.repo().meta().get("snapshot_date", ""))
 	var label := FixtureCalendar.day_label(snap)
-	view.text_right(br.end.x, vp.y - 14.0, "DATA  ·  %s" % label, 10, false,
+	view.text_right(br.end.x, foot_y, "DATA  ·  %s" % label, 10, false,
 		Color(0.96, 0.78, 0.30, 0.55))
 	if snap != "":
-		screen.hints.add(DateHints.strip_right(screen.f_med, label, br.end.x, vp.y - 14.0, 10), snap)
+		screen.hints.add(DateHints.strip_right(screen.f_med, label, br.end.x, foot_y, 10), snap)

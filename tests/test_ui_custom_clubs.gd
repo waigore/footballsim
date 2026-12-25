@@ -245,12 +245,16 @@ func test_an_overflowing_list_leaves_one_exact_gap_and_a_fitting_list_does_not_s
 	assert_gt(screen.max_scroll(), 0.0, "eight cards did not overflow a phone")
 	assert_almost_eq(screen._content_h, last_bottom, 0.01,
 		"the list content height is not the bottom of its last card")
-	assert_almost_eq(screen.content_height - screen._content_h, 24.0, 0.01,
-		"the overflowing list did not add one exact 24-unit gap")
+	var reserve: float = 56.0 + DisplayCaps.safe_bottom(screen.size)
+	assert_almost_eq(screen.content_height - screen._content_h, reserve + 24.0, 0.01,
+		"the overflowing list did not add the band reserve and one exact 24-unit gap")
 	screen.scroll_by(1.0e7)
 	assert_almost_eq(last_bottom - screen.scroll,
-		screen._body.size.y - 24.0, 0.01,
-		"the scrolled list did not end 24 units past its last card")
+		screen._body.size.y - reserve - 24.0, 0.01,
+		"the scrolled list did not end 24 units above the reserved band")
+	assert_almost_eq(screen._body.position.y + last_bottom - screen.scroll,
+		screen.size.y - reserve - 24.0,
+		0.01, "the last card did not scroll above the reserved band")
 	TestScratch.clear(folder)
 	CustomClubStore.write(example)
 	screen = _open()

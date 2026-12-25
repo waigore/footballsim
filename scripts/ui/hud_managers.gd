@@ -256,6 +256,8 @@ static func width_for(vp: Vector2) -> float:
 static func card_rect(rows: int, vp: Vector2) -> Rect2:
 	var at := origin(vp)
 	if HudLayout.is_compact(vp):
+		if compact_slot(vp).size.y < COMPACT_EMPTY_H:
+			return Rect2()
 		return Rect2(at.x, at.y, width_for(vp), compact_height(rows))
 	return Rect2(at.x, at.y, width_for(vp), HEAD_H + float(rows) * LINE_H)
 
@@ -290,6 +292,9 @@ func draw(c: CanvasItem, vp: Vector2, f_bold: Font, f_med: Font, engine) -> void
 		return
 	var rows: Array = wrapped_rows(engine, f_med, vp)
 	box = card_rect(rows.size(), vp)
+	if box.size.x <= 0.0 or box.size.y <= 0.0:
+		box = Rect2()
+		return
 	var h := box.size.y
 	var team: int = int(card.get("team", 0))
 	var team_col: Color = engine.teams[team]["data"]["color"]
