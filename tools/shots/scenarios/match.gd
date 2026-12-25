@@ -1426,7 +1426,7 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		scene.menus.close()
 		scene.menus.open_menu()
 		scene.menus.shell.wizard_flow.open_edit(str(example["id"]))
-		scene.menus.shell.wizard_flow.press("step:1")
+		scene.menus.shell.wizard_flow.press("step:6")
 		await _catalogue_shot("custom-club-editor")
 		scene.menus.close()
 		CustomClubStore.dir = CustomClubStore.DEFAULT_DIR
