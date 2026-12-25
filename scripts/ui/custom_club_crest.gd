@@ -11,7 +11,7 @@ var abbr := ""
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	custom_minimum_size = Vector2(56.0, 64.0)
+	custom_minimum_size = Vector2(32.0, 36.0)
 
 
 func show_club(club: Dictionary) -> void:
