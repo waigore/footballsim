@@ -1,0 +1,557 @@
+extends GdToolsTest
+
+
+const PROFILES := [
+	{"name": "desktop", "density": 1.0, "touch": false, "vp": Vector2(1600, 900)},
+	{"name": "touch", "density": 1.0, "touch": true, "vp": Vector2(913, 411)},
+	{"name": "high-dpi", "density": 2.0, "touch": false, "vp": Vector2(1600, 900)},
+	{"name": "touch-high-dpi", "density": 2.0, "touch": true, "vp": Vector2(913, 411)},
+]
+var focus: Control = null
+
+
+func after_each() -> void:
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+
+
+func _sync(profile: Dictionary) -> void:
+	ChromeDensity.sync(ChromeDensity.BASE, null, float(profile["density"]))
+	if focus != null and is_instance_valid(focus):
+		focus.free()
+	focus = Control.new()
+	focus.theme = UiTheme.theme()
+	add_child(focus)
+
+
+func _baseline(label: Label, font: Font, size: int) -> float:
+	return label.position.y + ChromeRhythm.ascent(font, size)
+
+
+func _hit() -> Dictionary:
+	return {"type": EntitySearch.CLUB, "id": "ENG-MUN1",
+		"label": "Manchester United", "caption": "PREMIER LEAGUE"}
+
+
+func test_global_search_field_centres_its_placeholder_query_and_caret() -> void:
+	for profile in PROFILES:
+		_sync(profile)
+		var vp: Vector2 = profile["vp"]
+		var touch := bool(profile["touch"])
+		var field_rect := Rect2(100.0, 14.0, 320.0, 30.0)
+		if touch:
+			field_rect = Rect2(24.0, 64.0, 865.0, 44.0)
+		var mid: float = field_rect.position.y + field_rect.size.y * 0.5
+		var overlay := SearchOverlay.new()
+		focus.add_child(overlay)
+		var state := EntitySearchState.new()
+		state.open = true
+		state.expanded = true
+		overlay.settle(state, vp, touch, field_rect, -1.0)
+		var field: SearchOverlayField = overlay._field
+		assert_eq(field.hint.vertical_alignment, VERTICAL_ALIGNMENT_CENTER,
+			"the placeholder is not vertically centred at %s" % profile["name"])
+		assert_eq(field.hint.position.y, field_rect.position.y,
+			"the placeholder box does not start at the bar top at %s" % profile["name"])
+		assert_eq(field.hint.size.y, field_rect.size.y,
+			"the placeholder box does not span the bar at %s" % profile["name"])
+		assert_eq(field.hint.get_theme_font_size("font_size"),
+			ChromeDensity.read_size(11),
+			"the placeholder font ignored display density at %s" % profile["name"])
+		state.query = "manchester"
+		state.rows = [_hit()]
+		overlay.settle(state, vp, touch, field_rect, -1.0)
+		assert_eq(field.text.vertical_alignment, VERTICAL_ALIGNMENT_CENTER,
+			"the typed query is not vertically centred at %s" % profile["name"])
+		assert_eq(field.text.position.y, field_rect.position.y,
+			"the query box does not start at the bar top at %s" % profile["name"])
+		assert_eq(field.text.size.y, field_rect.size.y,
+			"the query box does not span the bar at %s" % profile["name"])
+		assert_eq(field.text.get_theme_font_size("font_size"),
+			ChromeDensity.read_size(12),
+			"the query font ignored display density at %s" % profile["name"])
+		var caret_h: float = clampf(ChromeRhythm.box_h(UiTheme.medium(), 12), 1.0,
+			maxf(field_rect.size.y - 8.0, 1.0))
+		assert_almost_eq(field.caret.position.y + field.caret.size.y * 0.5, mid, 0.01,
+			"the caret left the bar midpoint at %s" % profile["name"])
+		assert_almost_eq(field.caret.size.y, caret_h, 0.01,
+			"the caret height does not follow its font at %s" % profile["name"])
+		assert_lte(field.caret.size.y, field_rect.size.y - 8.0 + 0.01,
+			"the caret leaves the bar inset at %s" % profile["name"])
+		assert_almost_eq(field.edge.position.y + field.edge.size.y * 0.5, mid, 0.01,
+			"the accent stripe left the bar midpoint at %s" % profile["name"])
+		assert_almost_eq(field.glass.position.y + field.glass.size.y * 0.5, mid, 0.01,
+			"the magnifier left the bar midpoint at %s" % profile["name"])
+		if not touch:
+			assert_true(field.clear.visible,
+				"a typed desktop query lost its clear door at %s" % profile["name"])
+			assert_almost_eq(field.clear.position.y + field.clear.size.y * 0.5, mid, 0.01,
+				"the clear door left the bar midpoint at %s" % profile["name"])
+		else:
+			var top := INF
+			var bottom := -INF
+			for bar in field.collapse_bars:
+				var rect := bar as ColorRect
+				if not rect.visible:
+					continue
+				top = minf(top, rect.position.y)
+				bottom = maxf(bottom, rect.position.y + rect.size.y)
+			assert_almost_eq((top + bottom) * 0.5, mid, 0.01,
+				"the collapse button left the bar midpoint at %s" % profile["name"])
+
+
+func test_global_search_rows_centre_name_and_caption_across_the_full_row() -> void:
+	for profile in PROFILES:
+		_sync(profile)
+		var vp: Vector2 = profile["vp"]
+		var touch := bool(profile["touch"])
+		var field_rect := Rect2(24.0, 64.0, 865.0, 44.0) if touch \
+			else Rect2(100.0, 14.0, 320.0, 30.0)
+		var overlay := SearchOverlay.new()
+		focus.add_child(overlay)
+		var state := EntitySearchState.new()
+		state.open = true
+		state.expanded = true
+		state.query = "manchester"
+		state.rows = [_hit()]
+		overlay.settle(state, vp, touch, field_rect, -1.0)
+		var row: SearchOverlayRow = overlay._list.rows[0] as SearchOverlayRow
+		assert_true(row.shown, "the result row never showed at %s" % profile["name"])
+		assert_eq(row.skin.size.y, SearchBand.row_h(touch),
+			"the result row lost its band height at %s" % profile["name"])
+		for label in [row.name, row.caption]:
+			assert_eq(label.vertical_alignment, VERTICAL_ALIGNMENT_CENTER,
+				"a search row label is not vertically centred at %s" % profile["name"])
+			assert_eq(label.position.y, 0.0,
+				"a search row label does not start at the row top at %s" % profile["name"])
+			assert_eq(label.size.y, row.skin.size.y,
+				"a search row label does not span the row at %s" % profile["name"])
+		assert_eq(row.name.get_theme_font_size("font_size"),
+			ChromeDensity.read_size(12),
+			"the result name ignored display density at %s" % profile["name"])
+		assert_eq(row.caption.get_theme_font_size("font_size"),
+			ChromeDensity.read_size(10),
+			"the result caption ignored display density at %s" % profile["name"])
+
+
+func test_global_search_empty_note_and_rule_use_panel_local_coordinates() -> void:
+	for profile in PROFILES:
+		_sync(profile)
+		var vp: Vector2 = profile["vp"]
+		var touch := bool(profile["touch"])
+		var field_rect := Rect2(24.0, 64.0, 865.0, 44.0) if touch \
+			else Rect2(100.0, 14.0, 320.0, 30.0)
+		var overlay := SearchOverlay.new()
+		focus.add_child(overlay)
+		var state := EntitySearchState.new()
+		state.open = true
+		state.expanded = true
+		state.query = "zzzzz"
+		overlay.settle(state, vp, touch, field_rect, -1.0)
+		var list: SearchOverlayList = overlay._list
+		assert_true(list.note.visible, "the empty-state note never showed at %s" % profile["name"])
+		assert_gt(list.skin.position.y, 0.0,
+			"the list has no screen offset at %s" % profile["name"])
+		assert_eq(list.note.position,
+			Vector2(SearchBand.PAD + 8.0, SearchBand.PAD + SearchBand.chips_h(touch)),
+			"the empty-state note is not panel-local at %s" % profile["name"])
+		assert_eq(list.note.size.y, SearchBand.NOTE_H,
+			"the empty-state note does not span its full band at %s" % profile["name"])
+		assert_eq(list.note.vertical_alignment, VERTICAL_ALIGNMENT_CENTER,
+			"the empty-state note is not vertically centred at %s" % profile["name"])
+		assert_eq(list.note.get_theme_font_size("font_size"),
+			ChromeDensity.read_size(11),
+			"the empty-state note ignored display density at %s" % profile["name"])
+		assert_eq(list.rule.position, Vector2(12.0, 4.0),
+			"the divider is not panel-local at %s" % profile["name"])
+		assert_almost_eq(list.rule.size.x, list.skin.size.x - 24.0, 0.01,
+			"the divider lost its panel inset at %s" % profile["name"])
+
+
+func test_market_field_and_outcome_body_use_the_shared_rhythm() -> void:
+	for profile in PROFILES:
+		_sync(profile)
+		var field := MarketBoardChrome.make_field(focus, 0)
+		var rect := Rect2(10.0, 20.0, 240.0, 30.0 if not bool(profile["touch"]) else 44.0)
+		MarketBoardChrome.field_at(field, rect,
+			{"value": "£12.0M", "hint": "Fee"})
+		var value := field["value"] as Label
+		assert_eq(value.text, "£12.0M",
+			"the market field lost its value at %s" % profile["name"])
+		assert_eq(value.get_theme_font_size("font_size"),
+			ChromeDensity.read_size(12),
+			"the market field ignored display density at %s" % profile["name"])
+		assert_almost_eq(_baseline(value, UiTheme.bold(), 12),
+			ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), 12), 0.01,
+			"the market field left the row baseline at %s" % profile["name"])
+		var outcome := MarketBoardChrome.make_outcome(focus, 0)
+		var card := Rect2(10.0, 80.0, 300.0, 72.0)
+		MarketBoardChrome.outcome_at(outcome, card,
+			{"sold": false, "body": "NO BIDS"})
+		var body := outcome.get_node("Body") as Label
+		assert_true(body.visible,
+			"the fallback outcome body hid at %s" % profile["name"])
+		assert_eq(body.get_theme_font_size("font_size"),
+			ChromeDensity.read_size(12),
+			"the fallback outcome body ignored display density at %s" % profile["name"])
+		assert_almost_eq(_baseline(body, UiTheme.medium(), 12),
+			ChromeRhythm.row_baseline(card.size.y, UiTheme.medium(), 12), 0.01,
+			"the fallback outcome body left the row baseline at %s" % profile["name"])
+
+
+func test_new_league_save_name_field_centres_on_the_row_baseline() -> void:
+	for profile in PROFILES:
+		_sync(profile)
+		var board := StartBoard.new()
+		board.hints = DateHints.new()
+		focus.add_child(board)
+		for height in [30.0, 44.0]:
+			var rect := Rect2(24.0, 80.0, 420.0, height)
+			board.settle([{"kind": "field", "rect": rect, "value": "Premier League 2026"}],
+				true)
+			var panel := board.controls("field")[0] as Panel
+			var value := panel.get_node("Value") as Label
+			assert_eq(value.text, "Premier League 2026",
+				"the save-name field lost its value at %s" % profile["name"])
+			assert_eq(value.get_theme_font_size("font_size"),
+				ChromeDensity.read_size(StartBoard.FIELD_SIZE),
+				"the save-name field ignored display density at %s" % profile["name"])
+			assert_almost_eq(_baseline(value, UiTheme.bold(), StartBoard.FIELD_SIZE),
+				ChromeRhythm.row_baseline(height, UiTheme.bold(), StartBoard.FIELD_SIZE), 0.01,
+				"the save-name field left the row baseline at %s" % profile["name"])
+
+
+func test_cup_draw_pot_chips_and_pair_rows_use_the_shared_rhythm() -> void:
+	for profile in PROFILES:
+		_sync(profile)
+		for row_h in [34.0, 44.0]:
+			var board := CupDrawBoard.new()
+			focus.add_child(board)
+			var pot_rect := Rect2(24.0, 70.0, 500.0, CupDrawBoard.POT_H)
+			var pair_rect := Rect2(24.0, 100.0, 800.0, row_h)
+			board.settle([
+				{"kind": "pots", "pots": ["POT 1", "POT 2"], "rect": pot_rect},
+				{"kind": "pair", "pair": {"pot": "POT 1", "home": "A",
+					"home_name": "Arsenal", "away": "B", "away_name": "Chelsea"},
+					"rect": pair_rect},
+			], Vector2(1200.0, 800.0), "")
+			var chip_root := board._chips[0] as Control
+			var chip_labels: Array = []
+			for child in chip_root.get_children():
+				if child is Panel:
+					chip_labels.append((child as Panel).get_node("Text") as Label)
+			assert_eq(chip_labels.size(), 2,
+				"the pot chips lost a label at %s" % profile["name"])
+			for chip_label in chip_labels:
+				var label := chip_label as Label
+				assert_eq(label.get_theme_font_size("font_size"),
+					ChromeDensity.read_size(CupDrawBoard.CHIP_SIZE),
+					"a pot chip ignored display density at %s" % profile["name"])
+				assert_almost_eq(_baseline(label, UiTheme.bold(), CupDrawBoard.CHIP_SIZE),
+					ChromeRhythm.row_baseline(CupDrawBoard.POT_H, UiTheme.bold(),
+						CupDrawBoard.CHIP_SIZE), 0.01,
+					"a pot chip left its baseline at %s" % profile["name"])
+			var row := board._pairs[0] as SheetRow
+			var pot := row.get_node("Left") as Label
+			var versus := row.get_node("Versus") as Label
+			var home := row.get_node("Home") as Label
+			var away := row.get_node("Away") as Label
+			assert_almost_eq(_baseline(pot, UiTheme.medium(), CupDrawBoard.POT_SIZE),
+				ChromeRhythm.row_baseline(row_h, UiTheme.medium(), CupDrawBoard.POT_SIZE),
+				0.01, "the pair pot label left its baseline at %s" % profile["name"])
+			assert_almost_eq(_baseline(versus, UiTheme.medium(), CupDrawBoard.POT_SIZE),
+				ChromeRhythm.row_baseline(row_h, UiTheme.medium(), CupDrawBoard.POT_SIZE),
+				0.01, "the pair versus left its baseline at %s" % profile["name"])
+			for name_label in [home, away]:
+				assert_eq(name_label.get_theme_font_size("font_size"),
+					ChromeDensity.read_size(CupDrawBoard.NAME_SIZE),
+					"a pair club name ignored display density at %s" % profile["name"])
+				assert_almost_eq(_baseline(name_label, UiTheme.bold(),
+					CupDrawBoard.NAME_SIZE),
+					ChromeRhythm.row_baseline(row_h, UiTheme.bold(),
+						CupDrawBoard.NAME_SIZE), 0.01,
+					"a pair club name left its baseline at %s" % profile["name"])
+
+
+func test_cup_draw_pots_placeholder_and_europe_draw_rows_use_the_shared_rhythm() -> void:
+	for profile in PROFILES:
+		_sync(profile)
+		var cup := CupDrawBoard.new()
+		focus.add_child(cup)
+		var pot_rect := Rect2(24.0, 70.0, 500.0, CupDrawBoard.POT_H)
+		cup.settle([{"kind": "pots", "pots": [], "rect": pot_rect}],
+			Vector2(1200.0, 800.0), "")
+		var pots_label := (cup._chips[0] as Control).get_node("Label") as Label
+		assert_eq(pots_label.text, "POTS",
+			"the empty pot header lost its label at %s" % profile["name"])
+		assert_almost_eq(_baseline(pots_label, UiTheme.bold(), CupDrawBoard.CHIP_SIZE),
+			ChromeRhythm.row_baseline(CupDrawBoard.POT_H, UiTheme.bold(),
+				CupDrawBoard.CHIP_SIZE), 0.01,
+			"the empty pot header left its baseline at %s" % profile["name"])
+		var cup_note_rect := Rect2(24.0, 170.0, 400.0, 18.0)
+		cup.settle([{"kind": "note", "label": "THE DRAW IS SETTLED",
+			"rect": cup_note_rect}], Vector2(1200.0, 800.0), "")
+		var cup_note := cup._notes[0] as Label
+		assert_eq(cup_note.get_theme_font_size("font_size"),
+			ChromeDensity.read_size(CupDrawBoard.NOTE_SIZE),
+			"the cup draw note ignored display density at %s" % profile["name"])
+		assert_almost_eq(cup_note.position.y - cup_note_rect.position.y
+			+ ChromeRhythm.ascent(UiTheme.medium(), CupDrawBoard.NOTE_SIZE),
+			ChromeRhythm.row_baseline(cup_note_rect.size.y, UiTheme.medium(),
+				CupDrawBoard.NOTE_SIZE), 0.01,
+			"the cup draw note left its baseline at %s" % profile["name"])
+		var europe := EuropeDrawBoard.new()
+		focus.add_child(europe)
+		for row_h in [21.0, 29.0, 43.0]:
+			var rect := Rect2(320.0, 100.0, 600.0, row_h)
+			var note_rect := Rect2(24.0, 170.0, 400.0, 18.0)
+			europe.settle([{"kind": "draw_row",
+				"fixture": {"home": "A", "away": "B", "home_name": "Alpha",
+					"away_name": "Beta", "matchday": 3},
+				"rect": rect},
+				{"kind": "note", "label": "THE DRAW IS SETTLED", "rect": note_rect}])
+			var europe_note := europe._notes[0] as Label
+			assert_eq(europe_note.get_theme_font_size("font_size"),
+				ChromeDensity.read_size(EuropeDrawBoard.NOTE_SIZE),
+				"the Europe draw note ignored display density at %s" % profile["name"])
+			assert_almost_eq(europe_note.position.y - note_rect.position.y
+				+ ChromeRhythm.ascent(UiTheme.medium(), EuropeDrawBoard.NOTE_SIZE),
+				ChromeRhythm.row_baseline(note_rect.size.y, UiTheme.medium(),
+					EuropeDrawBoard.NOTE_SIZE), 0.01,
+				"the Europe draw note left its baseline at %s" % profile["name"])
+			var panel := europe._rows[0] as Panel
+			var home := panel.get_node("Home") as Label
+			var away := panel.get_node("Away") as Label
+			var between := panel.get_node("Between") as Label
+			var md := panel.get_node("MD") as Label
+			for label in [home, away]:
+				assert_eq(label.get_theme_font_size("font_size"),
+					ChromeDensity.read_size(EuropeDrawBoard.ROW_SIZE),
+					"a Europe draw club ignored display density at %s" % profile["name"])
+				assert_almost_eq(_baseline(label, UiTheme.bold(),
+					EuropeDrawBoard.ROW_SIZE),
+					ChromeRhythm.row_baseline(row_h, UiTheme.bold(),
+						EuropeDrawBoard.ROW_SIZE), 0.01,
+					"a Europe draw club left its baseline at %s" % profile["name"])
+			assert_almost_eq(_baseline(between, UiTheme.medium(), 9),
+				ChromeRhythm.row_baseline(row_h, UiTheme.medium(), 9), 0.01,
+				"the Europe draw versus left its baseline at %s" % profile["name"])
+			assert_almost_eq(_baseline(md, UiTheme.bold(),
+				EuropeDrawBoard.ROW_MD_SIZE),
+				ChromeRhythm.row_baseline(row_h, UiTheme.bold(),
+					EuropeDrawBoard.ROW_MD_SIZE), 0.01,
+				"the Europe draw matchday left its baseline at %s" % profile["name"])
+
+
+func _europe_row() -> Dictionary:
+	return {"position": 1, "club_id": "ENG-ARS1", "club_name": "Arsenal",
+		"played": 1, "won": 1, "drawn": 0, "lost": 0, "gf": 2, "ga": 0, "points": 3,
+		"gd": 2}
+
+
+func test_europe_stage_table_rows_and_header_centre_every_column() -> void:
+	for profile in PROFILES:
+		_sync(profile)
+		for height in [21.0, 43.0]:
+			var rect := Rect2(10.0, 10.0, 700.0, height)
+			var row_panel := EuropeChromeParts.table_row()
+			focus.add_child(row_panel)
+			EuropeStageTableView.paint(row_panel, rect,
+				{"kind": "eu_row", "row": _europe_row(), "zone": "", "interested": false})
+			var pos := row_panel.get_node("Pos") as Label
+			var club := row_panel.get_node("Club") as Label
+			var col := row_panel.get_node("Col0") as Label
+			assert_eq(pos.get_theme_font_size("font_size"),
+				ChromeDensity.read_size(EuropeChromeParts.TABLE_ROW_SIZE),
+				"the Europe row position ignored display density at %s" % profile["name"])
+			assert_almost_eq(_baseline(pos, UiTheme.medium(),
+				EuropeChromeParts.TABLE_ROW_SIZE),
+				ChromeRhythm.row_baseline(height, UiTheme.medium(),
+					EuropeChromeParts.TABLE_ROW_SIZE), 0.01,
+				"the Europe row position left its baseline at %s" % profile["name"])
+			assert_eq(club.get_theme_font_size("font_size"),
+				ChromeDensity.read_size(EuropeChromeParts.TABLE_NAME_SIZE),
+				"the Europe row club ignored display density at %s" % profile["name"])
+			assert_almost_eq(_baseline(club, UiTheme.bold(),
+				EuropeChromeParts.TABLE_NAME_SIZE),
+				ChromeRhythm.row_baseline(height, UiTheme.bold(),
+					EuropeChromeParts.TABLE_NAME_SIZE), 0.01,
+				"the Europe row club left its baseline at %s" % profile["name"])
+			assert_almost_eq(_baseline(col, UiTheme.medium(),
+				EuropeChromeParts.TABLE_ROW_SIZE),
+				ChromeRhythm.row_baseline(height, UiTheme.medium(),
+					EuropeChromeParts.TABLE_ROW_SIZE), 0.01,
+				"the Europe row column left its baseline at %s" % profile["name"])
+			var head_panel := EuropeChromeParts.table_row()
+			focus.add_child(head_panel)
+			EuropeStageTableView.paint(head_panel, rect, {"kind": "eu_head"})
+			var head_pos := head_panel.get_node("Pos") as Label
+			var head_club := head_panel.get_node("Club") as Label
+			assert_almost_eq(_baseline(head_pos, UiTheme.medium(),
+				EuropeChromeParts.TABLE_ROW_SIZE),
+				ChromeRhythm.row_baseline(height, UiTheme.medium(),
+					EuropeChromeParts.TABLE_ROW_SIZE), 0.01,
+				"the Europe header position left its baseline at %s" % profile["name"])
+			assert_almost_eq(_baseline(head_club, UiTheme.bold(),
+				EuropeChromeParts.TABLE_NAME_SIZE),
+				ChromeRhythm.row_baseline(height, UiTheme.bold(),
+					EuropeChromeParts.TABLE_NAME_SIZE), 0.01,
+				"the Europe header club left its baseline at %s" % profile["name"])
+
+
+func test_teams_of_interest_rows_and_remove_doors_centre_their_labels() -> void:
+	for profile in PROFILES:
+		_sync(profile)
+		var rows := InterestRows.new()
+		var row_h: float = 48.0 if bool(profile["touch"]) else 34.0
+		var club := {"name": "Manchester United", "abbr": "MUN",
+			"color": UiTheme.color(&"gold")}
+		var result_rect := Rect2(10.0, 20.0, 520.0, row_h)
+		rows.result_at(focus, 0, result_rect, club)
+		var result := rows.controls("result")[0] as Panel
+		var name := result.get_node("Name") as Label
+		var add_door := result.get_node("Door") as Label
+		assert_eq(name.get_theme_font_size("font_size"),
+			ChromeDensity.read_size(InterestRows.RESULT_NAME_SIZE),
+			"a ToI result name ignored display density at %s" % profile["name"])
+		assert_almost_eq(_baseline(name, UiTheme.bold(), InterestRows.RESULT_NAME_SIZE),
+			ChromeRhythm.row_baseline(row_h, UiTheme.bold(),
+				InterestRows.RESULT_NAME_SIZE), 0.01,
+			"a ToI result name left its baseline at %s" % profile["name"])
+		assert_eq(add_door.get_theme_font_size("font_size"),
+			ChromeDensity.read_size(InterestRows.RESULT_DOOR_SIZE),
+			"a ToI ADD door ignored display density at %s" % profile["name"])
+		assert_almost_eq(_baseline(add_door, UiTheme.bold(),
+			InterestRows.RESULT_DOOR_SIZE),
+			ChromeRhythm.row_baseline(row_h, UiTheme.bold(),
+				InterestRows.RESULT_DOOR_SIZE), 0.01,
+			"a ToI ADD door left its baseline at %s" % profile["name"])
+		rows.player_result_at(focus, 0, result_rect,
+			{"name": "Alpha", "pos": "ST", "ovr": 80})
+		var player_result := rows.controls("result")[0] as Panel
+		var player_name := player_result.get_node("Name") as Label
+		var player_door := player_result.get_node("Door") as Label
+		assert_almost_eq(_baseline(player_name, UiTheme.bold(),
+			InterestRows.RESULT_NAME_SIZE),
+			ChromeRhythm.row_baseline(row_h, UiTheme.bold(),
+				InterestRows.RESULT_NAME_SIZE), 0.01,
+			"a ToI player result name left its baseline at %s" % profile["name"])
+		assert_almost_eq(_baseline(player_door, UiTheme.bold(),
+			InterestRows.RESULT_DOOR_SIZE),
+			ChromeRhythm.row_baseline(row_h, UiTheme.bold(),
+				InterestRows.RESULT_DOOR_SIZE), 0.01,
+			"a ToI player ADD door left its baseline at %s" % profile["name"])
+		var club_rect := Rect2(10.0, 70.0, 520.0, row_h)
+		rows.club_at(focus, 0, club_rect, club)
+		var shortlist := rows.controls("club")[0] as Panel
+		var shortlist_name := shortlist.get_node("Name") as Label
+		assert_eq(shortlist_name.get_theme_font_size("font_size"),
+			ChromeDensity.read_size(InterestRows.CLUB_NAME_SIZE),
+			"a ToI shortlist name ignored display density at %s" % profile["name"])
+		assert_almost_eq(_baseline(shortlist_name, UiTheme.bold(),
+			InterestRows.CLUB_NAME_SIZE),
+			ChromeRhythm.row_baseline(row_h, UiTheme.bold(),
+				InterestRows.CLUB_NAME_SIZE), 0.01,
+			"a ToI shortlist name left its baseline at %s" % profile["name"])
+		var remove_rect := Rect2(440.0, 70.0, 88.0, 26.0 if not bool(profile["touch"]) else 44.0)
+		rows.remove_at(focus, 0, remove_rect)
+		var remove := rows.controls("remove")[0] as Panel
+		var remove_label := remove.get_node("Text") as Label
+		assert_eq(remove_label.vertical_alignment, VERTICAL_ALIGNMENT_CENTER,
+			"the REMOVE label is not vertically centred at %s" % profile["name"])
+		assert_eq(remove_label.position, Vector2.ZERO,
+			"the REMOVE label left its panel origin at %s" % profile["name"])
+		assert_eq(remove_label.size, remove_rect.size,
+			"the REMOVE label does not span its door at %s" % profile["name"])
+		assert_eq(remove_label.get_theme_font_size("font_size"),
+			ChromeDensity.read_size(InterestRows.REMOVE_SIZE),
+			"the REMOVE label ignored display density at %s" % profile["name"])
+		var player_rect := Rect2(10.0, 130.0, 520.0, 62.0)
+		rows.player_at(focus, 0, player_rect,
+			{"name": "Alpha", "pos": "ST", "ovr": 80, "status": "FORMING",
+				"club": "Manchester United", "next": "2026-09-01"})
+		var player_panel := rows.controls("player")[0] as Panel
+		var status := player_panel.get_node("Status") as Label
+		assert_eq(status.get_theme_font_size("font_size"),
+			ChromeDensity.read_size(InterestRows.PLAYER_STATUS_SIZE),
+			"a ToI player status ignored display density at %s" % profile["name"])
+		assert_almost_eq(_baseline(status, UiTheme.bold(),
+			InterestRows.PLAYER_STATUS_SIZE),
+			ChromeRhythm.row_baseline(player_rect.size.y, UiTheme.bold(),
+				InterestRows.PLAYER_STATUS_SIZE), 0.01,
+			"a ToI player status left its baseline at %s" % profile["name"])
+
+
+func test_calendar_day_numbers_and_day_headings_use_the_shared_rhythm() -> void:
+	for profile in PROFILES:
+		_sync(profile)
+		var vp: Vector2 = profile["vp"]
+		var touch := bool(profile["touch"])
+		var view := LeagueCalendarView.new()
+		var board := view.board
+		focus.add_child(board)
+		var fixture := {"id": "gw01-ARS-CFC", "matchday": 1, "kickoff": "2026-08-15",
+			"kickoff_time": "15:00", "home_club_id": "ARS", "away_club_id": "CFC",
+			"home_name": "Arsenal", "away_name": "Chelsea", "home_goals": 0,
+			"away_goals": 0, "status": "pending", "competition_id": "PL"}
+		var euro := {"id": "gw01-LIV-MCI", "matchday": 1, "kickoff": "2026-08-15",
+			"kickoff_time": "15:00", "home_club_id": "LIV", "away_club_id": "MCI",
+			"home_name": "Liverpool", "away_name": "Man City", "home_goals": 0,
+			"away_goals": 0, "status": "pending", "competition_id": "UCL"}
+		var data := {"month": "2026-08", "day": "2026-08-15", "touch": touch, "filters": [],
+			"days": {"2026-08-15": {"n": 2, "played": 0,
+				"by_league": {"PL": {"n": 1, "played": 0},
+					"UCL": {"n": 1, "played": 0}}}},
+			"day_fixtures": [fixture, euro], "interests": []}
+		board.size = vp
+		var items: Array = view.layout(vp, data)
+		var cell_panel := board._cells[0]["panel"] as Panel
+		var day := board._cells[0]["day"] as Label
+		assert_eq(day.get_theme_font_size("font_size"),
+			ChromeDensity.read_size(LeagueCalendarBoard.ROW_SIZE),
+			"the calendar day number ignored display density at %s" % profile["name"])
+		assert_almost_eq(_baseline(day, UiTheme.medium(), LeagueCalendarBoard.ROW_SIZE),
+			ChromeRhythm.row_baseline(cell_panel.size.y, UiTheme.medium(),
+				LeagueCalendarBoard.ROW_SIZE), 0.01,
+			"the calendar day number left its cell midpoint at %s" % profile["name"])
+		var marked_cell: Dictionary = board._cells[14]
+		var marks: Array = marked_cell["marks"]
+		assert_true(not marks.is_empty(),
+			"the mixed calendar day drew no mark at %s" % profile["name"])
+		var mark := marks[0] as Label
+		assert_eq(mark.get_theme_font_size("font_size"),
+			ChromeDensity.read_size(LeagueCalendarBoard.MARK_SIZE),
+			"the calendar mark ignored display density at %s" % profile["name"])
+		var head_rect := Rect2()
+		for item in items:
+			if str(item.get("kind", "")) == "league_head":
+				head_rect = item["rect"]
+				break
+		assert_gt(head_rect.size.y, 0.0,
+			"the calendar laid out no league heading at %s" % profile["name"])
+		var head := board._heads[0] as Label
+		assert_eq(head.get_theme_font_size("font_size"),
+			ChromeDensity.read_size(LeagueCalendarBoard.HEAD_SIZE),
+			"the calendar heading ignored display density at %s" % profile["name"])
+		assert_almost_eq(_baseline(head, UiTheme.bold(), LeagueCalendarBoard.HEAD_SIZE),
+			head_rect.position.y + ChromeRhythm.row_baseline(head_rect.size.y,
+				UiTheme.bold(), LeagueCalendarBoard.HEAD_SIZE), 0.01,
+			"the calendar heading left its row midpoint at %s" % profile["name"])
+
+
+func test_hub_plan_suggest_chips_use_the_shared_rhythm() -> void:
+	for profile in PROFILES:
+		_sync(profile)
+		var strip := PlanRowStrip.new()
+		focus.add_child(strip)
+		for size in [0, ChromeDensity.read_size(ChipPill.READ_SIZE)]:
+			var rect := Rect2(24.0, 100.0, 170.0, 44.0)
+			strip.settle([{"kind": "chip", "label": "SUGGEST WATCHES", "rect": rect,
+				"text_size": size}])
+			var label := (strip._suggests[0] as Panel).get_node("Text") as Label
+			var design: int = 10 if size <= 0 else size
+			assert_eq(label.get_theme_font_size("font_size"),
+				ChromeDensity.read_size(design),
+				"the suggest chip ignored display density at %s" % profile["name"])
+			assert_almost_eq(_baseline(label, UiTheme.bold(), design),
+				ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), design), 0.01,
+				"the suggest chip left its row midpoint at %s" % profile["name"])

@@ -99,9 +99,12 @@ func _pot_at(root: Control, rect: Rect2, pots: Array) -> void:
 	root.size = rect.size
 	root.visible = true
 	var label := root.get_node("Label") as Label
+	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(CHIP_SIZE))
 	if pots.is_empty():
 		label.visible = true
-		WikiText.fill(label, "POTS", Vector2(0.0, 13.0), rect.size.x)
+		WikiText.fill(label, "POTS",
+			Vector2(0.0, ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), CHIP_SIZE)),
+			rect.size.x)
 		return
 	label.visible = false
 	var x := 0.0
@@ -114,7 +117,10 @@ func _pot_at(root: Control, rect: Rect2, pots: Array) -> void:
 		chip.position = Vector2(x, 0.0)
 		chip.size = Vector2(w, POT_H)
 		var chip_label := chip.get_node("Text") as Label
-		WikiText.center(chip_label, text, w * 0.5, 13.0)
+		chip_label.add_theme_font_size_override("font_size",
+			ChromeDensity.read_size(CHIP_SIZE))
+		WikiText.center(chip_label, text, w * 0.5,
+			ChromeRhythm.row_baseline(POT_H, bold, CHIP_SIZE))
 		x += w + 8.0
 
 
@@ -130,13 +136,17 @@ func _pair_at(row: SheetRow, rect: Rect2, pair: Dictionary, pot_w: float) -> voi
 	pot_label.add_theme_font_override("font", UiTheme.medium())
 	pot_label.add_theme_font_size_override("font_size", ChromeDensity.read_size(POT_SIZE))
 	pot_label.add_theme_color_override("font_color", UiTheme.color(&"dim"))
-	WikiText.fill(pot_label, pot, Vector2(float(place["pot_x"]), rect.size.y * 0.5 + 4.0),
+	WikiText.fill(pot_label, pot,
+		Vector2(float(place["pot_x"]),
+			ChromeRhythm.row_baseline(rect.size.y, UiTheme.medium(), POT_SIZE)),
 		maxf(pot_w, 0.0))
 	_name_at(row, "Home", rect, float(place["home_x"]), float(place["home_w"]),
 		str(pair.get("home_name", "")), name_size, str(pair.get("home", "")), 0)
 	var versus := row.get_node("Versus") as Label
+	versus.add_theme_font_size_override("font_size", ChromeDensity.read_size(POT_SIZE))
 	versus.visible = true
-	WikiText.center(versus, "v", float(place["score_x"]), rect.size.y * 0.5 + 4.0)
+	WikiText.center(versus, "v", float(place["score_x"]),
+		ChromeRhythm.row_baseline(rect.size.y, UiTheme.medium(), POT_SIZE))
 	_name_at(row, "Away", rect, float(place["away_r"]) - float(place["away_w"]),
 		float(place["away_w"]), str(pair.get("away_name", "")), name_size,
 		str(pair.get("away", "")), 1)
@@ -149,7 +159,7 @@ func _name_at(row: SheetRow, node_name: String, rect: Rect2, x: float, room: flo
 	label.add_theme_font_override("font", UiTheme.bold())
 	label.add_theme_font_size_override("font_size", px)
 	label.add_theme_color_override("font_color", UiTheme.color(&"text"))
-	var base: float = rect.size.y * 0.5 + 5.0
+	var base: float = ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), NAME_SIZE)
 	var box := EntityLabel.icon_size(rect.size.y)
 	var tex: Texture2D = EntityLabel.club_flag(club)
 	var lead: float = box.x + 5.0 if tex != null else 0.0
@@ -171,7 +181,11 @@ func _name_at(row: SheetRow, node_name: String, rect: Rect2, x: float, room: flo
 
 func _note_at(label: Label, rect: Rect2, text: String) -> void:
 	label.visible = true
-	WikiText.fill(label, text, Vector2(rect.position.x, rect.position.y + 14.0), rect.size.x)
+	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(NOTE_SIZE))
+	WikiText.fill(label, text,
+		Vector2(rect.position.x,
+			rect.position.y + ChromeRhythm.row_baseline(rect.size.y, UiTheme.medium(), NOTE_SIZE)),
+		rect.size.x)
 
 
 func _chip(index: int) -> Control:

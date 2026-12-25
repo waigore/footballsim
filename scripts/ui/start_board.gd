@@ -9,7 +9,6 @@ const CHOICE_SIZE := 12
 const FIELD_LABEL_DROP := 8.0
 const COUNTRY_RULE_DROP := 4.0
 const FIELD_INSET := 10.0
-const FIELD_BASELINE := 25.0
 const CARET_W := 2.0
 const CARET_TOP := 9.0
 
@@ -135,21 +134,24 @@ func _field_at(index: int, rect: Rect2, item: Dictionary, live: bool) -> void:
 	var field := BoardPool.at(BoardPool.pool(_pool("field"), self, index, "Field",
 		_build_field), rect, UiTheme.color(&"panel"), 6, UiTheme.color(&"gold"))
 	var caption := field.get_node("Caption") as Label
+	caption.add_theme_font_size_override("font_size",
+		ChromeDensity.read_size(FIELD_LABEL_SIZE))
 	WikiText.fill_color(caption, UiTheme.color(&"dim"))
 	WikiText.fill(caption, "SAVE NAME", Vector2(0.0, -FIELD_LABEL_DROP),
 		maxf(rect.size.x, 0.0))
 	caption.visible = true
 	typed = typed if typed != "" else LeagueStartSheet.SAVE_NAME
 	var value := field.get_node("Value") as Label
+	var px: int = ChromeDensity.read_size(FIELD_SIZE)
+	value.add_theme_font_size_override("font_size", px)
 	WikiText.fill_color(value, UiTheme.color(&"text") if str(item.get("value", "")) != ""
 		else UiTheme.color(&"dim"))
-	var lift := maxf(rect.size.y - LeagueExtra.FIELD_H, 0.0) * 0.5
-	WikiText.fill(value, typed, Vector2(FIELD_INSET, FIELD_BASELINE + lift),
+	var base: float = ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), FIELD_SIZE)
+	WikiText.fill(value, typed, Vector2(FIELD_INSET, base),
 		maxf(rect.size.x - FIELD_INSET * 2.0, 0.0))
 	var caret := field.get_node("Caret") as ColorRect
 	caret.visible = live
 	if live:
-		var px: int = ChromeDensity.read_size(FIELD_SIZE)
 		var typed_w: float = UiTheme.bold().get_string_size(typed, HORIZONTAL_ALIGNMENT_LEFT,
 			-1, px).x
 		caret.position = Vector2(minf(FIELD_INSET + typed_w, maxf(rect.size.x - 8.0, 0.0)),

@@ -145,10 +145,13 @@ func _cell_at(cell: Dictionary, rect: Rect2, item: Dictionary) -> void:
 	var ink: Color = UiTheme.color(&"ink") if selected else (
 		UiTheme.color(&"text") if has else UiTheme.color(&"dim"))
 	var day := cell["day"] as Label
-	WikiText.fill(day, str(int(item.get("day", 0))), Vector2(4.0, 12.0),
+	day.add_theme_font_size_override("font_size", ChromeDensity.read_size(ROW_SIZE))
+	WikiText.fill(day, str(int(item.get("day", 0))), Vector2(4.0,
+		ChromeRhythm.row_baseline(rect.size.y, UiTheme.medium(), ROW_SIZE)),
 		maxf(rect.size.x - 8.0, 0.0))
 	WikiText.fill_color(day, ink)
 	var count := cell["count"] as Label
+	count.add_theme_font_size_override("font_size", ChromeDensity.read_size(ROW_SIZE))
 	var done := int(info.get("played", 0))
 	var count_ink: Color = ink if selected else (
 		UiTheme.color(&"live") if done == total else UiTheme.color(&"gold"))
@@ -206,6 +209,7 @@ func _mark_at(cell: Dictionary, index: int, rect: Rect2, text: String, ink: Colo
 		room: float) -> void:
 	var label := _mark(cell, index)
 	label.visible = true
+	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(MARK_SIZE))
 	var fitted := WikiText.fit(label.get_theme_font("font"), text, MARK_SIZE, room)
 	WikiText.fill(label, fitted, Vector2(4.0, rect.size.y - 4.0), room)
 	WikiText.fill_color(label, ink)
@@ -264,7 +268,9 @@ func _head_at(label: Label, rect: Rect2, item: Dictionary) -> void:
 		line = LeagueContinental.night_label(competition) + "  ·  " + name
 	if bool(item.get("clickable", false)):
 		line += "  ›"
-	var base_y := rect.position.y + (rect.size.y * 0.5 + 4.0 if rect.size.y > 20.0 else 12.0)
+	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(HEAD_SIZE))
+	var base_y: float = rect.position.y + ChromeRhythm.row_baseline(rect.size.y,
+		UiTheme.bold(), HEAD_SIZE)
 	WikiText.fill(label, line, Vector2(rect.position.x, base_y), rect.size.x)
 
 
