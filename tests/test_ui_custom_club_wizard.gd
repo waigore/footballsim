@@ -66,7 +66,7 @@ func _door(id: String) -> Control:
 	var node: Control = form.doors.get(id, null)
 	while node != null and not form._scroll_clip.get_global_rect().encloses(
 			node.get_global_rect()) and form.scroll < form.max_scroll():
-		form.scroll_by(40.0)
+		form.scroll_by(8.0)
 	return node
 
 
@@ -130,14 +130,19 @@ func test_typing_edits_fields_and_errors_block_save() -> void:
 func test_colours_stadium_and_academy_controls_write_the_draft() -> void:
 	var draft := _edit()
 	_tap("step:1")
-	_tap("next:colours/primary")
-	assert_ne(draft.read("colours/primary"), example["colours"]["primary"], "colour did not cycle")
+	_tap("colour:toggle:colours/primary")
+	assert_eq(draft.colour_open, "colours/primary", "the colour picker did not open")
+	_tap("colour:swatch:colours/primary:5")
+	assert_eq(draft.read("colours/primary"), "#00a650", "the quick swatch missed")
+	assert_eq(shell.wizard._home.shirt, Color("#00a650"), "the kit preview did not follow")
+	_tap("colour:done:colours/primary")
+	assert_eq(draft.colour_open, "", "DONE did not close the colour picker")
 	_tap("pick:colours/pattern=hoops")
 	assert_eq(draft.read("colours/pattern"), "hoops", "the pattern pick missed")
 	assert_eq(shell.wizard._crest.pattern, "hoops", "the crest preview did not follow")
 	_tap("act:auto")
 	assert_true(draft.club["colours"].has("dark"), "manual colours did not appear")
-	assert_true(shell.wizard.form.doors.has("edit:colours/text"), "no text colour row")
+	assert_true(shell.wizard.form.doors.has("colour:toggle:colours/text"), "no text colour row")
 	_tap("act:auto")
 	assert_false(draft.club["colours"].has("dark"), "auto did not clear the extras")
 	_tap("step:2")
@@ -152,6 +157,297 @@ func test_colours_stadium_and_academy_controls_write_the_draft() -> void:
 	for i in range(6):
 		_tap("dec:academy/facilities")
 	assert_eq(int(draft.read("academy/facilities")), 1, "the academy fell below 1")
+
+
+func _picker_for(path: String) -> ColourPickerPanel:
+	for raw in shell.wizard.form._holders:
+		var picker := (raw as Control).get_node_or_null("ColourPicker") as ColourPickerPanel
+		if picker != null and picker.path == path:
+			return picker
+	return null
+
+
+func _has_note(text: String) -> bool:
+	for raw in shell.wizard.form.rows:
+		var row: Dictionary = raw
+		if str(row.get("label", "")).contains(text):
+			return true
+	return false
+
+
+func _drag_sv(picker: ColourPickerPanel, unit: Vector2, release_after: bool = true) -> void:
+	var sv := picker.get_node("Picker/SV") as Control
+	var rect := sv.get_global_rect()
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	shell.handle_input(press, rect.position + Vector2(rect.size.x * 0.1, rect.size.y * 0.1))
+	var motion := InputEventMouseMotion.new()
+	shell.handle_input(motion, rect.position + Vector2(rect.size.x * unit.x, rect.size.y * unit.y))
+	if release_after:
+		var release := InputEventMouseButton.new()
+		release.button_index = MOUSE_BUTTON_LEFT
+		shell.handle_input(release, rect.position + Vector2(rect.size.x * unit.x, rect.size.y * unit.y))
+
+
+func _drag_hue(picker: ColourPickerPanel, x_unit: float, release_after: bool = true) -> void:
+	var hue := picker.get_node("Picker/Hue") as Control
+	var rect := hue.get_global_rect()
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	shell.handle_input(press, rect.position + Vector2(rect.size.x * 0.05, rect.size.y * 0.5))
+	var motion := InputEventMouseMotion.new()
+	shell.handle_input(motion, rect.position + Vector2(rect.size.x * x_unit, rect.size.y * 0.5))
+	if release_after:
+		var release := InputEventMouseButton.new()
+		release.button_index = MOUSE_BUTTON_LEFT
+		shell.handle_input(release, rect.position + Vector2(rect.size.x * x_unit, rect.size.y * 0.5))
+
+
+func test_inline_colour_picker_live_drag_hex_input_and_close() -> void:
+	var draft := _edit()
+	_tap("step:1")
+	_tap("colour:toggle:colours/primary")
+	assert_eq(draft.colour_open, "colours/primary")
+	var picker := _picker_for("colours/primary")
+	assert_not_null(picker)
+	assert_true(picker.expanded)
+	var xs := {}
+	for i in range(16):
+		var swatch := shell.wizard.form.doors.get(
+			"colour:swatch:colours/primary:%d" % i, null) as Control
+		assert_not_null(swatch, "quick swatch %d is missing" % i)
+		assert_gte(swatch.size.y, 43.5, "quick swatch %d is under 44u" % i)
+		xs[roundi(swatch.get_global_rect().position.x)] = true
+	assert_eq(xs.size(), 8, "the wide picker swatches are not eight columns")
+	assert_gte(picker._hue_tex_rect.size.y, 44.0, "the hue bar has no 44u grab zone")
+	var hue_probe := picker._card.get_global_rect().position \
+		+ picker._hue_tex_rect.position + Vector2(4.0, 4.0)
+	assert_false(picker.pad_at(hue_probe).is_empty(), "the hue grab zone misses near its edge")
+	var scroll_before := shell.wizard.form.scroll
+	var sv_rect := (picker.get_node("Picker/SV") as Control).get_global_rect()
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	shell.handle_input(press, sv_rect.position + Vector2(sv_rect.size.x * 0.2,
+		sv_rect.size.y * 0.2))
+	var motion := InputEventMouseMotion.new()
+	var at := sv_rect.position + Vector2(sv_rect.size.x * 0.8, sv_rect.size.y * 0.7)
+	shell.handle_input(motion, at)
+	var want := "#" + Color.from_hsv(picker.hue, 0.8, 0.3).to_html(false)
+	assert_eq(str(draft.read("colours/primary")), want, "the SV drag did not write the colour")
+	assert_eq(shell.wizard._home.shirt, Color(want), "the kit preview lagged the SV drag")
+	assert_eq(shell.wizard.form.scroll, scroll_before, "the SV drag scrolled the form")
+	assert_eq(_picker_for("colours/primary"), picker, "the SV drag rebuilt the form")
+	var release := InputEventMouseButton.new()
+	release.button_index = MOUSE_BUTTON_LEFT
+	shell.handle_input(release, at)
+	picker = _picker_for("colours/primary")
+	assert_not_null(picker)
+	assert_true(picker.expanded, "releasing the SV drag closed the picker")
+	_drag_hue(picker, 0.5)
+	assert_almost_eq(Color.from_string(str(draft.read("colours/primary")),
+		Color.WHITE).h, 0.5, 0.03, "the hue drag did not change hue")
+	draft.write("colours/primary", "#000000")
+	shell.wizard_flow.refresh()
+	picker = _picker_for("colours/primary")
+	_drag_sv(picker, Vector2(1.0, 1.0))
+	picker = _picker_for("colours/primary")
+	assert_eq(str(draft.read("colours/primary")), "#000000")
+	_drag_hue(picker, 0.5)
+	picker = _picker_for("colours/primary")
+	assert_eq(str(draft.read("colours/primary")), "#000000", "dragging hue moved off black")
+	assert_almost_eq(picker.hue, 0.5, 0.04, "the hue jumped back while dragging black")
+	_drag_sv(picker, Vector2(0.95, 0.05))
+	picker = _picker_for("colours/primary")
+	var picked := Color.from_string(str(draft.read("colours/primary")), Color.WHITE)
+	assert_almost_eq(picked.h, 0.5, 0.05, "dragging SV from black lost the chosen hue")
+	_tap("colour:hex:colours/primary")
+	assert_eq(draft.colour_hex_path, "colours/primary")
+	_type("#12345")
+	assert_eq(str(draft.read("colours/primary")), "#" + picked.to_html(false),
+		"an incomplete hex corrupted the colour")
+	_type("6")
+	assert_eq(str(draft.read("colours/primary")), "#123456", "valid hex did not apply live")
+	assert_eq(shell.wizard._home.shirt, Color("#123456"), "hex did not repaint the preview")
+	_key(KEY_BACKSPACE)
+	assert_eq(str(draft.read("colours/primary")), "#123456",
+		"backspacing to incomplete hex corrupted the colour")
+	_key(KEY_ESCAPE)
+	assert_eq(draft.colour_hex_path, "", "Esc kept hex editing focused")
+	assert_eq(draft.colour_open, "", "Esc did not close the colour picker")
+	_tap("colour:toggle:colours/primary")
+	_tap("colour:done:colours/primary")
+	assert_eq(draft.colour_open, "", "DONE did not close the colour picker")
+
+
+func test_inline_colour_picker_fits_phones_with_44u_swatches() -> void:
+	shell.touch = true
+	for vp in PHONES:
+		shell.size = vp
+		var draft := _edit()
+		_tap("step:1")
+		_tap("colour:toggle:colours/primary")
+		var picker := _picker_for("colours/primary")
+		assert_not_null(picker)
+		var design: Vector2 = shell.design_vp()
+		var form := shell.wizard.form
+		if form.size.x < 440.0:
+			assert_eq(picker._cols, 4, "the narrow picker is not four columns at %s" % vp)
+		else:
+			assert_eq(picker._cols, 8, "the wide form did not keep eight columns at %s" % vp)
+		for id in form.doors.keys():
+			if not str(id).begins_with("colour:"):
+				continue
+			var r: Rect2 = (form.doors[id] as Control).get_global_rect()
+			assert_gte(r.size.y, 43.5, "%s is under the tap floor at %s" % [str(id), vp])
+			assert_gte(r.position.x, -0.5, "%s starts off-screen at %s" % [str(id), vp])
+			assert_lte(r.end.x, design.x + 0.5, "%s runs off the right at %s" % [str(id), vp])
+		var sw0 := (form.doors["colour:swatch:colours/primary:0"] as Control).get_global_rect()
+		var sw1 := (form.doors["colour:swatch:colours/primary:1"] as Control).get_global_rect()
+		var sw_next := (form.doors["colour:swatch:colours/primary:%d"
+			% (4 if form.size.x < 440.0 else 8)] as Control).get_global_rect()
+		assert_eq(sw1.position.y, sw0.position.y, "phone swatches did not share the first row")
+		assert_gt(sw_next.position.y, sw1.position.y, "phone swatches did not wrap into rows")
+		draft.write("colours/primary", "#000000")
+		shell.wizard_flow.discard()
+
+
+func test_colour_hex_field_uses_soft_keyboard_on_touch() -> void:
+	var seen := {}
+	SoftKeyboard.on_show = func(text: String, _frame: Rect2, max_length: int) -> void:
+		seen["text"] = text
+		seen["max"] = max_length
+	SoftKeyboard.on_hide = func() -> void:
+		seen.clear()
+	shell.touch = true
+	shell.size = Vector2(411, 914)
+	var draft := _edit()
+	_tap("step:1")
+	_tap("colour:toggle:colours/primary")
+	seen.clear()
+	_tap("colour:hex:colours/primary")
+	assert_eq(str(seen.get("text", "")), str(draft.read("colours/primary")),
+		"the soft keyboard did not read the hex field")
+	assert_eq(int(seen.get("max", 0)), 7, "the soft keyboard had the wrong hex limit")
+	_tap("colour:done:colours/primary")
+	assert_true(seen.is_empty(), "closing the picker kept the soft keyboard")
+	SoftKeyboard.on_show = Callable()
+	SoftKeyboard.on_hide = Callable()
+	shell.wizard_flow.discard()
+
+
+func test_away_kits_add_edit_move_remove_preview_and_review() -> void:
+	var draft := _edit()
+	_tap("step:1")
+	var colours: Dictionary = draft.club["colours"]
+	assert_false(colours.has("away_kits"), "the example already had away kits")
+	assert_true(_has_note("Away kits are optional"), "the optional away-kits note is missing")
+	_tap("act:away_add")
+	assert_eq(draft.away_open, 0, "the new away kit did not expand")
+	assert_eq(CustomClubAwayKits.list(colours).size(), 1)
+	assert_false(_has_note("Away kits are optional"), "the optional note stayed after adding")
+	var kit0: Dictionary = CustomClubAwayKits.list(colours)[0]
+	assert_false(CustomClubAwayKits.clashes_with_home(colours, kit0),
+		"the first default away kit clashes with Home")
+	assert_true(shell.wizard._aways[0].visible, "the desktop preview lost Away 1")
+	assert_true(shell.wizard._away_caps[0].visible)
+	assert_true(shell.wizard.form.doors.has("colour:toggle:colours/away_kits/0/shirt"))
+	_tap("colour:toggle:colours/away_kits/0/shirt")
+	_tap("colour:swatch:colours/away_kits/0/shirt:8")
+	assert_eq(str(draft.read("colours/away_kits/0/shirt")), "#1d428a")
+	assert_eq(shell.wizard._aways[0].shirt, Color("#1d428a"))
+	_tap("colour:done:colours/away_kits/0/shirt")
+	_tap("pick:colours/away_kits/0/pattern=hoops")
+	assert_eq(str(draft.read("colours/away_kits/0/pattern")), "hoops")
+	assert_true(_has_note("AWAY 1 · Hoops"), "the away-kit summary lost its pattern")
+	draft.write("colours/away_kits/0/shirt", "#c8102e")
+	shell.wizard_flow.refresh()
+	assert_true(_has_note("Away 1 shirt clashes"), "the home-clash warning is missing")
+	draft.write("colours/away_kits/0/shirt", "#1d428a")
+	shell.wizard_flow.refresh()
+	_tap("act:away_add")
+	assert_eq(draft.away_open, 1)
+	assert_eq(CustomClubAwayKits.list(colours).size(), 2)
+	assert_true(shell.wizard.form.doors.has("act:away_up:1"))
+	var before_order: Array = CustomClubAwayKits.list(colours)
+	_tap("act:away_up:1")
+	assert_eq(draft.away_open, 0)
+	assert_eq(CustomClubAwayKits.list(colours)[0], before_order[1], "MOVE UP lost the kit")
+	_tap("act:away_add")
+	assert_eq(draft.away_open, 2)
+	assert_eq(CustomClubAwayKits.list(colours).size(), 3)
+	assert_false(shell.wizard.form.doors.has("act:away_add"), "ADD stayed live at three kits")
+	assert_true(shell.wizard.form.doors.has("act:away_up:2"))
+	for i in range(3):
+		assert_true(shell.wizard._aways[i].visible, "desktop preview lost Away %d" % (i + 1))
+	_tap("act:away_remove:2")
+	assert_eq(CustomClubAwayKits.list(colours).size(), 2, "REMOVE did not drop the kit")
+	assert_eq(draft.away_open, -1)
+	_tap("away:toggle:0")
+	assert_eq(draft.away_open, 0, "the away-kit summary did not expand")
+	_tap("away:toggle:0")
+	assert_eq(draft.away_open, -1, "the away-kit summary did not collapse")
+	_tap("step:8")
+	assert_true(_rows_text().contains("Away kits 2 configured"), _rows_text())
+	_tap("save")
+	var stored := CustomClubStore.read(str(example["id"]))
+	assert_true(stored["ok"], str(stored["errors"]))
+	assert_eq((stored["club"]["colours"]["away_kits"] as Array).size(), 2)
+	assert_eq(str(stored["club"]["colours"]["away_kits"][1]["pattern"]), "hoops")
+	_tap("step:1")
+	draft.write("colours/away_kits/0/pattern", "stripes")
+	shell.wizard_flow.refresh()
+	assert_true(_has_note("AWAY 1 · Stripes"), "the summary did not follow pattern edits")
+
+
+func test_away_kits_preview_strip_and_wide_pane_fit() -> void:
+	var draft := _edit()
+	_tap("step:1")
+	var pane_rect := shell.wizard._pane.get_global_rect()
+	_tap("act:away_add")
+	_tap("act:away_add")
+	_tap("act:away_add")
+	assert_eq(CustomClubAwayKits.list(draft.club["colours"]).size(), 3)
+	for i in range(3):
+		assert_true(pane_rect.encloses((shell.wizard._aways[i] as Control).get_global_rect()),
+			"Away %d escaped the desktop pane" % (i + 1))
+		assert_true(pane_rect.encloses((shell.wizard._away_caps[i] as Control).get_global_rect()))
+	var status := shell.wizard._status.get_global_rect()
+	var caps_bottom := (shell.wizard._away_caps[0] as Control).get_global_rect().end.y
+	assert_gte(status.position.y - caps_bottom, 11.5, "the away row touches the status copy")
+	shell.touch = true
+	shell.size = Vector2(411, 914)
+	shell.wizard_flow.refresh()
+	assert_eq(shell.wizard.strip_h, 104.0, "the portrait strip did not grow for away kits")
+	var strip := shell.wizard._pane.get_global_rect()
+	for i in range(3):
+		assert_true(strip.encloses((shell.wizard._aways[i] as Control).get_global_rect()),
+			"Away %d escaped the portrait strip" % (i + 1))
+	var st := shell.wizard._status.get_global_rect()
+	assert_gte(st.position.y, (shell.wizard._aways[0] as Control).get_global_rect().end.y,
+		"portrait status overlaps the away-kit row")
+	assert_true(strip.encloses(st), "portrait status escaped the strip")
+	(draft.club["colours"] as Dictionary).erase("away_kits")
+	draft.away_open = -1
+	shell.wizard_flow.refresh()
+	assert_eq(shell.wizard.strip_h, 88.0, "the empty portrait strip grew")
+	(draft.club["colours"] as Dictionary)["away_kits"] = [
+		{"shirt": "#f4f4f2", "shorts": "#141a1f", "pattern": "solid"},
+		{"shirt": "#6cabdd", "shorts": "#ffffff", "pattern": "hoops"},
+		{"shirt": "#f2d24b", "shorts": "#141a1f", "pattern": "sash"}]
+	shell.size = Vector2(913, 411)
+	shell.wizard_flow.refresh()
+	assert_eq(shell.wizard.strip_h, 88.0, "the landscape strip grew past 88")
+	strip = shell.wizard._pane.get_global_rect()
+	var st_land := shell.wizard._status.get_global_rect()
+	assert_true(strip.encloses(st_land))
+	for i in range(3):
+		var kit_rect: Rect2 = (shell.wizard._aways[i] as Control).get_global_rect()
+		assert_true(strip.encloses(kit_rect), "landscape Away %d escaped" % (i + 1))
+		assert_false(kit_rect.intersects(st_land), "landscape Away %d overlaps status" % (i + 1))
+	shell.wizard_flow.discard()
 
 
 func _rows_text() -> String:

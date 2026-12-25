@@ -19,8 +19,9 @@ never transfers the last touch.
 `C-PHASE-15` makes a penalty goal the taker's, never an own goal, and a held and
 carried penalty own goal carries no penalty mark.
 `C-PHASE-38` locks a goal-line exit to the crossed end; `C-PHASE-39` resolves
-the mouth and frame band through four shot branches.
-`C-PHASE-22` names a dead ball's taker. `C-PHASE-16`, `C-PHASE-23` and
+the mouth and frame band through four shot branches; `C-PHASE-40` adds the
+1.00 s fade-out, hidden gap and fade-in.
+`C-PHASE-22` names the taker. `C-PHASE-16`, `C-PHASE-23` and
 `C-PHASE-34` hold the throw-in 2 m ring, the corner and free-kick 9.15 m ring
 (with the goal-line exception) and the goal-kick area on every restart tick
 after movement. `C-PHASE-35`
@@ -39,7 +40,7 @@ is 0–0 ([DR-20261201-11](https://github.com/waigore/footballsim/wiki/dr-202612
 `C-PHASE-37` keeps the ball on the turf inside the conceding net for the whole
 goal phase.
 
-The model spans the machine: a `Half` row (two regulation, two extra time) named
+The model spans: a `Half` row (two regulation, two extra time) named
 by each gate, a `Possession` row following the event that won or lost the ball,
 and one ordered event chain over goals, restarts, shootout kicks and
 sending-offs. A goal leads to the conceding side's kickoff, and a restart hands
