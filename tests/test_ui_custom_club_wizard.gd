@@ -426,3 +426,97 @@ func test_the_editor_form_leaves_one_exact_gap_below_its_last_row() -> void:
 		"a fitting editor form added trailing pad")
 	assert_eq(form.max_scroll(), 0.0, "a fitting editor form started scrolling")
 	form.free()
+
+
+func _academy_rows() -> Dictionary:
+	var out := {"steppers": {}, "effects": {}, "notes": []}
+	for raw in shell.wizard.form.rows:
+		var row: Dictionary = raw
+		var kind := str(row.get("kind", ""))
+		if kind == "stepper":
+			out["steppers"][str(row.get("path", ""))] = str(row.get("value", ""))
+		elif kind == "info":
+			out["effects"][str(row.get("label", ""))] = str(row.get("value", ""))
+		elif kind == "note":
+			(out["notes"] as Array).append(str(row.get("label", "")))
+	return out
+
+
+func test_academy_step_explains_grades_and_updates_each_effect_live() -> void:
+	var draft := _edit()
+	_tap("step:6")
+	assert_eq(draft.step, 6, "the rail did not open Academy")
+	var rows := _academy_rows()
+	var steppers: Dictionary = rows["steppers"]
+	assert_eq(steppers.size(), 3, "academy lost a stepper")
+	for key in ["facilities", "coaching", "mentoring"]:
+		assert_eq(str(steppers.get("academy/" + key, "")), "3 · Average",
+			"%s did not show its grade word" % key)
+		assert_has(rows["notes"], AcademyGradeEffects.description(key),
+			"%s lost its description" % key)
+	var effects: Dictionary = rows["effects"]
+	assert_eq(effects.size(), 5, "the effect block lost a row")
+	assert_eq(str(effects.get("Growth speed", "")), "Average", "growth at 3+3")
+	assert_eq(str(effects.get("Decline after peak", "")), "Average", "decline at 3+3")
+	assert_eq(str(effects.get("New youth potential", "")),
+		"+15 to +19 above starting rating (cap 99); 1 in 25 gets +6 more", "potential at 3+3")
+	assert_eq(str(effects.get("Mentor boost", "")),
+		"Mentored players improve 12% faster", "mentor boost at 3")
+	assert_true(str(effects.get("Players with a mentor now", "")).ends_with(
+		"developing players (est.)"), "the wizard mentor count lost its estimate suffix")
+	assert_has(rows["notes"], AcademyGradeEffects.mentor_note(true), "missing mentor note")
+	assert_has(rows["notes"], AcademyGradeEffects.WHAT_CHANGES, "missing what-changes note")
+	_tap("inc:academy/facilities")
+	assert_eq(int(draft.read("academy/facilities")), 4, "the raw Facilities grade did not step")
+	rows = _academy_rows()
+	assert_eq(str((rows["steppers"] as Dictionary).get("academy/facilities", "")),
+		"4 · Good", "the Facilities word did not update")
+	effects = rows["effects"]
+	assert_eq(str(effects.get("Growth speed", "")), "7.5% faster than average",
+		"growth did not update on press")
+	assert_eq(str(effects.get("Decline after peak", "")), "3.75% slower than average",
+		"decline did not update on press")
+	assert_eq(str(effects.get("New youth potential", "")),
+		"+17 to +21 above starting rating (cap 99); 1 in 25 gets +6 more",
+		"potential did not update on press")
+	_tap("inc:academy/mentoring")
+	rows = _academy_rows()
+	effects = rows["effects"]
+	assert_eq(str((rows["steppers"] as Dictionary).get("academy/mentoring", "")),
+		"4 · Good", "the Mentoring word did not update")
+	assert_eq(str(effects.get("Mentor boost", "")),
+		"Mentored players improve 16% faster", "mentor boost did not update on press")
+
+
+func test_academy_info_rows_wrap_on_a_narrow_phone() -> void:
+	shell.touch = true
+	shell.size = Vector2(411, 914)
+	var draft := _edit()
+	CustomClubActions.go(draft, 6)
+	shell.wizard_flow.refresh()
+	var form := shell.wizard.form
+	var target := {}
+	var target_index := -1
+	for i in range(form.rows.size()):
+		var row: Dictionary = form.rows[i]
+		if str(row.get("kind", "")) == "info" \
+				and str(row.get("label", "")) == "New youth potential":
+			target = row
+			target_index = i
+			break
+	assert_false(target.is_empty(), "no New youth potential row")
+	var tall := form.row_height(target, form.size.x)
+	assert_gt(tall, CustomClubForm.ROW_H, "the long info row did not expand")
+	var holder := form.get_child(target_index) as Control
+	var value := holder.get_node("Value") as Label
+	assert_eq(value.autowrap_mode, TextServer.AUTOWRAP_WORD_SMART,
+		"the info value does not wrap")
+	assert_eq(value.text_overrun_behavior, TextServer.OVERRUN_NO_TRIMMING,
+		"the info value still trims with ellipsis")
+	assert_false(value.clip_text, "the info value clips")
+	assert_eq(value.text,
+		"+15 to +19 above starting rating (cap 99); 1 in 25 gets +6 more",
+		"the info value lost text")
+	assert_gte(value.size.y, tall - CustomClubForm.CAPTION_H - 0.5,
+		"the info label is shorter than its wrapped row")
+	assert_false(draft == null, "the draft closed")

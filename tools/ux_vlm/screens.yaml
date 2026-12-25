@@ -727,6 +727,7 @@ screens:
   - scripts/ui/league_book.gd
   - scripts/ui/chrome_density.gd
   - scripts/ui/wiki_body_layout.gd
+  - scripts/ui/wiki_wrap.gd
   - scripts/ui/wiki_chrome_view.gd
   - scripts/ui/wiki_ffp_clear.gd
   - scripts/ui/wiki_promote.gd

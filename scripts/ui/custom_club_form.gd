@@ -67,8 +67,11 @@ func _fill(holder: Control, row: Dictionary) -> void:
 		_caption(holder, "Head", str(row["label"]), &"gold", 15)
 		return
 	if kind == "note":
-		var line := _caption(holder, "Note", str(row["label"]), TONES.get(row.get("tone"), &"dim"), 12)
+		var line := _caption(holder, "Note", "", TONES.get(row.get("tone"), &"dim"), 12)
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		line.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+		line.clip_text = false
+		line.set_meta("wrap_text", str(row["label"]))
 		return
 	if LABELLED.has(kind) or kind == "segments":
 		_caption(holder, "Label", str(row.get("label", "")), &"soft", 13)
@@ -95,7 +98,11 @@ func _fill(holder: Control, row: Dictionary) -> void:
 		holder.add_child(switch)
 		doors[str(row["id"])] = switch
 	elif kind == "info":
-		_caption(holder, "Value", str(row["value"]), &"text", 13)
+		var info_line := _caption(holder, "Value", "", &"text", 13)
+		info_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		info_line.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+		info_line.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+		info_line.set_meta("wrap_text", str(row["value"]))
 	elif kind == "segments":
 		for i in range(row["options"].size()):
 			var spec: Dictionary = row["options"][i]
@@ -186,6 +193,12 @@ func row_height(row: Dictionary, wide: float) -> float:
 		var count: int = row["options"].size()
 		var lines := ceili(float(count) / float(per_line_segments(wide)))
 		return CAPTION_H + float(lines) * (ROW_H + GAP) - GAP
+	if kind == "info":
+		var field_w: float = wide if narrow() else maxf(wide * (1.0 - LABEL_SHARE), 1.0)
+		var per_line := maxf(floorf(field_w / CHAR_W), 1.0)
+		var value_lines := maxf(ceilf(float(str(row["value"]).length()) / per_line), 1.0)
+		var value_h := maxf(value_lines * LINE_H + 8.0, ROW_H)
+		return (CAPTION_H if narrow() else 0.0) + value_h
 	if LABELLED.has(kind) and narrow():
 		return CAPTION_H + ROW_H
 	return ROW_H
@@ -231,11 +244,13 @@ func _lay_row(holder: Control, row: Dictionary, wide: float, tall: float) -> voi
 		var node := child as Control
 		if node.name == "Label":
 			node.position = Vector2.ZERO
-			node.size = Vector2(x0 - GAP if x0 > 0.0 else wide, CAPTION_H if y0 > 0.0 \
-				or kind == "segments" else ROW_H)
+			node.size = Vector2(x0 - GAP if x0 > 0.0 else wide,
+				CAPTION_H if y0 > 0.0 or kind == "segments" or kind == "info" else ROW_H)
 		elif node.name in ["Head", "Note", "Pick", "Action"]:
 			node.position = Vector2.ZERO
 			node.size = Vector2(minf(wide, 360.0) if node.name == "Action" else wide, tall)
+			if node.name == "Note":
+				(node as Label).text = str(node.get_meta("wrap_text", ""))
 		elif node.name == "Less":
 			_place(node, Vector2(x0, y0), Vector2(less_w, ROW_H))
 		elif node.name == "More":
@@ -251,7 +266,10 @@ func _lay_row(holder: Control, row: Dictionary, wide: float, tall: float) -> voi
 			(node as VolumeSlider).settle()
 		elif node.name == "Value":
 			var vx: float = wide - VALUE_W if kind == "slider" else x0
-			_place(node, Vector2(vx, y0), Vector2(VALUE_W if kind == "slider" else cw, ROW_H))
+			var vh: float = maxf(tall - y0, ROW_H) if kind == "info" else ROW_H
+			_place(node, Vector2(vx, y0), Vector2(VALUE_W if kind == "slider" else cw, vh))
+			if kind == "info":
+				(node as Label).text = str(node.get_meta("wrap_text", ""))
 		elif node.name == "Switch":
 			_place(node, Vector2(x0, y0), Vector2(SwitchButton.WIDTH, ROW_H))
 		elif node.name.begins_with("Seg"):
