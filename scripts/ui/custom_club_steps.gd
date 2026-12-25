@@ -23,6 +23,9 @@ static func frame(draft: CustomClubDraft) -> Array:
 	if draft.step < names.size() - 1:
 		for line in draft.errors_for(draft.step):
 			out.append(note(str(line), &"danger"))
+	if draft.step == 4:
+		for row in out:
+			(row as Dictionary)["pin"] = true
 	return out
 
 
@@ -37,13 +40,13 @@ static func _body(draft: CustomClubDraft) -> Array:
 		3:
 			return _stature(draft)
 		4:
-			return _style(draft)
-		5:
-			return _manager(draft)
-		6:
-			return _academy(draft)
-		7:
 			return CustomClubSquadRows.rows(draft)
+		5:
+			return _style(draft)
+		6:
+			return _manager(draft)
+		7:
+			return _academy(draft)
 	return _review(draft)
 
 
@@ -54,7 +57,6 @@ static func nation_codes() -> Array:
 		var code := str((row as Dictionary).get("code", ""))
 		if CustomClubSchema.nation_ok(code):
 			_codes.append(code)
-	_codes.sort()
 	return _codes
 
 
@@ -130,10 +132,12 @@ static func action(id: String, label: String, danger: bool = false) -> Dictionar
 
 
 static func _identity(draft: CustomClubDraft) -> Array:
+	var raw := draft.text_of("identity/nation")
+	var shown := raw if draft.focus == "identity/nation" else MarketNationalities.label(raw)
 	return [text(draft, "identity/name", "Name"), text(draft, "identity/short", "Short name"),
 		text(draft, "identity/abbr", "Abbreviation"), text(draft, "identity/nickname", "Nickname"),
 		text(draft, "identity/city", "City"),
-		cycle(draft, "identity/nation", "Nation", nation_codes())]
+		cycle(draft, "identity/nation", "Nation", nation_codes(), shown)]
 
 
 static func _colours(draft: CustomClubDraft) -> Array:
@@ -169,9 +173,10 @@ static func _stature(draft: CustomClubDraft) -> Array:
 	out.append(head("OVERRIDES · LEAVE EMPTY TO USE THE PREVIEW"))
 	for key in CustomClubSchema.FINANCE_KEYS:
 		out.append(text(draft, "finance_overrides/" + key, str(key).replace("_", " ").capitalize()))
-	var target := CustomClubStature.strength(str(draft.club.get("stature", "")))
-	out.append(note("Squad strength %d. Regenerating replaces the current squad." % target))
-	out.append(action("act:regen", "REGENERATE SQUAD"))
+	if draft.squad_kept_notice:
+		var stature := str(draft.club.get("stature", ""))
+		out.append(note("Custom squad kept — open Step 5 (Squad) to regenerate at %s strength (%d)."
+			% [CustomClubStature.label(stature), CustomClubStature.strength(stature)]))
 	return out
 
 
@@ -193,8 +198,10 @@ static func _style(draft: CustomClubDraft) -> Array:
 
 
 static func _manager(draft: CustomClubDraft) -> Array:
+	var raw := draft.text_of("manager/nation")
+	var shown := raw if draft.focus == "manager/nation" else MarketNationalities.label(raw)
 	var out: Array = [text(draft, "manager/name", "Name"),
-		cycle(draft, "manager/nation", "Nation", nation_codes()),
+		cycle(draft, "manager/nation", "Nation", nation_codes(), shown),
 		text(draft, "manager/date_of_birth", "Date of birth")]
 	var options: Array = []
 	for id in CustomClubPresets.ORDER:
@@ -224,13 +231,13 @@ static func _review(draft: CustomClubDraft) -> Array:
 	var club := draft.club
 	var out: Array = [info("Club", "%s (%s)" % [draft.text_of("identity/name"),
 			draft.text_of("identity/abbr")]),
-		info("Nation", draft.text_of("identity/nation")),
+		info("Nation", MarketNationalities.label(draft.text_of("identity/nation"))),
 		info("Stadium", "%s · %s seats" % [draft.text_of("stadium/name"),
 			draft.text_of("stadium/capacity")]),
 		info("Stature", CustomClubStature.label(str(club.get("stature", "")))),
+		info("Squad", CustomClubsFlow.detail(club)),
 		info("Formation", draft.text_of("tactics/formation")),
-		info("Manager", draft.text_of("manager/name")),
-		info("Squad", CustomClubsFlow.detail(club)), head("CHECKLIST")]
+		info("Manager", draft.text_of("manager/name")), head("CHECKLIST")]
 	for i in range(CustomClubDraft.STEPS.size() - 1):
 		var count := draft.errors_for(i).size()
 		var line: String = "%s · ready" % CustomClubDraft.STEPS[i] if count == 0 else \
