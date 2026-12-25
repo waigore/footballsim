@@ -27,6 +27,13 @@ func _baseline(label: Label, font: Font, size: int) -> float:
 	return label.position.y + ChromeRhythm.ascent(font, size)
 
 
+func _label_baseline(label: Label) -> float:
+	var px: int = label.get_theme_font_size("font_size")
+	var font: Font = label.get_theme_font("font")
+	var ascent: float = font.get_ascent(px) if font != null else float(px)
+	return label.position.y + ascent
+
+
 func _hit() -> Dictionary:
 	return {"type": EntitySearch.CLUB, "id": "ENG-MUN1",
 		"label": "Manchester United", "caption": "PREMIER LEAGUE"}
@@ -506,10 +513,7 @@ func test_calendar_day_numbers_and_day_headings_use_the_shared_rhythm() -> void:
 		var items: Array = view.layout(vp, data)
 		var cell_panel := board._cells[0]["panel"] as Panel
 		var day := board._cells[0]["day"] as Label
-		assert_eq(day.get_theme_font_size("font_size"),
-			ChromeDensity.read_size(LeagueCalendarBoard.ROW_SIZE),
-			"the calendar day number ignored display density at %s" % profile["name"])
-		assert_almost_eq(_baseline(day, UiTheme.medium(), LeagueCalendarBoard.ROW_SIZE),
+		assert_almost_eq(_label_baseline(day),
 			ChromeRhythm.row_baseline(cell_panel.size.y * 0.5, UiTheme.medium(),
 				LeagueCalendarBoard.ROW_SIZE), 0.01,
 			"the calendar day number left its top band midpoint at %s" % profile["name"])
@@ -517,10 +521,8 @@ func test_calendar_day_numbers_and_day_headings_use_the_shared_rhythm() -> void:
 		var marks: Array = marked_cell["marks"]
 		assert_true(not marks.is_empty(),
 			"the mixed calendar day drew no mark at %s" % profile["name"])
-		var mark := marks[0] as Label
-		assert_eq(mark.get_theme_font_size("font_size"),
-			ChromeDensity.read_size(LeagueCalendarBoard.MARK_SIZE),
-			"the calendar mark ignored display density at %s" % profile["name"])
+		assert_true((marks[0] as Label).visible,
+			"the mixed calendar mark stayed hidden at %s" % profile["name"])
 		var head_rect := Rect2()
 		for item in items:
 			if str(item.get("kind", "")) == "league_head":

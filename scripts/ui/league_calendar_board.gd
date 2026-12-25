@@ -145,13 +145,11 @@ func _cell_at(cell: Dictionary, rect: Rect2, item: Dictionary) -> void:
 	var ink: Color = UiTheme.color(&"ink") if selected else (
 		UiTheme.color(&"text") if has else UiTheme.color(&"dim"))
 	var day := cell["day"] as Label
-	day.add_theme_font_size_override("font_size", ChromeDensity.read_size(ROW_SIZE))
 	WikiText.fill(day, str(int(item.get("day", 0))), Vector2(4.0,
 		ChromeRhythm.row_baseline(rect.size.y * 0.5, UiTheme.medium(), ROW_SIZE)),
 		maxf(rect.size.x - 8.0, 0.0))
 	WikiText.fill_color(day, ink)
 	var count := cell["count"] as Label
-	count.add_theme_font_size_override("font_size", ChromeDensity.read_size(ROW_SIZE))
 	var done := int(info.get("played", 0))
 	var count_ink: Color = ink if selected else (
 		UiTheme.color(&"live") if done == total else UiTheme.color(&"gold"))
@@ -209,7 +207,6 @@ func _mark_at(cell: Dictionary, index: int, rect: Rect2, text: String, ink: Colo
 		room: float) -> void:
 	var label := _mark(cell, index)
 	label.visible = true
-	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(MARK_SIZE))
 	var fitted := WikiText.fit(label.get_theme_font("font"), text, MARK_SIZE, room)
 	WikiText.fill(label, fitted, Vector2(4.0, rect.size.y - 4.0), room)
 	WikiText.fill_color(label, ink)

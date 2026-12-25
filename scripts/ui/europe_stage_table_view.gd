@@ -28,12 +28,8 @@ static func _row(panel: Panel, rect: Rect2, item: Dictionary) -> void:
 	var name_y: float = ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(),
 		EuropeChromeParts.TABLE_NAME_SIZE)
 	var pos := panel.get_node("Pos") as Label
-	pos.add_theme_font_size_override("font_size",
-		ChromeDensity.read_size(EuropeChromeParts.TABLE_ROW_SIZE))
 	WikiText.fill(pos, "%d" % int(row.get("position", 0)), Vector2(float(rig["pos_x"]), y), 40.0)
 	var club := panel.get_node("Club") as Label
-	club.add_theme_font_size_override("font_size",
-		ChromeDensity.read_size(EuropeChromeParts.TABLE_NAME_SIZE))
 	var club_name := LeagueColumns.club_label(row)
 	var club_x := float(rig["club_x"])
 	var club_w := float(rig["club_w"])
@@ -53,8 +49,6 @@ static func _row(panel: Panel, rect: Rect2, item: Dictionary) -> void:
 	for j in range((rig["cols"] as Array).size()):
 		var col: Dictionary = (rig["cols"] as Array)[j]
 		var cell := panel.get_node("Col%d" % j) as Label
-		cell.add_theme_font_size_override("font_size",
-			ChromeDensity.read_size(EuropeChromeParts.TABLE_ROW_SIZE))
 		var key := str(col["key"])
 		cell.add_theme_color_override("font_color",
 			UiTheme.color(&"text") if key == "points" else UiTheme.color(&"soft"))
@@ -70,20 +64,14 @@ static func _head(panel: Panel, rect: Rect2) -> void:
 	var name_y: float = ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(),
 		EuropeChromeParts.TABLE_NAME_SIZE)
 	var pos := panel.get_node("Pos") as Label
-	pos.add_theme_font_size_override("font_size",
-		ChromeDensity.read_size(EuropeChromeParts.TABLE_ROW_SIZE))
 	WikiText.fill(pos, "#", Vector2(float(rig["pos_x"]), y), 40.0)
 	var club := panel.get_node("Club") as Label
-	club.add_theme_font_size_override("font_size",
-		ChromeDensity.read_size(EuropeChromeParts.TABLE_NAME_SIZE))
 	WikiText.fill(club, "CLUB",
 		Vector2(float(rig["club_x"]), name_y), float(rig["club_w"]))
 	_hide_columns(panel, "Col", rig["cols"].size())
 	for j in range((rig["cols"] as Array).size()):
 		var col: Dictionary = (rig["cols"] as Array)[j]
 		var cell := panel.get_node("Col%d" % j) as Label
-		cell.add_theme_font_size_override("font_size",
-			ChromeDensity.read_size(EuropeChromeParts.TABLE_ROW_SIZE))
 		WikiText.right(cell, str(col["label"]), float(col["right"]), y)
 		cell.visible = true
 
