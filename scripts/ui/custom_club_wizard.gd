@@ -17,6 +17,7 @@ var draft: CustomClubDraft = null
 var touch := false
 var rail_scroll := 0.0
 var form: CustomClubForm = null
+var inspector_form: CustomClubForm = null
 var rail: Array = []
 
 var _back: CompactDoorButton = null
@@ -33,6 +34,8 @@ var _home: CustomClubKit = null
 var _keeper: CustomClubKit = null
 var _closed := true
 var _hover := ""
+var _squad_wide := false
+var _shown_player := -2
 
 
 func _init() -> void:
@@ -59,6 +62,10 @@ func _init() -> void:
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_build_pane()
+	inspector_form = CustomClubForm.new()
+	inspector_form.name = "Inspector"
+	inspector_form.visible = false
+	add_child(inspector_form)
 	visible = false
 
 
@@ -130,6 +137,9 @@ func open(next: CustomClubDraft, is_touch: bool, viewport: Vector2) -> void:
 	_closed = false
 	visible = true
 	form.scroll = 0.0
+	inspector_form.scroll = 0.0
+	_shown_player = -2
+	_squad_wide = false
 	refresh(viewport)
 
 
@@ -160,12 +170,30 @@ func refresh(viewport: Vector2 = Vector2.ZERO) -> void:
 	_status.add_theme_color_override("font_color", UiTheme.color(&"live" if count == 0
 		else &"danger"))
 	_paint_pane()
+	_squad_wide = (viewport.x if viewport.x > 0.0 and viewport.y > 0.0 else get_viewport_rect().size.x) >= WIDE
+	if _is_squad_step():
+		_refresh_squad(_squad_wide)
 	form.show_rows(_rows())
 	settle(viewport)
 
 
 func _rows() -> Array:
 	return CustomClubSteps.rows(draft)
+
+
+func _is_squad_step() -> bool:
+	return draft != null and draft.step == 4
+
+
+func _refresh_squad(wide: bool) -> void:
+	if not _is_squad_step():
+		inspector_form.visible = false
+		return
+	var current := draft.player
+	if current >= 0 and current != _shown_player:
+		inspector_form.scroll = 0.0
+	_shown_player = current
+	inspector_form.show_rows(CustomClubPlayerInspector.rows(draft, wide))
 
 
 func _title_text(names: Array) -> String:
@@ -190,6 +218,10 @@ func settle(viewport: Vector2 = Vector2.ZERO) -> void:
 	var vp: Vector2 = viewport if viewport.x > 0.0 and viewport.y > 0.0 else get_viewport_rect().size
 	size = vp
 	position = Vector2.ZERO
+	var wide_now := vp.x >= WIDE
+	if _is_squad_step() and wide_now != _squad_wide:
+		_squad_wide = wide_now
+		_refresh_squad(wide_now)
 	var narrow: bool = vp.x < NARROW_H
 	_back.set_compact(narrow)
 	_save.set_compact(narrow)
@@ -217,9 +249,27 @@ func settle(viewport: Vector2 = Vector2.ZERO) -> void:
 
 func _lay_content(vp: Vector2, top: float, bottom: float) -> void:
 	var wide := wide_layout()
+	var squad := _is_squad_step()
 	var pad := 12.0 if wide else 8.0
 	var avail := vp.x - 2.0 * EDGE
 	var sheet_top := top
+	if wide and squad:
+		_pane.visible = true
+		_lay_pane(true)
+		var pane_w := clampf((vp.x - 2.0 * EDGE - 16.0) * 0.38, 360.0, 460.0)
+		var sw := minf(maxf(vp.x - 2.0 * EDGE - 16.0 - pane_w, 1.0), 860.0)
+		var x0 := EDGE + (vp.x - 2.0 * EDGE - sw - 16.0 - pane_w) * 0.5
+		var h := maxf(bottom - top, 1.0)
+		_place(_sheet, Vector2(x0, top), Vector2(sw, h))
+		_place(_pane, Vector2(x0 + sw + 16.0, top), Vector2(pane_w, h))
+		_place(form, Vector2(x0 + 12.0, top + 12.0),
+			Vector2(maxf(sw - 24.0, 1.0), maxf(h - 24.0, 1.0)))
+		_place(inspector_form, Vector2(x0 + sw + 28.0, top + 12.0),
+			Vector2(maxf(pane_w - 24.0, 1.0), maxf(h - 24.0, 1.0)))
+		for target in [form, inspector_form]:
+			target.visible = true
+			target.settle()
+		return
 	if wide:
 		_pane.visible = true
 		var pane_x := vp.x - EDGE - PANE_W
@@ -239,6 +289,16 @@ func _lay_content(vp: Vector2, top: float, bottom: float) -> void:
 	_place(_sheet, Vector2(sheet_x, sheet_top), Vector2(sheet_w, sheet_h))
 	_place(form, Vector2(sheet_x + pad, sheet_top + pad),
 		Vector2(maxf(sheet_w - 2.0 * pad, 1.0), maxf(sheet_h - 2.0 * pad, 1.0)))
+	if squad:
+		for target in [form, inspector_form]:
+			_place(target, Vector2(sheet_x + pad, sheet_top + pad),
+				Vector2(maxf(sheet_w - 2.0 * pad, 1.0), maxf(sheet_h - 2.0 * pad, 1.0)))
+			target.settle()
+		form.visible = draft.player < 0
+		inspector_form.visible = draft.player >= 0
+		return
+	form.visible = true
+	inspector_form.visible = false
 	form.settle()
 
 
@@ -247,8 +307,13 @@ func _strip_shown() -> bool:
 
 
 func _lay_pane(wide: bool) -> void:
-	(_pane.get_node("HomeCap") as Control).visible = wide
-	(_pane.get_node("KeeperCap") as Control).visible = wide
+	var squad := _is_squad_step()
+	for node in [_crest, _home, _keeper, _status]:
+		(node as Control).visible = not squad
+	(_pane.get_node("HomeCap") as Control).visible = wide and not squad
+	(_pane.get_node("KeeperCap") as Control).visible = wide and not squad
+	if squad:
+		return
 	if not wide:
 		_place(_crest, Vector2(12.0, 12.0), Vector2(56.0, 64.0))
 		_place(_home, Vector2(80.0, 12.0), Vector2(56.0, 64.0))
@@ -295,6 +360,12 @@ func button_at(p: Vector2) -> String:
 			if (rail[i] as Control).get_global_rect().has_point(p):
 				return "step:%d" % i
 		return ""
+	if _is_squad_step():
+		if inspector_form.visible and inspector_form.get_global_rect().has_point(p):
+			return inspector_form.button_at(p)
+		if form.visible and form.get_global_rect().has_point(p):
+			return form.button_at(p)
+		return ""
 	return form.button_at(p)
 
 
@@ -306,7 +377,9 @@ func all_doors() -> Array:
 	for i in range(rail.size()):
 		if _rail_box.get_global_rect().encloses((rail[i] as Control).get_global_rect()):
 			out.append({"id": "step:%d" % i, "node": rail[i]})
-	out.append_array(form.visible_doors())
+	for target in [form, inspector_form]:
+		if target != null and target.visible:
+			out.append_array(target.visible_doors())
 	return out
 
 
@@ -321,4 +394,7 @@ func set_mouse(p: Vector2) -> void:
 	_next.set_hover(next == "next")
 	for i in range(rail.size()):
 		(rail[i] as SegmentButton).set_hover(next == "step:%d" % i)
-	form.set_mouse(p)
+	if form.visible:
+		form.set_mouse(p)
+	if inspector_form.visible:
+		inspector_form.set_mouse(p)

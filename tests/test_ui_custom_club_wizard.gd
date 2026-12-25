@@ -31,6 +31,7 @@ func after_all() -> void:
 func before_each() -> void:
 	TestScratch.clear(folder)
 	shell.size = DESK
+	shell.ui_scale = 1.0
 	shell.touch = false
 	shell.state.confirm_action = "quit"
 	shell.confirm.close()
@@ -61,13 +62,23 @@ func _door(id: String) -> Control:
 	for entry in shell.wizard.all_doors():
 		if str(entry["id"]) == id:
 			return entry["node"]
-	var form := shell.wizard.form
-	form.scroll_by(-1.0e7)
-	var node: Control = form.doors.get(id, null)
-	while node != null and not form._scroll_clip.get_global_rect().encloses(
-			node.get_global_rect()) and form.scroll < form.max_scroll():
-		form.scroll_by(40.0)
-	return node
+	for form in [shell.wizard.inspector_form, shell.wizard.form]:
+		var node: Control = form.doors.get(id, null)
+		if node == null:
+			continue
+		form.scroll_by(-1.0e7)
+		while not form._scroll_clip.get_global_rect().encloses(
+				node.get_global_rect()) and form.scroll < form.max_scroll():
+			form.scroll_by(40.0)
+		return node
+	return null
+
+
+func _row(rows: Array, label: String) -> Dictionary:
+	for raw in rows:
+		if str((raw as Dictionary).get("label", "")) == label:
+			return raw
+	return {}
 
 
 func _type(text: String) -> void:
@@ -248,13 +259,23 @@ func test_style_and_manager_presets_sliders_and_levers() -> void:
 func test_squad_step_generates_adds_edits_and_removes_players() -> void:
 	var draft := _edit()
 	_tap("step:4")
-	assert_false(shell.wizard.form.doors.has("edit:strength"), "the free strength row stayed")
-	assert_false(shell.wizard.form.sliders.has("strength"), "the strength slider stayed")
-	assert_false(shell.wizard.form.doors.has("act:generate"), "the old GENERATE door stayed")
+	var form := shell.wizard.form
+	assert_false(form.doors.has("edit:squad_seed"), "the seed field stayed")
+	assert_false(form.doors.has("act:shuffle"), "the shuffle button stayed")
+	assert_false(form.doors.has("edit:strength"), "the free strength row stayed")
+	assert_false(form.sliders.has("strength"), "the strength slider stayed")
+	assert_false(form.doors.has("act:generate"), "the old GENERATE door stayed")
+	assert_eq((form.doors["act:regen"] as Button).text, "REGENERATE", "wrong regenerate label")
+	assert_eq((form.doors["act:add"] as Button).text, "+ ADD PLAYER", "wrong add label")
+	assert_true(str(form.rows[1].get("value", "")).contains("Target 74 (Established)"),
+		"the squad summary lost the target strength")
 	var count: int = draft.club["players"].size()
 	_tap("act:add")
 	assert_eq(draft.club["players"].size(), count + 1, "ADD PLAYER did not add")
 	assert_eq(draft.player, count, "the new player is not selected")
+	assert_false(draft.show_subs, "a new player opened with sub-stats")
+	var inspector := shell.wizard.inspector_form
+	assert_true(inspector.visible, "the player inspector did not open")
 	var base := "players/%d/" % count
 	_tap("prev:%srole" % base)
 	_tap("next:%srole" % base)
@@ -270,18 +291,24 @@ func test_squad_step_generates_adds_edits_and_removes_players() -> void:
 	assert_true(str(draft.read(base + "date_of_birth")).begins_with("2005") or
 		str(draft.read(base + "date_of_birth")).begins_with("2006"), "dob did not follow age")
 	_tap("act:subs")
-	assert_true(shell.wizard.form.doors.has("inc:%ssubs/finishing" % base), "no sub-stat rows")
+	assert_true(draft.show_subs, "Edit sub-stats did not switch on")
+	assert_true(inspector.doors.has("inc:%ssubs/finishing" % base), "no sub-stat rows")
 	_tap("act:remove")
 	assert_eq(draft.club["players"].size(), count, "REMOVE did not remove")
+	assert_eq(draft.player, -1, "REMOVE kept the inspector open")
+	assert_false(draft.show_subs, "REMOVE kept sub-stats open")
 	_tap("player:0")
-	assert_eq(draft.player, 0, "a player row did not open the editor")
-	_tap("act:done")
-	assert_eq(draft.player, -1, "DONE did not close the editor")
+	assert_eq(draft.player, 0, "a player row did not open the inspector")
+	_tap("act:close")
+	assert_eq(draft.player, -1, "CLOSE did not close the inspector")
+	assert_false(draft.show_subs, "CLOSE kept sub-stats open")
 	assert_true(draft.squad_customized, "squad edits did not mark customised")
+	var old_seed := int(draft.read("squad_seed"))
 	_tap("act:regen")
 	assert_eq(draft.club["players"].size(), CustomClubSquad.SIZE, "REGENERATE did not make 24")
 	assert_false(draft.squad_customized, "REGENERATE kept the custom flag")
-	_tap("act:shuffle")
+	assert_ne(int(draft.read("squad_seed")), old_seed, "REGENERATE kept the old seed")
+	assert_true(CustomClubSchema.whole(draft.read("squad_seed")), "REGENERATE made a bad seed")
 	assert_true(bool(draft.check()["ok"]), str(draft.check()["errors"]))
 
 
@@ -311,6 +338,557 @@ func test_squad_step_pins_header_shows_scroll_thumb_and_takes_pan() -> void:
 	assert_almost_eq(form.content_height - form._content_h,
 		ChromeRhythm.SCROLL_END_PAD if form._content_h > form.size.y else 0.0, 0.01,
 		"the squad scroll extent lost its exact trailing gap")
+
+
+func test_squad_filters_and_sorting_project_without_mutation() -> void:
+	var draft := _edit()
+	_tap("step:4")
+	var form := shell.wizard.form
+	var players: Array = draft.club["players"]
+	var original: Array = players.duplicate(true)
+	var dirty := draft.dirty()
+	var customized := draft.squad_customized
+	var counts := {"GK": 0, "DEF": 0, "MID": 0, "FWD": 0}
+	for raw in players:
+		var role := str((raw as Dictionary).get("role", ""))
+		var chip := CustomClubSquadTable.chip_for_role(role)
+		counts[chip] = int(counts[chip]) + 1
+	for chip in ["GK", "DEF", "MID", "FWD"]:
+		_tap("act:filter=" + chip)
+		assert_eq(draft.squad_filter, chip, "filter chip did not select")
+		assert_true((form.doors["act:filter=" + chip] as SegmentButton).chosen,
+			"filter chip did not show chosen")
+		var visible := CustomClubSquadTable.visible_indices(draft)
+		assert_eq(visible.size(), int(counts[chip]), "filter count drifted for %s" % chip)
+		for index in visible:
+			assert_eq(CustomClubSquadTable.chip_for_role(
+				str((players[int(index)] as Dictionary).get("role", ""))), chip,
+				"a filtered player leaked through")
+		var player_rows := form.rows.filter(func(r): return str((r as Dictionary).get(
+			"kind", "")) == "player_row")
+		assert_eq(player_rows.size(), int(counts[chip]), "player rows did not follow filter")
+	_tap("act:filter=ALL")
+	assert_eq(CustomClubSquadTable.visible_indices(draft), range(players.size()),
+		"ALL did not restore saved order")
+	assert_true((form.doors["act:filter=ALL"] as SegmentButton).chosen, "ALL chip not chosen")
+	var has_arrow := false
+	for raw in form.rows:
+		var row: Dictionary = raw
+		if str(row.get("kind", "")) == "column_header":
+			for col in row.get("columns", []):
+				if str((col as Dictionary).get("label", "")).contains("▲") or str(
+						(col as Dictionary).get("label", "")).contains("▼"):
+					has_arrow = true
+	assert_false(has_arrow, "default order showed a sort arrow")
+	_tap("act:sort=OVR")
+	assert_eq(draft.squad_sort, "OVR", "OVR header did not sort")
+	assert_true(draft.squad_desc, "OVR first click was not descending")
+	assert_true((form.doors["act:sort=OVR"] as Button).text.contains("▼"), "OVR lost down arrow")
+	var order := CustomClubSquadTable.visible_indices(draft)
+	for i in range(order.size() - 1):
+		var a: Dictionary = players[int(order[i])]
+		var b: Dictionary = players[int(order[i + 1])]
+		assert_gte(int(a["ovr"]), int(b["ovr"]), "OVR sort was not descending")
+		if int(a["ovr"]) == int(b["ovr"]):
+			assert_lt(int(order[i]), int(order[i + 1]), "OVR tie did not keep index order")
+	_tap("act:sort=OVR")
+	assert_false(draft.squad_desc, "OVR second click did not flip")
+	assert_true((form.doors["act:sort=OVR"] as Button).text.contains("▲"), "OVR lost up arrow")
+	_tap("act:sort=PLAYER")
+	assert_eq(draft.squad_sort, "PLAYER", "PLAYER header did not sort")
+	assert_false(draft.squad_desc, "PLAYER first click was not ascending")
+	order = CustomClubSquadTable.visible_indices(draft)
+	for i in range(order.size() - 1):
+		var a_name := str((players[int(order[i])] as Dictionary).get("name", "")).to_lower()
+		var b_name := str((players[int(order[i + 1])] as Dictionary).get("name", "")).to_lower()
+		assert_true(a_name <= b_name, "PLAYER sort was not case-insensitive ascending")
+	_tap("act:sort=#")
+	assert_false(draft.squad_desc, "# first click was not ascending")
+	order = CustomClubSquadTable.visible_indices(draft)
+	for i in range(order.size() - 1):
+		assert_lte(int((players[int(order[i])] as Dictionary).get("number", 0)),
+			int((players[int(order[i + 1])] as Dictionary).get("number", 0)),
+			"# sort was not ascending")
+	_tap("act:sort=AGE")
+	assert_false(draft.squad_desc, "AGE first click was not ascending")
+	order = CustomClubSquadTable.visible_indices(draft)
+	for i in range(order.size() - 1):
+		assert_lte(int((players[int(order[i])] as Dictionary).get("age", 0)),
+			int((players[int(order[i + 1])] as Dictionary).get("age", 0)),
+			"AGE sort was not ascending")
+	_tap("act:sort=POS")
+	assert_false(draft.squad_desc, "POS first click was not ascending")
+	order = CustomClubSquadTable.visible_indices(draft)
+	var ranks := {"GK": 0, "DEF": 1, "MID": 2, "FWD": 3}
+	var last_rank := -1
+	var last_role := -1
+	var cam := -1
+	var rw := -1
+	for i in range(order.size()):
+		var role := str((players[int(order[i])] as Dictionary).get("role", ""))
+		var rank := int(ranks[CustomClubSquadTable.chip_for_role(role)])
+		var role_index := Formations.CANONICAL_ROLES.find(role)
+		assert_gte(rank, last_rank, "POS groups sorted out of order")
+		if rank == last_rank:
+			assert_gte(role_index, last_role, "POS roles sorted out of order")
+		last_rank = rank
+		last_role = role_index
+		if role == "CAM":
+			cam = i
+		if role == "RW":
+			rw = i
+	assert_gt(cam, -1, "no CAM in the sorted list")
+	assert_gt(rw, -1, "no RW in the sorted list")
+	assert_lt(cam, rw, "RW sorted ahead of CAM")
+	var pos_label := ""
+	for raw in form.rows:
+		var row: Dictionary = raw
+		if str(row.get("kind", "")) == "column_header":
+			for col in row.get("columns", []):
+				if str((col as Dictionary).get("key", "")) == "POS":
+					pos_label = str((col as Dictionary).get("label", ""))
+	assert_true(pos_label.contains("▲"), "active POS header lost its arrow")
+	assert_eq(draft.club["players"], original, "filter/sort mutated players")
+	assert_eq(draft.dirty(), dirty, "filter/sort marked the draft dirty")
+	assert_eq(draft.squad_customized, customized, "filter/sort changed customised state")
+
+
+func test_squad_empty_filter_shows_calm_note() -> void:
+	var doc := example.duplicate(true)
+	for raw in doc["players"]:
+		var row: Dictionary = raw
+		if CustomClubSquadTable.chip_for_role(str(row.get("role", ""))) == "FWD":
+			row["role"] = "CAM"
+	var draft := CustomClubDraft.new(doc, false)
+	draft.squad_filter = "FWD"
+	var rows := CustomClubSquadTable.rows(draft)
+	var has_note := false
+	for raw in rows:
+		var row: Dictionary = raw
+		assert_ne(str(row.get("kind", "")), "player_row", "empty filter kept player rows")
+		if str(row.get("kind", "")) == "note" and str(row.get("label", "")) \
+				== "No FWD players in this squad.":
+			has_note = true
+	assert_true(has_note, "empty filter showed no calm note")
+
+
+func test_squad_regenerate_rolls_fresh_seed_and_keeps_filter_sort() -> void:
+	var draft := _new()
+	_tap("step:4")
+	_tap("act:filter=MID")
+	_tap("act:sort=AGE")
+	var desc := draft.squad_desc
+	var stature := str(draft.club.get("stature", ""))
+	var formation := str(draft.read("tactics/formation"))
+	var nation := str(draft.read("identity/nation"))
+	var last_seed := int(draft.read("squad_seed"))
+	for i in range(3):
+		_tap("act:regen")
+		var seed_value: Variant = draft.read("squad_seed")
+		assert_true(CustomClubSchema.whole(seed_value), "seed is not a whole number")
+		assert_gte(int(seed_value), 0, "seed below range")
+		assert_lte(int(seed_value), 99999, "seed above range")
+		assert_ne(int(seed_value), last_seed, "REGENERATE kept the previous seed")
+		last_seed = int(seed_value)
+		assert_eq(draft.club["players"], CustomClubSquad.generate(
+			CustomClubStature.strength(stature), nation, formation, last_seed),
+			"REGENERATE did not rebuild at stature strength")
+		assert_eq(draft.club["players"].size(), CustomClubSquad.SIZE, "REGENERATE lost 24 players")
+		assert_false(draft.squad_customized, "REGENERATE kept customized")
+		assert_false(draft.squad_kept_notice, "REGENERATE kept the kept-squad notice")
+		assert_eq(draft.player, -1, "REGENERATE kept selection")
+		assert_false(draft.show_subs, "REGENERATE kept sub-stats open")
+		assert_eq(draft.squad_filter, "MID", "REGENERATE lost the filter")
+		assert_eq(draft.squad_sort, "AGE", "REGENERATE lost the sort")
+		assert_eq(draft.squad_desc, desc, "REGENERATE lost the sort direction")
+		assert_true(bool(draft.check()["ok"]), str(draft.check()["errors"]))
+	var parsed: Dictionary = JSON.parse_string(JSON.stringify(draft.club))
+	var reopened := CustomClubDraft.new(parsed, false)
+	assert_false(reopened.squad_customized, "reopened generated squad read customised")
+	assert_eq(int(reopened.read("squad_seed")), last_seed, "saved JSON lost the seed")
+	assert_true(CustomClubSchema.whole(reopened.read("squad_seed")), "saved seed is not whole")
+
+
+func test_squad_add_clears_hiding_filter_reveals_player_and_hides_at_cap() -> void:
+	var draft := _edit()
+	_tap("step:4")
+	var form := shell.wizard.form
+	_tap("act:filter=GK")
+	_tap("act:add")
+	var index: int = draft.club["players"].size() - 1
+	assert_eq(draft.player, index, "new player was not selected")
+	assert_eq(draft.squad_filter, "ALL", "a hiding filter was not cleared")
+	assert_false(draft.show_subs, "a new player opened sub-stats")
+	assert_true(draft.squad_customized, "ADD PLAYER did not mark customized")
+	var row_rect: Rect2 = (form.doors["player:%d" % index] as Control).get_global_rect()
+	assert_true(form._scroll_clip.get_global_rect().encloses(row_rect),
+		"new player row stayed offscreen")
+	assert_true(shell.wizard.inspector_form.visible, "new player did not open the inspector")
+	_tap("act:sort=OVR")
+	assert_eq(draft.squad_sort, "OVR", "sort header did not apply before adding")
+	_tap("act:filter=GK")
+	_tap("act:add")
+	var second_index: int = draft.club["players"].size() - 1
+	assert_eq(draft.squad_filter, "ALL", "a hiding filter was not cleared under sort")
+	assert_eq(draft.squad_sort, "OVR", "adding reset the active sort")
+	assert_eq(draft.player, second_index, "second new player was not selected")
+	assert_true(form._scroll_clip.get_global_rect().encloses(
+		(form.doors["player:%d" % second_index] as Control).get_global_rect()),
+		"new row was not revealed under the active sort")
+	_tap("act:filter=DEF")
+	_tap("act:add")
+	var third_index: int = draft.club["players"].size() - 1
+	assert_eq(draft.squad_filter, "DEF", "a visible filter was cleared")
+	assert_eq(draft.player, third_index, "third new player was not selected")
+	var notice := _row(form.rows, "Custom edits active — REGENERATE replaces all 24 players at Established strength (74).")
+	assert_false(notice.is_empty(), "the updated custom-edits notice is missing")
+	while draft.club["players"].size() < CustomClubPlayers.MAX_PLAYERS:
+		draft.add_player()
+	shell.wizard_flow.refresh()
+	assert_false(form.doors.has("act:add"), "ADD PLAYER stayed visible at 35")
+	assert_true(form.doors.has("act:regen"), "REGENERATE vanished at 35")
+	var has_add := false
+	for raw in form.rows:
+		var row: Dictionary = raw
+		if str(row.get("kind", "")) == "actions_row":
+			for spec in row.get("options", []):
+				if str((spec as Dictionary).get("label", "")) == "+ ADD PLAYER":
+					has_add = true
+	assert_false(has_add, "ADD PLAYER stayed in the toolbar at 35")
+
+
+func test_desktop_squad_master_detail_layout_and_overview() -> void:
+	var draft := _edit()
+	_tap("step:4")
+	var wizard := shell.wizard
+	assert_true(wizard.wide_layout(), "desk did not use wide layout")
+	assert_true(wizard._pane.visible, "pane hidden on the desktop squad step")
+	assert_false(wizard._crest.visible, "crest preview stayed on the squad step")
+	assert_false(wizard._home.visible, "home kit preview stayed on the squad step")
+	assert_false(wizard._keeper.visible, "keeper kit preview stayed on the squad step")
+	assert_false(wizard._status.visible, "preview status stayed on the squad step")
+	assert_false((wizard._pane.get_node("HomeCap") as Control).visible, "home caption stayed")
+	assert_false((wizard._pane.get_node("KeeperCap") as Control).visible, "keeper caption stayed")
+	assert_true(wizard.form.visible, "roster form hidden")
+	assert_true(wizard.inspector_form.visible, "inspector form hidden")
+	var sheet := wizard._sheet.get_global_rect()
+	var pane := wizard._pane.get_global_rect()
+	var insp := wizard.inspector_form.get_global_rect()
+	var form := wizard.form.get_global_rect()
+	assert_almost_eq(pane.size.x, 460.0, 0.5, "1600 pane width")
+	assert_almost_eq(sheet.size.x, 860.0, 0.5, "1600 sheet width")
+	assert_almost_eq(pane.position.x - sheet.end.x, 16.0, 0.5, "pane gap")
+	assert_almost_eq(sheet.position.x - 24.0, 1576.0 - pane.end.x, 0.5, "pair not centered")
+	assert_almost_eq(sheet.position.y, pane.position.y, 0.5, "top misalign")
+	assert_almost_eq(sheet.end.y, pane.end.y, 0.5, "bottom misalign")
+	assert_almost_eq(form.position.x - sheet.position.x, 12.0, 0.5, "form inset")
+	assert_almost_eq(insp.position.x - pane.position.x, 12.0, 0.5, "inspector left inset")
+	assert_almost_eq(pane.end.x - insp.end.x, 12.0, 0.5, "inspector right inset")
+	assert_almost_eq(insp.position.y - pane.position.y, 12.0, 0.5, "inspector top inset")
+	assert_almost_eq(pane.end.y - insp.end.y, 12.0, 0.5, "inspector bottom inset")
+	assert_eq(UiRobotAudit.check_wizard_band_clearance("custom-club-editor", wizard).size(), 0,
+		"band clearance audit failed")
+	assert_eq(str(_row(wizard.inspector_form.rows, "Status").get("value", "")),
+		"OK — ready to save", "overview status wrong")
+	assert_eq(str(_row(wizard.inspector_form.rows, "Squad").get("value", "")),
+		"24 players (18–35)", "overview squad size wrong")
+	assert_eq(str(_row(wizard.inspector_form.rows, "Strength").get("value", "")),
+		"Avg %d / Target 74" % CustomClubPlayers.average_ovr(draft.club), "overview strength wrong")
+	assert_eq(str(_row(wizard.inspector_form.rows, "GK").get("value", "")), "3 (min 2)",
+		"overview GK wrong")
+	assert_eq(str(_row(wizard.inspector_form.rows, "DEF").get("value", "")), "9", "overview DEF wrong")
+	assert_eq(str(_row(wizard.inspector_form.rows, "MID").get("value", "")), "6", "overview MID wrong")
+	assert_eq(str(_row(wizard.inspector_form.rows, "FWD").get("value", "")), "6", "overview FWD wrong")
+	assert_false(_row(wizard.inspector_form.rows, "Select a player to inspect or edit.").is_empty(),
+		"overview prompt missing")
+	var row_door := wizard.form.doors["player:0"] as CustomClubSquadRow
+	shell.handle_input(InputEventMouseMotion.new(), row_door.get_global_rect().get_center())
+	assert_true(row_door.hover, "hover did not reach the player row")
+	shell.handle_input(InputEventMouseMotion.new(), Vector2(1.0, 1.0))
+	assert_false(row_door.hover, "hover stayed after leaving the row")
+	_tap("player:0")
+	assert_eq(draft.player, 0, "player row did not select")
+	var head: Dictionary = wizard.inspector_form.rows[0]
+	assert_eq(str(head.get("kind", "")), "inspector_head", "no pinned inspector head")
+	assert_eq(str(head.get("title", "")), "#1 D. Brooks", "inspector head title wrong")
+	assert_eq((wizard.inspector_form.doors["act:close"] as Button).text, "CLOSE", "close label wrong")
+	assert_eq(str(_row(wizard.inspector_form.rows, "Name").get("value", "")), "D. Brooks", "name row wrong")
+	assert_eq(str(_row(wizard.inspector_form.rows, "Role").get("value", "")), "GK", "role row wrong")
+	assert_eq(str(_row(wizard.inspector_form.rows, "Nation").get("value", "")),
+		MarketNationalities.label(str(draft.text_of("players/0/nationality"))), "nation row wrong")
+	assert_false((wizard.inspector_form.doors["act:remove"] as Button).disabled,
+		"remove disabled at 24 players")
+	_tap("player:0")
+	assert_eq(draft.player, -1, "clicking the selected row did not close the inspector")
+	assert_true(_row(wizard.inspector_form.rows, "Squad").get("value", "") != "",
+		"overview did not return")
+	_tap("player:0")
+	_tap("next:players/0/role")
+	assert_eq(draft.player, 0, "role edit closed the inspector")
+	assert_eq(str(wizard.inspector_form.rows[0].get("kind", "")), "inspector_head",
+		"role edit lost the inspector")
+	shell.size = Vector2(960, 900)
+	shell.nav.relayout()
+	sheet = wizard._sheet.get_global_rect()
+	pane = wizard._pane.get_global_rect()
+	assert_almost_eq(pane.size.x, 360.0, 0.5, "960 pane width")
+	assert_almost_eq(sheet.size.x, 536.0, 0.5, "960 sheet width")
+	assert_almost_eq(pane.position.x - sheet.end.x, 16.0, 0.5, "960 pane gap")
+	assert_almost_eq(sheet.position.x, 24.0, 0.5, "960 left margin")
+	assert_almost_eq(pane.end.x, 936.0, 0.5, "960 right margin")
+	assert_eq(UiRobotAudit.check_wizard_band_clearance("custom-club-editor", wizard).size(), 0,
+		"960 band clearance audit failed")
+	_tap("act:close")
+	draft.write("players/0/number", 0)
+	shell.wizard_flow.refresh()
+	var error_count: int = draft.check()["errors"].size()
+	assert_gt(error_count, 0, "invalid shirt number passed")
+	assert_eq(str(_row(wizard.inspector_form.rows, "Status").get("value", "")),
+		"%d to fix before saving" % error_count, "overview status missed errors")
+
+
+func test_desktop_inspector_scroll_routing_and_substat_toggle() -> void:
+	shell.size = Vector2(1600, 600)
+	shell.nav.relayout()
+	var draft := _edit()
+	_tap("step:4")
+	var wizard := shell.wizard
+	assert_true(wizard.wide_layout(), "short desk did not use wide layout")
+	var form := wizard.form
+	var insp := wizard.inspector_form
+	form.scroll_by(140.0)
+	var kept := form.scroll
+	assert_gt(kept, 0.0, "roster did not overflow")
+	shell.wizard_flow.press("player:12")
+	assert_eq(draft.player, 12, "player action did not select")
+	assert_almost_eq(form.scroll, kept, 0.5, "selection changed roster scroll")
+	assert_almost_eq(insp.scroll, 0.0, 0.01, "selection did not reset inspector scroll")
+	assert_gt(insp.max_scroll(), 0.0, "inspector did not overflow")
+	var insp_center := insp.get_global_rect().get_center()
+	var form_center := form.get_global_rect().get_center()
+	var wheel := InputEventMouseButton.new()
+	wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
+	wheel.pressed = true
+	form.scroll_by(-1.0e7)
+	insp.scroll_by(-1.0e7)
+	var form_before := form.scroll
+	shell.handle_input(wheel, insp_center)
+	assert_gt(insp.scroll, 0.0, "wheel over inspector did not scroll it")
+	assert_almost_eq(form.scroll, form_before, 0.01, "wheel over inspector moved roster")
+	shell.wizard_flow._scroll_form = insp
+	insp.scroll_by(-1.0e7)
+	_key(KEY_DOWN)
+	assert_gt(insp.scroll, 0.0, "Down did not scroll the inspector")
+	_key(KEY_UP)
+	insp.scroll_by(-1.0e7)
+	var insp_before := insp.scroll
+	shell.handle_input(wheel, form_center)
+	assert_almost_eq(insp.scroll, insp_before, 0.01, "wheel over roster moved inspector")
+	assert_gt(form.scroll, form_before, "wheel over roster did not scroll it")
+	form.scroll_by(-1.0e7)
+	insp.scroll_by(-1.0e7)
+	var pan := InputEventPanGesture.new()
+	pan.delta = Vector2(0.0, 2.0)
+	shell.handle_input(pan, insp_center)
+	assert_gt(insp.scroll, 0.0, "pan over inspector did not scroll it")
+	assert_almost_eq(form.scroll, 0.0, 0.01, "pan over inspector moved roster")
+	insp_before = insp.scroll
+	shell.handle_input(pan, form_center)
+	assert_gt(form.scroll, 0.0, "pan over roster did not scroll it")
+	assert_almost_eq(insp.scroll, insp_before, 0.01, "pan over roster moved inspector")
+	form.scroll_by(-1.0e7)
+	insp.scroll_by(-1.0e7)
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	var motion := InputEventMouseMotion.new()
+	var release := InputEventMouseButton.new()
+	release.button_index = MOUSE_BUTTON_LEFT
+	shell.handle_input(press, insp_center)
+	shell.handle_input(motion, insp_center - Vector2(0.0, 50.0))
+	shell.handle_input(release, insp_center - Vector2(0.0, 50.0))
+	assert_gt(insp.scroll, 0.0, "drag over inspector did not scroll it")
+	assert_almost_eq(form.scroll, 0.0, 0.01, "drag over inspector moved roster")
+	form.scroll_by(-1.0e7)
+	insp.scroll_by(-1.0e7)
+	shell.handle_input(press, form_center)
+	shell.handle_input(motion, form_center - Vector2(0.0, 50.0))
+	shell.handle_input(release, form_center - Vector2(0.0, 50.0))
+	assert_gt(form.scroll, 0.0, "drag over roster did not scroll it")
+	assert_almost_eq(insp.scroll, 0.0, 0.01, "drag over roster moved inspector")
+	form.scroll_by(-1.0e7)
+	insp.scroll_by(-1.0e7)
+	insp.scroll_by(80.0)
+	var toggled := insp.scroll
+	assert_gt(toggled, 0.0, "inspector did not scroll before toggle")
+	shell.wizard_flow.press("act:subs")
+	assert_true(draft.show_subs, "sub-stats did not open")
+	assert_almost_eq(insp.scroll, clampf(toggled, 0.0, insp.max_scroll()), 0.01,
+		"opening sub-stats reset inspector scroll")
+	shell.wizard_flow.press("act:subs")
+	assert_false(draft.show_subs, "sub-stats did not close")
+	assert_almost_eq(insp.scroll, clampf(toggled, 0.0, insp.max_scroll()), 0.01,
+		"closing sub-stats reset inspector scroll")
+
+
+func test_mobile_squad_subview_restores_scroll_and_escape_closes() -> void:
+	shell.touch = true
+	shell.size = Vector2(411, 914)
+	shell.nav.relayout()
+	var draft := _edit()
+	CustomClubActions.go(draft, 4)
+	shell.wizard_flow.refresh()
+	var wizard := shell.wizard
+	assert_false(wizard.wide_layout(), "phone used wide layout")
+	assert_false(wizard._pane.visible, "phone showed the preview pane")
+	assert_true(wizard.form.visible, "phone roster hidden while idle")
+	assert_false(wizard.inspector_form.visible, "phone inspector shown while idle")
+	wizard.form.scroll_by(120.0)
+	var saved := wizard.form.scroll
+	assert_gt(saved, 0.0, "phone roster did not scroll")
+	var target_id := ""
+	for entry in wizard.all_doors():
+		if str(entry["id"]).begins_with("player:"):
+			target_id = str(entry["id"])
+			break
+	assert_ne(target_id, "", "no player row visible on the phone")
+	_tap(target_id)
+	var selected := int(target_id.substr(7))
+	assert_eq(draft.player, selected, "phone player row did not open")
+	assert_false(wizard.form.visible, "roster stayed over the inspector sub-view")
+	assert_true(wizard.inspector_form.visible, "inspector sub-view did not open")
+	assert_almost_eq(wizard.inspector_form.scroll, 0.0, 0.01, "inspector did not start at top")
+	var head: Dictionary = wizard.inspector_form.rows[0]
+	assert_eq(str(head.get("kind", "")), "inspector_head", "no pinned mobile head")
+	assert_eq(str(head.get("label", "")), "‹ BACK TO SQUAD", "wrong mobile back label")
+	assert_eq((wizard.inspector_form.doors["act:close"] as Button).text, "‹ BACK TO SQUAD",
+		"wrong mobile back text")
+	_key(KEY_ESCAPE)
+	assert_eq(draft.player, -1, "Esc did not leave the inspector")
+	assert_true(wizard.form.visible, "Esc did not return to the roster")
+	assert_false(wizard.inspector_form.visible, "Esc kept the inspector open")
+	assert_almost_eq(wizard.form.scroll, clampf(saved, 0.0, wizard.form.max_scroll()), 0.5,
+		"returning lost the roster scroll")
+	for entry in wizard.all_doors():
+		if str(entry["id"]).begins_with("player:"):
+			target_id = str(entry["id"])
+			break
+	_tap(target_id)
+	shell.wizard_flow.press("act:subs")
+	_key(KEY_DOWN)
+	assert_gt(wizard.inspector_form.scroll, 0.0, "Down did not scroll the phone inspector")
+	_tap("act:close")
+	assert_eq(draft.player, -1, "BACK TO SQUAD did not close")
+	assert_false(draft.show_subs, "BACK TO SQUAD kept sub-stats open")
+	assert_true(wizard.form.visible, "BACK TO SQUAD did not return to the roster")
+	_tap(target_id)
+	var field := "edit:players/%d/name" % int(target_id.substr(7))
+	var shown: Array = []
+	SoftKeyboard.on_show = func(text: String, frame: Rect2, max_length: int) -> void:
+		shown.append([text, frame, max_length])
+	_tap(field)
+	assert_eq(draft.focus, field.substr(5), "phone inspector field did not focus")
+	assert_true(not shown.is_empty(), "SoftKeyboard did not resolve the inspector field")
+	assert_gt((shown[0][1] as Rect2).size.x, 0.0, "SoftKeyboard frame had no width")
+	_key(KEY_ESCAPE)
+	assert_eq(draft.focus, "", "Esc did not blur the inspector field")
+	assert_eq(draft.player, int(target_id.substr(7)), "Esc blurred but also closed the inspector")
+	_key(KEY_ESCAPE)
+	assert_eq(draft.player, -1, "second Esc did not close the inspector")
+	SoftKeyboard.on_show = Callable()
+
+
+func test_squad_inspector_nation_picker_shows_full_name_and_code() -> void:
+	assert_eq(MarketNationalities.label("BIH"), "Bosnia and Herzegovina (BIH)", "code label wrong")
+	assert_eq(MarketNationalities.label("england"), "England (ENG)", "case label wrong")
+	assert_eq(MarketNationalities.label(""), "Stateless", "blank label wrong")
+	assert_eq(MarketNationalities.label("Stateless"), "Stateless", "stateless label wrong")
+	assert_eq(MarketNationalities.label("Atlantis"), "Atlantis", "unknown label wrong")
+	assert_eq(MarketNationalities.label("  Atlantis "), "Atlantis", "trimmed label wrong")
+	var draft := _edit()
+	_tap("step:4")
+	_tap("player:0")
+	var insp := shell.wizard.inspector_form
+	var path := "players/0/nationality"
+	var raw := str(draft.text_of(path))
+	var row := _row(insp.rows, "Nation")
+	assert_eq(str(row.get("kind", "")), "cycle", "Nation row is not a cycle")
+	assert_eq(str(row.get("value", "")), MarketNationalities.label(raw), "Nation lost its label")
+	var choices: Array = row.get("choices", [])
+	assert_eq(str(choices[0]), "Afghanistan", "Nation order starts wrong")
+	assert_eq(str(choices[choices.size() - 1]), "Zimbabwe", "Nation order ends wrong")
+	assert_true(MarketNationalities.known(raw), "example player nation is unknown")
+	assert_true(str(row.get("value", "")).ends_with("(%s)" % MarketNationalities.code_of(raw)),
+		"Nation lost its code")
+	_tap("edit:" + path)
+	assert_eq(draft.focus, path, "Nation field did not focus")
+	shell.wizard_flow.refresh()
+	row = _row(insp.rows, "Nation")
+	assert_eq(str(row.get("value", "")), raw, "focused Nation showed its label")
+	var panel := insp.doors["edit:" + path] as Control
+	assert_eq((panel.get_node("Value") as Label).text, raw + "▏", "focused Nation lost raw cursor")
+	_key(KEY_ESCAPE)
+	assert_eq(draft.focus, "", "Esc did not blur Nation")
+	assert_eq(str(_row(insp.rows, "Nation").get("value", "")), MarketNationalities.label(raw),
+		"blur did not restore the label")
+	_tap("next:" + path)
+	var next_raw := str(draft.text_of(path))
+	assert_ne(next_raw, raw, "Nation picker did not cycle")
+	assert_eq(str(_row(insp.rows, "Nation").get("value", "")),
+		MarketNationalities.label(next_raw), "cycled Nation label wrong")
+
+
+func test_squad_remove_disabled_at_min_players() -> void:
+	var draft := _edit()
+	_tap("step:4")
+	while draft.club["players"].size() > CustomClubPlayers.MIN_PLAYERS + 1:
+		draft.remove_player(0)
+	shell.wizard_flow.refresh()
+	_tap("player:0")
+	var insp := shell.wizard.inspector_form
+	var remove_door := insp.doors["act:remove"] as Button
+	assert_false(remove_door.disabled, "REMOVE disabled above 18 players")
+	shell.click(remove_door.get_global_rect().get_center())
+	assert_eq(draft.club["players"].size(), CustomClubPlayers.MIN_PLAYERS, "REMOVE failed above 18")
+	assert_eq(draft.player, -1, "REMOVE kept the inspector open")
+	shell.wizard_flow.refresh()
+	_tap("player:0")
+	remove_door = insp.doors["act:remove"] as Button
+	assert_true(remove_door.disabled, "REMOVE stayed enabled at 18")
+	assert_false(_row(insp.rows, "Minimum 18 players").is_empty(), "no minimum note at 18")
+	shell.click(remove_door.get_global_rect().get_center())
+	assert_eq(draft.club["players"].size(), CustomClubPlayers.MIN_PLAYERS,
+		"disabled REMOVE removed a player")
+
+
+func test_squad_wide_resize_transitions_between_two_pane_and_mobile() -> void:
+	var draft := _edit()
+	_tap("step:4")
+	var wizard := shell.wizard
+	_tap("player:0")
+	assert_eq(draft.player, 0, "desktop player select failed")
+	assert_true(wizard.form.visible, "desktop roster hidden after selecting")
+	assert_true(wizard.inspector_form.visible, "desktop inspector hidden after selecting")
+	shell.size = Vector2(411, 914)
+	shell.touch = true
+	shell.nav.relayout()
+	assert_false(wizard.wide_layout(), "resize to phone kept wide layout")
+	assert_false(wizard._pane.visible, "resize to phone kept the pane")
+	assert_false(wizard.form.visible, "resize to phone kept the roster over the inspector")
+	assert_true(wizard.inspector_form.visible, "resize to phone hid the inspector")
+	assert_eq(draft.player, 0, "resize lost the selected player")
+	assert_eq((wizard.inspector_form.doors["act:close"] as Button).text, "‹ BACK TO SQUAD",
+		"resize kept the desktop close label")
+	shell.size = DESK
+	shell.touch = false
+	shell.nav.relayout()
+	assert_true(wizard.wide_layout(), "resize back to desk lost wide layout")
+	assert_true(wizard._pane.visible, "resize back to desk hid the pane")
+	assert_true(wizard.form.visible, "resize back to desk hid the roster")
+	assert_true(wizard.inspector_form.visible, "resize back to desk hid the inspector")
+	assert_eq(draft.player, 0, "resize back lost the selected player")
+	assert_eq((wizard.inspector_form.doors["act:close"] as Button).text, "CLOSE",
+		"resize back kept the mobile back label")
 
 
 func test_review_saves_and_leaving_dirty_asks_to_discard() -> void:
@@ -355,11 +933,7 @@ func test_every_step_keeps_doors_tappable_on_phones() -> void:
 				assert_gte(r.position.x, -0.5, "%s starts off-screen" % where)
 				assert_lte(r.end.x, vp.x + 0.5, "%s runs off the right" % where)
 		CustomClubActions.go(draft, 4)
-		draft.player = 0
-		shell.wizard_flow.refresh()
-		_tap("edit:players/0/name")
-		assert_eq(draft.focus, "players/0/name", "a phone tap did not focus")
-		draft.focus = ""
+		draft.player = -1
 		shell.wizard_flow.refresh()
 		var mid := shell.wizard.form.get_global_rect().get_center()
 		var wheel := InputEventMouseButton.new()
@@ -367,6 +941,12 @@ func test_every_step_keeps_doors_tappable_on_phones() -> void:
 		wheel.pressed = true
 		shell.handle_input(wheel, mid)
 		assert_gt(shell.wizard.form.scroll, 0.0, "the wheel did not scroll the squad")
+		draft.player = 0
+		shell.wizard_flow.refresh()
+		_tap("edit:players/0/name")
+		assert_eq(draft.focus, "players/0/name", "a phone tap did not focus")
+		draft.focus = ""
+		shell.wizard_flow.refresh()
 		shell.wizard_flow.press("back")
 
 
@@ -392,6 +972,10 @@ func test_draft_helpers_guard_bad_paths_and_squad_bounds() -> void:
 	assert_false(draft.type_text("x".repeat(CustomClubDraft.MAX_TEXT)), "the text cap was ignored")
 	assert_false(CustomClubActions.apply(draft, [], "nonsense"), "a bad id applied")
 	assert_false(CustomClubActions.apply(draft, [], "act:nonsense"), "a bad act applied")
+	CustomClubActions.apply(draft, [], "act:filter=NOPE")
+	assert_eq(draft.squad_filter, "ALL", "a bad filter applied")
+	CustomClubActions.apply(draft, [], "act:sort=NOPE")
+	assert_eq(draft.squad_sort, "", "a bad sort applied")
 	CustomClubActions.pick(draft, "no-equals")
 	CustomClubActions.bump(draft, {}, 1)
 	CustomClubActions.track(draft, {}, 0.5)

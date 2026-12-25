@@ -23,6 +23,7 @@ static func apply(draft: CustomClubDraft, rows: Array, id: String) -> bool:
 		go(draft, int(arg))
 	elif verb == "player":
 		draft.player = -1 if draft.player == int(arg) else int(arg)
+		draft.show_subs = false
 	elif verb == "prev" or verb == "next":
 		cycle(draft, find(rows, arg), 1 if verb == "next" else -1)
 	elif verb == "dec" or verb == "inc":
@@ -40,6 +41,7 @@ static func go(draft: CustomClubDraft, index: int) -> void:
 	draft.step = clampi(index, 0, draft.steps().size() - 1)
 	draft.focus = ""
 	draft.player = -1
+	draft.show_subs = false
 
 
 static func cycle(draft: CustomClubDraft, row: Dictionary, delta: int) -> void:
@@ -101,15 +103,18 @@ static func act(draft: CustomClubDraft, arg: String) -> bool:
 	elif arg == "auto":
 		draft.set_auto_colours(draft.club["colours"].has("dark"))
 	elif arg == "regen":
-		draft.regenerate()
-	elif arg == "shuffle":
-		draft.shuffle(randi() % 100000)
+		draft.reroll_seed()
+	elif arg.begins_with("filter="):
+		CustomClubSquadTable.set_filter(draft, arg.substr(7))
+	elif arg.begins_with("sort="):
+		CustomClubSquadTable.sort_by(draft, arg.substr(5))
 	elif arg == "add":
 		draft.add_player()
 	elif arg == "remove":
 		draft.remove_player(draft.player)
-	elif arg == "done":
+	elif arg == "close" or arg == "done":
 		draft.player = -1
+		draft.show_subs = false
 	elif arg == "subs":
 		draft.show_subs = not draft.show_subs
 	else:

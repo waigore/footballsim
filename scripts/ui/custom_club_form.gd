@@ -4,7 +4,7 @@ extends Control
 const ROW_H := 44.0
 const GAP := 8.0
 const LABEL_SHARE := 0.34
-const NARROW := 440.0
+const NARROW := 420.0
 const CAPTION_H := 22.0
 const SEG_MIN := 116.0
 const NUDGE_W := 44.0
@@ -145,6 +145,9 @@ func _fill(holder: Control, row: Dictionary) -> void:
 		door.setup(str(row["label"]), DoorButton.DANGER if bool(row.get("danger", false)) \
 			else DoorButton.PLAIN)
 		door.add_theme_font_size_override("font_size", 13)
+		if bool(row.get("disabled", false)):
+			door.disabled = true
+			door.modulate.a = 0.45
 		holder.add_child(door)
 		doors[str(row["id"])] = door
 
@@ -164,7 +167,8 @@ func row_height(row: Dictionary, wide: float) -> float:
 		var count: int = row["options"].size()
 		var lines := ceili(float(count) / float(per_line_segments(wide)))
 		return CAPTION_H + float(lines) * (ROW_H + GAP) - GAP
-	if kind == "summary" or kind == "seed_row" or kind == "actions_row":
+	if kind in ["summary", "actions_row", "filter_row", "column_header", "player_row",
+			"inspector_head"]:
 		return ROW_H
 	if LABELLED.has(kind) and narrow():
 		return CAPTION_H + ROW_H
@@ -337,7 +341,9 @@ func button_at(p: Vector2) -> String:
 		return ""
 	for id in doors.keys():
 		var node := doors[id] as Control
-		if not node.visible or not node.get_global_rect().has_point(p):
+		if not node.visible or node is BaseButton and (node as BaseButton).disabled:
+			continue
+		if not node.get_global_rect().has_point(p):
 			continue
 		if _scroll_clip.is_ancestor_of(node) \
 				and not _scroll_clip.get_global_rect().has_point(p):
@@ -360,7 +366,9 @@ func visible_doors() -> Array:
 	var out: Array = []
 	for id in doors.keys():
 		var node := doors[id] as Control
-		var visible := get_global_rect().encloses(node.get_global_rect())
+		if node is BaseButton and (node as BaseButton).disabled:
+			continue
+		var visible := node.visible and get_global_rect().encloses(node.get_global_rect())
 		if _scroll_clip.is_ancestor_of(node):
 			visible = _scroll_clip.get_global_rect().encloses(node.get_global_rect())
 		if visible:

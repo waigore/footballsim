@@ -20,7 +20,7 @@ static func rows(draft: CustomClubDraft) -> Array:
 static func frame(draft: CustomClubDraft) -> Array:
 	var names := draft.steps()
 	var out: Array = [head("%d · %s" % [draft.step + 1, str(names[draft.step]).to_upper()])]
-	if draft.step < names.size() - 1:
+	if draft.step < names.size() - 1 and draft.step != 4:
 		for line in draft.errors_for(draft.step):
 			out.append(note(str(line), &"danger"))
 	if draft.step == 4:
