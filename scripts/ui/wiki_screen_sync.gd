@@ -93,6 +93,7 @@ func tick(d: float) -> void:
 		screen.body.mouse = screen.mouse
 		screen.body.position = box.position
 		screen.body.size = box.size
+		screen.body.clamp_scroll()
 		var band: Rect2 = WikiHeader.strip_band(screen.design_vp(), screen.touch)
 		if screen.strip.stale(screen.page_data, band.size.x, band.size.y):
 			screen.strip.rebuild(screen.page_data, screen.f_bold, band.size.x, band.size.y)

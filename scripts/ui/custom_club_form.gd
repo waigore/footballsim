@@ -21,6 +21,20 @@ var scroll := 0.0
 var _content_h := 0.0
 var _hover := ""
 
+var content_height: float:
+	get:
+		return ChromeRhythm.scroll_extent(_content_h, size.y)
+
+var scroll_metrics: Dictionary:
+	get:
+		return {
+			"name": "CustomClubForm",
+			"axes": {
+				"v": {"raw": _content_h, "view": size.y, "extent": content_height,
+					"max": max_scroll()},
+			},
+		}
+
 
 func _init() -> void:
 	name = "Form"
@@ -184,6 +198,7 @@ static func per_line_segments(wide: float) -> int:
 func settle() -> void:
 	var wide := size.x
 	var y := 0.0
+	var bottom := 0.0
 	for i in range(rows.size()):
 		var holder := get_child(i) as Control
 		var tall := row_height(rows[i] as Dictionary, wide)
@@ -191,8 +206,9 @@ func settle() -> void:
 		holder.position = Vector2(0.0, y)
 		holder.size = Vector2(wide, tall)
 		_lay_row(holder, rows[i] as Dictionary, wide, tall)
+		bottom = maxf(bottom, y + tall)
 		y += tall + GAP
-	_content_h = y
+	_content_h = bottom
 	scroll = clampf(scroll, 0.0, max_scroll())
 	_shift()
 
@@ -263,7 +279,7 @@ static func _lay_field(panel: Control) -> void:
 
 
 func max_scroll() -> float:
-	return maxf(_content_h - size.y, 0.0)
+	return maxf(content_height - size.y, 0.0)
 
 
 func scroll_by(dy: float) -> void:

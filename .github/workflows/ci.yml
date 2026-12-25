@@ -138,6 +138,12 @@ jobs:
       - name: Lint sticky column heads and the MORE BELOW cue
         run: python tools/lint/lint_sticky_heads.py
 
+      - name: Prove the scroll end-pad rules catch their samples
+        run: python tools/lint/lint_scroll_pad.py --self-test
+
+      - name: Lint scrolling bodies for the shared end pad
+        run: python tools/lint/lint_scroll_pad.py
+
       - name: Verify the shipped seed's id shapes
         run: python tools/seed/seed.py pl-snapshot verify
 

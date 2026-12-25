@@ -27,7 +27,8 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 			var rect: Rect2 = zone["rect"]
 			names.add_player(Rect2(rect.position + Vector2(0.0, HEADER), rect.size),
 				str(zone["player_id"]))
-	items.append({"id": "", "kind": "extent", "rect": Rect2(24.0, HEADER, vp.x - 48.0, height)})
+	items.append({"id": "", "kind": "extent",
+		"rect": Rect2(24.0, HEADER + LeaguePodiumBody.TOP_PAD, vp.x - 48.0, height)})
 	var zones: Array = []
 	for zone in body.club_zones:
 		var rect: Rect2 = zone["rect"]

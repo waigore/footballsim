@@ -446,6 +446,13 @@ static func check_scroll_surface(screen_id: String, locator: String, surface: Di
 			out.append(make_finding(
 				screen_id, "scroll_cue_stuck", locator,
 				"scroll cue remained visible at the bottom of the panel"))
+		if surface.has("end_clear_v"):
+			var clear_v := float(surface.get("end_clear_v", 0.0))
+			if absf(clear_v - ChromeRhythm.SCROLL_END_PAD) > 0.5:
+				out.append(make_finding(
+					screen_id, "scroll_end_gap", locator,
+					"at maximum scroll the last item cleared the body edge by %.1f, expected %.1f"
+					% [clear_v, ChromeRhythm.SCROLL_END_PAD]))
 	if overflow_h:
 		if not bool(surface.get("can_scroll_h", false)):
 			out.append(make_finding(
@@ -457,6 +464,67 @@ static func check_scroll_surface(screen_id: String, locator: String, surface: Di
 				"horizontal scroll input moved offset by %.1f (< %.1f)" % [
 					float(surface.get("moved_h", 0.0)), SCROLL_DELTA_MIN]))
 	return out
+
+
+static func check_scroll_end_gap(screen_id: String, root_control: Control) -> Array:
+	var out: Array = []
+	if root_control == null:
+		return out
+	var bodies: Array = []
+	_collect_scroll_bodies(root_control, bodies)
+	for body in bodies:
+		var metrics: Dictionary = body.get("scroll_metrics")
+		var body_name := str(metrics.get("name", "ScrollBody"))
+		var axes: Dictionary = metrics.get("axes", {})
+		for axis in ["v", "h"]:
+			if not axes.has(axis):
+				continue
+			var axis_data: Dictionary = axes[axis]
+			var raw := float(axis_data.get("raw", 0.0))
+			var view := float(axis_data.get("view", 0.0))
+			var extent := float(axis_data.get("extent", 0.0))
+			var max_val := float(axis_data.get("max", 0.0))
+			if view <= 0.0:
+				continue
+			var locator := "%s:%s" % [body_name, axis]
+			if raw > view + 0.01:
+				var gap := extent - raw
+				if absf(gap - ChromeRhythm.SCROLL_END_PAD) > 0.05:
+					out.append(make_finding(screen_id, "scroll_end_gap", locator,
+						"overflowing %s axis trailing extent is %.1f past raw %.1f, expected %.1f"
+						% [axis, gap, raw, ChromeRhythm.SCROLL_END_PAD]))
+				var expected_max := maxf(0.0, extent - view)
+				if absf(max_val - expected_max) > 0.5:
+					out.append(make_finding(screen_id, "scroll_end_range", locator,
+						"overflowing %s axis max scroll %.1f, expected %.1f"
+						% [axis, max_val, expected_max]))
+			else:
+				if max_val > 0.01:
+					out.append(make_finding(screen_id, "scroll_end_overflow", locator,
+						"fitting %s axis still scrolls by %.1f" % [axis, max_val]))
+				if extent - raw > 0.05:
+					out.append(make_finding(screen_id, "scroll_end_extra", locator,
+						"fitting %s axis added %.1f trailing extent" % [axis, extent - raw]))
+	return out
+
+
+static func _collect_scroll_bodies(node: Node, out: Array) -> void:
+	if node is Control and not (node as Control).is_visible_in_tree():
+		return
+	if node is Control and _has_scroll_metrics(node):
+		var ctrl := node as Control
+		var metrics: Dictionary = node.get("scroll_metrics")
+		if not metrics.is_empty() and ctrl.size.x > 0.0 and ctrl.size.y > 0.0:
+			out.append(node)
+	for child in node.get_children():
+		_collect_scroll_bodies(child, out)
+
+
+static func _has_scroll_metrics(node: Node) -> bool:
+	for prop in node.get_property_list():
+		if str(prop.get("name", "")) == "scroll_metrics":
+			return true
+	return false
 
 
 static func check_clipped_controls(screen_id: String, doors: Array, bounds: Rect2,
