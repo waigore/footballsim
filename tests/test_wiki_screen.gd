@@ -666,6 +666,32 @@ func test_the_wiki_scrollbar_thumb_tracks_the_padded_extent() -> void:
 	body.queue_free()
 
 
+func test_the_player_page_refreshes_palette_on_a_data_change() -> void:
+	var player_id := TestSquad.id_of("ENG-MUN1", "B. Fernandes")
+	var original := str(PLDatabase.row(
+		"SELECT club_id FROM player WHERE id = ?;", [player_id]).get("club_id", ""))
+	wiki.ui_scale = 1.0
+	wiki.touch = false
+	wiki.open(WikiModel.PLAYER, player_id)
+	await get_tree().process_frame
+	var before: Dictionary = wiki.page_data.get("palette", {})
+	PLDatabase.execute("UPDATE player SET club_id = ? WHERE id = ?;", ["ENG-CHE1", player_id])
+	PLDatabase.invalidate_caches()
+	PLRepository.shared().invalidate()
+	wiki.state.changed.emit("data")
+	await get_tree().process_frame
+	var after: Dictionary = wiki.page_data.get("palette", {})
+	PLDatabase.execute("UPDATE player SET club_id = ? WHERE id = ?;", [original, player_id])
+	PLDatabase.invalidate_caches()
+	PLRepository.shared().invalidate()
+	wiki.close()
+	assert_eq(before, WikiClubPalette.from_club(WikiModel.repo().club(original)),
+		"the player page did not open on his club palette")
+	assert_eq(after, WikiClubPalette.from_club(WikiModel.repo().club("ENG-CHE1")),
+		"the data change did not refresh the player palette")
+	assert_ne(after.get("bar"), before.get("bar"), "the refreshed player page kept the old accent")
+
+
 class _ClearScreen:
 	extends Control
 	var ffp_clear: WikiFfpClear = null

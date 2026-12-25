@@ -794,6 +794,10 @@ func test_the_manager_page_falls_back_to_the_snapshot_profile() -> void:
 	for block in page.get("blocks", []):
 		kinds[str(block.get("k", ""))] = true
 	assert_true(kinds.has("bars") or kinds.has("note"), "the fallback page lost its persona row")
+	assert_eq(page.get("palette", {}), WikiClubPalette.from_club(WikiModel.repo().club(club_id)),
+		"the fallback page should match its club palette")
+	assert_true(bool((page.get("palette", {}) as Dictionary).get("themed", false)),
+		"the fallback page should be themed")
 
 
 func test_the_jobs_module_reports_its_own_speed() -> void:
@@ -823,3 +827,66 @@ func test_every_job_mode_builds_through_the_mode_table() -> void:
 		var view: Dictionary = LeagueView.build(fake)
 		assert_false(view.is_empty(), "%s built no view" % mode)
 		assert_eq(str(view.get("screen", "")), mode, "%s view named another mode" % mode)
+
+
+func test_manager_palette_follows_seat_caretaker_and_unseated_states() -> void:
+	var season := _fresh("manager_palette")
+	var club_id := _club(season, 4)
+	var date := str(season.save.current_date())
+	var manager_id := str(JobSeat.row(club_id).get("manager_id", ""))
+	var club_pal := WikiClubPalette.from_club(WikiModel.repo().club(club_id))
+	var seated := WikiManager.page(manager_id)
+	JobAppoint.sack(season.save, club_id, date, "performance")
+	var caretaker_id := str(JobSeat.row(club_id).get("caretaker_id", ""))
+	var caretaker := WikiManager.page(caretaker_id)
+	var unemployed := WikiManager.page(manager_id)
+	JobPeople.set_status(manager_id, "retired", date)
+	var retired := WikiManager.page(manager_id)
+	assert_eq(seated.get("palette", {}), club_pal, "seated manager should match his club palette")
+	assert_true(bool((seated.get("palette", {}) as Dictionary).get("themed", false)),
+		"seated manager should be themed")
+	assert_eq(caretaker.get("palette", {}), club_pal, "caretaker should match the seated club palette")
+	assert_true(bool((caretaker.get("palette", {}) as Dictionary).get("themed", false)),
+		"caretaker should be themed")
+	assert_eq(unemployed.get("palette", {}), WikiClubPalette.neutral(),
+		"an unemployed manager should use the neutral palette")
+	assert_false(bool((unemployed.get("palette", {}) as Dictionary).get("themed", true)),
+		"an unemployed manager should not be themed")
+	assert_eq(retired.get("palette", {}), WikiClubPalette.neutral(),
+		"a retired manager should use the neutral palette")
+	assert_false(bool((retired.get("palette", {}) as Dictionary).get("themed", true)),
+		"a retired manager should not be themed")
+
+
+func test_manager_palette_follows_a_move_and_refreshes_on_a_data_change() -> void:
+	var season := _fresh("manager_refresh")
+	var source := _club(season, 0)
+	var target := _club(season, 2)
+	var date := str(season.save.current_date())
+	var manager_id := str(JobSeat.row(source).get("manager_id", ""))
+	var source_pal := WikiClubPalette.from_club(WikiModel.repo().club(source))
+	var target_pal := WikiClubPalette.from_club(WikiModel.repo().club(target))
+	var wiki := Control.new()
+	wiki.set_script(load("res://scripts/ui/wiki_screen.gd"))
+	wiki.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(wiki)
+	await get_tree().process_frame
+	wiki.ui_scale = 3.0
+	wiki.touch = false
+	wiki.open(WikiModel.MANAGER, manager_id)
+	await get_tree().process_frame
+	var before: Dictionary = wiki.page_data.get("palette", {})
+	JobAppoint.sack(season.save, target, date, "performance")
+	JobAppoint.appoint(season.save, target, manager_id, date, {"god": true})
+	wiki.body.scroll_to(minf(120.0, wiki.body.max_scroll()))
+	var scrolled: float = wiki.body.scroll
+	wiki.state.changed.emit("data")
+	await get_tree().process_frame
+	var after: Dictionary = wiki.page_data.get("palette", {})
+	var kept_scroll: float = wiki.body.scroll
+	wiki.queue_free()
+	assert_eq(before, source_pal, "the manager page did not open on the source club palette")
+	assert_eq(after, target_pal, "the data change did not refresh the manager palette")
+	assert_ne(after.get("bar"), before.get("bar"), "the refreshed manager page kept the old accent")
+	assert_almost_eq(kept_scroll, scrolled, 0.5,
+		"the live manager refresh jumped the scroll position")
