@@ -369,12 +369,72 @@ func test_a_scrolling_body_leaves_bottom_padding_below_its_last_item() -> void:
 		var rect: Rect2 = item["rect"]
 		last_bottom = maxf(last_bottom, rect.end.y)
 	body.scroll_to(body.max_scroll())
-	assert_lte(last_bottom - body.scroll,
-		body.position.y + body.size.y - LeagueBody.BOTTOM_PAD + 0.5,
-		"the scrolled last item lacks bottom padding")
+	assert_almost_eq(last_bottom - body.scroll,
+		body.position.y + body.size.y - 24.0, 0.01,
+		"the scrolled last item lacks the exact bottom gap")
 	body.free()
 	var short_body := LeagueBody.new()
 	var short_items := [{"id": "only", "rect": Rect2(24.0, LeagueBody.TOP + 10.0, 200.0, 40.0)}]
 	short_body.set_sheet(short_items, Vector2(1280, 720), true, 0.0)
 	assert_eq(short_body.max_scroll(), 0.0, "a short sheet started scrolling")
 	short_body.free()
+
+
+func test_a_short_or_exact_fit_sheet_does_not_scroll_or_pad() -> void:
+	var vp := Vector2(1280, 720)
+	var raw := vp.y - LeagueChrome.HEADER
+	var body := LeagueBody.new()
+	var items := [{"id": "only", "rect": Rect2(24.0, LeagueChrome.HEADER, 200.0, raw)}]
+	body.set_sheet(items, vp, true, 0.0)
+	assert_almost_eq(body.content_height, raw, 0.01, "an exact-fit sheet added trailing pad")
+	assert_eq(body.max_scroll(), 0.0, "an exact-fit sheet started scrolling")
+	body.free()
+	var short_body := LeagueBody.new()
+	var short_items := [{"id": "only", "rect": Rect2(24.0, LeagueChrome.HEADER + 10.0, 200.0, 40.0)}]
+	short_body.set_sheet(short_items, vp, true, 0.0)
+	assert_almost_eq(short_body.content_height, 50.0, 0.01, "a short sheet added trailing pad")
+	assert_eq(short_body.max_scroll(), 0.0, "a short sheet started scrolling")
+	short_body.free()
+
+
+func test_horizontal_overflow_leaves_one_exact_gap_and_a_fitting_edge_does_not_scroll() -> void:
+	var vp := Vector2(500.0, 900.0)
+	var right := 700.0
+	var body := LeagueBody.new()
+	body.set_sheet([{"id": "wide", "rect": Rect2(24.0, LeagueChrome.HEADER, right - 24.0, 40.0)}],
+		vp, true, 0.0)
+	assert_gt(body.max_hscroll(), 0.0, "a wide row did not offer a sideways pan")
+	assert_almost_eq(body.content_width - right, 24.0, 0.01,
+		"the wide sheet did not leave exactly one horizontal end gap")
+	body.hscroll_to(body.max_hscroll())
+	assert_almost_eq(right - body.hscroll, body.size.x - 24.0, 0.01,
+		"the pan did not reveal the full 24-unit right gap")
+	body.free()
+	var near := LeagueBody.new()
+	var edge := vp.x - 24.0
+	near.set_sheet([{"id": "near", "rect": Rect2(24.0, LeagueChrome.HEADER, edge - 24.0, 40.0)}],
+		vp, true, 0.0)
+	assert_eq(near.max_hscroll(), 0.0, "a fitting right edge falsely scrolled sideways")
+	assert_almost_eq(near.content_width, edge, 0.01, "a fitting right edge gained trailing pad")
+	near.free()
+
+
+func test_more_below_hides_at_the_padded_end_and_overflow_keeps_one_gap() -> void:
+	var vp := Vector2(913, 411)
+	var items: Array = LeagueStartSheet.new().wizard_layout(vp,
+		{"name": "S", "competitions": ["PL"], "calendar_mode": "generated",
+			"advance_mode": "fixture_days", "touch": true})
+	var body := _wizard_body(items, vp)
+	body.cue = true
+	var raw := LeagueBody.TOP
+	for item in items:
+		if LeagueBody.pins(item):
+			continue
+		raw = maxf(raw, (item["rect"] as Rect2).end.y)
+	raw -= LeagueBody.TOP
+	assert_almost_eq(body.content_height - raw, 24.0, 0.01,
+		"an overflowing sheet stacked or lost its trailing gap")
+	assert_true(body.more_below(), "the overflowing sheet hid MORE BELOW at the top")
+	body.scroll_to(body.max_scroll())
+	assert_false(body.more_below(), "MORE BELOW survived the padded end")
+	body.free()
