@@ -46,6 +46,21 @@ static func chains() -> Dictionary:
 	return _current()["chains"]
 
 
+static var _shipped: Array = []
+
+
+static func shipped() -> Array:
+	if _shipped.is_empty():
+		for country in BUILT_IN.keys():
+			_shipped.append_array(BUILT_IN[country] as Array)
+	return _shipped.duplicate()
+
+
+static func is_shipped(competition_id: String) -> bool:
+	shipped()
+	return _shipped.has(competition_id)
+
+
 static func index() -> Dictionary:
 	return _current()["index"]
 

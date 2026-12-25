@@ -831,7 +831,7 @@ func test_the_czech_tier_templates_and_projection_are_shipped() -> void:
 		"Chance Národní Liga bracket changed")
 	assert_true(bool(cz2.get("h2h_tiebreak", false)),
 		"Chance Národní Liga template lost head-to-head")
-	assert_true(CompetitionProjection.DOMESTIC.has("CZ1"),
-		"Chance Liga is not in the domestic projection")
-	assert_true(CompetitionProjection.DOMESTIC.has("CZ2"),
-		"Chance Národní Liga is not in the domestic projection")
+	assert_true(LeaguePyramidLinks.is_shipped("CZ1"),
+		"Chance Liga is not a shipped tier")
+	assert_true(LeaguePyramidLinks.is_shipped("CZ2"),
+		"Chance Národní Liga is not a shipped tier")
