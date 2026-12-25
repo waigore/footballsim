@@ -3,9 +3,6 @@ extends RefCounted
 
 const PALETTE := ["#c8102e", "#e03a3e", "#f47a20", "#fdb913", "#ffffff", "#d9d9d6",
 	"#141a1f", "#1d428a", "#6cabdd", "#00a650", "#1f7a4c", "#7a263a", "#5a2d82"]
-const LEVER_TEXT := {"mentality": "Mentality", "press": "Press", "formation": "Formation",
-	"width": "Width", "tempo": "Tempo", "line": "Line", "set_piece": "Set pieces",
-	"time_wasting": "Time wasting", "press_trigger": "Press trigger", "marking": "Marking"}
 static var _codes: Array = []
 
 
@@ -111,11 +108,11 @@ static func stepper(draft: CustomClubDraft, path: String, label: String, low: in
 
 
 static func slider(path: String, label: String, value: float, low: float = 0.0,
-		high: float = 1.0) -> Dictionary:
+		high: float = 1.0, low_text: String = "", high_text: String = "") -> Dictionary:
 	var unit := clampf((value - low) / maxf(high - low, 0.001), 0.0, 1.0)
 	var shown: String = "%d" % roundi(value) if high > 1.0 else "%.2f" % value
 	return {"kind": "slider", "path": path, "label": label, "unit": unit, "value": shown,
-		"low": low, "high": high}
+		"low": low, "high": high, "low_text": low_text, "high_text": high_text}
 
 
 static func toggle(id: String, label: String, on: bool) -> Dictionary:
@@ -206,6 +203,8 @@ static func _style(draft: CustomClubDraft) -> Array:
 static func _manager(draft: CustomClubDraft) -> Array:
 	var raw := draft.text_of("manager/nation")
 	var shown := raw if draft.focus == "manager/nation" else MarketNationalities.label(raw)
+	var manager: Dictionary = draft.club.get("manager", {}) if draft.club.get("manager") is Dictionary \
+		else {}
 	var out: Array = [text(draft, "manager/name", "Name"),
 		cycle(draft, "manager/nation", "Nation", nation_codes(), shown),
 		{"kind": "date", "path": "manager/date_of_birth", "label": "Date of birth",
@@ -215,20 +214,33 @@ static func _manager(draft: CustomClubDraft) -> Array:
 			"expanded": draft.date_open, "year_focused": draft.date_year_focus,
 			"year_text": draft.date_year_text, "min_year": 1900, "max_year": 2008,
 			"show_age": true, "ref_date": CustomClubSquad.REFERENCE_DATE}]
+	var active := ManagerProfileCopy.preset_match(manager)
 	var options: Array = []
 	for id in CustomClubPresets.ORDER:
-		options.append(option("act:manager=" + str(id), CustomClubPresets.label(str(id)), false))
+		options.append(option("act:manager=" + str(id), CustomClubPresets.label(str(id)),
+			str(id) == active))
 	out.append(segments("Personality preset", options))
+	out.append(note(ManagerProfileCopy.explain("personality")))
+	var status := ManagerProfileCopy.preset_status(manager)
+	out.append(note(str(status["text"]), status["tone"]))
 	out.append(picks(draft, "manager/mentality", "Mentality", CustomClubSchema.MENTALITIES))
+	out.append(note(ManagerProfileCopy.explain("mentality")))
 	var levers: Array = draft.read("manager/levers") if draft.read("manager/levers") is Array else []
 	var chips: Array = []
 	for lever in CustomClubSchema.LEVERS:
-		chips.append(option("act:lever=" + str(lever), str(LEVER_TEXT[lever]), levers.has(lever)))
+		chips.append(option("act:lever=" + str(lever), ManagerProfileCopy.lever_label(str(lever)),
+			levers.has(lever)))
 	out.append(segments("Levers", chips))
+	out.append(note(ManagerProfileCopy.explain("levers")))
+	for line in ManagerProfileCopy.lever_guide(levers):
+		out.append(note(str(line["text"]), line["tone"]))
 	for key in CustomClubSchema.PERSONALITY_KEYS:
+		var ends: Array = ManagerProfileCopy.slider_ends(str(key))
 		out.append(slider("manager/" + key, str(key).replace("_", " ").capitalize(),
-			float(draft.read("manager/" + key))))
+			float(draft.read("manager/" + key)), 0.0, 1.0, str(ends[0]), str(ends[1])))
+		out.append(note(ManagerProfileCopy.slider_note(str(key), manager)))
 	out.append(text(draft, "manager/trait", "Trait"))
+	out.append(note(ManagerProfileCopy.explain("trait")))
 	return out
 
 
