@@ -984,10 +984,10 @@ func test_custom_competition_slot_finance_overrides_seed_the_slot() -> void:
 	assert_true(written["ok"], str(written["errors"]))
 	var season = TestCustomCompetitionFixture._create("Finance Custom", ["NL"], false, [],
 		[], [str(doc["id"])])
-	assert_not_null(season, LeagueSave.last_error)
+	assert_not_null(season, TestCustomClubFixture.last_error())
 	if season != null:
 		var slot := str((doc["participants"][0] as Dictionary)["custom_club_id"])
-		var finance := MarketFinance.club(slot)
+		var finance := TestCustomClubFixture.finance(slot)
 		assert_eq(int(finance["cash"]), 123456789)
 		assert_eq(int(finance["reputation"]), 77)
 		season.close()

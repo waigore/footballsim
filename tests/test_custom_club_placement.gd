@@ -207,7 +207,6 @@ func test_placement_finance_overrides_seed_the_slot() -> void:
 	var original_path: String = str(save.path)
 	var extra := TestCustomClubFixture.create("Override Place", 19, ["PL"])
 	assert_not_null(extra)
-	assert_true(bool(MarketFinance.bootstrap(extra).get("ok", false)), "finance bootstrap failed")
 	var res := CustomClubRewrite.apply(extra, [{"slot_id": SLOT_A,
 		"custom_club_id": str(club_a["id"]),
 		"finance_overrides": {"cash": 123456789, "reputation": 77,
@@ -216,14 +215,15 @@ func test_placement_finance_overrides_seed_the_slot() -> void:
 	var money: Dictionary = (res["plan"][0] as Dictionary)["finances"]
 	assert_eq(int(money["cash"]), 123456789)
 	assert_eq(int(money["reputation"]), 77)
-	assert_true(CustomClubStaff.settle(extra, res["plan"]))
+	var seeded := SeasonBootstrap.seed_save(extra, res["plan"])
+	assert_true(bool(seeded.get("ok", false)), str(seeded))
 	var finance := TestCustomClubFixture.finance(SLOT_A)
 	assert_eq(int(finance["cash"]), 123456789)
 	assert_eq(int(finance["reputation"]), 77)
 	extra.close()
-	LeagueSave.current = null
-	save = LeagueSaveBoot.open(original_path)
-	assert_not_null(save, LeagueSave.last_error)
+	TestCustomClubFixture.adopt(null)
+	save = TestCustomClubFixture.reopen(original_path)
+	assert_not_null(save, TestCustomClubFixture.last_error())
 	if save != null:
 		TestCustomClubFixture.adopt(save)
 
