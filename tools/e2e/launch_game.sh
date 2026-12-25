@@ -5,7 +5,9 @@
 # Usage:
 #   tools/e2e/launch_game.sh                 # launch (keep existing instance)
 #   tools/e2e/launch_game.sh --restart       # quit existing, then launch
-#   tools/e2e/launch_game.sh --clear-cache   # wipe userdata + .godot, reimport, launch
+#   tools/e2e/launch_game.sh --clear-saves   # wipe saves/ only (keep custom data), launch
+#   tools/e2e/launch_game.sh --clear-cache   # wipe cache/ + .godot, reimport, launch
+#   tools/e2e/launch_game.sh --clear-all     # wipe all userdata + .godot, reimport, launch
 #   tools/e2e/launch_game.sh -- --home=ARS --away=LIV
 #
 # Env overrides: GODOT_APP, GODOT_BIN
@@ -18,14 +20,18 @@ USERDATA="${HOME}/Library/Application Support/Godot/app_userdata/Football Sim"
 LOG="${TMPDIR:-/tmp}/footballsim-launch.log"
 PIDFILE="${TMPDIR:-/tmp}/footballsim-launch.pid"
 
-CLEAR=0
+CLEAR_ALL=0
+CLEAR_CACHE=0
+CLEAR_SAVES=0
 REIMPORT=0
 RESTART=0
 EXTRA=()
 
 while [[ $# -gt 0 ]]; do
 	case "$1" in
-		--clear-cache) CLEAR=1; REIMPORT=1; RESTART=1; shift ;;
+		--clear-all) CLEAR_ALL=1; REIMPORT=1; RESTART=1; shift ;;
+		--clear-cache) CLEAR_CACHE=1; REIMPORT=1; RESTART=1; shift ;;
+		--clear-saves) CLEAR_SAVES=1; RESTART=1; shift ;;
 		--reimport) REIMPORT=1; shift ;;
 		--restart) RESTART=1; shift ;;
 		--) shift; EXTRA+=("$@"); break ;;
@@ -78,13 +84,21 @@ kill_existing() {
 	fi
 }
 
-if [[ "$CLEAR" -eq 1 ]]; then
-	echo "clearing userdata + .godot"
-	rm -rf "$USERDATA" "$ROOT/.godot"
-fi
-
 if [[ "$RESTART" -eq 1 ]]; then
 	kill_existing
+fi
+
+if [[ "$CLEAR_ALL" -eq 1 ]]; then
+	echo "clearing all userdata + .godot"
+	rm -rf "$USERDATA" "$ROOT/.godot"
+else
+	if [[ "$CLEAR_CACHE" -eq 1 ]]; then
+		echo "clearing cache/ + .godot"
+		rm -rf "$USERDATA/cache" "$ROOT/.godot"
+	fi
+	if [[ "$CLEAR_SAVES" -eq 1 ]]; then
+		USERDATA_DIR="$USERDATA" "$ROOT/tools/e2e/clear_saves.sh"
+	fi
 fi
 
 if [[ "$REIMPORT" -eq 1 || ! -f "$ROOT/.godot/global_script_class_cache.cfg" ]]; then

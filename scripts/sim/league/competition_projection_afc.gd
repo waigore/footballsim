@@ -5,8 +5,6 @@ extends RefCounted
 const COUNTRY := "Australia"
 const CUP := "AUC"
 const ELIGIBLE := "AUS"
-const ELITE := "ACLE"
-const TWO := "ACL2"
 const TOP := 3
 const LEAGUE := "ALM"
 
@@ -22,16 +20,16 @@ static func entries(season: LeagueSeason, rows: Array) -> Dictionary:
 	var out: Dictionary = {}
 	var eligible := _eligible(rows)
 	if eligible.size() > 0:
-		out[eligible[0]] = CompetitionProjectionAsia.pick(ELITE, "LS", "LEAGUE STAGE",
-			"HIGHEST ELIGIBLE AUSTRALIAN CLUB")
+		out[eligible[0]] = CompetitionProjectionAsia.pick(LeagueAfc.ELITE, "LS",
+			"LEAGUE STAGE", "HIGHEST ELIGIBLE AUSTRALIAN CLUB")
 	if eligible.size() > 1:
-		out[eligible[1]] = CompetitionProjectionAsia.pick(ELITE, "PO", "PLAY-OFF",
-			"NEXT ELIGIBLE AUSTRALIAN CLUB")
+		out[eligible[1]] = CompetitionProjectionAsia.pick(LeagueAfc.ELITE, "PO",
+			"PLAY-OFF", "NEXT ELIGIBLE AUSTRALIAN CLUB")
 	var holder := two_holder(season, eligible)
 	if holder != "" and not out.has(holder):
 		var why := "AUSTRALIA CUP WINNER" if holder == cup_winner(season) \
 			else "PASSED DOWN THE LADDER"
-		out[holder] = CompetitionProjectionAsia.pick(TWO, "GS", "GROUP STAGE", why)
+		out[holder] = CompetitionProjectionAsia.pick(LeagueAfc.TWO, "GS", "GROUP STAGE", why)
 	return out
 
 

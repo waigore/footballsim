@@ -116,8 +116,23 @@ func test_the_heavy_pressure_exception_is_narrow() -> void:
 	assert_almost_eq(MatchPressurePlanning.pass_margin_for(0.0, true, "pass"),
 		MatchAIPlanning.PASS_FINAL_THIRD_MARGIN, 0.0001,
 		"the final third lost its flat pass bar")
-	assert_between(release, 0.90, 1.30,
+	assert_between(release, 0.25, 0.50,
 		"the pressure release threshold left the calibrated summed-pressure band")
+
+
+func test_one_pressing_defender_releases_the_ball_at_three_to_four_metres() -> void:
+	var release: float = MatchPressurePlanning.PRESSURE_RELEASE
+	for dist in [3.0, 4.0]:
+		var roster: Array = [_cadence_player(2, 1, Vector2(dist, 0.0))]
+		var pressure: float = MatchCadenceSheet.pressure_on(Vector2.ZERO, 0, roster)
+		assert_gte(pressure, release,
+			"a single defender at %.1f m did not trigger pressure release" % dist)
+		assert_almost_eq(MatchPressurePlanning.pass_margin_for(pressure, false, "pass"),
+			MatchAIPlanning.PASS_PRESSURE_MARGIN, 0.0001,
+			"a single defender at %.1f m did not lower the midfield pass bar" % dist)
+	var far: float = MatchCadenceSheet.pressure_on(Vector2.ZERO, 0,
+		[_cadence_player(2, 1, Vector2(5.0, 0.0))])
+	assert_lt(far, release, "a single defender 5 m away already triggered pressure release")
 
 
 func _cadence_player(id_in: int, team: int, pos: Vector2) -> MatchPlayer:
@@ -295,6 +310,14 @@ func test_pressure_release_has_no_dead_zone_and_caps_a_carry() -> void:
 		PassVolumeConstraints.from_overrides({"pressure": {"sustained_wait": 1.36}}))
 	assert_true(_ids(one_shot).has(PassVolumeConstraints.ID_PRESSURE),
 		"a one-shot receipt wake-up passed the oracle")
+	var unreachable := PassVolumeConstraints.audit_record(
+		PassVolumeConstraints.from_overrides({"pressure": {"one_defender_4m": 0.0}}))
+	assert_true(_ids(unreachable).has(PassVolumeConstraints.ID_PRESSURE),
+		"an unreachable single-defender release passed the oracle")
+	var eager := PassVolumeConstraints.audit_record(
+		PassVolumeConstraints.from_overrides({"pressure": {"one_defender_5m": 0.5}}))
+	assert_true(_ids(eager).has(PassVolumeConstraints.ID_PRESSURE),
+		"a single defender 5 m away triggering release passed the oracle")
 
 
 func test_the_cadence_facts_catch_a_loosened_upper_bound() -> void:

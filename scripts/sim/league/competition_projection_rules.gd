@@ -2,12 +2,6 @@ class_name CompetitionProjectionRules
 extends RefCounted
 
 
-const CONMEBOL_COMPETITIONS := ["LIB", "SUD", "REC"]
-const AFC_COMPETITIONS := ["ACLE", "ACL2"]
-const CUP_ONLY := ["LIE"]
-const EXCLUDED := ["RUS"]
-
-
 static func describe(season: LeagueSeason, target_id: String) -> Dictionary:
 	var key := CompetitionProjectionMemo.key(season, target_id.to_upper())
 	var found := CompetitionProjectionMemo.hit("describe", key)
@@ -18,13 +12,13 @@ static func describe(season: LeagueSeason, target_id: String) -> Dictionary:
 
 static func _read(season: LeagueSeason, target_id: String) -> Dictionary:
 	var target := target_id.to_upper()
-	if CompetitionProjection.DOMESTIC.has(target):
+	if LeaguePyramidLinks.is_shipped(target):
 		return domestic(season, target)
-	if CompetitionProjectionContext.UEFA_COMPETITIONS.has(target):
+	if LeagueUefa.IDS.has(target):
 		return continental_uefa(season, target)
-	if CONMEBOL_COMPETITIONS.has(target):
+	if LeagueConmebol.IDS.has(target):
 		return continental_conmebol(season, target)
-	if AFC_COMPETITIONS.has(target):
+	if LeagueAfc.IDS.has(target):
 		return continental_afc(season, target)
 	if target.length() == 3:
 		return association(season, target)
@@ -36,7 +30,7 @@ static func domestic(season: LeagueSeason, competition_id: String) -> Dictionary
 	var active: bool = save != null and save.actives.has(competition_id)
 	var rules: Dictionary = save.rules_for(competition_id) if active \
 		else LeagueRules.template(competition_id)
-	var iso := CompetitionProjectionTables.iso_of(competition_id)
+	var iso := LeagueEuropePicks.iso_of(competition_id)
 	var out := {
 		"ok": true,
 		"kind": "domestic",
@@ -198,9 +192,9 @@ static func status(save: LeagueSave, competition_id: String) -> String:
 
 
 static func association_status(save: LeagueSave, iso: String) -> String:
-	if EXCLUDED.has(iso):
+	if LeagueUefaAccess.EXCLUDED.has(iso):
 		return "excluded"
-	if CUP_ONLY.has(iso):
+	if LeagueUefaAccess.CUP_ONLY.has(iso):
 		return "cup_only"
 	if not LeagueEuropePicks.ASSOCIATION_LEAGUE.has(iso):
 		return "stub"

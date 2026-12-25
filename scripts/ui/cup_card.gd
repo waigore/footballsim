@@ -96,7 +96,8 @@ func show_cup(cup: Dictionary, winner: Dictionary = {}) -> void:
 	_line.position.x = INSET + lead
 	_line.add_theme_color_override("font_color",
 		UiTheme.color(&"gold") if complete else UiTheme.color(&"soft"))
-	_hint.text = "THE DRAW IS READY" if pending else "TAP TO READ THE BRACKET"
+	_hint.text = "THE DRAW IS READY" if pending \
+		else str(cup.get("hint", "TAP TO READ THE BRACKET"))
 	settle()
 
 

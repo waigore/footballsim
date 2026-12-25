@@ -652,6 +652,30 @@ func test_an_unreachable_lane_makes_no_block() -> void:
 	assert_false(bool(out["ball_moved"]), "an unreachable block moved the ball")
 
 
+func test_a_live_on_target_shot_is_not_blocked() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var ball := MatchBall.new()
+	var at := Vector2(90.0, 34.0)
+	ball.pos = at
+	ball.z = 0.4
+	ball.vz = 0.0
+	ball.vel = Vector2(24.0, 0.0)
+	ball.shot_team = 0
+	ball.shot_time = 0.0
+	ball.shot_saved = false
+	ball.shot_branch = "save"
+	var blocker := _contact_player(1, 1, at + Vector2(-0.6, 0.0),
+		{"phy": 70, "dri": 50, "def": 50})
+	blocker.cooldown = 0.0
+	blocker.sent_off = false
+	var res := MatchContactSheet.resolve_shot_block([blocker], ball, 0.0,
+		Callable(self, "_attack_dir"), 0.055, rng)
+	assert_eq(str(res.get("outcome", "")), "none",
+		"a live on-target shot was blocked by an outfield defender")
+	assert_eq(ball.vel, Vector2(24.0, 0.0), "the live on-target shot was deflected")
+
+
 func test_the_reachable_point_clamps_to_stretch() -> void:
 	var body := Vector2(2.0, 3.0)
 	assert_eq(MatchContact.reachable_point(body, body, 2.4), body,

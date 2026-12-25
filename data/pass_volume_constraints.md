@@ -19,7 +19,7 @@ completions are claimed on a teammate receiving the ball.
 | C-PASS-03 | A team's attempt counter never falls and never sits below its completion count, so it is monotone and uncapped. | A |
 | C-PASS-04 | The envelope file exists with its pass-count source, link, and p10/p50/p90 bands. | A |
 | C-PASS-05 | The decide cooldown shortens with live tempo and pressure, keeps deep attack no slower than open play, and stays inside 0.15 to 2.5 seconds. | A, B |
-| C-PASS-06 | Pressure release has no dead-zone: waking up under pressure guarantees the lowered pass-margin relief is active below the free-play bar, a pressured claim waits no longer than the control floor, and sustained pressure caps the wait across a carry. | A |
+| C-PASS-06 | Pressure release has no dead-zone: waking up under pressure guarantees the lowered pass-margin relief is active below the free-play bar, a single pressing defender closing to roughly 3 to 4 metres triggers that wake-up and relief while one 5 metres away does not, a pressured claim waits no longer than the control floor, and sustained pressure caps the wait across a carry. | A |
 
 Tiers name the proof that owns the predicate:
 
@@ -70,13 +70,15 @@ inside the playable pitch with a `1.0 m` touchline and goal-line inset.
 Proactive runs still commit inside `1.6 s` of the next decision. The cadence
 bound is `0.15–2.5 s`.
 
-Pressure release uses one threshold, `PRESSURE_RELEASE = 1.10` on the summed
-`6 m` pressure scale (defenders closing in around `3–4 m`), replacing the split
-`0.70`/`0.80` wake-up and relief levels. Waking up under pressure and the
-pass-margin relief share that threshold, so there is no dead-zone where a
-carrier wakes but still faces the steep midfield bar. Pressure can interrupt an
-active carry cooldown after the `0.35 s` control floor, and sustained pressure
-keeps capping the wait across a carry rather than firing only once on receipt.
+Pressure release uses one threshold, `PRESSURE_RELEASE = 0.33` on the summed
+`6 m` pressure scale, replacing the split `0.70`/`0.80` wake-up and relief
+levels. One pressing defender adds `1 − d / 6` pressure, so a single defender
+inside roughly `4 m` (`0.33` at `4 m`, `0.50` at `3 m`) triggers release while
+one `5 m` away (`0.17`) does not. Waking up under pressure and the pass-margin
+relief share that threshold, so there is no dead-zone where a carrier wakes but
+still faces the steep midfield bar. Pressure can interrupt an active carry
+cooldown after the `0.35 s` control floor, and sustained pressure keeps capping
+the wait across a carry rather than firing only once on receipt.
 The tackle chance scale is re-centered to `0.060` so challenges stay in the
 `12–25` per-side band without breaking the scoring smoke.
 

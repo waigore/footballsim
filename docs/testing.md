@@ -5,7 +5,7 @@
 | Tier | When | Command / gate | Budget |
 |------|------|----------------|--------|
 | **1 (PR)** | Code/test path PRs | Impacted + **80% patch**; PR size caps; e2e smoke; UX VLM | tests **≤8 min**; smoke **≤4 min**; ux-vlm **≤12 min** |
-| **2 (trunk)** | Every **8h** on `main` (+ manual) | Full suite, `--shard K/6`; **90%**; census; live catalogue UX VLM | shard **≤20 min**; gate **≤10 min**; UX **≤15 min** |
+| **2 (trunk)** | Every **8h** on `main` (+ manual) | Full suite, `--shard K/8`; **90%**; census; live catalogue UX VLM | shard **≤20 min**; gate **≤10 min**; UX **≤15 min** |
 
 Tier 1 gate: `tests` / `e2e-smoke` / `ux-vlm`. Tier 2: sticky `ci-tier2`+`todo`.
 
@@ -31,11 +31,12 @@ Two concurrent legs in `e2e-smoke` (**≤4 min**):
 
 - [`tools/e2e/toi_august.gd`](../tools/e2e/toi_august.gd) — MUN + RMA, seed **60**, **`PL`+`LL`**, through August; **≤15 min**.
 - [`tools/e2e/ui_playtest.gd`](../tools/e2e/ui_playtest.gd) — headless UI robot on desktop (`1600x900`, **1400**) and phone (`913x411` **1401**, `411x914` **1402**); fail-closed vs `screens.yaml`; **≤15 min**.
-- [`tools/e2e/custom_clubs_e2e.gd`](../tools/e2e/custom_clubs_e2e.gd) — custom club over `ENG-ARS1` via placement; league + cup, search, reload, JSON edit (drift, save unchanged), JSON delete (named block); **≤15 min**.
+- [`tools/e2e/custom_clubs_e2e.gd`](../tools/e2e/custom_clubs_e2e.gd) — custom club over `ENG-ARS1`; search, reload, JSON edit (drift), JSON delete (block); **≤15 min**.
+- [`tools/e2e/custom_competitions_e2e.gd`](../tools/e2e/custom_competitions_e2e.gd) — custom leagues via New League; rollover, drift; **≤15 min**.
 
 ## Poisson-agreement census (tier 2)
 
-`playtests/census` plays fixed-seed full matches (MCI v IPS, MCI v MCI) and hard-gates two bands: goal dispersion vs Poisson λ, and **mean goals vs mean displayed xG**. Each is a **10% target** with a two-sided **95% allowance** at n=32 (`CensusLib`; ≈±67%/±30%), **≤150 s** per match (runner-class headroom). `.github/workflows/census.yml` shards; `test_census_aggregate.gd` pools and asserts both. Numbers: wiki poisson-model.
+`playtests/census` plays fixed-seed full matches (MCI v IPS, MCI v MCI) and hard-gates two bands: goal dispersion vs Poisson λ, and **mean goals vs mean displayed xG**. Each is a **10% target** with a two-sided **95% allowance** at n=32 (`CensusLib`; ≈±67%/±30%), **≤150 s** per match. `.github/workflows/census.yml` shards; `test_census_aggregate.gd` pools both. Numbers: wiki poisson-model.
 
 ```bash
 godot --headless --path . --import --quit
@@ -57,6 +58,7 @@ godot --headless --path . --script res://tools/e2e/e2e_smoke.gd
 godot --headless --path . --script res://tools/e2e/all_leagues.gd
 godot --headless --path . --script res://tools/e2e/ui_playtest.gd
 godot --headless --path . --script res://tools/e2e/custom_clubs_e2e.gd
+godot --headless --path . --script res://tools/e2e/custom_competitions_e2e.gd
 ```
 
 ## Coverage scope

@@ -39,6 +39,7 @@ support_paths:
 - scripts/ui/league_busy.gd
 - scripts/ui/league_text_field.gd
 - scripts/ui/league_door_registry.gd
+- scripts/ui/league_head_hover.gd
 - scripts/ui/state/shell_ui_state.gd
 - scripts/ui/state/host_port.gd
 - scripts/ui/state/menu_port.gd
@@ -268,6 +269,7 @@ screens:
   - scripts/ui/league_sheet.gd
   - scripts/ui/league_hub_filters.gd
   - scripts/ui/league_plan_sheet.gd
+  - scripts/ui/league_comp_doors.gd
   - scripts/ui/league_doors.gd
   - scripts/ui/league_season_doors.gd
   - scripts/ui/league_watch_confirm.gd
@@ -313,6 +315,8 @@ screens:
   - scripts/ui/league_wizard_actions.gd
   - scripts/ui/league_wizard_regions.gd
   - scripts/ui/league_wizard_nations.gd
+  - scripts/ui/league_wizard_custom.gd
+  - scripts/ui/league_wizard_custom_ui.gd
   - scripts/ui/league_region_tick.gd
   - scripts/ui/start_board.gd
   - scripts/ui/start_switches.gd
@@ -561,6 +565,9 @@ screens:
   - scripts/ui/cup_card.gd
   - scripts/ui/cup_tie_list.gd
   - scripts/ui/cup_tie_card.gd
+  - scripts/ui/league_friendly_view.gd
+  - scripts/ui/league_friendly_sheet.gd
+  - scripts/ui/league_friendly_board.gd
   - scripts/ui/board_pool.gd
   - scripts/ui/chrome_density.gd
   - scripts/ui/leaf_text.gd
