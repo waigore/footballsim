@@ -112,9 +112,12 @@ func league_host():
 
 
 func _on_data_changed(scope: String) -> void:
-	if scope != "season" and scope != "match":
-		return
 	if not is_open():
+		return
+	if scope == "data":
+		screen.state.changed.emit("data")
+		return
+	if scope != "season" and scope != "match":
 		return
 	screen.state.changed.emit("season")
 
