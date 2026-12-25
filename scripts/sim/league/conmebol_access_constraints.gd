@@ -145,7 +145,7 @@ static func _check_pots(ctx: Dictionary) -> Array:
 		return found
 	var association := {}
 	for club in PLRepository.shared().club_ids("LIB"):
-		association[str(club)] = str(PLRepository.shared().club(str(club)).get("country", ""))
+		association[str(club)] = PLRepository.shared().club_country(str(club))
 	for group in (groups as Array):
 		var seen := {}
 		for club in (group as Array):
