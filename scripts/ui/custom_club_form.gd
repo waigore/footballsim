@@ -9,9 +9,8 @@ const CAPTION_H := 22.0
 const SEG_MIN := 116.0
 const NUDGE_W := 44.0
 const VALUE_W := 56.0
-const CHAR_W := 6.6
-const LINE_H := 18.0
-const TONES := {&"danger": &"danger", &"ok": &"live", &"dim": &"dim"}
+const END_H := 18.0
+const TONES := {&"danger": &"danger", &"ok": &"live", &"dim": &"dim", &"text": &"text"}
 const LABELLED := ["text", "cycle", "stepper", "slider", "toggle", "info"]
 
 var rows: Array = []
@@ -69,6 +68,8 @@ func _fill(holder: Control, row: Dictionary) -> void:
 	if kind == "note":
 		var line := _caption(holder, "Note", str(row["label"]), TONES.get(row.get("tone"), &"dim"), 12)
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		line.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+		line.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 		return
 	if LABELLED.has(kind) or kind == "segments":
 		_caption(holder, "Label", str(row.get("label", "")), &"soft", 13)
@@ -88,6 +89,13 @@ func _fill(holder: Control, row: Dictionary) -> void:
 		holder.add_child(bar)
 		sliders[path] = bar
 		_caption(holder, "Value", str(row["value"]), &"text", 13)
+		if str(row.get("low_text", "")) != "" or str(row.get("high_text", "")) != "":
+			var low := _caption(holder, "LowEnd", str(row.get("low_text", "")), &"dim", 12)
+			low.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+			low.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+			var high := _caption(holder, "HighEnd", str(row.get("high_text", "")), &"dim", 12)
+			high.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			high.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
 	elif kind == "toggle":
 		var switch := SwitchButton.new()
 		switch.name = "Switch"
@@ -180,15 +188,27 @@ func row_height(row: Dictionary, wide: float) -> float:
 	if kind == "head":
 		return 30.0
 	if kind == "note":
-		var per_line := maxf(floorf(wide / CHAR_W), 10.0)
-		return ceilf(float(str(row["label"]).length()) / per_line) * LINE_H + 6.0
+		var font := UiTheme.font(&"Body")
+		if font == null:
+			font = ThemeDB.fallback_font
+		var measured := font.get_multiline_string_size(str(row["label"]),
+			HORIZONTAL_ALIGNMENT_LEFT, wide, 12, -1,
+			TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND)
+		var line_h := maxf(font.get_height(12), 1.0)
+		var lines := maxf(1.0, roundf(measured.y / line_h))
+		var spacing := 3.0
+		if theme != null and theme.has_constant(&"line_spacing", &"Label"):
+			spacing = float(theme.get_constant(&"line_spacing", &"Label"))
+		return measured.y + (lines - 1.0) * spacing + 6.0
 	if kind == "segments":
 		var count: int = row["options"].size()
 		var lines := ceili(float(count) / float(per_line_segments(wide)))
 		return CAPTION_H + float(lines) * (ROW_H + GAP) - GAP
+	var extra: float = END_H if kind == "slider" and (str(row.get("low_text", "")) != ""
+		or str(row.get("high_text", "")) != "") else 0.0
 	if LABELLED.has(kind) and narrow():
-		return CAPTION_H + ROW_H
-	return ROW_H
+		return CAPTION_H + ROW_H + extra
+	return ROW_H + extra
 
 
 static func per_line_segments(wide: float) -> int:
@@ -252,6 +272,10 @@ func _lay_row(holder: Control, row: Dictionary, wide: float, tall: float) -> voi
 		elif node.name == "Value":
 			var vx: float = wide - VALUE_W if kind == "slider" else x0
 			_place(node, Vector2(vx, y0), Vector2(VALUE_W if kind == "slider" else cw, ROW_H))
+		elif node.name == "LowEnd" or node.name == "HighEnd":
+			var bar := holder.get_node_or_null("Bar") as Control
+			_place(node, Vector2(x0, y0 + ROW_H),
+				Vector2(bar.size.x if bar != null else maxf(cw - VALUE_W - GAP, 1.0), END_H))
 		elif node.name == "Switch":
 			_place(node, Vector2(x0, y0), Vector2(SwitchButton.WIDTH, ROW_H))
 		elif node.name.begins_with("Seg"):
