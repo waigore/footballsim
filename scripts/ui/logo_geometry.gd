@@ -166,3 +166,33 @@ static func _vec(v: Variant) -> Vector2:
 	if v is Vector2:
 		return v
 	return Vector2(float(v[0]), float(v[1]))
+
+
+static func arc_text_layers(text: String, cx: float, cy: float, r: float,
+		start_deg: float, end_deg: float, size: float, color: String,
+		bottom: bool = false) -> Array:
+	var out: Array = []
+	var n := text.length()
+	if n == 0:
+		return out
+	for i in range(n):
+		var ch := text.substr(i, 1)
+		if ch == " ":
+			continue
+		var t := 0.5 if n == 1 else float(i) / float(n - 1)
+		var deg := lerpf(start_deg, end_deg, t)
+		var rad := deg_to_rad(deg)
+		var rot := deg - 90.0 if bottom else deg + 90.0
+		out.append({
+			"t": "text",
+			"text": ch,
+			"cx": cx + cos(rad) * r,
+			"cy": cy + sin(rad) * r,
+			"w": size * 1.4,
+			"h": size * 1.4,
+			"size": size,
+			"color": color,
+			"bold": true,
+			"rot": rot,
+		})
+	return out

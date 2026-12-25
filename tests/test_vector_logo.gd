@@ -34,6 +34,8 @@ func test_geometry_primitives() -> void:
 	assert_eq(scaled.size(), 2)
 	assert_eq(scaled[0], Vector2(20.0, 0.0))
 	assert_eq(scaled[1], Vector2(100.0, 80.0))
+	assert_eq(LogoGeometry.arc_text_layers("A B", 0.5, 0.5, 0.3, -120.0, -60.0, 0.07, "#ffffff").size(), 2)
+	assert_eq(LogoGeometry.arc_text_layers("", 0.5, 0.5, 0.3, -120.0, -60.0, 0.07, "#ffffff").size(), 0)
 
 
 func test_arsenal_and_man_utd_bespoke_samples() -> void:
