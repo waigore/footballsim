@@ -259,6 +259,20 @@ func test_claiming_an_active_club_warns() -> void:
 		"the claim warning was not scoped to claims: %s" % str(warnings))
 
 
+func test_docs_cache_sees_store_changes() -> void:
+	var doc := CustomCompetitionDefaults.blank("league", 999, "England")
+	doc["id"] = CustomClubSchema.new_uuid()
+	doc["identity"]["name"] = "Cache Probe"
+	doc["identity"]["short"] = "Cache Probe"
+	doc["identity"]["code"] = "CCH"
+	CustomCompetitionStore.write(doc)
+	assert_true(LeagueWizardCustom.docs().has(str(doc["id"])),
+		"the docs cache missed a newly written competition")
+	CustomCompetitionStore.delete(str(doc["id"]))
+	assert_false(LeagueWizardCustom.docs().has(str(doc["id"])),
+		"the docs cache kept a deleted competition")
+
+
 func test_competition_labels_read_custom_codes() -> void:
 	assert_eq(LeagueWizardCustom.competition_label(attached_ref), "BDL",
 		"the custom label did not use its code")
@@ -309,9 +323,37 @@ func test_layout_draws_the_section_rows_warnings_and_notice() -> void:
 	assert_eq(items.size(), 5, "the section did not draw rows, warning and notice")
 	assert_true(bool((items[1] as Dictionary)["selected"]), "the selected row lost its tick")
 	assert_eq(str((items[2] as Dictionary)["label"]), "! CAREFUL")
+	assert_eq(str((items[1] as Dictionary)["kind"]), "tick", "a custom row did not use a tick")
 	assert_true(bool((items[3] as Dictionary)["disabled"]), "the disabled row became live")
+	assert_eq(str((items[3] as Dictionary)["reason"]), "NO", "the disabled row lost its reason")
 	assert_eq(str((items[4] as Dictionary)["label"]), "SB IS ALREADY REPLACED")
 	assert_gt(float(out["y"]), 0.0, "the section did not advance the cursor")
+
+
+func test_layout_shows_attached_warnings_and_dedupes_row_warnings() -> void:
+	var view := {"custom_rows": [
+		{"id": "wcustom:" + standalone_id, "label": "CITY LEAGUE · LEAGUE",
+			"selected": true, "warning": "DUAL MEMBERSHIP — FIXTURES MAY PILE UP"},
+	], "custom_warnings": [
+		{"id": standalone_id, "text": "DUAL MEMBERSHIP — FIXTURES MAY PILE UP"},
+		{"id": attached_id, "text": "CLAIMS AN ACTIVE CLUB — ARSENAL"},
+	]}
+	var out := LeagueWizardCustomUi.layout(view, 0.0, 0.0, 300.0, false, 30.0, 40.0)
+	var labels: Array = []
+	for raw in (out["items"] as Array):
+		labels.append(str((raw as Dictionary).get("label", "")))
+	assert_eq(labels.count("! DUAL MEMBERSHIP — FIXTURES MAY PILE UP"), 1,
+		"a row warning was drawn twice: %s" % str(labels))
+	assert_eq(labels.count("! CLAIMS AN ACTIVE CLUB — ARSENAL"), 1,
+		"the attached league warning was not drawn: %s" % str(labels))
+	var only := LeagueWizardCustomUi.layout({"custom_warnings": [
+		{"id": attached_id, "text": "CLAIMS AN ACTIVE CLUB — ARSENAL"},
+	]}, 0.0, 10.0, 300.0, true, 30.0, 40.0)
+	var items: Array = only["items"]
+	assert_eq(items.size(), 2, "a warning without rows did not draw the section and warning")
+	assert_eq(str((items[0] as Dictionary)["label"]), "CUSTOM COMPETITIONS")
+	assert_eq(str((items[1] as Dictionary)["label"]), "! CLAIMS AN ACTIVE CLUB — ARSENAL")
+	assert_gt(float(only["y"]), 10.0, "the warning did not advance the cursor")
 
 
 func test_floor_label_counts_nested_custom_tiers() -> void:
