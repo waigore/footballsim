@@ -265,7 +265,7 @@ func test_the_custom_clubs_cue_renders_as_controls() -> void:
 		"the compact cue lost its counts")
 	var compact_action := _button_named("EDIT SWAPS")
 	assert_not_null(compact_action, "the compact cue action painted no Control")
-	assert_gte(compact_action.size.y, UiChrome.TAP_H, "the compact cue action is under a finger")
+	assert_gte(compact_action.size.y, 44.0, "the compact cue action is under a finger")
 	assert_true(Rect2(card.position, card.size).encloses(Rect2(compact_action.position,
 		compact_action.size)), "the compact cue action spilled out of its card")
 	var empty_view := _wizard_view({"custom_club_count": 2, "competitions": []})
