@@ -551,12 +551,12 @@ func test_nation_fields_show_full_name_and_code_with_fallbacks() -> void:
 	shell.wizard_flow.refresh()
 	assert_eq(str(_row("identity/nation").get("value", "")), "Bosnia and Herzegovina (BIH)",
 		"step 1 BIH label")
-	_tap("step:5")
+	_tap("step:6")
 	draft.write("manager/nation", "BIH")
 	shell.wizard_flow.refresh()
 	assert_eq(str(_row("manager/nation").get("value", "")), "Bosnia and Herzegovina (BIH)",
 		"step 6 BIH label")
-	_tap("step:7")
+	_tap("step:4")
 	_tap("player:0")
 	assert_eq(str(_row("players/0/nationality").get("value", "")), "England (ENG)",
 		"step 8 England label")
@@ -604,9 +604,9 @@ func test_nation_pickers_list_and_cycle_in_full_name_order() -> void:
 	_assert_cycle(draft, "identity/nation", "GER", "GHA", "GHA", "GER")
 	_assert_cycle(draft, "identity/nation", "ZIM", "AFG", "AFG", "ZIM")
 	_assert_cycle(draft, "identity/nation", "BI", "AFG", "AFG", "ZIM")
-	_tap("step:5")
+	_tap("step:6")
 	_assert_cycle(draft, "manager/nation", "GER", "GHA", "GHA", "GER")
-	_tap("step:7")
+	_tap("step:4")
 	_tap("player:0")
 	_assert_cycle(draft, "players/0/nationality", "Germany", "Ghana", "Ghana", "Germany")
 	_assert_cycle(draft, "players/0/nationality", "Zimbabwe", "Afghanistan", "Afghanistan",
@@ -657,7 +657,7 @@ func test_nation_focus_shows_the_raw_value_until_blur() -> void:
 	assert_eq(str(draft.read("identity/nation")), "ENG", "prev did not cycle back to England")
 	assert_eq(str(_row("identity/nation").get("value", "")), "England (ENG)",
 		"prev did not show the label")
-	_tap("step:5")
+	_tap("step:6")
 	_tap("edit:manager/nation")
 	assert_eq(str(_row("manager/nation").get("value", "")), "ENG", "manager focus showed label")
 	_type("x")
@@ -666,7 +666,7 @@ func test_nation_focus_shows_the_raw_value_until_blur() -> void:
 	_key(KEY_ENTER)
 	assert_eq(str(_row("manager/nation").get("value", "")), "England (ENG)",
 		"manager blur did not restore the label")
-	_tap("step:7")
+	_tap("step:4")
 	_tap("player:0")
 	_tap("edit:players/0/nationality")
 	assert_eq(str(_row("players/0/nationality").get("value", "")), "England",
@@ -754,12 +754,12 @@ func test_nation_rows_fit_and_keep_44_unit_controls() -> void:
 		draft.write("identity/nation", "BIH")
 		shell.wizard_flow.refresh()
 		_assert_nation_row("identity/nation", "Bosnia and Herzegovina (BIH)")
-		CustomClubActions.go(draft, 5)
+		CustomClubActions.go(draft, 6)
 		shell.wizard_flow.refresh()
 		draft.write("manager/nation", "BIH")
 		shell.wizard_flow.refresh()
 		_assert_nation_row("manager/nation", "Bosnia and Herzegovina (BIH)")
-		CustomClubActions.go(draft, 7)
+		CustomClubActions.go(draft, 4)
 		draft.player = 0
 		shell.wizard_flow.refresh()
 		_assert_nation_row("players/0/nationality", "England (ENG)")
