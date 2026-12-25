@@ -1,16 +1,9 @@
 class_name CompetitionProjection
 extends RefCounted
 
-const DOMESTIC := ["PL", "CH", "L1", "L2", "NL", "LL", "LL2", "LL3", "LL4", "BL", "BL2",
-	"SA", "SB", "ER", "ED", "FL", "FL2", "LP1", "LP2", "JP", "CPL", "SPL", "SCH",
-	"SL1", "SL2",
-	"TSL", "TL1", "GSL", "GSL2", "CZ1", "CZ2", "ABL", "AL2", "ELS", "OBO",
-	"EKS", "PL1", "ASV", "SUP", "DSL", "DSL2", "BSA", "BSB", "APD", "APN", "CPA", "CPB", "URU1", "URU2",
-	"ECU1", "ECU2", "CHI1", "CHI2", "ALM", "J1L", "J2L", "KL1", "KL2"]
-const UEFA_COMPETITIONS := ["UCL", "UEL", "UECL"]
-const CONMEBOL_COMPETITIONS := ["LIB", "SUD", "REC"]
-const AFC_COMPETITIONS := ["ACLE", "ACL2"]
-const EXCLUDED := ["RUS"]
+const UEFA_OFF := "UEFA OFF IN THIS SAVE"
+const CONMEBOL_OFF := "CONMEBOL OFF IN THIS SAVE"
+const AFC_OFF := "AFC OFF IN THIS SAVE"
 
 static func project(season: LeagueSeason, competition_id: String,
 		overrides: Dictionary = {}) -> Dictionary:
@@ -32,10 +25,10 @@ static func _read(season: LeagueSeason, competition_id: String,
 	}
 	if season == null or season.save == null:
 		return out
-	if UEFA_COMPETITIONS.has(competition_id) or CONMEBOL_COMPETITIONS.has(competition_id) \
-			or AFC_COMPETITIONS.has(competition_id):
+	if LeagueUefa.IDS.has(competition_id) or LeagueConmebol.IDS.has(competition_id) \
+			or LeagueAfc.IDS.has(competition_id):
 		return _project_continental(season, competition_id, overrides)
-	if not DOMESTIC.has(competition_id):
+	if not LeaguePyramidLinks.is_shipped(competition_id):
 		return out
 	return _project_domestic(season, competition_id, overrides, out)
 
@@ -51,12 +44,12 @@ static func _project_domestic(season: LeagueSeason, competition_id: String,
 	var notes: Array = CompetitionProjectionDomestic.notes(competition_id, rules)
 	var banners: Array = []
 	var entries: Dictionary = {}
+	var iso := LeagueEuropePicks.iso_of(competition_id)
 	if LeagueEurope.runs(save):
 		entries = CompetitionProjectionEntries.flat(
-			CompetitionProjectionEntries.uefa(season, overrides, cups, provisional,
-				CompetitionProjectionTables.iso_of(competition_id)))
-	elif CompetitionProjectionTables.association_league(competition_id):
-		banners.append("UEFA OFF IN THIS SAVE")
+			CompetitionProjectionEntries.uefa(season, overrides, cups, provisional, iso))
+	elif LeagueEuropePicks.association_league(competition_id):
+		banners.append(UEFA_OFF)
 		notes.append_array(CompetitionProjectionCups.off_notes(competition_id))
 	if CompetitionProjectionConmebol.runs(season):
 		entries = CompetitionProjectionEntries.merge_conmebol(entries,
@@ -65,7 +58,7 @@ static func _project_domestic(season: LeagueSeason, competition_id: String,
 	if CompetitionProjectionAsia.applies(competition_id):
 		entries.merge(CompetitionProjectionAsia.entries(season, competition_id, rows), true)
 		notes.append_array(CompetitionProjectionAsia.notes(season, competition_id, rows))
-	if CompetitionProjectionTables.association_league(competition_id):
+	if LeagueEuropePicks.association_league(competition_id):
 		notes.append_array(CompetitionProjectionCups.notes(season, overrides, cups, provisional))
 	if overrides.has("club_id"):
 		notes.append(CompetitionProjectionDomestic.LADDER_NOTE)
@@ -123,7 +116,7 @@ static func _project_continental(season: LeagueSeason, competition_id: String,
 	var out := {"ok": false, "target": competition_id, "competition": competition_id,
 		"rows": [], "notes": [], "banners": [], "provisional": false,
 		"as_it_stands": overrides.is_empty()}
-	if CONMEBOL_COMPETITIONS.has(competition_id):
+	if LeagueConmebol.IDS.has(competition_id):
 		for row in CompetitionProjectionConmebol.field(season, competition_id, overrides):
 			var entry: Dictionary = row
 			entry["name"] = LeagueUefa.club_name(str(entry["club_id"]))
@@ -132,10 +125,10 @@ static func _project_continental(season: LeagueSeason, competition_id: String,
 		out["notes"] = CompetitionProjectionConmebol.notes(season, competition_id)
 		out["ok"] = true
 		return out
-	if AFC_COMPETITIONS.has(competition_id):
+	if LeagueAfc.IDS.has(competition_id):
 		return _project_afc_continental(season, competition_id, out)
 	if not LeagueEurope.runs(season.save):
-		out["banners"] = ["UEFA OFF IN THIS SAVE"]
+		out["banners"] = [UEFA_OFF]
 		out["ok"] = true
 		return out
 	var cups := CompetitionProjectionCups.winners(season, overrides)
