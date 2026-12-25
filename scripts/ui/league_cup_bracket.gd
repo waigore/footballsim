@@ -75,7 +75,7 @@ func _column_items(items: Array, rounds: Array, row_h: float, interest: Dictiona
 		for tie in ties:
 			items.append(_tie_item(tie, Rect2(x, y, COL_W, row_h), interest))
 			y += row_h + TIE_GAP
-		var bottom := y - (TIE_GAP if not ties.is_empty() else 0.0)
+		var bottom: float = y - (TIE_GAP if not ties.is_empty() else 0.0)
 		tallest = maxf(tallest, bottom)
 		right = maxf(right, x + COL_W)
 		x += COL_W + COL_GAP
