@@ -174,11 +174,8 @@ func row_height(row: Dictionary, wide: float) -> float:
 	if kind == "summary" or kind == "seed_row" or kind == "actions_row":
 		return ROW_H
 	if kind == "info":
-		var field_w: float = wide if narrow() else maxf(wide * (1.0 - LABEL_SHARE), 1.0)
-		var per_line := maxf(floorf(field_w / CHAR_W), 1.0)
-		var value_lines := maxf(ceilf(float(str(row["value"]).length()) / per_line), 1.0)
-		var value_h := maxf(value_lines * LINE_H + 8.0, ROW_H)
-		return (CAPTION_H if narrow() else 0.0) + value_h
+		return CustomClubFormParts.info_height(str(row["value"]), wide, narrow(),
+			LABEL_SHARE, CHAR_W, LINE_H, ROW_H, CAPTION_H)
 	if kind == "date":
 		return CustomClubDatePicker.row_height(row, wide)
 	var extra: float = END_H if kind == "slider" and (str(row.get("low_text", "")) != ""
@@ -325,21 +322,7 @@ func _shift() -> void:
 
 
 func _update_thumb() -> void:
-	if _thumb == null:
-		return
-	var m := max_scroll()
-	if m <= 0.0:
-		_thumb.visible = false
-		return
-	var view_h := maxf(size.y - _pin_h, 1.0)
-	var raw := maxf(_content_h - _pin_h, view_h)
-	var track_y := _pin_h + 4.0
-	var track_h := maxf(size.y - _pin_h - 8.0, 1.0)
-	var thumb_h := clampf(track_h * view_h / raw, 18.0, track_h)
-	_thumb.visible = true
-	_thumb.position = Vector2(maxf(size.x - 5.0, 0.0),
-		track_y + (track_h - thumb_h) * (scroll / m))
-	_thumb.size = Vector2(3.0, thumb_h)
+	CustomClubFormParts.update_thumb(_thumb, size, _pin_h, _content_h, scroll, max_scroll())
 
 
 func reveal_door(id: String) -> void:

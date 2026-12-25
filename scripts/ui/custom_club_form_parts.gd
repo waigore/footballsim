@@ -156,3 +156,30 @@ static func lay_special(holder: Control, kind: String, wide: float, y0: float) -
 static func place(node: Control, at: Vector2, extent: Vector2) -> void:
 	node.position = at
 	node.size = extent
+
+
+static func info_height(value: String, wide: float, is_narrow: bool, label_share: float,
+		char_w: float, line_h: float, row_h: float, caption_h: float) -> float:
+	var field_w: float = wide if is_narrow else maxf(wide * (1.0 - label_share), 1.0)
+	var per_line := maxf(floorf(field_w / char_w), 1.0)
+	var value_lines := maxf(ceilf(float(value.length()) / per_line), 1.0)
+	var value_h := maxf(value_lines * line_h + 8.0, row_h)
+	return (caption_h if is_narrow else 0.0) + value_h
+
+
+static func update_thumb(thumb: ColorRect, size: Vector2, pin_h: float, content_h: float,
+		scroll: float, max_scroll: float) -> void:
+	if thumb == null:
+		return
+	if max_scroll <= 0.0:
+		thumb.visible = false
+		return
+	var view_h := maxf(size.y - pin_h, 1.0)
+	var raw := maxf(content_h - pin_h, view_h)
+	var track_y := pin_h + 4.0
+	var track_h := maxf(size.y - pin_h - 8.0, 1.0)
+	var thumb_h := clampf(track_h * view_h / raw, 18.0, track_h)
+	thumb.visible = true
+	thumb.position = Vector2(maxf(size.x - 5.0, 0.0),
+		track_y + (track_h - thumb_h) * (scroll / max_scroll))
+	thumb.size = Vector2(3.0, thumb_h)
