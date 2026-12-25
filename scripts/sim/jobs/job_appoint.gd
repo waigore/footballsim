@@ -163,15 +163,14 @@ static func blocked(club_id: String, manager_id: String) -> bool:
 
 
 static func mint_caretaker(save: LeagueSave, club_id: String, date: String) -> String:
-	var club := PLRepository.shared().club(club_id)
+	var country := PLRepository.shared().club_country(club_id)
 	var key := "%s|caretaker" % club_id
 	var persona := JobMint.persona(key)
 	var manager_id := JobIds.manager_id()
 	var reputation := maxi(int(MarketFinance.reputation(club_id)) - 12, 25)
 	JobPeople.insert({
-		"manager_id": manager_id, "name": JobMint.name_for(
-			str(club.get("country", "")), key),
-		"association": str(club.get("country", "")),
+		"manager_id": manager_id, "name": JobMint.name_for(country, key),
+		"association": country,
 		"date_of_birth": JobMint.dob(date, key, 42, 60),
 		"reputation": reputation, "status": "caretaker",
 		"reactive": persona["reactive"], "stubborn": persona["stubborn"],
