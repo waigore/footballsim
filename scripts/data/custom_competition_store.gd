@@ -6,6 +6,7 @@ const DEFAULT_DIR := "user://custom_competitions"
 const EXTENSION := "json"
 
 static var dir: String = DEFAULT_DIR
+static var epoch := 0
 
 
 static func path_for(id: String) -> String:
@@ -106,6 +107,7 @@ static func write(comp: Dictionary, ctx: Dictionary = {}) -> Dictionary:
 	var problem := CustomClubStore.atomic_write(dir, path, text)
 	if problem != "":
 		return {"ok": false, "errors": [problem], "warnings": [], "id": id, "path": path}
+	epoch += 1
 	return {"ok": true, "errors": [], "warnings": checked["warnings"], "id": id, "path": path,
 		"competition": clean, "fingerprint": CustomCompetitionSchema.fingerprint(clean)}
 
@@ -144,4 +146,7 @@ static func delete(id: String) -> bool:
 
 
 static func delete_file(file_name: String) -> bool:
-	return CustomClubStore.delete_in(dir, file_name)
+	var removed := CustomClubStore.delete_in(dir, file_name)
+	if removed:
+		epoch += 1
+	return removed

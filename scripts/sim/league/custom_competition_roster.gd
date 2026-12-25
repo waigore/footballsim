@@ -62,7 +62,8 @@ static func _inline_club(save: LeagueSave, slot: Dictionary, competition_id: Str
 	if not club is Dictionary:
 		return {"error": "inline club is missing"}
 	return _new_club(save, club as Dictionary, competition_id, scale, taken,
-		str((club as Dictionary).get("stature", "")), {})
+		str((club as Dictionary).get("stature", "")), {},
+		slot.get("finance_overrides"))
 
 
 static func _custom_club(save: LeagueSave, slot: Dictionary, competition_id: String,
@@ -75,7 +76,7 @@ static func _custom_club(save: LeagueSave, slot: Dictionary, competition_id: Str
 	var club: Dictionary = read["club"]
 	var made := _new_club(save, club, competition_id, scale, taken,
 		str((club.get("identity", {}) as Dictionary).get("nation", "")),
-		{"fingerprint": str(read.get("fingerprint", ""))})
+		{"fingerprint": str(read.get("fingerprint", ""))}, slot.get("finance_overrides"))
 	if made.has("error"):
 		return made
 	made["custom_club_id"] = str(club["id"])
@@ -84,7 +85,8 @@ static func _custom_club(save: LeagueSave, slot: Dictionary, competition_id: Str
 
 
 static func _new_club(_save: LeagueSave, club: Dictionary, competition_id: String, scale: int,
-		taken: Dictionary, _nation: String, extra: Dictionary = {}) -> Dictionary:
+		taken: Dictionary, _nation: String, extra: Dictionary = {},
+		overrides: Variant = null) -> Dictionary:
 	var slot := str(club.get("id", ""))
 	if slot == "":
 		return {"error": "club has no id"}
@@ -98,7 +100,7 @@ static func _new_club(_save: LeagueSave, club: Dictionary, competition_id: Strin
 		"slot_id": slot, "competition_id": competition_id, "club": club,
 		"fingerprint": str(extra.get("fingerprint",
 			CustomClubSchema.fingerprint(club))),
-		"finances": CustomClubStature.finances(club, competition_id, scale),
+		"finances": CustomClubStature.finances(club, competition_id, scale, overrides),
 	}
 	item["manager_id"] = CustomClubStaff.seat(_save, item)
 	return {"plan": item, "member": slot}
