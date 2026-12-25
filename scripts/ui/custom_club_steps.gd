@@ -3,8 +3,6 @@ extends RefCounted
 
 const PALETTE := ["#c8102e", "#e03a3e", "#f47a20", "#fdb913", "#ffffff", "#d9d9d6",
 	"#141a1f", "#1d428a", "#6cabdd", "#00a650", "#1f7a4c", "#7a263a", "#5a2d82"]
-const PREVIEW_NOTE := "Preview at Premier League scale; the real figures scale to the league you place the club in."
-
 static var _codes: Array = []
 
 
@@ -65,9 +63,10 @@ static func note(text: String, tone: StringName = &"dim") -> Dictionary:
 	return {"kind": "note", "label": text, "tone": tone}
 
 
-static func text(draft: CustomClubDraft, path: String, label: String) -> Dictionary:
+static func text(draft: CustomClubDraft, path: String, label: String,
+		placeholder: String = "") -> Dictionary:
 	return {"kind": "text", "path": path, "label": label, "value": draft.text_of(path),
-		"focused": draft.focus == path}
+		"placeholder": placeholder, "focused": draft.focus == path}
 
 
 static func cycle(draft: CustomClubDraft, path: String, label: String, choices: Array,
@@ -160,18 +159,25 @@ static func _stature(draft: CustomClubDraft) -> Array:
 	var names := {}
 	for id in CustomClubStature.ids():
 		names[id] = CustomClubStature.label(str(id))
-	var out: Array = [picks(draft, "stature", "Stature", CustomClubStature.ids(), names),
-		note(PREVIEW_NOTE)]
-	var figures := CustomClubStature.preview(draft.club)
-	out.append(info("Revenue", MarketCurrency.format(int(figures.get("revenue_base", 0)))))
-	out.append(info("Wage budget", MarketCurrency.format(int(figures.get("wage_budget", 0)))))
-	out.append(info("Opening cash", MarketCurrency.format(int(figures.get("cash", 0)))))
-	out.append(info("Reputation", str(figures.get("reputation", 0))))
-	out.append(head("OVERRIDES · LEAVE EMPTY TO USE THE PREVIEW"))
-	for key in CustomClubSchema.FINANCE_KEYS:
-		out.append(text(draft, "finance_overrides/" + key, str(key).replace("_", " ").capitalize()))
+	var stature := str(draft.club.get("stature", ""))
+	var out: Array = []
+	if draft.legacy_overrides_cleared:
+		out.append(note("Saved finance overrides were cleared — set overrides when placing this "
+			+ "club in a league or custom competition."))
+	out.append(picks(draft, "stature", "Stature", CustomClubStature.ids(), names))
+	out.append(note("Exact money and reputation scale to the league you place this club in "
+		+ "(using its %s-seat stadium). Set overrides when placing the club."
+		% WikiTeamFinance.thousands(int(draft.read("stadium/capacity")))))
+	out.append(info("Revenue scale", "%.2f×" % CustomClubStature.revenue_scale(stature)))
+	out.append(info("Wage budget", "%d%% of revenue" % roundi(
+		MarketRules.number("wage", "budget_share", 0.55) * 100.0)))
+	out.append(info("Opening cash", "%d%% of revenue + league prize" % roundi(
+		float(MarketRules.section("finance").get("opening_cash_share", 0.15)) * 100.0)))
+	out.append(info("Squad strength", "%d OVR" % CustomClubStature.strength(stature)))
+	var grades := CustomClubStature.academy_defaults(stature)
+	out.append(info("Academy defaults", "%d / %d / %d" % [int(grades["facilities"]),
+		int(grades["coaching"]), int(grades["mentoring"])]))
 	if draft.squad_kept_notice:
-		var stature := str(draft.club.get("stature", ""))
 		out.append(note("Custom squad kept — open Step 5 (Squad) to regenerate at %s strength (%d)."
 			% [CustomClubStature.label(stature), CustomClubStature.strength(stature)]))
 	return out
