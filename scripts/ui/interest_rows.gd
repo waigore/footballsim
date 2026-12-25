@@ -46,10 +46,15 @@ func result_at(parent: Node, index: int, rect: Rect2, club: Dictionary) -> void:
 	_swatch(panel, rect, club)
 	var lead := _flag_lead(panel, rect, club)
 	var name := panel.get_node("Name") as Label
-	WikiText.fill(name, str(club["name"]), Vector2(NAME_INSET + lead, rect.size.y * 0.5 + 5.0),
+	name.add_theme_font_size_override("font_size", ChromeDensity.read_size(RESULT_NAME_SIZE))
+	WikiText.fill(name, str(club["name"]),
+		Vector2(NAME_INSET + lead,
+			ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), RESULT_NAME_SIZE)),
 		maxf(rect.size.x - NAME_INSET - lead - RESULT_DOOR_W, 0.0))
 	var door := panel.get_node("Door") as Label
-	WikiText.right(door, "ADD  +", rect.size.x - 12.0, rect.size.y * 0.5 + 4.0)
+	door.add_theme_font_size_override("font_size", ChromeDensity.read_size(RESULT_DOOR_SIZE))
+	WikiText.right(door, "ADD  +", rect.size.x - 12.0,
+		ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), RESULT_DOOR_SIZE))
 
 
 func player_result_at(parent: Node, index: int, rect: Rect2, player: Dictionary) -> void:
@@ -60,12 +65,17 @@ func player_result_at(parent: Node, index: int, rect: Rect2, player: Dictionary)
 	_swatch(panel, rect, player)
 	var lead := _flag_lead(panel, rect, player)
 	var name := panel.get_node("Name") as Label
+	name.add_theme_font_size_override("font_size", ChromeDensity.read_size(RESULT_NAME_SIZE))
 	var line := "%s · %s · %s" % [str(player.get("name", "")), str(player.get("pos", "")),
 		str(player.get("ovr", ""))]
-	WikiText.fill(name, line, Vector2(NAME_INSET + lead, rect.size.y * 0.5 + 5.0),
+	WikiText.fill(name, line,
+		Vector2(NAME_INSET + lead,
+			ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), RESULT_NAME_SIZE)),
 		maxf(rect.size.x - NAME_INSET - lead - RESULT_DOOR_W, 0.0))
 	var door := panel.get_node("Door") as Label
-	WikiText.right(door, "ADD  +", rect.size.x - 12.0, rect.size.y * 0.5 + 4.0)
+	door.add_theme_font_size_override("font_size", ChromeDensity.read_size(RESULT_DOOR_SIZE))
+	WikiText.right(door, "ADD  +", rect.size.x - 12.0,
+		ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), RESULT_DOOR_SIZE))
 
 
 func club_at(parent: Node, index: int, rect: Rect2, club: Dictionary) -> void:
@@ -76,7 +86,10 @@ func club_at(parent: Node, index: int, rect: Rect2, club: Dictionary) -> void:
 	_swatch(panel, rect, club)
 	var lead := _flag_lead(panel, rect, club)
 	var name := panel.get_node("Name") as Label
-	WikiText.fill(name, str(club["name"]), Vector2(NAME_INSET + lead, rect.size.y * 0.5 + 5.0),
+	name.add_theme_font_size_override("font_size", ChromeDensity.read_size(CLUB_NAME_SIZE))
+	WikiText.fill(name, str(club["name"]),
+		Vector2(NAME_INSET + lead,
+			ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), CLUB_NAME_SIZE)),
 		maxf(rect.size.x - NAME_INSET - lead - RESULT_DOOR_W, 0.0))
 	var abbr := panel.get_node("Abbr") as Label
 	WikiText.fill(abbr, str(club["abbr"]), Vector2(NAME_INSET + lead, rect.size.y * 0.5 + 16.0),
@@ -91,14 +104,17 @@ func player_at(parent: Node, index: int, rect: Rect2, player: Dictionary) -> voi
 	_swatch(panel, rect, player)
 	var lead := _flag_lead(panel, rect, player)
 	var status := panel.get_node("Status") as Label
+	status.add_theme_font_size_override("font_size", ChromeDensity.read_size(PLAYER_STATUS_SIZE))
 	WikiText.right(status, str(player.get("status", "")), rect.size.x - 100.0,
-		rect.size.y * 0.5 + 4.0)
+		ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), PLAYER_STATUS_SIZE))
 	var name := panel.get_node("Name") as Label
+	name.add_theme_font_size_override("font_size", ChromeDensity.read_size(PLAYER_NAME_SIZE))
 	var head := "%s · %s · %s" % [str(player.get("name", "")), str(player.get("pos", "")),
 		str(player.get("ovr", ""))]
 	WikiText.fill(name, head, Vector2(NAME_INSET + lead, 19.0),
 		maxf(rect.size.x - NAME_INSET - lead - 100.0, 0.0))
 	var meta := panel.get_node("Meta") as Label
+	meta.add_theme_font_size_override("font_size", ChromeDensity.read_size(PLAYER_META_SIZE))
 	var tail := "%s · %s" % [str(player.get("club", "")), str(player.get("next", ""))]
 	WikiText.fill(meta, tail, Vector2(NAME_INSET + lead, rect.size.y - 8.0),
 		maxf(rect.size.x - NAME_INSET - lead - 12.0, 0.0))

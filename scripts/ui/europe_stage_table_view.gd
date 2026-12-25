@@ -23,7 +23,10 @@ static func _row(panel: Panel, rect: Rect2, item: Dictionary) -> void:
 	accent.color = LeagueChrome.zone_color(str(item.get("zone", "")))
 	var rig := LeagueColumns.of(Rect2(Vector2.ZERO, rect.size), LeagueColumns.COMPACT_COLS,
 		LeagueEuropeTable.MIN_CLUB_W)
-	var y := rect.size.y * 0.5 + 4.0
+	var y: float = ChromeRhythm.row_baseline(rect.size.y, UiTheme.medium(),
+		EuropeChromeParts.TABLE_ROW_SIZE)
+	var name_y: float = ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(),
+		EuropeChromeParts.TABLE_NAME_SIZE)
 	var pos := panel.get_node("Pos") as Label
 	WikiText.fill(pos, "%d" % int(row.get("position", 0)), Vector2(float(rig["pos_x"]), y), 40.0)
 	var club := panel.get_node("Club") as Label
@@ -31,7 +34,7 @@ static func _row(panel: Panel, rect: Rect2, item: Dictionary) -> void:
 	var club_x := float(rig["club_x"])
 	var club_w := float(rig["club_w"])
 	var flag_box := EntityLabel.icon_size(rect.size.y)
-	var gap: float = EntityLabel.flag_at(panel, 0, Vector2(club_x, y
+	var gap: float = EntityLabel.flag_at(panel, 0, Vector2(club_x, name_y
 		- float(EuropeChromeParts.TABLE_NAME_SIZE) * 1.1), flag_box.y,
 		EntityLabel.club_flag(str(row.get("club_id", ""))))
 	EntityLabel.settle_flags(panel, 1 if gap > 0.0 else 0)
@@ -39,7 +42,7 @@ static func _row(panel: Panel, rect: Rect2, item: Dictionary) -> void:
 	club_w = maxf(club_w - gap, 40.0)
 	WikiText.fill(club, LeagueColumns.fit_name(club_name, UiTheme.bold(),
 		EuropeChromeParts.TABLE_NAME_SIZE, club_w),
-		Vector2(club_x, y), club_w)
+		Vector2(club_x, name_y), club_w)
 	club.add_theme_color_override("font_color",
 		UiTheme.color(&"gold") if bool(item.get("interested", false)) else UiTheme.color(&"text"))
 	_hide_columns(panel, "Col", rig["cols"].size())
@@ -56,10 +59,15 @@ static func _row(panel: Panel, rect: Rect2, item: Dictionary) -> void:
 static func _head(panel: Panel, rect: Rect2) -> void:
 	var rig := LeagueColumns.of(Rect2(Vector2.ZERO, rect.size), LeagueColumns.COMPACT_COLS,
 		LeagueEuropeTable.MIN_CLUB_W)
-	var y := rect.size.y * 0.5 + 4.0
-	WikiText.fill(panel.get_node("Pos") as Label, "#", Vector2(float(rig["pos_x"]), y), 40.0)
-	WikiText.fill(panel.get_node("Club") as Label, "CLUB",
-		Vector2(float(rig["club_x"]), y), float(rig["club_w"]))
+	var y: float = ChromeRhythm.row_baseline(rect.size.y, UiTheme.medium(),
+		EuropeChromeParts.TABLE_ROW_SIZE)
+	var name_y: float = ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(),
+		EuropeChromeParts.TABLE_NAME_SIZE)
+	var pos := panel.get_node("Pos") as Label
+	WikiText.fill(pos, "#", Vector2(float(rig["pos_x"]), y), 40.0)
+	var club := panel.get_node("Club") as Label
+	WikiText.fill(club, "CLUB",
+		Vector2(float(rig["club_x"]), name_y), float(rig["club_w"]))
 	_hide_columns(panel, "Col", rig["cols"].size())
 	for j in range((rig["cols"] as Array).size()):
 		var col: Dictionary = (rig["cols"] as Array)[j]
