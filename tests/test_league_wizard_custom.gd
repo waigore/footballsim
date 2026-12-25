@@ -46,7 +46,6 @@ func after_all() -> void:
 			screen.season.close()
 		screen.queue_free()
 	screens.clear()
-	LeagueSeason.active = null
 	LeagueSaveBoot.close()
 	TestCustomCompetitionFixture.teardown()
 
