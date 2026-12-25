@@ -20,17 +20,17 @@ static func _apply(draft: CustomClubDraft, rows: Array, verb: String, arg: Strin
 	if verb == "date":
 		if arg == "toggle" and not draft.date_open:
 			ColourPickerPanel.close(draft)
-		return CustomClubDatePicker.action(draft, arg)
+		return CustomClubDatePickerActions.action(draft, arg)
 	if verb == "colour":
 		if arg.begins_with("toggle:") and draft.date_open:
-			CustomClubDatePicker.commit_year(draft)
-			CustomClubDatePicker.close(draft)
+			CustomClubDatePickerActions.commit_year(draft)
+			CustomClubDatePickerActions.close(draft)
 		return ColourPickerPanel.action(draft, arg)
 	if verb == "away":
 		return _away_toggle(draft, arg)
 	if draft.date_open:
-		CustomClubDatePicker.commit_year(draft)
-		CustomClubDatePicker.close(draft)
+		CustomClubDatePickerActions.commit_year(draft)
+		CustomClubDatePickerActions.close(draft)
 	if verb == "edit":
 		draft.focus = "" if draft.focus == arg else arg
 		return true
@@ -69,8 +69,8 @@ static func _away_toggle(draft: CustomClubDraft, arg: String) -> bool:
 
 static func go(draft: CustomClubDraft, index: int) -> void:
 	if draft.date_open:
-		CustomClubDatePicker.commit_year(draft)
-		CustomClubDatePicker.close(draft)
+		CustomClubDatePickerActions.commit_year(draft)
+		CustomClubDatePickerActions.close(draft)
 	ColourPickerPanel.close(draft)
 	draft.away_open = -1
 	draft.step = clampi(index, 0, draft.steps().size() - 1)

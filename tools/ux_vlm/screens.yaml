@@ -119,10 +119,13 @@ screens:
   - scripts/ui/custom_club_wizard_flow.gd
   - scripts/ui/custom_club_form.gd
   - scripts/ui/custom_club_form_parts.gd
+  - scripts/ui/custom_club_form_rows.gd
   - scripts/ui/colour_picker_panel.gd
   - scripts/ui/custom_club_date_picker.gd
+  - scripts/ui/custom_club_date_picker_actions.gd
   - scripts/ui/compact_door_button.gd
   - scripts/ui/custom_club_steps.gd
+  - scripts/ui/custom_wizard_rows.gd
   - scripts/ui/manager_profile_copy.gd
   - scripts/ui/custom_club_squad_rows.gd
   - scripts/ui/custom_club_squad_table.gd
@@ -161,9 +164,11 @@ screens:
   - scripts/ui/custom_club_wizard_flow.gd
   - scripts/ui/custom_club_form.gd
   - scripts/ui/custom_club_form_parts.gd
+  - scripts/ui/custom_club_form_rows.gd
   - scripts/ui/colour_picker_panel.gd
   - scripts/ui/compact_door_button.gd
   - scripts/ui/custom_club_steps.gd
+  - scripts/ui/custom_wizard_rows.gd
   - scripts/ui/custom_club_actions.gd
   - scripts/ui/custom_club_draft.gd
   - scripts/ui/app_shell.gd

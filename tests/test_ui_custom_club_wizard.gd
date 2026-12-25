@@ -979,7 +979,7 @@ func test_scrollbar_hides_when_content_fits() -> void:
 	var form := CustomClubForm.new()
 	add_child(form)
 	form.size = Vector2(360, 600)
-	form.show_rows([CustomClubSteps.head("ONE")])
+	form.show_rows([CustomWizardRows.head("ONE")])
 	form.settle()
 	assert_eq(form.max_scroll(), 0.0, "a fitting form still overflowed")
 	assert_false(form._thumb.visible, "a fitting form showed a scrollbar thumb")

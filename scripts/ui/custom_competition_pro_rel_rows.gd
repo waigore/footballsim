@@ -8,36 +8,36 @@ static func rows(draft: CustomCompetitionDraft) -> Array:
 	var rules := draft.rules()
 	var clubs := int(rules.get("clubs", 2))
 	var ctx := draft.ctx
-	var out: Array = [CustomClubSteps.head("ABOVE THIS LEAGUE")]
+	var out: Array = [CustomWizardRows.head("ABOVE THIS LEAGUE")]
 	if CustomCompetitionLinks.has_parent(draft.club, ctx):
 		var down := int(CustomCompetitionLinks.parent_rules(draft.club, ctx).get("relegation_places", 0))
 		out.append(_couple("%s sends %d down" % [_above(draft), down], "%d go up" % int(rules.get(
 			"promotion_places", 0)), int(rules.get("promotion_places", 0)), down))
 	else:
-		out.append(CustomClubSteps.note("Nothing sits above, so promotion places must stay 0."))
-	out.append(CustomClubSteps.stepper(draft, "rules/promotion_places", "Promoted", 0, clubs))
-	out.append(CustomClubSteps.stepper(draft, "rules/promotion_playoff_places", "Promotion play-off", 0,
+		out.append(CustomWizardRows.note("Nothing sits above, so promotion places must stay 0."))
+	out.append(CustomWizardRows.stepper(draft, "rules/promotion_places", "Promoted", 0, clubs))
+	out.append(CustomWizardRows.stepper(draft, "rules/promotion_playoff_places", "Promotion play-off", 0,
 		clubs))
-	out.append(CustomClubSteps.head("BELOW THIS LEAGUE"))
+	out.append(CustomWizardRows.head("BELOW THIS LEAGUE"))
 	var below := _below(draft)
 	if below.is_empty():
-		out.append(CustomClubSteps.note("Nothing sits below, so relegation places must stay 0."))
+		out.append(CustomWizardRows.note("Nothing sits below, so relegation places must stay 0."))
 	for pair in below:
 		out.append(_couple("%s sends %d up" % [str(pair[0]), int(pair[1])], "%d go down"
 			% int(rules.get("relegation_places", 0)), int(rules.get("relegation_places", 0)),
 			int(pair[1])))
-	out.append(CustomClubSteps.stepper(draft, "rules/relegation_places", "Relegated", 0, clubs))
-	out.append(CustomClubSteps.stepper(draft, "rules/relegation_playoff_places", "Relegation play-off /"
+	out.append(CustomWizardRows.stepper(draft, "rules/relegation_places", "Relegated", 0, clubs))
+	out.append(CustomWizardRows.stepper(draft, "rules/relegation_playoff_places", "Relegation play-off /"
 		+ " barrage", 0, clubs))
-	out.append(CustomClubSteps.stepper(draft, "rules/playout_places", "Play-out", 0, clubs))
-	out.append(CustomClubSteps.stepper(draft, "rules/permanence_places", "Permanence play-off", 0, clubs))
-	out.append(CustomClubSteps.head("PLAY-OFFS"))
+	out.append(CustomWizardRows.stepper(draft, "rules/playout_places", "Play-out", 0, clubs))
+	out.append(CustomWizardRows.stepper(draft, "rules/permanence_places", "Permanence play-off", 0, clubs))
+	out.append(CustomWizardRows.head("PLAY-OFFS"))
 	var formats := CustomCompetitionCatalogue.values_of(ctx["catalogue"], "playoff_format")
 	var now := draft.text_of("rules/playoff_format")
-	out.append(CustomClubSteps.cycle(draft, "rules/playoff_format", "Play-off format", formats,
+	out.append(CustomWizardRows.cycle(draft, "rules/playoff_format", "Play-off format", formats,
 		str(FORMAT_NAMES.get(now, now.capitalize()))))
 	if int(rules.get("promotion_playoff_places", 0)) > 0:
-		out.append(CustomClubSteps.stepper(draft, "rules/promotion_skip_gap", "Skip gap (points)", 0, 30))
+		out.append(CustomWizardRows.stepper(draft, "rules/promotion_skip_gap", "Skip gap (points)", 0, 30))
 	for row in out:
 		if str(row["kind"]) == "stepper" and str(row["value"]).is_empty():
 			row["value"] = "0"
@@ -46,8 +46,8 @@ static func rows(draft: CustomCompetitionDraft) -> Array:
 
 static func _couple(theirs: String, ours: String, own: int, other: int) -> Dictionary:
 	if own == other:
-		return CustomClubSteps.note("Linked: %s · this league: %s ✓" % [theirs, ours], &"ok")
-	return CustomClubSteps.note("Mismatch: %s, this league: %s. Each season swaps the smaller count (%d)."
+		return CustomWizardRows.note("Linked: %s · this league: %s ✓" % [theirs, ours], &"ok")
+	return CustomWizardRows.note("Mismatch: %s, this league: %s. Each season swaps the smaller count (%d)."
 		% [theirs, ours, mini(own, other)], &"danger")
 
 
