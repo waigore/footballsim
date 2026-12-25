@@ -2,6 +2,31 @@ class_name CustomClubFormParts
 extends RefCounted
 
 
+static func note_height(text: String, wide: float, loaded: Theme) -> float:
+	var font := UiTheme.font(&"Body")
+	if font == null:
+		font = ThemeDB.fallback_font
+	var measured := font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, wide,
+		12, -1, TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND)
+	var line_h := maxf(font.get_height(12), 1.0)
+	var lines := maxf(1.0, roundf(measured.y / line_h))
+	var spacing := 3.0
+	if loaded != null and loaded.has_constant(&"line_spacing", &"Label"):
+		spacing = float(loaded.get_constant(&"line_spacing", &"Label"))
+	return measured.y + (lines - 1.0) * spacing + 6.0
+
+
+static func slider_ends(holder: Control, row: Dictionary) -> void:
+	if str(row.get("low_text", "")) == "" and str(row.get("high_text", "")) == "":
+		return
+	var low := caption(holder, "LowEnd", str(row.get("low_text", "")), &"dim", 12)
+	low.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	low.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+	var high := caption(holder, "HighEnd", str(row.get("high_text", "")), &"dim", 12)
+	high.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	high.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+
+
 static func caption(holder: Control, node_name: String, text: String, tone: StringName,
 		px: int) -> Label:
 	var label := Label.new()
