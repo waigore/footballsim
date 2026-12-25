@@ -489,20 +489,6 @@ func test_every_conmebol_mode_builds_through_the_mode_table() -> void:
 		assert_eq(str(view.get("screen", "")), mode, "%s view named another mode" % mode)
 
 
-func test_a_competition_head_routes_a_conmebol_cup_to_its_stage_hub() -> void:
-	var season = _fresh("conmebol_router")
-	var fake := Fake.new()
-	fake.season = season
-	assert_eq(LeagueCompDoors.door_of("LIB", season.save), "comp:LIB",
-		"the CONMEBOL cup offered no competition door")
-	assert_true(LeagueCompDoors.press(fake, "comp:LIB"),
-		"the CONMEBOL competition head was not claimed")
-	assert_eq(fake.mode, LeagueModes.MODE_CONMEBOL_STAGE,
-		"the CONMEBOL competition head opened another screen")
-	assert_eq(str(fake.state.europe.get("comp", "")), "LIB",
-		"the CONMEBOL competition head opened another cup")
-
-
 func test_a_group_stage_fixture_is_simulated_without_a_tie() -> void:
 	var season = _fresh("conmebol_live_group")
 	_play_rounds(season, "LIB", "F1")

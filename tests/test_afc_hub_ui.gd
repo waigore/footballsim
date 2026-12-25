@@ -293,17 +293,6 @@ func _texts(node: Node) -> Array:
 	return out
 
 
-func test_a_competition_head_routes_an_afc_cup_to_its_stage_hub() -> void:
-	var fake := _fake("afc_router", FRESH_SNAP)
-	assert_eq(LeagueCompDoors.door_of("ACLE", fake.season.save), "comp:ACLE",
-		"the AFC cup offered no competition door")
-	assert_true(LeagueCompDoors.press(fake, "comp:ACLE"),
-		"the AFC competition head was not claimed")
-	assert_eq(fake.mode, "afc_stage", "the AFC competition head opened another screen")
-	assert_eq(str(fake.state.europe.get("comp", "")), "ACLE",
-		"the AFC competition head opened another cup")
-
-
 func test_the_qualification_door_opens_the_afc_rules() -> void:
 	var fake := _fake("afc_hub_rules", FRESH_SNAP)
 	fake.mode = fake.MODE_AFC

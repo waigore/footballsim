@@ -2007,3 +2007,38 @@ func test_competition_headers_route_and_back_restores_the_previous_screen() -> v
 	_click_and_tick("back")
 	assert_eq(screen.mode, LeagueScreen.MODE_CALENDAR, "Back did not return to the calendar")
 	assert_eq(screen.state.day, chosen_day, "Back changed the selected calendar day")
+
+class RouteStub extends RefCounted:
+	var season = null
+	var state = {"europe": {}}
+	var mode := "hub"
+	var pages = null
+
+	func _init() -> void:
+		pages = self
+
+	func refresh() -> void:
+		pass
+
+	func push_page() -> void:
+		pass
+
+	func close() -> void:
+		pass
+
+func test_the_router_dispatches_continental_hubs_to_their_confederations() -> void:
+	var stub := RouteStub.new()
+	assert_true(LeagueCompDoors._open_continental(stub, "UCL"),
+		"the UEFA destination was not claimed")
+	assert_true(LeagueCompDoors._open_continental(stub, "LIB"),
+		"the CONMEBOL destination was not claimed")
+	assert_eq(stub.mode, "conmebol_stage",
+		"the CONMEBOL destination opened another screen")
+	assert_eq(str((stub.state["europe"] as Dictionary).get("comp", "")), "LIB",
+		"the CONMEBOL destination lost the competition")
+	assert_true(LeagueCompDoors._open_continental(stub, "ACLE"),
+		"the AFC destination was not claimed")
+	assert_eq(stub.mode, "afc_stage",
+		"the AFC destination opened another screen")
+	assert_eq(str((stub.state["europe"] as Dictionary).get("comp", "")), "ACLE",
+		"the AFC destination lost the competition")

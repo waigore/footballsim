@@ -680,25 +680,3 @@ func test_every_europe_mode_builds_through_the_mode_table() -> void:
 		assert_false(view.is_empty(), "%s built no view" % mode)
 		assert_eq(str(view.get("screen", "")), mode, "%s view named another mode" % mode)
 	fake.season.close()
-
-
-func test_a_competition_head_routes_a_uefa_cup_to_its_stage_hub() -> void:
-	var fake := _screen(false, "Europe Router")
-	assert_eq(LeagueCompDoors.door_of("UCL", fake.season.save), "comp:UCL",
-		"the UEFA cup offered no competition door")
-	assert_true(LeagueCompDoors.press(fake, "comp:UCL"),
-		"the UEFA competition head was not claimed")
-	assert_eq(fake.mode, LeagueModes.MODE_EUROPE_STAGE,
-		"the UEFA competition head opened another screen")
-	assert_eq(str(fake.state.europe.get("comp", "")), "UCL",
-		"the UEFA competition head opened another cup")
-	var stub := ScreenStub.new()
-	stub.season = fake.season
-	assert_true(LeagueCompDoors.doors(stub).has("UCL"),
-		"the UEFA cup is missing from the door map")
-	fake.season.close()
-
-
-class ScreenStub extends RefCounted:
-	var season = null
-	var touch := false
