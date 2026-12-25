@@ -63,7 +63,7 @@
     },
     {
       "id": "C-SETUP-07",
-      "text": "Stature defaults for revenue, wage budget, opening cash and reputation lie within the seeded clubs' envelope for the target competition (its revenue formula at the smallest and largest seeded non-stub capacity), academy defaults are 1 to 5 and never drop as stature rises, and explicit finance overrides are applied last and honoured verbatim.",
+      "text": "Stature defaults for revenue, wage budget, opening cash and reputation lie within the seeded clubs' envelope for the target competition (its revenue formula at the smallest and largest seeded non-stub capacity), academy defaults are 1 to 5 and never drop as stature rises, target squad strength stays within 45 to 92 and never drops as stature rises, and explicit finance overrides are applied last and honoured verbatim.",
       "tiers": [
         "A",
         "B"

@@ -75,12 +75,22 @@ static func statures(ctx: Dictionary) -> Array:
 		return found
 	var span: Array = ctx.get("capacity_range", _seeded_capacity())
 	var last_grade := 0
+	var last_strength := 0
 	for level in CustomClubStature.ids():
 		var grade := int(CustomClubStature.academy_defaults(str(level))["facilities"])
 		if grade < last_grade:
 			found.append(LeagueSetupConstraints.breach(LeagueSetupConstraints.ID_STATURE, "%s academy default drops below the level before it"
 				% str(level)))
 		last_grade = grade
+		var target := CustomClubStature.strength(str(level))
+		if target < CustomClubStature.MIN_STRENGTH or target > CustomClubStature.MAX_STRENGTH:
+			found.append(LeagueSetupConstraints.breach(LeagueSetupConstraints.ID_STATURE, "%s squad strength default %d is outside %d..%d"
+				% [str(level), target, CustomClubStature.MIN_STRENGTH,
+					CustomClubStature.MAX_STRENGTH]))
+		elif target < last_strength:
+			found.append(LeagueSetupConstraints.breach(LeagueSetupConstraints.ID_STATURE, "%s squad strength default drops below the level before it"
+				% str(level)))
+		last_strength = target
 	for raw in ctx["stature_cases"]:
 		found.append_array(_stature_case(raw if raw is Dictionary else {}, span))
 	return found
