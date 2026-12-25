@@ -65,9 +65,14 @@ rubrics:
       paints, a cramped header under a tall stack, columns and rows that
       collide, or a chip, switch, or door label that sits clearly high or low
       in its plate — visibly more empty pad above than below, or the reverse —
-      so the text does not read as vertically centered. Pass when every band
-      clears the one above it, labels sit optically centered in their plates,
-      and the gaps read as one deliberate rhythm. A decorative edge handle (a
+      so the text does not read as vertically centered; or a text input value,
+      placeholder, caret, search dropdown result row, empty-state note, or
+      single-line non-match row/cell label that sits clearly high or low in
+      its band. This includes text input values, placeholders, carets, search
+      dropdown result rows, empty-state notes, and single-line non-match rows,
+      chips, and cells at desktop, touch, and scaled display sizes. Pass when
+      every band clears the one above it, labels sit optically centered in
+      their plates, and the gaps read as one deliberate rhythm. A decorative edge handle (a
       drawer tab's hamburger or grip glyph, a scrollbar thumb) is not a door
       label or chip: skip it under spacing entirely — do not fail it for
       vertical centering in the rail, and do not call a thumb flush with its

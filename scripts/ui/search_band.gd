@@ -116,9 +116,8 @@ static func row_rects(list: Rect2, count: int, touch: bool) -> Array:
 
 
 static func note_rect(list: Rect2, touch: bool) -> Rect2:
-	return Rect2(list.position.x + PAD + 8.0,
-		list.position.y + PAD + chips_h(touch) + 8.0,
-		maxf(list.size.x - PAD * 2.0 - 16.0, 20.0), 18.0)
+	return Rect2(PAD + 8.0, PAD + chips_h(touch),
+		maxf(list.size.x - PAD * 2.0 - 16.0, 20.0), NOTE_H)
 
 
 static func note_height(touch: bool) -> float:
