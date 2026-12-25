@@ -1460,7 +1460,28 @@ func test_manager_date_picker_year_typing_and_keyboard_navigation() -> void:
 func test_manager_date_picker_saves_iso_and_fits_phone_viewports() -> void:
 	var draft := _edit()
 	_tap("step:6")
+	var desk_form := shell.wizard.form
+	assert_false(desk_form.narrow(), "1600x900 form unexpectedly narrow")
+	var desk_picker := _date_picker()
+	var desk_label := desk_picker.get_parent().get_node("Label") as Label
+	assert_not_null(desk_label, "desktop date row lost its label")
+	assert_eq(desk_label.text, "Date of birth")
+	assert_almost_eq(desk_picker.position.x, desk_form.size.x * CustomClubForm.LABEL_SHARE, 0.5,
+		"desktop date picker is not in the control column")
+	assert_almost_eq(desk_picker.size.x, desk_form.size.x * (1.0 - CustomClubForm.LABEL_SHARE),
+		0.5, "desktop date picker is not control-column width")
+	assert_almost_eq(desk_label.size.y, CustomClubForm.ROW_H, 0.5,
+		"desktop date label is not row height")
+	assert_lte(desk_label.get_global_rect().end.x,
+		desk_picker.get_global_rect().position.x + 0.5, "desktop date label overlaps its control")
 	_tap("date:toggle")
+	desk_picker = _date_picker()
+	var desk_card := desk_picker.get_node("Picker") as Control
+	assert_almost_eq(desk_card.size.x, desk_form.size.x * (1.0 - CustomClubForm.LABEL_SHARE),
+		0.5, "desktop picker card is not control-column width")
+	var desk_day := (desk_form.doors["date:day=1"] as Control).get_global_rect()
+	assert_gte(desk_day.size.x, 44.0, "desktop day cell is too narrow")
+	assert_almost_eq(desk_day.size.y, 44.0, 0.5, "desktop day cell height is not 44")
 	_tap("date:day=20")
 	_tap("date:done")
 	_tap("save")
@@ -1473,6 +1494,19 @@ func test_manager_date_picker_saves_iso_and_fits_phone_viewports() -> void:
 		var phone_draft := _edit()
 		CustomClubActions.go(phone_draft, 6)
 		shell.wizard_flow.refresh()
+		var phone_form := shell.wizard.form
+		var phone_picker := _date_picker()
+		var phone_label := phone_picker.get_parent().get_node("Label") as Label
+		assert_not_null(phone_label, "phone date row lost its label at %s" % vp)
+		assert_eq(phone_label.text, "Date of birth")
+		if phone_form.narrow():
+			assert_lte(phone_label.get_global_rect().end.y,
+				phone_picker.get_global_rect().position.y + 0.5,
+				"phone date label is not above its control at %s" % vp)
+		else:
+			assert_lte(phone_label.get_global_rect().end.x,
+				phone_picker.get_global_rect().position.x + 0.5,
+				"landscape date label overlaps its control at %s" % vp)
 		_tap("date:toggle")
 		var form := shell.wizard.form
 		var design: Vector2 = shell.design_vp()

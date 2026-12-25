@@ -4,10 +4,12 @@ extends Control
 const ROW_H := 44.0
 const GAP := 8.0
 const PAD := 4.0
-const CELL_GAP := 4.0
+const CELL_GAP := 5.0
 const HEADER_H := 18.0
 const GRID_ROWS := 6
-const CARD_H := 458.0
+const CARD_H := 466.0
+const CAPTION_H := 22.0
+const LABEL_SHARE := 0.34
 const MIN_YEAR := 1900
 const MAX_YEAR := 2008
 const DEFAULT_DATE := [1978, 1, 1]
@@ -46,8 +48,9 @@ func _init() -> void:
 	theme = UiTheme.theme()
 
 
-static func row_height(row: Dictionary, _wide: float) -> float:
-	return ROW_H + GAP + CARD_H if bool(row.get("expanded", false)) else ROW_H
+static func row_height(row: Dictionary, _wide: float, narrow_form: bool = false) -> float:
+	var base: float = ROW_H + (CAPTION_H if narrow_form else 0.0)
+	return base + GAP + CARD_H if bool(row.get("expanded", false)) else base
 
 
 static func trigger_text(value: String, with_age: bool,
@@ -292,21 +295,39 @@ func _build() -> void:
 	_done = _button(_card, "Done", "date:done", "DONE")
 
 
-func settle(wide: float) -> void:
+func settle(holder: Control, wide: float, tall: float, narrow_form: bool) -> void:
+	var x0 := 0.0
+	var y0 := 0.0
+	var control_w := wide
+	if narrow_form:
+		if holder != null and holder.has_node("Label"):
+			var caption := holder.get_node("Label") as Control
+			caption.position = Vector2.ZERO
+			caption.size = Vector2(wide, CAPTION_H)
+		y0 = CAPTION_H
+	else:
+		x0 = wide * LABEL_SHARE
+		if holder != null and holder.has_node("Label"):
+			var caption := holder.get_node("Label") as Control
+			caption.position = Vector2.ZERO
+			caption.size = Vector2(maxf(x0 - GAP, 1.0), ROW_H)
+		control_w = maxf(wide - x0, 1.0)
+	position = Vector2(x0, y0)
+	size = Vector2(control_w, maxf(tall - y0, 1.0))
 	if _trigger != null:
 		_trigger.position = Vector2.ZERO
-		_trigger.size = Vector2(wide, ROW_H)
+		_trigger.size = Vector2(control_w, ROW_H)
 		_trigger_text.position = Vector2(12.0, 0.0)
-		_trigger_text.size = Vector2(maxf(wide - 46.0, 1.0), ROW_H)
-		_trigger_arrow.position = Vector2(maxf(wide - 32.0, 0.0), 0.0)
+		_trigger_text.size = Vector2(maxf(control_w - 46.0, 1.0), ROW_H)
+		_trigger_arrow.position = Vector2(maxf(control_w - 32.0, 0.0), 0.0)
 		_trigger_arrow.size = Vector2(20.0, ROW_H)
 	if _card == null:
 		return
 	var card_y := ROW_H + GAP
 	_card.position = Vector2(0.0, card_y)
-	_card.size = Vector2(wide, CARD_H)
+	_card.size = Vector2(control_w, CARD_H)
 	var inner_x := PAD
-	var inner_w := maxf(wide - 2.0 * PAD, 1.0)
+	var inner_w := maxf(control_w - 2.0 * PAD, 1.0)
 	var y := PAD
 	var y10_w := 48.0
 	var arrow_w := 44.0
@@ -344,7 +365,7 @@ func settle(wide: float) -> void:
 			y + float(int(row_data["row"])) * (ROW_H + CELL_GAP))
 		_put(row_data["node"] as Control, at, Vector2(cell_w, ROW_H))
 	y += float(GRID_ROWS) * ROW_H + float(GRID_ROWS - 1) * CELL_GAP + CELL_GAP
-	var done_w := inner_w if wide < 440.0 else 140.0
+	var done_w := inner_w if control_w < 440.0 else 140.0
 	var done_x := inner_x if wide < 440.0 else inner_x + inner_w - done_w
 	_put(_done, Vector2(done_x, y), Vector2(done_w, ROW_H))
 
