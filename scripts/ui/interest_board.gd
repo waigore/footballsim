@@ -110,9 +110,7 @@ func settle(items: Array, live: bool) -> void:
 				lists += 1
 				_pick_list = _list_at(lists - 1, rect, item)
 	_field.visible = fields > 0
-	for i in range(_more_fields.size()):
-		var extra: Panel = (_more_fields[i] as Dictionary)["panel"]
-		extra.visible = i + 1 < fields
+	_settle_fields(fields)
 	BoardPool.hide_tail(_captions, captions)
 	BoardPool.hide_tail(_notes, notes)
 	BoardPool.hide_tail(_results, results)
@@ -130,6 +128,12 @@ func pick_list() -> FloorList:
 	if _pick_list == null or not _pick_list.visible:
 		return null
 	return _pick_list
+
+
+func _settle_fields(fields: int) -> void:
+	for i in range(_more_fields.size()):
+		var extra: Panel = (_more_fields[i] as Dictionary)["panel"]
+		extra.visible = i + 1 < fields
 
 
 func _caption_at(index: int, rect: Rect2, item: Dictionary) -> int:
