@@ -166,6 +166,8 @@ func row_height(row: Dictionary, wide: float) -> float:
 		return CAPTION_H + float(lines) * (ROW_H + GAP) - GAP
 	if kind == "summary" or kind == "seed_row" or kind == "actions_row":
 		return ROW_H
+	if kind == "date":
+		return CustomClubDatePicker.row_height(row, wide)
 	if LABELLED.has(kind) and narrow():
 		return CAPTION_H + ROW_H
 	return ROW_H
@@ -226,6 +228,12 @@ func _lay_row(holder: Control, row: Dictionary, wide: float, tall: float) -> voi
 		var value := holder.get_node("Value") as Label
 		value.text = str(row.get("compact", row.get("value", ""))) if narrow() \
 			else str(row.get("value", ""))
+	if kind == "date":
+		var picker := holder.get_node("DatePicker") as CustomClubDatePicker
+		if picker != null:
+			_place(picker, Vector2.ZERO, Vector2(wide, tall))
+			picker.settle(wide)
+		return
 	if CustomClubFormParts.lay_special(holder, kind, wide, 0.0):
 		return
 	var x0: float = 0.0 if narrow() or not (LABELLED.has(kind) or kind == "segments") \
@@ -338,6 +346,8 @@ func button_at(p: Vector2) -> String:
 	for id in doors.keys():
 		var node := doors[id] as Control
 		if not node.visible or not node.get_global_rect().has_point(p):
+			continue
+		if node is BaseButton and (node as BaseButton).disabled:
 			continue
 		if _scroll_clip.is_ancestor_of(node) \
 				and not _scroll_clip.get_global_rect().has_point(p):
