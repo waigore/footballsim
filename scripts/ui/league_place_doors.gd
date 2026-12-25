@@ -30,6 +30,10 @@ static func press(screen: Object, id: String) -> bool:
 	return false
 
 
+static func refresh_count(screen: Object) -> void:
+	screen.state.wizard["custom_club_count"] = (CustomClubStore.list()["clubs"] as Array).size()
+
+
 static func divert(screen: Object) -> bool:
 	if screen.mode != LeagueModes.MODE_WIZARD:
 		return false
@@ -38,6 +42,7 @@ static func divert(screen: Object) -> bool:
 	if comps.is_empty() or sheet == null:
 		return false
 	var all_customs: Array = CustomClubStore.list()["clubs"]
+	screen.state.wizard["custom_club_count"] = all_customs.size()
 	if all_customs.is_empty():
 		screen.state.wizard["placements"] = []
 		return false
@@ -97,6 +102,7 @@ static func placements_of(screen: Object) -> Array:
 
 static func leave(screen: Object) -> void:
 	screen.mode = LeagueModes.MODE_WIZARD
+	refresh_count(screen)
 	screen.refresh()
 
 
