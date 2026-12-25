@@ -382,6 +382,11 @@ func test_a_run_that_dies_without_a_pass_never_scores() -> void:
 
 
 func test_the_meter_reports_rest_defence() -> void:
+	var empty := MatchMovementMetrics.new()
+	empty.reset()
+	var blank := empty.summary(true)
+	assert_almost_eq(float(blank["rest_defence_share"]), 1.0, 0.001,
+		"a window with no attacking-third samples failed rest-defence")
 	var eng := _engine(9303)
 	var carrier = _by_role(eng, 0, "CAM")
 	carrier.pos = eng.to_world(0, Vector2(0.82, 0.5))
