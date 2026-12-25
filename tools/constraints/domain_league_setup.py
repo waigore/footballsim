@@ -36,6 +36,8 @@ STATURES_PATH = ROOT / "data" / "custom_club_statures.json"
 CLUB_FORMAT = "footballsim.custom_club"
 CLUB_VERSION = 2
 FINANCE_KEYS = ("cash", "revenue_base", "wage_budget", "reputation")
+AWAY_PATTERNS = ("solid", "halves", "stripes", "hoops", "sash")
+HEX_RE = re.compile(r"^#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$")
 UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$")
 ROLES_RE = re.compile(r"CANONICAL_ROLES\s*:=\s*\[(.*?)\]", re.DOTALL)
 
@@ -184,6 +186,11 @@ def custom_club_problems(doc: object, stem: str) -> list[str]:
         problems.append(f"{tag}: {stem} carries finance_overrides on a version 2 club")
     elif version == 1 and "finance_overrides" in doc:
         problems.extend(f"{tag}: {line}" for line in finance_problems(doc.get("finance_overrides")))
+    colours = doc.get("colours")
+    if not isinstance(colours, dict):
+        problems.append(f"{tag}: {stem} has no colours")
+    elif "away_kits" in colours:
+        problems.extend(f"{tag}: {line}" for line in away_kits_problems(colours["away_kits"]))
     if not 18 <= len(players) <= 35:
         problems.append(f"{tag}: {stem} has {len(players)} players")
     roles = canonical_roles()
@@ -212,6 +219,27 @@ def custom_club_problems(doc: object, stem: str) -> list[str]:
             problems.append(f"{tag}: {label} has a sub-stat outside 1..99")
     if keepers < 2:
         problems.append(f"{tag}: {stem} has {keepers} goalkeeper(s)")
+    return problems
+
+
+def away_kits_problems(raw: object) -> list[str]:
+    if not isinstance(raw, list):
+        return ["colours.away_kits: must be a list"]
+    if len(raw) > 3:
+        return ["colours.away_kits: must have 0 to 3 kits"]
+    problems: list[str] = []
+    for index, kit in enumerate(raw):
+        if not isinstance(kit, dict):
+            problems.append(f"colours.away_kits[{index}]: must be an object")
+            continue
+        for key in ("shirt", "shorts"):
+            value = kit.get(key)
+            if not isinstance(value, str) or not HEX_RE.match(value):
+                problems.append(
+                    f"colours.away_kits[{index}].{key}: must be a hex colour like #c8102e")
+        if "pattern" in kit and kit.get("pattern") not in AWAY_PATTERNS:
+            problems.append(
+                f"colours.away_kits[{index}].pattern: must be one of {', '.join(AWAY_PATTERNS)}")
     return problems
 
 
