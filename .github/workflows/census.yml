@@ -174,3 +174,67 @@ jobs:
             playtests/census/test_census_aggregate.gd
           echo "--- pooled census"
           cat .gd-tools/census-summary.txt
+
+  pass-volume:
+    name: pass-volume shard ${{ matrix.shard }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+          include-templates: false
+      - run: godot --headless --path . --import --quit
+      - name: Play 5-match slice with full-sample fixture rotation
+        run: |
+          set -u
+          fixtures=("ENG-ARS1 ENG-CHE1" "ENG-LIV1 ENG-MUN1" "ENG-MCI1 ENG-TOT1" "ENG-NEW1 ENG-AVL1" "ENG-BHA1 ENG-CRY1" "ENG-FUL1 ENG-BRE1" "ENG-BOU1 ENG-EVE1" "ENG-COV1 ENG-NFO1" "ENG-HUL1 ENG-LEE1" "ENG-IPS1 ENG-SUN1")
+          for k in 0 1 2 3 4; do
+            idx=$(( ${{ matrix.shard }} * 5 + k ))
+            seed=$(( 20000 + idx ))
+            read -r home away <<< "${fixtures[$(( idx % 10 ))]}"
+            godot --headless --path . --script res://tools/sim/pass_volume.gd -- 1 "$seed" "$home" "$away" || true
+          done
+
+  duel-survey:
+    name: duel survey seed ${{ matrix.seed }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [101, 202, 303, 404, 505, 606]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+          include-templates: false
+      - run: godot --headless --path . --import --quit
+      - name: Play duel-survey seed
+        run: |
+          godot --headless --path . --script res://tools/sim/duel_survey.gd -- ${{ matrix.seed }} ENG-MUN1 ENG-MCI1 || true
+
+  movement-final:
+    name: movement-final
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+          include-templates: false
+      - run: godot --headless --path . --import --quit
+      - name: Movement bands + Poisson scoring smoke
+        run: |
+          python3 tools/sim/match_movement_eval.py --final > /tmp/movement.json || true
+          cat /tmp/movement.json
