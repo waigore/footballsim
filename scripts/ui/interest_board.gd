@@ -20,6 +20,9 @@ var _removes: Array = _rows.controls("remove")
 var _chips: Array = []
 var _ticks: Array = []
 var _news_cards: Array = []
+var _selects: Array = []
+var _lists: Array = []
+var _pick_list: FloorList = null
 
 
 func _init() -> void:
@@ -48,7 +51,10 @@ func settle(items: Array, live: bool) -> void:
 	var chips := 0
 	var ticks := 0
 	var news_cards := 0
+	var selects := 0
+	var lists := 0
 	var fielded := false
+	_pick_list = null
 	for item in items:
 		var rect: Rect2 = item["rect"]
 		match str(item.get("kind", "")):
@@ -57,16 +63,9 @@ func settle(items: Array, live: bool) -> void:
 				_field_at(rect, str(item.get("value", "")), live,
 					str(item.get("placeholder", "SEARCH CLUBS")))
 			"caption":
-				var caption := BoardPool.leaf(_captions, self, captions, "Caption", CAPTION_SIZE,
-					true, &"dim")
-				captions += 1
-				WikiText.fill(caption, str(item.get("label", "")),
-					Vector2(rect.position.x, rect.position.y + 14.0), rect.size.x)
+				captions += _caption_at(captions, rect, item)
 			"note":
-				var note := BoardPool.leaf(_notes, self, notes, "Note", NOTE_SIZE, false, &"soft")
-				notes += 1
-				WikiText.fill(note, str(item.get("label", "")),
-					Vector2(rect.position.x, rect.position.y + 15.0), rect.size.x)
+				notes += _note_at(notes, rect, item)
 			"result":
 				_rows.result_at(self, results, rect, item["club"] as Dictionary)
 				results += 1
@@ -104,6 +103,11 @@ func settle(items: Array, live: bool) -> void:
 				card.position = rect.position
 				card.size = rect.size
 				card.show_event(item["event"] as Dictionary)
+			"floor":
+				selects += _floor_at(selects, rect, item)
+			"floor_list":
+				lists += 1
+				_pick_list = _list_at(lists - 1, rect, item)
 	_field.visible = fielded
 	BoardPool.hide_tail(_captions, captions)
 	BoardPool.hide_tail(_notes, notes)
@@ -114,6 +118,69 @@ func settle(items: Array, live: bool) -> void:
 	BoardPool.hide_tail(_chips, chips)
 	BoardPool.hide_tail(_ticks, ticks)
 	BoardPool.hide_tail(_news_cards, news_cards)
+	BoardPool.hide_tail(_selects, selects)
+	BoardPool.hide_tail(_lists, lists)
+
+
+func pick_list() -> FloorList:
+	if _pick_list == null or not _pick_list.visible:
+		return null
+	return _pick_list
+
+
+func _caption_at(index: int, rect: Rect2, item: Dictionary) -> int:
+	var caption := BoardPool.leaf(_captions, self, index, "Caption", CAPTION_SIZE, true, &"dim")
+	WikiText.fill(caption, str(item.get("label", "")),
+		Vector2(rect.position.x, rect.position.y + 14.0), rect.size.x)
+	return 1
+
+
+func _note_at(index: int, rect: Rect2, item: Dictionary) -> int:
+	var note := BoardPool.leaf(_notes, self, index, "Note", NOTE_SIZE, false, &"soft")
+	WikiText.fill(note, str(item.get("label", "")),
+		Vector2(rect.position.x, rect.position.y + 15.0), rect.size.x)
+	return 1
+
+
+func _floor_at(index: int, rect: Rect2, item: Dictionary) -> int:
+	var select := _select_control(index)
+	select.visible = true
+	select.set_options([str(item.get("label", ""))], 0, item.get("flag", null) as Texture2D)
+	select.set_open(bool(item.get("open", false)))
+	select.set_disabled(bool(item.get("disabled", false)))
+	select.set_hover(bool(item.get("hover", false)))
+	select.settle(rect)
+	return 1
+
+
+func _list_at(index: int, rect: Rect2, item: Dictionary) -> FloorList:
+	var list := _list_control(index)
+	list.visible = true
+	list.touch = bool(item.get("touch", false))
+	list.visible_cap = maxi(int(item.get("visible_cap", FloorList.VISIBLE_CAP)), 0)
+	list.set_options(item.get("entries", []), int(item.get("chosen", 0)), [],
+		int(item.get("marked", -1)))
+	list.settle(rect)
+	list.move_to_front()
+	return list
+
+
+func _select_control(index: int) -> FloorSelect:
+	while _selects.size() <= index:
+		var select := FloorSelect.new()
+		select.name = "Select%d" % _selects.size()
+		add_child(select)
+		_selects.append(select)
+	return _selects[index] as FloorSelect
+
+
+func _list_control(index: int) -> FloorList:
+	while _lists.size() <= index:
+		var list := FloorList.new()
+		list.name = "FloorList%d" % _lists.size()
+		add_child(list)
+		_lists.append(list)
+	return _lists[index] as FloorList
 
 
 func _chip(index: int) -> ChipPill:
