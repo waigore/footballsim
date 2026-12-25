@@ -118,6 +118,7 @@ screens:
   - scripts/ui/custom_club_wizard_flow.gd
   - scripts/ui/custom_club_form.gd
   - scripts/ui/custom_club_form_parts.gd
+  - scripts/ui/custom_club_date_picker.gd
   - scripts/ui/compact_door_button.gd
   - scripts/ui/custom_club_steps.gd
   - scripts/ui/custom_club_squad_rows.gd
