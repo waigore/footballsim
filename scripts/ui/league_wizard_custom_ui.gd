@@ -56,24 +56,49 @@ static func hidden_note(count: int) -> String:
 static func layout(view: Dictionary, x: float, y: float, room: float, _touch: bool,
 		head_h: float, row_h: float) -> Dictionary:
 	var rows_in: Array = view.get("custom_rows", [])
-	if rows_in.is_empty():
+	var row_ids := {}
+	for raw in rows_in:
+		if not raw is Dictionary:
+			continue
+		var row: Dictionary = raw
+		var rid := str(row.get("id", ""))
+		var own := str(row.get("uuid", ""))
+		if own == "":
+			own = rid.trim_prefix("wcustom_replace:").trim_prefix("wcustom:")
+		row_ids[rid] = true
+		row_ids[own] = true
+	var extra: Array = []
+	for raw2 in (view.get("custom_warnings", []) as Array):
+		if not raw2 is Dictionary:
+			continue
+		var warning: Dictionary = raw2
+		var wid := str(warning.get("id", ""))
+		var text := str(warning.get("text", ""))
+		if text != "" and not row_ids.has(wid):
+			extra.append(text)
+	var notice := str(view.get("custom_notice", ""))
+	if rows_in.is_empty() and extra.is_empty() and notice == "":
 		return {"items": [], "y": y}
 	var items: Array = [{"id": "", "kind": "country", "label": SECTION,
 		"rect": Rect2(x, y, room, head_h)}]
 	y += head_h + 6.0
-	for raw in rows_in:
-		var row: Dictionary = raw
-		items.append({"id": str(row["id"]), "kind": "choice", "label": str(row["label"]),
-			"selected": bool(row.get("selected", false)),
-			"disabled": bool(row.get("disabled", false)), "reason": str(row.get("reason", "")),
+	for raw3 in rows_in:
+		var row3: Dictionary = raw3
+		items.append({"id": str(row3["id"]), "kind": "tick", "label": str(row3["label"]),
+			"selected": bool(row3.get("selected", false)),
+			"disabled": bool(row3.get("disabled", false)),
+			"reason": str(row3.get("reason", "")),
 			"rect": Rect2(x, y, room, row_h)})
 		y += row_h + 4.0
-		var warning := str(row.get("warning", ""))
-		if warning != "":
-			items.append({"id": "", "kind": "caption", "label": "! " + warning,
+		var row_warning := str(row3.get("warning", ""))
+		if row_warning != "":
+			items.append({"id": "", "kind": "caption", "label": "! " + row_warning,
 				"rect": Rect2(x, y, room, 16.0)})
 			y += 18.0
-	var notice := str(view.get("custom_notice", ""))
+	for text2 in extra:
+		items.append({"id": "", "kind": "caption", "label": "! " + str(text2),
+			"rect": Rect2(x, y, room, 16.0)})
+		y += 18.0
 	if notice != "":
 		items.append({"id": "", "kind": "caption", "label": notice,
 			"rect": Rect2(x, y, room, 16.0)})
