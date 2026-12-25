@@ -155,6 +155,7 @@ func save() -> bool:
 			else "unknown error")
 		_error_fp = CustomClubSchema.fingerprint(draft.club)
 		wizard.form.scroll = 0.0
+		wizard.inspector_form.scroll = 0.0
 		refresh()
 		return false
 	var name := str(draft.read("identity/name"))
