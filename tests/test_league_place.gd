@@ -96,6 +96,10 @@ func _placed(screen: Control) -> Array:
 	return screen.state.wizard.get("placements", [])
 
 
+func _blank_finance() -> Dictionary:
+	return CustomClubPlacement.blank_finance()
+
+
 func test_create_opens_placement_when_custom_clubs_exist() -> void:
 	var screen: Control = _wizard()
 	screen.click(LeagueBusy.CREATE)
@@ -140,7 +144,8 @@ func test_one_tap_swap_and_undo() -> void:
 	assert_true(str(((view["customs"] as Array)[1] as Dictionary)["abbr"]).begins_with("SELECTED")
 		or str(((view["customs"] as Array)[0] as Dictionary)["abbr"]).begins_with("SELECTED"))
 	screen.click("place:swap:" + SLOT)
-	assert_eq(_placed(screen), [{"slot_id": SLOT, "custom_club_id": a}])
+	assert_eq(_placed(screen), [{"slot_id": SLOT, "custom_club_id": a,
+		"finance_overrides": _blank_finance()}])
 	view = screen.current_view()
 	assert_true(str(((view["swaps"] as Array)[0] as Dictionary)["label"]).contains("REPLACES ARSENAL"),
 		str(view["swaps"]))
@@ -154,10 +159,12 @@ func test_one_tap_swap_and_undo() -> void:
 	assert_false(_item(screen.buttons, "place:undo:" + SLOT).is_empty(), "the swapped row lost UNDO")
 	screen.click("place:pick:" + a)
 	screen.click("place:swap:" + OTHER)
-	assert_eq(_placed(screen), [{"slot_id": OTHER, "custom_club_id": a}], "a re-placed club stayed twice")
+	assert_eq(_placed(screen), [{"slot_id": OTHER, "custom_club_id": a,
+		"finance_overrides": _blank_finance()}], "a re-placed club stayed twice")
 	screen.click("place:pick:" + b)
 	screen.click("place:swap:" + OTHER)
-	assert_eq(_placed(screen), [{"slot_id": OTHER, "custom_club_id": b}], "a slot held two clubs")
+	assert_eq(_placed(screen), [{"slot_id": OTHER, "custom_club_id": b,
+		"finance_overrides": _blank_finance()}], "a slot held two clubs")
 	screen.click("place:pick:" + a)
 	screen.click("place:pick:" + a)
 	assert_eq(screen.sheets.place.picked, "", "a second tap did not clear the selection")
@@ -203,7 +210,77 @@ func test_dropped_leagues_prune_with_a_notice() -> void:
 	assert_eq(_placed(screen), [{"slot_id": SLOT, "custom_club_id": str(club_a["id"])}])
 	assert_true(str(screen.current_view()["notice"]).begins_with("Dropped 2 swap(s)"))
 	assert_eq(LeaguePlaceDoors.placements_of(screen),
-		[{"slot_id": SLOT, "custom_club_id": str(club_a["id"])}])
+		[{"slot_id": SLOT, "custom_club_id": str(club_a["id"]),
+			"finance_overrides": _blank_finance()}])
+
+
+func test_placement_finance_overrides_expand_validate_reset_and_scope() -> void:
+	var screen: Control = _wizard()
+	assert_true(LeaguePlaceDoors.divert(screen))
+	var a := str(club_a["id"])
+	screen.click("place:pick:" + a)
+	screen.click("place:swap:" + SLOT)
+	var view: Dictionary = screen.current_view()
+	var swap: Dictionary = (view["swaps"] as Array)[0]
+	assert_eq(str(swap["status"]), "Default finances")
+	assert_false(bool(swap["expanded"]), "a fresh swap started expanded")
+	screen.click("place:fin:" + SLOT)
+	view = screen.current_view()
+	swap = (view["swaps"] as Array)[0]
+	assert_true(bool(swap["expanded"]), "FINANCES did not expand")
+	assert_true(_item(screen.buttons, "place:undo:" + SLOT).is_empty() == false,
+		"the swap lost UNDO")
+	assert_true(_item(screen.buttons, "place:ov:%s:cash" % SLOT).is_empty() == false,
+		"the finance panel lost its cash field")
+	assert_true(_item(screen.buttons, "place:ov:%s:revenue_base" % SLOT).is_empty() == false)
+	assert_true(_item(screen.buttons, "place:ov:%s:wage_budget" % SLOT).is_empty() == false)
+	assert_true(_item(screen.buttons, "place:ov:%s:reputation" % SLOT).is_empty() == false)
+	assert_false(_item(screen.buttons, "place:reset:" + SLOT).is_empty())
+	assert_false(_item(screen.buttons, "place:done:" + SLOT).is_empty())
+	screen.click("place:ov:%s:reputation" % SLOT)
+	assert_eq(screen.sheets.place.focus_override, "reputation")
+	assert_true(LeaguePlaceDoors.type(screen, 0, "7"))
+	assert_true(LeaguePlaceDoors.type(screen, 0, "0"))
+	assert_eq(_placed(screen)[0]["finance_overrides"]["reputation"], 70)
+	view = screen.current_view()
+	assert_eq(str((view["swaps"] as Array)[0]["status"]), "Custom finances")
+	screen.click("place:ov:%s:reputation" % SLOT)
+	assert_true(LeaguePlaceDoors.type(screen, 0, "0"))
+	assert_eq(_placed(screen)[0]["finance_overrides"]["reputation"], 700)
+	view = screen.current_view()
+	var errors: Array = (view["swaps"] as Array)[0]["errors"]
+	assert_false(errors.is_empty(), "an out-of-range override was accepted")
+	view = screen.current_view()
+	assert_false(bool(view["valid"]), "invalid overrides left CREATE live")
+	assert_true(bool(_item(screen.buttons, LeagueBusy.CREATE)["disabled"]),
+		"CREATE was not disabled")
+	screen.click(LeagueBusy.CREATE)
+	assert_eq(screen.mode, "place", "CREATE ignored invalid finance overrides")
+	LeagueDoors.key(screen, KEY_ESCAPE)
+	assert_eq(screen.sheets.place.focus_override, "", "Esc did not blur the override first")
+	assert_eq(screen.mode, "place", "Esc left the screen while the field was focused")
+	screen.click("place:reset:" + SLOT)
+	view = screen.current_view()
+	assert_eq(str((view["swaps"] as Array)[0]["status"]), "Default finances")
+	assert_true(bool(view["valid"]), "RESET TO DEFAULTS left the override invalid")
+	screen.click("place:ov:%s:cash" % SLOT)
+	LeaguePlaceDoors.type(screen, 0, "5")
+	screen.click("place:pick:" + a)
+	screen.click("place:swap:" + OTHER)
+	var moved: Array = _placed(screen)
+	assert_eq(moved.size(), 1)
+	assert_eq(moved[0]["slot_id"], OTHER)
+	assert_eq(moved[0]["finance_overrides"], _blank_finance(),
+		"moving the club to another slot kept old overrides")
+	screen.click("place:fin:" + OTHER)
+	screen.click("place:ov:%s:cash" % OTHER)
+	LeaguePlaceDoors.type(screen, 0, "9")
+	assert_eq(_placed(screen)[0]["finance_overrides"]["cash"], 9)
+	LeagueDoors.key(screen, KEY_ESCAPE)
+	assert_eq(screen.sheets.place.focus_override, "", "Esc did not blur the override first")
+	LeagueDoors.key(screen, KEY_ESCAPE)
+	LeagueBusy.run_to_end(screen)
+	assert_eq(screen.mode, screen.MODE_WIZARD, "the second Esc did not leave placement")
 
 
 func test_layouts_split_wide_and_tab_on_phones() -> void:
