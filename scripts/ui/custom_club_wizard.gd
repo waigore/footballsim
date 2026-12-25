@@ -239,18 +239,18 @@ func settle(viewport: Vector2 = Vector2.ZERO) -> void:
 	var nav_w: float = minf(140.0 if narrow else 170.0, maxf((vp.x - 2.0 * EDGE - GAP) * 0.5, 1.0))
 	_place(_prev, Vector2(EDGE, foot_y), Vector2(nav_w, ROW_H))
 	_place(_next, Vector2(vp.x - EDGE - nav_w, foot_y), Vector2(nav_w, ROW_H))
-	var top := rail_y + ROW_H + 12.0
-	var bottom := foot_y - 12.0
+	var top := rail_y + ROW_H + 12.0; var bottom := foot_y - 12.0
 	strip_h = _strip_height(vp.x - 2.0 * EDGE)
 	_lay_content(vp, top, bottom)
 
 
 func _lay_content(vp: Vector2, top: float, bottom: float) -> void:
-	var wide := wide_layout()
-	var pad := 12.0 if wide else 8.0
+	var wide := wide_layout(); var pad := 12.0 if wide else 8.0
 	var avail := vp.x - 2.0 * EDGE
 	var sheet_top := top
-	if wide and bottom - top >= _pane_min_h():
+	var kits := CustomClubAwayKits.list(draft.club.get("colours", {})) if draft != null else []
+	var pane_min: float = PANE_KITS_MIN_H if not kits.is_empty() else PANE_MIN_H
+	if wide and bottom - top >= pane_min:
 		_pane.visible = true
 		var pane_x := vp.x - EDGE - PANE_W
 		_place(_pane, Vector2(pane_x, top), Vector2(PANE_W, maxf(bottom - top, 1.0)))
@@ -265,8 +265,7 @@ func _lay_content(vp: Vector2, top: float, bottom: float) -> void:
 			_lay_pane(false)
 			if strip:
 				sheet_top = top + strip_h + 12.0
-	var sheet_w := minf(avail, FORM_MAX + 2.0 * pad)
-	var sheet_x := EDGE + (avail - sheet_w) * 0.5
+	var sheet_w := minf(avail, FORM_MAX + 2.0 * pad); var sheet_x := EDGE + (avail - sheet_w) * 0.5
 	var sheet_h := maxf(bottom - sheet_top, 1.0)
 	_place(_sheet, Vector2(sheet_x, sheet_top), Vector2(sheet_w, sheet_h))
 	_place(form, Vector2(sheet_x + pad, sheet_top + pad),
@@ -276,13 +275,6 @@ func _lay_content(vp: Vector2, top: float, bottom: float) -> void:
 
 func _strip_shown() -> bool:
 	return draft != null and draft.step <= 1
-
-
-func _pane_min_h() -> float:
-	if draft == null:
-		return PANE_MIN_H
-	var kits := CustomClubAwayKits.list(draft.club.get("colours", {}))
-	return PANE_KITS_MIN_H if not kits.is_empty() else PANE_MIN_H
 
 
 func _strip_height(width: float) -> float:
@@ -295,26 +287,18 @@ func _lay_pane(wide: bool) -> void:
 	if not wide:
 		_lay_strip()
 		return
-	(_pane.get_node("HomeCap") as Control).visible = true
-	(_pane.get_node("KeeperCap") as Control).visible = true
+	(_pane.get_node("HomeCap") as Control).visible = true; (_pane.get_node("KeeperCap") as Control).visible = true
 	_place(_crest, Vector2((PANE_W - 96.0) * 0.5, 12.0), Vector2(96.0, 108.0))
-	_place(_home, Vector2(50.0, 132.0), Vector2(88.0, 88.0))
-	_place(_keeper, Vector2(162.0, 132.0), Vector2(88.0, 88.0))
-	_place(_pane.get_node("HomeCap") as Control, Vector2(50.0, 220.0), Vector2(88.0, 18.0))
-	_place(_pane.get_node("KeeperCap") as Control, Vector2(162.0, 220.0), Vector2(88.0, 18.0))
+	_place(_home, Vector2(50.0, 132.0), Vector2(88.0, 88.0)); _place(_keeper, Vector2(162.0, 132.0), Vector2(88.0, 88.0))
+	_place(_pane.get_node("HomeCap") as Control, Vector2(50.0, 220.0), Vector2(88.0, 18.0)); _place(_pane.get_node("KeeperCap") as Control, Vector2(162.0, 220.0), Vector2(88.0, 18.0))
 	var kits := CustomClubAwayKits.list(draft.club.get("colours", {}))
-	var total := 76.0 * kits.size() + 8.0 * maxf(kits.size() - 1, 0)
-	var start_x := (PANE_W - total) * 0.5
+	var total := 76.0 * kits.size() + 8.0 * maxf(kits.size() - 1, 0); var start_x := (PANE_W - total) * 0.5
 	for i in range(CustomClubAwayKits.MAX):
-		var kit := _aways[i] as CustomClubKit
-		var cap := _away_caps[i] as Label
-		kit.visible = i < kits.size()
-		cap.visible = i < kits.size()
-		if i >= kits.size():
-			continue
+		var kit := _aways[i] as CustomClubKit; var cap := _away_caps[i] as Label
+		kit.visible = i < kits.size(); cap.visible = i < kits.size()
+		if i >= kits.size(): continue
 		var x := start_x + float(i) * 84.0
-		_place(kit, Vector2(x, 250.0), Vector2(76.0, 76.0))
-		_place(cap, Vector2(x, 326.0), Vector2(76.0, 16.0))
+		_place(kit, Vector2(x, 250.0), Vector2(76.0, 76.0)); _place(cap, Vector2(x, 326.0), Vector2(76.0, 16.0))
 	var status_y := 354.0 if kits.size() > 0 else 250.0
 	_status.visible = _pane.size.y >= status_y + PANE_STATUS_H
 	if _status.visible:
@@ -322,18 +306,14 @@ func _lay_pane(wide: bool) -> void:
 
 
 func _lay_strip() -> void:
-	(_pane.get_node("HomeCap") as Control).visible = false
-	(_pane.get_node("KeeperCap") as Control).visible = false
+	(_pane.get_node("HomeCap") as Control).visible = false; (_pane.get_node("KeeperCap") as Control).visible = false
 	_status.visible = true
-	var w := _pane.size.x
-	var h := _pane.size.y
+	var w := _pane.size.x; var h := _pane.size.y
 	var kits := CustomClubAwayKits.list(draft.club.get("colours", {}))
 	var items: Array = [_crest, _home, _keeper]
 	for i in range(CustomClubAwayKits.MAX):
-		var kit := _aways[i] as CustomClubKit
-		var cap := _away_caps[i] as Label
-		kit.visible = i < kits.size()
-		cap.visible = false
+		var kit := _aways[i] as CustomClubKit; var cap := _away_caps[i] as Label
+		kit.visible = i < kits.size(); cap.visible = false
 		if kit.visible:
 			items.append(kit)
 	if w >= 540.0 or kits.is_empty():
@@ -343,18 +323,14 @@ func _lay_strip() -> void:
 		var item_w := minf(56.0, (left_w - gap * float(items.size() - 1)) / float(items.size()))
 		var x := 12.0
 		for raw in items:
-			_place(raw as Control, Vector2(x, (h - 64.0) * 0.5), Vector2(item_w, 64.0))
-			x += item_w + gap
+			_place(raw as Control, Vector2(x, (h - 64.0) * 0.5), Vector2(item_w, 64.0)); x += item_w + gap
 		_place(_status, Vector2(w - 12.0 - status_w, 12.0), Vector2(status_w, maxf(h - 24.0, 1.0)))
 		return
-	var gap := 4.0
-	var item_w := minf(56.0, (w - 16.0 - gap * float(items.size() - 1))
+	var gap := 4.0; var item_w := minf(56.0, (w - 16.0 - gap * float(items.size() - 1))
 		/ float(items.size()))
-	var total := item_w * float(items.size()) + gap * float(items.size() - 1)
-	var x := (w - total) * 0.5
+	var total := item_w * float(items.size()) + gap * float(items.size() - 1); var x := (w - total) * 0.5
 	for raw in items:
-		_place(raw as Control, Vector2(x, 8.0), Vector2(item_w, 58.0))
-		x += item_w + gap
+		_place(raw as Control, Vector2(x, 8.0), Vector2(item_w, 58.0)); x += item_w + gap
 	_place(_status, Vector2(12.0, 72.0), Vector2(w - 24.0, 24.0))
 
 
