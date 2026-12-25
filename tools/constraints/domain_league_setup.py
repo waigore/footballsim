@@ -218,6 +218,7 @@ def stature_problems(levels: list, span: tuple[int, int]) -> list[str]:
     tag = "C-SETUP-07"
     problems: list[str] = []
     last_grade = 0
+    last_strength = 0
     for level in levels:
         name = str(level.get("id", ""))
         seats = float(level.get("capacity", 0)) * float(level.get("revenue_scale", 1.0))
@@ -228,8 +229,14 @@ def stature_problems(levels: list, span: tuple[int, int]) -> list[str]:
             problems.append(f"{tag}: {name} academy default {grade} is invalid or drops")
         else:
             last_grade = int(grade)
-        if not whole_in(level.get("strength"), 45, 92):
+        strength = level.get("strength")
+        if not whole_in(strength, 45, 92):
             problems.append(f"{tag}: {name} strength is outside 45..92")
+            continue
+        if int(strength) < last_strength:
+            problems.append(f"{tag}: {name} strength default drops below the level before it")
+        else:
+            last_strength = int(strength)
     return problems
 
 
