@@ -684,8 +684,7 @@ func test_every_europe_mode_builds_through_the_mode_table() -> void:
 
 func test_a_competition_head_routes_a_uefa_cup_to_its_stage_hub() -> void:
 	var fake := _screen(false, "Europe Router")
-	var save: LeagueSave = fake.season.save
-	assert_eq(LeagueCompDoors.door_of("UCL", save), "comp:UCL",
+	assert_eq(LeagueCompDoors.door_of("UCL", fake.season.save), "comp:UCL",
 		"the UEFA cup offered no competition door")
 	assert_true(LeagueCompDoors.press(fake, "comp:UCL"),
 		"the UEFA competition head was not claimed")
