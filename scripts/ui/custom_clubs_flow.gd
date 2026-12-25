@@ -208,6 +208,9 @@ func key(code: int) -> bool:
 
 
 func handle(event: InputEvent, p: Vector2) -> bool:
+	if event is InputEventPanGesture:
+		view.scroll_by((event as InputEventPanGesture).delta.y * SheetPointer.PAN_STEP)
+		return true
 	if event is InputEventMouseButton:
 		return _button(event as InputEventMouseButton, p)
 	if event is InputEventMouseMotion:
