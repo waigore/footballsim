@@ -927,3 +927,29 @@ func _pair_has(pairs: Array, a: String, b: String) -> bool:
 func test_the_danish_cup_pool_reads_the_superliga() -> void:
 	assert_eq(str(LeagueCupPools.TOP.get("Denmark", "")), "DSL",
 		"the DBU Pokalen pool does not read the Superliga as its top tier")
+
+
+func test_the_club_identity_cache_is_shared_by_the_cup_and_uefa_wrappers() -> void:
+	var row := PLDatabase.row(
+		"SELECT id FROM club WHERE competition_id = 'PL' AND stub = 0 ORDER BY id LIMIT 1;")
+	var club_id := str(row.get("id", ""))
+	assert_true(club_id != "", "the seed has no Premier League club")
+	var name := LeagueCup.name_of(club_id)
+	assert_true(name != "", "the cup name wrapper read no name")
+	assert_eq(LeagueCup.tier_of(club_id), 1, "the Premier League club is not tier one")
+	PLDatabase.query_count = 0
+	assert_eq(LeagueUefa.club_name(club_id), name, "LeagueUefa read a different name")
+	assert_eq(LeagueCup.name_of(club_id), name, "LeagueCup read a different name")
+	assert_eq(LeagueCup.tier_of(club_id), 1, "the Premier League club lost its tier")
+	assert_eq(PLDatabase.query_count, 0, "a warm club name or competition was re-queried")
+	var country := LeagueUefa.association_of(club_id)
+	assert_true(country != "", "the UEFA association wrapper read no country")
+	PLDatabase.query_count = 0
+	assert_eq(LeagueUefa.association_of(club_id), country,
+		"LeagueUefa read a different country")
+	assert_eq(PLDatabase.query_count, 0, "a warm club country was re-queried")
+	assert_eq(LeagueCup.name_of("NO_SUCH_CLUB"), "NO_SUCH_CLUB",
+		"LeagueCup lost the id fallback")
+	assert_eq(LeagueUefa.club_name("NO_SUCH_CLUB"), "NO_SUCH_CLUB",
+		"LeagueUefa lost the id fallback")
+	assert_eq(LeagueCup.tier_of("NO_SUCH_CLUB"), 9, "an unknown club got a tier")
