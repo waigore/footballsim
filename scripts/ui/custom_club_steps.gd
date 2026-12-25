@@ -55,7 +55,6 @@ static func nation_codes() -> Array:
 		var code := str((row as Dictionary).get("code", ""))
 		if CustomClubSchema.nation_ok(code):
 			_codes.append(code)
-	_codes.sort()
 	return _codes
 
 
@@ -76,9 +75,13 @@ static func text(draft: CustomClubDraft, path: String, label: String,
 static func cycle(draft: CustomClubDraft, path: String, label: String, choices: Array,
 		shown: String = "", editable: bool = true) -> Dictionary:
 	var value := draft.text_of(path)
+	var display := value
+	if shown != "":
+		display = shown
+	elif path.ends_with("nation") or path.ends_with("nationality"):
+		display = value if draft.focus == path else MarketNationalities.label(value)
 	return {"kind": "cycle", "path": path, "label": label, "choices": choices,
-		"value": shown if shown != "" else value, "editable": editable,
-		"focused": draft.focus == path}
+		"value": display, "editable": editable, "focused": draft.focus == path}
 
 
 static func colour(draft: CustomClubDraft, path: String, label: String) -> Dictionary:
@@ -234,7 +237,7 @@ static func _review(draft: CustomClubDraft) -> Array:
 	var club := draft.club
 	var out: Array = [info("Club", "%s (%s)" % [draft.text_of("identity/name"),
 			draft.text_of("identity/abbr")]),
-		info("Nation", draft.text_of("identity/nation")),
+		info("Nation", MarketNationalities.label(draft.text_of("identity/nation"))),
 		info("Stadium", "%s · %s seats" % [draft.text_of("stadium/name"),
 			draft.text_of("stadium/capacity")]),
 		info("Stature", CustomClubStature.label(str(club.get("stature", "")))),

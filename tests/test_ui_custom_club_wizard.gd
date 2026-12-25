@@ -239,6 +239,104 @@ func test_opening_a_legacy_v1_club_shows_the_cleared_overrides_notice() -> void:
 	assert_false(stored.has("finance_overrides"), "saving kept legacy finance overrides")
 
 
+func _row_with_path(path: String) -> Dictionary:
+	for raw in shell.wizard.form.rows:
+		if str((raw as Dictionary).get("path", "")) == path:
+			return raw
+	return {}
+
+
+func test_nation_fields_show_full_name_and_code_sorted_by_full_name() -> void:
+	var draft := _edit()
+	_tap("step:0")
+	assert_eq(str(_row_with_path("identity/nation").get("value", "")), "England (ENG)")
+	_tap("edit:identity/nation")
+	assert_eq(str(_row_with_path("identity/nation").get("value", "")), "ENG",
+		"a focused nation field showed the formatted label")
+	var field: Control = _door("edit:identity/nation")
+	var value_label := field.get_node("Value") as Label
+	assert_eq(value_label.text, "ENG▏", "the focused field lost its raw cursor")
+	for i in range(3):
+		_key(KEY_BACKSPACE)
+	_type("gha")
+	_key(KEY_ENTER)
+	assert_eq(draft.read("identity/nation"), "GHA", "typing edited the display suffix")
+	assert_eq(str(_row_with_path("identity/nation").get("value", "")), "Ghana (GHA)")
+	draft.write("identity/nation", "GER")
+	shell.wizard_flow.refresh()
+	assert_eq(str(_row_with_path("identity/nation").get("value", "")), "Germany (GER)")
+	_tap("next:identity/nation")
+	assert_eq(draft.read("identity/nation"), "GHA", "Germany did not step to Ghana")
+	_tap("prev:identity/nation")
+	assert_eq(draft.read("identity/nation"), "GER")
+	draft.write("identity/nation", "Atlantis")
+	shell.wizard_flow.refresh()
+	_tap("next:identity/nation")
+	assert_eq(draft.read("identity/nation"), "AFG", "unknown text did not land on the first entry")
+	draft.write("identity/nation", "Atlantis")
+	shell.wizard_flow.refresh()
+	_tap("prev:identity/nation")
+	assert_eq(draft.read("identity/nation"), "ZIM", "unknown text did not land on the last entry")
+	var codes := CustomClubSteps.nation_codes()
+	assert_eq(codes[0], "AFG")
+	assert_eq(codes[codes.size() - 1], "ZIM")
+	assert_eq(codes[codes.find("GER") + 1], "GHA", "nation codes are not in full-name order")
+	_tap("step:6")
+	assert_eq(str(_row_with_path("manager/nation").get("value", "")), "England (ENG)")
+	_tap("step:4")
+	_tap("player:0")
+	assert_eq(str(_row_with_path("players/0/nationality").get("value", "")), "England (ENG)")
+	_tap("edit:players/0/nationality")
+	assert_eq(str(_row_with_path("players/0/nationality").get("value", "")), "England")
+	_key(KEY_ESCAPE)
+	draft.write("identity/nation", "ENG")
+	shell.wizard_flow.refresh()
+	_tap("step:8")
+	var review := ""
+	for raw in shell.wizard.form.rows:
+		if str((raw as Dictionary).get("label", "")) == "Nation":
+			review = str((raw as Dictionary).get("value", ""))
+	assert_eq(review, "England (ENG)")
+	assert_eq(MarketNationalities.label(""), "Stateless")
+	assert_eq(MarketNationalities.label("   "), "Stateless")
+	assert_eq(MarketNationalities.label("Stateless"), "Stateless")
+	assert_eq(MarketNationalities.label("Atlantis"), "Atlantis")
+	assert_eq(MarketNationalities.label("BI"), "BI")
+	assert_eq(MarketNationalities.label("england"), "England (ENG)")
+	var nations := CustomClubSquadRows.nationalities()
+	assert_true(nations.has("Stateless"), "the player nation list lost Stateless")
+	assert_true(nations.find("St Lucia") < nations.find("Stateless")
+		and nations.find("Stateless") < nations.find("Sudan"),
+		"Stateless is out of alphabetical order")
+	draft.write("identity/nation", "GHA")
+	draft.write("manager/nation", "GHA")
+	_tap("save")
+	var stored: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(
+		CustomClubStore.path_for(str(example["id"]))))
+	assert_eq(str(stored["identity"]["nation"]), "GHA")
+	assert_eq(str(stored["manager"]["nation"]), "GHA")
+	assert_eq(str(stored["players"][0]["nationality"]), "England",
+		"the display label leaked into saved player data")
+
+
+func test_nation_labels_fit_phone_fields_with_44_unit_nudges() -> void:
+	shell.size = Vector2(411, 914)
+	shell.touch = true
+	var draft := _edit()
+	draft.write("identity/nation", "BIH")
+	shell.wizard_flow.refresh()
+	assert_eq(str(_row_with_path("identity/nation").get("value", "")),
+		"Bosnia and Herzegovina (BIH)")
+	var panel := _door("edit:identity/nation") as Control
+	var label := panel.get_node("Value") as Label
+	assert_eq(label.text_overrun_behavior, TextServer.OVERRUN_TRIM_ELLIPSIS)
+	assert_lte(label.size.x, panel.size.x + 0.5, "the nation value overflowed its field")
+	for id in ["prev:identity/nation", "next:identity/nation"]:
+		var r := _door(id).get_global_rect()
+		assert_gte(r.size.x, 43.5, "%s nudge is too narrow" % id)
+		assert_gte(r.size.y, 43.5, "%s nudge is too short" % id)
+
+
 func test_reopened_squad_customisation_detection_ignores_json_number_types() -> void:
 	var club := CustomClubDefaults.build("Generated", "established", "ENG", 5)
 	var parsed: Dictionary = JSON.parse_string(JSON.stringify(club))
