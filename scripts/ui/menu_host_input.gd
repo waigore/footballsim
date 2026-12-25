@@ -49,7 +49,7 @@ func handle(event: InputEvent, screen_point: Vector2) -> bool:
 		return true
 	if host.league_active() or host.league_holding():
 		return host.league.handle_input(event, design_point)
-	if event is InputEventMouse:
+	if event is InputEventMouse or event is InputEventPanGesture:
 		shell.handle_input(event, design_point)
 	elif event is InputEventKey:
 		shell.handle_input(event, Vector2.ZERO)
