@@ -1,6 +1,11 @@
 extends GdToolsTest
 
 
+class ProbeGame extends Node2D:
+	var engine: Object = null
+	var replay: Variant = null
+
+
 var eng: Object = null
 var trace: DebugMatchTrace = null
 var truth := {}
@@ -112,3 +117,53 @@ func test_release_and_rebind_switch_engines() -> void:
 	assert_eq(local.actions.size(), 0, "cleared")
 	assert_eq(local.head_clock(), 0.0, "no engine, no clock")
 	assert_true(local.query()["actions"].is_empty(), "empty query")
+
+
+func test_a_live_replay_anchors_captures_and_trace_queries_on_the_live_clock() -> void:
+	var player := ProbeGame.new()
+	add_child(player)
+	player.engine = eng
+	var replay := GoalReplay.new()
+	replay.live = true
+	player.replay = replay
+	var last: Dictionary = trace.actions[-1]
+	var live := float(last["clock"])
+	var rewound := live - 7.0
+	var restore := float(eng.clock)
+	eng.clock = rewound
+	replay.held = {"clock": live}
+	assert_almost_eq(DebugMatchProbe.live_clock(player), live, 0.001, "live clock from the hold")
+	var window := DebugMatchProbe.trace_window(player, trace)
+	assert_almost_eq(float(window["until_clock"]),
+		MatchTrace.r2(live + DebugMatchProbe.ACTIONS_AFTER), 0.02, "capture centred on live clock")
+	assert_almost_eq(float(window["since_clock"]),
+		MatchTrace.r2(live - DebugMatchProbe.ACTIONS_BEFORE), 0.02, "capture window starts before live")
+	var captured := false
+	for entry in window["actions"]:
+		if int(entry["sim_tick"]) == int(last["sim_tick"]) and is_equal_approx(float(entry["clock"]), live):
+			captured = true
+	assert_true(captured, "the replayed event is in the captured trace")
+	var host := DebugHost.new()
+	host.game = player
+	host.trace = trace
+	var routes := DebugBridgeRoutes.new(host)
+	var response: Dictionary = routes.handle(DebugHttp.parse("GET /match/trace HTTP/1.1"))
+	assert_eq(int(response["status"]), 200, "trace route answers")
+	var routed: Dictionary = JSON.parse_string((response["body"] as PackedByteArray).get_string_from_utf8())
+	assert_almost_eq(float(routed["until_clock"]), MatchTrace.r2(live), 0.02,
+		"route default uses the live clock")
+	var routed_has := false
+	for entry in routed["actions"]:
+		if int(entry["sim_tick"]) == int(last["sim_tick"]) and is_equal_approx(float(entry["clock"]), live):
+			routed_has = true
+	assert_true(routed_has, "route trace includes the replayed event")
+	var explicit: Dictionary = routes.handle(DebugHttp.parse("GET /match/trace?until_clock=100 HTTP/1.1"))
+	var bounded: Dictionary = JSON.parse_string((explicit["body"] as PackedByteArray).get_string_from_utf8())
+	assert_almost_eq(float(bounded["until_clock"]), 100.0, 0.01, "an explicit time still wins")
+	replay.live = false
+	assert_almost_eq(DebugMatchProbe.live_clock(player), rewound, 0.001, "saved clip leaves the clock")
+	player.replay = null
+	assert_almost_eq(DebugMatchProbe.live_clock(player), rewound, 0.001, "no replay uses the engine clock")
+	eng.clock = restore
+	host.free()
+	player.queue_free()

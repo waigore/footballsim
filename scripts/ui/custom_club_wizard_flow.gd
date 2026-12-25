@@ -33,7 +33,9 @@ func open_edit(id: String) -> void:
 	if not bool(loaded.get("ok", false)):
 		shell.clubs_flow.refresh()
 		return
-	_show(CustomClubDraft.new(loaded["club"], false))
+	var draft := CustomClubDraft.new(loaded["club"], false)
+	draft.legacy_overrides_cleared = bool(loaded.get("legacy_finance_overrides", false))
+	_show(draft)
 
 
 func _show(next: CustomClubDraft) -> void:
@@ -58,6 +60,12 @@ func refresh() -> void:
 
 
 func _sync_keyboard() -> void:
+	if draft.focus == "" and draft.date_year_focus and shell.touch:
+		var panel: Control = wizard.form.doors.get("date:year_focus", null)
+		var at: Rect2 = panel.get_global_rect() if panel != null else Rect2()
+		SoftKeyboard.show_field(draft.date_year_text, SoftKeyboard.frame_of(at,
+			float(shell.ui_scale)), 4)
+		return
 	if draft.focus == "":
 		SoftKeyboard.hide()
 		return
@@ -105,6 +113,9 @@ func _write() -> Dictionary:
 
 
 func save() -> bool:
+	if draft.date_open:
+		CustomClubDatePicker.commit_year(draft)
+		CustomClubDatePicker.close(draft)
 	draft.focus = ""
 	if not bool(draft.check()["ok"]):
 		return false
@@ -116,6 +127,9 @@ func save() -> bool:
 
 
 func leave() -> void:
+	if draft.date_open:
+		CustomClubDatePicker.commit_year(draft)
+		CustomClubDatePicker.close(draft)
 	draft.focus = ""
 	SoftKeyboard.hide()
 	if draft.dirty():
@@ -141,6 +155,10 @@ func resume() -> void:
 func key(event: InputEventKey) -> bool:
 	if draft.focus != "":
 		return _type(event)
+	if draft.date_year_focus:
+		return _year_key(event)
+	if draft.date_open:
+		return _date_key(event)
 	var code := event.keycode
 	if code == KEY_ESCAPE:
 		leave()
@@ -152,6 +170,49 @@ func key(event: InputEventKey) -> bool:
 		return press("next" if code == KEY_RIGHT else "prev")
 	else:
 		return false
+	return true
+
+
+func _year_key(event: InputEventKey) -> bool:
+	var code := event.keycode
+	if code == KEY_ESCAPE:
+		CustomClubDatePicker.cancel_year(draft)
+	elif code == KEY_ENTER or code == KEY_KP_ENTER or code == KEY_TAB:
+		CustomClubDatePicker.commit_year(draft)
+	elif code == KEY_BACKSPACE:
+		draft.date_year_fresh = false
+		draft.date_year_text = draft.date_year_text.substr(0,
+			maxi(draft.date_year_text.length() - 1, 0))
+	elif event.unicode >= 48 and event.unicode <= 57:
+		_year_digit(char(event.unicode))
+	elif code >= KEY_0 and code <= KEY_9:
+		_year_digit(str(code - KEY_0))
+	refresh()
+	return true
+
+
+func _year_digit(ch: String) -> void:
+	if draft.date_year_fresh:
+		draft.date_year_text = ""
+		draft.date_year_fresh = false
+	if draft.date_year_text.length() < 4:
+		draft.date_year_text += ch
+
+
+func _date_key(event: InputEventKey) -> bool:
+	var code := event.keycode
+	if code == KEY_ESCAPE or code == KEY_ENTER or code == KEY_KP_ENTER:
+		CustomClubDatePicker.close(draft)
+		refresh()
+		return true
+	if code == KEY_LEFT or code == KEY_RIGHT:
+		CustomClubDatePicker.step_day(draft, 1 if code == KEY_RIGHT else -1)
+		refresh()
+		return true
+	if code == KEY_DOWN or code == KEY_PAGEDOWN:
+		wizard.form.scroll_by(120.0)
+	elif code == KEY_UP or code == KEY_PAGEUP:
+		wizard.form.scroll_by(-120.0)
 	return true
 
 
