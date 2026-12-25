@@ -980,6 +980,17 @@ func test_a_standalone_league_adds_dual_membership_without_claim() -> void:
 	assert_true(bool(r.get("listed_ok", false)), "an existing club is not in the standalone league")
 
 
+func test_a_zoned_custom_league_installs_its_zone_rows() -> void:
+	TestCustomCompetitionFixture.setup()
+	var r: Dictionary = TestCustomCompetitionFixture.zones_case()
+	assert_true(bool(r.get("created", false)), str(r.get("error", "")))
+	if not bool(r.get("created", false)):
+		return
+	assert_eq(int(r.get("rows", 0)), 6, "the zoned league did not write six zone rows")
+	assert_eq(int(r.get("groups", 0)), 2, "the zoned league did not split into two groups")
+	assert_gte(int(r.get("fixtures", 0)), 1, "the zoned league got no fixtures")
+
+
 func test_a_custom_cup_and_supercup_draw_their_rounds() -> void:
 	TestCustomCompetitionFixture.setup()
 	var r: Dictionary = TestCustomCompetitionFixture.cups_case()
