@@ -1,29 +1,188 @@
-name: Screen variants
+name: Census (Poisson agreement)
+
+# Tier-2's physics↔Poisson censuses, and the dispatchable probe for a bigger
+# grid. Parent: #31; gate record DR-20261123-02; the goals↔xG band: #361,
+# DR-20261127-07.
+#
+# A full 60 Hz GDScript match costs tens of seconds, so n = 32 matches per
+# anchor does not fit one runner. The fixed grid is therefore split across
+# shard jobs: each plays its slice, fails fast on the per-match wall-clock
+# budget and uploads its per-match rows. The assert job pools every shard and
+# hard-gates two readings: goal dispersion against λ (`variance_tolerance`) and
+# mean goals against mean displayed xG, per side and pooled
+# (`goals_tolerance`). A breach in either fails this workflow's assert job, so
+# the ±10% calibration band is not a manual check.
+#
+# Dispatch with a larger `n` for a bigger manual census, or a smaller `n` plus
+# a higher `budget_ms` to measure a new host.
+#
+# The default budget covers the slowest `ubuntu-latest` class: the same fixed
+# match runs ~70-125 s depending on the runner's core speed, so 150 s keeps a
+# real regression signal without failing healthy matches on slower hosts.
 
 on:
+  workflow_call:
+    inputs:
+      n:
+        description: Matches per anchor on the fixed grid
+        type: number
+        default: 32
+      budget_ms:
+        description: Wall-clock budget for one full headless match
+        type: number
+        default: 150000
   workflow_dispatch:
+    inputs:
+      n:
+        description: Matches per anchor on the fixed grid
+        type: number
+        default: 32
+      budget_ms:
+        description: Wall-clock budget for one full headless match
+        type: number
+        default: 150000
 
 jobs:
-  screen:
-    name: screen ${{ matrix.name }}
+  matches:
+    name: matches ${{ matrix.anchor }} shard ${{ matrix.shard }}
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - {name: "v-baseline", tackle: "0.075", sm: "1.65", dm: "1.95", w: "6.5", thr: "1.00", otb: "0.26", open: "2.4"}
-          - {name: "v-thr1.02", tackle: "0.075", sm: "1.65", dm: "1.95", w: "6.5", thr: "1.02", otb: "0.26", open: "2.4"}
-          - {name: "v-thr0.98", tackle: "0.075", sm: "1.65", dm: "1.95", w: "6.5", thr: "0.98", otb: "0.26", open: "2.4"}
-          - {name: "v-w6.0", tackle: "0.075", sm: "1.65", dm: "1.95", w: "6.0", thr: "1.00", otb: "0.26", open: "2.4"}
-          - {name: "v-w7.0", tackle: "0.075", sm: "1.65", dm: "1.95", w: "7.0", thr: "1.00", otb: "0.26", open: "2.4"}
-          - {name: "v-tack0.078", tackle: "0.078", sm: "1.65", dm: "1.95", w: "6.5", thr: "1.00", otb: "0.26", open: "2.4"}
-          - {name: "v-tack0.072", tackle: "0.072", sm: "1.65", dm: "1.95", w: "6.5", thr: "1.00", otb: "0.26", open: "2.4"}
-          - {name: "v-marg1.70", tackle: "0.075", sm: "1.70", dm: "2.00", w: "6.5", thr: "1.00", otb: "0.26", open: "2.4"}
-          - {name: "v-marg1.75", tackle: "0.075", sm: "1.75", dm: "2.05", w: "6.5", thr: "1.00", otb: "0.26", open: "2.4"}
-          - {name: "v-otb0.22", tackle: "0.075", sm: "1.65", dm: "1.95", w: "6.5", thr: "1.00", otb: "0.22", open: "2.4"}
-          - {name: "v-otb0.30", tackle: "0.075", sm: "1.65", dm: "1.95", w: "6.5", thr: "1.00", otb: "0.30", open: "2.4"}
-          - {name: "v-open2.5", tackle: "0.075", sm: "1.65", dm: "1.95", w: "6.5", thr: "1.00", otb: "0.26", open: "2.5"}
+        anchor: [mci_ips, mci_mci]
+        shard: [0, 1, 2, 3]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Detect project ready
+        id: project
+        run: |
+          if [ -f project.godot ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "No project.godot — census no-op until Godot project is scaffolded."
+          fi
+
+      - name: Setup Python
+        if: steps.project.outputs.ready == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install gd-tools
+        if: steps.project.outputs.ready == 'true'
+        run: pip install -r .github/gd-tools-requirements.txt
+
+      - name: Setup Godot
+        if: steps.project.outputs.ready == 'true'
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+          include-templates: false
+
+      - name: Import project
+        if: steps.project.outputs.ready == 'true'
+        run: godot --headless --path . --import --quit
+
+      - name: Play this shard
+        if: steps.project.outputs.ready == 'true'
+        env:
+          CENSUS_N: ${{ inputs.n }}
+          CENSUS_SHARDS: 4
+          CENSUS_SHARD: ${{ matrix.shard }}
+          CENSUS_MATCH_BUDGET_MS: ${{ inputs.budget_ms }}
+          CENSUS_OUT: .gd-tools/census-results
+        run: |
+          set -euo pipefail
+          gd-tools test --timeout 2400 --junit-xml ".gd-tools/shard-${{ matrix.anchor }}-${{ matrix.shard }}.xml" \
+            "playtests/census/test_census_${{ matrix.anchor }}.gd"
+
+      - name: Upload shard rows
+        if: ${{ always() && steps.project.outputs.ready == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: census-${{ matrix.anchor }}-${{ matrix.shard }}
+          path: .gd-tools/census-results/*.jsonl
+          if-no-files-found: error
+          retention-days: 7
+
+  assert:
+    name: assert dispersion + budget
+    needs: matches
+    # Even when a shard blows the budget, pool whatever rows exist and report:
+    # the assert is what turns a partial census into a readable failure.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Detect project ready
+        id: project
+        run: |
+          if [ -f project.godot ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup Python
+        if: steps.project.outputs.ready == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install gd-tools
+        if: steps.project.outputs.ready == 'true'
+        run: pip install -r .github/gd-tools-requirements.txt
+
+      - name: Setup Godot
+        if: steps.project.outputs.ready == 'true'
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+          include-templates: false
+
+      - name: Import project
+        if: steps.project.outputs.ready == 'true'
+        run: godot --headless --path . --import --quit
+
+      - name: Collect shard rows
+        if: steps.project.outputs.ready == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          pattern: census-*
+          path: .gd-tools/census-results
+          merge-multiple: true
+
+      - name: Assert pooled census
+        if: steps.project.outputs.ready == 'true'
+        env:
+          CENSUS_N: ${{ inputs.n }}
+          CENSUS_MATCH_BUDGET_MS: ${{ inputs.budget_ms }}
+          CENSUS_REQUIRE: "1"
+          CENSUS_DIR: .gd-tools/census-results
+        run: |
+          set -euo pipefail
+          gd-tools test --timeout 900 --junit-xml .gd-tools/census-assert.xml \
+            playtests/census/test_census_aggregate.gd
+          echo "--- pooled census"
+          cat .gd-tools/census-summary.txt
+
+  pass-volume:
+    name: pass-volume shard ${{ matrix.shard }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
     steps:
       - uses: actions/checkout@v4
       - uses: chickensoft-games/setup-godot@v2
@@ -31,31 +190,48 @@ jobs:
           version: 4.7.2
           use-dotnet: false
           include-templates: false
-      - name: Patch constants
-        run: |
-          sed -i "s/const TACKLE_CHANCE_SCALE := 0.075/const TACKLE_CHANCE_SCALE := ${{ matrix.tackle }}/" scripts/sim/shared/match_contact.gd
-          sed -i "s/const PASS_SINGLE_MARGIN := 1.65/const PASS_SINGLE_MARGIN := ${{ matrix.sm }}/" scripts/sim/match/match_ai_choices.gd
-          sed -i "s/const PASS_DRIBBLE_MARGIN := 1.95/const PASS_DRIBBLE_MARGIN := ${{ matrix.dm }}/" scripts/sim/match/match_ai_choices.gd
-          sed -i "s/const SHOOT_XG_WEIGHT := 6.5/const SHOOT_XG_WEIGHT := ${{ matrix.w }}/" scripts/sim/match/match_ai_shots.gd
-          sed -i "s/const SHOOT_THRESHOLD := 1.00/const SHOOT_THRESHOLD := ${{ matrix.thr }}/" scripts/sim/match/match_ai_shots.gd
-          sed -i "s/const XG_ON_TARGET_BASE := 0.26/const XG_ON_TARGET_BASE := ${{ matrix.otb }}/" scripts/sim/match_engine/pricing_sheet/match_pricing_sheet.gd
-          sed -i "s/const CADENCE_OPEN_SCALE := 2.4/const CADENCE_OPEN_SCALE := ${{ matrix.open }}/" scripts/sim/match/match_ai_choices.gd
       - run: godot --headless --path . --import --quit
-      - name: Scoring smoke
-        run: |
-          godot --headless --path . --script res://tools/sim/scoring_smoke.gd -- --out /tmp/smoke.json || true
-          python3 - <<'PY'
-import json
-r=json.load(open('/tmp/smoke.json'))
-keys=['poisson_goals_ok','goals_xg_ok','pooled_goals_gap','pooled_goals_tol','mci_ips_ok','mci_mci_ok']
-print('SMOKE_KEYS', {k:r.get(k) for k in r if k.endswith('_ok') or k.endswith('_gap') or k.endswith('_tol') or k.startswith('poisson_')})
-PY
-      - name: Quick pass
+      - name: Play 5-match slice with full-sample fixture rotation
         run: |
           set -u
-          fixtures=("ENG-ARS1 ENG-CHE1" "ENG-LIV1 ENG-MUN1" "ENG-MCI1 ENG-TOT1" "ENG-NEW1 ENG-AVL1")
-          for k in 0 1 2 3; do
-            seed=$(( 20000 + k ))
-            read -r home away <<< "${fixtures[$(( k % 10 ))]}"
+          fixtures=("ENG-ARS1 ENG-CHE1" "ENG-LIV1 ENG-MUN1" "ENG-MCI1 ENG-TOT1" "ENG-NEW1 ENG-AVL1" "ENG-BHA1 ENG-CRY1" "ENG-FUL1 ENG-BRE1" "ENG-BOU1 ENG-EVE1" "ENG-COV1 ENG-NFO1" "ENG-HUL1 ENG-LEE1" "ENG-IPS1 ENG-SUN1")
+          for k in 0 1 2 3 4; do
+            idx=$(( ${{ matrix.shard }} * 5 + k ))
+            seed=$(( 20000 + idx ))
+            read -r home away <<< "${fixtures[$(( idx % 10 ))]}"
             godot --headless --path . --script res://tools/sim/pass_volume.gd -- 1 "$seed" "$home" "$away" || true
           done
+
+  duel-survey:
+    name: duel survey seed ${{ matrix.seed }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [101, 202, 303, 404, 505, 606]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+          include-templates: false
+      - run: godot --headless --path . --import --quit
+      - run: godot --headless --path . --script res://tools/sim/duel_survey.gd -- ${{ matrix.seed }} ENG-MUN1 ENG-MCI1 || true
+
+  movement-final:
+    name: movement-final
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+          include-templates: false
+      - run: godot --headless --path . --import --quit
+      - run: |
+          python3 tools/sim/match_movement_eval.py --final > /tmp/movement.json || true
+          cat /tmp/movement.json
