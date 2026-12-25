@@ -807,7 +807,7 @@ func test_sheet_clears_bands_and_insets_on_wide_and_narrow_layouts() -> void:
 
 
 func _note_need(text: String, width: float) -> float:
-	var font := UiTheme.font(&"Body")
+	var font := UiTheme.body()
 	if font == null:
 		font = ThemeDB.fallback_font
 	var measured := font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, width, 12,
@@ -921,6 +921,45 @@ func test_preset_matching_tolerates_sets_and_floats_and_clears_on_edit() -> void
 	manager["risk"] = ManagerData.DEFAULT["risk"]
 	manager["mentality"] = "positive"
 	assert_eq(ManagerProfileCopy.preset_match(manager), "", "a mentality edit kept the highlight")
+
+
+func test_narrow_wrapped_notes_fit_the_default_body_font() -> void:
+	shell.touch = true
+	shell.size = Vector2(411, 914)
+	var draft := _edit()
+	var age := int(draft.read("players/0/age"))
+	draft.write("players/0/age", age + 1 if age < 40 else age - 1)
+	shell.wizard_flow.press("step:3")
+	shell.wizard_flow.press("pick:stature=giant" if str(draft.club.get("stature", "")) != "giant" \
+		else "pick:stature=minnow")
+	for step in [3, 4]:
+		CustomClubActions.go(draft, step)
+		shell.wizard_flow.refresh()
+		var form := shell.wizard.form
+		for i in range(form.rows.size()):
+			var row: Dictionary = form.rows[i]
+			if str(row.get("kind", "")) != "note":
+				continue
+			var holder := form._holders[i] as Control
+			var note := holder.get_node("Note") as Label
+			assert_gte(holder.size.y, _note_need(note.text, note.size.x) - 0.5,
+				"note row is too short on step %d: %s" % [step + 1, note.text])
+			assert_gte(note.size.y, _note_need(note.text, note.size.x) - 0.5,
+				"note text is clipped on step %d: %s" % [step + 1, note.text])
+		if step == 4:
+			var note_at := -1
+			for i in range(form.rows.size()):
+				var row: Dictionary = form.rows[i]
+				if str(row.get("kind", "")) == "note" \
+						and str(row.get("label", "")).contains("Custom edits active"):
+					note_at = i
+			assert_true(note_at >= 0, "the custom-edits notice is missing")
+			if note_at >= 0 and note_at + 1 < form._holders.size():
+				var note_rect := (form._holders[note_at] as Control).get_global_rect()
+				var next_rect := (form._holders[note_at + 1] as Control).get_global_rect()
+				assert_gte(next_rect.position.y, note_rect.end.y + 7.5,
+					"the custom-edits notice overlaps the first player row")
+	shell.wizard_flow.discard()
 
 
 func test_manager_step_shows_copy_ends_lever_guide_and_highlight() -> void:
