@@ -8,7 +8,7 @@ static func uefa(season: LeagueSeason, overrides: Dictionary, cups: Dictionary,
 	var bound := CompetitionProjectionAccess.binding(save, save.season_index() + 1)
 	var out: Dictionary = {}
 	for iso in CompetitionProjectionAccess.associations(bound):
-		if CompetitionProjection.EXCLUDED.has(str(iso)):
+		if LeagueUefaAccess.EXCLUDED.has(str(iso)):
 			continue
 		if only_iso != "" and str(iso) != only_iso:
 			continue
@@ -18,7 +18,7 @@ static func uefa(season: LeagueSeason, overrides: Dictionary, cups: Dictionary,
 		var danish_cup := str(cups.get("DBP", ""))
 		var danish_cups := LeagueCup.country_cups_enabled(save, "Denmark") \
 			and CompetitionProjectionCups.mode_of(overrides.get("cups", {}), "DBP") != "cascade"
-		for cid in CompetitionProjection.UEFA_COMPETITIONS:
+		for cid in LeagueUefa.IDS:
 			var rows: Variant = (bound.get(cid, {}) as Dictionary).get(iso, {})
 			if not (rows is Dictionary) or (rows as Dictionary).is_empty():
 				continue

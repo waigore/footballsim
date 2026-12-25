@@ -2,7 +2,6 @@ class_name CompetitionProjectionConmebol
 extends RefCounted
 
 
-const IDS := ["LIB", "SUD", "REC"]
 const STATUTE := {
 	"BRA": {"LIB": 7, "SUD": 6},
 	"ARG": {"LIB": 6, "SUD": 6},
@@ -69,7 +68,7 @@ static func entries(season: LeagueSeason, overrides: Dictionary = {}) -> Diction
 	if not runs(season):
 		return out
 	var planned := LeagueConmebolEntries.plan(season, tables(season), overrides)
-	for cid in IDS:
+	for cid in LeagueConmebol.IDS:
 		var rows := _field_of(planned, str(cid))
 		if rows.is_empty():
 			continue
@@ -98,7 +97,7 @@ static func notes(season: LeagueSeason, competition_id: String) -> Array:
 		out.append(statute_text(iso, "SUD"))
 	out.append("THE CONTINENTAL FIELD REBUILDS FROM ACTIVE SOUTH AMERICAN TABLES AND CUPS")
 	if not runs(season):
-		out.append("CONMEBOL OFF IN THIS SAVE")
+		out.append(CompetitionProjection.CONMEBOL_OFF)
 	out.append("RECOPA IS THE LIB WINNER VERSUS THE SUD WINNER")
 	return out.filter(func(text: String) -> bool:
 		return text != ""
@@ -111,7 +110,3 @@ static func _iso_for_competition(competition_id: String) -> String:
 		if str(LeagueConmebolEntries.ASSOCIATION_NAMES[iso]) == country:
 			return str(iso)
 	return ""
-
-
-static func ordinal(place: int) -> String:
-	return LeagueEuropePicks.ordinal(place)

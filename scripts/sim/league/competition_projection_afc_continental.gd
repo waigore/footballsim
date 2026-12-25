@@ -50,7 +50,7 @@ static func notes(season: LeagueSeason, competition_id: String) -> Array:
 	]
 	out.append_array(NOTES.get(competition_id, []))
 	if not runs(season):
-		out.append("AFC OFF IN THIS SAVE")
+		out.append(CompetitionProjection.AFC_OFF)
 	return out
 
 

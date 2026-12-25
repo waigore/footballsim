@@ -32,6 +32,19 @@ const ASSOCIATION_LEAGUE := {"ENG": "PL", "ESP": "LL", "GER": "BL", "ITA": "SA",
 	"FRA": "FL", "POR": "LP1", "BEL": "JP", "SCO": "SPL", "GRE": "GSL", "TUR": "TSL",
 	"CZE": "CZ1", "NOR": "ELS", "AUT": "ABL", "POL": "EKS", "DEN": "DSL"}
 
+static var _iso_by_league: Dictionary = {}
+
+
+static func iso_of(competition_id: String) -> String:
+	if _iso_by_league.is_empty():
+		for iso in ASSOCIATION_LEAGUE.keys():
+			_iso_by_league[str(ASSOCIATION_LEAGUE[iso])] = str(iso)
+	return str(_iso_by_league.get(competition_id, ""))
+
+
+static func association_league(competition_id: String) -> bool:
+	return iso_of(competition_id) != ""
+
 
 static func fill(iso: String, competition_id: String, rounds: Dictionary, places: Array,
 		cups: Dictionary, taken: Dictionary = {}) -> Array:

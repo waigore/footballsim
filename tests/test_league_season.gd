@@ -831,7 +831,67 @@ func test_the_czech_tier_templates_and_projection_are_shipped() -> void:
 		"Chance Národní Liga bracket changed")
 	assert_true(bool(cz2.get("h2h_tiebreak", false)),
 		"Chance Národní Liga template lost head-to-head")
-	assert_true(CompetitionProjection.DOMESTIC.has("CZ1"),
-		"Chance Liga is not in the domestic projection")
-	assert_true(CompetitionProjection.DOMESTIC.has("CZ2"),
-		"Chance Národní Liga is not in the domestic projection")
+	assert_true(LeaguePyramidLinks.is_shipped("CZ1"),
+		"Chance Liga is not a shipped tier")
+	assert_true(LeaguePyramidLinks.is_shipped("CZ2"),
+		"Chance Národní Liga is not a shipped tier")
+
+
+func test_the_boot_facade_routes_through_the_steps_module() -> void:
+	var rules := LeagueRulesTemplates.defaults()
+	assert_eq(LeagueSeasonBoot.build_fixtures("generated", rules, 17, "PL"),
+		LeagueSeasonSteps.build_fixtures("generated", rules, 17, "PL"),
+		"the boot facade built other fixtures than its steps")
+	assert_eq(LeagueSeasonBoot.known_competitions(["PL"]),
+		LeagueSeasonSteps.known_competitions(["PL"]),
+		"the boot facade listed other competitions than its steps")
+	assert_eq(LeagueSeasonBoot.regions_of(["PL", "J1L"]),
+		LeagueSeasonSteps.regions_of(["PL", "J1L"]),
+		"the boot facade listed other regions than its steps")
+	var regions := LeagueSeasonSteps.regions_of(["PL", "J1L"])
+	assert_true(bool(regions.get("europe", false)), "the steps lost Europe's region")
+	assert_true(bool(regions.get("asia_oceania", false)), "the steps lost Asia's region")
+	assert_eq(LeagueSeasonSteps.regions_of(["XX"]), {}, "an unknown country claimed a region")
+
+
+func test_the_boot_steps_cover_custom_refs_and_group_routes() -> void:
+	assert_true(LeagueSeasonSteps._is_custom_ref("custom:abc"), "a custom prefix was not custom")
+	assert_false(LeagueSeasonSteps._is_custom_ref("PL"), "a shipped league looked custom")
+	assert_false(LeagueSeasonSteps._is_custom_ref("NOPE"), "an unknown id looked custom")
+	assert_true(LeagueSeasonSteps._is_custom_ref({"doc": {}}), "a document was not custom")
+	assert_false(LeagueSeasonSteps._is_custom_ref({}), "an empty row looked custom")
+	var every := LeagueSeasonSteps._off_countries(["__none__"])
+	assert_gt(every.size(), 1, "the cup countries were not listed")
+	var first := str(every[0])
+	var off := LeagueSeasonSteps._off_countries([first])
+	assert_eq(off.size(), every.size() - 1, "the off list lost a country")
+	assert_false(off.has(first), "an enabled country was closed")
+	assert_eq(LeagueSeasonSteps._off_countries([]), [], "an empty list closed every country")
+	var grouped := {"groups": 2, "matchdays": 6, "season_start": "2026-08-21",
+		"season_end": "2027-05-30", "midweek_matchdays": 6}
+	var fixtures := LeagueSeasonBoot.build_fixtures("generated", grouped, 11, "PL")
+	assert_gt(fixtures.size(), 0, "the grouped fixture route built nothing")
+	PLDatabase.execute("DELETE FROM group_member WHERE competition_id = 'TESTG';")
+	LeagueSeasonSteps._write_groups("TESTG", [["TEST-A"], ["TEST-B"]])
+	assert_eq(int(PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM group_member WHERE competition_id = 'TESTG';").get("n", 0)),
+		2, "the group writer lost its members")
+	PLDatabase.execute("DELETE FROM group_member WHERE competition_id = 'TESTG';")
+
+
+func test_the_boot_steps_install_a_custom_competition() -> void:
+	TestCustomCompetitionFixture.setup()
+	var out := TestCustomCompetitionFixture.attached_case()
+	assert_true(bool(out.get("created", false)), str(out.get("error", "")))
+	assert_true(bool(out.get("active", false)), "the custom competition did not join the save")
+	var failed := LeagueSeasonSteps._fail({}, "boom")
+	assert_false(bool(failed.get("ok", true)), "a failed step reported success")
+	assert_eq(str(failed.get("error", "")), "boom", "a failed step lost its message")
+	var job := LeagueBusyJob.new()
+	var bad := LeagueSeasonSteps.begin({"name": "Broken Custom", "calendar_mode": "generated",
+		"seed": 7, "competitions": [{"doc": {}}], "cups": false, "countries": [],
+		"uefa": false, "conmebol": false, "afc": false, "placements": [],
+		"custom_competitions": [], "built": [], "rules_map": {}, "first": "",
+		"slug": "", "season": null}, job)
+	assert_false(bool(bad.get("ok", false)), "a broken custom competition was accepted")
+	TestCustomCompetitionFixture.teardown()
