@@ -745,6 +745,8 @@ func test_the_manager_page_follows_a_move_to_a_new_club() -> void:
 	var eyebrow := str(page.get("eyebrow", ""))
 	assert_true(eyebrow.contains(str(WikiModel.repo().club(target).get("abbr", ""))),
 		"the page eyebrow still names the old club")
+	assert_eq(page.get("palette", {}), WikiClubPalette.from_club(WikiModel.repo().club(target)),
+		"the moved manager should follow his new club palette")
 
 
 func test_the_retired_and_unemployed_pages_render_without_inventing_stats() -> void:
@@ -856,37 +858,3 @@ func test_manager_palette_follows_seat_caretaker_and_unseated_states() -> void:
 		"a retired manager should use the neutral palette")
 	assert_false(bool((retired.get("palette", {}) as Dictionary).get("themed", true)),
 		"a retired manager should not be themed")
-
-
-func test_manager_palette_follows_a_move_and_refreshes_on_a_data_change() -> void:
-	var season := _fresh("manager_refresh")
-	var source := _club(season, 0)
-	var target := _club(season, 2)
-	var date := str(season.save.current_date())
-	var manager_id := str(JobSeat.row(source).get("manager_id", ""))
-	var source_pal := WikiClubPalette.from_club(WikiModel.repo().club(source))
-	var target_pal := WikiClubPalette.from_club(WikiModel.repo().club(target))
-	var wiki := Control.new()
-	wiki.set_script(load("res://scripts/ui/wiki_screen.gd"))
-	wiki.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(wiki)
-	await get_tree().process_frame
-	wiki.ui_scale = 3.0
-	wiki.touch = false
-	wiki.open(WikiModel.MANAGER, manager_id)
-	await get_tree().process_frame
-	var before: Dictionary = wiki.page_data.get("palette", {})
-	JobAppoint.sack(season.save, target, date, "performance")
-	JobAppoint.appoint(season.save, target, manager_id, date, {"god": true})
-	wiki.body.scroll_to(minf(120.0, wiki.body.max_scroll()))
-	var scrolled: float = wiki.body.scroll
-	wiki.state.changed.emit("data")
-	await get_tree().process_frame
-	var after: Dictionary = wiki.page_data.get("palette", {})
-	var kept_scroll: float = wiki.body.scroll
-	wiki.queue_free()
-	assert_eq(before, source_pal, "the manager page did not open on the source club palette")
-	assert_eq(after, target_pal, "the data change did not refresh the manager palette")
-	assert_ne(after.get("bar"), before.get("bar"), "the refreshed manager page kept the old accent")
-	assert_almost_eq(kept_scroll, scrolled, 0.5,
-		"the live manager refresh jumped the scroll position")

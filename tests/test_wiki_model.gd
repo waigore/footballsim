@@ -411,7 +411,6 @@ func test_page_payloads_carry_expected_palette_and_card_flags() -> void:
 func _set_player_club(player_id: String, club_id: String) -> void:
 	PLDatabase.execute("UPDATE player SET club_id = ? WHERE id = ?;", [club_id, player_id])
 	PLDatabase.invalidate_caches()
-	PLRepository.shared().invalidate()
 
 
 func test_player_palette_follows_attached_loaned_recalled_transferred_and_free_agent() -> void:

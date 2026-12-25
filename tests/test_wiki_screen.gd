@@ -677,13 +677,11 @@ func test_the_player_page_refreshes_palette_on_a_data_change() -> void:
 	var before: Dictionary = wiki.page_data.get("palette", {})
 	PLDatabase.execute("UPDATE player SET club_id = ? WHERE id = ?;", ["ENG-CHE1", player_id])
 	PLDatabase.invalidate_caches()
-	PLRepository.shared().invalidate()
 	wiki.state.changed.emit("data")
 	await get_tree().process_frame
 	var after: Dictionary = wiki.page_data.get("palette", {})
 	PLDatabase.execute("UPDATE player SET club_id = ? WHERE id = ?;", [original, player_id])
 	PLDatabase.invalidate_caches()
-	PLRepository.shared().invalidate()
 	wiki.close()
 	assert_eq(before, WikiClubPalette.from_club(WikiModel.repo().club(original)),
 		"the player page did not open on his club palette")
