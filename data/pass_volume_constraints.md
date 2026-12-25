@@ -19,7 +19,7 @@ completions are claimed on a teammate receiving the ball.
 | C-PASS-03 | A team's attempt counter never falls and never sits below its completion count, so it is monotone and uncapped. | A |
 | C-PASS-04 | The envelope file exists with its pass-count source, link, and p10/p50/p90 bands. | A |
 | C-PASS-05 | The decide cooldown shortens with live tempo and pressure, keeps deep attack no slower than open play, and stays inside 0.15 to 2.5 seconds. | A, B |
-| C-PASS-06 | Pressure release has no dead-zone: waking up under pressure guarantees the lowered pass-margin relief is active below the free-play bar, a single pressing defender closing to roughly 3 to 4 metres triggers that wake-up and relief while one 5 metres away does not, a pressured claim waits no longer than the control floor, and sustained pressure caps the wait across a carry. | A |
+| C-PASS-06 | Pressure release has no dead-zone: waking up under pressure guarantees the lowered pass-margin relief is active below the free-play bar, a single pressing defender closing to roughly 3 to 4 metres triggers single-tier wake-up and relief while one 5 metres away does not, stacked hard pressure keeps the tighter fast control floor, a pressured claim waits no longer than its tier's control floor, and sustained pressure caps the wait across an active carry. | A |
 
 Tiers name the proof that owns the predicate:
 
@@ -70,24 +70,28 @@ inside the playable pitch with a `1.0 m` touchline and goal-line inset.
 Proactive runs still commit inside `1.6 s` of the next decision. The cadence
 bound is `0.15–2.5 s`.
 
-Pressure release uses one threshold, `PRESSURE_RELEASE = 0.33` on the summed
-`6 m` pressure scale, replacing the split `0.70`/`0.80` wake-up and relief
-levels. One pressing defender adds `1 − d / 6` pressure, so a single defender
-inside roughly `4 m` (`0.33` at `4 m`, `0.50` at `3 m`) triggers release while
-one `5 m` away (`0.17`) does not. Waking up under pressure and the pass-margin
-relief share that threshold, so there is no dead-zone where a carrier wakes but
-still faces the steep midfield bar. Pressure can interrupt an active carry
-cooldown after the `0.35 s` control floor, and sustained pressure keeps capping
-the wait across a carry rather than firing only once on receipt.
-The tackle chance scale is re-centered to `0.060` so challenges stay in the
-`12–25` per-side band without breaking the scoring smoke.
+Pressure release has two tiers on the summed `6 m` pressure scale.
+`PRESSURE_RELEASE = 0.33` is the single-defender threshold: one pressing
+defender adds `1 − d / 6` pressure, so one inside roughly `4 m` (`0.33` at
+`4 m`, `0.50` at `3 m`) wakes the carrier and lowers the pass bar to
+`PASS_SINGLE_MARGIN = 1.65` against the `1.95` free-play bar, while one `5 m`
+away (`0.17`) does not. `HARD_PRESSURE_RELEASE = 1.10` keeps the original
+stacked-pressure tier with its `0.35 s` control floor and `0` pass bar.
+Waking up under pressure and the pass-margin relief share their tier, so there
+is no dead-zone where a carrier wakes but still faces the steep midfield bar.
+Pressure interrupts an active carry cooldown after its tier's control floor
+(`1.35 s` single, `0.35 s` hard), and sustained pressure keeps capping the wait
+across a carry rather than firing only once on receipt. The tackle chance scale
+is calibrated to `0.073` so challenges stay in the `12–25` per-side band without
+breaking the scoring smoke.
 
-A pass must beat the dribble score by `1.60` in the middle and defensive thirds
-outside pressure relief. The final third, cross/through balls and pressured
-carries use the pre-tuning bar (`0`), so attacking combination play, shots and
-runner passes behave as before. Shots and goals are not clamped; the live
-support figures print beside the gate, and the Poisson scoring envelope remains
-the guard on the scoreline model.
+A pass must beat the dribble score by `1.95` in the middle and defensive thirds
+outside pressure, by `1.65` under single-defender pressure, and by `0` under
+hard pressure, in the final third, or for cross/through balls. The standard
+shot threshold is `1.02` with xG weight `6.5` so shot selection stays inside
+the scoring smoke and census bands. Shots and goals are not clamped; the live support figures print
+beside the gate, and the Poisson scoring envelope remains the guard on the
+scoreline model.
 
 ## Checker
 
