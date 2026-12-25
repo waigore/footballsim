@@ -214,7 +214,7 @@ func expected_goals(pos: Vector2, aim_y: float, team: int, shooter: Variant = nu
 	var ang: float = opponent_goal_angle_for(pos, goal)
 	var xg: float = exp(-0.125 * d) * (0.22 + ang * 0.55)
 	xg *= 1.0 - clampf((absf(aim_y) - 1.0) * 0.06, 0.0, 0.25)
-	xg *= 1.0 - 0.55 * shot_block_share(pos, goal, team)
+	xg *= 1.0 - 0.85 * shot_block_share(pos, goal, team)
 	xg = xg * XG_SCALE * float(xg_form[team]) * _specialist_factor(shooter, team)
 	return clampf(xg, 0.006, 0.86)
 
