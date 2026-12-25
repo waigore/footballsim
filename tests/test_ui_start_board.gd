@@ -226,6 +226,65 @@ func test_the_scrolling_board_leaves_the_pinned_tail_to_the_strip() -> void:
 			assert_false(tail.has(text), "%s rode the scroll at %s" % [text, vp])
 
 
+func test_the_custom_clubs_cue_renders_as_controls() -> void:
+	var view := _wizard_view({"custom_club_count": 2, "placement_count": 1})
+	var items: Array = sheet.wizard_layout(DESKTOP, view)
+	var cue_item := {}
+	var place_item := {}
+	for item in items:
+		if str(item.get("kind", "")) == "cue":
+			cue_item = item
+		elif str(item.get("id", "")) == "wplace":
+			place_item = item
+	assert_false(cue_item.is_empty(), "the wizard laid out no cue row")
+	assert_false(place_item.is_empty(), "the wizard laid out no cue action")
+	var cues := _shown(sheet.wizard_board.controls("cue"))
+	assert_eq(cues.size(), 1, "the cue row did not paint one Control")
+	var panel := cues[0] as Panel
+	assert_eq(panel.position, (cue_item["rect"] as Rect2).position, "the cue panel left its rect")
+	assert_eq(panel.size, (cue_item["rect"] as Rect2).size, "the cue panel lost its size")
+	assert_false((panel.get_node("Caption") as Label).visible,
+		"the wide cue drew a second caption line")
+	assert_eq((panel.get_node("Value") as Label).text, "CUSTOM CLUBS · 2 SAVED · 1 PLACED",
+		"the cue panel lost its counts")
+	var action := _button_named("EDIT SWAPS")
+	assert_not_null(action, "the cue action did not land as a button Control")
+	assert_eq(action.position, (place_item["rect"] as Rect2).position,
+		"the cue action left its rect")
+	assert_eq(action.size, (place_item["rect"] as Rect2).size, "the cue action lost its size")
+	var compact := Vector2(400, 820)
+	var phone_view := _wizard_view({"custom_club_count": 2, "placement_count": 1, "touch": true})
+	sheet.wizard_layout(compact, phone_view)
+	var stacked := _shown(sheet.wizard_board.controls("cue"))
+	assert_eq(stacked.size(), 1, "the compact cue lost its Control")
+	var card := stacked[0] as Panel
+	var caption := card.get_node("Caption") as Label
+	assert_true(caption.visible, "the compact cue hid its caption")
+	assert_eq(caption.text, "CUSTOM CLUBS", "the compact cue lost its caption")
+	assert_eq((card.get_node("Value") as Label).text, "2 SAVED · 1 PLACED",
+		"the compact cue lost its counts")
+	var compact_action := _button_named("EDIT SWAPS")
+	assert_not_null(compact_action, "the compact cue action painted no Control")
+	assert_gte(compact_action.size.y, 44.0, "the compact cue action is under a finger")
+	assert_true(Rect2(card.position, card.size).encloses(Rect2(compact_action.position,
+		compact_action.size)), "the compact cue action spilled out of its card")
+	var empty_view := _wizard_view({"custom_club_count": 2, "competitions": []})
+	sheet.wizard_layout(DESKTOP, empty_view)
+	var off := _button_named("PLACE CLUBS")
+	assert_not_null(off, "the disabled cue action painted no Control")
+	var ink := (off.get_node("Text") as Label).get_theme_color("font_color")
+	assert_lt(ink.a, 0.9, "a disabled cue action painted at full strength")
+
+
+func _button_named(text: String) -> Panel:
+	for node in _shown(sheet.wizard_board.controls("button")):
+		var panel := node as Panel
+		var label := panel.get_node("Text") as Label
+		if label.text == text:
+			return panel
+	return null
+
+
 func test_the_pinned_tail_band_stays_out_of_the_scrolling_board() -> void:
 	var vp := Vector2(913, 411)
 	var items: Array = sheet.wizard_layout(vp, _wizard_view({"touch": true}))
