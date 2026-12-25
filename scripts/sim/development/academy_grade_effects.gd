@@ -94,11 +94,12 @@ static func mentor_boost(grades: Dictionary) -> String:
 
 
 static func players_with_mentor(players: Array, estimated: bool = false,
-		day: String = "") -> Dictionary:
-	var eligible := DevelopmentTick.mentor_index(players)
+		day: String = "", club_id: String = "") -> Dictionary:
+	var rows := _scoped_players(players, club_id)
+	var eligible := DevelopmentTick.mentor_index(rows)
 	var developing := 0
 	var mentored := 0
-	for raw in players:
+	for raw in rows:
 		var row: Dictionary = raw
 		var role := str(row.get("role", ""))
 		var peak := DevelopmentSeed.mean_peak_age(role) if estimated \
@@ -119,11 +120,23 @@ static func players_with_mentor(players: Array, estimated: bool = false,
 	return {"mentored": mentored, "developing": developing, "text": text}
 
 
+static func _scoped_players(players: Array, club_id: String) -> Array:
+	if club_id == "":
+		return players
+	var out: Array = []
+	for raw in players:
+		var row: Dictionary = (raw as Dictionary).duplicate()
+		if str(row.get("club_id", "")) == "":
+			row["club_id"] = club_id
+		out.append(row)
+	return out
+
+
 static func effect_rows(grades: Dictionary, players: Array = [],
-		estimated: bool = false, day: String = "") -> Array:
+		estimated: bool = false, day: String = "", club_id: String = "") -> Array:
 	var values := [growth_speed(grades), decline_after_peak(grades),
 		new_youth_potential(grades), mentor_boost(grades),
-		str(players_with_mentor(players, estimated, day).get("text", ""))]
+		str(players_with_mentor(players, estimated, day, club_id).get("text", ""))]
 	var out: Array = []
 	for i in range(EFFECT_LABELS.size()):
 		out.append({"label": str(EFFECT_LABELS[i]), "value": str(values[i])})

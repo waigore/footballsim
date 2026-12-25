@@ -1813,8 +1813,8 @@ func test_academy_step_explains_grades_and_updates_each_effect_live() -> void:
 		"+15 to +19 above starting rating (cap 99); 1 in 25 gets +6 more", "potential at 3+3")
 	assert_eq(str(effects.get("Mentor boost", "")),
 		"Mentored players improve 12% faster", "mentor boost at 3")
-	assert_true(str(effects.get("Players with a mentor now", "")).ends_with(
-		"developing players (est.)"), "the wizard mentor count lost its estimate suffix")
+	assert_eq(str(effects.get("Players with a mentor now", "")),
+		"6 of 12 developing players (est.)", "the wizard mentor count drifted")
 	assert_has(rows["notes"], AcademyGradeEffects.mentor_note(true), "missing mentor note")
 	assert_has(rows["notes"], AcademyGradeEffects.WHAT_CHANGES, "missing what-changes note")
 	_tap("inc:academy/facilities")
