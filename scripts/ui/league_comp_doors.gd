@@ -23,10 +23,9 @@ static func doors(screen: Object) -> Dictionary:
 		_add(out, str(cid), save)
 	for cid in LeagueContinental.active_ids(save):
 		_add(out, str(cid), save)
-	for cid in Friendlies.competition_ids():
+	for cid in FriendliesQuery.tournaments_with_fixtures():
 		var key := str(cid)
-		if FriendliesQuery.is_tournament(key) and _has_fixture(key):
-			out[key] = PREFIX + key
+		out[key] = PREFIX + key
 	return out
 
 

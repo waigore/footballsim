@@ -567,6 +567,7 @@ screens:
   kind: browse
   scripts:
   - scripts/ui/league_cups_sheet.gd
+  - scripts/ui/league_preseason_cards.gd
   - scripts/ui/league_cup_sheet.gd
   - scripts/ui/league_cup_bracket.gd
   - scripts/ui/league_cup_draw_sheet.gd
