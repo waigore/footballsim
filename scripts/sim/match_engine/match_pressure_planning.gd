@@ -2,8 +2,7 @@ class_name MatchPressurePlanning
 extends MatchAIPlanning
 
 
-const PASS_RELIEF_PRESSURE := MatchCadenceSheet.PASS_RELIEF_PRESSURE
-const RECEIPT_PRESSURE := MatchCadenceSheet.RECEIPT_PRESSURE
+const PRESSURE_RELEASE := MatchCadenceSheet.PRESSURE_RELEASE
 const RECEIPT_HOLD_CAP := MatchCadenceSheet.RECEIPT_HOLD_CAP
 
 var receipt_at = {}
@@ -79,7 +78,7 @@ static func pass_margin_for(pressure: float, final_third: bool, kind: String) ->
 
 func decision_eta(p: Variant) -> float:
 	var cd: float = super.decision_eta(p)
-	if receipt_at.has(p.id) and e.pressure_on(p) >= RECEIPT_PRESSURE:
+	if receipt_at.has(p.id) and e.pressure_on(p) >= PRESSURE_RELEASE:
 		cd = minf(cd, float(receipt_at[p.id]) + RECEIPT_HOLD_CAP - e.clock)
 	return cd
 

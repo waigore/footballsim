@@ -2,17 +2,25 @@ class_name LeagueDirectSwap
 extends RefCounted
 
 
+const DIRECT_FORMATS := ["", "argentina_apn"]
+
+
 static func tiers() -> Array:
-	return [
-		["BSA", "BSB"],
-		["APD", "APN"],
-		["GSL", "GSL2"],
-		["ABL", "AL2"],
-		["CPA", "CPB"],
-		["URU1", "URU2"],
-		["ECU1", "ECU2"],
-		["CHI1", "CHI2"],
-	]
+	var out: Array = []
+	var all := LeaguePyramidLinks.chains()
+	for key in all.keys():
+		var chain_ids: Array = all[key]
+		for i in range(chain_ids.size() - 1):
+			var top := str(chain_ids[i])
+			var bottom := str(chain_ids[i + 1])
+			if swaps(LeagueRulesStore.declared(top), LeagueRulesStore.declared(bottom)):
+				out.append([top, bottom])
+	return out
+
+
+static func swaps(top_rules: Dictionary, bottom_rules: Dictionary) -> bool:
+	return DIRECT_FORMATS.has(str(bottom_rules.get("playoff_format", ""))) \
+		and int(top_rules.get("relegation_playoff_places", 0)) == 0
 
 
 static func runs(actives: Array) -> bool:
@@ -90,8 +98,8 @@ static func _is_filial(row: Variant) -> bool:
 
 
 static func _top_table(season: LeagueSeason, competition_id: String) -> Array:
-	if competition_id == ArgentinaTables.APD:
-		return ArgentinaRelegation.rows(season)
+	if int(season.save.rules_for(competition_id).get("promedio_years", 0)) > 0:
+		return ArgentinaRelegation.rows(season, competition_id)
 	return season.record.standings.table(competition_id)
 
 
@@ -114,21 +122,12 @@ static func apply(season: LeagueSeason, movers: Dictionary) -> bool:
 		return true
 	PLDatabase.transaction("BEGIN TRANSACTION;")
 	for move in needed:
-		_move_keeping_cups(str(move[0]), str(move[1]))
+		LeagueMembership.move_club(str(move[0]), str(move[1]), true)
 	PLDatabase.transaction("COMMIT;")
 	PLRepository.shared().invalidate()
 	movers["applied"] = true
 	_settle_greek_drop(season, links, movers)
 	return true
-
-
-static func _move_keeping_cups(club_id: String, competition_id: String) -> void:
-	PLDatabase.execute("DELETE FROM competition_member WHERE member_kind = 'club' AND member_id = ? "
-		+ "AND competition_id NOT IN (SELECT id FROM competition "
-		+ "WHERE json_extract(rules, '$.kind') IN ('cup', 'supercup'));", [club_id])
-	PLDatabase.execute("INSERT OR REPLACE INTO competition_member (competition_id, member_kind, "
-		+ "member_id, role) VALUES (?, 'club', ?, 'member');", [competition_id, club_id])
-	PLDatabase.execute("UPDATE club SET competition_id = ? WHERE id = ?;", [competition_id, club_id])
 
 
 static func _settle_greek_drop(season: LeagueSeason, links: Array, movers: Dictionary) -> void:

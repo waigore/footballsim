@@ -249,7 +249,12 @@ static func notes(competition_id: String, rules: Dictionary) -> Array:
 			FixtureCalendar.day_label(str(gap[0])), FixtureCalendar.day_label(str(gap[1]))])
 	if bool(rules.get("closed", false)):
 		out.append("CLOSED LEAGUE · NO PROMOTION OR RELEGATION")
+	if LeagueTiers.country_of(competition_id) == "Denmark":
+		out.append("6/6 FULL-POINTS SPLIT AFTER M22")
 	if LeagueTiers.below(competition_id) != "":
-		out.append("RELEGATION HANDS THE BOTTOM PLACES TO %s"
-			% LeagueTiers.below(competition_id))
+		if LeagueTiers.country_of(competition_id) == "Denmark":
+			out.append("2 RELEGATED TO %s" % LeagueTiers.below(competition_id))
+		else:
+			out.append("RELEGATION HANDS THE BOTTOM PLACES TO %s"
+				% LeagueTiers.below(competition_id))
 	return out

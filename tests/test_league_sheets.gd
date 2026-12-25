@@ -1,6 +1,18 @@
 extends GdToolsTest
 
 
+func before_all() -> void:
+	PLDatabase.cache_dir = TestScratch.dir("cache_league_sheets")
+	PLDatabase.reset()
+	PLDatabase.invalidate_caches()
+
+
+func after_all() -> void:
+	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
+	PLDatabase.reset()
+	PLDatabase.invalidate_caches()
+
+
 func _fixture(i: int, watched: int = 0, suggested: int = 0) -> Dictionary:
 	return {
 		"id": "gw01-A%d-B%d" % [i, i], "matchday": 1, "kickoff": "2026-08-15",
@@ -184,14 +196,14 @@ func test_europe_groups_its_nations_in_authored_order_with_floors_and_ticks() ->
 			nations.append(str(item["label"]))
 	assert_eq(nations, ["ENGLAND", "SPAIN", "GERMANY", "ITALY", "NETHERLANDS", "FRANCE",
 		"PORTUGAL", "BELGIUM", "SCOTLAND", "TURKEY", "GREECE", "CZECHIA", "NORWAY", "AUSTRIA",
-		"POLAND", "SWEDEN", "BRAZIL", "ARGENTINA", "COLOMBIA", "URUGUAY", "ECUADOR", "CHILE",
+		"POLAND", "SWEDEN", "DENMARK", "BRAZIL", "ARGENTINA", "COLOMBIA", "URUGUAY", "ECUADOR", "CHILE",
 		"AUSTRALIA", "JAPAN", "SOUTH KOREA"],
 		"the nations are not in the authored order")
 	var floors := _ids_of(items, "wfloor:")
 	assert_eq(floors, ["wfloor:England", "wfloor:Spain", "wfloor:Germany", "wfloor:Italy",
 		"wfloor:Netherlands", "wfloor:France", "wfloor:Portugal", "wfloor:Belgium",
 		"wfloor:Scotland", "wfloor:Turkey", "wfloor:Greece", "wfloor:Czechia", "wfloor:Norway",
-		"wfloor:Austria", "wfloor:Poland", "wfloor:Sweden", "wfloor:Brazil", "wfloor:Argentina",
+		"wfloor:Austria", "wfloor:Poland", "wfloor:Sweden", "wfloor:Denmark", "wfloor:Brazil", "wfloor:Argentina",
 		"wfloor:Colombia", "wfloor:Uruguay", "wfloor:Ecuador", "wfloor:Chile", "wfloor:Australia",
 		"wfloor:Japan", "wfloor:South Korea"],
 		"the floor selects do not follow the authored order")
@@ -803,7 +815,7 @@ func test_the_sheet_chrome_keeps_back_top_left_and_the_primary_top_right() -> vo
 		assert_almost_eq(kick.end.y, vp.y - 8.0, 0.5, "FULL left the bottom bar")
 		var settings_sheet := SettingsScreen.new()
 		add_child(settings_sheet)
-		settings_sheet.open(0.7, true, Prefs.DEFAULT_MODE, false, vp)
+		settings_sheet.open(0.7, true, Prefs.DEFAULT_MODE, Prefs.DEFAULT_CURRENCY, false, vp)
 		assert_eq(settings_sheet.rect_for("back"), Rect2(24.0, 12.0, 116.0, 44.0),
 			"settings BACK is not top-left")
 		settings_sheet.queue_free()
@@ -2250,9 +2262,9 @@ func test_the_wizard_names_a_clipped_sheet_with_a_scroll_cue() -> void:
 	body.scroll_to(body.max_scroll())
 	assert_false(body.more_below(), "the cue outlived the last row")
 
-	var tall := _body(Vector2(1600, 900))
-	tall.set_sheet(LeagueStartSheet.new().wizard_layout(Vector2(1600, 900),
-		{"name": "S", "competitions": ["PL"], "calendar_mode": "generated"}), Vector2(1600, 900), true, 0.0)
+	var tall := _body(Vector2(1600, 1200))
+	tall.set_sheet(LeagueStartSheet.new().wizard_layout(Vector2(1600, 1200),
+		{"name": "S", "competitions": ["PL"], "calendar_mode": "generated"}), Vector2(1600, 1200), true, 0.0)
 	tall.cue = true
 	assert_false(tall.more_below(), "an unclipped desktop sheet drew a scroll cue")
 

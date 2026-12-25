@@ -439,7 +439,8 @@ func test_settings_keys_reach_the_three_views() -> void:
 
 func test_the_segments_are_finger_sized_and_on_the_card() -> void:
 	for vp in _vps():
-		game.menus.shell.settings.open(0.7, true, Prefs.DEFAULT_MODE, vp.y < 620.0, vp)
+		game.menus.shell.settings.open(0.7, true, Prefs.DEFAULT_MODE, Prefs.DEFAULT_CURRENCY,
+			vp.y < 620.0, vp)
 		var sheet = game.menus.shell.settings
 		var card: Rect2 = sheet.rect_for("card")
 		var segs: Array = []

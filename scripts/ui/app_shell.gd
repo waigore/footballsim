@@ -22,6 +22,8 @@ const SCREEN_SETTINGS := "settings"
 const SCREEN_CONFIRM := "confirm"
 const SCREEN_CLUBS := "clubs"
 const SCREEN_CLUB_EDIT := "club_edit"
+const SCREEN_COMPETITIONS := "competitions"
+const SCREEN_COMP_EDIT := "comp_edit"
 const SCREEN_NONE := ""
 
 var state := ShellUiState.new()
@@ -73,6 +75,12 @@ var match_mode: String:
 	set(value):
 		state.set_mode(value)
 
+var currency: String:
+	get:
+		return state.currency
+	set(value):
+		state.set_currency(value)
+
 var prefs_path: String:
 	get:
 		return state.prefs_path
@@ -89,6 +97,9 @@ var confirm: ConfirmSheet = null
 var clubs: CustomClubsScreen = null
 var clubs_flow: CustomClubsFlow = null
 var wizard: CustomClubWizard = null
+var comps: CustomCompetitionsScreen = null
+var comp_wizard: CustomCompetitionWizard = null
+var comps_flow: CustomCompetitionsFlow = null
 var wizard_flow: CustomClubWizardFlow = null
 var music: MenuMusic = null
 var stills: Array = []
@@ -115,6 +126,10 @@ func _ready() -> void:
 	add_child(clubs)
 	wizard = CustomClubWizard.new()
 	add_child(wizard)
+	comps = CustomCompetitionsScreen.new()
+	add_child(comps)
+	comp_wizard = CustomCompetitionWizard.new()
+	add_child(comp_wizard)
 	confirm = ConfirmSheet.new()
 	add_child(confirm)
 	music = MenuMusic.new()
@@ -122,6 +137,7 @@ func _ready() -> void:
 	volume = Prefs.load_bgm(prefs_path)
 	hud_visible = Prefs.load_hud(prefs_path)
 	match_mode = Prefs.load_mode(prefs_path)
+	currency = Prefs.load_currency(prefs_path)
 	music.set_volume(volume)
 	for path in MenuStills.PATHS:
 		var tex = load(path)
@@ -132,6 +148,8 @@ func _ready() -> void:
 	nav = AppShellNav.new(self)
 	clubs_flow = CustomClubsFlow.new(self)
 	wizard_flow = CustomClubWizardFlow.new(self)
+	comps_flow = CustomCompetitionsFlow.new(self)
+	comps_flow.editor = CustomCompetitionWizardFlow.new(self)
 	confirm.confirmed.connect(nav.on_confirmed)
 	confirm.cancelled.connect(nav.cancel_confirm)
 	state.changed.connect(_on_state_changed)

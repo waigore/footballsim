@@ -26,9 +26,13 @@ even while its old choice is remembered.
 | C-SETUP-06 | Every valid custom club file has a unique UUID v4 id matching its file name, the custom club format and a supported version, 18 to 35 players with at least 2 goalkeepers, unique shirt numbers 1 to 99, canonical roles, ages 16 to 42, heights 160 to 210 cm and sub-stats 1 to 99. | A, B |
 | C-SETUP-07 | Stature default finances sit inside the target competition's revenue formula at the smallest and largest seeded capacity, academy defaults are 1 to 5 and never drop as stature rises, and finance overrides are applied last, verbatim. | A, B |
 | C-SETUP-08 | Custom club placement keeps every competition's club count, places each custom club and replaces each slot at most once, and only replaces non-stub clubs in the save's active domestic leagues. | A, B |
-| C-SETUP-09 | After the placement rewrite no player of a replaced club, nor any of their season, career or sim stats, remains in the save, and each replaced slot is seated and contracted only to its custom manager. | A, B |
+| C-SETUP-09 | After the placement rewrite no player of a replaced club, nor any of their live simulated stat, archive, history or form rows, remains in the save, and each replaced slot is seated and contracted only to its custom manager. | A, B |
 | C-SETUP-10 | Every save_meta custom_clubs entry resolves to a readable, schema-valid file with a matching id and supported version before load succeeds; a missing or invalid file blocks the load with an error naming the club, and fingerprint drift only raises a notice without changing the save. | A, B |
+| C-SETUP-11 | Every custom competition file has a unique UUID v4 id matching its file name, the custom competition format and a supported version, a known kind, identity, link mode and parent (a bottom shipped tier or an acyclic saved custom league), zero promotion places with no league above and zero relegation, playoff and playout places with no league below, continental places only when it replaces a shipped tier, a participant list matching the league size with each club listed once and only shipped clubs claimed, and cup rounds that pair every club down to a single final. | A, B |
+| C-SETUP-12 | Every created or migrated league save contains none of the real-world snapshot or unbound sandbox tables (season_stat, career_stat, table_row, fixture, sim_player_stat, sim_club_stat) and none of the snapshot provenance metadata keys (snapshot_date, source, ratings_source); in a bound save, market valuation's form multiplier reads only the save's simulated season stats and returns 1.0 when simulated appearances are zero. | A, B |
 
+| C-SETUP-13 | Selected custom competitions install as a valid dynamic pyramid: no custom parent link loops, at most one custom league attaches below any parent and at most one replaces any shipped tier, an attach parent is not replaced in the same save, every active boundary pair involving a custom league clamps promotion and relegation to the same smaller count, each club is claimed by at most one active league (standalone dual membership is allowed) and each saved custom club is used at most once across competitions and placements, and season rollover preserves every active league's club count. | A, B |
+| C-SETUP-14 | Every save_meta custom_competitions entry resolves to a readable, schema-valid file with a matching id and supported version before load succeeds; a missing or invalid file blocks the load with an error naming the competition, fingerprint drift only raises a notice without changing the save, and loading never mutates it. | A, B |
 ## Checker
 
 ```bash
@@ -58,6 +62,10 @@ the editor and the wizard; the wizard suites prove the payload rule.
 - C-SETUP-08..10: `scan("custom_club", {"placement_cases": [...], "excision":
   {...}, "load_cases": [...]})`; `tests/test_custom_club_placement.gd` fuzzes
   placements and load states over a real created save.
+- C-SETUP-11: `scan("custom_competition", {"custom_competitions": [{file, doc}],
+  "custom_club_ids": {...}})`; `--prove` patches `data/custom_competition_example.json`
+  with each `custom_competition` plant (plus any `others` files), and
+  `tests/test_custom_competition_schema.gd` fuzzes the example file.
 - Tier C: none. An Alloy partition model may be added later with a plant
   carrying `alloy.broken` in the same change.
 - Do not carry IDs in `.gd` comments; the registry is the machine view.

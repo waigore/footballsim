@@ -85,14 +85,6 @@ func set_dev_view(mode: String) -> bool:
 	return true
 
 
-func set_currency(code: String) -> bool:
-	if not MarketCurrency.currencies().has(code):
-		return false
-	Prefs.save_currency(code)
-	refresh()
-	return true
-
-
 func tick(d: float) -> void:
 	if screen.interest.tick(d):
 		screen.queue_redraw()

@@ -10,7 +10,7 @@ const SHORT_LABELS := ["UCL", "UEL", "UECL", "REL"]
 const WIDE_LABELS := ["UCL", "UEL", "UECL", "RELEGATION"]
 
 
-static func bands_for(rules: Dictionary) -> Array:
+static func bands_for(rules: Dictionary, competition_id: String = "") -> Array:
 	var out: Array = LeagueFinalsRules.bands(rules)
 	if int(rules.get("promotion_places", 0)) > 0:
 		out.append("promotion")
@@ -24,7 +24,7 @@ static func bands_for(rules: Dictionary) -> Array:
 		for i in ASIA_BANDS.size():
 			if int(asia[i]) > 0:
 				out.append(str(ASIA_BANDS[i]))
-		if int(rules.get("europe_playoff_places", 0)) > 0:
+		if int(rules.get("europe_playoff_places", 0)) > 0 or competition_id == "DSL":
 			out.append("europe_playoff")
 		if int(rules.get("relegation_playoff_places", 0)) > 0:
 			out.append("barrage")
@@ -39,6 +39,9 @@ static func zone_for(row: Dictionary, rules: Dictionary) -> String:
 	var band := LeagueRules.zone(int(row.get("position", 0)), rules)
 	if bool(row.get("filial", false)) and (band == "promotion" or band == "playoff"):
 		return ""
+	if band == "" and str(row.get("competition_id", "")) == "DSL" \
+			and DanishEuropePlayoff.band_positions().has(int(row.get("position", 0))):
+		return "europe_playoff"
 	if band != "" or int(rules.get("promotion_places", 0)) > 0:
 		return band
 	var asia := asia_places(rules)
@@ -159,7 +162,7 @@ static func draw(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary
 			strip.end.y + ChromeRhythm.ascent(fonts["med"], SENTENCE_SIZE),
 			sentence(bool(view.get("touch", false))), SENTENCE_SIZE, UiChrome.C_DIM, fonts["med"])
 	var rules: Dictionary = view.get("rules", {})
-	_legend(c, spot, fonts, bands_for(rules))
+	_legend(c, spot, fonts, bands_for(rules, str(view.get("league_tab", ""))))
 
 
 static func _legend(c: CanvasItem, strip: Rect2, fonts: Dictionary, bands: Array) -> void:

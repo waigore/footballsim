@@ -31,12 +31,16 @@ static func rebuild_pools(season: LeagueSeason, hemisphere: String, played_index
 		winners: Dictionary, runners: Dictionary) -> Variant:
 	if hemisphere == "":
 		var pools: Variant = LeagueCupPools.rebuild(season, played_index, winners, runners)
+		CustomCompetitionCups.refill_after_rollover(season.save, played_index, winners,
+			runners)
 		for country in ["Turkey", "Australia", "Japan", "South Korea"]:
 			CountryCupPools.rebuild(season, country, played_index, winners, runners)
 		return pools
 	if hemisphere == SeasonHemisphere.EUROPE:
 		var written := int(LeagueCupPools.rebuild(season, played_index, winners, runners)
 			.get("written", 0))
+		CustomCompetitionCups.refill_after_rollover(season.save, played_index, winners,
+			runners)
 		for country in ["Turkey", "Japan"]:
 			written += int(CountryCupPools.rebuild(season, country, played_index, winners,
 				runners).get("written", 0))
@@ -51,6 +55,9 @@ static func rebuild_pools(season: LeagueSeason, hemisphere: String, played_index
 
 
 static func prepare(season: LeagueSeason, hemisphere: String, label: String) -> void:
-	PLDatabase.execute("DELETE FROM competition_member WHERE role LIKE 'drop:%';")
+	if LeagueAfcDraw.CLOSING.has(hemisphere):
+		LeagueMembership.clear_drops()
+	else:
+		LeagueMembership.clear_drops([LeagueAfc.ELITE, LeagueAfc.TWO])
 	if hemisphere != "":
 		SeasonHemisphereRollover.restart_cups(season, hemisphere, label)

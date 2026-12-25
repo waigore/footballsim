@@ -126,6 +126,8 @@ static func ladder_breaches(active_leagues: Array) -> Array:
 	var found: Array = []
 	for pair in LeagueTiers.pairs(active_leagues):
 		var bottom := str((pair as Array)[1])
+		if not LeagueRulesStore.shipped(bottom):
+			continue
 		var lower := LeagueRules.read(bottom)
 		var spec: Dictionary = LADDERS.get(str(lower.get("playoff_format", "")), {})
 		if spec.is_empty():

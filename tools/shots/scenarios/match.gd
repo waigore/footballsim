@@ -1281,6 +1281,9 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 
 	var league: LeagueHost = null
 	var want: Dictionary = {}
+	var audit_geometry := false
+	var _geom_checked := 0
+	var _geom_findings: Array = []
 
 	func _initialize() -> void:
 		_parse_want()
@@ -1300,29 +1303,52 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		await _maybe("quit-confirm", _quit_confirm)
 		await _maybe("custom-clubs", _custom_clubs)
 		await _maybe("custom-club-editor", _club_editor)
+		await _maybe("custom-competitions", _custom_competitions)
+		await _maybe("custom-competition-editor", _competition_editor)
 		await _maybe("fixture-picker", _picker)
 		await _maybe("pre-match", _pre_match)
 		await _maybe("match-hud", _match_hud)
 		await _maybe("match-hud-hidden", _match_hud_hidden)
 		await _season_block()
+		await _afc_block()
 		await _maybe("encyclopedia", _wiki)
 		print("EXIT density=%s window=%s want=%d" % [
 			str(root.oversampling_override), str(DisplayServer.window_get_size()), want.size()])
+		if audit_geometry:
+			if _geom_checked == 0:
+				printerr("GEOMETRY_AUDIT FAIL checked=0 (no screens audited)")
+				quit(1)
+				return
+			if not _geom_findings.is_empty():
+				printerr("GEOMETRY_AUDIT FAIL count=%d screens=%d" % [_geom_findings.size(), _geom_checked])
+				for f in _geom_findings:
+					printerr("  [%s] %s (%s) %s: %s" % [
+						str(f.get("density", "")), str(f.get("screen_id", "")),
+						str(f.get("rule", "")), str(f.get("locator", "")),
+						str(f.get("detail", ""))])
+				quit(1)
+				return
+			print("GEOMETRY_AUDIT OK screens=%d findings=0" % _geom_checked)
 		quit()
 
 	func _parse_want() -> void:
 		want.clear()
+		audit_geometry = false
 		for arg in OS.get_cmdline_user_args():
-			if not str(arg).begins_with("--screens="):
+			var text := str(arg)
+			if text == "--audit-geometry":
+				audit_geometry = true
 				continue
-			var raw := str(arg).substr(10).strip_edges()
+			if not text.begins_with("--screens="):
+				continue
+			var raw := text.substr(10).strip_edges()
 			if raw == "" or raw == "*":
-				return
+				want.clear()
+				continue
 			for token in raw.split(","):
 				var id := str(token).strip_edges()
 				if id != "":
 					want[id] = true
-			return
 
 	func _needed(screen_id: String) -> bool:
 		return want.is_empty() or want.has(screen_id)
@@ -1365,6 +1391,33 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		scene.menus.close()
 		CustomClubStore.dir = CustomClubStore.DEFAULT_DIR
 
+	func _custom_competitions() -> void:
+		CustomClubStore.dir = "user://ux_shots_clubs"
+		CustomCompetitionStore.dir = "user://ux_shots_comps"
+		DirAccess.make_dir_recursive_absolute(CustomCompetitionStore.dir)
+		for name in DirAccess.get_files_at(CustomCompetitionStore.dir):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(
+				CustomCompetitionStore.dir.path_join(name)))
+		CustomClubStore.write(JSON.parse_string(
+			FileAccess.get_file_as_string("res://data/custom_club_example.json")))
+		CustomCompetitionStore.write(JSON.parse_string(
+			FileAccess.get_file_as_string("res://data/custom_competition_example.json")))
+		var cup := CustomCompetitionDefaults.blank("cup", SEED)
+		cup["identity"].merge({"name": "Harbour Shield", "short": "Harbour Shield", "code": "HBS",
+			"accent": "#c8a23a"}, true)
+		CustomCompetitionStore.write(cup)
+		var bad := FileAccess.open(CustomCompetitionStore.dir.path_join("broken_league.json"),
+			FileAccess.WRITE)
+		bad.store_string("{\"format\": \"footballsim.custom_competition\"")
+		bad.close()
+		scene.menus.close()
+		scene.menus.open_menu()
+		scene.menus.shell.comps_flow.open()
+		await _catalogue_shot("custom-competitions")
+		scene.menus.close()
+		CustomCompetitionStore.dir = CustomCompetitionStore.DEFAULT_DIR
+		CustomClubStore.dir = CustomClubStore.DEFAULT_DIR
+
 	func _club_editor() -> void:
 		CustomClubStore.dir = "user://ux_shots_clubs"
 		var example: Variant = JSON.parse_string(
@@ -1376,6 +1429,23 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		scene.menus.shell.wizard_flow.press("step:1")
 		await _catalogue_shot("custom-club-editor")
 		scene.menus.close()
+		CustomClubStore.dir = CustomClubStore.DEFAULT_DIR
+
+	func _competition_editor() -> void:
+		CustomCompetitionStore.dir = "user://ux_shots_comps"
+		CustomClubStore.dir = "user://ux_shots_clubs"
+		var example: Variant = JSON.parse_string(
+			FileAccess.get_file_as_string("res://data/custom_competition_example.json"))
+		CustomClubStore.write(JSON.parse_string(
+			FileAccess.get_file_as_string("res://data/custom_club_example.json")))
+		CustomCompetitionStore.write(example)
+		scene.menus.close()
+		scene.menus.open_menu()
+		scene.menus.shell.comps_flow.editor.open_edit(str(example["id"]))
+		scene.menus.shell.comps_flow.editor.press("step:2")
+		await _catalogue_shot("custom-competition-editor")
+		scene.menus.close()
+		CustomCompetitionStore.dir = CustomCompetitionStore.DEFAULT_DIR
 		CustomClubStore.dir = CustomClubStore.DEFAULT_DIR
 
 	func _picker() -> void:
@@ -1512,7 +1582,7 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			"league-interest", "league-europe", "league-conmebol", "league-cups",
 			"league-transfers", "league-jobs", "league-jobs-pick", "league-news",
 			"league-player-interest", "league-interest-news", "league-pulse", "league-setup",
-			"league-placement",
+			"league-placement", "league-afc", "league-afc-stage",
 		]:
 			if _needed(id):
 				need_season = true
@@ -1683,6 +1753,33 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		league.close()
 		await _frames(2)
 
+	func _afc_block() -> void:
+		if not _needed("league-afc") and not _needed("league-afc-stage"):
+			return
+		if scene.prematch != null and scene.prematch.is_open():
+			scene.prematch.close()
+		var season := TestAfcMint.create("Catalogue AFC", SEED) as LeagueSeason
+		if season == null:
+			print("SKIP afc sheets (no season)")
+			return
+		if scene.arena != null:
+			scene.arena.visible = false
+		league.show_season(season)
+		await _frames(3)
+		await _maybe("league-afc", func() -> void:
+			LeaguePanelDoors.nav(league.screen, "afc")
+			await _frames(3)
+			await _catalogue_shot("league-afc"))
+		await _maybe("league-afc-stage", func() -> void:
+			TestAfcMint.until(season, LeagueAfc.ELITE, LeagueAfc.LEAGUE_STAGE)
+			TestAfcMint.play_open(season, LeagueAfc.LEAGUE_STAGE)
+			LeagueAfcActions.open(league.screen)
+			LeagueAfcActions.open_stage(league.screen, LeagueAfc.ELITE)
+			await _frames(3)
+			await _catalogue_shot("league-afc-stage"))
+		league.close()
+		await _frames(2)
+
 	func _saga_stage(kind: String, date: String, seller: String, buyer: String,
 			player: String, payload: String) -> void:
 		var save: LeagueSave = league.screen.season.save
@@ -1782,15 +1879,62 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		var tex: ViewportTexture = scene.get_viewport().get_texture()
 		if tex == null:
 			print("SHOT %s skipped (no renderer)" % screen_id)
+		else:
+			var img: Image = tex.get_image()
+			if img == null:
+				print("SHOT %s skipped (no image)" % screen_id)
+			else:
+				var path := "%s/%s.png" % [OUT_DIR, screen_id]
+				img.save_png(path)
+				print("SHOT %-18s %s density=%.2f path=%s" % [
+					screen_id, str(img.get_size()), root.oversampling_override, path])
+		if audit_geometry:
+			await _audit_screen_geometry(screen_id)
+
+	func _active_ui_root() -> Control:
+		if scene.menus != null:
+			if scene.menus.league_active() or scene.menus.league_holding():
+				return scene.menus.league.screen
+			if scene.menus.shell != null and scene.menus.shell.active():
+				return scene.menus.shell
+		if scene.wiki_host != null and scene.wiki_host.is_open():
+			return scene.wiki_host.screen
+		if scene.prematch != null and scene.prematch.is_open():
+			return scene.prematch.screen
+		if scene.select_open and scene.selector is Control:
+			return scene.selector
+		return scene.hud as Control if scene.hud is Control else null
+
+	func _refresh_active_ui() -> void:
+		var ctrl := _active_ui_root()
+		if ctrl != null and ctrl.has_method("refresh"):
+			ctrl.refresh()
+
+	func _append_geom_findings(list: Array, density_tag: String) -> void:
+		for f in list:
+			var row: Dictionary = f.duplicate()
+			row["density"] = density_tag
+			_geom_findings.append(row)
+
+	func _audit_screen_geometry(screen_id: String) -> void:
+		var ctrl := _active_ui_root()
+		if ctrl == null:
 			return
-		var img: Image = tex.get_image()
-		if img == null:
-			print("SHOT %s skipped (no image)" % screen_id)
+		_geom_checked += 1
+		_append_geom_findings(UiRobotAudit.check_label_containment(screen_id, ctrl), "1x")
+		_append_geom_findings(UiRobotAudit.check_clipped_labels(screen_id, ctrl), "1x")
+		if screen_id == "match-hud" or screen_id == "match-hud-hidden":
 			return
-		var path := "%s/%s.png" % [OUT_DIR, screen_id]
-		img.save_png(path)
-		print("SHOT %-18s %s density=%.2f path=%s" % [
-			screen_id, str(img.get_size()), root.oversampling_override, path])
+		ChromeDensity.sync(1.0, null, 2.0)
+		_refresh_active_ui()
+		await _frames(2)
+		ctrl = _active_ui_root()
+		if ctrl != null:
+			_append_geom_findings(UiRobotAudit.check_label_containment(screen_id, ctrl), "2x_retina")
+			_append_geom_findings(UiRobotAudit.check_clipped_labels(screen_id, ctrl), "2x_retina")
+		scene._sync_overlay_scale()
+		_refresh_active_ui()
+		await _frames(1)
 
 	func _await_pitch() -> void:
 		var pitch: Node = scene.get("pitch")
@@ -1814,6 +1958,56 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		if shell.backdrop != null:
 			shell.backdrop.settle(shell.screen, shell.prev_screen, shell.stills, 0.0,
 				shell.scrim, shell.design_vp())
+
+class competition_editor_shots extends "res://tools/shots/scenario.gd":
+
+	## The custom competition builder (#2419) on the desktop window, then on a
+	## 411x914 and a 400x820 portrait phone with touch: the example Border League on Basics,
+	## Link, Format, Pro/Rel, Clubs and Review, then a fresh cup on its round builder.
+	##
+	##   godot --path . --resolution 1600x900 --script res://tools/shots/run.gd -- --theme=competition_editor_shots
+
+
+	const STEPS := ["Basics", "Link", "Format", "Pro/Rel", "Clubs", "Review"]
+
+	func _initialize() -> void:
+		boot()
+		await _frames(3)
+		CustomCompetitionStore.dir = "user://shots_comp_editor"
+		CustomClubStore.dir = "user://shots_comp_editor_clubs"
+		CustomClubStore.write(JSON.parse_string(
+			FileAccess.get_file_as_string("res://data/custom_club_example.json")))
+		var example: Variant = JSON.parse_string(
+			FileAccess.get_file_as_string("res://data/custom_competition_example.json"))
+		CustomCompetitionStore.write(example)
+		scene.menus.close()
+		scene.menus.open_menu()
+		var flow: CustomCompetitionWizardFlow = scene.menus.shell.comps_flow.editor
+		for tag in ["desktop", "phone", "phone400"]:
+			if tag != "desktop":
+				var size := Vector2i(411, 914) if tag == "phone" else Vector2i(400, 820)
+				root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+				root.size = size
+				DisplayServer.window_set_size(size)
+				scene.touch = true
+				scene.dev.ui_scale = 1.0
+				scene._sync_overlay_scale()
+				await _frames(5)
+			flow.open_edit(str(example["id"]))
+			for name in STEPS:
+				flow.press("step:%d" % flow.draft.steps().find(name))
+				await _shot("issue2419_%s_%s" % [str(name).to_lower().replace("/", ""), tag], 3)
+			flow.discard()
+			flow.open_new()
+			flow.press("act:kind=cup")
+			flow.press("step:2")
+			await _shot("issue2419_cup_format_%s" % tag, 3)
+			flow.discard()
+		scene.menus.close()
+		CustomCompetitionStore.dir = CustomCompetitionStore.DEFAULT_DIR
+		CustomClubStore.dir = CustomClubStore.DEFAULT_DIR
+		quit()
+
 
 class ux_desktop_shots extends "res://tools/shots/scenario.gd":
 

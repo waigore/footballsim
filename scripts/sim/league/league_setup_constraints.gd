@@ -3,7 +3,8 @@ extends ConstraintDomain
 
 
 const DEFERRED := []
-const SCOPES := ["league_setup", "season_start", "continental", "custom_club"]
+const SCOPES := ["league_setup", "season_start", "continental", "custom_club",
+	"custom_competition", "save_isolation"]
 const DOMAIN := "league_setup"
 
 const ID_REGION := "C-SETUP-01"
@@ -16,6 +17,10 @@ const ID_STATURE := "C-SETUP-07"
 const ID_PLACEMENT := "C-SETUP-08"
 const ID_EXCISION := "C-SETUP-09"
 const ID_LOAD := "C-SETUP-10"
+const ID_COMPETITION := "C-SETUP-11"
+const ID_ISOLATION := "C-SETUP-12"
+const ID_DYNAMIC := "C-SETUP-13"
+const ID_COMPETITION_LOAD := "C-SETUP-14"
 
 static var assert_on_breach := false
 
@@ -33,8 +38,92 @@ static func scan(scope: String, ctx: Dictionary = {}) -> Dictionary:
 	found.append_array(_statures(ctx))
 	found.append_array(_placements(ctx.get("placement_cases", [])))
 	found.append_array(_excision(ctx.get("excision", {})))
-	found.append_array(_load_cases(ctx.get("load_cases", [])))
+	var loads: Array = (ctx.get("load_cases", []) as Array).duplicate()
+	if ctx.get("competition_load_cases") is Array:
+		loads.append_array(ctx["competition_load_cases"])
+	found.append_array(_load_cases(loads))
+	found.append_array(_custom_competitions(ctx.get("custom_competitions", []),
+		ctx.get("custom_club_ids", {})))
+	found.append_array(_dynamic_cases(ctx))
+	found.append_array(_save_isolation(ctx))
 	return _finish(scope, found)
+
+
+static func _dynamic_cases(ctx: Dictionary) -> Array:
+	var found: Array = []
+	var cases: Array = []
+	for key in ["custom_install_cases", "install_cases", "pyramid_cases",
+			"dynamic_pyramid_cases", "custom_competition_cases"]:
+		if ctx.get(key) is Array:
+			cases.append_array(ctx[key])
+	for raw in cases:
+		if not raw is Dictionary:
+			continue
+		for problem in CustomCompetitionAudit.dynamic_problems(raw):
+			found.append(breach(ID_DYNAMIC, str(problem)))
+	return found
+
+
+static func _competition_load_case(case: Dictionary) -> Array:
+	var found: Array = []
+	var entry: Dictionary = case.get("entry", {})
+	var read: Dictionary = case.get("read", {})
+	var comp: Dictionary = read.get("competition", {}) if read.get("competition") is Dictionary \
+		else {}
+	var want := CustomCompetitionLoadCheck.CLEAN
+	var same := str(comp.get("id", "")) == str(entry.get("custom_competition_id", ""))
+	if not bool(read.get("ok", false)) or not same:
+		want = CustomCompetitionLoadCheck.BLOCKED
+	elif str(read.get("fingerprint", "")) != str(entry.get("fingerprint", "")):
+		want = CustomCompetitionLoadCheck.DRIFT
+	var name := str(entry.get("competition_name", ""))
+	if str(case.get("verdict", "")) != want:
+		found.append(breach(ID_COMPETITION_LOAD, "%s loaded as %s, should be %s" % [name,
+			str(case.get("verdict", "")), want]))
+	if bool(case.get("mutated", false)):
+		found.append(breach(ID_COMPETITION_LOAD, "loading %s changed the save" % name))
+	if want == CustomCompetitionLoadCheck.BLOCKED \
+			and not str(case.get("message", "")).contains(name):
+		found.append(breach(ID_COMPETITION_LOAD, "the blocked load does not name %s" % name))
+	return found
+
+
+static func _save_isolation(ctx: Dictionary) -> Array:
+	var found: Array = []
+	var state: Dictionary = ctx.get("save_isolation", {}) \
+		if ctx.get("save_isolation") is Dictionary else {}
+	for raw in state.get("tables", []):
+		var table := str(raw)
+		if LeagueSaveIsolation.BANNED_TABLES.has(table):
+			found.append(breach(ID_ISOLATION, "the save still holds %s" % table))
+	for raw in state.get("meta", []):
+		var key := str(raw)
+		if LeagueSaveIsolation.BANNED_META.has(key):
+			found.append(breach(ID_ISOLATION, "the save still keeps metadata key %s" % key))
+	for raw in ctx.get("valuation_cases", []):
+		var case: Dictionary = raw if raw is Dictionary else {}
+		found.append_array(_valuation_case(case))
+	return found
+
+
+static func _valuation_case(case: Dictionary) -> Array:
+	var found: Array = []
+	var stats: Dictionary = case.get("stats", {}) if case.get("stats") is Dictionary else {}
+	var pos := str(case.get("pos", ""))
+	var mult := MarketValuation.form_mult(stats, pos)
+	var matches := int(stats.get("matches", stats.get("apps", 0)))
+	if bool(case.get("bound", true)):
+		if case.has("sim_apps") and matches != int(case["sim_apps"]):
+			found.append(breach(ID_ISOLATION,
+				"valuation form reads %d matches for %d simulated appearances"
+				% [matches, int(case["sim_apps"])]))
+		if matches <= 0 and absf(mult - 1.0) > 0.0001:
+			found.append(breach(ID_ISOLATION, "valuation form moved without simulated appearances"))
+		if case.has("expected_mult") \
+				and absf(mult - float(case["expected_mult"])) > 0.0001:
+			found.append(breach(ID_ISOLATION, "valuation form %.3f should be %.3f"
+				% [mult, float(case["expected_mult"])]))
+	return found
 
 
 static func _placements(cases: Array) -> Array:
@@ -75,6 +164,9 @@ static func _load_cases(cases: Array) -> Array:
 	for raw in cases:
 		var case: Dictionary = raw if raw is Dictionary else {}
 		var entry: Dictionary = case.get("entry", {})
+		if entry.has("custom_competition_id") or case.get("kind") == "competition":
+			found.append_array(_competition_load_case(case))
+			continue
 		var read: Dictionary = case.get("read", {})
 		var club: Dictionary = read.get("club", {}) if read.get("club") is Dictionary else {}
 		var want := CustomClubLoadCheck.CLEAN
@@ -117,7 +209,8 @@ static func _stature_case(case: Dictionary, span: Array) -> Array:
 	var stature := str(club.get("stature", ""))
 	var cid := str(case.get("competition_id", "PL"))
 	var clubs := int(case.get("clubs", 20))
-	var defaults := CustomClubStature.computed(stature, CustomClubStature.capacity(stature), cid, clubs)
+	var defaults := CustomClubStature.computed(stature,
+		CustomClubStature.capacity(stature), cid, clubs)
 	var env := CustomClubStature.envelope(cid, clubs, int(span[0]), int(span[1]))
 	var expected := CustomClubStature.finances(club, cid, clubs)
 	var overrides: Dictionary = club.get("finance_overrides", {}) \
@@ -149,18 +242,36 @@ static func _seeded_capacity() -> Array:
 
 
 static func _custom_clubs(files: Array) -> Array:
+	return _documents(files, ID_CUSTOM, "club",
+		func(doc, stem): return CustomClubSchema.validate(doc, stem))
+
+
+static func _custom_competitions(files: Array, clubs: Variant) -> Array:
+	var library := {}
+	for raw in files:
+		var entry: Dictionary = raw if raw is Dictionary else {}
+		var doc: Variant = entry.get("doc")
+		var stem := str(entry.get("file", "")).get_basename()
+		if doc is Dictionary and str((doc as Dictionary).get("id", "")) == stem:
+			library[stem] = doc
+	var ctx := {"library": library, "custom_clubs": clubs if clubs is Dictionary else {}}
+	return _documents(files, ID_COMPETITION, "competition",
+		func(doc, stem): return CustomCompetitionSchema.validate(doc, stem, ctx))
+
+
+static func _documents(files: Array, id: String, key: String, check: Callable) -> Array:
 	var found: Array = []
 	var ids := {}
 	for raw in files:
 		var entry: Dictionary = raw if raw is Dictionary else {}
 		var stem := str(entry.get("file", "")).get_basename()
-		var checked := CustomClubSchema.validate(entry.get("doc"), stem)
+		var checked: Dictionary = check.call(entry.get("doc"), stem)
 		for error in checked["errors"]:
-			found.append(breach(ID_CUSTOM, "%s: %s" % [stem, str(error)]))
-		var id := str((checked["club"] as Dictionary).get("id", ""))
-		if id != "" and ids.has(id):
-			found.append(breach(ID_CUSTOM, "%s: id %s is used by two files" % [stem, id]))
-		ids[id] = true
+			found.append(breach(id, "%s: %s" % [stem, str(error)]))
+		var own := str((checked[key] as Dictionary).get("id", ""))
+		if own != "" and ids.has(own):
+			found.append(breach(id, "%s: id %s is used by two files" % [stem, own]))
+		ids[own] = true
 	return found
 
 
@@ -246,7 +357,8 @@ static func registry_counts() -> Dictionary:
 
 static func checked_ids() -> Array:
 	return [ID_REGION, ID_FLOOR, ID_CUPS, ID_START, ID_CONTINENTAL, ID_CUSTOM,
-		ID_STATURE, ID_PLACEMENT, ID_EXCISION, ID_LOAD]
+		ID_STATURE, ID_PLACEMENT, ID_EXCISION, ID_LOAD, ID_COMPETITION, ID_ISOLATION, ID_DYNAMIC,
+		ID_COMPETITION_LOAD]
 
 
 static func _finish(scope: String, found: Array) -> Dictionary:

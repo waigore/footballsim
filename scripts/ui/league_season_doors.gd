@@ -280,7 +280,8 @@ static func followed_sides(season: LeagueSeason, fx: Dictionary) -> Array:
 		if cid == "" or not LeagueInterest.follows(season.save, cid):
 			continue
 		out.append({"id": cid, "abbr": str(fx.get(str(pair[1]), "")),
-			"name": str(fx.get(str(pair[2]), ""))})
+			"name": str(fx.get(str(pair[2]), "")),
+			"watch": LeagueInterest.watch_pref(season.save, cid)})
 	return out
 
 

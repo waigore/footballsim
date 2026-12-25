@@ -15,6 +15,7 @@ static func split_breaches() -> Array:
 	found.append_array(_czech())
 	found.append_array(_austria())
 	found.append_array(_korea())
+	found.append_array(_denmark())
 	return found
 
 
@@ -233,6 +234,17 @@ static func _korea() -> Array:
 		"pre": int(KoreanSplit.SPEC["pre"]), "band": int(KoreanSplit.HALVES["top"]),
 		"rounds": int(KoreanSplit.HALVES["top"]) - 1, "legs": 1, "name": "K League 1",
 		"labels": ["Final A", "Final B"], "lock": KoreanSplit.locked})
+
+
+static func _denmark() -> Array:
+	var found: Array = []
+	for cid in DanishSplit.META.keys():
+		found.append_array(_two_bands({"cid": str(cid), "after": DanishSplit.AFTER,
+			"pre": DanishSplit.PRE, "band": DanishSplit.BAND, "rounds": DanishSplit.ROUNDS,
+			"legs": 2, "name": str(DanishSplit.NAMES.get(str(cid), str(cid))),
+			"labels": ["Championship Group", "Qualification Group"],
+			"lock": DanishSplit.locked}))
+	return found
 
 
 static func _two_bands(spec: Dictionary) -> Array:

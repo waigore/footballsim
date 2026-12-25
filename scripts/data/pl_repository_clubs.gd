@@ -37,6 +37,10 @@ func club(club_id: String) -> Dictionary:
 
 
 func _club_table(club_id: String, competition_id: String) -> Dictionary:
+	if LeagueLedger.bound():
+		if PLCompetitions.season_owns(competition_id):
+			return LeagueLedger.club_record(club_id)
+		return {}
 	if PLCompetitions.season_owns(competition_id):
 		return LeagueLedger.club_record(club_id)
 	return PLDatabase.row("SELECT * FROM table_row WHERE club_id = ?;", [club_id])
@@ -147,9 +151,10 @@ func clubs_by_ids(ids: Array) -> Dictionary:
 			managers[mid] = name
 			_manager_names[mid] = name
 	var plain_ids: Array = []
-	for row in clubs:
-		if not PLCompetitions.season_owns(str(row.get("competition_id", ""))):
-			plain_ids.append(str(row["id"]))
+	if not LeagueLedger.bound():
+		for row in clubs:
+			if not PLCompetitions.season_owns(str(row.get("competition_id", ""))):
+				plain_ids.append(str(row["id"]))
 	var table_rows := {}
 	if not plain_ids.is_empty():
 		for t in PLDatabase.select_in("SELECT * FROM table_row WHERE", "club_id", plain_ids):
@@ -159,7 +164,9 @@ func clubs_by_ids(ids: Array) -> Dictionary:
 		var competition_id := str(row.get("competition_id", ""))
 		var competition: Dictionary = competition_heads.get(competition_id, {})
 		var table: Dictionary
-		if PLCompetitions.season_owns(competition_id):
+		if LeagueLedger.bound():
+			table = LeagueLedger.club_record(club_id) if PLCompetitions.season_owns(competition_id) else {}
+		elif PLCompetitions.season_owns(competition_id):
 			table = LeagueLedger.club_record(club_id)
 		else:
 			table = table_rows.get(club_id, {})

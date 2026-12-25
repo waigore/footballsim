@@ -228,8 +228,12 @@ static func resolve_screen_id(scene: Node, script_to_ids: Dictionary = {}) -> St
 			return "quit-confirm"
 		if s == AppShell.SCREEN_CLUBS:
 			return "custom-clubs"
+		if s == AppShell.SCREEN_COMPETITIONS:
+			return "custom-competitions"
 		if s == AppShell.SCREEN_CLUB_EDIT:
 			return "custom-club-editor"
+		if s == AppShell.SCREEN_COMP_EDIT:
+			return "custom-competition-editor"
 		return "main-menu"
 	if where.begins_with("league:"):
 		var mode := where.substr(7)
@@ -481,6 +485,35 @@ static func check_clipped_controls(screen_id: String, doors: Array, bounds: Rect
 	return out
 
 
+static func _label_ink_rect(lbl: Label) -> Dictionary:
+	var r := lbl.get_global_rect()
+	var txt := lbl.text.strip_edges()
+	if txt.is_empty() or r.size.x <= 0.5 or r.size.y <= 0.5:
+		return {"ok": false, "rect": Rect2(), "font_h": 0.0, "font_w": 0.0}
+	var font := lbl.get_theme_font("font")
+	var fsize := lbl.get_theme_font_size("font_size")
+	if fsize <= 0:
+		fsize = 16
+	if lbl.autowrap_mode == TextServer.AUTOWRAP_OFF and font != null:
+		var font_w := font.get_string_size(lbl.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize).x
+		var font_h := font.get_height(fsize)
+		var tw := minf(r.size.x, font_w) if (lbl.clip_text
+			or lbl.text_overrun_behavior != TextServer.OVERRUN_NO_TRIMMING) else font_w
+		var x0 := r.position.x
+		if lbl.horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT:
+			x0 = r.end.x - tw
+		elif lbl.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER:
+			x0 = r.position.x + (r.size.x - tw) * 0.5
+		var y0 := r.position.y
+		if lbl.vertical_alignment == VERTICAL_ALIGNMENT_BOTTOM:
+			y0 = r.end.y - font_h
+		elif lbl.vertical_alignment == VERTICAL_ALIGNMENT_CENTER:
+			y0 = r.position.y + (r.size.y - font_h) * 0.5
+		return {"ok": true, "rect": Rect2(Vector2(x0, y0), Vector2(tw, font_h)),
+			"font_h": font_h, "font_w": font_w}
+	return {"ok": true, "rect": r, "font_h": r.size.y, "font_w": r.size.x}
+
+
 static func check_clipped_labels(screen_id: String, root_control: Control) -> Array:
 	var out: Array = []
 	if root_control == null:
@@ -506,11 +539,65 @@ static func check_clipped_labels(screen_id: String, root_control: Control) -> Ar
 			if fsize <= 0:
 				fsize = 16
 			min_w = maxf(min_w, font.get_string_size(lbl.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize).x)
+			if lbl.size.y > 0.5:
+				var font_h := font.get_height(fsize)
+				if font_h > lbl.size.y + OVERLAP_EPS:
+					out.append(make_finding(
+						screen_id, "clipped_text", str(lbl.name),
+						"label '%s' needs %.1fpx height but box is %.1fpx" % [
+							lbl.text.left(32), font_h, lbl.size.y]))
 		if min_w > lbl.size.x + 2.0:
 			out.append(make_finding(
 				screen_id, "clipped_text", str(lbl.name),
 				"label '%s' needs %.1fpx width but box is %.1fpx" % [
 					lbl.text.left(32), min_w, lbl.size.x]))
+	return out
+
+
+static func check_label_containment(screen_id: String, root_control: Control) -> Array:
+	var out: Array = []
+	if root_control == null:
+		return out
+	var controls: Array = []
+	_collect_controls(root_control, controls)
+	for c in controls:
+		if not (c is Label):
+			continue
+		var lbl: Label = c
+		if lbl.text.strip_edges().is_empty():
+			continue
+		if lbl.size.x <= 0.5 or lbl.size.y <= 0.5:
+			continue
+		var parent := lbl.get_parent()
+		if not (parent is Panel or parent is PanelContainer):
+			continue
+		var pctrl := parent as Control
+		if not pctrl.visible:
+			continue
+		var pr := pctrl.get_global_rect()
+		if pr.size.x <= 0.5 or pr.size.y <= 0.5:
+			continue
+		var ink := _label_ink_rect(lbl)
+		if not bool(ink.get("ok", false)):
+			continue
+		var ir: Rect2 = ink["rect"]
+		if ir.end.y <= pr.position.y + OVERLAP_EPS \
+				and ir.position.x >= pr.position.x - OVERLAP_EPS \
+				and ir.end.x <= pr.end.x + OVERLAP_EPS:
+			continue
+		var loc := "%s/%s" % [str(parent.name), str(lbl.name)]
+		if ir.position.y < pr.position.y - OVERLAP_EPS or ir.end.y > pr.end.y + OVERLAP_EPS:
+			out.append(make_finding(
+				screen_id, "label_overflows_parent", loc,
+				"label '%s' vertical ink [%.1f..%.1f] exceeds parent '%s' [%.1f..%.1f]" % [
+					lbl.text.left(32), ir.position.y, ir.end.y,
+					str(parent.name), pr.position.y, pr.end.y]))
+		elif ir.position.x < pr.position.x - OVERLAP_EPS or ir.end.x > pr.end.x + OVERLAP_EPS:
+			out.append(make_finding(
+				screen_id, "label_overflows_parent", loc,
+				"label '%s' horizontal ink [%.1f..%.1f] exceeds parent '%s' [%.1f..%.1f]" % [
+					lbl.text.left(32), ir.position.x, ir.end.x,
+					str(parent.name), pr.position.x, pr.end.x]))
 	return out
 
 

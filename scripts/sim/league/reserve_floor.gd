@@ -2,11 +2,11 @@ class_name ReserveFloor
 extends RefCounted
 
 
-const CZECH := {"second": "CZ2", "cup": "CZC", "meta": "cze_dropped",
-	"label": "SENIOR ENTERED THE TIER", "country": "CZE", "cup_tier": 3,
+const CZECH := {"second": "CZ2", "cup": "CZC", "meta": ReserveBTeams.CZE_META,
+	"label": ReserveBTeams.CZE_LABEL, "country": "CZE", "cup_tier": 3,
 	"payload": "cze_b_drop"}
-const AUSTRIA := {"second": "AL2", "cup": "OFC", "meta": "aut_dropped",
-	"label": "SENIOR ENTERED THE TIER", "country": "AUT", "cup_tier": 3,
+const AUSTRIA := {"second": "AL2", "cup": "OFC", "meta": ReserveBTeams.AUT_META,
+	"label": ReserveBTeams.AUT_LABEL, "country": "AUT", "cup_tier": 3,
 	"payload": "aut_b_drop"}
 const FLOORS := [CZECH, AUSTRIA]
 
@@ -16,11 +16,7 @@ static func reason(save: LeagueSave, club_id: String, spec: Dictionary) -> Strin
 
 
 static func reason_any(save: LeagueSave, club_id: String) -> String:
-	for spec in FLOORS:
-		var found := reason(save, club_id, spec)
-		if found != "":
-			return found
-	return ""
+	return ReserveBTeams.reason_any(save, club_id)
 
 
 static func resolve_all(season: LeagueSeason, payload: Dictionary) -> void:
@@ -110,14 +106,10 @@ static func _refill(season: LeagueSeason, spec: Dictionary, exclude: Array) -> A
 
 static func _to_cup_stub(club_id: String, spec: Dictionary) -> void:
 	var cup := str(spec["cup"])
-	PLDatabase.execute(
-		"DELETE FROM competition_member WHERE member_kind = 'club' AND member_id = ?;",
-		[club_id])
+	LeagueMembership.clear_club(club_id)
 	PLDatabase.execute(
 		"UPDATE club SET competition_id = ?, stub = 1, tier = ? WHERE id = ?;",
 		[cup, int(spec["cup_tier"]), club_id])
 	if ReserveBTeams.is_filial(club_id):
 		return
-	PLDatabase.execute(
-		"INSERT OR REPLACE INTO competition_member (competition_id, member_kind, member_id, role) "
-		+ "VALUES (?, 'club', ?, 'R1');", [cup, club_id])
+	LeagueMembership.add_roles([[cup, club_id, "R1"]])

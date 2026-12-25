@@ -3,11 +3,13 @@ extends RefCounted
 
 const DOMESTIC := ["PL", "CH", "L1", "L2", "NL", "LL", "LL2", "LL3", "LL4", "BL", "BL2",
 	"SA", "SB", "ER", "ED", "FL", "FL2", "LP1", "LP2", "JP", "CPL", "SPL", "SCH",
+	"SL1", "SL2",
 	"TSL", "TL1", "GSL", "GSL2", "CZ1", "CZ2", "ABL", "AL2", "ELS", "OBO",
-	"EKS", "PL1", "ASV", "SUP", "BSA", "BSB", "APD", "APN", "CPA", "CPB", "URU1", "URU2",
+	"EKS", "PL1", "ASV", "SUP", "DSL", "DSL2", "BSA", "BSB", "APD", "APN", "CPA", "CPB", "URU1", "URU2",
 	"ECU1", "ECU2", "CHI1", "CHI2", "ALM", "J1L", "J2L", "KL1", "KL2"]
 const UEFA_COMPETITIONS := ["UCL", "UEL", "UECL"]
 const CONMEBOL_COMPETITIONS := ["LIB", "SUD", "REC"]
+const AFC_COMPETITIONS := ["ACLE", "ACL2"]
 const EXCLUDED := ["RUS"]
 
 static func project(season: LeagueSeason, competition_id: String,
@@ -30,7 +32,8 @@ static func _read(season: LeagueSeason, competition_id: String,
 	}
 	if season == null or season.save == null:
 		return out
-	if UEFA_COMPETITIONS.has(competition_id) or CONMEBOL_COMPETITIONS.has(competition_id):
+	if UEFA_COMPETITIONS.has(competition_id) or CONMEBOL_COMPETITIONS.has(competition_id) \
+			or AFC_COMPETITIONS.has(competition_id):
 		return _project_continental(season, competition_id, overrides)
 	if not DOMESTIC.has(competition_id):
 		return out
@@ -59,15 +62,9 @@ static func _project_domestic(season: LeagueSeason, competition_id: String,
 		entries = CompetitionProjectionEntries.merge_conmebol(entries,
 			CompetitionProjectionConmebol.entries(season, overrides))
 		notes.append_array(CompetitionProjectionConmebol.notes(season, competition_id))
-	if CompetitionProjectionAfc.applies(competition_id):
-		entries.merge(CompetitionProjectionAfc.entries(season, rows), true)
-		notes.append_array(CompetitionProjectionAfc.notes(season, rows))
-	if CompetitionProjectionJapan.applies(competition_id):
-		entries.merge(CompetitionProjectionJapan.entries(season, rows), true)
-		notes.append_array(CompetitionProjectionJapan.notes(season, rows))
-	if CompetitionProjectionKorea.applies(competition_id):
-		entries.merge(CompetitionProjectionKorea.entries(season, rows), true)
-		notes.append_array(CompetitionProjectionKorea.notes(season, rows))
+	if CompetitionProjectionAsia.applies(competition_id):
+		entries.merge(CompetitionProjectionAsia.entries(season, competition_id, rows), true)
+		notes.append_array(CompetitionProjectionAsia.notes(season, competition_id, rows))
 	if CompetitionProjectionTables.association_league(competition_id):
 		notes.append_array(CompetitionProjectionCups.notes(season, overrides, cups, provisional))
 	if overrides.has("club_id"):
@@ -77,6 +74,14 @@ static func _project_domestic(season: LeagueSeason, competition_id: String,
 	var club_ids: Array = []
 	for entry in outcomes:
 		club_ids.append(str((entry as Dictionary)["club_id"]))
+	var danish := {}
+	if competition_id == "DSL":
+		var order: Array = []
+		for entry in outcomes:
+			order.append(str((entry as Dictionary)["club_id"]))
+		var cup_mode := CompetitionProjectionCups.mode_of(overrides.get("cups", {}), "DBP")
+		var cups_on := LeagueCup.country_cups_enabled(save, "Denmark") and cup_mode != "cascade"
+		danish = DanishEuropePlayoff.bands_for(order, str(cups.get("DBP", "")), cups_on)
 	PLRepository.shared().clubs_by_ids(club_ids)
 	for entry in outcomes:
 		var row: Dictionary = entry
@@ -93,6 +98,16 @@ static func _project_domestic(season: LeagueSeason, competition_id: String,
 			row["continental_round"] = str(pick["round"])
 			row["kind"] = str(pick["kind"])
 			row["provisional"] = bool(pick.get("provisional", false))
+		elif not danish.is_empty():
+			var at := int(row.get("position", 0))
+			if at == int(danish.get("host", 0)):
+				row["destination"] = "ECL PLAY-OFF (HOST)"
+				row["reason"] = "HIGHEST FREE TOP-6"
+				row["kind"] = "europe_playoff"
+			elif at == int(danish.get("guest", 0)):
+				row["destination"] = "ECL PLAY-OFF (GUEST)"
+				row["reason"] = "QUALIFICATION WINNER"
+				row["kind"] = "europe_playoff"
 		projected.append(row)
 	out["ok"] = true
 	out["rows"] = projected
@@ -117,6 +132,8 @@ static func _project_continental(season: LeagueSeason, competition_id: String,
 		out["notes"] = CompetitionProjectionConmebol.notes(season, competition_id)
 		out["ok"] = true
 		return out
+	if AFC_COMPETITIONS.has(competition_id):
+		return _project_afc_continental(season, competition_id, out)
 	if not LeagueEurope.runs(season.save):
 		out["banners"] = ["UEFA OFF IN THIS SAVE"]
 		out["ok"] = true
@@ -145,5 +162,20 @@ static func _project_continental(season: LeagueSeason, competition_id: String,
 	out["rows"] = rows
 	out["provisional"] = provisional
 	out["notes"] = ["ENTRY ROUNDS COME FROM THE LIVE SEASON + 1 ACCESS BINDING"]
+	out["ok"] = true
+	return out
+
+
+static func _project_afc_continental(season: LeagueSeason, competition_id: String,
+		out: Dictionary) -> Dictionary:
+	var rows: Array = []
+	for source in CompetitionProjectionAfcContinental.field(season, competition_id):
+		var entry: Dictionary = source
+		entry["name"] = LeagueUefa.club_name(str(entry["club_id"]))
+		entry["destination"] = "%s · %s" % [competition_id, str(entry["round_label"])]
+		entry["position"] = rows.size() + 1
+		rows.append(entry)
+	out["rows"] = rows
+	out["notes"] = CompetitionProjectionAfcContinental.notes(season, competition_id)
 	out["ok"] = true
 	return out

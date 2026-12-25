@@ -947,6 +947,9 @@ func test_a_blended_shot_sprays_wider_than_a_clean_one() -> void:
 		"a clean finisher's shot cone is not tighter")
 
 func before_all() -> void:
+	PLDatabase.cache_dir = TestScratch.dir("cache_attributes")
+	PLDatabase.reset()
+	PLDatabase.invalidate_caches()
 	AttrLiveConstraints.assert_on_breach = false
 	AttrLiveConstraints.enabled = true
 	AttrLiveConstraints.clear()
@@ -956,6 +959,9 @@ func after_all() -> void:
 	AttrLiveConstraints.enabled = false
 	AttrLiveConstraints.assert_on_breach = false
 	AttrLiveConstraints.clear()
+	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
+	PLDatabase.reset()
+	PLDatabase.invalidate_caches()
 
 
 func _ids(report: Dictionary) -> Array:

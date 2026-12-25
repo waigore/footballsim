@@ -20,6 +20,10 @@ static func build(mode: String, rules: Dictionary, seed: int, competition_id: St
 
 
 static func real_rows(competition_id: String = "PL") -> Array:
+	if LeagueSave.current != null or LeagueLedger.bound():
+		return []
+	if not PLDatabase.table_exists("fixture"):
+		return []
 	var rows := PLDatabase.rows(
 		"SELECT * FROM fixture WHERE competition_id = ? ORDER BY kickoff, id;", [competition_id])
 	if rows.is_empty():

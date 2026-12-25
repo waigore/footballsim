@@ -153,3 +153,52 @@ func test_coverage_gate_and_baseline_reconciliation() -> void:
 	var rec := UiRobotAudit.reconcile_baseline(findings, base)
 	assert_eq(rec["new_findings"].size(), 1)
 	assert_eq(rec["stale_baseline"].size(), 1)
+
+
+func test_label_containment_catches_parent_panel_overflow_and_vertical_clip() -> void:
+	var root := Control.new()
+	var panel := Panel.new()
+	panel.name = "Row0"
+	panel.position = Vector2(0, 0)
+	panel.size = Vector2(560, 46)
+	var lbl := Label.new()
+	lbl.name = "Label"
+	lbl.text = "QUICK SAVE"
+	lbl.add_theme_font_size_override("font_size", 20)
+	lbl.position = Vector2(8, 4)
+	lbl.size = Vector2(544, 28)
+	panel.add_child(lbl)
+	var hint := Label.new()
+	hint.name = "Hint"
+	hint.text = "overwrite this save"
+	hint.add_theme_font_size_override("font_size", 20)
+	hint.position = Vector2(8, 36)
+	hint.size = Vector2(544, 28)
+	panel.add_child(hint)
+	root.add_child(panel)
+	add_child(root)
+	var bad := UiRobotAudit.check_label_containment("league-system", root)
+	assert_eq(bad.size(), 1)
+	assert_eq(str(bad[0]["rule"]), "label_overflows_parent")
+	assert_eq(str(bad[0]["locator"]), "Row0/Hint")
+	hint.position = Vector2(8, 52)
+	var below := UiRobotAudit.check_label_containment("league-system", root)
+	assert_eq(below.size(), 1)
+	assert_eq(str(below[0]["rule"]), "label_overflows_parent")
+	assert_eq(str(below[0]["locator"]), "Row0/Hint")
+	hint.position = Vector2(8, 36)
+	panel.size = Vector2(560, 64)
+	var eyebrow := Label.new()
+	eyebrow.name = "Side"
+	eyebrow.text = "HOME"
+	eyebrow.add_theme_font_size_override("font_size", 11)
+	eyebrow.position = Vector2(0, -24)
+	eyebrow.size = Vector2(560, 14)
+	panel.add_child(eyebrow)
+	assert_eq(UiRobotAudit.check_label_containment("league-system", root).size(), 0)
+	lbl.position = Vector2(500, 4)
+	var wide := UiRobotAudit.check_label_containment("league-system", root)
+	assert_eq(wide.size(), 1)
+	assert_eq(str(wide[0]["rule"]), "label_overflows_parent")
+	assert_eq(str(wide[0]["locator"]), "Row0/Label")
+	root.queue_free()

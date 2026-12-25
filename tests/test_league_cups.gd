@@ -658,17 +658,26 @@ func test_the_super_kupa_draw_prefers_the_live_field_over_the_season_one_pins() 
 		"the live Super Kupa draw replayed a Season 1 pinned semi-final")
 
 
-func test_greece_cup_map_reads_the_two_league_tiers() -> void:
-	assert_true(LeagueCup.COUNTRY_LEAGUES.get("Greece", []).has("GSL"),
-		"the cup map omits Super League 1")
-	assert_true(LeagueCup.COUNTRY_LEAGUES.get("Greece", []).has("GSL2"),
-		"the cup map omits Super League 2")
-	assert_eq(int(LeagueCup.LEAGUE_TIER.get("GSL", 0)), 1, "Super League 1 has no tier")
-	assert_eq(int(LeagueCup.LEAGUE_TIER.get("GSL2", 0)), 2, "Super League 2 has no tier")
-	assert_eq(LeagueCup.COUNTRY_LEAGUES.get("Australia", []), ["ALM"],
-		"the cup map lost the A-League")
+func test_cup_tiers_follow_the_pyramid_chain() -> void:
+	var prem := PLDatabase.row("SELECT id FROM club WHERE competition_id = 'PL' ORDER BY id LIMIT 1;")
+	var champ := PLDatabase.row("SELECT id FROM club WHERE competition_id = 'CH' ORDER BY id LIMIT 1;")
+	assert_eq(LeagueCup.tier_of(str(prem["id"])), 1, "the Premier League is not tier one")
+	assert_eq(LeagueCup.tier_of(str(champ["id"])), 2, "the Championship is not tier two")
 	var fixture := {"competition_id": "GFC", "stage": "R1", "home": "a", "away": "b"}
 	assert_true(LeagueCup.is_cup_fixture(fixture), "a Greek Cup tie did not read as a cup fixture")
+
+
+func test_a_sourced_custom_cup_joins_the_active_list() -> void:
+	var rules := {"kind": "cup", "rounds": [{"id": "R1"}], "entrants": {"R1": 2},
+		"entrant_sources": [{"round": "R1", "kind": "all_of_league", "competitions": ["PL"]}]}
+	PLDatabase.execute("INSERT OR REPLACE INTO competition (id, name, short_name, "
+		+ "season_label, country, rules) VALUES ('CLC', 'Custom League Cup', 'CLC', "
+		+ "'2026-27', 'Atlantis', ?);", [JSON.stringify(rules)])
+	PLDatabase.invalidate_caches()
+	assert_true(LeagueCup.active_ids(season.save).has("CLC"),
+		"a sourced custom cup stayed out of the active list")
+	PLDatabase.execute("DELETE FROM competition WHERE id = 'CLC';")
+	PLDatabase.invalidate_caches()
 
 
 func test_the_greek_cup_semi_finals_seed_the_second_leg_to_the_higher_finish() -> void:
@@ -884,7 +893,7 @@ func test_every_country_cup_pool_reads_through_its_own_builder() -> void:
 			[index, cid, str(row["id"]), str(row["name"]), pos + 1, 100 - pos])
 	PLDatabase.transaction("COMMIT;")
 	for country in ["England", "Spain", "Germany", "Italy", "Netherlands", "France",
-			"Portugal", "Belgium", "Scotland", "Turkey", "Greece"]:
+			"Portugal", "Belgium", "Scotland", "Turkey", "Greece", "Denmark"]:
 		var rows: Array = LeagueCupPoolRows.for_country(country, index, {}, {})
 		assert_gte(rows.size(), 2, "%s drew no cup pool rows" % country)
 	PLDatabase.execute("DELETE FROM season_archive WHERE season_index = ?;", [index])
@@ -913,3 +922,8 @@ func _pair_has(pairs: Array, a: String, b: String) -> bool:
 		if ends.has(a) and ends.has(b):
 			return true
 	return false
+
+
+func test_the_danish_cup_pool_reads_the_superliga() -> void:
+	assert_eq(str(LeagueCupPools.TOP.get("Denmark", "")), "DSL",
+		"the DBU Pokalen pool does not read the Superliga as its top tier")

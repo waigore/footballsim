@@ -4,7 +4,7 @@ The market's named invariants: what the ledger, the deal engine, the wage bill,
 prizes and arrears must always hold true. This page is the prose view. The
 machine view is `data/market_constraints.json`, and this file is that wiki
 page's mirror, so both move in the same change. The checker
-`python tools/constraints/domain_market.py --check --print-summary` fails when an
+`python tools/constraints/check.py --domain market --check --print-summary` fails when an
 ID is on one side and not the other, when an ID repeats, when an entry has
 neither tiers nor a deferral, or when a tier is not A, B or C.
 
@@ -99,7 +99,7 @@ deferred table may only name them.
 | C-PERMIT-02 | Every nationality string in the seed resolves in the published table (including Stateless), a nationality's full name and its code give the same answer, and the seed contains no blank nationality. | A |
 | C-PERMIT-03 | An `ineligible` registration still takes a squad slot and still counts toward homegrown, association-trained and non-EU places on every list; the non-EU cap is per competition where the competition sets one (France: 4 in Ligue 1, 2 in Ligue 2; Greece: 8 in the Super League of which 5 may be senior, and 5 in the second division) and per association otherwise (Spain 3, Italy 2, Germany 0). | A |
 | C-PERMIT-04 | No deal is refused for `permit`; the inspector's preview equals the commit's verdict. | A |
-| C-DATA-01 | Every seeded domestic competition resolves an explicit market row: a league carries a revenue multiplier, a ticket price and a prize pool; a cup carries a cup prize pool; a supercup carries a supercup prize pool. Continental and friendly competitions are out of scope. None falls silently to a default. | A |
+| C-DATA-01 | Every seeded domestic competition resolves an explicit market row: a league carries a revenue multiplier, a ticket price and a prize pool; a cup carries a cup prize pool; a supercup carries a supercup prize pool. Continental and friendly competitions and installed custom competitions are out of scope; custom competitions use the default market rows. None of the seeded competitions falls silently to a default. | A |
 | C-NEWS-01 | Saga key uniqueness: every deal/war-keyed transfer `interest_event` row resolves to its saga's single key (`war|war_id` when the deal has a `war_id`, else `deal|deal_id`); no saga key maps to more than one move. | A, B |
 | C-NEWS-02 | Unregistered fold: an `UNREGISTERED` event with deal/war context shares its saga key with a `signed`, `forced` or `war_resolved` event of the same saga; an `UNREGISTERED` event without deal context (orphan) stays standalone. | A, B |
 | C-NEWS-03 | One move per saga: every event of one saga describes the same seller, buyer and player move (per-row perspective may permute the two clubs); the rendered direction is seller → buyer. | A, B |
@@ -124,7 +124,7 @@ never inside it, so it can never change an outcome.
 | `news` | the interest-news write and plant checks | `interest_event` rows, `deal`/`market_war` context and the saga copy render |
 
 The oracle's `DEFERRED` table must equal the registry's deferred set:
-`python tools/constraints/domain_market.py --check --oracle
+`python tools/constraints/check.py --domain market --check --oracle
 scripts/sim/market/market_constraints.gd` fails in either direction.
 
 **Severity.** Tests and the sandbox hard fail (non-zero exit, failed assert).
@@ -175,7 +175,7 @@ map-only — no stub generation from SQL — and
 `tools/formal/alloy_check.py --broken-from data/market_plants.json` turns the maps into
 the tier-2 variant list, so no workflow keeps a second one.
 
-`python tools/constraints/domain_market.py --check` and `--plants` fail when a
+`python tools/constraints/check.py --domain market --check` and `--plants` fail when a
 plant id is not in the registry or is deferred, when a scope is not one the
 oracle declares, when a mapped broken variant is missing, when a broken variant
 has no plant, when the corpus holds no `miss` control, or when a consumer
@@ -233,7 +233,7 @@ also be satisfiable, so a `sanity` run must find an instance.
 
 `tools/formal/alloy_check.py` runs the proof against a pinned Alloy 6.2.0 jar whose
 SHA-256 the tier-2 workflow verifies, inside a 10-minute job. The drift gate
-`python tools/constraints/domain_market.py --check --alloy
+`python tools/constraints/check.py --domain market --check --alloy
 tools/formal/market/model.als` fails when a tier-C ID is missing, when the
 model declares an unknown ID, or when an assert carries no ID. Alloy never
 runs during gameplay or on the PR merge gate.
@@ -248,7 +248,7 @@ runs during gameplay or on the PR merge gate.
 ## For agents
 
 - Registry: `data/market_constraints.json`; mirror: this page.
-- Checker: `python tools/constraints/domain_market.py --check --print-summary`,
+- Checker: `python tools/constraints/check.py --domain market --check --print-summary`,
   `--plants`, `--alloy tools/formal/market/model.als`, `--oracle <file>`.
 - Do not carry IDs in `.gd` comments; the comment ban forbids it. The registry is
   the machine view.

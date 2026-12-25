@@ -1,6 +1,18 @@
 extends GdToolsTest
 
 
+func before_all() -> void:
+	PLDatabase.cache_dir = TestScratch.dir("cache_ui_wiki_body")
+	PLDatabase.reset()
+	PLDatabase.invalidate_caches()
+
+
+func after_all() -> void:
+	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
+	PLDatabase.reset()
+	PLDatabase.invalidate_caches()
+
+
 const DESKTOP := Vector2(1600, 900)
 const PHONE := Vector2(913, 411)
 const VIEWPORTS := [DESKTOP, PHONE]

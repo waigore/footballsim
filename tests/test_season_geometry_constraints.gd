@@ -98,10 +98,10 @@ func _pl_club() -> String:
 
 func test_the_clean_registry_reads_six_predicates_with_no_deferral() -> void:
 	var counts := SeasonGeometryConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 23, "the registry should hold twenty-three predicates")
-	assert_eq(int(counts["checked"]), 23, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 27, "the registry should hold twenty-seven predicates")
+	assert_eq(int(counts["checked"]), 27, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(SeasonGeometryConstraints.checked_ids().size(), 23,
+	assert_eq(SeasonGeometryConstraints.checked_ids().size(), 27,
 		"every tiered predicate needs a check")
 
 
@@ -111,7 +111,7 @@ func test_every_scope_is_green_on_a_clean_season() -> void:
 		var report := SeasonGeometryConstraints.scan(str(scope))
 		assert_true(bool(report.get("ok", false)),
 			"the clean %s scan reported %s" % [str(scope), JSON.stringify(report.get("breaches"))])
-		assert_eq(int(report.get("checked", 0)), 23, "the %s scan did not run every predicate"
+		assert_eq(int(report.get("checked", 0)), 27, "the %s scan did not run every predicate"
 			% str(scope))
 
 
@@ -241,7 +241,8 @@ func _probe(name: String) -> void:
 func test_the_plant_corpus_trips_each_named_predicate() -> void:
 	for name in ["league_member_moved", "second_european_entry", "club_out_of_pyramid",
 			"pyramid_unbalanced", "cup_double_entry", "fac_early_round_lower",
-			"turkey_ladder_geometry"]:
+			"turkey_ladder_geometry", "danish_cup_r2_same_league",
+			"danish_cup_qf_wrong_winner"]:
 		_probe(name)
 
 
@@ -467,6 +468,13 @@ func test_the_spanish_cascade_swaps_equal_sizes() -> void:
 	var report := SeasonGeometryConstraints.scan("pyramid")
 	assert_false(_ids(report).has(SeasonGeometryConstraints.ID_SPAIN),
 		"a fresh Spanish cascade breached C-GEOM-09: %s" % JSON.stringify(report.get("breaches")))
+	var spec := TestPlants.plant(PLANT_PATH, "spain_pyramid_unbalanced")
+	assert_true(not spec.is_empty(), "the corpus lost its Spain plant")
+	TestPlants.apply_sql(spec)
+	PLDatabase.invalidate_caches()
+	var drifted := SeasonGeometryConstraints.scan("pyramid")
+	assert_true(_ids(drifted).has(SeasonGeometryConstraints.ID_SPAIN),
+		"the Spain plant did not report C-GEOM-09")
 
 
 func test_the_clean_registry_reads_two_predicates() -> void:

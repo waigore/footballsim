@@ -87,6 +87,18 @@ screens:
   - scripts/ui/app_shell.gd
   - scripts/ui/app_shell_input.gd
   - scripts/ui/app_shell_nav.gd
+- id: custom-competitions
+  title: Custom competitions
+  kind: browse
+  scripts:
+  - scripts/ui/custom_competitions_screen.gd
+  - scripts/ui/custom_competitions_flow.gd
+  - scripts/ui/custom_clubs_screen.gd
+  - scripts/ui/custom_clubs_flow.gd
+  - scripts/ui/app_shell.gd
+  - scripts/ui/app_shell_input.gd
+  - scripts/ui/app_shell_nav.gd
+  - scripts/ui/app_shell_backdrop.gd
 - id: custom-club-editor
   title: Custom club editor
   kind: flow
@@ -98,12 +110,45 @@ screens:
   - scripts/ui/custom_club_wizard.gd
   - scripts/ui/custom_club_wizard_flow.gd
   - scripts/ui/custom_club_form.gd
+  - scripts/ui/compact_door_button.gd
   - scripts/ui/custom_club_steps.gd
   - scripts/ui/custom_club_squad_rows.gd
   - scripts/ui/custom_club_actions.gd
   - scripts/ui/custom_club_draft.gd
   - scripts/ui/custom_club_kit.gd
   - scripts/ui/custom_club_crest.gd
+  - scripts/ui/app_shell.gd
+  - scripts/ui/app_shell_input.gd
+  - scripts/ui/app_shell_nav.gd
+- id: custom-competition-editor
+  title: Custom competition editor
+  kind: flow
+  primary_cta:
+    labels:
+    - SAVE COMPETITION
+    side: right
+  scripts:
+  - scripts/ui/custom_competition_wizard.gd
+  - scripts/ui/custom_competition_wizard_flow.gd
+  - scripts/ui/custom_competition_draft.gd
+  - scripts/ui/custom_competition_steps.gd
+  - scripts/ui/custom_competition_format_rows.gd
+  - scripts/ui/custom_competition_round_rows.gd
+  - scripts/ui/custom_competition_pro_rel_rows.gd
+  - scripts/ui/custom_competition_club_rows.gd
+  - scripts/ui/custom_competition_preview.gd
+  - scripts/ui/custom_competition_actions.gd
+  - scripts/ui/custom_competition_slots.gd
+  - scripts/ui/custom_competition_edits.gd
+  - scripts/ui/custom_competition_cup_edits.gd
+  - scripts/ui/custom_competition_formats.gd
+  - scripts/ui/custom_club_wizard.gd
+  - scripts/ui/custom_club_wizard_flow.gd
+  - scripts/ui/custom_club_form.gd
+  - scripts/ui/compact_door_button.gd
+  - scripts/ui/custom_club_steps.gd
+  - scripts/ui/custom_club_actions.gd
+  - scripts/ui/custom_club_draft.gd
   - scripts/ui/app_shell.gd
   - scripts/ui/app_shell_input.gd
   - scripts/ui/app_shell_nav.gd
@@ -226,6 +271,7 @@ screens:
   - scripts/ui/league_doors.gd
   - scripts/ui/league_season_doors.gd
   - scripts/ui/league_watch_confirm.gd
+  - scripts/ui/league_watch_confirm_view.gd
   - scripts/ui/league_extra.gd
   - scripts/ui/league_field_focus.gd
   - scripts/ui/league_nav_stack.gd
@@ -481,6 +527,24 @@ screens:
   - scripts/ui/europe_chrome_parts.gd
   - scripts/ui/board_pool.gd
   - scripts/ui/chrome_density.gd
+  baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261126-l-hub-1600.jpg
+- id: league-afc
+  title: AFC club competitions
+  kind: browse
+  scripts:
+  - scripts/ui/league_afc_sheet.gd
+  - scripts/ui/league_afc_view.gd
+  - scripts/ui/league_afc_actions.gd
+  - scripts/ui/league_continental_hub.gd
+  - scripts/ui/league_continental_doors.gd
+  baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261126-l-hub-1600.jpg
+- id: league-afc-stage
+  title: AFC competition stage
+  kind: browse
+  scripts:
+  - scripts/ui/league_afc_stage.gd
+  - scripts/ui/league_afc_sheet.gd
+  - scripts/ui/league_afc_view.gd
   baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261126-l-hub-1600.jpg
 - id: league-cups
   title: Domestic cups
