@@ -36,7 +36,20 @@ const SECTION_TAIL := 4.0
 const BLOCK_GAP := 10.0
 
 const CREATE_W := 140.0
+const PLACE_W := 190.0
+const COMPACT_W := 560.0
 const REASON_Y := 64.0
+const CUE_PAD := 8.0
+const CUE_INSET := 12.0
+const CUE_BTN_W := 132.0
+const CUE_BTN_H := 36.0
+const CUE_H := 52.0
+const CUE_TOP := 10.0
+const CUE_CAPTION_H := 14.0
+const CUE_LINE_GAP := 6.0
+const CUE_BOTTOM := 8.0
+const CUE_GAP := 12.0
+const CUE_AFTER := 18.0
 
 const TAIL_LIP := 4.0
 
@@ -92,7 +105,14 @@ func wizard_layout(vp: Vector2, view: Dictionary) -> Array:
 	var field_h: float = UiChrome.tap_h(LeagueExtra.FIELD_H, touch)
 	items.append({"id": "name", "kind": "field", "label": "NAME",
 		"rect": Rect2(24.0, y, w, field_h), "value": str(view.get("name", ""))})
-	y += field_h + 28.0
+	y += field_h
+	if int(view.get("custom_club_count", 0)) > 0:
+		y += CUE_GAP
+		var cue := cue_items(view, vp, y, w, touch)
+		items.append_array(cue["items"])
+		y = float(cue["y"]) + CUE_AFTER
+	else:
+		y += 28.0
 
 	items.append(head_item("COMPETITIONS", 24.0, y, w, "caption"))
 	y += head_h() + SEC_GAP
@@ -137,14 +157,63 @@ func wizard_layout(vp: Vector2, view: Dictionary) -> Array:
 	return items
 
 
+static func create_width(view: Dictionary, vp: Vector2) -> float:
+	if int(view.get("custom_club_count", 0)) > 0 and vp.x >= COMPACT_W:
+		return PLACE_W
+	return CREATE_W
+
+
+static func cue_items(view: Dictionary, vp: Vector2, y: float, w: float, touch: bool) -> Dictionary:
+	var saved := int(view.get("custom_club_count", 0))
+	if saved <= 0:
+		return {"items": [], "y": y}
+	var placed := int(view.get("placement_count", 0))
+	var empty: bool = (view.get("competitions", []) as Array).is_empty()
+	var action := "EDIT SWAPS" if placed > 0 else "PLACE CLUBS"
+	var btn_h: float = UiChrome.tap_h(CUE_BTN_H, touch)
+	var btn_w: float = minf(CUE_BTN_W, maxf(w * 0.45, 96.0))
+	var items: Array = []
+	if vp.x < COMPACT_W:
+		var h: float = CUE_TOP + CUE_CAPTION_H + CUE_LINE_GAP + btn_h + CUE_BOTTOM
+		var panel := Rect2(24.0, y, w, h)
+		var top: float = panel.position.y + CUE_TOP + CUE_CAPTION_H + CUE_LINE_GAP
+		var btn := Rect2(panel.end.x - CUE_PAD - btn_w, top, btn_w, btn_h)
+		var value := "%d SAVED" % saved
+		if placed > 0:
+			value += " · %d PLACED" % placed
+		items.append({"id": "", "kind": "cue", "label": value, "caption": "CUSTOM CLUBS",
+			"value_top": CUE_TOP + CUE_CAPTION_H + CUE_LINE_GAP, "row_h": btn_h,
+			"text_w": maxf(btn.position.x - panel.position.x - CUE_INSET - 8.0, 0.0),
+			"rect": panel})
+		items.append({"id": "wplace", "kind": "button", "label": action, "disabled": empty,
+			"rect": btn})
+		return {"items": items, "y": panel.end.y}
+	var panel_h: float = maxf(CUE_H, btn_h + 12.0)
+	var wide := Rect2(24.0, y, w, panel_h)
+	var wide_btn := Rect2(wide.end.x - CUE_PAD - btn_w, wide.position.y + (panel_h - btn_h) * 0.5,
+		btn_w, btn_h)
+	var label := "CUSTOM CLUBS · %d SAVED" % saved
+	if placed > 0:
+		label += " · %d PLACED" % placed
+	items.append({"id": "", "kind": "cue", "label": label,
+		"text_w": maxf(wide_btn.position.x - wide.position.x - CUE_INSET - 8.0, 0.0),
+		"rect": wide})
+	items.append({"id": "wplace", "kind": "button", "label": action, "disabled": empty,
+		"rect": wide_btn})
+	return {"items": items, "y": wide.end.y}
+
+
 static func create_item(view: Dictionary, vp: Vector2, touch: bool) -> Dictionary:
 	var busy := str(view.get("busy", "")) == "create"
-	var label := LeagueBusy.loading(LeagueBusy.CREATE, int(view.get("busy_count", 0))) if busy \
-		else "CREATE SEASON"
+	var label := "CREATE SEASON"
+	if busy:
+		label = LeagueBusy.loading(LeagueBusy.CREATE, int(view.get("busy_count", 0)))
+	elif int(view.get("custom_club_count", 0)) > 0:
+		label = "NEXT" if vp.x < COMPACT_W else "NEXT: PLACE CLUBS"
 	var empty: bool = (view.get("competitions", []) as Array).is_empty()
 	return {"id": "create", "kind": "button", "label": label, "disabled": busy or empty,
 		"emptied": empty, "primary": true, "pinned": true,
-		"rect": LeagueExtra.primary_rect(vp, CREATE_W, touch)}
+		"rect": LeagueExtra.primary_rect(vp, create_width(view, vp), touch)}
 
 
 static func empty_reason(items: Array) -> String:
@@ -166,7 +235,7 @@ func start_layer() -> Control:
 func draw_wizard_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary,
 		_hints: DateHints) -> void:
 	var touch := bool(view.get("touch", false))
-	var right: float = LeagueExtra.primary_right(vp, CREATE_W, touch)
+	var right: float = LeagueExtra.primary_right(vp, create_width(view, vp), touch)
 	LeagueExtra.header(c, vp, fonts, "NEW LEAGUE", "GOD-MODE SEASON SETUP", right, true,
 		touch, false)
 	var line := str(view.get("error", ""))

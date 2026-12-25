@@ -13,6 +13,7 @@ func open_wizard() -> void:
 	screen.delete.clear()
 	screen.nav.clear()
 	screen.state.open_wizard(LeagueEurope.available(), LeagueConmebol.available())
+	LeaguePlaceDoors.refresh_count(screen)
 	screen.visible = true
 	screen.refresh()
 
