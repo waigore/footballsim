@@ -28,14 +28,34 @@ func open_load() -> void:
 	screen.visible = true
 	screen.refresh()
 
+func reset_hub_state() -> void:
+	screen.delete.clear()
+	screen.state.report = {}
+	screen.state.roundup = []
+	screen.state.report_back = screen.MODE_HUB
+	LeagueReportActions.reset(screen)
+	screen.nav.clear()
+
+
+func land_hub() -> void:
+	if screen.season == null:
+		return
+	screen.mode = screen.MODE_HUB
+	reset_hub_state()
+	var date := ""
+	if screen.season.save != null:
+		date = str(screen.season.save.current_date())
+	LeagueHubFilters.sync(screen.state, date)
+	screen.state.month = LeagueMonth.state_month(screen.season, screen.state.month)
+	screen.refresh()
+
+
 func open_season(target: LeagueSeason, show_podium: bool = false) -> void:
 	screen.season = target
-	screen.delete.clear()
-	LeagueReportActions.reset(screen)
+	reset_hub_state()
 	LeagueHubFilters.reset(screen.state)
 
 
-	screen.nav.clear()
 	screen.season_opened.emit(target)
 	if show_podium or (target != null and str(target.state().get("status", "")) == "complete"):
 		screen.mode = LeagueScreen.MODE_PODIUM
