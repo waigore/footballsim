@@ -183,8 +183,8 @@ static func manager_name(manager_id: String) -> String:
 static func club_name(club_id: String) -> String:
 	if club_id == "":
 		return ""
-	return str(PLDatabase.row("SELECT name FROM club WHERE id = ?;", [club_id]).get(
-		"name", club_id))
+	var found := PLRepository.shared().club_name(club_id)
+	return found if found != "" else club_id
 
 
 static func _candidates(club_id: String) -> Array:
