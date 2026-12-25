@@ -82,7 +82,7 @@ is no dead-zone where a carrier wakes but still faces the steep midfield bar.
 Pressure interrupts an active carry cooldown after its tier's control floor
 (`1.35 s` single, `0.35 s` hard), and sustained pressure keeps capping the wait
 across a carry rather than firing only once on receipt. The tackle chance scale
-is calibrated to `0.075` so challenges stay in the `12–25` per-side band without
+is calibrated to `0.073` so challenges stay in the `12–25` per-side band without
 breaking the scoring smoke.
 
 A pass must beat the dribble score by `1.95` in the middle and defensive thirds
