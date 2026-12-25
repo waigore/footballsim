@@ -404,3 +404,45 @@ func test_page_payloads_carry_expected_palette_and_card_flags() -> void:
 	var mgr_page := WikiModel.page(WikiModel.MANAGER, "ENG-ARS1")
 	assert_true(bool((mgr_page.get("palette", {}) as Dictionary).get("themed", false)),
 		"WikiManager fallback should be themed")
+	assert_eq(mgr_page.get("palette", {}), WikiClubPalette.from_club(WikiModel.repo().club("ENG-ARS1")),
+		"WikiManager seed fallback palette should match its club")
+
+
+func _set_player_club(player_id: String, club_id: String) -> void:
+	PLDatabase.execute("UPDATE player SET club_id = ? WHERE id = ?;", [club_id, player_id])
+	PLDatabase.invalidate_caches()
+
+
+func test_player_palette_follows_attached_loaned_recalled_transferred_and_free_agent() -> void:
+	var player_id := TestSquad.id_of("ENG-MUN1", "B. Fernandes")
+	var parent := str(PLDatabase.row(
+		"SELECT club_id FROM player WHERE id = ?;", [player_id]).get("club_id", ""))
+	var attached := WikiModel.page(WikiModel.PLAYER, player_id).get("palette", {})
+	var attached_identity := _flatten(WikiModel.page(WikiModel.PLAYER, player_id))
+	_set_player_club(player_id, "ENG-CHE1")
+	var loaned := WikiModel.page(WikiModel.PLAYER, player_id).get("palette", {})
+	_set_player_club(player_id, parent)
+	var recalled := WikiModel.page(WikiModel.PLAYER, player_id).get("palette", {})
+	_set_player_club(player_id, "ENG-ARS1")
+	var transferred := WikiModel.page(WikiModel.PLAYER, player_id).get("palette", {})
+	_set_player_club(player_id, "")
+	var free := WikiModel.page(WikiModel.PLAYER, player_id)
+	_set_player_club(player_id, parent)
+	var parent_pal := WikiClubPalette.from_club(WikiModel.repo().club(parent))
+	var loanee_pal := WikiClubPalette.from_club(WikiModel.repo().club("ENG-CHE1"))
+	var target_pal := WikiClubPalette.from_club(WikiModel.repo().club("ENG-ARS1"))
+	assert_eq(attached, parent_pal, "attached player should follow his current club")
+	assert_true(bool((attached as Dictionary).get("themed", false)), "attached player should be themed")
+	assert_eq(loaned, loanee_pal, "loaned player should follow the loanee club")
+	assert_ne((loaned as Dictionary).get("bar"), (attached as Dictionary).get("bar"),
+		"loan did not change the accent")
+	assert_eq(recalled, parent_pal, "recalled player should return to the parent club")
+	assert_eq(transferred, target_pal, "transferred player should follow his new club")
+	assert_ne((transferred as Dictionary).get("bar"), (loaned as Dictionary).get("bar"),
+		"transfer did not change the accent")
+	assert_eq(free.get("palette", {}), WikiClubPalette.neutral(),
+		"a free agent should use the neutral palette")
+	assert_false(bool((free.get("palette", {}) as Dictionary).get("themed", true)),
+		"a free agent should not be themed")
+	assert_true(_flatten(free).contains("FREE AGENT"), "the free agent page lost its subtitle")
+	assert_true(attached_identity.contains("MANCHESTER UNITED"), "the attached page lost its club")

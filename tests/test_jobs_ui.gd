@@ -745,6 +745,8 @@ func test_the_manager_page_follows_a_move_to_a_new_club() -> void:
 	var eyebrow := str(page.get("eyebrow", ""))
 	assert_true(eyebrow.contains(str(WikiModel.repo().club(target).get("abbr", ""))),
 		"the page eyebrow still names the old club")
+	assert_eq(page.get("palette", {}), WikiClubPalette.from_club(WikiModel.repo().club(target)),
+		"the moved manager should follow his new club palette")
 
 
 func test_the_retired_and_unemployed_pages_render_without_inventing_stats() -> void:
@@ -794,6 +796,10 @@ func test_the_manager_page_falls_back_to_the_snapshot_profile() -> void:
 	for block in page.get("blocks", []):
 		kinds[str(block.get("k", ""))] = true
 	assert_true(kinds.has("bars") or kinds.has("note"), "the fallback page lost its persona row")
+	assert_eq(page.get("palette", {}), WikiClubPalette.from_club(WikiModel.repo().club(club_id)),
+		"the fallback page should match its club palette")
+	assert_true(bool((page.get("palette", {}) as Dictionary).get("themed", false)),
+		"the fallback page should be themed")
 
 
 func test_the_jobs_module_reports_its_own_speed() -> void:
@@ -823,3 +829,32 @@ func test_every_job_mode_builds_through_the_mode_table() -> void:
 		var view: Dictionary = LeagueView.build(fake)
 		assert_false(view.is_empty(), "%s built no view" % mode)
 		assert_eq(str(view.get("screen", "")), mode, "%s view named another mode" % mode)
+
+
+func test_manager_palette_follows_seat_caretaker_and_unseated_states() -> void:
+	var season := _fresh("manager_palette")
+	var club_id := _club(season, 4)
+	var date := str(season.save.current_date())
+	var manager_id := str(JobSeat.row(club_id).get("manager_id", ""))
+	var club_pal := WikiClubPalette.from_club(WikiModel.repo().club(club_id))
+	var seated := WikiManager.page(manager_id)
+	JobAppoint.sack(season.save, club_id, date, "performance")
+	var caretaker_id := str(JobSeat.row(club_id).get("caretaker_id", ""))
+	var caretaker := WikiManager.page(caretaker_id)
+	var unemployed := WikiManager.page(manager_id)
+	JobPeople.set_status(manager_id, "retired", date)
+	var retired := WikiManager.page(manager_id)
+	assert_eq(seated.get("palette", {}), club_pal, "seated manager should match his club palette")
+	assert_true(bool((seated.get("palette", {}) as Dictionary).get("themed", false)),
+		"seated manager should be themed")
+	assert_eq(caretaker.get("palette", {}), club_pal, "caretaker should match the seated club palette")
+	assert_true(bool((caretaker.get("palette", {}) as Dictionary).get("themed", false)),
+		"caretaker should be themed")
+	assert_eq(unemployed.get("palette", {}), WikiClubPalette.neutral(),
+		"an unemployed manager should use the neutral palette")
+	assert_false(bool((unemployed.get("palette", {}) as Dictionary).get("themed", true)),
+		"an unemployed manager should not be themed")
+	assert_eq(retired.get("palette", {}), WikiClubPalette.neutral(),
+		"a retired manager should use the neutral palette")
+	assert_false(bool((retired.get("palette", {}) as Dictionary).get("themed", true)),
+		"a retired manager should not be themed")
