@@ -6,7 +6,7 @@ const INFO_LINE_H := 18.0
 
 
 static func note_height(text: String, wide: float, loaded: Theme) -> float:
-	var font := UiTheme.font(&"Body")
+	var font := UiTheme.body()
 	if font == null:
 		font = ThemeDB.fallback_font
 	var measured := font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, wide,
