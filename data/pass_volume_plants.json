@@ -66,6 +66,26 @@
       }
     },
     {
+      "name": "pressure_unreachable_single_defender",
+      "expected": ["C-PASS-06"],
+      "scope": "full_time",
+      "overrides": {
+        "pressure": {
+          "one_defender_4m": 0.0
+        }
+      }
+    },
+    {
+      "name": "pressure_too_eager",
+      "expected": ["C-PASS-06"],
+      "scope": "full_time",
+      "overrides": {
+        "pressure": {
+          "one_defender_5m": 0.5
+        }
+      }
+    },
+    {
       "name": "control_clean_match",
       "expected": ["C-PASS-03"],
       "scope": "full_time",
