@@ -33,6 +33,7 @@ static func audit(scope: String, engine: MatchEngine) -> Array:
 		MatchRestartChecks.hold_facts(engine, restart)))
 	found.append_array(out_checks(kind, team, pos, restart,
 		out_defender_line(engine, restart)))
+	found.append_array(MatchPhaseOutConstraints.placement(engine))
 	return found
 
 

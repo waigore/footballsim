@@ -12,7 +12,7 @@ const VALUE_W := 56.0
 const END_H := 18.0
 const PIN_MIN_H := 360.0
 const TONES := {&"danger": &"danger", &"ok": &"live", &"dim": &"dim", &"text": &"text"}
-const LABELLED := ["text", "cycle", "stepper", "slider", "toggle", "info"]
+const LABELLED := ["text", "cycle", "stepper", "slider", "toggle", "info", "colour"]
 
 var rows: Array = []
 var doors: Dictionary = {}
@@ -176,6 +176,7 @@ func row_height(row: Dictionary, wide: float) -> float:
 	if kind == "info":
 		return CustomClubFormParts.info_height(str(row["value"]), wide, narrow(),
 			LABEL_SHARE, ROW_H, CAPTION_H)
+	if kind == "colour": return (CAPTION_H if narrow() else 0.0) + ColourPickerPanel.row_height(row, narrow())
 	if kind == "date":
 		return CustomClubDatePicker.row_height(row, wide)
 	var extra: float = END_H if kind == "slider" and (str(row.get("low_text", "")) != ""
@@ -251,6 +252,10 @@ func _lay_row(holder: Control, row: Dictionary, wide: float, tall: float) -> voi
 	var x0: float = 0.0 if narrow() or not (LABELLED.has(kind) or kind == "segments") \
 		else wide * LABEL_SHARE
 	var y0: float = CAPTION_H if narrow() and LABELLED.has(kind) else 0.0
+	if kind == "colour":
+		var picker := holder.get_node("ColourPicker") as ColourPickerPanel
+		_place(picker, Vector2(x0, y0), Vector2(maxf(wide - x0, 1.0), tall - y0))
+		picker.settle(maxf(wide - x0, 1.0))
 	var cw := wide - x0
 	var less_w := _nudge_width(holder, "Less")
 	var more_w := _nudge_width(holder, "More")
