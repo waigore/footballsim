@@ -80,7 +80,8 @@ static func name_of(competition_id: String) -> String:
 
 
 static func club_name(club_id: String) -> String:
-	return str(PLRepository.shared().club(club_id).get("name", club_id))
+	var found := PLRepository.shared().club_name(club_id)
+	return found if found != "" else club_id
 
 
 static func entrants(competition_id: String, round_id: String) -> Array:
@@ -111,5 +112,4 @@ static func stage_complete(competition_id: String, round_id: String) -> bool:
 
 
 static func association_of(club_id: String) -> String:
-	var club := PLRepository.shared().club(club_id)
-	return str(club.get("country", ""))
+	return PLRepository.shared().club_country(club_id)
