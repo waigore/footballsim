@@ -114,6 +114,29 @@ func test_move_club_can_keep_cup_memberships() -> void:
 		"move_club keep_cups missed the new tier")
 
 
+func test_move_club_keeps_a_standalone_custom_league_membership() -> void:
+	var standalone := CustomCompetitionSchema.CUSTOM_PREFIX + "tmb-standalone"
+	LeagueMembership.move_club(club_id, COMP)
+	LeagueMembership.add_roles([[standalone, club_id, "member"]])
+	LeagueMembership.move_club(club_id, DEST)
+	assert_eq(LeagueMembership.members(standalone, "member"), [club_id],
+		"a pyramid move dropped the standalone custom league membership")
+	assert_eq(LeagueMembership.members(COMP, "member"), [],
+		"the pyramid move kept the old home league")
+	PLDatabase.execute("DELETE FROM competition_member WHERE competition_id = ?;",
+		[standalone])
+
+
+func test_move_club_out_of_a_custom_home_league_clears_it() -> void:
+	var attached := CustomCompetitionSchema.CUSTOM_PREFIX + "tmb-attached"
+	LeagueMembership.move_club(club_id, attached)
+	LeagueMembership.move_club(club_id, DEST)
+	assert_eq(LeagueMembership.members(attached, "member"), [],
+		"promotion out of a custom home league kept the old membership")
+	assert_eq(LeagueMembership.members(DEST, "member"), [club_id],
+		"promotion out of a custom home league missed the new tier")
+
+
 func test_clear_members_and_empty_inputs_stay_scoped() -> void:
 	assert_true(LeagueMembership.add_roles([]), "empty add_roles failed")
 	LeagueMembership.clear_competitions([])
