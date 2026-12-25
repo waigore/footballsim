@@ -679,9 +679,19 @@ func test_squad_step_pins_header_shows_scroll_thumb_and_takes_pan() -> void:
 	var form := shell.wizard.form
 	assert_gt(form._pin_h, 0.0, "the squad header did not pin")
 	assert_true(form._thumb.visible, "an overflowing squad list has no scrollbar thumb")
+	var track_y := form._pin_h + 4.0
+	var track_h := maxf(form.size.y - form._pin_h - 8.0, 1.0)
+	var view_h := maxf(form.size.y - form._pin_h, 1.0)
+	var raw_h := maxf(form._content_h - form._pin_h, view_h)
+	var thumb_h := clampf(track_h * view_h / raw_h, 18.0, track_h)
+	assert_almost_eq(form._thumb.size.y, thumb_h, 0.5, "the scrollbar thumb is not proportional")
+	assert_almost_eq(form._thumb.position.y, track_y, 0.5, "the scrollbar thumb did not start at top")
 	var regen_y: float = (form.doors["act:regen"] as Control).get_global_rect().position.y
 	var player_y: float = (form.doors["player:0"] as Control).get_global_rect().position.y
 	form.scroll_by(90.0)
+	assert_almost_eq(form._thumb.position.y,
+		track_y + (track_h - thumb_h) * (form.scroll / form.max_scroll()), 0.5,
+		"the scrollbar thumb did not follow the scroll position")
 	assert_almost_eq((form.doors["act:regen"] as Control).get_global_rect().position.y, regen_y,
 		0.5, "the pinned header moved while scrolling")
 	assert_lt((form.doors["player:0"] as Control).get_global_rect().position.y, player_y,
@@ -884,7 +894,12 @@ func test_squad_add_clears_hiding_filter_reveals_player_and_hides_at_cap() -> vo
 	var row_rect: Rect2 = (form.doors["player:%d" % index] as Control).get_global_rect()
 	assert_true(form._scroll_clip.get_global_rect().encloses(row_rect),
 		"new player row stayed offscreen")
-	assert_true(shell.wizard.inspector_form.visible, "new player did not open the inspector")
+	var insp := shell.wizard.inspector_form
+	assert_true(insp.visible, "new player did not open the inspector")
+	var name_field := insp.doors.get("edit:players/%d/name" % index, null) as Control
+	assert_not_null(name_field, "new player name field is missing from the inspector")
+	assert_true(insp._scroll_clip.get_global_rect().encloses(name_field.get_global_rect()),
+		"new player editor field stayed offscreen in the inspector")
 	_tap("act:sort=OVR")
 	assert_eq(draft.squad_sort, "OVR", "sort header did not apply before adding")
 	_tap("act:filter=GK")
@@ -916,6 +931,38 @@ func test_squad_add_clears_hiding_filter_reveals_player_and_hides_at_cap() -> vo
 				if str((spec as Dictionary).get("label", "")) == "+ ADD PLAYER":
 					has_add = true
 	assert_false(has_add, "ADD PLAYER stayed in the toolbar at 35")
+
+
+func test_scrollbar_hides_when_content_fits() -> void:
+	var form := CustomClubForm.new()
+	add_child(form)
+	form.size = Vector2(360, 600)
+	form.show_rows([CustomClubSteps.head("ONE")])
+	form.settle()
+	assert_eq(form.max_scroll(), 0.0, "a fitting form still overflowed")
+	assert_false(form._thumb.visible, "a fitting form showed a scrollbar thumb")
+	form.queue_free()
+
+
+func test_phone_add_player_opens_the_new_player_inspector_at_the_top() -> void:
+	shell.touch = true
+	shell.size = Vector2(411, 914)
+	shell.nav.relayout()
+	var draft := _edit()
+	CustomClubActions.go(draft, 4)
+	shell.wizard_flow.refresh()
+	_tap("act:add")
+	var index: int = draft.club["players"].size() - 1
+	var wizard := shell.wizard
+	assert_eq(draft.player, index, "phone add did not select the new player")
+	assert_true(wizard.inspector_form.visible, "phone add did not open the inspector sub-view")
+	assert_false(wizard.form.visible, "phone roster stayed over the inspector")
+	var door := wizard.inspector_form.doors.get("edit:players/%d/name" % index, null) as Control
+	assert_not_null(door, "new player name field is missing on phone")
+	assert_true(wizard.inspector_form._scroll_clip.get_global_rect().encloses(door.get_global_rect()),
+		"new player editor field is offscreen on phone")
+	_tap("act:close")
+	assert_true(wizard.form.visible, "closing the phone inspector did not return to the roster")
 
 
 func test_desktop_squad_master_detail_layout_and_overview() -> void:
