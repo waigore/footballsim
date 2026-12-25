@@ -8,6 +8,10 @@ const AUDIO_HINT := "0% MUTES THE MENU MUSIC  ·  CROWD IS UNAFFECTED"
 const AUDIO_HINT_TOUCH := "DRAG THE BAR  ·  CROWD IS UNAFFECTED"
 const ROW_H := 44.0
 const COMPACT_H := 620.0
+const COMPACT_HEAD_H := 34.0
+const FULL_HEAD_H := 76.0
+const GROUP_X := 132.0
+const MIN_BUTTON_W := 60.0
 
 var music_title: Label = null
 var music_caption: Label = null
@@ -23,6 +27,10 @@ var hud_hint: Label = null
 var switch: SwitchButton = null
 var mode_title: Label = null
 var segments: Array = []
+var currency_title: Label = null
+var currency_codes: Array = []
+var currency_segments: Array = []
+var currency := Prefs.DEFAULT_CURRENCY
 
 var _music_head_row: Control = null
 var _music_row: Control = null
@@ -31,6 +39,8 @@ var _top_divider: ColorRect = null
 var _mid_divider: ColorRect = null
 var _hud_row: Control = null
 var _mode_row: Control = null
+var _currency_divider: ColorRect = null
+var _currency_row: Control = null
 
 
 func build() -> void:
@@ -88,8 +98,23 @@ func build() -> void:
 		_mode_row.add_child(seg)
 		segments.append(seg)
 
+	_currency_divider = _divider()
+	add_child(_currency_divider)
+	_currency_row = _row("CurrencyRow")
+	add_child(_currency_row)
+	currency_title = _label("CurrencyTitle", &"Band", 18, "CURRENCY",
+		HORIZONTAL_ALIGNMENT_LEFT)
+	_currency_row.add_child(currency_title)
+	currency_codes = MarketCurrency.ordered_codes()
+	for i in range(currency_codes.size()):
+		var seg := SegmentButton.new()
+		seg.name = "Currency%d" % i
+		_currency_row.add_child(seg)
+		currency_segments.append(seg)
 
-func show_values(volume: float, hud_on: bool, match_mode: String, touch: bool) -> void:
+
+func show_values(volume: float, hud_on: bool, match_mode: String, next_currency: String,
+		touch: bool) -> void:
 	music_value.text = "%d%%" % int(round(volume * 100.0))
 	slider.set_value(volume)
 	switch.set_on(hud_on)
@@ -98,6 +123,11 @@ func show_values(volume: float, hud_on: bool, match_mode: String, touch: bool) -
 		var id: String = Prefs.MODES[i]
 		var hint := "" if touch else str(i + 1)
 		(segments[i] as SegmentButton).setup(Prefs.mode_label(id), id == chosen, hint)
+	currency = Prefs.normalize_currency(next_currency)
+	for i in range(currency_segments.size()):
+		var code := str(currency_codes[i])
+		var label := "%s %s" % [str(MarketCurrency.symbol(code)), code]
+		(currency_segments[i] as SegmentButton).setup(label, code == currency, "")
 	audio_hint.text = AUDIO_HINT_TOUCH if touch else AUDIO_HINT
 
 
@@ -109,18 +139,32 @@ func set_compact_captions(compact: bool) -> void:
 	scale_high.visible = not compact
 
 
-func body_height(viewport_h: float) -> float:
+static func currency_inline(inner: float) -> bool:
+	return inner - GROUP_X >= MIN_BUTTON_W * 4.0 + SegmentButton.GAP * 3.0
+
+
+func currency_row_h(inner: float) -> float:
+	if currency_inline(inner):
+		return ROW_H
+	return 22.0 + 4.0 + ROW_H
+
+
+func body_height(viewport_h: float, wide: float) -> float:
 	var compact := viewport_h < COMPACT_H
+	var inner: float = wide - 2.0 * SettingsCard.EDGE
+	if compact:
+		return 10.0 + COMPACT_HEAD_H + 4.0 + ROW_H + 6.0 + 1.0 + 6.0 + ROW_H \
+			+ 6.0 + 1.0 + 6.0 + ROW_H + 6.0 + 1.0 + 6.0 + currency_row_h(inner) + 10.0
 	var total := 14.0
-	total += (52.0 if compact else 76.0) + 8.0
+	total += FULL_HEAD_H + 8.0
 	total += ROW_H + 4.0
-	total += 18.0
-	if not compact:
-		total += 18.0 + 18.0
+	total += 18.0 + 18.0
 	total += 8.0 + 1.0 + 8.0
 	total += ROW_H + 8.0 + 8.0
 	total += 1.0 + 8.0
 	total += ROW_H + 8.0
+	total += 1.0 + 8.0
+	total += currency_row_h(inner) + 8.0
 	total += 14.0
 	return total
 
@@ -137,6 +181,9 @@ func button_at(p: Vector2) -> String:
 	for i in range(segments.size()):
 		if (segments[i] as SegmentButton).get_global_rect().has_point(p):
 			return "mode:%s" % Prefs.MODES[i]
+	for i in range(currency_segments.size()):
+		if (currency_segments[i] as SegmentButton).get_global_rect().has_point(p):
+			return "currency:%s" % str(currency_codes[i])
 	return ""
 
 
@@ -148,6 +195,9 @@ func set_hover(id: String) -> void:
 	switch.set_hover(id == "hud")
 	for i in range(segments.size()):
 		(segments[i] as SegmentButton).set_hover(id == "mode:%s" % Prefs.MODES[i])
+	for i in range(currency_segments.size()):
+		(currency_segments[i] as SegmentButton).set_hover(
+			id == "currency:%s" % str(currency_codes[i]))
 
 
 func rect_for(id: String) -> Rect2:
@@ -163,24 +213,86 @@ func rect_for(id: String) -> Rect2:
 		for i in range(segments.size()):
 			if "mode:%s" % Prefs.MODES[i] == id:
 				return (segments[i] as SegmentButton).get_global_rect()
+	if id.begins_with("currency:"):
+		for i in range(currency_segments.size()):
+			if "currency:%s" % str(currency_codes[i]) == id:
+				return (currency_segments[i] as SegmentButton).get_global_rect()
 	return Rect2()
 
 
 func lay_body(viewport_h: float, wide: float) -> void:
 	var compact := viewport_h < COMPACT_H
-	var left := 24.0
 	var inner: float = wide - 2.0 * SettingsCard.EDGE
+	if compact:
+		_lay_compact(inner)
+	else:
+		_lay_full(inner)
+
+
+func _lay_compact(inner: float) -> void:
+	var left := 24.0
+	var y := 10.0
+	_place_head(left, y, inner, COMPACT_HEAD_H, 22.0)
+	y += COMPACT_HEAD_H + 4.0
+	_place_music(left, y, inner)
+	y += ROW_H + 6.0
+	_ascale_row.position = Vector2(left, y)
+	_ascale_row.size = Vector2(inner, 18.0)
+	_place_divider(_top_divider, left, y, inner)
+	y += 1.0 + 6.0
+	_place_hud(left, y, inner, ROW_H, 0.0, 0.0)
+	y += ROW_H + 6.0
+	_place_divider(_mid_divider, left, y, inner)
+	y += 1.0 + 6.0
+	_place_mode(left, y, inner, ROW_H, 0.0)
+	y += ROW_H + 6.0
+	_place_divider(_currency_divider, left, y, inner)
+	y += 1.0 + 6.0
+	_place_currency(left, y, inner, currency_row_h(inner), 0.0)
+
+
+func _lay_full(inner: float) -> void:
+	var left := 24.0
 	var y := 14.0
-	var head_h := 52.0 if compact else 76.0
+	_place_head(left, y, inner, FULL_HEAD_H, 22.0)
+	y += FULL_HEAD_H + 8.0
+	_place_music(left, y, inner)
+	y += ROW_H + 4.0
+	_ascale_row.position = Vector2(left, y)
+	_ascale_row.size = Vector2(inner, 18.0)
+	scale_low.position = Vector2.ZERO
+	scale_low.size = Vector2(inner * 0.5, 18.0)
+	scale_high.position = Vector2(inner * 0.5, 0.0)
+	scale_high.size = Vector2(inner * 0.5, 18.0)
+	y += 18.0
+	audio_hint.position = Vector2(left, y)
+	audio_hint.size = Vector2(inner, 18.0)
+	y += 18.0 + 8.0
+	_place_divider(_top_divider, left, y, inner)
+	y += 1.0 + 8.0
+	_place_hud(left, y, inner, ROW_H + 8.0, 22.0, 4.0)
+	y += ROW_H + 8.0 + 8.0
+	_place_divider(_mid_divider, left, y, inner)
+	y += 1.0 + 8.0
+	_place_mode(left, y, inner, ROW_H + 8.0, 4.0)
+	y += ROW_H + 8.0
+	_place_divider(_currency_divider, left, y, inner)
+	y += 1.0 + 8.0
+	_place_currency(left, y, inner, currency_row_h(inner) + 8.0, 4.0)
+
+
+func _place_head(left: float, y: float, inner: float, head_h: float, caption_y: float) -> void:
 	_music_head_row.position = Vector2(left, y)
 	_music_head_row.size = Vector2(inner, head_h)
 	music_title.position = Vector2(0.0, 0.0)
 	music_title.size = Vector2(inner - 110.0, 22.0)
-	music_caption.position = Vector2(0.0, 22.0)
+	music_caption.position = Vector2(0.0, caption_y)
 	music_caption.size = Vector2(inner - 110.0, 16.0)
 	music_value.position = Vector2(inner - 106.0, 0.0)
 	music_value.size = Vector2(106.0, 34.0)
-	y += head_h + 8.0
+
+
+func _place_music(left: float, y: float, inner: float) -> void:
 	_music_row.position = Vector2(left, y)
 	_music_row.size = Vector2(inner, ROW_H)
 	minus.position = Vector2.ZERO
@@ -189,44 +301,57 @@ func lay_body(viewport_h: float, wide: float) -> void:
 	plus.size = Vector2(ROW_H, ROW_H)
 	slider.position = Vector2(ROW_H + 18.0, 0.0)
 	slider.size = Vector2(maxf(inner - 2.0 * (ROW_H + 18.0), 40.0), ROW_H)
-	y += ROW_H + 4.0
-	_ascale_row.position = Vector2(left, y)
-	_ascale_row.size = Vector2(inner, 18.0)
-	scale_low.position = Vector2.ZERO
-	scale_low.size = Vector2(inner * 0.5, 18.0)
-	scale_high.position = Vector2(inner * 0.5, 0.0)
-	scale_high.size = Vector2(inner * 0.5, 18.0)
-	if not compact:
-		y += 18.0
-		audio_hint.position = Vector2(left, y)
-		audio_hint.size = Vector2(inner, 18.0)
-		y += 18.0
-	y += 8.0
-	_top_divider.position = Vector2(left - 10.0, y)
-	_top_divider.size = Vector2(inner + 20.0, 1.0)
-	y += 1.0 + 8.0
+
+
+func _place_divider(line: ColorRect, left: float, y: float, inner: float) -> void:
+	line.position = Vector2(left - 10.0, y)
+	line.size = Vector2(inner + 20.0, 1.0)
+
+
+func _place_hud(left: float, y: float, inner: float, row_h: float, title_h: float,
+		switch_y: float) -> void:
 	_hud_row.position = Vector2(left, y)
-	_hud_row.size = Vector2(inner, ROW_H + 8.0)
+	_hud_row.size = Vector2(inner, row_h)
 	hud_title.position = Vector2.ZERO
-	hud_title.size = Vector2(inner - SwitchButton.WIDTH - 12.0, 22.0)
+	var text_w: float = maxf(inner - SwitchButton.WIDTH - 12.0, 1.0)
+	hud_title.size = Vector2(text_w, title_h if title_h > 0.0 else ROW_H)
 	hud_hint.position = Vector2(0.0, 22.0)
-	hud_hint.size = Vector2(inner - SwitchButton.WIDTH - 12.0, 16.0)
-	switch.position = Vector2(inner - SwitchButton.WIDTH, 4.0)
+	hud_hint.size = Vector2(text_w, 16.0)
+	switch.position = Vector2(inner - SwitchButton.WIDTH, switch_y)
 	switch.size = Vector2(SwitchButton.WIDTH, SwitchButton.HEIGHT)
-	y += ROW_H + 8.0 + 8.0
-	_mid_divider.position = Vector2(left - 10.0, y)
-	_mid_divider.size = Vector2(inner + 20.0, 1.0)
-	y += 1.0 + 8.0
+
+
+func _place_mode(left: float, y: float, inner: float, row_h: float, offset_y: float) -> void:
 	_mode_row.position = Vector2(left, y)
-	_mode_row.size = Vector2(inner, ROW_H + 8.0)
-	mode_title.position = Vector2(0.0, 4.0)
-	mode_title.size = Vector2(120.0, ROW_H)
-	var group_x: float = 132.0
-	var group_w: float = inner - group_x
+	_mode_row.size = Vector2(inner, row_h)
+	mode_title.position = Vector2(0.0, offset_y)
+	mode_title.size = Vector2(GROUP_X - 12.0, ROW_H)
+	var group_w := inner - GROUP_X
 	var each: float = (group_w - SegmentButton.GAP * 2.0) / 3.0
 	for i in range(segments.size()):
 		var seg: SegmentButton = segments[i]
-		seg.position = Vector2(group_x + float(i) * (each + SegmentButton.GAP), 4.0)
+		seg.position = Vector2(GROUP_X + float(i) * (each + SegmentButton.GAP), offset_y)
+		seg.size = Vector2(each, ROW_H)
+
+
+func _place_currency(left: float, y: float, inner: float, row_h: float, offset_y: float) -> void:
+	_currency_row.position = Vector2(left, y)
+	_currency_row.size = Vector2(inner, row_h)
+	if currency_inline(inner):
+		currency_title.position = Vector2(0.0, offset_y)
+		currency_title.size = Vector2(GROUP_X - 12.0, ROW_H)
+		var each: float = (inner - GROUP_X - SegmentButton.GAP * 3.0) / 4.0
+		for i in range(currency_segments.size()):
+			var seg: SegmentButton = currency_segments[i]
+			seg.position = Vector2(GROUP_X + float(i) * (each + SegmentButton.GAP), offset_y)
+			seg.size = Vector2(each, ROW_H)
+		return
+	currency_title.position = Vector2.ZERO
+	currency_title.size = Vector2(inner, 22.0)
+	var each: float = (inner - SegmentButton.GAP * 3.0) / 4.0
+	for i in range(currency_segments.size()):
+		var seg: SegmentButton = currency_segments[i]
+		seg.position = Vector2(float(i) * (each + SegmentButton.GAP), 26.0)
 		seg.size = Vector2(each, ROW_H)
 
 

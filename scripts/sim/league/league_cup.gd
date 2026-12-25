@@ -2,45 +2,6 @@ class_name LeagueCup
 extends RefCounted
 
 
-const COUNTRY_LEAGUES := {
-	"England": ["PL", "CH", "L1", "L2", "NL"],
-	"Spain": ["LL"],
-	"Germany": ["BL", "BL2"],
-	"Italy": ["SA"],
-	"Netherlands": ["ER", "ED"],
-	"France": ["FL", "FL2"],
-	"Brazil": ["BSA", "BSB"],
-	"Argentina": ["APD", "APN"],
-	"Portugal": ["LP1", "LP2"],
-	"Belgium": ["JP", "CPL"],
-	"Scotland": ["SPL", "SCH"],
-	"Turkey": ["TSL", "TL1"],
-	"Greece": ["GSL", "GSL2"],
-	"Czechia": ["CZ1", "CZ2"],
-	"Norway": ["ELS", "OBO"],
-	"Austria": ["ABL", "AL2"],
-	"Poland": ["EKS", "PL1"],
-	"Australia": ["ALM"],
-	"Colombia": ["CPA", "CPB"],
-	"Uruguay": ["URU1", "URU2"],
-	"Ecuador": ["ECU1", "ECU2"],
-	"Chile": ["CHI1", "CHI2"],
-	"Japan": ["J1L", "J2L"],
-	"South Korea": ["KL1", "KL2"],
-}
-
-const LEAGUE_TIER := {
-	"PL": 1, "CH": 2, "L1": 3, "L2": 4, "NL": 5, "LL": 1, "LL2": 2, "BL": 1, "BL2": 2,
-	"SA": 1, "SB": 2, "ER": 1, "ED": 2, "FL": 1, "FL2": 2, "BSA": 1, "BSB": 2, "APD": 1,
-	"APN": 2, "LP1": 1, "LP2": 2, "JP": 1, "CPL": 2, "SPL": 1, "SCH": 2,
-	"TSL": 1, "TL1": 2, "GSL": 1, "GSL2": 2, "CZ1": 1, "CZ2": 2,
-	"ELS": 1, "OBO": 2,
-	"ABL": 1, "AL2": 2, "EKS": 1, "PL1": 2, "ALM": 1,
-	"CPA": 1, "CPB": 2, "URU1": 1, "URU2": 2, "ECU1": 1, "ECU2": 2, "CHI1": 1, "CHI2": 2,
-	"J1L": 1, "J2L": 2, "KL1": 1, "KL2": 2,
-}
-
-
 static func rules(competition_id: String) -> Dictionary:
 	return CompetitionRules.rules(competition_id)
 
@@ -66,11 +27,20 @@ static func active_ids(save: LeagueSave) -> Array:
 		var country := str(row.get("country", ""))
 		if not country_cups_enabled(save, country):
 			continue
-		for league_id in COUNTRY_LEAGUES.get(country, []):
-			if save.actives.has(league_id):
-				out.append(cid)
-				break
+		if _active(save, cid, row, country):
+			out.append(cid)
 	return out
+
+
+static func _active(save: LeagueSave, cup_id: String, row: Dictionary, country: String) -> bool:
+	var rules: Variant = row.get("rules", {})
+	var held: Dictionary = rules if rules is Dictionary else {}
+	if not CupEntrantSources.sources(cup_id, held).is_empty():
+		return CupEntrantSources.active(save.actives, cup_id, held)
+	for league_id in LeagueTiers.chain(country):
+		if save.actives.has(str(league_id)):
+			return true
+	return false
 
 
 static func cups_enabled(save: LeagueSave) -> bool:
@@ -105,20 +75,15 @@ static func next_round(competition_id: String, round_id: String) -> String:
 
 
 static func entrants(competition_id: String, round_id: String) -> Array:
-	var out: Array = []
-	for row in PLDatabase.rows(
-			"SELECT member_id FROM competition_member WHERE competition_id = ? "
-			+ "AND member_kind = 'club' AND role = ? ORDER BY member_id;",
-			[competition_id, round_id]):
-		out.append(str(row["member_id"]))
-	return out
+	return LeagueMembership.members(competition_id, round_id)
 
 
 static func tier_of(club_id: String) -> int:
 	var club := PLRepository.shared().club(club_id)
 	var own := str(club.get("competition_id", ""))
-	if LEAGUE_TIER.has(own):
-		return int(LEAGUE_TIER[own])
+	var tier := LeagueTiers.tier_of(own)
+	if tier >= 0:
+		return tier + 1
 	return int(club.get("tier", 9))
 
 

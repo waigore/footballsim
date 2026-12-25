@@ -9,17 +9,20 @@ const PANE_W := 300.0
 const RAIL_MIN := 104.0
 const STRIP_H := 88.0
 const FORM_MAX := 680.0
+const NARROW_H := 560.0
 
+var save_text := "SAVE CLUB"
+var strip_h := STRIP_H
 var draft: CustomClubDraft = null
 var touch := false
 var rail_scroll := 0.0
 var form: CustomClubForm = null
 var rail: Array = []
 
-var _back: DoorButton = null
-var _save: DoorButton = null
-var _prev: DoorButton = null
-var _next: DoorButton = null
+var _back: CompactDoorButton = null
+var _save: CompactDoorButton = null
+var _prev: CompactDoorButton = null
+var _next: CompactDoorButton = null
 var _title: Label = null
 var _status: Label = null
 var _rail_box: Control = null
@@ -38,7 +41,7 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	theme = UiTheme.theme()
 	_back = _door("‹  BACK", "Back")
-	_save = _door("SAVE CLUB", "Save")
+	_save = _door(save_text, "Save")
 	_prev = _door("‹  PREV STEP", "Prev")
 	_next = _door("NEXT STEP  ›", "Next")
 	_title = _label(self, "Title", 20)
@@ -48,15 +51,18 @@ func _init() -> void:
 	_rail_box.clip_contents = true
 	_rail_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_rail_box)
-	for i in range(CustomClubDraft.STEPS.size()):
-		var seg := SegmentButton.new()
-		seg.name = "Step%d" % (i + 1)
-		_rail_box.add_child(seg)
-		rail.append(seg)
 	_sheet = _panel("Sheet")
 	form = CustomClubForm.new()
 	add_child(form)
 	_pane = _panel("Preview")
+	_status = _label(_pane, "Status", 13)
+	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_build_pane()
+	visible = false
+
+
+func _build_pane() -> void:
 	_crest = CustomClubCrest.new()
 	_crest.name = "Crest"
 	_pane.add_child(_crest)
@@ -71,14 +77,24 @@ func _init() -> void:
 		caption.text = str(cap[1])
 		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		caption.add_theme_color_override("font_color", UiTheme.color(&"dim"))
-	_status = _label(_pane, "Status", 13)
-	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	visible = false
 
 
-func _door(text: String, node_name: String) -> DoorButton:
-	var door := DoorButton.new()
+func _build_rail(count: int) -> void:
+	if rail.size() == count:
+		return
+	for seg in rail:
+		_rail_box.remove_child(seg)
+		(seg as Node).queue_free()
+	rail.clear()
+	for i in range(count):
+		var seg := SegmentButton.new()
+		seg.name = "Step%d" % (i + 1)
+		_rail_box.add_child(seg)
+		rail.append(seg)
+
+
+func _door(text: String, node_name: String) -> CompactDoorButton:
+	var door := CompactDoorButton.new()
 	door.name = node_name
 	door.setup(text)
 	door.add_theme_font_size_override("font_size", 13)
@@ -129,17 +145,34 @@ func is_open() -> bool:
 func refresh(viewport: Vector2 = Vector2.ZERO) -> void:
 	if draft == null:
 		return
-	var ok := bool(draft.check()["ok"])
-	_title.text = "%s  ·  STEP %d/%d" % [draft.title(), draft.step + 1,
-		CustomClubDraft.STEPS.size()]
-	_save.disabled = not ok
-	_save.modulate.a = 1.0 if ok else 0.45
+	var names := draft.steps()
+	_build_rail(names.size())
+	var count: int = draft.check()["errors"].size()
+	_save.disabled = count > 0
+	_save.modulate.a = 1.0 if count == 0 else 0.45
 	_prev.disabled = draft.step == 0
-	_next.disabled = draft.step == CustomClubDraft.STEPS.size() - 1
+	_next.disabled = draft.step == names.size() - 1
 	for i in range(rail.size()):
 		var issues: int = draft.errors_for(i).size() if i < rail.size() - 1 else 0
-		(rail[i] as SegmentButton).setup("%d %s%s" % [i + 1, CustomClubDraft.STEPS[i],
+		(rail[i] as SegmentButton).setup("%d %s%s" % [i + 1, names[i],
 			" !" if issues > 0 else ""], i == draft.step)
+	_status.text = "OK — ready to save" if count == 0 else "%d to fix before saving" % count
+	_status.add_theme_color_override("font_color", UiTheme.color(&"live" if count == 0
+		else &"danger"))
+	_paint_pane()
+	form.show_rows(_rows())
+	settle(viewport)
+
+
+func _rows() -> Array:
+	return CustomClubSteps.rows(draft)
+
+
+func _title_text(names: Array) -> String:
+	return "%s  ·  STEP %d/%d" % [draft.title(), draft.step + 1, names.size()]
+
+
+func _paint_pane() -> void:
 	_crest.show_club(draft.club)
 	var colours: Dictionary = draft.club.get("colours", {})
 	var primary := Color.from_string(str(colours.get("primary", "")), Color("#c8102e"))
@@ -147,12 +180,6 @@ func refresh(viewport: Vector2 = Vector2.ZERO) -> void:
 	var keeper := Color.from_string(str(colours.get("gk", "")), Color("#1f7a4c"))
 	_home.show_kit(primary, shorts, str(colours.get("pattern", "solid")))
 	_keeper.show_kit(keeper, Kits.ink(keeper))
-	var count: int = draft.check()["errors"].size()
-	_status.text = "OK — ready to save" if count == 0 else "%d to fix before saving" % count
-	_status.add_theme_color_override("font_color", UiTheme.color(&"live" if count == 0
-		else &"danger"))
-	form.show_rows(CustomClubSteps.rows(draft))
-	settle(viewport)
 
 
 func wide_layout() -> bool:
@@ -163,19 +190,24 @@ func settle(viewport: Vector2 = Vector2.ZERO) -> void:
 	var vp: Vector2 = viewport if viewport.x > 0.0 and viewport.y > 0.0 else get_viewport_rect().size
 	size = vp
 	position = Vector2.ZERO
-	var narrow: bool = vp.x < 560.0
-	var top_w: float = 104.0 if narrow else 116.0
-	var save_w: float = 132.0 if narrow else 150.0
+	var narrow: bool = vp.x < NARROW_H
+	_back.set_compact(narrow)
+	_save.set_compact(narrow)
+	_back.add_theme_font_size_override("font_size", 12 if narrow else 13)
+	_save.add_theme_font_size_override("font_size", 12 if narrow else 13)
+	var top_w: float = maxf(44.0 if narrow else 116.0, _back.get_combined_minimum_size().x)
+	var save_w: float = maxf(44.0 if narrow else 150.0, _save.get_combined_minimum_size().x)
 	_place(_back, Vector2(EDGE, 12.0), Vector2(top_w, ROW_H))
 	_place(_save, Vector2(vp.x - EDGE - save_w, 12.0), Vector2(save_w, ROW_H))
-	_title.add_theme_font_size_override("font_size", 14 if narrow else 20)
+	_title.add_theme_font_size_override("font_size", 12 if narrow else 20)
+	_title.text = _title_text(draft.steps())
 	_place(_title, Vector2(EDGE + top_w + GAP, 12.0), Vector2(maxf(vp.x - 2.0 * EDGE - top_w
 		- save_w - 2.0 * GAP, 1.0), ROW_H))
 	var rail_y := 12.0 + ROW_H + GAP
 	_place(_rail_box, Vector2(EDGE, rail_y), Vector2(vp.x - 2.0 * EDGE, ROW_H))
 	_lay_rail()
 	var foot_y := vp.y - 12.0 - ROW_H
-	var nav_w: float = 140.0 if narrow else 170.0
+	var nav_w: float = minf(140.0 if narrow else 170.0, maxf((vp.x - 2.0 * EDGE - GAP) * 0.5, 1.0))
 	_place(_prev, Vector2(EDGE, foot_y), Vector2(nav_w, ROW_H))
 	_place(_next, Vector2(vp.x - EDGE - nav_w, foot_y), Vector2(nav_w, ROW_H))
 	var top := rail_y + ROW_H + 12.0
@@ -186,42 +218,50 @@ func settle(viewport: Vector2 = Vector2.ZERO) -> void:
 func _lay_content(vp: Vector2, top: float, bottom: float) -> void:
 	if wide_layout():
 		_pane.visible = true
-		(_pane.get_node("HomeCap") as Control).visible = true
-		(_pane.get_node("KeeperCap") as Control).visible = true
 		var pane_x := vp.x - EDGE - PANE_W
 		_place(_pane, Vector2(pane_x, top), Vector2(PANE_W, maxf(bottom - top, 1.0)))
 		var avail := pane_x - 2.0 * EDGE
 		var form_w := minf(avail, FORM_MAX)
 		_place(form, Vector2(EDGE + (avail - form_w) * 0.5, top),
 			Vector2(form_w, maxf(bottom - top, 1.0)))
-		_place(_crest, Vector2((PANE_W - 112.0) * 0.5, 20.0), Vector2(112.0, 128.0))
-		_place(_home, Vector2(PANE_W * 0.5 - 104.0, 168.0), Vector2(96.0, 108.0))
-		_place(_keeper, Vector2(PANE_W * 0.5 + 8.0, 168.0), Vector2(96.0, 108.0))
-		_place(_pane.get_node("HomeCap") as Control, Vector2(PANE_W * 0.5 - 104.0, 280.0),
-			Vector2(96.0, 20.0))
-		_place(_pane.get_node("KeeperCap") as Control, Vector2(PANE_W * 0.5 + 8.0, 280.0),
-			Vector2(96.0, 20.0))
-		_place(_status, Vector2(12.0, 308.0), Vector2(PANE_W - 24.0, 48.0))
+		_lay_pane(true)
 	else:
-		var strip: bool = draft != null and draft.step <= 1
+		var strip := _strip_shown()
 		_pane.visible = strip
-		(_pane.get_node("HomeCap") as Control).visible = false
-		(_pane.get_node("KeeperCap") as Control).visible = false
 		var form_top := top
 		if strip:
-			_place(_pane, Vector2(EDGE, top), Vector2(vp.x - 2.0 * EDGE, STRIP_H))
-			_place(_crest, Vector2(12.0, 12.0), Vector2(56.0, 64.0))
-			_place(_home, Vector2(80.0, 12.0), Vector2(56.0, 64.0))
-			_place(_keeper, Vector2(144.0, 12.0), Vector2(56.0, 64.0))
-			_place(_status, Vector2(212.0, 12.0), Vector2(maxf(vp.x - 2.0 * EDGE - 224.0, 1.0),
-				64.0))
-			form_top = top + STRIP_H + GAP
+			_place(_pane, Vector2(EDGE, top), Vector2(vp.x - 2.0 * EDGE, strip_h))
+			_lay_pane(false)
+			form_top = top + strip_h + GAP
 		var form_w := minf(vp.x - 2.0 * EDGE, FORM_MAX)
 		_place(form, Vector2((vp.x - form_w) * 0.5, form_top), Vector2(form_w,
 			maxf(bottom - form_top, 1.0)))
 	var pad: float = 12.0 if wide_layout() else 6.0
 	_place(_sheet, form.position - Vector2(pad, pad), form.size + Vector2(pad, pad) * 2.0)
 	form.settle()
+
+
+func _strip_shown() -> bool:
+	return draft != null and draft.step <= 1
+
+
+func _lay_pane(wide: bool) -> void:
+	(_pane.get_node("HomeCap") as Control).visible = wide
+	(_pane.get_node("KeeperCap") as Control).visible = wide
+	if not wide:
+		_place(_crest, Vector2(12.0, 12.0), Vector2(56.0, 64.0))
+		_place(_home, Vector2(80.0, 12.0), Vector2(56.0, 64.0))
+		_place(_keeper, Vector2(144.0, 12.0), Vector2(56.0, 64.0))
+		_place(_status, Vector2(212.0, 12.0), Vector2(maxf(_pane.size.x - 224.0, 1.0), 64.0))
+		return
+	_place(_crest, Vector2((PANE_W - 112.0) * 0.5, 20.0), Vector2(112.0, 128.0))
+	_place(_home, Vector2(PANE_W * 0.5 - 104.0, 168.0), Vector2(96.0, 108.0))
+	_place(_keeper, Vector2(PANE_W * 0.5 + 8.0, 168.0), Vector2(96.0, 108.0))
+	_place(_pane.get_node("HomeCap") as Control, Vector2(PANE_W * 0.5 - 104.0, 280.0),
+		Vector2(96.0, 20.0))
+	_place(_pane.get_node("KeeperCap") as Control, Vector2(PANE_W * 0.5 + 8.0, 280.0),
+		Vector2(96.0, 20.0))
+	_place(_status, Vector2(12.0, 308.0), Vector2(PANE_W - 24.0, 48.0))
 
 
 func _lay_rail() -> void:

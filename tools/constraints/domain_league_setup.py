@@ -6,7 +6,8 @@
 the shipped region records and every plant override, so the cascade rule is
 proved against the data rather than only declared. Custom club plants patch the
 shipped ``data/custom_club_example.json`` and must break C-SETUP-06; placement,
-excision and load plants carry their own cases for C-SETUP-08..10.
+excision and load plants carry their own cases for C-SETUP-08..10. Custom
+competition plants patch ``data/custom_competition_example.json`` for C-SETUP-11.
 """
 
 from __future__ import annotations
@@ -20,13 +21,15 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import custom_competition_proof  # noqa: E402
 from constraints_registry import ROOT, main_for  # noqa: E402
 
 REGIONS_PATH = ROOT / "data" / "league_regions.json"
 PLANTS_PATH = ROOT / "data" / "league_setup_plants.json"
-TIERS_PATH = ROOT / "scripts" / "data" / "league_tiers.gd"
+TIERS_PATH = ROOT / "scripts" / "data" / "league_pyramid_links.gd"
 SEED_PATH = ROOT / "data" / "pl_seed.sqlite"
 EXAMPLE_PATH = ROOT / "data" / "custom_club_example.json"
+COMPETITION_PATH = ROOT / "data" / "custom_competition_example.json"
 FORMATIONS_PATH = ROOT / "scripts" / "data" / "formations.gd"
 RATINGS_PATH = ROOT / "data" / "fc_ratings.json"
 STATURES_PATH = ROOT / "data" / "custom_club_statures.json"
@@ -41,7 +44,7 @@ TIERS_RE = re.compile(r'"([^"]+)"\s*:\s*\[([^\]]*)\]')
 
 def chains() -> dict[str, list[str]]:
     source = TIERS_PATH.read_text(encoding="utf-8")
-    start = source.index("const TIERS")
+    start = source.index("const BUILT_IN")
     block = source[start:source.index("}", start)]
     out: dict[str, list[str]] = {}
     for country, body in TIERS_RE.findall(block):
@@ -274,11 +277,50 @@ def excision_problems(state: dict) -> list[str]:
     return problems
 
 
+BANNED_TABLES = (
+    "season_stat",
+    "career_stat",
+    "table_row",
+    "fixture",
+    "sim_player_stat",
+    "sim_club_stat",
+)
+BANNED_META = ("snapshot_date", "source", "ratings_source")
+
+
+def save_isolation_problems(state: dict) -> list[str]:
+    tag = "C-SETUP-12"
+    problems: list[str] = []
+    for table in state.get("tables", []):
+        if str(table) in BANNED_TABLES:
+            problems.append(f"{tag}: the save still holds {table}")
+    for key in state.get("meta", []):
+        if str(key) in BANNED_META:
+            problems.append(f"{tag}: the save still keeps metadata key {key}")
+    return problems
+
+
+def valuation_case_problems(case: dict) -> list[str]:
+    tag = "C-SETUP-12"
+    stats = case.get("stats") if isinstance(case.get("stats"), dict) else {}
+    matches = int(stats.get("matches", stats.get("apps", 0)))
+    problems: list[str] = []
+    if case.get("bound", True) and "sim_apps" in case and matches != int(case["sim_apps"]):
+        problems.append(
+            f"{tag}: valuation form reads {matches} matches for {case['sim_apps']} "
+            "simulated appearances")
+    return problems
+
+
 def load_problems(cases: list) -> list[str]:
+    """C-SETUP-10 club loads and C-SETUP-14 custom competition loads."""
     tag = "C-SETUP-10"
     problems: list[str] = []
     for case in cases:
         entry = case.get("entry", {})
+        if "custom_competition_id" in entry or case.get("kind") == "competition":
+            problems.extend(competition_load_problems([case]))
+            continue
         read = case.get("read", {})
         club = read.get("club") if isinstance(read.get("club"), dict) else {}
         name = str(entry.get("club_name", ""))
@@ -296,6 +338,175 @@ def load_problems(cases: list) -> list[str]:
     return problems
 
 
+def competition_load_problems(cases: list) -> list[str]:
+    tag = "C-SETUP-14"
+    problems: list[str] = []
+    for case in cases:
+        entry = case.get("entry", {})
+        read = case.get("read", {})
+        comp = read.get("competition") if isinstance(read.get("competition"), dict) else {}
+        name = str(entry.get("competition_name", ""))
+        want = "clean"
+        if not read.get("ok") or comp.get("id") != entry.get("custom_competition_id"):
+            want = "blocked"
+        elif read.get("fingerprint") != entry.get("fingerprint"):
+            want = "drift"
+        if case.get("verdict") != want:
+            problems.append(
+                f"{tag}: {name} loaded as {case.get('verdict')}, should be {want}")
+        if case.get("mutated"):
+            problems.append(f"{tag}: loading {name} changed the save")
+        if want == "blocked" and name not in str(case.get("message", "")):
+            problems.append(f"{tag}: the blocked load does not name {name}")
+    return problems
+
+
+def _resolved_chains(links: list) -> dict[str, list[str]]:
+    table = {country: list(ids) for country, ids in chains().items()}
+    active = set()
+    parent_of: dict[str, str] = {}
+    attach: list[dict] = []
+    replaced: set[str] = set()
+    for link in links:
+        if not isinstance(link, dict):
+            continue
+        cid = str(link.get("competition_id", ""))
+        active.add(cid)
+        mode = str(link.get("mode", ""))
+        if mode == "replace_tier":
+            target = str(link.get("replaces", ""))
+            replaced.add(target)
+            for ids in table.values():
+                if target in ids:
+                    ids[ids.index(target)] = cid
+        elif mode == "attach_below":
+            parent_of[cid] = str(link.get("parent", ""))
+            attach.append(link)
+        elif mode == "standalone":
+            table[cid] = [cid]
+            parent_of[cid] = ""
+    while attach:
+        progress = False
+        for link in list(attach):
+            parent = str(link.get("parent", ""))
+            found = None
+            for ids in table.values():
+                if parent in ids:
+                    found = ids
+                    break
+            if found is None:
+                continue
+            attach.remove(link)
+            progress = True
+            if found and found[-1] == parent:
+                found.append(str(link.get("competition_id", "")))
+        if not progress:
+            break
+    return table, parent_of, replaced, active
+
+
+def dynamic_install_problems(case: dict) -> list[str]:
+    tag = "C-SETUP-13"
+    problems: list[str] = []
+    links = case.get("links") if isinstance(case.get("links"), list) else []
+    attach: dict[str, str] = {}
+    replace: dict[str, str] = {}
+    for link in links:
+        if not isinstance(link, dict):
+            continue
+        cid = str(link.get("competition_id", ""))
+        mode = str(link.get("mode", ""))
+        if mode == "replace_tier":
+            target = str(link.get("replaces", ""))
+            if target in replace and replace[target] != cid:
+                problems.append(
+                    f"{tag}: {replace[target]} and {cid} both replace {target}")
+            replace[target] = cid
+        elif mode == "attach_below":
+            parent = str(link.get("parent", ""))
+            if parent in attach and attach[parent] != cid:
+                problems.append(
+                    f"{tag}: {attach[parent]} and {cid} both attach below {parent}")
+            attach[parent] = cid
+    for parent, cid in attach.items():
+        if parent in replace:
+            problems.append(
+                f"{tag}: {cid} attaches below {parent} but {replace[parent]} replaces it")
+    for cid in [str(link.get("competition_id", "")) for link in links
+                if isinstance(link, dict)]:
+        parent = next((str(link.get("parent", "")) for link in links
+                       if isinstance(link, dict)
+                       and str(link.get("competition_id", "")) == cid), "")
+        seen = {cid}
+        cursor = parent
+        while cursor:
+            if cursor in seen:
+                problems.append(f"{tag}: the custom pyramid loops through {cursor}")
+                break
+            seen.add(cursor)
+            cursor = next((str(link.get("parent", "")) for link in links
+                           if isinstance(link, dict)
+                           and str(link.get("competition_id", "")) == cursor), "")
+    table, _parents, _replaced, _active = _resolved_chains(links)
+    active = set(str(x) for x in (case.get("shipped") or [])) | set(
+        str(link.get("competition_id", "")) for link in links if isinstance(link, dict))
+    rules = case.get("rules") if isinstance(case.get("rules"), dict) else {}
+    for ids in table.values():
+        for top, bottom in zip(ids, ids[1:]):
+            if top not in active or bottom not in active:
+                continue
+            if not (top.startswith("custom:") or bottom.startswith("custom:")):
+                continue
+            up = int((rules.get(bottom) or {}).get("promotion_places", 0))
+            down = int((rules.get(top) or {}).get("relegation_places", 0))
+            if up != down:
+                problems.append(
+                    f"{tag}: {bottom} promotes {up} but {top} relegates {down}")
+    claims: dict[str, str] = {}
+    for row in case.get("clubs") or []:
+        if not isinstance(row, dict) or str(row.get("mode", "claim")) != "claim":
+            continue
+        club_id = str(row.get("club_id", ""))
+        cid = str(row.get("competition_id", ""))
+        if club_id in claims:
+            problems.append(
+                f"{tag}: {club_id} is claimed by {claims[club_id]} and {cid}")
+        claims[club_id] = cid
+    used: dict[str, str] = {}
+    for row in case.get("custom_clubs") or []:
+        if not isinstance(row, dict):
+            continue
+        club_id = str(row.get("custom_club_id", ""))
+        if not club_id:
+            continue
+        if club_id in used:
+            problems.append(f"{tag}: custom club {club_id} is used twice")
+        used[club_id] = str(row.get("competition_id", ""))
+    for row in case.get("placements") or []:
+        if not isinstance(row, dict):
+            continue
+        club_id = str(row.get("custom_club_id", ""))
+        if not club_id:
+            continue
+        if club_id in used:
+            problems.append(
+                f"{tag}: custom club {club_id} is used by {used[club_id]} and a placement")
+        used[club_id] = "a placement"
+    rollover = case.get("rollover") if isinstance(case.get("rollover"), dict) else {}
+    before = rollover.get("before") if isinstance(rollover.get("before"), dict) else {}
+    after = rollover.get("after") if isinstance(rollover.get("after"), dict) else {}
+    for cid, count in before.items():
+        if cid not in after:
+            problems.append(f"{tag}: {cid} left the active world at rollover")
+        elif int(after[cid]) != int(count):
+            problems.append(
+                f"{tag}: {cid} changed from {count} to {after[cid]} clubs at rollover")
+    for cid in after:
+        if cid not in before:
+            problems.append(f"{tag}: {cid} entered the active world at rollover")
+    return problems
+
+
 def club_plant_problems(spec: dict, example: dict) -> list[str]:
     doc = patched(example, spec.get("patch", []))
     return custom_club_problems(doc, str(spec.get("file", example.get("id", ""))))
@@ -309,6 +520,9 @@ def prove(path: Path = PLANTS_PATH) -> int:
     problems.extend(region_problems(regions(), seed))
     example = json.loads(EXAMPLE_PATH.read_text(encoding="utf-8"))
     problems.extend(custom_club_problems(example, str(example.get("id", ""))))
+    competition = custom_competition_proof.load_example(COMPETITION_PATH)
+    table = chains()
+    problems.extend(custom_competition_proof.plant_problems({}, competition, table, patched))
     span = seeded_capacity()
     shipped_levels = json.loads(STATURES_PATH.read_text(encoding="utf-8")).get("levels", [])
     problems.extend(stature_problems(shipped_levels, span))
@@ -337,6 +551,18 @@ def prove(path: Path = PLANTS_PATH) -> int:
         if "excision" in overrides:
             found.extend(excision_problems(overrides["excision"]))
         found.extend(load_problems(overrides.get("load_cases", [])))
+        found.extend(competition_load_problems(
+            overrides.get("competition_load_cases", [])))
+        if "custom_install" in overrides:
+            found.extend(dynamic_install_problems(overrides["custom_install"]))
+        if "save_isolation" in overrides:
+            found.extend(save_isolation_problems(overrides["save_isolation"]))
+        for case in overrides.get("valuation_cases", []):
+            found.extend(valuation_case_problems(case))
+
+        if "custom_competition" in overrides:
+            found.extend(custom_competition_proof.plant_problems(
+                overrides["custom_competition"], competition, table, patched))
         caught = sorted({problem.split(":")[0] for problem in found})
         expected = sorted({str(raw) for raw in plant.get("expected", [])})
         if plant.get("miss"):

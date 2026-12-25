@@ -24,6 +24,18 @@ static func default_code() -> String:
 	return str(MarketRules.section("currency").get("default", "GBP"))
 
 
+static func ordered_codes() -> Array:
+	var out: Array = []
+	var fallback := default_code()
+	if currencies().has(fallback):
+		out.append(fallback)
+	for key in rates().keys():
+		var code := str(key)
+		if not out.has(code):
+			out.append(code)
+	return out
+
+
 static func code_of(currency: String = "") -> String:
 	var wanted := currency if currency != "" else Prefs.load_currency()
 	return wanted if currencies().has(wanted) else default_code()

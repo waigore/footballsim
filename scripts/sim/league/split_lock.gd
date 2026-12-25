@@ -87,6 +87,11 @@ static func apply_bands(season: LeagueSeason, spec: Dictionary, sizes: Dictionar
 	var lock := next_lock(season, spec, sizes)
 	if lock.is_empty():
 		return false
+	return install_bands(season, spec, sizes, lock, legs, fallback)
+
+
+static func install_bands(season: LeagueSeason, spec: Dictionary, sizes: Dictionary,
+		lock: Dictionary, legs: int, fallback: String) -> bool:
 	var home_of := pair_home_counts(str(spec["competition_id"]), int(spec["after"]))
 	var host := func(a: String, b: String) -> String: return post_home(a, b, home_of)
 	var bands: Array = []

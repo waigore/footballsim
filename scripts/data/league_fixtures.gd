@@ -41,9 +41,11 @@ func install(fixtures: Array, competition_id: String, set_clock: bool = true) ->
 	)
 	if not CompetitionRules.is_cup(competition_id):
 		PLDatabase.execute(
-			"INSERT INTO league_table (club_id, competition_id, season_index) "
-			+ "SELECT id, competition_id, ? FROM club WHERE competition_id = ?;",
-			[season_index, competition_id])
+			"INSERT OR IGNORE INTO league_table (club_id, competition_id, season_index) "
+			+ "SELECT id, ?, ? FROM (SELECT id FROM club WHERE competition_id = ? "
+			+ "UNION SELECT member_id AS id FROM competition_member WHERE competition_id = ? "
+			+ "AND member_kind = 'club' AND role = 'member');",
+			[competition_id, season_index, competition_id, competition_id])
 	if set_clock:
 		save.set_date(str(fixtures[0]["kickoff"]))
 		save.set_matchday(int(fixtures[0]["matchday"]))

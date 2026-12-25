@@ -6,6 +6,8 @@ const TOP := LeagueChrome.HEADER
 
 const BAR := LeagueChrome.BAR_H
 
+const BOTTOM_PAD := 24.0
+
 const STICKY_KINDS := ["head", "eu_head", "rules_head"]
 
 var scroll := 0.0
@@ -118,7 +120,8 @@ func set_sheet(items: Array, vp: Vector2, reset: bool, bar: float = -1.0) -> Arr
 		var rect: Rect2 = item["rect"]
 		bottom = maxf(bottom, rect.end.y)
 		right = maxf(right, rect.end.x)
-	content_height = bottom - TOP
+	var raw := bottom - TOP
+	content_height = raw + (BOTTOM_PAD if raw > size.y else 0.0)
 	content_width = right + 24.0
 	scroll_to(scroll)
 	hscroll_to(hscroll)

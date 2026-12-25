@@ -3,28 +3,14 @@ extends RefCounted
 
 
 static func open(screen: Object) -> void:
-	if screen.season == null or screen.season.save == null:
-		return
-	var active := LeagueConmebol.active_ids(screen.season.save)
-	if active.is_empty():
-		return
-	screen.state.europe = {"comp": "", "tab": "", "round": ""}
-	LeagueDoors.go(screen, LeagueScreen.MODE_CONMEBOL)
-	screen.refresh()
+	LeagueContinentalDoors.open(screen,
+		LeagueConmebol.active_ids(LeagueContinentalDoors.save_of(screen)),
+		LeagueScreen.MODE_CONMEBOL)
 
 
 static func open_stage(screen: Object, competition_id: String) -> void:
-	if competition_id == "":
-		return
-	screen.state.europe["comp"] = competition_id
-	LeagueDoors.go(screen, LeagueScreen.MODE_CONMEBOL_STAGE)
-	screen.refresh()
+	LeagueContinentalDoors.open_stage(screen, competition_id, LeagueScreen.MODE_CONMEBOL_STAGE)
 
 
 static func press(screen: Object, id: String) -> bool:
-	if id.begins_with("conmebol:comp:"):
-		open_stage(screen, id.substr(14))
-		return true
-	if id.begins_with("conmebol:tab:"):
-		return true
-	return false
+	return LeagueContinentalDoors.press(screen, id, "conmebol:", LeagueScreen.MODE_CONMEBOL_STAGE, false)

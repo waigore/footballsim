@@ -2,6 +2,25 @@ class_name ReserveBTeams
 extends RefCounted
 
 
+const POR_META := "por_dropped"
+const POR_LABEL := "SENIOR ENTERED THE TIER"
+const BEL_META := "bel_dropped"
+const BEL_LABEL := "SENIOR ARRIVES"
+const GRE_META := "gre_dropped"
+const GRE_LABEL := "SENIOR ENTERED THE TIER"
+const CZE_META := "cze_dropped"
+const CZE_LABEL := "SENIOR ENTERED THE TIER"
+const AUT_META := "aut_dropped"
+const AUT_LABEL := "SENIOR ENTERED THE TIER"
+const DROP_PROBES := [
+	{"meta": POR_META, "label": POR_LABEL},
+	{"meta": BEL_META, "label": BEL_LABEL},
+	{"meta": GRE_META, "label": GRE_LABEL},
+	{"meta": CZE_META, "label": CZE_LABEL},
+	{"meta": AUT_META, "label": AUT_LABEL},
+]
+
+
 static func is_filial(club_id: String) -> bool:
 	return str(PLRepository.shared().club(club_id).get("reserve_of", "")) != ""
 
@@ -23,6 +42,14 @@ static func dropped(save: LeagueSave, club_id: String, meta_key: String) -> bool
 static func reason(save: LeagueSave, club_id: String, meta_key: String,
 		label: String) -> String:
 	return label if dropped(save, club_id, meta_key) else ""
+
+
+static func reason_any(save: LeagueSave, club_id: String) -> String:
+	for probe in DROP_PROBES:
+		var found := reason(save, club_id, str(probe["meta"]), str(probe["label"]))
+		if found != "":
+			return found
+	return ""
 
 
 static func clashes(actives: Array, second: String, label: String) -> Array:
@@ -74,18 +101,14 @@ static func resolve(season: LeagueSeason, second: String, meta_key: String,
 
 static func _to_lower_tier(club_id: String, second: String, lower_cup: String,
 		lower_tier: int) -> void:
-	PLDatabase.execute(
-		"DELETE FROM competition_member WHERE member_kind = 'club' AND member_id = ?;",
-		[club_id])
+	LeagueMembership.clear_club(club_id)
 	if lower_cup == "":
 		PLDatabase.execute("UPDATE club SET stub = 1 WHERE id = ?;", [club_id])
 		return
 	PLDatabase.execute(
 		"UPDATE club SET competition_id = ?, stub = 1, tier = ? WHERE id = ?;",
 		[lower_cup, lower_tier, club_id])
-	PLDatabase.execute(
-		"INSERT OR REPLACE INTO competition_member (competition_id, member_kind, member_id, role) "
-		+ "VALUES (?, 'club', ?, 'R1');", [lower_cup, club_id])
+	LeagueMembership.add_roles([[lower_cup, club_id, "R1"]])
 
 
 static func _refill(season: LeagueSeason, second: String, lower_cup: String,
@@ -156,9 +179,7 @@ static func _fold(text: String) -> String:
 
 
 static func _promote(club_id: String, senior: String, second: String) -> void:
-	PLDatabase.execute(
-		"DELETE FROM competition_member WHERE member_kind = 'club' AND member_id = ?;",
-		[club_id])
+	LeagueMembership.clear_club(club_id)
 	if senior != "":
 		PLDatabase.execute(
 			"UPDATE club SET competition_id = ?, stub = 0, tier = 0, reserve_of = ? WHERE id = ?;",

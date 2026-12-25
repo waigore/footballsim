@@ -3,6 +3,7 @@ extends RefCounted
 
 
 const CONMEBOL_COMPETITIONS := ["LIB", "SUD", "REC"]
+const AFC_COMPETITIONS := ["ACLE", "ACL2"]
 const CUP_ONLY := ["LIE"]
 const EXCLUDED := ["RUS"]
 
@@ -23,6 +24,8 @@ static func _read(season: LeagueSeason, target_id: String) -> Dictionary:
 		return continental_uefa(season, target)
 	if CONMEBOL_COMPETITIONS.has(target):
 		return continental_conmebol(season, target)
+	if AFC_COMPETITIONS.has(target):
+		return continental_afc(season, target)
 	if target.length() == 3:
 		return association(season, target)
 	return {"ok": false, "target": target, "reason": "unknown_target"}
@@ -127,6 +130,24 @@ static func continental_conmebol(season: LeagueSeason, competition_id: String) -
 		"structure": _conmebol_shape(competition_id),
 		"places": {}, "special": CompetitionProjectionConmebol.notes(season, competition_id),
 		"continental": {}, "conmebol": {}, "rounds": rounds, "banners": [], "lines": [],
+	}
+
+
+static func continental_afc(season: LeagueSeason, competition_id: String) -> Dictionary:
+	return {
+		"ok": true, "kind": "continental", "target": competition_id,
+		"title": str(CompetitionProjectionAfcContinental.LABELS.get(competition_id,
+			competition_id)),
+		"subtitle": "AFC",
+		"status": "active" if CompetitionProjectionAfcContinental.runs(season) else "off",
+		"points": {"win": 3, "draw": 1},
+		"tiebreakers": CompetitionProjectionTiebreakers.DEFAULT,
+		"structure": CompetitionProjectionAfcContinental.shape(competition_id),
+		"places": {},
+		"special": CompetitionProjectionAfcContinental.notes(season, competition_id),
+		"continental": {}, "conmebol": {},
+		"rounds": CompetitionProjectionAfcContinental.rounds(competition_id),
+		"banners": [], "lines": [],
 	}
 
 

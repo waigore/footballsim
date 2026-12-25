@@ -3,19 +3,35 @@ extends RefCounted
 
 const SPLIT_META := {"SPL": "spl_split_lock", "GSL": "slg_split_lock", "CZ1": "cz1_split_lock",
 	"ABL": "abl_split_lock", "KL1": "kl1_split_lock"}
+const RULES_META := "split_lock_"
+
+
+static func meta_of(competition_id: String) -> String:
+	return str(SPLIT_META.get(competition_id, RULES_META + competition_id.to_lower()))
 
 
 static func apply_points(save: LeagueSave, acc: Dictionary) -> void:
 	if save == null:
 		return
-	var parsed: Variant = JSON.parse_string(str(save.meta.get("slg_split_lock", "{}")))
+	_add_points(acc, save.meta.get("slg_split_lock", "{}"), "GSL")
+	for key in save.meta.keys():
+		if str(key).begins_with(RULES_META):
+			_add_points(acc, save.meta[key], "")
+
+
+static func _add_points(acc: Dictionary, raw: Variant, competition_id: String) -> void:
+	if str(raw) == "":
+		return
+	var parsed: Variant = JSON.parse_string(str(raw))
 	if not (parsed is Dictionary):
 		return
+	var cid := competition_id if competition_id != "" \
+		else str((parsed as Dictionary).get("competition_id", ""))
 	var deltas: Variant = (parsed as Dictionary).get("pts_delta", {})
 	if not (deltas is Dictionary):
 		return
 	for club_id in (deltas as Dictionary).keys():
-		var key := "%s|GSL" % str(club_id)
+		var key := "%s|%s" % [str(club_id), cid]
 		if not acc.has(key):
 			continue
 		var row: Dictionary = acc[key]
@@ -23,9 +39,9 @@ static func apply_points(save: LeagueSave, acc: Dictionary) -> void:
 
 
 static func lock_of(save: LeagueSave, competition_id: String) -> Dictionary:
-	if save == null or not SPLIT_META.has(competition_id):
+	if save == null or competition_id == "":
 		return {}
-	var raw := str(save.meta.get(SPLIT_META[competition_id], ""))
+	var raw := str(save.meta.get(meta_of(competition_id), ""))
 	if raw == "":
 		return {}
 	var parsed: Variant = JSON.parse_string(raw)

@@ -146,8 +146,43 @@ static func relaxed(clubs: Array, assoc: Dictionary, rng: RandomNumberGenerator,
 				day.append({"home": home, "away": b if home_a else a})
 			days.append(day)
 		if days.size() == count:
-			return days
+			return balance(days) if count % 2 == 0 else days
 	return []
+
+
+static func balance(days: Array) -> Array:
+	var edges: Array = []
+	var adjacent := {}
+	for d in range(days.size()):
+		for m in range((days[d] as Array).size()):
+			var fixture: Dictionary = days[d][m]
+			var e := edges.size()
+			edges.append([d, m, str(fixture["home"]), str(fixture["away"])])
+			for club in [str(fixture["home"]), str(fixture["away"])]:
+				if not adjacent.has(club):
+					adjacent[club] = []
+				(adjacent[club] as Array).append(e)
+	var used := {}
+	var cursor := {}
+	for start in adjacent.keys():
+		var stack: Array = [str(start)]
+		while not stack.is_empty():
+			var at := str(stack[stack.size() - 1])
+			var list: Array = adjacent[at]
+			var i := int(cursor.get(at, 0))
+			while i < list.size() and used.has(int(list[i])):
+				i += 1
+			cursor[at] = i
+			if i >= list.size():
+				stack.pop_back()
+				continue
+			var e := int(list[i])
+			used[e] = true
+			var edge: Array = edges[e]
+			var other := str(edge[3]) if str(edge[2]) == at else str(edge[2])
+			days[int(edge[0])][int(edge[1])] = {"home": at, "away": other}
+			stack.append(other)
+	return days
 
 
 static func _match(order: Array, used: Dictionary, met: Dictionary, assoc: Dictionary,

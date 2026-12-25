@@ -17,8 +17,11 @@ func relayout() -> void:
 		shell.settings.settle(vp)
 	if shell.clubs != null and shell.clubs.is_open():
 		shell.clubs.settle(vp)
-	if shell.wizard != null and shell.wizard.is_open():
-		shell.wizard.settle(vp)
+	if shell.comps != null and shell.comps.is_open():
+		shell.comps.settle(vp)
+	for editor in [shell.wizard, shell.comp_wizard]:
+		if editor != null and editor.is_open():
+			editor.settle(vp)
 	if shell.confirm != null and shell.screen == AppShell.SCREEN_CONFIRM:
 		shell.confirm.settle(vp)
 
@@ -40,8 +43,11 @@ func _open_menu(has_match_now: bool, has_season_now: bool) -> void:
 		shell.settings.close()
 	if shell.clubs != null:
 		shell.clubs.close()
-	if shell.wizard != null:
-		shell.wizard.close()
+	if shell.comps != null:
+		shell.comps.close()
+	for editor in [shell.wizard, shell.comp_wizard]:
+		if editor != null:
+			editor.close()
 	if shell.menu != null:
 		shell.menu.show_menu(has_match_now, shell.volume, shell.touch, shell.design_vp(), has_season_now)
 	if shell.music != null:
@@ -67,12 +73,14 @@ func _open_settings() -> void:
 	shell.volume = Prefs.load_bgm(shell.prefs_path)
 	shell.hud_visible = Prefs.load_hud(shell.prefs_path)
 	shell.match_mode = Prefs.load_mode(shell.prefs_path)
+	shell.currency = Prefs.load_currency(shell.prefs_path)
 	if shell.music != null:
 		shell.music.play_menu()
 	shell.visible = true
 	if shell.settings != null:
 		shell.settings.open(
-			shell.volume, shell.hud_visible, shell.match_mode, shell.touch, shell.design_vp()
+			shell.volume, shell.hud_visible, shell.match_mode, shell.currency, shell.touch,
+			shell.design_vp()
 		)
 	shell.queue_redraw()
 	shell.screen_changed.emit()
@@ -83,6 +91,7 @@ func show_settings() -> void:
 		shell.settings.volume = shell.volume
 		shell.settings.hud_on = shell.hud_visible
 		shell.settings.match_mode = shell.match_mode
+		shell.settings.currency = shell.currency
 		shell.settings.show_values()
 		shell.settings.settle(shell.design_vp())
 
@@ -156,6 +165,9 @@ func on_confirmed() -> void:
 	if shell.state.confirm_action == CustomClubsFlow.CONFIRM_ACTION:
 		shell.clubs_flow.on_confirmed()
 		return
+	if shell.state.confirm_action == CustomCompetitionsFlow.COMPETITION_ACTION:
+		shell.comps_flow.on_confirmed()
+		return
 	if shell.state.confirm_action == "new_league":
 		shell.state.confirm_action = "quit"
 		close(true)
@@ -184,8 +196,11 @@ func close(keep_music: bool = false) -> void:
 		shell.settings.close()
 	if shell.clubs != null:
 		shell.clubs.close()
-	if shell.wizard != null:
-		shell.wizard.close()
+	if shell.comps != null:
+		shell.comps.close()
+	for editor in [shell.wizard, shell.comp_wizard]:
+		if editor != null:
+			editor.close()
 	if shell.confirm != null:
 		shell.confirm.close()
 	if shell.music != null and not keep_music:
@@ -198,6 +213,9 @@ func cancel_confirm() -> void:
 		return
 	if shell.state.confirm_action == CustomClubsFlow.CONFIRM_ACTION:
 		shell.clubs_flow.on_cancelled()
+		return
+	if shell.state.confirm_action == CustomCompetitionsFlow.COMPETITION_ACTION:
+		shell.comps_flow.on_cancelled()
 		return
 	shell.prev_screen = (
 		AppShell.SCREEN_NONE if shell.prev_screen == AppShell.SCREEN_CONFIRM else shell.prev_screen
@@ -235,5 +253,17 @@ func set_match_mode(mode: String) -> void:
 		return
 	Prefs.save_mode(shell.state.match_mode, shell.prefs_path)
 	shell.match_mode_changed.emit(shell.state.match_mode)
+	show_settings()
+	shell.queue_redraw()
+
+
+func set_currency(code: String) -> void:
+	if not MarketCurrency.currencies().has(code):
+		return
+	var before: String = shell.state.currency
+	shell.state.set_currency(code)
+	if shell.state.currency == before:
+		return
+	Prefs.save_currency(shell.state.currency, shell.prefs_path)
 	show_settings()
 	shell.queue_redraw()

@@ -272,7 +272,7 @@ func _assert_not_weaker(desktop: Array, handheld: Array, label: String) -> void:
 func _settings_ids(vp: Vector2) -> Array:
 	var sheet := SettingsScreen.new()
 	add_child(sheet)
-	sheet.open(0.7, true, Prefs.DEFAULT_MODE, vp != DESKTOP, vp)
+	sheet.open(0.7, true, Prefs.DEFAULT_MODE, Prefs.DEFAULT_CURRENCY, vp != DESKTOP, vp)
 	var ids: Array = []
 	for id in ["minus", "plus", "track", "hud", "back"]:
 		assert_gt(sheet.button_at(sheet.rect_for(id).get_center()).length(), 0,
@@ -284,6 +284,12 @@ func _settings_ids(vp: Vector2) -> Array:
 		assert_true(sid.begins_with("mode:"), "settings mode segment empty at %s" % vp)
 		if not ids.has(sid):
 			ids.append(sid)
+	for code in MarketCurrency.ordered_codes():
+		var cid: String = "currency:%s" % str(code)
+		var hit: String = sheet.button_at(sheet.rect_for(cid).get_center())
+		assert_eq(hit, cid, "settings currency door %s missed at %s" % [code, vp])
+		if not ids.has(hit):
+			ids.append(hit)
 	sheet.queue_free()
 	return ids
 
@@ -337,6 +343,9 @@ func test_settings_intents_match_across_viewports() -> void:
 	assert_eq(Prefs.MODES.size(), 3, "match-view modes drifted")
 	for mode in Prefs.MODES:
 		assert_true(desk.has("mode:%s" % mode), "desktop settings lost mode %s" % mode)
+	for code in MarketCurrency.ordered_codes():
+		assert_true(desk.has("currency:%s" % str(code)),
+			"desktop settings lost currency %s" % str(code))
 	for vp in [PHONE, PORTRAIT, TABLET]:
 		_assert_not_weaker(desk, _settings_ids(vp), "settings@%s" % vp)
 
@@ -433,8 +442,8 @@ func load_season() -> void:
 	game.menus.open_menu()
 
 
-func test_a_cold_start_keeps_the_six_door_menu() -> void:
-	assert_eq(MenuLayout.door_ids(false, false).size(), 6, "a cold start changed its door count")
+func test_a_cold_start_keeps_the_seven_door_menu() -> void:
+	assert_eq(MenuLayout.door_ids(false, false).size(), 7, "a cold start changed its door count")
 	assert_eq(MenuLayout.primary_id(false, false), "start", "a cold start lost Start Sim's gold")
 	assert_eq(door("resume_season").size.x, 0.0, "a cold-start menu offered a resume door")
 	assert_gt(door("start").size.x, 0.0, "the start door is missing")
@@ -446,7 +455,7 @@ func test_a_loaded_season_adds_the_resume_door() -> void:
 	assert_true(game.menus.shell.has_season, "the shell does not know a season waits")
 	var ids := MenuLayout.door_ids(false, true)
 	assert_eq(str(ids[0]), "resume_season", "Resume Season is not the leading door")
-	assert_eq(ids.size(), 7, "a season-waiting menu lost a door")
+	assert_eq(ids.size(), 8, "a season-waiting menu lost a door")
 	var r := door("resume_season")
 	assert_gt(r.size.x, 0.0, "the season-waiting menu has no Resume Season door")
 	assert_gte(r.size.y, MenuLayout.DOOR_MIN, "the Resume Season door is under the tap floor")
@@ -474,7 +483,7 @@ func test_a_waiting_match_keeps_gold_and_the_season_sits_one_row_under() -> void
 	game.match_started = true
 	game.menus.open_menu()
 	var ids := MenuLayout.door_ids(true, true)
-	assert_eq(ids.size(), 8, "a match and a season lost a door")
+	assert_eq(ids.size(), 9, "a match and a season lost a door")
 	assert_eq(str(ids[0]), "resume", "a waiting match lost its gold door")
 	assert_eq(str(ids[1]), "resume_season", "Resume Season is not one row under Resume Match")
 	assert_eq(MenuLayout.primary_id(true, true), "resume", "the match lost the gold door to the season")
@@ -492,14 +501,14 @@ func test_a_waiting_match_keeps_gold_and_the_season_sits_one_row_under() -> void
 	game.match_started = false
 
 
-func test_eight_doors_stay_on_every_handset() -> void:
+func test_nine_doors_stay_on_every_handset() -> void:
 	var bold: Font = UiChrome.fonts()["bold"]
 	for size in [Vector2(1600, 900), Vector2(1280, 800), Vector2(1024, 600),
 			Vector2(913, 411), Vector2(800, 480), Vector2(640, 360), Vector2(640, 300),
 			Vector2(411, 914), Vector2(375, 812)]:
 		var sheet := MenuLayout.layout(size, true, true, bold)
 		var doors: Array = sheet["doors"]
-		assert_eq(doors.size(), 8, "a door went missing at %s" % size)
+		assert_eq(doors.size(), 9, "a door went missing at %s" % size)
 		var top := 1e9
 		for i in range(doors.size()):
 			var r: Rect2 = doors[i]["rect"]

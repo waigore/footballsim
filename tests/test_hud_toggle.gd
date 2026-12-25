@@ -173,7 +173,7 @@ func test_the_settings_switch_reads_and_writes_the_same_pref() -> void:
 
 func test_the_settings_card_holds_both_rows() -> void:
 	for vp in [Vector2(1600, 900), Vector2(913, 411)]:
-		game.menus.shell.settings.open(0.7, true, Prefs.DEFAULT_MODE, vp.y < 620.0, vp)
+		game.menus.shell.settings.open(0.7, true, Prefs.DEFAULT_MODE, Prefs.DEFAULT_CURRENCY, vp.y < 620.0, vp)
 		var sheet = game.menus.shell.settings
 		var card: Rect2 = sheet.rect_for("card")
 		assert_true(card.encloses(sheet.rect_for("hud")), "the HUD switch left the card at %s" % vp)

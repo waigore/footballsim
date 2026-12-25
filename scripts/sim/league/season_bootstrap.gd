@@ -4,19 +4,27 @@ extends RefCounted
 
 static func create(name: String, rules: Dictionary, seed: int = 0,
 		competitions: Array = ["PL"], status: String = "in_progress",
-		placements: Array = []) -> LeagueSave:
+		placements: Array = [], custom_competitions: Array = []) -> LeagueSave:
 	var save := LeagueSaveBoot.create(name, rules, seed, competitions, status)
 	if save == null:
 		# gd-tools: no cover start
 		return null
 		# gd-tools: no cover end
 	LeagueSave.current = save
+	var installed := CustomCompetitionInstall.apply(save, custom_competitions, rules)
+	if not bool(installed.get("ok", false)):
+		LeagueSave.last_error = "custom competitions could not be installed: %s" % str(
+			installed.get("error", ""))
+		LeagueSaveBoot.discard(save.path)
+		return null
 	var placed := CustomClubRewrite.apply(save, placements)
 	if not bool(placed.get("ok", false)):
 		LeagueSave.last_error = "custom clubs could not be placed: %s" % str(placed.get("error", ""))
 		LeagueSaveBoot.discard(save.path)
 		return null
-	var seeded := seed_save(save, placed.get("plan", []))
+	var plan: Array = (installed.get("plan", []) as Array).duplicate()
+	plan.append_array(placed.get("plan", []))
+	var seeded := seed_save(save, plan)
 	if not bool(seeded.get("ok", false)):
 		# gd-tools: no cover start
 		LeagueSave.last_error = str(seeded.get("error", "the market could not be seeded"))
@@ -33,7 +41,10 @@ static func seed_save(save: LeagueSave, plan: Array = []) -> Dictionary:
 		# gd-tools: no cover start
 		return {"ok": false, "error": "the contracts could not be written"}
 		# gd-tools: no cover end
+	var actives: Array = save.actives.duplicate()
+	save.actives.append_array(CustomCompetitionInstall.installed_cup_ids(save))
 	var money := MarketFinance.bootstrap(save)
+	save.actives = actives
 	if not bool(money.get("ok", false)):
 		# gd-tools: no cover start
 		return {"ok": false, "error": "the club finances could not be written"}

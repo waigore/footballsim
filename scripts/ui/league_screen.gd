@@ -39,6 +39,8 @@ const MODE_EUROPE_DRAW := LeagueModes.MODE_EUROPE_DRAW
 
 const MODE_CONMEBOL := LeagueModes.MODE_CONMEBOL
 const MODE_CONMEBOL_STAGE := LeagueModes.MODE_CONMEBOL_STAGE
+const MODE_AFC := "afc"
+const MODE_AFC_STAGE := "afc_stage"
 
 const MODE_CUPS := LeagueModes.MODE_CUPS
 const MODE_CUP := LeagueModes.MODE_CUP
@@ -168,6 +170,8 @@ func _process(delta: float) -> void:
 		overlay.queue_redraw()
 	if visible and pages != null:
 		LeagueCupDoors.tick(self, delta)
+	if visible and input != null and input.watch_confirm_open():
+		input.watch_confirm.set_mouse(mouse)
 	overwrite.sync()
 
 func design_vp() -> Vector2:

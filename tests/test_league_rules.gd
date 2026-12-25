@@ -16,6 +16,7 @@ func after_all() -> void:
 	TestScratch.release(CACHE_DIR)
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.invalidate_caches()
+	TestCustomCompetitionFixture.teardown()
 
 
 func test_the_v1_template_is_this_league() -> void:
@@ -603,7 +604,7 @@ func test_the_clean_seed_regions_read_europe_first_and_in_authored_order() -> vo
 	assert_eq(LeagueRegions.countries_in("europe"),
 		["England", "Spain", "Germany", "Italy", "Netherlands", "France", "Portugal",
 			"Belgium", "Scotland", "Turkey", "Greece", "Czechia", "Norway",
-			"Austria", "Poland", "Sweden"],
+			"Austria", "Poland", "Sweden", "Denmark"],
 		"Europe's countries are not in the authored order")
 	assert_eq(LeagueRegions.label("europe"), "Europe", "the region lost its label")
 	assert_eq(LeagueTiers.chain("Turkey"), ["TSL", "TL1"], "the Turkish chain is wrong")
@@ -620,6 +621,16 @@ func test_the_clean_seed_regions_read_europe_first_and_in_authored_order() -> vo
 	assert_eq(LeagueTiers.chain("Austria"), ["ABL", "AL2"], "the Austrian chain is wrong")
 	assert_eq(LeagueTiers.above("AL2"), "ABL", "the tier above the 2. Liga is wrong")
 	assert_eq(LeagueTiers.below("ABL"), "AL2", "the tier below the Bundesliga is wrong")
+	assert_eq(LeagueTiers.chain("Denmark"), ["DSL", "DSL2"], "the Danish chain is wrong")
+	assert_eq(LeagueTiers.above("DSL2"), "DSL", "the tier above Betinia Liga is wrong")
+	var dsl := LeagueRules.template("DSL")
+	assert_eq(int(dsl["split_after"]), 22, "the Superliga template lost its MD 22 split")
+	assert_eq(dsl["split_bands"], [6, 6], "the Superliga template is not two bands of six")
+	assert_eq(dsl["tiebreak_order"], ["points", "gd", "gf", "away_gf", "name"],
+		"the Superliga template tiebreak chain moved")
+	var dsl2 := LeagueRules.template("DSL2")
+	assert_eq(int(dsl2["promotion_places"]), 2, "the Betinia Liga template promotes two")
+	assert_eq(int(dsl2["floor_places"]), 2, "the Betinia Liga template lost its closed floor")
 	var continental := LeagueRegions.continental("europe")
 	assert_eq(str(continental.get("id", "")), "UEFA", "Europe carries no continental control")
 	assert_eq(str(continental.get("label", "")), "UEFA CLUB COMPETITIONS (2026/27)",
@@ -752,11 +763,35 @@ func test_zero_nations_is_a_breach_not_a_default() -> void:
 
 func test_the_clean_registry_reads_three_predicates() -> void:
 	var counts := LeagueSetupConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 10, "the registry should hold ten predicates")
-	assert_eq(int(counts["checked"]), 10, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 14, "the registry should hold fourteen predicates")
+	assert_eq(int(counts["checked"]), 14, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(LeagueSetupConstraints.checked_ids().size(), 10,
+	assert_eq(LeagueSetupConstraints.checked_ids().size(), 14,
 		"every tiered predicate needs a check")
+
+
+func test_save_isolation_proves_table_meta_and_form_leaks() -> void:
+	var clean := LeagueSetupConstraints.scan("save_isolation", {
+		"save_isolation": {"tables": ["player", "club"], "meta": ["season_label"]},
+		"valuation_cases": [
+			{"bound": true, "sim_apps": 0, "pos": "ST", "stats": {}, "expected_mult": 1.0},
+			{"bound": true, "sim_apps": 2, "pos": "ST",
+				"stats": {"matches": 2, "apps": 2, "goals": 1, "assists": 1}},
+			{"bound": false, "pos": "ST", "stats": {"matches": 11}},
+		],
+	})
+	assert_true(bool(clean.get("ok", false)), str(clean))
+	var table_leak := LeagueSetupConstraints.scan("save_isolation",
+		{"save_isolation": {"tables": ["fixture"], "meta": []}})
+	assert_has(_ids(table_leak), "C-SETUP-12", "a snapshot table leak was not caught")
+	var meta_leak := LeagueSetupConstraints.scan("save_isolation",
+		{"save_isolation": {"tables": [], "meta": ["snapshot_date"]}})
+	assert_has(_ids(meta_leak), "C-SETUP-12", "a snapshot metadata leak was not caught")
+	var form_leak := LeagueSetupConstraints.scan("save_isolation", {
+		"valuation_cases": [{"bound": true, "sim_apps": 0, "pos": "ST",
+			"stats": {"matches": 11, "apps": 11, "goals": 5, "assists": 2}}],
+	})
+	assert_has(_ids(form_leak), "C-SETUP-12", "a real-world form leak was not caught")
 
 
 func test_the_corpus_matches_the_registry() -> void:
@@ -798,6 +833,11 @@ func test_each_plant_override_raises_its_named_predicates() -> void:
 					"cups": overrides.get("cups", [])})))
 		if overrides.has("custom_club"):
 			found.append_array(_club_plant_ids(overrides["custom_club"]))
+		if overrides.has("custom_competition"):
+			found.append_array(_competition_plant_ids(overrides["custom_competition"]))
+		if overrides.has("custom_install"):
+			found.append_array(_ids(LeagueSetupConstraints.scan("custom_competition",
+				{"custom_install_cases": [overrides["custom_install"]]})))
 		if overrides.has("statures"):
 			found.append_array(_stature_plant_ids(overrides["statures"]))
 		var cases := {}
@@ -806,6 +846,13 @@ func test_each_plant_override_raises_its_named_predicates() -> void:
 				cases[key] = overrides[key]
 		if not cases.is_empty():
 			found.append_array(_ids(LeagueSetupConstraints.scan("custom_club", cases)))
+		if overrides.has("save_isolation") or overrides.has("valuation_cases"):
+			var iso := {}
+			if overrides.has("save_isolation"):
+				iso["save_isolation"] = overrides["save_isolation"]
+			if overrides.has("valuation_cases"):
+				iso["valuation_cases"] = overrides["valuation_cases"]
+			found.append_array(_ids(LeagueSetupConstraints.scan("save_isolation", iso)))
 		found = Array(found).duplicate()
 		var unique: Array = []
 		for raw_id in found:
@@ -838,9 +885,28 @@ func _stature_plant_ids(levels: Array) -> Array:
 
 
 func _club_plant_ids(spec: Dictionary) -> Array:
-	var doc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(
+	var doc := _patched("res://data/custom_club_example.json", spec.get("patch", []))
+	var file := str(spec.get("file", doc.get("id", ""))) + ".json"
+	return _ids(LeagueSetupConstraints.scan("custom_club",
+		{"custom_clubs": [{"file": file, "doc": doc}]}))
+
+
+func _competition_plant_ids(spec: Dictionary) -> Array:
+	var example := "res://data/custom_competition_example.json"
+	var files: Array = [{"file": str(spec.get("file", "")) + ".json",
+		"doc": _patched(example, spec.get("patch", []))}]
+	for other in spec.get("others", []):
+		files.append({"file": str((other as Dictionary).get("file", "")) + ".json",
+			"doc": _patched(example, (other as Dictionary).get("patch", []))})
+	var club: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(
 		"res://data/custom_club_example.json"))
-	for step in spec.get("patch", []):
+	return _ids(LeagueSetupConstraints.scan("custom_competition",
+		{"custom_competitions": files, "custom_club_ids": {str(club["id"]): true}}))
+
+
+func _patched(path_name: String, patch: Array) -> Dictionary:
+	var doc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path_name))
+	for step in patch:
 		var path: Array = (step as Dictionary).get("path", [])
 		var target: Variant = doc
 		for key in path.slice(0, path.size() - 1):
@@ -855,9 +921,7 @@ func _club_plant_ids(spec: Dictionary) -> Array:
 			(target as Dictionary).erase(last)
 		else:
 			target[last] = step.get("value")
-	var file := str(spec.get("file", doc.get("id", ""))) + ".json"
-	return _ids(LeagueSetupConstraints.scan("custom_club",
-		{"custom_clubs": [{"file": file, "doc": doc}]}))
+	return doc
 
 
 func test_the_regions_file_loads_by_authority_not_dictionary_order() -> void:
@@ -873,3 +937,102 @@ func test_the_regions_file_loads_by_authority_not_dictionary_order() -> void:
 func test_the_season_order_reads_the_tier_graph() -> void:
 	assert_eq(LeagueSeasonCore.COMPETITION_ORDER, LeagueTiers.order(),
 		"the season's fixture order and the tier graph disagree")
+
+
+func test_an_attached_custom_league_installs_into_a_new_save() -> void:
+	TestCustomCompetitionFixture.setup()
+	assert_eq(CustomCompetitionCatalog.internal_id(str(TestCustomCompetitionFixture.example["id"])),
+		TestCustomCompetitionFixture.custom_id, "the internal id rule drifted")
+	assert_true(CustomCompetitionInstall.participant_custom_clubs(null).is_empty(),
+		"a null save carries participant clubs")
+	var r: Dictionary = TestCustomCompetitionFixture.attached_case()
+	assert_true(bool(r.get("created", false)), str(r.get("error", "")))
+	if not bool(r.get("created", false)):
+		return
+	assert_true(bool(r.get("active", false)), "the custom league is not active")
+	assert_eq(str(r.get("above", "")), "NL", "the custom league did not attach below NL")
+	assert_eq(int(r.get("table_size", 0)), 6, "the custom league did not install six clubs")
+	assert_eq(str(r.get("name", "")), "Border League", "the custom name is missing")
+	assert_eq(str(r.get("short", "")), "BDL", "the custom code is missing")
+	assert_eq(int(r.get("installed_count", 0)), 1,
+		"the save did not record the custom competition")
+	assert_eq(str(r.get("installed_id", "")), str(TestCustomCompetitionFixture.example["id"]),
+		"the installed id drifted")
+	assert_eq(int(r.get("club_entry_count", 0)), 1,
+		"the referenced custom club was not recorded")
+	assert_eq((r.get("missing_clubs", []) as Array).size(), 0,
+		"an installed club row is missing")
+	assert_true(bool(r.get("referenced_save", false)),
+		"the save catalog does not list the referencing save")
+	assert_true(bool(r.get("referenced_comp", false)),
+		"the competition catalog does not list the referencing save")
+
+
+func test_a_standalone_league_adds_dual_membership_without_claim() -> void:
+	TestCustomCompetitionFixture.setup()
+	var r: Dictionary = TestCustomCompetitionFixture.standalone_case()
+	assert_true(bool(r.get("created", false)), str(r.get("error", "")))
+	if not bool(r.get("created", false)):
+		return
+	assert_eq(int(r.get("members", 0)), 6, "the standalone league lost its members")
+	assert_eq(int(r.get("table_size", 0)), 6, "the standalone table is not six clubs")
+	assert_true(bool(r.get("shipped_ok", false)), "an existing club lost its shipped membership")
+	assert_true(bool(r.get("listed_ok", false)), "an existing club is not in the standalone league")
+
+
+func test_a_custom_cup_and_supercup_draw_their_rounds() -> void:
+	TestCustomCompetitionFixture.setup()
+	var r: Dictionary = TestCustomCompetitionFixture.cups_case()
+	assert_true(bool(r.get("created", false)), str(r.get("error", "")))
+	if not bool(r.get("created", false)):
+		return
+	assert_true(bool(r.get("cup_active", false)), "the custom cup is not active")
+	assert_true(bool(r.get("super_active", false)), "the custom supercup is not active")
+	assert_true(bool(r.get("has_round", false)), "the custom cup drew no first round")
+	assert_eq(int(r.get("tie_count", 0)), 4, "the custom cup is not four ties")
+	assert_eq(int(r.get("entrants", 0)), 8, "the custom cup lost its entrants")
+	assert_eq(int(r.get("super_ties", 0)), 1, "the custom supercup is not one final")
+	assert_eq(int(r.get("installed_count", 0)), 2,
+		"the cup save did not record both competitions")
+	assert_eq((r.get("no_row", []) as Array).size(), 0, "a cup club lost its row")
+	assert_eq((r.get("no_finance", []) as Array).size(), 0, "a cup club has no finance row")
+	assert_eq((r.get("unseated", []) as Array).size(), 0, "a cup club has no seated manager")
+
+
+func test_a_tier_replacement_excises_clubs_refills_cups_and_clamps() -> void:
+	TestCustomCompetitionFixture.setup()
+	var r: Dictionary = TestCustomCompetitionFixture.replacement_case()
+	assert_true(bool(r.get("created", false)), str(r.get("error", "")))
+	if not bool(r.get("created", false)):
+		return
+	assert_true(bool(r.get("active", false)), "the replacement league is not active")
+	assert_true(bool(r.get("old_inactive", false)), "the replaced tier stayed active")
+	assert_eq(str(r.get("above", "")), "SA", "the replacement did not sit under Serie A")
+	assert_eq(int(r.get("excised_count", 0)), 5, "the replacement did not excise five clubs")
+	assert_true(bool(r.get("excised_gone", false)), "an excised club stayed in the save")
+	assert_eq((r.get("missing_pool", []) as Array).size(), 0,
+		"a replacement club missed the Coppa pool")
+	assert_eq((r.get("stale_pool", []) as Array).size(), 0, "an excised club stayed in the pool")
+	assert_eq(int(r.get("pr", 0)), 8, "the Coppa PR pool changed size")
+	assert_eq(int(r.get("r1", 0)), 28, "the Coppa R1 pool changed size")
+	assert_eq(int(r.get("r16", 0)), 8, "the Coppa R16 pool changed size")
+	assert_gte(int(r.get("couplings", 0)), 1, "no coupling was recorded")
+	assert_eq(int(r.get("sa_relegation", 0)), 2, "Serie A did not clamp to the smaller count")
+	assert_eq(int(r.get("custom_promotion", 0)), 2,
+		"the custom league did not clamp to the smaller count")
+
+
+func test_a_custom_league_promotes_and_relegates_across_the_boundary() -> void:
+	TestCustomCompetitionFixture.setup()
+	var r: Dictionary = TestCustomCompetitionFixture.rollover_case()
+	assert_true(bool(r.get("created", false)), str(r.get("error", "")))
+	if not bool(r.get("created", false)):
+		return
+	assert_true(bool(r.get("up_ok", false)),
+		"a custom club did not move up into the National League")
+	assert_true(bool(r.get("down_ok", false)),
+		"a National League club did not drop into the custom league")
+	assert_eq(int(r.get("bottom_after", 0)), int(r.get("bottom_before", -1)),
+		"the custom league changed size")
+	assert_eq(int(r.get("top_after", 0)), int(r.get("top_before", -1)),
+		"the National League changed size")

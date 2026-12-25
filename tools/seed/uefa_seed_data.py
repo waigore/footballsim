@@ -200,6 +200,15 @@ ACCESS = {
         "UEL": {"Q3MP": [("cup", "PP")]},
         "UECL": {"Q2MP": [("place", 3), ("place", 4)]},
     },
+    # Denmark at frozen rank 16 (DR-20261223-01): 1st to UCL Q2 champions path,
+    # the DBU Pokalen winner to UEL Q2 and 2nd plus the Superliga European
+    # play-off winner to UECL Q2 main path -- the `playoff` slot kind, as in the
+    # Netherlands and Austria.
+    "DEN": {
+        "UCL": {"Q2CH": [("place", 1)]},
+        "UEL": {"Q2": [("cup", "DBP")]},
+        "UECL": {"Q2MP": [("place", 2), ("playoff", "UECL")]},
+    },
     # Sweden at frozen rank 20 (#2364): 1st to UCL Q2 champions path,
     # the Svenska Cupen winner to UEL Q2 and 2nd plus 3rd to UECL Q2 main path.
     "SWE": {
@@ -214,7 +223,7 @@ ACCESS = {
 ASSOCIATION_LEAGUE = {"ENG": "PL", "ESP": "LL", "GER": "BL", "ITA": "SA", "NED": "ER",
                       "FRA": "FL", "POR": "LP1", "BEL": "JP", "SCO": "SPL",
                       "TUR": "TSL", "GRE": "GSL", "CZE": "CZ1",
-                      "AUT": "ABL", "NOR": "ELS", "POL": "EKS", "SWE": "ASV"}
+                      "AUT": "ABL", "NOR": "ELS", "POL": "EKS", "DEN": "DSL", "SWE": "ASV"}
 
 ## Clubs that already ship in a domestic tier, keyed by the name the UEFA entrant
 ## list uses where it differs from the seed.

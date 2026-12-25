@@ -69,6 +69,10 @@ static func _default_target(screen: Object, save: LeagueSave) -> String:
 		for cid in LeagueConmebol.IDS:
 			if save != null and LeagueConmebol.active_ids(save).has(str(cid)):
 				return str(cid)
+	if screen.mode == screen.MODE_AFC or screen.mode == screen.MODE_AFC_STAGE:
+		for cid in LeagueAfc.IDS:
+			if save != null and LeagueAfc.active_ids(save).has(str(cid)):
+				return str(cid)
 	if save != null and not save.actives.is_empty():
 		return str(save.actives[0])
 	return "PL"

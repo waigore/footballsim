@@ -83,7 +83,7 @@ func test_every_shipped_league_describes_its_rules() -> void:
 		var points: Dictionary = described.get("points", {})
 		assert_eq(int(points.get("win", 0)), 3, "%s does not pay three" % str(competition_id))
 		seen += 1
-	assert_eq(seen, 54, "the shipped league set changed shape")
+	assert_eq(seen, 58, "the shipped league set changed shape")
 
 
 func test_the_domestic_table_names_a_destination_for_every_club() -> void:
@@ -383,12 +383,32 @@ func test_the_shared_acl_two_pass_down_follows_the_cup_state() -> void:
 		"a top-three winner did not pass ACL Two down")
 	assert_eq(CompetitionProjectionAsia.pass_down(order.slice(0, 3), 3, false, ""), "",
 		"a short table invented an ACL Two club")
-	assert_eq(CompetitionProjectionJapan.two_holder(order, 3, true, "c9"),
-		CompetitionProjectionAsia.pass_down(order, 3, true, "c9"),
-		"Japan does not read the shared pass-down")
-	assert_eq(CompetitionProjectionKorea.acl_two_club(order, 3, true, "c9"),
-		CompetitionProjectionAsia.pass_down(order, 3, true, "c9"),
-		"Korea does not read the shared pass-down")
+
+
+func test_asian_projection_dispatch_reads_one_owner() -> void:
+	assert_true(CompetitionProjectionAsia.applies("ALM"), "Australia does not dispatch via Asia")
+	assert_true(CompetitionProjectionAsia.applies("J1L"), "Japan does not dispatch via Asia")
+	assert_true(CompetitionProjectionAsia.applies("KL1"), "Korea does not dispatch via Asia")
+	assert_false(CompetitionProjectionAsia.applies("PL"), "a European league dispatches via Asia")
+	var rows: Array = []
+	for i in range(8):
+		rows.append({"club_id": "c%d" % (i + 1)})
+	var japan := CompetitionProjectionAsia.entries(null, "J1L", rows)
+	var korea := CompetitionProjectionAsia.entries(null, "KL1", rows)
+	assert_eq(japan, CompetitionProjectionJapan.entries(null, rows),
+		"the Asia dispatch diverged from Japan's entries")
+	assert_eq(korea, CompetitionProjectionKorea.entries(null, rows),
+		"the Asia dispatch diverged from Korea's entries")
+	assert_eq(CompetitionProjectionAsia.notes(null, "J1L", rows),
+		CompetitionProjectionJapan.notes(null, rows),
+		"the Asia dispatch diverged from Japan's notes")
+	assert_eq(CompetitionProjectionAsia.entries(null, "PL", rows), {},
+		"an unowned league returned Asia entries")
+	assert_eq(CompetitionProjectionAsia.places(null, "PL", rows), [],
+		"an unowned league returned Asia places")
+	assert_eq(CompetitionProjectionAsia.places(null, "KL1", rows),
+		CompetitionProjectionAsia.listed(korea, rows),
+		"the Asia places did not use the shared listing")
 
 
 func test_the_projection_cup_helpers_guard_a_missing_season() -> void:

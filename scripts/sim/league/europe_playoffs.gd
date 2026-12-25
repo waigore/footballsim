@@ -6,6 +6,8 @@ const BY_ISO := {
 	"NED": {"league": "ER", "payload": "europe_playoff", "cup": "_europe_playoff_winner"},
 	"AUT": {"league": "ABL", "payload": AustrianEuropePlayoff.KEY,
 		"cup": "_europe_playoff_winner_aut"},
+	"DEN": {"league": "DSL", "payload": DanishEuropePlayoff.KEY,
+		"cup": "_europe_playoff_winner_den"},
 }
 const SOURCE := "ECL PLAY-OFF WINNER"
 

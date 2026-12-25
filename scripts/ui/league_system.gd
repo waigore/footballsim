@@ -19,24 +19,37 @@ var hints := DateHints.new()
 
 var board := SystemBoard.new()
 
+static func row_h() -> float:
+	return ChromeRhythm.stack_pitch(ROW_H, ChromeRhythm.INSET_Y, UiTheme.bold(),
+		SystemBoard.ROW_LABEL_SIZE, SystemBoard.ROW_HINT_SIZE)
+
+
 func layout(vp: Vector2, view: Dictionary) -> Array:
 	var items: Array = []
 	var w := minf(560.0, vp.x - 48.0)
 	var x := (vp.x - w) * 0.5
 	var y := HEADER + 26.0
+	var bold := UiTheme.bold()
+	var action_h := row_h()
 	if bool(view.get("naming", false)):
+		var caption_room: float = maxf(12.0,
+			ChromeRhythm.box_h(bold, SystemBoard.FIELD_CAPTION_SIZE) + SystemBoard.FIELD_CAPTION_DROP)
+		var field_h: float = ChromeRhythm.pitch(40.0, bold, SystemBoard.FIELD_SIZE,
+			ChromeRhythm.INSET_Y * 2.0)
+		var btn_h: float = ChromeRhythm.pitch(ROW_H, bold, SystemBoard.DOOR_SIZE,
+			ChromeRhythm.INSET_Y * 2.0)
 		items.append({"id": "sys:name", "kind": "field", "label": "SAVE NAME",
-			"rect": Rect2(x, y + 12.0, w, 40.0), "value": str(view.get("save_name", ""))})
-		y += 76.0
+			"rect": Rect2(x, y + caption_room, w, field_h), "value": str(view.get("save_name", ""))})
+		y += caption_room + field_h + 24.0
 		items.append({"id": "sys:commit", "kind": "button", "label": "SAVE", "primary": true,
-			"rect": Rect2(x, y, w * 0.48, ROW_H)})
+			"rect": Rect2(x, y, w * 0.48, btn_h)})
 		items.append({"id": "sys:cancel", "kind": "button", "label": "CANCEL",
-			"rect": Rect2(x + w * 0.52, y, w * 0.48, ROW_H)})
-		y += ROW_H + 18.0
+			"rect": Rect2(x + w * 0.52, y, w * 0.48, btn_h)})
+		y += btn_h + 18.0
 	for action in ACTIONS:
 		items.append({"id": str(action["id"]), "kind": "row", "label": str(action["label"]),
-			"hint": str(action["hint"]), "rect": Rect2(x, y, w, ROW_H)})
-		y += ROW_H + ROW_GAP
+			"hint": str(action["hint"]), "rect": Rect2(x, y, w, action_h)})
+		y += action_h + ROW_GAP
 
 	items.append({"id": "back", "kind": "button", "label": "BACK", "pinned": true,
 		"rect": LeagueExtra.back_rect(bool(view.get("touch", false)))})

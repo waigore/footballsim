@@ -619,6 +619,111 @@
    "alloy": {
     "broken": "korea_cup_outsider"
    }
+  },
+  {
+   "name": "pyramid_link_refused",
+   "expected": [
+    "C-GEOM-24"
+   ],
+   "scope": "pyramid",
+   "sql": [
+    {
+     "sql": "UPDATE competition SET rules = json_set(rules, '$.link', json('{\"mode\": \"attach_below\", \"parent\": \"PL\"}')) WHERE id = 'CH';"
+    }
+   ],
+   "alloy": {
+    "broken": "pyramid_link_double_seat"
+   }
+  },
+  {
+   "name": "spain_pyramid_unbalanced",
+   "expected": [
+    "C-GEOM-09"
+   ],
+   "scope": "pyramid",
+   "sql": [
+    {
+     "sql": "UPDATE league_rules SET relegation_places = relegation_places + 1 WHERE competition_id = 'LL2';"
+    }
+   ],
+   "alloy": {
+    "broken": "spain_unbalanced"
+   }
+  },
+  {
+   "name": "rules_split_cross_band",
+   "expected": [
+    "C-GEOM-25"
+   ],
+   "scope": "split",
+   "sql": [
+    {
+     "sql": "INSERT OR REPLACE INTO league_fixture (id, competition_id, matchday, kickoff, kickoff_time, home_club_id, away_club_id, status, watched, suggested, stage, leg, season_index) SELECT 'csp-plant-cross', 'CSP', 23, '2027-01-09', '', json_extract(value, '$.band1[0]'), json_extract(value, '$.band3[0]'), 'pending', 0, 0, '', 0, 0 FROM save_meta WHERE key = 'split_lock_csp';"
+    }
+   ],
+   "alloy": {
+    "broken": "rules_split_cross_band"
+   }
+  },
+  {
+   "name": "rules_split_bad_carry",
+   "expected": [
+    "C-GEOM-25"
+   ],
+   "scope": "split",
+   "sql": [
+    {
+     "sql": "UPDATE save_meta SET value = json_set(value, '$.pts_delta', json('{\"ghost\": -5}')) WHERE key = 'split_lock_csp';"
+    }
+   ],
+   "alloy": {
+    "broken": "rules_split_bad_carry"
+   }
+  },
+  {
+   "name": "sourced_cup_outsider",
+   "expected": [
+    "C-GEOM-26"
+   ],
+   "scope": "cup",
+   "sql": [
+    {
+     "sql": "INSERT OR REPLACE INTO competition_member (competition_id, member_kind, member_id, role) SELECT 'CSC', 'club', id, 'R1' FROM club WHERE competition_id = 'PL' AND stub = 0 ORDER BY id LIMIT 1;"
+    }
+   ],
+   "alloy": {
+    "broken": "sourced_cup_outsider"
+   }
+  },
+  {
+   "name": "danish_cup_r2_same_league",
+   "expected": [
+    "C-GEOM-27"
+   ],
+   "scope": "cup",
+   "sql": [
+    {
+     "sql": "INSERT OR REPLACE INTO cup_tie (competition_id, round_id, tie_index, home_club_id, away_club_id, winner_club_id, home_goals, away_goals, pens_home, pens_away, extra_time, season_index) SELECT 'DBP', 'R2', 0, a.id, b.id, '', 0, 0, -1, -1, 0, 0 FROM (SELECT id FROM club WHERE competition_id = 'DSL' AND stub = 0 ORDER BY id LIMIT 1) a, (SELECT id FROM club WHERE competition_id = 'DSL' AND stub = 0 ORDER BY id LIMIT 1 OFFSET 1) b;"
+    }
+   ]
+  },
+  {
+   "name": "danish_cup_qf_wrong_winner",
+   "expected": [
+    "C-GEOM-27"
+   ],
+   "scope": "cup",
+   "sql": [
+    {
+     "sql": "INSERT OR REPLACE INTO league_fixture (id, competition_id, matchday, kickoff, kickoff_time, home_club_id, away_club_id, status, watched, suggested, stage, leg, season_index) SELECT 'cup-DBP-QF-00-1', 'DBP', 4, '2027-02-10', '15:00', a.id, b.id, 'played', 0, 0, 'QF', 1, 0 FROM (SELECT id FROM club WHERE competition_id = 'DSL' AND stub = 0 ORDER BY id LIMIT 1) a, (SELECT id FROM club WHERE competition_id = 'DSL' AND stub = 0 ORDER BY id LIMIT 1 OFFSET 1) b;"
+    },
+    {
+     "sql": "INSERT OR REPLACE INTO league_fixture (id, competition_id, matchday, kickoff, kickoff_time, home_club_id, away_club_id, status, watched, suggested, stage, leg, season_index) SELECT 'cup-DBP-QF-00-2', 'DBP', 4, '2027-02-17', '15:00', b.id, a.id, 'played', 0, 0, 'QF', 2, 0 FROM (SELECT id FROM club WHERE competition_id = 'DSL' AND stub = 0 ORDER BY id LIMIT 1) a, (SELECT id FROM club WHERE competition_id = 'DSL' AND stub = 0 ORDER BY id LIMIT 1 OFFSET 1) b;"
+    },
+    {
+     "sql": "INSERT OR REPLACE INTO cup_tie (competition_id, round_id, tie_index, home_club_id, away_club_id, winner_club_id, home_goals, away_goals, pens_home, pens_away, extra_time, season_index) SELECT 'DBP', 'QF', 0, a.id, b.id, b.id, 3, 1, -1, -1, 0, 0 FROM (SELECT id FROM club WHERE competition_id = 'DSL' AND stub = 0 ORDER BY id LIMIT 1) a, (SELECT id FROM club WHERE competition_id = 'DSL' AND stub = 0 ORDER BY id LIMIT 1 OFFSET 1) b;"
+    }
+   ]
   }
  ]
 }

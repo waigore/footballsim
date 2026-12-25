@@ -21,9 +21,6 @@ static var ROUTES := {
 	"promote:": func(screen: Object, rest: String) -> bool:
 		ask_promote(screen, rest)
 		return true,
-	"currency:": func(screen: Object, rest: String) -> bool:
-		screen.sync.set_currency(rest)
-		return true,
 	"crumb:": func(screen: Object, rest: String) -> bool:
 		screen.state.truncate_to(int(rest))
 		return true,
