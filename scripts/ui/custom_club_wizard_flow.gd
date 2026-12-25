@@ -78,6 +78,8 @@ func press(id: String) -> bool:
 	elif not _move(id) and not _apply(id):
 		return false
 	refresh()
+	if id == "act:add" and draft.player >= 0:
+		wizard.form.reveal_door("player:%d" % draft.player)
 	return true
 
 
@@ -170,6 +172,10 @@ func _type(event: InputEventKey) -> bool:
 func handle(event: InputEvent, p: Vector2) -> bool:
 	if event is InputEventMouseButton:
 		return _button(event as InputEventMouseButton, p)
+	if event is InputEventPanGesture:
+		var pan := event as InputEventPanGesture
+		wizard.form.scroll_by(pan.delta.y * SheetPointer.PAN_STEP)
+		return true
 	if event is InputEventMouseMotion:
 		if _slider != "":
 			_track(p)
