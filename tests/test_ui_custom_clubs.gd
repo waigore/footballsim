@@ -215,6 +215,24 @@ func test_a_long_list_scrolls_by_wheel_drag_and_keys() -> void:
 	assert_eq(screen.button_at(hidden), "", "a door hit outside the list body")
 
 
+func test_trackpad_pan_scrolls_the_shelf_through_the_menu_host_input() -> void:
+	for i in range(8):
+		CustomClubStore.write(CustomClubDefaults.build("Club %d" % i, "modest", "ENG", i))
+	shell.size = Vector2(913, 411)
+	var screen := _open()
+	assert_gt(screen.max_scroll(), 0.0, "eight cards did not overflow a phone")
+	var pan := InputEventPanGesture.new()
+	pan.delta = Vector2(0.0, 2.0)
+	var host := MenuHost.new()
+	host.shell = shell
+	var forwarded := MenuHostInput.new(host)
+	screen.scroll = 0.0
+	forwarded.handle(pan, screen.body_rect().get_center())
+	assert_almost_eq(screen.scroll, 120.0, 0.01, "the trackpad pan did not scroll the shelf")
+	forwarded.handle(pan, screen.body_rect().get_center())
+	assert_almost_eq(screen.scroll, 240.0, 0.01, "the shelf did not take the forwarded pan")
+
+
 func test_an_overflowing_list_leaves_one_exact_gap_and_a_fitting_list_does_not_scroll() -> void:
 	for i in range(8):
 		CustomClubStore.write(CustomClubDefaults.build("Club %d" % i, "modest", "ENG", i))
