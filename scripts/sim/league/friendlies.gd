@@ -48,10 +48,9 @@ static func competition_ids() -> Array:
 	var out: Array = []
 	if PLDatabase.get_db() == null:
 		return out
-	for row in PLDatabase.rows("SELECT id, rules FROM competition ORDER BY id;"):
-		var parsed: Variant = row.get("rules", "{}")
-		var data: Variant = parsed if parsed is Dictionary else JSON.parse_string(str(parsed))
-		if data is Dictionary and str((data as Dictionary).get("kind", "")) == "friendly":
+	for row in PLRepository.shared().competitions():
+		var data: Dictionary = row.get("rules", {})
+		if str(data.get("kind", "")) == "friendly":
 			out.append(str(row.get("id", "")))
 	return out
 
