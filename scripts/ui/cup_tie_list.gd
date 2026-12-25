@@ -71,12 +71,14 @@ func settle(items: Array) -> void:
 			"tie":
 				var card := _tie(ties)
 				ties += 1
+				card.visible = true
 				card.position = rect.position
 				card.size = rect.size
 				card.show_tie(item["tie"] as Dictionary)
 			"chip":
 				var chip := _chip(chips)
 				chips += 1
+				chip.visible = true
 				chip.position = rect.position
 				chip.size = rect.size
 				chip.show_text(str(item.get("label", "")))
@@ -105,6 +107,7 @@ func name_zones() -> Array:
 
 func _band_at(index: int, rect: Rect2, px: int, rule: bool) -> void:
 	var label := _bands[index] as Label
+	label.visible = true
 	label.position = Vector2(rect.position.x, rect.position.y + 13.0 - WikiText.ascent(label, px))
 	label.size = Vector2(maxf(rect.size.x, 0.0), float(px) * 1.4)
 	var line := _rules[index] as ColorRect
@@ -115,18 +118,22 @@ func _band_at(index: int, rect: Rect2, px: int, rule: bool) -> void:
 
 func _head_at(index: int, rect: Rect2) -> void:
 	var name_label := _heads[index] as Label
+	name_label.visible = true
 	name_label.position = Vector2(rect.position.x,
 		rect.position.y + 12.0 - WikiText.ascent(name_label, HEAD_SIZE))
 	name_label.size = Vector2(maxf(rect.size.x, 0.0), float(HEAD_SIZE) * 1.4)
 	var sub := _head_subs[index] as Label
+	sub.visible = true
 	sub.position = Vector2(rect.position.x, rect.position.y + 24.0 - WikiText.ascent(sub, HEAD_SUB_SIZE))
 	sub.size = Vector2(maxf(rect.size.x, 0.0), float(HEAD_SUB_SIZE) * 1.4)
 	var rule := _head_rules[index] as ColorRect
+	rule.visible = true
 	rule.position = Vector2(rect.position.x, rect.position.y + 30.0)
 	rule.size = Vector2(rect.size.x, 1.0)
 
 
 func _note_at(label: Label, rect: Rect2, px: int) -> void:
+	label.visible = true
 	label.position = Vector2(rect.position.x, rect.position.y + 14.0 - WikiText.ascent(label, px))
 	label.size = Vector2(maxf(rect.size.x, 0.0), float(px) * 1.4)
 
