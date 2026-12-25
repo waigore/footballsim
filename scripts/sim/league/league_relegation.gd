@@ -128,8 +128,8 @@ static func _shootout(seed: int, top_club: String, second_club: String) -> Vecto
 
 
 static func _club_name(club_id: String) -> String:
-	var club := PLRepository.shared().club(club_id)
-	return str(club.get("name", club_id))
+	var found := PLRepository.shared().club_name(club_id)
+	return found if found != "" else club_id
 
 
 static func _text(aggregate: Dictionary, decided_by: String, winner: String,

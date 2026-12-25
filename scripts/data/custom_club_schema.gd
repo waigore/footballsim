@@ -107,6 +107,32 @@ static func _colours(raw: Variant) -> Array:
 			errors.append("colours.%s: must be a hex colour like #c8102e" % key)
 	if not PATTERNS.has(str(block.get("pattern", ""))):
 		errors.append("colours.pattern: must be one of %s" % ", ".join(PATTERNS))
+	if block.has("away_kits"):
+		errors.append_array(_away_kits(block["away_kits"]))
+	return errors
+
+
+static func _away_kits(raw: Variant) -> Array:
+	var errors: Array = []
+	if not raw is Array:
+		return ["colours.away_kits: must be a list"]
+	if (raw as Array).size() > 3:
+		return ["colours.away_kits: must have 0 to 3 kits"]
+	for i in range((raw as Array).size()):
+		var raw_kit: Variant = (raw as Array)[i]
+		if not raw_kit is Dictionary:
+			errors.append("colours.away_kits[%d]: must be an object" % i)
+			continue
+		var kit: Dictionary = raw_kit
+		for key in ["shirt", "shorts"]:
+			if not Color.html_is_valid(str(kit.get(key, ""))):
+				errors.append("colours.away_kits[%d].%s: must be a hex colour like #c8102e"
+					% [i, key])
+		if kit.has("pattern") and not PATTERNS.has(str(kit["pattern"])):
+			errors.append("colours.away_kits[%d].pattern: must be one of %s"
+				% [i, ", ".join(PATTERNS)])
+		elif not kit.has("pattern"):
+			kit["pattern"] = "solid"
 	return errors
 
 
