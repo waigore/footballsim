@@ -117,7 +117,7 @@ static func _load(save: LeagueSave, placements: Array) -> Dictionary:
 		items.append({"slot_id": slot, "competition_id": cid, "club": club,
 			"fingerprint": str(read["fingerprint"]),
 			"finances": CustomClubStature.finances(club, cid,
-				int(save.rules_for(cid).get("clubs", 20)))})
+				int(save.rules_for(cid).get("clubs", 20)), entry.get("finance_overrides"))})
 	return {"items": items, "ids": ids}
 
 

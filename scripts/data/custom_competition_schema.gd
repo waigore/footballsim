@@ -39,6 +39,11 @@ static func validate(doc: Variant, expected_id: String = "", ctx: Dictionary = {
 	var slots := CustomCompetitionParticipants.validate(comp, full)
 	errors.append_array(slots["errors"])
 	warnings.append_array(slots["warnings"])
+	for raw in comp.get("participants", []):
+		if raw is Dictionary and str((raw as Dictionary).get("kind", "")) == "inline_club":
+			var inline: Variant = (raw as Dictionary).get("club")
+			if inline is Dictionary and int((inline as Dictionary).get("version", 0)) == 1:
+				(inline as Dictionary).erase("finance_overrides")
 	return result(errors, warnings, comp)
 
 

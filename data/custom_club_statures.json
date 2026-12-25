@@ -1,9 +1,5 @@
 {
   "version": 1,
-  "preview": {
-    "competition_id": "PL",
-    "clubs": 20
-  },
   "levels": [
     {
       "id": "minnow",
