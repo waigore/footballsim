@@ -20,6 +20,7 @@ Canonical skill bodies live here (one folder per skill). Native facades and auth
 | [`launch-game`](launch-game/SKILL.md) | Desktop launch via `tools/e2e/launch_game.sh` (LaunchServices detach; optional clear-cache/restart) |
 | [`implement-feature-agent`](implement-feature-agent/SKILL.md) | Implement next (or cited) feature vs REQ/wiki/RUB; largest playable change; self-score; PR; stop |
 | [`optimize-tests-agent`](optimize-tests-agent/SKILL.md) | Profile and cut suite time; keep ≤8 min coverage / ≤2 min e2e; PR; stop |
+| [`orc-daemon-monitor`](orc-daemon-monitor/SKILL.md) | Start/adopt the local agent-orc daemon via a systemd user unit; report-only 15-min agent status loop |
 | [`profile-game`](profile-game/SKILL.md) | Profile lag/hitches on desktop and Android; name the hotspot; prove the fix with before/after |
 | [`refactor-code-agent`](refactor-code-agent/SKILL.md) | Autonomously pick worst arch smell (+ recent-PR hotspots); aggressive themed refactor; PR; stop |
 | [`resolve-issue-agent`](resolve-issue-agent/SKILL.md) | Take open `todo` issue; implement + wiki (incl. Design Records when required); after merge → `resolved` −`todo` |

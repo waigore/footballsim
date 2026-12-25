@@ -13,8 +13,15 @@ static func apply(draft: CustomClubDraft, rows: Array, id: String) -> bool:
 	var colon := id.find(":")
 	if colon < 0:
 		return false
-	var verb := id.substr(0, colon)
-	var arg := id.substr(colon + 1)
+	return _apply(draft, rows, id.substr(0, colon), id.substr(colon + 1))
+
+
+static func _apply(draft: CustomClubDraft, rows: Array, verb: String, arg: String) -> bool:
+	if verb == "date":
+		return CustomClubDatePicker.action(draft, arg)
+	if draft.date_open:
+		CustomClubDatePicker.commit_year(draft)
+		CustomClubDatePicker.close(draft)
 	if verb == "edit":
 		draft.focus = "" if draft.focus == arg else arg
 		return true
@@ -38,6 +45,9 @@ static func apply(draft: CustomClubDraft, rows: Array, id: String) -> bool:
 
 
 static func go(draft: CustomClubDraft, index: int) -> void:
+	if draft.date_open:
+		CustomClubDatePicker.commit_year(draft)
+		CustomClubDatePicker.close(draft)
 	draft.step = clampi(index, 0, draft.steps().size() - 1)
 	draft.focus = ""
 	draft.player = -1
