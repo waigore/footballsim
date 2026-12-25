@@ -27,7 +27,7 @@ static func build(season: LeagueSeason, competition_id: String, touch: bool = fa
 	var rounds := _knockout_rounds(cid, fixtures, interest) if shape == KNOCKOUT \
 		else _table_rounds(cid, rules, fixtures, interest)
 	var rows := FriendlyCupTable.table(cid) if shape == TABLE else []
-	var won := _winner(cid, shape, fixtures, rows)
+	var won := _winner(cid, shape, fixtures, rows, rounds)
 	var clubs := _clubs(fixtures, rules)
 	var format_label := "KNOCKOUT" if shape == KNOCKOUT else "MINI-TABLE"
 	var next_date := ""
@@ -110,10 +110,11 @@ static func _card_stage(view: Dictionary) -> String:
 	return "PRE-SEASON"
 
 
-static func _winner(cid: String, shape: String, fixtures: Array, rows: Array) -> Dictionary:
+static func _winner(cid: String, shape: String, fixtures: Array, rows: Array,
+		rounds: Array) -> Dictionary:
 	var complete := not fixtures.is_empty() and _pending(fixtures).is_empty()
 	if shape == KNOCKOUT:
-		var winner_id := LeagueCupState.winner(cid)
+		var winner_id := _knockout_winner(rounds)
 		if not complete or winner_id == "":
 			return {"complete": false, "winner_id": "", "winner": ""}
 		return {"complete": true, "winner_id": winner_id,
@@ -123,6 +124,18 @@ static func _winner(cid: String, shape: String, fixtures: Array, rows: Array) ->
 	var top: Dictionary = rows[0]
 	return {"complete": true, "winner_id": str(top.get("club_id", "")),
 		"winner": str(top.get("club_name", ""))}
+
+
+static func _knockout_winner(rounds: Array) -> String:
+	for i in range(rounds.size() - 1, -1, -1):
+		var row: Dictionary = rounds[i]
+		if str(row.get("id", "")) == "TP":
+			continue
+		var ties: Array = row.get("ties", [])
+		if ties.is_empty():
+			return ""
+		return str((ties[0] as Dictionary).get("winner", ""))
+	return ""
 
 
 static func _fixtures(cid: String) -> Array:
