@@ -121,6 +121,15 @@ func write(path: String, value: Variant) -> void:
 	if path.begins_with("ui/"):
 		ui[path.substr(3)] = value
 	else:
+		if path.contains("/finance_overrides/"):
+			var parts := path.split("/")
+			if parts.size() == 4 and parts[0] == "participants" and parts[1].is_valid_int():
+				var slots: Array = club.get("participants", [])
+				var at := int(parts[1])
+				if at >= 0 and at < slots.size() and slots[at] is Dictionary:
+					var slot: Dictionary = slots[at]
+					if not slot.get("finance_overrides") is Dictionary:
+						slot["finance_overrides"] = CustomClubPlacement.blank_finance()
 		super(path, value)
 	CustomCompetitionEdits.settle(self, path)
 
