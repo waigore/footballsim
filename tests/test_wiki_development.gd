@@ -347,3 +347,109 @@ func test_a_free_agent_notice_is_a_note_row_below_the_curve() -> void:
 	assert_eq(str((blocks[curve_at + 1] as Dictionary).get("text", "")),
 		"NO CLUB ENVIRONMENT — PROJECTION ASSUMES NO GROWTH",
 		"the free agent notice drifted")
+
+
+func _academy_blocks(page: Dictionary) -> Array:
+	var blocks: Array = page.get("blocks", [])
+	var out: Array = []
+	var inside := false
+	for raw in blocks:
+		var block: Dictionary = raw
+		if str(block.get("k", "")) == "section":
+			if inside:
+				break
+			if str(block.get("text", "")).begins_with("ACADEMY"):
+				inside = true
+			continue
+		if inside:
+			out.append(block)
+	return out
+
+
+func test_the_club_academy_block_explains_grades_effects_and_mentors() -> void:
+	var season := _fresh("Dev Academy Explain")
+	var youth := _academy_player()
+	var club_id := str(youth["club_id"])
+	var page := WikiModel.page(WikiModel.TEAM, club_id, "SIMPLIFIED")
+	var section := _academy_blocks(page)
+	assert_gt(section.size(), 0, "the ACADEMY section is missing")
+	var grade_block := {}
+	var facts_block := {}
+	var notes: Array = []
+	var has_table := false
+	for raw in section:
+		var block: Dictionary = raw
+		var kind := str(block.get("k", ""))
+		if kind == "kv":
+			grade_block = block
+		elif kind == "facts":
+			facts_block = block
+		elif kind == "note":
+			notes.append(str(block.get("text", "")))
+		elif kind == "table":
+			has_table = true
+	assert_false(grade_block.is_empty(), "the academy lost its grade block")
+	assert_true(bool(grade_block.get("wrap", false)), "the grade block does not wrap")
+	assert_true(bool(grade_block.get("stack_compact", false)),
+		"the grade block does not stack on compact phones")
+	var grades := DevelopmentView.grades(club_id)
+	var items: Array = grade_block.get("items", [])
+	assert_eq(items.size(), 3, "the academy lost a grade row")
+	for i in range(AcademyGradeEffects.AXES.size()):
+		var key := str(AcademyGradeEffects.AXES[i])
+		var item: Array = items[i]
+		assert_eq(str(item[0]), key.to_upper(), "%s label drifted" % key)
+		assert_eq(str(item[1]), AcademyGradeEffects.dashboard_value(grades, key),
+			"%s dashboard value drifted" % key)
+		assert_eq(str(item[3]), AcademyGradeEffects.description(key),
+			"%s description drifted" % key)
+	assert_false(facts_block.is_empty(), "the academy lost its effect block")
+	var day := str((season.save as Variant).current_date()) if season.save != null else ""
+	var expected := AcademyGradeEffects.effect_rows(grades,
+		DevelopmentView.club_players(club_id), false, day)
+	var facts: Array = facts_block.get("items", [])
+	assert_eq(facts.size(), 5, "the academy effect block lost a row")
+	for i in range(5):
+		var fact: Dictionary = facts[i]
+		var want: Dictionary = expected[i]
+		assert_eq(str(fact.get("label", "")), str(want["label"]).to_upper(),
+			"effect label %d drifted" % i)
+		assert_eq(str(fact.get("value", "")), str(want["value"]),
+			"effect value %d drifted" % i)
+	assert_has(notes, AcademyGradeEffects.mentor_note(false), "missing mentor rule note")
+	assert_has(notes, AcademyGradeEffects.WHAT_CHANGES, "missing what-changes note")
+	assert_true(has_table, "the existing youth table was lost")
+	assert_gt(AcademyGradeEffects.WHAT_CHANGES.length(), 130,
+		"the what-changes note should be longer than the old truncation limit")
+	var built := WikiBodyLayout.build([{"k": "note",
+		"text": AcademyGradeEffects.WHAT_CHANGES}], 300.0, true)
+	assert_gt(((built["rows"][0] as Dictionary)["rect"] as Rect2).size.y,
+		WikiBodyLayout.NOTE_H, "a long note did not grow its row")
+	var compact := WikiBodyLayout.build(section, 360.0, true)
+	var stacked := 0
+	for raw in compact["rows"]:
+		var row: Dictionary = raw
+		if str(row.get("k", "")) == "kv":
+			assert_eq(int(row.get("cols", 0)), 1, "compact grades did not stack")
+			stacked += 1
+	assert_eq(stacked, 3, "compact grades should stack one per row")
+
+
+func test_the_academy_block_reads_zero_developing_players_cleanly() -> void:
+	var season := _fresh("Dev Academy Zero")
+	var youth := _academy_player()
+	var club_id := str(youth["club_id"])
+	PLDatabase.execute(
+		"UPDATE player SET age = 40, date_of_birth = '1980-01-01' WHERE club_id = ?;",
+		[club_id])
+	var page := WikiModel.page(WikiModel.TEAM, club_id, "SIMPLIFIED")
+	var value := ""
+	for raw in _academy_blocks(page):
+		var block: Dictionary = raw
+		if str(block.get("k", "")) != "facts":
+			continue
+		for effect in block.get("items", []):
+			if str((effect as Dictionary).get("label", "")) == "PLAYERS WITH A MENTOR NOW":
+				value = str((effect as Dictionary).get("value", ""))
+	assert_eq(value, "0 developing players",
+		"zero developing players should not read 0 of 0")
