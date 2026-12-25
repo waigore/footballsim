@@ -770,3 +770,112 @@ jobs:
             --base "origin/${{ github.base_ref }}" \
             --pr-body @/tmp/pr_body.md \
             --shots-dir shots/ux_vlm
+
+  # Logo VLM similarity gate: verifies code-drawn logos are >=80% similar to real reference logos.
+  logo-vlm:
+    name: logo-vlm
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    if: github.event_name == 'pull_request'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Detect logo path changes
+        id: filter
+        uses: dorny/paths-filter@v3
+        with:
+          token: ''
+          filters: |
+            logos:
+              - 'scripts/ui/logos/**'
+              - 'scripts/ui/vector_logo.gd'
+              - 'scripts/ui/logo_renderer.gd'
+              - 'scripts/ui/logo_geometry.gd'
+              - 'tools/ux_vlm/logo_references.yaml'
+            tool:
+              - 'tools/ux_vlm/**'
+              - 'tools/shots/scenarios/logos.gd'
+              - 'tools/shots/catalogue.json'
+
+      - name: Skip (no logo paths)
+        if: steps.filter.outputs.logos != 'true' && steps.filter.outputs.tool != 'true'
+        run: echo 'No logo path changes — logo-vlm no-op.'
+
+      - name: Setup Python
+        if: steps.filter.outputs.logos == 'true' || steps.filter.outputs.tool == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install ux_vlm deps
+        if: steps.filter.outputs.logos == 'true' || steps.filter.outputs.tool == 'true'
+        run: pip install -r tools/ux_vlm/requirements.txt
+
+      - name: Logo VLM unit checks
+        if: steps.filter.outputs.logos == 'true' || steps.filter.outputs.tool == 'true'
+        run: python tools/ux_vlm/test_logo_vlm.py
+
+      - name: Fetch base ref
+        if: steps.filter.outputs.logos == 'true'
+        run: git fetch --no-tags origin "${{ github.base_ref }}"
+
+      - name: Detect affected logos
+        id: affected
+        if: steps.filter.outputs.logos == 'true'
+        run: |
+          set -euo pipefail
+          IDS="$(python tools/ux_vlm/logo_gate.py \
+            --base "origin/${{ github.base_ref }}" \
+            --list-affected)"
+          echo "ids=${IDS}" >> "${GITHUB_OUTPUT}"
+          echo "Affected logos: ${IDS:-<none>}"
+
+      - name: Setup Godot
+        if: steps.filter.outputs.logos == 'true' && steps.affected.outputs.ids != ''
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+          include-templates: false
+
+      - name: Import project and install xvfb
+        if: steps.filter.outputs.logos == 'true' && steps.affected.outputs.ids != ''
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb
+          godot --headless --path . --import --quit
+
+      - name: Render affected code-drawn logos
+        if: steps.filter.outputs.logos == 'true' && steps.affected.outputs.ids != ''
+        run: |
+          set -euo pipefail
+          mkdir -p shots/logo_vlm
+          xvfb-run -a --server-args="-screen 0 1024x1024x24" \
+            godot --path . --resolution 512x512 \
+              --script res://tools/shots/run.gd \
+              -- --theme=logo_vlm_shots --ids="${{ steps.affected.outputs.ids }}"
+
+      - name: Upload rendered logo shots
+        if: always() && steps.filter.outputs.logos == 'true' && steps.affected.outputs.ids != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: logo-vlm-shots
+          path: shots/logo_vlm/
+          if-no-files-found: ignore
+
+      - name: Run logo-vlm similarity gate
+        if: steps.filter.outputs.logos == 'true' && steps.affected.outputs.ids != ''
+        env:
+          CHEAPER_INFERENCE_API_KEY: ${{ secrets.CHEAPER_INFERENCE_API_KEY }}
+          CHEAPER_INFERENCE_BASE_URL: ${{ vars.CHEAPER_INFERENCE_BASE_URL }}
+          CHEAPER_INFERENCE_MODEL: ${{ vars.CHEAPER_INFERENCE_MODEL }}
+        run: |
+          set -euo pipefail
+          python tools/ux_vlm/logo_gate.py \
+            --base "origin/${{ github.base_ref }}" \
+            --shots-dir shots/logo_vlm \
+            --fail-file .gd-tools/logo_vlm_failures.json

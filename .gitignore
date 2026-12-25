@@ -30,6 +30,7 @@ Thumbs.db
 
 # Debug captures
 /shots/
+/.logo_vlm_cache/
 
 # Authoring-time ESPN summary cache (see docs/data.md)
 data/pl_start_formations.json

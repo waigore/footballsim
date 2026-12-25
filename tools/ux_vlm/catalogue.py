@@ -142,9 +142,11 @@ def unmapped_ui_scripts(
 ) -> list[str]:
     """scripts/ui/*.gd files that are neither on a screen nor support_paths."""
     covered = mapped_script_paths(screens)
-    for pat in support_paths:
-        covered.add(pat.replace("\\", "/"))
-    return [p for p in list_ui_scripts(root) if p not in covered]
+    return [
+        p
+        for p in list_ui_scripts(root)
+        if p not in covered and not is_support_path(p, support_paths)
+    ]
 
 
 def assert_catalogue_complete(

@@ -63,3 +63,18 @@ python tools/ux_vlm/check_screens.py --mode live --shots-dir shots/ux_vlm
 ```
 
 PR image cap = catalogue size (≤30). Tier-2 live catalogue ≤15 min.
+
+## `logo-vlm` gate
+
+Verifies code-drawn club and competition logos (`scripts/ui/logos/**`) are
+**≥ 80% similar** to their real-world reference logos (fetched at runtime from
+`logo_references.yaml`; zero logo assets committed to git). Synthetic stub
+clubs (`^[A-Z]{3}-[A-Z]{3}R[0-9]{2}$`) are exempted.
+
+```bash
+python tools/ux_vlm/test_logo_vlm.py
+godot --path . --resolution 512x512 \
+  --script res://tools/shots/run.gd -- --theme=logo_vlm_shots --ids=club:ENG-ARS1,club:ENG-MUN1
+python tools/ux_vlm/check_logos.py --ids club:ENG-ARS1,club:ENG-MUN1 --shots-dir shots/logo_vlm
+python tools/ux_vlm/logo_gate.py --base origin/main --shots-dir shots/logo_vlm
+```

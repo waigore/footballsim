@@ -1,0 +1,44 @@
+# Machine-readable logo similarity rubric for the logo-vlm PR gate.
+# Compares each code-drawn VectorLogo PNG side-by-side against its real-world
+# reference logo (Option B: strict reference image fetched at runtime, never
+# committed to the repository).
+version: 1
+min_similarity: 80
+criteria:
+  - id: silhouette
+    title: Silhouette & outer contour
+    max_score: 20
+    prompt: >-
+      Does the outer shape (shield, circle, oval, crest contour, aspect ratio,
+      outer border/rim) match the real reference logo?
+  - id: palette
+    title: Colour palette
+    max_score: 25
+    prompt: >-
+      Do the primary, secondary, and accent colours and their visual balance
+      match the real reference logo?
+  - id: layout
+    title: Internal layout & divisions
+    max_score: 20
+    prompt: >-
+      Do the internal structural divisions (stripes, hoops, halves, quarters,
+      chevrons, concentric rings, banners/ribbons, inner shield) match the
+      reference logo?
+  - id: motif
+    title: Iconic central motif
+    max_score: 25
+    prompt: >-
+      Is the signature central emblem or symbol (e.g. cannon, ship, devil,
+      lion, eagle, trophy, stars, ball, monogram) present, recognizable, and
+      positioned faithfully relative to the reference? Keep in mind the
+      candidate is drawn with geometric vector primitives (polygons/lines),
+      so clean geometric stylisation is expected and should score high when
+      the symbol is unmistakably faithful.
+  - id: text
+    title: Lettering & monogram
+    max_score: 10
+    prompt: >-
+      If the reference logo contains club/competition text, initials, or a
+      founding year, is it present, accurate, and legible without garbled or
+      colliding glyphs? If the reference logo has no text, award full points
+      when the candidate also omits extraneous text.

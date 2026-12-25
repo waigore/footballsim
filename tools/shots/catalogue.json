@@ -617,6 +617,12 @@
       "kind": "capture",
       "group": "league",
       "out_dir": "res://shots"
+    },
+    {
+      "id": "logo_vlm_shots",
+      "kind": "capture",
+      "group": "logos",
+      "out_dir": "res://shots/logo_vlm"
     }
   ]
 }

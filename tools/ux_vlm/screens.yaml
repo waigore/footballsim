@@ -46,9 +46,7 @@ support_paths:
 - scripts/ui/vector_logo.gd
 - scripts/ui/logo_geometry.gd
 - scripts/ui/logo_renderer.gd
-- scripts/ui/logos/club_logos_eng_samples.gd
-- scripts/ui/logos/logo_fallback.gd
-- scripts/ui/logos/logo_registry.gd
+- scripts/ui/logos/**
 screens:
 - id: main-menu
   title: Main menu
