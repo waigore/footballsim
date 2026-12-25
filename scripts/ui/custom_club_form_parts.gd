@@ -70,6 +70,11 @@ static func lay_field(panel: Control) -> void:
 
 static func fill_special(holder: Control, form: Control, row: Dictionary) -> bool:
 	var kind := str(row.get("kind", ""))
+	if kind == "date":
+		var picker := CustomClubDatePicker.new()
+		holder.add_child(picker)
+		picker.configure(form, row)
+		return true
 	if kind == "summary":
 		caption(holder, "Value", str(row.get("value", "")), &"text", 13)
 		return true
