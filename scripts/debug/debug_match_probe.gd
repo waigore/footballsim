@@ -75,15 +75,23 @@ static func affected_hud(game: Node, rect: Rect2) -> Dictionary:
 	return {"regions": hit_regions, "buttons": buttons}
 
 
+static func live_clock(game: Node) -> float:
+	var engine_clock := float(game.engine.clock)
+	var replay: Variant = game.get("replay")
+	if replay == null or not bool(replay.live):
+		return engine_clock
+	var held: Dictionary = replay.held
+	return float(held.get("clock", engine_clock))
+
+
 static func replay_info(game: Node) -> Dictionary:
 	var replay: Variant = game.get("replay")
 	if replay == null:
 		return {"active": false}
-	var held: Dictionary = replay.held
 	return {"active": true, "source": "live_highlight" if bool(replay.live) else "saved_clip",
 		"t": MatchTrace.r2(float(replay.t)), "length": MatchTrace.r2(float(replay.length)),
 		"display_clock": str(game.engine.display_clock()),
-		"live_head_clock": MatchTrace.r2(float(held.get("clock", game.engine.clock)))}
+		"live_head_clock": MatchTrace.r2(live_clock(game))}
 
 
 static func summary(game: Node, trace: DebugMatchTrace) -> Dictionary:
@@ -118,7 +126,7 @@ static func snapshot(game: Node) -> Dictionary:
 
 
 static func trace_window(game: Node, trace: DebugMatchTrace) -> Dictionary:
-	var anchor := float(game.engine.clock)
+	var anchor := live_clock(game)
 	var out := trace.query({"since_clock": anchor - ACTIONS_BEFORE, "until_clock": anchor + ACTIONS_AFTER,
 		"limit": ACTIONS_MAX, "include": ["roster", "actions", "timeline"]})
 	out["frames"] = trace.frames(anchor - FRAMES_BEFORE, anchor + FRAMES_AFTER, FRAMES_MAX)
