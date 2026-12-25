@@ -35,7 +35,9 @@ func open_edit(id: String) -> void:
 	if not bool(loaded.get("ok", false)):
 		shell.clubs_flow.refresh()
 		return
-	_show(CustomClubDraft.new(loaded["club"], false))
+	var draft := CustomClubDraft.new(loaded["club"], false)
+	draft.legacy_overrides_cleared = bool(loaded.get("legacy_finance_overrides", false))
+	_show(draft)
 
 
 func _show(next: CustomClubDraft) -> void:
