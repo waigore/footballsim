@@ -3,7 +3,7 @@ extends RefCounted
 
 const STEPS := ["Identity", "Colours", "Stadium", "Stature", "Squad", "Style", "Manager",
 	"Academy", "Review"]
-const SECTIONS := [["identity"], ["colours"], ["stadium"], ["stature", "finance_overrides"],
+const SECTIONS := [["identity"], ["colours"], ["stadium"], ["stature"],
 	["players", "squad_seed"], ["tactics"], ["manager"], ["academy"], []]
 const MAX_TEXT := 32
 
@@ -15,6 +15,7 @@ var player := -1
 var show_subs := false
 var squad_customized := false
 var squad_kept_notice := false
+var legacy_overrides_cleared := false
 var _saved := ""
 var _checked: Dictionary = {}
 var _checked_key := 0
@@ -163,12 +164,14 @@ func backspace() -> bool:
 
 
 func numeric(path: String) -> bool:
+	if path.contains("finance_overrides/"):
+		return true
 	var current: Variant = read(path)
-	return path.begins_with("finance_overrides/") or current is int or current is float
+	return current is int or current is float
 
 
 func _store_text(text: String) -> void:
-	if focus.begins_with("finance_overrides/"):
+	if focus.contains("finance_overrides/"):
 		write(focus, int(text) if text.is_valid_int() else null)
 		return
 	if numeric(focus):
