@@ -12,6 +12,11 @@ const KEEPER_LOW := 25.0
 const KEEPER_HIGH := 35.0
 const SALT_PEAK := 101
 const SALT_CURVE := 103
+const YOUTH_GAP_BASE := 8.0
+const YOUTH_GAP_SPAN := 14.0
+const YOUTH_GAP_JITTER := 4.0
+const WONDERKID_ODDS := 25
+const WONDERKID_BONUS := 6
 const NATION_YOUTH_PROFILES := {
 	"Brazil": [80, 92],
 	"Argentina": [80, 92],
@@ -44,13 +49,24 @@ static func potential(ovr: int, peak_age: float, age: float, seed: int,
 	return clampi(ovr + int(round(room * 1.1 * u)), ovr, FCRatings.MAX)
 
 
+static func youth_gap_range(facilities: int, coaching: int) -> Dictionary:
+	var room := clampf(float(facilities + coaching - 2) / 8.0, 0.0, 1.0)
+	var base := YOUTH_GAP_BASE + room * YOUTH_GAP_SPAN
+	var low := int(round(base))
+	return {"base": base, "low": low, "high": low + int(YOUTH_GAP_JITTER)}
+
+
+static func mean_peak_age(role: String) -> float:
+	return KEEPER_MEAN if role == "GK" else OUTFIELD_MEAN
+
+
 static func youth_potential(ovr: int, facilities: int, coaching: int, seed: int,
 		player_id: String, nationality: String = "") -> int:
-	var room := clampf(float(facilities + coaching - 2) / 8.0, 0.0, 1.0)
-	var base := 8.0 + room * 14.0
-	var gap := int(round(base + MarketSeed.unit(seed, "youth_potential|" + player_id, 117) * 4.0))
-	if MarketSeed.mix(seed, "wonderkid|" + player_id, 119) % 25 == 0:
-		gap += 6
+	var base := float(youth_gap_range(facilities, coaching)["base"])
+	var gap := int(round(base + MarketSeed.unit(seed, "youth_potential|" + player_id, 117)
+		* YOUTH_GAP_JITTER))
+	if MarketSeed.mix(seed, "wonderkid|" + player_id, 119) % WONDERKID_ODDS == 0:
+		gap += WONDERKID_BONUS
 	var out := clampi(ovr + gap, ovr, FCRatings.MAX)
 	if nationality != "" and NATION_YOUTH_PROFILES.has(nationality):
 		var band: Array = NATION_YOUTH_PROFILES[nationality]
