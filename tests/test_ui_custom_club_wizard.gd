@@ -918,6 +918,95 @@ func test_squad_add_clears_hiding_filter_reveals_player_and_hides_at_cap() -> vo
 	assert_false(has_add, "ADD PLAYER stayed in the toolbar at 35")
 
 
+func test_add_player_reveals_its_row_and_editor_on_desktop_and_phone() -> void:
+	var draft := _edit()
+	_tap("step:4")
+	var form := shell.wizard.form
+	var inspector := shell.wizard.inspector_form
+	_tap("act:filter=GK")
+	_tap("act:add")
+	var index: int = draft.club["players"].size() - 1
+	assert_eq(draft.player, index, "desktop ADD PLAYER did not select the new player")
+	assert_gt(form.scroll, 0.0, "desktop roster did not scroll to the new player")
+	var row_rect: Rect2 = (form.doors["player:%d" % index] as Control).get_global_rect()
+	assert_true(form._scroll_clip.get_global_rect().encloses(row_rect),
+		"desktop new player row stayed offscreen")
+	assert_true(inspector.visible, "desktop player editor did not open")
+	assert_almost_eq(inspector.scroll, 0.0, 0.01, "desktop editor did not start at the top")
+	var name_id := "edit:players/%d/name" % index
+	assert_true(inspector.doors.has(name_id), "desktop player editor lost its name field")
+	var name_rect: Rect2 = (inspector.doors[name_id] as Control).get_global_rect()
+	assert_true(inspector.get_global_rect().encloses(name_rect),
+		"desktop new player editor stayed offscreen")
+	shell.wizard_flow.discard()
+	shell.touch = true
+	shell.size = Vector2(411, 914)
+	shell.nav.relayout()
+	var phone_draft := _edit()
+	CustomClubActions.go(phone_draft, 4)
+	shell.wizard_flow.refresh()
+	var phone_form := shell.wizard.form
+	var phone_inspector := shell.wizard.inspector_form
+	phone_form.scroll_by(120.0)
+	assert_gt(phone_form.scroll, 0.0, "phone roster did not scroll before adding")
+	_tap("act:add")
+	var phone_index: int = phone_draft.club["players"].size() - 1
+	assert_eq(phone_draft.player, phone_index, "phone ADD PLAYER did not select the new player")
+	assert_false(phone_form.visible, "phone roster stayed over the new player editor")
+	assert_true(phone_inspector.visible, "phone new player editor did not open")
+	assert_almost_eq(phone_inspector.scroll, 0.0, 0.01, "phone editor did not start at the top")
+	var phone_name := "edit:players/%d/name" % phone_index
+	var phone_door := phone_inspector.doors.get(phone_name, null) as Control
+	assert_true(phone_door != null, "phone player editor lost its name field")
+	if phone_door != null:
+		assert_true(phone_inspector.get_global_rect().encloses(phone_door.get_global_rect()),
+			"phone new player editor stayed offscreen")
+
+
+func test_form_scrollbar_hides_when_fitting_and_tracks_content_proportionally() -> void:
+	var form := CustomClubForm.new()
+	form.size = Vector2(520.0, 400.0)
+	add_child(form)
+	form.show_rows([
+		{"kind": "head", "label": "Identity"},
+		{"kind": "text", "label": "Name", "path": "identity/name", "value": "Redwood"},
+	])
+	assert_eq(form.max_scroll(), 0.0, "the fitting form overflowed")
+	assert_false(form._thumb.visible, "a fitting form showed a scrollbar thumb")
+	var few: Array = []
+	for i in range(12):
+		few.append({"kind": "text", "label": "Field %d" % i, "path": "few/%d" % i, "value": "v"})
+	form.show_rows(few)
+	assert_gt(form.max_scroll(), 0.0, "the short overflowing form did not overflow")
+	assert_true(form._thumb.visible, "an overflowing form hid its scrollbar thumb")
+	var view_h := form.size.y - form._pin_h
+	var track_y := form._pin_h + 4.0
+	var track_h := maxf(form.size.y - form._pin_h - 8.0, 1.0)
+	var raw_few := maxf(form._content_h - form._pin_h, view_h)
+	var thumb_few := clampf(track_h * view_h / raw_few, 18.0, track_h)
+	assert_almost_eq(form._thumb.size.y, thumb_few, 0.01, "short form thumb not sized by content")
+	assert_almost_eq(form._thumb.size.x, 3.0, 0.01, "short form thumb width drifted")
+	assert_almost_eq(form._thumb.position.y, track_y, 0.01, "thumb did not start at the track top")
+	form.scroll_by(form.max_scroll() * 0.5)
+	assert_almost_eq(form._thumb.position.y, track_y + (track_h - thumb_few) * 0.5, 0.01,
+		"halfway scroll did not center the thumb")
+	form.scroll_by(1.0e7)
+	assert_almost_eq(form._thumb.position.y + form._thumb.size.y, form.size.y - 4.0, 0.01,
+		"thumb did not reach the track bottom")
+	var many: Array = []
+	for i in range(24):
+		many.append({"kind": "text", "label": "Field %d" % i, "path": "many/%d" % i, "value": "v"})
+	form.show_rows(many)
+	form.scroll = 0.0
+	form.settle()
+	var raw_many := maxf(form._content_h - form._pin_h, view_h)
+	var thumb_many := clampf(track_h * view_h / raw_many, 18.0, track_h)
+	assert_lt(thumb_many, thumb_few, "longer content did not shrink the thumb")
+	assert_almost_eq(form._thumb.size.y, thumb_many, 0.01,
+		"long form thumb not sized proportionally to content")
+	form.free()
+
+
 func test_desktop_squad_master_detail_layout_and_overview() -> void:
 	var draft := _edit()
 	_tap("step:4")
