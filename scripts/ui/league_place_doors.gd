@@ -13,12 +13,20 @@ static var ROUTES := {
 	"place:undo:": Callable(LeaguePlaceDoors, "undo"),
 	"place:tab:": Callable(LeaguePlaceDoors, "show_tab"),
 	"place:league:": Callable(LeaguePlaceDoors, "show_league"),
+	"place:fin:": Callable(LeaguePlaceDoors, "toggle_finance"),
+	"place:ov:": Callable(LeaguePlaceDoors, "focus_override"),
+	"place:reset:": Callable(LeaguePlaceDoors, "reset_finance"),
+	"place:done:": Callable(LeaguePlaceDoors, "done_finance"),
 }
 
 
 static func press(screen: Object, id: String) -> bool:
 	if not id.begins_with(PREFIX):
 		return false
+	if not id.begins_with("place:ov:"):
+		var sheet := LeaguePlaceSheet.sheet_of(screen)
+		if sheet != null:
+			sheet.focus_override = ""
 	if ROUTES.has(id):
 		(ROUTES[id] as Callable).call(screen, "")
 		return true
@@ -32,6 +40,72 @@ static func press(screen: Object, id: String) -> bool:
 
 static func refresh_count(screen: Object) -> void:
 	screen.state.wizard["custom_club_count"] = (CustomClubStore.list()["clubs"] as Array).size()
+
+
+static func valid(screen: Object) -> bool:
+	var sheet := LeaguePlaceSheet.sheet_of(screen)
+	if sheet == null:
+		return false
+	var customs: Array = []
+	for raw in sheet.customs:
+		customs.append(str(((raw as Dictionary).get("club", {}) as Dictionary).get("id", "")))
+	return CustomClubPlacement.problems(screen.state.wizard.get("placements", []),
+		sheet.clubs, LeagueWizardActions.competitions_of(screen), customs).is_empty()
+
+
+static func entry_of(screen: Object, slot_id: String) -> Dictionary:
+	for raw in screen.state.wizard.get("placements", []):
+		var entry: Dictionary = raw
+		if str(entry.get("slot_id", "")) == slot_id:
+			return entry
+	return {}
+
+
+static func toggle_finance(screen: Object, slot_id: String) -> void:
+	var sheet := LeaguePlaceSheet.sheet_of(screen)
+	if sheet == null or entry_of(screen, slot_id).is_empty():
+		return
+	sheet.expanded = "" if sheet.expanded == slot_id else slot_id
+	sheet.focus_override = ""
+	screen.refresh()
+
+
+static func focus_override(screen: Object, rest: String) -> void:
+	var sheet := LeaguePlaceSheet.sheet_of(screen)
+	if sheet == null:
+		return
+	var parts := rest.split(":")
+	if parts.size() != 2:
+		return
+	var entry := entry_of(screen, str(parts[0]))
+	if entry.is_empty():
+		return
+	if not entry.get("finance_overrides") is Dictionary:
+		entry["finance_overrides"] = CustomClubPlacement.blank_finance()
+	sheet.expanded = str(parts[0])
+	sheet.focus_override = str(parts[1])
+	screen.refresh()
+
+
+static func reset_finance(screen: Object, slot_id: String) -> void:
+	var entry := entry_of(screen, slot_id)
+	if entry.is_empty():
+		return
+	entry["finance_overrides"] = CustomClubPlacement.blank_finance()
+	var sheet := LeaguePlaceSheet.sheet_of(screen)
+	if sheet != null:
+		sheet.focus_override = ""
+	screen.refresh()
+
+
+static func done_finance(screen: Object, slot_id: String) -> void:
+	var sheet := LeaguePlaceSheet.sheet_of(screen)
+	if sheet == null:
+		return
+	if sheet.expanded == slot_id:
+		sheet.expanded = ""
+	sheet.focus_override = ""
+	screen.refresh()
 
 
 static func divert(screen: Object) -> bool:
@@ -86,6 +160,9 @@ static func prune(screen: Object, sheet: LeaguePlaceSheet, comps: Array) -> void
 			known.append(raw)
 	var kept: Array = CustomClubPlacement.prune(known, sheet.clubs, comps)["kept"]
 	screen.state.wizard["placements"] = kept
+	if sheet.expanded != "" and entry_of(screen, sheet.expanded).is_empty():
+		sheet.expanded = ""
+		sheet.focus_override = ""
 	var dropped := before.size() - kept.size()
 	screen.state.wizard["place_notice"] = "" if dropped == 0 \
 		else "Dropped %d swap(s): that league or custom club is no longer included." % dropped
@@ -95,12 +172,19 @@ static func placements_of(screen: Object) -> Array:
 	var out: Array = []
 	for raw in screen.state.wizard.get("placements", []):
 		var entry: Dictionary = raw
+		var over: Variant = entry.get("finance_overrides")
 		out.append({"slot_id": str(entry["slot_id"]),
-			"custom_club_id": str(entry["custom_club_id"])})
+			"custom_club_id": str(entry["custom_club_id"]),
+			"finance_overrides": (over as Dictionary).duplicate(true) if over is Dictionary \
+				else CustomClubPlacement.blank_finance()})
 	return out
 
 
 static func leave(screen: Object) -> void:
+	var sheet := LeaguePlaceSheet.sheet_of(screen)
+	if sheet != null:
+		sheet.focus_override = ""
+		sheet.expanded = ""
 	screen.mode = LeagueModes.MODE_WIZARD
 	refresh_count(screen)
 	screen.refresh()
@@ -120,6 +204,7 @@ static func pick(screen: Object, custom_id: String) -> void:
 	if sheet == null:
 		return
 	sheet.picked = "" if sheet.picked == custom_id else custom_id
+	sheet.focus_override = ""
 	if sheet.picked != "":
 		sheet.tab = "league"
 	screen.state.wizard["place_notice"] = ""
@@ -140,10 +225,13 @@ static func swap(screen: Object, slot_id: String) -> void:
 		var entry: Dictionary = raw
 		if str(entry["slot_id"]) != slot_id and str(entry["custom_club_id"]) != sheet.picked:
 			kept.append(entry)
-	kept.append({"slot_id": slot_id, "custom_club_id": sheet.picked})
+	kept.append({"slot_id": slot_id, "custom_club_id": sheet.picked,
+		"finance_overrides": CustomClubPlacement.blank_finance()})
 	screen.state.wizard["placements"] = kept
 	screen.state.wizard["place_notice"] = ""
 	sheet.picked = ""
+	sheet.expanded = ""
+	sheet.focus_override = ""
 	screen.refresh()
 
 
@@ -153,6 +241,10 @@ static func undo(screen: Object, slot_id: String) -> void:
 		if str((raw as Dictionary)["slot_id"]) != slot_id:
 			kept.append(raw)
 	screen.state.wizard["placements"] = kept
+	var sheet := LeaguePlaceSheet.sheet_of(screen)
+	if sheet != null and sheet.expanded == slot_id:
+		sheet.expanded = ""
+		sheet.focus_override = ""
 	screen.refresh()
 
 
@@ -174,7 +266,36 @@ static func show_league(screen: Object, competition_id: String) -> void:
 
 static func type(screen: Object, code: int, ch: String) -> bool:
 	var sheet := LeaguePlaceSheet.sheet_of(screen)
-	if sheet == null or (ch == "" and code == KEY_BACKSPACE and sheet.query == ""):
+	if sheet == null:
+		return false
+	if sheet.focus_override != "":
+		if code in [KEY_ESCAPE, KEY_ENTER, KEY_KP_ENTER, KEY_TAB]:
+			sheet.focus_override = ""
+			screen.refresh()
+			return true
+		var entry := entry_of(screen, sheet.expanded)
+		if entry.is_empty():
+			sheet.focus_override = ""
+			return true
+		var over: Dictionary = entry.get("finance_overrides", {}) \
+			if entry.get("finance_overrides") is Dictionary else {}
+		entry["finance_overrides"] = over
+		var key := sheet.focus_override
+		var raw: Variant = over.get(key)
+		var text := "" if raw == null else str(int(raw))
+		if code == KEY_BACKSPACE:
+			text = text.substr(0, maxi(text.length() - 1, 0))
+		else:
+			var typed_char := ch if ch != "" else LeagueTextField.char_of(code)
+			if typed_char.length() != 1 or not "0123456789".contains(typed_char):
+				return true
+			if text.length() >= 13:
+				return true
+			text += typed_char
+		over[key] = int(text) if text.is_valid_int() and text != "" else null
+		screen.refresh()
+		return true
+	if ch == "" and code == KEY_BACKSPACE and sheet.query == "":
 		return false
 	var typed: Array = LeagueTextField.type_char(sheet.query, ch) if ch != "" \
 		else LeagueTextField.type_name(sheet.query, code)

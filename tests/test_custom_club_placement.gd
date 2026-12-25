@@ -203,6 +203,44 @@ func test_seeded_placement_fuzz_keeps_c_setup_08() -> void:
 			str(placements)])
 
 
+func test_placement_finance_overrides_seed_the_slot() -> void:
+	var original_path: String = str(save.path)
+	var extra := TestCustomClubFixture.create("Override Place", 19, ["PL"])
+	assert_not_null(extra)
+	var res := CustomClubRewrite.apply(extra, [{"slot_id": SLOT_A,
+		"custom_club_id": str(club_a["id"]),
+		"finance_overrides": {"cash": 123456789, "reputation": 77,
+			"revenue_base": null, "wage_budget": null}}])
+	assert_true(bool(res["ok"]), str(res.get("error", "")))
+	var money: Dictionary = (res["plan"][0] as Dictionary)["finances"]
+	assert_eq(int(money["cash"]), 123456789)
+	assert_eq(int(money["reputation"]), 77)
+	var seeded := SeasonBootstrap.seed_save(extra, res["plan"])
+	assert_true(bool(seeded.get("ok", false)), str(seeded))
+	var finance := TestCustomClubFixture.finance(SLOT_A)
+	assert_eq(int(finance["cash"]), 123456789)
+	assert_eq(int(finance["reputation"]), 77)
+	extra.close()
+	TestCustomClubFixture.adopt(null)
+	save = TestCustomClubFixture.reopen(original_path)
+	assert_not_null(save, TestCustomClubFixture.last_error())
+	if save != null:
+		TestCustomClubFixture.adopt(save)
+
+
+func test_placement_overrides_reject_out_of_range_values() -> void:
+	save.ensure_open()
+	var clubs := PLDatabase.rows("SELECT id, competition_id, stub FROM club;")
+	var bad := {"placements": [{"slot_id": SLOT_A, "custom_club_id": str(club_a["id"]),
+		"finance_overrides": {"reputation": 120}}], "clubs": clubs, "actives": ["PL"],
+		"customs": [str(club_a["id"]), str(club_b["id"])]}
+	assert_true(_ids(LeagueSetupConstraints.scan("custom_club",
+		{"placement_cases": [bad]})).has("C-SETUP-08"))
+	var refused := CustomClubRewrite.apply(save, bad["placements"])
+	assert_false(bool(refused["ok"]))
+	_has(refused["error"], "finance_overrides.reputation")
+
+
 func test_the_rewrite_refuses_unsafe_placements() -> void:
 	save.ensure_open()
 	assert_true(bool(CustomClubRewrite.apply(save, [])["ok"]))

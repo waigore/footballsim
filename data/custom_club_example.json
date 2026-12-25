@@ -10,12 +10,6 @@
     "primary": "#c8102e",
     "shorts": "#ffffff"
   },
-  "finance_overrides": {
-    "cash": null,
-    "reputation": null,
-    "revenue_base": null,
-    "wage_budget": null
-  },
   "format": "footballsim.custom_club",
   "id": "5d0c7a2e-3b1f-4c8a-9e6d-2f4b8a1c0e93",
   "identity": {
@@ -1551,5 +1545,5 @@
     "style_tempo": 0.5,
     "style_width": 0.5
   },
-  "version": 1
+  "version": 2
 }
