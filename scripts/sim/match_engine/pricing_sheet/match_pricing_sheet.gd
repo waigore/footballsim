@@ -2,7 +2,7 @@ class_name MatchPricingSheet
 extends RefCounted
 
 
-const XG_SCALE := 0.50
+const XG_SCALE := 0.28
 const XG_CONTEST_ELASTICITY := 0.13
 const XG_HOME_EDGE := 0.0
 const XG_ON_TARGET_BASE := 0.26
