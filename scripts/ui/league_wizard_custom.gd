@@ -5,21 +5,23 @@ extends RefCounted
 const SECTION := "CUSTOM COMPETITIONS"
 const OFF := ""
 
-
+static var _docs_cache: Dictionary = {}
+static var _docs_key := ""
 static func listing() -> Dictionary:
 	return CustomCompetitionStore.list()
 
-
 static func docs() -> Dictionary:
-	var out := {}
-	for raw in listing().get("competitions", []):
-		var entry: Dictionary = raw
-		var comp: Dictionary = entry.get("competition", {})
-		var id := str(comp.get("id", ""))
-		if id != "":
-			out[id] = comp
-	return out
-
+	var key := "%s|%s|%d|%d" % [CustomCompetitionStore.dir, CustomClubStore.dir,
+		CustomCompetitionStore.epoch, CustomClubStore.epoch]
+	if key != _docs_key:
+		var out := {}
+		for raw in listing().get("competitions", []):
+			var comp: Dictionary = (raw as Dictionary).get("competition", {})
+			if str(comp.get("id", "")) != "":
+				out[str(comp["id"])] = comp
+		_docs_cache = out
+		_docs_key = key
+	return _docs_cache.duplicate(true)
 
 static func context(docs_map: Dictionary) -> Dictionary:
 	return CustomCompetitionSchema.context({"library": docs_map})
@@ -62,15 +64,14 @@ static func selected_refs(wizard: Dictionary) -> Array:
 static func floor_choices(country: String) -> Array:
 	var out: Array = LeagueFloors.floor_choices(country)
 	var docs_map := docs()
-	var ctx := context(docs_map)
+	var ctx := {"library": docs_map}
 	for id in docs_map:
 		var doc: Dictionary = docs_map[id]
 		var link: Dictionary = doc.get("link", {}) if doc.get("link") is Dictionary else {}
 		if str(doc.get("kind", "")) != "league" or str(link.get("mode", "")) != "attach_below":
 			continue
 		var anchor := CustomCompetitionLinks.anchor(doc, ctx)
-		if anchor == "" or CustomCompetitionCatalogue.country_of_tier(
-				ctx["catalogue"], anchor) != country:
+		if anchor == "" or LeagueTiers.country_of(anchor) != country:
 			continue
 		var ref := CustomCompetitionSchema.ref_for(str(id))
 		out.append({"id": ref, "label": LeagueWizardCustomUi.floor_label_for(doc, country, docs_map),
