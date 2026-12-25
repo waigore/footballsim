@@ -7,6 +7,7 @@ const EXTENSION := "json"
 const TMP_PREFIX := "."
 
 static var dir: String = DEFAULT_DIR
+static var epoch := 0
 
 
 static func path_for(id: String) -> String:
@@ -100,6 +101,7 @@ static func write(club: Dictionary) -> Dictionary:
 	var problem := _atomic(path, JSON.stringify(CustomClubSchema.canonical(clean), "  ", true))
 	if problem != "":
 		return {"ok": false, "errors": [problem], "id": id, "path": path}
+	epoch += 1
 	return {"ok": true, "errors": [], "id": id, "path": path, "club": clean,
 		"fingerprint": CustomClubSchema.fingerprint(clean)}
 
@@ -155,4 +157,7 @@ static func delete_in(folder: String, file_name: String) -> bool:
 	var path := ProjectSettings.globalize_path(folder.path_join(file_name))
 	if not FileAccess.file_exists(path):
 		return false
-	return DirAccess.remove_absolute(path) == OK
+	var removed := DirAccess.remove_absolute(path) == OK
+	if removed:
+		epoch += 1
+	return removed
