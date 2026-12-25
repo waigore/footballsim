@@ -322,6 +322,106 @@ func test_skip_settles_the_watch_as_auto_once_and_clears_it() -> void:
 	assert_eq(season.watching_fixture, fixture_id, "a played fixture cleared the caller's watch")
 	season.watching_fixture = ""
 	game.free()
+func test_skip_from_a_results_roundup_lands_on_todays_fixtures() -> void:
+	var rows: Array = []
+	for fx in season.record.fixtures.all():
+		if str(fx["status"]) != "played":
+			rows.append(fx)
+	assert_gte(rows.size(), 2, "the season has too few pending fixtures to land a hub")
+	var held: Dictionary = rows[0]
+	var other: Dictionary = rows[1]
+	var fixture_id := str(held["id"])
+	var other_id := str(other["id"])
+	season.set_watch(fixture_id, true)
+	season.set_watch(other_id, true)
+	var before := str(season.save.current_date())
+	var game := StubGame.new()
+	game.prematch = StubPreMatch.new()
+	var host := LeagueHost.new()
+	host.attach(game)
+	host.season = season
+	var screen := LeagueScreen.new()
+	add_child(screen)
+	screen.season = season
+	host.screen = screen
+	screen.mode = LeagueScreen.MODE_REPORT
+	screen.state.report = season.report(fixture_id)
+	screen.state.roundup = [season.report(fixture_id)]
+	screen.state.report_filter = {"league": "PL", "interest": true}
+	screen.state.hub_filter = {"league": "PL", "interest": true}
+	screen.state.hub_filter_date = before
+	screen.state.month = "1999-01"
+	screen.nav.push({"mode": LeagueScreen.MODE_REPORT})
+	screen.refresh()
+	var watch: Dictionary = season.start_watch(fixture_id)
+	assert_false(watch.is_empty(), "the watch did not start")
+	host.watch.on_match_requested(str(held["home_club_id"]), str(held["away_club_id"]),
+		fixture_id)
+	game.prematch.skip.call()
+	assert_eq(screen.mode, LeagueScreen.MODE_HUB, "SKIP did not land on Today's Fixtures")
+	assert_true(screen.state.report.is_empty(), "SKIP kept a stale report")
+	assert_true(screen.state.roundup.is_empty(), "SKIP kept a stale roundup")
+	assert_eq(var_to_str(screen.state.report_filter),
+		var_to_str({"league": "", "interest": false}), "SKIP kept the old report filters")
+	assert_true(screen.nav.is_empty(), "SKIP left league history behind")
+	assert_false(LeagueDoors.can_back(screen), "SKIP left BACK live at the hub root")
+	assert_eq(str(season.save.current_date()), before, "SKIP moved the clock")
+	assert_eq(screen.state.month, before.substr(0, 7), "SKIP left the hub on an old month")
+	assert_eq(var_to_str(screen.state.hub_filter),
+		var_to_str({"league": "PL", "interest": true}), "SKIP reset same-day hub filters")
+	assert_eq(str(season.record.fixtures.one(fixture_id)["status"]), "played",
+		"SKIP did not settle the briefed fixture")
+	assert_eq(season.watching_fixture, "", "SKIP left the season waiting for the fixture")
+	assert_ne(str(season.record.fixtures.one(other_id)["status"]), "played",
+		"SKIP settled another Watch fixture")
+	screen.queue_free()
+	game.free()
+func test_back_from_a_results_roundup_lands_on_todays_fixtures() -> void:
+	var fx := _pending_fixture()
+	assert_false(fx.is_empty(), "the season has no pending fixture to brief")
+	var fixture_id := str(fx["id"])
+	season.set_watch(fixture_id, true)
+	var before := str(season.save.current_date())
+	var game := StubGame.new()
+	game.prematch = StubPreMatch.new()
+	var host := LeagueHost.new()
+	host.attach(game)
+	host.season = season
+	var screen := LeagueScreen.new()
+	add_child(screen)
+	screen.season = season
+	host.screen = screen
+	screen.mode = LeagueScreen.MODE_REPORT
+	screen.state.report = season.report(fixture_id)
+	screen.state.roundup = []
+	screen.state.report_filter = {"league": "PL", "interest": true}
+	screen.state.hub_filter = {"league": "PL", "interest": true}
+	screen.state.hub_filter_date = "2020-01-01"
+	screen.state.month = "1999-01"
+	screen.nav.push({"mode": LeagueScreen.MODE_REPORT})
+	screen.refresh()
+	var watch: Dictionary = season.start_watch(fixture_id)
+	assert_false(watch.is_empty(), "the watch did not start")
+	host.watch.on_match_requested(str(fx["home_club_id"]), str(fx["away_club_id"]), fixture_id)
+	game.prematch.back.call()
+	assert_eq(screen.mode, LeagueScreen.MODE_HUB, "BACK did not land on Today's Fixtures")
+	assert_eq(str(season.record.fixtures.one(fixture_id)["status"]), "pending",
+		"BACK settled the briefed fixture")
+	assert_eq(int(season.record.fixtures.one(fixture_id)["watched"]), 1,
+		"BACK cleared the WATCH flag")
+	assert_eq(season.watching_fixture, "", "BACK left the season waiting for the fixture")
+	assert_true(screen.state.report.is_empty(), "BACK kept a stale report")
+	assert_true(screen.state.roundup.is_empty(), "BACK kept a stale roundup")
+	assert_eq(var_to_str(screen.state.report_filter),
+		var_to_str({"league": "", "interest": false}), "BACK kept the old report filters")
+	assert_true(screen.nav.is_empty(), "BACK left league history behind")
+	assert_false(LeagueDoors.can_back(screen), "BACK left BACK live at the hub root")
+	assert_eq(var_to_str(screen.state.hub_filter),
+		var_to_str({"league": "", "interest": false}), "BACK kept hub filters from an old day")
+	assert_eq(screen.state.month, before.substr(0, 7), "BACK left the hub on an old month")
+	assert_eq(str(season.save.current_date()), before, "BACK moved the clock")
+	screen.queue_free()
+	game.free()
 func test_the_briefing_never_advances_itself() -> void:
 	var screen := PreMatchScreen.new()
 	screen.setup({"skip": true, "kick": "CONTINUE"})

@@ -964,6 +964,70 @@ func test_finish_auto_routes_the_stop_kinds() -> void:
 	screen.queue_free()
 
 
+func test_finish_auto_fixtures_pause_lands_on_todays_fixtures() -> void:
+	var season := _fresh("finish_auto_fixtures")
+	var screen := LeagueScreen.new()
+	add_child(screen)
+	screen.season = season
+	var date := str(season.save.current_date())
+	var fx: Dictionary = season.record.fixtures.all()[0]
+	screen.mode = LeagueScreen.MODE_REPORT
+	screen.state.report = season.report(str(fx["id"]))
+	screen.state.roundup = [season.report(str(fx["id"]))]
+	screen.state.report_filter = {"league": "PL", "interest": true}
+	screen.state.hub_filter = {"league": "PL", "interest": true}
+	screen.state.hub_filter_date = date
+	screen.state.month = "1999-01"
+	screen.nav.push({"mode": LeagueScreen.MODE_REPORT})
+	screen.refresh()
+	LeagueSeasonDoors.finish_auto(screen, _result_job({"stop": "fixtures",
+		"play": false, "date": date, "pending": [fx]}))
+	assert_eq(screen.mode, LeagueScreen.MODE_HUB, "a fixtures pause left the old sheet")
+	assert_true(screen.state.report.is_empty(), "a fixtures pause kept a stale report")
+	assert_true(screen.state.roundup.is_empty(), "a fixtures pause kept a stale roundup")
+	assert_eq(var_to_str(screen.state.report_filter),
+		var_to_str({"league": "", "interest": false}), "a fixtures pause kept report filters")
+	assert_true(screen.nav.is_empty(), "a fixtures pause left league history behind")
+	assert_false(LeagueDoors.can_back(screen), "a fixtures pause left BACK live at the hub root")
+	assert_eq(screen.state.month, date.substr(0, 7),
+		"a fixtures pause left the hub on an old month")
+	assert_eq(var_to_str(screen.state.hub_filter),
+		var_to_str({"league": "PL", "interest": true}), "a fixtures pause reset same-day filters")
+	screen.queue_free()
+
+
+func test_finish_auto_stop_from_news_lands_on_todays_fixtures() -> void:
+	var season := _fresh("finish_auto_stop_news")
+	var screen := LeagueScreen.new()
+	add_child(screen)
+	screen.season = season
+	var date := str(season.save.current_date())
+	screen.mode = "interest_news"
+	screen.state.report = {"fixture": {}}
+	screen.state.roundup = [{"fixture": {}}]
+	screen.state.report_filter = {"league": "PL", "interest": true}
+	screen.state.hub_filter = {"league": "PL", "interest": true}
+	screen.state.hub_filter_date = "2020-01-01"
+	screen.state.month = "1999-01"
+	screen.nav.push({"mode": "interest_news"})
+	screen.refresh()
+	LeagueSeasonDoors.finish_auto(screen, _result_job({"stop": "stopped", "end": date}))
+	assert_eq(screen.mode, LeagueScreen.MODE_HUB, "a STOP pause left ToI News")
+	assert_true(str(screen.state.advance_notice).begins_with("STOPPED AT"),
+		"a STOP pause lost its notice")
+	assert_true(screen.state.report.is_empty(), "a STOP pause kept a stale report")
+	assert_true(screen.state.roundup.is_empty(), "a STOP pause kept a stale roundup")
+	assert_eq(var_to_str(screen.state.report_filter),
+		var_to_str({"league": "", "interest": false}), "a STOP pause kept report filters")
+	assert_true(screen.nav.is_empty(), "a STOP pause left league history behind")
+	assert_false(LeagueDoors.can_back(screen), "a STOP pause left BACK live at the hub root")
+	assert_eq(var_to_str(screen.state.hub_filter),
+		var_to_str({"league": "", "interest": false}), "a STOP pause kept filters from an old day")
+	assert_eq(screen.state.month, date.substr(0, 7),
+		"a STOP pause left the hub on an old month")
+	screen.queue_free()
+
+
 func test_watched_today_reads_reports_and_pending() -> void:
 	var season := _fresh("watched_today")
 	var date := str(season.save.current_date())
