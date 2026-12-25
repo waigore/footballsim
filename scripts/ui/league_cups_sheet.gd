@@ -55,6 +55,7 @@ func cups_layout(vp: Vector2, view: Dictionary) -> Array:
 	if note != "":
 		items.append({"id": "", "kind": "note", "label": note,
 			"rect": Rect2(24.0, y, w, 24.0)})
+		y += 30.0
 	for cup in view.get("cups", []):
 		var row: Dictionary = cup
 		var rect := Rect2(24.0, y, w, card_h)
