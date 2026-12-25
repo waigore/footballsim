@@ -3,10 +3,8 @@ extends RefCounted
 
 
 const META := "uefa_entries"
-const ASSOCIATION_LEAGUE := {"ENG": "PL", "ESP": "LL", "GER": "BL", "ITA": "SA", "NED": "ER",
-	"FRA": "FL", "POR": "LP1", "BEL": "JP", "SCO": "SPL", "GRE": "GSL", "TUR": "TSL",
-	"CZE": "CZ1", "NOR": "ELS", "AUT": "ABL", "POL": "EKS", "DEN": "DSL"}
-const EXCLUDED := ["RUS"]
+const ASSOCIATION_LEAGUE := LeagueEuropePicks.ASSOCIATION_LEAGUE
+const EXCLUDED := LeagueUefaAccess.EXCLUDED
 const REBUILT_CAPTION := "TITLE HOLDER ALREADY QUALIFIED · PATH REBUILT"
 
 
