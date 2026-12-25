@@ -159,6 +159,8 @@ static func _slow(screen: LeagueScreen, id: String) -> void:
 	if id == LeagueBusy.CREATE:
 		if LeaguePlaceDoors.divert(screen):
 			return
+		if screen.mode == LeagueModes.MODE_PLACE and not LeaguePlaceDoors.valid(screen):
+			return
 		var taken: Array = LeagueSaveDoors.taken(screen)
 		var asker = screen.get("overwrite")
 		if not taken.is_empty() and asker is LeagueOverwrite:

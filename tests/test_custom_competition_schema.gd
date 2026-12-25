@@ -212,6 +212,43 @@ func test_unclaimed_and_mismatched_slots_only_warn() -> void:
 	assert_true(text.contains("smaller count (2)"), text)
 
 
+func test_finance_overrides_only_apply_to_custom_and_inline_slots() -> void:
+	var comp := _comp()
+	comp["participants"][1]["finance_overrides"] = {"cash": 100}
+	var text := _errors(comp)
+	assert_true(text.contains(
+		"participants[1].finance_overrides: only custom or inline clubs can have finance overrides"),
+		text)
+	comp = _comp()
+	comp["participants"][0]["finance_overrides"] = {"cash": 2500000, "reputation": 70}
+	assert_true(_check(comp)["ok"], _errors(comp))
+	comp["participants"][0]["finance_overrides"] = {"reputation": 120}
+	assert_true(_errors(comp).contains("participants[0].finance_overrides.reputation"),
+		_errors(comp))
+	comp = _comp()
+	comp["participants"][0] = {"kind": "inline_club", "finance_overrides": {"cash": -1},
+		"club": CustomClubDefaults.build("Inline FC", "modest")}
+	assert_true(_errors(comp).contains("participants[0].finance_overrides.cash"),
+		_errors(comp))
+	comp["participants"][0]["finance_overrides"] = {"cash": 1000}
+	var checked := _check(comp)
+	assert_true(checked["ok"], str(checked["errors"]))
+
+
+func test_legacy_v1_inline_club_finance_overrides_strip_on_validation() -> void:
+	var comp := _comp()
+	var club := CustomClubDefaults.build("Old Inline", "modest")
+	club["version"] = 1
+	club["finance_overrides"] = {"cash": 12345}
+	comp["participants"][0] = {"kind": "inline_club", "club": club}
+	var checked := _check(comp)
+	assert_true(checked["ok"], str(checked["errors"]))
+	var returned: Dictionary = ((checked["competition"]["participants"] as Array)[0] \
+		as Dictionary)["club"]
+	assert_false(returned.has("finance_overrides"),
+		"v1 inline club kept finance_overrides in memory")
+
+
 func test_a_standalone_league_cannot_claim_but_a_replacement_can() -> void:
 	var comp := _comp()
 	comp["link"] = {"mode": "standalone"}

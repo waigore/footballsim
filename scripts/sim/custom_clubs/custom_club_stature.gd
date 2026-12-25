@@ -95,17 +95,12 @@ static func with_overrides(base: Dictionary, overrides: Variant) -> Dictionary:
 	return out
 
 
-static func finances(club: Dictionary, competition_id: String, clubs: int) -> Dictionary:
+static func finances(club: Dictionary, competition_id: String, clubs: int,
+		overrides: Variant = null) -> Dictionary:
 	var stature := str(club.get("stature", DEFAULT_STATURE))
 	var stadium: Dictionary = club.get("stadium", {}) if club.get("stadium") is Dictionary else {}
 	var seats := int(stadium.get("capacity", capacity(stature)))
-	return with_overrides(computed(stature, seats, competition_id, clubs),
-		club.get("finance_overrides"))
-
-
-static func preview(club: Dictionary) -> Dictionary:
-	var spec: Dictionary = doc().get("preview", {})
-	return finances(club, str(spec.get("competition_id", "PL")), int(spec.get("clubs", 20)))
+	return with_overrides(computed(stature, seats, competition_id, clubs), overrides)
 
 
 static func envelope(competition_id: String, clubs: int, low_capacity: int,

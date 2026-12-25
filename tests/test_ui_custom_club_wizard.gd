@@ -154,15 +154,38 @@ func test_colours_stadium_and_academy_controls_write_the_draft() -> void:
 	assert_eq(int(draft.read("academy/facilities")), 1, "the academy fell below 1")
 
 
-func test_stature_preview_overrides_and_squad_sync() -> void:
+func _rows_text() -> String:
+	var out: Array = []
+	for raw in shell.wizard.form.rows:
+		var row: Dictionary = raw
+		out.append("%s %s" % [str(row.get("label", "")), str(row.get("value", ""))])
+	return "\n".join(out)
+
+
+func test_stature_shows_league_neutral_descriptors_and_syncs_squad() -> void:
 	var draft := _new()
 	_tap("step:3")
-	var before := CustomClubStature.preview(draft.club)
+	var descriptors := _rows_text()
+	assert_true(descriptors.contains("using its 28,000-seat stadium"), descriptors)
+	assert_true(descriptors.contains("Set overrides when placing the club."), descriptors)
+	assert_true(descriptors.contains("1.00×"), descriptors)
+	assert_true(descriptors.contains("55% of revenue"), descriptors)
+	assert_true(descriptors.contains("15% of revenue + league prize"), descriptors)
+	assert_true(descriptors.contains("74 OVR"), descriptors)
+	assert_true(descriptors.contains("3 / 3 / 3"), descriptors)
+	assert_false(descriptors.contains("£"), "Step 4 still showed pound figures: %s" % descriptors)
+	assert_false(descriptors.contains("Preview at Premier League scale"),
+		"Step 4 kept the league preview note")
+	assert_false(shell.wizard.form.doors.has("edit:finance_overrides/reputation"),
+		"Step 4 still had finance override inputs")
+	assert_false(shell.wizard.form.doors.has("act:regen"), "Step 4 still has REGENERATE")
 	var squad: Array = draft.club["players"].duplicate(true)
 	_tap("pick:stature=giant")
 	assert_eq(draft.club["stature"], "giant", "the stature pick missed")
-	assert_gt(int(CustomClubStature.preview(draft.club)["revenue_base"]),
-		int(before["revenue_base"]), "the preview did not rise with stature")
+	descriptors = _rows_text()
+	assert_true(descriptors.contains("1.35×"), descriptors)
+	assert_true(descriptors.contains("85 OVR"), descriptors)
+	assert_true(descriptors.contains("5 / 5 / 5"), descriptors)
 	assert_false(draft.squad_customized, "a fresh squad started customised")
 	assert_ne(draft.club["players"], squad, "an untouched squad did not auto-regenerate")
 	assert_eq(draft.club["players"], CustomClubSquad.generate(CustomClubStature.strength("giant"),
@@ -193,13 +216,27 @@ func test_stature_preview_overrides_and_squad_sync() -> void:
 		int(draft.read("squad_seed"))), "REGENERATE ignored the stature strength")
 	_tap("step:3")
 	assert_false(draft.squad_kept_notice, "REGENERATE left the kept-squad notice")
-	_tap("edit:finance_overrides/reputation")
-	_type("7x0")
-	assert_eq(draft.read("finance_overrides/reputation"), 70, "digits did not enter")
-	_key(KEY_BACKSPACE)
-	_key(KEY_BACKSPACE)
-	assert_eq(draft.read("finance_overrides/reputation"), null, "an empty override is not null")
-	_key(KEY_ESCAPE)
+
+
+func test_opening_a_legacy_v1_club_shows_the_cleared_overrides_notice() -> void:
+	var legacy := example.duplicate(true)
+	legacy["version"] = 1
+	legacy["finance_overrides"] = {"cash": 1234567, "revenue_base": null,
+		"wage_budget": null, "reputation": null}
+	var path := CustomClubStore.path_for(str(legacy["id"]))
+	var out := FileAccess.open(path, FileAccess.WRITE)
+	out.store_string(JSON.stringify(legacy))
+	out.close()
+	var draft := _edit()
+	assert_false(draft.dirty(), "stripping legacy overrides marked the draft dirty")
+	assert_true(draft.legacy_overrides_cleared, "the legacy override flag was lost")
+	_tap("step:3")
+	assert_true(_rows_text().contains("Saved finance overrides were cleared — set overrides "
+		+ "when placing this club in a league or custom competition."), _rows_text())
+	_tap("save")
+	var stored: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	assert_eq(int(stored["version"]), 2)
+	assert_false(stored.has("finance_overrides"), "saving kept legacy finance overrides")
 
 
 func test_reopened_squad_customisation_detection_ignores_json_number_types() -> void:
@@ -373,7 +410,8 @@ func test_every_step_keeps_doors_tappable_on_phones() -> void:
 func test_draft_helpers_guard_bad_paths_and_squad_bounds() -> void:
 	var draft := CustomClubDraft.new(example, false)
 	assert_eq(draft.read("identity/missing/deeper"), null, "a bad path read a value")
-	assert_eq(draft.text_of("finance_overrides/cash"), "", "null did not read as empty")
+	assert_eq(draft.read("finance_overrides/cash"), null, "the example kept finance overrides")
+	assert_eq(draft.text_of("identity/nickname"), "The Pines", "text_of missed a value")
 	draft.write("nope/deeper", 1)
 	assert_false(draft.club.has("nope"), "a bad path wrote")
 	assert_eq(CustomClubDraft.birth_for(20, "2001-12-31"), "2005-12-31", "birthday after reference")
@@ -766,3 +804,167 @@ func test_nation_rows_fit_and_keep_44_unit_controls() -> void:
 		shell.wizard_flow.discard()
 	shell.touch = false
 	shell.size = DESK
+
+
+func _date_picker() -> CustomClubDatePicker:
+	var form := shell.wizard.form
+	for i in range(form.rows.size()):
+		if str((form.rows[i] as Dictionary).get("kind", "")) == "date":
+			var holder := form._holders[i] as Control
+			return holder.get_node("DatePicker") as CustomClubDatePicker
+	return null
+
+
+func _set_dob(text: String) -> void:
+	shell.wizard_flow.draft.write("manager/date_of_birth", text)
+	shell.wizard_flow.refresh()
+
+
+func test_manager_date_picker_collapsed_readouts_and_no_mutation_on_open() -> void:
+	var draft := _edit()
+	_tap("step:6")
+	var picker := _date_picker()
+	assert_eq(picker._trigger_text.text, "12 Apr 1975  ·  Age 51")
+	assert_eq(picker._trigger_arrow.text, "▾")
+	_tap("date:toggle")
+	assert_true(draft.date_open)
+	assert_eq(draft.read("manager/date_of_birth"), "1975-04-12")
+	picker = _date_picker()
+	assert_eq(picker._trigger_arrow.text, "▴")
+	assert_eq([picker.view_year, picker.view_month, picker.view_day], [1975, 4, 12])
+	_tap("date:toggle")
+	assert_false(draft.date_open)
+	_set_dob("")
+	picker = _date_picker()
+	assert_eq(picker._trigger_text.text, "Not set")
+	_tap("date:toggle")
+	assert_eq(draft.read("manager/date_of_birth"), "", "opening mutated an empty date")
+	picker = _date_picker()
+	assert_eq([picker.view_year, picker.view_month, picker.view_day], [1978, 1, 1])
+	_tap("date:done")
+	_set_dob("1975-02-30")
+	picker = _date_picker()
+	assert_eq(picker._trigger_text.text, "1975-02-30")
+	_tap("date:toggle")
+	assert_eq(draft.read("manager/date_of_birth"), "1975-02-30",
+		"opening mutated an invalid date")
+	picker = _date_picker()
+	assert_eq([picker.view_year, picker.view_month, picker.view_day], [1978, 1, 1])
+	_tap("date:done")
+	_set_dob("2012-03-10")
+	_tap("date:toggle")
+	assert_eq(draft.read("manager/date_of_birth"), "2012-03-10",
+		"opening mutated an out-of-range date")
+	picker = _date_picker()
+	assert_eq([picker.view_year, picker.view_month, picker.view_day], [2012, 3, 10])
+
+
+func test_manager_date_picker_selects_year_month_and_day_with_clamping() -> void:
+	var draft := _edit()
+	_tap("step:6")
+	_tap("date:toggle")
+	_tap("date:yminus10")
+	assert_eq(draft.read("manager/date_of_birth"), "1965-04-12")
+	_tap("date:yplus10")
+	assert_eq(draft.read("manager/date_of_birth"), "1975-04-12")
+	_tap("date:yprev")
+	assert_eq(draft.read("manager/date_of_birth"), "1974-04-12")
+	_tap("date:ynext")
+	assert_eq(draft.read("manager/date_of_birth"), "1975-04-12")
+	_set_dob("1978-01-31")
+	_tap("date:mprev")
+	assert_eq(draft.read("manager/date_of_birth"), "1978-12-31")
+	_set_dob("1978-01-31")
+	_tap("date:mnext")
+	assert_eq(draft.read("manager/date_of_birth"), "1978-02-28")
+	_set_dob("1976-01-31")
+	_tap("date:mnext")
+	assert_eq(draft.read("manager/date_of_birth"), "1976-02-29")
+	_set_dob("1976-02-29")
+	_tap("date:ynext")
+	assert_eq(draft.read("manager/date_of_birth"), "1977-02-28")
+	_set_dob("1978-02-10")
+	_tap("date:day=20")
+	assert_eq(draft.read("manager/date_of_birth"), "1978-02-20")
+	assert_false((shell.wizard.form.doors as Dictionary).has("date:day=30"),
+		"February offered a day 30 cell")
+
+
+func test_manager_date_picker_year_typing_and_keyboard_navigation() -> void:
+	var draft := _edit()
+	_tap("step:6")
+	_tap("date:toggle")
+	_tap("date:year_focus")
+	assert_true(draft.date_year_focus)
+	assert_eq(draft.date_year_text, "1975")
+	_type("1980")
+	_key(KEY_ENTER)
+	assert_eq(draft.read("manager/date_of_birth"), "1980-04-12")
+	assert_false(draft.date_year_focus, "Enter kept the year box focused")
+	assert_true(draft.date_open, "committing the year closed the picker")
+	_tap("date:year_focus")
+	_type("19")
+	_key(KEY_ENTER)
+	assert_eq(draft.read("manager/date_of_birth"), "1980-04-12",
+		"an incomplete year committed")
+	_tap("date:year_focus")
+	_type("2100")
+	_key(KEY_ENTER)
+	assert_eq(draft.read("manager/date_of_birth"), "2008-04-12",
+		"year typing did not clamp to the picker bounds")
+	_tap("date:year_focus")
+	_type("1999")
+	_key(KEY_ESCAPE)
+	assert_eq(draft.read("manager/date_of_birth"), "2008-04-12",
+		"Esc committed the year edit")
+	assert_false(draft.date_year_focus, "Esc did not blur the year box")
+	assert_true(draft.date_open, "Esc in the year box closed the picker")
+	_tap("date:done")
+	_set_dob("1975-04-12")
+	_tap("date:toggle")
+	_key(KEY_RIGHT)
+	assert_eq(draft.read("manager/date_of_birth"), "1975-04-13")
+	assert_eq(draft.step, 6, "Right left Step 6 instead of stepping the day")
+	_key(KEY_LEFT)
+	assert_eq(draft.read("manager/date_of_birth"), "1975-04-12")
+	_key(KEY_ESCAPE)
+	assert_false(draft.date_open, "Esc did not close the open date picker")
+	assert_eq(draft.step, 6)
+	_tap("date:toggle")
+	_key(KEY_ENTER)
+	assert_false(draft.date_open, "Enter did not close the open date picker")
+
+
+func test_manager_date_picker_saves_iso_and_fits_phone_viewports() -> void:
+	var draft := _edit()
+	_tap("step:6")
+	_tap("date:toggle")
+	_tap("date:day=20")
+	_tap("date:done")
+	_tap("save")
+	var stored: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(
+		CustomClubStore.path_for(str(example["id"]))))
+	assert_eq(str(stored["manager"]["date_of_birth"]), "1975-04-20")
+	shell.touch = true
+	for vp in PHONES:
+		shell.size = vp
+		var phone_draft := _edit()
+		CustomClubActions.go(phone_draft, 6)
+		shell.wizard_flow.refresh()
+		_tap("date:toggle")
+		var form := shell.wizard.form
+		var design: Vector2 = shell.design_vp()
+		for id in form.doors.keys():
+			if not str(id).begins_with("date:"):
+				continue
+			var r: Rect2 = (form.doors[id] as Control).get_global_rect()
+			assert_gte(r.size.y, 43.5, "%s is under the tap floor at %s" % [str(id), vp])
+			assert_gte(r.position.x, -0.5, "%s starts off-screen at %s" % [str(id), vp])
+			assert_lte(r.end.x, design.x + 0.5, "%s runs off the right at %s" % [str(id), vp])
+			if vp.x == 411.0 and str(id).begins_with("date:day="):
+				assert_gte(r.size.x, 44.0, "a day cell is too narrow at %s: %.1f" % [vp, r.size.x])
+		if form.max_scroll() > 0.0:
+			form.scroll_by(-1.0e7)
+			_key(KEY_DOWN)
+			assert_gt(form.scroll, 0.0, "the open picker could not scroll at %s" % vp)
+		shell.wizard_flow.discard()

@@ -46,8 +46,13 @@ static func field(holder: Control, doors: Dictionary, row: Dictionary, id: Strin
 		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		chip.color = Color.from_string(str(row["swatch"]), UiTheme.color(&"dim"))
 		panel.add_child(chip)
-	var shown: String = str(row.get("value", "")) + ("▏" if focused else "")
-	var value := caption(panel, "Value", shown, &"text", 14)
+	var raw: String = str(row.get("value", ""))
+	var shown: String = raw + ("▏" if focused else "")
+	var tone: StringName = &"text"
+	if not focused and raw == "" and str(row.get("placeholder", "")) != "":
+		shown = str(row["placeholder"])
+		tone = &"dim"
+	var value := caption(panel, "Value", shown, tone, 14)
 	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if id != "":
 		doors[id] = panel
@@ -65,6 +70,11 @@ static func lay_field(panel: Control) -> void:
 
 static func fill_special(holder: Control, form: Control, row: Dictionary) -> bool:
 	var kind := str(row.get("kind", ""))
+	if kind == "date":
+		var picker := CustomClubDatePicker.new()
+		holder.add_child(picker)
+		picker.configure(form, row)
+		return true
 	if kind == "summary":
 		caption(holder, "Value", str(row.get("value", "")), &"text", 13)
 		return true
