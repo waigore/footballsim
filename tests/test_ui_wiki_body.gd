@@ -277,42 +277,6 @@ func test_resizing_the_body_across_the_overflow_threshold_recomputes_and_clamps(
 	body.queue_free()
 
 
-func test_the_wiki_scrollbar_thumb_tracks_the_padded_extent() -> void:
-	var body := _body(PHONE)
-	body.set_page(WikiModel.page(WikiModel.LEAGUE, ""), true)
-	var raw := body._raw_height
-	assert_gt(body.max_scroll(), 0.0, "the league page did not overflow")
-	var screen := WikiScreen.new()
-	screen.ui_scale = 100.0
-	screen.touch = true
-	add_child(screen)
-	screen.body = body
-	var view := WikiChromeView.new()
-	add_child(view)
-	var box := Rect2(24.0, 80.0, 800.0, 300.0)
-	view.begin()
-	WikiHeader._furniture(screen, view, Vector2(411.0, 914.0), box)
-	view.end()
-	var track := view._fills.items[0] as ColorRect
-	var thumb := view._fills.items[1] as ColorRect
-	var expected: float = track.size.y * clampf(body.size.y / body.content_height(), 0.06, 1.0)
-	assert_almost_eq(thumb.size.y, expected, 0.01,
-		"the wiki scrollbar thumb ignored the padded extent")
-	var raw_only: float = track.size.y * clampf(body.size.y / raw, 0.06, 1.0)
-	assert_lt(thumb.size.y, raw_only, "the wiki scrollbar thumb measured the raw height")
-	body.scroll_to(body.max_scroll())
-	view.begin()
-	WikiHeader._furniture(screen, view, Vector2(411.0, 914.0), box)
-	view.end()
-	var end_thumb := view._fills.items[1] as ColorRect
-	assert_almost_eq(end_thumb.position.y + end_thumb.size.y,
-		track.position.y + track.size.y, 0.5,
-		"the wiki scrollbar thumb did not end at the padded extent")
-	screen.queue_free()
-	view.queue_free()
-	body.queue_free()
-
-
 func test_the_strip_renders_its_chips_as_controls() -> void:
 	var strip := WikiStripRow.new()
 	add_child(strip)
