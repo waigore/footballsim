@@ -68,8 +68,13 @@ static func pick(draft: CustomClubDraft, arg: String) -> void:
 	var path := arg.substr(0, eq)
 	var value := arg.substr(eq + 1)
 	if path == "stature":
+		if str(draft.club.get("stature", "")) == value:
+			return
 		draft.club["stature"] = value
-		draft.strength = CustomClubStature.strength(value)
+		if draft.squad_customized:
+			draft.squad_kept_notice = true
+		else:
+			draft.regenerate()
 	else:
 		draft.write(path, value)
 
@@ -82,9 +87,8 @@ static func track(draft: CustomClubDraft, row: Dictionary, unit: float) -> void:
 	var value := lerpf(low, high, clampf(unit, 0.0, 1.0))
 	var path := str(row["path"])
 	if path == "strength":
-		draft.strength = roundi(value)
-	else:
-		draft.write(path, snappedf(value, 0.01))
+		return
+	draft.write(path, snappedf(value, 0.01))
 
 
 static func act(draft: CustomClubDraft, arg: String) -> bool:
@@ -97,9 +101,6 @@ static func act(draft: CustomClubDraft, arg: String) -> bool:
 	elif arg == "auto":
 		draft.set_auto_colours(draft.club["colours"].has("dark"))
 	elif arg == "regen":
-		draft.strength = CustomClubStature.strength(str(draft.club.get("stature", "")))
-		draft.regenerate()
-	elif arg == "generate":
 		draft.regenerate()
 	elif arg == "shuffle":
 		draft.shuffle(randi() % 100000)
