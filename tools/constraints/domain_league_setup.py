@@ -34,7 +34,8 @@ FORMATIONS_PATH = ROOT / "scripts" / "data" / "formations.gd"
 RATINGS_PATH = ROOT / "data" / "fc_ratings.json"
 STATURES_PATH = ROOT / "data" / "custom_club_statures.json"
 CLUB_FORMAT = "footballsim.custom_club"
-CLUB_VERSION = 1
+CLUB_VERSION = 2
+FINANCE_KEYS = ("cash", "revenue_base", "wage_budget", "reputation")
 UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$")
 ROLES_RE = re.compile(r"CANONICAL_ROLES\s*:=\s*\[(.*?)\]", re.DOTALL)
 
@@ -146,6 +147,23 @@ def whole_in(value: object, low: int, high: int) -> bool:
     return float(value).is_integer() and low <= int(value) <= high
 
 
+def finance_problems(raw: object, label: str = "finance_overrides") -> list[str]:
+    if raw is None:
+        return []
+    if not isinstance(raw, dict):
+        return [f"{label}: must be an object"]
+    problems: list[str] = []
+    for key in FINANCE_KEYS:
+        value = raw.get(key)
+        if value is None:
+            continue
+        low = 1 if key == "reputation" else 0
+        high = 99 if key == "reputation" else 1000000000000
+        if not whole_in(value, low, high):
+            problems.append(f"{label}.{key}: must be empty or a whole number {low} to {high}")
+    return problems
+
+
 def custom_club_problems(doc: object, stem: str) -> list[str]:
     tag = "C-SETUP-06"
     if not isinstance(doc, dict):
@@ -161,6 +179,11 @@ def custom_club_problems(doc: object, stem: str) -> list[str]:
     if not isinstance(players, list):
         return [f"{tag}: {stem} has no players"]
     problems: list[str] = []
+    version = int(doc.get("version", 1))
+    if version >= 2 and "finance_overrides" in doc:
+        problems.append(f"{tag}: {stem} carries finance_overrides on a version 2 club")
+    elif version == 1 and "finance_overrides" in doc:
+        problems.extend(f"{tag}: {line}" for line in finance_problems(doc.get("finance_overrides")))
     if not 18 <= len(players) <= 35:
         problems.append(f"{tag}: {stem} has {len(players)} players")
     roles = canonical_roles()
@@ -214,9 +237,12 @@ def seeded_capacity(path: Path = SEED_PATH) -> tuple[int, int]:
     return (int(low or 0), int(high or 0))
 
 
-def stature_problems(levels: list, span: tuple[int, int]) -> list[str]:
+def stature_problems(levels: list, span: tuple[int, int],
+                     document: dict | None = None) -> list[str]:
     tag = "C-SETUP-07"
     problems: list[str] = []
+    if isinstance(document, dict) and "preview" in document:
+        problems.append(f"{tag}: custom_club_statures.json carries a hardcoded preview block")
     last_grade = 0
     last_strength = 0
     for level in levels:
@@ -259,6 +285,8 @@ def placement_problems(case: dict) -> list[str]:
         used.add(custom)
         if custom not in customs:
             problems.append(f"{tag}: custom club {custom} is not valid")
+        for line in finance_problems(entry.get("finance_overrides")):
+            problems.append(f"{tag}: slot {slot} {line}")
         club = clubs.get(slot)
         if club is None or int(club.get("stub", 0)) != 0 \
                 or club.get("competition_id") not in actives:
@@ -531,8 +559,9 @@ def prove(path: Path = PLANTS_PATH) -> int:
     table = chains()
     problems.extend(custom_competition_proof.plant_problems({}, competition, table, patched))
     span = seeded_capacity()
-    shipped_levels = json.loads(STATURES_PATH.read_text(encoding="utf-8")).get("levels", [])
-    problems.extend(stature_problems(shipped_levels, span))
+    shipped_doc = json.loads(STATURES_PATH.read_text(encoding="utf-8"))
+    shipped_levels = shipped_doc.get("levels", [])
+    problems.extend(stature_problems(shipped_levels, span, shipped_doc))
 
     document = json.loads(path.read_text(encoding="utf-8"))
     plants = [plant for plant in document.get("plants", []) if isinstance(plant, dict)]
@@ -551,6 +580,10 @@ def prove(path: Path = PLANTS_PATH) -> int:
                                           overrides.get("cups", [])))
         if "statures" in overrides:
             found.extend(stature_problems(overrides["statures"], span))
+        if "stature_document" in overrides:
+            document = overrides["stature_document"]
+            levels = document.get("levels", []) if isinstance(document, dict) else []
+            found.extend(stature_problems(levels, span, document))
         if "custom_club" in overrides:
             found.extend(club_plant_problems(overrides["custom_club"], example))
         for case in overrides.get("placement_cases", []):
