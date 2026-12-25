@@ -403,6 +403,123 @@ func test_every_nation_off_dims_create_season_with_its_reason() -> void:
 		"the empty form states no reason")
 
 
+func _kind_items(items: Array, kind: String) -> Array:
+	var out: Array = []
+	for raw in items:
+		if str((raw as Dictionary).get("kind", "")) == kind:
+			out.append(raw)
+	return out
+
+
+func _cue_item(items: Array) -> Dictionary:
+	var cues := _kind_items(items, "cue")
+	return cues[0] if not cues.is_empty() else {}
+
+
+func test_zero_custom_clubs_leave_new_league_unchanged() -> void:
+	var sheet := LeagueStartSheet.new()
+	var items: Array = sheet.wizard_layout(Vector2(1280, 720), _wizard_view())
+	var door: Dictionary = _body_item(items, "create")
+	assert_eq(str(door["label"]), "CREATE SEASON", "a fresh wizard renamed its primary door")
+	assert_eq(door["rect"], LeagueExtra.primary_rect(Vector2(1280, 720),
+		LeagueStartSheet.CREATE_W, false), "the fresh wizard widened its drawer")
+	assert_true(_cue_item(items).is_empty(), "a wizard with no custom clubs drew a cue row")
+	assert_true(_body_item(items, "wplace").is_empty(), "a wizard with no custom clubs offered placement")
+	var field: Rect2 = _item_rect(items, "name")
+	var comps := Rect2()
+	for item in items:
+		if str(item.get("label", "")) == "COMPETITIONS":
+			comps = item["rect"]
+	assert_almost_eq(comps.position.y, field.end.y + 28.0, 0.01,
+		"the fresh wizard moved COMPETITIONS")
+
+
+func test_saved_custom_clubs_relabel_and_raise_the_cue_row() -> void:
+	var sheet := LeagueStartSheet.new()
+	var desktop := Vector2(1280, 720)
+	var view := _wizard_view({"custom_club_count": 3})
+	var items: Array = sheet.wizard_layout(desktop, view)
+	var door: Dictionary = _body_item(items, "create")
+	assert_eq(str(door["label"]), "NEXT: PLACE CLUBS", "saved clubs did not relabel the primary door")
+	assert_eq(door["rect"], LeagueExtra.primary_rect(desktop, LeagueStartSheet.PLACE_W, false),
+		"the primary door did not widen for NEXT: PLACE CLUBS")
+	var cue := _cue_item(items)
+	assert_eq(str(cue.get("label", "")), "CUSTOM CLUBS · 3 SAVED",
+		"the cue row does not show the saved count")
+	var panel: Rect2 = cue["rect"]
+	var field := _item_rect(items, "name")
+	var comps := Rect2()
+	for item in items:
+		if str(item.get("label", "")) == "COMPETITIONS":
+			comps = item["rect"]
+	assert_gte(panel.position.y, field.end.y, "the cue sits on the name field")
+	assert_lte(panel.end.y, comps.position.y, "the cue sits below COMPETITIONS")
+	var place: Dictionary = _body_item(items, "wplace")
+	assert_eq(str(place["label"]), "PLACE CLUBS", "the cue action does not say PLACE CLUBS")
+	assert_true(panel.encloses(place["rect"]), "the cue action spilled out of its row")
+	assert_gte((place["rect"] as Rect2).size.y, 36.0, "the desktop cue action is too short")
+	var swapped: Array = sheet.wizard_layout(desktop,
+		_wizard_view({"custom_club_count": 3, "placement_count": 2}))
+	assert_eq(str(_cue_item(swapped).get("label", "")),
+		"CUSTOM CLUBS · 3 SAVED · 2 PLACED", "the cue row lost its placed count")
+	assert_eq(str(_body_item(swapped, "wplace")["label"]), "EDIT SWAPS",
+		"a placed wizard did not offer EDIT SWAPS")
+	for vp in [Vector2(1600, 900), Vector2(1280, 720), Vector2(913, 411)]:
+		var placed: Array = sheet.wizard_layout(vp, view)
+		var rect: Rect2 = _body_item(placed, "create")["rect"]
+		var band := LeagueExtra.header_band(vp, UiTheme.bold(), "NEW LEAGUE",
+			"GOD-MODE SEASON SETUP",
+			LeagueExtra.primary_right(vp, LeagueStartSheet.create_width(view, vp), false),
+			true, false, false)
+		assert_lte((band["title_rect"] as Rect2).end.x, rect.position.x - 10.0,
+			"the wide title runs under NEXT: PLACE CLUBS at %s" % vp)
+
+
+func test_compact_new_league_stacks_the_cue_and_says_next() -> void:
+	var sheet := LeagueStartSheet.new()
+	for vp in [Vector2(400, 820), Vector2(559, 820)]:
+		var view := _wizard_view({"custom_club_count": 3, "placement_count": 2,
+			"touch": true})
+		var items: Array = sheet.wizard_layout(vp, view)
+		var door: Dictionary = _body_item(items, "create")
+		assert_eq(str(door["label"]), "NEXT", "a compact wizard kept the long placement label at %s" % vp)
+		assert_lte((door["rect"] as Rect2).end.x, vp.x - 24.0 + 0.01,
+			"the compact primary door runs off the sheet at %s" % vp)
+		var cue := _cue_item(items)
+		assert_eq(str(cue.get("caption", "")), "CUSTOM CLUBS",
+			"the compact cue lost its caption line at %s" % vp)
+		assert_eq(str(cue.get("label", "")), "3 SAVED · 2 PLACED",
+			"the compact cue lost its counts at %s" % vp)
+		var panel: Rect2 = cue["rect"]
+		var place: Dictionary = _body_item(items, "wplace")
+		var action: Rect2 = place["rect"]
+		assert_eq(str(place["label"]), "EDIT SWAPS", "the compact cue action lost its label")
+		assert_true(panel.encloses(action), "the compact cue action spilled out at %s" % vp)
+		assert_gte(action.size.y, UiChrome.TAP_H, "the compact cue action is under a finger at %s" % vp)
+		assert_lte(action.end.x, vp.x - 24.0 + 0.01, "the compact action runs off at %s" % vp)
+		assert_lte(LeagueStartSheet.CUE_TOP + LeagueStartSheet.CUE_CAPTION_H,
+			action.position.y - panel.position.y,
+			"the compact action shares the caption's line at %s" % vp)
+	var boundary := sheet.wizard_layout(Vector2(560, 820),
+		_wizard_view({"custom_club_count": 1, "touch": true}))
+	assert_eq(str(_body_item(boundary, "create")["label"]), "NEXT: PLACE CLUBS",
+		"560 units wide is still compact")
+
+
+func test_an_empty_custom_wizard_keeps_both_custom_doors_disabled() -> void:
+	var sheet := LeagueStartSheet.new()
+	var view := _wizard_view({"custom_club_count": 2, "competitions": [], "floors": {}})
+	var items: Array = sheet.wizard_layout(Vector2(1280, 720), view)
+	var door: Dictionary = _body_item(items, "create")
+	assert_eq(str(door["label"]), "NEXT: PLACE CLUBS", "the empty wizard lost its placement label")
+	assert_true(bool(door.get("disabled", false)), "the empty wizard kept NEXT live")
+	var place: Dictionary = _body_item(items, "wplace")
+	assert_true(bool(place.get("disabled", false)), "the empty cue action stayed live")
+	assert_false(_cue_item(items).is_empty(), "the cue row vanished on an empty form")
+	assert_eq(LeagueStartSheet.empty_reason(items), "Pick at least one nation to include.",
+		"the empty custom wizard lost its reason line")
+
+
 func _nation_items(items: Array) -> Array:
 	var out: Array = []
 	for item in items:
