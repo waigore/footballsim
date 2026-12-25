@@ -312,21 +312,7 @@ func _shift() -> void:
 
 
 func _update_thumb() -> void:
-	if _thumb == null:
-		return
-	var m := max_scroll()
-	if m <= 0.0:
-		_thumb.visible = false
-		return
-	var view_h := maxf(size.y - _pin_h, 1.0)
-	var raw := maxf(_content_h - _pin_h, view_h)
-	var track_y := _pin_h + 4.0
-	var track_h := maxf(size.y - _pin_h - 8.0, 1.0)
-	var thumb_h := clampf(track_h * view_h / raw, 18.0, track_h)
-	_thumb.visible = true
-	_thumb.position = Vector2(maxf(size.x - 5.0, 0.0),
-		track_y + (track_h - thumb_h) * (scroll / m))
-	_thumb.size = Vector2(3.0, thumb_h)
+	CustomClubFormParts.update_thumb(_thumb, size, _pin_h, _content_h, scroll, max_scroll())
 
 
 func reveal_door(id: String) -> void:
