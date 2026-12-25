@@ -840,6 +840,8 @@ func test_each_plant_override_raises_its_named_predicates() -> void:
 				{"custom_install_cases": [overrides["custom_install"]]})))
 		if overrides.has("statures"):
 			found.append_array(_stature_plant_ids(overrides["statures"]))
+		if overrides.has("stature_document"):
+			found.append_array(_stature_doc_ids(overrides["stature_document"]))
 		var cases := {}
 		for key in ["placement_cases", "excision", "load_cases"]:
 			if overrides.has(key):
@@ -871,7 +873,12 @@ func test_each_plant_override_raises_its_named_predicates() -> void:
 
 
 func _stature_plant_ids(levels: Array) -> Array:
-	CustomClubStature.install({"levels": levels})
+	return _stature_doc_ids({"levels": levels})
+
+
+func _stature_doc_ids(document: Dictionary) -> Array:
+	CustomClubStature.install(document)
+	var levels: Array = document.get("levels", [])
 	var cases: Array = []
 	for level in levels:
 		var club := {"stature": str(level["id"]),
@@ -966,6 +973,25 @@ func test_an_attached_custom_league_installs_into_a_new_save() -> void:
 		"the save catalog does not list the referencing save")
 	assert_true(bool(r.get("referenced_comp", false)),
 		"the competition catalog does not list the referencing save")
+
+
+func test_custom_competition_slot_finance_overrides_seed_the_slot() -> void:
+	TestCustomCompetitionFixture.setup()
+	var doc: Dictionary = TestCustomCompetitionFixture.example.duplicate(true)
+	(doc["participants"][0] as Dictionary)["finance_overrides"] = {
+		"cash": 123456789, "reputation": 77, "revenue_base": null, "wage_budget": null}
+	var written := CustomCompetitionStore.write(doc)
+	assert_true(written["ok"], str(written["errors"]))
+	var season = TestCustomCompetitionFixture._create("Finance Custom", ["NL"], false, [],
+		[], [str(doc["id"])])
+	assert_not_null(season, LeagueSave.last_error)
+	if season != null:
+		var slot := str((doc["participants"][0] as Dictionary)["custom_club_id"])
+		var finance := MarketFinance.club(slot)
+		assert_eq(int(finance["cash"]), 123456789)
+		assert_eq(int(finance["reputation"]), 77)
+		season.close()
+	TestCustomCompetitionFixture.teardown()
 
 
 func test_a_standalone_league_adds_dual_membership_without_claim() -> void:
