@@ -8,6 +8,7 @@ Canonical skill bodies live here (one folder per skill). Native facades and auth
 |-------|---------|
 | [`analyze-incident`](analyze-incident/SKILL.md) | Inspect a `DBG-` incident; classify bug/enhancement/mixture; offer (interactive) or run (headless) capture & issue filing |
 | [`audit-deferred-agent`](audit-deferred-agent/SKILL.md) | Audit deferred vs code/wiki; re-rank gaps; update `docs/deferred.md`; docs-only PR |
+| [`author-vector-logos`](author-vector-logos/SKILL.md) | Author faithful code-drawn club/competition logos (symmetry, layers, `arc_text`, Godot render-and-inspect, `logo-vlm` ≥80%) |
 | [`babysit-pr-agent`](babysit-pr-agent/SKILL.md) | Unblock one same-repo PR for squash auto-merge |
 | [`calibrate-poisson-model`](calibrate-poisson-model/SKILL.md) | Audit λ + Monte Carlo vs the last-10 PL scoring envelope; dual gate (bands + 1X2); land constants + tests |
 | [`capture-requirements`](capture-requirements/SKILL.md) | Interactive multi-dimension feature capture; confirm; container + sub-issues via file-github-issue |
