@@ -1,0 +1,90 @@
+class_name CustomWizardRows
+extends RefCounted
+
+const PALETTE := ["#c8102e", "#e03a3e", "#f47a20", "#fdb913", "#ffffff", "#d9d9d6",
+	"#141a1f", "#1d428a", "#6cabdd", "#00a650", "#1f7a4c", "#7a263a", "#5a2d82"]
+
+
+static func frame(draft: CustomClubDraft) -> Array:
+	var names := draft.steps()
+	var out: Array = [head("%d · %s" % [draft.step + 1, str(names[draft.step]).to_upper()])]
+	if draft.step < names.size() - 1:
+		for line in draft.errors_for(draft.step):
+			out.append(note(str(line), &"danger"))
+	if draft.step == 4:
+		for row in out:
+			(row as Dictionary)["pin"] = true
+	return out
+
+
+static func head(text: String) -> Dictionary:
+	return {"kind": "head", "label": text}
+
+
+static func note(text: String, tone: StringName = &"dim") -> Dictionary:
+	return {"kind": "note", "label": text, "tone": tone}
+
+
+static func text(draft: CustomClubDraft, path: String, label: String,
+		placeholder: String = "") -> Dictionary:
+	return {"kind": "text", "path": path, "label": label, "value": draft.text_of(path),
+		"placeholder": placeholder, "focused": draft.focus == path}
+
+
+static func cycle(draft: CustomClubDraft, path: String, label: String, choices: Array,
+		shown: String = "", editable: bool = true) -> Dictionary:
+	var value := draft.text_of(path)
+	return {"kind": "cycle", "path": path, "label": label, "choices": choices,
+		"value": shown if shown != "" else value, "editable": editable,
+		"focused": draft.focus == path}
+
+
+static func colour(draft: CustomClubDraft, path: String, label: String) -> Dictionary:
+	var row := cycle(draft, path, label, PALETTE)
+	row["swatch"] = draft.text_of(path)
+	return row
+
+
+static func segments(label: String, options: Array) -> Dictionary:
+	return {"kind": "segments", "label": label, "options": options}
+
+
+static func option(id: String, label: String, chosen: bool) -> Dictionary:
+	return {"id": id, "label": label, "chosen": chosen}
+
+
+static func picks(draft: CustomClubDraft, path: String, label: String, values: Array,
+		names: Dictionary = {}) -> Dictionary:
+	var options: Array = []
+	for value in values:
+		options.append(option("pick:%s=%s" % [path, value], str(names.get(value,
+			str(value).capitalize())), draft.text_of(path) == str(value)))
+	return segments(label, options)
+
+
+static func stepper(draft: CustomClubDraft, path: String, label: String, low: int, high: int,
+		step: int = 1, editable: bool = false) -> Dictionary:
+	return {"kind": "stepper", "path": path, "label": label, "value": draft.text_of(path),
+		"low": low, "high": high, "step": step, "editable": editable,
+		"focused": draft.focus == path}
+
+
+static func slider(path: String, label: String, value: float, low: float = 0.0,
+		high: float = 1.0, low_text: String = "", high_text: String = "") -> Dictionary:
+	var unit := clampf((value - low) / maxf(high - low, 0.001), 0.0, 1.0)
+	var shown: String = "%d" % roundi(value) if high > 1.0 else "%.2f" % value
+	return {"kind": "slider", "path": path, "label": label, "unit": unit, "value": shown,
+		"low": low, "high": high, "low_text": low_text, "high_text": high_text}
+
+
+static func toggle(id: String, label: String, on: bool) -> Dictionary:
+	return {"kind": "toggle", "id": id, "label": label, "on": on}
+
+
+static func info(label: String, value: String) -> Dictionary:
+	return {"kind": "info", "label": label, "value": value}
+
+
+static func action(id: String, label: String, danger: bool = false) -> Dictionary:
+	return {"kind": "action", "id": id, "label": label, "danger": danger}
+

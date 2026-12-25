@@ -56,20 +56,20 @@ static func editor(draft: CustomClubDraft, index: int) -> Array:
 	var base := "players/%d/" % index
 	var raw := draft.text_of(base + "nationality")
 	var shown := raw if draft.focus == base + "nationality" else MarketNationalities.label(raw)
-	var out: Array = [CustomClubSteps.text(draft, base + "name", "Name"),
-		CustomClubSteps.stepper(draft, base + "number", "Shirt", 1, 99),
-		CustomClubSteps.cycle(draft, base + "role", "Role", Formations.CANONICAL_ROLES, "",
+	var out: Array = [CustomWizardRows.text(draft, base + "name", "Name"),
+		CustomWizardRows.stepper(draft, base + "number", "Shirt", 1, 99),
+		CustomWizardRows.cycle(draft, base + "role", "Role", Formations.CANONICAL_ROLES, "",
 			false),
-		CustomClubSteps.stepper(draft, base + "age", "Age", CustomClubPlayers.MIN_AGE,
+		CustomWizardRows.stepper(draft, base + "age", "Age", CustomClubPlayers.MIN_AGE,
 			CustomClubPlayers.MAX_AGE),
-		CustomClubSteps.cycle(draft, base + "nationality", "Nation", nationalities(), shown),
-		CustomClubSteps.stepper(draft, base + "height", "Height (cm)", 160, 210),
-		CustomClubSteps.stepper(draft, base + "ovr", "Target OVR", 1, 99),
-		CustomClubSteps.toggle("act:subs", "Edit sub-stats", draft.show_subs)]
+		CustomWizardRows.cycle(draft, base + "nationality", "Nation", nationalities(), shown),
+		CustomWizardRows.stepper(draft, base + "height", "Height (cm)", 160, 210),
+		CustomWizardRows.stepper(draft, base + "ovr", "Target OVR", 1, 99),
+		CustomWizardRows.toggle("act:subs", "Edit sub-stats", draft.show_subs)]
 	if draft.show_subs:
 		for key in FCRatings.sub_stat_keys():
-			out.append(CustomClubSteps.stepper(draft, base + "subs/" + str(key),
+			out.append(CustomWizardRows.stepper(draft, base + "subs/" + str(key),
 				str(key).replace("_", " ").capitalize(), 1, 99))
-	out.append(CustomClubSteps.action("act:remove", "REMOVE PLAYER", true))
-	out.append(CustomClubSteps.action("act:done", "DONE"))
+	out.append(CustomWizardRows.action("act:remove", "REMOVE PLAYER", true))
+	out.append(CustomWizardRows.action("act:done", "DONE"))
 	return out
