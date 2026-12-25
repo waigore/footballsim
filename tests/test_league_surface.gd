@@ -1932,6 +1932,30 @@ func test_a_knockout_hub_shows_ties_and_a_winner_when_complete() -> void:
 			assert_true(bool(tie["played"]), "a settled Audi Cup tie is unplayed")
 			assert_true(str(tie["played_fixture"]) != "", "a played tie lost its fixture id")
 	assert_eq(ties, 4, "the Audi Cup did not lay out two semis, a final and a third place")
+	var final_winner := ""
+	var final_winner_name := ""
+	var third_winner := ""
+	for raw_round in view["rounds"]:
+		var round: Dictionary = raw_round
+		var rid := str(round.get("id", ""))
+		if rid != "F" and rid != "TP":
+			continue
+		var decided: Dictionary = (round["ties"] as Array)[0]
+		var winner := str(decided.get("winner", ""))
+		if rid == "F":
+			final_winner = winner
+			final_winner_name = str(decided.get("home_name", "")) \
+				if winner == str(decided.get("home", "")) \
+				else str(decided.get("away_name", ""))
+		else:
+			third_winner = winner
+	assert_true(final_winner != "", "the settled Audi Cup final has no winner")
+	assert_eq(str(view["winner_id"]), final_winner,
+		"the Audi Cup winner did not come from the final")
+	assert_eq(str(view["winner"]), final_winner_name,
+		"the Audi Cup winner named another club")
+	assert_ne(final_winner, third_winner,
+		"the Audi Cup final and third place shared a winner")
 	var sheet := LeagueFriendlySheet.new()
 	var layout := sheet.layout(Vector2(913, 411), view)
 	var content: Array = []
@@ -1949,6 +1973,42 @@ func test_a_knockout_hub_shows_ties_and_a_winner_when_complete() -> void:
 	assert_gte(sheet.board.name_zones().size(), 8, "the knockout hub lost club name zones")
 	assert_true(LeagueFriendlySheet.caption(view).begins_with("WINNER"),
 		"the settled header does not name the winner")
+	assert_eq(LeagueFriendlySheet.caption(view), "WINNER  " + str(view["winner"]),
+		"the settled header named another club")
+
+func test_reused_friendly_round_labels_reappear_after_a_shorter_hub() -> void:
+	_force_friendlies(Friendlies.TOUR_AUDI)
+	_force_friendlies(Friendlies.TOUR_EMIRATES)
+	var sheet := LeagueFriendlySheet.new()
+	var wide := Vector2(1600, 900)
+	var audi := LeagueFriendlyView.build(season, Friendlies.TOUR_AUDI, false)
+	var audi_items := sheet.layout(wide, audi)
+	var audi_content: Array = []
+	for item in audi_items:
+		if not bool(item.get("pinned", false)):
+			audi_content.append(item)
+	sheet.settle(audi_content, wide)
+	var table := LeagueFriendlyView.build(season, Friendlies.TOUR_EMIRATES, false)
+	var table_items := sheet.layout(wide, table)
+	var table_content: Array = []
+	for item in table_items:
+		if not bool(item.get("pinned", false)):
+			table_content.append(item)
+	sheet.settle(table_content, wide)
+	var phone := Vector2(913, 411)
+	var knockout := LeagueFriendlyView.build(season, Friendlies.TOUR_AUDI, true)
+	var phone_items := sheet.layout(phone, knockout)
+	var phone_content: Array = []
+	for item in phone_items:
+		if not bool(item.get("pinned", false)):
+			phone_content.append(item)
+	sheet.settle(phone_content, phone)
+	assert_gte((sheet.board.strip._bands as Array).size(), 4,
+		"the phone knockout hub lost a round heading")
+	var third := sheet.board.strip._bands[3] as Label
+	assert_true(third.visible, "the reused Third place heading stayed hidden")
+	assert_true(third.text.begins_with("THIRD PLACE"),
+		"the reused Third place heading went missing")
 
 func test_a_table_hub_shows_standings_fixtures_and_a_winner() -> void:
 	var live := LeagueFriendlyView.build(season, Friendlies.TOUR_EMIRATES, false)
