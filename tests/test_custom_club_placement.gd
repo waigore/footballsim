@@ -28,8 +28,12 @@ func before_all() -> void:
 	CustomClubStore.dir = folder
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	club_a = CustomClubStore.write(JSON.parse_string(
-		FileAccess.get_file_as_string(EXAMPLE)))["club"]
+	var seed_club: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(EXAMPLE))
+	(seed_club["colours"] as Dictionary)["away_kits"] = [
+		{"shirt": "#f4f4f2", "shorts": "#141a1f", "pattern": "solid"},
+		{"shirt": "#6cabdd", "shorts": "#ffffff", "pattern": "hoops"},
+	]
+	club_a = CustomClubStore.write(seed_club)["club"]
 	club_b = CustomClubStore.write(CustomClubDefaults.build("Harbour Rovers", "modest"))["club"]
 	save = TestCustomClubFixture.create("Placed", 7, ["PL"])
 	PLDatabase.execute("UPDATE club SET reserve_of = ? WHERE id = ?;", [SLOT_A, RESERVE])
@@ -100,6 +104,15 @@ func test_the_rewrite_keeps_the_slot_and_swaps_the_identity() -> void:
 	assert_eq(str(row["formation_source"]), ManagerData.CUSTOM_SOURCE)
 	assert_eq(str(row["stadium"]), "Pinewood Park")
 	assert_eq(str(row["color"]), "#c8102e")
+	var saved_kits: Array = JSON.parse_string(str(row["away_kits"]))
+	assert_eq(saved_kits.size(), 2, "the rewrite lost away kits")
+	assert_eq(str(saved_kits[1]["pattern"]), "hoops")
+	var served: Dictionary = PLRepository.shared().club(SLOT_A)
+	var served_kits: Array = served.get("away_kits", [])
+	assert_eq(served_kits.size(), 2, "the repository dropped away kits")
+	assert_eq(served_kits[1]["shirt"], Color("#6cabdd"), "away kit shirt is not typed")
+	assert_eq(served_kits[1]["shorts"], Color("#ffffff"), "away kit shorts are not typed")
+	assert_eq(str(served_kits[1]["pattern"]), "hoops")
 	assert_eq(str(PLDatabase.row("SELECT reserve_of FROM club WHERE id = ?;",
 		[RESERVE])["reserve_of"]), "")
 	var squad := PLDatabase.rows("SELECT * FROM player WHERE club_id = ? AND roster = 'senior';",

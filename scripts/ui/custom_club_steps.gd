@@ -85,9 +85,13 @@ static func cycle(draft: CustomClubDraft, path: String, label: String, choices: 
 
 
 static func colour(draft: CustomClubDraft, path: String, label: String) -> Dictionary:
-	var row := cycle(draft, path, label, PALETTE)
-	row["swatch"] = draft.text_of(path)
-	return row
+	var value := draft.text_of(path)
+	var normal := ColourPickerPanel.normal_hex(value)
+	return {"kind": "colour", "path": path, "label": label,
+		"value": normal if normal != "" else value,
+		"expanded": draft.colour_open == path,
+		"hex_focused": draft.colour_hex_path == path,
+		"hex_text": draft.colour_hex_text, "hue": draft.colour_hue}
 
 
 static func segments(label: String, options: Array) -> Dictionary:
@@ -151,6 +155,36 @@ static func _colours(draft: CustomClubDraft) -> Array:
 	if not auto:
 		for key in CustomClubSchema.OPTIONAL_COLOUR_KEYS:
 			out.append(colour(draft, "colours/" + key, str(key).capitalize()))
+	var kits := CustomClubAwayKits.list(colours)
+	out.append(head("AWAY KITS (%d/3)" % kits.size()))
+	if kits.is_empty():
+		out.append(note("Away kits are optional and played in order (Away 1 to 3) in away "
+			+ "matches with automatic clash fallback."))
+	for i in range(kits.size()):
+		var kit: Dictionary = kits[i]
+		var is_open := draft.away_open == i
+		out.append({"kind": "away_kit", "index": i,
+			"label": "AWAY %d · %s" % [i + 1, str(kit["pattern"]).capitalize()],
+			"shirt": kit["shirt"], "shorts": kit["shorts"], "pattern": kit["pattern"],
+			"expanded": is_open})
+		if not is_open:
+			continue
+		out.append(colour(draft, "colours/away_kits/%d/shirt" % i, "Shirt"))
+		out.append(colour(draft, "colours/away_kits/%d/shorts" % i, "Shorts"))
+		out.append(picks(draft, "colours/away_kits/%d/pattern" % i, "Pattern",
+			CustomClubSchema.PATTERNS))
+		if CustomClubAwayKits.clashes_with_home(colours, kit):
+			out.append(note(("Away %d shirt clashes with your home shirt. Matches wear the "
+				+ "first configured away kit that does not clash.") % [i + 1]))
+		var actions: Array = []
+		if i > 0:
+			actions.append({"id": "act:away_up:%d" % i, "label": "MOVE UP"})
+		actions.append({"id": "act:away_remove:%d" % i, "label": "REMOVE AWAY KIT",
+			"danger": true})
+		actions.append({"id": "act:away_done:%d" % i, "label": "DONE"})
+		out.append({"kind": "actions_row", "options": actions})
+	if kits.size() < CustomClubAwayKits.MAX:
+		out.append(action("act:away_add", "+ ADD AWAY KIT"))
 	return out
 
 
@@ -248,6 +282,7 @@ static func _review(draft: CustomClubDraft) -> Array:
 			draft.text_of("stadium/capacity")]),
 		info("Stature", CustomClubStature.label(str(club.get("stature", "")))),
 		info("Squad", CustomClubsFlow.detail(club)),
+		info("Away kits", CustomClubAwayKits.review_label(club.get("colours", {}))),
 		info("Formation", draft.text_of("tactics/formation")),
 		info("Manager", draft.text_of("manager/name")), head("CHECKLIST")]
 	for i in range(CustomClubDraft.STEPS.size() - 1):

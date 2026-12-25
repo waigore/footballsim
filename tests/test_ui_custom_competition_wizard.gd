@@ -226,6 +226,40 @@ func test_format_controls_and_advanced_options() -> void:
 	assert_false(_flow().save(), "an invalid competition saved")
 
 
+func test_accent_uses_the_shared_inline_colour_picker() -> void:
+	var draft := _edit()
+	_go("Basics")
+	assert_true(shell.comp_wizard.form.doors.has("colour:toggle:identity/accent"),
+		"the Accent field is not the shared colour picker")
+	_tap("colour:toggle:identity/accent")
+	assert_eq(draft.colour_open, "identity/accent")
+	_tap("colour:swatch:identity/accent:3")
+	assert_eq(str(draft.read("identity/accent")), "#fdb913", "the accent swatch missed")
+	var picker: ColourPickerPanel = null
+	for raw in shell.comp_wizard.form.pickers:
+		if (raw as ColourPickerPanel).path == "identity/accent":
+			picker = raw
+	assert_not_null(picker)
+	var sv := picker.get_node("Picker/SV") as Control
+	var sv_rect := sv.get_global_rect()
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	shell.handle_input(press, sv_rect.position + Vector2(sv_rect.size.x * 0.2,
+		sv_rect.size.y * 0.8))
+	var motion := InputEventMouseMotion.new()
+	shell.handle_input(motion, sv_rect.position + Vector2(sv_rect.size.x * 0.7,
+		sv_rect.size.y * 0.2))
+	var release := InputEventMouseButton.new()
+	release.button_index = MOUSE_BUTTON_LEFT
+	shell.handle_input(release, sv_rect.position + Vector2(sv_rect.size.x * 0.7,
+		sv_rect.size.y * 0.2))
+	assert_ne(str(draft.read("identity/accent")), "#fdb913", "the accent SV drag was ignored")
+	assert_true(Color.html_is_valid(str(draft.read("identity/accent"))))
+	_tap("colour:done:identity/accent")
+	assert_eq(draft.colour_open, "", "DONE did not close the accent picker")
+
+
 func test_link_modes_preview_the_pyramid_and_couple_pro_rel() -> void:
 	var draft := _new()
 	_go("Link")

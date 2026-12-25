@@ -13,11 +13,12 @@ const CHAR_W := 6.6
 const LINE_H := 18.0
 const PIN_MIN_H := 360.0
 const TONES := {&"danger": &"danger", &"ok": &"live", &"dim": &"dim"}
-const LABELLED := ["text", "cycle", "stepper", "slider", "toggle", "info"]
+const LABELLED := ["text", "cycle", "stepper", "slider", "toggle", "info", "colour"]
 
 var rows: Array = []
 var doors: Dictionary = {}
 var sliders: Dictionary = {}
+var pickers: Array = []
 var scroll := 0.0
 var _content_h := 0.0
 var _hover := ""
@@ -72,6 +73,7 @@ func show_rows(next: Array) -> void:
 	_holders.clear()
 	doors.clear()
 	sliders.clear()
+	pickers.clear()
 	_hover = ""
 	for i in range(rows.size()):
 		var holder := Control.new()
@@ -166,6 +168,8 @@ func row_height(row: Dictionary, wide: float) -> float:
 		return CAPTION_H + float(lines) * (ROW_H + GAP) - GAP
 	if kind == "summary" or kind == "seed_row" or kind == "actions_row":
 		return ROW_H
+	if kind == "colour":
+		return ColourPickerPanel.row_height(row, narrow())
 	if kind == "date":
 		return CustomClubDatePicker.row_height(row, wide)
 	if LABELLED.has(kind) and narrow():
@@ -239,6 +243,13 @@ func _lay_row(holder: Control, row: Dictionary, wide: float, tall: float) -> voi
 	var x0: float = 0.0 if narrow() or not (LABELLED.has(kind) or kind == "segments") \
 		else wide * LABEL_SHARE
 	var y0: float = CAPTION_H if narrow() and LABELLED.has(kind) else 0.0
+	if kind == "colour":
+		var picker := holder.get_node("ColourPicker") as ColourPickerPanel
+		_place(picker, Vector2(x0, y0), Vector2(maxf(wide - x0, 1.0), tall - y0))
+		picker.settle(maxf(wide - x0, 1.0))
+		_place(holder.get_node("Label") as Control, Vector2.ZERO,
+			Vector2(x0 - GAP if x0 > 0.0 else wide, CAPTION_H if y0 > 0.0 else ROW_H))
+		return
 	var cw := wide - x0
 	var less_w := _nudge_width(holder, "Less")
 	var more_w := _nudge_width(holder, "More")

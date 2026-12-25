@@ -11,6 +11,7 @@ var _press := Vector2.ZERO
 var _pressed := false
 var _dragged := false
 var _slider := ""
+var _colour_pad: Dictionary = {}
 
 
 func _init(host: Control) -> void:
@@ -66,6 +67,12 @@ func _sync_keyboard() -> void:
 		SoftKeyboard.show_field(draft.date_year_text, SoftKeyboard.frame_of(at,
 			float(shell.ui_scale)), 4)
 		return
+	if draft.focus == "" and draft.colour_hex_path != "" and shell.touch:
+		var hex_door: Control = wizard.form.doors.get("colour:hex:" + draft.colour_hex_path, null)
+		var hex_rect: Rect2 = hex_door.get_global_rect() if hex_door != null else Rect2()
+		SoftKeyboard.show_field(draft.colour_hex_text, SoftKeyboard.frame_of(hex_rect,
+			float(shell.ui_scale)), 7)
+		return
 	if draft.focus == "":
 		SoftKeyboard.hide()
 		return
@@ -116,6 +123,7 @@ func save() -> bool:
 	if draft.date_open:
 		CustomClubDatePicker.commit_year(draft)
 		CustomClubDatePicker.close(draft)
+	ColourPickerPanel.close(draft)
 	draft.focus = ""
 	if not bool(draft.check()["ok"]):
 		return false
@@ -130,6 +138,7 @@ func leave() -> void:
 	if draft.date_open:
 		CustomClubDatePicker.commit_year(draft)
 		CustomClubDatePicker.close(draft)
+	ColourPickerPanel.close(draft)
 	draft.focus = ""
 	SoftKeyboard.hide()
 	if draft.dirty():
@@ -157,8 +166,14 @@ func key(event: InputEventKey) -> bool:
 		return _type(event)
 	if draft.date_year_focus:
 		return _year_key(event)
+	if draft.colour_hex_path != "":
+		return _hex_key(event)
 	if draft.date_open:
 		return _date_key(event)
+	if draft.colour_open != "" and event.keycode == KEY_ESCAPE:
+		ColourPickerPanel.close(draft)
+		refresh()
+		return true
 	var code := event.keycode
 	if code == KEY_ESCAPE:
 		leave()
@@ -216,6 +231,32 @@ func _date_key(event: InputEventKey) -> bool:
 	return true
 
 
+func _hex_key(event: InputEventKey) -> bool:
+	var code := event.keycode
+	if code == KEY_ESCAPE or code == KEY_ENTER or code == KEY_KP_ENTER or code == KEY_TAB:
+		draft.colour_hex_path = ""
+		draft.colour_hex_text = ""
+		draft.colour_hex_fresh = false
+	elif code == KEY_BACKSPACE:
+		draft.colour_hex_fresh = false
+		draft.colour_hex_text = draft.colour_hex_text.substr(0,
+			maxi(draft.colour_hex_text.length() - 1, 0))
+	else:
+		if event.unicode < 32:
+			return true
+		var ch := char(event.unicode).to_lower()
+		if ch.length() != 1 or not "#0123456789abcdef".contains(ch):
+			return true
+		if draft.colour_hex_fresh:
+			draft.colour_hex_text = ""
+			draft.colour_hex_fresh = false
+		if draft.colour_hex_text.length() < 7:
+			draft.colour_hex_text += ch
+	ColourPickerPanel.apply_hex(draft, draft.colour_hex_text)
+	refresh()
+	return true
+
+
 func _type(event: InputEventKey) -> bool:
 	var code := event.keycode
 	if code == KEY_ESCAPE or code == KEY_ENTER or code == KEY_KP_ENTER or code == KEY_TAB:
@@ -238,7 +279,9 @@ func handle(event: InputEvent, p: Vector2) -> bool:
 		wizard.form.scroll_by(pan.delta.y * SheetPointer.PAN_STEP)
 		return true
 	if event is InputEventMouseMotion:
-		if _slider != "":
+		if not _colour_pad.is_empty():
+			_sample_colour(p)
+		elif _slider != "":
 			_track(p)
 		elif _pressed and (_dragged or p.distance_to(_press) > DRAG_SLOP):
 			_dragged = true
@@ -257,6 +300,11 @@ func _button(event: InputEventMouseButton, p: Vector2) -> bool:
 	elif event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed:
 		wizard.form.scroll_by(-48.0)
 	elif event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		var pad := CustomClubFormParts.picker_at(wizard.form, p)
+		if not pad.is_empty():
+			_colour_pad = pad
+			_sample_colour(p)
+			return true
 		var hit: Array = wizard.form.slider_at(p)
 		_slider = str(hit[0]) if not hit.is_empty() else ""
 		if _slider != "":
@@ -266,6 +314,10 @@ func _button(event: InputEventMouseButton, p: Vector2) -> bool:
 		_dragged = false
 		_press = p
 	elif event.button_index == MOUSE_BUTTON_LEFT:
+		if not _colour_pad.is_empty():
+			_colour_pad = {}
+			refresh()
+			return true
 		var was_drag: bool = _dragged or _slider != ""
 		_pressed = false
 		_dragged = false
@@ -285,3 +337,17 @@ func _track(p: Vector2) -> void:
 	var unit := clampf((p.x - bounds.position.x) / maxf(bounds.size.x, 1.0), 0.0, 1.0)
 	CustomClubActions.track(draft, CustomClubActions.find(wizard.form.rows, _slider), unit)
 	bar.set_value(unit)
+
+
+func _sample_colour(p: Vector2) -> void:
+	var picker := _colour_pad.get("picker") as ColourPickerPanel
+	if picker == null:
+		return
+	var hex := picker.sample(str(_colour_pad.get("pad", "")), p)
+	var target := str(_colour_pad.get("path", ""))
+	if target == "":
+		return
+	draft.write(target, hex)
+	draft.colour_hue = picker.hue
+	picker.preview_hex(hex)
+	wizard._paint_pane()
