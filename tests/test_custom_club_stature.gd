@@ -16,9 +16,10 @@ func _ids(report: Dictionary) -> Array:
 	return out
 
 
-func _case(club: Dictionary, cid: String = "PL", clubs: int = 20) -> Dictionary:
-	return {"club": club, "competition_id": cid, "clubs": clubs,
-		"result": CustomClubStature.finances(club, cid, clubs),
+func _case(club: Dictionary, cid: String = "PL", clubs: int = 20,
+		overrides: Variant = null) -> Dictionary:
+	return {"club": club, "competition_id": cid, "clubs": clubs, "overrides": overrides,
+		"result": CustomClubStature.finances(club, cid, clubs, overrides),
 		"academy": CustomClubStature.academy(club)}
 
 
@@ -73,21 +74,26 @@ func test_computed_finances_follow_the_market_formulas() -> void:
 	assert_eq(int(got["reputation"]), MarketPurse.reputation(revenue, 0, 20))
 
 
-func test_overrides_win_verbatim_and_leave_the_rest_computed() -> void:
+func test_placement_overrides_win_verbatim_and_club_overrides_are_ignored() -> void:
 	var club := CustomClubDefaults.build("Override FC", "modest", "ENG", 3)
-	club["finance_overrides"] = {"cash": 1234567, "revenue_base": null, "wage_budget": 999,
+	var overrides := {"cash": 1234567, "revenue_base": null, "wage_budget": 999,
 		"reputation": 77}
+	club["finance_overrides"] = {"cash": 999999999, "revenue_base": null,
+		"wage_budget": 888888888, "reputation": 12}
 	var plain := CustomClubStature.computed("modest", 15000, "CH", 24)
-	var got := CustomClubStature.finances(club, "CH", 24)
+	var got := CustomClubStature.finances(club, "CH", 24, overrides)
 	assert_eq(int(got["cash"]), 1234567)
 	assert_eq(int(got["wage_budget"]), 999)
 	assert_eq(int(got["reputation"]), 77)
 	assert_eq(int(got["revenue_base"]), int(plain["revenue_base"]))
+	var stray := CustomClubStature.finances(club, "CH", 24)
+	assert_eq(int(stray["cash"]), int(plain["cash"]), "club-file override leaked into finances")
+	assert_eq(int(stray["wage_budget"]), int(plain["wage_budget"]))
+	assert_eq(int(stray["reputation"]), int(plain["reputation"]))
 
 
-func test_preview_uses_the_premier_league_benchmark() -> void:
-	var club := CustomClubDefaults.build("Preview", "giant")
-	assert_eq(CustomClubStature.preview(club), CustomClubStature.finances(club, "PL", 20))
+func test_the_stature_table_has_no_preview_block() -> void:
+	assert_false(CustomClubStature.doc().has("preview"), "a preview block came back")
 
 
 func test_explicit_academy_grades_beat_the_stature_default() -> void:
@@ -110,9 +116,9 @@ func test_every_stature_default_sits_inside_the_seeded_envelope() -> void:
 
 func test_oracle_catches_a_dropped_override_and_a_wrong_academy() -> void:
 	var club := CustomClubDefaults.build("Broken", "established")
-	club["finance_overrides"] = {"cash": 5, "revenue_base": null, "wage_budget": null,
+	var overrides := {"cash": 5, "revenue_base": null, "wage_budget": null,
 		"reputation": null}
-	var case := _case(club)
+	var case := _case(club, "PL", 20, overrides)
 	(case["result"] as Dictionary)["cash"] = 6
 	(case["academy"] as Dictionary)["coaching"] = 5
 	var report := LeagueSetupConstraints.scan("custom_club",
@@ -125,6 +131,15 @@ func test_oracle_catches_a_dropped_override_and_a_wrong_academy() -> void:
 		{"stature_cases": [_case(CustomClubDefaults.build("Big", "giant"))],
 			"capacity_range": [400, 20000]})
 	assert_true(_ids(narrow).has("C-SETUP-07"), "a giant outside a narrow envelope passed")
+	var original := CustomClubStature.doc().duplicate(true)
+	var previewed: Dictionary = original.duplicate(true)
+	previewed["preview"] = {"competition_id": "PL", "clubs": 20}
+	CustomClubStature.install(previewed)
+	var preview_report := LeagueSetupConstraints.scan("custom_club",
+		{"stature_cases": [_case(club)], "capacity_range": SPAN})
+	CustomClubStature.install(original)
+	assert_true(_ids(preview_report).has("C-SETUP-07"),
+		"the oracle missed a hardcoded preview block")
 
 
 func test_seeded_stature_and_override_fuzz_keeps_c_setup_07() -> void:
@@ -134,14 +149,18 @@ func test_seeded_stature_and_override_fuzz_keeps_c_setup_07() -> void:
 	var cases: Array = []
 	for _round in range(FUZZ_ROUNDS):
 		var club := {"stature": str(levels[rng.randi_range(0, levels.size() - 1)]),
-			"stadium": {"capacity": rng.randi_range(400, 120000)}, "finance_overrides": {}}
+			"stadium": {"capacity": rng.randi_range(400, 120000)}}
+		var overrides := {}
 		for key in CustomClubSchema.FINANCE_KEYS:
 			if rng.randf() < 0.4:
-				club["finance_overrides"][key] = rng.randi_range(1, 99) if key == "reputation" \
+				overrides[key] = rng.randi_range(1, 99) if key == "reputation" \
 					else rng.randi_range(0, 900000000)
+		if rng.randf() < 0.3:
+			club["finance_overrides"] = {"cash": rng.randi_range(1, 999999999)}
 		if rng.randf() < 0.5:
 			club["academy"] = {"facilities": rng.randi_range(1, 5)}
-		cases.append(_case(club, ["PL", "CH", "ED"][rng.randi_range(0, 2)], 18 + rng.randi() % 7))
+		cases.append(_case(club, ["PL", "CH", "ED"][rng.randi_range(0, 2)],
+			18 + rng.randi() % 7, overrides))
 	var report := LeagueSetupConstraints.scan("custom_club",
 		{"stature_cases": cases, "capacity_range": SPAN})
 	assert_false(_ids(report).has("C-SETUP-07"), str(report.get("breaches", [])))

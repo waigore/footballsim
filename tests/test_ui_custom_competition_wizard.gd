@@ -366,6 +366,48 @@ func test_participants_mix_saved_existing_and_generated_clubs() -> void:
 	assert_false(draft.dirty(), "save left the draft dirty")
 
 
+func test_competition_slot_finance_overrides_apply_reset_and_export() -> void:
+	var draft := _new()
+	_go("Clubs")
+	_tap("act:slot=0")
+	assert_true(_labels().contains("FINANCES IN THIS COMPETITION"), "no finance block")
+	var row := {}
+	for raw in shell.comp_wizard.form.rows:
+		if str((raw as Dictionary).get("path", "")) == "participants/0/finance_overrides/cash":
+			row = raw
+	assert_false(row.is_empty(), "no cash override field")
+	assert_true(str(row.get("placeholder", "")).begins_with("Default ("),
+		"the override field lost its default placeholder")
+	_tap("edit:participants/0/finance_overrides/cash")
+	_type("5000000")
+	_key(KEY_ENTER)
+	assert_eq(draft.read("participants/0/finance_overrides/cash"), 5000000)
+	assert_true(CustomCompetitionClubRows.label(draft, 0).contains("custom finances"),
+		"the collapsed label lost its custom-finances marker")
+	_flow().refresh()
+	assert_true(_labels().contains("custom finances"))
+	_tap("act:export")
+	assert_eq(str(draft.club["participants"][0]["kind"]), "custom_club")
+	assert_eq(draft.read("participants/0/finance_overrides/cash"), 5000000,
+		"export dropped the participant slot overrides")
+	var saved := CustomClubStore.read(str(draft.club["participants"][0]["custom_club_id"]))
+	assert_true(saved["ok"], str(saved["errors"]))
+	assert_eq(int(saved["club"]["version"]), 2)
+	assert_false((saved["club"] as Dictionary).has("finance_overrides"),
+		"the exported custom club kept finance overrides")
+	_tap("act:slot=0")
+	_tap("act:slot=0")
+	draft.write("participants/0/finance_overrides/reputation", 120)
+	_flow().refresh()
+	assert_false(draft.errors_for(draft.step).is_empty(), "an out-of-range override passed")
+	assert_true(_labels().contains("finance_overrides.reputation"), _labels())
+	_tap("act:reset_fin")
+	_flow().refresh()
+	assert_false((draft.club["participants"][0] as Dictionary).has("finance_overrides"),
+		"RESET FINANCES TO DEFAULTS kept the overrides")
+	assert_true(bool(draft.check()["ok"]), str(draft.check()["errors"]))
+
+
 func test_cup_participants_join_and_leave_explicit_sources() -> void:
 	var draft := _new()
 	_tap("act:kind=cup")
