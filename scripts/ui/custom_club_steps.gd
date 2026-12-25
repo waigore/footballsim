@@ -208,7 +208,13 @@ static func _manager(draft: CustomClubDraft) -> Array:
 	var shown := raw if draft.focus == "manager/nation" else MarketNationalities.label(raw)
 	var out: Array = [text(draft, "manager/name", "Name"),
 		cycle(draft, "manager/nation", "Nation", nation_codes(), shown),
-		text(draft, "manager/date_of_birth", "Date of birth")]
+		{"kind": "date", "path": "manager/date_of_birth", "label": "Date of birth",
+			"raw": draft.text_of("manager/date_of_birth"),
+			"value": CustomClubDatePicker.trigger_text(draft.text_of("manager/date_of_birth"),
+				true, CustomClubSquad.REFERENCE_DATE),
+			"expanded": draft.date_open, "year_focused": draft.date_year_focus,
+			"year_text": draft.date_year_text, "min_year": 1900, "max_year": 2008,
+			"show_age": true, "ref_date": CustomClubSquad.REFERENCE_DATE}]
 	var options: Array = []
 	for id in CustomClubPresets.ORDER:
 		options.append(option("act:manager=" + str(id), CustomClubPresets.label(str(id)), false))
