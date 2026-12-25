@@ -169,7 +169,7 @@ func row_height(row: Dictionary, wide: float) -> float:
 		return ROW_H
 	if kind == "colour": return (CAPTION_H if narrow() else 0.0) + ColourPickerPanel.row_height(row, narrow())
 	if kind == "date":
-		return CustomClubDatePicker.row_height(row, wide)
+		return CustomClubDatePicker.row_height(row, wide, narrow())
 	var extra: float = END_H if kind == "slider" and (str(row.get("low_text", "")) != ""
 		or str(row.get("high_text", "")) != "") else 0.0
 	if LABELLED.has(kind) and narrow():
@@ -235,8 +235,7 @@ func _lay_row(holder: Control, row: Dictionary, wide: float, tall: float) -> voi
 	if kind == "date":
 		var picker := holder.get_node("DatePicker") as CustomClubDatePicker
 		if picker != null:
-			_place(picker, Vector2.ZERO, Vector2(wide, tall))
-			picker.settle(wide)
+			picker.settle(holder, wide, tall, narrow())
 		return
 	if CustomClubFormParts.lay_special(holder, kind, wide, 0.0):
 		return
