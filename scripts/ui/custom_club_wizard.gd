@@ -9,6 +9,10 @@ const PANE_W := 300.0
 const RAIL_MIN := 104.0
 const FORM_MAX := 680.0
 const NARROW_H := 560.0
+const PANE_MIN_H := 312.0
+const PANE_KITS_MIN_H := 354.0
+const PANE_STATUS_H := 48.0
+const SHEET_MIN_H := 82.0
 
 var save_text := "SAVE CLUB"
 var strip_h := CustomClubPreviewPane.STRIP_H
@@ -195,12 +199,11 @@ func settle(viewport: Vector2 = Vector2.ZERO) -> void:
 	var rail_y := 12.0 + ROW_H + GAP
 	_place(_rail_box, Vector2(EDGE, rail_y), Vector2(vp.x - 2.0 * EDGE, ROW_H))
 	_lay_rail()
-	var foot_y := vp.y - 12.0 - ROW_H
+	var foot_y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp)) - 12.0 - ROW_H
 	var nav_w: float = minf(140.0 if narrow else 170.0, maxf((vp.x - 2.0 * EDGE - GAP) * 0.5, 1.0))
 	_place(_prev, Vector2(EDGE, foot_y), Vector2(nav_w, ROW_H))
 	_place(_next, Vector2(vp.x - EDGE - nav_w, foot_y), Vector2(nav_w, ROW_H))
-	var top := rail_y + ROW_H + 12.0
-	var bottom := foot_y - 12.0
+	var top := rail_y + ROW_H + 12.0; var bottom := foot_y - 12.0
 	strip_h = _strip_height(vp.x - 2.0 * EDGE)
 	_lay_content(vp, top, bottom)
 
@@ -211,6 +214,8 @@ func _lay_content(vp: Vector2, top: float, bottom: float) -> void:
 	var pad := 12.0 if wide else 8.0
 	var avail := vp.x - 2.0 * EDGE
 	var sheet_top := top
+	var kits := CustomClubAwayKits.list(draft.club.get("colours", {})) if draft != null else []
+	var pane_min: float = PANE_KITS_MIN_H if not kits.is_empty() else PANE_MIN_H
 	if wide and squad:
 		_pane.visible = true
 		_lay_pane(true)
@@ -228,21 +233,22 @@ func _lay_content(vp: Vector2, top: float, bottom: float) -> void:
 			target.visible = true
 			target.settle()
 		return
-	if wide:
+	if wide and bottom - top >= pane_min:
 		_pane.visible = true
 		var pane_x := vp.x - EDGE - PANE_W
 		_place(_pane, Vector2(pane_x, top), Vector2(PANE_W, maxf(bottom - top, 1.0)))
 		avail = pane_x - 2.0 * EDGE
 		_lay_pane(true)
 	else:
-		var strip := _strip_shown()
-		_pane.visible = strip
-		if strip:
+		_pane.visible = false
+		if not wide:
+			var strip := _strip_shown() and bottom - top - strip_h - 12.0 >= SHEET_MIN_H
+			_pane.visible = strip
 			_place(_pane, Vector2(EDGE, top), Vector2(vp.x - 2.0 * EDGE, strip_h))
 			_lay_pane(false)
-			sheet_top = top + strip_h + 12.0
-	var sheet_w := minf(avail, FORM_MAX + 2.0 * pad)
-	var sheet_x := EDGE + (avail - sheet_w) * 0.5
+			if strip:
+				sheet_top = top + strip_h + 12.0
+	var sheet_w := minf(avail, FORM_MAX + 2.0 * pad); var sheet_x := EDGE + (avail - sheet_w) * 0.5
 	var sheet_h := maxf(bottom - sheet_top, 1.0)
 	_place(_sheet, Vector2(sheet_x, sheet_top), Vector2(sheet_w, sheet_h))
 	_place(form, Vector2(sheet_x + pad, sheet_top + pad),
@@ -273,7 +279,10 @@ func _paint_pane() -> void:
 
 
 func _lay_pane(wide: bool) -> void:
-	_pane.lay(wide, _is_squad_step(), CustomClubAwayKits.list(draft.club.get("colours", {})))
+	var kits := CustomClubAwayKits.list(draft.club.get("colours", {}))
+	_pane.lay(wide, _is_squad_step(), kits)
+	if wide and not _is_squad_step():
+		_pane.status.visible = _pane.size.y >= (354.0 if kits.size() > 0 else 250.0) + PANE_STATUS_H
 
 
 func _lay_rail() -> void:

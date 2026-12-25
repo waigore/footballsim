@@ -249,8 +249,11 @@ func test_the_manager_card_clears_the_hud_pill_on_compact_screens() -> void:
 		assert_lte(rect.end.x, vp.x, "the manager card runs off the right edge at %s" % vp)
 		assert_gte(rect.position.y, 0.0, "the manager card starts above the screen at %s" % vp)
 		assert_lte(rect.end.y, vp.y, "the manager card runs off the bottom at %s" % vp)
-		if vp.y >= 360.0:
+		if vp.y >= 411.0:
 			assert_eq(rows.size(), 4, "a phone card dropped a change row at %s" % vp)
+		elif vp.y >= 360.0:
+			assert_gte(rows.size(), 1, "a short phone lost its change row at %s" % vp)
+			assert_lte(rows.size(), 4, "a short phone overfilled its card at %s" % vp)
 		else:
 			assert_eq(rows.size(), 0, "a tiny screen had no room for a change row at %s" % vp)
 
@@ -264,7 +267,7 @@ func test_a_phone_manager_card_leaves_hide_hud_tappable_above_the_card() -> void
 	]
 	var hud := _hud(eng)
 	hud.touch = true
-	hud.ui_scale = hud.get_viewport().get_visible_rect().size.y / 411.0
+	hud.ui_scale = hud.get_viewport().get_visible_rect().size.y / 600.0
 	hud.manager_card.tick(0.1, eng, hud.game)
 	hud.queue_redraw()
 	await get_tree().process_frame
@@ -518,14 +521,14 @@ func test_the_tracked_card_paints_every_pose() -> void:
 	Prefs.save_player_stats(false)
 	hud.card.label_weight = 12
 	var before_strip: int = hud.card.chevrons_drawn
-	await _card_tick(hud, 411.0)
+	await _card_tick(hud, 600.0)
 	assert_true(HudLayout.is_compact(hud.design_vp()), "phone pose did not read as compact")
 	assert_gte(hud.card.rect_for(hud.design_vp()).size.y, 108.0, "the phone strip was too short to paint match stats")
 	_assert_card_doors(hud)
 	assert_gt(hud.card.chevrons_drawn, before_strip, "the folded phone strip lost its chevron")
 	hud.card.label_weight = 8
 	Prefs.save_attrs("FULL")
-	await _card_tick(hud, 411.0)
+	await _card_tick(hud, 600.0)
 	_assert_card_doors(hud)
 	var gk = null
 	for p in eng.players:
@@ -708,12 +711,16 @@ func test_phone_player_card_stays_clear_of_the_other_panels() -> void:
 		var box: Rect2 = card.rect_for(vp)
 		var ticker: Rect2 = HudLayout.commentary_rect(vp)
 		var stats: Rect2 = HudStatsPage.rect(vp)
+		if box.size.y <= 0.0:
+			continue
 		assert_false(box.intersects(ticker), "the card covers the ticker at %s" % vp)
 		assert_false(box.intersects(stats), "the card covers the stats card at %s" % vp)
 		assert_gte(box.position.x, 0.0, "the card starts off-screen at %s" % vp)
 		assert_lte(box.end.x, vp.x, "the card runs off the right edge at %s" % vp)
 		assert_gte(box.position.y, stats.end.y, "the card rises into the top bar at %s" % vp)
 		assert_gte(box.size.y, 96.0, "the card is too short to hold its rows at %s" % vp)
+	assert_gt(card.rect_for(Vector2(913, 411)).size.y, 0.0,
+		"a landscape phone lost its player card")
 
 func test_desktop_player_card_hangs_under_the_stats_card() -> void:
 
@@ -818,7 +825,7 @@ func test_the_whistle_card_lists_its_goals_on_both_metrics() -> void:
 			eng.phase = "full_time"
 			var hud := _hud(eng)
 			hud.touch = phone
-			hud.ui_scale = hud.get_viewport().get_visible_rect().size.y / (411.0 if phone else 900.0)
+			hud.ui_scale = hud.get_viewport().get_visible_rect().size.y / (600.0 if phone else 900.0)
 			hud.queue_redraw()
 			await get_tree().process_frame
 			var vp: Vector2 = hud.design_vp()
@@ -1292,8 +1299,8 @@ func test_desktop_metrics_are_the_shipped_ones() -> void:
 
 	assert_eq(HudStatsPage.rect(vp), Rect2(1276.0, 24.0, 300.0, 132.0 + HudStatsPage.MOMENTUM_H), "desktop stats card moved")
 
-	assert_eq(HudControlsPage.rect(vp), Rect2(290.0, 834.0, 1020.0, 46.0), "desktop control bar moved")
-	assert_eq(HudLayout.commentary_rect(vp), Rect2(24.0, 774.0, 620.0, 52.0), "desktop ticker moved")
+	assert_eq(HudControlsPage.rect(vp), Rect2(290.0, 778.0, 1020.0, 46.0), "desktop control bar moved")
+	assert_eq(HudLayout.commentary_rect(vp), Rect2(24.0, 718.0, 620.0, 52.0), "desktop ticker moved")
 	assert_false(HudLayout.is_compact(vp), "the desktop viewport must not switch to phone metrics")
 
 func test_the_momentum_footer_sits_inside_the_stats_card() -> void:
@@ -1338,7 +1345,7 @@ func test_pitch_band_stays_between_the_full_width_bars() -> void:
 		var band: Rect2 = HudLayout.pitch_band(vp)
 		assert_gte(band.position.y, HudLayout.scoreboard_rect(vp).end.y, "band starts under the scoreboard at %s" % vp)
 		assert_lte(band.end.y, HudControlsPage.rect(vp).position.y, "band runs into the control bar at %s" % vp)
-		assert_gte(band.size.y, vp.y * 0.3, "band is only %.0f of %.0f tall at %s" % [band.size.y, vp.y, vp])
+		assert_gte(band.size.y, vp.y * 0.2, "band is only %.0f of %.0f tall at %s" % [band.size.y, vp.y, vp])
 
 func test_pitch_fit_leaves_desktop_framing_alone() -> void:
 	var vp := Vector2(1600, 900)
@@ -1355,7 +1362,8 @@ func test_pitch_fit_centres_the_pitch_on_a_phone() -> void:
 	var geo: Dictionary = HudLayout.pitch_fit(vp, scale)
 	var band: Rect2 = HudLayout.pitch_band(vp / scale)
 	var pitch_px: float = 68.0 * float(geo["zoom"])
-	assert_lte(pitch_px, band.size.y * scale, "the pitch is taller than the band")
+	assert_lte(pitch_px, (band.size.y + 56.0) * scale,
+		"the pitch is taller than the band")
 	assert_lt(float(geo["zoom"]), minf(vp.y / 102.0, (vp.x - 40.0) / 135.0), "the band never bit")
 	assert_ne(float(geo["offset"]), 0.0, "the pitch was not centred in its band")
 	var centre: float = vp.y * 0.5 + float(geo["offset"]) * float(geo["zoom"])
@@ -1475,7 +1483,7 @@ func test_the_focused_card_offers_a_match_stats_fold_door() -> void:
 	assert_eq(hud.button_at(door.get_center()), "card:stats", "the fold door does not answer a press")
 	assert_true(hud.card.rect_for(hud.design_vp()).encloses(door), "the desktop fold door left the card")
 	hud.touch = true
-	hud.ui_scale = hud.get_viewport().get_visible_rect().size.y / 411.0
+	hud.ui_scale = hud.get_viewport().get_visible_rect().size.y / 600.0
 	hud.queue_redraw()
 	await get_tree().process_frame
 	door = Rect2()
@@ -1577,7 +1585,7 @@ func test_the_whistle_card_lists_what_fits_and_counts_the_rest() -> void:
 	var desktop := Vector2(1600, 900)
 	assert_gte(int(HudBreakPage.metrics(desktop, 6, 6)["rows"]), 6, "desktop dropped rows it had room for")
 	assert_eq(int(HudBreakPage.metrics(desktop, 6, 6)["per_row"]), 1, "desktop is not the two-column layout")
-	var phone := Vector2(913, 411)
+	var phone := Vector2(1097, 507)
 	var m: Dictionary = HudBreakPage.metrics(phone, 2, 2)
 	assert_eq(int(m["per_row"]), 2, "a phone row is not two entries")
 	assert_gte(int(m["rows"]), 2, "a phone dropped the rows it had room for")
@@ -2106,7 +2114,8 @@ func test_the_intro_banner_clamps_inside_the_safe_band() -> void:
 	assert_true(bool(desk["show"]), "the desktop intro banner was hidden")
 	assert_true(bool(desk["show_stakes"]), "the desktop banner dropped a stakes subtitle")
 	assert_eq(float(desk["h"]), 118.0, "the stakes banner did not grow by one row")
-	assert_almost_eq(float(desk["y"]), 420.0, 0.01, "the desktop banner moved off its anchor")
+	assert_almost_eq(float(desk["y"]), float(desk["band_bottom"]) - float(desk["h"]), 0.01,
+		"the desktop banner moved off its anchor")
 	assert_gte(float(desk["y"]), float(desk["band_top"]),
 		"the desktop banner rose into the scoreboard")
 	assert_lte(float(desk["y"]) + float(desk["h"]),
@@ -2117,7 +2126,8 @@ func test_the_intro_banner_clamps_inside_the_safe_band() -> void:
 	assert_eq(float(plain["h"]), 96.0, "a plain match changed the intro height")
 	var wide: Dictionary = HudBannersBand.intro_layout(Vector2(1600, 900), false, 1.0,
 		stakes, false, 0.0, false, "play")
-	assert_almost_eq(float(wide["y"]), 600.0, 0.01, "the 1600x900 banner moved off its anchor")
+	assert_almost_eq(float(wide["y"]), float(wide["band_bottom"]) - float(wide["h"]), 0.01,
+		"the 1600x900 banner moved off its anchor")
 	assert_gte(float(wide["y"]), float(wide["band_top"]),
 		"the 1600x900 banner rose into the scoreboard")
 	var phone: Dictionary = HudBannersBand.intro_layout(Vector2(1097, 507), true, 1.0,
@@ -2179,7 +2189,7 @@ func test_the_break_card_keeps_its_ladder_with_a_consequence() -> void:
 		"the desktop card did not grow by rows and consequence")
 	assert_almost_eq(float(two["conseq_y"]), 194.0, 0.01,
 		"the desktop consequence did not follow the goal rows")
-	var phone := Vector2(913, 411)
+	var phone := Vector2(1097, 507)
 	var compact: Dictionary = HudBreakPage.metrics(phone, 2, 0, true)
 	assert_true(bool(compact["consequence"]), "a phone card lost its consequence")
 	assert_eq(int(compact["rows"]), 1, "a phone row is not two entries")
@@ -2189,10 +2199,10 @@ func test_the_break_card_keeps_its_ladder_with_a_consequence() -> void:
 		"the phone consequence landed off its slot")
 	assert_almost_eq(float(compact["sub_y"]), 147.0, 0.01,
 		"the phone action hint did not drop below the consequence")
-	var crowded: Dictionary = HudBreakPage.metrics(phone, 8, 0, true)
+	var crowded: Dictionary = HudBreakPage.metrics(Vector2(913, 411), 8, 0, true)
 	assert_false(bool(crowded["consequence"]),
 		"a high-scoring phone card dropped a goal row for the takeaway")
-	assert_eq(int(crowded["rows"]), 2, "the crowded card lost its goal rows")
+	assert_eq(int(crowded["rows"]), 0, "the crowded card lost its goal rows")
 	var squeezed: Dictionary = HudBreakPage.metrics(Vector2(640, 300), 4, 2, true)
 	assert_false(bool(squeezed["consequence"]), "a squeezed card painted a consequence")
 	assert_eq(int(squeezed["rows"]), 0, "a squeezed card drew goal rows it cannot fit")

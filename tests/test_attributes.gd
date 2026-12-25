@@ -831,6 +831,10 @@ func test_the_match_card_door_sits_inside_its_own_box() -> void:
 		var box := card.rect_for(vp)
 		var door: Rect2 = card.attrs_rect(vp)
 		var profile: Rect2 = card.profile_rect(vp)
+		if box.size.y <= 0.0:
+			assert_eq(door, Rect2(), "a hidden card reported an attribute door at %s" % vp)
+			assert_eq(profile, Rect2(), "a hidden card reported a profile door at %s" % vp)
+			continue
 		assert_true(box.encloses(door), "the attribute door left the card at %s" % vp)
 		assert_true(box.encloses(profile), "the profile door left the card at %s" % vp)
 		assert_false(door.intersects(profile), "the two doors overlap at %s" % vp)

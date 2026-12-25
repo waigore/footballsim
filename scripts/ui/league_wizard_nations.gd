@@ -185,7 +185,8 @@ static func open_list(items: Array, view: Dictionary, touch: bool, vp: Vector2) 
 
 
 static func fold_for(vp: Vector2) -> float:
-	return vp.y - LeagueStartSheet.TAIL_LIP
+	return ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp)) \
+		- LeagueStartSheet.TAIL_LIP
 
 
 static func ids_of(options: Array) -> Array:

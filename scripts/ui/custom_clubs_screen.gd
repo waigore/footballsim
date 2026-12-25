@@ -35,7 +35,7 @@ var _content_h := 0.0
 
 var content_height: float:
 	get:
-		return ChromeRhythm.scroll_extent(_content_h, _body.size.y)
+		return ChromeRhythm.scroll_extent(_content_h, _body.size.y, ChromeRhythm.band_reserve(size))
 
 var scroll_metrics: Dictionary:
 	get:
@@ -43,7 +43,8 @@ var scroll_metrics: Dictionary:
 			"name": str(name),
 			"axes": {
 				"v": {"raw": _content_h, "view": _body.size.y,
-					"extent": content_height, "max": max_scroll()},
+					"extent": content_height, "max": max_scroll(),
+					"reserve": ChromeRhythm.band_reserve(size)},
 			},
 		}
 var _hover := ""

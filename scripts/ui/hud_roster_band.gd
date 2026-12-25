@@ -160,8 +160,15 @@ func momentum(p: HudPaint, c: CanvasItem, engine, f_bold: Font, f_med: Font) -> 
 	p.text_r(c, box.end.x - 14, label_y, label, 9, col, font)
 
 
+static func status_baselines(vp: Vector2) -> Array:
+	var y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp)) - 72.0
+	if HudLayout.is_compact(vp):
+		return [y - 24.0]
+	return [y + 16.0, y + 32.0]
+
+
 func status(p: HudPaint, c: CanvasItem, model: HudMatchContext, speed_label: String, f_bold: Font, f_med: Font, phase: String = "") -> void:
-	var y := p.vp.y - 72.0
+	var baselines: Array = status_baselines(p.vp)
 	var label := state_label(model, speed_label, phase)
 	var col := UiChrome.C_DIM
 	if model.paused:
@@ -175,12 +182,11 @@ func status(p: HudPaint, c: CanvasItem, model: HudMatchContext, speed_label: Str
 	elif model.mode != "full":
 		col = Color(0.62, 0.88, 0.66)
 	if p.compact():
-
-
-		p.text_r(c, p.vp.x - 24.0, y - 24.0, label, 11, col, f_bold)
+		p.text_r(c, p.vp.x - 24.0, float(baselines[0]), label, 11, col, f_bold)
 		return
-	p.text_r(c, p.vp.x - 24.0, y + 16, label, 11, col, f_bold)
-	p.text_r(c, p.vp.x - 24.0, y + 32, "HOVER A PLAYER  ·  CLICK TO TRACK THEIR MATCH", 9, UiChrome.C_DIM, f_med)
+	p.text_r(c, p.vp.x - 24.0, float(baselines[0]), label, 11, col, f_bold)
+	p.text_r(c, p.vp.x - 24.0, float(baselines[1]),
+		"HOVER A PLAYER  ·  CLICK TO TRACK THEIR MATCH", 9, UiChrome.C_DIM, f_med)
 
 
 static func is_over(phase: String) -> bool:
@@ -214,12 +220,14 @@ func tooltip(p: HudPaint, c: CanvasItem, engine: MatchEngine, model: HudMatchCon
 		return
 	var w := 258.0
 	var h := 128.0
+	var floor_y: float = ChromeRhythm.usable_bottom(p.vp, DisplayCaps.safe_bottom(p.vp))
 	var x: float = mouse.x + 18.0
 	var y: float = mouse.y + 16.0
 	if x + w > p.vp.x - 8:
 		x = mouse.x - w - 18.0
-	if y + h > p.vp.y - 8:
+	if y + h > floor_y - 8.0:
 		y = mouse.y - h - 16.0
+	y = clampf(y, 8.0, maxf(floor_y - 8.0 - h, 8.0))
 	p.panel(c, Color(0.03, 0.05, 0.06, 0.97), Rect2(x, y, w, h), 10, Color(1, 1, 1, 0.14))
 	var team: Dictionary = engine.teams[pl.team]["data"]
 	c.draw_rect(Rect2(x + 1, y + 1, w - 2, 3), team["color"])

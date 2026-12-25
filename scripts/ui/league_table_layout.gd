@@ -101,7 +101,8 @@ static func current_tab(comps: Array, league_tab: String) -> String:
 
 
 static func mode_bar(reading: String, vp: Vector2, touch: bool) -> Array:
-	var bar_top := vp.y - LeagueChrome.BAR_H + 6.0
+	var floor_y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
+	var bar_top := floor_y - LeagueChrome.BAR_H + 6.0
 	var bar_h := UiChrome.tap_h(LeagueChrome.BAR_H - 14.0, touch)
 	return [
 		{"id": "tbl:mode:" + COMPACT, "kind": "button", "label": "COMPACT",

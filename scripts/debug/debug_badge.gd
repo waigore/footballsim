@@ -46,3 +46,20 @@ func apply_margins(extra: Vector4) -> void:
 
 func apply_safe(vp: Vector2) -> void:
 	apply_margins(DisplayCaps.safe_area_margins(vp))
+
+
+func rect_for(vp: Vector2) -> Rect2:
+	var safe := DisplayCaps.safe_area_margins(vp)
+	var font: Font = UiTheme.font(&"Caption")
+	var px: int = UiTheme.font_size(&"Caption")
+	if px <= 0:
+		px = 10
+	var text := label.text if label != null else ""
+	var text_w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x \
+		if font != null else 0.0
+	var text_h: float = font.get_height(px) if font != null else float(px) * 1.4
+	var chip_w: float = text_w + 28.0
+	var chip_h: float = text_h + 8.0
+	var width: float = chip_w + INSET * 2.0 + safe.x + safe.z
+	var height: float = chip_h + INSET * 2.0 + safe.y + safe.w
+	return Rect2(vp.x - width, vp.y - height, width, height)

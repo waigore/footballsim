@@ -175,7 +175,8 @@ func _show_drawer(vp: Vector2, panel: LeaguePanel, active_pose: String) -> void:
 	_rule.position = Vector2(rect.position.x + 22.0, head - 18.0)
 	_rule.size = Vector2(maxf(rect.size.x - 46.0, 0.0), 1.0)
 	_footer.visible = true
-	_footer.position = Vector2(rect.position.x + 22.0, vp.y - 30.0)
+	var floor_y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
+	_footer.position = Vector2(rect.position.x + 22.0, floor_y - 30.0)
 	_footer.size = Vector2(rect.size.x - 44.0, 16.0)
 	_footer.text = footer_hint(panel.touch)
 

@@ -830,10 +830,13 @@ func test_the_table_and_calendar_lay_out_at_both_sizes() -> void:
 			elif str(item["id"]) == "back":
 				assert_true(bool(item.get("pinned", false)), "BACK must stay out of the scroll")
 		assert_eq(rows, 20, "the table screen lost rows")
+		var floor_y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
 		if vp.y < 620.0:
-			assert_gt(bottom, vp.y - LeagueChrome.BAR_H, "a phone table must overflow so the body scrolls")
+			assert_gt(bottom, floor_y - LeagueChrome.BAR_H,
+				"a phone table must overflow so the body scrolls")
 		else:
-			assert_lte(bottom, vp.y - LeagueChrome.BAR_H, "a desktop table should fit in one window")
+			assert_lte(bottom, floor_y - LeagueChrome.BAR_H,
+				"a desktop table should fit in one window")
 		var calendar: Array = book.calendar_layout(vp, {
 			"month": "2026-10", "day": "2026-10-17",
 			"days": {"2026-10-17": {"n": 10, "played": 4}},
@@ -927,9 +930,10 @@ func test_the_sheet_chrome_keeps_back_top_left_and_the_primary_top_right() -> vo
 		assert_almost_eq(cont.end.x, vp.x - 24.0, 0.5, "CONTINUE is not top-right")
 		assert_lte(cont.end.y, LeagueChrome.HEADER, "CONTINUE left the header")
 		assert_gt(kick.position.y, LeagueChrome.HEADER, "the reading doors left the bottom bar")
-		assert_almost_eq(_item_rect(sheets["table"], "tbl:mode:compact").end.y, vp.y - 8.0, 0.5,
+		var floor_y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
+		assert_almost_eq(_item_rect(sheets["table"], "tbl:mode:compact").end.y, floor_y - 8.0, 0.5,
 			"COMPACT left the bottom bar")
-		assert_almost_eq(kick.end.y, vp.y - 8.0, 0.5, "FULL left the bottom bar")
+		assert_almost_eq(kick.end.y, floor_y - 8.0, 0.5, "FULL left the bottom bar")
 		var settings_sheet := SettingsScreen.new()
 		add_child(settings_sheet)
 		settings_sheet.open(0.7, true, Prefs.DEFAULT_MODE, Prefs.DEFAULT_CURRENCY, false, vp)
@@ -1124,7 +1128,9 @@ func test_the_body_keeps_the_pinned_doors_outside_the_clipped_window() -> void:
 			"a pinned door rode the scrolling rows at %s" % vp)
 		body.set_sheet(table, vp, true, LeagueChrome.BAR_H)
 		var window := Rect2(body.position, body.size)
-		assert_eq(window.end.y, vp.y - LeagueChrome.BAR_H, "the wrong band is clipped at %s" % vp)
+		assert_eq(window.end.y,
+			ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp)) - LeagueChrome.BAR_H,
+			"the wrong band is clipped at %s" % vp)
 		var sticky := 0
 		for item in table:
 			if bool(item.get("sticky", false)):
@@ -1231,7 +1237,7 @@ func test_every_phone_sheet_overflows_into_the_scroll_window() -> void:
 	var load := LeagueLoadSheet.new()
 	var book := LeagueBook.new()
 	var vp := Vector2(913, 411)
-	var window := vp.y - LeagueChrome.BAR_H
+	var window := ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp)) - LeagueChrome.BAR_H
 	var plan: Array = []
 	for i in range(10):
 		plan.append(_fixture(i))
@@ -1880,7 +1886,8 @@ func test_the_report_keeps_back_in_the_top_left_chrome() -> void:
 	assert_eq(back["rect"], LeagueExtra.back_rect(), "the report's BACK left the header lane")
 	assert_lt((back["rect"] as Rect2).end.y, LeagueChrome.HEADER,
 		"the report's BACK sits below the header rule")
-	assert_lt((back["rect"] as Rect2).position.y, vp.y - LeagueChrome.BAR_H,
+	assert_lt((back["rect"] as Rect2).position.y,
+		ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp)) - LeagueChrome.BAR_H,
 		"the report's BACK is still a bottom door")
 
 
@@ -2089,7 +2096,8 @@ func test_the_table_sheet_keeps_back_top_left_and_its_doors_on_the_bar() -> void
 		assert_true(_item(table, "back").get("pinned", false), "table BACK is inside the scroll at %s" % vp)
 		assert_gt(_item_rect(table, "tbl:mode:compact").position.y, LeagueChrome.HEADER,
 			"the reading doors left the bottom bar at %s" % vp)
-		assert_almost_eq(_item_rect(table, "tbl:mode:full").end.y, vp.y - 8.0, 0.5,
+		assert_almost_eq(_item_rect(table, "tbl:mode:full").end.y,
+			ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp)) - 8.0, 0.5,
 			"the readings left the bottom bar at %s" % vp)
 
 
@@ -2685,7 +2693,8 @@ func test_the_legend_moves_up_on_a_phone_sheet() -> void:
 			"the wide legend left the window at %s" % vp)
 		var sentence := LeagueTableChrome.sentence_rect(vp)
 		assert_almost_eq(sentence.end.x, vp.x - 24.0, 0.01, "the sentence left the sheet at %s" % vp)
-		assert_lte(sentence.end.y, vp.y - LeagueChrome.BAR_H + 0.01,
+		assert_lte(sentence.end.y,
+			ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp)) - LeagueChrome.BAR_H + 0.01,
 			"the sort sentence rides into the mode buttons at %s" % vp)
 		assert_almost_eq(strip.position.y, sentence.position.y + 9.0, 2.0,
 			"the wide legend does not share the sort line at %s" % vp)

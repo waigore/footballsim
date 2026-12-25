@@ -295,6 +295,6 @@ func test_the_podium_extent_ends_at_its_last_row_and_the_body_adds_one_gap() -> 
 	var body := LeagueBody.new()
 	body.set_sheet(items, Vector2(DESKTOP.x, LeagueChrome.HEADER + raw - 40.0), true, 0.0)
 	assert_gt(body.max_scroll(), 0.0, "the podium body did not overflow the short window")
-	assert_almost_eq(body.content_height - raw, 24.0, 0.01,
+	assert_almost_eq(body.content_height - raw, 56.0 + 24.0, 0.01,
 		"the podium body did not leave exactly one trailing gap")
 	body.free()

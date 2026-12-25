@@ -18,11 +18,12 @@ Tier 1 selects suites from the `class_name` + path graph ([`dep_graph.py`](../to
 - A hub ([`arch_test_hubs.toml`](../tools/arch/arch_test_hubs.toml)) pins ≤15 suites; hub internals inherit them. A 0-suite orphan without a hub, or >15 suites, fails closed.
 - `--check-complete` fails any new 16th consumer.
 - Hub pins are shrink-only; arch-lint enforces ≤400/25 and non-growing public methods. Target: fewer than five hubs.
-- ≤15 suites/file, ≤80 suites/PR (1–3 shards), 8 min wall are gates; [`test_impact_map.gd`](../tests/test_impact_map.gd) pins invariants.
+- ≤15 suites/file, ≤80 suites/PR (1–6 shards), 8 min wall are gates; [`test_impact_map.gd`](../tests/test_impact_map.gd) pins invariants.
+- Bottom band: `tools/lint/lint_bottom_band.py` (`--self-test` + run) in `static-lints`; geometry in `tests/test_bottom_band.gd`.
 
 ## E2E smoke (tier 1)
 
-Two concurrent legs in `e2e-smoke` (**≤4 min**):
+Two `e2e-smoke` legs (**≤4 min**):
 
 - [`tools/e2e/e2e_smoke.gd`](../tools/e2e/e2e_smoke.gd) — sim-only MUN v MCI (seed **1000**) to full time (0-0 ok); **≤130 s**.
 - [`tools/e2e/all_leagues.gd`](../tools/e2e/all_leagues.gd) — all seed competitions (seed **1200**), **≥21** days; **≤180 s**.
@@ -70,12 +71,12 @@ Measured: `scripts/`, `scenes/`, `ui/`, `autoload/`.
 | `tools/` | Dev probes, not player code (`gd-tools.toml`) |
 | `scripts/view/pitch_view.gd`, league sheet paint | Rendered-frame paint; suite is headless (`# gd-tools: no cover`) |
 
-Instrumentation notes (`coverage show --min 90` lists gaps): `match` arms with a
-body need block form (inline arms drop the file); a ternary in `:=` needs a type.
+Instrumentation notes: `match` arms with a body need block form; a ternary in
+`:=` needs a type.
 
 ## Speed rules
 
-- Prefer pure fixtures over full UI mounts; cache in `before_all`; one `PoissonModel` per fixture.
+- Prefer pure fixtures; cache in `before_all`; one `PoissonModel` per fixture.
 - Negative shapes prune a restored snapshot; never mint a season inside a test.
 - Point save/cache at `TestScratch`; heavy suites `release()` in `after_all`.
 - Mint through `TestPristineSeasons` (per-process cache). Rollover shapes: tier-2 only.

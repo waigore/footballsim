@@ -94,6 +94,7 @@ func _audit_scroll_if_overflowed(sid: String, surface: Dictionary) -> void:
 			"can_scroll_v": body.can_scroll(),
 			"moved_v": moved,
 			"end_clear_v": end_clear,
+			"reserve": float(vbar.get("reserve", 0.0)),
 		}
 		if wants_cue:
 			spec["cue_overflow"] = cue_overflow
@@ -163,6 +164,7 @@ func _audit_scroll_if_overflowed(sid: String, surface: Dictionary) -> void:
 			"can_scroll_v": true,
 			"moved_v": moved,
 			"end_clear_v": wclear,
+			"reserve": float(wbar.get("reserve", 0.0)),
 		}))
 
 

@@ -86,7 +86,7 @@ func _door(id: String) -> Control:
 		form.scroll_by(-1.0e7)
 		while not form._scroll_clip.get_global_rect().encloses(
 				node.get_global_rect()) and form.scroll < form.max_scroll():
-			form.scroll_by(40.0)
+			form.scroll_by(8.0)
 		return node
 	return null
 
@@ -1368,7 +1368,13 @@ func test_every_step_keeps_doors_tappable_on_phones() -> void:
 			if step == 4:
 				draft.player = 0
 			shell.wizard_flow.refresh()
-			assert_eq(shell.wizard._pane.visible, step <= 1, "preview strip at step %d" % step)
+			var rail_end := shell.wizard._rail_box.get_global_rect().end.y
+			var foot_top := minf(shell.wizard._prev.get_global_rect().position.y,
+				shell.wizard._next.get_global_rect().position.y)
+			var room := foot_top - 12.0 - (rail_end + 12.0)
+			var strip_fits: bool = room - shell.wizard.strip_h - 12.0 >= CustomClubWizard.SHEET_MIN_H
+			assert_eq(shell.wizard._pane.visible, step <= 1 and strip_fits,
+				"preview strip at step %d" % step)
 			for entry in shell.wizard.all_doors():
 				var r: Rect2 = (entry["node"] as Control).get_global_rect()
 				var where := "%s step %d at %s" % [entry["id"], step + 1, vp]

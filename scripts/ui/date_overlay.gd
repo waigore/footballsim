@@ -83,9 +83,11 @@ func show_text(zone: Dictionary, vp: Vector2) -> void:
 		+ DateHints.PAD * 2.0
 	var rect: Rect2 = zone["rect"]
 	var x: float = clampf(rect.position.x, 4.0, maxf(vp.x - width - 4.0, 4.0))
+	var floor_y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
 	var y: float = rect.end.y + 2.0
-	if y + DateHints.BUBBLE_H > vp.y - 2.0:
+	if y + DateHints.BUBBLE_H > floor_y - 2.0:
 		y = rect.position.y - DateHints.BUBBLE_H - 3.0
+	y = clampf(y, 2.0, maxf(floor_y - DateHints.BUBBLE_H - 2.0, 2.0))
 	var box := StyleBoxFlat.new()
 	box.bg_color = UiChrome.C_PANEL_LIGHT
 	box.set_corner_radius_all(4)
