@@ -85,9 +85,8 @@ static func _bootstrap_competition(competition_id: String, season_index: int) ->
 
 
 static func _squad_for(club_id: String) -> Array:
-	var club := PLDatabase.row("SELECT stub FROM club WHERE id = ?;", [club_id])
 	var out: Array = []
-	if int(club.get("stub", 0)) == 1:
+	if PLRepository.shared().club_stub(club_id):
 		for row in PLDatabase.rows(
 				"SELECT id FROM player WHERE club_id = ?" + PlayerRoster.senior()
 				+ " ORDER BY squad = 'starter' DESC, ord, id LIMIT 11;", [club_id]):

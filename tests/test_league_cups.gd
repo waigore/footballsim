@@ -927,3 +927,24 @@ func _pair_has(pairs: Array, a: String, b: String) -> bool:
 func test_the_danish_cup_pool_reads_the_superliga() -> void:
 	assert_eq(str(LeagueCupPools.TOP.get("Denmark", "")), "DSL",
 		"the DBU Pokalen pool does not read the Superliga as its top tier")
+
+
+func test_name_abbr_tier_and_region_wrappers_reuse_cached_club_fields() -> void:
+	var row := PLDatabase.row(
+		"SELECT id, name, abbr FROM club WHERE competition_id = 'PL' AND stub = 0 "
+		+ "ORDER BY name LIMIT 1;")
+	assert_false(row.is_empty(), "the Premier League has no club")
+	var club_id := str(row["id"])
+	LeagueCup.name_of(club_id)
+	LeagueCup.abbr_of(club_id)
+	LeagueCup.tier_of(club_id)
+	PLDatabase.query_count = 0
+	assert_eq(LeagueCup.name_of(club_id), str(row["name"]), "LeagueCup read a different name")
+	assert_eq(LeagueCup.abbr_of(club_id), str(row["abbr"]), "LeagueCup read a different abbr")
+	assert_eq(LeagueCup.tier_of(club_id), 1, "LeagueCup read a different tier")
+	assert_eq(PLDatabase.query_count, 0, "a warm club name, abbr or tier was re-queried")
+	assert_eq(LeagueCup.name_of("NO_SUCH_CLUB"), "NO_SUCH_CLUB", "LeagueCup lost the name fallback")
+	assert_eq(LeagueCup.abbr_of("NO_SUCH_CLUB"), "NO_SUCH_CLUB", "LeagueCup lost the abbr fallback")
+	assert_eq(LeagueCup.abbr_of(""), "", "LeagueCup invented an abbr for a blank id")
+	assert_eq(LeagueCup.tier_of("NO_SUCH_CLUB"), 9, "LeagueCup lost the tier fallback")
+	assert_eq(LeagueCup.region_of(club_id), "south", "LeagueCup changed the region default")

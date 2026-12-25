@@ -67,3 +67,33 @@ func test_unknown_and_blank_ids_keep_the_existing_fallbacks() -> void:
 	assert_eq(LeagueRelegation._club_name("NO_SUCH_CLUB"), "NO_SUCH_CLUB",
 		"LeagueRelegation lost the id fallback")
 	assert_eq(LeagueTie.club_name(""), "", "LeagueTie invented a name for a blank id")
+
+
+func test_reserve_of_wrappers_reuse_the_cached_owner() -> void:
+	var row := PLDatabase.row(
+		"SELECT id, reserve_of FROM club WHERE reserve_of <> '' AND stub = 0 LIMIT 1;")
+	assert_false(row.is_empty(), "no filial club exists")
+	var filial := str(row["id"])
+	var senior := str(row["reserve_of"])
+	var plain := _club_in("PL")
+	ReserveBTeams.senior_of(filial)
+	ReserveBTeams.senior_of(plain)
+	PLDatabase.query_count = 0
+	assert_eq(ReserveBTeams.senior_of(filial), senior, "ReserveBTeams read a different senior")
+	assert_true(ReserveBTeams.is_filial(filial), "ReserveBTeams lost filial detection")
+	assert_true(LeagueSpainPyramid.is_filial(filial), "LeagueSpainPyramid lost filial detection")
+	assert_true(LeagueSpainLadder.is_filial(filial), "LeagueSpainLadder lost filial detection")
+	assert_true(DutchEurope._is_filial(filial), "DutchEurope lost filial detection")
+	assert_true(GeometryPyramidScopes._is_filial(filial),
+		"GeometryPyramidScopes lost filial detection")
+	assert_false(PortugalPlayoff._eligible(filial), "PortugalPlayoff let a filial in")
+	assert_false(BelgiumPlayoff._eligible(filial), "BelgiumPlayoff let a filial in")
+	assert_false(ReserveBTeams.is_filial(plain), "a top-flight club is a filial")
+	assert_true(PortugalPlayoff._eligible(plain), "PortugalPlayoff dropped a senior club")
+	assert_true(BelgiumPlayoff._eligible(plain), "BelgiumPlayoff dropped a senior club")
+	assert_false(DutchEurope._is_filial(plain), "DutchEurope called a senior club a filial")
+	assert_false(LeagueSpainPyramid.is_filial(plain),
+		"LeagueSpainPyramid called a senior club a filial")
+	assert_eq(PLDatabase.query_count, 0, "a warm reserve_of was re-queried")
+	assert_eq(ReserveBTeams.senior_of("NO_SUCH_CLUB"), "", "an unknown club got a senior")
+	assert_false(ReserveBTeams.is_filial(""), "a blank club is a filial")

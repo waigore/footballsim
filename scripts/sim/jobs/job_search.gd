@@ -54,9 +54,9 @@ static func refresh_shortlist(club_id: String, day: String) -> Array:
 
 
 static func candidates(club_id: String, _day: String) -> Array:
-	var club := PLRepository.shared().club(club_id)
-	if club.is_empty():
+	if PLRepository.shared().club_name(club_id) == "":
 		return []
+	var country := PLRepository.shared().club_country(club_id)
 	var target := int(MarketFinance.reputation(club_id))
 	if target <= 0:
 		target = 50
@@ -71,11 +71,11 @@ static func candidates(club_id: String, _day: String) -> Array:
 			continue
 		if JobAppoint.blocked(club_id, str(manager.get("manager_id", ""))):
 			continue
-		var fit := _fit(manager, club, target, desperation)
+		var fit := _fit(manager, country, target, desperation)
 		out.append({"manager_id": str(manager.get("manager_id", "")),
 			"name": str(manager.get("name", "")), "reputation": rep,
 			"association": str(manager.get("association", "")), "fit": fit,
-			"same": str(manager.get("association", "")) == str(club.get("country", ""))})
+			"same": str(manager.get("association", "")) == country})
 	out.sort_custom(func(a, b):
 		if not is_equal_approx(float(a["fit"]), float(b["fit"])):
 			return float(a["fit"]) > float(b["fit"])
@@ -131,10 +131,10 @@ static func set_cooldown(club_id: String, until: String) -> void:
 		"UPDATE club_seat SET cooldown_until = ? WHERE club_id = ?;", [until, club_id])
 
 
-static func _fit(manager: Dictionary, club: Dictionary, target: int, desperation: int) -> float:
+static func _fit(manager: Dictionary, country: String, target: int, desperation: int) -> float:
 	var rep := int(manager.get("reputation", 0))
 	var fit := 1.0 - float(absi(rep - target)) / 120.0
-	if str(manager.get("association", "")) == str(club.get("country", "")):
+	if str(manager.get("association", "")) == country:
 		fit += 0.12
 	elif desperation >= 24:
 		fit += 0.04

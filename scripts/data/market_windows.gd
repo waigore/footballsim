@@ -69,12 +69,20 @@ static func name(country: String) -> String:
 
 
 static func country_of_club(club: Dictionary) -> String:
-	var from_competition := LeagueTiers.country_of(str(club.get("competition_id", "")))
+	return _club_country(str(club.get("competition_id", "")), str(club.get("country", "")))
+
+
+static func country_of_club_id(club_id: String) -> String:
+	return _club_country(PLRepository.competition_of(club_id),
+		PLRepository.shared().club_country(club_id))
+
+
+static func _club_country(competition_id: String, country: String) -> String:
+	var from_competition := LeagueTiers.country_of(competition_id)
 	if from_competition != "":
 		for code in codes():
 			if name(code) == from_competition:
 				return code
-	var country := str(club.get("country", ""))
 	return country if known(country) else ""
 
 

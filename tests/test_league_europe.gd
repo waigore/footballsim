@@ -245,3 +245,24 @@ func test_a_complete_bracket_keeps_its_table_and_names_three_winners() -> void:
 	assert_eq(str(LeagueEurope.stage_label("UCL")), "FINAL · COMPLETE",
 		"UCL did not read as a finished final")
 	season.close()
+
+
+func test_pot_reads_reuse_the_cached_club_identity() -> void:
+	var row := PLDatabase.row(
+		"SELECT id, name, short, country FROM club WHERE competition_id = 'PL' AND stub = 0 "
+		+ "ORDER BY name LIMIT 1;")
+	assert_false(row.is_empty(), "the Premier League has no club")
+	var club_id := str(row["id"])
+	LeagueEuropeDraws.pot([club_id])
+	PLDatabase.query_count = 0
+	var pot := LeagueEuropeDraws.pot([club_id])
+	assert_eq(PLDatabase.query_count, 0, "a warm club identity was re-queried")
+	var entry: Dictionary = pot[0]
+	assert_eq(str(entry.get("id", "")), club_id, "the pot lost the club id")
+	assert_eq(str(entry.get("name", "")), str(row["name"]), "the pot lost the club name")
+	assert_eq(str(entry.get("short", "")), str(row["short"]), "the pot lost the club short")
+	assert_eq(str(entry.get("country", "")), str(row["country"]), "the pot lost the club country")
+	var unknown: Dictionary = LeagueEuropeDraws.pot(["NO_SUCH_CLUB"])[0]
+	assert_eq(str(unknown.get("name", "")), "NO_SUCH_CLUB", "a pot invented a club name")
+	assert_eq(str(unknown.get("short", "")), "NO_SUCH_CLUB", "a pot invented a club short")
+	assert_eq(str(unknown.get("country", "")), "", "a pot invented a club country")

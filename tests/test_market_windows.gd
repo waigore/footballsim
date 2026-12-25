@@ -216,6 +216,21 @@ func test_association_names_and_club_countries_map() -> void:
 	assert_false(MarketWindows.is_participant({}), "an empty club is a participant")
 
 
+func test_country_of_club_id_reuses_the_cached_owners() -> void:
+	var row := PLDatabase.row(
+		"SELECT id FROM club WHERE competition_id = 'PL' AND stub = 0 ORDER BY name LIMIT 1;")
+	assert_false(row.is_empty(), "the Premier League has no club")
+	var club_id := str(row["id"])
+	MarketWindows.country_of_club_id(club_id)
+	PLDatabase.query_count = 0
+	assert_eq(MarketWindows.country_of_club_id(club_id), "ENG",
+		"the Premier League association is wrong")
+	assert_eq(PLDatabase.query_count, 0, "a warm club association was re-queried")
+	assert_eq(MarketWindows.country_of_club_id("NO_SUCH_CLUB"), "",
+		"an unknown club got an association")
+	assert_eq(MarketWindows.country_of_club_id(""), "", "a blank club got an association")
+
+
 func test_edge_dates_and_tick_guards() -> void:
 	assert_eq(MarketWindows.season_label("2026"), "", "a short date still labels a season")
 	assert_eq(MarketWindows.windows("", "ENG").size(), 0, "a blank label still yields windows")

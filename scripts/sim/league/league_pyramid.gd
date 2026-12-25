@@ -97,7 +97,7 @@ static func _conditional_automatic(season: LeagueSeason, competition_id: String,
 		if out.size() >= up:
 			break
 		var club := str((row as Dictionary)["club_id"])
-		if str(PLRepository.shared().club(club).get("reserve_of", "")) != "":
+		if PLRepository.shared().club_reserve_of(club) != "":
 			continue
 		out.append(club)
 	return out

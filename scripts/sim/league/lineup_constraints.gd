@@ -96,8 +96,7 @@ static func _turkey_limits(team: Dictionary, competition_id: String, stage: Stri
 	var club_id := str(team.get("id", ""))
 	if club_id == "" or competition_id == "":
 		return []
-	var club := PLRepository.shared().club(club_id)
-	if club.is_empty() or MarketWindows.country_of_club(club) != MarketTurkey.ASSOCIATION:
+	if MarketWindows.country_of_club_id(club_id) != MarketTurkey.ASSOCIATION:
 		return []
 	var details: Array = []
 	details.append_array(TurkeyLineupLaw.pitch_breaches(club_id, competition_id, xi, pool,
