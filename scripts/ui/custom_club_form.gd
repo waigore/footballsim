@@ -154,6 +154,9 @@ func narrow() -> bool:
 
 
 func row_height(row: Dictionary, wide: float) -> float:
+	var special := CustomClubDateRows.height(row, wide)
+	if special >= 0.0:
+		return special
 	var kind := str(row.get("kind", ""))
 	if kind == "head":
 		return 30.0
@@ -226,7 +229,7 @@ func _lay_row(holder: Control, row: Dictionary, wide: float, tall: float) -> voi
 		var value := holder.get_node("Value") as Label
 		value.text = str(row.get("compact", row.get("value", ""))) if narrow() \
 			else str(row.get("value", ""))
-	if CustomClubFormParts.lay_special(holder, kind, wide, 0.0):
+	if CustomClubFormParts.lay_special(holder, row, wide, 0.0):
 		return
 	var x0: float = 0.0 if narrow() or not (LABELLED.has(kind) or kind == "segments") \
 		else wide * LABEL_SHARE

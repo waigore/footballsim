@@ -126,6 +126,286 @@ func test_typing_edits_fields_and_errors_block_save() -> void:
 	_tap("next:identity/nation")
 	assert_ne(draft.read("identity/nation"), example["identity"]["nation"], "nation did not cycle")
 
+func test_date_trigger_readout_picker_clamping_and_bounds() -> void:
+	var draft := _edit()
+	_tap("step:6")
+	var rows := shell.wizard.form.rows
+	var date_row: Dictionary = {}
+	for row in rows:
+		if str((row as Dictionary).get("kind", "")) == "date":
+			date_row = row as Dictionary
+			break
+	assert_eq(str(date_row.get("value", "")), "12 Apr 1975  ·  Age 51", "collapsed date readout")
+	assert_false(bool(date_row.get("open", true)), "the picker started open")
+	assert_false(bool(date_row.get("invalid", true)), "a valid date read invalid")
+	assert_eq(str(CustomClubDateRows.trigger_text("")), "Not set", "empty readout")
+	assert_eq(str(CustomClubDateRows.trigger_text("1975-02-30")), "1975-02-30",
+		"invalid readout")
+	_tap("date:toggle")
+	assert_true(draft.date_open, "the trigger did not open the picker")
+	assert_eq(draft.step, 6, "opening the picker left Manager")
+	var kinds: Array = []
+	for row in shell.wizard.form.rows:
+		kinds.append(str((row as Dictionary).get("kind", "")))
+	var at := kinds.find("date")
+	assert_eq(str(kinds[at + 1]), "date_panel", "the picker did not open beneath the trigger")
+	assert_eq((shell.wizard.form.doors["date:day:1"] as SegmentButton).text, "1", "day 1")
+	assert_true(shell.wizard.form.doors.has("date:day:30"), "April 1975 lost day 30")
+	assert_false(shell.wizard.form.doors.has("date:day:31"), "April 1975 invented day 31")
+	_tap("date:day:20")
+	assert_eq(str(draft.read("manager/date_of_birth")), "1975-04-20", "day tap did not write")
+	assert_true(draft.date_open, "a day tap closed the picker")
+	_tap("date:mprev")
+	assert_eq(str(draft.read("manager/date_of_birth")), "1975-03-20", "month prev drifted")
+	_tap("date:mprev")
+	_tap("date:mprev")
+	_tap("date:mprev")
+	assert_eq(str(draft.read("manager/date_of_birth")), "1975-12-20", "month wrap within year")
+	_tap("date:mnext")
+	assert_eq(str(draft.read("manager/date_of_birth")), "1975-01-20", "month forward crossed year")
+	_tap("date:toggle")
+	for pair in [["1978-01-31", "date:mnext", "1978-02-28"],
+			["1976-01-31", "date:mnext", "1976-02-29"],
+			["1976-02-29", "date:ynext", "1977-02-28"],
+			["1976-02-29", "date:yprev", "1975-02-28"],
+			["1900-01-31", "date:mnext", "1900-02-28"],
+			["2000-01-31", "date:mnext", "2000-02-29"]]:
+		draft.write("manager/date_of_birth", str(pair[0]))
+		shell.wizard_flow.refresh()
+		_tap("date:toggle")
+		_tap(str(pair[1]))
+		assert_eq(str(draft.read("manager/date_of_birth")), str(pair[2]),
+			"clamp from %s" % pair[0])
+		_tap("date:toggle")
+	draft.write("manager/date_of_birth", "1900-01-01")
+	shell.wizard_flow.refresh()
+	_tap("date:toggle")
+	assert_true((shell.wizard.form.doors["date:yprev"] as Button).disabled, "1900 prev enabled")
+	assert_true((shell.wizard.form.doors["date:yminus10"] as Button).disabled, "1900 -10 enabled")
+	_tap("date:yminus10")
+	assert_eq(str(draft.read("manager/date_of_birth")), "1900-01-01", "1900 stepped down")
+	assert_false((shell.wizard.form.doors["date:ynext"] as Button).disabled, "1900 next disabled")
+	_tap("date:toggle")
+	draft.write("manager/date_of_birth", "2008-12-31")
+	shell.wizard_flow.refresh()
+	_tap("date:toggle")
+	assert_true((shell.wizard.form.doors["date:ynext"] as Button).disabled, "2008 next enabled")
+	assert_true((shell.wizard.form.doors["date:yplus10"] as Button).disabled, "2008 +10 enabled")
+	_tap("date:yplus10")
+	assert_eq(str(draft.read("manager/date_of_birth")), "2008-12-31", "2008 stepped up")
+	_tap("date:toggle")
+	draft.write("manager/date_of_birth", "1999-06-15")
+	shell.wizard_flow.refresh()
+	_tap("date:toggle")
+	_tap("date:yminus10")
+	assert_eq(str(draft.read("manager/date_of_birth")), "1989-06-15", "year -10")
+	_tap("date:yplus10")
+	assert_eq(str(draft.read("manager/date_of_birth")), "1999-06-15", "year +10")
+	_tap("date:yprev")
+	assert_eq(str(draft.read("manager/date_of_birth")), "1998-06-15", "year prev")
+	_tap("date:ynext")
+	assert_eq(str(draft.read("manager/date_of_birth")), "1999-06-15", "year next")
+	_tap("date:toggle")
+	draft.write("manager/date_of_birth", "2012-03-10")
+	shell.wizard_flow.refresh()
+	_tap("date:toggle")
+	assert_eq(str(draft.read("manager/date_of_birth")), "2012-03-10", "open mutated out-bound date")
+	var year_label := (shell.wizard.form.doors["date:year"] as Control).get_node("YearValue") as Label
+	assert_eq(year_label.text, "2012", "out-bound year not displayed")
+	assert_true((shell.wizard.form.doors["date:ynext"] as Button).disabled, "2012 next enabled")
+	_tap("date:yprev")
+	assert_eq(str(draft.read("manager/date_of_birth")), "2008-03-10", "year step did not clamp")
+	_tap("date:toggle")
+	draft.write("manager/date_of_birth", "1975-02-30")
+	shell.wizard_flow.refresh()
+	date_row = {}
+	for row in shell.wizard.form.rows:
+		if str((row as Dictionary).get("kind", "")) == "date":
+			date_row = row as Dictionary
+			break
+	assert_eq(str(date_row.get("value", "")), "1975-02-30", "invalid raw readout")
+	assert_true(bool(date_row.get("invalid", false)), "invalid date not flagged")
+	var field := shell.wizard.form.doors["date:toggle"] as Control
+	var box := field.get_theme_stylebox("panel") as StyleBoxFlat
+	assert_eq(box.border_color, UiTheme.color(&"danger"), "invalid trigger border not danger")
+	_tap("date:toggle")
+	assert_eq(str(draft.read("manager/date_of_birth")), "1975-02-30", "invalid open mutated")
+	assert_eq(draft.date_view, GregorianDate.DEFAULT_VIEW, "invalid view did not seed 1978-01-01")
+	_tap("date:mnext")
+	assert_eq(str(draft.read("manager/date_of_birth")), "1978-02-01", "seed step did not write")
+	_tap("date:toggle")
+	draft.write("manager/date_of_birth", "")
+	shell.wizard_flow.refresh()
+	date_row = {}
+	for row in shell.wizard.form.rows:
+		if str((row as Dictionary).get("kind", "")) == "date":
+			date_row = row as Dictionary
+			break
+	assert_eq(str(date_row.get("value", "")), "Not set", "empty readout")
+	assert_true(bool(date_row.get("empty", false)), "empty date not flagged")
+	_tap("date:toggle")
+	assert_eq(str(draft.read("manager/date_of_birth")), "", "empty open mutated")
+	_tap("date:day:5")
+	assert_eq(str(draft.read("manager/date_of_birth")), "1978-01-05", "day tap from empty")
+func test_date_picker_year_typing_keys_and_closing() -> void:
+	var draft := _edit()
+	draft.write("manager/date_of_birth", "1978-01-15")
+	_tap("step:6")
+	_tap("date:toggle")
+	_tap("date:year")
+	assert_true(draft.date_typing, "the year field did not focus")
+	_type("20015")
+	assert_eq(draft.date_year_text, "2001", "year typing did not replace and cap at 4")
+	assert_eq(str(draft.read("manager/date_of_birth")), "1978-01-15", "typing corrupted the date")
+	_key(KEY_BACKSPACE)
+	_type("1")
+	assert_eq(draft.date_year_text, "2001", "year backspace did not edit")
+	_key(KEY_ENTER)
+	assert_eq(str(draft.read("manager/date_of_birth")), "2001-01-15", "typed year did not commit")
+	assert_false(draft.date_typing, "Enter did not blur the year")
+	assert_true(draft.date_open, "Enter closed the picker")
+	_tap("date:year")
+	_type("19")
+	_key(KEY_ENTER)
+	assert_eq(str(draft.read("manager/date_of_birth")), "2001-01-15", "short year did not revert")
+	_tap("date:year")
+	_type("2050")
+	_key(KEY_ENTER)
+	assert_eq(str(draft.read("manager/date_of_birth")), "2008-01-15", "year upper clamp")
+	_tap("date:year")
+	_type("1800")
+	_key(KEY_ENTER)
+	assert_eq(str(draft.read("manager/date_of_birth")), "1900-01-15", "year lower clamp")
+	_tap("date:year")
+	_type("1999")
+	_key(KEY_ESCAPE)
+	assert_eq(str(draft.read("manager/date_of_birth")), "1900-01-15", "Esc year kept edit")
+	assert_false(draft.date_typing, "Esc did not blur the year")
+	assert_true(draft.date_open, "Esc inside year closed the picker")
+	_tap("date:year")
+	_type("1985")
+	_tap("date:year")
+	assert_eq(str(draft.read("manager/date_of_birth")), "1985-01-15", "second tap did not commit")
+	assert_false(draft.date_typing, "second tap kept year editing")
+	assert_true(draft.date_open, "second tap closed the picker")
+	_tap("date:year")
+	_type("19")
+	_tap("date:year")
+	assert_eq(str(draft.read("manager/date_of_birth")), "1985-01-15", "second tap kept short year")
+	_tap("date:year")
+	_type("1979")
+	_key(KEY_TAB)
+	assert_eq(str(draft.read("manager/date_of_birth")), "1979-01-15", "Tab did not commit year")
+	_tap("date:year")
+	_type("x9a")
+	assert_eq(draft.date_year_text, "9", "non-digits entered the year")
+	_key(KEY_ESCAPE)
+	draft.write("manager/date_of_birth", "1978-01-31")
+	CustomClubDateRows.close(draft)
+	shell.wizard_flow.refresh()
+	_tap("date:toggle")
+	_key(KEY_RIGHT)
+	assert_eq(str(draft.read("manager/date_of_birth")), "1978-02-01", "Right did not step a day")
+	assert_eq(draft.step, 6, "Right left Manager")
+	_key(KEY_LEFT)
+	assert_eq(str(draft.read("manager/date_of_birth")), "1978-01-31", "Left did not step back")
+	draft.write("manager/date_of_birth", "1900-01-01")
+	CustomClubDateRows.close(draft)
+	shell.wizard_flow.refresh()
+	_tap("date:toggle")
+	_key(KEY_LEFT)
+	assert_eq(str(draft.read("manager/date_of_birth")), "1900-01-01", "Left passed 1900")
+	draft.write("manager/date_of_birth", "2008-12-31")
+	CustomClubDateRows.close(draft)
+	shell.wizard_flow.refresh()
+	_tap("date:toggle")
+	_key(KEY_RIGHT)
+	assert_eq(str(draft.read("manager/date_of_birth")), "2008-12-31", "Right passed 2008")
+	var before := shell.wizard.form.scroll
+	var down := InputEventKey.new()
+	down.keycode = KEY_DOWN
+	down.pressed = true
+	shell.handle_input(down, Vector2.ZERO)
+	assert_gte(shell.wizard.form.scroll, before, "Down did not keep scrolling")
+	_key(KEY_ENTER)
+	assert_false(draft.date_open, "Enter did not close the picker")
+	_tap("date:toggle")
+	_key(KEY_ESCAPE)
+	assert_false(draft.date_open, "Esc did not close the picker")
+	_tap("date:toggle")
+	_tap("date:done")
+	assert_false(draft.date_open, "DONE did not close the picker")
+	_tap("date:toggle")
+	_tap("date:toggle")
+	assert_false(draft.date_open, "second trigger tap did not close the picker")
+	_tap("edit:manager/name")
+	_tap("date:toggle")
+	assert_eq(draft.focus, "", "opening the picker kept the text field focused")
+	assert_true(draft.date_open, "opening from a text field failed")
+	var before_date := str(draft.read("manager/date_of_birth"))
+	_tap("date:toggle")
+	assert_eq(str(draft.read("manager/date_of_birth")), before_date,
+		"opening and closing the picker wrote the date")
+	_tap("date:toggle")
+	_tap("act:manager=low_block")
+	assert_false(draft.date_open, "another control did not close the picker")
+	assert_eq(str(draft.read("manager/mentality")), "cautious", "the preset click was lost")
+	_tap("date:toggle")
+	_tap("edit:manager/name")
+	assert_false(draft.date_open, "focusing another field did not close the picker")
+	assert_eq(draft.focus, "manager/name", "the field did not focus")
+	_tap("date:toggle")
+	_tap("step:7")
+	assert_false(draft.date_open, "changing steps did not close the picker")
+func test_date_picker_layout_and_save_keep_raw_date() -> void:
+	var draft := _edit()
+	_tap("step:6")
+	_tap("date:toggle")
+	_tap("date:day:13")
+	_tap("save")
+	assert_false(draft.date_open, "saving did not close the picker")
+	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CustomClubStore.path_for(
+		str(draft.club["id"]))))
+	assert_eq(str(saved["manager"]["date_of_birth"]), "1975-04-13", "saved date format drifted")
+	for vp in [DESK, PHONES[1], PHONES[0]]:
+		shell.size = vp
+		var phone_draft := _edit()
+		CustomClubActions.go(phone_draft, 6)
+		shell.wizard_flow.refresh()
+		_tap("date:toggle")
+		var form := shell.wizard.form
+		var ids: Array = []
+		for id in form.doors.keys():
+			if str(id).begins_with("date:"):
+				ids.append(str(id))
+		assert_gte(ids.size(), 38, "date picker lost doors at %s" % vp)
+		for id in ids:
+			var node := form.doors[id] as Control
+			if id.begins_with("date:day:"):
+				assert_gte(node.size.y, 44.0, "day cell under 44 tall at %s" % vp)
+				assert_gte(node.size.x, 44.4, "day cell under 44.4 wide at %s" % vp)
+			elif not (node is Button) or not bool((node as Button).disabled):
+				assert_gte(node.size.y, 44.0, "%s under 44 tall at %s" % [id, vp])
+				assert_gte(node.size.x, 44.0, "%s under 44 wide at %s" % [id, vp])
+			var r := node.get_global_rect()
+			assert_gte(r.position.x, -0.5, "%s starts off-screen at %s" % [id, vp])
+			assert_lte(r.end.x, vp.x + 0.5, "%s runs off the right at %s" % [id, vp])
+		assert_eq(str((form.doors["date:day:1"] as Control).get_parent().name), "Card",
+			"days are not in the card")
+		assert_eq(str((form.doors["date:done"] as Control).get_parent().name), "Card",
+			"DONE not in card")
+		form.reveal_door("date:done")
+		var done_y := (form.doors["date:done"] as Control).get_global_rect()
+		assert_lte(done_y.end.y, form.get_global_rect().end.y + 0.5,
+			"DONE could not be scrolled into view at %s" % vp)
+		assert_gte(done_y.position.y, form.get_global_rect().position.y - 0.5,
+			"DONE scrolled above the form at %s" % vp)
+		form.scroll_by(120.0)
+		assert_gt(form.scroll, 0.0, "the expanded picker form did not scroll at %s" % vp)
+		form.scroll_by(1.0e7)
+		assert_almost_eq(form.content_height - form._content_h,
+			ChromeRhythm.SCROLL_END_PAD if form._content_h > form.size.y else 0.0, 0.01,
+			"date picker lost the trailing gap at %s" % vp)
 
 func test_colours_stadium_and_academy_controls_write_the_draft() -> void:
 	var draft := _edit()

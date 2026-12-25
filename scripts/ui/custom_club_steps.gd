@@ -202,7 +202,9 @@ static func _manager(draft: CustomClubDraft) -> Array:
 	var shown := raw if draft.focus == "manager/nation" else MarketNationalities.label(raw)
 	var out: Array = [text(draft, "manager/name", "Name"),
 		cycle(draft, "manager/nation", "Nation", nation_codes(), shown),
-		text(draft, "manager/date_of_birth", "Date of birth")]
+		CustomClubDateRows.trigger(draft)]
+	if draft.date_open:
+		out.append(CustomClubDateRows.panel(draft))
 	var options: Array = []
 	for id in CustomClubPresets.ORDER:
 		options.append(option("act:manager=" + str(id), CustomClubPresets.label(str(id)), false))

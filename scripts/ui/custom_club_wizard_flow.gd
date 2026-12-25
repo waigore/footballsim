@@ -58,6 +58,15 @@ func refresh() -> void:
 
 
 func _sync_keyboard() -> void:
+	if draft.date_typing:
+		if not shell.touch:
+			SoftKeyboard.hide()
+			return
+		var year_door := wizard.form.doors.get("date:year", null) as Control
+		var year_rect: Rect2 = year_door.get_global_rect() if year_door != null else Rect2()
+		SoftKeyboard.show_field(draft.date_year_text, SoftKeyboard.frame_of(year_rect,
+			float(shell.ui_scale)), 4)
+		return
 	if draft.focus == "":
 		SoftKeyboard.hide()
 		return
@@ -105,6 +114,7 @@ func _write() -> Dictionary:
 
 
 func save() -> bool:
+	CustomClubDateRows.close(draft)
 	draft.focus = ""
 	if not bool(draft.check()["ok"]):
 		return false
@@ -116,6 +126,7 @@ func save() -> bool:
 
 
 func leave() -> void:
+	CustomClubDateRows.close(draft)
 	draft.focus = ""
 	SoftKeyboard.hide()
 	if draft.dirty():
@@ -139,9 +150,16 @@ func resume() -> void:
 
 
 func key(event: InputEventKey) -> bool:
+	if draft.date_typing:
+		CustomClubDateRows.key(draft, event)
+		refresh()
+		return true
 	if draft.focus != "":
 		return _type(event)
 	var code := event.keycode
+	if draft.date_open and CustomClubDateRows.open_key(draft, code):
+		refresh()
+		return true
 	if code == KEY_ESCAPE:
 		leave()
 	elif code == KEY_DOWN or code == KEY_PAGEDOWN:

@@ -15,10 +15,19 @@ static func apply(draft: CustomClubDraft, rows: Array, id: String) -> bool:
 		return false
 	var verb := id.substr(0, colon)
 	var arg := id.substr(colon + 1)
+	if verb == "date":
+		return CustomClubDateRows.apply(draft, arg)
+	CustomClubDateRows.close(draft)
 	if verb == "edit":
 		draft.focus = "" if draft.focus == arg else arg
 		return true
 	draft.focus = ""
+	if verb == "act":
+		return act(draft, arg)
+	return _move(draft, rows, verb, arg)
+
+
+static func _move(draft: CustomClubDraft, rows: Array, verb: String, arg: String) -> bool:
 	if verb == "step":
 		go(draft, int(arg))
 	elif verb == "player":
@@ -29,14 +38,13 @@ static func apply(draft: CustomClubDraft, rows: Array, id: String) -> bool:
 		bump(draft, find(rows, arg), 1 if verb == "inc" else -1)
 	elif verb == "pick":
 		pick(draft, arg)
-	elif verb == "act":
-		return act(draft, arg)
 	else:
 		return false
 	return true
 
 
 static func go(draft: CustomClubDraft, index: int) -> void:
+	CustomClubDateRows.close(draft)
 	draft.step = clampi(index, 0, draft.steps().size() - 1)
 	draft.focus = ""
 	draft.player = -1

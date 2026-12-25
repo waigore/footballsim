@@ -64,6 +64,8 @@ static func lay_field(panel: Control) -> void:
 
 
 static func fill_special(holder: Control, form: Control, row: Dictionary) -> bool:
+	if CustomClubDateRows.fill_special(holder, form, row):
+		return true
 	var kind := str(row.get("kind", ""))
 	if kind == "summary":
 		caption(holder, "Value", str(row.get("value", "")), &"text", 13)
@@ -93,7 +95,11 @@ static func fill_special(holder: Control, form: Control, row: Dictionary) -> boo
 	return false
 
 
-static func lay_special(holder: Control, kind: String, wide: float, y0: float) -> bool:
+static func lay_special(holder: Control, row: Dictionary, wide: float, y0: float) -> bool:
+	var kind := str(row.get("kind", ""))
+	if kind == "date" or kind == "date_panel":
+		CustomClubDateRows.lay(holder, row, wide)
+		return true
 	if kind == "summary":
 		place(holder.get_node("Value") as Control, Vector2(0.0, y0), Vector2(wide, 44.0))
 		return true
