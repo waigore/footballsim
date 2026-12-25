@@ -77,6 +77,12 @@
       "out_dir": "res://shots"
     },
     {
+      "id": "custom_competition_shots",
+      "kind": "capture",
+      "group": "custom",
+      "out_dir": "res://shots"
+    },
+    {
       "id": "date_shots",
       "kind": "capture",
       "group": "wiki",
