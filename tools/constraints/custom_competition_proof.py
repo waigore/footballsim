@@ -32,6 +32,27 @@ def whole_in(value: object, low: int, high: int) -> bool:
     return float(value).is_integer() and low <= int(value) <= high
 
 
+FINANCE_KEYS = ("cash", "revenue_base", "wage_budget", "reputation")
+
+
+def finance_problems(raw: object, label: str) -> list[str]:
+    if raw is None:
+        return []
+    if not isinstance(raw, dict):
+        return [f"{TAG}: {label}: must be an object"]
+    problems: list[str] = []
+    for key in FINANCE_KEYS:
+        value = raw.get(key)
+        if value is None:
+            continue
+        low = 1 if key == "reputation" else 0
+        high = 99 if key == "reputation" else 1000000000000
+        if not whole_in(value, low, high):
+            problems.append(
+                f"{TAG}: {label}.{key}: must be empty or a whole number {low} to {high}")
+    return problems
+
+
 def slot_ref(slot: object) -> str:
     if not isinstance(slot, dict):
         return ""
@@ -177,6 +198,14 @@ def _participants(doc: dict, stem: str) -> list[str]:
         seen.add(ref)
         if "claim" in slot and slot.get("kind") != "existing_club":
             problems.append(f"{TAG}: {stem} participants[{index}] claims a non-shipped club")
+        if slot.get("kind") == "existing_club":
+            if "finance_overrides" in slot:
+                problems.append(
+                    f"{TAG}: {stem} participants[{index}].finance_overrides: only custom or "
+                    "inline clubs can have finance overrides")
+        else:
+            problems.extend(finance_problems(slot.get("finance_overrides"),
+                                             f"{stem} participants[{index}].finance_overrides"))
     return problems
 
 

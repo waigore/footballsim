@@ -434,15 +434,38 @@ func test_colours_stadium_and_academy_controls_write_the_draft() -> void:
 	assert_eq(int(draft.read("academy/facilities")), 1, "the academy fell below 1")
 
 
-func test_stature_preview_overrides_and_squad_sync() -> void:
+func _rows_text() -> String:
+	var out: Array = []
+	for raw in shell.wizard.form.rows:
+		var row: Dictionary = raw
+		out.append("%s %s" % [str(row.get("label", "")), str(row.get("value", ""))])
+	return "\n".join(out)
+
+
+func test_stature_shows_league_neutral_descriptors_and_syncs_squad() -> void:
 	var draft := _new()
 	_tap("step:3")
-	var before := CustomClubStature.preview(draft.club)
+	var descriptors := _rows_text()
+	assert_true(descriptors.contains("using its 28,000-seat stadium"), descriptors)
+	assert_true(descriptors.contains("Set overrides when placing the club."), descriptors)
+	assert_true(descriptors.contains("1.00×"), descriptors)
+	assert_true(descriptors.contains("55% of revenue"), descriptors)
+	assert_true(descriptors.contains("15% of revenue + league prize"), descriptors)
+	assert_true(descriptors.contains("74 OVR"), descriptors)
+	assert_true(descriptors.contains("3 / 3 / 3"), descriptors)
+	assert_false(descriptors.contains("£"), "Step 4 still showed pound figures: %s" % descriptors)
+	assert_false(descriptors.contains("Preview at Premier League scale"),
+		"Step 4 kept the league preview note")
+	assert_false(shell.wizard.form.doors.has("edit:finance_overrides/reputation"),
+		"Step 4 still had finance override inputs")
+	assert_false(shell.wizard.form.doors.has("act:regen"), "Step 4 still has REGENERATE")
 	var squad: Array = draft.club["players"].duplicate(true)
 	_tap("pick:stature=giant")
 	assert_eq(draft.club["stature"], "giant", "the stature pick missed")
-	assert_gt(int(CustomClubStature.preview(draft.club)["revenue_base"]),
-		int(before["revenue_base"]), "the preview did not rise with stature")
+	descriptors = _rows_text()
+	assert_true(descriptors.contains("1.35×"), descriptors)
+	assert_true(descriptors.contains("85 OVR"), descriptors)
+	assert_true(descriptors.contains("5 / 5 / 5"), descriptors)
 	assert_false(draft.squad_customized, "a fresh squad started customised")
 	assert_ne(draft.club["players"], squad, "an untouched squad did not auto-regenerate")
 	assert_eq(draft.club["players"], CustomClubSquad.generate(CustomClubStature.strength("giant"),
@@ -473,13 +496,27 @@ func test_stature_preview_overrides_and_squad_sync() -> void:
 		int(draft.read("squad_seed"))), "REGENERATE ignored the stature strength")
 	_tap("step:3")
 	assert_false(draft.squad_kept_notice, "REGENERATE left the kept-squad notice")
-	_tap("edit:finance_overrides/reputation")
-	_type("7x0")
-	assert_eq(draft.read("finance_overrides/reputation"), 70, "digits did not enter")
-	_key(KEY_BACKSPACE)
-	_key(KEY_BACKSPACE)
-	assert_eq(draft.read("finance_overrides/reputation"), null, "an empty override is not null")
-	_key(KEY_ESCAPE)
+
+
+func test_opening_a_legacy_v1_club_shows_the_cleared_overrides_notice() -> void:
+	var legacy := example.duplicate(true)
+	legacy["version"] = 1
+	legacy["finance_overrides"] = {"cash": 1234567, "revenue_base": null,
+		"wage_budget": null, "reputation": null}
+	var path := CustomClubStore.path_for(str(legacy["id"]))
+	var out := FileAccess.open(path, FileAccess.WRITE)
+	out.store_string(JSON.stringify(legacy))
+	out.close()
+	var draft := _edit()
+	assert_false(draft.dirty(), "stripping legacy overrides marked the draft dirty")
+	assert_true(draft.legacy_overrides_cleared, "the legacy override flag was lost")
+	_tap("step:3")
+	assert_true(_rows_text().contains("Saved finance overrides were cleared — set overrides "
+		+ "when placing this club in a league or custom competition."), _rows_text())
+	_tap("save")
+	var stored: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	assert_eq(int(stored["version"]), 2)
+	assert_false(stored.has("finance_overrides"), "saving kept legacy finance overrides")
 
 
 func test_reopened_squad_customisation_detection_ignores_json_number_types() -> void:
@@ -653,7 +690,8 @@ func test_every_step_keeps_doors_tappable_on_phones() -> void:
 func test_draft_helpers_guard_bad_paths_and_squad_bounds() -> void:
 	var draft := CustomClubDraft.new(example, false)
 	assert_eq(draft.read("identity/missing/deeper"), null, "a bad path read a value")
-	assert_eq(draft.text_of("finance_overrides/cash"), "", "null did not read as empty")
+	assert_eq(draft.read("finance_overrides/cash"), null, "the example kept finance overrides")
+	assert_eq(draft.text_of("identity/nickname"), "The Pines", "text_of missed a value")
 	draft.write("nope/deeper", 1)
 	assert_false(draft.club.has("nope"), "a bad path wrote")
 	assert_eq(CustomClubDraft.birth_for(20, "2001-12-31"), "2005-12-31", "birthday after reference")
