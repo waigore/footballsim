@@ -1904,6 +1904,19 @@ func test_the_cups_screen_adds_a_separate_preseason_section() -> void:
 	sheet.strip.settle(plain)
 	assert_false((sheet.strip._captions[0] as Label).visible,
 		"a save with no friendly tournaments drew a Pre-season caption")
+	var bare := sheet.cups_layout(Vector2(1600, 900), {"cups": [],
+		"preseason": LeagueFriendlyView.preseason(season), "touch": false})
+	var note_rect := Rect2()
+	var caption_rect := Rect2()
+	for item in bare:
+		if str(item.get("kind", "")) == "note":
+			note_rect = item["rect"]
+		if str(item.get("kind", "")) == "caption":
+			caption_rect = item["rect"]
+	assert_gt(note_rect.size.y, 0.0, "a cups-off save lost its no-cups note")
+	assert_gt(caption_rect.size.y, 0.0, "a cups-off save lost its Pre-season caption")
+	assert_gte(caption_rect.position.y, note_rect.end.y,
+		"the Pre-season caption overlaps the no-domestic-cups note")
 
 func test_a_knockout_hub_shows_ties_and_a_winner_when_complete() -> void:
 	_force_friendlies(Friendlies.TOUR_AUDI)
@@ -1972,6 +1985,17 @@ func test_a_table_hub_shows_standings_fixtures_and_a_winner() -> void:
 	sheet.settle(content, Vector2(913, 411))
 	assert_eq((sheet.board.standings._table as Array).size(), 4,
 		"the table board lost its standings rows")
+	var body_view := LeagueFriendlyView.build(season, Friendlies.TOUR_ICC, false)
+	var body_sheet := LeagueFriendlySheet.new()
+	var body_items := body_sheet.layout(Vector2(1600, 900), body_view)
+	var body := LeagueBody.new()
+	body.size = Vector2(1600, 900)
+	var body_content := body.set_sheet(body_items, Vector2(1600, 900), true)
+	body_sheet.settle(body_content, Vector2(1600, 900))
+	assert_eq(body_sheet.board.standings.sticky.rects().size(), 1,
+		"the live table hub dropped its standings header row")
+	var head_label := body_sheet.board.standings.sticky._nodes[0].get_node("Club") as Label
+	assert_eq(head_label.text, "CLUB", "the live table hub header lost its column labels")
 
 func test_competition_headers_route_and_back_restores_the_previous_screen() -> void:
 	_force_friendlies(Friendlies.TOUR_AUDI)
