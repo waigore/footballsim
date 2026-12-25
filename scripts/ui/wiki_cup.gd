@@ -17,7 +17,7 @@ static func page(competition_id: String) -> Dictionary:
 		"eyebrow": "%s  ·  %s" % [str(comp.get("short_name", name)).to_upper(), season],
 		"subtitle": subtitle(competition_id, stage, honour, bound),
 		"snapshot": str(PLRepository.shared().meta().get("snapshot_date", "")),
-		"accent": Color(ACCENT), "blocks": [],
+		"accent": Color(ACCENT), "palette": WikiClubPalette.neutral(), "blocks": [],
 	}
 	out["blocks"].append(WikiCompetitions.index(competition_id))
 	out["blocks"].append({"k": "kv", "items": facts(competition_id, stage, honour, bound)})

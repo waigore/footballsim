@@ -713,6 +713,7 @@ screens:
   - scripts/ui/wiki_host.gd
   - scripts/ui/wiki_body.gd
   - scripts/ui/wiki_chrome.gd
+  - scripts/ui/wiki_club_palette.gd
   - scripts/ui/wiki_cup.gd
   - scripts/ui/wiki_model.gd
   - scripts/ui/wiki_league.gd

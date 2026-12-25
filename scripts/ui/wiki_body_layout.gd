@@ -104,10 +104,15 @@ static func _append_kv(rows: Array, block: Dictionary, width: float,
 	var cols := 2 if compact else 3
 	var items: Array = block.get("items", [])
 	var lines := int(ceil(float(items.size()) / float(cols)))
+	var card := bool(block.get("card", false))
 	for line in range(lines):
 		var rect := Rect2(0.0, y + float(line) * KV_H, width, KV_H)
 		var slice: Array = items.slice(line * cols, mini((line + 1) * cols, items.size()))
-		rows.append({"k": "kv", "rect": rect, "items": slice, "cols": cols})
+		rows.append({
+			"k": "kv", "rect": rect, "items": slice, "cols": cols,
+			"card": card, "card_first": card and line == 0,
+			"card_last": card and line == lines - 1,
+		})
 	return y + KV_H * float(lines)
 
 
