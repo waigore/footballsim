@@ -174,7 +174,8 @@ static func apply_card(p: MatchPlayer, ball: MatchBall, card: String,
 
 static func resolve_shot_block(players: Array, ball: MatchBall, clock: float,
 		attack_dir_fn: Callable, handball_p: float, rng: RandomNumberGenerator) -> Dictionary:
-	if ball.shot_team < 0 or ball.z >= 1.9 or clock - ball.shot_time >= 0.9:
+	if ball.shot_team < 0 or ball.shot_branch == "save" or ball.z >= 1.9 \
+			or clock - ball.shot_time >= 0.9:
 		return {"outcome": "none"}
 	for q in players:
 		if q.team == ball.shot_team or q.sent_off or q.is_gk or q.cooldown > 0.0:

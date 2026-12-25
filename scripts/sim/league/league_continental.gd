@@ -138,10 +138,45 @@ static func tonight_for(save: LeagueSave, ids: Array) -> Array:
 
 
 static func honours_for(save: LeagueSave, ids: Array, include_prize: bool) -> Array:
+	var by_comp := {}
+	var last_of := {}
+	var wanted: Array = []
+	var rounds_seen: Array = []
+	for raw in ids:
+		var competition_id := str(raw)
+		if competition_id == "" or last_of.has(competition_id):
+			continue
+		var rounds := LeagueCup.rounds(competition_id)
+		if rounds.is_empty():
+			continue
+		var last := str((rounds[rounds.size() - 1] as Dictionary).get("id", ""))
+		if last == "":
+			continue
+		last_of[competition_id] = last
+		wanted.append(competition_id)
+		if not rounds_seen.has(last):
+			rounds_seen.append(last)
+	if not wanted.is_empty():
+		var marks := ",".join(PackedStringArray(wanted.map(func(_cid): return "?")))
+		var round_marks := ",".join(
+			PackedStringArray(rounds_seen.map(func(_rid): return "?")))
+		var binds: Array = wanted.duplicate()
+		binds.append_array(rounds_seen)
+		var ties := PLDatabase.rows(
+			"SELECT * FROM cup_tie WHERE competition_id IN (" + marks + ") "
+			+ "AND round_id IN (" + round_marks + ") ORDER BY competition_id, tie_index;",
+			binds)
+		for raw in ties:
+			var row: Dictionary = raw
+			var key := str(row.get("competition_id", ""))
+			if str(row.get("round_id", "")) != str(last_of.get(key, "")):
+				continue
+			if not by_comp.has(key):
+				by_comp[key] = row
 	var out: Array = []
-	for cid in ids:
-		var competition_id := str(cid)
-		var tie := LeagueCupState.final(competition_id)
+	for raw in ids:
+		var competition_id := str(raw)
+		var tie: Dictionary = by_comp.get(competition_id, {})
 		if tie.is_empty() or str(tie.get("winner_club_id", "")) == "":
 			continue
 		var winner := str(tie["winner_club_id"])
