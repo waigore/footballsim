@@ -1092,10 +1092,11 @@ func test_the_editor_form_leaves_one_exact_gap_below_its_last_row() -> void:
 
 
 func _row(path: String) -> Dictionary:
-	for raw in shell.wizard.form.rows:
-		var row: Dictionary = raw
-		if str(row.get("path", "")) == path:
-			return row
+	for form in [shell.wizard.form, shell.wizard.inspector_form]:
+		for raw in form.rows:
+			var row: Dictionary = raw
+			if str(row.get("path", "")) == path:
+				return row
 	return {}
 
 
@@ -1108,11 +1109,13 @@ func _info(label: String) -> String:
 
 
 func _field_text(path: String) -> String:
-	var panel: Control = shell.wizard.form.doors.get("edit:" + path, null)
-	if panel == null:
-		return ""
-	var value := panel.get_node_or_null("Value") as Label
-	return value.text if value != null else ""
+	for form in [shell.wizard.form, shell.wizard.inspector_form]:
+		var panel: Control = form.doors.get("edit:" + path, null)
+		if panel == null:
+			continue
+		var value := panel.get_node_or_null("Value") as Label
+		return value.text if value != null else ""
+	return ""
 
 
 func _assert_cycle(draft: CustomClubDraft, path: String, start: String, forward: String,
@@ -1295,6 +1298,8 @@ func test_nation_edits_keep_saved_json_codes_and_names() -> void:
 
 func _assert_nation_row(path: String, expected: String) -> void:
 	var form: CustomClubForm = shell.wizard.form
+	if path.begins_with("players/"):
+		form = shell.wizard.inspector_form
 	assert_eq(str(_row(path).get("value", "")), expected, "wrong nation label for %s" % path)
 	var field: Control = form.doors.get("edit:" + path, null)
 	var less: Control = form.doors.get("prev:" + path, null)
