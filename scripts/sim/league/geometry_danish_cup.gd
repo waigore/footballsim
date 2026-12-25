@@ -36,16 +36,28 @@ static func breaches() -> Array:
 			found.append(SeasonGeometryConstraints.breach(
 				SeasonGeometryConstraints.ID_DANISH_CUP,
 				"DBP round 2 draws %s against %s" % [home, away]))
+	var legs_by := {}
+	for row in PLDatabase.rows(
+			"SELECT id FROM league_fixture WHERE competition_id = 'DBP' "
+			+ "AND stage IN ('QF', 'SF');"):
+		var parts := str(row["id"]).split("-")
+		if parts.size() < 5:
+			continue
+		var key := "%s-%s-%s-%s" % [parts[0], parts[1], parts[2], parts[3]]
+		legs_by[key] = int(legs_by.get(key, 0)) + 1
+	var ties_by := {}
+	for raw in PLDatabase.rows(
+			"SELECT * FROM cup_tie WHERE competition_id = 'DBP' AND round_id IN ('QF', 'SF') "
+			+ "AND winner_club_id <> '';"):
+		var tie: Dictionary = raw
+		var round_key := str(tie["round_id"])
+		var list: Array = ties_by.get(round_key, [])
+		list.append(tie)
+		ties_by[round_key] = list
 	for round_id in ["QF", "SF"]:
-		for raw in PLDatabase.rows(
-				"SELECT * FROM cup_tie WHERE competition_id = 'DBP' AND round_id = ? "
-				+ "AND winner_club_id <> '';", [round_id]):
+		for raw in ties_by.get(round_id, []):
 			var tie: Dictionary = raw
-			var legs := PLDatabase.row(
-				"SELECT COUNT(*) AS n FROM league_fixture WHERE competition_id = 'DBP' "
-				+ "AND stage = ? AND id LIKE ?;",
-				[round_id, "cup-DBP-%s-%02d-%%" % [round_id, int(tie["tie_index"])]])
-			if int(legs.get("n", 0)) != 2:
+			if int(legs_by.get("cup-DBP-%s-%02d" % [round_id, int(tie["tie_index"])], 0)) != 2:
 				found.append(SeasonGeometryConstraints.breach(
 					SeasonGeometryConstraints.ID_DANISH_CUP,
 					"DBP %s tie %d is not two legs" % [round_id, int(tie["tie_index"])]))
