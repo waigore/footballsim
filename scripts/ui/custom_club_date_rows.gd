@@ -13,7 +13,6 @@ const CELL_GAP := 6.0
 const WEEKDAY_H := 18.0
 const WEEKDAYS := ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"]
 
-
 static func trigger(draft: CustomClubDraft) -> Dictionary:
 	var raw := draft.text_of(PATH)
 	var trimmed := raw.strip_edges()
@@ -21,11 +20,9 @@ static func trigger(draft: CustomClubDraft) -> Dictionary:
 		"value": trigger_text(raw), "open": draft.date_open, "empty": trimmed == "",
 		"invalid": trimmed != "" and not GregorianDate.valid(raw)}
 
-
 static func panel(draft: CustomClubDraft) -> Dictionary:
 	return {"kind": "date_panel", "path": PATH, "view": draft.date_view,
 		"typing": draft.date_typing, "year_text": draft.date_year_text}
-
 
 static func trigger_text(raw: String) -> String:
 	var trimmed := raw.strip_edges()
@@ -37,7 +34,6 @@ static func trigger_text(raw: String) -> String:
 		return "%d %s %d  ·  Age %d" % [int(parsed["day"]),
 			GregorianDate.MONTHS_SHORT[int(parsed["month"]) - 1], int(parsed["year"]), age]
 	return trimmed
-
 
 static func height(row: Dictionary, wide: float) -> float:
 	var kind := str(row.get("kind", ""))
@@ -69,10 +65,10 @@ static func fill_special(holder: Control, form: Control, row: Dictionary) -> boo
 static func lay(holder: Control, row: Dictionary, wide: float) -> void:
 	var kind := str(row.get("kind", ""))
 	var narrow := wide < NARROW
-	var x0 := 0.0 if narrow else wide * LABEL_SHARE
+	var x0: float = 0.0 if narrow else wide * LABEL_SHARE
 	if kind == "date":
 		var label := holder.get_node("Label") as Control
-		var y0 := CAPTION_H if narrow else 0.0
+		var y0: float = CAPTION_H if narrow else 0.0
 		label.position = Vector2.ZERO
 		label.size = Vector2(wide if narrow else x0 - GAP, CAPTION_H if narrow else ROW_H)
 		var field := holder.get_node("Field") as Control
@@ -100,8 +96,10 @@ static func _fill_trigger(holder: Control, form: Control, row: Dictionary) -> vo
 	_box(field, edge, 1)
 	var value := CustomClubFormParts.caption(field, "Value", str(row.get("value", "")),
 		&"dim" if bool(row.get("empty", false)) else &"text", 14)
-	var arrow := CustomClubFormParts.caption(field, "Arrow", "▴" if bool(row.get("open", false))
-		else "▾", &"soft", 13)
+	var arrow_label: String = "▾"
+	if bool(row.get("open", false)):
+		arrow_label = "▴"
+	var arrow := CustomClubFormParts.caption(field, "Arrow", arrow_label, &"soft", 13)
 	arrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	form.doors["date:toggle"] = field
 
@@ -123,7 +121,7 @@ static func _fill_panel(holder: Control, form: Control, row: Dictionary) -> void
 	card.add_child(year_box)
 	_box(year_box, UiTheme.color(&"gold") if typing else UiTheme.color(&"border"),
 		2 if typing else 1)
-	var year_shown := str(row.get("year_text")) + "▏" if typing else str(year)
+	var year_shown: String = str(row.get("year_text")) + "▏" if typing else str(year)
 	var year_label := CustomClubFormParts.caption(year_box, "YearValue", year_shown, &"text", 14)
 	year_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	form.doors["date:year"] = year_box
@@ -156,13 +154,13 @@ static func _fill_panel(holder: Control, form: Control, row: Dictionary) -> void
 
 
 static func _lay_panel(card: Control, row: Dictionary) -> void:
-	var pad_x := PAD if card.size.x >= NARROW else 0.0
+	var pad_x: float = PAD if card.size.x >= NARROW else 0.0
 	var inner := maxf(card.size.x - 2.0 * pad_x, 1.0)
 	var decade := clampf(inner * 0.14, 52.0, 64.0)
 	var center := maxf(inner - 2.0 * (decade + ROW_H) - 4.0 * COL_GAP, 1.0)
 	var year_y := PAD
 	_lay_row_control(card, "date:yminus10", Vector2(pad_x, year_y), Vector2(decade, ROW_H))
-	var x := pad_x + decade + COL_GAP
+	var x: float = pad_x + decade + COL_GAP
 	_lay_row_control(card, "date:yprev", Vector2(x, year_y), Vector2(ROW_H, ROW_H))
 	x += ROW_H + COL_GAP
 	var year_box := card.get_node("YearBox") as Control
@@ -278,7 +276,7 @@ static func _step(draft: CustomClubDraft, arg: String) -> bool:
 			return true
 		write(draft, year, month, picked)
 	elif arg == "mprev" or arg == "mnext":
-		var next_month := month + (-1 if arg == "mprev" else 1)
+		var next_month: int = month + (-1 if arg == "mprev" else 1)
 		if next_month < 1:
 			next_month = 12
 		elif next_month > 12:
@@ -297,8 +295,9 @@ static func _step_year(draft: CustomClubDraft, arg: String, year: int, month: in
 	if not deltas.has(arg):
 		return false
 	var delta := int(deltas[arg])
-	if (delta < 0 and year <= GregorianDate.MIN_YEAR) \
-			or (delta > 0 and year >= GregorianDate.PICKER_MAX_YEAR):
+	var low := delta < 0 and year <= GregorianDate.MIN_YEAR
+	var high := delta > 0 and year >= GregorianDate.PICKER_MAX_YEAR
+	if low or high:
 		return true
 	write(draft, clampi(year + delta, GregorianDate.MIN_YEAR,
 		GregorianDate.PICKER_MAX_YEAR), month, day)
