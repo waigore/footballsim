@@ -59,4 +59,5 @@ static func _clubs(competition_id: String) -> Array:
 
 
 static func _name(club_id: String) -> String:
-	return str(PLRepository.shared().club(club_id).get("name", club_id))
+	var found := PLRepository.shared().club_name(club_id)
+	return found if found != "" else club_id
