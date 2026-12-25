@@ -5,10 +5,11 @@ extends RefCounted
 static func build(screen: Object) -> Dictionary:
 	var view := {"touch": bool(screen.touch), "customs": [], "swaps": [], "picks": [],
 		"leagues": [], "league": "", "query": "", "tab": "customs", "count": 0,
-		"notice": str(screen.state.wizard.get("place_notice", ""))}
+		"hidden": 0, "notice": str(screen.state.wizard.get("place_notice", ""))}
 	var sheet := LeaguePlaceSheet.sheet_of(screen)
 	if sheet == null:
 		return view
+	view["hidden"] = sheet.hidden
 	var placements: Array = screen.state.wizard.get("placements", [])
 	var slot_of := {}
 	var custom_in := {}
@@ -80,7 +81,7 @@ static func _picks(clubs: Array, query: String, league: String, custom_in: Dicti
 			continue
 		var swapped: bool = not custom.is_empty()
 		var sub: String = "WAS %s" % str(club["name"]).to_upper() if swapped \
-			else str(club["competition_id"])
+			else competition_label(club)
 		out.append({"id": slot, "slot_id": slot, "name": shown, "abbr": sub,
 			"swapped": swapped, "color": colour(custom) if swapped else UiChrome.C_GOLD})
 	return out
@@ -94,7 +95,8 @@ static func _leagues(clubs: Array) -> Array:
 		if seen.has(cid):
 			continue
 		seen[cid] = true
-		out.append({"id": cid, "label": cid})
+		var row: Dictionary = raw
+		out.append({"id": cid, "label": str(row.get("competition_name", cid))})
 	return out
 
 
@@ -105,10 +107,14 @@ static func _has(leagues: Array, competition_id: String) -> bool:
 	return false
 
 
+static func competition_label(club: Dictionary) -> String:
+	return str(club.get("competition_name", club.get("competition_id", "")))
+
+
 static func slot_label(club: Dictionary) -> String:
 	if club.is_empty():
 		return "?"
-	return "%s (%s)" % [str(club["name"]).to_upper(), str(club["competition_id"])]
+	return "%s (%s)" % [str(club["name"]).to_upper(), competition_label(club)]
 
 
 static func identity(club: Dictionary, key: String) -> String:

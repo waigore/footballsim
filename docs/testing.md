@@ -17,12 +17,12 @@ Tier 1 selects suites from the `class_name` + path graph ([`dep_graph.py`](../to
 - Production `.gd` and `tests/support/*.gd` walk reverse edges to the first suite depth, stopping at allowlisted hubs.
 - A hub ([`arch_test_hubs.toml`](../tools/arch/arch_test_hubs.toml)) pins ≤15 suites; hub internals inherit them. A 0-suite orphan without a hub, or >15 suites, fails closed.
 - `--check-complete` fails any new 16th consumer.
-- Hub pins are shrink-only; arch-lint enforces ≤400/25 and non-growing public methods. Target: fewer than five hubs.
-- ≤15 suites/file, ≤80 suites/PR (1–3 shards), 8 min wall are gates; [`test_impact_map.gd`](../tests/test_impact_map.gd) pins invariants.
+- Hub pins shrink-only; arch-lint enforces ≤400/25 public methods. Target: under five hubs.
+- Gates: ≤15 suites/file, ≤80 suites/PR (1–3 shards), 8 min wall; [`test_impact_map.gd`](../tests/test_impact_map.gd) pins invariants.
 
 ## E2E smoke (tier 1)
 
-Two concurrent legs in `e2e-smoke` (**≤4 min**):
+`e2e-smoke` legs (**≤4 min**):
 
 - [`tools/e2e/e2e_smoke.gd`](../tools/e2e/e2e_smoke.gd) — sim-only MUN v MCI (seed **1000**) to full time (0-0 ok); **≤130 s**.
 - [`tools/e2e/all_leagues.gd`](../tools/e2e/all_leagues.gd) — all seed competitions (seed **1200**), **≥21** days; **≤180 s**.
@@ -32,10 +32,11 @@ Two concurrent legs in `e2e-smoke` (**≤4 min**):
 - [`tools/e2e/toi_august.gd`](../tools/e2e/toi_august.gd) — MUN + RMA, seed **60**, **`PL`+`LL`**, through August; **≤15 min**.
 - [`tools/e2e/ui_playtest.gd`](../tools/e2e/ui_playtest.gd) — headless UI robot on desktop (`1600x900`, **1400**) and phone (`913x411` **1401**, `411x914` **1402**); fail-closed vs `screens.yaml`; **≤15 min**.
 - [`tools/e2e/custom_clubs_e2e.gd`](../tools/e2e/custom_clubs_e2e.gd) — custom club over `ENG-ARS1` via placement; league + cup, search, reload, JSON edit (drift, save unchanged), JSON delete (named block); **≤15 min**.
+- [`tools/e2e/custom_competitions_e2e.gd`](../tools/e2e/custom_competitions_e2e.gd) — New League Sunday Premier under NL, mixed clubs, rollover, drift/block, standalone dual; **≤15 min**.
 
 ## Poisson-agreement census (tier 2)
 
-`playtests/census` plays fixed-seed full matches (MCI v IPS, MCI v MCI) and hard-gates two bands: goal dispersion vs Poisson λ, and **mean goals vs mean displayed xG**. Each is a **10% target** with a two-sided **95% allowance** at n=32 (`CensusLib`; ≈±67%/±30%), **≤150 s** per match (runner-class headroom). `.github/workflows/census.yml` shards; `test_census_aggregate.gd` pools and asserts both. Numbers: wiki poisson-model.
+`playtests/census` plays fixed-seed full matches (MCI v IPS, MCI v MCI), gating goal dispersion vs Poisson λ and **mean goals vs mean displayed xG**. Each band targets **10%** with a two-sided **95% allowance** at n=32 (`CensusLib`; ≈±67%/±30%), **≤150 s** per match. `.github/workflows/census.yml` shards; `test_census_aggregate.gd` pools and asserts both. Numbers: wiki poisson-model.
 
 ```bash
 godot --headless --path . --import --quit
@@ -57,6 +58,7 @@ godot --headless --path . --script res://tools/e2e/e2e_smoke.gd
 godot --headless --path . --script res://tools/e2e/all_leagues.gd
 godot --headless --path . --script res://tools/e2e/ui_playtest.gd
 godot --headless --path . --script res://tools/e2e/custom_clubs_e2e.gd
+godot --headless --path . --script res://tools/e2e/custom_competitions_e2e.gd
 ```
 
 ## Coverage scope
@@ -68,8 +70,7 @@ Measured: `scripts/`, `scenes/`, `ui/`, `autoload/`.
 | `tools/` | Dev probes, not player code (`gd-tools.toml`) |
 | `scripts/view/pitch_view.gd`, league sheet paint | Rendered-frame paint; suite is headless (`# gd-tools: no cover`) |
 
-Instrumentation notes (`coverage show --min 90` lists gaps): `match` arms with a
-body need block form (inline arms drop the file); a ternary in `:=` needs a type.
+`coverage show --min 90` lists gaps: `match` arms with a body need block form (inline arms drop the file); ternary in `:=` needs a type.
 
 ## Speed rules
 

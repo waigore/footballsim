@@ -99,6 +99,9 @@ func wizard_layout(vp: Vector2, view: Dictionary) -> Array:
 	var laid := LeagueWizardNations.layout(view, 24.0, y, w, touch)
 	items.append_array(laid["items"])
 	y = float(laid["y"])
+	var laid_customs := LeagueWizardCustoms.layout(view, 24.0, y, w, touch)
+	items.append_array(laid_customs["items"])
+	y = float(laid_customs["y"])
 	var cap_h := head_h()
 	var start_cap_y: float = y + CAP_AFTER
 	var start_y: float = start_cap_y + cap_h + CAP_LIP

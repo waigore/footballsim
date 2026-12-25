@@ -28,6 +28,7 @@ var query := ""
 var league := ""
 var picked := ""
 var tab := "customs"
+var hidden := 0
 
 
 func reset() -> void:
@@ -35,6 +36,7 @@ func reset() -> void:
 	league = ""
 	picked = ""
 	tab = "customs"
+	hidden = 0
 
 
 static func sheet_of(screen: Object) -> LeaguePlaceSheet:
@@ -122,6 +124,12 @@ func _left(items: Array, box: Rect2, view: Dictionary, touch: bool) -> void:
 	items.append({"id": "", "kind": "caption", "label": "YOUR CUSTOM CLUBS · TAP TO SELECT",
 		"rect": Rect2(x, y, w, 20.0)})
 	y += 24.0
+	var hidden := int(view.get("hidden", 0))
+	if hidden > 0:
+		items.append({"id": "", "kind": "note",
+			"label": "%d CLUB%s ALREADY IN A CUSTOM COMPETITION · HIDDEN" % [
+				hidden, "" if hidden == 1 else "S"], "rect": Rect2(x, y, w, 22.0)})
+		y += 24.0
 	var row_h: float = 52.0 if touch else ROW_H + 10.0
 	for club in view.get("customs", []):
 		var row: Dictionary = club

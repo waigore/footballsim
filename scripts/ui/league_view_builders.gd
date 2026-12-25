@@ -67,8 +67,7 @@ static func hub(screen: Object) -> Dictionary:
 		view["storylines"] = stories
 		view["can_suggest"] = bool(stories.get("has_suggestions", false))
 		view["settling"] = season.finishing
-		view["drift_notice"] = CustomClubLoadCheck.drift_notice(
-			CustomClubLoadCheck.drift_for(season.save))
+		view["drift_notice"] = CustomClubLoadCheck.all_drift_notice(season.save)
 		if str(screen.get_meta("suggest_date", "")) != date:
 			screen.set_meta("suggest_notice", "")
 			screen.set_meta("suggest_date", date)
@@ -88,6 +87,7 @@ static func wizard(screen: Object) -> Dictionary:
 	wiz["touch"] = bool(screen.touch)
 	wiz["cup_countries"] = LeagueWizardActions.cup_countries(screen)
 	wiz["cups_on"] = LeagueWizardActions.cups_on(screen)
+	LeagueWizardCustoms.decorate(screen, wiz)
 	return wiz
 
 

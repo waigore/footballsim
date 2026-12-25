@@ -21,13 +21,12 @@ static func active_from_disk() -> Array:
 static func hint() -> Array:
 	if table_exists("save_meta"):
 		var row := PLDatabase.row("SELECT value FROM save_meta WHERE key = 'competitions';")
-		if not row.is_empty() and str(row.get("value", "")) != "":
+		if not row.is_empty():
 			var out: Array = []
 			for part in str(row["value"]).split(",", false):
 				if part != "":
 					out.append(part)
-			if not out.is_empty():
-				return out
+			return out
 	if columns("league_fixture").has("competition_id"):
 		var fx := PLDatabase.row("SELECT competition_id FROM league_fixture WHERE competition_id <> '' LIMIT 1;")
 		if not fx.is_empty():
@@ -45,8 +44,6 @@ static func valid(wanted: Array) -> Array:
 		var key := str(cid)
 		if known.has(key) and not out.has(key):
 			out.append(key)
-	if out.is_empty():
-		out.append("PL" if known.has("PL") or known.is_empty() else str(known[0]))
 	return out
 
 

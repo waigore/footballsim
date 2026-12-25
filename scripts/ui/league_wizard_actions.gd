@@ -31,6 +31,12 @@ static var ROUTES := {
 	"wcups:": func(screen: Object, rest: String) -> bool:
 		toggle_cups(screen, rest)
 		return true,
+	"wreplace:": func(screen: Object, rest: String) -> bool:
+		toggle_replacement(screen, rest)
+		return true,
+	"wcustom:": func(screen: Object, rest: String) -> bool:
+		toggle_custom(screen, rest)
+		return true,
 	"start:": func(screen: Object, rest: String) -> bool:
 		set_season_start(screen, rest)
 		return true,
@@ -52,7 +58,7 @@ static func press(screen: Object, id: String) -> bool:
 
 
 static func floor_at(screen: Object, index: int) -> String:
-	var options: Array = LeagueFloors.floor_choices(floor_open(screen))
+	var options: Array = CustomCompetitionSetup.floor_options(floor_open(screen))
 	if index < 0 or index >= options.size():
 		return ""
 	return str((options[index] as Dictionary).get("id", ""))
@@ -69,11 +75,10 @@ static func floors_of(screen: Object) -> Dictionary:
 static func set_floor(screen: Object, country: String, floor_id: String) -> void:
 	if country == "":
 		return
-	var floors := floors_of(screen)
-	if not floors.has(country) and LeagueTiers.country_of(str(floor_id)) == "":
+	var was := _live_state(screen)
+	if not CustomCompetitionState.set_floor(screen.state.wizard, country, floor_id):
 		return
-	floors[country] = floor_id
-	_apply(screen, floors)
+	_apply(screen, (screen.state.wizard["floors"] as Dictionary).duplicate(), was)
 
 
 static func open_floor(screen: Object, country: String) -> void:
@@ -106,12 +111,29 @@ static func toggle_cups(screen: Object, country: String) -> void:
 	screen.refresh()
 
 
+static func toggle_replacement(screen: Object, raw_ref: String) -> void:
+	var was := _live_state(screen)
+	if not CustomCompetitionState.toggle_replacement(screen.state.wizard, raw_ref):
+		return
+	_apply(screen, (screen.state.wizard["floors"] as Dictionary).duplicate(), was)
+
+
+static func toggle_custom(screen: Object, raw_ref: String) -> void:
+	var was := _live_state(screen)
+	if not CustomCompetitionState.toggle_custom(screen.state.wizard, raw_ref):
+		return
+	_apply(screen, (screen.state.wizard["floors"] as Dictionary).duplicate(), was)
+
+
+static func _live_state(screen: Object) -> Dictionary:
+	var out := {}
+	for key in CONTINENTALS:
+		out[key] = continental_live(screen, str(CONTINENTALS[key]))
+	return out
+
+
 static func toggle_uefa(screen: Object) -> void:
 	_toggle_continental(screen, "uefa", "europe")
-
-
-static func toggle_conmebol(screen: Object) -> void:
-	_toggle_continental(screen, "conmebol", "south_america")
 
 
 static func _toggle_continental(screen: Object, key: String, region_id: String) -> void:
@@ -156,16 +178,18 @@ static func cups_on(screen: Object) -> Array:
 
 
 static func competitions_of(screen: Object) -> Array:
-	return LeagueFloors.floor_set(floors_of(screen))
+	return (screen.state.wizard.get("competitions", []) as Array).duplicate()
 
 
-static func _apply(screen: Object, floors: Dictionary) -> void:
-	var was := {}
-	for key in CONTINENTALS:
-		was[key] = continental_live(screen, str(CONTINENTALS[key]))
+static func _apply(screen: Object, floors: Dictionary, was_in: Dictionary = {}) -> void:
+	var was := was_in.duplicate() if not was_in.is_empty() else {}
+	if was.is_empty():
+		for key in CONTINENTALS:
+			was[key] = continental_live(screen, str(CONTINENTALS[key]))
 	screen.state.wizard["floors"] = floors
-	screen.state.wizard["competitions"] = LeagueFloors.floor_set(floors)
 	screen.state.wizard["floor_open"] = ""
+	CustomCompetitionState.reconcile(screen.state.wizard)
+	floors = (screen.state.wizard["floors"] as Dictionary).duplicate()
 	for key in CONTINENTALS:
 		var region_id := str(CONTINENTALS[key])
 		if not continental_live(screen, region_id):
@@ -183,17 +207,21 @@ static func continental_default(region_id: String) -> bool:
 
 
 static func default_start(floors: Dictionary) -> String:
-	return SeasonStart.default_start(_tiers_in(floors, "europe"), _tiers_in(floors, "south_america"))
+	var data := CustomCompetitionSetup.offers()
+	return SeasonStart.default_start(_tiers_in(floors, "europe", data),
+		_tiers_in(floors, "south_america", data))
 
 
-static func _tiers_in(floors: Dictionary, region_id: String) -> int:
+static func _tiers_in(floors: Dictionary, region_id: String,
+		data: Dictionary = {}) -> int:
 	var total := 0
+	var offers_data := data if not data.is_empty() else CustomCompetitionSetup.offers()
 	for country in LeagueRegions.countries_in(region_id):
 		var floor_id := str(floors.get(country, LeagueFloors.OFF))
 		if floor_id == LeagueFloors.OFF:
 			continue
-		var depth := LeagueTiers.tier_of(floor_id)
-		total += depth + 1
+		total += CustomCompetitionSetup.effective_chain(str(country), floor_id, [],
+			offers_data).size()
 	return total
 
 

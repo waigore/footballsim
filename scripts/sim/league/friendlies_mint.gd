@@ -9,6 +9,8 @@ static func run(season: LeagueSeason) -> Dictionary:
 	if not save.ensure_open():
 		return {"ok": false, "reason": "no_save"}
 	save.reload()
+	if save.actives.is_empty():
+		return {"ok": true, "skipped": true, "reason": "no_leagues"}
 	var season_index := save.season_index()
 	if str(save.meta.get(Friendlies.META_KEY, "")) == str(season_index) \
 			and not _friendly_ids().is_empty():

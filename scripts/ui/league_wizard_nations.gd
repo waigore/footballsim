@@ -31,9 +31,10 @@ static func columns(room: float, need: float) -> int:
 	return clampi(int(floor((room + GUTTER) / (maxf(need, ROW_MIN) + GUTTER))), 1, ROW_MAX_COLS)
 
 
-static func select_need(nation: String) -> float:
+static func select_need(nation: String, options_in: Array = []) -> float:
 	var widest := 0.0
-	for option in LeagueFloors.floor_choices(nation):
+	var options := options_in if not options_in.is_empty() else LeagueFloors.floor_choices(nation)
+	for option in options:
 		widest = maxf(widest, UiChrome.text_width(UiTheme.bold(),
 			str((option as Dictionary).get("label", "")), LABEL_SIZE))
 	return maxf(widest + ROW_PAD * 2.0 + FloorSelect.CARET_W + 10.0, SELECT_MIN)
@@ -45,12 +46,16 @@ static func cups_need() -> float:
 	return widest + TickButton.BOX + TickButton.PAD * 2.0 + 10.0
 
 
-static func row_need(groups: Array) -> float:
+static func row_need(groups: Array, options_by: Dictionary = {}) -> float:
 	var want := name_column(groups) + NAME_GAP + cups_need() + SELECT_MIN
 	for group in groups:
 		for country in (group.get("countries", []) as Array):
+			var name := str(country)
+			var options: Array = (options_by.get(name, []) as Array) if options_by is Dictionary else []
+			if options.is_empty():
+				options = LeagueFloors.floor_choices(name)
 			want = maxf(want, name_column(groups) + NAME_GAP + cups_need()
-				+ select_need(str(country)))
+				+ select_need(name, options))
 	return want
 
 
@@ -116,7 +121,9 @@ static func layout(view: Dictionary, x: float, y: float, room: float, touch: boo
 	var pitch := toggle_h + ROW_GAP
 	var floors := floors_of(view)
 	var groups := nation_groups(view)
-	var need := row_need(groups)
+	var options_by: Dictionary = view.get("floor_options", {}) \
+		if view.get("floor_options", {}) is Dictionary else {}
+	var need := row_need(groups, options_by)
 	var cols := columns(room, need)
 	var cell_w := row_width(room, cols)
 	var name_w := minf(name_column(groups), room * 0.4)
@@ -234,11 +241,21 @@ static func _row(view: Dictionary, nation: String, floors: Dictionary, x: float,
 	var cups_w := minf(maxf(cups_need(), CUPS_MIN), room_w)
 	var select_w := maxf(room_w - cups_w, 0.0)
 	var floor_id := str(floors.get(nation, LeagueFloors.OFF))
+	var raw_options: Variant = view.get("floor_options", {})
+	var options: Array = (raw_options as Dictionary).get(nation, []) \
+		if raw_options is Dictionary else []
+	if options.is_empty():
+		options = LeagueFloors.floor_choices(nation)
+	var label := LeagueFloors.floor_label(nation, floor_id)
+	for option in options:
+		if str((option as Dictionary).get("id", "")) == floor_id:
+			label = str((option as Dictionary).get("label", ""))
+			break
 	items.append({"id": "wfloor:" + nation, "kind": "floor",
-		"label": LeagueFloors.floor_label(nation, floor_id),
+		"label": label,
 		"rect": Rect2(control_x, y, select_w, toggle_h), "chosen": floor_id,
 		"open": str(view.get("floor_open", "")) == nation,
-		"options": LeagueFloors.floor_choices(nation)})
+		"options": options})
 	var ready := LeagueFloors.cups_eligible(nation, floors)
 	var cups_off: Array = view.get("cups_off", [])
 	items.append({"id": "wcups:" + nation, "kind": "tick", "label": "CUPS",

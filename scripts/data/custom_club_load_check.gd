@@ -134,6 +134,27 @@ static func drift_notice(names: Array) -> String:
 	return drift_notice_kind(names, "club")
 
 
+static func all_drift_notice(save: LeagueSave) -> String:
+	if save == null:
+		return ""
+	var clubs := drift_for_kind("club", save)
+	var competitions := drift_for_kind("competition", save)
+	if clubs.is_empty() and competitions.is_empty():
+		return ""
+	if clubs.is_empty():
+		return drift_notice_kind(competitions, "competition")
+	if competitions.is_empty():
+		return drift_notice_kind(clubs, "club")
+	var club_names := PackedStringArray()
+	for name in clubs:
+		club_names.append("\"%s\"" % str(name))
+	var comp_names := PackedStringArray()
+	for name2 in competitions:
+		comp_names.append("\"%s\"" % str(name2))
+	return "Custom clubs %s and custom competitions %s were edited since this save started. This save keeps its copy." % [
+		", ".join(club_names), ", ".join(comp_names)]
+
+
 static func drift_notice_kind(names: Array, noun: String) -> String:
 	if names.is_empty():
 		return ""

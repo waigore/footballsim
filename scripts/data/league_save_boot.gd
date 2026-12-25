@@ -32,7 +32,7 @@ static func create(name: String, rules: Dictionary, seed: int = 0,
 	save.put_meta("matchday", "1")
 	save.put_meta("db_version", str(LeagueSave.SCHEMA_VERSION))
 	save.put_meta("season_index", "0")
-	save.actives = LeagueSaveSchema.valid(competitions)
+	save.actives = LeagueSaveSchema.valid(competitions) if not competitions.is_empty() else []
 	save.put_meta("competitions", ",".join(PackedStringArray(save.actives)))
 	for i in range(save.actives.size()):
 		var cid := str(save.actives[i])
@@ -46,7 +46,8 @@ static func create(name: String, rules: Dictionary, seed: int = 0,
 	for cid in save.actives:
 		LeagueRules.write(str(cid), _rules_for_input(rules, str(cid)))
 	save.rules_by = LeagueRules.read_all()
-	save.rules = save.rules_by.get(str(save.actives[0]), primary_rules)
+	save.rules = save.rules_by.get(str(save.actives[0]), primary_rules) \
+		if not save.actives.is_empty() else primary_rules
 	var season := PLDatabase.row("SELECT value FROM metadata WHERE key = 'season_label';")
 	save.put_meta("season_label", str(season.get("value", "")))
 	PLRepository.shared().invalidate()

@@ -25,7 +25,7 @@ static func state(floors: Dictionary, countries: Array) -> int:
 
 static func toggle_continental(screen: Object, door: String) -> void:
 	if door == "wconmebol":
-		LeagueWizardActions.toggle_conmebol(screen)
+		LeagueWizardActions._toggle_continental(screen, "conmebol", "south_america")
 		return
 	if door == "wafc":
 		LeagueWizardActions._toggle_continental(screen, "afc", "asia_oceania")
@@ -47,9 +47,9 @@ static func press(screen: Object, region_id: String) -> void:
 static func _fill(screen: Object, region_id: String, floors: Dictionary) -> void:
 	var countries := LeagueRegions.countries_in(region_id)
 	for country in countries:
-		var chain := LeagueTiers.chain(str(country))
-		if not chain.is_empty():
-			floors[str(country)] = str(chain[chain.size() - 1])
+		var options := CustomCompetitionSetup.floor_options(str(country))
+		if options.size() > 1:
+			floors[str(country)] = str((options[options.size() - 1] as Dictionary).get("id", ""))
 	_forget_cups(screen, countries)
 	var key := continental_key(region_id)
 	if key != "" and continental_available(region_id):

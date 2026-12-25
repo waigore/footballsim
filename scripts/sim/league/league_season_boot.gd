@@ -60,7 +60,10 @@ static func _begin(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 		return {"ok": false, "error": str(prepared.get("error", ""))}
 	ctx["custom_docs"] = prepared["docs"]
 	ctx["custom_leagues"] = prepared["leagues"]
-	var wanted: Array = known_competitions(prepared["shipped"])
+	var shipped: Array = prepared["shipped"]
+	var wanted: Array = []
+	if not (shipped.is_empty() and not (prepared["docs"] as Array).is_empty()):
+		wanted = known_competitions(shipped)
 	ctx["wanted"] = wanted
 	var regions := regions_of(wanted)
 	ctx["uefa"] = bool(ctx["uefa"]) and regions.has("europe")
@@ -138,6 +141,8 @@ static func _open_save(ctx: Dictionary, job: LeagueBusyJob) -> Dictionary:
 	var built_custom := _custom_fixtures(ctx, save)
 	if not bool(built_custom.get("ok", true)):
 		return _fail(ctx, str(built_custom.get("error", "the custom fixtures could not be built")))
+	if str(ctx["first"]) == "":
+		ctx["first"] = CustomCompetitionSetup.first_cup_date(ctx.get("custom_docs", []))
 	var season := LeagueSeason.new()
 	season.save = save
 	season.record = LeagueRecord.new(save)
@@ -275,7 +280,8 @@ static func _friendlies(ctx: Dictionary) -> Dictionary:
 	var season: LeagueSeason = ctx["season"]
 	var minted := FriendliesMint.run(season)
 	if not bool(minted.get("ok", false)):
-		return _fail(ctx, "the pre-season friendlies could not be built")
+		return _fail(ctx, "the pre-season friendlies could not be built: %s" % str(
+			minted.get("reason", "")))
 	season.save.reload()
 	season.rules_by = season.save.rules_by
 	season.rules = season.save.rules

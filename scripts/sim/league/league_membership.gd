@@ -77,10 +77,16 @@ static func clear_drops(keep_competition_ids: Array = []) -> void:
 
 
 static func move_club(club_id: String, competition_id: String, keep_cups: bool = false) -> void:
+	var old := PLRepository.competition_of(club_id)
 	clear_club(club_id, keep_cups)
 	add_roles([[competition_id, club_id, "member"]])
 	PLDatabase.execute("UPDATE club SET competition_id = ? WHERE id = ?;",
 		[competition_id, club_id])
+	if old != "" and old != competition_id and PLDatabase.table_exists("player_registration"):
+		PLDatabase.execute(
+			"UPDATE OR REPLACE player_registration SET competition_id = ? "
+			+ "WHERE club_id = ? AND competition_id = ?;",
+			[competition_id, club_id, old])
 
 
 static func _clear_role(competition_id: String, role: String) -> void:
