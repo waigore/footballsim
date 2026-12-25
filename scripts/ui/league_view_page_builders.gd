@@ -66,8 +66,15 @@ static func player_brief(screen: Object) -> Dictionary:
 
 static func cups(screen: Object) -> Dictionary:
 	var ctx := LeagueViewBuilders.context(screen)
-	return {"cups": LeagueCupView.cups(screen.season), "touch": bool(screen.touch),
+	return {"cups": LeagueCupView.cups(screen.season),
+		"preseason": LeagueFriendlyView.preseason(screen.season),
+		"touch": bool(screen.touch),
 		"name": str((ctx["state"] as Dictionary).get("name", ""))}
+
+
+static func friendly(screen: Object) -> Dictionary:
+	return LeagueFriendlyView.build(screen.season, str(screen.state.friendly_focus),
+		bool(screen.touch))
 
 
 static func cup(screen: Object) -> Dictionary:

@@ -86,6 +86,30 @@ static func is_knockout_fixture(fixture: Dictionary) -> bool:
 	return str(fixture.get("stage", "")) != ""
 
 
+static func has_fixture(competition_id: String) -> bool:
+	if competition_id == "" or PLDatabase.get_db() == null:
+		return false
+	return not PLDatabase.row(
+		"SELECT 1 AS n FROM league_fixture WHERE competition_id = ? LIMIT 1;",
+		[competition_id]).is_empty()
+
+
+static func tournament_fixtures(competition_id: String) -> Array:
+	if competition_id == "" or PLDatabase.get_db() == null:
+		return []
+	return PLDatabase.rows(
+		"SELECT f.*, h.name AS home_name, a.name AS away_name FROM league_fixture f "
+		+ "JOIN club h ON h.id = f.home_club_id JOIN club a ON a.id = f.away_club_id "
+		+ "WHERE f.competition_id = ? ORDER BY f.kickoff, f.kickoff_time, f.id;",
+		[competition_id])
+
+
+static func is_tournament(competition_id: String) -> bool:
+	if not is_friendly(competition_id) or competition_id == ONE_OFF_ID:
+		return false
+	return format(competition_id) != FORMAT_ONEOFF
+
+
 static func is_tour(competition_id: String) -> bool:
 	return bool(rules(competition_id).get("tour", false))
 

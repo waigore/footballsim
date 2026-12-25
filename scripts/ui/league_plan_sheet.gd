@@ -18,7 +18,7 @@ static func _place(vp: Vector2, touch: bool, left: float, right: float) -> Dicti
 
 
 static func layout(plan: Array, interest: Dictionary, left: float, right: float,
-		top: float, touch := false, vp := Vector2.ZERO) -> Array:
+		top: float, touch := false, vp := Vector2.ZERO, doors: Dictionary = {}) -> Array:
 	var items: Array = []
 	var place := _place(vp, touch, left, right)
 	var cols := int(place["cols"])
@@ -40,11 +40,15 @@ static func layout(plan: Array, interest: Dictionary, left: float, right: float,
 				col = 0
 				tallest = 0.0
 			last_comp = comp
-			items.append({"id": "", "kind": "league_head",
-				"rect": Rect2(left, y, right - left, HEAD_H),
+			var door := str(doors.get(comp, ""))
+			var head_h := HEAD_H
+			if door != "" and touch:
+				head_h = maxf(head_h, UiChrome.TAP_H)
+			items.append({"id": door, "kind": "league_head", "clickable": door != "",
+				"rect": Rect2(left, y, right - left, head_h),
 				"competition": comp, "matchday": int(fx.get("matchday", 1)),
 				"stage": str(fx.get("stage", ""))})
-			y += HEAD_H + gap
+			y += head_h + gap
 			row_top = y
 		var played := str(fx.get("status", "")) == "played"
 		var tagged := str(fx.get("storyline_tag", "")) != ""

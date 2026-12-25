@@ -31,7 +31,7 @@ static func _roundup(screen: Object, state: Dictionary) -> Dictionary:
 		"interests": state.get("interests", []),
 		"player_interests": state.get("player_interests", []),
 		"filters": screen.state.report_filter, "day": day, "day_end": last,
-		"touch": bool(screen.touch)}
+		"comp_doors": LeagueCompDoors.doors(screen), "touch": bool(screen.touch)}
 
 
 static func day_caption(day: String, day_end: String) -> String:

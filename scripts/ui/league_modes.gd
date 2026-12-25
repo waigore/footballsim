@@ -29,6 +29,7 @@ const MODE_CUPS := "cups"
 const MODE_CUP := "cup"
 const MODE_BRACKET := "bracket"
 const MODE_CUP_DRAW := "cup_draw"
+const MODE_FRIENDLY := "friendly"
 
 const MODE_TRANSFERS := "transfers"
 const MODE_DEAL := "deal"

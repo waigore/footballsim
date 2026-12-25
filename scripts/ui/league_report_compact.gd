@@ -86,8 +86,9 @@ static func block_fixture(report: Dictionary) -> Dictionary:
 
 
 static func append_rows(items: Array, rows: Array, flags: Dictionary, vp: Vector2,
-		touch: bool, start_y: float) -> float:
+		touch: bool, start_y: float, view: Dictionary = {}) -> float:
 	var y := start_y
+	var doors: Dictionary = view.get("comp_doors", {}) as Dictionary
 	var last_comp := ""
 	var last_day := ""
 	var place := grid(vp, touch)
@@ -96,7 +97,6 @@ static func append_rows(items: Array, rows: Array, flags: Dictionary, vp: Vector
 	var col := 0
 	var row_top := y
 	var tallest := 0.0
-	var head_h: float = ReportBoard.head_band_h()
 	var days := {}
 	for report in rows:
 		days[str((report.get("fixture", {}) as Dictionary).get("kickoff", ""))] = true
@@ -112,7 +112,12 @@ static func append_rows(items: Array, rows: Array, flags: Dictionary, vp: Vector
 				tallest = 0.0
 			last_comp = comp
 			last_day = day
-			items.append({"id": "", "kind": "league_head", "competition": comp,
+			var door := str(doors.get(comp, ""))
+			var head_h: float = ReportBoard.head_band_h()
+			if door != "" and touch:
+				head_h = maxf(head_h, UiChrome.TAP_H)
+			items.append({"id": door, "kind": "league_head", "competition": comp,
+				"clickable": door != "",
 				"matchday": int(fx.get("matchday", 1)), "day": day if span else "",
 				"rect": Rect2(24.0, y, vp.x - 48.0, head_h)})
 			y += head_h
