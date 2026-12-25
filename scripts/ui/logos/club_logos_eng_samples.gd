@@ -97,71 +97,103 @@ static func _append_arsenal_cannon(layers: Array, outer: Array) -> void:
 
 
 static func _man_utd() -> Dictionary:
-	var red := "#da291c"
-	var gold := "#fbe122"
-	var ink := "#161616"
-	var top_curl := LogoGeometry.symmetric_poly(LogoGeometry.bezier_path([
-		[Vector2(0.36, 0.14), Vector2(0.39, 0.06), Vector2(0.46, 0.04), Vector2(0.50, 0.04)],
-	], 8))
-	var bot_curl := LogoGeometry.symmetric_poly(LogoGeometry.bezier_path([
-		[Vector2(0.38, 0.87), Vector2(0.41, 0.94), Vector2(0.46, 0.96), Vector2(0.50, 0.96)],
-	], 8))
+	var red := "#e11f26"
+	var gold := "#fae80c"
+	var ink := "#231f20"
+	var top_ornament := LogoGeometry.symmetric_poly([
+		Vector2(0.36, 0.115), Vector2(0.375, 0.048), Vector2(0.415, 0.040),
+		Vector2(0.445, 0.072), Vector2(0.470, 0.036), Vector2(0.50, 0.018),
+	])
+	var bot_ornament := LogoGeometry.symmetric_poly([
+		Vector2(0.365, 0.885), Vector2(0.380, 0.952), Vector2(0.418, 0.960),
+		Vector2(0.448, 0.928), Vector2(0.472, 0.964), Vector2(0.50, 0.982),
+	])
 	var scroll_left := [
-		Vector2(0.06, 0.28), Vector2(0.14, 0.21), Vector2(0.18, 0.26), Vector2(0.10, 0.33),
+		Vector2(0.068, 0.275), Vector2(0.135, 0.205), Vector2(0.195, 0.255),
+		Vector2(0.145, 0.335), Vector2(0.088, 0.320),
 	]
 	var scroll_right := LogoGeometry.mirror_x(scroll_left)
-	var top_outer := LogoGeometry.arc(0.50, 0.52, 0.435, -155.0, -25.0, 28)
-	var top_inner := LogoGeometry.arc(0.50, 0.52, 0.285, -25.0, -155.0, 28)
+	var scroll_tip_left := [
+		Vector2(0.068, 0.275), Vector2(0.098, 0.245), Vector2(0.125, 0.285), Vector2(0.088, 0.320),
+	]
+	var scroll_tip_right := LogoGeometry.mirror_x(scroll_tip_left)
+	var top_outer := LogoGeometry.arc(0.50, 0.51, 0.435, -152.0, -28.0, 36)
+	var top_inner := LogoGeometry.arc(0.50, 0.51, 0.305, -28.0, -152.0, 36)
 	var top_banner: Array = []
 	top_banner.append_array(top_outer)
 	top_banner.append_array(top_inner)
-	var bot_outer := LogoGeometry.arc(0.50, 0.49, 0.435, 30.0, 150.0, 28)
-	var bot_inner := LogoGeometry.arc(0.50, 0.49, 0.285, 150.0, 30.0, 28)
+	var bot_outer := LogoGeometry.arc(0.50, 0.49, 0.435, 28.0, 152.0, 36)
+	var bot_inner := LogoGeometry.arc(0.50, 0.49, 0.310, 152.0, 28.0, 36)
 	var bot_banner: Array = []
 	bot_banner.append_array(bot_outer)
 	bot_banner.append_array(bot_inner)
 	var layers: Array = [
-		{"t": "poly", "pts": top_curl, "fill": gold, "stroke": ink, "stroke_w": 0.014},
-		{"t": "poly", "pts": bot_curl, "fill": gold, "stroke": ink, "stroke_w": 0.014},
+		{"t": "poly", "pts": top_ornament, "fill": gold, "stroke": ink, "stroke_w": 0.011},
+		{"t": "poly", "pts": bot_ornament, "fill": gold, "stroke": ink, "stroke_w": 0.011},
 		{"t": "poly", "pts": scroll_left, "fill": gold, "stroke": ink, "stroke_w": 0.012},
+		{"t": "poly", "pts": scroll_tip_left, "fill": red, "stroke": ink, "stroke_w": 0.010},
 		{"t": "poly", "pts": scroll_right, "fill": gold, "stroke": ink, "stroke_w": 0.012},
-		{"t": "poly", "pts": top_banner, "fill": gold, "stroke": ink, "stroke_w": 0.018},
-		{"t": "poly", "pts": top_banner, "fill": red, "stroke": gold, "stroke_w": 0.014},
-		{"t": "poly", "pts": bot_banner, "fill": gold, "stroke": ink, "stroke_w": 0.018},
-		{"t": "poly", "pts": bot_banner, "fill": red, "stroke": gold, "stroke_w": 0.014},
+		{"t": "poly", "pts": scroll_tip_right, "fill": red, "stroke": ink, "stroke_w": 0.010},
+		{"t": "poly", "pts": top_banner, "fill": ink, "stroke": ink, "stroke_w": 0.036},
+		{"t": "poly", "pts": top_banner, "fill": gold, "stroke": gold, "stroke_w": 0.018},
+		{"t": "poly", "pts": top_banner, "fill": red},
+		{"t": "poly", "pts": bot_banner, "fill": ink, "stroke": ink, "stroke_w": 0.036},
+		{"t": "poly", "pts": bot_banner, "fill": gold, "stroke": gold, "stroke_w": 0.018},
+		{"t": "poly", "pts": bot_banner, "fill": red},
 		{
-			"t": "arc_text", "text": "MANCHESTER", "cx": 0.50, "cy": 0.52, "r": 0.362,
-			"start_deg": -142.0, "end_deg": -38.0, "size": 0.095, "color": gold, "bold": true,
+			"t": "arc_text", "text": "MANCHESTER", "cx": 0.50, "cy": 0.51, "r": 0.370,
+			"start_deg": -140.0, "end_deg": -40.0, "size": 0.110, "color": gold, "bold": true,
 		},
 		{
-			"t": "arc_text", "text": "UNITED", "cx": 0.50, "cy": 0.49, "r": 0.362,
-			"start_deg": 124.0, "end_deg": 56.0, "size": 0.105, "color": gold,
+			"t": "arc_text", "text": "UNITED", "cx": 0.50, "cy": 0.49, "r": 0.374,
+			"start_deg": 122.0, "end_deg": 58.0, "size": 0.118, "color": gold,
 			"bold": true, "inward": true,
 		},
 	]
-	_append_football(layers, 0.12, 0.535, 0.075)
-	_append_football(layers, 0.88, 0.535, 0.075)
+	_append_football(layers, 0.115, 0.515, 0.082, false)
+	_append_football(layers, 0.885, 0.515, 0.082, true)
 	_append_man_utd_shield(layers)
 	return {"id": "ENG-MUN1", "kind": "club", "bespoke": true, "layers": layers}
 
 
-static func _append_football(layers: Array, cx: float, cy: float, r: float) -> void:
-	var gold := "#fbe122"
-	var red := "#da291c"
-	var ink := "#161616"
-	var outer := LogoGeometry.circle(cx, cy, r, 22)
-	var inner := LogoGeometry.circle(cx, cy, r * 0.82, 22)
-	layers.append({"t": "poly", "pts": outer, "fill": gold, "stroke": ink, "stroke_w": 0.012})
-	layers.append({"t": "poly", "pts": inner, "fill": gold, "stroke": red, "stroke_w": 0.012})
-	layers.append({"t": "line", "pts": [Vector2(cx - r * 0.62, cy - r * 0.22), Vector2(cx + r * 0.62, cy - r * 0.22)], "color": red, "width": 0.009})
-	layers.append({"t": "line", "pts": [Vector2(cx - r * 0.22, cy - r * 0.72), Vector2(cx - r * 0.22, cy + r * 0.72)], "color": red, "width": 0.009})
-	layers.append({"t": "line", "pts": [Vector2(cx + r * 0.22, cy - r * 0.72), Vector2(cx + r * 0.22, cy + r * 0.72)], "color": red, "width": 0.009})
+static func _ball_pt(cx: float, cy: float, r: float, lx: float, ly: float, flip_x: bool) -> Vector2:
+	var sx: float = -1.0 if flip_x else 1.0
+	return Vector2(cx + lx * sx * r, cy + ly * r)
+
+
+static func _append_football(layers: Array, cx: float, cy: float, r: float, flip_x: bool = false) -> void:
+	var gold := "#fae80c"
+	var red := "#e11f26"
+	var ink := "#231f20"
+	var outer := LogoGeometry.circle(cx, cy, r, 28)
+	var inner := LogoGeometry.circle(cx, cy, r * 0.80, 28)
+	layers.append({"t": "poly", "pts": outer, "fill": gold, "stroke": ink, "stroke_w": 0.013})
+	layers.append({"t": "poly", "pts": inner, "fill": gold, "stroke": red, "stroke_w": 0.010})
+	var seams: Array = [
+		LogoGeometry.cubic_bezier(
+			_ball_pt(cx, cy, r, -0.78, -0.25, flip_x), _ball_pt(cx, cy, r, -0.25, -0.45, flip_x),
+			_ball_pt(cx, cy, r, 0.25, -0.45, flip_x), _ball_pt(cx, cy, r, 0.78, -0.25, flip_x), 12),
+		LogoGeometry.cubic_bezier(
+			_ball_pt(cx, cy, r, -0.18, -0.38, flip_x), _ball_pt(cx, cy, r, -0.34, 0.05, flip_x),
+			_ball_pt(cx, cy, r, -0.26, 0.48, flip_x), _ball_pt(cx, cy, r, -0.12, 0.80, flip_x), 12),
+		LogoGeometry.cubic_bezier(
+			_ball_pt(cx, cy, r, 0.24, -0.38, flip_x), _ball_pt(cx, cy, r, 0.14, 0.05, flip_x),
+			_ball_pt(cx, cy, r, 0.18, 0.48, flip_x), _ball_pt(cx, cy, r, 0.30, 0.80, flip_x), 12),
+		LogoGeometry.cubic_bezier(
+			_ball_pt(cx, cy, r, -0.80, 0.08, flip_x), _ball_pt(cx, cy, r, -0.56, 0.24, flip_x),
+			_ball_pt(cx, cy, r, -0.40, 0.24, flip_x), _ball_pt(cx, cy, r, -0.28, 0.14, flip_x), 10),
+		LogoGeometry.cubic_bezier(
+			_ball_pt(cx, cy, r, 0.16, 0.14, flip_x), _ball_pt(cx, cy, r, 0.42, 0.26, flip_x),
+			_ball_pt(cx, cy, r, 0.62, 0.16, flip_x), _ball_pt(cx, cy, r, 0.80, -0.02, flip_x), 10),
+	]
+	for seam_v in seams:
+		layers.append({"t": "line", "pts": seam_v, "color": red, "width": 0.009})
 
 
 static func _append_man_utd_shield(layers: Array) -> void:
-	var red := "#da291c"
-	var gold := "#fbe122"
-	var ink := "#161616"
+	var red := "#e11f26"
+	var gold := "#fae80c"
+	var ink := "#231f20"
 	var shield_outer := LogoGeometry.bezier_path([
 		[Vector2(0.32, 0.29), Vector2(0.68, 0.29)],
 		[Vector2(0.68, 0.29), Vector2(0.68, 0.65)],
@@ -172,45 +204,93 @@ static func _append_man_utd_shield(layers: Array) -> void:
 	var top_band := [Vector2(0.32, 0.29), Vector2(0.68, 0.29), Vector2(0.68, 0.42), Vector2(0.32, 0.42)]
 	layers.append({"t": "poly", "pts": shield_outer, "fill": gold, "stroke": ink, "stroke_w": 0.014})
 	layers.append({"t": "poly", "pts": top_band, "fill": red, "clip": shield_outer})
-	layers.append({"t": "line", "pts": [Vector2(0.33, 0.405), Vector2(0.67, 0.405)], "color": gold, "width": 0.012})
-	layers.append({"t": "line", "pts": [Vector2(0.33, 0.422), Vector2(0.67, 0.422)], "color": red, "width": 0.012})
+	layers.append({"t": "line", "pts": [Vector2(0.326, 0.296), Vector2(0.674, 0.296)], "color": gold, "width": 0.008})
+	layers.append({"t": "line", "pts": [Vector2(0.326, 0.394), Vector2(0.674, 0.394)], "color": gold, "width": 0.014})
+	layers.append({"t": "line", "pts": [Vector2(0.326, 0.414), Vector2(0.674, 0.414)], "color": red, "width": 0.014})
+	layers.append({"t": "line", "pts": shield_outer, "color": ink, "width": 0.014, "closed": true})
 	_append_man_utd_ship(layers)
 	_append_man_utd_devil(layers)
 
 
 static func _append_man_utd_ship(layers: Array) -> void:
-	var gold := "#fbe122"
-	var hull := [Vector2(0.38, 0.375), Vector2(0.60, 0.375), Vector2(0.57, 0.398), Vector2(0.40, 0.398)]
+	var gold := "#fae80c"
+	var hull := [Vector2(0.382, 0.372), Vector2(0.605, 0.372), Vector2(0.588, 0.396), Vector2(0.396, 0.396)]
 	layers.append({"t": "poly", "pts": hull, "fill": gold})
-	var jib := [Vector2(0.38, 0.372), Vector2(0.435, 0.315), Vector2(0.435, 0.372)]
+	var jib := [Vector2(0.386, 0.368), Vector2(0.432, 0.312), Vector2(0.426, 0.368)]
 	layers.append({"t": "poly", "pts": jib, "fill": gold})
-	for mx in [0.465, 0.515, 0.565]:
+	for mx in [0.460, 0.512, 0.562]:
 		var sail := [
-			Vector2(mx - 0.020, 0.312), Vector2(mx + 0.020, 0.312),
+			Vector2(mx - 0.020, 0.318), Vector2(mx + 0.020, 0.318),
 			Vector2(mx + 0.022, 0.368), Vector2(mx - 0.018, 0.368),
 		]
 		layers.append({"t": "poly", "pts": sail, "fill": gold})
+		layers.append({"t": "line", "pts": [Vector2(mx, 0.304), Vector2(mx, 0.320)], "color": gold, "width": 0.008})
+		var pennant := [Vector2(mx, 0.304), Vector2(mx + 0.016, 0.310), Vector2(mx, 0.315)]
+		layers.append({"t": "poly", "pts": pennant, "fill": gold})
 
 
 static func _append_man_utd_devil(layers: Array) -> void:
-	var red := "#da291c"
+	var red := "#e11f26"
+	var gold := "#fae80c"
 	var head := [
-		Vector2(0.455, 0.455), Vector2(0.475, 0.428), Vector2(0.488, 0.452),
-		Vector2(0.512, 0.452), Vector2(0.525, 0.428), Vector2(0.545, 0.455),
-		Vector2(0.535, 0.505), Vector2(0.50, 0.525), Vector2(0.465, 0.505),
+		Vector2(0.460, 0.455), Vector2(0.450, 0.430), Vector2(0.482, 0.448),
+		Vector2(0.500, 0.446), Vector2(0.518, 0.448), Vector2(0.550, 0.430),
+		Vector2(0.540, 0.455), Vector2(0.554, 0.464), Vector2(0.538, 0.478),
+		Vector2(0.534, 0.508), Vector2(0.500, 0.530), Vector2(0.466, 0.508),
+		Vector2(0.462, 0.478), Vector2(0.446, 0.464),
 	]
-	var body := [
-		Vector2(0.46, 0.52), Vector2(0.54, 0.52),
-		Vector2(0.545, 0.62), Vector2(0.525, 0.72), Vector2(0.485, 0.745),
-		Vector2(0.470, 0.68), Vector2(0.445, 0.64), Vector2(0.455, 0.56),
+	var eye_l := [Vector2(0.476, 0.470), Vector2(0.494, 0.478), Vector2(0.478, 0.484)]
+	var eye_r := [Vector2(0.524, 0.470), Vector2(0.506, 0.478), Vector2(0.522, 0.484)]
+	var grin := [Vector2(0.490, 0.500), Vector2(0.510, 0.500), Vector2(0.500, 0.513)]
+	var torso := [
+		Vector2(0.462, 0.524), Vector2(0.538, 0.524),
+		Vector2(0.532, 0.585), Vector2(0.526, 0.625),
+		Vector2(0.474, 0.625), Vector2(0.468, 0.585),
 	]
+	var arm_left := [
+		Vector2(0.468, 0.530), Vector2(0.432, 0.562), Vector2(0.422, 0.592),
+		Vector2(0.458, 0.620), Vector2(0.472, 0.608), Vector2(0.448, 0.588),
+		Vector2(0.470, 0.558),
+	]
+	var arm_right := [
+		Vector2(0.532, 0.532), Vector2(0.588, 0.542), Vector2(0.598, 0.560),
+		Vector2(0.588, 0.578), Vector2(0.566, 0.568), Vector2(0.530, 0.562),
+	]
+	var leg_left := [
+		Vector2(0.474, 0.618), Vector2(0.502, 0.624),
+		Vector2(0.498, 0.676), Vector2(0.506, 0.722),
+		Vector2(0.488, 0.742), Vector2(0.470, 0.736),
+		Vector2(0.472, 0.692), Vector2(0.466, 0.654),
+	]
+	var leg_right := [
+		Vector2(0.506, 0.618), Vector2(0.530, 0.622),
+		Vector2(0.558, 0.656), Vector2(0.554, 0.694),
+		Vector2(0.536, 0.696), Vector2(0.530, 0.664),
+		Vector2(0.508, 0.646),
+	]
+	var tail := LogoGeometry.cubic_bezier(
+		Vector2(0.464, 0.624), Vector2(0.412, 0.630),
+		Vector2(0.398, 0.555), Vector2(0.394, 0.502), 12)
+	var barb := [
+		Vector2(0.362, 0.488), Vector2(0.396, 0.456),
+		Vector2(0.418, 0.498), Vector2(0.386, 0.516),
+	]
+	var prong_l := [Vector2(0.544, 0.498), Vector2(0.552, 0.456), Vector2(0.560, 0.498)]
+	var prong_c := [Vector2(0.576, 0.498), Vector2(0.585, 0.440), Vector2(0.594, 0.498)]
+	var prong_r := [Vector2(0.610, 0.498), Vector2(0.618, 0.456), Vector2(0.626, 0.498)]
+	layers.append({"t": "line", "pts": tail, "color": red, "width": 0.020})
+	layers.append({"t": "poly", "pts": barb, "fill": red})
+	layers.append({"t": "poly", "pts": leg_left, "fill": red})
+	layers.append({"t": "poly", "pts": leg_right, "fill": red})
+	layers.append({"t": "poly", "pts": torso, "fill": red})
+	layers.append({"t": "poly", "pts": arm_left, "fill": red})
+	layers.append({"t": "poly", "pts": arm_right, "fill": red})
 	layers.append({"t": "poly", "pts": head, "fill": red})
-	layers.append({"t": "poly", "pts": body, "fill": red})
-	layers.append({"t": "line", "pts": [Vector2(0.465, 0.54), Vector2(0.42, 0.585), Vector2(0.455, 0.615)], "color": red, "width": 0.022})
-	layers.append({"t": "line", "pts": [Vector2(0.535, 0.545), Vector2(0.585, 0.545)], "color": red, "width": 0.022})
-	layers.append({"t": "line", "pts": [Vector2(0.455, 0.63), Vector2(0.41, 0.61), Vector2(0.40, 0.53), Vector2(0.38, 0.495)], "color": red, "width": 0.016})
-	layers.append({"t": "line", "pts": [Vector2(0.582, 0.495), Vector2(0.582, 0.705)], "color": red, "width": 0.015})
-	layers.append({"t": "line", "pts": [Vector2(0.552, 0.495), Vector2(0.612, 0.495)], "color": red, "width": 0.014})
-	layers.append({"t": "line", "pts": [Vector2(0.552, 0.455), Vector2(0.552, 0.498)], "color": red, "width": 0.013})
-	layers.append({"t": "line", "pts": [Vector2(0.582, 0.448), Vector2(0.582, 0.498)], "color": red, "width": 0.013})
-	layers.append({"t": "line", "pts": [Vector2(0.612, 0.455), Vector2(0.612, 0.498)], "color": red, "width": 0.013})
+	layers.append({"t": "poly", "pts": eye_l, "fill": gold})
+	layers.append({"t": "poly", "pts": eye_r, "fill": gold})
+	layers.append({"t": "poly", "pts": grin, "fill": gold})
+	layers.append({"t": "line", "pts": [Vector2(0.585, 0.492), Vector2(0.585, 0.710)], "color": red, "width": 0.014})
+	layers.append({"t": "line", "pts": [Vector2(0.548, 0.496), Vector2(0.622, 0.496)], "color": red, "width": 0.014})
+	layers.append({"t": "poly", "pts": prong_l, "fill": red})
+	layers.append({"t": "poly", "pts": prong_c, "fill": red})
+	layers.append({"t": "poly", "pts": prong_r, "fill": red})

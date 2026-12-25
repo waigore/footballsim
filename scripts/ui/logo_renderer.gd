@@ -81,6 +81,16 @@ static func _compile_layers(layers: Array, box: Vector2, side: float, ox: float,
 	return compiled
 
 
+static func _char_advance(ch: String) -> float:
+	if ch == "I" or ch == "J" or ch == "1" or ch == " ":
+		return 0.55
+	if ch == "M" or ch == "W":
+		return 1.22
+	if ch == "L" or ch == "T" or ch == "F" or ch == "E" or ch == "S":
+		return 0.90
+	return 1.0
+
+
 static func _compile_arc_text(compiled: Array, layer: Dictionary, side: float, ox: float, oy: float) -> void:
 	var text := str(layer.get("text", ""))
 	var count := text.length()
@@ -95,9 +105,20 @@ static func _compile_arc_text(compiled: Array, layer: Dictionary, side: float, o
 	var px := maxi(6, int(round(float(layer.get("size", 0.09)) * side)))
 	var color := _color(layer.get("color", "#ffffff"), float(layer.get("alpha", 1.0)))
 	var bold := bool(layer.get("bold", true))
-	var glyph_box := Vector2(float(px) * 1.15, float(px) * 1.35)
+	var glyph_box := Vector2(float(px) * 1.35, float(px) * 1.35)
+	var advances: Array[float] = []
+	var total := 0.0
 	for i in range(count):
-		var frac: float = 0.5 if count == 1 else float(i) / float(count - 1)
+		var adv := _char_advance(text.substr(i, 1).to_upper())
+		advances.append(adv)
+		total += adv
+	var span := total - 0.5 * advances[0] - 0.5 * advances[count - 1]
+	var cur := 0.0
+	for i in range(count):
+		var frac: float = 0.5
+		if count > 1 and span > 0.0001:
+			frac = (cur + 0.5 * advances[i] - 0.5 * advances[0]) / span
+		cur += advances[i]
 		var deg := lerpf(start_deg, end_deg, frac)
 		var rad := deg_to_rad(deg)
 		var gx := cx + cos(rad) * r
@@ -171,6 +192,8 @@ static func _spawn_node(host: Control, item: Dictionary) -> void:
 		lbl.rotation = float(item["rot"])
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		lbl.clip_text = false
+		lbl.autowrap_mode = TextServer.AUTOWRAP_OFF
 		lbl.add_theme_font_override("font", UiTheme.bold() if bool(item["bold"]) else UiTheme.medium())
 		lbl.add_theme_font_size_override("font_size", int(item["px"]))
 		lbl.add_theme_color_override("font_color", item["color"])
