@@ -679,9 +679,19 @@ func test_squad_step_pins_header_shows_scroll_thumb_and_takes_pan() -> void:
 	var form := shell.wizard.form
 	assert_gt(form._pin_h, 0.0, "the squad header did not pin")
 	assert_true(form._thumb.visible, "an overflowing squad list has no scrollbar thumb")
+	var track_y := form._pin_h + 4.0
+	var track_h := maxf(form.size.y - form._pin_h - 8.0, 1.0)
+	var view_h := maxf(form.size.y - form._pin_h, 1.0)
+	var raw_h := maxf(form._content_h - form._pin_h, view_h)
+	var thumb_h := clampf(track_h * view_h / raw_h, 18.0, track_h)
+	assert_almost_eq(form._thumb.size.y, thumb_h, 0.5, "the scrollbar thumb is not proportional")
+	assert_almost_eq(form._thumb.position.y, track_y, 0.5, "the scrollbar thumb did not start at top")
 	var regen_y: float = (form.doors["act:regen"] as Control).get_global_rect().position.y
 	var player_y: float = (form.doors["player:0"] as Control).get_global_rect().position.y
 	form.scroll_by(90.0)
+	assert_almost_eq(form._thumb.position.y,
+		track_y + (track_h - thumb_h) * (form.scroll / form.max_scroll()), 0.5,
+		"the scrollbar thumb did not follow the scroll position")
 	assert_almost_eq((form.doors["act:regen"] as Control).get_global_rect().position.y, regen_y,
 		0.5, "the pinned header moved while scrolling")
 	assert_lt((form.doors["player:0"] as Control).get_global_rect().position.y, player_y,
@@ -884,7 +894,12 @@ func test_squad_add_clears_hiding_filter_reveals_player_and_hides_at_cap() -> vo
 	var row_rect: Rect2 = (form.doors["player:%d" % index] as Control).get_global_rect()
 	assert_true(form._scroll_clip.get_global_rect().encloses(row_rect),
 		"new player row stayed offscreen")
-	assert_true(shell.wizard.inspector_form.visible, "new player did not open the inspector")
+	var insp := shell.wizard.inspector_form
+	assert_true(insp.visible, "new player did not open the inspector")
+	var name_field := insp.doors.get("edit:players/%d/name" % index, null) as Control
+	assert_not_null(name_field, "new player name field is missing from the inspector")
+	assert_true(insp._scroll_clip.get_global_rect().encloses(name_field.get_global_rect()),
+		"new player editor field stayed offscreen in the inspector")
 	_tap("act:sort=OVR")
 	assert_eq(draft.squad_sort, "OVR", "sort header did not apply before adding")
 	_tap("act:filter=GK")
@@ -916,6 +931,38 @@ func test_squad_add_clears_hiding_filter_reveals_player_and_hides_at_cap() -> vo
 				if str((spec as Dictionary).get("label", "")) == "+ ADD PLAYER":
 					has_add = true
 	assert_false(has_add, "ADD PLAYER stayed in the toolbar at 35")
+
+
+func test_scrollbar_hides_when_content_fits() -> void:
+	var form := CustomClubForm.new()
+	add_child(form)
+	form.size = Vector2(360, 600)
+	form.show_rows([CustomClubSteps.head("ONE")])
+	form.settle()
+	assert_eq(form.max_scroll(), 0.0, "a fitting form still overflowed")
+	assert_false(form._thumb.visible, "a fitting form showed a scrollbar thumb")
+	form.queue_free()
+
+
+func test_phone_add_player_opens_the_new_player_inspector_at_the_top() -> void:
+	shell.touch = true
+	shell.size = Vector2(411, 914)
+	shell.nav.relayout()
+	var draft := _edit()
+	CustomClubActions.go(draft, 4)
+	shell.wizard_flow.refresh()
+	_tap("act:add")
+	var index: int = draft.club["players"].size() - 1
+	var wizard := shell.wizard
+	assert_eq(draft.player, index, "phone add did not select the new player")
+	assert_true(wizard.inspector_form.visible, "phone add did not open the inspector sub-view")
+	assert_false(wizard.form.visible, "phone roster stayed over the inspector")
+	var door := wizard.inspector_form.doors.get("edit:players/%d/name" % index, null) as Control
+	assert_not_null(door, "new player name field is missing on phone")
+	assert_true(wizard.inspector_form._scroll_clip.get_global_rect().encloses(door.get_global_rect()),
+		"new player editor field is offscreen on phone")
+	_tap("act:close")
+	assert_true(wizard.form.visible, "closing the phone inspector did not return to the roster")
 
 
 func test_desktop_squad_master_detail_layout_and_overview() -> void:
@@ -1679,6 +1726,98 @@ func test_the_editor_form_leaves_one_exact_gap_below_its_last_row() -> void:
 	form.free()
 
 
+func _academy_rows() -> Dictionary:
+	var out := {"steppers": {}, "effects": {}, "notes": []}
+	for raw in shell.wizard.form.rows:
+		var row: Dictionary = raw
+		var kind := str(row.get("kind", ""))
+		if kind == "stepper":
+			out["steppers"][str(row.get("path", ""))] = str(row.get("value", ""))
+		elif kind == "info":
+			out["effects"][str(row.get("label", ""))] = str(row.get("value", ""))
+		elif kind == "note":
+			(out["notes"] as Array).append(str(row.get("label", "")))
+	return out
+
+
+func test_academy_step_explains_grades_and_updates_each_effect_live() -> void:
+	var draft := _edit()
+	_tap("step:7")
+	assert_eq(draft.step, 7, "the rail did not open Academy")
+	var rows := _academy_rows()
+	var steppers: Dictionary = rows["steppers"]
+	assert_eq(steppers.size(), 3, "academy lost a stepper")
+	for key in ["facilities", "coaching", "mentoring"]:
+		assert_eq(str(steppers.get("academy/" + key, "")), "3 · Average",
+			"%s did not show its grade word" % key)
+		assert_has(rows["notes"], AcademyGradeEffects.description(key),
+			"%s lost its description" % key)
+	var effects: Dictionary = rows["effects"]
+	assert_eq(effects.size(), 5, "the effect block lost a row")
+	assert_eq(str(effects.get("Growth speed", "")), "Average", "growth at 3+3")
+	assert_eq(str(effects.get("Decline after peak", "")), "Average", "decline at 3+3")
+	assert_eq(str(effects.get("New youth potential", "")),
+		"+15 to +19 above starting rating (cap 99); 1 in 25 gets +6 more", "potential at 3+3")
+	assert_eq(str(effects.get("Mentor boost", "")),
+		"Mentored players improve 12% faster", "mentor boost at 3")
+	assert_true(str(effects.get("Players with a mentor now", "")).ends_with(
+		"developing players (est.)"), "the wizard mentor count lost its estimate suffix")
+	assert_has(rows["notes"], AcademyGradeEffects.mentor_note(true), "missing mentor note")
+	assert_has(rows["notes"], AcademyGradeEffects.WHAT_CHANGES, "missing what-changes note")
+	_tap("inc:academy/facilities")
+	assert_eq(int(draft.read("academy/facilities")), 4, "the raw Facilities grade did not step")
+	rows = _academy_rows()
+	assert_eq(str((rows["steppers"] as Dictionary).get("academy/facilities", "")),
+		"4 · Good", "the Facilities word did not update")
+	effects = rows["effects"]
+	assert_eq(str(effects.get("Growth speed", "")), "7.5% faster than average",
+		"growth did not update on press")
+	assert_eq(str(effects.get("Decline after peak", "")), "3.75% slower than average",
+		"decline did not update on press")
+	assert_eq(str(effects.get("New youth potential", "")),
+		"+17 to +21 above starting rating (cap 99); 1 in 25 gets +6 more",
+		"potential did not update on press")
+	_tap("inc:academy/mentoring")
+	rows = _academy_rows()
+	effects = rows["effects"]
+	assert_eq(str((rows["steppers"] as Dictionary).get("academy/mentoring", "")),
+		"4 · Good", "the Mentoring word did not update")
+	assert_eq(str(effects.get("Mentor boost", "")),
+		"Mentored players improve 16% faster", "mentor boost did not update on press")
+
+
+func test_academy_info_rows_wrap_on_a_narrow_phone() -> void:
+	shell.touch = true
+	shell.size = Vector2(411, 914)
+	var draft := _edit()
+	CustomClubActions.go(draft, 7)
+	shell.wizard_flow.refresh()
+	var form := shell.wizard.form
+	var target := {}
+	var target_index := -1
+	for i in range(form.rows.size()):
+		var row: Dictionary = form.rows[i]
+		if str(row.get("kind", "")) == "info" \
+				and str(row.get("label", "")) == "New youth potential":
+			target = row
+			target_index = i
+			break
+	assert_false(target.is_empty(), "no New youth potential row")
+	var tall := form.row_height(target, form.size.x)
+	assert_gt(tall, CustomClubForm.ROW_H, "the long info row did not expand")
+	var holder := form._holders[target_index] as Control
+	var value := holder.get_node("Value") as Label
+	assert_eq(value.autowrap_mode, TextServer.AUTOWRAP_WORD_SMART,
+		"the info value does not wrap")
+	assert_eq(value.text_overrun_behavior, TextServer.OVERRUN_NO_TRIMMING,
+		"the info value still trims with ellipsis")
+	assert_false(value.clip_text, "the info value clips")
+	assert_eq(value.text,
+		"+15 to +19 above starting rating (cap 99); 1 in 25 gets +6 more",
+		"the info value lost text")
+	assert_gte(value.size.y, tall - CustomClubForm.CAPTION_H - 0.5,
+		"the info label is shorter than its wrapped row")
+	assert_false(draft == null, "the draft closed")
 func _row(path: String) -> Dictionary:
 	for form in [shell.wizard.form, shell.wizard.inspector_form]:
 		for raw in form.rows:
