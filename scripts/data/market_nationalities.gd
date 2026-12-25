@@ -139,3 +139,13 @@ static func display(nationality: String) -> String:
 	if row.is_empty():
 		return nationality.strip_edges() if nationality.strip_edges() != "" else STATELESS
 	return str(row.get("name", nationality))
+
+
+static func label(nationality: String) -> String:
+	var row := row_of(nationality)
+	if row.is_empty():
+		var trimmed := nationality.strip_edges()
+		return trimmed if trimmed != "" else STATELESS
+	var name := str(row.get("name", ""))
+	var code := str(row.get("code", ""))
+	return "%s (%s)" % [name, code] if code != "" else name

@@ -717,6 +717,19 @@
       "denmark_phone_rules",
       "denmark_phone_podium",
       "denmark_wiki_league"
+    ],
+    "custom_competition_shots": [
+      "issue2420_new_league_desktop_top",
+      "issue2420_new_league_desktop_customs",
+      "issue2420_placement_desktop",
+      "issue2420_new_league_phone_top",
+      "issue2420_new_league_phone_customs",
+      "issue2420_placement_phone_customs",
+      "issue2420_placement_phone_league",
+      "issue2420_hub_drift_desktop",
+      "issue2420_hub_drift_phone",
+      "issue2420_load_block_desktop",
+      "issue2420_load_block_phone"
     ]
   },
   "version": 1
