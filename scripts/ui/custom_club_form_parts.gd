@@ -116,16 +116,6 @@ static func fill_special(holder: Control, form: Control, row: Dictionary) -> boo
 	if kind == "summary":
 		caption(holder, "Value", str(row.get("value", "")), &"text", 13)
 		return true
-	if kind == "seed_row":
-		caption(holder, "InlineLabel", str(row.get("label", "Seed")), &"soft", 13)
-		field(holder, form.doors, row, "edit:" + str(row["path"]))
-		var shuffle := DoorButton.new()
-		shuffle.name = "Shuffle"
-		shuffle.setup("SHUFFLE", DoorButton.PLAIN)
-		shuffle.add_theme_font_size_override("font_size", 12)
-		holder.add_child(shuffle)
-		form.doors["act:shuffle"] = shuffle
-		return true
 	if kind == "actions_row":
 		var options: Array = row.get("options", [])
 		for i in range(options.size()):
@@ -138,7 +128,66 @@ static func fill_special(holder: Control, form: Control, row: Dictionary) -> boo
 			holder.add_child(door)
 			form.doors[str(spec["id"])] = door
 		return true
+	if kind == "filter_row":
+		var options: Array = row.get("options", [])
+		for i in range(options.size()):
+			var spec: Dictionary = options[i]
+			var seg := SegmentButton.new()
+			seg.name = "Chip%d" % i
+			seg.setup(str(spec["label"]), bool(spec["chosen"]))
+			holder.add_child(seg)
+			form.doors[str(spec["id"])] = seg
+		return true
+	if kind == "column_header":
+		var columns: Array = row.get("columns", [])
+		for i in range(columns.size()):
+			var col: Dictionary = columns[i]
+			var door := _column_door(col, i)
+			holder.add_child(door)
+			form.doors[str(col["id"])] = door
+		return true
+	if kind == "player_row":
+		var pick := CustomClubSquadRow.new()
+		pick.name = "Pick"
+		pick.setup(row.get("cells", []) as Array, bool(row.get("chosen", false)))
+		holder.add_child(pick)
+		form.doors[str(row["id"])] = pick
+		return true
+	if kind == "inspector_bar":
+		holder.set_meta("mobile", bool(row.get("mobile", false)))
+		var title := caption(holder, "Title", str(row.get("title", "")), &"gold", 14)
+		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		var close := DoorButton.new()
+		close.name = "Close"
+		close.setup(str(row.get("label", "CLOSE")), DoorButton.PLAIN)
+		close.add_theme_font_size_override("font_size", 12)
+		close.clip_text = true
+		holder.add_child(close)
+		form.doors[str(row["id"])] = close
+		return true
 	return false
+
+
+static func _column_door(col: Dictionary, i: int) -> DoorButton:
+	var door := DoorButton.new()
+	door.name = "Col%d" % i
+	door.setup(str(col["label"]), DoorButton.PLAIN)
+	door.add_theme_font_size_override("font_size", 12)
+	door.clip_text = true
+	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
+		var box := door.get_theme_stylebox(state)
+		if box == null:
+			continue
+		var snug := box.duplicate() as StyleBoxFlat
+		if snug == null:
+			continue
+		snug.content_margin_left = 4.0
+		snug.content_margin_right = 4.0
+		door.add_theme_stylebox_override(state, snug)
+	if bool(col.get("active", false)):
+		door.add_theme_color_override("font_color", UiTheme.color(&"gold"))
+		door.add_theme_font_override("font", UiTheme.bold())
+	return door
 
 
 static func _kit_row(holder: Control, form: Control, row: Dictionary) -> void:
@@ -182,15 +231,6 @@ static func lay_special(holder: Control, kind: String, wide: float, y0: float) -
 	if kind == "summary":
 		place(holder.get_node("Value") as Control, Vector2(0.0, y0), Vector2(wide, 44.0))
 		return true
-	if kind == "seed_row":
-		place(holder.get_node("InlineLabel") as Control, Vector2(0.0, y0), Vector2(46.0, 44.0))
-		var shuffle := holder.get_node("Shuffle") as Control
-		var shuffle_w := maxf(96.0, shuffle.get_combined_minimum_size().x)
-		place(shuffle, Vector2(wide - shuffle_w, y0), Vector2(shuffle_w, 44.0))
-		var panel := holder.get_node("Field") as Control
-		place(panel, Vector2(54.0, y0), Vector2(maxf(wide - 54.0 - 8.0 - shuffle_w, 1.0), 44.0))
-		lay_field(panel)
-		return true
 	if kind == "actions_row":
 		var count := holder.get_child_count()
 		if count <= 0:
@@ -199,6 +239,44 @@ static func lay_special(holder: Control, kind: String, wide: float, y0: float) -
 		for i in range(count):
 			place(holder.get_child(i) as Control, Vector2(float(i) * (each + 8.0), y0),
 				Vector2(each, 44.0))
+		return true
+	if kind == "filter_row":
+		var count := holder.get_child_count()
+		if count <= 0:
+			return true
+		var each := (wide - 8.0 * float(count - 1)) / float(count)
+		for i in range(count):
+			place(holder.get_child(i) as Control, Vector2(float(i) * (each + 8.0), y0),
+				Vector2(each, 44.0))
+		return true
+	if kind == "column_header":
+		var columns := CustomClubSquadTable.columns(wide)
+		for i in range(holder.get_child_count()):
+			if i >= columns.size():
+				break
+			var col: Dictionary = columns[i]
+			place(holder.get_child(i) as Control, Vector2(float(col["x"]), y0),
+				Vector2(float(col["w"]), 44.0))
+		return true
+	if kind == "player_row":
+		var pick := holder.get_node("Pick") as CustomClubSquadRow
+		place(pick, Vector2(0.0, y0), Vector2(wide, 44.0))
+		pick.lay(wide)
+		return true
+	if kind == "inspector_bar":
+		var close := holder.get_node("Close") as Control
+		var title := holder.get_node("Title") as Control
+		var mobile := bool(holder.get_meta("mobile", false))
+		var want := close.get_combined_minimum_size().x
+		var close_w: float = clampf(maxf(want, 152.0 if mobile else 96.0),
+			44.0, maxf(wide * (0.58 if mobile else 0.4), 44.0))
+		if mobile:
+			place(close, Vector2(0.0, y0), Vector2(close_w, 44.0))
+			place(title, Vector2(close_w + 8.0, y0),
+				Vector2(maxf(wide - close_w - 8.0, 1.0), 44.0))
+		else:
+			place(title, Vector2(0.0, y0), Vector2(maxf(wide - close_w - 8.0, 1.0), 44.0))
+			place(close, Vector2(wide - close_w, y0), Vector2(close_w, 44.0))
 		return true
 	return false
 

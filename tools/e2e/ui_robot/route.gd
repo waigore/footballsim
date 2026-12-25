@@ -420,6 +420,12 @@ func _run_shell() -> bool:
 			await _click_door_by_id("step:1")
 			await _click_door_by_id("step:4")
 			await _audit_current_surface()
+			if await _click_door_by_id("player:0"):
+				await _audit_current_surface()
+				await _click_door_by_id("act:close")
+			elif await _click_door_by_id("act:add"):
+				await _audit_current_surface()
+				await _click_door_by_id("act:close")
 			await _click_door_by_id("save")
 			await _click_door_by_id("back")
 		await _audit_current_surface()
