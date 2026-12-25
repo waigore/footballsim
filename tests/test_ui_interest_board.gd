@@ -222,6 +222,35 @@ func test_the_empty_shortlist_speaks_the_verb_its_pointer_owns() -> void:
 		LeagueInterestSheet.empty_note(true), "the phone note did not use the long-press copy")
 
 
+func test_the_board_renders_the_league_picker_and_its_popover() -> void:
+	var england := load("res://assets/icons/flags/gb-eng.svg") as Texture2D
+	var items := [
+		{"id": "setup:picker", "kind": "floor", "label": "England · Premier League",
+			"flag": england, "disabled": false,
+			"open": true, "rect": Rect2(24.0, 40.0, 240.0, 34.0)},
+		{"id": "setup:list", "kind": "floor_list",
+			"entries": [
+				{"label": "England", "heading": true, "flag": england},
+				{"label": "Premier League", "id": "PL", "indent": 14.0}],
+			"chosen": 1, "marked": 1, "visible_cap": 10, "touch": false,
+			"rect": Rect2(24.0, 78.0, 240.0, 70.0)},
+	]
+	sheet.strip.size = DESKTOP
+	sheet.strip.settle(items, false)
+	var selects := _shown(sheet.strip._selects)
+	assert_eq(selects.size(), 1, "the board drew no league select")
+	var select = selects[0]
+	assert_eq(select.value(), "England · Premier League", "the select lost its copy")
+	assert_true((select.get_node("Row/Flag") as TextureRect).visible, "the select lost its flag")
+	var list = sheet.strip.pick_list()
+	assert_not_null(list, "the board drew no open league list")
+	assert_eq(list.visible_rows(), 2, "the board list lost its rows")
+	assert_true((list.get_node("ScrollBar") as ColorRect).visible == false,
+		"a fitting board list drew a scroll bar")
+	sheet.strip.settle([], false)
+	assert_null(sheet.strip.pick_list(), "an empty board kept its league list")
+
+
 func test_the_overlays_paint_nothing_by_hand() -> void:
 	for path in ["res://scripts/ui/interest_layer.gd", "res://scripts/ui/interest_menu.gd",
 			"res://scripts/ui/date_overlay.gd", "res://scripts/ui/date_hints.gd",
