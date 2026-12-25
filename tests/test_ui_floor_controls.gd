@@ -201,6 +201,85 @@ func test_the_list_answers_its_rect_without_a_window_probe() -> void:
 	list.queue_free()
 
 
+func test_the_list_accepts_an_opt_in_row_cap_and_shows_its_scroll_bar() -> void:
+	var list := _list()
+	list.visible_cap = 10
+	var labels: Array = []
+	for i in range(14):
+		labels.append(str(i))
+	list.set_options(labels, 0)
+	assert_eq(list.visible_rows(), 10, "the opt-in cap did not raise the visible rows")
+	list.settle(Rect2(24.0, 40.0, 240.0, list.list_height()))
+	assert_eq(list.items().size(), 10, "the list painted past its opt-in cap")
+	assert_true((list.get_node("ScrollBar") as ColorRect).visible,
+		"an overflowing list hid its scroll indicator")
+	list.visible_cap = FloorList.VISIBLE_CAP
+	list.set_options(["0", "1"], 0)
+	list.settle(Rect2(24.0, 40.0, 240.0, list.list_height()))
+	assert_false((list.get_node("ScrollBar") as ColorRect).visible,
+		"a fitting list painted a scroll indicator")
+	list.queue_free()
+
+
+func test_heading_rows_carry_a_flag_and_cannot_be_selected() -> void:
+	var list := _list()
+	var england := load("res://assets/icons/flags/gb-eng.svg") as Texture2D
+	var spain := load("res://assets/icons/flags/es.svg") as Texture2D
+	var entries := [
+		{"label": "England", "heading": true, "flag": england},
+		{"label": "Premier League", "id": "PL", "indent": 14.0},
+		{"label": "Spain", "heading": true, "flag": spain},
+		{"label": "La Liga", "id": "LL", "indent": 14.0},
+	]
+	list.set_options(entries, 1)
+	list.settle(Rect2(24.0, 40.0, 240.0, list.list_height()))
+	assert_false(list.is_selectable(0), "a heading read as selectable")
+	assert_true(list.is_selectable(1), "a league read as a heading")
+	assert_false(list.pick(0), "the list picked a heading")
+	assert_true(list.pick(3), "the list refused a league")
+	list.mark_first()
+	assert_eq(list.mark, 1, "Home landed on a heading")
+	list.move_mark(1)
+	assert_eq(list.mark, 3, "Down did not skip the next nation heading")
+	list.move_mark(-1)
+	assert_eq(list.mark, 1, "Up did not skip the nation heading")
+	list.mark_last()
+	assert_eq(list.mark, 3, "End did not reach the last league")
+	var heading := list.get_node("Option0") as FloorOptionRow
+	assert_true((heading.get_node("Flag") as TextureRect).visible, "a heading hid its flag")
+	assert_false((heading.get_node("Mark") as ColorRect).visible, "a heading lit a mark bar")
+	assert_eq((heading.get_node("Text") as Label).get_theme_color("font_color"),
+		UiTheme.color(&"dim"), "a heading stopped reading muted")
+	var league := list.get_node("Option1") as FloorOptionRow
+	assert_eq((league.get_node("Text") as Label).position.x,
+		FloorOptionRow.MARK_W + 8.0 + 14.0, "an indented league left its indent")
+	list.queue_free()
+
+
+func test_the_select_can_lead_with_a_flag() -> void:
+	var select := _select()
+	var england := load("res://assets/icons/flags/gb-eng.svg") as Texture2D
+	select.set_options(["England · Premier League"], 0, england)
+	select.settle(Rect2(24.0, 40.0, 240.0, FloorSelect.HEIGHT))
+	var flag := select.get_node("Row/Flag") as TextureRect
+	assert_true(flag.visible, "the flagged select hid its flag")
+	assert_eq(flag.texture, england, "the flagged select drew another flag")
+	assert_eq(select.value(), "England · Premier League", "the flagged select lost its copy")
+	select.set_options(["Other · Custom"], 0, null)
+	assert_false(flag.visible, "a flagless select kept its flag")
+	select.queue_free()
+
+
+func test_the_picker_placement_clamps_below_its_anchor() -> void:
+	var anchor := Rect2(24.0, 100.0, 240.0, 34.0)
+	var rows := FloorListMetrics.cap_below(anchor, Vector2(913, 411), 411.0, 80, true, 7)
+	assert_lte(rows, 7, "the touch picker exceeded its cap")
+	var rect := FloorListMetrics.place_below(anchor, Vector2(913, 411), 411.0, 80, true, 7, rows)
+	assert_gte(rect.position.y, anchor.end.y, "the picker list opened above its anchor")
+	assert_lte(rect.end.y, 411.0 - FloorList.EDGE_INSET + 0.01,
+		"the picker list ran past the fold")
+
+
 func test_the_tick_keeps_its_label_tick_and_reason_when_disabled() -> void:
 	var tick := TickButton.new()
 	add_child(tick)
