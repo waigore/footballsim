@@ -543,3 +543,264 @@ func test_the_editor_form_leaves_one_exact_gap_below_its_last_row() -> void:
 		"a fitting editor form added trailing pad")
 	assert_eq(form.max_scroll(), 0.0, "a fitting editor form started scrolling")
 	form.free()
+
+
+func _row(path: String) -> Dictionary:
+	for raw in shell.wizard.form.rows:
+		var row: Dictionary = raw
+		if str(row.get("path", "")) == path:
+			return row
+	return {}
+
+
+func _info(label: String) -> String:
+	for raw in shell.wizard.form.rows:
+		var row: Dictionary = raw
+		if str(row.get("kind", "")) == "info" and str(row.get("label", "")) == label:
+			return str(row.get("value", ""))
+	return ""
+
+
+func _field_text(path: String) -> String:
+	var panel: Control = shell.wizard.form.doors.get("edit:" + path, null)
+	if panel == null:
+		return ""
+	var value := panel.get_node_or_null("Value") as Label
+	return value.text if value != null else ""
+
+
+func _assert_cycle(draft: CustomClubDraft, path: String, start: String, forward: String,
+		at_forward: String, backward: String) -> void:
+	draft.write(path, start)
+	shell.wizard_flow.refresh()
+	_tap("next:" + path)
+	assert_eq(str(draft.read(path)), forward, "%s did not cycle forward from %s" % [path, start])
+	draft.write(path, at_forward)
+	shell.wizard_flow.refresh()
+	_tap("prev:" + path)
+	assert_eq(str(draft.read(path)), backward,
+		"%s did not cycle back from %s" % [path, at_forward])
+
+
+func test_nation_fields_show_full_name_and_code_with_fallbacks() -> void:
+	var draft := _edit()
+	assert_eq(str(_row("identity/nation").get("value", "")), "England (ENG)", "step 1 label")
+	draft.write("identity/nation", "BIH")
+	shell.wizard_flow.refresh()
+	assert_eq(str(_row("identity/nation").get("value", "")), "Bosnia and Herzegovina (BIH)",
+		"step 1 BIH label")
+	_tap("step:6")
+	draft.write("manager/nation", "BIH")
+	shell.wizard_flow.refresh()
+	assert_eq(str(_row("manager/nation").get("value", "")), "Bosnia and Herzegovina (BIH)",
+		"step 6 BIH label")
+	_tap("step:4")
+	_tap("player:0")
+	assert_eq(str(_row("players/0/nationality").get("value", "")), "England (ENG)",
+		"step 8 England label")
+	draft.write("players/0/nationality", "england")
+	shell.wizard_flow.refresh()
+	assert_eq(str(_row("players/0/nationality").get("value", "")), "England (ENG)",
+		"step 8 lowercase label")
+	_tap("step:8")
+	assert_eq(_info("Nation"), "Bosnia and Herzegovina (BIH)", "step 9 label")
+	assert_eq(MarketNationalities.label("Germany"), "Germany (GER)", "known name label")
+	assert_eq(MarketNationalities.label("ger"), "Germany (GER)", "lowercase code label")
+	assert_eq(MarketNationalities.label(""), "Stateless", "blank label")
+	assert_eq(MarketNationalities.label("   "), "Stateless", "spaces label")
+	assert_eq(MarketNationalities.label("Stateless"), "Stateless", "Stateless label")
+	assert_eq(MarketNationalities.label("Atlantis"), "Atlantis", "unknown label")
+	assert_eq(MarketNationalities.label(" BI "), "BI", "partial code label")
+	for text in ["", "Disputed", "Atlantis"]:
+		assert_false(MarketNationalities.label(text).ends_with(" ()"),
+			"empty brackets for %s" % text)
+	_tap("step:0")
+	draft.write("identity/nation", "")
+	shell.wizard_flow.refresh()
+	assert_eq(str(_row("identity/nation").get("value", "")), "Stateless", "blank nation row")
+	draft.write("identity/nation", "Atlantis")
+	shell.wizard_flow.refresh()
+	assert_eq(str(_row("identity/nation").get("value", "")), "Atlantis", "unknown nation row")
+	draft.write("identity/nation", "BI")
+	shell.wizard_flow.refresh()
+	assert_eq(str(_row("identity/nation").get("value", "")), "BI", "partial nation row")
+
+
+func test_nation_pickers_list_and_cycle_in_full_name_order() -> void:
+	var codes: Array = CustomClubSteps.nation_codes()
+	assert_eq(str(codes[0]), "AFG", "club nation list did not start at Afghanistan")
+	assert_eq(str(codes[codes.size() - 1]), "ZIM", "club nation list did not end at Zimbabwe")
+	assert_eq(codes.find("GHA"), codes.find("GER") + 1, "Germany did not precede Ghana")
+	assert_false(codes.has(""), "Stateless was offered for club nation")
+	var names: Array = CustomClubSquadRows.nationalities()
+	assert_eq(str(names[0]), "Afghanistan", "player list did not start at Afghanistan")
+	assert_eq(str(names[names.size() - 1]), "Zimbabwe", "player list did not end at Zimbabwe")
+	assert_eq(names.find("Ghana"), names.find("Germany") + 1, "Germany did not precede Ghana")
+	assert_eq(names.find("Stateless"), names.find("St Lucia") + 1, "Stateless left its place")
+	assert_eq(names.find("Sudan"), names.find("Stateless") + 1, "Stateless left its place")
+	var draft := _edit()
+	_assert_cycle(draft, "identity/nation", "GER", "GHA", "GHA", "GER")
+	_assert_cycle(draft, "identity/nation", "ZIM", "AFG", "AFG", "ZIM")
+	_assert_cycle(draft, "identity/nation", "BI", "AFG", "AFG", "ZIM")
+	_tap("step:6")
+	_assert_cycle(draft, "manager/nation", "GER", "GHA", "GHA", "GER")
+	_tap("step:4")
+	_tap("player:0")
+	_assert_cycle(draft, "players/0/nationality", "Germany", "Ghana", "Ghana", "Germany")
+	_assert_cycle(draft, "players/0/nationality", "Zimbabwe", "Afghanistan", "Afghanistan",
+		"Zimbabwe")
+
+
+func test_nation_focus_shows_the_raw_value_until_blur() -> void:
+	var draft := _edit()
+	_tap("edit:identity/nation")
+	assert_eq(draft.focus, "identity/nation", "nation field did not focus")
+	assert_eq(str(_row("identity/nation").get("value", "")), "ENG", "focused row showed label")
+	assert_eq(_field_text("identity/nation"), "ENG▏",
+		"focused field missed the raw value or cursor")
+	_type("x")
+	assert_eq(str(draft.read("identity/nation")), "ENGX", "typing did not edit the raw value")
+	assert_eq(_field_text("identity/nation"), "ENGX▏", "typing did not show the raw value")
+	_key(KEY_BACKSPACE)
+	assert_eq(str(draft.read("identity/nation")), "ENG", "backspace did not edit the raw value")
+	_key(KEY_ENTER)
+	assert_eq(draft.focus, "", "Enter did not blur")
+	assert_eq(str(_row("identity/nation").get("value", "")), "England (ENG)",
+		"Enter did not restore the label")
+	assert_eq(_field_text("identity/nation"), "England (ENG)", "field did not restore the label")
+	for blur in [KEY_ESCAPE, KEY_TAB]:
+		_tap("edit:identity/nation")
+		_key(blur)
+		assert_eq(draft.focus, "", "key %d did not blur" % blur)
+		assert_eq(str(_row("identity/nation").get("value", "")), "England (ENG)",
+			"key %d did not restore the label" % blur)
+	_tap("edit:identity/nation")
+	_tap("edit:identity/nation")
+	assert_eq(draft.focus, "", "a second tap did not blur")
+	assert_eq(str(_row("identity/nation").get("value", "")), "England (ENG)",
+		"second tap did not restore the label")
+	_tap("edit:identity/nation")
+	_tap("step:1")
+	assert_eq(draft.focus, "", "stepping away did not blur")
+	_tap("step:0")
+	_tap("edit:identity/nation")
+	_tap("next:identity/nation")
+	assert_eq(draft.focus, "", "next did not blur")
+	assert_eq(str(draft.read("identity/nation")), "EQG", "next did not cycle from England")
+	assert_eq(str(_row("identity/nation").get("value", "")), "Equatorial Guinea (EQG)",
+		"next did not show the label")
+	_tap("edit:identity/nation")
+	_tap("prev:identity/nation")
+	assert_eq(draft.focus, "", "prev did not blur")
+	assert_eq(str(draft.read("identity/nation")), "ENG", "prev did not cycle back to England")
+	assert_eq(str(_row("identity/nation").get("value", "")), "England (ENG)",
+		"prev did not show the label")
+	_tap("step:6")
+	_tap("edit:manager/nation")
+	assert_eq(str(_row("manager/nation").get("value", "")), "ENG", "manager focus showed label")
+	_type("x")
+	assert_eq(str(draft.read("manager/nation")), "ENGX", "manager typing did not edit raw value")
+	_key(KEY_BACKSPACE)
+	_key(KEY_ENTER)
+	assert_eq(str(_row("manager/nation").get("value", "")), "England (ENG)",
+		"manager blur did not restore the label")
+	_tap("step:4")
+	_tap("player:0")
+	_tap("edit:players/0/nationality")
+	assert_eq(str(_row("players/0/nationality").get("value", "")), "England",
+		"player focus showed label")
+	assert_eq(_field_text("players/0/nationality"), "England▏",
+		"player focus missed the raw value or cursor")
+	_type("x")
+	assert_eq(str(draft.read("players/0/nationality")), "Englandx",
+		"player typing changed case or value")
+	_key(KEY_BACKSPACE)
+	_key(KEY_ENTER)
+	assert_eq(str(_row("players/0/nationality").get("value", "")), "England (ENG)",
+		"player blur did not restore the label")
+
+
+func test_nation_edits_keep_saved_json_codes_and_names() -> void:
+	var draft := _edit()
+	draft.write("identity/nation", "BIH")
+	draft.write("manager/nation", "GER")
+	draft.write("players/0/nationality", "England")
+	shell.wizard_flow.refresh()
+	assert_true(bool(draft.check()["ok"]), str(draft.check()["errors"]))
+	_tap("save")
+	var stored := CustomClubStore.read(str(example["id"]))
+	assert_true(bool(stored.get("ok", false)), "the club did not save")
+	var club: Dictionary = stored["club"]
+	assert_eq(str(club["identity"]["nation"]), "BIH", "identity nation was not a raw code")
+	assert_eq(str(club["manager"]["nation"]), "GER", "manager nation was not a raw code")
+	assert_eq(str(club["players"][0]["nationality"]), "England", "player nationality changed")
+	draft.write("identity/nation", "GER")
+	shell.wizard_flow.refresh()
+	_tap("edit:identity/nation")
+	_tap("next:identity/nation")
+	_tap("save")
+	stored = CustomClubStore.read(str(example["id"]))
+	club = stored["club"]
+	assert_eq(str(club["identity"]["nation"]), "GHA", "the cycle wrote a display string")
+	for value in [club["identity"]["nation"], club["manager"]["nation"],
+			club["players"][0]["nationality"]]:
+		assert_false(str(value).contains("("), "a display suffix was stored")
+
+
+func _assert_nation_row(path: String, expected: String) -> void:
+	var form: CustomClubForm = shell.wizard.form
+	assert_eq(str(_row(path).get("value", "")), expected, "wrong nation label for %s" % path)
+	var field: Control = form.doors.get("edit:" + path, null)
+	var less: Control = form.doors.get("prev:" + path, null)
+	var more: Control = form.doors.get("next:" + path, null)
+	assert_true(field != null and less != null and more != null,
+		"missing nation controls for %s" % path)
+	if field == null or less == null or more == null:
+		return
+	assert_gte(less.size.y, 44.0, "%s left button is under 44 tall" % path)
+	assert_gte(less.size.x, 44.0, "%s left button is under 44 wide" % path)
+	assert_gte(more.size.y, 44.0, "%s right button is under 44 tall" % path)
+	assert_gte(more.size.x, 44.0, "%s right button is under 44 wide" % path)
+	assert_gte(field.position.x, less.position.x + less.size.x - 0.5,
+		"%s field overlaps the left button" % path)
+	assert_lte(field.position.x + field.size.x, more.position.x + 0.5,
+		"%s field overlaps the right button" % path)
+	assert_lte(field.position.x + field.size.x, form.size.x + 0.5,
+		"%s field runs past the form" % path)
+	var value := field.get_node_or_null("Value") as Label
+	assert_true(value != null, "no value label for %s" % path)
+	if value != null:
+		assert_eq(value.text, expected, "%s value label lost the full name" % path)
+		assert_true(value.text_overrun_behavior == TextServer.OVERRUN_TRIM_ELLIPSIS,
+			"the nation value does not trim with an ellipsis")
+		assert_lte(value.size.x, field.size.x + 0.5, "the value label overflows its field")
+
+
+func test_nation_rows_fit_and_keep_44_unit_controls() -> void:
+	shell.ui_scale = 1.0
+	shell.touch = false
+	shell.size = DESK
+	var draft := _edit()
+	draft.write("identity/nation", "BIH")
+	shell.wizard_flow.refresh()
+	_assert_nation_row("identity/nation", "Bosnia and Herzegovina (BIH)")
+	shell.wizard_flow.discard()
+	shell.touch = true
+	for vp in PHONES:
+		shell.size = vp
+		draft = _edit()
+		draft.write("identity/nation", "BIH")
+		shell.wizard_flow.refresh()
+		_assert_nation_row("identity/nation", "Bosnia and Herzegovina (BIH)")
+		CustomClubActions.go(draft, 6)
+		shell.wizard_flow.refresh()
+		draft.write("manager/nation", "BIH")
+		shell.wizard_flow.refresh()
+		_assert_nation_row("manager/nation", "Bosnia and Herzegovina (BIH)")
+		CustomClubActions.go(draft, 4)
+		draft.player = 0
+		shell.wizard_flow.refresh()
+		_assert_nation_row("players/0/nationality", "England (ENG)")
+		shell.wizard_flow.discard()
+	shell.touch = false
+	shell.size = DESK
