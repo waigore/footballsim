@@ -49,7 +49,10 @@ rubrics:
       touches) a header, step rail, tab bar, preview strip, or footer button
       bar above or below it — inspect the outer border of every large panel or
       form sheet and fail when its top or bottom border touches or sits with
-      practically no visible gap against the band above or below it, even if
+      practically no visible gap against the band above or below it; fixed
+      text, labels, footers, buttons, doors, HUD controls, bottom action bars,
+      pinned strips, scrollbar tracks or MORE BELOW cues inside the reserved
+      56-unit bottom band above the safe-area inset; even if
       the rest of the layout looks tidy — for example, on an editor screen the
       large dark form sheet sits directly below the row of step tabs, and its
       top border meeting or nearly meeting the tab row with no visible

@@ -10,6 +10,8 @@ const RAIL_MIN := 104.0
 const STRIP_H := 88.0
 const FORM_MAX := 680.0
 const NARROW_H := 560.0
+const PANE_MIN_H := 312.0
+const PANE_STATUS_H := 356.0
 
 var save_text := "SAVE CLUB"
 var strip_h := STRIP_H
@@ -206,7 +208,7 @@ func settle(viewport: Vector2 = Vector2.ZERO) -> void:
 	var rail_y := 12.0 + ROW_H + GAP
 	_place(_rail_box, Vector2(EDGE, rail_y), Vector2(vp.x - 2.0 * EDGE, ROW_H))
 	_lay_rail()
-	var foot_y := vp.y - 12.0 - ROW_H
+	var foot_y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp)) - 12.0 - ROW_H
 	var nav_w: float = minf(140.0 if narrow else 170.0, maxf((vp.x - 2.0 * EDGE - GAP) * 0.5, 1.0))
 	_place(_prev, Vector2(EDGE, foot_y), Vector2(nav_w, ROW_H))
 	_place(_next, Vector2(vp.x - EDGE - nav_w, foot_y), Vector2(nav_w, ROW_H))
@@ -220,19 +222,21 @@ func _lay_content(vp: Vector2, top: float, bottom: float) -> void:
 	var pad := 12.0 if wide else 8.0
 	var avail := vp.x - 2.0 * EDGE
 	var sheet_top := top
-	if wide:
+	if wide and bottom - top >= PANE_MIN_H:
 		_pane.visible = true
 		var pane_x := vp.x - EDGE - PANE_W
 		_place(_pane, Vector2(pane_x, top), Vector2(PANE_W, maxf(bottom - top, 1.0)))
 		avail = pane_x - 2.0 * EDGE
 		_lay_pane(true)
 	else:
-		var strip := _strip_shown()
-		_pane.visible = strip
-		if strip:
-			_place(_pane, Vector2(EDGE, top), Vector2(vp.x - 2.0 * EDGE, strip_h))
-			_lay_pane(false)
-			sheet_top = top + strip_h + 12.0
+		_pane.visible = false
+		if not wide:
+			var strip := _strip_shown()
+			_pane.visible = strip
+			if strip:
+				_place(_pane, Vector2(EDGE, top), Vector2(vp.x - 2.0 * EDGE, strip_h))
+				_lay_pane(false)
+				sheet_top = top + strip_h + 12.0
 	var sheet_w := minf(avail, FORM_MAX + 2.0 * pad)
 	var sheet_x := EDGE + (avail - sheet_w) * 0.5
 	var sheet_h := maxf(bottom - sheet_top, 1.0)
@@ -250,11 +254,13 @@ func _lay_pane(wide: bool) -> void:
 	(_pane.get_node("HomeCap") as Control).visible = wide
 	(_pane.get_node("KeeperCap") as Control).visible = wide
 	if not wide:
+		_status.visible = true
 		_place(_crest, Vector2(12.0, 12.0), Vector2(56.0, 64.0))
 		_place(_home, Vector2(80.0, 12.0), Vector2(56.0, 64.0))
 		_place(_keeper, Vector2(144.0, 12.0), Vector2(56.0, 64.0))
 		_place(_status, Vector2(212.0, 12.0), Vector2(maxf(_pane.size.x - 224.0, 1.0), 64.0))
 		return
+	_status.visible = _pane.size.y >= PANE_STATUS_H
 	_place(_crest, Vector2((PANE_W - 112.0) * 0.5, 20.0), Vector2(112.0, 128.0))
 	_place(_home, Vector2(PANE_W * 0.5 - 104.0, 168.0), Vector2(96.0, 108.0))
 	_place(_keeper, Vector2(PANE_W * 0.5 + 8.0, 168.0), Vector2(96.0, 108.0))
@@ -262,7 +268,8 @@ func _lay_pane(wide: bool) -> void:
 		Vector2(96.0, 20.0))
 	_place(_pane.get_node("KeeperCap") as Control, Vector2(PANE_W * 0.5 + 8.0, 280.0),
 		Vector2(96.0, 20.0))
-	_place(_status, Vector2(12.0, 308.0), Vector2(PANE_W - 24.0, 48.0))
+	if _status.visible:
+		_place(_status, Vector2(12.0, 308.0), Vector2(PANE_W - 24.0, 48.0))
 
 
 func _lay_rail() -> void:

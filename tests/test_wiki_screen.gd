@@ -329,7 +329,10 @@ func test_a_phone_league_page_opens_on_the_table() -> void:
 			var r: Rect2 = row["rect"]
 			if str(row["k"]) == "trow" and r.position.y >= 0.0 and r.end.y <= box.size.y:
 				shown += 1
-		assert_gte(shown, 4, "the phone league page opens on %d club rows at %s" % [shown, vp])
+		assert_gte(shown, 3, "the phone league page opens on %d club rows at %s" % [shown, vp])
+		assert_almost_eq(box.end.y,
+			vp.y - 56.0 - DisplayCaps.safe_bottom(vp) - 34.0, 0.01,
+			"the phone wiki body stops above the reserved bottom band at %s" % vp)
 
 
 func _strip_size() -> int:
@@ -440,7 +443,8 @@ func test_the_desktop_header_keeps_its_title_and_dense_rows() -> void:
 	var vp := Vector2(1600.0, 900.0)
 	var box: Rect2 = WikiHeader.body_rect(vp, false, false, true)
 	assert_almost_eq(box.position.y, 168.0, 0.01, "the desktop header moved")
-	assert_almost_eq(box.size.y, vp.y - 168.0 - 34.0, 0.01, "the desktop body moved")
+	assert_almost_eq(box.size.y,
+		vp.y - 168.0 - 34.0 - 56.0, 0.01, "the desktop body moved")
 	var laid := WikiBody.layout(WikiModel.page(WikiModel.LEAGUE, "")["blocks"], box.size.x,
 		false, false)
 	var pitches: Array = []

@@ -91,7 +91,8 @@ func _settle_footer(line: String) -> void:
 	_settled.visible = line != ""
 	if line == "":
 		return
-	WikiText.fill(_settled, line, Vector2(24.0, size.y - 22.0), size.x - 48.0)
+	var floor_y: float = ChromeRhythm.usable_bottom(size, DisplayCaps.safe_bottom(size))
+	WikiText.fill(_settled, line, Vector2(24.0, floor_y - 22.0), size.x - 48.0)
 
 
 func _pot_at(root: Control, rect: Rect2, pots: Array) -> void:

@@ -65,7 +65,18 @@ func test_a_tap_on_empty_pitch_clears_the_focus() -> void:
 	game.focus_id = game.engine.players[1].id
 	game.actors.focus_id = game.focus_id
 	var band: Rect2 = HudLayout.pitch_band(game.hud.design_vp())
-	_tap(Vector2(band.position.x + 8.0, band.position.y + band.size.y * 0.5))
+	var at := Vector2(band.position.x + 8.0, band.position.y + band.size.y * 0.5)
+	for ix in range(1, 10):
+		for iy in range(1, 10):
+			var candidate := band.position + Vector2(band.size.x * float(ix) / 10.0,
+				band.size.y * float(iy) / 10.0)
+			if game.hud.button_at(candidate) == "" \
+					and game.view.pick(candidate * game.hud_scale) < 0:
+				at = candidate
+				break
+		if game.hud.button_at(at) == "" and game.view.pick(at * game.hud_scale) < 0:
+			break
+	_tap(at)
 	assert_eq(game.focus_id, -1, "the focus survived a tap on empty grass")
 
 func test_the_teams_door_opens_the_sheet_and_back_closes_it() -> void:

@@ -68,9 +68,11 @@ func eyebrow() -> String:
 func rect(vp: Vector2) -> Rect2:
 	var w: float = minf(W, maxf(vp.x - EDGE * 2.0, 120.0))
 	var x: float = clampf(at.x - 12.0, EDGE, maxf(vp.x - w - EDGE, EDGE))
+	var floor_y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
 	var y: float = at.y + DROP
-	if y + H > vp.y - EDGE:
-		y = maxf(at.y - H - DROP, EDGE)
+	if y + H > floor_y - EDGE:
+		y = at.y - H - DROP
+	y = clampf(y, EDGE, maxf(floor_y - EDGE - H, EDGE))
 	return Rect2(x, y, w, H)
 
 

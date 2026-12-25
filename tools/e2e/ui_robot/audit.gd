@@ -451,11 +451,13 @@ static func check_scroll_surface(screen_id: String, locator: String, surface: Di
 				"scroll cue remained visible at the bottom of the panel"))
 		if surface.has("end_clear_v"):
 			var clear_v := float(surface.get("end_clear_v", 0.0))
-			if absf(clear_v - ChromeRhythm.SCROLL_END_PAD) > 0.5:
+			var reserve := float(surface.get("reserve", 0.0))
+			var expected_clear: float = ChromeRhythm.SCROLL_END_PAD + reserve
+			if absf(clear_v - expected_clear) > 0.5:
 				out.append(make_finding(
 					screen_id, "scroll_end_gap", locator,
 					"at maximum scroll the last item cleared the body edge by %.1f, expected %.1f"
-					% [clear_v, ChromeRhythm.SCROLL_END_PAD]))
+					% [clear_v, expected_clear]))
 	if overflow_h:
 		if not bool(surface.get("can_scroll_h", false)):
 			out.append(make_finding(
@@ -545,15 +547,18 @@ static func check_scroll_end_gap(screen_id: String, root_control: Control) -> Ar
 			var view := float(axis_data.get("view", 0.0))
 			var extent := float(axis_data.get("extent", 0.0))
 			var max_val := float(axis_data.get("max", 0.0))
+			var reserve := float(axis_data.get("reserve", 0.0))
 			if view <= 0.0:
 				continue
 			var locator := "%s:%s" % [body_name, axis]
-			if raw > view + 0.01:
+			var usable_view := maxf(view - reserve, 0.0)
+			var expected_pad: float = ChromeRhythm.SCROLL_END_PAD + reserve
+			if raw > usable_view + 0.01:
 				var gap := extent - raw
-				if absf(gap - ChromeRhythm.SCROLL_END_PAD) > 0.05:
+				if absf(gap - expected_pad) > 0.05:
 					out.append(make_finding(screen_id, "scroll_end_gap", locator,
 						"overflowing %s axis trailing extent is %.1f past raw %.1f, expected %.1f"
-						% [axis, gap, raw, ChromeRhythm.SCROLL_END_PAD]))
+						% [axis, gap, raw, expected_pad]))
 				var expected_max := maxf(0.0, extent - view)
 				if absf(max_val - expected_max) > 0.5:
 					out.append(make_finding(screen_id, "scroll_end_range", locator,
