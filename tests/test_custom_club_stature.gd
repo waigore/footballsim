@@ -39,6 +39,29 @@ func test_the_stature_table_matches_the_design() -> void:
 	assert_eq(CustomClubStature.label("giant"), "Giant")
 
 
+func test_stature_strength_defaults_stay_in_range_and_never_drop() -> void:
+	var last := CustomClubStature.MIN_STRENGTH - 1
+	for id in CustomClubStature.ids():
+		var target := CustomClubStature.strength(str(id))
+		assert_between(target, CustomClubStature.MIN_STRENGTH,
+			CustomClubStature.MAX_STRENGTH, str(id))
+		assert_gte(target, last, "strength dropped at %s" % str(id))
+		last = target
+	var original := CustomClubStature.doc().duplicate(true)
+	var broken: Dictionary = original.duplicate(true)
+	for row in broken["levels"]:
+		if str((row as Dictionary).get("id", "")) == "contender":
+			(row as Dictionary)["strength"] = 60
+	CustomClubStature.install(broken)
+	var report := LeagueSetupConstraints.scan("custom_club",
+		{"stature_cases": [_case(CustomClubDefaults.build("Broken Strength", "giant"))],
+			"capacity_range": SPAN})
+	CustomClubStature.install(original)
+	assert_true(_ids(report).has("C-SETUP-07"), str(report.get("breaches", [])))
+	assert_true(str(report.get("breaches", [])).contains("strength default drops"),
+		str(report.get("breaches", [])))
+
+
 func test_computed_finances_follow_the_market_formulas() -> void:
 	var got := CustomClubStature.computed("contender", 45000, "PL", 20)
 	var anchor := MarketWages.revenue_anchor({"capacity": 45000, "competition_id": "PL"})

@@ -418,7 +418,7 @@ func _run_shell() -> bool:
 		if await _click_door_by_id("new"):
 			await _audit_current_surface()
 			await _click_door_by_id("step:1")
-			await _click_door_by_id("step:7")
+			await _click_door_by_id("step:4")
 			await _audit_current_surface()
 			await _click_door_by_id("save")
 			await _click_door_by_id("back")

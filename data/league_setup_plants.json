@@ -491,6 +491,57 @@
       }
     },
     {
+      "name": "a_contender_strength_below_the_established_default",
+      "expected": [
+        "C-SETUP-07"
+      ],
+      "scope": "custom_club",
+      "overrides": {
+        "statures": [
+          {
+            "id": "minnow",
+            "label": "Minnow",
+            "capacity": 6000,
+            "strength": 62,
+            "academy": 1,
+            "revenue_scale": 0.65
+          },
+          {
+            "id": "modest",
+            "label": "Modest",
+            "capacity": 15000,
+            "strength": 68,
+            "academy": 2,
+            "revenue_scale": 0.85
+          },
+          {
+            "id": "established",
+            "label": "Established",
+            "capacity": 28000,
+            "strength": 74,
+            "academy": 3,
+            "revenue_scale": 1.0
+          },
+          {
+            "id": "contender",
+            "label": "Contender",
+            "capacity": 45000,
+            "strength": 70,
+            "academy": 4,
+            "revenue_scale": 1.15
+          },
+          {
+            "id": "giant",
+            "label": "Giant",
+            "capacity": 65000,
+            "strength": 85,
+            "academy": 5,
+            "revenue_scale": 1.35
+          }
+        ]
+      }
+    },
+    {
       "name": "a_minnow_stature_smaller_than_every_seeded_club",
       "expected": [
         "C-SETUP-07"
