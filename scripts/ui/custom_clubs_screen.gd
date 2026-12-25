@@ -32,6 +32,20 @@ var _new: DoorButton = null
 var _title: Label = null
 var _body: Control = null
 var _content_h := 0.0
+
+var content_height: float:
+	get:
+		return ChromeRhythm.scroll_extent(_content_h, _body.size.y)
+
+var scroll_metrics: Dictionary:
+	get:
+		return {
+			"name": str(name),
+			"axes": {
+				"v": {"raw": _content_h, "view": _body.size.y,
+					"extent": content_height, "max": max_scroll()},
+			},
+		}
 var _hover := ""
 var _closed := true
 
@@ -200,26 +214,33 @@ func _fit_title(px: int) -> bool:
 func _lay_body(wide: float) -> void:
 	var x := (size.x - wide) * 0.5
 	var y := 0.0
+	var bottom := 0.0
 	for child in _body.get_children():
 		var node := child as Control
 		node.set_meta("rest_y", y)
 		node.position = Vector2(x, y)
+		var step := GAP
 		if node.name.begins_with("Card_"):
 			node.size = Vector2(wide, CARD_H)
 			_lay_card(node, wide)
-			y += CARD_H + GAP
+			bottom = maxf(bottom, y + CARD_H)
+			step = CARD_H + GAP
 		elif node.name.begins_with("Bad_"):
 			node.size = Vector2(wide, BAD_H)
 			_lay_bad(node, wide)
-			y += BAD_H + GAP
+			bottom = maxf(bottom, y + BAD_H)
+			step = BAD_H + GAP
 		elif node is DoorButton:
 			node.size = Vector2(minf(wide, 300.0), ROW_H)
 			node.position.x = (size.x - node.size.x) * 0.5
-			y += ROW_H + GAP * 2.0
+			bottom = maxf(bottom, y + ROW_H)
+			step = ROW_H + GAP * 2.0
 		else:
 			node.size = Vector2(wide, 32.0)
-			y += 32.0 + GAP * 0.5
-	_content_h = y + GAP
+			bottom = maxf(bottom, y + 32.0)
+			step = 32.0 + GAP * 0.5
+		y += step
+	_content_h = bottom
 
 
 func _lay_card(card: Control, wide: float) -> void:
@@ -264,7 +285,7 @@ static func _doors_in(node: Node) -> Array:
 
 
 func max_scroll() -> float:
-	return maxf(_content_h - _body.size.y, 0.0)
+	return maxf(content_height - _body.size.y, 0.0)
 
 
 func scroll_by(dy: float) -> void:

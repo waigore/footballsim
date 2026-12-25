@@ -8,7 +8,6 @@ const TOP_PAD := 6.0
 const ROW_H := 16.0
 const CUP_ROW_H := 18.0
 const HERO_H := 52.0
-const BOTTOM_PAD := 8.0
 
 var club_zones: Array = []
 
@@ -49,7 +48,6 @@ func build(summary: Dictionary, sections: Array, cups: Array, continental: Array
 		page.build(stack, section, summary)
 	_tie(stack, summary)
 	LeaguePodiumHonours.new(self).build(stack, cups, continental, width)
-	stack.add_child(slot(BOTTOM_PAD))
 	var height := 0.0
 	for child in stack.get_children():
 		height += (child as Control).custom_minimum_size.y

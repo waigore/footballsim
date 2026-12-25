@@ -131,6 +131,41 @@ static func standalone_case() -> Dictionary:
 	return out
 
 
+static func zones_case() -> Dictionary:
+	var out := {"created": false, "error": ""}
+	var doc: Dictionary = example.duplicate(true)
+	doc["id"] = CustomClubSchema.new_uuid()
+	doc["identity"]["name"] = "Border Regional"
+	doc["identity"]["short"] = "Border Regional"
+	doc["identity"]["code"] = "BRG"
+	doc["link"] = {"mode": "standalone"}
+	doc["rules"]["promotion_places"] = 0
+	doc["rules"]["relegation_places"] = 0
+	doc["rules"]["zones"] = 2
+	doc["rules"]["zone_size"] = 3
+	for raw in doc["participants"]:
+		if raw is Dictionary and str((raw as Dictionary).get("kind", "")) == "existing_club":
+			(raw as Dictionary)["claim"] = false
+	var id := _write_doc(doc)
+	if id == "":
+		out["error"] = "the regional file did not write"
+		return out
+	var cid := CustomCompetitionInstall.internal_id(id)
+	var season = _create("Regional Custom", ["PL"], false, [], [], [id])
+	if season == null:
+		out["error"] = LeagueSave.last_error
+		return out
+	out["created"] = true
+	out["rows"] = int(PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM club_zone WHERE competition_id = ?;", [cid]).get("n", 0))
+	out["groups"] = ArgentinaSchedule.zones(cid).size()
+	out["fixtures"] = int(PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM league_fixture WHERE competition_id = ?;",
+		[cid]).get("n", 0))
+	season.close()
+	return out
+
+
 static func cups_case() -> Dictionary:
 	var out := {"created": false, "error": ""}
 	var cup := CustomCompetitionDefaults.blank("cup", 700, "England")

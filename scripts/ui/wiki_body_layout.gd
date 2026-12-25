@@ -54,7 +54,11 @@ static func build(blocks: Array, width: float, compact: bool = false,
 		y = _append_block(rows, block, width, compact, row_h, y)
 		y += COMPACT_GAP if compact else GAP
 		index += 1
-	return {"rows": rows, "height": y + (COMPACT_MARGIN if compact else MARGIN)}
+	var bottom := 0.0
+	for row in rows:
+		var rect: Rect2 = row["rect"]
+		bottom = maxf(bottom, rect.end.y)
+	return {"rows": rows, "height": bottom}
 
 
 static func _append_block(rows: Array, block: Dictionary, width: float,

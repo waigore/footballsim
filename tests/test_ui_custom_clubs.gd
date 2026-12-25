@@ -215,6 +215,32 @@ func test_a_long_list_scrolls_by_wheel_drag_and_keys() -> void:
 	assert_eq(screen.button_at(hidden), "", "a door hit outside the list body")
 
 
+func test_an_overflowing_list_leaves_one_exact_gap_and_a_fitting_list_does_not_scroll() -> void:
+	for i in range(8):
+		CustomClubStore.write(CustomClubDefaults.build("Club %d" % i, "modest", "ENG", i))
+	shell.size = Vector2(913, 411)
+	var screen := _open()
+	var last_bottom := 0.0
+	for child in screen._body.get_children():
+		var ctrl := child as Control
+		last_bottom = maxf(last_bottom, float(ctrl.get_meta("rest_y", 0.0)) + ctrl.size.y)
+	assert_gt(screen.max_scroll(), 0.0, "eight cards did not overflow a phone")
+	assert_almost_eq(screen._content_h, last_bottom, 0.01,
+		"the list content height is not the bottom of its last card")
+	assert_almost_eq(screen.content_height - screen._content_h, 24.0, 0.01,
+		"the overflowing list did not add one exact 24-unit gap")
+	screen.scroll_by(1.0e7)
+	assert_almost_eq(last_bottom - screen.scroll,
+		screen._body.size.y - 24.0, 0.01,
+		"the scrolled list did not end 24 units past its last card")
+	TestScratch.clear(folder)
+	CustomClubStore.write(example)
+	screen = _open()
+	assert_eq(screen.max_scroll(), 0.0, "a one-card list started scrolling")
+	assert_almost_eq(screen.content_height, screen._content_h, 0.01,
+		"a fitting list added trailing pad")
+
+
 func test_the_crest_bands_follow_the_pattern() -> void:
 	var box := Vector2(50, 60)
 	assert_eq(CustomClubCrest.bands("solid", box).size(), 0, "solid drew a band")

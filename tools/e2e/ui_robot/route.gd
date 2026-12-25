@@ -65,6 +65,7 @@ func _audit_current_surface() -> String:
 
 
 func _audit_scroll_if_overflowed(sid: String, surface: Dictionary) -> void:
+	_record(UiRobotAudit.check_scroll_end_gap(sid, surface.get("root", null)))
 	var ls = surface.get("league_screen", null)
 	var body = surface.get("league_body", null)
 	if body != null and body.can_scroll() and float(body.max_scroll()) > 8.0:
@@ -79,17 +80,20 @@ func _audit_scroll_if_overflowed(sid: String, surface: Dictionary) -> void:
 			await driver.wheel_design(pt, 4, true)
 		var after := float(body.scroll)
 		var moved := absf(after - before)
-		var cue_at_end := false
-		if wants_cue:
-			body.scroll_to(body.max_scroll())
-			await driver.frames(1)
-			cue_at_end = bool(cue_node.visible)
+		var metrics: Dictionary = body.get("scroll_metrics")
+		var vbar: Dictionary = (metrics.get("axes", {}) as Dictionary).get("v", {})
+		body.scroll_to(body.max_scroll())
+		await driver.frames(1)
+		var cue_at_end := bool(cue_node.visible) if wants_cue else false
+		var end_clear := float(vbar.get("view", 0.0)) \
+			- (float(vbar.get("raw", 0.0)) - float(body.scroll))
 		body.scroll_to(before)
 		await driver.frames(1)
 		var spec := {
 			"overflow_v": true,
 			"can_scroll_v": body.can_scroll(),
 			"moved_v": moved,
+			"end_clear_v": end_clear,
 		}
 		if wants_cue:
 			spec["cue_overflow"] = cue_overflow
@@ -146,10 +150,19 @@ func _audit_scroll_if_overflowed(sid: String, surface: Dictionary) -> void:
 			await driver.wheel_design(pt, 4, true)
 		var after := float(wbody.scroll)
 		var moved := absf(after - before)
+		var wmetrics: Dictionary = wbody.get("scroll_metrics")
+		var wbar: Dictionary = (wmetrics.get("axes", {}) as Dictionary).get("v", {})
+		wbody.scroll_to(wbody.max_scroll())
+		await driver.frames(1)
+		var wclear := float(wbar.get("view", 0.0)) \
+			- (float(wbar.get("raw", 0.0)) - float(wbody.scroll))
+		wbody.scroll_to(before)
+		await driver.frames(1)
 		_record(UiRobotAudit.check_scroll_surface(sid, "WikiBody", {
 			"overflow_v": true,
 			"can_scroll_v": true,
 			"moved_v": moved,
+			"end_clear_v": wclear,
 		}))
 
 

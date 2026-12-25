@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "issue": 2487,
+  "constant": "ChromeRhythm.SCROLL_END_PAD",
+  "helper": "ChromeRhythm.scroll_extent",
+  "bodies": [
+    {
+      "path": "scripts/ui/league_body.gd",
+      "why": "league season sheet body on every league screen"
+    },
+    {
+      "path": "scripts/ui/wiki_body.gd",
+      "why": "encyclopedia page body on desktop and compact phone"
+    },
+    {
+      "path": "scripts/ui/custom_clubs_screen.gd",
+      "why": "custom clubs and custom competitions list bodies"
+    },
+    {
+      "path": "scripts/ui/custom_club_form.gd",
+      "why": "custom club and custom competition editor form bodies"
+    }
+  ],
+  "exemptions": [
+    {
+      "path": "scripts/ui/wiki_page_strip.gd",
+      "why": "horizontal-only wiki page tab strip, not a vertical page body"
+    },
+    {
+      "path": "ui/components/floor_list.gd",
+      "why": "popup dropdown list, out of scope for the page-body trailing gap"
+    },
+    {
+      "path": "ui/components/floor_list_metrics.gd",
+      "why": "popup dropdown list scroll metrics owned by floor_list.gd"
+    }
+  ]
+}
