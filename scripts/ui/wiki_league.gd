@@ -47,6 +47,7 @@ static func _page_shell(comp: Dictionary, comp_id: String, meta: Dictionary,
 		"subtitle": subtitle,
 		"snapshot": snapshot,
 		"accent": Color("#f7c948"),
+		"palette": WikiClubPalette.neutral(),
 		"blocks": [],
 	}
 
