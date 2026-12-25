@@ -168,7 +168,7 @@ func row_height(row: Dictionary, wide: float) -> float:
 		var lines := ceili(float(count) / float(per_line_segments(wide)))
 		return CAPTION_H + float(lines) * (ROW_H + GAP) - GAP
 	if kind in ["summary", "actions_row", "filter_row", "column_header", "player_row",
-			"inspector_head"]:
+			"inspector_bar"]:
 		return ROW_H
 	if LABELLED.has(kind) and narrow():
 		return CAPTION_H + ROW_H

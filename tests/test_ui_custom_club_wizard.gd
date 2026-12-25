@@ -609,7 +609,7 @@ func test_desktop_squad_master_detail_layout_and_overview() -> void:
 	_tap("player:0")
 	assert_eq(draft.player, 0, "player row did not select")
 	var head: Dictionary = wizard.inspector_form.rows[0]
-	assert_eq(str(head.get("kind", "")), "inspector_head", "no pinned inspector head")
+	assert_eq(str(head.get("kind", "")), "inspector_bar", "no pinned inspector head")
 	assert_eq(str(head.get("title", "")), "#1 D. Brooks", "inspector head title wrong")
 	assert_eq((wizard.inspector_form.doors["act:close"] as Button).text, "CLOSE", "close label wrong")
 	assert_eq(str(_row(wizard.inspector_form.rows, "Name").get("value", "")), "D. Brooks", "name row wrong")
@@ -625,7 +625,7 @@ func test_desktop_squad_master_detail_layout_and_overview() -> void:
 	_tap("player:0")
 	_tap("next:players/0/role")
 	assert_eq(draft.player, 0, "role edit closed the inspector")
-	assert_eq(str(wizard.inspector_form.rows[0].get("kind", "")), "inspector_head",
+	assert_eq(str(wizard.inspector_form.rows[0].get("kind", "")), "inspector_bar",
 		"role edit lost the inspector")
 	shell.size = Vector2(960, 900)
 	shell.nav.relayout()
@@ -759,7 +759,7 @@ func test_mobile_squad_subview_restores_scroll_and_escape_closes() -> void:
 	assert_true(wizard.inspector_form.visible, "inspector sub-view did not open")
 	assert_almost_eq(wizard.inspector_form.scroll, 0.0, 0.01, "inspector did not start at top")
 	var head: Dictionary = wizard.inspector_form.rows[0]
-	assert_eq(str(head.get("kind", "")), "inspector_head", "no pinned mobile head")
+	assert_eq(str(head.get("kind", "")), "inspector_bar", "no pinned mobile head")
 	assert_eq(str(head.get("label", "")), "‹ BACK TO SQUAD", "wrong mobile back label")
 	assert_eq((wizard.inspector_form.doors["act:close"] as Button).text, "‹ BACK TO SQUAD",
 		"wrong mobile back text")

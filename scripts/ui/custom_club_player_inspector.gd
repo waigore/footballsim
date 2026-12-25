@@ -39,7 +39,7 @@ static func inspector(draft: CustomClubDraft, index: int, wide: bool) -> Array:
 	var base := "players/%d/" % index
 	var title := "#%s %s" % [CustomClubDraft.shown(row.get("number")),
 		str(row.get("name", ""))]
-	var out: Array = [{"kind": "inspector_head", "id": "act:close",
+	var out: Array = [{"kind": "inspector_bar", "id": "act:close",
 		"label": "CLOSE" if wide else "‹ BACK TO SQUAD", "title": title,
 		"mobile": not wide, "pin": true}]
 	out.append(CustomClubSteps.text(draft, base + "name", "Name"))

@@ -122,7 +122,7 @@ static func fill_special(holder: Control, form: Control, row: Dictionary) -> boo
 		holder.add_child(pick)
 		form.doors[str(row["id"])] = pick
 		return true
-	if kind == "inspector_head":
+	if kind == "inspector_bar":
 		holder.set_meta("mobile", bool(row.get("mobile", false)))
 		var title := caption(holder, "Title", str(row.get("title", "")), &"gold", 14)
 		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -173,7 +173,7 @@ static func lay_special(holder: Control, kind: String, wide: float, y0: float) -
 		place(pick, Vector2(0.0, y0), Vector2(wide, 44.0))
 		pick.lay(wide)
 		return true
-	if kind == "inspector_head":
+	if kind == "inspector_bar":
 		var close := holder.get_node("Close") as Control
 		var title := holder.get_node("Title") as Control
 		var mobile := bool(holder.get_meta("mobile", false))
