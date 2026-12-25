@@ -1,6 +1,9 @@
 class_name CustomClubFormParts
 extends RefCounted
 
+const INFO_CHAR_W := 6.6
+const INFO_LINE_H := 18.0
+
 
 static func note_height(text: String, wide: float, loaded: Theme) -> float:
 	var font := UiTheme.body()
@@ -281,6 +284,15 @@ static func lay_special(holder: Control, kind: String, wide: float, y0: float) -
 static func place(node: Control, at: Vector2, extent: Vector2) -> void:
 	node.position = at
 	node.size = extent
+
+
+static func info_height(value: String, wide: float, is_narrow: bool, label_share: float,
+		row_h: float, caption_h: float) -> float:
+	var field_w: float = wide if is_narrow else maxf(wide * (1.0 - label_share), 1.0)
+	var per_line := maxf(floorf(field_w / INFO_CHAR_W), 1.0)
+	var value_lines := maxf(ceilf(float(value.length()) / per_line), 1.0)
+	var value_h := maxf(value_lines * INFO_LINE_H + 8.0, row_h)
+	return (caption_h if is_narrow else 0.0) + value_h
 
 
 static func update_thumb(thumb: ColorRect, size: Vector2, pin_h: float, content_h: float,
