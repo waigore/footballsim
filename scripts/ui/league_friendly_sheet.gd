@@ -14,6 +14,7 @@ var hints := DateHints.new()
 var names := InterestNames.new()
 var board := LeagueFriendlyBoard.new()
 var _view := {}
+var _standings: Array = []
 
 
 static func tie_height(touch: bool) -> float:
@@ -32,6 +33,7 @@ func friendly_layer() -> Control:
 
 func layout(vp: Vector2, view: Dictionary) -> Array:
 	_view = view
+	_standings = []
 	var touch := bool(view.get("touch", false))
 	var items: Array = []
 	var width := vp.x - 48.0
@@ -50,18 +52,18 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 		y += 22.0
 	y = _rounds(items, view, view.get("rounds", []) as Array, width, y, touch)
 	items.append(LeagueExtra.back_item(touch))
+	for item in items:
+		if TABLE_KINDS.has(str((item as Dictionary).get("kind", ""))):
+			_standings.append(item)
 	return items
 
 
 func settle(items: Array, vp: Vector2) -> void:
 	names.clear()
-	var parts := {"table": str(_view.get("shape", "")) == LeagueFriendlyView.TABLE,
-		"strip": [], "standings": []}
+	var table := str(_view.get("shape", "")) == LeagueFriendlyView.TABLE
+	var parts := {"table": table, "strip": [], "standings": _standings if table else []}
 	for item in items:
-		var kind := str((item as Dictionary).get("kind", ""))
-		if TABLE_KINDS.has(kind):
-			(parts["standings"] as Array).append(item)
-		else:
+		if not table or not TABLE_KINDS.has(str((item as Dictionary).get("kind", ""))):
 			(parts["strip"] as Array).append(item)
 	board.names = names
 	board.size = Vector2(maxf(vp.x, 1.0), maxf(vp.y, 1.0))

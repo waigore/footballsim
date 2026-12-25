@@ -82,6 +82,8 @@ static func _build(ctx: Dictionary, cid: String, index: int) -> Dictionary:
 
 static func build_fixtures(mode: String, rules: Dictionary, seed: int,
 		competition_id: String) -> Array:
+	if CustomCompetitionSchema.custom_id(competition_id) != "":
+		return CustomCompetitionFixtures.custom_fixtures(mode, rules, seed, competition_id)
 	if ScottishSchedule.handles(competition_id):
 		return ScottishSchedule.build(mode, rules, seed, competition_id)
 	if KoreaSchedule.handles(competition_id):

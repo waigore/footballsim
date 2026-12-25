@@ -879,6 +879,23 @@ func test_the_boot_steps_cover_custom_refs_and_group_routes() -> void:
 	PLDatabase.execute("DELETE FROM group_member WHERE competition_id = 'TESTG';")
 
 
+func test_a_custom_league_builds_fixtures_from_its_members() -> void:
+	var cid := CustomCompetitionSchema.CUSTOM_PREFIX + "test-standalone"
+	var clubs: Array = []
+	for row in PLDatabase.rows(
+			"SELECT id FROM club WHERE competition_id = 'PL' ORDER BY id LIMIT 4;"):
+		clubs.append([cid, str(row["id"]), "member"])
+	PLDatabase.execute("DELETE FROM competition_member WHERE competition_id = ?;", [cid])
+	LeagueMembership.add_roles(clubs)
+	var rules := {"clubs": 4, "matchdays": 6, "season_start": "2026-08-21",
+		"season_end": "2027-05-30", "midweek_matchdays": 0}
+	var fixtures := LeagueSeasonBoot.build_fixtures("generated", rules, 13, cid)
+	PLDatabase.execute("DELETE FROM competition_member WHERE competition_id = ?;", [cid])
+	assert_eq(fixtures.size(), 12, "a custom league of home-elsewhere members built no season")
+	assert_eq(LeagueSeasonBoot.build_fixtures("generated", rules, 13, cid), [],
+		"a custom league without members invented fixtures")
+
+
 func test_the_boot_steps_install_a_custom_competition() -> void:
 	TestCustomCompetitionFixture.setup()
 	var out := TestCustomCompetitionFixture.attached_case()
