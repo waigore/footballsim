@@ -2471,6 +2471,66 @@ func test_save_write_failure_keeps_editor_and_shows_error_until_edit_or_step_cha
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(blocked))
 
 
+func test_write_failure_shows_red_error_on_the_squad_player_inspector() -> void:
+	var blocked := TestScratch.file("blocked_club_write_inspector.txt")
+	var out := FileAccess.open(blocked, FileAccess.WRITE)
+	out.store_string("x")
+	out.close()
+	for item in [[DESK, false], [Vector2(913, 411), true], [Vector2(411, 914), true]]:
+		shell.ui_scale = 1.0
+		shell.touch = bool(item[1])
+		shell.size = item[0]
+		TestScratch.clear(folder)
+		CustomClubStore.write(example)
+		var draft := _edit()
+		_goto(4)
+		var wizard := shell.wizard
+		_tap("player:0")
+		assert_eq(draft.player, 0, "player row did not open at %s" % item[0])
+		wizard.inspector_form.scroll_by(120.0)
+		CustomClubStore.dir = blocked
+		_tap("save")
+		CustomClubStore.dir = folder
+		assert_eq(shell.screen, AppShell.SCREEN_CLUB_EDIT,
+			"write failure closed the editor at %s" % item[0])
+		if bool(item[1]):
+			assert_true(wizard.inspector_form.visible,
+				"phone inspector hidden after failure at %s" % item[0])
+			assert_false(wizard.form.visible,
+				"phone roster shown over the failed inspector at %s" % item[0])
+		assert_almost_eq(wizard.inspector_form.scroll, 0.0, 0.01,
+			"inspector not scrolled to the top at %s" % item[0])
+		var rows := wizard.inspector_form.rows
+		assert_eq(str((rows[1] as Dictionary).get("kind", "")), "note",
+			"no inspector error row at %s" % item[0])
+		assert_eq(str((rows[1] as Dictionary).get("label", "")), draft.save_error,
+			"inspector error text wrong at %s" % item[0])
+		assert_eq(str((rows[1] as Dictionary).get("tone", "")), "danger",
+			"inspector error row is not red at %s" % item[0])
+		var error_rect := (wizard.inspector_form._holders[1] as Control).get_global_rect()
+		assert_true(wizard.inspector_form.get_global_rect().encloses(error_rect),
+			"the inspector error is clipped at %s" % item[0])
+		if wizard._pane.visible:
+			assert_eq(wizard._status.text, draft.save_error,
+				"pane status did not mirror error at %s" % item[0])
+		_tap("edit:players/0/name")
+		_type("X")
+		assert_eq(draft.save_error, "", "editing the player kept the error at %s" % item[0])
+		assert_false((wizard.inspector_form.rows as Array).any(
+			func(raw): return str((raw as Dictionary).get("label", "")).begins_with(
+				"Could not save")), "editing the player kept the error row at %s" % item[0])
+		_key(KEY_ENTER)
+		CustomClubStore.dir = blocked
+		_tap("save")
+		CustomClubStore.dir = folder
+		assert_true(draft.save_error != "", "second failure left no error at %s" % item[0])
+		_goto(1)
+		assert_eq(draft.save_error, "", "switching steps kept the error at %s" % item[0])
+		_tap("back")
+		shell.confirm.press("confirm")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(blocked))
+
+
 func test_review_footer_is_the_primary_save_and_disables_on_errors() -> void:
 	for item in [[DESK, false], [Vector2(913, 411), true], [Vector2(411, 914), true]]:
 		shell.ui_scale = 1.0

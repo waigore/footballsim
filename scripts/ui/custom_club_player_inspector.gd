@@ -42,6 +42,10 @@ static func inspector(draft: CustomClubDraft, index: int, wide: bool) -> Array:
 	var out: Array = [{"kind": "inspector_bar", "id": "act:close",
 		"label": "CLOSE" if wide else "‹ BACK TO SQUAD", "title": title,
 		"mobile": not wide, "pin": true}]
+	if draft.save_error != "":
+		var error_note := CustomClubSteps.note(draft.save_error, &"danger")
+		error_note["pin"] = true
+		out.append(error_note)
 	out.append(CustomClubSteps.text(draft, base + "name", "Name"))
 	out.append(CustomClubSteps.stepper(draft, base + "number", "Shirt", 1, 99))
 	out.append(CustomClubSteps.cycle(draft, base + "role", "Role",
