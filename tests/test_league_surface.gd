@@ -1933,6 +1933,7 @@ func test_a_knockout_hub_shows_ties_and_a_winner_when_complete() -> void:
 			assert_true(str(tie["played_fixture"]) != "", "a played tie lost its fixture id")
 	assert_eq(ties, 4, "the Audi Cup did not lay out two semis, a final and a third place")
 	var final_winner := ""
+	var final_winner_name := ""
 	var third_winner := ""
 	for raw_round in view["rounds"]:
 		var round: Dictionary = raw_round
@@ -1940,14 +1941,18 @@ func test_a_knockout_hub_shows_ties_and_a_winner_when_complete() -> void:
 		if rid != "F" and rid != "TP":
 			continue
 		var decided: Dictionary = (round["ties"] as Array)[0]
+		var winner := str(decided.get("winner", ""))
 		if rid == "F":
-			final_winner = str(decided.get("winner", ""))
+			final_winner = winner
+			final_winner_name = str(decided.get("home_name", "")) \
+				if winner == str(decided.get("home", "")) \
+				else str(decided.get("away_name", ""))
 		else:
-			third_winner = str(decided.get("winner", ""))
+			third_winner = winner
 	assert_true(final_winner != "", "the settled Audi Cup final has no winner")
 	assert_eq(str(view["winner_id"]), final_winner,
 		"the Audi Cup winner did not come from the final")
-	assert_eq(str(view["winner"]), LeagueCup.name_of(final_winner),
+	assert_eq(str(view["winner"]), final_winner_name,
 		"the Audi Cup winner named another club")
 	assert_ne(final_winner, third_winner,
 		"the Audi Cup final and third place shared a winner")
