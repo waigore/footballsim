@@ -25,8 +25,6 @@ static func build(name: String = NAME, stature: String = CustomClubStature.DEFAU
 		"colours": COLOURS.duplicate(),
 		"stadium": {"name": "%s Ground" % name, "capacity": CustomClubStature.capacity(level)},
 		"stature": level,
-		"finance_overrides": {"cash": null, "revenue_base": null, "wage_budget": null,
-			"reputation": null},
 		"tactics": tactics,
 		"manager": CustomClubPresets.manager(CustomClubPresets.DEFAULT_PRESET,
 			{"name": "Club Manager", "nation": nation, "date_of_birth": "1978-01-01"}),

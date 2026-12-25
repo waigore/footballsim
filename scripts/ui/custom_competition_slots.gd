@@ -15,6 +15,14 @@ static func act(draft: CustomCompetitionDraft, verb: String, value: String) -> b
 			slot["claim"] = not bool(slot.get("claim", false))
 		"export":
 			return save_club(draft, draft.slot)
+		"reset_fin":
+			if draft.slot < 0 or draft.slot >= (draft.club["participants"] as Array).size():
+				return false
+			var row: Dictionary = draft.club["participants"][draft.slot]
+			if not ["custom_club", "inline_club"].has(str(row.get("kind", ""))):
+				return false
+			row.erase("finance_overrides")
+			return true
 		"add_saved":
 			add(draft, {"kind": "custom_club", "custom_club_id": str(draft.ui["saved"])})
 		"add_existing":
@@ -96,6 +104,10 @@ static func save_club(draft: CustomCompetitionDraft, index: int) -> bool:
 	var club: Dictionary = slots[index]["club"]
 	if not bool(CustomClubStore.write(club).get("ok", false)):
 		return false
-	slots[index] = {"kind": "custom_club", "custom_club_id": str(club["id"])}
+	var extra: Variant = slots[index].get("finance_overrides")
+	var next := {"kind": "custom_club", "custom_club_id": str(club["id"])}
+	if extra is Dictionary:
+		next["finance_overrides"] = (extra as Dictionary).duplicate(true)
+	slots[index] = next
 	draft.reload()
 	return true

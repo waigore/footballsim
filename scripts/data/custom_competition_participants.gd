@@ -78,10 +78,18 @@ static func _slot(raw: Variant, label: String, comp: Dictionary, ctx: Dictionary
 			var id := str(slot.get("custom_club_id", ""))
 			if not (ctx.get("custom_clubs", {}) as Dictionary).has(id):
 				out["errors"].append("%s.custom_club_id: no saved custom club has id %s" % [label, id])
+			out["errors"].append_array(CustomClubSchema.finance_problems(
+				slot.get("finance_overrides"), label + ".finance_overrides"))
 		"existing_club":
-			return _existing(slot, label, comp, ctx)
+			var existing := _existing(slot, label, comp, ctx)
+			if slot.has("finance_overrides"):
+				existing["errors"].append("%s.finance_overrides: only custom or inline clubs "
+					% label + "can have finance overrides")
+			return existing
 		"inline_club":
 			out["errors"].append_array(_inline(slot.get("club"), label, players))
+			out["errors"].append_array(CustomClubSchema.finance_problems(
+				slot.get("finance_overrides"), label + ".finance_overrides"))
 		_:
 			out["errors"].append("%s.kind: must be one of %s" % [label, ", ".join(KINDS)])
 	return out

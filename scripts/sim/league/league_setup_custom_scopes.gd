@@ -74,6 +74,9 @@ static func statures(ctx: Dictionary) -> Array:
 	if not ctx.has("stature_cases"):
 		return found
 	var span: Array = ctx.get("capacity_range", _seeded_capacity())
+	if CustomClubStature.doc().has("preview"):
+		found.append(LeagueSetupConstraints.breach(LeagueSetupConstraints.ID_STATURE,
+			"custom_club_statures.json carries a hardcoded preview block"))
 	var last_grade := 0
 	var last_strength := 0
 	for level in CustomClubStature.ids():
@@ -105,16 +108,18 @@ static func _stature_case(case: Dictionary, span: Array) -> Array:
 	var defaults := CustomClubStature.computed(stature,
 		CustomClubStature.capacity(stature), cid, clubs)
 	var env := CustomClubStature.envelope(cid, clubs, int(span[0]), int(span[1]))
-	var expected := CustomClubStature.finances(club, cid, clubs)
-	var overrides: Dictionary = club.get("finance_overrides", {}) \
-		if club.get("finance_overrides") is Dictionary else {}
+	var overrides: Variant = case.get("overrides")
+	if not overrides is Dictionary:
+		overrides = null
+	var expected := CustomClubStature.finances(club, cid, clubs, overrides)
+	var overrides_map: Dictionary = overrides if overrides is Dictionary else {}
 	var result: Dictionary = case.get("result", {})
 	for key in CustomClubSchema.FINANCE_KEYS:
 		var bounds: Array = env[key]
 		if int(defaults[key]) < int(bounds[0]) or int(defaults[key]) > int(bounds[1]):
 			found.append(LeagueSetupConstraints.breach(LeagueSetupConstraints.ID_STATURE, "%s default %s %d sits outside %s for %s"
 				% [stature, key, int(defaults[key]), str(bounds), cid]))
-		if overrides.get(key) != null and int(result.get(key, -1)) != int(overrides[key]):
+		if overrides_map.get(key) != null and int(result.get(key, -1)) != int(overrides_map[key]):
 			found.append(LeagueSetupConstraints.breach(LeagueSetupConstraints.ID_STATURE, "%s override %s was not honoured" % [stature, key]))
 		elif int(result.get(key, -1)) != int(expected[key]):
 			found.append(LeagueSetupConstraints.breach(LeagueSetupConstraints.ID_STATURE, "%s %s %d should be %d" % [stature, key,

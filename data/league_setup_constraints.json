@@ -53,7 +53,7 @@
     },
     {
       "id": "C-SETUP-06",
-      "text": "Every valid custom club file has a unique lowercase UUID v4 id matching its file name, format footballsim.custom_club and a supported version, 18 to 35 senior players with at least 2 goalkeepers, unique shirt numbers 1 to 99, canonical roles, ages 16 to 42, heights 160 to 210 cm and sub-stats 1 to 99, and passes schema validation.",
+      "text": "Every valid custom club file has a unique lowercase UUID v4 id matching its file name, format footballsim.custom_club and a supported version (version 2 files carry no finance_overrides key, while version 1 files stay readable with finance_overrides stripped in memory), 18 to 35 senior players with at least 2 goalkeepers, unique shirt numbers 1 to 99, canonical roles, ages 16 to 42, heights 160 to 210 cm and sub-stats 1 to 99, and passes schema validation.",
       "tiers": [
         "A",
         "B"
@@ -63,7 +63,7 @@
     },
     {
       "id": "C-SETUP-07",
-      "text": "Stature defaults for revenue, wage budget, opening cash and reputation lie within the seeded clubs' envelope for the target competition (its revenue formula at the smallest and largest seeded non-stub capacity), academy defaults are 1 to 5 and never drop as stature rises, target squad strength stays within 45 to 92 and never drops as stature rises, and explicit finance overrides are applied last and honoured verbatim.",
+      "text": "Stature defaults for revenue, wage budget, opening cash and reputation lie within the seeded clubs' envelope for the target competition (its revenue formula at the smallest and largest seeded non-stub capacity), academy defaults are 1 to 5 and never drop as stature rises, target squad strength stays within 45 to 92 and never drops as stature rises, the stature table carries no hardcoded preview block, and finance overrides are read only from the placement slot, applied last and honoured verbatim while any club-file overrides are ignored.",
       "tiers": [
         "A",
         "B"
@@ -73,7 +73,7 @@
     },
     {
       "id": "C-SETUP-08",
-      "text": "Custom club placement keeps every competition's club count, places each custom club and replaces each slot at most once, and only replaces non-stub clubs in the save's active domestic leagues.",
+      "text": "Custom club placement keeps every competition's club count, places each custom club and replaces each slot at most once, only replaces non-stub clubs in the save's active domestic leagues, and validates optional finance overrides bounds (whole pounds 0 to 1000000000000; reputation 1 to 99).",
       "tiers": [
         "A",
         "B"
@@ -103,7 +103,7 @@
     },
     {
       "id": "C-SETUP-11",
-      "text": "Every custom competition file has a unique UUID v4 id matching its file name, the custom competition format and a supported version, a known kind, identity, link mode and parent (a bottom shipped tier or an acyclic saved custom league), zero promotion places with no league above and zero relegation, playoff and playout places with no league below, continental places only when it replaces a shipped tier, a participant list matching the league size with each club listed once and only shipped clubs claimed, and cup rounds that pair every club down to a single final.",
+      "text": "Every custom competition file has a unique UUID v4 id matching its file name, the custom competition format and a supported version, a known kind, identity, link mode and parent (a bottom shipped tier or an acyclic saved custom league), zero promotion places with no league above and zero relegation, playoff and playout places with no league below, continental places only when it replaces a shipped tier, a participant list matching the league size with each club listed once and only shipped clubs claimed, optional finance overrides only on custom or inline club slots and within bounds (whole pounds 0 to 1000000000000; reputation 1 to 99), and cup rounds that pair every club down to a single final.",
       "tiers": [
         "A",
         "B"
