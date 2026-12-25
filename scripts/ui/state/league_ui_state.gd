@@ -23,7 +23,6 @@ var job_query := ""
 var calendar_filter := ""
 var cups_round := ""
 var cup_focus := ""
-var friendly_focus := ""
 var rules := {"target": "", "club_id": "", "rank": 0, "cups": {}, "playoff": ""}
 var draw_state := {"shown": 0, "clock": 0.0}
 var month := ""

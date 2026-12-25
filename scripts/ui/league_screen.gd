@@ -46,7 +46,7 @@ const MODE_CUPS := LeagueModes.MODE_CUPS
 const MODE_CUP := LeagueModes.MODE_CUP
 const MODE_BRACKET := LeagueModes.MODE_BRACKET
 const MODE_CUP_DRAW := LeagueModes.MODE_CUP_DRAW
-const MODE_FRIENDLY := LeagueModes.MODE_FRIENDLY
+const MODE_FRIENDLY := "friendly"
 
 const MODE_TRANSFERS := LeagueModes.MODE_TRANSFERS
 const MODE_DEAL := LeagueModes.MODE_DEAL

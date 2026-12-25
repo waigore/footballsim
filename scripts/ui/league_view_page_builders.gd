@@ -73,7 +73,7 @@ static func cups(screen: Object) -> Dictionary:
 
 
 static func friendly(screen: Object) -> Dictionary:
-	return LeagueFriendlyView.build(screen.season, str(screen.state.friendly_focus),
+	return LeagueFriendlyView.build(screen.season, str(screen.state.cup_focus),
 		bool(screen.touch))
 
 

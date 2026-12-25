@@ -46,7 +46,6 @@ static func snapshot(screen) -> Dictionary:
 		"sys": (screen.state.sys as Dictionary).duplicate(true),
 		"cup": str(screen.state.cup_focus),
 		"cup_round": str(screen.state.cups_round),
-		"friendly": str(screen.state.friendly_focus),
 		"draw": (screen.state.draw_state as Dictionary).duplicate(true),
 		"deal": str(screen.deal_id),
 		"job": str(screen.get("job_id")) if screen.get("job_id") != null else "",
@@ -78,7 +77,6 @@ static func restore(screen, entry: Dictionary) -> void:
 	screen.state.sys = (entry.get("sys", {}) as Dictionary).duplicate(true)
 	screen.state.cup_focus = str(entry.get("cup", screen.state.cup_focus))
 	screen.state.cups_round = str(entry.get("cup_round", screen.state.cups_round))
-	screen.state.friendly_focus = str(entry.get("friendly", screen.state.friendly_focus))
 	screen.state.draw_state = (entry.get("draw", screen.state.draw_state) as Dictionary).duplicate(true)
 	screen.deal_id = str(entry.get("deal", screen.deal_id))
 	if screen.get("job_id") != null:

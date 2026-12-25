@@ -2002,7 +2002,7 @@ func test_competition_headers_route_and_back_restores_the_previous_screen() -> v
 	assert_eq(screen.mode, LeagueScreen.MODE_REPORT, "a played friendly did not open its report")
 	_click_and_tick("back")
 	assert_eq(screen.mode, LeagueScreen.MODE_FRIENDLY, "Back did not return to the friendly hub")
-	assert_eq(screen.state.friendly_focus, Friendlies.TOUR_AUDI,
+	assert_eq(screen.state.cup_focus, Friendlies.TOUR_AUDI,
 		"Back lost the friendly tournament focus")
 	_click_and_tick("back")
 	assert_eq(screen.mode, LeagueScreen.MODE_CALENDAR, "Back did not return to the calendar")

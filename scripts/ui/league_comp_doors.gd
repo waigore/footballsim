@@ -41,7 +41,7 @@ static func open(screen: Object, competition_id: String) -> bool:
 	if not _clickable(competition_id, save):
 		return false
 	if Friendlies.is_friendly(competition_id):
-		screen.state.friendly_focus = competition_id
+		screen.state.cup_focus = competition_id
 		LeagueDoors.go(screen, LeagueScreen.MODE_FRIENDLY)
 		screen.refresh()
 		return true
