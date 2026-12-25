@@ -174,3 +174,34 @@ jobs:
             playtests/census/test_census_aggregate.gd
           echo "--- pooled census"
           cat .gd-tools/census-summary.txt
+
+  quick:
+    name: quick variant probe
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+          include-templates: false
+      - run: godot --headless --path . --import --quit
+      - name: Movement windows
+        run: |
+          godot --headless --path . --script res://tools/sim/movement_window.gd -- --out /tmp/move.json || true
+          python3 -c "import json; m=json.load(open('/tmp/move.json')); print('MOVE', {k: round(m.get(k,0),3) if isinstance(m.get(k),float) else m.get(k) for k in ['width_oop_avg','block_len_avg','coupling_ok','rest_defence_share','active_runner_share','runs_per_10min','run_to_pass','offsides_per_game','end_stamina_avg','hard_ok']})"
+      - name: Quick 4-match pass sample
+        run: |
+          set -u
+          fixtures=("ENG-ARS1 ENG-CHE1" "ENG-LIV1 ENG-MUN1" "ENG-MCI1 ENG-TOT1" "ENG-NEW1 ENG-AVL1")
+          for k in 0 1 2 3; do
+            seed=$(( 20000 + k ))
+            read -r home away <<< "${fixtures[$(( k % 10 ))]}"
+            godot --headless --path . --script res://tools/sim/pass_volume.gd -- 1 "$seed" "$home" "$away" || true
+          done
+      - name: Quick 3-seed duel sample
+        run: |
+          for seed in 101 202 303; do
+            godot --headless --path . --script res://tools/sim/duel_survey.gd -- $seed ENG-MUN1 ENG-MCI1 || true
+          done
