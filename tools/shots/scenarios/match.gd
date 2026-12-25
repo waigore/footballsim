@@ -1924,6 +1924,7 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		_append_geom_findings(UiRobotAudit.check_label_containment(screen_id, ctrl), "1x")
 		_append_geom_findings(UiRobotAudit.check_clipped_labels(screen_id, ctrl), "1x")
 		_append_geom_findings(UiRobotAudit.check_scroll_end_gap(screen_id, ctrl), "1x")
+		_append_geom_findings(_wizard_band_findings(screen_id), "1x")
 		if screen_id == "match-hud" or screen_id == "match-hud-hidden":
 			return
 		ChromeDensity.sync(1.0, null, 2.0)
@@ -1935,9 +1936,22 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 			_append_geom_findings(UiRobotAudit.check_clipped_labels(screen_id, ctrl), "2x_retina")
 			_append_geom_findings(UiRobotAudit.check_scroll_end_gap(screen_id, ctrl),
 				"2x_retina")
+			_append_geom_findings(_wizard_band_findings(screen_id), "2x_retina")
 		scene._sync_overlay_scale()
 		_refresh_active_ui()
 		await _frames(1)
+
+	func _wizard_band_findings(screen_id: String) -> Array:
+		if scene.menus == null or scene.menus.shell == null:
+			return []
+		var wizard: Control = null
+		if screen_id == "custom-club-editor":
+			wizard = scene.menus.shell.wizard
+		elif screen_id == "custom-competition-editor":
+			wizard = scene.menus.shell.comp_wizard
+		if wizard == null:
+			return []
+		return UiRobotAudit.check_wizard_band_clearance(screen_id, wizard)
 
 	func _await_pitch() -> void:
 		var pitch: Node = scene.get("pitch")
