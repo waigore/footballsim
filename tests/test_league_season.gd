@@ -838,7 +838,7 @@ func test_the_czech_tier_templates_and_projection_are_shipped() -> void:
 
 
 func test_the_boot_facade_routes_through_the_steps_module() -> void:
-	var rules := LeagueRules.template("PL")
+	var rules := LeagueRulesTemplates.defaults()
 	assert_eq(LeagueSeasonBoot.build_fixtures("generated", rules, 17, "PL"),
 		LeagueSeasonSteps.build_fixtures("generated", rules, 17, "PL"),
 		"the boot facade built other fixtures than its steps")
@@ -860,9 +860,11 @@ func test_the_boot_steps_cover_custom_refs_and_group_routes() -> void:
 	assert_false(LeagueSeasonSteps._is_custom_ref("NOPE"), "an unknown id looked custom")
 	assert_true(LeagueSeasonSteps._is_custom_ref({"doc": {}}), "a document was not custom")
 	assert_false(LeagueSeasonSteps._is_custom_ref({}), "an empty row looked custom")
-	var first := str(LeagueCup.countries()[0])
+	var every := LeagueSeasonSteps._off_countries(["__none__"])
+	assert_gt(every.size(), 1, "the cup countries were not listed")
+	var first := str(every[0])
 	var off := LeagueSeasonSteps._off_countries([first])
-	assert_eq(off.size(), LeagueCup.countries().size() - 1, "the off list lost a country")
+	assert_eq(off.size(), every.size() - 1, "the off list lost a country")
 	assert_false(off.has(first), "an enabled country was closed")
 	assert_eq(LeagueSeasonSteps._off_countries([]), [], "an empty list closed every country")
 	var grouped := {"groups": 2, "matchdays": 6, "season_start": "2026-08-21",
