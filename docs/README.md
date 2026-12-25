@@ -23,7 +23,6 @@ Every Markdown file at the repo root and under `docs/` must stay **≤ 500 words
 |-----|---------|
 | [pull-requests.md](pull-requests.md) | PR rules: `gh`, required checks, merge |
 | [testing.md](testing.md) | Test + e2e budgets (≤8 min / ≤4 min) |
-| [bottom-band check](../tools/lint/lint_bottom_band.py) | Reserved bottom band registry lint + geometry test |
 | [market-sim.md](market-sim.md) | Market sandbox: one verb, one subsystem, headless |
 | [market-constraints.md](market-constraints.md) | Predicate registry + checker |
 | [jobs-constraints.md](jobs-constraints.md) | Jobs predicate registry + checker |
