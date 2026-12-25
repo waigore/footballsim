@@ -518,3 +518,23 @@ func test_the_engine_refuses_an_empty_list_call() -> void:
 	assert_true(bool(SquadListEligibility.verdict("ENG-ARS1", "PL", "x").get("ok", false)),
 		"a domestic competition was listed")
 	assert_true(SquadList.ineligible_ids("", "UCL").is_empty(), "an empty club refused a player")
+
+
+func test_the_uefa_and_squad_wrappers_reuse_the_cached_club_identity() -> void:
+	var row := PLDatabase.row(
+		"SELECT id, name, country FROM club WHERE competition_id = 'PL' AND stub = 0 "
+		+ "ORDER BY name LIMIT 1;")
+	var club_id := str(row.get("id", ""))
+	assert_true(club_id != "", "the seed has no Premier League club")
+	LeagueUefa.club_name(club_id)
+	LeagueUefa.association_of(club_id)
+	PLDatabase.query_count = 0
+	assert_eq(LeagueUefa.club_name(club_id), str(row.get("name", "")),
+		"LeagueUefa read a different name")
+	assert_eq(LeagueUefa.association_of(club_id), str(row.get("country", "")),
+		"LeagueUefa read a different country")
+	assert_eq(SquadList.association(club_id), str(row.get("country", "")),
+		"SquadList read a different country")
+	assert_eq(PLDatabase.query_count, 0, "a warm club name or country was re-queried")
+	assert_eq(LeagueUefa.club_name("NO_SUCH_CLUB"), "NO_SUCH_CLUB",
+		"LeagueUefa lost the id fallback")
