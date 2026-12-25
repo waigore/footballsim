@@ -147,7 +147,7 @@ func _cell_at(cell: Dictionary, rect: Rect2, item: Dictionary) -> void:
 	var day := cell["day"] as Label
 	day.add_theme_font_size_override("font_size", ChromeDensity.read_size(ROW_SIZE))
 	WikiText.fill(day, str(int(item.get("day", 0))), Vector2(4.0,
-		ChromeRhythm.row_baseline(rect.size.y, UiTheme.medium(), ROW_SIZE)),
+		ChromeRhythm.row_baseline(rect.size.y * 0.5, UiTheme.medium(), ROW_SIZE)),
 		maxf(rect.size.x - 8.0, 0.0))
 	WikiText.fill_color(day, ink)
 	var count := cell["count"] as Label

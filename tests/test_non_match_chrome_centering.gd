@@ -510,9 +510,9 @@ func test_calendar_day_numbers_and_day_headings_use_the_shared_rhythm() -> void:
 			ChromeDensity.read_size(LeagueCalendarBoard.ROW_SIZE),
 			"the calendar day number ignored display density at %s" % profile["name"])
 		assert_almost_eq(_baseline(day, UiTheme.medium(), LeagueCalendarBoard.ROW_SIZE),
-			ChromeRhythm.row_baseline(cell_panel.size.y, UiTheme.medium(),
+			ChromeRhythm.row_baseline(cell_panel.size.y * 0.5, UiTheme.medium(),
 				LeagueCalendarBoard.ROW_SIZE), 0.01,
-			"the calendar day number left its cell midpoint at %s" % profile["name"])
+			"the calendar day number left its top band midpoint at %s" % profile["name"])
 		var marked_cell: Dictionary = board._cells[14]
 		var marks: Array = marked_cell["marks"]
 		assert_true(not marks.is_empty(),
