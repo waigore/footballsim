@@ -176,19 +176,19 @@ jobs:
           cat .gd-tools/census-summary.txt
 
   calibrate:
-    name: calibrate ppm=${{ matrix.ppm }} tackle=${{ matrix.tackle }}
+    name: cal cap=${{ matrix.cap }} ppm=${{ matrix.ppm }} tackle=${{ matrix.tackle }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
         include:
-          - {ppm: "0.50", tackle: "0.10"}
-          - {ppm: "0.60", tackle: "0.12"}
-          - {ppm: "0.70", tackle: "0.12"}
-          - {ppm: "0.85", tackle: "0.15"}
-          - {ppm: "1.00", tackle: "0.15"}
-          - {ppm: "0.70", tackle: "0.16"}
+          - {cap: "0.70", ppm: "0.00", tackle: "0.060"}
+          - {cap: "1.00", ppm: "0.00", tackle: "0.060"}
+          - {cap: "1.00", ppm: "0.60", tackle: "0.060"}
+          - {cap: "1.35", ppm: "0.80", tackle: "0.060"}
+          - {cap: "1.00", ppm: "0.80", tackle: "0.080"}
+          - {cap: "1.20", ppm: "1.00", tackle: "0.070"}
     steps:
       - uses: actions/checkout@v4
       - uses: chickensoft-games/setup-godot@v2
@@ -198,10 +198,15 @@ jobs:
           include-templates: false
       - name: Patch constants
         run: |
+          sed -i 's/const RECEIPT_HOLD_CAP := 0.35/const RECEIPT_HOLD_CAP := ${{ matrix.cap }}/' scripts/sim/match_engine/cadence_sheet/match_cadence_sheet.gd
           sed -i 's/const PASS_PRESSURE_MARGIN := 0.00/const PASS_PRESSURE_MARGIN := ${{ matrix.ppm }}/' scripts/sim/match/match_ai_choices.gd
           sed -i 's/const TACKLE_CHANCE_SCALE := 0.060/const TACKLE_CHANCE_SCALE := ${{ matrix.tackle }}/' scripts/sim/shared/match_contact.gd
-          grep -n "PASS_PRESSURE_MARGIN :=\|TACKLE_CHANCE_SCALE :=" scripts/sim/match/match_ai_choices.gd scripts/sim/shared/match_contact.gd
+          grep -n "RECEIPT_HOLD_CAP :=\|PASS_PRESSURE_MARGIN :=\|TACKLE_CHANCE_SCALE :=" scripts/sim/match_engine/cadence_sheet/match_cadence_sheet.gd scripts/sim/match/match_ai_choices.gd scripts/sim/shared/match_contact.gd
       - run: godot --headless --path . --import --quit
+      - name: Movement windows
+        run: |
+          godot --headless --path . --script res://tools/sim/movement_window.gd -- --out /tmp/move.json || true
+          python3 -c "import json; m=json.load(open('/tmp/move.json')); print('MOVE', {k: round(m.get(k,0),3) if isinstance(m.get(k),float) else m.get(k) for k in ['width_oop_avg','block_len_avg','coupling_ok','rest_defence_share','active_runner_share','runs_per_10min','run_to_pass','offsides_per_game','end_stamina_avg','hard_ok']})"
       - name: Quick 4-match pass sample
         run: |
           set -u
