@@ -741,8 +741,13 @@ static func check_overlaps(screen_id: String, doors: Array, labels: Array = []) 
 	for d in doors:
 		if d is Dictionary and bool(d.get("visible", true)):
 			var r: Rect2 = d.get("rect", Rect2())
+			var clip: Variant = d.get("clip", null)
+			if clip is Rect2:
+				r = r.intersection(clip as Rect2)
 			if r.size.x > 0.5 and r.size.y > 0.5:
-				vis_doors.append(d)
+				var door: Dictionary = d.duplicate()
+				door["rect"] = r
+				vis_doors.append(door)
 	for i in range(vis_doors.size()):
 		var a: Dictionary = vis_doors[i]
 		var ra: Rect2 = a["rect"]
