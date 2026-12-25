@@ -977,20 +977,27 @@ func test_an_attached_custom_league_installs_into_a_new_save() -> void:
 
 func test_custom_competition_slot_finance_overrides_seed_the_slot() -> void:
 	TestCustomCompetitionFixture.setup()
+	var save := TestCustomClubFixture.create("Finance Custom", 2417, ["PL"])
+	assert_not_null(save, TestCustomClubFixture.last_error())
 	var doc: Dictionary = TestCustomCompetitionFixture.example.duplicate(true)
-	(doc["participants"][0] as Dictionary)["finance_overrides"] = {
-		"cash": 123456789, "reputation": 77, "revenue_base": null, "wage_budget": null}
+	var overrides := {"cash": 123456789, "reputation": 77, "revenue_base": null,
+		"wage_budget": null}
+	(doc["participants"][0] as Dictionary)["finance_overrides"] = overrides
 	var written := CustomCompetitionStore.write(doc)
 	assert_true(written["ok"], str(written["errors"]))
-	var season = TestCustomCompetitionFixture._create("Finance Custom", ["NL"], false, [],
-		[], [str(doc["id"])])
-	assert_not_null(season, TestCustomClubFixture.last_error())
-	if season != null:
-		var slot := str((doc["participants"][0] as Dictionary)["custom_club_id"])
-		var finance := TestCustomClubFixture.finance(slot)
-		assert_eq(int(finance["cash"]), 123456789)
-		assert_eq(int(finance["reputation"]), 77)
-		season.close()
+	var read := CustomClubStore.read(str((doc["participants"][0] as Dictionary)[
+		"custom_club_id"]))
+	assert_true(read["ok"], str(read["errors"]))
+	var made := CustomCompetitionRoster._new_club(save, read["club"], "PL", 20, {}, "ENG",
+		{}, overrides)
+	assert_false(made.has("error"), str(made.get("error", "")))
+	var plan: Dictionary = made["plan"]
+	assert_true(TestCustomClubFixture.bootstrap(save), "finance bootstrap failed")
+	assert_true(CustomClubStaff.settle(save, [plan]), "finance settle failed")
+	var finance := TestCustomClubFixture.finance(str(plan["slot_id"]))
+	assert_eq(int(finance["cash"]), 123456789)
+	assert_eq(int(finance["reputation"]), 77)
+	save.close()
 	TestCustomCompetitionFixture.teardown()
 
 
