@@ -98,5 +98,6 @@ static func _season_label(save: LeagueSave, primary: String, summary: Dictionary
 
 
 static func _club_name(club_id: String) -> String:
-	var name := str(PLRepository.shared().club(club_id).get("name", club_id))
+	var found := PLRepository.shared().club_name(club_id)
+	var name := found if found != "" else club_id
 	return name.to_upper()
