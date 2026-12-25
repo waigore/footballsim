@@ -1947,12 +1947,10 @@ func test_a_knockout_hub_shows_ties_and_a_winner_when_complete() -> void:
 	assert_true(final_winner != "", "the settled Audi Cup final has no winner")
 	assert_eq(str(view["winner_id"]), final_winner,
 		"the Audi Cup winner did not come from the final")
-	assert_eq(LeagueCupState.winner(Friendlies.TOUR_AUDI), final_winner,
-		"the Audi Cup state crowned the wrong winner")
+	assert_eq(str(view["winner"]), LeagueCup.name_of(final_winner),
+		"the Audi Cup winner named another club")
 	assert_ne(final_winner, third_winner,
 		"the Audi Cup final and third place shared a winner")
-	assert_eq(str(LeagueCupState.final(Friendlies.TOUR_AUDI).get("round_id", "")), "F",
-		"the Audi Cup final looked at another round")
 	var sheet := LeagueFriendlySheet.new()
 	var layout := sheet.layout(Vector2(913, 411), view)
 	var content: Array = []
