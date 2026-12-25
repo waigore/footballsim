@@ -105,11 +105,21 @@ static func bracket(competition_id: String) -> Array:
 	return out
 
 
-static func winner(competition_id: String) -> String:
+static func final_round_id(competition_id: String) -> String:
 	var rounds := LeagueCup.rounds(competition_id)
-	if rounds.is_empty():
+	for i in range(rounds.size() - 1, -1, -1):
+		var row: Dictionary = rounds[i]
+		var rid := str(row.get("id", ""))
+		if rid == "TP" or str(row.get("name", "")).to_lower().contains("third"):
+			continue
+		return rid
+	return ""
+
+
+static func winner(competition_id: String) -> String:
+	var last := final_round_id(competition_id)
+	if last == "":
 		return ""
-	var last := str((rounds[rounds.size() - 1] as Dictionary).get("id", ""))
 	return LeagueTieStore.winner_of(competition_id, last)
 
 
@@ -131,18 +141,16 @@ static func stage_fixtures(competition_id: String, round_id: String) -> Array:
 
 
 static func runner_up(competition_id: String) -> String:
-	var rounds := LeagueCup.rounds(competition_id)
-	if rounds.is_empty():
+	var last := final_round_id(competition_id)
+	if last == "":
 		return ""
-	var last := str((rounds[rounds.size() - 1] as Dictionary).get("id", ""))
 	return LeagueTieStore.runner_up_of(competition_id, last)
 
 
 static func final(competition_id: String) -> Dictionary:
-	var rounds := LeagueCup.rounds(competition_id)
-	if rounds.is_empty():
+	var last := final_round_id(competition_id)
+	if last == "":
 		return {}
-	var last := str((rounds[rounds.size() - 1] as Dictionary).get("id", ""))
 	return PLDatabase.row(
 		"SELECT * FROM cup_tie WHERE competition_id = ? AND round_id = ? ORDER BY tie_index LIMIT 1;",
 		[competition_id, last])
