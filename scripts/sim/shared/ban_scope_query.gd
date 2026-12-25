@@ -37,8 +37,7 @@ static func country_of_club(club_id: String) -> String:
 	var league := club_league(club_id)
 	if league != "":
 		return country_of(league)
-	var row := PLDatabase.row("SELECT country FROM club WHERE id = ?;", [club_id])
-	return str(row.get("country", ""))
+	return PLRepository.shared().club_country(club_id)
 
 
 static func entered(club_id: String, competition_id: String) -> bool:
