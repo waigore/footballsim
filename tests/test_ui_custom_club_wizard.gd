@@ -804,3 +804,167 @@ func test_nation_rows_fit_and_keep_44_unit_controls() -> void:
 		shell.wizard_flow.discard()
 	shell.touch = false
 	shell.size = DESK
+
+
+func _date_picker() -> CustomClubDatePicker:
+	var form := shell.wizard.form
+	for i in range(form.rows.size()):
+		if str((form.rows[i] as Dictionary).get("kind", "")) == "date":
+			var holder := form._holders[i] as Control
+			return holder.get_node("DatePicker") as CustomClubDatePicker
+	return null
+
+
+func _set_dob(text: String) -> void:
+	shell.wizard_flow.draft.write("manager/date_of_birth", text)
+	shell.wizard_flow.refresh()
+
+
+func test_manager_date_picker_collapsed_readouts_and_no_mutation_on_open() -> void:
+	var draft := _edit()
+	_tap("step:6")
+	var picker := _date_picker()
+	assert_eq(picker._trigger_text.text, "12 Apr 1975  ·  Age 51")
+	assert_eq(picker._trigger_arrow.text, "▾")
+	_tap("date:toggle")
+	assert_true(draft.date_open)
+	assert_eq(draft.read("manager/date_of_birth"), "1975-04-12")
+	picker = _date_picker()
+	assert_eq(picker._trigger_arrow.text, "▴")
+	assert_eq([picker.view_year, picker.view_month, picker.view_day], [1975, 4, 12])
+	_tap("date:toggle")
+	assert_false(draft.date_open)
+	_set_dob("")
+	picker = _date_picker()
+	assert_eq(picker._trigger_text.text, "Not set")
+	_tap("date:toggle")
+	assert_eq(draft.read("manager/date_of_birth"), "", "opening mutated an empty date")
+	picker = _date_picker()
+	assert_eq([picker.view_year, picker.view_month, picker.view_day], [1978, 1, 1])
+	_tap("date:done")
+	_set_dob("1975-02-30")
+	picker = _date_picker()
+	assert_eq(picker._trigger_text.text, "1975-02-30")
+	_tap("date:toggle")
+	assert_eq(draft.read("manager/date_of_birth"), "1975-02-30",
+		"opening mutated an invalid date")
+	picker = _date_picker()
+	assert_eq([picker.view_year, picker.view_month, picker.view_day], [1978, 1, 1])
+	_tap("date:done")
+	_set_dob("2012-03-10")
+	_tap("date:toggle")
+	assert_eq(draft.read("manager/date_of_birth"), "2012-03-10",
+		"opening mutated an out-of-range date")
+	picker = _date_picker()
+	assert_eq([picker.view_year, picker.view_month, picker.view_day], [2012, 3, 10])
+
+
+func test_manager_date_picker_selects_year_month_and_day_with_clamping() -> void:
+	var draft := _edit()
+	_tap("step:6")
+	_tap("date:toggle")
+	_tap("date:yminus10")
+	assert_eq(draft.read("manager/date_of_birth"), "1965-04-12")
+	_tap("date:yplus10")
+	assert_eq(draft.read("manager/date_of_birth"), "1975-04-12")
+	_tap("date:yprev")
+	assert_eq(draft.read("manager/date_of_birth"), "1974-04-12")
+	_tap("date:ynext")
+	assert_eq(draft.read("manager/date_of_birth"), "1975-04-12")
+	_set_dob("1978-01-31")
+	_tap("date:mprev")
+	assert_eq(draft.read("manager/date_of_birth"), "1978-12-31")
+	_set_dob("1978-01-31")
+	_tap("date:mnext")
+	assert_eq(draft.read("manager/date_of_birth"), "1978-02-28")
+	_set_dob("1976-01-31")
+	_tap("date:mnext")
+	assert_eq(draft.read("manager/date_of_birth"), "1976-02-29")
+	_set_dob("1976-02-29")
+	_tap("date:ynext")
+	assert_eq(draft.read("manager/date_of_birth"), "1977-02-28")
+	_set_dob("1978-02-10")
+	_tap("date:day=20")
+	assert_eq(draft.read("manager/date_of_birth"), "1978-02-20")
+	assert_false((shell.wizard.form.doors as Dictionary).has("date:day=30"),
+		"February offered a day 30 cell")
+
+
+func test_manager_date_picker_year_typing_and_keyboard_navigation() -> void:
+	var draft := _edit()
+	_tap("step:6")
+	_tap("date:toggle")
+	_tap("date:year_focus")
+	assert_true(draft.date_year_focus)
+	assert_eq(draft.date_year_text, "1975")
+	_type("1980")
+	_key(KEY_ENTER)
+	assert_eq(draft.read("manager/date_of_birth"), "1980-04-12")
+	assert_false(draft.date_year_focus, "Enter kept the year box focused")
+	assert_true(draft.date_open, "committing the year closed the picker")
+	_tap("date:year_focus")
+	_type("19")
+	_key(KEY_ENTER)
+	assert_eq(draft.read("manager/date_of_birth"), "1980-04-12",
+		"an incomplete year committed")
+	_tap("date:year_focus")
+	_type("2100")
+	_key(KEY_ENTER)
+	assert_eq(draft.read("manager/date_of_birth"), "2008-04-12",
+		"year typing did not clamp to the picker bounds")
+	_tap("date:year_focus")
+	_type("1999")
+	_key(KEY_ESCAPE)
+	assert_eq(draft.read("manager/date_of_birth"), "2008-04-12",
+		"Esc committed the year edit")
+	assert_false(draft.date_year_focus, "Esc did not blur the year box")
+	assert_true(draft.date_open, "Esc in the year box closed the picker")
+	_tap("date:done")
+	_set_dob("1975-04-12")
+	_tap("date:toggle")
+	_key(KEY_RIGHT)
+	assert_eq(draft.read("manager/date_of_birth"), "1975-04-13")
+	assert_eq(draft.step, 6, "Right left Step 6 instead of stepping the day")
+	_key(KEY_LEFT)
+	assert_eq(draft.read("manager/date_of_birth"), "1975-04-12")
+	_key(KEY_ESCAPE)
+	assert_false(draft.date_open, "Esc did not close the open date picker")
+	assert_eq(draft.step, 6)
+	_tap("date:toggle")
+	_key(KEY_ENTER)
+	assert_false(draft.date_open, "Enter did not close the open date picker")
+
+
+func test_manager_date_picker_saves_iso_and_fits_phone_viewports() -> void:
+	var draft := _edit()
+	_tap("step:6")
+	_tap("date:toggle")
+	_tap("date:day=20")
+	_tap("date:done")
+	_tap("save")
+	var stored: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(
+		CustomClubStore.path_for(str(example["id"]))))
+	assert_eq(str(stored["manager"]["date_of_birth"]), "1975-04-20")
+	shell.touch = true
+	for vp in PHONES:
+		shell.size = vp
+		var phone_draft := _edit()
+		CustomClubActions.go(phone_draft, 6)
+		shell.wizard_flow.refresh()
+		_tap("date:toggle")
+		var form := shell.wizard.form
+		var design: Vector2 = shell.design_vp()
+		for id in form.doors.keys():
+			if not str(id).begins_with("date:"):
+				continue
+			var r: Rect2 = (form.doors[id] as Control).get_global_rect()
+			assert_gte(r.size.y, 43.5, "%s is under the tap floor at %s" % [str(id), vp])
+			assert_gte(r.position.x, -0.5, "%s starts off-screen at %s" % [str(id), vp])
+			assert_lte(r.end.x, design.x + 0.5, "%s runs off the right at %s" % [str(id), vp])
+			if vp.x == 411.0 and str(id).begins_with("date:day="):
+				assert_gte(r.size.x, 44.0, "a day cell is too narrow at %s: %.1f" % [vp, r.size.x])
+		if form.max_scroll() > 0.0:
+			form.scroll_by(-1.0e7)
+			_key(KEY_DOWN)
+			assert_gt(form.scroll, 0.0, "the open picker could not scroll at %s" % vp)
+		shell.wizard_flow.discard()
