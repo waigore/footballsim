@@ -25,6 +25,12 @@ static func eligible(actives: Array) -> Array:
 	return out
 
 
+static func club_slot(club_id: String) -> Dictionary:
+	return PLDatabase.row(
+		"SELECT id, name, short, abbr, competition_id, country, stub FROM club WHERE id = ?;",
+		[club_id])
+
+
 static func problems(placements: Array, clubs: Array, actives: Array, customs: Array) -> Array:
 	var by_id := {}
 	for raw in clubs:

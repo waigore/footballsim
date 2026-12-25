@@ -455,6 +455,7 @@ func test_every_step_keeps_doors_tappable_on_phones() -> void:
 				assert_true(shell.comp_wizard._pane.visible, "no summary strip at step %d" % step)
 				var where := "%s step %d at %s" % [kind, step + 1, vp]
 				_assert_chrome(design, where)
+				_assert_wizard_bands(shell.comp_wizard, design, false, where)
 				_assert_form_doors(where)
 				for entry in shell.comp_wizard.all_doors():
 					var r: Rect2 = (entry["node"] as Control).get_global_rect()
@@ -468,6 +469,49 @@ func test_every_step_keeps_doors_tappable_on_phones() -> void:
 			assert_eq(draft.focus, "identity/name", "a phone tap did not focus")
 			_flow().press("back")
 			shell.confirm.press("confirm")
+
+
+func test_the_wide_wizard_keeps_the_sheet_clear_of_every_band() -> void:
+	shell.ui_scale = 1.0
+	for vp in [DESK, Vector2(960, 900)]:
+		shell.size = vp
+		_edit()
+		_assert_wizard_bands(shell.comp_wizard, shell.design_vp(), true, "wide %s" % vp)
+		_flow_discard()
+
+
+func _flow_discard() -> void:
+	shell.comps_flow.editor.discard()
+
+
+func _assert_wizard_bands(wizard: CustomClubWizard, design: Vector2, wide: bool,
+		where: String) -> void:
+	var rail := wizard._rail_box.get_global_rect()
+	var sheet := wizard._sheet.get_global_rect()
+	var pane := wizard._pane.get_global_rect()
+	var form := wizard.form.get_global_rect()
+	var foot_top := minf(wizard._prev.get_global_rect().position.y,
+		wizard._next.get_global_rect().position.y)
+	assert_eq(UiRobotAudit.check_wizard_band_clearance("custom-competition-editor", wizard).size(),
+		0, "the audit caught a band-clearance finding on %s" % where)
+	assert_gte(sheet.position.x, 24.0 - 0.5, "sheet outsets left on %s" % where)
+	assert_lte(sheet.end.x, design.x - 24.0 + 0.5, "sheet outsets right on %s" % where)
+	if wide:
+		assert_almost_eq(sheet.position.y, pane.position.y, 0.5, "sheet/pane top on %s" % where)
+		assert_almost_eq(sheet.end.y, pane.end.y, 0.5, "sheet/pane bottom on %s" % where)
+		assert_almost_eq(sheet.position.y - rail.end.y, 12.0, 0.5, "rail gap on %s" % where)
+		assert_almost_eq(form.position.x - sheet.position.x, 12.0, 0.5, "left inset on %s" % where)
+		assert_almost_eq(sheet.end.x - form.end.x, 12.0, 0.5, "right inset on %s" % where)
+		assert_almost_eq(form.position.y - sheet.position.y, 12.0, 0.5, "top inset on %s" % where)
+		assert_almost_eq(sheet.end.y - form.end.y, 12.0, 0.5, "bottom inset on %s" % where)
+	else:
+		assert_almost_eq(pane.position.y - rail.end.y, 12.0, 0.5, "rail/strip gap on %s" % where)
+		assert_almost_eq(sheet.position.y - pane.end.y, 12.0, 0.5, "strip/sheet gap on %s" % where)
+		assert_almost_eq(form.position.x - sheet.position.x, 8.0, 0.5, "left inset on %s" % where)
+		assert_almost_eq(sheet.end.x - form.end.x, 8.0, 0.5, "right inset on %s" % where)
+		assert_almost_eq(form.position.y - sheet.position.y, 8.0, 0.5, "top inset on %s" % where)
+		assert_almost_eq(sheet.end.y - form.end.y, 8.0, 0.5, "bottom inset on %s" % where)
+	assert_almost_eq(foot_top - sheet.end.y, 12.0, 0.5, "sheet/footer gap on %s" % where)
 
 
 func _assert_chrome(design: Vector2, where: String) -> void:

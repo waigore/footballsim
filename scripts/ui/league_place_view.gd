@@ -5,6 +5,7 @@ extends RefCounted
 static func build(screen: Object) -> Dictionary:
 	var view := {"touch": bool(screen.touch), "customs": [], "swaps": [], "picks": [],
 		"leagues": [], "league": "", "query": "", "tab": "customs", "count": 0,
+		"hidden": 0, "hidden_note": "",
 		"notice": str(screen.state.wizard.get("place_notice", ""))}
 	var sheet := LeaguePlaceSheet.sheet_of(screen)
 	if sheet == null:
@@ -26,6 +27,8 @@ static func build(screen: Object) -> Dictionary:
 	view["query"] = sheet.query
 	view["tab"] = sheet.tab
 	view["count"] = placements.size()
+	view["hidden"] = sheet.hidden_count
+	view["hidden_note"] = LeagueWizardCustomUi.hidden_note(sheet.hidden_count)
 	view["customs"] = _customs(sheet, slot_of, by_slot)
 	view["swaps"] = _swaps(sheet, placements, by_slot, by_custom)
 	var leagues := _leagues(sheet.clubs)
@@ -117,7 +120,7 @@ static func _picks(clubs: Array, query: String, league: String, custom_in: Dicti
 			continue
 		var swapped: bool = not custom.is_empty()
 		var sub: String = "WAS %s" % str(club["name"]).to_upper() if swapped \
-			else str(club["competition_id"])
+			else LeagueWizardCustom.competition_label(str(club["competition_id"]))
 		out.append({"id": slot, "slot_id": slot, "name": shown, "abbr": sub,
 			"swapped": swapped, "color": colour(custom) if swapped else UiChrome.C_GOLD})
 	return out
@@ -131,7 +134,7 @@ static func _leagues(clubs: Array) -> Array:
 		if seen.has(cid):
 			continue
 		seen[cid] = true
-		out.append({"id": cid, "label": cid})
+		out.append({"id": cid, "label": LeagueWizardCustom.competition_label(cid)})
 	return out
 
 
@@ -145,7 +148,8 @@ static func _has(leagues: Array, competition_id: String) -> bool:
 static func slot_label(club: Dictionary) -> String:
 	if club.is_empty():
 		return "?"
-	return "%s (%s)" % [str(club["name"]).to_upper(), str(club["competition_id"])]
+	return "%s (%s)" % [str(club["name"]).to_upper(),
+		LeagueWizardCustom.competition_label(str(club["competition_id"]))]
 
 
 static func identity(club: Dictionary, key: String) -> String:

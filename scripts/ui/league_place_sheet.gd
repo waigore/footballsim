@@ -27,6 +27,7 @@ var strip := InterestBoard.new()
 
 var customs: Array = []
 var clubs: Array = []
+var hidden_count := 0
 var query := ""
 var league := ""
 var picked := ""
@@ -184,6 +185,11 @@ func _left(items: Array, box: Rect2, view: Dictionary, touch: bool) -> void:
 	items.append({"id": "", "kind": "caption", "label": "YOUR CUSTOM CLUBS · TAP TO SELECT",
 		"rect": Rect2(x, y, w, 20.0)})
 	y += 24.0
+	var hidden_note := str(view.get("hidden_note", ""))
+	if hidden_note != "":
+		items.append({"id": "", "kind": "note", "label": hidden_note,
+			"rect": Rect2(x, y, w, 22.0)})
+		y += 24.0
 	var row_h: float = 52.0 if touch else ROW_H + 10.0
 	for club in view.get("customs", []):
 		var row: Dictionary = club

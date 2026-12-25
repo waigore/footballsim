@@ -317,6 +317,8 @@ screens:
   - scripts/ui/league_wizard_actions.gd
   - scripts/ui/league_wizard_regions.gd
   - scripts/ui/league_wizard_nations.gd
+  - scripts/ui/league_wizard_custom.gd
+  - scripts/ui/league_wizard_custom_ui.gd
   - scripts/ui/league_region_tick.gd
   - scripts/ui/start_board.gd
   - scripts/ui/start_switches.gd

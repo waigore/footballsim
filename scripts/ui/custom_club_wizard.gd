@@ -216,28 +216,29 @@ func settle(viewport: Vector2 = Vector2.ZERO) -> void:
 
 
 func _lay_content(vp: Vector2, top: float, bottom: float) -> void:
-	if wide_layout():
+	var wide := wide_layout()
+	var pad := 12.0 if wide else 8.0
+	var avail := vp.x - 2.0 * EDGE
+	var sheet_top := top
+	if wide:
 		_pane.visible = true
 		var pane_x := vp.x - EDGE - PANE_W
 		_place(_pane, Vector2(pane_x, top), Vector2(PANE_W, maxf(bottom - top, 1.0)))
-		var avail := pane_x - 2.0 * EDGE
-		var form_w := minf(avail, FORM_MAX)
-		_place(form, Vector2(EDGE + (avail - form_w) * 0.5, top),
-			Vector2(form_w, maxf(bottom - top, 1.0)))
+		avail = pane_x - 2.0 * EDGE
 		_lay_pane(true)
 	else:
 		var strip := _strip_shown()
 		_pane.visible = strip
-		var form_top := top
 		if strip:
 			_place(_pane, Vector2(EDGE, top), Vector2(vp.x - 2.0 * EDGE, strip_h))
 			_lay_pane(false)
-			form_top = top + strip_h + GAP
-		var form_w := minf(vp.x - 2.0 * EDGE, FORM_MAX)
-		_place(form, Vector2((vp.x - form_w) * 0.5, form_top), Vector2(form_w,
-			maxf(bottom - form_top, 1.0)))
-	var pad: float = 12.0 if wide_layout() else 6.0
-	_place(_sheet, form.position - Vector2(pad, pad), form.size + Vector2(pad, pad) * 2.0)
+			sheet_top = top + strip_h + 12.0
+	var sheet_w := minf(avail, FORM_MAX + 2.0 * pad)
+	var sheet_x := EDGE + (avail - sheet_w) * 0.5
+	var sheet_h := maxf(bottom - sheet_top, 1.0)
+	_place(_sheet, Vector2(sheet_x, sheet_top), Vector2(sheet_w, sheet_h))
+	_place(form, Vector2(sheet_x + pad, sheet_top + pad),
+		Vector2(maxf(sheet_w - 2.0 * pad, 1.0), maxf(sheet_h - 2.0 * pad, 1.0)))
 	form.settle()
 
 
