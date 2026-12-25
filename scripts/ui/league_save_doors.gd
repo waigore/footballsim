@@ -27,6 +27,7 @@ static func press(screen: Object, id: String) -> bool:
 static func dismiss_drift(screen: Object) -> void:
 	if screen.season != null:
 		CustomClubLoadCheck.dismiss(screen.season.save)
+		CustomCompetitionLoadCheck.dismiss(screen.season.save)
 	screen.refresh()
 
 
@@ -86,14 +87,20 @@ static func create(screen: Object) -> LeagueBusyJob:
 		return null
 	var name := LeagueStartSheet.save_name(str(screen.state.wizard.get("name", "")))
 	var countries: Array = LeagueWizardActions.cups_on(screen)
+	var custom_refs: Array = LeagueWizardCustom.selected_refs(screen.state.wizard)
+	var custom_cups := false
+	var docs := LeagueWizardCustom.docs()
+	for id in LeagueWizardCustom.selected_ids(screen.state.wizard):
+		if str((docs.get(str(id), {}) as Dictionary).get("kind", "")) != "league":
+			custom_cups = true
 	var uefa := bool(screen.state.wizard.get("uefa", false)) and LeagueEurope.available()
 	var conmebol := bool(screen.state.wizard.get("conmebol", false)) and LeagueConmebol.available()
 	var afc := bool(screen.state.wizard.get("afc", false)) and LeagueAfc.available()
 	var start := str(screen.state.wizard.get("season_start", "europe"))
 	var job: LeagueBusyJob = LeagueSeasonBoot.begin_create(name,
 		str(screen.state.wizard["calendar_mode"]), "", 0,
-		comps, not countries.is_empty(), countries, uefa, conmebol, start,
-		LeaguePlaceDoors.placements_of(screen), afc)
+		comps, not countries.is_empty() or custom_cups, countries, uefa, conmebol, start,
+		LeaguePlaceDoors.placements_of(screen), afc, custom_refs)
 	if job == null:
 		screen.state.wizard["error"] = "The season could not be created."
 		screen.refresh()
