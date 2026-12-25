@@ -226,6 +226,11 @@ func test_inline_colour_picker_live_drag_hex_input_and_close() -> void:
 		assert_gte(swatch.size.y, 43.5, "quick swatch %d is under 44u" % i)
 		xs[roundi(swatch.get_global_rect().position.x)] = true
 	assert_eq(xs.size(), 8, "the wide picker swatches are not eight columns")
+	var card_rect := picker._card.get_global_rect()
+	for node_path in ["Picker/SV", "Picker/HexField", "Picker/LiveSwatch", "Picker/Done"]:
+		var child := picker.get_node(node_path) as Control
+		assert_true(card_rect.encloses(child.get_global_rect()),
+			"%s spilled outside the colour picker card" % node_path)
 	assert_gte(picker._hue_tex_rect.size.y, 44.0, "the hue bar has no 44u grab zone")
 	var hue_probe := picker._card.get_global_rect().position \
 		+ picker._hue_tex_rect.position + Vector2(4.0, 4.0)
@@ -285,6 +290,29 @@ func test_inline_colour_picker_live_drag_hex_input_and_close() -> void:
 	_tap("colour:toggle:colours/primary")
 	_tap("colour:done:colours/primary")
 	assert_eq(draft.colour_open, "", "DONE did not close the colour picker")
+
+
+func test_inline_colour_picker_reflows_swatches_when_the_form_resizes() -> void:
+	shell.touch = true
+	shell.size = DESK
+	var draft := _edit()
+	_tap("step:1")
+	_tap("colour:toggle:colours/primary")
+	var picker := _picker_for("colours/primary")
+	assert_eq(picker._cols, 8, "the desktop picker did not start in eight columns")
+	shell.size = Vector2(411, 914)
+	shell.wizard_flow.refresh()
+	picker = _picker_for("colours/primary")
+	assert_eq(picker._cols, 4, "the resized picker kept eight columns")
+	assert_eq(picker._rows, 4, "the resized picker kept two rows")
+	var card_rect := picker._card.get_global_rect()
+	assert_true(card_rect.encloses((picker._done as Control).get_global_rect()),
+		"the resized picker DONE spilled outside the card")
+	var sw0 := (shell.wizard.form.doors["colour:swatch:colours/primary:0"] as Control).get_global_rect()
+	var sw1 := (shell.wizard.form.doors["colour:swatch:colours/primary:1"] as Control).get_global_rect()
+	assert_eq(sw1.position.y, sw0.position.y, "the resized swatches did not share the first row")
+	draft.write("colours/primary", "#000000")
+	shell.wizard_flow.discard()
 
 
 func test_inline_colour_picker_fits_phones_with_44u_swatches() -> void:
