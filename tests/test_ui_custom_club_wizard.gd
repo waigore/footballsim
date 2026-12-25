@@ -5,6 +5,23 @@ const EXAMPLE := "res://data/custom_club_example.json"
 const DESK := Vector2(1600, 900)
 const PHONES := [Vector2(913, 411), Vector2(411, 914)]
 
+
+class PanMenus extends RefCounted:
+	var shell: AppShell = null
+
+	func handle_input(event: InputEvent, screen_point: Vector2) -> bool:
+		if shell == null:
+			return false
+		return shell.handle_input(event, screen_point / maxf(shell.ui_scale, 0.001))
+
+
+class PanGame extends RefCounted:
+	var prematch = null
+	var wiki_host = null
+	var select_open := false
+	var menus: PanMenus = null
+
+
 var folder := ""
 var shell: AppShell = null
 var example: Dictionary = {}
@@ -709,6 +726,24 @@ func test_squad_step_pins_header_shows_scroll_thumb_and_takes_pan() -> void:
 	assert_almost_eq(form.content_height - form._content_h,
 		ChromeRhythm.SCROLL_END_PAD if form._content_h > form.size.y else 0.0, 0.01,
 		"the squad scroll extent lost its exact trailing gap")
+
+
+func test_trackpad_pan_over_the_wizard_through_match_input_scrolls_the_form() -> void:
+	shell.ui_scale = 1.0
+	var draft := _edit()
+	_tap("step:4")
+	var form := shell.wizard.form
+	assert_gt(form.max_scroll(), 0.0, "the Squad roster did not overflow")
+	form.scroll_by(-1.0e7)
+	var pan := InputEventPanGesture.new()
+	pan.delta = Vector2(0.0, 2.0)
+	pan.position = form.get_global_rect().get_center()
+	var host := PanGame.new()
+	host.menus = PanMenus.new()
+	host.menus.shell = shell
+	var router := MatchInput.new(host)
+	assert_true(router.handle(pan), "MatchInput dropped the pan gesture")
+	assert_gt(form.scroll, 60.0, "the pan gesture through MatchInput did not scroll the form")
 
 
 func test_squad_filters_and_sorting_project_without_mutation() -> void:
