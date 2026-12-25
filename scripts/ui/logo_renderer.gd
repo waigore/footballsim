@@ -63,6 +63,7 @@ static func _compile_layers(layers: Array, box: Vector2, side: float, ox: float,
 				var h := float(layer.get("h", 0.22)) * side
 				var cx := ox + float(layer.get("cx", 0.5)) * side
 				var cy := oy + float(layer.get("cy", 0.5)) * side
+				var outline_col := str(layer.get("outline_color", ""))
 				compiled.append({
 					"node": "text",
 					"text": text,
@@ -72,15 +73,15 @@ static func _compile_layers(layers: Array, box: Vector2, side: float, ox: float,
 					"color": _color(layer.get("color", "#ffffff"), float(layer.get("alpha", 1.0))),
 					"bold": bool(layer.get("bold", true)),
 					"rot": deg_to_rad(float(layer.get("rot", 0.0))),
+					"outline_color": _color(outline_col) if outline_col != "" else Color(0, 0, 0, 0),
+					"outline_px": maxi(0, int(round(float(layer.get("outline_w", 0.0)) * side))) if outline_col != "" else 0,
 				})
 		elif t == "arc_text":
 			_compile_arc_text(compiled, layer, side, ox, oy)
 	return compiled
 
 
-static func _compile_arc_text(
-	compiled: Array, layer: Dictionary, side: float, ox: float, oy: float
-) -> void:
+static func _compile_arc_text(compiled: Array, layer: Dictionary, side: float, ox: float, oy: float) -> void:
 	var text := str(layer.get("text", ""))
 	var count := text.length()
 	if count == 0:
@@ -96,12 +97,12 @@ static func _compile_arc_text(
 	var bold := bool(layer.get("bold", true))
 	var glyph_box := Vector2(float(px) * 1.15, float(px) * 1.35)
 	for i in range(count):
-		var frac := 0.5 if count == 1 else float(i) / float(count - 1)
+		var frac: float = 0.5 if count == 1 else float(i) / float(count - 1)
 		var deg := lerpf(start_deg, end_deg, frac)
 		var rad := deg_to_rad(deg)
 		var gx := cx + cos(rad) * r
 		var gy := cy + sin(rad) * r
-		var rot := rad + (PI * 0.5 if not inward else -PI * 0.5)
+		var rot: float = rad + (PI * 0.5 if not inward else -PI * 0.5)
 		compiled.append({
 			"node": "text",
 			"text": text.substr(i, 1),
@@ -173,6 +174,10 @@ static func _spawn_node(host: Control, item: Dictionary) -> void:
 		lbl.add_theme_font_override("font", UiTheme.bold() if bool(item["bold"]) else UiTheme.medium())
 		lbl.add_theme_font_size_override("font_size", int(item["px"]))
 		lbl.add_theme_color_override("font_color", item["color"])
+		var outline_px := int(item.get("outline_px", 0))
+		if outline_px > 0:
+			lbl.add_theme_color_override("font_outline_color", item["outline_color"])
+			lbl.add_theme_constant_override("outline_size", outline_px)
 		host.add_child(lbl)
 
 

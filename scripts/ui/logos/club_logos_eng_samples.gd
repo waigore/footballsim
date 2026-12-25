@@ -31,14 +31,14 @@ static func _arsenal_shield(inset_x: float, inset_top: float, inset_bot: float) 
 
 
 static func _arsenal() -> Dictionary:
-	var gold := "#9c824a"
-	var navy := "#063672"
-	var red_l := "#ef0107"
-	var red_r := "#c8102e"
+	var gold := "#998249"
+	var navy := "#1f3c73"
+	var red_l := "#ec2028"
+	var red_r := "#cf1f44"
 	var outer := _arsenal_shield(0.0, 0.0, 0.0)
-	var navy_sh := _arsenal_shield(0.032, 0.030, 0.028)
-	var white_sh := _arsenal_shield(0.080, 0.030, 0.036)
-	var red_sh := _arsenal_shield(0.098, 0.032, 0.044)
+	var navy_sh := _arsenal_shield(0.032, 0.036, 0.028)
+	var white_sh := _arsenal_shield(0.084, 0.034, 0.034)
+	var red_sh := _arsenal_shield(0.102, 0.032, 0.042)
 	var right_half := [Vector2(0.50, 0.0), Vector2(1.0, 0.0), Vector2(1.0, 1.0), Vector2(0.50, 1.0)]
 	var layers: Array = [
 		{"t": "poly", "pts": outer, "fill": gold},
@@ -46,14 +46,11 @@ static func _arsenal() -> Dictionary:
 		{"t": "poly", "pts": white_sh, "fill": "#ffffff"},
 		{"t": "poly", "pts": red_sh, "fill": red_l},
 		{"t": "poly", "pts": right_half, "fill": red_r, "clip": red_sh},
-		{"t": "line", "pts": outer, "color": gold, "width": 0.022, "closed": true},
+		{"t": "line", "pts": outer, "color": gold, "width": 0.024, "closed": true},
 		{
-			"t": "text", "text": "Arsenal", "cx": 0.50, "cy": 0.258, "w": 0.64, "h": 0.22,
-			"size": 0.168, "color": gold, "bold": true,
-		},
-		{
-			"t": "text", "text": "Arsenal", "cx": 0.50, "cy": 0.248, "w": 0.64, "h": 0.22,
-			"size": 0.168, "color": "#ffffff", "bold": true,
+			"t": "text", "text": "Arsenal", "cx": 0.50, "cy": 0.255, "w": 0.68, "h": 0.24,
+			"size": 0.195, "color": "#ffffff", "bold": true,
+			"outline_color": gold, "outline_w": 0.024,
 		},
 	]
 	_append_arsenal_cannon(layers, outer)
@@ -61,7 +58,7 @@ static func _arsenal() -> Dictionary:
 
 
 static func _append_arsenal_cannon(layers: Array, outer: Array) -> void:
-	var gold := "#9c824a"
+	var gold := "#998249"
 	var white := "#ffffff"
 	var tail := [
 		Vector2(0.20, 0.69), Vector2(0.28, 0.64), Vector2(0.38, 0.55),
