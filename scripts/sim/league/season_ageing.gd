@@ -157,8 +157,7 @@ static func _mark_retired(player_id: String, club_id: String) -> void:
 	var player := PLDatabase.row("SELECT name, age FROM player WHERE id = ?;", [player_id])
 	var club_name := "FREE AGENT"
 	if club_id != "":
-		var found := str(PLDatabase.row(
-			"SELECT name FROM club WHERE id = ?;", [club_id]).get("name", ""))
+		var found := PLRepository.shared().club_name(club_id)
 		if found != "":
 			club_name = found
 	var label := str(PLDatabase.row(
