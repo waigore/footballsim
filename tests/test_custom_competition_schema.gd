@@ -194,6 +194,13 @@ func test_each_league_rule_names_its_field() -> void:
 		assert_true(text.contains(str(row[1])), "%s not reported: %s" % [str(row[1]), text])
 
 
+func test_the_danish_tiebreak_tokens_validate() -> void:
+	var comp := _comp()
+	comp["rules"]["tiebreak_order"] = ["points", "gd", "gf", "away_gf", "name"]
+	var checked := _check(comp)
+	assert_true(checked["ok"], str(checked["errors"]))
+
+
 func test_unclaimed_and_mismatched_slots_only_warn() -> void:
 	var comp := _comp()
 	comp["participants"][1].erase("claim")
