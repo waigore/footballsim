@@ -15,11 +15,24 @@ static func append_academy(out: Dictionary, club_id: String, club: Dictionary) -
 	if not youth.is_empty():
 		heading = "ACADEMY  ·  %d YOUTH" % youth.size()
 	out["blocks"].append({"k": "section", "text": heading})
-	out["blocks"].append({"k": "kv", "items": [
-		["FACILITIES", "%d / 5" % int(row.get("facilities", 3)), true],
-		["COACHING", "%d / 5" % int(row.get("coaching", 3)), true],
-		["MENTORING", "%d / 5" % int(row.get("mentoring", 3)), true],
-	]})
+	var grades: Array = []
+	for key in AcademyGradeEffects.AXES:
+		grades.append([str(key).to_upper(),
+			AcademyGradeEffects.dashboard_value(row, str(key)), true,
+			AcademyGradeEffects.description(str(key))])
+	out["blocks"].append({"k": "kv", "wrap": true, "stack_compact": true, "items": grades})
+	var day := ""
+	if LeagueSave.current != null:
+		day = LeagueSave.current.current_date()
+	var players := DevelopmentView.club_players(club_id)
+	var facts: Array = []
+	for raw in AcademyGradeEffects.effect_rows(row, players, false, day):
+		var effect: Dictionary = raw
+		facts.append({"label": str(effect["label"]).to_upper(),
+			"value": str(effect["value"])})
+	out["blocks"].append({"k": "facts", "items": facts})
+	out["blocks"].append({"k": "note", "text": AcademyGradeEffects.mentor_note(false)})
+	out["blocks"].append({"k": "note", "text": AcademyGradeEffects.WHAT_CHANGES})
 	if youth.is_empty():
 		out["blocks"].append({"k": "note",
 			"text": "NO ACADEMY PLAYERS — NEXT INTAKE AT SEASON ROLLOVER"})
