@@ -36,6 +36,7 @@ const NARROW_LABELS := {
 	"ABL": "AUT", "AL2": "AUT2", "OFC": "OFC",
 	"EKS": "POL", "PL1": "POL2", "PP": "PP", "SPP": "SPP",
 	"DSL": "DEN", "DSL2": "DEN2", "DBP": "DBP",
+	"SSL": "SUI", "SCL": "SUI2", "SC": "SC", "SVC": "SVC",
 	"CPA": "COL", "CPB": "COL2", "CCO": "CCO", "URU1": "URU", "URU2": "URU2", "CAU": "CAU",
 	"ECU1": "ECU", "ECU2": "ECU2", "CEC": "CEC", "CHI1": "CHI", "CHI2": "CHI2", "CCH": "CCH",
 	"ALM": "AUS", "AUC": "AUC",

@@ -267,10 +267,19 @@ static func notes(competition_id: String, rules: Dictionary) -> Array:
 	if LeagueTiers.country_of(competition_id) == "Switzerland":
 		if int(rules.get("split_after", 0)) > 0:
 			out.append("6/6 FULL-POINTS SPLIT AFTER M33")
+			out.append("CHAMPIONSHIP GROUP 1–6 · RELEGATION GROUP 7–12 "
+				+ "· BAND-LOCKED FINAL ORDER")
 		if str(rules.get("playoff_format", "")) == SwissBarrage.FORMAT:
 			out.append("SWISS BARRAGE · SSL 11TH v SCL 2ND · TWO LEGS")
+			out.append("SCL 2ND HOSTS LEG 1 · SSL 11TH HOSTS LEG 2")
 		if competition_id == "SSL":
 			out.append("FC VADUZ (LIE) EXCLUDED FROM SWISS UEFA PLACES · PLACE PASSES DOWN")
+			out.append("11TH PLAYS THE BARRAGE OVER TWO LEGS AGAINST SCL 2ND")
+		if competition_id == "SCL":
+			out.append("10TH READS RELEGATED · CLOSED FLOOR OF 1 · NO LOWER LEAGUE SWAP")
+		out.append("FC VADUZ (LIE) · NOT ELIGIBLE FOR THE SWISS CUP OR SWISS UEFA "
+			+ "PLACES · UEFA PATH IS THE LIECHTENSTEIN CUP (UECL Q2MP)")
+		out.append("SWISS CUP · 64 CLUBS · NO SUPER CUP")
 	if LeagueTiers.below(competition_id) != "":
 		if LeagueTiers.country_of(competition_id) == "Denmark":
 			out.append("2 RELEGATED TO %s" % LeagueTiers.below(competition_id))

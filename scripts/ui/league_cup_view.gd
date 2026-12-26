@@ -24,6 +24,17 @@ static func long_name(competition_id: String) -> String:
 	return str(comp.get("name", competition_id))
 
 
+static func qualification_line(competition_id: String) -> String:
+	var europe: Variant = LeagueCup.rules(competition_id).get("europe", {})
+	if not europe is Dictionary or (europe as Dictionary).is_empty():
+		return ""
+	var comp := str((europe as Dictionary).get("competition", ""))
+	var round_id := str((europe as Dictionary).get("round", ""))
+	if comp == "" or round_id == "":
+		return ""
+	return "WINNER QUALIFIES FOR · %s · %s" % [comp, LeagueEurope.badge(round_id)]
+
+
 static func next_date(competition_id: String) -> String:
 	return LeagueCupState.next_date(competition_id)
 
@@ -142,6 +153,12 @@ static func cup(season: LeagueSeason, competition_id: String, round_id: String) 
 	base["field"] = LeagueCupPools.field_line(season.save, competition_id)
 	if str(base["field"]) == "":
 		base["field"] = byes_line(season.save, competition_id)
+	if competition_id == "SC" and season != null and season.save != null:
+		var swiss := SwissCrossBorder.cup_lines(season.save)
+		if not swiss.is_empty():
+			base["field"] = str(swiss[0])
+			base["notes"] = swiss.slice(1)
+		base["qualification"] = qualification_line(competition_id)
 	base["inactive"] = false
 	base["draw"] = draw(season, competition_id, chosen)
 	base["interests"] = season.record.interest.interests() if season != null \
@@ -210,6 +227,7 @@ static func draw(season: LeagueSeason, competition_id: String, round_id: String)
 		"competition": competition_id, "name": short_name(competition_id),
 		"round": chosen, "round_name": stage_name(competition_id, chosen),
 		"date": str(rule.get("date", "")), "pairs": pairs,
+		"venue": CupHosting.venue_for(competition_id, chosen),
 		"seen": draw_seen(season.save if season != null else null, competition_id, chosen),
 		"regional": regional, "legs": int(rule.get("legs", 1)),
 	}

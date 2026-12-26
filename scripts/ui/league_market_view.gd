@@ -74,6 +74,7 @@ static func hub(screen: Object) -> Dictionary:
 	var links_page := band(screen, "links", ClubLinkFlows.networks(), LINK_PAGE, "hub_id", marks)
 	return {
 		"date": day, "season_index": index, "windows": windows, "any_open": open_one,
+		"windows_note": SwissCrossBorder.market_note(screen.season),
 		"news": news["rows"], "news_page": news,
 		"free_agents": agents["rows"], "free_page": agents,
 		"movers": movers_page["rows"], "movers_page": movers_page,
