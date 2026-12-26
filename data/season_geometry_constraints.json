@@ -297,6 +297,15 @@
    ],
    "scope": "pyramid",
    "owner": "season-geometry"
+  },
+  {
+   "id": "C-GEOM-31",
+   "text": "The Swedish two-stage play-off (`sweden_playoff`) is a valid geometry: where Superettan carries `sweden_playoff`, it declares 16 clubs over 30 matchdays with two automatic promotions, two play-off places, a closed two-place floor and no direct relegations, and Allsvenskan declares 16 clubs over 30 matchdays with two direct relegations and one relegation play-off place; the bracket runs two two-leg ties, Superettan 3rd v 4th with the 4th hosting leg one and the 3rd hosting leg two, then its winner v Allsvenskan 14th with the Superettan side hosting leg one and Allsvenskan 14th hosting leg two, aggregate with no away goals and extra time then penalties after leg two, and the final winner plays in Allsvenskan so an Allsvenskan win swaps two each way and a Superettan win swaps three each way; the bracket is skipped when Superettan is inactive.",
+   "tiers": [
+    "A"
+   ],
+   "scope": "pyramid",
+   "owner": "season-geometry"
   }
  ]
 }

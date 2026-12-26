@@ -108,6 +108,41 @@ func test_the_svenska_cupen_puts_every_club_into_the_first_round() -> void:
 		"the rebuilt Svenska Cupen does not hold sixty-four entrants")
 
 
+func test_svff_order_reads_goal_difference_and_goals_before_head_to_head() -> void:
+	_open()
+	var pair := _clubs("ASV", 2)
+	var a := str(pair[0]["id"])
+	var b := str(pair[1]["id"])
+	var rules := {"h2h_tiebreak": true, "gd_gf_before_h2h": true}
+	PLDatabase.execute("DELETE FROM league_fixture WHERE competition_id = 'ASV';")
+	_fixture("swe-h2h-1", a, b, 1, 0)
+	_fixture("swe-h2h-2", b, a, 0, 0)
+	var by_gd: Array = [
+		{"club_id": b, "club_name": str(pair[1]["name"]), "points": 12, "gf": 6, "ga": 5},
+		{"club_id": a, "club_name": str(pair[0]["name"]), "points": 12, "gf": 5, "ga": 6},
+	]
+	assert_eq(_ids(TestSwedenProbe.tff_sort("ASV", by_gd.duplicate(), rules)), [b, a],
+		"head-to-head jumped ahead of overall goal difference")
+	var level: Array = [
+		{"club_id": b, "club_name": str(pair[1]["name"]), "points": 12, "gf": 5, "ga": 5},
+		{"club_id": a, "club_name": str(pair[0]["name"]), "points": 12, "gf": 5, "ga": 5},
+	]
+	assert_eq(_ids(TestSwedenProbe.tff_sort("ASV", level.duplicate(), rules)), [a, b],
+		"head-to-head did not settle a tie on points, goal difference and goals")
+	assert_eq(TestSwedenProbe.tiebreakers_pick("ASV", {}),
+		TestSwedenProbe.tiebreakers_sweden(), "the projection lost the SvFF order")
+	var notes := TestSwedenProbe.projection_notes("SUP", season.save.rules_for("SUP"))
+	assert_in("SVFF · GOAL DIFFERENCE AND GOALS FOR BEFORE HEAD-TO-HEAD", notes,
+		"the SvFF order note is missing")
+	assert_in("CALENDAR-YEAR SEASON · APRIL TO NOVEMBER · ROLLS IN DECEMBER", notes,
+		"the calendar-year note is missing")
+	assert_in("SUPERETTAN · 3RD V 4TH PRELIMINARY → ALLSVENSKAN 14TH FINAL "
+		+ "· BOTH TWO-LEGGED", notes, "the two-stage play-off note is missing")
+	assert_eq(TestSwedenProbe.projection_entry_label(season.save.rules_for("SUP")),
+		"TWO-STAGE PLAY-OFF", "the play-off entry label moved")
+	PLDatabase.execute("DELETE FROM league_fixture WHERE competition_id = 'ASV';")
+
+
 func test_the_svff_market_oracle_reads_every_club_rule() -> void:
 	_open()
 	var club := str(_clubs("ASV", 1)[0]["id"])
@@ -163,6 +198,7 @@ func test_the_svff_market_oracle_reads_every_club_rule() -> void:
 		"a malformed oracle context added a breach")
 	assert_false(MarketSweden.is_homegrown({"nationality": "Norway"}, other),
 		"a foreign national read homegrown")
+
 
 
 func _sheet(club_id: String, competition_id: String, home: int, foreign: int,
@@ -232,6 +268,146 @@ func _pool(rng: RandomNumberGenerator, club_id: String) -> Array:
 	return out
 
 
+func test_seeded_matchday_sheets_never_pass_the_svff_rule() -> void:
+	_open()
+	var club := str(_clubs("ASV", 1)[0]["id"])
+	var rng := RandomNumberGenerator.new()
+	rng.seed = SEED
+	for trial in range(200):
+		var pool := _pool(rng, club)
+		var home_total := 0
+		for raw in pool:
+			if bool((raw as Dictionary).get("homegrown", false)):
+				home_total += 1
+		var kept := TestSwedenSquadProbe.lineup_limited(pool, "ASV",
+			MarketSweden.ASSOCIATION, club)
+		for raw in pool:
+			var player: Dictionary = raw
+			if bool(player.get("homegrown", false)):
+				assert_true(kept.has(player),
+					"trial %d dropped a homegrown player" % trial)
+		var sheet := {"club_id": club, "competition_id": "ASV", "named": kept,
+			"home_fit": home_total}
+		assert_eq(MarketSweden.squad_breaches(sheet), [],
+			"trial %d named past the SvFF rule" % trial)
+		var foreign := pool.filter(func(row: Dictionary) -> bool:
+			return not bool(row.get("homegrown", false)))
+		foreign.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			if int(a["ovr"]) != int(b["ovr"]):
+				return int(a["ovr"]) > int(b["ovr"])
+			return str(a["id"]) < str(b["id"]))
+		var ceiling := MarketSweden.selection_cap("ASV", home_total)
+		for row in foreign.slice(0, ceiling):
+			assert_true(kept.has(row), "trial %d barred a top-rated non-homegrown" % trial)
+
+
+func test_the_matchday_bench_keeps_the_svff_rule() -> void:
+	_open()
+	var club := str(_clubs("ASV", 1)[0]["id"])
+	var other := str(_clubs("ASV", 2)[1]["id"])
+	var rules := TestSwedenSquadProbe.bench_rules_for("ASV", "", 1, true, {},
+		{"id": "swe-bench", "home_club_id": club, "away_club_id": other})
+	assert_true((rules.get("sweden_matchday", {}) as Dictionary).has(club),
+		"the bench rules lost the Svff matchday map")
+	var team := TestSwedenSquadProbe.team_of(club)
+	var non_hg := MarketSweden.non_homegrown_ids(club)
+	var home_fit := 0
+	for row in (team.get("starters", []) as Array) + (team.get("bench", []) as Array):
+		if row is Dictionary and not non_hg.has(str((row as Dictionary).get("id", ""))):
+			home_fit += 1
+	var named: Array = TestSwedenSquadProbe.named_bench(club, team, rules).get("named", [])
+	var sheet: Array = (team.get("starters", []) as Array).duplicate()
+	sheet.append_array(named)
+	var non := 0
+	for row in sheet:
+		if non_hg.has(str((row as Dictionary).get("id", ""))):
+			non += 1
+	assert_lte(non, MarketSweden.allowed_non_homegrown(sheet.size(), "ASV", home_fit),
+		"the picked matchday squad named too many non-homegrown players")
+	assert_gte(sheet.size() - non, MarketSweden.min_homegrown(sheet.size(), "ASV"),
+		"the picked matchday squad named too few homegrown players")
+	var synthetic := {"starters": [], "bench": []}
+	var non_map := {}
+	for i in range(11):
+		var sid := "s%d" % i
+		synthetic["starters"].append({"id": sid, "ovr": 70})
+		if i < 5:
+			non_map[sid] = true
+	for i in range(9):
+		var bid := "b%d" % i
+		(synthetic["bench"] as Array).append({"id": bid, "ovr": 60 + i})
+		non_map[bid] = true
+	var bench_rules := {"named": 9, "competition_id": "ASV", "bench_blocked": {},
+		"sweden_matchday": {club: {"non_homegrown": non_map, "min_pct": 50, "cap": 9}}}
+	var kept: Array = TestSwedenSquadProbe.named_bench(club, synthetic, bench_rules).get("named", [])
+	var named_non := 0
+	for row in (synthetic["starters"] as Array) + kept:
+		if non_map.has(str((row as Dictionary).get("id", ""))):
+			named_non += 1
+	var total := 11 + kept.size()
+	assert_lte(named_non, MarketSweden.allowed_non_homegrown(total, "ASV", 6),
+		"the bench named past the SvFF cap")
+	assert_gte(total - named_non, MarketSweden.min_homegrown(total, "ASV"),
+		"the bench named too few homegrown players")
+
+
+func test_the_svff_lineup_and_bench_rules_report_breaches() -> void:
+	_open()
+	var club := str(_clubs("ASV", 1)[0]["id"])
+	var home_sheet: Array = _sheet(club, "ASV", 6, 5)["named"]
+	var heavy_sheet: Array = _sheet(club, "ASV", 5, 6)["named"]
+	assert_eq(TestSwedenSquadProbe.sheet_breaches("ASV", MarketSweden.ASSOCIATION,
+		home_sheet, home_sheet, {}, club), [], "a legal XI breached the SvFF rule")
+	var blocked := {"h5": true}
+	var extra_pool: Array = home_sheet.duplicate()
+	extra_pool.append({"id": ""})
+	assert_eq(TestSwedenSquadProbe.sheet_breaches("ASV", MarketSweden.ASSOCIATION,
+		heavy_sheet, extra_pool, blocked, club).size(), 1,
+		"a heavy XI passed the SvFF rule")
+	assert_eq(TestSwedenSquadProbe.lineup_cap("ASV", MarketSweden.ASSOCIATION, club),
+		MarketSweden.xi_cap("ASV"), "the SvFF lineup cap left the market rule")
+	var home_ids := MarketSweden.homegrown_ids(club)
+	var away_ids := MarketSweden.non_homegrown_ids(club)
+	var real_pool: Array = []
+	for id in home_ids.keys():
+		real_pool.append({"id": str(id), "ovr": 55, "position": "CM"})
+	for id in away_ids.keys():
+		real_pool.append({"id": str(id), "ovr": 65, "position": "ST"})
+	assert_true(not TestSwedenSquadProbe.lineup_limited(real_pool, "ASV",
+		MarketSweden.ASSOCIATION, club).is_empty(),
+		"an all-database Swedish pool emptied")
+	var real_xi: Array = real_pool.slice(0, mini(11, real_pool.size()))
+	TestSwedenSquadProbe.sheet_breaches("ASV", MarketSweden.ASSOCIATION,
+		real_xi, real_pool, {}, club)
+	var synthetic := {"starters": [{"id": "s0", "ovr": 70}], "bench": [{"id": "b0", "ovr": 60}]}
+	var bad_rules := {"named": 9, "competition_id": "ASV", "bench_blocked": {},
+		"sweden_matchday": {club: "bad"}}
+	assert_eq(TestSwedenSquadProbe.named_bench(club, synthetic, bad_rules).get("named", []).size(),
+		1, "a malformed Svff bench spec changed the bench")
+	var filtered_rules := {"named": 9, "competition_id": "ASV",
+		"bench_blocked": {club: ["b0"]},
+		"sweden_matchday": {club: {"non_homegrown": {"s0": true, "b0": true},
+			"min_pct": 50, "cap": 9}}}
+	var two := {"starters": [{"id": "s0", "ovr": 70}, {"id": "s1", "ovr": 70}],
+		"bench": [{"id": "b0", "ovr": 60}, {"id": "b1", "ovr": 60}]}
+	assert_eq(TestSwedenSquadProbe.named_bench(club, two, filtered_rules).get("named", []).size(),
+		1, "a blocked bench player stayed on the Svff bench")
+
+
+func test_a_swedish_season_plays_clean() -> void:
+	_open()
+	var guard := 0
+	while _played() < 16 and guard < 60:
+		season.advance()
+		guard += 1
+	assert_true(_played() >= 16, "the Swedish leagues did not play")
+	for breach in TestSwedenSquadProbe.lineup_breaches():
+		assert_ne(str((breach as Dictionary).get("id", "")), "C-LINEUP-13",
+			"a played Swedish XI passed its homegrown cap: %s" % str(breach))
+	assert_false(_ids(MarketSweden.breaches()).has(MarketSweden.ID),
+		"the clean Swedish world reports C-ELIG-23")
+
+
 func _played() -> int:
 	return int(PLDatabase.row("SELECT COUNT(*) AS n FROM league_fixture WHERE status = 'played' "
 		+ "AND competition_id IN ('ASV', 'SUP');").get("n", 0))
@@ -251,6 +427,106 @@ func _finish_leagues(target) -> void:
 			+ "WHERE id = ?;", [hg, ag, str(row["id"])])
 	PLDatabase.transaction("COMMIT;")
 	target.record.standings.recompute()
+
+
+func test_the_sweden_playoff_is_read_from_its_rules() -> void:
+	var fixture_season = TestSwedenMint.rollover_fixture("_swe_ladder", 2365,
+		["ASV", "SUP"])
+	assert_not_null(fixture_season, "the Sweden ladder season was not created")
+	var rules: Dictionary = fixture_season.save.rules_for("SUP")
+	assert_true(TestSwedenProbe.ladder_format(rules),
+		"the Sweden play-off format is not recognised")
+	assert_eq(TestSwedenProbe.ladder_id(), "sweden_playoff", "the play-off id moved")
+	assert_eq(TestSwedenProbe.bracket_for(TestSwedenProbe.ladder_id()), "ladder",
+		"the Sweden play-off is not routed to the shared ladder")
+	assert_false(TestSwedenProbe.ladder_runs(fixture_season, "ASV",
+		TestSwedenProbe.ladder_id()), "the ladder accepted Allsvenskan")
+	assert_eq(TestSwedenProbe.ladder_breaches(["ASV", "SUP"]), [],
+		"the shipped Swedish pyramid breached the ladder geometry")
+	assert_eq(GeometrySwedenScopes.ladder_breaches(["ASV", "SUP"]), [],
+		"the shipped Swedish play-off breached C-GEOM-31")
+	PLDatabase.execute(
+		"UPDATE league_rules SET matchdays = 29 WHERE competition_id = 'ASV';")
+	assert_eq(GeometrySwedenScopes.ladder_breaches(["ASV", "SUP"]).size(), 1,
+		"a drifted Allsvenskan did not breach C-GEOM-31")
+	PLDatabase.execute(
+		"UPDATE league_rules SET matchdays = 30 WHERE competition_id = 'ASV';")
+	fixture_season.close()
+
+
+func test_the_two_stage_ladder_feeds_a_two_leg_final_hosted_second_by_allsvenskan() -> void:
+	var fixture_season = TestSwedenMint.rollover_fixture("_swe_ladder_play", 2365,
+		["ASV", "SUP"])
+	assert_not_null(fixture_season, "the Sweden ladder season was not created")
+	_finish_leagues(fixture_season)
+	var sup_table: Array = fixture_season.record.standings.table("SUP")
+	var asv_table: Array = fixture_season.record.standings.table("ASV")
+	var bracket: Dictionary = TestSwedenProbe.ladder_scoped(fixture_season,
+		["ASV", "SUP"], "SUP", fixture_season.save.rules_for("SUP"))
+	var rounds: Array = bracket.get("rounds", [])
+	var names: Array = []
+	for row in rounds:
+		names.append(str((row as Dictionary)["name"]))
+	assert_eq(names, ["PRELIMINARY ROUND", "FINAL"], "the Sweden play-off shape moved")
+	var first: Dictionary = ((rounds[0] as Dictionary)["ties"] as Array)[0]
+	var first_legs: Array = first.get("legs", [])
+	assert_eq(first_legs.size(), 2, "the preliminary round is not two legs")
+	assert_eq(str((first_legs[0] as Dictionary)["home"]),
+		str((sup_table[3] as Dictionary)["club_id"]), "the 4th does not host leg one")
+	assert_eq(str((first_legs[1] as Dictionary)["home"]),
+		str((sup_table[2] as Dictionary)["club_id"]), "the 3rd does not host leg two")
+	var final: Dictionary = ((rounds[1] as Dictionary)["ties"] as Array)[0]
+	var legs: Array = final.get("legs", [])
+	assert_eq(legs.size(), 2, "the final is not two legs")
+	var fourteenth := str((asv_table[13] as Dictionary)["club_id"])
+	assert_eq(str((legs[1] as Dictionary)["home"]), fourteenth,
+		"Allsvenskan's 14th does not host the second leg")
+	assert_ne(str((legs[0] as Dictionary)["home"]), fourteenth,
+		"the Superettan side does not host the first leg")
+	var winner := str(bracket.get("winner_club_id", ""))
+	if winner == fourteenth:
+		assert_eq(str(bracket.get("promoted_club_id", "")), "",
+			"a surviving 14th still promoted a club")
+		assert_eq(str(bracket.get("relegated_club_id", "")), "",
+			"a surviving 14th still relegated a club")
+	else:
+		assert_eq(str(bracket.get("promoted_club_id", "")), winner,
+			"the Superettan winner was not promoted")
+		assert_eq(str(bracket.get("relegated_club_id", "")), fourteenth,
+			"a beaten 14th was not relegated")
+	fixture_season.close()
+
+
+func test_the_sweden_ladder_is_skipped_when_superettan_is_inactive() -> void:
+	var lone = TestSwedenMint.rollover_fixture("_swe_ladder_lone", 2366, ["ASV"])
+	assert_not_null(lone, "the Allsvenskan-only season was not created")
+	PLDatabase.transaction("BEGIN TRANSACTION;")
+	for row in PLDatabase.rows(
+			"SELECT id, home_club_id, away_club_id FROM league_fixture "
+			+ "WHERE competition_id = 'ASV' AND status <> 'played';"):
+		var home := str(row["home_club_id"])
+		var away := str(row["away_club_id"])
+		var hg := 3 if home < away else 1
+		var ag := 1 if home < away else 3
+		PLDatabase.execute(
+			"UPDATE league_fixture SET status = 'played', home_goals = ?, away_goals = ? "
+			+ "WHERE id = ?;", [hg, ag, str(row["id"])])
+	PLDatabase.transaction("COMMIT;")
+	lone.record.standings.recompute()
+	assert_eq(TestSwedenProbe.ladder_build(lone, "SUP", lone.save.rules_for("SUP")), {},
+		"the ladder built without Superettan")
+	assert_eq(TestSwedenProbe.playoffs_build(lone, "SUP"), {},
+		"the play-off bracket built without Superettan")
+	var outcomes := TestSwedenProbe.projection_outcomes(lone, "ASV",
+		lone.save.rules_for("ASV"), lone.record.standings.table("ASV"))
+	var last: Dictionary = outcomes[outcomes.size() - 1]
+	assert_true(str(last.get("label", "")).contains("LINKED TIER INACTIVE"),
+		"an Allsvenskan-only save does not read the linked tier inactive")
+	lone.close()
+	assert_eq(TestSwedenProbe.ladder_breaches(["ASV"]), [],
+		"the Allsvenskan-only pyramid breached the ladder geometry")
+	assert_eq(GeometrySwedenScopes.ladder_breaches(["ASV"]), [],
+		"the Allsvenskan-only save breached C-GEOM-31")
 
 
 func _cycle_season(name: String):
