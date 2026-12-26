@@ -4361,8 +4361,8 @@ class scotland_shots extends "res://tools/shots/scenario.gd":
 	func _finish(season: LeagueSeason) -> void:
 		_mark_all_played()
 		season.record.standings.recompute()
-		ScottishSplit.clear(season)
-		print("SPLIT installed=", ScottishSplit.maybe_apply(season))
+		TwoBandSplit.clear(season, "SPL")
+		print("SPLIT installed=", TwoBandSplit.maybe_apply(season, "SPL"))
 		_mark_all_played()
 		season.record.standings.recompute()
 		season.save.set_status("complete")

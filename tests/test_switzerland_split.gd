@@ -155,11 +155,11 @@ func test_the_super_league_split_locks_and_rebuilds() -> void:
 	var points := {}
 	for row in before:
 		points[str((row as Dictionary)["club_id"])] = int((row as Dictionary)["points"])
-	assert_true(SwissSplit.maybe_apply(season), "the Super League split did not install")
-	assert_false(SwissSplit.maybe_apply(season), "the Super League split installed twice")
+	assert_true(TwoBandSplit.maybe_apply(season, "SSL"), "the Super League split did not install")
+	assert_false(TwoBandSplit.maybe_apply(season, "SSL"), "the Super League split installed twice")
 	assert_eq(LeagueStandingsLocks.meta_of("SSL"), "ssl_split_lock",
 		"the Super League lock key moved")
-	var lock := SwissSplit.locked(season.save, "SSL")
+	var lock := TwoBandSplit.locked(season.save, "SSL")
 	var order: Array = (lock["top"] as Array) + (lock["bottom"] as Array)
 	assert_eq(lock["top"].size(), 6, "the Championship Group is not six")
 	assert_eq(lock["bottom"].size(), 6, "the Relegation Group is not six")
@@ -220,8 +220,8 @@ func test_the_super_league_split_locks_and_rebuilds() -> void:
 func test_the_split_waits_for_matchday_33() -> void:
 	_fresh()
 	_play_to("SSL", 32)
-	assert_false(SwissSplit.maybe_apply(season), "the split locked before matchday 33")
-	assert_true(SwissSplit.locked(season.save, "SSL").is_empty(), "a lock was written early")
+	assert_false(TwoBandSplit.maybe_apply(season, "SSL"), "the split locked before matchday 33")
+	assert_true(TwoBandSplit.locked(season.save, "SSL").is_empty(), "a lock was written early")
 	assert_eq(_post_rows("SSL").size(), 0, "post-split fixtures appeared early")
 	_play_to("SSL", 33)
 	assert_true(LeagueSplits.maybe_apply_for(season, "SSL"),
@@ -232,23 +232,23 @@ func test_the_split_waits_for_matchday_33() -> void:
 func test_the_split_recovers_from_the_lock_and_clears_on_archive() -> void:
 	_fresh()
 	_play_to("SSL", 33)
-	assert_true(SwissSplit.maybe_apply(season), "the Super League split did not lock")
+	assert_true(TwoBandSplit.maybe_apply(season, "SSL"), "the Super League split did not lock")
 	PLDatabase.execute(
 		"DELETE FROM league_fixture WHERE competition_id = 'SSL' AND matchday > 33;")
 	LeagueSplits.recover(season)
 	assert_eq(_post_rows("SSL").size(), 30, "reopen did not restore thirty fixtures")
-	assert_true(bool(SwissSplit.locked(season.save, "SSL").get("settled", false)),
+	assert_true(bool(TwoBandSplit.locked(season.save, "SSL").get("settled", false)),
 		"reopen did not settle the lock")
 	TestSwissMint.archive_clear(season)
-	assert_true(SwissSplit.locked(season.save, "SSL").is_empty(),
+	assert_true(TwoBandSplit.locked(season.save, "SSL").is_empty(),
 		"the archive kept the Super League lock")
 
 
 func test_the_split_oracle_catches_a_cross_band_fixture() -> void:
 	_fresh()
 	_play_to("SSL", 33)
-	assert_true(SwissSplit.maybe_apply(season), "the Super League split did not lock")
-	var lock := SwissSplit.locked(season.save, "SSL")
+	assert_true(TwoBandSplit.maybe_apply(season, "SSL"), "the Super League split did not lock")
+	var lock := TwoBandSplit.locked(season.save, "SSL")
 	var row: Dictionary = _post_rows("SSL")[0]
 	var outsider := str((lock["bottom"] as Array)[0]) \
 		if (lock["top"] as Array).has(str(row["home_club_id"])) else str((lock["top"] as Array)[0])
@@ -369,7 +369,7 @@ func test_the_barrage_skips_an_ssl_only_save() -> void:
 func test_the_swiss_season_rolls_over_cleanly() -> void:
 	_fresh()
 	TestSeasonMint.mark_finished(season)
-	assert_true(SwissSplit.maybe_apply(season), "the Super League split did not lock")
+	assert_true(TwoBandSplit.maybe_apply(season, "SSL"), "the Super League split did not lock")
 	TestSeasonMint.mark_finished(season)
 	assert_eq(season.record.fixtures.unplayed(), 0, "the Swiss season did not finish")
 	var payload := TestSwissMint.settle_apply(season)
@@ -380,7 +380,7 @@ func test_the_swiss_season_rolls_over_cleanly() -> void:
 	assert_true(bool(result.get("ok", false)), "the Swiss rollover refused the finished season")
 	assert_eq(season.save.season_index(), 1, "the save did not move to season two")
 	assert_eq(season.save.status(), "in_progress", "season two did not open")
-	assert_true(SwissSplit.locked(season.save, "SSL").is_empty(),
+	assert_true(TwoBandSplit.locked(season.save, "SSL").is_empty(),
 		"the rollover kept season one's Super League lock")
 	var ssl := PLDatabase.row(
 		"SELECT COUNT(*) AS n, MAX(matchday) AS last FROM league_fixture "

@@ -8,9 +8,9 @@ const EURO_BANDS := ["ucl", "uel", "uecl"]
 
 
 static func table(competition_id: String, rows: Array, rules: Dictionary) -> Dictionary:
-	if competition_id == SwissSplit.SSL:
+	if competition_id == "SSL":
 		return _ssl(rows, rules)
-	if competition_id == SwissSplit.SCL:
+	if competition_id == "SCL":
 		return _scl(rows, rules)
 	return {"zones": {}, "markers": {}, "notice": "", "passed_down": [],
 		"ineligible": []}
@@ -97,7 +97,7 @@ static func summary_uefa(season: LeagueSeason) -> Array:
 	var out: Array = []
 	if season == null or season.save == null or not LeagueEurope.runs(season.save):
 		return out
-	var rows: Array = CompetitionProjection.project(season, SwissSplit.SSL).get("rows", [])
+	var rows: Array = CompetitionProjection.project(season, "SSL").get("rows", [])
 	for raw in rows:
 		var row: Dictionary = raw
 		var ineligible := bool(row.get("ineligible", false))
