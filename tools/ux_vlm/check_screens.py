@@ -473,19 +473,28 @@ def grade_image(
             incomplete = any(
                 r["reason"] == "missing rubric result from model" for r in results
             )
-            if not incomplete or attempt + 1 >= GRADE_RETRIES:
+            failed = [str(r["rubric_id"]) for r in results if not r["pass"]]
+            if (not incomplete and not failed) or attempt + 1 >= GRADE_RETRIES:
                 return results
+            if incomplete:
+                feedback = (
+                    "That reply omitted one or more rubric results. Reply "
+                    "again with ONE valid JSON object only: one results row "
+                    "per rubric_id, cta_label and cta_side inside the cta "
+                    "row, no extra rows."
+                )
+            else:
+                feedback = (
+                    "These rubric rows failed: "
+                    + ", ".join(failed)
+                    + ". Re-inspect the screenshot for those rows and reply "
+                    "again with ONE valid JSON object only: one results row "
+                    "per rubric_id, cta_label and cta_side inside the cta "
+                    "row, no extra rows."
+                )
             messages = base_messages + [
                 {"role": "assistant", "content": last_content},
-                {
-                    "role": "user",
-                    "content": (
-                        "That reply omitted one or more rubric results. Reply "
-                        "again with ONE valid JSON object only: one results row "
-                        "per rubric_id, cta_label and cta_side inside the cta "
-                        "row, no extra rows."
-                    ),
-                },
+                {"role": "user", "content": feedback},
             ]
             continue
         except (json.JSONDecodeError, ValueError, TypeError, IndexError):
