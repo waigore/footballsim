@@ -469,7 +469,25 @@ def grade_image(
             end = cleaned.rfind("}")
             obj = json.loads(cleaned[start : end + 1])
             rows = obj.get("results") or []
-            return enforce_cta(screen, _results_from_rows(rubrics, rows, obj))
+            results = enforce_cta(screen, _results_from_rows(rubrics, rows, obj))
+            incomplete = any(
+                r["reason"] == "missing rubric result from model" for r in results
+            )
+            if not incomplete or attempt + 1 >= GRADE_RETRIES:
+                return results
+            messages = base_messages + [
+                {"role": "assistant", "content": last_content},
+                {
+                    "role": "user",
+                    "content": (
+                        "That reply omitted one or more rubric results. Reply "
+                        "again with ONE valid JSON object only: one results row "
+                        "per rubric_id, cta_label and cta_side inside the cta "
+                        "row, no extra rows."
+                    ),
+                },
+            ]
+            continue
         except (json.JSONDecodeError, ValueError, TypeError, IndexError):
             salvaged = _salvage_row_dicts(cleaned)
             if salvaged:
