@@ -31,10 +31,10 @@ static func stage(screen: Object) -> Dictionary:
 	var comp := str(screen.state.europe.get("comp", ""))
 	if comp == "" or not ids.has(comp):
 		comp = str(ids[0]) if not ids.is_empty() else ""
-	var stage := LeagueEurope.stage_of(comp)
+	var states := LeagueUefa.stage_states(comp)
+	var stage := LeagueEurope.stage_of(comp, states)
 	var draw_round := ""
-	if save != null and stage != "" and LeagueEuropeDraws.drawn(comp, stage) \
-			and LeagueEuropeDraws.seen(save, comp, stage):
+	if save != null and stage != "" and LeagueEuropeDraws.seen(save, comp, stage):
 		draw_round = stage
 	var tab := str(screen.state.europe.get("tab", ""))
 	if tab == "":
@@ -54,7 +54,8 @@ static func stage(screen: Object) -> Dictionary:
 		{"id": "entrants", "label": "ENTRANTS"},
 		{"id": "rankings", "label": "RANKINGS"},
 	]
-	return {"comp": comp, "short": _short(comp), "stage": LeagueEurope.stage_label(comp),
+	return {"comp": comp, "short": _short(comp),
+		"stage": LeagueEurope.stage_label(comp, states),
 		"tab": tab, "comps": comps, "tabs": tabs, "touch": bool(screen.touch),
 		"draw_round": draw_round,
 		"table": PLRepository.shared().table(comp) if season != null else [],
@@ -72,7 +73,6 @@ static func rankings(save: LeagueSave) -> Array:
 	if save == null:
 		return []
 	var season_index := save.season_index()
-	var five := LeagueUefaCoefficients.five_year(save, season_index)
 	var single := LeagueUefaCoefficients.single_season(save, season_index)
 	var order := LeagueUefaCoefficients.rank(save, season_index)
 	var active := LeagueUefaAccess.binding(save, season_index + 1)
@@ -83,7 +83,7 @@ static func rankings(save: LeagueSave) -> Array:
 		rows.append({
 			"rank": int((entry as Dictionary)["rank"]),
 			"association": iso,
-			"five_year": float(five.get(iso, 0.0)),
+			"five_year": float((entry as Dictionary).get("five_year", 0.0)),
 			"this_season": float(single.get(iso, 0.0)),
 			"places_now": _places_in(active, iso),
 			"places_next": _places_in(upcoming, iso),

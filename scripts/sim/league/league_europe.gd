@@ -32,23 +32,32 @@ static func round_title(competition_id: String, round_id: String) -> String:
 	return name
 
 
-static func stage_of(competition_id: String) -> String:
+static func stage_of(competition_id: String, states: Dictionary = {}) -> String:
+	if states.is_empty():
+		states = LeagueUefa.stage_states(competition_id)
+	return _stage_of(competition_id, states)
+
+
+static func _stage_of(competition_id: String, states: Dictionary) -> String:
 	var last := ""
 	for rid in LeagueUefa.round_ids(competition_id):
 		var round_id := str(rid)
-		if not LeagueUefa.has_stage(competition_id, round_id):
+		var state: Dictionary = states.get(round_id, {})
+		if not bool(state.get("has", false)):
 			continue
-		if not LeagueUefa.stage_complete(competition_id, round_id):
+		if not bool(state.get("complete", false)):
 			return round_id
 		last = round_id
 	return last
 
 
-static func stage_label(competition_id: String) -> String:
-	var stage := stage_of(competition_id)
+static func stage_label(competition_id: String, states: Dictionary = {}) -> String:
+	if states.is_empty():
+		states = LeagueUefa.stage_states(competition_id)
+	var stage := _stage_of(competition_id, states)
 	if stage == "":
 		return "NOT DRAWN"
-	var complete := LeagueUefa.stage_complete(competition_id, stage)
+	var complete := bool((states.get(stage, {}) as Dictionary).get("complete", false))
 	if stage == LeagueUefa.LEAGUE_STAGE:
 		if complete:
 			return "LEAGUE PHASE COMPLETE"
@@ -74,8 +83,10 @@ static func league_matchday(competition_id: String) -> int:
 	return int(last.get("n", 0))
 
 
-static func alive(competition_id: String) -> int:
-	var stage := stage_of(competition_id)
+static func alive(competition_id: String, states: Dictionary = {}) -> int:
+	if states.is_empty():
+		states = LeagueUefa.stage_states(competition_id)
+	var stage := _stage_of(competition_id, states)
 	if stage == "":
 		return 0
 	if stage == LeagueUefa.LEAGUE_STAGE:
@@ -91,15 +102,18 @@ static func next_night(save: LeagueSave, competition_id: String = "") -> String:
 
 static func card(save: LeagueSave, competition_id: String) -> Dictionary:
 	var comp := PLRepository.shared().competition(competition_id)
-	var stage := stage_of(competition_id)
+	var states := LeagueUefa.stage_states(competition_id)
+	var stage := _stage_of(competition_id, states)
+	var complete := stage != "" and bool((states.get(stage, {}) as Dictionary).get(
+		"complete", false))
 	return {
 		"id": competition_id,
 		"name": str(comp.get("name", competition_id)),
 		"short": str(comp.get("short_name", competition_id)),
-		"stage": stage_label(competition_id),
-		"alive": alive(competition_id),
+		"stage": stage_label(competition_id, states),
+		"alive": alive(competition_id, states),
 		"next": next_night(save, competition_id),
-		"done": stage != "" and LeagueUefa.stage_complete(competition_id, stage),
+		"done": complete,
 		"entry": LeagueEuropeEntries.summary(save, competition_id),
 	}
 
