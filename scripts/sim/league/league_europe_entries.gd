@@ -245,22 +245,6 @@ static func entrants(save: LeagueSave, competition_id: String) -> Array:
 	return out
 
 
-static func entrants_notes(competition_id: String, rows: Array) -> Array:
-	var out: Array = []
-	if competition_id != "UECL":
-		return out
-	var lie := false
-	for raw in rows:
-		var row: Dictionary = raw
-		if str(row.get("association", "")) == SwissCrossBorder.CROSS:
-			lie = true
-			break
-	if lie:
-		out.append("FC VADUZ PLAYS IN THE SWISS PYRAMID BUT COUNTS AS LIE")
-		out.append("IT NEVER TAKES A SWISS UEFA PLACE")
-	return out
-
-
 static func _note(notes: Dictionary, competition_id: String, club_id: String) -> Dictionary:
 	var comp: Variant = notes.get(competition_id, {})
 	if not (comp is Dictionary):

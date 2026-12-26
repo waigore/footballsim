@@ -62,7 +62,7 @@ static func stage(screen: Object) -> Dictionary:
 		"bracket": LeagueEuropeTies.bracket(comp, interests) if season != null else [],
 		"entrants": entrants,
 		"entrants_caption": LeagueEuropeEntries.caption(save, comp, entrants) if save != null else "",
-		"entrants_notes": LeagueEuropeEntries.entrants_notes(comp, entrants),
+		"entrants_notes": SwissCrossBorder.entrants_notes(comp, entrants),
 		"rankings": rankings(save) if save != null else [],
 		"round": str(screen.state.europe.get("round", "")),
 		"interests": interests}

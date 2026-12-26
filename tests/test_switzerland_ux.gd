@@ -372,6 +372,14 @@ func test_the_swiss_vaduz_pass_down_reaches_the_table_and_rules_projection() -> 
 			assert_eq(str(row.get("reason", "")), "UEFA VIA LIECHTENSTEIN CUP",
 				"FC Vaduz's podium UEFA path is wrong")
 	assert_true(vaduz_uefa, "the podium did not list FC Vaduz's Liechtenstein path")
+	var built := LeagueSeasonState.build(season)
+	var swiss_section := {}
+	for raw in (built.get("summary", {}) as Dictionary).get("competitions", []):
+		var section: Dictionary = raw
+		if str(section.get("id", "")) == "SSL":
+			swiss_section = section
+	assert_eq(swiss_section.get("swiss_uefa", []), uefa,
+		"the league state lost the Swiss UEFA qualifiers")
 
 
 func test_the_swiss_rules_sheet_lists_every_rule_desktop_and_phone() -> void:
@@ -462,10 +470,10 @@ func test_the_swiss_cup_and_europe_surfaces_bill_the_swiss_rules() -> void:
 		"the draw ceremony lost the neutral final venue")
 	assert_true(WikiCup.draw_note("SC", "F").contains("STADION WANKDORF, BERN"),
 		"the encyclopedia lost the final venue")
-	var notes := LeagueEuropeEntries.entrants_notes("UECL", [{"association": "LIE"}])
+	var notes := SwissCrossBorder.entrants_notes("UECL", [{"association": "LIE"}])
 	assert_eq(notes, ["FC VADUZ PLAYS IN THE SWISS PYRAMID BUT COUNTS AS LIE",
 		"IT NEVER TAKES A SWISS UEFA PLACE"], "the UECL entrants note is wrong")
-	assert_true(LeagueEuropeEntries.entrants_notes("UEL", [{"association": "LIE"}]).is_empty(),
+	assert_true(SwissCrossBorder.entrants_notes("UEL", [{"association": "LIE"}]).is_empty(),
 		"a UEL entrants note was invented")
 	var stage := {"entrants": [{"club": "FC Vaduz", "association": "LIE", "round": "Q2MP"}],
 		"entrants_caption": "", "entrants_notes": notes, "touch": false}

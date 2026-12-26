@@ -54,3 +54,19 @@ static func market_note(season: LeagueSeason) -> String:
 			and not season.save.actives.has(SwissSplit.SCL):
 		return ""
 	return "FC VADUZ (LIE) USES SWITZERLAND'S WINDOWS WHILE IN THE SWISS PYRAMID"
+
+
+static func entrants_notes(competition_id: String, rows: Array) -> Array:
+	var out: Array = []
+	if competition_id != "UECL":
+		return out
+	var lie := false
+	for raw in rows:
+		var row: Dictionary = raw
+		if str(row.get("association", "")) == CROSS:
+			lie = true
+			break
+	if lie:
+		out.append("FC VADUZ PLAYS IN THE SWISS PYRAMID BUT COUNTS AS LIE")
+		out.append("IT NEVER TAKES A SWISS UEFA PLACE")
+	return out

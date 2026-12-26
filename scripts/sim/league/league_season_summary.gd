@@ -140,10 +140,6 @@ static func _section(season: LeagueSeason, competition_id: String) -> Dictionary
 	if str(comp_rules.get("period_rounds", "")) != "":
 		out["periods"] = DutchPeriods.honours(competition_id)
 	out["prize"] = _prize(str(champion_row["club_id"]), competition_id, "1")
-	if competition_id == SwissSplit.SSL:
-		var swiss_uefa := SwissProjection.summary_uefa(season)
-		if not swiss_uefa.is_empty():
-			out["swiss_uefa"] = swiss_uefa
 	LeagueFinalsSeries.decorate(season, competition_id, out)
 	if CompetitionProjectionAsia.applies(competition_id):
 		out["asia"] = CompetitionProjectionAsia.places(season, competition_id, rows)
