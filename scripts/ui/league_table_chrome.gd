@@ -26,8 +26,8 @@ static func bands_for(rules: Dictionary, competition_id: String = "") -> Array:
 				out.append(str(ASIA_BANDS[i]))
 		if int(rules.get("europe_playoff_places", 0)) > 0 or competition_id == "DSL":
 			out.append("europe_playoff")
-		if int(rules.get("relegation_playoff_places", 0)) > 0:
-			out.append("barrage")
+	if int(rules.get("relegation_playoff_places", 0)) > 0:
+		out.append("barrage")
 	if int(rules.get("playout_places", 0)) > 0:
 		out.append("playout")
 	if not bool(rules.get("closed", false)):

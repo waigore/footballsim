@@ -167,10 +167,11 @@ func _round_note(stack: VBoxContainer, rounds: Dictionary, section: Dictionary,
 	if note.is_empty():
 		return
 	stack.add_child(LeaguePodiumBody.slot(6.0))
-	stack.add_child(_body.text_slot("%s  %s" % [prefix, str(note.get("text", ""))], 10,
-		UiChrome.C_GOLD, true, ROW_H))
+	stack.add_child(_body.text_slot(_body.fit_line("%s  %s" % [prefix, str(note.get("text", ""))],
+		10, true), 10, UiChrome.C_GOLD, true, ROW_H))
 	for line in LeaguePodiumModel.playoff_lines(note, section.get("rules", {})):
-		stack.add_child(_body.text_slot(str(line), 10, UiChrome.C_TEXT, false, ROW_H))
+		stack.add_child(_body.text_slot(_body.fit_line(str(line), 10), 10, UiChrome.C_TEXT,
+			false, ROW_H))
 
 
 func _periods(stack: VBoxContainer, section: Dictionary) -> void:

@@ -189,6 +189,11 @@ func text_slot(text: String, px: int, ink: Color, bold: bool, height: float) -> 
 	return out
 
 
+func fit_line(text: String, px: int, bold: bool = false) -> String:
+	var font: Font = UiTheme.bold() if bold else UiTheme.medium()
+	return WikiChrome.fit(font, text, px, maxf(_width - 4.0, 80.0))
+
+
 func zone_row(stack: VBoxContainer, row: Dictionary, band: String, ink: Color,
 		position: int = 0) -> void:
 	var row_out := slot(ROW_H)
