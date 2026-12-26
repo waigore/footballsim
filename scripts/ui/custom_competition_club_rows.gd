@@ -5,40 +5,40 @@ extends RefCounted
 
 static func rows(draft: CustomCompetitionDraft) -> Array:
 	var slots: Array = draft.club.get("participants", [])
-	var out: Array = [CustomClubSteps.info("Clubs", CustomCompetitionPreview.clubs_line(draft))]
+	var out: Array = [FormRows.info("Clubs", CustomCompetitionPreview.clubs_line(draft))]
 	if not draft.league():
 		for line in CustomCompetitionPreview.bracket(draft.rules()):
-			out.append(CustomClubSteps.note(str(line)))
+			out.append(FormRows.note(str(line)))
 	for i in range(slots.size()):
 		out.append({"kind": "player", "id": "act:slot=%d" % i, "label": label(draft, i),
 			"chosen": draft.slot == i})
 		if draft.slot == i:
 			out.append_array(_quick(draft, i))
-	out.append(CustomClubSteps.head("ADD CLUBS"))
+	out.append(FormRows.head("ADD CLUBS"))
 	if not draft.saved_names.is_empty():
-		out.append(CustomClubSteps.cycle(draft, "ui/saved", "Saved custom club", draft.saved_names.keys(),
+		out.append(FormRows.cycle(draft, "ui/saved", "Saved custom club", draft.saved_names.keys(),
 			str(draft.saved_names.get(str(draft.ui["saved"]), "Choose a club"))))
-		out.append(CustomClubSteps.action("act:add_saved", "ADD SAVED CLUB"))
+		out.append(FormRows.action("act:add_saved", "ADD SAVED CLUB"))
 	var leagues := CustomCompetitionEdits.leagues(draft).filter(
 		func(ref): return CustomCompetitionSchema.custom_id(str(ref)) == "")
-	out.append(CustomClubSteps.cycle(draft, "ui/league", "From league", leagues,
+	out.append(FormRows.cycle(draft, "ui/league", "From league", leagues,
 		CustomCompetitionEdits.label_of(draft, str(draft.ui["league"]))))
 	var names: Dictionary = draft.ctx["catalogue"].get("names", {})
 	if str(draft.ui["league"]) != "":
-		out.append(CustomClubSteps.cycle(draft, "ui/club", "Existing club", open_clubs(draft),
+		out.append(FormRows.cycle(draft, "ui/club", "Existing club", open_clubs(draft),
 			str(names.get(str(draft.ui["club"]), "Choose a club"))))
-		out.append(CustomClubSteps.action("act:add_existing", "ADD EXISTING CLUB"))
-	out.append(CustomClubSteps.head("GENERATE"))
+		out.append(FormRows.action("act:add_existing", "ADD EXISTING CLUB"))
+	out.append(FormRows.head("GENERATE"))
 	var statures := {}
 	for id in CustomClubStature.ids():
 		statures[id] = CustomClubStature.label(str(id))
-	out.append(CustomClubSteps.picks(draft, "ui/stature", "Stature", CustomClubStature.ids(), statures))
-	out.append(CustomClubSteps.text(draft, "ui/seed", "Seed"))
+	out.append(FormRows.picks(draft, "ui/stature", "Stature", CustomClubStature.ids(), statures))
+	out.append(FormRows.text(draft, "ui/seed", "Seed"))
 	if draft.league():
-		out.append(CustomClubSteps.action("act:generate", "GENERATE REMAINING SLOTS (%d)"
+		out.append(FormRows.action("act:generate", "GENERATE REMAINING SLOTS (%d)"
 			% maxi(CustomCompetitionLeagueRules.total(draft.rules()) - slots.size(), 0)))
 	else:
-		out.append(CustomClubSteps.action("act:autofill", "AUTO-FILL ENTRANTS"))
+		out.append(FormRows.action("act:autofill", "AUTO-FILL ENTRANTS"))
 	return out
 
 
@@ -78,17 +78,17 @@ static func _quick(draft: CustomCompetitionDraft, i: int) -> Array:
 	var out: Array = []
 	match str(slot.get("kind", "")):
 		"inline_club":
-			out.append(CustomClubSteps.text(draft, "participants/%d/club/identity/name" % i, "Name"))
-			out.append(CustomClubSteps.action("act:export", "SAVE TO CUSTOM CLUBS"))
+			out.append(FormRows.text(draft, "participants/%d/club/identity/name" % i, "Name"))
+			out.append(FormRows.action("act:export", "SAVE TO CUSTOM CLUBS"))
 			out.append_array(_finance(draft, i))
 		"custom_club":
 			out.append_array(_finance(draft, i))
 		"existing_club":
 			var mode := str((draft.club.get("link", {}) as Dictionary).get("mode", ""))
 			if draft.league() and mode != "standalone":
-				out.append(CustomClubSteps.toggle("act:claim", "Claim (leaves its shipped league)",
+				out.append(FormRows.toggle("act:claim", "Claim (leaves its shipped league)",
 					bool(slot.get("claim", false))))
-	out.append(CustomClubSteps.action("act:drop", "REMOVE FROM COMPETITION", true))
+	out.append(FormRows.action("act:drop", "REMOVE FROM COMPETITION", true))
 	return out
 
 
@@ -111,8 +111,8 @@ static func _finance(draft: CustomCompetitionDraft, i: int) -> Array:
 	var defaults := CustomClubStature.computed(stature, seats, cid, clubs)
 	var over: Dictionary = slot.get("finance_overrides", {}) \
 		if slot.get("finance_overrides") is Dictionary else {}
-	var out: Array = [CustomClubSteps.head("FINANCES IN THIS COMPETITION · BLANK = DEFAULT"),
-		CustomClubSteps.note("Defaults (%d clubs): Rev %s · Wage %s · Cash %s · Rep %d" % [
+	var out: Array = [FormRows.head("FINANCES IN THIS COMPETITION · BLANK = DEFAULT"),
+		FormRows.note("Defaults (%d clubs): Rev %s · Wage %s · Cash %s · Rep %d" % [
 			clubs, _money(int(defaults["revenue_base"])), _money(int(defaults["wage_budget"])),
 			_money(int(defaults["cash"])), int(defaults["reputation"])])]
 	var labels := {"cash": "Opening cash (£)", "revenue_base": "Revenue base (£)",
@@ -121,9 +121,9 @@ static func _finance(draft: CustomCompetitionDraft, i: int) -> Array:
 	for key in CustomClubSchema.FINANCE_KEYS:
 		var fallback: String = str(int(defaults[key])) if key == "reputation" \
 			else _money(int(defaults[key]))
-		out.append(CustomClubSteps.text(draft, base + str(key), str(labels[key]),
+		out.append(FormRows.text(draft, base + str(key), str(labels[key]),
 			"Default (%s)" % fallback))
-	out.append(CustomClubSteps.action("act:reset_fin", "RESET FINANCES TO DEFAULTS"))
+	out.append(FormRows.action("act:reset_fin", "RESET FINANCES TO DEFAULTS"))
 	return out
 
 
