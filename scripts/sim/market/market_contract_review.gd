@@ -37,7 +37,7 @@ static func run(save: LeagueSave, season_index: int, date: String) -> Dictionary
 static func _review_club(club_id: String, expiring: Array, season_index: int,
 		date: String) -> Dictionary:
 	var out := {"expired": 0, "exercised": 0, "renewed": 0}
-	var club := PLDatabase.row("SELECT id, competition_id FROM club WHERE id = ?;", [club_id])
+	var club := PLRepository.shared().club_row(club_id)
 	var median := _median(str(club.get("competition_id", "")))
 	var xi := _xi_ids(club_id)
 	for row in expiring:

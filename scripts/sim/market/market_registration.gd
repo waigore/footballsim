@@ -86,8 +86,7 @@ static func player_of(player_id: String) -> Dictionary:
 
 
 static func tally(club_id: String, competition_id: String) -> Dictionary:
-	var club := PLDatabase.row("SELECT id, competition_id, country FROM club WHERE id = ?;",
-		[club_id])
+	var club := PLRepository.shared().club_row(club_id)
 	var association := MarketEligibility.association_of_club(club)
 	var listed := rows_of(club_id, competition_id)
 	var blanks: Array = []

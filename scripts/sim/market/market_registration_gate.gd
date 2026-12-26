@@ -12,8 +12,7 @@ static func admit(player_id: String, club_id: String, competition_id: String,
 	var player := MarketRegistration.player_of(player_id)
 	if player.is_empty():
 		return {"ok": false, "code": "no_player"}
-	var club := PLDatabase.row("SELECT id, competition_id, country FROM club WHERE id = ?;",
-		[club_id])
+	var club := PLRepository.shared().club_row(club_id)
 	if club.is_empty():
 		return {"ok": false, "code": "no_club"}
 	if not exempt and MarketFinance.in_arrears(club_id):
@@ -41,8 +40,7 @@ static func permit(player_id: String, club_id: String) -> Dictionary:
 	if player.is_empty():
 		return {"ok": false, "state": MarketRegistration.INELIGIBLE,
 			"reason": MarketRegistration.PERMIT, "ovr": 0, "floor": 0}
-	var club := PLDatabase.row("SELECT id, competition_id, country FROM club WHERE id = ?;",
-		[club_id])
+	var club := PLRepository.shared().club_row(club_id)
 	var association := MarketEligibility.association_of_club(club)
 	var nationality := str(player.get("nationality", ""))
 	var ovr := int(player.get("ovr", 0))
@@ -63,8 +61,7 @@ static func register(player_id: String, club_id: String, competition_id: String,
 		in_window: bool = false) -> Dictionary:
 	if not MarketRegistration.available():
 		return {"ok": false, "code": "no_save"}
-	var club := PLDatabase.row("SELECT id, competition_id, country FROM club WHERE id = ?;",
-		[club_id])
+	var club := PLRepository.shared().club_row(club_id)
 	if club.is_empty():
 		return {"ok": false, "code": "no_club"}
 	if date != "" and not free_agent and not in_window:
@@ -101,8 +98,7 @@ static func verify(player_id: String, club_id: String, competition_id: String,
 	var index := season_index
 	if index < 0:
 		index = LeagueSave.current.season_index() if LeagueSave.current != null else 0
-	var club_row := PLDatabase.row(
-		"SELECT id, competition_id, country FROM club WHERE id = ?;", [club_id])
+	var club_row := PLRepository.shared().club_row(club_id)
 	var association := MarketEligibility.association_of_club(club_row)
 	write(player_id, competition_id, club_id, kind, MarketRegistration.REGISTERED, "", deal_id,
 		index, homegrown, association, MarketRegistration.OK, "")
