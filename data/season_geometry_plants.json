@@ -739,6 +739,21 @@
      "sql": "INSERT OR REPLACE INTO cup_tie (competition_id, round_id, tie_index, home_club_id, away_club_id, winner_club_id, home_goals, away_goals, pens_home, pens_away, extra_time, season_index) SELECT 'DBP', 'QF', 0, a.id, b.id, b.id, 3, 1, -1, -1, 0, 0 FROM (SELECT id FROM club WHERE competition_id = 'DSL' AND stub = 0 ORDER BY id LIMIT 1) a, (SELECT id FROM club WHERE competition_id = 'DSL' AND stub = 0 ORDER BY id LIMIT 1 OFFSET 1) b;"
     }
    ]
+  },
+  {
+   "name": "swiss_duplicate_lie_club",
+   "expected": [
+    "C-GEOM-28"
+   ],
+   "scope": "cup",
+   "sql": [
+    {
+     "sql": "UPDATE club SET country = 'LIE' WHERE id = 'SUI-YB1';"
+    }
+   ],
+   "alloy": {
+    "broken": "swiss_cross_border"
+   }
   }
  ]
 }

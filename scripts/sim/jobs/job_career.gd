@@ -3,6 +3,8 @@ extends RefCounted
 
 
 const TIE_STAGE := "TIE"
+const SWISS_LEAGUE := "SSL"
+const CROSS_ASSOCIATION := "LIE"
 
 
 static func stamp(fixture_id: String, home: String, away: String) -> void:
@@ -49,11 +51,21 @@ static func award_trophies(save: LeagueSave, played_index: int, date: String) ->
 	var awarded := 0
 	var champions := {}
 	for row in PLDatabase.rows(
-			"SELECT club_id, competition_id FROM season_archive "
-			+ "WHERE season_index = ? AND position = 1;", [played_index]):
+			"SELECT a.club_id, a.competition_id, a.position, c.country FROM season_archive a "
+			+ "JOIN club c ON c.id = a.club_id "
+			+ "WHERE a.season_index = ? ORDER BY a.competition_id, a.position;",
+			[played_index]):
 		var key := str(row.get("competition_id", ""))
-		if not champions.has(key):
-			champions[key] = str(row.get("club_id", ""))
+		if champions.has(key):
+			continue
+		var club_id := str(row.get("club_id", ""))
+		if key == SWISS_LEAGUE:
+			if str(row.get("country", "")) == CROSS_ASSOCIATION:
+				continue
+			champions[key] = club_id
+			continue
+		if int(row.get("position", 0)) == 1:
+			champions[key] = club_id
 	for competition_id in save.actives:
 		var cid := str(competition_id)
 		var club_id := str(champions.get(cid, ""))

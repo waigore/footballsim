@@ -116,12 +116,16 @@ static func _section(season: LeagueSeason, competition_id: String) -> Dictionary
 		slots[dropped] = entry
 	relegated.sort_custom(func(a, b): return int(a["position"]) < int(b["position"]))
 	var comp := PLRepository.shared().competition(competition_id)
+	var champion_row: Dictionary = rows[0]
+	if competition_id == SwissSplit.SSL:
+		champion_row = SwissCrossBorder.swiss_champion(rows)
 	var out := {
 		"id": competition_id,
 		"name": str(comp.get("name", competition_id)),
 		"short": str(comp.get("short_name", competition_id)),
-		"champion": {"club": str(rows[0]["club_name"]), "club_id": str(rows[0]["club_id"]),
-			"points": int(rows[0]["points"])},
+		"champion": {"club": str(champion_row["club_name"]),
+			"club_id": str(champion_row["club_id"]),
+			"points": int(champion_row["points"])},
 		"runner_up": {"club": str(rows[1]["club_name"]), "club_id": str(rows[1]["club_id"]),
 			"points": int(rows[1]["points"])},
 		"europe": europe,
@@ -135,7 +139,7 @@ static func _section(season: LeagueSeason, competition_id: String) -> Dictionary
 		out["promotion"] = LeagueSegunda.ladder(season, competition_id, comp_rules)
 	if str(comp_rules.get("period_rounds", "")) != "":
 		out["periods"] = DutchPeriods.honours(competition_id)
-	out["prize"] = _prize(str(out["champion"]["club_id"]), competition_id, "1")
+	out["prize"] = _prize(str(champion_row["club_id"]), competition_id, "1")
 	LeagueFinalsSeries.decorate(season, competition_id, out)
 	if CompetitionProjectionAsia.applies(competition_id):
 		out["asia"] = CompetitionProjectionAsia.places(season, competition_id, rows)

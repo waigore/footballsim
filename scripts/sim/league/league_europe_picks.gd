@@ -8,7 +8,7 @@ const CUP_NAMES := {
 	"CDF": "COUPE DE FRANCE", "TDP": "TACA DE PORTUGAL",
 	"CC": "CROKY CUP", "SCUP": "SCOTTISH CUP", "GFC": "GREEK CUP", "CZC": "MOL CUP",
 	"TK": "TURKIYE KUPASI", "NMC": "NM CUPEN", "OFC": "ÖFB-CUP",
-	"PP": "PUCHAR POLSKI", "DBP": "DBU POKALEN",
+	"PP": "PUCHAR POLSKI", "DBP": "DBU POKALEN", "SC": "SWISS CUP",
 }
 const CUP_BY_ASSOCIATION := {
 	"ENG": {"UEL": "FAC", "UECL": "EFLC"},
@@ -27,10 +27,11 @@ const CUP_BY_ASSOCIATION := {
 	"AUT": {"UEL": "OFC"},
 	"POL": {"UEL": "PP"},
 	"DEN": {"UEL": "DBP"},
+	"SUI": {"UEL": "SC"},
 }
 const ASSOCIATION_LEAGUE := {"ENG": "PL", "ESP": "LL", "GER": "BL", "ITA": "SA", "NED": "ER",
 	"FRA": "FL", "POR": "LP1", "BEL": "JP", "SCO": "SPL", "GRE": "GSL", "TUR": "TSL",
-	"CZE": "CZ1", "NOR": "ELS", "AUT": "ABL", "POL": "EKS", "DEN": "DSL"}
+	"CZE": "CZ1", "NOR": "ELS", "AUT": "ABL", "POL": "EKS", "DEN": "DSL", "SUI": "SSL"}
 
 static var _iso_by_league: Dictionary = {}
 
@@ -86,6 +87,12 @@ static func draw(iso: String, round_id: String, source: String, slot_kind: Strin
 		if playoff != "" and not taken.has(playoff):
 			return {"comp": competition_id, "round": round_id, "club": playoff,
 				"source": EuropePlayoffs.SOURCE, "kind": "playoff"}
+	if slot_kind == "cup" and iso == "LIE":
+		var lie := SwissCrossBorder.lie_club_id()
+		if lie == "" or taken.has(lie):
+			return {}
+		return {"comp": competition_id, "round": round_id, "club": lie,
+			"source": "LIECHTENSTEIN CUP WINNER", "kind": "cup"}
 	if slot_kind == "cup":
 		var cup := cup_of(iso, competition_id, round_id)
 		var winner := str(cups.get(cup, ""))
@@ -101,10 +108,11 @@ static func draw(iso: String, round_id: String, source: String, slot_kind: Strin
 			if greek != "":
 				return {"comp": competition_id, "round": round_id, "club": greek,
 					"source": str(greek_slot.get("source", "")), "kind": "cup"}
-		elif winner != "" and not taken.has(winner):
+		elif winner != "" and not taken.has(winner) \
+				and (iso != "SUI" or SwissCrossBorder.eligible(winner)):
 			return {"comp": competition_id, "round": round_id, "club": winner,
 				"source": str(CUP_NAMES.get(cup, cup)) + " WINNER", "kind": "cup"}
-	var club := first(places, taken)
+	var club := first(iso, places, taken)
 	var label := ""
 	var kind := "place"
 	if club == "":
@@ -141,10 +149,14 @@ static func place_index(places: Array, club_id: String) -> int:
 	return maxi(places.find(club_id), 0)
 
 
-static func first(places: Array, taken: Dictionary) -> String:
+static func first(iso: String, places: Array, taken: Dictionary) -> String:
 	for club_id in places:
-		if not taken.has(str(club_id)):
-			return str(club_id)
+		var club := str(club_id)
+		if taken.has(club):
+			continue
+		if iso == "SUI" and not SwissCrossBorder.eligible(club):
+			continue
+		return club
 	return ""
 
 

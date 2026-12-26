@@ -24,6 +24,9 @@ const OPEN := {
 		["ELS", "R1", "ELITESERIEN"], ["OBO", "R1", "OBOS-LIGAEN"], ["", "R1", "STUB SLOT"]]},
 	"Poland": {"cup": "PP", "super": "SPP", "steps": [
 		["EKS", "R1", "EKSTRAKLASA"], ["PL1", "R1", "I LIGA"], ["", "R1", "STUB SLOT"]]},
+	"Switzerland": {"cup": "SC", "super": "", "exclude": "LIE", "steps": [
+		["SSL", "R1", "SWISS SUPER LEAGUE"], ["SCL", "R1", "SWISS CHALLENGE LEAGUE"],
+		["", "R1", "STUB SLOT"]]},
 	"Australia": {"cup": "AUC", "super": "", "exclude": "NZL", "steps": [
 		["ALM", "R32", "A-LEAGUE MEN"], ["", "R32", "STUB SLOT"]]},
 }

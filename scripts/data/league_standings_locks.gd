@@ -2,7 +2,7 @@ class_name LeagueStandingsLocks
 extends RefCounted
 
 const SPLIT_META := {"SPL": "spl_split_lock", "GSL": "slg_split_lock", "CZ1": "cz1_split_lock",
-	"ABL": "abl_split_lock", "KL1": "kl1_split_lock"}
+	"ABL": "abl_split_lock", "KL1": "kl1_split_lock", "SSL": "ssl_split_lock"}
 const RULES_META := "split_lock_"
 
 
