@@ -424,6 +424,11 @@ def _check_failed_row_retry(screens: list[dict]) -> None:
         retry_turn["role"] == "user" and "cta" in retry_turn["content"],
         f"retry must name the failed row: {retry_turn}",
     )
+    for rubric in rubrics:
+        _assert(
+            str(rubric["id"]) in retry_turn["content"],
+            f"retry must require every rubric row: {retry_turn}",
+        )
 
     persistent = {"n": 0}
 
@@ -436,6 +441,26 @@ def _check_failed_row_retry(screens: list[dict]) -> None:
     _assert(persistent["n"] == 2, f"expected one retry, got {persistent['n']}")
     cta = next(r for r in results if r["rubric_id"] == "cta")
     _assert(not cta["pass"], "a persistent fail must stay failed")
+
+    partial_calls = {"n": 0}
+    partial = json.dumps(
+        {"results": [r for r in rows if r["rubric_id"] == "cta"]}
+    )
+
+    def fail_then_partial(messages: list[dict], timeout: float = 45.0, **kwargs) -> str:
+        partial_calls["n"] += 1
+        if partial_calls["n"] == 1:
+            return flaky
+        return partial
+
+    cs._chat = fail_then_partial
+    results = cs.grade_image(image.name, rubrics, screen=conmebol)
+    _assert(
+        all(r["reason"] != "missing rubric result from model" for r in results),
+        f"a degraded retry must keep the first complete grade: {results}",
+    )
+    cta = next(r for r in results if r["rubric_id"] == "cta")
+    _assert(not cta["pass"], "the first complete fail must be kept")
 
     Path(image.name).unlink(missing_ok=True)
 
