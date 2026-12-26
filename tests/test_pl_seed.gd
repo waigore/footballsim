@@ -973,3 +973,37 @@ func test_every_norwegian_competition_has_its_market_row() -> void:
 		"non_local_cap_by_competition", {})
 	assert_eq(int(caps.get("ELS", -1)), 9, "Eliteserien lost its nine non-local cap")
 	assert_eq(int(caps.get("OBO", -1)), 9, "OBOS-ligaen lost its nine non-local cap")
+
+func test_the_swiss_market_rows_windows_and_region_ship() -> void:
+	var rules := MarketRules.rules()
+	var revenue: Dictionary = rules.get("revenue", {})
+	var prize: Dictionary = rules.get("prize", {})
+	assert_almost_eq(float((revenue.get("multiplier", {}) as Dictionary).get("SSL", 0.0)),
+		2.1, 0.0001, "the Super League revenue multiplier moved")
+	assert_almost_eq(float((revenue.get("multiplier", {}) as Dictionary).get("SCL", 0.0)),
+		1.05, 0.0001, "the Challenge League revenue multiplier moved")
+	assert_eq(int((revenue.get("ticket_price", {}) as Dictionary).get("SSL", 0)), 22,
+		"the Super League ticket price moved")
+	assert_eq(int((revenue.get("ticket_price", {}) as Dictionary).get("SCL", 0)), 10,
+		"the Challenge League ticket price moved")
+	assert_eq(int((prize.get("pool", {}) as Dictionary).get("SSL", 0)), 20000000,
+		"the Super League prize pool moved")
+	assert_eq(int((prize.get("pool", {}) as Dictionary).get("SCL", 0)), 3000000,
+		"the Challenge League prize pool moved")
+	assert_eq(int((prize.get("cup", {}) as Dictionary).get("SC", 0)), 2500000,
+		"the Swiss Cup prize moved")
+	var windows: Variant = JSON.parse_string(
+		FileAccess.get_file_as_string("res://data/market_windows.json"))
+	var associations: Dictionary = (windows as Dictionary).get("associations", {})
+	assert_eq(str((associations.get("SUI", {}) as Dictionary).get("code", "")), "SFV",
+		"the SFV has the wrong code")
+	var real_by_iso: Dictionary = (windows as Dictionary).get("real", {})
+	var real: Array = (real_by_iso.get("SUI", {}) as Dictionary).get("2026-27", [])
+	assert_eq(real.size(), 2, "Switzerland has no two real windows")
+	assert_eq(str(real[0].get("open", "")), "2026-07-01", "the Swiss summer opens elsewhere")
+	assert_eq(str(real[0].get("close", "")), "2026-09-08", "the Swiss summer closes elsewhere")
+	assert_eq(str(real[1].get("open", "")), "2027-01-15", "the Swiss winter opens elsewhere")
+	assert_eq(str(real[1].get("close", "")), "2027-02-15", "the Swiss winter closes elsewhere")
+	assert_eq(LeagueRegions.region_id("Switzerland"), "europe", "Switzerland is not in Europe")
+	assert_eq(LeagueRegions.countries_in("europe").has("Switzerland"), true,
+		"Switzerland is not in the authored Europe order")

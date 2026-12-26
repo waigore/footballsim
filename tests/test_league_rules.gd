@@ -631,6 +631,18 @@ func test_the_clean_seed_regions_read_europe_first_and_in_authored_order() -> vo
 	var dsl2 := LeagueRules.template("DSL2")
 	assert_eq(int(dsl2["promotion_places"]), 2, "the Betinia Liga template promotes two")
 	assert_eq(int(dsl2["floor_places"]), 2, "the Betinia Liga template lost its closed floor")
+	assert_eq(LeagueTiers.chain("Switzerland"), ["SSL", "SCL"], "the Swiss chain is wrong")
+	var ssl := LeagueRules.template("SSL")
+	assert_eq(int(ssl["split_after"]), 33, "the Super League template lost its MD 33 split")
+	assert_eq(int(ssl["split_size"]), 6, "the Super League template is not two bands of six")
+	assert_eq(ssl["tiebreak_order"],
+		["points", "gd", "gf", "h2h_points", "h2h_gd", "h2h_gf", "h2h_away_games", "name"],
+		"the Super League template tiebreak chain moved")
+	var scl := LeagueRules.template("SCL")
+	assert_eq(str(scl["playoff_format"]), "swiss_barrage",
+		"the Challenge League template lost its Barrage")
+	assert_eq(int(scl["floor_places"]), 1,
+		"the Challenge League template lost its closed floor")
 	var continental := LeagueRegions.continental("europe")
 	assert_eq(str(continental.get("id", "")), "UEFA", "Europe carries no continental control")
 	assert_eq(str(continental.get("label", "")), "UEFA CLUB COMPETITIONS (2026/27)",
