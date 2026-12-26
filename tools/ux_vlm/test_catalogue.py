@@ -381,6 +381,65 @@ def _check_incomplete_results_retry(screens: list[dict]) -> None:
     Path(image.name).unlink(missing_ok=True)
 
 
+def _check_failed_row_retry(screens: list[dict]) -> None:
+    """A flaky FAIL row retries once; a persistent fail still fails closed."""
+    import check_screens as cs
+
+    rubrics, _, _, _ = load_catalogue()
+    image = tempfile.NamedTemporaryFile(suffix=".png", delete=False)
+    image.write(b"not really a png")
+    image.close()
+    rows = [
+        {"rubric_id": r["id"], "pass": True, "reason": "ok"} for r in rubrics
+    ]
+    for row in rows:
+        if row["rubric_id"] == "cta":
+            row["pass"] = False
+            row["reason"] = "Primary action 'CONTINUE' is not clearly visible."
+    flaky = json.dumps({"results": rows})
+    good = json.dumps(
+        {
+            "results": [
+                {**r, "pass": True, "reason": "ok"} for r in rows
+            ]
+        }
+    )
+    calls = {"n": 0}
+    seen: list[list[dict]] = []
+
+    def chat(messages: list[dict], timeout: float = 45.0, **kwargs) -> str:
+        calls["n"] += 1
+        seen.append(messages)
+        if calls["n"] == 1:
+            return flaky
+        return good
+
+    cs._chat = chat
+    conmebol = _screen(screens, "league-conmebol")
+    results = cs.grade_image(image.name, rubrics, screen=conmebol)
+    _assert(calls["n"] == 2, f"expected one retry, got {calls['n']}")
+    _assert(all(r["pass"] for r in results), f"retry must pass: {results}")
+    retry_turn = seen[1][-1]
+    _assert(
+        retry_turn["role"] == "user" and "cta" in retry_turn["content"],
+        f"retry must name the failed row: {retry_turn}",
+    )
+
+    persistent = {"n": 0}
+
+    def always_fail(messages: list[dict], timeout: float = 45.0, **kwargs) -> str:
+        persistent["n"] += 1
+        return flaky
+
+    cs._chat = always_fail
+    results = cs.grade_image(image.name, rubrics, screen=conmebol)
+    _assert(persistent["n"] == 2, f"expected one retry, got {persistent['n']}")
+    cta = next(r for r in results if r["rubric_id"] == "cta")
+    _assert(not cta["pass"], "a persistent fail must stay failed")
+
+    Path(image.name).unlink(missing_ok=True)
+
+
 def _check_malformed_verdict_salvage(screens: list[dict]) -> None:
     """A broken extra row must not sink the complete rows around it."""
     import check_screens as cs
@@ -681,6 +740,7 @@ def main() -> int:
     _check_cta_parse(screens)
     _check_truncated_json_retry(screens)
     _check_incomplete_results_retry(screens)
+    _check_failed_row_retry(screens)
     _check_malformed_verdict_salvage(screens)
     _check_validation()
     _check_completeness(screens, support)
