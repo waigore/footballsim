@@ -392,3 +392,36 @@ func test_placement_hides_participants_and_lists_custom_slots() -> void:
 	assert_true((wiz["custom_selected"] as Array).has(standalone_id),
 		"the wizard view lost the custom selection")
 	assert_false((wiz["custom_rows"] as Array).is_empty(), "the wizard view lost its rows")
+
+
+func test_selection_scope_owns_resolution_and_taken_tiers() -> void:
+	var docs_map := LeagueWizardCustom.docs()
+	assert_eq(LeagueWizardCustomSelection.own_id(attached_ref, docs_map), attached_id,
+		"a custom ref did not resolve to its own id")
+	assert_eq(LeagueWizardCustomSelection.own_id("PL", docs_map), "",
+		"a shipped id resolved as a custom id")
+	assert_eq(LeagueWizardCustomSelection.selected_ids(
+		{"floors": {"England": attached_ref}}, docs_map), [attached_id],
+		"the selection scope lost the attached floor")
+	assert_eq(LeagueWizardCustomSelection.selected_refs(
+		{"floors": {"England": attached_ref}}, docs_map), [attached_ref],
+		"the selection scope lost the custom ref")
+	assert_eq(LeagueWizardCustomSelection.custom_chain(attached_id, docs_map), [attached_id],
+		"the selection scope did not follow the custom chain")
+	assert_true(LeagueWizardCustomSelection.tier_taken([replace_id], docs_map, "SB"),
+		"the selection scope missed a taken replacement tier")
+	assert_false(LeagueWizardCustomSelection.tier_taken([replace_id], docs_map, "SA"),
+		"the selection scope flagged an open replacement tier")
+
+
+func test_warnings_scope_owns_shipped_sets_and_membership() -> void:
+	var docs_map := LeagueWizardCustom.docs()
+	var ctx := LeagueWizardCustom.context(docs_map)
+	var active := LeagueWizardCustomWarnings.active_shipped([], {"England": "PL"}, docs_map, ctx)
+	assert_true(active.has("PL"), "the warning scope lost the shipped floor")
+	assert_false(active.has("CH"), "the warning scope opened tiers below the floor")
+	var view := {"floors": {"England": "PL"}, "custom_selected": [standalone_id]}
+	var warnings := LeagueWizardCustomWarnings.warnings(view, docs_map)
+	assert_eq(warnings.size(), 1, "the warning scope missed the standalone dual membership")
+	assert_eq(str((warnings[0] as Dictionary)["id"]), standalone_id,
+		"the warning scope named the wrong competition")
