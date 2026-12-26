@@ -132,8 +132,6 @@ static func notice_reserve(text: String, font: Font, vp: Vector2) -> float:
 		return 0.0
 	var lines := notice_lines(text, font, vp.x - 48.0)
 	var box := notice_rect(vp, lines.size())
-	if box.size.y <= 0.0:
-		return 0.0
 	var floor_y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
 	return maxf(floor_y - box.position.y + NOTICE_AIR, 0.0)
 
