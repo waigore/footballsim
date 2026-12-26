@@ -247,11 +247,11 @@ static func notes(competition_id: String, rules: Dictionary) -> Array:
 		if str(rules.get("playoff_format", "")) == PolishPlayoff.FORMAT:
 			out.append("I LIGA · 3RD–6TH SINGLE-LEG PLAY-OFFS · HIGHER SEED HOSTS")
 	if LeagueTiers.country_of(competition_id) == "Scotland":
-		if str(rules.get("playoff_format", "")) == ScottishLowerPlayoff.FORMAT:
+		if str(rules.get("playoff_format", "")) == LeagueLadderPlayoff.SCOTTISH:
+			out.append("SPFL PLAY-OFF LADDER · 2ND–4TH · FINAL VS PREMIERSHIP 11TH")
+		if competition_id in ["SCH", "SL1"]:
 			out.append("SPFL LOWER PLAY-OFF · UPPER 9TH v LOWER 2ND–4TH · TWO LEGS")
 			out.append("SPFL LOWER PLAY-OFF · LOWER WINNER SWAPS WITH UPPER 9TH")
-		elif str(rules.get("playoff_format", "")) == LeagueLadderPlayoff.SCOTTISH:
-			out.append("SPFL PLAY-OFF LADDER · 2ND–4TH · FINAL VS PREMIERSHIP 11TH")
 		if competition_id == "SL2":
 			out.append("SPFL LEAGUE TWO · CLOSED FLOOR OF 1")
 	out.append_array(CompetitionProjectionJapan.rule_notes(competition_id, rules))
