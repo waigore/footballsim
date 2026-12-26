@@ -139,6 +139,11 @@ from sweden_seed import (  # noqa: E402
     ASV as SWEDEN_ASV, SUP as SWEDEN_SUP, SHEET_CLUBS as SWEDEN_SHEET_CLUBS,
     SWEDISH_STUBS, verify_problems as sweden_verify_problems,
 )
+from switzerland_seed import (  # noqa: E402
+    SSL as SWITZERLAND_SSL, SCL as SWITZERLAND_SCL,
+    SHEET_CLUBS as SWITZERLAND_SHEET_CLUBS, FOREIGN as SWITZERLAND_FOREIGN,
+    SWISS_STUBS, verify_problems as switzerland_verify_problems,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT / "tools") not in _sys.path:
@@ -176,7 +181,8 @@ FIFA_COUNTRY = {"England": "ENG", "Wales": "WAL", "Spain": "ESP", "Germany": "GE
                 "Colombia": "COL", "Uruguay": "URU", "Ecuador": "ECU",
                 "Chile": "CHI",
                 "Australia": "AUS", "New Zealand": "NZL", "Japan": "JPN",
-                "South Korea": "KOR", "Denmark": "DEN", "Sweden": "SWE"}
+                "South Korea": "KOR", "Denmark": "DEN", "Sweden": "SWE",
+                "Switzerland": "SUI", "Liechtenstein": "LIE"}
 ## Clubs that play in the English pyramid but belong to another association.
 ## The id carries the club's own country, never its competition's.
 COUNTRY_BY_CLUB = {
@@ -187,6 +193,8 @@ COUNTRY_BY_CLUB = {
     ("LL2", "AND"): "Andorra",
     ("ALM", "WEL"): "New Zealand",
     ("ALM", "AKL"): "New Zealand",
+    ("SSL", "VAD"): "Liechtenstein",
+    ("SCL", "VAD"): "Liechtenstein",
 }
 ## A reserve side ships the senior club's abbreviation: the season refuses it a
 ## promotion place, and the seed is the only thing that knows a filial by.
@@ -1266,6 +1274,61 @@ COMPETITIONS = {
             "weekend_bias": 0.85, "midweek_matchdays": 2,
         },
     },
+    # The Swiss pair (DR-20261225-21, #2555): the 12-club Swiss Super League
+    # (SSL) is a 33-matchday triple round robin (198 pre-split fixtures) before
+    # the MD 33 6/6 full-points split; the 10-club Swiss Challenge League (SCL)
+    # is a 36-matchday quadruple round robin (180 fixtures). SSL relegates its
+    # 12th and sends 11th into the `swiss_barrage` against SCL 2nd; SCL promotes
+    # 1st and reads a closed floor of one. Both rank the SFL chain (points, GD,
+    # GF, head-to-head, away games in direct encounters, club name). Both ship
+    # curated with `tools/seed/switzerland_seed.py` and sheet squads; FC Vaduz
+    # carries association `LIE`. Ids carry `SUI-`.
+    "SSL": {
+        "espn": "",
+        "source": "switzerland",
+        "name": "Swiss Super League",
+        "short_name": "SWISS SUPER LEAGUE",
+        "country": "Switzerland",
+        "strength": (74.0, 62.0),
+        "capacity": (38512, 6158),
+        "rules": {
+            "win_points": 3, "draw_points": 1, "clubs": 12, "matchdays": 38,
+            "relegation_places": 1, "relegation_playoff_places": 1,
+            "promotion_places": 0, "promotion_playoff_places": 0,
+            "ucl_places": 1, "uel_places": 0, "uecl_places": 2,
+            "h2h_tiebreak": False,
+            "tiebreak_order": ["points", "gd", "gf", "h2h_points", "h2h_gd", "h2h_gf",
+                               "h2h_away_games", "name"],
+            "h2h_both_legs": False,
+            "split_after": 33, "split_size": 6,
+            "cycle": "europe",
+            "season_start": "2026-07-24", "season_end": "2027-05-30",
+            "weekend_bias": 0.9, "midweek_matchdays": 2,
+        },
+    },
+    "SCL": {
+        "espn": "",
+        "source": "switzerland",
+        "name": "Swiss Challenge League",
+        "short_name": "SWISS CHALLENGE LEAGUE",
+        "country": "Switzerland",
+        "strength": (67.0, 55.0),
+        "capacity": (12850, 2500),
+        "rules": {
+            "win_points": 3, "draw_points": 1, "clubs": 10, "matchdays": 36,
+            "promotion_places": 1, "promotion_playoff_places": 1,
+            "relegation_places": 0, "floor_places": 1,
+            "playoff_format": "swiss_barrage",
+            "ucl_places": 0, "uel_places": 0, "uecl_places": 0,
+            "h2h_tiebreak": False,
+            "tiebreak_order": ["points", "gd", "gf", "h2h_points", "h2h_gd", "h2h_gf",
+                               "h2h_away_games", "name"],
+            "h2h_both_legs": False,
+            "cycle": "europe",
+            "season_start": "2026-07-24", "season_end": "2027-05-30",
+            "weekend_bias": 0.85, "midweek_matchdays": 2,
+        },
+    },
     # The Polish pair (#1902): Ekstraklasa (EKS) is 18 clubs over 34 matchdays
     # with no split and three direct relegations; I liga (PL1) is 18 clubs over
     # 34 matchdays with two automatic promotions, 3rd-6th single-leg promotion
@@ -1752,6 +1815,8 @@ CLUB_ALIASES = {
 CLUB_ALIASES.update({name: sheet for name, sheet in KOREA_SHEET_CLUBS.items() if name != sheet})
 CLUB_ALIASES.update({name: sheet for name, sheet in DENMARK_SHEET_CLUBS.items() if name != sheet})
 CLUB_ALIASES.update({name: sheet for name, sheet in SWEDEN_SHEET_CLUBS.items() if name != sheet})
+CLUB_ALIASES.update({name: sheet for name, sheet in SWITZERLAND_SHEET_CLUBS.items()
+                     if name != sheet})
 ## The line a role plays on. A keeper never matches an outfield sheet row, and
 ## a defender never takes a striker's profile, however close the birthday.
 ROLE_LINES = {
@@ -3748,6 +3813,39 @@ def seed_sweden(competition_id: str, snapshot: dict, season: int = 2026) -> None
         club["players"] = players
 
 
+def seed_switzerland(competition_id: str, snapshot: dict, season: int = 2026) -> None:
+    """Seed Swiss Super League or Swiss Challenge League from curated rows.
+
+    Both tiers ship curated identities from `tools/seed/switzerland_seed.py`: a
+    Super League club the EA FC 26 sheet carries (`SHEET_CLUBS`) reads its real
+    squad from the sheet so the ratings pass maps every card; the Challenge
+    League clubs, including FC Vaduz (association `LIE`), ship synthesised
+    squads. Fixtures are the 33-matchday triple round robin before the MD 33
+    split (SSL) and the 36-matchday quadruple round robin (SCL).
+    """
+    rows = SWITZERLAND_SSL if competition_id == "SSL" else SWITZERLAND_SCL
+    _seed_curated_rows(competition_id, snapshot, rows, "Switzerland")
+    sheet = sheet_rows()
+    on = str(spec_for(competition_id)["rules"]["season_start"])
+    taken_players = {str(p["id"]) for c in snapshot.get("clubs", []) for p in c.get("players", [])
+                     if PLAYER_ID_RE.match(str(p.get("id", "")))}
+    high, low = spec_for(competition_id).get("strength", (74.0, 55.0))
+    step = (float(high) - float(low)) / float(max(len(rows) - 1, 1))
+    place = {str(row[0]): i for i, row in enumerate(rows)}
+    for club in comp_clubs(snapshot, competition_id):
+        sheet_club = SWITZERLAND_SHEET_CLUBS.get(str(club["name"]), "")
+        if sheet_club == "":
+            continue
+        base = int(round(float(high) - step * place.get(str(club["name"]), len(rows) - 1)))
+        players = _sheet_squad(sheet, sheet_club, base, str(club["id"]), SWITZERLAND_FOREIGN,
+                               "Switzerland", on)
+        for p in players:
+            p["id"] = player_id_for("", str(club["name"]), str(p["name"]), taken_players)
+            taken_players.add(str(p["id"]))
+            p["club_base"] = float(base)
+        club["players"] = players
+
+
 def seed_scotland(competition_id: str, snapshot: dict, season: int = 2026) -> None:
     """Seed SPFL League One or League Two from curated rows.
 
@@ -3969,6 +4067,7 @@ def _stub_rows() -> list[tuple[str, str, list]]:
         ("South Korea", "KORC", KOREAN_STUBS),
         ("Denmark", "DBP", DANISH_STUBS),
         ("Sweden", "SVC", SWEDISH_STUBS),
+        ("Switzerland", "SC", SWISS_STUBS),
     ]
 
 
@@ -4277,6 +4376,17 @@ def _entry_members(snapshot: dict) -> list[dict]:
     for cid in ("ASV", "SUP", "SVC"):
         for club_row in by_comp.get(cid, []):
             add("SVC", club_row, "R1")
+
+    ## Swiss Cup (#2555): the 12 SSL clubs, the nine non-LIE SCL clubs and the
+    ## 43 SUI-* stubs enter round one; FC Vaduz (association LIE) is excluded.
+    for cid in ("SSL", "SCL"):
+        for club_row in by_comp.get(cid, []):
+            country = str(club_row.get("country", ""))
+            if country in ("LIE", "Liechtenstein"):
+                continue
+            add("SC", club_row, "R1")
+    for club_row in by_comp.get("SC", []):
+        add("SC", club_row, "R1")
     return members
 
 
@@ -4559,15 +4669,18 @@ def _uefa_stub_club(competition_id: str, iso: str, name: str, abbr: str, city: s
 def _uefa_members(snapshot: dict) -> list[dict]:
     """One row per (competition, club) with role = the round the club enters."""
     by_name: dict[str, dict] = {}
+    by_name_iso: dict[tuple[str, str], dict] = {}
     for club in snapshot["clubs"]:
-        by_name.setdefault(str(club.get("name", "")), club)
+        name = str(club.get("name", ""))
+        by_name.setdefault(name, club)
+        by_name_iso.setdefault((name, str(club.get("country", ""))), club)
     members: list[dict] = []
     problems: list[str] = []
     for cid, rounds in UEFA_ENTRANTS.items():
         for round_id, entrants in rounds.items():
             for iso, name in entrants:
                 key = UEFA_ALIASES.get(name, name)
-                club = by_name.get(key)
+                club = by_name_iso.get((key, iso)) or by_name.get(key)
                 if club is None:
                     problems.append(f"{cid} {round_id}: {iso} {name} has no club")
                     continue
@@ -4629,18 +4742,27 @@ def seed_uefa(snapshot: dict) -> dict:
     ## An association with a domestic league ships real clubs, never stubs. Any
     ## stale stub for such an association (an earlier seed's NED-* rows) is
     ## dropped here, so the entrant list resolves to the pyramid's own clubs.
+    ## A stub whose alias names a real seeded club (FC Vaduz for Vaduz) retires
+    ## the same way, so a cross-border club keeps one record.
     domestic = {iso for iso in UEFA_ASSOCIATION_LEAGUE}
+    real_pairs = {(str(c.get("name", "")), str(c.get("country", "")))
+                  for c in snapshot["clubs"] if int(c.get("stub", 0)) == 0}
     snapshot["clubs"] = [
         c for c in snapshot["clubs"]
         if not (int(c.get("stub", 0)) == 1
-                and str(c.get("country", "")) in domestic
-                and str(c.get("competition_id", "")) in UEFA_COMPETITIONS)
+                and str(c.get("competition_id", "")) in UEFA_COMPETITIONS
+                and (str(c.get("country", "")) in domestic
+                     or (UEFA_ALIASES.get(str(c.get("name", "")),
+                                          str(c.get("name", ""))),
+                         str(c.get("country", ""))) in real_pairs))
     ]
     by_name = {str(c.get("name", "")): c for c in snapshot["clubs"]}
     for name, (abbr, city, band, iso) in wanted.items():
-        existing = by_name.get(name)
+        existing = by_name.get(UEFA_ALIASES.get(name, name)) or by_name.get(name)
         if existing is not None and int(existing.get("stub", 0)) == 0:
-            continue
+            if str(existing.get("country", "")) == iso:
+                continue
+            existing = None
         if iso in domestic:
             continue
         cid = entry_of.get(name, "UCL")
@@ -5196,6 +5318,8 @@ def cmd_seed(args: argparse.Namespace) -> int:
             seed_denmark(cid, snapshot, args.season)
         elif spec.get("source") == "sweden":
             seed_sweden(cid, snapshot, args.season)
+        elif spec.get("source") == "switzerland":
+            seed_switzerland(cid, snapshot, args.season)
         elif spec.get("source") == "scotland":
             seed_scotland(cid, snapshot, args.season)
         else:
@@ -6031,6 +6155,7 @@ def cmd_verify(args: argparse.Namespace) -> int:
     problems.extend(korea_verify_problems(snapshot))
     problems.extend(denmark_verify_problems(snapshot))
     problems.extend(sweden_verify_problems(snapshot))
+    problems.extend(switzerland_verify_problems(snapshot))
     problems.extend(scotland_verify_problems(snapshot))
     problems.extend(afc_problems(snapshot))
     comps = [str(c["id"]) for c in snapshot["competitions"]]
