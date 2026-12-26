@@ -22,6 +22,7 @@ const PLAYOFF_ENTRY := {
 	"poland_pl1": "SEMI-FINALS",
 	"korea_playoff": "PLAY-OFFS",
 	"japan_playoff": "SEMI-FINALS",
+	"scottish_lower_playoff": "SEMI-FINALS",
 }
 
 const LADDER_NOTE := "POINTS GAP / PERIOD TITLES / PROMEDIO HELD AS LIVE"
@@ -128,6 +129,9 @@ static func _classify(entry: Dictionary, row: Dictionary, index: int,
 	elif barrage > 0 and at > size - down - barrage:
 		fill(entry, "barrage", "RELEGATION BARRAGE",
 			"%d-PLACE BARRAGE, PROJECTED AS ENTRY ONLY" % barrage)
+		if not linked and lower != "":
+			entry["provisional"] = true
+			entry["reason"] = "%d-PLACE BARRAGE · LINKED TIER INACTIVE" % barrage
 	var drop := cohabitation(row, str(context["above"]), context["above_table"], down)
 	if drop != "":
 		fill(entry, "cohabitation", "COHABITATION DROP",
@@ -242,6 +246,14 @@ static func notes(competition_id: String, rules: Dictionary) -> Array:
 		out.append("PZPN HEAD-TO-HEAD · NO DECIDER MATCH")
 		if str(rules.get("playoff_format", "")) == PolishPlayoff.FORMAT:
 			out.append("I LIGA · 3RD–6TH SINGLE-LEG PLAY-OFFS · HIGHER SEED HOSTS")
+	if LeagueTiers.country_of(competition_id) == "Scotland":
+		if str(rules.get("playoff_format", "")) == ScottishLowerPlayoff.FORMAT:
+			out.append("SPFL LOWER PLAY-OFF · UPPER 9TH v LOWER 2ND–4TH · TWO LEGS")
+			out.append("SPFL LOWER PLAY-OFF · LOWER WINNER SWAPS WITH UPPER 9TH")
+		elif str(rules.get("playoff_format", "")) == LeagueLadderPlayoff.SCOTTISH:
+			out.append("SPFL PLAY-OFF LADDER · 2ND–4TH · FINAL VS PREMIERSHIP 11TH")
+		if competition_id == "SL2":
+			out.append("SPFL LEAGUE TWO · CLOSED FLOOR OF 1")
 	out.append_array(CompetitionProjectionJapan.rule_notes(competition_id, rules))
 	var gap := FixtureBreak.span(rules)
 	if not gap.is_empty():

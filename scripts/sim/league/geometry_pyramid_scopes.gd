@@ -24,7 +24,7 @@ static func balance_breaches(active_leagues: Array) -> Array:
 		if DutchNacompetitie.format(lower) or FrenchLigue2Ladder.format(lower) \
 				or PortugalPlayoff.format(lower) or BelgiumPlayoff.format(lower) \
 				or LeagueLadderPlayoff.format(lower) or CzechBarrage.format(lower) \
-				or KoreaPlayoff.format(lower):
+				or KoreaPlayoff.format(lower) or ScottishLowerPlayoff.format(lower):
 			found.append_array(conditional_balance(top, bottom, lower, down))
 			continue
 		var up := (int(lower.get("promotion_places", 0)) + 1) \
@@ -119,6 +119,11 @@ const LADDERS := {
 			"promotion_playoff_places": 4, "floor_places": 3, "relegation_places": 0},
 		"upper": {"relegation_places": 3},
 		"text": "%s is not the 18-club two-plus-four single-leg play-off under a three-club drop"},
+	"scottish_lower_playoff": {"id": "C-GEOM-30",
+		"lower": {"clubs": 10, "matchdays": 36, "promotion_places": 1,
+			"promotion_playoff_places": 3},
+		"upper": {"relegation_places": 1, "relegation_playoff_places": 1},
+		"text": "%s is not the 10-club lower play-off tier under a one-plus-one drop"},
 }
 
 

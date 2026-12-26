@@ -275,6 +275,17 @@
    ],
    "scope": "cup",
    "owner": "season-geometry"
+  },
+  {
+   "id": "C-GEOM-30",
+   "text": "The SPFL lower play-off (`scottish_lower_playoff`) is the geometry of each cross-tier bracket. Where a tier carries `scottish_lower_playoff`, it declares 10 clubs over 36 matchdays with one automatic promotion and three promotion play-off places; the tier above declares one direct relegation place and one relegation play-off place. The four-club bracket pairs the upper tier's 9th (#1 seed) with the lower tier's 4th (#4) in one two-leg semi-final and the lower tier's 2nd (#2) with its 3rd (#3) in the other, each supported by the lower seed hosting the first leg and the higher seed the second; the two winners meet in a two-leg final with the higher seed hosting the second leg; a level aggregate plays extra time then penalties with no away goals; a lower-tier final win swaps one club each way with the upper tier's 9th and an upper-tier win swaps none; and the bracket is skipped with no swap when either adjacent tier is inactive.",
+   "tiers": [
+    "A",
+    "B",
+    "C"
+   ],
+   "scope": "pyramid",
+   "owner": "season-geometry"
   }
  ]
 }
