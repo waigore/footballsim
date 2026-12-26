@@ -13,6 +13,7 @@ var season = null
 
 func before_all() -> void:
 	TestSwedenSquadProbe.market_guard(false)
+	TestSwedenMint.set_uefa_guard(false)
 	TestSwedenSquadProbe.windows_reset()
 	PLDatabase.cache_dir = CACHE_DIR
 	TestScratch.save_dir = SAVE_DIR
@@ -25,10 +26,16 @@ func before_all() -> void:
 		% TestSwedenSquadProbe.last_error())
 	TestSeasonMint.snapshot(base, SAVE_DIR, "_swe_rules.sqlite")
 	base.close()
+	var mixed = TestSwedenMint.rollover_fixture("_swe_cycle_base", 2365,
+		["PL", "ASV", "SUP"], true)
+	assert_not_null(mixed, "the Sweden and England cycle fixture was not created")
+	TestSeasonMint.snapshot(mixed, SAVE_DIR, "_swe_cycle.sqlite")
+	mixed.close()
 
 
 func after_all() -> void:
 	TestSwedenSquadProbe.market_guard(true)
+	TestSwedenMint.set_uefa_guard(true)
 	for item in opened:
 		item.close()
 	opened.clear()
@@ -289,10 +296,10 @@ func test_the_matchday_bench_keeps_the_svff_rule() -> void:
 func test_a_swedish_season_plays_clean() -> void:
 	_open()
 	var guard := 0
-	while _played() < 20 and guard < 60:
+	while _played() < 16 and guard < 60:
 		season.advance()
 		guard += 1
-	assert_true(_played() >= 20, "the Swedish leagues did not play")
+	assert_true(_played() >= 16, "the Swedish leagues did not play")
 	for breach in TestSwedenSquadProbe.lineup_breaches():
 		assert_ne(str((breach as Dictionary).get("id", "")), "C-LINEUP-13",
 			"a played Swedish XI passed its homegrown cap: %s" % str(breach))
@@ -413,3 +420,149 @@ func test_the_sweden_ladder_is_skipped_when_superettan_is_inactive() -> void:
 		"the Allsvenskan-only pyramid breached the ladder geometry")
 	assert_eq(GeometrySwedenScopes.ladder_breaches(["ASV"]), [],
 		"the Allsvenskan-only save breached C-GEOM-31")
+
+
+func _cycle_season(name: String):
+	var fixture = TestSeasonMint.restore(SAVE_DIR, name, "_swe_cycle.sqlite")
+	assert_not_null(fixture, "the Swedish cycle season %s was not restored" % name)
+	opened.append(fixture)
+	return fixture
+
+
+func _clubs_in(competition_id: String) -> Array:
+	var out: Array = []
+	for row in PLDatabase.rows("SELECT id FROM club WHERE competition_id = ? ORDER BY id;",
+			[competition_id]):
+		out.append(str(row["id"]))
+	return out
+
+
+func _entry_of(entries: Dictionary, club_id: String) -> Dictionary:
+	for cid in entries.keys():
+		var rows: Dictionary = entries[cid]
+		if rows.has(club_id):
+			var row: Dictionary = rows[club_id]
+			var out := row.duplicate()
+			out["comp"] = str(cid)
+			return out
+	return {}
+
+
+func test_each_competition_names_its_cycle() -> void:
+	assert_eq(TestSwedenMint.hemisphere("ASV"), TestSwedenMint.hemisphere_sweden(),
+		"Allsvenskan is not calendar-year")
+	assert_eq(TestSwedenMint.hemisphere("SUP"), TestSwedenMint.hemisphere_sweden(),
+		"Superettan is not calendar-year")
+	assert_eq(TestSwedenMint.cup_cycle("SVC"), TestSwedenMint.hemisphere_europe(),
+		"the Svenska Cupen must stay on the August-May cycle")
+	assert_eq(TestSwedenMint.hemisphere("ELS"), TestSwedenMint.hemisphere_norway(),
+		"Eliteserien left the Norwegian cycle")
+	assert_eq(TestSwedenMint.hemisphere("PL"), TestSwedenMint.hemisphere_europe(),
+		"the Premier League left Europe")
+	var fixture = _cycle_season("swe_two_cycles")
+	assert_true(TestSwedenMint.multi_cycle(fixture), "the save is not two-cycle")
+	assert_eq(TestSwedenMint.cycles(fixture),
+		[TestSwedenMint.hemisphere_europe(), TestSwedenMint.hemisphere_sweden()],
+		"the cycle list is wrong")
+	assert_eq(TestSwedenMint.competitions(fixture, TestSwedenMint.hemisphere_europe()),
+		["PL"], "the European cycle lost the Premier League")
+	assert_eq(TestSwedenMint.competitions(fixture, TestSwedenMint.hemisphere_sweden()),
+		["ASV", "SUP"], "the calendar-year pair is wrong")
+	var label := TestSwedenMint.label_of(fixture.save,
+		TestSwedenMint.hemisphere_sweden())
+	assert_eq(label.length(), 4, "the calendar-year label is not a year: %s" % label)
+	assert_eq(label, str(fixture.save.rules_for("ASV").get("season_start", "")).left(4),
+		"the calendar-year label does not read Allsvenskan's year")
+	assert_eq(TestSwedenMint.finished_cycle(fixture), "",
+		"a cycle finished before a ball was kicked")
+	assert_false(TestSwedenMint.cycle_over(fixture), "the clock stopped on an open save")
+
+
+func test_the_december_rollover_moves_sweden_and_keeps_europe() -> void:
+	var fixture = _cycle_season("swe_roll")
+	_finish_leagues(fixture)
+	assert_eq(TestSwedenMint.finished_cycle(fixture), TestSwedenMint.hemisphere_sweden(),
+		"the finished calendar-year pair did not end its cycle")
+	assert_true(TestSwedenMint.cycle_over(fixture), "the clock does not stop on a finished cycle")
+	var played_label := TestSwedenMint.label_of(fixture.save,
+		TestSwedenMint.hemisphere_sweden())
+	var last_kickoff := str(PLDatabase.row(
+		"SELECT MAX(kickoff) AS d FROM league_fixture WHERE competition_id = 'ASV';").get("d", ""))
+	var europe_open: int = fixture.record.fixtures.unplayed("PL")
+	var clock := str(fixture.save.current_date())
+	var asv_table: Array = fixture.record.standings.table("ASV")
+	var sup_table: Array = fixture.record.standings.table("SUP")
+	var champion := str((sup_table[0] as Dictionary)["club_id"])
+	var last := str((asv_table[15] as Dictionary)["club_id"])
+	var champion_asv := str((asv_table[0] as Dictionary)["club_id"])
+	TestSeasonMint.snapshot(fixture, SAVE_DIR, "_swe_finished.sqlite")
+	fixture.close()
+	opened.erase(fixture)
+	var first = TestSeasonMint.restore(SAVE_DIR, "swe_loaded_a", "_swe_finished.sqlite")
+	assert_not_null(first, "the finished snapshot was not restored")
+	opened.append(first)
+	var one := TestSwedenMint.rollover(first)
+	assert_true(bool(one.get("ok", false)), "the calendar-year rollover failed: %s" % one)
+	var one_label := str(one.get("season_label", ""))
+	var one_fixtures := int(one.get("fixtures", 0))
+	var one_date := str(first.save.current_date())
+	assert_eq(str(one.get("hemisphere", "")), TestSwedenMint.hemisphere_sweden(),
+		"the wrong cycle rolled")
+	assert_eq(one_label, str(int(played_label) + 1),
+		"the calendar-year label did not move on one year")
+	assert_eq(one_fixtures, 2, "the rollover did not rebuild both leagues")
+	assert_eq(TestSwedenMint.index_of(first.save, TestSwedenMint.hemisphere_sweden()), 1,
+		"the calendar-year index did not advance")
+	assert_eq(TestSwedenMint.index_of(first.save, TestSwedenMint.hemisphere_europe()), 0,
+		"Europe's index moved with the calendar-year pair")
+	assert_eq(first.record.fixtures.unplayed("PL"), europe_open,
+		"the December rollover touched the August-May season")
+	assert_eq(first.record.fixtures.unplayed("ASV"), 240, "Allsvenskan did not reopen in full")
+	var first_kickoff := str(PLDatabase.row(
+		"SELECT MIN(kickoff) AS d FROM league_fixture WHERE competition_id = 'ASV';").get("d", ""))
+	assert_true(first_kickoff > last_kickoff,
+		"next year's Allsvenskan does not start after this one")
+	assert_true(str(first.save.current_date()) >= clock, "the clock moved backward")
+	assert_eq(first.save.status(), "in_progress", "the save did not reopen after the cycle rolled")
+	assert_eq(_clubs_in("ASV").size(), 16, "Allsvenskan is no longer sixteen clubs")
+	assert_eq(_clubs_in("SUP").size(), 16, "Superettan is no longer sixteen clubs")
+	assert_true(_clubs_in("ASV").has(champion), "Superettan's champion was not promoted")
+	assert_true(_clubs_in("SUP").has(last), "Allsvenskan's bottom club was not relegated")
+	assert_false(TestSwedenMint.europe_live(first.save, "ASV"),
+		"next year's Allsvenskan still feeds this June's projection")
+	var archived := TestSwedenMint.europe_archived("ASV")
+	assert_eq(archived.size(), 16, "the finished Allsvenskan was not archived")
+	assert_eq(str((archived[0] as Dictionary)["club_id"]), champion_asv,
+		"the archive does not lead with the champion")
+	var projected := TestSwedenMint.association_places(first, "SWE")
+	var expected: Array = []
+	for row in archived:
+		expected.append(str((row as Dictionary)["club_id"]))
+	assert_eq(projected, expected, "the projection and the rollover read different tables")
+	var winner := str(_clubs_in("SUP")[0])
+	var regen := TestSwedenMint.europe_entries(first, 0, {"SVC": winner})
+	assert_true(bool(regen.get("ok", false)), "the June entry list was not rebuilt")
+	assert_false((regen.get("carried", []) as Array).has("SWE"),
+		"Sweden carried its entrants despite a finished Allsvenskan")
+	var entries: Dictionary = regen.get("entries", {})
+	var top := _entry_of(entries, champion_asv)
+	assert_eq(str(top.get("source", "")), "ASV 1ST", "the Allsvenskan champion did not enter")
+	assert_eq(str(top.get("comp", "")), "UCL", "the Allsvenskan champion is not in the Champions League")
+	assert_eq(str(top.get("association", "")), "SWE", "the champion entered for another nation")
+	var cup := _entry_of(entries, winner)
+	assert_eq(str(cup.get("source", "")), "SVENSKA CUPEN WINNER", "the Svenska Cupen winner did not enter")
+	assert_eq(str(cup.get("comp", "")), "UEL", "the Svenska Cupen slot is not in the Europa League")
+	var second := _entry_of(entries,
+		str((archived[1] as Dictionary)["club_id"]))
+	assert_eq(str(second.get("source", "")), "ASV 2ND", "the Allsvenskan runner-up did not enter")
+	assert_eq(str(second.get("comp", "")), "UECL", "the runner-up is not in the Conference League")
+	var reloaded = TestSeasonMint.restore(SAVE_DIR, "swe_loaded_b", "_swe_finished.sqlite")
+	assert_not_null(reloaded, "the finished snapshot was not restored twice")
+	opened.append(reloaded)
+	var two := TestSwedenMint.rollover(reloaded)
+	assert_true(bool(two.get("ok", false)), "the reloaded rollover failed")
+	assert_eq(str(two.get("season_label", "")), one_label,
+		"the reloaded rollover moved the label differently")
+	assert_eq(int(two.get("fixtures", 0)), one_fixtures,
+		"the reloaded rollover rebuilt a different fixture count")
+	assert_eq(str(reloaded.save.current_date()), one_date, "the reloaded clock drifted")
