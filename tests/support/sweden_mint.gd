@@ -2,6 +2,20 @@ class_name TestSwedenMint
 extends RefCounted
 
 
+static func create(name: String, seed: int, competitions: Array, cups: bool = false,
+		countries: Array = [], uefa: bool = false) -> LeagueSeasonReport:
+	return LeagueSeason.create(name, "generated", "fixture_days", seed, competitions, cups,
+		countries, uefa)
+
+
+static func settle_build(season) -> Dictionary:
+	return SeasonSettle.build(season)
+
+
+static func settle_apply(season) -> Dictionary:
+	return SeasonSettle.apply(season)
+
+
 static func rollover_fixture(name: String, seed: int, competitions: Array,
 		uefa: bool = false):
 	return TestRolloverFixtures.create(name, "generated", "fixture_days", seed,

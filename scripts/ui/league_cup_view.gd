@@ -159,6 +159,8 @@ static func cup(season: LeagueSeason, competition_id: String, round_id: String) 
 			base["field"] = str(swiss[0])
 			base["notes"] = swiss.slice(1)
 		base["qualification"] = qualification_line(competition_id)
+	if competition_id == "SVC" and season != null and season.save != null:
+		base["qualification"] = qualification_line(competition_id)
 	base["inactive"] = false
 	base["draw"] = draw(season, competition_id, chosen)
 	base["interests"] = season.record.interest.interests() if season != null \
