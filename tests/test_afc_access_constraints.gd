@@ -354,3 +354,29 @@ func test_prizes_settle_idempotently() -> void:
 	assert_eq(after, before, "settling AFC prizes again paid twice")
 	assert_true(bool(AfcAccessConstraints.scan("prizes").get("ok", false)),
 		"the prize ledger breached after settling")
+
+
+func test_access_scope_modules_own_their_checks() -> void:
+	_fresh("afc_access_scope_owners")
+	var full := AfcAccessConstraints._with_reads({})
+	assert_true(AfcAccessEntrantScopes.entrants(full).is_empty(),
+		"a finished AFC field reported entrant breaches")
+	assert_true(AfcAccessDrawScopes.zones(full).is_empty(),
+		"a finished AFC field reported zone breaches")
+	assert_true(AfcAccessDrawScopes.finals(full).is_empty(),
+		"a finished AFC field reported final breaches")
+	assert_true(AfcAccessDrawScopes.new_zealand(full).is_empty(),
+		"a finished AFC field reported New Zealand breaches")
+	assert_true(AfcAccessPrizeScopes.prizes(full).is_empty(),
+		"a finished AFC ledger reported prize breaches")
+	var broken := full.duplicate(true)
+	var rows: Array = (broken["members"] as Array).duplicate(true)
+	(rows[0] as Dictionary)["country"] = AfcAccessReads.INELIGIBLE
+	broken["members"] = rows
+	var found := AfcAccessDrawScopes.new_zealand(broken)
+	assert_false(found.is_empty(), "a New Zealand entrant slipped through the scope")
+	assert_eq(str((found[0] as Dictionary).get("id", "")), "C-AFC-05",
+		"the New Zealand scope named another predicate")
+	var report := _quiet("new_zealand", broken)
+	assert_false(bool(report.get("ok", true)),
+		"the facade did not dispatch new_zealand to its scope")

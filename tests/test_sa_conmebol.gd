@@ -709,3 +709,45 @@ func _decider_result(watch: Dictionary, spec: Dictionary) -> MatchDeciderSheet:
 	sheet.winner = int(spec.get("winner", -1))
 	sheet.team_ids = [str(watch.get("home", "")), str(watch.get("away", ""))]
 	return sheet
+
+
+func test_access_scope_modules_own_their_checks() -> void:
+	_fresh("conmebol_scope_owners")
+	assert_true(ConmebolAccessFieldScopes.access({"enabled": true}).is_empty(),
+		"a seeded CONMEBOL field reported place breaches")
+	assert_true(ConmebolAccessFieldScopes.reserve({"enabled": true}).is_empty(),
+		"a seeded CONMEBOL field reported reserve breaches")
+	assert_true(ConmebolAccessDrawScopes.pots({"groups": []}).is_empty(),
+		"an empty pot context reported a breach")
+	assert_true(ConmebolAccessDrawScopes.recopa(
+		{"lib_champion": "BRA-FLA1", "sud_champion": "BRA-PAL1"}).is_empty(),
+		"distinct Recopa champions reported a breach")
+	assert_true(ConmebolAccessDrawScopes.determinism(
+		{"groups": [["A"]], "groups_again": [["A"]]}).is_empty(),
+		"identical group sets reported a breach")
+	assert_true(ConmebolAccessSeasonScopes.projection(
+		{"rollover": [], "projected": []}).is_empty(),
+		"an empty projection reported a breach")
+	assert_true(ConmebolAccessSeasonScopes.prizes({"enabled": true}).is_empty(),
+		"a seeded CONMEBOL ledger reported prize breaches")
+	assert_true(ConmebolAccessSeasonScopes.live({"enabled": true}).is_empty(),
+		"a seeded CONMEBOL season reported live breaches")
+	PLDatabase.execute(
+		"DELETE FROM competition_member WHERE competition_id = 'LIB' AND role = 'GS' "
+		+ "AND member_id = (SELECT member_id FROM competition_member WHERE competition_id = 'LIB' "
+		+ "AND role = 'GS' ORDER BY member_id LIMIT 1);")
+	var stages := ConmebolAccessFieldScopes.composition({"enabled": true})
+	var stage_ids: Array = []
+	for breach in stages:
+		stage_ids.append(str((breach as Dictionary).get("id", "")))
+	assert_true(stage_ids.has("C-CONM-02"),
+		"a short Libertadores group slipped through the composition scope")
+	var drifted := {"enabled": true, "groups": [["A"]], "groups_again": [["B"]]}
+	var found := ConmebolAccessDrawScopes.determinism(drifted)
+	assert_false(found.is_empty(), "a drifted draw slipped through the scope")
+	assert_eq(str((found[0] as Dictionary).get("id", "")), "C-CONM-07",
+		"the determinism scope named another predicate")
+	ConmebolAccessConstraints.assert_on_breach = false
+	var report := ConmebolAccessConstraints.scan("determinism", drifted)
+	ConmebolAccessConstraints.assert_on_breach = true
+	assert_false(bool(report.get("ok", true)), "the facade did not dispatch determinism")
