@@ -1125,7 +1125,7 @@ func test_desktop_inspector_scroll_routing_and_substat_toggle() -> void:
 	shell.handle_input(wheel, insp_center)
 	assert_gt(insp.scroll, 0.0, "wheel over inspector did not scroll it")
 	assert_almost_eq(form.scroll, form_before, 0.01, "wheel over inspector moved roster")
-	shell.wizard_flow._scroll_form = insp
+	shell.wizard_flow.pointer.scroll_form = insp
 	insp.scroll_by(-1.0e7)
 	_key(KEY_DOWN)
 	assert_gt(insp.scroll, 0.0, "Down did not scroll the inspector")
