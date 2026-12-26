@@ -75,7 +75,7 @@
     },
     {
       "id": "custom_club_editor",
-      "path": "scripts/ui/custom_club_wizard.gd",
+      "path": "scripts/ui/custom_club_wizard_layout.gd",
       "why": "custom club and competition editor footer row sits above the band"
     },
     {
@@ -167,6 +167,10 @@
     {
       "path": "scripts/ui/custom_club_form.gd",
       "why": "editor form lives inside the band-aware editor sheet above its footer"
+    },
+    {
+      "path": "scripts/ui/custom_clubs_screen_layout.gd",
+      "why": "list body geometry lives inside the band-aware custom clubs list screen, which reserves the band for scrolling rows"
     },
     {
       "path": "scripts/ui/custom_competitions_screen.gd",
