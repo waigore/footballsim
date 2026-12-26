@@ -1,10 +1,10 @@
 class_name CustomClubDraft
 extends RefCounted
 
-const STEPS := ["Identity", "Colours", "Stadium", "Stature", "Style", "Manager", "Academy",
-	"Squad", "Review"]
-const SECTIONS := [["identity"], ["colours"], ["stadium"], ["stature", "finance_overrides"],
-	["tactics"], ["manager"], ["academy"], ["players", "squad_seed"], []]
+const STEPS := ["Identity", "Colours", "Stadium", "Stature", "Squad", "Style", "Manager",
+	"Academy", "Review"]
+const SECTIONS := [["identity"], ["colours"], ["stadium"], ["stature"],
+	["players", "squad_seed"], ["tactics"], ["manager"], ["academy"], []]
 const MAX_TEXT := 32
 
 var club: Dictionary = {}
@@ -13,7 +13,23 @@ var step := 0
 var focus := ""
 var player := -1
 var show_subs := false
-var strength := 70
+var squad_filter := "ALL"
+var squad_sort := ""
+var squad_desc := false
+var squad_customized := false
+var squad_kept_notice := false
+var legacy_overrides_cleared := false
+var date_open := false
+var date_year_focus := false
+var date_year_fresh := false
+var date_year_text := ""
+var save_error := ""
+var colour_open := ""
+var colour_hex_path := ""
+var colour_hex_text := ""
+var colour_hex_fresh := false
+var colour_hue := 0.0
+var away_open := -1
 var _saved := ""
 var _checked: Dictionary = {}
 var _checked_key := 0
@@ -22,7 +38,15 @@ var _checked_key := 0
 func _init(doc: Dictionary = {}, fresh: bool = true) -> void:
 	club = doc.duplicate(true)
 	is_new = fresh
-	strength = CustomClubStature.strength(str(club.get("stature", "")))
+	squad_customized = false
+	if not fresh and club.get("players") is Array:
+		var seed_value: Variant = read("squad_seed")
+		var generated := CustomClubSquad.generate(
+			CustomClubStature.strength(str(club.get("stature", ""))),
+			str(read("identity/nation")), str(read("tactics/formation")),
+			int(seed_value) if seed_value != null else 0)
+		squad_customized = CustomClubSchema.canonical_text({"players": club.get("players", [])}) \
+			!= CustomClubSchema.canonical_text({"players": generated})
 	_saved = "" if fresh else CustomClubSchema.fingerprint(club)
 
 
@@ -90,6 +114,7 @@ func write(path: String, value: Variant) -> void:
 	else:
 		node[last] = value
 	if path.begins_with("players/"):
+		squad_customized = true
 		_player_changed(parts)
 
 
@@ -153,12 +178,14 @@ func backspace() -> bool:
 
 
 func numeric(path: String) -> bool:
+	if path.contains("finance_overrides/"):
+		return true
 	var current: Variant = read(path)
-	return path.begins_with("finance_overrides/") or current is int or current is float
+	return current is int or current is float
 
 
 func _store_text(text: String) -> void:
-	if focus.begins_with("finance_overrides/"):
+	if focus.contains("finance_overrides/"):
 		write(focus, int(text) if text.is_valid_int() else null)
 		return
 	if numeric(focus):
@@ -171,12 +198,19 @@ func _store_text(text: String) -> void:
 
 
 func regenerate() -> void:
-	club = CustomClubDefaults.regenerate(club, strength)
+	club = CustomClubDefaults.regenerate(club,
+		CustomClubStature.strength(str(club.get("stature", ""))))
 	player = -1
+	show_subs = false
+	squad_customized = false
+	squad_kept_notice = false
 
 
-func shuffle(seed: int) -> void:
-	club["squad_seed"] = seed
+func reroll_seed() -> void:
+	var old: Variant = read("squad_seed")
+	var valid: bool = old != null and CustomClubSchema.whole(old)
+	var next := (int(old) + 1 + randi() % 99999) % 100000 if valid else randi() % 100000
+	club["squad_seed"] = next
 	regenerate()
 
 
@@ -228,9 +262,17 @@ func add_player() -> void:
 		"date_of_birth": birth_for(21, ""), "height": 182,
 		"nationality": MarketNationalities.display(str(read("identity/nation"))),
 		"extras": {"international_reputation": 1}}
-	CustomClubPlayers.derive(row, FCRatings.synthesize_for(strength, role), role)
+	CustomClubPlayers.derive(row, FCRatings.synthesize_for(
+		CustomClubStature.strength(str(club.get("stature", ""))), role), role)
 	players.append(row)
 	player = players.size() - 1
+	show_subs = false
+	squad_customized = true
+	if squad_filter != "ALL":
+		var group := MarketNeeds.group_of(role)
+		var chip := "FWD" if group == "ATT" else group
+		if chip != squad_filter:
+			squad_filter = "ALL"
 
 
 func remove_player(index: int) -> void:
@@ -239,3 +281,5 @@ func remove_player(index: int) -> void:
 		return
 	players.remove_at(index)
 	player = -1
+	show_subs = false
+	squad_customized = true

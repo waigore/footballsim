@@ -33,7 +33,7 @@ static func columns(room: float, need: float) -> int:
 
 static func select_need(nation: String) -> float:
 	var widest := 0.0
-	for option in LeagueFloors.floor_choices(nation):
+	for option in LeagueWizardCustom.floor_choices(nation):
 		widest = maxf(widest, UiChrome.text_width(UiTheme.bold(),
 			str((option as Dictionary).get("label", "")), LABEL_SIZE))
 	return maxf(widest + ROW_PAD * 2.0 + FloorSelect.CARET_W + 10.0, SELECT_MIN)
@@ -146,6 +146,9 @@ static func layout(view: Dictionary, x: float, y: float, room: float, touch: boo
 				x, y, room, toggle_h))
 			y += pitch
 		y += BLOCK_GAP
+	var custom := LeagueWizardCustomUi.layout(view, x, y, room, touch, head_h(), toggle_h)
+	items.append_array(custom["items"])
+	y = float(custom["y"])
 	return {"items": items, "y": y}
 
 
@@ -182,7 +185,8 @@ static func open_list(items: Array, view: Dictionary, touch: bool, vp: Vector2) 
 
 
 static func fold_for(vp: Vector2) -> float:
-	return vp.y - LeagueStartSheet.TAIL_LIP
+	return ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp)) \
+		- LeagueStartSheet.TAIL_LIP
 
 
 static func ids_of(options: Array) -> Array:
@@ -235,10 +239,10 @@ static func _row(view: Dictionary, nation: String, floors: Dictionary, x: float,
 	var select_w := maxf(room_w - cups_w, 0.0)
 	var floor_id := str(floors.get(nation, LeagueFloors.OFF))
 	items.append({"id": "wfloor:" + nation, "kind": "floor",
-		"label": LeagueFloors.floor_label(nation, floor_id),
+		"label": LeagueWizardCustom.floor_label(nation, floor_id),
 		"rect": Rect2(control_x, y, select_w, toggle_h), "chosen": floor_id,
 		"open": str(view.get("floor_open", "")) == nation,
-		"options": LeagueFloors.floor_choices(nation)})
+		"options": LeagueWizardCustom.floor_choices(nation)})
 	var ready := LeagueFloors.cups_eligible(nation, floors)
 	var cups_off: Array = view.get("cups_off", [])
 	items.append({"id": "wcups:" + nation, "kind": "tick", "label": "CUPS",

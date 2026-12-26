@@ -146,11 +146,16 @@ static func _cadence_facts(rec: Dictionary = {}) -> Array:
 	return found
 
 
-static func pressure_sample() -> Dictionary:
-	var cadence: float = MatchAIPlanning.decide_cadence(0.5, 0.0, false)
-	var release: float = MatchCadenceSheet.PRESSURE_RELEASE
+static func single_defender_pressure(dist: float) -> float:
+	var defender := MatchPlayer.new()
+	defender.team = 1
+	defender.pos = Vector2(dist, 0.0)
+	return MatchCadenceSheet.pressure_on(Vector2.ZERO, 0, [defender])
+
+
+static func _pressure_fires(pressure: float, cadence: float, rng_seed: int) -> float:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 1
+	rng.seed = rng_seed
 	var decide_cd := {}
 	var receipt_at := {}
 	MatchCadenceSheet.hold_into(decide_cd, receipt_at, 0.0, 1, cadence, 0.0)
@@ -159,23 +164,38 @@ static func pressure_sample() -> Dictionary:
 	for i in range(600):
 		clock += PRESSURE_SAMPLE_STEP
 		if MatchCadenceSheet.due_check(decide_cd, receipt_at, clock, 1, 0.0,
-				release + 0.5, cadence, rng):
+				pressure, cadence, rng):
 			fires.append(clock)
 			if fires.size() >= PRESSURE_SAMPLE_FIRES:
 				break
-	var sustained: float = 999.0
-	if fires.size() >= PRESSURE_SAMPLE_FIRES:
-		sustained = 0.0
-		for i in range(1, fires.size()):
-			sustained = maxf(sustained, float(fires[i]) - float(fires[i - 1]))
+	if fires.size() < PRESSURE_SAMPLE_FIRES:
+		return 999.0
+	var sustained := 0.0
+	for i in range(1, fires.size()):
+		sustained = maxf(sustained, float(fires[i]) - float(fires[i - 1]))
+	return sustained
+
+
+static func pressure_sample() -> Dictionary:
+	var cadence: float = MatchAIPlanning.decide_cadence(0.5, 0.0, false)
+	var release: float = MatchCadenceSheet.PRESSURE_RELEASE
+	var hard: float = MatchCadenceSheet.HARD_PRESSURE_RELEASE
 	return {
 		"release": release,
-		"relief_margin": MatchAIPlanning.PASS_PRESSURE_MARGIN,
+		"hard_release": hard,
+		"relief_margin": MatchAIPlanning.PASS_SINGLE_MARGIN,
+		"hard_margin": MatchAIPlanning.PASS_PRESSURE_MARGIN,
 		"free_margin": MatchAIPlanning.PASS_DRIBBLE_MARGIN,
 		"margin_at_wakeup": MatchCadenceSheet.pass_margin_for(release, false, "pass"),
+		"hard_margin_at_wakeup": MatchCadenceSheet.pass_margin_for(hard, false, "pass"),
 		"claim_wait": MatchCadenceSheet.receipt_wait(cadence, release),
-		"cap": MatchCadenceSheet.RECEIPT_HOLD_CAP,
-		"sustained_wait": sustained,
+		"cap": MatchCadenceSheet.SINGLE_HOLD_CAP,
+		"hard_cap": MatchCadenceSheet.RECEIPT_HOLD_CAP,
+		"sustained_wait": _pressure_fires(release + 0.5, cadence, 1),
+		"hard_sustained_wait": _pressure_fires(hard + 0.5, cadence, 2),
+		"one_defender_3m": single_defender_pressure(3.0),
+		"one_defender_4m": single_defender_pressure(4.0),
+		"one_defender_5m": single_defender_pressure(5.0),
 	}
 
 
@@ -192,6 +212,11 @@ static func _pressure_facts(rec: Dictionary = {}) -> Array:
 	if margin >= free - 0.0001:
 		found.append(breach(ID_PRESSURE,
 			"waking up under pressure did not lower the %.2f pass bar" % margin))
+	var hard_margin: float = float(sample.get("hard_margin_at_wakeup", margin))
+	if hard_margin > relief + 0.0001:
+		found.append(breach(ID_PRESSURE,
+			"hard pressure kept a %.2f pass bar, above the %.2f relief"
+			% [hard_margin, relief]))
 	var cap: float = float(sample.get("cap", 0.0))
 	var claim: float = float(sample.get("claim_wait", 0.0))
 	if claim > cap + 0.0001:
@@ -202,6 +227,24 @@ static func _pressure_facts(rec: Dictionary = {}) -> Array:
 		found.append(breach(ID_PRESSURE,
 			"sustained pressure waited %.2fs across a carry, not capped at %.2fs"
 			% [sustained, cap]))
+	var hard_cap: float = float(sample.get("hard_cap", cap))
+	var hard_sustained: float = float(sample.get("hard_sustained_wait", 999.0))
+	if hard_sustained > hard_cap + PRESSURE_WAIT_TOL:
+		found.append(breach(ID_PRESSURE,
+			"sustained hard pressure waited %.2fs across a carry, not capped at %.2fs"
+			% [hard_sustained, hard_cap]))
+	var release: float = float(sample.get("release", 0.0))
+	var near3: float = float(sample.get("one_defender_3m", 0.0))
+	var near4: float = float(sample.get("one_defender_4m", 0.0))
+	if near3 < release or near4 < release:
+		found.append(breach(ID_PRESSURE,
+			"a single defender at 3 to 4 m adds %.2f / %.2f, below the %.2f release"
+			% [near3, near4, release]))
+	var far5: float = float(sample.get("one_defender_5m", release))
+	if far5 >= release:
+		found.append(breach(ID_PRESSURE,
+			"a single defender 5 m away already adds %.2f, reaching the %.2f release"
+			% [far5, release]))
 	return found
 
 

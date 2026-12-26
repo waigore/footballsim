@@ -1426,7 +1426,7 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		scene.menus.close()
 		scene.menus.open_menu()
 		scene.menus.shell.wizard_flow.open_edit(str(example["id"]))
-		scene.menus.shell.wizard_flow.press("step:1")
+		scene.menus.shell.wizard_flow.press("step:6")
 		await _catalogue_shot("custom-club-editor")
 		scene.menus.close()
 		CustomClubStore.dir = CustomClubStore.DEFAULT_DIR
@@ -1923,6 +1923,8 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		_geom_checked += 1
 		_append_geom_findings(UiRobotAudit.check_label_containment(screen_id, ctrl), "1x")
 		_append_geom_findings(UiRobotAudit.check_clipped_labels(screen_id, ctrl), "1x")
+		_append_geom_findings(UiRobotAudit.check_scroll_end_gap(screen_id, ctrl), "1x")
+		_append_geom_findings(_wizard_band_findings(screen_id), "1x")
 		if screen_id == "match-hud" or screen_id == "match-hud-hidden":
 			return
 		ChromeDensity.sync(1.0, null, 2.0)
@@ -1932,9 +1934,24 @@ class ux_catalogue_shots extends "res://tools/shots/scenario.gd":
 		if ctrl != null:
 			_append_geom_findings(UiRobotAudit.check_label_containment(screen_id, ctrl), "2x_retina")
 			_append_geom_findings(UiRobotAudit.check_clipped_labels(screen_id, ctrl), "2x_retina")
+			_append_geom_findings(UiRobotAudit.check_scroll_end_gap(screen_id, ctrl),
+				"2x_retina")
+			_append_geom_findings(_wizard_band_findings(screen_id), "2x_retina")
 		scene._sync_overlay_scale()
 		_refresh_active_ui()
 		await _frames(1)
+
+	func _wizard_band_findings(screen_id: String) -> Array:
+		if scene.menus == null or scene.menus.shell == null:
+			return []
+		var wizard: Control = null
+		if screen_id == "custom-club-editor":
+			wizard = scene.menus.shell.wizard
+		elif screen_id == "custom-competition-editor":
+			wizard = scene.menus.shell.comp_wizard
+		if wizard == null:
+			return []
+		return UiRobotAudit.check_wizard_band_clearance(screen_id, wizard)
 
 	func _await_pitch() -> void:
 		var pitch: Node = scene.get("pitch")

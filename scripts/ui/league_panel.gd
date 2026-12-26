@@ -42,7 +42,9 @@ const TAP_FLOOR := 44.0
 
 const TIGHT_HEAD := 66.0
 
-const FOOT := 22.0
+const TIGHT_TAP_HEAD := 48.0
+
+const FOOT := 34.0
 
 
 var slide := 0.0
@@ -103,23 +105,30 @@ static func metrics(vp: Vector2, count: int = ITEMS.size()) -> Dictionary:
 	var gap := ROW_GAP
 	var row := ROW_H
 	var cols := 1
-	if n <= 0 or float(n) * (row + gap) - gap <= vp.y - head - FOOT:
+	var floor_y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
+	if n <= 0 or float(n) * (row + gap) - gap <= floor_y - head - FOOT:
 		return {"head": head, "row": row, "gap": gap, "cols": cols}
 	gap = 2.0
 	head = TIGHT_HEAD
-	var room: float = vp.y - head - FOOT
+	var room: float = floor_y - head - FOOT
 	if float(n) * (row + gap) - gap <= room:
 		row = TAP_FLOOR
 		return {"head": head, "row": row, "gap": gap, "cols": cols}
-	cols = 2
-	var lines: int = int(ceil(float(n) / 2.0))
-	var fit: float = (room + gap) / float(lines) - gap
-	row = maxf(minf(fit, ROW_H), TAP_FLOOR)
+	for candidate in [2, 3, 4]:
+		cols = candidate
+		if cols >= 3:
+			head = TIGHT_TAP_HEAD
+			room = floor_y - head - FOOT
+		var lines: int = int(ceil(float(n) / float(cols)))
+		var fit: float = (room + gap) / float(lines) - gap
+		if fit >= TAP_FLOOR or candidate == 4:
+			row = clampf(fit, TAP_FLOOR, ROW_H)
+			return {"head": head, "row": row, "gap": gap, "cols": cols}
 	return {"head": head, "row": row, "gap": gap, "cols": cols}
 
 func width(vp: Vector2) -> float:
 	var base: float = minf(300.0, vp.x * 0.84)
-	if int(metrics(vp, items().size())["cols"]) == 2:
+	if int(metrics(vp, items().size())["cols"]) >= 2:
 		return minf(maxf(base, 560.0), vp.x * 0.94)
 	return base
 

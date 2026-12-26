@@ -1,6 +1,24 @@
 extends GdToolsTest
 
 
+class _ScrollBody:
+	extends Control
+	var scroll_metrics: Dictionary = {}
+
+
+class _LeagueDoorBody:
+	extends Control
+
+
+class _LeagueDoorSource:
+	extends RefCounted
+	var body: Control = null
+	var buttons: Array = []
+
+	func design_vp() -> Vector2:
+		return Vector2(913.0, 411.0)
+
+
 func test_occlusion_detector_catches_wrong_hit_and_opaque_blocker() -> void:
 	var doors := [{"id": "play", "rect": Rect2(10, 10, 120, 48), "visible": true, "disabled": false}]
 	var bad_hit := func(_p: Vector2) -> String:
@@ -70,6 +88,88 @@ func test_scroll_surface_detector() -> void:
 	assert_eq(good.size(), 0)
 
 
+func test_scroll_surface_detector_checks_the_padded_end_clearance() -> void:
+	var bad := UiRobotAudit.check_scroll_surface("league-hub", "LeagueBody", {
+		"overflow_v": true,
+		"can_scroll_v": true,
+		"moved_v": 48.0,
+		"end_clear_v": 0.0,
+	})
+	assert_eq(bad.size(), 1, "a missing end clearance was not caught")
+	assert_eq(str(bad[0]["rule"]), "scroll_end_gap")
+	var good := UiRobotAudit.check_scroll_surface("league-hub", "LeagueBody", {
+		"overflow_v": true,
+		"can_scroll_v": true,
+		"moved_v": 48.0,
+		"end_clear_v": 24.0,
+	})
+	assert_eq(good.size(), 0, "the exact end clearance raised a finding")
+
+
+func test_scroll_end_gap_detector_accepts_overflow_and_fit_metrics() -> void:
+	var root := Control.new()
+	root.size = Vector2(400.0, 300.0)
+	var body := _ScrollBody.new()
+	body.size = Vector2(400.0, 300.0)
+	body.scroll_metrics = {"name": "FakeBody", "axes": {
+		"v": {"raw": 500.0, "view": 300.0, "extent": 524.0, "max": 224.0},
+		"h": {"raw": 300.0, "view": 300.0, "extent": 300.0, "max": 0.0},
+	}}
+	root.add_child(body)
+	add_child(root)
+	assert_eq(UiRobotAudit.check_scroll_end_gap("league-hub", root).size(), 0,
+		"a clean overflowing body raised a false scroll-end finding")
+	body.scroll_metrics = {"name": "FakeBody", "axes": {
+		"v": {"raw": 500.0, "view": 300.0, "extent": 500.0, "max": 200.0},
+	}}
+	var missing := UiRobotAudit.check_scroll_end_gap("league-hub", root)
+	assert_eq(missing.size(), 1, "a missing trailing gap was not caught")
+	assert_eq(str(missing[0]["rule"]), "scroll_end_gap")
+	body.scroll_metrics = {"name": "FakeBody", "axes": {
+		"v": {"raw": 500.0, "view": 300.0, "extent": 548.0, "max": 248.0},
+	}}
+	var stacked := UiRobotAudit.check_scroll_end_gap("league-hub", root)
+	assert_eq(stacked.size(), 1, "a double-stacked trailing gap was not caught")
+	assert_eq(str(stacked[0]["rule"]), "scroll_end_gap")
+	body.scroll_metrics = {"name": "FakeBody", "axes": {
+		"v": {"raw": 200.0, "view": 300.0, "extent": 224.0, "max": 0.0},
+	}}
+	var extra := UiRobotAudit.check_scroll_end_gap("league-hub", root)
+	assert_eq(extra.size(), 1, "a fitting body that added trailing extent was not caught")
+	assert_eq(str(extra[0]["rule"]), "scroll_end_extra")
+	body.scroll_metrics = {"name": "FakeBody", "axes": {
+		"v": {"raw": 200.0, "view": 300.0, "extent": 200.0, "max": 40.0},
+	}}
+	var overflow := UiRobotAudit.check_scroll_end_gap("league-hub", root)
+	assert_eq(overflow.size(), 1, "a fitting body that still scrolled was not caught")
+	assert_eq(str(overflow[0]["rule"]), "scroll_end_overflow")
+	body.visible = false
+	body.scroll_metrics = {"name": "FakeBody", "axes": {
+		"v": {"raw": 500.0, "view": 300.0, "extent": 500.0, "max": 200.0},
+	}}
+	assert_eq(UiRobotAudit.check_scroll_end_gap("league-hub", root).size(), 0,
+		"a hidden body raised a scroll-end finding")
+	root.queue_free()
+
+
+func test_scroll_end_gap_detector_reads_real_league_body_metrics() -> void:
+	var root := Control.new()
+	root.size = Vector2(400.0, 300.0)
+	var body := LeagueBody.new()
+	root.add_child(body)
+	add_child(root)
+	body.set_sheet([{"id": "", "rect": Rect2(0.0, LeagueBody.TOP, 200.0, 300.0)}],
+		Vector2(400.0, 300.0), true, 0.0)
+	assert_eq(UiRobotAudit.check_scroll_end_gap("league-hub", root).size(), 0,
+		"an overflowing league body raised a scroll-end finding")
+	body._raw_height = body.content_height - 12.0
+	assert_gt(body._raw_height, body.size.y, "the probe body did not overflow")
+	var bad := UiRobotAudit.check_scroll_end_gap("league-hub", root)
+	assert_eq(bad.size(), 1, "the detector missed a real league body's broken metrics")
+	assert_eq(str(bad[0]["rule"]), "scroll_end_gap")
+	root.queue_free()
+
+
 func test_clipped_controls_and_labels_detector() -> void:
 	var doors := [
 		{"id": "collapsed", "rect": Rect2(10, 10, 0, 44), "visible": true},
@@ -109,6 +209,41 @@ func test_overlaps_detector() -> void:
 	assert_eq(str(f[0]["rule"]), "overlapping_controls")
 	assert_eq(str(f[1]["rule"]), "overlapping_labels")
 	parent.free()
+
+
+func test_overlaps_detector_clips_scrolling_doors() -> void:
+	var doors := [
+		{"id": "club:ENG-HUL1", "rect": Rect2(10, 10, 100, 48), "visible": true,
+			"clip": Rect2(0, 0, 200, 40)},
+		{"id": "tbl:mode:compact", "rect": Rect2(10, 42, 100, 44), "visible": true},
+	]
+	assert_eq(UiRobotAudit.check_overlaps("league-table", doors, []).size(), 0,
+		"a clipped scrolling row overlapped fixed chrome")
+	doors[0].erase("clip")
+	var unclipped := UiRobotAudit.check_overlaps("league-table", doors, [])
+	assert_eq(unclipped.size(), 1, "an unclipped row overlap was missed")
+	assert_eq(str(unclipped[0]["rule"]), "overlapping_controls")
+
+
+func test_visible_league_doors_clip_scrolling_rows_to_body() -> void:
+	var body := _LeagueDoorBody.new()
+	body.position = Vector2(0.0, 58.0)
+	body.size = Vector2(913.0, 245.0)
+	var source := _LeagueDoorSource.new()
+	source.body = body
+	source.buttons = [
+		{"id": "club:ENG-HUL1", "kind": "table_row", "rect": Rect2(24.0, 263.0, 865.0, 48.0)},
+		{"id": "tbl:mode:compact", "kind": "button", "pinned": true,
+			"rect": Rect2(24.0, 309.0, 104.0, 44.0)},
+	]
+	var route := UiRobotRoute.new(null, {}, 0)
+	var doors: Array = route._visible_league_doors(source)
+	body.free()
+	assert_eq(doors.size(), 2)
+	assert_true((doors[0] as Dictionary).get("clip") is Rect2,
+		"a scrolling league row carried no body clip")
+	assert_eq(UiRobotAudit.check_overlaps("league-table", doors, []).size(), 0,
+		"a clipped league row overlapped the mode bar")
 
 
 func test_touch_ergonomics_and_flow_health() -> void:

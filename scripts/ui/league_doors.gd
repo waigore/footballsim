@@ -142,6 +142,8 @@ static func press(screen, id: String) -> bool:
 		screen.refresh()
 		return true
 	screen.focus.blur()
+	if str(screen.get("mode")) == LeagueModes.MODE_PLACE and not id.begins_with("place:ov:"):
+		SoftKeyboard.hide()
 	if id == "delete_yes":
 		screen.delete.answer(screen)
 		return true
@@ -158,6 +160,8 @@ static func _slow(screen: LeagueScreen, id: String) -> void:
 		return
 	if id == LeagueBusy.CREATE:
 		if LeaguePlaceDoors.divert(screen):
+			return
+		if screen.mode == LeagueModes.MODE_PLACE and not LeaguePlaceDoors.valid(screen):
 			return
 		var taken: Array = LeagueSaveDoors.taken(screen)
 		var asker = screen.get("overwrite")

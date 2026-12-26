@@ -227,6 +227,56 @@ func test_a_sticky_head_stays_pinned_while_the_table_scrolls() -> void:
 	body.queue_free()
 
 
+func test_wiki_body_adds_one_24_gap_only_when_overflowing() -> void:
+	var body := _body(PHONE)
+	body.set_page(WikiModel.page(WikiModel.LEAGUE, ""), true)
+	var raw := body._raw_height
+	assert_gt(body.max_scroll(), 0.0, "the phone league page did not overflow")
+	assert_almost_eq(body.content_height(), raw + 24.0, 0.01,
+		"an overflowing wiki body did not add one exact 24-unit gap")
+	body.queue_free()
+	var exact := _body(Vector2(800.0, 10.0))
+	exact.set_page({"blocks": [{"k": "note", "text": "One row."}]}, true)
+	var raw_exact := exact._raw_height
+	exact.size = Vector2(800.0, raw_exact)
+	exact._sync()
+	assert_almost_eq(exact.content_height(), raw_exact, 0.01,
+		"an exact-fit wiki body added trailing pad")
+	assert_eq(exact.max_scroll(), 0.0, "an exact-fit wiki body started scrolling")
+	exact.size = Vector2(800.0, raw_exact + 40.0)
+	exact._sync()
+	assert_almost_eq(exact.content_height(), raw_exact, 0.01,
+		"a short wiki body added trailing pad")
+	assert_eq(exact.max_scroll(), 0.0, "a short wiki body started scrolling")
+	exact.queue_free()
+
+
+func test_resizing_the_body_across_the_overflow_threshold_recomputes_and_clamps() -> void:
+	var body := _body(PHONE)
+	body.set_page(WikiModel.page(WikiModel.LEAGUE, ""), true)
+	var raw := body._raw_height
+	body.scroll_to(body.max_scroll())
+	assert_gt(body.scroll, 0.0, "the phone page never scrolled")
+	body.size = Vector2(PHONE.x, raw + 80.0)
+	body._sync()
+	assert_eq(body.max_scroll(), 0.0, "the grown body kept a scroll range")
+	assert_eq(body.scroll, 0.0, "the grown body did not clamp the scroll offset")
+	assert_almost_eq(body.content_height(), raw, 0.01,
+		"the fitting body kept trailing pad after resize")
+	body.size = Vector2(PHONE.x, raw * 0.5)
+	body._sync()
+	assert_gt(body.max_scroll(), 0.0, "the shrunk body did not overflow")
+	assert_almost_eq(body.content_height(), raw + 24.0, 0.01,
+		"the resized overflowing body did not recompute the padded extent")
+	body.scroll_to(body.max_scroll())
+	var before := body.scroll
+	body.size = Vector2(PHONE.x, raw * 0.7)
+	body._sync()
+	assert_lt(body.scroll, before, "shrinking clamp did not reduce the scroll offset")
+	assert_lte(body.scroll, body.max_scroll(), "the resized body scrolled past its end")
+	body.queue_free()
+
+
 func test_the_strip_renders_its_chips_as_controls() -> void:
 	var strip := WikiStripRow.new()
 	add_child(strip)
@@ -455,3 +505,113 @@ func test_the_pooled_place_sits_the_baseline_on_the_font() -> void:
 	)
 	blank.free()
 	leaf.queue_free()
+
+
+func test_a_long_note_wraps_without_truncation() -> void:
+	var text := AcademyGradeEffects.WHAT_CHANGES
+	var wide := WikiBodyLayout.build([{"k": "note", "text": text}], 1200.0, false)
+	var narrow := WikiBodyLayout.build([{"k": "note", "text": text}], 260.0, true)
+	var wide_h: float = ((wide["rows"][0] as Dictionary)["rect"] as Rect2).size.y
+	var narrow_h: float = ((narrow["rows"][0] as Dictionary)["rect"] as Rect2).size.y
+	assert_eq(wide_h, WikiBodyLayout.NOTE_H, "a fitting note should keep the one-line height")
+	assert_gt(narrow_h, WikiBodyLayout.NOTE_H, "a long note on a phone did not grow")
+	var note_row := WikiRow.new()
+	add_child(note_row)
+	note_row.size = Vector2(260.0, narrow_h)
+	note_row.show_row(narrow["rows"][0], false)
+	var label := note_row.get_node("Label") as Label
+	assert_eq(label.text, text, "the note was truncated")
+	assert_false(label.text.ends_with("…"), "the note kept an ellipsis")
+	assert_eq(label.autowrap_mode, TextServer.AUTOWRAP_WORD_SMART, "the note does not wrap")
+	assert_false(label.clip_text, "the note clips")
+	assert_gte(label.size.y, narrow_h - 3.0, "the note label is shorter than its row")
+	note_row.queue_free()
+
+
+func test_wrapped_grade_and_effect_blocks_build_full_labels() -> void:
+	var facilities_desc := AcademyGradeEffects.description("facilities")
+	var coaching_desc := AcademyGradeEffects.description("coaching")
+	var mentoring_desc := AcademyGradeEffects.description("mentoring")
+	var blocks := [
+		{"k": "kv", "wrap": true, "stack_compact": true, "items": [
+			["FACILITIES", "4 / 5 · GOOD", true, facilities_desc],
+			["COACHING", "3 / 5 · AVERAGE", true, coaching_desc],
+			["MENTORING", "2 / 5 · BASIC", true, mentoring_desc],
+		]},
+		{"k": "facts", "items": [
+			{"label": "GROWTH SPEED", "value": "7.5% faster than average"},
+			{"label": "NEW YOUTH POTENTIAL",
+				"value": "+17 to +21 above starting rating (cap 99); 1 in 25 gets +6 more"},
+		]},
+	]
+	var desktop := WikiBodyLayout.build(blocks, 1112.0, false)
+	var compact := WikiBodyLayout.build(blocks, 360.0, true)
+	var desktop_kv := {}
+	for raw in desktop["rows"]:
+		if str((raw as Dictionary).get("k", "")) == "kv":
+			desktop_kv = raw
+	assert_eq(int(desktop_kv.get("cols", 0)), 3, "desktop grades should be three columns")
+	var grade_row := WikiRow.new()
+	add_child(grade_row)
+	grade_row.size = (desktop_kv["rect"] as Rect2).size
+	grade_row.show_row(desktop_kv, false)
+	var desc_label := grade_row.get_node("Desc0") as Label
+	assert_eq(desc_label.text, facilities_desc, "a desktop grade description was cut")
+	assert_eq(desc_label.autowrap_mode, TextServer.AUTOWRAP_WORD_SMART,
+		"a desktop grade description does not wrap")
+	assert_false(desc_label.clip_text, "a desktop grade description clips")
+	grade_row.queue_free()
+	var stacked: Array = []
+	for raw in compact["rows"]:
+		if str((raw as Dictionary).get("k", "")) == "kv":
+			stacked.append(raw)
+	assert_eq(stacked.size(), 3, "compact grades should stack one per row")
+	var stacked_row := WikiRow.new()
+	add_child(stacked_row)
+	stacked_row.size = (stacked[0] as Dictionary)["rect"].size
+	stacked_row.show_row(stacked[0], false)
+	var title := stacked_row.get_node("Key0") as Label
+	assert_eq(title.text, "FACILITIES · 4 / 5 · GOOD", "the stacked grade title drifted")
+	var stacked_desc := stacked_row.get_node("Desc0") as Label
+	assert_eq(stacked_desc.text, facilities_desc, "the stacked description was cut")
+	assert_gte(stacked_desc.position.y, title.size.y - 0.5,
+		"the stacked description overlaps its title")
+	stacked_row.queue_free()
+	var youth_fact := {}
+	for raw in desktop["rows"]:
+		var row: Dictionary = raw
+		if str(row.get("k", "")) == "fact" and str(row.get("label", "")) == "NEW YOUTH POTENTIAL":
+			youth_fact = row
+	assert_false(youth_fact.is_empty(), "the facts block lost a row")
+	var fact_row := WikiRow.new()
+	add_child(fact_row)
+	fact_row.size = (youth_fact["rect"] as Rect2).size
+	fact_row.show_row(youth_fact, false)
+	var value := fact_row.get_node("Value") as Label
+	assert_eq(value.text,
+		"+17 to +21 above starting rating (cap 99); 1 in 25 gets +6 more",
+		"the effect value was cut")
+	assert_eq(value.autowrap_mode, TextServer.AUTOWRAP_WORD_SMART, "the effect value does not wrap")
+	assert_false(value.clip_text, "the effect value clips")
+	fact_row.queue_free()
+	var compact_fact := {}
+	for raw in compact["rows"]:
+		var row: Dictionary = raw
+		if str(row.get("k", "")) == "fact" and str(row.get("label", "")) == "NEW YOUTH POTENTIAL":
+			compact_fact = row
+	assert_false(compact_fact.is_empty(), "the compact facts block lost a row")
+	var compact_fact_row := WikiRow.new()
+	add_child(compact_fact_row)
+	compact_fact_row.size = (compact_fact["rect"] as Rect2).size
+	compact_fact_row.show_row(compact_fact, false)
+	var compact_label := compact_fact_row.get_node("Label") as Label
+	var compact_value := compact_fact_row.get_node("Value") as Label
+	assert_eq(compact_label.text, "NEW YOUTH POTENTIAL", "the compact effect label drifted")
+	assert_eq(compact_value.text,
+		"+17 to +21 above starting rating (cap 99); 1 in 25 gets +6 more",
+		"the compact effect value was cut")
+	assert_gte(compact_value.position.y, compact_label.size.y - 0.5,
+		"the compact effect value overlaps its label")
+	assert_almost_eq(compact_value.size.x, compact_fact_row.size.x, 0.5,
+		"the compact effect value is not full width")
+	compact_fact_row.queue_free()

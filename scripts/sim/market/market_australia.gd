@@ -32,8 +32,7 @@ static func u20_age() -> int:
 
 
 static func locals_of(club_id: String) -> Array:
-	var country := str(PLDatabase.row("SELECT country FROM club WHERE id = ?;", [club_id])
-		.get("country", ""))
+	var country := PLRepository.shared().club_country(club_id)
 	var table: Variant = MarketRules.section("registration").get("visa_local_by_country", {})
 	var found: Variant = (table as Dictionary).get(country, [ASSOCIATION]) \
 		if table is Dictionary else [ASSOCIATION]

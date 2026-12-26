@@ -32,9 +32,19 @@ var touch := false
 var scroll := 0.0
 
 var _rows: Array = []
-var _height := 0.0
+var _raw_height := 0.0
 var _focus := -1
 var mouse := Vector2(-1000, -1000)
+
+var scroll_metrics: Dictionary:
+	get:
+		return {
+			"name": "WikiBody",
+			"axes": {
+				"v": {"raw": _raw_height, "view": size.y, "extent": content_height(),
+					"max": max_scroll()},
+			},
+		}
 
 
 var hints := DateHints.new()
@@ -60,6 +70,8 @@ var _epoch := 0
 
 var _followed_hash := 0
 
+var _palette: Dictionary = WikiClubPalette.neutral()
+
 func _ready() -> void:
 	f_bold = UiTheme.bold()
 	f_med = UiTheme.medium()
@@ -76,14 +88,15 @@ static func layout(blocks: Array, width: float, compact: bool = false,
 func set_page(page: Dictionary, compact: bool = false) -> void:
 	var built := layout(page.get("blocks", []), size.x, compact, touch)
 	_rows = built["rows"]
-	_height = float(built["height"])
+	_raw_height = float(built["height"])
+	_palette = page.get("palette", WikiClubPalette.neutral())
 	scroll = 0.0
 	_focus = -1
 	_epoch += 1
 	_sync()
 
 func max_scroll() -> float:
-	return maxf(0.0, _height - size.y)
+	return maxf(0.0, content_height() - size.y)
 
 func scroll_by(delta: float) -> void:
 	scroll_to(scroll + delta)
@@ -92,11 +105,14 @@ func scroll_to(at: float) -> void:
 	scroll = clampf(at, 0.0, max_scroll())
 	_sync()
 
+func clamp_scroll() -> void:
+	scroll = clampf(scroll, 0.0, max_scroll())
+
 func rows() -> Array:
 	return _rows
 
 func content_height() -> float:
-	return _height
+	return ChromeRhythm.scroll_extent(_raw_height, size.y)
 
 
 func has_open_row_in_view() -> bool:
@@ -213,6 +229,7 @@ func _ensure_layer() -> void:
 
 func _sync() -> void:
 	_ensure_layer()
+	clamp_scroll()
 	if _rows.is_empty():
 		_pool.hide_from(0)
 		_sticky_pool.hide_from(0)
@@ -252,7 +269,8 @@ func _sync() -> void:
 		var node := _sticky_pool.take(head_used) as WikiRow
 		_place(node, row, head, false)
 		var bg := _sticky_bg.take(head_used) as ColorRect
-		bg.color = UiChrome.C_BG
+		bg.color = _palette.get("wash", UiChrome.C_BG) \
+			if bool(_palette.get("themed", false)) else UiChrome.C_BG
 		var pinned: bool = head.position.y > float(row["rect"].position.y) - scroll
 		bg.visible = pinned
 		bg.position = head.position
@@ -265,7 +283,8 @@ func _sync() -> void:
 func _place(node: WikiRow, row: Dictionary, rect: Rect2, hovered: bool) -> void:
 	node.followed = followed
 	var same: bool = is_same(node.row, row) and node.content_epoch == _epoch \
-		and node.hovered == hovered and node.size == rect.size
+		and node.hovered == hovered and node.size == rect.size \
+		and node.palette == _palette
 	node.position = rect.position
 	node.visible = true
 	if same:
@@ -274,7 +293,8 @@ func _place(node: WikiRow, row: Dictionary, rect: Rect2, hovered: bool) -> void:
 	node.size = rect.size
 	node.content_epoch = _epoch
 	node.hovered = hovered
-	node.show_row(row, hovered)
+	node.palette = _palette
+	node.show_row(row, hovered, _palette)
 
 
 func _process(_d: float) -> void:

@@ -8,6 +8,7 @@ const PAD := 12.0
 const CARD_MAX_W := 720.0
 const CARD_H := 150.0
 const BAD_H := 104.0
+const BANNER_H := 48.0
 const CREST := Vector2(56.0, 64.0)
 const ACTIONS := ["edit", "dup", "del"]
 const ACTION_TEXT := {"edit": "EDIT", "dup": "DUPLICATE", "del": "DELETE"}
@@ -20,6 +21,7 @@ var doors: Dictionary = {}
 var actions: Array = ACTIONS
 var title_text := "CUSTOM CLUBS"
 var title_short := "CUSTOM CLUBS"
+var banner_text := ""
 var new_text := "+  NEW CLUB"
 var new_short := "+  NEW CLUB"
 var new_w := 150.0
@@ -31,7 +33,25 @@ var _back: DoorButton = null
 var _new: DoorButton = null
 var _title: Label = null
 var _body: Control = null
+var _banner: Panel = null
+var _banner_text: Label = null
+var _banner_close: DoorButton = null
 var _content_h := 0.0
+
+var content_height: float:
+	get:
+		return ChromeRhythm.scroll_extent(_content_h, _body.size.y, ChromeRhythm.band_reserve(size))
+
+var scroll_metrics: Dictionary:
+	get:
+		return {
+			"name": str(name),
+			"axes": {
+				"v": {"raw": _content_h, "view": _body.size.y,
+					"extent": content_height, "max": max_scroll(),
+					"reserve": ChromeRhythm.band_reserve(size)},
+			},
+		}
 var _hover := ""
 var _closed := true
 
@@ -50,6 +70,20 @@ func _init() -> void:
 	_body.clip_contents = true
 	_body.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_body)
+	_banner = Panel.new()
+	_banner.name = "Banner"
+	_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var saved_box := StyleBoxFlat.new()
+	saved_box.bg_color = Color(0.08, 0.18, 0.10, 0.96)
+	saved_box.border_color = UiTheme.color(&"live")
+	saved_box.set_corner_radius_all(8)
+	saved_box.set_border_width_all(1)
+	_banner.add_theme_stylebox_override("panel", saved_box)
+	add_child(_banner)
+	_banner_text = _label(_banner, "Text", &"Body", 14, "")
+	_banner_text.add_theme_color_override("font_color", UiTheme.color(&"live"))
+	_banner_close = _door("×", _banner, "Close")
+	_banner.visible = false
 	visible = false
 
 
@@ -75,10 +109,12 @@ func _label(parent: Node, node_name: String, role: StringName, px: int, text: St
 	return label
 
 
-func open(rows: Array, bad: Array, is_touch: bool, viewport: Vector2) -> void:
+func open(rows: Array, bad: Array, is_touch: bool, viewport: Vector2, saved: String = "") -> void:
 	clubs = rows
 	invalid = bad
 	touch = is_touch
+	banner_text = saved
+	_banner_text.text = saved
 	_closed = false
 	visible = true
 	_rebuild()
@@ -175,6 +211,16 @@ func settle(viewport: Vector2 = Vector2.ZERO) -> void:
 		_title.size = Vector2(maxf(vp.x - 2.0 * EDGE, 1.0), 32.0)
 		_fit_title(22)
 		top += 32.0 + GAP * 0.5
+	var content_w := minf(CARD_MAX_W, vp.x - 2.0 * EDGE)
+	_banner.visible = banner_text != ""
+	if _banner.visible:
+		_banner.position = Vector2((vp.x - content_w) * 0.5, top)
+		_banner.size = Vector2(content_w, BANNER_H)
+		_banner_text.position = Vector2(PAD, 0.0)
+		_banner_text.size = Vector2(maxf(content_w - ROW_H - 2.0 * PAD, 1.0), BANNER_H)
+		_banner_close.position = Vector2(content_w - PAD - ROW_H, (BANNER_H - ROW_H) * 0.5)
+		_banner_close.size = Vector2(ROW_H, ROW_H)
+		top += BANNER_H + GAP
 	_body.position = Vector2(0.0, top)
 	_body.size = Vector2(vp.x, maxf(vp.y - top, 1.0))
 	_lay_body(minf(CARD_MAX_W, vp.x - 2.0 * EDGE))
@@ -200,26 +246,33 @@ func _fit_title(px: int) -> bool:
 func _lay_body(wide: float) -> void:
 	var x := (size.x - wide) * 0.5
 	var y := 0.0
+	var bottom := 0.0
 	for child in _body.get_children():
 		var node := child as Control
 		node.set_meta("rest_y", y)
 		node.position = Vector2(x, y)
+		var step := GAP
 		if node.name.begins_with("Card_"):
 			node.size = Vector2(wide, CARD_H)
 			_lay_card(node, wide)
-			y += CARD_H + GAP
+			bottom = maxf(bottom, y + CARD_H)
+			step = CARD_H + GAP
 		elif node.name.begins_with("Bad_"):
 			node.size = Vector2(wide, BAD_H)
 			_lay_bad(node, wide)
-			y += BAD_H + GAP
+			bottom = maxf(bottom, y + BAD_H)
+			step = BAD_H + GAP
 		elif node is DoorButton:
 			node.size = Vector2(minf(wide, 300.0), ROW_H)
 			node.position.x = (size.x - node.size.x) * 0.5
-			y += ROW_H + GAP * 2.0
+			bottom = maxf(bottom, y + ROW_H)
+			step = ROW_H + GAP * 2.0
 		else:
 			node.size = Vector2(wide, 32.0)
-			y += 32.0 + GAP * 0.5
-	_content_h = y + GAP
+			bottom = maxf(bottom, y + 32.0)
+			step = 32.0 + GAP * 0.5
+		y += step
+	_content_h = bottom
 
 
 func _lay_card(card: Control, wide: float) -> void:
@@ -264,7 +317,7 @@ static func _doors_in(node: Node) -> Array:
 
 
 func max_scroll() -> float:
-	return maxf(_content_h - _body.size.y, 0.0)
+	return maxf(content_height - _body.size.y, 0.0)
 
 
 func scroll_by(dy: float) -> void:
@@ -289,6 +342,8 @@ func button_at(p: Vector2) -> String:
 		return "back"
 	if _new.get_global_rect().has_point(p):
 		return "new"
+	if _banner.visible and _banner_close.get_global_rect().has_point(p):
+		return "banner:dismiss"
 	if not body_rect().has_point(p):
 		return ""
 	for id in doors.keys():
@@ -302,6 +357,8 @@ func rect_for(id: String) -> Rect2:
 		return _back.get_global_rect()
 	if id == "new" and not doors.has("new"):
 		return _new.get_global_rect()
+	if id == "banner:dismiss" and _banner.visible:
+		return _banner_close.get_global_rect()
 	if doors.has(id):
 		return (doors[id] as Control).get_global_rect()
 	return Rect2()
@@ -309,6 +366,8 @@ func rect_for(id: String) -> Rect2:
 
 func all_doors() -> Array:
 	var out: Array = [{"id": "back", "node": _back}, {"id": "new", "node": _new}]
+	if _banner.visible:
+		out.append({"id": "banner:dismiss", "node": _banner_close})
 	for id in doors.keys():
 		var node := doors[id] as Control
 		if body_rect().encloses(node.get_global_rect()):
@@ -323,5 +382,6 @@ func set_mouse(p: Vector2) -> void:
 	_hover = next
 	_back.set_hover(next == "back")
 	_new.set_hover(next == "new")
+	_banner_close.set_hover(next == "banner:dismiss")
 	for id in doors.keys():
 		(doors[id] as DoorButton).set_hover(str(id) == next)

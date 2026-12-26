@@ -119,7 +119,7 @@ func test_a_corrupt_file_never_hides_valid_clubs() -> void:
 
 func test_newer_version_and_wrong_format_are_refused() -> void:
 	var club := _club()
-	club["version"] = 2
+	club["version"] = 3
 	var newer := CustomClubSchema.validate(club)
 	assert_false(newer["ok"])
 	assert_true(str(newer["errors"][0]).contains("newer than this game supports"), "newer than this game supports")
@@ -127,6 +127,42 @@ func test_newer_version_and_wrong_format_are_refused() -> void:
 	club["format"] = "something.else"
 	assert_true(str(CustomClubSchema.validate(club)["errors"][0]).contains("format"), "format")
 	assert_false(CustomClubSchema.validate([1, 2])["ok"])
+	assert_eq(int(CustomClubSchema.VERSION), 2)
+
+
+func test_version_2_rejects_finance_overrides_and_version_1_strips_them() -> void:
+	var club := _club()
+	club["finance_overrides"] = {"cash": 12345}
+	var refused := CustomClubSchema.validate(club)
+	assert_false(refused["ok"])
+	assert_true(str(refused["errors"]).contains(
+		"finance_overrides: finance overrides belong on league or competition placement"),
+		str(refused["errors"]))
+	club["version"] = 1
+	club["finance_overrides"] = {"cash": 12345, "revenue_base": null, "wage_budget": null,
+		"reputation": null}
+	var legacy := CustomClubSchema.validate(club)
+	assert_true(legacy["ok"], str(legacy["errors"]))
+	assert_false((legacy["club"] as Dictionary).has("finance_overrides"),
+		"v1 validation left finance_overrides in memory")
+	var id := str(club["id"])
+	_write_raw(id + ".json", JSON.stringify(club))
+	var read := CustomClubStore.read(id)
+	assert_true(read["ok"], str(read["errors"]))
+	assert_false((read["club"] as Dictionary).has("finance_overrides"))
+	assert_eq(str(read["fingerprint"]), CustomClubSchema.fingerprint(club),
+		"the raw v1 fingerprint changed")
+	assert_true(bool(read["legacy_finance_overrides"]), "the legacy override notice was lost")
+	var written := CustomClubStore.write(read["club"])
+	assert_true(written["ok"], str(written["errors"]))
+	var on_disk: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(
+		CustomClubStore.path_for(id)))
+	assert_eq(int(on_disk["version"]), 2)
+	assert_false(on_disk.has("finance_overrides"), "saving kept finance_overrides")
+	var dup := CustomClubStore.duplicate_club(id)
+	assert_true(dup["ok"], str(dup["errors"]))
+	assert_eq(int(dup["club"]["version"]), 2)
+	assert_false((dup["club"] as Dictionary).has("finance_overrides"))
 
 
 func test_write_refuses_an_invalid_club() -> void:
@@ -168,7 +204,7 @@ func test_each_section_names_its_bad_field() -> void:
 	club["colours"]["pattern"] = "plaid"
 	club["colours"]["dark"] = "not-a-colour"
 	club["stature"] = "huge"
-	club["finance_overrides"]["reputation"] = 120
+	club["finance_overrides"] = {"reputation": 120}
 	club["tactics"]["formation"] = "2-2-6"
 	club["tactics"]["style_press"] = 1.5
 	club["manager"]["date_of_birth"] = "1975-02-30"
@@ -180,7 +216,7 @@ func test_each_section_names_its_bad_field() -> void:
 	club["players"][3]["number"] = 0
 	var text := " ".join(CustomClubSchema.validate(club)["errors"])
 	for field in ["identity.abbr", "identity.nation", "colours.pattern", "colours.dark",
-			"stature", "finance_overrides.reputation", "tactics.formation",
+			"stature", "finance_overrides", "tactics.formation",
 			"tactics.style_press", "manager.date_of_birth", "manager.levers",
 			"manager.marking", "academy.coaching", "squad_seed", "players[2].height",
 			"players[3].number"]:
@@ -239,6 +275,15 @@ func _breakers() -> Array:
 		func(c): c["identity"]["name"] = "  ",
 		func(c): c["stadium"]["capacity"] = 120001,
 		func(c): c["academy"]["facilities"] = 0,
+		func(c): c["finance_overrides"] = {"cash": 25000000},
+		func(c): c["colours"]["away_kits"] = "red",
+		func(c): c["colours"]["away_kits"] = [{"shirt": "#fff", "shorts": "#000"},
+			{"shirt": "#fff", "shorts": "#000"}, {"shirt": "#fff", "shorts": "#000"},
+			{"shirt": "#fff", "shorts": "#000"}],
+		func(c): c["colours"]["away_kits"] = [{"shirt": "#fff", "shorts": "#000"}, "bad"],
+		func(c): c["colours"]["away_kits"] = [{"shirt": "#fff", "shorts": "red"}],
+		func(c): c["colours"]["away_kits"] = [{"shirt": "#fff", "shorts": "#000",
+			"pattern": "plaid"}],
 	]
 
 
@@ -246,9 +291,16 @@ func _benign() -> Array:
 	return [
 		func(c): c["fan_chant"] = "Up the Pines",
 		func(c): c["identity"]["nickname"] = "",
-		func(c): c["finance_overrides"]["cash"] = 25000000,
+		func(c): c["players"][5]["extras"]["foot"] = "left",
 		func(c): c["players"][5]["extras"]["kit_name"] = "ACE",
 		func(c): c["tactics"]["style_tempo"] = 1,
+		func(c): c["colours"]["away_kits"] = [],
+		func(c): c["colours"]["away_kits"] = [{"shirt": "#f4f4f2", "shorts": "#141a1f"}],
+		func(c): c["colours"]["away_kits"] = [{"shirt": "#f4f4f2", "shorts": "#141a1f"},
+			{"shirt": "#6cabdd", "shorts": "#ffffff", "pattern": "hoops"}],
+		func(c): c["colours"]["away_kits"] = [{"shirt": "#f4f4f2", "shorts": "#141a1f"},
+			{"shirt": "#6cabdd", "shorts": "#ffffff", "pattern": "hoops"},
+			{"shirt": "#f2d24b", "shorts": "#141a1f", "pattern": "sash"}],
 	]
 
 

@@ -2,6 +2,19 @@ class_name CustomClubPlacement
 extends RefCounted
 
 
+static func blank_finance() -> Dictionary:
+	return {"cash": null, "revenue_base": null, "wage_budget": null, "reputation": null}
+
+
+static func has_finance_overrides(raw: Variant) -> bool:
+	if not raw is Dictionary:
+		return false
+	for key in CustomClubSchema.FINANCE_KEYS:
+		if (raw as Dictionary).get(key) != null:
+			return true
+	return false
+
+
 static func eligible(actives: Array) -> Array:
 	var out: Array = []
 	for row in PLDatabase.rows(
@@ -10,6 +23,12 @@ static func eligible(actives: Array) -> Array:
 		if actives.has(str(row.get("competition_id", ""))):
 			out.append(row)
 	return out
+
+
+static func club_slot(club_id: String) -> Dictionary:
+	return PLDatabase.row(
+		"SELECT id, name, short, abbr, competition_id, country, stub FROM club WHERE id = ?;",
+		[club_id])
 
 
 static func problems(placements: Array, clubs: Array, actives: Array, customs: Array) -> Array:
@@ -32,6 +51,8 @@ static func problems(placements: Array, clubs: Array, actives: Array, customs: A
 		used[custom] = true
 		if not customs.has(custom):
 			errors.append("custom club %s is not a valid custom club" % custom)
+		for line in CustomClubSchema.finance_problems(entry.get("finance_overrides")):
+			errors.append("slot %s %s" % [slot, line])
 		errors.append_array(_slot(by_id.get(slot, {}), slot, actives))
 	return errors
 

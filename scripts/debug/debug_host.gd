@@ -53,6 +53,8 @@ func _ready() -> void:
 	DebugMode.ensure_capture_action()
 	store = DebugIncidentStore.new()
 	flow = DebugCaptureFlow.new(self, store)
+	flow.opened.connect(_sync_capture_badge)
+	flow.finished.connect(_on_capture_finished)
 	add_child(flow)
 	if DisplayCaps.touch():
 		add_pill()
@@ -68,19 +70,42 @@ func _on_viewport_size() -> void:
 		badge.apply_safe(vp)
 	if pill != null:
 		pill.place(vp)
+	_sync_capture_badge()
 
 
 func add_pill() -> void:
 	pill = DebugPill.new()
 	chrome.add_child(pill)
 	pill.place(_vp_size())
-	pill.tapped.connect(flow.open)
+	pill.tapped.connect(_open_capture)
+
+
+func _open_capture() -> void:
+	if flow != null:
+		flow.open()
+
+
+func _on_capture_finished(_key: String) -> void:
+	_sync_capture_badge()
+
+
+func _sync_capture_badge() -> void:
+	if badge == null:
+		return
+	if flow == null or not flow.is_open() or flow.overlay == null:
+		badge.visible = true
+		return
+	var vp := _vp_size()
+	badge.apply_safe(vp)
+	var shown := flow.overlay.banner_rect(vp)
+	badge.visible = not shown.intersects(badge.rect_for(vp))
 
 
 func _process(_delta: float) -> void:
 	feed.poll()
 	trace.follow(game.get("engine"))
 	bridge.poll()
+	_sync_capture_badge()
 
 
 func _exit_tree() -> void:
@@ -95,7 +120,7 @@ func _input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed(DebugMode.CAPTURE_ACTION):
 		get_viewport().set_input_as_handled()
-		flow.open()
+		_open_capture()
 		return
 	if pill != null and pill.owns(event):
 		return

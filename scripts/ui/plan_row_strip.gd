@@ -5,6 +5,8 @@ var _rows: Array = []
 var _cards: Array = []
 var _chips: Array = []
 var _heads: Array = []
+var _head_hovers: Array = []
+var _head_hits: Array = []
 var _hl_heads: Array = []
 var _headlines: Array = []
 var _notes: Array = []
@@ -25,6 +27,7 @@ func settle(items: Array) -> void:
 	_trail = LeaguePlanRows.chip_trail()
 	var used := {"row": 0, "card": 0, "chip": 0, "head": 0, "note": 0, "suggest": 0,
 		"headline": 0, "hl_head": 0}
+	_head_hits.clear()
 	for item in items:
 		var kind := str(item.get("kind", ""))
 		var rect: Rect2 = item["rect"]
@@ -32,13 +35,18 @@ func settle(items: Array) -> void:
 			continue
 		match kind:
 			"league_head":
-				var head := _head(used["head"])
+				var head_index := int(used["head"])
+				var head := _head(head_index)
 				used["head"] += 1
 				head.position = rect.position
 				head.size = rect.size
 				head.visible = true
-				head.text = LeagueExtra.league_head_text(str(item.get("competition", "")),
+				var clickable := bool(item.get("clickable", false))
+				LeagueHeadHover.place(self, _head_hovers, head_index, rect, clickable,
+					_head_hits)
+				var text := LeagueExtra.league_head_text(str(item.get("competition", "")),
 					int(item.get("matchday", 1)), str(item.get("stage", "")))
+				head.text = text + ("  ›" if clickable else "")
 			"row":
 				if bool(item.get("compact", false)):
 					var card := _card(used["card"])
@@ -85,6 +93,8 @@ func settle(items: Array) -> void:
 	BoardPool.hide_tail(_cards, used["card"])
 	BoardPool.hide_tail(_chips, used["chip"])
 	BoardPool.hide_tail(_heads, used["head"])
+	for i in range(int(used["head"]), _head_hovers.size()):
+		(_head_hovers[i] as Control).visible = false
 	BoardPool.hide_tail(_hl_heads, used["hl_head"])
 	BoardPool.hide_tail(_headlines, used["headline"])
 	BoardPool.hide_tail(_notes, used["note"])
@@ -129,8 +139,12 @@ func _suggest_at(panel: Panel, rect: Rect2, text: String, text_size: int = 0) ->
 	panel.add_theme_stylebox_override("panel", box)
 	var label := panel.get_node("Text") as Label
 	if text_size <= 0:
-		WikiText.center(label, text, rect.size.x * 0.5, rect.size.y * 0.5 + 4.0)
+		text_size = ChromeDensity.read_size(10)
+		label.add_theme_font_size_override("font_size", text_size)
+		WikiText.center(label, text, rect.size.x * 0.5,
+			ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), 10))
 		return
+	text_size = ChromeDensity.read_size(text_size)
 	label.add_theme_font_size_override("font_size", text_size)
 	WikiText.center(label, text, rect.size.x * 0.5,
 		ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), text_size))
@@ -288,6 +302,7 @@ func set_mouse(p: Vector2) -> void:
 	for chip in _chips:
 		var node := chip as PlanChip
 		node.set_hover(node.visible and Rect2(node.position, node.size).has_point(p))
+	LeagueHeadHover.move(_head_hits, p)
 
 
 func name_zones() -> Array:

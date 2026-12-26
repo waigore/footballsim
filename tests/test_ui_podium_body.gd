@@ -276,3 +276,25 @@ func test_a_j2_podium_lists_each_play_off_tie_and_the_level_rule() -> void:
 		"the play-off lines broke the frame height")
 	assert_eq(LeaguePodiumModel.playoff_lines({"rounds": [{"ties": [tie]}]}, {}), [],
 		"a league without the level rule listed ties")
+
+
+func test_the_podium_extent_ends_at_its_last_row_and_the_body_adds_one_gap() -> void:
+	var view := _view()
+	var items: Array = sheet.layout(DESKTOP, view)
+	var extent: Rect2 = items[0]["rect"]
+	var top: float = LeagueChrome.HEADER + LeaguePodiumBody.TOP_PAD
+	assert_almost_eq(extent.position.y, top, 0.01,
+		"the podium extent ignored its top padding")
+	var stack := sheet.body.get_child(0) as VBoxContainer
+	var bottom := top
+	for child in stack.get_children():
+		bottom += (child as Control).custom_minimum_size.y
+	assert_almost_eq(extent.end.y, bottom, 0.01,
+		"the podium extent does not end at the last real row")
+	var raw := bottom - LeagueChrome.HEADER
+	var body := LeagueBody.new()
+	body.set_sheet(items, Vector2(DESKTOP.x, LeagueChrome.HEADER + raw - 40.0), true, 0.0)
+	assert_gt(body.max_scroll(), 0.0, "the podium body did not overflow the short window")
+	assert_almost_eq(body.content_height - raw, 56.0 + 24.0, 0.01,
+		"the podium body did not leave exactly one trailing gap")
+	body.free()

@@ -26,6 +26,10 @@ var _cells: Array = []
 
 var _heads: Array = []
 
+var _head_hovers: Array = []
+
+var _head_hits: Array = []
+
 
 func _init() -> void:
 	name = "CalendarBoard"
@@ -46,6 +50,7 @@ func settle(items: Array) -> void:
 	var heads := 0
 	var first := Rect2()
 	var results_items: Array = []
+	_head_hits.clear()
 	for item in items:
 		var rect: Rect2 = item["rect"]
 		match str(item.get("kind", "")):
@@ -59,6 +64,8 @@ func settle(items: Array) -> void:
 					str(item.get("label", "")), bool(item.get("selected", false)), CHIP_RADIUS)
 				chips += 1
 			"league_head":
+				LeagueHeadHover.place(self, _head_hovers, heads, rect,
+					bool(item.get("clickable", false)), _head_hits)
 				_head_at(_head(heads), rect, item)
 				heads += 1
 			"fixture", "event", "note":
@@ -68,8 +75,14 @@ func settle(items: Array) -> void:
 	BoardPool.hide_tail(_chips, chips)
 	for i in range(heads, _heads.size()):
 		(_heads[i] as Label).visible = false
+	for i in range(heads, _head_hovers.size()):
+		(_head_hovers[i] as Control).visible = false
 	for i in range(cells, _cells.size()):
 		((_cells[i] as Dictionary)["panel"] as Panel).visible = false
+
+
+func set_mouse(p: Vector2) -> void:
+	LeagueHeadHover.move(_head_hits, p)
 
 
 func _weekdays_at(cell: Rect2, shown: bool) -> void:
@@ -132,7 +145,8 @@ func _cell_at(cell: Dictionary, rect: Rect2, item: Dictionary) -> void:
 	var ink: Color = UiTheme.color(&"ink") if selected else (
 		UiTheme.color(&"text") if has else UiTheme.color(&"dim"))
 	var day := cell["day"] as Label
-	WikiText.fill(day, str(int(item.get("day", 0))), Vector2(4.0, 12.0),
+	WikiText.fill(day, str(int(item.get("day", 0))), Vector2(4.0,
+		ChromeRhythm.row_baseline(rect.size.y * 0.5, UiTheme.medium(), ROW_SIZE)),
 		maxf(rect.size.x - 8.0, 0.0))
 	WikiText.fill_color(day, ink)
 	var count := cell["count"] as Label
@@ -249,7 +263,12 @@ func _head_at(label: Label, rect: Rect2, item: Dictionary) -> void:
 		line = "%s  ·  %s" % [name, LeagueCupView.stage_name(competition, stage)]
 	if LeagueUefa.is_continental(competition):
 		line = LeagueContinental.night_label(competition) + "  ·  " + name
-	WikiText.fill(label, line, Vector2(rect.position.x, rect.position.y + 12.0), rect.size.x)
+	if bool(item.get("clickable", false)):
+		line += "  ›"
+	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(HEAD_SIZE))
+	var base_y: float = rect.position.y + ChromeRhythm.row_baseline(rect.size.y,
+		UiTheme.bold(), HEAD_SIZE)
+	WikiText.fill(label, line, Vector2(rect.position.x, base_y), rect.size.x)
 
 
 static func _cup_only(by_league: Dictionary) -> bool:

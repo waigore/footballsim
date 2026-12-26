@@ -44,8 +44,16 @@ static func blank(path: String = "", meta: Dictionary = {}) -> LeagueSave:
 	return held
 
 
+static func bootstrap(save: LeagueSave) -> bool:
+	return bool(MarketFinance.bootstrap(save).get("ok", false))
+
+
 static func finance(club_id: String) -> Dictionary:
 	return MarketFinance.club(club_id)
+
+
+static func club(club_id: String) -> Dictionary:
+	return PLRepository.shared().club(club_id)
 
 
 static func league_screen(parent: Node) -> Control:

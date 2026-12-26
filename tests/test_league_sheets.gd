@@ -403,6 +403,123 @@ func test_every_nation_off_dims_create_season_with_its_reason() -> void:
 		"the empty form states no reason")
 
 
+func _kind_items(items: Array, kind: String) -> Array:
+	var out: Array = []
+	for raw in items:
+		if str((raw as Dictionary).get("kind", "")) == kind:
+			out.append(raw)
+	return out
+
+
+func _cue_item(items: Array) -> Dictionary:
+	var cues := _kind_items(items, "cue")
+	return cues[0] if not cues.is_empty() else {}
+
+
+func test_zero_custom_clubs_leave_new_league_unchanged() -> void:
+	var sheet := LeagueStartSheet.new()
+	var items: Array = sheet.wizard_layout(Vector2(1280, 720), _wizard_view())
+	var door: Dictionary = _body_item(items, "create")
+	assert_eq(str(door["label"]), "CREATE SEASON", "a fresh wizard renamed its primary door")
+	assert_eq(door["rect"], LeagueExtra.primary_rect(Vector2(1280, 720),
+		LeagueStartSheet.CREATE_W, false), "the fresh wizard widened its drawer")
+	assert_true(_cue_item(items).is_empty(), "a wizard with no custom clubs drew a cue row")
+	assert_true(_body_item(items, "wplace").is_empty(), "a wizard with no custom clubs offered placement")
+	var field: Rect2 = _item_rect(items, "name")
+	var comps := Rect2()
+	for item in items:
+		if str(item.get("label", "")) == "COMPETITIONS":
+			comps = item["rect"]
+	assert_almost_eq(comps.position.y, field.end.y + 28.0, 0.01,
+		"the fresh wizard moved COMPETITIONS")
+
+
+func test_saved_custom_clubs_relabel_and_raise_the_cue_row() -> void:
+	var sheet := LeagueStartSheet.new()
+	var desktop := Vector2(1280, 720)
+	var view := _wizard_view({"custom_club_count": 3})
+	var items: Array = sheet.wizard_layout(desktop, view)
+	var door: Dictionary = _body_item(items, "create")
+	assert_eq(str(door["label"]), "NEXT: PLACE CLUBS", "saved clubs did not relabel the primary door")
+	assert_eq(door["rect"], LeagueExtra.primary_rect(desktop, LeagueStartSheet.PLACE_W, false),
+		"the primary door did not widen for NEXT: PLACE CLUBS")
+	var cue := _cue_item(items)
+	assert_eq(str(cue.get("label", "")), "CUSTOM CLUBS · 3 SAVED",
+		"the cue row does not show the saved count")
+	var panel: Rect2 = cue["rect"]
+	var field := _item_rect(items, "name")
+	var comps := Rect2()
+	for item in items:
+		if str(item.get("label", "")) == "COMPETITIONS":
+			comps = item["rect"]
+	assert_gte(panel.position.y, field.end.y, "the cue sits on the name field")
+	assert_lte(panel.end.y, comps.position.y, "the cue sits below COMPETITIONS")
+	var place: Dictionary = _body_item(items, "wplace")
+	assert_eq(str(place["label"]), "PLACE CLUBS", "the cue action does not say PLACE CLUBS")
+	assert_true(panel.encloses(place["rect"]), "the cue action spilled out of its row")
+	assert_gte((place["rect"] as Rect2).size.y, 36.0, "the desktop cue action is too short")
+	var swapped: Array = sheet.wizard_layout(desktop,
+		_wizard_view({"custom_club_count": 3, "placement_count": 2}))
+	assert_eq(str(_cue_item(swapped).get("label", "")),
+		"CUSTOM CLUBS · 3 SAVED · 2 PLACED", "the cue row lost its placed count")
+	assert_eq(str(_body_item(swapped, "wplace")["label"]), "EDIT SWAPS",
+		"a placed wizard did not offer EDIT SWAPS")
+	for vp in [Vector2(1600, 900), Vector2(1280, 720), Vector2(913, 411)]:
+		var placed: Array = sheet.wizard_layout(vp, view)
+		var rect: Rect2 = _body_item(placed, "create")["rect"]
+		var band := LeagueExtra.header_band(vp, UiTheme.bold(), "NEW LEAGUE",
+			"GOD-MODE SEASON SETUP",
+			LeagueExtra.primary_right(vp, LeagueStartSheet.create_width(view, vp), false),
+			true, false, false)
+		assert_lte((band["title_rect"] as Rect2).end.x, rect.position.x - 10.0,
+			"the wide title runs under NEXT: PLACE CLUBS at %s" % vp)
+
+
+func test_compact_new_league_stacks_the_cue_and_says_next() -> void:
+	var sheet := LeagueStartSheet.new()
+	for vp in [Vector2(400, 820), Vector2(559, 820)]:
+		var view := _wizard_view({"custom_club_count": 3, "placement_count": 2,
+			"touch": true})
+		var items: Array = sheet.wizard_layout(vp, view)
+		var door: Dictionary = _body_item(items, "create")
+		assert_eq(str(door["label"]), "NEXT", "a compact wizard kept the long placement label at %s" % vp)
+		assert_lte((door["rect"] as Rect2).end.x, vp.x - 24.0 + 0.01,
+			"the compact primary door runs off the sheet at %s" % vp)
+		var cue := _cue_item(items)
+		assert_eq(str(cue.get("caption", "")), "CUSTOM CLUBS",
+			"the compact cue lost its caption line at %s" % vp)
+		assert_eq(str(cue.get("label", "")), "3 SAVED · 2 PLACED",
+			"the compact cue lost its counts at %s" % vp)
+		var panel: Rect2 = cue["rect"]
+		var place: Dictionary = _body_item(items, "wplace")
+		var action: Rect2 = place["rect"]
+		assert_eq(str(place["label"]), "EDIT SWAPS", "the compact cue action lost its label")
+		assert_true(panel.encloses(action), "the compact cue action spilled out at %s" % vp)
+		assert_gte(action.size.y, UiChrome.TAP_H, "the compact cue action is under a finger at %s" % vp)
+		assert_lte(action.end.x, vp.x - 24.0 + 0.01, "the compact action runs off at %s" % vp)
+		assert_lte(LeagueStartSheet.CUE_TOP + LeagueStartSheet.CUE_CAPTION_H,
+			action.position.y - panel.position.y,
+			"the compact action shares the caption's line at %s" % vp)
+	var boundary := sheet.wizard_layout(Vector2(560, 820),
+		_wizard_view({"custom_club_count": 1, "touch": true}))
+	assert_eq(str(_body_item(boundary, "create")["label"]), "NEXT: PLACE CLUBS",
+		"560 units wide is still compact")
+
+
+func test_an_empty_custom_wizard_keeps_both_custom_doors_disabled() -> void:
+	var sheet := LeagueStartSheet.new()
+	var view := _wizard_view({"custom_club_count": 2, "competitions": [], "floors": {}})
+	var items: Array = sheet.wizard_layout(Vector2(1280, 720), view)
+	var door: Dictionary = _body_item(items, "create")
+	assert_eq(str(door["label"]), "NEXT: PLACE CLUBS", "the empty wizard lost its placement label")
+	assert_true(bool(door.get("disabled", false)), "the empty wizard kept NEXT live")
+	var place: Dictionary = _body_item(items, "wplace")
+	assert_true(bool(place.get("disabled", false)), "the empty cue action stayed live")
+	assert_false(_cue_item(items).is_empty(), "the cue row vanished on an empty form")
+	assert_eq(LeagueStartSheet.empty_reason(items), "Pick at least one nation to include.",
+		"the empty custom wizard lost its reason line")
+
+
 func _nation_items(items: Array) -> Array:
 	var out: Array = []
 	for item in items:
@@ -713,10 +830,13 @@ func test_the_table_and_calendar_lay_out_at_both_sizes() -> void:
 			elif str(item["id"]) == "back":
 				assert_true(bool(item.get("pinned", false)), "BACK must stay out of the scroll")
 		assert_eq(rows, 20, "the table screen lost rows")
+		var floor_y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
 		if vp.y < 620.0:
-			assert_gt(bottom, vp.y - LeagueChrome.BAR_H, "a phone table must overflow so the body scrolls")
+			assert_gt(bottom, floor_y - LeagueChrome.BAR_H,
+				"a phone table must overflow so the body scrolls")
 		else:
-			assert_lte(bottom, vp.y - LeagueChrome.BAR_H, "a desktop table should fit in one window")
+			assert_lte(bottom, floor_y - LeagueChrome.BAR_H,
+				"a desktop table should fit in one window")
 		var calendar: Array = book.calendar_layout(vp, {
 			"month": "2026-10", "day": "2026-10-17",
 			"days": {"2026-10-17": {"n": 10, "played": 4}},
@@ -810,9 +930,10 @@ func test_the_sheet_chrome_keeps_back_top_left_and_the_primary_top_right() -> vo
 		assert_almost_eq(cont.end.x, vp.x - 24.0, 0.5, "CONTINUE is not top-right")
 		assert_lte(cont.end.y, LeagueChrome.HEADER, "CONTINUE left the header")
 		assert_gt(kick.position.y, LeagueChrome.HEADER, "the reading doors left the bottom bar")
-		assert_almost_eq(_item_rect(sheets["table"], "tbl:mode:compact").end.y, vp.y - 8.0, 0.5,
+		var floor_y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
+		assert_almost_eq(_item_rect(sheets["table"], "tbl:mode:compact").end.y, floor_y - 8.0, 0.5,
 			"COMPACT left the bottom bar")
-		assert_almost_eq(kick.end.y, vp.y - 8.0, 0.5, "FULL left the bottom bar")
+		assert_almost_eq(kick.end.y, floor_y - 8.0, 0.5, "FULL left the bottom bar")
 		var settings_sheet := SettingsScreen.new()
 		add_child(settings_sheet)
 		settings_sheet.open(0.7, true, Prefs.DEFAULT_MODE, Prefs.DEFAULT_CURRENCY, false, vp)
@@ -1007,7 +1128,9 @@ func test_the_body_keeps_the_pinned_doors_outside_the_clipped_window() -> void:
 			"a pinned door rode the scrolling rows at %s" % vp)
 		body.set_sheet(table, vp, true, LeagueChrome.BAR_H)
 		var window := Rect2(body.position, body.size)
-		assert_eq(window.end.y, vp.y - LeagueChrome.BAR_H, "the wrong band is clipped at %s" % vp)
+		assert_eq(window.end.y,
+			ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp)) - LeagueChrome.BAR_H,
+			"the wrong band is clipped at %s" % vp)
 		var sticky := 0
 		for item in table:
 			if bool(item.get("sticky", false)):
@@ -1114,7 +1237,7 @@ func test_every_phone_sheet_overflows_into_the_scroll_window() -> void:
 	var load := LeagueLoadSheet.new()
 	var book := LeagueBook.new()
 	var vp := Vector2(913, 411)
-	var window := vp.y - LeagueChrome.BAR_H
+	var window := ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp)) - LeagueChrome.BAR_H
 	var plan: Array = []
 	for i in range(10):
 		plan.append(_fixture(i))
@@ -1763,7 +1886,8 @@ func test_the_report_keeps_back_in_the_top_left_chrome() -> void:
 	assert_eq(back["rect"], LeagueExtra.back_rect(), "the report's BACK left the header lane")
 	assert_lt((back["rect"] as Rect2).end.y, LeagueChrome.HEADER,
 		"the report's BACK sits below the header rule")
-	assert_lt((back["rect"] as Rect2).position.y, vp.y - LeagueChrome.BAR_H,
+	assert_lt((back["rect"] as Rect2).position.y,
+		ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp)) - LeagueChrome.BAR_H,
 		"the report's BACK is still a bottom door")
 
 
@@ -1972,7 +2096,8 @@ func test_the_table_sheet_keeps_back_top_left_and_its_doors_on_the_bar() -> void
 		assert_true(_item(table, "back").get("pinned", false), "table BACK is inside the scroll at %s" % vp)
 		assert_gt(_item_rect(table, "tbl:mode:compact").position.y, LeagueChrome.HEADER,
 			"the reading doors left the bottom bar at %s" % vp)
-		assert_almost_eq(_item_rect(table, "tbl:mode:full").end.y, vp.y - 8.0, 0.5,
+		assert_almost_eq(_item_rect(table, "tbl:mode:full").end.y,
+			ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp)) - 8.0, 0.5,
 			"the readings left the bottom bar at %s" % vp)
 
 
@@ -2568,7 +2693,8 @@ func test_the_legend_moves_up_on_a_phone_sheet() -> void:
 			"the wide legend left the window at %s" % vp)
 		var sentence := LeagueTableChrome.sentence_rect(vp)
 		assert_almost_eq(sentence.end.x, vp.x - 24.0, 0.01, "the sentence left the sheet at %s" % vp)
-		assert_lte(sentence.end.y, vp.y - LeagueChrome.BAR_H + 0.01,
+		assert_lte(sentence.end.y,
+			ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp)) - LeagueChrome.BAR_H + 0.01,
 			"the sort sentence rides into the mode buttons at %s" % vp)
 		assert_almost_eq(strip.position.y, sentence.position.y + 9.0, 2.0,
 			"the wide legend does not share the sort line at %s" % vp)

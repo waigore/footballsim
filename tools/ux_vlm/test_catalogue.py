@@ -565,7 +565,11 @@ def _check_spacing_floors(rubrics: list[dict]) -> None:
         _assert(floor in spacing, f"the spacing rubric lost the {floor!r} floor: {spacing}")
     for failure in ("sitting on the scoreline", "hint touching",
                     "shorter than the text it paints", "collide",
-                    "vertically centered", "high or low in its plate"):
+                    "vertically centered", "high or low in its plate",
+                    "text input value", "placeholder", "caret",
+                    "search dropdown result row", "empty-state note",
+                    "single-line non-match row/cell label",
+                    "desktop, touch, and scaled display sizes"):
         _assert(failure in spacing, f"the spacing rubric lost the {failure!r} failure")
     _assert(
         "match overlay" in spacing and "out of the floors" in spacing,
@@ -577,6 +581,24 @@ def _check_spacing_floors(rubrics: list[dict]) -> None:
         and "scrollbar thumb" in spacing,
         f"the spacing rubric must skip decorative edge handles: {spacing}",
     )
+    for panel_rule in (
+        "at least 8 design units between stacked chrome bands and panels",
+        "panel or form sheet whose top or bottom border sits flush against",
+        "header, step rail, tab bar, preview strip, or footer button bar",
+        "inspect the outer border of every large panel or form sheet",
+        "practically no visible gap against the band above or below",
+        "large dark form sheet sits directly below the row of step tabs",
+        "no visible background strip between them is a spacing failure",
+        "Zoom in on the horizontal seams at the top and bottom of the large content sheet",
+        "clear strip of backdrop between them",
+        "treat it as a clear defect and fail spacing",
+        "panel that outsets past its content band or screen margin",
+        "sticky column or table headers designed to sit flush",
+        "modal dim backdrops covering the screen behind a dialog",
+        "live match broadcast HUD are also exempt from the panel band-clearance floor",
+    ):
+        _assert(panel_rule in spacing,
+                f"the spacing rubric lost the panel band-clearance rule {panel_rule!r}: {spacing}")
     clipping = _flat(by_id["clipping"]["prompt"])
     for failure in ("wedge or sliver", "rounded plate", "decorative stripe"):
         _assert(failure in clipping, f"the clipping rubric lost the {failure!r} failure")

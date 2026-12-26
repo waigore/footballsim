@@ -62,7 +62,8 @@ static func _inline_club(save: LeagueSave, slot: Dictionary, competition_id: Str
 	if not club is Dictionary:
 		return {"error": "inline club is missing"}
 	return _new_club(save, club as Dictionary, competition_id, scale, taken,
-		str((club as Dictionary).get("stature", "")), {})
+		str((club as Dictionary).get("stature", "")), {},
+		slot.get("finance_overrides"))
 
 
 static func _custom_club(save: LeagueSave, slot: Dictionary, competition_id: String,
@@ -75,7 +76,7 @@ static func _custom_club(save: LeagueSave, slot: Dictionary, competition_id: Str
 	var club: Dictionary = read["club"]
 	var made := _new_club(save, club, competition_id, scale, taken,
 		str((club.get("identity", {}) as Dictionary).get("nation", "")),
-		{"fingerprint": str(read.get("fingerprint", ""))})
+		{"fingerprint": str(read.get("fingerprint", ""))}, slot.get("finance_overrides"))
 	if made.has("error"):
 		return made
 	made["custom_club_id"] = str(club["id"])
@@ -84,7 +85,8 @@ static func _custom_club(save: LeagueSave, slot: Dictionary, competition_id: Str
 
 
 static func _new_club(_save: LeagueSave, club: Dictionary, competition_id: String, scale: int,
-		taken: Dictionary, _nation: String, extra: Dictionary = {}) -> Dictionary:
+		taken: Dictionary, _nation: String, extra: Dictionary = {},
+		overrides: Variant = null) -> Dictionary:
 	var slot := str(club.get("id", ""))
 	if slot == "":
 		return {"error": "club has no id"}
@@ -98,7 +100,7 @@ static func _new_club(_save: LeagueSave, club: Dictionary, competition_id: Strin
 		"slot_id": slot, "competition_id": competition_id, "club": club,
 		"fingerprint": str(extra.get("fingerprint",
 			CustomClubSchema.fingerprint(club))),
-		"finances": CustomClubStature.finances(club, competition_id, scale),
+		"finances": CustomClubStature.finances(club, competition_id, scale, overrides),
 	}
 	item["manager_id"] = CustomClubStaff.seat(_save, item)
 	return {"plan": item, "member": slot}
@@ -125,19 +127,32 @@ static func _existing_club(_save: LeagueSave, doc: Dictionary, slot: Dictionary,
 
 static func excise(_save: LeagueSave, original: Array, retained: Dictionary) -> Dictionary:
 	var out := {"removed": [], "clubs": [], "cups": []}
+	var present := {}
+	for raw in PLDatabase.select_in("SELECT id FROM club WHERE", "id", original):
+		present[str(raw["id"])] = true
+	var doomed: Array = []
 	for raw in original:
 		var club_id := str(raw)
-		if retained.has(club_id):
+		if retained.has(club_id) or not present.has(club_id):
 			continue
-		if PLDatabase.row("SELECT id FROM club WHERE id = ?;", [club_id]).is_empty():
-			continue
-		for row in PLDatabase.rows(
-				"SELECT DISTINCT competition_id FROM competition_member WHERE member_kind = 'club' "
-				+ "AND member_id = ? AND competition_id IN (SELECT id FROM competition WHERE "
-				+ "json_extract(rules, '$.kind') IN ('cup', 'supercup'));", [club_id]):
-			var cup_id := str(row["competition_id"])
-			if not out["cups"].has(cup_id):
-				out["cups"].append(cup_id)
+		doomed.append(club_id)
+	var cups_by_club := {}
+	if not doomed.is_empty():
+		var rows := PLDatabase.select_in(
+			"SELECT DISTINCT competition_id, member_id FROM competition_member "
+			+ "WHERE member_kind = 'club' AND competition_id IN (SELECT id FROM competition "
+			+ "WHERE json_extract(rules, '$.kind') IN ('cup', 'supercup')) AND",
+			"member_id", doomed)
+		for row in rows:
+			var member_id := str(row["member_id"])
+			var cup_ids: Array = cups_by_club.get(member_id, [])
+			cup_ids.append(str(row["competition_id"]))
+			cups_by_club[member_id] = cup_ids
+	for raw in doomed:
+		var club_id := str(raw)
+		for cup_id in cups_by_club.get(club_id, []):
+			if not out["cups"].has(str(cup_id)):
+				out["cups"].append(str(cup_id))
 		out["removed"].append_array(CustomClubRewrite.forget_club(club_id))
 		_remove_club(club_id)
 		out["clubs"].append(club_id)

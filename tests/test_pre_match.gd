@@ -50,6 +50,20 @@ class StubPreMatch extends RefCounted:
 		kick = on_kick
 		back = on_back
 		skip = on_skip
+class StubLandingPages extends RefCounted:
+	var landed := 0
+	func land_hub() -> void:
+		landed += 1
+class StubLandingScreen extends RefCounted:
+	var pages := StubLandingPages.new()
+	var refreshed := 0
+	func refresh() -> void:
+		refreshed += 1
+class StubWatchHost extends RefCounted:
+	var game = null
+	var season = null
+	var layer = null
+	var screen = null
 func before_all() -> void:
 	PLDatabase.cache_dir = CACHE_DIR
 	TestScratch.save_dir = SAVE_DIR
@@ -321,6 +335,68 @@ func test_skip_settles_the_watch_as_auto_once_and_clears_it() -> void:
 		"a played fixture answered a SKIP again")
 	assert_eq(season.watching_fixture, fixture_id, "a played fixture cleared the caller's watch")
 	season.watching_fixture = ""
+	game.free()
+func test_skip_from_a_results_roundup_lands_on_todays_fixtures() -> void:
+	var rows: Array = []
+	for fx in season.record.fixtures.all():
+		if str(fx["status"]) != "played":
+			rows.append(fx)
+	assert_gte(rows.size(), 2, "the season has too few pending fixtures to land a hub")
+	var held: Dictionary = rows[0]
+	var other: Dictionary = rows[1]
+	var fixture_id := str(held["id"])
+	var other_id := str(other["id"])
+	season.set_watch(fixture_id, true)
+	season.set_watch(other_id, true)
+	var before := str(season.save.current_date())
+	var game := StubGame.new()
+	game.prematch = StubPreMatch.new()
+	var host := StubWatchHost.new()
+	host.game = game
+	host.season = season
+	host.screen = StubLandingScreen.new()
+	var watch := LeagueWatch.new(host)
+	var started: Dictionary = season.start_watch(fixture_id)
+	assert_false(started.is_empty(), "the watch did not start")
+	watch.on_match_requested(str(held["home_club_id"]), str(held["away_club_id"]),
+		fixture_id)
+	game.prematch.skip.call()
+	assert_eq(host.screen.pages.landed, 1,
+		"SKIP did not ask the pages to land on Today's Fixtures")
+	assert_eq(host.screen.refreshed, 0, "SKIP refreshed the stale sheet instead of the hub")
+	assert_eq(str(season.save.current_date()), before, "SKIP moved the clock")
+	assert_eq(str(season.record.fixtures.one(fixture_id)["status"]), "played",
+		"SKIP did not settle the briefed fixture")
+	assert_eq(season.watching_fixture, "", "SKIP left the season waiting for the fixture")
+	assert_ne(str(season.record.fixtures.one(other_id)["status"]), "played",
+		"SKIP settled another Watch fixture")
+	game.free()
+func test_back_from_a_results_roundup_lands_on_todays_fixtures() -> void:
+	var fx := _pending_fixture()
+	assert_false(fx.is_empty(), "the season has no pending fixture to brief")
+	var fixture_id := str(fx["id"])
+	season.set_watch(fixture_id, true)
+	var before := str(season.save.current_date())
+	var game := StubGame.new()
+	game.prematch = StubPreMatch.new()
+	var host := StubWatchHost.new()
+	host.game = game
+	host.season = season
+	host.screen = StubLandingScreen.new()
+	var watch := LeagueWatch.new(host)
+	var started: Dictionary = season.start_watch(fixture_id)
+	assert_false(started.is_empty(), "the watch did not start")
+	watch.on_match_requested(str(fx["home_club_id"]), str(fx["away_club_id"]), fixture_id)
+	game.prematch.back.call()
+	assert_eq(host.screen.pages.landed, 1,
+		"BACK did not ask the pages to land on Today's Fixtures")
+	assert_eq(host.screen.refreshed, 0, "BACK refreshed the stale sheet instead of the hub")
+	assert_eq(str(season.record.fixtures.one(fixture_id)["status"]), "pending",
+		"BACK settled the briefed fixture")
+	assert_eq(int(season.record.fixtures.one(fixture_id)["watched"]), 1,
+		"BACK cleared the WATCH flag")
+	assert_eq(season.watching_fixture, "", "BACK left the season waiting for the fixture")
+	assert_eq(str(season.save.current_date()), before, "BACK moved the clock")
 	game.free()
 func test_the_briefing_never_advances_itself() -> void:
 	var screen := PreMatchScreen.new()

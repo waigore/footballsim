@@ -77,10 +77,27 @@ static func clear_drops(keep_competition_ids: Array = []) -> void:
 
 
 static func move_club(club_id: String, competition_id: String, keep_cups: bool = false) -> void:
+	var duals := _dual_leagues(club_id)
 	clear_club(club_id, keep_cups)
 	add_roles([[competition_id, club_id, "member"]])
+	var kept: Array = []
+	for cid in duals:
+		if str(cid) != competition_id:
+			kept.append([str(cid), club_id, "member"])
+	add_roles(kept, false)
 	PLDatabase.execute("UPDATE club SET competition_id = ? WHERE id = ?;",
 		[competition_id, club_id])
+
+
+static func _dual_leagues(club_id: String) -> Array:
+	var out: Array = []
+	for row in PLDatabase.rows(
+			"SELECT competition_id FROM competition_member WHERE member_kind = 'club' "
+			+ "AND member_id = ? AND role = 'member' AND competition_id LIKE ? "
+			+ "AND competition_id != COALESCE((SELECT competition_id FROM club WHERE id = ?), '');",
+			[club_id, CustomCompetitionSchema.CUSTOM_PREFIX + "%", club_id]):
+		out.append(str(row["competition_id"]))
+	return out
 
 
 static func _clear_role(competition_id: String, role: String) -> void:

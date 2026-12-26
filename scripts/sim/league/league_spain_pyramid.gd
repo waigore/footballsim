@@ -125,7 +125,7 @@ static func filial_clashes(_actives: Array) -> Array:
 
 
 static func _tier_of(club_id: String) -> String:
-	return str(PLRepository.shared().club(club_id).get("competition_id", ""))
+	return PLRepository.competition_of(club_id)
 
 
 static func auto_drop(season: LeagueSeason) -> Array:

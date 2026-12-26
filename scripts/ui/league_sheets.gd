@@ -21,6 +21,7 @@ var europe_draw := LeagueEuropeDraw.new()
 var conmebol := LeagueConmebolSheet.new()
 var afc := LeagueAfcSheet.new()
 var cups := LeagueCupsSheet.new()
+var friendly := LeagueFriendlySheet.new()
 var cup := LeagueCupSheet.new()
 var bracket := LeagueCupBracket.new()
 var cup_draw := LeagueCupDrawSheet.new()
@@ -57,6 +58,7 @@ func _init() -> void:
 		"conmebol": conmebol,
 		"afc": afc,
 		"cups": cups,
+		"friendly": friendly,
 		"cup": cup,
 		"bracket": bracket,
 		"cup_draw": cup_draw,

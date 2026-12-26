@@ -42,6 +42,8 @@ func _init(screen: LeagueScreen) -> void:
 	_bind(screen.sheets.afc, LeagueScreen.MODE_AFC_STAGE, "stage_layout", "draw_stage_chrome",
 		"afc_layer")
 	_bind(screen.sheets.cups, LeagueScreen.MODE_CUPS, "cups_layout", "draw_cups_chrome", "")
+	_bind(screen.sheets.friendly, LeagueScreen.MODE_FRIENDLY, "layout", "draw_chrome",
+		"friendly_layer")
 	_bind(screen.sheets.cup, LeagueScreen.MODE_CUP, "cup_layout", "draw_cup_chrome", "")
 	_bind(screen.sheets.bracket, LeagueScreen.MODE_BRACKET, "bracket_layout", "draw_chrome", "")
 	_bind(screen.sheets.cup_draw, LeagueScreen.MODE_CUP_DRAW, "draw_layout", "draw_chrome",

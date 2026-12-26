@@ -18,7 +18,7 @@ EXTRA=()
 while [[ $# -gt 0 ]]; do
 	case "$1" in
 		--debug-port=*) PORT="${1#--debug-port=}"; shift ;;
-		--clear-cache|--reimport|--restart) FLAGS+=("$1"); shift ;;
+		--clear-all|--clear-cache|--clear-saves|--reimport|--restart) FLAGS+=("$1"); shift ;;
 		--) shift; EXTRA+=("$@"); break ;;
 		-*)
 			echo "unknown flag: $1 (pass game args after --)" >&2

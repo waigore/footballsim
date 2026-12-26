@@ -104,7 +104,8 @@ static func sentence_rect(vp: Vector2) -> Rect2:
 	if narrow(vp) or vp.x < SENTENCE_VP:
 		return Rect2()
 	var box: float = ChromeRhythm.box_h(UiTheme.medium(), SENTENCE_SIZE)
-	return Rect2(24.0, vp.y - LeagueChrome.BAR_H - box - ChromeRhythm.CLEAR, vp.x - 48.0, box)
+	var floor_y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
+	return Rect2(24.0, floor_y - LeagueChrome.BAR_H - box - ChromeRhythm.CLEAR, vp.x - 48.0, box)
 
 
 static func legend_rect(vp: Vector2) -> Rect2:

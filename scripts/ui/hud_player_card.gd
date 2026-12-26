@@ -57,6 +57,9 @@ func draw(c: CanvasItem, vp: Vector2, f_bold: Font, f_med: Font, engine, game) -
 	var p = player(engine, game)
 	if p == null:
 		return
+	var box: Rect2 = rect_for(vp)
+	if box.size.x <= 0.0 or box.size.y <= 0.0:
+		return
 	var attrs := _attrs(p)
 	var sheet_cells := _sheet_cells(p)
 	var stat_rows := _stat_rows(p)
@@ -64,7 +67,7 @@ func draw(c: CanvasItem, vp: Vector2, f_bold: Font, f_med: Font, engine, game) -
 	if HudLayout.is_compact(vp):
 		_strip.stats_open = stats_open
 		_strip.label_weight = label_weight
-		chevrons_drawn += _strip.paint(c, vp, rect_for(vp), _tokens, p, team, attrs,
+		chevrons_drawn += _strip.paint(c, vp, box, _tokens, p, team, attrs,
 			sheet_cells, stat_rows, f_bold, f_med)
 		return
 	_column.mode = mode

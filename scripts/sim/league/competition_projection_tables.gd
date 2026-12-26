@@ -83,11 +83,4 @@ static func move(rows: Array, club_id: String, rank: int) -> Array:
 
 
 static func iso_of(competition_id: String) -> String:
-	for iso in LeagueEuropePicks.ASSOCIATION_LEAGUE.keys():
-		if str(LeagueEuropePicks.ASSOCIATION_LEAGUE[iso]) == competition_id:
-			return str(iso)
-	return ""
-
-
-static func association_league(competition_id: String) -> bool:
-	return iso_of(competition_id) != ""
+	return LeagueEuropePicks.iso_of(competition_id)

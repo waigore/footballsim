@@ -39,9 +39,16 @@ support_paths:
 - scripts/ui/league_busy.gd
 - scripts/ui/league_text_field.gd
 - scripts/ui/league_door_registry.gd
+- scripts/ui/league_head_hover.gd
 - scripts/ui/state/shell_ui_state.gd
 - scripts/ui/state/host_port.gd
 - scripts/ui/state/menu_port.gd
+- scripts/ui/vector_logo.gd
+- scripts/ui/logo_geometry.gd
+- scripts/ui/logo_renderer.gd
+- scripts/ui/logos/club_logos_eng_samples.gd
+- scripts/ui/logos/logo_fallback.gd
+- scripts/ui/logos/logo_registry.gd
 screens:
 - id: main-menu
   title: Main menu
@@ -108,11 +115,19 @@ screens:
     side: right
   scripts:
   - scripts/ui/custom_club_wizard.gd
+  - scripts/ui/custom_club_preview_pane.gd
   - scripts/ui/custom_club_wizard_flow.gd
   - scripts/ui/custom_club_form.gd
+  - scripts/ui/custom_club_form_parts.gd
+  - scripts/ui/colour_picker_panel.gd
+  - scripts/ui/custom_club_date_picker.gd
   - scripts/ui/compact_door_button.gd
   - scripts/ui/custom_club_steps.gd
+  - scripts/ui/manager_profile_copy.gd
   - scripts/ui/custom_club_squad_rows.gd
+  - scripts/ui/custom_club_squad_table.gd
+  - scripts/ui/custom_club_squad_row.gd
+  - scripts/ui/custom_club_player_inspector.gd
   - scripts/ui/custom_club_actions.gd
   - scripts/ui/custom_club_draft.gd
   - scripts/ui/custom_club_kit.gd
@@ -145,6 +160,8 @@ screens:
   - scripts/ui/custom_club_wizard.gd
   - scripts/ui/custom_club_wizard_flow.gd
   - scripts/ui/custom_club_form.gd
+  - scripts/ui/custom_club_form_parts.gd
+  - scripts/ui/colour_picker_panel.gd
   - scripts/ui/compact_door_button.gd
   - scripts/ui/custom_club_steps.gd
   - scripts/ui/custom_club_actions.gd
@@ -268,6 +285,7 @@ screens:
   - scripts/ui/league_sheet.gd
   - scripts/ui/league_hub_filters.gd
   - scripts/ui/league_plan_sheet.gd
+  - scripts/ui/league_comp_doors.gd
   - scripts/ui/league_doors.gd
   - scripts/ui/league_season_doors.gd
   - scripts/ui/league_watch_confirm.gd
@@ -313,6 +331,8 @@ screens:
   - scripts/ui/league_wizard_actions.gd
   - scripts/ui/league_wizard_regions.gd
   - scripts/ui/league_wizard_nations.gd
+  - scripts/ui/league_wizard_custom.gd
+  - scripts/ui/league_wizard_custom_ui.gd
   - scripts/ui/league_region_tick.gd
   - scripts/ui/start_board.gd
   - scripts/ui/start_switches.gd
@@ -551,6 +571,7 @@ screens:
   kind: browse
   scripts:
   - scripts/ui/league_cups_sheet.gd
+  - scripts/ui/league_preseason_cards.gd
   - scripts/ui/league_cup_sheet.gd
   - scripts/ui/league_cup_bracket.gd
   - scripts/ui/league_cup_draw_sheet.gd
@@ -561,6 +582,9 @@ screens:
   - scripts/ui/cup_card.gd
   - scripts/ui/cup_tie_list.gd
   - scripts/ui/cup_tie_card.gd
+  - scripts/ui/league_friendly_view.gd
+  - scripts/ui/league_friendly_sheet.gd
+  - scripts/ui/league_friendly_board.gd
   - scripts/ui/board_pool.gd
   - scripts/ui/chrome_density.gd
   - scripts/ui/leaf_text.gd
@@ -694,6 +718,7 @@ screens:
   - scripts/ui/wiki_host.gd
   - scripts/ui/wiki_body.gd
   - scripts/ui/wiki_chrome.gd
+  - scripts/ui/wiki_club_palette.gd
   - scripts/ui/wiki_cup.gd
   - scripts/ui/wiki_model.gd
   - scripts/ui/wiki_league.gd
@@ -720,6 +745,7 @@ screens:
   - scripts/ui/league_book.gd
   - scripts/ui/chrome_density.gd
   - scripts/ui/wiki_body_layout.gd
+  - scripts/ui/wiki_wrap.gd
   - scripts/ui/wiki_chrome_view.gd
   - scripts/ui/wiki_ffp_clear.gd
   - scripts/ui/wiki_promote.gd

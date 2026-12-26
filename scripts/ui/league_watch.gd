@@ -134,8 +134,8 @@ func back_from_briefing() -> void:
 	briefing = {}
 	if host.layer != null:
 		host.layer.visible = true
-	if host.screen != null:
-		host.screen.refresh()
+	if host.screen != null and host.screen.pages != null:
+		host.screen.pages.land_hub()
 	port.set_paused(true)
 
 
@@ -147,8 +147,8 @@ func skip_briefing() -> void:
 		LeagueSeasonWatch.settle_as_auto(host.season, fixture_id)
 	if host.layer != null:
 		host.layer.visible = true
-	if host.screen != null:
-		host.screen.refresh()
+	if host.screen != null and host.screen.pages != null:
+		host.screen.pages.land_hub()
 	port.set_paused(true)
 
 func start_watch(home: String, away: String) -> void:

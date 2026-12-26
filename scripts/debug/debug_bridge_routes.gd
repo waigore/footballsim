@@ -112,7 +112,10 @@ func match_state(_query: Dictionary) -> Dictionary:
 func match_trace(query: Dictionary) -> Dictionary:
 	if not DebugMatchProbe.active(host.game):
 		return DebugHttp.error(404, "no_active_match")
-	return DebugHttp.json(200, host.trace.query(trace_opts(query)))
+	var opts := trace_opts(query)
+	if not opts.has("until_clock"):
+		opts["until_clock"] = DebugMatchProbe.live_clock(host.game)
+	return DebugHttp.json(200, host.trace.query(opts))
 
 
 static func trace_opts(query: Dictionary) -> Dictionary:

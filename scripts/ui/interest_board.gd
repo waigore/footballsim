@@ -10,6 +10,7 @@ const FIELD_RADIUS := 6
 var _field: Panel = null
 var _search: Label = null
 var _caret: ColorRect = null
+var _more_fields: Array = []
 var _captions: Array = []
 var _notes: Array = []
 var _rows := InterestRows.new()
@@ -20,6 +21,9 @@ var _removes: Array = _rows.controls("remove")
 var _chips: Array = []
 var _ticks: Array = []
 var _news_cards: Array = []
+var _selects: Array = []
+var _lists: Array = []
+var _pick_list: FloorList = null
 
 
 func _init() -> void:
@@ -48,25 +52,21 @@ func settle(items: Array, live: bool) -> void:
 	var chips := 0
 	var ticks := 0
 	var news_cards := 0
-	var fielded := false
+	var fields := 0
+	var selects := 0
+	var lists := 0
+	_pick_list = null
 	for item in items:
 		var rect: Rect2 = item["rect"]
 		match str(item.get("kind", "")):
 			"field":
-				fielded = true
-				_field_at(rect, str(item.get("value", "")), live,
-					str(item.get("placeholder", "SEARCH CLUBS")))
+				_field_at(fields, rect, str(item.get("value", "")),
+					bool(item.get("live", live)), str(item.get("placeholder", "SEARCH CLUBS")))
+				fields += 1
 			"caption":
-				var caption := BoardPool.leaf(_captions, self, captions, "Caption", CAPTION_SIZE,
-					true, &"dim")
-				captions += 1
-				WikiText.fill(caption, str(item.get("label", "")),
-					Vector2(rect.position.x, rect.position.y + 14.0), rect.size.x)
+				captions += _caption_at(captions, rect, item)
 			"note":
-				var note := BoardPool.leaf(_notes, self, notes, "Note", NOTE_SIZE, false, &"soft")
-				notes += 1
-				WikiText.fill(note, str(item.get("label", "")),
-					Vector2(rect.position.x, rect.position.y + 15.0), rect.size.x)
+				notes += _note_at(notes, rect, item)
 			"result":
 				_rows.result_at(self, results, rect, item["club"] as Dictionary)
 				results += 1
@@ -104,7 +104,13 @@ func settle(items: Array, live: bool) -> void:
 				card.position = rect.position
 				card.size = rect.size
 				card.show_event(item["event"] as Dictionary)
-	_field.visible = fielded
+			"floor":
+				selects += _floor_at(selects, rect, item)
+			"floor_list":
+				lists += 1
+				_pick_list = _list_at(lists - 1, rect, item)
+	_field.visible = fields > 0
+	_settle_fields(fields)
 	BoardPool.hide_tail(_captions, captions)
 	BoardPool.hide_tail(_notes, notes)
 	BoardPool.hide_tail(_results, results)
@@ -114,6 +120,77 @@ func settle(items: Array, live: bool) -> void:
 	BoardPool.hide_tail(_chips, chips)
 	BoardPool.hide_tail(_ticks, ticks)
 	BoardPool.hide_tail(_news_cards, news_cards)
+	BoardPool.hide_tail(_selects, selects)
+	BoardPool.hide_tail(_lists, lists)
+
+
+func pick_list() -> FloorList:
+	if _pick_list == null or not _pick_list.visible:
+		return null
+	return _pick_list
+
+
+func _settle_fields(fields: int) -> void:
+	for i in range(_more_fields.size()):
+		var extra: Panel = (_more_fields[i] as Dictionary)["panel"]
+		extra.visible = i + 1 < fields
+
+
+func _caption_at(index: int, rect: Rect2, item: Dictionary) -> int:
+	var caption := BoardPool.leaf(_captions, self, index, "Caption", CAPTION_SIZE, true, &"dim")
+	WikiText.fill(caption, str(item.get("label", "")),
+		Vector2(rect.position.x, rect.position.y + 14.0), rect.size.x)
+	return 1
+
+
+func _note_at(index: int, rect: Rect2, item: Dictionary) -> int:
+	var tone: StringName = item.get("tone", &"soft")
+	var note := BoardPool.leaf(_notes, self, index, "Note", NOTE_SIZE, false, tone)
+	WikiText.fill_color(note, UiTheme.color(tone))
+	WikiText.fill(note, str(item.get("label", "")),
+		Vector2(rect.position.x, rect.position.y + 15.0), rect.size.x)
+	return 1
+
+
+func _floor_at(index: int, rect: Rect2, item: Dictionary) -> int:
+	var select := _select_control(index)
+	select.visible = true
+	select.set_options([str(item.get("label", ""))], 0, item.get("flag", null) as Texture2D)
+	select.set_open(bool(item.get("open", false)))
+	select.set_disabled(bool(item.get("disabled", false)))
+	select.set_hover(bool(item.get("hover", false)))
+	select.settle(rect)
+	return 1
+
+
+func _list_at(index: int, rect: Rect2, item: Dictionary) -> FloorList:
+	var list := _list_control(index)
+	list.visible = true
+	list.touch = bool(item.get("touch", false))
+	list.visible_cap = maxi(int(item.get("visible_cap", FloorList.VISIBLE_CAP)), 0)
+	list.set_options(item.get("entries", []), int(item.get("chosen", 0)), [],
+		int(item.get("marked", -1)))
+	list.settle(rect)
+	list.move_to_front()
+	return list
+
+
+func _select_control(index: int) -> FloorSelect:
+	while _selects.size() <= index:
+		var select := FloorSelect.new()
+		select.name = "Select%d" % _selects.size()
+		add_child(select)
+		_selects.append(select)
+	return _selects[index] as FloorSelect
+
+
+func _list_control(index: int) -> FloorList:
+	while _lists.size() <= index:
+		var list := FloorList.new()
+		list.name = "FloorList%d" % _lists.size()
+		add_child(list)
+		_lists.append(list)
+	return _lists[index] as FloorList
 
 
 func _chip(index: int) -> ChipPill:
@@ -143,22 +220,46 @@ func _news_card(index: int) -> InterestNewsCard:
 	return _news_cards[index] as InterestNewsCard
 
 
-func _field_at(rect: Rect2, value: String, live: bool, placeholder: String = "SEARCH CLUBS") -> void:
-	_field.position = rect.position
-	_field.size = rect.size
-	_field.add_theme_stylebox_override("panel",
-		BoardPool.plate(UiTheme.color(&"panel"), FIELD_RADIUS, UiTheme.color(&"gold")))
-	_search.text = value if value != "" else placeholder
-	_search.position = Vector2(12.0, 0.0)
-	_search.size = Vector2(maxf(rect.size.x - 24.0, 0.0), rect.size.y)
-	_search.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_search.add_theme_font_size_override("font_size", ChromeDensity.read_size(SEARCH_SIZE))
-	WikiText.fill_color(_search,
+func _field_slot(index: int) -> Dictionary:
+	if index == 0:
+		return {"panel": _field, "label": _search, "caret": _caret}
+	while _more_fields.size() < index:
+		var panel := Panel.new()
+		panel.name = "Field%d" % (_more_fields.size() + 1)
+		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		panel.visible = false
+		add_child(panel)
+		var label := WikiText.label(panel, "Query", SEARCH_SIZE, true, UiTheme.color(&"dim"))
+		label.position = Vector2(12.0, 0.0)
+		var caret := WikiText.block(panel, "Caret", UiTheme.color(&"gold"), Vector2.ZERO,
+			Vector2(2.0, 1.0))
+		caret.visible = false
+		_more_fields.append({"panel": panel, "label": label, "caret": caret})
+	return _more_fields[index - 1] as Dictionary
+
+
+func _field_at(index: int, rect: Rect2, value: String, live: bool,
+		placeholder: String = "SEARCH CLUBS") -> void:
+	var slot := _field_slot(index)
+	var panel: Panel = slot["panel"]
+	var label: Label = slot["label"]
+	var caret: ColorRect = slot["caret"]
+	panel.position = rect.position
+	panel.size = rect.size
+	panel.add_theme_stylebox_override("panel",
+		BoardPool.plate(UiTheme.color(&"panel"), FIELD_RADIUS,
+			UiTheme.color(&"gold") if live else UiTheme.color(&"border")))
+	label.text = value if value != "" else placeholder
+	label.position = Vector2(12.0, 0.0)
+	label.size = Vector2(maxf(rect.size.x - 24.0, 0.0), rect.size.y)
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(SEARCH_SIZE))
+	WikiText.fill_color(label,
 		UiTheme.color(&"text") if value != "" else UiTheme.color(&"dim"))
-	_caret.visible = live
+	caret.visible = live
 	if live:
 		var px: int = ChromeDensity.read_size(SEARCH_SIZE)
 		var typed_w: float = UiTheme.bold().get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT,
 			-1, px).x
-		_caret.position = Vector2(minf(12.0 + typed_w, maxf(rect.size.x - 8.0, 0.0)), 9.0)
-		_caret.size = Vector2(2.0, maxf(rect.size.y - 18.0, 0.0))
+		caret.position = Vector2(minf(12.0 + typed_w, maxf(rect.size.x - 8.0, 0.0)), 9.0)
+		caret.size = Vector2(2.0, maxf(rect.size.y - 18.0, 0.0))

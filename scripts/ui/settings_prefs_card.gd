@@ -8,7 +8,7 @@ const AUDIO_HINT := "0% MUTES THE MENU MUSIC  ·  CROWD IS UNAFFECTED"
 const AUDIO_HINT_TOUCH := "DRAG THE BAR  ·  CROWD IS UNAFFECTED"
 const ROW_H := 44.0
 const COMPACT_H := 620.0
-const COMPACT_HEAD_H := 34.0
+const COMPACT_HEAD_H := 28.0
 const FULL_HEAD_H := 76.0
 const GROUP_X := 132.0
 const MIN_BUTTON_W := 60.0
@@ -153,8 +153,8 @@ func body_height(viewport_h: float, wide: float) -> float:
 	var compact := viewport_h < COMPACT_H
 	var inner: float = wide - 2.0 * SettingsCard.EDGE
 	if compact:
-		return 10.0 + COMPACT_HEAD_H + 4.0 + ROW_H + 6.0 + 1.0 + 6.0 + ROW_H \
-			+ 6.0 + 1.0 + 6.0 + ROW_H + 6.0 + 1.0 + 6.0 + currency_row_h(inner) + 10.0
+		return 6.0 + COMPACT_HEAD_H + 4.0 + ROW_H + 4.0 + 1.0 + 4.0 + ROW_H \
+			+ 4.0 + 1.0 + 4.0 + ROW_H + 4.0 + 1.0 + 4.0 + currency_row_h(inner) + 6.0
 	var total := 14.0
 	total += FULL_HEAD_H + 8.0
 	total += ROW_H + 4.0
@@ -231,29 +231,29 @@ func lay_body(viewport_h: float, wide: float) -> void:
 
 func _lay_compact(inner: float) -> void:
 	var left := 24.0
-	var y := 10.0
-	_place_head(left, y, inner, COMPACT_HEAD_H, 22.0)
+	var y := 6.0
+	_ascale_row.visible = false
+	_place_head(left, y, inner, COMPACT_HEAD_H, 18.0)
 	y += COMPACT_HEAD_H + 4.0
 	_place_music(left, y, inner)
-	y += ROW_H + 6.0
-	_ascale_row.position = Vector2(left, y)
-	_ascale_row.size = Vector2(inner, 18.0)
+	y += ROW_H + 4.0
 	_place_divider(_top_divider, left, y, inner)
-	y += 1.0 + 6.0
+	y += 1.0 + 4.0
 	_place_hud(left, y, inner, ROW_H, 0.0, 0.0)
-	y += ROW_H + 6.0
+	y += ROW_H + 4.0
 	_place_divider(_mid_divider, left, y, inner)
-	y += 1.0 + 6.0
+	y += 1.0 + 4.0
 	_place_mode(left, y, inner, ROW_H, 0.0)
-	y += ROW_H + 6.0
+	y += ROW_H + 4.0
 	_place_divider(_currency_divider, left, y, inner)
-	y += 1.0 + 6.0
+	y += 1.0 + 4.0
 	_place_currency(left, y, inner, currency_row_h(inner), 0.0)
 
 
 func _lay_full(inner: float) -> void:
 	var left := 24.0
 	var y := 14.0
+	_ascale_row.visible = true
 	_place_head(left, y, inner, FULL_HEAD_H, 22.0)
 	y += FULL_HEAD_H + 8.0
 	_place_music(left, y, inner)
