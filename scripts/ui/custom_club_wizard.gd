@@ -152,7 +152,7 @@ func refresh(viewport: Vector2 = Vector2.ZERO) -> void:
 
 
 func _rows() -> Array:
-	return CustomClubSteps.rows(draft)
+	return CustomClubStepPages.rows(draft)
 
 
 func _is_squad_step() -> bool:
