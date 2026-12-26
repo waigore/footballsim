@@ -351,6 +351,49 @@ func test_the_matchday_bench_keeps_the_svff_rule() -> void:
 		"the bench named too few homegrown players")
 
 
+func test_the_svff_lineup_and_bench_rules_report_breaches() -> void:
+	_open()
+	var club := str(_clubs("ASV", 1)[0]["id"])
+	var home_sheet: Array = _sheet(club, "ASV", 6, 5)["named"]
+	var heavy_sheet: Array = _sheet(club, "ASV", 5, 6)["named"]
+	assert_eq(TestSwedenSquadProbe.sheet_breaches("ASV", MarketSweden.ASSOCIATION,
+		home_sheet, home_sheet, {}, club), [], "a legal XI breached the SvFF rule")
+	var blocked := {"h5": true}
+	var extra_pool: Array = home_sheet.duplicate()
+	extra_pool.append({"id": ""})
+	assert_eq(TestSwedenSquadProbe.sheet_breaches("ASV", MarketSweden.ASSOCIATION,
+		heavy_sheet, extra_pool, blocked, club).size(), 1,
+		"a heavy XI passed the SvFF rule")
+	assert_eq(TestSwedenSquadProbe.lineup_cap("ASV", MarketSweden.ASSOCIATION, club),
+		MarketSweden.xi_cap("ASV"), "the SvFF lineup cap left the market rule")
+	var home_ids := MarketSweden.homegrown_ids(club)
+	var away_ids := MarketSweden.non_homegrown_ids(club)
+	var real_pool: Array = []
+	for id in home_ids.keys():
+		real_pool.append({"id": str(id), "ovr": 55, "position": "CM"})
+	for id in away_ids.keys():
+		real_pool.append({"id": str(id), "ovr": 65, "position": "ST"})
+	assert_true(not TestSwedenSquadProbe.lineup_limited(real_pool, "ASV",
+		MarketSweden.ASSOCIATION, club).is_empty(),
+		"an all-database Swedish pool emptied")
+	var real_xi: Array = real_pool.slice(0, mini(11, real_pool.size()))
+	TestSwedenSquadProbe.sheet_breaches("ASV", MarketSweden.ASSOCIATION,
+		real_xi, real_pool, {}, club)
+	var synthetic := {"starters": [{"id": "s0", "ovr": 70}], "bench": [{"id": "b0", "ovr": 60}]}
+	var bad_rules := {"named": 9, "competition_id": "ASV", "bench_blocked": {},
+		"sweden_matchday": {club: "bad"}}
+	assert_eq(TestSwedenSquadProbe.named_bench(club, synthetic, bad_rules).get("named", []).size(),
+		1, "a malformed Svff bench spec changed the bench")
+	var filtered_rules := {"named": 9, "competition_id": "ASV",
+		"bench_blocked": {club: ["b0"]},
+		"sweden_matchday": {club: {"non_homegrown": {"s0": true, "b0": true},
+			"min_pct": 50, "cap": 9}}}
+	var two := {"starters": [{"id": "s0", "ovr": 70}, {"id": "s1", "ovr": 70}],
+		"bench": [{"id": "b0", "ovr": 60}, {"id": "b1", "ovr": 60}]}
+	assert_eq(TestSwedenSquadProbe.named_bench(club, two, filtered_rules).get("named", []).size(),
+		1, "a blocked bench player stayed on the Svff bench")
+
+
 func test_a_swedish_season_plays_clean() -> void:
 	_open()
 	var guard := 0
@@ -402,6 +445,12 @@ func test_the_sweden_playoff_is_read_from_its_rules() -> void:
 		"the shipped Swedish pyramid breached the ladder geometry")
 	assert_eq(GeometrySwedenScopes.ladder_breaches(["ASV", "SUP"]), [],
 		"the shipped Swedish play-off breached C-GEOM-31")
+	PLDatabase.execute(
+		"UPDATE league_rules SET matchdays = 29 WHERE competition_id = 'ASV';")
+	assert_eq(GeometrySwedenScopes.ladder_breaches(["ASV", "SUP"]).size(), 1,
+		"a drifted Allsvenskan did not breach C-GEOM-31")
+	PLDatabase.execute(
+		"UPDATE league_rules SET matchdays = 30 WHERE competition_id = 'ASV';")
 	fixture_season.close()
 
 
