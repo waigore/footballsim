@@ -41,6 +41,27 @@ func test_reset_state_forgets_chains_and_cooldowns() -> void:
 	assert_almost_eq(plan.shots.last_shot[0], -10.0, 0.01, "the shot timer survived a reset")
 
 
+func test_pressure_planner_overrides_only_the_pass_margin() -> void:
+	var eng := _scene(71)
+	var base_plan := MatchAIPlanning.new(eng.brain)
+	var pressure_plan := MatchPressurePlanning.new(eng.brain)
+	assert_almost_eq(base_plan._pass_margin(1.5, false, "pass"),
+		MatchAIPlanning.PASS_DRIBBLE_MARGIN, 0.0001,
+		"the base planner lost its open-pass dribble margin")
+	assert_almost_eq(pressure_plan._pass_margin(1.5, false, "pass"),
+		MatchAIPlanning.PASS_PRESSURE_MARGIN, 0.0001,
+		"the pressure planner did not override the open-pass margin")
+	assert_almost_eq(pressure_plan._pass_margin(0.5, false, "pass"),
+		MatchAIPlanning.PASS_SINGLE_MARGIN, 0.0001,
+		"the pressure planner lost its single-marker release margin")
+	assert_almost_eq(base_plan._pass_margin(1.5, true, "pass"),
+		MatchAIPlanning.PASS_FINAL_THIRD_MARGIN, 0.0001,
+		"the base planner lost its final-third margin")
+	assert_almost_eq(pressure_plan._pass_margin(1.5, true, "pass"),
+		MatchAIPlanning.PASS_FINAL_THIRD_MARGIN, 0.0001,
+		"the pressure planner lost its final-third margin")
+
+
 func test_a_keeper_in_possession_distributes() -> void:
 	var eng := _scene(62)
 	var gk = eng._gk_of(0)

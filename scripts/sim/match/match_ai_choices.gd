@@ -98,9 +98,7 @@ func decide(p) -> void:
 	var best = passes.best_pass(p, style)
 	var drib_score: float = _dribble_score(p, dist, pressure, style, own_third)
 	var clear_score: float = _clear_score(p, pressure, own_third)
-	var pass_margin: float = PASS_DRIBBLE_MARGIN
-	if final_third or str(best["kind"]) in ["cross", "through"]:
-		pass_margin = PASS_FINAL_THIRD_MARGIN
+	var pass_margin: float = _pass_margin(pressure, final_third, str(best["kind"]))
 
 	if clear_score > drib_score and clear_score > best["score"]:
 		var aim: Vector2 = Vector2(e.L * 0.5 + e.attacking_dir(p.team) * 14.0, clampf(34.0 + e.rng.randf_range(-18.0, 18.0), 8.0, e.W - 8.0))
@@ -116,6 +114,12 @@ func decide(p) -> void:
 	_dribble(p, goal, pressure)
 	if e.trace_enabled:
 		trace_dribble(p, pressure, drib_score, best["score"], clear_score)
+
+
+func _pass_margin(_pressure: float, final_third: bool, kind: String) -> float:
+	if final_third or kind in ["cross", "through"]:
+		return PASS_FINAL_THIRD_MARGIN
+	return PASS_DRIBBLE_MARGIN
 
 
 func trace_dribble(p: Variant, pressure: float, drib_score: float, pass_score: float, clear_score: float) -> void:
