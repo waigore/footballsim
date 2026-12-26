@@ -89,6 +89,11 @@ sig KorCup extends Cup {
   stubs: set Club, kl1: set Club, kl2: set Club, r32: set Club
 }
 
+sig ScottishLower extends Link {
+  upperNinth: one Club, lowerSecond: one Club, lowerThird: one Club, lowerFourth: one Club,
+  lowerWin: one Bool
+}
+
 fact populated { some l: League | l.active = True }
 
 fact ge25 {
@@ -187,6 +192,16 @@ fact ge24 {
     and (all k: Link | one k.settle and (some c: Chain | k.top + k.bottom in c.tiers))
 }
 
+// C-GEOM-30
+fact ge30 {
+  all s: ScottishLower |
+    disj[s.upperNinth, s.lowerSecond, s.lowerThird, s.lowerFourth]
+      and (s.lowerWin = True implies (#s.promotes = 1
+        and s.promotes in s.lowerSecond + s.lowerThird + s.lowerFourth
+        and s.relegates = s.upperNinth))
+      and (s.lowerWin = False implies (no s.promotes and no s.relegates))
+}
+
 // C-GEOM-01
 assert C_GEOM_01 { all l: League | l.active = True implies l.members = l.designed }
 
@@ -262,6 +277,15 @@ assert C_GEOM_26 {
     and c.entrants in c.named.members + c.invited + c.slot
 }
 
+// C-GEOM-30
+assert C_GEOM_30 {
+  all s: ScottishLower |
+    disj[s.upperNinth, s.lowerSecond, s.lowerThird, s.lowerFourth]
+      and #s.promotes = #s.relegates
+      and (s.lowerWin = False implies no s.promotes)
+      and (s.lowerWin = True implies (s.relegates = s.upperNinth and #s.promotes = 1))
+}
+
 // C-GEOM-19
 assert C_GEOM_19 {
   (all t: J2Tie | t.highGoals = t.lowGoals implies t.through = t.high)
@@ -292,5 +316,6 @@ check C_GEOM_23 for 8 Club, 1 League, 2 Cup, 1 Continental, 1 Round, 1 Link, 1 T
 check C_GEOM_24 for 4 Club, 3 League, 1 Cup, 1 Continental, 1 Round, 2 Link, 1 Tie, 1 Finals, 0 AsianBand, 0 J2Tie, 0 JSwap, 3 Chain, 0 SplitBand, 0 SplitMatch, 0 SplitCarry
 check C_GEOM_25 for 6 Club, 2 League, 1 Cup, 1 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals, 0 AsianBand, 0 J2Tie, 0 JSwap, 2 Chain, 3 SplitBand, 4 SplitMatch, 3 SplitCarry
 check C_GEOM_26 for 5 Club, 2 League, 2 Cup, 1 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals, 0 AsianBand, 0 J2Tie, 0 JSwap, 2 Chain, 0 SplitBand, 0 SplitMatch, 0 SplitCarry
+check C_GEOM_30 for 4 Club, 2 League, 1 Cup, 1 Continental, 1 Round, 2 Link, 1 Tie, 1 Finals, 0 AsianBand, 0 J2Tie, 0 JSwap, 2 Chain, 0 SplitBand, 0 SplitMatch, 0 SplitCarry
 
 run sanity { } for 3 Club, 2 League, 1 Cup, 1 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals, 1 AsianBand, 0 J2Tie, 0 JSwap, 2 Chain, 0 SplitBand, 0 SplitMatch, 0 SplitCarry

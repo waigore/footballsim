@@ -696,6 +696,21 @@
    }
   },
   {
+   "name": "scottish_lower_playoff_geometry",
+   "expected": [
+    "C-GEOM-30"
+   ],
+   "scope": "pyramid",
+   "sql": [
+    {
+     "sql": "UPDATE league_rules SET promotion_playoff_places = promotion_playoff_places - 1 WHERE competition_id = 'SL1';"
+    }
+   ],
+   "alloy": {
+    "broken": "scottish_lower_swap"
+   }
+  },
+  {
    "name": "danish_cup_r2_same_league",
    "expected": [
     "C-GEOM-27"
