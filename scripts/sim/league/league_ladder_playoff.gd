@@ -4,6 +4,7 @@ extends RefCounted
 
 const SCOTTISH := "scottish_playoff"
 const NORWAY := "norway_step_ladder"
+const SWEDEN := "sweden_playoff"
 const PLANS := {
 	SCOTTISH: {
 		"ladder": [3, 2, 1],
@@ -14,6 +15,11 @@ const PLANS := {
 		"ladder": [5, 4, 3, 2],
 		"names": ["ROUND 1", "ROUND 2", "ROUND 3"],
 		"rung": {"legs": 1, "penalties": true},
+	},
+	SWEDEN: {
+		"ladder": [3, 2],
+		"names": ["PRELIMINARY ROUND"],
+		"rung": {"penalties": true},
 	},
 }
 
