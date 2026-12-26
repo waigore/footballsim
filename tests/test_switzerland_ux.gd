@@ -23,8 +23,15 @@ class StubSheets extends RefCounted:
 	var book := StubBook.new()
 
 
+class StubState extends RefCounted:
+	var rules := {}
+	var market_pages := {}
+	var market_menu := ""
+	var loan_pick := ""
+
+
 class StubScreen extends Node:
-	var state := LeagueUiState.new()
+	var state := StubState.new()
 	var season = null
 	var mode := "rules"
 	var touch := false
@@ -261,7 +268,7 @@ func test_the_swiss_vaduz_pass_down_reaches_the_table_and_rules_projection() -> 
 	var rules: Dictionary = season.save.rules_for("SSL")
 	var swiss := SwissProjection.table("SSL", table, rules)
 	var recipient := str((table[2] as Dictionary).get("club_id", ""))
-	var recipient_name := LeagueUefa.club_name(recipient).to_upper()
+	var recipient_name := str((table[2] as Dictionary).get("club_name", "")).to_upper()
 	assert_eq(str((swiss["zones"] as Dictionary).get(vaduz, "")), "ineligible",
 		"FC Vaduz wears a European band")
 	assert_eq(str((swiss["markers"] as Dictionary).get(vaduz, "")), "LIE · SWISS CUP ONLY",
@@ -313,12 +320,18 @@ func test_the_swiss_vaduz_pass_down_reaches_the_table_and_rules_projection() -> 
 	assert_gt(phone_lines.size(), 0, "the phone notice disappeared")
 	assert_eq(" ".join(PackedStringArray(phone_lines)), str(view["notice"]),
 		"the wrapped phone notice lost its words")
+	var font: Font = UiTheme.medium()
 	for line in phone_lines:
-		assert_lte(UiChrome.text_width(UiTheme.medium(), str(line), 9), 363.0 + 0.01,
+		var line_w := font.get_string_size(str(line), HORIZONTAL_ALIGNMENT_LEFT, -1,
+			ChromeDensity.read_size(9)).x
+		assert_lte(line_w, 363.0 + 0.01,
 			"a phone notice line runs off the sheet: %s" % str(line))
 	board.board.free()
+	screen.state.rules = {"target": "SSL"}
+	var rules_sheet := LeagueRulesSheet.new()
+	var projected: Dictionary = rules_sheet.view(screen).get("projected", {})
+	rules_sheet.board.free()
 	screen.free()
-	var projected := CompetitionProjection.project(season, "SSL")
 	var prows: Array = projected.get("rows", [])
 	var vaduz_row := _by_club(prows, vaduz)
 	assert_true(bool(vaduz_row.get("ineligible", false)),
@@ -510,7 +523,7 @@ func test_the_swiss_podium_section_renders_uefa_and_barrage() -> void:
 	for i in range(5):
 		rows.append({"club_id": "%s-%d" % [bucket, i], "club_name": names[i],
 			"position": i + 1, "points": 80 - i})
-	var bracket := {"format": SwissBarrage.FORMAT, "name": "Swiss Challenge League — BARRAGE",
+	var bracket := {"format": "swiss_barrage", "name": "Swiss Challenge League — BARRAGE",
 		"competition": "SCL", "rounds": [{"name": "BARRAGE", "ties": [{
 			"home_name": "FC Winterthur", "away_name": "FC Aarau",
 			"home_position": 11, "away_position": 2,
