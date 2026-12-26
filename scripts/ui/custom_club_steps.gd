@@ -246,7 +246,7 @@ static func _manager(draft: CustomClubDraft) -> Array:
 		cycle(draft, "manager/nation", "Nation", nation_codes(), shown),
 		{"kind": "date", "path": "manager/date_of_birth", "label": "Date of birth",
 			"raw": draft.text_of("manager/date_of_birth"),
-			"value": CustomClubDatePicker.trigger_text(draft.text_of("manager/date_of_birth"),
+			"value": CustomClubDateLogic.trigger_text(draft.text_of("manager/date_of_birth"),
 				true, CustomClubSquad.REFERENCE_DATE),
 			"expanded": draft.date_open, "year_focused": draft.date_year_focus,
 			"year_text": draft.date_year_text, "min_year": 1900, "max_year": 2008,

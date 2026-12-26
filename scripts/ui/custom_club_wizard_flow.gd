@@ -142,8 +142,8 @@ func _write() -> Dictionary:
 
 func save() -> bool:
 	if draft.date_open:
-		CustomClubDatePicker.commit_year(draft)
-		CustomClubDatePicker.close(draft)
+		CustomClubDateLogic.commit_year(draft)
+		CustomClubDateLogic.close(draft)
 	ColourPickerPanel.close(draft)
 	draft.focus = ""
 	if not bool(draft.check()["ok"]):
@@ -168,8 +168,8 @@ func save() -> bool:
 
 func leave() -> void:
 	if draft.date_open:
-		CustomClubDatePicker.commit_year(draft)
-		CustomClubDatePicker.close(draft)
+		CustomClubDateLogic.commit_year(draft)
+		CustomClubDateLogic.close(draft)
 	ColourPickerPanel.close(draft)
 	draft.focus = ""
 	SoftKeyboard.hide()
@@ -197,7 +197,7 @@ func key(event: InputEventKey) -> bool:
 	if draft.focus != "":
 		return _type(event)
 	if draft.date_year_focus:
-		CustomClubDatePicker.year_key(draft, event)
+		CustomClubDateLogic.year_key(draft, event)
 		refresh()
 		return true
 	if draft.colour_hex_path != "":
@@ -238,11 +238,11 @@ func _key_form() -> CustomClubForm:
 func _date_key(event: InputEventKey) -> bool:
 	var code := event.keycode
 	if code == KEY_ESCAPE or code == KEY_ENTER or code == KEY_KP_ENTER:
-		CustomClubDatePicker.close(draft)
+		CustomClubDateLogic.close(draft)
 		refresh()
 		return true
 	if code == KEY_LEFT or code == KEY_RIGHT:
-		CustomClubDatePicker.step_day(draft, 1 if code == KEY_RIGHT else -1)
+		CustomClubDateLogic.step_day(draft, 1 if code == KEY_RIGHT else -1)
 		refresh()
 		return true
 	if code == KEY_DOWN or code == KEY_PAGEDOWN:
@@ -332,7 +332,7 @@ func _button(event: InputEventMouseButton, p: Vector2) -> bool:
 			target.scroll_by(-48.0)
 	elif event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		_scroll_form = target
-		var pad := CustomClubFormParts.picker_at(target, p)
+		var pad := target.picker_at(p) if target != null else {}
 		if not pad.is_empty():
 			_colour_pad = pad
 			_sample_colour(p)
