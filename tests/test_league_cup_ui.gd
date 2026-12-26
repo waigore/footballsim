@@ -399,6 +399,21 @@ func test_the_cup_state_door_feeds_the_view() -> void:
 	assert_true(LeagueCupState.results("FAC").is_empty(), "an untouched cup claims results")
 
 
+func test_the_table_bottom_bar_reserves_a_phone_notice() -> void:
+	create_season()
+	screen().mode = "table"
+	var pages = screen().pages
+	var notice := "BARRAGE · SSL 11TH v SCL 2ND · TWO LEGS · SCL 2ND HOSTS LEG 1"
+	var phone := Vector2(730.0, 411.0)
+	assert_gt(pages.bottom_bar([], {"notice": notice}, phone), 52.0,
+		"the table bottom bar did not reserve the phone notice")
+	assert_eq(pages.bottom_bar([], {"notice": ""}, phone), 52.0,
+		"an empty notice changed the table bottom bar")
+	assert_eq(pages.bottom_bar([], {}, phone), 52.0,
+		"the table bottom bar lost its mode bar")
+	screen().mode = "hub"
+
+
 func _has_section(page: Dictionary, title: String) -> bool:
 	for block in page.get("blocks", []):
 		var row: Dictionary = block

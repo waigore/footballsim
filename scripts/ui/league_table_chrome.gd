@@ -93,6 +93,7 @@ const GAP := 8.0
 const LEGEND_SIZE := 9
 const SENTENCE_SIZE := 8
 const NOTICE_SIZE := 9
+const NOTICE_AIR := 4.0
 
 
 static func notice_lines(text: String, font: Font, width: float, px: int = NOTICE_SIZE) -> Array:
@@ -124,6 +125,15 @@ static func notice_rect(vp: Vector2, lines: int) -> Rect2:
 		var floor_y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
 		bottom = floor_y - LeagueChrome.BAR_H - 6.0
 	return Rect2(24.0, bottom - height, width, height)
+
+
+static func notice_reserve(text: String, font: Font, vp: Vector2) -> float:
+	if text == "":
+		return 0.0
+	var lines := notice_lines(text, font, vp.x - 48.0)
+	var box := notice_rect(vp, lines.size())
+	var floor_y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
+	return maxf(floor_y - box.position.y + NOTICE_AIR, 0.0)
 
 
 static func sentence(touch: bool) -> String:
