@@ -42,7 +42,7 @@ static func _build_halves(competition_id: String, rules: Dictionary, seed: int) 
 		var rounds: Array = []
 		for zone in groups:
 			var clubs := clubs_in_zone(competition_id, str(zone))
-			_shuffle(clubs, rng)
+			FixtureCalendar.shuffle(clubs, rng)
 			rounds.append(FixtureCalendar.pairings(clubs))
 		var per_zone := int((rounds[0] as Array).size()) if not rounds.is_empty() else 0
 		rounds.append(_interzonal(competition_id, groups))
@@ -75,7 +75,7 @@ static func _build_zones(competition_id: String, rules: Dictionary, seed: int) -
 	var zone_rounds: Array = []
 	for zone in groups:
 		var clubs := clubs_in_zone(competition_id, str(zone))
-		_shuffle(clubs, rng)
+		FixtureCalendar.shuffle(clubs, rng)
 		var first := FixtureCalendar.pairings(clubs)
 		per_zone = first.size()
 		var full: Array = first.duplicate()
@@ -143,14 +143,6 @@ static func _half_start(start: String, half: int) -> String:
 
 static func maxi_date(a: String, b: String) -> String:
 	return a if a >= b else b
-
-
-static func _shuffle(ids: Array, rng: RandomNumberGenerator) -> void:
-	for i in range(ids.size() - 1, 0, -1):
-		var j := rng.randi_range(0, i)
-		var tmp: Variant = ids[i]
-		ids[i] = ids[j]
-		ids[j] = tmp
 
 
 static func _playoff_placeholders(_fixtures: Array, _rules: Dictionary, _seed: int) -> void:
