@@ -108,6 +108,63 @@ func test_the_svenska_cupen_puts_every_club_into_the_first_round() -> void:
 		"the rebuilt Svenska Cupen does not hold sixty-four entrants")
 
 
+func test_the_svff_market_oracle_reads_every_club_rule() -> void:
+	_open()
+	var club := str(_clubs("ASV", 1)[0]["id"])
+	var other := str(_clubs("SUP", 1)[0]["id"])
+	assert_true(MarketSweden.applies("ASV", ""), "a Swedish competition needs no club id")
+	assert_false(MarketSweden.applies("PL", ""), "a non-Swedish competition applied")
+	assert_false(MarketSweden.applies("ASV", "SWE-NOPE"), "a missing club read SvFF")
+	assert_false(MarketSweden.applies("ASV", "SWE-STK1"), "a stub club read SvFF")
+	assert_eq(MarketSweden.min_pct("PL"), -1, "a non-Swedish competition holds a percentage")
+	assert_eq(MarketSweden.non_homegrown_cap("PL"), -1, "a non-Swedish competition holds a cap")
+	assert_eq(MarketSweden.min_homegrown(0, "ASV"), 0, "an empty sheet needs a majority")
+	assert_eq(MarketSweden.min_homegrown(5, "PL"), 0, "a non-Swedish sheet needs a majority")
+	assert_eq(MarketSweden.xi_cap("ASV"), 5, "the Allsvenskan XI cap moved")
+	assert_eq(MarketSweden.xi_cap("PL"), -1, "a non-Swedish XI holds a cap")
+	assert_eq(MarketSweden.allowed_non_homegrown(0, "ASV"), -1,
+		"an empty sheet gained an allowance")
+	assert_eq(MarketSweden.allowed_non_homegrown(11, "PL"), -1,
+		"a non-Swedish sheet gained an allowance")
+	assert_eq(MarketSweden.allowed_non_homegrown(20, "ASV", 10), 9,
+		"the twenty-player ceiling moved")
+	assert_eq(MarketSweden.allowed_for_home(2, "ASV"), 5,
+		"the seven-player floor did not give way")
+	assert_eq(MarketSweden.allowed_for_home(11, "ASV"), 9, "the home allowance passed the cap")
+	assert_eq(MarketSweden.allowed_for_home(2, "PL"), -1,
+		"a non-Swedish home allowance stayed open")
+	assert_eq(MarketSweden.selection_cap("ASV", 11), 5, "the full selection cap moved")
+	assert_eq(MarketSweden.selection_cap("ASV", 0), 7, "the thin selection cap moved")
+	assert_eq(MarketSweden.selection_cap("PL", 0), -1,
+		"a non-Swedish selection cap stayed open")
+	var home_ids := MarketSweden.homegrown_ids(club)
+	assert_true(not home_ids.is_empty(), "an Allsvenskan club holds no homegrown players")
+	var away_ids := MarketSweden.non_homegrown_ids(club)
+	for id in away_ids.keys():
+		assert_false(home_ids.has(str(id)), "a non-homegrown id sits among homegrown ids")
+	var player_row := PLDatabase.row(
+		"SELECT id, nationality, homegrown_club_id FROM player WHERE club_id = ? ORDER BY id LIMIT 1;",
+		[club])
+	var player_id := str(player_row.get("id", ""))
+	assert_true(player_id != "", "an Allsvenskan club holds no players")
+	var by_db := MarketSweden.is_homegrown({"id": player_id}, club)
+	assert_eq(by_db, MarketSweden.is_homegrown(player_row, club),
+		"the player lookup disagreed with the association rule")
+	assert_false(MarketSweden.is_homegrown({"id": "SWE-NOPE"}, club),
+		"a missing player read homegrown")
+	var raw_sheet := {"club_id": club, "competition_id": "ASV",
+		"named": ["Sweden", "Sweden", "Sweden", "Sweden", "Sweden",
+			"Brazil", "Brazil", "Brazil", "Brazil", "Brazil", "Brazil"]}
+	assert_eq(MarketSweden.squad_breaches(raw_sheet).size(), 1,
+		"a raw-name squad passed the SvFF rule")
+	assert_eq(MarketSweden.breaches({MarketSweden.CTX_KEY: [raw_sheet, "skip"]}).size(), 1,
+		"the oracle context did not check the named squad")
+	assert_eq(MarketSweden.breaches({MarketSweden.CTX_KEY: "skip"}).size(), 0,
+		"a malformed oracle context added a breach")
+	assert_false(MarketSweden.is_homegrown({"nationality": "Norway"}, other),
+		"a foreign national read homegrown")
+
+
 func _sheet(club_id: String, competition_id: String, home: int, foreign: int,
 		home_fit: int = -1) -> Dictionary:
 	var named: Array = []
