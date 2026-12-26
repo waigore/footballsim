@@ -1,12 +1,9 @@
 class_name LeagueScreenInput
-extends RefCounted
+extends LeagueScreenKeys
 
-
-var screen = null
-var watch_confirm: LeagueWatchConfirm = null
 
 func _init(host: Control) -> void:
-	screen = host
+	super(host)
 	if screen != null and screen.get("interest") is InterestHold:
 		screen.interest.hint_at = func(p: Vector2) -> Dictionary:
 			if not screen.touch:
@@ -16,46 +13,6 @@ func _init(host: Control) -> void:
 	watch_confirm = LeagueWatchConfirm.new()
 	watch_confirm.name = "WatchConfirm"
 	host.add_child(watch_confirm)
-
-
-func delete_confirm_open() -> bool:
-	return screen.mode == LeagueScreen.MODE_LOAD and screen.delete.is_open()
-
-
-func overwrite_open() -> bool:
-	var flow = screen.get("overwrite")
-	return flow != null and flow.is_open()
-
-
-func market_confirm_open() -> bool:
-	var confirm = screen.get("market_confirm")
-	return confirm != null and confirm.is_open()
-
-
-func menu_open() -> bool:
-	return str(screen.state.market_menu) != ""
-
-
-func setup_confirm_open() -> bool:
-	var confirm := LeagueSetupSheet.confirm_of(screen)
-	return confirm != null and confirm.is_open()
-
-
-func setup_picker_open() -> bool:
-	if screen.mode != "setup":
-		return false
-	var setup := LeagueSetupSheet.sheet_of(screen)
-	return setup != null and setup.picker_open and setup.strip.pick_list() != null
-
-
-func watch_confirm_open() -> bool:
-	return watch_confirm != null and watch_confirm.is_open()
-
-
-func modal() -> bool:
-	return LeagueBusy.busy(screen) or delete_confirm_open() or overwrite_open() \
-		or market_confirm_open() or setup_confirm_open() or watch_confirm_open() \
-		or screen.interest.is_open()
 
 
 func button_at(p: Vector2) -> String:
@@ -221,140 +178,3 @@ func click(id: String) -> void:
 			layer.sync(screen.design_vp())
 		return
 	LeagueDoors.press(screen, id)
-
-
-func shortcut(event: InputEventKey) -> bool:
-	if modal() or not screen.search.available():
-		return false
-	if not SearchKeys.wants_focus(event.keycode, modifiers(event), screen.focus.kind != ""):
-		return false
-	screen.search.focus()
-	screen.refresh()
-	return true
-
-
-static func modifiers(event: InputEventKey) -> int:
-	var mods := 0
-	if event.ctrl_pressed:
-		mods |= KEY_MASK_CTRL
-	if event.meta_pressed:
-		mods |= KEY_MASK_META
-	return mods
-
-
-func _busy_key(code: int) -> void:
-	if code == KEY_ESCAPE and not screen.touch:
-		LeagueBusy.stop(screen)
-
-
-func key(code: int) -> bool:
-	if LeagueBusy.busy(screen):
-		_busy_key(code)
-		return true
-
-	if watch_confirm_open():
-		watch_confirm.key(code)
-		return true
-
-	if overwrite_open():
-		match code:
-			KEY_ENTER, KEY_KP_ENTER:
-				screen.overwrite.answer(screen)
-			KEY_ESCAPE, KEY_BACKSPACE:
-				screen.overwrite.cancel(screen)
-		return true
-
-	if setup_confirm_open():
-		var setup := LeagueSetupSheet.confirm_of(screen)
-		match code:
-			KEY_ENTER, KEY_KP_ENTER:
-				setup.answer(screen)
-			KEY_ESCAPE, KEY_BACKSPACE:
-				setup.cancel(screen)
-		return true
-
-	if setup_picker_open() and LeagueInterestDoors.setup_picker_key(screen, code):
-		return true
-
-	if screen.mode == "setup" and (code == KEY_ESCAPE or code == KEY_BACKSPACE):
-		var setup_back := LeagueSetupSheet.confirm_of(screen)
-		if setup_back != null:
-			setup_back.ask(screen)
-		return true
-
-	if delete_confirm_open():
-		match code:
-			KEY_ENTER, KEY_KP_ENTER:
-				screen.delete.answer(screen)
-			KEY_ESCAPE, KEY_BACKSPACE:
-				screen.delete.cancel(screen)
-		return true
-
-	if market_confirm_open():
-		match code:
-			KEY_ENTER, KEY_KP_ENTER:
-				screen.market_confirm.answer(screen)
-			KEY_ESCAPE, KEY_BACKSPACE:
-				screen.market_confirm.cancel(screen)
-			KEY_TAB:
-				if screen.overlay != null and screen.overlay.market_confirm != null:
-					screen.overlay.market_confirm.toggle_focus()
-		return true
-	if menu_open():
-		if code == KEY_ESCAPE or code == KEY_BACKSPACE:
-			screen.state.market_menu = ""
-			screen.refresh()
-			return true
-
-	if screen.interest.is_open() and (code == KEY_ESCAPE or code == KEY_BACKSPACE):
-		screen.interest.close()
-		screen.refresh()
-		return true
-	if screen.search.focused and screen.search.field_shown():
-		if SearchKeys.ladder(screen.search, code):
-			screen.refresh()
-			return true
-		if SearchKeys.key(screen.search, code):
-			screen.refresh()
-			return true
-		if code in SearchKeys.field_keys():
-			return true
-		return false
-	if SearchKeys.ladder(screen.search, code):
-		screen.refresh()
-		return true
-	return LeagueDoors.key(screen, code)
-
-
-func text_key(code: int, unicode: int) -> bool:
-	if LeagueBusy.busy(screen):
-		_busy_key(code)
-		return true
-	if overwrite_open():
-		return true
-	if watch_confirm_open():
-		return false
-	if delete_confirm_open() or screen.interest.is_open() or setup_confirm_open():
-		return false
-	if setup_picker_open() and code in [KEY_UP, KEY_DOWN, KEY_W, KEY_S, KEY_HOME, KEY_END,
-			KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
-		return LeagueInterestDoors.setup_picker_key(screen, code)
-	if screen.mode == "setup" and not screen.search.focused:
-		var setup := LeagueSetupSheet.sheet_of(screen)
-		if setup == null or not setup.type_key(code, unicode):
-			return false
-		screen.refresh()
-		return true
-	if not screen.search.focused:
-		return LeagueDoors.text_key(screen, code, unicode)
-	if not screen.search.field_shown():
-		return false
-	if unicode > 0:
-		var typed: bool = SearchKeys.unicode(screen.search, unicode)
-		screen.refresh()
-		return typed
-	if code == KEY_BACKSPACE:
-		var cut: bool = SearchKeys.code(screen.search, KEY_BACKSPACE)
-		screen.refresh()
-		return cut
-	return false
