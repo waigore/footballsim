@@ -29,6 +29,9 @@ func _windows(items: Array, lane: SheetLane, view: Dictionary) -> void:
 			"kind": "window", "window": row})
 	if not bool(view.get("any_open", false)) and not windows.is_empty():
 		lane.note(items, _closed_line(windows))
+	var window_note := str(view.get("windows_note", ""))
+	if window_note != "":
+		lane.note(items, window_note)
 	lane.skip(6.0)
 
 

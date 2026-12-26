@@ -47,6 +47,9 @@ static func round_caption(row: Dictionary) -> String:
 		head += "  ·  %d TIES" % count
 	if bool(row.get("complete", false)):
 		head += "  ·  SETTLED"
+	var venue := str(row.get("venue", ""))
+	if venue != "":
+		head += "  ·  " + venue.to_upper()
 	return head
 
 
@@ -76,6 +79,14 @@ func cup_layout(vp: Vector2, view: Dictionary) -> Array:
 		items.append({"id": "", "kind": "field", "label": str(view["field"]),
 			"rect": Rect2(24.0, y, w, 24.0)})
 		y += 26.0
+	for note in view.get("notes", []):
+		items.append({"id": "", "kind": "note", "label": str(note),
+			"rect": Rect2(24.0, y, w, 20.0)})
+		y += 22.0
+	if str(view.get("qualification", "")) != "":
+		items.append({"id": "", "kind": "note", "label": str(view["qualification"]),
+			"rect": Rect2(24.0, y, w, 20.0)})
+		y += 22.0
 	for row in rounds:
 		var round_row: Dictionary = row
 		items.append({"id": "cupround:%s:%s" % [str(view["id"]), str(round_row["id"])],

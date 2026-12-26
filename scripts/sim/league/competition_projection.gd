@@ -102,6 +102,7 @@ static func _project_domestic(season: LeagueSeason, competition_id: String,
 				row["reason"] = "QUALIFICATION WINNER"
 				row["kind"] = "europe_playoff"
 		projected.append(row)
+	SwissProjection.annotate(competition_id, projected, rules)
 	out["ok"] = true
 	out["rows"] = projected
 	out["notes"] = CompetitionProjectionEntries.dedupe(notes)

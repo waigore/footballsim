@@ -46,6 +46,8 @@ static func promotion_rows(section: Dictionary) -> Dictionary:
 static func playoff_lines(note: Dictionary, rules: Dictionary) -> Array:
 	if str(note.get("format", "")) == ScottishLowerPlayoff.FORMAT:
 		return scottish_lower_lines(note)
+	if str(note.get("format", "")) == SwissBarrage.FORMAT:
+		return swiss_lines(note)
 	var raw: Variant = rules.get("playoff", {})
 	var playoff: Dictionary = raw if raw is Dictionary else {}
 	if playoff.has("ladder"):
@@ -88,6 +90,33 @@ static func scottish_tie_line(tie: Dictionary) -> String:
 	elif bool(tie.get("extra_time", false)):
 		line += "  AET"
 	return line
+
+
+static func swiss_lines(note: Dictionary) -> Array:
+	var out: Array = ["SSL 11TH v SCL 2ND · TWO LEGS · SCL 2ND HOSTS LEG 1"]
+	for raw_round in note.get("rounds", []):
+		var round_row: Dictionary = raw_round
+		for raw_tie in round_row.get("ties", []):
+			var tie: Dictionary = raw_tie
+			out.append("AGG  %s  %d – %d  %s" % [str(tie.get("home_name", "")),
+				int(tie.get("home_goals", 0)), int(tie.get("away_goals", 0)),
+				str(tie.get("away_name", ""))])
+			for raw_leg in tie.get("legs", []):
+				var leg: Dictionary = raw_leg
+				out.append("LEG %d  %s  %d – %d  %s" % [int(leg.get("leg", 0)),
+					str(leg.get("home_name", "")), int(leg.get("home_goals", 0)),
+					int(leg.get("away_goals", 0)), str(leg.get("away_name", ""))])
+			if int(tie.get("pens_home", -1)) >= 0:
+				out.append("PENALTIES  %d – %d" % [int(tie.get("pens_home", 0)),
+					int(tie.get("pens_away", 0))])
+	var promoted := str(note.get("promoted_club_id", ""))
+	if promoted != "":
+		out.append("SWAP  %s GOES UP · %s GOES DOWN" % [_club_name(promoted),
+			_club_name(str(note.get("relegated_club_id", "")))])
+	else:
+		out.append("NO SWAP  %s STAYS UP" % _club_name(
+			str(note.get("winner_club_id", ""))))
+	return out
 
 
 static func tie_line(tie: Dictionary) -> String:

@@ -33,6 +33,8 @@ static func build(season: LeagueSeason) -> Dictionary:
 		})
 	var primary := str(save.actives[0]) if not save.actives.is_empty() else "PL"
 	var summary: Dictionary = season.summary() if complete else {}
+	if complete:
+		_attach_swiss_uefa(season, summary)
 	var season_label := _season_label(save, primary, summary)
 
 
@@ -95,6 +97,16 @@ static func _season_label(save: LeagueSave, primary: String, summary: Dictionary
 	if cycle == SeasonHemisphere.EUROPE:
 		return save.season_label()
 	return SeasonHemisphere.label(save, cycle)
+
+
+static func _attach_swiss_uefa(season: LeagueSeason, summary: Dictionary) -> void:
+	var rows := SwissProjection.summary_uefa(season)
+	if rows.is_empty():
+		return
+	for raw in summary.get("competitions", []):
+		var section: Dictionary = raw
+		if str(section.get("id", "")) == SwissSplit.SSL:
+			section["swiss_uefa"] = rows
 
 
 static func _club_name(club_id: String) -> String:
