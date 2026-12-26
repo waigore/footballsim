@@ -8,6 +8,7 @@ var _club_names := {}
 var _manager_names := {}
 var _club_competitions := {}
 var _club_countries := {}
+var _club_reserve_of := {}
 var _epoch := -1
 
 
@@ -29,6 +30,7 @@ func invalidate() -> void:
 	_manager_names.clear()
 	_club_competitions.clear()
 	_club_countries.clear()
+	_club_reserve_of.clear()
 
 
 func player_name(player_id: String) -> String:

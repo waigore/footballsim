@@ -19,7 +19,7 @@ static func ladder_format(rules: Dictionary) -> bool:
 
 
 static func is_filial(club_id: String) -> bool:
-	return str(PLRepository.shared().club(club_id).get("reserve_of", "")) != ""
+	return ReserveBTeams.is_filial(club_id)
 
 
 static func group_seeds(competition_id: String, rules: Dictionary) -> Array:
