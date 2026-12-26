@@ -6,8 +6,9 @@ const META := "cup_pools"
 const TOP := {"England": "PL", "Spain": "LL", "Germany": "BL", "Italy": "SA",
 	"Netherlands": "ER", "France": "FL", "Portugal": "LP1", "Belgium": "JP",
 	"Scotland": "SPL", "Greece": "GSL", "Czechia": "CZ1", "Norway": "ELS",
-	"Austria": "ABL", "Poland": "EKS", "Denmark": "DSL", "Switzerland": "SSL"}
-const CALENDAR_YEAR := ["Norway"]
+	"Austria": "ABL", "Poland": "EKS", "Denmark": "DSL", "Switzerland": "SSL",
+	"Sweden": "ASV"}
+const CALENDAR_YEAR := ["Norway", "Sweden"]
 
 
 static func rebuild(season: LeagueSeason, played_index: int, winners: Dictionary,
