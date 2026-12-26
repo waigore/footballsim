@@ -72,11 +72,14 @@ static func labels_for(bands: Array, short: bool, competition_id: String = "") -
 		if str(band) == "promotion":
 			label = "PROM" if competition_id == SwissSplit.SCL else "UP"
 		elif str(band) == "playoff":
-			label = "PLO"
+			label = "PLAY-OFF" if not short and sweden(competition_id) else "PLO"
 		elif str(band) == "playout":
 			label = "PLY" if short else "PLAY-OUT"
 		elif str(band) == "barrage":
-			label = "BARR" if short else "BARRAGE"
+			if sweden(competition_id):
+				label = "PLO" if short else "PLAY-OFF"
+			else:
+				label = "BARR" if short else "BARRAGE"
 		elif str(band) == "relegation":
 			label = "REL" if short else "RELEGATION"
 		elif str(band) == ASIA_BANDS[0]:
@@ -85,6 +88,10 @@ static func labels_for(bands: Array, short: bool, competition_id: String = "") -
 			label = "ACLE PS" if short else "ACLE PRELIM"
 		out.append(label)
 	return out
+
+
+static func sweden(competition_id: String) -> bool:
+	return competition_id != "" and LeagueTiers.country_of(competition_id) == "Sweden"
 
 const NARROW_VP := 620.0
 

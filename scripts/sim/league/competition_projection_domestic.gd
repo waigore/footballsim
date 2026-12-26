@@ -247,6 +247,10 @@ static func notes(competition_id: String, rules: Dictionary) -> Array:
 	if LeagueTiers.country_of(competition_id) == "Sweden":
 		out.append("SVFF · GOAL DIFFERENCE AND GOALS FOR BEFORE HEAD-TO-HEAD")
 		out.append("CALENDAR-YEAR SEASON · APRIL TO NOVEMBER · ROLLS IN DECEMBER")
+		out.append("SVFF HEMMAFOSTRADE · MATCHDAY SQUAD MIN 50% HOMEGROWN "
+			+ "· MAX 9 NON-HOMEGROWN")
+		if competition_id == "ASV":
+			out.append("ALLSVENSKAN 14TH PLAYS THE SUPERETTAN PLAY-OFF WINNER OVER TWO LEGS")
 		if str(rules.get("playoff_format", "")) == "sweden_playoff":
 			out.append("SUPERETTAN · 3RD V 4TH PRELIMINARY → ALLSVENSKAN 14TH FINAL "
 				+ "· BOTH TWO-LEGGED")
