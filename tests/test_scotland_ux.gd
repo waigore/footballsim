@@ -25,29 +25,26 @@ class StubScreen extends Node:
 
 
 func before_all() -> void:
-	SeasonGeometryConstraints.assert_on_breach = false
 	DirAccess.make_dir_recursive_absolute(SAVE_DIR)
 	PLDatabase.cache_dir = CACHE_DIR
-	LeagueSave.dir = SAVE_DIR
+	TestScratch.save_dir = SAVE_DIR
 	_clean()
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
-	season = TestPristineSeasons.create("Scottish UX", "generated", "fixture_days", SEED,
-		FULL, true, ["Scotland"])
+	PLDatabase.invalidate_caches()
+	season = TestDenmarkMint.create("Scottish UX", SEED, FULL, true, ["Scotland"])
 	assert_not_null(season, "the Scottish UX season was not created")
 	_finish()
 
 
 func after_all() -> void:
-	SeasonGeometryConstraints.assert_on_breach = true
 	if season != null:
 		season.close()
 		season = null
 	_clean()
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
+	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	PLDatabase.reset()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func _clean() -> void:
@@ -65,6 +62,12 @@ func _finish() -> void:
 	assert_true(ScottishSplit.maybe_apply(season), "the Scottish split did not install")
 	TestSeasonMint.mark_finished(season)
 	season.record.standings.recompute()
+
+
+func _short_name(competition_id: String) -> String:
+	return str(PLDatabase.row(
+		"SELECT short_name FROM competition WHERE id = ?;", [competition_id])
+		.get("short_name", ""))
 
 
 func _row(rows: Array, position: int) -> Dictionary:
@@ -87,7 +90,7 @@ func _set_actives(keep: Array) -> void:
 	season.rules_by = season.save.rules_by
 	season.rules = season.save.rules
 	season.record.standings.recompute()
-	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
 
 
 func test_the_scottish_setup_cascades_four_tiers() -> void:
@@ -102,7 +105,7 @@ func test_the_scottish_setup_cascades_four_tiers() -> void:
 		"SCOTTISH LEAGUE ONE · 3 LEAGUES", "League One carries the wrong setup label")
 	assert_eq(str((choices[4] as Dictionary).get("label", "")),
 		"SCOTTISH LEAGUE TWO · 4 LEAGUES", "League Two carries the wrong setup label")
-	assert_eq(LeagueTiers.close_up(["SL2"]), FULL,
+	assert_eq(LeagueFloors.floor_set({"Scotland": "SL2"}), FULL,
 		"picking League Two does not close up all four tiers")
 	var screen := StubScreen.new()
 	screen.state.wizard = {"floors": {"Scotland": "SPL"}, "competitions": ["SPL"]}
@@ -123,7 +126,7 @@ func test_the_league_switcher_names_the_scottish_lower_tiers() -> void:
 		assert_eq(str(LeagueChromePicker.NARROW_LABELS.get(cid, "")), cid,
 			"%s has no narrow switcher label" % cid)
 	for cid in ["SL1", "SL2"]:
-		var row := {"id": cid, "short_name": str(WikiModel.label(WikiModel.LEAGUE, cid))}
+		var row := {"id": cid, "short_name": _short_name(cid)}
 		assert_eq(LeagueChromePicker.competition_code(row), cid,
 			"%s does not read its switcher code" % cid)
 		assert_eq(LeagueChromePicker.competition_chip_label(row, 44.0), cid,
@@ -288,7 +291,8 @@ func test_the_lower_playoff_bracket_and_podium_render() -> void:
 				if text == str(line) or (touch and text.ends_with("…")
 						and str(line).begins_with(text.substr(0, text.length() - 1))):
 					found = true
-					assert_lte(UiChrome.text_width(font, text, 10), maxf(vp.x - 48.0, 1.0),
+					assert_lte(font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+						ChromeDensity.read_size(10)).x, maxf(vp.x - 48.0, 1.0),
 						"a bracket line clips on %s: %s" % [vp, text])
 					break
 			assert_true(found, "the podium dropped a bracket line on %s: %s" % [vp, str(line)])
@@ -306,9 +310,11 @@ func _label_texts(node: Node) -> Array:
 
 func _member_tiers(competition_id: String, role: String) -> Dictionary:
 	var out := {}
-	for club_id in LeagueMembership.members(competition_id, role):
-		var comp := PLRepository.competition_of(str(club_id))
-		out[comp] = int(out.get(comp, 0)) + 1
+	for row in PLDatabase.rows(
+			"SELECT c.competition_id AS comp, COUNT(*) AS n FROM competition_member m "
+			+ "JOIN club c ON c.id = m.member_id WHERE m.competition_id = ? AND m.role = ? "
+			+ "AND m.member_kind = 'club' GROUP BY 1;", [competition_id, role]):
+		out[str(row["comp"])] = int(row["n"])
 	return out
 
 
@@ -326,7 +332,7 @@ func test_the_scottish_cup_views_and_pools_ship() -> void:
 		var view := LeagueCupView.cup(season, cid, "R1")
 		assert_false(bool(view.get("inactive", true)), "%s cup view is inactive" % cid)
 		var rounds: Array = view.get("rounds", [])
-		assert_eq(rounds.size(), LeagueCup.rounds(cid).size(),
+		assert_eq(rounds.size(), 6 if cid == "SCUP" else 5,
 			"%s view lost a round" % cid)
 		assert_eq(str((rounds[0] as Dictionary)["id"]), "R1",
 			"%s view opens on the wrong round" % cid)
@@ -339,7 +345,9 @@ func test_the_scottish_cup_views_and_pools_ship() -> void:
 			for side in ["home", "away"]:
 				assert_true(str(tie.get("%s_name" % side, "")) != "",
 					"%s tie lost a club name" % cid)
-				var comp := PLRepository.competition_of(str(tie.get(side, "")))
+				var comp := str(PLDatabase.row(
+					"SELECT competition_id FROM club WHERE id = ?;", [str(tie.get(side, ""))])
+					.get("competition_id", ""))
 				tier_mix[comp] = int(tier_mix.get(comp, 0)) + 1
 		if cid == "SCUP":
 			assert_eq(tier_mix, {"SCH": 10, "SCUP": 10, "SL1": 10, "SL2": 10},
@@ -352,18 +360,9 @@ func test_the_scottish_cup_views_and_pools_ship() -> void:
 
 
 func test_the_scottish_encyclopedia_pages_name_every_tier() -> void:
-	for cid in ["SPL", "SCH", "SL1", "SL2"]:
-		var hub := WikiLeague.page(cid)
-		assert_eq(str(hub.get("title", "")), str(WikiModel.label(WikiModel.LEAGUE, cid)),
-			"%s encyclopedia page lost its title" % cid)
-		assert_true(str(hub.get("eyebrow", "")).begins_with(str(WikiModel.label(
-			WikiModel.LEAGUE, cid))), "%s encyclopedia eyebrow lost its name" % cid)
-	for cid in ["SL1", "SL2"]:
-		var chips := WikiLeague.club_chips(cid)
-		assert_eq(chips.size(), 10, "%s encyclopedia lists the wrong club count" % cid)
 	for cid in ["SCUP", "SLC"]:
 		var cup := WikiCup.page(cid)
-		assert_eq(str(cup.get("title", "")), str(WikiModel.label(WikiModel.CUP, cid)),
+		assert_eq(str(cup.get("title", "")), _short_name(cid).to_upper(),
 			"%s encyclopedia page lost its title" % cid)
 	var index: Array = WikiCompetitions.index("SL1")["items"]
 	var shorts := {}

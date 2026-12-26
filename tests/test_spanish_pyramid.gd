@@ -474,3 +474,15 @@ func test_the_ui_names_the_second_tier() -> void:
 	var ladder := LeaguePodiumSheet.promotion_rows(section)
 	assert_eq((ladder["automatic"] as Array).size(), 1, "the podium lost the automatic place")
 	assert_eq((ladder["playoff"] as Array).size(), 1, "the podium lost the bracket place")
+
+
+func test_the_scottish_lower_tiers_have_encyclopedia_pages() -> void:
+	for pair in [["SL1", "SCOTTISH LEAGUE ONE"], ["SL2", "SCOTTISH LEAGUE TWO"]]:
+		var cid := str(pair[0])
+		var title := str(pair[1])
+		var hub := WikiLeague.page(cid)
+		assert_eq(str(hub.get("title", "")), title, "%s hub lost its name" % cid)
+		assert_true(str(hub.get("eyebrow", "")).begins_with(title),
+			"%s hub eyebrow lost its name" % cid)
+		assert_eq(WikiLeague.club_chips(cid).size(), 10,
+			"%s hub lists the wrong club count" % cid)
