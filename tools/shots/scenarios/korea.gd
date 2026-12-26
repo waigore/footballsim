@@ -131,7 +131,7 @@ class korea_shots extends "res://tools/shots/scenarios/japan.gd".japan_shots:
 		_mark_where("KL1", "matchday <= 33")
 		season.record.standings.recompute()
 		print("SPLIT installed=%s lock=%s" % [str(LeagueSplits.maybe_apply_for(season, "KL1")),
-			str(KoreanSplit.locked(season.save, "KL1"))])
+			str(TwoBandSplit.locked(season.save, "KL1"))])
 		season.record.standings.recompute()
 		league.show_season(season)
 		var screen: LeagueScreen = league.screen

@@ -117,7 +117,7 @@ static func _section(season: LeagueSeason, competition_id: String) -> Dictionary
 	relegated.sort_custom(func(a, b): return int(a["position"]) < int(b["position"]))
 	var comp := PLRepository.shared().competition(competition_id)
 	var champion_row: Dictionary = rows[0]
-	if competition_id == SwissSplit.SSL:
+	if competition_id == "SSL":
 		champion_row = SwissCrossBorder.swiss_champion(rows)
 	var out := {
 		"id": competition_id,

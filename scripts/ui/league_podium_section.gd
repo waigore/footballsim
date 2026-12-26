@@ -44,8 +44,8 @@ func build(stack: VBoxContainer, section: Dictionary, summary: Dictionary) -> vo
 	var playoffs: Variant = summary.get("playoffs", {})
 	var brackets: Dictionary = playoffs if playoffs is Dictionary else {}
 	_round_note(stack, brackets, section, "PLAY-OFFS")
-	if str(section.get("id", "")) == SwissSplit.SSL and brackets.has(SwissSplit.SCL):
-		_round_note(stack, {SwissSplit.SSL: brackets[SwissSplit.SCL]}, section, "BARRAGE")
+	if str(section.get("id", "")) == "SSL" and brackets.has("SCL"):
+		_round_note(stack, {"SSL": brackets["SCL"]}, section, "BARRAGE")
 	_round_note(stack, summary.get("playout", {}), section, "PLAY-OUT")
 	_periods(stack, section)
 	_europe_playoff(stack, summary, section)

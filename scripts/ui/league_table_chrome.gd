@@ -70,7 +70,7 @@ static func labels_for(bands: Array, short: bool, competition_id: String = "") -
 	for band in bands:
 		var label := LeagueRules.zone_label(str(band))
 		if str(band) == "promotion":
-			label = "PROM" if competition_id == SwissSplit.SCL else "UP"
+			label = "PROM" if competition_id == "SCL" else "UP"
 		elif str(band) == "playoff":
 			label = "PLO"
 		elif str(band) == "playout":
