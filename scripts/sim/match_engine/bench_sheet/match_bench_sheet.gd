@@ -50,7 +50,7 @@ static func _sweden_limited(club_id: String, data: Dictionary, named: Array,
 	var out: Array = named.duplicate()
 	while not out.is_empty():
 		var count := starters.size() + out.size()
-		var min_home := (count * pct + 99) / maxi(pct, 1)
+		var min_home := (count * pct + 99) / 100
 		var allowed := mini(count - min_home, cap)
 		allowed = maxi(allowed, MatchFloor.MIN_PLAYERS - home_fit)
 		allowed = mini(allowed, cap)
