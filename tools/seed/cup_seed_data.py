@@ -1031,6 +1031,60 @@ SWISS_CUP = {
     },
 }
 
+## The Israel State Cup (DR-20261226-01, #2564): all 64 clubs open in round 1 --
+## the 14 Ligat Ha'Al clubs, the 16 Liga Leumit clubs and the 34 lower-tier
+## ISR-* stubs. Single-leg ties throughout, the lower-tier club hosts through
+## the semi-finals, extra time then penalties, and the neutral final is at
+## Teddy Stadium, Jerusalem. The winner enters Israel's UEL Q2 place.
+ISRAEL_STATE_CUP = {
+    "id": "ISC", "name": "Israel State Cup", "short_name": "ISRAEL STATE CUP",
+    "country": "Israel", "prefix": "ISC-", "kind": "cup",
+    "rules": {
+        "bench": {"named": 9, "changes": 5, "stoppages": 3,
+                  "et_extra_sub": True, "et_extra_opportunity": True},
+        "season_start": "2026-09-15", "season_end": "2027-05-20",
+        "cycle": "europe",
+        "entrants": {"R1": 64},
+        "rounds": [
+            {"id": "R1", "name": "First round", "date": "2026-09-15", "ties": 32, "legs": 1,
+             "extra_time": True, "host": "lower", "regional": False},
+            {"id": "R32", "name": "Round of 32", "date": "2026-10-27", "ties": 16, "legs": 1,
+             "extra_time": True, "host": "lower", "regional": False},
+            {"id": "R16", "name": "Round of 16", "date": "2026-12-08", "ties": 8, "legs": 1,
+             "extra_time": True, "host": "lower", "regional": False},
+            {"id": "QF", "name": "Quarter-finals", "date": "2027-01-12", "ties": 4, "legs": 1,
+             "extra_time": True, "host": "lower", "regional": False},
+            {"id": "SF", "name": "Semi-finals", "date": "2027-03-16", "ties": 2, "legs": 1,
+             "extra_time": True, "host": "lower", "regional": False},
+            {"id": "F", "name": "Final", "date": "2027-05-20", "ties": 1, "legs": 1,
+             "extra_time": True, "host": "neutral", "venue": "Teddy Stadium, Jerusalem",
+             "regional": False},
+        ],
+        "europe": {"competition": "UEL", "round": "Q2"},
+    },
+}
+
+## The Israel Super Cup (DR-20261226-01, #2564): one match at the Ligat Ha'Al
+## champion's ground on 15 August 2026 in season one. Champion v State Cup
+## winner, extra time then penalties, no European place. Season one freezes
+## Hapoel Be'er Sheva v Maccabi Tel Aviv.
+ISRAEL_SUPER_CUP = {
+    "id": "ISSC", "name": "Israel Super Cup", "short_name": "ISRAEL SUPER CUP",
+    "country": "Israel", "prefix": "ISSC-", "kind": "supercup",
+    "rules": {
+        "bench": {"named": 9, "changes": 5, "stoppages": 3,
+                  "et_extra_sub": True, "et_extra_opportunity": True},
+        "season_start": "2026-08-15", "season_end": "2026-08-15",
+        "cycle": "europe",
+        "entrants": {"F": 2},
+        "rounds": [
+            {"id": "F", "name": "Final", "date": "2026-08-15", "ties": 1, "legs": 1,
+             "extra_time": True, "host": "champion", "regional": False},
+        ],
+        "europe": {},
+    },
+}
+
 CUPS = {c["id"]: c for c in (FA_CUP, CARABAO_CUP, COMMUNITY_SHIELD, COPA_DEL_REY, SUPERCOPA,
                              DFB_POKAL, DFL_SUPERCUP, COPPA_ITALIA, SUPERCOPPA_ITALIANA,
                              KNVB_BEKER, JOHAN_CRUIJFF_SCHAAL, COUPE_DE_FRANCE,
@@ -1040,7 +1094,7 @@ CUPS = {c["id"]: c for c in (FA_CUP, CARABAO_CUP, COMMUNITY_SHIELD, COPA_DEL_REY
                              GREEK_FOOTBALL_CUP, GREEK_SUPER_CUP, MOL_CUP, OFB_CUP,
                              NM_CUPEN, PUCHAR_POLSKI, SUPERPUCHAR_POLSKI, AUSTRALIA_CUP,
                              EMPERORS_CUP, LEVAIN_CUP, KOREA_CUP, DBU_POKALEN, SWEDEN_CUP,
-                             SWISS_CUP)}
+                             SWISS_CUP, ISRAEL_STATE_CUP, ISRAEL_SUPER_CUP)}
 
 ## Season one's results, by club name so a refresh can rename a club without
 ## moving its prior slot. The Community Shield pairs the 2025-26 champion with
@@ -1068,6 +1122,8 @@ PRIORS = {
     },
     "GSC": {"entrants": ["AEK Athens", "OFI Crete"], "host": "AEK Athens"},
     "SPP": {"entrants": ["Lech Poznań", "Jagiellonia Białystok"], "host": "Lech Poznań"},
+    "ISSC": {"entrants": ["Hapoel Be'er Sheva", "Maccabi Tel Aviv"],
+             "host": "Hapoel Be'er Sheva"},
 }
 
 ## Entry pools for the cups that draw on the shipped leagues. A role is the
@@ -1347,6 +1403,10 @@ NAME_POOLS = {
     "Switzerland": {
         "first": ["L.", "M.", "N.", "S.", "J.", "A.", "F.", "C.", "D.", "T.", "R.", "P.", "K.", "E.", "B.", "G."],
         "last": ["Müller", "Meier", "Schmid", "Keller", "Weber", "Huber", "Schneider", "Meyer", "Steiner", "Fischer", "Wagner", "Gerber", "Brunner", "Baumann", "Frei", "Zimmermann", "Moser", "Widmer", "Wyss", "Graf", "Roth", "Bühler", "Suter", "Hofer"],
+    },
+    "Israel": {
+        "first": ["Y.", "D.", "O.", "M.", "A.", "R.", "E.", "N.", "S.", "T.", "I.", "L.", "G.", "H.", "K.", "B."],
+        "last": ["Cohen", "Levi", "Mizrahi", "Peretz", "Bitov", "Dahan", "Avraham", "Malka", "Azoulay", "Biton", "Ben David", "Haddad", "Maman", "Shalom", "Ohad", "Barkan", "Gabay", "Hadad", "Buzaglo", "Abu Fani", "Khoury", "Zoabi", "Amar", "Ben Haim"],
     },
     "Denmark": {
         "first": ["A.", "M.", "L.", "E.", "J.", "C.", "N.", "S.", "P.", "F.", "R.", "T.", "K.", "H.", "V.", "O."],
