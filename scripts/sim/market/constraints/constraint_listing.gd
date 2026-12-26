@@ -251,8 +251,7 @@ static func _window_shut(club_id: String) -> bool:
 	if LeagueSave.current == null or not (MarketAustralia.applies(competition_id)
 			or ["KL1", "KL2"].has(competition_id)):
 		return false
-	var club := PLDatabase.row("SELECT id, competition_id, country FROM club WHERE id = ?;",
-		[club_id])
+	var club := PLRepository.shared().club_row(club_id)
 	var day := LeagueSave.current.current_date()
 	return day != "" and MarketWindows.open_window(day, MarketWindows.country_of_club(club)).is_empty()
 

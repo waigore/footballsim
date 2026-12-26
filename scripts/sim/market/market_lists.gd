@@ -271,8 +271,7 @@ static func repair(club_id: String, player_id: String,
 
 
 static func _country_of(club_id: String) -> String:
-	var club := PLDatabase.row("SELECT id, competition_id, country FROM club WHERE id = ?;",
-		[club_id])
+	var club := PLRepository.shared().club_row(club_id)
 	if club.is_empty():
 		return ""
 	return MarketWindows.country_of_club(club)

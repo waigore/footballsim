@@ -99,8 +99,7 @@ static func _season_index(save: LeagueSave) -> int:
 static func _club(club_id: String) -> Dictionary:
 	if club_id == "":
 		return {}
-	return PLDatabase.row("SELECT id, competition_id, country, stub FROM club WHERE id = ?;",
-		[club_id])
+	return PLRepository.shared().club_row(club_id)
 
 
 static func fail(code: String, detail: String) -> Dictionary:

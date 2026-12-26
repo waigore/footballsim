@@ -16,8 +16,7 @@ static func restate(club_id: String, money: Dictionary) -> bool:
 
 
 static func gate(club_id: String, form: float = 0.0) -> int:
-	var row := PLDatabase.row(
-		"SELECT capacity, competition_id FROM club WHERE id = ?;", [club_id])
+	var row := PLRepository.shared().club_row(club_id)
 	if row.is_empty():
 		return 0
 	var spec := MarketRules.section("finance")
