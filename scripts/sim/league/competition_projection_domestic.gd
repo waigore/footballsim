@@ -23,6 +23,7 @@ const PLAYOFF_ENTRY := {
 	"korea_playoff": "PLAY-OFFS",
 	"japan_playoff": "SEMI-FINALS",
 	"scottish_lower_playoff": "SEMI-FINALS",
+	"swiss_barrage": "BARRAGE",
 }
 
 const LADDER_NOTE := "POINTS GAP / PERIOD TITLES / PROMEDIO HELD AS LIVE"
@@ -263,6 +264,13 @@ static func notes(competition_id: String, rules: Dictionary) -> Array:
 		out.append("CLOSED LEAGUE · NO PROMOTION OR RELEGATION")
 	if LeagueTiers.country_of(competition_id) == "Denmark":
 		out.append("6/6 FULL-POINTS SPLIT AFTER M22")
+	if LeagueTiers.country_of(competition_id) == "Switzerland":
+		if int(rules.get("split_after", 0)) > 0:
+			out.append("6/6 FULL-POINTS SPLIT AFTER M33")
+		if str(rules.get("playoff_format", "")) == SwissBarrage.FORMAT:
+			out.append("SWISS BARRAGE · SSL 11TH v SCL 2ND · TWO LEGS")
+		if competition_id == "SSL":
+			out.append("FC VADUZ (LIE) EXCLUDED FROM SWISS UEFA PLACES · PLACE PASSES DOWN")
 	if LeagueTiers.below(competition_id) != "":
 		if LeagueTiers.country_of(competition_id) == "Denmark":
 			out.append("2 RELEGATED TO %s" % LeagueTiers.below(competition_id))

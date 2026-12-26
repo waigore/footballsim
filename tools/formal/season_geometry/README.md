@@ -26,6 +26,7 @@ here, at `tools/formal/season_geometry/`, and runs on CI tier 2 only.
 | C-GEOM-24 | `ge24`, `C_GEOM_24` (a `Chain` seats each `League` at most once and is never empty; every `Link` sits in one chain with exactly one `SettlePath`) |
 | C-GEOM-25 | `ge25`, `C_GEOM_25` (the `SplitBand`s of one `League` are disjoint and cover its members; every `SplitMatch` pairs two clubs of its band; a `SplitCarry` halves its regular points rounded up when the rules halve points, otherwise carries them whole) |
 | C-GEOM-26 | `ge26`, `C_GEOM_26` (a `SourcedCup extends Cup` seats every member of its named leagues and no entrant beyond them, its invited clubs and one winner slot) |
+| C-GEOM-28 | `ge28`, `C_GEOM_28` (a `SwissRef` keeps the cross-border club in the Swiss leagues, never in the Swiss Cup or a SUI place, in the Liechtenstein slot, and never Swiss champion) |
 | C-GEOM-30 | `ge30`, `C_GEOM_30` (a `ScottishLower extends Link` seats the upper 9th and the lower 2nd–4th in a conditional four-club bracket and swaps one club each way only on a lower-tier final win) |
 
 Signatures: `League` (active bit, declared and actual member sets), `Cup`
@@ -41,6 +42,8 @@ subsignatures, so they fit inside the `Tie` and `Cup` bounds every check already
 names. `Chain` is new with C-GEOM-24 and `SplitBand`/`SplitMatch`/`SplitCarry` with C-GEOM-25,
 so every check names their bounds. `ScottishLower extends Link` carries the
 SPFL lower play-off facts (upper 9th, lower 2nd–4th, lower win) for C-GEOM-30.
+`SwissRef` carries the Swiss cross-border facts (the Liechtenstein club, Swiss
+Cup entrants, SUI picks, the Liechtenstein slot and the champion) for C-GEOM-28.
 
 ## Broken variants
 
@@ -67,6 +70,7 @@ counterexample fails the job.
 | `broken/rules_split_cross_band.als` | C-GEOM-25 |
 | `broken/rules_split_bad_carry.als` | C-GEOM-25 |
 | `broken/sourced_cup_outsider.als` | C-GEOM-26 |
+| `broken/swiss_cross_border.als` | C-GEOM-28 |
 | `broken/scottish_lower_swap.als` | C-GEOM-30 |
 
 ## Tier B

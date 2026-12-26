@@ -21,6 +21,7 @@ const SHIPPED := {
 	"CZ1": {"pre": 240, "bands": [6, 4, 6], "legs": 1},
 	"ABL": {"pre": 132, "bands": [6, 6], "legs": 2},
 	"KL1": {"pre": 198, "bands": [6, 6], "legs": 1},
+	"SSL": {"pre": 198, "bands": [6, 6], "legs": 1},
 }
 
 var season = null
