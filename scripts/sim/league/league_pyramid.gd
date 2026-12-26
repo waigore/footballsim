@@ -135,7 +135,7 @@ static func apply(season: LeagueSeason, movers: Dictionary) -> bool:
 		return true
 	PLDatabase.transaction("BEGIN TRANSACTION;")
 	for move in needed:
-		move_club(str(move[0]), str(move[1]))
+		LeagueMembership.move_club(str(move[0]), str(move[1]), true)
 	PLDatabase.transaction("COMMIT;")
 	PLRepository.shared().invalidate()
 	movers["applied"] = true
