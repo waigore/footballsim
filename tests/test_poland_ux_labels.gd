@@ -19,7 +19,7 @@ func test_polish_competition_short_labels() -> void:
 func test_polish_picker_narrow_labels() -> void:
 	var want := {"EKS": "POL", "PL1": "POL2", "PP": "PP", "SPP": "SPP"}
 	for competition_id in want:
-		assert_eq(str(LeagueChromePicker.NARROW_LABELS.get(competition_id, "")),
+		assert_eq(str(LeagueCompetitionLabels.NARROW_LABELS.get(competition_id, "")),
 			want[competition_id], "%s has no narrow picker label" % competition_id)
 
 

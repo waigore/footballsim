@@ -381,7 +381,7 @@ func test_narrow_chip_labels_stay_distinct_across_every_competition() -> void:
 	assert_eq(rows.size(), 112, "the shipped seed carries every competition")
 	for row in rows:
 		var cid := str(row.get("id", ""))
-		var label := LeagueChromePicker.competition_chip_label(row, 66.0)
+		var label := LeagueCompetitionLabels.competition_chip_label(row, 66.0)
 		assert_false(label.strip_edges() == "", "%s has a blank narrow badge" % cid)
 		assert_true(labels.get(label, "") == "",
 			"%s and %s share the narrow badge %s" % [cid, labels.get(label, ""), label])
@@ -392,7 +392,7 @@ func test_narrow_chip_labels_stay_distinct_across_every_competition() -> void:
 
 func test_every_competition_has_a_unique_short_code() -> void:
 	var rows := PLRepositoryCatalogue.shared().competitions()
-	var codes := LeagueChromePicker.competition_codes()
+	var codes := LeagueCompetitionLabels.competition_codes()
 	assert_eq(codes.size(), rows.size(), "a competition was left without a code")
 	var seen := {}
 	for row in rows:
@@ -401,24 +401,24 @@ func test_every_competition_has_a_unique_short_code() -> void:
 		assert_ne(code, "", "%s has no short code" % cid)
 		assert_false(seen.has(code), "%s and %s share the code %s" % [cid, seen.get(code, ""), code])
 		seen[code] = cid
-		assert_eq(LeagueChromePicker.competition_code(row), code,
+		assert_eq(LeagueCompetitionLabels.competition_code(row), code,
 			"%s reads a different code through the single-row lookup" % cid)
-	assert_eq(LeagueChromePicker.competition_code(
+	assert_eq(LeagueCompetitionLabels.competition_code(
 		{"id": "LL3", "short_name": "PRIMERA FEDERACIÓN"}),
 		"LL3", "the third Spanish tier lost its authored code")
-	assert_eq(LeagueChromePicker.competition_code(
+	assert_eq(LeagueCompetitionLabels.competition_code(
 		{"id": "LL4", "short_name": "SEGUNDA FEDERACIÓN"}),
 		"LL4", "the fourth Spanish tier lost its authored code")
 
 
 func test_derived_competition_codes_are_deterministic_and_unique() -> void:
-	assert_eq(LeagueChromePicker.competition_code(
+	assert_eq(LeagueCompetitionLabels.competition_code(
 		{"id": "ZZ", "short_name": "SOMEWHERE"}), "SOMEW",
 		"a one-word competition did not fall back to its first letters")
-	assert_eq(LeagueChromePicker.competition_code(
+	assert_eq(LeagueCompetitionLabels.competition_code(
 		{"id": "XX", "short_name": "PRIMERA FEDERACIÓN"}), "PF",
 		"a multi-word competition did not derive its initials")
-	var codes := LeagueChromePicker.competition_codes([
+	var codes := LeagueCompetitionLabels.competition_codes([
 		{"id": "AA", "short_name": "SAME NAME"},
 		{"id": "BB", "short_name": "SUPER NOVA"},
 		{"id": "", "short_name": "EMPTY"},
