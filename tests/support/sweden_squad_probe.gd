@@ -25,6 +25,15 @@ static func lineup_limited(pool: Array, competition_id: String, association: Str
 	return LineupSheetCap.limited(pool, competition_id, association, club_id)
 
 
+static func sheet_breaches(competition_id: String, association: String, xi: Array,
+		pool: Array, blocked: Dictionary, club_id: String) -> Array:
+	return LineupSheetCap.sheet_breaches(competition_id, association, xi, pool, blocked, club_id)
+
+
+static func lineup_cap(competition_id: String, association: String, club_id: String) -> int:
+	return LineupSheetCap.cap_for(competition_id, association, club_id)
+
+
 static func bench_rules_for(competition_id: String, round_id: String, leg: int,
 		aggregate_level: bool, conditions: Dictionary, fixture: Dictionary) -> Dictionary:
 	return MatchBenchRules.for_fixture(competition_id, round_id, leg, aggregate_level,

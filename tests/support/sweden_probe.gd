@@ -19,6 +19,10 @@ static func tiebreakers_pick(competition_id: String, rules: Dictionary) -> Array
 	return CompetitionProjectionTiebreakers.pick(competition_id, rules)
 
 
+static func tiebreakers_sweden() -> Array:
+	return CompetitionProjectionTiebreakers.SWEDEN
+
+
 static func ladder_format(rules: Dictionary) -> bool:
 	return LeagueLadderPlayoff.format(rules)
 

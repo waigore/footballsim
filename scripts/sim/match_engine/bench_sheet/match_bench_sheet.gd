@@ -18,7 +18,57 @@ static func named_bench(club_id: String, data: Dictionary,
 	var named: Array = available
 	if cap > 0 and cap < available.size():
 		named = available.slice(0, cap)
+	named = _sweden_limited(club_id, data, named, bench_rules)
 	return {"named": named, "bench_out": 0}
+
+
+static func _sweden_limited(club_id: String, data: Dictionary, named: Array,
+		bench_rules: Dictionary) -> Array:
+	var sheets: Dictionary = bench_rules.get("sweden_matchday", {})
+	if not sheets.has(club_id):
+		return named
+	var spec: Variant = sheets[club_id]
+	if not (spec is Dictionary):
+		return named
+	var non_hg: Dictionary = (spec as Dictionary).get("non_homegrown", {})
+	var pct := int((spec as Dictionary).get("min_pct", 50))
+	var cap := int((spec as Dictionary).get("cap", 9))
+	var blocked := {}
+	for id in (bench_rules.get("bench_blocked", {}) as Dictionary).get(club_id, []):
+		blocked[str(id)] = true
+	var starters: Array = data.get("starters", [])
+	var home_fit := 0
+	for row in starters + (data.get("bench", []) as Array):
+		if row is Dictionary:
+			var id := str((row as Dictionary).get("id", ""))
+			if id != "" and not blocked.has(id) and not non_hg.has(id):
+				home_fit += 1
+	var starter_non := 0
+	for row in starters:
+		if row is Dictionary and non_hg.has(str((row as Dictionary).get("id", ""))):
+			starter_non += 1
+	var out: Array = named.duplicate()
+	while not out.is_empty():
+		var count := starters.size() + out.size()
+		var min_home := (count * pct + 99) / maxi(pct, 1)
+		var allowed := mini(count - min_home, cap)
+		allowed = maxi(allowed, MatchFloor.MIN_PLAYERS - home_fit)
+		allowed = mini(allowed, cap)
+		var bench_non := 0
+		var drop_at := -1
+		var drop_ovr := 999999
+		for index in range(out.size()):
+			var row: Dictionary = out[index]
+			if non_hg.has(str(row.get("id", ""))):
+				bench_non += 1
+				var ovr := int(row.get("ovr", 0))
+				if ovr < drop_ovr:
+					drop_ovr = ovr
+					drop_at = index
+		if starter_non + bench_non <= allowed or drop_at < 0:
+			break
+		out.remove_at(drop_at)
+	return out
 
 
 static func _matchday_capped(club_id: String, data: Dictionary, available: Array,
