@@ -2,7 +2,7 @@ class_name SwissProjection
 extends RefCounted
 
 
-const CROSS_MARKER := "LIE · SWISS CUP ONLY"
+const CROSS_MARKER := "LIE · CUP ONLY"
 const SCL_NOTICE := "BARRAGE · SSL 11TH v SCL 2ND · TWO LEGS · SCL 2ND HOSTS LEG 1"
 const EURO_BANDS := ["ucl", "uel", "uecl"]
 
@@ -22,9 +22,6 @@ static func _ssl(rows: Array, rules: Dictionary) -> Dictionary:
 	var ineligible: Array = []
 	var pending: Array = []
 	var excluded := false
-	var waiting := false
-	var recipient := ""
-	var recipient_pos := 0
 	for raw in rows:
 		var row: Dictionary = raw
 		var club := str(row.get("club_id", ""))
@@ -39,8 +36,6 @@ static func _ssl(rows: Array, rules: Dictionary) -> Dictionary:
 			if european:
 				zones[club] = "ineligible"
 				excluded = true
-				if recipient == "":
-					waiting = true
 			else:
 				zones[club] = nominal
 			continue
@@ -50,11 +45,9 @@ static func _ssl(rows: Array, rules: Dictionary) -> Dictionary:
 		elif not european:
 			band = nominal
 		zones[club] = band
-		if waiting:
-			recipient = club
-			recipient_pos = position
-			waiting = false
 	var passed: Array = []
+	var recipient := ""
+	var recipient_pos := 0
 	for raw in rows:
 		var row: Dictionary = raw
 		var club := str(row.get("club_id", ""))
@@ -64,8 +57,9 @@ static func _ssl(rows: Array, rules: Dictionary) -> Dictionary:
 		var assigned := str(zones.get(club, ""))
 		if EURO_BANDS.has(assigned) and assigned != nominal:
 			passed.append(club)
-	if recipient != "" and not passed.has(recipient):
-		passed.append(recipient)
+			if recipient == "":
+				recipient = club
+				recipient_pos = int(row.get("position", 0))
 	var notice := ""
 	if excluded and recipient != "":
 		notice = "FC VADUZ (LIE) CANNOT TAKE A SWISS UEFA PLACE · SLOT PASSES TO %s (%s)" % [
