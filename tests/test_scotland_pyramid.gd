@@ -834,6 +834,12 @@ func _assert_lower_projection(current) -> void:
 		"League Two's closed floor should not be provisional")
 	assert_true((sl2.get("notes", []) as Array).has("SPFL LEAGUE TWO · CLOSED FLOOR OF 1"),
 		"League Two lost its closed-floor note")
+	assert_true((sl2.get("notes", []) as Array).has(
+		"SPFL LOWER PLAY-OFF · UPPER 9TH v LOWER 2ND–4TH · TWO LEGS"),
+		"League Two's notes lost the lower play-off caption")
+	assert_true((sl2.get("notes", []) as Array).has(
+		"SPFL LOWER PLAY-OFF · LOWER WINNER SWAPS WITH UPPER 9TH"),
+		"League Two's notes lost the lower play-off swap note")
 
 
 func _assert_partial_slices(current) -> void:

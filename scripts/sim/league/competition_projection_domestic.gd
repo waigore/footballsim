@@ -249,7 +249,7 @@ static func notes(competition_id: String, rules: Dictionary) -> Array:
 	if LeagueTiers.country_of(competition_id) == "Scotland":
 		if str(rules.get("playoff_format", "")) == LeagueLadderPlayoff.SCOTTISH:
 			out.append("SPFL PLAY-OFF LADDER · 2ND–4TH · FINAL VS PREMIERSHIP 11TH")
-		if competition_id in ["SCH", "SL1"]:
+		if competition_id in ["SCH", "SL1", "SL2"]:
 			out.append("SPFL LOWER PLAY-OFF · UPPER 9TH v LOWER 2ND–4TH · TWO LEGS")
 			out.append("SPFL LOWER PLAY-OFF · LOWER WINNER SWAPS WITH UPPER 9TH")
 		if competition_id == "SL2":
