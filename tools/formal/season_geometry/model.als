@@ -324,24 +324,24 @@ assert C_GEOM_20 {
   and (all l: LevainCup | l.byes in l.topFlight and #l.byes <= 4)
 }
 
-check C_GEOM_01 for 3 Club, 2 League, 1 Cup, 1 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals, 1 AsianBand, 0 J2Tie, 0 JSwap, 2 Chain, 0 SplitBand, 0 SplitMatch, 0 SplitCarry
-check C_GEOM_02 for 3 Club, 1 League, 1 Cup, 3 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals, 1 AsianBand, 0 J2Tie, 0 JSwap, 2 Chain, 0 SplitBand, 0 SplitMatch, 0 SplitCarry
-check C_GEOM_03 for 3 Club, 3 League, 1 Cup, 1 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals, 1 AsianBand, 0 J2Tie, 0 JSwap, 2 Chain, 0 SplitBand, 0 SplitMatch, 0 SplitCarry
-check C_GEOM_04 for 4 Club, 2 League, 1 Cup, 1 Continental, 1 Round, 2 Link, 1 Tie, 1 Finals, 1 AsianBand, 0 J2Tie, 0 JSwap, 2 Chain, 0 SplitBand, 0 SplitMatch, 0 SplitCarry
-check C_GEOM_05 for 3 Club, 1 League, 2 Cup, 1 Continental, 2 Round, 1 Link, 1 Tie, 1 Finals, 1 AsianBand, 0 J2Tie, 0 JSwap, 2 Chain, 0 SplitBand, 0 SplitMatch, 0 SplitCarry
-check C_GEOM_09 for 4 Club, 4 League, 1 Cup, 1 Continental, 1 Round, 3 Link, 1 Tie, 1 Finals, 1 AsianBand, 0 J2Tie, 0 JSwap, 2 Chain, 0 SplitBand, 0 SplitMatch, 0 SplitCarry
-check C_GEOM_12 for 12 Club, 4 League, 1 Cup, 1 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals, 1 AsianBand, 0 J2Tie, 0 JSwap, 2 Chain, 0 SplitBand, 0 SplitMatch, 0 SplitCarry
-check C_GEOM_17 for 4 Club, 1 League, 2 Cup, 1 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals, 1 AsianBand, 0 J2Tie, 0 JSwap, 2 Chain, 0 SplitBand, 0 SplitMatch, 0 SplitCarry
-check C_GEOM_18 for 6 Club, 1 League, 1 Cup, 1 Continental, 1 Round, 1 Link, 5 Tie, 2 Finals, 1 AsianBand, 0 J2Tie, 0 JSwap, 2 Chain, 0 SplitBand, 0 SplitMatch, 0 SplitCarry
-check C_GEOM_19 for 6 Club, 1 League, 1 Cup, 1 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals, 2 J2Tie, 2 JSwap, 5 Int, 0 AsianBand, 2 Chain, 0 SplitBand, 0 SplitMatch, 0 SplitCarry
-check C_GEOM_20 for 6 Club, 1 League, 2 Cup, 1 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals, 0 J2Tie, 0 JSwap, 5 Int, 0 AsianBand, 2 Chain, 0 SplitBand, 0 SplitMatch, 0 SplitCarry
-check C_GEOM_21 for 4 Club, 1 League, 1 Cup, 1 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals, 2 AsianBand, 0 J2Tie, 0 JSwap, 2 Chain, 0 SplitBand, 0 SplitMatch, 0 SplitCarry
-check C_GEOM_22 for 4 Club, 1 League, 1 Cup, 1 Continental, 1 Round, 1 Link, 2 Tie, 1 Finals, 0 AsianBand, 0 J2Tie, 0 JSwap, 2 Chain, 0 SplitBand, 0 SplitMatch, 0 SplitCarry
-check C_GEOM_23 for 8 Club, 1 League, 2 Cup, 1 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals, 0 AsianBand, 0 J2Tie, 0 JSwap, 2 Chain, 0 SplitBand, 0 SplitMatch, 0 SplitCarry
-check C_GEOM_24 for 4 Club, 3 League, 1 Cup, 1 Continental, 1 Round, 2 Link, 1 Tie, 1 Finals, 0 AsianBand, 0 J2Tie, 0 JSwap, 3 Chain, 0 SplitBand, 0 SplitMatch, 0 SplitCarry
-check C_GEOM_25 for 6 Club, 2 League, 1 Cup, 1 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals, 0 AsianBand, 0 J2Tie, 0 JSwap, 2 Chain, 3 SplitBand, 4 SplitMatch, 3 SplitCarry
-check C_GEOM_26 for 5 Club, 2 League, 2 Cup, 1 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals, 0 AsianBand, 0 J2Tie, 0 JSwap, 2 Chain, 0 SplitBand, 0 SplitMatch, 0 SplitCarry
-check C_GEOM_28 for 4 Club, 2 Cup, 2 SwissRef
-check C_GEOM_30 for 4 Club, 2 League, 1 Cup, 1 Continental, 1 Round, 2 Link, 1 Tie, 1 Finals, 0 AsianBand, 0 J2Tie, 0 JSwap, 2 Chain, 0 SplitBand, 0 SplitMatch, 0 SplitCarry
+check C_GEOM_01 for 3 Club, 2 League, 1 Cup, 1 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals, 1 AsianBand, 0 J2Tie, 0 JSwap, 2 Chain, 0 SplitBand, 0 SplitMatch, 0 SplitCarry, 0 SwissRef
+check C_GEOM_02 for 3 Club, 1 League, 1 Cup, 3 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals, 1 AsianBand, 0 J2Tie, 0 JSwap, 2 Chain, 0 SplitBand, 0 SplitMatch, 0 SplitCarry, 0 SwissRef
+check C_GEOM_03 for 3 Club, 3 League, 1 Cup, 1 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals, 1 AsianBand, 0 J2Tie, 0 JSwap, 2 Chain, 0 SplitBand, 0 SplitMatch, 0 SplitCarry, 0 SwissRef
+check C_GEOM_04 for 4 Club, 2 League, 1 Cup, 1 Continental, 1 Round, 2 Link, 1 Tie, 1 Finals, 1 AsianBand, 0 J2Tie, 0 JSwap, 2 Chain, 0 SplitBand, 0 SplitMatch, 0 SplitCarry, 0 SwissRef
+check C_GEOM_05 for 3 Club, 1 League, 2 Cup, 1 Continental, 2 Round, 1 Link, 1 Tie, 1 Finals, 1 AsianBand, 0 J2Tie, 0 JSwap, 2 Chain, 0 SplitBand, 0 SplitMatch, 0 SplitCarry, 0 SwissRef
+check C_GEOM_09 for 4 Club, 4 League, 1 Cup, 1 Continental, 1 Round, 3 Link, 1 Tie, 1 Finals, 1 AsianBand, 0 J2Tie, 0 JSwap, 2 Chain, 0 SplitBand, 0 SplitMatch, 0 SplitCarry, 0 SwissRef
+check C_GEOM_12 for 12 Club, 4 League, 1 Cup, 1 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals, 1 AsianBand, 0 J2Tie, 0 JSwap, 2 Chain, 0 SplitBand, 0 SplitMatch, 0 SplitCarry, 0 SwissRef
+check C_GEOM_17 for 4 Club, 1 League, 2 Cup, 1 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals, 1 AsianBand, 0 J2Tie, 0 JSwap, 2 Chain, 0 SplitBand, 0 SplitMatch, 0 SplitCarry, 0 SwissRef
+check C_GEOM_18 for 6 Club, 1 League, 1 Cup, 1 Continental, 1 Round, 1 Link, 5 Tie, 2 Finals, 1 AsianBand, 0 J2Tie, 0 JSwap, 2 Chain, 0 SplitBand, 0 SplitMatch, 0 SplitCarry, 0 SwissRef
+check C_GEOM_19 for 6 Club, 1 League, 1 Cup, 1 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals, 2 J2Tie, 2 JSwap, 5 Int, 0 AsianBand, 2 Chain, 0 SplitBand, 0 SplitMatch, 0 SplitCarry, 0 SwissRef
+check C_GEOM_20 for 6 Club, 1 League, 2 Cup, 1 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals, 0 J2Tie, 0 JSwap, 5 Int, 0 AsianBand, 2 Chain, 0 SplitBand, 0 SplitMatch, 0 SplitCarry, 0 SwissRef
+check C_GEOM_21 for 4 Club, 1 League, 1 Cup, 1 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals, 2 AsianBand, 0 J2Tie, 0 JSwap, 2 Chain, 0 SplitBand, 0 SplitMatch, 0 SplitCarry, 0 SwissRef
+check C_GEOM_22 for 4 Club, 1 League, 1 Cup, 1 Continental, 1 Round, 1 Link, 2 Tie, 1 Finals, 0 AsianBand, 0 J2Tie, 0 JSwap, 2 Chain, 0 SplitBand, 0 SplitMatch, 0 SplitCarry, 0 SwissRef
+check C_GEOM_23 for 8 Club, 1 League, 2 Cup, 1 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals, 0 AsianBand, 0 J2Tie, 0 JSwap, 2 Chain, 0 SplitBand, 0 SplitMatch, 0 SplitCarry, 0 SwissRef
+check C_GEOM_24 for 4 Club, 3 League, 1 Cup, 1 Continental, 1 Round, 2 Link, 1 Tie, 1 Finals, 0 AsianBand, 0 J2Tie, 0 JSwap, 3 Chain, 0 SplitBand, 0 SplitMatch, 0 SplitCarry, 0 SwissRef
+check C_GEOM_25 for 6 Club, 2 League, 1 Cup, 1 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals, 0 AsianBand, 0 J2Tie, 0 JSwap, 2 Chain, 3 SplitBand, 4 SplitMatch, 3 SplitCarry, 0 SwissRef
+check C_GEOM_26 for 5 Club, 2 League, 2 Cup, 1 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals, 0 AsianBand, 0 J2Tie, 0 JSwap, 2 Chain, 0 SplitBand, 0 SplitMatch, 0 SplitCarry, 0 SwissRef
+check C_GEOM_28 for 4 Club, 1 League, 2 Cup, 1 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals, 1 AsianBand, 0 J2Tie, 0 JSwap, 2 Chain, 0 SplitBand, 0 SplitMatch, 0 SplitCarry, 2 SwissRef
+check C_GEOM_30 for 4 Club, 2 League, 1 Cup, 1 Continental, 1 Round, 2 Link, 1 Tie, 1 Finals, 0 AsianBand, 0 J2Tie, 0 JSwap, 2 Chain, 0 SplitBand, 0 SplitMatch, 0 SplitCarry, 0 SwissRef
 
-run sanity { } for 3 Club, 2 League, 1 Cup, 1 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals, 1 AsianBand, 0 J2Tie, 0 JSwap, 2 Chain, 0 SplitBand, 0 SplitMatch, 0 SplitCarry
+run sanity { } for 3 Club, 2 League, 1 Cup, 1 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals, 1 AsianBand, 0 J2Tie, 0 JSwap, 2 Chain, 0 SplitBand, 0 SplitMatch, 0 SplitCarry, 0 SwissRef

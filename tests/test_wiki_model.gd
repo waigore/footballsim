@@ -330,7 +330,7 @@ func _contrast(a: Color, b: Color) -> float:
 func test_all_seeded_clubs_meet_palette_bounds_and_envelope_counts() -> void:
 	var repo := WikiModel.repo()
 	var rows := PLDatabase.rows("SELECT id FROM club ORDER BY id;")
-	assert_eq(rows.size(), 2387, "expected 2,387 seeded clubs")
+	assert_eq(rows.size(), 2447, "expected 2,447 seeded clubs")
 	var dark_count := 0
 	var bright_count := 0
 	for row in rows:

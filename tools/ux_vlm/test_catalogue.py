@@ -345,6 +345,42 @@ def _check_truncated_json_retry(screens: list[dict]) -> None:
     Path(image.name).unlink(missing_ok=True)
 
 
+def _check_incomplete_results_retry(screens: list[dict]) -> None:
+    """A reply missing a rubric row retries once instead of FAIL-closed."""
+    import check_screens as cs
+
+    rubrics, _, _, _ = load_catalogue()
+    image = tempfile.NamedTemporaryFile(suffix=".png", delete=False)
+    image.write(b"not really a png")
+    image.close()
+    rows = [
+        {"rubric_id": r["id"], "pass": True, "reason": "ok"} for r in rubrics
+    ]
+    partial = json.dumps({"results": [r for r in rows if r["rubric_id"] != "spacing"]})
+    good = json.dumps({"results": rows})
+    calls = {"n": 0}
+    seen: list[list[dict]] = []
+
+    def chat(messages: list[dict], timeout: float = 45.0, **kwargs) -> str:
+        calls["n"] += 1
+        seen.append(messages)
+        if calls["n"] == 1:
+            return partial
+        return good
+
+    cs._chat = chat
+    results = cs.grade_image(image.name, rubrics, screen=_screen(screens, "match-hud"))
+    _assert(calls["n"] == 2, f"expected one retry, got {calls['n']}")
+    _assert(all(r["pass"] for r in results), f"retry must parse: {results}")
+    retry_turn = seen[1][-1]
+    _assert(
+        retry_turn["role"] == "user" and "omitted" in retry_turn["content"],
+        f"retry must give corrective feedback: {retry_turn}",
+    )
+
+    Path(image.name).unlink(missing_ok=True)
+
+
 def _check_malformed_verdict_salvage(screens: list[dict]) -> None:
     """A broken extra row must not sink the complete rows around it."""
     import check_screens as cs
@@ -644,6 +680,7 @@ def main() -> int:
     _check_cta_enforcement(screens)
     _check_cta_parse(screens)
     _check_truncated_json_retry(screens)
+    _check_incomplete_results_retry(screens)
     _check_malformed_verdict_salvage(screens)
     _check_validation()
     _check_completeness(screens, support)
