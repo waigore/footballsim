@@ -139,6 +139,33 @@ func test_real_rows_refuses_a_bound_save_and_a_missing_table() -> void:
 	PLDatabase.execute("ALTER TABLE fixture_off RENAME TO fixture;")
 
 
+func test_real_scottish_lower_fixtures_are_quadruple_round_robins() -> void:
+	for cid in ["SL1", "SL2"]:
+		var rows := FixtureCalendar.real_rows(str(cid))
+		assert_eq(rows.size(), 180, "%s real fixtures are not 180" % cid)
+		var matchdays := {}
+		var pairs := {}
+		var homes := {}
+		for raw in rows:
+			var fx: Dictionary = raw
+			matchdays[int(fx["matchday"])] = true
+			var home := str(fx["home"])
+			var away := str(fx["away"])
+			var key := home + "|" + away if home < away else away + "|" + home
+			pairs[key] = int(pairs.get(key, 0)) + 1
+			homes[home] = int(homes.get(home, 0)) + 1
+			assert_true(str(fx["id"]).begins_with("real-"), "%s real fixture lost its tag" % cid)
+		assert_eq(matchdays.size(), 36, "%s real calendar is not 36 matchdays" % cid)
+		assert_eq(pairs.size(), 45, "%s real calendar lost a pair" % cid)
+		for key in pairs.keys():
+			assert_eq(int(pairs[key]), 4, "%s pair %s meets %d times" % [cid, key,
+				int(pairs[key])])
+		assert_eq(homes.size(), 10, "%s real calendar has not ten home clubs" % cid)
+		for club_id in homes.keys():
+			assert_eq(int(homes[club_id]), 18, "%s %s hosts %d games" % [cid, club_id,
+				int(homes[club_id])])
+
+
 func test_real_gameweeks_follow_the_calendar() -> void:
 
 
