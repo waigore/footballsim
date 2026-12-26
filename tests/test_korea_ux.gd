@@ -67,5 +67,5 @@ func test_the_k_league_1_table_marks_its_asian_places() -> void:
 func test_the_picker_reads_korean_codes() -> void:
 	var want := {"KL1": "KOR", "KL2": "KOR2", "KORC": "KORC"}
 	for competition_id in want:
-		assert_eq(LeagueChromePicker.competition_code({"id": competition_id}),
+		assert_eq(LeagueCompetitionLabels.competition_code({"id": competition_id}),
 			want[competition_id], "%s has no Korean code" % competition_id)

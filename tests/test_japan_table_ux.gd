@@ -37,5 +37,5 @@ func test_asian_bands_skip_ineligible_and_finals_leagues() -> void:
 func test_the_picker_reads_japanese_codes() -> void:
 	var want := {"J1L": "JPN", "J2L": "JPN2", "EMPC": "EMPC", "LEVC": "LEVC"}
 	for competition_id in want:
-		assert_eq(str(LeagueChromePicker.NARROW_LABELS.get(competition_id, "")),
+		assert_eq(str(LeagueCompetitionLabels.NARROW_LABELS.get(competition_id, "")),
 			want[competition_id], "%s has no narrow picker label" % competition_id)

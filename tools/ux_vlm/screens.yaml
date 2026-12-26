@@ -279,6 +279,7 @@ screens:
   - scripts/ui/league_chrome.gd
   - scripts/ui/league_chrome_view.gd
   - scripts/ui/league_chrome_picker.gd
+  - scripts/ui/league_competition_labels.gd
   - scripts/ui/league_panel.gd
   - scripts/ui/league_panel_doors.gd
   - scripts/ui/league_panel_view.gd
