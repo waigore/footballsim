@@ -17,17 +17,17 @@
 
 | Set | Count | Source of truth |
 |-----|-------|-----------------|
-| Leagues | 58 in 26 nations (1110 clubs) | `LeaguePyramidLinks.BUILT_IN`; seed specs in `COMPETITIONS` (`tools/seed/pl_snapshot.py`) |
-| Cups + supercups | 43 | `CUPS` (`tools/seed/cup_seed_data.py`); wiki [Domestic cups](https://github.com/waigore/footballsim/wiki/domestic-cups) |
+| Leagues | 60 in 27 nations (1132 clubs) | `LeaguePyramidLinks.BUILT_IN`; seed specs in `COMPETITIONS` (`tools/seed/pl_snapshot.py`) |
+| Cups + supercups | 44 | `CUPS` (`tools/seed/cup_seed_data.py`); wiki [Domestic cups](https://github.com/waigore/footballsim/wiki/domestic-cups) |
 
 South America: [DR-20261222-05](https://github.com/waigore/footballsim/wiki/dr-20261222-05).
 Cup pools need **stubs**:
 [DR-20261128-16](https://github.com/waigore/footballsim/wiki/dr-20261128-16) /
 [DR-20261206-03](https://github.com/waigore/footballsim/wiki/dr-20261206-03).
 
-Reserve sides link via `reserve_of`; `SPL` ships 198 pre-split fixtures.
+Reserves link via `reserve_of`; `SPL` ships 198 pre-split fixtures.
 
-Australia: closed `ALM` (ESPN `aus.1`, 12 clubs, 156 fixtures, two NZ clubs) and
+Australia: closed `ALM` (ESPN `aus.1`, 12 clubs, two NZ clubs) and
 32-club `AUC` ([DR-20261222-03](https://github.com/waigore/footballsim/wiki/dr-20261222-03)).
 
 Japan: ESPN `jpn.1` J1 plus curated J2 (20 each, winter break); 64-club `EMPC`,
@@ -35,7 +35,7 @@ Japan: ESPN `jpn.1` J1 plus curated J2 (20 each, winter break); 64-club `EMPC`,
 ([DR-20261222-07](https://github.com/waigore/footballsim/wiki/dr-20261222-07)).
 
 South Korea: `KL1` (12, MD 33 split) and closed `KL2` (14, 39 MDs) from
-`fc_sheet.csv`; 32-club `KORC` over 6 stubs
+`fc_sheet.csv`; `KORC` over 6 stubs
 ([DR-20261222-08](https://github.com/waigore/footballsim/wiki/dr-20261222-08)).
 
 Denmark: `DSL`/`DSL2` (12 each, MD 22 6/6 split) plus 58-club `DBP` over 34 stubs
@@ -43,6 +43,9 @@ Denmark: `DSL`/`DSL2` (12 each, MD 22 6/6 split) plus 58-club `DBP` over 34 stub
 
 Sweden: `ASV`/`SUP` (16 each, 30 MDs) from `fc_sheet.csv`; 64-club `SVC` over 32
 stubs ([#2364](https://github.com/waigore/footballsim/issues/2364)).
+
+Switzerland: `SSL`/`SCL`, `SC`
+([#2555](https://github.com/waigore/footballsim/issues/2555)).
 
 Scotland: `SPL`/`SCH`, curated `SL1`/`SL2` (10 each, 36 MDs); `SCUP` 52, `SLC` 27
 ([#2422](https://github.com/waigore/footballsim/issues/2422)).
@@ -76,7 +79,7 @@ python tools/seed/seed.py pl-snapshot verify
 `PL`, `LL`, `BL`, `SA` carry `preferred_formation` and `second_formation`;
 `systems` picks the mode of completed fixtures' ESPN `rosters[].formation`
 (≥20% runner-up over ≥5 samples), else the league label and `4-2-3-1`.
-`FORMATION_OVERRIDES` keeps authored shapes; lower leagues use the club id.
+`FORMATION_OVERRIDES` keeps shapes; lower leagues use the club id.
 Refresh is the [`update-pl-data-snapshot`](../.agents/skills/update-pl-data-snapshot/SKILL.md)
 agent task ([DR-20261123-01](https://github.com/waigore/footballsim/wiki/dr-20261123-01)).
 

@@ -115,6 +115,10 @@
   "SWE": {
    "code": "SvFF",
    "name": "Sweden"
+  },
+  "SUI": {
+   "code": "SFV",
+   "name": "Switzerland"
   }
  },
  "defaults": [
@@ -433,6 +437,20 @@
      "close": "2027-03-25"
     }
    ]
+  },
+  "SUI": {
+   "2026-27": [
+    {
+     "id": "summer",
+     "open": "2026-07-01",
+     "close": "2026-09-08"
+    },
+    {
+     "id": "winter",
+     "open": "2027-01-15",
+     "close": "2027-02-15"
+    }
+   ]
   }
  },
  "generated": {
@@ -479,6 +497,10 @@
   "SWE": [
    {"id": "summer", "open": "07-07", "close": "08-31"},
    {"id": "winter", "open": "01-29", "close": "03-25"}
+  ],
+  "SUI": [
+   {"id": "summer", "open": "07-01", "close": "09-08"},
+   {"id": "winter", "open": "01-15", "close": "02-15"}
   ],
   "BRA": [
    {"id": "summer", "open": "07-01", "close": "09-02"},

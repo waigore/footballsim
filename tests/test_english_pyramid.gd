@@ -120,7 +120,7 @@ func test_the_tier_graph_is_one_chain_per_country() -> void:
 		"BL", "BL2", "SA", "SB", "ER", "ED", "FL", "FL2", "LP1", "LP2", "JP", "CPL",
 		"SPL", "SCH", "SL1", "SL2", "TSL", "TL1", "GSL", "GSL2", "CZ1", "CZ2", "ELS", "OBO",
 		"ABL", "AL2",
-		"EKS", "PL1", "ASV", "SUP", "DSL", "DSL2", "BSA", "BSB", "APD", "APN", "CPA", "CPB", "URU1", "URU2",
+		"EKS", "PL1", "ASV", "SUP", "DSL", "DSL2", "SSL", "SCL", "BSA", "BSB", "APD", "APN", "CPA", "CPB", "URU1", "URU2",
 		"ECU1", "ECU2",
 		"CHI1", "CHI2", "ALM", "J1L", "J2L", "KL1", "KL2"],
 		"the published competition order moved")
