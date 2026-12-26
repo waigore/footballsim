@@ -42,7 +42,7 @@ static func _group_fixtures(competition_id: String, rules: Dictionary, seed: int
 	var midweek := int(rules.get("midweek_matchdays", 6))
 	for g in range(count):
 		var ids: Array = (split[g] as Array).duplicate()
-		_shuffle_ids(ids, rng)
+		FixtureCalendar.shuffle(ids, rng)
 		var pairs := FixtureCalendar.pairings(ids)
 		var rounds: Array = pairs.duplicate(true)
 		for pair in pairs:
@@ -68,11 +68,3 @@ static func _group_fixtures(competition_id: String, rules: Dictionary, seed: int
 			return str(a["kickoff"]) < str(b["kickoff"])
 		return str(a["id"]) < str(b["id"]))
 	return fixtures
-
-
-static func _shuffle_ids(ids: Array, rng: RandomNumberGenerator) -> void:
-	for i in range(ids.size() - 1, 0, -1):
-		var j := rng.randi_range(0, i)
-		var tmp: Variant = ids[i]
-		ids[i] = ids[j]
-		ids[j] = tmp

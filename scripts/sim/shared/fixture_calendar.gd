@@ -88,11 +88,7 @@ static func generate(clubs: Array, rules: Dictionary, seed: int,
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
 
-	for i in range(ids.size() - 1, 0, -1):
-		var j := rng.randi_range(0, i)
-		var swap = ids[i]
-		ids[i] = ids[j]
-		ids[j] = swap
+	shuffle(ids, rng)
 	var first := pairings(ids)
 	var rounds: Array = first.duplicate(true)
 	for round in first:
@@ -119,6 +115,14 @@ static func generate(clubs: Array, rules: Dictionary, seed: int,
 				"away": str(pair[1]),
 			})
 	return out
+
+
+static func shuffle(ids: Array, rng: RandomNumberGenerator) -> void:
+	for i in range(ids.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var tmp: Variant = ids[i]
+		ids[i] = ids[j]
+		ids[j] = tmp
 
 
 static func fill_rounds(first: Array, extra: int, rng: RandomNumberGenerator) -> Array:

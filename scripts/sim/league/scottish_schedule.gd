@@ -145,11 +145,7 @@ static func shuffled(ids: Array, seed: int) -> Array:
 	var clubs := ids.duplicate()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
-	for i in range(clubs.size() - 1, 0, -1):
-		var j := rng.randi_range(0, i)
-		var swap = clubs[i]
-		clubs[i] = clubs[j]
-		clubs[j] = swap
+	FixtureCalendar.shuffle(clubs, rng)
 	return clubs
 
 

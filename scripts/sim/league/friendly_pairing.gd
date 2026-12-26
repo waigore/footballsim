@@ -197,11 +197,7 @@ static func pair_round(pool: Array, rng: RandomNumberGenerator, used: Dictionary
 	var ids: Array = []
 	for raw in pool:
 		ids.append(str((raw as Dictionary).get("id", "")))
-	for i in range(ids.size() - 1, 0, -1):
-		var j := rng.randi_range(0, i)
-		var swap: Variant = ids[i]
-		ids[i] = ids[j]
-		ids[j] = swap
+	FixtureCalendar.shuffle(ids, rng)
 	var best := {"pairs": [], "score": 999999}
 	_search_round(ids, pool, used, [], best)
 	return best["pairs"]

@@ -16,7 +16,7 @@ static func settle(season: LeagueSeason, competition_id: String, round_id: Strin
 		return _seeded(season, competition_id, round_id, ids)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = _seed(season, competition_id, round_id)
-	_shuffle(ids, rng)
+	FixtureCalendar.shuffle(ids, rng)
 	var pairs: Array = []
 	if bool(rule.get("regional", false)):
 		var north: Array = []
@@ -53,8 +53,8 @@ static func _danish_separation(season: LeagueSeason, competition_id: String,
 		return []
 	var rng := RandomNumberGenerator.new()
 	rng.seed = _seed(season, competition_id, round_id)
-	_shuffle(top, rng)
-	_shuffle(other, rng)
+	FixtureCalendar.shuffle(top, rng)
+	FixtureCalendar.shuffle(other, rng)
 	var pairs: Array = []
 	for i in range(top.size()):
 		pairs.append(_host_pair(competition_id, round_id, str(top[i]), str(other[i])))
@@ -177,14 +177,6 @@ static func _seed(season: LeagueSeason, competition_id: String, round_id: String
 	if season != null:
 		base = int(season.rng.seed)
 	return base + h
-
-
-static func _shuffle(ids: Array, rng: RandomNumberGenerator) -> void:
-	for i in range(ids.size() - 1, 0, -1):
-		var j := rng.randi_range(0, i)
-		var swap: Variant = ids[i]
-		ids[i] = ids[j]
-		ids[j] = swap
 
 
 static func _balance(north: Array, south: Array) -> void:

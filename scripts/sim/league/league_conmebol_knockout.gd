@@ -181,7 +181,7 @@ static func _derange(rows: Array, targets: Array, save: LeagueSave, salt: String
 	var rng := _rng(save, salt)
 	for _attempt in range(120):
 		var order := base.duplicate()
-		_shuffle(order, rng)
+		FixtureCalendar.shuffle(order, rng)
 		if _valid(order, rows, targets):
 			return order
 	for shift in range(1, n):
@@ -204,14 +204,6 @@ static func _compatible(a: Dictionary, b: Dictionary) -> bool:
 	var ga := str(a.get("group", ""))
 	var gb := str(b.get("group", ""))
 	return ga == "" or gb == "" or ga != gb
-
-
-static func _shuffle(ids: Array, rng: RandomNumberGenerator) -> void:
-	for i in range(ids.size() - 1, 0, -1):
-		var j := rng.randi_range(0, i)
-		var tmp: Variant = ids[i]
-		ids[i] = ids[j]
-		ids[j] = tmp
 
 
 static func _rng(save: LeagueSave, salt: String) -> RandomNumberGenerator:
