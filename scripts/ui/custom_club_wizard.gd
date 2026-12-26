@@ -1,18 +1,10 @@
 class_name CustomClubWizard
 extends Control
 
-const EDGE := 24.0
-const ROW_H := 44.0
-const GAP := 8.0
-const WIDE := 960.0
-const PANE_W := 300.0
-const RAIL_MIN := 104.0
-const FORM_MAX := 680.0
-const NARROW_H := 560.0
-const PANE_MIN_H := 312.0
-const PANE_KITS_MIN_H := 354.0
-const PANE_STATUS_H := 48.0
-const SHEET_MIN_H := 82.0
+const WIDE := CustomClubWizardLayout.WIDE
+const FORM_MAX := CustomClubWizardLayout.FORM_MAX
+const SHEET_MIN_H := CustomClubWizardLayout.SHEET_MIN_H
+const NARROW_H := CustomClubWizardLayout.NARROW_H
 
 var save_text := "SAVE CLUB"
 var strip_h := CustomClubPreviewPane.STRIP_H
@@ -22,6 +14,7 @@ var rail_scroll := 0.0
 var form: CustomClubForm = null
 var inspector_form: CustomClubForm = null
 var rail: Array = []
+var layout: CustomClubWizardLayout = null
 
 var _back: CompactDoorButton = null
 var _save: CompactDoorButton = null
@@ -40,6 +33,7 @@ var _shown_player := -2
 
 func _init() -> void:
 	name = "ClubWizard"
+	layout = CustomClubWizardLayout.new(self)
 	set_anchors_preset(Control.PRESET_TOP_LEFT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	theme = UiTheme.theme()
@@ -179,131 +173,23 @@ func wide_layout() -> bool:
 
 
 func settle(viewport: Vector2 = Vector2.ZERO) -> void:
-	var vp: Vector2 = viewport if viewport.x > 0.0 and viewport.y > 0.0 else get_viewport_rect().size
-	size = vp
-	position = Vector2.ZERO
-	var wide_now := vp.x >= WIDE
-	if _is_squad_step() and wide_now != _squad_wide:
-		_squad_wide = wide_now
-		_refresh_squad(wide_now)
-	var narrow: bool = vp.x < NARROW_H
-	_back.set_compact(narrow)
-	_save.set_compact(narrow)
-	_back.add_theme_font_size_override("font_size", 12 if narrow else 13)
-	_save.add_theme_font_size_override("font_size", 12 if narrow else 13)
-	var top_w: float = maxf(44.0 if narrow else 116.0, _back.get_combined_minimum_size().x)
-	var save_w: float = maxf(44.0 if narrow else 150.0, _save.get_combined_minimum_size().x)
-	_place(_back, Vector2(EDGE, 12.0), Vector2(top_w, ROW_H))
-	_place(_save, Vector2(vp.x - EDGE - save_w, 12.0), Vector2(save_w, ROW_H))
-	_title.add_theme_font_size_override("font_size", 12 if narrow else 20)
-	_title.text = _title_text(draft.steps())
-	_place(_title, Vector2(EDGE + top_w + GAP, 12.0), Vector2(maxf(vp.x - 2.0 * EDGE - top_w
-		- save_w - 2.0 * GAP, 1.0), ROW_H))
-	var rail_y := 12.0 + ROW_H + GAP
-	_place(_rail_box, Vector2(EDGE, rail_y), Vector2(vp.x - 2.0 * EDGE, ROW_H))
-	_lay_rail()
-	var foot_y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp)) - 12.0 - ROW_H
-	var nav_w: float = minf(140.0 if narrow else 170.0, maxf((vp.x - 2.0 * EDGE - GAP) * 0.5, 1.0))
-	_place(_prev, Vector2(EDGE, foot_y), Vector2(nav_w, ROW_H))
-	_place(_next, Vector2(vp.x - EDGE - nav_w, foot_y), Vector2(nav_w, ROW_H))
-	var top := rail_y + ROW_H + 12.0; var bottom := foot_y - 12.0
-	strip_h = _strip_height(vp.x - 2.0 * EDGE)
-	_lay_content(vp, top, bottom)
-
-
-func _lay_content(vp: Vector2, top: float, bottom: float) -> void:
-	var wide := wide_layout()
-	var squad := _is_squad_step()
-	var pad := 12.0 if wide else 8.0
-	var avail := vp.x - 2.0 * EDGE
-	var sheet_top := top
-	var kits := CustomClubAwayKits.list(draft.club.get("colours", {})) if draft != null else []
-	var pane_min: float = PANE_KITS_MIN_H if not kits.is_empty() else PANE_MIN_H
-	if wide and squad:
-		_pane.visible = true
-		_lay_pane(true)
-		var pane_w := clampf((vp.x - 2.0 * EDGE - 16.0) * 0.38, 360.0, 460.0)
-		var sw := minf(maxf(vp.x - 2.0 * EDGE - 16.0 - pane_w, 1.0), 860.0)
-		var x0 := EDGE + (vp.x - 2.0 * EDGE - sw - 16.0 - pane_w) * 0.5
-		var h := maxf(bottom - top, 1.0)
-		_place(_sheet, Vector2(x0, top), Vector2(sw, h))
-		_place(_pane, Vector2(x0 + sw + 16.0, top), Vector2(pane_w, h))
-		_place(form, Vector2(x0 + 12.0, top + 12.0),
-			Vector2(maxf(sw - 24.0, 1.0), maxf(h - 24.0, 1.0)))
-		_place(inspector_form, Vector2(x0 + sw + 28.0, top + 12.0),
-			Vector2(maxf(pane_w - 24.0, 1.0), maxf(h - 24.0, 1.0)))
-		for target in [form, inspector_form]:
-			target.visible = true
-			target.settle()
-		return
-	if wide and bottom - top >= pane_min:
-		_pane.visible = true
-		var pane_x := vp.x - EDGE - PANE_W
-		_place(_pane, Vector2(pane_x, top), Vector2(PANE_W, maxf(bottom - top, 1.0)))
-		avail = pane_x - 2.0 * EDGE
-		_lay_pane(true)
-	else:
-		_pane.visible = false
-		if not wide:
-			var strip := _strip_shown() and bottom - top - strip_h - 12.0 >= SHEET_MIN_H
-			_pane.visible = strip
-			_place(_pane, Vector2(EDGE, top), Vector2(vp.x - 2.0 * EDGE, strip_h))
-			_lay_pane(false)
-			if strip:
-				sheet_top = top + strip_h + 12.0
-	var sheet_w := minf(avail, FORM_MAX + 2.0 * pad); var sheet_x := EDGE + (avail - sheet_w) * 0.5
-	var sheet_h := maxf(bottom - sheet_top, 1.0)
-	_place(_sheet, Vector2(sheet_x, sheet_top), Vector2(sheet_w, sheet_h))
-	_place(form, Vector2(sheet_x + pad, sheet_top + pad),
-		Vector2(maxf(sheet_w - 2.0 * pad, 1.0), maxf(sheet_h - 2.0 * pad, 1.0)))
-	if squad:
-		for target in [form, inspector_form]:
-			_place(target, Vector2(sheet_x + pad, sheet_top + pad),
-				Vector2(maxf(sheet_w - 2.0 * pad, 1.0), maxf(sheet_h - 2.0 * pad, 1.0)))
-			target.settle()
-		form.visible = draft.player < 0
-		inspector_form.visible = draft.player >= 0
-		return
-	form.visible = true
-	inspector_form.visible = false
-	form.settle()
+	layout.settle(viewport)
 
 
 func _strip_shown() -> bool:
-	return draft != null and draft.step <= 1
+	return layout.strip_shown()
 
 
 func _strip_height(width: float) -> float:
-	return CustomClubPreviewPane.strip_height(width, draft.club.get("colours", {}))
-
-
-func _paint_pane() -> void:
-	_pane.paint(draft.club)
+	return layout.strip_height(width)
 
 
 func _lay_pane(wide: bool) -> void:
-	var kits := CustomClubAwayKits.list(draft.club.get("colours", {}))
-	_pane.lay(wide, _is_squad_step(), kits)
-	if wide and not _is_squad_step():
-		_pane.status.visible = _pane.size.y >= (354.0 if kits.size() > 0 else 250.0) + PANE_STATUS_H
+	layout.lay_pane(wide)
 
 
-func _lay_rail() -> void:
-	var avail := _rail_box.size.x
-	var count := float(rail.size())
-	var each := maxf((avail - GAP * (count - 1.0)) / count, RAIL_MIN)
-	var total := each * count + GAP * (count - 1.0)
-	var at: float = float(draft.step) if draft != null else 0.0
-	var want := at * (each + GAP) - (avail - each) * 0.5
-	rail_scroll = clampf(want, 0.0, maxf(total - avail, 0.0))
-	for i in range(rail.size()):
-		_place(rail[i] as Control, Vector2(float(i) * (each + GAP) - rail_scroll, 0.0),
-			Vector2(each, ROW_H))
-
-
-static func _place(node: Control, at: Vector2, extent: Vector2) -> void:
-	node.position = at
-	node.size = extent
+func _paint_pane() -> void:
+	layout.paint_pane()
 
 
 func button_at(p: Vector2) -> String:

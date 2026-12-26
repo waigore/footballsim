@@ -89,6 +89,7 @@ screens:
   kind: browse
   scripts:
   - scripts/ui/custom_clubs_screen.gd
+  - scripts/ui/custom_clubs_screen_layout.gd
   - scripts/ui/custom_clubs_flow.gd
   - scripts/ui/custom_club_crest.gd
   - scripts/ui/app_shell.gd
@@ -101,6 +102,7 @@ screens:
   - scripts/ui/custom_competitions_screen.gd
   - scripts/ui/custom_competitions_flow.gd
   - scripts/ui/custom_clubs_screen.gd
+  - scripts/ui/custom_clubs_screen_layout.gd
   - scripts/ui/custom_clubs_flow.gd
   - scripts/ui/app_shell.gd
   - scripts/ui/app_shell_input.gd
@@ -115,12 +117,15 @@ screens:
     side: right
   scripts:
   - scripts/ui/custom_club_wizard.gd
+  - scripts/ui/custom_club_wizard_layout.gd
   - scripts/ui/custom_club_preview_pane.gd
   - scripts/ui/custom_club_wizard_flow.gd
   - scripts/ui/custom_club_form.gd
+  - scripts/ui/custom_club_form_layout.gd
   - scripts/ui/custom_club_form_parts.gd
   - scripts/ui/colour_picker_panel.gd
   - scripts/ui/custom_club_date_picker.gd
+  - scripts/ui/custom_club_date_picker_layout.gd
   - scripts/ui/compact_door_button.gd
   - scripts/ui/custom_club_steps.gd
   - scripts/ui/manager_profile_copy.gd
@@ -158,8 +163,10 @@ screens:
   - scripts/ui/custom_competition_cup_edits.gd
   - scripts/ui/custom_competition_formats.gd
   - scripts/ui/custom_club_wizard.gd
+  - scripts/ui/custom_club_wizard_layout.gd
   - scripts/ui/custom_club_wizard_flow.gd
   - scripts/ui/custom_club_form.gd
+  - scripts/ui/custom_club_form_layout.gd
   - scripts/ui/custom_club_form_parts.gd
   - scripts/ui/colour_picker_panel.gd
   - scripts/ui/compact_door_button.gd
