@@ -458,6 +458,43 @@ func test_the_bounds_plant_trips_the_sub_stat_predicate() -> void:
 		"an over-ceiling sub-stat was not reported")
 
 
+func test_the_scope_owners_dispatch_the_planted_checks() -> void:
+	_dev_fresh("Dev Scope Owners")
+	assert_true(DevelopmentTickScopes.bounds("").is_empty(),
+		"a clean tick bounds scope reported a breach")
+	assert_true(DevelopmentTickScopes.cards("").is_empty(),
+		"a clean tick cards scope reported a breach")
+	assert_true(DevelopmentTickScopes.determinism({}).is_empty(),
+		"a tick determinism scope without a month reported a breach")
+	assert_true(DevelopmentWorldScopes.shapes().is_empty(),
+		"a clean world shapes scope reported a breach")
+	assert_true(DevelopmentWorldScopes.isolations().is_empty(),
+		"a clean world isolations scope reported a breach")
+	assert_true(DevelopmentWorldScopes.intakes().is_empty(),
+		"a clean world intakes scope reported a breach")
+	assert_true(DevelopmentWorldScopes.promotion_shapes().is_empty(),
+		"a clean world promotion shapes scope reported a breach")
+	assert_true(DevelopmentPromotionScopes.promotions({}).is_empty(),
+		"a promotion scope without a player reported a breach")
+	_dev_apply("sub_above_ceiling")
+	var bounds := DevelopmentTickScopes.bounds("")
+	assert_true(_dev_ids({"breaches": bounds}).has("C-DEV-02"),
+		"the tick bounds owner missed an over-ceiling sub-stat")
+	assert_true(_dev_ids(DevelopmentConstraints.scan("tick", {})).has("C-DEV-02"),
+		"the facade scan missed the bounds owner's breach")
+	_dev_fresh("Dev Scope Promote")
+	var row := PLDatabase.row(
+		"SELECT id FROM player WHERE roster = 'academy' ORDER BY id LIMIT 1;")
+	var player_id := str(row.get("id", ""))
+	_dev_apply("promotion_without_registration")
+	var promoted := DevelopmentPromotionScopes.promotions({"player_id": player_id})
+	assert_true(_dev_ids({"breaches": promoted}).has("C-DEV-06"),
+		"the promotion owner missed the roster flip")
+	assert_true(_dev_ids(DevelopmentConstraints.scan("promote",
+		{"player_id": player_id})).has("C-DEV-06"),
+		"the facade promote scan missed the promotion owner's breach")
+
+
 func test_the_card_plant_trips_the_derivation_predicate() -> void:
 	_dev_fresh("Dev Card Plant")
 	assert_false(_dev_ids(DevelopmentConstraints.scan("tick", {})).has("C-DEV-03"),

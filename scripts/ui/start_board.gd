@@ -6,10 +6,12 @@ const CAPTION_SIZE := 10
 const FIELD_LABEL_SIZE := 10
 const FIELD_SIZE := 15
 const CHOICE_SIZE := 12
+const CUE_VALUE_SIZE := 12
+const CUE_INSET := 12.0
+const CUE_CAPTION_BASELINE := 20.0
 const FIELD_LABEL_DROP := 8.0
 const COUNTRY_RULE_DROP := 4.0
 const FIELD_INSET := 10.0
-const FIELD_BASELINE := 25.0
 const CARET_W := 2.0
 const CARET_TOP := 9.0
 
@@ -31,6 +33,7 @@ var _floors: Array = []
 var _ticks: Array = []
 var _continentals: Array = []
 var _buttons: Array = []
+var _cues: Array = []
 var _switches: Array = []
 
 
@@ -60,12 +63,14 @@ func _publish() -> void:
 	_ticks = _pool("tick")
 	_continentals = _pool("continental")
 	_buttons = _pool("button")
+	_cues = _pool("cue")
 
 
 func settle(items: Array, live: bool) -> void:
 	hints.clear()
 	var used := {"country": 0, "caption": 0, "field": 0, "choice": 0, "button": 0,
-		"switch": 0, "nation": 0, "floor": 0, "tick": 0, "region": 0, "continental": 0}
+		"switch": 0, "nation": 0, "floor": 0, "tick": 0, "region": 0, "continental": 0,
+		"cue": 0}
 	var rows: Array = []
 	var switches: Array = []
 	for item in items:
@@ -98,6 +103,8 @@ func settle(items: Array, live: bool) -> void:
 				_continental_at(used["continental"], rect, item)
 			"button":
 				_button_at(used["button"], rect, item)
+			"cue":
+				_cue_at(used["cue"], rect, item)
 			_:
 				continue
 		used[kind] += 1
@@ -135,21 +142,24 @@ func _field_at(index: int, rect: Rect2, item: Dictionary, live: bool) -> void:
 	var field := BoardPool.at(BoardPool.pool(_pool("field"), self, index, "Field",
 		_build_field), rect, UiTheme.color(&"panel"), 6, UiTheme.color(&"gold"))
 	var caption := field.get_node("Caption") as Label
+	caption.add_theme_font_size_override("font_size",
+		ChromeDensity.read_size(FIELD_LABEL_SIZE))
 	WikiText.fill_color(caption, UiTheme.color(&"dim"))
 	WikiText.fill(caption, "SAVE NAME", Vector2(0.0, -FIELD_LABEL_DROP),
 		maxf(rect.size.x, 0.0))
 	caption.visible = true
 	typed = typed if typed != "" else LeagueStartSheet.SAVE_NAME
 	var value := field.get_node("Value") as Label
+	var px: int = ChromeDensity.read_size(FIELD_SIZE)
+	value.add_theme_font_size_override("font_size", px)
 	WikiText.fill_color(value, UiTheme.color(&"text") if str(item.get("value", "")) != ""
 		else UiTheme.color(&"dim"))
-	var lift := maxf(rect.size.y - LeagueExtra.FIELD_H, 0.0) * 0.5
-	WikiText.fill(value, typed, Vector2(FIELD_INSET, FIELD_BASELINE + lift),
+	var base: float = ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), FIELD_SIZE)
+	WikiText.fill(value, typed, Vector2(FIELD_INSET, base),
 		maxf(rect.size.x - FIELD_INSET * 2.0, 0.0))
 	var caret := field.get_node("Caret") as ColorRect
 	caret.visible = live
 	if live:
-		var px: int = ChromeDensity.read_size(FIELD_SIZE)
 		var typed_w: float = UiTheme.bold().get_string_size(typed, HORIZONTAL_ALIGNMENT_LEFT,
 			-1, px).x
 		caret.position = Vector2(minf(FIELD_INSET + typed_w, maxf(rect.size.x - 8.0, 0.0)),
@@ -169,12 +179,49 @@ func _choice_at(index: int, rect: Rect2, item: Dictionary) -> void:
 
 func _button_at(index: int, rect: Rect2, item: Dictionary) -> void:
 	var primary := bool(item.get("primary", false))
+	var enabled := not bool(item.get("disabled", false))
+	var fill: Color = UiTheme.color(&"panel_light")
+	var edge: Color = UiTheme.color(&"border")
+	var ink: Color = UiTheme.color(&"text")
+	if not enabled:
+		fill = UiTheme.color(&"panel")
+		ink = Color(UiTheme.color(&"dim"), 0.55)
+	elif primary:
+		fill = UiTheme.color(&"gold")
+		edge = UiTheme.color(&"gold")
+		ink = UiTheme.color(&"ink")
 	var panel := BoardPool.at(BoardPool.texted(_pool("button"), self, index, "Button",
-		ChromeDensity.read_size(FIELD_SIZE), true, &"text"), rect,
-		UiTheme.color(&"gold") if primary else UiTheme.color(&"panel_light"), 7,
-		UiTheme.color(&"gold") if primary else UiTheme.color(&"border"))
-	BoardPool.centred(panel, "Text", str(item.get("label", "")),
-		UiTheme.color(&"ink") if primary else UiTheme.color(&"text"), FIELD_SIZE)
+		ChromeDensity.read_size(FIELD_SIZE), true, &"text"), rect, fill, 7, edge)
+	BoardPool.centred(panel, "Text", str(item.get("label", "")), ink, FIELD_SIZE)
+
+
+func _cue_at(index: int, rect: Rect2, item: Dictionary) -> void:
+	var panel := BoardPool.at(BoardPool.pool(_pool("cue"), self, index, "Cue", _build_cue),
+		rect, UiTheme.color(&"panel"), 7, UiTheme.color(&"border"))
+	var caption := panel.get_node("Caption") as Label
+	var value := panel.get_node("Value") as Label
+	var caption_text := str(item.get("caption", ""))
+	caption.visible = caption_text != ""
+	if caption.visible:
+		WikiText.fill_color(caption, UiTheme.color(&"dim"))
+		WikiText.fill(caption, caption_text,
+			Vector2(CUE_INSET, CUE_CAPTION_BASELINE),
+			maxf(rect.size.x - CUE_INSET * 2.0, 0.0))
+	var baseline := ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), CUE_VALUE_SIZE)
+	if caption.visible:
+		var row_top := float(item.get("value_top", 0.0))
+		var row_h := float(item.get("row_h", rect.size.y))
+		baseline = row_top + ChromeRhythm.row_baseline(row_h, UiTheme.bold(), CUE_VALUE_SIZE)
+	WikiText.fill_color(value, UiTheme.color(&"text"))
+	WikiText.fill(value, str(item.get("label", "")), Vector2(CUE_INSET, baseline),
+		float(item.get("text_w", maxf(rect.size.x - CUE_INSET * 2.0, 0.0))))
+
+
+func _build_cue(panel: Panel) -> void:
+	WikiText.label(panel, "Caption", ChromeDensity.read_size(CAPTION_SIZE), true,
+		UiTheme.color(&"dim"))
+	WikiText.label(panel, "Value", ChromeDensity.read_size(CUE_VALUE_SIZE), true,
+		UiTheme.color(&"text"))
 
 
 func _head_leaf(pool: Array, index: int, rect: Rect2, item: Dictionary) -> void:

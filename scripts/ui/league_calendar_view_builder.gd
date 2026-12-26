@@ -7,7 +7,7 @@ static func build(screen: Object, state: Dictionary, season: LeagueSeason) -> Di
 	return {"month": screen.state.month, "day": screen.state.day, "days": screen.state.days_cache,
 		"day_fixtures": screen.state.day_fixtures, "interests": state.get("interests", []),
 		"filter": filter, "filters": filters(season, filter),
-		"touch": bool(screen.touch)}
+		"comp_doors": LeagueCompDoors.doors(screen), "touch": bool(screen.touch)}
 
 
 static func filters(season: LeagueSeason, filter: String) -> Array:

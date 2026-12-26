@@ -840,6 +840,8 @@ func test_each_plant_override_raises_its_named_predicates() -> void:
 				{"custom_install_cases": [overrides["custom_install"]]})))
 		if overrides.has("statures"):
 			found.append_array(_stature_plant_ids(overrides["statures"]))
+		if overrides.has("stature_document"):
+			found.append_array(_stature_doc_ids(overrides["stature_document"]))
 		var cases := {}
 		for key in ["placement_cases", "excision", "load_cases"]:
 			if overrides.has(key):
@@ -871,7 +873,12 @@ func test_each_plant_override_raises_its_named_predicates() -> void:
 
 
 func _stature_plant_ids(levels: Array) -> Array:
-	CustomClubStature.install({"levels": levels})
+	return _stature_doc_ids({"levels": levels})
+
+
+func _stature_doc_ids(document: Dictionary) -> Array:
+	CustomClubStature.install(document)
+	var levels: Array = document.get("levels", [])
 	var cases: Array = []
 	for level in levels:
 		var club := {"stature": str(level["id"]),
@@ -968,6 +975,32 @@ func test_an_attached_custom_league_installs_into_a_new_save() -> void:
 		"the competition catalog does not list the referencing save")
 
 
+func test_custom_competition_slot_finance_overrides_seed_the_slot() -> void:
+	TestCustomCompetitionFixture.setup()
+	var save := TestCustomClubFixture.create("Finance Custom", 2417, ["PL"])
+	assert_not_null(save, TestCustomClubFixture.last_error())
+	var doc: Dictionary = TestCustomCompetitionFixture.example.duplicate(true)
+	var overrides := {"cash": 123456789, "reputation": 77, "revenue_base": null,
+		"wage_budget": null}
+	(doc["participants"][0] as Dictionary)["finance_overrides"] = overrides
+	var written := CustomCompetitionStore.write(doc)
+	assert_true(written["ok"], str(written["errors"]))
+	var read := CustomClubStore.read(str((doc["participants"][0] as Dictionary)[
+		"custom_club_id"]))
+	assert_true(read["ok"], str(read["errors"]))
+	var made := CustomCompetitionRoster._new_club(save, read["club"], "PL", 20, {}, "ENG",
+		{}, overrides)
+	assert_false(made.has("error"), str(made.get("error", "")))
+	var plan: Dictionary = made["plan"]
+	assert_true(TestCustomClubFixture.bootstrap(save), "finance bootstrap failed")
+	assert_true(CustomClubStaff.settle(save, [plan]), "finance settle failed")
+	var finance := TestCustomClubFixture.finance(str(plan["slot_id"]))
+	assert_eq(int(finance["cash"]), 123456789)
+	assert_eq(int(finance["reputation"]), 77)
+	save.close()
+	TestCustomCompetitionFixture.teardown()
+
+
 func test_a_standalone_league_adds_dual_membership_without_claim() -> void:
 	TestCustomCompetitionFixture.setup()
 	var r: Dictionary = TestCustomCompetitionFixture.standalone_case()
@@ -978,6 +1011,17 @@ func test_a_standalone_league_adds_dual_membership_without_claim() -> void:
 	assert_eq(int(r.get("table_size", 0)), 6, "the standalone table is not six clubs")
 	assert_true(bool(r.get("shipped_ok", false)), "an existing club lost its shipped membership")
 	assert_true(bool(r.get("listed_ok", false)), "an existing club is not in the standalone league")
+
+
+func test_a_zoned_custom_league_installs_its_zone_rows() -> void:
+	TestCustomCompetitionFixture.setup()
+	var r: Dictionary = TestCustomCompetitionFixture.zones_case()
+	assert_true(bool(r.get("created", false)), str(r.get("error", "")))
+	if not bool(r.get("created", false)):
+		return
+	assert_eq(int(r.get("rows", 0)), 6, "the zoned league did not write six zone rows")
+	assert_eq(int(r.get("groups", 0)), 2, "the zoned league did not split into two groups")
+	assert_gte(int(r.get("fixtures", 0)), 1, "the zoned league got no fixtures")
 
 
 func test_a_custom_cup_and_supercup_draw_their_rounds() -> void:

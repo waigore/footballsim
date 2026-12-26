@@ -30,7 +30,7 @@ static func senior_of(club_id: String) -> String:
 
 
 static func tier_of(club_id: String) -> String:
-	return str(PLRepository.shared().club(club_id).get("competition_id", ""))
+	return PLRepository.competition_of(club_id)
 
 
 static func dropped(save: LeagueSave, club_id: String, meta_key: String) -> bool:
@@ -154,7 +154,7 @@ static func _refill(season: LeagueSeason, second: String, lower_cup: String,
 static func _reserve_senior(club_id: String, senior_league: String) -> String:
 	if senior_league == "":
 		return ""
-	var name := str(PLRepository.shared().club(club_id).get("name", ""))
+	var name := PLRepository.shared().club_name(club_id)
 	if not name.ends_with(" B"):
 		return ""
 	var base := _fold(name.substr(0, name.length() - 2).strip_edges())

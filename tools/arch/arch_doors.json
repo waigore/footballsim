@@ -6,6 +6,11 @@
       "router": "LeagueDoorRegistry"
     },
     {
+      "path": "scripts/ui/league_comp_doors.gd",
+      "class_name": "LeagueCompDoors",
+      "router": "LeagueDoorRegistry"
+    },
+    {
       "path": "scripts/ui/league_conmebol_actions.gd",
       "class_name": "LeagueConmebolActions",
       "router": "LeagueDoorRegistry"

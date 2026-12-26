@@ -42,7 +42,9 @@ referee and player kinematics. Formal checks:
 
 **F1** (desktop) or the draggable **DBG** pill (touch) grabs the frame, pauses
 the tree (match `paused` untouched) and asks for a drag-select, a Bug /
-Enhancement tag and a required comment. Esc, F1, Cancel or Back exits.
+Enhancement tag and a required comment. Esc, F1, Cancel or Back exits. The
+banner sits bottom centre in the reserved bottom band above the safe-area inset
+and hides while a selection is dragged.
 
 Each incident gets a copyable `DBG-XXXXX` key and is written to
 `user://debug/incidents/<key>/`: `incident.json` (rect, breadcrumbs, affected

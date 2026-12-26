@@ -214,6 +214,10 @@ func _place_chrome(vp: Vector2) -> void:
 	view._chrome["league"].setup("◈  LEAGUE", PickerDoor.PLAIN, 13)
 
 
+static func hints_floor(vp: Vector2) -> float:
+	return ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
+
+
 func _place_hints(vp: Vector2, finger: bool) -> void:
 	var specs: Array = LeagueChromePicker.picker_hints(view.sheet, bool(view.sheet.touch), bool(view.sheet.back_to_menu))
 	for i in range(view._hints.size()):
@@ -226,5 +230,5 @@ func _place_hints(vp: Vector2, finger: bool) -> void:
 		hint.text = str(spec[1])
 		hint.add_theme_font_size_override("font_size", int(spec[2]))
 		hint.add_theme_color_override("font_color", spec[3] as Color)
-		hint.position = Vector2(0.0, vp.y + float(spec[0]))
+		hint.position = Vector2(0.0, hints_floor(vp) + float(spec[0]))
 		hint.size = Vector2(vp.x, 16.0)

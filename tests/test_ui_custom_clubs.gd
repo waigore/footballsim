@@ -95,8 +95,8 @@ func test_an_empty_list_invites_the_first_club_and_new_opens_a_valid_draft() -> 
 	assert_eq(shell.screen, AppShell.SCREEN_CLUB_EDIT, "NEW CLUB did not open the wizard")
 	assert_true(bool(shell.wizard_flow.draft.check()["ok"]), "the new draft is not valid")
 	assert_true(shell.wizard_flow.save(), "the default draft did not save")
-	shell.wizard_flow.press("back")
-	assert_eq(shell.screen, AppShell.SCREEN_CLUBS, "a saved draft asked to discard")
+	assert_eq(shell.screen, AppShell.SCREEN_CLUBS, "save did not return to the list")
+	assert_true(screen._banner.visible, "the saved banner did not show")
 	assert_true(screen.doors.has("edit:%s" % _first("del:").substr(4)), "a card has no EDIT door")
 	assert_eq(screen.clubs[0]["name"], CustomClubDefaults.NAME, "the first default name drifted")
 	assert_true(shell.key(KEY_N), "N was not taken by the list")
@@ -213,6 +213,54 @@ func test_a_long_list_scrolls_by_wheel_drag_and_keys() -> void:
 	assert_eq(shell.screen, AppShell.SCREEN_CLUBS, "a drag fired a door")
 	var hidden := Vector2(mid.x, screen.body_rect().end.y + 4.0)
 	assert_eq(screen.button_at(hidden), "", "a door hit outside the list body")
+
+
+func test_trackpad_pan_scrolls_the_shelf_through_the_menu_host_input() -> void:
+	for i in range(8):
+		CustomClubStore.write(CustomClubDefaults.build("Club %d" % i, "modest", "ENG", i))
+	shell.size = Vector2(913, 411)
+	var screen := _open()
+	assert_gt(screen.max_scroll(), 0.0, "eight cards did not overflow a phone")
+	var pan := InputEventPanGesture.new()
+	pan.delta = Vector2(0.0, 2.0)
+	var host := MenuHost.new()
+	host.shell = shell
+	var forwarded := MenuHostInput.new(host)
+	screen.scroll = 0.0
+	forwarded.handle(pan, screen.body_rect().get_center())
+	assert_almost_eq(screen.scroll, 120.0, 0.01, "the trackpad pan did not scroll the shelf")
+	forwarded.handle(pan, screen.body_rect().get_center())
+	assert_almost_eq(screen.scroll, 240.0, 0.01, "the shelf did not take the forwarded pan")
+
+
+func test_an_overflowing_list_leaves_one_exact_gap_and_a_fitting_list_does_not_scroll() -> void:
+	for i in range(8):
+		CustomClubStore.write(CustomClubDefaults.build("Club %d" % i, "modest", "ENG", i))
+	shell.size = Vector2(913, 411)
+	var screen := _open()
+	var last_bottom := 0.0
+	for child in screen._body.get_children():
+		var ctrl := child as Control
+		last_bottom = maxf(last_bottom, float(ctrl.get_meta("rest_y", 0.0)) + ctrl.size.y)
+	assert_gt(screen.max_scroll(), 0.0, "eight cards did not overflow a phone")
+	assert_almost_eq(screen._content_h, last_bottom, 0.01,
+		"the list content height is not the bottom of its last card")
+	var reserve: float = 56.0 + DisplayCaps.safe_bottom(screen.size)
+	assert_almost_eq(screen.content_height - screen._content_h, reserve + 24.0, 0.01,
+		"the overflowing list did not add the band reserve and one exact 24-unit gap")
+	screen.scroll_by(1.0e7)
+	assert_almost_eq(last_bottom - screen.scroll,
+		screen._body.size.y - reserve - 24.0, 0.01,
+		"the scrolled list did not end 24 units above the reserved band")
+	assert_almost_eq(screen._body.position.y + last_bottom - screen.scroll,
+		screen.size.y - reserve - 24.0,
+		0.01, "the last card did not scroll above the reserved band")
+	TestScratch.clear(folder)
+	CustomClubStore.write(example)
+	screen = _open()
+	assert_eq(screen.max_scroll(), 0.0, "a one-card list started scrolling")
+	assert_almost_eq(screen.content_height, screen._content_h, 0.01,
+		"a fitting list added trailing pad")
 
 
 func test_the_crest_bands_follow_the_pattern() -> void:

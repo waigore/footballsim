@@ -65,6 +65,7 @@ func _audit_current_surface() -> String:
 
 
 func _audit_scroll_if_overflowed(sid: String, surface: Dictionary) -> void:
+	_record(UiRobotAudit.check_scroll_end_gap(sid, surface.get("root", null)))
 	var ls = surface.get("league_screen", null)
 	var body = surface.get("league_body", null)
 	if body != null and body.can_scroll() and float(body.max_scroll()) > 8.0:
@@ -79,17 +80,21 @@ func _audit_scroll_if_overflowed(sid: String, surface: Dictionary) -> void:
 			await driver.wheel_design(pt, 4, true)
 		var after := float(body.scroll)
 		var moved := absf(after - before)
-		var cue_at_end := false
-		if wants_cue:
-			body.scroll_to(body.max_scroll())
-			await driver.frames(1)
-			cue_at_end = bool(cue_node.visible)
+		var metrics: Dictionary = body.get("scroll_metrics")
+		var vbar: Dictionary = (metrics.get("axes", {}) as Dictionary).get("v", {})
+		body.scroll_to(body.max_scroll())
+		await driver.frames(1)
+		var cue_at_end := bool(cue_node.visible) if wants_cue else false
+		var end_clear := float(vbar.get("view", 0.0)) \
+			- (float(vbar.get("raw", 0.0)) - float(body.scroll))
 		body.scroll_to(before)
 		await driver.frames(1)
 		var spec := {
 			"overflow_v": true,
 			"can_scroll_v": body.can_scroll(),
 			"moved_v": moved,
+			"end_clear_v": end_clear,
+			"reserve": float(vbar.get("reserve", 0.0)),
 		}
 		if wants_cue:
 			spec["cue_overflow"] = cue_overflow
@@ -146,10 +151,20 @@ func _audit_scroll_if_overflowed(sid: String, surface: Dictionary) -> void:
 			await driver.wheel_design(pt, 4, true)
 		var after := float(wbody.scroll)
 		var moved := absf(after - before)
+		var wmetrics: Dictionary = wbody.get("scroll_metrics")
+		var wbar: Dictionary = (wmetrics.get("axes", {}) as Dictionary).get("v", {})
+		wbody.scroll_to(wbody.max_scroll())
+		await driver.frames(1)
+		var wclear := float(wbar.get("view", 0.0)) \
+			- (float(wbar.get("raw", 0.0)) - float(wbody.scroll))
+		wbody.scroll_to(before)
+		await driver.frames(1)
 		_record(UiRobotAudit.check_scroll_surface(sid, "WikiBody", {
 			"overflow_v": true,
 			"can_scroll_v": true,
 			"moved_v": moved,
+			"end_clear_v": wclear,
+			"reserve": float(wbar.get("reserve", 0.0)),
 		}))
 
 
@@ -290,18 +305,24 @@ func _visible_league_doors(ls) -> Array:
 			continue
 		var rect: Rect2 = item.get("rect", Rect2())
 		var is_pinned := bool(item.get("pinned", false))
+		var in_body := not is_pinned and ls.body != null \
+			and not bool(item.get("overlay", false)) \
+			and str(item.get("kind", "")) != "search"
 		if not is_pinned and ls.body != null:
 			if not body_rect.has_point(rect.get_center()):
 				continue
 		elif not vp_rect.has_point(rect.get_center()):
 			continue
-		out.append({
+		var door := {
 			"id": id,
 			"rect": rect,
 			"visible": true,
 			"disabled": bool(item.get("disabled", false)),
 			"calendar_cell": id.begins_with("cal:"),
-		})
+		}
+		if in_body:
+			door["clip"] = body_rect
+		out.append(door)
 	return out
 
 
@@ -358,9 +379,11 @@ func _capture_state() -> Dictionary:
 		if h.get("dugout") != null:
 			fp_parts.append("dg:" + str(h.dugout.visible()))
 	elif where == "shell:" + AppShell.SCREEN_CLUBS:
-		fp_parts.append("clubs:" + str(driver.scene.menus.shell.clubs.doors.size()))
+		fp_parts.append("clubs:%d:%s" % [driver.scene.menus.shell.clubs.doors.size(),
+			driver.scene.menus.shell.clubs.banner_text])
 	elif where == "shell:" + AppShell.SCREEN_COMPETITIONS:
-		fp_parts.append("comps:" + str(driver.scene.menus.shell.comps.doors.size()))
+		fp_parts.append("comps:%d:%s" % [driver.scene.menus.shell.comps.doors.size(),
+			driver.scene.menus.shell.comps.banner_text])
 	elif where == "shell:" + AppShell.SCREEN_CLUB_EDIT or where == "shell:" + AppShell.SCREEN_COMP_EDIT:
 		var draft: CustomClubDraft = driver.scene.menus.shell.input.editor().draft
 		fp_parts.append("wiz:%d:%s:%d:%d:%s:%s" % [draft.step, draft.focus, draft.player,
@@ -405,11 +428,18 @@ func _run_shell() -> bool:
 		if await _click_door_by_id("new"):
 			await _audit_current_surface()
 			await _click_door_by_id("step:1")
-			await _click_door_by_id("step:7")
+			await _click_door_by_id("step:4")
 			await _audit_current_surface()
+			if await _click_door_by_id("player:0"):
+				await _audit_current_surface()
+				await _click_door_by_id("act:close")
+			elif await _click_door_by_id("act:add"):
+				await _audit_current_surface()
+				await _click_door_by_id("act:close")
 			await _click_door_by_id("save")
-			await _click_door_by_id("back")
 		await _audit_current_surface()
+		if await _click_door_by_id("banner:dismiss"):
+			await _audit_current_surface()
 		if await _click_door_by_id("", "del:"):
 			await _click_door_by_id("cancel")
 		await _click_door_by_id("back")

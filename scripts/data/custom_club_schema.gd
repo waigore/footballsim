@@ -3,7 +3,7 @@ extends RefCounted
 
 
 const FORMAT := "footballsim.custom_club"
-const VERSION := 1
+const VERSION := 2
 const STATURES := ["minnow", "modest", "established", "contender", "giant"]
 const PATTERNS := ["solid", "halves", "stripes", "hoops", "sash"]
 const MENTALITIES := ["cautious", "balanced", "positive"]
@@ -33,12 +33,18 @@ static func validate(doc: Variant, expected_id: String = "") -> Dictionary:
 	if not head.is_empty():
 		return result(head, club)
 	var errors: Array = []
+	var version := int(club["version"])
 	errors.append_array(_identity(club.get("identity")))
 	errors.append_array(_colours(club.get("colours")))
 	errors.append_array(_stadium(club.get("stadium")))
 	if not STATURES.has(str(club.get("stature", ""))):
 		errors.append("stature: must be one of %s" % ", ".join(STATURES))
-	errors.append_array(_finance(club.get("finance_overrides")))
+	if version >= 2 and club.has("finance_overrides"):
+		errors.append("finance_overrides: finance overrides belong on league or competition "
+			+ "placement, not the club file")
+	elif version == 1:
+		errors.append_array(finance_problems(club.get("finance_overrides")))
+		club.erase("finance_overrides")
 	errors.append_array(_tactics(club.get("tactics")))
 	errors.append_array(_manager(club.get("manager")))
 	errors.append_array(_academy(club.get("academy")))
@@ -101,6 +107,32 @@ static func _colours(raw: Variant) -> Array:
 			errors.append("colours.%s: must be a hex colour like #c8102e" % key)
 	if not PATTERNS.has(str(block.get("pattern", ""))):
 		errors.append("colours.pattern: must be one of %s" % ", ".join(PATTERNS))
+	if block.has("away_kits"):
+		errors.append_array(_away_kits(block["away_kits"]))
+	return errors
+
+
+static func _away_kits(raw: Variant) -> Array:
+	var errors: Array = []
+	if not raw is Array:
+		return ["colours.away_kits: must be a list"]
+	if (raw as Array).size() > 3:
+		return ["colours.away_kits: must have 0 to 3 kits"]
+	for i in range((raw as Array).size()):
+		var raw_kit: Variant = (raw as Array)[i]
+		if not raw_kit is Dictionary:
+			errors.append("colours.away_kits[%d]: must be an object" % i)
+			continue
+		var kit: Dictionary = raw_kit
+		for key in ["shirt", "shorts"]:
+			if not Color.html_is_valid(str(kit.get(key, ""))):
+				errors.append("colours.away_kits[%d].%s: must be a hex colour like #c8102e"
+					% [i, key])
+		if kit.has("pattern") and not PATTERNS.has(str(kit["pattern"])):
+			errors.append("colours.away_kits[%d].pattern: must be one of %s"
+				% [i, ", ".join(PATTERNS)])
+		elif not kit.has("pattern"):
+			kit["pattern"] = "solid"
 	return errors
 
 
@@ -116,11 +148,11 @@ static func _stadium(raw: Variant) -> Array:
 	return errors
 
 
-static func _finance(raw: Variant) -> Array:
+static func finance_problems(raw: Variant, label: String = "finance_overrides") -> Array:
 	if raw == null:
 		return []
 	if not raw is Dictionary:
-		return ["finance_overrides: must be an object"]
+		return ["%s: must be an object" % label]
 	var block: Dictionary = raw
 	var errors: Array = []
 	for key in FINANCE_KEYS:
@@ -130,8 +162,8 @@ static func _finance(raw: Variant) -> Array:
 		var low := 1 if key == "reputation" else 0
 		var high := 99 if key == "reputation" else 1000000000000
 		if not whole_in(value, low, high):
-			errors.append("finance_overrides.%s: must be empty or a whole number %d to %d"
-				% [key, low, high])
+			errors.append("%s.%s: must be empty or a whole number %d to %d"
+				% [label, key, low, high])
 	return errors
 
 

@@ -119,3 +119,69 @@ func test_truth_scope_passes_and_delegates_the_scan() -> void:
 	}
 	assert_true(CommentaryTruthScopes.breaches(table_ctx).is_empty(),
 		"a table truth context reported " + str(CommentaryTruthScopes.breaches(table_ctx)))
+
+
+func test_league_setup_scope_modules_own_their_checks() -> void:
+	var regions := LeagueSetupPayloadScopes.regions([])
+	assert_false(regions.is_empty(), "an empty region list missed every country")
+	assert_eq(str((regions[0] as Dictionary).get("id", "")), "C-SETUP-01",
+		"the region scope named another predicate")
+	assert_true(LeagueSetupPayloadScopes.season_start({}).is_empty(),
+		"an empty season-start context reported a breach")
+	var start := LeagueSetupPayloadScopes.season_start({
+		"europe_tiers": 2, "south_tiers": 0, "start": "south_america"})
+	assert_eq(str((start[0] as Dictionary).get("id", "")), "C-SETUP-04",
+		"the season-start scope named another predicate")
+	assert_true(LeagueSetupPayloadScopes.payload({}, [], []).is_empty(),
+		"an empty payload reported a breach")
+	var placement := LeagueSetupCustomScopes.placements([
+		{"placements": [], "clubs": [], "actives": [], "customs": [], "before": 1, "after": 2}])
+	assert_eq(str((placement[0] as Dictionary).get("id", "")), "C-SETUP-08",
+		"the placement scope named another predicate")
+	var excision := LeagueSetupCustomScopes.excision({"present": ["P"], "removed": ["P"]})
+	assert_eq(str((excision[0] as Dictionary).get("id", "")), "C-SETUP-09",
+		"the excision scope named another predicate")
+	assert_true(LeagueSetupCustomScopes.custom_clubs([]).is_empty(),
+		"an empty custom-club list reported a breach")
+	assert_true(LeagueSetupCustomScopes.statures({}).is_empty(),
+		"a statures context without cases reported a breach")
+	assert_true(LeagueSetupCustomScopes.custom_competitions([], {}).is_empty(),
+		"an empty custom-competition list reported a breach")
+	var load_case := {
+		"entry": {"custom_club_id": "c1", "club_name": "Club", "fingerprint": "fp"},
+		"read": {"ok": true, "club": {"id": "c1", "fingerprint": "fp"}},
+		"verdict": "clean", "mutated": true,
+	}
+	var loaded := LeagueSetupLoadScopes.load_cases([load_case])
+	assert_eq(str((loaded[0] as Dictionary).get("id", "")), "C-SETUP-10",
+		"the load scope named another predicate")
+	var comp_case := {
+		"kind": "competition",
+		"entry": {"custom_competition_id": "comp:1", "competition_name": "Custom",
+			"fingerprint": "fp"},
+		"read": {"ok": true, "competition": {"id": "comp:1", "fingerprint": "fp"}},
+		"verdict": "clean", "mutated": true,
+	}
+	var comp_loaded := LeagueSetupLoadScopes.load_cases([comp_case])
+	assert_eq(str((comp_loaded[0] as Dictionary).get("id", "")), "C-SETUP-14",
+		"the competition-load scope named another predicate")
+	var isolation := LeagueSetupLoadScopes.save_isolation({
+		"save_isolation": {"tables": ["season_stat"], "meta": ["source"]}})
+	assert_eq(isolation.size(), 2, "the isolation scope missed the banned table or key")
+	assert_eq(str((isolation[0] as Dictionary).get("id", "")), "C-SETUP-12",
+		"the isolation scope named another predicate")
+	assert_true(LeagueSetupLoadScopes.dynamic_cases({}).is_empty(),
+		"an empty dynamic context reported a breach")
+
+
+func test_development_scope_modules_own_their_checks() -> void:
+	assert_true(DevelopmentArchetypeScopes.archetypes({}).is_empty(),
+		"a clean archetype context reported a breach")
+	assert_true(DevelopmentArchetypeScopes.archetypes({"archetype": "missing"}).is_empty(),
+		"an unmatched archetype filter reported a breach")
+	var peak := DevelopmentArchetypeScopes.archetypes({"peak_age": 99.0})
+	assert_false(peak.is_empty(), "an out-of-band archetype peak was not reported")
+	assert_eq(str((peak[0] as Dictionary).get("id", "")), "C-DEV-08",
+		"the archetype scope named another predicate")
+	assert_true(DevelopmentTickScopes.determinism({}).is_empty(),
+		"a tick determinism check without a month reported a breach")

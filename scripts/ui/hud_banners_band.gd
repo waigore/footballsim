@@ -80,10 +80,8 @@ func _break(p: HudPaint, c: CanvasItem, engine: MatchEngine, model: HudMatchCont
 		sub = "%s  ·  %s" % [pens, sub]
 	if float(m["sub_y"]) <= r.size.y - 4.0:
 		p.text_c(c, cx, r.position.y + float(m["sub_y"]), sub, int(m["sub_size"]), UiChrome.C_DIM, f_med)
-		if break_restarts(str(engine.phase), touch, chrome_hidden, held):
-
-
-			p.add_button("restart", r, sub, "")
+	if break_restarts(str(engine.phase), touch, chrome_hidden, held):
+		p.add_button("restart", r, sub, "")
 
 
 static func break_title(phase: String, reason: String = "") -> String:

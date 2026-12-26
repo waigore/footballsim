@@ -95,6 +95,7 @@ static func layout(vp: Vector2, has_match_now: bool, has_season_now: bool = fals
 		font: Font = null) -> Dictionary:
 	var compact: bool = vp.y < 620.0
 	var mx: float = clampf(vp.x * 0.07, 24.0, 96.0)
+	var floor_y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
 	var ids := door_ids(has_match_now, has_season_now)
 	var bottom_pad: float = 18.0 if compact else 60.0
 	var cols := columns(vp, ids.size(), bottom_pad, mx)
@@ -103,15 +104,15 @@ static func layout(vp: Vector2, has_match_now: bool, has_season_now: bool = fals
 		else minf(COL_MAX, (vp.x - 2.0 * mx - COL_GAP) * 0.5)
 
 	var top: float = clampf(minf(vp.y * (0.40 if compact else 0.50),
-		vp.y - bottom_pad - DOOR_MIN * n), 8.0, vp.y)
-	var avail: float = maxf(vp.y - top - bottom_pad, 0.0)
+		floor_y - bottom_pad - DOOR_MIN * n), 8.0, maxf(floor_y, 8.0))
+	var avail: float = maxf(floor_y - top - bottom_pad, 0.0)
 
 	var gap: float = clampf((avail - DOOR_MIN * n) / maxf(n - 1.0, 1.0), 0.0, DOOR_GAP_MAX)
 	var h: float = clampf((avail - gap * (n - 1.0)) / n, DOOR_MIN, DOOR_MAX)
 	if h * n + gap * maxf(n - 1.0, 0.0) > avail:
 		gap = 0.0
 		h = clampf(avail / n, DOOR_FLOOR, DOOR_MAX)
-		top = maxf(vp.y - bottom_pad - h * n, 0.0)
+		top = maxf(floor_y - bottom_pad - h * n, 0.0)
 	var doors: Array = []
 	for i in range(ids.size()):
 		var col := float(i % cols)
@@ -122,7 +123,8 @@ static func layout(vp: Vector2, has_match_now: bool, has_season_now: bool = fals
 
 
 static func columns(vp: Vector2, count: int, bottom_pad: float, mx: float) -> int:
-	if vp.y - bottom_pad - DOOR_MIN * float(count) >= TITLE_ROOM:
+	var floor_y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
+	if floor_y - bottom_pad - DOOR_MIN * float(count) >= TITLE_ROOM:
 		return 1
 	if vp.x - 2.0 * mx < 2.0 * COL_MIN + COL_GAP:
 		return 1

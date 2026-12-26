@@ -51,10 +51,22 @@ func cups_layout(vp: Vector2, view: Dictionary) -> Array:
 	var y := HEADER + NOTE_TOP
 	var w := vp.x - 48.0
 	var card_h: float = UiChrome.tap_h(CARD_H, touch)
+	var winners: Array = []
+	for cup in view.get("cups", []):
+		var wid := str((cup as Dictionary).get("winner_id", ""))
+		if wid != "":
+			winners.append(wid)
+	for raw in view.get("preseason", []):
+		var wid := str((raw as Dictionary).get("winner_id", ""))
+		if wid != "":
+			winners.append(wid)
+	if not winners.is_empty():
+		PLRepository.shared().club_countries_by_ids(winners)
 	var note := empty_note(view)
 	if note != "":
 		items.append({"id": "", "kind": "note", "label": note,
 			"rect": Rect2(24.0, y, w, 24.0)})
+		y += 30.0
 	for cup in view.get("cups", []):
 		var row: Dictionary = cup
 		var rect := Rect2(24.0, y, w, card_h)
@@ -68,6 +80,20 @@ func cups_layout(vp: Vector2, view: Dictionary) -> Array:
 				"rect": Rect2(rect.end.x - chip_w - 10.0, rect.end.y - chip_h - 6.0,
 					chip_w, chip_h)})
 		y += card_h + CARD_GAP
+	var preseason: Array = view.get("preseason", [])
+	if not preseason.is_empty():
+		y += 6.0
+		items.append({"id": "", "kind": "caption", "label": "PRE-SEASON",
+			"rect": Rect2(24.0, y, w, 18.0)})
+		y += 24.0
+		for raw in preseason:
+			var row: Dictionary = raw
+			var rect := Rect2(24.0, y, w, card_h)
+			var winner_id := str(row.get("winner_id", ""))
+			items.append({"id": LeagueCompDoors.PREFIX + str(row["id"]),
+				"kind": "cup_card", "cup": row,
+				"club": EntityLabel.club(winner_id, str(row.get("winner", ""))), "rect": rect})
+			y += card_h + CARD_GAP
 	items.append(LeagueExtra.back_item(touch))
 	items.append({"id": "continue", "kind": "button", "label": "CONTINUE", "primary": true,
 		"pinned": true, "rect": LeagueExtra.primary_rect(vp, 140.0, touch)})

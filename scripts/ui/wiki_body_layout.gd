@@ -24,6 +24,17 @@ const GRID_ROW := 26.0
 const GRID_COMPACT_ROW := 22.0
 const DOOR_H := 34.0
 const TAP_ROW_H := 49.0
+const NOTE_TOP := 4.0
+const NOTE_LINE_H := 14.0
+const NOTE_BOTTOM := 6.0
+const KV_LABEL_H := 16.0
+const KV_VALUE_LINE := 24.0
+const KV_DESC_LINE := 14.0
+const KV_BOTTOM := 4.0
+const FACT_LABEL_H := 15.0
+const FACT_VALUE_LINE := 17.0
+const FACT_LABEL_SHARE := 0.32
+const FACT_BOTTOM := 4.0
 
 
 static func build(blocks: Array, width: float, compact: bool = false,
@@ -54,7 +65,11 @@ static func build(blocks: Array, width: float, compact: bool = false,
 		y = _append_block(rows, block, width, compact, row_h, y)
 		y += COMPACT_GAP if compact else GAP
 		index += 1
-	return {"rows": rows, "height": y + (COMPACT_MARGIN if compact else MARGIN)}
+	var bottom := 0.0
+	for row in rows:
+		var rect: Rect2 = row["rect"]
+		bottom = maxf(bottom, rect.end.y)
+	return {"rows": rows, "height": bottom}
 
 
 static func _append_block(rows: Array, block: Dictionary, width: float,
@@ -66,6 +81,8 @@ static func _append_block(rows: Array, block: Dictionary, width: float,
 			return _append_note(rows, block, width, y)
 		"kv":
 			return _append_kv(rows, block, width, compact, y)
+		"facts":
+			return _append_facts(rows, block, width, compact, y)
 		"bars":
 			return _append_bars(rows, block, width, y)
 		"grid":
@@ -91,20 +108,74 @@ static func _append_section(rows: Array, block: Dictionary, width: float,
 
 
 static func _append_note(rows: Array, block: Dictionary, width: float, y: float) -> float:
-	rows.append({"k": "note", "rect": Rect2(0.0, y, width, NOTE_H), "text": str(block.get("text", ""))})
-	return y + NOTE_H
+	var text := str(block.get("text", ""))
+	var count := WikiWrap.lines(UiTheme.medium(), text, 10, width)
+	var h: float = maxf(NOTE_H, NOTE_TOP + float(count) * NOTE_LINE_H + NOTE_BOTTOM)
+	rows.append({"k": "note", "rect": Rect2(0.0, y, width, h), "text": text})
+	return y + h
 
 
 static func _append_kv(rows: Array, block: Dictionary, width: float,
 		compact: bool, y: float) -> float:
-	var cols := 2 if compact else 3
+	var stack := compact and bool(block.get("stack_compact", false))
+	var cols := 1 if stack else (2 if compact else 3)
+	var wrap := bool(block.get("wrap", false))
 	var items: Array = block.get("items", [])
 	var lines := int(ceil(float(items.size()) / float(cols)))
+	var card := bool(block.get("card", false))
 	for line in range(lines):
-		var rect := Rect2(0.0, y + float(line) * KV_H, width, KV_H)
 		var slice: Array = items.slice(line * cols, mini((line + 1) * cols, items.size()))
-		rows.append({"k": "kv", "rect": rect, "items": slice, "cols": cols})
-	return y + KV_H * float(lines)
+		var h := KV_H
+		if wrap:
+			var col_w := width / float(cols)
+			for raw in slice:
+				h = maxf(h, _kv_item_height(raw, col_w, stack))
+		rows.append({"k": "kv", "rect": Rect2(0.0, y, width, h), "items": slice,
+			"cols": cols, "wrap": wrap, "stack": stack, "card": card,
+			"card_first": card and line == 0, "card_last": card and line == lines - 1})
+		y += h
+	return y
+
+
+static func _kv_item_height(item: Variant, col_w: float, stack: bool) -> float:
+	var parts: Array = item
+	var label := str(parts[0])
+	var value := str(parts[1])
+	var big: bool = parts.size() > 2 and bool(parts[2])
+	var desc := str(parts[3]) if parts.size() > 3 else ""
+	var desc_lines := WikiWrap.lines(UiTheme.medium(), desc, 10, col_w) if desc != "" else 0
+	if stack:
+		var title_lines := WikiWrap.lines(UiTheme.bold(), "%s · %s" % [label, value], 10, col_w)
+		return maxf(KV_H, float(title_lines) * KV_LABEL_H
+			+ float(desc_lines) * KV_DESC_LINE + KV_BOTTOM)
+	var value_lines := WikiWrap.lines(UiTheme.bold(), value, 17 if big else 13, col_w)
+	return maxf(KV_H, KV_LABEL_H + float(value_lines) * KV_VALUE_LINE
+		+ float(desc_lines) * KV_DESC_LINE + KV_BOTTOM)
+
+
+static func _append_facts(rows: Array, block: Dictionary, width: float,
+		compact: bool, y: float) -> float:
+	var items: Array = block.get("items", [])
+	var label_w: float = 0.0 if compact else width * FACT_LABEL_SHARE
+	var value_w: float = width if compact else maxf(width - label_w - 8.0, 1.0)
+	for raw in items:
+		var item: Dictionary = raw
+		var label := str(item.get("label", ""))
+		var value := str(item.get("value", ""))
+		var label_lines := WikiWrap.lines(UiTheme.bold(), label, 10,
+			width if compact else maxf(label_w, 1.0))
+		var value_lines := WikiWrap.lines(UiTheme.bold(), value, 12, value_w)
+		var h := 0.0
+		if compact:
+			h = float(label_lines) * FACT_LABEL_H + float(value_lines) * FACT_VALUE_LINE \
+				+ FACT_BOTTOM
+		else:
+			h = maxf(float(label_lines) * FACT_LABEL_H,
+				float(value_lines) * FACT_VALUE_LINE) + FACT_BOTTOM
+		rows.append({"k": "fact", "rect": Rect2(0.0, y, width, maxf(h, KV_H)),
+			"label": label, "value": value, "stack": compact, "label_w": label_w})
+		y += maxf(h, KV_H)
+	return y
 
 
 static func _append_bars(rows: Array, block: Dictionary, width: float, y: float) -> float:

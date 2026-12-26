@@ -117,7 +117,7 @@ static func _load(save: LeagueSave, placements: Array) -> Dictionary:
 		items.append({"slot_id": slot, "competition_id": cid, "club": club,
 			"fingerprint": str(read["fingerprint"]),
 			"finances": CustomClubStature.finances(club, cid,
-				int(save.rules_for(cid).get("clubs", 20)))})
+				int(save.rules_for(cid).get("clubs", 20)), entry.get("finance_overrides"))})
 	return {"items": items, "ids": ids}
 
 
@@ -148,11 +148,12 @@ static func _club_row(slot: String, club: Dictionary) -> void:
 	var stadium: Dictionary = club["stadium"]
 	var tactics: Dictionary = club["tactics"]
 	var shades := colours(club["colours"])
+	var kits := away_kits_json(club["colours"])
 	var binds: Array = [str(identity["name"]), str(identity["short"]), str(identity["abbr"]),
 		str(identity.get("nickname", "")), str((club["manager"] as Dictionary)["name"]),
 		str(stadium["name"]), str(identity.get("city", "")), int(stadium["capacity"]),
 		str(tactics["formation"]), shades["color"], shades["color_dark"], shades["color_light"],
-		shades["shorts"], shades["gk_color"], shades["text_color"]]
+		shades["shorts"], shades["gk_color"], shades["text_color"], kits]
 	for key in CustomClubSchema.STYLE_KEYS:
 		binds.append(float(tactics[key]))
 	binds.append_array([str(tactics["formation"]), str(tactics.get("second_formation", "")),
@@ -160,10 +161,14 @@ static func _club_row(slot: String, club: Dictionary) -> void:
 	PLDatabase.execute("UPDATE club SET name = ?, short = ?, abbr = ?, nickname = ?, "
 		+ "manager = ?, stadium = ?, city = ?, capacity = ?, formation = ?, color = ?, "
 		+ "color_dark = ?, color_light = ?, shorts = ?, gk_color = ?, text_color = ?, "
-		+ "style_possession = ?, style_tempo = ?, style_press = ?, style_line = ?, "
+		+ "away_kits = ?, style_possession = ?, style_tempo = ?, style_press = ?, style_line = ?, "
 		+ "style_width = ?, style_directness = ?, style_crossing = ?, style_aggression = ?, "
 		+ "preferred_formation = ?, second_formation = ?, formation_source = ?, "
 		+ "formation_note = '', formation_profile = ? WHERE id = ?;", binds)
+
+
+static func away_kits_json(raw: Variant) -> String:
+	return CustomClubAwayKits.json_text(raw)
 
 
 static func colours(block: Dictionary) -> Dictionary:

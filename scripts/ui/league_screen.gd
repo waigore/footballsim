@@ -46,6 +46,7 @@ const MODE_CUPS := LeagueModes.MODE_CUPS
 const MODE_CUP := LeagueModes.MODE_CUP
 const MODE_BRACKET := LeagueModes.MODE_BRACKET
 const MODE_CUP_DRAW := LeagueModes.MODE_CUP_DRAW
+const MODE_FRIENDLY := "friendly"
 
 const MODE_TRANSFERS := LeagueModes.MODE_TRANSFERS
 const MODE_DEAL := LeagueModes.MODE_DEAL
@@ -172,6 +173,9 @@ func _process(delta: float) -> void:
 		LeagueCupDoors.tick(self, delta)
 	if visible and input != null and input.watch_confirm_open():
 		input.watch_confirm.set_mouse(mouse)
+	if visible and not touch and body != null and body.content_layer != null \
+			and body.content_layer.has_method("set_mouse"):
+		body.content_layer.set_mouse(Vector2(mouse.x + body.hscroll, mouse.y + body.scroll))
 	overwrite.sync()
 
 func design_vp() -> Vector2:
@@ -259,7 +263,11 @@ func search_right() -> float:
 	var pose: LeaguePose = poses.of(mode)
 	if pose == null or not pose.primary():
 		return 0.0
-	return LeagueExtra.primary_right(design_vp(), 140.0, touch)
+	var vp: Vector2 = design_vp()
+	if mode == MODE_WIZARD:
+		var view := {"custom_club_count": int(state.wizard.get("custom_club_count", 0))}
+		return LeagueExtra.primary_right(vp, LeagueStartSheet.create_width(view, vp), touch)
+	return LeagueExtra.primary_right(vp, 140.0, touch)
 
 
 func search_fold() -> float:

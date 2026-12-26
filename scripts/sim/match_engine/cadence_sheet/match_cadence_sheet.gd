@@ -2,8 +2,10 @@ class_name MatchCadenceSheet
 extends RefCounted
 
 
-const PRESSURE_RELEASE := 1.10
+const PRESSURE_RELEASE := 0.33
+const HARD_PRESSURE_RELEASE := 1.10
 const RECEIPT_HOLD_CAP := 0.35
+const SINGLE_HOLD_CAP := 1.35
 const CADENCE_JITTER := MatchAIPlanning.CADENCE_JITTER
 
 var clock := 0.0
@@ -35,15 +37,19 @@ static func pressure_on(pos: Vector2, team: int, roster: Array) -> float:
 	return clampf(pressure, 0.0, 2.5)
 
 static func receipt_wait(cadence: float, pressure: float) -> float:
-	if pressure >= PRESSURE_RELEASE:
+	if pressure >= HARD_PRESSURE_RELEASE:
 		return minf(cadence, RECEIPT_HOLD_CAP)
+	if pressure >= PRESSURE_RELEASE:
+		return minf(cadence, SINGLE_HOLD_CAP)
 	return cadence
 
 static func pass_margin_for(pressure: float, final_third: bool, kind: String) -> float:
 	if final_third or kind in ["cross", "through"]:
 		return MatchAIPlanning.PASS_FINAL_THIRD_MARGIN
-	if pressure >= PRESSURE_RELEASE:
+	if pressure >= HARD_PRESSURE_RELEASE:
 		return MatchAIPlanning.PASS_PRESSURE_MARGIN
+	if pressure >= PRESSURE_RELEASE:
+		return MatchAIPlanning.PASS_SINGLE_MARGIN
 	return MatchAIPlanning.PASS_DRIBBLE_MARGIN
 
 static func hold_into(decide_cd: Dictionary, receipt_at: Dictionary, clock: float,
@@ -59,8 +65,10 @@ static func due_check(decide_cd: Dictionary, receipt_at: Dictionary, clock: floa
 		return false
 	var cd: float = float(decide_cd.get(player_id, 0.0))
 	if clock < cd:
-		if pressure < PRESSURE_RELEASE or not receipt_at.has(player_id) \
-				or clock < float(receipt_at[player_id]) + RECEIPT_HOLD_CAP:
+		if pressure < PRESSURE_RELEASE or not receipt_at.has(player_id):
+			return false
+		var cap: float = RECEIPT_HOLD_CAP if pressure >= HARD_PRESSURE_RELEASE else SINGLE_HOLD_CAP
+		if clock < float(receipt_at[player_id]) + cap:
 			return false
 	decide_cd[player_id] = clock + cadence + rng.randf_range(0.0, CADENCE_JITTER)
 	receipt_at[player_id] = clock

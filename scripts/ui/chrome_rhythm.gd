@@ -5,6 +5,8 @@ const CLEAR := 8.0
 const ROW_PAD := 4.0
 const INSET_X := 8.0
 const INSET_Y := 4.0
+const SCROLL_END_PAD := 24.0
+const BOTTOM_BAND_H := 56.0
 
 const PLAY := "›"
 const PENDING := "…"
@@ -37,6 +39,25 @@ static func bottom(font: Font, size: int, baseline_y: float) -> float:
 
 static func clear(font: Font, top_size: int, bottom_size: int) -> float:
 	return descent(font, top_size) + ascent(font, bottom_size)
+
+
+static func bottom_band_rect(vp: Vector2, safe_bottom: float = 0.0) -> Rect2:
+	return Rect2(0.0, maxf(vp.y - safe_bottom - BOTTOM_BAND_H, 0.0), vp.x, BOTTOM_BAND_H)
+
+
+static func usable_bottom(vp: Vector2, safe_bottom: float = 0.0) -> float:
+	return bottom_band_rect(vp, safe_bottom).position.y
+
+
+static func band_reserve(vp: Vector2) -> float:
+	return DisplayCaps.safe_bottom(vp) + BOTTOM_BAND_H
+
+
+static func scroll_extent(raw: float, view: float, reserve: float = 0.0) -> float:
+	var usable_view := maxf(view - maxf(reserve, 0.0), 0.0)
+	if raw > usable_view:
+		return raw + maxf(reserve, 0.0) + SCROLL_END_PAD
+	return raw
 
 
 static func stack_y(top_baseline: float, font: Font, top_size: int, bottom_size: int,

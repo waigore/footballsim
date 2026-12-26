@@ -6,9 +6,11 @@ var dir := ""
 
 func before_each() -> void:
 	dir = "user://debug_test/%d" % Time.get_ticks_usec()
+	DisplayCaps.clear_simulated_safe_margins()
 
 
 func after_each() -> void:
+	DisplayCaps.clear_simulated_safe_margins()
 	var path := ProjectSettings.globalize_path("user://debug_test")
 	if DirAccess.dir_exists_absolute(path):
 		OS.move_to_trash(path)
@@ -266,6 +268,177 @@ func test_pill_owns_its_pointer_and_blocks_scene_input() -> void:
 	host.flow.close()
 	assert_false(host.blocks_scene_input(key), "keys return after capture closes")
 	game.free()
+
+
+func test_the_banner_sits_bottom_centre_in_the_band_and_clears_the_badge() -> void:
+	DisplayCaps.simulate_safe_margins(Vector4(0.0, 0.0, 0.0, 24.0))
+	for vp in [Vector2(1280, 720), Vector2(1920, 1080), Vector2(844, 390), Vector2(1097, 507)]:
+		var cap := DebugCapture.new()
+		add_child(cap)
+		var band := ChromeRhythm.bottom_band_rect(vp, 24.0)
+		var safe := DisplayCaps.safe_rect(vp)
+		var r := cap.banner_rect(vp)
+		assert_true(band.encloses(r),
+			"the capture banner left the reserved band at %s: %s" % [vp, r])
+		assert_true(safe.encloses(r),
+			"the capture banner left the safe rect at %s: %s" % [vp, r])
+		assert_almost_eq(r.get_center().x, vp.x * 0.5, 1.0,
+			"the capture banner is not horizontally centred at %s" % vp)
+		var badge := DebugBadge.new()
+		add_child(badge)
+		badge.show_status(8765, true)
+		assert_false(r.intersects(badge.rect_for(vp)),
+			"the capture banner overlaps the debug badge at %s" % vp)
+		remove_child(badge)
+		badge.free()
+		remove_child(cap)
+		cap.free()
+
+
+func test_the_banner_text_fits_or_uses_the_compact_form() -> void:
+	DisplayCaps.simulate_safe_margins(Vector4(0.0, 0.0, 0.0, 24.0))
+	for vp in [Vector2(1280, 720), Vector2(1920, 1080), Vector2(844, 390), Vector2(1097, 507)]:
+		var cap := DebugCapture.new()
+		add_child(cap)
+		cap.layout_banner(vp)
+		await get_tree().process_frame
+		var want: String = DebugCapture.COMPACT_BANNER if vp.x <= 844.0 else DebugCapture.BANNER
+		assert_eq(cap.banner_text.text, want,
+			"the capture banner chose the wrong copy at %s" % vp)
+		var font := cap.banner_text.get_theme_font("font")
+		var px := cap.banner_text.get_theme_font_size("font_size")
+		var ink_w: float = font.get_string_size(want, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x \
+			if font != null else 0.0
+		var room: float = cap.banner.size.x - DebugCapture.BANNER_MARGIN * 2.0 \
+			- float(DebugChromeKit.GAP) - DebugCapture.CANCEL_W
+		assert_lte(ink_w, room + 0.5,
+			"the capture banner text clips at %s: %.1f > %.1f" % [vp, ink_w, room])
+		assert_gte(cap.banner_text.size.x, ink_w - 0.5,
+			"the capture banner label box is narrower than its text at %s" % vp)
+		remove_child(cap)
+		cap.free()
+
+
+func test_the_banner_hides_on_press_and_returns_after_rejection_or_redraw() -> void:
+	var cap := DebugCapture.new()
+	add_child(cap)
+	assert_eq(cap.stage, "select", "capture did not open in select")
+	assert_true(cap.banner.visible, "capture opened without its banner")
+	cap.begin(Vector2(10, 10))
+	assert_true(cap.dragging, "begin did not start a selection")
+	assert_false(cap.banner.visible, "the banner stayed visible on pointer press")
+	cap.drag(Vector2(80, 60))
+	assert_false(cap.banner.visible, "the banner returned during drag motion")
+	cap.finish(Vector2(80, 60))
+	assert_eq(cap.stage, "annotate", "a valid selection did not enter annotate")
+	assert_false(cap.banner.visible, "the banner stayed visible in annotate")
+	cap.redraw()
+	assert_eq(cap.stage, "select", "redraw did not return to select")
+	assert_true(cap.banner.visible, "Redraw did not bring the banner back")
+	cap.begin(Vector2(10, 10))
+	assert_false(cap.banner.visible, "the banner stayed visible on a second press")
+	cap.finish(Vector2(14, 14))
+	assert_true(cap.hint.visible, "a tiny selection was not rejected")
+	assert_true(cap.banner.visible, "the banner did not return after a too-small selection")
+	cap.begin(Vector2(10, 10))
+	cap.finish(Vector2(100, 80))
+	cap.show_key("DBG-7K3Q9", "Saved: screenshot.")
+	assert_eq(cap.stage, "key", "the key stage did not open")
+	assert_false(cap.banner.visible, "the banner stayed visible in the key stage")
+	cap.free()
+
+
+func test_a_press_on_the_banner_passes_through_except_cancel() -> void:
+	var cap := DebugCapture.new()
+	add_child(cap)
+	cap.layout_banner(Vector2(1280, 720))
+	assert_eq(cap.banner.mouse_filter, Control.MOUSE_FILTER_IGNORE,
+		"the banner container takes pointer presses")
+	assert_eq(cap.banner_text.mouse_filter, Control.MOUSE_FILTER_IGNORE,
+		"the banner text takes pointer presses")
+	assert_eq(cap.banner_cancel.mouse_filter, Control.MOUSE_FILTER_STOP,
+		"Cancel does not take its own presses")
+	var row := cap.banner.get_child(0) as Control
+	assert_eq(row.mouse_filter, Control.MOUSE_FILTER_IGNORE,
+		"the banner row takes pointer presses")
+	var cancelled: Array = [0]
+	cap.cancelled.connect(func() -> void: cancelled[0] += 1)
+	var inside := cap.banner_rect(Vector2(1280, 720)).get_center()
+	var down := InputEventMouseButton.new()
+	down.button_index = MOUSE_BUTTON_LEFT
+	down.pressed = true
+	down.position = inside
+	cap._gui_input(down)
+	assert_true(cap.dragging, "a press on the banner did not start a selection")
+	assert_false(cap.banner.visible, "the banner stayed visible while selecting")
+	assert_eq(int(cancelled[0]), 0, "a press on the banner cancelled capture")
+	cap.banner_cancel.pressed.emit()
+	assert_eq(int(cancelled[0]), 1, "Cancel did not cancel capture")
+	assert_true(cap.dragging, "Cancel started a selection")
+	cap.free()
+
+
+func test_the_frame_is_grabbed_before_the_overlay_is_mounted() -> void:
+	DisplayCaps.simulate_safe_margins(Vector4(0.0, 0.0, 0.0, 24.0))
+	var store := DebugIncidentStore.new(dir)
+	var flow := DebugCaptureFlow.new(null, store)
+	add_child(flow)
+	var order: Array = []
+	flow.frame_capture = func(_vp: Viewport) -> Image:
+		order.append("overlay" if flow.layer != null else "frame")
+		return _image(64, 64)
+	flow.open()
+	assert_true(flow.is_open(), "the flow did not open")
+	assert_eq(order, ["frame"], "the frame was not grabbed before the overlay existed")
+	assert_not_null(flow.full, "the grabbed frame was lost")
+	flow.close()
+	remove_child(flow)
+	flow.free()
+
+
+func test_f1_and_the_pill_open_capture_with_the_banner_visible() -> void:
+	var game := Node2D.new()
+	add_child(game)
+	var host := DebugHost.mount(game, PackedStringArray(["--debug", "--debug-port=9444"]), false)
+	host.bridge.stop()
+	var f1 := InputEventKey.new()
+	f1.keycode = KEY_F1
+	f1.pressed = true
+	host._input(f1)
+	assert_true(host.flow.is_open(), "F1 did not open capture")
+	assert_eq(host.flow.overlay.stage, "select", "F1 capture did not start in select")
+	assert_true(host.flow.overlay.banner.visible, "F1 capture opened without its banner")
+	host.flow.close()
+	host.add_pill()
+	host.pill.tapped.emit()
+	assert_true(host.flow.is_open(), "the pill did not open capture")
+	assert_eq(host.flow.overlay.stage, "select", "the pill capture did not start in select")
+	assert_true(host.flow.overlay.banner.visible, "the pill capture opened without its banner")
+	host.flow.close()
+	game.free()
+
+
+func test_a_narrow_viewport_hides_the_badge_while_capture_is_open() -> void:
+	DisplayCaps.simulate_safe_margins(Vector4(0.0, 0.0, 0.0, 24.0))
+	var sv := SubViewport.new()
+	sv.size = Vector2i(411, 914)
+	add_child(sv)
+	var game := Node2D.new()
+	sv.add_child(game)
+	var host := DebugHost.mount(game, PackedStringArray(["--debug", "--debug-port=9445"]), false)
+	host.bridge.stop()
+	host.flow.open()
+	host._sync_capture_badge()
+	var vp := host._vp_size()
+	assert_true(host.flow.overlay.banner_rect(vp).intersects(host.badge.rect_for(vp)),
+		"the narrow fixture did not overlap the banner and badge")
+	assert_false(host.badge.visible,
+		"the debug badge stayed visible where the capture banner covers it")
+	host.flow.close()
+	host._sync_capture_badge()
+	assert_true(host.badge.visible, "the debug badge did not return when capture closed")
+	remove_child(sv)
+	sv.free()
 
 
 func test_annotate_fits_controls_above_the_soft_keyboard() -> void:

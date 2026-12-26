@@ -7,6 +7,7 @@ const EXTENSION := "json"
 const TMP_PREFIX := "."
 
 static var dir: String = DEFAULT_DIR
+static var epoch := 0
 
 
 static func path_for(id: String) -> String:
@@ -68,9 +69,25 @@ static func read_path(path: String, expected_id: String = "") -> Dictionary:
 	base["ok"] = checked["ok"]
 	base["errors"] = checked["errors"]
 	base["club"] = checked["club"]
+	base["legacy_finance_overrides"] = _legacy_overrides(json.data)
 	if json.data is Dictionary:
 		base["fingerprint"] = CustomClubSchema.fingerprint(json.data)
 	return base
+
+
+static func _legacy_overrides(raw: Variant) -> bool:
+	if not raw is Dictionary:
+		return false
+	var doc: Dictionary = raw
+	if int(doc.get("version", 0)) != 1:
+		return false
+	var block: Variant = doc.get("finance_overrides")
+	if not block is Dictionary:
+		return false
+	for key in CustomClubSchema.FINANCE_KEYS:
+		if (block as Dictionary).get(key) != null:
+			return true
+	return false
 
 
 static func write(club: Dictionary) -> Dictionary:
@@ -79,10 +96,12 @@ static func write(club: Dictionary) -> Dictionary:
 	if not bool(checked["ok"]):
 		return {"ok": false, "errors": checked["errors"], "id": id, "path": ""}
 	var clean: Dictionary = checked["club"]
+	clean["version"] = CustomClubSchema.VERSION
 	var path := path_for(id)
 	var problem := _atomic(path, JSON.stringify(CustomClubSchema.canonical(clean), "  ", true))
 	if problem != "":
 		return {"ok": false, "errors": [problem], "id": id, "path": path}
+	epoch += 1
 	return {"ok": true, "errors": [], "id": id, "path": path, "club": clean,
 		"fingerprint": CustomClubSchema.fingerprint(clean)}
 
@@ -138,4 +157,7 @@ static func delete_in(folder: String, file_name: String) -> bool:
 	var path := ProjectSettings.globalize_path(folder.path_join(file_name))
 	if not FileAccess.file_exists(path):
 		return false
-	return DirAccess.remove_absolute(path) == OK
+	var removed := DirAccess.remove_absolute(path) == OK
+	if removed:
+		epoch += 1
+	return removed

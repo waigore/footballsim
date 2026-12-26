@@ -124,5 +124,4 @@ static func _review(draft: CustomCompetitionDraft) -> Array:
 			% [names[i], count], &"ok" if count == 0 else &"danger"))
 	for line in checked["warnings"]:
 		out.append(CustomClubSteps.note("Note: " + str(line)))
-	out.append(CustomClubSteps.action("save", "SAVE COMPETITION"))
 	return out
