@@ -68,11 +68,10 @@ static func _install(season: LeagueSeason, competition_id: String, round_id: Str
 static func pending_draws(save: LeagueSave) -> Array:
 	var out: Array = []
 	for cid in LeagueEurope.active_ids(save):
-		for rid in LeagueUefa.round_ids(cid):
+		var states := LeagueUefa.stage_states(str(cid))
+		for rid in LeagueUefa.round_ids(str(cid)):
 			var round_id := str(rid)
-			if not LeagueUefa.has_stage(str(cid), round_id):
-				continue
-			if not drawn(str(cid), round_id):
+			if not bool((states.get(round_id, {}) as Dictionary).get("has", false)):
 				continue
 			if seen(save, str(cid), round_id):
 				continue

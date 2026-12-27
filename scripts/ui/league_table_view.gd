@@ -130,8 +130,8 @@ static func _split_dividers(view: Dictionary, order: LeagueTableSort, rows: Arra
 		return []
 	var after := int(rules.get("split_after", 0))
 	var cid := str(view.get("league_tab", ""))
-	if cid == SwissSplit.SSL:
-		var locked := not SwissSplit.locked(LeagueSave.current, cid).is_empty()
+	if cid == "SSL":
+		var locked := not TwoBandSplit.locked(LeagueSave.current, cid).is_empty()
 		var label := "CHAMPIONSHIP / RELEGATION SPLIT AFTER MD %d" % after
 		if locked:
 			label = "CHAMPIONSHIP (1–6) / RELEGATION (7–12)"
@@ -155,10 +155,10 @@ static func _split_dividers(view: Dictionary, order: LeagueTableSort, rows: Arra
 
 static func _split_lock(after: int, korea := false) -> Dictionary:
 	if korea:
-		return KoreanSplit.locked(LeagueSave.current, KoreanSplit.KL1)
+		return TwoBandSplit.locked(LeagueSave.current, "KL1")
 	if after == AustrianSplit.AFTER:
 		return AustrianSplit.locked(LeagueSave.current, AustrianSplit.ABL)
-	return ScottishSplit.locked(LeagueSave.current, "SPL")
+	return TwoBandSplit.locked(LeagueSave.current, "SPL")
 
 
 static func _three_bands(bands: Array, clubs: int, after: int) -> Array:
