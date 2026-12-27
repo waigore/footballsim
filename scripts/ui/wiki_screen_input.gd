@@ -31,9 +31,53 @@ func _picker_open() -> bool:
 	return picker != null and picker.is_open()
 
 
+func _jump():
+	if screen == null:
+		return null
+	return screen.get("jump")
+
+
+func _jump_open() -> bool:
+	var jump = _jump()
+	return jump != null and jump.is_open()
+
+
+func _tab_key(code: int) -> bool:
+	if not WikiTabs.desktop(screen.design_vp()):
+		return false
+	var tabs := WikiTabs.tabs_for(screen.page_data)
+	if tabs.size() < 2:
+		return false
+	if code == KEY_TAB:
+		if screen.tab_focus < 0:
+			screen.tab_focus = 0
+		else:
+			screen.tab_focus = (screen.tab_focus + 1) % tabs.size()
+		screen.queue_redraw()
+		return true
+	if screen.tab_focus < 0:
+		return false
+	if code == KEY_LEFT or code == KEY_RIGHT:
+		var step: int = 1 if code == KEY_RIGHT else -1
+		screen.tab_focus = (screen.tab_focus + step + tabs.size()) % tabs.size()
+		screen.queue_redraw()
+		return true
+	if code == KEY_ENTER or code == KEY_KP_ENTER or code == KEY_SPACE:
+		var index := clampi(screen.tab_focus, 0, tabs.size() - 1)
+		screen.sync.set_tab(str((tabs[index] as Dictionary).get("id", "")))
+		return true
+	if code == KEY_ESCAPE or code == KEY_BACKSPACE:
+		screen.tab_focus = -1
+		screen.queue_redraw()
+		return true
+	return false
+
+
 func button_at(p: Vector2) -> String:
 	if _picker_open():
 		return _picker().button_at(p)
+	if _jump_open():
+		return _jump().button_at(p)
 	if _promote_open():
 		return screen.promote.hit(p)
 	if screen.ffp_clear != null and screen.ffp_clear.is_open():
@@ -73,6 +117,10 @@ func scroll_by(delta: float, dx: float = 0.0) -> void:
 		_picker().scroll_by(delta)
 		screen.queue_redraw()
 		return
+	if _jump_open():
+		_jump().scroll_by(delta)
+		screen.queue_redraw()
+		return
 	if _flow_open():
 		return
 	var band: Rect2 = WikiHeader.strip_band(screen.design_vp(), screen.touch)
@@ -99,7 +147,7 @@ func scroll_to(at: float) -> void:
 
 
 func wheel(event: InputEventMouseButton) -> bool:
-	if not event.pressed:
+	if not event.pressed or _picker_open() or _jump_open():
 		return false
 	var horizontal := event.button_index == MOUSE_BUTTON_WHEEL_LEFT \
 		or event.button_index == MOUSE_BUTTON_WHEEL_RIGHT
@@ -128,7 +176,7 @@ func click(id: String) -> void:
 
 
 func tap(p: Vector2) -> bool:
-	if _flow_open() or _picker_open():
+	if _flow_open() or _picker_open() or _jump_open():
 		return false
 	if screen.body == null:
 		return false
@@ -147,6 +195,11 @@ func key(code: int) -> bool:
 	if _picker_open():
 		if code == KEY_ESCAPE or code == KEY_BACKSPACE:
 			_picker().close()
+			screen.queue_redraw()
+		return true
+	if _jump_open():
+		if code == KEY_ESCAPE or code == KEY_BACKSPACE:
+			_jump().close(screen)
 			screen.queue_redraw()
 		return true
 	if _promote_open():
@@ -169,6 +222,8 @@ func key(code: int) -> bool:
 		return true
 	if edge(code):
 		return true
+	if _tab_key(code):
+		return true
 	if code == KEY_ESCAPE or code == KEY_BACKSPACE or code == KEY_LEFT:
 		screen.back()
 	elif code == KEY_UP or code == KEY_W:
@@ -189,7 +244,7 @@ func key(code: int) -> bool:
 
 
 func shortcut(event: InputEventKey) -> bool:
-	if _flow_open() or _picker_open():
+	if _flow_open() or _picker_open() or _jump_open():
 		return false
 	var own := field()
 	if own == null or not own.available():
@@ -211,7 +266,7 @@ static func modifiers(event: InputEventKey) -> int:
 
 
 func text_key(code: int, unicode: int) -> bool:
-	if _flow_open() or _picker_open():
+	if _flow_open() or _picker_open() or _jump_open():
 		return false
 	var own := field()
 	if own == null or not own.focused or not own.field_shown():

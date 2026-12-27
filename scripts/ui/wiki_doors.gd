@@ -50,6 +50,10 @@ static var ROUTES := {
 		return picker(screen, rest),
 	"squadcols:": func(screen: Object, rest: String) -> bool:
 		return open_picker(screen, rest),
+	"tab:": func(screen: Object, rest: String) -> bool:
+		return screen.sync.set_tab(rest),
+	"jump:": func(screen: Object, rest: String) -> bool:
+		return jump(screen, rest),
 }
 
 
@@ -99,6 +103,25 @@ static func picker(screen: Object, rest: String) -> bool:
 	if rest.begins_with("col:"):
 		flow.press_column(screen, rest.substr(4))
 		return true
+	return false
+
+
+static func jump(screen: Object, rest: String) -> bool:
+	if rest == "":
+		return false
+	var flow = screen.get("jump")
+	if flow == null:
+		return false
+	if rest == "open":
+		if not flow.open(screen):
+			return false
+		screen.queue_redraw()
+		return true
+	if rest == "close" or rest == "outside":
+		flow.close(screen)
+		return true
+	if rest.is_valid_int():
+		return flow.jump_to(screen, int(rest))
 	return false
 
 

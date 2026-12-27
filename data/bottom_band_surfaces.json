@@ -152,6 +152,11 @@
       "id": "wiki_squad_picker",
       "path": "scripts/ui/wiki_squad_picker.gd",
       "why": "club squad column picker clamps its panel and scrim above the reserved bottom band"
+    },
+    {
+      "id": "wiki_jump",
+      "path": "scripts/ui/wiki_jump.gd",
+      "why": "phone section jump list clamps its panel and scrim above the reserved bottom band"
     }
   ],
   "exemptions": [
