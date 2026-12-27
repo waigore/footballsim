@@ -103,7 +103,7 @@ func test_the_oracle_catches_pyramid_and_split_drift() -> void:
 	_fresh()
 	PLDatabase.execute(
 		"UPDATE league_rules SET relegation_places = 3 WHERE competition_id = 'IPL';")
-	var balance := GeometryPyramidScopes.balance_breaches(season.save.actives)
+	var balance := TestIsraelMint.pyramid_balance(season.save.actives)
 	assert_true(_breach_ids(balance).has("C-GEOM-04"),
 		"an unbalanced IPL/IL2 swap was not reported by C-GEOM-04")
 	_fresh()

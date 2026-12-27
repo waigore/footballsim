@@ -49,3 +49,7 @@ static func apply_geometry_plant(name: String) -> bool:
 		PLDatabase.invalidate_caches()
 		return true
 	return false
+
+
+static func pyramid_balance(actives: Array) -> Array:
+	return GeometryPyramidScopes.balance_breaches(actives)
