@@ -1,0 +1,56 @@
+name: Prune remote branches
+
+on:
+  schedule:
+    - cron: "0 0 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Preview without deleting branches
+        type: boolean
+        default: true
+      tmp_idle_days:
+        description: Idle days before tmp/* heads are eligible
+        type: number
+        default: 2
+      unmerged_idle_days:
+        description: Idle days before other unmerged heads are eligible
+        type: number
+        default: 7
+
+permissions:
+  contents: write
+  pull-requests: read
+
+concurrency:
+  group: prune-remote-branches
+  cancel-in-progress: false
+
+jobs:
+  prune:
+    name: Prune remote branches
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Prune eligible remote heads
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
+          TMP_IDLE_DAYS: ${{ inputs.tmp_idle_days || 2 }}
+          UNMERGED_IDLE_DAYS: ${{ inputs.unmerged_idle_days || 7 }}
+        run: |
+          set -euo pipefail
+          python3 tools/ci/prune_remote_branches.py --self-test
+          ARGS=(--repo "$GITHUB_REPOSITORY" --tmp-idle-days "$TMP_IDLE_DAYS" --unmerged-idle-days "$UNMERGED_IDLE_DAYS")
+          if [ "$DRY_RUN" = "true" ]; then
+            ARGS+=(--dry-run)
+          fi
+          python3 tools/ci/prune_remote_branches.py "${ARGS[@]}"

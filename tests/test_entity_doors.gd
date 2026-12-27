@@ -6,10 +6,35 @@ const PHONE := Vector2(391, 844)
 
 
 func test_every_seeded_country_ships_a_flag() -> void:
+	var parsed: Variant = JSON.parse_string(
+		FileAccess.get_file_as_string("res://data/nationalities.json"))
+	assert_true(parsed is Dictionary, "the nationality table is missing")
+	var rows: Array = (parsed as Dictionary).get("rows", [])
+	var coded := 0
+	var seen := {}
+	for raw in rows:
+		var row: Dictionary = raw
+		var code := str(row.get("code", ""))
+		if code == "":
+			assert_eq(EntityLabel.slug(code), "", "an uncoded row invented a slug")
+			assert_eq(EntityLabel.flag(code), null, "an uncoded row invented a flag")
+			continue
+		coded += 1
+		seen[code] = true
+		var slug := EntityLabel.slug(code)
+		assert_ne(slug, "", "no flag slug for %s" % code)
+		assert_true(FileAccess.file_exists("res://assets/icons/flags/%s.svg" % slug),
+			"no SVG flag for %s (%s)" % [code, slug])
+		var tex: Texture2D = EntityLabel.flag(code)
+		assert_not_null(tex, "the flag set has no icon for %s" % code)
+		if tex != null:
+			assert_almost_eq(float(tex.get_width()) / float(tex.get_height()), 4.0 / 3.0, 0.01,
+				"%s is not a 4:3 flag" % code)
+	assert_eq(coded, 169, "the coded nation count changed")
+	assert_eq(EntityLabel.COUNTRY_FLAGS.size(), coded,
+		"the flag map has missing or extra codes")
 	for country in EntityLabel.COUNTRY_FLAGS.keys():
-		var tex: Texture2D = EntityLabel.flag(str(country))
-		assert_not_null(tex, "the flag set has no icon for %s" % country)
-		assert_gt(tex.get_width(), tex.get_height(), "%s is not a 4:3 flag" % country)
+		assert_true(seen.has(str(country)), "the flag map has an extra code %s" % country)
 
 
 func test_the_flag_helper_is_case_insensitive_and_closed() -> void:

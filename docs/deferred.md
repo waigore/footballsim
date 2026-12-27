@@ -47,11 +47,11 @@ Jobs Alloy and lineup 50%/family unfiled. Cup draw reveal is live
 
 - Club-manager career, tactics, VAR, referee bias, photoreal/3D: Match Out.
 - Training, live data, seed refresh, amateur drops: Season Out.
-- Licensed: twenty-seven nations ship. Portuguese tier 3, Belgian national,
+- Licensed: 28 nations. Portuguese tier 3, Belgian national,
   Scottish tier-5 (Highland/Lowland), Gamma Ethniki, ČFL/MSFL and
   Regionalliga are cup stubs; Scotland, Czechia, Austria, Sweden, Denmark,
   Switzerland lack a Super Cup. Norway `#1907`, Poland `#1902`, Sweden `#2364`,
-  Denmark `#2356`, Switzerland `#2555`. Club World Cup: Out.
+  Denmark `#2356`, Switzerland `#2555`, Israel `#2564`. Club WC: Out.
 - UEFA FFP, Super Cup, live FX: Finances/Transfers/UEFA Out.
 - Cup replays, qualifying, away goals, geography: Cups Out.
 - Concussion subs, injury stoppage, retakes; HUD: Out.
