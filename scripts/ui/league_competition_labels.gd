@@ -25,12 +25,13 @@ const NARROW_LABELS := {
 	"ABL": "AUT", "AL2": "AUT2", "OFC": "OFC",
 	"EKS": "POL", "PL1": "POL2", "PP": "PP", "SPP": "SPP",
 	"DSL": "DEN", "DSL2": "DEN2", "DBP": "DBP",
-	"SSL": "SUI", "SCL": "SUI2", "SC": "SC", "SVC": "SVC",
+	"SSL": "SUI", "SCL": "SUI2", "SC": "SC", "ASV": "SWE", "SUP": "SWE2", "SVC": "SVC",
 	"CPA": "COL", "CPB": "COL2", "CCO": "CCO", "URU1": "URU", "URU2": "URU2", "CAU": "CAU",
 	"ECU1": "ECU", "ECU2": "ECU2", "CEC": "CEC", "CHI1": "CHI", "CHI2": "CHI2", "CCH": "CCH",
 	"ALM": "AUS", "AUC": "AUC",
 	"J1L": "JPN", "J2L": "JPN2", "EMPC": "EMPC", "LEVC": "LEVC",
 	"KL1": "KOR", "KL2": "KOR2", "KORC": "KORC",
+	"IPL": "ISR", "IL2": "ISR2", "ISC": "ISC", "ISSC": "ISSC",
 }
 
 

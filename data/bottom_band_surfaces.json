@@ -75,7 +75,7 @@
     },
     {
       "id": "custom_club_editor",
-      "path": "scripts/ui/custom_club_wizard.gd",
+      "path": "scripts/ui/custom_club_wizard_layout.gd",
       "why": "custom club and competition editor footer row sits above the band"
     },
     {
@@ -137,6 +137,11 @@
       "id": "cup_draw_board",
       "path": "scripts/ui/cup_draw_board.gd",
       "why": "cup draw settled footer sits above the band"
+    },
+    {
+      "id": "nation_picker_overlay",
+      "path": "ui/components/nation_picker_model.gd",
+      "why": "custom club nation picker overlay clamps above the bottom band and soft keyboard"
     }
   ],
   "exemptions": [
@@ -167,6 +172,10 @@
     {
       "path": "scripts/ui/custom_club_form.gd",
       "why": "editor form lives inside the band-aware editor sheet above its footer"
+    },
+    {
+      "path": "scripts/ui/custom_clubs_screen_layout.gd",
+      "why": "list body geometry lives inside the band-aware custom clubs list screen, which reserves the band for scrolling rows"
     },
     {
       "path": "scripts/ui/custom_competitions_screen.gd",

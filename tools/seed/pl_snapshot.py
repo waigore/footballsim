@@ -144,6 +144,10 @@ from switzerland_seed import (  # noqa: E402
     SHEET_CLUBS as SWITZERLAND_SHEET_CLUBS, FOREIGN as SWITZERLAND_FOREIGN,
     SWISS_STUBS, verify_problems as switzerland_verify_problems,
 )
+from israel_seed import (  # noqa: E402
+    IPL as ISRAEL_IPL, IL2 as ISRAEL_IL2, ISRAELI_STUBS,
+    verify_problems as israel_verify_problems,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT / "tools") not in _sys.path:
@@ -182,7 +186,7 @@ FIFA_COUNTRY = {"England": "ENG", "Wales": "WAL", "Spain": "ESP", "Germany": "GE
                 "Chile": "CHI",
                 "Australia": "AUS", "New Zealand": "NZL", "Japan": "JPN",
                 "South Korea": "KOR", "Denmark": "DEN", "Sweden": "SWE",
-                "Switzerland": "SUI", "Liechtenstein": "LIE"}
+                "Switzerland": "SUI", "Liechtenstein": "LIE", "Israel": "ISR"}
 ## Clubs that play in the English pyramid but belong to another association.
 ## The id carries the club's own country, never its competition's.
 COUNTRY_BY_CLUB = {
@@ -1327,6 +1331,57 @@ COMPETITIONS = {
             "cycle": "europe",
             "season_start": "2026-07-24", "season_end": "2027-05-30",
             "weekend_bias": 0.85, "midweek_matchdays": 2,
+        },
+    },
+    # The Israeli pair (DR-20261226-01, #2564): the 14-club Ligat Ha'Al (IPL)
+    # is a 26-matchday double round robin before the asymmetric 6/8 full-points
+    # split — the top six play ten more matchdays to 36, the bottom eight seven
+    # more to 33. The 16-club Liga Leumit (IL2) is a 30-matchday double round
+    # robin before an 8/8 single-round-robin split to 37, with two automatic
+    # promotions and a closed floor of two. Both ship curated with
+    # `tools/seed/israel_seed.py` and synthesised squads (no Israeli clubs sit
+    # on the EA FC 26 sheet). Ids carry `ISR-`.
+    "IPL": {
+        "espn": "",
+        "source": "israel",
+        "name": "Ligat Ha'Al",
+        "short_name": "LIGAT HA'AL",
+        "country": "Israel",
+        "strength": (72.0, 58.0),
+        "capacity": (31733, 2700),
+        "rules": {
+            "win_points": 3, "draw_points": 1, "clubs": 14, "matchdays": 36,
+            "relegation_places": 2, "relegation_playoff_places": 0,
+            "promotion_places": 0, "promotion_playoff_places": 0,
+            "ucl_places": 1, "uel_places": 0, "uecl_places": 2,
+            "h2h_tiebreak": False,
+            "tiebreak_order": ["points", "gd", "gf", "name"],
+            "split_after": 26, "split_bands": [6, 8], "split_legs": [2, 1],
+            "cycle": "europe",
+            "season_start": "2026-08-22", "season_end": "2027-05-22",
+            "weekend_bias": 0.88, "midweek_matchdays": 4,
+        },
+    },
+    "IL2": {
+        "espn": "",
+        "source": "israel",
+        "name": "Liga Leumit",
+        "short_name": "LIGA LEUMIT",
+        "country": "Israel",
+        "strength": (66.0, 54.0),
+        "capacity": (8100, 2700),
+        "rules": {
+            "win_points": 3, "draw_points": 1, "clubs": 16, "matchdays": 37,
+            "promotion_places": 2, "promotion_playoff_places": 0,
+            "relegation_places": 0, "floor_places": 2,
+            "playoff_format": "",
+            "ucl_places": 0, "uel_places": 0, "uecl_places": 0,
+            "h2h_tiebreak": False,
+            "tiebreak_order": ["points", "gd", "gf", "name"],
+            "split_after": 30, "split_bands": [8, 8], "split_legs": [1, 1],
+            "cycle": "europe",
+            "season_start": "2026-08-29", "season_end": "2027-05-15",
+            "weekend_bias": 0.85, "midweek_matchdays": 4,
         },
     },
     # The Polish pair (#1902): Ekstraklasa (EKS) is 18 clubs over 34 matchdays
@@ -3846,6 +3901,18 @@ def seed_switzerland(competition_id: str, snapshot: dict, season: int = 2026) ->
         club["players"] = players
 
 
+def seed_israel(competition_id: str, snapshot: dict, season: int = 2026) -> None:
+    """Seed Ligat Ha'Al or Liga Leumit from curated rows.
+
+    Both tiers ship curated identities from `tools/seed/israel_seed.py`; the EA
+    FC 26 sheet carries no Israeli club, so every squad is synthesised. Fixtures
+    are the 26-matchday double round robin before the MD 26 6/8 split (IPL) and
+    the 30-matchday double round robin before the MD 30 8/8 split (IL2).
+    """
+    rows = ISRAEL_IPL if competition_id == "IPL" else ISRAEL_IL2
+    _seed_curated_rows(competition_id, snapshot, rows, "Israel")
+
+
 def seed_scotland(competition_id: str, snapshot: dict, season: int = 2026) -> None:
     """Seed SPFL League One or League Two from curated rows.
 
@@ -4068,6 +4135,7 @@ def _stub_rows() -> list[tuple[str, str, list]]:
         ("Denmark", "DBP", DANISH_STUBS),
         ("Sweden", "SVC", SWEDISH_STUBS),
         ("Switzerland", "SC", SWISS_STUBS),
+        ("Israel", "ISC", ISRAELI_STUBS),
     ]
 
 
@@ -4387,6 +4455,15 @@ def _entry_members(snapshot: dict) -> list[dict]:
             add("SC", club_row, "R1")
     for club_row in by_comp.get("SC", []):
         add("SC", club_row, "R1")
+
+    ## Israel State Cup (DR-20261226-01): the 14 IPL clubs, 16 IL2 clubs and the
+    ## 34 lower-tier ISR-* stubs enter round one. The Super Cup pairs the prior
+    ## IPL champion (Hapoel Be'er Sheva) with the State Cup winner (Maccabi Tel Aviv).
+    for cid in ("IPL", "IL2", "ISC"):
+        for club_row in by_comp.get(cid, []):
+            add("ISC", club_row, "R1")
+    for name in PRIORS["ISSC"]["entrants"]:
+        add("ISSC", club_of("IPL", name), "F")
     return members
 
 
@@ -5320,6 +5397,8 @@ def cmd_seed(args: argparse.Namespace) -> int:
             seed_sweden(cid, snapshot, args.season)
         elif spec.get("source") == "switzerland":
             seed_switzerland(cid, snapshot, args.season)
+        elif spec.get("source") == "israel":
+            seed_israel(cid, snapshot, args.season)
         elif spec.get("source") == "scotland":
             seed_scotland(cid, snapshot, args.season)
         else:
@@ -6156,6 +6235,7 @@ def cmd_verify(args: argparse.Namespace) -> int:
     problems.extend(denmark_verify_problems(snapshot))
     problems.extend(sweden_verify_problems(snapshot))
     problems.extend(switzerland_verify_problems(snapshot))
+    problems.extend(israel_verify_problems(snapshot))
     problems.extend(scotland_verify_problems(snapshot))
     problems.extend(afc_problems(snapshot))
     comps = [str(c["id"]) for c in snapshot["competitions"]]

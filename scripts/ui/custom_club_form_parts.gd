@@ -19,6 +19,14 @@ static func note_height(text: String, wide: float, loaded: Theme) -> float:
 	return measured.y + (lines - 1.0) * spacing + 6.0
 
 
+static func slider_value(holder: Control, row: Dictionary) -> void:
+	var value := caption(holder, "Value", str(row["value"]), &"text", 13)
+	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	value.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+	value.clip_text = false
+	slider_ends(holder, row)
+
+
 static func slider_ends(holder: Control, row: Dictionary) -> void:
 	if str(row.get("low_text", "")) == "" and str(row.get("high_text", "")) == "":
 		return
@@ -87,6 +95,10 @@ static func field(holder: Control, doors: Dictionary, row: Dictionary, id: Strin
 
 
 static func lay_field(panel: Control) -> void:
+	if panel is FloorSelect:
+		var trigger := panel as FloorSelect
+		trigger.set_flag(trigger.flag)
+		return
 	var inset := 0.0
 	if panel.has_node("Swatch"):
 		var chip := panel.get_node("Swatch") as Control
@@ -103,6 +115,17 @@ static func fill_special(holder: Control, form: Control, row: Dictionary) -> boo
 		var picker := CustomClubDatePicker.new()
 		holder.add_child(picker)
 		picker.configure(form, row)
+		return true
+	if kind == "nation":
+		caption(holder, "Label", str(row.get("label", "")), &"soft", 13)
+		var trigger := FloorSelect.new()
+		trigger.name = "Field"
+		var code := str(row.get("flag", ""))
+		trigger.set_options([str(row.get("text", ""))], 0,
+			EntityLabel.flag(code) if code != "" else null)
+		trigger.set_open(bool(row.get("open", false)))
+		holder.add_child(trigger)
+		form.doors["nation:" + str(row.get("path", ""))] = trigger
 		return true
 	if kind == "colour":
 		caption(holder, "Label", str(row.get("label", "")), &"soft", 13)

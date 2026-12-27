@@ -12,7 +12,7 @@ const NATIONAL_QUOTAS := [
 static func ids() -> Array:
 	return ["C-ELIG-10", "C-ELIG-11", "C-ELIG-12", "C-ELIG-13", "C-ELIG-14", "C-ELIG-15",
 		"C-ELIG-16", "C-ELIG-17", "C-ELIG-18", "C-ELIG-19", "C-ELIG-20",
-		MarketJapan.ID, MarketKorea.ID]
+		MarketJapan.ID, MarketKorea.ID, MarketSweden.ID]
 
 
 static func check(ctx: Dictionary) -> Array:
@@ -26,7 +26,7 @@ static func check(ctx: Dictionary) -> Array:
 				+ _unlisted_with_room() + _stale_provisional(ctx) + _signed_reason() \
 				+ _override_release(ctx) + _released() + _subsequent_cap() \
 				+ _national_quotas() + MarketJapan.breaches(ctx) \
-				+ MarketKorea.breaches(ctx)
+				+ MarketKorea.breaches(ctx) + MarketSweden.breaches(ctx)
 	return []
 
 
@@ -251,8 +251,7 @@ static func _window_shut(club_id: String) -> bool:
 	if LeagueSave.current == null or not (MarketAustralia.applies(competition_id)
 			or ["KL1", "KL2"].has(competition_id)):
 		return false
-	var club := PLDatabase.row("SELECT id, competition_id, country FROM club WHERE id = ?;",
-		[club_id])
+	var club := PLRepository.shared().club_row(club_id)
 	var day := LeagueSave.current.current_date()
 	return day != "" and MarketWindows.open_window(day, MarketWindows.country_of_club(club)).is_empty()
 
