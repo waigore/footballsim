@@ -12,7 +12,8 @@ func _init(host: Control) -> void:
 func relayout() -> void:
 	var vp: Vector2 = shell.design_vp()
 	if shell.menu != null and shell.screen == AppShell.SCREEN_MENU:
-		shell.menu.show_menu(shell.has_match, shell.volume, shell.touch, vp, shell.has_season)
+		shell.menu.show_menu(shell.has_match, shell.volume, shell.touch, vp,
+			shell.has_season, shell.menu_context)
 	if shell.settings != null and shell.settings.is_open():
 		shell.settings.settle(vp)
 	if shell.clubs != null and shell.clubs.is_open():
@@ -48,8 +49,10 @@ func _open_menu(has_match_now: bool, has_season_now: bool) -> void:
 	for editor in [shell.wizard, shell.comp_wizard]:
 		if editor != null:
 			editor.close()
+	shell.menu_context = StatusContext.open_context(LeagueSeason.active)
 	if shell.menu != null:
-		shell.menu.show_menu(has_match_now, shell.volume, shell.touch, shell.design_vp(), has_season_now)
+		shell.menu.show_menu(has_match_now, shell.volume, shell.touch, shell.design_vp(),
+			has_season_now, shell.menu_context)
 	if shell.music != null:
 		shell.music.set_volume(shell.volume)
 		shell.music.play_menu()

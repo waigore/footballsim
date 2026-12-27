@@ -38,7 +38,6 @@ func test_the_forks_point_at_the_same_palette() -> void:
 	assert_eq(WikiChrome.GOLD, UiTheme.color(&"gold"), "the encyclopedia kept its own gold")
 	assert_eq(WikiChrome.DIM, UiTheme.color(&"soft"), "the encyclopedia kept a third dim")
 	assert_eq(HudChrome.BORDER, UiTheme.color(&"border"), "the HUD kept a second border")
-	assert_eq(MenuLayout.FOOT, UiTheme.color(&"soft"), "the menu kept its own footer ink")
 
 
 func test_the_theme_carries_the_fonts() -> void:
@@ -410,13 +409,21 @@ const PHONE := Vector2(913, 411)
 const PORTRAIT := Vector2(411, 914)
 const TABLET := Vector2(1024, 600)
 const VIEWPORTS := [DESKTOP, PHONE, PORTRAIT, TABLET]
+const PICKER_SIZES := [Vector2(1280, 720), Vector2(1920, 1080), Vector2(844, 390),
+	Vector2(800, 360), Vector2(1097, 507), Vector2(411, 914)]
+const PICKER_SNAPSHOT := {"save_open": false, "name": "", "season_label": "",
+	"date": "2026-12-10"}
+const PICKER_SAVE := {"save_open": true, "name": "My Save", "season_label": "2026-27",
+	"date": "2026-07-12"}
 
 var sheet = null
+var _all_ids: Array = []
 
 func before_all() -> void:
 	sheet = load("res://scripts/ui/team_select.gd").new()
 	add_child(sheet)
 	sheet.size = DESKTOP
+	_all_ids = sheet.ids.duplicate()
 
 func after_all() -> void:
 	if is_instance_valid(sheet):
@@ -428,6 +435,20 @@ func _open(vp: Vector2, touch: bool = false) -> void:
 	sheet.size = vp
 	sheet.touch = touch
 	sheet.setup("ENG-MUN1", "ENG-MCI1")
+	sheet.view.context = {}
+	sheet.view.settle(vp)
+	sheet.buttons = sheet.view.all_buttons()
+
+
+func _open_picker(vp: Vector2, touch: bool, ctx: Dictionary) -> void:
+	sheet.ui_scale = 1.0
+	sheet.size = vp
+	sheet.touch = touch
+	sheet.league_filter = ""
+	sheet.chip_first = 0
+	sheet.ids = _all_ids.duplicate()
+	sheet.setup("ENG-MUN1", "ENG-MCI1")
+	sheet.view.context = ctx
 	sheet.view.settle(vp)
 	sheet.buttons = sheet.view.all_buttons()
 
@@ -585,3 +606,198 @@ func test_an_empty_filter_reports_no_card_doors() -> void:
 	assert_true(sheet.view._empty.visible, "the empty filter drew no message")
 	for b in sheet.buttons:
 		assert_false(str(b["id"]) == "team_home", "an empty filter still offered a club card")
+
+
+func _picker_plan(vp: Vector2, touch: bool, ctx: Dictionary) -> Dictionary:
+	return LeagueChromePicker.picker_plan(vp, touch, sheet.header_line(),
+		bool(ctx.get("save_open", false)), str(ctx.get("date", "")) != ""
+			or str(ctx.get("name", "")) != "")
+
+
+func test_the_picker_count_sits_in_the_header_once_and_fits_every_size() -> void:
+	for vp in PICKER_SIZES:
+		for touch in [false, true]:
+			_open_picker(vp, touch, PICKER_SNAPSHOT)
+			var plan := _picker_plan(vp, touch, PICKER_SNAPSHOT)
+			var line: String = sheet.header_line()
+			assert_true(line.begins_with("1162 CLUBS · "),
+				"the all-competitions count lost its live number: %s" % line)
+			assert_true(line.ends_with(" COMPETITIONS"),
+				"the all-competitions count lost its competition number: %s" % line)
+			assert_true(sheet.view._lane.visible, "the header count is hidden at %s" % vp)
+			assert_eq(sheet.view._lane.text, line, "the header count was cut at %s" % vp)
+			var count: Rect2 = (plan["count"] as Dictionary)["rect"]
+			var w: float = UiTheme.medium().get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1,
+				10).x
+			assert_lte(w, count.size.x + 0.5, "the count overflows its header lane at %s" % vp)
+			var head := plan["head"] as Dictionary
+			if bool(plan["under"]):
+				assert_true(bool(head["title"]), "the count went under a missing title at %s" % vp)
+			else:
+				assert_true(count.position.x > sheet.back_rect(vp).end.x,
+					"the count collided with BACK at %s" % vp)
+				assert_lte(count.end.x, vp.x - 162.0 + 0.5,
+					"the count collided with LEAGUE at %s" % vp)
+			for other in [sheet.back_rect(vp), Rect2(vp.x - 162.0, 12.0, 138.0, 44.0)]:
+				assert_false(count.intersects(other), "the count overlaps a chrome door at %s" % vp)
+
+
+func test_the_picker_bar_and_follow_tip_follow_the_open_save() -> void:
+	_open_picker(Vector2(1280, 720), false, PICKER_SNAPSHOT)
+	assert_true(sheet.view.status_bar.shown(), "the snapshot picker hid its bar")
+	assert_eq(sheet.view.status_bar._context.text,
+		StatusBarLayout.context(false, "", "", "2026-12-10"),
+		"the snapshot picker bar named the wrong context")
+	assert_eq(sheet.view.status_bar._tip.text, "",
+		"a snapshot picker added a follow tip")
+	_open_picker(Vector2(1280, 720), false, PICKER_SAVE)
+	assert_true(sheet.view.status_bar.shown(), "the save picker hid its bar")
+	assert_eq(sheet.view.status_bar._context.text,
+		StatusBarLayout.context(true, "My Save", "2026-27", "2026-07-12"),
+		"the save picker bar named the wrong context")
+	assert_eq(sheet.view.status_bar._tip.text, "HOLD A CLUB CARD TO FOLLOW",
+		"the mouse picker lost its full follow tip")
+	_open_picker(Vector2(913, 411), true, PICKER_SAVE)
+	assert_eq(sheet.view.status_bar._tip.text, "LONG-PRESS A CLUB CARD TO FOLLOW",
+		"the touch picker lost its long-press tip")
+	_open_picker(Vector2(411, 914), true, PICKER_SAVE)
+	assert_true(sheet.view.status_bar._tip.text.begins_with("LONG-PRESS A CLUB"),
+		"the narrow touch tip lost its short wording")
+
+
+func test_the_picker_short_screens_put_one_row_above_the_bar() -> void:
+	for row in [[Vector2(844, 390), 252.0, 242.0], [Vector2(800, 360), 222.0, 214.0]]:
+		var vp: Vector2 = row[0]
+		var row_y: float = row[1]
+		var card_end: float = row[2]
+		_open_picker(vp, true, PICKER_SAVE)
+		var plan := _picker_plan(vp, true, PICKER_SAVE)
+		assert_true(bool(plan["one_row"]), "the short picker kept two rows at %s" % vp)
+		assert_true(bool(plan["bar_shown"]), "the picker bar hid at %s" % vp)
+		var bar_rect := StatusBarLayout.bar_rect(vp, DisplayCaps.safe_bottom(vp), UiTheme.medium())
+		assert_almost_eq(bar_rect.end.y, vp.y - 56.0, 0.5, "the bar left the band top at %s" % vp)
+		var cards: Array = plan["cards"]
+		assert_lte((cards[0] as Rect2).end.y, card_end + 1.0,
+			"the cards ran past the row room at %s" % vp)
+		var specs: Array = (plan["winner_specs"] as Array) + (plan["door_specs"] as Array)
+		assert_eq(specs.size(), 4, "the one-row strip lost a control at %s" % vp)
+		var ids: Array = []
+		var last_x := -1.0
+		for item in specs:
+			var r: Rect2 = (item as Dictionary)["rect"]
+			var id := str((item as Dictionary)["id"])
+			ids.append(id)
+			assert_almost_eq(r.position.y, row_y, 0.5,
+				"the %s control left the single row at %s" % [id, vp])
+			assert_gte(r.size.y, 44.0, "the %s control is under a finger at %s" % [id, vp])
+			assert_gt(r.position.x, last_x, "the %s control overlapped its neighbour at %s" % [id, vp])
+			last_x = r.position.x
+			assert_lte(r.end.y, bar_rect.position.y - 8.0 + 0.01,
+				"the %s control sat behind the bar at %s" % [id, vp])
+		assert_eq(ids, ["draw", "extra", "confirm", "random"],
+			"the one-row controls are out of order at %s" % vp)
+		assert_eq((sheet.view._win[0] as PickerDoor)._label.text, "ALLOW DRAW",
+			"ALLOW DRAW lost its label at %s" % vp)
+		assert_eq((sheet.view._win[1] as PickerDoor)._label.text, "EXTRA TIME & PENS",
+			"EXTRA TIME & PENS lost its label at %s" % vp)
+		assert_eq((sheet.view._chrome["confirm"] as PickerDoor)._label.text, "KICK OFF",
+			"KICK OFF lost its label at %s" % vp)
+		assert_eq((sheet.view._chrome["random"] as PickerDoor)._label.text, "RANDOM",
+			"RANDOM lost its label at %s" % vp)
+
+
+func test_every_picker_control_stays_clear_at_every_size() -> void:
+	for inset in [0.0, 24.0]:
+		DisplayCaps.simulate_safe_margins(Vector4(0.0, 0.0, 0.0, inset))
+		for vp in PICKER_SIZES:
+			for touch in [false, true]:
+				_open_picker(vp, touch, PICKER_SAVE)
+				var plan := _picker_plan(vp, touch, PICKER_SAVE)
+				var band := ChromeRhythm.bottom_band_rect(vp, DisplayCaps.safe_bottom(vp))
+				var boxes: Array = [["count", (plan["count"] as Dictionary)["rect"]]]
+				var cards: Array = plan["cards"]
+				for i in range(cards.size()):
+					boxes.append(["card:%d" % i, cards[i]])
+				for arrow in plan["arrow_specs"]:
+					boxes.append([str(arrow["id"]), arrow["rect"]])
+				for win in plan["winner_specs"]:
+					boxes.append(["win:" + str(win["id"]), win["rect"]])
+				for door in plan["door_specs"]:
+					boxes.append([str(door["id"]), door["rect"]])
+				var bar_shown := bool(plan["bar_shown"])
+				var bar_rect := StatusBarLayout.bar_rect(vp, DisplayCaps.safe_bottom(vp),
+					UiTheme.medium())
+				if bar_shown:
+					boxes.append(["bar", bar_rect])
+				for entry in boxes:
+					var r: Rect2 = entry[1]
+					assert_false(r.intersects(band),
+						"the %s box entered the band at %s" % [entry[0], vp])
+					assert_lte(r.end.y, band.position.y + 0.5,
+						"the %s box crossed the band at %s" % [entry[0], vp])
+					if bar_shown and str(entry[0]) != "bar":
+						assert_lte(r.end.y, bar_rect.position.y - 8.0 + 0.01,
+							"the %s box sat behind the bar at %s" % [entry[0], vp])
+				for i in range(boxes.size()):
+					for j in range(i + 1, boxes.size()):
+						assert_false((boxes[i][1] as Rect2).intersects(boxes[j][1] as Rect2),
+							"%s overlaps %s at %s" % [boxes[i][0], boxes[j][0], vp])
+				for arrow in plan["arrow_specs"]:
+					var a: Rect2 = arrow["rect"]
+					assert_gte(a.position.x, -0.01,
+						"the %s arrow starts off-screen at %s" % [arrow["id"], vp])
+					assert_lte(a.end.x, vp.x + 0.01,
+						"the %s arrow runs off-screen at %s" % [arrow["id"], vp])
+					assert_gte(a.size.y, 44.0, "an arrow is too short at %s" % vp)
+				if touch:
+					for item in (plan["winner_specs"] as Array) + (plan["door_specs"] as Array):
+						assert_gte(((item as Dictionary)["rect"] as Rect2).size.y, 44.0,
+							"the %s control is under a finger at %s" % [item["id"], vp])
+	DisplayCaps.clear_simulated_safe_margins()
+
+
+func test_the_picker_bar_hides_before_the_controls_crowd_it() -> void:
+	_open_picker(Vector2(640, 300), true, PICKER_SAVE)
+	var plan := _picker_plan(Vector2(640, 300), true, PICKER_SAVE)
+	assert_false(bool(plan["bar_shown"]), "the picker bar stayed on a window too short for it")
+	assert_false(sheet.view.status_bar.shown(), "the hidden picker kept its bar up")
+	var band := ChromeRhythm.bottom_band_rect(Vector2(640, 300), 0.0)
+	for spec in (plan["winner_specs"] as Array) + (plan["door_specs"] as Array):
+		var r: Rect2 = (spec as Dictionary)["rect"]
+		assert_gte(r.size.y, 44.0, "the %s control is under a finger" % spec["id"])
+		assert_lte(r.end.y, band.position.y + 0.5,
+			"the %s control entered the band" % spec["id"])
+
+
+func test_the_picker_puts_arrow_pairs_under_the_cards_when_the_sides_have_no_room() -> void:
+	_open_picker(Vector2(411, 914), false, PICKER_SNAPSHOT)
+	var plan := _picker_plan(Vector2(411, 914), false, PICKER_SNAPSHOT)
+	assert_true(bool(plan["under"]), "the portrait picker kept side arrows")
+	var cards: Array = plan["cards"]
+	for spec in plan["arrow_specs"]:
+		var r: Rect2 = spec["rect"]
+		assert_gte(r.position.y, (cards[0] as Rect2).end.y + 4.0,
+			"the %s arrow stayed beside the cards" % spec["id"])
+		assert_lte(r.end.y, (plan["door_specs"][0] as Dictionary)["rect"].position.y - 8.0 + 0.01,
+			"the %s arrow dropped onto the controls" % spec["id"])
+	_open_picker(Vector2(1280, 720), false, PICKER_SNAPSHOT)
+	assert_false(bool(_picker_plan(Vector2(1280, 720), false, PICKER_SNAPSHOT)["under"]),
+		"the wide picker moved its arrows under the cards")
+
+
+func test_the_picker_card_drops_lines_as_it_shrinks() -> void:
+	var card := PickerCard.new()
+	add_child(card)
+	var team := {"id": "ENG-MUN1", "abbr": "MUN", "name": "Manchester United",
+		"nickname": "The Red Devils", "formation": "4-2-3-1", "manager": "R. Amorim",
+		"color": UiTheme.color(&"gold")}
+	for spec in [[250.0, true, true], [140.0, false, true], [100.0, false, false]]:
+		card.size = Vector2(200.0, float(spec[0]))
+		card.show_team(team, 0, false, "ENG-MUN1")
+		assert_true(card._abbr.visible and card._name.visible and card._view.visible,
+			"a required card line dropped at h=%s" % spec[0])
+		assert_eq(card._nick.visible, bool(spec[1]),
+			"the nickname did not drop first at h=%s" % spec[0])
+		assert_eq(card._meta.visible, bool(spec[2]),
+			"formation and manager did not drop next at h=%s" % spec[0])
+	card.queue_free()

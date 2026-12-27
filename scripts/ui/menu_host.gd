@@ -20,6 +20,7 @@ var actions: MenuHostActions = null
 
 func attach(main_node) -> void:
 	game = main_node
+	StatusContext.warm()
 	port = HudPort.new(main_node)
 	menu_port = MenuPort.new(main_node)
 	match_port = MatchPort.new(main_node)

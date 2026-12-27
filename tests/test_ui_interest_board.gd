@@ -183,6 +183,17 @@ func test_the_interest_card_renders_its_parts() -> void:
 	card.queue_free()
 
 
+func test_the_interest_card_always_shows_its_close_door_and_no_hint() -> void:
+	var card := InterestCard.new()
+	add_child(card)
+	var menu := InterestMenu.new()
+	menu.show("ENG-MUN1", "Manchester United", "MUN", false, Vector2(400, 300))
+	card.show_menu(menu, Vector2(1280, 800))
+	assert_true(card._close_panel.visible, "the close door hid until hovered")
+	assert_null(card.find_child("Hint", true, false), "the card kept its close hint line")
+	card.queue_free()
+
+
 func test_a_followed_club_reads_as_a_release() -> void:
 	var card := InterestCard.new()
 	add_child(card)

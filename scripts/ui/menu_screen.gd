@@ -11,9 +11,8 @@ var _brand_tail: Label = null
 var _tagline: Label = null
 var _rule: ColorRect = null
 var _by_id: Dictionary = {}
-var _foot_rule: ColorRect = null
-var _foot_hint: Label = null
-var _foot_music: Label = null
+var _bar: StatusBar = null
+var _context: Dictionary = {}
 var _settled := Vector2.ZERO
 
 
@@ -52,25 +51,17 @@ func _build() -> void:
 		add_child(door)
 		_by_id[str(id)] = door
 
-	_foot_rule = ColorRect.new()
-	_foot_rule.name = "FootRule"
-	_foot_rule.color = Color(1.0, 1.0, 1.0, 0.07)
-	_foot_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_foot_rule)
-
-	_foot_hint = _label("FootHint", &"Body", 12, "", HORIZONTAL_ALIGNMENT_LEFT)
-	add_child(_foot_hint)
-
-	_foot_music = _label("FootMusic", &"Band", 12, "", HORIZONTAL_ALIGNMENT_RIGHT)
-	add_child(_foot_music)
+	_bar = StatusBar.new()
+	add_child(_bar)
 
 
 func show_menu(has_match_now: bool, volume_now: float, touch_now: bool, viewport: Vector2,
-		season_now: bool = false) -> void:
+		season_now: bool = false, context: Dictionary = {}) -> void:
 	has_match = has_match_now
 	has_season = season_now
 	volume = volume_now
 	touch = touch_now
+	_context = context
 	visible = true
 	_settled = Vector2.ZERO
 	settle(viewport)
@@ -91,12 +82,26 @@ func settle(viewport: Vector2 = Vector2.ZERO) -> void:
 	size = vp
 	position = Vector2.ZERO
 	_settled = vp
-	var compact := vp.y < 620.0
 	var mx := clampf(vp.x * 0.07, 24.0, 96.0)
-	var sheet := MenuLayout.layout(vp, has_match, has_season, UiTheme.bold())
+	var usable: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
+	var ctx := _resolve_context()
+	var bar_ready: bool = usable >= StatusBarLayout.height(UiTheme.medium()) \
+		and (str(ctx.get("date", "")) != "" or str(ctx.get("name", "")) != ""
+			or str(ctx.get("season_label", "")) != "")
+	var sheet := MenuLayout.layout(vp, has_match, has_season, UiTheme.bold(), bar_ready)
 	_lay_title(vp, mx, sheet["title"])
 	_lay_doors(sheet["doors"])
-	_lay_foot(vp, mx, compact)
+	_lay_bar(vp, ctx, sheet)
+
+
+func _resolve_context() -> Dictionary:
+	if not _context.is_empty():
+		return _context
+	if has_season:
+		var season_ctx := StatusContext.season_context(LeagueSeason.active)
+		if not season_ctx.is_empty():
+			return season_ctx
+	return StatusContext.snapshot_context()
 
 
 func button_at(p: Vector2, vp: Vector2) -> String:
@@ -178,27 +183,16 @@ func _lay_doors(doors: Array) -> void:
 			(_by_id[id] as MenuDoor).visible = false
 
 
-func _lay_foot(vp: Vector2, mx: float, compact: bool) -> void:
-	var show := not compact
-	_foot_rule.visible = show
-	_foot_hint.visible = show
-	_foot_music.visible = show
-	if not show:
+func _lay_bar(vp: Vector2, ctx: Dictionary, sheet: Dictionary) -> void:
+	if _bar == null:
 		return
-	var med := UiTheme.medium()
-	var bold := UiTheme.bold()
-	var floor_y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
-	var top: float = floor_y - 40.0 - med.get_ascent(12)
-	var wide: float = maxf(vp.x - 2.0 * mx, 1.0)
-	_foot_rule.position = Vector2(mx, floor_y - 62.0)
-	_foot_rule.size = Vector2(wide, 1.0)
-	_foot_hint.position = Vector2(mx, top)
-	_foot_hint.size = Vector2(wide, 20.0)
-	_foot_hint.text = MenuLayout.footer_hint(has_match, touch, has_season)
-	_foot_hint.add_theme_color_override("font_color", MenuLayout.FOOT)
-	_foot_music.position = Vector2(mx, floor_y - 40.0 - bold.get_ascent(12))
-	_foot_music.size = Vector2(wide, 20.0)
-	_foot_music.text = "MENU MUSIC  %d%%" % int(round(volume * 100.0))
+	var margins: Vector4 = DisplayCaps.safe_area_margins(vp)
+	if not bool(sheet.get("bar_shown", false)):
+		_bar.present(false, "", "", "", "", "", vp, margins, false)
+		return
+	_bar.present(bool(ctx.get("save_open", false)), str(ctx.get("name", "")),
+		str(ctx.get("season_label", "")), str(ctx.get("date", "")), "", "", vp, margins,
+		false, sheet["bar_column"] as Rect2)
 
 
 func _label(node_name: String, role: StringName, px: int, text: String, align: int) -> Label:

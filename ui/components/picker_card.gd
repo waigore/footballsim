@@ -71,6 +71,8 @@ func show_team(team: Dictionary, side: int, followed: bool, id: String = "") -> 
 func settle() -> void:
 	var w := size.x
 	var h := size.y
+	_nick.visible = h >= 156.0
+	_meta.visible = h >= 118.0
 	_accent.position = Vector2(1.0, 1.0)
 	_accent.size = Vector2(6.0, maxf(h - 2.0, 0.0))
 	_place(_abbr, 54, w, h * 0.30)

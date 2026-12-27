@@ -12,7 +12,6 @@ var _door_panel: Panel = null
 var _door_label: Label = null
 var _close_panel: Panel = null
 var _close_label: Label = null
-var _hint: Label = null
 
 
 func _init() -> void:
@@ -38,7 +37,6 @@ func _init() -> void:
 	_close_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_close_panel)
 	_close_label = _label("CloseLabel", 14, true)
-	_hint = _label("Hint", 8, false)
 	visible = false
 
 
@@ -62,6 +60,8 @@ func show_menu(menu: InterestMenu, vp: Vector2) -> void:
 		UiChrome.C_GOLD if menu.followed else UiChrome.C_TEXT)
 	_place(_state, Vector2(r.position.x + 18.0, r.position.y + 60.0), menu.state_line(),
 		UiChrome.C_DIM)
+	_state.size.x = maxf(r.size.x - 36.0, 1.0)
+	_state.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	var door := menu.door_rect(vp)
 	var over := door.has_point(menu.mouse)
 	var door_fill: Color = UiChrome.C_PANEL_LIGHT if menu.followed \
@@ -73,13 +73,13 @@ func show_menu(menu: InterestMenu, vp: Vector2) -> void:
 	_text_center(_door_label, door.get_center().x, door.position.y + 24.0, menu.door_label(),
 		door_ink)
 	var close := menu.close_rect(vp)
-	_close_panel.visible = close.has_point(menu.mouse)
+	_close_panel.visible = true
 	_close_panel.position = close.position
 	_close_panel.size = close.size
 	_close_panel.add_theme_stylebox_override("panel", _flat(UiChrome.C_PANEL_LIGHT, 6))
-	_text_center(_close_label, close.get_center().x, close.position.y + 19.0, "✕",
+	_text_center(_close_label, close.get_center().x,
+		close.position.y + close.size.y * 0.5 + 5.0, "✕",
 		UiChrome.C_TEXT if close.has_point(menu.mouse) else UiChrome.C_DIM)
-	_place(_hint, Vector2(r.position.x + 18.0, r.end.y - 10.0), menu.close_hint(), UiChrome.C_DIM)
 
 
 func _place(label: Label, at: Vector2, text: String, ink: Color) -> void:

@@ -5,7 +5,6 @@ extends Panel
 const HUD_ROW_HINT := "ON SHOWS THE BARS · SCORE AND MATCH CARDS STAY"
 const MUSIC_HINT := "PLAYS ON THE MENU AND SETTINGS ONLY"
 const AUDIO_HINT := "0% MUTES THE MENU MUSIC  ·  CROWD IS UNAFFECTED"
-const AUDIO_HINT_TOUCH := "DRAG THE BAR  ·  CROWD IS UNAFFECTED"
 const ROW_H := 44.0
 const COMPACT_H := 620.0
 const COMPACT_HEAD_H := 28.0
@@ -71,8 +70,8 @@ func build() -> void:
 	scale_high = _label("Hundred", &"Caption", 10, "100", HORIZONTAL_ALIGNMENT_RIGHT)
 	_ascale_row.add_child(scale_high)
 
-	audio_hint = _label("AudioHint", &"Caption", 10)
-	audio_hint.text = AUDIO_HINT
+	audio_hint = _label("AudioHint", &"Caption", 10, AUDIO_HINT, HORIZONTAL_ALIGNMENT_LEFT)
+	add_child(audio_hint)
 
 	_top_divider = _divider()
 	add_child(_top_divider)
@@ -128,7 +127,7 @@ func show_values(volume: float, hud_on: bool, match_mode: String, next_currency:
 		var code := str(currency_codes[i])
 		var label := "%s %s" % [str(MarketCurrency.symbol(code)), code]
 		(currency_segments[i] as SegmentButton).setup(label, code == currency, "")
-	audio_hint.text = AUDIO_HINT_TOUCH if touch else AUDIO_HINT
+	audio_hint.text = AUDIO_HINT
 
 
 func set_compact_captions(compact: bool) -> void:
