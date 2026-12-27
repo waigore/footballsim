@@ -761,12 +761,13 @@ func test_the_page_bars_and_the_squad_columns_share_one_reading() -> void:
 	assert_eq(WikiTeamRoster.bars(p), values, "the squad row stopped reading the shared spec")
 
 
-func test_the_squad_table_gains_the_face_columns_in_full() -> void:
+func test_the_squad_table_uses_the_default_columns_without_a_face_door() -> void:
+	WikiSquadColumns.reset()
 	var simple := _squad_head(WikiTeam.page("ENG-MUN1"), "SIMPLIFIED")
 	var full := _squad_head(WikiTeam.page("ENG-MUN1"), "FULL")
-	assert_eq(simple.size(), 4, "the Simplified squad table lost a column")
-	assert_eq(full.size(), 10, "the Full squad table did not add the six face columns")
-	assert_eq(str(full[4]), "PAC", "the first face column is not pace")
+	assert_eq(simple, ["#", "PLAYER", "POS", "NAT", "AGE", "OVR", "AVG 5"],
+		"the snapshot squad table lost a default column")
+	assert_eq(full, simple, "the club squad still swapped columns for a reading mode")
 
 
 func test_the_keeper_squad_row_does_not_invent_a_face_bar() -> void:
@@ -804,12 +805,12 @@ func _keeper_id(club_id: String) -> String:
 	return ""
 
 
-func _squad_head(page: Dictionary, mode: String) -> Array:
-	var rebuilt := WikiTeam.page("ENG-MUN1", mode)
-	for block in rebuilt.get("blocks", []):
-		if str(block.get("k", "")) == "table" and (block.get("cols", []) as Array).size() > 0 \
-				and str((block["cols"] as Array)[1]) == "PLAYER":
-			return block["cols"]
+func _squad_head(page: Dictionary, _mode: String = "SIMPLIFIED") -> Array:
+	for block in page.get("blocks", []):
+		if str(block.get("k", "")) != "table":
+			continue
+		if bool((block as Dictionary).get("squad_table", false)):
+			return block["cols"] as Array
 	return []
 
 

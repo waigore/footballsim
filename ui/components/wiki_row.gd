@@ -3,12 +3,13 @@ extends Control
 
 
 const CHART := ["spark", "curve"]
-const TABLE := ["thead", "trow", "gridrow"]
+const TABLE := ["thead", "trow", "gridrow", "hscroll"]
 
 var kind := ""
 var followed := {}
 var content_epoch := -1
 var hovered := false
+var scroll_x := 0.0
 var row: Dictionary = {}
 var palette: Dictionary = WikiClubPalette.neutral()
 

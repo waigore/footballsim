@@ -200,7 +200,7 @@ func test_turkey_squad_list_reads_the_28_slot_ceiling_and_hides_the_homegrown_fl
 	assert_eq(int(reading.get("headroom", -1)),
 		28 - int(reading.get("used", 0)), "the squad list headroom used the default ceiling")
 	var roster := {"blocks": []}
-	WikiTeamRoster.append_squad_list(roster, tsl)
+	WikiTeamRoster.append_registration(roster, tsl)
 	var kv := _kv_of(roster)
 	assert_true(str(kv.get("SLOTS", "")).ends_with("/ 28"),
 		"the squad list view hid the 28-slot ceiling: %s" % str(kv.get("SLOTS", "")))

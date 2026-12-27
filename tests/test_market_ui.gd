@@ -575,12 +575,24 @@ func test_the_club_and_player_pages_read_the_list_and_contract() -> void:
 		"SELECT club_id FROM player_registration WHERE state = 'registered' "
 		+ "ORDER BY player_id LIMIT 1;").get("club_id", ""))
 	var team := WikiTeam.page(buyer)
-	var has_squad := false
+	var has_squad_list := false
+	var has_summary := false
+	var in_squad := false
 	for block in team.get("blocks", []):
-		if str((block as Dictionary).get("k", "")) == "section" \
-				and str((block as Dictionary).get("text", "")) == "SQUAD LIST":
-			has_squad = true
-	assert_true(has_squad, "the club page carries no SQUAD LIST block")
+		var row: Dictionary = block
+		if str(row.get("k", "")) == "section":
+			if str(row.get("text", "")) == "SQUAD LIST":
+				has_squad_list = true
+			in_squad = str(row.get("text", "")) == "SQUAD"
+			continue
+		if in_squad and str(row.get("k", "")) == "kv":
+			var labels: Array = []
+			for item in row.get("items", []):
+				labels.append(str((item as Array)[0]))
+			if labels.has("STATE") and labels.has("SLOTS"):
+				has_summary = true
+	assert_false(has_squad_list, "the club page still carries a SQUAD LIST block")
+	assert_true(has_summary, "the club page carries no registration summary under SQUAD")
 	var player_row := PLDatabase.row(
 		"SELECT player_id FROM player_registration WHERE club_id = ? AND state = 'registered' "
 		+ "AND u21_exempt = 0 LIMIT 1;", [buyer])
