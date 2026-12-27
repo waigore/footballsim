@@ -36,6 +36,7 @@ HUBS_PATH = ROOT / "tools" / "arch" / "arch_test_hubs.toml"
 SUITE_DURATIONS_PATH = ROOT / "tools" / "ci" / "suite_durations.json"
 MAX_FILE_SUITES = 15
 TIER1_MAX_SHARDS = 8
+TIER2_SHARD_COUNT = 12
 TIER1_TARGET_EXEC_SECONDS = 240
 TIER1_SUITE_MAX_SECONDS = 150
 TIER1_WORKERS = 4
@@ -676,7 +677,7 @@ def self_test() -> int:
     if fallback < MIN_FALLBACK_SECONDS:
         failures.append(f"fallback {fallback:g}s is below {MIN_FALLBACK_SECONDS}s")
     full = sorted(suite_files())
-    full_parts = pack_suites(full, TIER1_MAX_SHARDS, durations, fallback, overhead=60.0)
+    full_parts = pack_suites(full, TIER2_SHARD_COUNT, durations, fallback, overhead=60.0)
     if sorted(item for part in full_parts for item in part) != full:
         failures.append("tier-2 full-suite shard packing must cover every suite once")
     many = {f"tests/test_tiny_{index:02d}.gd": 5.0 for index in range(28)}
@@ -812,9 +813,10 @@ def main(argv: list[str] | None = None) -> int:
             print(f"Invalid --shard {args.shard!r}; expected K/N.", file=sys.stderr)
             return 2
         shard_index, shard_total = int(parts[0]), int(parts[1])
-        if shard_total < 1 or shard_total > TIER1_MAX_SHARDS:
+        shard_cap = TIER2_SHARD_COUNT if args.all_suites else TIER1_MAX_SHARDS
+        if shard_total < 1 or shard_total > shard_cap:
             print(
-                f"Invalid --shard {args.shard!r}: total must be 1..{TIER1_MAX_SHARDS}",
+                f"Invalid --shard {args.shard!r}: total must be 1..{shard_cap}",
                 file=sys.stderr,
             )
             return 2

@@ -5,13 +5,13 @@
 | Tier | When | Command / gate | Budget |
 |------|------|----------------|--------|
 | **1 (PR)** | Code/test path PRs | Impacted + **80% patch**; PR size caps; e2e smoke; UX VLM | tests **≤8 min**; smoke **≤4 min**; ux-vlm **≤12 min** |
-| **2 (trunk)** | Every **4h** if `main` changed (+ manual) | Full suite, duration-packed `K/8`; **90%**; census; live catalogue UX VLM | shard **≤20 min**; gate **≤10 min**; UX **≤15 min** |
+| **2 (trunk)** | Every **4h** if `main` changed (+ manual) | Full suite, duration-packed `K/12`; **90%**; census; live catalogue UX VLM | shard **≤20 min**; gate **≤10 min**; UX **≤15 min** |
 
 Tier 1 gate: `tests` / `e2e-smoke` / `ux-vlm`. Tier 2: sticky `ci-tier2`+`todo` skip elucidation.
 
 ## Impact selection
 
-Tier 1 selects suites from the `class_name` + path graph ([`dep_graph.py`](../tools/ci/dep_graph.py), [`select_impacted_tests.py`](../tools/ci/select_impacted_tests.py)); tier 2 all.
+Tier 1 selects suites via `class_name` + path graph ([`dep_graph.py`](../tools/ci/dep_graph.py), [`select_impacted_tests.py`](../tools/ci/select_impacted_tests.py)); tier 2 all.
 
 - Suite edits run alone.
 - Production `.gd` and `tests/support/*.gd` walk reverse edges to the first suite depth, stopping at hubs.
@@ -19,14 +19,14 @@ Tier 1 selects suites from the `class_name` + path graph ([`dep_graph.py`](../to
 - `--check-complete` fails any new 16th consumer.
 - Hub pins shrink-only; arch-lint enforces ≤400/25 and non-growing methods; target <5 hubs.
 - ≤15 suites/file, ≤80 suites/PR, 8 min wall are gates; [`test_impact_map.gd`](../tests/test_impact_map.gd) pins invariants.
-- Shards: 1–8 from [`suite_durations.json`](../tools/ci/suite_durations.json) (4-worker alphabetical simulation; 240 s test wall, 150 s suite ceiling, 30 s P75 fallback); watchdog 390/480/1020 s, timeout 124 names in-flight suites in `shard-status-<K>.json`; refresh via [`update_suite_durations.py`](../tools/ci/update_suite_durations.py).
+- Shards: tier-1 1–8, tier-2 1–12 from [`suite_durations.json`](../tools/ci/suite_durations.json) (4-worker alphabetical simulation; 240 s test wall, 150 s suite ceiling, 30 s P75 fallback); watchdog 390/480/1020 s, timeout 124 names in-flight suites in `shard-status-<K>.json`; refresh via [`update_suite_durations.py`](../tools/ci/update_suite_durations.py).
 - Bottom band: `tools/lint/lint_bottom_band.py` (`--self-test` + run) in `static-lints`; geometry in `tests/test_bottom_band.gd`.
 
 ## E2E smoke (tier 1)
 
 `e2e-smoke` legs (**≤4 min**):
 
-- [`tools/e2e/e2e_smoke.gd`](../tools/e2e/e2e_smoke.gd) — sim-only MUN v MCI (seed **1000**) to full time (0-0 ok); **≤130 s**.
+- [`tools/e2e/e2e_smoke.gd`](../tools/e2e/e2e_smoke.gd) — sim-only MUN v MCI (seed **1000**) to full time (0-0); **≤130 s**.
 - [`tools/e2e/all_leagues.gd`](../tools/e2e/all_leagues.gd) — all seed competitions (seed **1200**), **≥21** days; **≤180 s**.
 
 ## Tier-2 E2E
@@ -38,7 +38,7 @@ Tier 1 selects suites from the `class_name` + path graph ([`dep_graph.py`](../to
 
 ## Poisson-agreement census (tier 2)
 
-`playtests/census` plays fixed-seed full matches (MCI v IPS, MCI v MCI) and gates two bands: goal dispersion vs Poisson λ, and **mean goals vs mean displayed xG**. Each is a **10% target** with two-sided **95% allowance** at n=32 (`CensusLib`; ≈±67%/±30%), **≤150 s** per match. `census.yml` shards; `test_census_aggregate.gd` pools both; numbers: wiki poisson-model.
+`playtests/census` plays fixed-seed full matches (MCI v IPS, MCI v MCI) and gates two bands: goal dispersion vs Poisson λ, **mean goals vs mean displayed xG**. Each is a **10% target** with two-sided **95% allowance** at n=32 (`CensusLib`; ≈±67%/±30%), **≤150 s** per match. `census.yml` shards; `test_census_aggregate.gd` pools both; numbers: wiki poisson-model.
 
 ```bash
 godot --headless --path . --import --quit
