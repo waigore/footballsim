@@ -568,6 +568,19 @@ class LabelSurface extends HudChrome:
 		texts.append({"s": s, "pos": pos, "size": size, "color": color})
 
 
+class FeedSurface extends HudChrome:
+	var texts: Array = []
+
+	func panel(_c: CanvasItem, _fill: Color, _r: Rect2, _radius: int = 10,
+			_border: Color = BORDER) -> void:
+		pass
+
+	func text(_c: CanvasItem, pos: Vector2, s: String, size: int, color: Color,
+			_font: Font, _outline: int = 0,
+			_outline_col: Color = Color(0, 0, 0, 0.5)) -> void:
+		texts.append({"s": s, "pos": pos, "size": size, "color": color})
+
+
 func test_the_fixture_card_brand_line_keeps_the_design_size_at_a_lifted_density() -> void:
 	var bold: Font = UiChrome.fonts()["bold"]
 	var card: Rect2 = HudTopBand.meta_rect()
@@ -2000,6 +2013,90 @@ func test_the_call_feed_reads_newest_first_with_its_reason() -> void:
 	assert_true(str(rows[0]).contains("30'"), "the feed lost its minute: %s" % str(rows[0]))
 	assert_true(str(rows[1]).contains("goal against"), "the earlier call lost its reason")
 	assert_true(str(rows[0]).contains(eng.teams[0]["data"]["short"]), "the feed lost its club")
+
+
+func _feed_engine(seed_value: int) -> MatchEngine:
+	var eng := MatchEngine.new(seed_value)
+	eng.phase = "play"
+	eng.clock = 1200.0
+	MatchManagerTactics.apply(eng.manager, 0, {"line_delta": 0.05}, "goal_against")
+	eng.clock = 1800.0
+	MatchManagerTactics.apply(eng.manager, 0, {"press_delta": 0.05}, "chasing")
+	return eng
+
+
+func test_the_desktop_call_feed_highlights_only_the_newest_row() -> void:
+	var eng := _feed_engine(8106)
+	var feed: Array = HudDugout.feed_rows(eng)
+	assert_gte(feed.size(), 2, "the feed lost a call")
+	var gold := Color(1.0, 1.0, 0.0)
+	var primary := Color(0.9, 0.2, 0.1)
+	var muted := Color(0.4, 0.4, 0.4)
+	assert_eq(HudDugout.feed_row_color(0, primary, muted), primary,
+		"the newest feed row helper did not return the primary colour")
+	assert_eq(HudDugout.feed_row_color(1, primary, muted), muted,
+		"the older feed row helper did not return the muted colour")
+	var dugout := HudDugout.new(gold, primary, muted)
+	dugout.box = Rect2(0.0, 0.0, 900.0, 600.0)
+	var surface := FeedSurface.new()
+	var paint := HudPaint.new(surface, Vector2(1280.0, 800.0))
+	dugout._draw_desktop(paint, null, Vector2(1280.0, 800.0), null, null, eng)
+	var seen := {}
+	for t in surface.texts:
+		var s := str(t["s"])
+		if s in feed:
+			seen[s] = t["color"]
+	assert_eq(seen.size(), feed.size(), "the desktop feed lost a row")
+	for i in range(feed.size()):
+		var want: Color = primary if i == 0 else muted
+		assert_eq(seen[str(feed[i])], want,
+			"desktop feed row %d painted the wrong emphasis" % i)
+
+
+func test_the_compact_call_feed_highlights_only_the_newest_row() -> void:
+	var eng := _feed_engine(8107)
+	var feed: Array = HudDugout.feed_rows(eng)
+	assert_gte(feed.size(), 2, "the feed lost a call")
+	var gold := Color(1.0, 1.0, 0.0)
+	var primary := Color(0.9, 0.2, 0.1)
+	var muted := Color(0.4, 0.4, 0.4)
+	var dugout := HudDugout.new(gold, primary, muted)
+	dugout.box = Rect2(0.0, 0.0, 900.0, 600.0)
+	var surface := FeedSurface.new()
+	var paint := HudPaint.new(surface, Vector2(900.0, 600.0))
+	dugout._draw_compact(paint, null, Vector2(900.0, 600.0), null, null, eng)
+	var headers := [str(eng.teams[0]["data"]["short"]), str(eng.teams[1]["data"]["short"]),
+		"MANAGER CALLS"]
+	var board: Array = HudDugout.board_lines(eng, 0)
+	var seen := {}
+	for t in surface.texts:
+		var s := str(t["s"])
+		if s in feed:
+			seen[s] = t["color"]
+		elif s in headers:
+			assert_eq(t["color"], gold, "the compact header %s lost its gold colour" % s)
+		elif s in board:
+			assert_eq(t["color"], primary, "the compact board row %s lost its styling" % s)
+	assert_eq(seen.size(), feed.size(), "the compact feed lost a row")
+	for i in range(feed.size()):
+		var want: Color = primary if i == 0 else muted
+		assert_eq(seen[str(feed[i])], want,
+			"compact feed row %d painted the wrong emphasis" % i)
+	dugout.box = Rect2(0.0, 0.0, 900.0, 104.0)
+	dugout.scroll = 13
+	surface = FeedSurface.new()
+	paint = HudPaint.new(surface, Vector2(900.0, 600.0))
+	dugout._draw_compact(paint, null, Vector2(900.0, 600.0), null, null, eng)
+	seen = {}
+	for t in surface.texts:
+		var s := str(t["s"])
+		if s in feed:
+			seen[s] = t["color"]
+	assert_eq(seen.size(), feed.size(), "the scrolled compact feed lost a row")
+	assert_eq(seen[str(feed[0])], primary,
+		"scrolling moved the newest call off its primary colour")
+	assert_eq(seen[str(feed[1])], muted,
+		"the scrolled older call lost its muted colour")
 
 
 func test_the_hud_opens_closes_and_hides_the_window() -> void:
