@@ -2473,17 +2473,98 @@ func test_the_desktop_focused_card_clears_the_camera_pill() -> void:
 	for vp in SIZES:
 		var card: Rect2 = HudPlayerCardGeometry.rect_for(vp)
 		var pill: Rect2 = HudLayout.camera_pill_rect(vp, false)
+		var bar: Rect2 = HudControlsPage.rect(vp, false)
 		assert_false(pill.intersects(card),
 			"the camera pill covers the desktop focused card at %s" % vp)
+		assert_false(bar.intersects(card),
+			"the control bar covers the desktop focused card at %s" % vp)
+		assert_false(card.intersects(HudLayout.commentary_rect(vp)),
+			"the ticker covers the desktop focused card at %s" % vp)
+		assert_gte(card.position.x, HudLayout.PANEL_MARGIN,
+			"the desktop focused card ran off the left edge at %s" % vp)
 		assert_lte(card.end.x, vp.x, "the desktop focused card ran off the right edge at %s" % vp)
 		assert_true(card.encloses(HudPlayerCardGeometry.stats_door(vp)),
 			"the desktop stats door left the focused card at %s" % vp)
 		assert_true(card.encloses(HudPlayerCardGeometry.profile_rect(vp)),
 			"the desktop profile door left the focused card at %s" % vp)
-	var wide: Vector2 = Vector2(1280.0, 720.0)
-	assert_eq(HudPlayerCardGeometry.rect_for(wide),
-		Rect2(854.0, 198.0, 286.0, 452.0),
-		"the 1280x720 card did not clamp its right edge to the camera pill")
+		assert_true(card.encloses(HudPlayerCardGeometry.attrs_rect(vp)),
+			"the desktop attrs door left the focused card at %s" % vp)
+	assert_gt(HudPlayerCardGeometry.rect_for(Vector2(1600.0, 900.0)).size.y, 300.0,
+		"the 1600x900 focused card lost its column layout")
+	var tight: Vector2 = Vector2(1280.0, 720.0)
+	assert_eq(HudPlayerCardGeometry.rect_for(tight),
+		Rect2(928.0, 398.0, 212.0, 132.0),
+		"the 1280x720 card did not fall back to the compact strip left of the pill")
+
+
+func test_the_desktop_focused_card_doors_answer_clear_of_the_control_bar() -> void:
+	var eng := MatchEngine.new(2727)
+	var sv := SubViewport.new()
+	sv.size = Vector2i(1280, 720)
+	add_child(sv)
+	var game := FakeGame.new()
+	game.engine = eng
+	var hud := Control.new()
+	hud.set_script(load("res://scripts/ui/hud.gd"))
+	hud.size = Vector2(1280.0, 720.0)
+	sv.add_child(hud)
+	hud.game = game
+	hud.engine = eng
+	game.hud = hud
+	hud.ui_scale = 1.0
+	hud.touch = false
+	hud.game.focus_id = eng.players[2].id
+	hud.queue_redraw()
+	await get_tree().process_frame
+	var vp: Vector2 = hud.design_vp()
+	assert_eq(vp, Vector2(1280.0, 720.0), "the 1280x720 fixture missed its design viewport")
+	var card: Rect2 = HudPlayerCardGeometry.rect_for(vp)
+	var bar: Rect2 = HudControlsPage.rect(vp, false)
+	assert_false(card.intersects(bar), "the focused card covers the control bar at 1280x720")
+	var doors := {}
+	for b in hud.buttons:
+		doors[str(b["id"])] = b["rect"]
+	for id in ["profile", "card:stats", "attrs:sheet"]:
+		var r: Rect2 = doors.get(id, Rect2())
+		assert_gt(r.size.x, 0.0, "the 1280x720 card lost its %s door" % id)
+		assert_eq(hud.button_at(r.get_center()), id,
+			"the 1280x720 %s door was swallowed by another band" % id)
+	for id in ["menu", "dugout"]:
+		var r2: Rect2 = doors.get(id, Rect2())
+		assert_gt(r2.size.x, 0.0, "the 1280x720 bar lost its %s door" % id)
+		assert_eq(hud.button_at(r2.get_center()), id,
+			"the 1280x720 %s bar door stopped answering" % id)
+	remove_child(sv)
+	sv.queue_free()
+
+
+func test_the_compact_status_line_clears_the_camera_pill() -> void:
+	var bold: Font = load("res://fonts/BarlowCondensed-SemiBold.ttf")
+	var labels := ["GOALS ONLY · LIVE", "HIGHLIGHTS · SIMMING 24x",
+		"GOALS ONLY · SIMMING 24x", "FULL MATCH · 1x", "FULL TIME · MATCH OVER",
+		"PAUSED", "SKIPPING · TO FULL TIME"]
+	for vp in COMPACT_SIZES:
+		var pill: Rect2 = HudLayout.camera_pill_rect(vp, true)
+		var bar: Rect2 = HudControlsPage.rect(vp, true)
+		var ticker: Rect2 = HudLayout.commentary_rect(vp)
+		var chip: Rect2 = HudLayout.sim_chip_rect(vp, true)
+		for label in labels:
+			var r: Rect2 = HudRosterBand.compact_status_rect(vp, bold, label)
+			assert_false(r.intersects(pill),
+				"the status line covers the camera pill at %s: %s" % [vp, label])
+			assert_false(r.intersects(bar),
+				"the status line covers the control bar at %s: %s" % [vp, label])
+			assert_false(r.intersects(ticker),
+				"the status line covers the ticker at %s: %s" % [vp, label])
+			assert_false(r.intersects(chip),
+				"the status line covers the simulating chip at %s: %s" % [vp, label])
+			assert_true(Rect2(Vector2.ZERO, vp).encloses(r),
+				"the status line left the viewport at %s: %s" % [vp, label])
+	var short: Vector2 = Vector2(640.0, 300.0)
+	var short_pill: Rect2 = HudLayout.camera_pill_rect(short, true)
+	var line: Rect2 = HudRosterBand.compact_status_rect(short, bold, "GOALS ONLY · LIVE")
+	assert_gte(line.position.y, short_pill.end.y,
+		"the 640x300 status line did not drop below the fallback camera pill")
 
 
 func test_the_camera_pill_sits_at_the_accepted_anchors() -> void:
