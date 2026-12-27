@@ -55,8 +55,12 @@ static func rect(vp: Vector2, touch := false) -> Rect2:
 		var bottom: float = minf(band.end.y, HudLayout.commentary_rect(vp).position.y - 4.0)
 		if bottom - top < 96.0:
 			bottom = band.end.y
-		return Rect2(left, top, maxf(vp.x - HudLayout.PANEL_MARGIN - left, 180.0),
+		var r := Rect2(left, top, maxf(vp.x - HudLayout.PANEL_MARGIN - left, 180.0),
 			maxf(bottom - top, 40.0))
+		var pill: Rect2 = HudLayout.camera_pill_rect(vp, touch)
+		if r.intersects(pill):
+			r.size.x = maxf(0.0, pill.position.x - 8.0 - r.position.x)
+		return r
 	var w: float = minf(760.0, maxf(band.size.x * 0.62, 520.0))
 	var h: float = minf(band.size.y, 392.0)
 	return Rect2(band.position.x + (band.size.x - w) * 0.5,

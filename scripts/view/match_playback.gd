@@ -30,12 +30,8 @@ func tick(delta: float) -> void:
 		return
 	if game.select_open:
 		return
-	var zm: float = game.zoom_scale * (2.6 if game.camera_follow else (1.10 if game.in_highlight else 1.0))
-	game.cam.zoom = game.cam.zoom.lerp(
-		Vector2(game.base_zoom * zm, game.base_zoom * zm), clampf(delta * 3.0, 0.0, 1.0))
 	if game.camera != null:
-		game.camera.update(delta)
-	game._apply_camera(false)
+		game.camera.tick(delta)
 	if not game.dev.apply_hover(game):
 		game.view.hover(game.mouse)
 
@@ -93,9 +89,7 @@ func post_tick() -> void:
 				end_highlight()
 		elif game.mode != "full":
 			game.fast_mode = true
-	if game.camera != null:
-		game.camera.update_target()
-	game._apply_camera(false)
+
 
 func end_highlight() -> void:
 	game.in_highlight = false

@@ -27,7 +27,15 @@ static func rect_for(vp: Vector2) -> Rect2:
 		if room < COMPACT_MIN_H:
 			return Rect2()
 		var h: float = clampf(room, COMPACT_MIN_H, COMPACT_MAX_H)
-		return Rect2(vp.x - 12.0 - w, bottom - h, w, h)
+		var x: float = vp.x - 12.0 - w
+		var r := Rect2(x, bottom - h, w, h)
+		var pill: Rect2 = HudLayout.camera_pill_rect(vp, true)
+		if r.intersects(pill):
+			var clamped_w: float = pill.position.x - 8.0 - x
+			if clamped_w < 200.0:
+				return Rect2()
+			r.size.x = clamped_w
+		return r
 	return Rect2(vp.x - 12.0 - W, HudStatsPage.rect(vp).end.y + 20.0, W, H)
 
 
