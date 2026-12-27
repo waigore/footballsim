@@ -4500,3 +4500,295 @@ class scotland_shots extends "res://tools/shots/scenario.gd":
 			var note: Dictionary = brackets.get(cid, {})
 			print("PODIUM %s format=%s text=%s winner=%s" % [cid, str(note.get("format", "")),
 				str(note.get("text", "")), str(note.get("winner_club", ""))])
+
+
+class sweden_shots extends "res://tools/shots/scenario.gd":
+
+	## Evidence capture for issue #2367: Sweden in the New League cascade, the
+	## calendar-year hub and ASV/SUP tables, SvFF rules notes, Svenska Cupen
+	## final venue, Europe source caption, Transfer Hub windows, podium play-off
+	## lines and encyclopedia pages at desktop and phone widths.
+	##
+	##   xvfb-run -a godot --path . --script res://tools/shots/run.gd -- --theme=sweden_shots
+
+
+	const SEED := 2367
+	const FULL := ["ASV", "SUP"]
+
+	var league: LeagueHost = null
+
+	func _initialize() -> void:
+		DisplayServer.window_set_size(Vector2i(1600, 900))
+		boot()
+		await _frames(4)
+		await _wizard()
+		league = scene.menus.league
+		var season := LeagueSeason.create("Sweden Evidence", "generated", "fixture_days", SEED,
+			FULL, true, ["Sweden"], true)
+		if season == null:
+			print("EXIT could not create a season")
+			quit()
+			return
+		_prepare(season)
+		league.show_season(season)
+		var screen: LeagueScreen = league.screen
+		await _frames(6)
+		print("HUB competitions=%s label=%s" % [
+			str(season.save.competition_ids()), str(season.state().get("season_label", ""))])
+		await _shot("sweden_hub", 4)
+		await _tables(screen, season)
+		await _rules(screen, season)
+		await _cups(screen, season)
+		await _europe(screen, season)
+		await _transfers(screen, season)
+		_finish(season)
+		await _podium(screen, season)
+		await _wiki(WikiModel.LEAGUE, "ASV", "LEAGUE TABLE", "sweden_wiki_asv")
+		await _wiki(WikiModel.LEAGUE, "SUP", "LEAGUE TABLE", "sweden_wiki_sup")
+		await _wiki(WikiModel.TEAM, "SWE-AIK1", "REGISTRATION", "sweden_wiki_team")
+		print("EXIT season=", season.save.slug)
+		var slug := season.save.slug
+		league.close()
+		await _frames(2)
+		season.close()
+		LeagueSaveCatalog.remove(slug)
+		quit()
+
+	func _wizard() -> void:
+		var host: LeagueHost = scene.menus.league
+		host.open_wizard()
+		await _frames(4)
+		var screen: LeagueScreen = host.screen
+		for country in LeagueWizardActions.floors_of(screen).keys():
+			if str(country) != "Sweden":
+				LeagueWizardActions.set_floor(screen, str(country), "")
+		LeagueWizardActions.set_floor(screen, "Sweden", "SUP")
+		LeagueWizardActions.open_floor(screen, "Sweden")
+		await _frames(3)
+		for item in screen.buttons:
+			if str(item.get("id", "")) != "wfloor:Sweden":
+				continue
+			var rect: Rect2 = item["rect"]
+			screen.body.scroll_to(maxf(rect.position.y - 180.0, 0.0))
+			break
+		await _frames(3)
+		print("WIZARD floors=%s" % str(LeagueWizardActions.competitions_of(screen)))
+		await _shot("sweden_wizard", 4)
+		await _touch(true)
+		await _shot("sweden_phone_wizard", 4)
+		await _touch(false)
+		host.close()
+		await _frames(3)
+
+	func _prepare(season: LeagueSeason) -> void:
+		for cid in FULL:
+			_mark_where(cid, "matchday <= 8")
+		season.record.standings.recompute()
+
+	func _mark_where(competition_id: String, where: String) -> void:
+		for row in PLDatabase.rows("SELECT id, home_club_id, away_club_id FROM league_fixture "
+				+ "WHERE competition_id = ? AND " + where + " AND status <> 'played' ORDER BY id;",
+				[competition_id]):
+			_mark_played(row)
+
+	func _mark_played(row: Dictionary) -> void:
+		var id := str(row["id"])
+		var key := abs(hash(id + str(row.get("home_club_id", ""))))
+		PLDatabase.execute("UPDATE league_fixture SET status = 'played', home_goals = ?, "
+			+ "away_goals = ? WHERE id = ?;", [key % 4, (key % 5) % 3, id])
+
+	func _tables(screen: LeagueScreen, season: LeagueSeason) -> void:
+		screen.click("table")
+		await _frames(3)
+		for pair in [["ASV", "sweden_table_asv"], ["SUP", "sweden_table_sup"]]:
+			screen.click("tbl:league:%s" % pair[0])
+			await _frames(3)
+			_print_table(screen, season, str(pair[0]))
+			await _shot(str(pair[1]), 4)
+		await _touch(true)
+		for pair in [["ASV", "sweden_phone_table_asv"], ["SUP", "sweden_phone_table_sup"]]:
+			screen.click("tbl:league:%s" % pair[0])
+			await _frames(3)
+			_print_table(screen, season, str(pair[0]))
+			await _shot(str(pair[1]), 4)
+		await _touch(false)
+
+	func _rules(screen: LeagueScreen, season: LeagueSeason) -> void:
+		var shots := {"ASV": "sweden_rules_asv", "SUP": "sweden_rules_sup"}
+		if str(screen.mode) != LeagueScreen.MODE_TABLE:
+			screen.click("table")
+			await _frames(3)
+		for cid in ["ASV", "SUP"]:
+			screen.click("tbl:league:%s" % cid)
+			await _frames(3)
+			screen.click("rules:open")
+			await _frames(3)
+			_print_rules(screen, cid)
+			await _shot(str(shots[cid]), 4)
+			if cid == "SUP":
+				await _touch(true)
+				await _shot("sweden_phone_rules_sup", 4)
+				await _touch(false)
+			screen.click("rules:reset")
+			await _frames(2)
+			await _back(screen, 1)
+
+	func _cups(screen: LeagueScreen, season: LeagueSeason) -> void:
+		screen.click("nav:cups")
+		await _frames(4)
+		_print_cups(season)
+		await _shot("sweden_cups", 4)
+		screen.click("cup:SVC")
+		await _frames(4)
+		screen.click("cupround:SVC:F")
+		await _frames(3)
+		await _shot("sweden_cup_final", 4)
+		await _touch(true)
+		await _shot("sweden_phone_cup", 4)
+		await _touch(false)
+		await _back(screen, 2)
+
+	func _europe(screen: LeagueScreen, season: LeagueSeason) -> void:
+		screen.click("nav:europe")
+		await _frames(4)
+		var described: Dictionary = CompetitionProjectionRules.describe(season, "ASV")
+		print("EUROPE source_notes=%s" % str(
+			(described.get("continental", {}) as Dictionary).get("notes", [])))
+		await _shot("sweden_europe", 4)
+		await _back(screen, 1)
+
+	func _transfers(screen: LeagueScreen, season: LeagueSeason) -> void:
+		season.save.set_date("2026-07-10")
+		screen.refresh()
+		await _frames(3)
+		screen.click("nav:transfers")
+		await _frames(4)
+		var hub := LeagueMarketView.hub(screen)
+		print("WINDOWS day=%s SWE=%s" % [str(hub.get("date", "")),
+			str(CupHosting.venue_for("SVC", "F"))])
+		for raw in hub.get("windows", []):
+			var row: Dictionary = raw
+			if str(row.get("country", "")) == "SWE":
+				print("WINDOW SWE %s" % str(row))
+		await _shot("sweden_transfers", 4)
+		await _back(screen, 1)
+
+	func _finish(season: LeagueSeason) -> void:
+		for row in PLDatabase.rows("SELECT id, home_club_id FROM league_fixture "
+				+ "WHERE status <> 'played' ORDER BY id;"):
+			var id := str(row["id"])
+			var key := abs(hash(id + str(row.get("home_club_id", ""))))
+			PLDatabase.execute("UPDATE league_fixture SET status = 'played', home_goals = ?, "
+				+ "away_goals = ? WHERE id = ?;", [key % 4, (key % 5) % 3, id])
+		season.record.standings.recompute()
+		season.save.set_status("complete")
+		season.save.reload()
+
+	func _podium(screen: LeagueScreen, season: LeagueSeason) -> void:
+		league.show_season(season, true)
+		await _frames(8)
+		var summary := season.summary()
+		var brackets: Dictionary = summary.get("playoffs", {})
+		print("PODIUM status=%s mode=%s brackets=%s max_scroll=%.0f" % [
+			str(season.state().get("status", "")), str(screen.mode),
+			str(brackets.keys()), screen.body.max_scroll()])
+		await _shot("sweden_podium", 6)
+		await _scroll_to_needle(screen, "PRELIMINARY ROUND", 0)
+		await _shot("sweden_podium_playoff", 6)
+		await _touch(true)
+		await _scroll_to_needle(screen, "PRELIMINARY ROUND", 0)
+		await _shot("sweden_phone_podium", 6)
+		await _touch(false)
+
+	func _scroll_to_needle(screen: LeagueScreen, needle: String, index: int) -> bool:
+		var matches: Array = []
+		if screen.body.content_layer != null:
+			_labels_under(screen.body.content_layer, needle, matches)
+		if matches.is_empty():
+			print("SCROLL skip %s (no label)" % needle)
+			return false
+		var node: Node = matches[clampi(index, 0, matches.size() - 1)]
+		var y := _offset_y(node, screen.body.content_layer)
+		screen.body.scroll_to(maxf(y - LeagueChrome.HEADER - 40.0, 0.0))
+		await _frames(3)
+		return true
+
+	func _labels_under(node: Node, needle: String, out: Array) -> void:
+		if node is Label and str((node as Label).text).contains(needle):
+			out.append(node)
+		for child in node.get_children():
+			_labels_under(child, needle, out)
+
+	func _offset_y(node: Node, root: Node) -> float:
+		var y := 0.0
+		var current := node
+		while current != null and current != root:
+			if current is Control:
+				y += (current as Control).position.y
+			current = current.get_parent()
+		return y
+
+	func _wiki(page: String, page_id: String, needle: String, shot_name: String) -> void:
+		scene.wiki_host.open_page_over_league(page, page_id)
+		await _frames(5)
+		var screen = scene.wiki_host.screen
+		if screen != null and screen.body != null:
+			screen.body.touch = screen.touch
+			for row in screen.body.rows():
+				if str(row.get("k", "")) != "section" or str(row.get("text", "")) != needle:
+					continue
+				var rect: Rect2 = row.get("rect", Rect2())
+				screen.body.scroll_to(maxf(rect.position.y - 60.0, 0.0))
+				break
+		await _frames(3)
+		await _shot(shot_name, 4)
+		scene.wiki_host.close()
+		await _frames(2)
+
+	func _touch(on: bool) -> void:
+		var vp: Vector2 = scene.get_viewport().get_visible_rect().size
+		scene.touch = on
+		scene.dev.ui_scale = maxf(vp.y / 411.0, 1.0) if on else 0.0
+		scene._sync_overlay_scale()
+		await _frames(2)
+		var host: LeagueHost = scene.menus.league
+		if host.screen != null and host.screen.is_open():
+			host.sync(Transform2D.IDENTITY.scaled(Vector2(scene.chrome_scale, scene.chrome_scale)),
+				scene.chrome_scale, scene.touch)
+			host.screen.refresh()
+		await _frames(2)
+
+	func _back(screen: LeagueScreen, times: int) -> void:
+		for _i in range(times):
+			screen.click("back")
+			LeagueBusy.tick(screen)
+			await _frames(2)
+
+	func _short_name(competition_id: String) -> String:
+		return str(PLDatabase.row(
+			"SELECT short_name FROM competition WHERE id = ?;", [competition_id])
+			.get("short_name", ""))
+
+	func _print_table(screen: LeagueScreen, season: LeagueSeason, competition_id: String) -> void:
+		var rules := season.save.rules_for(competition_id)
+		var bands := LeagueTableChrome.bands_for(rules, competition_id)
+		print("TABLE tab=%s bands=%s labels=%s switcher=%s" % [
+			str(screen.sheets.book.table.league_tab), str(bands),
+			str(LeagueTableChrome.labels_for(bands, true, competition_id)),
+			LeagueChromePicker.competition_code(
+				{"id": competition_id, "short_name": _short_name(competition_id)})])
+
+	func _print_rules(screen: LeagueScreen, target: String) -> void:
+		var described: Dictionary = CompetitionProjectionRules.describe(screen.season, target)
+		print("RULES target=%s/%s chain=%s notes=%s" % [
+			str(screen.state.rules.get("target", "")), target,
+			str(described.get("tiebreakers", [])), str(described.get("special", []))])
+
+	func _print_cups(season: LeagueSeason) -> void:
+		var cups := LeagueCupActive.ids(season.save)
+		print("CUPS %s" % str(cups))
+		for cup in cups:
+			var stages: Array = []
+			for row in LeagueCup.rounds(str(cup)):
+				stages.append(str((row as Dictionary).get("id", "")))
+			print("CUP %s rounds=%s" % [str(cup), ", ".join(PackedStringArray(stages))])

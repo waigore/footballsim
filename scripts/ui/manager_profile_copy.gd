@@ -37,6 +37,33 @@ const SLIDER_ENDS := {
 	"risk": ["Safe", "Bold"],
 	"sub_style": ["Late", "Early"],
 }
+const TAGS := {
+	"reactive": ["Very Calm", "Calm", "Balanced", "Reactive", "Instant"],
+	"stubborn": ["Flexible", "Open", "Balanced", "Stubborn", "Rigid"],
+	"risk": ["Very Safe", "Safe", "Balanced", "Bold", "All-Out"],
+	"patience": ["Quick", "Active", "Balanced", "Patient", "Very Patient"],
+	"sub_style": ["Very Late", "Late", "Balanced", "Early", "Proactive"],
+}
+
+
+static func band(value: float) -> int:
+	var at := clampf(value, 0.0, 1.0)
+	if at < 0.20:
+		return 0
+	if at < 0.40:
+		return 1
+	if at < 0.60:
+		return 2
+	if at < 0.80:
+		return 3
+	return 4
+
+
+static func tag(key: String, value: float) -> String:
+	var tags: Array = TAGS.get(key, [])
+	if tags.size() != 5:
+		return ""
+	return str(tags[band(value)])
 
 
 static func explain(key: String) -> String:

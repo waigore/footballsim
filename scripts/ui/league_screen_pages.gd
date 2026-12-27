@@ -101,9 +101,13 @@ func open_save(slug: String) -> void:
 	LeagueSaveDoors.open_save(screen, slug)
 
 
-func bottom_bar(items: Array) -> float:
+func bottom_bar(items: Array, view: Dictionary = {}, vp: Vector2 = Vector2.ZERO) -> float:
 	if screen.mode == LeagueScreen.MODE_TABLE or screen.mode == LeagueScreen.MODE_PODIUM:
-		return LeagueChrome.BAR_H
+		var bar := LeagueChrome.BAR_H
+		if screen.mode == LeagueScreen.MODE_TABLE:
+			bar = maxf(bar, LeagueTableChrome.notice_reserve(str(view.get("notice", "")),
+				UiTheme.medium(), vp))
+		return bar
 	return 0.0
 
 
@@ -145,7 +149,8 @@ func refresh() -> void:
 		if str(item.get("id", "")) == "back":
 			item["disabled"] = not can_back
 	LeagueBusy.mark(screen, items)
-	var content: Array = screen.body.set_sheet(items, vp, screen.mode != screen._last_mode, bottom_bar(items))
+	var content: Array = screen.body.set_sheet(items, vp, screen.mode != screen._last_mode,
+		bottom_bar(items, view, vp))
 	screen.body.cue = pose.cue()
 	screen.body.layout_cue()
 	var fonts: Dictionary = UiChrome.fonts()

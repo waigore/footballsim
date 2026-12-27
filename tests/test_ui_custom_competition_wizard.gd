@@ -130,11 +130,14 @@ func test_new_opens_a_valid_blank_league_with_seven_steps() -> void:
 	assert_eq(draft.step_name(), "Link", "Right did not advance")
 	_tap("step:6")
 	assert_false(shell.comp_wizard.form.doors.has("save"), "the review kept the duplicate SAVE COMPETITION")
-	assert_eq(shell.comp_wizard._next.text, "SAVE COMPETITION",
-		"the review footer is not SAVE COMPETITION")
-	assert_false(shell.comp_wizard._next.disabled, "the review footer save is disabled")
+	assert_false(shell.comp_wizard._next.visible, "the review footer is still visible")
+	assert_eq(shell.comp_wizard._next.text, "NEXT STEP  ›",
+		"the hidden review footer was relabelled")
+	assert_true(shell.comp_wizard._save.visible, "the header save is hidden")
+	assert_false(shell.comp_wizard._save.disabled, "the header save is disabled")
+	assert_eq(shell.comp_wizard._save.text, "SAVE COMPETITION", "wrong header save text")
 	assert_true(_labels().contains("CHECKLIST"), "the review has no checklist")
-	_tap("save_foot")
+	_tap("save")
 	assert_false(draft.dirty(), "save left the draft dirty")
 	assert_eq(shell.screen, AppShell.SCREEN_COMPETITIONS, "save did not return to the list")
 	assert_eq(shell.comps.banner_text, "✓ Saved \"New Competition\"", "no saved banner")
@@ -590,7 +593,7 @@ func test_save_returns_to_list_with_confirmation_banner_that_dismisses() -> void
 		CustomClubStore.write(club)
 		_edit()
 		_go("Review")
-		_tap("save_foot")
+		_tap("save")
 		assert_eq(shell.screen, AppShell.SCREEN_COMPETITIONS,
 			"save did not return to the list at %s" % item[0])
 		var screen := shell.comps
@@ -704,8 +707,10 @@ func test_save_write_failure_keeps_editor_and_shows_error_until_edit_or_step_cha
 			"the stale error row stayed at %s" % item[0])
 		_go("Review")
 		CustomCompetitionStore.dir = blocked
-		_tap("save_foot")
+		_tap("save")
 		CustomCompetitionStore.dir = folder
+		assert_false(shell.comp_wizard._next.visible,
+			"review footer reappeared on write failure at %s" % item[0])
 		assert_true(draft.save_error.begins_with("Could not save: "),
 			"review write failure left no error at %s" % item[0])
 		assert_eq(shell.comp_wizard._status.text, draft.save_error,
@@ -722,7 +727,7 @@ func test_save_write_failure_keeps_editor_and_shows_error_until_edit_or_step_cha
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(blocked))
 
 
-func test_review_footer_is_the_primary_save_and_disables_on_errors() -> void:
+func test_review_keeps_only_top_right_save_and_hides_inert_footer() -> void:
 	for item in [[DESK, false], [Vector2(913, 411), true], [Vector2(411, 914), true],
 			[Vector2(400, 820), true]]:
 		shell.touch = bool(item[1])
@@ -732,41 +737,160 @@ func test_review_footer_is_the_primary_save_and_disables_on_errors() -> void:
 		TestScratch.clear(clubs_folder)
 		CustomClubStore.write(club)
 		var draft := _edit()
+		assert_true(shell.comp_wizard._next.visible, "first step footer hidden at %s" % item[0])
+		assert_false(shell.comp_wizard._next.disabled,
+			"first step footer disabled at %s" % item[0])
 		assert_eq(shell.comp_wizard._next.text, "NEXT STEP  ›",
 			"first step footer at %s" % item[0])
-		_go("Review")
-		assert_eq(shell.comp_wizard._next.text, "SAVE COMPETITION",
-			"review footer text at %s" % item[0])
-		assert_false(shell.comp_wizard._next.disabled,
-			"review footer disabled at %s" % item[0])
-		assert_eq(shell.comp_wizard.button_at(shell.comp_wizard._next.get_global_rect().get_center()),
-			"save_foot", "review footer is not the save action at %s" % item[0])
+		assert_eq(shell.comp_wizard.button_at(
+			shell.comp_wizard._next.get_global_rect().get_center()),
+			"next", "first step footer hit at %s" % item[0])
+		assert_true(shell.comp_wizard._prev.disabled, "first step prev enabled at %s" % item[0])
+		assert_true(shell.comp_wizard._save.visible,
+			"first step header save hidden at %s" % item[0])
+		assert_eq(shell.comp_wizard._save.text, "SAVE COMPETITION",
+			"first step header save text at %s" % item[0])
+		var last := draft.steps().size() - 1
+		_flow().press("step:%d" % (last - 1))
+		var prev_rect: Rect2 = shell.comp_wizard._prev.get_global_rect()
+		var next_rect: Rect2 = shell.comp_wizard._next.get_global_rect()
+		shell.comp_wizard.set_mouse(next_rect.get_center())
+		assert_true(shell.comp_wizard._next.hover,
+			"step before review did not hover at %s" % item[0])
+		_tap("next")
+		assert_eq(draft.step, last, "next did not reach review at %s" % item[0])
+		assert_true(shell.comp_wizard._save.visible, "review header save hidden at %s" % item[0])
+		assert_false(shell.comp_wizard._save.disabled,
+			"review header save disabled at %s" % item[0])
+		assert_almost_eq(shell.comp_wizard._save.modulate.a, 1.0, 0.001,
+			"review header save dimmed at %s" % item[0])
+		assert_eq(shell.comp_wizard._save.text, "SAVE COMPETITION",
+			"review header save text at %s" % item[0])
+		assert_false(shell.comp_wizard._next.visible,
+			"review footer stayed visible at %s" % item[0])
+		assert_eq(shell.comp_wizard._next.text, "NEXT STEP  ›",
+			"review footer was relabelled at %s" % item[0])
+		assert_false(shell.comp_wizard._next.hover,
+			"review footer kept hover at %s" % item[0])
+		assert_true(shell.comp_wizard._prev.visible, "review prev hidden at %s" % item[0])
+		assert_false(shell.comp_wizard._prev.disabled, "review prev disabled at %s" % item[0])
+		assert_eq(shell.comp_wizard._prev.get_global_rect(), prev_rect,
+			"review prev moved or resized at %s" % item[0])
+		for probe in [next_rect.get_center(), next_rect.position + Vector2(2.0, 2.0),
+				next_rect.end - Vector2(2.0, 2.0)]:
+			var hit := shell.comp_wizard.button_at(probe)
+			assert_ne(hit, "next", "hidden review footer hit as next at %s" % item[0])
+			assert_ne(hit, "save_foot", "hidden review footer hit as save_foot at %s" % item[0])
+		var has_save := false
+		var has_prev := false
+		for entry in shell.comp_wizard.all_doors():
+			var door_id := str(entry["id"])
+			assert_ne(entry["node"], shell.comp_wizard._next,
+				"hidden review footer stayed in all_doors at %s" % item[0])
+			assert_ne(door_id, "next", "next stayed in all_doors on review at %s" % item[0])
+			assert_ne(door_id, "save_foot", "save_foot in all_doors on review at %s" % item[0])
+			if door_id == "save" and entry["node"] == shell.comp_wizard._save:
+				has_save = true
+			if door_id == "prev" and entry["node"] == shell.comp_wizard._prev:
+				has_prev = true
+		assert_true(has_save, "header save missing from all_doors at %s" % item[0])
+		assert_true(has_prev, "prev missing from all_doors at %s" % item[0])
+		shell.comp_wizard.set_mouse(next_rect.get_center())
+		assert_false(shell.comp_wizard._next.hover,
+			"hidden review footer hovered at %s" % item[0])
+		assert_false(_flow().press("save_foot"),
+			"save_foot alias still worked at %s" % item[0])
+		assert_eq(shell.screen, AppShell.SCREEN_COMP_EDIT,
+			"save_foot left the editor at %s" % item[0])
 		var row_save := false
 		for raw in shell.comp_wizard.form.rows:
 			if str((raw as Dictionary).get("id", "")) == "save":
 				row_save = true
 		assert_false(row_save, "the review still has an in-form save row")
+		_key(KEY_RIGHT)
+		assert_eq(draft.step, last, "Right arrow moved past review at %s" % item[0])
+		assert_eq(shell.screen, AppShell.SCREEN_COMP_EDIT,
+			"Right arrow on review left the editor at %s" % item[0])
+		assert_false(shell.comp_wizard._next.visible,
+			"Right arrow showed review footer at %s" % item[0])
 		draft.write("identity/code", "")
 		_flow().refresh()
-		assert_true(shell.comp_wizard._next.disabled,
-			"review footer stayed live with errors at %s" % item[0])
 		assert_true(shell.comp_wizard._save.disabled,
 			"header save stayed live with errors at %s" % item[0])
-		assert_eq(shell.comp_wizard.button_at(shell.comp_wizard._next.get_global_rect().get_center()),
-			"", "a disabled review footer still hit at %s" % item[0])
+		assert_almost_eq(shell.comp_wizard._save.modulate.a, 0.45, 0.001,
+			"header save was not dimmed with errors at %s" % item[0])
+		assert_false(shell.comp_wizard._next.visible,
+			"review footer appeared with errors at %s" % item[0])
 		for entry in shell.comp_wizard.all_doors():
-			assert_ne(str(entry["id"]), "save_foot", "disabled review footer stayed a door")
+			var door_id := str(entry["id"])
+			assert_ne(door_id, "save", "disabled header save stayed in all_doors")
+			assert_ne(door_id, "next", "hidden footer stayed in all_doors with errors")
+			assert_ne(door_id, "save_foot", "save_foot appeared in all_doors with errors")
 		draft.write("identity/code", str(example["identity"]["code"]))
 		_flow().refresh()
+		assert_false(shell.comp_wizard._save.disabled,
+			"header save stayed disabled after fixing at %s" % item[0])
+		assert_almost_eq(shell.comp_wizard._save.modulate.a, 1.0, 0.001,
+			"header save stayed dimmed after fixing at %s" % item[0])
+		assert_false(shell.comp_wizard._next.visible,
+			"review footer appeared after fixing at %s" % item[0])
+		_key(KEY_LEFT)
+		assert_eq(draft.step, last - 1, "Left arrow did not step back at %s" % item[0])
+		assert_true(shell.comp_wizard._next.visible,
+			"footer did not return on step before review at %s" % item[0])
 		assert_false(shell.comp_wizard._next.disabled,
-			"review footer stayed disabled after fixing at %s" % item[0])
-		var design: Vector2 = shell.design_vp()
-		var next_rect: Rect2 = shell.comp_wizard._next.get_global_rect()
-		assert_lte(next_rect.end.x, design.x + 0.5,
-			"review footer runs off the right at %s" % item[0])
-		var prev_rect: Rect2 = shell.comp_wizard._prev.get_global_rect()
-		assert_lte(prev_rect.end.x, next_rect.position.x + 0.5,
-			"footer doors overlap at %s" % item[0])
-		_tap("save_foot")
+			"footer stayed disabled on step before review at %s" % item[0])
+		assert_eq(shell.comp_wizard._next.text, "NEXT STEP  ›",
+			"step before review footer text at %s" % item[0])
+		assert_eq(shell.comp_wizard.button_at(
+			shell.comp_wizard._next.get_global_rect().get_center()),
+			"next", "step before review footer hit at %s" % item[0])
+		_tap("next")
+		_tap("save")
 		assert_eq(shell.screen, AppShell.SCREEN_COMPETITIONS,
-			"review footer did not save at %s" % item[0])
+			"header save did not return to list at %s" % item[0])
+		assert_true(shell.comps._banner.visible,
+			"header save showed no banner at %s" % item[0])
+		assert_eq(shell.comps.banner_text, "✓ Saved \"Border League\"",
+			"header save banner text at %s" % item[0])
+
+
+func test_review_hides_footer_for_every_competition_shape() -> void:
+	var cases := [
+		["open_league", "league", false, 7],
+		["closed_league", "league", true, 6],
+		["cup", "cup", false, 5],
+		["supercup", "supercup", false, 5],
+	]
+	for item in cases:
+		var label := str(item[0])
+		var kind := str(item[1])
+		var closed := bool(item[2])
+		var expected_steps := int(item[3])
+		var draft := _new()
+		if kind != "league":
+			_tap("act:kind=" + kind)
+		if closed:
+			_go("Format")
+			_tap("act:shape=closed")
+		assert_eq(draft.steps().size(), expected_steps, "%s step count" % label)
+		var last := expected_steps - 1
+		_flow().press("step:%d" % (last - 1))
+		assert_true(shell.comp_wizard._next.visible, "%s prev-to-review footer hidden" % label)
+		assert_false(shell.comp_wizard._next.disabled, "%s prev-to-review footer disabled" % label)
+		_tap("next")
+		assert_eq(draft.step, last, "%s did not reach review" % label)
+		assert_false(shell.comp_wizard._next.visible, "%s review footer stayed visible" % label)
+		assert_eq(shell.comp_wizard._next.text, "NEXT STEP  ›",
+			"%s review footer was relabelled" % label)
+		assert_true(shell.comp_wizard._save.visible, "%s header save hidden" % label)
+		assert_eq(shell.comp_wizard._save.text, "SAVE COMPETITION",
+			"%s header save text" % label)
+		for entry in shell.comp_wizard.all_doors():
+			assert_ne(entry["node"], shell.comp_wizard._next,
+				"%s review footer stayed in all_doors" % label)
+		var hit := shell.comp_wizard.button_at(
+			shell.comp_wizard._next.get_global_rect().get_center())
+		assert_ne(hit, "next", "%s hidden footer hit as next" % label)
+		assert_ne(hit, "save_foot", "%s hidden footer hit as save_foot" % label)
+		_flow().discard()

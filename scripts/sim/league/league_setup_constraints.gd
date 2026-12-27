@@ -21,6 +21,7 @@ const ID_COMPETITION := "C-SETUP-11"
 const ID_ISOLATION := "C-SETUP-12"
 const ID_DYNAMIC := "C-SETUP-13"
 const ID_COMPETITION_LOAD := "C-SETUP-14"
+const ID_PLAYER_GEN := "C-SETUP-15"
 
 static var assert_on_breach := false
 
@@ -44,6 +45,8 @@ static func scan(scope: String, ctx: Dictionary = {}) -> Dictionary:
 	found.append_array(LeagueSetupLoadScopes.load_cases(loads))
 	found.append_array(LeagueSetupCustomScopes.custom_competitions(
 		ctx.get("custom_competitions", []), ctx.get("custom_club_ids", {})))
+	found.append_array(LeagueSetupCustomScopes.single_player_gen(
+		ctx.get("single_player_gen", [])))
 	found.append_array(LeagueSetupLoadScopes.dynamic_cases(ctx))
 	found.append_array(LeagueSetupLoadScopes.save_isolation(ctx))
 	return _finish(scope, found)
@@ -56,7 +59,7 @@ static func registry_counts() -> Dictionary:
 static func checked_ids() -> Array:
 	return [ID_REGION, ID_FLOOR, ID_CUPS, ID_START, ID_CONTINENTAL, ID_CUSTOM,
 		ID_STATURE, ID_PLACEMENT, ID_EXCISION, ID_LOAD, ID_COMPETITION, ID_ISOLATION, ID_DYNAMIC,
-		ID_COMPETITION_LOAD]
+		ID_COMPETITION_LOAD, ID_PLAYER_GEN]
 
 
 static func _finish(scope: String, found: Array) -> Dictionary:
