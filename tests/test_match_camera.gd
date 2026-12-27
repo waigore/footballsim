@@ -272,6 +272,28 @@ func test_manual_pan_enters_free_and_recenter_returns_to_the_anchor() -> void:
 		assert_eq(full_cam.mode, "full", "free from full did not recenter to full")
 
 
+func test_a_zoomed_phone_full_pitch_toggles_to_follow_while_desktop_recenters() -> void:
+	var phone := _camera(Vector2(493.0, 1096.0), true)
+	var phone_cam: MatchCamera = phone["camera"]
+	phone_cam.set_mode("full")
+	phone_cam.zoom_by(1.5)
+	phone_cam.toggle_or_recenter()
+	assert_eq(phone_cam.mode, "follow",
+		"a zoomed phone full pitch pill offered FOLLOW but stayed in full pitch")
+	assert_almost_eq(phone_cam.user_zoom, 1.0, 0.0001,
+		"the phone FOLLOW switch carried the manual zoom")
+	var desk := _camera(Vector2(1600.0, 900.0))
+	var desk_cam: MatchCamera = desk["camera"]
+	desk_cam.set_mode("full")
+	desk_cam.zoom_by(1.5)
+	desk_cam.toggle_or_recenter()
+	assert_eq(desk_cam.mode, "full", "a zoomed desktop full pitch left full pitch instead of recentering")
+	assert_almost_eq(desk_cam.user_zoom, 1.0, 0.0001,
+		"desktop recenter kept the manual zoom")
+	desk_cam.toggle_or_recenter()
+	assert_eq(desk_cam.mode, "follow", "desktop full at default framing did not enter follow")
+
+
 func test_camera_pill_labels_name_the_next_action() -> void:
 	var built := _camera(Vector2(1600.0, 900.0))
 	var cam: MatchCamera = built["camera"]

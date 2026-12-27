@@ -23,9 +23,10 @@ func _init(panel: Color) -> void:
 func paint(c: CanvasItem, vp: Vector2, tokens: HudPlayerCardInk, p: Object,
 		team: Dictionary, attrs: Array, sheet_cells: Array, stat_rows: Array,
 		f_bold: Font, f_med: Font) -> int:
-	var w := HudPlayerCardGeometry.W
-	var h := HudPlayerCardGeometry.H
-	var x: float = vp.x - 12.0 - w
+	var box := HudPlayerCardGeometry.rect_for(vp)
+	var w := box.size.x
+	var h := box.size.y
+	var x: float = box.position.x
 	var y := HudPlayerCardGeometry.TOP
 	c.draw_style_box(_bg, Rect2(x, y, w, h))
 	tokens.header(c, x, y, w, false, p, team, f_bold, f_med)

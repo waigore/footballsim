@@ -338,6 +338,22 @@ func test_the_camera_pill_is_always_on_for_a_phone() -> void:
 		if str(b["id"]) == "camera":
 			hint = str(b["hint"])
 	assert_eq(hint, "", "the phone camera pill printed a key hint")
+	game.camera.touch = true
+	game.camera.compact = HudLayout.is_compact(vp)
+	game.camera.zoom_by(1.2)
+	await _draw()
+	assert_eq(_door_label("camera"), "FOLLOW",
+		"a zoomed phone full pitch stopped offering follow")
+	_tap(pill.get_center())
+	assert_eq(game.camera.mode, "follow",
+		"the zoomed phone FOLLOW pill stayed in full pitch")
+	assert_almost_eq(game.camera.user_zoom, 1.0, 0.0001,
+		"the zoomed phone FOLLOW pill kept the manual zoom")
+	game.camera.set_mode("full")
+	game.camera.touch = false
+	game.camera.compact = false
+	await _draw()
+	assert_eq(_door("camera"), pill, "the phone camera pill moved after recentering")
 	game.hud.set_hud_visible(false, true)
 	await _draw()
 	assert_eq(_door("camera"), pill, "the phone camera pill vanished with the hidden HUD")

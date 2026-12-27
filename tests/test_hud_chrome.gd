@@ -2430,10 +2430,10 @@ func test_the_camera_pill_clears_every_band_and_panel() -> void:
 					"the camera pill covers the manager card slot at %s" % vp)
 				assert_false(pill.intersects(HudDugout.rect(vp, touch)),
 					"the camera pill covers the dugout at %s" % vp)
-				var card: Rect2 = HudPlayerCardGeometry.rect_for(vp)
-				if card.size.x > 0.0:
-					assert_false(pill.intersects(card),
-						"the camera pill covers the focused card at %s" % vp)
+			var card: Rect2 = HudPlayerCardGeometry.rect_for(vp)
+			if card.size.x > 0.0:
+				assert_false(pill.intersects(card),
+					"the camera pill covers the focused card at %s" % vp)
 
 
 func test_the_debug_badge_never_shares_a_rect_with_the_camera_pill() -> void:
@@ -2449,6 +2449,41 @@ func test_the_debug_badge_never_shares_a_rect_with_the_camera_pill() -> void:
 				.has_point(badge_rect.get_center()),
 				"the debug badge left the bottom band at %s" % vp)
 	badge.free()
+
+
+func test_the_focused_card_only_claims_the_pitch_while_it_has_focus() -> void:
+	var eng := MatchEngine.new(2727)
+	var hud := _hud(eng)
+	hud.ui_scale = 1.0
+	hud.game.focus_id = -1
+	var card: Rect2 = HudPlayerCardGeometry.rect_for(hud.design_vp())
+	assert_gt(card.size.x, 0.0, "the fixture lost its card box")
+	assert_false(hud.chrome_claims(card.get_center()),
+		"an unfocused player card blocked the pitch")
+	hud.game.focus_id = eng.players[2].id
+	assert_true(hud.chrome_claims(card.get_center()),
+		"a focused player card stopped claiming its own area")
+	hud.set_hud_visible(false, true)
+	assert_false(hud.chrome_claims(card.get_center()),
+		"a hidden player card blocked the pitch")
+	hud.queue_free()
+
+
+func test_the_desktop_focused_card_clears_the_camera_pill() -> void:
+	for vp in SIZES:
+		var card: Rect2 = HudPlayerCardGeometry.rect_for(vp)
+		var pill: Rect2 = HudLayout.camera_pill_rect(vp, false)
+		assert_false(pill.intersects(card),
+			"the camera pill covers the desktop focused card at %s" % vp)
+		assert_lte(card.end.x, vp.x, "the desktop focused card ran off the right edge at %s" % vp)
+		assert_true(card.encloses(HudPlayerCardGeometry.stats_door(vp)),
+			"the desktop stats door left the focused card at %s" % vp)
+		assert_true(card.encloses(HudPlayerCardGeometry.profile_rect(vp)),
+			"the desktop profile door left the focused card at %s" % vp)
+	var wide: Vector2 = Vector2(1280.0, 720.0)
+	assert_eq(HudPlayerCardGeometry.rect_for(wide),
+		Rect2(854.0, 198.0, 286.0, 452.0),
+		"the 1280x720 card did not clamp its right edge to the camera pill")
 
 
 func test_the_camera_pill_sits_at_the_accepted_anchors() -> void:
