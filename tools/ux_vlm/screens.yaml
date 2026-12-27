@@ -130,6 +130,8 @@ screens:
   - scripts/ui/custom_club_form_parts.gd
   - scripts/ui/custom_club_form_rows.gd
   - scripts/ui/colour_picker_panel.gd
+  - scripts/ui/colour_picker_layout.gd
+  - scripts/ui/colour_picker_actions.gd
   - scripts/ui/custom_club_date_picker.gd
   - scripts/ui/custom_club_date_picker_layout.gd
   - scripts/ui/custom_club_date_picker_actions.gd
@@ -186,6 +188,8 @@ screens:
   - scripts/ui/custom_club_form_parts.gd
   - scripts/ui/custom_club_form_rows.gd
   - scripts/ui/colour_picker_panel.gd
+  - scripts/ui/colour_picker_layout.gd
+  - scripts/ui/colour_picker_actions.gd
   - scripts/ui/compact_door_button.gd
   - scripts/ui/custom_club_steps.gd
   - scripts/ui/custom_club_step_pages.gd

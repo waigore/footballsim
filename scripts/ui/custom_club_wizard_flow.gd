@@ -106,7 +106,7 @@ func save() -> bool:
 	if draft.date_open:
 		CustomClubDatePickerActions.commit_year(draft)
 		CustomClubDatePickerActions.close(draft)
-	ColourPickerPanel.close(draft)
+	ColourPickerActions.close(draft)
 	draft.focus = ""
 	draft.nation_open = ""
 	draft.nation_query = ""
@@ -134,7 +134,7 @@ func leave() -> void:
 	if draft.date_open:
 		CustomClubDatePickerActions.commit_year(draft)
 		CustomClubDatePickerActions.close(draft)
-	ColourPickerPanel.close(draft)
+	ColourPickerActions.close(draft)
 	draft.focus = ""
 	draft.nation_open = ""
 	draft.nation_query = ""
