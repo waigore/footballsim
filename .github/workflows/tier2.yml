@@ -118,6 +118,7 @@ jobs:
           path: |
             .gd-tools/coverage/coverage.json
             .gd-tools/coverage/plan.json
+            .gd-tools/results-${{ matrix.shard }}.xml
           if-no-files-found: error
           retention-days: 7
 
