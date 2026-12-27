@@ -184,10 +184,6 @@ static func summary(club: Dictionary, valid: Variant = null) -> Dictionary:
 	}
 
 
-static func club_summary(club: Dictionary) -> Dictionary:
-	return summary(club)
-
-
 static func players_list(club: Dictionary) -> Array:
 	var out: Array = []
 	var players: Array = club.get("players", []) if club.get("players") is Array else []
