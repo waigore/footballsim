@@ -264,3 +264,26 @@ func test_the_ffp_clear_answers_its_own_sheet() -> void:
 	assert_false(clear.is_open(), "confirming left the FFP clear open")
 	assert_eq(host.refreshes, 2, "the clear did not refresh its host twice")
 	host.queue_free()
+
+
+func test_a_selectable_card_puts_its_club_door_beside_it() -> void:
+	var lane := MarketCardSplit.card_club(24.0, 360.0 - 24.0, 0.0, 56.0, "ENG-ARS1")
+	var card: Rect2 = lane["card"]
+	var club: Rect2 = lane["club"]
+	assert_true(bool(lane["button"]), "a known club lost its door")
+	assert_eq(club.position.x - card.end.x, 4.0, "the CLUB button is not 4 units from the card")
+	assert_gte(club.size.x, 44.0, "the CLUB button is narrower than 44")
+	assert_almost_eq(club.end.x, 360.0 - 24.0, 0.01, "the card and button do not fill the lane")
+	assert_almost_eq(club.size.y, card.size.y, 0.01, "the CLUB button is not the card height")
+	var item := MarketCardSplit.club_item("ENG-ARS1", club)
+	assert_eq(str(item["id"]), "club:ENG-ARS1", "the CLUB button lost its club door")
+	assert_eq(str(item["label"]), "CLUB", "the CLUB button lost its label")
+	var plain := MarketCardSplit.card_club(24.0, 360.0 - 24.0, 0.0, 56.0, "")
+	assert_false(bool(plain["button"]), "an unknown club grew a CLUB button")
+	assert_almost_eq((plain["card"] as Rect2).size.x, 360.0 - 48.0, 0.01,
+		"a card with no club did not take the full lane")
+	var wide := MarketCardSplit.card_club(24.0, 1600.0 - 24.0, 0.0, 56.0, "ENG-ARS1", 460.0)
+	assert_almost_eq((wide["card"] as Rect2).size.x, 460.0, 0.01,
+		"a wide bid card lost its fee width")
+	assert_almost_eq((wide["club"] as Rect2).position.x, 24.0 + 460.0 + 4.0, 0.01,
+		"the CLUB button did not follow the wide card")

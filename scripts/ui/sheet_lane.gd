@@ -7,10 +7,16 @@ const CAPTION_H := 20.0
 const NOTE_H := 22.0
 const SPACED := 4.0
 
+
 var vp: Vector2
 var y: float
 var row_h: float
 var gap: float
+
+
+static func line_h(design_h: float, after: float, font: Font, size: int) -> float:
+	var step := maxf(design_h + after, ChromeRhythm.box_h(font, size) + ChromeRhythm.CLEAR)
+	return maxf(step - after, 0.0)
 
 
 func _init(viewport: Vector2, top: float, height: float, row_gap: float = 6.0) -> void:
@@ -46,14 +52,16 @@ func row(items: Array, item: Dictionary, h: float = -1.0, after: float = -1.0) -
 
 func caption(items: Array, label: String, h: float = CAPTION_H,
 		after: float = SPACED) -> Rect2:
-	var box := rect(h)
+	var height := line_h(h, after, UiTheme.bold(), MarketBoardChrome.CAPTION_SIZE)
+	var box := rect(height)
 	items.append({"id": "", "kind": "caption", "label": label, "rect": box})
-	y += h + after
+	y += height + after
 	return box
 
 
 func note(items: Array, label: String, h: float = NOTE_H, after: float = SPACED) -> Rect2:
-	var box := rect(h)
+	var height := line_h(h, after, UiTheme.medium(), MarketBoardChrome.NOTE_TEXT_SIZE)
+	var box := rect(height)
 	items.append({"id": "", "kind": "note", "label": label, "rect": box})
-	y += h + after
+	y += height + after
 	return box

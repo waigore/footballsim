@@ -94,8 +94,22 @@ static func clear(screen: Object) -> void:
 	screen.refresh()
 
 
-static func pick(screen: Object, bid_id: String) -> void:
+static func live_bid(screen: Object, bid_id: String) -> Dictionary:
 	if bid_id == "":
+		return {}
+	var war_id := str(screen.war_id)
+	var war := MarketWars.load_war(war_id)
+	if war.is_empty() or str(war.get("state", "")) != MarketWars.OPEN:
+		return {}
+	for row in MarketWars.bids(war_id):
+		var bid: Dictionary = row
+		if str(bid.get("id", "")) == bid_id and str(bid.get("state", "")) == MarketWars.ACTIVE:
+			return bid
+	return {}
+
+
+static func pick(screen: Object, bid_id: String) -> void:
+	if bid_id == "" or live_bid(screen, bid_id).is_empty():
 		return
 	screen.state.war_pick = "" if str(screen.state.war_pick) == bid_id else bid_id
 	screen.state.market_menu = ""
@@ -124,7 +138,7 @@ static func ask_copy(screen: Object, verb: String) -> Dictionary:
 	match verb:
 		"forcewar":
 			var bid := str(screen.state.war_pick)
-			if bid == "":
+			if bid == "" or live_bid(screen, bid).is_empty():
 				return {}
 			var war := LeagueMarketWarView.war(screen)
 			var row := bid_of(war, bid)

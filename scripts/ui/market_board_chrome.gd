@@ -7,6 +7,9 @@ const PAD_Y := 8.0
 const NAME_SIZE := 13
 const VALUE_SIZE := 15
 const NOTE_SIZE := 9
+const CAPTION_SIZE := 10
+const NOTE_TEXT_SIZE := 10
+const TITLE_SIZE := 16
 const ROUTE_SIZE := 13
 const METRICS_SIZE := 12
 const PACKAGE_CAPTION_SIZE := 10
@@ -76,18 +79,20 @@ static func text_at(label: Label, rect: Rect2, kind: String, item: Dictionary,
 	var ink: Color = UiTheme.color(&"soft")
 	var bold := false
 	if kind == "caption":
-		px = 10
+		px = CAPTION_SIZE
 		ink = UiTheme.color(&"dim")
 		bold = true
 	elif kind == "title":
-		px = 16
+		px = TITLE_SIZE
 		ink = UiTheme.color(&"gold")
 		bold = true
-	label.add_theme_font_override("font", UiTheme.bold() if bold else UiTheme.medium())
+	var font: Font = UiTheme.bold() if bold else UiTheme.medium()
+	label.add_theme_font_override("font", font)
 	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(px))
 	label.add_theme_color_override("font_color", ink)
 	label.visible = true
-	var base: float = 16.0 if kind == "title" else 14.0
+	var base: float = maxf(16.0 if kind == "title" else 14.0,
+		ChromeRhythm.ascent(font, px))
 	var flag: Texture2D = item.get("flag", null) as Texture2D
 	var lead: float = EntityLabel.flag_at(label.get_parent(), 0,
 		Vector2(rect.position.x, rect.position.y + base - float(px) * 1.15), float(px), flag)
@@ -162,7 +167,10 @@ static func card_at(card: Dictionary, rect: Rect2, item: Dictionary) -> void:
 	var width := 0
 	if lead:
 		fill = UiTheme.color(&"gold").darkened(0.74)
-	if lead or picked:
+	if picked and live:
+		edge = UiTheme.color(&"gold")
+		width = 2
+	elif lead:
 		edge = UiTheme.color(&"gold")
 		width = 1
 	if not live:

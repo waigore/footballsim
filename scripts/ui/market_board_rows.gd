@@ -100,7 +100,8 @@ static func _loan_spec(item: Dictionary) -> Dictionary:
 	var loan: Dictionary = item.get("row", {})
 	var left := "%s → %s" % [str(loan.get("player_name", "")), str(loan.get("loanee_name", ""))]
 	var right := "ENDS %s" % str(loan.get("end_date", ""))
-	var style := {"body": true, "right_inset": 132.0}
+	var style := {"body": true}
+	_apply_selected(style, item)
 	return {"left": left, "right": right, "style": style}
 
 
@@ -121,12 +122,24 @@ static func _bid_spec(item: Dictionary) -> Dictionary:
 	var right := MarketCurrency.format(int(bid.get("fee", 0)))
 	if lead:
 		right = "%s · HIGHEST" % right
-	var style := {"body": true, "right_ink": UiTheme.color(&"gold") if live \
+	var style := {"body": true, "left_ink": UiTheme.color(&"text") if live \
+		else UiTheme.color(&"dim"), "right_ink": UiTheme.color(&"gold") if live \
 		else UiTheme.color(&"dim"), "right_bold": true}
-	if bool(item.get("selected", false)):
-		style["edge"] = UiTheme.color(&"gold")
-		style["edge_width"] = 1
+	if not live:
+		var shown_state := str(bid.get("state", "")).to_upper()
+		if shown_state != "":
+			left = "%s · %s" % [left, shown_state]
+	else:
+		_apply_selected(style, item)
 	return {"left": left, "right": right, "style": style}
+
+
+static func _apply_selected(style: Dictionary, item: Dictionary) -> void:
+	if not bool(item.get("selected", false)):
+		return
+	style["fill"] = UiTheme.color(&"gold").darkened(0.74)
+	style["edge"] = UiTheme.color(&"gold")
+	style["edge_width"] = 2
 
 
 static func _term_spec(item: Dictionary) -> Dictionary:
