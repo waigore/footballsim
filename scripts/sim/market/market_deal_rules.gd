@@ -262,8 +262,7 @@ static func is_free_agent(deal: Dictionary) -> bool:
 static func club_row(club_id: String) -> Dictionary:
 	if club_id == "":
 		return {}
-	return PLDatabase.row("SELECT id, competition_id, country, stub FROM club WHERE id = ?;",
-		[club_id])
+	return PLRepository.shared().club_row(club_id)
 
 
 static func pass_with(note: String) -> Dictionary:

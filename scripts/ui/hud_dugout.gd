@@ -111,6 +111,10 @@ static func feed_rows(engine: MatchEngine) -> Array:
 	return out
 
 
+static func feed_row_color(index: int, primary: Color, muted: Color) -> Color:
+	return primary if index == 0 else muted
+
+
 func _compact_rows(engine: MatchEngine) -> Array:
 	var out: Array = []
 	for t in range(2):
@@ -192,7 +196,7 @@ func _draw_desktop(p: HudPaint, c: CanvasItem, vp: Vector2, font_bold: Font,
 	var y: float = feed_top + 20.0
 	for i in range(first, mini(first + capacity, rows.size())):
 		_text(p, c, Vector2(box.position.x + PAD, y), _clip(str(rows[i]), font_med,
-			box.size.x - 2.0 * PAD), TEXT_PX, ink if i == rows.size() - 1 else dim, font_med)
+			box.size.x - 2.0 * PAD), TEXT_PX, feed_row_color(i, ink, dim), font_med)
 		y += LINE_H
 	if rows.is_empty():
 		_text(p, c, Vector2(box.position.x + PAD, y), "No calls yet.", TEXT_PX, dim, font_med)
@@ -201,6 +205,7 @@ func _draw_desktop(p: HudPaint, c: CanvasItem, vp: Vector2, font_bold: Font,
 func _draw_compact(p: HudPaint, c: CanvasItem, vp: Vector2, font_bold: Font,
 		font_med: Font, engine: MatchEngine) -> void:
 	var rows: Array = _compact_rows(engine)
+	var feed_start: int = rows.size() - feed_rows(engine).size()
 	var capacity := _compact_capacity()
 	var first: int = clampi(scroll, 0, maxi(0, rows.size() - capacity))
 	var y: float = box.position.y + HEAD_H + 10.0
@@ -210,8 +215,11 @@ func _draw_compact(p: HudPaint, c: CanvasItem, vp: Vector2, font_bold: Font,
 			_text(p, c, Vector2(box.position.x + PAD, y), text.substr(8), HEAD_PX, gold,
 				font_bold)
 		else:
+			var row_color := ink
+			if i >= feed_start:
+				row_color = feed_row_color(i - feed_start, ink, dim)
 			_text(p, c, Vector2(box.position.x + PAD, y), _clip(text, font_med,
-				box.size.x - 2.0 * PAD), TEXT_PX, ink, font_med)
+				box.size.x - 2.0 * PAD), TEXT_PX, row_color, font_med)
 		y += LINE_H
 
 

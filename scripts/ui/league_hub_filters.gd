@@ -156,7 +156,7 @@ static func _short_label(item: Dictionary) -> String:
 	var row := PLRepository.shared().competition(str(item["comp"]))
 	if row.is_empty():
 		return str(item["comp"]).substr(0, 6)
-	return LeagueChromePicker.competition_chip_label(row, SHORT_W)
+	return LeagueCompetitionLabels.competition_chip_label(row, SHORT_W)
 
 
 static func _label_for(item: Dictionary) -> Dictionary:

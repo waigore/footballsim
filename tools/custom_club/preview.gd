@@ -3,233 +3,247 @@ extends RefCounted
 const U = preload("res://tools/custom_club/util.gd")
 
 
-static func target_clubs(competition_id: String) -> int:
-	var rules: Dictionary = LeagueRules.template(competition_id)
-	return int(rules.get("clubs", 20))
-
-
-static func capacity_range(competition_id: String) -> Array:
+static func competition_clubs(competition_id: String) -> int:
 	if PLDatabase.get_db() == null:
-		return [CustomClubSchema.MIN_CAPACITY, 100000]
+		return 20
 	var row := PLDatabase.row(
-		"SELECT MIN(capacity) AS lo, MAX(capacity) AS hi FROM club "
-		+ "WHERE stub = 0 AND competition_id = ?;", [competition_id])
+		"SELECT COUNT(*) AS n FROM club WHERE competition_id = ? AND stub = 0;",
+		[competition_id])
+	var value := int(row.get("n", 0))
+	return value if value > 0 else 20
+
+
+static func capacity_range() -> Array:
+	if PLDatabase.get_db() == null:
+		return [CustomClubSchema.MIN_CAPACITY, CustomClubSchema.MAX_CAPACITY]
+	var row := PLDatabase.row(
+		"SELECT MIN(capacity) AS lo, MAX(capacity) AS hi FROM club WHERE stub = 0;")
 	var low: Variant = row.get("lo")
 	var high: Variant = row.get("hi")
 	if low == null or high == null or int(low) <= 0 or int(high) <= 0:
-		row = PLDatabase.row(
-			"SELECT MIN(capacity) AS lo, MAX(capacity) AS hi FROM club WHERE stub = 0;")
-		low = row.get("lo")
-		high = row.get("hi")
-	if low == null or high == null or int(low) <= 0 or int(high) <= 0:
-		return [CustomClubSchema.MIN_CAPACITY, 100000]
+		return [CustomClubSchema.MIN_CAPACITY, CustomClubSchema.MAX_CAPACITY]
 	return [int(low), int(high)]
 
 
-static func file_entry(club: Dictionary) -> Dictionary:
-	return {"file": "%s.json" % str(club.get("id", "")), "doc": club}
-
-
-static func stature_case(club: Dictionary, competition_id: String, clubs: int,
-		result: Dictionary = {}) -> Dictionary:
-	var finance: Dictionary = result if not result.is_empty() \
-		else CustomClubStature.finances(club, competition_id, clubs, null)
-	return {"club": club, "competition_id": competition_id, "clubs": clubs,
-		"overrides": null, "result": finance,
-		"academy": CustomClubStature.academy(club)}
-
-
-static func constraint_ctx(club: Dictionary, competition_id: String, clubs: int,
-		result: Dictionary = {}) -> Dictionary:
-	return {"custom_clubs": [file_entry(club)],
-		"stature_cases": [stature_case(club, competition_id, clubs, result)]}
-
-
-static func build(options: Dictionary) -> Dictionary:
-	var path := U.draft_path(options)
-	var loaded := U.read_json(path)
-	if not bool(loaded["ok"]):
-		return {"ok": false, "verb": "preview", "error": str(loaded["error"]),
-			"draft": path}
-	var club: Dictionary = loaded["data"]
-	var competition_id := U.option(options, "competition", "PL").strip_edges()
-	if competition_id == "":
-		competition_id = "PL"
-	var clubs_read := U.int_option(options, "clubs", target_clubs(competition_id))
-	if not bool(clubs_read["ok"]):
-		return {"ok": false, "verb": "preview", "error": str(clubs_read["error"]),
-			"draft": path}
-	var clubs := int(clubs_read["value"])
+static func target_for(options: Dictionary) -> Dictionary:
+	var cid := U.option(options, "competition", "PL").strip_edges()
+	if cid == "":
+		cid = "PL"
+	if PLDatabase.get_db() == null:
+		return {"ok": false, "error": "the shipped seed could not be opened", "code": 1,
+			"competition_id": cid, "clubs": 0}
+	if PLDatabase.row("SELECT id FROM competition WHERE id = ?;", [cid]).is_empty():
+		return {"ok": false, "error": "competition '%s' not found" % cid, "code": 3,
+			"competition_id": cid, "clubs": 0}
+	var read := U.int_option(options, "clubs", competition_clubs(cid))
+	if not bool(read["ok"]):
+		return {"ok": false, "error": str(read["error"]), "code": 2, "competition_id": cid,
+			"clubs": 0}
+	var clubs := int(read["value"])
 	if clubs <= 0:
-		return {"ok": false, "verb": "preview",
-			"error": "--clubs must be a positive whole number", "draft": path}
-	var span := capacity_range(competition_id)
+		return {"ok": false, "error": "--clubs must be a positive whole number", "code": 2,
+			"competition_id": cid, "clubs": 0}
+	return {"ok": true, "error": "", "code": 0, "competition_id": cid, "clubs": clubs}
+
+
+static func run(options: Dictionary) -> Dictionary:
+	var draft := U.draft_arg(options, "preview")
+	if not bool(draft["ok"]):
+		return draft["outcome"]
+	var path := str(draft["path"])
+	var loaded := U.load_draft(path)
+	if not bool(loaded["ok"]):
+		return U.fail("preview", str(loaded["error"]), int(loaded["code"]))
+	var club: Dictionary = loaded["club"]
+	var target := target_for(options)
+	if not bool(target["ok"]):
+		return U.fail("preview", str(target["error"]), int(target["code"]))
+	var checked := CustomClubSchema.validate(club, str(club.get("id", "")))
+	if not bool(checked["ok"]):
+		return U.reply("preview", false, {"valid": false, "draft": U.globalize(path)},
+			(checked.get("errors", []) as Array).duplicate(), [], 1)
+	var fields := compute(club, str(target["competition_id"]), int(target["clubs"]))
+	fields["draft"] = U.globalize(path)
+	fields["valid"] = true
+	return U.reply("preview", true, fields)
+
+
+static func compute(club: Dictionary, competition_id: String, clubs: int) -> Dictionary:
+	var span := capacity_range()
 	var computed := CustomClubStature.finances(club, competition_id, clubs)
 	var envelope := CustomClubStature.envelope(competition_id, clubs, int(span[0]),
 		int(span[1]))
-	var in_envelope := {}
+	var within := {}
 	for raw_key in CustomClubSchema.FINANCE_KEYS:
 		var key := str(raw_key)
 		var bounds: Array = envelope.get(key, [0, 0])
 		var value := int(computed.get(key, 0))
-		in_envelope[key] = value >= int(bounds[0]) and value <= int(bounds[1])
-	var kits := _kits(club)
-	var players: Array = club.get("players", []) if club.get("players") is Array else []
-	var squad := U.squad_summary(players)
-	var formation := str((club.get("tactics", {}) as Dictionary).get("formation",
-		Formations.DEFAULT_FORMATION) if club.get("tactics") is Dictionary \
-		else Formations.DEFAULT_FORMATION)
-	var formation_groups := {"GK": 0, "DEF": 0, "MID": 0, "ATT": 0}
-	if Formations.is_catalogue(formation):
-		for job in Formations.jobs(formation):
-			var group := U.guess_role_group(str(job))
-			if formation_groups.has(group):
-				formation_groups[group] = int(formation_groups[group]) + 1
-	squad["formation"] = formation
-	squad["formation_groups"] = formation_groups
-	var wages := _wages(players, int(computed.get("wage_budget", 0)))
-	var academy := _academy(club, players)
+		within[key] = value >= int(bounds[0]) and value <= int(bounds[1])
+	var stadium: Dictionary = club.get("stadium", {}) if club.get("stadium") is Dictionary \
+		else {}
+	var capacity_used := int(stadium.get("capacity", 0)) \
+		if CustomClubSchema.whole(stadium.get("capacity")) else 0
+	var finances := {
+		"computed": computed,
+		"envelope": envelope,
+		"within_envelope": within,
+	}
+	var colours := _colours(club)
+	var squad := _squad(club, int(computed.get("wage_budget", 0)))
+	var academy := _academy(club)
 	var manager := _manager(club)
-	var schema_check := CustomClubSchema.validate(club, str(club.get("id", "")))
 	return {
-		"ok": true,
-		"verb": "preview",
-		"draft": path,
-		"valid": bool(schema_check["ok"]),
-		"club": U.club_summary(club),
 		"target": {"competition_id": competition_id, "clubs": clubs,
-			"capacity_range": span, "capacity_used": _stadium_capacity(club)},
-		"finances": {"computed": computed, "envelope": envelope,
-			"in_envelope": in_envelope,
-			"revenue_scale": CustomClubStature.revenue_scale(str(club.get("stature", "")))},
-		"kits": kits,
+			"capacity_range": span, "capacity_used": capacity_used},
+		"finances": finances,
+		"colours": colours,
 		"squad": squad,
-		"wages": wages,
 		"academy": academy,
 		"manager": manager,
 	}
 
 
-static func _stadium_capacity(club: Dictionary) -> int:
-	var stadium: Dictionary = club.get("stadium", {}) if club.get("stadium") is Dictionary \
-		else {}
-	return int(stadium.get("capacity", 0)) if CustomClubSchema.whole(stadium.get("capacity")) \
-		else 0
-
-
-static func kits_for(club: Dictionary) -> Dictionary:
-	return _kits(club)
-
-
-static func _kits(club: Dictionary) -> Dictionary:
-	var colours_raw: Dictionary = club.get("colours", {}) \
-		if club.get("colours") is Dictionary else {}
-	var primary := str(colours_raw.get("primary", "#c8102e"))
-	if not Color.html_is_valid(primary):
-		primary = "#c8102e"
-	var shorts := str(colours_raw.get("shorts", "#ffffff"))
-	if not Color.html_is_valid(shorts):
-		shorts = "#ffffff"
-	var keeper := str(colours_raw.get("gk", "#1f7a4c"))
-	if not Color.html_is_valid(keeper):
-		keeper = "#1f7a4c"
-	var block := {"primary": primary, "shorts": shorts, "gk": keeper,
-		"pattern": str(colours_raw.get("pattern", "solid"))}
-	for raw_key in CustomClubSchema.OPTIONAL_COLOUR_KEYS:
-		var key := str(raw_key)
-		var value := str(colours_raw.get(key, ""))
-		if Color.html_is_valid(value):
-			block[key] = value
-	if colours_raw.get("away_kits") is Array:
-		block["away_kits"] = colours_raw["away_kits"]
+static func _colours(club: Dictionary) -> Dictionary:
+	var raw: Dictionary = club.get("colours", {}) if club.get("colours") is Dictionary else {}
+	var block: Dictionary = raw.duplicate(true)
 	var derived := CustomClubRewrite.colours(block)
-	var primary_color := Color.from_string(primary, Color("#c8102e"))
-	var shorts_color := Color.from_string(shorts, Color.WHITE)
-	var home_clash := Kits.clash(primary_color, shorts_color)
-	var crest_second: Color = Kits.ink(primary_color) if home_clash else shorts_color
-	var runtime := CustomClubAwayKits.list(block)
-	var away_out: Array = []
-	for i in range(runtime.size()):
-		var kit: Dictionary = runtime[i]
-		away_out.append({"index": i, "shirt": str(kit["shirt"]),
-			"shorts": str(kit["shorts"]), "pattern": str(kit["pattern"]),
-			"clashes_home": CustomClubAwayKits.clashes_with_home(block, kit)})
+	var primary := Color.from_string(str(block.get("primary", "#c8102e")), Color("#c8102e"))
+	var shorts := Color.from_string(str(block.get("shorts", "#ffffff")), Color("#ffffff"))
+	var home_clash := Kits.clash(primary, shorts)
+	var crest: Color = Kits.ink(primary) if home_clash else shorts
+	var away: Array = []
+	var kits := CustomClubAwayKits.list(block)
+	for i in range(kits.size()):
+		var kit: Dictionary = kits[i]
+		var clash := CustomClubAwayKits.clashes_with_home(block, kit)
+		var entry := {
+			"index": i,
+			"shirt": str(kit.get("shirt", "")),
+			"shorts": str(kit.get("shorts", "")),
+			"pattern": str(kit.get("pattern", "solid")),
+			"clashes_with_home": clash,
+			"warning": "",
+		}
+		if clash:
+			entry["warning"] = ("Away %d shirt clashes with your home shirt. Matches wear the "
+				+ "first configured away kit that does not clash.") % (i + 1)
+		away.append(entry)
 	return {
-		"derived_colours": derived,
-		"home_shirt_shorts_clash": home_clash,
-		"crest_secondary": "#" + crest_second.to_html(false),
-		"away_kits": away_out,
-		"away_kit_count": away_out.size(),
-		"automatic_change_kit": runtime.is_empty(),
+		"derived": derived,
+		"crest_second": "#" + crest.to_html(false),
+		"home_clash": home_clash,
+		"away_kits": away,
 	}
 
 
-static func _wages(players: Array, budget: int) -> Dictionary:
-	var rows: Array = []
+static func _squad(club: Dictionary, wage_budget: int) -> Dictionary:
+	var players: Array = club.get("players", []) if club.get("players") is Array else []
+	var tactics: Dictionary = club.get("tactics", {}) if club.get("tactics") is Dictionary \
+		else {}
+	var formation := str(tactics.get("formation", Formations.DEFAULT_FORMATION))
+	var groups := {"GK": 0, "DEF": 0, "MID": 0, "ATT": 0}
+	var formation_groups := {"GK": 0, "DEF": 0, "MID": 0, "ATT": 0}
+	var bands := {"GROWING": 0, "PEAK": 0, "DECLINING": 0}
+	var ages: Array = []
 	for raw in players:
 		if not raw is Dictionary:
 			continue
 		var row: Dictionary = raw
-		var ovr := int(row.get("ovr", 0)) if CustomClubSchema.whole(row.get("ovr")) else 0
-		rows.append({"id": str(row.get("id", "")), "ovr": ovr})
-	var allocation := MarketWages.allocate(rows, budget)
-	var total := 0
-	var lowest := 0
-	var highest := 0
+		var role := str(row.get("role", ""))
+		var group := MarketNeeds.group_of(role)
+		if groups.has(group):
+			groups[group] = int(groups[group]) + 1
+		var band := DevelopmentCurve.band(float(int(row.get("age", 0))),
+			DevelopmentSeed.mean_peak_age(role))
+		if bands.has(band):
+			bands[band] = int(bands[band]) + 1
+		if CustomClubSchema.whole(row.get("age")):
+			ages.append(int(row["age"]))
+	if Formations.is_catalogue(formation):
+		for job in Formations.jobs(formation):
+			var job_group := MarketNeeds.group_of(str(job))
+			if formation_groups.has(job_group):
+				formation_groups[job_group] = int(formation_groups[job_group]) + 1
+	var age_info := {"min": 0, "max": 0, "average": 0.0}
+	if not ages.is_empty():
+		var low := int(ages[0])
+		var high := int(ages[0])
+		var total := 0
+		for age in ages:
+			low = mini(low, int(age))
+			high = maxi(high, int(age))
+			total += int(age)
+		age_info = {"min": low, "max": high,
+			"average": snappedf(float(total) / float(ages.size()), 0.1)}
+	var allocation := MarketWages.allocate(players, wage_budget)
+	var weekly_total := 0
+	var weekly_min := 0
+	var weekly_max := 0
 	var seen := false
-	for raw_id in allocation:
-		var weekly := int(allocation[raw_id])
-		total += weekly
-		if not seen or weekly < lowest:
-			lowest = weekly
-		if not seen or weekly > highest:
-			highest = weekly
+	for key in allocation:
+		var weekly := int(allocation[key])
+		weekly_total += weekly
+		if not seen or weekly < weekly_min:
+			weekly_min = weekly
+		if not seen or weekly > weekly_max:
+			weekly_max = weekly
 		seen = true
-	var list: Array = []
+	var by_player: Array = []
+	var top_name := ""
+	var top_weekly := 0
 	for i in range(players.size()):
 		if not players[i] is Dictionary:
 			continue
 		var player: Dictionary = players[i]
 		var id := str(player.get("id", ""))
-		var ovr := int(player.get("ovr", 0)) if CustomClubSchema.whole(player.get("ovr")) else 0
-		list.append({"index": i, "id": id, "name": str(player.get("name", "")),
-			"ovr": ovr, "weekly": int(allocation.get(id, 0))})
-	var annual := total * 52
-	return {"budget": budget, "weekly_total": total, "weekly_average": _avg_int(allocation),
-		"weekly_min": lowest, "weekly_max": highest, "annual_total": annual,
-		"budget_used_share": snappedf(float(annual) / maxf(float(budget), 1.0), 0.001),
-		"allocation": list}
+		var weekly := int(allocation.get(id, 0))
+		by_player.append({
+			"id": id,
+			"name": str(player.get("name", "")),
+			"role": str(player.get("role", "")),
+			"ovr": int(player.get("ovr", 0)) if CustomClubSchema.whole(player.get("ovr")) else 0,
+			"weekly": weekly,
+		})
+		if top_name == "" or weekly > top_weekly:
+			top_name = str(player.get("name", ""))
+			top_weekly = weekly
+	return {
+		"count": players.size(),
+		"keepers": CustomClubPlayers.keeper_count(club),
+		"groups": groups,
+		"formation_groups": formation_groups,
+		"average_ovr": CustomClubPlayers.average_ovr(club),
+		"age": age_info,
+		"growth_bands": bands,
+		"wages": {
+			"budget": wage_budget,
+			"weekly_total": weekly_total,
+			"weekly_min": weekly_min,
+			"weekly_max": weekly_max,
+			"top_earner": {"name": top_name, "weekly": top_weekly},
+			"by_player": by_player,
+		},
+	}
 
 
-static func _avg_int(allocation: Dictionary) -> int:
-	if allocation.is_empty():
-		return 0
-	var total := 0
-	for key in allocation:
-		total += int(allocation[key])
-	return int(round(float(total) / float(allocation.size())))
-
-
-static func _academy(club: Dictionary, players: Array) -> Dictionary:
+static func _academy(club: Dictionary) -> Dictionary:
+	var players: Array = club.get("players", []) if club.get("players") is Array else []
 	var grades := CustomClubStature.academy(club)
 	var facilities := int(grades.get("facilities", 3))
 	var coaching := int(grades.get("coaching", 3))
 	var mentoring := int(grades.get("mentoring", 3))
-	var effects := AcademyGradeEffects.effect_rows(grades, players, true, "",
-		str(club.get("id", "draft")))
+	var club_id := str(club.get("id", ""))
 	return {
 		"grades": grades,
-		"multipliers": {
-			"growth_env": DevelopmentCurve.env_up(facilities, coaching),
-			"decline_env": DevelopmentCurve.env_down(facilities, coaching),
-			"mentor_boost": DevelopmentCurve.mentor(mentoring, true),
-			"baseline_growth_env": DevelopmentCurve.env_up(3, 3),
-			"baseline_decline_env": DevelopmentCurve.env_down(3, 3),
-			"baseline_mentor": DevelopmentCurve.MENTOR_BASE,
-		},
-		"effects": effects,
+		"growth_multiplier": DevelopmentCurve.env_up(facilities, coaching),
+		"decline_multiplier": DevelopmentCurve.env_down(facilities, coaching),
+		"mentor_multiplier": DevelopmentCurve.mentor(mentoring, true),
+		"growth_speed": AcademyGradeEffects.growth_speed(grades),
+		"decline_after_peak": AcademyGradeEffects.decline_after_peak(grades),
+		"new_youth_potential": AcademyGradeEffects.new_youth_potential(grades),
+		"mentor_boost": AcademyGradeEffects.mentor_boost(grades),
 		"players_with_mentor": AcademyGradeEffects.players_with_mentor(players, true, "",
-			str(club.get("id", "draft"))),
+			club_id),
 	}
 
 
@@ -238,59 +252,26 @@ static func _manager(club: Dictionary) -> Dictionary:
 		else {}
 	var manager: Dictionary = club.get("manager", {}) if club.get("manager") is Dictionary \
 		else {}
-	var formation := str(tactics.get("formation", Formations.DEFAULT_FORMATION))
-	var profile := {}
-	for raw_key in CustomClubSchema.PERSONALITY_KEYS:
-		var key := str(raw_key)
-		var fallback: Variant = ManagerData.DEFAULT.get(key, 0.5)
-		profile[key] = float(manager.get(key, fallback)) if manager.get(key) != null \
-			else float(fallback)
-	profile["levers"] = (manager.get("levers", []) as Array).duplicate() \
-		if manager.get("levers") is Array else []
-	profile["formation"] = formation
-	for key in ["mentality", "trait", "press_trigger", "marking"]:
-		if manager.has(key):
-			profile[key] = str(manager[key])
-	if not profile.has("mentality"):
-		profile["mentality"] = str(ManagerData.DEFAULT.get("mentality", "balanced"))
-	if not profile.has("trait"):
-		profile["trait"] = str(ManagerData.DEFAULT.get("trait", ""))
-	var style := {
-		"possession": float(tactics.get("style_possession", 0.5)),
-		"tempo": float(tactics.get("style_tempo", 0.5)),
-		"press": float(tactics.get("style_press", 0.5)),
-		"line": float(tactics.get("style_line", 0.5)),
-		"width": float(tactics.get("style_width", 0.5)),
-		"directness": float(tactics.get("style_directness", 0.5)),
-		"crossing": float(tactics.get("style_crossing", 0.5)),
-		"aggression": float(tactics.get("style_aggression", 0.5)),
-	}
-	var model := Tactics.from_team({"formation": formation, "style": style}, profile)
-	var press_trigger := model.active_press_trigger()
-	var marking := model.active_marking()
-	var press_value := float(style["press"])
-	var press_tier := "standard"
-	if press_trigger == "high" or press_value > MatchPressBudget.HIGH_PRESS:
-		press_tier = "high"
-	elif press_value < MatchPressBudget.LOW_PRESS:
-		press_tier = "low"
-	var gap := MatchCadence.tactics_gap(profile)
+	var cadence := MatchCadence.tactics_gap(manager)
+	var bar := LineupPick.stubbornness_bar(manager)
+	var press := float(tactics.get("style_press", 0.5))
+	var trigger := str(manager.get("press_trigger", "standard"))
+	if trigger == "":
+		trigger = "standard"
+	var tier := "standard"
+	if press < MatchPressBudget.LOW_PRESS and trigger != "high":
+		tier = "low"
+	elif press > MatchPressBudget.HIGH_PRESS or trigger == "high":
+		tier = "high"
+	var anti := MatchPressBudget.of({"press": press, "press_trigger": trigger},
+		MatchPressBudget.DEEP_ZONE, true) == MatchPressBudget.ANTI_SWARM
 	return {
-		"profile": profile,
-		"mentality": str(profile.get("mentality", "balanced")),
-		"trait": str(profile.get("trait", "")),
-		"levers": profile["levers"],
-		"cadence_gap_seconds": snappedf(gap, 0.1),
-		"cadence_gap_minutes": snappedf(gap / 60.0, 0.1),
-		"cadence_rule": {"min_gap_seconds": MatchCadence.MIN_GAP,
-			"neutral_patience": MatchCadence.NEUTRAL_PATIENCE, "span": MatchCadence.SPAN},
-		"stubbornness_bar": snappedf(LineupPick.stubbornness_bar(profile), 0.01),
-		"press_value": press_value,
-		"press_tier": press_tier,
-		"press_trigger": press_trigger,
-		"marking": marking,
-		"press_thresholds": {"high": MatchPressBudget.HIGH_PRESS,
-			"low": MatchPressBudget.LOW_PRESS,
-			"high_press_trigger_floor": Tactics.HIGH_PRESS_FLOOR,
-			"tight_mark_floor": Tactics.TIGHT_MARK_FLOOR},
+		"cadence_seconds": cadence,
+		"stubbornness_bar": bar,
+		"pressing": {
+			"press": press,
+			"press_trigger": trigger,
+			"tier": tier,
+			"anti_swarm_at_deep_zone": anti,
+		},
 	}

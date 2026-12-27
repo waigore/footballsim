@@ -253,6 +253,22 @@ func test_defaults_build_a_complete_valid_club() -> void:
 	assert_eq(CustomClubDefaults.build("Odd", "huge")["stature"], "established")
 
 
+func test_squad_helpers_share_home_abroad_pools_and_reference_dates() -> void:
+	assert_eq(CustomClubSquad.home_nation("ESP"), "Spain", "known code lost its name")
+	assert_eq(CustomClubSquad.home_nation("ZZZ"), "England", "unknown code lost England")
+	assert_eq(CustomClubSquad.home_nation("ENG"), "England", "ENG lost England")
+	var abroad := CustomClubSquad.abroad_nations("England")
+	assert_true(abroad.has("Spain"), "abroad lost Spain")
+	assert_false(abroad.has("England"), "abroad kept the home nation")
+	assert_false(abroad.has(CustomClubSquad.DEFAULT_POOL), "abroad kept the default pool")
+	assert_eq(abroad, CustomClubSquad.abroad_nations("England"), "abroad order is unstable")
+	assert_true(CustomClubSquad.name_pool("Atlantis").has("first"), "unknown pool lost Default")
+	assert_true(CustomClubSquad.name_pool("Spain").has("last"), "Spain lost its name pool")
+	assert_eq(CustomClubSquad.birth_date(20, 8, 1), "2005-08-01", "after the reference date")
+	assert_eq(CustomClubSquad.birth_date(20, 6, 1), "2006-06-01", "on or before the reference")
+	assert_eq(CustomClubSquad.birth_date(24, 7, 1), "2002-07-01", "the reference date itself")
+
+
 func test_regenerate_follows_strength_and_keeps_the_seed() -> void:
 	var club := CustomClubDefaults.build("Regen", "minnow", "ENG", 5)
 	var stronger := CustomClubDefaults.regenerate(club, 85)

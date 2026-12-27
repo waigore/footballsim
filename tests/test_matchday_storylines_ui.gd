@@ -279,6 +279,28 @@ func test_a_touch_headline_card_clears_its_watch_chip() -> void:
 	card.queue_free()
 
 
+func test_a_flagged_headline_card_keeps_the_away_flag_gap_on_home() -> void:
+	var card := HeadlineCard.new()
+	add_child(card)
+	card.size = Vector2(600.0, 120.0)
+	card.show_entry(_entry("flagged-0", "DERBY"), true, UiTheme.color(&"text"),
+		UiTheme.color(&"text"), false)
+	var home_flag := card.get_node_or_null("Flag0") as TextureRect
+	var away_flag := card.get_node_or_null("Flag1") as TextureRect
+	assert_not_null(home_flag, "the headline card has no home flag")
+	assert_not_null(away_flag, "the headline card has no away flag")
+	if home_flag == null or away_flag == null:
+		card.queue_free()
+		return
+	assert_true(home_flag.visible and away_flag.visible, "a headline flag is hidden")
+	var home_gap: float = card._home.position.x - (home_flag.position.x + home_flag.size.x)
+	var away_gap: float = card._away.position.x - (away_flag.position.x + away_flag.size.x)
+	assert_almost_eq(home_gap, 4.0, 0.01, "the headline home flag lost its gap")
+	assert_almost_eq(home_gap, away_gap, 0.01,
+		"the headline home flag gap differs from the away side")
+	card.queue_free()
+
+
 func _count(items: Array, kind: String) -> int:
 	var total := 0
 	for item in items:

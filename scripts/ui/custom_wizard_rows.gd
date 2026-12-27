@@ -47,6 +47,7 @@ static func nation(draft: CustomClubDraft, path: String) -> Dictionary:
 		"query": draft.nation_query if open else ""}
 
 
+
 static func colour(draft: CustomClubDraft, path: String, label: String) -> Dictionary:
 	var value := draft.text_of(path)
 	var normal := ColourPickerPanel.normal_hex(value)
@@ -83,9 +84,11 @@ static func stepper(draft: CustomClubDraft, path: String, label: String, low: in
 
 
 static func slider(path: String, label: String, value: float, low: float = 0.0,
-		high: float = 1.0, low_text: String = "", high_text: String = "") -> Dictionary:
+		high: float = 1.0, low_text: String = "", high_text: String = "",
+		value_text: String = "") -> Dictionary:
 	var unit := clampf((value - low) / maxf(high - low, 0.001), 0.0, 1.0)
-	var shown: String = "%d" % roundi(value) if high > 1.0 else "%.2f" % value
+	var shown: String = value_text if value_text != "" else \
+		("%d" % roundi(value) if high > 1.0 else "%.2f" % value)
 	return {"kind": "slider", "path": path, "label": label, "unit": unit, "value": shown,
 		"low": low, "high": high, "low_text": low_text, "high_text": high_text}
 

@@ -46,20 +46,29 @@ static func inspector(draft: CustomClubDraft, index: int, wide: bool) -> Array:
 		var error_note := CustomWizardRows.note(draft.save_error, &"danger")
 		error_note["pin"] = true
 		out.append(error_note)
-	out.append(CustomWizardRows.text(draft, base + "name", "Name"))
-	out.append(CustomWizardRows.stepper(draft, base + "number", "Shirt", 1, 99))
-	out.append(CustomWizardRows.cycle(draft, base + "role", "Role",
-		Formations.CANONICAL_ROLES, "", false))
-	out.append(CustomWizardRows.stepper(draft, base + "age", "Age",
-		CustomClubPlayers.MIN_AGE, CustomClubPlayers.MAX_AGE))
-	out.append(nation_row(draft, base + "nationality"))
-	out.append(CustomWizardRows.stepper(draft, base + "height", "Height (cm)", 160, 210))
-	out.append(CustomWizardRows.stepper(draft, base + "ovr", "Target OVR", 1, 99))
+	out.append(locked(CustomWizardRows.text(draft, base + "name", "Name"), draft, "name"))
+	out.append(locked(CustomWizardRows.stepper(draft, base + "number", "Shirt", 1, 99),
+		draft, "number"))
+	out.append(locked(CustomWizardRows.cycle(draft, base + "role", "Role",
+		Formations.CANONICAL_ROLES, "", false), draft, "role"))
+	out.append(locked(CustomWizardRows.stepper(draft, base + "age", "Age",
+		CustomClubPlayers.MIN_AGE, CustomClubPlayers.MAX_AGE), draft, "age"))
+	out.append(locked(nation_row(draft, base + "nationality"), draft, "nationality"))
+	out.append(locked(CustomWizardRows.stepper(draft, base + "height", "Height (cm)", 160, 210),
+		draft, "height"))
+	out.append(locked(CustomWizardRows.stepper(draft, base + "ovr", "Target OVR", 1, 99),
+		draft, "ovr"))
+	var randomize := CustomWizardRows.action("act:randomize", "RANDOMIZE")
+	randomize["disabled"] = CustomClubPlayerGen.all_locked(draft.locks)
+	out.append(randomize)
 	out.append(CustomWizardRows.toggle("act:subs", "Edit sub-stats", draft.show_subs))
 	if draft.show_subs:
+		var sub_roll := CustomWizardRows.action("act:randomize_subs", "RANDOMIZE SUB-STATS")
+		sub_roll["disabled"] = CustomClubPlayerGen.subs_all_locked(draft.locks)
+		out.append(sub_roll)
 		for key in FCRatings.sub_stat_keys():
-			out.append(CustomWizardRows.stepper(draft, base + "subs/" + str(key),
-				str(key).replace("_", " ").capitalize(), 1, 99))
+			out.append(locked(CustomWizardRows.stepper(draft, base + "subs/" + str(key),
+				str(key).replace("_", " ").capitalize(), 1, 99), draft, str(key)))
 	var at_min: bool = players.size() <= CustomClubPlayers.MIN_PLAYERS
 	var remove := CustomWizardRows.action("act:remove", "REMOVE PLAYER", true)
 	remove["disabled"] = at_min
@@ -67,6 +76,11 @@ static func inspector(draft: CustomClubDraft, index: int, wide: bool) -> Array:
 	if at_min:
 		out.append(CustomWizardRows.note("Minimum 18 players"))
 	return out
+
+
+static func locked(row: Dictionary, draft: CustomClubDraft, key: String) -> Dictionary:
+	row["lock"] = {"id": "act:lock:" + key, "locked": CustomClubPlayerOps.locked(draft, key)}
+	return row
 
 
 static func nation_row(draft: CustomClubDraft, path: String) -> Dictionary:

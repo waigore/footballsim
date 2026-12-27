@@ -29,6 +29,13 @@ func _club_name(club_id: String) -> String:
 		"name", ""))
 
 
+func _filial() -> Dictionary:
+	var row := PLDatabase.row(
+		"SELECT id, reserve_of FROM club WHERE reserve_of <> '' AND stub = 0 ORDER BY id LIMIT 1;")
+	assert_true(not row.is_empty(), "the seed has no reserve side")
+	return row
+
+
 func _warm(club_id: String) -> void:
 	LeagueTie.club_name(club_id)
 	ReserveBTeams.tier_of(club_id)
@@ -67,3 +74,26 @@ func test_unknown_and_blank_ids_keep_the_existing_fallbacks() -> void:
 	assert_eq(LeagueRelegation._club_name("NO_SUCH_CLUB"), "NO_SUCH_CLUB",
 		"LeagueRelegation lost the id fallback")
 	assert_eq(LeagueTie.club_name(""), "", "LeagueTie invented a name for a blank id")
+
+
+func test_reserve_wrappers_reuse_the_cached_reserve_owner() -> void:
+	var row := _filial()
+	var filial := str(row.get("id", ""))
+	var senior := str(row.get("reserve_of", ""))
+	assert_true(ReserveBTeams.is_filial(filial), "the reserve side is not a filial")
+	assert_eq(ReserveBTeams.senior_of(filial), senior,
+		"the reserve side read the wrong senior")
+	assert_eq(ReserveBTeams.senior_of(senior), "", "a senior side is its own reserve")
+	assert_true(LeagueSpainPyramid.is_filial(filial), "the Spanish owner lost the filial")
+	assert_true(LeagueSpainLadder.is_filial(filial), "the ladder owner lost the filial")
+	PLDatabase.query_count = 0
+	assert_true(ReserveBTeams.is_filial(filial), "a warm filial changed")
+	assert_eq(ReserveBTeams.senior_of(filial), senior, "a warm senior changed")
+	assert_true(LeagueSpainPyramid.is_filial(filial), "the warm Spanish owner changed")
+	assert_true(LeagueSpainLadder.is_filial(filial), "the warm ladder owner changed")
+	assert_eq(PLDatabase.query_count, 0, "a warm reserve_of was re-queried")
+	assert_eq(ReserveBTeams.senior_of("NO_SUCH_CLUB"), "", "an unknown club got a senior")
+	assert_false(ReserveBTeams.is_filial("NO_SUCH_CLUB"), "an unknown club became a filial")
+	assert_eq(ReserveBTeams.senior_of(""), "", "a blank club got a senior")
+	assert_false(ReserveBTeams.is_filial(""), "a blank club became a filial")
+
