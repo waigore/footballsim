@@ -86,32 +86,6 @@ func test_the_cups_are_redrawn_for_the_new_season() -> void:
 	assert_eq(int(fixture.get("season_index", -1)), 1, "the new cup fixture is not season two's")
 
 
-func test_a_double_or_missing_cup_sends_the_league_runner_up() -> void:
-	var season = _finished("Shield Double", true)
-	var places := _finish_places(season)
-	var champion := str(places[0])
-	var runner := str(places[1])
-	_pin_cup_final("FAC", champion, str(places[3]))
-	var result := SeasonRollover.apply(season)
-	assert_true(bool(result.get("ok", false)), "the double rollover refused a finished season")
-	assert_eq(_sorted(_cup_members("CS", "F")), _sorted([champion, runner]),
-		"a double did not send the league runner-up")
-	var reading := LeagueCupPools.reading(season.save, "CS")
-	assert_true(str((reading[runner] as Dictionary).get("source", "")).begins_with("DOUBLE"),
-		"the double reading is silent")
-	season = _finished("Shield Missing", true)
-	places = _finish_places(season)
-	champion = str(places[0])
-	runner = str(places[1])
-	result = SeasonRollover.apply(season)
-	assert_true(bool(result.get("ok", false)), "the missing-cup rollover refused a finished season")
-	assert_eq(_sorted(_cup_members("CS", "F")), _sorted([champion, runner]),
-		"a missing cup winner did not send the next league place")
-	reading = LeagueCupPools.reading(season.save, "CS")
-	assert_true(str((reading[runner] as Dictionary).get("source", "")).contains("OFF"),
-		"the missing-cup reading is silent")
-
-
 func test_the_cup_readings_name_the_pinned_finalists() -> void:
 	var season = _finished("Cup Readings", true)
 	var places := _finish_places(season)

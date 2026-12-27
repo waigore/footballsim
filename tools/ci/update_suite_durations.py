@@ -7,9 +7,10 @@ artifacts and run this helper to rebuild the checked-in baseline:
     python tools/ci/update_suite_durations.py --xml-dir .gd-tools/tier2-xml
 
 Rules:
-- Each suite's recorded duration is the sum of its JUnit testcase times,
-  rounded to 1 decimal. If a suite appears in more than one XML (a rerun),
-  the slowest observed run is kept.
+- Each suite's recorded duration is the sum of its JUnit testcase times in one
+  run, rounded to 1 decimal. When runs are combined, a suite whose test-method
+  set matches the current test file keeps the fastest observed run; runs with a
+  stale test set (moved or split tests) are ignored.
 - Suites without a recorded entry use `fallback_seconds`, the rounded 75th
   percentile of recorded suites floored at 30 seconds.
 - Output is deterministic: sorted keys, fixed indentation, trailing newline.
@@ -18,6 +19,7 @@ Rules:
 Usage:
     python tools/ci/update_suite_durations.py --xml-dir DIR
     python tools/ci/update_suite_durations.py --xml results-1.xml results-2.xml
+    python tools/ci/update_suite_durations.py --xml-dir DIR --ignore-unknown
     python tools/ci/update_suite_durations.py --xml-dir DIR --check
     python tools/ci/update_suite_durations.py --self-test
 """
@@ -40,6 +42,7 @@ import select_impacted_tests as impact  # noqa: E402
 CLASS_NAME_RE = re.compile(
     r"^\s*class_name\s+([A-Za-z_][A-Za-z0-9_]*)", re.MULTILINE
 )
+TEST_FUNC_RE = re.compile(r"^\s*(?:static\s+)?func\s+(test_[A-Za-z0-9_]+)\s*\(", re.M)
 BASELINE_VERSION = 1
 
 
@@ -60,12 +63,25 @@ def suite_map_for(root: Path = ROOT) -> dict[str, str]:
     return mapping
 
 
-def parse_xml(path: Path) -> dict[str, float]:
+def expected_tests_for(root: Path = ROOT) -> dict[str, set[str]]:
+    expected: dict[str, set[str]] = {}
+    tests_dir = root / "tests"
+    if not tests_dir.is_dir():
+        return expected
+    for path in sorted(tests_dir.glob("test_*.gd")):
+        expected[path.relative_to(root).as_posix()] = set(
+            TEST_FUNC_RE.findall(path.read_text(encoding="utf-8"))
+        )
+    return expected
+
+
+def parse_xml(path: Path) -> dict[str, tuple[float, frozenset[str]]]:
     try:
         tree = ET.parse(path)
     except (OSError, ET.ParseError) as error:
         raise BaselineError(f"{path}: unreadable JUnit XML ({error})")
     totals: dict[str, float] = {}
+    names: dict[str, set[str]] = {}
     for case in tree.getroot().iter("testcase"):
         classname = (case.get("classname") or "").strip()
         if not classname:
@@ -78,7 +94,11 @@ def parse_xml(path: Path) -> dict[str, float]:
         if seconds < 0:
             raise BaselineError(f"{path}: negative testcase time {raw!r}")
         totals[classname] = totals.get(classname, 0.0) + seconds
-    return totals
+        names.setdefault(classname, set()).add(str(case.get("name") or ""))
+    return {
+        classname: (total, frozenset(names[classname]))
+        for classname, total in totals.items()
+    }
 
 
 def percentile(values: list[float], fraction: float = 0.75) -> float:
@@ -103,25 +123,41 @@ def fallback_seconds(values: list[float]) -> int:
 def build_baseline(
     xml_paths: list[Path],
     suite_map: dict[str, str],
+    expected: dict[str, set[str]] | None = None,
+    ignore_unknown: bool = False,
 ) -> dict:
     if not xml_paths:
         raise BaselineError("no JUnit XML files given")
-    merged: dict[str, float] = {}
+    observations: dict[str, list[tuple[frozenset[str], float]]] = {}
     unknown: list[str] = []
     for path in sorted(xml_paths, key=lambda item: item.as_posix()):
-        totals = parse_xml(path)
-        for classname, seconds in totals.items():
+        parsed = parse_xml(path)
+        for classname, (seconds, names) in parsed.items():
             suite = suite_map.get(classname)
             if suite is None:
-                unknown.append(f"{path.name}:{classname}")
+                if not ignore_unknown:
+                    unknown.append(f"{path.name}:{classname}")
                 continue
-            merged[suite] = max(merged.get(suite, 0.0), seconds)
+            observations.setdefault(suite, []).append((names, seconds))
     if unknown:
         raise BaselineError(
             "unmapped suite classname(s) in JUnit XML: " + ", ".join(sorted(unknown)[:10])
         )
-    if not merged:
+    if not observations:
         raise BaselineError("no testcase timings found in the JUnit XML files")
+    merged: dict[str, float] = {}
+    for suite, observed in sorted(observations.items()):
+        wanted = expected.get(suite) if expected is not None else None
+        matching = (
+            [item for item in observed if item[0] == frozenset(wanted)]
+            if wanted is not None
+            else []
+        )
+        if not matching:
+            matching = observed
+        most_tests = max(len(item[0]) for item in matching)
+        candidates = [item[1] for item in matching if len(item[0]) == most_tests]
+        merged[suite] = min(candidates)
     suites = {
         suite: max(round(seconds, 1), 0.1)
         for suite, seconds in sorted(merged.items())
@@ -151,12 +187,12 @@ def ceiling_offenders(suites: dict[str, float]) -> list[str]:
 def _write_xml(path: Path, rows: list[tuple[str, float]]) -> None:
     root = ET.Element("testsuites")
     suite = ET.SubElement(root, "testsuite", name="gd-tools-native")
-    for classname, seconds in rows:
+    for index, (classname, seconds) in enumerate(rows):
         ET.SubElement(
             suite,
             "testcase",
             classname=classname,
-            name=f"{classname}_case",
+            name=f"{classname}_case_{index}",
             time=f"{seconds:.6f}",
         )
     ET.ElementTree(root).write(path, encoding="utf-8", xml_declaration=True)
@@ -176,8 +212,15 @@ def self_test() -> int:
         if render_baseline(first) != render_baseline(second):
             problems.append("refresh must be deterministic regardless of XML order")
         suites = first.get("suites", {})
-        if suites.get("tests/test_a.gd") != 25.0 or suites.get("tests/test_b.gd") != 20.0:
-            problems.append(f"per-suite duration sums wrong: {suites}")
+        if suites.get("tests/test_a.gd") != 25.0 or suites.get("tests/test_b.gd") != 5.0:
+            problems.append(f"per-suite duration selection wrong: {suites}")
+        expected = {
+            "tests/test_a.gd": {"test_a_case_0"},
+            "tests/test_b.gd": {"test_b_case_0"},
+        }
+        filtered = build_baseline([two, one], mapping, expected)
+        if filtered["suites"].get("tests/test_a.gd") != 20.0:
+            problems.append("current test-method set must beat a stale observation")
         if first.get("fallback_seconds") != 30:
             problems.append(
                 f"P75 fallback should round to the 30s floor, got {first.get('fallback_seconds')}"
@@ -253,13 +296,19 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--xml-dir", nargs="*", type=Path, default=[])
     parser.add_argument("--output", type=Path, default=impact.SUITE_DURATIONS_PATH)
     parser.add_argument("--check", action="store_true")
+    parser.add_argument("--ignore-unknown", action="store_true")
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args(argv)
     if args.self_test:
         return self_test()
     try:
         xml_paths = _collect_xml(args.xml, args.xml_dir)
-        baseline = build_baseline(xml_paths, suite_map_for())
+        baseline = build_baseline(
+            xml_paths,
+            suite_map_for(),
+            expected_tests_for(),
+            ignore_unknown=args.ignore_unknown,
+        )
         offenders = ceiling_offenders(baseline["suites"])
         if offenders:
             raise BaselineError(

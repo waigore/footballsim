@@ -8,6 +8,7 @@ var FX := TestRolloverFixtures.new(
 
 func before_all() -> void:
 	FX.setup(false)
+	FX.prebuild(true)
 	FX.prebuild(true, ["BL", "BL2", "SA", "SB"], false)
 	FX.prebuild(true, ["PL"], true)
 
@@ -63,6 +64,32 @@ func test_a_cup_winner_takes_its_slot_and_a_taken_one_passes_down() -> void:
 		"the entrants reading does not name the cup winner")
 	assert_true(LeagueEuropeEntries.summary(season.save, "UEL").contains("1 CUP WINNER"),
 		"the hub summary does not count the cup winner")
+
+
+func test_a_double_or_missing_cup_sends_the_league_runner_up() -> void:
+	var season = _finished("Shield Double", true)
+	var places := _finish_places(season)
+	var champion := str(places[0])
+	var runner := str(places[1])
+	_pin_cup_final("FAC", champion, str(places[3]))
+	var result := SeasonRollover.apply(season)
+	assert_true(bool(result.get("ok", false)), "the double rollover refused a finished season")
+	assert_eq(_sorted(_cup_members("CS", "F")), _sorted([champion, runner]),
+		"a double did not send the league runner-up")
+	var reading := LeagueCupPools.reading(season.save, "CS")
+	assert_true(str((reading[runner] as Dictionary).get("source", "")).begins_with("DOUBLE"),
+		"the double reading is silent")
+	season = _finished("Shield Missing", true)
+	places = _finish_places(season)
+	champion = str(places[0])
+	runner = str(places[1])
+	result = SeasonRollover.apply(season)
+	assert_true(bool(result.get("ok", false)), "the missing-cup rollover refused a finished season")
+	assert_eq(_sorted(_cup_members("CS", "F")), _sorted([champion, runner]),
+		"a missing cup winner did not send the next league place")
+	reading = LeagueCupPools.reading(season.save, "CS")
+	assert_true(str((reading[runner] as Dictionary).get("source", "")).contains("OFF"),
+		"the missing-cup reading is silent")
 
 
 func test_germany_and_italy_pair_their_supercups() -> void:
