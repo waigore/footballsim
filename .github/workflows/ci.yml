@@ -278,7 +278,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          fetch-depth: 1
+          fetch-depth: 0
+          filter: blob:none
 
       - name: Setup Python
         uses: actions/setup-python@v5
@@ -320,7 +321,7 @@ jobs:
           BASE="origin/${{ github.base_ref }}"
           SHARD="${{ matrix.shard }}/${{ needs.changes.outputs.shard_count }}"
           mapfile -t SUITES < <(python tools/ci/select_impacted_tests.py --base "$BASE" --shard "$SHARD")
-          if [ "${#SUITES[@]}" -eq 0 ]; then
+          if [ "${#SUITES[@]}" -eq 0 ] || { [ "${#SUITES[@]}" -eq 1 ] && [ "${SUITES[0]}" = "NONE" ]; }; then
             echo "Shard $SHARD selected 0 suites." >&2
             exit 1
           fi
@@ -412,7 +413,7 @@ jobs:
           git fetch --no-tags origin "${{ github.base_ref }}"
           BASE="origin/${{ github.base_ref }}"
           mapfile -t SUITES < <(python tools/ci/select_impacted_tests.py --base "$BASE")
-          if [ "${#SUITES[@]}" -eq 0 ]; then
+          if [ "${#SUITES[@]}" -eq 0 ] || { [ "${#SUITES[@]}" -eq 1 ] && [ "${SUITES[0]}" = "NONE" ]; }; then
             echo "Single-shard tests selected 0 suites." >&2
             exit 1
           fi
