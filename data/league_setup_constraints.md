@@ -33,6 +33,8 @@ even while its old choice is remembered.
 
 | C-SETUP-13 | Selected custom competitions install as a valid dynamic pyramid: no custom parent link loops, at most one custom league attaches below any parent and at most one replaces any shipped tier, an attach parent is not replaced in the same save, every active boundary pair involving a custom league clamps promotion and relegation to the same smaller count, each club is claimed by at most one active league (standalone dual membership is allowed) and each saved custom club is used at most once across competitions and placements, and season rollover preserves every active league's club count. | A, B |
 | C-SETUP-14 | Every save_meta custom_competitions entry resolves to a readable, schema-valid file with a matching id and supported version before load succeeds; a missing or invalid file blocks the load with an error naming the competition, fingerprint drift only raises a notice without changing the save, and loading never mutates it. | A, B |
+
+| C-SETUP-15 | Single-player custom club generation and lock-preserving randomization: every generated or randomized player passes the per-player rules of C-SETUP-06 (unique non-empty id, unique shirt 1 to 99, canonical role, age 16 to 42, real date of birth synced to age on the reference date, known nationality, height 160 to 210 cm, sub-stats 1 to 99) and keeps the squad at 18 to 35 players with at least 2 goalkeepers; every locked core field and locked sub-stat is never rolled (a locked Target OVR is hit exactly whenever unlocked sub-stats give feasible headroom, otherwise the closest feasible integer), sub-stats-only mode changes no bio or identity field, unlocked Name comes from the effective Nation's pool and avoids squad duplicates, unlocked Height follows the effective Role's band, unlocked Shirt is unique, unlocked Role never drops the squad below 2 goalkeepers, the same seed and state reproduce an identical player, derived ovr, face bars and keeper stats always equal FCRatings.card, and lock state never enters a player or club document. | A, B |
 ## Checker
 
 ```bash
@@ -65,6 +67,12 @@ the editor and the wizard; the wizard suites prove the payload rule.
   version 1 controls, optional `colours.away_kits` schema (non-list, >3,
   non-object, bad hex, bad pattern and valid 0–3 controls), placement override
   bounds and competition slot override bounds.
+- C-SETUP-15: `scan("custom_club", {"single_player_gen": [...]})` checks each
+  generate/randomize/sub-stats case (validity, lock preservation, coupling,
+  card derivation, calibration, determinism, transient locks);
+  `tests/test_custom_club_player_gen.gd` fuzzes seeds, roles, stature strength,
+  lock masks, keeper floors and constrained locked sub-stats, and `--prove`
+  checks the mirrored Python cases in `data/league_setup_plants.json`.
 - C-SETUP-08..10: `scan("custom_club", {"placement_cases": [...], "excision":
   {...}, "load_cases": [...]})`; `tests/test_custom_club_placement.gd` fuzzes
   placements and load states over a real created save.

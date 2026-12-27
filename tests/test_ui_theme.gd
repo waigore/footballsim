@@ -535,7 +535,7 @@ func test_the_competition_strip_pages_inside_the_sheet() -> void:
 		_chips_in_sheet(spec[0])
 		assert_false(_ids().has("chips_prev"), "the first page offered a back step at %s" % spec[0])
 	_open(DESKTOP)
-	var rows: Array = LeagueChromePicker.competition_rows()
+	var rows: Array = LeagueCompetitionLabels.competition_rows()
 	var paged: bool = LeagueChromePicker.picker_chip_page(DESKTOP, rows.size()) < rows.size()
 	assert_eq(_ids().has("chips_next"), paged, "the forward step does not match the strip's fit")
 	sheet.click("chips_next")

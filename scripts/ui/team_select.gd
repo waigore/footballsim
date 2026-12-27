@@ -94,7 +94,7 @@ func set_league(competition_id: String) -> void:
 func step_chips(dir: int) -> void:
 	if not is_inside_tree():
 		return
-	var count: int = LeagueChromePicker.competition_rows().size()
+	var count: int = LeagueCompetitionLabels.competition_rows().size()
 	var page := LeagueChromePicker.picker_chip_page(design_vp(), count)
 	chip_first = LeagueChromePicker.picker_chip_first(chip_first + dir * page, page, count)
 	_dirty = true
@@ -103,7 +103,7 @@ func step_chips(dir: int) -> void:
 func _follow_chip() -> void:
 	if not is_inside_tree():
 		return
-	var rows: Array = LeagueChromePicker.competition_rows()
+	var rows: Array = LeagueCompetitionLabels.competition_rows()
 	var index := -1
 	for i in range(rows.size()):
 		if str(rows[i]["id"]) == league_filter:
@@ -199,7 +199,7 @@ func key(code: int, shift := false) -> bool:
 	elif code == KEY_L:
 		browse.emit(WikiModel.LEAGUE, "")
 	elif code >= KEY_1 and code <= KEY_9:
-		var row := LeagueChromePicker.league_key_row(code, LeagueChromePicker.competition_rows(), shift)
+		var row := LeagueCompetitionLabels.league_key_row(code, LeagueCompetitionLabels.competition_rows(), shift)
 		if row.is_empty():
 			return false
 		set_league(str(row["id"]))

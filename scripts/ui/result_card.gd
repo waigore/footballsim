@@ -81,6 +81,8 @@ func show_result(fixture: Dictionary, events: Array, rooms: Array = []) -> void:
 	var home_flag: Texture2D = EntityLabel.club_flag(home_club)
 	var home_gap: float = EntityLabel.flag_at(self, 0, Vector2(home_x,
 		15.0 - float(name_px) * 0.8), flag_h.y, home_flag)
+	if home_gap > 0.0:
+		home_gap += 4.0
 	home_x += home_gap
 	home_w = maxf(home_w - home_gap, 24.0)
 	home.text = ResultLabels.fitted(str(fixture.get("home_name", "")), bold, NAME_SIZE,
@@ -134,6 +136,8 @@ func show_fixture(fixture: Dictionary, _rooms: Array = []) -> void:
 	var home_flag: Texture2D = EntityLabel.club_flag(home_club)
 	var home_gap: float = EntityLabel.flag_at(self, 0, Vector2(home_x,
 		15.0 - float(ResultLabels.SMALL_SIZE) * 0.8), flag_h.y, home_flag)
+	if home_gap > 0.0:
+		home_gap += 4.0
 	home_x += home_gap
 	home_w = maxf(home_w - home_gap, 24.0)
 	_home.text = ResultLabels.fitted(str(fixture.get("home_name", "")), med,

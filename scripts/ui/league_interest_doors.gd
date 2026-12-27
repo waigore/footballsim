@@ -37,8 +37,7 @@ static func _setup(screen: Object, id: String) -> bool:
 	var setup: LeagueSetupSheet = screen.sheets.setup
 	if id == "setup:back":
 		if setup.picker_open:
-			setup.picker_open = false
-			setup.picker_mark = ""
+			LeaguePicker.close(setup)
 			screen.refresh()
 			return true
 		var confirm := LeagueSetupSheet.confirm_of(screen)
@@ -46,15 +45,10 @@ static func _setup(screen: Object, id: String) -> bool:
 			confirm.ask(screen)
 		return true
 	if id == "setup:picker":
-		if LeagueSetupView.active_leagues(save).size() <= 1:
-			return true
-		setup.picker_open = not setup.picker_open
-		setup.picker_mark = setup.league
-		screen.refresh()
+		LeaguePicker.toggle(screen, setup, LeagueSetupView.active_leagues(save).size())
 		return true
 	if id == "setup:picker:close":
-		setup.picker_open = false
-		setup.picker_mark = ""
+		LeaguePicker.close(setup)
 		screen.refresh()
 		return true
 	if id == "setup:start" or id == "setup:skip":
@@ -71,21 +65,16 @@ static func _setup(screen: Object, id: String) -> bool:
 		return true
 	if id == "setup:tab:pick":
 		screen.sheets.setup.tab = "pick"
-		screen.sheets.setup.picker_open = false
-		screen.sheets.setup.picker_mark = ""
+		LeaguePicker.close(screen.sheets.setup)
 		screen.refresh()
 		return true
 	if id == "setup:tab:selected":
 		screen.sheets.setup.tab = "selected"
-		screen.sheets.setup.picker_open = false
-		screen.sheets.setup.picker_mark = ""
+		LeaguePicker.close(screen.sheets.setup)
 		screen.refresh()
 		return true
 	if id.begins_with("setup:league:"):
-		screen.sheets.setup.league = id.substr("setup:league:".length())
-		screen.sheets.setup.picker_open = false
-		screen.sheets.setup.picker_mark = ""
-		screen.refresh()
+		LeaguePicker.select(screen, screen.sheets.setup, id.substr("setup:league:".length()))
 		return true
 	if id.begins_with("setup:alerts:"):
 		var club := id.substr("setup:alerts:".length())
@@ -138,68 +127,15 @@ static func _alerts(screen: Object, id: String) -> bool:
 
 
 static func setup_picker_hit(screen: Object, p: Vector2) -> String:
-	var setup := LeagueSetupSheet.sheet_of(screen)
-	var list: FloorList = setup.strip.pick_list() if setup != null else null
-	if list == null:
-		return ""
-	var body = screen.body
-	var content: Vector2 = p if body == null else p + Vector2(body.hscroll, body.scroll)
-	if list.owns(content):
-		var index := list.row_at(content)
-		if index >= 0 and list.is_selectable(index):
-			return "setup:league:" + list.option_at(index)
-		return ""
-	var hit: String = screen.body.hit(p) if screen.body != null else ""
-	if hit == "setup:picker" or hit.begins_with("setup:tab:"):
-		return hit
-	return "setup:picker:close"
+	return LeaguePicker.hit(screen, LeagueSetupSheet.sheet_of(screen), p, "setup:")
 
 
 static func setup_picker_scroll(screen: Object, delta: float) -> void:
-	var setup := LeagueSetupSheet.sheet_of(screen)
-	var list: FloorList = setup.strip.pick_list() if setup != null else null
-	if list != null:
-		list.scroll_by(delta)
+	LeaguePicker.scroll(LeagueSetupSheet.sheet_of(screen), delta)
 
 
 static func setup_picker_key(screen: Object, code: int) -> bool:
-	var setup := LeagueSetupSheet.sheet_of(screen)
-	if setup == null:
-		return false
-	if code == KEY_ESCAPE or code == KEY_BACKSPACE:
-		setup.picker_open = false
-		setup.picker_mark = ""
-		screen.refresh()
-		return true
-	var list: FloorList = setup.strip.pick_list() if setup.strip != null else null
-	if list == null:
-		return false
-	match code:
-		KEY_UP, KEY_W:
-			list.move_mark(-1)
-			setup.picker_mark = list.option_at(list.mark)
-			screen.refresh()
-		KEY_DOWN, KEY_S:
-			list.move_mark(1)
-			setup.picker_mark = list.option_at(list.mark)
-			screen.refresh()
-		KEY_HOME:
-			list.mark_first()
-			setup.picker_mark = list.option_at(list.mark)
-			screen.refresh()
-		KEY_END:
-			list.mark_last()
-			setup.picker_mark = list.option_at(list.mark)
-			screen.refresh()
-		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
-			if list.is_selectable(list.mark):
-				setup.league = list.option_at(list.mark)
-			setup.picker_open = false
-			setup.picker_mark = ""
-			screen.refresh()
-		_:
-			return false
-	return true
+	return LeaguePicker.key(screen, LeagueSetupSheet.sheet_of(screen), code)
 
 
 static func _flip(screen: Object, id: String, prefix: String) -> bool:

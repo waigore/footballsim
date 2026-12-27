@@ -62,7 +62,7 @@ func test_danish_competition_labels_ship() -> void:
 			"%s has no encyclopedia short label" % cid)
 	var narrow := {"DSL": "DEN", "DSL2": "DEN2", "DBP": "DBP"}
 	for cid in narrow.keys():
-		assert_eq(str(LeagueChromePicker.NARROW_LABELS.get(cid, "")), str(narrow[cid]),
+		assert_eq(str(LeagueCompetitionLabels.NARROW_LABELS.get(cid, "")), str(narrow[cid]),
 			"%s has no narrow picker label" % cid)
 
 

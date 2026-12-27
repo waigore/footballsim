@@ -30,6 +30,8 @@ var clubs: Array = []
 var hidden_count := 0
 var query := ""
 var league := ""
+var picker_open := false
+var picker_mark := ""
 var picked := ""
 var tab := "customs"
 var expanded := ""
@@ -39,6 +41,8 @@ var focus_override := ""
 func reset() -> void:
 	query = ""
 	league = ""
+	picker_open = false
+	picker_mark = ""
 	picked = ""
 	tab = "customs"
 	expanded = ""
@@ -82,7 +86,7 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	if vp.x >= WIDE:
 		var left_w: float = minf(520.0, maxf(vp.x * 0.4, 360.0))
 		_left(items, Rect2(24.0, y, left_w, vp.y), view, touch)
-		_right(items, Rect2(24.0 + left_w + 20.0, y, vp.x - left_w - 68.0, vp.y), view, touch)
+		_right(items, Rect2(24.0 + left_w + 20.0, y, vp.x - left_w - 68.0, vp.y), view, touch, vp)
 		return items
 	var chip_h: float = UiChrome.tap_h(CHIP_H, touch)
 	var tab_w: float = (vp.x - 48.0 - CHIP_GAP) * 0.5
@@ -96,7 +100,7 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	if mine:
 		_left(items, box, view, touch)
 	else:
-		_right(items, box, view, touch)
+		_right(items, box, view, touch, vp)
 	return items
 
 
@@ -213,7 +217,7 @@ func _left(items: Array, box: Rect2, view: Dictionary, touch: bool) -> void:
 		y += row_h + GAP
 
 
-func _right(items: Array, box: Rect2, view: Dictionary, touch: bool) -> void:
+func _right(items: Array, box: Rect2, view: Dictionary, touch: bool, vp: Vector2) -> void:
 	var x := box.position.x
 	var w := box.size.x
 	var y := box.position.y
@@ -222,7 +226,7 @@ func _right(items: Array, box: Rect2, view: Dictionary, touch: bool) -> void:
 		"placeholder": "SEARCH CLUBS", "rect": Rect2(x, y, w, field_h)})
 	y += field_h + 10.0
 	if str(view.get("query", "")) == "":
-		y = _chips(items, view.get("leagues", []), str(view.get("league", "")), x, y, w, touch)
+		y = LeaguePicker.picker_panel(items, view, x, y, w, touch, vp, "place:")
 	items.append({"id": "", "kind": "caption", "label": "ACTIVE LEAGUE CLUBS",
 		"rect": Rect2(x, y, w, 20.0)})
 	y += 24.0
@@ -246,29 +250,6 @@ func _door_chip(items: Array, label: String, row: Rect2, touch: bool) -> void:
 	var chip_h: float = UiChrome.tap_h(CHIP_H, touch)
 	items.append(chip("", label, Rect2(row.end.x - DOOR_W - 8.0,
 		row.position.y + (row.size.y - chip_h) * 0.5, DOOR_W, chip_h)))
-
-
-func _chips(items: Array, rows: Array, selected: String, x: float, y: float, w: float,
-		touch: bool) -> float:
-	if rows.is_empty():
-		return y
-	var per_row := 4
-	var chip_h: float = UiChrome.tap_h(CHIP_H, touch)
-	var chip_w: float = (w - CHIP_GAP * float(per_row - 1)) / float(per_row)
-	var col := 0
-	var top := y
-	for entry in rows:
-		var id := str(entry.get("id", ""))
-		var label := str(entry.get("label", id))
-		items.append(chip("place:league:" + id, ("• " + label) if id == selected else label,
-			Rect2(x + float(col) * (chip_w + CHIP_GAP), top, chip_w, chip_h)))
-		col += 1
-		if col >= per_row:
-			col = 0
-			top += chip_h + CHIP_GAP
-	if col > 0:
-		top += chip_h + CHIP_GAP
-	return top + 2.0
 
 
 func settle(items: Array, vp: Vector2) -> void:
