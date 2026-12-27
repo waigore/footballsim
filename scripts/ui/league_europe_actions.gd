@@ -78,13 +78,7 @@ static var ROUTES := {
 
 
 static func press(screen: Object, id: String) -> bool:
-	if ROUTES.has(id):
-		return bool((ROUTES[id] as Callable).call(screen, ""))
-	for token in ROUTES:
-		var key := str(token)
-		if key.ends_with(":") and id.begins_with(key):
-			return bool((ROUTES[token] as Callable).call(screen, id.substr(key.length())))
-	return false
+	return DoorRoutes.press(ROUTES, screen, id)
 
 
 static func finish(screen: Object) -> void:
