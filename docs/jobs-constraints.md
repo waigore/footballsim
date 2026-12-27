@@ -15,6 +15,7 @@ of the same name.
 | C-JOB-07 | A god block stops that club appointing that manager. | A |
 | C-JOB-08 | Compensation and severance use the one cash writer. | A, B |
 | C-JOB-09 | The dugout resolves its shape through the seated manager. | A |
+| C-JOB-10 | A generated manager name never matches a player's display name at the same club, and a generated manager is not seated where a player shares it. | A, B |
 
 ## Checker
 

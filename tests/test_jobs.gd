@@ -376,7 +376,7 @@ func test_the_oracle_reads_clean_on_a_fresh_season() -> void:
 	var report := JobsConstraints.scan("world", {})
 	assert_true(bool(report.get("ok", false)),
 		"a clean season reported %s" % JSON.stringify(report.get("breaches")))
-	assert_eq(int(report.get("checked", 0)), 9, "the scan did not run every predicate")
+	assert_eq(int(report.get("checked", 0)), 10, "the scan did not run every predicate")
 	var unknown := JobsConstraints.scan("moon", {})
 	assert_false(bool(unknown.get("ok", true)), "an unknown scope passed")
 
@@ -396,12 +396,12 @@ func _apply(plant: Dictionary) -> void:
 		PLDatabase.execute(str(statement))
 
 
-func test_the_registry_reads_nine_predicates() -> void:
+func test_the_registry_reads_ten_predicates() -> void:
 	var counts := JobsConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 9, "the registry should hold nine predicates")
-	assert_eq(int(counts["checked"]), 9, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 10, "the registry should hold ten predicates")
+	assert_eq(int(counts["checked"]), 10, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(JobsConstraints.checked_ids().size(), 9, "every tiered predicate needs a check")
+	assert_eq(JobsConstraints.checked_ids().size(), 10, "every tiered predicate needs a check")
 
 
 func test_the_corpus_matches_the_registry() -> void:
@@ -435,7 +435,7 @@ func test_the_clean_scan_reads_every_predicate() -> void:
 	var report := JobsConstraints.scan("world", {})
 	assert_true(bool(report.get("ok", false)),
 		"a clean season reported %s" % JSON.stringify(report.get("breaches")))
-	assert_eq(int(report.get("checked", 0)), 9, "the clean scan did not run every predicate")
+	assert_eq(int(report.get("checked", 0)), 10, "the clean scan did not run every predicate")
 	assert_true(not season.save.meta.is_empty(), "the season did not open")
 
 
@@ -526,3 +526,197 @@ func test_a_korean_manager_reads_the_south_korea_pool() -> void:
 		if made.ends_with(str(surname)):
 			matched = true
 	assert_true(matched, "%s is not from the South Korea pool" % made)
+
+
+func _czech_name(key: String) -> String:
+	var pool: Dictionary = JobMint.names().get("Czechia", {})
+	var firsts: Array = pool.get("first", ["Alex"])
+	var lasts: Array = pool.get("last", ["Novak"])
+	var first := str(firsts[JobIds.mix(key + "|first", 11) % firsts.size()])
+	var last := str(lasts[JobIds.mix(key + "|last", 12) % lasts.size()])
+	return "%s. %s" % [first.substr(0, 1), last]
+
+
+func test_a_generated_name_keeps_attempt_zero_when_it_is_free() -> void:
+	var first_name := _czech_name("CZE-PLZ1")
+	assert_eq(JobMint.name_for("CZE", "CZE-PLZ1"), first_name, "the first attempt changed")
+	assert_eq(JobMint.name_for("CZE", "CZE-PLZ1", ["Z. Nobody"]), first_name,
+		"an unrelated taken name moved the first attempt")
+
+
+func test_a_generated_name_steps_past_a_clash() -> void:
+	var first_name := _czech_name("CZE-PLZ1")
+	var alt := _czech_name("CZE-PLZ1|alt1")
+	assert_ne(alt, first_name, "the probe key needs two distinct attempts")
+	assert_eq(JobMint.name_for("CZE", "CZE-PLZ1", [first_name]), alt,
+		"the colliding name was kept")
+	assert_eq(JobMint.name_for("CZE", "CZE-PLZ1", ["  %s " % first_name.to_upper()]), alt,
+		"the clash was not trimmed and case-folded")
+	assert_eq(JobMint.normalise_name("  J. POSPÍŠIL "), "j. pospíšil",
+		"the comparison helper drifted")
+	assert_false(JobMint.clashes("J. Pospisil", ["J. Pospíšil"]),
+		"accents were folded away")
+	var pool: Dictionary = JobMint.names().get("Czechia", {})
+	var taken: Array = []
+	for first in pool.get("first", []):
+		for last in pool.get("last", []):
+			taken.append("%s. %s" % [str(first).substr(0, 1), str(last)])
+	assert_eq(JobMint.name_for("CZE", "CZE-PLZ1", taken), first_name,
+		"an exhausted pool did not fall back to attempt zero")
+
+
+func test_player_names_cover_both_rosters_and_active_loans_out() -> void:
+	var season := _fresh("names_scope")
+	var club_id := _club(season, 0)
+	var other := _club(season, 1)
+	var senior := PLDatabase.row(
+		"SELECT id, name FROM player WHERE club_id = ? AND roster = 'senior' ORDER BY id LIMIT 1;",
+		[club_id])
+	var youth := PLDatabase.row(
+		"SELECT id, name FROM player WHERE club_id = ? AND roster = 'academy' ORDER BY id LIMIT 1;",
+		[club_id])
+	assert_false(senior.is_empty(), "the probe club has no senior player")
+	assert_false(youth.is_empty(), "the probe club has no academy player")
+	var names := JobMint.player_names(club_id)
+	assert_true(JobMint.clashes(str(senior.get("name", "")), names), "the senior name is missing")
+	assert_true(JobMint.clashes(str(youth.get("name", "")), names), "the academy name is missing")
+	var loaned := PLDatabase.row(
+		"SELECT id, name FROM player WHERE club_id = ? AND roster = 'senior' ORDER BY id LIMIT 1;",
+		[other])
+	assert_false(loaned.is_empty(), "the loanee club has no player")
+	var loaned_id := str(loaned.get("id", ""))
+	PLDatabase.execute("UPDATE player SET club_id = ? WHERE id = ?;", [other, loaned_id])
+	PLDatabase.execute(
+		"INSERT INTO player_loan (id, player_id, parent_club_id, loanee_club_id, season_index, "
+		+ "start_date, end_date, wage_parent, wage_loanee, fee, option_kind, buy_fee, "
+		+ "trigger_kind, trigger_value, years, status, deal_id, returned_on, return_reason) "
+		+ "VALUES ('L-TEST', ?, ?, ?, 0, '', '', 0, 0, 0, 'none', 0, '', '', 1, 'active', "
+		+ "'', '', '');",
+		[loaned_id, club_id, other])
+	assert_true(JobMint.clashes(str(loaned.get("name", "")), JobMint.player_names(club_id)),
+		"an active loanee out dropped off the parent roster")
+
+
+func test_seed_twenty_two_czech_managers_avoid_player_names() -> void:
+	var season := LeagueSeasonClock.create("_jobs_seed22", "generated", "fixture_days", 22,
+		["CZ1"], false)
+	assert_not_null(season, "the seed 22 Czech season was not created")
+	var seat := JobSeat.row("CZE-PLZ1")
+	var manager := JobPeople.manager(str(seat.get("manager_id", "")))
+	assert_eq(str(manager.get("name", "")), "A. Horák", "the colliding manager was not stepped")
+	assert_eq(int(manager.get("generated", 0)), 1, "the placeholder manager is not generated")
+	for raw in JobBootstrap.active_clubs(season.save):
+		var club: Dictionary = raw
+		var club_id := str(club.get("id", ""))
+		var current := JobSeat.current(club_id)
+		if int(current.get("generated", 0)) != 1:
+			continue
+		assert_false(JobMint.clashes(str(current.get("name", "")),
+			JobMint.player_names(club_id)),
+			"%s still shares a manager and player name" % club_id)
+	var report := JobsConstraints.scan("world", {})
+	assert_true(bool(report.get("ok", false)),
+		"the seeded save breached %s" % JSON.stringify(report.get("breaches")))
+	season.close()
+
+
+func test_resume_repairs_a_generated_clash_and_leaves_shipped_managers() -> void:
+	var season := _fresh("repair")
+	var date := season.save.current_date()
+	var vacant := _club(season, 0)
+	JobAppoint.sack(season.save, vacant, date, "performance")
+	var caretaker_id := str(JobSeat.row(vacant).get("caretaker_id", ""))
+	assert_ne(caretaker_id, "", "the vacancy has no caretaker")
+	var player := PLDatabase.row(
+		"SELECT name FROM player WHERE club_id = ? AND roster = 'senior' ORDER BY id LIMIT 1;",
+		[vacant])
+	var player_name := str(player.get("name", ""))
+	JobPeople.update(caretaker_id, {"name": player_name, "generated": 1})
+	var shipped_club := _club(season, 1)
+	var shipped_id := str(JobSeat.row(shipped_club).get("manager_id", ""))
+	var shipped_player := PLDatabase.row(
+		"SELECT name FROM player WHERE club_id = ? AND roster = 'senior' ORDER BY id LIMIT 1;",
+		[shipped_club])
+	var shipped_name := str(shipped_player.get("name", ""))
+	JobPeople.update(shipped_id, {"name": shipped_name, "generated": 0})
+	var out := JobBootstrap.ensure(season.save)
+	assert_true(bool(out.get("ok", false)), "the resume failed")
+	assert_gte(int(out.get("repaired", 0)), 1, "the repair did not run")
+	var fixed := JobPeople.manager(caretaker_id)
+	var taken := JobMint.player_names(vacant)
+	var country := str(PLDatabase.row("SELECT country FROM club WHERE id = ?;",
+		[vacant]).get("country", ""))
+	assert_eq(str(fixed.get("name", "")),
+		JobMint.name_for(country, "%s|repair" % vacant, taken),
+		"the repair did not use the deterministic repair key")
+	assert_false(JobMint.clashes(str(fixed.get("name", "")), taken),
+		"the repaired name still clashes")
+	assert_eq(str(JobPeople.manager(shipped_id).get("name", "")), shipped_name,
+		"a shipped manager was renamed")
+
+
+func test_generated_seating_refuses_a_player_name_clash() -> void:
+	var season := _fresh("seat_clash")
+	var club_id := _club(season, 2)
+	var date := season.save.current_date()
+	JobAppoint.sack(season.save, club_id, date, "performance")
+	var rows := JobSearch.candidates(club_id, date)
+	assert_false(rows.is_empty(), "the vacancy drew no candidates")
+	var candidate := str((rows[0] as Dictionary).get("manager_id", ""))
+	var player := PLDatabase.row(
+		"SELECT name FROM player WHERE club_id = ? AND roster = 'senior' ORDER BY id LIMIT 1;",
+		[club_id])
+	var player_name := str(player.get("name", ""))
+	JobPeople.update(candidate, {"name": player_name, "generated": 1})
+	for row in JobSearch.candidates(club_id, date):
+		assert_ne(str((row as Dictionary).get("manager_id", "")), candidate,
+			"a generated name clash stayed on the shortlist")
+	var refused := JobAppoint.appoint(season.save, club_id, candidate, date, {"god": true})
+	assert_false(bool(refused.get("ok", true)), "a generated name clash was seated")
+	assert_eq(str(refused.get("reason", "")), "name_clash", "the refusal named another reason")
+	var free := ""
+	for raw in JobPeople.unemployed(80):
+		var row: Dictionary = raw
+		if str(row.get("manager_id", "")) != candidate:
+			free = str(row.get("manager_id", ""))
+			break
+	assert_ne(free, "", "the pool held no second manager")
+	JobPeople.update(free, {"name": player_name, "generated": 0})
+	var allowed := JobAppoint.appoint(season.save, club_id, free, date, {"god": true})
+	assert_true(bool(allowed.get("ok", false)),
+		"a non-generated manager was refused: %s" % str(allowed))
+
+
+func test_youth_intake_keeps_the_manager_name_out_of_the_academy() -> void:
+	var season := _fresh("youth_name_clash")
+	var club_id := _club(season, 3)
+	var club := PLDatabase.row("SELECT * FROM club WHERE id = ?;", [club_id])
+	var nationality := YouthIntake._nationality(club)
+	var pool: Dictionary = YouthIntake.names().get(nationality,
+		YouthIntake.names().get("Default", {}))
+	var firsts: Array = pool.get("first", ["Alex"])
+	var lasts: Array = pool.get("last", ["Novak"])
+	var seed := int(str(season.save.meta.get("seed", "0")))
+	var candidate_id := "Y1-%s-01" % club_id
+	var salt := 101
+	var first := str(firsts[MarketSeed.mix(seed, candidate_id, salt + 3) % firsts.size()])
+	var last := str(lasts[MarketSeed.mix(seed, candidate_id, salt + 4) % lasts.size()])
+	var clash_name := "%s %s" % [first.substr(0, 1) + ".", last]
+	var manager_id := str(JobSeat.row(club_id).get("manager_id", ""))
+	JobPeople.update(manager_id, {"name": clash_name})
+	var out := YouthIntake.apply(season.save, 1, season.save.current_date(), season.save.actives)
+	assert_true(bool(out.get("ok", false)), "the intake refused")
+	var youth := PLDatabase.row("SELECT name FROM player WHERE id = ?;", [candidate_id])
+	assert_false(youth.is_empty(), "the first youth was not generated")
+	assert_false(JobMint.clashes(str(youth.get("name", "")), [clash_name]),
+		"the youth kept the manager's name")
+	assert_eq(str(JobPeople.manager(manager_id).get("name", "")), clash_name,
+		"the manager was renamed")
+
+
+func test_the_name_plant_trips_the_generated_name_predicate() -> void:
+	var season := _fresh("name_plant")
+	_apply(TestPlants.plant(PLANT_PATH, "generated_name_clash"))
+	var report := JobsConstraints.scan("seated", {})
+	assert_true(_ids(report).has("C-JOB-10"), "a generated name clash was not reported")
+	assert_true(not season.save.meta.is_empty(), "the season did not open")

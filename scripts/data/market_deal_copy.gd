@@ -48,6 +48,7 @@ const REASONS := {
 	"no_clearance": "NO CLEARANCE",
 	"god_blocked": "BLOCKED BY GOD",
 	"academy_player": "HE IS IN THE ACADEMY",
+	"name_clash": "SHARES THE MANAGER'S NAME",
 	"cup_tied": "CUP-TIED WHERE HE MOVES",
 }
 
