@@ -679,9 +679,16 @@ def self_test() -> int:
     full_parts = pack_suites(full, TIER1_MAX_SHARDS, durations, fallback, overhead=60.0)
     if sorted(item for part in full_parts for item in part) != full:
         failures.append("tier-2 full-suite shard packing must cover every suite once")
+    many = {f"tests/test_tiny_{index:02d}.gd": 5.0 for index in range(28)}
+    many_plan = plan_shards(list(many), many, 30.0, overhead=60.0)
+    if many_plan["shard_count"] != 3 or not many_plan["target_met"]:
+        failures.append(
+            "per-suite overhead must split 28 five-second suites into 3 shards: "
+            f"{many_plan['shard_count']} {many_plan['max_test_wall']:.1f}"
+        )
     replay_max = 0.0
     for run, captured in sorted(CAPTURED_TIER1_RUNS.items()):
-        plan = plan_shards(list(captured), durations, fallback)
+        plan = plan_shards(list(captured), durations, fallback, overhead=60.0)
         projected = plan["max_test_wall"] + TIER1_SETUP_SECONDS
         replay_max = max(replay_max, plan["max_test_wall"])
         if not plan["target_met"]:
@@ -707,12 +714,12 @@ def self_test() -> int:
     return 0
 
 
-def write_github_output(suites: list[str]) -> None:
+def write_github_output(suites: list[str], overhead: float = 0.0) -> None:
     gh_out = os.environ.get("GITHUB_OUTPUT")
     if not gh_out:
         return
     durations, fallback = load_suite_durations()
-    plan = plan_shards(suites, durations, fallback)
+    plan = plan_shards(suites, durations, fallback, overhead=overhead)
     shard_count = plan["shard_count"]
     shards_json = json.dumps(list(range(1, shard_count + 1)))
     with open(gh_out, "a", encoding="utf-8") as handle:
@@ -824,7 +831,7 @@ def main(argv: list[str] | None = None) -> int:
         suites = packed[shard_index - 1]
 
     if args.github_output:
-        write_github_output(suites)
+        write_github_output(suites, args.shard_overhead)
         out_dir = ROOT / ".gd-tools"
         out_dir.mkdir(parents=True, exist_ok=True)
         (out_dir / "impact-suites.txt").write_text(
