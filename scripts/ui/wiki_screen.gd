@@ -68,6 +68,8 @@ var ffp_clear: WikiFfpClear = null
 var promote: WikiPromote = null
 var confirm: ConfirmSheet = null
 var picker: WikiSquadPicker = null
+var jump: WikiJump = null
+var tab_focus := -1
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -118,6 +120,7 @@ func _ready() -> void:
 	promote = WikiPromote.new()
 	promote.bind(promote_sheet, self)
 	picker = WikiSquadPicker.new()
+	jump = WikiJump.new()
 	overlay = WikiChromeView.new()
 	overlay.name = "Overlay"
 	add_child(overlay)
@@ -147,6 +150,10 @@ func back() -> void:
 		return
 
 func close() -> void:
+	if picker != null:
+		picker.close()
+	if jump != null:
+		jump.close()
 	state.close()
 	strip.clear()
 	closed.emit()
@@ -212,4 +219,6 @@ func _process(d: float) -> void:
 		overlay.begin()
 		if is_open() and picker != null and picker.is_open():
 			picker.paint(self, overlay, design_vp())
+		elif is_open() and jump != null and jump.is_open():
+			jump.paint_list(self, overlay, design_vp())
 		overlay.end()

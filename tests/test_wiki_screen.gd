@@ -43,6 +43,8 @@ func test_a_tap_on_a_table_row_opens_that_club() -> void:
 
 func test_a_club_row_opens_a_player_and_back_returns() -> void:
 	wiki.open(WikiModel.TEAM, "ENG-MUN1")
+	if WikiTabs.desktop(wiki.design_vp()):
+		wiki.click("tab:SQUAD")
 	var player_row: Dictionary = _row_with_target("player")
 	assert_false(player_row.is_empty(), "the squad has no player links")
 	var point: Vector2 = wiki.body.position + player_row["rect"].position + Vector2(20.0, 8.0)
@@ -740,8 +742,14 @@ class _NoInterest:
 
 func _picker_team_page(club_id: String = "ENG-MUN1") -> void:
 	WikiSquadColumns.reset()
+	if wiki.picker != null and wiki.picker.is_open():
+		wiki.picker.close()
+	if wiki.jump != null and wiki.jump.is_open():
+		wiki.jump.close()
 	wiki.open("team", club_id)
 	await get_tree().process_frame
+	if WikiTabs.desktop(wiki.design_vp()):
+		wiki.click("tab:SQUAD")
 	wiki.body.scroll_to(0.0)
 
 
@@ -963,9 +971,12 @@ func test_the_picker_layout_clears_the_bottom_band_and_search_on_both_screens() 
 func test_toggling_a_column_keeps_the_scroll_and_runs_only_the_new_batch() -> void:
 	var season = _picker_fresh("Picker Toggle")
 	assert_not_null(wiki, "the wiki screen is missing")
+	wiki.ui_scale = 2.0
 	WikiSquadColumns.reset()
 	wiki.open("team", _club())
 	await get_tree().process_frame
+	if WikiTabs.desktop(wiki.design_vp()):
+		wiki.click("tab:SQUAD")
 	assert_gt(wiki.body.max_scroll(), 0.0, "the save club page did not scroll")
 	wiki.body.scroll_to(60.0)
 	var before_scroll: float = wiki.body.scroll
@@ -983,6 +994,8 @@ func test_toggling_a_column_keeps_the_scroll_and_runs_only_the_new_batch() -> vo
 	var table := _squad_table_block(wiki.page_data)
 	assert_in("APPS", table.get("cols", []), "the refreshed squad table lost APPS")
 	assert_eq(str(wiki.current().get("page", "")), "team", "the picker closed the page")
+	wiki.picker.close()
+	wiki.jump.close()
 	season.close()
 	WikiSquadColumns.reset()
 	wiki.touch = false
@@ -993,3 +1006,166 @@ func _club() -> String:
 	return str(PLDatabase.row(
 		"SELECT id FROM club WHERE competition_id = 'PL' AND stub = 0 ORDER BY id LIMIT 1;"
 		).get("id", ""))
+
+
+func test_desktop_tabs_filter_blocks_reset_scroll_and_remember_the_tab() -> void:
+	wiki.ui_scale = 2.0
+	wiki.touch = false
+	wiki.open(WikiModel.TEAM, "ENG-MUN1")
+	await get_tree().process_frame
+	WikiHeader.paint(wiki)
+	assert_eq(str(wiki.current().get("tab", "")), "OVERVIEW",
+		"a club page did not open on OVERVIEW")
+	var tab_ids: Array = []
+	for b in wiki.buttons:
+		if str(b["id"]).begins_with("tab:"):
+			tab_ids.append(str(b["id"]))
+	assert_in("tab:OVERVIEW", tab_ids, "the club DESKTOP tab bar lost OVERVIEW")
+	assert_in("tab:SQUAD", tab_ids, "the club DESKTOP tab bar lost SQUAD")
+	assert_true(_row_with_target("player").is_empty(),
+		"OVERVIEW still shows squad rows before the SQUAD tab opens")
+	PLDatabase.query_count = 0
+	wiki.click("tab:SQUAD")
+	assert_eq(PLDatabase.query_count, 0, "switching a tab ran an SQL query")
+	assert_eq(str(wiki.current().get("tab", "")), "SQUAD", "the SQUAD tab was not remembered")
+	assert_false(_row_with_target("player").is_empty(), "the SQUAD tab drew no player rows")
+	wiki.body.scroll_to(60.0)
+	wiki.click("tab:OVERVIEW")
+	assert_eq(wiki.body.scroll, 0.0, "switching back to OVERVIEW kept the old scroll")
+	wiki.click("tab:SQUAD")
+	wiki.push(WikiModel.PLAYER, TestSquad.id_of("ENG-MUN1", "B. Fernandes"))
+	await get_tree().process_frame
+	assert_eq(str(wiki.current().get("page", "")), "player", "the player page did not push")
+	wiki.back()
+	await get_tree().process_frame
+	assert_eq(str(wiki.current().get("page", "")), "team", "back did not return to the club")
+	assert_eq(str(wiki.current().get("tab", "")), "SQUAD", "back forgot the active tab")
+	assert_false(_row_with_target("player").is_empty(), "the returned SQUAD tab drew no rows")
+	wiki.ui_scale = 1.0
+
+
+func test_desktop_tabs_are_keyboard_focusable_and_activatable() -> void:
+	wiki.ui_scale = 2.0
+	wiki.touch = false
+	wiki.open(WikiModel.TEAM, "ENG-MUN1")
+	await get_tree().process_frame
+	assert_true(wiki.key(KEY_TAB), "Tab did not focus the tab bar")
+	assert_eq(wiki.tab_focus, 0, "Tab did not focus the first tab")
+	assert_true(wiki.key(KEY_RIGHT), "Right did not move the tab focus")
+	assert_eq(wiki.tab_focus, 1, "Right did not focus the second tab")
+	assert_true(wiki.key(KEY_ENTER), "Enter did not activate the focused tab")
+	assert_eq(str(wiki.current().get("tab", "")), "SQUAD", "Enter activated the wrong tab")
+	assert_true(wiki.key(KEY_ESCAPE), "Esc did not clear the tab focus")
+	assert_eq(wiki.tab_focus, -1, "Esc left the tab focus on")
+	assert_eq(str(wiki.current().get("page", "")), "team", "Esc walked back off the page")
+	assert_true(wiki.key(KEY_TAB), "Tab did not return to the tab bar")
+	assert_true(wiki.key(KEY_SPACE), "Space did not activate the focused tab")
+	assert_eq(str(wiki.current().get("tab", "")), "OVERVIEW", "Space activated another tab")
+	wiki.ui_scale = 1.0
+
+
+func test_phone_sections_band_opens_a_scrollable_list_and_scrolls_to_the_heading() -> void:
+	wiki.ui_scale = 4.0
+	wiki.touch = true
+	wiki.open(WikiModel.TEAM, "ENG-MUN1")
+	await get_tree().process_frame
+	WikiHeader.paint(wiki)
+	var vp: Vector2 = wiki.design_vp()
+	assert_false(WikiTabs.desktop(vp), "the phone did not stay on continuous scroll")
+	var band: Rect2 = WikiNavBand.band_rect_at(wiki, vp)
+	assert_gt(band.size.y, 43.0, "the phone sections band is not 44 units tall")
+	assert_almost_eq(wiki.body.position.y, band.end.y, 0.5,
+		"the phone body did not start under the sections band")
+	assert_lte(band.end.y, vp.y - 56.0,
+		"the sections band entered the reserved bottom band")
+	var found_band := false
+	for b in wiki.buttons:
+		if str(b["id"]) == "jump:open":
+			found_band = true
+	assert_true(found_band, "the phone page registered no sections band door")
+	var rows := WikiJump.sections(wiki)
+	assert_gte(rows.size(), 2, "the phone page listed fewer than two sections")
+	wiki.click("jump:open")
+	assert_true(wiki.jump.is_open(), "the sections band did not open its list")
+	await get_tree().process_frame
+	var list_built: Dictionary = wiki.jump.layout(vp)
+	assert_lte((list_built["panel"] as Rect2).end.y,
+		vp.y - 56.0,
+		"the section list entered the reserved bottom band")
+	assert_almost_eq(float((list_built["items"][0] as Dictionary).get("full", Rect2()).size.y),
+		44.0, 0.01, "a phone section row is not a 44-unit touch row")
+	var page_scroll: float = wiki.body.scroll
+	if float(list_built["max_scroll"]) > 0.01:
+		wiki.scroll_by(120.0)
+		assert_gt(wiki.jump.scroll, 0.0, "the section list did not scroll")
+		assert_eq(wiki.body.scroll, page_scroll, "the section list scroll moved the page")
+	var target := -1
+	for i in range(rows.size()):
+		if str(rows[i]["text"]) == "SQUAD":
+			target = i
+	assert_gt(target, 0, "the phone club page has no SQUAD heading")
+	var item_rect: Rect2 = (wiki.jump.layout(vp)["items"][target] as Dictionary)["rect"]
+	assert_gt(item_rect.size.y, 0.0, "the SQUAD heading is not visible in the open list")
+	wiki.click("jump:%d" % target)
+	assert_false(wiki.jump.is_open(), "tapping a heading did not close the section list")
+	assert_almost_eq(wiki.body.scroll, float(rows[target]["y"]), 0.5,
+		"the heading was not scrolled to the top of the body")
+	assert_eq(WikiJump.top_heading(wiki), "SQUAD", "the current section did not follow the jump")
+	wiki.click("jump:open")
+	var before: float = wiki.body.scroll
+	assert_true(wiki.key(KEY_ESCAPE), "Esc was not consumed by the section list")
+	assert_false(wiki.jump.is_open(), "Esc did not close the section list")
+	assert_true(wiki.is_open() and wiki.body.scroll == before,
+		"Esc walked back behind the section list")
+	wiki.click("jump:open")
+	assert_true(wiki.key(KEY_BACKSPACE), "Backspace was not consumed by the section list")
+	assert_false(wiki.jump.is_open(), "Backspace did not close the section list")
+	wiki.click("jump:open")
+	var panel: Rect2 = wiki.jump.layout(vp)["panel"]
+	assert_eq(wiki.button_at(Vector2(panel.position.x - 4.0, panel.position.y + 20.0)),
+		"jump:outside", "an outside press was not named as the close action")
+	wiki.click("jump:outside")
+	assert_false(wiki.jump.is_open(), "an outside press did not close the section list")
+	assert_true(wiki.is_open(), "an outside press closed the page")
+	wiki.open(WikiModel.LEAGUE, "")
+	await get_tree().process_frame
+	WikiHeader.paint(wiki)
+	var strip: Rect2 = WikiHeader.strip_band(vp, true)
+	var league_band: Rect2 = WikiNavBand.band_rect_at(wiki, vp)
+	assert_gte(league_band.position.y, strip.end.y,
+		"the phone jump band overlapped the competition strip")
+	assert_gte(wiki.body.position.y, league_band.end.y,
+		"the league body overlapped the jump band")
+	wiki.touch = false
+	wiki.ui_scale = 1.0
+
+
+func test_resizing_across_the_breakpoint_rebuilds_and_keeps_the_visible_section_tab() -> void:
+	wiki.ui_scale = 2.0
+	wiki.touch = true
+	wiki.open(WikiModel.TEAM, "ENG-MUN1")
+	await get_tree().process_frame
+	assert_true(WikiTabs.desktop(wiki.design_vp()), "the 800-wide layout is not desktop")
+	var rows := WikiJump.sections(wiki)
+	wiki.ui_scale = 4.0
+	for i in range(2):
+		await get_tree().process_frame
+	assert_false(WikiTabs.desktop(wiki.design_vp()), "the phone layout kept desktop tabs")
+	rows = WikiJump.sections(wiki)
+	var target := -1
+	for i in range(rows.size()):
+		if str(rows[i]["text"]) == "SQUAD":
+			target = i
+	assert_gte(target, 0, "the rebuilt phone page has no SQUAD section")
+	wiki.body.scroll_to(float(rows[target]["y"]))
+	assert_eq(WikiJump.top_heading(wiki), "SQUAD", "the phone scroll missed SQUAD")
+	wiki.ui_scale = 2.0
+	for i in range(2):
+		await get_tree().process_frame
+	assert_true(WikiTabs.desktop(wiki.design_vp()), "the desktop layout did not rebuild")
+	assert_eq(str(wiki.current().get("tab", "")), "SQUAD",
+		"the desktop tab did not default to the first visible section")
+	assert_false(_row_with_target("player").is_empty(),
+		"the rebuilt desktop SQUAD tab showed no rows")
+	wiki.touch = false
+	wiki.ui_scale = 1.0

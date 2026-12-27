@@ -34,6 +34,8 @@ func open(screen: Object, state_in: Dictionary = {}) -> void:
 		return
 	if screen.get("interest") != null and screen.interest.is_open():
 		screen.interest.close()
+	if screen.get("jump") != null and screen.jump.is_open():
+		screen.jump.close()
 	if screen.get("search") != null:
 		var search: SearchFocus = screen.search
 		if search.state.open or search.focused:
@@ -100,7 +102,8 @@ func layout(vp: Vector2) -> Dictionary:
 	var has_strip := false
 	if _screen != null and _screen.get("strip") != null:
 		has_strip = not (_screen.strip as WikiPageStrip).chips.is_empty()
-	var body := WikiHeader.body_rect(vp, compact, touch, has_strip)
+	var nav_h: float = WikiNavBand.height_at(_screen, vp) if _screen != null else 0.0
+	var body := WikiHeader.body_rect(vp, compact, touch, has_strip, nav_h)
 	var panel_w: float = minf(body.size.x, MAX_PANEL_W)
 	var top: float = body.position.y
 	if touch and _search_field_shown():
