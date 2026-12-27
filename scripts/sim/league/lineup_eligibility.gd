@@ -24,8 +24,10 @@ static func _apply_turkey_cup(out: Dictionary, club_id: String, competition_id: 
 		stage: String) -> void:
 	if competition_id != TURKEY_CUP or club_id == "":
 		return
-	var club := PLRepository.shared().club_row(club_id)
-	if club.is_empty() or MarketEligibility.association_of_club(club) != MarketTurkey.ASSOCIATION:
+	if MarketEligibility.association_of_club({
+			"competition_id": PLRepository.competition_of(club_id),
+			"country": PLRepository.shared().club_country(club_id),
+		}) != MarketTurkey.ASSOCIATION:
 		return
 	var tier := PLRepository.competition_of(club_id)
 	if tier != "TSL" and tier != "TL1":

@@ -19,6 +19,12 @@ func invalidate() -> void:
 	_club_rows.clear()
 
 
+func _cached_club_row(club_id: String) -> Dictionary:
+	if club_id == "" or not _club_rows.has(club_id):
+		return {}
+	return _club_rows[club_id]
+
+
 func club_row(club_id: String) -> Dictionary:
 	if club_id == "":
 		return {}
