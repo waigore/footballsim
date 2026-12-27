@@ -96,20 +96,8 @@ static func execute(args: PackedStringArray) -> Dictionary:
 		"save":
 			return Drafts.save_draft(options)
 		"verify":
-			return _legacy_verify(options)
+			return Verify.run(options)
 	return U.fail(verb, "unknown verb '%s'" % verb, 2)
-
-
-static func _legacy_verify(options: Dictionary) -> Dictionary:
-	var raw: Dictionary = Verify.run(options)
-	if raw.has("result"):
-		return raw
-	var result := raw.duplicate()
-	if not result.has("errors"):
-		result["errors"] = []
-	if not result.has("warnings"):
-		result["warnings"] = []
-	return {"result": result, "exit": 0 if bool(result.get("ok", false)) else 1}
 
 
 static func run(verb: String, options: Dictionary) -> Dictionary:
