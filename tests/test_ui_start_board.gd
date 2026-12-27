@@ -414,18 +414,105 @@ func test_the_fixtures_caption_clears_its_chips() -> void:
 				"FIXTURES ran into %s at %s" % [str(item.get("id", "")), vp])
 
 
-func test_the_load_list_widens_on_a_wide_viewport() -> void:
+func test_the_load_list_spans_every_viewport_without_widening_new_league() -> void:
 	var saves := [{"slug": "a", "name": "First", "status": "in_progress",
 		"current_date": "2026-09-05", "competitions": "PL", "uefa": "off"}]
-	load_sheet.load_layout(PHONE, {"saves": saves, "touch": true})
-	var narrow: Rect2 = (load_sheet.board.controls("save_row")[0] as Control).get_rect()
-	load_sheet.load_layout(DESKTOP, {"saves": saves, "touch": false})
-	var wide: Rect2 = (load_sheet.board.controls("save_row")[0] as Control).get_rect()
-	assert_gt(wide.size.x, narrow.size.x, "the wide Load sheet kept its narrow save column")
-	assert_lte(wide.end.x, DESKTOP.x - 24.0, "a wide save row ran off the screen")
-	var delete := load_sheet.board.controls("delete")[0] as Control
-	assert_lte(delete.get_rect().end.x, wide.end.x, "the delete door ran past its save row")
-	assert_gte(delete.position.x, wide.end.x - 100.0, "the delete door left its save row")
+	for spec in [[DESKTOP, false], [Vector2(1280, 720), false], [PHONE, true],
+			[Vector2(560, 820), true], [Vector2(400, 820), true]]:
+		var vp: Vector2 = spec[0]
+		var touch: bool = spec[1]
+		load_sheet.load_layout(vp, {"saves": saves, "touch": touch})
+		var row: Rect2 = (load_sheet.board.controls("save_row")[0] as Control).get_rect()
+		assert_almost_eq(row.position.x, 24.0, 0.01, "a load row left its left margin at %s" % vp)
+		assert_almost_eq(row.size.x, vp.x - 48.0, 0.01, "a load row stopped short at %s" % vp)
+		assert_almost_eq(LeagueLoadSheet.load_width(vp), maxf(vp.x - 48.0, 1.0), 0.01,
+			"the load width left the usable width at %s" % vp)
+		var delete := load_sheet.board.controls("delete")[0] as Control
+		assert_lte(delete.get_rect().end.x, row.end.x, "the delete door ran past its save row at %s" % vp)
+		assert_gte(delete.position.x, row.end.x - 100.0, "the delete door left its save row at %s" % vp)
+	assert_eq(LeagueStartSheet.form_width(DESKTOP), 1120.0,
+		"New League lost its wide form width")
+	assert_eq(LeagueStartSheet.form_width(Vector2(1280, 720)), 1120.0,
+		"New League lost its tablet form width")
+	assert_eq(LeagueStartSheet.form_width(PHONE), 520.0,
+		"New League lost its phone form width")
+	assert_eq(LeagueStartSheet.form_width(Vector2(400, 820)), 352.0,
+		"New League's narrow form width moved")
+
+
+func _load_item(items: Array, id: String) -> Dictionary:
+	for item in items:
+		if str(item.get("id", "")) == id:
+			return item
+	return {}
+
+
+func test_delete_all_sits_in_the_header_only_while_saves_exist() -> void:
+	var bold: Font = UiTheme.fonts()["bold"]
+	var saves := [{"slug": "a", "name": "First", "status": "in_progress",
+		"current_date": "2026-09-05", "competitions": "PL", "uefa": "off"}]
+	var empty: Array = load_sheet.load_layout(DESKTOP, {"saves": [], "touch": false})
+	assert_true(_load_item(empty, "delete:all").is_empty(), "an empty list offered DELETE ALL SAVES")
+	assert_eq(LeagueLoadSheet.header_right(DESKTOP, false, false), 0.0,
+		"an empty header reserved the button lane")
+	for spec in [[DESKTOP, false, "DELETE ALL SAVES"], [Vector2(1280, 720), false, "DELETE ALL SAVES"],
+			[PHONE, true, "DELETE ALL SAVES"], [Vector2(560, 820), true, "DELETE ALL SAVES"],
+			[Vector2(400, 820), true, "DELETE ALL"], [Vector2(320, 480), true, "DELETE ALL"]]:
+		var vp: Vector2 = spec[0]
+		var touch: bool = spec[1]
+		var items: Array = load_sheet.load_layout(vp, {"saves": saves, "touch": touch})
+		var button := _load_item(items, "delete:all")
+		assert_false(button.is_empty(), "the header lost DELETE ALL SAVES at %s" % vp)
+		assert_eq(str(button.get("kind", "")), "button", "DELETE ALL SAVES is not a button at %s" % vp)
+		assert_true(bool(button.get("pinned", false)), "DELETE ALL SAVES scrolls away at %s" % vp)
+		assert_true(bool(button.get("danger", false)), "DELETE ALL SAVES lost its danger role at %s" % vp)
+		assert_eq(str(button.get("label", "")), str(spec[2]), "the button label is wrong at %s" % vp)
+		var rect: Rect2 = button["rect"]
+		assert_eq(rect, LeagueExtra.primary_rect(vp, LeagueLoadSheet.DELETE_ALL_W, touch),
+			"DELETE ALL SAVES left the top-right corner at %s" % vp)
+		assert_almost_eq(rect.end.x, vp.x - 24.0, 0.01,
+			"DELETE ALL SAVES left the right margin at %s" % vp)
+		assert_lte(rect.end.y, LeagueExtra.HEADER, "DELETE ALL SAVES left the header at %s" % vp)
+		var row: Rect2 = _load_item(items, "open:a")["rect"]
+		assert_lte(rect.end.y, row.position.y, "DELETE ALL SAVES sits on the first save row at %s" % vp)
+		var right := LeagueLoadSheet.header_right(vp, touch, true)
+		assert_almost_eq(right, rect.size.x + LeagueExtra.PRIMARY_GAP, 0.01,
+			"the header reserve does not match the button at %s" % vp)
+		var band := LeagueExtra.header_band(vp, bold, "LOAD LEAGUE", "NAMED SEASONS", right,
+			true, touch, false)
+		var title: Rect2 = band["title_rect"]
+		assert_lte(title.end.x, rect.position.x - 10.0,
+			"the title runs under DELETE ALL SAVES at %s" % vp)
+		if str(band["caption"]) != "":
+			var caption: Rect2 = band["caption_rect"]
+			assert_lte(caption.end.x, rect.position.x - 10.0,
+				"the caption runs under DELETE ALL SAVES at %s" % vp)
+
+
+func test_the_pinned_strip_paints_delete_all_with_the_danger_plate() -> void:
+	var vp := Vector2(1280, 720)
+	var item := LeagueLoadSheet.delete_all_item(vp, false)
+	var strip := PinnedStrip.new()
+	add_child(strip)
+	strip.size = vp
+	strip.settle([item], vp)
+	var painted := false
+	for node in strip._doors:
+		var panel := node as Panel
+		if not panel.visible:
+			continue
+		var text := panel.get_node("Text") as Label
+		assert_eq(text.text, "DELETE ALL SAVES", "the strip painted another door")
+		var box := panel.get_theme_stylebox("panel") as StyleBoxFlat
+		assert_eq(box.bg_color, UiTheme.color(&"danger").darkened(0.35),
+			"DELETE ALL SAVES lost its danger plate")
+		assert_eq(box.border_color, UiTheme.color(&"danger"), "DELETE ALL SAVES lost its danger edge")
+		assert_eq(box.corner_radius_top_left, 7, "DELETE ALL SAVES lost its plate radius")
+		assert_eq(text.get_theme_color("font_color"), UiTheme.color(&"text"),
+			"DELETE ALL SAVES lost its label ink")
+		painted = true
+	assert_true(painted, "the strip painted no DELETE ALL SAVES door")
+	strip.queue_free()
 
 
 func test_the_name_caption_sits_on_its_own_line_above_the_field() -> void:
