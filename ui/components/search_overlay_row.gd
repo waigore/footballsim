@@ -25,8 +25,10 @@ func build(parent: Node, node_name: String) -> void:
 	tag_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	tag_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	name = WikiText.label(skin, "Name", 12, true, UiTheme.color(&"text"))
+	name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	caption = WikiText.label(skin, "Caption", 10, false, UiTheme.color(&"dim"))
 	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 
 
 func hide_all() -> void:
@@ -61,18 +63,24 @@ func show(hit: Dictionary, rect: Rect2, marked: bool, hot: bool, gold: bool,
 	tag_label.text = str(SearchOverlaySkin.TYPE_TAGS.get(kind, "?"))
 	tag_label.add_theme_color_override("font_color", ink)
 	var text_x: float = 10.0 + tag_w + 10.0
+	var name_px: int = ChromeDensity.read_size(12)
+	var cap_px: int = ChromeDensity.read_size(10)
+	name.add_theme_font_size_override("font_size", name_px)
+	caption.add_theme_font_size_override("font_size", cap_px)
 	var cap_text := str(hit.get("caption", ""))
 	var cap_w: float = minf(WikiText.width(caption.get_theme_font("font"), cap_text, 10),
 		108.0)
 	var name_room: float = maxf(rect.size.x - text_x - cap_w - 12.0, 30.0)
 	name.visible = true
-	name.position = Vector2(text_x, (rect.size.y - 16.0) * 0.5)
-	name.size = Vector2(name_room, 16.0)
+	name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	name.position = Vector2(text_x, 0.0)
+	name.size = Vector2(name_room, rect.size.y)
 	name.text = WikiChrome.fit(name.get_theme_font("font"), str(hit.get("label", "")),
 		12, name_room)
 	name.add_theme_color_override("font_color",
 		UiTheme.color(&"gold") if gold else UiTheme.color(&"text"))
 	caption.visible = cap_text != ""
-	caption.position = Vector2(rect.size.x - 10.0 - cap_w, (rect.size.y - 14.0) * 0.5)
-	caption.size = Vector2(cap_w, 14.0)
+	caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	caption.position = Vector2(rect.size.x - 10.0 - cap_w, 0.0)
+	caption.size = Vector2(cap_w, rect.size.y)
 	caption.text = cap_text

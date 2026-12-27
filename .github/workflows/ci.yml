@@ -150,6 +150,12 @@ jobs:
       - name: Lint scrolling bodies for the shared end pad
         run: python tools/lint/lint_scroll_pad.py
 
+      - name: Prove the bottom-band rules catch their samples
+        run: python tools/lint/lint_bottom_band.py --self-test
+
+      - name: Lint UI surfaces for the reserved bottom band
+        run: python tools/lint/lint_bottom_band.py
+
       - name: Verify the shipped seed's id shapes
         run: python tools/seed/seed.py pl-snapshot verify
 

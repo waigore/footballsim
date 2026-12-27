@@ -4,6 +4,7 @@ extends RefCounted
 
 var pos := Vector2(52.5, 34.0)
 var vel := Vector2.ZERO
+var alpha := 1.0
 var z := 0.0
 var vz := 0.0
 var spin := 0.0

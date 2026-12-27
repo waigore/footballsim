@@ -21,8 +21,9 @@ func test_row_constructors_shape_each_control_kind() -> void:
 	assert_true(bool(CustomWizardRows.cycle(draft, "identity/name", "Name", ["a"],
 		"Shown").get("editable")), "a cycle defaulted to locked")
 	var colour := CustomWizardRows.colour(draft, "colours/primary", "Primary")
-	assert_eq(colour.get("choices"), CustomWizardRows.PALETTE, "colour lost the palette")
-	assert_true(colour.has("swatch"), "colour missed its swatch")
+	assert_eq(str(colour.get("kind", "")), "colour", "colour built the wrong row kind")
+	assert_true(colour.has("expanded"), "colour missed its picker state")
+	assert_true(colour.has("hex_text"), "colour missed its hex field")
 	assert_eq(CustomWizardRows.segments("Mode", [{"id": "a"}]),
 		{"kind": "segments", "label": "Mode", "options": [{"id": "a"}]},
 		"segments built the wrong row")
@@ -41,6 +42,8 @@ func test_row_constructors_shape_each_control_kind() -> void:
 		{"kind": "stepper", "path": "stadium/capacity", "label": "Capacity", "value": "",
 			"low": 1, "high": 9, "step": 2, "editable": true, "focused": false},
 		"stepper built the wrong row")
+	assert_eq(str(CustomWizardRows.stepper(draft, "stadium/capacity", "Capacity", 1, 9, 2, true,
+		"Shown").get("value", "")), "Shown", "stepper ignored a supplied shown value")
 	var slider := CustomWizardRows.slider("tactics/press", "Press", 0.5, 0.0, 1.0)
 	assert_eq(str(slider.get("value", "")), "0.50", "a fractional slider showed the wrong value")
 	assert_eq(float(slider.get("unit", -1.0)), 0.5, "a slider computed the wrong unit")

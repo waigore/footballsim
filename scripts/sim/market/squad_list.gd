@@ -57,7 +57,7 @@ static func entries(club_id: String) -> Array:
 
 
 static func association(club_id: String) -> String:
-	return str(PLRepository.shared().club(club_id).get("country", ""))
+	return PLRepository.shared().club_country(club_id)
 
 
 static func register(club_id: String, competition_id: String, player_id: String,

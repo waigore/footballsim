@@ -11,9 +11,7 @@ static func assign(teams: Array) -> void:
 	var home: Dictionary = teams[0]["data"]
 	var away: Dictionary = teams[1]["data"]
 	var home_kit := _primary(home)
-	var away_kit := _primary(away)
-	if clash(home_kit["shirt"], away_kit["shirt"]):
-		away_kit = _change_kit(away, home_kit["shirt"])
+	var away_kit := _away_kit(away, home_kit["shirt"])
 	teams[0]["kit"] = home_kit
 	teams[1]["kit"] = away_kit
 
@@ -22,6 +20,26 @@ static func _primary(data: Dictionary) -> Dictionary:
 	var shirt: Color = data.get("color", WHITE)
 	var shorts: Color = data.get("shorts", WHITE)
 	return {"shirt": shirt, "shorts": shorts}
+
+
+static func _away_kit(data: Dictionary, avoid: Color) -> Dictionary:
+	var configured: Variant = data.get("away_kits", [])
+	if configured is Array and not (configured as Array).is_empty():
+		for raw in (configured as Array):
+			if raw is Dictionary:
+				var shirt: Color = (raw as Dictionary).get("shirt", WHITE)
+				var shorts: Color = (raw as Dictionary).get("shorts", WHITE)
+				if not clash(shirt, avoid):
+					return {"shirt": shirt, "shorts": shorts,
+						"pattern": str((raw as Dictionary).get("pattern", "solid"))}
+		var home_kit := _primary(data)
+		if not clash(home_kit["shirt"], avoid):
+			return home_kit
+		return _change_kit(data, avoid)
+	var primary := _primary(data)
+	if not clash(primary["shirt"], avoid):
+		return primary
+	return _change_kit(data, avoid)
 
 
 static func shirt(team: Dictionary) -> Color:

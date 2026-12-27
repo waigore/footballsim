@@ -61,12 +61,12 @@ func _breach_ids() -> Array:
 	return out
 
 
-func test_the_registry_reads_thirty_nine_predicates() -> void:
+func test_the_registry_reads_forty_predicates() -> void:
 	var counts := MatchPhaseConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 39, "the registry should hold thirty-nine predicates")
-	assert_eq(int(counts["checked"]), 39, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 40, "the registry should hold forty predicates")
+	assert_eq(int(counts["checked"]), 40, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(MatchPhaseConstraints.checked_ids().size(), 39, "thirty-nine predicates run at the oracle")
+	assert_eq(MatchPhaseConstraints.checked_ids().size(), 40, "forty predicates run at the oracle")
 
 
 func test_the_engine_commits_stay_clean() -> void:
@@ -860,6 +860,380 @@ func test_a_clean_out_restart_is_silent() -> void:
 		"a clean out restart snapped early")
 	assert_false(_breach_ids().has(MatchPhaseConstraints.ID_OUT_SPOT),
 		"a clean out restart moved its spot")
+
+
+func _placement_facts(kind: String) -> Dictionary:
+	var facts := _throw_in_facts(3.0, 0.0)
+	if kind == "corner":
+		facts["line"] = "goal_line"
+		facts["axis"] = "x"
+		facts["side"] = 105.0
+		facts["cross"] = Vector2(105.0, 10.0)
+		facts["kind"] = "corner"
+		facts["team"] = 0
+		facts["defender"] = 1
+		facts["last_touch"] = 1
+		facts["possession"] = 0
+		facts["end_pos"] = Vector2(107.5, 10.0)
+	elif kind == "goal_kick":
+		facts["line"] = "goal_line"
+		facts["axis"] = "x"
+		facts["side"] = 0.0
+		facts["cross"] = Vector2(0.0, 20.0)
+		facts["kind"] = "goal_kick"
+		facts["team"] = 0
+		facts["defender"] = 0
+		facts["last_touch"] = 1
+		facts["possession"] = 0
+		facts["end_pos"] = Vector2(-2.5, 20.0)
+	else:
+		facts["end_pos"] = Vector2(30.0, -2.5)
+	facts["end_z"] = 0.2
+	return facts
+
+
+func _placement_spot(eng: MatchEngine, kind: String) -> Vector2:
+	match kind:
+		"corner":
+			return Vector2(eng.L, 0.0)
+		"goal_kick":
+			return eng.goal_kick_pos(0)
+	return Vector2(30.0, 0.0)
+
+
+func test_the_placement_helper_fades_out_hides_and_fades_in() -> void:
+	var end := Vector2(30.0, -2.4)
+	var spot := Vector2(30.0, 0.0)
+	for raw_kind in ["goal_kick", "corner", "throw_in"]:
+		var kind := str(raw_kind)
+		var restart := {"type": kind, "pos": spot,
+			"out": {"end_pos": end, "end_z": 0.4}, "place_elapsed": 0.0}
+		var start: Dictionary = MatchOutSheet.place_state(restart)
+		assert_eq(start["pos"], end, "%s did not start at the coast end point" % kind)
+		assert_almost_eq(float(start["alpha"]), 1.0, 0.001,
+			"%s did not start fully visible" % kind)
+		assert_false(bool(start["placed"]), "%s started placed" % kind)
+		restart["place_elapsed"] = 0.125
+		var fading_out: Dictionary = MatchOutSheet.place_state(restart)
+		assert_eq(fading_out["pos"], end, "%s moved during its fade-out" % kind)
+		assert_almost_eq(float(fading_out["alpha"]), 0.5, 0.001,
+			"%s did not fade out linearly" % kind)
+		restart["place_elapsed"] = 0.5
+		var hidden: Dictionary = MatchOutSheet.place_state(restart)
+		assert_eq(hidden["pos"], end, "%s left the run-off before the fade-in" % kind)
+		assert_almost_eq(float(hidden["alpha"]), 0.0, 0.001,
+			"%s was visible during the hidden retrieval gap" % kind)
+		assert_false(bool(hidden["placed"]), "%s was placed during the hidden gap" % kind)
+		restart["place_elapsed"] = 0.875
+		var fading_in: Dictionary = MatchOutSheet.place_state(restart)
+		assert_eq(fading_in["pos"], spot, "%s did not fade in on the restart spot" % kind)
+		assert_almost_eq(float(fading_in["alpha"]), 0.5, 0.001,
+			"%s did not fade in linearly" % kind)
+		assert_false(bool(fading_in["placed"]), "%s was placed mid fade-in" % kind)
+		restart["place_elapsed"] = 1.0
+		var done: Dictionary = MatchOutSheet.place_state(restart)
+		assert_eq(done["pos"], spot, "%s did not settle on the spot" % kind)
+		assert_almost_eq(float(done["alpha"]), 1.0, 0.001,
+			"%s did not settle fully visible" % kind)
+		assert_true(bool(done["placed"]), "%s was not placed at 1.00 s" % kind)
+		assert_almost_eq(float(done["z"]), 0.0, 0.001,
+			"%s kept its run-off height on the spot" % kind)
+		restart["place_elapsed"] = 0.1
+		assert_eq(MatchOutSheet.camera_pos(restart), end,
+			"%s moved the camera off the exit during fade-out" % kind)
+		restart["place_elapsed"] = 0.3
+		assert_eq(MatchOutSheet.camera_pos(restart), spot,
+			"%s did not aim the camera at the spot during the hidden gap" % kind)
+	for raw_kind in ["kickoff", "free_kick", "penalty"]:
+		var kind := str(raw_kind)
+		var immediate: Dictionary = MatchOutSheet.place_state(
+			{"type": kind, "pos": spot, "place_elapsed": 0.0})
+		assert_true(bool(immediate["placed"]), "%s was not immediately placed" % kind)
+		assert_almost_eq(float(immediate["alpha"]), 1.0, 0.001,
+			"%s did not start at full opacity" % kind)
+		assert_eq(immediate["pos"], spot, "%s was not placed on its spot" % kind)
+
+
+func test_an_out_restart_runs_the_placement_transition_on_match_time() -> void:
+	var eng := _engine(7140)
+	eng.phase = "play"
+	eng.ball.pos = Vector2(30.0, -0.2)
+	eng.ball.vel = Vector2(0.0, -6.0)
+	eng.ball.z = 0.35
+	eng.ball.vz = 0.0
+	eng.ball.last_touch_team = 0
+	eng._lock_ball_out()
+	var ticks := 0
+	while eng.out_of_play and ticks < 600:
+		eng._ball_physics(1.0 / 60.0)
+		eng._update_out(1.0 / 60.0)
+		ticks += 1
+	assert_eq(eng.phase, "restart", "the out ball never reached its restart")
+	var out: Dictionary = eng.restart.get("out", {})
+	assert_true(out.has("end_pos"), "the out restart did not record its coast end point")
+	assert_true(out.has("end_z"), "the out restart did not record its coast end height")
+	var end_pos: Vector2 = out["end_pos"]
+	var spot: Vector2 = eng.restart["pos"]
+	assert_gt(end_pos.distance_to(spot), 0.5,
+		"the out restart's coast end point sat on the spot")
+	assert_almost_eq(float(eng.restart.get("place_elapsed", -1.0)), 0.0, 0.001,
+		"the out restart did not start its placement at zero")
+	var hidden_alpha := 1.0
+	var placed_at := -1.0
+	var early_spot := false
+	for i in range(60):
+		eng.clock += 1.0 / 60.0
+		eng._update_restart(1.0 / 60.0)
+		if eng.phase != "restart":
+			break
+		var place: Dictionary = eng.ball_placement()
+		var elapsed := float(eng.restart.get("place_elapsed", 0.0))
+		if elapsed < 0.75 - 0.001 and (place["pos"] as Vector2).distance_to(spot) <= 0.01:
+			early_spot = true
+		if elapsed > 0.25 and elapsed < 0.75:
+			hidden_alpha = minf(hidden_alpha, float(place["alpha"]))
+		if bool(place["placed"]):
+			placed_at = elapsed
+		MatchPhaseConstraints.audit("restart", eng)
+	assert_false(early_spot, "the ball was marked on its restart spot before 0.75 s")
+	assert_almost_eq(hidden_alpha, 0.0, 0.001,
+		"the ball was visible during the hidden retrieval gap")
+	assert_true(placed_at >= 1.0 - 0.001,
+		"the ball placement finished at %.2f s, before 1.00 s" % placed_at)
+
+
+func test_out_placement_advances_on_match_time_with_zero_rng_draws() -> void:
+	for raw_kind in ["goal_kick", "corner", "throw_in"]:
+		var kind := str(raw_kind)
+		var eng := _engine(7150)
+		eng.phase = "play"
+		var facts := _placement_facts(kind)
+		eng.ball.last_touch_team = int(facts["last_touch"])
+		eng.clock = 100.0
+		eng._start_restart(kind, int(facts["team"]), _placement_spot(eng, kind),
+			false, facts)
+		var before_helper: int = eng.rng.state
+		MatchOutSheet.place_state(eng.restart)
+		assert_eq(eng.rng.state, before_helper,
+			"%s placement helper drew from the match RNG" % kind)
+		for i in range(60):
+			eng.clock += 1.0 / 60.0
+			eng._update_restart(1.0 / 60.0)
+			assert_almost_eq(float(eng.restart.get("place_elapsed", 0.0)),
+				float(i + 1) / 60.0, 0.001,
+				"%s placement clock drifted at tick %d" % [kind, i + 1])
+			assert_true(bool(eng.restart.get("place_rng_ok", false)),
+				"%s placement drew from the match RNG at tick %d" % [kind, i + 1])
+		assert_false(_out_ids(MatchPhaseConstraints.breaches()).has(
+			MatchPhaseOutConstraints.ID_PLACE),
+			"%s placement reported %s" % [kind, JSON.stringify(_breach_ids())])
+	var a := _engine(7151)
+	var b := _engine(7151)
+	for e in [a, b]:
+		e.phase = "play"
+		e.ball.last_touch_team = 0
+		e._start_restart("throw_in", 1, Vector2(30.0, 0.0), false,
+			_placement_facts("throw_in"))
+	for i in range(45):
+		for e in [a, b]:
+			e.clock += 1.0 / 60.0
+			e._update_restart(1.0 / 60.0)
+	assert_eq(JSON.stringify(a.to_dict()), JSON.stringify(b.to_dict()),
+		"the same seed produced two different placement states")
+
+
+func test_non_out_restarts_are_immediately_placed() -> void:
+	var eng := _engine(7152)
+	eng.setup_kickoff(0, false)
+	var kickoff: Dictionary = eng.ball_placement()
+	assert_true(bool(kickoff["placed"]), "the kick-off was not immediately placed")
+	assert_almost_eq(float(kickoff["alpha"]), 1.0, 0.001,
+		"the kick-off did not start fully visible")
+	assert_eq(kickoff["pos"], MatchEngine.CENTER, "the kick-off ball left the centre")
+	for raw_kind in ["free_kick", "penalty"]:
+		var kind := str(raw_kind)
+		var spot: Vector2 = eng.penalty_spot_pos(0) if kind == "penalty" \
+			else Vector2(60.0, 34.0)
+		eng._start_restart(kind, 0, spot)
+		var place: Dictionary = eng.ball_placement()
+		assert_true(bool(place["placed"]), "a %s was not immediately placed" % kind)
+		assert_almost_eq(float(place["alpha"]), 1.0, 0.001,
+			"a %s did not start fully visible" % kind)
+		assert_eq(place["pos"], spot, "a %s was not placed on its spot" % kind)
+		eng.phase = "play"
+
+
+func test_a_snapshot_during_the_fade_carries_the_placement_for_replay() -> void:
+	var eng := _engine(7153)
+	eng.clock = 200.0
+	var facts := _placement_facts("throw_in")
+	eng.ball.last_touch_team = int(facts["last_touch"])
+	eng._start_restart("throw_in", 1, Vector2(30.0, 0.0), false, facts)
+	for i in range(30):
+		eng.clock += 1.0 / 60.0
+		eng._update_restart(1.0 / 60.0)
+	var hidden: Dictionary = eng.to_dict()
+	var ball_hidden: Dictionary = hidden["ball"]
+	assert_almost_eq(float(ball_hidden.get("alpha", -1.0)), 0.0, 0.01,
+		"the snapshot dropped the hidden ball opacity")
+	assert_eq(ball_hidden.get("place_pos", Vector2.ZERO), Vector2(30.0, -2.5),
+		"the snapshot moved the hidden ball onto the spot")
+	assert_almost_eq(float(ball_hidden.get("place_z", -1.0)), 0.2, 0.01,
+		"the snapshot dropped the run-off height")
+	for i in range(23):
+		eng.clock += 1.0 / 60.0
+		eng._update_restart(1.0 / 60.0)
+	var fading: Dictionary = eng.to_dict()
+	var clip := GoalHighlight.from_snapshots([hidden, fading], {"seed": 1})
+	assert_false(clip.is_empty(), "the placement snapshots did not build a clip")
+	var frames: Array = clip["frames"]
+	assert_almost_eq(GoalHighlight.ball_alpha(frames[0]), 0.0, 0.01,
+		"the replay showed the ball during the hidden gap")
+	assert_almost_eq(GoalHighlight.ball_alpha(frames[1]), 0.53, 0.04,
+		"the replay did not carry the fade-in opacity")
+	var at_in: Vector3 = GoalHighlight.ball_at(frames[1])
+	assert_almost_eq(at_in.x, 30.0, 0.01, "the replay fade-in left the restart spot")
+	assert_almost_eq(at_in.y, 0.0, 0.01, "the replay fade-in left the restart spot")
+
+
+func test_the_placement_oracle_faults_broken_restart_state() -> void:
+	var clean := {"type": "throw_in", "pos": Vector2(30.0, 0.0),
+		"place_elapsed": 0.5, "place_clock": 10.0, "place_rng_ok": true,
+		"base_delay": 1.5, "out": {"end_pos": Vector2(30.0, -2.5), "end_z": 0.2}}
+	assert_eq(MatchPhaseOutConstraints.placement_checks(clean, 10.5, 1.0).size(), 0,
+		"a clean hidden restart was faulted")
+	var missing := clean.duplicate(true)
+	(missing["out"] as Dictionary).erase("end_pos")
+	assert_true(_out_ids(MatchPhaseOutConstraints.placement_checks(missing, 10.5, 1.0)).has(
+		MatchPhaseOutConstraints.ID_PLACE),
+		"a restart with no coast end point slipped")
+	var drift := clean.duplicate(true)
+	assert_true(_out_ids(MatchPhaseOutConstraints.placement_checks(drift, 11.0, 1.0)).has(
+		MatchPhaseOutConstraints.ID_PLACE),
+		"a placement clock off match time slipped")
+	var drawn := clean.duplicate(true)
+	drawn["place_rng_ok"] = false
+	assert_true(_out_ids(MatchPhaseOutConstraints.placement_checks(drawn, 10.5, 1.0)).has(
+		MatchPhaseOutConstraints.ID_PLACE),
+		"a placement RNG draw slipped")
+	var early := clean.duplicate(true)
+	early["place_elapsed"] = 0.6
+	assert_true(_out_ids(MatchPhaseOutConstraints.placement_checks(early, 10.6, 0.0)).has(
+		MatchPhaseOutConstraints.ID_PLACE),
+		"a restart ready before placement finished slipped")
+	var no_clock := clean.duplicate(true)
+	no_clock.erase("place_elapsed")
+	assert_true(_out_ids(MatchPhaseOutConstraints.placement_checks(no_clock, 10.5, 1.0)).has(
+		MatchPhaseOutConstraints.ID_PLACE),
+		"a restart with no placement clock slipped")
+	var non_out := {"type": "free_kick", "pos": Vector2(60.0, 34.0)}
+	assert_eq(MatchPhaseOutConstraints.placement_checks(non_out).size(), 0,
+		"a non-out restart was faulted")
+
+
+func test_seeded_placement_obeyed_the_stage_bands() -> void:
+	var rng := RandomNumberGenerator.new()
+	var kinds := ["goal_kick", "corner", "throw_in"]
+	for seed in range(1, SEEDS + 1):
+		rng.seed = seed
+		var kind: String = kinds[rng.randi_range(0, kinds.size() - 1)]
+		var end := Vector2(rng.randf_range(-3.0, 108.0), rng.randf_range(-3.0, 71.0))
+		var spot := Vector2(rng.randf_range(0.0, 105.0), rng.randf_range(0.0, 68.0))
+		var elapsed := rng.randf_range(0.0, 1.2)
+		var restart := {"type": kind, "pos": spot, "place_elapsed": elapsed,
+			"out": {"end_pos": end, "end_z": rng.randf_range(0.0, 0.5)}}
+		var state: Dictionary = MatchOutSheet.place_state(restart)
+		var alpha := float(state["alpha"])
+		assert_between(alpha, 0.0, 1.0, "seed %d alpha left its band" % seed)
+		if elapsed < 0.75 - 0.001:
+			assert_eq(state["pos"], end, "seed %d moved to the spot early" % seed)
+		if elapsed >= 0.75 + 0.001:
+			assert_eq(state["pos"], spot, "seed %d did not reach the spot" % seed)
+		if elapsed < 1.0 - 0.001:
+			assert_false(bool(state["placed"]),
+				"seed %d was placed before 1.00 s" % seed)
+		else:
+			assert_true(bool(state["placed"]),
+				"seed %d was not placed at 1.00 s" % seed)
+			assert_almost_eq(alpha, 1.0, 0.001,
+				"seed %d was not fully visible at 1.00 s" % seed)
+
+
+func test_the_camera_stays_on_the_exit_then_glides_to_the_spot() -> void:
+	var eng := _engine(7161)
+	var facts := _placement_facts("throw_in")
+	facts["end_pos"] = Vector2(30.0, 12.0)
+	eng.ball.last_touch_team = int(facts["last_touch"])
+	eng._start_restart("throw_in", 1, Vector2(30.0, 0.0), false, facts)
+	var host := FakeCameraHost.new()
+	host.engine = eng
+	var camera := MatchCamera.new(host)
+	eng.restart["place_elapsed"] = 0.1
+	camera.update_target()
+	assert_eq(camera.target, Vector2(30.0, 12.0),
+		"the camera left the run-off during the fade-out")
+	eng.restart["place_elapsed"] = 0.3
+	camera.update_target()
+	assert_eq(camera.target, Vector2(30.0, 9.0),
+		"the camera did not move to the restart spot during the hidden gap")
+	eng._start_restart("free_kick", 0, Vector2(60.0, 34.0))
+	camera.update_target()
+	assert_eq(camera.target, Vector2(60.0, 34.0),
+		"a non-out restart did not point the camera at its spot")
+
+
+func test_the_actor_layer_fades_and_clears_the_ball_trail() -> void:
+	var eng := _engine(7162)
+	var facts := _placement_facts("throw_in")
+	eng.ball.last_touch_team = int(facts["last_touch"])
+	eng._start_restart("throw_in", 1, Vector2(30.0, 0.0), false, facts)
+	var layer := Node2D.new()
+	layer.set_script(load("res://scripts/view/actor_layer.gd"))
+	layer.engine = eng
+	layer.last_ball_pos = Vector2(30.0, -2.5)
+	add_child(layer)
+	layer.ball_trail = [{"p": Vector2(30.0, -2.5), "z": 0.2}]
+	eng.restart["place_elapsed"] = 0.1
+	layer._process(0.1)
+	assert_eq(layer.ball_trail.size(), 1,
+		"the trail kept appending or cleared during the fade-out")
+	eng.restart["place_elapsed"] = 0.5
+	layer._process(0.1)
+	assert_eq(layer.ball_trail.size(), 0,
+		"the trail was not cleared in the hidden retrieval gap")
+	eng.restart["place_elapsed"] = 0.875
+	layer._process(0.1)
+	assert_eq(layer.ball_trail.size(), 0,
+		"the trail returned during the fade-in")
+	eng.restart["place_elapsed"] = 1.0
+	layer.ball_trail_t = 0.0
+	layer._process(0.1)
+	assert_eq(layer.ball_trail.size(), 1,
+		"the trail did not return once the ball was placed")
+	assert_eq(layer.ball_trail[0]["p"], eng.restart["pos"],
+		"the settled trail was not on the restart spot")
+	eng.restart["place_elapsed"] = 0.5
+	layer.queue_redraw()
+	await get_tree().process_frame
+	eng.restart["place_elapsed"] = 0.125
+	layer.queue_redraw()
+	await get_tree().process_frame
+	eng.restart["place_elapsed"] = 0.0
+	layer.queue_redraw()
+	await get_tree().process_frame
+	layer.queue_free()
+
+
+class FakeCameraHost:
+	var engine = null
+	var camera_follow := true
+	var pitch_shift := 0.0
+	var base_zoom := 10.0
+	var zoom_scale := 1.0
+	var cam = null
+
+	func get_viewport_rect() -> Rect2:
+		return Rect2(0, 0, 400, 300)
 
 
 func _half2_engine(seed_in: int) -> MatchEngine:
@@ -2172,6 +2546,12 @@ func _plant_cases() -> Array:
 			"oracle": "out"},
 		{"name": "out_spot_line", "id": MatchPhaseConstraints.ID_OUT_SPOT,
 			"oracle": "out"},
+		{"name": "out_placement_missing_end", "id": MatchPhaseConstraints.ID_PLACE,
+			"oracle": "out"},
+		{"name": "out_placement_clock_drift", "id": MatchPhaseConstraints.ID_PLACE,
+			"oracle": "out"},
+		{"name": "out_placement_rng_drawn", "id": MatchPhaseConstraints.ID_PLACE,
+			"oracle": "out"},
 		{"name": "out_goal_line_end_swapped", "id": MatchPhaseConstraints.ID_OUT_END,
 			"oracle": "out"},
 		{"name": "woodwork_frame_scored_as_mouth", "id": MatchPhaseConstraints.ID_WOODWORK,
@@ -2322,8 +2702,38 @@ func _out_plant_ids(name: String) -> Array:
 				"cross": Vector2(105.0, 34.0)}, 1)
 			MatchPhaseConstraints.clear()
 			found = MatchPhaseConstraints.audit("out", eng).get("breaches", [])
+		"out_placement_missing_end":
+			eng._start_restart("throw_in", 1, Vector2(30.0, 0.0), false,
+				_throw_in_facts(3.0, 0.0))
+			MatchPhaseConstraints.clear()
+			eng.restart["place_elapsed"] = 0.1
+			found = MatchPhaseConstraints.audit("restart", eng).get("breaches", [])
+		"out_placement_clock_drift":
+			eng.clock = 500.0
+			eng._start_restart("throw_in", 1, Vector2(30.0, 0.0), false,
+				_placement_facts("throw_in"))
+			MatchPhaseConstraints.clear()
+			eng.clock += 0.4
+			eng.restart["place_elapsed"] = 0.1
+			found = MatchPhaseConstraints.audit("restart", eng).get("breaches", [])
+		"out_placement_rng_drawn":
+			eng._start_restart("throw_in", 1, Vector2(30.0, 0.0), false,
+				_placement_facts("throw_in"))
+			MatchPhaseConstraints.clear()
+			eng.restart["place_elapsed"] = 0.1
+			eng.restart["place_rng_ok"] = false
+			found = MatchPhaseConstraints.audit("restart", eng).get("breaches", [])
 	MatchPhaseConstraints.enabled = false
 	return _out_ids(found)
+
+
+func test_the_placement_plants_are_caught() -> void:
+	for raw_name in ["out_placement_missing_end", "out_placement_clock_drift",
+			"out_placement_rng_drawn"]:
+		var name := str(raw_name)
+		var tripped := _out_plant_ids(name)
+		assert_true(tripped.has(MatchPhaseOutConstraints.ID_PLACE),
+			"plant %s slipped: %s" % [name, JSON.stringify(tripped)])
 
 
 func _goal_net_plant_ids(name: String) -> Array:

@@ -558,6 +558,14 @@ func test_a_new_save_drops_the_snapshot_tables_and_metadata() -> void:
 	assert_true(bool(scan.get("ok", false)), str(scan))
 
 
+func test_a_new_save_carries_the_away_kits_club_column() -> void:
+	var save := _fresh("Away Kits Column")
+	assert_not_null(save, "the save was not created: %s" % LeagueSave.last_error)
+	assert_true(_columns("club").has("away_kits"), "the club table lost away_kits")
+	var row := PLDatabase.row("SELECT away_kits FROM club LIMIT 1;")
+	assert_eq(str(row.get("away_kits", "")), "[]", "existing clubs did not default away_kits")
+
+
 func test_a_schema_26_save_migrates_and_strips_the_snapshot() -> void:
 	var save := _fresh("Migrate 26")
 	assert_not_null(save, "the save was not created: %s" % LeagueSave.last_error)
@@ -585,6 +593,7 @@ func test_a_schema_26_save_migrates_and_strips_the_snapshot() -> void:
 	assert_not_null(reopened, "a v26 save did not migrate: %s" % LeagueSave.last_error)
 	assert_eq(int(str(reopened.meta.get("db_version", "0"))), LeagueSave.SCHEMA_VERSION,
 		"the migration did not stamp the new schema")
+	assert_true(_columns("club").has("away_kits"), "the migrated save lacks away_kits")
 	var state := LeagueSaveIsolation.banned_present()
 	assert_eq(state["tables"], [], "the migration kept a snapshot table")
 	assert_eq(state["meta"], [], "the migration kept snapshot metadata")

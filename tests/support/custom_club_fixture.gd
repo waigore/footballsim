@@ -52,6 +52,10 @@ static func finance(club_id: String) -> Dictionary:
 	return MarketFinance.club(club_id)
 
 
+static func club(club_id: String) -> Dictionary:
+	return PLRepository.shared().club(club_id)
+
+
 static func league_screen(parent: Node) -> Control:
 	var screen := LeagueScreen.new()
 	parent.add_child(screen)

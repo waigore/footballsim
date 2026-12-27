@@ -46,7 +46,8 @@ func _start_restart(kind: String, team: int, pos: Vector2,
 	_credit_stoppage(kind)
 	restart = {"type": kind, "team": team, "pos": pos, "timer": d, "taker": taker.id if taker != null else -1,
 		"base_delay": d, "wait": 0.0, "patience": MatchRestarts.patience(self, taker, kind, team), "called_wait": false,
-		"indirect": indirect, "fresh": true, "credited": credited}
+		"indirect": indirect, "fresh": true, "credited": credited,
+		"place_elapsed": 0.0, "place_clock": float(clock), "place_rng_ok": true}
 	if not out_facts.is_empty():
 		restart["out"] = out_facts.duplicate(true)
 	restart_timer = d
@@ -90,6 +91,10 @@ func _best_penalty_taker(t: int):
 	return MatchRestartSheet.best_penalty_taker(players, t)
 
 func _update_restart(dt: float) -> void:
+	var rng_before: int = rng.state
+	if not restart.is_empty():
+		restart["place_elapsed"] = float(restart.get("place_elapsed", 0.0)) + dt
+		restart["place_rng_ok"] = rng.state == rng_before
 	restart_timer -= dt
 	brain.update_restart(dt, restart)
 	MatchShapeConstraints.audit(self, "shape")

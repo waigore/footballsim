@@ -19,8 +19,8 @@ static func height_for(rows: int, touch_rows: bool = false) -> float:
 
 
 static func place_for(anchor: Rect2, vp: Vector2, fold: float, count: int,
-		touch_rows: bool) -> Rect2:
-	var height := height_for(mini(VISIBLE_CAP, count), touch_rows)
+		touch_rows: bool, cap: int = VISIBLE_CAP) -> Rect2:
+	var height := height_for(mini(cap, count), touch_rows)
 	var left := clampf(anchor.position.x, EDGE_INSET,
 		maxf(EDGE_INSET, vp.x - anchor.size.x - EDGE_INSET))
 	var below: float = anchor.end.y + GAP
@@ -29,6 +29,29 @@ static func place_for(anchor: Rect2, vp: Vector2, fold: float, count: int,
 	var top := below if fits else above
 	var lowest: float = maxf(minf(fold, vp.y) - EDGE_INSET - height, TOP_FLOOR)
 	return Rect2(Vector2(left, clampf(top, TOP_FLOOR, lowest)), Vector2(anchor.size.x, height))
+
+
+static func cap_below(anchor: Rect2, vp: Vector2, fold: float, count: int,
+		touch_rows: bool, cap: int = VISIBLE_CAP) -> int:
+	var limit := mini(cap, count)
+	if limit <= 0:
+		return 0
+	var room := maxf(fold - EDGE_INSET - (anchor.end.y + GAP), 0.0)
+	var step := row_h(touch_rows) + GAP
+	var fit := 0 if room < PAD * 2.0 + row_h(touch_rows) \
+		else int(floor((room - PAD * 2.0 + GAP) / step))
+	return clampi(mini(fit, limit), 1, limit)
+
+
+static func place_below(anchor: Rect2, vp: Vector2, fold: float, count: int,
+		touch_rows: bool, cap: int, rows: int = -1) -> Rect2:
+	var shown := cap_below(anchor, vp, fold, count, touch_rows, cap) if rows < 0 else rows
+	var height := height_for(shown, touch_rows)
+	var left := clampf(anchor.position.x, EDGE_INSET,
+		maxf(EDGE_INSET, vp.x - anchor.size.x - EDGE_INSET))
+	var top: float = minf(anchor.end.y + GAP,
+		maxf(TOP_FLOOR, minf(fold, vp.y) - EDGE_INSET - height))
+	return Rect2(Vector2(left, top), Vector2(anchor.size.x, height))
 
 
 static func max_scroll(count: int, visible: int, touch_rows: bool) -> float:
@@ -46,6 +69,24 @@ static func scroll_for(at: int, count: int, visible: int, touch_rows: bool) -> f
 	if top + row_h(touch_rows) > room:
 		return clampf(top + row_h(touch_rows) - room, 0.0, limit)
 	return clampf(top, 0.0, limit)
+
+
+static func first_selectable(headings: Array, count: int) -> int:
+	for i in range(count):
+		if not (headings[i] if i < headings.size() else false):
+			return i
+	return 0
+
+
+static func step_selectable(headings: Array, count: int, from: int, delta: int) -> int:
+	var at := from
+	while at >= 0 and at < count:
+		at += delta
+		if at < 0 or at >= count:
+			break
+		if not (headings[at] if at < headings.size() else false):
+			return at
+	return from
 
 
 static func keep_in_view(mark: int, scroll: float, count: int, visible: int,

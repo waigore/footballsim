@@ -622,6 +622,94 @@ func test_a_watch_goal_keeps_the_captured_clip() -> void:
 	season.record.clips.clear(fx)
 	assert_true(season.record.clips.list(fx).is_empty(), "clearing a fixture left clip rows")
 
+func test_ball_opacity_round_trips_and_old_frames_stay_visible() -> void:
+	var engine := MatchEngine.new(321, "ENG-MUN1", "ENG-MCI1")
+	var snap: Dictionary = engine.to_dict()
+	snap["clock"] = 10.0
+	var ball: Dictionary = (snap["ball"] as Dictionary).duplicate(true)
+	ball["alpha"] = 0.5
+	ball["place_pos"] = Vector2(12.0, 34.0)
+	ball["place_z"] = 0.25
+	snap["ball"] = ball
+	var clip := GoalHighlight.from_snapshots([snap, snap], {"seed": 321})
+	assert_false(clip.is_empty(), "the snapshot did not build a clip")
+	var frame: Dictionary = clip["frames"][0]
+	var stored: Array = frame["b"]
+	assert_eq(stored.size(), 4, "the frame did not store the ball opacity")
+	assert_almost_eq(GoalHighlight.ball_alpha(frame), 0.5, 0.001,
+		"the frame lost the ball opacity")
+	var at := GoalHighlight.ball_at(frame)
+	assert_almost_eq(at.x, 12.0, 0.01, "the frame did not carry the placement position")
+	assert_almost_eq(at.z, 0.25, 0.01, "the frame did not carry the placement height")
+	var back := GoalHighlight.unpack(GoalHighlight.pack(clip))
+	var back_frame: Dictionary = back["frames"][0]
+	assert_almost_eq(GoalHighlight.ball_alpha(back_frame), 0.5, 0.001,
+		"the pack lost the ball opacity")
+	assert_almost_eq(GoalHighlight.ball_alpha({"b": [1.0, 2.0, 3.0]}), 1.0, 0.001,
+		"a three-element frame was not treated as visible")
+	ball.erase("alpha")
+	ball.erase("place_pos")
+	ball.erase("place_z")
+	snap["ball"] = ball
+	var old := GoalHighlight.from_snapshots([snap, snap], {"seed": 321})
+	var old_frame: Dictionary = old["frames"][0]
+	assert_almost_eq(GoalHighlight.ball_alpha(old_frame), 1.0, 0.001,
+		"an old snapshot without opacity was hidden")
+	var old_at := GoalHighlight.ball_at(old_frame)
+	assert_almost_eq(old_at.x, float((ball["pos"] as Vector2).x), 0.01,
+		"an old snapshot did not fall back to the ball position")
+
+
+func test_replay_blend_never_streaks_from_a_hidden_frame() -> void:
+	var visible := {"b": [10.0, 10.0, 1.2, 1.0], "p": []}
+	var hidden := {"b": [100.0, 40.0, 0.0, 0.0], "p": []}
+	var fading_out := GoalHighlight.blend(visible, hidden, 0.5)
+	assert_true(GoalHighlight.ball_at(fading_out).is_equal_approx(Vector3(10.0, 10.0, 1.2)),
+		"the ball flew from the visible endpoint toward the hidden one")
+	assert_almost_eq(GoalHighlight.ball_alpha(fading_out), 0.5, 0.001,
+		"the fade-out opacity was wrong")
+	var fading_in := GoalHighlight.blend(hidden, visible, 0.25)
+	assert_true(GoalHighlight.ball_at(fading_in).is_equal_approx(Vector3(10.0, 10.0, 1.2)),
+		"the ball flew from the hidden endpoint toward the visible one")
+	assert_almost_eq(GoalHighlight.ball_alpha(fading_in), 0.25, 0.001,
+		"the fade-in opacity was wrong")
+	var dark := GoalHighlight.blend(hidden, hidden, 0.5)
+	assert_almost_eq(GoalHighlight.ball_alpha(dark), 0.0, 0.001,
+		"two hidden frames produced a visible ball")
+	var normal := GoalHighlight.blend(visible, {"b": [20.0, 10.0, 0.0, 1.0], "p": []}, 0.5)
+	assert_true(GoalHighlight.ball_at(normal).is_equal_approx(Vector3(15.0, 10.0, 0.6)),
+		"two visible frames stopped blending")
+	assert_almost_eq(GoalHighlight.ball_alpha(normal), 1.0, 0.001,
+		"two visible frames lost their opacity")
+
+
+func test_the_replay_applies_opacity_and_holds_across_a_hidden_frame() -> void:
+	var clip := {
+		"seed": 1, "home": "ENG-MUN1", "away": "ENG-MCI1", "keys": [], "sides": {},
+		"frames": [
+			{"t": 0.0, "c": 1.0, "s": [0, 0], "g": 0, "b": [10.0, 10.0, 0.0, 1.0],
+				"p": [], "r": [52.5, 34.0, 1.0, 0.0]},
+			{"t": 1.0, "c": 2.0, "s": [0, 0], "g": 0, "b": [100.0, 40.0, 0.0, 0.0],
+				"p": [], "r": [52.5, 34.0, 1.0, 0.0]},
+		],
+	}
+	var host := FakeHost.new()
+	host.engine = MatchEngine.new(1, "ENG-MUN1", "ENG-MCI1")
+	var replay := GoalReplay.open_live(host, clip)
+	assert_not_null(replay, "the opacity clip did not open")
+	replay.t = 0.5
+	replay.apply(false)
+	assert_almost_eq(host.engine.ball.alpha, 0.5, 0.001,
+		"the replay did not apply the blended opacity")
+	assert_lt(host.engine.ball.pos.distance_to(Vector2(10.0, 10.0)), 0.01,
+		"the replay streaked the ball toward the hidden frame")
+	replay.t = 1.0
+	replay.apply(false)
+	assert_almost_eq(host.engine.ball.alpha, 0.0, 0.001,
+		"the replay did not apply a hidden frame")
+	replay.finish(false)
+
+
 class FakeActors:
 	var ball_trail: Array = []
 

@@ -143,6 +143,8 @@ func _sample() -> void:
 	if scored and goal_frame < 0:
 		goal_frame = frames.size()
 	var ref = engine.referee
+	var place: Dictionary = engine.ball_placement()
+	var shown: Vector2 = place.get("pos", engine.ball.pos)
 	frames.append({
 		"t": snappedf(float(tick_count) / 60.0, 0.01),
 		"c": snappedf(engine.clock, 0.01),
@@ -150,9 +152,10 @@ func _sample() -> void:
 		"g": 1 if scored else 0,
 		"b":
 		[
-			snappedf(engine.ball.pos.x, 0.01),
-			snappedf(engine.ball.pos.y, 0.01),
-			snappedf(engine.ball.z, 0.01)
+			snappedf(shown.x, 0.01),
+			snappedf(shown.y, 0.01),
+			snappedf(float(place.get("z", engine.ball.z)), 0.01),
+			snappedf(clampf(float(place.get("alpha", 1.0)), 0.0, 1.0), 0.01)
 		],
 		"p": flat,
 		"r":

@@ -32,6 +32,7 @@ const ID_COAST := MatchPhaseOutConstraints.ID_COAST
 const ID_OUT_SNAP := MatchPhaseOutConstraints.ID_OUT_SNAP
 const ID_OUT_KIND := MatchPhaseOutConstraints.ID_OUT_KIND
 const ID_OUT_SPOT := MatchPhaseOutConstraints.ID_OUT_SPOT
+const ID_PLACE := MatchPhaseOutConstraints.ID_PLACE
 const ID_GOAL_NET := "C-PHASE-37"
 const ID_OUT_END := MatchPhaseOutConstraints.ID_OUT_END
 const ID_WOODWORK := MatchPhaseGoalLineChecks.ID_WOODWORK
@@ -105,7 +106,8 @@ static func checked_ids() -> Array:
 	ids.append_array(MatchKeeperChecks.checked_ids())
 	ids.append_array([MatchPhaseOutConstraints.ID_OUT, MatchPhaseOutConstraints.ID_COAST,
 		MatchPhaseOutConstraints.ID_OUT_SNAP, MatchPhaseOutConstraints.ID_OUT_KIND,
-		MatchPhaseOutConstraints.ID_OUT_SPOT, MatchPhaseOutConstraints.ID_OUT_END,
+		MatchPhaseOutConstraints.ID_OUT_SPOT, MatchPhaseOutConstraints.ID_PLACE,
+		MatchPhaseOutConstraints.ID_OUT_END,
 		MatchPhaseGoalLineChecks.ID_WOODWORK, MatchPhaseOffside.ID_POSITION,
 		MatchPhaseOffside.ID_INVOLVEMENT, MatchPhaseOffside.ID_RESET,
 		MatchPhaseOffside.ID_RESTART, MatchPhaseOffside.ID_ONE_WHISTLE, ID_GOAL_NET])

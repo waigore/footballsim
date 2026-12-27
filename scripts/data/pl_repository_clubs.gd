@@ -72,6 +72,27 @@ static func _json_field(raw: Variant) -> Dictionary:
 	return parsed if parsed is Dictionary else {}
 
 
+static func _away_kits(raw: Variant) -> Array:
+	var out: Array = []
+	var parsed: Variant = JSON.parse_string(str(raw)) if raw != null and str(raw) != "" else []
+	if not parsed is Array:
+		return out
+	for item in (parsed as Array):
+		if out.size() >= 3:
+			break
+		if not item is Dictionary:
+			continue
+		var shirt := str((item as Dictionary).get("shirt", ""))
+		var shorts := str((item as Dictionary).get("shorts", ""))
+		if not Color.html_is_valid(shirt) or not Color.html_is_valid(shorts):
+			continue
+		var pattern := str((item as Dictionary).get("pattern", "solid"))
+		if not CustomClubSchema.PATTERNS.has(pattern):
+			pattern = "solid"
+		out.append({"shirt": Color(shirt), "shorts": Color(shorts), "pattern": pattern})
+	return out
+
+
 func _club_out(row: Dictionary, competition: Dictionary, table: Dictionary,
 		seat: Dictionary, found_manager: String) -> Dictionary:
 	var competition_id := str(row.get("competition_id", ""))
@@ -111,6 +132,7 @@ func _club_out(row: Dictionary, competition: Dictionary, table: Dictionary,
 		"color_light": Color(str(row["color_light"])),
 		"shorts": Color(str(row["shorts"])),
 		"gk_color": Color(str(row["gk_color"])),
+		"away_kits": _away_kits(row.get("away_kits", "[]")),
 		"text": Color(str(row["text_color"])),
 		"style": style,
 		"table": table,
@@ -176,6 +198,7 @@ func clubs_by_ids(ids: Array) -> Dictionary:
 		var shaped := _club_out(row, competition, table, seat, found)
 		_clubs[club_id] = shaped
 		_club_competitions[club_id] = competition_id
+		_club_names[club_id] = str(row["name"])
 		if str(row.get("country", "")) != "":
 			_club_countries[club_id] = str(row["country"])
 		out[club_id] = shaped

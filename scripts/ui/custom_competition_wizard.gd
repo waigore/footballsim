@@ -34,6 +34,10 @@ func _rows() -> Array:
 	return CustomCompetitionSteps.rows(draft as CustomCompetitionDraft)
 
 
+func _is_squad_step() -> bool:
+	return false
+
+
 func _title_text(names: Array) -> String:
 	if size.x < NARROW_H:
 		var comp := draft as CustomCompetitionDraft
@@ -45,6 +49,10 @@ func _title_text(names: Array) -> String:
 
 func _strip_shown() -> bool:
 	return draft != null
+
+
+func _strip_height(_width: float) -> float:
+	return PHONE_STRIP
 
 
 func _lay_pane(wide: bool) -> void:

@@ -53,7 +53,7 @@
     },
     {
       "id": "C-SETUP-06",
-      "text": "Every valid custom club file has a unique lowercase UUID v4 id matching its file name, format footballsim.custom_club and a supported version (version 2 files carry no finance_overrides key, while version 1 files stay readable with finance_overrides stripped in memory), 18 to 35 senior players with at least 2 goalkeepers, unique shirt numbers 1 to 99, canonical roles, ages 16 to 42, heights 160 to 210 cm and sub-stats 1 to 99, and passes schema validation.",
+      "text": "Every valid custom club file has a unique lowercase UUID v4 id matching its file name, format footballsim.custom_club and a supported version (version 2 files carry no finance_overrides key, while version 1 files stay readable with finance_overrides stripped in memory), optional colours.away_kits holding 0 to 3 kit objects with valid hex shirt and shorts and an optional supported pattern (defaulting to solid), 18 to 35 senior players with at least 2 goalkeepers, unique shirt numbers 1 to 99, canonical roles, ages 16 to 42, heights 160 to 210 cm and sub-stats 1 to 99, and passes schema validation.",
       "tiers": [
         "A",
         "B"

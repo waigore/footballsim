@@ -94,6 +94,8 @@ func _finish_out(distance: float, speed: float) -> void:
 	var facts: Dictionary = out_state.duplicate(true)
 	facts["distance"] = distance
 	facts["speed"] = speed
+	facts["end_pos"] = ball.pos
+	facts["end_z"] = ball.z
 	var spot := _out_restart_spot(facts)
 	facts["spot"] = spot
 	out_of_play = false

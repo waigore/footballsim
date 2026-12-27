@@ -370,7 +370,7 @@ func test_a_scrolling_body_leaves_bottom_padding_below_its_last_item() -> void:
 		last_bottom = maxf(last_bottom, rect.end.y)
 	body.scroll_to(body.max_scroll())
 	assert_almost_eq(last_bottom - body.scroll,
-		body.position.y + body.size.y - 24.0, 0.01,
+		body.position.y + body.size.y - 56.0 - 24.0, 0.01,
 		"the scrolled last item lacks the exact bottom gap")
 	body.free()
 	var short_body := LeagueBody.new()
@@ -382,7 +382,7 @@ func test_a_scrolling_body_leaves_bottom_padding_below_its_last_item() -> void:
 
 func test_a_short_or_exact_fit_sheet_does_not_scroll_or_pad() -> void:
 	var vp := Vector2(1280, 720)
-	var raw := vp.y - LeagueChrome.HEADER
+	var raw := vp.y - LeagueChrome.HEADER - 56.0
 	var body := LeagueBody.new()
 	var items := [{"id": "only", "rect": Rect2(24.0, LeagueChrome.HEADER, 200.0, raw)}]
 	body.set_sheet(items, vp, true, 0.0)
@@ -432,7 +432,7 @@ func test_more_below_hides_at_the_padded_end_and_overflow_keeps_one_gap() -> voi
 			continue
 		raw = maxf(raw, (item["rect"] as Rect2).end.y)
 	raw -= LeagueBody.TOP
-	assert_almost_eq(body.content_height - raw, 24.0, 0.01,
+	assert_almost_eq(body.content_height - raw, 56.0 + 24.0, 0.01,
 		"an overflowing sheet stacked or lost its trailing gap")
 	assert_true(body.more_below(), "the overflowing sheet hid MORE BELOW at the top")
 	body.scroll_to(body.max_scroll())

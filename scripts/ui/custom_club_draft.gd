@@ -13,6 +13,9 @@ var step := 0
 var focus := ""
 var player := -1
 var show_subs := false
+var squad_filter := "ALL"
+var squad_sort := ""
+var squad_desc := false
 var squad_customized := false
 var squad_kept_notice := false
 var legacy_overrides_cleared := false
@@ -20,6 +23,13 @@ var date_open := false
 var date_year_focus := false
 var date_year_fresh := false
 var date_year_text := ""
+var save_error := ""
+var colour_open := ""
+var colour_hex_path := ""
+var colour_hex_text := ""
+var colour_hex_fresh := false
+var colour_hue := 0.0
+var away_open := -1
 var _saved := ""
 var _checked: Dictionary = {}
 var _checked_key := 0
@@ -191,12 +201,16 @@ func regenerate() -> void:
 	club = CustomClubDefaults.regenerate(club,
 		CustomClubStature.strength(str(club.get("stature", ""))))
 	player = -1
+	show_subs = false
 	squad_customized = false
 	squad_kept_notice = false
 
 
-func shuffle(seed: int) -> void:
-	club["squad_seed"] = seed
+func reroll_seed() -> void:
+	var old: Variant = read("squad_seed")
+	var valid: bool = old != null and CustomClubSchema.whole(old)
+	var next := (int(old) + 1 + randi() % 99999) % 100000 if valid else randi() % 100000
+	club["squad_seed"] = next
 	regenerate()
 
 
@@ -252,7 +266,13 @@ func add_player() -> void:
 		CustomClubStature.strength(str(club.get("stature", ""))), role), role)
 	players.append(row)
 	player = players.size() - 1
+	show_subs = false
 	squad_customized = true
+	if squad_filter != "ALL":
+		var group := MarketNeeds.group_of(role)
+		var chip := "FWD" if group == "ATT" else group
+		if chip != squad_filter:
+			squad_filter = "ALL"
 
 
 func remove_player(index: int) -> void:
@@ -261,4 +281,5 @@ func remove_player(index: int) -> void:
 		return
 	players.remove_at(index)
 	player = -1
+	show_subs = false
 	squad_customized = true

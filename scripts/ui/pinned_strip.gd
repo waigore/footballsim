@@ -38,7 +38,8 @@ func settle(items: Array, vp: Vector2) -> void:
 	for item in items:
 		var bar := float(item.get("bar", 0.0))
 		if bar > 0.0:
-			ground = Rect2(0.0, vp.y - bar, vp.x, bar)
+			var floor_y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
+			ground = Rect2(0.0, floor_y - bar, vp.x, bar)
 			break
 	_ground.visible = ground.size.y > 0.0
 	_ground.position = ground.position

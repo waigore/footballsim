@@ -1,14 +1,13 @@
 class_name CustomWizardRows
 extends RefCounted
 
-const PALETTE := ["#c8102e", "#e03a3e", "#f47a20", "#fdb913", "#ffffff", "#d9d9d6",
-	"#141a1f", "#1d428a", "#6cabdd", "#00a650", "#1f7a4c", "#7a263a", "#5a2d82"]
-
 
 static func frame(draft: CustomClubDraft) -> Array:
 	var names := draft.steps()
 	var out: Array = [head("%d · %s" % [draft.step + 1, str(names[draft.step]).to_upper()])]
-	if draft.step < names.size() - 1:
+	if draft.save_error != "":
+		out.append(note(draft.save_error, &"danger"))
+	if draft.step < names.size() - 1 and draft.step != 4:
 		for line in draft.errors_for(draft.step):
 			out.append(note(str(line), &"danger"))
 	if draft.step == 4:
@@ -40,9 +39,13 @@ static func cycle(draft: CustomClubDraft, path: String, label: String, choices: 
 
 
 static func colour(draft: CustomClubDraft, path: String, label: String) -> Dictionary:
-	var row := cycle(draft, path, label, PALETTE)
-	row["swatch"] = draft.text_of(path)
-	return row
+	var value := draft.text_of(path)
+	var normal := ColourPickerPanel.normal_hex(value)
+	return {"kind": "colour", "path": path, "label": label,
+		"value": normal if normal != "" else value,
+		"expanded": draft.colour_open == path,
+		"hex_focused": draft.colour_hex_path == path,
+		"hex_text": draft.colour_hex_text, "hue": draft.colour_hue}
 
 
 static func segments(label: String, options: Array) -> Dictionary:
@@ -63,8 +66,9 @@ static func picks(draft: CustomClubDraft, path: String, label: String, values: A
 
 
 static func stepper(draft: CustomClubDraft, path: String, label: String, low: int, high: int,
-		step: int = 1, editable: bool = false) -> Dictionary:
-	return {"kind": "stepper", "path": path, "label": label, "value": draft.text_of(path),
+		step: int = 1, editable: bool = false, shown: String = "") -> Dictionary:
+	return {"kind": "stepper", "path": path, "label": label,
+		"value": shown if shown != "" else draft.text_of(path),
 		"low": low, "high": high, "step": step, "editable": editable,
 		"focused": draft.focus == path}
 
@@ -87,4 +91,3 @@ static func info(label: String, value: String) -> Dictionary:
 
 static func action(id: String, label: String, danger: bool = false) -> Dictionary:
 	return {"kind": "action", "id": id, "label": label, "danger": danger}
-

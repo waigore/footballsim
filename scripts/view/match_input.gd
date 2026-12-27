@@ -28,7 +28,9 @@ func handle(event: InputEvent) -> bool:
 	if game.select_open:
 		_select(event)
 		return true
-	if game.menus != null and game.menus.handle_input(event, event.position if event is InputEventMouse else Vector2.ZERO):
+	var point: Vector2 = event.position if event is InputEventMouse \
+		or event is InputEventPanGesture else Vector2.ZERO
+	if game.menus != null and game.menus.handle_input(event, point):
 		return true
 	if event is InputEventMouseMotion:
 		game.mouse = event.position

@@ -235,6 +235,12 @@
       "text": "On the goal line, a crossing inside the goal mouth and under the bar is allowed only for a branch that is neither miss nor frame; planned goals and miss branches leave without consulting the frame; otherwise a post or bar inside the 0.17 m frame band with the attacking side last touch is credited as woodwork, clears the shot state and rebounds 0.55 m back into play with inward horizontal velocity, while a defending last touch falls through to a goal-line exit; neither frame nor miss ever scores as goal mouth and a planned goal is never denied by the frame.",
       "tiers": ["A", "B", "C"],
       "scope": "woodwork"
+    },
+    {
+      "id": "C-PHASE-40",
+      "text": "Every out-of-play restart (goal kick, corner, throw-in) runs one deterministic 1.00 s ball placement transition on match time with zero random draws: 0.00-0.25 s fade-out at the coast end point from opacity 1 to 0, 0.25-0.75 s hidden, 0.75-1.00 s fade-in at the restart spot from opacity 0 to 1; the ball is never marked or shown on the restart spot before 0.75 s, placement completes by 1.00 s strictly before the restart is executed, and non-out-of-play restarts (kick-off, free kick, penalty) are immediately placed at opacity 1.",
+      "tiers": ["A", "B"],
+      "scope": "out"
     }
   ]
 }

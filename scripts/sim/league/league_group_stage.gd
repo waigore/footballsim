@@ -79,7 +79,7 @@ static func _assign(pots_of: Array, group_count: int, group_size: int,
 		groups.append([])
 	var association := {}
 	for club in field(competition_id):
-		association[club] = str(PLRepository.shared().club(club).get("country", ""))
+		association[club] = PLRepository.shared().club_country(str(club))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = _seed(competition_id)
 	for pot_index in range(pots_of.size()):

@@ -61,7 +61,17 @@
       "scope": "full_time",
       "overrides": {
         "pressure": {
-          "sustained_wait": 1.36
+          "sustained_wait": 2.0
+        }
+      }
+    },
+    {
+      "name": "pressure_hard_one_shot",
+      "expected": ["C-PASS-06"],
+      "scope": "full_time",
+      "overrides": {
+        "pressure": {
+          "hard_sustained_wait": 1.2
         }
       }
     },

@@ -23,7 +23,7 @@ even while its old choice is remembered.
 | C-SETUP-03 | Cups run only for a nation whose floor is set, and a create payload carries at least one competition. | A |
 | C-SETUP-04 | The Season Start default equals south_america if and only if active South American domestic tiers strictly outnumber active European tiers; europe on a tie or when Europe has more; an explicit override is always honoured. | A, B |
 | C-SETUP-05 | Every region's continental toggle is live if and only if at least one nation in that region has a floor set, and it adds only that region's continental competitions. | A, B |
-| C-SETUP-06 | Every valid custom club file has a unique UUID v4 id matching its file name, the custom club format and a supported version (version 2 files carry no finance_overrides key, while version 1 files stay readable with finance_overrides stripped in memory), 18 to 35 players with at least 2 goalkeepers, unique shirt numbers 1 to 99, canonical roles, ages 16 to 42, heights 160 to 210 cm and sub-stats 1 to 99. | A, B |
+| C-SETUP-06 | Every valid custom club file has a unique UUID v4 id matching its file name, the custom club format and a supported version (version 2 files carry no finance_overrides key, while version 1 files stay readable with finance_overrides stripped in memory), optional colours.away_kits holding 0 to 3 kit objects with valid hex shirt and shorts and an optional supported pattern (defaulting to solid), 18 to 35 players with at least 2 goalkeepers, unique shirt numbers 1 to 99, canonical roles, ages 16 to 42, heights 160 to 210 cm and sub-stats 1 to 99. | A, B |
 | C-SETUP-07 | Stature default finances sit inside the target competition's revenue formula at the smallest and largest seeded capacity, academy defaults are 1 to 5 and never drop as stature rises, target squad strength stays within 45 to 92 and never drops as stature rises, the stature table carries no hardcoded preview block, and finance overrides are read only from the placement slot, applied last, verbatim, while any club-file overrides are ignored. | A, B |
 | C-SETUP-08 | Custom club placement keeps every competition's club count, places each custom club and replaces each slot at most once, only replaces non-stub clubs in the save's active domestic leagues, and validates optional finance overrides bounds (whole pounds 0 to 1000000000000; reputation 1 to 99). | A, B |
 | C-SETUP-09 | After the placement rewrite no player of a replaced club, nor any of their live simulated stat, archive, history or form rows, remains in the save, and each replaced slot is seated and contracted only to its custom manager. | A, B |
@@ -62,7 +62,9 @@ the editor and the wizard; the wizard suites prove the payload rule.
   squad-strength monotonicity and the absence of a `preview` block, and
   `tests/test_custom_club_stature.gd` fuzzes stature, capacity and placement overrides.
 - C-SETUP-06/08/11 plants cover version 2 `finance_overrides` refusal, legacy
-  version 1 controls, placement override bounds and competition slot override bounds.
+  version 1 controls, optional `colours.away_kits` schema (non-list, >3,
+  non-object, bad hex, bad pattern and valid 0–3 controls), placement override
+  bounds and competition slot override bounds.
 - C-SETUP-08..10: `scan("custom_club", {"placement_cases": [...], "excision":
   {...}, "load_cases": [...]})`; `tests/test_custom_club_placement.gd` fuzzes
   placements and load states over a real created save.

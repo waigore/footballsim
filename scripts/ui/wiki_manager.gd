@@ -50,7 +50,7 @@ static func _seat_blocks(out: Dictionary, status: String, manager: Dictionary,
 		})
 	out["blocks"].append({"k": "chips", "items": chips})
 	out["blocks"].append({"k": "kv", "items": _identity(status, manager, club, profile,
-		band)})
+		band), "card": true})
 
 
 static func _page_shell(manager_id: String, manager: Dictionary, club: Dictionary,
@@ -61,6 +61,7 @@ static func _page_shell(manager_id: String, manager: Dictionary, club: Dictionar
 		"eyebrow": _eyebrow(status, club),
 		"subtitle": "%s  ·  AGE %d" % [str(manager.get("association", "")).to_upper(), age],
 		"accent": club.get("color", Color.WHITE) if not club.is_empty() else UiTheme.color(&"gold"),
+		"palette": WikiClubPalette.from_club(club) if not club.is_empty() else WikiClubPalette.neutral(),
 		"blocks": [],
 	}
 
@@ -207,10 +208,11 @@ static func _fallback(club_id: String) -> Dictionary:
 		"subtitle": "%s  ·  %s  ·  %s" % [
 			str(club.get("name", "")).to_upper(), str(club.get("stadium", "")).to_upper(),
 			str(club.get("city", "")).to_upper()],
-		"accent": club.get("color", Color.WHITE), "blocks": [],
+		"accent": club.get("color", Color.WHITE),
+		"palette": WikiClubPalette.from_club(club), "blocks": [],
 	}
 	out["blocks"].append(WikiCompetitions.link(str(club.get("competition", ""))))
-	out["blocks"].append({"k": "kv", "items": _fallback_items(club, prof)})
+	out["blocks"].append({"k": "kv", "items": _fallback_items(club, prof), "card": true})
 	if ManagerData.has_persona(club_id):
 		_append_profile(out, prof)
 	else:

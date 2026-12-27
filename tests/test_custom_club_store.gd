@@ -276,6 +276,14 @@ func _breakers() -> Array:
 		func(c): c["stadium"]["capacity"] = 120001,
 		func(c): c["academy"]["facilities"] = 0,
 		func(c): c["finance_overrides"] = {"cash": 25000000},
+		func(c): c["colours"]["away_kits"] = "red",
+		func(c): c["colours"]["away_kits"] = [{"shirt": "#fff", "shorts": "#000"},
+			{"shirt": "#fff", "shorts": "#000"}, {"shirt": "#fff", "shorts": "#000"},
+			{"shirt": "#fff", "shorts": "#000"}],
+		func(c): c["colours"]["away_kits"] = [{"shirt": "#fff", "shorts": "#000"}, "bad"],
+		func(c): c["colours"]["away_kits"] = [{"shirt": "#fff", "shorts": "red"}],
+		func(c): c["colours"]["away_kits"] = [{"shirt": "#fff", "shorts": "#000",
+			"pattern": "plaid"}],
 	]
 
 
@@ -286,6 +294,13 @@ func _benign() -> Array:
 		func(c): c["players"][5]["extras"]["foot"] = "left",
 		func(c): c["players"][5]["extras"]["kit_name"] = "ACE",
 		func(c): c["tactics"]["style_tempo"] = 1,
+		func(c): c["colours"]["away_kits"] = [],
+		func(c): c["colours"]["away_kits"] = [{"shirt": "#f4f4f2", "shorts": "#141a1f"}],
+		func(c): c["colours"]["away_kits"] = [{"shirt": "#f4f4f2", "shorts": "#141a1f"},
+			{"shirt": "#6cabdd", "shorts": "#ffffff", "pattern": "hoops"}],
+		func(c): c["colours"]["away_kits"] = [{"shirt": "#f4f4f2", "shorts": "#141a1f"},
+			{"shirt": "#6cabdd", "shorts": "#ffffff", "pattern": "hoops"},
+			{"shirt": "#f2d24b", "shorts": "#141a1f", "pattern": "sash"}],
 	]
 
 

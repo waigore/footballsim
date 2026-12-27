@@ -2,6 +2,17 @@ class_name DisplayCaps
 extends RefCounted
 
 
+static var _simulated_margins := Vector4(-1.0, -1.0, -1.0, -1.0)
+
+
+static func simulate_safe_margins(margins: Vector4) -> void:
+	_simulated_margins = margins
+
+
+static func clear_simulated_safe_margins() -> void:
+	_simulated_margins = Vector4(-1.0, -1.0, -1.0, -1.0)
+
+
 static func can_read_frame() -> bool:
 	return DisplayServer.get_name() != "headless"
 
@@ -59,10 +70,16 @@ static func insets_rect(margins: Vector4, vp: Vector2) -> Rect2:
 
 
 static func safe_area_margins(vp: Vector2) -> Vector4:
+	if _simulated_margins.x >= 0.0:
+		return _simulated_margins
 	if not is_mobile():
 		return Vector4.ZERO
 	return safe_margins(Vector2(DisplayServer.screen_get_size()),
 		Rect2(DisplayServer.get_display_safe_area()), vp)
+
+
+static func safe_bottom(vp: Vector2) -> float:
+	return safe_area_margins(vp).w
 
 
 static func safe_rect(vp: Vector2) -> Rect2:

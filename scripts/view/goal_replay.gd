@@ -101,7 +101,7 @@ func hold() -> void:
 		"poses": poses, "clock": engine.clock, "half": engine.half, "phase": engine.phase,
 		"score": engine.score.duplicate(), "events": engine.events.duplicate(true),
 		"ball": {"pos": engine.ball.pos, "vel": engine.ball.vel, "z": engine.ball.z,
-			"owner_id": engine.ball.owner_id},
+			"alpha": engine.ball.alpha, "owner_id": engine.ball.owner_id},
 		"ref": {"pos": engine.referee.pos, "facing": engine.referee.facing},
 	}
 
@@ -122,6 +122,7 @@ func release() -> void:
 	engine.ball.pos = ball["pos"]
 	engine.ball.vel = ball["vel"]
 	engine.ball.z = ball["z"]
+	engine.ball.alpha = float(ball.get("alpha", 1.0))
 	engine.ball.owner_id = ball["owner_id"]
 	var ref: Dictionary = held["ref"]
 	engine.referee.pos = ref["pos"]
@@ -218,6 +219,7 @@ func _apply_ball(pose: Dictionary, dt: float) -> Vector2:
 	engine.ball.vel = (bp - engine.ball.pos) / dt
 	engine.ball.pos = bp
 	engine.ball.z = float(ball[2])
+	engine.ball.alpha = clampf(float(ball[3]), 0.0, 1.0) if ball.size() >= 4 else 1.0
 	engine.ball.owner_id = -1
 	return bp
 

@@ -6,7 +6,7 @@ const UNRANKED := 999
 
 
 static func association_of(club_id: String) -> String:
-	return str(PLRepository.shared().club(club_id).get("country", ""))
+	return PLRepository.shared().club_country(club_id)
 
 
 static func associations(clubs: Array) -> Dictionary:

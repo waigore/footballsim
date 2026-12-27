@@ -2,7 +2,7 @@ class_name GoalHighlight
 extends RefCounted
 
 const CODEC := "goal-highlight"
-const VERSION := 3
+const VERSION := 4
 const MIN_VERSION := 2
 
 const FPS := 12
@@ -114,7 +114,9 @@ static func from_snapshots(snaps: Array, meta: Dictionary) -> Dictionary:
 			flat.append(snappedf(pos.x, 0.01))
 			flat.append(snappedf(pos.y, 0.01))
 		var ball: Dictionary = snap.get("ball", {})
-		var bp: Vector2 = ball.get("pos", Vector2.ZERO)
+		var bp: Vector2 = ball.get("place_pos", ball.get("pos", Vector2.ZERO))
+		var bz := float(ball.get("place_z", ball.get("z", 0.0)))
+		var ba := clampf(float(ball.get("alpha", 1.0)), 0.0, 1.0)
 		var official: Dictionary = snap.get("referee", {})
 		var rpos: Vector2 = official.get("pos", Vector2(52.5, 24.0))
 		var rfacing: Vector2 = official.get("facing", Vector2.RIGHT)
@@ -132,7 +134,8 @@ static func from_snapshots(snaps: Array, meta: Dictionary) -> Dictionary:
 					[
 						snappedf(bp.x, 0.01),
 						snappedf(bp.y, 0.01),
-						snappedf(float(ball.get("z", 0.0)), 0.01)
+						snappedf(bz, 0.01),
+						snappedf(ba, 0.01)
 					],
 					"p": flat,
 					"r":
@@ -213,6 +216,13 @@ static func ball_at(frame: Dictionary) -> Vector3:
 	return Vector3(float(b[0]), float(b[1]), float(b[2]))
 
 
+static func ball_alpha(frame: Dictionary) -> float:
+	var b: Array = frame.get("b", [0.0, 0.0, 0.0])
+	if b.size() < 4:
+		return 1.0
+	return clampf(float(b[3]), 0.0, 1.0)
+
+
 static func official_at(frame: Dictionary) -> Vector2:
 	var r: Array = frame.get("r", [])
 	if r.size() < 2:
@@ -238,13 +248,25 @@ static func blend(a: Dictionary, b: Dictionary, alpha: float) -> Dictionary:
 	var k := clampf(alpha, 0.0, 1.0)
 	var ba := ball_at(a)
 	var bb := ball_at(b)
+	var oa := ball_alpha(a)
+	var ob := ball_alpha(b)
+	var ball_pos: Vector3
+	if oa <= 0.0001 and ob <= 0.0001:
+		ball_pos = ba
+	elif oa <= 0.0001:
+		ball_pos = bb
+	elif ob <= 0.0001:
+		ball_pos = ba
+	else:
+		ball_pos = Vector3(lerpf(ba.x, bb.x, k), lerpf(ba.y, bb.y, k),
+			lerpf(ba.z, bb.z, k))
 	var out: Array = []
 	var pa: Array = a.get("p", [])
 	var pb: Array = b.get("p", [])
 	for i in range(mini(pa.size(), pb.size())):
 		out.append(lerpf(float(pa[i]), float(pb[i]), k))
 	var blended := {
-		"b": [lerpf(ba.x, bb.x, k), lerpf(ba.y, bb.y, k), lerpf(ba.z, bb.z, k)],
+		"b": [ball_pos.x, ball_pos.y, ball_pos.z, lerpf(oa, ob, k)],
 		"p": out,
 	}
 	var ra: Array = a.get("r", [])

@@ -43,9 +43,20 @@ func _players_snapshot() -> Array:
 	return out
 
 
+func ball_placement() -> Dictionary:
+	if phase == "restart" and not restart.is_empty():
+		return MatchOutSheet.place_state(restart)
+	return {"pos": ball.pos, "z": ball.z, "alpha": ball.alpha, "placed": true}
+
+
 func _ball_snapshot() -> Dictionary:
+	var place: Dictionary = ball_placement()
 	return {
 		"pos": ball.pos, "vel": ball.vel, "z": ball.z, "vz": ball.vz, "spin": ball.spin,
+		"alpha": float(place.get("alpha", 1.0)),
+		"place_pos": place.get("pos", ball.pos),
+		"place_z": float(place.get("z", ball.z)),
+		"placed": bool(place.get("placed", true)),
 		"owner_id": ball.owner_id, "last_touch_id": ball.last_touch_id,
 		"last_touch_team": ball.last_touch_team, "last_touch_fair": ball.last_touch_fair,
 		"fair_touch_id": ball.fair_touch_id, "fair_touch_team": ball.fair_touch_team,
@@ -116,6 +127,7 @@ func _restore_ball(d: Dictionary) -> void:
 	var b: Dictionary = d["ball"]
 	ball.pos = b["pos"]
 	ball.vel = b["vel"]
+	ball.alpha = clampf(float(b.get("alpha", 1.0)), 0.0, 1.0)
 	ball.z = b["z"]
 	ball.vz = b["vz"]
 	ball.spin = b["spin"]

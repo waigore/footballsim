@@ -63,6 +63,37 @@ static func _colours(draft: CustomClubDraft) -> Array:
 	if not auto:
 		for key in CustomClubSchema.OPTIONAL_COLOUR_KEYS:
 			out.append(CustomWizardRows.colour(draft, "colours/" + key, str(key).capitalize()))
+	var kits := CustomClubAwayKits.list(colours)
+	out.append(CustomWizardRows.head("AWAY KITS (%d/3)" % kits.size()))
+	if kits.is_empty():
+		out.append(CustomWizardRows.note(
+			"Away kits are optional and played in order (Away 1 to 3) in away "
+			+ "matches with automatic clash fallback."))
+	for i in range(kits.size()):
+		var kit: Dictionary = kits[i]
+		var is_open := draft.away_open == i
+		out.append({"kind": "away_kit", "index": i,
+			"label": "AWAY %d · %s" % [i + 1, str(kit["pattern"]).capitalize()],
+			"shirt": kit["shirt"], "shorts": kit["shorts"], "pattern": kit["pattern"],
+			"expanded": is_open})
+		if not is_open:
+			continue
+		out.append(CustomWizardRows.colour(draft, "colours/away_kits/%d/shirt" % i, "Shirt"))
+		out.append(CustomWizardRows.colour(draft, "colours/away_kits/%d/shorts" % i, "Shorts"))
+		out.append(CustomWizardRows.picks(draft, "colours/away_kits/%d/pattern" % i, "Pattern",
+			CustomClubSchema.PATTERNS))
+		if CustomClubAwayKits.clashes_with_home(colours, kit):
+			out.append(CustomWizardRows.note(("Away %d shirt clashes with your home shirt. Matches wear the "
+				+ "first configured away kit that does not clash.") % [i + 1]))
+		var actions: Array = []
+		if i > 0:
+			actions.append({"id": "act:away_up:%d" % i, "label": "MOVE UP"})
+		actions.append({"id": "act:away_remove:%d" % i, "label": "REMOVE AWAY KIT",
+			"danger": true})
+		actions.append({"id": "act:away_done:%d" % i, "label": "DONE"})
+		out.append({"kind": "actions_row", "options": actions})
+	if kits.size() < CustomClubAwayKits.MAX:
+		out.append(CustomWizardRows.action("act:away_add", "+ ADD AWAY KIT"))
 	return out
 
 
@@ -170,9 +201,23 @@ static func _manager(draft: CustomClubDraft) -> Array:
 
 
 static func _academy(draft: CustomClubDraft) -> Array:
+	var grades: Dictionary = draft.club.get("academy", {})
+	var players: Array = draft.club.get("players", []) if draft.club.get("players") is Array else []
+	var club_id := str(draft.club.get("id", ""))
+	if club_id == "":
+		club_id = "draft"
 	var out: Array = []
 	for key in CustomClubSchema.ACADEMY_KEYS:
-		out.append(CustomWizardRows.stepper(draft, "academy/" + key, str(key).capitalize(), 1, 5))
+		out.append(CustomWizardRows.stepper(draft, "academy/" + key, str(key).capitalize(), 1, 5,
+			1, false, AcademyGradeEffects.wizard_value(grades, key)))
+		out.append(CustomWizardRows.note(AcademyGradeEffects.description(key)))
+	out.append(CustomWizardRows.head("EFFECT AT THESE GRADES"))
+	for row in AcademyGradeEffects.effect_rows(grades, players, true, "", club_id):
+		var effect: Dictionary = row
+		out.append(CustomWizardRows.info(str(effect["label"]), str(effect["value"])))
+	out.append(CustomWizardRows.note(AcademyGradeEffects.mentor_note(true)))
+	out.append(CustomWizardRows.head("WHAT THESE DON'T CHANGE"))
+	out.append(CustomWizardRows.note(AcademyGradeEffects.WHAT_CHANGES))
 	return out
 
 
@@ -185,6 +230,7 @@ static func _review(draft: CustomClubDraft) -> Array:
 			draft.text_of("stadium/capacity")]),
 		CustomWizardRows.info("Stature", CustomClubStature.label(str(club.get("stature", "")))),
 		CustomWizardRows.info("Squad", CustomClubsFlow.detail(club)),
+		CustomWizardRows.info("Away kits", CustomClubAwayKits.review_label(club.get("colours", {}))),
 		CustomWizardRows.info("Formation", draft.text_of("tactics/formation")),
 		CustomWizardRows.info("Manager", draft.text_of("manager/name")),
 		CustomWizardRows.head("CHECKLIST")]
@@ -193,5 +239,4 @@ static func _review(draft: CustomClubDraft) -> Array:
 		var line: String = "%s · ready" % CustomClubDraft.STEPS[i] if count == 0 else \
 			"%s · %d to fix" % [CustomClubDraft.STEPS[i], count]
 		out.append(CustomWizardRows.note(line, &"ok" if count == 0 else &"danger"))
-	out.append(CustomWizardRows.action("save", "SAVE CLUB"))
 	return out

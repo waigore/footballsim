@@ -13,6 +13,7 @@ func open_wizard() -> void:
 	screen.delete.clear()
 	screen.nav.clear()
 	screen.state.open_wizard(LeagueEurope.available(), LeagueConmebol.available())
+	LeaguePlaceDoors.refresh_count(screen)
 	screen.visible = true
 	screen.refresh()
 
@@ -27,14 +28,34 @@ func open_load() -> void:
 	screen.visible = true
 	screen.refresh()
 
+func reset_hub_state() -> void:
+	screen.delete.clear()
+	screen.state.report = {}
+	screen.state.roundup = []
+	screen.state.report_back = screen.MODE_HUB
+	LeagueReportActions.reset(screen)
+	screen.nav.clear()
+
+
+func land_hub() -> void:
+	if screen.season == null:
+		return
+	screen.mode = screen.MODE_HUB
+	reset_hub_state()
+	var date := ""
+	if screen.season.save != null:
+		date = str(screen.season.save.current_date())
+	LeagueHubFilters.sync(screen.state, date)
+	screen.state.month = LeagueMonth.state_month(screen.season, screen.state.month)
+	screen.refresh()
+
+
 func open_season(target: LeagueSeason, show_podium: bool = false) -> void:
 	screen.season = target
-	screen.delete.clear()
-	LeagueReportActions.reset(screen)
+	reset_hub_state()
 	LeagueHubFilters.reset(screen.state)
 
 
-	screen.nav.clear()
 	screen.season_opened.emit(target)
 	if show_podium or (target != null and str(target.state().get("status", "")) == "complete"):
 		screen.mode = LeagueScreen.MODE_PODIUM
@@ -80,9 +101,13 @@ func open_save(slug: String) -> void:
 	LeagueSaveDoors.open_save(screen, slug)
 
 
-func bottom_bar(items: Array) -> float:
+func bottom_bar(items: Array, view: Dictionary = {}, vp: Vector2 = Vector2.ZERO) -> float:
 	if screen.mode == LeagueScreen.MODE_TABLE or screen.mode == LeagueScreen.MODE_PODIUM:
-		return LeagueChrome.BAR_H
+		var bar := LeagueChrome.BAR_H
+		if screen.mode == LeagueScreen.MODE_TABLE:
+			bar = maxf(bar, LeagueTableChrome.notice_reserve(str(view.get("notice", "")),
+				UiTheme.medium(), vp))
+		return bar
 	return 0.0
 
 
@@ -124,7 +149,8 @@ func refresh() -> void:
 		if str(item.get("id", "")) == "back":
 			item["disabled"] = not can_back
 	LeagueBusy.mark(screen, items)
-	var content: Array = screen.body.set_sheet(items, vp, screen.mode != screen._last_mode, bottom_bar(items))
+	var content: Array = screen.body.set_sheet(items, vp, screen.mode != screen._last_mode,
+		bottom_bar(items, view, vp))
 	screen.body.cue = pose.cue()
 	screen.body.layout_cue()
 	var fonts: Dictionary = UiChrome.fonts()

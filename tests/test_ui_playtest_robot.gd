@@ -6,6 +6,19 @@ class _ScrollBody:
 	var scroll_metrics: Dictionary = {}
 
 
+class _LeagueDoorBody:
+	extends Control
+
+
+class _LeagueDoorSource:
+	extends RefCounted
+	var body: Control = null
+	var buttons: Array = []
+
+	func design_vp() -> Vector2:
+		return Vector2(913.0, 411.0)
+
+
 func test_occlusion_detector_catches_wrong_hit_and_opaque_blocker() -> void:
 	var doors := [{"id": "play", "rect": Rect2(10, 10, 120, 48), "visible": true, "disabled": false}]
 	var bad_hit := func(_p: Vector2) -> String:
@@ -196,6 +209,41 @@ func test_overlaps_detector() -> void:
 	assert_eq(str(f[0]["rule"]), "overlapping_controls")
 	assert_eq(str(f[1]["rule"]), "overlapping_labels")
 	parent.free()
+
+
+func test_overlaps_detector_clips_scrolling_doors() -> void:
+	var doors := [
+		{"id": "club:ENG-HUL1", "rect": Rect2(10, 10, 100, 48), "visible": true,
+			"clip": Rect2(0, 0, 200, 40)},
+		{"id": "tbl:mode:compact", "rect": Rect2(10, 42, 100, 44), "visible": true},
+	]
+	assert_eq(UiRobotAudit.check_overlaps("league-table", doors, []).size(), 0,
+		"a clipped scrolling row overlapped fixed chrome")
+	doors[0].erase("clip")
+	var unclipped := UiRobotAudit.check_overlaps("league-table", doors, [])
+	assert_eq(unclipped.size(), 1, "an unclipped row overlap was missed")
+	assert_eq(str(unclipped[0]["rule"]), "overlapping_controls")
+
+
+func test_visible_league_doors_clip_scrolling_rows_to_body() -> void:
+	var body := _LeagueDoorBody.new()
+	body.position = Vector2(0.0, 58.0)
+	body.size = Vector2(913.0, 245.0)
+	var source := _LeagueDoorSource.new()
+	source.body = body
+	source.buttons = [
+		{"id": "club:ENG-HUL1", "kind": "table_row", "rect": Rect2(24.0, 263.0, 865.0, 48.0)},
+		{"id": "tbl:mode:compact", "kind": "button", "pinned": true,
+			"rect": Rect2(24.0, 309.0, 104.0, 44.0)},
+	]
+	var route := UiRobotRoute.new(null, {}, 0)
+	var doors: Array = route._visible_league_doors(source)
+	body.free()
+	assert_eq(doors.size(), 2)
+	assert_true((doors[0] as Dictionary).get("clip") is Rect2,
+		"a scrolling league row carried no body clip")
+	assert_eq(UiRobotAudit.check_overlaps("league-table", doors, []).size(), 0,
+		"a clipped league row overlapped the mode bar")
 
 
 func test_touch_ergonomics_and_flow_health() -> void:

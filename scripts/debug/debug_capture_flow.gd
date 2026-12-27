@@ -3,6 +3,7 @@ extends Node
 
 
 signal finished(key: String)
+signal opened
 
 const LAYER := 120
 
@@ -13,6 +14,7 @@ var overlay: DebugCapture = null
 var full: Image = null
 var prior_paused := false
 var last_key := ""
+var frame_capture: Callable = Callable()
 
 
 func _init(owner_host: DebugHost, incident_store: DebugIncidentStore) -> void:
@@ -28,7 +30,8 @@ func is_open() -> bool:
 func open() -> void:
 	if is_open() or not is_inside_tree():
 		return
-	full = FrameGrab.read(get_viewport())
+	var capture: Callable = frame_capture if frame_capture.is_valid() else Callable(FrameGrab, "read")
+	full = capture.call(get_viewport())
 	prior_paused = get_tree().paused
 	get_tree().paused = true
 	last_key = ""
@@ -42,6 +45,8 @@ func open() -> void:
 	overlay.closed.connect(close)
 	overlay.submitted.connect(submit)
 	layer.add_child(overlay)
+	overlay.layout_banner(get_viewport().get_visible_rect().size)
+	opened.emit()
 
 
 func close() -> void:

@@ -22,15 +22,22 @@ func _process(delta: float) -> void:
 	time += delta
 	if engine == null:
 		return
-	ball_trail_t += delta
-	if ball_trail_t > 0.045:
-		ball_trail_t = 0.0
-		ball_trail.append({"p": engine.ball.pos, "z": engine.ball.z})
-		if ball_trail.size() > 26:
-			ball_trail.pop_front()
-	if engine.ball.pos.distance_to(last_ball_pos) > 8.0:
+	var place: Dictionary = engine.ball_placement()
+	var alpha := clampf(float(place.get("alpha", 1.0)), 0.0, 1.0)
+	var placed := bool(place.get("placed", true))
+	var shown: Vector2 = place.get("pos", engine.ball.pos)
+	if alpha <= 0.0:
 		ball_trail.clear()
-	last_ball_pos = engine.ball.pos
+	elif alpha >= 0.999 and placed:
+		ball_trail_t += delta
+		if ball_trail_t > 0.045:
+			ball_trail_t = 0.0
+			ball_trail.append({"p": shown, "z": float(place.get("z", 0.0))})
+			if ball_trail.size() > 26:
+				ball_trail.pop_front()
+	if shown.distance_to(last_ball_pos) > 8.0:
+		ball_trail.clear()
+	last_ball_pos = shown
 	flash = maxf(0.0, flash - delta * 1.5)
 	queue_redraw()
 
@@ -128,33 +135,37 @@ func _draw_referee() -> void:
 
 func _draw_ball() -> void:
 	var b = engine.ball
-	var height: float = b.z
+	var place: Dictionary = engine.ball_placement()
+	var alpha := clampf(float(place.get("alpha", 1.0)), 0.0, 1.0)
+	if alpha <= 0.001:
+		return
+	var height: float = float(place.get("z", b.z))
 	var lift := height * 0.55
-	var sh: Vector2 = b.pos
+	var sh: Vector2 = place.get("pos", b.pos)
 	var sr := 0.38 / (1.0 + height * 0.10)
-	draw_circle(sh, sr, Color(0, 0, 0, 0.34 / (1.0 + height * 0.16)))
+	draw_circle(sh, sr, Color(0, 0, 0, 0.34 * alpha / (1.0 + height * 0.16)))
 	var draw_pos: Vector2 = sh - Vector2(0, lift)
 	var r := 0.42 * (1.0 + height * 0.075)
 	if height > 0.9:
-		draw_line(sh, draw_pos, Color(1, 1, 1, 0.16), 0.035)
+		draw_line(sh, draw_pos, Color(1, 1, 1, 0.16 * alpha), 0.035)
 
 	for i in range(ball_trail.size()):
 		var t: Dictionary = ball_trail[i]
 		var a: float = float(i) / float(ball_trail.size())
 		var tp: Vector2 = t["p"] - Vector2(0, float(t["z"]) * 0.55)
-		draw_circle(tp, 0.12 + 0.06 * a, Color(1, 1, 1, 0.04 + 0.10 * a))
+		draw_circle(tp, 0.12 + 0.06 * a, Color(1, 1, 1, (0.04 + 0.10 * a) * alpha))
 
-	draw_circle(draw_pos, r * 1.85, Color(1.0, 1.0, 1.0, 0.10))
-	draw_circle(draw_pos, r * 1.30, Color(0.05, 0.08, 0.05, 0.20))
-	draw_circle(draw_pos, r * 1.12, Color(0.98, 0.99, 0.98, 0.55))
-	draw_circle(draw_pos, r * 1.18, Color(0.08, 0.10, 0.10, 0.55))
-	draw_circle(draw_pos, r, Color("#ffffff"))
-	draw_circle(draw_pos + Vector2(0.02, -0.02), r * 0.86, Color("#ffffff"))
+	draw_circle(draw_pos, r * 1.85, Color(1.0, 1.0, 1.0, 0.10 * alpha))
+	draw_circle(draw_pos, r * 1.30, Color(0.05, 0.08, 0.05, 0.20 * alpha))
+	draw_circle(draw_pos, r * 1.12, Color(0.98, 0.99, 0.98, 0.55 * alpha))
+	draw_circle(draw_pos, r * 1.18, Color(0.08, 0.10, 0.10, 0.55 * alpha))
+	draw_circle(draw_pos, r, Color(1.0, 1.0, 1.0, alpha))
+	draw_circle(draw_pos + Vector2(0.02, -0.02), r * 0.86, Color(1.0, 1.0, 1.0, alpha))
 
 	var spin: float = time * (2.2 + b.vel.length() * 0.10)
-	draw_circle(draw_pos + Vector2(cos(spin) * r * 0.42, sin(spin) * r * 0.42), r * 0.22, Color("#20262b"))
-	draw_circle(draw_pos + Vector2(cos(spin + 2.4) * r * 0.46, sin(spin + 2.4) * r * 0.46), r * 0.16, Color("#20262b"))
-	draw_circle(draw_pos + Vector2(cos(spin + 4.2) * r * 0.34, sin(spin + 4.2) * r * 0.34), r * 0.14, Color("#20262b"))
+	draw_circle(draw_pos + Vector2(cos(spin) * r * 0.42, sin(spin) * r * 0.42), r * 0.22, Color(0.125, 0.149, 0.169, alpha))
+	draw_circle(draw_pos + Vector2(cos(spin + 2.4) * r * 0.46, sin(spin + 2.4) * r * 0.46), r * 0.16, Color(0.125, 0.149, 0.169, alpha))
+	draw_circle(draw_pos + Vector2(cos(spin + 4.2) * r * 0.34, sin(spin + 4.2) * r * 0.34), r * 0.14, Color(0.125, 0.149, 0.169, alpha))
 
 func _draw_trail(p) -> void:
 	var trail: Array = p.trail

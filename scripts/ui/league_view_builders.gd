@@ -100,6 +100,9 @@ static func wizard(screen: Object) -> Dictionary:
 	wiz["custom_rows"] = LeagueWizardCustom.rows(wiz)
 	wiz["custom_warnings"] = LeagueWizardCustom.warnings(wiz)
 	wiz["custom_selected"] = LeagueWizardCustom.selected_ids(wiz)
+	wiz["custom_club_count"] = int(wiz.get("custom_club_count", 0))
+	var placements: Variant = wiz.get("placements", [])
+	wiz["placement_count"] = (placements as Array).size() if placements is Array else 0
 	return wiz
 
 

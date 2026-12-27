@@ -38,7 +38,9 @@ func build(parent: Node, node_name: String) -> void:
 	glass_stem.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(glass_stem)
 	hint = WikiText.label(parent, "Hint", 11, false, UiTheme.color(&"dim"))
+	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	text = WikiText.label(parent, "Query", 12, false, UiTheme.color(&"text"))
+	text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	caret = WikiText.block(parent, "Caret", UiTheme.color(&"gold"), Vector2.ZERO, Vector2(1.5, 17.0))
 	clear = Panel.new()
 	clear.name = "Clear"
@@ -96,7 +98,7 @@ func settle(state: EntitySearchState, field: Rect2) -> void:
 	if touch:
 		trail = SearchBand.collapse_door(field).position.x - 6.0
 	var clear_w: float = 24.0 if state.query != "" and not touch else 0.0
-	_settle_query(state, field.position.x + 32.0, trail, mid, clear_w)
+	_settle_query(state, field, field.position.x + 32.0, trail, mid, clear_w)
 	_settle_collapse(field)
 
 
@@ -123,34 +125,38 @@ func _settle_frame(field: Rect2, mid: float, active: bool) -> void:
 	glass_stem.add_theme_stylebox_override("panel", SearchOverlaySkin.fill_style(ink, 1))
 
 
-func _settle_query(state: EntitySearchState, text_x: float, trail: float, mid: float,
-		clear_w: float) -> void:
+func _settle_query(state: EntitySearchState, field: Rect2, text_x: float, trail: float,
+		mid: float, clear_w: float) -> void:
 	var room: float = maxf(trail - text_x - clear_w, 20.0)
 	var query_px: int = ChromeDensity.read_size(12)
 	WikiText.style(hint, ChromeDensity.read_size(11), false, UiTheme.color(&"dim"))
 	WikiText.style(text, query_px, false, UiTheme.color(&"text"))
 	hint.visible = state.query == ""
-	hint.position = Vector2(text_x, mid - 8.0)
-	hint.size = Vector2(room, 16.0)
+	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	hint.position = Vector2(text_x, field.position.y)
+	hint.size = Vector2(room, field.size.y)
 	hint.text = hint_text(touch)
 	text.visible = state.query != ""
-	text.position = Vector2(text_x, mid - 9.0)
-	text.size = Vector2(room, 18.0)
+	text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	text.position = Vector2(text_x, field.position.y)
+	text.size = Vector2(room, field.size.y)
 	text.text = state.query
-	_settle_caret(state, text_x, mid, room, query_px)
+	_settle_caret(state, text_x, mid, room, field.size.y)
 	_settle_clear(trail, mid, clear_w)
 
 
 func _settle_caret(state: EntitySearchState, text_x: float, mid: float, room: float,
-		query_px: int) -> void:
+		band_h: float) -> void:
 	caret.visible = state.query != "" and state.expanded
 	if not caret.visible:
 		return
 	var typed_w: float = UiTheme.medium().get_string_size(state.query,
-		HORIZONTAL_ALIGNMENT_LEFT, -1, query_px).x
+		HORIZONTAL_ALIGNMENT_LEFT, -1, ChromeDensity.read_size(12)).x
+	var caret_h: float = clampf(ChromeRhythm.box_h(UiTheme.medium(), 12), 1.0,
+		maxf(band_h - 8.0, 1.0))
 	caret.color = accent
-	caret.position = Vector2(text_x + minf(typed_w, room) + 1.0, mid - 8.0)
-	caret.size = Vector2(1.5, 17.0)
+	caret.position = Vector2(text_x + minf(typed_w, room) + 1.0, mid - caret_h * 0.5)
+	caret.size = Vector2(1.5, caret_h)
 
 
 func _settle_clear(trail: float, mid: float, clear_w: float) -> void:

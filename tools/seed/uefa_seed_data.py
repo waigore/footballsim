@@ -216,6 +216,22 @@ ACCESS = {
         "UEL": {"Q2": [("cup", "SVC")]},
         "UECL": {"Q2MP": [("place", 2), ("place", 3)]},
     },
+    # Switzerland at frozen rank 17 (DR-20261225-21, #2555): 1st to UCL Q2
+    # champions path, the Swiss Cup winner to UEL Q2 and 2nd plus 3rd to UECL
+    # Q2 main path. FC Vaduz (LIE) never takes a SUI place; its path is the
+    # CUP_ONLY Liechtenstein slot.
+    "SUI": {
+        "UCL": {"Q2CH": [("place", 1)]},
+        "UEL": {"Q2": [("cup", "SC")]},
+        "UECL": {"Q2MP": [("place", 2), ("place", 3)]},
+    },
+    # Israel at frozen rank 18 (#2564): 1st to UCL Q2 champions path, the
+    # Israel State Cup winner to UEL Q2 and 2nd plus 3rd to UECL Q2 main path.
+    "ISR": {
+        "UCL": {"Q2CH": [("place", 1)]},
+        "UEL": {"Q2": [("cup", "ISC")]},
+        "UECL": {"Q2MP": [("place", 2), ("place", 3)]},
+    },
 }
 
 ## The top division each shipped association enters Europe from, keyed the way
@@ -223,7 +239,8 @@ ACCESS = {
 ASSOCIATION_LEAGUE = {"ENG": "PL", "ESP": "LL", "GER": "BL", "ITA": "SA", "NED": "ER",
                       "FRA": "FL", "POR": "LP1", "BEL": "JP", "SCO": "SPL",
                       "TUR": "TSL", "GRE": "GSL", "CZE": "CZ1",
-                      "AUT": "ABL", "NOR": "ELS", "POL": "EKS", "DEN": "DSL", "SWE": "ASV"}
+                      "AUT": "ABL", "NOR": "ELS", "POL": "EKS", "DEN": "DSL", "SWE": "ASV",
+                      "SUI": "SSL", "ISR": "IPL"}
 
 ## Clubs that already ship in a domestic tier, keyed by the name the UEFA entrant
 ## list uses where it differs from the seed.
@@ -242,6 +259,11 @@ CLUB_ALIASES = {
     "Monaco": "AS Monaco",
     "Porto": "FC Porto",
     "OFI": "OFI Crete",
+    "Thun": "FC Thun",
+    "St. Gallen": "FC St. Gallen 1879",
+    "Lugano": "FC Lugano",
+    "Sion": "FC Sion",
+    "Vaduz": "FC Vaduz",
 }
 
 ## One stub per entrant outside the four shipped associations:
@@ -261,7 +283,6 @@ STUBS = [
     ("Olympiacos", "OLY", "Olympiacos", 69, "GRE"),
     ("Lech Poznań", "LP", "Lech Poznań", 69, "POL"),
     ("AGF", "AGF", "AGF", 67, "DEN"),
-    ("Thun", "THU", "Thun", 67, "SUI"),
     ("Hapoel Be'er Sheva", "HBE", "Hapoel Be'er Sheva", 67, "ISR"),
     ("Omonia", "OMO", "Omonia", 67, "CYP"),
     ("Dinamo Zagreb", "DZ", "Dinamo Zagreb", 65, "CRO"),
@@ -311,7 +332,6 @@ STUBS = [
     ("Tromsø", "TRO", "Tromsø", 69, "NOR"),
     ("PAOK", "PAO", "PAOK", 69, "GRE"),
     ("Midtjylland", "MID", "Midtjylland", 67, "DEN"),
-    ("St. Gallen", "SG", "St. Gallen", 67, "SUI"),
     ("Maccabi Tel Aviv", "MTA", "Maccabi Tel Aviv", 67, "ISR"),
     ("Pafos", "PAF", "Pafos", 67, "CYP"),
     ("Hajduk Split", "HS", "Hajduk Split", 65, "CRO"),
@@ -337,8 +357,6 @@ STUBS = [
     ("GKS Katowice", "GK", "GKS Katowice", 69, "POL"),
     ("Nordsjælland", "NOR", "Nordsjælland", 67, "DEN"),
     ("Copenhagen", "COP", "Copenhagen", 67, "DEN"),
-    ("Lugano", "LUG", "Lugano", 67, "SUI"),
-    ("Sion", "SIO", "Sion", 67, "SUI"),
     ("Beitar Jerusalem", "BJ", "Beitar Jerusalem", 67, "ISR"),
     ("Hapoel Tel Aviv", "HTA", "Hapoel Tel Aviv", 67, "ISR"),
     ("AEK Larnaca", "AL", "AEK Larnaca", 67, "CYP"),
@@ -373,7 +391,6 @@ STUBS = [
     ("Valletta", "VAL", "Valletta", 63, "MLT"),
     ("Coleraine", "COL", "Coleraine", 63, "NIR"),
     ("Panevėžys", "PY", "Panevėžys", 63, "LTU"),
-    ("Vaduz", "VAD", "Vaduz", 63, "LIE"),
     ("Zira", "ZIR", "Zira", 65, "AZE"),
     ("Bohemians", "BOH", "Bohemians", 63, "IRL"),
     ("Milsami Orhei", "MO", "Milsami Orhei", 63, "MDA"),

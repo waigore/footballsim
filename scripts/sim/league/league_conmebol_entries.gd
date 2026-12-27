@@ -258,8 +258,7 @@ static func _recopa_rows(holders: Dictionary) -> Array:
 
 
 static func _club_country(club_id: String) -> String:
-	var club := PLRepository.shared().club(club_id)
-	return str(club.get("country", ""))
+	return PLRepository.shared().club_country(club_id)
 
 
 static func _row(competition_id: String, round_id: String, club_id: String,

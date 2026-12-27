@@ -195,8 +195,7 @@ static func finish_auto(screen: Object, job: LeagueBusyJob) -> void:
 	if stop == "stopped":
 		var landed := str(result.get("end", result.get("date", "")))
 		screen.state.advance_notice = "STOPPED AT %s" % FixtureCalendar.day_label(landed)
-	screen.state.month = LeagueMonth.state_month(screen.season, screen.state.month)
-	screen.refresh()
+	screen.pages.land_hub()
 
 
 static func finish_continue(screen: Object, job: LeagueBusyJob) -> void:
