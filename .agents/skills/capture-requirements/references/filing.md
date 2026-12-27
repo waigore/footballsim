@@ -8,6 +8,7 @@ After owner confirm + wiki gate + formal-verification gate + label mode.
 |-----------|--------|
 | ≥2 independent workstreams (e.g. sim engine, UI, schema/wiki) | Container + one sub-issue per workstream |
 | One shippable slice | Single issue via [`file-github-issue`](../../file-github-issue/SKILL.md); no empty container |
+| Confirmed pack | `help wanted` + `enhancement` on the set |
 | Wiki-design still open for the whole theme | Prefer `question` on the set |
 
 Sub-issue bodies: use file-github-issue [`feature-template.md`](../../file-github-issue/references/feature-template.md)

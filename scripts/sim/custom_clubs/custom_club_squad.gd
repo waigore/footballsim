@@ -42,7 +42,7 @@ static func generate(strength: int, nation: String, formation: String, seed: int
 	var level := clampi(strength, CustomClubStature.MIN_STRENGTH, CustomClubStature.MAX_STRENGTH)
 	var shape := formation if Formations.is_catalogue(formation) else Formations.DEFAULT_FORMATION
 	var key := "%s|%s|%d" % [nation, shape, level]
-	var home := _home_nationality(nation)
+	var home := home_nation(nation)
 	var lineup := roles(shape)
 	var players: Array = []
 	var names := {}
@@ -100,12 +100,17 @@ static func _age(player: Dictionary, tier: String, seed: int, key: String, index
 		age = 21 + roll % 14
 	var month := 1 + MarketSeed.mix(seed, key, index * 17 + 4) % 12
 	var day := 1 + MarketSeed.mix(seed, key, index * 17 + 5) % 28
+	player["age"] = age
+	player["date_of_birth"] = birth_date(age, month, day, on_date)
+
+
+static func birth_date(age: int, month: int, day: int,
+		on_date: String = REFERENCE_DATE) -> String:
 	var parts := on_date.split("-")
 	var year := int(parts[0]) - age
 	if month > int(parts[1]) or (month == int(parts[1]) and day > int(parts[2])):
 		year -= 1
-	player["age"] = age
-	player["date_of_birth"] = "%04d-%02d-%02d" % [year, month, day]
+	return "%04d-%02d-%02d" % [year, month, day]
 
 
 static func _height(role: String, seed: int, key: String, index: int) -> int:
@@ -117,24 +122,29 @@ static func _height(role: String, seed: int, key: String, index: int) -> int:
 	return 168 + roll % 21
 
 
-static func _home_nationality(nation: String) -> String:
+static func home_nation(nation: String) -> String:
 	var name := MarketNationalities.display(nation)
 	return name if MarketNationalities.known(name) else "England"
 
 
-static func _abroad(seed: int, key: String, index: int, home: String) -> String:
+static func abroad_nations(home: String) -> Array:
 	var options: Array = []
 	for pool in YouthIntake.names():
 		var name := str(pool)
 		if name != DEFAULT_POOL and name != home and MarketNationalities.known(name):
 			options.append(name)
 	options.sort()
+	return options
+
+
+static func _abroad(seed: int, key: String, index: int, home: String) -> String:
+	var options := abroad_nations(home)
 	if options.is_empty():
 		return home
 	return str(options[MarketSeed.mix(seed, key, index * 17 + 7) % options.size()])
 
 
-static func _pool(nationality: String) -> Dictionary:
+static func name_pool(nationality: String) -> Dictionary:
 	var names := YouthIntake.names()
 	if names.has(nationality):
 		return names[nationality]
@@ -146,7 +156,7 @@ static func _pool(nationality: String) -> Dictionary:
 
 static func _name(nationality: String, seed: int, key: String, index: int,
 		taken: Dictionary) -> String:
-	var pool := _pool(nationality)
+	var pool := name_pool(nationality)
 	var firsts: Array = pool.get("first", ["Alex"])
 	var lasts: Array = pool.get("last", ["Novak"])
 	var out := ""

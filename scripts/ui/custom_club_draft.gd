@@ -15,6 +15,7 @@ var nation_open := ""
 var nation_query := ""
 var player := -1
 var show_subs := false
+var locks: Dictionary = {}
 var squad_filter := "ALL"
 var squad_sort := ""
 var squad_desc := false
@@ -41,6 +42,7 @@ func _init(doc: Dictionary = {}, fresh: bool = true) -> void:
 	club = doc.duplicate(true)
 	is_new = fresh
 	squad_customized = false
+	locks = CustomClubPlayerGen.default_locks()
 	if not fresh and club.get("players") is Array:
 		var seed_value: Variant = read("squad_seed")
 		var generated := CustomClubSquad.generate(
@@ -206,6 +208,7 @@ func regenerate() -> void:
 	show_subs = false
 	squad_customized = false
 	squad_kept_notice = false
+	CustomClubPlayerOps.reset(self)
 
 
 func reroll_seed() -> void:
@@ -252,24 +255,13 @@ func add_player() -> void:
 	var players: Array = club["players"]
 	if players.size() >= CustomClubPlayers.MAX_PLAYERS:
 		return
-	var taken := {}
-	for row in players:
-		taken[int((row as Dictionary).get("number", 0))] = true
-	var number := 1
-	while taken.has(number):
-		number += 1
-	var role := "CB"
-	var row := {"id": "new-%s" % CustomClubSchema.new_uuid().substr(0, 8), "name": "New Player",
-		"number": number, "role": role, "pos": FCRatings.position_for(role), "age": 21,
-		"date_of_birth": birth_for(21, ""), "height": 182,
-		"nationality": MarketNationalities.display(str(read("identity/nation"))),
-		"extras": {"international_reputation": 1}}
-	CustomClubPlayers.derive(row, FCRatings.synthesize_for(
-		CustomClubStature.strength(str(club.get("stature", ""))), role), role)
+	var row := CustomClubPlayerGen.generate(club, randi())
+	var role := str(row.get("role", "CB"))
 	players.append(row)
 	player = players.size() - 1
 	show_subs = false
 	squad_customized = true
+	CustomClubPlayerOps.reset(self)
 	if squad_filter != "ALL":
 		var group := MarketNeeds.group_of(role)
 		var chip := "FWD" if group == "ATT" else group
@@ -285,3 +277,4 @@ func remove_player(index: int) -> void:
 	player = -1
 	show_subs = false
 	squad_customized = true
+	CustomClubPlayerOps.reset(self)

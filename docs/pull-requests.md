@@ -11,7 +11,7 @@ Base rules for opening and landing PRs (humans and agents).
 2. **Use `gh`** — create, inspect, merge via CLI.
 3. **Respect checks** — never bypass or force-merge.
 4. **Prefer auto-merge** — squash `--auto` when ready.
-5. **No auto-close** — never `Fixes`/`Closes`/`Resolves` + `#N` in title/body; cite `Refs #N` / `Links #N` / `Part of #N`. `review-issue-agent` closes. Closing a `todo` issue directly is reverted to `resolved` ([guard](../.github/workflows/issue-close-guard.yml)).
+5. **No auto-close** — never `Fixes`/`Closes`/`Resolves` + `#N` in title/body; cite `Refs #N` / `Links #N` / `Part of #N`. `review-issue-agent` closes. Guard reverts close-as-done on `todo`/`help wanted`/`question`; not planned is allowed ([guard](../.github/workflows/issue-close-guard.yml)).
 
 ## PR size (hard gate)
 
@@ -43,7 +43,7 @@ Code paths: `scenes/`, `scripts/`, `ui/`, `autoload/`, `tests/`, `addons/`, `pro
 
 **UI paths (`ux-vlm`):** `scenes/`, `ui/`, `scripts/ui/`, `assets/ui/`, `fonts/`. Unmapped `scripts/ui` fails. Live PNGs are graded in place (no wiki upload). Cap = catalogue size (37). [Rubrics](https://github.com/waigore/footballsim/wiki/ux-visual-rubrics).
 
-**Tier 2** ([ci-tier2](../.github/workflows/tier2.yml)): **4h** when `main` changed — full + 90% + live UX VLM. Sticky `ci-tier2`+`todo` → fix-tests.
+**Tier 2** ([ci-tier2](../.github/workflows/tier2.yml)): **4h** when `main` changed — full + 90% + live UX VLM. Sticky `ci-tier2`+`todo` → fix-tests; skip elucidation.
 
 Budgets ([testing.md](testing.md)): tests ≤8 min; smoke ≤4 min; `ux-vlm` ≤12 min. Squash; [daily prune](../.github/workflows/prune-remote-branches.yml) drops merged leftovers and idle heads.
 

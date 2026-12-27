@@ -140,6 +140,16 @@
       ],
       "scope": "custom_competition",
       "owner": "league-setup"
+    },
+    {
+      "id": "C-SETUP-15",
+      "text": "Single-player custom club generation and lock-preserving randomization: every generated or randomized player passes the per-player rules of C-SETUP-06 (unique non-empty id, unique shirt 1 to 99, canonical role, age 16 to 42, real date of birth synced to age on the reference date, known nationality, height 160 to 210 cm, sub-stats 1 to 99) and keeps the squad at 18 to 35 players with at least 2 goalkeepers; every locked core field and locked sub-stat is never rolled (a locked Target OVR is hit exactly whenever unlocked sub-stats give feasible headroom, otherwise the closest feasible integer), sub-stats-only mode changes no bio or identity field, unlocked Name comes from the effective Nation's pool and avoids squad duplicates, unlocked Height follows the effective Role's band, unlocked Shirt is unique, unlocked Role never drops the squad below 2 goalkeepers, the same seed and state reproduce an identical player, derived ovr, face bars and keeper stats always equal FCRatings.card, and lock state never enters a player or club document.",
+      "tiers": [
+        "A",
+        "B"
+      ],
+      "scope": "custom_club",
+      "owner": "league-setup"
     }
   ]
 }

@@ -95,6 +95,8 @@ func show_entry(entry: Dictionary, hub: bool, home_ink: Color, away_ink: Color,
 	var home_x := PAD
 	var home_flag_w: float = EntityLabel.flag_at(self, 0, Vector2(home_x,
 		line2 - float(name_px) * 0.8), flag_h.y, _home_flag)
+	if home_flag_w > 0.0:
+		home_flag_w += 4.0
 	home_x += home_flag_w
 	var home_room: float = maxf(mid - score_w * 0.5 - GAP - home_x, 24.0)
 	_home.text = LeagueColumns.fit_name(str(fx.get("home_name", "")), bold, name_px, home_room)

@@ -5,8 +5,8 @@ description: |-
   classify type, interview for missing details (platform only if stated or
   clearly relevant; else all platforms; map seed when layout/generation
   repro would benefit), search open duplicates and confirm with the user if
-  any match, analyze (incl. wiki Simulation rules alignment), ensure labels todo +
-  bug|enhancement, submit via gh without a final draft confirm. Confirm with
+  any match, analyze (incl. wiki Simulation rules alignment), ensure labels
+  help wanted + bug|enhancement, submit via gh without a final draft confirm. Confirm with
   the user before noting a wiki follow-up when rules conflict or are silent.
   Always consider formal verification; offer it when rules, constraints, or
   sim invariants are in play (confirm before adding); N/A for pure UI/UX.

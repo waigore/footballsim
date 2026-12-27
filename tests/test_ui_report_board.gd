@@ -218,6 +218,38 @@ func test_a_competition_head_clears_the_first_card_below_it() -> void:
 	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
 
 
+func _flagged_roundup_view() -> Dictionary:
+	var first := _fixture(true)
+	first["home_club_id"] = "ENG-ARS1"
+	first["away_club_id"] = "ENG-CHE1"
+	first["home_name"] = "Arsenal"
+	first["away_name"] = "Chelsea"
+	return {"roundup": [{"fixture": first, "events": first.get("events", []),
+		"score": [2, 0], "played": true}], "interests": [], "day": "2026-08-15",
+		"touch": false}
+
+
+func test_a_flagged_roundup_row_keeps_the_away_flag_gap_on_home() -> void:
+	_open(DESKTOP, _flagged_roundup_view())
+	var shown := _shown(_pool("result"))
+	assert_eq(shown.size(), 1, "the flagged roundup lost its result row")
+	var panel := shown[0] as Panel
+	var home := panel.get_node("Home") as Label
+	var away := panel.get_node("Away") as Label
+	var home_flag := panel.get_node_or_null("Flag0") as TextureRect
+	var away_flag := panel.get_node_or_null("Flag1") as TextureRect
+	assert_not_null(home_flag, "the roundup row has no home flag")
+	assert_not_null(away_flag, "the roundup row has no away flag")
+	if home_flag == null or away_flag == null:
+		return
+	assert_true(home_flag.visible and away_flag.visible, "a roundup flag is hidden")
+	var home_gap: float = home.position.x - (home_flag.position.x + home_flag.size.x)
+	var away_gap: float = away.position.x - (away_flag.position.x + away_flag.size.x)
+	assert_almost_eq(home_gap, 4.0, 0.01, "the roundup home flag lost its gap")
+	assert_almost_eq(home_gap, away_gap, 0.01,
+		"the roundup home flag gap differs from the away side")
+
+
 func _first_card_below(items: Array, head: Rect2) -> Rect2:
 	var best := Rect2()
 	for item in items:

@@ -25,17 +25,17 @@ static func _apply(draft: CustomClubDraft, rows: Array, verb: String, arg: Strin
 	if verb == "date":
 		if arg == "toggle" and not draft.date_open:
 			ColourPickerPanel.close(draft)
-		return CustomClubDatePicker.action(draft, arg)
+		return CustomClubDatePickerActions.action(draft, arg)
 	if verb == "colour":
 		if arg.begins_with("toggle:") and draft.date_open:
-			CustomClubDatePicker.commit_year(draft)
-			CustomClubDatePicker.close(draft)
+			CustomClubDatePickerActions.commit_year(draft)
+			CustomClubDatePickerActions.close(draft)
 		return ColourPickerPanel.action(draft, arg)
 	if verb == "away":
 		return _away_toggle(draft, arg)
 	if draft.date_open:
-		CustomClubDatePicker.commit_year(draft)
-		CustomClubDatePicker.close(draft)
+		CustomClubDatePickerActions.commit_year(draft)
+		CustomClubDatePickerActions.close(draft)
 	if verb == "edit":
 		draft.focus = "" if draft.focus == arg else arg
 		return true
@@ -43,7 +43,10 @@ static func _apply(draft: CustomClubDraft, rows: Array, verb: String, arg: Strin
 	if verb == "step":
 		go(draft, int(arg))
 	elif verb == "player":
-		draft.player = -1 if draft.player == int(arg) else int(arg)
+		var next := -1 if draft.player == int(arg) else int(arg)
+		if next != draft.player:
+			CustomClubPlayerOps.reset(draft)
+		draft.player = next
 		draft.show_subs = false
 	elif verb == "prev" or verb == "next":
 		cycle(draft, find(rows, arg), 1 if verb == "next" else -1)
@@ -93,8 +96,8 @@ static func _nation(draft: CustomClubDraft, arg: String) -> bool:
 		draft.nation_open = ""
 		draft.nation_query = ""
 		return true
-	CustomClubDatePicker.commit_year(draft)
-	CustomClubDatePicker.close(draft)
+	CustomClubDatePickerActions.commit_year(draft)
+	CustomClubDatePickerActions.close(draft)
 	ColourPickerPanel.close(draft)
 	draft.focus = ""
 	draft.nation_open = path
@@ -104,8 +107,8 @@ static func _nation(draft: CustomClubDraft, arg: String) -> bool:
 
 static func go(draft: CustomClubDraft, index: int) -> void:
 	if draft.date_open:
-		CustomClubDatePicker.commit_year(draft)
-		CustomClubDatePicker.close(draft)
+		CustomClubDatePickerActions.commit_year(draft)
+		CustomClubDatePickerActions.close(draft)
 	ColourPickerPanel.close(draft)
 	draft.nation_open = ""
 	draft.nation_query = ""
@@ -114,6 +117,7 @@ static func go(draft: CustomClubDraft, index: int) -> void:
 	draft.focus = ""
 	draft.player = -1
 	draft.show_subs = false
+	CustomClubPlayerOps.reset(draft)
 
 
 static func cycle(draft: CustomClubDraft, row: Dictionary, delta: int) -> void:
@@ -208,9 +212,17 @@ static func act(draft: CustomClubDraft, arg: String) -> bool:
 		draft.add_player()
 	elif arg == "remove":
 		draft.remove_player(draft.player)
+	elif arg == "randomize":
+		CustomClubPlayerOps.randomize(draft)
+	elif arg == "randomize_subs":
+		CustomClubPlayerOps.randomize_subs(draft)
+	elif arg.begins_with("lock:"):
+		if not CustomClubPlayerOps.toggle(draft, arg.substr(5)):
+			return false
 	elif arg == "close" or arg == "done":
 		draft.player = -1
 		draft.show_subs = false
+		CustomClubPlayerOps.reset(draft)
 	elif arg == "subs":
 		draft.show_subs = not draft.show_subs
 	else:
