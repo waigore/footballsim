@@ -375,14 +375,8 @@ func _button(event: InputEventMouseButton, p: Vector2) -> bool:
 
 
 func _track(p: Vector2) -> void:
-	var target := _slider_form if _slider_form != null else wizard.form
-	var bar: VolumeSlider = target.sliders.get(_slider, null)
-	if bar == null:
-		return
-	var bounds := bar.bar_rect()
-	var unit := clampf((p.x - bounds.position.x) / maxf(bounds.size.x, 1.0), 0.0, 1.0)
-	CustomClubActions.track(draft, CustomClubActions.find(target.rows, _slider), unit)
-	bar.set_value(unit)
+	CustomClubSteps.track(draft, _slider_form if _slider_form != null else wizard.form,
+		_slider, p)
 
 
 func _sample_colour(p: Vector2) -> void:

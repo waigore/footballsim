@@ -4,6 +4,7 @@ extends Control
 const ROW_H := 44.0
 const GAP := 8.0
 const LABEL_SHARE := 0.34
+const TAG_W := 108.0
 const NARROW := 420.0
 const CAPTION_H := 22.0
 const SEG_MIN := 116.0
@@ -118,7 +119,10 @@ func _fill(holder: Control, row: Dictionary) -> void:
 		bar.set_value(float(row["unit"]))
 		holder.add_child(bar)
 		sliders[path] = bar
-		CustomClubFormParts.caption(holder, "Value", str(row["value"]), &"text", 13)
+		var tag := CustomClubFormParts.caption(holder, "Value", str(row["value"]), &"text", 13)
+		tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		tag.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+		tag.clip_text = false
 		CustomClubFormParts.slider_ends(holder, row)
 	elif kind == "toggle":
 		var switch := SwitchButton.new()
@@ -236,6 +240,9 @@ func _lay_row(holder: Control, row: Dictionary, wide: float, tall: float) -> voi
 		return
 	if CustomClubFormParts.lay_special(holder, kind, wide, 0.0):
 		return
+	if kind == "slider":
+		_lay_slider(holder, wide)
+		return
 	var x0: float = 0.0 if narrow() or not (LABELLED.has(kind) or kind == "segments") \
 		else wide * LABEL_SHARE
 	var locked := holder.has_node("Lock")
@@ -246,6 +253,27 @@ func _lay_row(holder: Control, row: Dictionary, wide: float, tall: float) -> voi
 		_place(picker, Vector2(x0, y0), Vector2(maxf(wide - x0, 1.0), tall - y0))
 		picker.settle(maxf(wide - x0, 1.0))
 	CustomClubLockParts.lay_controls(holder, kind, wide, tall, x0, y0, locked)
+
+
+func _lay_slider(holder: Control, wide: float) -> void:
+	var bar := holder.get_node("Bar") as Control
+	var label := holder.get_node("Label") as Control
+	var tag := holder.get_node("Value") as Control
+	if wide < NARROW:
+		_place(label, Vector2.ZERO, Vector2(maxf(wide - TAG_W - GAP, 1.0), CAPTION_H))
+		_place(tag, Vector2(maxf(wide - TAG_W, 0.0), 0.0), Vector2(TAG_W, CAPTION_H))
+		_place(bar, Vector2(0.0, CAPTION_H), Vector2(wide, ROW_H))
+	else:
+		var x0 := wide * LABEL_SHARE
+		_place(label, Vector2.ZERO, Vector2(maxf(x0 - GAP, 1.0), ROW_H))
+		_place(bar, Vector2(x0, 0.0), Vector2(maxf(wide - TAG_W - GAP - x0, 1.0), ROW_H))
+		_place(tag, Vector2(maxf(wide - TAG_W, 0.0), 0.0), Vector2(TAG_W, ROW_H))
+	(bar as VolumeSlider).settle()
+	var ends_y := bar.position.y + ROW_H
+	for end_name in ["LowEnd", "HighEnd"]:
+		var end := holder.get_node_or_null(end_name) as Control
+		if end != null:
+			_place(end, Vector2(bar.position.x, ends_y), Vector2(bar.size.x, END_H))
 
 
 static func _place(node: Control, at: Vector2, extent: Vector2) -> void:

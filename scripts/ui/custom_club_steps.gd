@@ -149,16 +149,27 @@ static func _style(draft: CustomClubDraft) -> Array:
 	var second := draft.text_of("tactics/second_formation")
 	var out: Array = [CustomWizardRows.cycle(draft, "tactics/formation", "Formation", shapes,
 			"", false),
+		CustomWizardRows.note(StyleProfileCopy.explain("formation")),
 		CustomWizardRows.cycle(draft, "tactics/second_formation", "Second formation",
-			[""] + shapes, second if second != "" else "None", false)]
+			[""] + shapes, second if second != "" else "None", false),
+		CustomWizardRows.note(StyleProfileCopy.explain("second_formation"))]
+	var active := StyleProfileCopy.preset_match(draft)
 	var options: Array = []
 	for id in CustomClubPresets.ORDER:
 		options.append(CustomWizardRows.option("act:style=" + str(id),
-			CustomClubPresets.label(str(id)), false))
+			CustomClubPresets.label(str(id)), str(id) == active))
 	out.append(CustomWizardRows.segments("Style preset", options))
-	for key in CustomClubSchema.STYLE_KEYS:
-		out.append(CustomWizardRows.slider("tactics/" + key, str(key).trim_prefix("style_").capitalize(),
-			float(draft.read("tactics/" + key))))
+	out.append(CustomWizardRows.note(StyleProfileCopy.explain("preset")))
+	var status := StyleProfileCopy.preset_status(draft)
+	out.append(CustomWizardRows.note(str(status["text"]), status["tone"]))
+	for raw_key in CustomClubSchema.STYLE_KEYS:
+		var style_key := str(raw_key)
+		var key := style_key.trim_prefix("style_")
+		var value := float(draft.read("tactics/" + style_key))
+		var ends := StyleProfileCopy.slider_ends(key)
+		out.append(CustomWizardRows.slider("tactics/" + style_key, key.capitalize(), value,
+			0.0, 1.0, str(ends[0]), str(ends[1]), StyleProfileCopy.tag(key, value)))
+		out.append(CustomWizardRows.note(StyleProfileCopy.slider_note(key, draft)))
 	return out
 
 
@@ -196,13 +207,115 @@ static func _manager(draft: CustomClubDraft) -> Array:
 	for line in ManagerProfileCopy.lever_guide(levers):
 		out.append(CustomWizardRows.note(str(line["text"]), line["tone"]))
 	for key in CustomClubSchema.PERSONALITY_KEYS:
-		var ends: Array = ManagerProfileCopy.slider_ends(str(key))
-		out.append(CustomWizardRows.slider("manager/" + key, str(key).replace("_", " ").capitalize(),
-			float(draft.read("manager/" + key)), 0.0, 1.0, str(ends[0]), str(ends[1])))
-		out.append(CustomWizardRows.note(ManagerProfileCopy.slider_note(str(key), manager)))
+		var copy_key := str(key)
+		var ends: Array = ManagerProfileCopy.slider_ends(copy_key)
+		var value := float(draft.read("manager/" + copy_key))
+		out.append(CustomWizardRows.slider("manager/" + copy_key,
+			copy_key.replace("_", " ").capitalize(), value, 0.0, 1.0, str(ends[0]), str(ends[1]),
+			ManagerProfileCopy.tag(copy_key, value)))
+		out.append(CustomWizardRows.note(ManagerProfileCopy.slider_note(copy_key, manager)))
 	out.append(CustomWizardRows.text(draft, "manager/trait", "Trait"))
 	out.append(CustomWizardRows.note(ManagerProfileCopy.explain("trait")))
 	return out
+
+
+static func track(draft: CustomClubDraft, form: CustomClubForm, path: String,
+		p: Vector2) -> void:
+	var bar := form.sliders.get(path, null) as VolumeSlider
+	if bar == null:
+		return
+	var bounds := bar.bar_rect()
+	var unit := clampf((p.x - bounds.position.x) / maxf(bounds.size.x, 1.0), 0.0, 1.0)
+	CustomClubActions.track(draft, CustomClubActions.find(form.rows, path), unit)
+	bar.set_value(unit)
+	sync_live(draft, form, path)
+
+
+static func sync_live(draft: CustomClubDraft, form: CustomClubForm, path: String) -> void:
+	if form == null:
+		return
+	var slider_at := -1
+	for i in range(form.rows.size()):
+		var row: Dictionary = form.rows[i]
+		if str(row.get("kind", "")) == "slider" and str(row.get("path", "")) == path:
+			slider_at = i
+			break
+	if slider_at < 0:
+		return
+	var style_side := path.begins_with("tactics/style_")
+	var manager_side := path.begins_with("manager/")
+	if not style_side and not manager_side:
+		return
+	var value := float(draft.read(path))
+	var tag_text := ""
+	var note_text := ""
+	if style_side:
+		var style_key := path.trim_prefix("tactics/style_")
+		tag_text = StyleProfileCopy.tag(style_key, value)
+		note_text = StyleProfileCopy.slider_note(style_key, draft)
+	else:
+		var manager_key := path.trim_prefix("manager/")
+		var manager: Dictionary = draft.club.get("manager", {}) \
+			if draft.club.get("manager") is Dictionary else {}
+		tag_text = ManagerProfileCopy.tag(manager_key, value)
+		note_text = ManagerProfileCopy.slider_note(manager_key, manager)
+	(form.rows[slider_at] as Dictionary)["value"] = tag_text
+	var value_label := (form._holders[slider_at] as Control).get_node_or_null("Value") as Label
+	if value_label != null:
+		value_label.text = tag_text
+	_note_set(form, slider_at + 1, note_text, &"")
+	_preset_sync(draft, form, style_side)
+	form.settle()
+
+
+static func _preset_sync(draft: CustomClubDraft, form: CustomClubForm, style_side: bool) -> void:
+	var label_text := "Style preset" if style_side else "Personality preset"
+	var verb := "style" if style_side else "manager"
+	var active := ""
+	var status: Dictionary = {}
+	if style_side:
+		active = StyleProfileCopy.preset_match(draft)
+		status = StyleProfileCopy.preset_status(draft)
+	else:
+		var manager: Dictionary = draft.club.get("manager", {}) \
+			if draft.club.get("manager") is Dictionary else {}
+		active = ManagerProfileCopy.preset_match(manager)
+		status = ManagerProfileCopy.preset_status(manager)
+	var at := -1
+	for i in range(form.rows.size()):
+		var row: Dictionary = form.rows[i]
+		if str(row.get("kind", "")) == "segments" and str(row.get("label", "")) == label_text:
+			at = i
+			break
+	if at < 0:
+		return
+	for raw in (form.rows[at] as Dictionary).get("options", []):
+		var spec: Dictionary = raw
+		var chosen: bool = str(spec["id"]) == "act:%s=%s" % [verb, active]
+		spec["chosen"] = chosen
+		var seg := form.doors.get(str(spec["id"]), null) as SegmentButton
+		if seg != null:
+			seg.setup(str(spec["label"]), chosen)
+	_note_set(form, at + 2, str(status["text"]), status["tone"])
+
+
+static func _note_set(form: CustomClubForm, index: int, text: String,
+		tone: StringName) -> void:
+	if text == "" or index < 0 or index >= form.rows.size():
+		return
+	var row: Dictionary = form.rows[index]
+	if str(row.get("kind", "")) != "note":
+		return
+	row["label"] = text
+	if tone != &"":
+		row["tone"] = tone
+	var label := (form._holders[index] as Control).get_node_or_null("Note") as Label
+	if label == null:
+		return
+	label.text = text
+	label.set_meta("wrap_text", text)
+	if tone != &"":
+		label.add_theme_color_override("font_color", UiTheme.color(tone))
 
 
 static func _academy(draft: CustomClubDraft) -> Array:

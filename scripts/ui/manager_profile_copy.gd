@@ -37,6 +37,13 @@ const SLIDER_ENDS := {
 	"risk": ["Safe", "Bold"],
 	"sub_style": ["Late", "Early"],
 }
+const TAGS := {
+	"reactive": ["Very Calm", "Calm", "Balanced", "Reactive", "Instant"],
+	"stubborn": ["Flexible", "Open", "Balanced", "Stubborn", "Rigid"],
+	"risk": ["Very Safe", "Safe", "Balanced", "Bold", "All-Out"],
+	"patience": ["Quick", "Active", "Balanced", "Patient", "Very Patient"],
+	"sub_style": ["Very Late", "Late", "Balanced", "Early", "Proactive"],
+}
 
 
 static func explain(key: String) -> String:
@@ -45,6 +52,25 @@ static func explain(key: String) -> String:
 	if CONTROL_EXPLAIN.has(key):
 		return str(CONTROL_EXPLAIN[key])
 	return lever_effect(key)
+
+
+static func band(value: float) -> int:
+	if value < 0.20:
+		return 1
+	if value < 0.40:
+		return 2
+	if value < 0.60:
+		return 3
+	if value < 0.80:
+		return 4
+	return 5
+
+
+static func tag(key: String, value: float) -> String:
+	var table: Array = TAGS.get(key, [])
+	if table.is_empty():
+		return ""
+	return str(table[band(value) - 1])
 
 
 static func lever_label(lever: String) -> String:
