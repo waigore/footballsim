@@ -78,7 +78,7 @@ func settle(draft: CustomClubDraft, form: CustomClubForm, vp: Vector2, touch: bo
 	_band.position = Vector2.ZERO
 	_band.size = Vector2(size.x, SEARCH_H)
 	_band.add_theme_stylebox_override("panel",
-		BoardPool.plate(UiTheme.color(&"panel"), 6, UiTheme.color(&"gold"), 1))
+		BoardPool.plate(Color(UiTheme.color(&"bg"), 1.0), 6, UiTheme.color(&"gold"), 1))
 	_lay_band(draft.nation_query)
 	var labels: Array = []
 	var ids: Array = []
