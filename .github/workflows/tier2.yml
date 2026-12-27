@@ -1,6 +1,6 @@
 name: CI tier 2
 
-# Full unit suite (eight --shard K/8 runners) + merged 90% coverage +
+# Full unit suite (twelve --shard K/12 runners) + merged 90% coverage +
 # full-catalogue UX VLM. Does not block PR merge. Sticky GitHub issue
 # (labels ci-tier2 + todo) for agents. Operational ticket; skip elucidation.
 # Until project.godot exists, the suite job no-ops successfully.
@@ -56,13 +56,13 @@ jobs:
   tests-full:
     needs: check-changed
     if: ${{ needs.check-changed.outputs.run == 'true' }}
-    name: tests-full shard ${{ matrix.shard }}/8
+    name: tests-full shard ${{ matrix.shard }}/12
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -109,9 +109,9 @@ jobs:
           set -euo pipefail
           mkdir -p .gd-tools
           python tools/ci/select_impacted_tests.py --all-suites \
-            --shard ${{ matrix.shard }}/8 --shard-overhead 60 \
+            --shard ${{ matrix.shard }}/12 --shard-overhead 60 \
             > ".gd-tools/shard-suites-${{ matrix.shard }}.txt"
-          echo "Shard ${{ matrix.shard }}/8: $(wc -l < ".gd-tools/shard-suites-${{ matrix.shard }}.txt") suite(s)"
+          echo "Shard ${{ matrix.shard }}/12: $(wc -l < ".gd-tools/shard-suites-${{ matrix.shard }}.txt") suite(s)"
 
       - name: Full suite with coverage (shard)
         if: steps.project.outputs.ready == 'true'
@@ -119,7 +119,7 @@ jobs:
           set -euo pipefail
           mapfile -t SUITES < ".gd-tools/shard-suites-${{ matrix.shard }}.txt"
           python tools/ci/run_test_shard.py \
-            --label "${{ matrix.shard }}/8" \
+            --label "${{ matrix.shard }}/12" \
             --watchdog-seconds 1020 \
             --status-file ".gd-tools/shard-status-${{ matrix.shard }}.json" \
             --suites "${SUITES[@]}" \
@@ -180,7 +180,7 @@ jobs:
         run: |
           python tools/ci/run_test_shard.py --gate \
             --status-dir .gd-tools/shard-statuses \
-            --shard-count 8 \
+            --shard-count 12 \
             --shard-result "${{ needs.tests-full.result }}"
 
   # Shards run on separate runners so one slow suite cannot stretch the whole
@@ -1166,7 +1166,7 @@ jobs:
           Scheduled tier-2 gate failed on \`main\`.
 
           **Run:** ${RUN_URL}
-          **Jobs:** tests-full shards 1-8 (full suite), coverage-gate (merged 90%), census, movement-final, ux-vlm-catalogue, fuzz (Tier B), match-clock-fuzz, added-time-fuzz, alloy (Tier C), sql-loops, query-ceilings, query-ratchet, toi-august-e2e, custom-clubs-e2e, custom-competitions-e2e, ui-playtest-e2e
+          **Jobs:** tests-full shards 1-12 (full suite), coverage-gate (merged 90%), census, movement-final, ux-vlm-catalogue, fuzz (Tier B), match-clock-fuzz, added-time-fuzz, alloy (Tier C), sql-loops, query-ceilings, query-ratchet, toi-august-e2e, custom-clubs-e2e, custom-competitions-e2e, ui-playtest-e2e
           ${ux_block}
           ${fuzz_block}
           ${alloy_block}

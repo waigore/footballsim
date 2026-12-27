@@ -24,8 +24,9 @@ func _layout(items: Array, vp: Vector2, view: Dictionary, start: float, row_h: f
 		lane.note(items, "That negotiation has closed.")
 		return
 	var player_id := str(view.get("player_id", ""))
+	var title_h := SheetLane.line_h(24.0, 4.0, UiTheme.bold(), SheetLane.TITLE_SIZE)
 	var title := lane.row(items, {"id": "player:" + player_id if player_id != "" else "",
-		"kind": "title", "label": str(view.get("player_name", ""))}, 24.0, 4.0)
+		"kind": "title", "label": str(view.get("player_name", ""))}, title_h, 4.0)
 	name_lead(title, str(view.get("player_name", "")), player_id, 16)
 	lane.note(items, _state_line(view), 18.0, 8.0)
 	if _is_open(view):
@@ -115,7 +116,7 @@ func _bid_lane(items: Array, view: Dictionary, lane: float, lane_end: float,
 	var bubbles: Array = view.get("top", [])
 	var total := int(view.get("total", bubbles.size()))
 	var more_open := bool(view.get("more", false))
-	var picked := str(view.get("pick", ""))
+	var picked := _pick_of(view)
 	var can_act := bool(view.get("can_act", false))
 	var ask := int(view.get("ask", 0))
 	var head_w := lane_end - lane
@@ -129,17 +130,21 @@ func _bid_lane(items: Array, view: Dictionary, lane: float, lane_end: float,
 		var w: float = lane_end - lane
 		if wide:
 			w = lerpf(BUBBLE_MIN, BUBBLE_MAX, clampf(float(bid.get("weight", 0.0)), 0.0, 1.0))
-			w = minf(w, lane_end - lane)
-		var rect := Rect2(lane, y, w, h)
+		var club_id := str(bid.get("buyer_id", ""))
+		var pair := MarketCardSplit.card_club(lane, lane_end, y, h, club_id, w)
+		var rect: Rect2 = pair["card"]
+		var live := bool(bid.get("live", true))
 		var lead := bool(bid.get("lead", false))
-		items.append({"id": "war:pick:" + str(bid.get("id", "")), "kind": "bubble", "row": bid,
+		items.append({"id": "war:pick:" + str(bid.get("id", "")) if live else "",
+			"kind": "bubble", "row": bid,
 			"name": str(bid.get("buyer_name", "")),
 			"value": MarketCurrency.format(int(bid.get("fee", 0))),
 			"note": _bid_note(bid, lead, picked, ask),
 			"flag": EntityLabel.flag(str(bid.get("buyer_country", ""))),
-			"lead": lead, "live": bool(bid.get("live", true)),
-			"selected": str(bid.get("id", "")) == picked, "pickable": can_act, "rect": rect})
-		_club_door(items, rect, str(bid.get("buyer_id", "")))
+			"lead": lead, "live": live, "pickable": can_act,
+			"selected": live and str(bid.get("id", "")) == picked, "rect": rect})
+		if bool(pair["button"]):
+			items.append(MarketCardSplit.club_item(club_id, pair["club"]))
 		y += h + 4.0
 	if more_open or total > bubbles.size():
 		var door_w: float = minf(220.0, lane_end - lane)
@@ -152,12 +157,18 @@ func _bid_lane(items: Array, view: Dictionary, lane: float, lane_end: float,
 	if more_open:
 		for item in view.get("rest", []):
 			var bid: Dictionary = item
-			var rect := Rect2(lane, y, lane_end - lane, UiChrome.tap_h(LeagueExtra.ROW_H, touch))
-			items.append({"id": "war:pick:" + str(bid.get("id", "")), "kind": "bid", "row": bid,
+			var club_id := str(bid.get("buyer_id", ""))
+			var row_h: float = UiChrome.tap_h(LeagueExtra.ROW_H, touch)
+			var pair := MarketCardSplit.card_club(lane, lane_end, y, row_h, club_id)
+			var rect: Rect2 = pair["card"]
+			var live := bool(bid.get("live", true))
+			items.append({"id": "war:pick:" + str(bid.get("id", "")) if live else "",
+				"kind": "bid", "row": bid,
 				"flag": EntityLabel.flag(str(bid.get("buyer_country", ""))),
 				"lead": bool(bid.get("lead", false)), "pickable": can_act,
-				"selected": str(bid.get("id", "")) == picked, "rect": rect})
-			_club_door(items, rect, str(bid.get("buyer_id", "")))
+				"selected": live and str(bid.get("id", "")) == picked, "rect": rect})
+			if bool(pair["button"]):
+				items.append(MarketCardSplit.club_item(club_id, pair["club"]))
 			y += rect.size.y + 2.0
 	return y
 
@@ -169,9 +180,21 @@ func _club_door(items: Array, rect: Rect2, club_id: String) -> void:
 		"rect": Rect2(rect.position.x, rect.position.y, rect.size.x * NAME_SHARE, rect.size.y)})
 
 
+static func _pick_of(view: Dictionary) -> String:
+	var picked := str(view.get("pick", ""))
+	if picked == "":
+		return ""
+	for key in ["top", "rest"]:
+		for item in view.get(key, []):
+			var bid: Dictionary = item
+			if str(bid.get("id", "")) == picked and bool(bid.get("live", true)):
+				return picked
+	return ""
+
+
 func _verbs(view: Dictionary) -> Array:
 	var act := bool(view.get("can_act", false))
-	var picked := str(view.get("pick", "")) != ""
+	var picked := _pick_of(view) != ""
 	return [
 		{"verb": "forcewar", "label": "FORCE WINNER", "disabled": not act or not picked},
 		{"verb": "blockwar", "label": "BLOCK WINDOW", "disabled": not act},

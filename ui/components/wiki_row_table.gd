@@ -2,29 +2,6 @@ class_name WikiRowTable
 extends RefCounted
 
 
-static func open_space(row: Dictionary) -> float:
-	return ChromeRhythm.OPEN_PAD if bool(row.get("open_pad", false)) else 0.0
-
-
-static func inner_width(row: Dictionary, width: float) -> float:
-	return maxf(width - ChromeRhythm.ROW_LEAD - open_space(row), 0.0)
-
-
-static func cell_width(row: Dictionary, rect: Rect2, index: int) -> float:
-	var widths: Array = row.get("widths", [])
-	if index < 0 or index >= widths.size():
-		return 0.0
-	return inner_width(row, rect.size.x) * float(widths[index])
-
-
-static func cell_left(row: Dictionary, rect: Rect2, index: int) -> float:
-	var widths: Array = row.get("widths", [])
-	var x := rect.position.x + ChromeRhythm.ROW_LEAD
-	for i in range(mini(index, widths.size())):
-		x += inner_width(row, rect.size.x) * float(widths[i])
-	return x
-
-
 static func paint(parent: Control, kind: String, row: Dictionary, hovered: bool,
 		followed: Dictionary, palette: Dictionary = {}) -> void:
 	var pal := palette if not palette.is_empty() else WikiClubPalette.neutral()
@@ -32,22 +9,27 @@ static func paint(parent: Control, kind: String, row: Dictionary, hovered: bool,
 		"thead":
 			_head(parent, row, pal)
 		"trow":
-			_row(parent, row, hovered, followed)
+			_row(parent, row, hovered, followed, pal)
 		"gridrow":
 			_grid(parent, row, pal)
+		"hscroll":
+			_hscroll(parent, row)
 
 
 static func _head(parent: Control, row: Dictionary, palette: Dictionary) -> void:
+	if bool(row.get("abs", false)):
+		_head_abs(parent, row, palette)
+		return
 	var cols: Array = row["cols"]
 	var widths: Array = row["widths"]
 	var text_cols: Array = row["text_cols"]
 	var x := 0.0
-	var base_w: float = maxf(parent.size.x - open_space(row), 0.0)
 	var themed := bool(palette.get("themed", false))
 	var ink: Color = palette.get("ink", Color(0.62, 0.72, 0.78)) if themed \
 		else Color(0.62, 0.72, 0.78)
 	var rule: Color = Color(palette.get("bar", UiTokens.C_GOLD), 0.30) if themed \
 		else Color(1, 1, 1, 0.10)
+	var base_w: float = maxf(parent.size.x - WikiTableLayout.open_space(row), 0.0)
 	for i in range(cols.size()):
 		var cw: float = base_w * float(widths[i])
 		if text_cols.has(i) or i == 0:
@@ -61,7 +43,56 @@ static func _head(parent: Control, row: Dictionary, palette: Dictionary) -> void
 		Vector2(parent.size.x, 1.0))
 
 
-static func _row(parent: Control, row: Dictionary, hovered: bool, followed: Dictionary) -> void:
+static func _head_abs(parent: Control, row: Dictionary, palette: Dictionary) -> void:
+	var cols: Array = row["cols"]
+	var widths: Array = row["widths"]
+	var text_cols: Array = row["text_cols"]
+	var prefix := _prefix(widths)
+	var pinned := mini(int(row.get("pinned", 0)), cols.size())
+	var sx := float(row.get("scroll_x", 0.0))
+	var pin_w := float(prefix[pinned]) if pinned < prefix.size() else 0.0
+	var themed := bool(palette.get("themed", false))
+	var ink: Color = palette.get("ink", Color(0.62, 0.72, 0.78)) if themed \
+		else Color(0.62, 0.72, 0.78)
+	var rule: Color = Color(palette.get("bar", UiTokens.C_GOLD), 0.30) if themed \
+		else Color(1, 1, 1, 0.10)
+	if sx <= 0.0:
+		for i in range(cols.size()):
+			_head_cell(parent, i, str(cols[i]), float(prefix[i]), float(widths[i]),
+				text_cols, ink)
+	else:
+		for i in range(pinned, cols.size()):
+			var x := float(prefix[i]) - sx
+			if x + float(widths[i]) <= pin_w or x >= parent.size.x:
+				continue
+			_head_cell(parent, i, str(cols[i]), x, float(widths[i]), text_cols, ink)
+		if pinned > 0:
+			WikiText.block(parent, "PinBg", _base_bg(palette), Vector2.ZERO,
+				Vector2(pin_w, parent.size.y))
+			for i in range(pinned):
+				_head_cell(parent, i, str(cols[i]), float(prefix[i]), float(widths[i]),
+					text_cols, ink)
+			WikiText.block(parent, "PinRule", Color(1, 1, 1, 0.16), Vector2(pin_w, 0.0),
+				Vector2(1.0, parent.size.y))
+	WikiText.block(parent, "Rule", rule, Vector2(0.0, parent.size.y),
+		Vector2(parent.size.x, 1.0))
+
+
+static func _head_cell(parent: Control, i: int, label: String, x: float, cw: float,
+		text_cols: Array, ink: Color) -> void:
+	if text_cols.has(i) or i == 0:
+		WikiRowPaint.text(parent, "Col%d" % i, 10, true, ink, label,
+			Vector2(x + 6.0, 15.0), cw - 8.0)
+	else:
+		WikiRowPaint.text_right(parent, "Col%d" % i, 10, true, ink, label,
+			x + cw - 8.0, 15.0)
+
+
+static func _row(parent: Control, row: Dictionary, hovered: bool, followed: Dictionary,
+		palette: Dictionary) -> void:
+	if bool(row.get("abs", false)):
+		_row_abs(parent, row, hovered, followed, palette)
+		return
 	if hovered:
 		WikiText.block(parent, "Hover", WikiRowPaint.chip(0.75), Vector2.ZERO, parent.size)
 	elif int(row.get("index", 0)) % 2 == 1:
@@ -76,8 +107,8 @@ static func _row(parent: Control, row: Dictionary, hovered: bool, followed: Dict
 	var mark := int(row.get("club_cell", -1))
 	var marked := mark >= 0 and followed.has(
 		str((row.get("target", {}) as Dictionary).get("id", "")))
-	var inner := inner_width(row, parent.size.x)
-	var x := ChromeRhythm.ROW_LEAD
+	var inner: float = WikiTableLayout.inner_width(row, Rect2(Vector2.ZERO, parent.size))
+	var x := WikiTableLayout.ROW_LEAD
 	var baseline := _baseline(parent.size.y)
 	for i in range(cells.size()):
 		var cw: float = inner * float(widths[i])
@@ -103,13 +134,133 @@ static func _row(parent: Control, row: Dictionary, hovered: bool, followed: Dict
 		x += cw
 	var action: Dictionary = row.get("action", {})
 	if not action.is_empty():
-		_badge(parent, action, open_space(row))
-	if bool(row.get("open_pad", false)) \
-			and not (row.get("target", {}) as Dictionary).is_empty():
-		WikiRowPaint.text_right(parent, "Open", 12, true, UiTheme.color(&"dim"),
-			ChromeRhythm.PLAY, parent.size.x - 6.0, baseline)
+		_badge(parent, action, WikiTableLayout.open_space(row))
+	_chevron(parent, row, baseline)
 	WikiText.block(parent, "Rule", Color(1, 1, 1, 0.05),
 		Vector2(0.0, parent.size.y), Vector2(parent.size.x, 1.0))
+
+
+static func _chevron(parent: Control, row: Dictionary, baseline: float) -> void:
+	if not bool(row.get("open_pad", false)):
+		return
+	if (row.get("target", {}) as Dictionary).is_empty():
+		return
+	WikiRowPaint.text_right(parent, "Open", 12, true, UiTheme.color(&"dim"),
+		ChromeRhythm.PLAY, parent.size.x - 6.0, baseline)
+
+
+static func _row_abs(parent: Control, row: Dictionary, hovered: bool,
+		followed: Dictionary, palette: Dictionary) -> void:
+	if hovered:
+		WikiText.block(parent, "Hover", WikiRowPaint.chip(0.75), Vector2.ZERO, parent.size)
+	elif int(row.get("index", 0)) % 2 == 1:
+		WikiText.block(parent, "Stripe", Color(1, 1, 1, 0.022), Vector2.ZERO, parent.size)
+	var accent := str(row.get("accent", ""))
+	if accent != "":
+		WikiText.block(parent, "Accent", Color(accent),
+			Vector2(0.0, 3.0), Vector2(2.0, parent.size.y - 6.0))
+	var widths: Array = row["widths"]
+	var cells: Array = row["cells"]
+	var text_cols: Array = row.get("text_cols", [1])
+	var prefix := _prefix(widths)
+	var pinned := mini(int(row.get("pinned", 0)), cells.size())
+	var sx := float(row.get("scroll_x", 0.0))
+	var pin_w := float(prefix[pinned]) if pinned < prefix.size() else 0.0
+	var mark := int(row.get("club_cell", -1))
+	var marked := mark >= 0 and followed.has(
+		str((row.get("target", {}) as Dictionary).get("id", "")))
+	var baseline := _baseline(parent.size.y)
+	var flags_used := 0
+	if sx <= 0.0:
+		for i in range(cells.size()):
+			flags_used = _abs_cell(parent, row, i, float(prefix[i]), float(widths[i]),
+				baseline, text_cols, mark, marked, flags_used)
+	else:
+		for i in range(pinned, cells.size()):
+			var x := float(prefix[i]) - sx
+			if x + float(widths[i]) <= pin_w or x >= parent.size.x:
+				continue
+			flags_used = _abs_cell(parent, row, i, x, float(widths[i]), baseline,
+				text_cols, mark, marked, flags_used)
+		if pinned > 0:
+			WikiText.block(parent, "PinBg", _base_bg(palette), Vector2.ZERO,
+				Vector2(pin_w, parent.size.y))
+			if hovered:
+				WikiText.block(parent, "HoverPin", WikiRowPaint.chip(0.75), Vector2.ZERO,
+					Vector2(pin_w, parent.size.y))
+			elif int(row.get("index", 0)) % 2 == 1:
+				WikiText.block(parent, "StripePin", Color(1, 1, 1, 0.022), Vector2.ZERO,
+					Vector2(pin_w, parent.size.y))
+			if accent != "":
+				WikiText.block(parent, "AccentPin", Color(accent), Vector2(0.0, 3.0),
+					Vector2(2.0, parent.size.y - 6.0))
+			WikiText.block(parent, "PinRule", Color(1, 1, 1, 0.12), Vector2(pin_w, 0.0),
+				Vector2(1.0, parent.size.y))
+			for i in range(pinned):
+				flags_used = _abs_cell(parent, row, i, float(prefix[i]), float(widths[i]),
+					baseline, text_cols, mark, marked, flags_used)
+	var action: Dictionary = row.get("action", {})
+	if not action.is_empty():
+		_badge(parent, action, WikiTableLayout.open_space(row))
+	_chevron(parent, row, baseline)
+	WikiText.block(parent, "Rule", Color(1, 1, 1, 0.05),
+		Vector2(0.0, parent.size.y), Vector2(parent.size.x, 1.0))
+
+
+static func _abs_cell(parent: Control, row: Dictionary, i: int, x: float, cw: float,
+		baseline: float, text_cols: Array, mark: int, marked: bool, flags_used: int) -> int:
+	var cells: Array = row["cells"]
+	var ink: Color = UiTheme.color(&"gold") if marked and i == mark else UiTheme.color(&"text")
+	var flag_col := int(row.get("flag_col", -1))
+	var lead := 0.0
+	if i == flag_col:
+		var code := str(row.get("flag", ""))
+		var tex: Texture2D = EntityLabel.flag(code) if code != "" else null
+		var box: float = EntityLabel.flag_at(parent, flags_used, Vector2(x + 6.0,
+			parent.size.y * 0.5 - 6.0), 12.0, tex)
+		if box > 0.0:
+			lead = box + 5.0
+			flags_used += 1
+	if not text_cols.has(i) and i != 0 and i != flag_col:
+		WikiRowPaint.text_right(parent, "Cell%d" % i, 11, false, ink, str(cells[i]),
+			x + cw - 8.0, baseline)
+	else:
+		var bold: bool = i == 1 and cells.size() >= 4
+		var font: Font = UiTheme.bold() if bold else UiTheme.medium()
+		var shown := WikiText.fit(font, str(cells[i]), 11, cw - 10.0 - lead)
+		WikiRowPaint.text(parent, "Cell%d" % i, 11, bold, ink, shown,
+			Vector2(x + 6.0 + lead, baseline), cw - 10.0 - lead)
+	return flags_used
+
+
+static func _hscroll(parent: Control, row: Dictionary) -> void:
+	var content := float(row.get("content_w", 0.0))
+	var view := float(row.get("view_w", 0.0))
+	if content <= view + 0.01:
+		return
+	var track_w: float = parent.size.x
+	var y := 3.0
+	var h := 4.0
+	WikiText.block(parent, "Track", Color(1, 1, 1, 0.07), Vector2(0.0, y), Vector2(track_w, h))
+	var frac := clampf(view / content, 0.08, 1.0)
+	var thumb_w := track_w * frac
+	var span := content - view
+	var offset := clampf(float(row.get("scroll_x", 0.0)) / maxf(span, 0.001), 0.0, 1.0)
+	WikiText.block(parent, "Thumb", Color(1, 1, 1, 0.36),
+		Vector2((track_w - thumb_w) * offset, y), Vector2(thumb_w, h))
+
+
+static func _prefix(widths: Array) -> Array:
+	var out := [0.0]
+	for raw in widths:
+		out.append(float(out[out.size() - 1]) + float(raw))
+	return out
+
+
+static func _base_bg(palette: Dictionary) -> Color:
+	if bool(palette.get("themed", false)):
+		return palette.get("wash", UiChrome.C_BG)
+	return UiChrome.C_BG
 
 
 static func _badge(parent: Control, action: Dictionary, reserve: float = 0.0) -> void:

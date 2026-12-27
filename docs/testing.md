@@ -5,7 +5,7 @@
 | Tier | When | Command / gate | Budget |
 |------|------|----------------|--------|
 | **1 (PR)** | Code/test path PRs | Impacted + **80% patch**; PR size caps; e2e smoke; UX VLM | tests **≤8 min**; smoke **≤4 min**; ux-vlm **≤12 min** |
-| **2 (trunk)** | Every **4h** if `main` changed (+ manual) | Full suite, duration-packed `K/8`; **90%**; census; live catalogue UX VLM | shard **≤20 min**; gate **≤10 min**; UX **≤15 min** |
+| **2 (trunk)** | Every **4h** if `main` changed (+ manual) | Full suite, duration-packed `K/12`; **90%**; census; live catalogue UX VLM | shard **≤20 min**; gate **≤10 min**; UX **≤15 min** |
 
 Tier 1 gate: `tests` / `e2e-smoke` / `ux-vlm`. Tier 2: sticky `ci-tier2`+`todo` skip elucidation.
 
@@ -19,7 +19,7 @@ Tier 1 selects suites from the `class_name` + path graph ([`dep_graph.py`](../to
 - `--check-complete` fails any new 16th consumer.
 - Hub pins shrink-only; arch-lint enforces ≤400/25 and non-growing methods; target <5 hubs.
 - ≤15 suites/file, ≤80 suites/PR, 8 min wall are gates; [`test_impact_map.gd`](../tests/test_impact_map.gd) pins invariants.
-- Shards: 1–8 from [`suite_durations.json`](../tools/ci/suite_durations.json) (4-worker alphabetical simulation; 240 s test wall, 150 s suite ceiling, 30 s P75 fallback); watchdog 390/480/1020 s, timeout 124 names in-flight suites in `shard-status-<K>.json`; refresh via [`update_suite_durations.py`](../tools/ci/update_suite_durations.py).
+- Shards: 1–12 from [`suite_durations.json`](../tools/ci/suite_durations.json) (4-worker alphabetical simulation; 240 s test wall, 150 s suite ceiling, 30 s P75 fallback); watchdog 390/480/1020 s, timeout 124 names in-flight suites in `shard-status-<K>.json`; refresh via [`update_suite_durations.py`](../tools/ci/update_suite_durations.py).
 - Bottom band: `tools/lint/lint_bottom_band.py` (`--self-test` + run) in `static-lints`; geometry in `tests/test_bottom_band.gd`.
 
 ## E2E smoke (tier 1)

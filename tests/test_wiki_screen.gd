@@ -222,16 +222,16 @@ func test_table_rows_that_open_a_page_reserve_the_chevron_space() -> void:
 	var closed_row := {"k": "trow", "rect": Rect2(0.0, 0.0, 800.0, 24.0),
 		"cells": ["A", "B", "C"], "widths": widths, "text_cols": [0], "open_pad": true,
 		"target": {}}
-	assert_almost_eq(WikiRowTable.inner_width(open_row, 800.0), 800.0 - 6.0 - 16.0, 0.01,
+	assert_almost_eq(WikiTableLayout.inner_width(open_row, open_row["rect"] as Rect2), 800.0 - 6.0 - 16.0, 0.01,
 		"the chevron space is not 16 units")
 	var expected := 6.0 + (800.0 - 22.0) * float(widths[0])
-	assert_almost_eq(WikiRowTable.cell_left(open_row, open_row["rect"] as Rect2, 1), expected,
+	assert_almost_eq(WikiTableLayout.cell_start(open_row, 1, open_row["rect"] as Rect2), expected,
 		0.01, "the second cell does not follow the reserved space")
 	var zones := WikiBodyLayout.name_zones(open_row, open_row["rect"] as Rect2)
 	assert_eq(zones.size(), 1, "the club name zone went missing")
 	var zone: Rect2 = zones[0]["rect"]
 	assert_almost_eq(zone.position.x, expected, 0.01, "the name zone does not line up with its cell")
-	assert_almost_eq(zone.size.x, WikiRowTable.cell_width(open_row, open_row["rect"] as Rect2, 1),
+	assert_almost_eq(zone.size.x, WikiTableLayout.cell_width(open_row, 1, open_row["rect"] as Rect2),
 		0.01, "the name zone does not share the cell width")
 	var node := WikiRow.new()
 	node.size = Vector2(800.0, 24.0)

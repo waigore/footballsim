@@ -30,15 +30,7 @@ static func press(screen: Object, id: String) -> bool:
 		if sheet != null:
 			sheet.focus_override = ""
 		SoftKeyboard.hide()
-	if ROUTES.has(id):
-		(ROUTES[id] as Callable).call(screen, "")
-		return true
-	for token in ROUTES:
-		var key := str(token)
-		if key.ends_with(":") and id.begins_with(key):
-			(ROUTES[token] as Callable).call(screen, id.substr(key.length()))
-			return true
-	return false
+	return DoorRoutes.press(ROUTES, screen, id)
 
 
 static func refresh_count(screen: Object) -> void:

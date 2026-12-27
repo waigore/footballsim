@@ -56,7 +56,7 @@ func refresh() -> void:
 	var surface := "wiki:%s" % page
 	QueryMeter.begin(surface)
 	var mode := ""
-	if page == WikiModel.PLAYER or page == WikiModel.TEAM:
+	if page == WikiModel.PLAYER:
 		mode = Prefs.load_attrs()
 	var read_mode: String = mode if mode != "" else "SIMPLIFIED"
 	screen.state.page_data = WikiModel.page(page, str(top.get("id", "")), read_mode)
@@ -151,7 +151,7 @@ func sync_bar() -> void:
 
 func set_attr_view(mode: String) -> bool:
 	var page := str(screen.current().get("page", ""))
-	if page != WikiModel.PLAYER and page != WikiModel.TEAM:
+	if page != WikiModel.PLAYER:
 		return false
 	Prefs.save_attrs(mode)
 	refresh()

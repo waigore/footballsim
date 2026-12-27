@@ -178,6 +178,8 @@ func sync_scale() -> void:
 func handle_input(event: InputEvent) -> void:
 	if screen == null or pointer == null:
 		return
+	if event is InputEventMouseButton and screen.wheel(event):
+		return
 
 
 	var point: Vector2 = _point(event) if event is InputEventMouse else Vector2.ZERO
