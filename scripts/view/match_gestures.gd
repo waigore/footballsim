@@ -2,8 +2,8 @@ class_name MatchGestures
 extends RefCounted
 
 
-var game = null
-var input = null
+var game: Object = null
+var input: Object = null
 var drag_pressed := false
 var drag_free := false
 var drag_moved := false
@@ -24,7 +24,7 @@ var pan_acc := Vector2.ZERO
 var pan_stamp := -1000
 
 
-func _init(host, router) -> void:
+func _init(host: Object, router: Object) -> void:
 	game = host
 	input = router
 
@@ -140,7 +140,7 @@ func handle_touch(event: InputEventScreenTouch) -> void:
 	if was_tracked and touches.is_empty():
 		touch_tracking = false
 		if not touch_dragged:
-			input._select_at(touch_origin)
+			input.call("_select_at", touch_origin)
 		touch_total = Vector2.ZERO
 		touch_dragged = false
 
@@ -169,7 +169,7 @@ func handle_drag(event: InputEventScreenDrag) -> void:
 		var keys: Array = touches.keys()
 		var d: float = (touches[keys[0]] as Vector2).distance_to(touches[keys[1]] as Vector2)
 		if pinch_dist > 0.001 and d > 0.001:
-			input._zoom_camera(d / pinch_dist)
+			input.call("_zoom_camera", d / pinch_dist)
 			pinch_dist = d
 		return
 	if not touch_tracking or touch_index != event.index:
