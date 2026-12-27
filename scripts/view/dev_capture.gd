@@ -41,7 +41,8 @@ func parse(game, args := OS.get_cmdline_user_args()) -> void:
 			game.focus_id = int(a.substr(8))
 			game.actors.focus_id = game.focus_id
 		elif a == "--follow":
-			game.camera_follow = true
+			if game.get("camera") != null:
+				game.camera.set_mode("follow")
 		elif a.begins_with("--clock="):
 			game.engine.clock = float(a.substr(8))
 			if game.engine.clock > 2700.0:

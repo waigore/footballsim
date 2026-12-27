@@ -250,19 +250,20 @@
       "path": "scripts/ui/europe_draw_board.gd",
       "clubs": true,
       "players": false
+    },
+    {
+      "path": "scripts/ui/hud_top_band.gd",
+      "clubs": true,
+      "players": false
     }
   ],
   "pending": [],
   "pending_budget": 0,
   "exceptions": [
     {
-      "path": "scripts/ui/hud_top_band.gd",
-      "why": "match HUD abbreviations are not doors"
-    },
-    {
       "path": "scripts/ui/market_board_rows.gd",
       "why": "market news headlines are prose, not entity rows"
     }
   ],
-  "exceptions_budget": 2
+  "exceptions_budget": 1
 }

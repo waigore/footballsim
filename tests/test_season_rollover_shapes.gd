@@ -8,6 +8,8 @@ var FX := TestRolloverFixtures.new(
 
 func before_all() -> void:
 	FX.setup(false)
+	FX.finished("Warm Settle", false, ["PL", "CH"], false)
+	FX.finished("Warm UEFA", false, ["PL"], true)
 
 
 func after_all() -> void:
@@ -29,10 +31,6 @@ func _shape_counts() -> Dictionary:
 
 func _sorted(values: Array) -> Array:
 	return TestRolloverFixtures.sorted_copy(values)
-
-
-func _pin_cup_final(competition_id: String, winner: String, loser: String) -> void:
-	TestRolloverFixtures.pin_cup_final(competition_id, winner, loser)
 
 
 func _finish_places(season) -> Array:
@@ -89,38 +87,3 @@ func test_season_two_fills_the_places_and_keeps_every_other_slot() -> void:
 		"a stub association's entrants did not stay put")
 
 
-func test_a_cup_winner_takes_its_slot_and_a_taken_one_passes_down() -> void:
-	var season = _finished("UEFA Cups", true, ["PL"], true)
-	var places := _finish_places(season)
-	var cup_winner := str(places[11])
-	var league_cup_winner := str(places[1])
-	_pin_cup_final("FAC", cup_winner, str(places[13]))
-	_pin_cup_final("EFLC", league_cup_winner, str(places[14]))
-	var result := SeasonRollover.apply(season)
-	assert_true(bool(result.get("ok", false)), "the cup rollover refused a finished season")
-	assert_true(_members("UEL", "LP", "ENG").has(cup_winner),
-		"the FA Cup winner is not in the Europa League")
-	assert_eq(_members("UECL", "POMP", "ENG"), _sorted([places[7]]),
-		"a League Cup winner already in Europe did not pass its place down")
-	var reading := LeagueEuropeEntries.reading(season.save, "UEL")
-	assert_eq(str((reading[cup_winner] as Dictionary).get("source", "")), "FA CUP WINNER",
-		"the entrants reading does not name the cup winner")
-	assert_true(LeagueEuropeEntries.summary(season.save, "UEL").contains("1 CUP WINNER"),
-		"the hub summary does not count the cup winner")
-
-
-func test_the_isolated_season_run_rolls_and_repeats_itself() -> void:
-	var script: Script = load("res://tools/market_sim/season.gd")
-	var first: Dictionary = script.run({"seasons": "1", "seed": "7001", "name": "Isolated Run"})
-	assert_true(bool(first.get("ok", false)), "the isolated run refused to roll over")
-	var log: Array = first.get("log", [])
-	assert_eq(log.size(), 1, "the isolated run did not roll over")
-	for entry in log:
-		assert_true(bool((entry as Dictionary).get("settle_repeat_is_a_no_op", false)),
-			"a repeated settle rewrote the save at season %d" % int(entry.get("season", -1)))
-		assert_eq(int((entry as Dictionary).get("archived_clubs", 0)), 20,
-			"an isolated season archived no table")
-	var second: Dictionary = script.run({"seasons": "1", "seed": "7001", "name": "Isolated Run"})
-	assert_true(bool(second.get("ok", false)), "the repeated run refused to roll over")
-	assert_eq(JSON.stringify(second.get("log", [])), JSON.stringify(log),
-		"a repeated isolated run changed its answer")

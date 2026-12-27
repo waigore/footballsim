@@ -128,6 +128,18 @@ func _kinds(items: Array) -> Dictionary:
 	return out
 
 
+func test_the_stage_cold_open_batches_its_queries() -> void:
+	var fake := _screen(false, "Europe Stage Queries")
+	PLDatabase.invalidate_caches()
+	PLDatabase.query_count = 0
+	var view: Dictionary = LeagueEuropeView.stage(fake)
+	var used := PLDatabase.query_count
+	assert_gte((view["entrants"] as Array).size(), 36, "the stage lost its entrants")
+	assert_gte((view["rankings"] as Array).size(), 50, "the stage lost its rankings")
+	assert_lte(used, 90, "the stage opened %d queries; the batched read should stay small" % used)
+	fake.season.close()
+
+
 func test_the_club_page_reads_its_coefficient() -> void:
 	var fake := _screen(false)
 	var save = fake.season.save

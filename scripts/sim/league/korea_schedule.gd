@@ -17,8 +17,8 @@ static func build(mode: String, rules: Dictionary, seed: int, competition_id: St
 	if mode == "real":
 		var rows := FixtureCalendar.real_rows(competition_id)
 		if not rows.is_empty():
-			return ScottishSchedule.pre_split(rows) if competition_id == TOP else rows
-	return ScottishSchedule.split_pre_split(TeamData.team_ids(competition_id),
+			return FixtureRounds.pre_split(rows) if competition_id == TOP else rows
+	return FixtureRounds.split_pre_split(TeamData.team_ids(competition_id),
 		window(rules, competition_id), seed, competition_id)
 
 

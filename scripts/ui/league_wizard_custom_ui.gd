@@ -107,23 +107,28 @@ static func layout(view: Dictionary, x: float, y: float, room: float, _touch: bo
 
 
 static func floor_label_for(doc: Dictionary, country: String, docs_map: Dictionary) -> String:
+	var own := str(doc.get("id", ""))
+	if own == "" or not docs_map.has(own):
+		return LeagueFloors.names_label([own.to_upper()])
+	var names: Array = []
+	for cid in LeagueTiers.chain(country):
+		names.append(LeagueFloors.competition_label(str(cid)))
+	for member in LeagueWizardCustomSelection.custom_chain(own, docs_map):
+		names.append(_custom_name(docs_map.get(str(member), {})))
+	return LeagueFloors.names_label(names)
+
+
+static func _custom_name(doc: Dictionary) -> String:
 	var identity: Dictionary = doc.get("identity", {}) if doc.get("identity") is Dictionary \
 		else {}
-	var name := str(identity.get("short", identity.get("name", identity.get("code", ""))))
+	var name := str(identity.get("short", ""))
 	if name == "":
-		name = str(doc.get("id", "")).to_upper()
-	var depth := 0
-	var cursor := str(doc.get("id", ""))
-	var seen := {}
-	while cursor != "" and docs_map.has(cursor) and not seen.has(cursor):
-		seen[cursor] = true
-		depth += 1
-		var held: Dictionary = docs_map[cursor]
-		var link: Dictionary = held.get("link", {}) if held.get("link") is Dictionary else {}
-		cursor = CustomCompetitionSchema.custom_id(str(link.get("parent", "")))
-	var tiers := LeagueTiers.chain(country).size() + depth
-	var noun := "LEAGUE" if tiers == 1 else "LEAGUES"
-	return "%s%s%d %s" % [name.to_upper(), LeagueFloors.SEP, tiers, noun]
+		name = str(identity.get("name", ""))
+	if name == "":
+		name = str(identity.get("code", ""))
+	if name == "":
+		name = str(doc.get("id", ""))
+	return name.to_upper()
 
 
 static func required_refs(doc: Dictionary) -> Array:

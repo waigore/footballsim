@@ -27,8 +27,20 @@ static func rect_for(vp: Vector2) -> Rect2:
 		if room < COMPACT_MIN_H:
 			return Rect2()
 		var h: float = clampf(room, COMPACT_MIN_H, COMPACT_MAX_H)
-		return Rect2(vp.x - 12.0 - w, bottom - h, w, h)
-	return Rect2(vp.x - 12.0 - W, HudStatsPage.rect(vp).end.y + 20.0, W, H)
+		var x: float = vp.x - 12.0 - w
+		var r := Rect2(x, bottom - h, w, h)
+		var pill: Rect2 = HudLayout.camera_pill_rect(vp, true)
+		if r.intersects(pill):
+			var clamped_w: float = pill.position.x - 8.0 - x
+			if clamped_w < 200.0:
+				return Rect2()
+			r.size.x = clamped_w
+		return r
+	var wide := Rect2(vp.x - 12.0 - W, HudStatsPage.rect(vp).end.y + 20.0, W, H)
+	var wide_pill: Rect2 = HudLayout.camera_pill_rect(vp, false)
+	if wide.intersects(wide_pill):
+		wide.position.x = wide_pill.position.x - 8.0 - wide.size.x
+	return wide
 
 
 static func stats_y(mode: String) -> float:
@@ -47,7 +59,7 @@ static func stats_door(vp: Vector2) -> Rect2:
 	if HudLayout.is_compact(vp):
 		return Rect2(box.position.x + 10.0, box.position.y + 88.0, box.size.x - 20.0,
 			maxf(box.size.y - 92.0, 20.0))
-	return Rect2(vp.x - 26.0 - 64.0, stats_y("FULL") + 1.0, 64.0, 14.0)
+	return Rect2(box.end.x - 26.0 - 64.0, stats_y("FULL") + 1.0, 64.0, 14.0)
 
 
 static func profile_rect(vp: Vector2) -> Rect2:

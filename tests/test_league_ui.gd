@@ -397,6 +397,77 @@ func test_pointer_motion_and_drag_are_not_clicks() -> void:
 	assert_eq(str(rig.screen().state.wizard["name"]), before, "a drag clicked through to the wizard")
 	rig.press_id("back")
 
+func _open_system_load() -> void:
+	rig.open_hub()
+	rig.press_id("system")
+	rig.press_id("sys:load")
+	assert_eq(rig.screen().mode, LeagueModes.MODE_LOAD, "SYSTEM LOAD did not open the list")
+
+
+func test_delete_all_names_the_exact_count_and_cancel_changes_nothing() -> void:
+	_open_system_load()
+	var saves: Array = rig.screen().state.saves
+	assert_gte(saves.size(), 1, "the load list is empty")
+	var files: Array = []
+	for row in saves:
+		files.append(str(row["path"]))
+	rig.press_id("delete:all")
+	assert_true(rig.screen().delete.is_open(), "DELETE ALL SAVES did not ask")
+	var sheet: ConfirmSheet = rig.screen().overlay.confirm
+	assert_eq(sheet.title, "DELETE ALL SAVES?", "the bulk confirm title is wrong")
+	var head := "Delete 1 save?" if saves.size() == 1 else "Delete all %d saves?" % saves.size()
+	assert_eq(sheet.body, head + " Your open season will also be closed. This cannot be undone.",
+		"the bulk confirm body is wrong")
+	rig.press(rig.screen().delete.rect_for("no").get_center())
+	assert_false(rig.screen().delete.is_open(), "CANCEL left the dialog open")
+	assert_not_null(rig.screen().season, "CANCEL closed the open season")
+	assert_eq(rig.screen().state.saves.size(), saves.size(), "CANCEL dropped a save")
+	for file in files:
+		assert_true(FileAccess.file_exists(str(file)), "CANCEL deleted a save file")
+	assert_eq(rig.screen().mode, LeagueModes.MODE_LOAD, "CANCEL left the load list")
+
+
+func test_delete_all_confirm_unloads_the_open_season_and_empties_the_list() -> void:
+	var pristine := FileAccess.get_file_as_bytes(rig.SAVE_DIR.path_join(TestSeasonMint.PRISTINE))
+	_open_system_load()
+	var saves: Array = rig.screen().state.saves
+	assert_gte(saves.size(), 1, "the load list is empty")
+	var files: Array = []
+	for row in saves:
+		files.append(str(row["path"]))
+	rig.press_id("delete:all")
+	assert_true(rig.screen().delete.is_open(), "DELETE ALL SAVES did not ask")
+	rig.press(rig.screen().delete.rect_for("yes").get_center())
+	assert_false(rig.screen().delete.is_open(), "DELETE ALL left the dialog open")
+	assert_null(rig.screen().season, "DELETE ALL kept the open season")
+	assert_null(LeagueSeason.active, "DELETE ALL kept the season active")
+	assert_true(rig.screen().state.saves.is_empty(), "DELETE ALL kept a save in the list")
+	assert_true(LeagueSaveCatalog.list().is_empty(), "DELETE ALL left a save on disk")
+	assert_eq(str(rig.screen().state.load_error), "", "DELETE ALL kept a load error")
+	for file in files:
+		assert_false(FileAccess.file_exists(str(file)), "DELETE ALL left %s on disk" % file)
+	assert_true(FileAccess.file_exists(rig.SAVE_DIR.path_join(TestScratch.LIVE)),
+		"DELETE ALL deleted a non-save file")
+	var has_button := false
+	for item in rig.screen().buttons:
+		if str(item["id"]) == "delete:all":
+			has_button = true
+	assert_false(has_button, "DELETE ALL SAVES stayed after the list emptied")
+	var note := false
+	for row in rig.screen().sheets.load_sheet.board.extras:
+		if str(row.get("label", "")).begins_with("No saves yet"):
+			note = true
+	assert_true(note, "DELETE ALL hid the empty state note")
+	assert_eq(rig.screen().mode, LeagueModes.MODE_LOAD, "DELETE ALL left Load League")
+	assert_true(rig.screen().nav.is_empty(), "DELETE ALL kept the SYSTEM page history")
+	rig.press_id("back")
+	assert_true(rig.game.menus.active(), "Back from the emptied list did not close to the menu")
+	assert_false(rig.game.menus.shell.has_season, "the menu still offers RESUME SEASON")
+	var out := FileAccess.open(rig.SAVE_DIR.path_join(TestSeasonMint.PRISTINE), FileAccess.WRITE)
+	out.store_buffer(pristine)
+	out.close()
+
+
 func test_deleting_the_active_save_returns_to_the_list() -> void:
 
 

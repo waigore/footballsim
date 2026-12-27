@@ -242,7 +242,7 @@ func test_the_plant_corpus_trips_each_named_predicate() -> void:
 	for name in ["league_member_moved", "second_european_entry", "club_out_of_pyramid",
 			"pyramid_unbalanced", "cup_double_entry", "fac_early_round_lower",
 			"turkey_ladder_geometry", "danish_cup_r2_same_league",
-			"danish_cup_qf_wrong_winner", "swiss_duplicate_lie_club"]:
+			"danish_cup_qf_wrong_winner", "swiss_duplicate_lie_club", "israel_cup_field"]:
 		_probe(name)
 
 

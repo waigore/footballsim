@@ -2,6 +2,17 @@ class_name HudTopBand
 extends RefCounted
 
 
+const SCOREBOARD_FLAG_H := 20.0
+const SCOREBOARD_FLAG_GAP := 6.0
+const SCOREBOARD_FLAG_MIN_H := 12.0
+const SCOREBOARD_ABBR_SIZE := 30
+const SCOREBOARD_SCORE_SIZE := 40
+const SCOREBOARD_CLOCK_SIZE := 17
+const SCOREBOARD_HALF_SIZE := 10
+
+var _country_memo := {}
+
+
 func scoreboard(p: HudPaint, c: CanvasItem, engine, game, f_bold: Font, f_med: Font) -> void:
 	var bar := HudLayout.scoreboard_rect(p.vp)
 	var x := bar.position.x
@@ -51,7 +62,67 @@ func scoreboard(p: HudPaint, c: CanvasItem, engine, game, f_bold: Font, f_med: F
 	elif engine.phase == "shootout":
 		half_txt = "PENALTIES"
 	p.text_c(c, cxm, y + 77, half_txt, 10, UiChrome.C_DIM, f_med)
+	for slot in scoreboard_flags(engine, bar, half_txt, f_bold, f_med):
+		var tex: Texture2D = slot["tex"]
+		var flag_rect: Rect2 = slot["rect"]
+		c.draw_texture_rect(tex, flag_rect, false)
 	_possession(p, c, engine, Rect2(x + 18, y + h + 8, w - 36, 5), y + h, f_bold)
+
+
+func scoreboard_flags(engine: MatchEngine, bar: Rect2, half_txt: String, f_bold: Font,
+		f_med: Font) -> Array:
+	var cxm := bar.position.x + bar.size.x * 0.5
+	var abbr0 := str(engine.teams[0]["data"]["abbr"])
+	var abbr1 := str(engine.teams[1]["data"]["abbr"])
+	var home_inner := bar.position.x + 82.0 + _text_width(abbr0, f_bold, SCOREBOARD_ABBR_SIZE)
+	var away_inner := bar.position.x + bar.size.x - 82.0 - _text_width(abbr1, f_bold,
+		SCOREBOARD_ABBR_SIZE)
+	var score_half := _score_half(engine, half_txt, f_bold, f_med)
+	var home_room := cxm - score_half - home_inner
+	var away_room := away_inner - cxm - score_half
+	var flag_h := minf(SCOREBOARD_FLAG_H, (minf(home_room, away_room)
+		- 2.0 * SCOREBOARD_FLAG_GAP) * 0.75)
+	if flag_h < SCOREBOARD_FLAG_MIN_H:
+		return []
+	var box := EntityLabel.flag_box(flag_h)
+	var top := bar.position.y + 33.0 - box.y * 0.5
+	var out: Array = []
+	var home := EntityLabel.flag(_club_country(engine, 0))
+	if home != null:
+		out.append({"t": 0, "tex": home,
+			"rect": Rect2(home_inner + SCOREBOARD_FLAG_GAP, top, box.x, box.y)})
+	var away := EntityLabel.flag(_club_country(engine, 1))
+	if away != null:
+		out.append({"t": 1, "tex": away,
+			"rect": Rect2(away_inner - SCOREBOARD_FLAG_GAP - box.x, top, box.x, box.y)})
+	return out
+
+
+func _score_half(engine: MatchEngine, half_txt: String, f_bold: Font, f_med: Font) -> float:
+	var score_txt := "%d  –  %d" % [engine.score[0], engine.score[1]]
+	return maxf(
+		_text_width(score_txt, f_bold, SCOREBOARD_SCORE_SIZE) * 0.5,
+		maxf(_text_width(engine.display_clock(), f_bold, SCOREBOARD_CLOCK_SIZE) * 0.5,
+			_text_width(half_txt, f_med, SCOREBOARD_HALF_SIZE) * 0.5))
+
+
+func _club_country(engine: MatchEngine, t: int) -> String:
+	var data: Dictionary = engine.teams[t].get("data", {})
+	var country := str(data.get("country", ""))
+	if country != "":
+		return country
+	var club_id := str(engine.teams[t].get("id", ""))
+	if club_id == "":
+		return ""
+	if _country_memo.has(club_id):
+		return str(_country_memo[club_id])
+	var found := EntityLabel.club_country(club_id)
+	_country_memo[club_id] = found
+	return found
+
+
+static func _text_width(s: String, font: Font, size: int) -> float:
+	return font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 
 
 func _possession(p: HudPaint, c: CanvasItem, engine, bar_r: Rect2, panel_bottom: float, f_bold: Font) -> void:

@@ -2,7 +2,7 @@
 
 **Title:** `[Feature] <short capability>`
 
-**Labels:** `todo`, `enhancement`
+**Labels:** `help wanted`, `enhancement`
 
 ```markdown
 ## Summary

@@ -91,7 +91,7 @@ func test_the_phone_doors_meet_the_tap_floor_and_back_keeps_its_lane() -> void:
 			)
 			assert_almost_eq(kick.end.x, vp.x - 24.0, 0.5,
 				"the kick is not top-right at %s (touch %s)" % [vp, touch])
-			assert_lte(kick.end.y, PreMatchView.HEADER + 0.01,
+			assert_lte(kick.end.y, PreMatchGeometry.HEADER + 0.01,
 				"the kick left the header at %s (touch %s)" % [vp, touch])
 			assert_gt(kick.position.x, back.end.x,
 				"the kick sits on BACK at %s (touch %s)" % [vp, touch])
@@ -135,7 +135,7 @@ func test_a_touch_pitch_paints_numbers_without_name_doors() -> void:
 func test_the_columns_stack_in_order_and_leave_a_gutter() -> void:
 	for vp in VIEWPORTS:
 		_open(vp, vp.y < 620.0)
-		var geo := PreMatchView.geometry(vp, screen.touch)
+		var geo := PreMatchGeometry.geometry(vp, screen.touch)
 		for side in ["home", "away"]:
 			var pitch: Rect2 = geo[side + "_pitch"]
 			var out: Rect2 = geo[side + "_out"]
@@ -153,11 +153,11 @@ func test_the_columns_stack_in_order_and_leave_a_gutter() -> void:
 		var home: Rect2 = geo["home_pitch"]
 		var away: Rect2 = geo["away_pitch"]
 		assert_almost_eq(
-			home.position.x, PreMatchView.GUTTER, 0.01, "the home column left its gutter at %s" % vp
+			home.position.x, PreMatchGeometry.GUTTER, 0.01, "the home column left its gutter at %s" % vp
 		)
 		assert_gte(
 			away.position.x - home.end.x,
-			PreMatchView.GUTTER - 0.01,
+			PreMatchGeometry.GUTTER - 0.01,
 			"the columns crowd each other at %s" % vp
 		)
 
@@ -192,8 +192,8 @@ func test_skip_is_a_header_door_beside_the_gold_primary() -> void:
 	var kick := screen.rect_for("kick")
 	assert_false(skip.intersects(kick), "SKIP sits on the gold primary")
 	assert_almost_eq(skip.end.x + 12.0, kick.position.x, 0.01, "SKIP left no gutter before CONTINUE")
-	assert_lte(skip.end.y, PreMatchView.HEADER + 0.01, "SKIP fell out of the header")
-	assert_lte(kick.end.y, PreMatchView.HEADER + 0.01, "CONTINUE fell out of the header")
+	assert_lte(skip.end.y, PreMatchGeometry.HEADER + 0.01, "SKIP fell out of the header")
+	assert_lte(kick.end.y, PreMatchGeometry.HEADER + 0.01, "CONTINUE fell out of the header")
 	screen.click("skip")
 	assert_eq(skipped[0], 1, "SKIP did not settle the watch once")
 	screen.click("skip")
@@ -217,7 +217,7 @@ func test_the_bottom_bar_is_gone_and_the_news_strip_holds_the_bottom() -> void:
 		"the briefing kept its bar caption")
 	assert_null(screen.screen.find_child("BarKeys", false, false),
 		"the briefing kept its key line")
-	var geo := PreMatchView.geometry(DESKTOP, false, true)
+	var geo := PreMatchGeometry.geometry(DESKTOP, false, true)
 	assert_almost_eq(
 		(geo["news"] as Rect2).end.y,
 		DESKTOP.y - 56.0 - DisplayCaps.safe_bottom(DESKTOP) - 12.0,
@@ -306,7 +306,7 @@ func test_a_long_quote_wraps_instead_of_running_out() -> void:
 			shown += 1
 	assert_eq(shown, PreMatchSide.QUOTE_LINES, "a long quote did not fill its lines")
 	var font := UiTheme.medium()
-	var room: float = (PreMatchView.geometry(PHONE, true)["home_quote"] as Rect2).size.x - 20.0
+	var room: float = (PreMatchGeometry.geometry(PHONE, true)["home_quote"] as Rect2).size.x - 20.0
 	for line in side._quote_lines:
 		var text := (line as Label).text
 		assert_lte(
@@ -331,7 +331,7 @@ func test_the_strip_drops_preferred_on_a_narrow_window_and_keeps_both_shapes() -
 		"a narrow strip dropped a shape: %s" % strip.text)
 	assert_lte(
 		UiTheme.bold().get_string_size(strip.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x,
-		(PreMatchView.geometry(SMALL, true)["home_pitch"] as Rect2).size.x + 0.01,
+		(PreMatchGeometry.geometry(SMALL, true)["home_pitch"] as Rect2).size.x + 0.01,
 		"the narrow strip still runs past its lane: %s" % strip.text
 	)
 
@@ -519,7 +519,7 @@ func test_a_touch_phone_squeezes_out_rows_before_hiding_the_strip() -> void:
 	var pitch: Rect2 = geo["home_pitch"]
 	assert_eq(int(geo["rows"]), 1, "the phone did not trim OUT rows to keep the strip")
 	assert_eq(float(geo["subplot_h"]), UiTokens.TAP_H, "the squeezed phone lost the strip")
-	assert_gte(pitch.size.y, PreMatchView.PITCH_MIN_COMPACT,
+	assert_gte(pitch.size.y, PreMatchGeometry.PITCH_MIN_COMPACT,
 		"the squeezed pitch dropped under its floor")
 	assert_gte(sub.position.y, (geo["home_quote"] as Rect2).end.y + 8.0 - 0.01,
 		"the squeezed strip crowds the quotes")
@@ -533,7 +533,7 @@ func test_an_ultra_short_phone_hides_the_strip_cleanly() -> void:
 	var geo := screen.screen._geo
 	assert_eq(float(geo["subplot_h"]), 0.0, "an ultra-short phone kept the strip")
 	assert_false(screen.screen._sub._panel.visible, "the hidden strip still showed")
-	assert_gte(float((geo["home_pitch"] as Rect2).size.y), PreMatchView.PITCH_MIN_COMPACT,
+	assert_gte(float((geo["home_pitch"] as Rect2).size.y), PreMatchGeometry.PITCH_MIN_COMPACT,
 		"the ultra-short pitch dropped under its floor")
 	assert_lte((geo["home_quote"] as Rect2).end.y, (geo["news"] as Rect2).position.y,
 		"the ultra-short quote ran into the news strip")

@@ -111,5 +111,34 @@ static func stage_complete(competition_id: String, round_id: String) -> bool:
 	return int(total.get("n", 0)) > 0 and int(pending.get("n", 0)) == 0
 
 
+static func stage_states(competition_id: String) -> Dictionary:
+	var states := {}
+	for row in PLDatabase.rows(
+			"SELECT round_id FROM cup_round WHERE competition_id = ?;", [competition_id]):
+		states[str(row["round_id"])] = {"has": true, "complete": false}
+	for row in PLDatabase.rows(
+			"SELECT round_id, COUNT(*) AS n, "
+			+ "SUM(CASE WHEN winner_club_id <> '' THEN 1 ELSE 0 END) AS done "
+			+ "FROM cup_tie WHERE competition_id = ? GROUP BY round_id;", [competition_id]):
+		var round_id := str(row["round_id"])
+		if round_id == LEAGUE_STAGE:
+			continue
+		var total := int(row.get("n", 0))
+		var done := int(row["done"]) if row.get("done", null) != null else 0
+		var state: Dictionary = states.get(round_id, {"has": false, "complete": false})
+		state["complete"] = total > 0 and done == total
+		states[round_id] = state
+	var league := PLDatabase.row(
+		"SELECT COUNT(*) AS n, "
+		+ "SUM(CASE WHEN status <> 'played' THEN 1 ELSE 0 END) AS pending "
+		+ "FROM league_fixture WHERE competition_id = ? AND stage = ?;",
+		[competition_id, LEAGUE_STAGE])
+	var league_total := int(league.get("n", 0))
+	if league_total > 0:
+		var pending := int(league["pending"]) if league.get("pending", null) != null else 0
+		states[LEAGUE_STAGE] = {"has": true, "complete": pending == 0}
+	return states
+
+
 static func association_of(club_id: String) -> String:
 	return PLRepository.shared().club_country(club_id)

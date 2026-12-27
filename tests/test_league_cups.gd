@@ -893,7 +893,8 @@ func test_every_country_cup_pool_reads_through_its_own_builder() -> void:
 			[index, cid, str(row["id"]), str(row["name"]), pos + 1, 100 - pos])
 	PLDatabase.transaction("COMMIT;")
 	for country in ["England", "Spain", "Germany", "Italy", "Netherlands", "France",
-			"Portugal", "Belgium", "Scotland", "Turkey", "Greece", "Denmark", "Switzerland"]:
+			"Portugal", "Belgium", "Scotland", "Turkey", "Greece", "Denmark", "Switzerland",
+			"Israel"]:
 		var rows: Array = LeagueCupPoolRows.for_country(country, index, {}, {})
 		assert_gte(rows.size(), 2, "%s drew no cup pool rows" % country)
 	PLDatabase.execute("DELETE FROM season_archive WHERE season_index = ?;", [index])
@@ -931,16 +932,23 @@ func test_the_danish_cup_pool_reads_the_superliga() -> void:
 
 func test_the_cup_wrappers_reuse_the_cached_club_identity() -> void:
 	var row := PLDatabase.row(
-		"SELECT id FROM club WHERE competition_id = 'PL' AND stub = 0 ORDER BY id LIMIT 1;")
+		"SELECT id, abbr FROM club WHERE competition_id = 'PL' AND stub = 0 ORDER BY id LIMIT 1;")
 	var club_id := str(row.get("id", ""))
 	assert_true(club_id != "", "the seed has no Premier League club")
 	var name := LeagueCup.name_of(club_id)
 	assert_true(name != "", "the cup name wrapper read no name")
+	var abbr := str(row.get("abbr", ""))
+	assert_true(abbr != "", "the cup abbr wrapper read no abbr")
 	assert_eq(LeagueCup.tier_of(club_id), 1, "the Premier League club is not tier one")
+	LeagueCup.abbr_of(club_id)
 	PLDatabase.query_count = 0
 	assert_eq(LeagueCup.name_of(club_id), name, "LeagueCup read a different name")
+	assert_eq(LeagueCup.abbr_of(club_id), abbr, "LeagueCup read a different abbr")
 	assert_eq(LeagueCup.tier_of(club_id), 1, "the Premier League club lost its tier")
-	assert_eq(PLDatabase.query_count, 0, "a warm club name or competition was re-queried")
+	assert_eq(PLDatabase.query_count, 0, "a warm club name, abbr or competition was re-queried")
 	assert_eq(LeagueCup.name_of("NO_SUCH_CLUB"), "NO_SUCH_CLUB",
 		"LeagueCup lost the id fallback")
+	assert_eq(LeagueCup.abbr_of("NO_SUCH_CLUB"), "NO_SUCH_CLUB",
+		"LeagueCup lost the abbr id fallback")
+	assert_eq(LeagueCup.abbr_of(""), "", "LeagueCup invented an abbr for a blank id")
 	assert_eq(LeagueCup.tier_of("NO_SUCH_CLUB"), 9, "an unknown club got a tier")

@@ -14,6 +14,26 @@ static func losers(competition_id: String, round_id: String) -> Array:
 	return out
 
 
+static func losers_by_round(competition_ids: Array) -> Dictionary:
+	var out := {}
+	if competition_ids.is_empty():
+		return out
+	for row in PLDatabase.select_in(
+			"SELECT competition_id, round_id, home_club_id, away_club_id, winner_club_id "
+			+ "FROM cup_tie WHERE", "competition_id", competition_ids,
+			" AND winner_club_id <> '' ORDER BY competition_id, round_id, tie_index;"):
+		var competition_id := str(row["competition_id"])
+		var round_id := str(row["round_id"])
+		var winner := str(row["winner_club_id"])
+		var by_round: Dictionary = out.get(competition_id, {})
+		var losers_row: Array = by_round.get(round_id, [])
+		losers_row.append(str(row["away_club_id"]) if winner == str(row["home_club_id"])
+			else str(row["home_club_id"]))
+		by_round[round_id] = losers_row
+		out[competition_id] = by_round
+	return out
+
+
 static func dropped_into(competition_id: String, round_id: String) -> Array:
 	return LeagueMembership.members(competition_id, "drop:" + round_id)
 

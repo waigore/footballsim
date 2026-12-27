@@ -115,9 +115,9 @@ func test_the_swedish_setup_and_labels_ship() -> void:
 	var choices := LeagueFloors.floor_choices("Sweden")
 	assert_eq(choices.size(), 3, "Sweden does not ship its two floors and OFF")
 	assert_eq(str((choices[1] as Dictionary).get("label", "")),
-		"ALLSVENSKAN · 1 LEAGUE", "the Swedish top floor label is wrong")
+		"1 LEAGUE · ALLSVENSKAN", "the Swedish top floor label is wrong")
 	assert_eq(str((choices[2] as Dictionary).get("label", "")),
-		"SUPERETTAN · 2 LEAGUES", "the Swedish second floor label is wrong")
+		"2 LEAGUES · ALLSVENSKAN, SUPERETTAN", "the Swedish second floor label is wrong")
 	assert_eq(LeagueFloors.floor_set({"Sweden": "SUP"}), FULL,
 		"picking Superettan does not close up Allsvenskan")
 	assert_true(LeagueFloors.cups_eligible("Sweden", {"Sweden": "SUP"}),

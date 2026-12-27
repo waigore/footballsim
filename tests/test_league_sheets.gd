@@ -208,7 +208,7 @@ func test_europe_groups_its_nations_in_authored_order_with_floors_and_ticks() ->
 		"wfloor:Japan", "wfloor:South Korea"],
 		"the floor selects do not follow the authored order")
 	var select := _body_item(items, "wfloor:England")
-	assert_eq(str(select.get("label", "")), "PREMIER LEAGUE · 1 LEAGUE",
+	assert_eq(str(select.get("label", "")), "1 LEAGUE · PREMIER LEAGUE",
 		"the closed control does not print what it buys")
 	assert_eq((select.get("options", []) as Array).size(), 6,
 		"England's option list lost an option")
@@ -352,7 +352,8 @@ func test_wide_places_several_nations_side_by_side_and_narrow_stays_one_column()
 	assert_gte(shared.size(), 2, "no two wide nations share a line")
 	assert_true(shared.has("ENGLAND") and shared.has("SPAIN"),
 		"the first wide nations do not share a line")
-	assert_gte(_columns(wide), 2, "the wide wizard kept one column")
+	assert_eq(_columns(wide), 2, "the wide wizard did not keep two columns")
+	assert_eq(_columns(desk), 2, "the desktop wizard did not keep two columns")
 	assert_eq(_sharing_a_line(narrow), [], "a narrow wizard put two nations on one line")
 	assert_eq(_columns(narrow), 1, "the narrow wizard grew a column")
 	for pair in [[wide, 1600.0], [desk, 1280.0], [narrow, 913.0]]:
@@ -611,16 +612,39 @@ func test_a_phone_load_row_and_its_delete_door_are_finger_sized() -> void:
 	var desk: Array = sheet.load_layout(Vector2(913, 411), {"saves": saves})
 	var phone: Array = sheet.load_layout(Vector2(913, 411), {"saves": saves, "touch": true})
 	var desk_row: Rect2 = desk[0]["rect"]
+	var desk_delete: Rect2 = desk[1]["rect"]
 	var phone_row: Rect2 = phone[0]["rect"]
 	var phone_delete: Rect2 = phone[1]["rect"]
-	assert_lt(desk_row.size.y, UiChrome.TAP_H, "the desktop row grew to a finger's pitch")
+	assert_eq(desk_row.size.y, StartSaveRows.row_height(false),
+		"the desktop row left its content-driven pitch")
+	assert_lt(desk_delete.size.y, UiChrome.TAP_H, "the desktop delete door grew to a finger's pitch")
 	assert_gte(phone_row.size.y, UiChrome.TAP_H, "the save row is under a finger")
 	assert_gte(phone_delete.size.y, UiChrome.TAP_H, "the delete door is under a finger")
 	assert_true(phone_row.encloses(phone_delete), "the delete door left its row")
-	assert_false(phone_row.intersects(phone[2]["rect"] as Rect2),
-		"two save rows overlap, so one press answers two lanes")
-	assert_gte((phone[phone.size() - 1]["rect"] as Rect2).size.y, UiChrome.TAP_H,
+	assert_false(phone_row.intersects(_item_rect(phone, "back")),
+		"a save row sits on the BACK door")
+	assert_gte(_item_rect(phone, "back").size.y, UiChrome.TAP_H,
 		"the load list's BACK is under a finger")
+
+
+func test_the_load_sheet_spans_the_screen_and_pins_delete_all_with_saves() -> void:
+	var sheet := LeagueLoadSheet.new()
+	var saves: Array = [{"slug": "s0", "name": "Save 0", "status": "in_progress",
+		"current_date": "2026-09-01", "matchday": 1, "path": "", "modified": 0}]
+	for vp in [Vector2(1600, 900), Vector2(1280, 720), Vector2(913, 411), Vector2(400, 820)]:
+		var touch: bool = vp.x < 1000.0
+		var items: Array = sheet.load_layout(vp, {"saves": saves, "touch": touch})
+		var row: Rect2 = _item_rect(items, "open:s0")
+		assert_almost_eq(row.position.x, 24.0, 0.01, "a load row left its margin at %s" % vp)
+		assert_almost_eq(row.size.x, vp.x - 48.0, 0.01, "a load row did not span the sheet at %s" % vp)
+		var button := _body_item(items, "delete:all")
+		assert_false(button.is_empty(), "the load sheet lost DELETE ALL SAVES at %s" % vp)
+		assert_true(bool(button.get("pinned", false)), "DELETE ALL SAVES scrolls at %s" % vp)
+		assert_lte((button["rect"] as Rect2).end.y, LeagueChrome.HEADER,
+			"DELETE ALL SAVES left the header at %s" % vp)
+		var empty: Array = sheet.load_layout(vp, {"saves": [], "touch": touch})
+		assert_true(_body_item(empty, "delete:all").is_empty(),
+			"an empty list kept DELETE ALL SAVES at %s" % vp)
 
 
 func test_a_phone_hub_lays_every_row_and_door_for_a_finger() -> void:

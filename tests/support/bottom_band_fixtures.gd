@@ -231,6 +231,7 @@ static func _hud_layout_rects(vp: Vector2, touch: bool) -> Array:
 	var out: Array = []
 	out.append(_rect("commentary", HudLayout.commentary_rect(vp)))
 	out.append(_rect("hud_toggle", HudLayout.hud_toggle_rect(vp, touch)))
+	out.append(_rect("camera_pill", HudLayout.camera_pill_rect(vp, touch)))
 	out.append(_rect("sim_chip", HudLayout.sim_chip_rect(vp, touch)))
 	var intro: Dictionary = HudBannersBand.intro_layout(vp, touch, 1.0, "", false, 0.0,
 		false, "play")

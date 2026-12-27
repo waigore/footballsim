@@ -316,7 +316,7 @@ func _control_ids(vp: Vector2, touch: bool) -> Array:
 	var band := HudControlsBand.new()
 	var paint := HudPaint.new(HudChrome.new(), vp)
 	var game := {"paused": false, "mode": Prefs.DEFAULT_MODE, "speed": 1.0,
-		"fast_mode": false, "camera_follow": true}
+		"fast_mode": false}
 	var ids: Array = []
 	for spec in band.control_specs(paint, game, touch):
 		ids.append(str(spec[0]))

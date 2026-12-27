@@ -23,13 +23,13 @@ One **open `todo` issue** per run. Deliverable: issue advanced toward or flipped
 
 Fully autonomous: announce selection briefly; continue. Ask the user only on true blockers (auth, impossible acceptance, missing credentials). Continuous / no-message dispatch is normal — if nothing eligible, report and stop.
 
-[`scripts/gate.sh`](scripts/gate.sh) exits 0 only when an open issue has label `todo` (prints numbers); agent-orc skips the tick otherwise.
+[`scripts/gate.sh`](scripts/gate.sh) exits 0 only when an open issue has label `todo` and is not labelled `ci-tier2` (prints numbers); agent-orc skips the tick otherwise. Skip `help wanted`, `question`, and `ci-tier2`. `query-ceilings` + `todo` stay eligible.
 
 ## Sources
 
 | Source | Role |
 |--------|------|
-| Open issues with `todo` | Work queue |
+| Open issues with `todo` | Work queue (skip `ci-tier2`; `query-ceilings` eligible) |
 | [Wiki Simulation rules](https://github.com/waigore/footballsim/wiki) | Mechanics SoT when fixing rules bugs / features |
 | [`docs/requirements.md`](../../../docs/requirements.md) / [`docs/rubric.md`](../../../docs/rubric.md) | REQ/RUB when scoring a feature-sized fix |
 | [`docs/pull-requests.md`](../../../docs/pull-requests.md) | PR + squash auto-merge |
@@ -43,9 +43,13 @@ Fully autonomous: announce selection briefly; continue. Ask the user only on tru
 
 **Reuse patterns** from [`implement-feature-agent`](../implement-feature-agent/SKILL.md) / hunt-defects for implementation quality — still **this** skill owns the issue labels and evidence.
 
-**Design decisions already accepted on the issue:** if the body has an accepted precise design (from [`elucidate-design-agent`](../elucidate-design-agent/SKILL.md), or an ex-`question` via [`clarify-github-issue`](../clarify-github-issue/SKILL.md)), **implement from the issue** and update the wiki as listed — do **not** bounce back to elucidate because the wiki is still unclear. Honor any `## UX layouts` diagrams on the issue when building UI.
+**Design decisions already accepted on the issue:** if the body has an accepted precise design (from [`elucidate-design-agent`](../elucidate-design-agent/SKILL.md)), **implement from the issue** and update the wiki as listed — do **not** bounce back to elucidate because the wiki is still unclear. Honor any `## UX layouts` diagrams on the issue when building UI.
 
-**Still-open product ambiguity** (no accepted design on the issue): leave `todo`, comment that it needs [`elucidate-design-agent`](../elucidate-design-agent/SKILL.md) first (or clarify-github-issue if it is still labelled `question`); pick another issue if possible.
+Newly filed product issues are `help wanted` until elucidate flips them to `todo`. Do **not** implement `help wanted` or `question` issues.
+
+Existing open product `todo`s filed before this queue split stay eligible even if they were never elucidated.
+
+Skip `ci-tier2` — [`fix-tests-agent`](../fix-tests-agent/SKILL.md) owns those. `query-ceilings` + `todo` stay eligible.
 
 Do not edit skill trees in a code PR (`skills-isolation`).
 
@@ -84,13 +88,15 @@ Sync to current `main`. List open `todo` issues:
 gh issue list --state open --label todo --limit 50
 ```
 
+Drop any issue labelled `ci-tier2`. Skip `help wanted` and `question`.
+
 ### 2. Select
 
-- User cites `#N` → that issue (must be open + `todo`; else stop).
+- User cites `#N` → that issue (must be open + `todo`, and not `ci-tier2` / `help wanted` / `question`; else stop).
 - Else **judgement**: prefer clear acceptance, actionable analysis, small/medium scope, merged-dependencies ready. Announce `#N` + why; continue.
 - Empty queue → stop (success for hourly).
 
-Skip issues that are blocked on external input with no workable path (including missing accepted design — see above).
+Skip `ci-tier2`. Skip issues that are blocked on external input with no workable path.
 
 ### 3. Inventory tasks
 

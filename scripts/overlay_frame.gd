@@ -43,7 +43,16 @@ func sync_type_density() -> void:
 func fit_camera() -> void:
 	if game.camera == null:
 		return
-	var geo := HudLayout.pitch_fit(game.get_viewport_rect().size, game.hud_scale, game.touch)
+	var vp: Vector2 = game.get_viewport_rect().size
+	var scale := maxf(game.hud_scale, 0.001)
+	var design_vp: Vector2 = vp / scale
+	var geo := HudLayout.pitch_fit(vp, game.hud_scale, game.touch)
+	geo["vp_px"] = vp
+	geo["hud_scale"] = scale
+	geo["design_vp"] = design_vp
+	geo["touch"] = game.touch
+	geo["compact"] = HudLayout.is_compact(design_vp)
+	geo["band"] = HudLayout.pitch_band(design_vp, game.touch)
 	game.camera.apply_fit(geo)
 
 

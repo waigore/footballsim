@@ -19,6 +19,12 @@ func invalidate() -> void:
 	_club_rows.clear()
 
 
+func _cached_club_row(club_id: String) -> Dictionary:
+	if club_id == "" or not _club_rows.has(club_id):
+		return {}
+	return _club_rows[club_id]
+
+
 func club_row(club_id: String) -> Dictionary:
 	if club_id == "":
 		return {}
@@ -211,9 +217,11 @@ func clubs_by_ids(ids: Array) -> Dictionary:
 		var found := str(managers.get(mid, ""))
 		var shaped := _club_out(row, competition, table, seat, found)
 		_clubs[club_id] = shaped
+		_club_rows[club_id] = row
 		_club_competitions[club_id] = competition_id
 		_club_reserve_of[club_id] = str(row.get("reserve_of", ""))
 		_club_names[club_id] = str(row["name"])
+		_club_abbrs[club_id] = str(row.get("abbr", ""))
 		if str(row.get("country", "")) != "":
 			_club_countries[club_id] = str(row["country"])
 		out[club_id] = shaped
