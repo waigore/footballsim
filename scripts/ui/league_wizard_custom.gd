@@ -59,7 +59,7 @@ static func floor_label(country: String, floor_id: String) -> String:
 		return LeagueFloors.floor_label(country, floor_id)
 	var docs_map := docs()
 	if not docs_map.has(own):
-		return floor_id.to_upper()
+		return LeagueFloors.names_label([floor_id.to_upper()])
 	return LeagueWizardCustomUi.floor_label_for(docs_map[own], country, docs_map)
 
 

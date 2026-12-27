@@ -126,16 +126,19 @@ func test_attached_league_extends_its_country_floor() -> void:
 		if str((raw as Dictionary).get("id", "")) == attached_ref:
 			found = raw
 	assert_false(found.is_empty(), "the attached league did not extend England's floors")
-	assert_eq(str(found["label"]), "BORDER LEAGUE · 6 LEAGUES", "the floor label miscounted")
+	assert_eq(str(found["label"]),
+		"6 LEAGUES · PREMIER LEAGUE, CHAMPIONSHIP, LEAGUE ONE, LEAGUE TWO, NATIONAL LEAGUE, BORDER LEAGUE",
+		"the floor label did not list the shipped pyramid then the custom chain")
 	for raw in LeagueWizardCustom.floor_choices("Italy"):
 		assert_ne(str((raw as Dictionary).get("id", "")), attached_ref,
 			"the attached league leaked into another country")
 	assert_eq(LeagueWizardCustom.floor_label("England", attached_ref),
-		"BORDER LEAGUE · 6 LEAGUES", "the chosen floor label did not read the custom league")
+		"6 LEAGUES · PREMIER LEAGUE, CHAMPIONSHIP, LEAGUE ONE, LEAGUE TWO, NATIONAL LEAGUE, BORDER LEAGUE",
+		"the chosen floor label did not read the custom league")
 	assert_eq(LeagueWizardCustom.floor_label("England", "NL"),
 		LeagueFloors.floor_label("England", "NL"), "a shipped floor label changed")
-	assert_eq(LeagueWizardCustom.floor_label("England", "custom:gone"), "CUSTOM:GONE",
-		"a missing custom floor did not fall back to its id")
+	assert_eq(LeagueWizardCustom.floor_label("England", "custom:gone"),
+		"1 LEAGUE · CUSTOM:GONE", "a missing custom floor did not fall back to its id")
 
 
 func test_floor_at_reads_the_open_country_options() -> void:
@@ -362,9 +365,22 @@ func test_floor_label_counts_nested_custom_tiers() -> void:
 	var docs := LeagueWizardCustom.docs()
 	docs["child"] = child
 	assert_eq(LeagueWizardCustomUi.floor_label_for(child, "England", docs),
-		"SUNDAY TWO · 7 LEAGUES", "a nested custom tier was not counted")
+		"7 LEAGUES · PREMIER LEAGUE, CHAMPIONSHIP, LEAGUE ONE, LEAGUE TWO, NATIONAL LEAGUE, BORDER LEAGUE, SUNDAY TWO",
+		"a nested custom tier was not listed below the shipped pyramid and its parent")
 	assert_eq(LeagueWizardCustomUi.floor_label_for({"id": "bare"}, "England", {}),
-		"BARE · 5 LEAGUES", "a nameless league did not fall back to its id")
+		"1 LEAGUE · BARE", "a nameless league did not fall back to its id")
+	var code_only := {"id": "coded", "identity": {"code": "COD"},
+		"link": {"mode": "attach_below", "parent": attached_ref}}
+	var stated := docs.duplicate()
+	stated["coded"] = code_only
+	assert_eq(LeagueWizardCustomUi.floor_label_for(code_only, "England", stated),
+		"7 LEAGUES · PREMIER LEAGUE, CHAMPIONSHIP, LEAGUE ONE, LEAGUE TWO, NATIONAL LEAGUE, BORDER LEAGUE, COD",
+		"a custom name did not fall back to its code")
+	var unnamed := {"id": "blank", "link": {"mode": "attach_below", "parent": attached_ref}}
+	stated["blank"] = unnamed
+	assert_eq(LeagueWizardCustomUi.floor_label_for(unnamed, "England", stated),
+		"7 LEAGUES · PREMIER LEAGUE, CHAMPIONSHIP, LEAGUE ONE, LEAGUE TWO, NATIONAL LEAGUE, BORDER LEAGUE, BLANK",
+		"a custom name did not fall back to its document id")
 
 
 func test_placement_hides_participants_and_lists_custom_slots() -> void:

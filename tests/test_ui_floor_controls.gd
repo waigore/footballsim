@@ -19,15 +19,63 @@ func _list() -> FloorList:
 
 func test_the_select_prints_the_option_it_would_open_on() -> void:
 	var select := _select()
-	select.set_options(["NOT IN THIS SAVE", "PREMIER LEAGUE · 1 LEAGUE",
-		"CHAMPIONSHIP · 2 LEAGUES"], 2)
-	assert_eq(select.value(), "CHAMPIONSHIP · 2 LEAGUES",
+	select.set_options(["NOT IN THIS SAVE", "1 LEAGUE · PREMIER LEAGUE",
+		"2 LEAGUES · PREMIER LEAGUE, CHAMPIONSHIP"], 2)
+	assert_eq(select.value(), "2 LEAGUES · PREMIER LEAGUE, CHAMPIONSHIP",
 		"the closed control does not print the chosen option")
-	assert_eq((select.get_node("Row/Value") as Label).text, "CHAMPIONSHIP · 2 LEAGUES",
+	assert_eq((select.get_node("Row/Value") as Label).text,
+		"2 LEAGUES · PREMIER LEAGUE, CHAMPIONSHIP",
 		"the closed control paints another string than its value")
 	select.set_options(["NOT IN THIS SAVE"], 0)
 	assert_eq(select.value(), "NOT IN THIS SAVE", "the off option lost its copy")
 	select.queue_free()
+
+
+func test_the_closed_control_ellipsizes_its_label_before_the_caret() -> void:
+	var select := _select()
+	var label := select.get_node("Row/Value") as Label
+	var caret := select.get_node("Row/Caret") as Control
+	var full := "5 LEAGUES · PREMIER LEAGUE, CHAMPIONSHIP, LEAGUE ONE, LEAGUE TWO, NATIONAL LEAGUE"
+	select.set_options([full], 0)
+	select.settle(Rect2(24.0, 40.0, 140.0, FloorSelect.HEIGHT))
+	await get_tree().process_frame
+	assert_eq(label.text, full, "the closed control trimmed the stored option string")
+	assert_true(label.clip_text, "the closed control stopped clipping its label")
+	assert_eq(label.text_overrun_behavior, TextServer.OVERRUN_TRIM_ELLIPSIS,
+		"the closed control does not end overflow with an ellipsis")
+	assert_eq(label.autowrap_mode, TextServer.AUTOWRAP_OFF,
+		"the closed control wrapped its floor label")
+	assert_eq(label.size_flags_horizontal, Control.SIZE_EXPAND_FILL,
+		"the closed control lost its fill before the caret")
+	assert_eq(select.size.y, FloorSelect.HEIGHT, "a long label grew the closed control")
+	assert_lte(label.position.x + label.size.x, caret.position.x + 0.01,
+		"the closed label can paint over the caret")
+	var ink := UiTheme.bold().get_string_size(full, HORIZONTAL_ALIGNMENT_LEFT, -1,
+		label.get_theme_font_size("font_size")).x
+	assert_gt(ink, label.size.x, "the probe label was too short to overflow")
+	select.queue_free()
+
+
+func test_the_open_option_row_ellipsizes_inside_its_right_inset() -> void:
+	var seat := FloorOptionRow.new()
+	add_child(seat)
+	seat.size = Vector2(180.0, 30.0)
+	var full := "5 LEAGUES · PREMIER LEAGUE, CHAMPIONSHIP, LEAGUE ONE, LEAGUE TWO, NATIONAL LEAGUE"
+	seat.paint(full, false, false)
+	var label := seat.get_node("Text") as Label
+	assert_eq(label.text, full, "the open row trimmed the stored option string")
+	assert_true(label.clip_text, "the open row stopped clipping its label")
+	assert_eq(label.text_overrun_behavior, TextServer.OVERRUN_TRIM_ELLIPSIS,
+		"the open row does not end overflow with an ellipsis")
+	assert_eq(label.autowrap_mode, TextServer.AUTOWRAP_OFF, "the open row wrapped its floor label")
+	assert_eq(seat.size.y, 30.0, "a long label grew the open row")
+	assert_eq(label.size.y, 30.0, "a long label grew the row's text box")
+	assert_lte(label.position.x + label.size.x, seat.size.x - FloorOptionRow.INSET + 0.01,
+		"the open row's label runs past its right inset")
+	var ink := UiTheme.bold().get_string_size(full, HORIZONTAL_ALIGNMENT_LEFT, -1,
+		label.get_theme_font_size("font_size")).x
+	assert_gt(ink, label.size.x, "the probe label was too short to overflow")
+	seat.queue_free()
 
 
 func test_the_select_never_shows_a_blank() -> void:
