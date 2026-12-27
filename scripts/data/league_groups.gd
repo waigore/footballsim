@@ -72,7 +72,7 @@ static func build(competition_id: String, rules: Dictionary, seed: int) -> Dicti
 	var midweek := int(rules.get("midweek_matchdays", 6))
 	for g in range(count):
 		var ids: Array = (split[g] as Array).duplicate()
-		_shuffle(ids, rng)
+		FixtureCalendar.shuffle(ids, rng)
 		var pairs := FixtureCalendar.pairings(ids)
 		var rounds: Array = pairs.duplicate(true)
 		for pair in pairs:
@@ -98,14 +98,6 @@ static func build(competition_id: String, rules: Dictionary, seed: int) -> Dicti
 			return str(a["kickoff"]) < str(b["kickoff"])
 		return str(a["id"]) < str(b["id"]))
 	return {"groups": split, "fixtures": fixtures}
-
-
-static func _shuffle(ids: Array, rng: RandomNumberGenerator) -> void:
-	for i in range(ids.size() - 1, 0, -1):
-		var j := rng.randi_range(0, i)
-		var tmp: Variant = ids[i]
-		ids[i] = ids[j]
-		ids[j] = tmp
 
 
 static func table(competition_id: String, group_id: String) -> Array:

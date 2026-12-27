@@ -249,7 +249,7 @@ func _settle_quote(key: String, quote_rect: Rect2) -> void:
 		10,
 		maxf(quote_rect.size.x - 20.0, 0.0)
 	)
-	var lines := PreMatchView.wrap_text(
+	var lines := PreMatchGeometry.wrap_text(
 		str(quote.get("line", "")), quote_rect.size.x - 20.0, QUOTE_LINES, 11
 	)
 	for i in range(QUOTE_LINES):

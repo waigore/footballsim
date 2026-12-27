@@ -6,15 +6,15 @@ description: |-
   work items directly). On accept (as-written or with revisions): rewrite the
   issue body to the feature or bug work-item template (Design Record + Design
   Changelog stay explicit Acceptance checkboxes), comment what changed, remove
-  question, add todo plus bug or enhancement. On reject: close the issue right
-  away. One issue per run. Use when the user asks to clarify a question issue,
-  review a leftover design proposal, accept or reject a wiki clarification, or
-  run the clarify-github-issue skill.
+  question, add help wanted plus bug or enhancement. On reject: close the issue
+  as not planned. One issue per run. Use when the user asks to clarify a
+  question issue, review a leftover design proposal, accept or reject a wiki
+  clarification, or run the clarify-github-issue skill.
 
   Examples:
     - no target → pick one open question; interview in chat; accept/reject
     - "#42" or "clarify #42" → that question issue only
-    - "accept with these changes…" → rewrite to feature/bug template; todo + type
+    - "accept with these changes…" → rewrite to feature/bug template; help wanted + type
 ---
 
 # Clarify GitHub issue (facade)
