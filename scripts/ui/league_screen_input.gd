@@ -48,6 +48,12 @@ func setup_picker_open() -> bool:
 	return setup != null and setup.picker_open and setup.strip.pick_list() != null
 
 
+func place_picker_open() -> bool:
+	if screen.mode != LeagueModes.MODE_PLACE:
+		return false
+	return LeaguePicker.active(LeaguePlaceSheet.sheet_of(screen))
+
+
 func watch_confirm_open() -> bool:
 	return watch_confirm != null and watch_confirm.is_open()
 
@@ -73,6 +79,8 @@ func button_at(p: Vector2) -> String:
 		return LeagueSetupSheet.confirm_of(screen).hit(p)
 	if setup_picker_open():
 		return LeagueInterestDoors.setup_picker_hit(screen, p)
+	if place_picker_open():
+		return LeaguePicker.hit(screen, LeaguePlaceSheet.sheet_of(screen), p, "place:")
 	if screen.interest.is_open():
 		return screen.interest.menu.hit(p, screen.design_vp())
 	if menu_open():
@@ -113,6 +121,9 @@ func scroll_by(delta: float, dx: float = 0.0) -> void:
 		return
 	if setup_picker_open():
 		LeagueInterestDoors.setup_picker_scroll(screen, delta)
+		return
+	if place_picker_open():
+		LeaguePicker.scroll(LeaguePlaceSheet.sheet_of(screen), delta)
 		return
 	if screen.interest.is_open():
 		return
@@ -177,6 +188,9 @@ func click(id: String) -> void:
 		if id == LeagueBusy.ADVANCE:
 			LeagueBusy.stop(screen)
 		return
+	if screen.mode == LeagueModes.MODE_PLACE and id == LeagueBusy.CREATE:
+		LeaguePicker.close(LeaguePlaceSheet.sheet_of(screen))
+		screen.refresh()
 	if watch_confirm_open():
 		watch_confirm.press(id)
 		return
@@ -276,6 +290,9 @@ func key(code: int) -> bool:
 	if setup_picker_open() and LeagueInterestDoors.setup_picker_key(screen, code):
 		return true
 
+	if place_picker_open() and LeaguePicker.key(screen, LeaguePlaceSheet.sheet_of(screen), code):
+		return true
+
 	if screen.mode == "setup" and (code == KEY_ESCAPE or code == KEY_BACKSPACE):
 		var setup_back := LeagueSetupSheet.confirm_of(screen)
 		if setup_back != null:
@@ -339,6 +356,9 @@ func text_key(code: int, unicode: int) -> bool:
 	if setup_picker_open() and code in [KEY_UP, KEY_DOWN, KEY_W, KEY_S, KEY_HOME, KEY_END,
 			KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
 		return LeagueInterestDoors.setup_picker_key(screen, code)
+	if place_picker_open() and code in [KEY_UP, KEY_DOWN, KEY_W, KEY_S, KEY_HOME, KEY_END,
+			KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+		return LeaguePicker.key(screen, LeaguePlaceSheet.sheet_of(screen), code)
 	if screen.mode == "setup" and not screen.search.focused:
 		var setup := LeagueSetupSheet.sheet_of(screen)
 		if setup == null or not setup.type_key(code, unicode):

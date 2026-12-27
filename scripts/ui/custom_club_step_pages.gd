@@ -1,5 +1,32 @@
-class_name CustomClubStepSections
+class_name CustomClubStepPages
 extends RefCounted
+
+
+static func rows(draft: CustomClubDraft) -> Array:
+	var out := CustomWizardRows.frame(draft)
+	out.append_array(_body(draft))
+	return out
+
+
+static func _body(draft: CustomClubDraft) -> Array:
+	match draft.step:
+		0:
+			return identity(draft)
+		1:
+			return colours(draft)
+		2:
+			return stadium(draft)
+		3:
+			return stature(draft)
+		4:
+			return CustomClubSquadRows.rows(draft)
+		5:
+			return style(draft)
+		6:
+			return manager(draft)
+		7:
+			return academy(draft)
+	return review(draft)
 
 
 static func identity(draft: CustomClubDraft) -> Array:
@@ -26,8 +53,7 @@ static func colours(draft: CustomClubDraft) -> Array:
 	var out: Array = [CustomWizardRows.colour(draft, "colours/primary", "Primary"),
 		CustomWizardRows.colour(draft, "colours/shorts", "Shorts"),
 		CustomWizardRows.colour(draft, "colours/gk", "Keeper"),
-		CustomWizardRows.picks(draft, "colours/pattern", "Badge pattern",
-			CustomClubSchema.PATTERNS),
+		CustomWizardRows.picks(draft, "colours/pattern", "Badge pattern", CustomClubSchema.PATTERNS),
 		CustomWizardRows.toggle("act:auto", "Auto dark / light / text", auto)]
 	if not auto:
 		for key in CustomClubSchema.OPTIONAL_COLOUR_KEYS:
@@ -35,8 +61,9 @@ static func colours(draft: CustomClubDraft) -> Array:
 	var kits := CustomClubAwayKits.list(colours)
 	out.append(CustomWizardRows.head("AWAY KITS (%d/3)" % kits.size()))
 	if kits.is_empty():
-		out.append(CustomWizardRows.note("Away kits are optional and played in order (Away 1 to 3) "
-			+ "in away matches with automatic clash fallback."))
+		out.append(CustomWizardRows.note(
+			"Away kits are optional and played in order (Away 1 to 3) in away "
+			+ "matches with automatic clash fallback."))
 	for i in range(kits.size()):
 		var kit: Dictionary = kits[i]
 		var is_open := draft.away_open == i
@@ -51,8 +78,8 @@ static func colours(draft: CustomClubDraft) -> Array:
 		out.append(CustomWizardRows.picks(draft, "colours/away_kits/%d/pattern" % i, "Pattern",
 			CustomClubSchema.PATTERNS))
 		if CustomClubAwayKits.clashes_with_home(colours, kit):
-			out.append(CustomWizardRows.note(("Away %d shirt clashes with your home shirt. Matches "
-				+ "wear the first configured away kit that does not clash.") % [i + 1]))
+			out.append(CustomWizardRows.note(("Away %d shirt clashes with your home shirt. Matches wear the "
+				+ "first configured away kit that does not clash.") % [i + 1]))
 		var actions: Array = []
 		if i > 0:
 			actions.append({"id": "act:away_up:%d" % i, "label": "MOVE UP"})
@@ -67,8 +94,8 @@ static func colours(draft: CustomClubDraft) -> Array:
 
 static func stadium(draft: CustomClubDraft) -> Array:
 	return [CustomWizardRows.text(draft, "stadium/name", "Stadium name"),
-		CustomWizardRows.stepper(draft, "stadium/capacity", "Capacity",
-			CustomClubSchema.MIN_CAPACITY, CustomClubSchema.MAX_CAPACITY, 1000, true)]
+		CustomWizardRows.stepper(draft, "stadium/capacity", "Capacity", CustomClubSchema.MIN_CAPACITY,
+			CustomClubSchema.MAX_CAPACITY, 1000, true)]
 
 
 static func stature(draft: CustomClubDraft) -> Array:
@@ -78,15 +105,16 @@ static func stature(draft: CustomClubDraft) -> Array:
 	var stature := str(draft.club.get("stature", ""))
 	var out: Array = []
 	if draft.legacy_overrides_cleared:
-		out.append(CustomWizardRows.note("Saved finance overrides were cleared — set overrides "
-			+ "when placing this club in a league or custom competition."))
-	out.append(CustomWizardRows.picks(draft, "stature", "Stature", CustomClubStature.ids(),
-		names))
-	out.append(CustomWizardRows.note("Exact money and reputation scale to the league you place "
-		+ "this club in (using its %s-seat stadium). Set overrides when placing the club."
+		out.append(CustomWizardRows.note(
+			"Saved finance overrides were cleared — set overrides when placing this "
+			+ "club in a league or custom competition."))
+	out.append(CustomWizardRows.picks(draft, "stature", "Stature", CustomClubStature.ids(), names))
+	out.append(CustomWizardRows.note(
+		"Exact money and reputation scale to the league you place this club in "
+		+ "(using its %s-seat stadium). Set overrides when placing the club."
 		% WikiTeamFinance.thousands(int(draft.read("stadium/capacity")))))
-	out.append(CustomWizardRows.info("Revenue scale", "%.2f×"
-		% CustomClubStature.revenue_scale(stature)))
+	out.append(CustomWizardRows.info("Revenue scale",
+		"%.2f×" % CustomClubStature.revenue_scale(stature)))
 	out.append(CustomWizardRows.info("Wage budget", "%d%% of revenue" % roundi(
 		MarketRules.number("wage", "budget_share", 0.55) * 100.0)))
 	out.append(CustomWizardRows.info("Opening cash", "%d%% of revenue + league prize" % roundi(
@@ -97,9 +125,9 @@ static func stature(draft: CustomClubDraft) -> Array:
 	out.append(CustomWizardRows.info("Academy defaults", "%d / %d / %d" % [int(grades["facilities"]),
 		int(grades["coaching"]), int(grades["mentoring"])]))
 	if draft.squad_kept_notice:
-		out.append(CustomWizardRows.note("Custom squad kept — open Step 5 (Squad) to regenerate "
-			+ "at %s strength (%d)." % [CustomClubStature.label(stature),
-			CustomClubStature.strength(stature)]))
+		out.append(CustomWizardRows.note(
+			"Custom squad kept — open Step 5 (Squad) to regenerate at %s strength (%d)."
+			% [CustomClubStature.label(stature), CustomClubStature.strength(stature)]))
 	return out
 
 
@@ -153,8 +181,8 @@ static func manager(draft: CustomClubDraft) -> Array:
 	var active := ManagerProfileCopy.preset_match(manager)
 	var options: Array = []
 	for id in CustomClubPresets.ORDER:
-		options.append(CustomWizardRows.option("act:manager=" + str(id),
-			CustomClubPresets.label(str(id)), str(id) == active))
+		options.append(CustomWizardRows.option("act:manager=" + str(id), CustomClubPresets.label(str(id)),
+			str(id) == active))
 	out.append(CustomWizardRows.segments("Personality preset", options))
 	out.append(CustomWizardRows.note(ManagerProfileCopy.explain("personality")))
 	var status := ManagerProfileCopy.preset_status(manager)
@@ -162,8 +190,7 @@ static func manager(draft: CustomClubDraft) -> Array:
 	out.append(CustomWizardRows.picks(draft, "manager/mentality", "Mentality",
 		CustomClubSchema.MENTALITIES))
 	out.append(CustomWizardRows.note(ManagerProfileCopy.explain("mentality")))
-	var levers: Array = draft.read("manager/levers") \
-		if draft.read("manager/levers") is Array else []
+	var levers: Array = draft.read("manager/levers") if draft.read("manager/levers") is Array else []
 	var chips: Array = []
 	for lever in CustomClubSchema.LEVERS:
 		chips.append(CustomWizardRows.option("act:lever=" + str(lever),
@@ -186,15 +213,14 @@ static func manager(draft: CustomClubDraft) -> Array:
 
 static func academy(draft: CustomClubDraft) -> Array:
 	var grades: Dictionary = draft.club.get("academy", {})
-	var players: Array = draft.club.get("players", []) \
-		if draft.club.get("players") is Array else []
+	var players: Array = draft.club.get("players", []) if draft.club.get("players") is Array else []
 	var club_id := str(draft.club.get("id", ""))
 	if club_id == "":
 		club_id = "draft"
 	var out: Array = []
 	for key in CustomClubSchema.ACADEMY_KEYS:
-		out.append(CustomWizardRows.stepper(draft, "academy/" + key, str(key).capitalize(), 1,
-			5, 1, false, AcademyGradeEffects.wizard_value(grades, key)))
+		out.append(CustomWizardRows.stepper(draft, "academy/" + key, str(key).capitalize(), 1, 5,
+			1, false, AcademyGradeEffects.wizard_value(grades, key)))
 		out.append(CustomWizardRows.note(AcademyGradeEffects.description(key)))
 	out.append(CustomWizardRows.head("EFFECT AT THESE GRADES"))
 	for row in AcademyGradeEffects.effect_rows(grades, players, true, "", club_id):
@@ -210,14 +236,12 @@ static func review(draft: CustomClubDraft) -> Array:
 	var club := draft.club
 	var out: Array = [CustomWizardRows.info("Club", "%s (%s)" % [draft.text_of("identity/name"),
 			draft.text_of("identity/abbr")]),
-		CustomWizardRows.info("Nation",
-			MarketNationalities.label(draft.text_of("identity/nation"))),
+		CustomWizardRows.info("Nation", MarketNationalities.label(draft.text_of("identity/nation"))),
 		CustomWizardRows.info("Stadium", "%s · %s seats" % [draft.text_of("stadium/name"),
 			draft.text_of("stadium/capacity")]),
 		CustomWizardRows.info("Stature", CustomClubStature.label(str(club.get("stature", "")))),
 		CustomWizardRows.info("Squad", CustomClubsFlow.detail(club)),
-		CustomWizardRows.info("Away kits",
-			CustomClubAwayKits.review_label(club.get("colours", {}))),
+		CustomWizardRows.info("Away kits", CustomClubAwayKits.review_label(club.get("colours", {}))),
 		CustomWizardRows.info("Formation", draft.text_of("tactics/formation")),
 		CustomWizardRows.info("Manager", draft.text_of("manager/name")),
 		CustomWizardRows.head("CHECKLIST")]

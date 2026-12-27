@@ -386,7 +386,7 @@ func test_placement_hides_participants_and_lists_custom_slots() -> void:
 	var leagues: Array = []
 	for raw in view["leagues"]:
 		leagues.append(str((raw as Dictionary)["label"]))
-	assert_true(leagues.has("BDL") and leagues.has("CTY"),
+	assert_true(leagues.has("Border League") and leagues.has("City League"),
 		"the custom league slots are missing: %s" % str(leagues))
 	var wiz := LeagueViewBuilders.wizard(screen)
 	assert_true((wiz["custom_selected"] as Array).has(standalone_id),

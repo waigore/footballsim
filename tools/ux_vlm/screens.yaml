@@ -132,7 +132,7 @@ screens:
   - scripts/ui/custom_club_date_picker_actions.gd
   - scripts/ui/compact_door_button.gd
   - scripts/ui/custom_club_steps.gd
-  - scripts/ui/custom_club_step_sections.gd
+  - scripts/ui/custom_club_step_pages.gd
   - scripts/ui/custom_wizard_rows.gd
   - scripts/ui/manager_profile_copy.gd
   - scripts/ui/style_profile_copy.gd
@@ -185,7 +185,7 @@ screens:
   - scripts/ui/colour_picker_panel.gd
   - scripts/ui/compact_door_button.gd
   - scripts/ui/custom_club_steps.gd
-  - scripts/ui/custom_club_step_sections.gd
+  - scripts/ui/custom_club_step_pages.gd
   - scripts/ui/custom_wizard_rows.gd
   - scripts/ui/custom_club_actions.gd
   - scripts/ui/custom_club_draft.gd
@@ -377,6 +377,7 @@ screens:
   - scripts/ui/league_place_sheet.gd
   - scripts/ui/league_place_view.gd
   - scripts/ui/league_place_doors.gd
+  - scripts/ui/league_picker.gd
   - scripts/ui/league_extra.gd
   - scripts/ui/chrome_density.gd
   primary_cta:
@@ -390,6 +391,7 @@ screens:
   - scripts/ui/league_setup_sheet.gd
   - scripts/ui/league_setup_view.gd
   - scripts/ui/league_setup_confirm.gd
+  - scripts/ui/league_picker.gd
   - scripts/ui/interest_board.gd
   - scripts/ui/interest_rows.gd
   - scripts/ui/interest_names.gd

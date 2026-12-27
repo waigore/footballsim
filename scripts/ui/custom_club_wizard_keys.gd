@@ -10,8 +10,8 @@ func _init(host: CustomClubWizardFlow) -> void:
 
 func sync_keyboard() -> void:
 	var draft := flow.draft
-	var shell = flow.shell
 	var wizard := flow.wizard
+	var shell = flow.shell
 	if draft.nation_open != "":
 		if shell.touch:
 			SoftKeyboard.show_field(draft.nation_query, SoftKeyboard.frame_of(
@@ -47,8 +47,9 @@ func sync_keyboard() -> void:
 
 func key(event: InputEventKey) -> bool:
 	var draft := flow.draft
+	var wizard := flow.wizard
 	if draft.nation_open != "":
-		return flow.wizard.nation_picker.key(flow, event)
+		return wizard.nation_picker.key(flow, event)
 	if draft.focus != "":
 		return _type(event)
 	if draft.date_year_focus:
@@ -65,7 +66,7 @@ func key(event: InputEventKey) -> bool:
 		return true
 	var code := event.keycode
 	if code == KEY_ESCAPE:
-		if flow.wizard._is_squad_step() and draft.player >= 0:
+		if wizard._is_squad_step() and draft.player >= 0:
 			CustomClubPlayerOps.close(draft)
 			flow.refresh()
 			return true
@@ -82,12 +83,13 @@ func key(event: InputEventKey) -> bool:
 
 
 func _key_form() -> CustomClubForm:
+	var draft := flow.draft
 	var wizard := flow.wizard
-	if wizard._is_squad_step() and flow.draft.player >= 0 and not wizard.wide_layout():
+	if wizard._is_squad_step() and draft.player >= 0 and not wizard.wide_layout():
 		return wizard.inspector_form
-	var scroll_form: CustomClubForm = flow.pointer.scroll_form
-	if scroll_form != null and is_instance_valid(scroll_form) and scroll_form.visible:
-		return scroll_form
+	var scrolled: CustomClubForm = flow.scroll_form()
+	if scrolled != null and is_instance_valid(scrolled) and scrolled.visible:
+		return scrolled
 	return wizard.form
 
 
