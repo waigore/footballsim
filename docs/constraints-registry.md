@@ -81,7 +81,7 @@ every domain except `league-setup` (`--prove` data proof). `--all` is the
 cross-domain pass and
 `--fuzz` the Tier B determinism/replay gate (keeping `--fail-file`).
 
-CI tier 1: one `constraints-lint` job runs every landed domain through
+CI tier 1: `static-lints` runs every landed domain through
 `check.py --domain` in parallel, then the cross-domain pass. Alloy model
 *proving* stays tier 2; `--alloy` drift gates still run in that PR job.
 
