@@ -56,12 +56,15 @@ func after_all() -> void:
 	PLDatabase.invalidate_caches()
 
 
-func _wizard(name: String = "") -> Control:
+func _wizard(name: String = "", floors: Array = ["PL"], selected: Array = []) -> Control:
 	var screen := TestCustomClubFixture.league_screen(self)
 	screens.append(screen)
 	screen.pages.open_wizard()
-	screen.state.wizard["floors"] = LeagueFloors.floors_from(["PL"])
-	screen.state.wizard["competitions"] = ["PL"]
+	var map := LeagueFloors.floors_from(floors)
+	screen.state.wizard["floors"] = map
+	screen.state.wizard["custom_selected"] = selected
+	screen.state.wizard["competitions"] = LeagueWizardCustom.competitions_for(
+		screen.state.wizard, map)
 	screen.state.wizard["uefa"] = false
 	screen.state.wizard["conmebol"] = false
 	screen.state.wizard["cups_off"] = _cup_ids(screen)
@@ -457,3 +460,433 @@ func test_placed_save_blocks_and_drifts_on_load() -> void:
 	assert_eq(screen.sheets.hub.drift_items("", DESKTOP, 0.0, false), [])
 	assert_eq(screen.sheets.hub.drift_items("One line", PHONE, 0.0, true).size(), 2)
 	CustomClubStore.write(club_a)
+
+
+func _labels_of(leagues: Array) -> Array:
+	var out: Array = []
+	for raw in leagues:
+		out.append(str((raw as Dictionary).get("label", "")))
+	return out
+
+
+func _nation_names(view: Dictionary) -> Array:
+	var out: Array = []
+	for raw in view.get("nations", []):
+		out.append(str((raw as Dictionary).get("nation", "")))
+	return out
+
+
+func _write_standalone_doc() -> String:
+	var doc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(
+		"res://data/custom_competition_example.json"))
+	doc["id"] = CustomClubSchema.new_uuid()
+	doc["identity"]["name"] = "My Sunday League"
+	doc["identity"]["short"] = "My Sunday League"
+	doc["identity"]["code"] = "MSL"
+	doc["link"] = {"mode": "standalone"}
+	doc["rules"]["promotion_places"] = 0
+	doc["rules"]["relegation_places"] = 0
+	var slots: Array = []
+	for row in PLDatabase.rows(
+			"SELECT id FROM club WHERE competition_id = 'NL' ORDER BY id LIMIT 6;"):
+		slots.append({"kind": "existing_club", "club_id": str(row["id"]), "claim": false})
+	doc["participants"] = slots
+	var written := CustomCompetitionStore.write(doc)
+	assert_true(bool(written.get("ok", false)),
+		"the standalone file did not write: %s" % str(written.get("errors", [])))
+	return str(doc["id"])
+
+
+func _write_replace_doc() -> String:
+	var rep: Dictionary = CustomCompetitionTemplates.from_competition("SB",
+		{"mode": "replace_tier", "replaces": "SB"}, 900)
+	rep["id"] = CustomClubSchema.new_uuid()
+	rep["identity"]["name"] = "Serie B Custom"
+	rep["identity"]["short"] = "Serie B Custom"
+	rep["identity"]["code"] = "SBC"
+	var written := CustomCompetitionStore.write(rep)
+	assert_true(bool(written.get("ok", false)),
+		"the replacement file did not write: %s" % str(written.get("errors", [])))
+	return str(rep["id"])
+
+
+func test_league_picker_groups_nations_tiers_and_custom_links() -> void:
+	var docs := {
+		"rep_z": {"id": "rep_z", "identity": {"name": "Zeta League", "short": "Zeta",
+			"code": "ZTA"}, "link": {"mode": "replace_tier", "replaces": "LL"}},
+		"rep_a": {"id": "rep_a", "identity": {"name": "Alpha League", "short": "Alpha",
+			"code": "ALP"}, "link": {"mode": "replace_tier", "replaces": "LL"}},
+		"att_a": {"id": "att_a", "identity": {"name": "Attached One", "short": "A1",
+			"code": "A1"}, "link": {"mode": "attach_below", "parent": "NL"}},
+		"att_b": {"id": "att_b", "identity": {"name": "Attached Two", "short": "A2",
+			"code": "A2"}, "link": {"mode": "attach_below", "parent": "custom:att_a"}},
+		"stand_b": {"id": "stand_b", "identity": {"name": "beta Sundays", "short": "Beta",
+			"code": "BS"}, "link": {"mode": "standalone"}},
+		"stand_a": {"id": "stand_a", "identity": {"name": "Alpha Sundays", "short": "Alpha",
+			"code": "AS"}, "link": {"mode": "standalone"}},
+		"bad_anchor": {"id": "bad_anchor", "identity": {"name": "Bad Anchor", "short": "Bad",
+			"code": "BAD"}, "link": {"mode": "attach_below", "parent": "ZZ"}},
+	}
+	var groups := LeaguePicker.nations(["LL", "PL", "custom:rep_z", "custom:rep_a",
+		"custom:att_b", "custom:att_a", "custom:stand_b", "custom:stand_a",
+		"custom:bad_anchor", "custom:missing-id", "FAC"], docs)
+	assert_eq(groups.size(), 3, "the picker drew the wrong nation count")
+	var england: Dictionary = groups[0]
+	assert_eq(str(england["nation"]), "England", "England left its authored lead")
+	assert_eq(_labels_of(england["leagues"] as Array),
+		["Premier League", "Attached One", "Attached Two"],
+		"England's tier and custom order drifted")
+	assert_true(england.get("flag") != null, "England lost its flag")
+	var spain: Dictionary = groups[1]
+	assert_eq(str(spain["nation"]), "Spain", "Spain left its authored place")
+	assert_eq(_labels_of(spain["leagues"] as Array),
+		["La Liga", "Alpha League", "Zeta League"], "replacements did not sit at La Liga")
+	var other: Dictionary = groups[2]
+	assert_eq(str(other["nation"]), "Other", "the loose leagues did not trail as Other")
+	assert_null(other.get("flag", "kept"), "the Other heading carried a flag")
+	assert_eq(_labels_of(other["leagues"] as Array),
+		["Alpha Sundays", "Bad Anchor", "beta Sundays", "FA Cup", "missing-id"],
+		"the Other group lost its label order or a league")
+	var total := 0
+	for raw in groups:
+		total += ((raw as Dictionary)["leagues"] as Array).size()
+	assert_eq(total, 11, "the picker silently dropped an eligible league")
+	var fallback_docs := {
+		"one": {"id": "one", "identity": {"name": "  ", "short": "  Short Name ", "code": "ONE"},
+			"link": {"mode": "standalone"}},
+		"two": {"id": "two", "identity": {"name": "", "short": " ", "code": "TWO"},
+			"link": {"mode": "standalone"}},
+		"three": {"id": "three", "identity": {"name": "", "short": "", "code": "  "},
+			"link": {"mode": "standalone"}},
+	}
+	var fallback := LeaguePicker.flat(LeaguePicker.nations(
+		["custom:one", "custom:two", "custom:three"], fallback_docs))
+	assert_eq(_labels_of(fallback), ["Short Name", "three", "TWO"],
+		"the custom league label fallbacks drifted")
+	assert_eq(LeaguePicker.title_case("south korea"), "South Korea", "title case drifted")
+
+
+func test_picker_row_replaces_the_chip_grid_and_respects_single_league() -> void:
+	var screen := _wizard()
+	assert_true(LeaguePlaceDoors.divert(screen))
+	var sheet: LeaguePlaceSheet = screen.sheets.place
+	var view: Dictionary = screen.current_view()
+	var wide := sheet.layout(DESKTOP, view)
+	var picker := _item(wide, "place:picker")
+	assert_false(picker.is_empty(), "the wide placement lost its league picker")
+	assert_eq(str(picker.get("label", "")), "England · Premier League",
+		"the closed picker named another league")
+	assert_true(picker.get("flag", null) != null, "the closed picker lost England's flag")
+	assert_true(bool(picker.get("disabled", false)), "a single-league placement left the picker live")
+	assert_eq((picker["rect"] as Rect2).size.y, FloorSelect.HEIGHT,
+		"the closed picker row grew on desktop")
+	assert_true(_item(wide, "place:list").is_empty(), "the single-league picker opened a list")
+	for raw in wide:
+		assert_false(str((raw as Dictionary).get("id", "")).begins_with("place:league:"),
+			"the old flat league chip grid returned")
+	var search_rect: Rect2 = _item(wide, "place:search")["rect"]
+	var picker_rect: Rect2 = picker["rect"]
+	assert_gte(picker_rect.position.y, search_rect.end.y, "the picker sits above SEARCH CLUBS")
+	var caption_rect := Rect2()
+	for raw in wide:
+		var item: Dictionary = raw
+		if str(item.get("label", "")) == "ACTIVE LEAGUE CLUBS":
+			caption_rect = item["rect"]
+	assert_gte(caption_rect.position.y, picker_rect.end.y,
+		"ACTIVE LEAGUE CLUBS sits above the picker row")
+	screen.click("place:picker")
+	assert_false(sheet.picker_open, "a single-league picker opened")
+	view = screen.current_view()
+	view["touch"] = true
+	view["tab"] = "league"
+	var phone := sheet.layout(PHONE, view)
+	var touch_picker := _item(phone, "place:picker")
+	assert_eq((touch_picker["rect"] as Rect2).size.y, 44.0,
+		"the touch picker row fell under a finger")
+	assert_false(_item(phone, "place:search").is_empty(), "the narrow league tab lost SEARCH CLUBS")
+	assert_eq(str(view["league"]), "PL", "the single-league view drifted")
+
+
+func test_picker_caps_entries_headings_and_touch_sizes() -> void:
+	var screen := _wizard("", ["L1", "LL2", "BL", "SA"])
+	assert_true(LeaguePlaceDoors.divert(screen))
+	var sheet: LeaguePlaceSheet = screen.sheets.place
+	var view: Dictionary = screen.current_view()
+	assert_eq(_nation_names(view), ["England", "Spain", "Germany", "Italy"],
+		"the picker nations left their authored order")
+	var eng: Dictionary = (view["nations"] as Array)[0]
+	assert_eq(_labels_of(eng["leagues"] as Array), ["Premier League", "Championship",
+		"League One"], "England's active tiers landed out of order")
+	assert_eq(str(view["league"]), "PL", "the picker did not default to the top tier")
+	view["picker_open"] = true
+	var desk := sheet.layout(DESKTOP, view)
+	var desk_list := _item(desk, "place:list")
+	assert_false(desk_list.is_empty(), "the open picker drew no list")
+	assert_eq(int(desk_list.get("visible_cap", 0)), 10, "the desktop picker lost its cap")
+	var entries: Array = desk_list["entries"]
+	assert_true(bool((entries[0] as Dictionary).get("heading", false)),
+		"the first picker row was not a nation heading")
+	assert_eq(str((entries[0] as Dictionary)["label"]), "England",
+		"the first heading named another nation")
+	assert_true((entries[0] as Dictionary).get("flag", null) != null,
+		"the nation heading lost its flag")
+	assert_eq(float((entries[1] as Dictionary).get("indent", 0.0)), 14.0,
+		"the league rows lost their indent")
+	var touch_view: Dictionary = view.duplicate()
+	touch_view["touch"] = true
+	touch_view["tab"] = "league"
+	var tall := sheet.layout(Vector2(1000, 1200), touch_view)
+	assert_eq(int(_item(tall, "place:list").get("visible_cap", 0)), 7,
+		"the touch picker lost its cap")
+	var short := sheet.layout(PHONE, touch_view)
+	var short_cap := int(_item(short, "place:list").get("visible_cap", 0))
+	assert_true(short_cap >= 1 and short_cap <= 7,
+		"the short touch picker ignored the room below its anchor")
+	screen.click("place:picker")
+	assert_true(sheet.picker_open, "the multi-league picker did not open")
+	var list: FloorList = sheet.strip.pick_list()
+	assert_not_null(list, "the open picker drew no floor list")
+	var rows: Array = list.items()
+	assert_true(bool(rows[0].get("heading", false)), "the list lost its nation heading")
+	assert_eq(str(rows[0]["label"]), "England", "the list heading named another nation")
+	assert_false(list.is_selectable(0), "a nation heading was selectable")
+	assert_false(list.pick(0), "the list picked a nation heading")
+	assert_true(list.max_scroll() > 0.0, "a long picker list did not overflow")
+	var bar := list.get_node("ScrollBar") as ColorRect
+	assert_true(bar.visible, "an overflowing picker hid its scroll indicator")
+	var before: float = list.scroll
+	screen.scroll_by(80.0)
+	assert_gt(list.scroll, before, "scrolling the open picker did not move its list")
+	screen.click("place:league:SA")
+	screen.click("place:picker")
+	list = sheet.strip.pick_list()
+	assert_not_null(list, "the reopened picker drew no list")
+	var labels: Array = []
+	for raw in list.items():
+		labels.append(str((raw as Dictionary)["label"]))
+	assert_true(labels.has("Italy"), "opening did not scroll Italy into view")
+	assert_true(labels.has("Serie A"), "opening did not scroll the selected league into view")
+
+
+func test_picker_keyboard_pointer_and_dismissal() -> void:
+	var screen := _wizard("", ["L1", "LL2", "BL", "SA"])
+	assert_true(LeaguePlaceDoors.divert(screen))
+	var sheet: LeaguePlaceSheet = screen.sheets.place
+	screen.click("place:picker")
+	assert_true(sheet.picker_open, "the picker did not open")
+	var list: FloorList = sheet.strip.pick_list()
+	assert_not_null(list, "the open picker drew no floor list")
+	assert_eq(list.option_at(list.mark), "PL", "the picker did not start on the default league")
+	screen.key(KEY_DOWN)
+	list = sheet.strip.pick_list()
+	assert_eq(list.option_at(list.mark), "CH", "Down did not step to the next league")
+	assert_eq(str(screen.current_view()["league"]), "PL",
+		"moving the highlight changed the selected league")
+	screen.text_key(KEY_S, 115)
+	list = sheet.strip.pick_list()
+	assert_eq(list.option_at(list.mark), "L1", "S did not step down")
+	assert_eq(sheet.query, "", "S typed into SEARCH CLUBS")
+	screen.text_key(KEY_W, 119)
+	list = sheet.strip.pick_list()
+	assert_eq(list.option_at(list.mark), "CH", "W did not step up")
+	screen.key(KEY_HOME)
+	list = sheet.strip.pick_list()
+	assert_eq(list.option_at(list.mark), "PL", "Home did not jump to the first league")
+	screen.key(KEY_END)
+	list = sheet.strip.pick_list()
+	var last_id: String = list.option_at(list.mark)
+	assert_eq(last_id, "SA", "End did not jump to the last league")
+	screen.key(KEY_SPACE)
+	assert_false(sheet.picker_open, "Space kept the picker open")
+	assert_eq(str(screen.current_view()["league"]), last_id,
+		"Space did not select the highlighted league")
+	screen.click("place:picker")
+	screen.key(KEY_HOME)
+	screen.key(KEY_ENTER)
+	assert_false(sheet.picker_open, "Enter kept the picker open")
+	assert_eq(str(screen.current_view()["league"]), "PL",
+		"Enter did not select the highlighted league")
+	screen.click("place:picker")
+	screen.refresh()
+	list = sheet.strip.pick_list()
+	var heading_rect: Rect2 = (list.items()[0] as Dictionary)["rect"]
+	var heading_hit: String = screen.button_at(heading_rect.get_center())
+	assert_eq(heading_hit, "", "a nation heading became a door")
+	screen.click(heading_hit)
+	assert_true(sheet.picker_open, "clicking a nation heading closed the picker")
+	var row_rect := Rect2()
+	for raw in list.items():
+		var row: Dictionary = raw
+		if str(list.option_at(int(row["index"]))) == "LL":
+			row_rect = row["rect"]
+			break
+	assert_true(row_rect.size.x > 0.0, "the open list drew no La Liga row")
+	var row_hit: String = screen.button_at(row_rect.get_center())
+	assert_eq(row_hit, "place:league:LL", "the open row did not hit its league")
+	screen.click(row_hit)
+	assert_false(sheet.picker_open, "picking a league kept the picker open")
+	var view: Dictionary = screen.current_view()
+	assert_eq(str(view["league"]), "LL", "picking a league did not select it")
+	assert_false((view["picks"] as Array).is_empty(), "picking a league drew no clubs")
+	screen.click("place:picker")
+	assert_true(sheet.picker_open, "the picker did not reopen")
+	screen.click("place:picker")
+	assert_false(sheet.picker_open, "tapping the picker row again kept it open")
+	var a := str(club_a["id"])
+	screen.click("place:pick:" + a)
+	screen.click("place:swap:" + SLOT)
+	assert_eq(_placed(screen).size(), 1, "the swap was not recorded")
+	screen.click("place:picker")
+	screen.key(KEY_ESCAPE)
+	assert_false(sheet.picker_open, "Esc kept the picker open")
+	assert_eq(screen.mode, "place", "the first Esc left Place custom clubs")
+	assert_eq(_placed(screen).size(), 1, "the first Esc cleared swaps")
+	screen.click("place:picker")
+	screen.key(KEY_BACKSPACE)
+	assert_false(sheet.picker_open, "Backspace kept the picker open")
+	assert_eq(screen.mode, "place", "Backspace left Place custom clubs")
+	screen.click("place:picker")
+	screen.refresh()
+	list = sheet.strip.pick_list()
+	var outside := Vector2(list.position.x - 20.0, list.position.y + 10.0)
+	assert_eq(screen.button_at(outside), "place:picker:close",
+		"an outside press did not dismiss the picker")
+	screen.click(screen.button_at(outside))
+	assert_false(sheet.picker_open, "an outside press kept the picker open")
+	assert_eq(str(screen.current_view()["league"]), "LL",
+		"an outside press changed the selected league")
+	screen.key(KEY_ESCAPE)
+	LeagueBusy.run_to_end(screen)
+	assert_eq(screen.mode, screen.MODE_WIZARD, "the second Esc did not leave placement")
+
+
+func test_picker_search_finance_and_action_hooks_close_the_popover() -> void:
+	var screen := _wizard("", ["L1", "LL2", "BL", "SA"])
+	assert_true(LeaguePlaceDoors.divert(screen))
+	var sheet: LeaguePlaceSheet = screen.sheets.place
+	screen.click("place:picker")
+	assert_true(sheet.picker_open, "the picker did not open")
+	screen.text_key(0, 99)
+	assert_false(sheet.picker_open, "typing kept the picker open")
+	assert_eq(sheet.query, "c", "typing did not reach SEARCH CLUBS")
+	var view: Dictionary = screen.current_view()
+	var items: Array = sheet.layout(DESKTOP, view)
+	assert_true(_item(items, "place:picker").is_empty(), "search kept the picker row")
+	screen.key(KEY_BACKSPACE)
+	assert_eq(sheet.query, "", "backspace did not clear the search")
+	view = screen.current_view()
+	items = sheet.layout(DESKTOP, view)
+	var restored := _item(items, "place:picker")
+	assert_false(restored.is_empty(), "clearing search did not restore the picker")
+	assert_false(bool(restored.get("open", false)), "clearing search reopened the picker")
+	assert_eq(str(view["league"]), "PL", "search changed the selected league")
+	screen.text_key(0, 99)
+	screen.click("place:picker")
+	assert_false(sheet.picker_open, "the picker opened while searching")
+	screen.key(KEY_BACKSPACE)
+	var a := str(club_a["id"])
+	screen.click("place:pick:" + a)
+	screen.click("place:swap:" + SLOT)
+	screen.click("place:fin:" + SLOT)
+	screen.click("place:ov:%s:cash" % SLOT)
+	assert_eq(sheet.focus_override, "cash", "the override field did not focus")
+	var hidden := {"n": 0}
+	SoftKeyboard.on_hide = func() -> void:
+		hidden["n"] = int(hidden["n"]) + 1
+	screen.click("place:picker")
+	assert_true(sheet.picker_open, "the picker did not open over a finance panel")
+	assert_eq(sheet.focus_override, "", "opening the picker kept the focused override")
+	assert_gte(int(hidden["n"]), 1, "opening the picker did not hide the soft keyboard")
+	assert_true(sheet.expanded == SLOT, "opening the picker collapsed the finance panel")
+	SoftKeyboard.on_hide = Callable()
+	screen.click("place:fin:" + SLOT)
+	assert_false(sheet.picker_open, "expanding finance kept the picker open")
+	assert_eq(sheet.expanded, "", "FINANCES did not collapse")
+	screen.click("place:picker")
+	screen.click("place:ov:%s:revenue_base" % SLOT)
+	assert_false(sheet.picker_open, "focusing a finance field kept the picker open")
+	assert_eq(sheet.focus_override, "revenue_base", "the override field did not focus")
+	assert_true(sheet.expanded == SLOT, "focusing a finance field closed the panel")
+	screen.click("place:picker")
+	screen.click("place:reset:" + SLOT)
+	assert_false(sheet.picker_open, "resetting finance kept the picker open")
+	assert_eq(sheet.focus_override, "", "RESET kept the focused override")
+	screen.click("place:picker")
+	screen.click("place:done:" + SLOT)
+	assert_false(sheet.picker_open, "finishing finance kept the picker open")
+	assert_eq(sheet.expanded, "", "DONE kept the finance panel expanded")
+	screen.click("place:picker")
+	screen.click("place:tab:customs")
+	assert_false(sheet.picker_open, "switching tabs kept the picker open")
+	assert_eq(sheet.tab, "customs", "the tab did not switch")
+	screen.click("place:tab:league")
+	assert_eq(sheet.tab, "league", "the tab did not return to league")
+	screen.click("place:picker")
+	screen.click("place:pick:" + a)
+	assert_false(sheet.picker_open, "picking a custom club kept the picker open")
+	screen.click("place:picker")
+	screen.click("place:swap:" + OTHER)
+	assert_false(sheet.picker_open, "swapping kept the picker open")
+	screen.click("place:picker")
+	screen.click("place:undo:" + OTHER)
+	assert_false(sheet.picker_open, "undoing kept the picker open")
+	screen.click("place:picker")
+	assert_true(sheet.picker_open, "the picker did not reopen before leaving")
+	LeaguePlaceDoors.leave(screen)
+	assert_false(sheet.picker_open, "leaving kept the picker open")
+	sheet.picker_open = true
+	assert_true(LeaguePlaceDoors.divert(screen), "placement did not reopen")
+	assert_false(sheet.picker_open, "entering Place custom clubs started with the picker open")
+
+
+func test_placement_custom_leagues_group_by_anchor_and_standalone_trails_other() -> void:
+	var standalone_id := _write_standalone_doc()
+	var replace_id := _write_replace_doc()
+	var example: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(
+		"res://data/custom_competition_example.json"))
+	var written := CustomCompetitionStore.write(example)
+	assert_true(bool(written.get("ok", false)),
+		"the example competition did not write: %s" % str(written.get("errors", [])))
+	var example_id := str(example["id"])
+	var screen := _wizard("custom", ["PL"], [standalone_id, example_id, replace_id])
+	assert_true(LeaguePlaceDoors.divert(screen), "placement did not list the custom leagues")
+	var sheet: LeaguePlaceSheet = screen.sheets.place
+	var view: Dictionary = screen.current_view()
+	assert_eq(_nation_names(view), ["England", "Italy", "Other"],
+		"custom leagues landed under the wrong nations")
+	var nations: Array = view["nations"]
+	var england: Dictionary = nations[0]
+	assert_eq(_labels_of(england["leagues"] as Array), ["Premier League", "Championship",
+		"League One", "League Two", "National League", "Border League"],
+		"the attached league did not trail England's seeded tiers")
+	assert_true(england.get("flag") != null, "England lost its flag")
+	var italy: Dictionary = nations[1]
+	assert_eq(_labels_of(italy["leagues"] as Array), ["Serie A", "Serie B Custom"],
+		"the replacement league did not sit at its replaced tier")
+	var other: Dictionary = nations[2]
+	assert_eq(_labels_of(other["leagues"] as Array), ["My Sunday League"],
+		"the standalone league did not trail as Other")
+	assert_null(other.get("flag", "kept"), "the Other heading carried a flag")
+	assert_eq(str(view["league"]), "PL", "the picker defaulted away from the first league")
+	var closed: Array = sheet.layout(DESKTOP, view)
+	assert_eq(str(_item(closed, "place:picker").get("label", "")), "England · Premier League",
+		"the closed picker lost its nation label")
+	var standalone_ref := CustomCompetitionSchema.ref_for(standalone_id)
+	screen.click("place:league:" + standalone_ref)
+	view = screen.current_view()
+	assert_eq(str(view["league"]), standalone_ref, "the standalone league was not selectable")
+	assert_eq((view["picks"] as Array).size(), 6, "the standalone league listed the wrong clubs")
+	var after: Array = sheet.layout(DESKTOP, view)
+	assert_eq(str(_item(after, "place:picker").get("label", "")),
+		"Other · My Sunday League", "the Other closed label lost its nation")
+	screen.click("place:picker")
+	view = screen.current_view()
+	assert_true(bool(view["picker_open"]), "the picker did not open for the Other group")
+	var list: FloorList = sheet.strip.pick_list()
+	assert_not_null(list, "the Other group opened no list")
+	list.scroll_by(list.max_scroll())
+	var seen: Array = []
+	for raw in list.items():
+		seen.append(str((raw as Dictionary)["label"]))
+	assert_true(seen.has("Other"), "the tail did not paint the Other heading")
+	assert_true(seen.has("My Sunday League"), "the Other group lost its standalone league")

@@ -23,7 +23,7 @@ static func eligible(season: LeagueSeason, competition_id: String) -> Array:
 	for row in season.record.standings.table(competition_id):
 		var club: Dictionary = row
 		var club_id := str(club["club_id"])
-		if PLRepository.shared().club_reserve_of(club_id) != "":
+		if ReserveBTeams.is_filial(club_id):
 			continue
 		out.append({
 			"club_id": club_id, "name": str(club["club_name"]),

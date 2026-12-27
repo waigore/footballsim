@@ -2,9 +2,6 @@ class_name LeagueSetupView
 extends RefCounted
 
 
-const OTHER := "Other"
-
-
 static func build(screen: Object, _state: Dictionary, season: LeagueSeason) -> Dictionary:
 	var touch := bool(screen.touch)
 	var view := {"touch": touch, "query": "", "clubs": [],
@@ -33,15 +30,12 @@ static func build(screen: Object, _state: Dictionary, season: LeagueSeason) -> D
 	view["mask"] = LeagueInterestAlerts.mask_for(save, sheet.alerts) \
 		if sheet.alerts != "" else 0
 	view["categories"] = LeagueInterestAlerts.CATEGORIES
-	var groups := _nations(active_leagues(save))
-	var flat: Array = []
-	for group in groups:
-		for entry in (group as Dictionary)["leagues"]:
-			flat.append(entry)
+	var groups := LeaguePicker.nations(active_leagues(save), LeagueWizardCustom.docs())
+	var flat := LeaguePicker.flat(groups)
 	view["nations"] = groups
 	view["leagues"] = flat
 	var league := sheet.league
-	if not _has_league(flat, league):
+	if LeaguePicker.find(flat, league).is_empty():
 		league = str((flat[0] as Dictionary)["id"]) if not flat.is_empty() else ""
 	view["league"] = league
 	if sheet.query != "":
@@ -61,61 +55,6 @@ static func active_leagues(save: LeagueSave) -> Array:
 		if cid != "" and not out.has(cid):
 			out.append(cid)
 	return out
-
-
-static func _nations(comps: Array) -> Array:
-	var out: Array = []
-	var other: Dictionary = {}
-	var by := {}
-	for raw in comps:
-		var cid := str(raw)
-		var country := LeagueTiers.country_of(cid)
-		var known := country != "" and LeagueRegions.region_id(country) != ""
-		var nation := country if known else OTHER
-		var flag: Texture2D = null
-		if known:
-			flag = EntityLabel.flag(country)
-			if flag == null:
-				flag = EntityLabel.flag(MarketNationalities.code_of(country))
-		var group: Dictionary
-		if by.has(nation):
-			group = by[nation]
-		else:
-			group = {"nation": nation, "flag": flag, "leagues": []}
-			by[nation] = group
-			if known:
-				out.append(group)
-			else:
-				other = group
-		(group["leagues"] as Array).append({"id": cid, "label": _league_label(cid),
-			"nation": nation, "flag": flag})
-	if not other.is_empty():
-		out.append(other)
-	return out
-
-
-static func _league_label(competition_id: String) -> String:
-	var row := PLRepository.shared().competition(competition_id)
-	var name := str(row.get("name", ""))
-	if name != "":
-		return name
-	var short := str(row.get("short_name", competition_id))
-	return _title_case(short)
-
-
-static func _title_case(raw: String) -> String:
-	var words := raw.strip_edges().split(" ", false)
-	var out: Array = []
-	for word in words:
-		out.append(str(word).to_lower().capitalize())
-	return " ".join(PackedStringArray(out))
-
-
-static func _has_league(leagues: Array, competition_id: String) -> bool:
-	for entry in leagues:
-		if str(entry["id"]) == competition_id:
-			return true
-	return false
 
 
 static func _clubs_in(competition_id: String, marked: Array) -> Array:
