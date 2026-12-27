@@ -137,16 +137,32 @@ static func style(draft: CustomClubDraft) -> Array:
 	var second := draft.text_of("tactics/second_formation")
 	var out: Array = [CustomWizardRows.cycle(draft, "tactics/formation", "Formation", shapes,
 			"", false),
+		CustomWizardRows.note(StyleProfileCopy.explain("formation")),
 		CustomWizardRows.cycle(draft, "tactics/second_formation", "Second formation",
-			[""] + shapes, second if second != "" else "None", false)]
+			[""] + shapes, second if second != "" else "None", false),
+		CustomWizardRows.note(StyleProfileCopy.explain("second_formation"))]
+	var active := StyleProfileCopy.preset_match(draft)
 	var options: Array = []
 	for id in CustomClubPresets.ORDER:
 		options.append(CustomWizardRows.option("act:style=" + str(id),
-			CustomClubPresets.label(str(id)), false))
+			CustomClubPresets.label(str(id)), str(id) == active))
 	out.append(CustomWizardRows.segments("Style preset", options))
+	out.append(CustomWizardRows.note(StyleProfileCopy.explain("preset")))
+	var status := StyleProfileCopy.preset_status(draft)
+	var status_row: Dictionary = CustomWizardRows.note(str(status["text"]), status["tone"])
+	status_row["status_id"] = "style_preset"
+	out.append(status_row)
 	for key in CustomClubSchema.STYLE_KEYS:
-		out.append(CustomWizardRows.slider("tactics/" + key, str(key).trim_prefix("style_").capitalize(),
-			float(draft.read("tactics/" + key))))
+		var style_key := str(key)
+		var value := float(draft.read("tactics/" + style_key))
+		var ends: Array = StyleProfileCopy.slider_ends(style_key)
+		out.append(CustomWizardRows.slider("tactics/" + style_key,
+			style_key.trim_prefix("style_").capitalize(), value, 0.0, 1.0,
+			str(ends[0]), str(ends[1]), StyleProfileCopy.tag(style_key, value)))
+		var note: Dictionary = CustomWizardRows.note(
+			StyleProfileCopy.slider_note(style_key, draft))
+		note["note_for"] = "tactics/" + style_key
+		out.append(note)
 	return out
 
 
@@ -185,8 +201,10 @@ static func manager(draft: CustomClubDraft) -> Array:
 		out.append(CustomWizardRows.note(str(line["text"]), line["tone"]))
 	for key in CustomClubSchema.PERSONALITY_KEYS:
 		var ends: Array = ManagerProfileCopy.slider_ends(str(key))
+		var value := float(draft.read("manager/" + key))
 		out.append(CustomWizardRows.slider("manager/" + key, str(key).replace("_", " ").capitalize(),
-			float(draft.read("manager/" + key)), 0.0, 1.0, str(ends[0]), str(ends[1])))
+			value, 0.0, 1.0, str(ends[0]), str(ends[1]),
+			ManagerProfileCopy.tag(str(key), value)))
 		out.append(CustomWizardRows.note(ManagerProfileCopy.slider_note(str(key), manager)))
 	out.append(CustomWizardRows.text(draft, "manager/trait", "Trait"))
 	out.append(CustomWizardRows.note(ManagerProfileCopy.explain("trait")))

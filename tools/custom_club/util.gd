@@ -1,8 +1,51 @@
 extends RefCounted
 
-const DEFAULT_DRAFT := "user://custom_club_drafts/draft.json"
+const DRAFTS_DIR := "user://custom_club_drafts"
+const TOP_KEYS := ["format", "version", "id", "identity", "colours", "stadium", "stature",
+	"tactics", "manager", "academy", "squad_seed", "players"]
 const TRUE_WORDS := ["1", "true", "yes", "on"]
 const FALSE_WORDS := ["0", "false", "no", "off"]
+
+
+static func reply(verb: String, ok: bool, fields: Dictionary = {}, errors: Array = [],
+		warnings: Array = [], code: int = -1) -> Dictionary:
+	var result := {"ok": ok, "verb": verb, "errors": errors.duplicate(),
+		"warnings": warnings.duplicate()}
+	for key in fields:
+		result[key] = fields[key]
+	var exit_code := code
+	if exit_code < 0:
+		exit_code = 0 if ok else 1
+	return {"result": result, "exit": exit_code}
+
+
+static func fail(verb: String, message: String, code: int = 1, fields: Dictionary = {},
+		warnings: Array = []) -> Dictionary:
+	return reply(verb, false, fields, [message], warnings, code)
+
+
+static func globalize(path: String) -> String:
+	return ProjectSettings.globalize_path(path)
+
+
+static func normalize_draft(raw: String) -> String:
+	var text := raw.strip_edges()
+	if text == "":
+		return ""
+	if text.begins_with("user://") or text.begins_with("res://") or text.begins_with("/"):
+		return text
+	return DRAFTS_DIR.path_join(text)
+
+
+static func normalize_output(raw: String, id: String) -> String:
+	var path := raw.strip_edges()
+	if path == "":
+		return ""
+	if path.ends_with("/") or DirAccess.dir_exists_absolute(globalize(path)):
+		return path.path_join("%s.json" % id)
+	if path.begins_with("user://") or path.begins_with("res://") or path.begins_with("/"):
+		return path
+	return DRAFTS_DIR.path_join(path)
 
 
 static func option(options: Dictionary, key: String, fallback: String = "") -> String:
@@ -41,18 +84,9 @@ static func flag(options: Dictionary, key: String) -> bool:
 		if items.is_empty():
 			return false
 		raw = items[items.size() - 1]
+	if raw is bool:
+		return bool(raw)
 	return str(raw).strip_edges().to_lower() in TRUE_WORDS
-
-
-static func bool_option(options: Dictionary, key: String, fallback: bool) -> Dictionary:
-	if not options.has(key):
-		return {"ok": true, "value": fallback, "error": ""}
-	var text := option(options, key).strip_edges().to_lower()
-	if text == "" or text in TRUE_WORDS:
-		return {"ok": true, "value": true, "error": ""}
-	if text in FALSE_WORDS:
-		return {"ok": true, "value": false, "error": ""}
-	return {"ok": false, "value": fallback, "error": "--%s must be true or false" % key}
 
 
 static func int_option(options: Dictionary, key: String, fallback: int) -> Dictionary:
@@ -63,26 +97,6 @@ static func int_option(options: Dictionary, key: String, fallback: int) -> Dicti
 		return {"ok": false, "value": fallback,
 			"error": "--%s must be a whole number (got '%s')" % [key, text]}
 	return {"ok": true, "value": int(text), "error": ""}
-
-
-static func draft_path(options: Dictionary) -> String:
-	var raw := option(options, "draft", "").strip_edges()
-	if raw == "":
-		return DEFAULT_DRAFT
-	if raw.begins_with("user://") or raw.begins_with("res://") or raw.begins_with("/"):
-		return raw
-	return "user://custom_club_drafts".path_join(raw)
-
-
-static func output_path(raw: String, id: String) -> String:
-	var path := raw.strip_edges()
-	if path == "":
-		return ""
-	if path.ends_with("/") or DirAccess.dir_exists_absolute(ProjectSettings.globalize_path(path)):
-		return path.path_join("%s.json" % id)
-	if path.begins_with("user://") or path.begins_with("res://") or path.begins_with("/"):
-		return path
-	return "user://custom_club_drafts".path_join(path)
 
 
 static func read_json(path: String) -> Dictionary:
@@ -101,75 +115,118 @@ static func read_json(path: String) -> Dictionary:
 	return {"ok": true, "error": "", "data": json.data}
 
 
-static func write_json(path: String, data: Dictionary) -> Dictionary:
+static func load_draft(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		return {"ok": false, "error": "draft file not found: %s" % path, "code": 3,
+			"club": {}}
+	var loaded := read_json(path)
+	if not bool(loaded["ok"]):
+		return {"ok": false, "error": str(loaded["error"]), "code": 1, "club": {}}
+	return {"ok": true, "error": "", "code": 0, "club": loaded["data"]}
+
+
+static func draft_arg(options: Dictionary, verb: String) -> Dictionary:
+	if not options.has("draft") or option(options, "draft", "").strip_edges() == "":
+		return {"ok": false, "outcome": fail(verb, "--draft <path> is required", 2)}
+	var path := normalize_draft(option(options, "draft", ""))
+	return {"ok": true, "path": path, "outcome": {}}
+
+
+static func write_draft(path: String, club: Dictionary) -> String:
 	var folder := path.get_base_dir()
-	var problem := CustomClubStore.atomic_write(folder, path,
-		JSON.stringify(CustomClubSchema.canonical(data), "  ", true))
-	if problem != "":
-		return {"ok": false, "error": problem}
-	return {"ok": true, "error": ""}
+	if folder == "":
+		folder = DRAFTS_DIR
+	return CustomClubStore.atomic_write(folder, path,
+		JSON.stringify(CustomClubSchema.canonical(club), "  ", true))
 
 
-static func parse_value(raw: String) -> Dictionary:
+static func delete_file(path: String) -> bool:
+	if not FileAccess.file_exists(path):
+		return true
+	return DirAccess.remove_absolute(globalize(path)) == OK
+
+
+static func summary(club: Dictionary, valid: Variant = null) -> Dictionary:
+	var identity: Dictionary = club.get("identity", {}) \
+		if club.get("identity") is Dictionary else {}
+	var stadium: Dictionary = club.get("stadium", {}) \
+		if club.get("stadium") is Dictionary else {}
+	var tactics: Dictionary = club.get("tactics", {}) \
+		if club.get("tactics") is Dictionary else {}
+	var players: Array = club.get("players", []) if club.get("players") is Array else []
+	var stature := str(club.get("stature", ""))
+	var ok := false
+	if valid == null:
+		ok = bool(CustomClubSchema.validate(club, str(club.get("id", "")))["ok"])
+	else:
+		ok = bool(valid)
+	var capacity := 0
+	if CustomClubSchema.whole(stadium.get("capacity")):
+		capacity = int(stadium["capacity"])
+	var seed_value := 0
+	if CustomClubSchema.whole(club.get("squad_seed")):
+		seed_value = int(club["squad_seed"])
+	return {
+		"id": str(club.get("id", "")),
+		"name": str(identity.get("name", "")),
+		"abbr": str(identity.get("abbr", "")),
+		"nation": str(identity.get("nation", "")),
+		"stature": stature,
+		"stature_label": CustomClubStature.label(stature),
+		"stadium": str(stadium.get("name", "")),
+		"capacity": capacity,
+		"formation": str(tactics.get("formation", "")),
+		"squad_size": players.size(),
+		"keepers": CustomClubPlayers.keeper_count(club),
+		"average_ovr": CustomClubPlayers.average_ovr(club),
+		"squad_seed": seed_value,
+		"valid": ok,
+	}
+
+
+static func club_summary(club: Dictionary) -> Dictionary:
+	return summary(club)
+
+
+static func players_list(club: Dictionary) -> Array:
+	var out: Array = []
+	var players: Array = club.get("players", []) if club.get("players") is Array else []
+	for i in range(players.size()):
+		if not players[i] is Dictionary:
+			continue
+		var row: Dictionary = players[i]
+		out.append({
+			"index": i,
+			"id": str(row.get("id", "")),
+			"name": str(row.get("name", "")),
+			"number": int(row.get("number", 0)) if CustomClubSchema.whole(row.get("number")) else 0,
+			"role": str(row.get("role", "")),
+			"age": int(row.get("age", 0)) if CustomClubSchema.whole(row.get("age")) else 0,
+			"ovr": int(row.get("ovr", 0)) if CustomClubSchema.whole(row.get("ovr")) else 0,
+		})
+	return out
+
+
+static func parse_json_object(raw: String) -> Dictionary:
 	var text := raw.strip_edges()
 	if text == "":
-		return {"ok": true, "value": ""}
-	if text.begins_with("\"") or text.begins_with("{") or text.begins_with("["):
-		var json := JSON.new()
-		if json.parse(text) != OK:
-			return {"ok": false, "error": "not valid JSON: %s" % raw, "value": null}
-		return {"ok": true, "error": "", "value": json.data}
-	var lower := text.to_lower()
-	if lower == "true":
-		return {"ok": true, "error": "", "value": true}
-	if lower == "false":
-		return {"ok": true, "error": "", "value": false}
-	if text.is_valid_int():
-		return {"ok": true, "error": "", "value": int(text)}
-	if text.is_valid_float():
-		return {"ok": true, "error": "", "value": float(text)}
-	return {"ok": true, "error": "", "value": text}
-
-
-static func write_field(club: Dictionary, path: String, value: Variant) -> bool:
-	var parts := path.split("/", false)
-	if parts.is_empty():
-		return false
-	var node: Variant = club
-	for i in range(parts.size() - 1):
-		var part := str(parts[i])
-		if node is Dictionary:
-			var block: Dictionary = node
-			if not block.has(part):
-				return false
-			node = block[part]
-		elif node is Array and part.is_valid_int():
-			var list: Array = node
-			var index := int(part)
-			if index < 0 or index >= list.size():
-				return false
-			node = list[index]
-		else:
-			return false
-	var last := str(parts[parts.size() - 1])
-	if node is Dictionary:
-		(node as Dictionary)[last] = value
-		return true
-	if node is Array and last.is_valid_int():
-		var list2: Array = node
-		var index2 := int(last)
-		if index2 < 0 or index2 >= list2.size():
-			return false
-		list2[index2] = value
-		return true
-	return false
+		return {"ok": false, "error": "JSON argument is empty", "value": {}}
+	var json := JSON.new()
+	if json.parse(text) != OK:
+		return {"ok": false, "error": "not valid JSON: %s" % json.get_error_message(),
+			"value": {}}
+	if not json.data is Dictionary:
+		return {"ok": false, "error": "JSON argument must be an object", "value": {}}
+	return {"ok": true, "error": "", "value": json.data}
 
 
 static func deep_merge(base: Dictionary, patch: Dictionary) -> void:
 	for key in patch:
 		var name := str(key)
 		var value: Variant = patch[key]
-		if value is Dictionary and base.get(name) is Dictionary:
+		if value == null:
+			base.erase(name)
+		elif value is Dictionary and base.get(name) is Dictionary:
 			deep_merge(base[name], value)
 		elif value is Dictionary or value is Array:
 			base[name] = value.duplicate(true)
@@ -177,152 +234,124 @@ static func deep_merge(base: Dictionary, patch: Dictionary) -> void:
 			base[name] = value
 
 
-static func guess_role_group(role: String) -> String:
-	return MarketNeeds.group_of(role)
+static func _dotted_lookup(node: Variant, parts: Array, last_index: int, create_last: bool) -> Dictionary:
+	var current: Variant = node
+	for i in range(last_index):
+		var part := str(parts[i])
+		if current is Dictionary:
+			var block: Dictionary = current
+			if i == last_index - 1 and create_last and not block.has(part):
+				return {"ok": true, "parent": current, "key": part, "existing": null}
+			if not block.has(part):
+				return {"ok": false, "error": "unknown path segment '%s'" % part}
+			current = block[part]
+		elif current is Array:
+			if not part.is_valid_int():
+				return {"ok": false, "error": "array index '%s' is not a number" % part}
+			var list: Array = current
+			var index := int(part)
+			if index < 0 or index >= list.size():
+				return {"ok": false, "error": "array index %d is out of range" % index}
+			current = list[index]
+		else:
+			return {"ok": false, "error": "path segment '%s' is not reachable" % part}
+	var leaf := str(parts[last_index])
+	if current is Dictionary:
+		var parent: Dictionary = current
+		return {"ok": true, "parent": current, "key": leaf,
+			"existing": parent.get(leaf, null)}
+	if current is Array:
+		if not leaf.is_valid_int():
+			return {"ok": false, "error": "array index '%s' is not a number" % leaf}
+		var list2: Array = current
+		var index2 := int(leaf)
+		if index2 < 0 or index2 >= list2.size():
+			return {"ok": false, "error": "array index %d is out of range" % index2}
+		return {"ok": true, "parent": current, "key": index2, "existing": list2[index2]}
+	return {"ok": false, "error": "path '%s' is not reachable" % ".".join(parts)}
 
 
-static func club_summary(club: Dictionary) -> Dictionary:
-	var identity: Dictionary = club.get("identity", {}) \
-		if club.get("identity") is Dictionary else {}
-	var stadium: Dictionary = club.get("stadium", {}) \
-		if club.get("stadium") is Dictionary else {}
-	var tactics: Dictionary = club.get("tactics", {}) \
-		if club.get("tactics") is Dictionary else {}
-	var manager: Dictionary = club.get("manager", {}) \
-		if club.get("manager") is Dictionary else {}
-	var colours: Dictionary = club.get("colours", {}) \
-		if club.get("colours") is Dictionary else {}
-	var players: Array = club.get("players", []) if club.get("players") is Array else []
-	var stature := str(club.get("stature", ""))
-	var ages: Array = []
-	for raw in players:
-		if raw is Dictionary and (raw as Dictionary).get("age") != null:
-			ages.append(int((raw as Dictionary).get("age", 0)))
-	var average_age := 0.0
-	if not ages.is_empty():
-		var total := 0
-		for age in ages:
-			total += int(age)
-		average_age = float(total) / float(ages.size())
-	return {
-		"id": str(club.get("id", "")),
-		"format": str(club.get("format", "")),
-		"version": int(club.get("version", 0)) if CustomClubSchema.whole(club.get("version")) else 0,
-		"name": str(identity.get("name", "")),
-		"short": str(identity.get("short", "")),
-		"abbr": str(identity.get("abbr", "")),
-		"nickname": str(identity.get("nickname", "")),
-		"city": str(identity.get("city", "")),
-		"nation": str(identity.get("nation", "")),
-		"nation_label": MarketNationalities.label(str(identity.get("nation", ""))),
-		"stature": stature,
-		"stature_label": CustomClubStature.label(stature),
-		"stadium": {"name": str(stadium.get("name", "")),
-			"capacity": int(stadium.get("capacity", 0))},
-		"formation": str(tactics.get("formation", "")),
-		"second_formation": str(tactics.get("second_formation", "")),
-		"manager": {"name": str(manager.get("name", "")),
-			"nation": str(manager.get("nation", "")),
-			"mentality": str(manager.get("mentality", "")),
-			"trait": str(manager.get("trait", ""))},
-		"colours": {"primary": str(colours.get("primary", "")),
-			"shorts": str(colours.get("shorts", "")),
-			"gk": str(colours.get("gk", "")),
-			"pattern": str(colours.get("pattern", ""))},
-		"squad_seed": int(club.get("squad_seed", 0)) if CustomClubSchema.whole(club.get(
-			"squad_seed")) else 0,
-		"squad": {
-			"count": players.size(),
-			"keepers": CustomClubPlayers.keeper_count(club),
-			"average_ovr": CustomClubPlayers.average_ovr(club),
-			"average_age": snappedf(average_age, 0.1),
-		},
-	}
+static func set_dotted(club: Dictionary, path: String, raw: String) -> Dictionary:
+	var parts := path.split(".", false)
+	if parts.is_empty() or not TOP_KEYS.has(str(parts[0])):
+		return {"ok": false, "error": "unknown or invalid path '%s'" % path, "code": 2}
+	var found := _dotted_lookup(club, parts, parts.size() - 1, true)
+	if not bool(found.get("ok", false)):
+		return {"ok": false, "error": "invalid --set path '%s': %s" % [path,
+			str(found.get("error", ""))], "code": 2}
+	var existing: Variant = found["existing"]
+	var coerced := _coerce_value(existing, raw)
+	if not bool(coerced.get("ok", false)):
+		return {"ok": false, "error": "invalid --set value for '%s': %s" % [path,
+			str(coerced.get("error", ""))], "code": 2}
+	var parent: Variant = found["parent"]
+	var key: Variant = found["key"]
+	if parent is Dictionary:
+		(parent as Dictionary)[str(key)] = coerced["value"]
+	else:
+		(parent as Array)[int(key)] = coerced["value"]
+	return {"ok": true, "error": "", "value": coerced["value"]}
 
 
-static func player_summary(index: int, row: Dictionary) -> Dictionary:
-	var extras: Dictionary = row.get("extras", {}) if row.get("extras") is Dictionary else {}
-	var out := {
-		"index": index,
-		"id": str(row.get("id", "")),
-		"name": str(row.get("name", "")),
-		"number": int(row.get("number", 0)) if CustomClubSchema.whole(row.get("number")) else 0,
-		"role": str(row.get("role", "")),
-		"pos": str(row.get("pos", "")),
-		"age": int(row.get("age", 0)) if CustomClubSchema.whole(row.get("age")) else 0,
-		"nationality": str(row.get("nationality", "")),
-		"height": int(row.get("height", 0)) if CustomClubSchema.whole(row.get("height")) else 0,
-		"ovr": int(row.get("ovr", 0)) if CustomClubSchema.whole(row.get("ovr")) else 0,
-		"date_of_birth": str(row.get("date_of_birth", "")),
-	}
-	if extras.get("potential") != null and CustomClubSchema.whole(extras["potential"]):
-		out["potential"] = int(extras["potential"])
-	if row.get("subs") is Dictionary:
-		out["sub_stat_count"] = (row["subs"] as Dictionary).size()
-	return out
+static func _coerce_value(existing: Variant, raw: String) -> Dictionary:
+	var text := raw.strip_edges()
+	if existing is bool:
+		var lower := text.to_lower()
+		if lower in TRUE_WORDS:
+			return {"ok": true, "value": true, "error": ""}
+		if lower in FALSE_WORDS:
+			return {"ok": true, "value": false, "error": ""}
+		return {"ok": false, "value": null, "error": "expected a true/false value"}
+	if existing is int:
+		if text.is_valid_int():
+			return {"ok": true, "value": int(text), "error": ""}
+		return {"ok": false, "value": null, "error": "expected a whole number"}
+	if existing is float:
+		if text.is_valid_float():
+			return {"ok": true, "value": float(text), "error": ""}
+		return {"ok": false, "value": null, "error": "expected a number"}
+	var wants_json := text.begins_with("{") or text.begins_with("[") or text.begins_with("\"") \
+		or text == "true" or text == "false" or text == "null"
+	if wants_json:
+		var json := JSON.new()
+		if json.parse(text) != OK:
+			return {"ok": false, "value": null, "error": "not valid JSON"}
+		return {"ok": true, "value": json.data, "error": ""}
+	return {"ok": true, "value": raw, "error": ""}
 
 
-static func players_summary(players: Array) -> Array:
-	var out: Array = []
-	for i in range(players.size()):
-		if players[i] is Dictionary:
-			out.append(player_summary(i, players[i]))
-	return out
+static func role_ok(role: String) -> bool:
+	return Formations.CANONICAL_ROLES.has(role)
 
 
-static func squad_summary(players: Array) -> Dictionary:
-	var groups := {"GK": 0, "DEF": 0, "MID": 0, "ATT": 0}
-	var ages: Array = []
-	var ovrs: Array = []
-	for raw in players:
-		if not raw is Dictionary:
-			continue
-		var row: Dictionary = raw
-		var role := str(row.get("role", ""))
-		var group := guess_role_group(role)
-		if groups.has(group):
-			groups[group] = int(groups[group]) + 1
-		if row.get("age") != null and CustomClubSchema.whole(row.get("age")):
-			ages.append(int(row["age"]))
-		if row.get("ovr") != null and CustomClubSchema.whole(row.get("ovr")):
-			ovrs.append(int(row["ovr"]))
-	return {"count": players.size(), "keepers": int(groups["GK"]), "groups": groups,
-		"average_ovr": _average(ovrs), "min_ovr": _minimum(ovrs), "max_ovr": _maximum(ovrs),
-		"average_age": snappedf(_average_float(ages), 0.1),
-		"min_age": _minimum(ages), "max_age": _maximum(ages)}
+static func player_subs(raw: String) -> Dictionary:
+	var parsed := parse_json_object(raw)
+	if not bool(parsed["ok"]):
+		return {"ok": false, "code": 2, "error": str(parsed["error"]), "value": {}}
+	var allowed := {}
+	for key in FCRatings.sub_stat_keys():
+		allowed[str(key)] = true
+	var clean := {}
+	for raw_key in (parsed["value"] as Dictionary):
+		var key := str(raw_key)
+		if not allowed.has(key):
+			return {"ok": false, "code": 1, "error": "unknown sub-stat '%s'" % key,
+				"value": {}}
+		var value: Variant = (parsed["value"] as Dictionary)[raw_key]
+		if not CustomClubSchema.whole_in(value, 1, 99):
+			return {"ok": false, "code": 1,
+				"error": "sub-stat '%s' must be a whole number 1 to 99" % key, "value": {}}
+		clean[key] = int(value)
+	return {"ok": true, "code": 0, "error": "", "value": clean}
 
 
-static func _average(values: Array) -> int:
-	if values.is_empty():
-		return 0
-	var total := 0
-	for value in values:
-		total += int(value)
-	return int(round(float(total) / float(values.size())))
-
-
-static func _average_float(values: Array) -> float:
-	if values.is_empty():
-		return 0.0
-	var total := 0.0
-	for value in values:
-		total += float(value)
-	return total / float(values.size())
-
-
-static func _minimum(values: Array) -> int:
-	if values.is_empty():
-		return 0
-	var best := int(values[0])
-	for value in values:
-		best = mini(best, int(value))
-	return best
-
-
-static func _maximum(values: Array) -> int:
-	if values.is_empty():
-		return 0
-	var best := int(values[0])
-	for value in values:
-		best = maxi(best, int(value))
-	return best
+static func complete_subs(subs: Dictionary) -> String:
+	var missing: Array = []
+	for key in FCRatings.sub_stat_keys():
+		var k := str(key)
+		if not subs.has(k) or not CustomClubSchema.whole_in(subs[k], 1, 99):
+			missing.append(k)
+	if missing.is_empty():
+		return ""
+	return "sub-stats must include all %d keys 1 to 99 (missing or invalid: %s)" % [
+		FCRatings.sub_stat_keys().size(), ", ".join(PackedStringArray(missing.slice(0, 8)))]
