@@ -29,6 +29,7 @@ static func _frame(p: Dictionary, player_id: String, club: Dictionary,
 		"eyebrow": str(club.get("abbr", "")),
 		"subtitle": _identity(p, _club_name(club)),
 		"accent": club.get("color", Color.WHITE),
+		"palette": WikiClubPalette.from_club(club) if not club.is_empty() else WikiClubPalette.neutral(),
 		"view": view,
 		"blocks": [],
 	}
@@ -75,7 +76,7 @@ static func _summary(out: Dictionary, p: Dictionary, player_id: String) -> void:
 	var status := _status_parts(str(p["club_id"]), player_id)
 	if not status.is_empty():
 		items.append(["STATUS", WikiAbsence.SEPARATOR.join(PackedStringArray(status)), false])
-	out["blocks"].append({"k": "kv", "items": items})
+	out["blocks"].append({"k": "kv", "items": items, "card": true})
 
 
 static func _status_parts(club_id: String, player_id: String) -> Array:
@@ -90,13 +91,12 @@ static func _status_parts(club_id: String, player_id: String) -> Array:
 
 
 static func _attributes(out: Dictionary, p: Dictionary, view: String,
-		club: Dictionary) -> void:
-	var accent := WikiModel.hex(club.get("color", Color.WHITE))
+		_club: Dictionary) -> void:
 	out["blocks"].append({"k": "section", "text": "ATTRIBUTES"})
 	out["blocks"].append({"k": "door", "items": [
-		{"text": "SIMPLIFIED", "id": "attrs:SIMPLIFIED", "accent": accent,
+		{"text": "SIMPLIFIED", "id": "attrs:SIMPLIFIED",
 			"on": view == "SIMPLIFIED"},
-		{"text": "FULL", "id": "attrs:FULL", "accent": accent,
+		{"text": "FULL", "id": "attrs:FULL",
 			"on": view == "FULL"},
 	]})
 	if view != "FULL":

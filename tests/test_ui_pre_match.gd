@@ -220,7 +220,7 @@ func test_the_bottom_bar_is_gone_and_the_news_strip_holds_the_bottom() -> void:
 	var geo := PreMatchView.geometry(DESKTOP, false, true)
 	assert_almost_eq(
 		(geo["news"] as Rect2).end.y,
-		DESKTOP.y - 12.0,
+		DESKTOP.y - 56.0 - DisplayCaps.safe_bottom(DESKTOP) - 12.0,
 		0.01,
 		"the news strip left the bottom inset"
 	)
@@ -513,14 +513,14 @@ func test_a_compact_non_touch_strip_is_one_thirty_unit_row() -> void:
 
 
 func test_a_touch_phone_squeezes_out_rows_before_hiding_the_strip() -> void:
-	_narr_open_sub(Vector2(844, 390), true, [_narr_club_item()])
+	_narr_open_sub(PHONE, true, [_narr_club_item()])
 	var geo := screen.screen._geo
 	var sub: Rect2 = geo["subplots"]
 	var pitch: Rect2 = geo["home_pitch"]
-	assert_eq(int(geo["rows"]), 2, "the phone did not trim OUT rows to keep the strip")
+	assert_eq(int(geo["rows"]), 1, "the phone did not trim OUT rows to keep the strip")
 	assert_eq(float(geo["subplot_h"]), UiTokens.TAP_H, "the squeezed phone lost the strip")
-	assert_gte(pitch.size.y, 76.0, "the squeezed pitch dropped under 76 units")
-	assert_almost_eq(pitch.size.y, 79.0, 0.5, "the squeezed pitch height moved off the spec")
+	assert_gte(pitch.size.y, PreMatchView.PITCH_MIN_COMPACT,
+		"the squeezed pitch dropped under its floor")
 	assert_gte(sub.position.y, (geo["home_quote"] as Rect2).end.y + 8.0 - 0.01,
 		"the squeezed strip crowds the quotes")
 	assert_almost_eq(sub.end.y + 8.0, (geo["news"] as Rect2).position.y, 0.01,
@@ -532,11 +532,21 @@ func test_an_ultra_short_phone_hides_the_strip_cleanly() -> void:
 	_narr_open_sub(Vector2(640, 340), true, [_narr_club_item()])
 	var geo := screen.screen._geo
 	assert_eq(float(geo["subplot_h"]), 0.0, "an ultra-short phone kept the strip")
-	assert_eq(int(geo["rows"]), 3, "an ultra-short phone left OUT rows trimmed")
 	assert_false(screen.screen._sub._panel.visible, "the hidden strip still showed")
-	assert_gte(float((geo["home_pitch"] as Rect2).size.y), 76.0,
+	assert_gte(float((geo["home_pitch"] as Rect2).size.y), PreMatchView.PITCH_MIN_COMPACT,
 		"the ultra-short pitch dropped under its floor")
+	assert_lte((geo["home_quote"] as Rect2).end.y, (geo["news"] as Rect2).position.y,
+		"the ultra-short quote ran into the news strip")
 	assert_false(_narr_door_ids().has("club:ENG-ARS1"), "a hidden strip published a door")
+
+
+func test_a_short_touch_phone_keeps_its_news_strip_above_the_band() -> void:
+	_narr_open_sub(Vector2(844, 390), true, [_narr_club_item()])
+	var geo := screen.screen._geo
+	assert_lte((geo["news"] as Rect2).end.y,
+		390.0 - 56.0 - DisplayCaps.safe_bottom(Vector2(844, 390)),
+		"the news strip entered the reserved bottom band")
+	assert_eq(float(geo["subplot_h"]), 0.0, "a 390-tall phone kept the strip it cannot hold")
 
 
 func test_touch_interactive_and_plain_rows_size_from_their_kind() -> void:

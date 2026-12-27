@@ -27,6 +27,7 @@ static func press(screen: Object, id: String) -> bool:
 		var sheet := LeaguePlaceSheet.sheet_of(screen)
 		if sheet != null:
 			sheet.focus_override = ""
+		SoftKeyboard.hide()
 	if ROUTES.has(id):
 		(ROUTES[id] as Callable).call(screen, "")
 		return true
@@ -85,6 +86,28 @@ static func focus_override(screen: Object, rest: String) -> void:
 	sheet.expanded = str(parts[0])
 	sheet.focus_override = str(parts[1])
 	screen.refresh()
+	_open_keyboard(screen, entry, str(parts[1]))
+
+
+static func _open_keyboard(screen: Object, entry: Dictionary, key: String) -> void:
+	if not bool(screen.get("touch")):
+		return
+	var sheet := LeaguePlaceSheet.sheet_of(screen)
+	if sheet == null:
+		return
+	var slot := str(entry.get("slot_id", ""))
+	var rect := Rect2()
+	for raw in sheet.layout(screen.design_vp(), screen.current_view()):
+		var item: Dictionary = raw
+		if str(item.get("id", "")) == "place:ov:%s:%s" % [slot, key]:
+			rect = item.get("rect", Rect2())
+			break
+	if rect.size.y <= 0.0:
+		return
+	var over: Variant = entry.get("finance_overrides")
+	var raw_text: Variant = (over as Dictionary).get(key) if over is Dictionary else null
+	var text := "" if raw_text == null else str(int(raw_text))
+	SoftKeyboard.show_field(text, SoftKeyboard.frame_of(rect, float(screen.ui_scale)), 13)
 
 
 static func reset_finance(screen: Object, slot_id: String) -> void:
@@ -95,6 +118,7 @@ static func reset_finance(screen: Object, slot_id: String) -> void:
 	var sheet := LeaguePlaceSheet.sheet_of(screen)
 	if sheet != null:
 		sheet.focus_override = ""
+	SoftKeyboard.hide()
 	screen.refresh()
 
 
@@ -105,6 +129,7 @@ static func done_finance(screen: Object, slot_id: String) -> void:
 	if sheet.expanded == slot_id:
 		sheet.expanded = ""
 	sheet.focus_override = ""
+	SoftKeyboard.hide()
 	screen.refresh()
 
 
@@ -185,6 +210,7 @@ static func leave(screen: Object) -> void:
 	if sheet != null:
 		sheet.focus_override = ""
 		sheet.expanded = ""
+	SoftKeyboard.hide()
 	screen.mode = LeagueModes.MODE_WIZARD
 	refresh_count(screen)
 	screen.refresh()
@@ -271,11 +297,13 @@ static func type(screen: Object, code: int, ch: String) -> bool:
 	if sheet.focus_override != "":
 		if code in [KEY_ESCAPE, KEY_ENTER, KEY_KP_ENTER, KEY_TAB]:
 			sheet.focus_override = ""
+			SoftKeyboard.hide()
 			screen.refresh()
 			return true
 		var entry := entry_of(screen, sheet.expanded)
 		if entry.is_empty():
 			sheet.focus_override = ""
+			SoftKeyboard.hide()
 			return true
 		var over: Dictionary = entry.get("finance_overrides", {}) \
 			if entry.get("finance_overrides") is Dictionary else {}

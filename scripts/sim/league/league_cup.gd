@@ -80,11 +80,15 @@ static func entrants(competition_id: String, round_id: String) -> Array:
 
 static func tier_of(club_id: String) -> int:
 	var tier := LeagueTiers.tier_of(PLRepository.competition_of(club_id))
-	return tier + 1 if tier >= 0 else 9
+	if tier >= 0:
+		return tier + 1
+	return 9
 
 
-static func region_of(_club_id: String) -> String:
-	return "south"
+static func region_of(club_id: String) -> String:
+	var club := PLRepository.shared().club(club_id)
+	var region := str(club.get("region", ""))
+	return region if region != "" else "south"
 
 
 static func name_of(club_id: String) -> String:

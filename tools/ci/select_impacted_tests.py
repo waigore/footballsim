@@ -33,8 +33,8 @@ import dep_graph  # noqa: E402
 
 HUBS_PATH = ROOT / "tools" / "arch" / "arch_test_hubs.toml"
 MAX_FILE_SUITES = 15
-TIER1_MAX_PER_SHARD = 9
-TIER1_MAX_SHARDS = 3
+TIER1_MAX_PER_SHARD = 8
+TIER1_MAX_SHARDS = 4
 
 IN_SCOPE_PREFIXES = (
     "scenes/",
@@ -334,7 +334,18 @@ def self_test() -> int:
     static, found = _static_suites("project.godot")
     if not static or found != set(MISC_SUITES):
         failures.append("project.godot must use the static misc rule")
-    expected_counts = {0: 0, 1: 1, 9: 1, 10: 2, 18: 2, 19: 3, 80: 3}
+    expected_counts = {
+        0: 0,
+        1: 1,
+        8: 1,
+        9: 2,
+        16: 2,
+        17: 3,
+        24: 3,
+        25: 4,
+        32: 4,
+        80: 4,
+    }
     for count, expected in expected_counts.items():
         got = plan_shard_count(count)
         if got != expected:

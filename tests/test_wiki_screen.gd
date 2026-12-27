@@ -329,7 +329,10 @@ func test_a_phone_league_page_opens_on_the_table() -> void:
 			var r: Rect2 = row["rect"]
 			if str(row["k"]) == "trow" and r.position.y >= 0.0 and r.end.y <= box.size.y:
 				shown += 1
-		assert_gte(shown, 4, "the phone league page opens on %d club rows at %s" % [shown, vp])
+		assert_gte(shown, 3, "the phone league page opens on %d club rows at %s" % [shown, vp])
+		assert_almost_eq(box.end.y,
+			vp.y - 56.0 - DisplayCaps.safe_bottom(vp) - 34.0, 0.01,
+			"the phone wiki body stops above the reserved bottom band at %s" % vp)
 
 
 func _strip_size() -> int:
@@ -440,7 +443,8 @@ func test_the_desktop_header_keeps_its_title_and_dense_rows() -> void:
 	var vp := Vector2(1600.0, 900.0)
 	var box: Rect2 = WikiHeader.body_rect(vp, false, false, true)
 	assert_almost_eq(box.position.y, 168.0, 0.01, "the desktop header moved")
-	assert_almost_eq(box.size.y, vp.y - 168.0 - 34.0, 0.01, "the desktop body moved")
+	assert_almost_eq(box.size.y,
+		vp.y - 168.0 - 34.0 - 56.0, 0.01, "the desktop body moved")
 	var laid := WikiBody.layout(WikiModel.page(WikiModel.LEAGUE, "")["blocks"], box.size.x,
 		false, false)
 	var pitches: Array = []
@@ -664,6 +668,30 @@ func test_the_wiki_scrollbar_thumb_tracks_the_padded_extent() -> void:
 	screen.queue_free()
 	view.queue_free()
 	body.queue_free()
+
+
+func test_the_player_page_refreshes_palette_on_a_data_change() -> void:
+	var player_id := TestSquad.id_of("ENG-MUN1", "B. Fernandes")
+	var original := str(PLDatabase.row(
+		"SELECT club_id FROM player WHERE id = ?;", [player_id]).get("club_id", ""))
+	wiki.ui_scale = 1.0
+	wiki.touch = false
+	wiki.open(WikiModel.PLAYER, player_id)
+	await get_tree().process_frame
+	var before: Dictionary = wiki.page_data.get("palette", {})
+	PLDatabase.execute("UPDATE player SET club_id = ? WHERE id = ?;", ["ENG-CHE1", player_id])
+	PLDatabase.invalidate_caches()
+	wiki.state.changed.emit("data")
+	await get_tree().process_frame
+	var after: Dictionary = wiki.page_data.get("palette", {})
+	PLDatabase.execute("UPDATE player SET club_id = ? WHERE id = ?;", [original, player_id])
+	PLDatabase.invalidate_caches()
+	wiki.close()
+	assert_eq(before, WikiClubPalette.from_club(WikiModel.repo().club(original)),
+		"the player page did not open on his club palette")
+	assert_eq(after, WikiClubPalette.from_club(WikiModel.repo().club("ENG-CHE1")),
+		"the data change did not refresh the player palette")
+	assert_ne(after.get("bar"), before.get("bar"), "the refreshed player page kept the old accent")
 
 
 class _ClearScreen:

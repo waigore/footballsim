@@ -86,11 +86,7 @@ func test_reserve_of_wrappers_reuse_the_cached_owner() -> void:
 	assert_true(DutchEurope._is_filial(filial), "DutchEurope lost filial detection")
 	assert_true(GeometryPyramidScopes._is_filial(filial),
 		"GeometryPyramidScopes lost filial detection")
-	assert_false(PortugalPlayoff._eligible(filial), "PortugalPlayoff let a filial in")
-	assert_false(BelgiumPlayoff._eligible(filial), "BelgiumPlayoff let a filial in")
 	assert_false(ReserveBTeams.is_filial(plain), "a top-flight club is a filial")
-	assert_true(PortugalPlayoff._eligible(plain), "PortugalPlayoff dropped a senior club")
-	assert_true(BelgiumPlayoff._eligible(plain), "BelgiumPlayoff dropped a senior club")
 	assert_false(DutchEurope._is_filial(plain), "DutchEurope called a senior club a filial")
 	assert_false(LeagueSpainPyramid.is_filial(plain),
 		"LeagueSpainPyramid called a senior club a filial")

@@ -318,7 +318,57 @@ func test_custom_league_slot_defaults_use_its_participant_count() -> void:
 	assert_eq(str(defaults["cash"]), LeaguePlaceView.money(int(expected["cash"])))
 	assert_eq(str(defaults["revenue_base"]), LeaguePlaceView.money(int(expected["revenue_base"])))
 	assert_eq(str(defaults["wage_budget"]), LeaguePlaceView.money(int(expected["wage_budget"])))
-	assert_true(_labels(screen.buttons).contains("6 CLUBS"), _labels(screen.buttons))
+	var labels := _labels(screen.buttons)
+	assert_true(labels.contains("FINANCES IN BDL (6 CLUBS)"), labels)
+	assert_false(labels.contains("FINANCES IN custom:"), "the finance heading kept the raw id")
+	for key in CustomClubSchema.FINANCE_KEYS:
+		var label := "%s · Default: %s" % [str(LeaguePlaceSheet.FINANCE_LABELS[key]),
+			str(defaults[key])]
+		assert_true(labels.contains(label), "the persistent field label is missing: " + label)
+	screen.click("place:ov:%s:reputation" % slot)
+	screen.click("place:ov:%s:reputation" % slot)
+	LeaguePlaceDoors.type(screen, 0, "9")
+	labels = _labels(screen.buttons)
+	assert_true(labels.contains("Reputation (1-99) · Default: %s" % str(defaults["reputation"])),
+		"typing hid the field name and default: " + labels)
+
+
+func test_phone_override_field_opens_and_closes_the_soft_keyboard() -> void:
+	var screen: Control = _wizard()
+	screen.touch = true
+	assert_true(LeaguePlaceDoors.divert(screen))
+	var a := str(club_a["id"])
+	screen.click("place:pick:" + a)
+	screen.click("place:swap:" + SLOT)
+	screen.click("place:fin:" + SLOT)
+	var shown: Array = []
+	var hidden := {"n": 0}
+	SoftKeyboard.on_show = func(text: String, frame: Rect2, max_length: int) -> void:
+		shown.append([text, frame, max_length])
+	SoftKeyboard.on_hide = func() -> void:
+		hidden["n"] = int(hidden["n"]) + 1
+	SoftKeyboard.on_shown = func() -> bool:
+		return true
+	screen.click("place:ov:%s:cash" % SLOT)
+	assert_eq(shown.size(), 1, "tapping the override field did not open the soft keyboard")
+	assert_eq(str((shown[0] as Array)[0]), "")
+	assert_eq(int((shown[0] as Array)[2]), 13, "the override keyboard has the wrong limit")
+	assert_gte(((shown[0] as Array)[1] as Rect2).size.y, 1.0,
+		"the override keyboard frame is empty")
+	LeaguePlaceDoors.type(screen, 0, "5")
+	assert_eq(_placed(screen)[0]["finance_overrides"]["cash"], 5)
+	screen.click("place:ov:%s:cash" % SLOT)
+	assert_eq(shown.size(), 2, "re-tapping the field did not refresh the keyboard")
+	assert_eq(str((shown[1] as Array)[0]), "5", "the reopened keyboard lost the value")
+	LeagueDoors.key(screen, KEY_ENTER)
+	assert_gte(int(hidden["n"]), 1, "committing the override did not hide the keyboard")
+	screen.click("place:ov:%s:reputation" % SLOT)
+	assert_eq(shown.size(), 3)
+	screen.click("place:done:" + SLOT)
+	assert_gte(int(hidden["n"]), 2, "closing the finance panel did not hide the keyboard")
+	SoftKeyboard.on_show = Callable()
+	SoftKeyboard.on_hide = Callable()
+	SoftKeyboard.on_shown = Callable()
 
 
 func test_layouts_split_wide_and_tab_on_phones() -> void:

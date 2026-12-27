@@ -9,9 +9,16 @@ const ROWS_MAX := 4
 const NEWS_LINES := 2
 const EDGE := 24.0
 const GUTTER := 24.0
+const PITCH_MIN := 76.0
+const PITCH_MIN_COMPACT := 64.0
+const GAP_PITCH_OUT := 16.0
+const GAP_PITCH_OUT_COMPACT := 8.0
+const GAP_OUT_QUOTE := 10.0
+const GAP_OUT_QUOTE_COMPACT := 6.0
+const GAP_QUOTE_SUB := 8.0
+const GAP_SUB_NEWS := 8.0
 
 var sheet = null
-
 var _backdrop: ColorRect = null
 var _title: Label = null
 var _caption: Label = null
@@ -23,7 +30,6 @@ var _news_title: Label = null
 var _news_lines: Array = []
 var _sub: PreMatchSubplots = null
 var _geo: Dictionary = {}
-
 
 func _init(host: Control) -> void:
 	sheet = host
@@ -59,35 +65,48 @@ static func skip_rect(vp: Vector2, touch: bool) -> Rect2:
 	return Rect2(x, kick.position.y, width, kick.size.y)
 
 
+static func _prematch_room(news_y: float, pitch_y: float, gap_po: float, gap_oq: float,
+		rows: int, quote_h: float, sub_h: float) -> float:
+	var need: float = gap_po + float(rows) * ROW + gap_oq + quote_h
+	if sub_h > 0.0:
+		need += GAP_QUOTE_SUB + sub_h + GAP_SUB_NEWS
+	return news_y - pitch_y - need
+
 static func geometry(vp: Vector2, touch: bool, offers_skip := true,
 		subplot_h := 0.0) -> Dictionary:
 	var compact := vp.y < 620.0 or vp.x < 860.0
 	var top := HEADER + 8.0
 	var lead := head_lead(vp, touch, top)
 	var col_w := (vp.x - 72.0) * 0.5
-	var news_y := vp.y - 12.0 - NEWS_H
+	var news_y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp)) \
+		- 12.0 - NEWS_H
+	var pitch_min: float = PITCH_MIN_COMPACT if compact else PITCH_MIN
+	var gap_po: float = GAP_PITCH_OUT_COMPACT if compact else GAP_PITCH_OUT
+	var gap_oq: float = GAP_OUT_QUOTE_COMPACT if compact else GAP_OUT_QUOTE
 	var rows := 3 if compact else 4
 	var sub_h := maxf(subplot_h, 0.0)
-	var reserve := 4.0 if sub_h <= 0.0 else sub_h + 16.0
-	var room: float = news_y - top - lead - 16.0 - float(rows) * ROW - 10.0 \
-		- QUOTE_H - reserve
-	if sub_h > 0.0 and room < 76.0:
-		if compact and rows > 2:
-			rows = 2
-			room = news_y - top - lead - 16.0 - float(rows) * ROW - 10.0 \
-				- QUOTE_H - reserve
-		if room < 76.0:
-			sub_h = 0.0
-			rows = 3 if compact else 4
-			reserve = 4.0
-			room = news_y - top - lead - 16.0 - float(rows) * ROW - 10.0 \
-				- QUOTE_H - reserve
+	var quote_h := QUOTE_H
 	var pitch_y := top + lead
-	var pitch_h := clampf(minf(col_w * 0.56, room), 76.0, 268.0)
-	var out_y := pitch_y + pitch_h + 16.0
-	var quote_y: float = out_y + float(rows) * ROW + 10.0
-	var sub_rect := Rect2(GUTTER, news_y - 8.0 - sub_h, vp.x - 2.0 * GUTTER, sub_h) \
-		if sub_h > 0.0 else Rect2(GUTTER, news_y - 8.0, vp.x - 2.0 * GUTTER, 0.0)
+	var room: float = _prematch_room(news_y, pitch_y, gap_po, gap_oq, rows, quote_h, sub_h)
+	while room < pitch_min and rows > 1:
+		rows -= 1
+		room = _prematch_room(news_y, pitch_y, gap_po, gap_oq, rows, quote_h, sub_h)
+	if sub_h > 0.0 and room < pitch_min:
+		sub_h = 0.0
+		rows = 3 if compact else 4
+		room = _prematch_room(news_y, pitch_y, gap_po, gap_oq, rows, quote_h, sub_h)
+		while room < pitch_min and rows > 1:
+			rows -= 1
+			room = _prematch_room(news_y, pitch_y, gap_po, gap_oq, rows, quote_h, sub_h)
+	if room < pitch_min:
+		quote_h = maxf(quote_h - (pitch_min - room), 0.0)
+		room = _prematch_room(news_y, pitch_y, gap_po, gap_oq, rows, quote_h, sub_h)
+	var pitch_h: float = clampf(minf(col_w * 0.56, room), pitch_min, 268.0) \
+		if room >= pitch_min else maxf(room, 0.0)
+	var out_y := pitch_y + pitch_h + gap_po
+	var quote_y: float = out_y + float(rows) * ROW + gap_oq
+	var sub_rect := Rect2(GUTTER, news_y - GAP_SUB_NEWS - sub_h, vp.x - 2.0 * GUTTER, sub_h) \
+		if sub_h > 0.0 else Rect2(GUTTER, news_y - GAP_SUB_NEWS, vp.x - 2.0 * GUTTER, 0.0)
 	var kick := kick_rect(vp, touch)
 	var buttons := [{"id": "back", "rect": LeagueExtra.back_rect(touch)}]
 	if offers_skip:
@@ -99,8 +118,8 @@ static func geometry(vp: Vector2, touch: bool, offers_skip := true,
 		"away_pitch": Rect2(GUTTER + col_w + GUTTER, pitch_y, col_w, pitch_h),
 		"home_out": Rect2(GUTTER, out_y, col_w, rows * ROW),
 		"away_out": Rect2(GUTTER + col_w + GUTTER, out_y, col_w, rows * ROW),
-		"home_quote": Rect2(GUTTER, quote_y, col_w, QUOTE_H),
-		"away_quote": Rect2(GUTTER + col_w + GUTTER, quote_y, col_w, QUOTE_H),
+		"home_quote": Rect2(GUTTER, quote_y, col_w, quote_h),
+		"away_quote": Rect2(GUTTER + col_w + GUTTER, quote_y, col_w, quote_h),
 		"subplots": sub_rect,
 		"subplot_h": sub_h,
 		"news": Rect2(GUTTER, news_y, vp.x - 2.0 * GUTTER, NEWS_H),

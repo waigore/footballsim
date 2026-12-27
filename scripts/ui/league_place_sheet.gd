@@ -144,8 +144,9 @@ func _finances(items: Array, swap: Dictionary, x: float, y: float, w: float,
 	var slot := str(swap["slot_id"])
 	var cid := str(swap["competition_id"])
 	items.append({"id": "", "kind": "caption",
-		"label": "FINANCES IN %s (%d CLUBS) · LEAVE BLANK FOR LEAGUE DEFAULT" % [cid,
-			int(swap["clubs"])], "rect": Rect2(x, y, inner_w, 20.0)})
+		"label": "FINANCES IN %s (%d CLUBS) · LEAVE BLANK FOR LEAGUE DEFAULT" % [
+			LeagueWizardCustom.competition_label(cid), int(swap["clubs"])],
+		"rect": Rect2(x, y, inner_w, 20.0)})
 	y += 24.0
 	var defaults: Dictionary = swap["defaults"]
 	items.append({"id": "", "kind": "note",
@@ -157,14 +158,26 @@ func _finances(items: Array, swap: Dictionary, x: float, y: float, w: float,
 	var field_h: float = UiChrome.tap_h(FIELD_H, touch)
 	var over: Dictionary = swap["overrides"]
 	var focus := str(swap.get("focus", ""))
+	var side_labels := inner_w >= 520.0 and not touch
 	for key in CustomClubSchema.FINANCE_KEYS:
 		var raw: Variant = over.get(key)
 		var value := "" if raw == null else str(int(raw))
+		var label_text := "%s · Default: %s" % [str(FINANCE_LABELS[key]), str(defaults[key])]
+		var field_x := x
+		var field_w := inner_w
+		if side_labels:
+			items.append({"id": "", "kind": "caption", "label": label_text,
+				"rect": Rect2(x, y + (field_h - 28.0) * 0.5, 220.0, 28.0)})
+			field_x = x + 228.0
+			field_w = maxf(inner_w - 228.0, 1.0)
+		else:
+			items.append({"id": "", "kind": "caption", "label": label_text,
+				"rect": Rect2(x, y, inner_w, 18.0)})
+			y += 20.0
 		items.append({"id": "place:ov:%s:%s" % [slot, str(key)], "kind": "field",
-			"value": value, "placeholder": "%s · Default: %s" % [
-				str(FINANCE_LABELS[key]), str(defaults[key])],
+			"value": value, "placeholder": "Default: %s" % str(defaults[key]),
 			"live": focus == str(key), "focused": focus == str(key),
-			"rect": Rect2(x, y, inner_w, field_h)})
+			"rect": Rect2(field_x, y, field_w, field_h)})
 		y += field_h + GAP
 	for line in swap.get("errors", []):
 		items.append({"id": "", "kind": "note", "tone": &"danger",

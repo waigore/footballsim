@@ -458,6 +458,7 @@ def grade_image(
     ]
     messages = base_messages
     last_content = ""
+    best_complete: list[dict[str, Any]] | None = None
     for attempt in range(GRADE_RETRIES):
         content = _chat(messages)
         last_content = content
@@ -469,7 +470,40 @@ def grade_image(
             end = cleaned.rfind("}")
             obj = json.loads(cleaned[start : end + 1])
             rows = obj.get("results") or []
-            return enforce_cta(screen, _results_from_rows(rubrics, rows, obj))
+            results = enforce_cta(screen, _results_from_rows(rubrics, rows, obj))
+            incomplete = any(
+                r["reason"] == "missing rubric result from model" for r in results
+            )
+            failed = [str(r["rubric_id"]) for r in results if not r["pass"]]
+            if not incomplete:
+                best_complete = results
+            if (not incomplete and not failed) or attempt + 1 >= GRADE_RETRIES:
+                if incomplete and best_complete is not None:
+                    return best_complete
+                return results
+            if incomplete:
+                feedback = (
+                    "That reply omitted one or more rubric results. Reply "
+                    "again with ONE valid JSON object only: one results row "
+                    "per rubric_id, cta_label and cta_side inside the cta "
+                    "row, no extra rows."
+                )
+            else:
+                feedback = (
+                    "These rubric rows failed: "
+                    + ", ".join(failed)
+                    + ". Re-inspect the screenshot for those rows, then reply "
+                    "again with ONE valid JSON object only containing a results "
+                    "row for EVERY rubric_id ("
+                    + ", ".join(str(r["id"]) for r in rubrics)
+                    + "), with cta_label and cta_side inside the cta row and "
+                    "no extra rows."
+                )
+            messages = base_messages + [
+                {"role": "assistant", "content": last_content},
+                {"role": "user", "content": feedback},
+            ]
+            continue
         except (json.JSONDecodeError, ValueError, TypeError, IndexError):
             salvaged = _salvage_row_dicts(cleaned)
             if salvaged:

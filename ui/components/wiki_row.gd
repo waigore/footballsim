@@ -10,6 +10,7 @@ var followed := {}
 var content_epoch := -1
 var hovered := false
 var row: Dictionary = {}
+var palette: Dictionary = WikiClubPalette.neutral()
 
 
 func _init() -> void:
@@ -21,12 +22,13 @@ func clear() -> void:
 	WikiText.clear(self)
 
 
-func show_row(row: Dictionary, hovered: bool) -> void:
+func show_row(row: Dictionary, hovered: bool, pal: Dictionary = {}) -> void:
 	kind = str(row["k"])
+	palette = pal if not pal.is_empty() else WikiClubPalette.neutral()
 	clear()
 	if TABLE.has(kind):
-		WikiRowTable.paint(self, kind, row, hovered, followed)
+		WikiRowTable.paint(self, kind, row, hovered, followed, palette)
 	elif CHART.has(kind):
-		WikiRowChart.paint(self, kind, row)
+		WikiRowChart.paint(self, kind, row, palette)
 	else:
-		WikiRowChrome.paint(self, kind, row, hovered, followed)
+		WikiRowChrome.paint(self, kind, row, hovered, followed, palette)

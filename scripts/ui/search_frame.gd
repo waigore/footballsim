@@ -57,7 +57,8 @@ func fold() -> float:
 	var bar := 0.0
 	if screen.has_method("search_fold"):
 		bar = float(screen.search_fold())
-	return vp.y - bar - 12.0
+	var floor_y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
+	return floor_y - bar - 12.0
 
 
 func settle() -> void:

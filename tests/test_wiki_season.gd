@@ -1167,6 +1167,38 @@ func test_the_wiki_screen_binds_a_promote_flow() -> void:
 	screen.queue_free()
 
 
+func test_the_manager_page_refreshes_palette_on_a_data_change() -> void:
+	var current := _fresh("manager_palette_refresh")
+	var source := CLUB
+	var target := "ENG-CHE1"
+	var date := str(current.save.current_date())
+	var manager_id := str(JobSeat.row(source).get("manager_id", ""))
+	assert_ne(manager_id, "", "the pristine fixture has no seated manager")
+	var source_pal := WikiClubPalette.from_club(WikiModel.repo().club(source))
+	var target_pal := WikiClubPalette.from_club(WikiModel.repo().club(target))
+	wiki.ui_scale = 3.0
+	wiki.touch = false
+	wiki.open(WikiModel.MANAGER, manager_id)
+	await get_tree().process_frame
+	var before: Dictionary = wiki.page_data.get("palette", {})
+	JobAppoint.sack(current.save, target, date, "performance")
+	JobAppoint.appoint(current.save, target, manager_id, date, {"god": true})
+	wiki.body.scroll_to(minf(120.0, wiki.body.max_scroll()))
+	var scrolled: float = wiki.body.scroll
+	wiki.state.changed.emit("data")
+	await get_tree().process_frame
+	var after: Dictionary = wiki.page_data.get("palette", {})
+	var kept_scroll: float = wiki.body.scroll
+	wiki.close()
+	wiki.ui_scale = 1.0
+	wiki.touch = false
+	assert_eq(before, source_pal, "the manager page did not open on the source club palette")
+	assert_eq(after, target_pal, "the data change did not refresh the manager palette")
+	assert_ne(after.get("bar"), before.get("bar"), "the refreshed manager page kept the old accent")
+	assert_almost_eq(kept_scroll, scrolled, 0.5,
+		"the live manager refresh jumped the scroll position")
+
+
 class _PromoteHost:
 	extends Control
 	var promote: WikiPromote = null

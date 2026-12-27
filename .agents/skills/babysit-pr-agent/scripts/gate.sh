@@ -1,8 +1,8 @@
 #!/bin/sh
-# Exit 0 when babysit should run: a same-repo open PR is conflicted, behind its
-# base, or has a failing check. Exit 1 when none. When eligible fix targets
-# exist, print their numbers (one per line).
-# agent-orc treats only the exit code as the gate.
+# Exit 0 when babysit should run: a same-repo open PR is conflicted, or has a
+# concluded check failure and no in-progress/queued CI on the current head.
+# Exit 1 when none. When eligible fix targets exist, print their numbers
+# (one per line). agent-orc treats only the exit code as the gate.
 set -eu
 
 json=$(
@@ -12,17 +12,21 @@ json=$(
 
 nums=$(
   printf '%s\n' "$json" | jq -r '
+    def active:
+      (.status == "IN_PROGRESS" or .status == "QUEUED" or .status == "PENDING"
+       or .state == "PENDING" or .state == "IN_PROGRESS");
+    def failed:
+      (.conclusion == "FAILURE"
+       or .conclusion == "TIMED_OUT"
+       or .conclusion == "STARTUP_FAILURE"
+       or .state == "FAILURE"
+       or .state == "ERROR");
     map(select(.isCrossRepository == false) | select(
       .mergeable == "CONFLICTING"
       or .mergeStateStatus == "DIRTY"
-      or .mergeStateStatus == "BEHIND"
-      or any(.statusCheckRollup[]?;
-        .conclusion == "FAILURE"
-        or .conclusion == "CANCELLED"
-        or .conclusion == "TIMED_OUT"
-        or .conclusion == "STARTUP_FAILURE"
-        or .state == "FAILURE"
-        or .state == "ERROR"
+      or (
+        any(.statusCheckRollup[]?; failed)
+        and (any(.statusCheckRollup[]?; active) | not)
       )
     )) | .[].number
   '

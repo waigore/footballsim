@@ -94,6 +94,7 @@ func _audit_scroll_if_overflowed(sid: String, surface: Dictionary) -> void:
 			"can_scroll_v": body.can_scroll(),
 			"moved_v": moved,
 			"end_clear_v": end_clear,
+			"reserve": float(vbar.get("reserve", 0.0)),
 		}
 		if wants_cue:
 			spec["cue_overflow"] = cue_overflow
@@ -163,6 +164,7 @@ func _audit_scroll_if_overflowed(sid: String, surface: Dictionary) -> void:
 			"can_scroll_v": true,
 			"moved_v": moved,
 			"end_clear_v": wclear,
+			"reserve": float(wbar.get("reserve", 0.0)),
 		}))
 
 
@@ -303,18 +305,24 @@ func _visible_league_doors(ls) -> Array:
 			continue
 		var rect: Rect2 = item.get("rect", Rect2())
 		var is_pinned := bool(item.get("pinned", false))
+		var in_body := not is_pinned and ls.body != null \
+			and not bool(item.get("overlay", false)) \
+			and str(item.get("kind", "")) != "search"
 		if not is_pinned and ls.body != null:
 			if not body_rect.has_point(rect.get_center()):
 				continue
 		elif not vp_rect.has_point(rect.get_center()):
 			continue
-		out.append({
+		var door := {
 			"id": id,
 			"rect": rect,
 			"visible": true,
 			"disabled": bool(item.get("disabled", false)),
 			"calendar_cell": id.begins_with("cal:"),
-		})
+		}
+		if in_body:
+			door["clip"] = body_rect
+		out.append(door)
 	return out
 
 
@@ -371,9 +379,11 @@ func _capture_state() -> Dictionary:
 		if h.get("dugout") != null:
 			fp_parts.append("dg:" + str(h.dugout.visible()))
 	elif where == "shell:" + AppShell.SCREEN_CLUBS:
-		fp_parts.append("clubs:" + str(driver.scene.menus.shell.clubs.doors.size()))
+		fp_parts.append("clubs:%d:%s" % [driver.scene.menus.shell.clubs.doors.size(),
+			driver.scene.menus.shell.clubs.banner_text])
 	elif where == "shell:" + AppShell.SCREEN_COMPETITIONS:
-		fp_parts.append("comps:" + str(driver.scene.menus.shell.comps.doors.size()))
+		fp_parts.append("comps:%d:%s" % [driver.scene.menus.shell.comps.doors.size(),
+			driver.scene.menus.shell.comps.banner_text])
 	elif where == "shell:" + AppShell.SCREEN_CLUB_EDIT or where == "shell:" + AppShell.SCREEN_COMP_EDIT:
 		var draft: CustomClubDraft = driver.scene.menus.shell.input.editor().draft
 		fp_parts.append("wiz:%d:%s:%d:%d:%s:%s" % [draft.step, draft.focus, draft.player,
@@ -427,8 +437,9 @@ func _run_shell() -> bool:
 				await _audit_current_surface()
 				await _click_door_by_id("act:close")
 			await _click_door_by_id("save")
-			await _click_door_by_id("back")
 		await _audit_current_surface()
+		if await _click_door_by_id("banner:dismiss"):
+			await _audit_current_surface()
 		if await _click_door_by_id("", "del:"):
 			await _click_door_by_id("cancel")
 		await _click_door_by_id("back")

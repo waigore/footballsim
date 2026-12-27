@@ -20,7 +20,7 @@ static func page(club_id: String, mode: String = "SIMPLIFIED") -> Dictionary:
 	out["blocks"].append(WikiCompetitions.link(str(club.get("competition", ""))))
 	out["blocks"].append({"k": "chips", "items": [_manager_chip(club, club_id)]})
 	out["blocks"].append({"k": "section", "text": _record_heading(meta, bound, active)})
-	out["blocks"].append({"k": "kv", "items": _summary_items(club)})
+	out["blocks"].append({"k": "kv", "items": _summary_items(club), "card": true})
 	out["blocks"].append_array(WikiFinalsHonours.club_blocks(club_id, str(club.get("competition", ""))))
 	WikiTeamFinance.append_blocks(out, club_id)
 	_append_coefficient(out, club_id, club)
@@ -52,6 +52,7 @@ static func _page_shell(club: Dictionary, club_id: String) -> Dictionary:
 		"eyebrow": "%s  ·  %s" % [str(club["abbr"]), str(club["nickname"]).to_upper()],
 		"subtitle": "%s  ·  %s  ·  %s" % [str(club["stadium"]).to_upper(), str(club["city"]).to_upper(), str(club["manager"]).to_upper()],
 		"accent": club["color"],
+		"palette": WikiClubPalette.from_club(club),
 		"flag": EntityLabel.club_flag(club_id),
 		"blocks": [],
 	}

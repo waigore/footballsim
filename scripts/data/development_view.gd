@@ -45,6 +45,16 @@ static func peak_age(player_id: String, fallback: float = 27.0) -> float:
 	return float(found.get("peak_age", fallback))
 
 
+static func club_players(club_id: String) -> Array:
+	if club_id == "" or not available():
+		return []
+	return PLDatabase.rows(
+		"SELECT p.id, p.club_id, p.role, p.age, p.ovr, p.date_of_birth, "
+		+ "COALESCE(d.peak_age, 0) AS peak_age FROM player p "
+		+ "LEFT JOIN player_development d ON d.player_id = p.id "
+		+ "WHERE p.club_id = ? ORDER BY p.id;", [club_id])
+
+
 static func player_facts(player_id: String) -> Dictionary:
 	if player_id == "":
 		return {}

@@ -9,6 +9,10 @@ const PANE_W := 300.0
 const RAIL_MIN := 104.0
 const FORM_MAX := 680.0
 const NARROW_H := 560.0
+const PANE_MIN_H := 312.0
+const PANE_KITS_MIN_H := 354.0
+const PANE_STATUS_H := 48.0
+const SHEET_MIN_H := 82.0
 
 var save_text := "SAVE CLUB"
 var strip_h := CustomClubPreviewPane.STRIP_H
@@ -17,6 +21,7 @@ var touch := false
 var rail_scroll := 0.0
 var form: CustomClubForm = null
 var inspector_form: CustomClubForm = null
+var nation_picker: NationPicker = null
 var rail: Array = []
 
 var _back: CompactDoorButton = null
@@ -46,7 +51,6 @@ func _init() -> void:
 	_title = _label(self, "Title", 20)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_rail_box = Control.new()
-	_rail_box.name = "Rail"
 	_rail_box.clip_contents = true
 	_rail_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_rail_box)
@@ -64,6 +68,10 @@ func _init() -> void:
 	inspector_form.name = "Inspector"
 	inspector_form.visible = false
 	add_child(inspector_form)
+	nation_picker = NationPicker.new()
+	nation_picker.name = "NationPicker"
+	nation_picker.z_index = 40
+	add_child(nation_picker)
 	visible = false
 
 
@@ -125,17 +133,21 @@ func refresh(viewport: Vector2 = Vector2.ZERO) -> void:
 	var names := draft.steps()
 	_build_rail(names.size())
 	var count: int = draft.check()["errors"].size()
+	var last: bool = draft.step == names.size() - 1
 	_save.disabled = count > 0
 	_save.modulate.a = 1.0 if count == 0 else 0.45
 	_prev.disabled = draft.step == 0
-	_next.disabled = draft.step == names.size() - 1
+	_next.setup(save_text if last else "NEXT STEP  ›")
+	_next.disabled = count > 0 if last else false
+	_next.modulate.a = (1.0 if count == 0 else 0.45) if last else 1.0
 	for i in range(rail.size()):
 		var issues: int = draft.errors_for(i).size() if i < rail.size() - 1 else 0
 		(rail[i] as SegmentButton).setup("%d %s%s" % [i + 1, names[i],
 			" !" if issues > 0 else ""], i == draft.step)
-	_status.text = "OK — ready to save" if count == 0 else "%d to fix before saving" % count
-	_status.add_theme_color_override("font_color", UiTheme.color(&"live" if count == 0
-		else &"danger"))
+	_status.text = draft.save_error if draft.save_error != "" else \
+		("OK — ready to save" if count == 0 else "%d to fix before saving" % count)
+	_status.add_theme_color_override("font_color", UiTheme.color(
+		&"danger" if draft.save_error != "" or count > 0 else &"live"))
 	_paint_pane()
 	_squad_wide = (viewport.x if viewport.x > 0.0 and viewport.y > 0.0 else get_viewport_rect().size.x) >= WIDE
 	if _is_squad_step():
@@ -195,14 +207,17 @@ func settle(viewport: Vector2 = Vector2.ZERO) -> void:
 	var rail_y := 12.0 + ROW_H + GAP
 	_place(_rail_box, Vector2(EDGE, rail_y), Vector2(vp.x - 2.0 * EDGE, ROW_H))
 	_lay_rail()
-	var foot_y := vp.y - 12.0 - ROW_H
+	var foot_y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp)) - 12.0 - ROW_H
 	var nav_w: float = minf(140.0 if narrow else 170.0, maxf((vp.x - 2.0 * EDGE - GAP) * 0.5, 1.0))
 	_place(_prev, Vector2(EDGE, foot_y), Vector2(nav_w, ROW_H))
 	_place(_next, Vector2(vp.x - EDGE - nav_w, foot_y), Vector2(nav_w, ROW_H))
-	var top := rail_y + ROW_H + 12.0
-	var bottom := foot_y - 12.0
+	var top := rail_y + ROW_H + 12.0; var bottom := foot_y - 12.0
 	strip_h = _strip_height(vp.x - 2.0 * EDGE)
 	_lay_content(vp, top, bottom)
+	var nation_form: CustomClubForm = form
+	if _is_squad_step() and draft.player >= 0 and inspector_form.visible:
+		nation_form = inspector_form
+	nation_picker.settle(draft, nation_form, vp, touch)
 
 
 func _lay_content(vp: Vector2, top: float, bottom: float) -> void:
@@ -211,6 +226,8 @@ func _lay_content(vp: Vector2, top: float, bottom: float) -> void:
 	var pad := 12.0 if wide else 8.0
 	var avail := vp.x - 2.0 * EDGE
 	var sheet_top := top
+	var kits := CustomClubAwayKits.list(draft.club.get("colours", {})) if draft != null else []
+	var pane_min: float = PANE_KITS_MIN_H if not kits.is_empty() else PANE_MIN_H
 	if wide and squad:
 		_pane.visible = true
 		_lay_pane(true)
@@ -228,21 +245,22 @@ func _lay_content(vp: Vector2, top: float, bottom: float) -> void:
 			target.visible = true
 			target.settle()
 		return
-	if wide:
+	if wide and bottom - top >= pane_min:
 		_pane.visible = true
 		var pane_x := vp.x - EDGE - PANE_W
 		_place(_pane, Vector2(pane_x, top), Vector2(PANE_W, maxf(bottom - top, 1.0)))
 		avail = pane_x - 2.0 * EDGE
 		_lay_pane(true)
 	else:
-		var strip := _strip_shown()
-		_pane.visible = strip
-		if strip:
+		_pane.visible = false
+		if not wide:
+			var strip := _strip_shown() and bottom - top - strip_h - 12.0 >= SHEET_MIN_H
+			_pane.visible = strip
 			_place(_pane, Vector2(EDGE, top), Vector2(vp.x - 2.0 * EDGE, strip_h))
 			_lay_pane(false)
-			sheet_top = top + strip_h + 12.0
-	var sheet_w := minf(avail, FORM_MAX + 2.0 * pad)
-	var sheet_x := EDGE + (avail - sheet_w) * 0.5
+			if strip:
+				sheet_top = top + strip_h + 12.0
+	var sheet_w := minf(avail, FORM_MAX + 2.0 * pad); var sheet_x := EDGE + (avail - sheet_w) * 0.5
 	var sheet_h := maxf(bottom - sheet_top, 1.0)
 	_place(_sheet, Vector2(sheet_x, sheet_top), Vector2(sheet_w, sheet_h))
 	_place(form, Vector2(sheet_x + pad, sheet_top + pad),
@@ -273,7 +291,10 @@ func _paint_pane() -> void:
 
 
 func _lay_pane(wide: bool) -> void:
-	_pane.lay(wide, _is_squad_step(), CustomClubAwayKits.list(draft.club.get("colours", {})))
+	var kits := CustomClubAwayKits.list(draft.club.get("colours", {}))
+	_pane.lay(wide, _is_squad_step(), kits)
+	if wide and not _is_squad_step():
+		_pane.status.visible = _pane.size.y >= (354.0 if kits.size() > 0 else 250.0) + PANE_STATUS_H
 
 
 func _lay_rail() -> void:
@@ -297,7 +318,10 @@ static func _place(node: Control, at: Vector2, extent: Vector2) -> void:
 func button_at(p: Vector2) -> String:
 	if _closed:
 		return ""
-	for pair in [[_back, "back"], [_save, "save"], [_prev, "prev"], [_next, "next"]]:
+	if draft != null and draft.nation_open != "":
+		return nation_picker.hit(p)
+	for pair in [[_back, "back"], [_save, "save"], [_prev, "prev"],
+			[_next, "save_foot" if _next.text == save_text else "next"]]:
 		var door := pair[0] as DoorButton
 		if not door.disabled and door.get_global_rect().has_point(p):
 			return str(pair[1])
@@ -317,7 +341,8 @@ func button_at(p: Vector2) -> String:
 
 func all_doors() -> Array:
 	var out: Array = []
-	for pair in [[_back, "back"], [_save, "save"], [_prev, "prev"], [_next, "next"]]:
+	for pair in [[_back, "back"], [_save, "save"], [_prev, "prev"],
+			[_next, "save_foot" if _next.text == save_text else "next"]]:
 		if not (pair[0] as DoorButton).disabled:
 			out.append({"id": str(pair[1]), "node": pair[0]})
 	for i in range(rail.size()):
@@ -326,10 +351,14 @@ func all_doors() -> Array:
 	for target in [form, inspector_form]:
 		if target != null and target.visible:
 			out.append_array(target.visible_doors())
+	if draft != null and draft.nation_open != "":
+		out.append_array(nation_picker.doors())
 	return out
 
 
 func set_mouse(p: Vector2) -> void:
+	if draft != null and draft.nation_open != "":
+		return
 	var next := button_at(p)
 	if next == _hover:
 		return
@@ -337,7 +366,7 @@ func set_mouse(p: Vector2) -> void:
 	_back.set_hover(next == "back")
 	_save.set_hover(next == "save")
 	_prev.set_hover(next == "prev")
-	_next.set_hover(next == "next")
+	_next.set_hover(next == "next" or next == "save_foot")
 	for i in range(rail.size()):
 		(rail[i] as SegmentButton).set_hover(next == "step:%d" % i)
 	if form.visible:

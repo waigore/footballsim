@@ -100,8 +100,14 @@ func test_every_nav_row_follows_its_item_rect() -> void:
 			var rect: Rect2 = panel.item_rect(vp, i)
 			var node := view._rows[i]["panel"] as Control
 			assert_true(node.visible, "row %d was hidden at %s" % [i, vp])
-			assert_eq(node.position, rect.position, "row %d left its rect at %s" % [i, vp])
-			assert_eq(node.size, rect.size, "row %d changed size at %s" % [i, vp])
+			assert_almost_eq(node.position.x, rect.position.x, 0.01,
+				"row %d left its rect at %s" % [i, vp])
+			assert_almost_eq(node.position.y, rect.position.y, 0.01,
+				"row %d left its rect at %s" % [i, vp])
+			assert_almost_eq(node.size.x, rect.size.x, 0.01,
+				"row %d changed size at %s" % [i, vp])
+			assert_almost_eq(node.size.y, rect.size.y, 0.01,
+				"row %d changed size at %s" % [i, vp])
 			assert_eq((view._rows[i]["label"] as Label).text, str(items[i]["label"]),
 				"row %d lost its label at %s" % [i, vp])
 
@@ -372,7 +378,7 @@ func test_a_filter_leaves_continue_and_the_whole_day_hint() -> void:
 func test_narrow_chip_labels_stay_distinct_across_every_competition() -> void:
 	var labels := {}
 	var rows := PLRepositoryCatalogue.shared().competitions()
-	assert_eq(rows.size(), 109, "the shipped seed carries every competition")
+	assert_eq(rows.size(), 112, "the shipped seed carries every competition")
 	for row in rows:
 		var cid := str(row.get("id", ""))
 		var label := LeagueChromePicker.competition_chip_label(row, 66.0)

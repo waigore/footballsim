@@ -235,21 +235,23 @@ func _draw() -> void:
 			card.touch = touch
 			card.mode = Prefs.load_attrs()
 			card.stats_open = Prefs.load_player_stats(touch or HudLayout.is_compact(vp))
-			card.draw(self, vp, f_bold, f_med, engine, game)
-			if card.player(engine, game) != null:
-				chrome.add_button("profile", card.profile_rect(vp), "PROFILE", "")
-				if not HudLayout.is_compact(vp) or card.rect_for(vp).size.y >= 108.0:
-					chrome.add_button("card:stats", card.stats_door(vp), "STATS", "")
-				var door: Rect2 = card.attrs_rect(vp)
-				if HudLayout.is_compact(vp):
-					chrome.add_button("attrs:sheet", door, "FULL SHEET", "")
-				else:
-					var half: float = (door.size.x - 6.0) * 0.5
-					chrome.add_button("attrs:SIMPLIFIED",
-						Rect2(door.position, Vector2(half, door.size.y)), "SIMPLE", "")
-					chrome.add_button("attrs:FULL",
-						Rect2(door.position + Vector2(half + 6.0, 0.0), Vector2(half, door.size.y)),
-						"FULL", "")
+			var card_box: Rect2 = card.rect_for(vp)
+			if card_box.size.x > 0.0 and card_box.size.y > 0.0:
+				card.draw(self, vp, f_bold, f_med, engine, game)
+				if card.player(engine, game) != null:
+					chrome.add_button("profile", card.profile_rect(vp), "PROFILE", "")
+					if not HudLayout.is_compact(vp) or card_box.size.y >= 108.0:
+						chrome.add_button("card:stats", card.stats_door(vp), "STATS", "")
+					var door: Rect2 = card.attrs_rect(vp)
+					if HudLayout.is_compact(vp):
+						chrome.add_button("attrs:sheet", door, "FULL SHEET", "")
+					else:
+						var half: float = (door.size.x - 6.0) * 0.5
+						chrome.add_button("attrs:SIMPLIFIED",
+							Rect2(door.position, Vector2(half, door.size.y)), "SIMPLE", "")
+						chrome.add_button("attrs:FULL",
+							Rect2(door.position + Vector2(half + 6.0, 0.0), Vector2(half, door.size.y)),
+							"FULL", "")
 			roster_band.tooltip(p, self, engine, model, f_bold, f_med)
 		draw_set_transform(Vector2.ZERO)
 

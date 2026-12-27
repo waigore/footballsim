@@ -12,7 +12,7 @@ const VALUE_W := 56.0
 const END_H := 18.0
 const PIN_MIN_H := 360.0
 const TONES := {&"danger": &"danger", &"ok": &"live", &"dim": &"dim", &"text": &"text"}
-const LABELLED := ["text", "cycle", "stepper", "slider", "toggle", "info", "colour"]
+const LABELLED := ["text", "cycle", "stepper", "slider", "toggle", "info", "colour", "nation"]
 
 var rows: Array = []
 var doors: Dictionary = {}
@@ -89,10 +89,12 @@ func _fill(holder: Control, row: Dictionary) -> void:
 		CustomClubFormParts.caption(holder, "Head", str(row["label"]), &"gold", 15)
 		return
 	if kind == "note":
-		var line := CustomClubFormParts.caption(holder, "Note", str(row["label"]),
+		var line := CustomClubFormParts.caption(holder, "Note", "",
 			TONES.get(row.get("tone"), &"dim"), 12)
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		line.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+		line.clip_text = false
+		line.set_meta("wrap_text", str(row["label"]))
 		line.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 		return
 	if CustomClubFormParts.fill_special(holder, self, row):
@@ -125,7 +127,11 @@ func _fill(holder: Control, row: Dictionary) -> void:
 		holder.add_child(switch)
 		doors[str(row["id"])] = switch
 	elif kind == "info":
-		CustomClubFormParts.caption(holder, "Value", str(row["value"]), &"text", 13)
+		var info_line := CustomClubFormParts.caption(holder, "Value", "", &"text", 13)
+		info_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		info_line.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+		info_line.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+		info_line.set_meta("wrap_text", str(row["value"]))
 	elif kind == "segments":
 		for i in range(row["options"].size()):
 			var spec: Dictionary = row["options"][i]
@@ -168,16 +174,14 @@ func row_height(row: Dictionary, wide: float) -> float:
 		var count: int = row["options"].size()
 		var lines := ceili(float(count) / float(per_line_segments(wide)))
 		return CAPTION_H + float(lines) * (ROW_H + GAP) - GAP
-	if kind in ["summary", "actions_row", "filter_row", "column_header", "player_row",
-			"inspector_bar"]:
+	if kind in ["summary", "actions_row", "filter_row", "column_header", "player_row", "inspector_bar"]:
 		return ROW_H
+	if kind == "info":
+		return CustomClubFormParts.info_height(str(row["value"]), wide, narrow(), LABEL_SHARE, ROW_H, CAPTION_H)
 	if kind == "colour": return (CAPTION_H if narrow() else 0.0) + ColourPickerPanel.row_height(row, narrow())
-	if kind == "date":
-		return CustomClubDatePicker.row_height(row, wide, narrow())
-	var extra: float = END_H if kind == "slider" and (str(row.get("low_text", "")) != ""
-		or str(row.get("high_text", "")) != "") else 0.0
-	if LABELLED.has(kind) and narrow():
-		return CAPTION_H + ROW_H + extra
+	if kind == "date": return CustomClubDatePicker.row_height(row, wide, narrow())
+	var extra: float = END_H if kind == "slider" and (str(row.get("low_text", "")) != "" or str(row.get("high_text", "")) != "") else 0.0
+	if LABELLED.has(kind) and narrow(): return CAPTION_H + ROW_H + extra
 	return ROW_H + extra
 
 
@@ -187,8 +191,7 @@ static func per_line_segments(wide: float) -> int:
 
 func settle() -> void:
 	var wide := size.x
-	var pin_mode := size.y >= PIN_MIN_H \
-		and rows.any(func(row): return bool((row as Dictionary).get("pin", false)))
+	var pin_mode := size.y >= PIN_MIN_H and rows.any(func(row): return bool((row as Dictionary).get("pin", false)))
 	var pin_y := 0.0
 	var scroll_y := 0.0
 	var scroll_bottom := 0.0
@@ -202,12 +205,10 @@ func settle() -> void:
 			holder.get_parent().remove_child(holder)
 			target.add_child(holder)
 		holder.z_index = 10 if pin else 0
-		var rest := 0.0
+		var rest := pin_y if pin else scroll_y
 		if pin:
-			rest = pin_y
 			pin_y += tall + GAP
 		else:
-			rest = scroll_y
 			scroll_y += tall + GAP
 			scroll_bottom = maxf(scroll_bottom, rest + tall)
 		holder.set_meta("rest_y", rest)
@@ -234,8 +235,7 @@ func _lay_row(holder: Control, row: Dictionary, wide: float, tall: float) -> voi
 	var kind := str(row.get("kind", ""))
 	if kind == "summary":
 		var value := holder.get_node("Value") as Label
-		value.text = str(row.get("compact", row.get("value", ""))) if narrow() \
-			else str(row.get("value", ""))
+		value.text = str(row.get("compact", row.get("value", ""))) if narrow() else str(row.get("value", ""))
 	if kind == "date":
 		var picker := holder.get_node("DatePicker") as CustomClubDatePicker
 		if picker != null:
@@ -243,8 +243,7 @@ func _lay_row(holder: Control, row: Dictionary, wide: float, tall: float) -> voi
 		return
 	if CustomClubFormParts.lay_special(holder, kind, wide, 0.0):
 		return
-	var x0: float = 0.0 if narrow() or not (LABELLED.has(kind) or kind == "segments") \
-		else wide * LABEL_SHARE
+	var x0: float = 0.0 if narrow() or not (LABELLED.has(kind) or kind == "segments") else wide * LABEL_SHARE
 	var y0: float = CAPTION_H if narrow() and LABELLED.has(kind) else 0.0
 	if kind == "colour":
 		var picker := holder.get_node("ColourPicker") as ColourPickerPanel
@@ -257,11 +256,12 @@ func _lay_row(holder: Control, row: Dictionary, wide: float, tall: float) -> voi
 		var node := child as Control
 		if node.name == "Label":
 			node.position = Vector2.ZERO
-			node.size = Vector2(x0 - GAP if x0 > 0.0 else wide, CAPTION_H if y0 > 0.0 \
-				or kind == "segments" else ROW_H)
+			node.size = Vector2(x0 - GAP if x0 > 0.0 else wide, CAPTION_H if y0 > 0.0 or kind == "segments" or kind == "info" else ROW_H)
 		elif node.name in ["Head", "Note", "Pick", "Action"]:
 			node.position = Vector2.ZERO
 			node.size = Vector2(minf(wide, 360.0) if node.name == "Action" else wide, tall)
+			if node.name == "Note":
+				(node as Label).text = str(node.get_meta("wrap_text", ""))
 		elif node.name == "Less":
 			_place(node, Vector2(x0, y0), Vector2(less_w, ROW_H))
 		elif node.name == "More":
@@ -269,19 +269,20 @@ func _lay_row(holder: Control, row: Dictionary, wide: float, tall: float) -> voi
 		elif node.name == "Field":
 			var nudged: bool = kind == "cycle" or kind == "stepper"
 			var fx: float = x0 + (less_w + GAP if nudged else 0.0)
-			_place(node, Vector2(fx, y0), Vector2(maxf(wide - fx - (more_w + GAP if nudged
-				else 0.0), 1.0), ROW_H))
+			_place(node, Vector2(fx, y0), Vector2(maxf(wide - fx - (more_w + GAP if nudged else 0.0), 1.0), ROW_H))
 			CustomClubFormParts.lay_field(node)
 		elif node.name == "Bar":
 			_place(node, Vector2(x0, y0), Vector2(maxf(cw - VALUE_W - GAP, 1.0), ROW_H))
 			(node as VolumeSlider).settle()
 		elif node.name == "Value":
 			var vx: float = wide - VALUE_W if kind == "slider" else x0
-			_place(node, Vector2(vx, y0), Vector2(VALUE_W if kind == "slider" else cw, ROW_H))
+			var vh: float = maxf(tall - y0, ROW_H) if kind == "info" else ROW_H
+			_place(node, Vector2(vx, y0), Vector2(VALUE_W if kind == "slider" else cw, vh))
+			if kind == "info":
+				(node as Label).text = str(node.get_meta("wrap_text", ""))
 		elif node.name == "LowEnd" or node.name == "HighEnd":
 			var bar := holder.get_node_or_null("Bar") as Control
-			_place(node, Vector2(x0, y0 + ROW_H),
-				Vector2(bar.size.x if bar != null else maxf(cw - VALUE_W - GAP, 1.0), END_H))
+			_place(node, Vector2(x0, y0 + ROW_H), Vector2(bar.size.x if bar != null else maxf(cw - VALUE_W - GAP, 1.0), END_H))
 		elif node.name == "Switch":
 			_place(node, Vector2(x0, y0), Vector2(SwitchButton.WIDTH, ROW_H))
 		elif node.name.begins_with("Seg"):
@@ -300,6 +301,13 @@ static func _place(node: Control, at: Vector2, extent: Vector2) -> void:
 
 func max_scroll() -> float:
 	return maxf(content_height - size.y, 0.0)
+
+
+func trigger_rect(path: String) -> Rect2:
+	var node := doors.get("nation:" + path, null) as Control
+	if node == null or not node.is_visible_in_tree():
+		return Rect2()
+	return node.get_global_rect()
 
 
 func scroll_by(dy: float) -> void:
@@ -349,8 +357,6 @@ func button_at(p: Vector2) -> String:
 		if not node.visible or node is BaseButton and (node as BaseButton).disabled:
 			continue
 		if not node.get_global_rect().has_point(p):
-			continue
-		if node is BaseButton and (node as BaseButton).disabled:
 			continue
 		if _scroll_clip.is_ancestor_of(node) \
 				and not _scroll_clip.get_global_rect().has_point(p):

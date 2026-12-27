@@ -25,7 +25,8 @@ static func rect(vp: Vector2) -> Rect2:
 
 
 static func row_limit(vp: Vector2) -> int:
-	if HudLayout.is_compact(vp) and vp.y < 400.0:
+	if HudLayout.is_compact(vp) and (vp.y < 400.0
+			or ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp)) < 380.0):
 		return 3
 	return 5
 

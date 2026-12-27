@@ -20,6 +20,7 @@ func build(parent: Node) -> void:
 	parent.add_child(skin)
 	rule = WikiText.block(skin, "Rule", Color(1, 1, 1, 0.08), Vector2.ZERO, Vector2(1.0, 1.0))
 	note = WikiText.label(skin, "Note", 11, false, UiTheme.color(&"dim"))
+	note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	note.visible = false
 
 
@@ -60,7 +61,7 @@ func _settle_skin(state: EntitySearchState, field: Rect2, vp: Vector2, fold_y: f
 	skin.add_theme_stylebox_override("panel", SearchOverlaySkin.plate(Color(0.020, 0.032, 0.040, 0.995), 10,
 		Color(accent, 0.24), 1))
 	rule.visible = true
-	rule.position = Vector2(list.position.x + 12.0, list.position.y + 4.0)
+	rule.position = Vector2(12.0, 4.0)
 	rule.size = Vector2(maxf(list.size.x - 24.0, 8.0), 1.0)
 
 
@@ -79,10 +80,12 @@ func _settle_chips(state: EntitySearchState) -> void:
 
 
 func _settle_note(state: EntitySearchState) -> void:
-	var list := list_rect()
+	var box: Rect2 = SearchBand.note_rect(list_rect(), touch)
 	note.visible = true
-	note.position = SearchBand.note_rect(list, touch).position
-	note.size = SearchBand.note_rect(list, touch).size
+	note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	note.add_theme_font_size_override("font_size", ChromeDensity.read_size(11))
+	note.position = box.position
+	note.size = box.size
 	note.text = "No matches for \u201c%s\u201d" % state.query.strip_edges()
 
 

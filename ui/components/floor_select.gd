@@ -15,8 +15,10 @@ var index := 0
 var opened := false
 var disabled := false
 var hover := false
+var flag: Texture2D = null
 
 var _label: Label = null
+var _flag: TextureRect = null
 var _caret: VBoxContainer = null
 var _caret_rows: Array = []
 var _row: HBoxContainer = null
@@ -40,6 +42,15 @@ func _build() -> void:
 	_row.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_row.offset_left = PAD
 	_row.offset_right = -PAD
+	_flag = TextureRect.new()
+	_flag.name = "Flag"
+	_flag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_flag.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_flag.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_flag.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_flag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_flag.visible = false
+	_row.add_child(_flag)
 	_label = Label.new()
 	_label.name = "Value"
 	_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -70,9 +81,15 @@ func _build() -> void:
 		_caret_rows.append(bar)
 
 
-func set_options(labels: Array, chosen: int) -> void:
+func set_options(labels: Array, chosen: int, chosen_flag: Texture2D = null) -> void:
 	options = labels.duplicate()
 	index = clampi(chosen, 0, maxi(options.size() - 1, 0))
+	flag = chosen_flag
+	_paint()
+
+
+func set_flag(value: Texture2D) -> void:
+	flag = value
 	_paint()
 
 
@@ -107,6 +124,7 @@ func settle(rect: Rect2) -> void:
 	position = rect.position
 	size = rect.size
 	visible = true
+	_paint()
 
 
 func _paint() -> void:
@@ -125,6 +143,13 @@ func _paint() -> void:
 	add_theme_stylebox_override("panel", BoardPool.plate(fill, RADIUS, edge, 1))
 	_label.text = label_text()
 	_label.add_theme_color_override("font_color", ink)
+	_flag.visible = flag != null
+	if flag != null:
+		var row_h := size.y if size.y > 0.0 else HEIGHT
+		var flag_h := clampf(row_h * 0.34, 9.0, 14.0)
+		var box := Vector2(flag_h * 4.0 / 3.0, flag_h)
+		_flag.texture = flag
+		_flag.custom_minimum_size = box
 	_paint_caret(ink)
 
 

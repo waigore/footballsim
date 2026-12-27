@@ -4,10 +4,13 @@ extends RefCounted
 
 const SPL := "SPL"
 const SCH := "SCH"
+const SL1 := "SL1"
+const SL2 := "SL2"
 
 
 static func handles(competition_id: String) -> bool:
-	return competition_id == SPL or competition_id == SCH
+	return competition_id == SPL or competition_id == SCH \
+		or competition_id == SL1 or competition_id == SL2
 
 
 static func is_split(competition_id: String) -> bool:

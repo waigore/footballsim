@@ -3,6 +3,9 @@ extends RefCounted
 
 
 const LAST_MONTH_KEY := "dev_last_month"
+const MENTOR_MIN_AGE := 26
+const MENTOR_MIN_OVR := 75
+const MENTOR_OVR_GAP := 3
 
 
 static func advance(save: LeagueSave, from_date: String, to_date: String) -> Dictionary:
@@ -43,7 +46,7 @@ static func month(save: LeagueSave, day: String) -> Dictionary:
 	var seed := int(str(save.meta.get("seed", "0")))
 	var grades := _club_grades(save, seed)
 	var players := _players(save)
-	var mentors := _mentor_index(players)
+	var mentors := mentor_index(players)
 	var ticked := 0
 	PLDatabase.transaction("BEGIN TRANSACTION;")
 	for row in players:
@@ -191,30 +194,44 @@ static func _club_grades(save: LeagueSave, seed: int) -> Dictionary:
 	return out
 
 
-static func _mentor_index(players: Array) -> Dictionary:
+static func mentor_index(players: Array) -> Dictionary:
 	var seniors := {}
 	for row in players:
-		if str(row.get("club_id", "")) == "":
-			continue
 		var club_id := str(row.get("club_id", ""))
+		if club_id == "":
+			continue
 		var family := str(MarketValuation.FAMILY.get(str(row.get("role", "")), ""))
-		var age := int(row.get("age", 0))
-		if age < 26:
+		if family == "" or int(row.get("age", 0)) < MENTOR_MIN_AGE:
 			continue
 		if not seniors.has(club_id):
 			seniors[club_id] = {}
-		if not seniors[club_id].has(family):
-			seniors[club_id][family] = 0
-		seniors[club_id][family] = maxi(int(seniors[club_id][family]), int(row.get("ovr", 0)))
+		var table: Dictionary = seniors[club_id]
+		var slot: Dictionary = table.get(family, {"first": -1, "first_id": "", "second": -1})
+		var ovr := int(row.get("ovr", 0))
+		if ovr > int(slot["first"]):
+			slot["second"] = int(slot["first"])
+			slot["first"] = ovr
+			slot["first_id"] = str(row.get("id", ""))
+		elif ovr > int(slot["second"]):
+			slot["second"] = ovr
+		table[family] = slot
+		seniors[club_id] = table
 	var out := {}
 	for row in players:
 		var club_id := str(row.get("club_id", ""))
-		if club_id == "" or not seniors.has(club_id):
+		var player_id := str(row.get("id", ""))
+		if club_id == "":
+			out[player_id] = false
 			continue
 		var family := str(MarketValuation.FAMILY.get(str(row.get("role", "")), ""))
-		var best := int((seniors[club_id] as Dictionary).get(family, 0))
+		var table: Dictionary = seniors.get(club_id, {})
+		var slot: Dictionary = table.get(family, {})
+		var best := -1
+		if not slot.is_empty():
+			best = int(slot["second"]) if str(slot["first_id"]) == player_id \
+				else int(slot["first"])
 		var ovr := int(row.get("ovr", 0))
-		out[str(row.get("id", ""))] = best >= 75 or best >= ovr + 3
+		out[player_id] = best >= MENTOR_MIN_OVR or best >= ovr + MENTOR_OVR_GAP
 	return out
 
 
