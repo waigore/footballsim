@@ -20,8 +20,7 @@ static func allowed_loss(association: String) -> int:
 static func association_of(club_id: String) -> String:
 	if club_id == "":
 		return ""
-	var club := PLDatabase.row("SELECT id, competition_id, country FROM club WHERE id = ?;",
-		[club_id])
+	var club := PLRepository.shared().club_row(club_id)
 	return MarketEligibility.association_of_club(club)
 
 

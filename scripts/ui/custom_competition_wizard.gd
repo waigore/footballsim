@@ -60,12 +60,14 @@ func _lay_pane(wide: bool) -> void:
 	var inner := _pane.size - Vector2(24.0, 24.0)
 	if wide:
 		_lines.text = CustomCompetitionPreview.pane(comp)
-		_place(_lines, Vector2(12.0, 12.0), Vector2(inner.x, maxf(inner.y - STATUS_H - 8.0, 1.0)))
-		_place(_status, Vector2(12.0, _pane.size.y - 12.0 - STATUS_H), Vector2(inner.x, STATUS_H))
+		CustomClubWizardLayout.place(_lines, Vector2(12.0, 12.0),
+			Vector2(inner.x, maxf(inner.y - STATUS_H - 8.0, 1.0)))
+		CustomClubWizardLayout.place(_status, Vector2(12.0, _pane.size.y - 12.0 - STATUS_H),
+			Vector2(inner.x, STATUS_H))
 		return
 	_lines.text = CustomCompetitionPreview.strip(comp)
 	var status_w := minf(inner.x * 0.38, 160.0)
-	_place(_lines, Vector2(12.0, 6.0), Vector2(maxf(inner.x - status_w - 8.0, 1.0),
-		_pane.size.y - 12.0))
-	_place(_status, Vector2(_pane.size.x - 12.0 - status_w, 6.0), Vector2(status_w,
-		_pane.size.y - 12.0))
+	CustomClubWizardLayout.place(_lines, Vector2(12.0, 6.0),
+		Vector2(maxf(inner.x - status_w - 8.0, 1.0), _pane.size.y - 12.0))
+	CustomClubWizardLayout.place(_status, Vector2(_pane.size.x - 12.0 - status_w, 6.0),
+		Vector2(status_w, _pane.size.y - 12.0))

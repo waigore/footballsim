@@ -20,6 +20,7 @@ const PLAYOFF_ENTRY := {
 	"czech_barrage": "BARRAGE",
 	"norway_step_ladder": "ROUND 1",
 	"poland_pl1": "SEMI-FINALS",
+	"sweden_playoff": "TWO-STAGE PLAY-OFF",
 	"korea_playoff": "PLAY-OFFS",
 	"japan_playoff": "SEMI-FINALS",
 	"scottish_lower_playoff": "SEMI-FINALS",
@@ -220,70 +221,4 @@ static func cohabitation(row: Dictionary, above: String, table: Array, down: int
 
 
 static func notes(competition_id: String, rules: Dictionary) -> Array:
-	var out: Array = CompetitionProjectionKorea.rule_notes(competition_id, rules)
-	if int(rules.get("promotion_skip_gap", 0)) > 0:
-		out.append("SERIE B · A %d-POINT GAP SKIPS THE PLAY-OFFS"
-			% int(rules["promotion_skip_gap"]))
-	if str(rules.get("period_rounds", "")) != "":
-		out.append("EERSTE DIVISIE · FOUR PERIOD TITLES SETTLE THE PLAY-OFF FIELD")
-	if int(rules.get("promedio_years", 0)) > 0:
-		out.append("PRIMERA DIVISIÓN · ANNUAL TABLE PLUS %d-YEAR PROMEDIO"
-			% int(rules["promedio_years"]))
-	if int(rules.get("groups", 1)) > 1:
-		out.append("GROUPED TIER · WHAT-IF MOVES THE CLUB INSIDE ITS OWN GROUP")
-	if int(rules.get("permanence_places", 0)) > 0:
-		out.append("LL4 · 13TH-PLACED CLUBS INTO A FIVE-GROUP PERMANENCE PLAY-OUT")
-	if LeagueTiers.country_of(competition_id) == "Turkey":
-		out.append("TFF ART. 9 HEAD-TO-HEAD · NO DECIDER MATCH")
-		if str(rules.get("playoff_format", "")) == "turkey_playoff":
-			out.append("1. LIG · 3RD–7TH LADDER · FINAL AT ATATÜRK OLYMPIC STADIUM")
-	if LeagueTiers.country_of(competition_id) == "Norway":
-		out.append("NFF · GOAL DIFFERENCE AND GOALS FOR BEFORE HEAD-TO-HEAD")
-		out.append("CALENDAR-YEAR SEASON · MARCH TO NOVEMBER · ROLLS IN DECEMBER")
-		if str(rules.get("playoff_format", "")) == "norway_step_ladder":
-			out.append("OBOS-LIGAEN · 3RD–6TH STEP LADDER (5V6 → 4TH → 3RD) "
-				+ "· WINNER MEETS ELITESERIEN 14TH OVER TWO LEGS")
-	if LeagueTiers.country_of(competition_id) == "Poland":
-		out.append("PZPN HEAD-TO-HEAD · NO DECIDER MATCH")
-		if str(rules.get("playoff_format", "")) == PolishPlayoff.FORMAT:
-			out.append("I LIGA · 3RD–6TH SINGLE-LEG PLAY-OFFS · HIGHER SEED HOSTS")
-	if LeagueTiers.country_of(competition_id) == "Scotland":
-		if str(rules.get("playoff_format", "")) == LeagueLadderPlayoff.SCOTTISH:
-			out.append("SPFL PLAY-OFF LADDER · 2ND–4TH · FINAL VS PREMIERSHIP 11TH")
-		if competition_id in ["SCH", "SL1", "SL2"]:
-			out.append("SPFL LOWER PLAY-OFF · UPPER 9TH v LOWER 2ND–4TH · TWO LEGS")
-			out.append("SPFL LOWER PLAY-OFF · LOWER WINNER SWAPS WITH UPPER 9TH")
-		if competition_id == "SL2":
-			out.append("SPFL LEAGUE TWO · CLOSED FLOOR OF 1")
-	out.append_array(CompetitionProjectionJapan.rule_notes(competition_id, rules))
-	var gap := FixtureBreak.span(rules)
-	if not gap.is_empty():
-		out.append("WINTER BREAK · %s – %s · NO LEAGUE FIXTURES" % [
-			FixtureCalendar.day_label(str(gap[0])), FixtureCalendar.day_label(str(gap[1]))])
-	if bool(rules.get("closed", false)):
-		out.append("CLOSED LEAGUE · NO PROMOTION OR RELEGATION")
-	if LeagueTiers.country_of(competition_id) == "Denmark":
-		out.append("6/6 FULL-POINTS SPLIT AFTER M22")
-	if LeagueTiers.country_of(competition_id) == "Switzerland":
-		if int(rules.get("split_after", 0)) > 0:
-			out.append("6/6 FULL-POINTS SPLIT AFTER M33")
-			out.append("CHAMPIONSHIP GROUP 1–6 · RELEGATION GROUP 7–12 "
-				+ "· BAND-LOCKED FINAL ORDER")
-		if str(rules.get("playoff_format", "")) == SwissBarrage.FORMAT:
-			out.append("SWISS BARRAGE · SSL 11TH v SCL 2ND · TWO LEGS")
-			out.append("SCL 2ND HOSTS LEG 1 · SSL 11TH HOSTS LEG 2")
-		if competition_id == "SSL":
-			out.append("FC VADUZ (LIE) EXCLUDED FROM SWISS UEFA PLACES · PLACE PASSES DOWN")
-			out.append("11TH PLAYS THE BARRAGE OVER TWO LEGS AGAINST SCL 2ND")
-		if competition_id == "SCL":
-			out.append("10TH READS RELEGATED · CLOSED FLOOR OF 1 · NO LOWER LEAGUE SWAP")
-		out.append("FC VADUZ (LIE) · NOT ELIGIBLE FOR THE SWISS CUP OR SWISS UEFA "
-			+ "PLACES · UEFA PATH IS THE LIECHTENSTEIN CUP (UECL Q2MP)")
-		out.append("SWISS CUP · 64 CLUBS · NO SUPER CUP")
-	if LeagueTiers.below(competition_id) != "":
-		if LeagueTiers.country_of(competition_id) == "Denmark":
-			out.append("2 RELEGATED TO %s" % LeagueTiers.below(competition_id))
-		else:
-			out.append("RELEGATION HANDS THE BOTTOM PLACES TO %s"
-				% LeagueTiers.below(competition_id))
-	return out
+	return CompetitionProjectionNotes.notes(competition_id, rules)

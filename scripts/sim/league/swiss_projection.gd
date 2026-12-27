@@ -2,7 +2,7 @@ class_name SwissProjection
 extends RefCounted
 
 
-const CROSS_MARKER := "LIE · SWISS CUP ONLY"
+const CROSS_MARKER := "LIE · CUP ONLY"
 const SCL_NOTICE := "BARRAGE · SSL 11TH v SCL 2ND · TWO LEGS · SCL 2ND HOSTS LEG 1"
 const EURO_BANDS := ["ucl", "uel", "uecl"]
 
@@ -22,9 +22,6 @@ static func _ssl(rows: Array, rules: Dictionary) -> Dictionary:
 	var ineligible: Array = []
 	var pending: Array = []
 	var excluded := false
-	var waiting := false
-	var recipient := ""
-	var recipient_pos := 0
 	for raw in rows:
 		var row: Dictionary = raw
 		var club := str(row.get("club_id", ""))
@@ -39,8 +36,6 @@ static func _ssl(rows: Array, rules: Dictionary) -> Dictionary:
 			if european:
 				zones[club] = "ineligible"
 				excluded = true
-				if recipient == "":
-					waiting = true
 			else:
 				zones[club] = nominal
 			continue
@@ -50,11 +45,9 @@ static func _ssl(rows: Array, rules: Dictionary) -> Dictionary:
 		elif not european:
 			band = nominal
 		zones[club] = band
-		if waiting:
-			recipient = club
-			recipient_pos = position
-			waiting = false
 	var passed: Array = []
+	var recipient := ""
+	var recipient_pos := 0
 	for raw in rows:
 		var row: Dictionary = raw
 		var club := str(row.get("club_id", ""))
@@ -64,8 +57,9 @@ static func _ssl(rows: Array, rules: Dictionary) -> Dictionary:
 		var assigned := str(zones.get(club, ""))
 		if EURO_BANDS.has(assigned) and assigned != nominal:
 			passed.append(club)
-	if recipient != "" and not passed.has(recipient):
-		passed.append(recipient)
+			if recipient == "":
+				recipient = club
+				recipient_pos = int(row.get("position", 0))
 	var notice := ""
 	if excluded and recipient != "":
 		notice = "FC VADUZ (LIE) CANNOT TAKE A SWISS UEFA PLACE · SLOT PASSES TO %s (%s)" % [
@@ -135,3 +129,25 @@ static func annotate(competition_id: String, rows: Array, rules: Dictionary) -> 
 		if bool(row.get("ineligible", false)) and zone == "ineligible":
 			row["destination"] = "LIE · UECL Q2MP"
 			row["reason"] = "LIECHTENSTEIN CUP · NOT ELIGIBLE FOR SUI PLACE"
+
+
+static func rule_notes(competition_id: String, rules: Dictionary) -> Array:
+	if LeagueTiers.country_of(competition_id) != "Switzerland":
+		return []
+	var out: Array = []
+	if int(rules.get("split_after", 0)) > 0:
+		out.append("6/6 FULL-POINTS SPLIT AFTER M33")
+		out.append("CHAMPIONSHIP GROUP 1–6 · RELEGATION GROUP 7–12 "
+			+ "· BAND-LOCKED FINAL ORDER")
+	if str(rules.get("playoff_format", "")) == SwissBarrage.FORMAT:
+		out.append("SWISS BARRAGE · SSL 11TH v SCL 2ND · TWO LEGS")
+		out.append("SCL 2ND HOSTS LEG 1 · SSL 11TH HOSTS LEG 2")
+	if competition_id == "SSL":
+		out.append("FC VADUZ (LIE) EXCLUDED FROM SWISS UEFA PLACES · PLACE PASSES DOWN")
+		out.append("11TH PLAYS THE BARRAGE OVER TWO LEGS AGAINST SCL 2ND")
+	if competition_id == "SCL":
+		out.append("10TH READS RELEGATED · CLOSED FLOOR OF 1 · NO LOWER LEAGUE SWAP")
+	out.append("FC VADUZ (LIE) · NOT ELIGIBLE FOR THE SWISS CUP OR SWISS UEFA "
+		+ "PLACES · UEFA PATH IS THE LIECHTENSTEIN CUP (UECL Q2MP)")
+	out.append("SWISS CUP · 64 CLUBS · NO SUPER CUP")
+	return out

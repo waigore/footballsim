@@ -250,7 +250,7 @@ func test_the_swiss_table_bands_legends_and_split_divider_read_the_design() -> v
 		"the Challenge League Barrage notice is wrong")
 	var vaduz := SwissCrossBorder.lie_club_id()
 	assert_eq(str((scl_swiss["markers"] as Dictionary).get(vaduz, "")),
-		"LIE · SWISS CUP ONLY", "the Challenge League lost FC Vaduz's marker")
+		"LIE · CUP ONLY", "the Challenge League lost FC Vaduz's marker")
 
 
 func test_the_swiss_vaduz_pass_down_reaches_the_table_and_rules_projection() -> void:
@@ -267,21 +267,26 @@ func test_the_swiss_vaduz_pass_down_reaches_the_table_and_rules_projection() -> 
 	var table: Array = season.record.standings.table("SSL")
 	var rules: Dictionary = season.save.rules_for("SSL")
 	var swiss := SwissProjection.table("SSL", table, rules)
-	var recipient := str((table[2] as Dictionary).get("club_id", ""))
-	var recipient_name := str((table[2] as Dictionary).get("club_name", "")).to_upper()
+	var recipient := str((table[3] as Dictionary).get("club_id", ""))
+	var recipient_name := str((table[3] as Dictionary).get("club_name", "")).to_upper()
+	var third := str((table[2] as Dictionary).get("club_id", ""))
 	assert_eq(str((swiss["zones"] as Dictionary).get(vaduz, "")), "ineligible",
 		"FC Vaduz wears a European band")
-	assert_eq(str((swiss["markers"] as Dictionary).get(vaduz, "")), "LIE · SWISS CUP ONLY",
+	assert_eq(str((swiss["markers"] as Dictionary).get(vaduz, "")), "LIE · CUP ONLY",
 		"FC Vaduz lost its cup-only marker")
 	assert_true((swiss["ineligible"] as Array).has(vaduz),
 		"FC Vaduz is not marked ineligible")
+	assert_eq(str((swiss["zones"] as Dictionary).get(third, "")), "uecl",
+		"the third-placed Swiss club lost its own UECL band")
 	assert_eq(str((swiss["zones"] as Dictionary).get(recipient, "")), "uecl",
-		"the next Swiss club did not receive the pass-down band")
+		"the fourth-placed Swiss club did not receive the pass-down band")
 	assert_eq(str(swiss.get("notice", "")),
-		"FC VADUZ (LIE) CANNOT TAKE A SWISS UEFA PLACE · SLOT PASSES TO %s (3RD)"
+		"FC VADUZ (LIE) CANNOT TAKE A SWISS UEFA PLACE · SLOT PASSES TO %s (4TH)"
 		% recipient_name, "the Super League pass-down notice is wrong")
 	assert_true((swiss["passed_down"] as Array).has(recipient),
 		"the pass-down recipient is not highlighted")
+	assert_false((swiss["passed_down"] as Array).has(third),
+		"an unchanged UECL club is highlighted as a pass-down")
 	var screen := StubScreen.new()
 	screen.season = season
 	screen.sheets.book.table.league_tab = "SSL"
@@ -305,7 +310,7 @@ func test_the_swiss_vaduz_pass_down_reaches_the_table_and_rules_projection() -> 
 	assert_false(vaduz_item.is_empty(), "the table row dropped FC Vaduz")
 	assert_eq(str(vaduz_item.get("zone", "")), "ineligible",
 		"the Vaduz table row lost its ineligible band")
-	assert_eq(str(vaduz_item.get("marker", "")), "LIE · SWISS CUP ONLY",
+	assert_eq(str(vaduz_item.get("marker", "")), "LIE · CUP ONLY",
 		"the Vaduz table row lost its marker")
 	var notice_lines := LeagueTableChrome.notice_lines(str(view["notice"]), UiTheme.medium(),
 		1232.0)
@@ -326,6 +331,15 @@ func test_the_swiss_vaduz_pass_down_reaches_the_table_and_rules_projection() -> 
 			ChromeDensity.read_size(9)).x
 		assert_lte(line_w, 363.0 + 0.01,
 			"a phone notice line runs off the sheet: %s" % str(line))
+	var phone_vp := Vector2(411, 914)
+	var phone_box := LeagueTableChrome.notice_rect(phone_vp, phone_lines.size())
+	var phone_bar := LeagueTableChrome.notice_reserve(str(view["notice"]), font, phone_vp)
+	var phone_floor: float = ChromeRhythm.usable_bottom(phone_vp, DisplayCaps.safe_bottom(phone_vp))
+	assert_true(phone_bar >= LeagueChrome.BAR_H, "the phone notice shrank the mode bar")
+	assert_lte(phone_floor - phone_bar, phone_box.position.y,
+		"the phone table body still runs under the notice")
+	assert_eq(LeagueTableChrome.notice_reserve("", font, phone_vp), 0.0,
+		"a table without a notice reserved phone notice space")
 	board.board.free()
 	screen.state.rules = {"target": "SSL"}
 	var rules_sheet := LeagueRulesSheet.new()

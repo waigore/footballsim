@@ -152,6 +152,18 @@
    ]
   },
   {
+   "name": "sweden_playoff_geometry",
+   "expected": [
+    "C-GEOM-31"
+   ],
+   "scope": "pyramid",
+   "sql": [
+    {
+     "sql": "UPDATE league_rules SET playoff_format = 'sweden_playoff' WHERE competition_id = 'CH';"
+    }
+   ]
+  },
+  {
    "name": "poland_playoff_geometry",
    "expected": [
     "C-GEOM-15"

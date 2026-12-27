@@ -761,6 +761,29 @@
       "issue2420_hub_drift_phone",
       "issue2420_load_block_desktop",
       "issue2420_load_block_phone"
+    ],
+    "sweden_shots": [
+      "sweden_wizard",
+      "sweden_phone_wizard",
+      "sweden_hub",
+      "sweden_table_asv",
+      "sweden_table_sup",
+      "sweden_phone_table_asv",
+      "sweden_phone_table_sup",
+      "sweden_rules_asv",
+      "sweden_rules_sup",
+      "sweden_phone_rules_sup",
+      "sweden_cups",
+      "sweden_cup_final",
+      "sweden_phone_cup",
+      "sweden_europe",
+      "sweden_transfers",
+      "sweden_podium",
+      "sweden_podium_playoff",
+      "sweden_phone_podium",
+      "sweden_wiki_asv",
+      "sweden_wiki_sup",
+      "sweden_wiki_team"
     ]
   },
   "version": 1

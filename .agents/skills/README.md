@@ -12,6 +12,7 @@ Canonical skill bodies live here (one folder per skill). Native facades and auth
 | [`calibrate-poisson-model`](calibrate-poisson-model/SKILL.md) | Audit λ + Monte Carlo vs the last-10 PL scoring envelope; dual gate (bands + 1X2); land constants + tests |
 | [`capture-requirements`](capture-requirements/SKILL.md) | Interactive multi-dimension feature capture; confirm; container + sub-issues via file-github-issue |
 | [`clarify-github-issue`](clarify-github-issue/SKILL.md) | Chat: accept/revise/reject one residual open `question` issue → `todo`+`bug`/`enhancement` or close |
+| [`create-custom-club`](create-custom-club/SKILL.md) | Guided wizard to create, edit, or clone custom clubs with game-computed impacts, tailored suggestions, and mandatory post-save verification |
 | [`elucidate-design-agent`](elucidate-design-agent/SKILL.md) | Find unclear wiki rules (P5-first); land precise design on a `todo` work item; ASCII UX layouts when UI impacted |
 | [`export-android-debug`](export-android-debug/SKILL.md) | Publish debug APK via Actions + `android-debug/` release; report download URL |
 | [`export-ios-debug`](export-ios-debug/SKILL.md) | Publish debug IPA via Actions + `ios-debug/` release; report download URL |

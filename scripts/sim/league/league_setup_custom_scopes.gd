@@ -36,6 +36,10 @@ static func _documents(files: Array, id: String, key: String, check: Callable) -
 	return found
 
 
+static func single_player_gen(cases: Array) -> Array:
+	return LeagueSetupPlayerGenScopes.cases(cases)
+
+
 static func placements(cases: Array) -> Array:
 	var found: Array = []
 	for raw in cases:

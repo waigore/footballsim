@@ -72,11 +72,14 @@ static func labels_for(bands: Array, short: bool, competition_id: String = "") -
 		if str(band) == "promotion":
 			label = "PROM" if competition_id == "SCL" else "UP"
 		elif str(band) == "playoff":
-			label = "PLO"
+			label = "PLAY-OFF" if not short and sweden(competition_id) else "PLO"
 		elif str(band) == "playout":
 			label = "PLY" if short else "PLAY-OUT"
 		elif str(band) == "barrage":
-			label = "BARR" if short else "BARRAGE"
+			if sweden(competition_id):
+				label = "PLO" if short else "PLAY-OFF"
+			else:
+				label = "BARR" if short else "BARRAGE"
 		elif str(band) == "relegation":
 			label = "REL" if short else "RELEGATION"
 		elif str(band) == ASIA_BANDS[0]:
@@ -86,6 +89,10 @@ static func labels_for(bands: Array, short: bool, competition_id: String = "") -
 		out.append(label)
 	return out
 
+
+static func sweden(competition_id: String) -> bool:
+	return competition_id != "" and LeagueTiers.country_of(competition_id) == "Sweden"
+
 const NARROW_VP := 620.0
 
 const SENTENCE_VP := 760.0
@@ -93,6 +100,7 @@ const GAP := 8.0
 const LEGEND_SIZE := 9
 const SENTENCE_SIZE := 8
 const NOTICE_SIZE := 9
+const NOTICE_AIR := 4.0
 
 
 static func notice_lines(text: String, font: Font, width: float, px: int = NOTICE_SIZE) -> Array:
@@ -124,6 +132,15 @@ static func notice_rect(vp: Vector2, lines: int) -> Rect2:
 		var floor_y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
 		bottom = floor_y - LeagueChrome.BAR_H - 6.0
 	return Rect2(24.0, bottom - height, width, height)
+
+
+static func notice_reserve(text: String, font: Font, vp: Vector2) -> float:
+	if text == "":
+		return 0.0
+	var lines := notice_lines(text, font, vp.x - 48.0)
+	var box := notice_rect(vp, lines.size())
+	var floor_y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
+	return maxf(floor_y - box.position.y + NOTICE_AIR, 0.0)
 
 
 static func sentence(touch: bool) -> String:
