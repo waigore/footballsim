@@ -10,10 +10,7 @@ const BUBBLE_MAX := 460.0
 const SELLER_H := 74.0
 const BUBBLE_H := 56.0
 const NAME_SHARE := 0.58
-const ROUTE_H := 34.0
-const METRICS_H := 26.0
 const OPEN_DEAL_H := 44.0
-const OUTCOME_PAD := 14.0
 
 
 func _chrome_title(_view: Dictionary) -> String:
@@ -49,7 +46,7 @@ func _layout(items: Array, vp: Vector2, view: Dictionary, start: float, row_h: f
 func _open_body(items: Array, vp: Vector2, view: Dictionary, lane: SheetLane,
 		touch: bool) -> void:
 	var wide := vp.x >= WIDE_AT
-	var seller_h: float = UiChrome.tap_h(SELLER_H, touch)
+	var seller_h: float = MarketBoardChrome.card_height(SELLER_H, touch)
 	var seller_id := str(view.get("seller_id", ""))
 	var lane_x := 24.0
 	var seller_w := lane.width()
@@ -61,30 +58,28 @@ func _open_body(items: Array, vp: Vector2, view: Dictionary, lane: SheetLane,
 		"kind": "seller", "name": str(view.get("seller_name", "")),
 		"flag": EntityLabel.flag(str(view.get("seller_country", ""))),
 		"value": _ask(view), "note": "SELLER · ASK", "rect": seller})
-	lane.skip(seller_h)
+	var top_end := 0.0
 	if wide:
-		var top_end := _bid_lane(items, view, lane_x, vp.x - 24.0, lane.y, touch, true)
-		lane.y = maxf(top_end, seller.end.y) + 12.0
+		top_end = _bid_lane(items, view, lane_x, vp.x - 24.0, lane.y, touch, true)
 	else:
-		lane.skip(10.0)
-		var top_end := _bid_lane(items, view, 24.0, vp.x - 24.0, lane.y, touch, false)
-		lane.y = top_end + 12.0
+		lane.y = seller.end.y + 10.0
+		top_end = _bid_lane(items, view, 24.0, vp.x - 24.0, lane.y, touch, false)
+	lane.y = maxf(top_end, seller.end.y) + 12.0
 	if bool(view.get("can_act", false)):
 		lane.note(items, "TAP A BID TO SELECT · USE ··· TO FORCE OR BLOCK", 18.0, 6.0)
 
 
 func _outcome_body(items: Array, view: Dictionary, lane: SheetLane, touch: bool) -> void:
 	var sold := str(view.get("outcome_kind", "")) == "sold"
-	var route_h: float = UiChrome.tap_h(ROUTE_H, touch)
+	var route_h: float = MarketBoardChrome.outcome_route_h(touch)
 	var deal_h: float = UiChrome.tap_h(OPEN_DEAL_H, touch)
-	var card_h := 12.0 + route_h + 2.0 + METRICS_H + OUTCOME_PAD
-	if sold:
-		card_h += 8.0 + deal_h
+	var card_h: float = MarketBoardChrome.outcome_height(sold, touch, deal_h)
 	var rect := lane.rect(card_h)
-	var route := Rect2(rect.position.x + OUTCOME_PAD, rect.position.y + 12.0,
-		rect.size.x - OUTCOME_PAD * 2.0, route_h)
-	var metrics := Rect2(rect.position.x + OUTCOME_PAD, route.end.y + 2.0,
-		rect.size.x - OUTCOME_PAD * 2.0, METRICS_H)
+	var pad: float = MarketBoardChrome.PAD_X
+	var route := Rect2(rect.position.x + pad, rect.position.y + 12.0,
+		rect.size.x - pad * 2.0, route_h)
+	var metrics := Rect2(rect.position.x + pad, route.end.y + 2.0,
+		rect.size.x - pad * 2.0, MarketBoardChrome.outcome_metrics_h(touch))
 	var deal_rect := Rect2(metrics.position.x, metrics.end.y + 8.0, metrics.size.x, deal_h)
 	var ask := int(view.get("ask", 0))
 	var fee := int(view.get("fee", 0))
@@ -133,7 +128,7 @@ func _bid_lane(items: Array, view: Dictionary, lane: float, lane_end: float,
 		y += 20.0
 	for item in bubbles:
 		var bid: Dictionary = item
-		var h: float = UiChrome.tap_h(BUBBLE_H, touch)
+		var h: float = MarketBoardChrome.card_height(BUBBLE_H, touch)
 		var w: float = lane_end - lane
 		if wide:
 			w = lerpf(BUBBLE_MIN, BUBBLE_MAX, clampf(float(bid.get("weight", 0.0)), 0.0, 1.0))
