@@ -9,6 +9,7 @@ const CUP_NAMES := {
 	"CC": "CROKY CUP", "SCUP": "SCOTTISH CUP", "GFC": "GREEK CUP", "CZC": "MOL CUP",
 	"TK": "TURKIYE KUPASI", "NMC": "NM CUPEN", "OFC": "ÖFB-CUP",
 	"PP": "PUCHAR POLSKI", "DBP": "DBU POKALEN", "SC": "SWISS CUP", "SVC": "SVENSKA CUPEN",
+	"ISC": "ISRAEL STATE CUP",
 }
 const CUP_BY_ASSOCIATION := {
 	"ENG": {"UEL": "FAC", "UECL": "EFLC"},
@@ -29,11 +30,12 @@ const CUP_BY_ASSOCIATION := {
 	"DEN": {"UEL": "DBP"},
 	"SUI": {"UEL": "SC"},
 	"SWE": {"UEL": "SVC"},
+	"ISR": {"UEL": "ISC"},
 }
 const ASSOCIATION_LEAGUE := {"ENG": "PL", "ESP": "LL", "GER": "BL", "ITA": "SA", "NED": "ER",
 	"FRA": "FL", "POR": "LP1", "BEL": "JP", "SCO": "SPL", "GRE": "GSL", "TUR": "TSL",
 	"CZE": "CZ1", "NOR": "ELS", "AUT": "ABL", "POL": "EKS", "DEN": "DSL", "SUI": "SSL",
-	"SWE": "ASV"}
+	"SWE": "ASV", "ISR": "IPL"}
 
 static var _iso_by_league: Dictionary = {}
 

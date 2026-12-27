@@ -61,7 +61,6 @@ func control_specs(p: HudPaint, game, touch: bool, phase: String = "", held: boo
 		["speed", speed_label(game), speed_hint, not over],
 		["mode", Prefs.mode_label(game.mode), "H", true],
 		["skip", "STOP" if skipping else "SKIP", "S", not over],
-		["camera", "FOLLOW" if game.camera_follow else "WIDE", "C", true],
 		["league", "LEAGUE", "L", true],
 		["restart", "PLAY AGAIN" if over else "RESTART", "R", not (over and held) and not watch],
 		["menu", "MENU", "M", true],

@@ -4,32 +4,37 @@ extends RefCounted
 
 static func qualifying(competition_id: String, interests: Array = []) -> Array:
 	var out: Array = []
+	var states := LeagueUefa.stage_states(competition_id)
+	var drops := _drops_index(LeagueUefa.IDS)
 	for rid in LeagueUefa.round_ids(competition_id):
 		var round_id := str(rid)
 		if round_id == LeagueUefa.LEAGUE_STAGE or LeagueEurope.KO_ROUNDS.has(round_id):
 			continue
-		if not LeagueUefa.has_stage(competition_id, round_id):
+		if not bool((states.get(round_id, {}) as Dictionary).get("has", false)):
 			continue
-		var ties := rows(competition_id, round_id, drop_map(competition_id, round_id),
-			arrivals(competition_id, round_id), interests)
+		var ties := rows(competition_id, round_id,
+			_drop_map(competition_id, round_id, drops),
+			_arrivals(competition_id, round_id, drops), interests)
 		if ties.is_empty():
 			continue
 		var rule := LeagueUefa.round_rule(competition_id, round_id)
 		out.append({"id": round_id, "title": LeagueEurope.round_title(competition_id, round_id),
 			"date": str(rule.get("date", "")), "legs": int(rule.get("legs", 2)),
-			"complete": LeagueUefa.stage_complete(competition_id, round_id), "ties": ties})
+			"complete": bool((states.get(round_id, {}) as Dictionary).get("complete", false)),
+			"ties": ties})
 	return out
 
 
 static func bracket(competition_id: String, interests: Array = []) -> Array:
 	var out: Array = []
+	var states := LeagueUefa.stage_states(competition_id)
 	for round_id in LeagueEurope.KO_ROUNDS:
-		if not LeagueUefa.has_stage(competition_id, round_id):
+		if not bool((states.get(round_id, {}) as Dictionary).get("has", false)):
 			continue
 		var rule := LeagueUefa.round_rule(competition_id, round_id)
 		out.append({"id": round_id, "title": LeagueEurope.round_title(competition_id, round_id),
 			"date": str(rule.get("date", "")), "legs": int(rule.get("legs", 1)),
-			"complete": LeagueUefa.stage_complete(competition_id, round_id),
+			"complete": bool((states.get(round_id, {}) as Dictionary).get("complete", false)),
 			"ties": rows(competition_id, round_id, {}, {}, interests)})
 	return out
 
@@ -38,14 +43,16 @@ static func rows(competition_id: String, round_id: String, drops: Dictionary,
 		arrivals_by_club: Dictionary, interests: Array = []) -> Array:
 	var followed := InterestSet.set_of(interests)
 	var out: Array = []
-	for row in PLDatabase.rows(
+	var ties := PLDatabase.rows(
 			"SELECT * FROM cup_tie WHERE competition_id = ? AND round_id = ? ORDER BY tie_index;",
-			[competition_id, round_id]):
+			[competition_id, round_id])
+	var legs_of := _legs_map(competition_id, round_id, ties)
+	for row in ties:
 		var home := str(row["home_club_id"])
 		var away := str(row["away_club_id"])
 		var winner := str(row["winner_club_id"])
 		var tie_index := int(row["tie_index"])
-		var legs := legs(competition_id, round_id, tie_index)
+		var legs: Array = legs_of.get(tie_index, [])
 		var played := winner != ""
 		var home_goals := int(row["home_goals"])
 		var away_goals := int(row["away_goals"])
@@ -89,15 +96,40 @@ static func agg(home: String, away: String, home_goals: int, away_goals: int,
 
 
 static func legs(competition_id: String, round_id: String, tie_index: int) -> Array:
-	var out: Array = []
+	return _legs_from(_leg_rows(competition_id, round_id, [tie_index]), competition_id,
+		round_id, tie_index)
+
+
+static func _legs_map(competition_id: String, round_id: String, ties: Array) -> Dictionary:
+	var indices: Array = []
+	for row in ties:
+		indices.append(int((row as Dictionary).get("tie_index", 0)))
+	var found := _leg_rows(competition_id, round_id, indices)
+	var out := {}
+	for raw in indices:
+		var tie_index := int(raw)
+		out[tie_index] = _legs_from(found, competition_id, round_id, tie_index)
+	return out
+
+
+static func _leg_rows(competition_id: String, round_id: String, indices: Array) -> Dictionary:
 	var ids: Array = []
-	for leg in range(1, 3):
-		ids.append("uefa-%s-%s-%02d-%d" % [competition_id, round_id, tie_index, leg])
-	var found: Dictionary = {}
+	for raw in indices:
+		for leg in range(1, 3):
+			ids.append("uefa-%s-%s-%02d-%d" % [competition_id, round_id, int(raw), leg])
+	var found := {}
+	if ids.is_empty():
+		return found
 	for row in PLDatabase.select_in("SELECT * FROM league_fixture WHERE", "id", ids):
 		found[str(row["id"])] = row
+	return found
+
+
+static func _legs_from(found: Dictionary, competition_id: String, round_id: String,
+		tie_index: int) -> Array:
+	var out: Array = []
 	for leg in range(1, 3):
-		var fixture_id := str(ids[leg - 1])
+		var fixture_id := "uefa-%s-%s-%02d-%d" % [competition_id, round_id, tie_index, leg]
 		var row: Dictionary = found.get(fixture_id, {})
 		if row.is_empty():
 			continue
@@ -133,24 +165,56 @@ static func watched(legs_in: Array) -> int:
 
 
 static func drop_map(competition_id: String, round_id: String) -> Dictionary:
+	var index := _drops_index(LeagueUefa.IDS)
+	var mapped := _drop_map(competition_id, round_id, index)
 	var out := {}
-	var rules := LeagueUefa.drops(competition_id, round_id)
-	var out_goers := LeagueContinentalDrops.losers(competition_id, round_id)
-	var at := 0
-	for rule in rules:
-		for i in range(int((rule as Dictionary).get("count", 0))):
-			if at >= out_goers.size():
-				break
-			out[out_goers[at]] = (rule as Dictionary).duplicate()
-			at += 1
+	for club_id in mapped:
+		var rule: Dictionary = mapped[club_id]
+		out[str(club_id)] = rule.duplicate()
 	return out
 
 
 static func arrivals(competition_id: String, round_id: String) -> Dictionary:
+	return _arrivals(competition_id, round_id, _drops_index(LeagueUefa.IDS))
+
+
+static func _drops_index(sources: Array) -> Dictionary:
+	var losers := LeagueContinentalDrops.losers_by_round(sources)
+	var out := {}
+	for raw in sources:
+		var source := str(raw)
+		var by_round := {}
+		for rid in LeagueUefa.round_ids(source):
+			var round_id := str(rid)
+			var rules := LeagueUefa.drops(source, round_id)
+			if rules.is_empty():
+				continue
+			var out_goers: Array = (losers.get(source, {}) as Dictionary).get(
+				round_id, [])
+			var map := {}
+			var at := 0
+			for rule in rules:
+				for i in range(int((rule as Dictionary).get("count", 0))):
+					if at >= out_goers.size():
+						break
+					map[str(out_goers[at])] = (rule as Dictionary).duplicate()
+					at += 1
+			if not map.is_empty():
+				by_round[round_id] = map
+		out[source] = by_round
+	return out
+
+
+static func _drop_map(competition_id: String, round_id: String, index: Dictionary) -> Dictionary:
+	return ((index.get(competition_id, {}) as Dictionary).get(round_id, {}) as Dictionary)
+
+
+static func _arrivals(competition_id: String, round_id: String, index: Dictionary) -> Dictionary:
 	var out := {}
 	for source in LeagueUefa.IDS:
+		var by_round: Dictionary = index.get(str(source), {})
 		for rid in LeagueUefa.round_ids(str(source)):
-			var drops := drop_map(str(source), str(rid))
+			var drops: Dictionary = by_round.get(str(rid), {})
 			for club_id in drops:
 				var rule: Dictionary = drops[club_id]
 				if str(rule.get("to", "")) != competition_id:

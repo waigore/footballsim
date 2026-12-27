@@ -224,24 +224,39 @@ static func entrants(save: LeagueSave, competition_id: String) -> Array:
 	var season_index := save.season_index() if save != null else 0
 	var rounds := LeagueUefa.round_ids(competition_id)
 	rounds.reverse()
-	var clubs: Array = []
-	for rid in rounds:
-		clubs.append_array(LeagueUefa.entrants(competition_id, str(rid)))
-	var out: Array = []
+	var members := LeagueMembership.members_by_role(competition_id)
+	var listed: Array = []
+	var club_ids: Array = []
 	for rid in rounds:
 		var round_id := str(rid)
-		for club_id in LeagueUefa.entrants(competition_id, round_id):
-			var note: Dictionary = _note(notes, competition_id, club_id)
-			var iso := LeagueUefa.association_of(club_id)
-			var source := str(note.get("source", ""))
-			if source == "":
-				source = _fallback_source(save, notes, iso)
-			out.append({"club": club_id, "name": LeagueUefa.club_name(club_id),
-				"association": iso, "round": round_id,
-				"badge": LeagueEurope.badge(round_id),
-				"source": source, "kind": str(note.get("kind", "")),
-				"band": LeagueUefaPots.band(save, competition_id, season_index,
-					_competition_clubs(competition_id), club_id)})
+		for raw in (members.get(round_id, []) as Array):
+			var club_id := str(raw)
+			listed.append({"round": round_id, "club": club_id})
+			club_ids.append(club_id)
+	var banded: Array = _competition_clubs(competition_id)
+	var batch_ids: Array = club_ids.duplicate()
+	batch_ids.append_array(banded)
+	var names := PLRepository.shared().club_names_by_ids(batch_ids)
+	var countries := PLRepository.shared().club_countries_by_ids(batch_ids)
+	var bands := LeagueUefaPots.bands(save, competition_id, season_index, banded)
+	var out: Array = []
+	for raw in listed:
+		var entry: Dictionary = raw
+		var club_id := str(entry["club"])
+		var round_id := str(entry["round"])
+		var note: Dictionary = _note(notes, competition_id, club_id)
+		var iso := str(countries.get(club_id, ""))
+		var club_name := str(names.get(club_id, ""))
+		if club_name == "":
+			club_name = club_id
+		var source := str(note.get("source", ""))
+		if source == "":
+			source = _fallback_source(save, notes, iso)
+		out.append({"club": club_id, "name": club_name,
+			"association": iso, "round": round_id,
+			"badge": LeagueEurope.badge(round_id),
+			"source": source, "kind": str(note.get("kind", "")),
+			"band": int(bands.get(club_id, LeagueUefaPots.POTS))})
 	return out
 
 

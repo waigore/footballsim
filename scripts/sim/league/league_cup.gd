@@ -97,7 +97,8 @@ static func name_of(club_id: String) -> String:
 
 
 static func abbr_of(club_id: String) -> String:
-	return str(PLRepository.shared().club(club_id).get("abbr", club_id))
+	var found := PLRepository.shared().club_abbr(club_id)
+	return found if found != "" else club_id
 
 
 static func host_order(competition_id: String, round_id: String, a: String, b: String) -> Array:

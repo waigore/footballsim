@@ -132,12 +132,12 @@ func test_the_k_leagues_play_triple_round_robins_on_the_calendar_year() -> void:
 
 func test_final_a_and_b_lock_after_matchday_thirty_three() -> void:
 	var season = _fresh("split", SOLO_SNAP)
-	assert_false(KoreanSplit.maybe_apply(season), "the split locked before matchday 33")
+	assert_false(TwoBandSplit.maybe_apply(season, "KL1"), "the split locked before matchday 33")
 	_finish(season, "KL1")
 	var before: Array = season.record.standings.table("KL1")
 	assert_true(LeagueSplits.maybe_apply_for(season, "KL1"), "the split did not install")
-	assert_false(KoreanSplit.maybe_apply(season), "the split installed twice")
-	var lock := KoreanSplit.locked(season.save, "KL1")
+	assert_false(TwoBandSplit.maybe_apply(season, "KL1"), "the split installed twice")
+	var lock := TwoBandSplit.locked(season.save, "KL1")
 	var order: Array = (lock["top"] as Array) + (lock["bottom"] as Array)
 	for i in range(12):
 		assert_eq(str(order[i]), str((before[i] as Dictionary)["club_id"]),
@@ -162,7 +162,7 @@ func test_final_a_and_b_lock_after_matchday_thirty_three() -> void:
 	assert_eq(str((ranked[5] as Dictionary)["club_id"]), sixth, "Final A lost its sixth club")
 	assert_eq(str((ranked[6] as Dictionary)["club_id"]), seventh, "Final B climbed into Final A")
 	SeasonArchive.clear_live(season)
-	assert_true(KoreanSplit.locked(season.save, "KL1").is_empty(), "the archive kept the lock")
+	assert_true(TwoBandSplit.locked(season.save, "KL1").is_empty(), "the archive kept the lock")
 
 
 func test_goals_scored_rank_before_goal_difference() -> void:
@@ -262,7 +262,7 @@ func test_a_korea_only_save_rolls_over_in_december_to_a_new_year() -> void:
 	assert_eq(rows.size(), 198, "the next KL1 lost its pre-split rounds")
 	for row in rows:
 		assert_true(str(row["kickoff"]).begins_with("2027"), "a next-season round is not in 2027")
-	assert_true(KoreanSplit.locked(season.save, "KL1").is_empty(), "the split lock survived")
+	assert_true(TwoBandSplit.locked(season.save, "KL1").is_empty(), "the split lock survived")
 	assert_eq(ConstraintBreaches.breaches_for("rollover"), [],
 		"the Korean rollover tripped a rollover predicate")
 

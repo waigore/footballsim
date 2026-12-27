@@ -283,7 +283,7 @@ class hud_toggle_shots extends "res://tools/shots/scenario.gd":
 		# Leave the developer's own prefs as they were: the captures must not decide
 		# how the next launch opens.
 		scene.hud.set_hud_visible(true)
-		print("EXIT follow=", scene.camera_follow, " touch=", scene.touch, " scale=", scene.hud_scale)
+		print("EXIT camera=", scene.camera.mode, " touch=", scene.touch, " scale=", scene.hud_scale)
 		quit()
 
 	func _print_pill(label: String) -> void:
