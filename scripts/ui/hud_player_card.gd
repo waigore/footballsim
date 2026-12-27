@@ -64,7 +64,7 @@ func draw(c: CanvasItem, vp: Vector2, f_bold: Font, f_med: Font, engine, game) -
 	var sheet_cells := _sheet_cells(p)
 	var stat_rows := _stat_rows(p)
 	var team: Dictionary = engine.teams[p.team]["data"]
-	if HudLayout.is_compact(vp):
+	if HudPlayerCardGeometry.uses_strip(vp):
 		_strip.stats_open = stats_open
 		_strip.label_weight = label_weight
 		chevrons_drawn += _strip.paint(c, vp, box, _tokens, p, team, attrs,

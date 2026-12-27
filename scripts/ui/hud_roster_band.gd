@@ -167,6 +167,27 @@ static func status_baselines(vp: Vector2) -> Array:
 	return [y + 16.0, y + 32.0]
 
 
+static func _status_rect(vp: Vector2, font: Font, text: String, baseline: float) -> Rect2:
+	var w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+	return Rect2(vp.x - 24.0 - w, baseline - font.get_ascent(11), w,
+		font.get_ascent(11) + font.get_descent(11))
+
+
+static func compact_status_baseline(vp: Vector2, font: Font, text: String) -> float:
+	var base: float = float(status_baselines(vp)[0])
+	var pill: Rect2 = HudLayout.camera_pill_rect(vp, true)
+	if not _status_rect(vp, font, text, base).intersects(pill):
+		return base
+	var height: float = font.get_ascent(11) + font.get_descent(11)
+	var bar_top: float = HudControlsPage.rect(vp, true).position.y
+	var gap: float = minf(4.0, maxf(bar_top - pill.end.y - height, 0.0) * 0.5)
+	return pill.end.y + gap + font.get_ascent(11)
+
+
+static func compact_status_rect(vp: Vector2, font: Font, text: String) -> Rect2:
+	return _status_rect(vp, font, text, compact_status_baseline(vp, font, text))
+
+
 func status(p: HudPaint, c: CanvasItem, model: HudMatchContext, speed_label: String, f_bold: Font, f_med: Font, phase: String = "") -> void:
 	var baselines: Array = status_baselines(p.vp)
 	var label := state_label(model, speed_label, phase)
@@ -182,7 +203,8 @@ func status(p: HudPaint, c: CanvasItem, model: HudMatchContext, speed_label: Str
 	elif model.mode != "full":
 		col = Color(0.62, 0.88, 0.66)
 	if p.compact():
-		p.text_r(c, p.vp.x - 24.0, float(baselines[0]), label, 11, col, f_bold)
+		p.text_r(c, p.vp.x - 24.0, compact_status_baseline(p.vp, f_bold, label), label, 11,
+			col, f_bold)
 		return
 	p.text_r(c, p.vp.x - 24.0, float(baselines[0]), label, 11, col, f_bold)
 	p.text_r(c, p.vp.x - 24.0, float(baselines[1]),

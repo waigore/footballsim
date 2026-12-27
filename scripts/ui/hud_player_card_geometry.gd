@@ -18,8 +18,28 @@ const SIMPLE_ROW_H := 15.0
 const SIMPLE_SLACK := 8.0
 
 
-static func rect_for(vp: Vector2) -> Rect2:
+static func wide_box(vp: Vector2) -> Rect2:
+	var wide := Rect2(vp.x - 12.0 - W, HudStatsPage.rect(vp).end.y + 20.0, W, H)
+	var pill: Rect2 = HudLayout.camera_pill_rect(vp, false)
+	if wide.intersects(pill):
+		wide.position.x = pill.position.x - 8.0 - wide.size.x
+	return wide
+
+
+static func uses_strip(vp: Vector2) -> bool:
 	if HudLayout.is_compact(vp):
+		return true
+	var wide := wide_box(vp)
+	if wide.position.x < HudLayout.PANEL_MARGIN:
+		return true
+	var bar: Rect2 = HudControlsPage.rect(vp, false)
+	if wide.end.y > bar.position.y - 8.0:
+		return true
+	return wide.intersects(HudLayout.commentary_rect(vp))
+
+
+static func rect_for(vp: Vector2) -> Rect2:
+	if uses_strip(vp):
 		var w: float = minf(W_TOUCH, vp.x - 48.0)
 		var top: float = HudStatsPage.rect(vp).end.y + 2.0
 		var bottom: float = HudLayout.commentary_rect(vp).position.y - 8.0
@@ -29,18 +49,14 @@ static func rect_for(vp: Vector2) -> Rect2:
 		var h: float = clampf(room, COMPACT_MIN_H, COMPACT_MAX_H)
 		var x: float = vp.x - 12.0 - w
 		var r := Rect2(x, bottom - h, w, h)
-		var pill: Rect2 = HudLayout.camera_pill_rect(vp, true)
+		var pill: Rect2 = HudLayout.camera_pill_rect(vp, HudLayout.is_compact(vp))
 		if r.intersects(pill):
 			var clamped_w: float = pill.position.x - 8.0 - x
 			if clamped_w < 200.0:
 				return Rect2()
 			r.size.x = clamped_w
 		return r
-	var wide := Rect2(vp.x - 12.0 - W, HudStatsPage.rect(vp).end.y + 20.0, W, H)
-	var wide_pill: Rect2 = HudLayout.camera_pill_rect(vp, false)
-	if wide.intersects(wide_pill):
-		wide.position.x = wide_pill.position.x - 8.0 - wide.size.x
-	return wide
+	return wide_box(vp)
 
 
 static func stats_y(mode: String) -> float:
@@ -56,7 +72,7 @@ static func stats_door(vp: Vector2) -> Rect2:
 	var box := rect_for(vp)
 	if box.size.x <= 0.0 or box.size.y <= 0.0:
 		return Rect2()
-	if HudLayout.is_compact(vp):
+	if uses_strip(vp):
 		return Rect2(box.position.x + 10.0, box.position.y + 88.0, box.size.x - 20.0,
 			maxf(box.size.y - 92.0, 20.0))
 	return Rect2(box.end.x - 26.0 - 64.0, stats_y("FULL") + 1.0, 64.0, 14.0)
@@ -66,7 +82,7 @@ static func profile_rect(vp: Vector2) -> Rect2:
 	var box := rect_for(vp)
 	if box.size.x <= 0.0 or box.size.y <= 0.0:
 		return Rect2()
-	if HudLayout.is_compact(vp):
+	if uses_strip(vp):
 		return Rect2(box.position.x + box.size.x - 100.0, box.position.y + 47.0, 86.0, 16.0)
 	return Rect2(box.position.x + box.size.x - 118.0, box.position.y + box.size.y - 32.0, 104.0, 20.0)
 
@@ -75,7 +91,7 @@ static func attrs_rect(vp: Vector2) -> Rect2:
 	var box := rect_for(vp)
 	if box.size.x <= 0.0 or box.size.y <= 0.0:
 		return Rect2()
-	if HudLayout.is_compact(vp):
+	if uses_strip(vp):
 		return Rect2(box.position.x + 22.0, box.position.y + 47.0, box.size.x - 128.0, 16.0)
 	return Rect2(box.position.x + 14.0, box.position.y + box.size.y - 56.0, box.size.x - 28.0, 18.0)
 
