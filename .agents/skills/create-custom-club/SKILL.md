@@ -5,62 +5,80 @@ description: |-
   backed by tools/custom_club/club_tool.sh. Explains real game-computed impacts,
   offers 2–3 tailored suggestions when the user is unsure, and verifies the saved
   club through real game load paths before offering to launch the game. Use when
-  the user asks to create or build a custom club, edit a saved custom club, clone
-  a club, or wants ideas for a new club.
+  the user asks to create or build a custom club, edit or clone a saved custom
+  club, change a saved club's colours, squad or stature, or wants ideas for a
+  new club.
 
   Examples:
     - "create a custom club" → Guided Wizard with impact explanations and suggestions
+    - "build a club with the wizard" → Guided Wizard
     - "make me a quick club called Harbour Rovers" → Quick Create
-    - "edit my custom club Redwood Athletic" → Edit Existing
-    - "clone Redwood Athletic as Harbour Rovers" → Clone Existing
+    - "edit my custom club Redwood Athletic" → Edit/Clone Existing
+    - "change my saved club's colours, squad or stature" → Edit/Clone Existing
+    - "clone Redwood Athletic as Harbour Rovers" → Edit/Clone Existing
 ---
 
 # Create custom club
 
 One job: help the player create, edit, or clone a custom club without hand-writing
 JSON. Drive everything through `tools/custom_club/club_tool.sh`, which uses the
-game’s own custom club modules, schema, and constraint checks.
+game’s own custom club modules, schema and constraint checks. The in-game Custom
+Clubs editor and every game rule stay unchanged.
 
-Every command prints one JSON object. Check `ok`; on failure show `error` /
-`errors` in plain English. Always run commands from the repo root.
+Every command prints exactly one JSON object to stdout with at least `ok`, `verb`,
+`errors` and `warnings` (plus verb-specific keys). Check `ok` and exit code: `0`
+success, `1` failed work, `2` usage error, `3` missing item, `127` Godot not found.
+Run every command from the repo root.
 
 ## Entry orientation
 
-1. Run `catalog` to load the game’s valid options: statures, formations and role
-   lists, style/manager presets, badge patterns, mentalities, levers, press
-   triggers, markings, nation codes, competition IDs, palette swatches, and
-   defaults. Never invent an option that is not in `catalog`.
+1. Run `catalog` once to load the game’s valid options from `catalog.data`:
+   statures, formations and `canonical_roles`, style/manager presets, patterns,
+   mentalities, levers, press triggers, markings, style/personality/academy/finance
+   and sub-stat keys, limits, coded nations, competitions, palette swatches, and
+   `taken` names/abbrs. Never invent an option that is not in `catalog.data`.
 2. Run `list` to read saved clubs (id, name, abbreviation, nation, stature, squad
-   size, average OVR) and any invalid files.
-3. Pick the mode from the user’s request, or ask briefly:
+   size, average OVR, fingerprint) and invalid files.
+3. Pick the mode from the request, or ask briefly:
    - **Guided Wizard** (default): walk the 9 stages below, explain impacts, and
      offer suggestions at every unsure step.
    - **Quick Create**: confirm a few headline choices (name, nation, stature,
      colours, formation/style, manager style), fill the rest with game defaults,
      explain the impacts, and still confirm before saving.
-   - **Edit/Clone Existing**: choose a saved club from `list`; use
-     `init --from <id>` to edit it or `init --clone <id>` to clone it (fresh club
-     and player UUIDs; default name gets “(copy)” unless a new name is given).
-     Walk only the stages the user wants to change, then re-project downstream.
-4. Always pass the same `--draft <path>` to every step. Default is
-   `user://custom_club_drafts/draft.json`; give each session a distinct name such
-   as `user://custom_club_drafts/<slug>.json`.
+   - **Edit/Clone Existing**: choose a saved club from `list`; run
+     `init --edit <id>` to edit it or `init --clone <id>` to clone it (fresh club
+     and player UUIDs; the default cloned name gets “(copy)” unless `--name` is
+     given). Walk only the stages the user wants to change, then re-project
+     downstream.
+
+## Working draft
+
+- `init` creates the draft and prints its absolute path in `draft`. The default
+  is `user://custom_club_drafts/<club uuid>.json` (never `user://custom_clubs/`).
+- Every later draft verb takes the same exact `--draft <path>`. There is no
+  implicit “latest draft”; a missing draft file exits `3`.
+- `init` refuses to overwrite an existing draft unless `--force` is passed.
+- The draft is the single source of truth. Never hand-edit club JSON, and never
+  compute a formula in the prompt. Apply every change with `update` or `squad`.
+- A successful store `save` deletes the draft. `save --dry-run`, `save --out`
+  and failed saves keep it.
 
 ## The 9 stages
 
-Place **Tactics & Style before Squad** so a regenerated squad naturally matches the
-chosen formation.
+Present **Tactics & Style before Squad** so a generated squad matches the chosen
+formation. (The CLI `validate` groups errors in the editor’s step order: Identity,
+Colours, Stadium, Stature, Squad, Style, Manager, Academy, Review.)
 
 | # | Stage | Decide | Tool |
 |---|-------|--------|------|
-| 1 | Identity | Name, short name, 2–4 letter abbreviation, nickname, city, nation code | `update --set identity/name=…` (same for `short`, `abbr`, `nickname`, `city`, `nation`) |
-| 2 | Colours & Crest | Primary, shorts, keeper colour, badge pattern, optional dark/light/text or auto, 0–3 away kits | `update --set colours/…`, `--patch '{"colours":{"away_kits":[…]}}'`, `--auto-colours true\|false` |
-| 3 | Stadium | Stadium name and capacity 400–120000 | `update --set stadium/name=…`, `stadium/capacity=…` |
-| 4 | Stature & Finances | Stature id from `catalog`; understand how target league scales money | `update --set stature=…` then `preview --competition <id> --clubs <n>` |
-| 5 | Tactics & Style | Formation (11 role slots), second formation, style preset or sliders | `update --style <preset>` or `--set tactics/formation=…`, `tactics/style_*=…` |
-| 6 | Squad | 24-player default or 18–35 players; ≥2 goalkeepers; unique 1–99 numbers; canonical roles; ages 16–42; heights 160–210; 34 sub-stats | `squad --regenerate --formation <f> --seed <n> …`, `squad --add/--edit/--remove …` |
-| 7 | Manager | Name, nation, date of birth, personality preset or mentality/levers/trait/personality sliders | `update --manager <preset>`, `--set manager/…` |
-| 8 | Academy | Facilities, coaching, mentoring 1–5 | `update --set academy/facilities=…`, `coaching`, `mentoring` |
+| 1 | Identity | Name, short name, 2–4 letter abbreviation, nickname, city, nation code | `update --set identity.name=…` (same for `short`, `abbr`, `nickname`, `city`, `nation`) |
+| 2 | Colours & Crest | Primary, shorts, keeper colour, badge pattern, optional dark/light/text or auto, 0–3 away kits | `update --set colours.…`, `--json '{"colours":{"away_kits":[…]}}'`, `--auto-colours on\|off` |
+| 3 | Stadium | Stadium name and capacity 400–120000 | `update --set stadium.name=…`, `stadium.capacity=…` |
+| 4 | Stature & Finances | Stature id from `catalog.data.statures`; understand how the target league scales money | `update --set stature=…`, then `preview --competition <id> --clubs <n>` |
+| 5 | Tactics & Style | Formation (11 role slots), second formation, style preset or sliders | `update --style-preset <id>` or `--set tactics.formation=…`, `tactics.style_*=…` |
+| 6 | Squad | 24-player default or 18–35 players; ≥2 goalkeepers; unique 1–99 numbers; canonical roles; ages 16–42; heights 160–210; 34 sub-stats | `squad --regenerate [--seed <n>]`, `squad --add --name …`, `squad --edit <index> …`, `squad --remove <index>` |
+| 7 | Manager | Name, nation, date of birth, personality preset or mentality/levers/trait/personality sliders | `update --manager-preset <id>`, `--set manager.…` |
+| 8 | Academy | Facilities, coaching, mentoring 1–5 | `update --set academy.facilities=…`, `coaching`, `mentoring` |
 | 9 | Review, Save & Verify | Validate, summarise, confirm, save, then verify | `validate`, `save`, then `verify --id <uuid>` |
 
 Stage notes:
@@ -68,92 +86,95 @@ Stage notes:
 - **Tactics & Style before Squad**: `squad --regenerate` reads the draft’s
   formation and stature. Changing formation later does not silently rewrite a
   customised squad; offer `squad --regenerate` and say what it will change.
-- **Squad**: use the `players` list from `squad` output for 0-based edit/remove
-  indices. Give high-level fields only; the tool synthesises all 34 sub-stats and
-  derives OVR, face/keeper stats and date of birth. Never ask the player for 34
-  sub-stats.
-- **Edit/Clone**: `init --from` or `init --clone` loads a saved club into the
-  draft. To edit a saved club after a previous run, start fresh with `init
-  --from <id>`.
+- **Squad**: `squad` returns the current `players` list (0-based `index`, id,
+  name, number, role, age, OVR) for edit/remove indices. Give high-level fields
+  only; the tool synthesises all 34 sub-stats and derives OVR, face/keeper stats
+  and date of birth. Never ask the player for 34 sub-stats.
+- **Edit/Clone**: `init --edit <id>` or `init --clone <id>` loads a saved club into
+  the draft. To edit a saved club again later, start fresh with `init --edit <id>`.
 
 ## Impact elaboration rule
 
 After each stage’s choices, and whenever you jump, skip, or reopen a stage, run
-`preview` and explain the concrete game-computed results from the JSON. Use the
-target league when known (`--competition <id> --clubs <n>`); otherwise the default
-PL preview is fine and should be labelled as a sample.
+`preview --draft <path> --competition <id> --clubs <n>` and quote its real
+numbers in plain English. Use the target league when known; otherwise label the
+default PL preview as a sample. On `preview` failure (`ok: false`, exit `1`),
+show the exact `errors` array and fix the draft before continuing.
 
-Explain, in plain English and using the returned numbers:
+Quote these returned values:
 
-- `finances.computed`, `finances.envelope`, `finances.in_envelope`: revenue base,
-  wage budget, opening cash and reputation, and whether they sit inside the
-  league’s seeded envelope.
-- `kits.derived_colours`, `kits.home_shirt_shorts_clash`, `kits.crest_secondary`,
-  `kits.away_kits[].clashes_home` and `kits.automatic_change_kit`: crest and kit
-  colours, clash warnings, and away-kit/automatic change-kit fallback.
-- `squad`: depth by position group, OVR range, age spread, formation slots, and
-  `groups` vs `formation_groups`.
-- `wages`: annual budget, weekly total, share used, and the per-player weekly
-  split.
-- `manager`: cadence gap (shortest wait between tactical changes), stubbornness
-  bar, press trigger/marking, press tier and thresholds, plus the substitution
-  style in `profile`.
-- `academy`: grades, growth/decline/mentoring multipliers, the five effect rows,
-  and how many developing players have a mentor.
-- If `valid` is false, mention the validation problem before moving on.
+- `finances.computed`, `finances.envelope` and `finances.within_envelope`:
+  revenue base, wage budget, opening cash and reputation, and whether each sits
+  inside the league’s seeded envelope.
+- `colours.derived`, `colours.home_clash`, `colours.crest_second`,
+  `colours.away_kits[].clashes_with_home` and the Step 2 `warning` text: crest
+  and kit colours, clash warnings, and away-kit fallback.
+- `squad.count`, `keepers`, `groups` vs `formation_groups`, `average_ovr`,
+  `age` (min/max/average), `growth_bands`, and `squad.wages` (`budget`,
+  `weekly_total`, `weekly_min`, `weekly_max`, `top_earner`, `by_player`): depth
+  against formation needs, age and growth mix, and the weekly wage split.
+- `academy.grades`, `growth_multiplier`, `decline_multiplier`,
+  `mentor_multiplier`, the player-facing strings `growth_speed`,
+  `decline_after_peak`, `new_youth_potential`, `mentor_boost`, and
+  `players_with_mentor`: what the academy grades change on the pitch.
+- `manager.cadence_seconds`, `stubbornness_bar` and `pressing.press`,
+  `press_trigger`, `tier`, `anti_swarm_at_deep_zone`: how quickly the manager
+  reacts, how stubborn the line-up is, and the pressing tier.
 
 Use `references/sim-impacts.md` for plain-English meanings; do not invent
-formulas or numbers that are not in the JSON or reference.
+formulas or numbers that are not in the JSON or the reference.
 
 ## Unsure-user suggestions rule
 
-At every stage, when the user is unsure, vague, or asks for ideas, proactively
-offer **2–3 tailored, context-aware suggestions** grounded in prior choices and
-the `catalog`:
+Whenever the user is unsure or asks for ideas at any stage, offer **2–3 tailored
+options** grounded in prior choices:
 
-- Names, short names and abbreviations that do not collide with saved clubs from
-  `list` (or existing shipped clubs).
-- Palettes from `catalog.palette_swatches` that keep home shirt and shorts apart
-  and suggest likely away-kit choices that do not clash with home.
-- Nation choices that match the story or city, and valid formation/role options.
-- Stature, style preset, manager preset, stadium size and academy grades that fit
-  the player’s ambition.
-
-Give each option a **one-line impact note** (for example, “High press — starts
-with high trigger and man marking; presses more but tires, setting the press tier
-high”). Let the player pick one or mix them. Do not auto-pick when they are unsure;
-in Quick Create, say which defaults you used.
+- Values come from `catalog.data` (statures, formations, presets, nations,
+  palette swatches, limits).
+- Check every proposed name and abbreviation against `catalog.data.taken` and
+  the saved clubs from `list` so there are no collisions and the abbreviation
+  matches the 2–4 capital letter rule.
+- Apply each candidate to the draft (or a scratch copy of the draft), then run
+  `preview` and `validate` on it before offering it. Never offer a candidate that
+  fails `validate`/`preview`.
+- Give each option a **one-line real-impact note** quoting the preview values above.
+- Do not auto-pick when the user is unsure; in Quick Create, state which defaults
+  you used.
 
 ## Jump-back and skip-ahead
 
 The player can return to any stage or skip ahead at any time. Apply changes with
-`update` / `squad`, then re-run `validate` and `preview`, and summarise the
-downstream effects (for example: capacity changes finances; primary colour changes
-derived shades and clash checks; stature changes squad strength and academy
-defaults; formation changes role depth and generated squad roles; manager changes
+`update` or `squad`, then re-run `preview` and `validate` and refresh the
+downstream summary before continuing (for example: capacity changes finances;
+primary colour changes derived shades and clash checks; stature changes squad
+strength and academy defaults; formation changes role depth; manager changes
 cadence, stubbornness and pressing). When skipping, state the current draft value
 being kept.
 
 ## Save and mandatory verification gate
 
-1. Run `validate`. If `ok` is false, show the step-grouped errors (and constraint
-   breaches) and fix them with the player.
-2. Summarise the final club and its key impacts. Ask for **explicit confirmation**
-   to save.
-3. Run `save`. If it returns `drift_warning` (the club UUID is used by existing
-   saved leagues), show the warning and confirm the overwrite before continuing;
-   if the player declines, create/clone under a new identity instead.
-4. **Mandatory gate:** immediately run
+1. Run `validate --draft <path>`. If `ok` is false, show the step-grouped errors
+   and constraint breaches (`constraints.breaches`) and fix them with the player.
+2. Summarise the final club (`summary`) and `validate` result. Ask for **explicit
+   confirmation** to save.
+3. When editing an existing saved club, run `save --draft <path> --dry-run` first,
+   show any save-reference `warnings`, and ask once more before overwriting. If
+   the player declines, create or clone under a new identity instead.
+4. Call `save --draft <path>`. If it fails, show the exact `errors` and keep the
+   draft; do not continue to verify.
+5. **Mandatory gate:** always run
    `tools/custom_club/club_tool.sh verify --id <uuid>`. Only when `verify` returns
-   `ok` true may you declare success and offer to launch the desktop game to
+   `ok: true` may you declare success and offer to launch the desktop game to
    inspect the club in Custom Clubs (use the `launch-game` skill /
-   `tools/e2e/launch_game.sh`). Never launch before verification passes.
-5. If `verify` fails, quote the exact `errors` and failing stage/predicate names,
-   explain them plainly, guide fixes (`update`, `squad`, or `save --out` first),
-   and repeat `verify` until it passes. Do not claim success while it fails.
+   `tools/e2e/launch_game.sh`). Never offer `launch-game` while `verify` fails.
+6. If `verify` fails, show the exact `errors`, quote the failing stage
+   (`stages.store`, `editor`, `season`, `reload`) or constraint breach, explain
+   it plainly, guide fixes (`update`, `squad`, or `save --out`), and re-run
+   `save` and `verify` until it passes.
 
-`verify` runs in isolated scratch save/cache folders and must leave no scratch
-files; report if `scratch_cleaned` is ever false.
+`verify` runs in isolated scratch folders (`user://custom_club_verify_<pid>`) and
+must restore the static folders and leave no scratch files (`scratch.removed`
+true, `untouched` true). Report if `untouched` is ever false.
 
 ## Never
 
@@ -162,5 +183,5 @@ files; report if `scratch_cleaned` is ever false.
 - Do not touch real saves or clear caches; `verify` isolates itself.
 - Do not invent catalog values or option ids not returned by `catalog`.
 
-See `references/cli-reference.md` for exact verbs, flags and JSON shapes, and
-`references/sim-impacts.md` for field-by-field simulation impacts.
+See `references/cli-reference.md` for exact verbs, flags, exit codes and JSON
+shapes, and `references/sim-impacts.md` for field-by-field simulation impacts.
