@@ -8,6 +8,7 @@ var edge_width := 1
 var _left: Label = null
 var _right: Label = null
 var _icon: TextureRect = null
+var _mark: Panel = null
 
 
 func _init() -> void:
@@ -36,7 +37,8 @@ func show_row(rect: Rect2, left: String, right: String, style: Dictionary) -> vo
 	var left_inset := float(style.get("left_inset", ChromeRhythm.INSET_X if body else 0.0))
 	var base: float = ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(),
 		int(style.get("left_size", 11)))
-	var lead := _lead_in(style, rect, left_inset)
+	var mark_lead := _mark_at(rect, style, left_inset)
+	var lead := _lead_in(style, rect, left_inset + mark_lead)
 	WikiText.fill(_left, left, Vector2(lead, base),
 		maxf(rect.size.x - lead - ChromeRhythm.INSET_X, 0.0))
 	_left.visible = left != ""
@@ -49,6 +51,20 @@ func show_row(rect: Rect2, left: String, right: String, style: Dictionary) -> vo
 		ChromeRhythm.INSET_X if body else 0.0))
 	WikiText.right(_right, right, right_x, base)
 	_right.visible = right != ""
+
+
+func _mark_at(rect: Rect2, style: Dictionary, inset: float) -> float:
+	var pickable := bool(style.get("pickable", false))
+	if _mark == null and pickable:
+		_mark = BoardPool.make_mark(self)
+	if _mark == null:
+		return 0.0
+	_mark.visible = pickable
+	if not pickable:
+		return 0.0
+	BoardPool.mark_at(_mark, Vector2(inset + BoardPool.MARK_SIZE * 0.5, rect.size.y * 0.5),
+		bool(style.get("selected", false)))
+	return BoardPool.MARK_SIZE + 6.0
 
 
 func _lead_in(style: Dictionary, rect: Rect2, inset: float) -> float:

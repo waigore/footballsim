@@ -31,6 +31,8 @@ support_paths:
 - scripts/ui/ui_tokens.gd
 - scripts/ui/chrome_rhythm.gd
 - scripts/ui/status_bar_layout.gd
+- scripts/ui/follow_tip.gd
+- scripts/ui/league_edge_cues.gd
 - scripts/ui/date_overlay.gd
 - scripts/ui/sheet_pointer.gd
 - scripts/ui/sheet_row.gd

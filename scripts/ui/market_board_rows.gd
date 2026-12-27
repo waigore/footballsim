@@ -122,7 +122,9 @@ static func _bid_spec(item: Dictionary) -> Dictionary:
 	if lead:
 		right = "%s · HIGHEST" % right
 	var style := {"body": true, "right_ink": UiTheme.color(&"gold") if live \
-		else UiTheme.color(&"dim"), "right_bold": true}
+		else UiTheme.color(&"dim"), "right_bold": true,
+		"pickable": bool(item.get("pickable", false)),
+		"selected": bool(item.get("selected", false))}
 	if bool(item.get("selected", false)):
 		style["edge"] = UiTheme.color(&"gold")
 		style["edge_width"] = 1

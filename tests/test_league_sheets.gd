@@ -954,10 +954,11 @@ func test_the_sheet_chrome_keeps_back_top_left_and_the_primary_top_right() -> vo
 		assert_almost_eq(cont.end.x, vp.x - 24.0, 0.5, "CONTINUE is not top-right")
 		assert_lte(cont.end.y, LeagueChrome.HEADER, "CONTINUE left the header")
 		assert_gt(kick.position.y, LeagueChrome.HEADER, "the reading doors left the bottom bar")
-		var floor_y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
-		assert_almost_eq(_item_rect(sheets["table"], "tbl:mode:compact").end.y, floor_y - 8.0, 0.5,
-			"COMPACT left the bottom bar")
-		assert_almost_eq(kick.end.y, floor_y - 8.0, 0.5, "FULL left the bottom bar")
+		var floor_y: float = StatusBarLayout.content_bottom(vp, DisplayCaps.safe_bottom(vp),
+			UiTheme.medium(), true)
+		assert_almost_eq(_item_rect(sheets["table"], "tbl:mode:compact").end.y, floor_y, 0.5,
+			"COMPACT left its gap above the bar")
+		assert_almost_eq(kick.end.y, floor_y, 0.5, "FULL left its gap above the bar")
 		var settings_sheet := SettingsScreen.new()
 		add_child(settings_sheet)
 		settings_sheet.open(0.7, true, Prefs.DEFAULT_MODE, Prefs.DEFAULT_CURRENCY, false, vp)
@@ -972,24 +973,16 @@ func _item_rect(items: Array, id: String) -> Rect2:
 	return Rect2()
 
 
-func test_the_hub_hint_names_the_pointer() -> void:
-	assert_eq(LeagueSheet.plan_hint(true), "TAP A GAME TO SWITCH AUTO / WATCH",
-		"a touch hub stopped naming the tap")
-	assert_eq(LeagueSheet.plan_hint(false), "CLICK A GAME TO SWITCH AUTO / WATCH",
-		"a desktop hub tells a mouse user to tap")
+func test_the_hub_hint_keeps_only_state_messages_and_its_line() -> void:
 	for touch in [true, false]:
-		var hint := LeagueSheet.body_hint({"touch": touch, "can_suggest": true, "plan": [_fixture(1)]})
+		var hint := LeagueSheet.body_hint({"touch": touch, "can_suggest": true,
+			"plan": [_fixture(1)]})
+		assert_false(hint.contains("CLICK") or hint.contains("TAP"),
+			"the hub still tells the player to click or tap: %s" % hint)
 		assert_false(hint.begins_with(" · ") or hint.contains("TODAY'S FIXTURES"),
 			"the body line still carries a caption or the page's own title: %s" % hint)
-
-
-	assert_eq(LeagueSheet.body_hint({"touch": false, "can_suggest": true, "plan": [_fixture(1)]}),
-		"CLICK A GAME TO SWITCH AUTO / WATCH", "an unlocked hub lost its AUTO/WATCH hint")
-	assert_eq(LeagueSheet.body_hint({"touch": false, "can_suggest": false, "plan": [_fixture(1)]}),
-		"CLICK A GAME TO SWITCH AUTO / WATCH",
-		"a hub without a storyline pick painted no AUTO/WATCH hint")
-	assert_eq(LeagueSheet.body_hint({"touch": true, "can_suggest": false, "plan": [_fixture(1)]}),
-		"TAP A GAME TO SWITCH AUTO / WATCH", "a fresh phone hub lost its AUTO/WATCH hint")
+	assert_eq(LeagueSheet.body_hint({"touch": false, "can_suggest": false,
+		"plan": [_fixture(1)]}), "", "a plain hub kept an instruction line")
 	assert_eq(LeagueSheet.body_hint({"touch": false, "can_suggest": false, "plan": []}), "",
 		"a hub with no fixtures painted a hint")
 	assert_eq(LeagueSheet.body_hint({"touch": false, "can_suggest": true, "plan": [_fixture(1, 1)]}),
@@ -997,22 +990,33 @@ func test_the_hub_hint_names_the_pointer() -> void:
 	assert_eq(LeagueSheet.body_hint({"touch": false, "plan": [_fixture(1)],
 		"pending": [_fixture(2, 1)]}), "CONTINUE OPENS THE NEXT WATCH",
 		"a watch left pending on an earlier day lost its CONTINUE line")
-
 	var sheet := LeagueSheet.new()
 	for vp in [Vector2(1600, 900), Vector2(913, 411)]:
-		var state := _state([_fixture(1), _fixture(2)], _table())
-		state["can_suggest"] = false
-		state["touch"] = vp.x < 1000.0
-		var hint := Rect2()
+		var quiet := _state([_fixture(1), _fixture(2)], _table())
+		quiet["can_suggest"] = false
+		quiet["touch"] = vp.x < 1000.0
+		var watch := quiet.duplicate(true)
+		watch["plan"] = [_fixture(1, 1)]
+		var hint_rect := Rect2()
 		var row_top := INF
-		for item in sheet.hub_layout(vp, state):
+		for item in sheet.hub_layout(vp, quiet):
 			var rect: Rect2 = item["rect"]
 			if str(item["kind"]) == "hint":
-				hint = rect
+				hint_rect = rect
 			elif str(item["kind"]) == "row":
 				row_top = minf(row_top, rect.position.y)
-		assert_gt(hint.size.y, 0.0, "a locked hub painted no AUTO/WATCH line at %s" % vp)
-		assert_lte(hint.end.y, row_top, "the AUTO/WATCH line sits on the first row at %s" % vp)
+		assert_gt(hint_rect.size.y, 0.0, "the hub did not reserve its state line at %s" % vp)
+		assert_lte(hint_rect.end.y, row_top, "the state line sits on the first row at %s" % vp)
+		var watch_top := INF
+		var watch_rect := Rect2()
+		for item in sheet.hub_layout(vp, watch):
+			var rect: Rect2 = item["rect"]
+			if str(item["kind"]) == "hint":
+				watch_rect = rect
+			elif str(item["kind"]) == "row":
+				watch_top = minf(watch_top, rect.position.y)
+		assert_eq(watch_rect, hint_rect, "switching a game moved the state line at %s" % vp)
+		assert_eq(watch_top, row_top, "switching a game moved the list at %s" % vp)
 
 
 func test_the_hub_names_today_and_its_ledger() -> void:
@@ -1141,7 +1145,7 @@ func test_the_body_keeps_the_pinned_doors_outside_the_clipped_window() -> void:
 	for vp in [Vector2(1600, 900), Vector2(913, 411)]:
 		var hub: Array = LeagueSheet.new().hub_layout(vp, _state([_fixture(1)], _table()))
 		var table: Array = LeagueBook.new().table_layout(vp, {
-			"table": _table(), "rules": LeagueRules.defaults()})
+			"table": _table(), "rules": LeagueRules.defaults(), "bar_shown": false})
 		var cont: Rect2 = _item_rect(hub, "continue")
 		var reading: Rect2 = _item_rect(table, "tbl:mode:full")
 		var body := _body(vp)
@@ -2121,8 +2125,9 @@ func test_the_table_sheet_keeps_back_top_left_and_its_doors_on_the_bar() -> void
 		assert_gt(_item_rect(table, "tbl:mode:compact").position.y, LeagueChrome.HEADER,
 			"the reading doors left the bottom bar at %s" % vp)
 		assert_almost_eq(_item_rect(table, "tbl:mode:full").end.y,
-			ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp)) - 8.0, 0.5,
-			"the readings left the bottom bar at %s" % vp)
+			StatusBarLayout.content_bottom(vp, DisplayCaps.safe_bottom(vp), UiTheme.medium(),
+				true), 0.5,
+			"the readings left their gap above the bar at %s" % vp)
 
 
 func test_a_portrait_phone_pans_to_the_last_table_column() -> void:
@@ -2690,39 +2695,31 @@ func test_the_legend_paints_the_barrage_below_the_promotion_playoff() -> void:
 		"the barrage band wears the promotion play-off colour")
 
 
-func test_the_sort_sentence_names_the_pointer() -> void:
-	var desk := LeagueTableChrome.sentence(false)
-	var phone := LeagueTableChrome.sentence(true)
-	assert_true(desk.begins_with("CLICK"), "a desktop sheet tells a mouse user to tap: %s" % desk)
-	assert_true(phone.begins_with("TAP"), "a touch sheet tells a finger to click: %s" % phone)
-	assert_false(desk.contains("TAP"), "the desktop sentence still says TAP: %s" % desk)
-	assert_eq(desk.replace("CLICK", "TAP"), phone, "the two readings say different sentences")
-
-
-func test_the_legend_moves_up_on_a_phone_sheet() -> void:
+func test_the_legend_has_its_own_line_above_the_view_buttons() -> void:
 	assert_true(LeagueTableChrome.narrow(Vector2(360, 780)), "a portrait phone is not narrow")
 	assert_false(LeagueTableChrome.narrow(Vector2(1600, 900)), "a desktop sheet was called narrow")
-	assert_lte(float(LeagueTableChrome.NARROW_VP), float(LeagueTableChrome.SENTENCE_VP),
-		"the sort sentence outlives the bar it rides")
 	for vp in [Vector2(360, 300), Vector2(300, 280)]:
-		assert_gt(LeagueTableChrome.legend_rect(vp).position.y, 0.0,
-			"a phone legend left the sheet at %s" % vp)
-		assert_lte(LeagueTableChrome.legend_rect(vp).end.x, vp.x - 24.0 + 0.01,
+		var phone := LeagueTableChrome.legend_rect(vp)
+		assert_gt(phone.position.y, 0.0, "a phone legend left the sheet at %s" % vp)
+		assert_lte(phone.end.x, vp.x - 24.0 + 0.01,
 			"a phone legend runs off the sheet at %s" % vp)
-		assert_eq(LeagueTableChrome.sentence_rect(vp), Rect2(),
-			"a phone sheet still promises the sort sentence at %s" % vp)
-	for vp in [Vector2(760, 640), Vector2(1600, 900)]:
-		var strip := LeagueTableChrome.legend_rect(vp)
-		assert_lte(strip.end.y, vp.y - 0.01,
+		assert_eq(phone.size.y, 1.0, "the phone legend stopped sharing the header line")
+	var narrow_legend := LeagueTableChrome.legend_rect(Vector2(619, 700), false, true)
+	assert_eq(narrow_legend.size.y, 1.0, "a 619-wide sheet lost the header legend")
+	assert_lte(narrow_legend.end.x, 619.0 - 24.0 + 0.01, "a 619-wide legend runs off the sheet")
+	for vp in [Vector2(620, 700), Vector2(700, 700), Vector2(759, 700),
+			Vector2(760, 700), Vector2(1600, 900)]:
+		var legend := LeagueTableChrome.legend_rect(vp, false, true)
+		assert_lte(legend.end.y, vp.y - 0.01,
 			"the wide legend left the window at %s" % vp)
-		var sentence := LeagueTableChrome.sentence_rect(vp)
-		assert_almost_eq(sentence.end.x, vp.x - 24.0, 0.01, "the sentence left the sheet at %s" % vp)
-		assert_lte(sentence.end.y,
-			ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp)) - LeagueChrome.BAR_H + 0.01,
-			"the sort sentence rides into the mode buttons at %s" % vp)
-		assert_almost_eq(strip.position.y, sentence.position.y + 9.0, 2.0,
-			"the wide legend does not share the sort line at %s" % vp)
-
+		assert_true(legend.size.y > 6.0, "the wide legend did not get its own line at %s" % vp)
+		var row := LeagueTableLayout.mode_bar(LeagueTableLayout.FULL, vp, false, true)
+		var row_top: float = (row[0]["rect"] as Rect2).position.y
+		assert_lte(legend.end.y, row_top + 0.01,
+			"the legend overlaps the view buttons at %s" % vp)
+		var notice := LeagueTableChrome.notice_rect(vp, 2, false, true)
+		assert_lte(notice.end.y, legend.position.y + 0.01,
+			"the notice overlaps the legend at %s" % vp)
 	var bold: Font = load("res://fonts/BarlowCondensed-SemiBold.ttf")
 	var short_w := LeagueTableChrome.legend_width(bold, LeagueTableChrome.SHORT_LABELS, 8)
 	var wide_w := LeagueTableChrome.legend_width(bold, LeagueTableChrome.WIDE_LABELS, 9)

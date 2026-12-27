@@ -180,15 +180,16 @@ static func card_at(card: Dictionary, rect: Rect2, item: Dictionary) -> void:
 	var name_top: float = float(lines[0]) - ChromeRhythm.ascent(bold, NAME_SIZE)
 	var box := EntityLabel.flag_box(clampf(float(ChromeDensity.read_size(NAME_SIZE)), 10.0,
 		FLAG_CAP))
+	var mark_lead := BoardPool.mark_lead(card, item, rect, PAD_X, picked)
 	icon.texture = tex
-	icon.position = Vector2(PAD_X,
+	icon.position = Vector2(PAD_X + mark_lead,
 		name_top + (ChromeRhythm.box_h(bold, NAME_SIZE) - box.y) * 0.5)
 	icon.size = box
 	icon.visible = tex != null
 	var ink: Color = UiTheme.color(&"text") if live else UiTheme.color(&"dim")
 	var value_ink: Color = UiTheme.color(&"gold") if live else UiTheme.color(&"dim")
 	var gap: float = box.x + ChromeRhythm.CLEAR if tex != null else 0.0
-	var name_x := PAD_X + gap
+	var name_x := PAD_X + mark_lead + gap
 	var value := str(item.get("value", ""))
 	var value_w: float = UiChrome.text_width(bold, value, VALUE_SIZE)
 	var fee_gap: float = FEE_GAP if value != "" else 0.0
@@ -370,11 +371,13 @@ static func make_card(parent: Control, index: int) -> Dictionary:
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	panel.add_child(icon)
+	var mark := BoardPool.make_mark(panel)
 	var name := WikiText.label(panel, "Name", NAME_SIZE, true, UiTheme.color(&"text"))
 	var value := WikiText.label(panel, "Value", VALUE_SIZE, true, UiTheme.color(&"gold"))
 	var note := WikiText.label(panel, "Note", NOTE_SIZE, true, UiTheme.color(&"dim"))
 	parent.add_child(panel)
-	return {"panel": panel, "icon": icon, "name": name, "value": value, "note": note}
+	return {"panel": panel, "icon": icon, "mark": mark, "name": name, "value": value,
+		"note": note}
 
 
 static func make_field(parent: Control, index: int) -> Dictionary:
@@ -385,13 +388,3 @@ static func make_field(parent: Control, index: int) -> Dictionary:
 	value.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	parent.add_child(panel)
 	return {"panel": panel, "value": value}
-
-
-static func make_door(parent: Control, index: int) -> Panel:
-	var door := Panel.new()
-	door.name = "Door%d" % index
-	door.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var label := WikiText.label(door, "Text", 12, true, UiTheme.color(&"text"))
-	label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	parent.add_child(door)
-	return door

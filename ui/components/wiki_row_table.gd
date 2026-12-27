@@ -2,6 +2,29 @@ class_name WikiRowTable
 extends RefCounted
 
 
+static func open_space(row: Dictionary) -> float:
+	return ChromeRhythm.OPEN_PAD if bool(row.get("open_pad", false)) else 0.0
+
+
+static func inner_width(row: Dictionary, width: float) -> float:
+	return maxf(width - ChromeRhythm.ROW_LEAD - open_space(row), 0.0)
+
+
+static func cell_width(row: Dictionary, rect: Rect2, index: int) -> float:
+	var widths: Array = row.get("widths", [])
+	if index < 0 or index >= widths.size():
+		return 0.0
+	return inner_width(row, rect.size.x) * float(widths[index])
+
+
+static func cell_left(row: Dictionary, rect: Rect2, index: int) -> float:
+	var widths: Array = row.get("widths", [])
+	var x := rect.position.x + ChromeRhythm.ROW_LEAD
+	for i in range(mini(index, widths.size())):
+		x += inner_width(row, rect.size.x) * float(widths[i])
+	return x
+
+
 static func paint(parent: Control, kind: String, row: Dictionary, hovered: bool,
 		followed: Dictionary, palette: Dictionary = {}) -> void:
 	var pal := palette if not palette.is_empty() else WikiClubPalette.neutral()
@@ -19,13 +42,14 @@ static func _head(parent: Control, row: Dictionary, palette: Dictionary) -> void
 	var widths: Array = row["widths"]
 	var text_cols: Array = row["text_cols"]
 	var x := 0.0
+	var base_w: float = maxf(parent.size.x - open_space(row), 0.0)
 	var themed := bool(palette.get("themed", false))
 	var ink: Color = palette.get("ink", Color(0.62, 0.72, 0.78)) if themed \
 		else Color(0.62, 0.72, 0.78)
 	var rule: Color = Color(palette.get("bar", UiTokens.C_GOLD), 0.30) if themed \
 		else Color(1, 1, 1, 0.10)
 	for i in range(cols.size()):
-		var cw: float = parent.size.x * float(widths[i])
+		var cw: float = base_w * float(widths[i])
 		if text_cols.has(i) or i == 0:
 			WikiRowPaint.text(parent, "Col%d" % i, 10, true, ink, str(cols[i]),
 				Vector2(x, 15.0), cw - 2.0)
@@ -52,10 +76,11 @@ static func _row(parent: Control, row: Dictionary, hovered: bool, followed: Dict
 	var mark := int(row.get("club_cell", -1))
 	var marked := mark >= 0 and followed.has(
 		str((row.get("target", {}) as Dictionary).get("id", "")))
-	var x := 6.0
+	var inner := inner_width(row, parent.size.x)
+	var x := ChromeRhythm.ROW_LEAD
 	var baseline := _baseline(parent.size.y)
 	for i in range(cells.size()):
-		var cw: float = (parent.size.x - 6.0) * float(widths[i])
+		var cw: float = inner * float(widths[i])
 		var ink: Color = UiTheme.color(&"gold") if marked and i == mark \
 			else UiTheme.color(&"text")
 		var right: bool = not text_cols.has(i) and i != 0
@@ -78,12 +103,16 @@ static func _row(parent: Control, row: Dictionary, hovered: bool, followed: Dict
 		x += cw
 	var action: Dictionary = row.get("action", {})
 	if not action.is_empty():
-		_badge(parent, action)
+		_badge(parent, action, open_space(row))
+	if bool(row.get("open_pad", false)) \
+			and not (row.get("target", {}) as Dictionary).is_empty():
+		WikiRowPaint.text_right(parent, "Open", 12, true, UiTheme.color(&"dim"),
+			ChromeRhythm.PLAY, parent.size.x - 6.0, baseline)
 	WikiText.block(parent, "Rule", Color(1, 1, 1, 0.05),
 		Vector2(0.0, parent.size.y), Vector2(parent.size.x, 1.0))
 
 
-static func _badge(parent: Control, action: Dictionary) -> void:
+static func _badge(parent: Control, action: Dictionary, reserve: float = 0.0) -> void:
 	var text := str(action.get("text", ""))
 	if text == "":
 		return
@@ -94,7 +123,8 @@ static func _badge(parent: Control, action: Dictionary) -> void:
 	var font := UiTheme.bold()
 	var w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 10).x + pad * 2.0
 	var h: float = minf(parent.size.y - 10.0, 26.0)
-	var box := Rect2(parent.size.x - w - 8.0, (parent.size.y - h) * 0.5, w, h)
+	var trailing: float = reserve if reserve > 0.0 else 8.0
+	var box := Rect2(parent.size.x - trailing - w, (parent.size.y - h) * 0.5, w, h)
 	if enabled:
 		WikiText.panel(parent, "ActionBg", Color(accent.r, accent.g, accent.b, 0.16),
 			box.position, box.size, 6, Color(accent.r, accent.g, accent.b, 0.5), 1)

@@ -670,33 +670,30 @@ func test_a_chip_drops_its_mark_before_it_cuts_the_word() -> void:
 	assert_eq(ChromeRhythm.mark(""), "", "a plain door invented a mark")
 
 
-func test_the_table_bar_stacks_its_hint_and_legend_clear_of_each_other() -> void:
-	var bold := _bold()
+func test_the_table_bar_stacks_the_legend_and_view_buttons_above_the_bar() -> void:
 	for vp in VIEWPORTS:
-		var sentence: Rect2 = LeagueTableChrome.sentence_rect(vp)
-		var legend: Rect2 = LeagueTableChrome.legend_rect(vp)
-		if sentence == Rect2():
-			assert_eq(LeagueTableChrome.narrow(vp) or vp.x < LeagueTableChrome.SENTENCE_VP,
-				true, "a wide table lost its sort hint at %s" % vp)
-			continue
-		assert_lte(sentence.end.y, vp.y - LeagueChrome.BAR_H + 0.01,
-			"the sort hint rides into the mode bar at %s" % vp)
-		assert_lte(sentence.end.y, vp.y - 0.01,
-			"the sort hint runs off the window at %s" % vp)
-		var baseline: float = sentence.position.y + ChromeRhythm.ascent(bold,
-			LeagueTableChrome.LEGEND_SIZE)
-		assert_almost_eq(legend.position.y, baseline, 1.0,
-			"the colour legend does not share the sort line at %s" % vp)
-		var legend_w: float = LeagueTableChrome.legend_width(bold,
-			LeagueTableChrome.labels_for(LeagueTableChrome.BANDS, false),
-			LeagueTableChrome.LEGEND_SIZE)
-		assert_gte(sentence.end.x - legend_w, legend.position.x + legend_w,
-			"the colour legend runs into the sort hint at %s" % vp)
-		assert_lte(legend.position.y + ChromeRhythm.descent(bold, LeagueTableChrome.LEGEND_SIZE),
-			vp.y - 0.01, "the colour legend runs off the window at %s" % vp)
-		assert_gte(LeagueTableChrome.legend_width(bold,
-			LeagueTableChrome.labels_for(LeagueTableChrome.BANDS, false),
-			LeagueTableChrome.LEGEND_SIZE), 0.0, "the legend measured empty at %s" % vp)
+		for touch in [false, true]:
+			var legend: Rect2 = LeagueTableChrome.legend_rect(vp, touch, true)
+			var band: Rect2 = StatusBarLayout.bar_rect(vp, DisplayCaps.safe_bottom(vp),
+				UiTheme.medium())
+			if LeagueTableChrome.narrow(vp):
+				assert_lt(legend.end.x, vp.x - 23.0 + 0.01,
+					"a phone legend runs off the sheet at %s" % vp)
+				assert_lte(legend.end.y, vp.y - 0.01,
+					"a phone legend runs off the window at %s" % vp)
+				continue
+			assert_lte(legend.end.y, vp.y - 0.01,
+				"the colour legend runs off the window at %s" % vp)
+			assert_lte(legend.end.y, band.position.y - 0.01,
+				"the colour legend enters the status bar at %s" % vp)
+			var doors: Array = LeagueTableLayout.mode_bar(LeagueTableLayout.FULL, vp, touch,
+				true)
+			var row_rect: Rect2 = doors[0]["rect"]
+			assert_lte(legend.end.y, row_rect.position.y + 0.01,
+				"the colour legend runs into the view buttons at %s" % vp)
+			assert_lte(row_rect.end.y, band.position.y - StatusBarLayout.CLEAR + 0.01,
+				"the view buttons enter the gap above the bar at %s" % vp)
+			assert_gte(row_rect.position.y, LeagueChrome.HEADER, "the view buttons left the sheet")
 
 
 func test_an_empty_market_section_prints_no_heading() -> void:

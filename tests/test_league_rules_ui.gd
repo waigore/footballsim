@@ -353,3 +353,88 @@ func test_an_unknown_door_is_left_to_the_other_owners() -> void:
 	assert_false(LeagueRulesDoors.press(screen, "tbl:mode:full"),
 		"the rules doors swallowed a table door")
 	screen.free()
+
+
+func _chips(items: Array) -> Dictionary:
+	var out := {}
+	for item in items:
+		var entry: Dictionary = item
+		if str(entry.get("kind", "")) == "chip" and str(entry.get("id", "")) != "":
+			out[str(entry["id"])] = entry
+	return out
+
+
+func test_the_rank_stepper_dims_at_the_projection_limits() -> void:
+	var plain: Array = _rows()
+	assert_eq(LeagueRulesSheet.rank_limits(plain, "C0"), Vector2i(1, 20),
+		"a full table lost its place range")
+	var grouped: Array = []
+	for i in range(6):
+		grouped.append({"club_id": "A%d" % i, "position": i + 1, "group": "A"})
+	for i in range(6):
+		grouped.append({"club_id": "B%d" % i, "position": i + 1, "group": "B"})
+	assert_eq(LeagueRulesSheet.rank_limits(grouped, "B5"), Vector2i(1, 6),
+		"a split group lost its place range")
+	var sheet := LeagueRulesSheet.new()
+	var view := _view(false)
+	view["focus"] = "C0"
+	view["rank"] = 1
+	view["active"] = true
+	var first := _chips(sheet.layout(Vector2(1280, 760), view))
+	assert_true(bool((first["rules:rank:down"] as Dictionary).get("disabled", false)),
+		"the minus stepper stayed lit at the first place")
+	assert_false(bool((first["rules:rank:up"] as Dictionary).get("disabled", false)),
+		"the plus stepper dimmed at the first place")
+	view["rank"] = 20
+	var last := _chips(sheet.layout(Vector2(1280, 760), view))
+	assert_true(bool((last["rules:rank:up"] as Dictionary).get("disabled", false)),
+		"the plus stepper stayed lit at the last place")
+	view["focus"] = "B0"
+	view["rank"] = 6
+	(view["projected"] as Dictionary)["rows"] = grouped
+	sheet.layout(Vector2(1280, 760), view)
+	var edge := _chips(sheet.layout(Vector2(1280, 760), view))
+	assert_true(bool((edge["rules:rank:up"] as Dictionary).get("disabled", false)),
+		"the plus stepper stayed lit at the edge of a split group")
+	assert_false(bool((edge["rules:rank:down"] as Dictionary).get("disabled", false)),
+		"the minus stepper dimmed inside the split group")
+	var marks := 0
+	for row in sheet.rules_layer()._rows:
+		var panel := row["panel"] as Panel
+		if not panel.visible:
+			continue
+		var mark := row["mark"] as Panel
+		assert_true(mark.visible, "a rules row lost its round mark")
+		var box := mark.get_theme_stylebox("panel") as StyleBoxFlat
+		assert_eq(box.bg_color.a > 0.5, marks == 6,
+			"the focused mark did not follow the focus")
+		marks += 1
+	assert_eq(marks, 12, "the grouped board lost rows")
+	sheet.board.free()
+
+
+func test_the_stepper_does_nothing_at_the_limit_and_the_sheet_exposes_holdable_names() -> void:
+	var season := _season()
+	if season == null:
+		return
+	var screen := StubScreen.new()
+	screen.season = season
+	screen.state.rules = {"target": "PL", "club_id": "", "rank": 0, "cups": {}, "playoff": ""}
+	var rows: Array = CompetitionProjection.project(season, "PL").get("rows", [])
+	if rows.is_empty():
+		screen.free()
+		return
+	var first := str((rows[0] as Dictionary).get("club_id", ""))
+	LeagueRulesDoors.press(screen, "rules:focus:" + first)
+	var before: int = screen.refreshed
+	assert_true(LeagueRulesDoors.press(screen, "rules:rank:down"),
+		"the stepper did not consume the press")
+	assert_eq(int(screen.state.rules["rank"]), 1, "the stepper moved below the first place")
+	assert_eq(screen.refreshed, before, "a dimmed stepper refreshed the sheet")
+	var sheet := LeagueRulesSheet.new()
+	sheet.layout(Vector2(1280.0, 760.0), sheet.view(screen))
+	assert_false(sheet.names.zones.is_empty(), "the rules sheet exposed no holdable club names")
+	assert_eq(FollowTip.for_names(sheet.names, false)[0], "HOLD A CLUB NAME TO FOLLOW IT",
+		"the rules sheet follow tip drifted")
+	sheet.board.free()
+	screen.free()

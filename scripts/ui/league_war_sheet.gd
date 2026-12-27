@@ -58,6 +58,9 @@ func _open_body(items: Array, vp: Vector2, view: Dictionary, lane: SheetLane,
 		"kind": "seller", "name": str(view.get("seller_name", "")),
 		"flag": EntityLabel.flag(str(view.get("seller_country", ""))),
 		"value": _ask(view), "note": "SELLER · ASK", "rect": seller})
+	if seller_id != "":
+		names.add(InterestNames.lead(seller, UiTheme.bold(), str(view.get("seller_name", "")),
+			13), seller_id)
 	var top_end := 0.0
 	if wide:
 		top_end = _bid_lane(items, view, lane_x, vp.x - 24.0, seller.position.y, touch, true)
@@ -65,8 +68,6 @@ func _open_body(items: Array, vp: Vector2, view: Dictionary, lane: SheetLane,
 		lane.y = seller.end.y + 10.0
 		top_end = _bid_lane(items, view, 24.0, vp.x - 24.0, lane.y, touch, false)
 	lane.y = maxf(top_end, seller.end.y) + 12.0
-	if bool(view.get("can_act", false)):
-		lane.note(items, "TAP A BID TO SELECT · USE ··· TO FORCE OR BLOCK", 18.0, 6.0)
 
 
 func _outcome_body(items: Array, view: Dictionary, lane: SheetLane, touch: bool) -> void:
@@ -115,6 +116,7 @@ func _bid_lane(items: Array, view: Dictionary, lane: float, lane_end: float,
 	var total := int(view.get("total", bubbles.size()))
 	var more_open := bool(view.get("more", false))
 	var picked := str(view.get("pick", ""))
+	var can_act := bool(view.get("can_act", false))
 	var ask := int(view.get("ask", 0))
 	var head_w := lane_end - lane
 	var head_h: float = ChromeRhythm.pitch(18.0, UiTheme.bold(), 10)
@@ -136,7 +138,7 @@ func _bid_lane(items: Array, view: Dictionary, lane: float, lane_end: float,
 			"note": _bid_note(bid, lead, picked, ask),
 			"flag": EntityLabel.flag(str(bid.get("buyer_country", ""))),
 			"lead": lead, "live": bool(bid.get("live", true)),
-			"selected": str(bid.get("id", "")) == picked, "rect": rect})
+			"selected": str(bid.get("id", "")) == picked, "pickable": can_act, "rect": rect})
 		_club_door(items, rect, str(bid.get("buyer_id", "")))
 		y += h + 4.0
 	if more_open or total > bubbles.size():
@@ -153,7 +155,7 @@ func _bid_lane(items: Array, view: Dictionary, lane: float, lane_end: float,
 			var rect := Rect2(lane, y, lane_end - lane, UiChrome.tap_h(LeagueExtra.ROW_H, touch))
 			items.append({"id": "war:pick:" + str(bid.get("id", "")), "kind": "bid", "row": bid,
 				"flag": EntityLabel.flag(str(bid.get("buyer_country", ""))),
-				"lead": bool(bid.get("lead", false)),
+				"lead": bool(bid.get("lead", false)), "pickable": can_act,
 				"selected": str(bid.get("id", "")) == picked, "rect": rect})
 			_club_door(items, rect, str(bid.get("buyer_id", "")))
 			y += rect.size.y + 2.0

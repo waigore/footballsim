@@ -15,8 +15,9 @@ const NOTE_SIZE := 10
 const HEAD_SIZE := 11
 const BAND_W := 3.0
 const INSET := 12.0
-const POS_X := 12.0
-const CLUB_X := 34.0
+const MARK_X := 10.0
+const POS_X := 26.0
+const CLUB_X := 46.0
 
 var _rows: Array = []
 var _heads: Array = []
@@ -56,7 +57,8 @@ func settle(items: Array) -> void:
 				rows += 1
 			"chip", "choice":
 				BoardPool.chip_at(BoardPool.chip(_chips, self, chips, CHIP_SIZE, &"soft"), rect,
-					str(item.get("label", "")), bool(item.get("selected", false)), CHIP_RADIUS)
+					str(item.get("label", "")), bool(item.get("selected", false)), CHIP_RADIUS,
+					bool(item.get("disabled", false)))
 				chips += 1
 			"caption":
 				var caption := BoardPool.leaf(_captions, self, captions, "Caption", CAPTION_SIZE,
@@ -138,9 +140,11 @@ func _row(index: int, height: float) -> Dictionary:
 		band.name = "Band"
 		band.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		panel.add_child(band)
+		var mark := BoardPool.make_mark(panel)
 		_rows.append({
 			"panel": panel,
 			"band": band,
+			"mark": mark,
 			"pos": WikiText.label(panel, "Pos", POS_SIZE, false, UiTheme.color(&"dim")),
 			"club": WikiText.label(panel, "Club", CLUB_SIZE, true, UiTheme.color(&"text")),
 			"dest": WikiText.label(panel, "Dest", DEST_SIZE, true, UiTheme.color(&"gold")),
@@ -166,6 +170,9 @@ func _row_at(row: Dictionary, rect: Rect2, item: Dictionary) -> void:
 	band.color = colour
 	band.position = Vector2(0.0, 3.0)
 	band.size = Vector2(BAND_W, maxf(rect.size.y - 6.0, 0.0))
+	var mark: Panel = row["mark"]
+	BoardPool.mark_at(mark, Vector2(MARK_X + BoardPool.MARK_SIZE * 0.5, rect.size.y * 0.5),
+		focused)
 	var bold := UiTheme.bold()
 	var top_base: float = 20.0
 	var low_base: float = rect.size.y - 9.0

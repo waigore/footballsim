@@ -492,13 +492,13 @@ class wiki_footer_shots extends "res://tools/shots/scenario.gd":
 		await _frames(4)
 		print("DESIGN %s scale %.3f touch %s -> %s" % [str(vp), scale, str(touch), str(scene.wiki_host.screen.design_vp())])
 
-	## What the footer would say, from the same three facts the paint reads.
+	## What the status bar shows, from the same state the screen reads.
 	func _report(label: String, screen) -> void:
-		var can_open: bool = screen.body != null and screen.body.has_open_row_in_view()
-		var can_scroll: bool = screen.body != null and screen.body.max_scroll() > 0.0
-		print("FOOTER %s touch=%s open=%s scroll=%s text=%s" % [
-			label, str(screen.touch), str(can_open), str(can_scroll),
-			WikiChrome.footer_hint(bool(screen.touch), can_open, can_scroll)])
+		var bar = screen.status_bar
+		print("BAR %s touch=%s shown=%s context=%s tip=%s" % [
+			label, str(screen.touch), str(bar != null and bar.shown()),
+			str(bar._context.text) if bar != null else "",
+			str(bar._tip.text) if bar != null else ""])
 
 class wiki_phone_table_shots extends "res://tools/shots/scenario.gd":
 

@@ -14,6 +14,7 @@ const COL_GAP := 28.0
 
 var hints := DateHints.new()
 var board := RulesBoard.new()
+var names := InterestNames.new()
 
 
 func view(screen: Object) -> Dictionary:
@@ -73,7 +74,10 @@ func layout(vp: Vector2, view_data: Dictionary) -> Array:
 			"label": "NO TABLE TO PROJECT FOR THIS COMPETITION",
 			"rect": Rect2(24.0, y, width, 20.0)})
 	board.size = Vector2(vp.x, maxf(vp.y, 1.0))
+	names.clear()
 	board.settle(items)
+	for zone in board.name_zones():
+		names.add(zone["rect"] as Rect2, str(zone["club_id"]))
 	return items
 
 
@@ -182,26 +186,48 @@ func _what_if(items: Array, view_data: Dictionary, width: float, y: float,
 	items.append(_caption(label, 24.0, width, y))
 	y += CAPTION_H
 	var chip_h: float = UiChrome.tap_h(CHIP_H, touch)
+	var rows: Array = (view_data.get("projected", {}) as Dictionary).get("rows", [])
+	var span := rank_limits(rows, focus)
+	var at_down: bool = active and rank <= span.x
+	var at_up: bool = active and rank >= span.y
 	var x := 24.0
 	items.append({"id": "rules:rank:down", "kind": "chip", "label": "−",
-		"rect": Rect2(x, y, STEP_W, chip_h)})
+		"disabled": at_down, "rect": Rect2(x, y, STEP_W, chip_h)})
 	x += STEP_W + 4.0
 	items.append({"id": "", "kind": "chip", "label": "FINISH %d" % maxi(rank, 1),
 		"selected": active, "rect": Rect2(x, y, 108.0, chip_h)})
 	x += 108.0 + 4.0
 	items.append({"id": "rules:rank:up", "kind": "chip", "label": "+",
-		"rect": Rect2(x, y, STEP_W, chip_h)})
+		"disabled": at_up, "rect": Rect2(x, y, STEP_W, chip_h)})
 	x += STEP_W + 10.0
 	items.append({"id": "rules:reset", "kind": "chip", "label": "RESET", "selected": active,
 		"rect": Rect2(x, y, minf(90.0, maxf(width - (x - 24.0), 50.0)), chip_h)})
 	y += chip_h + 6.0
 	y = _cup_chips(items, view_data, width, y, touch)
-	if focus == "":
-		y = _note(items, "TAP A CLUB ROW TO FOCUS IT", 24.0, width, y)
-	else:
-		y = _note(items, "TAP A CLUB ROW TO FOCUS · THE RANK STEPS INSIDE ITS GROUP",
-			24.0, width, y)
 	return y + 2.0
+
+
+static func rank_limits(rows: Array, focus: String) -> Vector2i:
+	if rows.is_empty():
+		return Vector2i(1, 0)
+	var group := ""
+	for row in rows:
+		if str((row as Dictionary).get("club_id", "")) == focus:
+			group = str((row as Dictionary).get("group", ""))
+			break
+	if group == "":
+		return Vector2i(1, rows.size())
+	var lo := 1 << 30
+	var hi := 0
+	for row in rows:
+		if str((row as Dictionary).get("group", "")) != group:
+			continue
+		var at := int((row as Dictionary).get("position", 0))
+		lo = mini(lo, at)
+		hi = maxi(hi, at)
+	if hi <= 0:
+		return Vector2i(1, rows.size())
+	return Vector2i(lo, hi)
 
 
 func _cup_chips(items: Array, view_data: Dictionary, width: float, y: float,

@@ -43,11 +43,6 @@ static func watch_pending(plan_state: Array) -> bool:
 	return LeagueChrome.watch_pending(plan_state)
 
 
-static func plan_hint(touch: bool) -> String:
-	return "TAP A GAME TO SWITCH AUTO / WATCH" if touch \
-		else "CLICK A GAME TO SWITCH AUTO / WATCH"
-
-
 static func body_hint(state: Dictionary) -> String:
 	var notice := str(state.get("suggest_notice", ""))
 	if notice != "":
@@ -55,9 +50,7 @@ static func body_hint(state: Dictionary) -> String:
 	var plan: Array = state.get("plan", [])
 	if watch_pending(plan) or watch_pending(state.get("pending", [])):
 		return "CONTINUE OPENS THE NEXT WATCH"
-	if plan.is_empty():
-		return ""
-	return plan_hint(bool(state.get("touch", false)))
+	return ""
 
 
 static func hub_caption(state: Dictionary) -> String:
@@ -137,9 +130,8 @@ func hub_layout(vp: Vector2, state: Dictionary) -> Array:
 	items.append({"id": "continue", "kind": "button", "label": "CONTINUE", "primary": true,
 		"pinned": true, "rect": LeagueExtra.primary_rect(vp, 140.0, touch)})
 	var hint := body_hint(state)
-	if hint != "":
-		items.append({"id": "", "kind": "hint", "label": hint,
-			"rect": Rect2(24.0, content_top + 4.0, vp.x - 48.0, 16.0)})
+	items.append({"id": "", "kind": "hint", "label": hint,
+		"rect": Rect2(24.0, content_top + 4.0, vp.x - 48.0, 16.0)})
 	if filtered:
 		items.append({"id": "", "kind": "hint",
 			"label": LeagueHubFilters.summary(shown.size(), full_plan.size()),

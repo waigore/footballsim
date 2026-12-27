@@ -12,6 +12,8 @@ static func setup(screen: LeagueScreen) -> void:
 	screen.body = LeagueBody.new()
 	screen.body.name = "Body"
 	screen.add_child(screen.body)
+	screen.status_bar = StatusBar.new()
+	screen.add_child(screen.status_bar)
 	screen.pinned = LeaguePinned.new()
 	screen.pinned.name = "Pinned"
 	screen.pinned.body = screen.body

@@ -70,7 +70,9 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	var tab_h: float = TAB_H if comps.size() > 1 else 0.0
 	var touch := bool(view.get("touch", false))
 	var group_h: float = TAB_H if grouped else 0.0
-	var top: float = LeagueTableHead.rows_top(reading == FULL, touch, tab_h + group_h)
+	var extra: float = LeagueTableHead.arrow_extra(places, reading == FULL, order.key,
+		order.dir, touch)
+	var top: float = LeagueTableHead.rows_top(reading == FULL, touch, tab_h + group_h, extra)
 	var items: Array = []
 	var current := LeagueTableLayout.current_tab(comps, league_tab)
 	var strip: Dictionary = {}
@@ -88,7 +90,7 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	if grouped:
 		items.append_array(group_tabs(groups, vp, tab_h, group_tab))
 	items.append_array(LeagueTableHead.cells(places, reading == FULL, order.key, touch,
-		tab_h + group_h))
+		tab_h + group_h, order.dir, extra))
 	if reading == FORM:
 		items.append(LeagueTableLayout.form_caption(places, row_w, top))
 		top += LeagueFormColumns.CAPTION_H
@@ -107,7 +109,8 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 			"label": "FINALS", "pinned": true,
 			"rect": Rect2(rules_rect.position.x - rules_rect.size.x - 8.0, rules_rect.position.y,
 				rules_rect.size.x, rules_rect.size.y)})
-	items.append_array(LeagueTableLayout.mode_bar(reading, vp, touch))
+	items.append_array(LeagueTableLayout.mode_bar(reading, vp, touch,
+		bool(view.get("bar_shown", true))))
 	board.settle(items, reading)
 	return items
 

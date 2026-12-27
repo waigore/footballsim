@@ -79,6 +79,11 @@
       "why": "shared status bar spans the width and its bottom edge touches the top of the reserved band"
     },
     {
+      "id": "league_status_bar",
+      "path": "scripts/ui/league_screen_refresh.gd",
+      "why": "every open-season league screen reserves the status bar and its fixed button rows above the bottom band"
+    },
+    {
       "id": "custom_club_editor",
       "path": "scripts/ui/custom_club_wizard_layout.gd",
       "why": "custom club and competition editor footer row sits above the band"

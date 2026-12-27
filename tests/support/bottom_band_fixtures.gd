@@ -188,6 +188,8 @@ static func surface_rects(sid: String, vp: Vector2, touch: bool) -> Array:
 			return _wiki_rects(vp, touch)
 		"status_bar":
 			return _status_bar_rects(vp)
+		"league_status_bar":
+			return _league_status_rects(vp)
 		"custom_club_editor":
 			return _custom_editor_rects(vp, touch)
 		"custom_clubs_list":
@@ -335,13 +337,10 @@ static func _league_table_mode_rects(vp: Vector2, touch: bool) -> Array:
 
 static func _league_table_legend_rects(vp: Vector2) -> Array:
 	var out: Array = []
-	var sentence := LeagueTableChrome.sentence_rect(vp)
-	if sentence != Rect2():
-		out.append(_rect("sort_sentence", Rect2(sentence.position,
-			Vector2(sentence.size.x, maxf(sentence.size.y, 12.0)))))
-	var legend := LeagueTableChrome.legend_rect(vp)
-	out.append(_rect("zone_legend", Rect2(legend.position,
-		Vector2(maxf(legend.size.x, 1.0), maxf(legend.size.y, 12.0)))))
+	for touch in [false, true]:
+		var legend := LeagueTableChrome.legend_rect(vp, touch, true)
+		out.append(_rect("zone_legend_%s" % str(touch), Rect2(legend.position,
+			Vector2(maxf(legend.size.x, 1.0), maxf(legend.size.y, 12.0)))))
 	return out
 
 
@@ -383,7 +382,6 @@ static func _league_drawer_view_rects(vp: Vector2, touch: bool) -> Array:
 	var root := _scratch_root(view)
 	view.sync(vp, panel, "hub")
 	var out := control_rects(view)
-	out.append(_rect("footer", Rect2(view._footer.position, view._footer.size)))
 	_scratch_drop(root, view)
 	return out
 
@@ -415,6 +413,15 @@ static func _status_bar_rects(vp: Vector2) -> Array:
 	if zone.size.x > 0.0:
 		rects.append(_rect("date_hint", zone))
 	return rects
+
+
+static func _league_status_rects(vp: Vector2) -> Array:
+	var safe: float = DisplayCaps.safe_bottom(vp)
+	var out: Array = [_rect("status_bar",
+		StatusBarLayout.bar_rect(vp, safe, UiTheme.medium()))]
+	for item in LeagueTableLayout.mode_bar(LeagueTableLayout.FULL, vp, false, true):
+		out.append(_rect("mode:" + str(item["id"]), item["rect"] as Rect2))
+	return out
 
 
 static func _wiki_rects(vp: Vector2, touch: bool) -> Array:

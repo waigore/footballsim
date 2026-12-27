@@ -289,21 +289,27 @@ static func _append_table(rows: Array, block: Dictionary, width: float,
 		row_h: float, y: float) -> float:
 	var cols: Array = block.get("cols", [])
 	var widths := _widths(block, cols.size())
+	var table_rows: Array = block.get("rows", [])
+	var open_pad := false
+	for raw in table_rows:
+		if not ((raw as Dictionary).get("target", {}) as Dictionary).is_empty():
+			open_pad = true
+			break
 	var head_index := rows.size()
 	rows.append({
 		"k": "thead", "rect": Rect2(0.0, y, width, HEADER_ROW), "cols": cols,
 		"widths": widths, "text_cols": block.get("text_cols", [1]), "index": -1,
-		"sticky": true,
+		"sticky": true, "open_pad": open_pad,
 	})
 	y += HEADER_ROW
-	var table_rows: Array = block.get("rows", [])
 	for i in range(table_rows.size()):
 		var tr: Dictionary = table_rows[i]
 		rows.append({
 			"k": "trow", "rect": Rect2(0.0, y, width, row_h), "cells": tr.get("cells", []),
 			"widths": widths, "cols": cols, "target": tr.get("target", {}),
 			"accent": str(tr.get("accent", "")), "index": i,
-			"club_cell": int(block.get("club_cell", -1)),
+			"open_pad": open_pad,
+			"club_cell": int(tr.get("club_cell", block.get("club_cell", -1))),
 			"text_cols": block.get("text_cols", [1]),
 			"dates": tr.get("dates", {}),
 			"action": tr.get("action", {}),
@@ -327,13 +333,9 @@ static func name_zones(row: Dictionary, rect: Rect2) -> Array:
 	var cells: Array = row.get("cells", [])
 	if idx < 0 or idx >= cells.size():
 		return []
-	var widths: Array = row["widths"]
-	var inner: float = rect.size.x - 6.0
-	var x: float = rect.position.x + 6.0
-	for i in range(idx):
-		x += inner * float(widths[i])
+	var x := WikiRowTable.cell_left(row, rect, idx)
 	return [{
-		"rect": Rect2(x, rect.position.y, inner * float(widths[idx]), rect.size.y),
+		"rect": Rect2(x, rect.position.y, WikiRowTable.cell_width(row, rect, idx), rect.size.y),
 		"id": str(target["id"]),
 		"kind": kind,
 	}]
@@ -345,16 +347,13 @@ static func date_zones(row: Dictionary, top: float) -> Array:
 	var dates: Dictionary = row.get("dates", {})
 	if dates.is_empty():
 		return []
-	var widths: Array = row["widths"]
 	var cells: Array = row.get("cells", [])
 	var rect: Rect2 = row["rect"]
-	var x := rect.position.x + 6.0
 	var out: Array = []
 	for i in range(cells.size()):
-		var cw: float = (rect.size.x - 6.0) * float(widths[i])
 		if dates.has(i):
-			out.append({"rect": Rect2(x, top + 2.0, cw, rect.size.y - 4.0), "date": str(dates[i])})
-		x += cw
+			out.append({"rect": Rect2(WikiRowTable.cell_left(row, rect, i), top + 2.0,
+				WikiRowTable.cell_width(row, rect, i), rect.size.y - 4.0), "date": str(dates[i])})
 	return out
 
 

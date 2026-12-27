@@ -45,6 +45,7 @@ static func open(screen: Object, target: String) -> bool:
 		state["playoff"] = ""
 		state["club_id"] = ""
 		state["rank"] = 0
+		state["active"] = false
 	state["target"] = resolved
 	if str(state.get("club_id", "")) == "":
 		var rows: Array = CompetitionProjection.project(screen.season, resolved).get("rows", [])
@@ -82,6 +83,7 @@ static func focus(screen: Object, club_id: String) -> bool:
 	var state: Dictionary = screen.state.rules
 	state["club_id"] = club_id
 	state["rank"] = _position(screen, club_id)
+	state["active"] = false
 	screen.refresh()
 	return true
 
@@ -90,14 +92,17 @@ static func step(screen: Object, direction: String) -> bool:
 	var state: Dictionary = screen.state.rules
 	var rows: Array = CompetitionProjection.project(screen.season, str(state["target"])).get(
 		"rows", [])
-	var size := rows.size()
-	if size == 0:
+	if rows.is_empty():
 		return true
 	var rank := int(state.get("rank", 0))
 	if rank <= 0:
 		rank = _position(screen, str(state.get("club_id", "")))
-	rank += -1 if direction == "down" else 1
-	state["rank"] = clampi(rank, 1, size)
+	var span: Vector2i = LeagueRulesSheet.rank_limits(rows, str(state.get("club_id", "")))
+	var next := rank + (-1 if direction == "down" else 1)
+	if next < span.x or next > span.y:
+		return true
+	state["rank"] = next
+	state["active"] = true
 	screen.refresh()
 	return true
 
@@ -136,6 +141,8 @@ static func reset(screen: Object, _rest: String = "") -> bool:
 	var state: Dictionary = screen.state.rules
 	state["cups"] = {}
 	state["playoff"] = ""
+	state["active"] = false
+	state["rank"] = _position(screen, str(state.get("club_id", "")))
 	screen.refresh()
 	return true
 
