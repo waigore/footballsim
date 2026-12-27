@@ -753,6 +753,28 @@ func test_players_with_mentor_counts_only_growing_players() -> void:
 		"the estimated count text drifted")
 
 
+func test_draft_club_scope_counts_teammates_without_club_ids() -> void:
+	var players := [
+		_fresh_player("Y1", "", "ST", 20, 70, 27.0),
+		_fresh_player("S1", "", "ST", 27, 80, 30.0),
+		_fresh_player("Y2", "", "ST", 19, 65, 27.0),
+	]
+	var unscoped := AcademyGradeEffects.players_with_mentor(players, true, "")
+	assert_eq(int(unscoped["mentored"]), 0, "free agents without a club were mentored")
+	var scoped := AcademyGradeEffects.players_with_mentor(players, true, "", "draft-club")
+	assert_eq(int(scoped["developing"]), 2, "the draft developing count drifted")
+	assert_eq(int(scoped["mentored"]), 2, "draft teammates were not counted")
+	assert_eq(str(scoped["text"]), "2 of 2 developing players (est.)",
+		"the draft mentor count text drifted")
+	var lone := [
+		_fresh_player("Y3", "", "ST", 20, 70, 27.0),
+		_fresh_player("S3", "X", "ST", 28, 85, 30.0),
+	]
+	var isolated := AcademyGradeEffects.players_with_mentor(lone, true, "", "draft-club")
+	assert_eq(int(isolated["mentored"]), 0,
+		"a scoped draft player borrowed another club's senior")
+
+
 func test_zero_developing_players_reads_zero_developing_players() -> void:
 	var old_rows := [
 		_fresh_player("O1", "A", "ST", 35, 70, 27.0),

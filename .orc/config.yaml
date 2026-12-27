@@ -75,16 +75,19 @@ providers:
       - --yolo
       - --in
       - "{workdir}"
-  # Docs: https://opencode.ai/docs/cli/ — `opencode run`; --auto for unattended.
-  # Local v2.x has no --dir on run; orchestrator sets process cwd to the worktree.
-  # Cheaper Inference DeepSeek V4.1 Flash (not OpenCode Go).
-  opencode-cheaperinference-deepseek-v41-flash:
+  # Docs: https://commandcode.ai/docs/headless — -p/--print; --yolo for unattended writes.
+  # Do not pass Command Code -w/--worktree; agent-orc owns worktrees.
+  # Orchestrator sets process cwd to the worktree.
+  commandcode:
     command:
-      - opencode
-      - run
-      - --auto
-      - --model
-      - cheaper-inference/deepseek-v4.1-flash-1017
+      - commandcode
+      - --yolo
+      - --trust
+      - --skip-onboarding
+      - --no-auto-update
+      - -m
+      - deepseek/deepseek-v4.1-flash
+      - -p
       - "{prompt}"
 
 agents:
@@ -120,7 +123,7 @@ agents:
 
   refactor-code-agent:
     skill: refactor-code-agent
-    provider: opencode-cheaperinference-deepseek-v41-flash
+    provider: commandcode
     enabled: true
     prompt: |
       Run the refactor-code-agent skill unattended.
@@ -129,7 +132,7 @@ agents:
 
   optimize-tests-agent:
     skill: optimize-tests-agent
-    provider: opencode-cheaperinference-deepseek-v41-flash
+    provider: commandcode
     enabled: true
     prompt: |
       Run the optimize-tests-agent skill unattended.

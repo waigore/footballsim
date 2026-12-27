@@ -172,3 +172,16 @@ func test_league_setup_scope_modules_own_their_checks() -> void:
 		"the isolation scope named another predicate")
 	assert_true(LeagueSetupLoadScopes.dynamic_cases({}).is_empty(),
 		"an empty dynamic context reported a breach")
+
+
+func test_development_scope_modules_own_their_checks() -> void:
+	assert_true(DevelopmentArchetypeScopes.archetypes({}).is_empty(),
+		"a clean archetype context reported a breach")
+	assert_true(DevelopmentArchetypeScopes.archetypes({"archetype": "missing"}).is_empty(),
+		"an unmatched archetype filter reported a breach")
+	var peak := DevelopmentArchetypeScopes.archetypes({"peak_age": 99.0})
+	assert_false(peak.is_empty(), "an out-of-band archetype peak was not reported")
+	assert_eq(str((peak[0] as Dictionary).get("id", "")), "C-DEV-08",
+		"the archetype scope named another predicate")
+	assert_true(DevelopmentTickScopes.determinism({}).is_empty(),
+		"a tick determinism check without a month reported a breach")
