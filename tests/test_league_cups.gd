@@ -893,7 +893,8 @@ func test_every_country_cup_pool_reads_through_its_own_builder() -> void:
 			[index, cid, str(row["id"]), str(row["name"]), pos + 1, 100 - pos])
 	PLDatabase.transaction("COMMIT;")
 	for country in ["England", "Spain", "Germany", "Italy", "Netherlands", "France",
-			"Portugal", "Belgium", "Scotland", "Turkey", "Greece", "Denmark", "Switzerland"]:
+			"Portugal", "Belgium", "Scotland", "Turkey", "Greece", "Denmark", "Switzerland",
+			"Israel"]:
 		var rows: Array = LeagueCupPoolRows.for_country(country, index, {}, {})
 		assert_gte(rows.size(), 2, "%s drew no cup pool rows" % country)
 	PLDatabase.execute("DELETE FROM season_archive WHERE season_index = ?;", [index])
@@ -951,29 +952,3 @@ func test_the_cup_wrappers_reuse_the_cached_club_identity() -> void:
 		"LeagueCup lost the abbr id fallback")
 	assert_eq(LeagueCup.abbr_of(""), "", "LeagueCup invented an abbr for a blank id")
 	assert_eq(LeagueCup.tier_of("NO_SUCH_CLUB"), 9, "an unknown club got a tier")
-
-
-func test_name_abbr_tier_and_region_wrappers_reuse_cached_club_fields() -> void:
-	var row := PLDatabase.row(
-		"SELECT id, name, abbr, region FROM club WHERE competition_id = 'PL' AND stub = 0 "
-		+ "ORDER BY name LIMIT 1;")
-	assert_false(row.is_empty(), "the Premier League has no club")
-	var club_id := str(row["id"])
-	var region := str(row.get("region", ""))
-	if region == "":
-		region = "south"
-	LeagueCup.name_of(club_id)
-	LeagueCup.abbr_of(club_id)
-	LeagueCup.tier_of(club_id)
-	LeagueCup.region_of(club_id)
-	PLDatabase.query_count = 0
-	assert_eq(LeagueCup.name_of(club_id), str(row["name"]), "LeagueCup read a different name")
-	assert_eq(LeagueCup.abbr_of(club_id), str(row["abbr"]), "LeagueCup read a different abbr")
-	assert_eq(LeagueCup.tier_of(club_id), 1, "LeagueCup read a different tier")
-	assert_eq(LeagueCup.region_of(club_id), region, "LeagueCup read a different region")
-	assert_eq(PLDatabase.query_count, 0, "a warm club name, abbr or tier was re-queried")
-	assert_eq(LeagueCup.name_of("NO_SUCH_CLUB"), "NO_SUCH_CLUB", "LeagueCup lost the name fallback")
-	assert_eq(LeagueCup.abbr_of("NO_SUCH_CLUB"), "NO_SUCH_CLUB", "LeagueCup lost the abbr fallback")
-	assert_eq(LeagueCup.abbr_of(""), "", "LeagueCup invented an abbr for a blank id")
-	assert_eq(LeagueCup.tier_of("NO_SUCH_CLUB"), 9, "LeagueCup lost the tier fallback")
-	assert_eq(LeagueCup.region_of("NO_SUCH_CLUB"), "south", "LeagueCup lost the region fallback")
