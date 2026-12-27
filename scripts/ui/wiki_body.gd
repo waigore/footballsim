@@ -18,7 +18,6 @@ const CURVE_COMPACT_H := WikiBodyLayout.CURVE_COMPACT_H
 const MINI_CURVE_H := WikiBodyLayout.MINI_CURVE_H
 const MINI_CURVE_COMPACT_H := WikiBodyLayout.MINI_CURVE_COMPACT_H
 const CHIP_H := WikiBodyLayout.CHIP_H
-const HEADER_ROW := WikiBodyLayout.HEADER_ROW
 const GRID_HEAD := WikiBodyLayout.GRID_HEAD
 const GRID_ROW := WikiBodyLayout.GRID_ROW
 const GRID_COMPACT_ROW := WikiBodyLayout.GRID_COMPACT_ROW
@@ -278,7 +277,7 @@ func _sync() -> void:
 		_place(node, row, shifted, i == focus_row)
 		for zone in WikiBodyLayout.name_zones(row, shifted):
 			names.add_entity(zone["rect"], str(zone["id"]), str(zone.get("kind", InterestNames.CLUB)))
-		for zone in WikiBodyLayout.date_zones(row, top):
+		for zone in WikiTableLayout.date_zones(row, top):
 			hints.add(zone["rect"], zone["date"])
 	_pool.hide_from(used)
 	var head_used := 0

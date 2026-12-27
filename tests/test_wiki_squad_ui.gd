@@ -82,7 +82,7 @@ func test_the_name_and_date_zones_follow_the_horizontal_offset() -> void:
 	assert_eq(zones.size(), 1, "the scrolled row lost its name zone")
 	assert_almost_eq((zones[0]["rect"] as Rect2).position.x, 190.0, 0.01,
 		"the name zone did not start at its column")
-	var dates := WikiBodyLayout.date_zones(row, 0.0)
+	var dates := WikiTableLayout.date_zones(row, 0.0)
 	assert_eq(dates.size(), 1, "the scrolled row lost its date zone")
 	assert_almost_eq((dates[0]["rect"] as Rect2).position.x, 190.0, 0.01,
 		"the date zone did not start at its column")
@@ -90,7 +90,7 @@ func test_the_name_and_date_zones_follow_the_horizontal_offset() -> void:
 	zones = WikiBodyLayout.name_zones(row, rect)
 	assert_almost_eq((zones[0]["rect"] as Rect2).position.x, 160.0, 0.01,
 		"the name zone ignored the horizontal offset")
-	dates = WikiBodyLayout.date_zones(row, 0.0)
+	dates = WikiTableLayout.date_zones(row, 0.0)
 	assert_almost_eq((dates[0]["rect"] as Rect2).position.x, 160.0, 0.01,
 		"the date zone ignored the horizontal offset")
 
