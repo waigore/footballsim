@@ -68,6 +68,12 @@ func refresh() -> void:
 
 
 func _sync_keyboard() -> void:
+	if draft.nation_open != "":
+		if shell.touch:
+			SoftKeyboard.show_field(draft.nation_query, SoftKeyboard.frame_of(wizard.nation_picker.band_rect(), float(shell.ui_scale)), CustomClubDraft.MAX_TEXT)
+		else:
+			SoftKeyboard.hide()
+		return
 	if draft.focus == "" and draft.date_year_focus and shell.touch:
 		var panel: Control = wizard.form.doors.get("date:year_focus", null)
 		var at: Rect2 = panel.get_global_rect() if panel != null else Rect2()
@@ -89,8 +95,7 @@ func _sync_keyboard() -> void:
 	if door == null:
 		door = wizard.form.doors.get("edit:" + draft.focus, null)
 	var rect: Rect2 = door.get_global_rect() if door != null else Rect2()
-	SoftKeyboard.show_field(draft.text_of(draft.focus), SoftKeyboard.frame_of(rect,
-		float(shell.ui_scale)), CustomClubDraft.MAX_TEXT)
+	SoftKeyboard.show_field(draft.text_of(draft.focus), SoftKeyboard.frame_of(rect, float(shell.ui_scale)), CustomClubDraft.MAX_TEXT)
 
 
 func press(id: String) -> bool:
@@ -146,6 +151,8 @@ func save() -> bool:
 		CustomClubDatePicker.close(draft)
 	ColourPickerPanel.close(draft)
 	draft.focus = ""
+	draft.nation_open = ""
+	draft.nation_query = ""
 	if not bool(draft.check()["ok"]):
 		return false
 	var wrote := _write()
@@ -172,6 +179,8 @@ func leave() -> void:
 		CustomClubDatePicker.close(draft)
 	ColourPickerPanel.close(draft)
 	draft.focus = ""
+	draft.nation_open = ""
+	draft.nation_query = ""
 	SoftKeyboard.hide()
 	if draft.dirty():
 		shelf().ask_discard()
@@ -194,6 +203,8 @@ func resume() -> void:
 
 
 func key(event: InputEventKey) -> bool:
+	if draft.nation_open != "":
+		return wizard.nation_picker.key(self, event)
 	if draft.focus != "":
 		return _type(event)
 	if draft.date_year_focus:
@@ -297,6 +308,8 @@ func _type(event: InputEventKey) -> bool:
 
 
 func handle(event: InputEvent, p: Vector2) -> bool:
+	if draft.nation_open != "":
+		return wizard.nation_picker.handle(self, event, p)
 	if event is InputEventMouseButton:
 		return _button(event as InputEventMouseButton, p)
 	if event is InputEventPanGesture:

@@ -137,6 +137,11 @@
       "id": "cup_draw_board",
       "path": "scripts/ui/cup_draw_board.gd",
       "why": "cup draw settled footer sits above the band"
+    },
+    {
+      "id": "nation_picker_overlay",
+      "path": "ui/components/nation_picker_model.gd",
+      "why": "custom club nation picker overlay clamps above the bottom band and soft keyboard"
     }
   ],
   "exemptions": [

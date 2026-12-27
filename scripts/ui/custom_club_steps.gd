@@ -42,14 +42,21 @@ static func nation_codes() -> Array:
 
 
 static func _identity(draft: CustomClubDraft) -> Array:
-	var raw := draft.text_of("identity/nation")
-	var shown := raw if draft.focus == "identity/nation" else MarketNationalities.label(raw)
 	return [CustomWizardRows.text(draft, "identity/name", "Name"),
+		CustomWizardRows.note("Required. The club's full name, shown on club pages, news and honours."),
 		CustomWizardRows.text(draft, "identity/short", "Short name"),
+		CustomWizardRows.note("Required. A shorter name used in league tables, fixtures and headlines."),
 		CustomWizardRows.text(draft, "identity/abbr", "Abbreviation"),
-		CustomWizardRows.text(draft, "identity/nickname", "Nickname"),
-		CustomWizardRows.text(draft, "identity/city", "City"),
-		CustomWizardRows.cycle(draft, "identity/nation", "Nation", nation_codes(), shown)]
+		CustomWizardRows.note("Required. 2 to 4 capital letters, shown on the badge and in match scores."),
+		CustomWizardRows.text(draft, "identity/nickname", "Nickname",
+			"Optional, e.g. The Wanderers"),
+		CustomWizardRows.note("Optional. A friendly name used on club pages and in commentary."),
+		CustomWizardRows.text(draft, "identity/city", "City", "Optional, e.g. Bristol"),
+		CustomWizardRows.note("Optional. The home city shown on the club profile."),
+		CustomWizardRows.nation(draft, "identity/nation"),
+		CustomWizardRows.note("Required. The club's home country. It sets the default country "
+			+ "and the name pool for about 70% of the squad when the squad is generated or "
+			+ "regenerated.")]
 
 
 static func _colours(draft: CustomClubDraft) -> Array:
@@ -156,12 +163,10 @@ static func _style(draft: CustomClubDraft) -> Array:
 
 
 static func _manager(draft: CustomClubDraft) -> Array:
-	var raw := draft.text_of("manager/nation")
-	var shown := raw if draft.focus == "manager/nation" else MarketNationalities.label(raw)
 	var manager: Dictionary = draft.club.get("manager", {}) if draft.club.get("manager") is Dictionary \
 		else {}
 	var out: Array = [CustomWizardRows.text(draft, "manager/name", "Name"),
-		CustomWizardRows.cycle(draft, "manager/nation", "Nation", nation_codes(), shown),
+		CustomWizardRows.nation(draft, "manager/nation"),
 		{"kind": "date", "path": "manager/date_of_birth", "label": "Date of birth",
 			"raw": draft.text_of("manager/date_of_birth"),
 			"value": CustomClubDatePicker.trigger_text(draft.text_of("manager/date_of_birth"),

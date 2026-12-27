@@ -21,6 +21,7 @@ var touch := false
 var rail_scroll := 0.0
 var form: CustomClubForm = null
 var inspector_form: CustomClubForm = null
+var nation_picker: NationPicker = null
 var rail: Array = []
 
 var _back: CompactDoorButton = null
@@ -67,6 +68,10 @@ func _init() -> void:
 	inspector_form.name = "Inspector"
 	inspector_form.visible = false
 	add_child(inspector_form)
+	nation_picker = NationPicker.new()
+	nation_picker.name = "NationPicker"
+	nation_picker.z_index = 40
+	add_child(nation_picker)
 	visible = false
 
 
@@ -212,6 +217,10 @@ func settle(viewport: Vector2 = Vector2.ZERO) -> void:
 	var top := rail_y + ROW_H + 12.0; var bottom := foot_y - 12.0
 	strip_h = _strip_height(vp.x - 2.0 * EDGE)
 	_lay_content(vp, top, bottom)
+	var nation_form: CustomClubForm = form
+	if _is_squad_step() and draft.player >= 0 and inspector_form.visible:
+		nation_form = inspector_form
+	nation_picker.settle(draft, nation_form, vp, touch)
 
 
 func _lay_content(vp: Vector2, top: float, bottom: float) -> void:
@@ -312,6 +321,8 @@ static func _place(node: Control, at: Vector2, extent: Vector2) -> void:
 func button_at(p: Vector2) -> String:
 	if _closed:
 		return ""
+	if draft != null and draft.nation_open != "":
+		return nation_picker.hit(p)
 	for pair in [[_back, "back"], [_save, "save"], [_prev, "prev"], [_next, "next"]]:
 		var door := pair[0] as DoorButton
 		if door.visible and not door.disabled and door.get_global_rect().has_point(p):
@@ -342,10 +353,14 @@ func all_doors() -> Array:
 	for target in [form, inspector_form]:
 		if target != null and target.visible:
 			out.append_array(target.visible_doors())
+	if draft != null and draft.nation_open != "":
+		out.append_array(nation_picker.doors())
 	return out
 
 
 func set_mouse(p: Vector2) -> void:
+	if draft != null and draft.nation_open != "":
+		return
 	var next := button_at(p)
 	if next == _hover:
 		return
