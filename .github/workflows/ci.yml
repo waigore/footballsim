@@ -199,6 +199,9 @@ jobs:
       - name: Prove the issue close guard
         run: python tools/ci/issue_close_guard.py --self-test
 
+      - name: Prove the remote branch prune planner
+        run: python tools/ci/prune_remote_branches.py --self-test
+
       - name: Prove the PR closing-keywords linter
         if: github.event_name == 'pull_request'
         run: python tools/lint/lint_pr_closing_keywords.py --self-test
