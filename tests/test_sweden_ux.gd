@@ -104,13 +104,13 @@ func test_the_swedish_setup_and_labels_ship() -> void:
 			"%s has no encyclopedia short label" % cid)
 	var narrow := {"ASV": "SWE", "SUP": "SWE2", "SVC": "SVC"}
 	for cid in narrow.keys():
-		assert_eq(str(LeagueChromePicker.NARROW_LABELS.get(cid, "")), str(narrow[cid]),
+		assert_eq(str(LeagueCompetitionLabels.NARROW_LABELS.get(cid, "")), str(narrow[cid]),
 			"%s has no narrow picker label" % cid)
 	for cid in ["ASV", "SUP"]:
 		var row := {"id": cid, "short_name": str(short[cid])}
-		assert_eq(LeagueChromePicker.competition_code(row), str(narrow[cid]),
+		assert_eq(LeagueCompetitionLabels.competition_code(row), str(narrow[cid]),
 			"%s does not read its switcher code" % cid)
-		assert_eq(LeagueChromePicker.competition_chip_label(row, 44.0), str(narrow[cid]),
+		assert_eq(LeagueCompetitionLabels.competition_chip_label(row, 44.0), str(narrow[cid]),
 			"%s chip does not read %s on a phone" % [cid, str(narrow[cid])])
 	var choices := LeagueFloors.floor_choices("Sweden")
 	assert_eq(choices.size(), 3, "Sweden does not ship its two floors and OFF")
