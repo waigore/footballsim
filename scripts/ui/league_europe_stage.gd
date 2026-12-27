@@ -183,6 +183,10 @@ func _entrants(vp: Vector2, view: Dictionary, y: float, touch: bool) -> Array:
 		out.append({"id": EntityLabel.club_door(str((row as Dictionary).get("club", ""))),
 			"kind": "eu_entrant", "row": row, "rect": Rect2(24.0, y, width, row_h)})
 		y += row_h
+	for raw_note in view.get("entrants_notes", []):
+		out.append({"id": "", "kind": "note", "label": str(raw_note),
+			"rect": Rect2(24.0, y, width, 18.0)})
+		y += 22.0
 	return out
 
 

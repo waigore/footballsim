@@ -149,3 +149,91 @@ func test_the_season_one_pool_matches_the_field() -> void:
 		slc_seen[str(club_id)] = true
 	for club_id in slc_r16:
 		assert_true(scup_seen.has(str(club_id)), "a League Cup bye is not a seeded club")
+
+
+func _open_season(name: String, calendar_mode: String, competitions: Array,
+		cups: bool = false, countries: Array = []):
+	var created = TestCupMint.create(name, calendar_mode, "fixture_days", SEED, competitions,
+		cups, countries)
+	assert_not_null(created, "the %s save was not created" % name)
+	return created
+
+
+func _restore_original() -> void:
+	if season != null:
+		season.save.ensure_open()
+	PLRepository.shared().invalidate()
+	PLDatabase.invalidate_caches()
+
+
+func _all_members(competition_id: String) -> Array:
+	var out: Array = []
+	for row in PLDatabase.rows(
+			"SELECT member_id FROM competition_member WHERE competition_id = ? "
+			+ "AND member_kind = 'club' ORDER BY member_id;", [competition_id]):
+		out.append(str(row["member_id"]))
+	return out
+
+
+func _tier_mix(competition_id: String, role: String) -> Dictionary:
+	var out := {}
+	for row in PLDatabase.rows(
+			"SELECT cl.competition_id AS comp, COUNT(*) AS n FROM competition_member m "
+			+ "JOIN club cl ON cl.id = m.member_id WHERE m.competition_id = ? AND m.role = ? "
+			+ "AND m.member_kind = 'club' GROUP BY 1;", [competition_id, role]):
+		out[str(row["comp"])] = int(row["n"])
+	return out
+
+
+func _assert_partial_cup_fields(label: String) -> void:
+	var scup := _all_members("SCUP")
+	var slc := _all_members("SLC")
+	assert_eq(scup.size(), 52, "%s: the Scottish Cup is not 52 clubs" % label)
+	assert_eq(slc.size(), 27, "%s: the League Cup is not 27 clubs" % label)
+	var seen := {}
+	for club_id in scup:
+		assert_false(seen.has(club_id), "%s: %s enters the Scottish Cup twice" % [label, club_id])
+		seen[club_id] = true
+	seen = {}
+	for club_id in slc:
+		assert_false(seen.has(club_id), "%s: %s enters the League Cup twice" % [label, club_id])
+		seen[club_id] = true
+	assert_eq(_entrants("SCUP", "R1").size(), 40, "%s: the Scottish Cup R1 is not 40" % label)
+	assert_eq(_entrants("SCUP", "R32").size(), 12, "%s: the Scottish Cup R32 is not 12" % label)
+	assert_eq(_entrants("SLC", "R1").size(), 22, "%s: the League Cup R1 is not 22" % label)
+	assert_eq(_entrants("SLC", "R16").size(), 5, "%s: the League Cup byes are not 5" % label)
+	assert_eq(_tier_mix("SCUP", "R1"), {"SCH": 10, "SL1": 10, "SL2": 10, "SCUP": 10},
+		"%s: the Scottish Cup R1 is not the four agreed tiers" % label)
+	assert_eq(_tier_mix("SCUP", "R32"), {"SPL": 12},
+		"%s: the Scottish Cup R32 is not the twelve Premiership clubs" % label)
+	assert_eq(_tier_mix("SLC", "R1"), {"SCH": 10, "SL1": 5, "SPL": 7},
+		"%s: the League Cup R1 is not the agreed real-club mix" % label)
+	assert_eq(_tier_mix("SLC", "R16"), {"SPL": 5},
+		"%s: the League Cup byes are not five Premiership clubs" % label)
+
+
+func test_partial_saves_populate_both_scottish_cups_without_duplicates() -> void:
+	for raw in [["SPL"], ["SPL", "SCH", "SL1"]]:
+		var slice: Array = raw
+		var label := "+".join(PackedStringArray(slice))
+		var created = _open_season("Partial Cups %s" % label, "generated", slice, true,
+			["Scotland"])
+		_assert_partial_cup_fields(label)
+		created.close()
+	_restore_original()
+
+
+func test_a_real_calendar_scottish_lower_save_installs_the_seeded_fixtures() -> void:
+	var created = _open_season("Real Scottish Lower", "real", ["SL1", "SL2"])
+	for cid in ["SL1", "SL2"]:
+		var rows := PLDatabase.rows(
+			"SELECT id, matchday FROM league_fixture WHERE competition_id = ?;", [cid])
+		assert_eq(rows.size(), 180, "%s real save lost fixtures" % cid)
+		var matchdays := {}
+		for row in rows:
+			assert_true(str(row["id"]).begins_with("real-" + str(cid).to_lower()),
+				"%s real save fell back to generated fixtures" % cid)
+			matchdays[int(row["matchday"])] = true
+		assert_eq(matchdays.size(), 36, "%s real save is not 36 matchdays" % cid)
+	created.close()
+	_restore_original()

@@ -113,16 +113,51 @@ def _classes(seq: list[str]) -> dict[str, int]:
     return counts
 
 
-def similarity(a: list[str], b: list[str]) -> float:
+def length_ratio(la: int, lb: int) -> float:
+    if la <= 0 or lb <= 0:
+        return 0.0
+    return (2.0 * min(la, lb)) / (la + lb)
+
+
+def length_ratio_below_threshold(la: int, lb: int) -> bool:
+    return length_ratio(la, lb) < THRESHOLD
+
+
+def similarity(
+    a: list[str],
+    b: list[str],
+    ca: dict[str, int] | None = None,
+    cb: dict[str, int] | None = None,
+) -> float:
     if not a or not b:
         return 0.0
+    if length_ratio_below_threshold(len(a), len(b)):
+        return length_ratio(len(a), len(b))
     matcher = difflib.SequenceMatcher(None, a, b, autojunk=False)
-    ca, cb = _classes(a), _classes(b)
+    ca = ca if ca is not None else _classes(a)
+    cb = cb if cb is not None else _classes(b)
     shared = sum(min(ca[t], cb[t]) for t in ca if t in cb)
     quick = (2.0 * shared) / (len(a) + len(b))
     if quick < THRESHOLD:
         return quick
     return matcher.ratio()
+
+
+class TokenCache:
+    def __init__(self) -> None:
+        self.tokens: dict[Path, list[str]] = {}
+        self.classes: dict[Path, dict[str, int]] = {}
+
+    def get(self, path: Path) -> list[str]:
+        if path not in self.tokens:
+            seq = tokens(path.read_text(encoding="utf-8"))
+            self.tokens[path] = seq
+            self.classes[path] = _classes(seq)
+        return self.tokens[path]
+
+    def counts(self, path: Path) -> dict[str, int]:
+        self.get(path)
+        return self.classes[path]
 
 
 def pair_key(a: Path, b: Path) -> tuple[str, str]:
@@ -215,24 +250,28 @@ def is_generated(path: Path) -> bool:
 
 def similarity_failures(files: list[Path], allow_pairs) -> list[str]:
     corpus_files = [p for p in corpus() if not is_generated(p)]
-    cache: dict[Path, list[str]] = {}
+    cache = TokenCache()
+    for path in corpus_files:
+        cache.get(path)
     problems: list[str] = []
+    seen: set[tuple[str, str]] = set()
     for path in files:
         if is_generated(path):
             continue
+        cache.get(path)
         for other in corpus_files:
             if other == path or other.suffix != path.suffix:
                 continue
             key = pair_key(path, other)
-            if key in allow_pairs:
+            if key in seen or key in allow_pairs:
                 continue
-            if path not in cache:
-                cache[path] = tokens(path.read_text(encoding="utf-8"))
-            if other not in cache:
-                cache[other] = tokens(other.read_text(encoding="utf-8"))
-            if len(cache[path]) < MIN_TOKENS or len(cache[other]) < MIN_TOKENS:
+            seen.add(key)
+            left, right = cache.get(path), cache.get(other)
+            if len(left) < MIN_TOKENS or len(right) < MIN_TOKENS:
                 continue
-            score = similarity(cache[path], cache[other])
+            if length_ratio_below_threshold(len(left), len(right)):
+                continue
+            score = similarity(left, right, cache.counts(path), cache.counts(other))
             if score >= THRESHOLD:
                 problems.append(
                     f"Rule A: {key[0]} and {key[1]} are {score:.0%} alike "
@@ -259,15 +298,21 @@ def structure_failures(allow_names) -> list[str]:
 def report() -> int:
     print("Rule A pairs >= %.0f%% (files >= %d tokens):" % (THRESHOLD * 100, MIN_TOKENS))
     files = [p for p in corpus() if not is_generated(p)]
-    cache = {p: tokens(p.read_text(encoding="utf-8")) for p in files}
+    cache = TokenCache()
+    for path in files:
+        cache.get(path)
     found = 0
     for i, a in enumerate(files):
-        if len(cache[a]) < MIN_TOKENS:
+        left = cache.get(a)
+        if len(left) < MIN_TOKENS:
             continue
         for b in files[i + 1:]:
-            if a.suffix != b.suffix or len(cache[b]) < MIN_TOKENS:
+            right = cache.get(b)
+            if a.suffix != b.suffix or len(right) < MIN_TOKENS:
                 continue
-            score = similarity(cache[a], cache[b])
+            if length_ratio_below_threshold(len(left), len(right)):
+                continue
+            score = similarity(left, right, cache.counts(a), cache.counts(b))
             if score >= THRESHOLD:
                 ra, rb = pair_key(a, b)
                 print("pair\t%s\t%s\t%.3f" % (ra, rb, score))
@@ -315,6 +360,26 @@ def self_test() -> int:
                 problems.append("self-test: an allowlisted pair was still flagged")
             if similarity_failures([short], set()):
                 problems.append("self-test: a short distinct script was flagged")
+            if not length_ratio_below_threshold(100, 300):
+                problems.append("self-test: length-ratio early-out missed a short/long pair")
+            if length_ratio_below_threshold(100, 100):
+                problems.append("self-test: equal-length pair was skipped by the early-out")
+            clone_tokens = tokens(clone)
+            near_tokens = tokens(clone.replace("tick", "step"))
+            full = similarity(clone_tokens, near_tokens)
+            if full < THRESHOLD:
+                problems.append("self-test: equal-length clones fell below the threshold")
+            if length_ratio_below_threshold(len(clone_tokens), len(near_tokens)):
+                problems.append("self-test: early-out hid an equal-length clone pair")
+            long_src = clone + "".join(
+                f"\tvar extra{i} = other({i})\n" for i in range(80)
+            )
+            long_tokens = tokens(long_src)
+            skipped = similarity(clone_tokens, long_tokens)
+            if not length_ratio_below_threshold(len(clone_tokens), len(long_tokens)):
+                problems.append("self-test: expected the long pair to take the length-ratio skip")
+            elif skipped >= THRESHOLD:
+                problems.append("self-test: length-ratio skip changed a pair at/above threshold")
             for name in ("one", "two", "three"):
                 (tools / f"{name}.gd").write_text(
                     "func helper():\n\tpass\n", encoding="utf-8")

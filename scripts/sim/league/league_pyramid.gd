@@ -22,7 +22,8 @@ static func movers(season: LeagueSeason, brackets: Dictionary) -> Dictionary:
 		if DutchNacompetitie.format(lower_rules) or FrenchLigue2Ladder.format(lower_rules) \
 				or PortugalPlayoff.format(lower_rules) or BelgiumPlayoff.format(lower_rules) \
 				or LeagueLadderPlayoff.format(lower_rules) or CzechBarrage.format(lower_rules) \
-				or KoreaPlayoff.format(lower_rules) or ScottishLowerPlayoff.format(lower_rules):
+				or KoreaPlayoff.format(lower_rules) or ScottishLowerPlayoff.format(lower_rules) \
+				or SwissBarrage.format(lower_rules):
 			var linked := _conditional_link(season, top, bottom, bracket, lower_rules)
 			if not linked.is_empty():
 				links.append(linked)
@@ -135,7 +136,7 @@ static func apply(season: LeagueSeason, movers: Dictionary) -> bool:
 		return true
 	PLDatabase.transaction("BEGIN TRANSACTION;")
 	for move in needed:
-		move_club(str(move[0]), str(move[1]))
+		LeagueMembership.move_club(str(move[0]), str(move[1]), true)
 	PLDatabase.transaction("COMMIT;")
 	PLRepository.shared().invalidate()
 	movers["applied"] = true

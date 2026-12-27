@@ -77,9 +77,12 @@ static func caption(view: Dictionary) -> String:
 
 
 static func regional_note(view: Dictionary) -> String:
-	if not bool(view.get("regional", false)):
-		return "ONE OPEN POT"
-	return "TWO POTS  ·  NORTH AND SOUTH BY THE CLUB'S OWN BAND"
+	if bool(view.get("regional", false)):
+		return "TWO POTS  ·  NORTH AND SOUTH BY THE CLUB'S OWN BAND"
+	var venue := str(view.get("venue", ""))
+	if venue != "":
+		return "%s  ·  NO HOME ADVANTAGE" % venue.to_upper()
+	return "ONE OPEN POT"
 
 
 func draw_layout(vp: Vector2, view: Dictionary) -> Array:

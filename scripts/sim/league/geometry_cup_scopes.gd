@@ -4,10 +4,10 @@ extends RefCounted
 
 const FIELDS := {
 	"GFC": 50, "CZC": 48, "OFC": 64, "PP": 64, "CCO": 36, "CAU": 32, "CEC": 32, "CCH": 32,
-	"AUC": 32, "LEVC": 60, "KORC": 32, "SCUP": 52, "SLC": 27,
+	"AUC": 32, "LEVC": 60, "KORC": 32, "SCUP": 52, "SLC": 27, "SC": 64,
 }
 const NO_SUPER_CUP := ["Czechia", "Austria", "Colombia", "Uruguay", "Ecuador", "Chile",
-	"Australia", "Japan", "South Korea"]
+	"Australia", "Japan", "South Korea", "Switzerland"]
 
 
 static func cup_breaches() -> Array:

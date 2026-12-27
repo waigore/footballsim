@@ -15,7 +15,8 @@ static func bands_for(rules: Dictionary, competition_id: String = "") -> Array:
 	if int(rules.get("promotion_places", 0)) > 0:
 		out.append("promotion")
 		if int(rules.get("promotion_playoff_places", 0)) > 0:
-			out.append("playoff")
+			out.append("barrage" if str(rules.get("playoff_format", "")) == SwissBarrage.FORMAT
+				else "playoff")
 	else:
 		for band in BANDS.slice(0, BANDS.size() - 1):
 			if int(rules.get(band + "_places", 0)) > 0:
@@ -26,8 +27,8 @@ static func bands_for(rules: Dictionary, competition_id: String = "") -> Array:
 				out.append(str(ASIA_BANDS[i]))
 		if int(rules.get("europe_playoff_places", 0)) > 0 or competition_id == "DSL":
 			out.append("europe_playoff")
-		if int(rules.get("relegation_playoff_places", 0)) > 0:
-			out.append("barrage")
+	if int(rules.get("relegation_playoff_places", 0)) > 0:
+		out.append("barrage")
 	if int(rules.get("playout_places", 0)) > 0:
 		out.append("playout")
 	if not bool(rules.get("closed", false)):
@@ -37,6 +38,8 @@ static func bands_for(rules: Dictionary, competition_id: String = "") -> Array:
 
 static func zone_for(row: Dictionary, rules: Dictionary) -> String:
 	var band := LeagueRules.zone(int(row.get("position", 0)), rules)
+	if band == "playoff" and str(rules.get("playoff_format", "")) == SwissBarrage.FORMAT:
+		band = "barrage"
 	if bool(row.get("filial", false)) and (band == "promotion" or band == "playoff"):
 		return ""
 	if band == "" and str(row.get("competition_id", "")) == "DSL" \
@@ -62,18 +65,21 @@ static func asia_places(rules: Dictionary) -> Array:
 	return [int(afc.get("ACLE", 0)), int(afc.get("ACLE PO", afc.get("ACLE PS", 0)))]
 
 
-static func labels_for(bands: Array, short: bool) -> Array:
+static func labels_for(bands: Array, short: bool, competition_id: String = "") -> Array:
 	var out: Array = []
 	for band in bands:
 		var label := LeagueRules.zone_label(str(band))
 		if str(band) == "promotion":
-			label = "UP"
+			label = "PROM" if competition_id == SwissSplit.SCL else "UP"
 		elif str(band) == "playoff":
-			label = "PLO"
+			label = "PLAY-OFF" if not short and sweden(competition_id) else "PLO"
 		elif str(band) == "playout":
 			label = "PLY" if short else "PLAY-OUT"
 		elif str(band) == "barrage":
-			label = "BARR" if short else "BARRAGE"
+			if sweden(competition_id):
+				label = "PLO" if short else "PLAY-OFF"
+			else:
+				label = "BARR" if short else "BARRAGE"
 		elif str(band) == "relegation":
 			label = "REL" if short else "RELEGATION"
 		elif str(band) == ASIA_BANDS[0]:
@@ -83,12 +89,58 @@ static func labels_for(bands: Array, short: bool) -> Array:
 		out.append(label)
 	return out
 
+
+static func sweden(competition_id: String) -> bool:
+	return competition_id != "" and LeagueTiers.country_of(competition_id) == "Sweden"
+
 const NARROW_VP := 620.0
 
 const SENTENCE_VP := 760.0
 const GAP := 8.0
 const LEGEND_SIZE := 9
 const SENTENCE_SIZE := 8
+const NOTICE_SIZE := 9
+const NOTICE_AIR := 4.0
+
+
+static func notice_lines(text: String, font: Font, width: float, px: int = NOTICE_SIZE) -> Array:
+	var out: Array = []
+	var line := ""
+	for raw in text.split(" ", false):
+		var word := str(raw)
+		var probe := word if line == "" else line + " " + word
+		if line != "" and UiChrome.text_width(font, probe, px) > maxf(width, 20.0):
+			out.append(line)
+			line = word
+		else:
+			line = probe
+	if line != "":
+		out.append(line)
+	return out
+
+
+static func notice_rect(vp: Vector2, lines: int) -> Rect2:
+	if lines <= 0:
+		return Rect2()
+	var width := vp.x - 48.0
+	var height := float(lines) * float(NOTICE_SIZE + 3)
+	var strip := sentence_rect(vp)
+	var bottom: float
+	if strip != Rect2():
+		bottom = strip.position.y - 4.0
+	else:
+		var floor_y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
+		bottom = floor_y - LeagueChrome.BAR_H - 6.0
+	return Rect2(24.0, bottom - height, width, height)
+
+
+static func notice_reserve(text: String, font: Font, vp: Vector2) -> float:
+	if text == "":
+		return 0.0
+	var lines := notice_lines(text, font, vp.x - 48.0)
+	var box := notice_rect(vp, lines.size())
+	var floor_y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
+	return maxf(floor_y - box.position.y + NOTICE_AIR, 0.0)
 
 
 static func sentence(touch: bool) -> String:
@@ -163,12 +215,22 @@ static func draw(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary
 			strip.end.y + ChromeRhythm.ascent(fonts["med"], SENTENCE_SIZE),
 			sentence(bool(view.get("touch", false))), SENTENCE_SIZE, UiChrome.C_DIM, fonts["med"])
 	var rules: Dictionary = view.get("rules", {})
-	_legend(c, spot, fonts, bands_for(rules, str(view.get("league_tab", ""))))
+	var competition_id := str(view.get("league_tab", ""))
+	_legend(c, spot, fonts, bands_for(rules, competition_id), competition_id)
+	var notice := str(view.get("notice", ""))
+	if notice != "":
+		var lines := notice_lines(notice, fonts["med"], vp.x - 48.0)
+		var notice_box := notice_rect(vp, lines.size())
+		var base: float = notice_box.position.y + ChromeRhythm.ascent(fonts["med"], NOTICE_SIZE)
+		for i in range(lines.size()):
+			UiChrome.text(c, Vector2(24.0, base + float(i) * float(NOTICE_SIZE + 3)),
+				str(lines[i]), NOTICE_SIZE, UiChrome.C_GOLD, fonts["bold"])
 
 
-static func _legend(c: CanvasItem, strip: Rect2, fonts: Dictionary, bands: Array) -> void:
+static func _legend(c: CanvasItem, strip: Rect2, fonts: Dictionary, bands: Array,
+		competition_id: String = "") -> void:
 	var phone := strip.size.y > 0.0
-	var labels: Array = labels_for(bands, phone)
+	var labels: Array = labels_for(bands, phone, competition_id)
 	var size: int = 8 if phone else LEGEND_SIZE
 	var bold: Font = fonts["bold"]
 	var x: float = strip.end.x - legend_width(bold, labels, size) if phone else strip.position.x
