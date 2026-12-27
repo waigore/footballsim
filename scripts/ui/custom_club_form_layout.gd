@@ -37,7 +37,7 @@ func row_height(row: Dictionary, wide: float) -> float:
 			LABEL_SHARE, ROW_H, CAPTION_H)
 	if kind == "colour":
 		return (CAPTION_H if view.narrow() else 0.0) \
-			+ ColourPickerPanel.row_height(row, view.narrow())
+			+ ColourPickerLayout.row_height(row, view.narrow())
 	if kind == "date":
 		return CustomClubDatePicker.row_height(row, wide, view.narrow())
 	var extra: float = 0.0

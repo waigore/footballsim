@@ -50,7 +50,7 @@ static func nation(draft: CustomClubDraft, path: String) -> Dictionary:
 
 static func colour(draft: CustomClubDraft, path: String, label: String) -> Dictionary:
 	var value := draft.text_of(path)
-	var normal := ColourPickerPanel.normal_hex(value)
+	var normal := ColourPickerActions.normal_hex(value)
 	return {"kind": "colour", "path": path, "label": label,
 		"value": normal if normal != "" else value,
 		"expanded": draft.colour_open == path,

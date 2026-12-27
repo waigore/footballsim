@@ -102,7 +102,7 @@ static func build() -> Dictionary:
 		"nations": nations,
 		"coded_codes": coded,
 		"competitions": competitions,
-		"palette_swatches": ColourPickerPanel.SWATCHES.duplicate(),
+		"palette_swatches": ColourPickerActions.SWATCHES.duplicate(),
 		"taken": {"names": names, "abbrs": abbrs},
 	}
 	return U.reply("catalog", true, {"data": data})
