@@ -5,7 +5,7 @@ description: |-
   owner across functional, non-functional (game/sim budgets), UX,
   architectural, and algorithmic/schematic dimensions; flag gaps; confirm
   the pack; then file a container issue plus related sub-issues via
-  file-github-issue (todo+enhancement or question by ambiguity). Wiki
+  file-github-issue (help wanted+enhancement or question by ambiguity). Wiki
   follow-up is the default expectation for new features (still confirm).
   Always consider formal verification; offer it when rules, constraints, or
   sim invariants are in play (confirm before adding); N/A for pure UI/UX.

@@ -20,7 +20,7 @@ description: |-
 
 # Review issue agent
 
-One **open `resolved` issue** per run. Deliverable: issue **closed** (pass) or returned to **`todo`** (fail). Do **not** implement fixes — that is [`resolve-issue-agent`](../resolve-issue-agent/SKILL.md).
+One **open `resolved` issue** per run. Deliverable: issue **closed** (pass) or returned to **`todo`** (fail), not `help wanted`. Do **not** implement fixes — that is [`resolve-issue-agent`](../resolve-issue-agent/SKILL.md).
 
 Fully autonomous: announce selection briefly; continue. Ask the user only on true blockers. Continuous / no-message dispatch is normal — if nothing eligible, report and stop.
 
