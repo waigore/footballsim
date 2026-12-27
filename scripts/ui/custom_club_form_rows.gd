@@ -50,8 +50,7 @@ static func fill(holder: Control, form: Control, doors: Dictionary, sliders: Dic
 		bar.set_value(float(row["unit"]))
 		holder.add_child(bar)
 		sliders[path] = bar
-		CustomClubFormParts.caption(holder, "Value", str(row["value"]), &"text", 13)
-		CustomClubFormParts.slider_ends(holder, row)
+		CustomClubFormParts.slider_value(holder, row)
 	elif kind == "toggle":
 		var switch := SwitchButton.new()
 		switch.name = "Switch"
@@ -120,4 +119,4 @@ static func lay_row(holder: Control, row: Dictionary, wide: float, tall: float,
 		CustomClubFormParts.place(picker, Vector2(x0, y0),
 			Vector2(maxf(wide - x0, 1.0), tall - y0))
 		picker.settle(maxf(wide - x0, 1.0))
-	CustomClubLockParts.lay_controls(holder, kind, wide, tall, x0, y0, locked)
+	CustomClubLockParts.lay_controls(holder, kind, wide, tall, x0, y0, locked, narrow)
