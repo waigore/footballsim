@@ -6,6 +6,9 @@ const NAME_MAX := 28
 
 var slug := ""
 var name := ""
+var bulk := false
+var count := 0
+var closes_season := false
 
 var _sheet: ConfirmSheet = null
 var _screen = null
@@ -19,7 +22,7 @@ func bind(sheet: ConfirmSheet, host: Control) -> void:
 
 
 func is_open() -> bool:
-	return slug != ""
+	return slug != "" or bulk
 
 
 func ask_from(saves: Array, target: String) -> void:
@@ -30,20 +33,38 @@ func ask_from(saves: Array, target: String) -> void:
 			break
 	slug = target
 	name = label
+	bulk = false
+	count = 0
+	closes_season = false
+	_show()
+
+
+func ask_all(saves: Array, closes_season_in: bool) -> void:
+	slug = ""
+	name = ""
+	bulk = true
+	count = saves.size()
+	closes_season = closes_season_in
 	_show()
 
 func clear() -> void:
 	slug = ""
 	name = ""
+	bulk = false
+	count = 0
+	closes_season = false
 	_vp = Vector2.ZERO
 	if _sheet != null:
 		_sheet.close()
 
 
 func answer(screen) -> void:
+	var was_bulk := bulk
 	var target := slug
 	clear()
-	if target != "":
+	if was_bulk:
+		LeagueSaveDoors.delete_all(screen)
+	elif target != "":
 		LeagueSaveDoors.delete_save(screen, target)
 	else:
 		screen.refresh()
@@ -84,9 +105,20 @@ func _show() -> void:
 	if _sheet == null or _screen == null:
 		return
 	_vp = _screen.design_vp()
-	_sheet.open("DELETE SAVE?", "%s is deleted for good." % _label(), "DELETE", "CANCEL",
-		_vp, _screen.touch)
+	if bulk:
+		_sheet.open("DELETE ALL SAVES?", _bulk_body(), "DELETE ALL", "CANCEL",
+			_vp, _screen.touch)
+	else:
+		_sheet.open("DELETE SAVE?", "%s is deleted for good." % _label(), "DELETE", "CANCEL",
+			_vp, _screen.touch)
 	_sheet.move_to_front()
+
+
+func _bulk_body() -> String:
+	var head := "Delete 1 save?" if count == 1 else "Delete all %d saves?" % count
+	if closes_season:
+		return "%s Your open season will also be closed. This cannot be undone." % head
+	return "%s This cannot be undone." % head
 
 
 func _label() -> String:

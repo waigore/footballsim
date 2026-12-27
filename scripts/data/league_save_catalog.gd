@@ -132,3 +132,19 @@ static func remove(slug: String) -> bool:
 		LeagueSave.close()
 	PLRepository.shared().invalidate()
 	return DirAccess.remove_absolute(ProjectSettings.globalize_path(file)) == OK
+
+
+static func remove_all() -> int:
+	LeagueSave.close()
+	var bound := PLDatabase.current_path()
+	if bound != "" and bound.get_base_dir() == LeagueSave.dir:
+		PLDatabase.reset()
+	PLRepository.shared().invalidate()
+	var removed := 0
+	for name in DirAccess.get_files_at(LeagueSave.dir):
+		if not name.ends_with(LeagueSave.EXT):
+			continue
+		var file := LeagueSave.dir.path_join(name)
+		if DirAccess.remove_absolute(ProjectSettings.globalize_path(file)) == OK:
+			removed += 1
+	return removed
