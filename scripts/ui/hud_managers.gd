@@ -124,7 +124,7 @@ func _lines(engine) -> Array:
 			_reason_label(str(card.get("reason", "")))])
 	else:
 		var team: int = int(card.get("team", 0))
-		var changes: int = int(engine.teams[team].get("sub_limit", MatchEngine.SUB_LIMIT))
+		var sub_limit: int = int(engine.teams[team].get("sub_limit", MatchEngine.SUB_LIMIT))
 		var windows: int = int(engine.teams[team].get("window_limit", MatchEngine.SUB_WINDOWS))
 		var where := ""
 		if bool(card.get("at_half_time", false)):
@@ -135,8 +135,8 @@ func _lines(engine) -> Array:
 				out.append(str(row))
 		else:
 			out.append(str(card.get("text", "")))
-		out.append("%d/%d changes · window %d/%d%s" % [
-			int(engine.teams[team]["subs_made"]), changes,
+		out.append("%d/%d subs · window %d/%d%s" % [
+			int(engine.teams[team]["subs_made"]), sub_limit,
 			int(card.get("window", 0)), windows, where])
 	return out
 

@@ -5,6 +5,7 @@ static var _names_shared: PLRepositoryNames = null
 
 var _player_names := {}
 var _club_names := {}
+var _club_abbrs := {}
 var _manager_names := {}
 var _club_competitions := {}
 var _club_countries := {}
@@ -27,6 +28,7 @@ func _sync_epoch() -> void:
 func invalidate() -> void:
 	_player_names.clear()
 	_club_names.clear()
+	_club_abbrs.clear()
 	_manager_names.clear()
 	_club_competitions.clear()
 	_club_countries.clear()
@@ -56,6 +58,19 @@ func club_name(club_id: String) -> String:
 		"SELECT name FROM club WHERE id = ?;", [club_id]).get("name", ""))
 	if found != "":
 		_club_names[club_id] = found
+	return found
+
+
+func club_abbr(club_id: String) -> String:
+	if club_id == "":
+		return ""
+	_sync_epoch()
+	if _club_abbrs.has(club_id):
+		return str(_club_abbrs[club_id])
+	var found := str(PLDatabase.row(
+		"SELECT abbr FROM club WHERE id = ?;", [club_id]).get("abbr", ""))
+	if found != "":
+		_club_abbrs[club_id] = found
 	return found
 
 

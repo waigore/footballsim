@@ -323,7 +323,7 @@ func test_the_manager_card_groups_a_double_change_into_one_toast() -> void:
 		"the grouped toast lost the first change: " + joined)
 	assert_true(joined.contains("J. Doku on for M. Kovačić"),
 		"the grouped toast lost the second change: " + joined)
-	assert_true(joined.contains("3/5 changes · window 2/3"),
+	assert_true(joined.contains("3/5 subs · window 2/3"),
 		"the grouped toast lost its single counter: " + joined)
 	assert_false(joined.contains("…"), "the grouped toast cut a change short: " + joined)
 	hud.queue_redraw()
@@ -349,7 +349,7 @@ func test_the_manager_card_groups_a_triple_change_at_the_extra_time_break() -> v
 	for pair in [["A. One", "B. Two"], ["C. Three", "D. Four"], ["E. Five", "F. Six"]]:
 		assert_true(joined.contains("%s on for %s" % [pair[0], pair[1]]),
 			"the triple toast lost %s: %s" % [pair[0], joined])
-	assert_true(joined.contains("3/5 changes · window 3/3 · at the extra-time break"),
+	assert_true(joined.contains("3/5 subs · window 3/3 · at the extra-time break"),
 		"the triple toast lost its break counter: " + joined)
 	hud.queue_free()
 
@@ -366,7 +366,7 @@ func test_the_manager_card_marks_a_half_time_batch() -> void:
 	var vp: Vector2 = get_viewport().get_visible_rect().size
 	var rows: Array = hud.manager_card.wrapped_rows(eng, hud.f_med, vp)
 	var joined := " ".join(PackedStringArray(rows))
-	assert_true(joined.contains("2/5 changes · window 0/3 · at the interval"),
+	assert_true(joined.contains("2/5 subs · window 0/3 · at the interval"),
 		"a half-time batch lost its interval counter: " + joined)
 	hud.queue_free()
 
@@ -1968,7 +1968,8 @@ func test_runs_bind_the_host_for_dispatch() -> void:
 
 
 func test_the_window_clears_every_bar() -> void:
-	for vp in [Vector2(1600, 900), Vector2(1280, 720), Vector2(913, 411), Vector2(640, 300)]:
+	for vp in [Vector2(1600, 900), Vector2(1280, 720), Vector2(913, 411), Vector2(640, 300),
+			Vector2(411, 914)]:
 		var touch := HudLayout.is_compact(vp)
 		var rect := HudDugout.rect(vp, touch)
 		var band := HudLayout.pitch_band(vp, touch)
@@ -1985,16 +1986,28 @@ func test_the_boards_show_closed_defending_instructions() -> void:
 	var eng := MatchEngine.new(8101)
 	var home: Array = HudDugout.board_lines(eng, 0)
 	var away: Array = HudDugout.board_lines(eng, 1)
-	assert_gte(home.size(), 6, "the home board lost a line")
-	assert_gte(away.size(), 6, "the away board lost a line")
-	assert_true(str(home[0]).contains(eng.manager.manager_name(0)), "the home board lost its manager")
-	assert_true(str(home[2]).contains("DEFEND"), "the home board lost its defending line")
+	assert_eq(home.size(), 6, "the home board lost or grew a row")
+	assert_eq(away.size(), 6, "the away board lost or grew a row")
+	assert_eq(str(home[0]), "MANAGER  %s" % eng.manager.manager_name(0),
+		"the home board lost its manager")
+	assert_eq(str(home[1]), "SHAPE    4-2-3-1 · positive", "the home shape row changed")
+	assert_eq(str(home[2]), "DEFEND   ZONAL MARKING · STANDARD PRESS",
+		"the home board lost its defending line")
+	assert_eq(str(home[3]), "LINE Mid Block · PRESS Balanced",
+		"the home style row did not use the shared tags")
+	assert_eq(str(home[4]), "TEMPO Fast · WIDTH Balanced",
+		"the home tempo row did not use the shared tags")
+	assert_eq(str(home[5]), "TACTICS 0/3   SUBS 0/5   WINDOWS 0/3",
+		"the home counters changed")
+	assert_eq(str(away[3]), "LINE High · PRESS High", "the away line tags changed")
+	assert_eq(str(away[4]), "TEMPO Balanced · WIDTH Wide", "the away width tags changed")
 	MatchManagerTactics.apply(eng.manager, 0, {"opposition": {"press": "high", "marking": "man"}},
 		"test")
 	var changed: Array = HudDugout.board_lines(eng, 0)
+	assert_eq(changed.size(), 6, "the filtered defending labels grew a SHIFTS row")
 	assert_true(str(changed[2]).contains("MAN MARKING"), "the board lost the man marking")
 	assert_true(str(changed[2]).contains("HIGH PRESS TRIGGER"), "the board lost the high trigger")
-	assert_true(str(changed[5]).contains("CHANGES 1/3"), "the board lost the change count")
+	assert_true(str(changed[5]).contains("TACTICS 1/3"), "the board lost the tactic count")
 
 
 func test_the_call_feed_reads_newest_first_with_its_reason() -> void:
@@ -2073,14 +2086,15 @@ func test_the_compact_call_feed_highlights_only_the_newest_row() -> void:
 		elif s in headers:
 			assert_eq(t["color"], gold, "the compact header %s lost its gold colour" % s)
 		elif s in board:
-			assert_eq(t["color"], primary, "the compact board row %s lost its styling" % s)
+			var want: Color = primary if HudDugout.is_primary(s) else muted
+			assert_eq(t["color"], want, "the compact board row %s lost its hierarchy" % s)
 	assert_eq(seen.size(), feed.size(), "the compact feed lost a row")
 	for i in range(feed.size()):
 		var want: Color = primary if i == 0 else muted
 		assert_eq(seen[str(feed[i])], want,
 			"compact feed row %d painted the wrong emphasis" % i)
 	dugout.box = Rect2(0.0, 0.0, 900.0, 104.0)
-	dugout.scroll = 13
+	dugout.scroll = 99
 	surface = FeedSurface.new()
 	paint = HudPaint.new(surface, Vector2(900.0, 600.0))
 	dugout._draw_compact(paint, null, Vector2(900.0, 600.0), null, null, eng)
@@ -2476,3 +2490,327 @@ func test_desktop_bar_has_eight_doors_and_touch_bar_has_nine() -> void:
 	assert_eq(phone.size(), 9, "the touch bar lost or gained a door")
 	for spec in desk + phone:
 		assert_ne(str(spec[0]), "camera", "the old camera door is still on the bar")
+
+
+const DUG_OUT_BAND_VALUES := [
+	[0.19, 0], [0.20, 1], [0.39, 1], [0.40, 2],
+	[0.59, 2], [0.60, 3], [0.79, 3], [0.80, 4],
+]
+
+
+class PaintSurface extends HudChrome:
+	var texts: Array = []
+
+	func panel(_c: CanvasItem, _fill: Color, _r: Rect2, _radius: int = 10,
+			_border: Color = BORDER) -> void:
+		pass
+
+	func text(_c: CanvasItem, pos: Vector2, s: String, size: int, color: Color,
+			_font: Font, _outline: int = 0,
+			_outline_col: Color = Color(0, 0, 0, 0.5)) -> void:
+		texts.append({"s": s, "pos": pos, "size": size, "color": color})
+
+
+func _painted(surface: PaintSurface) -> Array:
+	var out: Array = []
+	for t in surface.texts:
+		out.append(str(t["s"]))
+	return out
+
+
+func test_the_dugout_reads_the_shared_five_band_tags_at_every_boundary() -> void:
+	var line_tags := ["Very Deep", "Deep", "Mid Block", "High", "Very High"]
+	var press_tags := ["Stand Off", "Low", "Balanced", "High", "Full Press"]
+	var tempo_tags := ["Very Slow", "Measured", "Balanced", "Fast", "Relentless"]
+	var width_tags := ["Very Narrow", "Narrow", "Balanced", "Wide", "Very Wide"]
+	var traits := [
+		["style_line", line_tags], ["style_press", press_tags],
+		["style_tempo", tempo_tags], ["style_width", width_tags],
+	]
+	for entry in traits:
+		var key := str(entry[0])
+		var tags: Array = entry[1]
+		for pair in DUG_OUT_BAND_VALUES:
+			var value := float(pair[0])
+			var band := int(pair[1])
+			assert_eq(StyleProfileCopy.tag(key, value), str(tags[band]),
+				"%s at %.2f did not land in band %d" % [key, value, band])
+	var eng := MatchEngine.new(8101)
+	for pair in DUG_OUT_BAND_VALUES:
+		var value := float(pair[0])
+		var index := int(pair[1])
+		eng.live_style[0] = {"line": value, "press": value, "tempo": value, "width": value}
+		var board: Array = HudDugout.board_lines(eng, 0)
+		assert_eq(str(board[3]), "LINE %s · PRESS %s" % [
+			str(line_tags[index]), str(press_tags[index])],
+			"LINE/PRESS at %.2f lost its band tag" % value)
+		assert_eq(str(board[4]), "TEMPO %s · WIDTH %s" % [
+			str(tempo_tags[index]), str(width_tags[index])],
+			"TEMPO/WIDTH at %.2f lost its band tag" % value)
+
+
+func test_the_board_rows_show_no_decimals_percents_or_parentheses() -> void:
+	var eng := MatchEngine.new(8101)
+	eng.live_style[0] = {"line": 0.19, "press": 0.80, "tempo": 0.40, "width": 0.59}
+	eng.live_style[1] = {"line": 0.60, "press": 0.79, "tempo": 0.20, "width": 0.39}
+	var decimal := RegEx.new()
+	decimal.compile("\\d+\\.\\d+")
+	for t in range(2):
+		for raw in HudDugout.board_lines(eng, t):
+			var row := str(raw)
+			assert_null(decimal.search(row), "a board row kept a decimal: %s" % row)
+			assert_false(row.contains("%"), "a board row kept a percent: %s" % row)
+			assert_false(row.contains("(") or row.contains(")"),
+				"a board row kept parentheses: %s" % row)
+
+
+func test_the_board_hides_empty_shifts_and_shows_active_shifts() -> void:
+	var eng := MatchEngine.new(8101)
+	var board: Array = HudDugout.board_lines(eng, 0)
+	assert_eq(board.size(), 6, "a quiet board should have six rows")
+	var prefixes: Array = []
+	for raw in board:
+		prefixes.append(str(raw).split(" ", false)[0])
+	assert_eq(prefixes, ["MANAGER", "SHAPE", "DEFEND", "LINE", "TEMPO", "TACTICS"],
+		"the board rows left their agreed order")
+	MatchManagerTactics.apply(eng.manager, 0,
+		{"line_delta": 0.05, "press_delta": 0.05}, "test")
+	var active: Array = HudDugout.board_lines(eng, 0)
+	assert_eq(active.size(), 7, "active shifts should add the SHIFTS row")
+	assert_eq(str(active[3]), "SHIFTS   higher line · more pressing", "the shifts row changed")
+	assert_eq(str(active[4]), "LINE High · PRESS High", "the tags did not update live")
+	assert_true(str(active[5]).begins_with("TEMPO "), "TEMPO did not follow LINE")
+	assert_true(str(active[6]).begins_with("TACTICS "), "the counters did not stay last")
+	var tale := MatchEngine.new(8101)
+	assert_eq(str(HudDugout.board_lines(tale, 0)[3]), "LINE Mid Block · PRESS Balanced",
+		"the kickoff tags changed")
+	MatchManagerTactics.apply(tale.manager, 0, {"mentality": "very_attacking"}, "test")
+	assert_eq(str(HudDugout.board_lines(tale, 0)[3]), "LINE High · PRESS High",
+		"a mentality change did not update the tags")
+
+
+func test_the_board_counts_tactics_subs_and_windows() -> void:
+	var eng := MatchEngine.new(8101)
+	eng.manager.changes[0] = 1
+	eng.teams[0]["subs_made"] = 2
+	eng.teams[0]["windows_used"] = 1
+	var board: Array = HudDugout.board_lines(eng, 0)
+	assert_eq(str(board[board.size() - 1]),
+		"TACTICS 1/3   SUBS 2/5   WINDOWS 1/3", "the counters changed")
+	for raw in board:
+		assert_false(str(raw).contains("CHANGES"),
+			"a board row kept the ambiguous CHANGES label")
+	var away: Array = HudDugout.board_lines(eng, 1)
+	assert_eq(str(away[away.size() - 1]),
+		"TACTICS 0/3   SUBS 0/5   WINDOWS 0/3", "the away counters changed")
+
+
+func test_the_primary_rows_are_manager_and_shape() -> void:
+	assert_true(HudDugout.is_primary("MANAGER  R. Amorim"), "MANAGER is not primary")
+	assert_true(HudDugout.is_primary("SHAPE    4-2-3-1 · positive"), "SHAPE is not primary")
+	for row in ["DEFEND   ZONAL MARKING · STANDARD PRESS", "SHIFTS   higher line",
+			"LINE Mid Block · PRESS Balanced", "TEMPO Fast · WIDTH Balanced",
+			"TACTICS 0/3   SUBS 0/5   WINDOWS 0/3"]:
+		assert_false(HudDugout.is_primary(str(row)), "%s should stay dim" % str(row))
+
+
+func _assert_board_colors(surface: PaintSurface, boards: Array, gold: Color,
+		ink: Color, dim: Color, headers: Array) -> void:
+	var seen := {}
+	for t in surface.texts:
+		var s := str(t["s"])
+		seen[s] = t["color"]
+		if s in headers:
+			assert_eq(t["color"], gold, "the header %s lost its gold colour" % s)
+	for board in boards:
+		for raw in board:
+			var row := str(raw)
+			assert_true(seen.has(row), "the board row was not painted: %s" % row)
+			var want: Color = ink if HudDugout.is_primary(row) else dim
+			assert_eq(seen[row], want, "board row %s painted the wrong colour" % row)
+
+
+func test_both_layouts_keep_manager_and_shape_brightest() -> void:
+	var eng := MatchEngine.new(8101)
+	MatchManagerTactics.apply(eng.manager, 0, {"line_delta": 0.05}, "test")
+	var boards := [HudDugout.board_lines(eng, 0), HudDugout.board_lines(eng, 1)]
+	var gold := Color(1.0, 0.8, 0.2)
+	var ink := Color(0.92, 0.95, 0.96)
+	var dim := Color(0.55, 0.64, 0.69)
+	var headers := [
+		str(eng.teams[0]["data"]["short"]), str(eng.teams[1]["data"]["short"]),
+		"MANAGER CALLS",
+	]
+	var fonts := UiChrome.fonts()
+	var desktop := HudDugout.new(gold, ink, dim)
+	desktop.show()
+	desktop.box = Rect2(0.0, 0.0, 760.0, 392.0)
+	var dsurface := PaintSurface.new()
+	desktop._draw_desktop(HudPaint.new(dsurface, Vector2(1600.0, 900.0)), null,
+		Vector2(1600.0, 900.0), fonts["bold"], fonts["med"], eng)
+	_assert_board_colors(dsurface, boards, gold, ink, dim, headers)
+	var compact := HudDugout.new(gold, ink, dim)
+	compact.show()
+	compact.box = Rect2(0.0, 0.0, 725.0, 392.0)
+	var csurface := PaintSurface.new()
+	compact._draw_compact(HudPaint.new(csurface, Vector2(913.0, 411.0)), null,
+		Vector2(913.0, 411.0), fonts["bold"], fonts["med"], eng)
+	_assert_board_colors(csurface, boards, gold, ink, dim, headers)
+
+
+func test_the_empty_state_and_footer_copy() -> void:
+	assert_eq(HudDugout.empty_hint(), ["No manager calls yet.",
+		"Managers react from 15' to goals, red cards, tired legs and half-time; subs from 45'."],
+		"the empty-state hint changed")
+	var eng := MatchEngine.new(8101)
+	var fonts := UiChrome.fonts()
+	var gold := Color(1.0, 0.8, 0.2)
+	var ink := Color(0.92, 0.95, 0.96)
+	var dim := Color(0.55, 0.64, 0.69)
+	var vp := Vector2(1600.0, 900.0)
+	var dugout := HudDugout.new(gold, ink, dim)
+	dugout.show()
+	var surface := PaintSurface.new()
+	var paint := HudPaint.new(surface, vp)
+	dugout.draw(paint, null, vp, fonts["bold"], fonts["med"], eng, false)
+	var painted := _painted(surface)
+	assert_true(painted.has(HudDugout.HINT_EMPTY), "the desktop empty state lost its first hint")
+	assert_true(painted.has(HudDugout.empty_hint()[1]),
+		"the desktop empty state lost its second hint")
+	assert_true(painted.has(HudDugout.FOOT_DISMISS),
+		"the empty desktop footer lost its dismiss copy")
+	assert_false(painted.has(HudDugout.FOOT_SCROLL), "the empty desktop footer claimed a scroll")
+	for t in surface.texts:
+		if str(t["s"]) == "DUGOUT":
+			assert_eq(t["color"], gold, "the DUGOUT title lost its gold colour")
+		elif str(t["s"]) == str(eng.display_clock()):
+			assert_eq(t["color"], dim, "the clock lost its dim colour")
+	var crowded := MatchEngine.new(8107)
+	for i in range(18):
+		crowded.manager._record(0, "tactics", "call %d" % i, "chasing")
+	var busy := HudDugout.new(gold, ink, dim)
+	busy.show()
+	var bsurface := PaintSurface.new()
+	busy.draw(HudPaint.new(bsurface, vp), null, vp, fonts["bold"], fonts["med"], crowded, false)
+	assert_true(_painted(bsurface).has(HudDugout.FOOT_SCROLL),
+		"the capped desktop footer lost its scroll cue")
+	assert_eq(busy.box, Rect2(420.0, 131.0, 760.0, 392.0), "the capped desktop box changed")
+	var phone_vp := Vector2(913.0, 411.0)
+	var phone := HudDugout.new(gold, ink, dim)
+	phone.show()
+	var psurface := PaintSurface.new()
+	phone.draw(HudPaint.new(psurface, phone_vp), null, phone_vp, fonts["bold"], fonts["med"],
+		eng, true)
+	assert_eq(phone.box, Rect2(164.0, 131.0, 609.0, 124.0), "the compact box moved")
+	assert_true(_painted(psurface).has(HudDugout.FOOT_SCROLL),
+		"the compact footer lost its scroll cue")
+	var narrow_vp := Vector2(411.0, 914.0)
+	var narrow := HudDugout.new(gold, ink, dim)
+	narrow.show()
+	var nsurface := PaintSurface.new()
+	narrow.draw(HudPaint.new(nsurface, narrow_vp), null, narrow_vp, fonts["bold"],
+		fonts["med"], eng, false)
+	assert_eq(narrow.box, Rect2(24.0, 131.0, 363.0, 296.0), "the narrow portrait box changed")
+	assert_true(_painted(nsurface).has(HudDugout.FOOT_DISMISS),
+		"the narrow portrait footer lost its dismiss copy")
+	assert_false(_painted(nsurface).has(HudDugout.FOOT_SCROLL),
+		"the narrow portrait footer claimed a scroll")
+
+
+func test_the_dugout_shrinks_to_its_content_and_caps() -> void:
+	var eng := MatchEngine.new(8101)
+	var vp := Vector2(1600.0, 900.0)
+	var dugout := HudDugout.new(Color.WHITE, Color.WHITE, Color.GRAY)
+	assert_eq(dugout.content_height(eng, vp), 210.0,
+		"the empty desktop content height changed")
+	assert_eq(HudDugout.rect(vp, false, dugout.content_height(eng, vp)),
+		Rect2(420.0, 131.0, 760.0, 210.0), "the empty desktop box changed")
+	for i in range(2):
+		eng.manager._record(0, "tactics", "call %d" % i, "chasing")
+	assert_eq(dugout.content_height(eng, vp), 210.0, "two calls should not grow the box")
+	eng.manager._record(0, "tactics", "call 2", "chasing")
+	assert_eq(dugout.content_height(eng, vp), 224.0, "the third call did not add one row")
+	for i in range(3, 20):
+		eng.manager._record(0, "tactics", "call %d" % i, "chasing")
+	var natural := dugout.content_height(eng, vp)
+	assert_gt(natural, 392.0, "the feed never outgrew the cap")
+	var shifted := MatchEngine.new(8101)
+	MatchManagerTactics.apply(shifted.manager, 0, {"line_delta": 0.05}, "test")
+	assert_eq(dugout.content_height(shifted, vp), 224.0,
+		"an active SHIFTS row did not add one row")
+	for i in range(2):
+		shifted.manager._record(0, "tactics", "extra %d" % i, "chasing")
+	assert_eq(dugout.content_height(shifted, vp), 238.0,
+		"the third call with active shifts did not add one row")
+	assert_eq(HudDugout.rect(vp, false, natural),
+		Rect2(420.0, 131.0, 760.0, 392.0), "the capped desktop box changed")
+	assert_eq(HudDugout.rect(vp, false),
+		Rect2(420.0, 131.0, 760.0, 392.0), "the old two-argument rect stopped covering the cap")
+	var wide := Vector2(1280.0, 720.0)
+	assert_eq(HudDugout.rect(wide, false, 210.0),
+		Rect2(260.0, 131.0, 760.0, 210.0), "the 1280 desktop box changed")
+
+
+func test_the_dugout_clears_the_other_bars() -> void:
+	for vp in [Vector2(1600.0, 900.0), Vector2(1280.0, 720.0)]:
+		var band := HudLayout.pitch_band(vp, false)
+		for box in [HudDugout.rect(vp, false, 210.0), HudDugout.rect(vp, false, 392.0)]:
+			assert_true(band.encloses(box), "the dugout left the pitch band at %s" % vp)
+			assert_false(box.intersects(HudLayout.scoreboard_rect(vp)),
+				"the dugout covers the scoreboard at %s" % vp)
+			assert_false(box.intersects(HudLayout.commentary_rect(vp)),
+				"the dugout covers the ticker at %s" % vp)
+			assert_false(box.intersects(HudControlsPage.rect(vp)),
+				"the dugout covers the control bar at %s" % vp)
+	var desk := Vector2(1600.0, 900.0)
+	assert_false(HudDugout.rect(desk, false, 210.0).intersects(HudStatsPage.rect(desk)),
+		"the dugout covers the stats card at 1600x900")
+
+
+func test_single_column_and_width_clamp_at_every_tested_size() -> void:
+	var sizes := [Vector2(1600.0, 900.0), Vector2(1280.0, 720.0), Vector2(913.0, 411.0),
+		Vector2(640.0, 300.0), Vector2(411.0, 914.0)]
+	var single := [false, false, true, true, true]
+	for i in range(sizes.size()):
+		var vp: Vector2 = sizes[i]
+		assert_eq(HudDugout.is_single_column(vp), single[i],
+			"the single-column mode changed at %s" % vp)
+		var touch := HudLayout.is_compact(vp)
+		var band := HudLayout.pitch_band(vp, touch)
+		for content_h in [-1.0, 210.0, 296.0, 392.0]:
+			var box := HudDugout.rect(vp, touch, content_h)
+			assert_true(band.encloses(box), "the dugout left the band at %s" % vp)
+			assert_gte(box.position.x, 0.0, "the dugout has a negative x at %s" % vp)
+			assert_lte(box.end.x, vp.x, "the dugout runs off the right edge at %s" % vp)
+			assert_lte(box.size.x, band.size.x, "the dugout is wider than the band at %s" % vp)
+
+
+func test_the_narrow_portrait_panel_never_ellipsises() -> void:
+	var eng := MatchEngine.new(8101)
+	var fonts := UiChrome.fonts()
+	var vp := Vector2(411.0, 914.0)
+	var dugout := HudDugout.new(Color.WHITE, Color.WHITE, Color.GRAY)
+	dugout.show()
+	var surface := PaintSurface.new()
+	dugout.draw(HudPaint.new(surface, vp), null, vp, fonts["bold"], fonts["med"], eng, false)
+	var inner: float = dugout.box.size.x - 2.0 * HudDugout.PAD
+	assert_eq(dugout.box, Rect2(24.0, 131.0, 363.0, 296.0), "the narrow portrait box changed")
+	var lines: Array = []
+	for t in range(2):
+		lines.append_array(HudDugout.board_lines(eng, t))
+	lines.append_array(HudDugout.empty_hint())
+	for raw in lines:
+		var row := str(raw)
+		var width: float = (fonts["med"] as Font).get_string_size(row,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, HudDugout.TEXT_PX).x
+		assert_lte(width, inner, "row %s runs past the narrow panel" % row)
+		assert_eq(dugout._clip(row, fonts["med"], inner), row, "row %s was ellipsised" % row)
+	var painted := _painted(surface)
+	for raw in lines:
+		assert_true(painted.has(str(raw)), "the narrow panel lost row %s" % str(raw))
+	for value in [0.0, 0.2, 0.4, 0.6, 0.8, 1.0]:
+		eng.live_style[0] = {"line": value, "press": value, "tempo": value, "width": value}
+		for raw in HudDugout.board_lines(eng, 0):
+			var width: float = (fonts["med"] as Font).get_string_size(str(raw),
+				HORIZONTAL_ALIGNMENT_LEFT, -1, HudDugout.TEXT_PX).x
+			assert_lte(width, inner, "the tag row %s runs past the narrow panel" % str(raw))

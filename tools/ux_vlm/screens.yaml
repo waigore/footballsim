@@ -212,6 +212,7 @@ screens:
   kind: flow
   scripts:
   - scripts/ui/pre_match.gd
+  - scripts/ui/pre_match_geometry.gd
   - scripts/ui/pre_match_view.gd
   - scripts/ui/pre_match_side.gd
   - scripts/ui/pre_match_subplots.gd
@@ -244,6 +245,7 @@ screens:
   - scripts/ui/hud_commentary.gd
   - scripts/ui/hud_managers.gd
   - scripts/ui/hud_dugout.gd
+  - scripts/ui/style_profile_copy.gd
   - scripts/ui/hud_player_card.gd
   - scripts/ui/hud_player_card_column.gd
   - scripts/ui/hud_player_card_geometry.gd
@@ -274,6 +276,7 @@ screens:
   - scripts/ui/hud_banners_band.gd
   - scripts/ui/hud_managers.gd
   - scripts/ui/hud_dugout.gd
+  - scripts/ui/style_profile_copy.gd
   baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261127-l-hud-hidden-1600.png
 - id: league-hub
   title: League hub

@@ -73,6 +73,23 @@ func test_club_country_cache_hits_and_clears() -> void:
 	assert_gt(PLDatabase.query_count, 0, "invalidate left the country cache warm")
 
 
+func test_club_abbr_cache_hits_and_clears() -> void:
+	var club_id := str(_pl_clubs()[0])
+	var expected := str(PLDatabase.row(
+		"SELECT abbr FROM club WHERE id = ?;", [club_id]).get("abbr", ""))
+	assert_true(expected != "", "the club has no abbr")
+	PLRepository.shared().club_abbr(club_id)
+	PLDatabase.query_count = 0
+	assert_eq(PLRepository.shared().club_abbr(club_id), expected, "a warm club abbr changed")
+	assert_eq(PLDatabase.query_count, 0, "a warm club abbr re-queried")
+	PLDatabase.invalidate_caches()
+	PLDatabase.query_count = 0
+	PLRepository.shared().club_abbr(club_id)
+	assert_gt(PLDatabase.query_count, 0, "invalidate left the abbr cache warm")
+	assert_eq(PLRepository.shared().club_abbr("NO_SUCH_CLUB"), "", "an unknown club got an abbr")
+	assert_eq(PLRepository.shared().club_abbr(""), "", "a blank club got an abbr")
+
+
 func test_entity_label_country_uses_the_door() -> void:
 	var club_id := str(_pl_clubs()[0])
 	assert_eq(EntityLabel.club_country(club_id), PLRepository.shared().club_country(club_id),
@@ -98,6 +115,21 @@ func test_clubs_by_ids_matches_single() -> void:
 		for key in single:
 			assert_eq(str(grouped.get(key)), str(single.get(key)),
 				"%s field %s differs" % [club_id, key])
+
+
+func test_clubs_by_ids_warms_the_row_and_abbr_cache() -> void:
+	var ids := _pl_clubs().slice(0, 4)
+	PLDatabase.invalidate_caches()
+	var batch := PLRepository.shared().clubs_by_ids(ids)
+	PLDatabase.query_count = 0
+	for raw in ids:
+		var club_id := str(raw)
+		assert_eq(str(PLRepository.shared().club_row(club_id).get("id", "")), club_id,
+			"%s batch did not warm the raw row" % club_id)
+		assert_eq(PLRepository.shared().club_abbr(club_id),
+			str((batch.get(club_id, {}) as Dictionary).get("abbr", "")),
+			"%s batch abbr differs" % club_id)
+	assert_eq(PLDatabase.query_count, 0, "clubs_by_ids left the row or abbr cache cold")
 
 
 func test_batch_name_doors_match_single_and_handle_dupes() -> void:

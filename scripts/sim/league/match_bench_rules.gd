@@ -76,7 +76,7 @@ static func _turkey_matchday(out: Dictionary, competition_id: String,
 		var club := str(fixture.get(key, ""))
 		if club == "" or caps.has(club):
 			continue
-		if MarketWindows.country_of_club(PLRepository.shared().club(club)) \
+		if MarketWindows.country_of_club(PLRepository.shared().club_row(club)) \
 				!= MarketTurkey.ASSOCIATION:
 			continue
 		var cap := TurkeyLineupLaw.cap_for(competition_id, club)
@@ -138,7 +138,7 @@ static func _matchday_non_eu(fixture: Dictionary) -> Dictionary:
 		var club := str(fixture.get(key, ""))
 		if club == "" or associations.has(club):
 			continue
-		var association := MarketWindows.country_of_club(PLRepository.shared().club(club))
+		var association := MarketWindows.country_of_club(PLRepository.shared().club_row(club))
 		clubs.append(club)
 		associations[club] = association
 		if association != "":

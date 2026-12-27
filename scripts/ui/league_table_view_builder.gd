@@ -17,7 +17,7 @@ static func build(screen: Object, state: Dictionary, rules: Dictionary) -> Dicti
 		"touch": bool(screen.touch)}
 	var raw_season: Variant = screen.get("season")
 	var season: LeagueSeason = raw_season if raw_season is LeagueSeason else null
-	if season != null and tab in [SwissSplit.SSL, SwissSplit.SCL]:
+	if season != null and tab in ["SSL", "SCL"]:
 		var swiss := SwissProjection.table(tab, out["table"], out["rules"])
 		out["zones"] = swiss["zones"]
 		out["markers"] = swiss["markers"]

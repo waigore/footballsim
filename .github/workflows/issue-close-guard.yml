@@ -15,7 +15,10 @@ permissions:
 jobs:
   guard:
     name: issue-close-guard
-    if: contains(github.event.issue.labels.*.name, 'todo')
+    if: >-
+      contains(github.event.issue.labels.*.name, 'todo')
+      || contains(github.event.issue.labels.*.name, 'help wanted')
+      || contains(github.event.issue.labels.*.name, 'question')
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
@@ -24,7 +27,7 @@ jobs:
         with:
           sparse-checkout: tools/ci
 
-      - name: Reopen todo issues closed outside review
+      - name: Reopen guarded issues closed as done
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python3 tools/ci/issue_close_guard.py

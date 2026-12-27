@@ -622,7 +622,7 @@ func test_the_manager_card_reads_the_match_allowance() -> void:
 	var hud := HudManagers.new(Color.BLACK, Color.WHITE, Color.WHITE, Color.GRAY)
 	hud.card = {"type": "substitution", "team": 0, "text": "A on for B", "window": 0}
 	var lines := hud._lines(eng)
-	assert_true(str(lines[1]).contains("0/6 changes"), "the card did not read the sixth change")
+	assert_true(str(lines[1]).contains("0/6 subs"), "the card did not read the sixth change")
 	assert_true(str(lines[1]).contains("window 0/4"), "the card did not read the fourth stoppage")
 
 func test_the_break_cards_read_the_new_phases() -> void:

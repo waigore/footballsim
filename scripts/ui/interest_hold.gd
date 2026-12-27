@@ -103,7 +103,7 @@ func _open(kind: String, entity_id: String, point: Vector2) -> bool:
 		menu.show_player(entity_id, _player_name(entity_id), _player_state(entity_id),
 			season.record.player_interest.is_starred(entity_id), point)
 		return true
-	var looked: Dictionary = PLRepository.shared().club(entity_id)
+	var looked: Dictionary = PLRepository.shared().club_row(entity_id)
 	menu.show(entity_id, str(looked.get("name", entity_id)), str(looked.get("abbr", entity_id)),
 		season.record.interest.is_interested(entity_id), point)
 	return true

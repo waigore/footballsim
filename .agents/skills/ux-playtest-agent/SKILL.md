@@ -19,7 +19,7 @@ description: |-
 One **desktop UX playtest** per run. Deliverable: a wiki Evidence run page with
 a filled **Coverage** table (proof against
 [`references/checklist.md`](references/checklist.md)) plus zero or more GitHub
-issues (`todo` + `bug` or `enhancement`). Do **not** fix code, open PRs, or edit
+issues (`help wanted` + `bug` or `enhancement`). Do **not** fix code, open PRs, or edit
 Simulation rules.
 
 ## Scope (locked)
@@ -51,8 +51,8 @@ batch league-sim UX.
 | [`../_shared/plain-english.md`](../_shared/plain-english.md) | Human-facing wording |
 | Product README / in-game HUD | Controls and chrome |
 
-**Not this agent:** implementing a filed `todo` → [`resolve-issue-agent`](../resolve-issue-agent/SKILL.md);
-wiki ambiguity → [`elucidate-design-agent`](../elucidate-design-agent/SKILL.md);
+**Not this agent:** elucidating a filed `help wanted` or wiki ambiguity → [`elucidate-design-agent`](../elucidate-design-agent/SKILL.md);
+implementing an elucidated `todo` → [`resolve-issue-agent`](../resolve-issue-agent/SKILL.md);
 human bug report interview → [`file-github-issue`](../file-github-issue/SKILL.md).
 
 ## Workflow
@@ -126,8 +126,8 @@ Search open issues for the same symptom. If a clear duplicate exists: comment
 on it with the Evidence link (and finding id); do not open a second issue.
 Otherwise create one issue per distinct finding using
 [`references/issue-body.md`](references/issue-body.md) — include the Evidence
-URL and checklist id when known. Labels: `todo` + `bug` (bugs/inconsistencies)
-or `todo` + `enhancement`.
+URL and checklist id when known. Labels: `help wanted` + `bug` (bugs/inconsistencies)
+or `help wanted` + `enhancement`.
 
 No human confirm. Plain English titles/bodies.
 

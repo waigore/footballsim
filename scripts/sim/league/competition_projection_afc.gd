@@ -91,10 +91,9 @@ static func _eligible(rows: Array) -> Array:
 
 
 static func _is_eligible(club_id: String) -> bool:
-	return str(PLDatabase.row("SELECT country FROM club WHERE id = ?;", [club_id])
-		.get("country", "")) == ELIGIBLE and not _is_stub(club_id)
+	return str(PLRepository.shared().club_row(club_id).get("country", "")) == ELIGIBLE \
+		and not _is_stub(club_id)
 
 
 static func _is_stub(club_id: String) -> bool:
-	return int(PLDatabase.row("SELECT stub FROM club WHERE id = ?;", [club_id])
-		.get("stub", 0)) == 1
+	return int(PLRepository.shared().club_row(club_id).get("stub", 0)) == 1

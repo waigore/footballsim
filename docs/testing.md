@@ -7,7 +7,7 @@
 | **1 (PR)** | Code/test path PRs | Impacted + **80% patch**; PR size caps; e2e smoke; UX VLM | tests **≤8 min**; smoke **≤4 min**; ux-vlm **≤12 min** |
 | **2 (trunk)** | Every **4h** if `main` changed (+ manual) | Full suite, `--shard K/8`; **90%**; census; live catalogue UX VLM | shard **≤20 min**; gate **≤10 min**; UX **≤15 min** |
 
-Tier 1 gate: `tests` / `e2e-smoke` / `ux-vlm`. Tier 2: sticky `ci-tier2`+`todo`.
+Tier 1 gate: `tests` / `e2e-smoke` / `ux-vlm`. Tier 2: sticky `ci-tier2`+`todo` skip elucidation.
 
 ## Impact selection
 
@@ -71,7 +71,7 @@ Measured: `scripts/`, `scenes/`, `ui/`, `autoload/`.
 | `tools/` | Dev probes, not player code (`gd-tools.toml`) |
 | `scripts/view/pitch_view.gd`, league sheet paint | Rendered-frame paint; suite is headless (`# gd-tools: no cover`) |
 
-Instrumentation notes: `match` arms with a body need block form; a ternary in
+`match` arms with a body need block form; a ternary in
 `:=` needs a type.
 
 ## Speed rules

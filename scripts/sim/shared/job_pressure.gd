@@ -59,7 +59,7 @@ static func pressure_from(ppg: float, position: int, target: int) -> float:
 	return maxf(target_ppg(target) - ppg, 0.0) \
 		+ maxf(float(position - target), 0.0) * PRESSURE_TIE_BREAK
 static func pressure_of(club_id: String) -> float:
-	var club := PLRepository.shared().club(club_id)
+	var club := PLRepository.shared().club_row(club_id)
 	if club.is_empty():
 		return 0.0
 	var competition_id := str(club.get("competition_id", ""))
