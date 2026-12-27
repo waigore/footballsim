@@ -31,8 +31,7 @@ static func right_edge(wide: float, has_lock: bool) -> float:
 
 
 static func place_lock(node: Control, y0: float, wide: float) -> void:
-	node.position = Vector2(wide - SIZE, y0)
-	node.size = Vector2(SIZE, SIZE)
+	CustomClubFormLayout.place(node, Vector2(wide - SIZE, y0), Vector2(SIZE, SIZE))
 
 
 static func nudge_width(holder: Control, node_name: String) -> float:
@@ -40,11 +39,6 @@ static func nudge_width(holder: Control, node_name: String) -> float:
 	if node == null:
 		return NUDGE_W
 	return maxf(NUDGE_W, node.get_combined_minimum_size().x)
-
-
-static func place(node: Control, at: Vector2, extent: Vector2) -> void:
-	node.position = at
-	node.size = extent
 
 
 static func lay_controls(holder: Control, kind: String, wide: float, tall: float,
@@ -67,20 +61,20 @@ static func lay_controls(holder: Control, kind: String, wide: float, tall: float
 			if node.name == "Note":
 				(node as Label).text = str(node.get_meta("wrap_text", ""))
 		elif node.name == "Less":
-			place(node, Vector2(x0, y0), Vector2(less_w, ROW_H))
+			CustomClubFormLayout.place(node, Vector2(x0, y0), Vector2(less_w, ROW_H))
 		elif node.name == "More":
-			place(node, Vector2(edge - more_w, y0), Vector2(more_w, ROW_H))
+			CustomClubFormLayout.place(node, Vector2(edge - more_w, y0), Vector2(more_w, ROW_H))
 		elif node.name == "Lock":
 			place_lock(node, y0, wide)
 		elif node.name == "Field":
 			var nudged: bool = kind == "cycle" or kind == "stepper"
 			var fx: float = x0 + (less_w + GAP if nudged else 0.0)
-			place(node, Vector2(fx, y0), Vector2(maxf(edge - fx - (more_w + GAP if nudged
-				else 0.0), 1.0), ROW_H))
-			CustomClubFormParts.lay_field(node)
+			CustomClubFormLayout.place(node, Vector2(fx, y0),
+				Vector2(maxf(edge - fx - (more_w + GAP if nudged else 0.0), 1.0), ROW_H))
+			CustomClubFormLayout.lay_field(node)
 		elif node.name == "Bar":
 			var bw: float = wide if narrow else maxf(edge - x0 - CustomClubForm.TAG_W - GAP, 1.0)
-			place(node, Vector2(x0, y0), Vector2(bw, ROW_H))
+			CustomClubFormLayout.place(node, Vector2(x0, y0), Vector2(bw, ROW_H))
 			(node as VolumeSlider).settle()
 		elif node.name == "Value":
 			var slider := kind == "slider"
@@ -88,7 +82,7 @@ static func lay_controls(holder: Control, kind: String, wide: float, tall: float
 			var vy: float = 0.0 if slider and narrow else y0
 			var vh: float = (CAPTION_H if narrow else ROW_H) if slider else \
 				(maxf(tall - y0, ROW_H) if kind == "info" else ROW_H)
-			place(node, Vector2(vx, vy),
+			CustomClubFormLayout.place(node, Vector2(vx, vy),
 				Vector2(CustomClubForm.TAG_W if slider else cw, vh))
 			if kind == "info":
 				(node as Label).text = str(node.get_meta("wrap_text", ""))
@@ -96,14 +90,14 @@ static func lay_controls(holder: Control, kind: String, wide: float, tall: float
 			var bar := holder.get_node_or_null("Bar") as Control
 			var fallback: float = wide if kind == "slider" and narrow else \
 				maxf(cw - CustomClubForm.TAG_W - GAP, 1.0)
-			place(node, Vector2(x0, y0 + ROW_H),
+			CustomClubFormLayout.place(node, Vector2(x0, y0 + ROW_H),
 				Vector2(bar.size.x if bar != null else fallback, END_H))
 		elif node.name == "Switch":
-			place(node, Vector2(x0, y0), Vector2(SwitchButton.WIDTH, ROW_H))
+			CustomClubFormLayout.place(node, Vector2(x0, y0), Vector2(SwitchButton.WIDTH, ROW_H))
 		elif node.name.begins_with("Seg"):
 			var per := CustomClubForm.per_line_segments(wide)
 			var at := int(node.name.trim_prefix("Seg"))
 			var each := (wide - GAP * float(per - 1)) / float(per)
 			var line := floorf(float(at) / float(per))
-			place(node, Vector2(float(at % per) * (each + GAP), CAPTION_H + line
-				* (ROW_H + GAP)), Vector2(each, ROW_H))
+			CustomClubFormLayout.place(node, Vector2(float(at % per) * (each + GAP), CAPTION_H
+				+ line * (ROW_H + GAP)), Vector2(each, ROW_H))

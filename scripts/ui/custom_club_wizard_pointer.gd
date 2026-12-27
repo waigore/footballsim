@@ -62,7 +62,7 @@ func _button(event: InputEventMouseButton, p: Vector2) -> bool:
 			target.scroll_by(-48.0)
 	elif event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		scroll_form = target
-		var pad := CustomClubFormParts.picker_at(target, p)
+		var pad: Dictionary = target.picker_at(p) if target != null else {}
 		if not pad.is_empty():
 			colour_pad = pad
 			_sample_colour(p)
