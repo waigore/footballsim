@@ -39,6 +39,12 @@ func setup_picker_open() -> bool:
 	return setup != null and setup.picker_open and setup.strip.pick_list() != null
 
 
+func place_picker_open() -> bool:
+	if screen.mode != LeagueModes.MODE_PLACE:
+		return false
+	return LeaguePicker.active(LeaguePlaceSheet.sheet_of(screen))
+
+
 func watch_confirm_open() -> bool:
 	return watch_confirm != null and watch_confirm.is_open()
 

@@ -30,6 +30,8 @@ func button_at(p: Vector2) -> String:
 		return LeagueSetupSheet.confirm_of(screen).hit(p)
 	if setup_picker_open():
 		return LeagueInterestDoors.setup_picker_hit(screen, p)
+	if place_picker_open():
+		return LeaguePicker.hit(screen, LeaguePlaceSheet.sheet_of(screen), p, "place:")
 	if screen.interest.is_open():
 		return screen.interest.menu.hit(p, screen.design_vp())
 	if menu_open():
@@ -70,6 +72,9 @@ func scroll_by(delta: float, dx: float = 0.0) -> void:
 		return
 	if setup_picker_open():
 		LeagueInterestDoors.setup_picker_scroll(screen, delta)
+		return
+	if place_picker_open():
+		LeaguePicker.scroll(LeaguePlaceSheet.sheet_of(screen), delta)
 		return
 	if screen.interest.is_open():
 		return
@@ -134,6 +139,9 @@ func click(id: String) -> void:
 		if id == LeagueBusy.ADVANCE:
 			LeagueBusy.stop(screen)
 		return
+	if screen.mode == LeagueModes.MODE_PLACE and id == LeagueBusy.CREATE:
+		LeaguePicker.close(LeaguePlaceSheet.sheet_of(screen))
+		screen.refresh()
 	if watch_confirm_open():
 		watch_confirm.press(id)
 		return

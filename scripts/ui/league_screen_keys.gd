@@ -55,6 +55,9 @@ func key(code: int) -> bool:
 	if setup_picker_open() and LeagueInterestDoors.setup_picker_key(screen, code):
 		return true
 
+	if place_picker_open() and LeaguePicker.key(screen, LeaguePlaceSheet.sheet_of(screen), code):
+		return true
+
 	if screen.mode == "setup" and (code == KEY_ESCAPE or code == KEY_BACKSPACE):
 		var setup_back := LeagueSetupSheet.confirm_of(screen)
 		if setup_back != null:
@@ -118,6 +121,9 @@ func text_key(code: int, unicode: int) -> bool:
 	if setup_picker_open() and code in [KEY_UP, KEY_DOWN, KEY_W, KEY_S, KEY_HOME, KEY_END,
 			KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
 		return LeagueInterestDoors.setup_picker_key(screen, code)
+	if place_picker_open() and code in [KEY_UP, KEY_DOWN, KEY_W, KEY_S, KEY_HOME, KEY_END,
+			KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+		return LeaguePicker.key(screen, LeaguePlaceSheet.sheet_of(screen), code)
 	if screen.mode == "setup" and not screen.search.focused:
 		var setup := LeagueSetupSheet.sheet_of(screen)
 		if setup == null or not setup.type_key(code, unicode):
