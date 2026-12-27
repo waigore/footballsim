@@ -675,6 +675,78 @@ func test_a_revealed_forfeit_row_names_it_in_the_gutter() -> void:
 	row.queue_free()
 
 
+func _flagged_fixture(played: bool = false) -> Dictionary:
+	var fx := _fixture(1, played)
+	fx["home_club_id"] = "ENG-ARS1"
+	fx["away_club_id"] = "ENG-CHE1"
+	fx["home_name"] = "Arsenal"
+	fx["away_name"] = "Chelsea"
+	return fx
+
+
+func _flag_gap(owner: Control, label: Label, index: int) -> float:
+	var flag := owner.get_node("Flag%d" % index) as TextureRect
+	assert_not_null(flag, "the row has no Flag%d" % index)
+	assert_true(flag != null and flag.visible, "Flag%d is hidden" % index)
+	if flag == null:
+		return 0.0
+	return label.position.x - (flag.position.x + flag.size.x)
+
+
+func _assert_home_matches_away_flag_gap(owner: Control, home: Label, away: Label,
+		where: String) -> void:
+	var home_gap := _flag_gap(owner, home, 0)
+	var away_gap := _flag_gap(owner, away, 1)
+	assert_almost_eq(home_gap, 4.0, 0.01, "%s home flag lost its gap" % where)
+	assert_almost_eq(home_gap, away_gap, 0.01,
+		"%s home flag gap differs from the away side" % where)
+
+
+func test_a_flagged_fixture_row_keeps_the_away_flag_gap_on_home() -> void:
+	_open(DESKTOP, [_flagged_fixture()])
+	var row := strip._rows[0] as PlanRow
+	assert_eq(row.kind, PlanRow.FIXTURE, "the flagged fixture did not draw as a fixture")
+	_assert_home_matches_away_flag_gap(row, row._home, row._away, "fixture row")
+
+
+func test_a_flagged_result_row_keeps_the_away_flag_gap_on_home() -> void:
+	_open(DESKTOP, [_flagged_fixture(true)])
+	var row := strip._rows[0] as PlanRow
+	assert_eq(row.kind, PlanRow.RESULT, "the flagged result did not draw as a result")
+	_assert_home_matches_away_flag_gap(row, row._home_head, row._away_head, "result row")
+
+
+func test_a_flagged_compact_result_card_keeps_the_away_flag_gap_on_home() -> void:
+	strip.position = Vector2.ZERO
+	strip.size = DESKTOP
+	strip.settle(_grid_items([_flagged_fixture(true)], DESKTOP))
+	var card := strip._cards[0] as PlanCompactCard
+	assert_true(card.visible, "the flagged compact result card was left hidden")
+	_assert_home_matches_away_flag_gap(card, card._home, card._away, "compact result card")
+
+
+func test_a_flagged_calendar_fixture_card_keeps_the_away_flag_gap_on_home() -> void:
+	var card := ResultCard.new()
+	add_child(card)
+	card.size = Vector2(460.0, 30.0)
+	card.show_fixture(_flagged_fixture())
+	assert_eq(card.kind, "fixture", "the flagged calendar fixture drew as a result")
+	_assert_home_matches_away_flag_gap(card, card._home, card._away, "calendar fixture card")
+	card.queue_free()
+
+
+func test_a_flagged_calendar_result_card_keeps_the_away_flag_gap_on_home() -> void:
+	var card := ResultCard.new()
+	add_child(card)
+	card.size = Vector2(460.0, 30.0)
+	var fx := _flagged_fixture(true)
+	card.show_result(fx, fx.get("events", []))
+	var home := card._heads[0] as Label
+	var away := card._heads[1] as Label
+	_assert_home_matches_away_flag_gap(card, home, away, "calendar result card")
+	card.queue_free()
+
+
 func test_the_strip_paints_nothing_by_hand() -> void:
 	for path in ["res://ui/components/plan_row.gd", "res://ui/components/plan_chip.gd",
 			"res://ui/components/result_mark.gd", "res://scripts/ui/plan_row_strip.gd",

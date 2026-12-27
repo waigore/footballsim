@@ -91,6 +91,8 @@ func show_fixture(fx: Dictionary, after: Array, next_tight: bool = false,
 	var home_w := float(place["home_w"])
 	var home_lead: float = EntityLabel.flag_at(self, 0, Vector2(home_x,
 		line_y - float(name_px) * 0.8), flag_h.y, EntityLabel.club_flag(_home_club))
+	if home_lead > 0.0:
+		home_lead += 4.0
 	home_x += home_lead
 	home_w = maxf(home_w - home_lead, 24.0)
 	_home.text = LeagueColumns.fit_name(str(fx.get("home_name", "")), bold, NAME_SIZE,
@@ -131,6 +133,8 @@ func show_result(fx: Dictionary, events: Array, lead: float = 0.0,
 	var home_w := float(places["home_w"])
 	var home_lead: float = EntityLabel.flag_at(self, 0, Vector2(home_x,
 		15.0 - float(name_px) * 0.8), flag_h.y, EntityLabel.club_flag(_home_club))
+	if home_lead > 0.0:
+		home_lead += 4.0
 	home_x += home_lead
 	home_w = maxf(home_w - home_lead, 24.0)
 	_home_head.text = LeagueColumns.fit_name(str(fx.get("home_name", "")), bold,
