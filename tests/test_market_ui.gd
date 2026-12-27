@@ -1310,7 +1310,7 @@ func test_the_war_sheet_puts_the_bid_column_beside_the_seller_when_wide() -> voi
 			"the live-bids header did not start at the seller top edge at %s" % vp)
 		assert_almost_eq(header_rect.end.x, vp.x - 24.0, 0.01,
 			"the live-bids header band did not end at the bid column right edge at %s" % vp)
-		column_end = maxf(column_end, seller_rect.end.y)
+		column_end = maxf(column_end + 4.0, seller_rect.end.y)
 		assert_almost_eq((timeline["rect"] as Rect2).position.y, column_end + 12.0, 0.01,
 			"the timeline did not start 12 units below the lower column at %s" % vp)
 
@@ -1344,7 +1344,7 @@ func test_the_war_sheet_stacks_the_bid_column_under_the_seller_when_narrow() -> 
 			"the bid column did not sit 10 units under the seller card at %s" % vp)
 		assert_almost_eq(header_rect.end.x, vp.x - 24.0, 0.01,
 			"the live-bids header band did not end at the screen margin at %s" % vp)
-		assert_almost_eq((timeline["rect"] as Rect2).position.y, column_end + 12.0, 0.01,
+		assert_almost_eq((timeline["rect"] as Rect2).position.y, column_end + 4.0 + 12.0, 0.01,
 			"the timeline did not start 12 units below the bid column at %s" % vp)
 
 
@@ -1951,3 +1951,217 @@ func test_the_page_door_turns_and_rejects_a_bad_tail() -> void:
 func test_the_season_index_guards_a_missing_screen() -> void:
 	assert_eq(LeagueMarketView.season_index(null), 0, "a null screen had a season index")
 	assert_eq(LeagueMarketView.date(null), "", "a null screen had a date")
+
+
+func _six_bid_war_probe(touch: bool) -> Dictionary:
+	var bids: Array = []
+	for i in range(6):
+		bids.append({"id": "bid:%d" % i, "state": MarketWars.ACTIVE if i % 2 == 0
+			else MarketWars.WITHDRAWN, "buyer_name": "Buyer %d" % i,
+			"buyer_id": "ENG-C%d" % i, "buyer_country": "ENG",
+			"fee": 9_000_000 - i * 500_000, "score": 0.9 - float(i) * 0.1,
+			"lead": i == 0, "live": i % 2 == 0, "weight": 1.0 - float(i) * 0.14})
+	var timeline: Array = []
+	for i in range(6):
+		timeline.append({"date": DATE, "kind": "raise", "detail": "step %d" % i})
+	return {
+		"empty": false, "war_id": "war:phone:1", "date": DATE, "state": MarketWars.OPEN,
+		"player_id": "probe-player", "player_name": "Probe", "closes_on": "2026-08-31",
+		"opens_on": DATE, "can_act": true, "touch": touch, "bids": bids,
+		"top": bids.slice(0, 3), "rest": bids.slice(3), "total": 6, "ask": 8_000_000,
+		"seller_id": "ENG-LIV1", "seller_name": "Liverpool", "seller_country": "ENG",
+		"timeline": timeline,
+	}
+
+
+func _deal_card_probe(touch: bool) -> Dictionary:
+	return {
+		"empty": false, "deal_id": "deal:card:1", "deal": {}, "player_id": "P-1",
+		"player_name": "Ada", "from_name": "Arsenal", "to_name": "Chelsea",
+		"from_id": "ENG-ARS1", "to_id": "ENG-CHE1", "from_country": "ENG",
+		"to_country": "ENG", "fee_text": "£5.0M", "wage_text": "£20K/WK",
+		"agent_text": "£0", "bonus_text": "£0", "sell_on_text": "0%", "years": 3,
+		"date": DATE, "state": "signed", "reason": "", "clears_on": "", "details": false,
+		"trail": false, "can_act": false, "touch": touch, "window": {"open": true},
+		"timeline": [], "menu": "", "checks": [],
+	}
+
+
+func test_the_war_sheet_shares_card_heights_and_aligns_wide_bids() -> void:
+	var bids: Array = []
+	for i in range(2):
+		bids.append({"id": "bid:%d" % i, "state": MarketWars.ACTIVE,
+			"buyer_name": "Buyer %d" % i, "buyer_id": "ENG-C%d" % i,
+			"buyer_country": "ENG", "fee": 8_000_000 - i * 1_000_000,
+			"score": 0.8 - i * 0.1, "lead": i == 0, "live": true,
+			"weight": 0.8 - i * 0.2})
+	var cases := [
+		{"vp": Vector2(1600, 900), "touch": false},
+		{"vp": Vector2(360, 640), "touch": true},
+	]
+	for entry in cases:
+		var vp: Vector2 = entry["vp"]
+		var touch := bool(entry["touch"])
+		var tag := "at %s" % str(vp)
+		var view := {"empty": false, "layout": "open", "state": MarketWars.OPEN,
+			"can_act": false, "touch": touch, "player_name": "Probe", "player_id": "p1",
+			"seller_id": "ENG-LIV1", "seller_name": "Liverpool",
+			"seller_country": "ENG", "ask": 8_000_000, "total": 2, "top": bids,
+			"rest": [], "timeline": []}
+		var items: Array = LeagueWarSheet.new().layout(vp, view)
+		var seller: Dictionary = {}
+		var bubbles: Array = []
+		var bids_caption: Dictionary = {}
+		var timeline: Dictionary = {}
+		for item in items:
+			var kind := str(item.get("kind", ""))
+			if kind == "seller":
+				seller = item
+			if kind == "bubble":
+				bubbles.append(item)
+			if kind == "caption" and str(item.get("label", "")).begins_with("LIVE BIDS"):
+				bids_caption = item
+			if kind == "caption" and str(item.get("label", "")) == "TIMELINE":
+				timeline = item
+		assert_false(seller.is_empty(), "the open sheet lost its seller card at %s" % tag)
+		assert_eq(bubbles.size(), 2, "the open sheet lost its bid bubbles at %s" % tag)
+		assert_false(bids_caption.is_empty(), "the open sheet lost its BIDS caption at %s" % tag)
+		assert_false(timeline.is_empty(), "the open sheet lost its TIMELINE caption at %s" % tag)
+		var seller_rect: Rect2 = seller["rect"]
+		assert_almost_eq(seller_rect.size.y,
+			MarketBoardChrome.card_height(LeagueWarSheet.SELLER_H, touch), 0.01,
+			"the seller card left the shared height at %s" % tag)
+		var bid_rects: Array = []
+		for item in bubbles:
+			var rect: Rect2 = item["rect"]
+			bid_rects.append(rect)
+			assert_almost_eq(rect.size.y, MarketBoardChrome.card_height(LeagueWarSheet.BUBBLE_H,
+				touch), 0.01, "a bid bubble left the shared height at %s" % tag)
+		var bids_rect: Rect2 = bids_caption["rect"]
+		var timeline_rect: Rect2 = timeline["rect"]
+		var first_bid: Rect2 = bid_rects[0]
+		var last_bubble: Rect2 = bid_rects[bid_rects.size() - 1]
+		if vp.x >= LeagueWarSheet.WIDE_AT:
+			assert_almost_eq(bids_rect.position.y, seller_rect.position.y, 0.01,
+				"wide BIDS does not start at the seller top at %s" % tag)
+			assert_gt(first_bid.position.x, seller_rect.end.x,
+				"the wide bid column does not sit beside the seller at %s" % tag)
+			assert_almost_eq(timeline_rect.position.y,
+				maxf(last_bubble.end.y + 4.0, seller_rect.end.y) + 12.0, 0.01,
+				"the lane did not continue past both columns at %s" % tag)
+		else:
+			assert_almost_eq(bids_rect.position.y, seller_rect.end.y + 10.0, 0.01,
+				"narrow BIDS did not drop 10 units under the seller at %s" % tag)
+			assert_almost_eq(timeline_rect.position.y, last_bubble.end.y + 16.0, 0.01,
+				"the narrow lane did not continue after the bids at %s" % tag)
+
+
+func test_the_war_outcome_card_and_bands_share_their_heights() -> void:
+	for touch in [false, true]:
+		var tag := "touch %s" % str(touch)
+		var view := {"empty": false, "layout": "outcome", "outcome_kind": "sold",
+			"state": MarketWars.SETTLED, "status_line": "SOLD · 2026-08-21",
+			"player_id": "p1", "player_name": "Probe", "opens_on": DATE,
+			"can_act": false, "touch": touch, "ask": 10_000_000, "fee": 9_000_000,
+			"ask_delta": "−£1.0M (−10%)", "deal_id": "deal:probe:1",
+			"can_open_deal": true, "seller_id": "ENG-MUN1", "seller_name": "Man Utd",
+			"seller_country": "ENG", "winner_id": "ENG-NFO1", "winner_name": "Forest",
+			"winner_country": "ENG", "total": 0, "top": [], "rest": [], "timeline": []}
+		var items: Array = LeagueWarSheet.new().layout(Vector2(1600, 900), view)
+		var outcome: Dictionary = {}
+		var deal: Dictionary = {}
+		for item in items:
+			if str(item.get("kind", "")) == "outcome":
+				outcome = item
+			if str(item.get("id", "")) == "deal:deal:probe:1":
+				deal = item
+		assert_false(outcome.is_empty(), "the sold war lost its outcome card at %s" % tag)
+		assert_false(deal.is_empty(), "the sold war lost its deal door at %s" % tag)
+		var rect: Rect2 = outcome["rect"]
+		var deal_h: float = UiChrome.tap_h(LeagueWarSheet.OPEN_DEAL_H, touch)
+		assert_almost_eq(rect.size.y,
+			MarketBoardChrome.outcome_height(true, touch, deal_h), 0.01,
+			"the war outcome card left its shared height at %s" % tag)
+		var route: Rect2 = outcome["route_rect"]
+		var metrics: Rect2 = outcome["metrics_rect"]
+		assert_almost_eq(route.size.y, MarketBoardChrome.outcome_route_h(touch), 0.01,
+			"the war route band left its shared height at %s" % tag)
+		assert_almost_eq(metrics.size.y, MarketBoardChrome.outcome_metrics_h(touch), 0.01,
+			"the war metrics band left its shared height at %s" % tag)
+		assert_almost_eq(route.position.y, rect.position.y + 12.0, 0.01,
+			"the war route band lost its top inset at %s" % tag)
+		assert_almost_eq(metrics.position.y, route.end.y + 2.0, 0.01,
+			"the war metrics band lost its gap under the route at %s" % tag)
+		var deal_rect: Rect2 = deal["rect"]
+		assert_almost_eq(deal_rect.position.y, metrics.end.y + 8.0, 0.01,
+			"the war deal door lost its gap under the metrics at %s" % tag)
+
+
+func test_a_six_bid_war_fits_on_a_desktop_and_scrolls_on_a_phone() -> void:
+	var desktop_items: Array = LeagueWarSheet.new().layout(Vector2(1600, 900),
+		_six_bid_war_probe(false))
+	var desk_body := LeagueBody.new()
+	desk_body.set_sheet(desktop_items, Vector2(1600, 900), true, 0.0)
+	assert_eq(desk_body.max_scroll(), 0.0, "a six-bid war needs a desktop scroll")
+	desk_body.free()
+	for vp in [Vector2(360, 640), Vector2(411, 914)]:
+		var phone_items: Array = LeagueWarSheet.new().layout(vp, _six_bid_war_probe(true))
+		for item in phone_items:
+			var rect: Rect2 = item["rect"]
+			assert_gte(rect.position.x, 0.0, "a war row starts left of the phone at %s" % str(vp))
+			assert_lte(rect.end.x, vp.x, "a war row runs past the phone at %s" % str(vp))
+		var phone_body := LeagueBody.new()
+		phone_body.set_sheet(phone_items, vp, true, 0.0)
+		if vp.x <= 360.0:
+			assert_gt(phone_body.max_scroll(), 0.0,
+				"a six-bid war does not scroll on a 360x640 phone at %s" % str(vp))
+		assert_eq(phone_body.max_hscroll(), 0.0,
+			"a six-bid war scrolls sideways at %s" % str(vp))
+		phone_body.free()
+
+
+func test_the_deal_sheet_cards_share_the_card_height() -> void:
+	var cases := [
+		{"vp": Vector2(1600, 900), "touch": false},
+		{"vp": Vector2(360, 640), "touch": true},
+	]
+	for entry in cases:
+		var vp: Vector2 = entry["vp"]
+		var touch := bool(entry["touch"])
+		var tag := "at %s" % str(vp)
+		var route: Dictionary = {}
+		var pkg: Dictionary = {}
+		for item in LeagueDealSheet.new().layout(vp, _deal_card_probe(touch)):
+			if str(item["kind"]) == "outcome":
+				route = item
+			if str(item["kind"]) == "package":
+				pkg = item
+		assert_false(route.is_empty(), "the deal lost its route card at %s" % tag)
+		assert_false(pkg.is_empty(), "the deal lost its package card at %s" % tag)
+		var want: float = MarketBoardChrome.deal_card_height(touch)
+		var route_rect: Rect2 = route["rect"]
+		var pkg_rect: Rect2 = pkg["rect"]
+		assert_almost_eq(route_rect.size.y, want, 0.01,
+			"the route card left the shared deal height at %s" % tag)
+		assert_almost_eq(pkg_rect.size.y, want, 0.01,
+			"the package card left the shared deal height at %s" % tag)
+		assert_gte(route_rect.size.y, MarketBoardChrome.package_height() - 0.01,
+			"the deal cards fell under the package stack at %s" % tag)
+		var inner: Rect2 = route["route_rect"]
+		var route_h: float = MarketBoardChrome.outcome_route_h(touch)
+		var pad: float = MarketBoardChrome.PAD_X
+		assert_almost_eq(inner.size.y, route_h, 0.01,
+			"the route band left its shared height at %s" % tag)
+		assert_almost_eq(inner.position.y,
+			route_rect.position.y + (route_rect.size.y - route_h) * 0.5, 0.01,
+			"the route band is not centred in its card at %s" % tag)
+		assert_almost_eq(inner.position.x, route_rect.position.x + pad, 0.01,
+			"the route band left the card left padding at %s" % tag)
+		assert_almost_eq(inner.size.x, route_rect.size.x - pad * 2.0, 0.01,
+			"the route band left the card right padding at %s" % tag)
+		if vp.x >= LeagueDealSheet.WIDE_AT:
+			assert_almost_eq(route_rect.position.y, pkg_rect.position.y, 0.01,
+				"the wide deal cards do not sit side by side at %s" % tag)
+		else:
+			assert_gt(pkg_rect.position.y, route_rect.end.y,
+				"the phone package is not below the route at %s" % tag)

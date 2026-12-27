@@ -4,8 +4,6 @@ extends LeagueBoardSheet
 
 const WIDE_AT := 1000.0
 const GAP_X := 14.0
-const CARD_H := 92.0
-const ROUTE_H := 34.0
 const TOGGLE_H := 44.0
 
 
@@ -61,6 +59,7 @@ func _route_package(items: Array, lane: SheetLane, view: Dictionary, vp: Vector2
 		touch: bool) -> void:
 	var wide := vp.x >= WIDE_AT
 	var w := lane.width()
+	var card_h: float = MarketBoardChrome.deal_card_height(touch)
 	if wide:
 		w = (lane.width() - GAP_X) * 0.5
 		var left := SheetLane.MARGIN
@@ -70,27 +69,28 @@ func _route_package(items: Array, lane: SheetLane, view: Dictionary, vp: Vector2
 		items.append({"id": "", "kind": "caption", "label": "PACKAGE",
 			"rect": Rect2(right, lane.y, w, 16.0)})
 		lane.skip(20.0)
-		_route_card(items, Rect2(left, lane.y, w, CARD_H), view, touch)
-		_package_card(items, Rect2(right, lane.y, w, CARD_H), view)
-		lane.skip(CARD_H + 10.0)
+		_route_card(items, Rect2(left, lane.y, w, card_h), view, touch)
+		_package_card(items, Rect2(right, lane.y, w, card_h), view)
+		lane.skip(card_h + 10.0)
 		return
 	items.append({"id": "", "kind": "caption", "label": "ROUTE",
 		"rect": Rect2(SheetLane.MARGIN, lane.y, w, 16.0)})
 	lane.skip(20.0)
-	_route_card(items, Rect2(SheetLane.MARGIN, lane.y, w, CARD_H), view, touch)
-	lane.skip(CARD_H + 10.0)
+	_route_card(items, Rect2(SheetLane.MARGIN, lane.y, w, card_h), view, touch)
+	lane.skip(card_h + 10.0)
 	items.append({"id": "", "kind": "caption", "label": "PACKAGE",
 		"rect": Rect2(SheetLane.MARGIN, lane.y, w, 16.0)})
 	lane.skip(20.0)
-	_package_card(items, Rect2(SheetLane.MARGIN, lane.y, w, CARD_H), view)
-	lane.skip(CARD_H + 10.0)
+	_package_card(items, Rect2(SheetLane.MARGIN, lane.y, w, card_h), view)
+	lane.skip(card_h + 10.0)
 
 
 func _route_card(items: Array, card: Rect2, view: Dictionary, touch: bool) -> void:
-	var route_h: float = UiChrome.tap_h(ROUTE_H, touch)
-	var route := Rect2(card.position.x + 14.0,
+	var route_h: float = MarketBoardChrome.outcome_route_h(touch)
+	var pad: float = MarketBoardChrome.PAD_X
+	var route := Rect2(card.position.x + pad,
 		card.position.y + (card.size.y - route_h) * 0.5,
-		card.size.x - 28.0, route_h)
+		card.size.x - pad * 2.0, route_h)
 	items.append({"id": "", "kind": "outcome", "sold": true,
 		"seller_name": str(view.get("from_name", ViewCopy.club(view, "FROM"))),
 		"buyer_name": str(view.get("to_name", ViewCopy.club(view, "TO"))),

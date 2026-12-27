@@ -10,10 +10,7 @@ const BUBBLE_MAX := 460.0
 const SELLER_H := 74.0
 const BUBBLE_H := 56.0
 const NAME_SHARE := 0.58
-const ROUTE_H := 34.0
-const METRICS_H := 26.0
 const OPEN_DEAL_H := 44.0
-const OUTCOME_PAD := 14.0
 
 
 func _chrome_title(_view: Dictionary) -> String:
@@ -61,29 +58,28 @@ func _open_body(items: Array, vp: Vector2, view: Dictionary, lane: SheetLane,
 		"kind": "seller", "name": str(view.get("seller_name", "")),
 		"flag": EntityLabel.flag(str(view.get("seller_country", ""))),
 		"value": _ask(view), "note": "SELLER · ASK", "rect": seller})
+	var top_end := 0.0
 	if wide:
-		var top_end := _bid_lane(items, view, lane_x, vp.x - 24.0, seller.position.y, touch, true)
-		lane.y = maxf(top_end, seller.end.y) + 12.0
+		top_end = _bid_lane(items, view, lane_x, vp.x - 24.0, seller.position.y, touch, true)
 	else:
-		lane.skip(seller_h + 10.0)
-		var top_end := _bid_lane(items, view, 24.0, vp.x - 24.0, lane.y, touch, false)
-		lane.y = top_end + 12.0
+		lane.y = seller.end.y + 10.0
+		top_end = _bid_lane(items, view, 24.0, vp.x - 24.0, lane.y, touch, false)
+	lane.y = maxf(top_end, seller.end.y) + 12.0
 	if bool(view.get("can_act", false)):
 		lane.note(items, "TAP A BID TO SELECT · USE ··· TO FORCE OR BLOCK", 18.0, 6.0)
 
 
 func _outcome_body(items: Array, view: Dictionary, lane: SheetLane, touch: bool) -> void:
 	var sold := str(view.get("outcome_kind", "")) == "sold"
-	var route_h: float = UiChrome.tap_h(ROUTE_H, touch)
+	var route_h: float = MarketBoardChrome.outcome_route_h(touch)
 	var deal_h: float = UiChrome.tap_h(OPEN_DEAL_H, touch)
-	var card_h := 12.0 + route_h + 2.0 + METRICS_H + OUTCOME_PAD
-	if sold:
-		card_h += 8.0 + deal_h
+	var card_h: float = MarketBoardChrome.outcome_height(sold, touch, deal_h)
 	var rect := lane.rect(card_h)
-	var route := Rect2(rect.position.x + OUTCOME_PAD, rect.position.y + 12.0,
-		rect.size.x - OUTCOME_PAD * 2.0, route_h)
-	var metrics := Rect2(rect.position.x + OUTCOME_PAD, route.end.y + 2.0,
-		rect.size.x - OUTCOME_PAD * 2.0, METRICS_H)
+	var pad: float = MarketBoardChrome.PAD_X
+	var route := Rect2(rect.position.x + pad, rect.position.y + 12.0,
+		rect.size.x - pad * 2.0, route_h)
+	var metrics := Rect2(rect.position.x + pad, route.end.y + 2.0,
+		rect.size.x - pad * 2.0, MarketBoardChrome.outcome_metrics_h(touch))
 	var deal_rect := Rect2(metrics.position.x, metrics.end.y + 8.0, metrics.size.x, deal_h)
 	var ask := int(view.get("ask", 0))
 	var fee := int(view.get("fee", 0))
@@ -125,8 +121,8 @@ func _bid_lane(items: Array, view: Dictionary, lane: float, lane_end: float,
 	items.append({"id": "", "kind": "caption", "label": _live_bids_line(total),
 		"rect": Rect2(lane, y, head_w, head_h)})
 	y += head_h + ChromeRhythm.CLEAR
-	for i in range(bubbles.size()):
-		var bid: Dictionary = bubbles[i]
+	for item in bubbles:
+		var bid: Dictionary = item
 		var h: float = MarketBoardChrome.card_height(BUBBLE_H, touch)
 		var w: float = lane_end - lane
 		if wide:
@@ -142,34 +138,25 @@ func _bid_lane(items: Array, view: Dictionary, lane: float, lane_end: float,
 			"lead": lead, "live": bool(bid.get("live", true)),
 			"selected": str(bid.get("id", "")) == picked, "rect": rect})
 		_club_door(items, rect, str(bid.get("buyer_id", "")))
-		y += h
-		if i < bubbles.size() - 1:
-			y += 4.0
+		y += h + 4.0
 	if more_open or total > bubbles.size():
-		if not bubbles.is_empty():
-			y += 4.0
 		var door_w: float = minf(220.0, lane_end - lane)
 		var label := "TOP %d ONLY" % bubbles.size() if more_open else "ALL %d BIDS" % total
 		var door_h: float = UiChrome.tap_h(34.0, touch)
 		var door_x: float = lane if wide else lane_end - door_w
 		items.append({"id": "war:more", "kind": "button", "primary": false, "label": label,
 			"rect": Rect2(door_x, y, door_w, door_h)})
-		y += door_h
+		y += door_h + 6.0
 	if more_open:
-		var rest: Array = view.get("rest", [])
-		if not rest.is_empty():
-			y += 6.0
-		for i in range(rest.size()):
-			var bid: Dictionary = rest[i]
+		for item in view.get("rest", []):
+			var bid: Dictionary = item
 			var rect := Rect2(lane, y, lane_end - lane, UiChrome.tap_h(LeagueExtra.ROW_H, touch))
 			items.append({"id": "war:pick:" + str(bid.get("id", "")), "kind": "bid", "row": bid,
 				"flag": EntityLabel.flag(str(bid.get("buyer_country", ""))),
 				"lead": bool(bid.get("lead", false)),
 				"selected": str(bid.get("id", "")) == picked, "rect": rect})
 			_club_door(items, rect, str(bid.get("buyer_id", "")))
-			y += rect.size.y
-			if i < rest.size() - 1:
-				y += 2.0
+			y += rect.size.y + 2.0
 	return y
 
 
