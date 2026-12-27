@@ -12,6 +12,8 @@ static var ROUTES := {
 	"place:swap:": Callable(LeaguePlaceDoors, "swap"),
 	"place:undo:": Callable(LeaguePlaceDoors, "undo"),
 	"place:tab:": Callable(LeaguePlaceDoors, "show_tab"),
+	"place:picker": Callable(LeaguePlaceDoors, "picker"),
+	"place:picker:": Callable(LeaguePlaceDoors, "picker"),
 	"place:league:": Callable(LeaguePlaceDoors, "show_league"),
 	"place:fin:": Callable(LeaguePlaceDoors, "toggle_finance"),
 	"place:ov:": Callable(LeaguePlaceDoors, "focus_override"),
@@ -66,6 +68,7 @@ static func toggle_finance(screen: Object, slot_id: String) -> void:
 	var sheet := LeaguePlaceSheet.sheet_of(screen)
 	if sheet == null or entry_of(screen, slot_id).is_empty():
 		return
+	LeaguePicker.close(sheet)
 	sheet.expanded = "" if sheet.expanded == slot_id else slot_id
 	sheet.focus_override = ""
 	screen.refresh()
@@ -75,6 +78,7 @@ static func focus_override(screen: Object, rest: String) -> void:
 	var sheet := LeaguePlaceSheet.sheet_of(screen)
 	if sheet == null:
 		return
+	LeaguePicker.close(sheet)
 	var parts := rest.split(":")
 	if parts.size() != 2:
 		return
@@ -117,6 +121,7 @@ static func reset_finance(screen: Object, slot_id: String) -> void:
 	entry["finance_overrides"] = CustomClubPlacement.blank_finance()
 	var sheet := LeaguePlaceSheet.sheet_of(screen)
 	if sheet != null:
+		LeaguePicker.close(sheet)
 		sheet.focus_override = ""
 	SoftKeyboard.hide()
 	screen.refresh()
@@ -126,6 +131,7 @@ static func done_finance(screen: Object, slot_id: String) -> void:
 	var sheet := LeaguePlaceSheet.sheet_of(screen)
 	if sheet == null:
 		return
+	LeaguePicker.close(sheet)
 	if sheet.expanded == slot_id:
 		sheet.expanded = ""
 	sheet.focus_override = ""
@@ -140,6 +146,7 @@ static func divert(screen: Object) -> bool:
 	var sheet := LeaguePlaceSheet.sheet_of(screen)
 	if comps.is_empty() or sheet == null:
 		return false
+	LeaguePicker.close(sheet)
 	var all_customs: Array = CustomClubStore.list()["clubs"]
 	screen.state.wizard["custom_club_count"] = all_customs.size()
 	if all_customs.is_empty():
@@ -208,6 +215,7 @@ static func placements_of(screen: Object) -> Array:
 static func leave(screen: Object) -> void:
 	var sheet := LeaguePlaceSheet.sheet_of(screen)
 	if sheet != null:
+		LeaguePicker.close(sheet)
 		sheet.focus_override = ""
 		sheet.expanded = ""
 	SoftKeyboard.hide()
@@ -217,6 +225,7 @@ static func leave(screen: Object) -> void:
 
 
 static func skip(screen: Object, _rest: String) -> void:
+	LeaguePicker.close(LeaguePlaceSheet.sheet_of(screen))
 	screen.state.wizard["placements"] = []
 	LeagueDoors.press(screen, LeagueBusy.CREATE)
 
@@ -229,6 +238,7 @@ static func pick(screen: Object, custom_id: String) -> void:
 	var sheet := LeaguePlaceSheet.sheet_of(screen)
 	if sheet == null:
 		return
+	LeaguePicker.close(sheet)
 	sheet.picked = "" if sheet.picked == custom_id else custom_id
 	sheet.focus_override = ""
 	if sheet.picked != "":
@@ -241,6 +251,7 @@ static func swap(screen: Object, slot_id: String) -> void:
 	var sheet := LeaguePlaceSheet.sheet_of(screen)
 	if sheet == null:
 		return
+	LeaguePicker.close(sheet)
 	if sheet.picked == "":
 		screen.state.wizard["place_notice"] = NEED_PICK
 		sheet.tab = "customs"
@@ -268,9 +279,11 @@ static func undo(screen: Object, slot_id: String) -> void:
 			kept.append(raw)
 	screen.state.wizard["placements"] = kept
 	var sheet := LeaguePlaceSheet.sheet_of(screen)
-	if sheet != null and sheet.expanded == slot_id:
-		sheet.expanded = ""
-		sheet.focus_override = ""
+	if sheet != null:
+		LeaguePicker.close(sheet)
+		if sheet.expanded == slot_id:
+			sheet.expanded = ""
+			sheet.focus_override = ""
 	screen.refresh()
 
 
@@ -278,6 +291,7 @@ static func show_tab(screen: Object, tab: String) -> void:
 	var sheet := LeaguePlaceSheet.sheet_of(screen)
 	if sheet == null or not ["customs", "league"].has(tab):
 		return
+	LeaguePicker.close(sheet)
 	sheet.tab = tab
 	screen.refresh()
 
@@ -286,8 +300,18 @@ static func show_league(screen: Object, competition_id: String) -> void:
 	var sheet := LeaguePlaceSheet.sheet_of(screen)
 	if sheet == null:
 		return
-	sheet.league = competition_id
-	screen.refresh()
+	LeaguePicker.select(screen, sheet, competition_id)
+
+
+static func picker(screen: Object, rest: String) -> void:
+	var sheet := LeaguePlaceSheet.sheet_of(screen)
+	if sheet == null:
+		return
+	if rest == "close":
+		LeaguePicker.close(sheet)
+		screen.refresh()
+		return
+	LeaguePicker.toggle(screen, sheet, LeaguePlaceView.league_list(sheet.clubs).size())
 
 
 static func type(screen: Object, code: int, ch: String) -> bool:
@@ -330,5 +354,6 @@ static func type(screen: Object, code: int, ch: String) -> bool:
 	if not bool(typed[0]):
 		return false
 	sheet.query = str(typed[1]).to_lower()
+	LeaguePicker.close(sheet)
 	screen.refresh()
 	return true

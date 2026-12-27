@@ -42,6 +42,7 @@ const NARROW_LABELS := {
 	"ALM": "AUS", "AUC": "AUC",
 	"J1L": "JPN", "J2L": "JPN2", "EMPC": "EMPC", "LEVC": "LEVC",
 	"KL1": "KOR", "KL2": "KOR2", "KORC": "KORC",
+	"IPL": "ISR", "IL2": "ISR2", "ISC": "ISC", "ISSC": "ISSC",
 }
 
 
