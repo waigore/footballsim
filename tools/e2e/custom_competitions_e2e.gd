@@ -163,7 +163,8 @@ func _create(sunday: Dictionary, city: Dictionary) -> bool:
 	for raw in options:
 		if str((raw as Dictionary).get("id", "")) == sunday_ref:
 			found = true
-			_expect(str((raw as Dictionary).get("label", "")) == "SUNDAY PREMIER · 6 LEAGUES",
+			_expect(str((raw as Dictionary).get("label", ""))
+				== "6 LEAGUES · PREMIER LEAGUE, CHAMPIONSHIP, LEAGUE ONE, LEAGUE TWO, NATIONAL LEAGUE, SUNDAY PREMIER",
 				"the attached floor label is %s" % str((raw as Dictionary).get("label", "")))
 	_expect(found, "the attached Sunday Premier did not extend England's floor selector")
 	screen.click("wpick:England:" + sunday_ref)

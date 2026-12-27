@@ -238,7 +238,8 @@ func test_the_rules_sheet_offers_the_danish_playoff_and_cup_chips() -> void:
 func test_the_danish_setup_and_windows_ship() -> void:
 	var choices := LeagueFloors.floor_choices("Denmark")
 	assert_eq(choices.size(), 3, "Denmark does not ship its two floors and OFF")
-	assert_true(LeagueFloors.floor_label("Denmark", "DSL2").find("BETINIA LIGA") >= 0,
+	assert_eq(LeagueFloors.floor_label("Denmark", "DSL2"),
+		"2 LEAGUES · 3F SUPERLIGA, BETINIA LIGA",
 		"the Danish floor picker does not read the Betinia Liga")
 	assert_true(LeagueFloors.cups_eligible("Denmark", {"Denmark": "DSL2"}),
 		"the Danish floor cannot turn its cups on")

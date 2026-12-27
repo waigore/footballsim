@@ -102,9 +102,11 @@ func test_the_scottish_setup_cascades_four_tiers() -> void:
 	assert_eq(ids, ["", "SPL", "SCH", "SL1", "SL2"],
 		"the Scottish setup does not offer the four-tier cascade")
 	assert_eq(str((choices[3] as Dictionary).get("label", "")),
-		"SCOTTISH LEAGUE ONE · 3 LEAGUES", "League One carries the wrong setup label")
+		"3 LEAGUES · SCOTTISH PREMIERSHIP, SCOTTISH CHAMPIONSHIP, SCOTTISH LEAGUE ONE",
+		"League One carries the wrong setup label")
 	assert_eq(str((choices[4] as Dictionary).get("label", "")),
-		"SCOTTISH LEAGUE TWO · 4 LEAGUES", "League Two carries the wrong setup label")
+		"4 LEAGUES · SCOTTISH PREMIERSHIP, SCOTTISH CHAMPIONSHIP, SCOTTISH LEAGUE ONE, SCOTTISH LEAGUE TWO",
+		"League Two carries the wrong setup label")
 	assert_eq(LeagueFloors.floor_set({"Scotland": "SL2"}), FULL,
 		"picking League Two does not close up all four tiers")
 	var screen := StubScreen.new()

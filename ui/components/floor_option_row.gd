@@ -32,6 +32,7 @@ func _init() -> void:
 	_label = Label.new()
 	_label.name = "Text"
 	_label.clip_text = true
+	_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_label.add_theme_font_override("font", UiTheme.bold())
 	_label.add_theme_font_size_override("font_size", ChromeDensity.read_size(LABEL_SIZE))

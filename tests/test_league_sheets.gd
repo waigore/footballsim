@@ -208,7 +208,7 @@ func test_europe_groups_its_nations_in_authored_order_with_floors_and_ticks() ->
 		"wfloor:Japan", "wfloor:South Korea"],
 		"the floor selects do not follow the authored order")
 	var select := _body_item(items, "wfloor:England")
-	assert_eq(str(select.get("label", "")), "PREMIER LEAGUE · 1 LEAGUE",
+	assert_eq(str(select.get("label", "")), "1 LEAGUE · PREMIER LEAGUE",
 		"the closed control does not print what it buys")
 	assert_eq((select.get("options", []) as Array).size(), 6,
 		"England's option list lost an option")
@@ -352,7 +352,8 @@ func test_wide_places_several_nations_side_by_side_and_narrow_stays_one_column()
 	assert_gte(shared.size(), 2, "no two wide nations share a line")
 	assert_true(shared.has("ENGLAND") and shared.has("SPAIN"),
 		"the first wide nations do not share a line")
-	assert_gte(_columns(wide), 2, "the wide wizard kept one column")
+	assert_eq(_columns(wide), 2, "the wide wizard did not keep two columns")
+	assert_eq(_columns(desk), 2, "the desktop wizard did not keep two columns")
 	assert_eq(_sharing_a_line(narrow), [], "a narrow wizard put two nations on one line")
 	assert_eq(_columns(narrow), 1, "the narrow wizard grew a column")
 	for pair in [[wide, 1600.0], [desk, 1280.0], [narrow, 913.0]]:
