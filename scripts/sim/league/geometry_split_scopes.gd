@@ -16,6 +16,7 @@ static func split_breaches() -> Array:
 	found.append_array(_austria())
 	found.append_array(_korea())
 	found.append_array(_denmark())
+	found.append_array(_switzerland())
 	return found
 
 
@@ -245,6 +246,14 @@ static func _denmark() -> Array:
 			"labels": ["Championship Group", "Qualification Group"],
 			"lock": DanishSplit.locked}))
 	return found
+
+
+static func _switzerland() -> Array:
+	return _two_bands({"cid": SwissSplit.SSL, "after": SwissSplit.AFTER,
+		"pre": SwissSplit.PRE, "band": SwissSplit.HALF, "rounds": SwissSplit.ROUNDS,
+		"legs": 1, "name": "Swiss Super League",
+		"labels": ["Championship Group", "Relegation Group"],
+		"lock": SwissSplit.locked})
 
 
 static func _two_bands(spec: Dictionary) -> Array:

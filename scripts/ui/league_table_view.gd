@@ -95,7 +95,8 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 	var interest := LeagueInterestMark.set_of(view.get("interests", []))
 	var splits := _split_dividers(view, order, rows)
 	items.append_array(LeagueTableLayout.rows(rows, places, interest, view, top, row_h, row_w,
-		-1, 0.0, "", false, reading == FULL, splits))
+		-1, 0.0, "", false, reading == FULL, splits, view.get("zones", {}),
+		view.get("markers", {})))
 	items.append({"id": "back", "kind": "button", "label": "BACK", "pinned": true,
 		"rect": LeagueExtra.back_rect(touch)})
 	var rules_rect := LeagueExtra.primary_rect(vp, 96.0, touch)
@@ -129,6 +130,12 @@ static func _split_dividers(view: Dictionary, order: LeagueTableSort, rows: Arra
 		return []
 	var after := int(rules.get("split_after", 0))
 	var cid := str(view.get("league_tab", ""))
+	if cid == SwissSplit.SSL:
+		var locked := not SwissSplit.locked(LeagueSave.current, cid).is_empty()
+		var label := "CHAMPIONSHIP / RELEGATION SPLIT AFTER MD %d" % after
+		if locked:
+			label = "CHAMPIONSHIP (1–6) / RELEGATION (7–12)"
+		return [{"after": 6, "height": 18.0, "locked": locked, "label": label}]
 	if DanishSplit.META.has(cid):
 		var locked := not DanishSplit.locked(LeagueSave.current, cid).is_empty()
 		var upper := "CHAMPIONSHIP" if cid == "DSL" else "PROMOTION"
