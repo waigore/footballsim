@@ -305,18 +305,24 @@ func _visible_league_doors(ls) -> Array:
 			continue
 		var rect: Rect2 = item.get("rect", Rect2())
 		var is_pinned := bool(item.get("pinned", false))
+		var in_body := not is_pinned and ls.body != null \
+			and not bool(item.get("overlay", false)) \
+			and str(item.get("kind", "")) != "search"
 		if not is_pinned and ls.body != null:
 			if not body_rect.has_point(rect.get_center()):
 				continue
 		elif not vp_rect.has_point(rect.get_center()):
 			continue
-		out.append({
+		var door := {
 			"id": id,
 			"rect": rect,
 			"visible": true,
 			"disabled": bool(item.get("disabled", false)),
 			"calendar_cell": id.begins_with("cal:"),
-		})
+		}
+		if in_body:
+			door["clip"] = body_rect
+		out.append(door)
 	return out
 
 

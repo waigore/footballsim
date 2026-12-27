@@ -37,7 +37,8 @@ static func rows(draft: CustomCompetitionDraft) -> Array:
 	out.append(CustomWizardRows.cycle(draft, "rules/playoff_format", "Play-off format", formats,
 		str(FORMAT_NAMES.get(now, now.capitalize()))))
 	if int(rules.get("promotion_playoff_places", 0)) > 0:
-		out.append(CustomWizardRows.stepper(draft, "rules/promotion_skip_gap", "Skip gap (points)", 0, 30))
+		out.append(CustomWizardRows.stepper(draft, "rules/promotion_skip_gap",
+			"Skip gap (points)", 0, 30))
 	for row in out:
 		if str(row["kind"]) == "stepper" and str(row["value"]).is_empty():
 			row["value"] = "0"

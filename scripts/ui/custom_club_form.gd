@@ -107,8 +107,7 @@ func row_height(row: Dictionary, wide: float) -> float:
 
 func settle() -> void:
 	var wide := size.x
-	var pin_mode := size.y >= PIN_MIN_H \
-		and rows.any(func(row): return bool((row as Dictionary).get("pin", false)))
+	var pin_mode := size.y >= PIN_MIN_H and rows.any(func(row): return bool((row as Dictionary).get("pin", false)))
 	var pin_y := 0.0
 	var scroll_y := 0.0
 	var scroll_bottom := 0.0
@@ -143,6 +142,13 @@ func settle() -> void:
 
 func max_scroll() -> float:
 	return maxf(content_height - size.y, 0.0)
+
+
+func trigger_rect(path: String) -> Rect2:
+	var node := doors.get("nation:" + path, null) as Control
+	if node == null or not node.is_visible_in_tree():
+		return Rect2()
+	return node.get_global_rect()
 
 
 func scroll_by(dy: float) -> void:

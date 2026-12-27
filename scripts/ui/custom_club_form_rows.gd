@@ -10,7 +10,7 @@ const NUDGE_W := 44.0
 const VALUE_W := 56.0
 const END_H := 18.0
 const TONES := {&"danger": &"danger", &"ok": &"live", &"dim": &"dim", &"text": &"text"}
-const LABELLED := ["text", "cycle", "stepper", "slider", "toggle", "info", "colour"]
+const LABELLED := ["text", "cycle", "stepper", "slider", "toggle", "info", "colour", "nation"]
 
 
 static func fill(holder: Control, form: Control, doors: Dictionary, sliders: Dictionary,

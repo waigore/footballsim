@@ -42,6 +42,10 @@ static func inspector(draft: CustomClubDraft, index: int, wide: bool) -> Array:
 	var out: Array = [{"kind": "inspector_bar", "id": "act:close",
 		"label": "CLOSE" if wide else "‹ BACK TO SQUAD", "title": title,
 		"mobile": not wide, "pin": true}]
+	if draft.save_error != "":
+		var error_note := CustomWizardRows.note(draft.save_error, &"danger")
+		error_note["pin"] = true
+		out.append(error_note)
 	out.append(CustomWizardRows.text(draft, base + "name", "Name"))
 	out.append(CustomWizardRows.stepper(draft, base + "number", "Shirt", 1, 99))
 	out.append(CustomWizardRows.cycle(draft, base + "role", "Role",
@@ -66,10 +70,7 @@ static func inspector(draft: CustomClubDraft, index: int, wide: bool) -> Array:
 
 
 static func nation_row(draft: CustomClubDraft, path: String) -> Dictionary:
-	var raw := draft.text_of(path)
-	var shown: String = raw if draft.focus == path else MarketNationalities.label(raw)
-	return CustomWizardRows.cycle(draft, path, "Nation",
-		CustomClubSquadRows.nationalities(), shown, true)
+	return CustomWizardRows.nation(draft, path)
 
 
 static func group_counts(club: Dictionary) -> Dictionary:

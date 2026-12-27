@@ -130,6 +130,17 @@ static func korea_lines(registration: Dictionary) -> Array:
 	]
 
 
+static func sweden_lines(registration: Dictionary, club_id: String) -> Array:
+	var competition_id := str(registration.get("competition_id", ""))
+	if not MarketSweden.applies(competition_id, club_id):
+		return []
+	return [
+		["MATCHDAY", "MIN %d%% HOMEGROWN · MAX %d NON-HOMEGROWN"
+			% [MarketSweden.min_pct(competition_id),
+				MarketSweden.non_homegrown_cap(competition_id)], false],
+	]
+
+
 static func nation_flags(club_id: String, competition_id: String) -> Dictionary:
 	var out := {}
 	if not MarketJapan.applies(competition_id):

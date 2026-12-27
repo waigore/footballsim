@@ -16,7 +16,8 @@ static func rows(draft: CustomCompetitionDraft) -> Array:
 			out.append_array(_quick(draft, i))
 	out.append(CustomWizardRows.head("ADD CLUBS"))
 	if not draft.saved_names.is_empty():
-		out.append(CustomWizardRows.cycle(draft, "ui/saved", "Saved custom club", draft.saved_names.keys(),
+		out.append(CustomWizardRows.cycle(draft, "ui/saved", "Saved custom club",
+			draft.saved_names.keys(),
 			str(draft.saved_names.get(str(draft.ui["saved"]), "Choose a club"))))
 		out.append(CustomWizardRows.action("act:add_saved", "ADD SAVED CLUB"))
 	var leagues := CustomCompetitionEdits.leagues(draft).filter(

@@ -20,6 +20,8 @@ const BUILT_IN := {
 	"Poland": ["EKS", "PL1"],
 	"Sweden": ["ASV", "SUP"],
 	"Denmark": ["DSL", "DSL2"],
+	"Switzerland": ["SSL", "SCL"],
+	"Israel": ["IPL", "IL2"],
 	"Brazil": ["BSA", "BSB"],
 	"Argentina": ["APD", "APN"],
 	"Colombia": ["CPA", "CPB"],

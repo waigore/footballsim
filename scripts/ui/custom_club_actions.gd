@@ -17,6 +17,11 @@ static func apply(draft: CustomClubDraft, rows: Array, id: String) -> bool:
 
 
 static func _apply(draft: CustomClubDraft, rows: Array, verb: String, arg: String) -> bool:
+	if verb == "nation":
+		return _nation(draft, arg)
+	if draft.nation_open != "":
+		draft.nation_open = ""
+		draft.nation_query = ""
 	if verb == "date":
 		if arg == "toggle" and not draft.date_open:
 			ColourPickerPanel.close(draft)
@@ -67,11 +72,43 @@ static func _away_toggle(draft: CustomClubDraft, arg: String) -> bool:
 	return true
 
 
+static func _nation(draft: CustomClubDraft, arg: String) -> bool:
+	if arg == "close":
+		draft.nation_open = ""
+		draft.nation_query = ""
+		return true
+	if arg == "band":
+		return draft.nation_open != ""
+	if arg.begins_with("pick:"):
+		if draft.nation_open == "":
+			return false
+		draft.write(draft.nation_open, arg.substr(5))
+		draft.nation_open = ""
+		draft.nation_query = ""
+		return true
+	if arg == "":
+		return false
+	var path := arg.substr(7) if arg.begins_with("toggle:") else arg
+	if draft.nation_open == path:
+		draft.nation_open = ""
+		draft.nation_query = ""
+		return true
+	CustomClubDatePickerActions.commit_year(draft)
+	CustomClubDatePickerActions.close(draft)
+	ColourPickerPanel.close(draft)
+	draft.focus = ""
+	draft.nation_open = path
+	draft.nation_query = ""
+	return true
+
+
 static func go(draft: CustomClubDraft, index: int) -> void:
 	if draft.date_open:
 		CustomClubDatePickerActions.commit_year(draft)
 		CustomClubDatePickerActions.close(draft)
 	ColourPickerPanel.close(draft)
+	draft.nation_open = ""
+	draft.nation_query = ""
 	draft.away_open = -1
 	draft.step = clampi(index, 0, draft.steps().size() - 1)
 	draft.focus = ""

@@ -43,7 +43,8 @@ static func _round(draft: CustomCompetitionDraft, i: int) -> Array:
 		CustomWizardRows.text(draft, base + "name", "Name"), CustomWizardRows.text(draft, base + "date", "Date")]
 	if id != CustomCompetitionCupEdits.GS:
 		out.append(CustomWizardRows.stepper(draft, base + "legs", "Legs", 1, 2))
-		out.append(CustomWizardRows.cycle(draft, base + "host", "Hosting", CustomCompetitionCupRules.HOSTS,
+		out.append(CustomWizardRows.cycle(draft, base + "host", "Hosting",
+			CustomCompetitionCupRules.HOSTS,
 			str(HOST_NAMES.get(str(row.get("host", "")), "Drawn"))))
 		if str(row.get("host", "")) == "neutral":
 			out.append(CustomWizardRows.text(draft, base + "venue", "Venue"))

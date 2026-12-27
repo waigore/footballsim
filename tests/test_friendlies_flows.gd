@@ -181,3 +181,72 @@ func test_rollover_mints_the_next_preseason_window() -> void:
 	assert_eq(str(season.save.current_date()), first_friendly,
 		"the rolled save's clock does not open on the first friendly")
 	assert_true(first_friendly < first_league, "rolled friendlies start after matchweek one")
+
+
+func _scottish_cup_members(competition_id: String, role: String = "") -> Array:
+	var sql := ("SELECT member_id FROM competition_member WHERE competition_id = ? "
+		+ "AND member_kind = 'club'")
+	var bindings: Array = [competition_id]
+	if role != "":
+		sql += " AND role = ?"
+		bindings.append(role)
+	var out: Array = []
+	for row in PLDatabase.rows(sql + " ORDER BY member_id;", bindings):
+		out.append(str(row["member_id"]))
+	return out
+
+
+func _scottish_tier_mix(competition_id: String, role: String) -> Dictionary:
+	var out := {}
+	for row in PLDatabase.rows(
+			"SELECT cl.competition_id AS comp, COUNT(*) AS n FROM competition_member m "
+			+ "JOIN club cl ON cl.id = m.member_id WHERE m.competition_id = ? AND m.role = ? "
+			+ "AND m.member_kind = 'club' GROUP BY 1;", [competition_id, role]):
+		out[str(row["comp"])] = int(row["n"])
+	return out
+
+
+func _assert_scottish_cup_rounds(label: String) -> void:
+	var scup := _scottish_cup_members("SCUP")
+	var slc := _scottish_cup_members("SLC")
+	assert_eq(scup.size(), 52, "%s: the Scottish Cup is not 52 clubs" % label)
+	assert_eq(slc.size(), 27, "%s: the League Cup is not 27 clubs" % label)
+	var seen := {}
+	for club_id in scup:
+		assert_false(seen.has(club_id), "%s: %s enters the Scottish Cup twice" % [label, club_id])
+		seen[club_id] = true
+	seen = {}
+	for club_id in slc:
+		assert_false(seen.has(club_id), "%s: %s enters the League Cup twice" % [label, club_id])
+		seen[club_id] = true
+	assert_eq(_scottish_cup_members("SCUP", "R1").size(), 40,
+		"%s: the Scottish Cup R1 is not 40" % label)
+	assert_eq(_scottish_cup_members("SCUP", "R32").size(), 12,
+		"%s: the Scottish Cup R32 is not 12" % label)
+	assert_eq(_scottish_cup_members("SLC", "R1").size(), 22,
+		"%s: the League Cup R1 is not 22" % label)
+	assert_eq(_scottish_cup_members("SLC", "R16").size(), 5,
+		"%s: the League Cup byes are not 5" % label)
+
+
+func test_partial_scottish_saves_keep_both_cups_through_settle_and_rollover() -> void:
+	for raw in [["SPL"], ["SPL", "SCH", "SL1"]]:
+		var slice: Array = raw
+		var label := "+".join(PackedStringArray(slice))
+		var season := LeagueSeasonStateDoor.create("Friendlies Scotland %s" % label, "generated",
+			"fixture_days", TestFriendliesFixture.SEED, slice, true, [], false)
+		assert_not_null(season, "the %s Scottish save was not created" % label)
+		TestSeasonMint.mark_finished(season)
+		SeasonSettle.apply(season)
+		_assert_scottish_cup_rounds("%s after settle" % label)
+		var result := SeasonRollover.apply(season)
+		assert_true(bool(result.get("ok", false)),
+			"%s: the cup rollover refused a finished season" % label)
+		assert_eq(season.save.season_index(), 1, "%s: the save did not reach season two" % label)
+		_assert_scottish_cup_rounds("season two %s" % label)
+		assert_eq(_scottish_tier_mix("SCUP", "R1"),
+			{"SCH": 10, "SL1": 10, "SL2": 10, "SCUP": 10},
+			"%s: the season two Scottish Cup R1 is not the four agreed tiers" % label)
+		assert_eq(_scottish_tier_mix("SLC", "R1"), {"SCH": 10, "SL1": 5, "SPL": 7},
+			"%s: the season two League Cup R1 is not the agreed real-club mix" % label)
+		season.close()

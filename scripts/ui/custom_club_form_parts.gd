@@ -87,6 +87,10 @@ static func field(holder: Control, doors: Dictionary, row: Dictionary, id: Strin
 
 
 static func lay_field(panel: Control) -> void:
+	if panel is FloorSelect:
+		var trigger := panel as FloorSelect
+		trigger.set_flag(trigger.flag)
+		return
 	var inset := 0.0
 	if panel.has_node("Swatch"):
 		var chip := panel.get_node("Swatch") as Control
@@ -103,6 +107,17 @@ static func fill_special(holder: Control, form: Control, row: Dictionary) -> boo
 		var picker := CustomClubDatePicker.new()
 		holder.add_child(picker)
 		picker.configure(form, row)
+		return true
+	if kind == "nation":
+		caption(holder, "Label", str(row.get("label", "")), &"soft", 13)
+		var trigger := FloorSelect.new()
+		trigger.name = "Field"
+		var code := str(row.get("flag", ""))
+		trigger.set_options([str(row.get("text", ""))], 0,
+			EntityLabel.flag(code) if code != "" else null)
+		trigger.set_open(bool(row.get("open", false)))
+		holder.add_child(trigger)
+		form.doors["nation:" + str(row.get("path", ""))] = trigger
 		return true
 	if kind == "colour":
 		caption(holder, "Label", str(row.get("label", "")), &"soft", 13)

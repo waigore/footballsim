@@ -93,7 +93,7 @@ func test_the_seed_ships_the_multi_competition_set() -> void:
 	assert_eq(PLRepository.shared().club_ids("ER").size(), 18, "the Eredivisie should ship eighteen clubs")
 	assert_eq(PLRepository.shared().club_ids("ED").size(), 20, "the Eerste Divisie should ship twenty clubs")
 	var all_ids := PLRepository.shared().club_ids()
-	assert_eq(all_ids.size(), 1110, "the seed should ship the whole pyramid")
+	assert_eq(all_ids.size(), 1162, "the seed should ship the whole pyramid")
 	var unique := {}
 	for id in all_ids:
 		unique[str(id)] = true
@@ -265,17 +265,17 @@ func test_season_reads_cover_filter_branches() -> void:
 
 func test_the_seed_ships_the_domestic_cups() -> void:
 	var cups := PLRepository.shared().cups()
-	assert_eq(cups.size(), 43, "the seed should ship forty-three cups and supercups")
+	assert_eq(cups.size(), 46, "the seed should ship forty-six cups and supercups")
 	var ids: Array = []
 	for row in cups:
 		ids.append(str(row["id"]))
 	for cid in ["FAC", "EFLC", "CS", "CDR", "SCE", "DFBP", "DFLS", "CI", "SCI", "KNVB", "JCS",
 			"CDF", "TDC", "CDB", "SCB", "CAR", "SCA", "CC", "BSC", "SCUP", "SLC", "TK", "TSK",
 			"GFC", "GSC", "CZC", "NMC", "OFC", "PP", "SPP", "CCO", "CAU", "CEC", "CCH", "AUC", "EMPC", "LEVC",
-			"KORC", "DBP", "SVC"]:
+			"KORC", "DBP", "SVC", "SC", "ISC", "ISSC"]:
 		assert_true(ids.has(cid), "the seed has no %s" % cid)
-	assert_eq(PLRepository.shared().leagues().size(), 58, "a cup leaked into the league list")
-	assert_eq(PLRepository.shared().club_ids().size(), 1110, "the friendly picker should still read the leagues")
+	assert_eq(PLRepository.shared().leagues().size(), 62, "a cup leaked into the league list")
+	assert_eq(PLRepository.shared().club_ids().size(), 1162, "the friendly picker should still read the leagues")
 	assert_eq(PLRepository.shared().competition_kind("FAC"), "cup", "the FA Cup is not a cup")
 	assert_eq(PLRepository.shared().competition_kind("CS"), "supercup", "the Shield is not a supercup")
 
@@ -300,6 +300,9 @@ func test_cup_entry_pools_match_the_regulations() -> void:
 		"TK": {"R1": 16, "R2": 20, "R32": 18},
 		"TSK": {"SF": 4},
 		"SVC": {"R1": 64},
+		"SC": {"R1": 64},
+		"ISC": {"R1": 64},
+		"ISSC": {"F": 2},
 	}
 	for cid in expected:
 		var total := 0
@@ -384,9 +387,9 @@ func test_the_seed_ships_the_three_continental_competitions() -> void:
 		assert_true(ids.has(cid), "the seed has no %s" % cid)
 		assert_eq(PLRepository.shared().competition_kind(cid), "continental",
 			"%s is not continental" % cid)
-	assert_eq(PLRepository.shared().leagues().size(), 58, "a continental leaked into the leagues")
+	assert_eq(PLRepository.shared().leagues().size(), 62, "a continental leaked into the leagues")
 	var cups: int = PLRepository.shared().cups().size()
-	assert_eq(cups, 43, "a continental leaked into the cups")
+	assert_eq(cups, 46, "a continental leaked into the cups")
 
 
 func test_every_entrant_resolves_to_a_playable_club() -> void:
@@ -425,11 +428,11 @@ func test_the_shipped_associations_enter_real_clubs() -> void:
 	var real := _count(
 		"SELECT COUNT(*) AS n FROM competition_member m JOIN club c ON c.id = m.member_id "
 		+ "WHERE m.competition_id IN ('UCL','UEL','UECL') AND c.stub = 0;")
-	assert_eq(real, 97, "the shipped associations should enter 97 real clubs")
+	assert_eq(real, 106, "the shipped associations should enter 106 real clubs")
 	var stubs := _count(
 		"SELECT COUNT(*) AS n FROM competition_member m JOIN club c ON c.id = m.member_id "
 		+ "WHERE m.competition_id IN ('UCL','UEL','UECL') AND c.stub = 1;")
-	assert_eq(stubs, 140, "every other association should enter one stub per place")
+	assert_eq(stubs, 131, "every other association should enter one stub per place")
 
 
 func test_a_stub_carries_its_own_association() -> void:
@@ -972,3 +975,73 @@ func test_every_norwegian_competition_has_its_market_row() -> void:
 		"non_local_cap_by_competition", {})
 	assert_eq(int(caps.get("ELS", -1)), 9, "Eliteserien lost its nine non-local cap")
 	assert_eq(int(caps.get("OBO", -1)), 9, "OBOS-ligaen lost its nine non-local cap")
+
+func test_the_swiss_market_rows_windows_and_region_ship() -> void:
+	var rules := MarketRules.rules()
+	var revenue: Dictionary = rules.get("revenue", {})
+	var prize: Dictionary = rules.get("prize", {})
+	assert_almost_eq(float((revenue.get("multiplier", {}) as Dictionary).get("SSL", 0.0)),
+		2.1, 0.0001, "the Super League revenue multiplier moved")
+	assert_almost_eq(float((revenue.get("multiplier", {}) as Dictionary).get("SCL", 0.0)),
+		1.05, 0.0001, "the Challenge League revenue multiplier moved")
+	assert_eq(int((revenue.get("ticket_price", {}) as Dictionary).get("SSL", 0)), 22,
+		"the Super League ticket price moved")
+	assert_eq(int((revenue.get("ticket_price", {}) as Dictionary).get("SCL", 0)), 10,
+		"the Challenge League ticket price moved")
+	assert_eq(int((prize.get("pool", {}) as Dictionary).get("SSL", 0)), 20000000,
+		"the Super League prize pool moved")
+	assert_eq(int((prize.get("pool", {}) as Dictionary).get("SCL", 0)), 3000000,
+		"the Challenge League prize pool moved")
+	assert_eq(int((prize.get("cup", {}) as Dictionary).get("SC", 0)), 2500000,
+		"the Swiss Cup prize moved")
+	var windows: Variant = JSON.parse_string(
+		FileAccess.get_file_as_string("res://data/market_windows.json"))
+	var associations: Dictionary = (windows as Dictionary).get("associations", {})
+	assert_eq(str((associations.get("SUI", {}) as Dictionary).get("code", "")), "SFV",
+		"the SFV has the wrong code")
+	var real_by_iso: Dictionary = (windows as Dictionary).get("real", {})
+	var real: Array = (real_by_iso.get("SUI", {}) as Dictionary).get("2026-27", [])
+	assert_eq(real.size(), 2, "Switzerland has no two real windows")
+	assert_eq(str(real[0].get("open", "")), "2026-07-01", "the Swiss summer opens elsewhere")
+	assert_eq(str(real[0].get("close", "")), "2026-09-08", "the Swiss summer closes elsewhere")
+	assert_eq(str(real[1].get("open", "")), "2027-01-15", "the Swiss winter opens elsewhere")
+	assert_eq(str(real[1].get("close", "")), "2027-02-15", "the Swiss winter closes elsewhere")
+	assert_eq(LeagueRegions.region_id("Switzerland"), "europe", "Switzerland is not in Europe")
+	assert_eq(LeagueRegions.countries_in("europe").has("Switzerland"), true,
+		"Switzerland is not in the authored Europe order")
+
+func test_the_israeli_market_rows_windows_and_region_ship() -> void:
+	var rules := MarketRules.rules()
+	var revenue: Dictionary = rules.get("revenue", {})
+	var prize: Dictionary = rules.get("prize", {})
+	assert_almost_eq(float((revenue.get("multiplier", {}) as Dictionary).get("IPL", 0.0)),
+		1.8, 0.0001, "the Ligat Ha'Al revenue multiplier moved")
+	assert_almost_eq(float((revenue.get("multiplier", {}) as Dictionary).get("IL2", 0.0)),
+		0.9, 0.0001, "the Liga Leumit revenue multiplier moved")
+	assert_eq(int((revenue.get("ticket_price", {}) as Dictionary).get("IPL", 0)), 16,
+		"the Ligat Ha'Al ticket price moved")
+	assert_eq(int((revenue.get("ticket_price", {}) as Dictionary).get("IL2", 0)), 8,
+		"the Liga Leumit ticket price moved")
+	assert_eq(int((prize.get("pool", {}) as Dictionary).get("IPL", 0)), 14000000,
+		"the Ligat Ha'Al prize pool moved")
+	assert_eq(int((prize.get("pool", {}) as Dictionary).get("IL2", 0)), 2000000,
+		"the Liga Leumit prize pool moved")
+	assert_eq(int((prize.get("cup", {}) as Dictionary).get("ISC", 0)), 1500000,
+		"the Israel State Cup prize moved")
+	assert_eq(int((prize.get("supercup", {}) as Dictionary).get("ISSC", 0)), 800000,
+		"the Israel Super Cup prize moved")
+	var windows: Variant = JSON.parse_string(
+		FileAccess.get_file_as_string("res://data/market_windows.json"))
+	var associations: Dictionary = (windows as Dictionary).get("associations", {})
+	assert_eq(str((associations.get("ISR", {}) as Dictionary).get("code", "")), "IFA",
+		"the IFA has the wrong code")
+	var real_by_iso: Dictionary = (windows as Dictionary).get("real", {})
+	var real: Array = (real_by_iso.get("ISR", {}) as Dictionary).get("2026-27", [])
+	assert_eq(real.size(), 2, "Israel has no two real windows")
+	assert_eq(str(real[0].get("open", "")), "2026-07-01", "the Israeli summer opens elsewhere")
+	assert_eq(str(real[0].get("close", "")), "2026-09-01", "the Israeli summer closes elsewhere")
+	assert_eq(str(real[1].get("open", "")), "2027-01-01", "the Israeli winter opens elsewhere")
+	assert_eq(str(real[1].get("close", "")), "2027-02-02", "the Israeli winter closes elsewhere")
+	assert_eq(LeagueRegions.region_id("Israel"), "europe", "Israel is not in Europe")
+	assert_eq(LeagueRegions.countries_in("europe").has("Israel"), true,
+		"Israel is not in the authored Europe order")
