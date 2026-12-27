@@ -68,21 +68,6 @@ static func run(options: Dictionary) -> Dictionary:
 	return U.reply("preview", true, fields)
 
 
-static func kits_for(club: Dictionary) -> Dictionary:
-	return _colours(club)
-
-
-static func constraint_ctx(club: Dictionary, competition_id: String, clubs: int,
-		result_override: Dictionary = {}) -> Dictionary:
-	var result: Dictionary = result_override if not result_override.is_empty() \
-		else CustomClubStature.finances(club, competition_id, clubs)
-	return {
-		"custom_clubs": [{"file": "%s.json" % str(club.get("id", "")), "doc": club}],
-		"stature_cases": [{"club": club, "competition_id": competition_id, "clubs": clubs,
-			"result": result, "academy": CustomClubStature.academy(club)}],
-	}
-
-
 static func compute(club: Dictionary, competition_id: String, clubs: int) -> Dictionary:
 	var span := capacity_range()
 	var computed := CustomClubStature.finances(club, competition_id, clubs)
