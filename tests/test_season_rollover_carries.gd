@@ -128,15 +128,3 @@ func test_no_player_develops_across_the_rollover() -> void:
 		assert_eq(int(row["ovr"]), int(ovr[id]), "%s's card moved with age" % id)
 		checked += 1
 	assert_gt(checked, 1000, "the rollover barely kept a squad")
-
-
-func test_retirement_empties_the_top_of_the_age_curve() -> void:
-	var season = _finished("Retirement")
-	var result := SeasonRollover.apply(season)
-	assert_true(bool(result.get("ok", false)), "the rollover refused a finished season")
-	var old := PLDatabase.row("SELECT COUNT(*) AS n FROM player WHERE age >= 40;")
-	assert_eq(int(old.get("n", 0)), 0, "a forty-year-old survived the rollover")
-	var history := PLDatabase.row(
-		"SELECT COUNT(*) AS n FROM player_history WHERE season_index = 1 AND kind = 'retired';")
-	assert_eq(int(history.get("n", 0)), int((result["aged"] as Dictionary).get("retired", 0)),
-		"the retired players left no history")

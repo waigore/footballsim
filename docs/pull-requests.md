@@ -11,17 +11,17 @@ Base rules for opening and landing PRs (humans and agents).
 2. **Use `gh`** — create, inspect, merge via CLI.
 3. **Respect checks** — never bypass or force-merge.
 4. **Prefer auto-merge** — squash `--auto` when ready.
-5. **No auto-close** — never `Fixes`/`Closes`/`Resolves` + `#N` in title/body; cite `Refs #N` / `Links #N` / `Part of #N`. `review-issue-agent` closes. Guard reverts close-as-done on `todo`/`help wanted`/`question`; not planned is allowed ([guard](../.github/workflows/issue-close-guard.yml)).
+5. **No auto-close** — never `Fixes`/`Closes`/`Resolves` + `#N` in title/body; cite `Refs #N` / `Links #N` / `Part of #N`. `review-issue-agent` closes. Guard reverts close-as-done on `todo`/`help wanted`/`question`; not planned allowed ([guard](../.github/workflows/issue-close-guard.yml)).
 
 ## PR size (hard gate)
 
-Tier-1 tests **≤8 min** (up to 4 shards, one more per 8 affected suites). Caps vs `origin/main` (`tools/lint/lint_pr_size.py` in `static-lints` + `changes`): **≤64** files, **≤2880** churn (add+del; skip `*.uid`), **≤80** impacted suites (`ALL` fails).
+Tier-1 tests **≤8 min** (≤8 duration-packed shards: 240 s test wall, 390 s soft watchdog; ≤150 s/suite). Caps vs `origin/main` (`tools/lint/lint_pr_size.py` in `static-lints` + `changes`): **≤64** files, **≤2880** churn (add+del; skip `*.uid`), **≤80** impacted suites (`ALL` fails).
 
 ```bash
 python tools/lint/lint_pr_size.py --base origin/main --estimate
 ```
 
-Over cap → do not open: split stacked PRs or remap domains. Judge from the planned paths before coding the whole slice.
+Over cap → split stacked PRs or remap domains; judge from planned paths before coding.
 
 ## Required checks (main)
 

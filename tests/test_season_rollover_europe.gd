@@ -4,6 +4,7 @@ extends GdToolsTest
 var FX := TestRolloverFixtures.new(
 	TestScratch.dir("saves_season_rollover_europe_440"),
 	TestScratch.dir("cache_season_rollover_europe_440"))
+var shield_snap := ""
 
 
 func before_all() -> void:
@@ -39,19 +40,29 @@ func _stub_ids(cup_id: String) -> Array:
 	return TestRolloverFixtures.stub_ids(cup_id)
 
 
+func _shield_season(name: String):
+	if shield_snap == "":
+		var built = _finished("_shield_build", true, ["PL"], true)
+		var places := _finish_places(built)
+		_pin_cup_final("FAC", str(places[4]), str(places[5]))
+		var result := SeasonRollover.apply(built)
+		assert_true(bool(result.get("ok", false)), "the shield rollover refused a finished season")
+		shield_snap = "shield_pair.sqlite"
+		TestSeasonMint.snapshot(built, FX.save_dir, shield_snap)
+	return FX.track(TestSeasonMint.restore(FX.save_dir, name, shield_snap))
+
+
 func test_season_two_pairs_the_shield_from_last_season() -> void:
-	var season = _finished("Shield Pair", true, ["PL"], true)
-	var places := _finish_places(season)
+	var pre = _finished("Shield Pair Pre", true, ["PL"], true)
+	var places := _finish_places(pre)
 	var champion := str(places[0])
 	var cup_winner := str(places[4])
-	_pin_cup_final("FAC", cup_winner, str(places[5]))
 	var stubs := _stub_ids("FAC")
 	assert_gte(stubs.size(), 8, "the seed has no FA Cup stubs")
 	var before := _cup_members("FAC", "R1")
 	for stub in stubs:
 		assert_true(before.has(stub), "season one lost stub %s" % stub)
-	var result := SeasonRollover.apply(season)
-	assert_true(bool(result.get("ok", false)), "the shield rollover refused a finished season")
+	var season = _shield_season("Shield Pair")
 	assert_eq(_sorted(_cup_members("CS", "F")), _sorted([champion, cup_winner]),
 		"the Community Shield is not last season's champion and cup winner")
 	var reading := LeagueCupPools.reading(season.save, "CS")
@@ -66,13 +77,7 @@ func test_season_two_pairs_the_shield_from_last_season() -> void:
 
 
 func test_the_supercup_page_names_its_field() -> void:
-	var season = _finished("Shield Field", true, ["PL"], true)
-	var places := _finish_places(season)
-	var champion := str(places[0])
-	var cup_winner := str(places[4])
-	_pin_cup_final("FAC", cup_winner, str(places[5]))
-	var result := SeasonRollover.apply(season)
-	assert_true(bool(result.get("ok", false)), "the shield rollover refused a finished season")
+	var season = _shield_season("Shield Field")
 	var line := LeagueCupPools.field_line(season.save, "CS")
 	assert_true(line.begins_with("FIELD"), "the supercup page carries no field line")
 	assert_true(line.contains("PL 1ST"), "the field line does not name the champion's place")

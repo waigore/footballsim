@@ -7,23 +7,24 @@
 | **1 (PR)** | Code/test path PRs | Impacted + **80% patch**; PR size caps; e2e smoke; UX VLM | tests **≤8 min**; smoke **≤4 min**; ux-vlm **≤12 min** |
 | **2 (trunk)** | Every **4h** if `main` changed (+ manual) | Full suite, `--shard K/8`; **90%**; census; live catalogue UX VLM | shard **≤20 min**; gate **≤10 min**; UX **≤15 min** |
 
-Tier 1 gate: `tests` / `e2e-smoke` / `ux-vlm`. Tier 2: sticky `ci-tier2`+`todo` skip elucidation.
+Tier 1 gate: `tests`/`e2e-smoke`/`ux-vlm`. Tier 2: sticky `ci-tier2`+`todo` skips elucidation.
 
 ## Impact selection
 
-Tier 1 selects suites from the `class_name` + path graph ([`dep_graph.py`](../tools/ci/dep_graph.py), [`select_impacted_tests.py`](../tools/ci/select_impacted_tests.py)); tier 2 runs all.
+Tier 1 selects from the `class_name` + path graph ([`dep_graph.py`](../tools/ci/dep_graph.py), [`select_impacted_tests.py`](../tools/ci/select_impacted_tests.py)); tier 2 runs all.
 
 - Suite edits run alone.
 - Production `.gd` and `tests/support/*.gd` walk reverse edges to the first suite depth, stopping at allowlisted hubs.
-- A hub ([`arch_test_hubs.toml`](../tools/arch/arch_test_hubs.toml)) pins ≤15 suites; hub internals inherit them. A 0-suite orphan without a hub, or >15 suites, fails closed.
+- A hub ([`arch_test_hubs.toml`](../tools/arch/arch_test_hubs.toml)) pins ≤15 suites; internals inherit them. A 0-suite orphan without a hub, or >15 suites, fails closed.
 - `--check-complete` fails any new 16th consumer.
-- Hub pins are shrink-only; arch-lint enforces ≤400/25 and non-growing public methods. Target: fewer than five hubs.
-- ≤15 suites/file, ≤80 suites/PR (≤4 shards, +1 per 8 suites), 8 min wall are gates; [`test_impact_map.gd`](../tests/test_impact_map.gd) pins invariants.
+- Hub pins are shrink-only; arch-lint enforces ≤400/25 and non-growing public methods. Target: <5 hubs.
+- ≤15 suites/file, ≤80 suites/PR, ≤8 duration-packed shards (240 s test wall; [`suite_durations.json`](../tools/ci/suite_durations.json)), ≤150 s/suite, 8 min wall are gates; [`test_impact_map.gd`](../tests/test_impact_map.gd) pins invariants.
+- [`run_test_shard.py`](../tools/ci/run_test_shard.py): 390 s shard / 480 s inline watchdog, names in-flight suites, exits 124.
 - Bottom band: `tools/lint/lint_bottom_band.py` (`--self-test` + run) in `static-lints`; geometry in `tests/test_bottom_band.gd`.
 
 ## E2E smoke (tier 1)
 
-Two `e2e-smoke` legs (**≤4 min**):
+`e2e-smoke` legs (**≤4 min**):
 
 - [`tools/e2e/e2e_smoke.gd`](../tools/e2e/e2e_smoke.gd) — sim-only MUN v MCI (seed **1000**) to full time (0-0 ok); **≤130 s**.
 - [`tools/e2e/all_leagues.gd`](../tools/e2e/all_leagues.gd) — all seed competitions (seed **1200**), **≥21** days; **≤180 s**.
@@ -37,7 +38,7 @@ Two `e2e-smoke` legs (**≤4 min**):
 
 ## Poisson-agreement census (tier 2)
 
-`playtests/census` plays fixed-seed full matches (MCI v IPS, MCI v MCI) and hard-gates two bands: goal dispersion vs Poisson λ, and **mean goals vs mean displayed xG**. Each is a **10% target** with a two-sided **95% allowance** at n=32 (`CensusLib`; ≈±67%/±30%), **≤150 s** per match. `.github/workflows/census.yml` shards; `test_census_aggregate.gd` pools both. Numbers: wiki poisson-model.
+`playtests/census` plays fixed-seed matches (MCI v IPS, MCI v MCI), gating goal dispersion vs Poisson λ and **mean goals vs displayed xG**: **10% target**, **95% allowance** at n=32 (`CensusLib`; ≈±67%/±30%), **≤150 s** each. `census.yml` shards; `test_census_aggregate.gd` pools. Numbers: wiki poisson-model.
 
 ```bash
 godot --headless --path . --import --quit
@@ -76,8 +77,8 @@ Measured: `scripts/`, `scenes/`, `ui/`, `autoload/`.
 
 ## Speed rules
 
-- Prefer pure fixtures; cache in `before_all`; one `PoissonModel` per fixture.
+- Prefer pure fixtures; cache in `before_all`; one `PoissonModel` each.
 - Negative shapes prune a restored snapshot; never mint a season inside a test.
-- Point save/cache at `TestScratch`; heavy suites `release()` in `after_all`.
+- Use `TestScratch`; heavy suites `release()` after.
 - Mint through `TestPristineSeasons` (per-process cache). Rollover shapes: tier-2 only.
-- Keep PR suites under 8 min (`--durations`). Size gate: `lint_pr_size.py --estimate` (≤64 files / ≤2880 churn / ≤80 suites) — [pull-requests.md](pull-requests.md).
+- Keep PR suites ≤8 min (`--durations`), ≤150 s each; refresh baseline: `update_suite_durations.py`. Size gate: `lint_pr_size.py --estimate` (≤64 files / ≤2880 churn / ≤80 suites) — [pull-requests.md](pull-requests.md).

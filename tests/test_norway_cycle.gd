@@ -5,6 +5,7 @@ const SAVE_DIR := "saves_norway_cycle"
 const CACHE_DIR := "cache_norway_cycle"
 const MIXED_SNAP := "_nor_mixed.sqlite"
 const UEFA_SNAP := "_nor_uefa.sqlite"
+const REAL_SNAP := "_nor_real.sqlite"
 
 var pristine_ready := false
 var opened: Array = []
@@ -29,6 +30,11 @@ func before_all() -> void:
 	assert_not_null(uefa, "the Norway-only UEFA pristine was not created")
 	TestSeasonMint.snapshot(uefa, save_path, UEFA_SNAP)
 	uefa.close()
+	var real := TestRolloverFixtures.create("_nor_real_base", "real", "fixture_days", 1908,
+		["PL"], false, [], false)
+	assert_not_null(real, "the real-mode pristine was not created")
+	TestSeasonMint.snapshot(real, save_path, REAL_SNAP)
+	real.close()
 	pristine_ready = true
 
 
@@ -112,10 +118,8 @@ func test_a_norway_and_england_save_runs_two_cycles() -> void:
 
 
 func test_a_real_mode_save_rolls_to_generated_fixtures() -> void:
-	var real := TestRolloverFixtures.create("Real Rollover", "real", "fixture_days", 1908,
-		["PL"], false, [], false)
+	var real = _fresh("Real Rollover", REAL_SNAP)
 	assert_not_null(real, "the real-mode save was not created")
-	opened.append(real)
 	var rows := PLDatabase.rows(
 		"SELECT id FROM league_fixture WHERE competition_id = 'PL' AND stage <> ?;",
 		[TieReports.STAGE])

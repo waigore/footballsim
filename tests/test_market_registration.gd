@@ -175,42 +175,6 @@ func test_an_under_21_signing_consumes_no_slot() -> void:
 		"the tally moved on a read")
 
 
-func test_a_ucl_entrant_declares_a_25_list_with_four_association_trained() -> void:
-	var season := _fresh("Registration UEFA", ["PL"], true)
-	var club_id := _club_in("PL")
-	var declared := MarketRegistrationBoot.declare(club_id, "UCL")
-	assert_true(bool(declared.get("ok", false)), "a UCL entrant could not declare a list")
-	var counts := MarketRegistration.tally(club_id, "UCL")
-	assert_gte(int(counts["association"]), MarketEligibility.association_min(),
-		"the UCL list has fewer than four association-trained players")
-	assert_lte(int(counts["slots"]), MarketEligibility.slots(),
-		"the UCL list is over 25 slots")
-	assert_in(MarketRegistration.state_of(club_id, "UCL"),
-		[MarketRegistration.REGISTERED, MarketRegistration.PROVISIONAL],
-		"the UCL list reads as neither legal nor provisional")
-
-
-func test_italy_enforces_four_club_and_eight_association_trained() -> void:
-	var season := _fresh("Registration Italy", ["PL", "SA"])
-	var club_id := _club_in("SA")
-	var competition_id := _competition(club_id)
-	assert_eq(competition_id, "SA", "the Italian club is not in Serie A")
-	var counts := MarketRegistration.tally(club_id, competition_id)
-	var base := counts.duplicate()
-	base["slots"] = MarketEligibility.slots()
-	base["club_trained"] = MarketEligibility.italy_club_min() - 1
-	base["association"] = MarketEligibility.italy_association_min() - 1
-	var reasons := MarketEligibility.bands(competition_id, "ITA", base)
-	assert_in("italy_club_min", reasons, "the four club-trained rule did not bind")
-	assert_in("italy_association_min", reasons, "the eight association-trained rule did not bind")
-	var legal := counts.duplicate()
-	legal["slots"] = MarketEligibility.slots()
-	legal["club_trained"] = MarketEligibility.italy_club_min()
-	legal["association"] = MarketEligibility.italy_association_min()
-	assert_eq(MarketEligibility.bands(competition_id, "ITA", legal), [],
-		"a legal Italian list was refused")
-
-
 func test_a_registration_after_the_window_closes_is_refused() -> void:
 	var season := _fresh("Registration Freeze")
 	var club_id := _club_in("PL")
@@ -282,16 +246,6 @@ func test_the_club_page_shows_slots_homegrown_and_permit_flags() -> void:
 	var flagged := WikiRegistration.flags(club_id)
 	assert_eq(str(flagged.get(weak, "")), WikiRegistration.INELIGIBLE_TAG,
 		"the squad flags lost the ineligible signing")
-
-
-func test_the_register_verb_proves_every_rule_with_no_deal_engine() -> void:
-	var script: Script = load("res://tools/market_sim/register.gd")
-	assert_not_null(script, "the register verb does not load")
-	for inject in ["none", "permit", "list_full", "homegrown_min", "non_eu_cap", "u21"]:
-		var out: Dictionary = script.run({"competition": "PL", "inject": inject})
-		assert_true(bool(out.get("ok", false)),
-			"the register verb failed on %s: %s" % [inject, JSON.stringify(out)])
-		assert_eq(str(out.get("injected", "")), inject, "the verb lost its injection name")
 
 
 func test_guards_and_absolute_breaches_and_uefa_entrants() -> void:

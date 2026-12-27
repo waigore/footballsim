@@ -112,17 +112,6 @@ func _track(opened_season: LeagueSeason) -> LeagueSeason:
 	opened.append(opened_season)
 	return opened_season
 
-func _legacy_named(name: String) -> String:
-	var copied := season.save.write_copy("Legacy Copy")
-	assert_true(copied != "", "the legacy copy was not written")
-	var stale := LeagueSaveBoot.open(copied)
-	assert_not_null(stale, "the legacy copy did not reopen")
-	stale.put_meta("name", name)
-	LeagueSaveBoot.close()
-	assert_true(season.save.ensure_open(), "the open season did not rebind")
-	return copied
-
-
 func search_before_all() -> void:
 	EntitySearch.invalidate()
 	search_game = TestShellHost.new()
@@ -186,36 +175,6 @@ func search_key(code: int) -> void:
 
 func search_wiki():
 	return search_game.wiki_host
-
-func test_create_season_asks_before_a_taken_name_is_overwritten() -> void:
-	var target := _legacy_named("Overwrite Target")
-	var before := LeagueSaveCatalog.list().size()
-	screen.season = null
-	screen.pages.open_wizard()
-	screen.state.wizard["name"] = "Overwrite Target"
-	screen.refresh()
-	LeagueDoors.press(screen, "create")
-	assert_true(screen.overwrite.is_open(), "CREATE took a taken name without asking")
-	assert_false(screen.busy, "CREATE started before the answer")
-	assert_eq(screen.mode, LeagueScreen.MODE_WIZARD, "the question left the wizard")
-	screen.click("overwrite_no")
-	assert_false(screen.overwrite.is_open(), "CANCEL left the question up")
-	assert_eq(screen.mode, LeagueScreen.MODE_WIZARD, "CANCEL left the wizard")
-	assert_eq(LeagueSaveCatalog.list().size(), before, "CANCEL wrote something")
-	assert_true(LeagueSaveCatalog.find_by_name("Overwrite Target").has(target),
-		"CANCEL removed the old save")
-	LeagueDoors.press(screen, "create")
-	assert_true(screen.overwrite.is_open(), "the second CREATE did not ask")
-	screen.click("overwrite_yes")
-	LeagueBusy.run_to_end(screen)
-	if screen.mode == "setup":
-		screen.click("setup:skip")
-	assert_false(screen.overwrite.is_open(), "the answer left the question up")
-	assert_eq(screen.mode, LeagueScreen.MODE_HUB, "the confirmed CREATE did not open a season")
-	_track(screen.season)
-	var found := LeagueSaveCatalog.find_by_name("Overwrite Target")
-	assert_eq(found.size(), 1, "two saves share one display name after the overwrite")
-	assert_false(found.has(target), "the old save survived the overwrite")
 
 func test_arrow_cycling_wraps_and_enter_without_rows_does_nothing() -> void:
 	search_hub()

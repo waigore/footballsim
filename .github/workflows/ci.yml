@@ -54,6 +54,9 @@ jobs:
               - 'tools/ci/select_impacted_tests.py'
               - 'tools/ci/dep_graph.py'
               - 'tools/ci/merge_coverage_shards.py'
+              - 'tools/ci/suite_durations.json'
+              - 'tools/ci/run_test_shard.py'
+              - 'tools/ci/update_suite_durations.py'
             e2e:
               - 'scenes/**'
               - 'scripts/**'
@@ -67,6 +70,9 @@ jobs:
               - 'tools/ci/select_impacted_tests.py'
               - 'tools/ci/dep_graph.py'
               - 'tools/ci/merge_coverage_shards.py'
+              - 'tools/ci/suite_durations.json'
+              - 'tools/ci/run_test_shard.py'
+              - 'tools/ci/update_suite_durations.py'
               - 'tools/e2e/**'
             ui:
               - 'scenes/**'
@@ -189,6 +195,8 @@ jobs:
           python tools/lint/lint_pr_size.py --self-test
           python tools/ci/dep_graph.py --self-test
           python tools/ci/select_impacted_tests.py --self-test
+          python tools/ci/run_test_shard.py --self-test
+          python tools/ci/update_suite_durations.py --self-test
           python tools/lint/lint_tools_hygiene.py --self-test
           python tools/lint/lint_dupes.py --self-test
           python tools/ci/merge_coverage_shards.py --self-test
@@ -325,12 +333,25 @@ jobs:
             exit 1
           fi
           echo "Running shard $SHARD (${#SUITES[@]} suite(s)): ${SUITES[*]}"
-          gd-tools test --coverage --parallel 4 --timeout 240 \
-            --junit-xml ".gd-tools/results-${{ matrix.shard }}.xml" \
-            "${SUITES[@]}"
+          python tools/ci/run_test_shard.py \
+            --watchdog 390 \
+            --shard "$SHARD" \
+            --status ".gd-tools/shard-status-${{ matrix.shard }}.json" \
+            -- gd-tools test --coverage --parallel 4 --timeout 240 --durations 10 \
+              --junit-xml ".gd-tools/results-${{ matrix.shard }}.xml" \
+              "${SUITES[@]}"
+
+      - name: Upload shard status
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tier1-shard-status-${{ matrix.shard }}
+          path: .gd-tools/shard-status-${{ matrix.shard }}.json
+          if-no-files-found: ignore
+          retention-days: 1
 
       - name: Upload shard coverage
-        if: always()
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: tier1-coverage-${{ matrix.shard }}
@@ -362,12 +383,6 @@ jobs:
           echo "changes planned 0 shards for a code PR." >&2
           exit 1
 
-      - name: Fail if any shard failed
-        if: fromJSON(needs.changes.outputs.shard_count) > 1 && needs.tests-shard.result != 'success'
-        run: |
-          echo "tests-shard failed (${{ needs.tests-shard.result }})." >&2
-          exit 1
-
       - name: Checkout
         uses: actions/checkout@v4
         with:
@@ -380,6 +395,25 @@ jobs:
           python-version: "3.11"
           cache: pip
           cache-dependency-path: .github/gd-tools-requirements.txt
+
+      - name: Download shard status
+        if: fromJSON(needs.changes.outputs.shard_count) > 1 && needs.tests-shard.result != 'success'
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: tier1-shard-status-*
+          path: .gd-tools/shard-status
+          merge-multiple: true
+
+      - name: Report shard failure
+        if: fromJSON(needs.changes.outputs.shard_count) > 1 && needs.tests-shard.result != 'success'
+        run: |
+          set +e
+          python tools/ci/run_test_shard.py --gate-status .gd-tools/shard-status \
+            --shards "${{ needs.changes.outputs.shard_count }}"
+          set -e
+          echo "tests-shard failed (${{ needs.tests-shard.result }})." >&2
+          exit 1
 
       - name: Install gd-tools
         run: pip install -r .github/gd-tools-requirements.txt
@@ -417,11 +451,24 @@ jobs:
             exit 1
           fi
           echo "Running ${#SUITES[@]} suite(s): ${SUITES[*]}"
-          gd-tools test --coverage --parallel 4 --timeout 240 \
-            --junit-xml ".gd-tools/results.xml" \
-            "${SUITES[@]}"
+          python tools/ci/run_test_shard.py \
+            --watchdog 480 \
+            --shard "1/1" \
+            --status ".gd-tools/shard-status-1.json" \
+            -- gd-tools test --coverage --parallel 4 --timeout 240 --durations 10 \
+              --junit-xml ".gd-tools/results.xml" \
+              "${SUITES[@]}"
           gd-tools coverage diff --patch --base "$BASE" \
             --patch-fail-under 80 --patch-annotations true
+
+      - name: Upload inline shard status
+        if: always() && fromJSON(needs.changes.outputs.shard_count) == 1
+        uses: actions/upload-artifact@v4
+        with:
+          name: tier1-shard-status-1
+          path: .gd-tools/shard-status-1.json
+          if-no-files-found: ignore
+          retention-days: 1
 
       - name: Download shard coverage
         if: fromJSON(needs.changes.outputs.shard_count) > 1
