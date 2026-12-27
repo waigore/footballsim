@@ -2814,3 +2814,248 @@ func test_the_narrow_portrait_panel_never_ellipsises() -> void:
 			var width: float = (fonts["med"] as Font).get_string_size(str(raw),
 				HORIZONTAL_ALIGNMENT_LEFT, -1, HudDugout.TEXT_PX).x
 			assert_lte(width, inner, "the tag row %s runs past the narrow panel" % str(raw))
+
+
+func _scoreboard_bold() -> Font:
+	return load("res://fonts/BarlowCondensed-SemiBold.ttf")
+
+
+func _scoreboard_med() -> Font:
+	return load("res://fonts/BarlowCondensed-Medium.ttf")
+
+
+func _flag_half(s: String, font: Font, size: int) -> float:
+	return font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x * 0.5
+
+
+func test_the_desktop_scoreboard_flags_sit_on_the_inner_side_of_both_abbreviations() -> void:
+	var eng := MatchEngine.new(8101)
+	var band := HudTopBand.new()
+	var bar: Rect2 = HudLayout.scoreboard_rect(Vector2(1600.0, 900.0))
+	var bold := _scoreboard_bold()
+	var med := _scoreboard_med()
+	assert_eq(str(eng.teams[0]["data"]["country"]), "ENG", "the home team data lost its country")
+	assert_eq(str(eng.teams[1]["data"]["country"]), "ENG", "the away team data lost its country")
+	var slots: Array = band.scoreboard_flags(eng, bar, "1ST HALF", bold, med)
+	assert_eq(slots.size(), 2, "the desktop scoreboard did not draw both club flags")
+	var home: Rect2 = slots[0]["rect"]
+	var away: Rect2 = slots[1]["rect"]
+	for slot in slots:
+		var r: Rect2 = slot["rect"]
+		assert_almost_eq(r.size.y, 20.0, 0.001, "a desktop flag lost its 20-unit height")
+		assert_almost_eq(r.size.x / r.size.y, 4.0 / 3.0, 0.001, "a desktop flag is not 4:3")
+		assert_almost_eq(r.position.y, bar.position.y + 23.0, 0.001,
+			"a flag left its vertical anchor")
+		assert_almost_eq(r.end.y, bar.position.y + 43.0, 0.001, "a flag left its lower anchor")
+	var home_w: float = bold.get_string_size("MUN", HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
+	var away_w: float = bold.get_string_size("MCI", HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
+	assert_almost_eq(home.position.x, bar.position.x + 82.0 + home_w + 6.0, 0.001,
+		"the home flag left the inner side of the home abbreviation")
+	assert_almost_eq(away.end.x, bar.position.x + bar.size.x - 82.0 - away_w - 6.0, 0.001,
+		"the away flag left the inner side of the away abbreviation")
+	assert_eq(slots[0]["tex"], EntityLabel.flag("ENG"), "the home flag is not the club's flag")
+	assert_eq(slots[1]["tex"], EntityLabel.flag("ENG"), "the away flag is not the club's flag")
+	var cxm: float = bar.position.x + bar.size.x * 0.5
+	var score_half := _flag_half("0  –  0", bold, 40)
+	assert_lte(home.end.x, cxm - score_half, "the home flag crowds the scoreline")
+	assert_gte(away.position.x, cxm + score_half, "the away flag crowds the scoreline")
+	assert_lte(home.end.y, bar.position.y + 64.0 - 11.0, "the home flag crowds the club name")
+
+
+func test_the_compact_scoreboard_flags_match_desktop_and_shrink_then_hide() -> void:
+	var eng := MatchEngine.new(8101)
+	var band := HudTopBand.new()
+	var bold := _scoreboard_bold()
+	var med := _scoreboard_med()
+	for vp in [Vector2(1600.0, 900.0), Vector2(913.0, 411.0)]:
+		var bar: Rect2 = HudLayout.scoreboard_rect(vp)
+		var slots: Array = band.scoreboard_flags(eng, bar, "1ST HALF", bold, med)
+		assert_eq(slots.size(), 2, "the flags did not show at full height at %s" % vp)
+		for slot in slots:
+			var r: Rect2 = slot["rect"]
+			assert_almost_eq(r.size.y, 20.0, 0.001, "the flags lost full height at %s" % vp)
+			assert_almost_eq(r.size.x / r.size.y, 4.0 / 3.0, 0.001,
+				"a flag is not 4:3 at %s" % vp)
+	var mid_vp := Vector2(698.0, 400.0)
+	var mid_bar: Rect2 = HudLayout.scoreboard_rect(mid_vp)
+	assert_almost_eq(mid_bar.size.x, 400.0, 0.001, "the mid-width compact board moved")
+	var mid: Array = band.scoreboard_flags(eng, mid_bar, "1ST HALF", bold, med)
+	assert_eq(mid.size(), 2, "the mid-width compact board dropped both flags")
+	var home: Rect2 = mid[0]["rect"]
+	var away: Rect2 = mid[1]["rect"]
+	assert_almost_eq(home.size.y, away.size.y, 0.001, "the compact flags do not share a height")
+	assert_lt(home.size.y, 20.0, "the mid-width compact flag never shrank")
+	assert_gte(home.size.y, 12.0, "the mid-width compact flag fell below the 12-unit floor")
+	assert_almost_eq(home.size.x / home.size.y, 4.0 / 3.0, 0.001,
+		"the shrunken flag is not 4:3")
+	assert_almost_eq(home.position.y, mid_bar.position.y + 33.0 - home.size.y * 0.5, 0.001,
+		"the shrunken flag left its vertical centre")
+	var home_w: float = bold.get_string_size("MUN", HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
+	var away_w: float = bold.get_string_size("MCI", HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
+	assert_almost_eq(home.position.x, mid_bar.position.x + 82.0 + home_w + 6.0, 0.001,
+		"the compact home flag lost its 6-unit gap")
+	assert_almost_eq(away.end.x, mid_bar.position.x + mid_bar.size.x - 82.0 - away_w - 6.0,
+		0.001, "the compact away flag lost its 6-unit gap")
+	var narrow: Array = band.scoreboard_flags(eng,
+		HudLayout.scoreboard_rect(Vector2(640.0, 300.0)), "1ST HALF", bold, med)
+	assert_eq(narrow.size(), 0, "the narrow compact board kept a flag below the height floor")
+
+
+func test_a_wide_clock_shrinks_the_compact_flag_before_it_crowds_the_score_block() -> void:
+	var eng := MatchEngine.new(8101)
+	eng.half = 3
+	eng.clock = 6300.0 + 59.0 * 60.0 + 59.0
+	assert_eq(eng.display_clock(), "105:00 +59:59", "the extra-time added clock changed shape")
+	var band := HudTopBand.new()
+	var bold := _scoreboard_bold()
+	var med := _scoreboard_med()
+	var bar: Rect2 = HudLayout.scoreboard_rect(Vector2(698.0, 400.0))
+	var slots: Array = band.scoreboard_flags(eng, bar, "EXTRA TIME", bold, med)
+	assert_eq(slots.size(), 2, "the extra-time compact board lost its flags")
+	var home: Rect2 = slots[0]["rect"]
+	assert_almost_eq(home.size.y, 14.25, 0.001, "the compact flag ignored the wide clock ink")
+	var clock_half := _flag_half("105:00 +59:59", bold, 17)
+	var cxm: float = bar.position.x + bar.size.x * 0.5
+	assert_lte(home.end.x, cxm - clock_half, "the home flag runs under the clock ink")
+
+
+func test_a_double_digit_score_hides_or_keeps_compact_flags_clear_of_the_scoreline() -> void:
+	var eng := MatchEngine.new(8101)
+	eng.score = [10, 10]
+	var band := HudTopBand.new()
+	var bold := _scoreboard_bold()
+	var med := _scoreboard_med()
+	var mid_bar: Rect2 = HudLayout.scoreboard_rect(Vector2(698.0, 400.0))
+	var mid: Array = band.scoreboard_flags(eng, mid_bar, "1ST HALF", bold, med)
+	assert_eq(mid.size(), 0, "a 10–10 compact board kept flags that collide with the scoreline")
+	var phone_bar: Rect2 = HudLayout.scoreboard_rect(Vector2(913.0, 411.0))
+	var phone: Array = band.scoreboard_flags(eng, phone_bar, "1ST HALF", bold, med)
+	assert_eq(phone.size(), 2, "a phone board wide enough for 10–10 dropped its flags")
+	var half := _flag_half("10  –  10", bold, 40)
+	var cxm: float = phone_bar.position.x + phone_bar.size.x * 0.5
+	var home: Rect2 = phone[0]["rect"]
+	var away: Rect2 = phone[1]["rect"]
+	assert_lte(home.end.x, cxm - half, "the home flag crowds a 10–10 scoreline")
+	assert_gte(away.position.x, cxm + half, "the away flag crowds a 10–10 scoreline")
+
+
+func test_scoreboard_flags_follow_each_club_country_and_omit_missing_flags() -> void:
+	var eng := MatchEngine.new(8101)
+	eng.teams[0]["data"]["country"] = "WAL"
+	eng.teams[1]["data"]["country"] = "BEL"
+	var band := HudTopBand.new()
+	var bar: Rect2 = HudLayout.scoreboard_rect(Vector2(1600.0, 900.0))
+	var bold := _scoreboard_bold()
+	var med := _scoreboard_med()
+	var both: Array = band.scoreboard_flags(eng, bar, "1ST HALF", bold, med)
+	assert_eq(both.size(), 2, "the scoreboard did not draw both club countries")
+	assert_eq(both[0]["tex"], EntityLabel.flag("WAL"), "the home flag read the wrong country")
+	assert_eq(both[1]["tex"], EntityLabel.flag("BEL"), "the away flag read the wrong country")
+	var away_before: Rect2 = both[1]["rect"]
+	eng.teams[0]["data"]["country"] = "XXX"
+	var home_missing: Array = band.scoreboard_flags(eng, bar, "1ST HALF", bold, med)
+	assert_eq(home_missing.size(), 1, "an unknown home country did not omit only its flag")
+	assert_eq(int(home_missing[0]["t"]), 1, "omitting the home flag dropped the away flag too")
+	assert_eq(home_missing[0]["rect"], away_before,
+		"omitting the home flag moved the away flag")
+	eng.teams[0]["data"]["country"] = ""
+	eng.teams[0]["id"] = "NO-COUNTRY-HOME"
+	var fallback_miss: Array = band.scoreboard_flags(eng, bar, "1ST HALF", bold, med)
+	assert_eq(fallback_miss.size(), 1, "a countryless home club kept its flag")
+	eng.teams[0]["id"] = ""
+	var no_id: Array = band.scoreboard_flags(eng, bar, "1ST HALF", bold, med)
+	assert_eq(no_id.size(), 1, "an empty home club id lost the away flag")
+	assert_eq(int(no_id[0]["t"]), 1, "an empty home club id painted the wrong flag")
+	eng.teams[1]["data"]["country"] = ""
+	eng.teams[1]["id"] = "NO-COUNTRY-AWAY"
+	var none: Array = band.scoreboard_flags(eng, bar, "1ST HALF", bold, med)
+	assert_eq(none.size(), 0, "a match with no club country kept a flag")
+
+
+func test_a_missing_country_falls_back_once_and_memoises_the_lookup() -> void:
+	var eng := MatchEngine.new(8101)
+	eng.teams[0]["data"]["country"] = ""
+	eng.teams[1]["data"]["country"] = ""
+	var band := HudTopBand.new()
+	var bar: Rect2 = HudLayout.scoreboard_rect(Vector2(1600.0, 900.0))
+	var bold := _scoreboard_bold()
+	var med := _scoreboard_med()
+	var found: Array = band.scoreboard_flags(eng, bar, "1ST HALF", bold, med)
+	assert_eq(found.size(), 2, "the empty country field lost the database fallback flags")
+	assert_eq(found[0]["tex"], EntityLabel.flag("ENG"), "the fallback read the wrong country")
+	assert_true(band._country_memo.has(str(eng.teams[0]["id"])),
+		"the home fallback was not memoised")
+	assert_true(band._country_memo.has(str(eng.teams[1]["id"])),
+		"the away fallback was not memoised")
+	var missing := MatchEngine.new(8101)
+	missing.teams[0]["data"]["country"] = ""
+	missing.teams[1]["data"]["country"] = ""
+	missing.teams[0]["id"] = "NO-SUCH-CLUB-2750-HOME"
+	missing.teams[1]["id"] = "NO-SUCH-CLUB-2750-AWAY"
+	var miss_band := HudTopBand.new()
+	var before := PLDatabase.query_count
+	var first: Array = miss_band.scoreboard_flags(missing, bar, "1ST HALF", bold, med)
+	assert_gt(PLDatabase.query_count, before,
+		"the missing-country fallback never reached the database")
+	assert_eq(first.size(), 0, "two countryless clubs invented flags")
+	var after_first := PLDatabase.query_count
+	var second: Array = miss_band.scoreboard_flags(missing, bar, "1ST HALF", bold, med)
+	assert_eq(PLDatabase.query_count, after_first,
+		"a repeated missing country queried the database again")
+	assert_eq(second.size(), 0, "the memoised miss invented a flag")
+
+
+func test_the_scoreboard_flags_leave_the_doors_and_followed_gold_unchanged() -> void:
+	var eng := MatchEngine.new(8101)
+	var hud := _hud(eng)
+	hud.followed = {"ENG-MUN1": true}
+	var surface := LabelSurface.new()
+	var shipped: HudChrome = hud.chrome
+	hud.chrome = surface
+	hud.queue_redraw()
+	await get_tree().process_frame
+	hud.chrome = shipped
+	var vp: Vector2 = hud.design_vp()
+	var bar: Rect2 = HudLayout.scoreboard_rect(vp)
+	var home := Rect2()
+	var away := Rect2()
+	for b in surface.buttons:
+		if str(b["id"]) == "team_0":
+			home = b["rect"]
+		elif str(b["id"]) == "team_1":
+			away = b["rect"]
+	assert_eq(home, Rect2(bar.position.x + 14.0, bar.position.y + 14.0, 190.0, 58.0),
+		"the home club hit rect moved")
+	assert_eq(away, Rect2(bar.position.x + bar.size.x - 204.0, bar.position.y + 14.0,
+		190.0, 58.0), "the away club hit rect moved")
+	var home_ink := Color(0.0, 0.0, 0.0, 0.0)
+	var away_ink := Color(0.0, 0.0, 0.0, 0.0)
+	for t in surface.texts:
+		var pos: Vector2 = t["pos"]
+		if not bar.has_point(pos):
+			continue
+		if str(t["s"]) == "MUN":
+			home_ink = t["color"]
+		elif str(t["s"]) == "MCI":
+			away_ink = t["color"]
+	assert_eq(home_ink, UiChrome.C_GOLD, "a followed club's abbreviation lost its gold ink")
+	assert_eq(away_ink, UiChrome.C_TEXT, "an unfollowed club's abbreviation lost its text ink")
+	hud.queue_free()
+
+
+func test_the_scoreboard_flags_add_no_nodes_and_no_repaint_queries() -> void:
+	var eng := MatchEngine.new(8101)
+	eng.teams[0]["data"]["country"] = ""
+	eng.teams[1]["data"]["country"] = ""
+	var hud := _hud(eng)
+	var before_children := hud.get_child_count()
+	hud.queue_redraw()
+	await get_tree().process_frame
+	assert_eq(hud.get_child_count(), before_children,
+		"the scoreboard flags allocated a UI node")
+	var painted := PLDatabase.query_count
+	hud.queue_redraw()
+	await get_tree().process_frame
+	assert_eq(PLDatabase.query_count, painted,
+		"the scoreboard queried the database on a repaint")
+	hud.queue_free()
