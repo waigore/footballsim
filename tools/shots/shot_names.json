@@ -786,6 +786,28 @@
       "sweden_wiki_asv",
       "sweden_wiki_sup",
       "sweden_wiki_team"
+    ],
+    "israel_shots": [
+      "israel_wizard",
+      "israel_phone_wizard",
+      "israel_hub",
+      "israel_table_ipl",
+      "israel_table_il2",
+      "israel_phone_table_ipl",
+      "israel_phone_table_il2",
+      "israel_rules_ipl",
+      "israel_rules_il2",
+      "israel_phone_rules_il2",
+      "israel_cups",
+      "israel_cup_final",
+      "israel_super_cup",
+      "israel_phone_cup",
+      "israel_europe",
+      "israel_podium",
+      "israel_phone_podium",
+      "israel_wiki_ipl",
+      "israel_wiki_il2",
+      "israel_wiki_team"
     ]
   },
   "version": 1
