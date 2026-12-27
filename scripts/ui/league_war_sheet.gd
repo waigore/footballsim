@@ -40,8 +40,6 @@ func _layout(items: Array, vp: Vector2, view: Dictionary, start: float, row_h: f
 	lane.skip(8.0)
 	if not bool(view.get("can_act", false)):
 		lane.note(items, _closed_line(view), 20.0, 6.0)
-	if bool(view.get("can_act", false)):
-		items.append_array(MarketMenu.items(vp, touch, _verbs(view), _menu_open(view)))
 
 
 func _open_body(items: Array, vp: Vector2, view: Dictionary, lane: SheetLane,
@@ -65,9 +63,17 @@ func _open_body(items: Array, vp: Vector2, view: Dictionary, lane: SheetLane,
 	else:
 		lane.y = seller.end.y + 10.0
 		top_end = _bid_lane(items, view, 24.0, vp.x - 24.0, lane.y, touch, false)
-	lane.y = maxf(top_end, seller.end.y) + 12.0
-	if bool(view.get("can_act", false)):
-		lane.note(items, "TAP A BID TO SELECT · USE ··· TO FORCE OR BLOCK", 18.0, 6.0)
+	var region_end := maxf(top_end, seller.end.y)
+	if not bool(view.get("can_act", false)):
+		lane.y = region_end + 12.0
+		return
+	lane.y = region_end + ChromeRhythm.CLEAR
+	var bottom: float = MarketMenu.place(items, SheetLane.MARGIN, lane.y, lane.width(), touch,
+		_verbs(view), 2)
+	lane.y = bottom + ChromeRhythm.CLEAR
+	var hint := _hint(view)
+	if hint != "":
+		lane.note(items, hint, 18.0, 6.0)
 
 
 func _outcome_body(items: Array, view: Dictionary, lane: SheetLane, touch: bool) -> void:
@@ -194,13 +200,20 @@ func _verbs(view: Dictionary) -> Array:
 	var act := bool(view.get("can_act", false))
 	var picked := _pick_of(view) != ""
 	return [
-		{"verb": "forcewar", "label": "FORCE WINNER", "disabled": not act or not picked},
+		{"verb": "forcewar", "label": "FORCE WINNER", "primary": true,
+			"disabled": not act or not picked},
 		{"verb": "blockwar", "label": "BLOCK WINDOW", "disabled": not act},
 	]
 
 
-func _menu_open(view: Dictionary) -> bool:
-	return str(view.get("menu", "")) == "forcewar"
+func _hint(view: Dictionary) -> String:
+	if _pick_of(view) != "":
+		return ""
+	if not (view.get("top", []) as Array).is_empty():
+		return "SELECT A BID TO FORCE THE WINNER"
+	if not (view.get("bids", []) as Array).is_empty():
+		return "SELECT A BID TO FORCE THE WINNER"
+	return ""
 
 
 func _ask(view: Dictionary) -> String:

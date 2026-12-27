@@ -123,7 +123,7 @@ func test_the_deal_and_war_titles_publish_the_player() -> void:
 		"state": "signed", "reason": "", "date": "2026-08-15",
 		"terms": [["PLAYER", "Ada Striker"], ["FEE", "£1M"]],
 		"checks": [], "timeline": [], "window": {}, "can_act": false,
-		"free_agent": false, "menu": "",
+		"free_agent": false,
 	})
 	assert_true(_player_zone_ids(deal.names).has("P-1"), "the deal sheet lost its player")
 	var war := LeagueWarSheet.new()
@@ -132,7 +132,7 @@ func test_the_deal_and_war_titles_publish_the_player() -> void:
 		"seller_id": "ARS", "seller_name": "Arsenal", "seller_country": "ENG",
 		"top": [], "total": 0, "more": false, "pick": "", "state": "open",
 		"closes_on": "2026-09-01", "opens_on": "2026-08-01", "can_act": false,
-		"timeline": [], "menu": "",
+		"timeline": [],
 	})
 	assert_eq(_player_zone_ids(war.names), ["P-1"], "the war sheet lost its player")
 

@@ -23,10 +23,6 @@ func market_confirm_open() -> bool:
 	return confirm != null and confirm.is_open()
 
 
-func menu_open() -> bool:
-	return str(screen.state.market_menu) != ""
-
-
 func setup_confirm_open() -> bool:
 	var confirm := LeagueSetupSheet.confirm_of(screen)
 	return confirm != null and confirm.is_open()

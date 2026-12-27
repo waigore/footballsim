@@ -102,6 +102,8 @@ static func _loan_spec(item: Dictionary) -> Dictionary:
 	var right := "ENDS %s" % str(loan.get("end_date", ""))
 	var style := {"body": true}
 	_apply_selected(style, item)
+	if bool(item.get("selected", false)):
+		style["left_ink"] = UiTheme.color(&"gold")
 	return {"left": left, "right": right, "style": style}
 
 
