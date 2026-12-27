@@ -78,6 +78,9 @@ func _apply(save_open: bool, save_name: String, season_label: String, date: Stri
 		tip_full: String, tip_short: String, vp: Vector2, margins: Vector4,
 		header_shows: bool, column: Rect2) -> void:
 	var font: Font = UiTheme.medium()
+	var read_size := StatusBarLayout.font_size()
+	_context.add_theme_font_size_override("font_size", read_size)
+	_tip.add_theme_font_size_override("font_size", read_size)
 	var out: Dictionary = StatusBarLayout.layout(font, vp, margins, header_shows, save_open,
 		save_name, season_label, date, tip_full, tip_short, column)
 	_zone = {}
