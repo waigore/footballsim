@@ -14,7 +14,7 @@ static func runs(season: LeagueSeason, competition_id: String) -> bool:
 
 
 static func _eligible(club_id: String) -> bool:
-	return PLRepository.shared().club_reserve_of(club_id) == ""
+	return not ReserveBTeams.is_filial(club_id)
 
 
 static func build(season: LeagueSeason, competition_id: String, rules: Dictionary) -> Dictionary:
