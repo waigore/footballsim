@@ -605,3 +605,35 @@ func test_setup_confirm_hit_zones_answer_and_cancel() -> void:
 	screen.click("setup_no")
 	assert_eq(screen.mode, "setup", "CANCEL walked off setup")
 	screen.queue_free()
+
+
+func _labels_of(leagues: Array) -> Array:
+	var out: Array = []
+	for raw in leagues:
+		out.append(str((raw as Dictionary).get("label", "")))
+	return out
+
+
+func test_setup_picker_delegates_to_the_shared_picker_and_toggles_closed() -> void:
+	var screen := _wide_screen("shared_picker")
+	var season: LeagueSeason = screen.season
+	var view: Dictionary = screen.current_view()
+	var expected := LeaguePicker.flat(LeaguePicker.nations(
+		LeagueSetupView.active_leagues(season.save), LeagueWizardCustom.docs()))
+	assert_eq(_labels_of(view["leagues"] as Array), _labels_of(expected),
+		"the setup view drifted from the shared league picker")
+	var england: Dictionary = (view["nations"] as Array)[0]
+	assert_eq(str(england["nation"]), "England", "the shared grouping lost England first")
+	assert_true(england.get("flag") != null, "the shared grouping lost England's flag")
+	screen.click("setup:picker")
+	assert_true(screen.sheets.setup.picker_open, "the shared toggle did not open the picker")
+	screen.click("setup:picker")
+	assert_false(screen.sheets.setup.picker_open, "clicking the picker row again kept it open")
+	assert_eq(screen.sheets.setup.picker_mark, "", "closing the picker kept its mark")
+	assert_eq(str(screen.current_view()["league"]), "PL",
+		"toggling the picker changed the selected league")
+	screen.click("setup:picker")
+	screen.key(KEY_ESCAPE)
+	assert_false(screen.sheets.setup.picker_open, "the shared key handler kept the picker open")
+	assert_eq(screen.sheets.setup.picker_mark, "", "Esc kept the keyboard mark")
+	screen.queue_free()

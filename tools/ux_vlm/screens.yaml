@@ -359,6 +359,7 @@ screens:
   - scripts/ui/league_place_sheet.gd
   - scripts/ui/league_place_view.gd
   - scripts/ui/league_place_doors.gd
+  - scripts/ui/league_picker.gd
   - scripts/ui/league_extra.gd
   - scripts/ui/chrome_density.gd
   primary_cta:
@@ -372,6 +373,7 @@ screens:
   - scripts/ui/league_setup_sheet.gd
   - scripts/ui/league_setup_view.gd
   - scripts/ui/league_setup_confirm.gd
+  - scripts/ui/league_picker.gd
   - scripts/ui/interest_board.gd
   - scripts/ui/interest_rows.gd
   - scripts/ui/interest_names.gd
