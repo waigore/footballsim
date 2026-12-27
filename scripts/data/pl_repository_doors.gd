@@ -72,19 +72,6 @@ func _cached_competition_of(club_id: String) -> String:
 	return found
 
 
-func club_reserve_of(club_id: String) -> String:
-	if club_id == "":
-		return ""
-	_sync_epoch()
-	if _club_reserve_of.has(club_id):
-		return str(_club_reserve_of[club_id])
-	var row := PLDatabase.row("SELECT reserve_of FROM club WHERE id = ?;", [club_id])
-	var found := str(row.get("reserve_of", ""))
-	if not row.is_empty():
-		_club_reserve_of[club_id] = found
-	return found
-
-
 func competitions_of_clubs(ids: Array) -> Dictionary:
 	_sync_epoch()
 	var out := {}

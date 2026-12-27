@@ -19,6 +19,14 @@ static func note_height(text: String, wide: float, loaded: Theme) -> float:
 	return measured.y + (lines - 1.0) * spacing + 6.0
 
 
+static func slider_value(holder: Control, row: Dictionary) -> void:
+	var value := caption(holder, "Value", str(row["value"]), &"text", 13)
+	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	value.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+	value.clip_text = false
+	slider_ends(holder, row)
+
+
 static func slider_ends(holder: Control, row: Dictionary) -> void:
 	if str(row.get("low_text", "")) == "" and str(row.get("high_text", "")) == "":
 		return

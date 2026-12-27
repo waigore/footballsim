@@ -22,7 +22,7 @@ const DROP_PROBES := [
 
 
 static func is_filial(club_id: String) -> bool:
-	return PLRepository.shared().club_reserve_of(club_id) != ""
+	return senior_of(club_id) != ""
 
 
 static func senior_of(club_id: String) -> String:
