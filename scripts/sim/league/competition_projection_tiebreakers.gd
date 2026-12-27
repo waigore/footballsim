@@ -20,6 +20,9 @@ const AUSTRIA := ["POINTS", "HEAD-TO-HEAD POINTS",
 const NORWAY := ["POINTS", "GOAL DIFFERENCE", "GOALS FOR",
 	"HEAD-TO-HEAD POINTS", "HEAD-TO-HEAD GOAL DIFFERENCE", "HEAD-TO-HEAD GOALS FOR",
 	"CLUB NAME"]
+const SWEDEN := ["POINTS", "GOAL DIFFERENCE", "GOALS FOR",
+	"HEAD-TO-HEAD POINTS", "HEAD-TO-HEAD GOAL DIFFERENCE", "HEAD-TO-HEAD GOALS FOR",
+	"CLUB NAME"]
 const ARTICLE_18 := ["POINTS", "GOAL DIFFERENCE", "GOALS FOR", "AWAY GOALS", "WINS",
 	"COEFFICIENT"]
 
@@ -28,6 +31,7 @@ const STEPS := {
 	"points": "POINTS", "gd": "GOAL DIFFERENCE", "gf": "GOALS FOR", "wins": "WINS",
 	"h2h_points": "HEAD-TO-HEAD POINTS", "h2h_gd": "HEAD-TO-HEAD GOAL DIFFERENCE",
 	"h2h_gf": "HEAD-TO-HEAD GOALS FOR", "fair_play": "FEWEST FAIR PLAY POINTS",
+	"h2h_away_games": "AWAY GAMES IN DIRECT ENCOUNTERS",
 	"away_gf": "TOTAL AWAY GOALS", "away_gd": "AWAY GOAL DIFFERENCE",
 	"away_goals_rate": "AWAY GOALS PER AWAY MATCH", "home_gd": "HOME GOAL DIFFERENCE",
 	"home_goals_rate": "HOME GOALS PER HOME MATCH", "lots": "SEEDED LOTS",
@@ -53,4 +57,6 @@ static func pick(competition_id: String, rules: Dictionary) -> Array:
 		return AUSTRIA
 	if country == "Norway":
 		return NORWAY
+	if country == "Sweden":
+		return SWEDEN
 	return DEFAULT

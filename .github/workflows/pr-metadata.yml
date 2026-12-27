@@ -1,0 +1,60 @@
+name: PR metadata
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+
+concurrency:
+  group: pr-metadata-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  pr-metadata:
+    name: pr-metadata
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Prove the PR closing-keywords linter
+        run: python tools/lint/lint_pr_closing_keywords.py --self-test
+
+      - name: Prove the query-ceiling guard catches its samples
+        run: python tools/lint/lint_query_ceilings.py --self-test
+
+      - name: Fetch PR title and body
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh pr view "${{ github.event.pull_request.number }}" \
+            --json title,body \
+            --jq .title > /tmp/pr_title.txt
+          gh pr view "${{ github.event.pull_request.number }}" \
+            --json title,body \
+            --jq .body > /tmp/pr_body.md
+
+      - name: Ban GitHub closing keywords in title and body
+        run: |
+          set -euo pipefail
+          python tools/lint/lint_pr_closing_keywords.py \
+            --title @/tmp/pr_title.txt \
+            --body @/tmp/pr_body.md
+
+      - name: Guard query ceilings against unjustified raises
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin "${{ github.base_ref }}"
+          python tools/lint/lint_query_ceilings.py \
+            --base-ref "origin/${{ github.base_ref }}" --body @/tmp/pr_body.md

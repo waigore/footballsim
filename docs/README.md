@@ -49,4 +49,5 @@ Every Markdown file at the repo root and under `docs/` must stay **≤ 500 words
 | [ios-debug.md](ios-debug.md) | Debug IPA via PR into `ios-debug` |
 | [debug-mode.md](debug-mode.md) | In-game debug mode: capture, match trace, bridge |
 | [profiling.md](profiling.md) | Hot CPU profiling: scenarios, backends, before/after diff |
+| [orc-daemon.md](orc-daemon.md) | Orc daemon host setup: `agy` login under systemd |
 | [skills.md](skills.md) | Project skills; Cursor/OpenCode/Grok facades; Hermes via `.agents` |

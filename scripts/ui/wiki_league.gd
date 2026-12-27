@@ -53,10 +53,11 @@ static func _page_shell(comp: Dictionary, comp_id: String, meta: Dictionary,
 
 
 static func _season_label(comp: Dictionary, comp_id: String, meta: Dictionary) -> String:
-	if SeasonHemisphere.of(comp_id) != SeasonHemisphere.NORWAY:
+	var cycle := SeasonHemisphere.of(comp_id)
+	if cycle != SeasonHemisphere.NORWAY and cycle != SeasonHemisphere.SWEDEN:
 		return str(comp.get("season_label", meta.get("season_label", "")))
 	if LeagueSave.current != null:
-		return SeasonHemisphere.label(LeagueSave.current, SeasonHemisphere.NORWAY)
+		return SeasonHemisphere.label(LeagueSave.current, cycle)
 	return str(LeagueRules.read(comp_id).get("season_start", "")).left(4)
 
 

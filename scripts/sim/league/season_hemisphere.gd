@@ -5,15 +5,18 @@ extends RefCounted
 const EUROPE := "europe"
 const SOUTH_AMERICA := "south_america"
 const NORWAY := "norway"
+const SWEDEN := "sweden"
 const AUSTRALIA := "australia"
 const KOREA := "korea"
 
-const CYCLES := [EUROPE, SOUTH_AMERICA, NORWAY, AUSTRALIA, KOREA]
+const CYCLES := [EUROPE, SOUTH_AMERICA, NORWAY, SWEDEN, AUSTRALIA, KOREA]
 const SPLIT_YEAR := [EUROPE, AUSTRALIA]
 const ROLLOVER_DAY := {AUSTRALIA: "06-15"}
 
-const CALENDAR_LEAGUES := ["ELS", "OBO"]
-const YEAR_LEAGUES := {NORWAY: CALENDAR_LEAGUES, KOREA: ["KL1", "KL2"]}
+const CALENDAR_LEAGUES := ["ELS", "OBO", "ASV", "SUP"]
+const COUNTRY_CYCLES := {"Norway": NORWAY, "Sweden": SWEDEN}
+const YEAR_LEAGUES := {NORWAY: ["ELS", "OBO"], SWEDEN: ["ASV", "SUP"],
+	KOREA: ["KL1", "KL2"]}
 const KEY_LABEL := "season_label_%s"
 
 
@@ -41,8 +44,9 @@ static func _cycle_for(competition_id: String) -> String:
 		country = LeagueTiers.country_of(competition_id)
 	if country == "South America":
 		return SOUTH_AMERICA
-	if country == "Norway":
-		return NORWAY if PLRepository.shared().competition_kind(competition_id) == "league" \
+	if COUNTRY_CYCLES.has(country):
+		var cycle := str(COUNTRY_CYCLES[country])
+		return cycle if PLRepository.shared().competition_kind(competition_id) == "league" \
 			or CALENDAR_LEAGUES.has(competition_id) else EUROPE
 	if country != "":
 		var region := LeagueRegions.region_of(country)

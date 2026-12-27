@@ -180,12 +180,35 @@ static func cap_notice(competition_id: String, home: Dictionary, away: Dictionar
 			str(away.get("name", "")), MarketKorea.foreigners(away_xi)])
 	if competition_id == MarketKorea.CUP:
 		return _korea_cup_notice(home, away, home_xi, away_xi)
+	if MarketSweden.min_pct(competition_id) >= 0:
+		return _sweden_notice(competition_id, home, away, home_xi, away_xi)
 	if not MarketJapan.applies(competition_id):
 		return ""
 	return "Foreign cap %d per matchday squad, Partner Nations exempt — %s start %d, %s start %d." % [
 		MarketJapan.cap(competition_id), str(home.get("name", "")),
 		MarketJapan.foreign_count(home_xi), str(away.get("name", "")),
 		MarketJapan.foreign_count(away_xi)]
+
+
+static func _sweden_notice(competition_id: String, home: Dictionary, away: Dictionary,
+		home_xi: Array, away_xi: Array) -> String:
+	var counts: Array = []
+	for pair in [[home, home_xi], [away, away_xi]]:
+		var team: Dictionary = pair[0]
+		var club_id := str(team.get("id", ""))
+		if not MarketSweden.applies(competition_id, club_id):
+			continue
+		var non_homegrown := MarketSweden.non_homegrown_ids(club_id)
+		var start := 0
+		for raw in pair[1]:
+			if raw is Dictionary and non_homegrown.has(str((raw as Dictionary).get("id", ""))):
+				start += 1
+		counts.append("%s start %d" % [str(team.get("name", "")), start])
+	if counts.is_empty():
+		return ""
+	return "SvFF matchday rule: at least %d%% homegrown, max %d non-homegrown — %s." % [
+		MarketSweden.min_pct(competition_id), MarketSweden.non_homegrown_cap(competition_id),
+		", ".join(PackedStringArray(counts))]
 
 
 static func korea_notice(competition_id: String, stage: String, counts: String) -> String:
