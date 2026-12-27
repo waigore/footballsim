@@ -186,7 +186,7 @@ static func filial_breaches(active_leagues: Array) -> Array:
 		var tier := str(row["competition_id"])
 		if not active_leagues.has(tier):
 			continue
-		var senior := PLRepository.shared().club(str(row["reserve_of"]))
+		var senior := PLRepository.shared().club_row(str(row["reserve_of"]))
 		if senior.is_empty():
 			continue
 		var senior_tier := str(senior.get("competition_id", ""))
