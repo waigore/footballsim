@@ -244,14 +244,14 @@ func _mouse_button(flow, event: InputEventMouseButton, p: Vector2) -> bool:
 		scroll_by(-FloorList.SCROLL_STEP)
 		return true
 	if button == MOUSE_BUTTON_LEFT and event.pressed:
-		flow._pressed = true
-		flow._dragged = false
-		flow._press = p
+		flow.pointer.pressed = true
+		flow.pointer.dragged = false
+		flow.pointer.press = p
 		return true
 	if button == MOUSE_BUTTON_LEFT:
-		var was_drag: bool = flow._dragged
-		flow._pressed = false
-		flow._dragged = false
+		var was_drag: bool = flow.pointer.dragged
+		flow.pointer.pressed = false
+		flow.pointer.dragged = false
 		if not was_drag:
 			flow.press(hit(p))
 		return true
@@ -259,10 +259,12 @@ func _mouse_button(flow, event: InputEventMouseButton, p: Vector2) -> bool:
 
 
 func _mouse_motion(flow, p: Vector2) -> bool:
-	if flow._pressed and (flow._dragged or p.distance_to(flow._press) >= CustomClubWizardFlow.DRAG_SLOP):
-		flow._dragged = true
-		scroll_by(flow._press.y - p.y)
-		flow._press = p
+	var pointer: CustomClubWizardPointer = flow.pointer
+	if pointer.pressed and (pointer.dragged or p.distance_to(pointer.press) \
+			>= CustomClubWizardPointer.DRAG_SLOP):
+		pointer.dragged = true
+		scroll_by(pointer.press.y - p.y)
+		pointer.press = p
 		return true
 	hover(p)
 	return true
