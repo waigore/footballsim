@@ -20,7 +20,20 @@ func _promote_open() -> bool:
 	return flow != null and flow.is_open()
 
 
+func _picker():
+	if screen == null:
+		return null
+	return screen.get("picker")
+
+
+func _picker_open() -> bool:
+	var picker = _picker()
+	return picker != null and picker.is_open()
+
+
 func button_at(p: Vector2) -> String:
+	if _picker_open():
+		return _picker().button_at(p)
 	if _promote_open():
 		return screen.promote.hit(p)
 	if screen.ffp_clear != null and screen.ffp_clear.is_open():
@@ -56,6 +69,10 @@ func search_open() -> bool:
 
 
 func scroll_by(delta: float, dx: float = 0.0) -> void:
+	if _picker_open():
+		_picker().scroll_by(delta)
+		screen.queue_redraw()
+		return
 	if _flow_open():
 		return
 	var band: Rect2 = WikiHeader.strip_band(screen.design_vp(), screen.touch)
@@ -111,7 +128,7 @@ func click(id: String) -> void:
 
 
 func tap(p: Vector2) -> bool:
-	if _flow_open():
+	if _flow_open() or _picker_open():
 		return false
 	if screen.body == null:
 		return false
@@ -127,6 +144,11 @@ func tap(p: Vector2) -> bool:
 
 
 func key(code: int) -> bool:
+	if _picker_open():
+		if code == KEY_ESCAPE or code == KEY_BACKSPACE:
+			_picker().close()
+			screen.queue_redraw()
+		return true
 	if _promote_open():
 		match code:
 			KEY_ENTER, KEY_KP_ENTER:
@@ -167,7 +189,7 @@ func key(code: int) -> bool:
 
 
 func shortcut(event: InputEventKey) -> bool:
-	if _flow_open():
+	if _flow_open() or _picker_open():
 		return false
 	var own := field()
 	if own == null or not own.available():
@@ -189,7 +211,7 @@ static func modifiers(event: InputEventKey) -> int:
 
 
 func text_key(code: int, unicode: int) -> bool:
-	if _flow_open():
+	if _flow_open() or _picker_open():
 		return false
 	var own := field()
 	if own == null or not own.focused or not own.field_shown():

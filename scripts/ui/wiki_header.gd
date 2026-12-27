@@ -145,6 +145,8 @@ static func paint(screen: WikiScreen) -> void:
 	view.line(Vector2(br.position.x, br.position.y - 6.0),
 		Vector2(br.position.x + br.size.x, br.position.y - 6.0), divider, 1)
 	_furniture(screen, view, vp, br, palette)
+	if screen.picker != null and screen.picker.is_open():
+		screen.picker.paint(screen, view, vp)
 	view.end()
 	if screen.search_layer != null:
 		screen.search.settle()

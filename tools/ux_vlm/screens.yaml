@@ -795,6 +795,7 @@ screens:
   - scripts/ui/wiki_registration.gd
   - scripts/ui/wiki_squad.gd
   - scripts/ui/wiki_squad_columns.gd
+  - scripts/ui/wiki_squad_picker.gd
   - scripts/ui/wiki_table_layout.gd
   - scripts/ui/wiki_finals_honours.gd
   - scripts/ui/wiki_strip_row.gd

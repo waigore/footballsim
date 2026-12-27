@@ -66,6 +66,7 @@ var chrome: WikiChromeView = null
 var ffp_clear: WikiFfpClear = null
 var promote: WikiPromote = null
 var confirm: ConfirmSheet = null
+var picker: WikiSquadPicker = null
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -115,6 +116,7 @@ func _ready() -> void:
 	add_child(promote_sheet)
 	promote = WikiPromote.new()
 	promote.bind(promote_sheet, self)
+	picker = WikiSquadPicker.new()
 
 
 func bind_season(target: LeagueSeason) -> void:

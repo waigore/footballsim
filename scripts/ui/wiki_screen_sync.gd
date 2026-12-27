@@ -58,6 +58,16 @@ func refresh() -> void:
 		mode = Prefs.load_attrs()
 	var read_mode: String = mode if mode != "" else "SIMPLIFIED"
 	screen.state.page_data = WikiModel.page(page, str(top.get("id", "")), read_mode)
+	relayout(false)
+	if screen.body != null:
+		screen.body.followed = WikiInterest.followed_set(screen.current_season())
+	if screen.chrome != null and screen.is_open():
+		WikiHeader.paint(screen)
+	screen.queue_redraw()
+	QueryMeter.end(surface)
+
+
+func relayout(keep_scroll: bool) -> void:
 	var band: Rect2 = WikiHeader.strip_band(screen.design_vp(), screen.touch)
 	screen.strip.rebuild(screen.state.page_data, screen.f_bold, band.size.x, band.size.y)
 	if screen.body != null:
@@ -65,12 +75,17 @@ func refresh() -> void:
 		screen.body.touch = screen.touch
 		screen.body.position = box.position
 		screen.body.size = box.size
-		screen.body.set_page(screen.state.page_data, WikiHeader.compact(screen))
-		screen.body.followed = WikiInterest.followed_set(screen.current_season())
-	if screen.chrome != null and screen.is_open():
-		WikiHeader.paint(screen)
+		screen.body.set_page(screen.state.page_data, WikiHeader.compact(screen), keep_scroll)
+
+
+func apply_squad_columns(state: Dictionary) -> bool:
+	var page := str(screen.current().get("page", ""))
+	if page != WikiModel.TEAM or screen.state.page_data.is_empty():
+		return false
+	WikiSquad.refresh(screen.state.page_data, state)
+	relayout(true)
 	screen.queue_redraw()
-	QueryMeter.end(surface)
+	return true
 
 
 func set_attr_view(mode: String) -> bool:
