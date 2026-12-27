@@ -766,6 +766,36 @@
    "alloy": {
     "broken": "swiss_cross_border"
    }
+  },
+  {
+   "name": "israel_cup_field",
+   "expected": [
+    "C-GEOM-05"
+   ],
+   "scope": "cup",
+   "sql": [
+    {
+     "sql": "DELETE FROM competition_member WHERE competition_id = 'ISC' AND member_kind = 'club' AND role = 'R1' AND member_id = (SELECT member_id FROM competition_member WHERE competition_id = 'ISC' AND member_kind = 'club' AND role = 'R1' ORDER BY member_id LIMIT 1);"
+    }
+   ],
+   "alloy": {
+    "broken": "israel_cup_field"
+   }
+  },
+  {
+   "name": "israel_split_cross_band",
+   "expected": [
+    "C-GEOM-12"
+   ],
+   "scope": "split",
+   "sql": [
+    {
+     "sql": "INSERT OR REPLACE INTO league_fixture (id, competition_id, matchday, kickoff, kickoff_time, home_club_id, away_club_id, status, watched, suggested, stage, leg, season_index) SELECT 'ipl-plant-cross', 'IPL', 27, '2027-01-09', '', json_extract(value, '$.top[0]'), json_extract(value, '$.bottom[0]'), 'pending', 0, 0, '', 0, 0 FROM save_meta WHERE key = 'ipl_split_lock';"
+    }
+   ],
+   "alloy": {
+    "broken": "israel_split_band"
+   }
   }
  ]
 }
