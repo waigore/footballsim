@@ -109,7 +109,7 @@ static func _final_table(competition_id: String) -> Array:
 
 
 static func _is_filial(club_id: String) -> bool:
-	return str(PLRepository.shared().club(club_id).get("reserve_of", "")) != ""
+	return PLRepository.shared().club_reserve_of(club_id) != ""
 
 
 static func _place_of(places: Array, club: String) -> int:
