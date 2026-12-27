@@ -85,7 +85,7 @@
     },
     {
       "id": "pre_match",
-      "path": "scripts/ui/pre_match_view.gd",
+      "path": "scripts/ui/pre_match_geometry.gd",
       "why": "pre-match news strip sits above the band"
     },
     {
