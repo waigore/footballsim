@@ -3,7 +3,7 @@ extends Panel
 
 
 const HUD_ROW_HINT := SettingsPrefsCard.HUD_ROW_HINT
-const EDGE := 24.0
+const EDGE := SettingsPrefsLayout.EDGE
 
 var prefs: SettingsPrefsCard = null
 
@@ -29,8 +29,8 @@ func show_values(volume: float, hud_on: bool, match_mode: String, currency: Stri
 
 func settle(viewport_h: float, wide: float) -> void:
 	custom_minimum_size = Vector2(wide, 0.0)
-	size = Vector2(wide, prefs.body_height(viewport_h, wide))
-	prefs.lay_body(viewport_h, wide)
+	size = Vector2(wide, prefs.layout.body_height(viewport_h, wide))
+	prefs.layout.lay_body(viewport_h, wide)
 	prefs.slider.settle()
 
 
