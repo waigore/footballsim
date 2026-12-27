@@ -85,6 +85,37 @@ func test_the_theme_owns_the_readability_floor() -> void:
 		"the legacy reading floor moved without the Theme")
 
 
+func test_a_text_scale_change_refreshes_the_status_bar_labels() -> void:
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+	var bar := StatusBar.new()
+	var vp := Vector2(1280.0, 720.0)
+	bar.present(true, "My Save", "2026-27", "2026-07-12", "TIP", "TIP", vp,
+		Vector4.ZERO, false)
+	var base_size := StatusBarLayout.font_size()
+	assert_eq(bar._context.get_theme_font_size("font_size"), base_size,
+		"the context started at the wrong reading size")
+	assert_eq(bar._tip.get_theme_font_size("font_size"), base_size,
+		"the tip started at the wrong reading size")
+	var base_zone: Rect2 = bar.date_zone()["rect"]
+	ChromeDensity.sync(ChromeDensity.BASE, null, 2.0)
+	var scaled_size := StatusBarLayout.font_size()
+	assert_gt(scaled_size, base_size, "the fixture did not raise the reading size")
+	assert_true(bar.present(true, "My Save", "2026-27", "2026-07-12", "TIP", "TIP", vp,
+		Vector4.ZERO, false), "a text scale change did not rebuild the bar")
+	assert_eq(bar._context.get_theme_font_size("font_size"), scaled_size,
+		"the context label kept the old font size")
+	assert_eq(bar._tip.get_theme_font_size("font_size"), scaled_size,
+		"the tip label kept the old font size")
+	assert_almost_eq(bar.size.y, StatusBarLayout.height(UiTheme.medium()), 0.01,
+		"the bar height did not follow the new text size")
+	var zone: Rect2 = bar.date_zone()["rect"]
+	assert_almost_eq(zone.size.x, StatusBarLayout.text_width(UiTheme.medium(), "12/JUL/2026")
+		+ StatusBarLayout.DATE_PAD * 2.0, 0.01, "the date area did not follow the new text size")
+	assert_gt(zone.size.x, base_zone.size.x, "the date area stayed at the old text size")
+	bar.free()
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+
+
 func test_a_missing_theme_falls_back_to_the_baked_palette() -> void:
 	UiTheme.use_path_for_tests("res://ui/themes/absent.tres")
 	assert_false(UiTheme.has_theme(), "a missing Theme still reported itself")
