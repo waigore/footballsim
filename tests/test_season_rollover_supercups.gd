@@ -8,9 +8,9 @@ var FX := TestRolloverFixtures.new(
 
 func before_all() -> void:
 	FX.setup(false)
-	FX.prebuild(true)
-	FX.prebuild(true, ["BL", "BL2", "SA", "SB"], false)
-	FX.prebuild(true, ["PL"], true)
+	FX.finished("Warm Cup", true)
+	FX.finished("Warm DFLS", true, ["BL", "BL2", "SA", "SB"], false)
+	FX.finished("Warm UEFA", true, ["PL"], true)
 
 
 func after_all() -> void:

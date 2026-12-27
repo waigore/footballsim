@@ -8,7 +8,7 @@ var FX := TestRolloverFixtures.new(
 
 func before_all() -> void:
 	FX.setup(false)
-	FX.prebuild(true, ["PL"], true)
+	FX.finished("Warm Shield", true, ["PL"], true)
 
 
 func after_all() -> void:
