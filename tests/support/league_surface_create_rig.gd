@@ -105,39 +105,8 @@ func legacy_named(name: String) -> String:
 	return copied
 
 
-func catalog_size() -> int:
-	return LeagueSaveCatalog.list().size()
-
-
-func catalog_has(name: String, target: String) -> bool:
-	return LeagueSaveCatalog.find_by_name(name).has(target)
-
-
-func catalog_count(name: String) -> int:
-	return LeagueSaveCatalog.find_by_name(name).size()
-
-
-func open_wizard(name: String) -> void:
-	screen.season = null
-	screen.pages.open_wizard()
-	screen.state.wizard["name"] = name
-	screen.refresh()
-
-
 func press_create() -> void:
 	LeagueDoors.press(screen, "create")
-
-
-func overwrite_open() -> bool:
-	return bool(screen.overwrite.is_open())
-
-
-func busy() -> bool:
-	return bool(screen.busy)
-
-
-func mode() -> String:
-	return str(screen.mode)
 
 
 func mode_wizard() -> String:
@@ -146,15 +115,3 @@ func mode_wizard() -> String:
 
 func mode_hub() -> String:
 	return str(LeagueScreen.MODE_HUB)
-
-
-func click(id: String) -> void:
-	screen.click(id)
-
-
-func resolve_busy() -> void:
-	LeagueBusy.run_to_end(screen)
-
-
-func track_screen_season() -> void:
-	opened.append(screen.season)

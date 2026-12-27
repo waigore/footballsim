@@ -33,6 +33,7 @@ func _clean() -> void:
 
 
 const SEED_PERMIT := 7713
+const SEED_PERMIT_UI := 7714
 
 
 func _fresh_permit(name: String,
@@ -244,6 +245,35 @@ func test_a_matching_association_never_fails_the_permit() -> void:
 		"an Englishman failed the English permit")
 
 
+func test_a_deal_is_never_refused_for_permit() -> void:
+	var season := _fresh_permit("Permit Deal")
+	var from := str(PLDatabase.row(
+		"SELECT id FROM club WHERE competition_id = 'PL' ORDER BY id LIMIT 1;").get("id", ""))
+	var to := str(PLDatabase.row(
+		"SELECT id FROM club WHERE competition_id = 'PL' ORDER BY id LIMIT 1 OFFSET 1;").get("id", ""))
+	var player := str(PLDatabase.row(
+		"SELECT id FROM player WHERE club_id = ? AND roster = 'senior' ORDER BY ovr LIMIT 1;",
+		[from]).get("id", ""))
+	_set_nationality(player, "Brazil")
+	PLDatabase.execute("UPDATE player SET ovr = 50, homegrown_club_id = '' WHERE id = ?;",
+		[player])
+	var wage := maxi(int(MarketDealRecords.active_contract(player).get("wage", 5000)), 5000)
+	var terms := {"fee": 5_000_000, "wage": wage, "years": 3, "agent_fee": 0,
+		"signing_bonus": 0, "sell_on": 0.0}
+	var deal := str(MarketDeals.propose(season.save, from, to, player, terms, DATE).get("deal", ""))
+	assert_true(deal != "", "the deal was not proposed")
+	var agreed := MarketDeals.agree(deal, DATE, {"allow_all_list": true})
+	assert_eq(str(agreed.get("state", "")), MarketDealRecords.AGREED,
+		"the deal did not agree: %s" % str(agreed.get("reason", "")))
+	assert_ne(str(agreed.get("reason", "")), MarketRegistration.PERMIT,
+		"the permit refused the deal at agree")
+	var done := MarketDeals.seal(deal, DATE, {"allow_all_list": true})
+	assert_eq(str(done.get("state", "")), MarketDealRecords.SIGNED,
+		"a permit refused the deal: %s" % str(done.get("reason", "")))
+	assert_ne(str(done.get("reason", "")), MarketRegistration.PERMIT,
+		"the deal failed for permit")
+
+
 func test_a_zero_cap_is_named() -> void:
 	var season := _fresh_permit("Permit Zero Cap")
 	var bundesliga := str(PLDatabase.row(
@@ -355,6 +385,39 @@ func test_the_permit_scope_is_green_and_its_plants_are_caught() -> void:
 			"the %s plant was missed: %s" % [name, str(result.get("reason", ""))])
 
 
+func _fresh_ui(name: String) -> LeagueSeasonClock:
+	var season := MarketSandbox.open_cached(name, SEED_PERMIT_UI, ["PL"], false, [], false, true)
+	assert_not_null(season, "%s was not created: %s" % [name, LeagueSaveErrors.last])
+	opened.append(season)
+	return season
+
+
+func _eng_club() -> String:
+	return str(PLDatabase.row(
+		"SELECT id FROM club WHERE competition_id = 'PL' AND stub = 0 ORDER BY id LIMIT 1;").get(
+			"id", ""))
+
+
+func _weak(club_id: String) -> String:
+	return str(PLDatabase.row(
+		"SELECT id FROM player WHERE club_id <> ? AND club_id <> '' AND age >= 21 "
+		+ "AND nationality = 'Brazil' ORDER BY ovr LIMIT 1;", [club_id]).get("id", ""))
+
+
+func _sign_under_the_bar(season: LeagueSeasonClock, club_id: String) -> String:
+	var player := _weak(club_id)
+	PLDatabase.execute("UPDATE player SET ovr = 50, club_id = ?, homegrown_club_id = '' "
+		+ "WHERE id = ?;", [club_id, player])
+	var competition_id := str(PLDatabase.row(
+		"SELECT competition_id FROM club WHERE id = ?;", [club_id]).get("competition_id", "PL"))
+	PLDatabase.execute("UPDATE player_contract SET club_id = ? WHERE player_id = ? "
+		+ "AND status = 'active';", [club_id, player])
+	MarketRegistrationGate.register(player, club_id, competition_id, "permanent", "",
+		season.save.season_index(), DATE)
+	PLDatabase.invalidate_caches()
+	return player
+
+
 func test_the_nationality_helpers_cover_every_branch() -> void:
 	assert_true(MarketNationalities.same("Netherlands", "NED"), "name and code differ")
 	assert_false(MarketNationalities.same("Netherlands", "Belgium"), "two nations read alike")
@@ -380,3 +443,69 @@ func test_the_copy_reads_every_reason_and_the_permit_lines() -> void:
 		"the preview line is wrong")
 
 
+func test_the_player_page_reads_the_permit_bar() -> void:
+	var season := _fresh_ui("Permit UI Player")
+	var club_id := _eng_club()
+	var player := _sign_under_the_bar(season, club_id)
+	var club := PLDatabase.row("SELECT id, competition_id, country FROM club WHERE id = ?;",
+		[club_id])
+	var contract := MarketDealRecords.active_contract(player)
+	assert_false(contract.is_empty(), "the signed player has no contract")
+	var blocks := WikiPlayerContract.blocks(player, "ARSENAL", str(club_id))
+	var found := false
+	for block in blocks:
+		var row: Dictionary = block
+		for item in row.get("items", []):
+			var pair: Array = item
+			if str(pair[0]) == "PERMIT":
+				found = true
+				assert_true(str(pair[1]).contains("/"), "the permit line carries no bar")
+	assert_true(found, "the player contract block carries no PERMIT line")
+
+
+func test_the_deal_inspector_previews_the_permit() -> void:
+	var season := _fresh_ui("Permit UI Deal")
+	var from := str(PLDatabase.row(
+		"SELECT id FROM club WHERE competition_id = 'PL' ORDER BY id LIMIT 1;").get("id", ""))
+	var to := str(PLDatabase.row(
+		"SELECT id FROM club WHERE competition_id = 'PL' ORDER BY id LIMIT 1 OFFSET 1;").get("id", ""))
+	var player := str(PLDatabase.row(
+		"SELECT id FROM player WHERE club_id = ? ORDER BY ovr LIMIT 1;", [from]).get("id", ""))
+	PLDatabase.execute("UPDATE player SET ovr = 50, nationality = 'Brazil' WHERE id = ?;",
+		[player])
+	var terms := {"fee": 5_000_000, "wage": 5000, "years": 3, "agent_fee": 0,
+		"signing_bonus": 0, "sell_on": 0.0}
+	var deal := str(MarketDeals.propose(season.save, from, to, player, terms, DATE).get("deal", ""))
+	assert_true(deal != "", "the deal was not proposed")
+	var fake := _fake(season, deal)
+	var view := LeagueMarketDealView.deal(fake)
+	var has_permit := false
+	for check in view.get("checks", []):
+		if str((check as Dictionary).get("name", "")) == "permit":
+			has_permit = true
+	assert_true(has_permit, "the inspector lost the permit preview")
+	var items: Array = LeagueDealSheet.new().layout(Vector2(1600, 900), view)
+	assert_true(not items.is_empty(), "the deal sheet laid out nothing")
+
+
+class FakeDealState extends RefCounted:
+	var market_menu := ""
+	var war_pick := ""
+	var war_more := false
+	var loan_pick := ""
+
+
+class FakeDeal extends RefCounted:
+	var season: LeagueSeasonClock = null
+	var deal_id := ""
+	var touch := false
+	var mode := LeagueModes.MODE_DEAL
+	var state := FakeDealState.new()
+
+	func _init(owner: LeagueSeasonClock, id: String) -> void:
+		season = owner
+		deal_id = id
+
+
+func _fake(season: LeagueSeasonClock, deal_id: String) -> FakeDeal:
+	return FakeDeal.new(season, deal_id)

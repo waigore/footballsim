@@ -33,7 +33,3 @@ static func wiki_page(page: String, id: String) -> Dictionary:
 
 static func wiki_team() -> String:
 	return WikiModel.TEAM
-
-
-static func deal_mode() -> String:
-	return LeagueModes.MODE_DEAL

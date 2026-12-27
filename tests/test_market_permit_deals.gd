@@ -103,36 +103,6 @@ func test_the_split_refusal_still_reads_as_ineligible() -> void:
 		"the refused registration reads as registered")
 
 
-func test_a_deal_is_never_refused_for_permit() -> void:
-	var season = _fresh("Permit Deal")
-	var from := str(PLDatabase.row(
-		"SELECT id FROM club WHERE competition_id = 'PL' ORDER BY id LIMIT 1;").get("id", ""))
-	var to := str(PLDatabase.row(
-		"SELECT id FROM club WHERE competition_id = 'PL' ORDER BY id LIMIT 1 OFFSET 1;").get("id", ""))
-	var player := str(PLDatabase.row(
-		"SELECT id FROM player WHERE club_id = ? AND roster = 'senior' ORDER BY ovr LIMIT 1;",
-		[from]).get("id", ""))
-	PLDatabase.execute("UPDATE player SET nationality = 'Brazil' WHERE id = ?;", [player])
-	PLDatabase.execute("UPDATE player SET ovr = 50, homegrown_club_id = '' WHERE id = ?;",
-		[player])
-	var wage := maxi(int(TestMarketPermitHelpers.active_contract(player).get("wage", 5000)), 5000)
-	var terms := {"fee": 5_000_000, "wage": wage, "years": 3, "agent_fee": 0,
-		"signing_bonus": 0, "sell_on": 0.0}
-	var deal := str(TestMarketPermitHelpers.propose(
-		season.save, from, to, player, terms, DATE).get("deal", ""))
-	assert_true(deal != "", "the deal was not proposed")
-	var agreed := TestMarketPermitHelpers.agree(deal, DATE, {"allow_all_list": true})
-	assert_eq(str(agreed.get("state", "")), TestMarketPermitHelpers.agreed_code(),
-		"the deal did not agree: %s" % str(agreed.get("reason", "")))
-	assert_ne(str(agreed.get("reason", "")), MarketRegistration.PERMIT,
-		"the permit refused the deal at agree")
-	var done := TestMarketPermitHelpers.seal(deal, DATE, {"allow_all_list": true})
-	assert_eq(str(done.get("state", "")), TestMarketPermitHelpers.signed_code(),
-		"a permit refused the deal: %s" % str(done.get("reason", "")))
-	assert_ne(str(done.get("reason", "")), MarketRegistration.PERMIT,
-		"the deal failed for permit")
-
-
 func _fresh_ui(name: String):
 	var season := MarketSandbox.open_cached(name, SEED_PERMIT_UI, ["PL"], false, [], false, true)
 	assert_not_null(season, "%s was not created: %s" % [name, LeagueSaveErrors.last])
@@ -180,50 +150,6 @@ func test_the_team_page_reads_the_permit_and_the_zero_cap() -> void:
 	assert_true(block.size() > 0, "the team page carries no blocks")
 
 
-func test_the_player_page_reads_the_permit_bar() -> void:
-	var season = _fresh_ui("Permit UI Player")
-	var club_id := _eng_club()
-	var player := _sign_under_the_bar(season, club_id)
-	var contract := TestMarketPermitHelpers.active_contract(player)
-	assert_false(contract.is_empty(), "the signed player has no contract")
-	var blocks := WikiPlayerContract.blocks(player, "ARSENAL", str(club_id))
-	var found := false
-	for block in blocks:
-		var row: Dictionary = block
-		for item in row.get("items", []):
-			var pair: Array = item
-			if str(pair[0]) == "PERMIT":
-				found = true
-				assert_true(str(pair[1]).contains("/"), "the permit line carries no bar")
-	assert_true(found, "the player contract block carries no PERMIT line")
-
-
-func test_the_deal_inspector_previews_the_permit() -> void:
-	var season = _fresh_ui("Permit UI Deal")
-	var from := str(PLDatabase.row(
-		"SELECT id FROM club WHERE competition_id = 'PL' ORDER BY id LIMIT 1;").get("id", ""))
-	var to := str(PLDatabase.row(
-		"SELECT id FROM club WHERE competition_id = 'PL' ORDER BY id LIMIT 1 OFFSET 1;").get("id", ""))
-	var player := str(PLDatabase.row(
-		"SELECT id FROM player WHERE club_id = ? ORDER BY ovr LIMIT 1;", [from]).get("id", ""))
-	PLDatabase.execute("UPDATE player SET ovr = 50, nationality = 'Brazil' WHERE id = ?;",
-		[player])
-	var terms := {"fee": 5_000_000, "wage": 5000, "years": 3, "agent_fee": 0,
-		"signing_bonus": 0, "sell_on": 0.0}
-	var deal := str(TestMarketPermitHelpers.propose(
-		season.save, from, to, player, terms, DATE).get("deal", ""))
-	assert_true(deal != "", "the deal was not proposed")
-	var fake := _fake(season, deal)
-	var view := LeagueMarketDealView.deal(fake)
-	var has_permit := false
-	for check in view.get("checks", []):
-		if str((check as Dictionary).get("name", "")) == "permit":
-			has_permit = true
-	assert_true(has_permit, "the inspector lost the permit preview")
-	var items: Array = LeagueDealSheet.new().layout(Vector2(1600, 900), view)
-	assert_true(not items.is_empty(), "the deal sheet laid out nothing")
-
-
 func test_the_zero_cap_block_names_its_words() -> void:
 	var season := MarketSandbox.open_cached("Permit UI Cap", SEED, ["PL", "BL"], false, [], false,
 		true)
@@ -245,26 +171,3 @@ func test_the_zero_cap_block_names_its_words() -> void:
 			if str(pair[1]).contains("CAP OF ZERO"):
 				words = true
 	assert_true(words, "the zero cap printed no words")
-
-
-class FakeDealState extends RefCounted:
-	var market_menu := ""
-	var war_pick := ""
-	var war_more := false
-	var loan_pick := ""
-
-
-class FakeDeal extends RefCounted:
-	var season = null
-	var deal_id := ""
-	var touch := false
-	var mode := TestMarketPermitHelpers.deal_mode()
-	var state := FakeDealState.new()
-
-	func _init(owner, id: String) -> void:
-		season = owner
-		deal_id = id
-
-
-func _fake(season, deal_id: String) -> FakeDeal:
-	return FakeDeal.new(season, deal_id)
