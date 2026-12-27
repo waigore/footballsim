@@ -132,6 +132,8 @@ screens:
   - scripts/ui/custom_club_steps.gd
   - scripts/ui/custom_wizard_rows.gd
   - scripts/ui/manager_profile_copy.gd
+  - scripts/ui/style_profile_copy.gd
+  - scripts/ui/style_profile_live.gd
   - scripts/ui/custom_club_squad_rows.gd
   - scripts/ui/custom_club_squad_table.gd
   - scripts/ui/custom_club_squad_row.gd
