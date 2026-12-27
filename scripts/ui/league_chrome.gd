@@ -49,6 +49,8 @@ static func zone_color(band: String) -> Color:
 		return Color(0.86, 0.50, 0.36)
 	if band == "relegation":
 		return UiChrome.C_DANGER
+	if band == "ineligible":
+		return Color(0.72, 0.58, 0.86)
 	if band == LeagueFinalsRules.BYE:
 		return UiChrome.C_GOLD
 	if band == LeagueFinalsRules.ZONE:

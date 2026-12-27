@@ -162,7 +162,7 @@ func _row_at(row: Dictionary, rect: Rect2, item: Dictionary) -> void:
 	var fill: Color = UiTheme.color(&"panel_light") if focused else UiTheme.color(&"panel")
 	panel.add_theme_stylebox_override("panel", BoardPool.plate(fill, ROW_RADIUS, edge))
 	var band: ColorRect = row["band"]
-	var colour := LeagueChrome.zone_color(str(entry.get("band", "")))
+	var colour := LeagueChrome.zone_color(str(entry.get("table_zone", entry.get("band", ""))))
 	band.color = colour
 	band.position = Vector2(0.0, 3.0)
 	band.size = Vector2(BAND_W, maxf(rect.size.y - 6.0, 0.0))
@@ -191,7 +191,10 @@ func _row_at(row: Dictionary, rect: Rect2, item: Dictionary) -> void:
 	WikiText.right(row["dest"] as Label, str(entry.get("destination", "")),
 		rect.size.x - INSET, top_base)
 	WikiText.fill_color(row["dest"] as Label, colour)
-	WikiText.fill(row["why"] as Label, str(entry.get("reason", "")),
+	var why := str(entry.get("reason", ""))
+	if bool(entry.get("passed_down", false)) and why != "":
+		why += " (PASS-DOWN)"
+	WikiText.fill(row["why"] as Label, why,
 		Vector2(CLUB_X, low_base), maxf(rect.size.x - CLUB_X - 96.0, 40.0))
 	var tag := "PROVISIONAL" if bool(entry.get("provisional", false)) else ""
 	if int(entry.get("position", 0)) == 0:

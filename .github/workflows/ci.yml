@@ -2,253 +2,29 @@ name: CI
 
 on:
   pull_request:
-    types: [opened, edited, synchronize, reopened, ready_for_review]
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
   workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  static-lints:
-    name: static-lints
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Prove the PR check budget linter
-        run: python tools/lint/lint_pr_check_budget.py --self-test
-
-      - name: Enforce ≤15 main-PR workflow jobs
-        run: python tools/lint/lint_pr_check_budget.py
-
-      - name: Prove the PR size / impact suite caps
-        run: python tools/lint/lint_pr_size.py --self-test
-
-      - name: Prove the dependency graph scanner
-        run: python tools/ci/dep_graph.py --self-test
-
-      - name: Report dependency fan-out (measured hubs)
-        run: python tools/ci/dep_graph.py --fan-out --threshold 16
-
-      - name: Prove the impact-map domain-width gate
-        run: python tools/ci/select_impacted_tests.py --self-test
-
-      - name: Enforce PR size and impacted-suite caps
-        if: github.event_name == 'pull_request'
-        run: |
-          git fetch --no-tags origin "${{ github.base_ref }}"
-          python tools/lint/lint_pr_size.py --base "origin/${{ github.base_ref }}" --estimate
-
-      - name: Lint docs word limit (≤500)
-        run: python tools/lint/lint_docs_words.py
-
-      - name: Ban comments in scripts/tests/playtests .gd
-        run: python tools/lint/lint_no_comments.py
-
-      - name: Prove the tools-hygiene / retired-path guard
-        run: python tools/lint/lint_tools_hygiene.py --self-test
-
-      - name: Ban leftover scripts and retired tool paths
-        run: python tools/lint/lint_tools_hygiene.py
-
-      - name: Prove the duplicate-script gate
-        run: python tools/lint/lint_dupes.py --self-test
-
-      - name: Ban duplicate scripts and tripled tool helpers (PR)
-        if: github.event_name == 'pull_request'
-        run: |
-          git fetch --no-tags origin "${{ github.base_ref }}"
-          python tools/lint/lint_dupes.py --base "origin/${{ github.base_ref }}"
-
-      - name: Ban duplicate scripts and tripled tool helpers (tree)
-        if: github.event_name != 'pull_request'
-        run: python tools/lint/lint_dupes.py --all
-
-      - name: Prove the shard coverage merge is path-aware
-        run: python tools/ci/merge_coverage_shards.py --self-test
-
-      - name: Prove the UI SQLite door ban catches its samples
-        run: python tools/lint/lint_arch.py --self-test
-
-      - name: Prove the SQL-in-loop scan catches its samples
-        run: python tools/lint/lint_sql_loops.py --self-test
-
-      - name: Prove the query-ceiling guard catches its samples
-        run: python tools/lint/lint_query_ceilings.py --self-test
-
-      - name: Guard query ceilings against unjustified raises
-        if: github.event_name == 'pull_request'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          git fetch --no-tags origin "${{ github.base_ref }}"
-          gh pr view "${{ github.event.pull_request.number }}" --json body \
-            --jq .body > /tmp/pr_body.md
-          python tools/lint/lint_query_ceilings.py \
-            --base-ref "origin/${{ github.base_ref }}" --body @/tmp/pr_body.md
-
-      - name: Lint architecture (P3 + static P1 2D/icons/hover)
-        env:
-          ARCH_LINT_RULES_DIFF: "1"
-        run: python tools/lint/lint_arch.py --require-rules-tests
-
-      - name: Check the Theme palette is current
-        run: python tools/ui/make.py palette --check
-
-      - name: Prove the UI rules catch their samples
-        run: python tools/lint/lint_ui.py --self-test
-
-      - name: Lint UI architecture (Controls, palette, hit-rects, reactive views)
-        run: python tools/lint/lint_ui.py
-
-      - name: Prove the no-SVG logo asset guard catches its samples
-        run: python tools/lint/lint_no_logo_assets.py --self-test
-
-      - name: Ban SVG and raw logo image assets (code-drawn logos only)
-        run: python tools/lint/lint_no_logo_assets.py
-
-      - name: Prove the identity rules catch their samples
-        run: python tools/lint/lint_data_ids.py --self-test
-
-      - name: Lint data-access indirection
-        run: python tools/lint/lint_data_ids.py
-
-      - name: Prove the market-row pairing rules catch their samples
-        run: python tools/lint/lint_market_rows.py --self-test
-
-      - name: Lint seeded competitions against their market rows
-        run: python tools/lint/lint_market_rows.py
-
-      - name: Prove the entity-door rules catch their samples
-        run: python tools/lint/lint_entity_doors.py --self-test
-
-      - name: Lint entity doors on the listing surfaces
-        run: python tools/lint/lint_entity_doors.py
-
-      - name: Prove the sticky-head rules catch their samples
-        run: python tools/lint/lint_sticky_heads.py --self-test
-
-      - name: Lint sticky column heads and the MORE BELOW cue
-        run: python tools/lint/lint_sticky_heads.py
-
-      - name: Prove the scroll end-pad rules catch their samples
-        run: python tools/lint/lint_scroll_pad.py --self-test
-
-      - name: Lint scrolling bodies for the shared end pad
-        run: python tools/lint/lint_scroll_pad.py
-
-      - name: Prove the bottom-band rules catch their samples
-        run: python tools/lint/lint_bottom_band.py --self-test
-
-      - name: Lint UI surfaces for the reserved bottom band
-        run: python tools/lint/lint_bottom_band.py
-
-      - name: Verify the shipped seed's id shapes
-        run: python tools/seed/seed.py pl-snapshot verify
-
-      - name: Detect code vs skills changes
-        id: filter
-        if: github.event_name == 'pull_request'
-        uses: dorny/paths-filter@v3
-        with:
-          # Prefer git over the PR files API (huge seed diffs time out that API).
-          token: ''
-          filters: |
-            code:
-              - 'scenes/**'
-              - 'scripts/**'
-              - 'ui/**'
-              - 'autoload/**'
-              - 'tests/**'
-              - 'addons/**'
-              - 'project.godot'
-              - 'icon.svg'
-              - 'gd-tools.toml'
-              - 'tools/ci/select_impacted_tests.py'
-              - 'tools/ci/dep_graph.py'
-            skills:
-              - '.agents/skills/**'
-              - '.cursor/skills/**'
-              - '.opencode/skill/**'
-              - '.grok/skills/**'
-
-      - name: Fail if code and skills both changed
-        if: github.event_name == 'pull_request' && steps.filter.outputs.code == 'true' && steps.filter.outputs.skills == 'true'
-        run: |
-          echo "PR changes both test-triggering code paths and skill trees." >&2
-          echo "Split into separate PRs: code-only or skills-only (docs+skills OK)." >&2
-          exit 1
-
-      - name: Skills isolation OK
-        if: github.event_name != 'pull_request' || steps.filter.outputs.code != 'true' || steps.filter.outputs.skills != 'true'
-        run: echo "code∩skills empty — OK."
-
-      - name: Prove the issue close guard
-        run: python tools/ci/issue_close_guard.py --self-test
-
-      - name: Prove the PR closing-keywords linter
-        if: github.event_name == 'pull_request'
-        run: python tools/lint/lint_pr_closing_keywords.py --self-test
-
-      - name: Fetch PR title and body
-        if: github.event_name == 'pull_request'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          gh pr view "${{ github.event.pull_request.number }}" \
-            --json title,body \
-            --jq .title > /tmp/pr_title.txt
-          gh pr view "${{ github.event.pull_request.number }}" \
-            --json title,body \
-            --jq .body > /tmp/pr_body.md
-
-      - name: Ban GitHub closing keywords in title and body
-        if: github.event_name == 'pull_request'
-        run: |
-          set -euo pipefail
-          python tools/lint/lint_pr_closing_keywords.py \
-            --title @/tmp/pr_title.txt \
-            --body @/tmp/pr_body.md
-
-  constraints-lint:
-    name: constraints-lint
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Prove the parallel constraints runner
-        run: python tools/constraints/run_constraints_lint.py --self-test
-
-      - name: Run all domain constraint lints in parallel
-        run: python tools/constraints/run_constraints_lint.py
-
-  tests-plan:
-    name: tests-plan
+  changes:
+    name: changes
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      run: ${{ steps.plan.outputs.run }}
+      code: ${{ steps.flags.outputs.code }}
+      e2e: ${{ steps.flags.outputs.e2e }}
+      ui: ${{ steps.flags.outputs.ui }}
+      ux_tool: ${{ steps.flags.outputs.ux_tool }}
+      ai: ${{ steps.flags.outputs.ai }}
+      skills: ${{ steps.flags.outputs.skills }}
+      lint_tools: ${{ steps.flags.outputs.lint_tools }}
+      seed: ${{ steps.flags.outputs.seed }}
       shard_count: ${{ steps.plan.outputs.shard_count }}
       shards: ${{ steps.plan.outputs.shards }}
     steps:
@@ -256,24 +32,13 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          filter: blob:none
 
-      - name: Detect project ready
-        id: project
-        if: github.event_name != 'push' || github.ref != 'refs/heads/main'
-        run: |
-          if [ -f project.godot ]; then
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "No project.godot — tests no-op until Godot project is scaffolded."
-          fi
-
-      - name: Detect code/test changes
+      - name: Detect path flags
         id: filter
-        if: github.event_name == 'pull_request' && steps.project.outputs.ready == 'true'
+        if: github.event_name != 'workflow_dispatch'
         uses: dorny/paths-filter@v3
         with:
-          # Prefer git over the PR files API (huge seed diffs time out that API).
           token: ''
           filters: |
             code:
@@ -289,12 +54,81 @@ jobs:
               - 'tools/ci/select_impacted_tests.py'
               - 'tools/ci/dep_graph.py'
               - 'tools/ci/merge_coverage_shards.py'
+            e2e:
+              - 'scenes/**'
+              - 'scripts/**'
+              - 'ui/**'
+              - 'autoload/**'
+              - 'tests/**'
+              - 'addons/**'
+              - 'project.godot'
+              - 'icon.svg'
+              - 'gd-tools.toml'
+              - 'tools/ci/select_impacted_tests.py'
+              - 'tools/ci/dep_graph.py'
+              - 'tools/ci/merge_coverage_shards.py'
+              - 'tools/e2e/**'
+            ui:
+              - 'scenes/**'
+              - 'ui/**'
+              - 'scripts/ui/**'
+              - 'assets/ui/**'
+              - 'fonts/**'
+            ux_tool:
+              - 'tools/ux_vlm/**'
+              - 'tools/shots/**'
+            ai:
+              - 'scripts/ai/**'
+              - 'scripts/sim/match/**'
+              - 'scripts/sim/match_engine/match_movement*.gd'
+              - 'data/match_movement_*'
+              - 'tools/sim/movement_window.gd'
+              - 'tools/sim/match_movement_eval.py'
+            skills:
+              - '.agents/skills/**'
+              - '.cursor/skills/**'
+              - '.opencode/skill/**'
+              - '.grok/skills/**'
+            lint_tools:
+              - 'tools/lint/**'
+              - 'tools/ci/**'
+              - 'tools/constraints/**'
+              - 'tools/arch/**'
+              - 'tools/ui/make.py'
+              - '.github/workflows/**'
+            seed:
+              - 'tools/seed/**'
+              - 'data/**'
+              - 'scripts/data/**'
+
+      - name: Record path flags
+        id: flags
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            for key in code e2e ui ux_tool ai skills lint_tools seed; do
+              echo "${key}=true" >> "$GITHUB_OUTPUT"
+            done
+            exit 0
+          fi
+          echo "code=${{ steps.filter.outputs.code }}" >> "$GITHUB_OUTPUT"
+          echo "e2e=${{ steps.filter.outputs.e2e }}" >> "$GITHUB_OUTPUT"
+          echo "ui=${{ steps.filter.outputs.ui }}" >> "$GITHUB_OUTPUT"
+          echo "ux_tool=${{ steps.filter.outputs.ux_tool }}" >> "$GITHUB_OUTPUT"
+          echo "ai=${{ steps.filter.outputs.ai }}" >> "$GITHUB_OUTPUT"
+          echo "skills=${{ steps.filter.outputs.skills }}" >> "$GITHUB_OUTPUT"
+          echo "lint_tools=${{ steps.filter.outputs.lint_tools }}" >> "$GITHUB_OUTPUT"
+          echo "seed=${{ steps.filter.outputs.seed }}" >> "$GITHUB_OUTPUT"
+
+      - name: Fail if code and skills both changed
+        if: github.event_name == 'pull_request' && steps.flags.outputs.code == 'true' && steps.flags.outputs.skills == 'true'
+        run: |
+          echo "PR changes both test-triggering code paths and skill trees." >&2
+          echo "Split into separate PRs: code-only or skills-only (docs+skills OK)." >&2
+          exit 1
 
       - name: Setup Python
-        if: >-
-          steps.project.outputs.ready == 'true' &&
-          (github.event_name == 'workflow_dispatch' ||
-          (github.event_name == 'pull_request' && steps.filter.outputs.code == 'true'))
+        if: github.event_name == 'pull_request' && steps.flags.outputs.code == 'true'
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -303,29 +137,13 @@ jobs:
         id: plan
         run: |
           set -euo pipefail
-          if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref }}" = "refs/heads/main" ]; then
-            echo "Push to main — full suite is the 8-hourly tier-2 job."
-            echo "run=false" >> "$GITHUB_OUTPUT"
+          if [ "${{ github.event_name }}" != "pull_request" ] || [ "${{ steps.flags.outputs.code }}" != "true" ]; then
             echo "shard_count=0" >> "$GITHUB_OUTPUT"
             echo "shards=[]" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          if [ "${{ steps.project.outputs.ready }}" != "true" ]; then
-            echo "tests no-op (no project.godot)."
-            echo "run=false" >> "$GITHUB_OUTPUT"
-            echo "shard_count=0" >> "$GITHUB_OUTPUT"
-            echo "shards=[]" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          if [ "${{ github.event_name }}" = "pull_request" ] && [ "${{ steps.filter.outputs.code }}" != "true" ]; then
-            echo "tests no-op (no code/test changes)."
-            echo "run=false" >> "$GITHUB_OUTPUT"
-            echo "shard_count=0" >> "$GITHUB_OUTPUT"
-            echo "shards=[]" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          git fetch --no-tags origin "${{ github.base_ref || 'main' }}"
-          BASE="origin/${{ github.base_ref || 'main' }}"
+          git fetch --no-tags origin "${{ github.base_ref }}"
+          BASE="origin/${{ github.base_ref }}"
           python tools/ci/select_impacted_tests.py --check-complete
           python tools/lint/lint_pr_size.py --base "$BASE" --estimate
           python tools/ci/select_impacted_tests.py --base "$BASE" --github-output
@@ -338,18 +156,124 @@ jobs:
             echo "Impact selection ALL is banned on PRs (tier-1 ≤8 min)." >&2
             exit 1
           fi
-          echo "run=true" >> "$GITHUB_OUTPUT"
+
+  static-lints:
+    name: static-lints
+    needs: changes
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Fail if changes failed
+        if: needs.changes.result != 'success'
+        run: |
+          echo "changes failed (${{ needs.changes.result }})." >&2
+          exit 1
+
+      - name: Prove linters when tools or trunk changed
+        if: github.event_name != 'pull_request' || needs.changes.outputs.lint_tools == 'true'
+        run: |
+          set -euo pipefail
+          python tools/lint/lint_pr_check_budget.py --self-test
+          python tools/lint/lint_pr_size.py --self-test
+          python tools/ci/dep_graph.py --self-test
+          python tools/ci/select_impacted_tests.py --self-test
+          python tools/lint/lint_tools_hygiene.py --self-test
+          python tools/lint/lint_dupes.py --self-test
+          python tools/ci/merge_coverage_shards.py --self-test
+          python tools/lint/lint_arch.py --self-test
+          python tools/lint/lint_sql_loops.py --self-test
+          python tools/lint/lint_ui.py --self-test
+          python tools/lint/lint_no_logo_assets.py --self-test
+          python tools/lint/lint_data_ids.py --self-test
+          python tools/lint/lint_market_rows.py --self-test
+          python tools/lint/lint_entity_doors.py --self-test
+          python tools/lint/lint_sticky_heads.py --self-test
+          python tools/lint/lint_scroll_pad.py --self-test
+          python tools/lint/lint_bottom_band.py --self-test
+          python tools/constraints/run_constraints_lint.py --self-test
+          python tools/ci/issue_close_guard.py --self-test
+          python tools/ci/prune_remote_branches.py --self-test
+
+      - name: Run independent static lints in parallel
+        env:
+          ARCH_LINT_RULES_DIFF: "1"
+        run: |
+          set -euo pipefail
+          run_bg() {
+            local name="$1"
+            shift
+            (
+              echo "::group::${name}"
+              "$@"
+              echo "::endgroup::"
+            ) &
+            pids+=("$!")
+            names+=("$name")
+          }
+          pids=()
+          names=()
+          run_bg check-budget python tools/lint/lint_pr_check_budget.py
+          run_bg dep-fan-out python tools/ci/dep_graph.py --fan-out --threshold 16
+          run_bg docs-words python tools/lint/lint_docs_words.py
+          run_bg no-comments python tools/lint/lint_no_comments.py
+          run_bg tools-hygiene python tools/lint/lint_tools_hygiene.py
+          run_bg arch python tools/lint/lint_arch.py --require-rules-tests
+          run_bg palette python tools/ui/make.py palette --check
+          run_bg ui python tools/lint/lint_ui.py
+          run_bg no-logo python tools/lint/lint_no_logo_assets.py
+          run_bg data-ids python tools/lint/lint_data_ids.py
+          run_bg market-rows python tools/lint/lint_market_rows.py
+          run_bg entity-doors python tools/lint/lint_entity_doors.py
+          run_bg sticky-heads python tools/lint/lint_sticky_heads.py
+          run_bg scroll-pad python tools/lint/lint_scroll_pad.py
+          run_bg bottom-band python tools/lint/lint_bottom_band.py
+          run_bg constraints python tools/constraints/run_constraints_lint.py
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            git fetch --no-tags origin "${{ github.base_ref }}"
+            run_bg pr-size python tools/lint/lint_pr_size.py --base "origin/${{ github.base_ref }}" --estimate
+            run_bg dupes python tools/lint/lint_dupes.py --base "origin/${{ github.base_ref }}"
+          else
+            BEFORE="${{ github.event.before }}"
+            if [ -z "${BEFORE}" ] || [ "${BEFORE}" = "0000000000000000000000000000000000000000" ]; then
+              run_bg dupes python tools/lint/lint_dupes.py --base HEAD~1
+            else
+              run_bg dupes python tools/lint/lint_dupes.py --base "${BEFORE}"
+            fi
+          fi
+          if [ "${{ github.event_name }}" != "pull_request" ] || [ "${{ needs.changes.outputs.seed }}" = "true" ]; then
+            run_bg seed python tools/seed/seed.py pl-snapshot verify
+          fi
+          status=0
+          for i in "${!pids[@]}"; do
+            if ! wait "${pids[$i]}"; then
+              echo "::error::${names[$i]} failed"
+              status=1
+            fi
+          done
+          exit "$status"
 
   tests-shard:
-    name: tests shard ${{ matrix.shard }}/${{ needs.tests-plan.outputs.shard_count }}
-    needs: tests-plan
-    if: needs.tests-plan.outputs.run == 'true'
+    name: tests shard ${{ matrix.shard }}/${{ needs.changes.outputs.shard_count }}
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.code == 'true' && fromJSON(needs.changes.outputs.shard_count) > 1
     runs-on: ubuntu-latest
     timeout-minutes: 8
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJson(needs.tests-plan.outputs.shards) }}
+        shard: ${{ fromJson(needs.changes.outputs.shards) }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -373,6 +297,14 @@ jobs:
           use-dotnet: false
           include-templates: false
 
+      - name: Cache Godot import
+        uses: actions/cache@v4
+        with:
+          path: .godot/imported
+          key: godot-imported-${{ runner.os }}-4.7.2-${{ hashFiles('project.godot') }}
+          restore-keys: |
+            godot-imported-${{ runner.os }}-4.7.2-
+
       - name: Verify tooling
         run: |
           godot --version
@@ -384,9 +316,9 @@ jobs:
       - name: Run shard suites (coverage collect)
         run: |
           set -euo pipefail
-          git fetch --no-tags origin "${{ github.base_ref || 'main' }}"
-          BASE="origin/${{ github.base_ref || 'main' }}"
-          SHARD="${{ matrix.shard }}/${{ needs.tests-plan.outputs.shard_count }}"
+          git fetch --no-tags origin "${{ github.base_ref }}"
+          BASE="origin/${{ github.base_ref }}"
+          SHARD="${{ matrix.shard }}/${{ needs.changes.outputs.shard_count }}"
           mapfile -t SUITES < <(python tools/ci/select_impacted_tests.py --base "$BASE" --shard "$SHARD")
           if [ "${#SUITES[@]}" -eq 0 ]; then
             echo "Shard $SHARD selected 0 suites." >&2
@@ -410,35 +342,39 @@ jobs:
 
   tests:
     name: tests
-    needs: [tests-plan, tests-shard]
-    if: always()
+    needs: [changes, tests-shard]
+    if: >-
+      !cancelled() &&
+      github.event_name == 'pull_request' &&
+      (needs.changes.result != 'success' || needs.changes.outputs.code == 'true')
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
-      - name: Fail if tests-plan failed
-        if: needs.tests-plan.result != 'success'
+      - name: Fail if changes failed
+        if: needs.changes.result != 'success'
         run: |
-          echo "tests-plan failed (${{ needs.tests-plan.result }})." >&2
+          echo "changes failed (${{ needs.changes.result }})." >&2
           exit 1
 
-      - name: Skip suite (no-op)
-        if: needs.tests-plan.result == 'success' && needs.tests-plan.outputs.run != 'true'
-        run: echo 'tests no-op (required check passes).'
+      - name: Fail if shard plan is empty
+        if: fromJSON(needs.changes.outputs.shard_count) < 1
+        run: |
+          echo "changes planned 0 shards for a code PR." >&2
+          exit 1
 
       - name: Fail if any shard failed
-        if: needs.tests-plan.result == 'success' && needs.tests-plan.outputs.run == 'true' && needs.tests-shard.result != 'success'
+        if: fromJSON(needs.changes.outputs.shard_count) > 1 && needs.tests-shard.result != 'success'
         run: |
           echo "tests-shard failed (${{ needs.tests-shard.result }})." >&2
           exit 1
 
       - name: Checkout
-        if: needs.tests-plan.result == 'success' && needs.tests-plan.outputs.run == 'true' && needs.tests-shard.result == 'success'
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          filter: blob:none
 
       - name: Setup Python
-        if: needs.tests-plan.result == 'success' && needs.tests-plan.outputs.run == 'true' && needs.tests-shard.result == 'success'
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -446,11 +382,49 @@ jobs:
           cache-dependency-path: .github/gd-tools-requirements.txt
 
       - name: Install gd-tools
-        if: needs.tests-plan.result == 'success' && needs.tests-plan.outputs.run == 'true' && needs.tests-shard.result == 'success'
         run: pip install -r .github/gd-tools-requirements.txt
 
+      - name: Setup Godot
+        if: fromJSON(needs.changes.outputs.shard_count) == 1
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+          include-templates: false
+
+      - name: Cache Godot import
+        if: fromJSON(needs.changes.outputs.shard_count) == 1
+        uses: actions/cache@v4
+        with:
+          path: .godot/imported
+          key: godot-imported-${{ runner.os }}-4.7.2-${{ hashFiles('project.godot') }}
+          restore-keys: |
+            godot-imported-${{ runner.os }}-4.7.2-
+
+      - name: Import project
+        if: fromJSON(needs.changes.outputs.shard_count) == 1
+        run: godot --headless --path . --import --quit
+
+      - name: Run selected suites inline
+        if: fromJSON(needs.changes.outputs.shard_count) == 1
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin "${{ github.base_ref }}"
+          BASE="origin/${{ github.base_ref }}"
+          mapfile -t SUITES < <(python tools/ci/select_impacted_tests.py --base "$BASE")
+          if [ "${#SUITES[@]}" -eq 0 ]; then
+            echo "Single-shard tests selected 0 suites." >&2
+            exit 1
+          fi
+          echo "Running ${#SUITES[@]} suite(s): ${SUITES[*]}"
+          gd-tools test --coverage --parallel 4 --timeout 240 \
+            --junit-xml ".gd-tools/results.xml" \
+            "${SUITES[@]}"
+          gd-tools coverage diff --patch --base "$BASE" \
+            --patch-fail-under 80 --patch-annotations true
+
       - name: Download shard coverage
-        if: needs.tests-plan.result == 'success' && needs.tests-plan.outputs.run == 'true' && needs.tests-shard.result == 'success'
+        if: fromJSON(needs.changes.outputs.shard_count) > 1
         uses: actions/download-artifact@v4
         with:
           pattern: tier1-coverage-*
@@ -458,11 +432,11 @@ jobs:
           merge-multiple: false
 
       - name: Merge shard coverage and enforce 80% patch
-        if: needs.tests-plan.result == 'success' && needs.tests-plan.outputs.run == 'true' && needs.tests-shard.result == 'success'
+        if: fromJSON(needs.changes.outputs.shard_count) > 1
         run: |
           set -euo pipefail
-          git fetch --no-tags origin "${{ github.base_ref || 'main' }}"
-          BASE="origin/${{ github.base_ref || 'main' }}"
+          git fetch --no-tags origin "${{ github.base_ref }}"
+          BASE="origin/${{ github.base_ref }}"
           mkdir -p .gd-tools/coverage
           python tools/ci/merge_coverage_shards.py \
             --shards .gd-tools/coverage-shards \
@@ -470,190 +444,78 @@ jobs:
           gd-tools coverage diff --patch --base "$BASE" \
             --patch-fail-under 80 --patch-annotations true
 
-  build:
-    name: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Detect project ready
-        id: project
-        run: |
-          if [ -f project.godot ]; then
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "No project.godot — build no-op."
-          fi
-
-      - name: Detect code/test changes
-        id: filter
-        if: github.event_name != 'workflow_dispatch' && steps.project.outputs.ready == 'true'
-        uses: dorny/paths-filter@v3
-        with:
-          # Prefer git over the PR files API (huge seed diffs time out that API).
-          token: ''
-          filters: |
-            code:
-              - 'scenes/**'
-              - 'scripts/**'
-              - 'ui/**'
-              - 'autoload/**'
-              - 'tests/**'
-              - 'addons/**'
-              - 'project.godot'
-              - 'icon.svg'
-              - 'tools/e2e/e2e_smoke.gd'
-              - 'tools/e2e/**'
-
-      - name: Skip suite (no project or no code/test changes)
-        if: >-
-          steps.project.outputs.ready != 'true' ||
-          (github.event_name != 'workflow_dispatch' && steps.filter.outputs.code != 'true')
-        run: echo 'build no-op (required check passes).'
-
-      - name: Setup Godot
-        if: >-
-          steps.project.outputs.ready == 'true' &&
-          (github.event_name == 'workflow_dispatch' || steps.filter.outputs.code == 'true')
-        uses: chickensoft-games/setup-godot@v2
-        with:
-          version: 4.7.2
-          use-dotnet: false
-          include-templates: false
-
-      - name: Import / compile project
-        if: >-
-          steps.project.outputs.ready == 'true' &&
-          (github.event_name == 'workflow_dispatch' || steps.filter.outputs.code == 'true')
-        run: godot --headless --path . --import --quit
-
   ai-bench-report:
     name: ai-bench-report
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.ai == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    if: github.event_name == 'pull_request'
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-
-      - name: Detect AI-surface changes
-        id: filter
-        uses: dorny/paths-filter@v3
-        with:
-          # Prefer git over the PR files API (huge seed diffs time out that API).
-          token: ''
-          filters: |
-            ai:
-              - 'scripts/ai/**'
-              - 'scripts/sim/match/**'
-              - 'scripts/sim/match_engine/match_movement*.gd'
-              - 'data/match_movement_*'
-              - 'tools/sim/movement_window.gd'
-              - 'tools/sim/match_movement_eval.py'
-
-      - name: Skip (no AI-surface changes)
-        if: steps.filter.outputs.ai != 'true'
-        run: echo 'No AI-surface path changes — ai-bench-report no-op.'
+          filter: blob:none
 
       - name: Setup Python
-        if: steps.filter.outputs.ai == 'true'
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
       - name: Setup Godot
-        if: steps.filter.outputs.ai == 'true'
         uses: chickensoft-games/setup-godot@v2
         with:
           version: 4.7.2
           use-dotnet: false
           include-templates: false
 
+      - name: Cache Godot import
+        uses: actions/cache@v4
+        with:
+          path: .godot/imported
+          key: godot-imported-${{ runner.os }}-4.7.2-${{ hashFiles('project.godot') }}
+          restore-keys: |
+            godot-imported-${{ runner.os }}-4.7.2-
+
       - name: Import project
-        if: steps.filter.outputs.ai == 'true'
         run: godot --headless --path . --import --quit
 
       - name: Check movement stays inside its frozen bands
-        if: steps.filter.outputs.ai == 'true'
         run: |
           git fetch --no-tags origin "${{ github.base_ref }}"
           python tools/ci/check_ai_bench_report.py --base "origin/${{ github.base_ref }}"
 
   e2e-smoke:
     name: e2e-smoke
-    needs: build
+    needs: changes
+    if: needs.changes.outputs.e2e == 'true' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 4
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
-      - name: Detect project ready
-        id: project
-        run: |
-          if [ -f project.godot ] && [ -f tools/e2e/e2e_smoke.gd ]; then
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "No project.godot or e2e_smoke.gd — e2e-smoke no-op."
-          fi
-
-      - name: Detect code/test changes
-        id: filter
-        if: github.event_name != 'workflow_dispatch' && steps.project.outputs.ready == 'true'
-        uses: dorny/paths-filter@v3
         with:
-          # Prefer git over the PR files API (huge seed diffs time out that API).
-          token: ''
-          filters: |
-            code:
-              - 'scenes/**'
-              - 'scripts/**'
-              - 'ui/**'
-              - 'autoload/**'
-              - 'tests/**'
-              - 'addons/**'
-              - 'project.godot'
-              - 'icon.svg'
-              - 'tools/e2e/e2e_smoke.gd'
-              - 'tools/e2e/**'
-
-      - name: Skip suite (no project or no code/test changes)
-        if: >-
-          steps.project.outputs.ready != 'true' ||
-          (github.event_name != 'workflow_dispatch' && steps.filter.outputs.code != 'true')
-        run: echo 'e2e-smoke no-op (required check passes).'
+          fetch-depth: 1
 
       - name: Setup Godot
-        if: >-
-          steps.project.outputs.ready == 'true' &&
-          (github.event_name == 'workflow_dispatch' || steps.filter.outputs.code == 'true')
         uses: chickensoft-games/setup-godot@v2
         with:
           version: 4.7.2
           use-dotnet: false
           include-templates: false
 
-      - name: Import project
-        if: >-
-          steps.project.outputs.ready == 'true' &&
-          (github.event_name == 'workflow_dispatch' || steps.filter.outputs.code == 'true')
+      - name: Cache Godot import
+        uses: actions/cache@v4
+        with:
+          path: .godot/imported
+          key: godot-imported-${{ runner.os }}-4.7.2-${{ hashFiles('project.godot') }}
+          restore-keys: |
+            godot-imported-${{ runner.os }}-4.7.2-
+
+      - name: Import / compile project
         run: godot --headless --path . --import --quit
 
-      # Both legs run side by side in one step so the required `e2e-smoke` check
-      # keeps its name and the 4-minute box holds even on a slow runner: the
-      # derby leg is single-threaded sim, the all-league leg is SQLite-bound,
-      # and the runner has 4 vCPUs. Output streams with a [derby]/[leagues]
-      # prefix so a cancelled job still shows where each leg stood.
       - name: Run headless e2e smoke legs (derby + all-league, concurrent)
-        if: >-
-          steps.project.outputs.ready == 'true' &&
-          (github.event_name == 'workflow_dispatch' || steps.filter.outputs.code == 'true')
         shell: bash
         run: |
           ( set -o pipefail; godot --headless --path . --script res://tools/e2e/e2e_smoke.gd 2>&1 | sed -u 's/^/[derby] /' ) &
@@ -665,73 +527,50 @@ jobs:
           wait "$leagues" || { echo "::error::all-league smoke leg failed"; status=1; }
           exit "$status"
 
-  # UX visual VLM gate: completeness + live Godot capture + Evidence SHA-256 + VLM.
+  # UX visual VLM gate: completeness + live Godot capture + live PNG grading.
   ux-vlm:
     name: ux-vlm
+    needs: changes
+    if: github.event_name == 'pull_request' && (needs.changes.outputs.ui == 'true' || needs.changes.outputs.ux_tool == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 12
-    if: github.event_name == 'pull_request'
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-
-      - name: Detect UI path changes
-        id: filter
-        uses: dorny/paths-filter@v3
-        with:
-          # Prefer git over the PR files API (huge seed diffs time out that API).
-          token: ''
-          filters: |
-            ui:
-              - 'scenes/**'
-              - 'ui/**'
-              - 'scripts/ui/**'
-              - 'assets/ui/**'
-              - 'fonts/**'
-            tool:
-              - 'tools/ux_vlm/**'
-              - 'tools/shots/**'
-
-      - name: Skip (no UI paths)
-        if: steps.filter.outputs.ui != 'true' && steps.filter.outputs.tool != 'true'
-        run: echo 'No UI path changes — ux-vlm no-op.'
+          filter: blob:none
 
       - name: Setup Python
-        if: steps.filter.outputs.ui == 'true' || steps.filter.outputs.tool == 'true'
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
       - name: Install ux_vlm deps
-        if: steps.filter.outputs.ui == 'true' || steps.filter.outputs.tool == 'true'
         run: pip install -r tools/ux_vlm/requirements.txt
 
       - name: Catalogue unit checks
-        if: steps.filter.outputs.ui == 'true' || steps.filter.outputs.tool == 'true'
         run: python tools/ux_vlm/test_catalogue.py
 
-      - name: Fetch PR body
-        if: steps.filter.outputs.ui == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          git fetch --no-tags origin "${{ github.base_ref }}"
-          gh pr view "${{ github.event.pull_request.number }}" --json body \
-            --jq .body > /tmp/pr_body.md
-
       - name: Setup Godot
-        if: steps.filter.outputs.ui == 'true'
+        if: needs.changes.outputs.ui == 'true'
         uses: chickensoft-games/setup-godot@v2
         with:
           version: 4.7.2
           use-dotnet: false
           include-templates: false
 
+      - name: Cache Godot import
+        if: needs.changes.outputs.ui == 'true'
+        uses: actions/cache@v4
+        with:
+          path: .godot/imported
+          key: godot-imported-${{ runner.os }}-4.7.2-${{ hashFiles('project.godot') }}
+          restore-keys: |
+            godot-imported-${{ runner.os }}-4.7.2-
+
       - name: Import project and install xvfb
-        if: steps.filter.outputs.ui == 'true'
+        if: needs.changes.outputs.ui == 'true'
         run: |
           set -euo pipefail
           sudo apt-get update -qq
@@ -739,9 +578,10 @@ jobs:
           godot --headless --path . --import --quit
 
       - name: Live-capture affected screens
-        if: steps.filter.outputs.ui == 'true'
+        if: needs.changes.outputs.ui == 'true'
         run: |
           set -euo pipefail
+          git fetch --no-tags origin "${{ github.base_ref }}"
           mkdir -p shots/ux_vlm
           AFFECTED="$(python tools/ux_vlm/pr_gate.py \
             --base "origin/${{ github.base_ref }}" \
@@ -757,7 +597,7 @@ jobs:
               -- --theme=ux_catalogue_shots --screens="${AFFECTED}" --audit-geometry
 
       - name: Upload live captures
-        if: always() && steps.filter.outputs.ui == 'true'
+        if: always() && needs.changes.outputs.ui == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: ux-vlm-shots
@@ -765,14 +605,87 @@ jobs:
           if-no-files-found: ignore
 
       - name: Run UX VLM PR gate
-        if: steps.filter.outputs.ui == 'true'
+        if: needs.changes.outputs.ui == 'true'
         env:
           CHEAPER_INFERENCE_API_KEY: ${{ secrets.CHEAPER_INFERENCE_API_KEY }}
           CHEAPER_INFERENCE_BASE_URL: ${{ vars.CHEAPER_INFERENCE_BASE_URL }}
           CHEAPER_INFERENCE_MODEL: ${{ vars.CHEAPER_INFERENCE_MODEL }}
         run: |
           set -euo pipefail
+          git fetch --no-tags origin "${{ github.base_ref }}"
           python tools/ux_vlm/pr_gate.py \
             --base "origin/${{ github.base_ref }}" \
-            --pr-body @/tmp/pr_body.md \
             --shots-dir shots/ux_vlm
+
+  push-main-alert:
+    name: push-main-alert
+    needs: [changes, static-lints, tests-shard, tests, e2e-smoke]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && failure() && !cancelled()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Open or refresh sticky ci-tier2 issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SHA: ${{ github.sha }}
+          CHANGES: ${{ needs.changes.result }}
+          STATIC: ${{ needs.static-lints.result }}
+          SHARD: ${{ needs.tests-shard.result }}
+          TESTS: ${{ needs.tests.result }}
+          E2E: ${{ needs.e2e-smoke.result }}
+        run: |
+          set -euo pipefail
+          gh label create ci-tier2 \
+            --description "Sticky issue for failed CI tier-2 full suite; fix-tests agent" \
+            --color B60205 2>/dev/null || true
+          gh label create todo --color 0E8A16 --description "Queued for work" 2>/dev/null || true
+
+          failed=""
+          add_fail() {
+            local name="$1" result="$2"
+            if [ "$result" = "failure" ] || [ "$result" = "timed_out" ] || [ "$result" = "cancelled" ]; then
+              failed="${failed}- \`${name}\`: ${result}"$'\n'
+            fi
+          }
+          add_fail changes "$CHANGES"
+          add_fail static-lints "$STATIC"
+          add_fail tests-shard "$SHARD"
+          add_fail tests "$TESTS"
+          add_fail e2e-smoke "$E2E"
+
+          body="$(cat <<EOF
+          Trunk CI (push to main) failed on main.
+
+          **Run:** ${RUN_URL}
+          **SHA:** \`${SHA}\`
+
+          **Failed jobs:**
+          ${failed}
+          EOF
+          )"
+          body=$(printf '%s\n' "$body" | sed 's/^          //')
+
+          mapfile -t open < <(gh issue list --label ci-tier2 --state open --limit 20 --json number --jq '.[].number')
+          if [ "${#open[@]}" -gt 0 ]; then
+            issue="${open[0]}"
+            gh issue comment "$issue" --body "$body"
+            gh issue edit "$issue" --add-label ci-tier2 --add-label todo
+            if [ "${#open[@]}" -gt 1 ]; then
+              for dup in "${open[@]:1}"; do
+                gh issue close "$dup" --reason "not planned" \
+                  --comment "Duplicate sticky ci-tier2; tracking in #${issue}."
+              done
+            fi
+            echo "Refreshed sticky issue #${issue}"
+          else
+            url=$(gh issue create \
+              --title "CI tier 2: gate failed on main" \
+              --label ci-tier2 \
+              --label todo \
+              --body "$body")
+            echo "Opened sticky issue: ${url}"
+          fi

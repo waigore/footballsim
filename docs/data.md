@@ -17,15 +17,15 @@
 
 | Set | Count | Source of truth |
 |-----|-------|-----------------|
-| Leagues | 60 in 27 nations (1132 clubs) | `LeaguePyramidLinks.BUILT_IN`; seed specs in `COMPETITIONS` (`tools/seed/pl_snapshot.py`) |
-| Cups + supercups | 44 | `CUPS` (`tools/seed/cup_seed_data.py`); wiki [Domestic cups](https://github.com/waigore/footballsim/wiki/domestic-cups) |
+| Leagues | 62 in 28 nations (1162 clubs) | `LeaguePyramidLinks.BUILT_IN`; seed specs in `COMPETITIONS` (`tools/seed/pl_snapshot.py`) |
+| Cups + supercups | 46 | `CUPS` (`tools/seed/cup_seed_data.py`); wiki [Domestic cups](https://github.com/waigore/footballsim/wiki/domestic-cups) |
 
 South America: [DR-20261222-05](https://github.com/waigore/footballsim/wiki/dr-20261222-05).
 Cup pools need **stubs**:
 [DR-20261128-16](https://github.com/waigore/footballsim/wiki/dr-20261128-16) /
 [DR-20261206-03](https://github.com/waigore/footballsim/wiki/dr-20261206-03).
 
-Reserves link via `reserve_of`; `SPL` ships 198 pre-split fixtures.
+Reserves link via `reserve_of`.
 
 Australia: closed `ALM` (ESPN `aus.1`, 12 clubs, two NZ clubs) and
 32-club `AUC` ([DR-20261222-03](https://github.com/waigore/footballsim/wiki/dr-20261222-03)).
@@ -46,6 +46,8 @@ stubs ([#2364](https://github.com/waigore/footballsim/issues/2364)).
 
 Switzerland: `SSL`/`SCL`, `SC`
 ([#2555](https://github.com/waigore/footballsim/issues/2555)).
+
+Israel: `IPL`/`IL2`, `ISC`, `ISSC` ([#2564](https://github.com/waigore/footballsim/issues/2564)).
 
 Scotland: `SPL`/`SCH`, curated `SL1`/`SL2` (10 each, 36 MDs); `SCUP` 52, `SLC` 27
 ([#2422](https://github.com/waigore/footballsim/issues/2422)).

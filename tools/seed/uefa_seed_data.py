@@ -225,6 +225,13 @@ ACCESS = {
         "UEL": {"Q2": [("cup", "SC")]},
         "UECL": {"Q2MP": [("place", 2), ("place", 3)]},
     },
+    # Israel at frozen rank 18 (#2564): 1st to UCL Q2 champions path, the
+    # Israel State Cup winner to UEL Q2 and 2nd plus 3rd to UECL Q2 main path.
+    "ISR": {
+        "UCL": {"Q2CH": [("place", 1)]},
+        "UEL": {"Q2": [("cup", "ISC")]},
+        "UECL": {"Q2MP": [("place", 2), ("place", 3)]},
+    },
 }
 
 ## The top division each shipped association enters Europe from, keyed the way
@@ -233,7 +240,7 @@ ASSOCIATION_LEAGUE = {"ENG": "PL", "ESP": "LL", "GER": "BL", "ITA": "SA", "NED":
                       "FRA": "FL", "POR": "LP1", "BEL": "JP", "SCO": "SPL",
                       "TUR": "TSL", "GRE": "GSL", "CZE": "CZ1",
                       "AUT": "ABL", "NOR": "ELS", "POL": "EKS", "DEN": "DSL", "SWE": "ASV",
-                      "SUI": "SSL"}
+                      "SUI": "SSL", "ISR": "IPL"}
 
 ## Clubs that already ship in a domestic tier, keyed by the name the UEFA entrant
 ## list uses where it differs from the seed.

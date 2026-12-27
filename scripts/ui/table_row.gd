@@ -78,8 +78,11 @@ func show_row(item: Dictionary, reading: String) -> void:
 	if gap > 0.0:
 		club_x += gap + 5.0
 		club_w = maxf(club_w - gap - 5.0, 20.0)
-	var name: String = LeagueColumns.fit_name(LeagueColumns.club_label(row), bold, club,
-		club_w)
+	var label := LeagueColumns.club_label(row)
+	var marker := str(item.get("marker", ""))
+	if marker != "":
+		label = "%s · %s" % [label, marker]
+	var name: String = LeagueColumns.fit_name(label, bold, club, club_w)
 	_club.add_theme_font_size_override("font_size", ChromeDensity.read_size(club))
 	WikiText.fill_color(_club, UiTheme.color(&"gold") if bool(item.get("interested", false))
 		else UiTheme.color(&"text"))

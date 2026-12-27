@@ -115,6 +115,10 @@
     "first": ["Salomón", "Yeferson", "Yangel", "José", "Darwin", "Telasco", "Jon", "Nahuel", "Rafael", "Cristian", "Eduard", "Jefferson", "Wilker", "Miguel", "Kervin"],
     "last": ["Rondón", "Soteldo", "Herrera", "Martínez", "Machís", "Segovia", "Aramburu", "Ferraresi", "Romo", "Cásseres", "Bello", "Savarino", "Ángel", "Navarro", "Andrade"]
   },
+  "Switzerland": {
+    "first": ["Luca", "Marco", "Nico", "Sven", "Jonas", "Andreas", "Fabian", "Cédric", "David", "Tim", "Remo", "Pascal", "Kevin", "Elias", "Bruno", "Gian"],
+    "last": ["Müller", "Meier", "Schmid", "Keller", "Weber", "Huber", "Schneider", "Meyer", "Steiner", "Fischer", "Wagner", "Gerber", "Brunner", "Baumann", "Frei", "Zimmermann", "Moser", "Widmer", "Wyss", "Graf", "Roth", "Bühler", "Suter", "Hofer"]
+  },
   "Default": {
     "first": ["Alex", "Daniel", "Marco", "Nico", "Sam", "Leo", "Erik", "Jonas", "Rafael", "Milan", "Tomas", "Ivan", "Andre", "Luka", "Adam"],
     "last": ["Novak", "Petrov", "Kovac", "Horvat", "Nielsen", "Larsen", "Andersen", "Berg", "Lind", "Holm", "Jansen", "Meyer", "Keller", "Rossi", "Silva"]
