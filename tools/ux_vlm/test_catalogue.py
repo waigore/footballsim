@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import re
 import sys
@@ -22,6 +24,7 @@ from catalogue import (  # noqa: E402
     unmapped_changed_paths,
     unmapped_ui_scripts,
 )
+import pr_gate  # noqa: E402
 from pr_gate import live_png_errors  # noqa: E402
 from check_screens import MAX_PR_IMAGES, build_prompt, enforce_cta  # noqa: E402
 
@@ -633,6 +636,30 @@ def _check_live_pngs() -> None:
     _assert(live_png_errors(["new-league"], shots) == [], "non-empty PNG passes")
 
 
+def _gate_stdout(changed: list[str], *flags: str) -> str:
+    """Run the gate over a fixed diff and return what CI would capture."""
+    real_changed, real_argv = pr_gate._changed_files, sys.argv
+    out = io.StringIO()
+    pr_gate._changed_files = lambda _base: changed
+    sys.argv = ["pr_gate.py", *flags]
+    try:
+        with contextlib.redirect_stdout(out):
+            code = pr_gate.main()
+    finally:
+        pr_gate._changed_files, sys.argv = real_changed, real_argv
+    _assert(code == 0, f"gate exited {code} for {changed} {flags}")
+    return out.getvalue()
+
+
+def _check_list_affected_output() -> None:
+    no_ui = ["scripts/sim/league/league_splits.gd"]
+    listed = _gate_stdout(no_ui, "--list-affected")
+    _assert(listed == "", f"ci.yml reads stdout as screen ids, got {listed!r}")
+    _assert("no-op" in _gate_stdout(no_ui), "the plain gate still says why it skips")
+    listed = _gate_stdout(["scripts/ui/report_board.gd"], "--list-affected")
+    _assert(listed.strip() == "match-report", f"affected ids only, got {listed!r}")
+
+
 def _flat(text: str) -> str:
     return " ".join(str(text).split())
 
@@ -732,6 +759,7 @@ def main() -> int:
     _check_validation()
     _check_completeness(screens, support)
     _check_live_pngs()
+    _check_list_affected_output()
 
     _assert(is_ui_path("scripts/ui/menu_screen.gd"), "menu script is UI")
     _assert(is_ui_path("fonts/Inter-Regular.ttf"), "font is UI")

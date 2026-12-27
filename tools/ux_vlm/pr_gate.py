@@ -81,7 +81,8 @@ def main() -> int:
     changed = _changed_files(args.base)
     ui_changed = [p for p in changed if is_ui_path(p)]
     if not ui_changed:
-        print("No UI paths changed — ux-vlm no-op.")
+        if not args.list_affected:
+            print("No UI paths changed — ux-vlm no-op.")
         return 0
 
     orphan = unmapped_changed_paths(ui_changed, screens, shared, support)
