@@ -183,6 +183,10 @@ func test_the_scottish_rules_notes_call_the_lower_playoff() -> void:
 		"League One lost its drop to League Two")
 	var sl2 := CompetitionProjectionRules.describe(season, "SL2")
 	var l2_notes: Array = sl2.get("special", [])
+	assert_true(l2_notes.has("SPFL LOWER PLAY-OFF · UPPER 9TH v LOWER 2ND–4TH · TWO LEGS"),
+		"League Two lost the lower play-off callout")
+	assert_true(l2_notes.has("SPFL LOWER PLAY-OFF · LOWER WINNER SWAPS WITH UPPER 9TH"),
+		"League Two lost the swap callout")
 	assert_true(l2_notes.has("SPFL LEAGUE TWO · CLOSED FLOOR OF 1"),
 		"League Two lost its closed-floor callout")
 	assert_false(l2_notes.has("RELEGATION HANDS THE BOTTOM PLACES TO SL1"),

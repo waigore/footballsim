@@ -33,6 +33,18 @@ static func close() -> void:
 	LeagueSave.close()
 
 
+static func close_current() -> void:
+	LeagueSave.close()
+
+
+static func invalidate_repository() -> void:
+	PLRepository.shared().invalidate()
+
+
+static func stubbornness_bar(profile: Dictionary) -> float:
+	return LineupPick.stubbornness_bar(profile)
+
+
 static func last_error() -> String:
 	return LeagueSave.last_error
 

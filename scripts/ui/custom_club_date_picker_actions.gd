@@ -1,4 +1,4 @@
-class_name CustomClubDatePickerModel
+class_name CustomClubDatePickerActions
 extends RefCounted
 
 const MIN_YEAR := 1900

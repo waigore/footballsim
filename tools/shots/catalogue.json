@@ -623,6 +623,18 @@
       "kind": "capture",
       "group": "league",
       "out_dir": "res://shots"
+    },
+    {
+      "id": "scotland_shots",
+      "kind": "capture",
+      "group": "league",
+      "out_dir": "res://shots"
+    },
+    {
+      "id": "sweden_shots",
+      "kind": "capture",
+      "group": "league",
+      "out_dir": "res://shots"
     }
   ]
 }

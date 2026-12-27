@@ -17,8 +17,8 @@ var expanded := false
 var view_year := 1978
 var view_month := 1
 var view_day := 1
-var min_year := CustomClubDatePickerModel.MIN_YEAR
-var max_year := CustomClubDatePickerModel.MAX_YEAR
+var min_year := CustomClubDatePickerActions.MIN_YEAR
+var max_year := CustomClubDatePickerActions.MAX_YEAR
 var show_age := true
 var ref_date := CustomClubSquad.REFERENCE_DATE
 var year_focused := false
@@ -49,43 +49,18 @@ static func row_height(row: Dictionary, _wide: float, narrow_form: bool = false)
 	return base + GAP + CARD_H if bool(row.get("expanded", false)) else base
 
 
-static func trigger_text(value: String, with_age: bool,
-		reference: String = CustomClubSquad.REFERENCE_DATE) -> String:
-	return CustomClubDatePickerModel.trigger_text(value, with_age, reference)
-
-
-static func commit_year(draft: CustomClubDraft) -> bool:
-	return CustomClubDatePickerModel.commit_year(draft)
-
-
-static func close(draft: CustomClubDraft) -> void:
-	CustomClubDatePickerModel.close(draft)
-
-
-static func action(draft: CustomClubDraft, arg: String) -> bool:
-	return CustomClubDatePickerModel.action(draft, arg)
-
-
-static func step_day(draft: CustomClubDraft, delta: int) -> bool:
-	return CustomClubDatePickerModel.step_day(draft, delta)
-
-
-static func year_key(draft: CustomClubDraft, event: InputEventKey) -> void:
-	CustomClubDatePickerModel.year_key(draft, event)
-
-
 func configure(form_in: Control, row: Dictionary) -> void:
 	form = form_in
 	raw = str(row.get("raw", row.get("value", "")))
 	expanded = bool(row.get("expanded", false))
-	min_year = int(row.get("min_year", CustomClubDatePickerModel.MIN_YEAR))
-	max_year = int(row.get("max_year", CustomClubDatePickerModel.MAX_YEAR))
+	min_year = int(row.get("min_year", CustomClubDatePickerActions.MIN_YEAR))
+	max_year = int(row.get("max_year", CustomClubDatePickerActions.MAX_YEAR))
 	show_age = bool(row.get("show_age", true))
 	ref_date = str(row.get("ref_date", CustomClubSquad.REFERENCE_DATE))
 	year_focused = bool(row.get("year_focused", false))
 	year_text = str(row.get("year_text", ""))
 	var parsed := GregorianDate.parse(raw)
-	var base: Array = CustomClubDatePickerModel.DEFAULT_DATE.duplicate() \
+	var base: Array = CustomClubDatePickerActions.DEFAULT_DATE.duplicate() \
 		if parsed.is_empty() else [
 		int(parsed["year"]), int(parsed["month"]), int(parsed["day"])]
 	view_year = int(base[0])
@@ -145,7 +120,7 @@ func _build() -> void:
 	elif invalid:
 		tone = &"danger"
 	_trigger_text = _label(_trigger, "TriggerText", 14, tone)
-	_trigger_text.text = trigger_text(raw, show_age, ref_date)
+	_trigger_text.text = CustomClubDatePickerActions.trigger_text(raw, show_age, ref_date)
 	_trigger_arrow = _label(_trigger, "Arrow", 13, &"dim", HORIZONTAL_ALIGNMENT_RIGHT)
 	_trigger_arrow.text = "▴" if expanded else "▾"
 	if not expanded:

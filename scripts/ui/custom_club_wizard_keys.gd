@@ -12,6 +12,14 @@ func sync_keyboard() -> void:
 	var draft := flow.draft
 	var wizard := flow.wizard
 	var shell = flow.shell
+	if draft.nation_open != "":
+		if shell.touch:
+			SoftKeyboard.show_field(draft.nation_query, SoftKeyboard.frame_of(
+				wizard.nation_picker.band_rect(), float(shell.ui_scale)),
+				CustomClubDraft.MAX_TEXT)
+		else:
+			SoftKeyboard.hide()
+		return
 	if draft.focus == "" and draft.date_year_focus and shell.touch:
 		var panel: Control = wizard.form.doors.get("date:year_focus", null)
 		var at: Rect2 = panel.get_global_rect() if panel != null else Rect2()
@@ -40,10 +48,12 @@ func sync_keyboard() -> void:
 func key(event: InputEventKey) -> bool:
 	var draft := flow.draft
 	var wizard := flow.wizard
+	if draft.nation_open != "":
+		return wizard.nation_picker.key(flow, event)
 	if draft.focus != "":
 		return _type(event)
 	if draft.date_year_focus:
-		CustomClubDatePicker.year_key(draft, event)
+		CustomClubDatePickerActions.year_key(draft, event)
 		flow.refresh()
 		return true
 	if draft.colour_hex_path != "":
@@ -57,8 +67,7 @@ func key(event: InputEventKey) -> bool:
 	var code := event.keycode
 	if code == KEY_ESCAPE:
 		if wizard._is_squad_step() and draft.player >= 0:
-			draft.player = -1
-			draft.show_subs = false
+			CustomClubPlayerOps.close(draft)
 			flow.refresh()
 			return true
 		flow.leave()
@@ -88,11 +97,11 @@ func _date_key(event: InputEventKey) -> bool:
 	var draft := flow.draft
 	var code := event.keycode
 	if code == KEY_ESCAPE or code == KEY_ENTER or code == KEY_KP_ENTER:
-		CustomClubDatePicker.close(draft)
+		CustomClubDatePickerActions.close(draft)
 		flow.refresh()
 		return true
 	if code == KEY_LEFT or code == KEY_RIGHT:
-		CustomClubDatePicker.step_day(draft, 1 if code == KEY_RIGHT else -1)
+		CustomClubDatePickerActions.step_day(draft, 1 if code == KEY_RIGHT else -1)
 		flow.refresh()
 		return true
 	if code == KEY_DOWN or code == KEY_PAGEDOWN:
