@@ -54,7 +54,7 @@ static func refresh_shortlist(club_id: String, day: String) -> Array:
 
 
 static func candidates(club_id: String, _day: String) -> Array:
-	if PLRepository.shared().club_name(club_id) == "":
+	if PLRepository.shared().club_row(club_id).is_empty():
 		return []
 	var country := PLRepository.shared().club_country(club_id)
 	var target := int(MarketFinance.reputation(club_id))

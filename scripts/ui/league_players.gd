@@ -57,7 +57,8 @@ static func next_fixture(club_id: String, season: LeagueSeason = null) -> String
 	var home := str(row.get("home_club_id", "")) == club_id
 	var opponent := str(row.get("away_club_id", "")) if home \
 		else str(row.get("home_club_id", ""))
-	var abbr := str(PLRepository.shared().club(opponent).get("abbr", opponent))
+	var found: String = PLRepository.shared().club_abbr(opponent)
+	var abbr: String = found if found != "" else opponent
 	return "%s %s · %s" % ["v" if home else "@", abbr, day_month(str(row.get("kickoff", "")))]
 
 

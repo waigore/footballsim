@@ -65,7 +65,7 @@ func _cached_competition_of(club_id: String) -> String:
 	_sync_epoch()
 	if _club_competitions.has(club_id):
 		return str(_club_competitions[club_id])
-	var row := PLDatabase.row("SELECT competition_id FROM club WHERE id = ?;", [club_id])
+	var row := club_row(club_id)
 	var found := str(row.get("competition_id", ""))
 	if not row.is_empty():
 		_club_competitions[club_id] = found

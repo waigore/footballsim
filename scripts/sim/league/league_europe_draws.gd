@@ -119,6 +119,8 @@ static func pot(club_ids: Array) -> Array:
 		var id := str(club_id)
 		var name := PLRepository.shared().club_name(id)
 		var short := PLRepository.shared().club_short(id)
+		if short == "":
+			short = PLRepository.shared().club_abbr(id)
 		out.append({"id": id, "name": name if name != "" else id,
 			"short": short if short != "" else id,
 			"country": PLRepository.shared().club_country(id)})

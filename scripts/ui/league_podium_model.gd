@@ -198,7 +198,8 @@ static func cups_lines(summary: Dictionary) -> Array:
 static func _club_name(club_id: String) -> String:
 	if club_id == "":
 		return ""
-	return str(PLRepository.shared().club(club_id).get("name", club_id)).to_upper()
+	var found := PLRepository.shared().club_name(club_id)
+	return (found if found != "" else club_id).to_upper()
 
 
 static func club_row(section: Dictionary, club_id: String) -> Dictionary:

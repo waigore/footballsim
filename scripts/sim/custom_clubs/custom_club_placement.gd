@@ -26,9 +26,18 @@ static func eligible(actives: Array) -> Array:
 
 
 static func club_slot(club_id: String) -> Dictionary:
-	return PLDatabase.row(
-		"SELECT id, name, short, abbr, competition_id, country, stub FROM club WHERE id = ?;",
-		[club_id])
+	var row := PLRepository.shared().club_row(club_id)
+	if row.is_empty():
+		return {}
+	return {
+		"id": str(row.get("id", "")),
+		"name": str(row.get("name", "")),
+		"short": str(row.get("short", "")),
+		"abbr": str(row.get("abbr", "")),
+		"competition_id": str(row.get("competition_id", "")),
+		"country": str(row.get("country", "")),
+		"stub": int(row.get("stub", 0)),
+	}
 
 
 static func problems(placements: Array, clubs: Array, actives: Array, customs: Array) -> Array:
