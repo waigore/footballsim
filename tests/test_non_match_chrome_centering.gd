@@ -1445,3 +1445,135 @@ func test_market_deal_sheet_cards_share_the_card_height_across_density() -> void
 		else:
 			assert_gt(pkg_rect.position.y, route_rect.end.y,
 				"the phone package is not below the route at %s" % tag)
+
+
+func _war_line_view(touch: bool) -> Dictionary:
+	var bids: Array = []
+	for i in range(2):
+		bids.append({"id": "bid:%d" % i, "state": MarketWars.ACTIVE,
+			"buyer_name": "Buyer %d" % i, "buyer_id": "ENG-C%d" % i,
+			"buyer_country": "ENG", "fee": 8_000_000 - i * 1_000_000,
+			"score": 0.8 - i * 0.1, "lead": i == 0, "live": true,
+			"weight": 0.8 - i * 0.2})
+	return {"empty": false, "layout": "open", "state": MarketWars.OPEN,
+		"can_act": true, "touch": touch, "player_name": "Probe", "player_id": "p1",
+		"seller_id": "ENG-LIV1", "seller_name": "Liverpool", "seller_country": "ENG",
+		"ask": 8_000_000, "total": 2, "top": bids, "rest": [],
+		"timeline": [{"date": "2026-08-20", "kind": "open", "detail": ""}]}
+
+
+func _text_ink(item: Dictionary) -> Rect2:
+	var kind := str(item.get("kind", ""))
+	var rect: Rect2 = item.get("rect", Rect2())
+	var font: Font = UiTheme.bold() if kind != "note" else UiTheme.medium()
+	var size: int = SheetLane.NOTE_TEXT_SIZE
+	if kind == "caption":
+		size = SheetLane.CAPTION_SIZE
+	elif kind == "title":
+		size = SheetLane.TITLE_SIZE
+	var asc: float = ChromeRhythm.ascent(font, size)
+	var desc: float = ChromeRhythm.descent(font, size)
+	var base: float = maxf(16.0 if kind == "title" else 14.0, asc)
+	return Rect2(rect.position.x, rect.position.y + base - asc, rect.size.x, asc + desc)
+
+
+func test_market_sheet_lines_scale_with_the_readable_text_floor() -> void:
+	for density in [1.0, 2.0, 2.5]:
+		ChromeDensity.sync(ChromeDensity.BASE, null, density)
+		var tag := "density %.1f" % density
+		var floor_px: int = ChromeDensity.min_units()
+		assert_true(floor_px == 10 or floor_px == 16 or floor_px == 20,
+			"the readable floor changed (%d)" % floor_px)
+		var box10: float = ChromeRhythm.box_h(UiTheme.bold(), 10)
+		var want_title_step: float = maxf(28.0, box10 + ChromeRhythm.CLEAR)
+		var want_tail_step: float = maxf(24.0, box10 + ChromeRhythm.CLEAR)
+		for vp in [Vector2(1600, 900), Vector2(360, 640)]:
+			var items: Array = LeagueWarSheet.new().layout(vp, _war_line_view(vp.x < 500.0))
+			var title: Dictionary = {}
+			var status: Dictionary = {}
+			var header: Dictionary = {}
+			var helper: Dictionary = {}
+			var timeline: Dictionary = {}
+			var first_bubble: Rect2 = Rect2()
+			for item in items:
+				var kind := str((item as Dictionary).get("kind", ""))
+				var label := str((item as Dictionary).get("label", ""))
+				if kind == "title":
+					title = item
+				elif kind == "note" and label.begins_with("OPEN"):
+					status = item
+				elif kind == "caption" and label.begins_with("LIVE BIDS"):
+					header = item
+				elif kind == "note" and label.begins_with("TAP A BID"):
+					helper = item
+				elif kind == "caption" and label == "TIMELINE":
+					timeline = item
+				elif kind == "bubble" and first_bubble == Rect2():
+					first_bubble = (item as Dictionary)["rect"]
+			for need in [[title, "title"], [status, "status"], [header, "header"],
+					[helper, "helper"], [timeline, "timeline"]]:
+				assert_false((need[0] as Dictionary).is_empty(),
+					"the war lost its %s line at %s %s" % [str(need[1]), tag, str(vp)])
+			var title_ink := _text_ink(title)
+			var status_ink := _text_ink(status)
+			var header_ink := _text_ink(header)
+			var helper_ink := _text_ink(helper)
+			var timeline_ink := _text_ink(timeline)
+			assert_gte(status_ink.position.y - title_ink.end.y, ChromeRhythm.CLEAR - 0.01,
+				"the title does not clear the status line at %s %s" % [tag, str(vp)])
+			assert_gte(timeline_ink.position.y - helper_ink.end.y, ChromeRhythm.CLEAR - 0.01,
+				"the helper does not clear TIMELINE at %s %s" % [tag, str(vp)])
+			if density > 1.0:
+				assert_gte(first_bubble.position.y - header_ink.end.y,
+					ChromeRhythm.CLEAR - 0.01,
+					"the bid heading does not clear the next row at %s %s" % [tag, str(vp)])
+			var title_step: float = (status["rect"] as Rect2).position.y \
+				- (title["rect"] as Rect2).position.y
+			var tail_step: float = (timeline["rect"] as Rect2).position.y \
+				- (helper["rect"] as Rect2).position.y
+			assert_almost_eq(title_step, want_title_step, 0.01,
+				"the title step is not the shared step at %s %s" % [tag, str(vp)])
+			assert_almost_eq(tail_step, want_tail_step, 0.01,
+				"the helper step is not the shared step at %s %s" % [tag, str(vp)])
+			if density == 1.0:
+				assert_almost_eq((title["rect"] as Rect2).size.y, 24.0, 0.01,
+					"the title line moved at readable floor 10")
+				assert_almost_eq((status["rect"] as Rect2).size.y, 18.0, 0.01,
+					"the status line moved at readable floor 10")
+				assert_almost_eq((helper["rect"] as Rect2).size.y, 18.0, 0.01,
+					"the helper line moved at readable floor 10")
+				assert_almost_eq((timeline["rect"] as Rect2).size.y, 18.0, 0.01,
+					"the timeline line moved at readable floor 10")
+			if density == 2.5:
+				assert_almost_eq((title["rect"] as Rect2).size.y, 28.0, 0.01,
+					"the title line did not grow at readable floor 20")
+				assert_almost_eq((timeline["rect"] as Rect2).size.y, 28.0, 0.01,
+					"the timeline line did not grow at readable floor 20")
+		var holder := Control.new()
+		holder.theme = UiTheme.theme()
+		add_child(holder)
+		for kind in ["note", "caption", "title"]:
+			var label := WikiText.label(holder, "L_" + str(kind), 10, kind != "note",
+				UiTheme.color(&"text"))
+			var r := Rect2(24.0, 100.0, 300.0, 24.0)
+			MarketBoardChrome.text_at(label, r, str(kind), {"label": "Probe"}, 10)
+			var font: Font = UiTheme.bold() if kind != "note" else UiTheme.medium()
+			var size: int = SheetLane.TITLE_SIZE if kind == "title" \
+				else (SheetLane.CAPTION_SIZE if kind == "caption" \
+				else SheetLane.NOTE_TEXT_SIZE)
+			var want: float = maxf(16.0 if kind == "title" else 14.0,
+				ChromeRhythm.ascent(font, size))
+			assert_almost_eq(_label_baseline(label), r.position.y + want, 0.01,
+				"the %s baseline ignored the readable text at %s" % [str(kind), tag])
+		holder.free()
+		var lane := SheetLane.new(Vector2(360, 640), 10.0, 34.0, 6.0)
+		var lane_items: Array = []
+		lane.caption(lane_items, "TIMELINE", 18.0)
+		var want_caption_step: float = maxf(22.0, box10 + ChromeRhythm.CLEAR)
+		assert_almost_eq(lane.y, 10.0 + want_caption_step, 0.01,
+			"an explicit caption step ignored the readable text at %s" % tag)
+		lane.note(lane_items, "THIS NEGOTIATION IS CLOSED · OPENED 2026-08-20", 20.0, 6.0)
+		var want_note_step: float = maxf(26.0,
+			ChromeRhythm.box_h(UiTheme.medium(), 10) + ChromeRhythm.CLEAR)
+		assert_almost_eq(lane.y, 10.0 + want_caption_step + want_note_step, 0.01,
+			"the closed footer step ignored the readable text at %s" % tag)

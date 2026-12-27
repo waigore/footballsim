@@ -76,11 +76,11 @@ static func text_at(label: Label, rect: Rect2, kind: String, item: Dictionary,
 	var ink: Color = UiTheme.color(&"soft")
 	var bold := false
 	if kind == "caption":
-		px = 10
+		px = SheetLane.CAPTION_SIZE
 		ink = UiTheme.color(&"dim")
 		bold = true
 	elif kind == "title":
-		px = 16
+		px = SheetLane.TITLE_SIZE
 		ink = UiTheme.color(&"gold")
 		bold = true
 	var font: Font = UiTheme.bold() if bold else UiTheme.medium()
@@ -88,7 +88,7 @@ static func text_at(label: Label, rect: Rect2, kind: String, item: Dictionary,
 	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(px))
 	label.add_theme_color_override("font_color", ink)
 	label.visible = true
-	var base: float = ChromeRhythm.row_baseline(rect.size.y, font, px)
+	var base: float = maxf(16.0 if kind == "title" else 14.0, ChromeRhythm.ascent(font, px))
 	var text := str(item.get("label", ""))
 	if str(item.get("align", "")) == "right":
 		WikiText.right(label, text, rect.position.x + rect.size.x, rect.position.y + base)
@@ -167,9 +167,12 @@ static func card_at(card: Dictionary, rect: Rect2, item: Dictionary) -> void:
 	var width := 0
 	if lead:
 		fill = UiTheme.color(&"gold").darkened(0.74)
-	if lead or picked:
-		edge = UiTheme.color(&"gold")
+	if picked and live:
+		width = 2
+	elif lead:
 		width = 1
+	if width > 0:
+		edge = UiTheme.color(&"gold")
 	if not live:
 		fill = UiTheme.color(&"panel")
 	panel.add_theme_stylebox_override("panel", BoardPool.plate(fill, 9, edge, width))

@@ -69,21 +69,21 @@ func _loans(items: Array, lane: SheetLane, view: Dictionary) -> void:
 	var picked := str(view.get("loan_pick", ""))
 	for item in loans:
 		var loan: Dictionary = item
-		var live := str(loan.get("exercise_deal", "")) != ""
-		var box := lane.row(items, {"id": "loan:pick:" + str(loan.get("id", "")),
-			"kind": "loan", "row": loan,
-			"flag": EntityLabel.flag(str(loan.get("loanee_country", ""))),
-			"selected": str(loan.get("id", "")) == picked})
-		name_lead(box, str(loan.get("player_name", "")), str(loan.get("player_id", "")))
+		var deal := str(loan.get("exercise_deal", ""))
+		var row_id := "loan:pick:" + str(loan.get("id", ""))
+		if deal != "":
+			row_id = "deal:" + deal
 		var club := str(loan.get("loanee_club_id", ""))
-		if club != "":
-			items.append({"id": "club:" + club, "kind": "",
-				"rect": Rect2(box.position.x, box.position.y, box.size.x * 0.4, box.size.y)})
-		if live:
-			var deal := "deal:" + str(loan.get("exercise_deal", ""))
-			items.append({"id": deal, "kind": "",
-				"rect": Rect2(box.position.x + box.size.x * 0.4, box.position.y,
-					box.size.x * 0.6, box.size.y)})
+		var pair := MarketCardSplit.card_club(SheetLane.MARGIN, lane.vp.x - SheetLane.MARGIN,
+			lane.y, lane.row_h, club)
+		var box: Rect2 = pair["card"]
+		items.append({"id": row_id, "kind": "loan", "row": loan,
+			"flag": EntityLabel.flag(str(loan.get("loanee_country", ""))),
+			"selected": deal == "" and str(loan.get("id", "")) == picked, "rect": box})
+		if bool(pair["button"]):
+			items.append(MarketCardSplit.club_item(club, pair["club"]))
+		name_lead(box, str(loan.get("player_name", "")), str(loan.get("player_id", "")))
+		lane.y += box.size.y + lane.gap
 	LeagueMarketPager.band(items, lane, view.get("loans_page", {}), "tpage:loans",
 		bool(view.get("touch", false)))
 	lane.skip(6.0)

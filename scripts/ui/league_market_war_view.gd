@@ -30,7 +30,13 @@ static func war(screen: Object) -> Dictionary:
 			return int((a as Dictionary).get("fee", 0)) > int((b as Dictionary).get("fee", 0))
 		return float((a as Dictionary).get("score", 0.0)) > float((b as Dictionary).get("score", 0.0)))
 	var live := 0
-	var picked := str(screen.state.war_pick)
+	var picked := ""
+	var wanted := str(screen.state.war_pick)
+	for item in rows:
+		var row: Dictionary = item
+		if wanted != "" and str(row.get("id", "")) == wanted and bool(row.get("live", false)):
+			picked = wanted
+			break
 	var ask := int(war.get("ask", 0))
 	var holder := ClubLinkWars.holder(war)
 	for i in range(rows.size()):
