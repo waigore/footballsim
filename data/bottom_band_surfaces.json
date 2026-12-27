@@ -147,6 +147,11 @@
       "id": "nation_picker_overlay",
       "path": "ui/components/nation_picker_model.gd",
       "why": "custom club nation picker overlay clamps above the bottom band and soft keyboard"
+    },
+    {
+      "id": "wiki_squad_picker",
+      "path": "scripts/ui/wiki_squad_picker.gd",
+      "why": "club squad column picker clamps its panel and scrim above the reserved bottom band"
     }
   ],
   "exemptions": [

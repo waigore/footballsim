@@ -2,6 +2,7 @@ extends GdToolsTest
 
 
 var wiki: Control = null
+const PICKER_SEED := 2772
 
 func before_all() -> void:
 	PLDatabase.cache_dir = TestScratch.dir("cache_test_screen")
@@ -735,3 +736,260 @@ class _NoInterest:
 		return false
 	func close() -> void:
 		pass
+
+
+func _picker_team_page(club_id: String = "ENG-MUN1") -> void:
+	WikiSquadColumns.reset()
+	wiki.open("team", club_id)
+	await get_tree().process_frame
+	wiki.body.scroll_to(0.0)
+
+
+func _picker_fresh(name: String):
+	var season = MarketSandbox.open_cached(name, PICKER_SEED, ["PL"], false, [], false, true)
+	assert_not_null(season, "%s was not created: %s" % [name, LeagueSaveErrors.last])
+	return season
+
+
+func _door_row(text: String) -> Dictionary:
+	for raw in wiki.body.rows():
+		var row: Dictionary = raw
+		if str(row.get("k", "")) != "door":
+			continue
+		if str(row.get("text", "")).contains(text):
+			return row
+	return {}
+
+
+func _squad_cols() -> Array:
+	for raw in wiki.body.rows():
+		var row: Dictionary = raw
+		if not bool(row.get("abs", false)) or str(row.get("k", "")) != "thead":
+			continue
+		return row.get("cols", [])
+	return []
+
+
+func _squad_table_block(page: Dictionary) -> Dictionary:
+	for raw in page.get("blocks", []):
+		var block: Dictionary = raw
+		if bool(block.get("squad_table", false)):
+			return block
+	return {}
+
+
+func _preset_rect(built: Dictionary, name: String) -> Rect2:
+	for raw in built["presets"]:
+		var preset: Dictionary = raw
+		if str(preset.get("name", "")) == name:
+			return preset["rect"] as Rect2
+	return Rect2()
+
+
+func _option_item(built: Dictionary, id: String) -> Dictionary:
+	for raw in built["items"]:
+		var item: Dictionary = raw
+		if str(item.get("kind", "")) == "option" and str(item.get("id", "")) == id:
+			return item
+	return {}
+
+
+func test_the_columns_door_opens_a_modal_picker_that_consumes_its_presses() -> void:
+	await _picker_team_page()
+	var door := _door_row("COLUMNS")
+	assert_false(door.is_empty(), "the club squad has no COLUMNS door")
+	assert_true(str(door.get("text", "")).contains("DEFAULT"),
+		"the COLUMNS door does not name the active preset")
+	assert_true(_door_row("SIMPLIFIED").is_empty(), "the club squad kept a SIMPLIFIED door")
+	var rect: Rect2 = door["rect"]
+	var at: Vector2 = wiki.body.position + (rect.get_center() - Vector2(0.0, 0.0)) \
+		- Vector2(0.0, wiki.body.scroll)
+	assert_eq(wiki.body.button_id(at), "squadcols:open", "the COLUMNS door is not tappable")
+	wiki.click("squadcols:open")
+	assert_true(wiki.picker.is_open(), "the COLUMNS door did not open the picker")
+	await get_tree().process_frame
+	assert_gt(wiki.overlay.get_index(), wiki.body.get_index(),
+		"the picker overlay sits under the scrolling body")
+	assert_gt(wiki.overlay._labels.size(), 0, "the picker overlay drew no labels")
+	WikiHeader.paint(wiki)
+	var built: Dictionary = wiki.picker.layout(wiki.design_vp())
+	var panel: Rect2 = built["panel"]
+	var close_rect: Rect2 = built["close"]
+	assert_eq(wiki.button_at(close_rect.get_center()), "squadpick:close",
+		"CLOSE is not tappable")
+	assert_eq(wiki.button_at(_preset_rect(built, "Face Stats").get_center()),
+		"squadpick:preset:Face Stats", "the Face Stats preset is not tappable")
+	var pos_item := _option_item(built, "pos")
+	var pos_rect: Rect2 = pos_item["rect"]
+	assert_eq(wiki.button_at(pos_rect.get_center()), "squadpick:col:pos",
+		"a column row is not tappable")
+	var player_item := _option_item(built, "player")
+	assert_true(bool(player_item.get("pinned", false)), "PLAYER is not pinned in the picker")
+	assert_eq(wiki.button_at((player_item["rect"] as Rect2).get_center()), "",
+		"a pinned column still answered as a toggle")
+	var outside := Vector2(panel.position.x - 12.0, panel.position.y + 20.0)
+	assert_eq(wiki.button_at(outside), "squadpick:outside",
+		"an outside press was not named as the close action")
+	assert_eq(wiki.button_at(panel.position + Vector2(20.0, panel.size.y - 8.0)), "",
+		"an empty panel press closed the picker")
+	assert_false(wiki.tap(panel.get_center()), "a modal tap fell through to the body")
+	wiki.click("squadpick:outside")
+	assert_false(wiki.picker.is_open(), "an outside press did not close the picker")
+	assert_true(wiki.is_open(), "an outside press closed the page under the picker")
+	assert_eq(str(wiki.current().get("page", "")), "team", "an outside press walked back")
+	wiki.click("squadcols:open")
+	assert_true(wiki.key(KEY_ESCAPE), "Esc was not consumed by the picker")
+	assert_false(wiki.picker.is_open(), "Esc did not close the picker")
+	assert_eq(str(wiki.current().get("page", "")), "team", "Esc walked back behind the picker")
+	wiki.click("squadcols:open")
+	assert_true(wiki.key(KEY_BACKSPACE), "Backspace was not consumed by the picker")
+	assert_false(wiki.picker.is_open(), "Backspace did not close the picker")
+	wiki.click("squadcols:open")
+	var page_scroll: float = wiki.body.scroll
+	assert_true(wiki.key(KEY_DOWN), "a modal key fell through")
+	assert_eq(wiki.body.scroll, page_scroll, "a picker key scrolled the page behind it")
+	wiki.click("squadpick:close")
+	assert_false(wiki.picker.is_open(), "CLOSE did not close the picker")
+	WikiSquadColumns.reset()
+
+
+func test_presets_and_column_edits_apply_save_and_relabel_the_door() -> void:
+	await _picker_team_page()
+	wiki.click("squadcols:open")
+	wiki.click("squadpick:preset:Face Stats")
+	await get_tree().process_frame
+	var saved := WikiSquadColumns.load()
+	assert_eq(saved["columns"], WikiSquadColumns.preset_columns("Face Stats"),
+		"choosing Face Stats did not save its column set")
+	assert_true(str(_door_row("COLUMNS").get("text", "")).contains("FACE STATS"),
+		"the COLUMNS door did not name Face Stats")
+	var cols := _squad_cols()
+	assert_in("PAC", cols, "Face Stats did not add the outfield face columns")
+	assert_in("DIV", cols, "Face Stats did not add the keeper face columns")
+	assert_false(cols.has("REG"), "Face Stats kept the registration columns")
+	wiki.click("squadpick:col:pos")
+	await get_tree().process_frame
+	saved = WikiSquadColumns.load()
+	assert_false((saved["columns"] as Array).has("pos"), "unchecking POS did not save")
+	assert_eq(WikiSquadColumns.preset_of(saved), "CUSTOM", "an edited set stayed Face Stats")
+	assert_true(str(_door_row("COLUMNS").get("text", "")).contains("CUSTOM"),
+		"the COLUMNS door did not read CUSTOM after an edit")
+	wiki.click("squadpick:col:note")
+	saved = WikiSquadColumns.load()
+	assert_true((saved["columns"] as Array).has("note"), "enabling NOTE did not save it")
+	assert_true((saved["forced"] as Array).has("note"), "enabling NOTE did not force it on")
+	wiki.click("squadpick:preset:Default")
+	saved = WikiSquadColumns.load()
+	assert_eq(saved["columns"], WikiSquadColumns.DEFAULT_IDS,
+		"choosing Default did not restore its column set")
+	assert_true((saved["forced"] as Array).is_empty(), "choosing Default kept a forced column")
+	assert_eq(WikiSquadColumns.preset_of(saved), "DEFAULT", "Default did not read back")
+	wiki.picker.close()
+	wiki.open("player", TestSquad.id_of("ENG-MUN1", "B. Fernandes"))
+	await get_tree().process_frame
+	var ids: Array = []
+	for row in wiki.body.rows():
+		if str((row as Dictionary).get("k", "")) == "door":
+			ids.append(str((row as Dictionary).get("id", "")))
+	assert_true(ids.has("attrs:SIMPLIFIED") and ids.has("attrs:FULL"),
+		"the player page lost its SIMPLIFIED/FULL door")
+	assert_false(ids.has("squadcols:open"), "the player page grew a squad column door")
+	await _picker_team_page()
+
+
+func test_the_picker_scrolls_its_list_instead_of_the_page() -> void:
+	await _picker_team_page()
+	wiki.touch = true
+	wiki.click("squadcols:open")
+	WikiHeader.paint(wiki)
+	var built: Dictionary = wiki.picker.layout(wiki.design_vp())
+	assert_gt(float(built["max_scroll"]), 0.0, "the phone picker list does not overflow")
+	var page_scroll: float = wiki.body.scroll
+	wiki.scroll_by(140.0)
+	assert_gt(wiki.picker.scroll, 0.0, "the picker list did not scroll")
+	assert_eq(wiki.body.scroll, page_scroll, "the picker scroll moved the page behind it")
+	wiki.picker.scroll_by(100000.0)
+	assert_almost_eq(wiki.picker.scroll, float(built["max_scroll"]), 0.01,
+		"the picker list did not clamp at its end")
+	wiki.picker.close()
+	WikiSquadColumns.reset()
+	wiki.touch = false
+
+
+func test_the_picker_layout_clears_the_bottom_band_and_search_on_both_screens() -> void:
+	await _picker_team_page()
+	wiki.touch = true
+	wiki.picker.open(wiki, WikiSquadColumns.default_state())
+	var phone_vp := Vector2(913.0, 411.0)
+	var phone: Dictionary = wiki.picker.layout(phone_vp)
+	var phone_panel: Rect2 = phone["panel"]
+	assert_lte(phone_panel.end.y, phone_vp.y - 56.0,
+		"the phone picker entered the reserved bottom band")
+	assert_false(phone_panel.intersects(SearchBand.door_rect(phone_vp)),
+		"the phone picker intersects the global search door")
+	assert_almost_eq((_preset_rect(phone, "Default").size.y), 44.0, 0.01,
+		"a phone preset row is not a 44-unit touch row")
+	assert_almost_eq(float((_option_item(phone, "num")["full"] as Rect2).size.y), 44.0, 0.01,
+		"a phone option row is not a 44-unit touch row")
+	wiki.search.state.expanded = true
+	phone = wiki.picker.layout(phone_vp)
+	phone_panel = phone["panel"]
+	assert_false(phone_panel.intersects(SearchBand.field_over_band(phone_vp)),
+		"the phone picker intersects an expanded global search field")
+	wiki.search.state.expanded = false
+	wiki.touch = false
+	wiki.picker.open(wiki, WikiSquadColumns.default_state())
+	var desk_vp := Vector2(1600.0, 900.0)
+	var desk: Dictionary = wiki.picker.layout(desk_vp)
+	var desk_panel: Rect2 = desk["panel"]
+	assert_gte(desk_panel.position.y, 168.0, "the desktop picker entered the header and search")
+	assert_lte(desk_panel.end.y, desk_vp.y - 56.0,
+		"the desktop picker entered the reserved bottom band")
+	assert_almost_eq(float((_option_item(desk, "num")["full"] as Rect2).size.y), 32.0, 0.01,
+		"a desktop option row is not a compact row")
+	var groups := {}
+	for raw in desk["items"]:
+		var item: Dictionary = raw
+		if str(item.get("kind", "")) == "title":
+			groups[str(item.get("text", ""))] = true
+	for title in ["CORE INFO", "REGISTRATION & AVAILABILITY", "FACE ATTRIBUTES",
+			"DETAILED ATTRIBUTES", "EXTRAS", "SEASON STATS", "CONTRACT"]:
+		assert_true(groups.has(title), "the picker lost the %s category" % title)
+	wiki.picker.close()
+	WikiSquadColumns.reset()
+	wiki.touch = false
+
+
+func test_toggling_a_column_keeps_the_scroll_and_runs_only_the_new_batch() -> void:
+	var season = _picker_fresh("Picker Toggle")
+	assert_not_null(wiki, "the wiki screen is missing")
+	WikiSquadColumns.reset()
+	wiki.open("team", _club())
+	await get_tree().process_frame
+	assert_gt(wiki.body.max_scroll(), 0.0, "the save club page did not scroll")
+	wiki.body.scroll_to(60.0)
+	var before_scroll: float = wiki.body.scroll
+	wiki.click("squadcols:open")
+	PLDatabase.query_count = 0
+	wiki.click("squadpick:col:pos")
+	assert_eq(PLDatabase.query_count, 0, "toggling POS ran an SQL query")
+	assert_almost_eq(wiki.body.scroll, before_scroll, 0.01,
+		"toggling a column lost the vertical scroll position")
+	PLDatabase.query_count = 0
+	wiki.picker.press_column(wiki, "apps")
+	assert_eq(PLDatabase.query_count, 1, "adding APPS did not run exactly one batched read")
+	assert_almost_eq(wiki.body.scroll, before_scroll, 0.01,
+		"adding a season column lost the vertical scroll position")
+	var table := _squad_table_block(wiki.page_data)
+	assert_in("APPS", table.get("cols", []), "the refreshed squad table lost APPS")
+	assert_eq(str(wiki.current().get("page", "")), "team", "the picker closed the page")
+	season.close()
+	WikiSquadColumns.reset()
+	wiki.touch = false
+	wiki.ui_scale = 1.0
+
+
+func _club() -> String:
+	return str(PLDatabase.row(
+		"SELECT id FROM club WHERE competition_id = 'PL' AND stub = 0 ORDER BY id LIMIT 1;"
+		).get("id", ""))

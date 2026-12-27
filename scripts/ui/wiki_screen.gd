@@ -62,10 +62,12 @@ var f_med: FontFile
 var f_body: FontFile
 
 var chrome: WikiChromeView = null
+var overlay: WikiChromeView = null
 
 var ffp_clear: WikiFfpClear = null
 var promote: WikiPromote = null
 var confirm: ConfirmSheet = null
+var picker: WikiSquadPicker = null
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -115,6 +117,10 @@ func _ready() -> void:
 	add_child(promote_sheet)
 	promote = WikiPromote.new()
 	promote.bind(promote_sheet, self)
+	picker = WikiSquadPicker.new()
+	overlay = WikiChromeView.new()
+	overlay.name = "Overlay"
+	add_child(overlay)
 
 
 func bind_season(target: LeagueSeason) -> void:
@@ -202,3 +208,8 @@ func _process(d: float) -> void:
 		promote.sync()
 	if chrome != null and is_open():
 		WikiHeader.paint(self)
+	if overlay != null:
+		overlay.begin()
+		if is_open() and picker != null and picker.is_open():
+			picker.paint(self, overlay, design_vp())
+		overlay.end()
