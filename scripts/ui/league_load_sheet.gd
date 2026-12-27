@@ -95,23 +95,20 @@ func load_layout(vp: Vector2, view: Dictionary) -> Array:
 		y += BANNER_LINE
 	if not banner.is_empty():
 		y += 18.0
-	var row_h: float = UiChrome.tap_h(40.0, touch)
-	var del_h: float = UiChrome.tap_h(32.0, touch)
-	var del_w: float = UiChrome.tap_h(40.0, touch)
-	var del_x: float = w - 16.0 - del_w if touch else w - 84.0
+	var row_h: float = StartSaveRows.row_height(touch)
 
 	for i in range(saves.size()):
 		var save: Dictionary = saves[i]
 		var row := Rect2(24.0, y, w, row_h)
+		var delete := StartSaveRows.delete_rect(row, touch)
 		items.append({"id": "open:" + str(save["slug"]), "kind": "save_row",
-			"rect": row, "save": save,
+			"rect": row, "save": save, "delete_rect": delete,
 			"played": ago_label(stamp_epoch(str(save.get("saved_at", "")),
 				int(save.get("modified", 0))), now),
 			"current": str(save["slug"]) == current})
 		items.append({"id": "delete:" + str(save["slug"]), "kind": "delete",
-			"rect": Rect2(24.0 + del_x, row.position.y + (row_h - del_h) * 0.5, del_w, del_h),
-			"slug": str(save["slug"])})
-		y += row_h + 6.0
+			"rect": delete, "slug": str(save["slug"])})
+		y += row_h + StartSaveRows.ROW_GAP
 	items.append(LeagueExtra.back_item(touch))
 	board.view = view
 	board.hints = hints

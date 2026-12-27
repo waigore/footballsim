@@ -7,6 +7,7 @@ const PROFILES := [
 	{"name": "high-dpi", "density": 2.0, "touch": false, "vp": Vector2(1600, 900)},
 	{"name": "touch-high-dpi", "density": 2.0, "touch": true, "vp": Vector2(913, 411)},
 ]
+const LOAD_ROW_H := {"desktop": 45.0, "touch": 52.0, "high-dpi": 56.0, "touch-high-dpi": 56.0}
 var focus: Control = null
 
 
@@ -557,3 +558,160 @@ func test_hub_plan_suggest_chips_use_the_shared_rhythm() -> void:
 			assert_almost_eq(_baseline(label, UiTheme.bold(), design),
 				ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), design), 0.01,
 				"the suggest chip left its row midpoint at %s" % profile["name"])
+
+
+func _visible(pool: Array) -> Array:
+	var out: Array = []
+	for node in pool:
+		if (node as Control).visible:
+			out.append(node)
+	return out
+
+
+func _glyph_box(label: Label, font: Font, size: int) -> Rect2:
+	var base: float = label.position.y + ChromeRhythm.ascent(font, size)
+	var asc := ChromeRhythm.ascent(font, size)
+	return Rect2(label.position.x, base - asc, ChromeRhythm.width(font, label.text, size),
+		ChromeRhythm.box_h(font, size))
+
+
+func _load_sheet(profile: Dictionary, saves: Array) -> Dictionary:
+	_sync(profile)
+	var sheet := LeagueLoadSheet.new()
+	focus.add_child(sheet.board)
+	sheet.load_layout(profile["vp"], {"saves": saves, "touch": bool(profile["touch"])})
+	var rows := _visible(sheet.board.controls("save_row"))
+	var deletes := _visible(sheet.board.controls("delete"))
+	assert_eq(rows.size(), 1, "the load sheet lost its save row at %s" % profile["name"])
+	assert_eq(deletes.size(), 1, "the load sheet lost its delete plate at %s" % profile["name"])
+	return {"sheet": sheet, "row": rows[0] as Panel, "delete": deletes[0] as Panel}
+
+
+func test_load_league_save_rows_follow_the_shared_rhythm() -> void:
+	var saves := [{"slug": "a", "name": "My League Sim", "status": "in_progress",
+		"current_date": "2026-09-05", "competitions": "PL", "uefa": "off", "modified": 0}]
+	for profile in PROFILES:
+		var laid := _load_sheet(profile, saves)
+		var row: Panel = laid["row"]
+		var delete: Panel = laid["delete"]
+		var touch := bool(profile["touch"])
+		var tag := str(profile["name"])
+		var row_rect := Rect2(row.position, row.size)
+		var delete_rect := Rect2(delete.position, delete.size)
+		assert_almost_eq(row.size.y, float(LOAD_ROW_H[tag]), 0.01,
+			"the save row lost its %s pitch" % tag)
+		assert_almost_eq(row.size.y, StartSaveRows.row_height(touch), 0.01,
+			"the save row left the content-driven pitch at %s" % tag)
+		assert_gte(row.size.y, ChromeRhythm.stack_pitch(40.0, ChromeRhythm.INSET_Y,
+			UiTheme.bold(), StartSaveRows.SAVE_NAME_SIZE, StartSaveRows.SAVE_LINE_SIZE),
+			"the save row fell under the two-line stack at %s" % tag)
+		assert_gte(row.size.y, StartSaveRows.delete_min_h(touch) + 8.0,
+			"the save row fell under the delete floor at %s" % tag)
+		var name_label := row.get_node("Name") as Label
+		var line_label := row.get_node("Line") as Label
+		assert_eq(name_label.get_theme_font_size("font_size"),
+			ChromeDensity.read_size(StartSaveRows.SAVE_NAME_SIZE),
+			"the save name ignored display density at %s" % tag)
+		assert_eq(line_label.get_theme_font_size("font_size"),
+			ChromeDensity.read_size(StartSaveRows.SAVE_LINE_SIZE),
+			"the save subtitle ignored display density at %s" % tag)
+		var bases: Array = ChromeRhythm.stack_baselines(row.size.y, ChromeRhythm.INSET_Y,
+			UiTheme.bold(), StartSaveRows.SAVE_NAME_SIZE, StartSaveRows.SAVE_LINE_SIZE,
+			ChromeRhythm.CLEAR)
+		assert_almost_eq(_baseline(name_label, UiTheme.bold(), StartSaveRows.SAVE_NAME_SIZE),
+			float(bases[0]), 0.01, "the save name left its stack baseline at %s" % tag)
+		assert_almost_eq(_baseline(line_label, UiTheme.medium(), StartSaveRows.SAVE_LINE_SIZE),
+			float(bases[1]), 0.01, "the save subtitle left its stack baseline at %s" % tag)
+		var name_box := _glyph_box(name_label, UiTheme.bold(), StartSaveRows.SAVE_NAME_SIZE)
+		var line_box := _glyph_box(line_label, UiTheme.medium(), StartSaveRows.SAVE_LINE_SIZE)
+		assert_false(name_box.intersects(line_box),
+			"the save name collided with its subtitle at %s" % tag)
+		assert_gte(line_box.position.y - name_box.end.y, 8.0 - 0.01,
+			"the save name and subtitle kept under 8 units clear at %s" % tag)
+		assert_gte(name_box.position.y, 4.0 - 0.01,
+			"the save name clipped the top border at %s" % tag)
+		assert_lte(line_box.end.y, row.size.y - 4.0 + 0.01,
+			"the save subtitle clipped the bottom border at %s" % tag)
+		for entry in [[name_label, UiTheme.bold(), StartSaveRows.SAVE_NAME_SIZE],
+				[line_label, UiTheme.medium(), StartSaveRows.SAVE_LINE_SIZE]]:
+			var label: Label = entry[0]
+			var font: Font = entry[1]
+			var size: int = entry[2]
+			assert_almost_eq(label.position.x, StartSaveRows.ROW_INSET, 0.01,
+				"a save label left its text inset at %s" % tag)
+			assert_lte(label.position.x + ChromeRhythm.width(font, label.text, size),
+				delete_rect.position.x - ChromeRhythm.CLEAR + 0.01,
+				"a save label ran under the delete plate at %s" % tag)
+			assert_lte(label.position.x + label.size.x,
+				delete_rect.position.x - ChromeRhythm.CLEAR + 0.01,
+				"a save label claimed room behind the delete plate at %s" % tag)
+		assert_true(row_rect.encloses(delete_rect),
+			"the delete plate left its row at %s" % tag)
+		assert_almost_eq(delete_rect.position.y - row_rect.position.y, 4.0, 0.01,
+			"the delete plate lost its top padding at %s" % tag)
+		assert_almost_eq(row_rect.end.x - delete_rect.end.x, 4.0, 0.01,
+			"the delete plate lost its right padding at %s" % tag)
+		assert_almost_eq(row_rect.end.y - delete_rect.end.y, 4.0, 0.01,
+			"the delete plate lost its bottom padding at %s" % tag)
+		assert_almost_eq(delete_rect.size.x, StartSaveRows.delete_w(touch), 0.01,
+			"the delete plate lost its width at %s" % tag)
+		assert_almost_eq(delete_rect.size.y, row.size.y - 8.0, 0.01,
+			"the delete plate did not grow with its row at %s" % tag)
+		var x := delete.get_node("Text") as Label
+		assert_eq(x.get_theme_font_size("font_size"),
+			ChromeDensity.read_size(StartSaveRows.FIELD_SIZE),
+			"the delete glyph ignored display density at %s" % tag)
+		assert_almost_eq(_baseline(x, UiTheme.bold(), StartSaveRows.FIELD_SIZE),
+			ChromeRhythm.row_baseline(delete_rect.size.y, UiTheme.bold(),
+				StartSaveRows.FIELD_SIZE), 0.01,
+			"the delete glyph left the plate baseline at %s" % tag)
+		var x_box := _glyph_box(x, UiTheme.bold(), StartSaveRows.FIELD_SIZE)
+		assert_gte(x_box.position.y, -0.01,
+			"the delete glyph clipped the plate top at %s" % tag)
+		assert_lte(x_box.end.y, delete_rect.size.y + 0.01,
+			"the delete glyph clipped the plate bottom at %s" % tag)
+		assert_gte(x_box.position.x, -0.01,
+			"the delete glyph clipped the plate left at %s" % tag)
+		assert_lte(x_box.end.x, delete_rect.size.x + 0.01,
+			"the delete glyph clipped the plate right at %s" % tag)
+		assert_almost_eq(x_box.get_center().x, delete_rect.size.x * 0.5, 0.01,
+			"the delete glyph left the plate centre at %s" % tag)
+
+
+func test_long_load_league_save_text_ellipsizes_before_the_delete_plate() -> void:
+	var long_name := "A Very Long Named Season ".repeat(16)
+	var long_status := "a_very_long_status_that_keeps_going_".repeat(16)
+	var saves := [{"slug": "a", "name": long_name, "status": long_status,
+		"current_date": "2026-09-05", "competitions": "PL,CH,L1,L2,NL", "uefa": "on",
+		"modified": 0}]
+	for profile in PROFILES:
+		var laid := _load_sheet(profile, saves)
+		var row: Panel = laid["row"]
+		var delete: Panel = laid["delete"]
+		var tag := str(profile["name"])
+		var room: float = delete.position.x - ChromeRhythm.CLEAR \
+			- (row.position.x + StartSaveRows.ROW_INSET)
+		var name_label := row.get_node("Name") as Label
+		var line_label := row.get_node("Line") as Label
+		assert_true(name_label.text.ends_with(ChromeRhythm.ELLIPSIS),
+			"a long save name did not ellipsize at %s" % tag)
+		assert_true(line_label.text.ends_with(ChromeRhythm.ELLIPSIS),
+			"a long save subtitle did not ellipsize at %s" % tag)
+		assert_almost_eq(name_label.size.x, room, 0.01,
+			"the save name did not claim the full text room at %s" % tag)
+		assert_almost_eq(line_label.size.x, room, 0.01,
+			"the save subtitle did not claim the full text room at %s" % tag)
+		assert_lte(name_label.position.x + ChromeRhythm.width(UiTheme.bold(),
+			name_label.text, StartSaveRows.SAVE_NAME_SIZE),
+			room + StartSaveRows.ROW_INSET + 0.01,
+			"the ellipsized save name ran under the delete plate at %s" % tag)
+		assert_lte(line_label.position.x + ChromeRhythm.width(UiTheme.medium(),
+			line_label.text, StartSaveRows.SAVE_LINE_SIZE),
+			room + StartSaveRows.ROW_INSET + 0.01,
+			"the ellipsized save subtitle ran under the delete plate at %s" % tag)
+		assert_lte(name_label.position.x + name_label.size.x,
+			delete.position.x - ChromeRhythm.CLEAR + 0.01,
+			"the save name reserved room behind the delete plate at %s" % tag)
+		assert_lte(line_label.position.x + line_label.size.x,
+			delete.position.x - ChromeRhythm.CLEAR + 0.01,
+			"the save subtitle reserved room behind the delete plate at %s" % tag)

@@ -21,6 +21,10 @@ func after_all() -> void:
 		load_sheet.board.queue_free()
 
 
+func after_each() -> void:
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+
+
 func _wizard_view(extra: Dictionary = {}) -> Dictionary:
 	var view := {"name": "Save", "competitions": ["PL"], "calendar_mode": "generated",
 		"error": "", "touch": false, "focus": ""}
@@ -137,6 +141,36 @@ func test_every_save_row_lands_on_its_layout_rect() -> void:
 		assert_eq(rows.size(), saves.size(), "a save row lost its Control at %s" % vp)
 		var deletes := _shown(load_sheet.board.controls("delete"))
 		assert_eq(deletes.size(), saves.size(), "a delete door lost its Control at %s" % vp)
+
+
+func test_a_pooled_save_row_follows_a_density_change() -> void:
+	var saves := [{"slug": "a", "name": "My League Sim", "status": "in_progress",
+		"current_date": "2026-09-05", "competitions": "PL", "uefa": "off", "modified": 0}]
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+	load_sheet.load_layout(DESKTOP, {"saves": saves, "touch": false})
+	var row := _shown(load_sheet.board.controls("save_row"))[0] as Panel
+	var delete := _shown(load_sheet.board.controls("delete"))[0] as Panel
+	assert_almost_eq(row.size.y, 45.0, 0.01, "the desktop save row lost its normal-density pitch")
+	assert_eq((row.get_node("Name") as Label).get_theme_font_size("font_size"), 14,
+		"the desktop save name lost its normal-density size")
+	assert_eq((delete.get_node("Text") as Label).get_theme_font_size("font_size"), 15,
+		"the desktop delete glyph lost its normal-density size")
+	ChromeDensity.sync(ChromeDensity.BASE, null, 2.0)
+	load_sheet.load_layout(DESKTOP, {"saves": saves, "touch": false})
+	var tall := _shown(load_sheet.board.controls("save_row"))[0] as Panel
+	var tall_delete := _shown(load_sheet.board.controls("delete"))[0] as Panel
+	assert_is(tall, row, "the save row did not reuse its pooled panel")
+	assert_almost_eq(tall.size.y, 56.0, 0.01, "the pooled save row did not grow with the density")
+	assert_eq((tall.get_node("Name") as Label).get_theme_font_size("font_size"), 16,
+		"the pooled save name ignored the density change")
+	assert_eq((tall.get_node("Line") as Label).get_theme_font_size("font_size"), 16,
+		"the pooled save subtitle ignored the density change")
+	assert_eq((tall_delete.get_node("Text") as Label).get_theme_font_size("font_size"), 16,
+		"the pooled delete glyph ignored the density change")
+	assert_almost_eq(tall_delete.size.y, 48.0, 0.01,
+		"the pooled delete plate did not grow with the density")
+	assert_almost_eq(tall_delete.position.y - tall.position.y, 4.0, 0.01,
+		"the pooled delete plate lost its top padding")
 
 
 func test_a_save_row_carries_the_short_badge_and_its_last_play() -> void:
