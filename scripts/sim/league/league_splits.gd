@@ -10,10 +10,13 @@ static func maybe_apply(season: LeagueSeason) -> bool:
 	var kl1 := KoreanSplit.maybe_apply(season)
 	var dsl := DanishSplit.maybe_apply(season, "DSL")
 	var dsl2 := DanishSplit.maybe_apply(season, "DSL2")
+	var ipl := IsraeliSplit.maybe_apply(season, "IPL")
+	var il2 := IsraeliSplit.maybe_apply(season, "IL2")
 	var ssl := SwissSplit.maybe_apply(season)
 	var rules := RulesSplit.maybe_apply(season)
 	var finals := LeagueFinalsSeries.maybe_apply(season)
-	return spl or gsl or cz1 or abl or kl1 or dsl or dsl2 or ssl or rules or finals
+	return spl or gsl or cz1 or abl or kl1 or dsl or dsl2 or ipl or il2 or ssl or rules \
+		or finals
 
 
 static func maybe_apply_for(season: LeagueSeason, competition_id: String) -> bool:
@@ -29,6 +32,8 @@ static func maybe_apply_for(season: LeagueSeason, competition_id: String) -> boo
 		return KoreanSplit.maybe_apply(season)
 	if DanishSplit.META.has(competition_id):
 		return DanishSplit.maybe_apply(season, competition_id)
+	if IsraeliSplit.META.has(competition_id):
+		return IsraeliSplit.maybe_apply(season, competition_id)
 	if competition_id == SwissSplit.SSL:
 		return SwissSplit.maybe_apply(season)
 	var split := RulesSplit.apply(season, competition_id)
@@ -42,9 +47,10 @@ static func settle(season: LeagueSeason) -> bool:
 	var abl := AustrianSplit.settle(season)
 	var kl1 := KoreanSplit.settle(season)
 	var danish := DanishSplit.settle(season)
+	var israeli := IsraeliSplit.settle(season)
 	var ssl := SwissSplit.settle(season)
 	var rules := RulesSplit.settle(season)
-	return spl or gsl or cz1 or abl or kl1 or danish or ssl or rules
+	return spl or gsl or cz1 or abl or kl1 or danish or israeli or ssl or rules
 
 
 static func recover(season: LeagueSeason) -> void:
@@ -59,5 +65,6 @@ static func clear(season: LeagueSeason) -> void:
 	AustrianSplit.clear(season)
 	KoreanSplit.clear(season)
 	DanishSplit.clear(season)
+	IsraeliSplit.clear(season)
 	SwissSplit.clear(season)
 	RulesSplit.clear(season)

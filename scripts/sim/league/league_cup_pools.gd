@@ -7,7 +7,7 @@ const TOP := {"England": "PL", "Spain": "LL", "Germany": "BL", "Italy": "SA",
 	"Netherlands": "ER", "France": "FL", "Portugal": "LP1", "Belgium": "JP",
 	"Scotland": "SPL", "Greece": "GSL", "Czechia": "CZ1", "Norway": "ELS",
 	"Austria": "ABL", "Poland": "EKS", "Denmark": "DSL", "Switzerland": "SSL",
-	"Sweden": "ASV"}
+	"Sweden": "ASV", "Israel": "IPL"}
 const CALENDAR_YEAR := ["Norway", "Sweden"]
 
 

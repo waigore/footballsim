@@ -61,6 +61,13 @@ sig SpainLink extends Link { perGroup: lone Int }
 
 sig SplitLeague extends League { topHalf: set Club, midBand: set Club, bottomHalf: set Club }
 
+sig IsraeliCup extends Cup { stubs: set Club, league: set Club, r1: set Club }
+
+sig IsraeliSplit extends SplitLeague {
+  iplShape: one Bool, topLegs: one Int, bottomLegs: one Int,
+  topRounds: one Int, bottomRounds: one Int
+}
+
 sig NzClub extends Club {}
 
 sig AusCup extends Cup {}
@@ -134,16 +141,25 @@ fact ge09 {
 
 // C-GEOM-05
 fact ge05 {
-  all cup: Cup |
-    (all c: Club | #(cup.rounds[c]) <= 1) and cup.rounds.Round = cup.entrants
+  (all cup: Cup |
+    (all c: Club | #(cup.rounds[c]) <= 1) and cup.rounds.Round = cup.entrants)
+  and (all k: IsraeliCup |
+    disj[k.stubs, k.league] and k.r1 = k.stubs + k.league and k.entrants = k.r1)
 }
 
 // C-GEOM-12
 fact ge12 {
-  all s: SplitLeague |
+  (all s: SplitLeague |
     s.active = True implies
       (s.topHalf + s.midBand + s.bottomHalf = s.members
-        and disj[s.topHalf, s.midBand, s.bottomHalf])
+        and disj[s.topHalf, s.midBand, s.bottomHalf]))
+  and (all s: IsraeliSplit | s.active = True implies
+    (s.iplShape = True implies (#s.topHalf = 6 and #s.bottomHalf = 8
+      and #s.midBand = 0 and s.topLegs = 2 and s.bottomLegs = 1
+      and s.topRounds = 10 and s.bottomRounds = 7))
+    and (s.iplShape = False implies (#s.topHalf = 8 and #s.bottomHalf = 8
+      and #s.midBand = 0 and s.topLegs = 1 and s.bottomLegs = 1
+      and s.topRounds = 7 and s.bottomRounds = 7)))
 }
 
 // C-GEOM-17
@@ -234,16 +250,25 @@ assert C_GEOM_09 { all k: SpainLink | #k.promotes = #k.relegates }
 
 // C-GEOM-05
 assert C_GEOM_05 {
-  all cup: Cup |
-    (all c: Club | #(cup.rounds[c]) <= 1) and cup.rounds.Round = cup.entrants
+  (all cup: Cup |
+    (all c: Club | #(cup.rounds[c]) <= 1) and cup.rounds.Round = cup.entrants)
+  and (all k: IsraeliCup |
+    disj[k.stubs, k.league] and k.r1 = k.stubs + k.league and k.entrants = k.r1)
 }
 
 // C-GEOM-12
 assert C_GEOM_12 {
-  all s: SplitLeague |
+  (all s: SplitLeague |
     s.active = True implies
       (s.topHalf + s.midBand + s.bottomHalf = s.members
-        and disj[s.topHalf, s.midBand, s.bottomHalf])
+        and disj[s.topHalf, s.midBand, s.bottomHalf]))
+  and (all s: IsraeliSplit | s.active = True implies
+    (s.iplShape = True implies (#s.topHalf = 6 and #s.bottomHalf = 8
+      and #s.midBand = 0 and s.topLegs = 2 and s.bottomLegs = 1
+      and s.topRounds = 10 and s.bottomRounds = 7))
+    and (s.iplShape = False implies (#s.topHalf = 8 and #s.bottomHalf = 8
+      and #s.midBand = 0 and s.topLegs = 1 and s.bottomLegs = 1
+      and s.topRounds = 7 and s.bottomRounds = 7)))
 }
 
 // C-GEOM-17
@@ -330,7 +355,7 @@ check C_GEOM_03 for 3 Club, 3 League, 1 Cup, 1 Continental, 1 Round, 1 Link, 1 T
 check C_GEOM_04 for 4 Club, 2 League, 1 Cup, 1 Continental, 1 Round, 2 Link, 1 Tie, 1 Finals, 1 AsianBand, 0 J2Tie, 0 JSwap, 2 Chain, 0 SplitBand, 0 SplitMatch, 0 SplitCarry, 0 SwissRef
 check C_GEOM_05 for 3 Club, 1 League, 2 Cup, 1 Continental, 2 Round, 1 Link, 1 Tie, 1 Finals, 1 AsianBand, 0 J2Tie, 0 JSwap, 2 Chain, 0 SplitBand, 0 SplitMatch, 0 SplitCarry, 0 SwissRef
 check C_GEOM_09 for 4 Club, 4 League, 1 Cup, 1 Continental, 1 Round, 3 Link, 1 Tie, 1 Finals, 1 AsianBand, 0 J2Tie, 0 JSwap, 2 Chain, 0 SplitBand, 0 SplitMatch, 0 SplitCarry, 0 SwissRef
-check C_GEOM_12 for 12 Club, 4 League, 1 Cup, 1 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals, 1 AsianBand, 0 J2Tie, 0 JSwap, 2 Chain, 0 SplitBand, 0 SplitMatch, 0 SplitCarry, 0 SwissRef
+check C_GEOM_12 for 16 Club, 4 League, 1 Cup, 1 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals, 1 AsianBand, 0 J2Tie, 0 JSwap, 2 Chain, 0 SplitBand, 0 SplitMatch, 0 SplitCarry, 0 SwissRef
 check C_GEOM_17 for 4 Club, 1 League, 2 Cup, 1 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals, 1 AsianBand, 0 J2Tie, 0 JSwap, 2 Chain, 0 SplitBand, 0 SplitMatch, 0 SplitCarry, 0 SwissRef
 check C_GEOM_18 for 6 Club, 1 League, 1 Cup, 1 Continental, 1 Round, 1 Link, 5 Tie, 2 Finals, 1 AsianBand, 0 J2Tie, 0 JSwap, 2 Chain, 0 SplitBand, 0 SplitMatch, 0 SplitCarry, 0 SwissRef
 check C_GEOM_19 for 6 Club, 1 League, 1 Cup, 1 Continental, 1 Round, 1 Link, 1 Tie, 1 Finals, 2 J2Tie, 2 JSwap, 5 Int, 0 AsianBand, 2 Chain, 0 SplitBand, 0 SplitMatch, 0 SplitCarry, 0 SwissRef

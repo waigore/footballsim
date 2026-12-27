@@ -11,7 +11,7 @@ const COUNTRY_KEYS := {
 	"CZE": "Czechia", "NOR": "Norway", "AUT": "Austria",
 	"POL": "Poland", "DEN": "Denmark", "COL": "Colombia", "URU": "Uruguay", "ECU": "Ecuador",
 	"CHI": "Chile", "JPN": "Japan", "KOR": "South Korea", "SUI": "Switzerland",
-	"SWE": "Sweden",
+	"SWE": "Sweden", "ISR": "Israel",
 }
 
 const FORMATIONS := [
