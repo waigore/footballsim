@@ -11,6 +11,7 @@ const PAIR := {
 	"SCO": {"league": "LP1", "cup": "TDP", "role": "F"},
 	"BSC": {"league": "JP", "cup": "CC", "role": "F"},
 	"SPP": {"league": "EKS", "cup": "PP", "role": "F"},
+	"ISSC": {"league": "IPL", "cup": "ISC", "role": "F"},
 }
 const _UEFA := ["UCL", "UEL", "UECL"]
 const OPEN := {
@@ -32,6 +33,9 @@ const OPEN := {
 		["", "R1", "STUB SLOT"]]},
 	"Australia": {"cup": "AUC", "super": "", "exclude": "NZL", "steps": [
 		["ALM", "R32", "A-LEAGUE MEN"], ["", "R32", "STUB SLOT"]]},
+	"Israel": {"cup": "ISC", "super": "ISSC", "steps": [
+		["IPL", "R1", "LIGAT HA'AL"], ["IL2", "R1", "LIGA LEUMIT"],
+		["", "R1", "STUB SLOT"]]},
 }
 
 
