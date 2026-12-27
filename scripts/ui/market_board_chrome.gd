@@ -2,74 +2,6 @@ class_name MarketBoardChrome
 extends RefCounted
 
 
-const PAD_X := 14.0
-const PAD_Y := 8.0
-const NAME_SIZE := 13
-const VALUE_SIZE := 15
-const NOTE_SIZE := 9
-const ROUTE_SIZE := 13
-const METRICS_SIZE := 12
-const PACKAGE_CAPTION_SIZE := 10
-const PACKAGE_FEE_SIZE := 20
-const PACKAGE_LINE_SIZE := 12
-const PACKAGE_FOOT_SIZE := 9
-const ROUTE_MIN_H := 34.0
-const METRICS_MIN_H := 26.0
-const DEAL_MIN_H := 92.0
-const OUTCOME_TOP := 12.0
-const OUTCOME_GAP := 2.0
-const OUTCOME_BOTTOM := 14.0
-const FLAG_CAP := 18.0
-const FEE_GAP := 12.0
-const FLAG_GAP := 6.0
-
-
-static func card_height(min_h: float, touch: bool) -> float:
-	return UiChrome.tap_h(ChromeRhythm.stack_pitch(min_h, PAD_Y, UiTheme.bold(), NAME_SIZE,
-		NOTE_SIZE), touch)
-
-
-static func outcome_route_h(touch: bool) -> float:
-	return UiChrome.tap_h(maxf(ROUTE_MIN_H, ChromeRhythm.box_h(UiTheme.bold(), ROUTE_SIZE)
-		+ ChromeRhythm.CLEAR), touch)
-
-
-static func outcome_metrics_h(touch: bool) -> float:
-	return UiChrome.tap_h(maxf(METRICS_MIN_H, ChromeRhythm.box_h(UiTheme.bold(), METRICS_SIZE)
-		+ ChromeRhythm.CLEAR), touch)
-
-
-static func outcome_height(sold: bool, touch: bool, deal_h: float) -> float:
-	var height := OUTCOME_TOP + outcome_route_h(touch) + OUTCOME_GAP \
-		+ outcome_metrics_h(touch) + OUTCOME_BOTTOM
-	if sold:
-		height += ChromeRhythm.CLEAR + deal_h
-	return height
-
-
-static func package_height() -> float:
-	var bold := UiTheme.bold()
-	return PAD_Y + ChromeRhythm.box_h(bold, PACKAGE_CAPTION_SIZE) + ChromeRhythm.CLEAR \
-		+ ChromeRhythm.box_h(bold, PACKAGE_FEE_SIZE) + ChromeRhythm.CLEAR \
-		+ ChromeRhythm.box_h(bold, PACKAGE_LINE_SIZE) + ChromeRhythm.CLEAR \
-		+ ChromeRhythm.box_h(bold, PACKAGE_FOOT_SIZE) + PAD_Y
-
-
-static func deal_card_height(touch: bool) -> float:
-	return maxf(DEAL_MIN_H, maxf(outcome_route_h(touch) + PAD_X * 2.0, package_height()))
-
-
-static func package_baselines(rect_h: float) -> Array:
-	var bold := UiTheme.bold()
-	var top := maxf((rect_h - package_height()) * 0.5, 0.0) + PAD_Y
-	var out: Array = []
-	for size in [PACKAGE_CAPTION_SIZE, PACKAGE_FEE_SIZE, PACKAGE_LINE_SIZE,
-			PACKAGE_FOOT_SIZE]:
-		out.append(top + ChromeRhythm.ascent(bold, int(size)))
-		top += ChromeRhythm.box_h(bold, int(size)) + ChromeRhythm.CLEAR
-	return out
-
-
 static func text_at(label: Label, rect: Rect2, kind: String, item: Dictionary,
 		note_size: int) -> void:
 	var px := note_size
@@ -139,11 +71,7 @@ static func door_at(door: Panel, rect: Rect2, item: Dictionary) -> void:
 
 static func field_at(field: Dictionary, rect: Rect2, item: Dictionary) -> void:
 	var panel: Panel = field["panel"]
-	panel.position = rect.position
-	panel.size = rect.size
-	panel.visible = true
-	panel.add_theme_stylebox_override("panel",
-		BoardPool.plate(UiTheme.color(&"panel"), 6, UiTheme.color(&"gold")))
+	BoardPool.at(panel, rect, UiTheme.color(&"panel"), 6, UiTheme.color(&"gold"))
 	var value := str(item.get("value", ""))
 	var label: Label = field["value"]
 	var ink: Color = UiTheme.color(&"text") if value != "" else UiTheme.color(&"dim")
@@ -156,9 +84,6 @@ static func field_at(field: Dictionary, rect: Rect2, item: Dictionary) -> void:
 
 static func card_at(card: Dictionary, rect: Rect2, item: Dictionary) -> void:
 	var panel: Panel = card["panel"]
-	panel.position = rect.position
-	panel.size = rect.size
-	panel.visible = true
 	var lead := bool(item.get("lead", false))
 	var picked := bool(item.get("selected", false))
 	var live := bool(item.get("live", true))
@@ -175,39 +100,46 @@ static func card_at(card: Dictionary, rect: Rect2, item: Dictionary) -> void:
 		edge = UiTheme.color(&"gold")
 	if not live:
 		fill = UiTheme.color(&"panel")
-	panel.add_theme_stylebox_override("panel", BoardPool.plate(fill, 9, edge, width))
+	BoardPool.at(panel, rect, fill, 9, edge, width)
 	var icon: TextureRect = card["icon"]
 	var tex: Texture2D = item.get("flag", null) as Texture2D
 	var bold := UiTheme.bold()
-	var lines: Array = ChromeRhythm.stack_baselines(rect.size.y, PAD_Y, bold, NAME_SIZE, NOTE_SIZE)
-	var name_top: float = float(lines[0]) - ChromeRhythm.ascent(bold, NAME_SIZE)
-	var box := EntityLabel.flag_box(clampf(float(ChromeDensity.read_size(NAME_SIZE)), 10.0,
-		FLAG_CAP))
+	var lines: Array = ChromeRhythm.stack_baselines(rect.size.y, MarketBoardLayout.PAD_Y, bold,
+		MarketBoardLayout.NAME_SIZE, MarketBoardLayout.NOTE_SIZE)
+	var name_top: float = float(lines[0]) \
+		- ChromeRhythm.ascent(bold, MarketBoardLayout.NAME_SIZE)
+	var box := EntityLabel.flag_box(clampf(float(
+		ChromeDensity.read_size(MarketBoardLayout.NAME_SIZE)), 10.0,
+		MarketBoardLayout.FLAG_CAP))
 	icon.texture = tex
-	icon.position = Vector2(PAD_X,
-		name_top + (ChromeRhythm.box_h(bold, NAME_SIZE) - box.y) * 0.5)
+	icon.position = Vector2(MarketBoardLayout.PAD_X,
+		name_top + (ChromeRhythm.box_h(bold, MarketBoardLayout.NAME_SIZE) - box.y) * 0.5)
 	icon.size = box
 	icon.visible = tex != null
 	var ink: Color = UiTheme.color(&"text") if live else UiTheme.color(&"dim")
 	var value_ink: Color = UiTheme.color(&"gold") if live else UiTheme.color(&"dim")
 	var gap: float = box.x + ChromeRhythm.CLEAR if tex != null else 0.0
-	var name_x := PAD_X + gap
+	var name_x := MarketBoardLayout.PAD_X + gap
 	var value := str(item.get("value", ""))
-	var value_w: float = UiChrome.text_width(bold, value, VALUE_SIZE)
-	var fee_gap: float = FEE_GAP if value != "" else 0.0
-	var name_room: float = maxf(rect.size.x - name_x - value_w - PAD_X - fee_gap, 0.0)
+	var value_w: float = UiChrome.text_width(bold, value, MarketBoardLayout.VALUE_SIZE)
+	var fee_gap: float = MarketBoardLayout.FEE_GAP if value != "" else 0.0
+	var name_room: float = maxf(rect.size.x - name_x - value_w \
+		- MarketBoardLayout.PAD_X - fee_gap, 0.0)
 	var name: Label = card["name"]
-	WikiText.style(name, ChromeDensity.read_size(NAME_SIZE), true, ink)
-	WikiText.fill(name, ChromeRhythm.fit(str(item.get("name", "")), bold, NAME_SIZE, name_room),
+	WikiText.style(name, ChromeDensity.read_size(MarketBoardLayout.NAME_SIZE), true, ink)
+	WikiText.fill(name, ChromeRhythm.fit(str(item.get("name", "")), bold,
+		MarketBoardLayout.NAME_SIZE, name_room),
 		Vector2(name_x, float(lines[0])), name_room)
 	var value_label: Label = card["value"]
-	WikiText.style(value_label, ChromeDensity.read_size(VALUE_SIZE), true, value_ink)
-	WikiText.right(value_label, value, rect.size.x - PAD_X, float(lines[0]))
+	WikiText.style(value_label, ChromeDensity.read_size(MarketBoardLayout.VALUE_SIZE), true,
+		value_ink)
+	WikiText.right(value_label, value, rect.size.x - MarketBoardLayout.PAD_X, float(lines[0]))
 	var note: Label = card["note"]
-	var note_room := maxf(rect.size.x - name_x - PAD_X, 0.0)
+	var note_room := maxf(rect.size.x - name_x - MarketBoardLayout.PAD_X, 0.0)
 	var note_ink: Color = UiTheme.color(&"gold") if lead else UiTheme.color(&"dim")
-	WikiText.style(note, ChromeDensity.read_size(NOTE_SIZE), true, note_ink)
-	WikiText.fill(note, ChromeRhythm.fit(str(item.get("note", "")), bold, NOTE_SIZE, note_room),
+	WikiText.style(note, ChromeDensity.read_size(MarketBoardLayout.NOTE_SIZE), true, note_ink)
+	WikiText.fill(note, ChromeRhythm.fit(str(item.get("note", "")), bold,
+		MarketBoardLayout.NOTE_SIZE, note_room),
 		Vector2(name_x, float(lines[1])), note_room)
 	value_label.visible = value != ""
 	note.visible = str(item.get("note", "")) != ""
@@ -215,11 +147,7 @@ static func card_at(card: Dictionary, rect: Rect2, item: Dictionary) -> void:
 
 # gd-tools: no cover start
 static func outcome_at(panel: Panel, rect: Rect2, item: Dictionary) -> void:
-	panel.position = rect.position
-	panel.size = rect.size
-	panel.visible = true
-	panel.add_theme_stylebox_override("panel",
-		BoardPool.plate(UiTheme.color(&"panel_light"), 9, UiTheme.color(&"border")))
+	BoardPool.at(panel, rect, UiTheme.color(&"panel_light"), 9, UiTheme.color(&"border"))
 	var sold := bool(item.get("sold", false))
 	var route: Rect2 = item.get("route_rect", rect)
 	var metrics: Rect2 = item.get("metrics_rect", rect)
@@ -234,13 +162,13 @@ static func outcome_at(panel: Panel, rect: Rect2, item: Dictionary) -> void:
 	var delta := panel.get_node("Delta") as Label
 	var body := panel.get_node("Body") as Label
 	var bold := UiTheme.bold()
-	var route_px: int = ChromeDensity.read_size(ROUTE_SIZE)
-	var metrics_px: int = ChromeDensity.read_size(METRICS_SIZE)
-	var box := EntityLabel.flag_box(minf(float(route_px), FLAG_CAP))
+	var route_px: int = ChromeDensity.read_size(MarketBoardLayout.ROUTE_SIZE)
+	var metrics_px: int = ChromeDensity.read_size(MarketBoardLayout.METRICS_SIZE)
+	var box := EntityLabel.flag_box(minf(float(route_px), MarketBoardLayout.FLAG_CAP))
 	var route_baseline: float = route.position.y + ChromeRhythm.row_baseline(route.size.y, bold,
-		ROUTE_SIZE)
-	var metrics_baseline: float = metrics.position.y + ChromeRhythm.row_baseline(metrics.size.y,
-		bold, METRICS_SIZE)
+		MarketBoardLayout.ROUTE_SIZE)
+	var metrics_baseline: float = metrics.position.y \
+		+ ChromeRhythm.row_baseline(metrics.size.y, bold, MarketBoardLayout.METRICS_SIZE)
 	var seller_tex: Texture2D = item.get("seller_flag", null) as Texture2D
 	var buyer_tex: Texture2D = item.get("buyer_flag", null) as Texture2D
 	var buyer_name := str(item.get("buyer_name", ""))
@@ -259,16 +187,20 @@ static func outcome_at(panel: Panel, rect: Rect2, item: Dictionary) -> void:
 		seller_flag.size = box
 		seller_flag.position = Vector2(route.position.x,
 			route.position.y + (route.size.y - box.y) * 0.5)
-		var seller_gap: float = box.x + FLAG_GAP if seller_tex != null else 0.0
+		var seller_gap: float = box.x + MarketBoardLayout.FLAG_GAP if seller_tex != null \
+			else 0.0
 		var name_x := route.position.x + seller_gap
 		var seller_room := maxf(route.size.x * 0.5 - seller_gap, 0.0)
 		WikiText.style(seller, route_px, true, UiTheme.color(&"text"))
 		WikiText.fill(seller, ChromeRhythm.fit(str(item.get("seller_name", "")), bold,
-			ROUTE_SIZE, seller_room), Vector2(name_x, route_baseline), seller_room)
-		var buyer_gap: float = box.x + FLAG_GAP if buyer_tex != null else 0.0
+			MarketBoardLayout.ROUTE_SIZE, seller_room), Vector2(name_x, route_baseline),
+			seller_room)
+		var buyer_gap: float = box.x + MarketBoardLayout.FLAG_GAP if buyer_tex != null else 0.0
 		var buyer_room := maxf(route.size.x * 0.5 - buyer_gap, 0.0)
-		var buyer_text := ChromeRhythm.fit(buyer_name, bold, ROUTE_SIZE, buyer_room)
-		var buyer_w: float = UiChrome.text_width(bold, buyer_text, ROUTE_SIZE)
+		var buyer_text := ChromeRhythm.fit(buyer_name, bold, MarketBoardLayout.ROUTE_SIZE,
+			buyer_room)
+		var buyer_w: float = UiChrome.text_width(bold, buyer_text,
+			MarketBoardLayout.ROUTE_SIZE)
 		buyer_flag.texture = buyer_tex
 		buyer_flag.size = box
 		buyer_flag.position = Vector2(route.end.x - buyer_w - buyer_gap,
@@ -280,9 +212,11 @@ static func outcome_at(panel: Panel, rect: Rect2, item: Dictionary) -> void:
 		WikiText.style(band, metrics_px, true, UiTheme.color(&"text"))
 		var delta_w := 0.0
 		if delta_text != "":
-			delta_w = UiChrome.text_width(bold, delta_text, METRICS_SIZE) + ChromeRhythm.CLEAR
+			delta_w = UiChrome.text_width(bold, delta_text,
+				MarketBoardLayout.METRICS_SIZE) + ChromeRhythm.CLEAR
 		var band_room := maxf(metrics.size.x - delta_w, 0.0)
-		WikiText.fill(band, ChromeRhythm.fit(metrics_text, bold, METRICS_SIZE, band_room),
+		WikiText.fill(band, ChromeRhythm.fit(metrics_text, bold,
+			MarketBoardLayout.METRICS_SIZE, band_room),
 			Vector2(metrics.position.x, metrics_baseline), band_room)
 		WikiText.style(delta, metrics_px, true, UiTheme.color(&"gold"))
 		WikiText.right(delta, delta_text, metrics.end.x, metrics_baseline)
@@ -293,25 +227,21 @@ static func outcome_at(panel: Panel, rect: Rect2, item: Dictionary) -> void:
 			rect.size.x - 32.0)
 
 
-# gd-tools: no cover start
 static func package_at(panel: Panel, rect: Rect2, item: Dictionary) -> void:
-	panel.position = rect.position
-	panel.size = rect.size
-	panel.visible = true
-	panel.add_theme_stylebox_override("panel",
-		BoardPool.plate(UiTheme.color(&"panel_light"), 9, UiTheme.color(&"border")))
+	BoardPool.at(panel, rect, UiTheme.color(&"panel_light"), 9, UiTheme.color(&"border"))
 	var caption := panel.get_node("Caption") as Label
 	var fee := panel.get_node("Fee") as Label
 	var line := panel.get_node("Line") as Label
 	var foot := panel.get_node("Foot") as Label
 	var bold := UiTheme.bold()
-	var room := maxf(rect.size.x - PAD_X * 2.0, 0.0)
-	var bases: Array = package_baselines(rect.size.y)
+	var room := maxf(rect.size.x - MarketBoardLayout.PAD_X * 2.0, 0.0)
+	var bases: Array = MarketBoardLayout.package_baselines(rect.size.y)
 	var rows: Array = [
-		[caption, PACKAGE_CAPTION_SIZE, str(item.get("caption", "PACKAGE")), &"dim"],
-		[fee, PACKAGE_FEE_SIZE, str(item.get("fee", "")), &"gold"],
-		[line, PACKAGE_LINE_SIZE, str(item.get("line", "")), &"text"],
-		[foot, PACKAGE_FOOT_SIZE, str(item.get("foot", "")), &"dim"],
+		[caption, MarketBoardLayout.PACKAGE_CAPTION_SIZE,
+			str(item.get("caption", "PACKAGE")), &"dim"],
+		[fee, MarketBoardLayout.PACKAGE_FEE_SIZE, str(item.get("fee", "")), &"gold"],
+		[line, MarketBoardLayout.PACKAGE_LINE_SIZE, str(item.get("line", "")), &"text"],
+		[foot, MarketBoardLayout.PACKAGE_FOOT_SIZE, str(item.get("foot", "")), &"dim"],
 	]
 	for i in range(rows.size()):
 		var row: Array = rows[i]
@@ -319,17 +249,21 @@ static func package_at(panel: Panel, rect: Rect2, item: Dictionary) -> void:
 		var size := int(row[1])
 		WikiText.style(label, ChromeDensity.read_size(size), true, UiTheme.color(row[3]))
 		WikiText.fill(label, ChromeRhythm.fit(str(row[2]), bold, size, room),
-			Vector2(PAD_X, float(bases[i])), room)
+			Vector2(MarketBoardLayout.PAD_X, float(bases[i])), room)
 
 
 static func make_package(parent: Control, index: int) -> Panel:
 	var panel := Panel.new()
 	panel.name = "Package%d" % index
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	WikiText.label(panel, "Caption", 10, true, UiTheme.color(&"dim"))
-	WikiText.label(panel, "Fee", 20, true, UiTheme.color(&"gold"))
-	WikiText.label(panel, "Line", 12, true, UiTheme.color(&"text"))
-	WikiText.label(panel, "Foot", 9, true, UiTheme.color(&"dim"))
+	WikiText.label(panel, "Caption", MarketBoardLayout.PACKAGE_CAPTION_SIZE, true,
+		UiTheme.color(&"dim"))
+	WikiText.label(panel, "Fee", MarketBoardLayout.PACKAGE_FEE_SIZE, true,
+		UiTheme.color(&"gold"))
+	WikiText.label(panel, "Line", MarketBoardLayout.PACKAGE_LINE_SIZE, true,
+		UiTheme.color(&"text"))
+	WikiText.label(panel, "Foot", MarketBoardLayout.PACKAGE_FOOT_SIZE, true,
+		UiTheme.color(&"dim"))
 	parent.add_child(panel)
 	return panel
 # gd-tools: no cover end
@@ -351,16 +285,20 @@ static func make_outcome(parent: Control, index: int) -> Panel:
 	buyer_flag.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	buyer_flag.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	panel.add_child(buyer_flag)
-	WikiText.label(panel, "Seller", 13, true, UiTheme.color(&"text"))
-	WikiText.label(panel, "Buyer", 13, true, UiTheme.color(&"gold"))
-	WikiText.label(panel, "Arrow", 13, true, UiTheme.color(&"dim"))
-	WikiText.label(panel, "Metrics", 12, true, UiTheme.color(&"text"))
-	WikiText.label(panel, "Delta", 12, true, UiTheme.color(&"gold"))
-	WikiText.label(panel, "Body", 12, false, UiTheme.color(&"soft"))
+	WikiText.label(panel, "Seller", MarketBoardLayout.ROUTE_SIZE, true,
+		UiTheme.color(&"text"))
+	WikiText.label(panel, "Buyer", MarketBoardLayout.ROUTE_SIZE, true,
+		UiTheme.color(&"gold"))
+	WikiText.label(panel, "Arrow", MarketBoardLayout.ROUTE_SIZE, true,
+		UiTheme.color(&"dim"))
+	WikiText.label(panel, "Metrics", MarketBoardLayout.METRICS_SIZE, true,
+		UiTheme.color(&"text"))
+	WikiText.label(panel, "Delta", MarketBoardLayout.METRICS_SIZE, true,
+		UiTheme.color(&"gold"))
+	WikiText.label(panel, "Body", MarketBoardLayout.METRICS_SIZE, false,
+		UiTheme.color(&"soft"))
 	parent.add_child(panel)
 	return panel
-
-# gd-tools: no cover end
 
 
 static func make_card(parent: Control, index: int) -> Dictionary:
@@ -373,9 +311,12 @@ static func make_card(parent: Control, index: int) -> Dictionary:
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	panel.add_child(icon)
-	var name := WikiText.label(panel, "Name", NAME_SIZE, true, UiTheme.color(&"text"))
-	var value := WikiText.label(panel, "Value", VALUE_SIZE, true, UiTheme.color(&"gold"))
-	var note := WikiText.label(panel, "Note", NOTE_SIZE, true, UiTheme.color(&"dim"))
+	var name := WikiText.label(panel, "Name", MarketBoardLayout.NAME_SIZE, true,
+		UiTheme.color(&"text"))
+	var value := WikiText.label(panel, "Value", MarketBoardLayout.VALUE_SIZE, true,
+		UiTheme.color(&"gold"))
+	var note := WikiText.label(panel, "Note", MarketBoardLayout.NOTE_SIZE, true,
+		UiTheme.color(&"dim"))
 	parent.add_child(panel)
 	return {"panel": panel, "icon": icon, "name": name, "value": value, "note": note}
 

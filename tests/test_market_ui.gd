@@ -2084,13 +2084,13 @@ func test_the_war_sheet_shares_card_heights_and_aligns_wide_bids() -> void:
 		assert_false(timeline.is_empty(), "the open sheet lost its TIMELINE caption at %s" % tag)
 		var seller_rect: Rect2 = seller["rect"]
 		assert_almost_eq(seller_rect.size.y,
-			MarketBoardChrome.card_height(LeagueWarSheet.SELLER_H, touch), 0.01,
+			MarketBoardLayout.card_height(LeagueWarSheet.SELLER_H, touch), 0.01,
 			"the seller card left the shared height at %s" % tag)
 		var bid_rects: Array = []
 		for item in bubbles:
 			var rect: Rect2 = item["rect"]
 			bid_rects.append(rect)
-			assert_almost_eq(rect.size.y, MarketBoardChrome.card_height(LeagueWarSheet.BUBBLE_H,
+			assert_almost_eq(rect.size.y, MarketBoardLayout.card_height(LeagueWarSheet.BUBBLE_H,
 				touch), 0.01, "a bid bubble left the shared height at %s" % tag)
 		var bids_rect: Rect2 = bids_caption["rect"]
 		var timeline_rect: Rect2 = timeline["rect"]
@@ -2135,13 +2135,13 @@ func test_the_war_outcome_card_and_bands_share_their_heights() -> void:
 		var rect: Rect2 = outcome["rect"]
 		var deal_h: float = UiChrome.tap_h(LeagueWarSheet.OPEN_DEAL_H, touch)
 		assert_almost_eq(rect.size.y,
-			MarketBoardChrome.outcome_height(true, touch, deal_h), 0.01,
+			MarketBoardLayout.outcome_height(true, touch, deal_h), 0.01,
 			"the war outcome card left its shared height at %s" % tag)
 		var route: Rect2 = outcome["route_rect"]
 		var metrics: Rect2 = outcome["metrics_rect"]
-		assert_almost_eq(route.size.y, MarketBoardChrome.outcome_route_h(touch), 0.01,
+		assert_almost_eq(route.size.y, MarketBoardLayout.outcome_route_h(touch), 0.01,
 			"the war route band left its shared height at %s" % tag)
-		assert_almost_eq(metrics.size.y, MarketBoardChrome.outcome_metrics_h(touch), 0.01,
+		assert_almost_eq(metrics.size.y, MarketBoardLayout.outcome_metrics_h(touch), 0.01,
 			"the war metrics band left its shared height at %s" % tag)
 		assert_almost_eq(route.position.y, rect.position.y + 12.0, 0.01,
 			"the war route band lost its top inset at %s" % tag)
@@ -2193,18 +2193,18 @@ func test_the_deal_sheet_cards_share_the_card_height() -> void:
 				pkg = item
 		assert_false(route.is_empty(), "the deal lost its route card at %s" % tag)
 		assert_false(pkg.is_empty(), "the deal lost its package card at %s" % tag)
-		var want: float = MarketBoardChrome.deal_card_height(touch)
+		var want: float = MarketBoardLayout.deal_card_height(touch)
 		var route_rect: Rect2 = route["rect"]
 		var pkg_rect: Rect2 = pkg["rect"]
 		assert_almost_eq(route_rect.size.y, want, 0.01,
 			"the route card left the shared deal height at %s" % tag)
 		assert_almost_eq(pkg_rect.size.y, want, 0.01,
 			"the package card left the shared deal height at %s" % tag)
-		assert_gte(route_rect.size.y, MarketBoardChrome.package_height() - 0.01,
+		assert_gte(route_rect.size.y, MarketBoardLayout.package_height() - 0.01,
 			"the deal cards fell under the package stack at %s" % tag)
 		var inner: Rect2 = route["route_rect"]
-		var route_h: float = MarketBoardChrome.outcome_route_h(touch)
-		var pad: float = MarketBoardChrome.PAD_X
+		var route_h: float = MarketBoardLayout.outcome_route_h(touch)
+		var pad: float = MarketBoardLayout.PAD_X
 		assert_almost_eq(inner.size.y, route_h, 0.01,
 			"the route band left its shared height at %s" % tag)
 		assert_almost_eq(inner.position.y,

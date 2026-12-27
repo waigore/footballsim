@@ -60,7 +60,7 @@ func _route_package(items: Array, lane: SheetLane, view: Dictionary, vp: Vector2
 		touch: bool) -> void:
 	var wide := vp.x >= WIDE_AT
 	var w := lane.width()
-	var card_h: float = MarketBoardChrome.deal_card_height(touch)
+	var card_h: float = MarketBoardLayout.deal_card_height(touch)
 	if wide:
 		w = (lane.width() - GAP_X) * 0.5
 		var left := SheetLane.MARGIN
@@ -87,8 +87,8 @@ func _route_package(items: Array, lane: SheetLane, view: Dictionary, vp: Vector2
 
 
 func _route_card(items: Array, card: Rect2, view: Dictionary, touch: bool) -> void:
-	var route_h: float = MarketBoardChrome.outcome_route_h(touch)
-	var pad: float = MarketBoardChrome.PAD_X
+	var route_h: float = MarketBoardLayout.outcome_route_h(touch)
+	var pad: float = MarketBoardLayout.PAD_X
 	var route := Rect2(card.position.x + pad,
 		card.position.y + (card.size.y - route_h) * 0.5,
 		card.size.x - pad * 2.0, route_h)

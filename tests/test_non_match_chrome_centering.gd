@@ -788,7 +788,7 @@ func test_war_sheet_captions_and_bid_cards_hold_their_bands_at_every_readable_fl
 				assert_almost_eq(header_rect.position.y, seller_rect.end.y + 10.0, 0.01,
 					"the bid column lost its 10-unit gap at %s" % profile["name"])
 			assert_almost_eq((bubble_rect as Rect2).size.y,
-				MarketBoardChrome.card_height(LeagueWarSheet.BUBBLE_H, bool(profile["touch"])),
+				MarketBoardLayout.card_height(LeagueWarSheet.BUBBLE_H, bool(profile["touch"])),
 				0.01, "the bid card height ignored the readable floor at %s" % profile["name"])
 			var bands := [
 				{"item": header_item,
@@ -830,9 +830,9 @@ func test_war_sheet_captions_and_bid_cards_hold_their_bands_at_every_readable_fl
 					continue
 				cards += 1
 				var specs := [
-					[panel.get_node("Name") as Label, MarketBoardChrome.NAME_SIZE],
-					[panel.get_node("Value") as Label, MarketBoardChrome.VALUE_SIZE],
-					[panel.get_node("Note") as Label, MarketBoardChrome.NOTE_SIZE],
+					[panel.get_node("Name") as Label, MarketBoardLayout.NAME_SIZE],
+					[panel.get_node("Value") as Label, MarketBoardLayout.VALUE_SIZE],
+					[panel.get_node("Note") as Label, MarketBoardLayout.NOTE_SIZE],
 				]
 				for spec in specs:
 					var callout: Label = spec[0]
@@ -975,23 +975,23 @@ func test_market_card_geometry_helpers_track_density_and_touch() -> void:
 		ChromeDensity.sync(ChromeDensity.BASE, null, float(entry["density"]))
 		var touch := bool(entry["touch"])
 		var tag := "density %.1f touch %s" % [float(entry["density"]), str(touch)]
-		assert_almost_eq(MarketBoardChrome.card_height(74.0, touch), float(entry["seller"]),
+		assert_almost_eq(MarketBoardLayout.card_height(74.0, touch), float(entry["seller"]),
 			0.01, "the seller card height at %s" % tag)
-		assert_almost_eq(MarketBoardChrome.card_height(56.0, touch), float(entry["bid"]),
+		assert_almost_eq(MarketBoardLayout.card_height(56.0, touch), float(entry["bid"]),
 			0.01, "the bid bubble height at %s" % tag)
-		assert_almost_eq(MarketBoardChrome.outcome_route_h(touch), float(entry["route"]),
+		assert_almost_eq(MarketBoardLayout.outcome_route_h(touch), float(entry["route"]),
 			0.01, "the outcome route height at %s" % tag)
-		assert_almost_eq(MarketBoardChrome.outcome_metrics_h(touch), float(entry["metrics"]),
+		assert_almost_eq(MarketBoardLayout.outcome_metrics_h(touch), float(entry["metrics"]),
 			0.01, "the outcome metrics height at %s" % tag)
-		assert_almost_eq(MarketBoardChrome.package_height(), float(entry["package"]), 0.01,
+		assert_almost_eq(MarketBoardLayout.package_height(), float(entry["package"]), 0.01,
 			"the package height at %s" % tag)
-		assert_almost_eq(MarketBoardChrome.deal_card_height(touch), float(entry["deal"]), 0.01,
+		assert_almost_eq(MarketBoardLayout.deal_card_height(touch), float(entry["deal"]), 0.01,
 			"the deal card height at %s" % tag)
 		var deal_h := 44.0
-		var sold_h: float = MarketBoardChrome.outcome_height(true, touch, deal_h)
+		var sold_h: float = MarketBoardLayout.outcome_height(true, touch, deal_h)
 		assert_almost_eq(sold_h, float(entry["route"]) + float(entry["metrics"]) + 12.0 + 2.0
 			+ 14.0 + 8.0 + deal_h, 0.01, "the sold outcome height at %s" % tag)
-		assert_almost_eq(MarketBoardChrome.outcome_height(false, touch, deal_h),
+		assert_almost_eq(MarketBoardLayout.outcome_height(false, touch, deal_h),
 			sold_h - 8.0 - deal_h, 0.01, "the open outcome height at %s" % tag)
 
 
@@ -1006,7 +1006,7 @@ func test_market_cards_scale_type_fit_names_and_contain_flags() -> void:
 		for spec in [{"kind": "seller", "floor": 74.0, "lead": false},
 				{"kind": "bubble", "floor": 56.0, "lead": true}]:
 			var kind := str(spec["kind"])
-			var height: float = MarketBoardChrome.card_height(float(spec["floor"]), touch)
+			var height: float = MarketBoardLayout.card_height(float(spec["floor"]), touch)
 			var rect := Rect2(24.0, 90.0, 380.0, height)
 			var card := MarketBoardChrome.make_card(focus, 0)
 			MarketBoardChrome.card_at(card, rect, {"name": long_name, "value": "£123.4M",
@@ -1018,49 +1018,49 @@ func test_market_cards_scale_type_fit_names_and_contain_flags() -> void:
 			var note := card["note"] as Label
 			var icon := card["icon"] as TextureRect
 			assert_eq(name.get_theme_font_size("font_size"),
-				ChromeDensity.read_size(MarketBoardChrome.NAME_SIZE),
+				ChromeDensity.read_size(MarketBoardLayout.NAME_SIZE),
 				"the %s name ignored density at %s" % [kind, tag])
 			assert_eq(value.get_theme_font_size("font_size"),
-				ChromeDensity.read_size(MarketBoardChrome.VALUE_SIZE),
+				ChromeDensity.read_size(MarketBoardLayout.VALUE_SIZE),
 				"the %s value ignored density at %s" % [kind, tag])
 			assert_eq(note.get_theme_font_size("font_size"),
-				ChromeDensity.read_size(MarketBoardChrome.NOTE_SIZE),
+				ChromeDensity.read_size(MarketBoardLayout.NOTE_SIZE),
 				"the %s note ignored density at %s" % [kind, tag])
-			var bases: Array = ChromeRhythm.stack_baselines(rect.size.y, MarketBoardChrome.PAD_Y,
-				bold, MarketBoardChrome.NAME_SIZE, MarketBoardChrome.NOTE_SIZE)
-			assert_almost_eq(_baseline(name, bold, MarketBoardChrome.NAME_SIZE),
+			var bases: Array = ChromeRhythm.stack_baselines(rect.size.y, MarketBoardLayout.PAD_Y,
+				bold, MarketBoardLayout.NAME_SIZE, MarketBoardLayout.NOTE_SIZE)
+			assert_almost_eq(_baseline(name, bold, MarketBoardLayout.NAME_SIZE),
 				float(bases[0]), 0.01,
 				"the %s name left its stacked baseline at %s" % [kind, tag])
-			assert_almost_eq(_baseline(value, bold, MarketBoardChrome.VALUE_SIZE),
+			assert_almost_eq(_baseline(value, bold, MarketBoardLayout.VALUE_SIZE),
 				float(bases[0]), 0.01,
 				"the %s value left the name baseline at %s" % [kind, tag])
-			assert_almost_eq(_baseline(note, bold, MarketBoardChrome.NOTE_SIZE),
+			assert_almost_eq(_baseline(note, bold, MarketBoardLayout.NOTE_SIZE),
 				float(bases[1]), 0.01,
 				"the %s note left its stacked baseline at %s" % [kind, tag])
 			assert_true(name.text.ends_with(ChromeRhythm.ELLIPSIS),
 				"the long %s name did not ellipsize at %s" % [kind, tag])
-			_check_box(name, bold, MarketBoardChrome.NAME_SIZE, Rect2(Vector2.ZERO, rect.size),
+			_check_box(name, bold, MarketBoardLayout.NAME_SIZE, Rect2(Vector2.ZERO, rect.size),
 				tag, "%s name" % kind)
-			_check_box(value, bold, MarketBoardChrome.VALUE_SIZE,
+			_check_box(value, bold, MarketBoardLayout.VALUE_SIZE,
 				Rect2(Vector2.ZERO, rect.size), tag, "%s value" % kind)
-			_check_box(note, bold, MarketBoardChrome.NOTE_SIZE, Rect2(Vector2.ZERO, rect.size),
+			_check_box(note, bold, MarketBoardLayout.NOTE_SIZE, Rect2(Vector2.ZERO, rect.size),
 				tag, "%s note" % kind)
-			var name_box := _glyph_box(name, bold, MarketBoardChrome.NAME_SIZE)
-			var value_box := _glyph_box(value, bold, MarketBoardChrome.VALUE_SIZE)
-			assert_lte(name_box.end.x, value_box.position.x - MarketBoardChrome.FEE_GAP + 0.01,
+			var name_box := _glyph_box(name, bold, MarketBoardLayout.NAME_SIZE)
+			var value_box := _glyph_box(value, bold, MarketBoardLayout.VALUE_SIZE)
+			assert_lte(name_box.end.x, value_box.position.x - MarketBoardLayout.FEE_GAP + 0.01,
 				"the %s name ran under the fee at %s" % [kind, tag])
-			assert_almost_eq(value_box.end.x, rect.size.x - MarketBoardChrome.PAD_X, 0.01,
+			assert_almost_eq(value_box.end.x, rect.size.x - MarketBoardLayout.PAD_X, 0.01,
 				"the %s fee left the card right padding at %s" % [kind, tag])
 			assert_true(icon.visible, "the %s lost its club flag at %s" % [kind, tag])
-			assert_almost_eq(icon.position.x, MarketBoardChrome.PAD_X, 0.01,
+			assert_almost_eq(icon.position.x, MarketBoardLayout.PAD_X, 0.01,
 				"the %s flag left the card left padding at %s" % [kind, tag])
 			assert_almost_eq(icon.size.y, minf(float(ChromeDensity.read_size(
-				MarketBoardChrome.NAME_SIZE)), MarketBoardChrome.FLAG_CAP), 0.01,
+				MarketBoardLayout.NAME_SIZE)), MarketBoardLayout.FLAG_CAP), 0.01,
 				"the %s flag ignored the name size at %s" % [kind, tag])
 			var name_top: float = float(bases[0]) - ChromeRhythm.ascent(bold,
-				MarketBoardChrome.NAME_SIZE)
+				MarketBoardLayout.NAME_SIZE)
 			var name_center: float = name_top + ChromeRhythm.box_h(bold,
-				MarketBoardChrome.NAME_SIZE) * 0.5
+				MarketBoardLayout.NAME_SIZE) * 0.5
 			assert_almost_eq(icon.position.y + icon.size.y * 0.5, name_center, 0.01,
 				"the %s flag left the name line at %s" % [kind, tag])
 			assert_gte(icon.position.y, -0.01,
@@ -1080,13 +1080,13 @@ func test_sold_outcome_card_scales_metrics_and_contains_its_labels() -> void:
 		_sync(profile)
 		var touch := bool(profile["touch"])
 		var tag := str(profile["name"])
-		var pad := MarketBoardChrome.PAD_X
+		var pad := MarketBoardLayout.PAD_X
 		var card := Rect2(24.0, 80.0, 520.0,
-			MarketBoardChrome.outcome_height(true, touch, 44.0))
+			MarketBoardLayout.outcome_height(true, touch, 44.0))
 		var route := Rect2(card.position.x + pad, card.position.y + 12.0,
-			card.size.x - pad * 2.0, MarketBoardChrome.outcome_route_h(touch))
+			card.size.x - pad * 2.0, MarketBoardLayout.outcome_route_h(touch))
 		var metrics := Rect2(card.position.x + pad, route.end.y + 2.0,
-			card.size.x - pad * 2.0, MarketBoardChrome.outcome_metrics_h(touch))
+			card.size.x - pad * 2.0, MarketBoardLayout.outcome_metrics_h(touch))
 		var panel := MarketBoardChrome.make_outcome(focus, 0)
 		MarketBoardChrome.outcome_at(panel, card, {"sold": true,
 			"seller_name": long_seller, "buyer_name": long_buyer,
@@ -1096,21 +1096,21 @@ func test_sold_outcome_card_scales_metrics_and_contains_its_labels() -> void:
 		var bold := UiTheme.bold()
 		var route_y := 12.0
 		var route_base: float = route_y + ChromeRhythm.row_baseline(route.size.y, bold,
-			MarketBoardChrome.ROUTE_SIZE)
+			MarketBoardLayout.ROUTE_SIZE)
 		var metrics_y: float = route_y + route.size.y + 2.0
 		var metrics_base: float = metrics_y + ChromeRhythm.row_baseline(metrics.size.y, bold,
-			MarketBoardChrome.METRICS_SIZE)
+			MarketBoardLayout.METRICS_SIZE)
 		var local := Rect2(Vector2.ZERO, card.size)
 		var seller := panel.get_node("Seller") as Label
 		var buyer := panel.get_node("Buyer") as Label
 		var arrow := panel.get_node("Arrow") as Label
 		var band := panel.get_node("Metrics") as Label
 		var delta := panel.get_node("Delta") as Label
-		for entry in [[seller, MarketBoardChrome.ROUTE_SIZE, route_base, "seller"],
-				[buyer, MarketBoardChrome.ROUTE_SIZE, route_base, "buyer"],
-				[arrow, MarketBoardChrome.ROUTE_SIZE, route_base, "arrow"],
-				[band, MarketBoardChrome.METRICS_SIZE, metrics_base, "metrics"],
-				[delta, MarketBoardChrome.METRICS_SIZE, metrics_base, "delta"]]:
+		for entry in [[seller, MarketBoardLayout.ROUTE_SIZE, route_base, "seller"],
+				[buyer, MarketBoardLayout.ROUTE_SIZE, route_base, "buyer"],
+				[arrow, MarketBoardLayout.ROUTE_SIZE, route_base, "arrow"],
+				[band, MarketBoardLayout.METRICS_SIZE, metrics_base, "metrics"],
+				[delta, MarketBoardLayout.METRICS_SIZE, metrics_base, "delta"]]:
 			var label := entry[0] as Label
 			var size := int(entry[1])
 			var what := "outcome %s" % str(entry[3])
@@ -1124,11 +1124,11 @@ func test_sold_outcome_card_scales_metrics_and_contains_its_labels() -> void:
 			"the long seller name did not ellipsize at %s" % tag)
 		assert_true(buyer.text.ends_with(ChromeRhythm.ELLIPSIS),
 			"the long buyer name did not ellipsize at %s" % tag)
-		var seller_box := _glyph_box(seller, bold, MarketBoardChrome.ROUTE_SIZE)
-		var buyer_box := _glyph_box(buyer, bold, MarketBoardChrome.ROUTE_SIZE)
-		var arrow_box := _glyph_box(arrow, bold, MarketBoardChrome.ROUTE_SIZE)
-		var band_box := _glyph_box(band, bold, MarketBoardChrome.METRICS_SIZE)
-		var delta_box := _glyph_box(delta, bold, MarketBoardChrome.METRICS_SIZE)
+		var seller_box := _glyph_box(seller, bold, MarketBoardLayout.ROUTE_SIZE)
+		var buyer_box := _glyph_box(buyer, bold, MarketBoardLayout.ROUTE_SIZE)
+		var arrow_box := _glyph_box(arrow, bold, MarketBoardLayout.ROUTE_SIZE)
+		var band_box := _glyph_box(band, bold, MarketBoardLayout.METRICS_SIZE)
+		var delta_box := _glyph_box(delta, bold, MarketBoardLayout.METRICS_SIZE)
 		var mid_x: float = pad + route.size.x * 0.5
 		assert_lte(seller_box.end.x, mid_x + 0.01,
 			"the outcome seller name crossed the middle at %s" % tag)
@@ -1145,8 +1145,8 @@ func test_sold_outcome_card_scales_metrics_and_contains_its_labels() -> void:
 			"the outcome delta left the metrics right edge at %s" % tag)
 		var seller_icon := panel.get_node("SellerFlag") as TextureRect
 		var buyer_icon := panel.get_node("BuyerFlag") as TextureRect
-		var flag_h: float = minf(float(ChromeDensity.read_size(MarketBoardChrome.ROUTE_SIZE)),
-			MarketBoardChrome.FLAG_CAP)
+		var flag_h: float = minf(float(ChromeDensity.read_size(MarketBoardLayout.ROUTE_SIZE)),
+			MarketBoardLayout.FLAG_CAP)
 		for pair in [[seller_icon, "seller"], [buyer_icon, "buyer"]]:
 			var icon := pair[0] as TextureRect
 			var what := "outcome %s flag" % str(pair[1])
@@ -1160,10 +1160,10 @@ func test_sold_outcome_card_scales_metrics_and_contains_its_labels() -> void:
 			assert_lte(icon.position.y + icon.size.y, card.size.y + 0.01,
 				"the %s clipped the card bottom at %s" % [what, tag])
 		assert_almost_eq(seller_icon.position.x + seller_icon.size.x
-			+ MarketBoardChrome.FLAG_GAP, seller.position.x, 0.01,
+			+ MarketBoardLayout.FLAG_GAP, seller.position.x, 0.01,
 			"the seller flag is not ahead of the fitted name at %s" % tag)
 		assert_almost_eq(buyer_icon.position.x + buyer_icon.size.x
-			+ MarketBoardChrome.FLAG_GAP, buyer_box.position.x, 0.01,
+			+ MarketBoardLayout.FLAG_GAP, buyer_box.position.x, 0.01,
 			"the buyer flag is not ahead of the fitted name at %s" % tag)
 		assert_gte(buyer_icon.position.x, mid_x - 0.01,
 			"the buyer flag crossed into the seller half at %s" % tag)
@@ -1175,22 +1175,22 @@ func test_package_card_scales_centres_and_fits_every_line() -> void:
 	for profile in PROFILES:
 		_sync(profile)
 		var tag := str(profile["name"])
-		var height: float = MarketBoardChrome.deal_card_height(bool(profile["touch"]))
+		var height: float = MarketBoardLayout.deal_card_height(bool(profile["touch"]))
 		for extra in [0.0, 20.0]:
 			var rect := Rect2(24.0, 80.0, 420.0, height + extra)
 			var panel := MarketBoardChrome.make_package(focus, 0)
 			MarketBoardChrome.package_at(panel, rect, {"caption": "FEE",
 				"fee": "£123,456,789", "line": long_line, "foot": long_foot})
 			var bold := UiTheme.bold()
-			var bases: Array = MarketBoardChrome.package_baselines(rect.size.y)
+			var bases: Array = MarketBoardLayout.package_baselines(rect.size.y)
 			var local := Rect2(Vector2.ZERO, rect.size)
-			var room := maxf(rect.size.x - MarketBoardChrome.PAD_X * 2.0, 0.0)
+			var room := maxf(rect.size.x - MarketBoardLayout.PAD_X * 2.0, 0.0)
 			var entries := [
-				[panel.get_node("Caption") as Label, MarketBoardChrome.PACKAGE_CAPTION_SIZE,
+				[panel.get_node("Caption") as Label, MarketBoardLayout.PACKAGE_CAPTION_SIZE,
 					"caption"],
-				[panel.get_node("Fee") as Label, MarketBoardChrome.PACKAGE_FEE_SIZE, "fee"],
-				[panel.get_node("Line") as Label, MarketBoardChrome.PACKAGE_LINE_SIZE, "line"],
-				[panel.get_node("Foot") as Label, MarketBoardChrome.PACKAGE_FOOT_SIZE, "foot"],
+				[panel.get_node("Fee") as Label, MarketBoardLayout.PACKAGE_FEE_SIZE, "fee"],
+				[panel.get_node("Line") as Label, MarketBoardLayout.PACKAGE_LINE_SIZE, "line"],
+				[panel.get_node("Foot") as Label, MarketBoardLayout.PACKAGE_FOOT_SIZE, "foot"],
 			]
 			for i in range(entries.size()):
 				var label := entries[i][0] as Label
@@ -1201,7 +1201,7 @@ func test_package_card_scales_centres_and_fits_every_line() -> void:
 				assert_almost_eq(_baseline(label, bold, size), float(bases[i]), 0.01,
 					"the %s left its stack baseline" % what)
 				_check_box(label, bold, size, local, tag, what)
-				assert_almost_eq(label.position.x, MarketBoardChrome.PAD_X, 0.01,
+				assert_almost_eq(label.position.x, MarketBoardLayout.PAD_X, 0.01,
 					"the %s left the card left padding" % what)
 				assert_almost_eq(label.size.x, room, 0.01,
 					"the %s did not claim the full room" % what)
@@ -1212,8 +1212,8 @@ func test_package_card_scales_centres_and_fits_every_line() -> void:
 			assert_true(foot.text.ends_with(ChromeRhythm.ELLIPSIS),
 				"the long package foot did not ellipsize at %s" % tag)
 			var first_box := _glyph_box(entries[0][0] as Label, bold,
-				MarketBoardChrome.PACKAGE_CAPTION_SIZE)
-			var last_box := _glyph_box(foot, bold, MarketBoardChrome.PACKAGE_FOOT_SIZE)
+				MarketBoardLayout.PACKAGE_CAPTION_SIZE)
+			var last_box := _glyph_box(foot, bold, MarketBoardLayout.PACKAGE_FOOT_SIZE)
 			assert_gte(first_box.position.y, 8.0 - 0.01,
 				"the package stack clipped the top padding at %s" % tag)
 			assert_lte(last_box.end.y, rect.size.y - 8.0 + 0.01,
@@ -1262,13 +1262,13 @@ func test_market_war_sheet_cards_and_wide_bids_follow_density() -> void:
 		assert_false(timeline.is_empty(), "the open sheet lost its TIMELINE caption at %s" % tag)
 		var seller_rect: Rect2 = seller["rect"]
 		assert_almost_eq(seller_rect.size.y,
-			MarketBoardChrome.card_height(LeagueWarSheet.SELLER_H, touch), 0.01,
+			MarketBoardLayout.card_height(LeagueWarSheet.SELLER_H, touch), 0.01,
 			"the seller card left the shared height at %s" % tag)
 		var bid_rects: Array = []
 		for item in bubbles:
 			var rect: Rect2 = item["rect"]
 			bid_rects.append(rect)
-			assert_almost_eq(rect.size.y, MarketBoardChrome.card_height(LeagueWarSheet.BUBBLE_H,
+			assert_almost_eq(rect.size.y, MarketBoardLayout.card_height(LeagueWarSheet.BUBBLE_H,
 				touch), 0.01, "a bid bubble left the shared height at %s" % tag)
 		var bids_rect: Rect2 = bids_caption["rect"]
 		var timeline_rect: Rect2 = timeline["rect"]
@@ -1320,13 +1320,13 @@ func test_market_war_outcome_card_and_bands_follow_density() -> void:
 			var rect: Rect2 = outcome["rect"]
 			var deal_h: float = 44.0
 			assert_almost_eq(rect.size.y,
-				MarketBoardChrome.outcome_height(sold, touch, deal_h), 0.01,
+				MarketBoardLayout.outcome_height(sold, touch, deal_h), 0.01,
 				"the war outcome card left its shared height at %s" % tag)
 			var route: Rect2 = outcome["route_rect"]
 			var metrics: Rect2 = outcome["metrics_rect"]
-			assert_almost_eq(route.size.y, MarketBoardChrome.outcome_route_h(touch), 0.01,
+			assert_almost_eq(route.size.y, MarketBoardLayout.outcome_route_h(touch), 0.01,
 				"the war route band left its shared height at %s" % tag)
-			assert_almost_eq(metrics.size.y, MarketBoardChrome.outcome_metrics_h(touch), 0.01,
+			assert_almost_eq(metrics.size.y, MarketBoardLayout.outcome_metrics_h(touch), 0.01,
 				"the war metrics band left its shared height at %s" % tag)
 			assert_almost_eq(route.position.y, rect.position.y + 12.0, 0.01,
 				"the war route band lost its top inset at %s" % tag)
@@ -1418,18 +1418,18 @@ func test_market_deal_sheet_cards_share_the_card_height_across_density() -> void
 				pkg = item
 		assert_false(route.is_empty(), "the deal lost its route card at %s" % tag)
 		assert_false(pkg.is_empty(), "the deal lost its package card at %s" % tag)
-		var want: float = MarketBoardChrome.deal_card_height(touch)
+		var want: float = MarketBoardLayout.deal_card_height(touch)
 		var route_rect: Rect2 = route["rect"]
 		var pkg_rect: Rect2 = pkg["rect"]
 		assert_almost_eq(route_rect.size.y, want, 0.01,
 			"the route card left the shared deal height at %s" % tag)
 		assert_almost_eq(pkg_rect.size.y, want, 0.01,
 			"the package card left the shared deal height at %s" % tag)
-		assert_gte(route_rect.size.y, MarketBoardChrome.package_height() - 0.01,
+		assert_gte(route_rect.size.y, MarketBoardLayout.package_height() - 0.01,
 			"the deal cards fell under the package stack at %s" % tag)
 		var inner: Rect2 = route["route_rect"]
-		var route_h: float = MarketBoardChrome.outcome_route_h(touch)
-		var pad: float = MarketBoardChrome.PAD_X
+		var route_h: float = MarketBoardLayout.outcome_route_h(touch)
+		var pad: float = MarketBoardLayout.PAD_X
 		assert_almost_eq(inner.size.y, route_h, 0.01,
 			"the route band left its shared height at %s" % tag)
 		assert_almost_eq(inner.position.y,
