@@ -38,6 +38,15 @@ static func cycle(draft: CustomClubDraft, path: String, label: String, choices: 
 		"focused": draft.focus == path}
 
 
+static func nation(draft: CustomClubDraft, path: String) -> Dictionary:
+	var raw := draft.text_of(path)
+	var shown := MarketNationalities.label(raw)
+	var open := draft.nation_open == path
+	return {"kind": "nation", "path": path, "label": "Nation", "value": shown,
+		"text": shown, "flag": MarketNationalities.code_of(raw), "open": open,
+		"query": draft.nation_query if open else ""}
+
+
 static func colour(draft: CustomClubDraft, path: String, label: String) -> Dictionary:
 	var value := draft.text_of(path)
 	var normal := ColourPickerPanel.normal_hex(value)
