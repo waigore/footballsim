@@ -186,6 +186,8 @@ static func surface_rects(sid: String, vp: Vector2, touch: bool) -> Array:
 			return _main_menu_screen_rects(vp, touch)
 		"wiki_header":
 			return _wiki_rects(vp, touch)
+		"status_bar":
+			return _status_bar_rects(vp)
 		"custom_club_editor":
 			return _custom_editor_rects(vp, touch)
 		"custom_clubs_list":
@@ -401,6 +403,18 @@ static func _main_menu_screen_rects(vp: Vector2, touch: bool) -> Array:
 	var out := control_rects(sheet)
 	_scratch_drop(root, sheet)
 	return out
+
+
+static func _status_bar_rects(vp: Vector2) -> Array:
+	var margins := DisplayCaps.safe_area_margins(vp)
+	var out: Dictionary = StatusBarLayout.layout(UiTheme.medium(), vp, margins, false, true,
+		"My Save", "2026-27", "2026-07-12", "HOLD A CLUB NAME TO FOLLOW IT",
+		"HOLD A NAME TO FOLLOW")
+	var rects: Array = [_rect("bar", out["rect"] as Rect2)]
+	var zone: Rect2 = out["date_rect"] as Rect2
+	if zone.size.x > 0.0:
+		rects.append(_rect("date_hint", zone))
+	return rects
 
 
 static func _wiki_rects(vp: Vector2, touch: bool) -> Array:
