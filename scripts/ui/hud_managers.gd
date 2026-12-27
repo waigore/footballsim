@@ -236,7 +236,16 @@ static func compact_slot(vp: Vector2) -> Rect2:
 	var beside := Rect2(right_x, right_y,
 		minf(WIDTH, maxf(0.0, vp.x - HudLayout.PANEL_MARGIN - right_x)),
 		maxf(0.0, bottom - right_y))
+	var pill: Rect2 = HudLayout.camera_pill_rect(vp, true)
+	beside = _clear_pill(beside, pill)
+	below = _clear_pill(below, pill)
 	return beside if _slot_rows(beside) > _slot_rows(below) else below
+
+static func _clear_pill(slot: Rect2, pill: Rect2) -> Rect2:
+	if not slot.intersects(pill):
+		return slot
+	slot.size.x = maxf(0.0, pill.position.x - PILL_GAP - slot.position.x)
+	return slot
 
 static func compact_height(rows: int) -> float:
 	if rows <= 0:

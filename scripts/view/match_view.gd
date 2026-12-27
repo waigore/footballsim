@@ -8,8 +8,8 @@ func _init(host) -> void:
 	game = host
 
 
-static func default_follow() -> bool:
-	return DisplayCaps.is_mobile()
+static func default_camera_mode() -> String:
+	return "follow" if DisplayCaps.is_mobile() else "full"
 
 
 func design(p: Vector2, scale := -1.0) -> Vector2:

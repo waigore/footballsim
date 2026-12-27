@@ -31,7 +31,6 @@ class FakeGame:
 	var focus_id := -1
 	var hover_id := -1
 	var names_visible := true
-	var camera_follow := false
 	var speed := 1.0
 	var token_scale := 1.0
 	var skip_armed := false
@@ -49,7 +48,6 @@ class FakeGame:
 	var hud_scale := 1.0
 	var chrome_scale := 1.0
 	var touch := false
-	var zoom_scale := 1.0
 	var mouse := Vector2.ZERO
 	var selector_door := ""
 
@@ -894,7 +892,6 @@ func test_zoomed_follow_view_draws_the_surname_labels() -> void:
 	var hud := _hud(eng)
 	hud.ui_scale = hud.get_viewport().get_visible_rect().size.y / 411.0
 	hud.touch = true
-	hud.game.camera_follow = true
 
 	var cam := Camera2D.new()
 	cam.zoom = Vector2(40.0, 40.0)
@@ -1067,7 +1064,7 @@ func test_a_held_league_result_leaves_no_live_door_on_the_bar() -> void:
 	for spec in friendly:
 		if bool(spec[3]):
 			live.append(str(spec[0]))
-	assert_eq(live, ["mode", "camera", "league", "restart", "menu", "dugout"],
+	assert_eq(live, ["mode", "league", "restart", "menu", "dugout"],
 		"a friendly's whistle lost a door: %s" % str(live))
 
 	var restart: Array = []
@@ -1137,14 +1134,14 @@ func test_a_finished_match_offers_no_play_doors() -> void:
 		ids.append(str(b["id"]))
 	for id in ["pause", "speed", "skip"]:
 		assert_false(ids.has(id), "%s answered on a finished match: %s" % [id, str(ids)])
-	for id in ["mode", "camera", "league", "restart", "menu"]:
+	for id in ["mode", "league", "restart", "menu"]:
 		assert_true(ids.has(id), "%s left with the whistle: %s" % [id, str(ids)])
 
 
 	for i in [0, 3]:
 		var cell := Rect2(bar.position.x + float(i) * (bw + gap), bar.position.y, bw, HudControlsPage.H)
 		assert_eq(hud.button_at(cell.get_center()), "", "dead door %d still answered a press" % i)
-	assert_eq(hud.button_at(Rect2(bar.position.x + 6.0 * (bw + gap), bar.position.y, bw, HudControlsPage.H).get_center()), "restart",
+	assert_eq(hud.button_at(Rect2(bar.position.x + 5.0 * (bw + gap), bar.position.y, bw, HudControlsPage.H).get_center()), "restart",
 		"a finished match lost its way to play again")
 	var paint := HudPaint.new(hud.chrome, hud.design_vp())
 	var restart_spec: Array = []
@@ -1180,7 +1177,7 @@ func test_a_league_watch_takes_away_the_picker_and_restart() -> void:
 	for b in hud.buttons:
 		ids.append(str(b["id"]))
 	assert_false(ids.has("teams"), "a league watch drew the fixture picker: %s" % str(ids))
-	for id in ["menu", "league", "mode", "camera"]:
+	for id in ["menu", "league", "mode"]:
 		assert_true(ids.has(id), "a league watch lost %s: %s" % [id, str(ids)])
 	assert_eq(hud.button_at(door.get_center()), "", "a league watch's CHANGE TEAMS still answered a press")
 
@@ -1312,7 +1309,7 @@ func test_desktop_metrics_are_the_shipped_ones() -> void:
 
 	assert_eq(HudStatsPage.rect(vp), Rect2(1276.0, 24.0, 300.0, 132.0 + HudStatsPage.MOMENTUM_H), "desktop stats card moved")
 
-	assert_eq(HudControlsPage.rect(vp), Rect2(290.0, 778.0, 1020.0, 46.0), "desktop control bar moved")
+	assert_eq(HudControlsPage.rect(vp), Rect2(347.0, 778.0, 906.0, 46.0), "desktop control bar moved")
 	assert_eq(HudLayout.commentary_rect(vp), Rect2(24.0, 718.0, 620.0, 52.0), "desktop ticker moved")
 	assert_false(HudLayout.is_compact(vp), "the desktop viewport must not switch to phone metrics")
 
@@ -2402,6 +2399,99 @@ func test_no_database_query_runs_during_narration_or_hud_reads() -> void:
 		"live narration or HUD reads touched SQLite")
 
 
+func test_the_camera_pill_clears_every_band_and_panel() -> void:
+	for vp in SIZES + COMPACT_SIZES:
+		for touch in [false, true]:
+			var pill: Rect2 = HudLayout.camera_pill_rect(vp, touch)
+			var want_h: float = 44.0 if (touch or HudLayout.is_compact(vp)) else 30.0
+			assert_almost_eq(pill.size.x, 108.0, 0.001,
+				"the camera pill width changed at %s" % vp)
+			assert_almost_eq(pill.size.y, want_h, 0.001,
+				"the camera pill height is wrong at %s (touch=%s)" % [vp, touch])
+			assert_true(Rect2(Vector2.ZERO, vp).encloses(pill),
+				"the camera pill left the viewport at %s" % vp)
+			assert_false(pill.intersects(HudLayout.hud_toggle_rect(vp, touch)),
+				"the camera pill covers HIDE HUD at %s" % vp)
+			assert_false(pill.intersects(HudLayout.commentary_rect(vp)),
+				"the camera pill covers the ticker at %s" % vp)
+			assert_false(pill.intersects(HudControlsPage.rect(vp, touch)),
+				"the camera pill covers the control bar at %s" % vp)
+			assert_false(pill.intersects(HudLayout.scoreboard_rect(vp)),
+				"the camera pill covers the scoreboard at %s" % vp)
+			assert_false(pill.intersects(HudStatsPage.rect(vp)),
+				"the camera pill covers the stats card at %s" % vp)
+			assert_false(pill.intersects(HudLayout.sim_chip_rect(vp, touch)),
+				"the camera pill covers the simulating chip at %s" % vp)
+			assert_false(pill.intersects(
+				ChromeRhythm.bottom_band_rect(vp, DisplayCaps.safe_bottom(vp))),
+				"the camera pill entered the 56-unit band at %s" % vp)
+			if HudLayout.is_compact(vp):
+				assert_false(pill.intersects(HudManagers.compact_slot(vp)),
+					"the camera pill covers the manager card slot at %s" % vp)
+				assert_false(pill.intersects(HudDugout.rect(vp, touch)),
+					"the camera pill covers the dugout at %s" % vp)
+				var card: Rect2 = HudPlayerCardGeometry.rect_for(vp)
+				if card.size.x > 0.0:
+					assert_false(pill.intersects(card),
+						"the camera pill covers the focused card at %s" % vp)
+
+
+func test_the_debug_badge_never_shares_a_rect_with_the_camera_pill() -> void:
+	var badge := DebugBadge.new()
+	badge.show_status(9000, true)
+	for vp in SIZES + COMPACT_SIZES:
+		for touch in [false, true]:
+			var pill: Rect2 = HudLayout.camera_pill_rect(vp, touch)
+			var badge_rect: Rect2 = badge.rect_for(vp)
+			assert_false(pill.intersects(badge_rect),
+				"the camera pill covers the debug badge at %s" % vp)
+			assert_true(ChromeRhythm.bottom_band_rect(vp, DisplayCaps.safe_bottom(vp))
+				.has_point(badge_rect.get_center()),
+				"the debug badge left the bottom band at %s" % vp)
+	badge.free()
+
+
+func test_the_camera_pill_sits_at_the_accepted_anchors() -> void:
+	var desk: Rect2 = HudLayout.camera_pill_rect(Vector2(1600.0, 900.0), false)
+	assert_eq(desk, Rect2(1468.0, 680.0, 108.0, 30.0),
+		"the desktop camera pill moved off its accepted anchor")
+	var landscape: Rect2 = HudLayout.camera_pill_rect(Vector2(1096.0, 493.0), true)
+	assert_eq(landscape, Rect2(964.0, 289.0, 108.0, 44.0),
+		"the phone landscape camera pill moved off its accepted anchor")
+	var portrait: Rect2 = HudLayout.camera_pill_rect(Vector2(493.0, 1096.0), true)
+	assert_eq(portrait, Rect2(361.0, 862.0, 108.0, 44.0),
+		"the phone portrait camera pill moved off its accepted anchor")
+	var short: Vector2 = Vector2(640.0, 300.0)
+	var fallback: Rect2 = HudLayout.camera_pill_rect(short, true)
+	assert_eq(fallback, Rect2(508.0, 131.0, 108.0, 44.0),
+		"the short compact camera pill fallback moved")
+	var ticker: Rect2 = HudLayout.commentary_rect(short)
+	assert_lte(ticker.end.x, fallback.position.x - 8.0,
+		"the capped commentary ticker runs into the camera pill")
+
+
+func test_the_simulating_chip_steps_above_the_pill_row_when_it_would_collide() -> void:
+	var vp: Vector2 = Vector2(400.0, 300.0)
+	var chip: Rect2 = HudLayout.sim_chip_rect(vp, true)
+	var pill: Rect2 = HudLayout.camera_pill_rect(vp, true)
+	assert_false(chip.intersects(pill), "the wide chip still collides with the pill")
+	assert_almost_eq(chip.end.y, pill.position.y - 8.0, 0.001,
+		"the wide chip did not step above the pill row")
+
+
+func test_desktop_bar_has_eight_doors_and_touch_bar_has_nine() -> void:
+	var band := HudControlsBand.new()
+	var paint := HudPaint.new(HudChrome.new(), Vector2(1600.0, 900.0))
+	var game := {"paused": false, "mode": Prefs.DEFAULT_MODE, "speed": 1.0,
+		"fast_mode": false, "skip_armed": false, "hud": null}
+	var desk: Array = band.control_specs(paint, game, false)
+	var phone: Array = band.control_specs(paint, game, true)
+	assert_eq(desk.size(), 8, "the desktop bar lost or gained a door")
+	assert_eq(phone.size(), 9, "the touch bar lost or gained a door")
+	for spec in desk + phone:
+		assert_ne(str(spec[0]), "camera", "the old camera door is still on the bar")
+
+
 const DUG_OUT_BAND_VALUES := [
 	[0.19, 0], [0.20, 1], [0.39, 1], [0.40, 2],
 	[0.59, 2], [0.60, 3], [0.79, 3], [0.80, 4],
@@ -2611,7 +2701,7 @@ func test_the_empty_state_and_footer_copy() -> void:
 	var psurface := PaintSurface.new()
 	phone.draw(HudPaint.new(psurface, phone_vp), null, phone_vp, fonts["bold"], fonts["med"],
 		eng, true)
-	assert_eq(phone.box, Rect2(164.0, 131.0, 725.0, 124.0), "the compact box moved")
+	assert_eq(phone.box, Rect2(164.0, 131.0, 609.0, 124.0), "the compact box moved")
 	assert_true(_painted(psurface).has(HudDugout.FOOT_SCROLL),
 		"the compact footer lost its scroll cue")
 	var narrow_vp := Vector2(411.0, 914.0)
