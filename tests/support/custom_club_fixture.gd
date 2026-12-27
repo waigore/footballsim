@@ -10,6 +10,14 @@ static func reset_dir() -> void:
 	LeagueSave.dir = LeagueSave.DEFAULT_DIR
 
 
+static func save_dir() -> String:
+	return LeagueSave.dir
+
+
+static func default_save_dir() -> String:
+	return LeagueSave.DEFAULT_DIR
+
+
 static func rules() -> Dictionary:
 	return LeagueRules.defaults()
 
