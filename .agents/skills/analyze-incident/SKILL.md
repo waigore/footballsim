@@ -68,13 +68,13 @@ Do **not** fix code, open a PR, or edit the wiki here.
    - **Headless mode** (autonomous / non-interactive dispatch): Do not wait for
      confirmation; check open issues for duplicates first (if a clear duplicate
      exists, stop and report its URL), then proceed directly:
-     - **Bug** → file `todo` + `bug` per `file-github-issue`.
+     - **Bug** → file `help wanted` + `bug` per `file-github-issue`.
      - **Enhancement** → write a concise requirement pack across affected
-       `capture-requirements` dimensions (no interview) and file `todo` +
+       `capture-requirements` dimensions (no interview) and file `help wanted` +
        `enhancement` (container + sub-issues if ≥2 workstreams; `question` if
        design is genuinely open).
-     - **Mixture** → file the bug (`todo` + `bug`) and enhancement
-       (`todo` + `enhancement` or `question`) separately and cross-link them.
+     - **Mixture** → file the bug (`help wanted` + `bug`) and enhancement
+       (`help wanted` + `enhancement` or `question`) separately and cross-link them.
      - Include `## Formal verification` per `_shared/formal-verification.md`
        when rules/constraints/sim invariants apply (`N/A` for pure UI/UX).
 

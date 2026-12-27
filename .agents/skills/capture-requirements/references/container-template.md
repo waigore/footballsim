@@ -2,7 +2,7 @@
 
 **Title:** `[Feature] <theme> (container)`
 
-**Labels:** `todo`+`enhancement` **or** `question` (same mode as the set)
+**Labels:** `help wanted`+`enhancement` **or** `question` (same mode as the set)
 
 ```markdown
 ## Summary
@@ -48,7 +48,7 @@ Tracked as GitHub sub-issues (created with this container):
 
 ## For agents
 - Skill: capture-requirements
-- Ambiguity mode: <todo+enhancement | question>
+- Ambiguity mode: <help wanted+enhancement | question>
 - Related open issues checked: <none or #N…>
 ```
 

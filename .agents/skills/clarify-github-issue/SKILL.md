@@ -6,28 +6,30 @@ description: |-
   work items directly). On accept (as-written or with revisions): rewrite the
   issue body to the feature or bug work-item template (Design Record + Design
   Changelog stay explicit Acceptance checkboxes), comment what changed, remove
-  question, add todo plus bug or enhancement. On reject: close the issue right
-  away. One issue per run. Use when the user asks to clarify a question issue,
-  review a leftover design proposal, accept or reject a wiki clarification, or
-  run the clarify-github-issue skill.
+  question, add help wanted plus bug or enhancement. On reject: close the issue
+  as not planned. One issue per run. Use when the user asks to clarify a
+  question issue, review a leftover design proposal, accept or reject a wiki
+  clarification, or run the clarify-github-issue skill.
 
   Examples:
     - no target → pick one open question; interview in chat; accept/reject
     - "#42" or "clarify #42" → that question issue only
-    - "accept with these changes…" → rewrite to feature/bug template; todo + type
+    - "accept with these changes…" → rewrite to feature/bug template; help wanted + type
 ---
 
 # Clarify GitHub issue
 
 One **open `question` issue** per run, via **chat** with the product owner.
-Deliverable: issue accepted into the `todo` queue, or **closed** on reject.
+Deliverable: issue accepted into the `help wanted` queue, or **closed** as
+not planned on reject. Elucidate still runs before `todo`.
 
 **Scope:** residual `question` issues only. New design proposals land as work
 items via [`elucidate-design-agent`](../elucidate-design-agent/SKILL.md) (no
 `question` label).
 
 Does **not** edit the wiki, write game code, or open a PR — that is
-[`resolve-issue-agent`](../resolve-issue-agent/SKILL.md) after accept.
+[`elucidate-design-agent`](../elucidate-design-agent/SKILL.md) after accept,
+then [`resolve-issue-agent`](../resolve-issue-agent/SKILL.md).
 
 ## Sources
 
@@ -47,11 +49,11 @@ Does **not** edit the wiki, write game code, or open a PR — that is
 
 | Outcome | Labels / state |
 |---------|----------------|
-| Accept (as-written or revised) | Remove `question`; add `todo` + **`bug` or `enhancement`** (this skill chooses) |
-| Reject | Close issue; leave a short plain-English reason |
+| Accept (as-written or revised) | Remove `question`; add `help wanted` + **`bug` or `enhancement`** (this skill chooses) |
+| Reject | Close as not planned; leave a short plain-English reason |
 
 ```bash
-gh label create todo --color 0E8A16 --description "Queued for work" || true
+gh label create "help wanted" --color 008672 --description "Filed; awaiting elucidation" || true
 gh label create bug --color d73a4a --description "Something isn't working" || true
 gh label create enhancement --color a2eeef --description "New feature or request" || true
 ```
@@ -100,7 +102,7 @@ If unsure, ask once in chat, then continue.
 **Reject:**
 
 ```bash
-gh issue close N --comment "<plain English: rejected because…>"
+gh issue close N --reason "not planned" --comment "<plain English: rejected because…>"
 ```
 
 **Accept:**
@@ -110,7 +112,7 @@ gh issue close N --comment "<plain English: rejected because…>"
 
 ```bash
 gh issue comment N --body "$(cat <<'EOF'
-Accepted for implementation.
+Accepted for elucidation.
 
 Changes from the proposal:
 - <bullet list, or “None — accepted as written.”>
@@ -124,10 +126,10 @@ EOF
 3. Flip labels:
 
 ```bash
-gh issue edit N --add-label todo --add-label <bug|enhancement> --remove-label question
+gh issue edit N --add-label "help wanted" --add-label <bug|enhancement> --remove-label question
 ```
 
-Stop. Do not start resolve-issue unless the user separately asks.
+Stop. Do not start elucidate or resolve-issue unless the user separately asks.
 
 ## Rules
 
@@ -141,4 +143,4 @@ Stop. Do not start resolve-issue unless the user separately asks.
 
 ## Report
 
-Lead with the issue URL and outcome (accepted → `todo` + type, or closed). Note revisions and the template rewrite in one short sentence.
+Lead with the issue URL and outcome (accepted → `help wanted` + type, or closed as not planned). Note revisions and the template rewrite in one short sentence.

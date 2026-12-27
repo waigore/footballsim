@@ -156,8 +156,28 @@ agents:
     prompt: |
       Run the elucidate-design-agent skill unattended.
       Parallel id: {parallel_id}. Assigned issue: {issue}.
-      One design-elucidation pass; file a question issue if a gap remains; do not
-      edit the wiki, write code, or open a PR; then exit.
+      One design-elucidation pass. If any open help wanted issue exists, elucidate
+      one of those and flip it to todo; otherwise hunt wiki gaps and land a todo
+      work item. Do not file question issues, edit the wiki, write code, or open
+      a PR; then exit.
+
+  # Continuous Grok: open help wanted issues (gated). Separate from the 3h wiki-gap schedule.
+  elucidate-help-wanted-agent:
+    skill: elucidate-design-agent
+    provider: grok
+    enabled: true
+    cooldown_seconds: 30
+    gate:
+      command:
+        - sh
+        - .agents/skills/elucidate-design-agent/scripts/gate.sh
+    prompt: |
+      Run the elucidate-design-agent skill unattended.
+      Parallel id: {parallel_id}. Assigned issue: {issue}.
+      If Assigned issue is a non-empty issue number, that GitHub issue #N wins;
+      otherwise pick one open help wanted by judgement.
+      Elucidate that intake issue, flip it to todo, then exit. Do not hunt wiki
+      gaps, file question issues, edit the wiki, write code, or open a PR.
 
   # Continuous Grok: open resolved issues (gated). Separate from resolve-issue-agent.
   review-issue-agent:

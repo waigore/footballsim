@@ -5,8 +5,8 @@ description: |-
   classify type, interview for missing details (platform only if stated or
   clearly relevant; else all platforms; map seed when layout/generation
   repro would benefit), search open duplicates and confirm with the user if
-  any match, analyze (incl. wiki Simulation rules alignment), ensure labels todo +
-  bug|enhancement, submit via gh without a final draft confirm. Confirm with
+  any match, analyze (incl. wiki Simulation rules alignment), ensure labels
+  help wanted + bug|enhancement, submit via gh without a final draft confirm. Confirm with
   the user before noting a wiki follow-up when rules conflict or are silent.
   Always consider formal verification; offer it when rules, constraints, or
   sim invariants are in play (confirm before adding); N/A for pure UI/UX.
@@ -37,7 +37,7 @@ Repo: `waigore/footballsim` (or current `gh` remote). Use `gh`.
 | [`references/feature-template.md`](references/feature-template.md) | Feature issue body |
 | [`../_shared/formal-verification.md`](../_shared/formal-verification.md) | Formal verification gate + body shape |
 
-**Not this skill:** large / multi-system / ambiguous **feature** capture → [`capture-requirements`](../capture-requirements/SKILL.md) (hands back here to file); implementing a filed `todo` → [`resolve-issue-agent`](../resolve-issue-agent/SKILL.md); verifying `resolved` → [`review-issue-agent`](../review-issue-agent/SKILL.md); hunting defects → hunt-defects; autonomous live UX playtest → [`ux-playtest-agent`](../ux-playtest-agent/SKILL.md); new features from gaps → implement-feature; unclear wiki design → [`elucidate-design-agent`](../elucidate-design-agent/SKILL.md) (lands a `todo` work item); residual `question` review → [`clarify-github-issue`](../clarify-github-issue/SKILL.md).
+**Not this skill:** large / multi-system / ambiguous **feature** capture → [`capture-requirements`](../capture-requirements/SKILL.md) (hands back here to file); elucidating a filed `help wanted` → [`elucidate-design-agent`](../elucidate-design-agent/SKILL.md); implementing an elucidated `todo` → [`resolve-issue-agent`](../resolve-issue-agent/SKILL.md); verifying `resolved` → [`review-issue-agent`](../review-issue-agent/SKILL.md); hunting defects → hunt-defects; autonomous live UX playtest → [`ux-playtest-agent`](../ux-playtest-agent/SKILL.md); new features from gaps → implement-feature; unclear wiki design → [`elucidate-design-agent`](../elucidate-design-agent/SKILL.md) (lands a `todo` work item); residual `question` review → [`clarify-github-issue`](../clarify-github-issue/SKILL.md).
 
 Human-facing issue text: plain English ([`../_shared/plain-english.md`](../_shared/plain-english.md)).
 
@@ -45,13 +45,13 @@ Human-facing issue text: plain English ([`../_shared/plain-english.md`](../_shar
 
 | Type | Labels |
 |------|--------|
-| Bug / defect | `todo`, `bug` |
-| Feature request | `todo`, `enhancement` |
+| Bug / defect | `help wanted`, `bug` |
+| Feature request | `help wanted`, `enhancement` |
 
 Ensure each label exists before filing (`gh label list`). Create missing ones:
 
 ```bash
-gh label create todo --color 0E8A16 --description "Queued for work" || true
+gh label create "help wanted" --color 008672 --description "Filed; awaiting elucidation" || true
 gh label create bug --color d73a4a --description "Something isn't working" || true
 gh label create enhancement --color a2eeef --description "New feature or request" || true
 ```
@@ -153,7 +153,7 @@ confirm once interview + analysis (+ wiki / formal-verification gates if any)
 are done.
 
 ```bash
-gh issue create --title "<title>" --label todo --label <bug|enhancement> --body "$(cat <<'EOF'
+gh issue create --title "<title>" --label "help wanted" --label <bug|enhancement> --body "$(cat <<'EOF'
 <body>
 EOF
 )"
