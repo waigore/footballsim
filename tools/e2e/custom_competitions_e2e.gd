@@ -188,9 +188,11 @@ func _create(sunday: Dictionary, city: Dictionary) -> bool:
 	_expect(str(view.get("hidden_note", "")).contains("1 CLUB HIDDEN"),
 		"the hidden count note is missing: %s" % str(view.get("hidden_note", "")))
 	var labels := PackedStringArray()
+	var ids := PackedStringArray()
 	for raw in view.get("leagues", []):
 		labels.append(str((raw as Dictionary).get("label", "")))
-	_expect(labels.has("SUN") and labels.has("CTY"),
+		ids.append(str((raw as Dictionary).get("id", "")))
+	_expect(ids.has(sunday_ref) and ids.has(city_ref),
 		"the custom league slots are missing from placement: %s" % str(labels))
 	screen.click("place:skip")
 	LeagueBusy.run_to_end(screen)
