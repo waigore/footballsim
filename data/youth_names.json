@@ -119,10 +119,6 @@
     "first": ["Luca", "Marco", "Nico", "Sven", "Jonas", "Andreas", "Fabian", "Cédric", "David", "Tim", "Remo", "Pascal", "Kevin", "Elias", "Bruno", "Gian"],
     "last": ["Müller", "Meier", "Schmid", "Keller", "Weber", "Huber", "Schneider", "Meyer", "Steiner", "Fischer", "Wagner", "Gerber", "Brunner", "Baumann", "Frei", "Zimmermann", "Moser", "Widmer", "Wyss", "Graf", "Roth", "Bühler", "Suter", "Hofer"]
   },
-  "Israel": {
-    "first": ["Y.", "D.", "O.", "M.", "A.", "R.", "E.", "N.", "S.", "T.", "I.", "L.", "G.", "H.", "K.", "B."],
-    "last": ["Cohen", "Levi", "Mizrahi", "Peretz", "Bitov", "Dahan", "Avraham", "Malka", "Azoulay", "Biton", "Ben David", "Haddad", "Maman", "Shalom", "Ohad", "Barkan", "Gabay", "Hadad", "Buzaglo", "Abu Fani", "Khoury", "Zoabi", "Amar", "Ben Haim"]
-  },
   "Default": {
     "first": ["Alex", "Daniel", "Marco", "Nico", "Sam", "Leo", "Erik", "Jonas", "Rafael", "Milan", "Tomas", "Ivan", "Andre", "Luka", "Adam"],
     "last": ["Novak", "Petrov", "Kovac", "Horvat", "Nielsen", "Larsen", "Andersen", "Berg", "Lind", "Holm", "Jansen", "Meyer", "Keller", "Rossi", "Silva"]

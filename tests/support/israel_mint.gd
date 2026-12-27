@@ -49,31 +49,3 @@ static func apply_geometry_plant(name: String) -> bool:
 		PLDatabase.invalidate_caches()
 		return true
 	return false
-
-
-static func cup_is_neutral(competition_id: String, round_id: String) -> bool:
-	return LeagueCup.is_neutral(competition_id, round_id)
-
-
-static func cup_venue(competition_id: String, round_id: String) -> String:
-	return LeagueCup.venue_of(competition_id, round_id)
-
-
-static func cup_round_rule(competition_id: String, round_id: String) -> Dictionary:
-	return LeagueCup.round_rule(competition_id, round_id)
-
-
-static func market_country(club: Dictionary) -> String:
-	return MarketWindows.country_of_club(club)
-
-
-static func market_state(date: String, country: String) -> Dictionary:
-	return MarketWindows.state(date, country)
-
-
-static func europe_regenerate(season, played_index: int, cups: Dictionary) -> Dictionary:
-	return LeagueEuropeEntries.regenerate(season, played_index, cups)
-
-
-static func europe_reading(save: LeagueSave, competition_id: String) -> Dictionary:
-	return LeagueEuropeEntries.reading(save, competition_id)

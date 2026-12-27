@@ -109,21 +109,6 @@ func test_switzerland_notes_live_on_the_swiss_projection() -> void:
 		"the Swiss notes leaked into England")
 
 
-func test_israel_notes_live_on_the_israeli_projection() -> void:
-	var ipl := IsraeliProjection.rule_notes("IPL", {"split_after": 26})
-	assert_eq(ipl.size(), 5, "the Ligat Ha'Al rules notes moved")
-	assert_true(ipl.has("6/8 FULL-POINTS SPLIT AFTER M26"),
-		"the Ligat Ha'Al split note moved")
-	assert_true(ipl.has("ISRAEL STATE CUP · 64 CLUBS · ISRAEL SUPER CUP"),
-		"the Israeli cup notes moved")
-	var il2 := IsraeliProjection.rule_notes("IL2", {"split_after": 30})
-	assert_eq(il2.size(), 5, "the Liga Leumit rules notes moved")
-	assert_true(il2.has("8/8 FULL-POINTS SPLIT AFTER M30"),
-		"the Liga Leumit split note moved")
-	assert_eq(IsraeliProjection.rule_notes("PL", {}), [],
-		"the Israeli notes leaked into England")
-
-
 func test_the_domestic_composition_keeps_its_note_order() -> void:
 	var out := CompetitionProjectionDomestic.notes("PL", {
 		"promotion_skip_gap": 5, "closed": true,

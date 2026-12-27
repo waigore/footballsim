@@ -14,7 +14,6 @@ static func notes(competition_id: String, rules: Dictionary) -> Array:
 	out.append_array(_calendar(rules))
 	out.append_array(_denmark(competition_id))
 	out.append_array(SwissProjection.rule_notes(competition_id, rules))
-	out.append_array(IsraeliProjection.rule_notes(competition_id, rules))
 	out.append_array(_bottom_tier(competition_id))
 	return out
 
