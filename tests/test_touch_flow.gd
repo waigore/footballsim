@@ -371,6 +371,9 @@ func test_a_screen_touch_tap_selects_a_token_and_swallows_emulated_mouse() -> vo
 func test_phone_follow_action_clears_the_surname_zoom_gate() -> void:
 	if TestBriefing.is_open(game):
 		TestBriefing.kick(game)
+	game.paused = true
+	game.engine.phase = "play"
+	game.engine.restart = {}
 	game.fast_mode = false
 	game.skip_armed = false
 	game.engine.ball.pos = Vector2(60.0, 30.0)
