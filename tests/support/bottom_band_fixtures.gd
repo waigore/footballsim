@@ -41,6 +41,9 @@ class FakePicker:
 	func clubs_line(count: int, competition_name: String) -> String:
 		return "%d CLUBS · %s" % [count, competition_name.to_upper()]
 
+	func header_line() -> String:
+		return "1162 CLUBS · 62 COMPETITIONS"
+
 
 static func setup() -> void:
 	_cache_dir = TestScratch.dir("cache_test_bottom_band")
@@ -204,8 +207,6 @@ static func surface_rects(sid: String, vp: Vector2, touch: bool) -> Array:
 			return _date_tooltip_rects(vp)
 		"fixture_picker_doors":
 			return _picker_rects(vp, touch)
-		"fixture_picker_hints":
-			return _picker_hint_rects(vp, touch)
 		"league_wizard_nations_list":
 			return _league_wizard_nations_rects(vp, touch)
 		"pinned_strip":
@@ -551,21 +552,23 @@ static func _date_tooltip_rects(vp: Vector2) -> Array:
 
 
 static func _picker_rects(vp: Vector2, touch: bool) -> Array:
-	var out: Array = []
-	var card_bottom: float = vp.y * 0.42
-	for spec in LeagueChromePicker.winner_rects(vp, card_bottom, touch):
-		out.append(_rect("win:" + str(spec["id"]), spec["rect"]))
-	for spec in LeagueChromePicker.picker_doors(vp, card_bottom, touch):
-		out.append(_rect(str(spec["id"]), spec["rect"]))
-	return out
-
-
-static func _picker_hint_rects(vp: Vector2, touch: bool) -> Array:
-	var out: Array = []
 	var picker := FakePicker.new()
-	for spec in LeagueChromePicker.picker_hints(picker, touch, false):
-		out.append(_rect("hint", Rect2(0.0,
-			PickerViewLayout.hints_floor(vp) + float(spec[0]), vp.x, 16.0)))
+	var plan := LeagueChromePicker.picker_plan(vp, touch, picker.header_line(), true, true)
+	var out: Array = []
+	var count: Rect2 = (plan["count"] as Dictionary)["rect"]
+	out.append(_rect("count", count))
+	var cards: Array = plan["cards"]
+	for i in range(cards.size()):
+		out.append(_rect("card:%d" % i, cards[i] as Rect2))
+	for spec in plan["arrow_specs"]:
+		out.append(_rect(str(spec["id"]), spec["rect"] as Rect2))
+	for spec in plan["winner_specs"]:
+		out.append(_rect("win:" + str(spec["id"]), spec["rect"] as Rect2))
+	for spec in plan["door_specs"]:
+		out.append(_rect(str(spec["id"]), spec["rect"] as Rect2))
+	if bool(plan["bar_shown"]):
+		out.append(_rect("bar", StatusBarLayout.bar_rect(vp, DisplayCaps.safe_bottom(vp),
+			UiTheme.medium())))
 	return out
 
 

@@ -17,7 +17,6 @@ func _init() -> void:
 	_options = view["options"]
 	_ok = view["ok"]
 	_no = view["no"]
-	_hint_label = view["hint"]
 	visible = false
 
 

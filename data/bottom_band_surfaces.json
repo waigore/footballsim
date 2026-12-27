@@ -66,7 +66,7 @@
     {
       "id": "main_menu_screen",
       "path": "scripts/ui/menu_screen.gd",
-      "why": "main menu desktop footer rule, shortcut hint and music readout sit above the band"
+      "why": "main menu door grid and status bar sit above the band"
     },
     {
       "id": "wiki_header",
@@ -116,12 +116,7 @@
     {
       "id": "fixture_picker_doors",
       "path": "scripts/ui/league_chrome_picker.gd",
-      "why": "fixture picker KICK OFF and RANDOM doors clamp above the band"
-    },
-    {
-      "id": "fixture_picker_hints",
-      "path": "scripts/ui/picker_view_layout.gd",
-      "why": "fixture picker bottom key hints sit above the band"
+      "why": "fixture picker cards, arrows, controls and status bar clamp above the band"
     },
     {
       "id": "league_wizard_nations_list",

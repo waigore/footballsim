@@ -2,8 +2,7 @@ class_name PickerViewLayout
 extends RefCounted
 
 
-const ARROW := 46.0
-const GAP := 12.0
+const ARROW := LeagueChromePicker.ARROW
 
 var view = null
 
@@ -16,24 +15,26 @@ func settle(vp: Vector2) -> void:
 	view.size = vp
 	view.position = Vector2.ZERO
 	var touch := bool(view.sheet.touch)
-	var head := LeagueChromePicker.picker_header(vp, touch)
-	var finger := bool(head["tap"])
-	_place_header(vp, head, finger)
-	var cards: Array = _card_rects(vp, head, finger)
-	var card_bottom: float = (cards[0] as Rect2).end.y
-	_place_cards(cards, finger)
-	_place_arrows(vp, cards)
-	view._between.position = Vector2(vp.x * 0.5 - 20.0, cards[0].position.y + cards[0].size.y * 0.5 - 14.0)
-	view._between.size = Vector2(40.0, 28.0)
-	view._between.visible = not view.sheet.ids.is_empty()
-	_place_venue(vp, cards, card_bottom)
-	_place_winner(vp, card_bottom, finger)
-	_place_doors(vp, card_bottom, finger)
+	var ctx: Dictionary = view.context
+	var save_open := bool(ctx.get("save_open", false))
+	var has_ctx := str(ctx.get("date", "")) != "" or str(ctx.get("name", "")) != "" \
+		or str(ctx.get("season_label", "")) != ""
+	var line: String = view.sheet.header_line()
+	var plan := LeagueChromePicker.picker_plan(vp, touch, line, save_open, has_ctx)
+	_place_header(vp, plan["head"] as Dictionary, touch, line, plan["count"] as Dictionary)
+	_place_bar(vp, ctx, save_open, plan)
+	var cards: Array = plan["cards"]
+	_place_cards(cards)
+	_place_arrows(cards, plan["arrow_specs"] as Array)
+	_place_between(cards)
+	_place_venue(vp, cards)
+	_place_winner(plan["winner_specs"] as Array)
+	_place_doors(plan["door_specs"] as Array, touch)
 	_place_chrome(vp)
-	_place_hints(vp, finger)
 
 
-func _place_header(vp: Vector2, head: Dictionary, finger: bool) -> void:
+func _place_header(vp: Vector2, head: Dictionary, touch: bool, line: String,
+		count: Dictionary) -> void:
 	var bold := UiTheme.bold()
 	var px := 12
 	var hy := float(head["wordmark_y"])
@@ -59,27 +60,30 @@ func _place_header(vp: Vector2, head: Dictionary, finger: bool) -> void:
 		var title_ascent: float = bold.get_ascent(size)
 		view._title.position = Vector2(0.0, float(head["title_y"]) - title_ascent)
 		view._title.size = Vector2(vp.x, size * 1.3)
-	view._lane.visible = finger
-	if finger:
-		var lane_l: float = view.sheet.back_rect(vp).end.x + 16.0
-		var lane_r: float = vp.x - 24.0 - 138.0 - 16.0
-		var room: float = lane_r - lane_l
-		view._lane.visible = room >= 80.0
-		if view._lane.visible:
-			view._lane.text = LeagueColumns.fit_name(
-				LeagueChromePicker.picker_clubs_line(view.sheet), UiTheme.medium(), 10, room)
-			view._lane.position = Vector2(lane_l, 40.0 - UiTheme.medium().get_ascent(10))
-			view._lane.size = Vector2(room, 16.0)
-	_place_chips(vp)
+	_place_count(line, count)
+	_place_chips(vp, touch)
 
 
-func _place_chips(vp: Vector2) -> void:
+func _place_count(line: String, count: Dictionary) -> void:
+	var rect: Rect2 = count["rect"]
+	view._lane.visible = line != ""
+	if line == "":
+		return
+	view._lane.text = LeagueColumns.fit_name(line, UiTheme.medium(),
+		LeagueChromePicker.COUNT_SIZE, maxf(rect.size.x, 1.0))
+	view._lane.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	view._lane.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	view._lane.add_theme_color_override("font_color", UiTheme.color(&"soft"))
+	view._lane.position = rect.position
+	view._lane.size = rect.size
+
+
+func _place_chips(vp: Vector2, touch: bool) -> void:
 	var rows: Array = LeagueCompetitionLabels.competition_rows()
 	var count: int = rows.size()
 	while view._chips.size() < count:
 		var chip: PickerDoor = view._door("chip:%d" % view._chips.size())
 		view._chips.append(chip)
-	var touch := bool(view.sheet.touch)
 	var page := LeagueChromePicker.picker_chip_page(vp, count)
 	var first := LeagueChromePicker.picker_chip_first(int(view.sheet.chip_first), page, count)
 	var rects: Array = LeagueChromePicker.picker_chip_rects(vp, count, touch, first)
@@ -112,20 +116,18 @@ func _place_steps(vp: Vector2, touch: bool, paged: bool, back: bool, ahead: bool
 		door.setup(str(specs[i][1]), PickerDoor.PLAIN, 18)
 
 
-func _card_rects(vp: Vector2, head: Dictionary, finger: bool) -> Array:
-	var card_w: float = minf(vp.x * 0.30, 460.0)
-	var card_h: float = minf(vp.y * 0.32, 250.0)
-	var gap: float = clampf(vp.x * 0.14, 130.0, 220.0)
-	var card_y: float = vp.y * 0.42 - card_h * 0.5
-	if finger:
-		card_y = maxf(card_y, float(head["rule_y"]) + 6.0)
-	return [
-		Rect2(vp.x * 0.5 - gap * 0.5 - card_w, card_y, card_w, card_h),
-		Rect2(vp.x * 0.5 + gap * 0.5, card_y, card_w, card_h),
-	]
+func _place_bar(vp: Vector2, ctx: Dictionary, save_open: bool, plan: Dictionary) -> void:
+	var margins: Vector4 = DisplayCaps.safe_area_margins(vp)
+	if not bool(plan["bar_shown"]):
+		view.status_bar.present(false, "", "", "", "", "", vp, margins, false)
+		return
+	var tip: Array = plan["tip"]
+	view.status_bar.present(save_open, str(ctx.get("name", "")),
+		str(ctx.get("season_label", "")), str(ctx.get("date", "")), str(tip[0]),
+		str(tip[1]), vp, margins, false)
 
 
-func _place_cards(cards: Array, finger: bool) -> void:
+func _place_cards(cards: Array) -> void:
 	var empty: bool = view.sheet.ids.is_empty()
 	var bold := UiTheme.bold()
 	view._empty.visible = empty
@@ -145,90 +147,84 @@ func _place_cards(cards: Array, finger: bool) -> void:
 		card.show_team(team, side, view.sheet.followed.has(club), club)
 
 
-func _place_arrows(vp: Vector2, cards: Array) -> void:
+func _place_arrows(cards: Array, specs: Array) -> void:
 	var empty: bool = view.sheet.ids.is_empty()
-	var ay: float = cards[0].position.y + cards[0].size.y * 0.5 - ARROW * 0.5
-	var spans := {
-		"home_prev": cards[0].position.x - ARROW - GAP,
-		"home_next": cards[0].end.x + GAP,
-		"away_prev": cards[1].position.x - ARROW - GAP,
-		"away_next": cards[1].end.x + GAP,
-	}
+	var by_id := {}
+	for spec in specs:
+		by_id[str((spec as Dictionary)["id"])] = spec["rect"]
 	for id in view._arrows:
 		var door: PickerDoor = view._arrows[id]
-		door.visible = not empty
-		if empty:
+		var on: bool = not empty and by_id.has(str(id))
+		door.visible = on
+		if not on:
 			continue
-		door.position = Vector2(float(spans[id]), ay)
-		door.size = Vector2(ARROW, ARROW)
-		door.setup("‹" if id.ends_with("prev") else "›", PickerDoor.PLAIN, 24)
+		var r: Rect2 = by_id[str(id)]
+		door.position = r.position
+		door.size = r.size
+		door.setup("‹" if str(id).ends_with("prev") else "›", PickerDoor.PLAIN, 24)
 
 
-func _place_venue(vp: Vector2, cards: Array, card_bottom: float) -> void:
+func _place_between(cards: Array) -> void:
+	var card0: Rect2 = cards[0]
+	view._between.position = Vector2(view.size.x * 0.5 - 20.0,
+		card0.position.y + card0.size.y * 0.5 - 14.0)
+	view._between.size = Vector2(40.0, 28.0)
+	view._between.visible = not view.sheet.ids.is_empty()
+
+
+func _place_venue(vp: Vector2, cards: Array) -> void:
 	var empty: bool = view.sheet.ids.is_empty()
 	var home: Dictionary = TeamData.get_team(view.sheet.home_id())
-	var gap: float = clampf(vp.x * 0.14, 130.0, 220.0)
+	var gap: float = LeagueChromePicker.card_gap(vp)
+	var card0: Rect2 = cards[0]
 	var text: String = LeagueColumns.fit_caption(
-		str(home.get("stadium", "")).to_upper(), UiTheme.medium(), 10, gap - 24.0) if not empty else ""
+		str(home.get("stadium", "")).to_upper(), UiTheme.medium(), 10, gap - 24.0) \
+		if not empty else ""
 	view._venue.text = text
 	view._venue.visible = text != ""
-	var ay: float = cards[0].position.y + cards[0].size.y * 0.5 - ARROW * 0.5
-	view._venue.position = Vector2(0.0, ay + ARROW + 14.0)
+	var y: float = card0.position.y + card0.size.y * 0.5 - ARROW * 0.5 + ARROW + 14.0
+	view._venue.position = Vector2(0.0, minf(y, card0.end.y - 18.0))
 	view._venue.size = Vector2(vp.x, 16.0)
 
 
-func _place_winner(vp: Vector2, card_bottom: float, finger: bool) -> void:
-	var rects: Array = LeagueChromePicker.winner_rects(vp, card_bottom, finger)
+func _place_winner(specs: Array) -> void:
 	for i in range(view._win.size()):
 		var door: PickerDoor = view._win[i]
-		var spec: Dictionary = rects[i]
+		if i >= specs.size():
+			door.visible = false
+			continue
+		var spec: Dictionary = specs[i]
 		var r: Rect2 = spec["rect"]
 		var on: bool = str(spec["id"]) == str(view.sheet.winner_mode)
+		door.visible = true
 		door.position = r.position
 		door.size = r.size
 		door.name = "Win_" + str(spec["id"])
 		door.setup(str(spec["label"]), PickerDoor.SELECTED if on else PickerDoor.PLAIN, 10)
 
 
-func _place_doors(vp: Vector2, card_bottom: float, finger: bool) -> void:
-	var specs: Array = LeagueChromePicker.picker_doors(vp, card_bottom, finger)
+func _place_doors(specs: Array, touch: bool) -> void:
+	for id in ["confirm", "random"]:
+		(view._chrome[id] as PickerDoor).visible = false
 	for spec in specs:
-		var id := str(spec["id"])
+		var id := str((spec as Dictionary)["id"])
 		var door: PickerDoor = view._chrome[id]
 		var r: Rect2 = spec["rect"]
+		door.visible = true
 		door.position = r.position
 		door.size = r.size
 		if id == "confirm":
-			door.setup("KICK OFF", PickerDoor.PRIMARY, 16, "" if bool(view.sheet.touch) else "ENTER")
+			door.setup("KICK OFF", PickerDoor.PRIMARY, 16, "" if touch else "ENTER")
 		else:
-			door.setup("RANDOM", PickerDoor.PLAIN, 16, "" if bool(view.sheet.touch) else "TAB")
+			door.setup("RANDOM", PickerDoor.PLAIN, 16, "" if touch else "TAB")
 
 
 func _place_chrome(vp: Vector2) -> void:
 	view._chrome["back"].position = view.sheet.back_rect(vp).position
 	view._chrome["back"].size = view.sheet.back_rect(vp).size
-	view._chrome["back"].setup("‹  MENU" if bool(view.sheet.back_to_menu) else "‹  BACK", PickerDoor.PLAIN, 13)
+	view._chrome["back"].setup("‹  MENU" if bool(view.sheet.back_to_menu) else "‹  BACK",
+		PickerDoor.PLAIN, 13)
 	var league := Rect2(vp.x - 24.0 - 138.0, 12.0, 138.0, 44.0)
 	view._chrome["league"].position = league.position
 	view._chrome["league"].size = league.size
 	view._chrome["league"].setup("◈  LEAGUE", PickerDoor.PLAIN, 13)
-
-
-static func hints_floor(vp: Vector2) -> float:
-	return ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
-
-
-func _place_hints(vp: Vector2, finger: bool) -> void:
-	var specs: Array = LeagueChromePicker.picker_hints(view.sheet, bool(view.sheet.touch), bool(view.sheet.back_to_menu))
-	for i in range(view._hints.size()):
-		var hint: Label = view._hints[i]
-		var on := i < specs.size()
-		hint.visible = on
-		if not on:
-			continue
-		var spec: Array = specs[i]
-		hint.text = str(spec[1])
-		hint.add_theme_font_size_override("font_size", int(spec[2]))
-		hint.add_theme_color_override("font_color", spec[3] as Color)
-		hint.position = Vector2(0.0, hints_floor(vp) + float(spec[0]))
-		hint.size = Vector2(vp.x, 16.0)

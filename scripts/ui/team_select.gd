@@ -233,6 +233,10 @@ func _sync_view() -> void:
 	_last_vp = vp
 	_dirty = false
 	season_interests()
+	var ctx := StatusContext.season_context(LeagueSeason.active)
+	if ctx.is_empty():
+		ctx = StatusContext.snapshot_context()
+	view.context = ctx
 	view.settle(vp)
 	buttons = view.all_buttons()
 
@@ -241,6 +245,14 @@ func season_interests() -> void:
 	var season = LeagueSeason.active
 	followed = LeagueInterestMark.set_of(season.state().get("interests", [])) \
 		if season != null else {}
+
+
+func header_line() -> String:
+	if league_filter != "":
+		return clubs_line(ids.size(),
+			PLRepository.shared().competition_name(league_filter))
+	var rows: Array = LeagueCompetitionLabels.competition_rows()
+	return "%d CLUBS · %d COMPETITIONS" % [ids.size(), maxi(rows.size() - 1, 0)]
 
 
 static func clubs_line(count: int, competition_name: String) -> String:

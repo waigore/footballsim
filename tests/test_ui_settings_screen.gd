@@ -245,10 +245,27 @@ func test_saving_a_currency_changes_only_the_currency_pref() -> void:
 func test_the_compact_pose_drops_the_dense_captions() -> void:
 	_open(DESKTOP)
 	assert_true(sheet.card.prefs.music_caption.visible, "the desktop pose dropped its music caption")
+	assert_true(sheet.card.prefs.audio_hint.is_inside_tree(),
+		"the audio line was never put on the screen")
 	assert_true(sheet.card.prefs.audio_hint.visible, "the desktop pose dropped its audio hint")
+	assert_eq(sheet.card.prefs.audio_hint.text, SettingsPrefsCard.AUDIO_HINT,
+		"the desktop audio line drifted")
+	assert_true(sheet.rect_for("card").encloses(sheet.card.prefs.audio_hint.get_global_rect()),
+		"the desktop audio line left the card")
+	_open(PORTRAIT, true)
+	assert_true(sheet.card.prefs.audio_hint.visible,
+		"the tall touch pose dropped the shared audio line")
+	assert_eq(sheet.card.prefs.audio_hint.text, SettingsPrefsCard.AUDIO_HINT,
+		"the tall touch pose replaced the shared audio line")
+	assert_false(sheet.card.prefs.audio_hint.text.contains("DRAG THE BAR"),
+		"the tall touch pose kept the drag instruction")
 	_open(PHONE, true)
 	assert_false(sheet.card.prefs.music_caption.visible, "the phone pose kept its music caption")
 	assert_false(sheet.card.prefs.audio_hint.visible, "the phone pose kept its audio hint")
+	assert_eq(sheet.card.prefs.audio_hint.text, SettingsPrefsCard.AUDIO_HINT,
+		"the touch pose replaced the shared audio line")
+	assert_false(sheet.card.prefs.audio_hint.text.contains("DRAG THE BAR"),
+		"the touch pose kept the drag instruction")
 
 
 func test_hover_lights_only_the_pointered_door() -> void:

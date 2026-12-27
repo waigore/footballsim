@@ -9,7 +9,7 @@ const CLOSE := "imenu:close"
 const DISMISS := "imenu:dismiss"
 
 const W := 320.0
-const H := 122.0
+const H := 116.0
 
 const EDGE := 12.0
 
@@ -83,6 +83,8 @@ func door_rect(vp: Vector2) -> Rect2:
 
 func close_rect(vp: Vector2) -> Rect2:
 	var r := rect(vp)
+	if touch:
+		return Rect2(r.end.x - 52.0, r.position.y + 6.0, 44.0, 44.0)
 	return Rect2(r.end.x - 40.0, r.position.y + 10.0, 28.0, 26.0)
 
 
@@ -112,7 +114,3 @@ func state_line() -> String:
 	if followed:
 		return "FOLLOWED  ·  ITS GAMES DEFAULT TO WATCH"
 	return "NOT FOLLOWED  ·  FOLLOW TO DEFAULT ITS GAMES TO WATCH"
-
-
-func close_hint() -> String:
-	return "TAP ELSEWHERE TO CLOSE" if touch else "CLICK ELSEWHERE TO CLOSE"

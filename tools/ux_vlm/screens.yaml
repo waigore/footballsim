@@ -67,6 +67,7 @@ screens:
   - scripts/ui/app_shell_paint.gd
   - scripts/ui/app_shell_nav.gd
   - scripts/ui/app_shell_backdrop.gd
+  - scripts/ui/status_context.gd
   - ui/components/menu_door.gd
   baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261126-desk-l-menu-1600.jpg
   primary_cta:
@@ -202,6 +203,7 @@ screens:
   - scripts/ui/picker_view_layout.gd
   - scripts/ui/leaf_text.gd
   - scripts/ui/fixture_sheet.gd
+  - scripts/ui/status_context.gd
   - ui/components/picker_door.gd
   - ui/components/picker_card.gd
   baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261126-desk-l-picker-1600.jpg

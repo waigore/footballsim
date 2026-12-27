@@ -20,6 +20,7 @@ var finishing := false
 
 var captured: Array = []
 var last_advance: Dictionary = {}
+var published_season_label := ""
 
 var market_ticks := 0
 var market_date := ""
