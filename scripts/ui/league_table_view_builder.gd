@@ -15,6 +15,13 @@ static func build(screen: Object, state: Dictionary, rules: Dictionary) -> Dicti
 		"name": state.get("name", ""), "date": state.get("date", ""),
 		"interests": state.get("interests", []),
 		"touch": bool(screen.touch)}
+	var raw_season: Variant = screen.get("season")
+	var season: LeagueSeason = raw_season if raw_season is LeagueSeason else null
+	if season != null and tab in [SwissSplit.SSL, SwissSplit.SCL]:
+		var swiss := SwissProjection.table(tab, out["table"], out["rules"])
+		out["zones"] = swiss["zones"]
+		out["markers"] = swiss["markers"]
+		out["notice"] = str(swiss["notice"])
 	var table = screen.get("sheets").get("book").get("table")
 	if table is LeagueTableView:
 		out["tab_scroll"] = (table as LeagueTableView).tab_scroll
