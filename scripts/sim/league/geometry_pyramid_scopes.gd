@@ -186,13 +186,14 @@ static func filial_breaches(active_leagues: Array) -> Array:
 		var tier := str(row["competition_id"])
 		if not active_leagues.has(tier):
 			continue
-		var senior_tier := PLRepository.competition_of(str(row["reserve_of"]))
+		var senior_id := str(row["reserve_of"])
+		var senior_tier := PLRepository.competition_of(senior_id)
 		if senior_tier == "":
 			continue
 		if senior_tier == tier:
 			found.append(SeasonGeometryConstraints.breach(
 				SeasonGeometryConstraints.ID_FILIAL,
-				"%s shares %s with its senior %s" % [filial, tier, str(row["reserve_of"])]))
+				"%s shares %s with its senior %s" % [filial, tier, senior_id]))
 			continue
 		var filial_rank := LeagueTiers.tier_of(tier)
 		var senior_rank := LeagueTiers.tier_of(senior_tier)
@@ -200,7 +201,7 @@ static func filial_breaches(active_leagues: Array) -> Array:
 			found.append(SeasonGeometryConstraints.breach(
 				SeasonGeometryConstraints.ID_FILIAL,
 				"%s sits at or above its senior %s (%s vs %s)"
-				% [filial, str(row["reserve_of"]), tier, senior_tier]))
+				% [filial, senior_id, tier, senior_tier]))
 	return found
 
 
