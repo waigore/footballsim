@@ -260,3 +260,63 @@ func test_danish_jobs_and_youth_read_denmark() -> void:
 		"the job mint has no Danish name pool")
 	assert_eq(YouthIntake._nationality({"competition_id": "DSL", "country": "DEN"}), "Denmark",
 		"a Danish academy intake is not Danish")
+
+
+func test_the_swiss_picks_skip_vaduz_and_keep_lie_in_its_own_slot() -> void:
+	assert_eq(str(LeagueEuropePicks.ASSOCIATION_LEAGUE.get("SUI", "")), "SSL",
+		"the SUI picks do not read the Super League")
+	assert_eq(str(LeagueEuropeEntries.ASSOCIATION_LEAGUE.get("SUI", "")), "SSL",
+		"the SUI entries do not read the Super League")
+	assert_eq(str((LeagueEuropePicks.CUP_BY_ASSOCIATION.get("SUI", {}) as Dictionary)
+		.get("UEL", "")), "SC", "the SUI UEL slot is not the Swiss Cup")
+	assert_eq(LeagueEuropePicks.cup_of("SUI", "UEL", "Q2"), "SC",
+		"the SUI cup slot does not read the Swiss Cup")
+	assert_eq(str(LeagueEuropePicks.CUP_NAMES.get("SC", "")), "SWISS CUP",
+		"the Swiss Cup has no projection name")
+	var vaduz := SwissCrossBorder.lie_club_id()
+	var sui: Array = []
+	for row in PLDatabase.rows(
+			"SELECT id FROM club WHERE competition_id = 'SSL' AND country = 'SUI' AND stub = 0 "
+			+ "ORDER BY id;"):
+		sui.append(str(row["id"]))
+	assert_eq(sui.size(), 12, "the seeded Super League lost its SUI clubs")
+	var places: Array = [vaduz, str(sui[0]), str(sui[1]), str(sui[2])]
+	var champion := LeagueEuropePicks.draw("SUI", "Q2CH", "base", "place", places, {},
+		"SSL", "UCL")
+	assert_eq(str(champion.get("club", "")), str(sui[0]), "the UCL pick selected a LIE club")
+	assert_eq(str(champion.get("source", "")), "SSL 2ND",
+		"the passed-down UCL place is not named SSL 2ND")
+	var runner := LeagueEuropePicks.draw("SUI", "Q2MP", "base", "place", places,
+		{str(sui[0]): true}, "SSL", "UECL")
+	assert_eq(str(runner.get("club", "")), str(sui[1]), "the UECL pick selected a LIE club")
+	assert_eq(str(runner.get("source", "")), "SSL 3RD",
+		"the passed-down UECL place is not named SSL 3RD")
+	var cup := LeagueEuropePicks.draw("SUI", "Q2", "base", "cup", places, {},
+		"SSL", "UEL", {"SC": str(sui[1])})
+	assert_eq(str(cup.get("club", "")), str(sui[1]), "the Swiss Cup winner lost the UEL slot")
+	assert_eq(str(cup.get("source", "")), "SWISS CUP WINNER",
+		"the Swiss Cup winner is not named")
+	assert_eq(str(cup.get("kind", "")), "cup", "the Swiss Cup slot is not a cup slot")
+	var fallback := LeagueEuropePicks.draw("SUI", "Q2", "base", "cup", places, {},
+		"SSL", "UEL", {"SC": ""})
+	assert_eq(str(fallback.get("club", "")), str(sui[0]),
+		"the cup cascade fallback selected a LIE club")
+	assert_eq(str(fallback.get("source", "")), "CASCADE FALLBACK · SSL 2ND",
+		"the Swiss cup cascade fallback label drifted")
+	assert_eq(str(fallback.get("kind", "")), "fallback",
+		"the Swiss cup cascade is not a fallback")
+	var all_taken := {str(sui[0]): true, str(sui[1]): true, str(sui[2]): true}
+	var carried := LeagueEuropePicks.draw("SUI", "Q2MP", "base", "place", places,
+		all_taken, "SSL", "UECL")
+	assert_ne(str(carried.get("club", "")), vaduz,
+		"a carried-over SUI place selected FC Vaduz")
+	var lie := LeagueEuropePicks.draw("LIE", "Q2MP", "base", "cup", [], {},
+		"LIE", "UECL", {})
+	assert_eq(str(lie.get("club", "")), vaduz, "the LIE slot did not select FC Vaduz")
+	assert_eq(str(lie.get("source", "")), "LIECHTENSTEIN CUP WINNER",
+		"the LIE slot lost its source")
+	assert_eq(str(lie.get("kind", "")), "cup", "the LIE slot is not a cup slot")
+	assert_eq(LeagueEuropePicks.draw("LIE", "Q2MP", "base", "cup", [],
+		{str(vaduz): true}, "LIE", "UECL"), {}, "a taken LIE slot fell back to another club")
+	var count := PLDatabase.row("SELECT COUNT(*) AS n FROM club WHERE country = 'LIE';")
+	assert_eq(int(count.get("n", 0)), 1, "the LIE slot minted a second LIE club")
