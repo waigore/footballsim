@@ -13,7 +13,7 @@
     "league:deal": 4,
     "league:europe": 30,
     "league:europe_draw": 6,
-    "league:europe_stage": 37,
+    "league:europe_stage": 36,
     "league:friendly": 4,
     "league:hub": 43,
     "league:interest": 40,
@@ -40,16 +40,16 @@
     "match:fixture-picker": 0,
     "match:goal-replay": 0,
     "match:hud": 0,
-    "match:pre-match": 4,
-    "overlay:interest": 11,
+    "match:pre-match": 0,
+    "overlay:interest": 4,
     "overlay:search": 9,
     "shell:confirm": 0,
     "shell:menu": 0,
     "shell:settings": 0,
     "wiki:cup": 182,
-    "wiki:league": 224,
+    "wiki:league": 204,
     "wiki:manager": 68,
-    "wiki:player": 104,
-    "wiki:team": 161
+    "wiki:player": 102,
+    "wiki:team": 159
   }
 }
