@@ -7,9 +7,6 @@ const PAD_Y := 8.0
 const NAME_SIZE := 13
 const VALUE_SIZE := 15
 const NOTE_SIZE := 9
-const CAPTION_SIZE := 10
-const NOTE_TEXT_SIZE := 10
-const TITLE_SIZE := 16
 const ROUTE_SIZE := 13
 const METRICS_SIZE := 12
 const PACKAGE_CAPTION_SIZE := 10
@@ -79,11 +76,11 @@ static func text_at(label: Label, rect: Rect2, kind: String, item: Dictionary,
 	var ink: Color = UiTheme.color(&"soft")
 	var bold := false
 	if kind == "caption":
-		px = CAPTION_SIZE
+		px = SheetLane.CAPTION_SIZE
 		ink = UiTheme.color(&"dim")
 		bold = true
 	elif kind == "title":
-		px = TITLE_SIZE
+		px = SheetLane.TITLE_SIZE
 		ink = UiTheme.color(&"gold")
 		bold = true
 	var font: Font = UiTheme.bold() if bold else UiTheme.medium()
@@ -91,14 +88,17 @@ static func text_at(label: Label, rect: Rect2, kind: String, item: Dictionary,
 	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(px))
 	label.add_theme_color_override("font_color", ink)
 	label.visible = true
-	var base: float = maxf(16.0 if kind == "title" else 14.0,
-		ChromeRhythm.ascent(font, px))
+	var base: float = maxf(16.0 if kind == "title" else 14.0, ChromeRhythm.ascent(font, px))
+	var text := str(item.get("label", ""))
+	if str(item.get("align", "")) == "right":
+		WikiText.right(label, text, rect.position.x + rect.size.x, rect.position.y + base)
+		return
 	var flag: Texture2D = item.get("flag", null) as Texture2D
 	var lead: float = EntityLabel.flag_at(label.get_parent(), 0,
 		Vector2(rect.position.x, rect.position.y + base - float(px) * 1.15), float(px), flag)
 	EntityLabel.settle_flags(label.get_parent(), 1 if flag != null else 0)
-	WikiText.fill(label, str(item.get("label", "")),
-		Vector2(rect.position.x + lead, rect.position.y + base), maxf(rect.size.x - lead, 0.0))
+	WikiText.fill(label, text, Vector2(rect.position.x + lead, rect.position.y + base),
+		maxf(rect.size.x - lead, 0.0))
 
 
 static func door_at(door: Panel, rect: Rect2, item: Dictionary) -> void:
@@ -168,11 +168,11 @@ static func card_at(card: Dictionary, rect: Rect2, item: Dictionary) -> void:
 	if lead:
 		fill = UiTheme.color(&"gold").darkened(0.74)
 	if picked and live:
-		edge = UiTheme.color(&"gold")
 		width = 2
 	elif lead:
-		edge = UiTheme.color(&"gold")
 		width = 1
+	if width > 0:
+		edge = UiTheme.color(&"gold")
 	if not live:
 		fill = UiTheme.color(&"panel")
 	panel.add_theme_stylebox_override("panel", BoardPool.plate(fill, 9, edge, width))

@@ -74,6 +74,11 @@
       "why": "wiki footer hint, date readout and scrollbar track sit above the band"
     },
     {
+      "id": "status_bar",
+      "path": "scripts/ui/status_bar_layout.gd",
+      "why": "shared status bar spans the width and its bottom edge touches the top of the reserved band"
+    },
+    {
       "id": "custom_club_editor",
       "path": "scripts/ui/custom_club_wizard_layout.gd",
       "why": "custom club and competition editor footer row sits above the band"

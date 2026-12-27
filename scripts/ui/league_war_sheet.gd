@@ -24,7 +24,7 @@ func _layout(items: Array, vp: Vector2, view: Dictionary, start: float, row_h: f
 		lane.note(items, "That negotiation has closed.")
 		return
 	var player_id := str(view.get("player_id", ""))
-	var title_h := SheetLane.line_h(24.0, 4.0, UiTheme.bold(), MarketBoardChrome.TITLE_SIZE)
+	var title_h := SheetLane.line_h(24.0, 4.0, UiTheme.bold(), SheetLane.TITLE_SIZE)
 	var title := lane.row(items, {"id": "player:" + player_id if player_id != "" else "",
 		"kind": "title", "label": str(view.get("player_name", ""))}, title_h, 4.0)
 	name_lead(title, str(view.get("player_name", "")), player_id, 16)
@@ -121,7 +121,7 @@ func _bid_lane(items: Array, view: Dictionary, lane: float, lane_end: float,
 	var head_h: float = ChromeRhythm.pitch(18.0, UiTheme.bold(), 10)
 	items.append({"id": "", "kind": "caption", "label": _live_bids_line(total),
 		"rect": Rect2(lane, y, head_w, head_h)})
-	y += head_h + 4.0
+	y += head_h + ChromeRhythm.CLEAR
 	for item in bubbles:
 		var bid: Dictionary = item
 		var h: float = MarketBoardChrome.card_height(BUBBLE_H, touch)

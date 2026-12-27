@@ -6,6 +6,9 @@ const MARGIN := 24.0
 const CAPTION_H := 20.0
 const NOTE_H := 22.0
 const SPACED := 4.0
+const CAPTION_SIZE := 10
+const NOTE_TEXT_SIZE := 10
+const TITLE_SIZE := 16
 
 
 var vp: Vector2
@@ -52,7 +55,7 @@ func row(items: Array, item: Dictionary, h: float = -1.0, after: float = -1.0) -
 
 func caption(items: Array, label: String, h: float = CAPTION_H,
 		after: float = SPACED) -> Rect2:
-	var height := line_h(h, after, UiTheme.bold(), MarketBoardChrome.CAPTION_SIZE)
+	var height := line_h(h, after, UiTheme.bold(), CAPTION_SIZE)
 	var box := rect(height)
 	items.append({"id": "", "kind": "caption", "label": label, "rect": box})
 	y += height + after
@@ -60,7 +63,7 @@ func caption(items: Array, label: String, h: float = CAPTION_H,
 
 
 func note(items: Array, label: String, h: float = NOTE_H, after: float = SPACED) -> Rect2:
-	var height := line_h(h, after, UiTheme.medium(), MarketBoardChrome.NOTE_TEXT_SIZE)
+	var height := line_h(h, after, UiTheme.medium(), NOTE_TEXT_SIZE)
 	var box := rect(height)
 	items.append({"id": "", "kind": "note", "label": label, "rect": box})
 	y += height + after

@@ -1258,6 +1258,208 @@ func test_the_war_sheet_paints_a_sold_outcome_without_bid_chrome() -> void:
 	assert_true(parked, "a sold war without a deal lost its OPEN DEAL door")
 
 
+func _war_geom_view(total: int = 2, sole_bidder: bool = false) -> Dictionary:
+	var bids: Array = []
+	for i in range(total):
+		bids.append({"id": "bid:%d" % i, "state": MarketWars.ACTIVE,
+			"buyer_name": "Buyer %d" % i, "buyer_id": "ENG-G%d" % i,
+			"buyer_country": "ENG", "fee": 7_000_000 - i * 500_000,
+			"score": 0.9 - float(i) * 0.1, "lead": i == 0, "live": true,
+			"weight": 1.0 - float(i) * 0.2})
+	return {
+		"empty": false, "war_id": "war:geom:1", "date": DATE, "state": MarketWars.OPEN,
+		"player_id": "probe-player", "player_name": "Probe", "closes_on": "2026-08-31",
+		"opens_on": DATE, "can_act": false, "touch": false, "ask": 8_000_000,
+		"seller_id": "ENG-LIV1", "seller_name": "Liverpool", "seller_country": "ENG",
+		"total": total, "bids": bids, "top": bids.duplicate(true), "rest": [],
+		"sole_bidder": sole_bidder,
+		"timeline": [{"date": DATE, "kind": "open", "detail": ""}],
+	}
+
+
+func _named_label(root: Node, text: String) -> Label:
+	for child in root.get_children():
+		if child is Label and (child as Label).visible and (child as Label).text == text:
+			return child as Label
+	return null
+
+
+func test_the_war_sheet_puts_the_bid_column_beside_the_seller_when_wide() -> void:
+	for vp in [Vector2(1600, 900), Vector2(1280, 800), Vector2(1000, 700)]:
+		var items: Array = LeagueWarSheet.new().layout(vp, _war_geom_view())
+		var seller: Dictionary = {}
+		var header: Dictionary = {}
+		var timeline: Dictionary = {}
+		var column_end := 0.0
+		for item in items:
+			var kind := str(item.get("kind", ""))
+			if kind == "seller":
+				seller = item
+			if kind == "caption" and str(item.get("label", "")).begins_with("LIVE BIDS"):
+				header = item
+			if kind == "bubble":
+				column_end = maxf(column_end, (item["rect"] as Rect2).end.y)
+			if kind == "caption" and str(item.get("label", "")) == "TIMELINE":
+				timeline = item
+		var seller_rect: Rect2 = seller["rect"]
+		var header_rect: Rect2 = header["rect"]
+		var seller_w: float = minf(LeagueWarSheet.SELLER_W, vp.x - 48.0)
+		var lane_x := 24.0 + seller_w + LeagueWarSheet.LANE_GAP
+		assert_eq(str(header.get("label", "")), "LIVE BIDS · 2 LIVE",
+			"the wide sheet lost its combined live-bids header at %s" % vp)
+		assert_almost_eq(seller_rect.position.x, 24.0, 0.01,
+			"the seller card left its margin at %s" % vp)
+		assert_almost_eq(seller_rect.size.x, seller_w, 0.01,
+			"the seller card lost its column width at %s" % vp)
+		assert_almost_eq(header_rect.position.x, lane_x, 0.01,
+			"the live-bids header did not start at the bid column left edge at %s" % vp)
+		assert_almost_eq(header_rect.position.y, seller_rect.position.y, 0.01,
+			"the live-bids header did not start at the seller top edge at %s" % vp)
+		assert_almost_eq(header_rect.end.x, vp.x - 24.0, 0.01,
+			"the live-bids header band did not end at the bid column right edge at %s" % vp)
+		column_end = maxf(column_end + 4.0, seller_rect.end.y)
+		assert_almost_eq((timeline["rect"] as Rect2).position.y, column_end + 12.0, 0.01,
+			"the timeline did not start 12 units below the lower column at %s" % vp)
+
+
+func test_the_war_sheet_stacks_the_bid_column_under_the_seller_when_narrow() -> void:
+	for vp in [Vector2(999, 700), Vector2(913, 411), Vector2(360, 640)]:
+		var items: Array = LeagueWarSheet.new().layout(vp, _war_geom_view())
+		var seller: Dictionary = {}
+		var header: Dictionary = {}
+		var timeline: Dictionary = {}
+		var column_end := 0.0
+		for item in items:
+			var kind := str(item.get("kind", ""))
+			if kind == "seller":
+				seller = item
+			if kind == "caption" and str(item.get("label", "")).begins_with("LIVE BIDS"):
+				header = item
+			if kind == "bubble":
+				column_end = maxf(column_end, (item["rect"] as Rect2).end.y)
+			if kind == "caption" and str(item.get("label", "")) == "TIMELINE":
+				timeline = item
+		var seller_rect: Rect2 = seller["rect"]
+		var header_rect: Rect2 = header["rect"]
+		assert_almost_eq(seller_rect.position.x, 24.0, 0.01,
+			"the seller card left its margin at %s" % vp)
+		assert_almost_eq(seller_rect.size.x, vp.x - 48.0, 0.01,
+			"the seller card is not full width at %s" % vp)
+		assert_almost_eq(header_rect.position.x, 24.0, 0.01,
+			"the live-bids header did not start at the phone left edge at %s" % vp)
+		assert_almost_eq(header_rect.position.y, seller_rect.end.y + 10.0, 0.01,
+			"the bid column did not sit 10 units under the seller card at %s" % vp)
+		assert_almost_eq(header_rect.end.x, vp.x - 24.0, 0.01,
+			"the live-bids header band did not end at the screen margin at %s" % vp)
+		assert_almost_eq((timeline["rect"] as Rect2).position.y, column_end + 4.0 + 12.0, 0.01,
+			"the timeline did not start 12 units below the bid column at %s" % vp)
+
+
+func test_the_war_sheet_paints_the_live_bids_header_at_the_bid_column_edge() -> void:
+	for vp in [Vector2(1600, 900), Vector2(1280, 800), Vector2(913, 411), Vector2(360, 640)]:
+		var sheet := LeagueWarSheet.new()
+		var board: Control = sheet.body_board()
+		add_child(board)
+		sheet.settle(sheet.layout(vp, _war_geom_view()), vp)
+		var header_label := _named_label(board, "LIVE BIDS · 2 LIVE")
+		assert_not_null(header_label, "the sheet did not paint the live-bids header at %s" % vp)
+		assert_eq(_named_label(board, "BIDS"), null,
+			"the sheet still paints a separate BIDS caption at %s" % vp)
+		assert_eq(_named_label(board, "2 LIVE"), null,
+			"the sheet still paints a separate live count at %s" % vp)
+		if header_label == null:
+			board.queue_free()
+			continue
+		var lane_x := 24.0
+		if vp.x >= LeagueWarSheet.WIDE_AT:
+			lane_x = 24.0 + minf(LeagueWarSheet.SELLER_W, vp.x - 48.0) + LeagueWarSheet.LANE_GAP
+		assert_almost_eq(header_label.position.x, lane_x, 0.01,
+			"the painted live-bids header did not start at the bid column left edge at %s" % vp)
+		assert_almost_eq(header_label.position.x + header_label.size.x, vp.x - 24.0, 0.01,
+			"the painted live-bids header band did not end at the bid column right edge at %s" % vp)
+		board.queue_free()
+
+
+func test_market_board_text_at_right_alignment_is_opt_in() -> void:
+	var board := MarketBoard.new()
+	add_child(board)
+	var band_h: float = ChromeRhythm.pitch(18.0, UiTheme.bold(), 10)
+	var rect := Rect2(40.0, 10.0, 300.0, band_h)
+	var left_label := WikiText.new_label(10, true, UiTheme.color(&"dim"))
+	board.add_child(left_label)
+	MarketBoardChrome.text_at(left_label, rect, "caption", {"label": "LIVE BIDS · 2 LIVE"}, 10)
+	var width: float = ChromeRhythm.width(UiTheme.bold(), "LIVE BIDS · 2 LIVE", 10)
+	assert_almost_eq(left_label.position.x, rect.position.x, 0.01,
+		"the default caption moved off its left edge")
+	var right_label := WikiText.new_label(10, true, UiTheme.color(&"dim"))
+	board.add_child(right_label)
+	MarketBoardChrome.text_at(right_label, rect, "caption",
+		{"label": "LIVE BIDS · 2 LIVE", "align": "right"}, 10)
+	assert_almost_eq(right_label.position.x, rect.end.x - width, 0.01,
+		"a right-aligned caption is not flush with its band right edge")
+	assert_almost_eq(right_label.position.x + right_label.size.x, rect.end.x, 0.01,
+		"a right-aligned caption box is not flush with its band right edge")
+	board.queue_free()
+
+
+func test_the_war_sheet_keeps_the_live_bids_header_at_the_bid_edge_after_relayout() -> void:
+	var sheet := LeagueWarSheet.new()
+	var board: Control = sheet.body_board()
+	add_child(board)
+	var view := _war_geom_view()
+	for vp in [Vector2(1600, 900), Vector2(913, 411), Vector2(360, 640), Vector2(1280, 800)]:
+		sheet.settle(sheet.layout(vp, view), vp)
+		var header_label := _named_label(board, "LIVE BIDS · 2 LIVE")
+		assert_not_null(header_label, "the pooled board lost its live-bids header at %s" % vp)
+		if header_label == null:
+			continue
+		var lane_x := 24.0
+		if vp.x >= LeagueWarSheet.WIDE_AT:
+			lane_x = 24.0 + minf(LeagueWarSheet.SELLER_W, vp.x - 48.0) + LeagueWarSheet.LANE_GAP
+		assert_almost_eq(header_label.position.x, lane_x, 0.01,
+			"the pooled live-bids header left the bid column edge at %s" % vp)
+	board.queue_free()
+
+
+func test_the_war_sheet_counts_only_live_bids() -> void:
+	var season := _open()
+	MarketSandbox.fund_wage_room()
+	var clubs := _clubs()
+	var seller := str(clubs[12])
+	var buyer := str(clubs[13])
+	var other := str(clubs[14])
+	var player := _player_at(seller)
+	var opened := MarketWars.open(season.save, buyer, player, _war_terms(player), DATE)
+	assert_eq(str(opened.get("state", "")), MarketWars.OPEN,
+		"the live-count probe did not open a war")
+	var war_id := str(opened.get("war", ""))
+	MarketWars.join(war_id, other, _war_terms(player, 7_500_000), DATE)
+	var withdrawn := MarketWars.withdraw(war_id, other, DATE)
+	assert_true(bool(withdrawn.get("ok", false)), "the probe could not withdraw a bid")
+	var fake := _fake(season)
+	fake.mode = LeagueModes.MODE_WAR
+	fake.war_id = war_id
+	var view := LeagueView.build(fake)
+	assert_eq(int(view.get("total", 0)), 1, "a withdrawn bid still counted as live")
+	assert_true(bool(view.get("sole_bidder", false)),
+		"one live bid did not read as a sole bidder")
+	var sheet := LeagueWarSheet.new()
+	var board: Control = sheet.body_board()
+	add_child(board)
+	var vp := Vector2(1600, 900)
+	sheet.settle(sheet.layout(vp, view), vp)
+	var header_label := _named_label(board, "LIVE BIDS · 1 LIVE — SOLE BIDDER")
+	assert_not_null(header_label, "the sheet did not paint the one-bid live-bids header")
+	assert_eq(_named_label(board, "LIVE BIDS · 2 LIVE"), null,
+		"the sheet counted a withdrawn bid")
+	if header_label != null:
+		var lane_x := 24.0 + minf(LeagueWarSheet.SELLER_W, vp.x - 48.0) + LeagueWarSheet.LANE_GAP
+		assert_almost_eq(header_label.position.x, lane_x, 0.01,
+			"the live-bids header did not sit at the bid column left edge")
+	board.queue_free()
+	MarketWars.block(war_id, DATE)
+
+
 func test_the_deal_sheet_paints_club_flags_on_from_and_to() -> void:
 	var view := {
 		"empty": false, "deal_id": "deal:flag:1", "deal": {}, "player_id": "p1",
@@ -2018,7 +2220,7 @@ func _press_hits(items: Array, vp: Vector2, points: Array) -> Array:
 		var scroll := 0.0
 		if at.y < top + 8.0 or at.y > top + body.size.y - 8.0:
 			scroll = clampf(at.y - top - body.size.y * 0.5, 0.0, body.max_scroll())
-			body.scroll_to(scroll)
+		body.scroll_to(scroll)
 		out.append(body.hit(Vector2(at.x, at.y - scroll)))
 	body.free()
 	return out

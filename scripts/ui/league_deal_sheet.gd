@@ -19,7 +19,7 @@ func _layout(items: Array, vp: Vector2, view: Dictionary, start: float, row_h: f
 		return
 	var pid := str(view.get("player_id", ""))
 	var player := ViewCopy.player(view)
-	var title_h := SheetLane.line_h(24.0, lane.gap, UiTheme.bold(), MarketBoardChrome.TITLE_SIZE)
+	var title_h := SheetLane.line_h(24.0, lane.gap, UiTheme.bold(), SheetLane.TITLE_SIZE)
 	var title := lane.row(items, {"id": "player:" + pid if pid != "" else "", "kind": "title",
 		"label": player}, title_h)
 	name_lead(title, player, pid, 16)
