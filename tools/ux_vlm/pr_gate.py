@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""PR gate: map UI diffs → screens, require ## UX screenshots, run check_screens.
+"""PR gate: map UI diffs → screens, require live PNGs, run check_screens.
 
 Exit 0 (no-op) when no UI paths changed (or only support_paths).
-Exit 1 when UI changed without complete screenshot links, unmapped scripts,
-Evidence freshness fail, too many screens, or VLM fail.
+Exit 1 when UI changed without complete live captures, unmapped scripts,
+too many screens, or VLM fail.
 """
 
 from __future__ import annotations
@@ -21,13 +21,10 @@ from catalogue import (  # noqa: E402
     DEFAULT_RUBRICS,
     DEFAULT_SCREENS,
     assert_catalogue_complete,
-    evidence_url_ok,
     is_ui_path,
     load_catalogue,
-    parse_ux_screenshot_table,
     screens_for_paths,
     unmapped_changed_paths,
-    verify_evidence_hashes,
 )
 from check_screens import MAX_PR_IMAGES, run_items  # noqa: E402
 
@@ -38,6 +35,18 @@ def _changed_files(base_ref: str) -> list[str]:
     return [line.strip() for line in out.splitlines() if line.strip()]
 
 
+def live_png_errors(screen_ids: list[str], shots_dir: Path) -> list[str]:
+    errors: list[str] = []
+    for sid in screen_ids:
+        path = shots_dir / f"{sid}.png"
+        if not path.is_file():
+            errors.append(f"{sid}: missing live capture {path}")
+            continue
+        if path.stat().st_size <= 0:
+            errors.append(f"{sid}: empty live capture {path}")
+    return errors
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -45,22 +54,13 @@ def main() -> int:
         default="origin/main",
         help="Git base ref for the PR diff (default origin/main)",
     )
-    parser.add_argument(
-        "--pr-body",
-        help="PR body text, or @path / path to a file containing the body",
-    )
     parser.add_argument("--rubrics", type=Path, default=DEFAULT_RUBRICS)
     parser.add_argument("--screens", type=Path, default=DEFAULT_SCREENS)
     parser.add_argument(
         "--shots-dir",
         type=Path,
         default=Path("shots/ux_vlm"),
-        help="Live capture dir; Evidence URLs must SHA-256-match these PNGs",
-    )
-    parser.add_argument(
-        "--skip-hash",
-        action="store_true",
-        help="Skip Evidence SHA-256 verify (local wiring only)",
+        help="Live capture dir; each affected screen needs a non-empty PNG",
     )
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--fail-file", type=Path)
@@ -116,76 +116,25 @@ def main() -> int:
         )
         return 1
 
-    body = ""
-    if args.pr_body:
-        raw = args.pr_body
-        path = Path(raw[1:] if raw.startswith("@") else raw)
-        if raw.startswith("@") or path.exists():
-            body = path.read_text(encoding="utf-8")
-        else:
-            body = raw
-
-    table = parse_ux_screenshot_table(body)
-    missing: list[str] = []
-    items: list[dict[str, str]] = []
-    for screen in affected:
-        sid = str(screen["id"])
-        url = table.get(sid)
-        if not url:
-            missing.append(sid)
-            continue
-        shape_err = evidence_url_ok(sid, url, screens)
-        if shape_err:
-            print(f"ERROR: {shape_err}", file=sys.stderr)
-            return 1
-        local = args.shots_dir / f"{sid}.png"
-        row = {"screen_id": sid, "image_url": url}
-        if local.is_file():
-            row["image_path"] = str(local)
-        items.append(row)
-
-    if missing:
+    ids = [str(screen["id"]) for screen in affected]
+    png_errors = live_png_errors(ids, args.shots_dir)
+    if png_errors:
         print(
-            "ERROR: UI paths changed but the PR body is missing desktop wiki "
-            "screenshot URLs for affected screens.\n"
-            "Add a section:\n\n"
-            "## UX screenshots\n"
-            "| screen | url |\n"
-            "|--------|-----|\n"
-            "| <screen-id> | https://raw.githubusercontent.com/wiki/.../evidence/images/… |\n\n"
-            f"Missing: {', '.join(missing)}",
+            "ERROR: live self-grading needs a non-empty PNG for every affected screen:\n"
+            + "\n".join(f"  - {e}" for e in png_errors),
             file=sys.stderr,
         )
         return 1
 
-    if not args.skip_hash:
-        hash_errors = verify_evidence_hashes(items, args.shots_dir)
-        if hash_errors:
-            print(
-                "ERROR: Evidence SHA-256 verify failed:\n"
-                + "\n".join(f"  - {e}" for e in hash_errors),
-                file=sys.stderr,
-            )
-            return 1
-        print(f"Evidence SHA-256 matched live captures for {len(items)} screen(s).")
-
-    # Prefer grading the live local PNG when present; Evidence was already verified.
-    grade_items: list[dict[str, str]] = []
-    for item in items:
-        if item.get("image_path"):
-            grade_items.append(
-                {
-                    "screen_id": item["screen_id"],
-                    "image_url": item["image_path"],
-                    "image_path": item["image_path"],
-                }
-            )
-        else:
-            grade_items.append(
-                {"screen_id": item["screen_id"], "image_url": item["image_url"]}
-            )
-
-    print(f"Running VLM check on {len(grade_items)} screen(s)…")
+    grade_items = [
+        {
+            "screen_id": sid,
+            "image_url": str(args.shots_dir / f"{sid}.png"),
+            "image_path": str(args.shots_dir / f"{sid}.png"),
+        }
+        for sid in ids
+    ]
+    print(f"Running VLM check on {len(grade_items)} live screen(s)…")
     return run_items(
         grade_items,
         rubrics,
