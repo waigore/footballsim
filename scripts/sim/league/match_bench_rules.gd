@@ -31,6 +31,7 @@ static func for_fixture(competition_id: String, round_id: String, leg: int = 1,
 			out["matchday_non_eu"] = _matchday_non_eu(fixture)
 	_turkey_matchday(out, competition_id, fixture)
 	_korea_matchday(out, competition_id, fixture)
+	_sweden_matchday(out, competition_id, fixture)
 	var rules: Dictionary = LeagueCup.rules(competition_id)
 	var bench: Variant = rules.get("bench", {})
 	if bench is Dictionary:
@@ -105,6 +106,27 @@ static func _korea_matchday(out: Dictionary, competition_id: String,
 		return
 	out["matchday_non_eu_caps"] = caps
 	out["matchday_non_eu"] = _matchday_non_eu(fixture)
+
+
+static func _sweden_matchday(out: Dictionary, competition_id: String,
+		fixture: Dictionary) -> void:
+	if fixture.is_empty():
+		return
+	var sheets := {}
+	for key in ["home_club_id", "away_club_id"]:
+		var club := str(fixture.get(key, ""))
+		if club == "" or sheets.has(club):
+			continue
+		if not MarketSweden.applies(competition_id, club):
+			continue
+		sheets[club] = {
+			"non_homegrown": MarketSweden.non_homegrown_ids(club),
+			"min_pct": MarketSweden.min_pct(competition_id),
+			"cap": MarketSweden.non_homegrown_cap(competition_id),
+		}
+	if sheets.is_empty():
+		return
+	out["sweden_matchday"] = sheets
 
 
 static func _matchday_non_eu(fixture: Dictionary) -> Dictionary:

@@ -8,7 +8,7 @@ const CONTINENTAL := {"ucl_places": "Top continental places", "uel_places": "Sec
 
 
 static func rows(draft: CustomCompetitionDraft) -> Array:
-	var out := FormRows.frame(draft)
+	var out := CustomWizardRows.frame(draft)
 	match draft.step_name():
 		"Basics":
 			out.append_array(_basics(draft))
@@ -30,22 +30,22 @@ static func rows(draft: CustomCompetitionDraft) -> Array:
 static func _basics(draft: CustomCompetitionDraft) -> Array:
 	var kinds: Array = []
 	for id in CustomCompetitionSchema.KINDS:
-		kinds.append(FormRows.option("act:kind=" + str(id), str(KIND_NAMES[id]), draft.kind() == id))
+		kinds.append(CustomWizardRows.option("act:kind=" + str(id), str(KIND_NAMES[id]), draft.kind() == id))
 	var picks := CustomCompetitionEdits.templates(draft)
 	var chosen := str(draft.ui["template"])
-	var out: Array = [FormRows.text(draft, "identity/name", "Name"),
-		FormRows.text(draft, "identity/short", "Short name"),
-		FormRows.text(draft, "identity/code", "Code"),
-		FormRows.colour(draft, "identity/accent", "Accent"),
-		FormRows.cycle(draft, "identity/country", "Country", CustomCompetitionEdits.countries(draft)),
-		FormRows.info("Region", draft.text_of("identity/region")),
-		FormRows.segments("Kind", kinds), FormRows.head("START FROM TEMPLATE"),
-		FormRows.cycle(draft, "ui/template", "Template", picks,
+	var out: Array = [CustomWizardRows.text(draft, "identity/name", "Name"),
+		CustomWizardRows.text(draft, "identity/short", "Short name"),
+		CustomWizardRows.text(draft, "identity/code", "Code"),
+		CustomWizardRows.colour(draft, "identity/accent", "Accent"),
+		CustomWizardRows.cycle(draft, "identity/country", "Country", CustomCompetitionEdits.countries(draft)),
+		CustomWizardRows.info("Region", draft.text_of("identity/region")),
+		CustomWizardRows.segments("Kind", kinds), CustomWizardRows.head("START FROM TEMPLATE"),
+		CustomWizardRows.cycle(draft, "ui/template", "Template", picks,
 			CustomCompetitionEdits.template_name(draft, chosen))]
 	if chosen != "":
-		out.append(FormRows.note("Copies the format, calendar and rules of this competition. "
+		out.append(CustomWizardRows.note("Copies the format, calendar and rules of this competition. "
 			+ "Your name, code and accent stay."))
-		out.append(FormRows.action("act:template", "USE TEMPLATE"))
+		out.append(CustomWizardRows.action("act:template", "USE TEMPLATE"))
 	return out
 
 
@@ -56,72 +56,72 @@ static func _link(draft: CustomCompetitionDraft) -> Array:
 	var mode := str(link.get("mode", "standalone"))
 	var modes: Array = []
 	for id in CustomCompetitionLinks.MODES:
-		modes.append(FormRows.option("act:link=" + str(id),
+		modes.append(CustomWizardRows.option("act:link=" + str(id),
 			str(CustomCompetitionPreview.MODE_NAMES[id]), mode == id))
-	var out: Array = [FormRows.segments("Placement", modes)]
+	var out: Array = [CustomWizardRows.segments("Placement", modes)]
 	for pair in [["attach_below", "link/parent", "Sits below"],
 			["replace_tier", "link/replaces", "Replaces"]]:
 		if mode == pair[0]:
 			var choices := CustomCompetitionEdits.link_choices(draft, mode)
-			out.append(FormRows.cycle(draft, str(pair[1]), str(pair[2]), choices,
+			out.append(CustomWizardRows.cycle(draft, str(pair[1]), str(pair[2]), choices,
 				CustomCompetitionEdits.label_of(draft, draft.text_of(str(pair[1])))))
-	out.append(FormRows.head("PYRAMID PREVIEW"))
+	out.append(CustomWizardRows.head("PYRAMID PREVIEW"))
 	for line in CustomCompetitionPreview.pyramid(draft):
-		out.append(FormRows.note(str(line), &"ok" if str(line).contains("◆") else &"dim"))
+		out.append(CustomWizardRows.note(str(line), &"ok" if str(line).contains("◆") else &"dim"))
 	return out
 
 
 static func _feeders(draft: CustomCompetitionDraft) -> Array:
 	var country := draft.text_of("identity/country")
-	var out: Array = [FormRows.cycle(draft, "identity/country", "Country",
+	var out: Array = [CustomWizardRows.cycle(draft, "identity/country", "Country",
 			CustomCompetitionEdits.countries(draft)),
-		FormRows.note(CustomCompetitionPreview.pyramid(draft)[0]), FormRows.head("FEEDER LEAGUES")]
+		CustomWizardRows.note(CustomCompetitionPreview.pyramid(draft)[0]), CustomWizardRows.head("FEEDER LEAGUES")]
 	var chain: Array = (draft.ctx["catalogue"]["chains"] as Dictionary).get(country, [])
 	if chain.is_empty():
-		out.append(FormRows.note("%s has no shipped pyramid; name clubs on the Clubs step." % country))
+		out.append(CustomWizardRows.note("%s has no shipped pyramid; name clubs on the Clubs step." % country))
 	for i in range(chain.size()):
-		out.append(FormRows.note("Tier %d · %s" % [i + 1, CustomCompetitionEdits.label_of(draft,
+		out.append(CustomWizardRows.note("Tier %d · %s" % [i + 1, CustomCompetitionEdits.label_of(draft,
 			str(chain[i]))]))
-	out.append(FormRows.note("Each round's entrant sources are set on the Format step."))
-	out.append(FormRows.action("act:autofill", "FILL ENTRANTS FROM THIS PYRAMID"))
+	out.append(CustomWizardRows.note("Each round's entrant sources are set on the Format step."))
+	out.append(CustomWizardRows.action("act:autofill", "FILL ENTRANTS FROM THIS PYRAMID"))
 	return out
 
 
 static func _carryover(draft: CustomCompetitionDraft) -> Array:
 	var rules := draft.rules()
-	var out: Array = [FormRows.head("SPLIT POINTS")]
+	var out: Array = [CustomWizardRows.head("SPLIT POINTS")]
 	if rules.has("split_after"):
-		out.append(FormRows.picks(draft, "rules/split_points", "After the split",
+		out.append(CustomWizardRows.picks(draft, "rules/split_points", "After the split",
 			CustomCompetitionLeagueRules.SPLIT_POINTS, SPLIT_NAMES))
 	else:
-		out.append(FormRows.note("Points carry into the bands only in a split season (Format step)."))
-	out.append(FormRows.head("PROMEDIOS"))
-	out.append(FormRows.stepper(draft, "rules/promedio_years", "Average over seasons", 0, 5))
-	out.append(FormRows.note("0 relegates on this season's table; 2 to 5 averages points per game "
+		out.append(CustomWizardRows.note("Points carry into the bands only in a split season (Format step)."))
+	out.append(CustomWizardRows.head("PROMEDIOS"))
+	out.append(CustomWizardRows.stepper(draft, "rules/promedio_years", "Average over seasons", 0, 5))
+	out.append(CustomWizardRows.note("0 relegates on this season's table; 2 to 5 averages points per game "
 		+ "over that many seasons."))
-	out.append(FormRows.head("NEXT-SEASON QUALIFICATION"))
+	out.append(CustomWizardRows.head("NEXT-SEASON QUALIFICATION"))
 	if str((draft.club.get("link", {}) as Dictionary).get("mode", "")) != "replace_tier":
-		out.append(FormRows.note("Only a league that replaces a shipped tier keeps continental places."))
+		out.append(CustomWizardRows.note("Only a league that replaces a shipped tier keeps continental places."))
 		return out
 	var clubs := int(rules.get("clubs", 2))
 	for key in CONTINENTAL:
-		out.append(FormRows.stepper(draft, "rules/" + str(key), str(CONTINENTAL[key]), 0, clubs))
+		out.append(CustomWizardRows.stepper(draft, "rules/" + str(key), str(CONTINENTAL[key]), 0, clubs))
 	return out
 
 
 static func _review(draft: CustomCompetitionDraft) -> Array:
 	var checked := draft.check()
-	var out: Array = [FormRows.note(CustomCompetitionPreview.summary(draft), &"ok"),
-		FormRows.info("Competition", "%s (%s)" % [draft.text_of("identity/name"),
+	var out: Array = [CustomWizardRows.note(CustomCompetitionPreview.summary(draft), &"ok"),
+		CustomWizardRows.info("Competition", "%s (%s)" % [draft.text_of("identity/name"),
 			draft.text_of("identity/code")]),
-		FormRows.info("Kind", str(KIND_NAMES.get(draft.kind(), draft.kind()))),
-		FormRows.info("Format", CustomCompetitionPreview.format_line(draft)),
-		FormRows.info("Clubs", CustomCompetitionPreview.clubs_line(draft)), FormRows.head("CHECKLIST")]
+		CustomWizardRows.info("Kind", str(KIND_NAMES.get(draft.kind(), draft.kind()))),
+		CustomWizardRows.info("Format", CustomCompetitionPreview.format_line(draft)),
+		CustomWizardRows.info("Clubs", CustomCompetitionPreview.clubs_line(draft)), CustomWizardRows.head("CHECKLIST")]
 	var names := draft.steps()
 	for i in range(names.size() - 1):
 		var count := draft.errors_for(i).size()
-		out.append(FormRows.note("%s · ready" % names[i] if count == 0 else "%s · %d to fix"
+		out.append(CustomWizardRows.note("%s · ready" % names[i] if count == 0 else "%s · %d to fix"
 			% [names[i], count], &"ok" if count == 0 else &"danger"))
 	for line in checked["warnings"]:
-		out.append(FormRows.note("Note: " + str(line)))
+		out.append(CustomWizardRows.note("Note: " + str(line)))
 	return out

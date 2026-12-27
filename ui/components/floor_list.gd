@@ -76,12 +76,12 @@ func set_options(labels: Array, chosen: int, option_ids: Array = [], marked: int
 			headings.append(false)
 			flags.append(null)
 			indents.append(0.0)
-	selected = clampi(chosen, 0, maxi(options.size() - 1, 0))
-	if not is_selectable(selected):
+	selected = -1 if chosen < 0 else clampi(chosen, 0, maxi(options.size() - 1, 0))
+	if selected >= 0 and not is_selectable(selected):
 		selected = FloorListMetrics.first_selectable(headings, options.size())
 	mark = clampi(marked, 0, maxi(options.size() - 1, 0))
 	if marked < 0 or not is_selectable(mark):
-		mark = selected
+		mark = selected if is_selectable(selected) else 0
 	scroll = 0.0
 	_settle_rows()
 

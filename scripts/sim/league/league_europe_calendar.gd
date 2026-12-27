@@ -9,7 +9,7 @@ static func calendar(league: String) -> bool:
 static func live(save: LeagueSave, league: String) -> bool:
 	if save == null or not calendar(league):
 		return true
-	var year := int(SeasonHemisphere.label(save, SeasonHemisphere.NORWAY).left(4))
+	var year := int(SeasonHemisphere.label(save, SeasonHemisphere.of(league)).left(4))
 	var europe_end := int(SeasonHemisphere.label(save, SeasonHemisphere.EUROPE).left(4)) + 1
 	return year < europe_end
 
@@ -27,7 +27,7 @@ static func source_note(save: LeagueSave, iso: String) -> String:
 	var league := str(LeagueEuropePicks.ASSOCIATION_LEAGUE.get(iso, ""))
 	if save == null or not calendar(league):
 		return ""
-	var year := int(SeasonHemisphere.label(save, SeasonHemisphere.NORWAY).left(4))
+	var year := int(SeasonHemisphere.label(save, SeasonHemisphere.of(league)).left(4))
 	var feed := year if live(save, league) else year - 1
 	var cups: Dictionary = LeagueEuropePicks.CUP_BY_ASSOCIATION.get(iso, {})
 	var parts: Array = ["SOURCE · %s %d FINAL TABLE" % [league, feed]]

@@ -3,6 +3,7 @@ extends RefCounted
 
 
 const SSL := "SSL"
+const SCL := "SCL"
 const AFTER := 33
 const HALF := 6
 const ROUNDS := 5

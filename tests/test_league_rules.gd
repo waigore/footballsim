@@ -604,7 +604,7 @@ func test_the_clean_seed_regions_read_europe_first_and_in_authored_order() -> vo
 	assert_eq(LeagueRegions.countries_in("europe"),
 		["England", "Spain", "Germany", "Italy", "Netherlands", "France", "Portugal",
 			"Belgium", "Scotland", "Turkey", "Greece", "Czechia", "Norway",
-			"Austria", "Poland", "Sweden", "Denmark", "Switzerland"],
+			"Austria", "Poland", "Sweden", "Denmark", "Switzerland", "Israel"],
 		"Europe's countries are not in the authored order")
 	assert_eq(LeagueRegions.label("europe"), "Europe", "the region lost its label")
 	assert_eq(LeagueTiers.chain("Turkey"), ["TSL", "TL1"], "the Turkish chain is wrong")
@@ -643,6 +643,19 @@ func test_the_clean_seed_regions_read_europe_first_and_in_authored_order() -> vo
 		"the Challenge League template lost its Barrage")
 	assert_eq(int(scl["floor_places"]), 1,
 		"the Challenge League template lost its closed floor")
+	assert_eq(LeagueTiers.chain("Israel"), ["IPL", "IL2"], "the Israeli chain is wrong")
+	var ipl := LeagueRules.template("IPL")
+	assert_eq(int(ipl["clubs"]), 14, "the Ligat Ha'Al template is not fourteen clubs")
+	assert_eq(int(ipl["split_after"]), 26, "the Ligat Ha'Al template lost its MD 26 split")
+	assert_eq(ipl["split_bands"], [6, 8], "the Ligat Ha'Al template is not a 6/8 split")
+	assert_eq(ipl["split_legs"], [2, 1], "the Ligat Ha'Al template lost its per-band legs")
+	assert_eq(ipl["tiebreak_order"], ["points", "gd", "gf", "name"],
+		"the Ligat Ha'Al template tiebreak chain moved")
+	var il2 := LeagueRules.template("IL2")
+	assert_eq(int(il2["split_after"]), 30, "the Liga Leumit template lost its MD 30 split")
+	assert_eq(il2["split_bands"], [8, 8], "the Liga Leumit template is not two bands of eight")
+	assert_eq(int(il2["promotion_places"]), 2, "the Liga Leumit template promotes two")
+	assert_eq(int(il2["floor_places"]), 2, "the Liga Leumit template lost its closed floor")
 	var continental := LeagueRegions.continental("europe")
 	assert_eq(str(continental.get("id", "")), "UEFA", "Europe carries no continental control")
 	assert_eq(str(continental.get("label", "")), "UEFA CLUB COMPETITIONS (2026/27)",
@@ -775,10 +788,10 @@ func test_zero_nations_is_a_breach_not_a_default() -> void:
 
 func test_the_clean_registry_reads_three_predicates() -> void:
 	var counts := LeagueSetupConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 14, "the registry should hold fourteen predicates")
-	assert_eq(int(counts["checked"]), 14, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 15, "the registry should hold fifteen predicates")
+	assert_eq(int(counts["checked"]), 15, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(LeagueSetupConstraints.checked_ids().size(), 14,
+	assert_eq(LeagueSetupConstraints.checked_ids().size(), 15,
 		"every tiered predicate needs a check")
 
 
@@ -854,6 +867,9 @@ func test_each_plant_override_raises_its_named_predicates() -> void:
 			found.append_array(_stature_plant_ids(overrides["statures"]))
 		if overrides.has("stature_document"):
 			found.append_array(_stature_doc_ids(overrides["stature_document"]))
+		if overrides.has("single_player_gen"):
+			found.append_array(_ids(LeagueSetupConstraints.scan("custom_club",
+				{"single_player_gen": overrides["single_player_gen"]})))
 		var cases := {}
 		for key in ["placement_cases", "excision", "load_cases"]:
 			if overrides.has(key):

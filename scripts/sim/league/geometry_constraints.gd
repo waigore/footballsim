@@ -35,6 +35,7 @@ const ID_SOURCED_CUP := "C-GEOM-26"
 const ID_DANISH_CUP := "C-GEOM-27"
 const ID_SWISS := "C-GEOM-28"
 const ID_SCOTTISH_LOWER := "C-GEOM-30"
+const ID_SWEDEN := "C-GEOM-31"
 
 const FAC_EARLY := ["R1", "R2", "R3", "R4", "R5"]
 
@@ -67,7 +68,11 @@ static func after_geometry() -> Dictionary:
 
 
 static func _collect(scope: String) -> Array:
-	return SeasonGeometryConstraintScopes.collect(scope)
+	var found: Array = SeasonGeometryConstraintScopes.collect(scope)
+	if scope == "pyramid":
+		found.append_array(GeometrySwedenScopes.ladder_breaches(
+			LeagueGeometryScopes.active_leagues()))
+	return found
 
 
 static func registry_counts() -> Dictionary:
@@ -79,7 +84,8 @@ static func checked_ids() -> Array:
 		ID_ACCESS, ID_SPAIN, ID_FILIAL, ID_PROJECTION, ID_SPLIT, ID_TURKEY, ID_NORWAY,
 		ID_POLAND, ID_CLOSED, ID_AUSTRALIA_CUP, ID_FINALS, ID_JAPAN_PLAYOFF, ID_JAPAN_CUPS,
 		ID_ASIA, ID_KOREA_PLAYOFF, ID_KOREA_CUP, ID_PYRAMID_LINKS,
-		ID_RULES_SPLIT, ID_SOURCED_CUP, ID_DANISH_CUP, ID_SWISS, ID_SCOTTISH_LOWER]
+		ID_RULES_SPLIT, ID_SOURCED_CUP, ID_DANISH_CUP, ID_SWISS, ID_SCOTTISH_LOWER,
+		ID_SWEDEN]
 
 
 static func _check_projection(ctx: Dictionary) -> Array:

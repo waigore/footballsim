@@ -169,6 +169,8 @@ func test_the_b_teams_module_detects_a_cohabitation_clash() -> void:
 	assert_true(filial != "", "the seed ships no Belgian U23 side")
 	var senior := ReserveBTeams.senior_of(filial)
 	assert_true(senior != "", "the U23 has no senior")
+	assert_false(BelgiumPlayoff._eligible(filial), "BelgiumPlayoff listed a filial")
+	assert_true(BelgiumPlayoff._eligible(senior), "BelgiumPlayoff dropped a senior")
 	assert_eq(ReserveBTeams.resolve(current, BelgiumBTeams.SECOND,
 		BelgiumBTeams.META, BelgiumBTeams.DROP_REASON).size(), 0,
 		"a clean Belgian pair raised a clash")
