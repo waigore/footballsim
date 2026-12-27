@@ -130,6 +130,8 @@ screens:
   - scripts/ui/custom_club_date_picker_actions.gd
   - scripts/ui/compact_door_button.gd
   - scripts/ui/custom_club_steps.gd
+  - scripts/ui/custom_club_step_pages.gd
+  - scripts/ui/custom_club_wizard_keys.gd
   - scripts/ui/custom_wizard_rows.gd
   - scripts/ui/manager_profile_copy.gd
   - scripts/ui/style_profile_copy.gd
@@ -180,6 +182,8 @@ screens:
   - scripts/ui/colour_picker_panel.gd
   - scripts/ui/compact_door_button.gd
   - scripts/ui/custom_club_steps.gd
+  - scripts/ui/custom_club_step_pages.gd
+  - scripts/ui/custom_club_wizard_keys.gd
   - scripts/ui/custom_wizard_rows.gd
   - scripts/ui/custom_club_actions.gd
   - scripts/ui/custom_club_draft.gd
