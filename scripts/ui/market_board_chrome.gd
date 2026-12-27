@@ -9,6 +9,11 @@ const VALUE_SIZE := 15
 const NOTE_SIZE := 9
 
 
+static func card_height(min_h: float, touch: bool) -> float:
+	return UiChrome.tap_h(ChromeRhythm.stack_pitch(min_h, PAD_Y, UiTheme.bold(), NAME_SIZE,
+		NOTE_SIZE), touch)
+
+
 static func text_at(label: Label, rect: Rect2, kind: String, item: Dictionary,
 		note_size: int) -> void:
 	var px := note_size
@@ -22,17 +27,22 @@ static func text_at(label: Label, rect: Rect2, kind: String, item: Dictionary,
 		px = 16
 		ink = UiTheme.color(&"gold")
 		bold = true
-	label.add_theme_font_override("font", UiTheme.bold() if bold else UiTheme.medium())
+	var font: Font = UiTheme.bold() if bold else UiTheme.medium()
+	label.add_theme_font_override("font", font)
 	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(px))
 	label.add_theme_color_override("font_color", ink)
 	label.visible = true
-	var base: float = 16.0 if kind == "title" else 14.0
+	var base: float = ChromeRhythm.row_baseline(rect.size.y, font, px)
+	var text := str(item.get("label", ""))
+	if str(item.get("align", "")) == "right":
+		WikiText.right(label, text, rect.position.x + rect.size.x, rect.position.y + base)
+		return
 	var flag: Texture2D = item.get("flag", null) as Texture2D
 	var lead: float = EntityLabel.flag_at(label.get_parent(), 0,
 		Vector2(rect.position.x, rect.position.y + base - float(px) * 1.15), float(px), flag)
 	EntityLabel.settle_flags(label.get_parent(), 1 if flag != null else 0)
-	WikiText.fill(label, str(item.get("label", "")),
-		Vector2(rect.position.x + lead, rect.position.y + base), maxf(rect.size.x - lead, 0.0))
+	WikiText.fill(label, text, Vector2(rect.position.x + lead, rect.position.y + base),
+		maxf(rect.size.x - lead, 0.0))
 
 
 static func door_at(door: Panel, rect: Rect2, item: Dictionary) -> void:
@@ -126,17 +136,19 @@ static func card_at(card: Dictionary, rect: Rect2, item: Dictionary) -> void:
 	var value := str(item.get("value", ""))
 	var value_w: float = UiChrome.text_width(bold, value, VALUE_SIZE)
 	var name: Label = card["name"]
-	WikiText.style(name, NAME_SIZE, true, ink)
-	WikiText.fill(name, str(item.get("name", "")), Vector2(name_x, float(lines[0])),
-		maxf(rect.size.x - name_x - value_w - PAD_X - 12.0, 0.0))
+	WikiText.style(name, ChromeDensity.read_size(NAME_SIZE), true, ink)
+	var name_room: float = maxf(rect.size.x - name_x - value_w - PAD_X - 12.0, 0.0)
+	WikiText.fill(name, ChromeRhythm.fit(str(item.get("name", "")), bold, NAME_SIZE, name_room),
+		Vector2(name_x, float(lines[0])), name_room)
 	var value_label: Label = card["value"]
-	WikiText.style(value_label, VALUE_SIZE, true, value_ink)
+	WikiText.style(value_label, ChromeDensity.read_size(VALUE_SIZE), true, value_ink)
 	WikiText.right(value_label, value, rect.size.x - PAD_X, float(lines[0]))
 	var note: Label = card["note"]
 	var note_ink: Color = UiTheme.color(&"gold") if lead else UiTheme.color(&"dim")
-	WikiText.style(note, NOTE_SIZE, true, note_ink)
-	WikiText.fill(note, str(item.get("note", "")), Vector2(name_x, float(lines[1])),
-		maxf(rect.size.x - name_x - PAD_X, 0.0))
+	WikiText.style(note, ChromeDensity.read_size(NOTE_SIZE), true, note_ink)
+	var note_room: float = maxf(rect.size.x - name_x - PAD_X, 0.0)
+	WikiText.fill(note, ChromeRhythm.fit(str(item.get("note", "")), bold, NOTE_SIZE, note_room),
+		Vector2(name_x, float(lines[1])), note_room)
 	value_label.visible = value != ""
 	note.visible = str(item.get("note", "")) != ""
 
