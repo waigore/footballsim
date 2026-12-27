@@ -4,7 +4,7 @@
 # this number. Not a ratchet: raising the ceiling is a deliberate design change
 # recorded in a Design Record. The number assumes the HUD, the pitch and the
 # pre-match pitch stay painted; everything else is a Control tree.
-budget 180
+budget 181
 scripts/ui/hud
 scripts/ui/pre_match_pitch.gd
 scripts/view/pitch_

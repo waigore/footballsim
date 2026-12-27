@@ -263,6 +263,7 @@ func _draw() -> void:
 	banners_band.paused(p, self, engine, model, f_bold, f_med)
 	banners_band.vignette(p, self)
 	_draw_toggle(p, vp, held)
+	_draw_camera_pill(p, vp, held)
 
 
 	if held:
@@ -289,17 +290,81 @@ func _draw_toggle(p: HudPaint, vp: Vector2, dead: bool = false) -> void:
 		p.text_r(self, r.end.x - 12.0, r.position.y + r.size.y * 0.5 + 4.0, "U", 10, UiChrome.C_DIM, f_med)
 
 
+func _camera_host() -> Variant:
+	if game == null:
+		return null
+	return game.get("camera")
+
+
+func _draw_camera_pill(p: HudPaint, vp: Vector2, dead: bool) -> void:
+	var cam = _camera_host()
+	if cam == null:
+		return
+	var phone: bool = touch or HudLayout.is_compact(vp)
+	var label: String = str(cam.pill_label(phone))
+	if label == "":
+		return
+	var r: Rect2 = HudLayout.camera_pill_rect(vp, touch)
+	var hovered := not dead and r.has_point(mouse)
+	p.panel(self, Color(0.02, 0.03, 0.04, 0.92 if hovered else 0.62), r, 8,
+		Color(1, 1, 1, 0.18 if hovered else 0.10))
+	var size := 11
+	var x: float = r.position.x + 12.0
+	var ink: Color = UiChrome.C_TEXT if hovered or not hud_visible else UiChrome.C_DIM
+	if dead:
+		ink = Color(UiChrome.C_DIM.r, UiChrome.C_DIM.g, UiChrome.C_DIM.b, 0.55)
+	p.text(self, Vector2(x, r.position.y + r.size.y * 0.5 + float(size) * 0.36), label, size,
+		ink, f_bold)
+	var hint: String = str(cam.pill_hint(phone))
+	if not phone and not dead:
+		p.text_r(self, r.end.x - 12.0, r.position.y + r.size.y * 0.5 + 4.0, hint, 10,
+			UiChrome.C_DIM, f_med)
+	if not dead:
+		chrome.add_button("camera", r, label, hint)
+
+
+func chrome_claims(p: Vector2) -> bool:
+	if button_at(p) != "":
+		return true
+	var vp := design_vp()
+	if HudLayout.hud_toggle_rect(vp, touch).has_point(p):
+		return true
+	var cam = _camera_host()
+	if cam != null:
+		var phone: bool = touch or HudLayout.is_compact(vp)
+		if str(cam.pill_label(phone)) != "" \
+				and HudLayout.camera_pill_rect(vp, touch).has_point(p):
+			return true
+	if not hud_visible and slide <= 0.0:
+		return false
+	if HudControlsPage.rect(vp, touch).has_point(p):
+		return true
+	if HudLayout.commentary_rect(vp).has_point(p):
+		return true
+	if HudStatsPage.rect(vp).has_point(p):
+		return true
+	if dugout != null and dugout.visible() and dugout.box.has_point(p):
+		return true
+	if manager_card != null and manager_card.visible() and manager_card.box.has_point(p):
+		return true
+	if card != null and card.rect_for(vp).has_point(p):
+		return true
+	return false
+
+
 func button_at(p: Vector2) -> String:
 
 	if interest.is_open():
 		return interest.menu.hit(p, design_vp())
+	var hit := chrome.button_at(p)
+	if hit == "camera":
+		return "camera"
 	if hud_visible and dugout != null and dugout.visible():
-		var hit := chrome.button_at(p)
 		if hit.begins_with("dugout:"):
 			return hit
-	if chrome.button_at(p) == "hud":
+	if hit == "hud":
 		return "hud"
 	if hud_visible and manager_card != null and manager_card.button_at(p) \
 			and (dugout == null or not dugout.visible()):
 		return "manager_card"
-	return chrome.button_at(p)
+	return hit
