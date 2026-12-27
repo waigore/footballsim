@@ -58,8 +58,8 @@ func _clean() -> void:
 func _finish() -> void:
 	TestSeasonMint.mark_finished(season)
 	season.record.standings.recompute()
-	ScottishSplit.clear(season)
-	assert_true(ScottishSplit.maybe_apply(season), "the Scottish split did not install")
+	TwoBandSplit.clear(season, "SPL")
+	assert_true(TwoBandSplit.maybe_apply(season, "SPL"), "the Scottish split did not install")
 	TestSeasonMint.mark_finished(season)
 	season.record.standings.recompute()
 

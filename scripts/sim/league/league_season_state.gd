@@ -105,7 +105,7 @@ static func _attach_swiss_uefa(season: LeagueSeason, summary: Dictionary) -> voi
 		return
 	for raw in summary.get("competitions", []):
 		var section: Dictionary = raw
-		if str(section.get("id", "")) == SwissSplit.SSL:
+		if str(section.get("id", "")) == "SSL":
 			section["swiss_uefa"] = rows
 
 
