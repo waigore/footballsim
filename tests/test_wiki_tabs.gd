@@ -103,6 +103,7 @@ func test_player_and_manager_tabs_keep_trailing_chips_in_profile() -> void:
 		_sec("IN FOOTBALLSIM  ·  MATCH BY MATCH"), _block("table", "LOG"),
 		_sec("CAREER BY CLUB"), _block("table", "CLUB_LINES"),
 		_sec("TRANSFER HISTORY"), _block("table", "SPELLS"), _note("HISTORY_TAIL"),
+		_sec("MATCH BY MATCH"), _block("table", "LIVE_LOG"),
 		_block("chips", "CLUB_CHIP"), _block("chips", "COMP_CHIP"),
 	])
 	var tabs := WikiTabs.tabs_for(player)
@@ -110,7 +111,7 @@ func test_player_and_manager_tabs_keep_trailing_chips_in_profile() -> void:
 	for marker in ["SUMMARY", "ATTR_DOOR", "CARD_KV", "CURVE", "EXAMPLES", "CLUB_CHIP",
 			"COMP_CHIP"]:
 		assert_in(marker, _markers(player, "PROFILE"), "%s left PROFILE" % marker)
-	for marker in ["FORM_KV", "SEASON_KV", "CAREER_KV", "LOG"]:
+	for marker in ["FORM_KV", "SEASON_KV", "CAREER_KV", "LOG", "LIVE_LOG"]:
 		assert_in(marker, _markers(player, "STATS"), "%s left STATS" % marker)
 	for marker in ["CONTRACT_KV", "REPAIR", "VALUE_KV"]:
 		assert_in(marker, _markers(player, "CONTRACT"), "%s left CONTRACT" % marker)
