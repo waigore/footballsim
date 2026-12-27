@@ -54,11 +54,17 @@ func show_menu(menu: InterestMenu, vp: Vector2) -> void:
 	_edge.position = Vector2(r.position.x + 1.0, r.position.y + 1.0)
 	_edge.size = Vector2(4.0, r.size.y - 2.0)
 	_edge.color = UiChrome.C_GOLD
-	_place(_eyebrow, Vector2(r.position.x + 18.0, r.position.y + 22.0), menu.eyebrow(),
+	var close := menu.close_rect(vp)
+	var text_w: float = maxf(close.position.x - 12.0 - (r.position.x + 18.0), 1.0)
+	_place(_eyebrow, Vector2(r.position.x + 18.0, r.position.y + 10.0), menu.eyebrow(),
 		UiChrome.C_GOLD)
-	_place(_name, Vector2(r.position.x + 18.0, r.position.y + 44.0), menu.name.to_upper(),
+	_eyebrow.size.x = text_w
+	_eyebrow.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_place(_name, Vector2(r.position.x + 18.0, r.position.y + 25.0), menu.name.to_upper(),
 		UiChrome.C_GOLD if menu.followed else UiChrome.C_TEXT)
-	_place(_state, Vector2(r.position.x + 18.0, r.position.y + 60.0), menu.state_line(),
+	_name.size.x = text_w
+	_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_place(_state, Vector2(r.position.x + 18.0, r.position.y + 52.0), menu.state_line(),
 		UiChrome.C_DIM)
 	_state.size.x = maxf(r.size.x - 36.0, 1.0)
 	_state.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -72,7 +78,6 @@ func show_menu(menu: InterestMenu, vp: Vector2) -> void:
 	var door_ink: Color = UiChrome.C_GOLD if menu.followed else Color(0.06, 0.06, 0.05)
 	_text_center(_door_label, door.get_center().x, door.position.y + 24.0, menu.door_label(),
 		door_ink)
-	var close := menu.close_rect(vp)
 	_close_panel.visible = true
 	_close_panel.position = close.position
 	_close_panel.size = close.size

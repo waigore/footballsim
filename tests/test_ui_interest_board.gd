@@ -177,6 +177,22 @@ func test_the_interest_card_renders_its_parts() -> void:
 	assert_eq(card._name.text, "MANCHESTER UNITED", "the card lost the club name")
 	assert_true(card._door_label.text.contains("FOLLOW MUN"), "the door lost its follow label")
 	assert_true(card._scrim.visible, "the card drew no scrim")
+	for pair in [[card._eyebrow, card._name], [card._name, card._state]]:
+		var upper: Label = pair[0]
+		var lower: Label = pair[1]
+		var upper_font := upper.get_theme_font("font")
+		var upper_px := upper.get_theme_font_size("font_size")
+		var upper_bottom := upper.position.y + upper_font.get_height(upper_px)
+		assert_lte(upper_bottom, lower.position.y + 0.01,
+			"the %s line overlapped the %s line" % [upper.name, lower.name])
+	var state_font := card._state.get_theme_font("font")
+	var state_px := card._state.get_theme_font_size("font_size")
+	var state_bottom := card._state.position.y + state_font.get_height(state_px)
+	assert_lte(state_bottom, card._door_panel.position.y + 0.01,
+		"the gold follow door covered the state line")
+	var panel_bottom := card._panel.position.y + card._panel.size.y
+	assert_lte(card._door_panel.position.y + card._door_panel.size.y, panel_bottom - 4.0,
+		"the follow door left the card")
 	menu.close()
 	card.show_menu(menu, Vector2(1280, 800))
 	assert_false(card.visible, "the card stayed up after the menu closed")

@@ -896,12 +896,20 @@ func test_the_picker_footer_names_the_file_s_competition() -> void:
 		"the picker footer is hard-coded to one league")
 	assert_eq(picker.clubs_line(20, "Premier League").split(" · ")[0], "20 CLUBS",
 		"the count's unit is not the first thing a cut line keeps")
+	assert_eq(picker.all_line(1162, 62), "1162 CLUBS · 62 COMPETITIONS",
+		"the all-competitions header drifted")
+	assert_eq(picker.all_line(20, 1), "20 CLUBS · 1 COMPETITION",
+		"the header pluralised a single competition wrong")
+	assert_eq(picker.all_line(1, 1), "1 CLUB · 1 COMPETITION",
+		"the header pluralised a single club wrong")
+	assert_eq(picker.clubs_line(1, "Premier League"), "1 CLUB · PREMIER LEAGUE",
+		"a one-club competition lost its singular unit")
 	var all_count: int = TeamData.team_ids().size()
 	var comp_count: int = ActiveCompetitions.active().size()
 	var sheet = picker.new()
 	sheet.ids = TeamData.team_ids()
 	sheet.league_filter = ""
-	assert_eq(sheet.header_line(), "%d CLUBS · %d COMPETITIONS" % [all_count, comp_count],
+	assert_eq(sheet.header_line(), picker.all_line(all_count, comp_count),
 		"the picker header lost the all-competitions count")
 	sheet.league_filter = "PL"
 	sheet.ids = TeamData.team_ids("PL")

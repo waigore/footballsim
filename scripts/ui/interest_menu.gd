@@ -78,7 +78,7 @@ func rect(vp: Vector2) -> Rect2:
 
 func door_rect(vp: Vector2) -> Rect2:
 	var r := rect(vp)
-	return Rect2(r.position.x + 14.0, r.position.y + 68.0, r.size.x - 28.0, 38.0)
+	return Rect2(r.position.x + 14.0, r.position.y + 70.0, r.size.x - 28.0, 38.0)
 
 
 func close_rect(vp: Vector2) -> Rect2:
