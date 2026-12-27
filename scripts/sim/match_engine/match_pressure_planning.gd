@@ -17,50 +17,8 @@ func reset_state() -> void:
 	receipt_at.clear()
 
 
-func decide(p: MatchPlayer) -> void:
-	if not _due(p):
-		return
-	if intent != null and intent.decide(p):
-		return
-	var pressure: float = e.pressure_on(p)
-	var goal: Vector2 = e.target_goal_pos(p.team)
-	var dist: float = p.pos.distance_to(goal)
-	var angle: float = e.opponent_goal_angle(p)
-	var style: Dictionary = e.style_of(p.team)
-	var own_third: bool = e.attacking_x(p.team, p.pos) < e.L * 0.34
-	var final_third: bool = e.attacking_x(p.team, p.pos) > e.L * 0.66
-
-	if shots.try_shot(p, dist, angle, pressure, final_third):
-		return
-	if shots.try_long_shot(p, dist, pressure, angle):
-		return
-	var break_pt: Variant = passes.recycle_break(p, pressure, style)
-	if break_pt != null:
-		var target: Vector2 = break_pt
-		if e.verbose:
-			e._vlog("  decide-break %s away from pressure %.2f" % [p.name, pressure])
-		passes.remember(p)
-		e.pass_ball(p, target, false, null, "pass")
-		return
-	var best = passes.best_pass(p, style)
-	var drib_score: float = _dribble_score(p, dist, pressure, style, own_third)
-	var clear_score: float = _clear_score(p, pressure, own_third)
-	var pass_margin: float = pass_margin_for(pressure, final_third, str(best["kind"]))
-
-	if clear_score > drib_score and clear_score > best["score"]:
-		var aim: Vector2 = Vector2(e.L * 0.5 + e.attacking_dir(p.team) * 14.0, clampf(34.0 + e.rng.randf_range(-18.0, 18.0), 8.0, e.W - 8.0))
-		e.clear_ball(p, aim)
-		return
-	if best["mate"] != null and best["score"] > drib_score + pass_margin \
-			and best["score"] > PASS_MIN_SCORE:
-		if e.verbose:
-			e._vlog("  decide-pass %s score=%.2f vs dribble %.2f (%s %.0fm)" % [best["mate"].name, best["score"], drib_score, best["kind"], p.pos.distance_to(best["mate"].pos)])
-		passes.remember(p)
-		e.pass_ball(p, best["point"], best["loft"], best["mate"], best["kind"])
-		return
-	_dribble(p, goal, pressure)
-	if e.trace_enabled:
-		trace_dribble(p, pressure, drib_score, best["score"], clear_score)
+func _pass_margin(pressure: float, final_third: bool, kind: String) -> float:
+	return pass_margin_for(pressure, final_third, kind)
 
 
 func _due(p: Variant) -> bool:

@@ -10,7 +10,7 @@ var _club_shorts := {}
 var _manager_names := {}
 var _club_competitions := {}
 var _club_countries := {}
-var _club_reserves := {}
+var _club_reserve_of := {}
 var _club_stubs := {}
 var _epoch := -1
 
@@ -35,7 +35,7 @@ func invalidate() -> void:
 	_manager_names.clear()
 	_club_competitions.clear()
 	_club_countries.clear()
-	_club_reserves.clear()
+	_club_reserve_of.clear()
 	_club_stubs.clear()
 
 
@@ -122,13 +122,12 @@ func club_reserve_of(club_id: String) -> String:
 	if club_id == "":
 		return ""
 	_sync_epoch()
-	if _club_reserves.has(club_id):
-		return str(_club_reserves[club_id])
+	if _club_reserve_of.has(club_id):
+		return str(_club_reserve_of[club_id])
 	var row := PLDatabase.row("SELECT reserve_of FROM club WHERE id = ?;", [club_id])
-	if row.is_empty():
-		return ""
 	var found := str(row.get("reserve_of", ""))
-	_club_reserves[club_id] = found
+	if not row.is_empty():
+		_club_reserve_of[club_id] = found
 	return found
 
 
