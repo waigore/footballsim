@@ -52,10 +52,4 @@ static var ROUTES := {
 static func press(focus: SearchFocus, id: String) -> bool:
 	if not focus.available() or not handles(id):
 		return false
-	if ROUTES.has(id):
-		return bool((ROUTES[id] as Callable).call(focus, ""))
-	for token in ROUTES:
-		var key := str(token)
-		if key.ends_with(":") and id.begins_with(key):
-			return bool((ROUTES[token] as Callable).call(focus, id.substr(key.length())))
-	return false
+	return DoorRoutes.press(ROUTES, focus, id)
