@@ -778,6 +778,113 @@ static func leader_has_pick(items: Array, id: String) -> bool:
 	return false
 
 
+func _war_open_view(total: int) -> Dictionary:
+	var bids: Array = []
+	for i in range(total):
+		bids.append({"id": "bid:%d" % i, "state": MarketWars.ACTIVE,
+			"buyer_name": "Buyer %d" % i, "buyer_id": "ENG-C%d" % i,
+			"buyer_country": "ENG", "fee": 8_000_000 - i * 100_000,
+			"score": 0.9 - float(i) * 0.1, "lead": i == 0, "live": true,
+			"weight": 1.0 - float(i) * 0.12})
+	return {
+		"empty": false, "war_id": "war:header:1", "date": DATE, "state": MarketWars.OPEN,
+		"layout": "open", "player_id": "probe-player", "player_name": "Probe",
+		"closes_on": "2026-08-31", "opens_on": DATE, "can_act": true, "touch": false,
+		"ask": 8_000_000, "seller_id": "ENG-LIV1", "seller_name": "Liverpool",
+		"seller_country": "ENG", "total": total, "sole_bidder": total == 1,
+		"bids": bids, "top": bids.slice(0, 3), "rest": bids.slice(3),
+		"timeline": [{"date": DATE, "kind": "open", "detail": ""}],
+	}
+
+
+func test_the_open_war_sheet_has_one_combined_live_bids_header() -> void:
+	var expected := {
+		0: "LIVE BIDS · 0 LIVE",
+		1: "LIVE BIDS · 1 LIVE — SOLE BIDDER",
+		2: "LIVE BIDS · 2 LIVE",
+		6: "LIVE BIDS · 6 LIVE",
+	}
+	for total in expected:
+		for vp in [Vector2(1600, 900), Vector2(360, 640)]:
+			var view := _war_open_view(int(total))
+			var items: Array = LeagueWarSheet.new().layout(vp, view)
+			var headers: Array = []
+			for item in items:
+				var kind := str(item.get("kind", ""))
+				var label := str(item.get("label", ""))
+				assert_false(kind == "caption" and label == "BIDS",
+					"a separate BIDS caption remains at %s" % vp)
+				assert_false(kind == "caption" and label == "%d LIVE" % int(total),
+					"a separate live count remains at %s" % vp)
+				assert_false(kind == "note" and label == "SOLE BIDDER",
+					"a separate SOLE BIDDER note remains at %s" % vp)
+				if kind == "caption" and label.begins_with("LIVE BIDS"):
+					headers.append(item)
+			assert_eq(headers.size(), 1,
+				"the open war paints %d live-bids headers at %s" % [headers.size(), vp])
+			assert_eq(str((headers[0] as Dictionary).get("label", "")),
+				str(expected[int(total)]), "the header copy is wrong at %s" % vp)
+			var want_x: float = 24.0 if vp.x < 1000.0 \
+				else 24.0 + minf(380.0, vp.x - 48.0) + 18.0
+			assert_eq((headers[0]["rect"] as Rect2).position.x, want_x,
+				"the header does not start at the bid lane's left edge at %s" % vp)
+
+
+func test_the_open_war_sheet_left_aligns_wide_bids_and_the_more_door() -> void:
+	var wide := Vector2(1600, 900)
+	var lane_x: float = 24.0 + minf(380.0, wide.x - 48.0) + 18.0
+	var view := _war_open_view(6)
+	var items: Array = LeagueWarSheet.new().layout(wide, view)
+	var header: Dictionary = {}
+	var seller: Dictionary = {}
+	var bubbles: Array = []
+	var more: Dictionary = {}
+	for item in items:
+		var kind := str(item.get("kind", ""))
+		if kind == "caption" and str(item.get("label", "")).begins_with("LIVE BIDS"):
+			header = item
+		if kind == "seller":
+			seller = item
+		if kind == "bubble":
+			bubbles.append(item)
+		if str(item.get("id", "")) == "war:more":
+			more = item
+	assert_eq(bubbles.size(), 3, "the wide sheet lost its top three bubbles")
+	assert_false(more.is_empty(), "the wide sheet lost its ALL 6 BIDS door")
+	assert_eq(str(more.get("label", "")), "ALL 6 BIDS", "the wide door lost its label")
+	assert_eq((header["rect"] as Rect2).position.x, lane_x,
+		"the wide header does not start at the bid lane's left edge")
+	assert_eq((header["rect"] as Rect2).position.y, (seller["rect"] as Rect2).position.y,
+		"the wide header does not sit beside the seller card")
+	assert_lte((more["rect"] as Rect2).size.x, 220.0, "the wide door is wider than 220")
+	for bubble in bubbles:
+		var rect: Rect2 = (bubble as Dictionary)["rect"]
+		assert_eq(rect.position.x, lane_x, "a wide bid card is not left-aligned")
+		assert_gte(rect.size.x, 240.0, "a wide bid card is narrower than 240")
+		assert_lte(rect.size.x, 460.0, "a wide bid card is wider than 460")
+	assert_eq((more["rect"] as Rect2).position.x, lane_x,
+		"the wide expand door does not share the bid lane's left edge")
+	var phone := Vector2(360, 640)
+	var phone_view := _war_open_view(6)
+	phone_view["touch"] = true
+	var phone_items: Array = LeagueWarSheet.new().layout(phone, phone_view)
+	var phone_more: Dictionary = {}
+	var phone_bubbles := 0
+	for item in phone_items:
+		var kind := str(item.get("kind", ""))
+		if kind == "bubble":
+			phone_bubbles += 1
+			var rect: Rect2 = (item as Dictionary)["rect"]
+			assert_eq(rect.position.x, 24.0, "a phone bid card left the lane's left edge")
+			assert_eq(rect.size.x, phone.x - 48.0, "a phone bid card is not full lane width")
+		if str(item.get("id", "")) == "war:more":
+			phone_more = item
+	assert_eq(phone_bubbles, 3, "the phone sheet lost its top three bubbles")
+	assert_false(phone_more.is_empty(), "the phone sheet lost its ALL 6 BIDS door")
+	assert_eq((phone_more["rect"] as Rect2).end.x, phone.x - 24.0,
+		"the phone expand door is not right-aligned under the cards")
+
+
 func test_a_six_bid_war_scrolls_on_a_phone_and_fits_on_desktop() -> void:
 	var bids: Array = []
 	for i in range(6):
@@ -983,17 +1090,23 @@ func test_the_war_view_and_sheet_cover_closed_state_edges() -> void:
 		var items: Array = LeagueWarSheet.new().layout(vp, edge)
 		var seller: Dictionary = {}
 		var sole := false
+		var header := ""
 		var title := ""
 		for item in items:
 			if str(item.get("kind", "")) == "seller":
 				seller = item
 			if str(item.get("kind", "")) == "note" and str(item.get("label", "")) == "SOLE BIDDER":
 				sole = true
+			if str(item.get("kind", "")) == "caption" \
+					and str(item.get("label", "")).begins_with("LIVE BIDS"):
+				header = str(item.get("label", ""))
 			if str(item.get("kind", "")) == "title":
 				title = str(item.get("id", ""))
 		assert_eq(str(seller.get("id", "")), "", "a nameless seller still has a club door")
 		assert_eq(str(seller.get("value", "")), "NO ASK", "a missing ask is not NO ASK")
-		assert_true(sole, "a sole bidder lost its caption at %s" % vp)
+		assert_false(sole, "a separate SOLE BIDDER note remains at %s" % vp)
+		assert_eq(header, "LIVE BIDS · 1 LIVE — SOLE BIDDER",
+			"a sole bidder lost its combined header at %s" % vp)
 		assert_eq(title, "", "a nameless player still opens a page")
 	var bare := {"empty": false, "layout": "outcome", "outcome_kind": "collapsed",
 		"can_act": false, "player_name": "Probe", "top": [], "timeline": []}
@@ -1037,7 +1150,8 @@ func test_the_war_sheet_paints_a_sold_outcome_without_bid_chrome() -> void:
 				deal = item
 			if kind == "bubble" or kind == "bid" or kind == "seller":
 				has_bids = true
-			if kind == "caption" and str(item.get("label", "")) == "BIDS":
+			if kind == "caption" \
+					and str(item.get("label", "")).begins_with("LIVE BIDS"):
 				has_bids = true
 		assert_false(outcome.is_empty(), "the sold war lost its outcome card at %s" % vp)
 		assert_true(bool(outcome.get("sold", false)), "the sold card is not a sale at %s" % vp)
@@ -1110,15 +1224,20 @@ func test_the_war_sheet_paints_a_sold_outcome_without_bid_chrome() -> void:
 	var closed: Array = LeagueWarSheet.new().layout(Vector2(1280, 800), collapsed)
 	var card: Dictionary = {}
 	var door := false
+	var live_header := false
 	for item in closed:
 		if str(item.get("kind", "")) == "outcome":
 			card = item
 		if str(item.get("label", "")) == "OPEN DEAL":
 			door = true
+		if str(item.get("kind", "")) == "caption" \
+				and str(item.get("label", "")).begins_with("LIVE BIDS"):
+			live_header = true
 	assert_false(card.is_empty(), "the collapsed war lost its outcome card")
 	assert_false(bool(card.get("sold", true)), "the collapsed card is a sale")
 	assert_eq(str(card.get("body", "")), "NO BIDS", "the collapsed card lost its headline")
 	assert_false(door, "the collapsed war offered OPEN DEAL")
+	assert_false(live_header, "a collapsed war still paints a live-bids header")
 	var no_deal := settled.duplicate(true)
 	no_deal["deal_id"] = ""
 	no_deal["can_open_deal"] = false
@@ -1698,7 +1817,7 @@ func test_the_war_sheet_shares_card_heights_and_aligns_wide_bids() -> void:
 				seller = item
 			if kind == "bubble":
 				bubbles.append(item)
-			if kind == "caption" and str(item.get("label", "")) == "BIDS":
+			if kind == "caption" and str(item.get("label", "")).begins_with("LIVE BIDS"):
 				bids_caption = item
 			if kind == "caption" and str(item.get("label", "")) == "TIMELINE":
 				timeline = item

@@ -149,7 +149,7 @@ jobs:
           BASE="origin/${{ github.base_ref }}"
           python tools/ci/select_impacted_tests.py --check-complete
           python tools/lint/lint_pr_size.py --base "$BASE" --estimate
-          python tools/ci/select_impacted_tests.py --base "$BASE" --github-output
+          python tools/ci/select_impacted_tests.py --base "$BASE" --github-output --shard-overhead 60
           LIST=".gd-tools/impact-suites.txt"
           if [ ! -f "$LIST" ] || [ ! -s "$LIST" ]; then
             echo "Strict impact map: code paths changed but no suites selected." >&2
@@ -324,7 +324,7 @@ jobs:
           git fetch --no-tags origin "${{ github.base_ref }}"
           BASE="origin/${{ github.base_ref }}"
           SHARD="${{ matrix.shard }}/${{ needs.changes.outputs.shard_count }}"
-          mapfile -t SUITES < <(python tools/ci/select_impacted_tests.py --base "$BASE" --shard "$SHARD")
+          mapfile -t SUITES < <(python tools/ci/select_impacted_tests.py --base "$BASE" --shard "$SHARD" --shard-overhead 60)
           if [ "${#SUITES[@]}" -eq 0 ]; then
             echo "Shard $SHARD selected 0 suites." >&2
             exit 1

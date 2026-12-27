@@ -240,10 +240,11 @@ func _draw() -> void:
 				card.draw(self, vp, f_bold, f_med, engine, game)
 				if card.player(engine, game) != null:
 					chrome.add_button("profile", card.profile_rect(vp), "PROFILE", "")
-					if not HudLayout.is_compact(vp) or card_box.size.y >= 108.0:
+					if not HudPlayerCardGeometry.uses_strip(vp) \
+							or card_box.size.y >= HudPlayerCardGeometry.COMPACT_STATS_MIN_H:
 						chrome.add_button("card:stats", card.stats_door(vp), "STATS", "")
 					var door: Rect2 = card.attrs_rect(vp)
-					if HudLayout.is_compact(vp):
+					if HudPlayerCardGeometry.uses_strip(vp):
 						chrome.add_button("attrs:sheet", door, "FULL SHEET", "")
 					else:
 						var half: float = (door.size.x - 6.0) * 0.5

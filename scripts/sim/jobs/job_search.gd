@@ -64,12 +64,16 @@ static func candidates(club_id: String, _day: String) -> Array:
 	var low := target - (25 + desperation)
 	var high := target + (22 + desperation)
 	var out: Array = []
+	var taken := JobMint.player_names(club_id)
 	for raw in JobPeople.unemployed(80):
 		var manager: Dictionary = raw
 		var rep := int(manager.get("reputation", 0))
 		if rep < low or rep > high:
 			continue
 		if JobAppoint.blocked(club_id, str(manager.get("manager_id", ""))):
+			continue
+		if int(manager.get("generated", 0)) == 1 \
+				and JobMint.clashes(str(manager.get("name", "")), taken):
 			continue
 		var fit := _fit(manager, country, target, desperation)
 		out.append({"manager_id": str(manager.get("manager_id", "")),

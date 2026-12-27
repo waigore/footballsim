@@ -1063,7 +1063,7 @@ func test_market_war_sheet_cards_and_wide_bids_follow_density() -> void:
 				seller = item
 			if kind == "bubble":
 				bubbles.append(item)
-			if kind == "caption" and str(item.get("label", "")) == "BIDS":
+			if kind == "caption" and str(item.get("label", "")).begins_with("LIVE BIDS"):
 				bids_caption = item
 			if kind == "caption" and str(item.get("label", "")) == "TIMELINE":
 				timeline = item

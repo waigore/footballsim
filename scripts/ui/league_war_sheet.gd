@@ -60,7 +60,7 @@ func _open_body(items: Array, vp: Vector2, view: Dictionary, lane: SheetLane,
 		"value": _ask(view), "note": "SELLER · ASK", "rect": seller})
 	var top_end := 0.0
 	if wide:
-		top_end = _bid_lane(items, view, lane_x, vp.x - 24.0, lane.y, touch, true)
+		top_end = _bid_lane(items, view, lane_x, vp.x - 24.0, seller.position.y, touch, true)
 	else:
 		lane.y = seller.end.y + 10.0
 		top_end = _bid_lane(items, view, 24.0, vp.x - 24.0, lane.y, touch, false)
@@ -117,15 +117,10 @@ func _bid_lane(items: Array, view: Dictionary, lane: float, lane_end: float,
 	var picked := str(view.get("pick", ""))
 	var ask := int(view.get("ask", 0))
 	var head_w := lane_end - lane
-	items.append({"id": "", "kind": "caption", "label": "BIDS",
-		"rect": Rect2(lane, y, head_w * 0.5, 18.0)})
-	items.append({"id": "", "kind": "caption", "label": "%d LIVE" % total,
-		"rect": Rect2(lane + head_w * 0.5, y, head_w * 0.5, 18.0)})
-	y += 22.0
-	if bool(view.get("sole_bidder", false)):
-		items.append({"id": "", "kind": "note", "label": "SOLE BIDDER",
-			"rect": Rect2(lane, y, head_w, 18.0)})
-		y += 20.0
+	var head_h: float = ChromeRhythm.pitch(18.0, UiTheme.bold(), 10)
+	items.append({"id": "", "kind": "caption", "label": _live_bids_line(total),
+		"rect": Rect2(lane, y, head_w, head_h)})
+	y += head_h + 4.0
 	for item in bubbles:
 		var bid: Dictionary = item
 		var h: float = MarketBoardChrome.card_height(BUBBLE_H, touch)
@@ -133,7 +128,7 @@ func _bid_lane(items: Array, view: Dictionary, lane: float, lane_end: float,
 		if wide:
 			w = lerpf(BUBBLE_MIN, BUBBLE_MAX, clampf(float(bid.get("weight", 0.0)), 0.0, 1.0))
 			w = minf(w, lane_end - lane)
-		var rect := Rect2(lane_end - w, y, w, h)
+		var rect := Rect2(lane, y, w, h)
 		var lead := bool(bid.get("lead", false))
 		items.append({"id": "war:pick:" + str(bid.get("id", "")), "kind": "bubble", "row": bid,
 			"name": str(bid.get("buyer_name", "")),
@@ -148,8 +143,9 @@ func _bid_lane(items: Array, view: Dictionary, lane: float, lane_end: float,
 		var door_w: float = minf(220.0, lane_end - lane)
 		var label := "TOP %d ONLY" % bubbles.size() if more_open else "ALL %d BIDS" % total
 		var door_h: float = UiChrome.tap_h(34.0, touch)
+		var door_x: float = lane if wide else lane_end - door_w
 		items.append({"id": "war:more", "kind": "button", "primary": false, "label": label,
-			"rect": Rect2(lane_end - door_w, y, door_w, door_h)})
+			"rect": Rect2(door_x, y, door_w, door_h)})
 		y += door_h + 6.0
 	if more_open:
 		for item in view.get("rest", []):
@@ -187,6 +183,12 @@ func _menu_open(view: Dictionary) -> bool:
 func _ask(view: Dictionary) -> String:
 	var ask := int(view.get("ask", 0))
 	return MarketCurrency.format(ask) if ask > 0 else "NO ASK"
+
+
+func _live_bids_line(total: int) -> String:
+	if total == 1:
+		return "LIVE BIDS · 1 LIVE — SOLE BIDDER"
+	return "LIVE BIDS · %d LIVE" % total
 
 
 func _is_open(view: Dictionary) -> bool:

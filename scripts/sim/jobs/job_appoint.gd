@@ -59,6 +59,11 @@ static func appoint(save: LeagueSave, club_id: String, manager_id: String, date:
 		return {"ok": false, "reason": "retired"}
 	if blocked(club_id, manager_id):
 		return {"ok": false, "reason": "blocked"}
+	if int(manager.get("generated", 0)) == 1 \
+			and JobMint.clashes(str(manager.get("name", "")),
+				JobMint.player_names(club_id)):
+		return {"ok": false, "reason": "name_clash", "club": club_id,
+			"manager": manager_id}
 	if str(seat.get("manager_id", "")) == manager_id:
 		return {"ok": true, "state": "seated", "reason": "already", "club": club_id,
 			"manager": manager_id}
@@ -169,7 +174,8 @@ static func mint_caretaker(save: LeagueSave, club_id: String, date: String) -> S
 	var manager_id := JobIds.manager_id()
 	var reputation := maxi(int(MarketFinance.reputation(club_id)) - 12, 25)
 	JobPeople.insert({
-		"manager_id": manager_id, "name": JobMint.name_for(country, key),
+		"manager_id": manager_id, "name": JobMint.name_for(country, key,
+			JobMint.player_names(club_id)),
 		"association": country,
 		"date_of_birth": JobMint.dob(date, key, 42, 60),
 		"reputation": reputation, "status": "caretaker",
