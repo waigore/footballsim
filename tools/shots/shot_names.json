@@ -374,11 +374,13 @@
     ],
     "negotiation_shots": [
       "negotiation_confirm",
-      "negotiation_deal_menu",
+      "negotiation_deal",
+      "negotiation_deal_phone",
       "negotiation_desktop",
       "negotiation_hub",
-      "negotiation_menu",
-      "negotiation_phone"
+      "negotiation_hub_loan",
+      "negotiation_phone",
+      "negotiation_selected"
     ],
     "new_league_bar_shots": [
       "n899_new_league_bottom",

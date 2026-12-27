@@ -34,9 +34,6 @@ func button_at(p: Vector2) -> String:
 		return LeaguePicker.hit(screen, LeaguePlaceSheet.sheet_of(screen), p, "place:")
 	if screen.interest.is_open():
 		return screen.interest.menu.hit(p, screen.design_vp())
-	if menu_open():
-		var menu_hit: String = screen.body.pinned_hit(p) if screen.body != null else ""
-		return menu_hit if menu_hit != "" else MarketMenu.CLOSE
 	if screen.search_owns(p):
 		var found: String = screen.search_layer.button_at(p)
 		return found if found != "" else "search:outside"

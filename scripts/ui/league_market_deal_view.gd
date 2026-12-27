@@ -40,6 +40,8 @@ static func deal(screen: Object) -> Dictionary:
 	var from_id := str(deal.get("from_club_id", ""))
 	var player_id := str(deal.get("player_id", ""))
 	var panels := MarketDealCopy.session_panels(screen, state)
+	var actionable := not signed and state != MarketDealRecords.BLOCKED \
+		and state != MarketDealRecords.FAILED
 	var view := {
 		"empty": false, "deal_id": deal_id, "deal": deal, "date": day,
 		"state": state, "god": str(deal.get("god", "")),
@@ -62,8 +64,7 @@ static func deal(screen: Object) -> Dictionary:
 		"clears_on": str(deal.get("clears_on", "")),
 		"details": bool(panels.get("details", false)),
 		"trail": bool(panels.get("trail", false)),
-		"menu": str(screen.state.market_menu),
-		"can_act": not signed and (bool(window.get("open", false)) or free),
+		"can_act": actionable and (bool(window.get("open", false)) or free),
 	}
 	view["briefing"] = MarketDealCopy.briefing(view)
 	return view

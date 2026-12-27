@@ -1408,7 +1408,7 @@ func test_market_deal_sheet_cards_share_the_card_height_across_density() -> void
 			"sell_on_text": "0%", "years": 3, "date": "2026-08-20", "state": "signed",
 			"reason": "", "clears_on": "", "details": false, "trail": false,
 			"can_act": false, "touch": touch, "window": {"open": true},
-			"timeline": [], "menu": "", "checks": []}
+			"timeline": [], "checks": []}
 		var route: Dictionary = {}
 		var pkg: Dictionary = {}
 		for item in LeagueDealSheet.new().layout(vp, view):
@@ -1504,7 +1504,7 @@ func test_market_sheet_lines_scale_with_the_readable_text_floor() -> void:
 					status = item
 				elif kind == "caption" and label.begins_with("LIVE BIDS"):
 					header = item
-				elif kind == "note" and label.begins_with("TAP A BID"):
+				elif kind == "note" and label.begins_with("SELECT A BID"):
 					helper = item
 				elif kind == "caption" and label == "TIMELINE":
 					timeline = item

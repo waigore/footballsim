@@ -2,63 +2,72 @@ class_name MarketMenu
 extends RefCounted
 
 
-const WIDTH := 232.0
-const PAD := 8.0
-const ROW_H := 38.0
-const DROP := 6.0
-const TOGGLE_W := 44.0
-
-const TOGGLE := "market:menu"
-const CLOSE := "market:close"
 const ACT := "market:act:"
-
-
-static func toggle_rect(vp: Vector2, touch: bool) -> Rect2:
-	return LeagueExtra.primary_rect(vp, TOGGLE_W, touch)
-
-
-static func button(vp: Vector2, _touch: bool) -> Dictionary:
-	return {"id": TOGGLE, "kind": "button", "label": "···", "pinned": true,
-		"rect": toggle_rect(vp, _touch)}
-
-
-static func width(vp: Vector2) -> float:
-	return minf(WIDTH, maxf(vp.x - 48.0, 1.0))
-
-
-static func band(vp: Vector2, touch: bool, count: int) -> Rect2:
-	var door := toggle_rect(vp, touch)
-	var w := width(vp)
-	var h := ROW_H * float(maxi(count, 1)) + float(int(PAD) * 2)
-	return Rect2(door.end.x - w, door.end.y + DROP, w, h)
-
-
-static func items(vp: Vector2, touch: bool, verbs: Array, open: bool) -> Array:
-	var out: Array = [button(vp, touch)]
-	if not open or verbs.is_empty():
-		return out
-	var plate := band(vp, touch, verbs.size())
-	var row_h: float = UiChrome.tap_h(ROW_H, touch)
-	var list: Array = []
-	var y := plate.position.y + PAD
-	for verb in verbs:
-		var row: Dictionary = verb
-		list.append({"id": ACT + str(row.get("verb", "")), "kind": "choice",
-			"label": str(row.get("label", "")), "selected": false,
-			"disabled": bool(row.get("disabled", false)), "pinned": true,
-			"rect": Rect2(plate.position.x + PAD, y,
-				maxf(plate.size.x - float(int(PAD) * 2), 1.0), row_h)})
-		y += row_h
-	var plate_row := {"id": "", "kind": "band", "pinned": true,
-		"rect": Rect2(plate.position, Vector2(plate.size.x, y - plate.position.y + PAD))}
-	list.push_front(plate_row)
-	list.append_array(out)
-	return list
+const GAP := 8.0
+const BUTTON_H := 44.0
+const INSET := 8.0
+const MIN_W := 148.0
 
 
 static func is_menu(id: String) -> bool:
-	return id.begins_with(ACT) or id == TOGGLE or id == CLOSE
+	return id.begins_with(ACT)
 
 
 static func verb_of(id: String) -> String:
 	return id.substr(ACT.length()) if id.begins_with(ACT) else ""
+
+
+static func button_width(label: String, primary: bool) -> float:
+	var size := 15 if primary else 12
+	return maxf(MIN_W, ChromeRhythm.width(UiTheme.bold(), label, size) + INSET * 2.0)
+
+
+static func strip_width(verbs: Array) -> float:
+	var w := 0.0
+	for verb in verbs:
+		var row: Dictionary = verb
+		w = maxf(w, button_width(str(row.get("label", "")), bool(row.get("primary", false))))
+	return w
+
+
+static func columns(verbs: Array, width: float, max_cols: int) -> int:
+	var count := verbs.size()
+	if count <= 0:
+		return 1
+	var w: float = minf(strip_width(verbs), width)
+	var cols := mini(max_cols, count)
+	while cols > 1:
+		if float(cols) * w + float(cols - 1) * GAP <= width + 0.01:
+			return cols
+		cols -= 1
+	return 1
+
+
+static func height(verbs: Array, width: float, touch: bool, max_cols: int) -> float:
+	if verbs.is_empty():
+		return 0.0
+	var cols := columns(verbs, width, max_cols)
+	var rows := ceili(float(verbs.size()) / float(cols))
+	var button_h: float = UiChrome.tap_h(BUTTON_H, touch)
+	return float(rows) * button_h + float(rows - 1) * GAP
+
+
+static func place(items: Array, x: float, y: float, width: float, touch: bool, verbs: Array,
+		max_cols: int) -> float:
+	if verbs.is_empty():
+		return y
+	var w: float = minf(strip_width(verbs), width)
+	var cols := columns(verbs, width, max_cols)
+	var button_h: float = UiChrome.tap_h(BUTTON_H, touch)
+	var index := 0
+	for verb in verbs:
+		var row: Dictionary = verb
+		var col := index % cols
+		var band := floori(float(index) / float(cols))
+		items.append({"id": ACT + str(row.get("verb", "")), "kind": "button",
+			"label": str(row.get("label", "")), "primary": bool(row.get("primary", false)),
+			"disabled": bool(row.get("disabled", false)),
+			"rect": Rect2(x + float(col) * (w + GAP), y + float(band) * (button_h + GAP),
+				w, button_h)})
+		index += 1
+	return y + height(verbs, width, touch, max_cols)

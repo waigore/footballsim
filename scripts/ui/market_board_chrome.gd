@@ -73,7 +73,7 @@ static func package_baselines(rect_h: float) -> Array:
 static func text_at(label: Label, rect: Rect2, kind: String, item: Dictionary,
 		note_size: int) -> void:
 	var px := note_size
-	var ink: Color = UiTheme.color(&"soft")
+	var ink: Color = UiTheme.color(&"dim")
 	var bold := false
 	if kind == "caption":
 		px = SheetLane.CAPTION_SIZE

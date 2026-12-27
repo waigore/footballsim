@@ -114,31 +114,41 @@ func test_the_doors_read_their_kind_and_close_on_empty() -> void:
 	assert_eq(str(doors[0]["id"]), "club:ENG-ARS1", "the zone door lost its id")
 
 
-func test_the_overflow_menu_drops_from_the_header_corner() -> void:
+func test_the_inline_action_strip_places_buttons_in_a_grid() -> void:
 	var verbs := [
-		{"verb": "forcewar", "label": "FORCE WINNER", "disabled": true},
+		{"verb": "forcewar", "label": "FORCE WINNER", "primary": true, "disabled": true},
 		{"verb": "blockwar", "label": "BLOCK WINDOW", "disabled": false},
 	]
 	for vp in [DESKTOP, PHONE]:
-		var closed: Array = MarketMenu.items(vp, true, verbs, false)
-		assert_eq(closed.size(), 1, "a closed menu paints more than its door")
-		var door: Rect2 = closed[0]["rect"]
-		assert_eq(str(closed[0]["id"]), MarketMenu.TOGGLE, "the door lost its id")
-		assert_lte(door.end.x, vp.x, "the overflow door runs off the viewport")
-		assert_lte(door.end.y, LeagueExtra.HEADER, "the door left the header lane")
-		var open: Array = MarketMenu.items(vp, true, verbs, true)
-		assert_eq(open.size(), 4, "an open menu lost its plate, rows or door")
-		assert_true(str(open[0]["kind"]) == "band", "the menu lost its plate")
-		assert_eq(str(open[1]["id"]), MarketMenu.ACT + "forcewar", "the first verb lost its door")
-		assert_true(bool(open[1].get("disabled", false)), "a disabled verb reads as live")
-		assert_false(bool(open[2].get("disabled", true)), "a live verb reads as disabled")
-		for item in open:
-			var rect: Rect2 = item["rect"]
-			assert_gte(rect.position.x, 0.0, "the menu starts left of the viewport")
-			assert_lte(rect.end.x, vp.x, "the menu runs past the viewport")
-		assert_eq(str(open[3]["id"]), MarketMenu.TOGGLE, "the toggle is not on top")
-	assert_false(MarketMenu.is_menu("war:pick:bid:a"), "a bid pick reads as a menu door")
-	assert_eq(MarketMenu.verb_of(MarketMenu.ACT + "recall"), "recall", "the verb parser broke")
+		var lane_w: float = vp.x - 48.0
+		var items: Array = []
+		var bottom: float = MarketMenu.place(items, 24.0, 100.0, lane_w, true, verbs, 2)
+		assert_eq(items.size(), 2, "the strip lost a verb")
+		var first: Rect2 = items[0]["rect"]
+		var second: Rect2 = items[1]["rect"]
+		assert_eq(str(items[0]["id"]), MarketMenu.ACT + "forcewar", "the first verb lost its door")
+		assert_eq(str(items[1]["id"]), MarketMenu.ACT + "blockwar", "the second verb lost its door")
+		assert_eq(str(items[0]["label"]), "FORCE WINNER", "a verb lost its label")
+		assert_true(bool(items[0].get("primary", false)), "FORCE WINNER lost its gold style")
+		assert_true(bool(items[0].get("disabled", false)), "a disabled verb reads as live")
+		assert_false(bool(items[1].get("disabled", true)), "a live verb reads as disabled")
+		assert_false(bool(items[0].get("pinned", false)), "the inline strip is pinned")
+		assert_almost_eq(first.size.y, 44.0, 0.01, "a touch strip button is short")
+		assert_almost_eq(second.size.y, first.size.y, 0.01, "buttons differ in height")
+		assert_almost_eq(second.size.x, first.size.x, 0.01, "buttons differ in width")
+		assert_gte(first.size.x, MarketMenu.MIN_W, "a button is narrower than the floor")
+		assert_almost_eq(second.position.x, first.end.x + MarketMenu.GAP, 0.01,
+			"buttons do not keep the 8-unit gap")
+		assert_gte(first.position.x, 0.0, "the strip starts left of the viewport")
+		assert_lte(second.end.x, vp.x, "the strip runs past the viewport")
+		assert_almost_eq(bottom, first.end.y, 0.01, "the strip returned the wrong height")
+	var one_col: Array = []
+	var rows_bottom: float = MarketMenu.place(one_col, 24.0, 100.0, 200.0, false, verbs, 2)
+	assert_eq(one_col.size(), 2, "the narrow strip lost a verb")
+	assert_gt((one_col[1]["rect"] as Rect2).position.y, (one_col[0]["rect"] as Rect2).end.y,
+		"a narrow strip did not fall back to one column")
+	assert_almost_eq(rows_bottom, 100.0 + MarketMenu.height(verbs, 200.0, false, 2), 0.01,
+		"the narrow strip height is wrong")
 
 
 func test_a_god_confirm_names_its_doors_and_cancels_cleanly() -> void:
@@ -170,11 +180,11 @@ func test_every_registered_surface_uses_the_helper() -> void:
 		assert_true(FileAccess.file_exists("res://" + str(rel)),
 			"the registry names a missing surface: %s" % rel)
 
-func test_the_overflow_door_reads_its_own_ids() -> void:
-	assert_true(MarketMenu.is_menu(MarketMenu.TOGGLE), "the toggle is not a menu door")
-	assert_true(MarketMenu.is_menu(MarketMenu.CLOSE), "the close door is not a menu door")
-	assert_true(MarketMenu.is_menu(MarketMenu.ACT + "force"), "a verb is not a menu door")
-	assert_false(MarketMenu.is_menu("war:pick:bid:a"), "a bid pick reads as a menu door")
+func test_the_inline_strip_reads_its_own_ids() -> void:
+	assert_true(MarketMenu.is_menu(MarketMenu.ACT + "force"), "a verb is not an action door")
+	assert_false(MarketMenu.is_menu("market:menu"), "the retired toggle reads as an action door")
+	assert_false(MarketMenu.is_menu("market:close"), "the retired close reads as an action door")
+	assert_false(MarketMenu.is_menu("war:pick:bid:a"), "a bid pick reads as an action door")
 	assert_eq(MarketMenu.verb_of(MarketMenu.ACT + "recall"), "recall", "the verb parser broke")
 	assert_eq(MarketMenu.verb_of("war:more"), "", "a plain door named a verb")
 
