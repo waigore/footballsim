@@ -352,9 +352,13 @@ def simulated_wall(
     durations: dict[str, float],
     fallback: float,
     workers: int = TIER1_WORKERS,
+    overhead: float = 0.0,
 ) -> float:
     """Simulate gd-tools --parallel 4 alphabetical dispatch for one shard."""
-    dmap = {suite: duration_for(suite, durations, fallback) for suite in suites}
+    dmap = {
+        suite: duration_for(suite, durations, fallback) + overhead
+        for suite in suites
+    }
     return _wall_for_order(sorted(suites), dmap, workers)
 
 
@@ -364,10 +368,14 @@ def pack_suites(
     durations: dict[str, float],
     fallback: float,
     workers: int = TIER1_WORKERS,
+    overhead: float = 0.0,
 ) -> list[list[str]]:
     if shard_count < 1:
         raise ValueError(f"invalid shard count {shard_count}")
-    dmap = {suite: duration_for(suite, durations, fallback) for suite in suites}
+    dmap = {
+        suite: duration_for(suite, durations, fallback) + overhead
+        for suite in suites
+    }
     order = sorted(suites, key=lambda suite: (-dmap[suite], suite))
     buckets: list[list[str]] = [[] for _ in range(shard_count)]
     for suite in order:
@@ -393,6 +401,7 @@ def plan_shards(
     target: float = TIER1_TARGET_EXEC_SECONDS,
     max_shards: int = TIER1_MAX_SHARDS,
     workers: int = TIER1_WORKERS,
+    overhead: float = 0.0,
 ) -> dict:
     if not suites:
         return {
@@ -404,9 +413,10 @@ def plan_shards(
     upper = min(len(suites), max_shards)
     best: dict | None = None
     for count in range(1, upper + 1):
-        shards = pack_suites(suites, count, durations, fallback, workers)
+        shards = pack_suites(suites, count, durations, fallback, workers, overhead)
         wall = max(
-            simulated_wall(part, durations, fallback, workers) for part in shards
+            simulated_wall(part, durations, fallback, workers, overhead)
+            for part in shards
         )
         candidate = {
             "shard_count": count,
@@ -636,6 +646,18 @@ def self_test() -> int:
     late_plan = plan_shards(list(late_outlier), late_outlier, 30.0)
     if late_plan["shard_count"] != 2 or late_plan["max_test_wall"] != 400.0:
         failures.append("a late outlier must isolate to the fewest shards hitting its wall")
+    mixed = {"h": 60.0, "l1": 1.0, "l2": 1.0, "l3": 1.0, "l4": 1.0, "l5": 1.0}
+    flat_counts = sorted(len(part) for part in pack_suites(list(mixed), 2, mixed, 30.0))
+    over_counts = sorted(
+        len(part) for part in pack_suites(list(mixed), 2, mixed, 30.0, overhead=60.0)
+    )
+    if flat_counts != [1, 5] or over_counts != [2, 4]:
+        failures.append(
+            f"per-suite overhead must balance suite counts: {flat_counts} {over_counts}"
+        )
+    if sorted(item for part in pack_suites(list(mixed), 2, mixed, 30.0, overhead=60.0)
+              for item in part) != sorted(mixed):
+        failures.append("overhead packing must partition suites disjointly")
 
     try:
         durations, fallback = load_suite_durations()
@@ -653,6 +675,10 @@ def self_test() -> int:
         )
     if fallback < MIN_FALLBACK_SECONDS:
         failures.append(f"fallback {fallback:g}s is below {MIN_FALLBACK_SECONDS}s")
+    full = sorted(suite_files())
+    full_parts = pack_suites(full, TIER1_MAX_SHARDS, durations, fallback, overhead=60.0)
+    if sorted(item for part in full_parts for item in part) != full:
+        failures.append("tier-2 full-suite shard packing must cover every suite once")
     replay_max = 0.0
     for run, captured in sorted(CAPTURED_TIER1_RUNS.items()):
         plan = plan_shards(list(captured), durations, fallback)
@@ -716,15 +742,30 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--print-command", action="store_true")
     parser.add_argument("--explain", action="store_true")
     parser.add_argument(
+        "--all-suites",
+        action="store_true",
+        help="Plan every discovered suite (tier-2 full suite), ignoring the diff",
+    )
+    parser.add_argument(
         "--shard",
         default="",
-        help="Optional K/N round-robin slice over the sorted impacted suites",
+        help="Optional K/N duration-packed slice over the selected suites",
+    )
+    parser.add_argument(
+        "--shard-overhead",
+        type=float,
+        default=0.0,
+        help="Per-suite startup seconds folded into --shard packing",
     )
     parser.add_argument("paths", nargs="*", help="Optional explicit paths")
     args = parser.parse_args(argv)
 
     if args.self_test:
         return self_test()
+
+    if args.shard_overhead < 0.0:
+        print("--shard-overhead must be non-negative", file=sys.stderr)
+        return 2
 
     hubs = load_hubs()
     graph = dep_graph.build_graph()
@@ -747,8 +788,11 @@ def main(argv: list[str] | None = None) -> int:
         env_base = os.environ.get("GITHUB_BASE_REF", "").strip()
         base = f"origin/{env_base}" if env_base else "origin/main"
 
-    paths = list(args.paths) if args.paths else _git_diff_names(base)
-    suites, errors = select(paths, graph, hubs)
+    if args.all_suites:
+        suites, errors = sorted(suite_files()), []
+    else:
+        paths = list(args.paths) if args.paths else _git_diff_names(base)
+        suites, errors = select(paths, graph, hubs)
     if errors:
         print("Strict graph impact: selection failed:", file=sys.stderr)
         for line in errors:
@@ -774,7 +818,9 @@ def main(argv: list[str] | None = None) -> int:
             )
             return 2
         durations, fallback = load_suite_durations()
-        packed = pack_suites(suites, shard_total, durations, fallback)
+        packed = pack_suites(
+            suites, shard_total, durations, fallback, overhead=args.shard_overhead
+        )
         suites = packed[shard_index - 1]
 
     if args.github_output:
