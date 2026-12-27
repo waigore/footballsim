@@ -116,7 +116,7 @@ static func pots(save: LeagueSave, competition_id: String, round_id: String) -> 
 static func pot(club_ids: Array) -> Array:
 	var out: Array = []
 	for club_id in club_ids:
-		var club := PLRepository.shared().club(str(club_id))
+		var club := PLRepository.shared().club_row(str(club_id))
 		out.append({"id": str(club_id), "name": str(club.get("name", club_id)),
 			"short": str(club.get("short", club.get("abbr", club_id))),
 			"country": str(club.get("country", ""))})
