@@ -80,6 +80,7 @@ screens:
   - scripts/ui/settings_screen.gd
   - scripts/ui/settings_card.gd
   - scripts/ui/settings_prefs_card.gd
+  - scripts/ui/settings_prefs_layout.gd
   - scripts/ui/app_shell.gd
   - scripts/ui/app_shell_input.gd
   - scripts/ui/app_shell_paint.gd
