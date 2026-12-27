@@ -104,6 +104,11 @@
       "why": "date tooltip overlay clamps its bottom edge above the band"
     },
     {
+      "id": "status_bar",
+      "path": "scripts/ui/status_bar_layout.gd",
+      "why": "shared read-only status bar sits above the reserved bottom band and gives screens the body and button-row clearance"
+    },
+    {
       "id": "date_tooltip",
       "path": "ui/components/date_tooltip.gd",
       "why": "wiki date tooltip clamps its bottom edge above the band"

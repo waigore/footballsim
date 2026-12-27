@@ -200,6 +200,8 @@ static func surface_rects(sid: String, vp: Vector2, touch: bool) -> Array:
 			return _date_overlay_rects(vp)
 		"date_tooltip":
 			return _date_tooltip_rects(vp)
+		"status_bar":
+			return _status_bar_rects(vp, touch)
 		"fixture_picker_doors":
 			return _picker_rects(vp, touch)
 		"fixture_picker_hints":
@@ -534,6 +536,12 @@ static func _date_tooltip_rects(vp: Vector2) -> Array:
 	var out: Array = [_rect("bubble", Rect2(tip._panel.position, tip._panel.size))]
 	_scratch_drop(root, tip)
 	return out
+
+
+static func _status_bar_rects(vp: Vector2, _touch: bool) -> Array:
+	var bar: Rect2 = StatusBarLayout.bar_rect(vp, UiTheme.medium(),
+		DisplayCaps.safe_bottom(vp))
+	return [_rect("bar", bar)]
 
 
 static func _picker_rects(vp: Vector2, touch: bool) -> Array:
