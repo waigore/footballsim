@@ -166,3 +166,14 @@ func test_senior_clubs_are_not_filials_and_unknown_ids_are_empty() -> void:
 	assert_eq(PLRepository.shared().club_reserve_of(""), "",
 		"a blank club got a senior")
 
+
+func test_invalidate_clears_the_cached_reserve_owner() -> void:
+	var filial := _filial()
+	var club_id := str(filial.get("id", ""))
+	ReserveBTeams.senior_of(club_id)
+	PLRepository.shared().invalidate()
+	PLDatabase.query_count = 0
+	ReserveBTeams.senior_of(club_id)
+	assert_gt(PLDatabase.query_count, 0, "invalidate left the reserve_of cache warm")
+
+

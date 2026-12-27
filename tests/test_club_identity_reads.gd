@@ -97,12 +97,3 @@ func test_reserve_wrappers_reuse_the_cached_reserve_owner() -> void:
 	assert_eq(ReserveBTeams.senior_of(""), "", "a blank club got a senior")
 	assert_false(ReserveBTeams.is_filial(""), "a blank club became a filial")
 
-
-func test_invalidate_clears_the_cached_reserve_owner() -> void:
-	var row := _filial()
-	var filial := str(row.get("id", ""))
-	ReserveBTeams.senior_of(filial)
-	PLRepository.shared().invalidate()
-	PLDatabase.query_count = 0
-	ReserveBTeams.senior_of(filial)
-	assert_gt(PLDatabase.query_count, 0, "invalidate left the reserve_of cache warm")
