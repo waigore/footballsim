@@ -320,3 +320,61 @@ func test_the_swiss_picks_skip_vaduz_and_keep_lie_in_its_own_slot() -> void:
 		{str(vaduz): true}, "LIE", "UECL"), {}, "a taken LIE slot fell back to another club")
 	var count := PLDatabase.row("SELECT COUNT(*) AS n FROM club WHERE country = 'LIE';")
 	assert_eq(int(count.get("n", 0)), 1, "the LIE slot minted a second LIE club")
+
+
+func test_the_israel_picks_read_the_state_cup_and_no_playoff() -> void:
+	assert_eq(str(LeagueEuropePicks.ASSOCIATION_LEAGUE.get("ISR", "")), "IPL",
+		"the ISR picks do not read Ligat Ha'Al")
+	assert_eq(str(LeagueEuropeEntries.ASSOCIATION_LEAGUE.get("ISR", "")), "IPL",
+		"the ISR entries do not read Ligat Ha'Al")
+	assert_eq(str((LeagueEuropePicks.CUP_BY_ASSOCIATION.get("ISR", {}) as Dictionary)
+		.get("UEL", "")), "ISC", "the ISR UEL slot is not the Israel State Cup")
+	assert_eq(LeagueEuropePicks.cup_of("ISR", "UEL", "Q2"), "ISC",
+		"the ISR cup slot does not read the Israel State Cup")
+	assert_eq(str(LeagueEuropePicks.CUP_NAMES.get("ISC", "")), "ISRAEL STATE CUP",
+		"the Israel State Cup has no projection name")
+	var ipl: Array = []
+	for row in PLDatabase.rows(
+			"SELECT id FROM club WHERE competition_id = 'IPL' AND stub = 0 ORDER BY id;"):
+		ipl.append(str(row["id"]))
+	assert_eq(ipl.size(), 14, "the seeded Ligat Ha'Al lost its IPL clubs")
+	var places: Array = [str(ipl[0]), str(ipl[1]), str(ipl[2]), str(ipl[3])]
+	var champion := LeagueEuropePicks.draw("ISR", "Q2CH", "base", "place", places, {},
+		"IPL", "UCL")
+	assert_eq(str(champion.get("club", "")), str(ipl[0]), "the UCL pick missed IPL 1st")
+	assert_eq(str(champion.get("source", "")), "IPL 1ST", "the UCL pick lost IPL 1ST")
+	assert_eq(str(champion.get("kind", "")), "place", "the UCL pick is not a place slot")
+	var cup := LeagueEuropePicks.draw("ISR", "Q2", "base", "cup", places, {},
+		"IPL", "UEL", {"ISC": str(ipl[3])})
+	assert_eq(str(cup.get("club", "")), str(ipl[3]), "the State Cup winner lost the UEL slot")
+	assert_eq(str(cup.get("source", "")), "ISRAEL STATE CUP WINNER",
+		"the State Cup winner is not named")
+	assert_eq(str(cup.get("kind", "")), "cup", "the State Cup slot is not a cup slot")
+	var fallback := LeagueEuropePicks.draw("ISR", "Q2", "base", "cup", places,
+		{str(ipl[0]): true}, "IPL", "UEL", {"ISC": str(ipl[0])})
+	assert_eq(str(fallback.get("club", "")), str(ipl[1]),
+		"a cup winner already placed did not pass the place down")
+	assert_eq(str(fallback.get("source", "")), "CASCADE FALLBACK · IPL 2ND",
+		"the Israeli cup cascade label drifted")
+	assert_eq(str(fallback.get("kind", "")), "fallback", "the Israeli cascade is not a fallback")
+	var qualified := {str(ipl[0]): true, str(ipl[3]): true}
+	var first_uecl := LeagueEuropePicks.draw("ISR", "Q2MP", "base", "place", places, qualified,
+		"IPL", "UECL")
+	assert_eq(str(first_uecl.get("club", "")), str(ipl[1]), "the first UECL pick missed IPL 2nd")
+	assert_eq(str(first_uecl.get("source", "")), "IPL 2ND",
+		"the first UECL pick lost IPL 2ND")
+	var second_taken := qualified.duplicate()
+	second_taken[str(ipl[1])] = true
+	var second_uecl := LeagueEuropePicks.draw("ISR", "Q2MP", "base", "place", places,
+		second_taken, "IPL", "UECL")
+	assert_eq(str(second_uecl.get("club", "")), str(ipl[2]), "the second UECL pick missed IPL 3rd")
+	assert_eq(str(second_uecl.get("source", "")), "IPL 3RD",
+		"the second UECL pick lost IPL 3RD")
+	var playoff := LeagueEuropePicks.draw("ISR", "Q2MP", "base", "playoff", places, {},
+		"IPL", "UECL")
+	assert_ne(str(playoff.get("kind", "")), "playoff",
+		"Israel filled a play-off slot it does not run")
+	var carried := LeagueEuropePicks.draw("ISR", "Q2MP", "base", "place", [], {},
+		"IPL", "UECL")
+	assert_eq(str(carried.get("source", "")), "CARRIED OVER",
+		"an inactive IPL did not carry Israel's places over")
