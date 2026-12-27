@@ -283,3 +283,98 @@ func test_the_list_helpers_read_slots_homegrown_and_exemption() -> void:
 	assert_true(MarketLists.player_exempt(youth), "a youth consumed a slot")
 	assert_false(MarketLists.player_exempt(adult), "an adult was exempt")
 	assert_false(MarketLists.player_exempt(""), "an empty player was exempt")
+
+
+func _scottish_cup_members(competition_id: String, role: String = "") -> Array:
+	var sql := ("SELECT member_id FROM competition_member WHERE competition_id = ? "
+		+ "AND member_kind = 'club'")
+	var bindings: Array = [competition_id]
+	if role != "":
+		sql += " AND role = ?"
+		bindings.append(role)
+	var out: Array = []
+	for row in PLDatabase.rows(sql + " ORDER BY member_id;", bindings):
+		out.append(str(row["member_id"]))
+	return out
+
+
+func _scottish_tier_mix(competition_id: String, role: String) -> Dictionary:
+	var out := {}
+	for row in PLDatabase.rows(
+			"SELECT cl.competition_id AS comp, COUNT(*) AS n FROM competition_member m "
+			+ "JOIN club cl ON cl.id = m.member_id WHERE m.competition_id = ? AND m.role = ? "
+			+ "AND m.member_kind = 'club' GROUP BY 1;", [competition_id, role]):
+		out[str(row["comp"])] = int(row["n"])
+	return out
+
+
+func _assert_scottish_cup_field(label: String) -> void:
+	var scup := _scottish_cup_members("SCUP")
+	var slc := _scottish_cup_members("SLC")
+	assert_eq(scup.size(), 52, "%s: the Scottish Cup lost its field" % label)
+	assert_eq(slc.size(), 27, "%s: the League Cup lost its field" % label)
+	var seen := {}
+	for club_id in scup:
+		assert_false(seen.has(club_id), "%s: %s enters the Scottish Cup twice" % [label, club_id])
+		seen[club_id] = true
+	seen = {}
+	for club_id in slc:
+		assert_false(seen.has(club_id), "%s: %s enters the League Cup twice" % [label, club_id])
+		seen[club_id] = true
+	assert_eq(_scottish_cup_members("SCUP", "R1").size(), 40,
+		"%s: the Scottish Cup R1 is not 40" % label)
+	assert_eq(_scottish_cup_members("SCUP", "R32").size(), 12,
+		"%s: the Scottish Cup R32 is not 12" % label)
+	assert_eq(_scottish_cup_members("SLC", "R1").size(), 22,
+		"%s: the League Cup R1 is not 22" % label)
+	assert_eq(_scottish_cup_members("SLC", "R16").size(), 5,
+		"%s: the League Cup byes are not 5" % label)
+	assert_eq(_scottish_tier_mix("SCUP", "R1"), {"SCH": 10, "SL1": 10, "SL2": 10, "SCUP": 10},
+		"%s: the Scottish Cup R1 is not the four agreed tiers" % label)
+	assert_eq(_scottish_tier_mix("SLC", "R1"), {"SCH": 10, "SL1": 5, "SPL": 7},
+		"%s: the League Cup R1 is not the agreed real-club mix" % label)
+
+
+func _assert_scottish_season(season, index: int, full: Array, sizes: Dictionary,
+		label: String) -> void:
+	for cid in full:
+		assert_eq(_count("SELECT COUNT(*) AS n FROM club WHERE competition_id = ? AND stub = 0;",
+			[cid]), int(sizes[str(cid)]),
+			"%s: %s is not %d clubs" % [label, str(cid), int(sizes[str(cid)])])
+	for cid in ["SL1", "SL2"]:
+		assert_eq(_count(
+			"SELECT COUNT(*) AS n FROM league_fixture WHERE competition_id = ?;", [cid]),
+			180, "%s: %s lost its 36-matchday calendar" % [label, str(cid)])
+		var matchdays := {}
+		for row in PLDatabase.rows(
+				"SELECT matchday, season_index FROM league_fixture WHERE competition_id = ?;",
+				[cid]):
+			assert_eq(int(row["season_index"]), index,
+				"%s: %s fixture belongs to another season" % [label, str(cid)])
+			matchdays[int(row["matchday"])] = true
+		assert_eq(matchdays.size(), 36, "%s: %s is not 36 matchdays" % [label, str(cid)])
+		assert_eq(season.record.standings.table(str(cid)).size(), 10,
+			"%s: %s table is not ten clubs" % [label, str(cid)])
+	_assert_scottish_cup_field(label)
+
+
+func test_the_scottish_four_tier_save_rolls_over_two_seasons() -> void:
+	var full := ["SPL", "SCH", "SL1", "SL2"]
+	var sizes := {"SPL": 12, "SCH": 10, "SL1": 10, "SL2": 10}
+	var season := LeagueSeasonStateDoor.create("Scottish Full Rollover", "generated",
+		"fixture_days", SEED, full, true, [], false)
+	assert_not_null(season, "the Scottish four-tier rollover save was not created")
+	_assert_scottish_cup_field("season one")
+	TestSeasonMint.mark_finished(season)
+	var first := SeasonRollover.apply(season)
+	assert_true(bool(first.get("ok", false)), "the four-tier rollover refused a finished season")
+	assert_eq(season.save.season_index(), 1, "the save did not reach season two")
+	assert_eq(season.save.status(), "in_progress", "season two did not open for business")
+	_assert_scottish_season(season, 1, full, sizes, "season two")
+	TestSeasonMint.mark_finished(season)
+	var second := SeasonRollover.apply(season)
+	assert_true(bool(second.get("ok", false)), "the second Scottish rollover refused season two")
+	assert_eq(season.save.season_index(), 2, "the save did not reach season three")
+	assert_eq(season.save.status(), "in_progress", "season three did not open for business")
+	_assert_scottish_season(season, 2, full, sizes, "season three")
+	season.close()

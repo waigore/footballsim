@@ -18,6 +18,8 @@ func _init(host: CustomClubWizardFlow) -> void:
 
 
 func handle(event: InputEvent, p: Vector2) -> bool:
+	if flow.draft != null and flow.draft.nation_open != "":
+		return flow.wizard.nation_picker.handle(flow, event, p)
 	if event is InputEventMouseButton:
 		return _button(event as InputEventMouseButton, p)
 	if event is InputEventPanGesture:

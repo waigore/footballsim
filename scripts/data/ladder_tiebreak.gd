@@ -72,7 +72,7 @@ static func value(key: String, row: Dictionary, ctx: Dictionary) -> float:
 			return float(row.get("away_gf", 0))
 		"wins":
 			return float(row.get("won", 0))
-		"h2h_points", "h2h_gd", "h2h_gf":
+		"h2h_points", "h2h_gd", "h2h_gf", "h2h_away_games":
 			var cell: Dictionary = (ctx.get("mini", {}) as Dictionary).get(club, {})
 			return float(cell.get(key.trim_prefix("h2h_"), 0))
 		"fair_play":
@@ -98,7 +98,8 @@ static func mini_table(competition_id: String, group: Array, rules: Dictionary) 
 	for raw in group:
 		var club := str((raw as Dictionary).get("club_id", ""))
 		ids.append(club)
-		out[club] = {"points": 0, "gd": 0, "gf": 0, "met": {}, "met_home": {}, "met_away": {}}
+		out[club] = {"points": 0, "gd": 0, "gf": 0, "away_games": 0,
+			"met": {}, "met_home": {}, "met_away": {}}
 	var marks := _marks(ids.size())
 	var binds: Array = [competition_id, CompetitionRules.TIE_STAGE]
 	binds.append_array(ids)
@@ -193,6 +194,8 @@ static func _add(cell: Dictionary, points: int, scored: int, conceded: int,
 	cell["points"] = int(cell["points"]) + points
 	cell["gd"] = int(cell["gd"]) + scored - conceded
 	cell["gf"] = int(cell["gf"]) + scored
+	if not at_home:
+		cell["away_games"] = int(cell.get("away_games", 0)) + 1
 	var met: Dictionary = cell["met"]
 	met[rival] = int(met.get(rival, 0)) + 1
 	var side: Dictionary = cell["met_home"] if at_home else cell["met_away"]

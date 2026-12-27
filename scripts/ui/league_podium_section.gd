@@ -41,7 +41,13 @@ func build(stack: VBoxContainer, section: Dictionary, summary: Dictionary) -> vo
 	_body.track(runner_slot, str(runner_up.get("club_id", "")), 0.0, 300.0)
 	_finals(stack, section)
 	_ladder(stack, section, rules)
-	_round_note(stack, summary.get("playoffs", {}), section, "PLAY-OFFS")
+	var playoffs: Variant = summary.get("playoffs", {})
+	var brackets: Dictionary = playoffs if playoffs is Dictionary else {}
+	_round_note(stack, brackets, section, "PLAY-OFFS")
+	if str(section.get("id", "")) == SwissSplit.SSL and brackets.has(SwissSplit.SCL):
+		_round_note(stack, {SwissSplit.SSL: brackets[SwissSplit.SCL]}, section, "BARRAGE")
+	if str(section.get("id", "")) == "ASV" and not _has_section(summary, "SUP"):
+		_sweden_skip(stack)
 	_round_note(stack, summary.get("playout", {}), section, "PLAY-OUT")
 	_periods(stack, section)
 	_europe_playoff(stack, summary, section)
@@ -123,11 +129,27 @@ func _ladder(stack: VBoxContainer, section: Dictionary, rules: Dictionary) -> vo
 		for row in section.get("asia", []):
 			_body.zone_row(stack, row, "uel", UiChrome.C_TEXT)
 		return
+	if section.has("swiss_uefa"):
+		_swiss_uefa(stack, section)
+		return
 	var promoted: int = LeaguePodiumModel.promoted_count(section)
 	if (section.get("europe", []) as Array).is_empty() and promoted > 0:
 		_promotion(stack, section, promoted)
 	else:
 		_europe(stack, section, rules)
+
+
+func _swiss_uefa(stack: VBoxContainer, section: Dictionary) -> void:
+	stack.add_child(_body.text_slot("UEFA", 10, UiChrome.C_DIM, true, ROW_H))
+	var rows: Array = section.get("swiss_uefa", [])
+	for raw in rows:
+		var row: Dictionary = raw
+		var line := "%s  %s" % [str(row.get("label", "")), str(row.get("club", ""))]
+		var reason := str(row.get("reason", ""))
+		if reason != "":
+			line += "  ·  " + reason
+		stack.add_child(_body.text_slot(_body.fit_line(line, 10), 10, UiChrome.C_TEXT,
+			false, ROW_H))
 
 
 func _promotion(stack: VBoxContainer, section: Dictionary, promoted: int) -> void:
@@ -166,11 +188,14 @@ func _round_note(stack: VBoxContainer, rounds: Dictionary, section: Dictionary,
 	var note: Dictionary = rounds.get(str(section.get("id", "")), {})
 	if note.is_empty():
 		return
+	if str(note.get("format", "")) == SwissBarrage.FORMAT:
+		prefix = "BARRAGE"
 	stack.add_child(LeaguePodiumBody.slot(6.0))
-	stack.add_child(_body.text_slot("%s  %s" % [prefix, str(note.get("text", ""))], 10,
-		UiChrome.C_GOLD, true, ROW_H))
+	stack.add_child(_body.text_slot(_body.fit_line("%s  %s" % [prefix, str(note.get("text", ""))],
+		10, true), 10, UiChrome.C_GOLD, true, ROW_H))
 	for line in LeaguePodiumModel.playoff_lines(note, section.get("rules", {})):
-		stack.add_child(_body.text_slot(str(line), 10, UiChrome.C_TEXT, false, ROW_H))
+		stack.add_child(_body.text_slot(_body.fit_line(str(line), 10), 10, UiChrome.C_TEXT,
+			false, ROW_H))
 
 
 func _periods(stack: VBoxContainer, section: Dictionary) -> void:
@@ -215,3 +240,17 @@ static func gap_box() -> Control:
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return gap
+
+
+static func _has_section(summary: Dictionary, competition_id: String) -> bool:
+	for raw in summary.get("competitions", []):
+		if str((raw as Dictionary).get("id", "")) == competition_id:
+			return true
+	return false
+
+
+func _sweden_skip(stack: VBoxContainer) -> void:
+	stack.add_child(LeaguePodiumBody.slot(6.0))
+	stack.add_child(_body.text_slot(
+		_body.fit_line("PLAY-OFFS  SUPERETTAN INACTIVE · PLAY-OFF SKIPPED", 10, true),
+		10, UiChrome.C_GOLD, true, ROW_H))

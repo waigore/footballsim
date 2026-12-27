@@ -66,7 +66,7 @@ func press(id: String) -> bool:
 	if id == "back":
 		leave()
 		return true
-	if id == "save" or id == "save_foot":
+	if id == "save":
 		return save()
 	if not _move(id) and not _apply(id):
 		return false
@@ -89,8 +89,8 @@ func _move(id: String) -> bool:
 	if draft.step != was:
 		draft.save_error = ""
 		_error_fp = ""
-	wizard.form.scroll = 0.0
-	wizard.inspector_form.scroll = 0.0
+		wizard.form.scroll = 0.0
+		wizard.inspector_form.scroll = 0.0
 	return true
 
 
@@ -108,6 +108,8 @@ func save() -> bool:
 		CustomClubDatePicker.close(draft)
 	ColourPickerPanel.close(draft)
 	draft.focus = ""
+	draft.nation_open = ""
+	draft.nation_query = ""
 	if not bool(draft.check()["ok"]):
 		return false
 	var wrote := _write()
@@ -134,6 +136,8 @@ func leave() -> void:
 		CustomClubDatePicker.close(draft)
 	ColourPickerPanel.close(draft)
 	draft.focus = ""
+	draft.nation_open = ""
+	draft.nation_query = ""
 	SoftKeyboard.hide()
 	if draft.dirty():
 		shelf().ask_discard()

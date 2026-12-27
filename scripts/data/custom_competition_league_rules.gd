@@ -13,7 +13,8 @@ const COUNT_KEYS := ["promotion_places", "promotion_playoff_places", "relegation
 	"europe_playoff_places", "ucl_places", "uel_places", "uecl_places"]
 const FLAG_KEYS := ["closed", "h2h_tiebreak", "h2h_both_legs", "gd_gf_before_h2h",
 	"wins_before_gd", "fill_to_matchdays"]
-const TIEBREAKS := ["points", "gd", "gf", "wins", "h2h_points", "h2h_gd", "h2h_gf", "fair_play",
+const TIEBREAKS := ["points", "gd", "gf", "wins", "h2h_points", "h2h_gd", "h2h_gf",
+	"h2h_away_games", "fair_play",
 	"away_gf", "away_gd", "away_goals_rate", "home_gd", "home_goals_rate", "lots", "club_name",
 	"name"]
 const SPLIT_POINTS := ["full", "halved"]

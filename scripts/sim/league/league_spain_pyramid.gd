@@ -12,7 +12,7 @@ static func grouped_tier(competition_id: String) -> bool:
 
 
 static func is_filial(club_id: String) -> bool:
-	return str(PLRepository.shared().club(club_id).get("reserve_of", "")) != ""
+	return PLRepository.shared().club_reserve_of(club_id) != ""
 
 
 static func links(season: LeagueSeason, active: Array) -> Array:

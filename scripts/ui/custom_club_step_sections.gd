@@ -3,15 +3,21 @@ extends RefCounted
 
 
 static func identity(draft: CustomClubDraft) -> Array:
-	var raw := draft.text_of("identity/nation")
-	var shown := raw if draft.focus == "identity/nation" else MarketNationalities.label(raw)
 	return [CustomClubSteps.text(draft, "identity/name", "Name"),
+		CustomClubSteps.note("Required. The club's full name, shown on club pages, news and honours."),
 		CustomClubSteps.text(draft, "identity/short", "Short name"),
+		CustomClubSteps.note("Required. A shorter name used in league tables, fixtures and headlines."),
 		CustomClubSteps.text(draft, "identity/abbr", "Abbreviation"),
-		CustomClubSteps.text(draft, "identity/nickname", "Nickname"),
-		CustomClubSteps.text(draft, "identity/city", "City"),
-		CustomClubSteps.cycle(draft, "identity/nation", "Nation",
-			CustomClubSteps.nation_codes(), shown)]
+		CustomClubSteps.note("Required. 2 to 4 capital letters, shown on the badge and in match scores."),
+		CustomClubSteps.text(draft, "identity/nickname", "Nickname",
+			"Optional, e.g. The Wanderers"),
+		CustomClubSteps.note("Optional. A friendly name used on club pages and in commentary."),
+		CustomClubSteps.text(draft, "identity/city", "City", "Optional, e.g. Bristol"),
+		CustomClubSteps.note("Optional. The home city shown on the club profile."),
+		CustomWizardRows.nation(draft, "identity/nation"),
+		CustomClubSteps.note("Required. The club's home country. It sets the default country "
+			+ "and the name pool for about 70% of the squad when the squad is generated or "
+			+ "regenerated.")]
 
 
 static func colours(draft: CustomClubDraft) -> Array:
@@ -118,14 +124,11 @@ static func style(draft: CustomClubDraft) -> Array:
 
 
 static func manager(draft: CustomClubDraft) -> Array:
-	var raw := draft.text_of("manager/nation")
-	var shown := raw if draft.focus == "manager/nation" else MarketNationalities.label(raw)
 	var manager: Dictionary = {}
 	if draft.club.get("manager") is Dictionary:
 		manager = draft.club.get("manager") as Dictionary
 	var out: Array = [CustomClubSteps.text(draft, "manager/name", "Name"),
-		CustomClubSteps.cycle(draft, "manager/nation", "Nation",
-			CustomClubSteps.nation_codes(), shown),
+		CustomWizardRows.nation(draft, "manager/nation"),
 		{"kind": "date", "path": "manager/date_of_birth", "label": "Date of birth",
 			"raw": draft.text_of("manager/date_of_birth"),
 			"value": CustomClubDatePicker.trigger_text(

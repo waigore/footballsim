@@ -149,6 +149,13 @@ func max_scroll() -> float:
 	return maxf(content_height - size.y, 0.0)
 
 
+func trigger_rect(path: String) -> Rect2:
+	var node := doors.get("nation:" + path, null) as Control
+	if node == null or not node.is_visible_in_tree():
+		return Rect2()
+	return node.get_global_rect()
+
+
 func scroll_by(dy: float) -> void:
 	scroll = clampf(scroll + dy, 0.0, max_scroll())
 	_shift()

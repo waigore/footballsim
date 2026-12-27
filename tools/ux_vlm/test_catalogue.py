@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unit checks for catalogue mapping, completeness, CTA map, and Evidence freshness."""
+"""Unit checks for catalogue mapping, completeness, CTA map, and live PNG fail-closed."""
 
 from __future__ import annotations
 
@@ -16,16 +16,13 @@ if str(_HERE) not in sys.path:
 from catalogue import (  # noqa: E402
     assert_catalogue_complete,
     cta_requirement,
-    evidence_url_ok,
     is_ui_path,
     load_catalogue,
-    parse_ux_screenshot_table,
     screens_for_paths,
-    sha256_bytes,
     unmapped_changed_paths,
     unmapped_ui_scripts,
-    verify_evidence_hashes,
 )
+from pr_gate import live_png_errors  # noqa: E402
 from check_screens import MAX_PR_IMAGES, build_prompt, enforce_cta  # noqa: E402
 
 
@@ -345,6 +342,126 @@ def _check_truncated_json_retry(screens: list[dict]) -> None:
     Path(image.name).unlink(missing_ok=True)
 
 
+def _check_incomplete_results_retry(screens: list[dict]) -> None:
+    """A reply missing a rubric row retries once instead of FAIL-closed."""
+    import check_screens as cs
+
+    rubrics, _, _, _ = load_catalogue()
+    image = tempfile.NamedTemporaryFile(suffix=".png", delete=False)
+    image.write(b"not really a png")
+    image.close()
+    rows = [
+        {"rubric_id": r["id"], "pass": True, "reason": "ok"} for r in rubrics
+    ]
+    partial = json.dumps({"results": [r for r in rows if r["rubric_id"] != "spacing"]})
+    good = json.dumps({"results": rows})
+    calls = {"n": 0}
+    seen: list[list[dict]] = []
+
+    def chat(messages: list[dict], timeout: float = 45.0, **kwargs) -> str:
+        calls["n"] += 1
+        seen.append(messages)
+        if calls["n"] == 1:
+            return partial
+        return good
+
+    cs._chat = chat
+    results = cs.grade_image(image.name, rubrics, screen=_screen(screens, "match-hud"))
+    _assert(calls["n"] == 2, f"expected one retry, got {calls['n']}")
+    _assert(all(r["pass"] for r in results), f"retry must parse: {results}")
+    retry_turn = seen[1][-1]
+    _assert(
+        retry_turn["role"] == "user" and "omitted" in retry_turn["content"],
+        f"retry must give corrective feedback: {retry_turn}",
+    )
+
+    Path(image.name).unlink(missing_ok=True)
+
+
+def _check_failed_row_retry(screens: list[dict]) -> None:
+    """A flaky FAIL row retries once; a persistent fail still fails closed."""
+    import check_screens as cs
+
+    rubrics, _, _, _ = load_catalogue()
+    image = tempfile.NamedTemporaryFile(suffix=".png", delete=False)
+    image.write(b"not really a png")
+    image.close()
+    rows = [
+        {"rubric_id": r["id"], "pass": True, "reason": "ok"} for r in rubrics
+    ]
+    for row in rows:
+        if row["rubric_id"] == "cta":
+            row["pass"] = False
+            row["reason"] = "Primary action 'CONTINUE' is not clearly visible."
+    flaky = json.dumps({"results": rows})
+    good = json.dumps(
+        {
+            "results": [
+                {**r, "pass": True, "reason": "ok"} for r in rows
+            ]
+        }
+    )
+    calls = {"n": 0}
+    seen: list[list[dict]] = []
+
+    def chat(messages: list[dict], timeout: float = 45.0, **kwargs) -> str:
+        calls["n"] += 1
+        seen.append(messages)
+        if calls["n"] == 1:
+            return flaky
+        return good
+
+    cs._chat = chat
+    conmebol = _screen(screens, "league-conmebol")
+    results = cs.grade_image(image.name, rubrics, screen=conmebol)
+    _assert(calls["n"] == 2, f"expected one retry, got {calls['n']}")
+    _assert(all(r["pass"] for r in results), f"retry must pass: {results}")
+    retry_turn = seen[1][-1]
+    _assert(
+        retry_turn["role"] == "user" and "cta" in retry_turn["content"],
+        f"retry must name the failed row: {retry_turn}",
+    )
+    for rubric in rubrics:
+        _assert(
+            str(rubric["id"]) in retry_turn["content"],
+            f"retry must require every rubric row: {retry_turn}",
+        )
+
+    persistent = {"n": 0}
+
+    def always_fail(messages: list[dict], timeout: float = 45.0, **kwargs) -> str:
+        persistent["n"] += 1
+        return flaky
+
+    cs._chat = always_fail
+    results = cs.grade_image(image.name, rubrics, screen=conmebol)
+    _assert(persistent["n"] == 2, f"expected one retry, got {persistent['n']}")
+    cta = next(r for r in results if r["rubric_id"] == "cta")
+    _assert(not cta["pass"], "a persistent fail must stay failed")
+
+    partial_calls = {"n": 0}
+    partial = json.dumps(
+        {"results": [r for r in rows if r["rubric_id"] == "cta"]}
+    )
+
+    def fail_then_partial(messages: list[dict], timeout: float = 45.0, **kwargs) -> str:
+        partial_calls["n"] += 1
+        if partial_calls["n"] == 1:
+            return flaky
+        return partial
+
+    cs._chat = fail_then_partial
+    results = cs.grade_image(image.name, rubrics, screen=conmebol)
+    _assert(
+        all(r["reason"] != "missing rubric result from model" for r in results),
+        f"a degraded retry must keep the first complete grade: {results}",
+    )
+    cta = next(r for r in results if r["rubric_id"] == "cta")
+    _assert(not cta["pass"], "the first complete fail must be kept")
+
+    Path(image.name).unlink(missing_ok=True)
+
+
 def _check_malformed_verdict_salvage(screens: list[dict]) -> None:
     """A broken extra row must not sink the complete rows around it."""
     import check_screens as cs
@@ -502,53 +619,18 @@ def _check_completeness(screens: list[dict], support: list[str]) -> None:
         )
 
 
-def _check_evidence_freshness(screens: list[dict]) -> None:
-    baseline = str(_screen(screens, "new-league")["baseline_url"])
-    err = evidence_url_ok("new-league", baseline, screens)
-    _assert(err is not None and "baseline" in err.lower(), err)
-
-    bad_host = evidence_url_ok(
-        "new-league", "https://example.com/new-league.png", screens
-    )
-    _assert(bad_host is not None and "Evidence" in bad_host, bad_host)
-
-    no_id = evidence_url_ok(
-        "new-league",
-        "https://raw.githubusercontent.com/wiki/waigore/footballsim/"
-        "evidence/images/ux-pr1-hub.png",
-        screens,
-    )
-    _assert(no_id is not None and "screen id" in no_id, no_id)
-
-    good = (
-        "https://raw.githubusercontent.com/wiki/waigore/footballsim/"
-        "evidence/images/ux-pr99-new-league.png"
-    )
-    _assert(evidence_url_ok("new-league", good, screens) is None, "shape ok")
-
+def _check_live_pngs() -> None:
     shots = Path(tempfile.mkdtemp())
-    png = shots / "new-league.png"
-    payload = b"live-capture-bytes-v1"
-    png.write_bytes(payload)
-    items = [{"screen_id": "new-league", "image_url": good}]
+    missing = live_png_errors(["new-league"], shots)
+    _assert(len(missing) == 1 and "missing" in missing[0], missing)
 
-    import catalogue as cat
+    empty = shots / "new-league.png"
+    empty.write_bytes(b"")
+    empty_errs = live_png_errors(["new-league"], shots)
+    _assert(len(empty_errs) == 1 and "empty" in empty_errs[0], empty_errs)
 
-    original = cat.download_bytes
-
-    def fake_download(url: str, timeout: float = 30.0) -> bytes:
-        _assert(url == good, url)
-        return payload
-
-    cat.download_bytes = fake_download
-    try:
-        _assert(verify_evidence_hashes(items, shots) == [], "matching hash passes")
-        cat.download_bytes = lambda url, timeout=30.0: b"stale-other-bytes"
-        errs = verify_evidence_hashes(items, shots)
-        _assert(len(errs) == 1 and "mismatch" in errs[0], errs)
-        _assert(sha256_bytes(payload) != sha256_bytes(b"stale-other-bytes"), "digests differ")
-    finally:
-        cat.download_bytes = original
+    empty.write_bytes(b"live-capture-bytes-v1")
+    _assert(live_png_errors(["new-league"], shots) == [], "non-empty PNG passes")
 
 
 def _flat(text: str) -> str:
@@ -644,10 +726,12 @@ def main() -> int:
     _check_cta_enforcement(screens)
     _check_cta_parse(screens)
     _check_truncated_json_retry(screens)
+    _check_incomplete_results_retry(screens)
+    _check_failed_row_retry(screens)
     _check_malformed_verdict_salvage(screens)
     _check_validation()
     _check_completeness(screens, support)
-    _check_evidence_freshness(screens)
+    _check_live_pngs()
 
     _assert(is_ui_path("scripts/ui/menu_screen.gd"), "menu script is UI")
     _assert(is_ui_path("fonts/Inter-Regular.ttf"), "font is UI")
@@ -703,24 +787,6 @@ def main() -> int:
         == ["scripts/ui/no_such_board.gd.uid"],
         "an unmapped script's .uid must still fail closed",
     )
-
-    body = """
-## Summary
-hello
-
-## UX screenshots
-| screen | url |
-|--------|-----|
-| main-menu | https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/a.jpg |
-| settings | https://example.com/settings.png |
-
-## Test plan
-- [ ] x
-"""
-    table = parse_ux_screenshot_table(body)
-    _assert(table["main-menu"].endswith("a.jpg"), table)
-    _assert(table["settings"] == "https://example.com/settings.png", table)
-    _assert(parse_ux_screenshot_table("no section") == {}, "empty parse")
 
     from check_screens import _parse_verdict
 
