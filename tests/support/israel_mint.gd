@@ -69,3 +69,11 @@ static func market_country(club: Dictionary) -> String:
 
 static func market_state(date: String, country: String) -> Dictionary:
 	return MarketWindows.state(date, country)
+
+
+static func europe_regenerate(season, played_index: int, cups: Dictionary) -> Dictionary:
+	return LeagueEuropeEntries.regenerate(season, played_index, cups)
+
+
+static func europe_reading(save: LeagueSave, competition_id: String) -> Dictionary:
+	return LeagueEuropeEntries.reading(save, competition_id)

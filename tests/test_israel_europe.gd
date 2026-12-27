@@ -162,21 +162,21 @@ func test_the_israel_uefa_entries_fill_the_rank_18_shape() -> void:
 	_rank("IL2", _ids("IL2"))
 	TestIsraelMint.archive_write(season, 0)
 	var cup_winner := str(ipl[5])
-	var regen := LeagueEuropeEntries.regenerate(season, 0, {"ISC": cup_winner})
+	var regen := TestIsraelMint.europe_regenerate(season, 0, {"ISC": cup_winner})
 	assert_true(bool(regen.get("ok", false)), "the Israeli UEFA entries did not regenerate")
-	var ucl := LeagueEuropeEntries.reading(season.save, "UCL")
+	var ucl := TestIsraelMint.europe_reading(season.save, "UCL")
 	assert_true(ucl.has(str(ipl[0])), "the IPL champion missed the Champions League")
 	assert_eq(str((ucl[str(ipl[0])] as Dictionary).get("round", "")), "Q2CH",
 		"the IPL champion entered the wrong UCL round")
 	assert_eq(str((ucl[str(ipl[0])] as Dictionary).get("source", "")), "IPL 1ST",
 		"the IPL champion does not carry IPL 1ST")
-	var uel := LeagueEuropeEntries.reading(season.save, "UEL")
+	var uel := TestIsraelMint.europe_reading(season.save, "UEL")
 	assert_true(uel.has(cup_winner), "the Israel State Cup winner missed the Europa League")
 	assert_eq(str((uel[cup_winner] as Dictionary).get("source", "")),
 		"ISRAEL STATE CUP WINNER", "the Israel State Cup winner lost its source")
 	assert_eq(str((uel[cup_winner] as Dictionary).get("kind", "")), "cup",
 		"the Israel State Cup slot is not a cup slot")
-	var uecl := LeagueEuropeEntries.reading(season.save, "UECL")
+	var uecl := TestIsraelMint.europe_reading(season.save, "UECL")
 	assert_true(uecl.has(str(ipl[1])), "IPL 2nd missed the Conference League")
 	assert_true(uecl.has(str(ipl[2])), "IPL 3rd missed the Conference League")
 	assert_eq(str((uecl[str(ipl[1])] as Dictionary).get("source", "")), "IPL 2ND",
@@ -185,7 +185,7 @@ func test_the_israel_uefa_entries_fill_the_rank_18_shape() -> void:
 		"IPL 3rd lost its source")
 	var isr_entries := 0
 	for cid in ["UCL", "UEL", "UECL"]:
-		var rows := LeagueEuropeEntries.reading(season.save, str(cid))
+		var rows := TestIsraelMint.europe_reading(season.save, str(cid))
 		for key in rows.keys():
 			if str((rows[key] as Dictionary).get("association", "")) == "ISR":
 				isr_entries += 1
