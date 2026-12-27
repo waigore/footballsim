@@ -103,6 +103,26 @@ static func labels_at(club_id: String, player_id: String) -> Array:
 	return out
 
 
+static func club_labels(club_id: String) -> Dictionary:
+	var out := {}
+	if club_id == "" or not available():
+		return out
+	for raw in PLDatabase.rows(
+			"SELECT DISTINCT competition_id FROM competition_member "
+			+ "WHERE member_kind = 'club' AND member_id = ?;", [club_id]):
+		var competition_id := str((raw as Dictionary).get("competition_id", ""))
+		if family_of(competition_id) == "":
+			continue
+		var label := label_for(competition_id)
+		for player_id in ids(club_id, competition_id):
+			var key := str(player_id)
+			if not out.has(key):
+				out[key] = []
+			if not (out[key] as Array).has(label):
+				(out[key] as Array).append(label)
+	return out
+
+
 static func out_rows(club_id: String, competition_id: String, stage: String = "") -> Array:
 	var out: Array = []
 	var family := family_of(competition_id)

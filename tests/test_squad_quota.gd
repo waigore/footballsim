@@ -239,28 +239,28 @@ func test_the_club_page_shows_the_state_the_ceiling_and_the_projection() -> void
 	LeagueSave.current.set_date(OPEN_DATE)
 	var page := WikiTeam.page(club)
 	var found := false
-	var seen := 0
+	var labels: Array = []
+	var kv_seen := false
 	var projection := ""
 	for block in page.get("blocks", []):
 		var row: Dictionary = block
-		if str(row.get("k", "")) == "section" and str(row.get("text", "")) == "SQUAD LIST":
-			found = true
-			seen = 0
+		if str(row.get("k", "")) == "section":
+			if found:
+				break
+			if str(row.get("text", "")) == "SQUAD":
+				found = true
 			continue
 		if not found:
 			continue
-		seen += 1
-		if seen > 3:
-			continue
-		if str(row.get("k", "")) == "note":
-			projection = str(row.get("text", ""))
-		if str(row.get("k", "")) == "kv":
-			var labels: Array = []
+		if str(row.get("k", "")) == "kv" and not kv_seen:
+			kv_seen = true
 			for item in row.get("items", []):
 				labels.append(str((item as Array)[0]))
-			for want in ["STATE", "SLOTS", "HOMEGROWN"]:
-				assert_in(want, labels, "the squad list block lost the %s line" % want)
-	assert_true(found, "the club page carries no SQUAD LIST block")
+		if str(row.get("k", "")) == "note":
+			projection = str(row.get("text", ""))
+	assert_true(found, "the club page carries no SQUAD section")
+	for want in ["STATE", "SLOTS", "HOMEGROWN"]:
+		assert_in(want, labels, "the squad summary lost the %s line" % want)
 	assert_true(projection.contains("EXEMPT TURN 21"),
 		"the club page carries no projection line: %s" % projection)
 
@@ -331,11 +331,13 @@ func test_the_unlisted_player_reads_unlisted_on_the_club_page() -> void:
 	var found := false
 	for block in page.get("blocks", []):
 		var row: Dictionary = block
-		if str(row.get("k", "")) != "table":
+		if not bool(row.get("squad_table", false)):
 			continue
+		var cols: Array = row.get("cols", [])
+		var reg: int = cols.find("REG")
 		for line in row.get("rows", []):
 			var cells: Array = (line as Dictionary).get("cells", [])
-			if cells.size() >= 3 and str(cells[2]) == "UNLISTED":
+			if reg >= 0 and reg < cells.size() and str(cells[reg]) == "UNLISTED":
 				found = true
 	assert_true(found, "the club page squad table shows no UNLISTED row")
 

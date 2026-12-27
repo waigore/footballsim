@@ -24,6 +24,7 @@ const GRID_ROW := 26.0
 const GRID_COMPACT_ROW := 22.0
 const DOOR_H := 34.0
 const TAP_ROW_H := 49.0
+const HSCROLL_H := 12.0
 const NOTE_TOP := 4.0
 const NOTE_LINE_H := 14.0
 const NOTE_BOTTOM := 6.0
@@ -66,10 +67,12 @@ static func build(blocks: Array, width: float, compact: bool = false,
 		y += COMPACT_GAP if compact else GAP
 		index += 1
 	var bottom := 0.0
+	var hmax := 0.0
 	for row in rows:
 		var rect: Rect2 = row["rect"]
 		bottom = maxf(bottom, rect.end.y)
-	return {"rows": rows, "height": bottom}
+		hmax = maxf(hmax, float((row as Dictionary).get("hscroll_max", 0.0)))
+	return {"rows": rows, "height": bottom, "hscroll_max": hmax}
 
 
 static func _append_block(rows: Array, block: Dictionary, width: float,
@@ -288,12 +291,25 @@ static func _append_chips(rows: Array, block: Dictionary, width: float,
 static func _append_table(rows: Array, block: Dictionary, width: float,
 		row_h: float, y: float) -> float:
 	var cols: Array = block.get("cols", [])
-	var widths := _widths(block, cols.size())
+	var fixed := bool(block.get("fixed", false))
+	var widths: Array = []
+	var total_w := width
+	var overflow := false
+	if fixed:
+		var built := WikiTableLayout.fixed_widths(block, width)
+		widths = built["widths"]
+		total_w = float(built["content"])
+		overflow = bool(built["overflow"])
+	else:
+		widths = _widths(block, cols.size())
+	var pinned := int(block.get("pinned", 0))
 	var head_index := rows.size()
 	rows.append({
 		"k": "thead", "rect": Rect2(0.0, y, width, HEADER_ROW), "cols": cols,
 		"widths": widths, "text_cols": block.get("text_cols", [1]), "index": -1,
-		"sticky": true,
+		"sticky": true, "abs": fixed, "pinned": pinned, "overflow": overflow,
+		"content_w": total_w,
+		"hscroll_max": maxf(total_w - width, 0.0) if overflow else 0.0,
 	})
 	y += HEADER_ROW
 	var table_rows: Array = block.get("rows", [])
@@ -307,8 +323,16 @@ static func _append_table(rows: Array, block: Dictionary, width: float,
 			"text_cols": block.get("text_cols", [1]),
 			"dates": tr.get("dates", {}),
 			"action": tr.get("action", {}),
+			"abs": fixed, "pinned": pinned, "overflow": overflow, "content_w": total_w,
+			"flag_col": int(block.get("flag_col", -1)), "flag": str(tr.get("flag", "")),
 		})
 		y += row_h
+	if overflow:
+		rows.append({
+			"k": "hscroll", "rect": Rect2(0.0, y, width, HSCROLL_H),
+			"content_w": total_w, "view_w": width,
+		})
+		y += HSCROLL_H
 	rows[head_index]["table_end"] = y
 	return y + 6.0
 
@@ -327,13 +351,10 @@ static func name_zones(row: Dictionary, rect: Rect2) -> Array:
 	var cells: Array = row.get("cells", [])
 	if idx < 0 or idx >= cells.size():
 		return []
-	var widths: Array = row["widths"]
-	var inner: float = rect.size.x - 6.0
-	var x: float = rect.position.x + 6.0
-	for i in range(idx):
-		x += inner * float(widths[i])
+	var x := WikiTableLayout.cell_start(row, idx, rect)
 	return [{
-		"rect": Rect2(x, rect.position.y, inner * float(widths[idx]), rect.size.y),
+		"rect": Rect2(x, rect.position.y,
+			WikiTableLayout.cell_width(row, idx, rect), rect.size.y),
 		"id": str(target["id"]),
 		"kind": kind,
 	}]
@@ -345,16 +366,16 @@ static func date_zones(row: Dictionary, top: float) -> Array:
 	var dates: Dictionary = row.get("dates", {})
 	if dates.is_empty():
 		return []
-	var widths: Array = row["widths"]
 	var cells: Array = row.get("cells", [])
 	var rect: Rect2 = row["rect"]
-	var x := rect.position.x + 6.0
 	var out: Array = []
 	for i in range(cells.size()):
-		var cw: float = (rect.size.x - 6.0) * float(widths[i])
 		if dates.has(i):
-			out.append({"rect": Rect2(x, top + 2.0, cw, rect.size.y - 4.0), "date": str(dates[i])})
-		x += cw
+			out.append({
+				"rect": Rect2(WikiTableLayout.cell_start(row, i, rect), top + 2.0,
+					WikiTableLayout.cell_width(row, i, rect), rect.size.y - 4.0),
+				"date": str(dates[i]),
+			})
 	return out
 
 

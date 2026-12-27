@@ -200,14 +200,22 @@ func test_the_encyclopedia_marks_partner_nations_and_the_matchday_cap() -> void:
 	assert_true(items.any(func(item): return str(item[1]).contains("PARTNER NATIONS")),
 		"the partner nations count is missing")
 	assert_eq(WikiRegistration.japan_lines({"competition_id": "PL"}, club), [])
-	var squad := {"blocks": []}
-	WikiTeamRoster.append_squad_list(squad, club)
+	var page := WikiTeam.page(club)
 	var tagged: Array = []
-	for block in squad["blocks"]:
-		if str((block as Dictionary).get("k", "")) == "table":
-			for row in (block as Dictionary)["rows"]:
-				tagged.append(str((row as Dictionary)["cells"][3]))
-	assert_true(tagged.has(WikiRegistration.PARTNER_TAG), "the squad list lost the PN badge")
+	for block in page.get("blocks", []):
+		var row: Dictionary = block
+		if not bool(row.get("squad_table", false)):
+			continue
+		var cols: Array = row.get("cols", [])
+		var note: int = cols.find("NOTE")
+		if note < 0:
+			continue
+		for line in row.get("rows", []):
+			var cells: Array = (line as Dictionary).get("cells", [])
+			if note < cells.size():
+				tagged.append(str(cells[note]))
+	assert_true(tagged.any(func(t): return str(t).contains(WikiRegistration.PARTNER_TAG)),
+		"the unified squad NOTE lost the partner-nation tag")
 
 
 func test_the_pre_match_card_counts_foreign_starters() -> void:

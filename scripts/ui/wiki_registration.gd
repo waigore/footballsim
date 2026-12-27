@@ -5,7 +5,7 @@ extends RefCounted
 const INELIGIBLE_TAG := "INELIGIBLE"
 const PROVISIONAL_TAG := "PROVISIONAL"
 const UNLISTED_TAG := "UNLISTED"
-const PARTNER_TAG := "PN EXEMPT"
+const PARTNER_TAG := "PARTNER NATION EXEMPT"
 const FOREIGN_TAG := "FOREIGN"
 const CAP_CURRENCY := "AUD"
 
@@ -75,6 +75,73 @@ static func summary(club_id: String) -> Dictionary:
 		"cap_used": MarketSalaryCap.capped(counts, competition_id),
 		"marquee": MarketSalaryCap.marquee_of(club_id, competition_id),
 	}
+
+
+static func merged_lines(registration: Dictionary, reading: Dictionary,
+		club_id: String) -> Array:
+	var lines: Array = [
+		["STATE", str(reading.get("state", registration.get("state", ""))).to_upper(), true],
+		["SLOTS", "%d / %d" % [int(reading.get("used", 0)), int(reading.get("slots", 0))],
+			false],
+	]
+	if int(reading.get("homegrown_min", 0)) > 0:
+		lines.append(["HOMEGROWN", "%d / %d" % [int(reading.get("homegrown", 0)),
+			int(reading.get("homegrown_min", 0))], false])
+	lines.append(["ASSOCIATION", "%d / %d" % [int(registration.get("association", 0)),
+		int(registration.get("association_min", 0))], false])
+	lines.append_array(australia_lines(registration))
+	if int(registration.get("non_local_cap", -1)) >= 0:
+		lines.append(["NON-LOCAL", "%d / MAX %d" % [int(registration["non_local"]),
+			int(registration["non_local_cap"])], false])
+	if int(registration["non_eu_cap"]) >= 0:
+		var non_eu_label := "%d / %d" % [int(registration["non_eu"]),
+			int(registration["non_eu_cap"])]
+		if int(registration.get("senior_non_eu_cap", -1)) >= 0:
+			non_eu_label = "%s · SENIOR %d / %d" % [non_eu_label,
+				int(registration.get("senior_non_eu", 0)),
+				int(registration["senior_non_eu_cap"])]
+		lines.append(["NON-EU", non_eu_label, false])
+		if int(registration["non_eu_cap"]) == 0:
+			lines.append(["NON-EU", "NO NON-EU PLACE · A CAP OF ZERO", false])
+	var asia := japan_lines(registration, club_id)
+	asia.append_array(korea_lines(registration))
+	asia.append_array(sweden_lines(registration, club_id))
+	lines.append_array(asia)
+	if int(registration.get("matchday_non_eu_cap", -1)) >= 0 and asia.is_empty():
+		lines.append(["MATCHDAY", "MAX %d NON-EU" % int(registration["matchday_non_eu_cap"]),
+			false])
+	if int(registration.get("foreign_cap", -1)) >= 0:
+		var foreign_label := "%d / %d" % [int(registration["foreign"]),
+			int(registration["foreign_cap"])]
+		if int(registration.get("senior_foreign_cap", -1)) >= 0:
+			var young := maxi(int(registration["foreign_cap"])
+				- int(registration["senior_foreign_cap"]), 0)
+			foreign_label = "%d / %d (%d+%d)" % [int(registration["foreign"]),
+				int(registration["foreign_cap"]), int(registration["senior_foreign_cap"]),
+				young]
+		lines.append(["FOREIGN", foreign_label, false])
+	if int(registration.get("domestic_min", -1)) >= 0:
+		lines.append(["DOMESTIC", "%d / %d" % [int(registration["domestic"]),
+			int(registration["domestic_min"])], false])
+	if int(registration.get("matchday_foreign_cap", -1)) >= 0:
+		lines.append(["MATCHDAY", "MAX %d FOREIGNERS ON PITCH"
+			% int(registration["matchday_foreign_cap"]), false])
+	return lines
+
+
+static func merged_notes(registration: Dictionary, reading: Dictionary,
+		blocking: String) -> Array:
+	var notes: Array = []
+	if blocking != "":
+		notes.append("BLOCKED BY %s  ·  %s" % [MarketDealCopy.reason(blocking).to_upper(),
+			WikiTeamRoster.blocking_note(blocking)])
+	var projection: Dictionary = reading.get("projection", {})
+	if int(projection.get("lapses", 0)) > 0:
+		notes.append(WikiTeamRoster.projection_line(reading))
+	if bool(registration.get("cup_exemption", false)):
+		notes.append("SEASON 1 CUP EXEMPTION  ·  DOMESTIC-UNLISTED AND OVER-CAP SENIORS "
+			+ "CAN PLAY IN THE TURKIYE KUPASI")
+	return notes
 
 
 static func australia_lines(registration: Dictionary) -> Array:

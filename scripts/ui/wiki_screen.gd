@@ -177,6 +177,10 @@ func scroll_by(delta: float, dx: float = 0.0) -> void:
 		input.scroll_by(delta, dx)
 
 
+func wheel(event: InputEventMouseButton) -> bool:
+	return input.wheel(event) if input != null else false
+
+
 func key(code: int) -> bool:
 	return input.key(code) if input != null else false
 

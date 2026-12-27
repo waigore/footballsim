@@ -65,6 +65,9 @@ func scroll_by(delta: float, dx: float = 0.0) -> void:
 			screen.queue_redraw()
 		return
 	if screen.body != null:
+		if not is_zero_approx(dx) and absf(dx) > absf(delta) and screen.body.scroll_x_max() > 0.01:
+			screen.body.scroll_x_by(dx)
+			return
 		screen.body.scroll_by(delta)
 
 
@@ -76,6 +79,23 @@ func scroll_page(direction: float) -> void:
 func scroll_to(at: float) -> void:
 	if screen.body != null:
 		screen.body.scroll_to(at)
+
+
+func wheel(event: InputEventMouseButton) -> bool:
+	if not event.pressed:
+		return false
+	var horizontal := event.button_index == MOUSE_BUTTON_WHEEL_LEFT \
+		or event.button_index == MOUSE_BUTTON_WHEEL_RIGHT
+	if not horizontal and not event.shift_pressed:
+		return false
+	if screen.body == null or screen.body.scroll_x_max() <= 0.01:
+		return false
+	var direction := 1.0
+	if event.button_index == MOUSE_BUTTON_WHEEL_UP \
+			or event.button_index == MOUSE_BUTTON_WHEEL_LEFT:
+		direction = -1.0
+	screen.body.scroll_x_by(direction * 110.0)
+	return true
 
 
 func click(id: String) -> void:

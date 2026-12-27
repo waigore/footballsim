@@ -112,6 +112,21 @@ static func of_player(player_id: String) -> Dictionary:
 		+ "ORDER BY end_date DESC, start_date DESC LIMIT 1;", [player_id])
 
 
+static func active_by_player(club_id: String) -> Dictionary:
+	if club_id == "" or not available():
+		return {}
+	var out := {}
+	for raw in PLDatabase.rows(
+			"SELECT player_id, wage, end_date, start_date FROM player_contract "
+			+ "WHERE club_id = ? AND status = 'active' "
+			+ "ORDER BY player_id, start_date DESC;", [club_id]):
+		var row: Dictionary = raw
+		var player_id := str(row.get("player_id", ""))
+		if not out.has(player_id):
+			out[player_id] = row
+	return out
+
+
 static func active_count(club_id: String = "") -> int:
 	if not available():
 		return 0

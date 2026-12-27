@@ -250,8 +250,11 @@ func _registration_block(page: Dictionary) -> Dictionary:
 	var wanted := false
 	for block in page.get("blocks", []):
 		var row: Dictionary = block
-		if str(row.get("k", "")) == "section" and str(row.get("text", "")) == "REGISTRATION":
-			wanted = true
+		if str(row.get("k", "")) == "section":
+			if wanted and str(row.get("text", "")) == "SQUAD":
+				wanted = false
+			elif str(row.get("text", "")) == "SQUAD":
+				wanted = true
 			continue
 		if wanted and str(row.get("k", "")) == "kv":
 			var out := {}
