@@ -83,17 +83,22 @@ static func text_at(label: Label, rect: Rect2, kind: String, item: Dictionary,
 		px = 16
 		ink = UiTheme.color(&"gold")
 		bold = true
-	label.add_theme_font_override("font", UiTheme.bold() if bold else UiTheme.medium())
+	var font: Font = UiTheme.bold() if bold else UiTheme.medium()
+	label.add_theme_font_override("font", font)
 	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(px))
 	label.add_theme_color_override("font_color", ink)
 	label.visible = true
-	var base: float = 16.0 if kind == "title" else 14.0
+	var base: float = ChromeRhythm.row_baseline(rect.size.y, font, px)
+	var text := str(item.get("label", ""))
+	if str(item.get("align", "")) == "right":
+		WikiText.right(label, text, rect.position.x + rect.size.x, rect.position.y + base)
+		return
 	var flag: Texture2D = item.get("flag", null) as Texture2D
 	var lead: float = EntityLabel.flag_at(label.get_parent(), 0,
 		Vector2(rect.position.x, rect.position.y + base - float(px) * 1.15), float(px), flag)
 	EntityLabel.settle_flags(label.get_parent(), 1 if flag != null else 0)
-	WikiText.fill(label, str(item.get("label", "")),
-		Vector2(rect.position.x + lead, rect.position.y + base), maxf(rect.size.x - lead, 0.0))
+	WikiText.fill(label, text, Vector2(rect.position.x + lead, rect.position.y + base),
+		maxf(rect.size.x - lead, 0.0))
 
 
 static func door_at(door: Panel, rect: Rect2, item: Dictionary) -> void:

@@ -120,7 +120,7 @@ func _bid_lane(items: Array, view: Dictionary, lane: float, lane_end: float,
 	var head_h: float = ChromeRhythm.pitch(18.0, UiTheme.bold(), 10)
 	items.append({"id": "", "kind": "caption", "label": _live_bids_line(total),
 		"rect": Rect2(lane, y, head_w, head_h)})
-	y += head_h + 4.0
+	y += head_h + ChromeRhythm.CLEAR
 	for item in bubbles:
 		var bid: Dictionary = item
 		var h: float = MarketBoardChrome.card_height(BUBBLE_H, touch)
