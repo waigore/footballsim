@@ -678,6 +678,43 @@ func test_load_league_save_rows_follow_the_shared_rhythm() -> void:
 			"the delete glyph left the plate centre at %s" % tag)
 
 
+func test_a_pooled_save_row_follows_a_density_change() -> void:
+	ChromeDensity.sync(ChromeDensity.BASE, null, 1.0)
+	if focus != null and is_instance_valid(focus):
+		focus.free()
+	focus = Control.new()
+	focus.theme = UiTheme.theme()
+	add_child(focus)
+	var sheet := LeagueLoadSheet.new()
+	focus.add_child(sheet.board)
+	var saves := [{"slug": "a", "name": "My League Sim", "status": "in_progress",
+		"current_date": "2026-09-05", "competitions": "PL", "uefa": "off", "modified": 0}]
+	sheet.load_layout(Vector2(1600, 900), {"saves": saves, "touch": false})
+	var row := _visible(sheet.board.controls("save_row"))[0] as Panel
+	var delete := _visible(sheet.board.controls("delete"))[0] as Panel
+	assert_almost_eq(row.size.y, 45.0, 0.01, "the desktop save row lost its normal-density pitch")
+	assert_eq((row.get_node("Name") as Label).get_theme_font_size("font_size"), 14,
+		"the desktop save name lost its normal-density size")
+	assert_eq((delete.get_node("Text") as Label).get_theme_font_size("font_size"), 15,
+		"the desktop delete glyph lost its normal-density size")
+	ChromeDensity.sync(ChromeDensity.BASE, null, 2.0)
+	sheet.load_layout(Vector2(1600, 900), {"saves": saves, "touch": false})
+	var tall := _visible(sheet.board.controls("save_row"))[0] as Panel
+	var tall_delete := _visible(sheet.board.controls("delete"))[0] as Panel
+	assert_is(tall, row, "the save row did not reuse its pooled panel")
+	assert_almost_eq(tall.size.y, 56.0, 0.01, "the pooled save row did not grow with the density")
+	assert_eq((tall.get_node("Name") as Label).get_theme_font_size("font_size"), 16,
+		"the pooled save name ignored the density change")
+	assert_eq((tall.get_node("Line") as Label).get_theme_font_size("font_size"), 16,
+		"the pooled save subtitle ignored the density change")
+	assert_eq((tall_delete.get_node("Text") as Label).get_theme_font_size("font_size"), 16,
+		"the pooled delete glyph ignored the density change")
+	assert_almost_eq(tall_delete.size.y, 48.0, 0.01,
+		"the pooled delete plate did not grow with the density")
+	assert_almost_eq(tall_delete.position.y - tall.position.y, 4.0, 0.01,
+		"the pooled delete plate lost its top padding")
+
+
 func test_long_load_league_save_text_ellipsizes_before_the_delete_plate() -> void:
 	var long_name := "A Very Long Named Season ".repeat(16)
 	var long_status := "a_very_long_status_that_keeps_going_".repeat(16)
