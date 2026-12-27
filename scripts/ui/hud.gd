@@ -347,7 +347,8 @@ func chrome_claims(p: Vector2) -> bool:
 		return true
 	if manager_card != null and manager_card.visible() and manager_card.box.has_point(p):
 		return true
-	if card != null and card.rect_for(vp).has_point(p):
+	if hud_visible and card != null and card.player(engine, game) != null \
+			and card.rect_for(vp).has_point(p):
 		return true
 	return false
 

@@ -221,7 +221,7 @@ func toggle_or_recenter() -> void:
 		user_zoom = USER_ZOOM_MIN
 		aim = MID if mode == "full" else _desired_focus()
 	elif mode == "full":
-		if user_zoom > USER_ZOOM_MIN + 0.0001:
+		if user_zoom > USER_ZOOM_MIN + 0.0001 and not (touch or compact):
 			user_zoom = USER_ZOOM_MIN
 			aim = MID
 		else:
