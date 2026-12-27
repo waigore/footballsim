@@ -99,8 +99,32 @@ static func _player_detail_problems(player: Dictionary) -> Array:
 
 static func _squad_problems(squad: Array) -> Array:
 	var problems: Array = []
-	for error in CustomClubPlayers.validate({"players": squad.duplicate(true)}):
-		problems.append("squad: %s" % str(error))
+	if squad.size() < CustomClubPlayers.MIN_PLAYERS \
+			or squad.size() > CustomClubPlayers.MAX_PLAYERS:
+		problems.append("squad: need %d to %d players (found %d)"
+			% [CustomClubPlayers.MIN_PLAYERS, CustomClubPlayers.MAX_PLAYERS, squad.size()])
+	var ids := {}
+	var numbers := {}
+	var keepers := 0
+	for raw in squad:
+		if not raw is Dictionary:
+			problems.append("squad: a player is not an object")
+			continue
+		var player: Dictionary = raw
+		var id := str(player.get("id", ""))
+		if ids.has(id):
+			problems.append("squad: id %s is used twice" % id)
+		ids[id] = true
+		var number: Variant = player.get("number")
+		if CustomClubSchema.whole_in(number, 1, 99):
+			if numbers.has(int(number)):
+				problems.append("squad: shirt number %d is used twice" % int(number))
+			numbers[int(number)] = true
+		if str(player.get("role", "")) == "GK":
+			keepers += 1
+	if keepers < CustomClubPlayers.MIN_KEEPERS:
+		problems.append("squad: need at least %d goalkeepers (found %d)"
+			% [CustomClubPlayers.MIN_KEEPERS, keepers])
 	return problems
 
 
