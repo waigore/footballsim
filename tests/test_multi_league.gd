@@ -345,6 +345,19 @@ func test_the_boot_orders_and_closes_competitions() -> void:
 	assert_eq(LeagueSeasonBoot.known_competitions([]), ["PL"],
 		"an empty pick did not fall back to a known competition")
 
+func test_the_picker_scopes_its_clubs_and_count_to_a_single_league_save() -> void:
+	var single := TestSeasonMint.restore(SAVE_DIR, "Old World", PL_ONLY, LeagueSeason.active)
+	assert_not_null(single, "the PL-only save was not restored for the picker")
+	var picker = load("res://scripts/ui/team_select.gd").new()
+	picker.setup("ENG-MUN1", "ENG-MCI1")
+	assert_eq(picker.ids.size(), 20,
+		"the picker kept other competitions' clubs in a PL-only save: %d" % picker.ids.size())
+	assert_eq(picker.header_line(), "20 CLUBS · 1 COMPETITION",
+		"the single-league picker header read: %s" % picker.header_line())
+	picker.free()
+	single.close()
+
+
 func test_a_pl_only_save_still_opens_as_pl_active() -> void:
 	var single := TestSeasonMint.restore(SAVE_DIR, "Old World", PL_ONLY, LeagueSeason.active)
 	assert_not_null(single, "the PL-only save was not restored")

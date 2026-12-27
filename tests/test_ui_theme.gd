@@ -816,6 +816,26 @@ func test_the_picker_puts_arrow_pairs_under_the_cards_when_the_sides_have_no_roo
 		"the wide picker moved its arrows under the cards")
 
 
+func test_the_picker_side_labels_clear_the_chips_and_the_cards() -> void:
+	for vp in PICKER_SIZES:
+		for touch in [false, true]:
+			_open_picker(vp, touch, PICKER_SAVE)
+			var plan := _picker_plan(vp, touch, PICKER_SAVE)
+			var band := LeagueChromePicker.picker_chips_band(vp, touch)
+			var cards: Array = plan["cards"]
+			for i in range(2):
+				var card: PickerCard = sheet.view._cards[i]
+				var label: Label = card._side
+				var font := label.get_theme_font("font")
+				var px := label.get_theme_font_size("font_size")
+				var rect := Rect2(card.position + label.position,
+					Vector2(card.size.x, font.get_height(px)))
+				assert_gte(rect.position.y, band.end.y - 0.01,
+					"the %s side label overlapped the chips at %s" % [label.text, vp])
+				assert_lte(rect.end.y, (cards[i] as Rect2).position.y + 0.01,
+					"the %s side label ran into its card at %s" % [label.text, vp])
+
+
 func test_the_picker_card_drops_lines_as_it_shrinks() -> void:
 	var card := PickerCard.new()
 	add_child(card)
