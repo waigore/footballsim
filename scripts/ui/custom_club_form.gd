@@ -105,6 +105,10 @@ func row_height(row: Dictionary, wide: float) -> float:
 	return ROW_H + extra
 
 
+static func per_line_segments(wide: float) -> int:
+	return CustomClubFormRows.per_line_segments(wide)
+
+
 func settle() -> void:
 	var wide := size.x
 	var pin_mode := size.y >= PIN_MIN_H and rows.any(func(row): return bool((row as Dictionary).get("pin", false)))

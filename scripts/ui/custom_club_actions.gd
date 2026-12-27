@@ -43,7 +43,10 @@ static func _apply(draft: CustomClubDraft, rows: Array, verb: String, arg: Strin
 	if verb == "step":
 		go(draft, int(arg))
 	elif verb == "player":
-		draft.player = -1 if draft.player == int(arg) else int(arg)
+		var next := -1 if draft.player == int(arg) else int(arg)
+		if next != draft.player:
+			CustomClubPlayerOps.reset(draft)
+		draft.player = next
 		draft.show_subs = false
 	elif verb == "prev" or verb == "next":
 		cycle(draft, find(rows, arg), 1 if verb == "next" else -1)
@@ -114,6 +117,7 @@ static func go(draft: CustomClubDraft, index: int) -> void:
 	draft.focus = ""
 	draft.player = -1
 	draft.show_subs = false
+	CustomClubPlayerOps.reset(draft)
 
 
 static func cycle(draft: CustomClubDraft, row: Dictionary, delta: int) -> void:
@@ -208,9 +212,17 @@ static func act(draft: CustomClubDraft, arg: String) -> bool:
 		draft.add_player()
 	elif arg == "remove":
 		draft.remove_player(draft.player)
+	elif arg == "randomize":
+		CustomClubPlayerOps.randomize(draft)
+	elif arg == "randomize_subs":
+		CustomClubPlayerOps.randomize_subs(draft)
+	elif arg.begins_with("lock:"):
+		if not CustomClubPlayerOps.toggle(draft, arg.substr(5)):
+			return false
 	elif arg == "close" or arg == "done":
 		draft.player = -1
 		draft.show_subs = false
+		CustomClubPlayerOps.reset(draft)
 	elif arg == "subs":
 		draft.show_subs = not draft.show_subs
 	else:

@@ -4,6 +4,7 @@ extends "res://scripts/data/pl_repository_names.gd"
 static var _clubs_shared: PLRepositoryClubs = null
 
 var _clubs := {}
+var _club_rows := {}
 
 
 static func shared() -> PLRepositoryClubs:
@@ -15,13 +16,26 @@ static func shared() -> PLRepositoryClubs:
 func invalidate() -> void:
 	super.invalidate()
 	_clubs.clear()
+	_club_rows.clear()
+
+
+func club_row(club_id: String) -> Dictionary:
+	if club_id == "":
+		return {}
+	_sync_epoch()
+	if _club_rows.has(club_id):
+		return _club_rows[club_id]
+	var row := PLDatabase.row("SELECT * FROM club WHERE id = ?;", [club_id])
+	if not row.is_empty():
+		_club_rows[club_id] = row
+	return row
 
 
 func club(club_id: String) -> Dictionary:
 	_sync_epoch()
 	if _clubs.has(club_id):
 		return _clubs[club_id]
-	var row := PLDatabase.row("SELECT * FROM club WHERE id = ?;", [club_id])
+	var row := club_row(club_id)
 	if row.is_empty():
 		return {}
 	var competition_id := str(row.get("competition_id", ""))
