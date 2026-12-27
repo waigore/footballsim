@@ -194,9 +194,11 @@ func test_a_saved_choice_is_restored_without_animating() -> void:
 
 
 func test_a_phone_opens_in_follow_and_the_desktop_stays_wide() -> void:
-	assert_eq(MatchView.default_follow(), OS.has_feature("mobile"),
+	assert_eq(MatchView.default_camera_mode(),
+		"follow" if OS.has_feature("mobile") else "full",
 		"the opening camera is not the platform rule")
-	assert_false(game.camera_follow, "a desktop match opened tracking the ball instead of wide")
+	assert_eq(game.camera.mode, "full",
+		"a desktop match opened tracking the ball instead of full pitch")
 
 
 func test_the_match_hud_row_says_what_on_means() -> void:
@@ -288,3 +290,99 @@ func test_the_pitch_labels_do_not_fade_with_the_bands() -> void:
 	_assert_pitch_numbers(surface, "HUD half-slid")
 	game.hud.set_hud_visible(true, true)
 
+
+func _door_label(id: String) -> String:
+	for b in game.hud.buttons:
+		if str(b["id"]) == id:
+			return str(b["label"])
+	return ""
+
+func test_the_camera_pill_reflects_and_switches_the_camera_state() -> void:
+	game.hud_layer.visible = true
+	game.touch = false
+	game.hud.touch = false
+	game.camera.set_mode("full")
+	await _draw()
+	assert_eq(_door("camera"), Rect2(), "desktop full pitch showed the camera pill")
+	_key(KEY_C)
+	await _draw()
+	assert_eq(game.camera.mode, "follow", "C did not enter follow action")
+	var pill: Rect2 = HudLayout.camera_pill_rect(game.hud.design_vp(), game.hud.touch)
+	assert_eq(_door("camera"), pill, "the camera pill is not at its accepted rect")
+	assert_eq(game.hud.button_at(pill.get_center()), "camera", "the camera pill is not tappable")
+	assert_eq(_door_label("camera"), "FULL PITCH", "follow action did not offer full pitch")
+	_tap(pill.get_center())
+	assert_eq(game.camera.mode, "full", "tapping the pill did not return to full pitch")
+	await _draw()
+	assert_eq(_door("camera"), Rect2(), "the deserted camera pill stayed painted")
+	game.camera.zoom_by(1.2)
+	await _draw()
+	assert_eq(_door("camera"), pill, "zoomed full pitch hid the camera pill")
+	assert_eq(_door_label("camera"), "RECENTER", "zoomed full pitch did not offer recenter")
+	_tap(pill.get_center())
+	assert_almost_eq(game.camera.user_zoom, 1.0, 0.0001, "recenter kept the manual zoom")
+	assert_eq(game.camera.mode, "full", "recenter left full pitch")
+
+func test_the_camera_pill_is_always_on_for_a_phone() -> void:
+	game.hud_layer.visible = true
+	game.touch = true
+	game.hud.touch = true
+	game.camera.set_mode("full")
+	await _draw()
+	var vp: Vector2 = game.hud.design_vp()
+	var pill: Rect2 = HudLayout.camera_pill_rect(vp, true)
+	assert_eq(_door("camera"), pill, "a phone in full pitch lost its camera pill")
+	assert_eq(_door_label("camera"), "FOLLOW", "a phone in full pitch did not offer follow")
+	var hint := ""
+	for b in game.hud.buttons:
+		if str(b["id"]) == "camera":
+			hint = str(b["hint"])
+	assert_eq(hint, "", "the phone camera pill printed a key hint")
+	game.hud.set_hud_visible(false, true)
+	await _draw()
+	assert_eq(_door("camera"), pill, "the phone camera pill vanished with the hidden HUD")
+	game.hud.set_hud_visible(true, true)
+	game.touch = false
+	game.hud.touch = false
+	game.camera.set_mode("full")
+
+func test_the_camera_pill_stays_with_a_hidden_hud() -> void:
+	game.hud_layer.visible = true
+	game.touch = false
+	game.hud.touch = false
+	game.camera.set_mode("follow")
+	game.hud.set_hud_visible(false, true)
+	await _draw()
+	var pill: Rect2 = HudLayout.camera_pill_rect(game.hud.design_vp(), game.hud.touch)
+	assert_eq(_door("camera"), pill, "the camera pill vanished with the HUD")
+	_tap(pill.get_center())
+	assert_eq(game.camera.mode, "full", "the hidden-HUD camera pill did not answer")
+	game.hud.set_hud_visible(true, true)
+	game.camera.set_mode("full")
+
+func test_a_held_result_paints_the_camera_pill_dead() -> void:
+	game.hud_layer.visible = true
+	game.touch = false
+	game.hud.touch = false
+	game.camera.set_mode("follow")
+	var phase_before: String = str(game.engine.phase)
+	game.engine.phase = "full_time"
+	game.result_hold = true
+	await _draw()
+	var pill: Rect2 = HudLayout.camera_pill_rect(game.hud.design_vp(), game.hud.touch)
+	assert_eq(_door("camera"), Rect2(), "a held result registered the camera pill")
+	assert_eq(game.hud.button_at(pill.get_center()), "",
+		"a held result's camera pill still answered a press")
+	var surface := LabelSurface.new()
+	await _paint_through(surface)
+	var painted := false
+	for t in surface.texts:
+		if str(t["s"]) == "FULL PITCH" and pill.has_point(t["pos"]):
+			painted = true
+	assert_true(painted, "a held result did not paint the dead camera pill")
+	var before: String = game.camera.mode
+	_key(KEY_C)
+	assert_eq(game.camera.mode, before, "C moved the camera over a held league result")
+	game.result_hold = false
+	game.engine.phase = phase_before
+	game.camera.set_mode("full")

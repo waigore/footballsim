@@ -14,6 +14,9 @@ const HUD_SLIDE_BOTTOM := 148.0
 const HUD_TOGGLE_W := 132.0
 const HUD_TOGGLE_H := 30.0
 const HUD_TOGGLE_TAP := 44.0
+const CAMERA_PILL_W := 108.0
+const CAMERA_PILL_H := 30.0
+const CAMERA_PILL_TAP := 44.0
 
 
 static func is_compact(vp: Vector2) -> bool:
@@ -34,14 +37,45 @@ static func overlay_scale() -> float:
 	return scale_for(float(mini(px.x, px.y)) / density)
 
 
-static func commentary_rect(vp: Vector2) -> Rect2:
+static func _commentary_top(vp: Vector2) -> float:
 	var floor_y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
 	var bar: Rect2 = HudControlsPage.rect(vp, is_compact(vp))
 	var compact: bool = is_compact(vp)
 	var gap: float = 4.0 if compact else 8.0
 	var h: float = 40.0 if compact else 52.0
-	var top: float = minf(bar.position.y - gap - h, floor_y - 8.0 - h)
-	return Rect2(PANEL_MARGIN, top, minf(620.0, vp.x - 2.0 * PANEL_MARGIN), h)
+	return minf(bar.position.y - gap - h, floor_y - 8.0 - h)
+
+
+static func commentary_rect(vp: Vector2) -> Rect2:
+	var compact: bool = is_compact(vp)
+	var h: float = 40.0 if compact else 52.0
+	var top := _commentary_top(vp)
+	var w: float = minf(620.0, vp.x - 2.0 * PANEL_MARGIN)
+	if _camera_pill_fallback(vp, compact):
+		var pill_x: float = vp.x - PANEL_MARGIN - CAMERA_PILL_W
+		w = minf(w, pill_x - 8.0 - PANEL_MARGIN)
+	return Rect2(PANEL_MARGIN, top, maxf(w, 0.0), h)
+
+
+static func _hud_toggle_y(vp: Vector2, touch: bool) -> float:
+	var h: float = HUD_TOGGLE_TAP if (touch or is_compact(vp)) else HUD_TOGGLE_H
+	var top: float = _commentary_top(vp) - 8.0 - h
+	return maxf(top, scoreboard_rect(vp).end.y + 4.0)
+
+
+static func _camera_pill_fallback(vp: Vector2, touch := false) -> bool:
+	var h: float = CAMERA_PILL_TAP if (touch or is_compact(vp)) else CAMERA_PILL_H
+	var r := Rect2(vp.x - PANEL_MARGIN - CAMERA_PILL_W, _hud_toggle_y(vp, touch),
+		CAMERA_PILL_W, h)
+	return r.intersects(HudStatsPage.rect(vp))
+
+
+static func camera_pill_rect(vp: Vector2, touch := false) -> Rect2:
+	var h: float = CAMERA_PILL_TAP if (touch or is_compact(vp)) else CAMERA_PILL_H
+	var y: float = _hud_toggle_y(vp, touch)
+	if _camera_pill_fallback(vp, touch):
+		y = HudStatsPage.rect(vp).end.y + 4.0
+	return Rect2(vp.x - PANEL_MARGIN - CAMERA_PILL_W, y, CAMERA_PILL_W, h)
 
 
 static func sim_chip_rect(vp: Vector2, touch := false) -> Rect2:
@@ -49,13 +83,19 @@ static func sim_chip_rect(vp: Vector2, touch := false) -> Rect2:
 	var floor_y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
 	var y: float = band.position.y + 6.0 if is_compact(vp) else floor_y - 156.0
 	var w := 226.0
-	return Rect2(vp.x * 0.5 - w * 0.5, y, w, 26.0)
+	var r := Rect2(vp.x * 0.5 - w * 0.5, y, w, 26.0)
+	var pill := camera_pill_rect(vp, touch)
+	var toggle := hud_toggle_rect(vp, touch)
+	if r.intersects(pill):
+		r.position.y = pill.position.y - 8.0 - r.size.y
+	elif r.intersects(toggle):
+		r.position.y = toggle.position.y - 8.0 - r.size.y
+	return r
 
 
 static func hud_toggle_rect(vp: Vector2, touch := false) -> Rect2:
 	var h: float = HUD_TOGGLE_TAP if (touch or is_compact(vp)) else HUD_TOGGLE_H
-	var top: float = commentary_rect(vp).position.y - 8.0 - h
-	return Rect2(PANEL_MARGIN, maxf(top, scoreboard_rect(vp).end.y + 4.0), HUD_TOGGLE_W, h)
+	return Rect2(PANEL_MARGIN, _hud_toggle_y(vp, touch), HUD_TOGGLE_W, h)
 
 
 static func scoreboard_rect(vp: Vector2) -> Rect2:
