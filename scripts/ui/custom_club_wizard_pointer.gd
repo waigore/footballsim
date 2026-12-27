@@ -99,8 +99,8 @@ func _track(p: Vector2) -> void:
 		return
 	var bounds := bar.bar_rect()
 	var unit := clampf((p.x - bounds.position.x) / maxf(bounds.size.x, 1.0), 0.0, 1.0)
-	CustomClubActions.track(flow.draft, CustomClubActions.find(target.rows, slider), unit)
-	bar.set_value(unit)
+	StyleProfileLive.track(target, flow.draft, slider, unit)
+
 
 
 func _sample_colour(p: Vector2) -> void:

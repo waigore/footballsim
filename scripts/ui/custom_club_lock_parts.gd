@@ -7,7 +7,6 @@ const RESERVE := 52.0
 const STACKED_ROW := 296.0
 const ROW_H := 44.0
 const CAPTION_H := 22.0
-const VALUE_W := 56.0
 const END_H := 18.0
 const NUDGE_W := 44.0
 
@@ -49,7 +48,7 @@ static func place(node: Control, at: Vector2, extent: Vector2) -> void:
 
 
 static func lay_controls(holder: Control, kind: String, wide: float, tall: float,
-		x0: float, y0: float, has_lock: bool) -> void:
+		x0: float, y0: float, has_lock: bool, narrow: bool) -> void:
 	var cw := wide - x0
 	var less_w := nudge_width(holder, "Less")
 	var more_w := nudge_width(holder, "More")
@@ -58,7 +57,9 @@ static func lay_controls(holder: Control, kind: String, wide: float, tall: float
 		var node := child as Control
 		if node.name == "Label":
 			node.position = Vector2.ZERO
-			node.size = Vector2(x0 - GAP if x0 > 0.0 else wide,
+			var lw: float = wide - CustomClubForm.TAG_W - GAP if kind == "slider" and narrow \
+				else (x0 - GAP if x0 > 0.0 else wide)
+			node.size = Vector2(lw,
 				CAPTION_H if y0 > 0.0 or kind == "segments" or kind == "info" else ROW_H)
 		elif node.name in ["Head", "Note", "Pick", "Action"]:
 			node.position = Vector2.ZERO
@@ -78,18 +79,25 @@ static func lay_controls(holder: Control, kind: String, wide: float, tall: float
 				else 0.0), 1.0), ROW_H))
 			CustomClubFormParts.lay_field(node)
 		elif node.name == "Bar":
-			place(node, Vector2(x0, y0), Vector2(maxf(cw - VALUE_W - GAP, 1.0), ROW_H))
+			var bw: float = wide if narrow else maxf(edge - x0 - CustomClubForm.TAG_W - GAP, 1.0)
+			place(node, Vector2(x0, y0), Vector2(bw, ROW_H))
 			(node as VolumeSlider).settle()
 		elif node.name == "Value":
-			var vx: float = wide - VALUE_W if kind == "slider" else x0
-			var vh: float = maxf(tall - y0, ROW_H) if kind == "info" else ROW_H
-			place(node, Vector2(vx, y0), Vector2(VALUE_W if kind == "slider" else cw, vh))
+			var slider := kind == "slider"
+			var vx: float = wide - CustomClubForm.TAG_W if slider else x0
+			var vy: float = 0.0 if slider and narrow else y0
+			var vh: float = (CAPTION_H if narrow else ROW_H) if slider else \
+				(maxf(tall - y0, ROW_H) if kind == "info" else ROW_H)
+			place(node, Vector2(vx, vy),
+				Vector2(CustomClubForm.TAG_W if slider else cw, vh))
 			if kind == "info":
 				(node as Label).text = str(node.get_meta("wrap_text", ""))
 		elif node.name == "LowEnd" or node.name == "HighEnd":
 			var bar := holder.get_node_or_null("Bar") as Control
+			var fallback: float = wide if kind == "slider" and narrow else \
+				maxf(cw - CustomClubForm.TAG_W - GAP, 1.0)
 			place(node, Vector2(x0, y0 + ROW_H),
-				Vector2(bar.size.x if bar != null else maxf(cw - VALUE_W - GAP, 1.0), END_H))
+				Vector2(bar.size.x if bar != null else fallback, END_H))
 		elif node.name == "Switch":
 			place(node, Vector2(x0, y0), Vector2(SwitchButton.WIDTH, ROW_H))
 		elif node.name.begins_with("Seg"):

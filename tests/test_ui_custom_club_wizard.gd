@@ -623,6 +623,7 @@ func test_style_and_manager_presets_sliders_and_levers() -> void:
 	assert_true(Formations.is_catalogue(str(draft.read("tactics/formation"))), "bad formation")
 	assert_eq(draft.club["players"], squad, "a formation change overwrote the squad")
 	var bar: VolumeSlider = shell.wizard.form.sliders["tactics/style_width"]
+	_reveal_row(shell.wizard.form, "tactics/style_width")
 	var rect := bar.bar_rect()
 	var press := InputEventMouseButton.new()
 	press.button_index = MOUSE_BUTTON_LEFT
@@ -1702,6 +1703,12 @@ func test_manager_step_shows_copy_ends_lever_guide_and_highlight() -> void:
 			var row: Dictionary = row_v
 			assert_true(str(row.get("low_text", "")) != "" and str(row.get("high_text", "")) != "",
 				"slider %s lost an end label" % row.get("path"))
+			var mkey := str(row.get("path", "")).trim_prefix("manager/")
+			var mval := float(draft.read("manager/" + mkey))
+			assert_eq(str(row.get("value", "")), ManagerProfileCopy.tag(mkey, mval),
+				"manager slider %s tag at %s" % [mkey, item[0]])
+			assert_false(str(row.get("value", "")).contains("."),
+				"raw manager decimal %s at %s" % [mkey, item[0]])
 		assert_true((form.doors["act:manager=steady_hand"] as SegmentButton).chosen,
 			"active preset not highlighted at %s" % item[0])
 		var form_w := form.size.x
@@ -1741,6 +1748,351 @@ func test_manager_step_shows_copy_ends_lever_guide_and_highlight() -> void:
 			assert_false((form.doors["act:manager=high_press"] as SegmentButton).chosen,
 				"editing a lever did not clear the highlight")
 		shell.wizard_flow.discard()
+
+
+func test_style_copy_tags_ends_notes_and_live_callouts() -> void:
+	var table := _style_tag_table()
+	var cuts := [[0.0, 0], [0.19, 0], [0.20, 1], [0.39, 1], [0.40, 2], [0.59, 2],
+		[0.60, 3], [0.79, 3], [0.80, 4], [1.0, 4]]
+	for pair in cuts:
+		assert_eq(StyleProfileCopy.band(float(pair[0])), int(pair[1]),
+			"style band at %.2f" % float(pair[0]))
+		assert_eq(ManagerProfileCopy.band(float(pair[0])), int(pair[1]),
+			"manager band at %.2f" % float(pair[0]))
+	for key in CustomClubSchema.STYLE_KEYS:
+		var k := str(key)
+		var tags: Array = table[k]
+		assert_eq(tags.size(), 5, "style tag table %s" % k)
+		for i in range(5):
+			var at := 0.1 + 0.2 * float(i)
+			assert_eq(StyleProfileCopy.tag(k, at), str(tags[i]),
+				"style tag %s band %d" % [k, i])
+		var ends: Array = StyleProfileCopy.slider_ends(k)
+		assert_eq(ends.size(), 2, "style ends %s" % k)
+		assert_true(str(ends[0]) != "" and str(ends[1]) != "", "empty style end %s" % k)
+		assert_true(StyleProfileCopy.explain(k) != "", "no style explain %s" % k)
+	assert_eq(StyleProfileCopy.explain("formation"),
+		"The shape your team starts in. Use ‹ and › to change it.", "formation note")
+	assert_true(StyleProfileCopy.explain("second_formation").begins_with("Optional backup shape."),
+		"second formation note")
+	assert_true(StyleProfileCopy.explain("preset").contains("It never changes Step 7 (Manager)"),
+		"style preset note")
+	var draft := CustomClubDraft.new(CustomClubDefaults.build("Callout Test"), true)
+	assert_eq(StyleProfileCopy.slider_note("style_possession", draft),
+		StyleProfileCopy.explain("style_possession"), "plain style note changed")
+	var line_note := StyleProfileCopy.slider_note("style_line", draft)
+	assert_true(line_note.ends_with(
+		"Held line height: now 25 m (8 m at 0.00, 42 m at 1.00)."), line_note)
+	var press_note := StyleProfileCopy.slider_note("style_press", draft)
+	assert_true(press_note.contains(
+		"Press reach: now 12 m (5 m at 0.00, 18 m at 1.00; +4 m when the high press trigger is active)."),
+		press_note)
+	assert_true(press_note.contains(
+		"Pressers: 1 below 0.35; 1–2 from 0.35 to 0.65 (2 when a press trigger fires); 2 outside your own third above 0.65."),
+		press_note)
+	assert_false(press_note.contains("At 0.72 or above"), press_note)
+	var aggression_note := StyleProfileCopy.slider_note("style_aggression", draft)
+	assert_true(aggression_note.ends_with(
+		"The league average is 0.535, the neutral point for tackle wins and foul risk."),
+		aggression_note)
+	assert_false(aggression_note.contains("At 0.62 or above"), aggression_note)
+	draft.write("tactics/style_press", 0.72)
+	draft.write("tactics/style_aggression", 0.62)
+	var high_press := StyleProfileCopy.slider_note("style_press", draft)
+	assert_true(high_press.contains("Press reach: now 18 m"), high_press)
+	assert_true(high_press.contains(
+		"At 0.72 or above, matches start on the high press trigger (adds 4 m to press reach) unless the Manager step sets one."),
+		high_press)
+	var tight_mark := StyleProfileCopy.slider_note("style_aggression", draft)
+	assert_true(tight_mark.contains(
+		"At 0.62 or above, matches start on man marking unless the Manager step sets one."),
+		tight_mark)
+	draft.write("tactics/style_press", 0.10)
+	draft.write("tactics/style_aggression", 0.10)
+	draft.apply_manager("high_press")
+	var set_press := StyleProfileCopy.slider_note("style_press", draft)
+	assert_true(set_press.contains(
+		"The Manager step sets the kick-off press trigger: high press trigger."), set_press)
+	assert_true(set_press.contains("Press reach: now 10 m"), set_press)
+	assert_false(set_press.contains("At 0.72 or above"), set_press)
+	var set_mark := StyleProfileCopy.slider_note("style_aggression", draft)
+	assert_true(set_mark.contains(
+		"The Manager step sets the kick-off marking: man marking."), set_mark)
+	assert_false(set_mark.contains("At 0.62 or above"), set_mark)
+	draft.club["manager"]["press_trigger"] = "standard"
+	draft.club["manager"]["marking"] = "zonal"
+	var std_press := StyleProfileCopy.slider_note("style_press", draft)
+	assert_true(std_press.contains(
+		"The Manager step sets the kick-off press trigger: standard press."), std_press)
+	assert_true(std_press.contains("Press reach: now 6 m"), std_press)
+	var zonal := StyleProfileCopy.slider_note("style_aggression", draft)
+	assert_true(zonal.contains(
+		"The Manager step sets the kick-off marking: zonal marking."), zonal)
+
+
+func test_manager_copy_tags_and_all_slider_tags_fit_the_tag_slot() -> void:
+	var table := _manager_tag_table()
+	for key in CustomClubSchema.PERSONALITY_KEYS:
+		var k := str(key)
+		var tags: Array = table[k]
+		assert_eq(tags.size(), 5, "manager tag table %s" % k)
+		for i in range(5):
+			var at := 0.1 + 0.2 * float(i)
+			assert_eq(ManagerProfileCopy.tag(k, at), str(tags[i]),
+				"manager tag %s band %d" % [k, i])
+		assert_eq(ManagerProfileCopy.tag(k, 0.5), "Balanced", "manager mid tag %s" % k)
+	assert_eq(ManagerProfileCopy.tag("unknown", 0.5), "", "unknown manager tag key")
+	assert_eq(StyleProfileCopy.tag("style_unknown", 0.5), "", "unknown style tag key")
+	var font := UiTheme.body()
+	if font == null:
+		font = ThemeDB.fallback_font
+	var all_tags: Array = []
+	for key in StyleProfileCopy.TAGS.keys():
+		all_tags.append_array(StyleProfileCopy.TAGS[key] as Array)
+	for key in ManagerProfileCopy.TAGS.keys():
+		all_tags.append_array(ManagerProfileCopy.TAGS[key] as Array)
+	for raw in all_tags:
+		var width := font.get_string_size(str(raw), HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+		assert_lte(width, CustomClubForm.TAG_W, "tag does not fit its 108-unit slot: %s" % raw)
+
+
+func test_style_preset_highlight_status_and_matching() -> void:
+	var draft := _new()
+	_goto(5)
+	var form := shell.wizard.form
+	assert_eq(StyleProfileCopy.preset_match(draft), "steady_hand", "fresh club preset")
+	assert_true((form.doors["act:style=steady_hand"] as SegmentButton).chosen,
+		"fresh club did not highlight Steady Hand")
+	assert_true(_notes().has("Active preset: Steady Hand — balanced style on a 4-2-3-1."),
+		"fresh status line missing: %s" % str(_notes()))
+	assert_eq(StyleProfileCopy.preset_status(draft)["tone"], &"text", "fresh status tone")
+	var manager_before: Dictionary = (draft.club["manager"] as Dictionary).duplicate(true)
+	for id in CustomClubPresets.ORDER:
+		var sid := str(id)
+		_tap("act:style=" + sid)
+		var label := CustomClubPresets.label(sid)
+		var summary := str(StyleProfileCopy.SUMMARY[sid])
+		assert_eq(StyleProfileCopy.preset_match(draft), sid, "preset %s" % sid)
+		assert_true((form.doors["act:style=" + sid] as SegmentButton).chosen,
+			"preset %s not highlighted" % sid)
+		assert_true(_notes().has("Active preset: %s — %s." % [label, summary]),
+			"preset %s status missing" % sid)
+		assert_eq(draft.club["manager"], manager_before,
+			"style preset %s changed the manager" % sid)
+	_tap("act:style=steady_hand")
+	draft.write("tactics/style_possession", 0.505)
+	shell.wizard_flow.refresh()
+	assert_eq(StyleProfileCopy.preset_match(draft), "steady_hand", "0.005 tolerance broke")
+	draft.write("tactics/style_possession", 0.506)
+	shell.wizard_flow.refresh()
+	assert_eq(StyleProfileCopy.preset_match(draft), "", "0.006 drift still matched")
+	assert_false((shell.wizard.form.doors["act:style=steady_hand"] as SegmentButton).chosen,
+		"edited style kept the highlight")
+	var mix := StyleProfileCopy.preset_status(draft)
+	assert_eq(str(mix["text"]), StyleProfileCopy.MIX_NOTE, "mix status text")
+	assert_eq(mix["tone"], &"dim", "mix status tone")
+	assert_true(_notes().has(StyleProfileCopy.MIX_NOTE), "mix status note missing")
+	draft.write("tactics/style_possession", 0.5)
+	draft.write("tactics/second_formation", "4-4-2")
+	shell.wizard_flow.refresh()
+	assert_eq(StyleProfileCopy.preset_match(draft), "steady_hand",
+		"second formation affected the match")
+	var other := ""
+	for id in Formations.catalogue_ids():
+		if str(id) != "4-2-3-1":
+			other = str(id)
+			break
+	draft.write("tactics/formation", other)
+	shell.wizard_flow.refresh()
+	assert_eq(StyleProfileCopy.preset_match(draft), "", "formation change still matched")
+	draft.write("tactics/formation", "4-2-3-1")
+	shell.wizard_flow.refresh()
+	assert_eq(StyleProfileCopy.preset_match(draft), "steady_hand",
+		"restoring the formation did not match")
+
+
+func test_style_step_shows_tags_notes_ends_and_fits_layouts() -> void:
+	var cases := [[Vector2(1600, 900), false], [Vector2(913, 411), true],
+		[Vector2(411, 914), true]]
+	for item in cases:
+		shell.touch = bool(item[1])
+		shell.size = item[0]
+		var draft := _new()
+		_goto(5)
+		var form := shell.wizard.form
+		var formation_i := _row_index(form, "tactics/formation")
+		var formation_note := _note_index(form, StyleProfileCopy.explain("formation"))
+		var second_i := _row_index(form, "tactics/second_formation")
+		var second_note := _note_index(form, StyleProfileCopy.explain("second_formation"))
+		var preset_i := _segments_index(form, "Style preset")
+		var preset_note := _note_index(form, StyleProfileCopy.explain("preset"))
+		var status_i := _status_index(form)
+		assert_true(formation_i >= 0 and formation_note > formation_i,
+			"formation note missing at %s" % item[0])
+		assert_true(second_i > formation_note and second_note > second_i,
+			"second formation note missing at %s" % item[0])
+		assert_true(preset_i > second_note and preset_note > preset_i,
+			"preset note missing at %s" % item[0])
+		assert_true(status_i > preset_note, "status line missing at %s" % item[0])
+		assert_eq(str((form.rows[status_i] as Dictionary).get("label", "")),
+			"Active preset: Steady Hand — balanced style on a 4-2-3-1.", "status text")
+		assert_eq(str((form.rows[status_i] as Dictionary).get("tone", "")), "text",
+			"status tone at %s" % item[0])
+		assert_true((form.doors["act:style=steady_hand"] as SegmentButton).chosen,
+			"fresh preset not highlighted at %s" % item[0])
+		for key in CustomClubSchema.STYLE_KEYS:
+			var k := str(key)
+			var row := _row("tactics/" + k)
+			assert_false(row.is_empty(), "missing style slider %s" % k)
+			if row.is_empty():
+				continue
+			var at := _row_index(form, "tactics/" + k)
+			assert_gt(at, status_i, "slider %s before status" % k)
+			assert_lt(at + 1, form.rows.size(), "no note after %s" % k)
+			var note_row: Dictionary = form.rows[at + 1]
+			assert_eq(str(note_row.get("kind", "")), "note", "note after %s wrong kind" % k)
+			assert_eq(str(note_row.get("label", "")),
+				StyleProfileCopy.slider_note(k, draft), "live note for %s" % k)
+			var ends: Array = StyleProfileCopy.slider_ends(k)
+			assert_eq(str(row.get("low_text", "")), str(ends[0]), "low end %s" % k)
+			assert_eq(str(row.get("high_text", "")), str(ends[1]), "high end %s" % k)
+			var value := float(draft.read("tactics/" + k))
+			assert_eq(str(row.get("value", "")), StyleProfileCopy.tag(k, value),
+				"tag for %s" % k)
+			assert_false(str(row.get("value", "")).contains("."), "raw decimal for %s" % k)
+		for i in range(form.rows.size()):
+			var row: Dictionary = form.rows[i]
+			var holder := form._holders[i] as Control
+			for child in holder.get_children():
+				var node := child as Control
+				assert_gte(node.position.x, -0.5, "%s starts left of form" % node.name)
+				assert_lte(node.position.x + node.size.x, form.size.x + 0.5,
+					"%s runs off form at %s" % [node.name, item[0]])
+				if node.name == "Note":
+					var label := node as Label
+					assert_eq(label.autowrap_mode, TextServer.AUTOWRAP_WORD_SMART,
+						"style note not wrapped")
+					assert_eq(label.text_overrun_behavior, TextServer.OVERRUN_NO_TRIMMING,
+						"style note trims")
+					assert_gte(label.size.y, _note_need(label.text, label.size.x) - 0.5,
+						"style note clipped on %s: %s" % [item[0], label.text])
+			if str(row.get("kind", "")) != "slider":
+				continue
+			var bar := holder.get_node("Bar") as Control
+			var value_label := holder.get_node("Value") as Label
+			var low := holder.get_node("LowEnd") as Control
+			var high := holder.get_node("HighEnd") as Control
+			assert_eq(value_label.horizontal_alignment, HORIZONTAL_ALIGNMENT_RIGHT,
+				"style tag not right-aligned")
+			assert_eq(value_label.text_overrun_behavior, TextServer.OVERRUN_NO_TRIMMING,
+				"style tag trims")
+			assert_false(value_label.clip_text, "style tag clips")
+			var want_h: float = CustomClubForm.CAPTION_H + CustomClubForm.ROW_H \
+				+ CustomClubFormRows.END_H if form.narrow() else CustomClubForm.ROW_H \
+				+ CustomClubFormRows.END_H
+			assert_almost_eq(holder.size.y, want_h, 0.5,
+				"style slider row height at %s" % item[0])
+			assert_almost_eq(value_label.position.x, form.size.x - CustomClubForm.TAG_W,
+				0.5, "style tag x at %s" % item[0])
+			assert_almost_eq(value_label.size.x, CustomClubForm.TAG_W, 0.5,
+				"style tag width at %s" % item[0])
+			if not form.narrow():
+				assert_almost_eq(value_label.position.y, 0.0, 0.5, "wide tag y")
+				assert_almost_eq(value_label.size.y, CustomClubForm.ROW_H, 0.5, "wide tag h")
+				assert_almost_eq(bar.position.x,
+					form.size.x * CustomClubForm.LABEL_SHARE, 0.5, "wide track x")
+				assert_almost_eq(bar.position.x + bar.size.x,
+					form.size.x - CustomClubForm.TAG_W - CustomClubForm.GAP, 0.5,
+					"wide track end")
+				assert_almost_eq(low.position.y, CustomClubForm.ROW_H, 0.5, "wide ends y")
+				assert_almost_eq(low.size.x, bar.size.x, 0.5, "wide low end span")
+				assert_almost_eq(high.size.x, bar.size.x, 0.5, "wide high end span")
+			else:
+				assert_almost_eq(value_label.position.y, 0.0, 0.5, "narrow tag y")
+				assert_almost_eq(value_label.size.y, CustomClubForm.CAPTION_H, 0.5,
+					"narrow tag h")
+				assert_almost_eq(bar.position.x, 0.0, 0.5, "narrow track x")
+				assert_almost_eq(bar.position.y, CustomClubForm.CAPTION_H, 0.5,
+					"narrow track y")
+				assert_almost_eq(bar.size.x, form.size.x, 0.5, "narrow track width")
+				assert_almost_eq(bar.size.y, CustomClubForm.ROW_H, 0.5, "narrow track h")
+				assert_almost_eq(low.position.y,
+					CustomClubForm.CAPTION_H + CustomClubForm.ROW_H, 0.5,
+					"narrow ends y")
+				assert_almost_eq(low.size.x, form.size.x, 0.5, "narrow low end span")
+				assert_almost_eq(high.size.x, form.size.x, 0.5, "narrow high end span")
+		shell.wizard_flow.discard()
+
+
+func test_style_and_manager_live_drag_syncs_tags_notes_and_preset() -> void:
+	var draft := _new()
+	_goto(5)
+	var form := shell.wizard.form
+	var holder := _reveal_row(form, "tactics/style_press") as Control
+	var press_at := _row_index(form, "tactics/style_press")
+	var value_node := holder.get_node("Value") as Label
+	var note_node := (form._holders[press_at + 1] as Control).get_node("Note") as Label
+	var rows_before := form._holders.size()
+	var bar := form.sliders["tactics/style_press"] as VolumeSlider
+	var rect := bar.bar_rect()
+	var down := InputEventMouseButton.new()
+	down.button_index = MOUSE_BUTTON_LEFT
+	down.pressed = true
+	shell.handle_input(down, rect.position + Vector2(rect.size.x * 0.25, rect.size.y * 0.5))
+	assert_almost_eq(float(draft.read("tactics/style_press")), 0.25, 0.011,
+		"drag start did not land")
+	assert_eq(value_node.text, "Low", "tag did not update at drag start")
+	assert_false(note_node.text.contains("At 0.72 or above"), note_node.text)
+	var motion := InputEventMouseMotion.new()
+	shell.handle_input(motion, rect.position + Vector2(rect.size.x * 0.80, rect.size.y * 0.5))
+	assert_almost_eq(float(draft.read("tactics/style_press")), 0.80, 0.011,
+		"drag motion did not land")
+	assert_eq(value_node.text, "Full Press", "tag did not update while dragging")
+	assert_eq(note_node.text, StyleProfileCopy.slider_note("style_press", draft),
+		"live note text did not update")
+	assert_true(note_node.text.contains("Press reach: now 19 m"), note_node.text)
+	assert_true(note_node.text.contains(
+		"At 0.72 or above, matches start on the high press trigger (adds 4 m to press reach) unless the Manager step sets one."),
+		note_node.text)
+	assert_false((form.doors["act:style=steady_hand"] as SegmentButton).chosen,
+		"preset highlight stayed on during the drag")
+	assert_eq(str((form.rows[_status_index(form)] as Dictionary).get("label", "")),
+		StyleProfileCopy.MIX_NOTE, "status line did not clear live")
+	assert_eq(form._holders.size(), rows_before, "drag rebuilt the row count")
+	assert_eq(form._holders[press_at], holder, "drag rebuilt the slider holder")
+	assert_eq((form._holders[press_at] as Control).get_node("Value"), value_node,
+		"drag rebuilt the value label")
+	assert_eq((form._holders[press_at + 1] as Control).get_node("Note"), note_node,
+		"drag rebuilt the note label")
+	var up := InputEventMouseButton.new()
+	up.button_index = MOUSE_BUTTON_LEFT
+	shell.handle_input(up, rect.end)
+	assert_almost_eq(float(draft.read("tactics/style_press")), 0.80, 0.001,
+		"release lost the dragged value")
+	assert_eq(str(_row("tactics/style_press").get("value", "")), "Full Press",
+		"release rebuilt the wrong tag")
+	_goto(6)
+	var manager_form := shell.wizard.form
+	var m_holder := _reveal_row(manager_form, "manager/reactive") as Control
+	var m_value := m_holder.get_node("Value") as Label
+	var m_bar := manager_form.sliders["manager/reactive"] as VolumeSlider
+	var m_rect := m_bar.bar_rect()
+	var m_down := InputEventMouseButton.new()
+	m_down.button_index = MOUSE_BUTTON_LEFT
+	m_down.pressed = true
+	shell.handle_input(m_down, m_rect.position + Vector2(m_rect.size.x * 0.10,
+		m_rect.size.y * 0.5))
+	assert_eq(m_value.text, "Very Calm", "manager tag did not update at drag start")
+	var m_motion := InputEventMouseMotion.new()
+	shell.handle_input(m_motion, m_rect.position + Vector2(m_rect.size.x * 0.95,
+		m_rect.size.y * 0.5))
+	assert_eq(m_value.text, "Instant", "manager tag did not update while dragging")
+	var m_up := InputEventMouseButton.new()
+	m_up.button_index = MOUSE_BUTTON_LEFT
+	shell.handle_input(m_up, m_rect.end)
+	assert_eq(str(_row("manager/reactive").get("value", "")), "Instant",
+		"manager release rebuilt the wrong tag")
+	shell.wizard_flow.discard()
 
 
 func _assert_wizard_layout(wizard: CustomClubWizard, design: Vector2, wide: bool) -> void:
@@ -1911,6 +2263,84 @@ func _row(path: String) -> Dictionary:
 			if str(row.get("path", "")) == path:
 				return row
 	return {}
+
+
+func _reveal_row(form: CustomClubForm, path: String) -> Control:
+	var at := _row_index(form, path)
+	assert_gte(at, 0, "no row for %s" % path)
+	if at < 0:
+		return null
+	var holder := form._holders[at] as Control
+	var top := float(holder.get_meta("rest_y", 0.0))
+	var view_h := maxf(form.size.y - form._pin_h, 1.0)
+	var want := clampf(top - 24.0, 0.0, form.max_scroll())
+	if top + holder.size.y > want + view_h:
+		want = clampf(top + holder.size.y - view_h + 8.0, 0.0, form.max_scroll())
+	form.scroll = want
+	form.settle()
+	return form._holders[at] as Control
+
+
+func _row_index(form: CustomClubForm, path: String) -> int:
+	for i in range(form.rows.size()):
+		if str((form.rows[i] as Dictionary).get("path", "")) == path:
+			return i
+	return -1
+
+
+func _note_index(form: CustomClubForm, text: String) -> int:
+	for i in range(form.rows.size()):
+		var row: Dictionary = form.rows[i]
+		if str(row.get("kind", "")) == "note" and str(row.get("label", "")) == text:
+			return i
+	return -1
+
+
+func _segments_index(form: CustomClubForm, label: String) -> int:
+	for i in range(form.rows.size()):
+		var row: Dictionary = form.rows[i]
+		if str(row.get("kind", "")) == "segments" and str(row.get("label", "")) == label:
+			return i
+	return -1
+
+
+func _status_index(form: CustomClubForm) -> int:
+	for i in range(form.rows.size()):
+		if str((form.rows[i] as Dictionary).get("status_id", "")) == "style_preset":
+			return i
+	return -1
+
+
+func _notes(form: CustomClubForm = null) -> Array:
+	var target: CustomClubForm = form if form != null else shell.wizard.form
+	var out: Array = []
+	for raw in target.rows:
+		if str((raw as Dictionary).get("kind", "")) == "note":
+			out.append(str((raw as Dictionary).get("label", "")))
+	return out
+
+
+func _style_tag_table() -> Dictionary:
+	return {
+		"style_possession": ["Very Low", "Low", "Balanced", "High", "Dominant"],
+		"style_tempo": ["Very Slow", "Measured", "Balanced", "Fast", "Relentless"],
+		"style_press": ["Stand Off", "Low", "Balanced", "High", "Full Press"],
+		"style_line": ["Very Deep", "Deep", "Mid Block", "High", "Very High"],
+		"style_width": ["Very Narrow", "Narrow", "Balanced", "Wide", "Very Wide"],
+		"style_directness": ["Very Short", "Short", "Balanced", "Direct", "Long Ball"],
+		"style_crossing": ["Rare", "Low", "Balanced", "Frequent", "Heavy"],
+		"style_aggression": ["Cautious", "Controlled", "Balanced", "Hard", "Fierce"],
+	}
+
+
+func _manager_tag_table() -> Dictionary:
+	return {
+		"reactive": ["Very Calm", "Calm", "Balanced", "Reactive", "Instant"],
+		"stubborn": ["Flexible", "Open", "Balanced", "Stubborn", "Rigid"],
+		"risk": ["Very Safe", "Safe", "Balanced", "Bold", "All-Out"],
+		"patience": ["Quick", "Active", "Balanced", "Patient", "Very Patient"],
+		"sub_style": ["Very Late", "Late", "Balanced", "Early", "Proactive"],
+	}
 
 
 func _info(label: String) -> String:

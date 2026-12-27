@@ -167,3 +167,4 @@ func handle(event: InputEvent, p: Vector2) -> bool:
 	if event is InputEventKey and event.pressed:
 		return key(event as InputEventKey)
 	return pointer.handle(event, p)
+

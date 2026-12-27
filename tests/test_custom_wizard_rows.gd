@@ -50,6 +50,12 @@ func test_row_constructors_shape_each_control_kind() -> void:
 	var big := CustomWizardRows.slider("stadium/seed", "Seed", 5.0, 0.0, 10.0, "low", "high")
 	assert_eq(str(big.get("value", "")), "5", "a whole-number slider showed decimals")
 	assert_eq(str(big.get("low_text", "")), "low", "a slider dropped its low caption")
+	var tagged := CustomWizardRows.slider("tactics/style_press", "Press", 0.5, 0.0, 1.0,
+		"Stand off", "High press", "Balanced")
+	assert_eq(str(tagged.get("value", "")), "Balanced", "a slider ignored its value tag")
+	assert_eq(str(tagged.get("low_text", "")), "Stand off", "a tagged slider lost its low caption")
+	assert_eq(str(tagged.get("high_text", "")), "High press",
+		"a tagged slider lost its high caption")
 	assert_eq(CustomWizardRows.toggle("act:auto", "Auto", true),
 		{"kind": "toggle", "id": "act:auto", "label": "Auto", "on": true},
 		"toggle built the wrong row")
