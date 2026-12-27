@@ -66,7 +66,7 @@ gh pr list --state open --limit 30 --json number,title,mergeStateStatus,autoMerg
   --jq '.[] | "open #\(.number) [\(.mergeStateStatus)\(if .autoMergeRequest then ",auto" else "" end)] \(.title[0:80])"'
 gh pr list --state merged --limit 20 --json number,title,mergedAt \
   --jq ".[] | select(.mergedAt >= \"$(date -u -d "$since" '+%Y-%m-%dT%H:%M:%SZ')\") | \"merged #\(.number) \(.mergedAt) \(.title[0:80])\""
-for l in todo resolved ci-tier2; do
+for l in "help wanted" question todo resolved ci-tier2; do
   printf '%s=%s ' "$l" "$(gh issue list --label "$l" --state open --limit 200 --json number --jq length)"
 done
 echo

@@ -49,7 +49,7 @@ static func tabs(comps: Array, current: String, vp: Vector2, scroll := 0.0,
 	for comp in comps:
 		var row: Dictionary = comp
 		var cid := str(row.get("id", ""))
-		specs.append({"id": cid, "code": LeagueChromePicker.competition_code(row),
+		specs.append({"id": cid, "code": LeagueCompetitionLabels.competition_code(row),
 			"name": str(row.get("name", row.get("short", cid)))})
 	var n := float(maxi(specs.size(), 1))
 	var equal: float = (view.size.x - TAB_GAP * (n - 1.0)) / n

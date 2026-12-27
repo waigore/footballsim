@@ -84,7 +84,7 @@ static func _assign(pots_of: Array, group_count: int, group_size: int,
 	rng.seed = _seed(competition_id)
 	for pot_index in range(pots_of.size()):
 		var pot: Array = (pots_of[pot_index] as Array).duplicate()
-		_shuffle(pot, rng)
+		FixtureCalendar.shuffle(pot, rng)
 		for club in pot:
 			var placed := false
 			for g in range(group_count):
@@ -156,11 +156,3 @@ static func _seed(competition_id: String) -> int:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = base + hash(competition_id)
 	return rng.seed
-
-
-static func _shuffle(ids: Array, rng: RandomNumberGenerator) -> void:
-	for i in range(ids.size() - 1, 0, -1):
-		var j := rng.randi_range(0, i)
-		var tmp: Variant = ids[i]
-		ids[i] = ids[j]
-		ids[j] = tmp

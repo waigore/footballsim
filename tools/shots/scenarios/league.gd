@@ -4460,7 +4460,7 @@ class scotland_shots extends "res://tools/shots/scenario.gd":
 		print("TABLE tab=%s bands=%s labels=%s switcher=%s" % [
 			str(screen.sheets.book.table.league_tab), str(bands),
 			str(LeagueTableChrome.labels_for(bands, true)),
-			LeagueChromePicker.competition_code(
+			LeagueCompetitionLabels.competition_code(
 				{"id": competition_id, "short_name": _short_name(competition_id)})])
 
 	func _print_rules(screen: LeagueScreen, target: String) -> void:
@@ -4775,7 +4775,7 @@ class sweden_shots extends "res://tools/shots/scenario.gd":
 		print("TABLE tab=%s bands=%s labels=%s switcher=%s" % [
 			str(screen.sheets.book.table.league_tab), str(bands),
 			str(LeagueTableChrome.labels_for(bands, true, competition_id)),
-			LeagueChromePicker.competition_code(
+			LeagueCompetitionLabels.competition_code(
 				{"id": competition_id, "short_name": _short_name(competition_id)})])
 
 	func _print_rules(screen: LeagueScreen, target: String) -> void:

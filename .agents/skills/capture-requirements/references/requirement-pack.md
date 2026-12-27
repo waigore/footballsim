@@ -51,7 +51,7 @@ unused dimensions. Keep the main text plain English.
 - Follow-up proposed: <yes/no — awaiting owner confirm>
 
 ## Filing plan
-- Ambiguity mode: <todo+enhancement | question>
+- Ambiguity mode: <help wanted+enhancement | question>
 - Container + subs: <titles>, or <single issue>
 ```
 

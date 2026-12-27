@@ -133,16 +133,8 @@ static func shuffled(ids: Array, seed: int) -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
 	var clubs := ids.duplicate()
-	shuffle_in_place(clubs, rng)
+	FixtureCalendar.shuffle(clubs, rng)
 	return clubs
-
-
-static func shuffle_in_place(clubs: Array, rng: RandomNumberGenerator) -> void:
-	for i in range(clubs.size() - 1, 0, -1):
-		var j := rng.randi_range(0, i)
-		var swap = clubs[i]
-		clubs[i] = clubs[j]
-		clubs[j] = swap
 
 
 static func _dated(rounds: Array, rules: Dictionary, competition_id: String) -> Array:

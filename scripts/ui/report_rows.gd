@@ -46,6 +46,8 @@ static func result(panel: Panel, rect: Rect2, item: Dictionary, interest: Dictio
 	var home_flag: Texture2D = (place["home"] as Dictionary).get("flag", null) as Texture2D
 	var home_gap: float = EntityLabel.flag_at(panel, 0, Vector2(home_x,
 		base - float(name_px) * 0.8), flag_h.y, home_flag)
+	if home_gap > 0.0:
+		home_gap += 4.0
 	home_x += home_gap
 	home_w = maxf(home_w - home_gap, 24.0)
 	var home_text: String = LeagueColumns.fit_name(str(fx.get("home_name", "")), bold,

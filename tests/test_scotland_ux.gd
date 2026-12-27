@@ -123,13 +123,13 @@ func test_the_scottish_setup_cascades_four_tiers() -> void:
 
 func test_the_league_switcher_names_the_scottish_lower_tiers() -> void:
 	for cid in ["SPL", "SCH", "SL1", "SL2", "SCUP", "SLC"]:
-		assert_eq(str(LeagueChromePicker.NARROW_LABELS.get(cid, "")), cid,
+		assert_eq(str(LeagueCompetitionLabels.NARROW_LABELS.get(cid, "")), cid,
 			"%s has no narrow switcher label" % cid)
 	for cid in ["SL1", "SL2"]:
 		var row := {"id": cid, "short_name": _short_name(cid)}
-		assert_eq(LeagueChromePicker.competition_code(row), cid,
+		assert_eq(LeagueCompetitionLabels.competition_code(row), cid,
 			"%s does not read its switcher code" % cid)
-		assert_eq(LeagueChromePicker.competition_chip_label(row, 44.0), cid,
+		assert_eq(LeagueCompetitionLabels.competition_chip_label(row, 44.0), cid,
 			"%s chip does not read %s on a phone" % [cid, cid])
 
 

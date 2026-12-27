@@ -2,7 +2,7 @@
 
 **Title:** `[Bug] <short symptom>`
 
-**Labels:** `todo`, `bug`
+**Labels:** `help wanted`, `bug`
 
 ```markdown
 ## Summary

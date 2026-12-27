@@ -171,7 +171,7 @@ func test_the_swiss_labels_and_setup_ship() -> void:
 			"%s has no encyclopedia short label" % cid)
 	var narrow := {"SSL": "SUI", "SCL": "SUI2", "SC": "SC"}
 	for cid in narrow.keys():
-		assert_eq(str(LeagueChromePicker.NARROW_LABELS.get(cid, "")), str(narrow[cid]),
+		assert_eq(str(LeagueCompetitionLabels.NARROW_LABELS.get(cid, "")), str(narrow[cid]),
 			"%s has no narrow picker label" % cid)
 	var choices := LeagueFloors.floor_choices("Switzerland")
 	assert_eq(choices.size(), 3, "Switzerland does not ship its two floors and OFF")
