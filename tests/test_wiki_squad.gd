@@ -32,8 +32,8 @@ func _clean() -> void:
 	TestScratch.clear(CACHE_DIR)
 
 
-func _fresh(name: String) -> LeagueSeason:
-	var season := MarketSandbox.open_cached(name, SEED, ["PL"], false, [], false, true)
+func _fresh(name: String):
+	var season = MarketSandbox.open_cached(name, SEED, ["PL"], false, [], false, true)
 	assert_not_null(season, "%s was not created: %s" % [name, LeagueSaveErrors.last])
 	opened.append(season)
 	return season
@@ -122,8 +122,10 @@ func test_the_merged_summary_sits_above_one_squad_table() -> void:
 		seen[str(target.get("id", ""))] = int(seen.get(str(target.get("id", "")), 0)) + 1
 	for player_id in seen:
 		assert_eq(int(seen[player_id]), 1, "a player row repeats in the squad table")
-	assert_eq(seen.size(), WikiModel.repo().squad(club).size(),
-		"the squad table lost or added a player")
+	var seniors := int(PLDatabase.row(
+		"SELECT COUNT(*) AS n FROM player WHERE club_id = ? AND roster = 'senior';",
+		[club]).get("n", 0))
+	assert_eq(seen.size(), seniors, "the squad table lost or added a player")
 
 
 func test_registration_note_and_status_read_plain_english() -> void:

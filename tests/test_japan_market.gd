@@ -200,9 +200,10 @@ func test_the_encyclopedia_marks_partner_nations_and_the_matchday_cap() -> void:
 	assert_true(items.any(func(item): return str(item[1]).contains("PARTNER NATIONS")),
 		"the partner nations count is missing")
 	assert_eq(WikiRegistration.japan_lines({"competition_id": "PL"}, club), [])
-	var page := WikiTeam.page(club)
+	var squad_out := {"blocks": [], "palette": WikiClubPalette.neutral()}
+	WikiSquad.append(squad_out, club, {}, WikiSquadColumns.default_state())
 	var tagged: Array = []
-	for block in page.get("blocks", []):
+	for block in squad_out.get("blocks", []):
 		var row: Dictionary = block
 		if not bool(row.get("squad_table", false)):
 			continue
