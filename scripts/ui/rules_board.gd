@@ -171,6 +171,7 @@ func _row_at(row: Dictionary, rect: Rect2, item: Dictionary) -> void:
 	band.position = Vector2(0.0, 3.0)
 	band.size = Vector2(BAND_W, maxf(rect.size.y - 6.0, 0.0))
 	var mark: Panel = row["mark"]
+	mark.visible = true
 	BoardPool.mark_at(mark, Vector2(MARK_X + BoardPool.MARK_SIZE * 0.5, rect.size.y * 0.5),
 		focused)
 	var bold := UiTheme.bold()
