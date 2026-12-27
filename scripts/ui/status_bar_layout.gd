@@ -3,6 +3,7 @@ extends RefCounted
 
 
 const TEXT_SIZE := 10
+const CLEAR := ChromeRhythm.CLEAR
 const BAR_H := 24.0
 const TEXT_PAD := 8.0
 const SAFE_X := 24.0
@@ -20,6 +21,10 @@ static func font_size() -> int:
 
 static func text_h(font: Font) -> float:
 	return ChromeRhythm.box_h(font, TEXT_SIZE)
+
+
+static func text_width(font: Font, text: String) -> float:
+	return ChromeRhythm.width(font, text, TEXT_SIZE)
 
 
 static func height(font: Font) -> float:

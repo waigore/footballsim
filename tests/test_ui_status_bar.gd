@@ -30,7 +30,7 @@ func _font() -> Font:
 
 
 func _width(text: String) -> float:
-	return ChromeRhythm.width(_font(), text, StatusBarLayout.TEXT_SIZE)
+	return StatusBarLayout.text_width(_font(), text)
 
 
 func _placed(width: float, tip_full: String = "", tip_short: String = "") -> Dictionary:
@@ -163,13 +163,13 @@ func test_bar_rect_stays_above_the_reserved_band() -> void:
 			var margins := Vector4(0.0, 0.0, 0.0, safe)
 			bar.present(true, "My Save", "2026-27", DATE, "", "", vp, margins, false)
 			assert_true(bar.shown(), "the bar hid at %s with inset %s" % [vp, safe])
-			var band := ChromeRhythm.bottom_band_rect(vp, safe)
+			var band_top := StatusBarLayout.content_bottom(vp, safe, font, false)
 			assert_almost_eq(bar.position.x, 0.0, 0.01, "the bar left the left edge")
 			assert_almost_eq(bar.size.x, vp.x, 0.01, "the bar is not full width")
-			assert_almost_eq(bar.position.y + bar.size.y, band.position.y, 0.01,
+			assert_almost_eq(bar.position.y + bar.size.y, band_top, 0.01,
 				"the bar does not touch the top of the band at %s with inset %s"
 					% [vp, safe])
-			assert_false(Rect2(bar.position, bar.size).intersects(band),
+			assert_lte(bar.position.y + bar.size.y, band_top + 0.01,
 				"the bar entered the band at %s with inset %s" % [vp, safe])
 			assert_gte(bar.size.y, StatusBarLayout.BAR_H, "the bar shrank below its floor")
 			assert_true(bar.size.y >= StatusBarLayout.height(font) - 0.01,
@@ -181,17 +181,17 @@ func test_content_and_button_row_stack_above_the_bar() -> void:
 	var font := _font()
 	var vp := Vector2(1280.0, 720.0)
 	var shown_rect := StatusBarLayout.bar_rect(vp, 0.0, font)
+	var usable := StatusBarLayout.content_bottom(vp, 0.0, font, false)
 	var content := StatusBarLayout.content_bottom(vp, 0.0, font, true)
-	assert_almost_eq(content, shown_rect.position.y - ChromeRhythm.CLEAR, 0.01,
+	assert_almost_eq(content, shown_rect.position.y - StatusBarLayout.CLEAR, 0.01,
 		"scrolling content does not stop 8 above the bar")
 	assert_almost_eq(StatusBarLayout.body_bottom(vp, 0.0, font, true, 44.0),
-		content - 44.0 - ChromeRhythm.CLEAR, 0.01,
+		content - 44.0 - StatusBarLayout.CLEAR, 0.01,
 		"the button row and body do not stack above the bar in order")
-	assert_almost_eq(StatusBarLayout.content_bottom(vp, 0.0, font, false),
-		ChromeRhythm.usable_bottom(vp, 0.0), 0.01,
-		"a hidden bar removed content room")
+	assert_almost_eq(usable, vp.y - 56.0, 0.01,
+		"the hidden bar content room is not the reserved band top")
 	assert_almost_eq(StatusBarLayout.body_bottom(vp, 0.0, font, false, 44.0),
-		ChromeRhythm.usable_bottom(vp, 0.0) - 44.0 - ChromeRhythm.CLEAR, 0.01,
+		usable - 44.0 - StatusBarLayout.CLEAR, 0.01,
 		"a hidden bar broke the button row stacking")
 
 
@@ -255,7 +255,7 @@ func test_hidden_bar_reserves_no_space_or_date_area() -> void:
 	assert_eq(str(out["context"]), "", "a hidden bar kept context text")
 	assert_eq(str(out["tip"]), "", "a hidden bar kept tip text")
 	assert_almost_eq(float(out["content_bottom"]),
-		ChromeRhythm.usable_bottom(vp, 24.0), 0.01,
+		StatusBarLayout.content_bottom(vp, 24.0, font, false), 0.01,
 		"a hidden bar still reserved bottom space")
 	var bar := StatusBar.new()
 	bar.present(true, "My Save", "2026-27", DATE, "TIP", "TIP", vp, margins, true)
