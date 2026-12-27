@@ -11,7 +11,8 @@ const TONES := {&"danger": &"danger", &"ok": &"live", &"dim": &"dim", &"text": &
 const LABELLED := ["text", "cycle", "stepper", "slider", "toggle", "info", "colour", "nation"]
 
 
-static func fill(holder: Control, form: Control, row: Dictionary) -> void:
+static func fill(holder: Control, form: Control, doors: Dictionary, sliders: Dictionary,
+		row: Dictionary) -> void:
 	if row.has("lock"):
 		CustomClubLockParts.attach(holder, form, row)
 	var kind := str(row.get("kind", ""))
@@ -33,22 +34,22 @@ static func fill(holder: Control, form: Control, row: Dictionary) -> void:
 	if LABELLED.has(kind) or kind == "segments":
 		CustomClubFormParts.caption(holder, "Label", str(row.get("label", "")), &"soft", 13)
 	if kind == "text":
-		CustomClubFormParts.field(holder, form.doors, row, "edit:" + path)
+		CustomClubFormParts.field(holder, doors, row, "edit:" + path)
 	elif kind == "cycle" or kind == "stepper":
 		var verbs: Array = ["prev", "next"] if kind == "cycle" else ["dec", "inc"]
-		CustomClubFormParts.nudge(holder, form.doors, "Less", "‹" if kind == "cycle" else "−",
+		CustomClubFormParts.nudge(holder, doors, "Less", "‹" if kind == "cycle" else "−",
 			"%s:%s" % [verbs[0], path])
 		var tap: String = "edit:" + path if bool(row.get("editable", false)) else \
 			("%s:%s" % [verbs[1], path] if kind == "cycle" else "")
-		CustomClubFormParts.field(holder, form.doors, row, tap)
-		CustomClubFormParts.nudge(holder, form.doors, "More", "›" if kind == "cycle" else "+",
+		CustomClubFormParts.field(holder, doors, row, tap)
+		CustomClubFormParts.nudge(holder, doors, "More", "›" if kind == "cycle" else "+",
 			"%s:%s" % [verbs[1], path])
 	elif kind == "slider":
 		var bar := VolumeSlider.new()
 		bar.name = "Bar"
 		bar.set_value(float(row["unit"]))
 		holder.add_child(bar)
-		form.sliders[path] = bar
+		sliders[path] = bar
 		CustomClubFormParts.caption(holder, "Value", str(row["value"]), &"text", 13)
 		CustomClubFormParts.slider_ends(holder, row)
 	elif kind == "toggle":
@@ -56,7 +57,7 @@ static func fill(holder: Control, form: Control, row: Dictionary) -> void:
 		switch.name = "Switch"
 		switch.set_on(bool(row["on"]))
 		holder.add_child(switch)
-		form.doors[str(row["id"])] = switch
+		doors[str(row["id"])] = switch
 	elif kind == "info":
 		var info_line := CustomClubFormParts.caption(holder, "Value", "", &"text", 13)
 		info_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -70,14 +71,14 @@ static func fill(holder: Control, form: Control, row: Dictionary) -> void:
 			seg.name = "Seg%d" % i
 			seg.setup(str(spec["label"]), bool(spec["chosen"]))
 			holder.add_child(seg)
-			form.doors[str(spec["id"])] = seg
+			doors[str(spec["id"])] = seg
 	elif kind == "player":
 		var pick := SegmentButton.new()
 		pick.name = "Pick"
 		pick.setup(str(row["label"]), bool(row["chosen"]))
 		pick.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		holder.add_child(pick)
-		form.doors[str(row["id"])] = pick
+		doors[str(row["id"])] = pick
 	elif kind == "action":
 		var door := DoorButton.new()
 		door.name = "Action"
@@ -88,13 +89,16 @@ static func fill(holder: Control, form: Control, row: Dictionary) -> void:
 			door.disabled = true
 			door.modulate.a = 0.45
 		holder.add_child(door)
-		form.doors[str(row["id"])] = door
+		doors[str(row["id"])] = door
 
 
-static func lay_row(holder: Control, form: Control, row: Dictionary, wide: float,
-		tall: float) -> void:
+static func per_line_segments(wide: float) -> int:
+	return maxi(int(floorf((wide + GAP) / (SEG_MIN + GAP))), 1)
+
+
+static func lay_row(holder: Control, row: Dictionary, wide: float, tall: float,
+		narrow: bool) -> void:
 	var kind := str(row.get("kind", ""))
-	var narrow: bool = form.narrow()
 	if kind == "summary":
 		var value := holder.get_node("Value") as Label
 		value.text = str(row.get("compact", row.get("value", ""))) if narrow \
@@ -117,7 +121,3 @@ static func lay_row(holder: Control, form: Control, row: Dictionary, wide: float
 			Vector2(maxf(wide - x0, 1.0), tall - y0))
 		picker.settle(maxf(wide - x0, 1.0))
 	CustomClubLockParts.lay_controls(holder, kind, wide, tall, x0, y0, locked)
-
-
-static func per_line_segments(wide: float) -> int:
-	return maxi(int(floorf((wide + GAP) / (SEG_MIN + GAP))), 1)

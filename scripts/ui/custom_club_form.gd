@@ -6,9 +6,7 @@ const GAP := CustomClubFormRows.GAP
 const LABEL_SHARE := CustomClubFormRows.LABEL_SHARE
 const NARROW := 420.0
 const CAPTION_H := CustomClubFormRows.CAPTION_H
-const END_H := CustomClubFormRows.END_H
 const PIN_MIN_H := 360.0
-const LABELLED := CustomClubFormRows.LABELLED
 
 var rows: Array = []
 var doors: Dictionary = {}
@@ -74,7 +72,7 @@ func show_rows(next: Array) -> void:
 		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_scroll_clip.add_child(holder)
 		_holders.append(holder)
-		CustomClubFormRows.fill(holder, self, rows[i] as Dictionary)
+		CustomClubFormRows.fill(holder, self, doors, sliders, rows[i] as Dictionary)
 	settle()
 
 
@@ -90,7 +88,7 @@ func row_height(row: Dictionary, wide: float) -> float:
 		return CustomClubFormParts.note_height(str(row["label"]), wide, theme)
 	if kind == "segments":
 		var count: int = row["options"].size()
-		var lines := ceili(float(count) / float(per_line_segments(wide)))
+		var lines := ceili(float(count) / float(CustomClubFormRows.per_line_segments(wide)))
 		return CAPTION_H + float(lines) * (ROW_H + GAP) - GAP
 	if kind in ["summary", "actions_row", "filter_row", "column_header", "player_row", "inspector_bar"]:
 		return ROW_H
@@ -98,9 +96,11 @@ func row_height(row: Dictionary, wide: float) -> float:
 		return CustomClubFormParts.info_height(str(row["value"]), wide, narrow(), LABEL_SHARE, ROW_H, CAPTION_H)
 	if kind == "colour": return (CAPTION_H if narrow() else 0.0) + ColourPickerPanel.row_height(row, narrow())
 	if kind == "date": return CustomClubDatePicker.row_height(row, wide, narrow())
-	var extra: float = END_H if kind == "slider" and (str(row.get("low_text", "")) != ""
-		or str(row.get("high_text", "")) != "") else 0.0
-	if LABELLED.has(kind) and narrow():
+	var extra: float = 0.0
+	if kind == "slider" and (str(row.get("low_text", "")) != ""
+			or str(row.get("high_text", "")) != ""):
+		extra = CustomClubFormRows.END_H
+	if CustomClubFormRows.LABELLED.has(kind) and narrow():
 		return CAPTION_H + ROW_H + extra
 	return ROW_H + extra
 
@@ -111,8 +111,7 @@ static func per_line_segments(wide: float) -> int:
 
 func settle() -> void:
 	var wide := size.x
-	var pin_mode := size.y >= PIN_MIN_H \
-		and rows.any(func(row): return bool((row as Dictionary).get("pin", false)))
+	var pin_mode := size.y >= PIN_MIN_H and rows.any(func(row): return bool((row as Dictionary).get("pin", false)))
 	var pin_y := 0.0
 	var scroll_y := 0.0
 	var scroll_bottom := 0.0
@@ -136,7 +135,7 @@ func settle() -> void:
 		holder.set_meta("pinned", pin)
 		holder.position = Vector2(0.0, rest)
 		holder.size = Vector2(wide, tall)
-		CustomClubFormRows.lay_row(holder, self, row, wide, tall)
+		CustomClubFormRows.lay_row(holder, row, wide, tall, narrow())
 	_pin_h = pin_y if pin_mode else 0.0
 	_scroll_clip.position = Vector2(0.0, _pin_h)
 	_scroll_clip.size = Vector2(wide, maxf(size.y - _pin_h, 1.0))

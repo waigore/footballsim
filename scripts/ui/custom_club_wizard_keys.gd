@@ -52,7 +52,7 @@ func key(event: InputEventKey) -> bool:
 	if draft.focus != "":
 		return _type(event)
 	if draft.date_year_focus:
-		CustomClubDatePicker.year_key(draft, event)
+		CustomClubDatePickerActions.year_key(draft, event)
 		flow.refresh()
 		return true
 	if draft.colour_hex_path != "":
@@ -95,11 +95,11 @@ func _date_key(event: InputEventKey) -> bool:
 	var draft := flow.draft
 	var code := event.keycode
 	if code == KEY_ESCAPE or code == KEY_ENTER or code == KEY_KP_ENTER:
-		CustomClubDatePicker.close(draft)
+		CustomClubDatePickerActions.close(draft)
 		flow.refresh()
 		return true
 	if code == KEY_LEFT or code == KEY_RIGHT:
-		CustomClubDatePicker.step_day(draft, 1 if code == KEY_RIGHT else -1)
+		CustomClubDatePickerActions.step_day(draft, 1 if code == KEY_RIGHT else -1)
 		flow.refresh()
 		return true
 	if code == KEY_DOWN or code == KEY_PAGEDOWN:

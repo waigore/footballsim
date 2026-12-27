@@ -104,8 +104,8 @@ func _write() -> Dictionary:
 
 func save() -> bool:
 	if draft.date_open:
-		CustomClubDatePicker.commit_year(draft)
-		CustomClubDatePicker.close(draft)
+		CustomClubDatePickerActions.commit_year(draft)
+		CustomClubDatePickerActions.close(draft)
 	ColourPickerPanel.close(draft)
 	draft.focus = ""
 	draft.nation_open = ""
@@ -132,8 +132,8 @@ func save() -> bool:
 
 func leave() -> void:
 	if draft.date_open:
-		CustomClubDatePicker.commit_year(draft)
-		CustomClubDatePicker.close(draft)
+		CustomClubDatePickerActions.commit_year(draft)
+		CustomClubDatePickerActions.close(draft)
 	ColourPickerPanel.close(draft)
 	draft.focus = ""
 	draft.nation_open = ""
