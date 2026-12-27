@@ -157,3 +157,138 @@ func test_the_oracle_catches_access_shape_drift() -> void:
 	PLDatabase.invalidate_caches()
 	assert_true(GeometryIsraeliScopes.access_breaches().size() > 0,
 		"an added rank-18 play-off slot escaped C-GEOM-08")
+
+
+func test_the_oracle_catches_entry_drift_and_short_places() -> void:
+	_fresh()
+	var ipl := _ids("IPL")
+	var eng := str(PLDatabase.row(
+		"SELECT id FROM club WHERE competition_id = 'PL' AND stub = 0 ORDER BY id LIMIT 1;").get(
+		"id", ""))
+	assert_true(eng != "", "the seeded Premier League has no club for the entry drift probe")
+	var entries := {
+		"UCL": {
+			str(ipl[0]): {"round": "Q2LP", "source": "IPL 1ST", "kind": "playoff",
+				"association": "ISR"},
+			eng: {"round": "Q2CH", "source": "LEAGUE WINNER", "kind": "place", "association": "ENG"},
+		},
+		"UEL": {
+			str(ipl[1]): {"round": "Q3", "source": "WRONG", "kind": "cup", "association": "ISR"},
+		},
+		"UECL": {
+			str(ipl[2]): {"round": "Q1", "source": "IPL 2ND", "kind": "place", "association": "ISR"},
+			eng: {"round": "Q2MP", "source": "IPL 3RD", "kind": "place", "association": "ISR"},
+		},
+	}
+	season.save.put_meta("uefa_entries", JSON.stringify({"season": 0, "entries": entries}))
+	var found := GeometryIsraeliScopes.access_breaches()
+	var details := _details(found)
+	assert_true(_breach_ids(found).has("C-GEOM-08"), "drifted ISR entries read green")
+	assert_true(details.has("%s holds a play-off slot Israel does not run" % str(ipl[0])),
+		"a play-off slot on an ISR place was not reported")
+	assert_true(details.has("%s fills an ISR UCL place in Q2LP, not Q2CH" % str(ipl[0])),
+		"a wrong ISR UCL round was not reported")
+	assert_true(details.has("%s fills an ISR UEL place in Q3, not Q2" % str(ipl[1])),
+		"a wrong ISR UEL round was not reported")
+	assert_true(details.has(
+		"%s fills Israel's UEL place without the Israel State Cup source" % str(ipl[1])),
+		"a wrong ISR UEL source was not reported")
+	assert_true(details.has("%s fills an ISR UECL place in Q1, not Q2MP" % str(ipl[2])),
+		"a wrong ISR UECL round was not reported")
+	assert_true(details.has("%s fills an ISR UECL place but is ENG" % eng),
+		"a non-ISR club in an ISR place was not reported")
+	season.save.put_meta("uefa_entries", JSON.stringify({"season": 0, "entries": {
+		"UCL": {str(ipl[0]): {"round": "Q2CH", "source": "IPL 1ST", "kind": "place",
+			"association": "ISR"}}}}))
+	var short := _details(GeometryIsraeliScopes.access_breaches())
+	assert_true(short.has("Israel holds 1 ISR UCL, 0 UEL and 0 UECL places, not 1, 1 and 2"),
+		"a short ISR entry list was not reported")
+
+
+func test_the_oracle_catches_cup_field_and_super_cup_drift() -> void:
+	_fresh()
+	var member := str(PLDatabase.row(
+		"SELECT member_id FROM competition_member WHERE competition_id = 'ISC' "
+		+ "AND member_kind = 'club' AND role = 'R1' ORDER BY member_id LIMIT 1;").get(
+		"member_id", ""))
+	PLDatabase.execute("UPDATE club SET country = 'ENG' WHERE id = ?;", [member])
+	PLDatabase.invalidate_caches()
+	assert_true(_details(GeometryIsraeliScopes.cup_breaches()).has(
+		"%s is not an ISR club in the Israel State Cup" % member),
+		"a non-ISR club in the Israel State Cup was not reported")
+	_fresh()
+	var real := str(PLDatabase.row(
+		"SELECT m.member_id FROM competition_member m JOIN club c ON c.id = m.member_id "
+		+ "WHERE m.competition_id = 'ISC' AND m.role = 'R1' AND c.stub = 0 "
+		+ "ORDER BY m.member_id LIMIT 1;").get("member_id", ""))
+	PLDatabase.execute("UPDATE club SET competition_id = 'ZZ' WHERE id = ?;", [real])
+	PLDatabase.invalidate_caches()
+	assert_true(_details(GeometryIsraeliScopes.cup_breaches()).has(
+		"%s is not an IPL, IL2 or ISC stub club" % real),
+		"a club outside the Israeli tiers in the Israel State Cup was not reported")
+	_fresh()
+	var stub := str(PLDatabase.row(
+		"SELECT m.member_id FROM competition_member m JOIN club c ON c.id = m.member_id "
+		+ "WHERE m.competition_id = 'ISC' AND m.role = 'R1' AND c.stub = 1 "
+		+ "ORDER BY m.member_id LIMIT 1;").get("member_id", ""))
+	PLDatabase.execute("UPDATE club SET competition_id = 'IL2' WHERE id = ?;", [stub])
+	PLDatabase.invalidate_caches()
+	assert_true(_details(GeometryIsraeliScopes.cup_breaches()).has(
+		"stub %s outside ISC enters the Israel State Cup" % stub),
+		"an ISR stub outside ISC in the Israel State Cup was not reported")
+	_fresh()
+	var finalist := str(PLDatabase.row(
+		"SELECT member_id FROM competition_member WHERE competition_id = 'ISSC' "
+		+ "AND member_kind = 'club' AND role = 'F' ORDER BY member_id LIMIT 1;").get(
+		"member_id", ""))
+	PLDatabase.execute("DELETE FROM competition_member WHERE competition_id = 'ISSC' "
+		+ "AND member_kind = 'club' AND role = 'F' AND member_id = ?;", [finalist])
+	PLDatabase.invalidate_caches()
+	assert_true(_details(GeometryIsraeliScopes.cup_breaches()).has(
+		"the Israel Super Cup holds 1 clubs, not two"),
+		"a short Israel Super Cup field was not reported")
+	_fresh()
+	PLDatabase.execute("UPDATE club SET country = 'ENG' WHERE id = ?;", [finalist])
+	PLDatabase.invalidate_caches()
+	assert_true(_details(GeometryIsraeliScopes.cup_breaches()).has(
+		"%s is not an ISR league club in the Israel Super Cup" % finalist),
+		"a non-ISR Israel Super Cup club was not reported")
+
+
+func test_the_oracle_catches_cup_hosting_drift() -> void:
+	_fresh()
+	PLDatabase.execute(
+		"UPDATE competition SET rules = replace(rules, '\"host\": \"lower\"', "
+		+ "'\"host\": \"draw\"') WHERE id = 'ISC';")
+	PLDatabase.invalidate_caches()
+	TestIsraelMint.invalidate()
+	assert_true(_details(GeometryIsraeliScopes.cup_breaches()).has(
+		"Israel State Cup R1 is marked draw, not lower"),
+		"a non-lower Israel State Cup early round was not reported")
+	_fresh()
+	PLDatabase.execute(
+		"UPDATE competition SET rules = replace(rules, '\"host\": \"neutral\"', "
+		+ "'\"host\": \"draw\"') WHERE id = 'ISC';")
+	PLDatabase.invalidate_caches()
+	TestIsraelMint.invalidate()
+	assert_true(_details(GeometryIsraeliScopes.cup_breaches()).has(
+		"Israel State Cup F is marked draw, not neutral"),
+		"a non-neutral Israel State Cup final was not reported")
+	_fresh()
+	PLDatabase.execute(
+		"UPDATE competition SET rules = replace(rules, '\"host\": \"champion\"', "
+		+ "'\"host\": \"draw\"') WHERE id = 'ISSC';")
+	PLDatabase.invalidate_caches()
+	TestIsraelMint.invalidate()
+	assert_true(_details(GeometryIsraeliScopes.cup_breaches()).has(
+		"Israel Super Cup F is marked draw, not champion"),
+		"a non-champion Israel Super Cup venue was not reported")
+	_fresh()
+	PLDatabase.execute(
+		"UPDATE competition SET rules = replace(rules, '\"legs\": 1', '\"legs\": 2') "
+		+ "WHERE id = 'ISC';")
+	PLDatabase.invalidate_caches()
+	TestIsraelMint.invalidate()
+	assert_true(_details(GeometryIsraeliScopes.cup_breaches()).has(
+		"Israel State Cup R1 is not single leg"),
+		"a two-leg Israel State Cup round was not reported")

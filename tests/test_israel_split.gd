@@ -400,6 +400,36 @@ func test_the_israel_split_plant_trips_c_geom_12() -> void:
 	assert_true(ids.has("C-GEOM-12"), "the planted Israel cross-band fixture was not caught")
 
 
+func test_the_split_oracle_catches_missing_lock_and_post_fixtures() -> void:
+	_fresh()
+	_play_to("IPL", 26)
+	assert_true(_split_details().has("the IPL field is complete but no group lock was written"),
+		"a complete IPL pre-split field without a lock was not reported")
+	assert_true(IsraeliSplit.maybe_apply(season, "IPL"), "the IPL split did not lock")
+	PLDatabase.execute(
+		"DELETE FROM league_fixture WHERE competition_id = 'IPL' AND matchday > 26;")
+	assert_true(_split_details().has("the IPL split is locked but not installed"),
+		"a locked IPL split without post fixtures was not reported")
+	_fresh()
+	_play_to("IPL", 26)
+	assert_true(IsraeliSplit.maybe_apply(season, "IPL"), "the IPL split did not lock")
+	var lock := IsraeliSplit.locked(season.save, "IPL")
+	var top: Array = (lock["top"] as Array).duplicate()
+	var bottom: Array = (lock["bottom"] as Array).duplicate()
+	top[5] = str(bottom[0])
+	lock["top"] = top
+	season.save.put_meta("ipl_split_lock", JSON.stringify(lock))
+	assert_true(_split_details().has("%s sits in both IPL groups" % str(bottom[0])),
+		"an IPL club in both bands was not reported")
+
+
+func _split_details() -> Array:
+	var out: Array = []
+	for item in GeometryIsraeliScopes.split_breaches():
+		out.append(str((item as Dictionary).get("detail", "")))
+	return out
+
+
 func test_the_israeli_pair_swaps_two_up_and_two_down() -> void:
 	_fresh()
 	TestSeasonMint.mark_finished(season)
