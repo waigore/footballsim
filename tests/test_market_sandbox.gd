@@ -92,18 +92,9 @@ func test_the_deal_verb_proves_the_wage_budget_and_the_override() -> void:
 	assert_true(bool(out.get("override", false)), "the override was not stamped")
 
 
-func test_every_light_verb_is_byte_identical_on_a_repeat() -> void:
-	for verb in ["clauses", "clearance", "ffp", "ledger", "loan", "windows"]:
-		_repeats(verb, _fast_options(verb))
-
-
 func test_every_mid_weight_verb_is_byte_identical_on_a_repeat() -> void:
 	for verb in ["move", "news", "register", "contracts", "war"]:
 		_repeats(verb, _fast_options(verb))
-
-
-func test_the_season_verb_is_byte_identical_on_a_repeat() -> void:
-	_repeats("season", _fast_options("season"))
 
 
 func test_the_youth_verb_is_byte_identical_on_a_repeat() -> void:

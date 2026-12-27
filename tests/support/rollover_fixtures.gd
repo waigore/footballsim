@@ -90,8 +90,7 @@ func shape_key(cups: bool, comps: Array, uefa: bool) -> String:
 		"uefa" if uefa else "nouefa"]
 
 
-func finished(name: String, cups: bool = false, comps: Array = ["PL"],
-		uefa: bool = false) -> LeagueSeasonReport:
+func _ensure_finished(cups: bool, comps: Array, uefa: bool) -> String:
 	var key := shape_key(cups, comps, uefa)
 	if not finished_cache.has(key):
 		var built: LeagueSeasonCore = null
@@ -107,7 +106,17 @@ func finished(name: String, cups: bool = false, comps: Array = ["PL"],
 			TestSeasonMint.snapshot(built, save_dir, snap)
 			built.close()
 			finished_cache[key] = snap
-	return track(TestSeasonMint.restore(save_dir, name, str(finished_cache.get(key, ""))))
+	return str(finished_cache.get(key, ""))
+
+
+func prebuild(cups: bool = false, comps: Array = ["PL"], uefa: bool = false) -> void:
+	_ensure_finished(cups, comps, uefa)
+
+
+func finished(name: String, cups: bool = false, comps: Array = ["PL"],
+		uefa: bool = false) -> LeagueSeasonReport:
+	var snap := _ensure_finished(cups, comps, uefa)
+	return track(TestSeasonMint.restore(save_dir, name, snap))
 
 
 static func labels(season: LeagueSeasonCore) -> Array:

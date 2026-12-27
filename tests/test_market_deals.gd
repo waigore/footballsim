@@ -4,12 +4,14 @@ extends GdToolsTest
 const SEED := 6150
 const DATE := "2026-08-20"
 const CLOSED := "2026-12-20"
+const SHARED_SEED := "7043"
 
 var opened: Array = []
 var pristine_ready := false
 
 
 func before_all() -> void:
+	MarketSandbox.set_quiet(true)
 	TestMarketFixture.open("market_deals", SEED)
 	assert_true(TestMarketFixture.ready(), "the deals pristine was not minted")
 	pristine_ready = true
@@ -21,6 +23,7 @@ func after_all() -> void:
 	opened.clear()
 	pristine_ready = false
 	TestMarketFixture.close()
+	MarketSandbox.set_quiet(false)
 
 
 func _fresh(name: String):
@@ -88,6 +91,27 @@ func _propose(season, from: String, to: String, player: String,
 	var out := MarketDeals.propose(season.save, from, to, player, terms, date)
 	assert_true(str(out.get("deal", "")) != "", "the deal was not proposed")
 	return str(out.get("deal", ""))
+
+
+func test_every_light_verb_is_byte_identical_on_a_repeat() -> void:
+	for verb in ["clauses", "clearance", "ffp", "ledger", "loan", "windows"]:
+		_repeats(verb, _verb_options(verb))
+
+
+func test_the_season_verb_is_byte_identical_on_a_repeat() -> void:
+	_repeats("season", _verb_options("season"))
+
+
+func _repeats(verb: String, options: Dictionary) -> void:
+	var first := MarketSandbox.transcript(verb, options)
+	var second := MarketSandbox.transcript(verb, options)
+	assert_eq(first, second, "the %s verb changed its transcript between runs" % verb)
+
+
+func _verb_options(verb: String) -> Dictionary:
+	if verb == "season":
+		return {"seasons": "1", "seed": SHARED_SEED}
+	return {"seed": SHARED_SEED}
 
 
 func test_an_open_window_signs_a_domestic_deal() -> void:

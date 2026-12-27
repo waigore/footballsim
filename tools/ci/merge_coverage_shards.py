@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import shutil
 import sys
 import tempfile
 from pathlib import Path
@@ -41,17 +42,24 @@ def _file_content(entry: dict) -> dict:
     return {k: v for k, v in entry.items() if k != "file_id"}
 
 
+def _shard_dir(path: Path) -> Path | None:
+    for root in (path, path / "coverage"):
+        if (root / "plan.json").is_file() and (root / "coverage.json").is_file():
+            return root
+    return None
+
+
 def find_shards(shards_dir: Path, exclude: set[str] | None = None) -> list[Path]:
     if not shards_dir.is_dir():
         raise ShardMergeError(f"shards directory not found: {shards_dir}")
     skip = exclude or set()
-    shards = sorted(
-        p
-        for p in shards_dir.iterdir()
-        if p.name not in skip
-        and (p / "plan.json").is_file()
-        and (p / "coverage.json").is_file()
-    )
+    shards: list[Path] = []
+    for child in sorted(shards_dir.iterdir()):
+        if child.name in skip or not child.is_dir():
+            continue
+        root = _shard_dir(child)
+        if root is not None:
+            shards.append(root)
     if not shards:
         raise ShardMergeError(f"no shard plan.json + coverage.json under {shards_dir}")
     return shards
@@ -236,6 +244,15 @@ def self_test() -> int:
             )
         if hit <= naive_hit:
             problems.append("self-test: path merge did not beat the file_id collision")
+        nested = root / "nested-shards"
+        _write_shard(nested, "tier2-coverage-9", [(a, 0), (b, 1)], {a: [0, 1], b: []})
+        inner = nested / "tier2-coverage-9"
+        wrapped = inner / "coverage"
+        wrapped.mkdir()
+        for name in ("plan.json", "coverage.json"):
+            shutil.move(str(inner / name), str(wrapped / name))
+        if len(find_shards(nested)) != 1:
+            problems.append("self-test: nested coverage artifact layout not found")
     if problems:
         print("\n".join(problems), file=sys.stderr)
         return 1

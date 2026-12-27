@@ -8,6 +8,8 @@ var FX := TestRolloverFixtures.new(
 
 func before_all() -> void:
 	FX.setup(false)
+	FX.prebuild(true, ["BL", "BL2", "SA", "SB"], false)
+	FX.prebuild(true, ["PL"], true)
 
 
 func after_all() -> void:
@@ -31,8 +33,36 @@ func _cup_members(competition_id: String, role: String = "") -> Array:
 	return TestRolloverFixtures.cup_members(competition_id, role)
 
 
+func _members(competition_id: String, role: String, iso: String) -> Array:
+	return TestRolloverFixtures.members(competition_id, role, iso)
+
+
+func _finish_places(season) -> Array:
+	return TestRolloverFixtures.finish_places(season)
+
+
 func _stub_ids(cup_id: String) -> Array:
 	return TestRolloverFixtures.stub_ids(cup_id)
+
+
+func test_a_cup_winner_takes_its_slot_and_a_taken_one_passes_down() -> void:
+	var season = _finished("UEFA Cups", true, ["PL"], true)
+	var places := _finish_places(season)
+	var cup_winner := str(places[11])
+	var league_cup_winner := str(places[1])
+	_pin_cup_final("FAC", cup_winner, str(places[13]))
+	_pin_cup_final("EFLC", league_cup_winner, str(places[14]))
+	var result := SeasonRollover.apply(season)
+	assert_true(bool(result.get("ok", false)), "the cup rollover refused a finished season")
+	assert_true(_members("UEL", "LP", "ENG").has(cup_winner),
+		"the FA Cup winner is not in the Europa League")
+	assert_eq(_members("UECL", "POMP", "ENG"), _sorted([places[7]]),
+		"a League Cup winner already in Europe did not pass its place down")
+	var reading := LeagueEuropeEntries.reading(season.save, "UEL")
+	assert_eq(str((reading[cup_winner] as Dictionary).get("source", "")), "FA CUP WINNER",
+		"the entrants reading does not name the cup winner")
+	assert_true(LeagueEuropeEntries.summary(season.save, "UEL").contains("1 CUP WINNER"),
+		"the hub summary does not count the cup winner")
 
 
 func test_germany_and_italy_pair_their_supercups() -> void:

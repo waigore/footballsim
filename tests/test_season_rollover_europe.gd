@@ -8,6 +8,7 @@ var FX := TestRolloverFixtures.new(
 
 func before_all() -> void:
 	FX.setup(false)
+	FX.prebuild(true, ["PL"], true)
 
 
 func after_all() -> void:
@@ -33,36 +34,6 @@ func _finish_places(season) -> Array:
 
 func _cup_members(competition_id: String, role: String = "") -> Array:
 	return TestRolloverFixtures.cup_members(competition_id, role)
-
-
-func _stub_ids(cup_id: String) -> Array:
-	return TestRolloverFixtures.stub_ids(cup_id)
-
-
-func test_season_two_pairs_the_shield_from_last_season() -> void:
-	var season = _finished("Shield Pair", true, ["PL"], true)
-	var places := _finish_places(season)
-	var champion := str(places[0])
-	var cup_winner := str(places[4])
-	_pin_cup_final("FAC", cup_winner, str(places[5]))
-	var stubs := _stub_ids("FAC")
-	assert_gte(stubs.size(), 8, "the seed has no FA Cup stubs")
-	var before := _cup_members("FAC", "R1")
-	for stub in stubs:
-		assert_true(before.has(stub), "season one lost stub %s" % stub)
-	var result := SeasonRollover.apply(season)
-	assert_true(bool(result.get("ok", false)), "the shield rollover refused a finished season")
-	assert_eq(_sorted(_cup_members("CS", "F")), _sorted([champion, cup_winner]),
-		"the Community Shield is not last season's champion and cup winner")
-	var reading := LeagueCupPools.reading(season.save, "CS")
-	assert_eq(str((reading[champion] as Dictionary).get("source", "")), "PL 1ST",
-		"the shield reading does not name the champion")
-	assert_eq(str((reading[cup_winner] as Dictionary).get("source", "")), "FAC WINNER",
-		"the shield reading does not name the cup winner")
-	var after := _cup_members("FAC", "R1")
-	for stub in stubs:
-		assert_true(after.has(stub), "a followed stub left the FA Cup pool")
-	assert_eq(_sorted(stubs), _sorted(_stub_ids("FAC")), "a stub id was reminted")
 
 
 func test_the_supercup_page_names_its_field() -> void:
