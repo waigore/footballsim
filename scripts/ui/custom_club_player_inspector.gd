@@ -70,10 +70,7 @@ static func inspector(draft: CustomClubDraft, index: int, wide: bool) -> Array:
 
 
 static func nation_row(draft: CustomClubDraft, path: String) -> Dictionary:
-	var raw := draft.text_of(path)
-	var shown: String = raw if draft.focus == path else MarketNationalities.label(raw)
-	return CustomWizardRows.cycle(draft, path, "Nation",
-		CustomClubSquadRows.nationalities(), shown, true)
+	return CustomWizardRows.nation(draft, path)
 
 
 static func group_counts(club: Dictionary) -> Dictionary:
