@@ -212,7 +212,19 @@ static func surface_rects(sid: String, vp: Vector2, touch: bool) -> Array:
 			return _search_rects(vp, touch)
 		"cup_draw_board":
 			return _cup_draw_rects(vp)
+		"nation_picker_overlay":
+			return _nation_picker_rects(vp, touch)
 	return []
+
+
+static func _nation_picker_rects(vp: Vector2, touch: bool) -> Array:
+	var anchor := Rect2(minf(24.0, vp.x * 0.1), maxf(160.0, vp.y * 0.55),
+		minf(320.0, vp.x - 48.0), 44.0)
+	var placement := NationPickerModel.place(anchor, vp, NationPickerModel.fold(vp, touch),
+		169, touch)
+	return [_rect("overlay", placement["rect"] as Rect2),
+		_rect("search_band", placement["band"] as Rect2),
+		_rect("list", placement["list"] as Rect2)]
 
 
 static func _hud_layout_rects(vp: Vector2, touch: bool) -> Array:
