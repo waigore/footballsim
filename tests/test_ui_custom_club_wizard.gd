@@ -955,7 +955,7 @@ func test_squad_add_clears_hiding_filter_reveals_player_and_hides_at_cap() -> vo
 	assert_eq(draft.squad_sort, "OVR", "sort header did not apply before adding")
 	var cleared := false
 	for _attempt in range(12):
-		var probe: String = "FWD" if draft.squad_filter != "FWD" else "MID"
+		var probe: String = str(["GK", "DEF", "MID", "FWD"][_attempt % 4])
 		_tap("act:filter=" + probe)
 		_tap("act:add")
 		var second_index: int = draft.club["players"].size() - 1
