@@ -8,7 +8,7 @@ name: CI tier 2
 on:
   workflow_dispatch:
   schedule:
-    - cron: "0 */8 * * *"
+    - cron: "0 */4 * * *"
 
 concurrency:
   group: ci-tier2
@@ -20,7 +20,41 @@ permissions:
   actions: read
 
 jobs:
+  check-changed:
+    name: check-changed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.gate.outputs.run }}
+    steps:
+      - name: Decide whether main moved
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "workflow_dispatch: always run."
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          last="$(gh run list --workflow=tier2.yml --branch=main --status=success --limit 1 --json headSha --jq '.[0].headSha // empty')"
+          if [ -z "$last" ]; then
+            echo "No previous successful tier-2 run; run."
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$last" = "${{ github.sha }}" ]; then
+            echo "main ${{ github.sha }} already has a successful tier-2 run; skip."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "Last successful tier-2 SHA ${last} != ${{ github.sha }}; run."
+          echo "run=true" >> "$GITHUB_OUTPUT"
+
   tests-full:
+    needs: check-changed
+    if: ${{ needs.check-changed.outputs.run == 'true' }}
     name: tests-full shard ${{ matrix.shard }}/8
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -96,8 +130,8 @@ jobs:
   # number, so splitting the plan never lowers the bar.
   coverage-gate:
     name: coverage-gate
-    needs: tests-full
-    if: ${{ success() }}
+    needs: [check-changed, tests-full]
+    if: ${{ success() && needs.check-changed.outputs.run == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -149,6 +183,8 @@ jobs:
   # jobs so a tens-of-seconds match does not blow a runner budget, and the same
   # workflow is dispatchable for a bigger manual censuses (census.yml).
   census:
+    needs: check-changed
+    if: ${{ needs.check-changed.outputs.run == 'true' }}
     name: census
     uses: ./.github/workflows/census.yml
     with:
@@ -161,6 +197,8 @@ jobs:
   # gate, plus `--final`, which also requires the census landing gate. Movement
   # that stays inside its frozen bands must still clear Poisson agreement.
   movement-final:
+    needs: check-changed
+    if: ${{ needs.check-changed.outputs.run == 'true' }}
     name: movement-final
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -204,6 +242,8 @@ jobs:
   # Never the PR merge gate; the fuzz domain there runs test_market_constraints
   # only.
   fuzz:
+    needs: check-changed
+    if: ${{ needs.check-changed.outputs.run == 'true' }}
     name: fuzz
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -266,6 +306,8 @@ jobs:
   # goal-side and the block stays flat over random formations, marking, press and
   # box state. Never the PR merge gate.
   shape-fuzz:
+    needs: check-changed
+    if: ${{ needs.check-changed.outputs.run == 'true' }}
     name: shape-fuzz
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -317,6 +359,8 @@ jobs:
   # proves the period limit and the published added-time boards. Never the PR
   # merge gate.
   match-clock-fuzz:
+    needs: check-changed
+    if: ${{ needs.check-changed.outputs.run == 'true' }}
     name: match-clock-fuzz
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -368,6 +412,8 @@ jobs:
   # proves the period limit and the published added-time boards. Never the PR
   # merge gate.
   added-time-fuzz:
+    needs: check-changed
+    if: ${{ needs.check-changed.outputs.run == 'true' }}
     name: added-time-fuzz
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -420,6 +466,8 @@ jobs:
   # stops one broken model from masking the rest. The jar is pinned by URL and
   # SHA-256; never the PR merge gate.
   alloy:
+    needs: check-changed
+    if: ${{ needs.check-changed.outputs.run == 'true' }}
     name: alloy (${{ matrix.domain }})
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -498,6 +546,8 @@ jobs:
 
   # Full catalogue: completeness lint + live Godot capture + VLM (≤15 min).
   ux-vlm-catalogue:
+    needs: check-changed
+    if: ${{ needs.check-changed.outputs.run == 'true' }}
     name: ux-vlm-catalogue
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -566,6 +616,8 @@ jobs:
   # A PR gate cannot carry this yet because the refactor lands here; once green
   # on main it stays enforced on every tier-2 run.
   sql-loops:
+    needs: check-changed
+    if: ${{ needs.check-changed.outputs.run == 'true' }}
     name: sql-loops
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -589,6 +641,8 @@ jobs:
   # growth or a skipped recorded surface, and writes a ratcheted candidate when
   # a surface gets cheaper or a new surface appears.
   query-ceilings:
+    needs: check-changed
+    if: ${{ needs.check-changed.outputs.run == 'true' }}
     name: query-ceilings
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -707,6 +761,8 @@ jobs:
   # competition, so a new league in the seed never trips the gate unless it
   # raises the per-unit cost.
   query-ratchet:
+    needs: check-changed
+    if: ${{ needs.check-changed.outputs.run == 'true' }}
     name: query-ratchet
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -746,6 +802,8 @@ jobs:
   # end of August on the real Interest News / CONTINUE door path with fast
   # settle for watched fixtures. Never the PR merge gate.
   toi-august-e2e:
+    needs: check-changed
+    if: ${{ needs.check-changed.outputs.run == 'true' }}
     name: toi-august-e2e
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -787,6 +845,8 @@ jobs:
   # LeagueScreen door path — place over ENG-ARS1, simulate league + cup, reload,
   # edit the JSON (drift notice, save unchanged), delete it (named block).
   custom-clubs-e2e:
+    needs: check-changed
+    if: ${{ needs.check-changed.outputs.run == 'true' }}
     name: custom-clubs-e2e
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -828,6 +888,8 @@ jobs:
   # on the real LeagueScreen door path — attached Sunday Premier + standalone
   # dual-league, rollover clamp, views, reload, drift, delete block.
   custom-competitions-e2e:
+    needs: check-changed
+    if: ${{ needs.check-changed.outputs.run == 'true' }}
     name: custom-competitions-e2e
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -869,6 +931,8 @@ jobs:
   # phone landscape, and phone portrait viewports with fail-closed catalogue
   # coverage reconciliation. Never the PR merge gate.
   ui-playtest-e2e:
+    needs: check-changed
+    if: ${{ needs.check-changed.outputs.run == 'true' }}
     name: ui-playtest-e2e
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -921,8 +985,8 @@ jobs:
   # Sticky issue for fix-tests / UX agents (at most one open ci-tier2).
   sticky:
     name: sticky ci-tier2 issue
-    needs: [tests-full, coverage-gate, census, movement-final, ux-vlm-catalogue, fuzz, match-clock-fuzz, added-time-fuzz, alloy, sql-loops, query-ceilings, query-ratchet, toi-august-e2e, custom-clubs-e2e, custom-competitions-e2e, ui-playtest-e2e]
-    if: failure() && !cancelled()
+    needs: [check-changed, tests-full, coverage-gate, census, movement-final, ux-vlm-catalogue, fuzz, match-clock-fuzz, added-time-fuzz, alloy, sql-loops, query-ceilings, query-ratchet, toi-august-e2e, custom-clubs-e2e, custom-competitions-e2e, ui-playtest-e2e]
+    if: ${{ failure() && !cancelled() && needs.check-changed.outputs.run == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

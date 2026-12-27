@@ -46,6 +46,8 @@ func build(stack: VBoxContainer, section: Dictionary, summary: Dictionary) -> vo
 	_round_note(stack, brackets, section, "PLAY-OFFS")
 	if str(section.get("id", "")) == SwissSplit.SSL and brackets.has(SwissSplit.SCL):
 		_round_note(stack, {SwissSplit.SSL: brackets[SwissSplit.SCL]}, section, "BARRAGE")
+	if str(section.get("id", "")) == "ASV" and not _has_section(summary, "SUP"):
+		_sweden_skip(stack)
 	_round_note(stack, summary.get("playout", {}), section, "PLAY-OUT")
 	_periods(stack, section)
 	_europe_playoff(stack, summary, section)
@@ -238,3 +240,17 @@ static func gap_box() -> Control:
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return gap
+
+
+static func _has_section(summary: Dictionary, competition_id: String) -> bool:
+	for raw in summary.get("competitions", []):
+		if str((raw as Dictionary).get("id", "")) == competition_id:
+			return true
+	return false
+
+
+func _sweden_skip(stack: VBoxContainer) -> void:
+	stack.add_child(LeaguePodiumBody.slot(6.0))
+	stack.add_child(_body.text_slot(
+		_body.fit_line("PLAY-OFFS  SUPERETTAN INACTIVE · PLAY-OFF SKIPPED", 10, true),
+		10, UiChrome.C_GOLD, true, ROW_H))

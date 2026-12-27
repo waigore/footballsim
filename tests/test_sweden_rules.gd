@@ -349,6 +349,26 @@ func test_the_matchday_bench_keeps_the_svff_rule() -> void:
 		"the bench named past the SvFF cap")
 	assert_gte(total - named_non, MarketSweden.min_homegrown(total, "ASV"),
 		"the bench named too few homegrown players")
+	assert_eq(kept.size(), 1, "the bench dropped a legal non-homegrown substitute")
+	var legal := {"starters": [], "bench": []}
+	var legal_non := {}
+	for i in range(11):
+		var sid := "ls%d" % i
+		(legal["starters"] as Array).append({"id": sid, "ovr": 70})
+		if i >= 6:
+			legal_non[sid] = true
+	for i in range(9):
+		var bid := "lb%d" % i
+		(legal["bench"] as Array).append({"id": bid, "ovr": 60 + i})
+		if i >= 5:
+			legal_non[bid] = true
+	var legal_rules := {"named": 9, "competition_id": "ASV", "bench_blocked": {},
+		"sweden_matchday": {club: {"non_homegrown": legal_non, "min_pct": 50, "cap": 9}}}
+	var legal_kept: Array = TestSwedenSquadProbe.named_bench(club, legal,
+		legal_rules).get("named", [])
+	assert_eq(legal_kept.size(), 9, "a legal Svff matchday sheet lost substitutes")
+	for row in legal["bench"]:
+		assert_true(legal_kept.has(row), "a legal Svff substitute was dropped from the bench")
 
 
 func test_the_svff_lineup_and_bench_rules_report_breaches() -> void:

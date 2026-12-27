@@ -65,5 +65,29 @@ static func cup_rebuild(season, index: int) -> Dictionary:
 	return LeagueCupPools.rebuild(season, index, {}, {})
 
 
+static func market_windows(label: String, country: String) -> Array:
+	return MarketWindows.windows(label, country)
+
+
+static func market_state(date: String, country: String) -> Dictionary:
+	return MarketWindows.state(date, country)
+
+
+static func bind_save(save) -> void:
+	GreeceSplitHarness.bind_save(save)
+
+
+static func invalidate() -> void:
+	GreeceSplitHarness.invalidate()
+
+
+static func projection_describe(season, competition_id: String) -> Dictionary:
+	return CompetitionProjectionRules.describe(season, competition_id)
+
+
+static func wiki_league_page(competition_id: String) -> Dictionary:
+	return WikiLeague.page(competition_id)
+
+
 static func tff_sort(competition_id: String, rows: Array, rules: Dictionary) -> Array:
 	return TffHeadToHead.sort_table(competition_id, rows, rules)

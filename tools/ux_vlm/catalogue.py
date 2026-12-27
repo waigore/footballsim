@@ -4,9 +4,7 @@
 from __future__ import annotations
 
 import fnmatch
-import hashlib
 import re
-import urllib.request
 from pathlib import Path
 from typing import Any
 
@@ -22,18 +20,6 @@ UI_PATH_PREFIXES = (
     "scripts/ui/",
     "assets/ui/",
     "fonts/",
-)
-
-_SCREENSHOT_SECTION = re.compile(
-    r"^##\s+UX screenshots\s*$", re.IGNORECASE | re.MULTILINE
-)
-_TABLE_ROW = re.compile(
-    r"^\|\s*([^|]+?)\s*\|\s*(https?://[^|\s]+)\s*\|\s*$", re.MULTILINE
-)
-_EVIDENCE_RAW = re.compile(
-    r"^https://raw\.githubusercontent\.com/wiki/waigore/footballsim/"
-    r"evidence/images/.+",
-    re.I,
 )
 
 # Screen kinds drive the CTA rule. Flow screens (the path to a match or a
@@ -329,28 +315,6 @@ def unmapped_changed_paths(
     return out
 
 
-def parse_ux_screenshot_table(body: str) -> dict[str, str]:
-    """Parse `## UX screenshots` markdown table → {screen_id: url}."""
-    if not body:
-        return {}
-    match = _SCREENSHOT_SECTION.search(body)
-    if not match:
-        return {}
-    rest = body[match.end() :]
-    next_heading = re.search(r"^##\s+", rest, re.MULTILINE)
-    section = rest[: next_heading.start()] if next_heading else rest
-    out: dict[str, str] = {}
-    for row in _TABLE_ROW.finditer(section):
-        screen = row.group(1).strip().strip("`")
-        url = row.group(2).strip()
-        if screen.lower() in {"screen", "--------", "---"}:
-            continue
-        if screen.startswith("-"):
-            continue
-        out[screen] = url
-    return out
-
-
 def screen_by_id(
     screens: list[dict[str, Any]], screen_id: str
 ) -> dict[str, Any] | None:
@@ -365,74 +329,3 @@ def format_failure_scripts(screen: dict[str, Any]) -> str:
     return ", ".join(str(s) for s in scripts) if scripts else "(no scripts)"
 
 
-def baseline_urls(screens: list[dict[str, Any]]) -> set[str]:
-    return {
-        str(s.get("baseline_url") or "").strip()
-        for s in screens
-        if str(s.get("baseline_url") or "").strip()
-    }
-
-
-def evidence_url_ok(screen_id: str, url: str, screens: list[dict[str, Any]]) -> str | None:
-    """Return an error string when the Evidence URL fails shape/baseline checks."""
-    if url in baseline_urls(screens):
-        return (
-            f"{screen_id}: Evidence URL must not reuse a catalogue baseline_url"
-        )
-    if not _EVIDENCE_RAW.match(url):
-        return (
-            f"{screen_id}: URL must be a wiki Evidence raw link under "
-            "evidence/images/ (raw.githubusercontent.com/wiki/waigore/footballsim/…)"
-        )
-    if screen_id not in url:
-        return (
-            f"{screen_id}: Evidence path/filename must contain the screen id "
-            f"({screen_id!r})"
-        )
-    return None
-
-
-def sha256_bytes(data: bytes) -> str:
-    return hashlib.sha256(data).hexdigest()
-
-
-def sha256_file(path: Path) -> str:
-    return sha256_bytes(path.read_bytes())
-
-
-def download_bytes(url: str, timeout: float = 30.0) -> bytes:
-    req = urllib.request.Request(url, headers={"User-Agent": "footballsim-ux-vlm"})
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        data = resp.read()
-    if not data:
-        raise RuntimeError(f"empty download: {url}")
-    return data
-
-
-def verify_evidence_hashes(
-    items: list[dict[str, str]],
-    shots_dir: Path,
-) -> list[str]:
-    """Compare each Evidence URL to shots_dir/<screen_id>.png. Return error lines."""
-    errors: list[str] = []
-    for item in items:
-        sid = str(item["screen_id"])
-        url = str(item["image_url"])
-        local = shots_dir / f"{sid}.png"
-        if not local.is_file():
-            errors.append(f"{sid}: missing live capture {local}")
-            continue
-        local_hash = sha256_file(local)
-        try:
-            remote = download_bytes(url)
-        except Exception as exc:  # noqa: BLE001
-            errors.append(f"{sid}: failed to download Evidence URL: {exc}")
-            continue
-        remote_hash = sha256_bytes(remote)
-        if local_hash != remote_hash:
-            errors.append(
-                f"{sid}: Evidence SHA-256 mismatch "
-                f"(local={local_hash[:12]}… evidence={remote_hash[:12]}…). "
-                "Upload the live capture PNG to the wiki and link that file."
-            )
-    return errors
