@@ -2,7 +2,7 @@ name: CI tier 2
 
 # Full unit suite (eight --shard K/8 runners) + merged 90% coverage +
 # full-catalogue UX VLM. Does not block PR merge. Sticky GitHub issue
-# (labels ci-tier2 + todo) for agents.
+# (labels ci-tier2 + todo) for agents. Operational ticket; skip elucidation.
 # Until project.godot exists, the suite job no-ops successfully.
 
 on:
@@ -729,6 +729,10 @@ jobs:
               check=False,
           )
           body = "\n".join([
+              "Operational ratchet ticket, not a product report. Labels: `query-ceilings` + `todo`. Skip elucidation.",
+              "",
+              "**Owner:** resolve-issue-agent (or a human). Copy the candidate JSON and land a small PR. Do not send this through elucidate.",
+              "",
               "Tier 2 measured cheaper cold-open query counts. Land the ratchet in a small PR:",
               "",
               *lines,
@@ -1097,6 +1101,10 @@ jobs:
           open=$(gh issue list --label ci-tier2 --state open --limit 5 --json number \
             --jq '.[].number')
           body="$(cat <<EOF
+          Operational CI ticket, not a product report. Labels: \`ci-tier2\` + \`todo\`. Skip elucidation.
+
+          **Owner:** fix-tests-agent. Reproduce the failed jobs, restore the full gate, open a fix PR, then close this issue as completed after the fix lands.
+
           Scheduled tier-2 gate failed on \`main\`.
 
           **Run:** ${RUN_URL}
