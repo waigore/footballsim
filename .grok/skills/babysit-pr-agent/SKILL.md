@@ -1,7 +1,7 @@
 ---
 name: babysit-pr-agent
 description: |-
-  Unblock one same-repo PR that is conflicted, behind, or failing checks so
+  Unblock one same-repo PR that is conflicted or failing checks so
   auto-merge can squash it. Skips fork PRs. One PR fix per run. Use when
   automation or a user asks to babysit PRs for automerge.
 
