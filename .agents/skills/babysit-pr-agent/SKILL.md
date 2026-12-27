@@ -1,7 +1,7 @@
 ---
 name: babysit-pr-agent
 description: |-
-  Unblock one same-repo PR that is conflicted, behind, or failing checks so
+  Unblock one same-repo PR that is conflicted or failing checks so
   auto-merge can squash it. Skips fork PRs. One PR fix per run. Use when
   automation or a user asks to babysit PRs for automerge.
 
@@ -12,15 +12,15 @@ description: |-
 
 # Babysit PR agent
 
-Get **one** open pull request ready for this repo's auto-merge: same-repo, no merge conflicts, up to date with the base branch, and required checks green. Auto-merge squash-merges that state on its own ([`docs/pull-requests.md`](../../../docs/pull-requests.md), [`.github/workflows/automerge.yml`](../../../.github/workflows/automerge.yml)). Do not merge the PR yourself.
+Get **one** open pull request ready for this repo's auto-merge: same-repo, no merge conflicts, and required checks green. Being behind `main` is not a blocker. Auto-merge squash-merges that state on its own ([`docs/pull-requests.md`](../../../docs/pull-requests.md), [`.github/workflows/automerge.yml`](../../../.github/workflows/automerge.yml)). Do not merge the PR yourself.
 
 Each run: resolve one target → unblock it → arm auto-merge. Soft guidance only — races and Actions lag are fine; use judgement. Do not cancel other PRs' Actions runs or enforce a concurrency cap.
 
 ## Resolve
 
 1. If a PR number is given, that PR is the target.
-2. Otherwise run [`scripts/gate.sh`](scripts/gate.sh) and pick **one** printed number. Rank by soft urgency, then age: conflict (`mergeable` `CONFLICTING` or `mergeStateStatus` `DIRTY`), then `BEHIND`, then a failing check, then older first.
-3. The script's predicate is the eligibility rule: open, not a fork (`isCrossRepository` false), and conflicted, behind, or a check rollup of `FAILURE`, `CANCELLED`, `TIMED_OUT`, `STARTUP_FAILURE`, or `ERROR`. Pending checks and review-only holds are not eligible for the fix pass.
+2. Otherwise run [`scripts/gate.sh`](scripts/gate.sh) and pick **one** printed number. Rank by soft urgency, then age: conflict (`mergeable` `CONFLICTING` or `mergeStateStatus` `DIRTY`), then a failing check, then older first.
+3. The script's predicate is the eligibility rule: open, not a fork (`isCrossRepository` false), and conflicted, or a concluded check failure (`FAILURE`, `TIMED_OUT`, `STARTUP_FAILURE`, `ERROR`) with no in-progress or queued CI on the current head. Pending checks, review-only holds, and a branch that is only behind `main` are not eligible for the fix pass.
 4. If the target is a fork, report that and stop. Do not push to it.
 5. If nothing is eligible and no number was given, stop.
 
@@ -29,8 +29,7 @@ Each run: resolve one target → unblock it → arm auto-merge. Soft guidance on
 Refresh `gh pr view` and `gh pr checks` at the start of every pass. Work in this order; do not start a later item while an earlier one still applies. Check out the PR head in the worktree first (`gh pr checkout`).
 
 1. **Conflicts.** Fetch the base branch and merge it into the PR branch. Keep both sides correct. Push the merge commit. Never force-push.
-2. **Behind.** `gh pr update-branch` when GitHub can fast-forward or merge cleanly. If that fails because of conflicts, return to step 1.
-3. **Failing checks.** Fix failures caused by this PR's changes. Read the failing log before deciding. Verify with the narrowest local check that covers the fix (`gd-tools test --coverage --min 80`, `python tools/lint/lint_docs_words.py`, etc.), then push. Do not edit workflows or check config to force green. Do not make unrelated refactors. If the branch was behind, finish step 2 first; another PR may already have fixed an unrelated red check.
+2. **Failing checks.** Fix failures caused by this PR's changes. Read the failing log before deciding. Verify with the narrowest local check that covers the fix (`gd-tools test --coverage --min 80`, `python tools/lint/lint_docs_words.py`, etc.), then push. Do not edit workflows or check config to force green. Do not make unrelated refactors. Do not update a branch solely because it is behind `main`.
 
 Batch fixes into one push when you can. Integrate the latest remote PR head before committing. Never force-push.
 
@@ -46,7 +45,7 @@ When the PR is same-repo, not a draft, and has no `no-automerge` label, arm squa
 gh pr merge --auto --squash "$PR_URL"
 ```
 
-`--auto` waits for required checks. It does not merge early. Leave a `no-automerge` PR unarmed and say so. After your push, watch required checks to completion (`gh pr checks --watch`). Report success only when a fresh read shows the PR mergeable, up to date, required checks green, and auto-merge armed or explicitly held by `no-automerge` or draft.
+`--auto` waits for required checks. It does not merge early. Leave a `no-automerge` PR unarmed and say so. After your push, watch required checks to completion (`gh pr checks --watch`). Report success only when a fresh read shows the PR mergeable, required checks green, and auto-merge armed or explicitly held by `no-automerge` or draft.
 
 PR/issue comments: plain English ([`../_shared/plain-english.md`](../_shared/plain-english.md)).
 
