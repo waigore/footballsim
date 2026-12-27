@@ -253,6 +253,22 @@ func test_generate_is_fast() -> void:
 		var elapsed := float(Time.get_ticks_usec() - started) / 1000.0
 		worst = maxf(worst, elapsed)
 	assert_lt(worst, 5.0, "generation took %.2f ms" % worst)
+	var locks := CustomClubPlayerGen.default_locks()
+	for i in range(0, 34, 2):
+		locks[str(FCRatings.sub_stat_keys()[i])] = true
+	var before: Dictionary = (base_club["players"][0] as Dictionary).duplicate(true)
+	var worst_roll := 0.0
+	for seed in range(1, 21):
+		var started := Time.get_ticks_usec()
+		CustomClubPlayerGen.randomize(before, base_club, 0, locks, seed)
+		worst_roll = maxf(worst_roll, float(Time.get_ticks_usec() - started) / 1000.0)
+	assert_lt(worst_roll, 5.0, "randomize took %.2f ms" % worst_roll)
+	var worst_sub := 0.0
+	for seed in range(1, 21):
+		var began := Time.get_ticks_usec()
+		CustomClubPlayerGen.randomize_sub_stats(before, base_club, 0, locks, seed)
+		worst_sub = maxf(worst_sub, float(Time.get_ticks_usec() - began) / 1000.0)
+	assert_lt(worst_sub, 5.0, "randomize sub-stats took %.2f ms" % worst_sub)
 
 
 func test_randomize_preserves_every_locked_core_field_across_all_masks() -> void:
