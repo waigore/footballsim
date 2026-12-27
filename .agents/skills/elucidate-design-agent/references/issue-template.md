@@ -1,9 +1,9 @@
 # Work-item template (elucidate design)
 
-**Default (new issue):** feature template + labels `todo`, `enhancement`.
+**Default (new wiki-gap issue):** feature template + labels `todo`, `enhancement`.
 
-**Cited rewrite:** feature or bug template; labels `todo` + `enhancement` or `bug`;
-remove `question` if present.
+**Intake rewrite (`help wanted` or cited `question`):** feature or bug template;
+labels `todo` + `enhancement` or `bug`; remove `help wanted` and/or `question`.
 
 | Type | Template | Title |
 |------|----------|-------|

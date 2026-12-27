@@ -138,7 +138,9 @@ func _paint_rows(box: Rect2, rows: Array, lines: Array) -> void:
 		y += LINE_H
 	for row in rows:
 		var club_id := str((row as Dictionary).get("club_id", ""))
-		var name := str(PLRepository.shared().club(club_id).get("name", club_id)).to_upper()
+		var found: String = PLRepository.shared().club_name(club_id)
+		var shown: String = found if found != "" else club_id
+		var name := shown.to_upper()
 		var flag: Texture2D = EntityLabel.club_flag(club_id)
 		var lead: float = EntityLabel.flag_at(self, flags, Vector2(x, y + 2.0), FLAG_H, flag)
 		flags += 1

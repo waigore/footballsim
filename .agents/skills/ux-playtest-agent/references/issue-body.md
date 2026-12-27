@@ -6,7 +6,7 @@ Skip the interview and human confirm steps — the playtest already observed the
 ## Bug / inconsistency
 
 **Title:** `[Bug] <short UX symptom>`  
-**Labels:** `todo`, `bug`
+**Labels:** `help wanted`, `bug`
 
 ```markdown
 ## Summary
@@ -45,7 +45,7 @@ Skip the interview and human confirm steps — the playtest already observed the
 ## Enhancement
 
 **Title:** `[Feature] <short UX improvement>`  
-**Labels:** `todo`, `enhancement`
+**Labels:** `help wanted`, `enhancement`
 
 ```markdown
 ## Summary

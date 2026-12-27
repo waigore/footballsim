@@ -12,6 +12,18 @@ static func members(competition_id: String, role: String) -> Array:
 	return out
 
 
+static func members_by_role(competition_id: String) -> Dictionary:
+	var out := {}
+	for row in PLDatabase.rows(
+			"SELECT role, member_id FROM competition_member WHERE competition_id = ? "
+			+ "AND member_kind = 'club' ORDER BY role, member_id;", [competition_id]):
+		var role := str(row["role"])
+		if not out.has(role):
+			out[role] = []
+		(out[role] as Array).append(str(row["member_id"]))
+	return out
+
+
 static func add_roles(entries: Array, overwrite: bool = true) -> bool:
 	if entries.is_empty():
 		return true

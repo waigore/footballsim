@@ -71,7 +71,7 @@ static func _schedule(season: LeagueSeason, competition_id: String, pots: Array,
 	var sized: Array = []
 	for pot in pots:
 		var pool: Array = (pot as Array).duplicate()
-		_shuffle(pool, rng)
+		FixtureCalendar.shuffle(pool, rng)
 		sized.append(pool)
 	var pairs: Array = []
 	var count := 2
@@ -150,14 +150,6 @@ static func _clashes(pairs: Array, i: int, j: int, a: String, b: String) -> bool
 				or (str(row["home"]) == b and str(row["away"]) == a):
 			return true
 	return false
-
-
-static func _shuffle(ids: Array, rng: RandomNumberGenerator) -> void:
-	for i in range(ids.size() - 1, 0, -1):
-		var j := rng.randi_range(0, i)
-		var swap: Variant = ids[i]
-		ids[i] = ids[j]
-		ids[j] = swap
 
 
 static func _seed(season: LeagueSeason, competition_id: String) -> int:

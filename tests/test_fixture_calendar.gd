@@ -81,6 +81,24 @@ func test_generation_is_seeded_and_repeatable() -> void:
 			break
 	assert_true(differ, "the seed does not reach the calendar")
 
+func test_shuffle_is_seeded_and_keeps_every_id() -> void:
+	var start: Array = ["A", "B", "C", "D", "E", "F", "G", "H"]
+	var rng_a := RandomNumberGenerator.new()
+	rng_a.seed = 77
+	var a: Array = start.duplicate()
+	FixtureCalendar.shuffle(a, rng_a)
+	var rng_b := RandomNumberGenerator.new()
+	rng_b.seed = 77
+	var b: Array = start.duplicate()
+	FixtureCalendar.shuffle(b, rng_b)
+	assert_eq(a, b, "one seed produced two shuffles")
+	var seen := {}
+	for id in a:
+		seen[str(id)] = true
+	assert_eq(seen.size(), start.size(), "the shuffle dropped a club")
+	for id in start:
+		assert_true(seen.has(str(id)), "the shuffle lost %s" % str(id))
+
 func test_a_real_calendar_matches_the_snapshot() -> void:
 	var rows := FixtureCalendar.real_rows()
 	assert_eq(rows.size(), 380, "the snapshot calendar lost fixtures")

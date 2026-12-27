@@ -245,3 +245,73 @@ func test_a_complete_bracket_keeps_its_table_and_names_three_winners() -> void:
 	assert_eq(str(LeagueEurope.stage_label("UCL")), "FINAL · COMPLETE",
 		"UCL did not read as a finished final")
 	season.close()
+
+
+func test_the_batched_stage_states_match_the_single_round_reads() -> void:
+	var season = _season("Europe States")
+	for cid in LeagueUefa.IDS:
+		var states := LeagueUefa.stage_states(str(cid))
+		for rid in LeagueUefa.round_ids(str(cid)):
+			var round_id := str(rid)
+			var state: Dictionary = states.get(round_id, {})
+			assert_eq(bool(state.get("has", false)), LeagueUefa.has_stage(str(cid), round_id),
+				"%s %s presence differs from the single read" % [cid, round_id])
+			assert_eq(bool(state.get("complete", false)),
+				LeagueUefa.stage_complete(str(cid), round_id),
+				"%s %s completion differs from the single read" % [cid, round_id])
+		assert_eq(LeagueEurope.stage_of(str(cid)),
+			LeagueEurope.stage_of(str(cid), states), "stage_of ignored the supplied states")
+		assert_eq(LeagueEurope.stage_label(str(cid)),
+			LeagueEurope.stage_label(str(cid), states),
+			"stage_label ignored the supplied states")
+	season.close()
+
+
+func test_the_batched_membership_drops_and_bands_match_their_single_reads() -> void:
+	var season = _season("Europe Batches")
+	var save = season.save
+	PLDatabase.execute(
+		"UPDATE cup_tie SET home_goals = 2, away_goals = 1, winner_club_id = home_club_id "
+		+ "WHERE competition_id = 'UCL' AND round_id = 'Q1' AND tie_index = 0;")
+	var roles := LeagueMembership.members_by_role("UCL")
+	for rid in LeagueUefa.round_ids("UCL"):
+		assert_eq(roles.get(str(rid), []), LeagueMembership.members("UCL", str(rid)),
+			"the batched UCL membership lost the %s row" % str(rid))
+	var indexed := LeagueContinentalDrops.losers_by_round(LeagueUefa.IDS)
+	for cid in LeagueUefa.IDS:
+		for rid in LeagueUefa.round_ids(str(cid)):
+			var got: Array = (indexed.get(str(cid), {}) as Dictionary).get(str(rid), [])
+			assert_eq(got, LeagueContinentalDrops.losers(str(cid), str(rid)),
+				"%s %s losers differ from the batched index" % [cid, str(rid)])
+	var clubs: Array = []
+	for row in PLDatabase.rows(
+			"SELECT DISTINCT club_id FROM league_table WHERE competition_id = 'UCL' "
+			+ "UNION SELECT DISTINCT member_id FROM competition_member "
+			+ "WHERE competition_id = 'UCL' AND member_kind = 'club' ORDER BY 1;"):
+		clubs.append(str(row["club_id"]))
+	var bands := LeagueUefaPots.bands(save, "UCL", save.season_index(), clubs)
+	for i in range(mini(clubs.size(), 4)):
+		var club_id := str(clubs[i])
+		assert_eq(int(bands.get(club_id, -1)),
+			LeagueUefaPots.band(save, "UCL", save.season_index(), clubs, club_id),
+			"%s reads another band than its single lookup" % club_id)
+	var rows := LeagueEuropeEntries.entrants(save, "UCL")
+	assert_gte(rows.size(), 36, "the entrants list lost its rows")
+	for row in rows:
+		var club_id := str((row as Dictionary)["club"])
+		assert_eq(int((row as Dictionary)["band"]),
+			int(bands.get(club_id, LeagueUefaPots.POTS)),
+			"%s entrant band differs from the batch" % club_id)
+	season.close()
+
+
+func test_the_entrant_open_batches_its_queries() -> void:
+	var season = _season("Europe Entrant Queries")
+	var save = season.save
+	PLDatabase.invalidate_caches()
+	PLDatabase.query_count = 0
+	var rows := LeagueEuropeEntries.entrants(save, "UCL")
+	var used := PLDatabase.query_count
+	assert_gte(rows.size(), 36, "the entrants list lost its rows")
+	assert_lte(used, 30, "entrants opened %d queries; the batch should stay small" % used)
+	season.close()
