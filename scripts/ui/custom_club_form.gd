@@ -13,6 +13,7 @@ var rows: Array = []
 var doors: Dictionary = {}
 var sliders: Dictionary = {}
 var scroll := 0.0
+var layout: CustomClubFormLayout = null
 var _content_h := 0.0
 var _hover := ""
 var _holders: Array = []
@@ -37,6 +38,7 @@ var scroll_metrics: Dictionary:
 
 func _init() -> void:
 	name = "Form"
+	layout = CustomClubFormLayout.new(self)
 	clip_contents = true
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	theme = UiTheme.theme()
@@ -82,28 +84,7 @@ func narrow() -> bool:
 
 
 func row_height(row: Dictionary, wide: float) -> float:
-	var kind := str(row.get("kind", ""))
-	if kind == "head":
-		return 30.0
-	if kind == "note":
-		return CustomClubFormParts.note_height(str(row["label"]), wide, theme)
-	if kind == "segments":
-		var count: int = row["options"].size()
-		var lines := ceili(float(count) / float(CustomClubFormRows.per_line_segments(wide)))
-		return CAPTION_H + float(lines) * (ROW_H + GAP) - GAP
-	if kind in ["summary", "actions_row", "filter_row", "column_header", "player_row", "inspector_bar"]:
-		return ROW_H
-	if kind == "info":
-		return CustomClubFormParts.info_height(str(row["value"]), wide, narrow(), LABEL_SHARE, ROW_H, CAPTION_H)
-	if kind == "colour": return (CAPTION_H if narrow() else 0.0) + ColourPickerPanel.row_height(row, narrow())
-	if kind == "date": return CustomClubDatePicker.row_height(row, wide, narrow())
-	var extra: float = 0.0
-	if kind == "slider" and (str(row.get("low_text", "")) != ""
-			or str(row.get("high_text", "")) != ""):
-		extra = CustomClubFormRows.END_H
-	if CustomClubFormRows.LABELLED.has(kind) and narrow():
-		return CAPTION_H + ROW_H + extra
-	return ROW_H + extra
+	return layout.row_height(row, wide)
 
 
 static func per_line_segments(wide: float) -> int:
@@ -111,38 +92,7 @@ static func per_line_segments(wide: float) -> int:
 
 
 func settle() -> void:
-	var wide := size.x
-	var pin_mode := size.y >= PIN_MIN_H and rows.any(func(row): return bool((row as Dictionary).get("pin", false)))
-	var pin_y := 0.0
-	var scroll_y := 0.0
-	var scroll_bottom := 0.0
-	for i in range(rows.size()):
-		var row: Dictionary = rows[i]
-		var holder := _holders[i] as Control
-		var tall := row_height(row, wide)
-		var pin := pin_mode and bool(row.get("pin", false))
-		var target: Node = self if pin else _scroll_clip
-		if holder.get_parent() != target:
-			holder.get_parent().remove_child(holder)
-			target.add_child(holder)
-		holder.z_index = 10 if pin else 0
-		var rest := pin_y if pin else scroll_y
-		if pin:
-			pin_y += tall + GAP
-		else:
-			scroll_y += tall + GAP
-			scroll_bottom = maxf(scroll_bottom, rest + tall)
-		holder.set_meta("rest_y", rest)
-		holder.set_meta("pinned", pin)
-		holder.position = Vector2(0.0, rest)
-		holder.size = Vector2(wide, tall)
-		CustomClubFormRows.lay_row(holder, row, wide, tall, narrow())
-	_pin_h = pin_y if pin_mode else 0.0
-	_scroll_clip.position = Vector2(0.0, _pin_h)
-	_scroll_clip.size = Vector2(wide, maxf(size.y - _pin_h, 1.0))
-	_content_h = _pin_h + scroll_bottom
-	scroll = clampf(scroll, 0.0, max_scroll())
-	_shift()
+	layout.settle()
 
 
 func max_scroll() -> float:
