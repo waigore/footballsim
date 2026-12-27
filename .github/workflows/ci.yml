@@ -658,6 +658,10 @@ jobs:
           add_fail e2e-smoke "$E2E"
 
           body="$(cat <<EOF
+          Operational CI ticket, not a product report. Labels: \`ci-tier2\` + \`todo\`. Skip elucidation.
+
+          **Owner:** fix-tests-agent. Reproduce the failed jobs, restore the trunk gate, open a fix PR, then close this issue as completed after the fix lands.
+
           Trunk CI (push to main) failed on main.
 
           **Run:** ${RUN_URL}
