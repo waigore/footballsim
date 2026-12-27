@@ -36,6 +36,8 @@ const TAP_DOOR := 48.0
 
 const TAB_INSET := 16.0
 
+const TAB_MARGIN := 8.0
+
 const SLIDE := 0.22
 
 const TAP_FLOOR := 44.0
@@ -143,7 +145,7 @@ func tab_rect(vp: Vector2) -> Rect2:
 		if door.size.x > 0.0:
 			return door
 		return Rect2(TAB_INSET, vp.y * 0.5 - TAP_DOOR * 0.5, TAP_DOOR, TAP_DOOR)
-	return Rect2(0.0, vp.y * 0.5 - TAB_H * 0.5, TAB_W, TAB_H)
+	return Rect2(TAB_MARGIN, vp.y * 0.5 - TAB_H * 0.5, TAB_W, TAB_H)
 
 func items() -> Array:
 	var out: Array = []

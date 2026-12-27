@@ -31,6 +31,7 @@ jobs:
         id: gate
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
@@ -102,16 +103,42 @@ jobs:
         if: steps.project.outputs.ready == 'true'
         run: python tools/ci/select_impacted_tests.py --check-complete
 
+      - name: Select full-suite shard
+        if: steps.project.outputs.ready == 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p .gd-tools
+          python tools/ci/select_impacted_tests.py --all-suites \
+            --shard ${{ matrix.shard }}/8 --shard-overhead 60 \
+            > ".gd-tools/shard-suites-${{ matrix.shard }}.txt"
+          echo "Shard ${{ matrix.shard }}/8: $(wc -l < ".gd-tools/shard-suites-${{ matrix.shard }}.txt") suite(s)"
+
       - name: Full suite with coverage (shard)
         if: steps.project.outputs.ready == 'true'
         run: |
           set -euo pipefail
-          gd-tools test --coverage --parallel 4 --timeout 600 \
-            --shard ${{ matrix.shard }}/8 --durations 20 \
-            --junit-xml ".gd-tools/results-${{ matrix.shard }}.xml"
+          mapfile -t SUITES < ".gd-tools/shard-suites-${{ matrix.shard }}.txt"
+          python tools/ci/run_test_shard.py \
+            --label "${{ matrix.shard }}/8" \
+            --watchdog-seconds 1020 \
+            --status-file ".gd-tools/shard-status-${{ matrix.shard }}.json" \
+            --suites "${SUITES[@]}" \
+            -- gd-tools test --coverage --parallel 4 --timeout 600 \
+              --durations 20 \
+              --junit-xml ".gd-tools/results-${{ matrix.shard }}.xml" \
+              "${SUITES[@]}"
+
+      - name: Upload shard status
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tier2-shard-status-${{ matrix.shard }}
+          path: .gd-tools/shard-status-${{ matrix.shard }}.json
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Upload shard coverage
-        if: ${{ always() && steps.project.outputs.ready == 'true' }}
+        if: ${{ success() && steps.project.outputs.ready == 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: tier2-coverage-${{ matrix.shard }}
@@ -125,6 +152,36 @@ jobs:
       - name: Skip complete
         if: steps.project.outputs.ready != 'true'
         run: echo 'tier 2 skipped (no project).'
+
+  tests-shard-report:
+    name: tests-shard-report
+    needs: [check-changed, tests-full]
+    if: ${{ always() && needs.check-changed.outputs.run == 'true' && needs.tests-full.result != 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Download shard status
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          pattern: tier2-shard-status-*
+          path: .gd-tools/shard-statuses
+          merge-multiple: true
+
+      - name: Report shard failures and timeouts
+        run: |
+          python tools/ci/run_test_shard.py --gate \
+            --status-dir .gd-tools/shard-statuses \
+            --shard-count 8 \
+            --shard-result "${{ needs.tests-full.result }}"
 
   # Shards run on separate runners so one slow suite cannot stretch the whole
   # trunk gate; this job merges their coverage and enforces the single 90%

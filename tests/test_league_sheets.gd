@@ -3130,14 +3130,16 @@ func test_the_desktop_drawer_door_keeps_its_edge_sliver() -> void:
 	var panel := LeaguePanel.new()
 	var vp := Vector2(913, 411)
 	var door := panel.tab_rect(vp)
-	assert_almost_eq(door.position.x, 0.0, 0.01, "the desktop door left the sheet edge")
+	assert_almost_eq(door.position.x, LeaguePanel.TAB_MARGIN, 0.01,
+		"the desktop door left its viewport margin")
+	assert_gte(door.position.x, 8.0, "the desktop door touches the viewport edge")
 	assert_almost_eq(door.size.x, 24.0, 0.01, "the desktop door grew into the club rows")
 	assert_almost_eq(door.size.y, 104.0, 0.01, "the desktop door lost its tall strip")
-
-
-	assert_eq(panel.hit(Vector2(6.0, door.get_center().y), vp), "panel",
-		"the desktop door no longer answers the edge")
-	assert_lte(door.end.x, 24.0, "the desktop door now covers the club rows")
+	assert_eq(panel.hit(door.get_center(), vp), "panel",
+		"the desktop door no longer answers its plate")
+	assert_eq(panel.hit(Vector2(2.0, door.get_center().y), vp), "",
+		"a press outside the desktop door opened the panel")
+	assert_lte(door.end.x, 32.0, "the desktop door now covers the club rows")
 
 
 func test_a_touch_full_table_still_pans_to_its_last_column() -> void:
