@@ -126,10 +126,12 @@ static func _split_dividers(view: Dictionary, order: LeagueTableSort, rows: Arra
 	var bands: Variant = rules.get("split_bands", [])
 	if bands is Array and (bands as Array).size() >= 3 and THREE_BANDS.has(rows.size()):
 		return _three_bands(bands, rows.size(), int(rules.get("split_after", 0)))
-	if rows.size() != 12:
-		return []
 	var after := int(rules.get("split_after", 0))
 	var cid := str(view.get("league_tab", ""))
+	if IsraeliSplit.META.has(cid):
+		return israeli_divider(cid, after)
+	if rows.size() != 12:
+		return []
 	if cid == "SSL":
 		var locked := not TwoBandSplit.locked(LeagueSave.current, cid).is_empty()
 		var label := "CHAMPIONSHIP / RELEGATION SPLIT AFTER MD %d" % after
@@ -151,6 +153,19 @@ static func _split_dividers(view: Dictionary, order: LeagueTableSort, rows: Arra
 		label = "FINAL A / FINAL B LOCKED" if locked \
 			else "FINAL A / FINAL B SPLIT AFTER MD %d" % after
 	return [{"after": 6, "height": 18.0, "locked": locked, "label": label}]
+
+
+static func israeli_divider(cid: String, after: int) -> Array:
+	var locked := not IsraeliSplit.locked(LeagueSave.current, cid).is_empty()
+	var upper: String = "CHAMPIONSHIP" if cid == "IPL" else "PROMOTION"
+	var label: String = "%s / RELEGATION SPLIT AFTER MD %d" % [upper, after]
+	if locked and cid == "IPL":
+		label = "CHAMPIONSHIP 1–6 (36 MDs) / RELEGATION 7–14 (33 MDs)"
+	elif locked:
+		label = "PROMOTION 1–8 / RELEGATION 9–16 (37 MDs)"
+	var sizes: Dictionary = IsraeliSplit.SIZES.get(cid, {})
+	return [{"after": int(sizes.get("top", 6)), "height": 18.0, "locked": locked,
+		"label": label}]
 
 
 static func _split_lock(after: int, korea := false) -> Dictionary:
