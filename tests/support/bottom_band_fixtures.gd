@@ -45,6 +45,27 @@ class FakePicker:
 		return "1162 CLUBS · 62 COMPETITIONS"
 
 
+class FakeWikiOverlayBody:
+	var scroll := 0.0
+
+	func rows() -> Array:
+		var out: Array = []
+		for i in range(6):
+			out.append({"k": "section", "text": "SECTION %d" % (i + 1),
+				"rect": Rect2(0.0, float(i) * 160.0, 600.0, 24.0)})
+		return out
+
+
+class FakeWikiOverlayScreen:
+	var vp := Vector2.ZERO
+	var touch := false
+	var page_data := {}
+	var body := FakeWikiOverlayBody.new()
+
+	func design_vp() -> Vector2:
+		return vp
+
+
 static func setup() -> void:
 	_cache_dir = TestScratch.dir("cache_test_bottom_band")
 	_club_dir = TestScratch.dir("clubs_test_bottom_band")
@@ -189,6 +210,10 @@ static func surface_rects(sid: String, vp: Vector2, touch: bool) -> Array:
 			return _main_menu_screen_rects(vp, touch)
 		"wiki_header":
 			return _wiki_rects(vp, touch)
+		"wiki_squad_picker":
+			return _wiki_squad_picker_rects(vp, touch)
+		"wiki_jump":
+			return _wiki_jump_rects(vp, touch)
 		"status_bar":
 			return _status_bar_rects(vp)
 		"custom_club_editor":
@@ -437,6 +462,43 @@ static func _wiki_rects(vp: Vector2, touch: bool) -> Array:
 	for zone in wiki.hints.zones:
 		out.append(_rect("date_hint", zone["rect"] as Rect2))
 	_scratch_drop(root, sv)
+	return out
+
+
+static func _wiki_squad_picker_rects(vp: Vector2, touch: bool) -> Array:
+	var screen := FakeWikiOverlayScreen.new()
+	screen.vp = vp
+	screen.touch = touch
+	var picker := WikiSquadPicker.new()
+	picker.open(screen, WikiSquadColumns.default_state())
+	var built: Dictionary = picker.layout(vp)
+	var out: Array = [_rect("panel", built["panel"] as Rect2),
+		_rect("close", built["close"] as Rect2)]
+	for raw in built["presets"]:
+		var preset: Dictionary = raw
+		out.append(_rect("preset:" + str(preset["name"]), preset["rect"] as Rect2))
+	for raw in built["items"]:
+		var item: Dictionary = raw
+		out.append(_rect(str(item.get("kind", "")) + ":" + str(item.get("id", "")),
+			item["rect"] as Rect2))
+	picker.close()
+	return out
+
+
+static func _wiki_jump_rects(vp: Vector2, touch: bool) -> Array:
+	var screen := FakeWikiOverlayScreen.new()
+	screen.vp = vp
+	screen.touch = touch
+	var jump := WikiJump.new()
+	jump.open(screen)
+	var built: Dictionary = jump.layout(vp)
+	var out: Array = [_rect("panel", built["panel"] as Rect2),
+		_rect("list", built["list"] as Rect2)]
+	for raw in built["items"]:
+		var item: Dictionary = raw
+		out.append(_rect("item:%d" % int(item.get("index", 0)),
+			item["rect"] as Rect2))
+	jump.close()
 	return out
 
 

@@ -18,7 +18,7 @@ static func snapshot_date() -> String:
 	return _snapshot_date
 
 
-static func season_context(season) -> Dictionary:
+static func season_context(season: LeagueSeasonCore) -> Dictionary:
 	if season == null or season.save == null:
 		return {}
 	var save: LeagueSave = season.save
@@ -34,6 +34,6 @@ static func snapshot_context() -> Dictionary:
 		"date": snapshot_date()}
 
 
-static func open_context(season) -> Dictionary:
+static func open_context(season: LeagueSeasonCore) -> Dictionary:
 	var ctx := season_context(season)
 	return ctx if not ctx.is_empty() else snapshot_context()
