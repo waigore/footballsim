@@ -10,7 +10,7 @@ const SEG_MIN := 116.0
 const END_H := 18.0
 const PIN_MIN_H := 360.0
 const TONES := {&"danger": &"danger", &"ok": &"live", &"dim": &"dim", &"text": &"text"}
-const LABELLED := ["text", "cycle", "stepper", "slider", "toggle", "info", "colour"]
+const LABELLED := ["text", "cycle", "stepper", "slider", "toggle", "info", "colour", "nation"]
 
 var rows: Array = []
 var doors: Dictionary = {}
@@ -81,6 +81,8 @@ func show_rows(next: Array) -> void:
 
 
 func _fill(holder: Control, row: Dictionary) -> void:
+	if row.has("lock"):
+		CustomClubLockParts.attach(holder, self, row)
 	var kind := str(row.get("kind", ""))
 	var path := str(row.get("path", ""))
 	if kind == "head":
@@ -178,10 +180,8 @@ func row_height(row: Dictionary, wide: float) -> float:
 		return CustomClubFormParts.info_height(str(row["value"]), wide, narrow(), LABEL_SHARE, ROW_H, CAPTION_H)
 	if kind == "colour": return (CAPTION_H if narrow() else 0.0) + ColourPickerPanel.row_height(row, narrow())
 	if kind == "date": return CustomClubDatePicker.row_height(row, wide, narrow())
-	var extra: float = END_H if kind == "slider" and (str(row.get("low_text", "")) != ""
-		or str(row.get("high_text", "")) != "") else 0.0
-	if LABELLED.has(kind) and narrow():
-		return CAPTION_H + ROW_H + extra
+	var extra: float = END_H if kind == "slider" and (str(row.get("low_text", "")) != "" or str(row.get("high_text", "")) != "") else 0.0
+	if LABELLED.has(kind) and narrow(): return CAPTION_H + ROW_H + extra
 	return ROW_H + extra
 
 
@@ -191,8 +191,7 @@ static func per_line_segments(wide: float) -> int:
 
 func settle() -> void:
 	var wide := size.x
-	var pin_mode := size.y >= PIN_MIN_H \
-		and rows.any(func(row): return bool((row as Dictionary).get("pin", false)))
+	var pin_mode := size.y >= PIN_MIN_H and rows.any(func(row): return bool((row as Dictionary).get("pin", false)))
 	var pin_y := 0.0
 	var scroll_y := 0.0
 	var scroll_bottom := 0.0
@@ -229,8 +228,7 @@ func _lay_row(holder: Control, row: Dictionary, wide: float, tall: float) -> voi
 	var kind := str(row.get("kind", ""))
 	if kind == "summary":
 		var value := holder.get_node("Value") as Label
-		value.text = str(row.get("compact", row.get("value", ""))) if narrow() \
-			else str(row.get("value", ""))
+		value.text = str(row.get("compact", row.get("value", ""))) if narrow() else str(row.get("value", ""))
 	if kind == "date":
 		var picker := holder.get_node("DatePicker") as CustomClubDatePicker
 		if picker != null:
@@ -247,7 +245,7 @@ func _lay_row(holder: Control, row: Dictionary, wide: float, tall: float) -> voi
 		var picker := holder.get_node("ColourPicker") as ColourPickerPanel
 		_place(picker, Vector2(x0, y0), Vector2(maxf(wide - x0, 1.0), tall - y0))
 		picker.settle(maxf(wide - x0, 1.0))
-	CustomClubFormParts.lay_controls(holder, kind, wide, tall, x0, y0, locked)
+	CustomClubLockParts.lay_controls(holder, kind, wide, tall, x0, y0, locked)
 
 
 static func _place(node: Control, at: Vector2, extent: Vector2) -> void:
@@ -257,6 +255,13 @@ static func _place(node: Control, at: Vector2, extent: Vector2) -> void:
 
 func max_scroll() -> float:
 	return maxf(content_height - size.y, 0.0)
+
+
+func trigger_rect(path: String) -> Rect2:
+	var node := doors.get("nation:" + path, null) as Control
+	if node == null or not node.is_visible_in_tree():
+		return Rect2()
+	return node.get_global_rect()
 
 
 func scroll_by(dy: float) -> void:

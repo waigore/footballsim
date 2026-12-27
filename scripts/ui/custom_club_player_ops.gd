@@ -6,6 +6,12 @@ static func reset(draft: CustomClubDraft) -> void:
 	draft.locks = CustomClubPlayerGen.default_locks()
 
 
+static func close(draft: CustomClubDraft) -> void:
+	draft.player = -1
+	draft.show_subs = false
+	reset(draft)
+
+
 static func locked(draft: CustomClubDraft, key: String) -> bool:
 	return bool(draft.locks.get(key, false))
 
