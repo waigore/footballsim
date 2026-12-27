@@ -5,7 +5,7 @@ description: |-
   owner across functional, non-functional (game/sim budgets), UX,
   architectural, and algorithmic/schematic dimensions; flag gaps; confirm
   the pack; then file a container issue plus related sub-issues via
-  file-github-issue (todo+enhancement or question by ambiguity). Wiki
+  file-github-issue (help wanted+enhancement or question by ambiguity). Wiki
   follow-up is the default expectation for new features (still confirm).
   Always consider formal verification; offer it when rules, constraints, or
   sim invariants are in play (confirm before adding); N/A for pure UI/UX.
@@ -49,7 +49,8 @@ Ambiguous design proposals awaiting accept → may file `question` (then
 | [`../_shared/formal-verification.md`](../_shared/formal-verification.md) | Formal verification gate + body shape |
 
 **Not this skill:** bugs → file-github-issue. Wiki-only ambiguity hunt →
-elucidate-design. Implementing `todo` → resolve-issue.
+elucidate-design. Elucidating a filed `help wanted` → elucidate-design.
+Implementing an elucidated `todo` → resolve-issue.
 
 ## Route: this vs file-github-issue
 
@@ -84,11 +85,12 @@ Gaps or inconsistencies → flag and clarify with the owner before filing.
 
 | Ambiguity | Labels |
 |-----------|--------|
-| Low — ready to implement | `todo` + `enhancement` (file-github-issue) |
+| Confirmed pack | `help wanted` + `enhancement` (file-github-issue) |
 | High — design still open | `question` only (clarify later) |
 
-Same label set on container and its subs unless a sub is clearly wiki-design-only
-(`question`) while others are ready (`todo`+`enhancement`)—prefer one mode for
+Confirmed packs wait for an elucidate pass before `todo`. Same label set on
+container and its subs unless a sub is clearly wiki-design-only (`question`)
+while others are confirmed (`help wanted`+`enhancement`)—prefer one mode for
 the whole set when practical.
 
 Ensure labels exist (same `gh label create` pattern as file-github-issue /
