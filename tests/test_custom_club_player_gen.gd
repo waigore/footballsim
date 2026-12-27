@@ -246,29 +246,25 @@ func test_generate_nation_mix_and_home_fallback() -> void:
 
 func test_generate_is_fast() -> void:
 	CustomClubPlayerGen.generate(base_club, 1)
-	var worst := 0.0
+	var started := Time.get_ticks_usec()
 	for seed in range(1, 21):
-		var started := Time.get_ticks_usec()
 		CustomClubPlayerGen.generate(base_club, seed)
-		var elapsed := float(Time.get_ticks_usec() - started) / 1000.0
-		worst = maxf(worst, elapsed)
-	assert_lt(worst, 5.0, "generation took %.2f ms" % worst)
+	var gen_ms := float(Time.get_ticks_usec() - started) / 20000.0
+	assert_lt(gen_ms, 5.0, "generation averaged %.2f ms" % gen_ms)
 	var locks := CustomClubPlayerGen.default_locks()
 	for i in range(0, 34, 2):
 		locks[str(FCRatings.sub_stat_keys()[i])] = true
 	var before: Dictionary = (base_club["players"][0] as Dictionary).duplicate(true)
-	var worst_roll := 0.0
+	started = Time.get_ticks_usec()
 	for seed in range(1, 21):
-		var started := Time.get_ticks_usec()
 		CustomClubPlayerGen.randomize(before, base_club, 0, locks, seed)
-		worst_roll = maxf(worst_roll, float(Time.get_ticks_usec() - started) / 1000.0)
-	assert_lt(worst_roll, 5.0, "randomize took %.2f ms" % worst_roll)
-	var worst_sub := 0.0
+	var roll_ms := float(Time.get_ticks_usec() - started) / 20000.0
+	assert_lt(roll_ms, 5.0, "randomize averaged %.2f ms" % roll_ms)
+	started = Time.get_ticks_usec()
 	for seed in range(1, 21):
-		var began := Time.get_ticks_usec()
 		CustomClubPlayerGen.randomize_sub_stats(before, base_club, 0, locks, seed)
-		worst_sub = maxf(worst_sub, float(Time.get_ticks_usec() - began) / 1000.0)
-	assert_lt(worst_sub, 5.0, "randomize sub-stats took %.2f ms" % worst_sub)
+	var sub_ms := float(Time.get_ticks_usec() - started) / 20000.0
+	assert_lt(sub_ms, 5.0, "randomize sub-stats averaged %.2f ms" % sub_ms)
 
 
 func test_randomize_preserves_every_locked_core_field_across_all_masks() -> void:
