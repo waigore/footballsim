@@ -74,7 +74,7 @@ func _place_header(vp: Vector2, head: Dictionary, finger: bool) -> void:
 
 
 func _place_chips(vp: Vector2) -> void:
-	var rows: Array = LeagueChromePicker.competition_rows()
+	var rows: Array = LeagueCompetitionLabels.competition_rows()
 	var count: int = rows.size()
 	while view._chips.size() < count:
 		var chip: PickerDoor = view._door("chip:%d" % view._chips.size())
@@ -97,7 +97,7 @@ func _place_chips(vp: Vector2) -> void:
 		chip.name = "Chip_" + str(row["id"])
 		chip.position = r.position
 		chip.size = r.size
-		chip.setup(LeagueChromePicker.competition_chip_label(row, r.size.x),
+		chip.setup(LeagueCompetitionLabels.competition_chip_label(row, r.size.x),
 			PickerDoor.SELECTED if selected else PickerDoor.PLAIN, 10)
 
 
