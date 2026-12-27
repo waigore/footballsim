@@ -52,6 +52,10 @@ func settle(viewport: Vector2 = Vector2.ZERO) -> void:
 	var top := rail_y + ROW_H + 12.0; var bottom := foot_y - 12.0
 	view.strip_h = view._strip_height(vp.x - 2.0 * EDGE)
 	_lay_content(vp, top, bottom)
+	var nation_form: CustomClubForm = view.form
+	if view._is_squad_step() and view.draft.player >= 0 and view.inspector_form.visible:
+		nation_form = view.inspector_form
+	view.nation_picker.settle(view.draft, nation_form, vp, view.touch)
 
 
 func _lay_content(vp: Vector2, top: float, bottom: float) -> void:

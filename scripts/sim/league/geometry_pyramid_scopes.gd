@@ -24,7 +24,8 @@ static func balance_breaches(active_leagues: Array) -> Array:
 		if DutchNacompetitie.format(lower) or FrenchLigue2Ladder.format(lower) \
 				or PortugalPlayoff.format(lower) or BelgiumPlayoff.format(lower) \
 				or LeagueLadderPlayoff.format(lower) or CzechBarrage.format(lower) \
-				or KoreaPlayoff.format(lower) or ScottishLowerPlayoff.format(lower):
+				or KoreaPlayoff.format(lower) or ScottishLowerPlayoff.format(lower) \
+				or SwissBarrage.format(lower):
 			found.append_array(conditional_balance(top, bottom, lower, down))
 			continue
 		var up := (int(lower.get("promotion_places", 0)) + 1) \
@@ -262,4 +263,4 @@ static func _final_table(competition_id: String) -> Array:
 
 
 static func _is_filial(club_id: String) -> bool:
-	return str(PLRepository.shared().club(club_id).get("reserve_of", "")) != ""
+	return PLRepository.shared().club_reserve_of(club_id) != ""

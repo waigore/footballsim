@@ -1,12 +1,12 @@
 class_name CustomClubForm
 extends Control
 
-const ROW_H := CustomClubFormLayout.ROW_H
-const LABEL_SHARE := CustomClubFormLayout.LABEL_SHARE
-const CAPTION_H := CustomClubFormLayout.CAPTION_H
-const NARROW := CustomClubFormLayout.NARROW
-const LABELLED := CustomClubFormLayout.LABELLED
-const TONES := {&"danger": &"danger", &"ok": &"live", &"dim": &"dim", &"text": &"text"}
+const ROW_H := CustomClubFormRows.ROW_H
+const GAP := CustomClubFormRows.GAP
+const LABEL_SHARE := CustomClubFormRows.LABEL_SHARE
+const NARROW := 420.0
+const CAPTION_H := CustomClubFormRows.CAPTION_H
+const PIN_MIN_H := 360.0
 
 var rows: Array = []
 var doors: Dictionary = {}
@@ -74,86 +74,8 @@ func show_rows(next: Array) -> void:
 		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_scroll_clip.add_child(holder)
 		_holders.append(holder)
-		_fill(holder, rows[i] as Dictionary)
+		CustomClubFormRows.fill(holder, self, doors, sliders, rows[i] as Dictionary)
 	settle()
-
-
-func _fill(holder: Control, row: Dictionary) -> void:
-	var kind := str(row.get("kind", ""))
-	var path := str(row.get("path", ""))
-	if kind == "head":
-		CustomClubFormParts.caption(holder, "Head", str(row["label"]), &"gold", 15)
-		return
-	if kind == "note":
-		var line := CustomClubFormParts.caption(holder, "Note", "",
-			TONES.get(row.get("tone"), &"dim"), 12)
-		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		line.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
-		line.clip_text = false
-		line.set_meta("wrap_text", str(row["label"]))
-		line.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-		return
-	if CustomClubFormParts.fill_special(holder, self, row):
-		return
-	if LABELLED.has(kind) or kind == "segments":
-		CustomClubFormParts.caption(holder, "Label", str(row.get("label", "")), &"soft", 13)
-	if kind == "text":
-		CustomClubFormParts.field(holder, doors, row, "edit:" + path)
-	elif kind == "cycle" or kind == "stepper":
-		var verbs: Array = ["prev", "next"] if kind == "cycle" else ["dec", "inc"]
-		CustomClubFormParts.nudge(holder, doors, "Less", "‹" if kind == "cycle" else "−",
-			"%s:%s" % [verbs[0], path])
-		var tap: String = "edit:" + path if bool(row.get("editable", false)) else \
-			("%s:%s" % [verbs[1], path] if kind == "cycle" else "")
-		CustomClubFormParts.field(holder, doors, row, tap)
-		CustomClubFormParts.nudge(holder, doors, "More", "›" if kind == "cycle" else "+",
-			"%s:%s" % [verbs[1], path])
-	elif kind == "slider":
-		var bar := VolumeSlider.new()
-		bar.name = "Bar"
-		bar.set_value(float(row["unit"]))
-		holder.add_child(bar)
-		sliders[path] = bar
-		CustomClubFormParts.caption(holder, "Value", str(row["value"]), &"text", 13)
-		CustomClubFormParts.slider_ends(holder, row)
-	elif kind == "toggle":
-		var switch := SwitchButton.new()
-		switch.name = "Switch"
-		switch.set_on(bool(row["on"]))
-		holder.add_child(switch)
-		doors[str(row["id"])] = switch
-	elif kind == "info":
-		var info_line := CustomClubFormParts.caption(holder, "Value", "", &"text", 13)
-		info_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		info_line.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
-		info_line.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-		info_line.set_meta("wrap_text", str(row["value"]))
-	elif kind == "segments":
-		for i in range(row["options"].size()):
-			var spec: Dictionary = row["options"][i]
-			var seg := SegmentButton.new()
-			seg.name = "Seg%d" % i
-			seg.setup(str(spec["label"]), bool(spec["chosen"]))
-			holder.add_child(seg)
-			doors[str(spec["id"])] = seg
-	elif kind == "player":
-		var pick := SegmentButton.new()
-		pick.name = "Pick"
-		pick.setup(str(row["label"]), bool(row["chosen"]))
-		pick.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		holder.add_child(pick)
-		doors[str(row["id"])] = pick
-	elif kind == "action":
-		var door := DoorButton.new()
-		door.name = "Action"
-		door.setup(str(row["label"]), DoorButton.DANGER if bool(row.get("danger", false)) \
-			else DoorButton.PLAIN)
-		door.add_theme_font_size_override("font_size", 13)
-		if bool(row.get("disabled", false)):
-			door.disabled = true
-			door.modulate.a = 0.45
-		holder.add_child(door)
-		doors[str(row["id"])] = door
 
 
 func narrow() -> bool:
@@ -164,12 +86,23 @@ func row_height(row: Dictionary, wide: float) -> float:
 	return layout.row_height(row, wide)
 
 
+static func per_line_segments(wide: float) -> int:
+	return CustomClubFormRows.per_line_segments(wide)
+
+
 func settle() -> void:
 	layout.settle()
 
 
 func max_scroll() -> float:
 	return maxf(content_height - size.y, 0.0)
+
+
+func trigger_rect(path: String) -> Rect2:
+	var node := doors.get("nation:" + path, null) as Control
+	if node == null or not node.is_visible_in_tree():
+		return Rect2()
+	return node.get_global_rect()
 
 
 func scroll_by(dy: float) -> void:

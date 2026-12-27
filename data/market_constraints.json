@@ -409,6 +409,15 @@
       "scope": "eligibility"
     },
     {
+      "id": "C-ELIG-23",
+      "text": "Allsvenskan, Superettan and Svenska Cupen league clubs obey the SvFF matchday homegrown rule: at least half of the named matchday squad (starting eleven plus bench), a strict majority when the squad is odd, is Swedish association-trained or club-trained, and at most nine named players are non-homegrown; the rule gives way by the smallest amount needed only when keeping it would leave fewer than seven fit players; stub clubs and other competitions carry no rule.",
+      "tiers": [
+        "A",
+        "B"
+      ],
+      "scope": "eligibility"
+    },
+    {
       "id": "C-REG-01",
       "text": "For every signed deal: active contract club = to_club_id = player.club_id, and a registration row exists in the buyer's domestic competition.",
       "tiers": [

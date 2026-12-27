@@ -68,6 +68,12 @@ func refresh() -> void:
 
 
 func _sync_keyboard() -> void:
+	if draft.nation_open != "":
+		if shell.touch:
+			SoftKeyboard.show_field(draft.nation_query, SoftKeyboard.frame_of(wizard.nation_picker.band_rect(), float(shell.ui_scale)), CustomClubDraft.MAX_TEXT)
+		else:
+			SoftKeyboard.hide()
+		return
 	if draft.focus == "" and draft.date_year_focus and shell.touch:
 		var panel: Control = wizard.form.doors.get("date:year_focus", null)
 		var at: Rect2 = panel.get_global_rect() if panel != null else Rect2()
@@ -89,15 +95,14 @@ func _sync_keyboard() -> void:
 	if door == null:
 		door = wizard.form.doors.get("edit:" + draft.focus, null)
 	var rect: Rect2 = door.get_global_rect() if door != null else Rect2()
-	SoftKeyboard.show_field(draft.text_of(draft.focus), SoftKeyboard.frame_of(rect,
-		float(shell.ui_scale)), CustomClubDraft.MAX_TEXT)
+	SoftKeyboard.show_field(draft.text_of(draft.focus), SoftKeyboard.frame_of(rect, float(shell.ui_scale)), CustomClubDraft.MAX_TEXT)
 
 
 func press(id: String) -> bool:
 	if id == "back":
 		leave()
 		return true
-	if id == "save" or id == "save_foot":
+	if id == "save":
 		return save()
 	if not _move(id) and not _apply(id):
 		return false
@@ -120,8 +125,8 @@ func _move(id: String) -> bool:
 	if draft.step != was:
 		draft.save_error = ""
 		_error_fp = ""
-	wizard.form.scroll = 0.0
-	wizard.inspector_form.scroll = 0.0
+		wizard.form.scroll = 0.0
+		wizard.inspector_form.scroll = 0.0
 	return true
 
 
@@ -142,10 +147,12 @@ func _write() -> Dictionary:
 
 func save() -> bool:
 	if draft.date_open:
-		CustomClubDatePicker.commit_year(draft)
-		CustomClubDatePicker.close(draft)
+		CustomClubDatePickerActions.commit_year(draft)
+		CustomClubDatePickerActions.close(draft)
 	ColourPickerPanel.close(draft)
 	draft.focus = ""
+	draft.nation_open = ""
+	draft.nation_query = ""
 	if not bool(draft.check()["ok"]):
 		return false
 	var wrote := _write()
@@ -168,10 +175,12 @@ func save() -> bool:
 
 func leave() -> void:
 	if draft.date_open:
-		CustomClubDatePicker.commit_year(draft)
-		CustomClubDatePicker.close(draft)
+		CustomClubDatePickerActions.commit_year(draft)
+		CustomClubDatePickerActions.close(draft)
 	ColourPickerPanel.close(draft)
 	draft.focus = ""
+	draft.nation_open = ""
+	draft.nation_query = ""
 	SoftKeyboard.hide()
 	if draft.dirty():
 		shelf().ask_discard()
@@ -194,10 +203,12 @@ func resume() -> void:
 
 
 func key(event: InputEventKey) -> bool:
+	if draft.nation_open != "":
+		return wizard.nation_picker.key(self, event)
 	if draft.focus != "":
 		return _type(event)
 	if draft.date_year_focus:
-		CustomClubDatePicker.year_key(draft, event)
+		CustomClubDatePickerActions.year_key(draft, event)
 		refresh()
 		return true
 	if draft.colour_hex_path != "":
@@ -211,8 +222,7 @@ func key(event: InputEventKey) -> bool:
 	var code := event.keycode
 	if code == KEY_ESCAPE:
 		if wizard._is_squad_step() and draft.player >= 0:
-			draft.player = -1
-			draft.show_subs = false
+			CustomClubPlayerOps.close(draft)
 			refresh()
 			return true
 		leave()
@@ -238,11 +248,11 @@ func _key_form() -> CustomClubForm:
 func _date_key(event: InputEventKey) -> bool:
 	var code := event.keycode
 	if code == KEY_ESCAPE or code == KEY_ENTER or code == KEY_KP_ENTER:
-		CustomClubDatePicker.close(draft)
+		CustomClubDatePickerActions.close(draft)
 		refresh()
 		return true
 	if code == KEY_LEFT or code == KEY_RIGHT:
-		CustomClubDatePicker.step_day(draft, 1 if code == KEY_RIGHT else -1)
+		CustomClubDatePickerActions.step_day(draft, 1 if code == KEY_RIGHT else -1)
 		refresh()
 		return true
 	if code == KEY_DOWN or code == KEY_PAGEDOWN:
@@ -297,6 +307,8 @@ func _type(event: InputEventKey) -> bool:
 
 
 func handle(event: InputEvent, p: Vector2) -> bool:
+	if draft.nation_open != "":
+		return wizard.nation_picker.handle(self, event, p)
 	if event is InputEventMouseButton:
 		return _button(event as InputEventMouseButton, p)
 	if event is InputEventPanGesture:

@@ -612,6 +612,11 @@
       "cited_by": []
     },
     {
+      "id": "C-ELIG-23",
+      "owner": "market",
+      "cited_by": []
+    },
+    {
       "id": "C-FFP-01",
       "owner": "market",
       "cited_by": []
@@ -860,7 +865,17 @@
       "cited_by": []
     },
     {
+      "id": "C-GEOM-28",
+      "owner": "season-geometry",
+      "cited_by": []
+    },
+    {
       "id": "C-GEOM-30",
+      "owner": "season-geometry",
+      "cited_by": []
+    },
+    {
+      "id": "C-GEOM-31",
       "owner": "season-geometry",
       "cited_by": []
     },
@@ -1734,6 +1749,11 @@
     },
     {
       "id": "C-SETUP-14",
+      "owner": "league-setup",
+      "cited_by": []
+    },
+    {
+      "id": "C-SETUP-15",
       "owner": "league-setup",
       "cited_by": []
     },

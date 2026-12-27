@@ -13,6 +13,7 @@ var touch := false
 var rail_scroll := 0.0
 var form: CustomClubForm = null
 var inspector_form: CustomClubForm = null
+var nation_picker: NationPicker = null
 var rail: Array = []
 var layout: CustomClubWizardLayout = null
 
@@ -61,6 +62,10 @@ func _init() -> void:
 	inspector_form.name = "Inspector"
 	inspector_form.visible = false
 	add_child(inspector_form)
+	nation_picker = NationPicker.new()
+	nation_picker.name = "NationPicker"
+	nation_picker.z_index = 40
+	add_child(nation_picker)
 	visible = false
 
 
@@ -126,9 +131,12 @@ func refresh(viewport: Vector2 = Vector2.ZERO) -> void:
 	_save.disabled = count > 0
 	_save.modulate.a = 1.0 if count == 0 else 0.45
 	_prev.disabled = draft.step == 0
-	_next.setup(save_text if last else "NEXT STEP  ›")
-	_next.disabled = count > 0 if last else false
-	_next.modulate.a = (1.0 if count == 0 else 0.45) if last else 1.0
+	_next.visible = not last
+	_next.disabled = last
+	if last:
+		_next.set_hover(false)
+		if _hover == "next":
+			_hover = ""
 	for i in range(rail.size()):
 		var issues: int = draft.errors_for(i).size() if i < rail.size() - 1 else 0
 		(rail[i] as SegmentButton).setup("%d %s%s" % [i + 1, names[i],
@@ -195,10 +203,11 @@ func _paint_pane() -> void:
 func button_at(p: Vector2) -> String:
 	if _closed:
 		return ""
-	for pair in [[_back, "back"], [_save, "save"], [_prev, "prev"],
-			[_next, "save_foot" if _next.text == save_text else "next"]]:
+	if draft != null and draft.nation_open != "":
+		return nation_picker.hit(p)
+	for pair in [[_back, "back"], [_save, "save"], [_prev, "prev"], [_next, "next"]]:
 		var door := pair[0] as DoorButton
-		if not door.disabled and door.get_global_rect().has_point(p):
+		if door.visible and not door.disabled and door.get_global_rect().has_point(p):
 			return str(pair[1])
 	if _rail_box.get_global_rect().has_point(p):
 		for i in range(rail.size()):
@@ -216,20 +225,24 @@ func button_at(p: Vector2) -> String:
 
 func all_doors() -> Array:
 	var out: Array = []
-	for pair in [[_back, "back"], [_save, "save"], [_prev, "prev"],
-			[_next, "save_foot" if _next.text == save_text else "next"]]:
-		if not (pair[0] as DoorButton).disabled:
-			out.append({"id": str(pair[1]), "node": pair[0]})
+	for pair in [[_back, "back"], [_save, "save"], [_prev, "prev"], [_next, "next"]]:
+		var door := pair[0] as DoorButton
+		if door.visible and not door.disabled:
+			out.append({"id": str(pair[1]), "node": door})
 	for i in range(rail.size()):
 		if _rail_box.get_global_rect().encloses((rail[i] as Control).get_global_rect()):
 			out.append({"id": "step:%d" % i, "node": rail[i]})
 	for target in [form, inspector_form]:
 		if target != null and target.visible:
 			out.append_array(target.visible_doors())
+	if draft != null and draft.nation_open != "":
+		out.append_array(nation_picker.doors())
 	return out
 
 
 func set_mouse(p: Vector2) -> void:
+	if draft != null and draft.nation_open != "":
+		return
 	var next := button_at(p)
 	if next == _hover:
 		return
@@ -237,7 +250,7 @@ func set_mouse(p: Vector2) -> void:
 	_back.set_hover(next == "back")
 	_save.set_hover(next == "save")
 	_prev.set_hover(next == "prev")
-	_next.set_hover(next == "next" or next == "save_foot")
+	_next.set_hover(_next.visible and next == "next")
 	for i in range(rail.size()):
 		(rail[i] as SegmentButton).set_hover(next == "step:%d" % i)
 	if form.visible:

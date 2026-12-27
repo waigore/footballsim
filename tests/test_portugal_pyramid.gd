@@ -357,6 +357,9 @@ func test_the_b_teams_module_reads_filials_and_seniors() -> void:
 			break
 	assert_true(filial != "", "the seed ships no Liga Portugal 2 reserve side")
 	assert_true(PortugalBTeams.senior_of(filial) != "", "the reserve has no senior")
+	assert_false(PortugalPlayoff._eligible(filial), "PortugalPlayoff listed a filial")
+	assert_true(PortugalPlayoff._eligible(str(TeamData.team_ids("LP1")[0])),
+		"PortugalPlayoff dropped a senior")
 	assert_eq(PortugalBTeams.tier_of(filial), "LP2", "the reserve is not in Liga Portugal 2")
 	assert_false(PortugalBTeams.dropped(current.save, filial), "a fresh reserve reads dropped")
 	assert_eq(PortugalBTeams.reason(current.save, filial), "", "a fresh reserve carries a reason")
