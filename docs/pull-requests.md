@@ -54,7 +54,7 @@ Upload CI `ux-vlm-shots` to wiki. [Rubrics](https://github.com/waigore/footballs
 
 **Tier 2** ([ci-tier2](../.github/workflows/tier2.yml)): **8h** — full + 90% + live UX VLM. Sticky `ci-tier2`+`todo` → fix-tests.
 
-Budgets ([testing.md](testing.md)): tests ≤8 min; smoke ≤4 min; `ux-vlm` ≤12 min. Squash; delete branches.
+Budgets ([testing.md](testing.md)): tests ≤8 min; smoke ≤4 min; `ux-vlm` ≤12 min. Squash; [daily prune](../.github/workflows/prune-remote-branches.yml) drops merged leftovers and idle heads.
 
 ### Respecting checks
 

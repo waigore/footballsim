@@ -33,6 +33,8 @@ var frozen := false
 
 var scroll_locked := false
 
+var _band_reserve := 0.0
+
 
 var content: Array = []
 var pinned: Array = []
@@ -51,7 +53,7 @@ var scroll_metrics: Dictionary:
 			"name": "LeagueBody",
 			"axes": {
 				"v": {"raw": _raw_height, "view": size.y, "extent": content_height,
-					"max": max_scroll()},
+					"max": max_scroll(), "reserve": _band_reserve},
 				"h": {"raw": _raw_width, "view": size.x, "extent": content_width,
 					"max": max_hscroll()},
 			},
@@ -114,7 +116,13 @@ func set_sheet(items: Array, vp: Vector2, reset: bool, bar: float = -1.0) -> Arr
 	if bar >= 0.0:
 		bottom_bar = bar
 	position = Vector2(0.0, TOP)
-	size = Vector2(vp.x, maxf(vp.y - TOP - bottom_bar, 1.0))
+	if bottom_bar > 0.0:
+		var floor_y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
+		size = Vector2(vp.x, maxf(floor_y - TOP - bottom_bar, 1.0))
+		_band_reserve = 0.0
+	else:
+		size = Vector2(vp.x, maxf(vp.y - TOP, 1.0))
+		_band_reserve = ChromeRhythm.band_reserve(vp)
 
 
 	content = []
@@ -138,7 +146,7 @@ func set_sheet(items: Array, vp: Vector2, reset: bool, bar: float = -1.0) -> Arr
 	var raw := bottom - TOP
 	_raw_height = raw
 	_raw_width = right
-	content_height = ChromeRhythm.scroll_extent(raw, size.y)
+	content_height = ChromeRhythm.scroll_extent(raw, size.y, _band_reserve)
 	content_width = ChromeRhythm.scroll_extent(right, size.x)
 	scroll_to(scroll)
 	hscroll_to(hscroll)
@@ -207,4 +215,4 @@ func more_below() -> bool:
 func layout_cue() -> void:
 	if _cue == null:
 		return
-	_cue.paint(more_below(), size)
+	_cue.paint(more_below(), Vector2(size.x, maxf(size.y - _band_reserve, 0.0)))

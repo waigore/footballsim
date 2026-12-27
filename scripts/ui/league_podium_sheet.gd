@@ -36,16 +36,18 @@ func layout(vp: Vector2, view: Dictionary) -> Array:
 			"rect": Rect2(rect.position + Vector2(0.0, HEADER), rect.size)})
 	items.append_array(EntityLabel.club_doors(zones))
 	items.append(LeagueExtra.back_item(touch))
+	var floor_y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
+	var bar_top := floor_y - BAR_H + 6.0
 	items.append({"id": "table", "kind": "button", "label": "TABLE", "primary": false, "pinned": true,
-		"rect": Rect2(24.0, vp.y - BAR_H + 6.0, 104.0, BAR_H - 14.0)})
+		"rect": Rect2(24.0, bar_top, 104.0, BAR_H - 14.0)})
 	items.append({"id": "menu", "kind": "button", "label": "MAIN MENU", "primary": false, "pinned": true,
-		"rect": Rect2(24.0 + 116.0, vp.y - BAR_H + 6.0, 148.0, BAR_H - 14.0)})
+		"rect": Rect2(24.0 + 116.0, bar_top, 148.0, BAR_H - 14.0)})
 	var new_x := 24.0 + 116.0 + 148.0 + 12.0
 	if vp.x - 24.0 - 160.0 > new_x:
 		new_x = vp.x - 24.0 - 160.0
 	items.append({"id": "season:new", "kind": "button", "label": "NEW SEASON", "primary": true,
 		"pinned": true,
-		"rect": Rect2(new_x, vp.y - BAR_H + 6.0, 160.0, BAR_H - 14.0)})
+		"rect": Rect2(new_x, bar_top, 160.0, BAR_H - 14.0)})
 	return items
 
 

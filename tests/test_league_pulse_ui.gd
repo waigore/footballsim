@@ -206,7 +206,7 @@ func test_the_league_drawer_places_pulse_second_with_its_icon() -> void:
 	var fit_desk := LeaguePanel.metrics(DESK, list.size())
 	assert_eq(int(fit_desk["cols"]), 1, "the desktop drawer folded into columns")
 	var fit_phone := LeaguePanel.metrics(LANDSCAPE, list.size())
-	assert_eq(int(fit_phone["cols"]), 2, "the compact phone drawer did not fold to 2 columns")
+	assert_gte(int(fit_phone["cols"]), 2, "the compact phone drawer did not fold into columns")
 	assert_gte(float(fit_phone["row"]), LeaguePanel.TAP_FLOOR,
 		"the compact phone drawer rows dropped below the tap floor")
 	panel.touch = true

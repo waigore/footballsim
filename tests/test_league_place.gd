@@ -11,6 +11,7 @@ var SAVE_DIR := TestScratch.dir("saves_league_place")
 var CACHE_DIR := TestScratch.dir("cache_league_place")
 var folder := ""
 var empty_folder := ""
+var comps_folder := ""
 var club_a: Dictionary = {}
 var club_b: Dictionary = {}
 var screens: Array = []
@@ -22,7 +23,9 @@ func before_all() -> void:
 	TestScratch.clear(SAVE_DIR)
 	folder = TestScratch.new_dir("league_place_clubs")
 	empty_folder = TestScratch.new_dir("league_place_none")
+	comps_folder = TestScratch.new_dir("league_place_comps")
 	CustomClubStore.dir = folder
+	CustomCompetitionStore.dir = comps_folder
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
 	club_a = CustomClubStore.write(JSON.parse_string(
@@ -42,8 +45,10 @@ func after_all() -> void:
 	LeagueSeason.active = null
 	LeagueSaveBoot.close()
 	CustomClubStore.dir = CustomClubStore.DEFAULT_DIR
+	CustomCompetitionStore.dir = CustomCompetitionStore.DEFAULT_DIR
 	TestScratch.release(folder)
 	TestScratch.release(empty_folder)
+	TestScratch.release(comps_folder)
 	TestScratch.clear(SAVE_DIR)
 	TestScratch.save_dir = ""
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
@@ -281,6 +286,89 @@ func test_placement_finance_overrides_expand_validate_reset_and_scope() -> void:
 	LeagueDoors.key(screen, KEY_ESCAPE)
 	LeagueBusy.run_to_end(screen)
 	assert_eq(screen.mode, screen.MODE_WIZARD, "the second Esc did not leave placement")
+
+
+func test_custom_league_slot_defaults_use_its_participant_count() -> void:
+	var doc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(
+		"res://data/custom_competition_example.json"))
+	assert_true(bool(CustomCompetitionStore.write(doc).get("ok", false)),
+		"the custom competition did not write")
+	var ref := CustomCompetitionSchema.ref_for(str(doc["id"]))
+	var screen: Control = _wizard()
+	screen.state.wizard["custom_selected"] = [str(doc["id"])]
+	screen.state.wizard["competitions"] = LeagueWizardCustom.competitions_for(
+		screen.state.wizard, screen.state.wizard["floors"])
+	assert_true(LeaguePlaceDoors.divert(screen), "the custom league slots were not listed")
+	var slot := "SCO-STE1"
+	assert_true(_ids(screen.current_view()["leagues"]).has(ref), "the custom league chip is missing")
+	var a := str(club_a["id"])
+	screen.click("place:pick:" + a)
+	screen.click("place:swap:" + slot)
+	screen.click("place:fin:" + slot)
+	var swap: Dictionary = (screen.current_view()["swaps"] as Array)[0]
+	assert_eq(str(swap["competition_id"]), ref)
+	assert_eq(int(swap["clubs"]), 6, "the custom league fell back to one club")
+	var stature := str(club_a.get("stature", CustomClubStature.DEFAULT_STATURE))
+	var stadium: Dictionary = club_a.get("stadium", {}) if club_a.get("stadium") is Dictionary \
+		else {}
+	var seats := int(stadium.get("capacity", CustomClubStature.capacity(stature)))
+	var expected := CustomClubStature.computed(stature, seats, ref, 6)
+	var defaults: Dictionary = swap["defaults"]
+	assert_eq(str(defaults["reputation"]), str(int(expected["reputation"])))
+	assert_eq(str(defaults["cash"]), LeaguePlaceView.money(int(expected["cash"])))
+	assert_eq(str(defaults["revenue_base"]), LeaguePlaceView.money(int(expected["revenue_base"])))
+	assert_eq(str(defaults["wage_budget"]), LeaguePlaceView.money(int(expected["wage_budget"])))
+	var labels := _labels(screen.buttons)
+	assert_true(labels.contains("FINANCES IN BDL (6 CLUBS)"), labels)
+	assert_false(labels.contains("FINANCES IN custom:"), "the finance heading kept the raw id")
+	for key in CustomClubSchema.FINANCE_KEYS:
+		var label := "%s · Default: %s" % [str(LeaguePlaceSheet.FINANCE_LABELS[key]),
+			str(defaults[key])]
+		assert_true(labels.contains(label), "the persistent field label is missing: " + label)
+	screen.click("place:ov:%s:reputation" % slot)
+	screen.click("place:ov:%s:reputation" % slot)
+	LeaguePlaceDoors.type(screen, 0, "9")
+	labels = _labels(screen.buttons)
+	assert_true(labels.contains("Reputation (1-99) · Default: %s" % str(defaults["reputation"])),
+		"typing hid the field name and default: " + labels)
+
+
+func test_phone_override_field_opens_and_closes_the_soft_keyboard() -> void:
+	var screen: Control = _wizard()
+	screen.touch = true
+	assert_true(LeaguePlaceDoors.divert(screen))
+	var a := str(club_a["id"])
+	screen.click("place:pick:" + a)
+	screen.click("place:swap:" + SLOT)
+	screen.click("place:fin:" + SLOT)
+	var shown: Array = []
+	var hidden := {"n": 0}
+	SoftKeyboard.on_show = func(text: String, frame: Rect2, max_length: int) -> void:
+		shown.append([text, frame, max_length])
+	SoftKeyboard.on_hide = func() -> void:
+		hidden["n"] = int(hidden["n"]) + 1
+	SoftKeyboard.on_shown = func() -> bool:
+		return true
+	screen.click("place:ov:%s:cash" % SLOT)
+	assert_eq(shown.size(), 1, "tapping the override field did not open the soft keyboard")
+	assert_eq(str((shown[0] as Array)[0]), "")
+	assert_eq(int((shown[0] as Array)[2]), 13, "the override keyboard has the wrong limit")
+	assert_gte(((shown[0] as Array)[1] as Rect2).size.y, 1.0,
+		"the override keyboard frame is empty")
+	LeaguePlaceDoors.type(screen, 0, "5")
+	assert_eq(_placed(screen)[0]["finance_overrides"]["cash"], 5)
+	screen.click("place:ov:%s:cash" % SLOT)
+	assert_eq(shown.size(), 2, "re-tapping the field did not refresh the keyboard")
+	assert_eq(str((shown[1] as Array)[0]), "5", "the reopened keyboard lost the value")
+	LeagueDoors.key(screen, KEY_ENTER)
+	assert_gte(int(hidden["n"]), 1, "committing the override did not hide the keyboard")
+	screen.click("place:ov:%s:reputation" % SLOT)
+	assert_eq(shown.size(), 3)
+	screen.click("place:done:" + SLOT)
+	assert_gte(int(hidden["n"]), 2, "closing the finance panel did not hide the keyboard")
+	SoftKeyboard.on_show = Callable()
+	SoftKeyboard.on_hide = Callable()
+	SoftKeyboard.on_shown = Callable()
 
 
 func test_layouts_split_wide_and_tab_on_phones() -> void:

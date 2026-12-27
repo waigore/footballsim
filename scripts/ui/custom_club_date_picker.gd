@@ -171,6 +171,29 @@ static func step_day(draft: CustomClubDraft, delta: int) -> bool:
 	return true
 
 
+static func year_key(draft: CustomClubDraft, event: InputEventKey) -> void:
+	var code := event.keycode
+	if code == KEY_ESCAPE:
+		cancel_year(draft)
+	elif code == KEY_ENTER or code == KEY_KP_ENTER or code == KEY_TAB:
+		commit_year(draft)
+	elif code == KEY_BACKSPACE:
+		draft.date_year_fresh = false
+		draft.date_year_text = draft.date_year_text.left(-1)
+	elif event.unicode >= 48 and event.unicode <= 57:
+		_year_digit(draft, char(event.unicode))
+	elif code >= KEY_0 and code <= KEY_9:
+		_year_digit(draft, str(code - KEY_0))
+
+
+static func _year_digit(draft: CustomClubDraft, ch: String) -> void:
+	if draft.date_year_fresh:
+		draft.date_year_text = ""
+		draft.date_year_fresh = false
+	if draft.date_year_text.length() < 4:
+		draft.date_year_text += ch
+
+
 func configure(form_in: Control, row: Dictionary) -> void:
 	form = form_in
 	raw = str(row.get("raw", row.get("value", "")))

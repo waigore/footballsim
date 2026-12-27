@@ -81,7 +81,15 @@ func test_entity_label_country_uses_the_door() -> void:
 
 func test_clubs_by_ids_matches_single() -> void:
 	var ids := _pl_clubs().slice(0, 8)
+	PLDatabase.invalidate_caches()
 	var batch := PLRepository.shared().clubs_by_ids(ids)
+	PLDatabase.query_count = 0
+	for raw in ids:
+		var club_id := str(raw)
+		var grouped: Dictionary = batch.get(club_id, {})
+		assert_eq(PLRepository.shared().club_name(club_id), str(grouped.get("name", "")),
+			"%s batch name differs" % club_id)
+	assert_eq(PLDatabase.query_count, 0, "clubs_by_ids left the club name cache cold")
 	for raw in ids:
 		var club_id := str(raw)
 		var single := PLRepository.shared().club(club_id)

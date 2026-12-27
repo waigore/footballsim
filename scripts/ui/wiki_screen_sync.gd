@@ -39,6 +39,12 @@ func on_state_changed(scope: String) -> void:
 		return
 	if scope == "data" and screen.body != null:
 		screen.body.followed = WikiInterest.followed_set(screen.current_season())
+		var page := str(screen.current().get("page", ""))
+		if screen.state.is_open() and page in [WikiModel.TEAM, WikiModel.PLAYER, WikiModel.MANAGER]:
+			var saved_scroll: float = screen.body.scroll
+			refresh()
+			screen.body.scroll_to(saved_scroll)
+			return
 		screen.queue_redraw()
 
 

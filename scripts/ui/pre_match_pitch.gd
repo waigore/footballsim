@@ -76,7 +76,7 @@ static func draw(c: CanvasItem, rect: Rect2, team: Dictionary, xi: Array,
 
 
 static func named_at(rect: Rect2, touch: bool) -> bool:
-	return rect.size.x >= 300.0 and not touch
+	return rect.size.x >= 300.0 and rect.size.y >= 120.0 and not touch
 
 
 static func zone_list(rect: Rect2, team: Dictionary, xi: Array, mirror: bool,

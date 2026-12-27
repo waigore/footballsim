@@ -345,6 +345,126 @@ def _check_truncated_json_retry(screens: list[dict]) -> None:
     Path(image.name).unlink(missing_ok=True)
 
 
+def _check_incomplete_results_retry(screens: list[dict]) -> None:
+    """A reply missing a rubric row retries once instead of FAIL-closed."""
+    import check_screens as cs
+
+    rubrics, _, _, _ = load_catalogue()
+    image = tempfile.NamedTemporaryFile(suffix=".png", delete=False)
+    image.write(b"not really a png")
+    image.close()
+    rows = [
+        {"rubric_id": r["id"], "pass": True, "reason": "ok"} for r in rubrics
+    ]
+    partial = json.dumps({"results": [r for r in rows if r["rubric_id"] != "spacing"]})
+    good = json.dumps({"results": rows})
+    calls = {"n": 0}
+    seen: list[list[dict]] = []
+
+    def chat(messages: list[dict], timeout: float = 45.0, **kwargs) -> str:
+        calls["n"] += 1
+        seen.append(messages)
+        if calls["n"] == 1:
+            return partial
+        return good
+
+    cs._chat = chat
+    results = cs.grade_image(image.name, rubrics, screen=_screen(screens, "match-hud"))
+    _assert(calls["n"] == 2, f"expected one retry, got {calls['n']}")
+    _assert(all(r["pass"] for r in results), f"retry must parse: {results}")
+    retry_turn = seen[1][-1]
+    _assert(
+        retry_turn["role"] == "user" and "omitted" in retry_turn["content"],
+        f"retry must give corrective feedback: {retry_turn}",
+    )
+
+    Path(image.name).unlink(missing_ok=True)
+
+
+def _check_failed_row_retry(screens: list[dict]) -> None:
+    """A flaky FAIL row retries once; a persistent fail still fails closed."""
+    import check_screens as cs
+
+    rubrics, _, _, _ = load_catalogue()
+    image = tempfile.NamedTemporaryFile(suffix=".png", delete=False)
+    image.write(b"not really a png")
+    image.close()
+    rows = [
+        {"rubric_id": r["id"], "pass": True, "reason": "ok"} for r in rubrics
+    ]
+    for row in rows:
+        if row["rubric_id"] == "cta":
+            row["pass"] = False
+            row["reason"] = "Primary action 'CONTINUE' is not clearly visible."
+    flaky = json.dumps({"results": rows})
+    good = json.dumps(
+        {
+            "results": [
+                {**r, "pass": True, "reason": "ok"} for r in rows
+            ]
+        }
+    )
+    calls = {"n": 0}
+    seen: list[list[dict]] = []
+
+    def chat(messages: list[dict], timeout: float = 45.0, **kwargs) -> str:
+        calls["n"] += 1
+        seen.append(messages)
+        if calls["n"] == 1:
+            return flaky
+        return good
+
+    cs._chat = chat
+    conmebol = _screen(screens, "league-conmebol")
+    results = cs.grade_image(image.name, rubrics, screen=conmebol)
+    _assert(calls["n"] == 2, f"expected one retry, got {calls['n']}")
+    _assert(all(r["pass"] for r in results), f"retry must pass: {results}")
+    retry_turn = seen[1][-1]
+    _assert(
+        retry_turn["role"] == "user" and "cta" in retry_turn["content"],
+        f"retry must name the failed row: {retry_turn}",
+    )
+    for rubric in rubrics:
+        _assert(
+            str(rubric["id"]) in retry_turn["content"],
+            f"retry must require every rubric row: {retry_turn}",
+        )
+
+    persistent = {"n": 0}
+
+    def always_fail(messages: list[dict], timeout: float = 45.0, **kwargs) -> str:
+        persistent["n"] += 1
+        return flaky
+
+    cs._chat = always_fail
+    results = cs.grade_image(image.name, rubrics, screen=conmebol)
+    _assert(persistent["n"] == 2, f"expected one retry, got {persistent['n']}")
+    cta = next(r for r in results if r["rubric_id"] == "cta")
+    _assert(not cta["pass"], "a persistent fail must stay failed")
+
+    partial_calls = {"n": 0}
+    partial = json.dumps(
+        {"results": [r for r in rows if r["rubric_id"] == "cta"]}
+    )
+
+    def fail_then_partial(messages: list[dict], timeout: float = 45.0, **kwargs) -> str:
+        partial_calls["n"] += 1
+        if partial_calls["n"] == 1:
+            return flaky
+        return partial
+
+    cs._chat = fail_then_partial
+    results = cs.grade_image(image.name, rubrics, screen=conmebol)
+    _assert(
+        all(r["reason"] != "missing rubric result from model" for r in results),
+        f"a degraded retry must keep the first complete grade: {results}",
+    )
+    cta = next(r for r in results if r["rubric_id"] == "cta")
+    _assert(not cta["pass"], "the first complete fail must be kept")
+
+    Path(image.name).unlink(missing_ok=True)
+
+
 def _check_malformed_verdict_salvage(screens: list[dict]) -> None:
     """A broken extra row must not sink the complete rows around it."""
     import check_screens as cs
@@ -565,7 +685,11 @@ def _check_spacing_floors(rubrics: list[dict]) -> None:
         _assert(floor in spacing, f"the spacing rubric lost the {floor!r} floor: {spacing}")
     for failure in ("sitting on the scoreline", "hint touching",
                     "shorter than the text it paints", "collide",
-                    "vertically centered", "high or low in its plate"):
+                    "vertically centered", "high or low in its plate",
+                    "text input value", "placeholder", "caret",
+                    "search dropdown result row", "empty-state note",
+                    "single-line non-match row/cell label",
+                    "desktop, touch, and scaled display sizes"):
         _assert(failure in spacing, f"the spacing rubric lost the {failure!r} failure")
     _assert(
         "match overlay" in spacing and "out of the floors" in spacing,
@@ -640,6 +764,8 @@ def main() -> int:
     _check_cta_enforcement(screens)
     _check_cta_parse(screens)
     _check_truncated_json_retry(screens)
+    _check_incomplete_results_retry(screens)
+    _check_failed_row_retry(screens)
     _check_malformed_verdict_salvage(screens)
     _check_validation()
     _check_completeness(screens, support)

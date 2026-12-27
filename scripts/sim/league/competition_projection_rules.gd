@@ -49,6 +49,8 @@ static func domestic(season: LeagueSeason, competition_id: String) -> Dictionary
 		"banners": [],
 		"lines": [],
 	}
+	if competition_id == "ASV" and save != null and not save.actives.has("SUP"):
+		(out["special"] as Array).append("SUPERETTAN INACTIVE · ALLSVENSKAN PLAY-OFF SKIPPED")
 	if iso != "":
 		out["continental"] = CompetitionProjectionContext.uefa(season, iso)
 	if LeagueConmebolEntries.ASSOCIATION_NAMES.values().has(LeagueTiers.country_of(competition_id)):

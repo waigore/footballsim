@@ -36,6 +36,7 @@ const NARROW_LABELS := {
 	"ABL": "AUT", "AL2": "AUT2", "OFC": "OFC",
 	"EKS": "POL", "PL1": "POL2", "PP": "PP", "SPP": "SPP",
 	"DSL": "DEN", "DSL2": "DEN2", "DBP": "DBP",
+	"SSL": "SUI", "SCL": "SUI2", "SC": "SC", "ASV": "SWE", "SUP": "SWE2", "SVC": "SVC",
 	"CPA": "COL", "CPB": "COL2", "CCO": "CCO", "URU1": "URU", "URU2": "URU2", "CAU": "CAU",
 	"ECU1": "ECU", "ECU2": "ECU2", "CEC": "CEC", "CHI1": "CHI", "CHI2": "CHI2", "CCH": "CCH",
 	"ALM": "AUS", "AUC": "AUC",
@@ -217,7 +218,8 @@ static func picker_doors(vp: Vector2, card_bottom: float, touch := false) -> Arr
 	var bw: float = minf(190.0, (vp.x - 32.0) * 0.5 - 4.0)
 	var bh: float = UiChrome.tap_h(50.0, touch)
 	var lowest: float = winner_bottom(card_bottom, touch) + 10.0
-	var highest: float = maxf(vp.y - bh - 8.0, lowest)
+	var floor_y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
+	var highest: float = maxf(floor_y - bh - 8.0, 0.0)
 	var by: float = clampf(card_bottom + 54.0, lowest, highest)
 	return [
 		{"id": "confirm", "rect": Rect2(vp.x * 0.5 - bw - 8.0, by, bw, bh)},

@@ -88,6 +88,8 @@ static func build_fixtures(mode: String, rules: Dictionary, seed: int,
 		return ScottishSchedule.build(mode, rules, seed, competition_id)
 	if KoreaSchedule.handles(competition_id):
 		return KoreaSchedule.build(mode, rules, seed, competition_id)
+	if SwissSchedule.handles(competition_id):
+		return SwissSchedule.build(mode, rules, seed, competition_id)
 	if RulesSplit.handles(competition_id, rules):
 		return RulesSplit.pre_split(mode, rules, seed, competition_id)
 	if ArgentinaSchedule.is_zoned(competition_id, rules) and mode != "real":
@@ -178,12 +180,13 @@ static func _install(ctx: Dictionary, index: int) -> Dictionary:
 
 static func _write_groups(competition_id: String, groups: Array) -> void:
 	PLDatabase.execute("DELETE FROM group_member WHERE competition_id = ?;", [competition_id])
+	var rows: Array = []
 	for g in range(groups.size()):
-		var letter := char(65 + (g % 26))
+		var letter := LeagueGroups.letter(g)
 		for club in (groups[g] as Array):
-			PLDatabase.execute(
-				"INSERT OR REPLACE INTO group_member (competition_id, group_id, club_id) "
-				+ "VALUES (?, ?, ?);", [competition_id, letter, str(club)])
+			rows.append([competition_id, letter, str(club)])
+	PLDatabase.insert_many("group_member", ["competition_id", "group_id", "club_id"],
+		rows, "REPLACE")
 
 
 static func _reload(season: LeagueSeason) -> void:

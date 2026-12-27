@@ -41,7 +41,9 @@ static func rect(vp: Vector2, touch := false) -> Rect2:
 	var n := count(vp, touch)
 	var total: float = bw * float(mini(per, n)) + GAP * float(mini(per, n) - 1)
 	var h: float = H * float(rows(vp, touch)) + GAP * float(rows(vp, touch) - 1)
-	return Rect2(vp.x * 0.5 - total * 0.5, vp.y - 20.0 - h, total, h)
+	var floor_y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
+	var gap: float = 6.0 if (touch or HudLayout.is_compact(vp)) else 20.0
+	return Rect2(vp.x * 0.5 - total * 0.5, floor_y - gap - h, total, h)
 
 
 static func marker_block(vp: Vector2, touch: bool, lift: float) -> Rect2:

@@ -95,8 +95,8 @@ func test_an_empty_list_invites_the_first_club_and_new_opens_a_valid_draft() -> 
 	assert_eq(shell.screen, AppShell.SCREEN_CLUB_EDIT, "NEW CLUB did not open the wizard")
 	assert_true(bool(shell.wizard_flow.draft.check()["ok"]), "the new draft is not valid")
 	assert_true(shell.wizard_flow.save(), "the default draft did not save")
-	shell.wizard_flow.press("back")
-	assert_eq(shell.screen, AppShell.SCREEN_CLUBS, "a saved draft asked to discard")
+	assert_eq(shell.screen, AppShell.SCREEN_CLUBS, "save did not return to the list")
+	assert_true(screen._banner.visible, "the saved banner did not show")
 	assert_true(screen.doors.has("edit:%s" % _first("del:").substr(4)), "a card has no EDIT door")
 	assert_eq(screen.clubs[0]["name"], CustomClubDefaults.NAME, "the first default name drifted")
 	assert_true(shell.key(KEY_N), "N was not taken by the list")
@@ -245,12 +245,16 @@ func test_an_overflowing_list_leaves_one_exact_gap_and_a_fitting_list_does_not_s
 	assert_gt(screen.max_scroll(), 0.0, "eight cards did not overflow a phone")
 	assert_almost_eq(screen._content_h, last_bottom, 0.01,
 		"the list content height is not the bottom of its last card")
-	assert_almost_eq(screen.content_height - screen._content_h, 24.0, 0.01,
-		"the overflowing list did not add one exact 24-unit gap")
+	var reserve: float = 56.0 + DisplayCaps.safe_bottom(screen.size)
+	assert_almost_eq(screen.content_height - screen._content_h, reserve + 24.0, 0.01,
+		"the overflowing list did not add the band reserve and one exact 24-unit gap")
 	screen.scroll_by(1.0e7)
 	assert_almost_eq(last_bottom - screen.scroll,
-		screen._body.size.y - 24.0, 0.01,
-		"the scrolled list did not end 24 units past its last card")
+		screen._body.size.y - reserve - 24.0, 0.01,
+		"the scrolled list did not end 24 units above the reserved band")
+	assert_almost_eq(screen._body.position.y + last_bottom - screen.scroll,
+		screen.size.y - reserve - 24.0,
+		0.01, "the last card did not scroll above the reserved band")
 	TestScratch.clear(folder)
 	CustomClubStore.write(example)
 	screen = _open()

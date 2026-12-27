@@ -81,9 +81,11 @@ static func field_at(field: Dictionary, rect: Rect2, item: Dictionary) -> void:
 	var value := str(item.get("value", ""))
 	var label: Label = field["value"]
 	var ink: Color = UiTheme.color(&"text") if value != "" else UiTheme.color(&"dim")
-	WikiText.style(label, 12, true, ink)
+	var px: int = ChromeDensity.read_size(12)
+	WikiText.style(label, px, true, ink)
+	var baseline: float = ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), 12)
 	WikiText.fill(label, value if value != "" else str(item.get("hint", "")),
-		Vector2(12.0, rect.size.y * 0.5 + 6.0), maxf(rect.size.x - 24.0, 0.0))
+		Vector2(12.0, baseline), maxf(rect.size.x - 24.0, 0.0))
 
 
 static func card_at(card: Dictionary, rect: Rect2, item: Dictionary) -> void:
@@ -198,9 +200,10 @@ static func outcome_at(panel: Panel, rect: Rect2, item: Dictionary) -> void:
 		WikiText.style(delta, 12, true, UiTheme.color(&"gold"))
 		WikiText.right(delta, delta_text, metrics.end.x, metrics.position.y + 18.0)
 	if not sold:
-		WikiText.style(body, 12, false, UiTheme.color(&"soft"))
+		WikiText.style(body, ChromeDensity.read_size(12), false, UiTheme.color(&"soft"))
 		WikiText.fill(body, str(item.get("body", "")),
-			Vector2(16.0, rect.size.y * 0.5 + 4.0), rect.size.x - 32.0)
+			Vector2(16.0, ChromeRhythm.row_baseline(rect.size.y, UiTheme.medium(), 12)),
+			rect.size.x - 32.0)
 
 
 # gd-tools: no cover start

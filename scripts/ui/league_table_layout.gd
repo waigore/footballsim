@@ -101,7 +101,8 @@ static func current_tab(comps: Array, league_tab: String) -> String:
 
 
 static func mode_bar(reading: String, vp: Vector2, touch: bool) -> Array:
-	var bar_top := vp.y - LeagueChrome.BAR_H + 6.0
+	var floor_y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
+	var bar_top := floor_y - LeagueChrome.BAR_H + 6.0
 	var bar_h := UiChrome.tap_h(LeagueChrome.BAR_H - 14.0, touch)
 	return [
 		{"id": "tbl:mode:" + COMPACT, "kind": "button", "label": "COMPACT",
@@ -126,7 +127,8 @@ static func form_caption(places: Dictionary, row_w: float, top: float) -> Dictio
 static func rows(rows_in: Array, places: Dictionary, interest: Dictionary, view: Dictionary,
 		top: float, row_h: float, row_w: float, divider_after: int = -1,
 		divider_h: float = 0.0, divider_label: String = "", divider_locked: bool = false,
-		full: bool = false, dividers: Array = []) -> Array:
+		full: bool = false, dividers: Array = [], zones: Dictionary = {},
+		markers: Dictionary = {}) -> Array:
 	var marks: Array = dividers.duplicate()
 	if marks.is_empty() and divider_after >= 0 and divider_h > 0.0:
 		marks.append({
@@ -151,14 +153,18 @@ static func rows(rows_in: Array, places: Dictionary, interest: Dictionary, view:
 				"locked": bool((mark as Dictionary).get("locked", false)),
 				"rect": Rect2(24.0, top + shift - height + float(i) * row_h, row_w, height),
 			})
+		var club_id := str(rows_in[i]["club_id"])
+		var zone := str(zones[club_id]) if zones.has(club_id) \
+			else LeagueTableChrome.zone_for(rows_in[i], view.get("rules", {}))
 		items.append({
-			"id": "club:" + str(rows_in[i]["club_id"]), "kind": "table_row", "row": rows_in[i],
+			"id": "club:" + club_id, "kind": "table_row", "row": rows_in[i],
 			"zebra": full and i % 2 == 1,
-			"flag": EntityLabel.club_flag(str(rows_in[i]["club_id"])),
-			"zone": LeagueTableChrome.zone_for(rows_in[i], view.get("rules", {})),
+			"flag": EntityLabel.club_flag(club_id),
+			"zone": zone,
+			"marker": str(markers.get(club_id, "")),
 			"rect": Rect2(24.0, top + shift + float(i) * row_h, row_w, row_h - 1.0),
 			"places": places,
-			"interested": interest.has(str(rows_in[i]["club_id"])),
+			"interested": interest.has(club_id),
 			"form": (rows_in[i] as Dictionary).get("form", []),
 		})
 	return items

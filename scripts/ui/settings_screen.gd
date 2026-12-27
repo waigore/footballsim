@@ -111,13 +111,18 @@ func settle(viewport: Vector2 = Vector2.ZERO) -> void:
 	var rule_w := 48.0 if compact else 54.0
 	_rule.size = Vector2(rule_w, 3.0)
 	_rule.position = Vector2(vp.x * 0.5 - rule_w * 0.5, vp.y * (0.135 if compact else 0.185))
-	_title.size = Vector2(minf(vp.x - 2.0 * EDGE, 640.0), 44.0)
+	_title.size = Vector2(minf(vp.x - 2.0 * EDGE, 640.0), 36.0 if compact else 44.0)
 	_title.position = Vector2(vp.x * 0.5 - _title.size.x * 0.5, vp.y * (0.195 if compact else 0.235) - 30.0)
 	var wide: float = minf(CARD_MAX_W, maxf(vp.x - 2.0 * EDGE, 1.0))
 	card.settle(vp.y, wide)
+	var floor_y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
 	var top_limit := _title.position.y + _title.size.y + 8.0
-	var bottom_limit := maxf(top_limit, vp.y - 12.0 - card.size.y)
-	var card_y := clampf(vp.y * (0.33 if compact else 0.30), top_limit, bottom_limit)
+	var bottom_limit := floor_y - 12.0 - card.size.y
+	var titled := bottom_limit >= top_limit
+	_title.visible = titled
+	_rule.visible = titled
+	var card_y := clampf(vp.y * (0.33 if compact else 0.30), top_limit if titled else 8.0,
+		maxf(bottom_limit, top_limit if titled else 8.0))
 	card.position = Vector2(vp.x * 0.5 - wide * 0.5, card_y)
 	_card_accent.position = card.position + Vector2(1.0, 12.0)
 	_card_accent.size = Vector2(3.0, 34.0)

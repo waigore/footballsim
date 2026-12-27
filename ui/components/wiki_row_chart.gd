@@ -2,15 +2,17 @@ class_name WikiRowChart
 extends RefCounted
 
 
-static func paint(parent: Control, kind: String, row: Dictionary) -> void:
+static func paint(parent: Control, kind: String, row: Dictionary,
+		palette: Dictionary = {}) -> void:
+	var pal := palette if not palette.is_empty() else WikiClubPalette.neutral()
 	match kind:
 		"spark":
-			_spark(parent, row)
+			_spark(parent, row, pal)
 		"curve":
-			_curve(parent, row)
+			_curve(parent, row, pal)
 
 
-static func _spark(parent: Control, row: Dictionary) -> void:
+static func _spark(parent: Control, row: Dictionary, palette: Dictionary) -> void:
 	var points: Array = row.get("points", [])
 	var clubs: int = maxi(int(row.get("clubs", 0)), 2)
 	if points.size() < 2:
@@ -42,7 +44,8 @@ static func _spark(parent: Control, row: Dictionary) -> void:
 		Vector2(plot.position.x, plot.position.y), Vector2(plot.end.x, plot.position.y), 1.0)
 	WikiText.segment(parent, "T2", Color(1, 1, 1, 0.05),
 		Vector2(plot.position.x, plot.end.y), Vector2(plot.end.x, plot.end.y), 1.0)
-	var accent := WikiRowPaint.accent(row, WikiRowPaint.fill())
+	var accent: Color = palette.get("bar", WikiRowPaint.fill()) \
+		if bool(palette.get("themed", false)) else WikiRowPaint.accent(row, WikiRowPaint.fill())
 	var laid: Array = []
 	for i in range(points.size()):
 		var position: int = clampi(int((points[i] as Dictionary).get("position", 1)), 1, clubs)
@@ -70,11 +73,12 @@ static func _spark(parent: Control, row: Dictionary) -> void:
 	WikiRowPaint.text_right(parent, "Now", 10, true, dim, "NOW", plot.end.x, bottom_y)
 
 
-static func _curve(parent: Control, row: Dictionary) -> void:
+static func _curve(parent: Control, row: Dictionary, palette: Dictionary) -> void:
 	var dim := UiTheme.color(&"dim")
 	var ink := UiTheme.color(&"text")
 	var gold := UiTheme.color(&"gold")
-	var accent := WikiRowPaint.accent(row, WikiRowPaint.fill())
+	var accent: Color = palette.get("bar", WikiRowPaint.fill()) \
+		if bool(palette.get("themed", false)) else WikiRowPaint.accent(row, WikiRowPaint.fill())
 	var room: Vector2 = parent.size
 	var mini := bool(row.get("mini", false))
 	var y_min := int(row.get("y_min", 0))

@@ -35,12 +35,19 @@ static func overlay_scale() -> float:
 
 
 static func commentary_rect(vp: Vector2) -> Rect2:
-	return Rect2(PANEL_MARGIN, vp.y - 126.0, minf(620.0, vp.x - 2.0 * PANEL_MARGIN), 52.0)
+	var floor_y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
+	var bar: Rect2 = HudControlsPage.rect(vp, is_compact(vp))
+	var compact: bool = is_compact(vp)
+	var gap: float = 4.0 if compact else 8.0
+	var h: float = 40.0 if compact else 52.0
+	var top: float = minf(bar.position.y - gap - h, floor_y - 8.0 - h)
+	return Rect2(PANEL_MARGIN, top, minf(620.0, vp.x - 2.0 * PANEL_MARGIN), h)
 
 
 static func sim_chip_rect(vp: Vector2, touch := false) -> Rect2:
 	var band := pitch_band(vp, touch)
-	var y: float = band.position.y + 6.0 if is_compact(vp) else vp.y - 156.0
+	var floor_y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
+	var y: float = band.position.y + 6.0 if is_compact(vp) else floor_y - 156.0
 	var w := 226.0
 	return Rect2(vp.x * 0.5 - w * 0.5, y, w, 26.0)
 
@@ -61,13 +68,13 @@ static func scoreboard_rect(vp: Vector2) -> Rect2:
 static func pitch_band(vp: Vector2, touch := false) -> Rect2:
 	var top: float = scoreboard_rect(vp).end.y + 27.0
 	var bottom: float = HudControlsPage.rect(vp, touch).position.y
-	return Rect2(PANEL_MARGIN, top, vp.x - 2.0 * PANEL_MARGIN, maxf(bottom - top, 80.0))
+	return Rect2(PANEL_MARGIN, top, vp.x - 2.0 * PANEL_MARGIN, maxf(bottom - top, 0.0))
 
 
 static func pitch_fit(vp_logical: Vector2, scale: float, touch := false) -> Dictionary:
 	var fit := minf(vp_logical.y / 102.0, (vp_logical.x - 40.0) / 135.0)
 	var band := pitch_band(vp_logical / maxf(scale, 0.001), touch)
-	var band_fit: float = band.size.y * scale / 76.0
+	var band_fit: float = (band.size.y + ChromeRhythm.BOTTOM_BAND_H) * scale / 76.0
 	var offset := 0.0
 	if band_fit < fit:
 		fit = band_fit

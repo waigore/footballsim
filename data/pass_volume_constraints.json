@@ -38,7 +38,7 @@
     },
     {
       "id": "C-PASS-06",
-      "text": "Pressure release has no dead-zone: waking up under pressure guarantees the lowered pass-margin relief is active below the free-play bar, a single pressing defender closing to roughly 3 to 4 metres triggers that wake-up and relief while one 5 metres away does not, a pressured claim waits no longer than the control floor, and sustained pressure caps the wait across an active carry rather than firing only once on receipt.",
+      "text": "Pressure release has no dead-zone: waking up under pressure guarantees the lowered pass-margin relief is active below the free-play bar, a single pressing defender closing to roughly 3 to 4 metres triggers single-tier wake-up and relief while one 5 metres away does not, stacked hard pressure keeps the tighter fast control floor, a pressured claim waits no longer than its tier's control floor, and sustained pressure caps the wait across an active carry rather than firing only once on receipt.",
       "tiers": ["A"],
       "scope": "full_time",
       "owner": "pass-volume"

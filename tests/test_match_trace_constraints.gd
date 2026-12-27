@@ -66,7 +66,7 @@ func test_entries_carry_the_clock_and_a_rounded_payload() -> void:
 	var entries: Array = []
 	eng.trace_enabled = true
 	eng.trace_fired.connect(func(entry: Dictionary) -> void: entries.append(entry))
-	MatchTraceConstraints.run(eng, 3600)
+	MatchTraceConstraints.run(eng, 10800)
 	var kinds := {}
 	for entry in entries:
 		kinds[str(entry["kind"])] = true

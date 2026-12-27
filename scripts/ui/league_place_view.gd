@@ -66,6 +66,8 @@ static func _customs(sheet: LeaguePlaceSheet, slot_of: Dictionary, by_slot: Dict
 static func _swaps(sheet: LeaguePlaceSheet, placements: Array, by_slot: Dictionary,
 		by_custom: Dictionary) -> Array:
 	var out: Array = []
+	var ctx := CustomCompetitionSchema.context({"library": LeagueWizardCustom.docs(),
+		"custom_clubs": {}})
 	for raw in placements:
 		var entry: Dictionary = raw
 		var slot := str(entry["slot_id"])
@@ -76,8 +78,7 @@ static func _swaps(sheet: LeaguePlaceSheet, placements: Array, by_slot: Dictiona
 		var stadium: Dictionary = custom.get("stadium", {}) \
 			if custom.get("stadium") is Dictionary else {}
 		var seats := int(stadium.get("capacity", CustomClubStature.capacity(stature)))
-		var clubs := maxi(CustomCompetitionSchema.club_count(cid,
-			CustomCompetitionSchema.context({"custom_clubs": {}})), 1)
+		var clubs := maxi(CustomCompetitionSchema.club_count(cid, ctx), 1)
 		var defaults := CustomClubStature.computed(stature, seats, cid, clubs)
 		var over_raw: Variant = entry.get("finance_overrides")
 		var over: Dictionary = over_raw if over_raw is Dictionary else {}

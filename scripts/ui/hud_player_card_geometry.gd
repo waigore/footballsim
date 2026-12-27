@@ -21,9 +21,12 @@ const SIMPLE_SLACK := 8.0
 static func rect_for(vp: Vector2) -> Rect2:
 	if HudLayout.is_compact(vp):
 		var w: float = minf(W_TOUCH, vp.x - 48.0)
-		var top: float = HudStatsPage.rect(vp).end.y + 4.0
+		var top: float = HudStatsPage.rect(vp).end.y + 2.0
 		var bottom: float = HudLayout.commentary_rect(vp).position.y - 8.0
-		var h: float = clampf(bottom - top, COMPACT_MIN_H, COMPACT_MAX_H)
+		var room: float = bottom - top
+		if room < COMPACT_MIN_H:
+			return Rect2()
+		var h: float = clampf(room, COMPACT_MIN_H, COMPACT_MAX_H)
 		return Rect2(vp.x - 12.0 - w, bottom - h, w, h)
 	return Rect2(vp.x - 12.0 - W, HudStatsPage.rect(vp).end.y + 20.0, W, H)
 
@@ -39,6 +42,8 @@ static func stats_y(mode: String) -> float:
 
 static func stats_door(vp: Vector2) -> Rect2:
 	var box := rect_for(vp)
+	if box.size.x <= 0.0 or box.size.y <= 0.0:
+		return Rect2()
 	if HudLayout.is_compact(vp):
 		return Rect2(box.position.x + 10.0, box.position.y + 88.0, box.size.x - 20.0,
 			maxf(box.size.y - 92.0, 20.0))
@@ -47,6 +52,8 @@ static func stats_door(vp: Vector2) -> Rect2:
 
 static func profile_rect(vp: Vector2) -> Rect2:
 	var box := rect_for(vp)
+	if box.size.x <= 0.0 or box.size.y <= 0.0:
+		return Rect2()
 	if HudLayout.is_compact(vp):
 		return Rect2(box.position.x + box.size.x - 100.0, box.position.y + 47.0, 86.0, 16.0)
 	return Rect2(box.position.x + box.size.x - 118.0, box.position.y + box.size.y - 32.0, 104.0, 20.0)
@@ -54,6 +61,8 @@ static func profile_rect(vp: Vector2) -> Rect2:
 
 static func attrs_rect(vp: Vector2) -> Rect2:
 	var box := rect_for(vp)
+	if box.size.x <= 0.0 or box.size.y <= 0.0:
+		return Rect2()
 	if HudLayout.is_compact(vp):
 		return Rect2(box.position.x + 22.0, box.position.y + 47.0, box.size.x - 128.0, 16.0)
 	return Rect2(box.position.x + 14.0, box.position.y + box.size.y - 56.0, box.size.x - 28.0, 18.0)

@@ -316,9 +316,13 @@ func test_an_overflowing_competitions_list_leaves_one_exact_gap() -> void:
 	assert_gt(screen.max_scroll(), 0.0, "eight competition cards did not overflow a phone")
 	assert_almost_eq(screen._content_h, last_bottom, 0.01,
 		"the competitions content height is not the bottom of its last card")
-	assert_almost_eq(screen.content_height - screen._content_h, 24.0, 0.01,
-		"the competitions list did not add one exact 24-unit trailing gap")
+	var reserve: float = 56.0 + DisplayCaps.safe_bottom(screen.size)
+	assert_almost_eq(screen.content_height - screen._content_h, reserve + 24.0, 0.01,
+		"the competitions list did not add the band reserve and one exact 24-unit trailing gap")
 	screen.scroll_by(1.0e7)
 	assert_almost_eq(last_bottom - screen.scroll,
-		screen._body.size.y - 24.0, 0.01,
-		"the scrolled competitions list did not end 24 units past its last card")
+		screen._body.size.y - reserve - 24.0, 0.01,
+		"the scrolled competitions list did not end 24 units above the reserved band")
+	assert_almost_eq(screen._body.position.y + last_bottom - screen.scroll,
+		screen.size.y - reserve - 24.0,
+		0.01, "the last competition card did not scroll above the reserved band")

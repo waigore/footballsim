@@ -13,6 +13,22 @@ const C_GOLD := Color(0.96, 0.78, 0.3)
 const C_LIVE := Color(0.62, 0.88, 0.66)
 const C_DANGER := Color(0.78, 0.26, 0.22)
 
+const WIKI_ENVELOPE_DARK := 0.12
+const WIKI_ENVELOPE_BRIGHT := 0.80
+const WIKI_BAR_LOW := 0.32
+const WIKI_BAR_HIGH := 0.90
+const WIKI_INK_LOW := 0.48
+const WIKI_INK_HIGH := 0.85
+const WIKI_SECONDARY_LOW := 0.28
+const WIKI_SECONDARY_HIGH := 0.92
+const WIKI_ACTIVE_LOW := 0.48
+const WIKI_ACTIVE_HIGH := 0.88
+const WIKI_WASH_TINT := 0.16
+const WIKI_WASH_TINT_BRIGHT := 0.08
+const WIKI_SURFACE_TINT := 0.08
+const WIKI_BORDER_TINT := 0.28
+const WIKI_SECONDARY_DELTA := 0.12
+
 
 const PRODUCT := "FOOTBALL"
 const PRODUCT_TAIL := "SIM"

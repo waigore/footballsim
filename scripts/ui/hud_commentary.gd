@@ -103,19 +103,19 @@ func draw(c: CanvasItem, vp: Vector2, f_bold: Font, f_med: Font, game) -> void:
 	var x := box.position.x
 	var y := box.position.y
 	c.draw_style_box(_box, Rect2(x, y, w, h))
-	c.draw_rect(Rect2(x + 1, y + 8, 3, h - 16), gold)
+	c.draw_rect(Rect2(x + 1, y + 8, 3, maxf(h - 16, 0.0)), gold)
 	if text == "":
 		var home: Dictionary = game.engine.teams[0]["data"]
 		var away: Dictionary = game.engine.teams[1]["data"]
-		_text(c, Vector2(x + 16, y + 24), "%s IS READY" % game.engine.venue().to_upper(), 13, text_col, f_bold)
-		_text(c, Vector2(x + 16, y + 40), "%s v %s" % [home["name"], away["name"]], 10, dim, f_med)
+		_text(c, Vector2(x + 16, y + 21), "%s IS READY" % game.engine.venue().to_upper(), 13, text_col, f_bold)
+		_text(c, Vector2(x + 16, minf(y + 37, y + h - 3)), "%s v %s" % [home["name"], away["name"]], 10, dim, f_med)
 		return
 	var tag: String = label
 	if game.in_highlight:
 		tag = "◀ " + tag
 	var col := gold if label == "GOAL" else text_col
-	_text(c, Vector2(x + 16, y + 21), "%d'  %s" % [minute, tag], 10, gold, f_bold)
-	_text(c, Vector2(x + 16, y + 39), fit_text(text, f_med, w - 32.0, 13), 13, col, f_med)
+	_text(c, Vector2(x + 16, y + 18), "%d'  %s" % [minute, tag], 10, gold, f_bold)
+	_text(c, Vector2(x + 16, minf(y + 36, y + h - 3)), fit_text(text, f_med, w - 32.0, 13), 13, col, f_med)
 
 func _text(c: CanvasItem, pos: Vector2, s: String, size: int, color: Color, font: Font) -> void:
 	c.draw_string(font, pos, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)

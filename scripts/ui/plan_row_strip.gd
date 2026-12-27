@@ -139,8 +139,12 @@ func _suggest_at(panel: Panel, rect: Rect2, text: String, text_size: int = 0) ->
 	panel.add_theme_stylebox_override("panel", box)
 	var label := panel.get_node("Text") as Label
 	if text_size <= 0:
-		WikiText.center(label, text, rect.size.x * 0.5, rect.size.y * 0.5 + 4.0)
+		text_size = ChromeDensity.read_size(10)
+		label.add_theme_font_size_override("font_size", text_size)
+		WikiText.center(label, text, rect.size.x * 0.5,
+			ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), 10))
 		return
+	text_size = ChromeDensity.read_size(text_size)
 	label.add_theme_font_size_override("font_size", text_size)
 	WikiText.center(label, text, rect.size.x * 0.5,
 		ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), text_size))

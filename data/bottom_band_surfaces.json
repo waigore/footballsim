@@ -1,0 +1,188 @@
+{
+  "version": 1,
+  "issue": 2577,
+  "constant": "ChromeRhythm.BOTTOM_BAND_H",
+  "helpers": [
+    "ChromeRhythm.bottom_band_rect",
+    "ChromeRhythm.usable_bottom",
+    "ChromeRhythm.band_reserve"
+  ],
+  "surfaces": [
+    {
+      "id": "match_hud_controls",
+      "path": "scripts/ui/hud_controls_page.gd",
+      "why": "match HUD controls row sits above the reserved bottom band"
+    },
+    {
+      "id": "match_hud_layout",
+      "path": "scripts/ui/hud_layout.gd",
+      "why": "match HUD commentary, HUD toggle and simulating chip sit above the band"
+    },
+    {
+      "id": "match_hud_roster",
+      "path": "scripts/ui/hud_roster_band.gd",
+      "why": "match HUD status line and player tooltip sit above the band"
+    },
+    {
+      "id": "match_hud_stats",
+      "path": "scripts/ui/hud_stats_page.gd",
+      "why": "compact match stats card shrinks before the band eats its layout"
+    },
+    {
+      "id": "league_body",
+      "path": "scripts/ui/league_body.gd",
+      "why": "league scroll body reserves the band and stops above the fixed bar"
+    },
+    {
+      "id": "league_table_mode_bar",
+      "path": "scripts/ui/league_table_layout.gd",
+      "why": "league table COMPACT / FULL / FORM bar sits above the band"
+    },
+    {
+      "id": "league_table_legend",
+      "path": "scripts/ui/league_table_chrome.gd",
+      "why": "league table sort sentence and zone legend sit above the band"
+    },
+    {
+      "id": "league_podium",
+      "path": "scripts/ui/league_podium_sheet.gd",
+      "why": "podium TABLE / MAIN MENU / NEW SEASON bar sits above the band"
+    },
+    {
+      "id": "league_drawer_metrics",
+      "path": "scripts/ui/league_panel.gd",
+      "why": "league navigation drawer item budget stops above the footer and band"
+    },
+    {
+      "id": "league_drawer_view",
+      "path": "scripts/ui/league_panel_view.gd",
+      "why": "league navigation drawer footer hint sits above the band"
+    },
+    {
+      "id": "main_menu_layout",
+      "path": "scripts/ui/menu_layout.gd",
+      "why": "main menu door grid keeps its bottom padding above the band"
+    },
+    {
+      "id": "main_menu_screen",
+      "path": "scripts/ui/menu_screen.gd",
+      "why": "main menu desktop footer rule, shortcut hint and music readout sit above the band"
+    },
+    {
+      "id": "wiki_header",
+      "path": "scripts/ui/wiki_header.gd",
+      "why": "wiki footer hint, date readout and scrollbar track sit above the band"
+    },
+    {
+      "id": "custom_club_editor",
+      "path": "scripts/ui/custom_club_wizard.gd",
+      "why": "custom club and competition editor footer row sits above the band"
+    },
+    {
+      "id": "custom_clubs_list",
+      "path": "scripts/ui/custom_clubs_screen.gd",
+      "why": "custom clubs and competitions lists reserve the band for scrolling rows"
+    },
+    {
+      "id": "pre_match",
+      "path": "scripts/ui/pre_match_view.gd",
+      "why": "pre-match news strip sits above the band"
+    },
+    {
+      "id": "settings",
+      "path": "scripts/ui/settings_screen.gd",
+      "why": "settings card bottom clamp stops above the band"
+    },
+    {
+      "id": "interest_menu",
+      "path": "scripts/ui/interest_menu.gd",
+      "why": "team and player interest popup clamps its bottom edge above the band"
+    },
+    {
+      "id": "date_overlay",
+      "path": "scripts/ui/date_overlay.gd",
+      "why": "date tooltip overlay clamps its bottom edge above the band"
+    },
+    {
+      "id": "date_tooltip",
+      "path": "ui/components/date_tooltip.gd",
+      "why": "wiki date tooltip clamps its bottom edge above the band"
+    },
+    {
+      "id": "fixture_picker_doors",
+      "path": "scripts/ui/league_chrome_picker.gd",
+      "why": "fixture picker KICK OFF and RANDOM doors clamp above the band"
+    },
+    {
+      "id": "fixture_picker_hints",
+      "path": "scripts/ui/picker_view_layout.gd",
+      "why": "fixture picker bottom key hints sit above the band"
+    },
+    {
+      "id": "league_wizard_nations_list",
+      "path": "scripts/ui/league_wizard_nations.gd",
+      "why": "nation floor popup list stops above the band"
+    },
+    {
+      "id": "pinned_strip",
+      "path": "scripts/ui/pinned_strip.gd",
+      "why": "pinned bottom strip ground sits above the band"
+    },
+    {
+      "id": "search_frame",
+      "path": "scripts/ui/search_frame.gd",
+      "why": "search list fold clamps above the band"
+    },
+    {
+      "id": "cup_draw_board",
+      "path": "scripts/ui/cup_draw_board.gd",
+      "why": "cup draw settled footer sits above the band"
+    }
+  ],
+  "exemptions": [
+    {
+      "path": "scripts/debug/debug_capture.gd",
+      "why": "the capture-mode banner is the allowed bottom-centre band occupant, covered by tests/test_debug_capture.gd"
+    },
+    {
+      "path": "scripts/ui/hud_banners_band.gd",
+      "why": "intro banner and whistle cards clamp between band-aware HUD bands; the 3-unit bottom edge is a decorative full-bleed vignette"
+    },
+    {
+      "path": "scripts/ui/hud_player_card_geometry.gd",
+      "why": "lays out inside the gap between the band-aware stats and commentary rects and hides when the gap is below its floor"
+    },
+    {
+      "path": "scripts/ui/hud_managers.gd",
+      "why": "lays out inside the band-aware pitch and commentary band and hides when the slot is too short"
+    },
+    {
+      "path": "scripts/ui/hud.gd",
+      "why": "root HUD orchestrator delegates all bottom layout to the band-aware HUD layout helpers"
+    },
+    {
+      "path": "scripts/ui/settings_prefs_card.gd",
+      "why": "inner settings card is laid out by the band-aware settings screen"
+    },
+    {
+      "path": "scripts/ui/custom_club_form.gd",
+      "why": "editor form lives inside the band-aware editor sheet above its footer"
+    },
+    {
+      "path": "scripts/ui/custom_competitions_screen.gd",
+      "why": "inherits the band-aware custom clubs list screen"
+    },
+    {
+      "path": "scripts/ui/wiki_body.gd",
+      "why": "wiki scroll body ends above the band-aware header footer"
+    },
+    {
+      "path": "scripts/ui/league_table_view.gd",
+      "why": "reads the band-aware mode bar and legend layout"
+    },
+    {
+      "path": "scripts/debug/debug_badge.gd",
+      "why": "the debug badge is the allowed bottom-right band occupant and insets from the safe area"
+    }
+  ]
+}

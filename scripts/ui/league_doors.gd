@@ -142,6 +142,8 @@ static func press(screen, id: String) -> bool:
 		screen.refresh()
 		return true
 	screen.focus.blur()
+	if str(screen.get("mode")) == LeagueModes.MODE_PLACE and not id.begins_with("place:ov:"):
+		SoftKeyboard.hide()
 	if id == "delete_yes":
 		screen.delete.answer(screen)
 		return true

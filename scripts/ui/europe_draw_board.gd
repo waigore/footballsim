@@ -90,8 +90,9 @@ func _row_at(index: int, rect: Rect2, item: Dictionary) -> void:
 	panel.size = rect.size
 	WikiText.style_panel(panel, UiTheme.color(&"panel"), 4, UiTheme.color(&"border"), 0)
 	var fixture: Dictionary = item["fixture"]
-	var base := rect.size.y * 0.5 + 4.0
+	var base: float = ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), ROW_SIZE)
 	var home := panel.get_node("Home") as Label
+	home.add_theme_font_size_override("font_size", ChromeDensity.read_size(ROW_SIZE))
 	var room := rect.size.x * 0.42
 	var flag_h := float(ROW_SIZE)
 	var home_lead: float = EntityLabel.flag_at(panel, 0, Vector2(ROW_INSET,
@@ -100,8 +101,11 @@ func _row_at(index: int, rect: Rect2, item: Dictionary) -> void:
 		UiTheme.bold(), ROW_SIZE, room - home_lead), Vector2(ROW_INSET + home_lead, base),
 		room - home_lead)
 	var between := panel.get_node("Between") as Label
-	WikiText.center(between, "v", rect.size.x * 0.5, base)
+	between.add_theme_font_size_override("font_size", ChromeDensity.read_size(9))
+	WikiText.center(between, "v", rect.size.x * 0.5,
+		ChromeRhythm.row_baseline(rect.size.y, UiTheme.medium(), 9))
 	var away := panel.get_node("Away") as Label
+	away.add_theme_font_size_override("font_size", ChromeDensity.read_size(ROW_SIZE))
 	var away_x := rect.size.x * 0.52
 	var away_lead: float = EntityLabel.flag_at(panel, 1, Vector2(away_x,
 		base - float(ROW_SIZE) * 1.1), flag_h,
@@ -111,20 +115,23 @@ func _row_at(index: int, rect: Rect2, item: Dictionary) -> void:
 		room - away_lead)
 	EntityLabel.settle_flags(panel, 2)
 	var md := panel.get_node("MD") as Label
+	md.add_theme_font_size_override("font_size", ChromeDensity.read_size(ROW_MD_SIZE))
 	md.visible = int(fixture.get("matchday", 0)) > 0
 	if md.visible:
 		WikiText.right(md, "MD %d" % int(fixture.get("matchday", 0)),
-			rect.size.x - ROW_INSET, base)
+			rect.size.x - ROW_INSET,
+			ChromeRhythm.row_baseline(rect.size.y, UiTheme.bold(), ROW_MD_SIZE))
 	panel.visible = true
 
 
 func _note_at(index: int, rect: Rect2, item: Dictionary) -> void:
 	var label := _note(index)
-	var med := UiTheme.medium()
+	label.add_theme_font_size_override("font_size", ChromeDensity.read_size(NOTE_SIZE))
 	WikiText.fill(label, str(item.get("label", "")),
-		Vector2(rect.position.x, rect.position.y + 12.0), maxf(rect.size.x, 0.0))
-	label.position = Vector2(rect.position.x, rect.position.y + 12.0 - med.get_ascent(
-		ChromeDensity.read_size(NOTE_SIZE)))
+		Vector2(rect.position.x,
+			rect.position.y + ChromeRhythm.row_baseline(rect.size.y, UiTheme.medium(),
+				NOTE_SIZE)),
+		maxf(rect.size.x, 0.0))
 	label.visible = true
 
 
