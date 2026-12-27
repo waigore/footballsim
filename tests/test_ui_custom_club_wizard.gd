@@ -671,10 +671,12 @@ func test_squad_step_generates_adds_edits_and_removes_players() -> void:
 	_tap("inc:%sovr" % base)
 	assert_ne(int(draft.read(base + "ovr")), 0, "ovr was wiped")
 	assert_true(absi(int(draft.read(base + "ovr")) - ovr) <= 3, "target OVR jumped")
+	var old_age := int(draft.read(base + "age"))
+	var old_dob := str(draft.read(base + "date_of_birth"))
 	_tap("dec:%sage" % base)
-	assert_eq(int(draft.read(base + "age")), 20, "age did not step")
-	assert_true(str(draft.read(base + "date_of_birth")).begins_with("2005") or
-		str(draft.read(base + "date_of_birth")).begins_with("2006"), "dob did not follow age")
+	assert_eq(int(draft.read(base + "age")), old_age - 1, "age did not step")
+	assert_eq(str(draft.read(base + "date_of_birth")),
+		CustomClubDraft.birth_for(old_age - 1, old_dob), "dob did not follow age")
 	_tap("act:subs")
 	assert_true(draft.show_subs, "Edit sub-stats did not switch on")
 	assert_true(inspector.doors.has("inc:%ssubs/finishing" % base), "no sub-stat rows")
@@ -922,6 +924,11 @@ func test_squad_regenerate_rolls_fresh_seed_and_keeps_filter_sort() -> void:
 	assert_true(CustomClubSchema.whole(reopened.read("squad_seed")), "saved seed is not whole")
 
 
+func _chip_at(draft: CustomClubDraft, index: int) -> String:
+	return CustomClubSquadTable.chip_for_role(
+		str((draft.club["players"][index] as Dictionary).get("role", "")))
+
+
 func test_squad_add_clears_hiding_filter_reveals_player_and_hides_at_cap() -> void:
 	var draft := _edit()
 	_tap("step:4")
@@ -929,8 +936,10 @@ func test_squad_add_clears_hiding_filter_reveals_player_and_hides_at_cap() -> vo
 	_tap("act:filter=GK")
 	_tap("act:add")
 	var index: int = draft.club["players"].size() - 1
+	var first_chip := _chip_at(draft, index)
 	assert_eq(draft.player, index, "new player was not selected")
-	assert_eq(draft.squad_filter, "ALL", "a hiding filter was not cleared")
+	assert_eq(draft.squad_filter, "GK" if first_chip == "GK" else "ALL",
+		"a hiding filter was not cleared")
 	assert_false(draft.show_subs, "a new player opened sub-stats")
 	assert_true(draft.squad_customized, "ADD PLAYER did not mark customized")
 	var row_rect: Rect2 = (form.doors["player:%d" % index] as Control).get_global_rect()
@@ -944,20 +953,32 @@ func test_squad_add_clears_hiding_filter_reveals_player_and_hides_at_cap() -> vo
 		"new player editor field stayed offscreen in the inspector")
 	_tap("act:sort=OVR")
 	assert_eq(draft.squad_sort, "OVR", "sort header did not apply before adding")
-	_tap("act:filter=GK")
-	_tap("act:add")
-	var second_index: int = draft.club["players"].size() - 1
-	assert_eq(draft.squad_filter, "ALL", "a hiding filter was not cleared under sort")
-	assert_eq(draft.squad_sort, "OVR", "adding reset the active sort")
-	assert_eq(draft.player, second_index, "second new player was not selected")
-	assert_true(form._scroll_clip.get_global_rect().encloses(
-		(form.doors["player:%d" % second_index] as Control).get_global_rect()),
-		"new row was not revealed under the active sort")
-	_tap("act:filter=DEF")
-	_tap("act:add")
-	var third_index: int = draft.club["players"].size() - 1
-	assert_eq(draft.squad_filter, "DEF", "a visible filter was cleared")
-	assert_eq(draft.player, third_index, "third new player was not selected")
+	var cleared := false
+	for _attempt in range(12):
+		var probe: String = "FWD" if draft.squad_filter != "FWD" else "MID"
+		_tap("act:filter=" + probe)
+		_tap("act:add")
+		var second_index: int = draft.club["players"].size() - 1
+		assert_eq(draft.squad_sort, "OVR", "adding reset the active sort")
+		assert_eq(draft.player, second_index, "new player was not selected under sort")
+		assert_true(form._scroll_clip.get_global_rect().encloses(
+			(form.doors["player:%d" % second_index] as Control).get_global_rect()),
+			"new row was not revealed under the active sort")
+		if _chip_at(draft, second_index) != probe:
+			assert_eq(draft.squad_filter, "ALL", "a hiding filter was not cleared under sort")
+			cleared = true
+			break
+		assert_eq(draft.squad_filter, probe, "a visible filter was not kept")
+	assert_true(cleared, "generation never rolled off the probe filter")
+	for _attempt in range(6):
+		var probe: String = str(["GK", "DEF", "MID", "FWD"][_attempt % 4])
+		_tap("act:filter=" + probe)
+		_tap("act:add")
+		var index2: int = draft.club["players"].size() - 1
+		var chip := _chip_at(draft, index2)
+		assert_eq(draft.squad_filter, "ALL" if chip != probe else probe,
+			"filter clearing disagreed with the new role")
+		assert_eq(draft.player, index2, "new player was not selected")
 	var notice := _row_label(form.rows, "Custom edits active — REGENERATE replaces all 24 players at Established strength (74).")
 	assert_false(notice.is_empty(), "the updated custom-edits notice is missing")
 	while draft.club["players"].size() < CustomClubPlayers.MAX_PLAYERS:
@@ -2569,3 +2590,328 @@ func test_review_footer_is_the_primary_save_and_disables_on_errors() -> void:
 			"review footer did not save at %s" % item[0])
 		assert_true(shell.clubs._banner.visible,
 			"review footer save showed no banner at %s" % item[0])
+
+
+func test_squad_add_player_is_randomized_valid_and_opens_with_default_locks() -> void:
+	var draft := _edit()
+	_tap("step:4")
+	var seed_before := int(draft.read("squad_seed"))
+	var count: int = draft.club["players"].size()
+	_tap("act:add")
+	var index: int = draft.club["players"].size() - 1
+	assert_eq(index, count, "ADD PLAYER did not append")
+	var row: Dictionary = draft.club["players"][index]
+	assert_true(bool(draft.check()["ok"]), str(draft.check()["errors"]))
+	assert_ne(str(row["name"]), "New Player", "ADD PLAYER kept the placeholder")
+	assert_eq(str(row["pos"]), FCRatings.position_for(str(row["role"])), "pos missed role")
+	var card := FCRatings.card(row["subs"], str(row["role"]),
+		int((row["extras"] as Dictionary).get("international_reputation", 1)))
+	assert_eq(int(row["ovr"]), int(card["ovr"]), "new player overall missed its card")
+	assert_between(int(row["age"]), 18, 34, "new player age outside 18 to 34")
+	var strength := CustomClubStature.strength(str(draft.club["stature"]))
+	assert_between(int(row["ovr"]), clampi(strength - 4, 40, 94),
+		clampi(strength + 4, 40, 94), "new player overall outside the stature band")
+	assert_true(CustomClubPlayerOps.locked(draft, "number"), "Shirt was not locked by default")
+	assert_false(CustomClubPlayerOps.locked(draft, "name"), "Name locked by default")
+	for key in FCRatings.sub_stat_keys():
+		assert_false(CustomClubPlayerOps.locked(draft, str(key)),
+			"%s locked by default" % str(key))
+	assert_eq(int(draft.read("squad_seed")), seed_before, "ADD PLAYER changed squad_seed")
+	assert_true(draft.squad_customized, "ADD PLAYER did not mark customized")
+	var insp := shell.wizard.inspector_form
+	assert_true((insp.doors["act:lock:number"] as CustomClubLockToggle).locked,
+		"Shirt lock toggle is not closed")
+	assert_false((insp.doors["act:lock:name"] as CustomClubLockToggle).locked,
+		"Name lock toggle is closed")
+	var names := {}
+	var numbers := {}
+	for i in range(draft.club["players"].size()):
+		var other: Dictionary = draft.club["players"][i]
+		if i != index:
+			names[str(other["name"])] = true
+			numbers[int(other["number"])] = true
+	assert_false(names.has(str(row["name"])), "new player duplicated a squad name")
+	assert_false(numbers.has(int(row["number"])), "new player duplicated a shirt number")
+
+
+func test_squad_lock_toggles_are_pure_and_reset_on_lifecycle() -> void:
+	var draft := _edit()
+	_tap("step:4")
+	_tap("player:0")
+	var insp := shell.wizard.inspector_form
+	var base := "players/0/"
+	for key in ["name", "number", "role", "age", "nationality", "height", "ovr"]:
+		var toggle := insp.doors.get("act:lock:" + key, null) as CustomClubLockToggle
+		assert_not_null(toggle, "no lock toggle for %s" % key)
+		if toggle != null:
+			assert_gte(toggle.size.x, 43.5, "%s lock toggle is not 44 wide" % key)
+			assert_gte(toggle.size.y, 43.5, "%s lock toggle is not 44 tall" % key)
+	var shirt := insp.doors["act:lock:number"] as CustomClubLockToggle
+	assert_true(shirt.locked, "Shirt did not start locked")
+	assert_true((shirt.get_node("ShackleLeft") as Control).visible,
+		"locked padlock is missing its closed shackle")
+	var name_toggle := insp.doors["act:lock:name"] as CustomClubLockToggle
+	assert_false(name_toggle.locked, "Name did not start unlocked")
+	assert_false((name_toggle.get_node("ShackleLeft") as Control).visible,
+		"unlocked padlock drew a closed shackle")
+	var snapshot: Dictionary = (draft.club["players"][0] as Dictionary).duplicate(true)
+	var fingerprint := CustomClubSchema.fingerprint(draft.club)
+	_tap("act:lock:name")
+	assert_true(CustomClubPlayerOps.locked(draft, "name"), "Name lock did not flip")
+	assert_eq(CustomClubSchema.fingerprint(draft.club), fingerprint,
+		"a lock toggle changed the club")
+	assert_eq(draft.club["players"][0], snapshot, "a lock toggle changed the player")
+	assert_false(draft.dirty(), "a lock toggle dirtied the draft")
+	var old_age := int(draft.read(base + "age"))
+	_tap("inc:%sage" % base)
+	assert_ne(int(draft.read(base + "age")), old_age, "a locked Age disabled its stepper")
+	_tap("act:subs")
+	assert_true(insp.doors.has("act:lock:acceleration"), "no sub-stat lock toggle")
+	_tap("act:lock:acceleration")
+	assert_true(CustomClubPlayerOps.locked(draft, "acceleration"),
+		"sub-stat lock did not flip")
+	_tap("act:subs")
+	_tap("act:subs")
+	assert_true(CustomClubPlayerOps.locked(draft, "name"), "locks reset across Edit sub-stats")
+	assert_true(CustomClubPlayerOps.locked(draft, "acceleration"),
+		"sub-stat locks reset across Edit sub-stats")
+	_tap("player:1")
+	_tap("player:0")
+	assert_true(CustomClubPlayerOps.locked(draft, "number"), "switch lost the Shirt default")
+	assert_false(CustomClubPlayerOps.locked(draft, "name"), "switch kept the Name lock")
+	assert_false(CustomClubPlayerOps.locked(draft, "acceleration"),
+		"switch kept the sub-stat lock")
+	_tap("act:lock:name")
+	_tap("act:close")
+	_tap("player:0")
+	assert_false(CustomClubPlayerOps.locked(draft, "name"), "closing kept a lock")
+	_tap("act:lock:name")
+	_tap("step:3")
+	_tap("step:4")
+	_tap("player:0")
+	assert_false(CustomClubPlayerOps.locked(draft, "name"), "leaving Step 5 kept a lock")
+	_tap("act:lock:name")
+	_tap("act:regen")
+	assert_true(CustomClubPlayerOps.locked(draft, "number"), "REGENERATE dropped Shirt lock")
+	assert_false(CustomClubPlayerOps.locked(draft, "name"), "REGENERATE kept a lock")
+	_tap("player:0")
+	_tap("act:lock:name")
+	_tap("save")
+	assert_eq(shell.screen, AppShell.SCREEN_CLUBS, "save did not return to the list")
+	var text := FileAccess.get_file_as_string(
+		CustomClubStore.path_for(str(example["id"])))
+	assert_false(text.contains("lock_state") or text.contains("\"locks\"")
+		or text.contains("\"locked\""), "lock state entered the saved club JSON")
+
+
+func test_squad_randomize_rerolls_unlocked_fields_and_preserves_locks() -> void:
+	var draft := _edit()
+	_tap("step:4")
+	_tap("player:3")
+	var insp := shell.wizard.inspector_form
+	var seed_before := int(draft.read("squad_seed"))
+	var before: Dictionary = (draft.club["players"][3] as Dictionary).duplicate(true)
+	for key in ["name", "age", "role", "height"]:
+		_tap("act:lock:" + key)
+	var fingerprint := CustomClubSchema.fingerprint(draft.club)
+	_tap("act:randomize")
+	var after: Dictionary = draft.club["players"][3]
+	assert_eq(draft.player, 3, "RANDOMIZE closed the inspector")
+	assert_eq(int(draft.read("squad_seed")), seed_before, "RANDOMIZE changed squad_seed")
+	assert_true(draft.squad_customized, "RANDOMIZE did not mark the squad customized")
+	assert_true(draft.dirty(), "RANDOMIZE did not dirty the draft")
+	assert_ne(CustomClubSchema.fingerprint(draft.club), fingerprint,
+		"RANDOMIZE changed nothing")
+	for field in ["name", "role"]:
+		assert_eq(str(after[field]), str(before[field]), "locked %s changed" % field)
+	for field in ["number", "age", "height"]:
+		assert_eq(int(after[field]), int(before[field]), "locked %s changed" % field)
+	assert_eq(str(after["date_of_birth"]), str(before["date_of_birth"]),
+		"locked Age changed the date of birth")
+	assert_true(after["subs"] != before["subs"]
+		or int(after["ovr"]) != int(before["ovr"])
+		or str(after["nationality"]) != str(before["nationality"]),
+		"RANDOMIZE left every unlocked field unchanged")
+	var card := FCRatings.card(after["subs"], str(after["role"]),
+		int((after["extras"] as Dictionary).get("international_reputation", 1)))
+	assert_eq(int(after["ovr"]), int(card["ovr"]), "RANDOMIZE overall missed its card")
+	assert_true(bool(draft.check()["ok"]), str(draft.check()["errors"]))
+	var locked_number := int(before["number"])
+	assert_eq(int(after["number"]), locked_number, "default locked Shirt changed")
+	_tap("act:subs")
+	_tap("act:lock:finishing")
+	var before2: Dictionary = (draft.club["players"][3] as Dictionary).duplicate(true)
+	_tap("act:randomize")
+	var after2: Dictionary = draft.club["players"][3]
+	assert_ne(after2, before2, "RANDOMIZE with a locked sub-stat changed nothing")
+	assert_eq(int((after2["subs"] as Dictionary)["finishing"]),
+		int((before2["subs"] as Dictionary)["finishing"]), "locked sub-stat changed")
+	assert_eq(str(after2["name"]), str(before["name"]), "locked Name changed on re-roll")
+	assert_eq(int(after2["age"]), int(before["age"]), "locked Age changed on re-roll")
+	assert_true(insp.doors.has("act:lock:finishing"),
+		"inspector lost its sub-stat lock after RANDOMIZE")
+
+
+func test_squad_randomize_sub_stats_and_all_locked_disabled_states() -> void:
+	var draft := _edit()
+	_tap("step:4")
+	_tap("player:4")
+	var insp := shell.wizard.inspector_form
+	assert_false(insp.doors.has("act:randomize_subs"),
+		"RANDOMIZE SUB-STATS showed while Edit sub-stats was off")
+	_tap("act:subs")
+	assert_true(insp.doors.has("act:randomize_subs"),
+		"RANDOMIZE SUB-STATS missing with Edit sub-stats on")
+	var seed_before := int(draft.read("squad_seed"))
+	var before: Dictionary = (draft.club["players"][4] as Dictionary).duplicate(true)
+	_tap("act:randomize_subs")
+	var after: Dictionary = draft.club["players"][4]
+	assert_eq(int(draft.read("squad_seed")), seed_before,
+		"RANDOMIZE SUB-STATS changed squad_seed")
+	assert_true(draft.squad_customized, "RANDOMIZE SUB-STATS did not mark customized")
+	for field in ["id", "name", "role", "nationality", "date_of_birth", "pos"]:
+		assert_eq(str(after[field]), str(before[field]),
+			"RANDOMIZE SUB-STATS changed %s" % field)
+	for field in ["number", "age", "height"]:
+		assert_eq(int(after[field]), int(before[field]),
+			"RANDOMIZE SUB-STATS changed %s" % field)
+	assert_ne(after["subs"], before["subs"], "RANDOMIZE SUB-STATS changed nothing")
+	assert_eq(int(after["ovr"]), int(before["ovr"]),
+		"RANDOMIZE SUB-STATS moved the overall")
+	var card := FCRatings.card(after["subs"], str(after["role"]),
+		int((after["extras"] as Dictionary).get("international_reputation", 1)))
+	assert_eq(int(after["ovr"]), int(card["ovr"]), "SUB-STATS overall missed its card")
+	var before_extras: Dictionary = before["extras"]
+	var after_extras: Dictionary = after["extras"]
+	if before_extras.has("potential"):
+		assert_between(int(after_extras["potential"]), int(after["ovr"]), 94,
+			"potential left the overall to 94 range")
+	else:
+		assert_false(after_extras.has("potential"), "sub-stats-only added a potential")
+	for key in FCRatings.sub_stat_keys():
+		_tap("act:lock:" + str(key))
+	insp = shell.wizard.inspector_form
+	var sub_door := insp.doors["act:randomize_subs"] as Button
+	assert_true(sub_door.disabled, "RANDOMIZE SUB-STATS stayed enabled with all subs locked")
+	var snapshot: Dictionary = (draft.club["players"][4] as Dictionary).duplicate(true)
+	shell.click(sub_door.get_global_rect().get_center())
+	assert_eq(draft.club["players"][4], snapshot, "a disabled sub-stat roll changed the player")
+	for key in ["name", "role", "age", "nationality", "height", "ovr"]:
+		_tap("act:lock:" + key)
+	insp = shell.wizard.inspector_form
+	var roll_door := insp.doors["act:randomize"] as Button
+	assert_true(roll_door.disabled, "RANDOMIZE stayed enabled with every lock on")
+	shell.click(roll_door.get_global_rect().get_center())
+	assert_eq(draft.club["players"][4], snapshot, "a disabled RANDOMIZE changed the player")
+	_tap("act:lock:name")
+	assert_false((insp.doors["act:randomize"] as Button).disabled,
+		"RANDOMIZE stayed disabled after unlocking a field")
+
+
+func test_squad_inspector_lock_rows_match_desktop_and_360_phone_layouts() -> void:
+	_edit()
+	_tap("step:4")
+	_tap("player:0")
+	var insp := shell.wizard.inspector_form
+	var order: Array = []
+	for raw in insp.rows:
+		var row: Dictionary = raw
+		var id := ""
+		if row.has("lock"):
+			id = str((row["lock"] as Dictionary).get("id", ""))
+		elif str(row.get("kind", "")) in ["action", "toggle"]:
+			id = str(row.get("id", ""))
+		if id != "":
+			order.append(id)
+	assert_lt(order.find("act:lock:ovr"), order.find("act:randomize"),
+		"RANDOMIZE sits before the core fields")
+	assert_lt(order.find("act:randomize"), order.find("act:subs"),
+		"RANDOMIZE sits after Edit sub-stats")
+	assert_lt(order.find("act:subs"), order.find("act:remove"),
+		"REMOVE PLAYER moved")
+	assert_eq((insp.doors["act:randomize"] as DoorButton).role, DoorButton.PLAIN,
+		"RANDOMIZE is not the plain style")
+	assert_eq((insp.doors["act:remove"] as DoorButton).role, DoorButton.DANGER,
+		"REMOVE PLAYER lost its danger style")
+	_tap("act:subs")
+	order.clear()
+	for raw in insp.rows:
+		var row: Dictionary = raw
+		var id := ""
+		if row.has("lock"):
+			id = str((row["lock"] as Dictionary).get("id", ""))
+		elif str(row.get("kind", "")) in ["action", "toggle"]:
+			id = str(row.get("id", ""))
+		if id != "":
+			order.append(id)
+	assert_lt(order.find("act:subs"), order.find("act:randomize_subs"),
+		"RANDOMIZE SUB-STATS sits above Edit sub-stats")
+	assert_lt(order.find("act:randomize_subs"), order.find("act:lock:acceleration"),
+		"RANDOMIZE SUB-STATS sits after the first sub-stat row")
+	assert_lt(order.find("act:lock:finishing"), order.find("act:remove"),
+		"REMOVE PLAYER moved above the sub-stats")
+	for key in ["name", "number", "role", "age", "nationality", "height", "ovr"]:
+		var holder := _lock_holder(insp, "act:lock:" + key)
+		assert_not_null(holder, "no desktop holder for %s" % key)
+		if holder == null:
+			continue
+		var lock_node := holder.get_node("Lock") as Control
+		assert_almost_eq(lock_node.position.x + lock_node.size.x, holder.size.x, 0.5,
+			"%s lock is not at the right edge" % key)
+		assert_gte((holder.get_node("Field") as Control).size.x, 139.5,
+			"%s desktop field is under 140" % key)
+	shell.touch = true
+	shell.size = Vector2(360, 800)
+	shell.nav.relayout()
+	var phone := _edit()
+	CustomClubActions.go(phone, 4)
+	shell.wizard_flow.refresh()
+	_tap("player:0")
+	var phone_insp := shell.wizard.inspector_form
+	assert_lte(phone_insp.size.x, 296.5, "360 phone form is wider than 296")
+	_tap("act:subs")
+	for raw in phone_insp.rows:
+		var row: Dictionary = raw
+		if not row.has("lock"):
+			continue
+		var holder := _lock_holder(phone_insp,
+			str((row["lock"] as Dictionary).get("id", "")))
+		assert_not_null(holder, "no phone holder for %s" % str(row.get("label", "")))
+		if holder == null:
+			continue
+		var lock_node := holder.get_node("Lock") as Control
+		assert_gte(lock_node.size.x, 43.5, "%s phone lock is under 44 wide" % str(row.get("label", "")))
+		assert_gte(lock_node.size.y, 43.5, "%s phone lock is under 44 tall" % str(row.get("label", "")))
+		assert_lte(lock_node.position.x + lock_node.size.x, holder.size.x + 0.5,
+			"%s phone lock overflows the row" % str(row.get("label", "")))
+		if str(row.get("kind", "")) in ["stepper", "cycle"]:
+			var less := holder.get_node("Less") as Control
+			var more := holder.get_node("More") as Control
+			var field := holder.get_node("Field") as Control
+			assert_gte(field.size.x, 139.5,
+				"%s phone field is under 140 at 360" % str(row.get("label", "")))
+			assert_lte(less.position.x + less.size.x, field.position.x + 0.5,
+				"%s phone minus overlaps the field" % str(row.get("label", "")))
+			assert_lte(field.position.x + field.size.x, more.position.x + 0.5,
+				"%s phone field overlaps plus" % str(row.get("label", "")))
+			assert_lte(more.position.x + more.size.x, lock_node.position.x + 0.5,
+				"%s phone plus overlaps the lock" % str(row.get("label", "")))
+		assert_gte((phone_insp.doors["act:randomize"] as Control).size.y, 43.5,
+			"RANDOMIZE hit target is under 44 on phone")
+	phone.write("identity/name", "dirty phone")
+	shell.wizard_flow.discard()
+
+
+func _lock_holder(insp: CustomClubForm, door_id: String) -> Control:
+	for i in range(insp.rows.size()):
+		var row: Dictionary = insp.rows[i]
+		if row.has("lock") and str((row["lock"] as Dictionary).get("id", "")) == door_id:
+			return insp._holders[i] as Control
+	return null
+
+
+func test_custom_club_form_scripts_stay_within_the_line_budget() -> void:
+	for path in ["res://scripts/ui/custom_club_form.gd",
+			"res://scripts/ui/custom_club_form_parts.gd"]:
+		var lines := FileAccess.get_file_as_string(path).split("\n").size()
+		assert_lte(lines, 400, "%s has %d lines" % [path, lines])

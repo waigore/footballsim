@@ -213,6 +213,7 @@ func key(event: InputEventKey) -> bool:
 		if wizard._is_squad_step() and draft.player >= 0:
 			draft.player = -1
 			draft.show_subs = false
+			CustomClubPlayerOps.reset(draft)
 			refresh()
 			return true
 		leave()

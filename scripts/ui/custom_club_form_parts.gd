@@ -3,6 +3,12 @@ extends RefCounted
 
 const INFO_CHAR_W := 6.6
 const INFO_LINE_H := 18.0
+const ROW_H := 44.0
+const GAP := 8.0
+const CAPTION_H := 22.0
+const VALUE_W := 56.0
+const END_H := 18.0
+const NUDGE_W := 44.0
 
 
 static func note_height(text: String, wide: float, loaded: Theme) -> float:
@@ -86,6 +92,66 @@ static func field(holder: Control, doors: Dictionary, row: Dictionary, id: Strin
 		doors[id] = panel
 
 
+static func nudge_width(holder: Control, node_name: String) -> float:
+	var node := holder.get_node_or_null(node_name) as Control
+	if node == null:
+		return NUDGE_W
+	return maxf(NUDGE_W, node.get_combined_minimum_size().x)
+
+
+static func lay_controls(holder: Control, kind: String, wide: float, tall: float,
+		x0: float, y0: float, has_lock: bool) -> void:
+	var cw := wide - x0
+	var less_w := nudge_width(holder, "Less")
+	var more_w := nudge_width(holder, "More")
+	var edge := CustomClubLockParts.right_edge(wide, has_lock)
+	for child in holder.get_children():
+		var node := child as Control
+		if node.name == "Label":
+			node.position = Vector2.ZERO
+			node.size = Vector2(x0 - GAP if x0 > 0.0 else wide,
+				CAPTION_H if y0 > 0.0 or kind == "segments" or kind == "info" else ROW_H)
+		elif node.name in ["Head", "Note", "Pick", "Action"]:
+			node.position = Vector2.ZERO
+			node.size = Vector2(minf(wide, 360.0) if node.name == "Action" else wide, tall)
+			if node.name == "Note":
+				(node as Label).text = str(node.get_meta("wrap_text", ""))
+		elif node.name == "Less":
+			place(node, Vector2(x0, y0), Vector2(less_w, ROW_H))
+		elif node.name == "More":
+			place(node, Vector2(edge - more_w, y0), Vector2(more_w, ROW_H))
+		elif node.name == "Lock":
+			CustomClubLockParts.place(node, y0, wide)
+		elif node.name == "Field":
+			var nudged: bool = kind == "cycle" or kind == "stepper"
+			var fx: float = x0 + (less_w + GAP if nudged else 0.0)
+			place(node, Vector2(fx, y0), Vector2(maxf(edge - fx - (more_w + GAP if nudged
+				else 0.0), 1.0), ROW_H))
+			lay_field(node)
+		elif node.name == "Bar":
+			place(node, Vector2(x0, y0), Vector2(maxf(cw - VALUE_W - GAP, 1.0), ROW_H))
+			(node as VolumeSlider).settle()
+		elif node.name == "Value":
+			var vx: float = wide - VALUE_W if kind == "slider" else x0
+			var vh: float = maxf(tall - y0, ROW_H) if kind == "info" else ROW_H
+			place(node, Vector2(vx, y0), Vector2(VALUE_W if kind == "slider" else cw, vh))
+			if kind == "info":
+				(node as Label).text = str(node.get_meta("wrap_text", ""))
+		elif node.name == "LowEnd" or node.name == "HighEnd":
+			var bar := holder.get_node_or_null("Bar") as Control
+			place(node, Vector2(x0, y0 + ROW_H),
+				Vector2(bar.size.x if bar != null else maxf(cw - VALUE_W - GAP, 1.0), END_H))
+		elif node.name == "Switch":
+			place(node, Vector2(x0, y0), Vector2(SwitchButton.WIDTH, ROW_H))
+		elif node.name.begins_with("Seg"):
+			var per := CustomClubForm.per_line_segments(wide)
+			var at := int(node.name.trim_prefix("Seg"))
+			var each := (wide - GAP * float(per - 1)) / float(per)
+			var line := floorf(float(at) / float(per))
+			place(node, Vector2(float(at % per) * (each + GAP), CAPTION_H + line
+				* (ROW_H + GAP)), Vector2(each, ROW_H))
+
+
 static func lay_field(panel: Control) -> void:
 	var inset := 0.0
 	if panel.has_node("Swatch"):
@@ -97,6 +163,8 @@ static func lay_field(panel: Control) -> void:
 
 
 static func fill_special(holder: Control, form: Control, row: Dictionary) -> bool:
+	if row.has("lock"):
+		CustomClubLockParts.attach(holder, form, row)
 	var kind := str(row.get("kind", ""))
 	if kind == "date":
 		caption(holder, "Label", str(row.get("label", "")), &"soft", 13)
