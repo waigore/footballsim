@@ -611,9 +611,12 @@ func test_a_phone_load_row_and_its_delete_door_are_finger_sized() -> void:
 	var desk: Array = sheet.load_layout(Vector2(913, 411), {"saves": saves})
 	var phone: Array = sheet.load_layout(Vector2(913, 411), {"saves": saves, "touch": true})
 	var desk_row: Rect2 = desk[0]["rect"]
+	var desk_delete: Rect2 = desk[1]["rect"]
 	var phone_row: Rect2 = phone[0]["rect"]
 	var phone_delete: Rect2 = phone[1]["rect"]
-	assert_lt(desk_row.size.y, UiChrome.TAP_H, "the desktop row grew to a finger's pitch")
+	assert_eq(desk_row.size.y, StartSaveRows.row_height(false),
+		"the desktop row left its content-driven pitch")
+	assert_lt(desk_delete.size.y, UiChrome.TAP_H, "the desktop delete door grew to a finger's pitch")
 	assert_gte(phone_row.size.y, UiChrome.TAP_H, "the save row is under a finger")
 	assert_gte(phone_delete.size.y, UiChrome.TAP_H, "the delete door is under a finger")
 	assert_true(phone_row.encloses(phone_delete), "the delete door left its row")
