@@ -204,7 +204,7 @@ func paint(screen: Object, view: WikiChromeView, vp: Vector2) -> void:
 	var built := layout(vp)
 	var panel: Rect2 = built["panel"]
 	var usable: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
-	view.fill(Rect2(0.0, 0.0, vp.x, usable), SCRIM)
+	view.fill(Rect2(0.0, panel.position.y, vp.x, maxf(usable - panel.position.y, 0.0)), SCRIM)
 	view.panel(panel, Color(0.035, 0.055, 0.07, 0.99), 8, Color(1.0, 1.0, 1.0, 0.18), 1)
 	var inner_x: float = built["inner_x"]
 	var hdr_y: float = built["hdr_y"]

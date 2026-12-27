@@ -807,6 +807,10 @@ func test_the_columns_door_opens_a_modal_picker_that_consumes_its_presses() -> v
 	assert_eq(wiki.body.button_id(at), "squadcols:open", "the COLUMNS door is not tappable")
 	wiki.click("squadcols:open")
 	assert_true(wiki.picker.is_open(), "the COLUMNS door did not open the picker")
+	await get_tree().process_frame
+	assert_gt(wiki.overlay.get_index(), wiki.body.get_index(),
+		"the picker overlay sits under the scrolling body")
+	assert_gt(wiki.overlay._labels.size(), 0, "the picker overlay drew no labels")
 	WikiHeader.paint(wiki)
 	var built: Dictionary = wiki.picker.layout(wiki.design_vp())
 	var panel: Rect2 = built["panel"]
