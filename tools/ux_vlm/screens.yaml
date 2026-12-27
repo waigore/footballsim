@@ -318,6 +318,7 @@ screens:
   - scripts/ui/league_plan_sheet.gd
   - scripts/ui/league_comp_doors.gd
   - scripts/ui/league_doors.gd
+  - scripts/ui/door_routes.gd
   - scripts/ui/league_season_doors.gd
   - scripts/ui/league_season_advance_flow.gd
   - scripts/ui/league_watch_confirm.gd
