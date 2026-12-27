@@ -23,23 +23,23 @@ func before_all() -> void:
 
 
 func after_all() -> void:
-	LeagueSave.close()
+	TestCustomClubFixture.close_current()
 	PLDatabase.reset()
 	TestCustomClubFixture.reset_dir()
 	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
 	CustomClubStore.dir = CustomClubStore.DEFAULT_DIR
 	PLDatabase.invalidate_caches()
-	PLRepository.shared().invalidate()
+	TestCustomClubFixture.invalidate_repository()
 	EntitySearch.invalidate()
 	TestScratch.release(store_dir)
 	TestScratch.release(draft_dir)
 
 
 func before_each() -> void:
-	LeagueSave.close()
+	TestCustomClubFixture.close_current()
 	PLDatabase.reset()
 	PLDatabase.invalidate_caches()
-	PLRepository.shared().invalidate()
+	TestCustomClubFixture.invalidate_repository()
 	EntitySearch.invalidate()
 	TestScratch.clear(store_dir)
 	TestScratch.clear(draft_dir)
@@ -403,7 +403,7 @@ func test_preview_returns_exact_game_computed_impacts() -> void:
 	var profile := CustomClubStaff.persona(club)
 	var gap := MatchCadence.tactics_gap(profile)
 	assert_true(absf(float(out["manager"]["cadence_gap_seconds"]) - gap) <= 0.06)
-	var bar := LineupPick.stubbornness_bar(profile)
+	var bar := TestCustomClubFixture.stubbornness_bar(profile)
 	assert_true(absf(float(out["manager"]["stubbornness_bar"]) - bar) <= 0.006)
 	assert_eq(str(out["manager"]["mentality"]), "cautious")
 	assert_eq(str(out["manager"]["press_trigger"]), "high")
@@ -561,7 +561,7 @@ func test_save_reports_drift_warning_for_saves_referencing_club() -> void:
 		"version": int(club["version"])}
 	assert_true(holder.put_meta(CustomClubLoadCheck.META_KEY, JSON.stringify([entry])),
 		"could not write save meta")
-	LeagueSave.close()
+	TestCustomClubFixture.close_current()
 	var edited := _run("update", {"draft": path, "set": "identity/nickname=The Shared"})
 	assert_true(bool(edited.get("ok", false)), str(edited))
 	var again := _run("save", {"draft": path})
