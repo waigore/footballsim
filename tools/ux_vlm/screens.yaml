@@ -129,6 +129,9 @@ screens:
   - scripts/ui/custom_club_squad_table.gd
   - scripts/ui/custom_club_squad_row.gd
   - scripts/ui/custom_club_player_inspector.gd
+  - scripts/ui/custom_club_player_ops.gd
+  - scripts/ui/custom_club_lock_toggle.gd
+  - scripts/ui/custom_club_lock_parts.gd
   - scripts/ui/custom_club_actions.gd
   - scripts/ui/custom_club_draft.gd
   - scripts/ui/custom_club_kit.gd
