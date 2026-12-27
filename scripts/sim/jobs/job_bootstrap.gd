@@ -22,9 +22,11 @@ static func ensure(save: LeagueSave) -> Dictionary:
 		seed_club(save, club)
 		seats += 1
 	var pool := top_up(save, clubs)
+	var repaired := repair_names(save, clubs)
 	PLDatabase.transaction("COMMIT;")
 	PLRepository.shared().invalidate()
-	return {"ok": true, "seats": seats, "pool": pool, "clubs": clubs.size()}
+	return {"ok": true, "seats": seats, "pool": pool, "clubs": clubs.size(),
+		"repaired": repaired}
 
 
 static func active_clubs(save: LeagueSave) -> Array:
@@ -102,6 +104,29 @@ static func top_up(save: LeagueSave, clubs: Array) -> int:
 		JobPeople.ensure_career(manager_id, "")
 		made += 1
 	return made
+
+
+static func repair_names(save: LeagueSave, clubs: Array) -> int:
+	if save == null:
+		return 0
+	var repaired := 0
+	for raw in clubs:
+		var club: Dictionary = raw
+		var club_id := str(club.get("id", ""))
+		var manager_id := JobSeat.current_id(club_id)
+		if manager_id == "":
+			continue
+		var manager := JobPeople.manager(manager_id)
+		if manager.is_empty() or int(manager.get("generated", 0)) != 1:
+			continue
+		var taken := JobMint.player_names(club_id)
+		if not JobMint.clashes(str(manager.get("name", "")), taken):
+			continue
+		var name := JobMint.name_for(str(club.get("country", "")),
+			"%s|repair" % club_id, taken)
+		if JobPeople.update(manager_id, {"name": name}):
+			repaired += 1
+	return repaired
 
 
 static func board_patience(club_id: String) -> float:

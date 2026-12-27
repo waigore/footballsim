@@ -15,13 +15,14 @@ so both move in the same change.
 | C-JOB-07 | A god block on a club and manager stops that club appointing that manager. | A |
 | C-JOB-08 | Compensation and severance post through the one cash writer and every management ledger row moves cash. | A, B |
 | C-JOB-09 | The dugout and lineup resolve their preferred shape through the club's seated or caretaker manager. | A |
+| C-JOB-10 | Whenever the game generates a manager name for a club, the name differs from every player display name at that club (senior and academy, trimmed and case-insensitive), and a generated manager is never seated at a club holding a player with the same display name. | A, B |
 
 ## Checker
 
 ```bash
-python tools/constraints/check.py --check --print-summary
-python tools/constraints/check.py --plants --print-summary
-python tools/constraints/check.py --oracle scripts/sim/jobs/jobs_constraints.gd
+python tools/constraints/check.py --domain jobs --check --print-summary
+python tools/constraints/check.py --domain jobs --plants --print-summary
+python tools/constraints/check.py --domain jobs --oracle scripts/sim/jobs/jobs_constraints.gd
 ```
 
 Tier A runs through `ConstraintOracles.after("settle", …)` and

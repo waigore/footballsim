@@ -15,6 +15,7 @@ const ID_ACCRUAL := "C-JOB-06"
 const ID_BLOCK := "C-JOB-07"
 const ID_MONEY := "C-JOB-08"
 const ID_LINEUP := "C-JOB-09"
+const ID_NAME := "C-JOB-10"
 
 static var assert_on_breach := false
 
@@ -34,6 +35,7 @@ static func scan(scope: String, _ctx: Dictionary = {}) -> Dictionary:
 	found.append_array(_blocks())
 	found.append_array(_money())
 	found.append_array(_lineups())
+	found.append_array(_generated_names())
 	return _finish(scope, found)
 
 
@@ -178,6 +180,28 @@ static func _lineups() -> Array:
 	return found
 
 
+static func _generated_names() -> Array:
+	var found: Array = []
+	for row in _clubs():
+		var club_id := str(row.get("id", ""))
+		var seat := JobSeat.row(club_id)
+		if seat.is_empty():
+			continue
+		for column in ["manager_id", "caretaker_id"]:
+			var manager_id := str(seat.get(column, ""))
+			if manager_id == "":
+				continue
+			var manager := JobPeople.manager(manager_id)
+			if manager.is_empty() or int(manager.get("generated", 0)) != 1:
+				continue
+			if JobMint.clashes(str(manager.get("name", "")),
+					JobMint.player_names(club_id)):
+				found.append(breach(ID_NAME,
+					"%s generated manager %s shares a player's name" % [
+						club_id, manager_id]))
+	return found
+
+
 static func _clubs() -> Array:
 	if LeagueSave.current == null:
 		return []
@@ -194,7 +218,7 @@ static func registry_counts() -> Dictionary:
 
 static func checked_ids() -> Array:
 	return [ID_SEAT, ID_EMPLOYMENT, ID_APPOINT, ID_RETIRED, ID_PERSONA, ID_ACCRUAL,
-		ID_BLOCK, ID_MONEY, ID_LINEUP]
+		ID_BLOCK, ID_MONEY, ID_LINEUP, ID_NAME]
 
 
 static func _finish(scope: String, found: Array) -> Dictionary:

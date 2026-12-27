@@ -98,6 +98,7 @@ static func _club(save: LeagueSave, club: Dictionary, count: int, seed: int,
 	for n in range(count):
 		candidate_ids.append("Y%d-%s-%02d" % [season_index, club_id, n + 1])
 	var taken := _taken(candidate_ids)
+	var manager_names := JobPeople.club_names(club_id)
 	var values: Array = []
 	for n in range(count):
 		var id := str(candidate_ids[n])
@@ -108,9 +109,13 @@ static func _club(save: LeagueSave, club: Dictionary, count: int, seed: int,
 		var ovr := int(tier_band[0]) + MarketSeed.mix(seed, id, salt + 1) \
 			% (int(tier_band[1]) - int(tier_band[0]) + 1)
 		var role: String = ROLE_POOL[MarketSeed.mix(seed, id, salt + 2) % ROLE_POOL.size()]
-		var first: String = str(firsts[MarketSeed.mix(seed, id, salt + 3) % firsts.size()])
-		var last: String = str(lasts[MarketSeed.mix(seed, id, salt + 4) % lasts.size()])
-		var name := "%s %s" % [first.substr(0, 1) + ".", last]
+		var name := _pick_name(firsts, lasts, seed, id, salt, 0)
+		if JobPeople.clashes(name, manager_names):
+			for attempt in range(1, maxi(firsts.size() * lasts.size(), 1)):
+				var alt := _pick_name(firsts, lasts, seed, id, salt, attempt)
+				if not JobPeople.clashes(alt, manager_names):
+					name = alt
+					break
 		var height := 168 + MarketSeed.mix(seed, id, salt + 5) % 28
 		var attrs := _attributes(ovr, role, seed, id, salt)
 		ovr = int(FCRatings.card(attrs["subs"], role, 1)["ovr"])
@@ -125,6 +130,14 @@ static func _club(save: LeagueSave, club: Dictionary, count: int, seed: int,
 	if not values.is_empty() and PLDatabase.insert_many("player", PLAYER_COLUMNS, values):
 		made = values.size()
 	return made
+
+
+static func _pick_name(firsts: Array, lasts: Array, seed: int, id: String, salt: int,
+		attempt: int) -> String:
+	var key: String = id if attempt == 0 else "%s|alt%d" % [id, attempt]
+	var first: String = str(firsts[MarketSeed.mix(seed, key, salt + 3) % firsts.size()])
+	var last: String = str(lasts[MarketSeed.mix(seed, key, salt + 4) % lasts.size()])
+	return "%s %s" % [first.substr(0, 1) + ".", last]
 
 
 static func _taken(ids_in: Array) -> Dictionary:

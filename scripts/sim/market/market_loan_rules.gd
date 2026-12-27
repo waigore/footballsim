@@ -9,6 +9,7 @@ const CAP_PAIR := "loan_cap_pair"
 const SPLIT := "loan_wage_split"
 const TERMS := "loan_terms"
 const BUY_TERMS := "loan_buy_terms"
+const NAME_CLASH := "name_clash"
 
 const OPTION_KINDS := ["none", "option", "obligation"]
 const TRIGGER_KINDS := ["", "appearances_n", "club_promoted", "league_position", "season_end"]
@@ -33,13 +34,17 @@ static func validate(save: LeagueSave, parent_id: String, loanee_id: String, pla
 	if int(MarketLoanRecords.count_pair(parent_id, loanee_id, index, exclude)) \
 			>= ClubLinks.pair_cap(parent_id, loanee_id, cap("cap_pair", 2)):
 		return fail(CAP_PAIR, "the pair already holds the cap between them")
-	var player := PLDatabase.row("SELECT id, club_id, roster FROM player WHERE id = ?;", [player_id])
+	var player := PLDatabase.row("SELECT id, club_id, roster, name FROM player WHERE id = ?;",
+		[player_id])
 	if player.is_empty() or str(player.get("club_id", "x")) != parent_id:
 		return fail("not_at_club", "the player is not at the parent club")
 	if str(player.get("roster", PlayerRoster.SENIOR)) == PlayerRoster.ACADEMY:
 		return fail("academy_player", "an academy player cannot be loaned")
 	if not MarketDealRecords.live_for(player_id).is_empty():
 		return fail("live_deal", "another deal is live")
+	if JobPeople.clashes(str(player.get("name", "")),
+			JobPeople.club_names(loanee_id, true)):
+		return fail(NAME_CLASH, "shares the manager's name")
 	var terms_check := _terms(terms, date)
 	if not bool(terms_check.get("ok", false)):
 		return terms_check

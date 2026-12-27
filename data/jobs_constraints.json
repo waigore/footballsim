@@ -65,6 +65,13 @@
       "scope": "world",
       "owner": "jobs",
       "cites": ["C-LINEUP-01"]
+    },
+    {
+      "id": "C-JOB-10",
+      "text": "Whenever the game generates a manager name for a club, the name differs from every player display name at that club (senior and academy, trimmed and case-insensitive), and a generated manager is never seated at a club holding a player with the same display name.",
+      "tiers": ["A", "B"],
+      "scope": "seated",
+      "owner": "jobs"
     }
   ]
 }
