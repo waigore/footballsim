@@ -1968,7 +1968,7 @@ func test_style_step_shows_copy_ends_tags_live_figures_and_preset_highlight() ->
 					assert_almost_eq(node.size.x, bar.size.x, 0.5, "end span off bar")
 					assert_gte(node.position.y, bar.position.y + bar.size.y - 0.5,
 						"end label not under the bar")
-					assert_almost_eq(node.size.y, CustomClubForm.END_H, 0.5, "end strip height")
+					assert_almost_eq(node.size.y, CustomClubFormRows.END_H, 0.5, "end strip height")
 				if node.name == "Value":
 					var tag_label := node as Label
 					assert_eq(tag_label.horizontal_alignment, HORIZONTAL_ALIGNMENT_RIGHT,
@@ -1999,7 +1999,7 @@ func test_style_step_shows_copy_ends_tags_live_figures_and_preset_highlight() ->
 				assert_almost_eq(bar_at.size.x, form_w - form_w * CustomClubForm.LABEL_SHARE
 					- CustomClubForm.TAG_W - CustomClubForm.GAP, 0.5, "wide bar width")
 				assert_almost_eq(tag_at.size.y, CustomClubForm.ROW_H, 0.5, "wide tag height")
-			assert_almost_eq(holder.size.y, CustomClubForm.ROW_H + CustomClubForm.END_H
+			assert_almost_eq(holder.size.y, CustomClubForm.ROW_H + CustomClubFormRows.END_H
 				+ (CustomClubForm.CAPTION_H if narrow_form else 0.0), 0.5, "slider row height")
 		for i in range(form._holders.size() - 1):
 			var first := form._holders[i] as Control

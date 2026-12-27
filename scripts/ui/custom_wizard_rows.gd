@@ -47,6 +47,7 @@ static func nation(draft: CustomClubDraft, path: String) -> Dictionary:
 		"query": draft.nation_query if open else ""}
 
 
+
 static func colour(draft: CustomClubDraft, path: String, label: String) -> Dictionary:
 	var value := draft.text_of(path)
 	var normal := ColourPickerPanel.normal_hex(value)
