@@ -47,6 +47,10 @@ static func metrics(vp: Vector2, compact: bool, touch: bool, has_strip: bool) ->
 static func strip_band(vp: Vector2, touch: bool) -> Rect2:
 	var door_h: float = UiChrome.TAP_H if touch else COMPACT_DOOR_H
 	var left: float = 24.0 + DOOR_W + BAND_LEAD
+	if touch:
+		var search_door: Rect2 = SearchBand.door_rect(vp)
+		if search_door.size.x > 0.0:
+			left = maxf(left, search_door.end.x + BAND_LEAD)
 	var right: float = vp.x - 68.0 - BAND_LEAD
 	return Rect2(left, COMPACT_DOOR_Y, maxf(right - left, 40.0), door_h)
 

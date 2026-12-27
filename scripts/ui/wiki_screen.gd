@@ -11,7 +11,14 @@ signal interest_toggled(club_id: String)
 signal player_interest_toggled(player_id: String)
 
 var ui_scale := 1.0
-var touch := false
+var search := SearchFocus.new()
+var touch := false:
+	set(value):
+		var changed := touch != value
+		touch = value
+		search.touch = value
+		if changed and value and not search.focused:
+			search.state.expanded = false
 var mouse := Vector2(-1000, -1000)
 
 
@@ -38,7 +45,6 @@ var strip := WikiPageStrip.new()
 var input: WikiScreenInput = null
 var sync: WikiScreenSync = null
 
-var search := SearchFocus.new()
 var search_layer: SearchOverlay = null
 
 var nav: WikiNav:

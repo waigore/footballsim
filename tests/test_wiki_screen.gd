@@ -142,6 +142,9 @@ func test_a_phone_header_lays_its_doors_for_a_finger() -> void:
 	assert_gte(band.position.x, back.end.x, "the competition strip overlaps BACK")
 	assert_lte(band.end.x, close.position.x, "the competition strip overlaps the close door")
 	assert_gte(band.size.y, UiChrome.TAP_H, "the competition strip is under a finger")
+	var door: Rect2 = SearchBand.door_rect(Vector2(914.0, 411.0))
+	assert_true(wiki.search.door_shown(), "the phone header kept the desktop search field")
+	assert_false(band.intersects(door), "the competition strip overlaps the phone search door")
 	wiki.touch = was
 
 
