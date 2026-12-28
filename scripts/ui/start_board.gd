@@ -244,6 +244,10 @@ func _floor_at(index: int, rect: Rect2, item: Dictionary) -> void:
 
 func _tick_at(index: int, rect: Rect2, item: Dictionary) -> void:
 	var tick := _tick_control(index, "tick")
+	for leaf_name in ["Text", "Reason"]:
+		var leaf := tick.get_node_or_null(leaf_name) as Label
+		if leaf != null:
+			leaf.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	tick.setup(str(item.get("label", "")), bool(item.get("selected", false)),
 		bool(item.get("disabled", false)), str(item.get("reason", "")))
 	tick.settle(rect)

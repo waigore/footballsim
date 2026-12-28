@@ -71,6 +71,10 @@ func test_every_cups_tick_lands_as_a_control() -> void:
 		var tick := node as TickButton
 		assert_true(tick.has_node("Box"), "the tick lost its box")
 		assert_eq((tick.get_node("Text") as Label).text, "CUPS", "the tick lost its label")
+		assert_eq((tick.get_node("Text") as Label).text_overrun_behavior,
+			TextServer.OVERRUN_TRIM_ELLIPSIS, "the tick label stopped ellipsizing")
+		assert_eq((tick.get_node("Reason") as Label).text_overrun_behavior,
+			TextServer.OVERRUN_TRIM_ELLIPSIS, "the tick reason stopped ellipsizing")
 
 
 func test_a_nations_floor_lands_as_a_select_control() -> void:
