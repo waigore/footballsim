@@ -24,7 +24,23 @@ static func run(season: LeagueSeason) -> Dictionary:
 		return {"ok": false, "reason": "too_few_clubs"}
 	var seed := int(str(save.meta.get("seed", "0")))
 	var ctx := _context(season, season_index, seed, start, end, clubs)
+	var start_epoch := str(save.meta.get("season_start_epoch", ""))
+	var alignment_raw := str(save.meta.get("season_alignment", ""))
+	var clipped := alignment_raw != "" and alignment_raw != "{}" and alignment_raw != "[]"
+	if SeasonStart.valid(start_epoch) and clipped:
+		var epoch_date := SeasonStart.epoch(start_epoch)
+		if str(ctx["start"]) < epoch_date:
+			ctx["start"] = epoch_date
+		var kept: Array = []
+		for raw_day in (ctx["dates"] as Array):
+			if str(raw_day) >= epoch_date:
+				kept.append(raw_day)
+		ctx["dates"] = kept
+		if kept.is_empty():
+			return {"ok": true, "skipped": true}
 	start = str(ctx["start"])
+	if start > end:
+		return {"ok": true, "skipped": true}
 	PLDatabase.transaction("BEGIN TRANSACTION;")
 	_clear()
 	var rules := {"kind": "friendly", "format": Friendlies.FORMAT_ONEOFF, "rounds": [],
@@ -57,7 +73,7 @@ static func _first_league_date(league_ids: Array) -> String:
 		binds.append(str(cid))
 	var row := PLDatabase.row(
 		"SELECT MIN(kickoff) AS d FROM league_fixture WHERE competition_id IN ("
-		+ marks + ") AND stage <> ?;", binds + [TieReports.STAGE])
+		+ marks + ") AND status <> 'played' AND stage <> ?;", binds + [TieReports.STAGE])
 	if row.get("d", null) == null:
 		return ""
 	return str(row["d"])

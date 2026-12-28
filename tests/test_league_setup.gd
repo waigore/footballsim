@@ -831,6 +831,42 @@ func test_setup_club_rows_use_the_stack_pitch_and_reserve_controls() -> void:
 				"ALERTS left the setup row's centre at %s touch=%s" % [vp, touch])
 
 
+func test_the_catch_up_setup_predicate_reads_a_clean_case_and_catches_a_dirty_one() -> void:
+	var clean := {
+		"opening_date": "2026-07-01",
+		"fixtures": [
+			{"id": "a", "status": "played", "kickoff": "2026-02-01", "midseason": true,
+				"summary_only": true, "events": 0, "clips": 0},
+			{"id": "b", "status": "pending", "kickoff": "2026-07-08", "midseason": true,
+				"summary_only": false, "events": 0, "clips": 0},
+		],
+		"tables": [{"club_id": "X", "competition_id": "PL", "played": 10,
+			"expected_played": 10, "points": 20, "expected_points": 20}],
+		"ties": [{"competition_id": "FAC", "round_id": "R1", "round_date": "2026-05-01",
+			"winner_club_id": "X", "drawn": true, "ties": 2}],
+		"stats": [{"player_id": "P", "goals": 3, "summary_goals": 3,
+			"expected_goals": 3, "expected_summary": 3}],
+		"forms_max": 5, "deterministic": true,
+	}
+	var clean_report := LeagueSetupConstraints.scan("catchup",
+		{"catchup_cases": [clean]})
+	assert_true(bool(clean_report.get("ok", false)),
+		"a clean catch-up case raised %s" % JSON.stringify(clean_report.get("breaches")))
+	var dirty: Dictionary = clean.duplicate(true)
+	(dirty["fixtures"] as Array)[0] = {
+		"id": "a", "status": "played", "kickoff": "2026-02-01", "midseason": true,
+		"summary_only": true, "events": 1, "clips": 0,
+	}
+	var dirty_report := LeagueSetupConstraints.scan("catchup",
+		{"catchup_cases": [dirty]})
+	var ids: Array = []
+	for item in (dirty_report.get("breaches", []) as Array):
+		var id := str((item as Dictionary).get("id", ""))
+		if not ids.has(id):
+			ids.append(id)
+	assert_eq(ids, ["C-SETUP-18"], "a dirty catch-up case did not trip C-SETUP-18")
+
+
 func test_a_long_setup_club_list_still_scrolls_clear_of_the_bottom_band() -> void:
 	var clubs: Array = []
 	for i in range(30):

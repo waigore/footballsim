@@ -137,6 +137,106 @@ static func midseason_notes(ctx: Dictionary) -> Array:
 	return found
 
 
+static func catchup(ctx: Dictionary) -> Array:
+	var found: Array = []
+	for raw in ctx.get("catchup_cases", []):
+		if not (raw is Dictionary):
+			continue
+		var held: Dictionary = raw
+		var opening := str(held.get("opening_date", ""))
+		found.append_array(_catchup_fixtures(held, opening))
+		found.append_array(_catchup_results(held, opening))
+	return found
+
+
+static func _catchup_fixtures(held: Dictionary, opening: String) -> Array:
+	var found: Array = []
+	for raw_fx in held.get("fixtures", []):
+		if not (raw_fx is Dictionary):
+			continue
+		var fx: Dictionary = raw_fx
+		var kickoff := str(fx.get("kickoff", ""))
+		var played := str(fx.get("status", "")) == "played"
+		var summary := bool(fx.get("summary_only", false))
+		var id := str(fx.get("id", ""))
+		if not played and opening != "" and kickoff != "" and kickoff < opening:
+			found.append(LeagueSetupConstraints.breach(LeagueSetupConstraints.ID_CATCHUP,
+				"an unplayed fixture %s starts on %s before opening date %s" % [
+					id, kickoff, opening]))
+		if bool(fx.get("midseason", false)) and opening != "" and kickoff < opening \
+				and not (played and summary):
+			found.append(LeagueSetupConstraints.breach(LeagueSetupConstraints.ID_CATCHUP,
+				"a mid-season fixture %s before opening date is not played summary-only" % id))
+		if played and summary:
+			if opening == "" or kickoff >= opening:
+				found.append(LeagueSetupConstraints.breach(LeagueSetupConstraints.ID_CATCHUP,
+					"a summary-only fixture %s is not before opening date" % id))
+			if int(fx.get("events", 0)) > 0:
+				found.append(LeagueSetupConstraints.breach(LeagueSetupConstraints.ID_CATCHUP,
+					"a summary-only fixture %s carries match events" % id))
+			if int(fx.get("clips", 0)) > 0:
+				found.append(LeagueSetupConstraints.breach(LeagueSetupConstraints.ID_CATCHUP,
+					"a summary-only fixture %s carries goal highlights" % id))
+	return found
+
+
+static func _catchup_results(held: Dictionary, opening: String) -> Array:
+	var found: Array = []
+	for raw_table in held.get("tables", []):
+		if not (raw_table is Dictionary):
+			continue
+		var table: Dictionary = raw_table
+		for key in ["played", "won", "drawn", "lost", "gf", "ga", "points"]:
+			if not table.has("expected_" + key):
+				continue
+			if int(table.get(key, 0)) != int(table.get("expected_" + key, 0)):
+				found.append(LeagueSetupConstraints.breach(LeagueSetupConstraints.ID_CATCHUP,
+					"league table row %s/%s has %s %d not %d" % [
+						str(table.get("club_id", "")), str(table.get("competition_id", "")),
+						key, int(table.get(key, 0)), int(table.get("expected_" + key, 0))]))
+	for raw_tie in held.get("ties", []):
+		if not (raw_tie is Dictionary):
+			continue
+		var tie: Dictionary = raw_tie
+		var round_date := str(tie.get("round_date", ""))
+		if opening == "" or round_date == "" or round_date >= opening:
+			continue
+		var comp := str(tie.get("competition_id", ""))
+		var rid := str(tie.get("round_id", ""))
+		if str(tie.get("winner_club_id", "")) == "":
+			found.append(LeagueSetupConstraints.breach(LeagueSetupConstraints.ID_CATCHUP,
+				"cup tie %s %s is unsettled before opening date" % [comp, rid]))
+		if bool(tie.get("drawn", true)) and int(tie.get("ties", 1)) <= 0:
+			found.append(LeagueSetupConstraints.breach(LeagueSetupConstraints.ID_CATCHUP,
+				"drawn round %s %s before opening date has no ties" % [comp, rid]))
+	for raw_stat in held.get("stats", []):
+		if not (raw_stat is Dictionary):
+			continue
+		var stat: Dictionary = raw_stat
+		var goals := int(stat.get("goals", 0))
+		var summary_goals := int(stat.get("summary_goals", 0))
+		var pid := str(stat.get("player_id", ""))
+		if stat.has("expected_goals") and goals != int(stat.get("expected_goals", 0)):
+			found.append(LeagueSetupConstraints.breach(LeagueSetupConstraints.ID_CATCHUP,
+				"player stat %s goals %d not %d" % [pid, goals,
+					int(stat.get("expected_goals", 0))]))
+		if stat.has("expected_summary") and summary_goals != int(stat.get("expected_summary", 0)):
+			found.append(LeagueSetupConstraints.breach(LeagueSetupConstraints.ID_CATCHUP,
+				"player stat %s summary goals %d not %d" % [pid, summary_goals,
+					int(stat.get("expected_summary", 0))]))
+		if summary_goals > goals:
+			found.append(LeagueSetupConstraints.breach(LeagueSetupConstraints.ID_CATCHUP,
+				"player stat %s summary goals exceed goals" % pid))
+	if held.has("forms_max") and int(held["forms_max"]) > PlayerForm.LIMIT:
+		found.append(LeagueSetupConstraints.breach(LeagueSetupConstraints.ID_CATCHUP,
+			"a player holds %d form rows over the %d limit" % [
+				int(held["forms_max"]), PlayerForm.LIMIT]))
+	if held.has("deterministic") and not bool(held["deterministic"]):
+		found.append(LeagueSetupConstraints.breach(LeagueSetupConstraints.ID_CATCHUP,
+			"catch-up results changed under another frame slice budget"))
+	return found
+
+
 static func continental(ctx: Dictionary) -> Array:
 	var found: Array = []
 	var floors: Dictionary = ctx.get("floors", {})

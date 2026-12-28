@@ -2282,6 +2282,11 @@
       "id": "C-FEED-06",
       "owner": "feeder-network",
       "cited_by": []
+    },
+    {
+      "id": "C-SETUP-18",
+      "owner": "league-setup",
+      "cited_by": []
     }
   ]
 }

@@ -3,6 +3,9 @@ extends RefCounted
 
 
 static func losers(competition_id: String, round_id: String) -> Array:
+	var cached: Variant = LeagueTieStore.QuietCache.losers_for(competition_id, round_id)
+	if cached != null:
+		return (cached as Array).duplicate()
 	var out: Array = []
 	for row in PLDatabase.rows(
 			"SELECT home_club_id, away_club_id, winner_club_id FROM cup_tie "
