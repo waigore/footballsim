@@ -14,8 +14,8 @@ static func bands_for(rules: Dictionary, competition_id: String = "") -> Array:
 	return LeagueTableBands.bands_for(rules, competition_id)
 
 
-static func zone_for(row: Dictionary, rules: Dictionary) -> String:
-	return LeagueTableBands.zone_for(row, rules)
+static func zone_for(row: Dictionary, rules: Dictionary, competition_id: String = "") -> String:
+	return LeagueTableBands.zone_for(row, rules, competition_id)
 
 
 static func asia_places(rules: Dictionary) -> Array:

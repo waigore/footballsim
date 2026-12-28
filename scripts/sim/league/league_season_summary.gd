@@ -32,6 +32,7 @@ static func _build(season: LeagueSeason) -> Dictionary:
 	for key in linked.keys():
 		out[key] = linked[key]
 	_mark_playouts(out)
+	_mark_italy_playouts(out)
 	return out
 
 
@@ -61,6 +62,126 @@ static func _mark_playouts(out: Dictionary) -> void:
 		row["relegated"] = relegated
 
 
+static func _mark_italy_playouts(out: Dictionary) -> void:
+	var ties: Variant = out.get("serie_c_playouts", [])
+	if not ties is Array or (ties as Array).is_empty():
+		return
+	for raw_section in (out.get("competitions", []) as Array):
+		var section: Dictionary = raw_section
+		if str(section.get("id", "")) != "SC3":
+			continue
+		var relegated: Array = section.get("relegated", [])
+		var groups: Array = section.get("groups", [])
+		for raw_tie in (ties as Array):
+			var tie: Dictionary = raw_tie
+			var gid := str(tie.get("group", ""))
+			var entry := {"position": int(tie.get("relegated_position", 0)),
+				"club": str(tie.get("relegated_club", "")),
+				"club_id": str(tie.get("relegated_club_id", "")),
+				"group": gid, "reason": "PLAY-OUT"}
+			relegated.append(entry)
+			for raw_group in groups:
+				var group: Dictionary = raw_group
+				if str(group.get("group", "")) != gid:
+					continue
+				var list: Array = group.get("relegated", [])
+				list.append(entry.duplicate())
+				_sorted_relegated(list)
+				group["relegated"] = list
+				break
+		_sorted_relegated(relegated)
+		section["relegated"] = relegated
+
+
+static func _sorted_relegated(list: Array) -> void:
+	list.sort_custom(func(a, b):
+		var ga := str(a.get("group", ""))
+		var gb := str(b.get("group", ""))
+		if ga != gb:
+			return ga < gb
+		return int(a.get("position", 0)) < int(b.get("position", 0)))
+
+
+static func _grouped_section(season: LeagueSeason, competition_id: String,
+		comp_rules: Dictionary, rows: Array) -> Dictionary:
+	var comp := PLRepository.shared().competition(competition_id)
+	var places := LeagueRules.places(comp_rules)
+	var group_ids: Array = []
+	for raw in rows:
+		var gid := str((raw as Dictionary).get("group", ""))
+		if gid != "" and not group_ids.has(gid):
+			group_ids.append(gid)
+	var drop_band := maxi(int(places["relegation"]), int(comp_rules.get("floor_places", 0)))
+	var automatic: Array = []
+	if LeagueTiers.country_of(competition_id) == "Italy":
+		automatic = LeagueItalyPyramid.automatic(season, competition_id, comp_rules)
+	var groups: Array = []
+	var relegated: Array = []
+	for gid in group_ids:
+		var group_rows: Array = []
+		for raw in rows:
+			if str((raw as Dictionary).get("group", "")) == gid:
+				group_rows.append(raw)
+		if group_rows.size() < 2:
+			continue
+		var group_relegated: Array = []
+		for i in range(maxi(group_rows.size() - drop_band, 0), group_rows.size()):
+			group_relegated.append(_relegated_entry(group_rows[i], i + 1, gid, comp_rules))
+		var promoted := {}
+		for raw in group_rows:
+			var row: Dictionary = raw
+			var club := str(row.get("club_id", ""))
+			if automatic.has(club):
+				promoted = {"club": str(row.get("club_name", "")), "club_id": club,
+					"points": int(row.get("points", 0))}
+				break
+		var champion_row: Dictionary = group_rows[0]
+		var runner_row: Dictionary = group_rows[1]
+		groups.append({
+			"group": gid,
+			"champion": {"club": str(champion_row.get("club_name", "")),
+				"club_id": str(champion_row.get("club_id", "")),
+				"points": int(champion_row.get("points", 0))},
+			"runner_up": {"club": str(runner_row.get("club_name", "")),
+				"club_id": str(runner_row.get("club_id", "")),
+				"points": int(runner_row.get("points", 0))},
+			"promoted": promoted,
+			"table": group_rows,
+			"relegated": group_relegated,
+		})
+		relegated.append_array(group_relegated)
+	_sorted_relegated(relegated)
+	if groups.is_empty():
+		return {}
+	var top_champion: Dictionary = groups[0]["champion"]
+	var top_runner: Dictionary = groups[0]["runner_up"]
+	return {
+		"id": competition_id,
+		"name": str(comp.get("name", competition_id)),
+		"short": str(comp.get("short_name", competition_id)),
+		"champion": top_champion,
+		"runner_up": top_runner,
+		"europe": [],
+		"relegated": relegated,
+		"groups": groups,
+		"places": places,
+		"rules": comp_rules.duplicate(true),
+		"table": rows,
+		"top_scorers": season.record.report.top_scorers(5, competition_id),
+		"prize": _prize(str(top_champion.get("club_id", "")), competition_id, "1"),
+	}
+
+
+static func _relegated_entry(row: Dictionary, position: int, group: String,
+		comp_rules: Dictionary) -> Dictionary:
+	var entry := {"position": position, "club": str(row.get("club_name", "")),
+		"club_id": str(row.get("club_id", "")), "group": group}
+	if int(comp_rules.get("floor_places", 0)) > 0 \
+			and int(comp_rules.get("relegation_places", 0)) == 0:
+		entry["reason"] = "CLOSED FLOOR"
+	return entry
+
+
 static func _prize(club_id: String, competition_id: String, where: String) -> int:
 	var row := PLDatabase.row(
 		"SELECT COALESCE(SUM(amount), 0) AS total FROM club_ledger WHERE club_id = ? "
@@ -88,6 +209,8 @@ static func _section(season: LeagueSeason, competition_id: String) -> Dictionary
 	if rows.size() < 2:
 		return {}
 	var comp_rules := season.save.rules_for(competition_id)
+	if LeagueGroups.grouped(comp_rules):
+		return _grouped_section(season, competition_id, comp_rules, rows)
 	var places := LeagueRules.places(comp_rules)
 	var europe: Array = []
 	for i in range(mini(int(places["europe"]), rows.size())):

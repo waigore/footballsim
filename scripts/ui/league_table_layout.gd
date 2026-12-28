@@ -165,7 +165,8 @@ static func rows(rows_in: Array, places: Dictionary, interest: Dictionary, view:
 			})
 		var club_id := str(rows_in[i]["club_id"])
 		var zone := str(zones[club_id]) if zones.has(club_id) \
-			else LeagueTableChrome.zone_for(rows_in[i], view.get("rules", {}))
+			else LeagueTableChrome.zone_for(rows_in[i], view.get("rules", {}),
+				str(view.get("league_tab", "")))
 		items.append({
 			"id": "club:" + club_id, "kind": "table_row", "row": rows_in[i],
 			"zebra": full and i % 2 == 1,

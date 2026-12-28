@@ -112,13 +112,23 @@ func _table_strip_scroll(delta: float, dx: float) -> bool:
 	if screen.mode != LeagueScreen.MODE_TABLE:
 		return false
 	var table = screen.sheets.book.table
-	if not (table is LeagueTableView) or table.tab_max <= 0.0:
-		return false
-	if not table.tab_band.has_point(screen.drag_from) \
-			and not table.tab_band.has_point(screen.mouse):
+	if not (table is LeagueTableView):
 		return false
 	var step: float = dx if not is_zero_approx(dx) else delta
 	if is_zero_approx(step):
+		return false
+	if table.group_max > 0.0 and (table.group_band.has_point(screen.drag_from) \
+			or table.group_band.has_point(screen.mouse)):
+		var group_at: float = clampf(table.group_scroll + step, 0.0, table.group_max)
+		if is_equal_approx(group_at, table.group_scroll):
+			return true
+		table.group_scroll = group_at
+		screen.refresh()
+		return true
+	if table.tab_max <= 0.0:
+		return false
+	if not table.tab_band.has_point(screen.drag_from) \
+			and not table.tab_band.has_point(screen.mouse):
 		return false
 	var at: float = clampf(table.tab_scroll + step, 0.0, table.tab_max)
 	if is_equal_approx(at, table.tab_scroll):

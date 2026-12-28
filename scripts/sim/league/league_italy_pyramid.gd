@@ -23,6 +23,21 @@ static func eligible(club_id: String, target: String, parent_tier: String = "") 
 	return _rank(parent_tier) >= 0 and _rank(parent_tier) < _rank(target)
 
 
+static func promotion_block_reason(club_id: String, parent_tier: String = "") -> String:
+	var senior := ReserveBTeams.senior_of(club_id)
+	var tier := parent_tier
+	if tier == "" and senior != "":
+		tier = _current_tier(senior)
+	var label := tier
+	if tier != "":
+		var row := PLRepository.shared().competition(tier)
+		label = str(row.get("short_name", row.get("name", tier))).to_upper()
+	return ("U23 · %s CANNOT PROMOTE WHILE ITS PARENT %s IS IN %s "
+		+ "· THE PLACE PASSES TO THE NEXT ELIGIBLE CLUB") % [
+		LeagueUefa.club_name(club_id).to_upper(), LeagueUefa.club_name(senior).to_upper(),
+		label]
+
+
 static func _rank(tier: String) -> int:
 	if tier == "" or LeagueTiers.country_of(tier) != "Italy":
 		return -1
