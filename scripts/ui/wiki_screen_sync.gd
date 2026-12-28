@@ -120,6 +120,26 @@ func _retarget_tab() -> void:
 	screen.current()["tab"] = WikiTabs.section_tab(page_kind, heading, first)
 
 
+func _cross_breakpoint(desktop: bool) -> void:
+	if desktop:
+		_retarget_tab()
+		relayout(false)
+		return
+	var heading := WikiJump.top_heading(screen)
+	relayout(false)
+	_scroll_to_section(heading)
+
+
+func _scroll_to_section(heading: String) -> void:
+	if heading == "" or screen.body == null:
+		return
+	for raw in WikiJump.sections(screen):
+		var row: Dictionary = raw
+		if str(row.get("text", "")) == heading:
+			screen.body.scroll_to(float(row["y"]))
+			return
+
+
 func apply_squad_columns(state: Dictionary) -> bool:
 	var page := str(screen.current().get("page", ""))
 	if page != WikiModel.TEAM or screen.state.page_data.is_empty():
@@ -155,11 +175,11 @@ func tick(d: float) -> void:
 		screen.body.mouse = screen.mouse
 		var box: Rect2 = WikiHeader.body_for(screen)
 		var desktop := WikiTabs.desktop(screen.design_vp())
-		if desktop != _desktop or not _box.is_equal_approx(box):
-			var changed := desktop != _desktop
-			if desktop and not _desktop:
-				_retarget_tab()
-			relayout(not changed)
+		if desktop != _desktop:
+			_cross_breakpoint(desktop)
+			screen.body.mouse = screen.mouse
+		elif not _box.is_equal_approx(box):
+			relayout(true)
 			screen.body.mouse = screen.mouse
 		else:
 			screen.body.position = box.position

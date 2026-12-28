@@ -1093,7 +1093,17 @@ func test_desktop_tabs_are_keyboard_focusable_and_activatable() -> void:
 	assert_true(wiki.key(KEY_ESCAPE), "Esc did not clear the tab focus")
 	assert_eq(wiki.tab_focus, -1, "Esc left the tab focus on")
 	assert_eq(str(wiki.current().get("page", "")), "team", "Esc walked back off the page")
+	var count: int = WikiTabs.tabs_for(wiki.page_data).size()
+	assert_true(SheetPointer.key_press(wiki, KEY_TAB, true), "Shift+Tab was not taken")
+	assert_eq(wiki.tab_focus, count - 1, "Shift+Tab did not focus the last tab")
+	assert_true(wiki.key(KEY_TAB, true), "Shift+Tab did not step backward")
+	assert_eq(wiki.tab_focus, count - 2, "Shift+Tab moved focus forward")
+	assert_true(wiki.key(KEY_TAB), "Tab did not step forward")
+	assert_eq(wiki.tab_focus, count - 1, "Tab moved focus backward")
+	assert_true(wiki.key(KEY_ESCAPE), "Esc did not clear the tab focus")
+	assert_eq(wiki.tab_focus, -1, "Esc left the tab focus on")
 	assert_true(wiki.key(KEY_TAB), "Tab did not return to the tab bar")
+	assert_eq(wiki.tab_focus, 0, "Tab did not focus the first tab again")
 	assert_true(wiki.key(KEY_SPACE), "Space did not activate the focused tab")
 	assert_eq(str(wiki.current().get("tab", "")), "OVERVIEW", "Space activated another tab")
 	wiki.ui_scale = 1.0
@@ -1202,5 +1212,20 @@ func test_resizing_across_the_breakpoint_rebuilds_and_keeps_the_visible_section_
 		"the desktop tab did not default to the first visible section")
 	assert_false(_row_with_target("player").is_empty(),
 		"the rebuilt desktop SQUAD tab showed no rows")
+	wiki.ui_scale = 4.0
+	for i in range(2):
+		await get_tree().process_frame
+	assert_false(WikiTabs.desktop(wiki.design_vp()), "the phone layout did not rebuild from desktop")
+	rows = WikiJump.sections(wiki)
+	var squad_y := -1.0
+	for raw in rows:
+		var row: Dictionary = raw
+		if str(row.get("text", "")) == "SQUAD":
+			squad_y = float(row["y"])
+	assert_gte(squad_y, 0.0, "the rebuilt phone page has no SQUAD section")
+	assert_almost_eq(wiki.body.scroll, squad_y, 0.5,
+		"resizing into phone mode did not scroll to the first visible section")
+	assert_eq(WikiJump.top_heading(wiki), "SQUAD",
+		"resizing into phone mode lost the visible section")
 	wiki.touch = false
 	wiki.ui_scale = 1.0
