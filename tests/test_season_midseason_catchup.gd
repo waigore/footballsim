@@ -86,6 +86,18 @@ func _assert_catchup_green(season, opening: String) -> void:
 		"SELECT COUNT(*) AS n FROM league_fixture WHERE status <> 'played' AND kickoff < ?;",
 		[opening])
 	assert_eq(unplayed, 0, "an unplayed fixture sits before the opening date")
+	var clock := str(season.save.current_date())
+	var expected_clock := opening
+	var earliest := PLDatabase.row(
+		"SELECT MIN(kickoff) AS d FROM league_fixture WHERE status <> 'played';")
+	if earliest.get("d", null) != null and str(earliest["d"]) > opening:
+		expected_clock = str(earliest["d"])
+	assert_eq(clock, expected_clock,
+		"the opening clock does not sit on the earliest remaining unplayed fixture")
+	var before_clock := _count(
+		"SELECT COUNT(*) AS n FROM league_fixture WHERE status <> 'played' AND kickoff < ?;",
+		[clock])
+	assert_eq(before_clock, 0, "an unplayed fixture sits before the opening clock")
 	var summary := _count(
 		"SELECT COUNT(*) AS n FROM league_fixture WHERE status = 'played' AND summary_only = 1 "
 		+ "AND kickoff < ?;", [opening])
@@ -224,6 +236,18 @@ func test_different_slice_budgets_give_the_same_catch_up() -> void:
 	for key in ["settled", "real_scores", "fast_sim", "queries"]:
 		assert_eq(int(second_summary.get(key, -1)), int(first_summary.get(key, -2)),
 			"the catch-up summary %s changed with the frame slice budget" % key)
+	second_season.close()
+	opened.erase(second_season)
+	var job = MidseasonTestFixture.begin_epoch("Budget End", "generated", ["PL", "BSA", "KL1"],
+		true, countries, true, true, true, "europe", 6303)
+	var whole_season = job.run_to_end()
+	assert_false(job.failed, str(job.error))
+	opened.append(whole_season)
+	var whole_summary: Dictionary = SeasonMidseasonCatchup.last_summary
+	assert_eq(_dump(whole_season), first_dump, "run_to_end changed the catch-up result")
+	for key in ["settled", "real_scores", "fast_sim", "queries"]:
+		assert_eq(int(whole_summary.get(key, -1)), int(first_summary.get(key, -2)),
+			"the catch-up summary %s changed under run_to_end" % key)
 
 
 func test_real_scores_are_used_only_for_aligned_seasons() -> void:
@@ -251,3 +275,33 @@ func test_real_scores_are_used_only_for_aligned_seasons() -> void:
 		"a shifted-back season used a seed score")
 	assert_true(int(shifted_summary.get("fast_sim", 0)) > 0,
 		"a shifted-back season ran no fast simulation")
+
+
+func test_player_form_keeps_the_latest_five_by_kickoff() -> void:
+	var flush = SeasonMidseasonFlush.new(null)
+	var player := "player-form-date"
+	var rows := [
+		["fx_z", "2026-01-01"], ["fx_b", "2026-01-02"], ["fx_c", "2026-01-03"],
+		["fx_d", "2026-01-04"], ["fx_e", "2026-01-04"], ["fx_f", "2026-01-05"],
+		["fx_a", "2026-01-06"],
+	]
+	for raw in rows:
+		flush.add_form_line(player, str(raw[0]), str(raw[1]), 6.0, 0, 0,
+			PlayerForm.RESULT_DRAW)
+	var kept: Array = []
+	for row in flush.forms.get(player, []):
+		kept.append(str(row[1]))
+	kept.sort()
+	assert_eq(kept, ["fx_a", "fx_c", "fx_d", "fx_e", "fx_f"],
+		"player form kept the wrong five matches by kickoff")
+	var tied := "player-form-tie"
+	for raw in [["fx_a", "2026-01-05"], ["fx_b", "2026-01-05"], ["fx_c", "2026-01-05"],
+			["fx_d", "2026-01-05"], ["fx_e", "2026-01-05"], ["fx_f", "2026-01-05"]]:
+		flush.add_form_line(tied, str(raw[0]), str(raw[1]), 6.0, 0, 0,
+			PlayerForm.RESULT_DRAW)
+	var tied_kept: Array = []
+	for row in flush.forms.get(tied, []):
+		tied_kept.append(str(row[1]))
+	tied_kept.sort()
+	assert_eq(tied_kept, ["fx_b", "fx_c", "fx_d", "fx_e", "fx_f"],
+		"player form tie-break must use the fixture id")
