@@ -115,3 +115,17 @@ static func note(label: Label, rect: Rect2, item: Dictionary) -> void:
 		ReportChrome.NEWS_SIZE, maxf(rect.size.x, 0.0)),
 		Vector2(rect.position.x, base), maxf(rect.size.x, 0.0))
 	label.visible = true
+
+
+static func build_result(panel: Panel) -> void:
+	WikiText.style_panel(panel, UiTheme.color(&"panel"), 5, UiTheme.color(&"border"), 1)
+	for part in ["Home", "Score", "Away"]:
+		WikiText.label(panel, part, ChromeDensity.read_size(ReportChrome.RESULT_SIZE), true,
+			UiTheme.color(&"text"))
+
+
+static func build_play(panel: Panel) -> void:
+	WikiText.style_panel(panel, UiTheme.color(&"panel_light"), 6,
+		Color(UiTheme.color(&"gold"), 0.55), 1)
+	WikiText.label(panel, "Text", ChromeDensity.read_size(ReportChrome.PLAY_SIZE), true,
+		UiTheme.color(&"gold"))

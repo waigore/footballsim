@@ -352,6 +352,7 @@ screens:
   - scripts/ui/headline_strip.gd
   - scripts/ui/story_pill.gd
   - scripts/ui/headline_card.gd
+  - scripts/ui/headline_pool.gd
   - ui/components/plan_row.gd
   - scripts/ui/search_band.gd
   - scripts/ui/search_focus.gd
@@ -453,10 +454,12 @@ screens:
   - scripts/ui/report_chrome.gd
   - scripts/ui/report_header.gd
   - scripts/ui/report_rows.gd
+  - scripts/ui/report_story.gd
   - scripts/ui/headline_strip.gd
   - scripts/ui/story_pill.gd
   - scripts/ui/match_story_block.gd
   - scripts/ui/headline_card.gd
+  - scripts/ui/headline_pool.gd
   - scripts/ui/league_result.gd
   - scripts/ui/league_roundup.gd
   - scripts/ui/result_card.gd
