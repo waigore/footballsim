@@ -732,6 +732,7 @@ screens:
   scripts:
   - scripts/ui/league_table_view.gd
   - scripts/ui/league_table_chrome.gd
+  - scripts/ui/league_table_bands.gd
   - scripts/ui/league_table_head.gd
   - scripts/ui/league_table_sort.gd
   - scripts/ui/league_side_table.gd
