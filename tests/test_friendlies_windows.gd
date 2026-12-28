@@ -9,34 +9,24 @@ var opened: Array = []
 func before_all() -> void:
 	save_dir = TestScratch.new_dir("saves_friendlies_windows")
 	cache_dir = TestScratch.new_dir("cache_friendlies_windows")
-	LeagueSave.dir = save_dir
-	PLDatabase.cache_dir = cache_dir
-	PLDatabase.reset()
-	PLDatabase.invalidate_caches()
-	PLRepository.shared().invalidate()
+	FriendliesWindowFixture.bind(save_dir, cache_dir)
 
 
 func after_all() -> void:
 	for season in opened:
 		if season != null:
-			(season as LeagueSeasonCore).close()
+			season.close()
 	opened.clear()
 	TestScratch.clear(save_dir)
 	TestScratch.clear(cache_dir)
-	LeagueSave.dir = LeagueSave.DEFAULT_DIR
-	PLDatabase.cache_dir = PLDatabase.CACHE_DIR
-	PLDatabase.reset()
-	PLDatabase.invalidate_caches()
-	PLRepository.shared().invalidate()
+	FriendliesWindowFixture.unbind()
 
 
 func _create(name: String, comps: Array, epoch: String, seed: int, cups: bool = true):
-	PLDatabase.reset()
-	PLDatabase.invalidate_caches()
-	PLRepository.shared().invalidate()
-	var countries := LeagueCup.countries() if cups else []
-	var job := LeagueSeasonBoot.begin_create(name, "generated", "", seed, comps, cups,
-		countries, true, true, epoch, [], false, [])
+	FriendliesWindowFixture.reset_database()
+	var countries := FriendliesWindowFixture.cup_countries() if cups else []
+	var job := FriendliesWindowFixture.begin_epoch(name, "generated", comps, cups,
+		countries, true, true, false, epoch, seed)
 	while not job.finished():
 		job.step(LeagueBusyJob.BUDGET_USEC)
 	assert_false(job.failed, "%s create failed: %s" % [name, job.error])
@@ -107,7 +97,7 @@ func test_july_world_uses_league_windows_and_skips_midseason_clubs() -> void:
 	var pre_friendly := PLDatabase.row(
 		"SELECT kickoff FROM league_fixture WHERE competition_id = 'FR' ORDER BY kickoff, id LIMIT 1;")
 	if not pre_friendly.is_empty():
-		var before := FixtureCalendar.add_days(str(pre_friendly["kickoff"]), -1)
+		var before := FriendliesWindowFixture.add_days(str(pre_friendly["kickoff"]), -1)
 		var held := LeagueSeasonAdvance._preseason_stop(season, before, str(pre_friendly["kickoff"]))
 		assert_true(held is Dictionary, "the modern pre-season stop did not return a result")
 
@@ -152,14 +142,14 @@ func test_scoped_cycle_remint_keeps_other_cycle_fixtures() -> void:
 		"SELECT id, kickoff, status FROM league_fixture WHERE competition_id = 'BSA' "
 		+ "ORDER BY id;"))
 	season.save.put_meta("season_index", "1")
-	var minted := FriendliesMint.run(season, SeasonHemisphere.EUROPE)
+	var minted := FriendliesMint.run(season, "europe")
 	assert_true(bool(minted.get("ok", false)), "the scoped Europe remint failed")
 	var bsa_after := JSON.stringify(PLDatabase.rows(
 		"SELECT id, kickoff, status FROM league_fixture WHERE competition_id = 'BSA' "
 		+ "ORDER BY id;"))
 	assert_eq(bsa_before, bsa_after, "the Europe remint touched live Brasileirao fixtures")
-	var scoped_id := Friendlies.one_off_id(SeasonHemisphere.EUROPE)
-	assert_true(Friendlies.rules(scoped_id).get("cycle", "") == SeasonHemisphere.EUROPE,
+	var scoped_id := Friendlies.one_off_id("europe")
+	assert_true(Friendlies.rules(scoped_id).get("cycle", "") == "europe",
 		"the scoped one-off pool lost its cycle tag")
 	assert_eq(int(Friendlies.rules(scoped_id).get("season_index", -1)), 1,
 		"the scoped one-off pool kept an old season index")
