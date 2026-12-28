@@ -61,15 +61,15 @@ func _open_body(items: Array, vp: Vector2, view: Dictionary, lane: SheetLane,
 		names.add(InterestNames.lead(seller, UiTheme.bold(), str(view.get("seller_name", "")),
 			13), seller_id)
 	var lane_end := vp.x - 24.0
-	var bid_y := seller.position.y if wide else seller.end.y + 10.0
+	var bid_y: float = seller.position.y if wide else seller.end.y + 10.0
 	if not wide:
 		lane.y = bid_y
 	var top_end := _bid_top(items, view, lane_x, lane_end, bid_y, touch, wide)
 	var act := bool(view.get("can_act", false))
 	var strip_bottom := top_end
 	if act:
-		var strip_x := lane_x if wide else SheetLane.MARGIN
-		var strip_w := lane_end - strip_x
+		var strip_x: float = lane_x if wide else SheetLane.MARGIN
+		var strip_w: float = lane_end - strip_x
 		var strip_y := top_end + ChromeRhythm.CLEAR
 		strip_y = MarketMenu.line(items, _strip_text(view, strip_w), strip_x, strip_y,
 			strip_w)
@@ -98,7 +98,7 @@ func _outcome_body(items: Array, view: Dictionary, lane: SheetLane, touch: bool)
 		parts.append("ASK %s" % MarketCurrency.format(ask))
 	parts.append("FEE %s" % MarketCurrency.format(fee))
 	var deal_id := str(view.get("deal_id", ""))
-	var open_deal := sold and bool(view.get("can_open_deal", deal_id != ""))
+	var open_deal: bool = sold and bool(view.get("can_open_deal", deal_id != ""))
 	items.append({"id": "", "kind": "outcome", "sold": sold,
 		"seller_name": str(view.get("seller_name", "")),
 		"seller_flag": EntityLabel.flag(str(view.get("seller_country", ""))),
@@ -169,7 +169,7 @@ func _bid_more(items: Array, view: Dictionary, lane: float, lane_end: float,
 		y += ChromeRhythm.CLEAR
 	if more_open or total > bubbles.size():
 		var door_w: float = minf(220.0, lane_end - lane)
-		var label := "TOP %d ONLY" % bubbles.size() if more_open else "ALL %d BIDS" % total
+		var label: String = "TOP %d ONLY" % bubbles.size() if more_open else "ALL %d BIDS" % total
 		var door_h: float = UiChrome.tap_h(34.0, touch)
 		var door_x: float = lane if wide else lane_end - door_w
 		items.append({"id": "war:more", "kind": "button", "primary": false, "label": label,

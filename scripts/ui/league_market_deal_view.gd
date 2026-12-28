@@ -11,10 +11,10 @@ static func deal(screen: Object) -> Dictionary:
 	var day := LeagueMarketView.date(screen)
 	var state := str(deal.get("state", ""))
 	var signed := state == MarketDealRecords.SIGNED
-	var mode := {"sealed": true} if signed else {}
+	var mode: Dictionary = {"sealed": true} if signed else {}
 	var buyer := str(deal.get("to_club_id", ""))
 	var buyer_club := MarketDealRules.club_row(buyer)
-	var window := MarketWindows.state(day, MarketWindows.country_of_club(buyer_club)) \
+	var window: Dictionary = MarketWindows.state(day, MarketWindows.country_of_club(buyer_club)) \
 		if not buyer_club.is_empty() else {"open": true, "opens_on": "", "closes_on": ""}
 	var free := MarketDealRules.is_free_agent(deal)
 	var reason := str(deal.get("reason", ""))
@@ -25,7 +25,7 @@ static func deal(screen: Object) -> Dictionary:
 				"detail": "free agent", "warning": false})
 			continue
 		var verdict := MarketDealRules.check(str(name), deal, day, mode)
-		var warning := signed and str(name) == "list" and reason == MarketDealRules.LIST
+		var warning: bool = signed and str(name) == "list" and reason == MarketDealRules.LIST
 		checks.append({"name": str(name), "ok": bool(verdict.get("ok", false)),
 			"code": str(verdict.get("code", "")), "detail": str(verdict.get("detail", "")),
 			"warning": warning})

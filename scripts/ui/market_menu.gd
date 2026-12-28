@@ -38,7 +38,7 @@ static func verb_of(id: String) -> String:
 
 
 static func button_width(label: String, primary: bool) -> float:
-	var size := 15 if primary else 12
+	var size: int = 15 if primary else 12
 	return maxf(MIN_W, ChromeRhythm.width(UiTheme.bold(), label, size) + INSET * 2.0)
 
 

@@ -81,7 +81,7 @@ func _loans(items: Array, lane: SheetLane, view: Dictionary) -> void:
 		var pair := MarketCardSplit.card_club(SheetLane.MARGIN, lane.vp.x - SheetLane.MARGIN,
 			lane.y, lane.row_h, club)
 		var box: Rect2 = pair["card"]
-		var selected := deal == "" and str(loan.get("id", "")) == picked
+		var selected: bool = deal == "" and str(loan.get("id", "")) == picked
 		items.append({"id": row_id, "kind": "loan", "row": loan,
 			"flag": EntityLabel.flag(str(loan.get("loanee_country", ""))),
 			"selected": selected, "rect": box})
