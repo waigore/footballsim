@@ -100,10 +100,19 @@ static func current_tab(comps: Array, league_tab: String) -> String:
 	return str((comps[0] as Dictionary).get("id", "")) if not comps.is_empty() else ""
 
 
-static func mode_bar(reading: String, vp: Vector2, touch: bool) -> Array:
-	var floor_y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
-	var bar_top := floor_y - LeagueChrome.BAR_H + 6.0
-	var bar_h := UiChrome.tap_h(LeagueChrome.BAR_H - 14.0, touch)
+static func mode_row_h(touch: bool) -> float:
+	return UiChrome.tap_h(LeagueChrome.BAR_H - 14.0, touch)
+
+
+static func mode_bar(reading: String, vp: Vector2, touch: bool,
+		bar_shown := true) -> Array:
+	var safe: float = DisplayCaps.safe_bottom(vp)
+	var floor_y: float = ChromeRhythm.usable_bottom(vp, safe)
+	if bar_shown:
+		floor_y = StatusBarLayout.bar_rect(vp, safe, UiTheme.medium()).position.y \
+			- ChromeRhythm.CLEAR
+	var bar_h := mode_row_h(touch)
+	var bar_top := floor_y - bar_h
 	return [
 		{"id": "tbl:mode:" + COMPACT, "kind": "button", "label": "COMPACT",
 			"pinned": true, "primary": reading == COMPACT,

@@ -11,6 +11,8 @@ const BOTTOM_BAND_H := 56.0
 const PLAY := "›"
 const PENDING := "…"
 const ELLIPSIS := "…"
+const ROW_LEAD := 6.0
+const OPEN_PAD := 16.0
 
 
 static func ascent(font: Font, size: int) -> float:

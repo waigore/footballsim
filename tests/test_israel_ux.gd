@@ -178,28 +178,28 @@ func test_the_israeli_setup_and_labels_ship() -> void:
 func test_the_israeli_table_bands_legend_and_split_dividers_read_the_design() -> void:
 	var current = _fresh()
 	var ipl: Dictionary = current.save.rules_for("IPL")
-	assert_eq(LeagueTableChrome.bands_for(ipl, "IPL"),
+	assert_eq(LeagueTableBands.bands_for(ipl, "IPL"),
 		["ucl", "uecl", "relegation"], "the Ligat Ha'Al legend is wrong")
-	assert_eq(LeagueTableChrome.labels_for(["ucl", "uecl", "relegation"], true, "IPL"),
+	assert_eq(LeagueTableBands.labels_for(["ucl", "uecl", "relegation"], true, "IPL"),
 		["UCL", "UECL", "REL"], "the Ligat Ha'Al phone legend is wrong")
-	assert_eq(LeagueTableChrome.labels_for(["ucl", "uecl", "relegation"], false, "IPL"),
+	assert_eq(LeagueTableBands.labels_for(["ucl", "uecl", "relegation"], false, "IPL"),
 		["UCL", "UECL", "RELEGATION"], "the Ligat Ha'Al wide legend is wrong")
 	var il2: Dictionary = current.save.rules_for("IL2")
-	assert_eq(LeagueTableChrome.bands_for(il2, "IL2"),
+	assert_eq(LeagueTableBands.bands_for(il2, "IL2"),
 		["promotion", "relegation"], "the Liga Leumit legend is wrong")
-	assert_eq(LeagueTableChrome.labels_for(["promotion", "relegation"], true, "IL2"),
+	assert_eq(LeagueTableBands.labels_for(["promotion", "relegation"], true, "IL2"),
 		["PROM", "REL"], "the Liga Leumit phone legend is wrong")
-	assert_eq(LeagueTableChrome.labels_for(["promotion", "relegation"], false, "IL2"),
+	assert_eq(LeagueTableBands.labels_for(["promotion", "relegation"], false, "IL2"),
 		["PROM", "RELEGATION"], "the Liga Leumit wide legend is wrong")
 	var ipl_zone := func(position: int) -> String:
-		return LeagueTableChrome.zone_for(
+		return LeagueTableBands.zone_for(
 			{"competition_id": "IPL", "position": position, "club_id": "X"}, ipl)
 	assert_eq([ipl_zone.call(1), ipl_zone.call(2), ipl_zone.call(3), ipl_zone.call(4),
 		ipl_zone.call(12), ipl_zone.call(13), ipl_zone.call(14)],
 		["ucl", "uecl", "uecl", "", "", "relegation", "relegation"],
 		"the Ligat Ha'Al bands are misplaced")
 	var il2_zone := func(position: int) -> String:
-		return LeagueTableChrome.zone_for(
+		return LeagueTableBands.zone_for(
 			{"competition_id": "IL2", "position": position, "club_id": "X"}, il2)
 	assert_eq([il2_zone.call(1), il2_zone.call(2), il2_zone.call(3), il2_zone.call(14),
 		il2_zone.call(15), il2_zone.call(16)],

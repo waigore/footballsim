@@ -194,9 +194,12 @@ def cta_requirement(screen: dict[str, Any]) -> str:
         )
     if kind == "browse":
         return (
-            f'This screen is {sid} ("{title}"), a browse screen. BACK (or an '
-            "equally clear leave/dismiss door) is an acceptable primary action; "
-            "do not require CONTINUE."
+            f'This screen is {sid} ("{title}"), a browse screen. Judge the cta '
+            "rubric against the leave door: BACK (or an equally clear "
+            "leave/dismiss door) is the screen's primary action. Pass when that "
+            "door is clearly visible and readable; do not require CONTINUE. "
+            "CONTINUE is a normal secondary door here, so its styling or "
+            "visibility is not a cta failure and it must not stand in for BACK."
         )
     return (
         f'This screen is {sid} ("{title}"), an overlay. Do not require a '

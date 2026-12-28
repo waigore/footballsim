@@ -12,7 +12,6 @@ var _accent: ColorRect = null
 var _league: Label = null
 var _navigation: Label = null
 var _rule: ColorRect = null
-var _footer: Label = null
 var _rows: Array = []
 
 var _tab: Panel = null
@@ -20,11 +19,6 @@ var _tab_rules: Array = []
 var _tab_label: Label = null
 
 var _icons := {}
-
-
-static func footer_hint(touch: bool) -> String:
-	return "LONG-PRESS A TEAM OR PLAYER NAME TO MARK IT" if touch \
-		else "HOLD A TEAM OR PLAYER NAME TO MARK IT"
 
 
 func _init() -> void:
@@ -61,7 +55,6 @@ func _build() -> void:
 	_rule.color = UiTheme.color(&"border")
 	_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_rule)
-	_footer = _label("Footer", 8, UiTheme.color(&"dim"), false)
 
 	_tab = Panel.new()
 	_tab.name = "Tab"
@@ -116,7 +109,6 @@ func _show_tab(vp: Vector2, panel: LeaguePanel) -> void:
 	_league.visible = false
 	_navigation.visible = false
 	_rule.visible = false
-	_footer.visible = false
 	for row in _rows:
 		(row["panel"] as Control).visible = false
 	var rect: Rect2 = panel.tab_rect(vp)
@@ -174,17 +166,15 @@ func _show_drawer(vp: Vector2, panel: LeaguePanel, active_pose: String) -> void:
 	_rule.visible = true
 	_rule.position = Vector2(rect.position.x + 22.0, head - 18.0)
 	_rule.size = Vector2(maxf(rect.size.x - 46.0, 0.0), 1.0)
-	_footer.visible = true
-	var floor_y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
-	_footer.position = Vector2(rect.position.x + 22.0, floor_y - 30.0)
-	_footer.size = Vector2(rect.size.x - 44.0, 16.0)
-	_footer.text = footer_hint(panel.touch)
 
 	var list: Array = panel.items()
+	var floor_y: float = ChromeRhythm.usable_bottom(vp, DisplayCaps.safe_bottom(vp))
 	for i in range(list.size()):
 		var row := _row(i)
 		var item: Dictionary = list[i]
 		var r: Rect2 = panel.item_rect(vp, i)
+		if r.end.y > floor_y:
+			r.size.y = maxf(floor_y - r.position.y, 0.0)
 		var on := str(item["pose"]) == active_pose
 		var panel_node: Control = row["panel"]
 		panel_node.visible = true

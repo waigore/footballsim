@@ -26,7 +26,7 @@ const ENDS := {
 	"style_aggression": ["Cautious", "Fierce"],
 }
 const EXPLAIN := {
-	"formation": "The shape your team starts in. Use ‹ and › to change it.",
+	"formation": "The shape your team starts in.",
 	"second_formation": "Optional backup shape. Before each match the manager uses it only when your available eleven rates enough higher in it to beat his Stubbornness. Left on None, your team always starts in the first formation.",
 	"preset": "Picking a preset fills Formation and all eight style sliders. It never changes Step 7 (Manager), and you can still edit any value afterwards.",
 	"style_possession": "How much your side tries to keep the ball. Low looks to hit on the counter; high holds possession.",

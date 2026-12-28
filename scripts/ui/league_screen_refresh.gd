@@ -2,6 +2,10 @@ class_name LeagueScreenRefresh
 extends RefCounted
 
 
+const NO_BAR_MODES := [LeagueScreen.MODE_WIZARD, LeagueScreen.MODE_LOAD,
+	LeagueScreen.MODE_PLACE]
+
+
 var screen = null
 
 
@@ -9,14 +13,65 @@ func _init(host: Control) -> void:
 	screen = host
 
 
+func _bar_allowed() -> bool:
+	if screen.season == null or screen.season.save == null:
+		return false
+	return not NO_BAR_MODES.has(screen.mode)
+
+
+func _bar_context() -> Dictionary:
+	if screen.season == null or screen.season.save == null:
+		return {}
+	return LeagueSeasonState.context(screen.season)
+
+
+func _header_shows(bar: Dictionary) -> bool:
+	var caption := LeagueExtra.caption_seen
+	if caption == "" or bar.is_empty():
+		return false
+	var day := FixtureCalendar.day_label(str(bar.get("date", "")))
+	if day != "" and caption.contains(day):
+		return true
+	var season := str(bar.get("season_label", ""))
+	return season != "" and caption.contains(season)
+
+
+func _sync_bar(bar: Dictionary, vp: Vector2, header_shows: bool) -> bool:
+	if screen.status_bar == null:
+		return false
+	var margins: Vector4 = DisplayCaps.safe_area_margins(vp)
+	if not _bar_allowed() or bar.is_empty():
+		screen.status_bar.present(false, "", "", "", "", "", vp, margins, false)
+		return false
+	var tips: Array = FollowTip.for_names(screen.rows_names, bool(screen.touch))
+	if screen.mode == LeagueSetupSheet.MODE:
+		tips = ["", ""]
+	screen.status_bar.present(true, str(bar.get("name", "")),
+		str(bar.get("season_label", "")), str(bar.get("date", "")), str(tips[0]),
+		str(tips[1]), vp, margins, header_shows)
+	return screen.status_bar.shown()
+
+
 func bottom_bar(items: Array, view: Dictionary = {}, vp: Vector2 = Vector2.ZERO) -> float:
-	if screen.mode == LeagueScreen.MODE_TABLE or screen.mode == LeagueScreen.MODE_PODIUM:
-		var bar := LeagueChrome.BAR_H
-		if screen.mode == LeagueScreen.MODE_TABLE:
-			bar = maxf(bar, LeagueTableChrome.notice_reserve(str(view.get("notice", "")),
-				UiTheme.medium(), vp))
-		return bar
-	return 0.0
+	var safe: float = DisplayCaps.safe_bottom(vp)
+	var usable: float = ChromeRhythm.usable_bottom(vp, safe)
+	var shown := bool(view.get("bar_shown", true))
+	var content: float = StatusBarLayout.content_bottom(vp, safe, UiTheme.medium(), shown)
+	var reserved := usable - content
+	if screen.mode == LeagueScreen.MODE_TABLE:
+		var touch := bool(screen.touch)
+		var notice := str(view.get("notice", ""))
+		if notice != "":
+			return LeagueTableChrome.notice_reserve(notice, UiTheme.medium(), vp, touch,
+				shown)
+		reserved += LeagueTableLayout.mode_row_h(touch) + ChromeRhythm.CLEAR
+		if not LeagueTableChrome.narrow(vp):
+			reserved += LeagueTableChrome.legend_height() + ChromeRhythm.CLEAR
+		return reserved
+	if screen.mode == LeagueScreen.MODE_PODIUM:
+		reserved += LeaguePodiumSheet.BAR_H - 14.0 + ChromeRhythm.CLEAR
+		return reserved
+	return reserved
 
 
 static func has_cups(screen: LeagueScreen) -> bool:
@@ -48,6 +103,12 @@ func refresh() -> void:
 	screen.interest.vp = vp
 	if screen.mode != screen._last_mode:
 		screen.interest.close()
+	LeagueExtra.caption_seen = ""
+	view["bar_shown"] = true
+	paint(vp, view)
+	var bar: Dictionary = _bar_context()
+	var header_shows := _header_shows(bar)
+	view["bar_shown"] = _sync_bar(bar, vp, header_shows)
 	var items: Array = pose.layout_items(vp, view)
 	screen.sheets.start.create_list = items
 
@@ -100,6 +161,7 @@ func refresh() -> void:
 	screen.focus.sync(screen)
 	screen._last_mode = screen.mode
 	screen.overlay.queue_redraw()
+	_sync_bar(bar, vp, header_shows)
 	paint(vp, view)
 	QueryMeter.end(surface)
 

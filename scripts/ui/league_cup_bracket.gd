@@ -48,6 +48,7 @@ func bracket_layout(vp: Vector2, view: Dictionary) -> Array:
 			"rect": Rect2(24.0, HEADER + 20.0, vp.x - 48.0, 24.0)})
 		items.append(LeagueExtra.back_item(touch))
 		strip.settle(items)
+		_collect_names()
 		items.append_array(EntityLabel.club_doors(strip.name_zones()))
 		return items
 	if columns_at(vp, touch):
@@ -58,8 +59,15 @@ func bracket_layout(vp: Vector2, view: Dictionary) -> Array:
 	items.append({"id": "continue", "kind": "button", "label": "CONTINUE", "primary": true,
 		"pinned": true, "rect": LeagueExtra.primary_rect(vp, 140.0, touch)})
 	strip.settle(items)
+	_collect_names()
 	items.append_array(EntityLabel.club_doors(strip.name_zones()))
 	return items
+
+
+func _collect_names() -> void:
+	names.clear()
+	for zone in strip.name_zones():
+		names.add(zone["rect"] as Rect2, str(zone["club_id"]))
 
 
 func _column_items(items: Array, rounds: Array, row_h: float, interest: Dictionary) -> void:
@@ -109,15 +117,10 @@ func _tie_item(tie: Dictionary, rect: Rect2, interest: Dictionary) -> Dictionary
 # gd-tools: no cover start
 
 func draw_chrome(c: CanvasItem, vp: Vector2, fonts: Dictionary, view: Dictionary,
-		hints_out: DateHints) -> void:
+		_hints: DateHints) -> void:
 	var right: float = LeagueExtra.primary_rect(vp, 140.0, bool(view.get("touch", false))).size.x + 12.0
 	LeagueExtra.header(c, vp, fonts, str(view.get("name", "CUP")), caption(view), right, true,
 		bool(view.get("touch", false)))
-	var note := "TAP A PLAYED TIE FOR ITS REPORT"
-	if columns_at(vp, bool(view.get("touch", false))):
-		note = "SCROLL SIDEWAYS FOR LATER ROUNDS  ·  CLICK A PLAYED TIE FOR ITS REPORT"
-	UiChrome.text(c, Vector2(24.0, HEADER + 10.0), note, 10, UiChrome.C_DIM, fonts["bold"])
-	hints_out.add(Rect2(24.0, HEADER + 2.0, 300.0, 12.0), "bracket")
 
 
 # gd-tools: no cover end

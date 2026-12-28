@@ -20,6 +20,7 @@ var _away_score: Label = null
 var _to_play: Label = null
 var _detail: Label = null
 var _agg: Label = null
+var _report: Label = null
 
 
 func _init() -> void:
@@ -41,7 +42,10 @@ func _build() -> void:
 	_agg = LeafText.label("Agg", DETAIL_SIZE, HORIZONTAL_ALIGNMENT_LEFT, false)
 	_agg.add_theme_color_override("font_color", UiTheme.color(&"dim"))
 	_agg.text = "AGG"
-	for node in [_home, _away, _home_score, _away_score, _to_play, _detail, _agg]:
+	_report = LeafText.label("Report", DETAIL_SIZE, HORIZONTAL_ALIGNMENT_LEFT, true)
+	_report.add_theme_color_override("font_color", UiTheme.color(&"soft"))
+	_report.visible = false
+	for node in [_home, _away, _home_score, _away_score, _to_play, _detail, _agg, _report]:
 		add_child(node)
 
 
@@ -93,6 +97,8 @@ func show_tie(tie: Dictionary) -> void:
 		detail = "AET"
 	_detail.text = detail
 	_detail.visible = played and detail != ""
+	_report.text = "REPORT ›"
+	_report.visible = played
 	settle()
 
 
@@ -131,6 +137,9 @@ func settle() -> void:
 		lead = EntityLabel.icon_size(size.y).x + 5.0
 	LeafText.place(_home, Vector2(NAME_X + lead, LINE_1), NAME_SIZE, maxf(room - lead, 20.0))
 	LeafText.place(_away, Vector2(NAME_X + lead, LINE_2), NAME_SIZE, maxf(room - lead, 20.0))
+	if _report != null:
+		LeafText.place(_report, Vector2(NAME_X, size.y - 2.0), DETAIL_SIZE,
+			maxf(size.x - NAME_X * 2.0, 20.0))
 	LeafText.place_right(_to_play, Vector2(size.x - EDGE, size.y * 0.5 + 4.0), DETAIL_SIZE)
 	LeafText.place_right(_home_score, Vector2(size.x - EDGE, LINE_1), SCORE_SIZE)
 	LeafText.place_right(_away_score, Vector2(size.x - EDGE, LINE_2), SCORE_SIZE)

@@ -944,7 +944,8 @@ class manager_card_shots extends "res://tools/shots/scenario.gd":
 		print("%s: design vp=%s card=%s bar=%s" % [label, vp, card.box, bar])
 		print("  clears bar=%s clears fixture=%s" % [
 			not card.box.intersects(bar), not card.box.intersects(Rect2(0, 0, 300, 120))])
-		var rows: Array = card.wrapped_rows(scene.engine, scene.hud.f_med, vp)
+		var rows: Array = HudManagersCopy.wrapped_rows(card.card, scene.engine,
+			scene.hud.f_med, vp)
 		for i in range(rows.size()):
 			print("  row %d: %s" % [i, str(rows[i])])
 

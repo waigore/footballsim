@@ -57,9 +57,9 @@ static func _customs(sheet: LeaguePlaceSheet, slot_of: Dictionary, by_slot: Dict
 	for raw in sheet.customs:
 		var club: Dictionary = (raw as Dictionary)["club"]
 		var id := str(club["id"])
-		var status := "TAP TO SELECT"
+		var status := "NOT PLACED"
 		if sheet.picked == id:
-			status = "SELECTED · TAP A LEAGUE CLUB"
+			status = "SELECTED · PICK THE CLUB TO REPLACE"
 		elif slot_of.has(id):
 			status = "PLACED → %s" % slot_label(by_slot.get(str(slot_of[id]), {}))
 		out.append({"id": id, "name": identity(club, "name"), "abbr": status,

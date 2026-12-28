@@ -3,6 +3,7 @@ extends Control
 
 
 const NOTE_SIZE := 12
+const TEXT_INSET := 16.0
 
 var _cards: Array = []
 var _captions: Array = []
@@ -36,7 +37,9 @@ func settle(items: Array, vp: Vector2) -> void:
 			"caption":
 				var cap: SectionCaption = _caption(used["caption"])
 				used["caption"] += 1
-				cap.show_caption(rect, str(item.get("label", "")))
+				var box := Rect2(rect.position + Vector2(TEXT_INSET, 0.0),
+					Vector2(maxf(rect.size.x - TEXT_INSET, 0.0), rect.size.y))
+				cap.show_caption(box, str(item.get("label", "")))
 			"draw_chip":
 				var chip: AccentChip = _chip(used["chip"])
 				used["chip"] += 1
@@ -45,8 +48,9 @@ func settle(items: Array, vp: Vector2) -> void:
 				var note: Label = _note(used["note"])
 				used["note"] += 1
 				note.text = str(item.get("label", ""))
-				note.position = rect.position
-				note.size = Vector2(rect.size.x, float(NOTE_SIZE) * 1.4)
+				note.position = rect.position + Vector2(TEXT_INSET, 0.0)
+				note.size = Vector2(maxf(rect.size.x - TEXT_INSET, 0.0),
+					float(NOTE_SIZE) * 1.4)
 				note.visible = true
 	BoardPool.hide_tail(_cards, used["card"])
 	BoardPool.hide_tail(_captions, used["caption"])

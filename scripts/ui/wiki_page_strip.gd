@@ -95,6 +95,14 @@ func overflows() -> bool:
 	return content_w > view_w + 0.01
 
 
+func cue_left() -> bool:
+	return scroll > 0.5
+
+
+func cue_right() -> bool:
+	return scroll < max_scroll() - 0.5
+
+
 func scroll_by(delta: float) -> bool:
 	if not overflows():
 		return false

@@ -31,6 +31,7 @@ static var band_field := Rect2()
 static var band_door := Rect2()
 
 static var band_lanes: Callable = Callable()
+static var caption_seen := ""
 
 
 static func reserve(lanes: Callable) -> void:
@@ -158,6 +159,7 @@ static func header(c: CanvasItem, vp: Vector2, fonts: Dictionary, title: String,
 	var band: Dictionary = header_band(vp, bold, title, caption, right, caps, touch, nav)
 	if band_field != Rect2() or band_door != Rect2():
 		band = search_lanes(vp, bold, title, caption, right, touch, nav)
+	caption_seen = caption if caption != "" and str(band["caption"]) == caption else ""
 	var title_rect: Rect2 = band["title_rect"]
 	UiChrome.text(c, Vector2(title_rect.position.x, 36.0), str(band["title"]), TITLE_SIZE,
 		UiChrome.C_GOLD, bold)

@@ -31,6 +31,8 @@ support_paths:
 - scripts/ui/ui_tokens.gd
 - scripts/ui/chrome_rhythm.gd
 - scripts/ui/status_bar_layout.gd
+- scripts/ui/follow_tip.gd
+- scripts/ui/league_edge_cues.gd
 - scripts/ui/date_overlay.gd
 - scripts/ui/sheet_pointer.gd
 - scripts/ui/sheet_row.gd
@@ -252,6 +254,8 @@ screens:
   - scripts/ui/hud_roster_band.gd
   - scripts/ui/hud_commentary.gd
   - scripts/ui/hud_managers.gd
+  - scripts/ui/hud_managers_layout.gd
+  - scripts/ui/hud_managers_copy.gd
   - scripts/ui/hud_dugout.gd
   - scripts/ui/style_profile_copy.gd
   - scripts/ui/hud_player_card.gd
@@ -283,6 +287,8 @@ screens:
   - scripts/ui/hud_controls_page.gd
   - scripts/ui/hud_banners_band.gd
   - scripts/ui/hud_managers.gd
+  - scripts/ui/hud_managers_layout.gd
+  - scripts/ui/hud_managers_copy.gd
   - scripts/ui/hud_dugout.gd
   - scripts/ui/style_profile_copy.gd
   baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261127-l-hud-hidden-1600.png
@@ -348,6 +354,7 @@ screens:
   - scripts/ui/headline_strip.gd
   - scripts/ui/story_pill.gd
   - scripts/ui/headline_card.gd
+  - scripts/ui/headline_pool.gd
   - ui/components/plan_row.gd
   - scripts/ui/search_band.gd
   - scripts/ui/search_focus.gd
@@ -449,10 +456,12 @@ screens:
   - scripts/ui/report_chrome.gd
   - scripts/ui/report_header.gd
   - scripts/ui/report_rows.gd
+  - scripts/ui/report_story.gd
   - scripts/ui/headline_strip.gd
   - scripts/ui/story_pill.gd
   - scripts/ui/match_story_block.gd
   - scripts/ui/headline_card.gd
+  - scripts/ui/headline_pool.gd
   - scripts/ui/league_result.gd
   - scripts/ui/league_roundup.gd
   - scripts/ui/result_card.gd
@@ -732,6 +741,7 @@ screens:
   scripts:
   - scripts/ui/league_table_view.gd
   - scripts/ui/league_table_chrome.gd
+  - scripts/ui/league_table_bands.gd
   - scripts/ui/league_table_head.gd
   - scripts/ui/league_table_sort.gd
   - scripts/ui/league_side_table.gd

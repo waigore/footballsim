@@ -124,8 +124,9 @@ func test_the_hub_has_no_bottom_door_bar_and_keeps_back_and_continue() -> void:
 	assert_lte(back.end.y, LeagueChrome.HEADER, "BACK left the header")
 	assert_lte(cont.end.y, LeagueChrome.HEADER, "CONTINUE left the header")
 
-	assert_almost_eq(screen().body.size.y, vp().y - LeagueBody.TOP, 0.5,
-		"the hub still reserves a bottom bar")
+	assert_almost_eq(screen().body.size.y,
+		StatusBarLayout.content_bottom(vp(), 0.0, UiTheme.medium(), true) - LeagueBody.TOP,
+		0.5, "the hub body does not end above its status bar")
 
 
 	var back_item := {}

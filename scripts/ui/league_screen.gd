@@ -110,6 +110,7 @@ var body: LeagueBody = null
 
 
 var chrome_view: LeagueChromeView = null
+var status_bar: StatusBar = null
 var pinned: LeaguePinned = null
 var sheets := LeagueSheets.new()
 

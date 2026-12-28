@@ -259,6 +259,12 @@ def _check_cta_requirement(screens: list[dict]) -> None:
 
     browse = cta_requirement(_screen(screens, "settings"))
     _assert("BACK" in browse and "do not require CONTINUE" in browse, browse)
+    _assert(
+        "leave door" in browse
+        and "secondary door" in browse
+        and "not a cta failure" in browse,
+        browse,
+    )
 
     overlay = cta_requirement(_screen(screens, "match-hud"))
     _assert("overlay" in overlay and "Do not require" in overlay, overlay)
@@ -268,6 +274,10 @@ def _check_cta_requirement(screens: list[dict]) -> None:
     _assert("Required primary CTA" in prompt, prompt[:400])
     _assert("'CONTINUE'" in prompt, "prompt names the hub's label")
     _assert('"cta_label"' in prompt, "prompt asks for the read label")
+    browse_prompt = build_prompt(rubrics, _screen(screens, "league-conmebol"))
+    _assert("browse screen" in browse_prompt, browse_prompt[:400])
+    _assert("do not require CONTINUE" in browse_prompt, browse_prompt[:400])
+    _assert('"cta_label"' in browse_prompt, "browse prompt asks for the read label")
     plain = build_prompt(rubrics)
     _assert("Required primary CTA" not in plain, "no screen, no CTA demand")
 
@@ -423,6 +433,11 @@ def _check_failed_row_retry(screens: list[dict]) -> None:
     _assert(
         retry_turn["role"] == "user" and "cta" in retry_turn["content"],
         f"retry must name the failed row: {retry_turn}",
+    )
+    _assert(
+        "browse screen" in retry_turn["content"]
+        and "do not require CONTINUE" in retry_turn["content"],
+        f"browse cta retry must restate the leave-door rule: {retry_turn}",
     )
     for rubric in rubrics:
         _assert(

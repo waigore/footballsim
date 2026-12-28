@@ -164,6 +164,7 @@ func _items(touch: bool, width: float) -> Dictionary:
 	var selected := {}
 	for id in state.get("columns", []):
 		selected[str(id)] = true
+	var cache := _cache()
 	var items: Array = []
 	var y := 0.0
 	for raw in WikiSquadColumns.groups():
@@ -178,23 +179,30 @@ func _items(touch: bool, width: float) -> Dictionary:
 					"rect": Rect2(0.0, y, width, SUB_H)})
 				y += SUB_H
 				for id in sub["columns"]:
-					items.append(_option(str(id), width, y, row_h, selected))
+					items.append(_option(str(id), width, y, row_h, selected, cache))
 					y += row_h
 			continue
 		for id in group["columns"]:
-			items.append(_option(str(id), width, y, row_h, selected))
+			items.append(_option(str(id), width, y, row_h, selected, cache))
 			y += row_h
 	return {"items": items, "height": y}
 
 
-func _option(id: String, width: float, y: float, h: float, selected: Dictionary) -> Dictionary:
+func _cache() -> Dictionary:
+	if _screen == null:
+		return {}
+	var page: Variant = _screen.get("page_data")
+	if not (page is Dictionary):
+		return {}
+	var cache: Variant = (page as Dictionary).get("squad_cache", {})
+	return cache as Dictionary if cache is Dictionary else {}
+
+
+func _option(id: String, width: float, y: float, h: float, selected: Dictionary,
+		cache: Dictionary) -> Dictionary:
 	var spec := WikiSquadColumns.spec(id)
 	var pinned := WikiSquadColumns.PINNED.has(id)
-	var hint := ""
-	if id == "cond":
-		hint = "SEASON ONLY"
-	elif id == "note" or id == "status":
-		hint = "SHOWN WHEN PRESENT"
+	var hint := WikiSquad.hint_of(id, cache, state)
 	return {
 		"kind": "option", "id": id, "head": str(spec.get("head", "")), "hint": hint,
 		"on": pinned or selected.has(id), "pinned": pinned, "rect": Rect2(0.0, y, width, h),
@@ -219,7 +227,7 @@ func paint(screen: Object, view: WikiChromeView, vp: Vector2) -> void:
 	var content: Rect2 = built["content"]
 	_paint_rows(view, built, content, screen.mouse)
 	_paint_track(view, built, content)
-	var footer: String = "Changes apply and save at once  ·  outside press or Esc closes"
+	var footer: String = "Changes apply and save at once"
 	view.label(Vector2(inner_x, float(built["footer_y"]) + 12.0),
 		WikiChrome.fit(UiTheme.medium(), footer, 10, maxf(float(built["inner_w"]) - 8.0, 20.0)),
 		10, false, WikiChrome.DIM)
