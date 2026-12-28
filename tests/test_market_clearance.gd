@@ -202,6 +202,25 @@ func test_force_finishes_a_pending_clear_the_same_day() -> void:
 		"registered", "the forced clear did not register the player")
 
 
+func test_force_finishes_a_pending_clear_after_the_window_shuts() -> void:
+	var season = _fresh("Clear Force Late")
+	var from := _club_in("LL", 0)
+	var to := _club_in("PL", 0)
+	var player := _player_at(from)
+	var deal := _propose(season, from, to, player, _terms(player))
+	var agreed := MarketDeals.agree(deal, DATE)
+	assert_eq(str(agreed.get("state", "")), MarketDealRecords.CLEARANCE_PENDING,
+		"the deal did not wait for clearance")
+	var closed := "2026-09-05"
+	assert_false(bool(MarketWindows.state(closed, "ENG").get("open", false)),
+		"the window is still open on %s" % closed)
+	var forced := MarketDeals.force(deal, closed)
+	assert_eq(str(forced.get("state", "")), MarketDealRecords.SIGNED,
+		"force did not finish the pending clear after the window shut: %s"
+		% str(forced.get("reason", "")))
+	assert_eq(_club_of(player), to, "the forced clear did not move the player")
+
+
 func test_a_pending_clear_freezes_cash_and_contract() -> void:
 	var season = _fresh("Clear Freeze")
 	var from := _club_in("LL", 0)

@@ -83,6 +83,7 @@ static func war(screen: Object) -> Dictionary:
 		"touch": bool(screen.touch),
 		"pick": picked,
 		"more": bool(screen.state.war_more),
+		"notice": LeagueMarketNotice.current(screen, LeagueMarketView.date(screen)),
 	}
 
 

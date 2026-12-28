@@ -62,10 +62,15 @@ func _interest(items: Array, lane: SheetLane, view: Dictionary) -> void:
 
 func _loans(items: Array, lane: SheetLane, view: Dictionary) -> void:
 	var loans: Array = view.get("loans", [])
-	if loans.is_empty():
+	var notice := str(view.get("notice", ""))
+	if loans.is_empty() and notice == "":
 		return
 	lane.caption(items, "ON LOAN")
+	lane.note(items, _heading(notice, lane.width()), 18.0, 6.0)
+	if loans.is_empty():
+		return
 	var picked := str(view.get("loan_pick", ""))
+	var touch := bool(view.get("touch", false))
 	for item in loans:
 		var loan: Dictionary = item
 		var deal := str(loan.get("exercise_deal", ""))
@@ -76,24 +81,23 @@ func _loans(items: Array, lane: SheetLane, view: Dictionary) -> void:
 		var pair := MarketCardSplit.card_club(SheetLane.MARGIN, lane.vp.x - SheetLane.MARGIN,
 			lane.y, lane.row_h, club)
 		var box: Rect2 = pair["card"]
+		var selected := deal == "" and str(loan.get("id", "")) == picked
 		items.append({"id": row_id, "kind": "loan", "row": loan,
 			"flag": EntityLabel.flag(str(loan.get("loanee_country", ""))),
-			"selected": deal == "" and str(loan.get("id", "")) == picked, "rect": box})
+			"selected": selected, "rect": box})
 		if bool(pair["button"]):
 			items.append(MarketCardSplit.club_item(club, pair["club"]))
 		name_lead(box, str(loan.get("player_name", "")), str(loan.get("player_id", "")))
 		lane.y += box.size.y + lane.gap
-	LeagueMarketPager.band(items, lane, view.get("loans_page", {}), "tpage:loans",
-		bool(view.get("touch", false)))
+		if selected:
+			var strip_x := SheetLane.MARGIN
+			var strip_w := lane.width()
+			var y: float = box.end.y + ChromeRhythm.CLEAR
+			y = MarketMenu.line(items, _selection_line(loan, strip_w), strip_x, y, strip_w)
+			y = MarketMenu.place(items, strip_x, y, strip_w, touch, _verbs(view), 2)
+			lane.y = y + ChromeRhythm.CLEAR
+	LeagueMarketPager.band(items, lane, view.get("loans_page", {}), "tpage:loans", touch)
 	lane.skip(ChromeRhythm.CLEAR)
-	var touch := bool(view.get("touch", false))
-	var bottom: float = MarketMenu.place(items, SheetLane.MARGIN, lane.y, lane.width(),
-		touch, _verbs(view), 2)
-	lane.y = bottom + ChromeRhythm.CLEAR
-	var hint := _hint(view, loans)
-	if hint != "":
-		lane.note(items, hint, 18.0, 6.0)
-	lane.skip(6.0)
 
 
 func _news(items: Array, lane: SheetLane, view: Dictionary, touch: bool) -> void:
@@ -193,20 +197,28 @@ func _verbs(view: Dictionary) -> Array:
 	]
 
 
-func _hint(view: Dictionary, loans: Array) -> String:
-	var picked := str(view.get("loan_pick", ""))
-	var loan := {}
-	for row in loans:
-		if str((row as Dictionary).get("id", "")) == picked:
-			loan = row
-			break
-	if loan.is_empty():
+func _heading(notice: String, width: float) -> String:
+	if notice == "":
 		return "SELECT A LOAN TO RECALL OR EXERCISE"
-	if not bool((loan as Dictionary).get("can_recall", true)):
-		return "THIS LOAN HAS A COMPULSORY BUY"
-	if not bool((loan as Dictionary).get("can_exercise", false)):
-		return "NO OPTION ON THIS LOAN"
-	return ""
+	if notice.begins_with("DONE · "):
+		return MarketMenu.fit(notice, width)
+	return notice
+
+
+func _selection_line(loan: Dictionary, width: float) -> String:
+	if bool(loan.get("can_exercise", false)):
+		return _loan_pair(loan, width)
+	if not bool(loan.get("can_recall", true)):
+		return "COMPULSORY BUY · CANNOT BE RECALLED"
+	return "RECALL ONLY · NO OPTION TO BUY"
+
+
+static func _loan_pair(loan: Dictionary, width: float) -> String:
+	var arrow := " → "
+	var room := maxf(width - MarketMenu.line_width(arrow), 0.0) * 0.5
+	var left := MarketMenu.fit(str(loan.get("player_name", "")).to_upper(), room)
+	var right := MarketMenu.fit(str(loan.get("loanee_name", "")).to_upper(), room)
+	return left + arrow + right
 
 
 static func _closed_line(windows: Array) -> String:

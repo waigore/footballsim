@@ -1495,6 +1495,7 @@ func test_market_sheet_lines_scale_with_the_readable_text_floor() -> void:
 			var helper: Dictionary = {}
 			var timeline: Dictionary = {}
 			var first_bubble: Rect2 = Rect2()
+			var first_button := Rect2()
 			for item in items:
 				var kind := str((item as Dictionary).get("kind", ""))
 				var label := str((item as Dictionary).get("label", ""))
@@ -1504,12 +1505,15 @@ func test_market_sheet_lines_scale_with_the_readable_text_floor() -> void:
 					status = item
 				elif kind == "caption" and label.begins_with("LIVE BIDS"):
 					header = item
-				elif kind == "note" and label.begins_with("SELECT A BID"):
+				elif kind == "note" and label.begins_with("SELECT A LIVE BID"):
 					helper = item
 				elif kind == "caption" and label == "TIMELINE":
 					timeline = item
 				elif kind == "bubble" and first_bubble == Rect2():
 					first_bubble = (item as Dictionary)["rect"]
+				if str((item as Dictionary).get("id", "")).begins_with(MarketMenu.ACT) \
+						and first_button == Rect2():
+					first_button = (item as Dictionary)["rect"]
 			for need in [[title, "title"], [status, "status"], [header, "header"],
 					[helper, "helper"], [timeline, "timeline"]]:
 				assert_false((need[0] as Dictionary).is_empty(),
@@ -1523,13 +1527,21 @@ func test_market_sheet_lines_scale_with_the_readable_text_floor() -> void:
 				"the title does not clear the status line at %s %s" % [tag, str(vp)])
 			assert_gte(timeline_ink.position.y - helper_ink.end.y, ChromeRhythm.CLEAR - 0.01,
 				"the helper does not clear TIMELINE at %s %s" % [tag, str(vp)])
+			assert_false(first_button == Rect2(), "the war lost its action strip at %s %s"
+				% [tag, str(vp)])
+			assert_almost_eq(first_button.position.y, (helper["rect"] as Rect2).end.y
+				+ MarketMenu.LINE_AFTER, 0.01,
+				"the action strip does not sit under its text line at %s %s" % [tag, str(vp)])
+			assert_gte((timeline["rect"] as Rect2).position.y,
+				first_button.end.y + ChromeRhythm.CLEAR - 0.01,
+				"the action strip does not clear TIMELINE at %s %s" % [tag, str(vp)])
 			if density > 1.0:
 				assert_gte(first_bubble.position.y - header_ink.end.y,
 					ChromeRhythm.CLEAR - 0.01,
 					"the bid heading does not clear the next row at %s %s" % [tag, str(vp)])
 			var title_step: float = (status["rect"] as Rect2).position.y \
 				- (title["rect"] as Rect2).position.y
-			var tail_step: float = (timeline["rect"] as Rect2).position.y \
+			var tail_step: float = first_button.position.y \
 				- (helper["rect"] as Rect2).position.y
 			assert_almost_eq(title_step, want_title_step, 0.01,
 				"the title step is not the shared step at %s %s" % [tag, str(vp)])
