@@ -11,10 +11,10 @@ const SD := "SD"
 
 
 static func eligible(club_id: String, target: String, parent_tier: String = "") -> bool:
-	if target == SA:
-		return false
 	if not ReserveBTeams.is_filial(club_id):
 		return true
+	if target == SA:
+		return false
 	if parent_tier == "":
 		var senior := ReserveBTeams.senior_of(club_id)
 		if senior == "":
@@ -79,6 +79,8 @@ static func base_parent_tiers(season: LeagueSeason, active: Array) -> Dictionary
 	var sa_down := _bottom(season, SA, int(sa_rules.get("relegation_places", 0)))
 	for raw in _single(season, SA):
 		var club := str((raw as Dictionary)["club_id"])
+		if PLRepository.competition_of(club) != SA:
+			continue
 		out[club] = SB if sa_down.has(club) else SA
 	if not active.has(SB):
 		return out
@@ -86,6 +88,8 @@ static func base_parent_tiers(season: LeagueSeason, active: Array) -> Dictionary
 	var sb_down := _sb_relegations(season, active)
 	for raw in _single(season, SB):
 		var club := str((raw as Dictionary)["club_id"])
+		if PLRepository.competition_of(club) != SB:
+			continue
 		if sb_up.has(club):
 			out[club] = SA
 		elif sb_down.has(club):

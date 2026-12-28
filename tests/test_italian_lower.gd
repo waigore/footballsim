@@ -170,6 +170,10 @@ func test_the_italian_rules_and_u23_eligibility() -> void:
 		"an U23 entered Serie A")
 	assert_true(LeagueItalyPyramid.eligible("ITA-ALE1", "SB", ""),
 		"a senior club is eligible for Serie B")
+	assert_true(LeagueItalyPyramid.eligible("ITA-ALE1", "SA", ""),
+		"a senior club is eligible for Serie A")
+	assert_false(LeagueItalyPyramid.eligible("ITA-ATU1", "SA", "SB"),
+		"an U23 reached Serie A with a parent in Serie B")
 	var seeds := LeagueItalyLadder.group_seeds(current, "SC3", sc3)
 	assert_eq(seeds.size(), 12, "the Serie C bracket did not seed twelve clubs")
 	var groups := {}
@@ -699,3 +703,111 @@ func test_the_projection_matches_the_italian_outcomes_without_writing() -> void:
 			blocked_band = str(row.get("band", ""))
 	assert_eq(blocked_band, "filial", "a blocked U23 kept a Serie B promotion band")
 	current.close()
+
+
+func test_a_u23_follows_its_promoted_parent_into_serie_b() -> void:
+	var current = _fresh()
+	var base := LeagueItalyPyramid.base_parent_tiers(current, current.save.actives)
+	assert_eq(str(base.get("ITA-ARE1", "")), "SA",
+		"Serie B's first automatic club did not move to Serie A")
+	assert_eq(str(base.get("ITA-ASC1", "")), "SA",
+		"Serie B's second automatic club did not move to Serie A")
+	PLDatabase.execute("UPDATE club SET reserve_of = 'ITA-ARE1' WHERE id = 'ITA-ATU1';")
+	PLDatabase.invalidate_caches()
+	var rules: Dictionary = current.save.rules_for("SC3")
+	var seeds := LeagueItalyLadder.group_seeds(current, "SC3", rules)
+	assert_true(_ids(seeds).has("ITA-ATU1"),
+		"a U23 whose parent wins automatic promotion to Serie A stayed blocked")
+	var projected := TestItalyProbe.project(current, "SC3")
+	var band := ""
+	for raw in projected.get("rows", []):
+		var row: Dictionary = raw
+		if str(row["club_id"]) == "ITA-ATU1":
+			band = str(row.get("band", ""))
+	assert_eq(band, "playoff",
+		"the projection still blocked a U23 whose parent wins automatic promotion")
+	current.close()
+
+
+func test_the_projection_scopes_filials_to_their_group() -> void:
+	var current = _fresh()
+	var sc3 := TestItalyProbe.project(current, "SC3")
+	var bands := {}
+	for raw in sc3.get("rows", []):
+		var row: Dictionary = raw
+		bands[str(row["club_id"])] = str(row.get("band", ""))
+	assert_eq(str(bands.get("ITA-ATU1", "")), "playoff",
+		"the top-five U23 lost its Serie C play-off band")
+	for club in ["ITA-INU1", "ITA-JNG1", "ITA-MIF1"]:
+		assert_eq(str(bands.get(club, "")), "",
+			"an eligible mid-table U23 outside the top five was tagged as a filial skip")
+	PLDatabase.execute(
+		"UPDATE league_table SET points = points - 1000 "
+		+ "WHERE club_id = 'ITA-INU1' AND competition_id = 'SC3';")
+	PLDatabase.invalidate_caches()
+	var dropped := TestItalyProbe.project(current, "SC3")
+	var dropped_band := ""
+	for raw in dropped.get("rows", []):
+		var row: Dictionary = raw
+		if str(row["club_id"]) == "ITA-INU1":
+			dropped_band = str(row.get("band", ""))
+	assert_eq(dropped_band, "relegation",
+		"a relegated U23 was tagged as a skipped filial instead of relegated")
+	current.close()
+	var second = _fresh()
+	var group := LeagueGroups.group_of("SC3", "ITA-JNG1")
+	var table := LeagueGroups.table("SC3", group)
+	var cut := int((table[16] as Dictionary).get("points", 0)) - 1
+	PLDatabase.execute(
+		"UPDATE league_table SET points = ? WHERE club_id = 'ITA-JNG1' "
+		+ "AND competition_id = 'SC3';", [cut])
+	PLDatabase.invalidate_caches()
+	var pouter := TestItalyProbe.project(second, "SC3")
+	var pouter_band := ""
+	for raw in pouter.get("rows", []):
+		var row: Dictionary = raw
+		if str(row["club_id"]) == "ITA-JNG1":
+			pouter_band = str(row.get("band", ""))
+	assert_eq(pouter_band, "playout",
+		"a play-out U23 was tagged as a skipped filial instead of in the play-out")
+	second.close()
+
+
+func test_the_projection_cohabitation_reads_the_tier_above() -> void:
+	var current = _fresh()
+	var group := LeagueGroups.group_of("SC3", "ITA-ALE1")
+	var sc3_table := LeagueGroups.table("SC3", group)
+	var senior := str((sc3_table[15] as Dictionary)["club_id"])
+	var sd_group := str(LeagueGroups.groups_of("SD")[0])
+	var sd_table := LeagueGroups.table("SD", sd_group)
+	var filial := str((sd_table[9] as Dictionary)["club_id"])
+	PLDatabase.execute("UPDATE club SET reserve_of = ? WHERE id = ?;", [senior, filial])
+	PLDatabase.invalidate_caches()
+	var sd := TestItalyProbe.project(current, "SD")
+	var sd_band := ""
+	var sd_label := ""
+	for raw in sd.get("rows", []):
+		var row: Dictionary = raw
+		if str(row["club_id"]) == filial:
+			sd_band = str(row.get("band", ""))
+			sd_label = str(row.get("label", ""))
+	assert_eq(sd_band, "cohabitation",
+		"Serie D did not flag a U23 whose parent sits in the Serie C drop zone")
+	assert_eq(sd_label, "COHABITATION DROP", "the Serie D cohabitation lost its label")
+	current.close()
+	var second = _fresh()
+	var sa_table: Array = second.record.standings.table("SA")
+	var sa_parent := str((sa_table[15] as Dictionary)["club_id"])
+	var sb_table: Array = second.record.standings.table("SB")
+	var sb_filial := str((sb_table[9] as Dictionary)["club_id"])
+	PLDatabase.execute("UPDATE club SET reserve_of = ? WHERE id = ?;",
+		[sa_parent, sb_filial])
+	PLDatabase.invalidate_caches()
+	var sb := TestItalyProbe.project(second, "SB")
+	var sb_band := ""
+	for raw in sb.get("rows", []):
+		var row: Dictionary = raw
+		if str(row["club_id"]) == sb_filial:
+			sb_band = str(row.get("band", ""))
+	assert_eq(sb_band, "", "Serie B used its own drop zone instead of Serie A's")
+	second.close()
