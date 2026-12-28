@@ -151,6 +151,255 @@ def payload_problems(floors: dict, competitions: list, cups: list) -> list[str]:
     return problems
 
 
+def is_iso_date(value: object) -> bool:
+    if not isinstance(value, str) or len(value) != 10:
+        return False
+    if value[4] != "-" or value[7] != "-":
+        return False
+    return all(value[i].isdigit() for i in (0, 1, 2, 3, 5, 6, 8, 9))
+
+
+def add_years(text: str, years: int) -> str:
+    if not is_iso_date(text):
+        return text
+    year = int(text[:4]) + years
+    tail = text[4:]
+    if tail == "-02-29" and not (year % 4 == 0 and (year % 100 != 0 or year % 400 == 0)):
+        tail = "-03-01"
+    return f"{year:04d}{tail}"
+
+
+def walk_dates(value: object):
+    if isinstance(value, dict):
+        for item in value.values():
+            yield from walk_dates(item)
+    elif isinstance(value, list):
+        for item in value:
+            yield from walk_dates(item)
+    elif is_iso_date(value):
+        yield value
+
+
+def base_span(rules: dict) -> tuple[str, str]:
+    dates = list(walk_dates(rules))
+    if not dates:
+        return ("", "")
+    return (min(dates), max(dates))
+
+
+def classify_rules(rules: dict, start: str) -> dict:
+    want = start if start in ("europe", "south_america") else "europe"
+    edge = "2026-07-01" if want == "europe" else "2026-01-01"
+    base_start, base_end = base_span(rules)
+    if not base_start or not base_end:
+        return {"mode": "opening", "years": 0, "epoch": edge, "start": "", "end": ""}
+    if base_start <= edge <= base_end:
+        return {"mode": "midseason", "years": 0, "epoch": edge,
+                "start": base_start, "end": base_end}
+    if base_start > edge:
+        prev_start = add_years(base_start, -1)
+        prev_end = add_years(base_end, -1)
+        if prev_start <= edge <= prev_end:
+            return {"mode": "midseason", "years": -1, "epoch": edge,
+                    "start": prev_start, "end": prev_end}
+    years = max(int(edge[:4]) - int(base_start[:4]), 0)
+    while add_years(base_start, years) < edge:
+        years += 1
+    return {"mode": "opening", "years": years, "epoch": edge,
+            "start": add_years(base_start, years), "end": add_years(base_end, years)}
+
+
+def shift_value(value: object, years: int):
+    if isinstance(value, dict):
+        return {key: shift_value(item, years) for key, item in value.items()}
+    if isinstance(value, list):
+        return [shift_value(item, years) for item in value]
+    if is_iso_date(value):
+        return add_years(str(value), years)
+    return value
+
+
+def shift_mismatch(before: object, after: object, years: int) -> bool:
+    if isinstance(before, dict):
+        if not isinstance(after, dict) or set(before) != set(after):
+            return True
+        return any(shift_mismatch(before[key], after[key], years) for key in before)
+    if isinstance(before, list):
+        if not isinstance(after, list) or len(before) != len(after):
+            return True
+        return any(shift_mismatch(a, b, years) for a, b in zip(before, after))
+    if is_iso_date(before):
+        return after != add_years(str(before), years)
+    return before != after
+
+
+def season_start_problems(case: dict) -> list[str]:
+    tag = "C-SETUP-04"
+    calendar = int(case.get("calendar_year_tiers", case.get("south_tiers", 0)) or 0)
+    split = int(case.get("split_year_tiers", case.get("europe_tiers", 0)) or 0)
+    expected = "south_america" if calendar > split else "europe"
+    if case.get("override"):
+        return []
+    start = case.get("start")
+    if start is not None and str(start) != expected:
+        return [f"{tag}: default start {start} should be {expected} "
+                f"(calendar-year {calendar}, split-year {split})"]
+    return []
+
+
+def alignment_problems(cases: list) -> list[str]:
+    tag = "C-SETUP-16"
+    problems: list[str] = []
+    for case in cases:
+        if not isinstance(case, dict):
+            continue
+        start = str(case.get("start", ""))
+        rules = case.get("rules") if isinstance(case.get("rules"), dict) else {}
+        expect = case.get("expect") if isinstance(case.get("expect"), dict) else {}
+        info = classify_rules(rules, start)
+        for key in ("mode", "years", "start", "end"):
+            if info.get(key) != expect.get(key):
+                problems.append(
+                    f"{tag}: {start} classified {key}={info.get(key)} not {expect.get(key)}")
+        if info["mode"] == "opening" and info["start"] and info["start"] < info["epoch"]:
+            problems.append(
+                f"{tag}: an opening competition starts on {info['start']} before {info['epoch']}")
+        years = int(info["years"])
+        if years != 0:
+            shifted = shift_value(rules, years)
+            if shift_mismatch(rules, shifted, years):
+                problems.append(f"{tag}: a date-bearing field did not shift by {years} years")
+    return problems
+
+
+def seed_competitions() -> list[dict]:
+    if not SEED_PATH.is_file():
+        return []
+    out: list[dict] = []
+    with sqlite3.connect(f"file:{SEED_PATH}?mode=ro", uri=True) as db:
+        for cid, country, raw in db.execute("SELECT id, country, rules FROM competition;"):
+            try:
+                parsed = json.loads(raw or "{}")
+            except json.JSONDecodeError:
+                parsed = {}
+            out.append({"id": str(cid), "country": str(country or ""),
+                        "rules": parsed if isinstance(parsed, dict) else {}})
+    return out
+
+
+def seed_alignment_problems(competitions: list[dict]) -> list[str]:
+    tag = "C-SETUP-16"
+    problems: list[str] = []
+    for row in competitions:
+        for start in ("europe", "south_america"):
+            info = classify_rules(row["rules"], start)
+            if info["mode"] == "opening" and info["start"] and info["start"] < info["epoch"]:
+                problems.append(
+                    f"{tag}: {row['id']} opens on {info['start']} before {info['epoch']}")
+            years = int(info["years"])
+            if years != 0:
+                shifted = shift_value(row["rules"], years)
+                if shift_mismatch(row["rules"], shifted, years):
+                    problems.append(f"{tag}: {row['id']} lost a date field at offset {years}")
+    return problems
+
+
+TOKEN_ORDER = ["EUROPE", "SOUTH AMERICA", "AUS", "JPN", "KOR", "NORDICS"]
+CALENDAR_CYCLES = {"south_america", "korea", "norway", "sweden"}
+CALENDAR_LEAGUES = {"ELS", "OBO", "ASV", "SUP"}
+CYCLES = {"europe", "south_america", "norway", "sweden", "australia", "korea"}
+REGION_CYCLES = {"europe": "europe", "south_america": "south_america",
+                 "asia_oceania": "australia"}
+
+
+def seed_cycle(row: dict) -> str:
+    rules = row["rules"]
+    explicit = rules.get("cycle")
+    if explicit in CYCLES:
+        return str(explicit)
+    if rules.get("confederation") == "CONMEBOL":
+        return "south_america"
+    country = row["country"]
+    if country == "South America":
+        return "south_america"
+    if country in ("Norway", "Sweden"):
+        kind = str(rules.get("kind", "league"))
+        if kind == "league" or row["id"] in CALENDAR_LEAGUES:
+            return "norway" if country == "Norway" else "sweden"
+        return "europe"
+    if country:
+        for record in regions():
+            if country in record.get("countries", []):
+                cycle = str(record.get("cycle", record.get("id", "")))
+                if cycle in CYCLES:
+                    return cycle
+    return "europe"
+
+
+def note_token(row: dict) -> str:
+    if row["country"] == "Japan":
+        return "JPN"
+    cycle = seed_cycle(row)
+    if cycle == "south_america":
+        return "SOUTH AMERICA"
+    if cycle == "korea":
+        return "KOR"
+    if cycle in ("norway", "sweden"):
+        return "NORDICS"
+    if cycle == "australia":
+        return "AUS"
+    return "EUROPE"
+
+
+def note_text(start: str, competitions: list) -> str:
+    if start not in ("europe", "south_america") or not competitions:
+        return ""
+    rows = {row["id"]: row for row in seed_competitions()}
+    token_labels: dict[str, str] = {}
+    for cid in competitions:
+        row = rows.get(str(cid))
+        if row is None:
+            continue
+        info = classify_rules(row["rules"], start)
+        if info["mode"] != "midseason" or not info["start"]:
+            continue
+        token = note_token(row)
+        label = (str(int(info["start"][:4])) if int(info["years"]) == 0
+                 else f"{int(info['start'][:4])}–{(int(info['start'][:4]) + 1) % 100:02d}")
+        if token not in token_labels:
+            token_labels[token] = label
+    order = sorted(token_labels, key=TOKEN_ORDER.index)
+    groups: dict[str, list[str]] = {}
+    group_order: list[str] = []
+    for token in order:
+        label = token_labels[token]
+        if label not in groups:
+            groups[label] = []
+            group_order.append(label)
+        groups[label].append(token)
+    parts: list[str] = []
+    for label in group_order:
+        tokens = groups[label]
+        noun = "LANDS" if len(tokens) == 1 else "LAND"
+        parts.append(f"{' / '.join(tokens)} {noun} MID-SEASON ({label})")
+    return " · ".join(parts)
+
+
+def note_problems(cases: list) -> list[str]:
+    tag = "C-SETUP-17"
+    problems: list[str] = []
+    for case in cases:
+        if not isinstance(case, dict):
+            continue
+        start = str(case.get("start", ""))
+        comps = case.get("competitions") if isinstance(case.get("competitions"), list) else []
+        got = note_text(start, comps)
+        expected = str(case.get("expect", ""))
+        if got != expected:
+            problems.append(f'{tag}: {start} note read "{got}", expected "{expected}"')
+    return problems
+
+
 def canonical_roles() -> list[str]:
     found = ROLES_RE.search(FORMATIONS_PATH.read_text(encoding="utf-8"))
     return re.findall(r'"([A-Z]+)"', found.group(1)) if found else []
@@ -1047,6 +1296,7 @@ def prove(path: Path = PLANTS_PATH) -> int:
     shipped_doc = json.loads(STATURES_PATH.read_text(encoding="utf-8"))
     shipped_levels = shipped_doc.get("levels", [])
     problems.extend(stature_problems(shipped_levels, span, shipped_doc))
+    problems.extend(seed_alignment_problems(seed_competitions()))
 
     document = json.loads(path.read_text(encoding="utf-8"))
     plants = [plant for plant in document.get("plants", []) if isinstance(plant, dict)]
@@ -1086,6 +1336,10 @@ def prove(path: Path = PLANTS_PATH) -> int:
             found.extend(valuation_case_problems(case))
         if "single_player_gen" in overrides:
             found.extend(single_player_gen_problems(overrides["single_player_gen"]))
+        if "season_start_case" in overrides:
+            found.extend(season_start_problems(overrides["season_start_case"]))
+        found.extend(alignment_problems(overrides.get("alignment_cases", [])))
+        found.extend(note_problems(overrides.get("note_cases", [])))
 
         if "custom_competition" in overrides:
             found.extend(custom_competition_proof.plant_problems(

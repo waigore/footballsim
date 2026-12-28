@@ -825,10 +825,10 @@ func test_zero_nations_is_a_breach_not_a_default() -> void:
 
 func test_the_clean_registry_reads_three_predicates() -> void:
 	var counts := LeagueSetupConstraints.registry_counts()
-	assert_eq(int(counts["total"]), 15, "the registry should hold fifteen predicates")
-	assert_eq(int(counts["checked"]), 15, "every predicate carries a tier")
+	assert_eq(int(counts["total"]), 17, "the registry should hold seventeen predicates")
+	assert_eq(int(counts["checked"]), 17, "every predicate carries a tier")
 	assert_eq(int(counts["deferred"]), 0, "no predicate is deferred")
-	assert_eq(LeagueSetupConstraints.checked_ids().size(), 15,
+	assert_eq(LeagueSetupConstraints.checked_ids().size(), 17,
 		"every tiered predicate needs a check")
 
 
@@ -920,6 +920,16 @@ func test_each_plant_override_raises_its_named_predicates() -> void:
 			if overrides.has("valuation_cases"):
 				iso["valuation_cases"] = overrides["valuation_cases"]
 			found.append_array(_ids(LeagueSetupConstraints.scan("save_isolation", iso)))
+		if overrides.has("season_start_case") or overrides.has("alignment_cases") \
+				or overrides.has("note_cases"):
+			var start_ctx := {}
+			if overrides.has("season_start_case"):
+				start_ctx = (overrides["season_start_case"] as Dictionary).duplicate(true)
+			if overrides.has("alignment_cases"):
+				start_ctx["alignment_cases"] = overrides["alignment_cases"]
+			if overrides.has("note_cases"):
+				start_ctx["note_cases"] = overrides["note_cases"]
+			found.append_array(_ids(LeagueSetupConstraints.scan("season_start", start_ctx)))
 		found = Array(found).duplicate()
 		var unique: Array = []
 		for raw_id in found:
@@ -1145,3 +1155,45 @@ func test_a_custom_league_promotes_and_relegates_across_the_boundary() -> void:
 		"the custom league changed size")
 	assert_eq(int(r.get("top_after", 0)), int(r.get("top_before", -1)),
 		"the National League changed size")
+
+
+func test_the_wizard_default_start_counts_calendar_and_split_cycles() -> void:
+	assert_eq(LeagueWizardActions.default_start({"England": "PL"}), "europe",
+		"England alone should default to July")
+	assert_eq(LeagueWizardActions.default_start({"Brazil": "BSA"}), "south_america",
+		"Brazil alone should default to January")
+	assert_eq(LeagueWizardActions.default_start({"South Korea": "KL1"}), "south_america",
+		"South Korea alone should default to January")
+	assert_eq(LeagueWizardActions.default_start({"Norway": "ELS"}), "south_america",
+		"Norway alone should default to January")
+	assert_eq(LeagueWizardActions.default_start({"Sweden": "ASV"}), "south_america",
+		"Sweden alone should default to January")
+	assert_eq(LeagueWizardActions.default_start({"Japan": "J1L"}), "europe",
+		"Japan alone should default to July")
+	assert_eq(LeagueWizardActions.default_start({"Australia": "ALM"}), "europe",
+		"Australia alone should default to July")
+	assert_eq(LeagueWizardActions.default_start({"Denmark": "DSL"}), "europe",
+		"Denmark should stay on the European split-year cycle")
+	assert_eq(LeagueWizardActions.default_start({"Brazil": "BSA", "England": "PL"}),
+		"europe", "a tied tier count should choose July")
+	assert_eq(LeagueWizardActions.default_start({"Brazil": "BSB"}), "south_america",
+		"both Brazilian tiers count on the calendar-year side")
+	assert_eq(LeagueWizardActions.default_start({"Brazil": "BSA", "South Korea": "KL1",
+		"England": "PL"}), "south_america",
+		"two calendar-year tiers should outnumber one split-year tier")
+	assert_eq(LeagueWizardActions.default_start({"Brazil": "BSA", "England": "PL",
+		"Japan": "J1L"}), "europe",
+		"two split-year tiers should outnumber one calendar-year tier")
+	assert_eq(LeagueWizardActions.default_start({"Brazil": "BSA", "South Korea": "KL2",
+		"Norway": "OBO", "Sweden": "SUP", "England": "CH"}), "south_america",
+		"every calendar-year tier should count against every split-year tier")
+	assert_eq(LeagueWizardCycles.cycle_of("DSL"), "europe", "Denmark left the European cycle")
+	assert_eq(LeagueWizardCycles.cycle_of("J1L"), "europe", "Japan left the European cycle")
+	assert_eq(LeagueWizardCycles.cycle_of("ALM"), "australia", "Australia left its cycle")
+	assert_eq(LeagueWizardCycles.cycle_of("KL1"), "korea", "South Korea left its cycle")
+	assert_eq(LeagueWizardCycles.cycle_of("ELS"), "norway", "Norway left its cycle")
+	assert_eq(LeagueWizardCycles.cycle_of("ASV"), "sweden", "Sweden left its cycle")
+	assert_eq(LeagueWizardCycles.cycle_of("BSA"), "south_america",
+		"Brazil left its calendar-year cycle")
+	assert_eq(LeagueWizardCycles.cycle_of("custom:00000000-0000-4000-8000-000000000000"), "",
+		"a missing standalone custom league counted toward the default")

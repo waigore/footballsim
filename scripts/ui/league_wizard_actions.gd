@@ -174,7 +174,8 @@ static func _apply(screen: Object, floors: Dictionary) -> void:
 		elif not bool(was[key]):
 			screen.state.wizard[key] = continental_default(region_id)
 	if not bool(screen.state.wizard.get("season_start_override", false)):
-		screen.state.wizard["season_start"] = default_start(floors)
+		screen.state.wizard["season_start"] = default_start(floors,
+			screen.state.wizard.get("competitions", []))
 	screen.refresh()
 
 
@@ -183,19 +184,8 @@ static func continental_default(region_id: String) -> bool:
 	return bool(continental.get("default_on", true))
 
 
-static func default_start(floors: Dictionary) -> String:
-	return SeasonStart.default_start(_tiers_in(floors, "europe"), _tiers_in(floors, "south_america"))
-
-
-static func _tiers_in(floors: Dictionary, region_id: String) -> int:
-	var total := 0
-	for country in LeagueRegions.countries_in(region_id):
-		var floor_id := str(floors.get(country, LeagueFloors.OFF))
-		if floor_id == LeagueFloors.OFF:
-			continue
-		var depth := LeagueTiers.tier_of(floor_id)
-		total += depth + 1
-	return total
+static func default_start(floors: Dictionary, competitions: Array = []) -> String:
+	return LeagueWizardCycles.default_start(floors, competitions)
 
 
 static func set_season_start(screen: Object, start: String) -> void:

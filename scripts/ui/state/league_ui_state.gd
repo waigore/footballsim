@@ -80,12 +80,13 @@ func mark(scope: String) -> void:
 func open_wizard(uefa_available: bool, conmebol_available: bool = false) -> void:
 	mode = "wizard"
 	var floors := LeagueFloors.default_floors()
+	var competitions := LeagueFloors.floor_set(floors)
 	wizard = {"name": "", "calendar_mode": "generated",
-		"competitions": LeagueFloors.floor_set(floors), "floors": floors, "floor_open": "",
+		"competitions": competitions, "floors": floors, "floor_open": "",
 		"uefa": uefa_available and LeagueFloors.region_live(floors, "europe"),
 		"conmebol": conmebol_available and LeagueFloors.region_live(floors, "south_america"),
 		"cups_off": [],
-		"season_start": LeagueWizardActions.default_start(floors),
+		"season_start": LeagueWizardActions.default_start(floors, competitions),
 		"season_start_override": false, "error": ""}
 	mark("wizard")
 

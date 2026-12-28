@@ -129,7 +129,7 @@ func test_league_setup_scope_modules_own_their_checks() -> void:
 	assert_true(LeagueSetupPayloadScopes.season_start({}).is_empty(),
 		"an empty season-start context reported a breach")
 	var start := LeagueSetupPayloadScopes.season_start({
-		"europe_tiers": 2, "south_tiers": 0, "start": "south_america"})
+		"calendar_year_tiers": 2, "split_year_tiers": 0, "start": "europe"})
 	assert_eq(str((start[0] as Dictionary).get("id", "")), "C-SETUP-04",
 		"the season-start scope named another predicate")
 	assert_true(LeagueSetupPayloadScopes.payload({}, [], []).is_empty(),
