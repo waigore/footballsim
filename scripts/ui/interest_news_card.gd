@@ -199,14 +199,11 @@ func _show_saga(event: Dictionary) -> void:
 
 
 func _stage_label(index: int) -> Label:
-	while _stages.size() <= index:
-		var label := LeafText.label("Stage%d" % _stages.size(), STAGE_SIZE,
-			HORIZONTAL_ALIGNMENT_LEFT, false)
+	return WikiNodePool.borrow(_stages, self, "Stage", index, func() -> Control:
+		var label := LeafText.label("Stage", STAGE_SIZE, HORIZONTAL_ALIGNMENT_LEFT, false)
 		label.add_theme_color_override("font_color", UiTheme.color(&"soft"))
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		add_child(label)
-		_stages.append(label)
-	return _stages[index] as Label
+		return label) as Label
 
 
 func settle() -> void:

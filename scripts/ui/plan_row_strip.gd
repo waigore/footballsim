@@ -159,27 +159,22 @@ func _suggest_box(index: int) -> Panel:
 
 
 func _note(index: int) -> Label:
-	while _notes.size() <= index:
-		var label := WikiText.label(self, "Note%d" % _notes.size(), 11, true,
-			UiTheme.color(&"dim"))
+	return WikiNodePool.borrow(_notes, self, "Note", index, func() -> Control:
+		var label := WikiText.new_label(11, true, UiTheme.color(&"dim"))
 		label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-		_notes.append(label)
-	return _notes[index] as Label
+		return label) as Label
 
 
 func _head(index: int) -> Label:
-	while _heads.size() <= index:
+	return WikiNodePool.borrow(_heads, self, "Head", index, func() -> Control:
 		var head := Label.new()
-		head.name = "Head%d" % _heads.size()
 		head.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 		head.clip_text = true
 		head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		head.add_theme_font_override("font", UiTheme.bold())
 		head.add_theme_font_size_override("font_size", 10)
 		head.add_theme_color_override("font_color", UiTheme.color(&"gold"))
-		add_child(head)
-		_heads.append(head)
-	return _heads[index]
+		return head) as Label
 
 
 func _attach_row_tag(row: PlanRow, fx: Dictionary, base_h: float) -> void:
@@ -207,21 +202,13 @@ func _attach_row_tag(row: PlanRow, fx: Dictionary, base_h: float) -> void:
 
 
 func _row(index: int) -> PlanRow:
-	while _rows.size() <= index:
-		var row := PlanRow.new()
-		row.name = "Row%d" % _rows.size()
-		add_child(row)
-		_rows.append(row)
-	return _rows[index]
+	return WikiNodePool.borrow(_rows, self, "Row", index,
+		func() -> Control: return PlanRow.new()) as PlanRow
 
 
 func _card(index: int) -> PlanCompactCard:
-	while _cards.size() <= index:
-		var card := PlanCompactCard.new()
-		card.name = "Card%d" % _cards.size()
-		add_child(card)
-		_cards.append(card)
-	return _cards[index] as PlanCompactCard
+	return WikiNodePool.borrow(_cards, self, "Card", index,
+		func() -> Control: return PlanCompactCard.new()) as PlanCompactCard
 
 
 func _place_chip(used: Dictionary, rect: Rect2, fixture: Dictionary, followed: bool) -> void:
@@ -236,12 +223,8 @@ func _place_chip(used: Dictionary, rect: Rect2, fixture: Dictionary, followed: b
 
 
 func _chip(index: int) -> PlanChip:
-	while _chips.size() <= index:
-		var chip := PlanChip.new()
-		chip.name = "Chip%d" % _chips.size()
-		add_child(chip)
-		_chips.append(chip)
-	return _chips[index]
+	return WikiNodePool.borrow(_chips, self, "Chip", index,
+		func() -> Control: return PlanChip.new()) as PlanChip
 
 
 func set_mouse(p: Vector2) -> void:

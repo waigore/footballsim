@@ -4,16 +4,13 @@ extends RefCounted
 
 static func place(parent: Control, pool: Array, index: int, rect: Rect2,
 		clickable: bool, hits: Array) -> Panel:
-	while pool.size() <= index:
+	var make := func() -> Control:
 		var panel := Panel.new()
-		panel.name = "HeadHover%d" % pool.size()
 		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		panel.add_theme_stylebox_override("panel",
 			BoardPool.plate(UiTheme.color(&"panel_light"), 4, Color(0, 0, 0, 0), 0))
-		parent.add_child(panel)
-		parent.move_child(panel, 0)
-		pool.append(panel)
-	var out := pool[index] as Panel
+		return panel
+	var out := WikiNodePool.borrow(pool, parent, "HeadHover", index, make, true) as Panel
 	out.visible = false
 	out.position = rect.position
 	out.size = rect.size
