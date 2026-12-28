@@ -112,6 +112,26 @@ static func tag(competition_id: String, where: String) -> String:
 	return "%s:%s" % [competition_id, where]
 
 
+static var defer_payments := false
+static var deferred: Array = []
+
+
+static func begin_defer() -> void:
+	defer_payments = true
+	deferred.clear()
+
+
+static func end_defer() -> void:
+	defer_payments = false
+	deferred.clear()
+
+
+static func take_deferred() -> Array:
+	var out: Array = deferred.duplicate(true)
+	deferred.clear()
+	return out
+
+
 static func paid(club_id: String, counterparty: String, season_index: int) -> bool:
 	if club_id == "" or counterparty == "":
 		return false
@@ -125,6 +145,10 @@ static func pay(club_id: String, date: String, amount: int, counterparty: String
 		season_index: int) -> bool:
 	if amount <= 0 or club_id == "":
 		return false
+	if defer_payments:
+		deferred.append({"club": club_id, "date": date, "amount": amount,
+			"counterparty": counterparty, "season": season_index})
+		return true
 	if paid(club_id, counterparty, season_index):
 		return false
 	return MarketFinance.post_in_season(club_id, date, season_index, MarketFinance.KIND_PRIZE,

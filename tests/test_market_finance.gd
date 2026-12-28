@@ -654,3 +654,24 @@ func test_the_isolated_ledger_run_walks_the_arrears_flag() -> void:
 	var cash: Array = out.get("cash", [])
 	assert_eq(cash.size(), 3, "the walk printed %d readings" % cash.size())
 	assert_gte(int(cash[2]), 0, "the recovered month left the club in the red")
+
+
+func test_credit_cash_many_credits_every_club_once() -> void:
+	var season = _fresh("Cash Batch")
+	var a := _club_in("PL", 0)
+	var b := _club_in("PL", 1)
+	var before_a := int(PLDatabase.row(
+		"SELECT cash FROM club_finance WHERE club_id = ?;", [a]).get("cash", 0))
+	var before_b := int(PLDatabase.row(
+		"SELECT cash FROM club_finance WHERE club_id = ?;", [b]).get("cash", 0))
+	assert_true(MarketFinance.credit_cash_many({}), "an empty batch was not a no-op")
+	assert_true(MarketFinance.credit_cash_many({
+		a: {"amount": 120, "date": DATE}, b: {"amount": 80, "date": DATE},
+	}), "the batched credit failed")
+	var after_a := int(PLDatabase.row(
+		"SELECT cash FROM club_finance WHERE club_id = ?;", [a]).get("cash", 0))
+	var after_b := int(PLDatabase.row(
+		"SELECT cash FROM club_finance WHERE club_id = ?;", [b]).get("cash", 0))
+	assert_eq(after_a - before_a, 120, "the first club did not receive its batch credit")
+	assert_eq(after_b - before_b, 80, "the second club did not receive its batch credit")
+	assert_true(season != null, "the cash batch season was not created")
