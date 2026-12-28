@@ -252,6 +252,8 @@ screens:
   - scripts/ui/hud_roster_band.gd
   - scripts/ui/hud_commentary.gd
   - scripts/ui/hud_managers.gd
+  - scripts/ui/hud_managers_layout.gd
+  - scripts/ui/hud_managers_copy.gd
   - scripts/ui/hud_dugout.gd
   - scripts/ui/style_profile_copy.gd
   - scripts/ui/hud_player_card.gd
@@ -283,6 +285,8 @@ screens:
   - scripts/ui/hud_controls_page.gd
   - scripts/ui/hud_banners_band.gd
   - scripts/ui/hud_managers.gd
+  - scripts/ui/hud_managers_layout.gd
+  - scripts/ui/hud_managers_copy.gd
   - scripts/ui/hud_dugout.gd
   - scripts/ui/style_profile_copy.gd
   baseline_url: https://raw.githubusercontent.com/wiki/waigore/footballsim/evidence/images/ux-20261127-l-hud-hidden-1600.png

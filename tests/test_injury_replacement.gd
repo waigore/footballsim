@@ -242,7 +242,8 @@ func test_the_hud_card_marks_an_injury_change() -> void:
 	hud.tick(0.016, eng, game)
 	assert_true(hud.visible(), "the change card did not show")
 	hud.card = _events(eng, "substitution")[0].duplicate(true)
-	assert_eq(hud._heading(), "INJURY CHANGE", "the card does not mark an injury change")
-	var rows: Array = hud._lines(eng)
+	assert_eq(HudManagersCopy.heading(hud.card), "INJURY CHANGE",
+		"the card does not mark an injury change")
+	var rows: Array = HudManagersCopy.lines(hud.card, eng)
 	assert_true(str(rows[0]).to_lower().find("injur") >= 0,
 		"the card text hides the injury")
