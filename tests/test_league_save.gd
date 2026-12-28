@@ -624,6 +624,18 @@ func test_a_schema_26_save_migrates_and_strips_the_snapshot() -> void:
 	assert_eq(int(str(reopened.meta.get("db_version", "0"))), LeagueSave.SCHEMA_VERSION,
 		"the migration did not stamp the new schema")
 	assert_true(_columns("club").has("away_kits"), "the migrated save lacks away_kits")
+	assert_true(_columns("league_fixture").has("summary_only"),
+		"the migrated save lacks summary_only")
+	assert_true(_columns("league_player_stat").has("summary_goals"),
+		"the migrated save lacks summary_goals")
+	var summary_default := PLDatabase.row(
+		"SELECT dflt_value FROM pragma_table_info('league_fixture') WHERE name = 'summary_only';")
+	assert_eq(str(summary_default.get("dflt_value", "")), "0",
+		"summary_only did not default to zero")
+	var goals_default := PLDatabase.row(
+		"SELECT dflt_value FROM pragma_table_info('league_player_stat') WHERE name = 'summary_goals';")
+	assert_eq(str(goals_default.get("dflt_value", "")), "0",
+		"summary_goals did not default to zero")
 	var state := LeagueSaveIsolation.banned_present()
 	assert_eq(state["tables"], [], "the migration kept a snapshot table")
 	assert_eq(state["meta"], [], "the migration kept snapshot metadata")
