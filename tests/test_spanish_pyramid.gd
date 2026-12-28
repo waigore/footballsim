@@ -187,6 +187,19 @@ func test_the_nation_scope_owns_the_spanish_pairs() -> void:
 		"an inactive Spanish cascade reported pyramid breaches")
 	assert_eq(GeometrySpainScopes.pyramid_breaches(["SA", "SB"]), [],
 		"a non-Spanish pair reported Spanish cascade breaches")
+	var current = _fresh()
+	assert_eq(GeometrySpainScopes.pyramid_breaches(["LL2", "LL3"]), [],
+		"the clean Spanish cascade reported pyramid breaches")
+	PLDatabase.execute(
+		"UPDATE league_rules SET relegation_places = 5 WHERE competition_id = 'LL2';")
+	var found := GeometrySpainScopes.pyramid_breaches(["LL2", "LL3"])
+	var ids: Array = []
+	for raw in found:
+		var row: Dictionary = raw
+		ids.append(str(row.get("id", "")))
+	assert_true(ids.has(SeasonGeometryConstraints.ID_SPAIN),
+		"an unbalanced Spanish cascade was not reported: %s" % JSON.stringify(found))
+	current.close()
 
 
 func test_every_spanish_tier_has_its_own_rules_row() -> void:
