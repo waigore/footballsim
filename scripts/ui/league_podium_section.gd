@@ -65,7 +65,7 @@ func _groups(stack: VBoxContainer, section: Dictionary, rules: Dictionary) -> vo
 	for raw in groups:
 		var group: Dictionary = raw
 		var gid := str(group.get("group", "")).replace("Group ", "").to_upper()
-		var prefix := ("GIRONE " if italian else "GROUP ") + gid
+		var prefix: String = ("GIRONE " if italian else "GROUP ") + gid
 		var champ: Dictionary = group.get("champion", {})
 		var up: Dictionary = group.get("promoted", {})
 		var line := "%s  CHAMPION %s" % [prefix, str(champ.get("club", "")).to_upper()]
