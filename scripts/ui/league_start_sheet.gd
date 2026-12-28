@@ -140,19 +140,28 @@ func wizard_layout(vp: Vector2, view: Dictionary) -> Array:
 	return items
 
 
+const FULL_LABELS := ["JUL 2026 · EUROPE / AUS / JPN", "JAN 2026 · SOUTH AMERICA / KOR / NORDICS"]
+const COMPACT_LABELS := ["JUL 2026 · EU / AUS / JPN", "JAN 2026 · SA / KOR / NORDICS"]
+
+static var _label_cache := {}
+
+
 static func start_label(index: int, wide: bool, room: float, font: Font = null) -> String:
-	var full := ["JUL 2026 · EUROPE / AUS / JPN", "JAN 2026 · SOUTH AMERICA / KOR / NORDICS"]
-	var compact := ["JUL 2026 · EU / AUS / JPN", "JAN 2026 · SA / KOR / NORDICS"]
 	var i := clampi(index, 0, 1)
 	if not wide:
-		return compact[i]
+		return COMPACT_LABELS[i]
 	if font == null:
 		font = UiTheme.bold()
 	var px := ChromeDensity.read_size(CHOICE_SIZE)
 	var inner := maxf(room - CHOICE_PAD * 2.0, 0.0)
-	if font.get_string_size(full[i], HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > inner:
-		return compact[i]
-	return full[i]
+	var key := "%d|%d|%.1f|%d" % [i, px, inner, font.get_instance_id()]
+	if _label_cache.has(key):
+		return str(_label_cache[key])
+	var chosen: String = COMPACT_LABELS[i] \
+		if font.get_string_size(FULL_LABELS[i], HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > inner \
+		else FULL_LABELS[i]
+	_label_cache[key] = chosen
+	return chosen
 
 
 static func _choice_rects(x: float, y: float, w: float, h: float, wide: bool) -> Array:

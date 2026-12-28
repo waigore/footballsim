@@ -176,7 +176,7 @@ static func midseason_note(start: String, competitions: Array) -> String:
 		if cid != "" and not ids.has(cid):
 			ids.append(cid)
 	ids.sort()
-	var key := "%s|%s|%d" % [start, ",".join(PackedStringArray(ids)), PLDatabase.db_epoch]
+	var key := "%s|%s" % [start, ",".join(PackedStringArray(ids))]
 	if _note_cache.has(key):
 		return str(_note_cache[key])
 	var token_labels := {}
