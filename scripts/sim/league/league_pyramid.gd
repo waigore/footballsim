@@ -110,8 +110,14 @@ static func _automatic(season: LeagueSeason, competition_id: String, rules: Dict
 		return LeagueSegunda.automatic(season, competition_id, rules)
 	var table: Array = season.record.standings.table(competition_id)
 	var out: Array = []
-	for i in range(mini(up, table.size())):
-		out.append(str((table[i] as Dictionary)["club_id"]))
+	for raw in table:
+		if out.size() >= up:
+			break
+		var row: Dictionary = raw
+		var club := str(row["club_id"])
+		if competition_id == "SB" and ReserveBTeams.is_filial(club):
+			continue
+		out.append(club)
 	return out
 
 

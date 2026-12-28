@@ -30,6 +30,7 @@ static func run() -> void:
 	_rebuild_discipline_for_competition()
 	for table in LeagueSaveDdl.SEASON_TABLES:
 		LeagueSaveSchema.add_column(table, "season_index", "INTEGER NOT NULL DEFAULT 0")
+	LeagueSaveSchema.add_column("season_archive", "group_id", "TEXT NOT NULL DEFAULT ''")
 	for sql in LeagueSaveDdl.INDEXES:
 		PLDatabase.execute(sql)
 	create_two_table_index()
@@ -80,6 +81,7 @@ static func ensure(save: LeagueSave) -> void:
 
 	LeagueSaveSchema.add_column("match_event", "penalty")
 	LeagueSaveSchema.add_column("match_event", "second_yellow")
+	LeagueSaveSchema.add_column("season_archive", "group_id", "TEXT NOT NULL DEFAULT ''")
 	LeagueSaveSchema.add_column("match_event", "own_goal")
 	LeagueSaveSchema.add_column("goal_highlight", "penalty")
 	LeagueSaveSchema.add_column("goal_highlight", "own_goal")

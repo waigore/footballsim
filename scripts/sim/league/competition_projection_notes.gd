@@ -15,6 +15,7 @@ static func notes(competition_id: String, rules: Dictionary) -> Array:
 	out.append_array(_denmark(competition_id))
 	out.append_array(SwissProjection.rule_notes(competition_id, rules))
 	out.append_array(IsraeliProjection.rule_notes(competition_id, rules))
+	out.append_array(_italy(competition_id, rules))
 	out.append_array(_bottom_tier(competition_id))
 	return out
 
@@ -113,6 +114,21 @@ static func _denmark(competition_id: String) -> Array:
 	if LeagueTiers.country_of(competition_id) != "Denmark":
 		return []
 	return ["6/6 FULL-POINTS SPLIT AFTER M22"]
+
+
+static func _italy(competition_id: String, rules: Dictionary) -> Array:
+	if LeagueTiers.country_of(competition_id) != "Italy":
+		return []
+	var out: Array = []
+	if competition_id == "SC3":
+		if LeagueItalyLadder.format(rules):
+			out.append("SERIE C · 12-CLUB PLAY-OFF · SEEDS 1–4 BYE TO QUARTER-FINALS")
+		out.append("SERIE C · 16TH V 19TH AND 17TH V 18TH PLAY-OUTS · TWO LEGS")
+		out.append("U23 SIDES · NEVER SERIE A · NEVER THEIR PARENT'S TIER")
+	if competition_id == "SD":
+		out.append("SERIE D · 9 GROUP WINNERS UP · CLOSED FLOOR OF 2")
+		out.append("U23 SIDES · NEVER SERIE A · NEVER THEIR PARENT'S TIER")
+	return out
 
 
 static func _bottom_tier(competition_id: String) -> Array:
