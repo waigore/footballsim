@@ -58,7 +58,7 @@ static func begin(season: LeagueSeason, seed_scores: Dictionary = {}) -> Diction
 		"phase": "preload", "quiet": true,
 	}
 	LeagueInterest.quiet_installs = true
-	LeagueTieStore.QuietCache.begin()
+	LeagueTieQuietCache.begin()
 	LeagueMembership.quiet_cache = true
 	LeagueMembership.prime_all()
 	MarketPrize.begin_defer()
@@ -83,8 +83,8 @@ static func begin(season: LeagueSeason, seed_scores: Dictionary = {}) -> Diction
 	var quiet_ids: Array = []
 	quiet_ids.append_array(active_cups)
 	quiet_ids.append_array(active_cont)
-	LeagueTieStore.QuietCache.prime_competitions(quiet_ids)
-	LeagueTieStore.QuietCache.preload_active(quiet_ids)
+	LeagueTieQuietCache.prime_competitions(quiet_ids)
+	LeagueTieQuietCache.preload_active(quiet_ids)
 	var clubs := SeasonMidseasonCache.club_ids(league_ids, save, quiet_ids)
 	var cache: SeasonMidseasonCache = state["cache"]
 	state["preload_chunks"] = cache.prepare(clubs)
@@ -283,7 +283,7 @@ static func _step_flush(state: Dictionary) -> void:
 		return
 	if not bool(state.get("deferred_done", false)):
 		state["deferred_done"] = true
-		flush.absorb_deferred(LeagueTieStore.QuietCache.take_deferred())
+		flush.absorb_deferred(LeagueTieQuietCache.take_deferred())
 		return
 	if flush.flush_fixtures("", "", 800) > 0:
 		return
@@ -317,7 +317,7 @@ static func _finish(state: Dictionary) -> void:
 		"worst_slice_ms": int(state.get("worst_slice_ms", 0))}
 	last_summary = summary
 	LeagueInterest.quiet_installs = false
-	LeagueTieStore.QuietCache.end()
+	LeagueTieQuietCache.end()
 	LeagueMembership.quiet_cache = false
 	LeagueMembership.clear_quiet_cache()
 	MarketPrize.end_defer()
