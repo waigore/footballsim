@@ -46,19 +46,14 @@ static func name_zones(cards: Array) -> Array:
 
 
 static func _head(parent: Control, pool: Array, index: int, prefix: String) -> Label:
-	while pool.size() <= index:
-		var head := WikiText.label(parent, "%s%d" % [prefix, pool.size()], HEAD_PX,
-			true, UiTheme.color(&"gold"))
-		head.visible = false
-		pool.append(head)
-	return pool[index] as Label
+	var out := WikiNodePool.borrow(pool, parent, prefix, index, func() -> Control:
+		return WikiText.new_label(HEAD_PX, true, UiTheme.color(&"gold"))) as Label
+	out.visible = false
+	return out
 
 
 static func _card(parent: Control, pool: Array, index: int) -> HeadlineCard:
-	while pool.size() <= index:
-		var card := HeadlineCard.new()
-		card.name = "Headline%d" % pool.size()
-		card.visible = false
-		parent.add_child(card)
-		pool.append(card)
-	return pool[index] as HeadlineCard
+	var out := WikiNodePool.borrow(pool, parent, "Headline", index,
+		func() -> Control: return HeadlineCard.new()) as HeadlineCard
+	out.visible = false
+	return out

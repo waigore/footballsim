@@ -190,15 +190,12 @@ func _note_at(label: Label, rect: Rect2, text: String) -> void:
 
 
 func _chip(index: int) -> Control:
-	while _chips.size() <= index:
+	return WikiNodePool.borrow(_chips, self, "Pots", index, func() -> Control:
 		var root := Control.new()
-		root.name = "Pots%d" % _chips.size()
 		root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var label := WikiText.label(root, "Label", CHIP_SIZE, true, UiTheme.color(&"dim"))
 		label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-		add_child(root)
-		_chips.append(root)
-	return _chips[index] as Control
+		return root) as Control
 
 
 func _chip_box(parent: Control, width: float) -> Panel:
@@ -218,23 +215,18 @@ func _chip_box(parent: Control, width: float) -> Panel:
 
 
 func _pair(index: int) -> SheetRow:
-	while _pairs.size() <= index:
+	return WikiNodePool.borrow(_pairs, self, "Pair", index, func() -> Control:
 		var row := SheetRow.new()
-		row.name = "Pair%d" % _pairs.size()
 		var versus := WikiText.label(row, "Versus", POT_SIZE, false, UiTheme.color(&"dim"))
 		versus.visible = false
 		for side in ["Home", "Away"]:
 			var name_label := WikiText.label(row, side, NAME_SIZE, true, UiTheme.color(&"text"))
 			name_label.visible = false
-		add_child(row)
-		_pairs.append(row)
-	return _pairs[index] as SheetRow
+		return row) as SheetRow
 
 
 func _note(index: int) -> Label:
-	while _notes.size() <= index:
-		var label := WikiText.label(self, "Note%d" % _notes.size(), NOTE_SIZE, false,
-			UiTheme.color(&"soft"))
+	return WikiNodePool.borrow(_notes, self, "Note", index, func() -> Control:
+		var label := WikiText.new_label(NOTE_SIZE, false, UiTheme.color(&"soft"))
 		label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-		_notes.append(label)
-	return _notes[index] as Label
+		return label) as Label

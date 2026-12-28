@@ -115,17 +115,15 @@ func _cell(index: int) -> Dictionary:
 
 func _mark(cell: Dictionary, index: int) -> Label:
 	var marks: Array = cell["marks"]
-	while marks.size() <= index:
-		marks.append(WikiText.label(cell["panel"] as Panel, "Mark%d" % marks.size(),
-			MARK_SIZE, false, UiTheme.color(&"gold")))
-	return marks[index] as Label
+	return WikiNodePool.borrow(marks, cell["panel"] as Panel, "Mark", index,
+		func() -> Control: return WikiText.new_label(MARK_SIZE, false,
+			UiTheme.color(&"gold"))) as Label
 
 
 func _head(index: int) -> Label:
-	while _heads.size() <= index:
-		_heads.append(WikiText.label(self, "Head%d" % _heads.size(), HEAD_SIZE, true,
-			UiTheme.color(&"gold")))
-	return _heads[index] as Label
+	return WikiNodePool.borrow(_heads, self, "Head", index,
+		func() -> Control: return WikiText.new_label(HEAD_SIZE, true,
+			UiTheme.color(&"gold"))) as Label
 
 
 func _cell_at(cell: Dictionary, rect: Rect2, item: Dictionary) -> void:

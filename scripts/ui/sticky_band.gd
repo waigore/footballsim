@@ -36,8 +36,8 @@ func place(rect: Rect2, table_end: float) -> Panel:
 
 
 func settle() -> void:
-	_hide_tail(_nodes, _records.size())
-	_hide_tail(_bgs, _records.size())
+	WikiNodePool.hide_tail(_nodes, _records.size())
+	WikiNodePool.hide_tail(_bgs, _records.size())
 
 
 func sync(scroll: float, hscroll: float, clip_top: float) -> void:
@@ -61,25 +61,13 @@ func rects() -> Array:
 
 
 func _node(index: int) -> Panel:
-	while _nodes.size() <= index:
-		var panel := EuropeChromeParts.table_row()
-		panel.name = "Head%d" % _nodes.size()
-		layer.add_child(panel)
-		_nodes.append(panel)
-	return _nodes[index] as Panel
+	return WikiNodePool.borrow(_nodes, layer, "Head", index,
+		func() -> Control: return EuropeChromeParts.table_row()) as Panel
 
 
 func _bg(index: int) -> ColorRect:
-	while _bgs.size() <= index:
+	return WikiNodePool.borrow(_bgs, layer, "Band", index, func() -> Control:
 		var bg := ColorRect.new()
-		bg.name = "Band%d" % _bgs.size()
 		bg.color = UiChrome.C_BG
 		bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		layer.add_child(bg)
-		_bgs.append(bg)
-	return _bgs[index] as ColorRect
-
-
-static func _hide_tail(pool: Array, used: int) -> void:
-	for i in range(used, pool.size()):
-		(pool[i] as Control).visible = false
+		return bg) as ColorRect
