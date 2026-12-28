@@ -15,6 +15,7 @@ const WIDE := 960.0
 const NARROW := 520.0
 const SWAP_W := 560.0
 const FINANCE_W := 720.0
+const ROW_RESERVE := 112.0
 const FINANCE_LABELS := {"cash": "Opening cash (£)", "revenue_base": "Revenue base (£)",
 	"wage_budget": "Wage budget (£)", "reputation": "Reputation (1-99)"}
 
@@ -108,18 +109,21 @@ func _swaps(items: Array, box: Rect2, view: Dictionary, touch: bool) -> float:
 	var x := box.position.x
 	var w := box.size.x
 	var y := box.position.y
+	var note_h: float = InterestBoard.note_h()
+	var caption_h: float = InterestBoard.caption_h()
 	var notice := str(view.get("notice", ""))
 	if notice != "":
-		items.append({"id": "", "kind": "note", "label": notice, "rect": Rect2(x, y, w, 22.0)})
-		y += 24.0
-	items.append({"id": "", "kind": "caption", "label": "ACTIVE SWAPS", "rect": Rect2(x, y, w, 20.0)})
-	y += 24.0
+		items.append({"id": "", "kind": "note", "label": notice, "rect": Rect2(x, y, w, note_h)})
+		y += note_h + InterestBoard.BAND_GAP
+	items.append({"id": "", "kind": "caption", "label": "ACTIVE SWAPS",
+		"rect": Rect2(x, y, w, caption_h)})
+	y += caption_h + InterestBoard.BAND_GAP
 	var swaps: Array = view.get("swaps", [])
 	if swaps.is_empty():
 		items.append({"id": "", "kind": "note",
 			"label": "No swaps yet. Choose a custom club, then the league club it replaces.",
-			"rect": Rect2(x, y, w, 22.0)})
-		return y + 30.0
+			"rect": Rect2(x, y, w, note_h)})
+		return y + note_h + InterestBoard.BAND_GAP
 	var chip_h: float = UiChrome.tap_h(CHIP_H, touch)
 	for raw in swaps:
 		var swap: Dictionary = raw
@@ -127,8 +131,8 @@ func _swaps(items: Array, box: Rect2, view: Dictionary, touch: bool) -> float:
 		var row_w := minf(w, SWAP_W)
 		items.append({"id": "", "kind": "note",
 			"label": "%s · %s" % [str(swap["label"]), str(swap["status"])],
-			"rect": Rect2(x, y, w, 22.0)})
-		y += 26.0
+			"rect": Rect2(x, y, w, note_h)})
+		y += note_h + InterestBoard.BAND_GAP
 		var fin_w := 116.0
 		var undo_w := 104.0
 		items.append(chip("place:fin:" + slot,
@@ -147,18 +151,20 @@ func _finances(items: Array, swap: Dictionary, x: float, y: float, w: float,
 	var inner_w := minf(w, FINANCE_W)
 	var slot := str(swap["slot_id"])
 	var cid := str(swap["competition_id"])
+	var note_h: float = InterestBoard.note_h()
+	var caption_h: float = InterestBoard.caption_h()
 	items.append({"id": "", "kind": "caption",
 		"label": "FINANCES IN %s (%d CLUBS) · LEAVE BLANK FOR LEAGUE DEFAULT" % [
 			LeagueWizardCustom.competition_label(cid), int(swap["clubs"])],
-		"rect": Rect2(x, y, inner_w, 20.0)})
-	y += 24.0
+		"rect": Rect2(x, y, inner_w, caption_h)})
+	y += caption_h + InterestBoard.BAND_GAP
 	var defaults: Dictionary = swap["defaults"]
 	items.append({"id": "", "kind": "note",
 		"label": "Defaults: Opening cash %s · Revenue %s · Wage %s · Rep %s" % [
 			str(defaults["cash"]), str(defaults["revenue_base"]),
 			str(defaults["wage_budget"]), str(defaults["reputation"])],
-		"rect": Rect2(x, y, inner_w, 22.0)})
-	y += 28.0
+		"rect": Rect2(x, y, inner_w, note_h)})
+	y += note_h + InterestBoard.BAND_GAP
 	var field_h: float = UiChrome.tap_h(FIELD_H, touch)
 	var over: Dictionary = swap["overrides"]
 	var focus := str(swap.get("focus", ""))
@@ -171,13 +177,14 @@ func _finances(items: Array, swap: Dictionary, x: float, y: float, w: float,
 		var field_w := inner_w
 		if side_labels:
 			items.append({"id": "", "kind": "caption", "label": label_text,
-				"rect": Rect2(x, y + (field_h - 28.0) * 0.5, 220.0, 28.0)})
+				"rect": Rect2(x, y + maxf((field_h - caption_h) * 0.5, 0.0), 220.0,
+					caption_h)})
 			field_x = x + 228.0
 			field_w = maxf(inner_w - 228.0, 1.0)
 		else:
 			items.append({"id": "", "kind": "caption", "label": label_text,
-				"rect": Rect2(x, y, inner_w, 18.0)})
-			y += 20.0
+				"rect": Rect2(x, y, inner_w, caption_h)})
+			y += caption_h + InterestBoard.BAND_GAP
 		items.append({"id": "place:ov:%s:%s" % [slot, str(key)], "kind": "field",
 			"value": value, "placeholder": "Default: %s" % str(defaults[key]),
 			"live": focus == str(key), "focused": focus == str(key),
@@ -185,8 +192,8 @@ func _finances(items: Array, swap: Dictionary, x: float, y: float, w: float,
 		y += field_h + GAP
 	for line in swap.get("errors", []):
 		items.append({"id": "", "kind": "note", "tone": &"danger",
-			"label": str(line), "rect": Rect2(x, y, inner_w, 22.0)})
-		y += 26.0
+			"label": str(line), "rect": Rect2(x, y, inner_w, note_h)})
+		y += note_h + InterestBoard.BAND_GAP
 	var chip_h: float = UiChrome.tap_h(CHIP_H, touch)
 	items.append(chip("place:reset:" + slot, "RESET TO DEFAULTS",
 		Rect2(x, y, minf(200.0, inner_w), chip_h)))
@@ -199,19 +206,22 @@ func _left(items: Array, box: Rect2, view: Dictionary, touch: bool) -> void:
 	var x := box.position.x
 	var w := box.size.x
 	var y := box.position.y
+	var caption_h: float = InterestBoard.caption_h()
+	var note_h: float = InterestBoard.note_h()
 	items.append({"id": "", "kind": "caption", "label": "YOUR CUSTOM CLUBS",
-		"rect": Rect2(x, y, w, 20.0)})
-	y += 24.0
+		"rect": Rect2(x, y, w, caption_h)})
+	y += caption_h + InterestBoard.BAND_GAP
 	var hidden_note := str(view.get("hidden_note", ""))
 	if hidden_note != "":
 		items.append({"id": "", "kind": "note", "label": hidden_note,
-			"rect": Rect2(x, y, w, 22.0)})
-		y += 24.0
-	var row_h: float = 52.0 if touch else ROW_H + 10.0
+			"rect": Rect2(x, y, w, note_h)})
+		y += note_h + InterestBoard.BAND_GAP
+	var row_h: float = UiChrome.tap_h(
+		InterestRows.club_height(52.0 if touch else ROW_H + 10.0), touch)
 	for club in view.get("customs", []):
 		var row: Dictionary = club
 		items.append({"id": "place:pick:" + str(row["id"]), "kind": "club", "club": row,
-			"rect": Rect2(x, y, w, row_h)})
+			"right_reserve": ROW_RESERVE, "rect": Rect2(x, y, w, row_h)})
 		if bool(row.get("picked", false)):
 			_door_chip(items, "SELECTED", Rect2(x, y, w, row_h), touch)
 		y += row_h + GAP
@@ -227,16 +237,18 @@ func _right(items: Array, box: Rect2, view: Dictionary, touch: bool, vp: Vector2
 	y += field_h + 10.0
 	if str(view.get("query", "")) == "":
 		y = LeaguePicker.picker_panel(items, view, x, y, w, touch, vp, "place:")
+	var caption_h: float = InterestBoard.caption_h()
 	items.append({"id": "", "kind": "caption", "label": "ACTIVE LEAGUE CLUBS",
-		"rect": Rect2(x, y, w, 20.0)})
-	y += 24.0
-	var row_h: float = 52.0 if touch else ROW_H + 10.0
+		"rect": Rect2(x, y, w, caption_h)})
+	y += caption_h + InterestBoard.BAND_GAP
+	var row_h: float = UiChrome.tap_h(
+		InterestRows.club_height(52.0 if touch else ROW_H + 10.0), touch)
 	for pick in view.get("picks", []):
 		var row: Dictionary = pick
 		var swapped := bool(row.get("swapped", false))
 		var door: String = "place:undo:" if swapped else "place:swap:"
 		items.append({"id": door + str(row["slot_id"]), "kind": "club", "club": row,
-			"rect": Rect2(x, y, w, row_h)})
+			"right_reserve": ROW_RESERVE, "rect": Rect2(x, y, w, row_h)})
 		_door_chip(items, "UNDO  ×" if swapped else "SWAP", Rect2(x, y, w, row_h), touch)
 		y += row_h + GAP
 
