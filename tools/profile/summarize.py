@@ -34,7 +34,7 @@ FRAME_BUDGET_MS = 1000.0 / 60.0
 HITCH_MS = 50.0
 
 SCENARIO_HINTS = {
-    "all-leagues-create": "season create runs in one chunk; a stall here is build/install cost",
+    "all-leagues-create": "build/install plus midseason_catchup slices; check worst slice and queries",
     "busy-continue": "Continue is sliced through LeagueBusyJob; a spread frame means steady cost",
     "market-window": "market AI ticks churn deals; non-GDScript time is likely SQLite",
     "match-watch": "watched match ticks the engine and highlights; look at sim functions",

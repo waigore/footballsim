@@ -10,7 +10,7 @@ Stock Godot 4.7 needs no custom build; the deeper tiers are optional.
 
 | Symptom | Scenario | Topic |
 |---|---|---|
-| Season create feels slow | `all-leagues-create` | build + install chunk |
+| Season create feels slow | `all-leagues-create` (`--profile-epoch` default `europe`) | build, install, catch-up |
 | Continue stalls on a busy day | `busy-continue` | sliced `LeagueBusyJob` |
 | Market window churns | `market-window` | AI ticks + deal churn |
 | Watched match hitches | `match-watch` | engine + highlights |
@@ -70,11 +70,12 @@ godot --path . -- --profile-scenario=busy-continue --perf-hud
 
 ## Season-create ratchet (tier 2)
 
-`tools/ci/query_ratchet.gd` builds a pinned season twice (seed **1200**): three
-leagues, then every seed competition — each with cups and continental entries.
-It fails when query density per club or per competition outgrows
-`tools/arch/query_ratchet.json`. `--trace=<stem>` dumps per-statement counts;
-`--write-candidate` proposes a cheaper store to land by hand.
+`tools/ci/query_ratchet.gd` builds seed **1200**: three leagues, the epochless
+full world, and full-world July (`max_july`) and January (`max_january`). It
+fails when club/competition query density outgrows
+`tools/arch/query_ratchet.json`, or when either catch-up exceeds 500 SQL
+queries. Catch-up reports `midseason_catchup` markers. `--trace=<stem>` dumps
+statement counts; `--write-candidate` proposes a cheaper store.
 
 ## Related / For agents
 
