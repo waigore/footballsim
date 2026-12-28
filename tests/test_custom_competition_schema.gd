@@ -138,7 +138,7 @@ func _league_breakers() -> Array:
 		[func(c): c["rules"]["playoff_format"] = "lottery", "playoff_format"],
 		[func(c): c["rules"]["cycle"] = "lunar", "rules.cycle"],
 		[func(c): c["rules"]["split_points"] = "thirds", "split_points"],
-		[func(c): c["rules"]["groups"] = 9, "rules.groups"],
+		[func(c): c["rules"]["groups"] = 10, "rules.groups"],
 		[func(c): c["rules"]["zones"] = 5, "rules.zones"],
 		[func(c): c["rules"]["split_after"] = 10, "split_after"],
 		[func(c): _bands(c, [1, 5]), "split_bands"],
