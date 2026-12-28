@@ -376,27 +376,22 @@ func test_the_italian_bands_legends_and_group_tabs_read_the_design() -> void:
 	items = board.layout(phone, view)
 	var after: float = (_item(items, "tbl:group:A")["rect"] as Rect2).position.x
 	assert_lt(after, before, "scrolling the group strip did not shift its chips")
-	var pinned := LeaguePinned.new()
-	add_child(pinned)
-	pinned.size = phone
-	var body := LeagueBody.new()
+	var group_items: Array = []
 	for raw in items:
 		var item: Dictionary = raw
-		if bool(item.get("pinned", false)) or bool(item.get("sticky", false)) \
-				or LeagueBody.STICKY_KINDS.has(str(item.get("kind", ""))):
-			body.pinned.append(item)
-	pinned.body = body
-	pinned._process(0.0)
-	var band := pinned.group_strip.get_node("Band") as Control
+		if bool(item.get("group_band", false)):
+			group_items.append(item)
+	var strip := PinnedStrip.new()
+	add_child(strip)
+	strip.settle(group_items, phone)
+	var band := strip.get_node("Band") as Control
 	assert_true(band.visible, "the group strip band was not shown")
 	assert_true(band.clip_contents, "the group strip band does not clip its chips")
 	assert_almost_eq(band.size.x, board.group_band.size.x, 0.5,
 		"the group strip band took the wrong width")
 	assert_gte(band.get_child_count(), groups.size(),
 		"the group strip band pooled fewer doors than groups")
-	pinned.body = null
-	pinned.free()
-	body.free()
+	strip.free()
 	var host := InputScreen.new()
 	add_child(host)
 	var scroll_board := LeagueTableView.new()
