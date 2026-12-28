@@ -329,7 +329,8 @@ def build_prompt(
     ]
     if screen is not None:
         parts.append(f"Screen requirement:\n{cta_requirement(screen)}")
-        if cta_labels(screen):
+        kind = str(screen.get("kind") or "").strip().lower()
+        if cta_labels(screen) or kind == "browse":
             parts.append(_CTA_REPORT)
     parts.append(f"Rubrics:\n{rubric_block}")
     return "\n\n".join(parts)
@@ -499,6 +500,8 @@ def grade_image(
                     + "), with cta_label and cta_side inside the cta row and "
                     "no extra rows."
                 )
+                if "cta" in failed and screen is not None:
+                    feedback += "\n\n" + cta_requirement(screen)
             messages = base_messages + [
                 {"role": "assistant", "content": last_content},
                 {"role": "user", "content": feedback},

@@ -129,6 +129,29 @@ func test_a_section_caption_marks_its_stripe() -> void:
 	assert_gte(captions, 2, "the hub lost the DRAW CEREMONY or TONIGHT caption")
 
 
+func test_the_drawer_tab_clears_section_captions_and_notes() -> void:
+	var tab_end: float = LeaguePanel.TAB_MARGIN + LeaguePanel.TAB_W
+	_open(DESKTOP, _view(false, []))
+	var body := sheet.europe_layer()
+	var captions := 0
+	for node in body._captions:
+		if not (node as Control).visible:
+			continue
+		var label := (node as Control).get_node("Label") as Label
+		assert_gte((node as Control).position.x + label.position.x, tab_end + 8.0,
+			"a section caption glyph sits under the drawer tab")
+		captions += 1
+	assert_gte(captions, 1, "the hub lost its caption for the tab clearance check")
+	var notes := 0
+	for node in body._notes:
+		if not (node as Control).visible:
+			continue
+		assert_gte((node as Control).position.x, tab_end + 8.0,
+			"a note glyph sits under the drawer tab")
+		notes += 1
+	assert_gte(notes, 1, "the hub lost its note for the tab clearance check")
+
+
 func test_a_draw_chip_reads_run_the_draw() -> void:
 	_open(DESKTOP, _view())
 	var body := sheet.europe_layer()
