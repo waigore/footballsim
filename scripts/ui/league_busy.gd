@@ -180,14 +180,9 @@ static func mark(screen: Object, items: Array) -> void:
 			var wizard: Dictionary = state.get("wizard")
 			wizard["busy"] = CREATE
 			wizard["busy_count"] = maxi(count, 0)
-			wizard["busy_step"] = step_label(screen)
-
-
-static func step_label(screen: Object) -> String:
-	var job = screen.get("busy_job") if screen != null else null
-	if job is LeagueBusyJob:
-		return str((job as LeagueBusyJob).label)
-	return ""
+			var job = screen.get("busy_job")
+			wizard["busy_step"] = str((job as LeagueBusyJob).label) \
+				if job is LeagueBusyJob else ""
 
 
 static func clear_wizard(screen: Object) -> void:

@@ -90,8 +90,8 @@ func open_wizard(uefa_available: bool, conmebol_available: bool = false) -> void
 		"season_start": LeagueWizardActions.default_start(floors, competitions),
 		"season_start_override": false, "error": "",
 		"kickoff_note": "", "busy_step": ""}
-	wizard["kickoff_note"] = LeagueWizardActions.kickoff_note(
-		wizard["competitions"], str(wizard["season_start"]))
+	wizard["kickoff_note"] = SeasonStart.midseason_note(
+		str(wizard["season_start"]), wizard["competitions"])
 	mark("wizard")
 
 
