@@ -339,3 +339,25 @@ func test_prize_helpers_reject_empty_inputs() -> void:
 		"empty UEFA place still paid")
 	assert_eq(LeaguePrizeSettle.uefa_place("UCL", ""), 0, "empty UEFA place date still paid")
 	assert_true(season != null, "the guard season was not created")
+
+
+func test_deferred_prizes_are_collected_and_discarded() -> void:
+	var season = _season("Deferred Prize")
+	var row := PLDatabase.row(
+		"SELECT club_id FROM club_finance ORDER BY club_id LIMIT 1;")
+	var club := str(row.get("club_id", ""))
+	assert_true(club != "", "no club finance row was available")
+	var date := str(season.save.current_date())
+	MarketPrize.begin_defer()
+	assert_true(MarketPrize.pay(club, date, 25, "PL:defer", 1),
+		"a deferred prize was refused")
+	assert_false(MarketPrize.pay("", date, 25, "PL:defer", 1),
+		"an empty deferred prize was accepted")
+	assert_eq(MarketPrize.deferred.size(), 1, "the deferred prize was not buffered")
+	var batch := MarketPrize.take_deferred()
+	assert_eq(batch.size(), 1, "the deferred prize was not returned")
+	assert_eq(int((batch[0] as Dictionary).get("amount", 0)), 25,
+		"the deferred prize lost its amount")
+	assert_eq(MarketPrize.deferred.size(), 0, "taking the batch did not clear it")
+	MarketPrize.end_defer()
+	assert_eq(MarketPrize.deferred.size(), 0, "ending deferral left prize rows behind")

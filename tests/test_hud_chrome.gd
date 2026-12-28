@@ -1936,6 +1936,9 @@ func test_parse_reads_the_profile_epoch() -> void:
 	var def := ProfileScenario.new()
 	def.parse(["--profile-scenario=all-leagues-create"])
 	assert_eq(def.profile_epoch, "europe", "the default epoch moved")
+	var invalid := ProfileScenario.new()
+	invalid.parse(["--profile-epoch=mars"])
+	assert_eq(invalid.profile_epoch, "europe", "an unknown epoch changed the default")
 
 
 func test_an_unknown_scenario_stays_disabled() -> void:
