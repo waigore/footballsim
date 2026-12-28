@@ -44,6 +44,8 @@ func _sync_bar(bar: Dictionary, vp: Vector2, header_shows: bool) -> bool:
 		screen.status_bar.present(false, "", "", "", "", "", vp, margins, false)
 		return false
 	var tips: Array = FollowTip.for_names(screen.rows_names, bool(screen.touch))
+	if screen.mode == LeagueSetupSheet.MODE:
+		tips = ["", ""]
 	screen.status_bar.present(true, str(bar.get("name", "")),
 		str(bar.get("season_label", "")), str(bar.get("date", "")), str(tips[0]),
 		str(tips[1]), vp, margins, header_shows)

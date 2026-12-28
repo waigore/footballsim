@@ -111,7 +111,7 @@ func _left(items: Array, box: Rect2, view: Dictionary, touch: bool) -> void:
 	var clubs: Array = view.get("clubs", [])
 	if clubs.is_empty():
 		items.append({"id": "", "kind": "note",
-			"label": "No teams selected yet. Pick clubs on the right or press SKIP.",
+			"label": "No teams selected yet.",
 			"rect": Rect2(x, y, w, 24.0)})
 		return
 	var auto_h: float = UiChrome.tap_h(AUTO_H, touch)
@@ -160,8 +160,10 @@ func _right(items: Array, box: Rect2, view: Dictionary, touch: bool, vp: Vector2
 	items.append({"id": "setup:search", "kind": "field", "value": str(view.get("query", "")),
 		"placeholder": "QUICK SEARCH", "rect": Rect2(x, y, w, UiChrome.tap_h(FIELD_H, touch))})
 	y += UiChrome.tap_h(FIELD_H, touch) + 10.0
+	var fold: float = StatusBarLayout.content_bottom(vp, DisplayCaps.safe_bottom(vp),
+		UiTheme.medium(), bool(view.get("bar_shown", true)))
 	if str(view.get("query", "")) == "":
-		y = LeaguePicker.picker_panel(items, view, x, y, w, touch, vp, "setup:")
+		y = LeaguePicker.picker_panel(items, view, x, y, w, touch, vp, "setup:", fold)
 	items.append({"id": "", "kind": "caption", "label": "CLUBS", "rect": Rect2(x, y, w, 20.0)})
 	y += 24.0
 	var row_h: float = 48.0 if touch else ROW_H + 4.0
